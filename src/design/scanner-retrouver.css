@@ -107,10 +107,10 @@
 .vrm-rtv-viseur.is-flash { background-color: rgb(201 214 227 / .26); box-shadow: 0 0 0 200vmax rgb(0 0 0 / .58), inset 0 0 0 2px var(--rtv-accent), 0 0 28px rgb(201 214 227 / .55); }
 .vrm-rtv-viseur.is-flash > i { border-color: var(--rtv-accent); }
 .vrm-rtv-viseur.is-flash .vrm-rtv-ligne {  opacity: 0; }
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-rtv-ligne {  transform: translateY(50%); }
   .vrm-rtv-viseur, .vrm-rtv-pil, .vrm-rtv-plein, .vrm-rtv-feuille {   }
-}
+
 
 /* L'aide sous la fenêtre : quelques mots, petits (sa hauteur posée par src/ScannerRetrouver.jsx, sous la fenêtre). */
 .vrm-rtv-aide { position: absolute; z-index: 2; left: 16px; right: 16px; top: 62%; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
@@ -255,7 +255,7 @@ html[data-scan-retrouver] body .vrm-app-shell { visibility: hidden !important; }
   font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;  }
 .vrm-rtv-lu-bandeau small { font-size: 13px; font-weight: 600; color: var(--rtv-gris); white-space: nowrap; }
 
-@media (prefers-reduced-motion: reduce) { .vrm-rtv-lu-bandeau {  } .vrm-rtv-auto-fil > span {  } }
+ .vrm-rtv-lu-bandeau {  } .vrm-rtv-auto-fil > span {  } 
 .vrm-rtv-auto { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .vrm-rtv-auto-fil { flex: 1 1 auto; height: 3px; border-radius: 3px; background: var(--rtv-porcelaine-2); overflow: hidden; }
 .vrm-rtv-auto-fil > span { display: block; height: 100%; width: 0; background: var(--rtv-ambre);  }

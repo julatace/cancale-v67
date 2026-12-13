@@ -62,12 +62,12 @@
 .v2-faite-coche { position: absolute; right: 16px; top: 50%; display: grid; place-items: center; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%;
   background: var(--v2-plein-fond, #FFFFFF); color: var(--v2-plein-texte, #1C1C20); transform: scale(1); opacity: 1; }
 
-@media (prefers-reduced-motion: reduce) {
+
   .v2-faite, .v2-faite-dedans {  }
   .v2-faite.is-faite { grid-template-rows: 1fr; opacity: 0; }
   .v2-faite.is-faite .v2-faite-dedans { transform: none; }
   .v2-faite-coche {  }
-}
+
 
 /* 5. LE SQUELETTE (SqueletteRangees) : la forme des rangées, un balayage lent ; mouvement réduit = immobile. */
 .v2-squelette { background: var(--v2-carte, #FFFFFF); border-radius: 16px; overflow: hidden; }
@@ -82,7 +82,7 @@
 .v2-squelette-l2 { height: 12px; width: 44%; border-radius: 6px; }
 .v2-squelette-l3 { height: 12px; width: 60%; border-radius: 6px; }
 
-@media (prefers-reduced-motion: reduce) { .v2-squelette * {  } }
+ .v2-squelette * {  } 
 
 /* 6. LES JETONS DE MOUVEMENT PARTAGÉS (feuilles en ressort, appui, fondu) — à reprendre tels quels. */
 :root {
@@ -96,7 +96,7 @@
 /* 1 000 rangées : le navigateur ne peint que ce qui est à l'écran ; la taille réservée évite tout saut. */
 .v2l-a { content-visibility: auto; contain-intrinsic-size: auto 88px; }
 .v2l-c { content-visibility: auto; contain-intrinsic-size: auto 144px; }
-@media (prefers-reduced-motion: reduce) { .v2l-photo img, .v2-vignette img {  } }
+ .v2l-photo img, .v2-vignette img {  } 
 
 /* 7. L'ATTENTE DU CHIFFRE : la même boîte (56 de haut), un pavé calme ; la ligne du dessous toujours réservée. */
 .v2-affiche-reserve { min-height: calc(56px + 4px + 20px); }

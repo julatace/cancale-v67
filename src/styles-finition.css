@@ -47,7 +47,7 @@ html body .vrm-chat-panel .vrm-chat-send:not(:disabled):active { transform: scal
   html body .vrm-chat-panel .vrm-chat-send:not(:disabled):hover { background: color-mix(in srgb, var(--vrm-accent) 86%, var(--vrm-ink)) !important; }
 }
 html body .vrm-chat-panel .vrm-chat-send:focus-visible { outline: 2px solid var(--vrm-accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { html body .vrm-chat-panel .vrm-chat-send {  } }
+ html body .vrm-chat-panel .vrm-chat-send {  } 
 
 /* ── 3. LE FIL : en-tête, bulles, pied ─────────────────────────────────────── */
 /* En-tête : un filet sous lui, la personne en 16/600, la paire en 13 gris. */

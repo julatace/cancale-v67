@@ -80,4 +80,4 @@ a.n-bouton.vrm-lav-bord, .vrm-lav-bord { display: flex; align-items: center; jus
 .vrm-lar-anciens { padding: 0; }
 .vrm-lar-anciens-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font: var(--n-t-second); color: var(--n-encre-2); }
 .vrm-lar-anciens-liste b { font-weight: 600; color: var(--n-encre); }
-@media (prefers-reduced-motion: reduce) { .vrm-lav-section { scroll-behavior: auto; } }
+ .vrm-lav-section { scroll-behavior: auto; } 

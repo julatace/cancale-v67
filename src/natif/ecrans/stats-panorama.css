@@ -135,9 +135,7 @@
 .vrm-pano .vrm-pano-compte-piste > span { display: block; height: 100%; border-radius: 0 3px 3px 0; background: var(--n-graphe-barre-fort, #555); }
 .vrm-pano .vrm-pano-compte-val { color: var(--vrm-ink); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .vrm-pano .vrm-pano-b, .vrm-pano .vrm-pano-compte-piste > span {  }
-}
+
 @media (forced-colors: active) {
   .vrm-pano .vrm-pano-b.is-vendu, .vrm-pano .vrm-pano-pile > span { background: CanvasText; }
   .vrm-pano .vrm-pano-b.is-recu { background: none; border: 1px solid CanvasText; }

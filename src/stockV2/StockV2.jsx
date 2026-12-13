@@ -57,7 +57,7 @@ import { gestesStock } from './serieStock.js';   // sans couche : rend aux pièc
 // dans une case = 4), les autres meubles en cases prises — la même règle que le dessin (`comptePortant`).
 const pleinDe = (s, m, c) => { if (m && m.type === 'portant') { const p = comptePortant(m, (i) => s.caseInfo(m.id, i)); return tr('port.compte', { n: p.n, t: nombre(p.t) }); } return tr('sr.places.plein', { n: c.pleines, t: nombre(c.total) }); };
 
-const mouvementReduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const mouvementReduit = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 const DUREE_VOL = 260;          // ms : l'article vole dans sa case (NATIF.md : 200–300 ms)
 const COURBE = 'cubic-bezier(.32, .72, 0, 1)';
 const A_RANGER_MONTRES = 5;     // « À ranger » : les 5 premiers, « Voir les N autres » déplie

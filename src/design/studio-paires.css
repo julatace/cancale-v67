@@ -614,11 +614,11 @@
 :root:root:root:root:root body [data-espace="paires"] .vrm-ui-afaire-corps > * :is(b, strong, span:not([class*="point"])) { color: inherit; }
 
 /* ── 14. Mouvement et transparence réduits ───────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
+
   /* (26 nov.) Mouvement réduit : rien ne bouge (le fondu de remplacement passait sous AA). */
   :root:root:root:root:root body [data-espace="paires"] [data-sb-avant-cle][data-sb-avant] {  }
   :root:root:root:root:root body [data-espace="paires"] :is(.sb-touche, .sb-rond, .vrm-annbar-bouton):active { transform: none !important; }
-}
+
 @media (prefers-reduced-transparency: reduce) {
   :root:root:root:root:root body [data-espace="paires"] .vrm-ann-grid.sb-liste[data-sb-vue="liste"] { background: var(--sbp-feuille) !important; }
 }

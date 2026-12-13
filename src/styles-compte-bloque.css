@@ -16,7 +16,7 @@
   opacity: 1; transform: none;
 }
 
-@media (prefers-reduced-motion: reduce) { .vrm-cb-carte {  } }
+ .vrm-cb-carte {  } 
 .vrm-cb-pastille {
   flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 17px; line-height: 1;

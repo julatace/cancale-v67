@@ -104,9 +104,9 @@
 .vrm-ent-propose .vrm-ent-b { justify-self: start; background: var(--ent-carte); }
 .vrm-ent-forme .vrm-ent-final { grid-template-columns: minmax(0, 1fr); }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-ent, .vrm-ent-ligne, .vrm-ent-mentions li, .vrm-ent-coche {  }
   .vrm-ent-barre i {  transform: scaleX(.5); }
   .vrm-ent-sq-barre {  width: var(--l, 60%); }
   .vrm-ent-sq-barre::after {  display: none; }
-}
+

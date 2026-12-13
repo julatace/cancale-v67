@@ -10,7 +10,7 @@
   opacity: 1; transform: none; }
 .vrm-neuf-point { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; background: var(--d-gris, var(--vrm-muted)); }
 
-@media (prefers-reduced-motion: reduce) { .vrm-neuf {  } }
+ .vrm-neuf {  } 
 /* Téléphone : au-dessus de la barre du bas (en haut, elle couvrait les boutons de la coque). */
 @media (max-width: 760px) {
   .vrm-neuf-hote { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); height: auto; }
@@ -27,5 +27,5 @@ html[data-tete-lu] .vrm-neuf-hote { display: none !important; }   /* posé par s
 .vrm-tirer[data-tirer="actualise"] .vrm-tirer-anneau {  }
 .vrm-tirer-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-@media (prefers-reduced-motion: reduce) { .vrm-tirer, .vrm-tirer-anneau {   } }
+ .vrm-tirer, .vrm-tirer-anneau {   } 
 @media (min-width: 760px) { .vrm-tirer { display: none; } }

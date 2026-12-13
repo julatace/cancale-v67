@@ -82,4 +82,4 @@
 .vt-langue { color: var(--vt-gris); font-size: 13px; }
 
 @media (max-width: 420px) { .vt-rangee { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr); padding: 12px 14px; font-size: 13px; } .vt-rangee + .vt-rangee::before { left: 14px; } }
-@media (prefers-reduced-motion: reduce) { .vt-offre {  } .vt-btn:active { transform: none; } }
+ .vt-offre {  } .vt-btn:active { transform: none; } 

@@ -116,7 +116,7 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-mp-compose-ro-ic { display: inline-flex; flex: none; }
 .vrm-mp-compose-ro-t { min-width: 0; text-wrap: pretty; }
 .vrm-mp-compose .vrm-agir-issue { padding: 0 4px; }
-@media (prefers-reduced-motion: reduce) { .vrm-mp-rr, .vrm-mp-bandeau-a {  } .vrm-mp-rr:active, .vrm-mp-bandeau-a:active { transform: none; } }
+ .vrm-mp-rr, .vrm-mp-bandeau-a {  } .vrm-mp-rr:active, .vrm-mp-bandeau-a:active { transform: none; } 
 
 /* Les couches d'avant (`@layer vrm-premium`, studio) peignent les bulles reçues et les champs du fil avec des variables
    (--sb-porcelaine, --sb-creux) qui n'existent pas toujours ⇒ bulle reçue transparente. On leur donne les jetons natifs,

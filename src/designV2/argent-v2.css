@@ -93,13 +93,7 @@ html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); tra
 .v2-sq-etiq { width: 56px; height: 24px; }
 .v2-sq-date { width: 96px; height: 12px; }
 .v2-sq-eur { flex: none; width: 56px; height: 16px; align-self: flex-start; margin-top: 3px; }
-@media (prefers-reduced-motion: no-preference) {
-  .v2-sq {  }
-  
-  /* L'arrivée de Mois : un fondu court (ni saut, ni décalage). */
-  .v2-ar-mois {  }
-     /* (26 nov.) sans opacité : jamais sous AA */
-}
+
 
 /* ══ 5. FACTURES : tête à soi, une recherche, un segmenté, un état vide ══════════════════════════════════════ */
 .v2-fac { display: flex; flex-direction: column; gap: 16px; }
@@ -137,7 +131,7 @@ html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); tra
   display: flex !important; align-items: center !important; justify-content: flex-end !important; box-sizing: border-box !important; min-height: calc(56px + env(safe-area-inset-top)) !important; padding: env(safe-area-inset-top) 12px 0 !important; margin: 0 !important;
   background: transparent !important; box-shadow: none !important; border-radius: 0 !important; pointer-events: none !important;  }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche :is(button, a, [role="button"]) { pointer-events: auto !important; }
-@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche {  } }
+ :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche {  } 
 
 /* ── Paramètres : liste groupée d'iOS ── */
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-racine .vg-pm-moi { background: var(--v2-carte) !important; border-radius: 20px !important; box-shadow: var(--v2-carte-ombre) !important; overflow: hidden !important; color: var(--sv-encre, #1C1C20) !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -356,7 +350,7 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 .ars-tuile-ic { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); }
 .ars-tuile-verbe { font: var(--n-t-corps-fort, 600 14px/20px system-ui); color: var(--n-encre, #000); }
 .ars-tuile-etat { font: var(--n-t-second, 400 13px/18px system-ui); color: var(--n-encre-2, #555); }
-@media (prefers-reduced-motion: reduce) { .ars-tuile {  } .ars-tuile:active:not(:disabled) { transform: none; } }
+ .ars-tuile {  } .ars-tuile:active:not(:disabled) { transform: none; } 
 [data-argent-vue="factures"] [data-fe-entree] { margin-top: 0; }
 .ars-fe-corps { display: flex; flex-direction: column; gap: 4px; padding: 0 var(--n-marge, 16px) 16px; }
 .ars-fe-corps [data-fe-carte] > div { padding-left: 0 !important; padding-right: 0 !important; }
@@ -375,7 +369,7 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 .ars-fe-rangee-etat { flex: 0 0 auto; padding: 3px 10px; border-radius: 999px; background: var(--n-carte-2, #E9E9E9); color: var(--n-encre, #000); font: var(--n-t-legende-fort, 600 12px/16px system-ui); white-space: nowrap; }
 .ars-fe-rangee-etat.is-pret { background: var(--n-vert-fond, #DDF4E6); color: var(--n-vert, #17744A); }
 .ars-fe-rangee-chevron { flex: 0 0 auto; color: var(--n-encre-3, #8A8A8A); display: grid; place-items: center; }
-@media (prefers-reduced-motion: reduce) { .ars-fe-rangee {  } .ars-fe-rangee:active { transform: none; } }
+ .ars-fe-rangee {  } .ars-fe-rangee:active { transform: none; } 
 .v2-fac .ars-fac-heros > details.vrm-pourquoi { align-self: center; }
 .vrm-stva .vrm-stva-pourquoi summary { min-height: 36px; }
 .vrm-stva { padding-bottom: 8px; }

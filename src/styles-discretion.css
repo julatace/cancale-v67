@@ -63,10 +63,10 @@ html body button.vrm-ga-bascule:focus-visible { outline: 2px solid var(--n-encre
 /* « Relancés » : dit un instant, puis la carte s'efface (src/Discretion.jsx, 2,4 s). */
 .vrm-gestes-auto[data-gestes-etat="relance"] { opacity: 0; }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-ga-inter, .vrm-ga-inter > span, .vrm-ga-diode, html body button.vrm-ga-bascule {  }
   .vrm-gestes-auto[data-gestes-etat="relance"] {  }
-}
+
 
 .vrm-disc { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; }
 .vrm-disc-reglage { padding: 0 0 8px; border-bottom: 0.5px solid var(--w-filet, rgba(60,60,67,.18)); }

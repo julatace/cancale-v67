@@ -68,10 +68,10 @@
   .n-anneau-centre { grid-area: 1 / 1; font: 700 15px/1 var(--n-police); font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-anneau[data-n-anneau-su="0"] .n-anneau-centre { color: var(--n-encre-2); }
 
-  @media (prefers-reduced-motion: reduce) {
+  
     .n-confettis { display: none; }
     .n-anneau-plein {  }
-  }
+  
 }
 
 /* ── (24 nov.) L'inventaire : les dernières ventes en tuiles (Aujourd'hui) — une rangée qui défile de côté au téléphone. ── */
@@ -85,10 +85,7 @@
   .n-inventaire-case .n-tuile-img { width: 100% !important; height: 100% !important; }
   .n-inventaire-prix { display: flex; align-items: center; gap: 5px; font: 700 15px/20px var(--n-police); font-variant-numeric: tabular-nums; color: var(--n-encre); }
   .n-inventaire-case:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 3px; border-radius: 16px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .n-inventaire-case {  }
-    .n-inventaire-case:active { transform: scale(.96); }
-  }
+  
   /* L'anneau dans une case de chiffre (Colis) : en haut à droite. */
   .n-cc { position: relative; }
   .n-cc-visuel { position: absolute; top: 10px; right: 10px; pointer-events: none; }
@@ -116,25 +113,19 @@
   .n-trophee-med { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #FFFFFF; background: radial-gradient(120% 90% at 30% 10%, rgb(255 255 255 / .35), transparent 55%), linear-gradient(150deg, #8A95A5, #4C5A73); box-shadow: 0 2px 6px rgb(29 29 31 / .16); }
   .n-trophee[data-n-trophee-atteint="0"] .n-trophee-med { background: var(--n-carte-2); color: var(--n-encre-3); box-shadow: inset 0 0 0 1px var(--n-trait); }
   .n-trophee-n { font: var(--n-t-legende-fort); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
-  @media (prefers-reduced-motion: reduce) { .n-quete[data-n-quete-fait], .n-quete[data-n-quete-fait] .n-quete-med, .n-quetes-faites {  } .n-quete-coche path {  stroke-dashoffset: 0; } }
+   .n-quete[data-n-quete-fait], .n-quete[data-n-quete-fait] .n-quete-med, .n-quetes-faites {  } .n-quete-coche path {  stroke-dashoffset: 0; } 
 }
 
 /* ── (24 nov.) L'apparition progressive (src/natif/Jeu.jsx, `revele`) et les squelettes de tuiles ── */
 @layer vrm-natif {
-  @media (prefers-reduced-motion: no-preference) {
-    .n-revele { transform: none;  }
-  }
+  
      /* (26 nov.) sans opacité : jamais sous AA */
   .n-tuile-os { background: transparent; }
   .n-tuile-os-fond { grid-area: 1 / 1; width: 100%; height: 100%; border-radius: inherit; }
   .n-inventaire-case .n-tuile-os { --n-tuile-t: 104px; width: 100%; height: auto; aspect-ratio: 1 / 1; margin-bottom: 4px; }
   /* L'image d'une tuile : posée sur le gris du squelette, elle apparaît en fondu une fois chargée (jamais de blanc). */
   .n-tuile-img { background-color: var(--n-squelette, var(--n-carte-2)); }
-  @media (prefers-reduced-motion: no-preference) {
-    .n-tuile-paire[data-n-tuile-charge="0"] .n-tuile-img { opacity: 0; }
-    .n-tuile-paire[data-n-tuile-charge="1"] .n-tuile-img { opacity: 1;  }
-    .n-tuile-paire[data-n-tuile-charge="deja"] .n-tuile-img { opacity: 1;  }
-  }
+  
 }
 
 /* ── (24 nov.) Le trajet d'un colis : une piste, les étapes prouvées pleines, le camion sur la dernière. ── */

@@ -354,10 +354,10 @@
 :root:root body :is(.vrm-main, .vrm-fs) :is([style*="border-radius: 18px"], [style*="border-radius: 22px"], [style*="border-radius: 24px"], [style*="border-radius: 26px"]):not([style*="height"]) { border-radius: var(--d-r-carte) !important; }
 
 /* ── 2.9 LE MOUVEMENT ──────────────────────────────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {
+
   :root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b:active { transform: none !important; }
   :root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b {  }
-}
+
 
 /* ── 2.10 LA PASSE ÉCRAN PAR ÉCRAN (14 nov.) ──────────────────────────────────
    Ce que `scripts/bancs/design-passe.cjs` a MESURÉ hors du système sur Ma journée, Ventes,
@@ -894,9 +894,9 @@
 @media (prefers-reduced-transparency: reduce) {
   :root:root { --d-materiau: var(--d-materiau-plein); --d-materiau-flou: none; }
 }
-@media (prefers-reduced-motion: reduce) {
+
   :root:root { --d-m-ressort: 1ms; --d-m-rangee: 1ms; --d-m-decalage: 0ms; --d-appui: none; --d-ressort-rebond: var(--d-ressort); }
-}
+
 
 /* ── Classes utilitaires de l'atelier (à poser par les écrans, hors couche) ── */
 /* Carte posée : sans bordure, ombre douce, rayon de carte. */
@@ -921,5 +921,5 @@
    arrivent sans animation, tout de suite (1 000 rangées ne s'animent jamais). */
 
 .vrm-at-entree:nth-child(-n+12) { opacity: 1; transform: none;  }
-@media (prefers-reduced-motion: reduce) { .vrm-at-entree:nth-child(-n+12) {  } }
+ .vrm-at-entree:nth-child(-n+12) {  } 
 /* ══ fin §4 ATELIER ════════════════════════════════════════════════════════ */

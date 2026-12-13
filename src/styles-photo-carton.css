@@ -50,4 +50,4 @@
 .vrm-ppc-retirer:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
 .vrm-ppc-pied { padding: 0 16px 10px; }
 .vrm-ppc-note { margin: 0; font-size: 13px; color: var(--n-encre, #16181D); font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .vrm-ppc-prendre:active, .vrm-ppc-img:active { transform: none; } }
+ .vrm-ppc-prendre:active, .vrm-ppc-img:active { transform: none; } 

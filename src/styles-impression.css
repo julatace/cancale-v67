@@ -54,7 +54,7 @@
 .vrm-impr-question { margin-right: auto; font-size: var(--d-t-15, 15px); font-weight: 600; color: var(--d-encre, var(--vrm-ink, #1D1D1F)); }
 /* Le plein « Imprimer » pendant la préparation : enfoncé (la touche tenue), jamais une autre couleur. */
 .vrm-b.vrm-impr-enfonce { transform: translateY(1.5px) scale(.985); }
-@media (prefers-reduced-motion: reduce) { .vrm-impr-touche, .vrm-impr-papier, .vrm-impr-vignette, .vrm-b.vrm-impr-enfonce { transform: none !important; } }
+ .vrm-impr-touche, .vrm-impr-papier, .vrm-impr-vignette, .vrm-b.vrm-impr-enfonce { transform: none !important; } 
 /* Le pied (la question, le plein) reste au bas de la feuille quand les vignettes défilent : jamais à chercher. */
 .vrm-impr-feuille .vrm-fs-corps > .vrm-impr-pied { position: sticky; bottom: 0; z-index: 1; margin: 6px -18px calc(-18px - env(safe-area-inset-bottom)); padding: 10px 18px calc(12px + env(safe-area-inset-bottom));
   background: var(--vrm-bg, #F2F2F7); box-shadow: 0 -8px 16px -12px rgba(54,54,60,.35); }

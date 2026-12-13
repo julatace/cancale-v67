@@ -133,11 +133,11 @@
 .vrm-verif-cadre .vrm-b.vrm-verif-geste,
 .vrm-app-shell .vrm-main .vrm-verif-cadre .vrm-b.vrm-b-secondaire.vrm-verif-geste { background: var(--d-remplir, rgba(118,118,128,.12)) !important; box-shadow: none; }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-guide-ouverte, .vrm-guide .g-onde {  }
   .vrm-guide-barre > span, .vrm-guide-choix-carte {  }
   .vrm-guide .g-onde { opacity: 0; }
-}
+
 
 /* ── Le bandeau du mode exemple : hors de <main>, il ne défile jamais.
    (14 nov.) Julien a pris un colis d'exemple pour le sien : le bandeau ne doit plus

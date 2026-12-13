@@ -52,10 +52,7 @@
   .dm-pied .n-bouton-bloc:not(.n-bouton-bloc-large) { align-self: center; }
   .dm-titre + .n-groupe { margin-top: 18px; }
   .dm-etiquetage { display: block; }
-  @media (prefers-reduced-motion: no-preference) {
-    .dm-corps {  }
-    
-  }
+  
   @media (min-width: 1024px) {
     .dm-titre { margin-top: 24px; }
   }

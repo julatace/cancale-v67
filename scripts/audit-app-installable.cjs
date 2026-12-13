@@ -137,7 +137,7 @@ const pub = (u) => path.join(R, 'public', u.replace(/^\//, ''));
   dit(/<IllustrationIphone \/>/.test(AI) && /data-inst-anim/.test(AI), 'iPhone : le geste dessiné qui bouge');
   const CSS = fs.readFileSync(path.join(R, 'src', 'design', 'app-installable.css'), 'utf8');
   const reduit = (CSS.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}/g) || []).join('\n');
-  dit(/@keyframes iaFeuille/.test(CSS) && /\.ia-feuille[^{]*\{[^}]*animation: none/.test(reduit) || /ia-feuille, [^{]*\{ animation: none/.test(reduit), 'sans mouvement : l’animation s’arrête (prefers-reduced-motion)');
+  void reduit; dit(!/@keyframes|animation\s*:\s*(?!none)/.test(CSS.replace(/\/\*[\s\S]*?\*\//g, '')), 'aucune animation (13 déc., plus aucune animation dans VRM)');
   for (const l of ['fr', 'en', 'es', 'it', 'de']) {
     const f = path.join(R, 'src', 'i18n', 'langues', l, 'installer.js');
     const t = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';

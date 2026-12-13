@@ -121,7 +121,7 @@
 :root:root body .n-v4-glisse-action.is-tire { opacity: 1 !important; visibility: visible !important; }
 :root:root body [data-v4-glisse="pret"] .n-v4-glisse-action { color: var(--n-v3-encre) !important; }
 :root:root body .n-v4-glisse-ic { display: inline-flex !important; }
-@media (prefers-reduced-motion: reduce) { :root:root body [data-v4-glisse] > .n-v3-ligne-corps {  } }
+ :root:root body [data-v4-glisse] > .n-v3-ligne-corps {  } 
 
 /* ═══ Ventes au téléphone (06-ventes.png) ═══ */
 :root:root body .n-v4-col { display: block !important; padding: 0 22px !important; }
@@ -368,10 +368,10 @@
 :root:root body .n-va .n-va-scene.is-anim .n-va-fantome { transform: translateY(72px); opacity: 0; }
 :root:root body .n-va .n-va-scene.is-anim .n-va-fantome-2 {  }
 :root:root body .n-va .n-va-scene.is-anim .n-va-coche :is(circle, path) { stroke-dasharray: 1 !important; stroke-dashoffset: 1; stroke-dashoffset: 0; }
-@media (prefers-reduced-motion: reduce) {
+
   :root:root body .n-va .n-va-scene.is-anim :is(.n-va-rangee, .n-va-fantome, .n-va-fantome-2, .n-va-coche circle, .n-va-coche path) {  stroke-dashoffset: 0 !important; }
   :root:root body .n-va .n-va-fantome { display: none !important; }
-}
+
 /* (9 déc., Aujourd'hui v4 — Julien : « bug visuel, et tu peux ajouter des infos ») Les vignettes sans photo portent le N° ou
    l'initiale (jamais un carré vide) ; une case sans vente, lue, ne peint rien ; le prix sous chaque vignette, à hauteur fixe. */
 :root:root body .n-v4-photos > .n-v4-ph-rien { background: transparent !important; }
@@ -423,7 +423,7 @@
 :root:root[data-serie-ouverte] body .n-v4-pastille, :root:root[data-serie-ouverte] body .vrm-maj { bottom: calc(var(--vrm-barre-bas, 84px) + var(--vrm-serie-h, 120px) + 24px + env(safe-area-inset-bottom, 0px)) !important; }
 @media (min-width: 1024px) { :root:root[data-serie-ouverte] body .n-v4-pastille, :root:root[data-serie-ouverte] body .vrm-maj { bottom: calc(var(--vrm-serie-h, 64px) + 28px) !important; } }
 
-@media (prefers-reduced-motion: reduce) { :root:root body .n-v4-pastille, :root:root body .vrm-maj {  } }
+ :root:root body .n-v4-pastille, :root:root body .vrm-maj {  } 
 /* (10 déc., budget de vitesse) Les règles v4 de Messages que l'APP rend au démarrage (la tête des écrans poussés, ce que la
    maquette cache) — venues de src/natif/v4-messages.css, qui part maintenant avec l'écran (FilsTous) ; ce que la maquette n'a pas : la ligne « Conversations · Favoris » (Favoris est dans le « ⋯ »), le titre
    d'avant. La conversation est dans

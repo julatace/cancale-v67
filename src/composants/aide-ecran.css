@@ -41,7 +41,7 @@
 .vrm-aide-q > p { margin: -4px 0 0; padding: 0 16px 14px; font-size: 15px; line-height: 1.45; color: var(--vrm-muted, #6E6E73); text-wrap: pretty; }
 .vrm-aide-signaler { margin: 24px 0 4px; text-align: center; }
 .vrm-aide-signaler p { margin: 0 0 10px; font-size: 13px; color: var(--vrm-muted, #6E6E73); }
-@media (prefers-reduced-motion: reduce) { .vrm-aide-chevron {  } }
+ .vrm-aide-chevron {  } 
 
 /* ── (10 nov., lot J) Les gestes de l'écran, en tête : pastilles numérotées ── */
 .vrm-aide-etapes {
@@ -99,9 +99,9 @@
 .vrm-aa-pause:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: -6px; }
 :root[data-theme="dark"] .vrm-aa-bout { fill: rgba(255,255,255,.32); stroke: rgba(0,0,0,.6); }
 :root[data-theme="dark"] .vrm-aa-ambre .vrm-aa-grand { fill: var(--n-ambre); }
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-aa-doigt, .vrm-aa-actif, .vrm-aa-onde, .vrm-aide-etapes > li {   }
-}
+
 
 /* ── « Comment faire… ? » : le champ, les titres, les fiches ── */
 .vrm-aide-cherche {

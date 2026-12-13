@@ -74,7 +74,7 @@ button.vrm-ios-rangee-zone:focus-visible { outline: 2px solid var(--vrm-accent, 
 }
 .vrm-ios-switch[aria-checked="true"] .vrm-ios-switch-pouce { transform: translateX(20px); }
 .vrm-ios-switch:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: 2px; border-radius: 999px; }
-@media (prefers-reduced-motion: reduce) { .vrm-ios-switch::before, .vrm-ios-switch-pouce {  } }
+ .vrm-ios-switch::before, .vrm-ios-switch-pouce {  } 
 
 /* ── LE « ⓘ » : il SUIT le titre (jamais seul sur sa ligne), le texte s'ouvre en feuille ── */
 .vrm-main .vrm-pourquoi, .vrm-pourquoi { display: inline !important; width: auto; margin: 0; padding: 0; border: 0; background: none; }

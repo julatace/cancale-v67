@@ -277,7 +277,7 @@
        a la même hauteur en lecture, lue ou pas su — rien ne saute dessous. */
     .n-ccs-pm .n-cc-sous { min-height: 32px; }
   }
-  @media (prefers-reduced-motion: reduce) { .n-graphe-barre, .n-action-ronde-disque {  } }
+   .n-graphe-barre, .n-action-ronde-disque {  } 
 }
 
 /* (28 nov., boutons-donnees) La valeur du jour choisi, au-dessus de son point (survol, toucher, flèches). */

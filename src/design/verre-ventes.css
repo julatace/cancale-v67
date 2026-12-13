@@ -28,7 +28,7 @@
 :root:root:root:root:root:root:root body .vrm-ventes-regarder[open] .vrm-ventes-regarder-chev { transform: rotate(90deg) !important; }
 :root:root:root:root:root:root:root body .vrm-ventes-regarder-corps { display: flex !important; flex-direction: column !important; gap: 10px !important; padding: 0 12px 12px !important; }
 :root:root:root:root:root:root:root body .vrm-ventes-regarder-corps > * { margin: 0 !important; }
-@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root body .vrm-ventes-regarder-chev {  } }
+ :root:root:root:root:root:root:root body .vrm-ventes-regarder-chev {  } 
 
 /* La bande du mois de Ventes · Vinted : « À envoyer » et « En route » sont déjà le segment juste au-dessus
    (« À envoyer 30 · En route 18 ») — le même compteur jamais deux fois (§7), et jamais deux « En route » qui

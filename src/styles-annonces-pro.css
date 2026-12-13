@@ -140,7 +140,7 @@
   :root body .vrm-main .vrm-ann-grid .vrm-ann-card:has(.vrm-ann-actions[open]) { grid-column: 1 / -1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+
   :root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-ann-card {   }
   :root body .vrm-main .vrm-ann-grid .vrm-ann-card .vrm-ann-overview > a img {  }
-}
+

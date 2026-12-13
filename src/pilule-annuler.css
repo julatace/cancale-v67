@@ -60,9 +60,9 @@
 @media (hover: hover) and (pointer: fine) { .vrm-pil .vrm-pil-action:hover { background: rgba(255,255,255,.08); } }
 .vrm-pil .vrm-pil-action:focus-visible { outline: 2px solid var(--pil-action); outline-offset: 2px; }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-pil, .vrm-pil.is-sortie { transform: none;  }
   @starting-style { .vrm-pil { transform: none; } .vrm-pil-zone[data-pilule-place="haut"] .vrm-pil { transform: none; } }
   .vrm-pil .vrm-pil-action {  }
   .vrm-pil .vrm-pil-action:active { transform: none; }
-}
+

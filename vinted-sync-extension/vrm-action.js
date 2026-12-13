@@ -118,7 +118,7 @@
   [data-action-bilan] .titre { font-size: 22px; }
   [data-action-bilan] .vu-bl { max-height: min(56vh, 520px); overflow: auto; overscroll-behavior: contain; }
   @media (max-width: 560px) { [data-action-bilan] .boite { align-content: start; } [data-action-bilan] .vu-bl { max-height: none; } }
-  @media (prefers-reduced-motion: reduce) { .anim .voile, .anim .boite, .anim .pastille, .sort, .chaine .pu {  } }
+   .anim .voile, .anim .boite, .anim .pastille, .sort, .chaine .pu {  } 
   /* 5.427 — « 2ᵉ jet » : l'écran plein à la même échelle que le panneau (titre 20, compteur 28, texte 13–14),
      la photo 96 px à ombre douce, la plaque N° fine, le plein à l'encre compact (rayon 8), le secondaire à contour.
      Présentation seule : rien ne change de ce qui part ni de « Tout arrêter ». */
@@ -180,7 +180,7 @@
   .vu-lu-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .fav-fin-t { font: 700 20px/1.25 var(--vu-police); letter-spacing: -.01em; color: var(--vu-sur); }
   @media (max-width: 560px) { .fav .boite, .boite.fav { width: 100%; min-height: 100%; border-radius: 0; align-content: start; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); } .fav .gestes { grid-template-columns: 1fr; } .fav-liste { max-height: none; } }
-  @media (prefers-reduced-motion: reduce) { .fav-etape .pu {  } }
+   .fav-etape .pu {  } 
   /* ══ 5.473 (Julien, 1er déc. : « c'est quoi la pause […] améliore encore le design ») — les couleurs de l'app (neutres, aucun
      vert ni orange), la pause dite en clair (une phrase, l'heure, le compte à rebours, « Pourquoi ? »), des pastilles d'état
      lisibles sans couleur (✓ Envoyé · En cours à l'encre · En attente au contour · En pause en pointillé · Pas envoyé en gras),
@@ -269,7 +269,7 @@
   .fav-l .lr { display: none; }
   .fav-l[data-ouvert] .lr { display: block; }
   .fc-fin { display: inline-flex; align-items: center; gap: 4px; color: var(--n-encre-2, #8E8E95); font-variant-numeric: tabular-nums; }
-  @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before {  } }
+   .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before {  } 
 </style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
   U.monter(ombre);
   const racine = ombre.querySelector('[data-racine]');

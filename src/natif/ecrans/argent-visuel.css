@@ -9,9 +9,9 @@
      /* (26 nov.) sans opacité : jamais sous AA */
   .n-agv-obj[data-agv-anime] .n-anneau-plein {  }
   
-  @media (prefers-reduced-motion: reduce) {
+  
     .n-agv-pousse, .n-agv-apparait, .n-agv-obj[data-agv-anime] .n-anneau-plein, .n-arg-m6-plein.n-agv-pousse {  }
-  }
+  
 
   /* ── L'affiche du reçu : le chiffre à gauche, l'anneau de l'objectif à droite. ── */
   .n-arg-recu-ligne { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }

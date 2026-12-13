@@ -16,10 +16,9 @@ function useMedia(requetes) {
   }, []);
   return v;
 }
-const MOINS = ['(prefers-reduced-motion: reduce)'];
 const SANS_SOURIS = ['(pointer: coarse)', '(hover: none)'];
-// « Réduire les animations » : une erreur vaut `false`.
-export const useMoinsDeMouvement = () => useMedia(MOINS);
+// « Réduire les animations » : TOUJOURS vrai depuis le 13 déc. (plus aucune animation dans VRM).
+export const useMoinsDeMouvement = () => true;
 // ⚠️ LE MÊME TEST QUE `useSansSouris` D'App.jsx : `(pointer: coarse)` ET
 //    `(hover: none)` — aucune souris du tout. Ne pas les laisser diverger : la
 //    page et l'app doivent dire la même chose au même appareil.

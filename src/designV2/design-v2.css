@@ -81,7 +81,7 @@ html body button.v2-rangee {
 }
 html body button.v2-rangee:active { transform: scale(.985);  }
 html body button.v2-rangee:focus-visible { outline: none; box-shadow: var(--v2-anneau); border-radius: 14px; }
-@media (prefers-reduced-motion: reduce) { html body button.v2-rangee:active { transform: none; } }
+ html body button.v2-rangee:active { transform: none; } 
 
 /* ══ 3. L'ÉCRAN ═══════════════════════════════════════════════════════════════ */
 .v2-point { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--v2-ambre-point); margin-right: 6px; vertical-align: 1px; flex: none; }
@@ -155,7 +155,7 @@ html body button.v2-rangee.v2-menu { width: auto; max-width: 100%; gap: 6px; pad
 .v2-feuille-corps .vrm-tache-filtres { padding: 0 !important; }
 
 
-@media (prefers-reduced-motion: reduce) { .v2-feuille, .v2-voile { opacity: 1; } }
+ .v2-feuille, .v2-voile { opacity: 1; } 
 
 /* ══ 6. LA COQUE (seulement allumé) ════════════════════════════════════════════ */
 /* Le titre de chaque tâche : grand titre iOS, et le menu juste dessous. La rangée de pastilles d'hier n'est plus
@@ -398,7 +398,7 @@ html[data-design="v2"] body div[data-colis-dans="ventes"] { padding: 4px 16px 12
 .v2-serie.is-sortie { transform: translateY(calc(100% + 24px)); opacity: 0; height: 64px; pointer-events: none; }
 
 
-@media (prefers-reduced-motion: reduce) { .v2-serie { opacity: 1; } .v2-serie.is-sortie {  opacity: 0; } }
+ .v2-serie { opacity: 1; } .v2-serie.is-sortie {  opacity: 0; } 
 .v2-serie-g { display: flex; flex-direction: column; gap: 0; min-width: 0; flex: 1 1 auto; }
 .v2-serie-g > b { font-size: 15px; font-weight: 600; line-height: 20px; white-space: nowrap; }
 .v2-serie-liens { display: flex; gap: 12px; }

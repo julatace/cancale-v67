@@ -6,7 +6,7 @@ import { tr } from '../i18n/index.js';
 export const cx = (...c) => c.filter(Boolean).join(' ');
 
 export const mouvementReduit = () => {
-  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; }
+  try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; }
 };
 
 // La dernière valeur d'une fonction, lue dans une référence : un écran qui se redessine ne relance aucun effet.

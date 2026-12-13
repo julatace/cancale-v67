@@ -60,4 +60,4 @@ button.n-qn-option[aria-checked="true"] .n-qn-rond::after { content: ''; width: 
 .vrm-numeros-replis > details[open] > summary::after { transform: rotate(90deg); }
 .vrm-numeros-replis > details > summary:focus-visible { outline: 2px solid var(--n-encre, #000); outline-offset: 2px; border-radius: 6px; }
 .vrm-numeros-replis > details > .n-pourquoi-texte { padding: 0 0 16px; color: var(--n-encre, #000); font-size: 14px; line-height: 1.5; }
-@media (prefers-reduced-motion: reduce) { button.n-qn-option {  } button.n-qn-option:active { transform: none; } }
+ button.n-qn-option {  } button.n-qn-option:active { transform: none; } 

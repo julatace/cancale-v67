@@ -157,7 +157,7 @@
   .n-os-affiche { width: 55%; height: 40px; margin: 6px 0; }
   .n-os.n-vignette { border-radius: var(--n-r-vignette); margin: 0; }
   .n-attente-texte { padding: 0 var(--n-marge); }
-  @media (prefers-reduced-motion: reduce) { .n-os {  background-image: none; } .n-roue {  } }   /* (26 nov.) « prefers-reduced-motion ⇒ rien ne bouge » (mouvements.css) : la roue reste dessinée, immobile */
+   .n-os {  background-image: none; } .n-roue {  }    /* (26 nov.) « prefers-reduced-motion ⇒ rien ne bouge » (mouvements.css) : la roue reste dessinée, immobile */
 
   /* ── Faits ──────────────────────────────────────────────────────────────── */
   .n-faits {
@@ -367,7 +367,7 @@
     background: linear-gradient(160deg, var(--n-sous, var(--n-carte-2)), var(--n-fond)); box-shadow: var(--n-contour-vignette); }
   img.n-vignette, .n-vignette-image > img { opacity: 1; }
   
-  @media (prefers-reduced-motion: reduce) { img.n-vignette, .n-vignette-image > img {  } }
+   img.n-vignette, .n-vignette-image > img {  } 
   .n-vignette[data-n-taille="44"] { width: 44px; height: 44px; }
   .n-vignette[data-n-taille="48"] { width: 48px; height: 48px; }
   .n-vignette-vide { display: flex; align-items: center; justify-content: center; color: var(--n-encre-3); }
@@ -375,7 +375,7 @@
   .n-vignette-vide > .n-glyphe { opacity: .45; }
   img.n-vignette[data-n-photo="la"] { opacity: 1; }
   
-  @media (prefers-reduced-motion: reduce) { img.n-vignette[data-n-photo="la"] {  } }
+   img.n-vignette[data-n-photo="la"] {  } 
   .n-vignette-image { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--n-encre-3); }
   .n-vignette-image > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
@@ -631,7 +631,7 @@
   .n-onglet-plus-disque > * {  }
   .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.9); }
   .n-onglet-plus:active .n-onglet-plus-disque > * { transform: rotate(90deg); }
-  @media (prefers-reduced-motion: reduce) { .n-onglet-plus:active .n-onglet-plus-disque > * { transform: none; } }
+   .n-onglet-plus:active .n-onglet-plus-disque > * { transform: none; } 
   .n-onglet-plus:focus-visible { outline-offset: -3px; }
   /* (4 déc., bouton-plus — Julien choisit « A · Île du milieu ») Le galet devient une PILULE (60 × 44, même matière) ; tant que l'île
      est ouverte (`data-n-plus-ouvert`), le « + » tourne de 135° en « × » sur le ressort de l'île, et le galet garde sa matière avec un
@@ -644,7 +644,7 @@
   .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)), 0 0 22px rgb(255 255 255 / .16); }
   :root:not([data-theme="dark"]) .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16)), 0 10px 22px -8px rgb(20 26 34 / .45); }
   .n-onglet-plus[data-n-plus-ouvert]:active .n-onglet-plus-disque > * { transform: rotate(135deg); }
-  @media (prefers-reduced-motion: reduce) { .n-onglet-plus-disque > *, .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * {  } }
+   .n-onglet-plus-disque > *, .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * {  } 
   .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 500; }
   .n-onglets[data-n-plus] .n-onglet-libelle { letter-spacing: -.2px; }
   @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 60px; } .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 52px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }

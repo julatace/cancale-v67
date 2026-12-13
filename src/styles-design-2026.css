@@ -142,10 +142,7 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 /* ══ 3. LE BOUTON : il répond au doigt ═════════════════════════════════════
    Il s'enfonce à peine (0,97) dès l'appui, en 120 ms — la réponse vient à la
    pression, pas au relâché. Le survol n'existe qu'avec une souris. */
-@media (prefers-reduced-motion: no-preference) {
-  :root body .vrm-app-shell :is(.vrm-b, .vrm-seg-btn, .vrm-fu-plus, .vrm-fu-rond.is-pret):not(:disabled) {  }
-  :root body .vrm-app-shell :is(.vrm-b, .vrm-fu-plus):not(:disabled):active { transform: scale(.97); }
-}
+
 
 /* ══ 4. MA JOURNÉE ═════════════════════════════════════════════════════════ */
 /* « À faire » : UN groupe à rangées (Rappels, Réglages) sur l'ordinateur aussi.
@@ -738,6 +735,6 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .vrm-apercu-carte[data-signe] {  }
 
 @media (max-width: 767px) { .vrm-apercu-carte { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); padding: 14px 16px 12px; } .vrm-apercu-titre { font-size: var(--d-t-15); } .vrm-apercu-phrase { font-size: var(--d-t-13); margin: 4px 0 10px; } }
-@media (prefers-reduced-motion: reduce) { .vrm-apercu-carte[data-signe] {  } }
+ .vrm-apercu-carte[data-signe] {  } 
 @media (prefers-reduced-transparency: reduce) { .vrm-apercu-carte { background: var(--d-carte); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (min-width: 1100px) { .vrm-apercu-carte { left: calc(50% + 118px); } }

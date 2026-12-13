@@ -344,9 +344,9 @@
 }
 
 /* ── 11. MOUVEMENT RÉDUIT, TRANSPARENCE RÉDUITE ───────────────────────────────── */
-@media (prefers-reduced-motion: reduce) {   /* (26 nov.) ni mouvement ni fondu sous AA */
+   /* (26 nov.) ni mouvement ni fondu sous AA */
   .sj-journee .sb-btn-plein, .sj-journee .sb-touche {  }
-}
+
 
 } /* fin @layer sj-studio */
 

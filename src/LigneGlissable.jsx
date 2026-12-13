@@ -38,7 +38,7 @@ export const CLE_INDICE = 'vrm_glisse_indice_vu';
 let indicePris = false;            // un seul aperçu par chargement, même si dix lignes montent ensemble
 let fermerOuverte = null;          // la ligne ouverte (une à la fois)
 
-const reduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+const reduit = () => { try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; } };
 const auDoigt = () => { try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch (_) { return false; } };
 const vibrer = (ms) => { try { if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(ms); } catch (_) {} };
 const indiceVu = () => { try { return window.localStorage.getItem(CLE_INDICE) === '1'; } catch (_) { return true; } };

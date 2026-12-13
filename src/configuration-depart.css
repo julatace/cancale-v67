@@ -179,8 +179,8 @@
   .vrm-cfg-panneau { padding-top: 24px; }
   .vrm-cfg-titre { font-size: 40px; }
 }
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-cfg-corps {  }
   .vrm-cfg-carte, .vrm-cfg-tuile, .vrm-cfg-aff, .vrm-cfg-barre > span {  }
-}
+
 @media (prefers-contrast: more) { .vrm-cfg-carte { box-shadow: inset 0 0 0 1px var(--cfg-encre); } }

@@ -9,39 +9,16 @@
 @layer vrm-natif {
   :root { --n-appui-duree: 100ms; --n-feuille-duree: 250ms; --n-ressort: cubic-bezier(.22, 1, .36, 1); --n-fondu-duree: 150ms; }
 
-  @media (prefers-reduced-motion: no-preference) {
-    /* Toucher : le bouton s'enfonce (0,97) — transform seulement, la cible ne change pas de taille au doigt. */
-    .n-bouton, .n-bouton-icone-seule, .n-barre-retour, .n-feuille-croix, .n-onglet {
-      
-      
-      
-    }
-    .n-bouton:active:not([disabled]):not([aria-disabled="true"]), .n-bouton-icone-seule:active, .n-barre-retour:active, .n-feuille-croix:active,
-    .n-bouton[data-n-force="appui"] { transform: scale(.97); }
-    /* La rangée : le fond (100 ms), pas d'échelle (une liste ne rétrécit pas sous le doigt, comme Réglages). */
-    .n-rangee-corps::after, .n-fait-touche::after {  }
-
-    /* Feuille : elle glisse en 250 ms sur un ressort doux (sans rebond qui laisserait voir le dessous). */
-    .n-feuille {  }
-    .n-feuille-couche .n-voile {  }
-
-    /* Segment : le choix change de couleur en fondu ; le contenu marqué `data-n-fondu` (changé à chaque segment, par sa
-       `key`) arrive en glissé court (2 px). Il est LISIBLE et à son contraste dès la première image (26 nov. : plus d'opacité). */
-    .n-segmente-choix {  }
-    [data-n-fondu] { transform: none; }
-  }
+  
   /* (5 déc., lot animations — src/natif/mouvement.js) LA RÉVÉLATION AU LANCEMENT : un voile de la couleur de la PAGE (jamais
      de noir : Julien n'en veut nulle part hors pop-ups) où grandit un disque de la couleur des cartes depuis le coin
      haut-gauche, et le voile s'efface dès le départ — 450 ms, une fois. Il ne
      capte aucun toucher ; le contenu dessous est déjà là. Mouvement coupé ⇒ jamais posé (et caché s'il l'était). */
   .vrm-revele-voile { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: var(--n-fond); overflow: hidden; }
   .vrm-revele-disque { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--n-carte); transform: translate(-50%, -50%) scale(0); }
-  @media (prefers-reduced-motion: reduce) { .vrm-revele-voile { display: none; } }
+   .vrm-revele-voile { display: none; } 
   /* LE SURVOL (ordinateur) : une carte se soulève de 2 px — transform seulement, 150 ms ; ni Ma journée ni le tactile. */
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    #vrm-contenu:not([data-ecran="journee"]) .n-carte {  }
-    #vrm-contenu:not([data-ecran="journee"]) .n-carte:hover { transform: translateY(-2px); }
-  }
+  
   /* (26 nov.) Plus d'opacité (0,4 au départ passait sous AA, contenu lisible dès la première image) : un glissé de 2 px. */
   
 

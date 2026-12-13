@@ -54,7 +54,7 @@ export default function TirerActualiser() {
   React.useEffect(() => {
     if (typeof window === 'undefined' || typeof document === 'undefined') return undefined;
     const el = ref.current; if (!el) return undefined;
-    const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+    const reduit = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
     let suivi = null, enCours = false;
     const poser = (p, etat) => {
       el.setAttribute('data-tirer', etat);

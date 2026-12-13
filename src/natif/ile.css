@@ -111,21 +111,21 @@
   .n-ile-ligne-gestes { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; min-width: 0; }
   .n-ile-ligne-gestes[data-n-ile-gestes="rangee"] { grid-column: 1 / -1; padding-left: 42px; margin-top: -4px; }
   .n-ile-raison { flex: 1 1 100%; min-width: 0; padding: 0 4px 6px; font-size: 12px; line-height: 15px; color: color-mix(in srgb, var(--ile-encre) 66%, transparent); }
-  @media (prefers-reduced-motion: reduce) {
+  
     .n-ile-detail {  }
-  }
-  @media (prefers-reduced-motion: reduce) {
+  
+  
     .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i {  width: 100%; opacity: .45; }
     .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] {  }
     .n-ile-duo-a, .n-ile-duo-b, .n-ile-progres-i {  }
     .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px); }
     .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px); opacity: 0; }
-  }
-  @media (prefers-reduced-motion: reduce) {
+  
+  
     .n-ile, .n-ile[data-n-ile-phase="ouvert"] { width: var(--n-ile-l); height: var(--n-ile-h); border-radius: var(--n-ile-r); opacity: 1;  transform: none !important; }
     .n-ile .n-ile-contenu, .n-ile[data-n-ile-phase="ouvert"] .n-ile-contenu { opacity: 1; transform: none; filter: none;  }
     .n-ile[data-n-ile-phase="parti"] { opacity: 0; }
-  }
+  
   
   /* (12 déc., une-verite, gardé) Une petite île d'INFORMATION (rien à ouvrir : « Mis à jour à 14:02 ») ne prend jamais un toucher. */
   .n-ile[data-n-ile-compact][data-n-ile-ouvrir="0"] { pointer-events: none; }
@@ -145,4 +145,4 @@
   :root:not([data-theme="dark"]) .n-feuille.n-feuille-ile { box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 24px 60px -16px rgb(20 22 26 / .3); }
   .n-feuille.n-feuille-ile .n-feuille-pied { border-top: 0; }
   @media (min-width: 1024px) { .n-feuille.n-feuille-ile { left: 50%; right: auto; bottom: auto; border-radius: 34px; } }
-  @media (prefers-reduced-motion: reduce) { .n-feuille.n-feuille-ile { --n-ressort: linear; --n-feuille-duree: .2s; } }
+   .n-feuille.n-feuille-ile { --n-ressort: linear; --n-feuille-duree: .2s; } 

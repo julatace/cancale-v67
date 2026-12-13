@@ -69,7 +69,7 @@
 :root body .vrm-ms-calcul[open] > summary::after { transform: rotate(90deg); }
 .vrm-ms-calcul ul { margin: 0 0 8px; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 6px; font-size: var(--d-t-13, 13px); line-height: 1.45; color: var(--d-gris, #6E6E73); }
 .vrm-ms-calcul ul b { color: var(--d-encre, #1D1D1F); font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .vrm-ms-ligne, .vrm-ms-calcul > summary::after {  } .vrm-ms-ligne:active { transform: none; } }
+ .vrm-ms-ligne, .vrm-ms-calcul > summary::after {  } .vrm-ms-ligne:active { transform: none; } 
 /* La feuille « ses achats » (inchangée). */
 .vrm-ms-feuille .vrm-ms-resume { margin: 0 0 8px; font-size: 13px; color: var(--d-gris, #6E6E73); }
 .vrm-ms-achats { list-style: none; margin: 0; padding: 0; }

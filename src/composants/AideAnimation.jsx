@@ -10,7 +10,7 @@
 import React from 'react';
 import { ANIMATIONS_ECRANS, LARGEUR, HAUTEUR, MS_SCENE, centreCible } from '../aideAnimations.js';
 
-const reduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+const reduit = () => { try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; } };
 
 function Element({ e, actif, scene, apres, numero }) {
   const cls = `vrm-aa-el vrm-aa-${e.t}` + (actif ? ` vrm-aa-actif vrm-aa-${scene.geste}` : '') + (e.rouge ? ' vrm-aa-double' : '') + (e.ambre ? ' vrm-aa-ambre' : '') + (e.plein ? ' vrm-aa-plein' : '');

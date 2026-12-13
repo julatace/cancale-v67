@@ -98,8 +98,8 @@
 .vrm-ar-champ { display: flex; gap: 8px; }
 .vrm-ar-champ input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; border-radius: var(--d-r-ctrl, 12px); border: 0; background: var(--d-remplir, rgba(118,118,128,.12)); color: inherit; font: inherit; font-size: 16px; }
 .vrm-ar-revoir { margin-top: 8px; }
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-mot-bulle {  }
   .vrm-ar-switch, .vrm-ar-switch span {  }
   .vrm-ar-fermer:active { transform: none; }
-}
+

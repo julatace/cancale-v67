@@ -53,7 +53,7 @@ function juger(S, { muet = false } = {}) {
     'P3 src/demarrage.js pose la barre aux jalons seulement : aucune minuterie, aucune image animée ne la fait avancer', { posesP });
   dit(/html\[data-vrm-boot-forme\] #vrm-demarrage:not\(\[data-apercu\]\) > \.vrm-boot-centre\{display:none\}/.test(html) && /class="vrm-boot-sq" data-boot-squelette=""/.test(boot),
     'P4 le squelette natif de main reste, et cache le centre (mot, barre, pourcentage)');
-  dit(/#vrm-demarrage\[data-apercu\]/.test(html) && /animation:vrmBootLent \.4s ease 8s forwards/.test(html), 'P4 la copie instantanée (data-apercu) et la phrase « lente » à 8 s restent');
+  dit(/#vrm-demarrage\[data-apercu\]/.test(html) && /#vrm-demarrage\[data-boot-lent\] \.vrm-boot-lent\{opacity:1;visibility:visible\}/.test(html) && /demarrage-lent\.js/.test(html), 'P4 la copie instantanée (data-apercu) et la phrase « lente » à 8 s restent (minuterie, 13 déc.)');
   return rouges;
 }
 

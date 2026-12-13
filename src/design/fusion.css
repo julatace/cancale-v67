@@ -142,7 +142,7 @@ button.vrm-fu-case:focus-visible { outline: 2px solid var(--fu-bleu); outline-of
 .vrm-carte-objectif-prop.is-vide { display: block; }
 .vrm-fu-objectif-piste { height: 4px; border-radius: 999px; background: rgba(255,255,255,.14); overflow: hidden; }
 .vrm-fu-objectif-piste > span { display: block; height: 100%; border-radius: 999px; background: var(--fu-bleu);  }
-@media (prefers-reduced-motion: reduce) { .vrm-fu-objectif-piste > span {  } }
+ .vrm-fu-objectif-piste > span {  } 
 
 /* ── 2. LA FRISE ──────────────────────────────────────────────────────────── */
 .vrm-fu-frise { list-style: none; margin: 0; padding: 0; display: flex; gap: 5px; min-width: 0; }
@@ -155,7 +155,7 @@ button.vrm-fu-case:focus-visible { outline: 2px solid var(--fu-bleu); outline-of
 .vrm-fu-seg[data-derniere] > span { color: var(--fu-encre); }
 .vrm-fu-seg[data-cours][data-ton="urgent"] > i { background: var(--fu-ambre); }
 .vrm-fu-seg[data-cours][data-ton="urgent"] > span { color: var(--fu-ambre-txt); }
-@media (prefers-reduced-motion: reduce) { .vrm-fu-seg > i {  } }
+ .vrm-fu-seg > i {  } 
 
 /* ── 3. LES CARTES BLANCHES, PUCES, VIGNETTES ─────────────────────────────── */
 .vrm-fu-site { display: inline-flex; align-items: center; gap: 6px; font: 400 12px/1.3 var(--vrm-police); color: var(--fu-gris); white-space: nowrap; }
@@ -1169,7 +1169,7 @@ html body .vrm-app-shell .vrm-fu-carte-haut > .vrm-fu-modifier { position: stati
 /* Un toucher se sent (feedback au doigt, jamais sur la souris seule). */
 button.vrm-fu-case {  }
 button.vrm-fu-case:active { transform: scale(.97); background: rgba(255,255,255,.16); }
-@media (prefers-reduced-motion: reduce) { button.vrm-fu-case:active { transform: none; } }
+ button.vrm-fu-case:active { transform: none; } 
 
 /* La carte « Semaine » : une carte blanche de la famille « À faire ». Le titre, un résumé quand
    elle est repliée, un chevron de repli (fermé ›, ouvert ⌄) ; aucun filet. */
@@ -1185,7 +1185,7 @@ html body .vrm-app-shell .vrm-main .vrm-journal-semaine > .vrm-js-bascule:focus-
 .vrm-js-resume { flex: none; margin-left: auto; font: 600 15px/1.3 var(--vrm-police); color: var(--fu-gris); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vrm-js-chevron { flex: none; width: 20px; height: 20px; display: grid; place-items: center; color: var(--fu-gris2);  }
 .vrm-js-bascule[aria-expanded="true"] > .vrm-js-chevron { transform: rotate(90deg); }
-@media (prefers-reduced-motion: reduce) { .vrm-js-chevron {  } }
+ .vrm-js-chevron {  } 
 .vrm-js-cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; padding: 0 0 16px; }
 @media (min-width: 600px) { .vrm-js-cases { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .vrm-js-case { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -1231,7 +1231,7 @@ html body .vrm-va-feuille.vrm-bilan-sync > button { margin: 0 0 12px; }
    Choisir · Imprimer · Déposer. Une colonne, des groupes iOS, des cibles de 44 px, l'aperçu en pages A4. */
 .vrm-tip-temps { display: flex; flex-direction: column; gap: 14px; opacity: 1; transform: none; }
 
-@media (prefers-reduced-motion: reduce) { .vrm-tip-temps {  } }
+ .vrm-tip-temps {  } 
 .vrm-tip-pas li.is-fait::before { content: '✓'; background: var(--fu-case); color: var(--fu-encre); }
 .vrm-tip-groupe { display: flex; flex-direction: column; background: var(--fu-carte); border-radius: 12px; overflow: hidden; }
 .vrm-tip-groupe > h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; padding: 12px 14px 6px; font: 700 15px/1.25 var(--vrm-police); letter-spacing: -.01em; color: var(--fu-encre); }

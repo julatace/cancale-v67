@@ -17,7 +17,7 @@ import { MESSAGERIES, EXPEDITEURS, ADRESSE_EXEMPLE, BOITE_VRM_EXEMPLE, regleFilt
 import { tr } from './i18n/index.js';
 
 const DUREE_ETAPE = 4200;
-const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const reduit = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 
 function Icone({ quoi }) {
   if (quoi === 'roue') return <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8 3.5-2-.6-.5-1.2 1-1.9-1.8-1.8-1.9 1-1.2-.5L13 3h-2l-.6 2-1.2.5-1.9-1-1.8 1.8 1 1.9L6 9.4 4 10v2l2 .6.5 1.2-1 1.9 1.8 1.8 1.9-1 1.2.5.6 2h2l.6-2 1.2-.5 1.9 1 1.8-1.8-1-1.9.5-1.2 2-.6Z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/></svg>;

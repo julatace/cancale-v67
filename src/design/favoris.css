@@ -87,7 +87,7 @@
 /* 36 px visibles, 44 px au doigt. */
 .vrm-fa-envoyer::after { content: ''; position: absolute; inset: -4px -2px; }
 .vrm-fa-envoyer:active:not(:disabled) { transform: scale(.97); }
-@media (prefers-reduced-motion: reduce) { .vrm-fa-envoyer {  } .vrm-fa-envoyer:active { transform: none; } }
+ .vrm-fa-envoyer {  } .vrm-fa-envoyer:active { transform: none; } 
 @media (hover: hover) { .vrm-fa .vrm-fa-envoyer:hover:not(:disabled) { opacity: .88; } }
 
 .vrm-app-shell .vrm-main .vrm-fa .vrm-fa-plus {

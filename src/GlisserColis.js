@@ -43,7 +43,7 @@ export function sensGeste(dx, dy) {
   return dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.4 ? 'h' : 'v';
 }
 
-const reduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+const reduit = () => { try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; } };
 const vibrer = (ms) => { try { if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(ms); } catch (_) {} };
 
 function poser(el, x, anime) {

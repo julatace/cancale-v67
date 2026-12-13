@@ -59,7 +59,7 @@ html body .vrm-set .vrm-set-champ:not([type="checkbox"]) { box-shadow: inset 0 0
 .vrm-set-carte-tete > b { font-size:15px; font-weight:600; letter-spacing:-.01em; }
 /* Les « segments » des panneaux (détourage, taille) : la hauteur du doigt. */
 .vrm-set [role="group"] > button { min-height:36px; }
-@media(prefers-reduced-motion:reduce) { .vrm-switch::before, .vrm-switch::after {  } }
+ .vrm-switch::before, .vrm-switch::after {  } 
 @media(max-width:767px) {
   /* Le champ du prénom : la police de 16 px évite le zoom d'iOS, sans cadre. */
   .vrm-main .vrm-set-champ { min-height:44px; }
@@ -193,7 +193,7 @@ html body .vrm-set .vrm-set-champ:not([type="checkbox"]) { box-shadow: inset 0 0
 .vrm-set-tete > .vrm-settings-status > span:last-of-type, .vrm-set-nav > .vrm-settings-status > span:last-of-type { overflow: hidden; text-overflow: ellipsis; }
 .vrm-settings-status-pt { width: 7px; height: 7px; border-radius: 999px; background: currentColor; opacity: .55; flex: none;  }
 
-@media (prefers-reduced-motion: reduce) { .vrm-settings-status-pt {  } }
+ .vrm-settings-status-pt {  } 
 /* Le lien sous un groupe (« Organisation ») : texte d'action, cible 44 px. */
 html body .vrm-set button.vrm-set-lien {
   display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; margin: -6px 0 -10px;

@@ -206,7 +206,7 @@
 .vrm-avancement-phrase { font-size: 13px; color: var(--vrm-ink, #38383A); line-height: 1.45; }
 .vrm-avancement-erreur { font-size: 13px; color: var(--n-ambre); line-height: 1.45; }
 :root[data-theme="dark"] .vrm-avancement-erreur { color: var(--n-ambre); }
-@media (prefers-reduced-motion: reduce) { .vrm-avancement-barre > span {  } }
+ .vrm-avancement-barre > span {  } 
 
 /* ── Achats (30 oct.) : « J'ai retiré » à la forme secondaire ────────────────
    Le bouton garde sa place (grille de la carte, styles-captures.css) ; seul son

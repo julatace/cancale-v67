@@ -40,7 +40,7 @@
 .eapc-etape[data-etat="en-cours"] .eapc-etape-rond { box-shadow: inset 0 0 0 2px var(--n-accent); color: var(--n-accent); }
 .eapc-etape[data-etat="en-cours"] .eapc-etape-bouton { color: var(--n-encre); font-weight: 600; }
 .eapc-etape-nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .eapc-frise-liste::after, .eapc-etape-bouton {  } }
+ .eapc-frise-liste::after, .eapc-etape-bouton {  } 
 /* Les pastilles d'une rangée du dossier : cinq points de 6 px. */
 .eapc-points { display: inline-flex; gap: 4px; align-items: center; vertical-align: middle; }
 .eapc-point { width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--n-encre-3); }
@@ -149,12 +149,12 @@
 .pg-case:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; border-radius: 10px; }
 .pg-case:active .pg-case-image { transform: scale(.96); }
 .ea-raf-terminer.is-discret { background: rgb(0 0 0 / .42); color: #FFFFFF; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .55); }
-@media (prefers-reduced-motion: reduce) {
+
   .ea-raf { opacity: 1; }
   .ea-raf[data-sortie] { transform: none; }
   .ea-raf-vignette { opacity: 1; }
   .ea-raf-flash {  }
-}
+
 
 
 /* ── La grille des photos : 3 colonnes au téléphone, plus au large ; chaque photo dit son état ── */
@@ -197,13 +197,13 @@
 .ea-tuile-bouton:focus-visible { outline: none; }
 .ea-tuile-bouton:focus-visible .ea-tuile-disque { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px rgb(14 16 20 / .8); }
 @media (hover: hover) and (pointer: fine) { .ea-tuile-bouton:hover .ea-tuile-disque { background: rgb(14 16 20 / .82); } }
-@media (prefers-reduced-motion: reduce) {
+
   .ea-tuile {  }
   .ea-tuile-apres { opacity: 1; }
   .ea-tuile-balayage::before { display: none; }
   .ea-tuile-balayage {  }
   .ea-tuile-coche { opacity: 1; }
-}
+
 
 
 /* ── La préparation : la carte du dossier (sa plaque N°), la ligne de progrès, les trois étapes ── */
@@ -230,11 +230,11 @@
 
 .ea-fait-entree { opacity: 1; transform: none; }
 
-@media (prefers-reduced-motion: reduce) {
+
   .ea-etape[data-etat="encours"] .ea-etape-signe::after {  }
   .ea-etape[data-etat="fait"] .ea-etape-signe { opacity: 1; }
   .ea-fait-entree { opacity: 1; }
-}
+
 
 /* ── La feuille du « + » : Photos en grand (la perle), puis quatre tuiles ; cascade de 15 ms par tuile ── */
 .nv-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px var(--n-marge, 16px) 16px; }
@@ -257,7 +257,7 @@
 :root[data-theme="dark"] .nv-tuile.is-principal .nv-tuile-icone { background: rgb(0 0 0 / .07); box-shadow: inset 0 1px 0 rgb(255 255 255 / .6); }
 .nv-tuile.is-principal .nv-tuile-titre { font-size: 19px; }
 .nv-tuile.is-principal .nv-tuile-sous { color: inherit; opacity: .74; }
-@media (prefers-reduced-motion: reduce) { .nv-tuile { opacity: 1;  } .nv-tuile:active { transform: none; } }
+ .nv-tuile { opacity: 1;  } .nv-tuile:active { transform: none; } 
 /* (rafale-plus) « Depuis mes photos » : la tuile EST l'entrée fichier (la galerie s'ouvre du geste, même sur iPhone). */
 label.nv-tuile { position: relative; }
 .nv-fichier { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
@@ -333,11 +333,11 @@ label.nv-tuile:focus-within { outline: 2px solid var(--n-encre); outline-offset:
   box-shadow: 0 0 0 2px var(--n-carte); }
 :root[data-theme="dark"] .nv-case-nombre { box-shadow: 0 0 0 2px var(--n-fond, #1C1C20); }
 label.nv-case { position: relative; }
-@media (prefers-reduced-motion: reduce) {
+
   .nv-ile, .nv-ile-couche[data-n-etat="ouverte"] .nv-ile { transform: none;  }
   .nv-case, .nv-ile-couche[data-n-etat="ouverte"] .nv-case { transform: none;  }
   .nv-case-disque {  }
-}
+
 
 /* ── (10 déc., v4 « plus-photos ») LA FEUILLE DU « + » AU DESSIN v4 : « Photos » = le seul plein blanc de 54 (une ligne courte
    dessous), « Depuis mes photos » sur la surface, puis la liste groupée v4. Cascade : 8 px + fondu, 30 ms d'écart, 120 ms au plus ;
@@ -356,4 +356,4 @@ label.nv-case { position: relative; }
 .nv-v4-sous { margin: 0; text-align: center; font: 400 13px/16px var(--n-police); color: var(--n-v3-gris, var(--n-encre-2)); }
 .nv-v4-liste {   }
 
-@media (prefers-reduced-motion: reduce) { .nv-v4-place, .nv-v4-liste {  } .nv-v4-plein:active, .nv-v4-second:active { transform: none; } }
+ .nv-v4-place, .nv-v4-liste {  } .nv-v4-plein:active, .nv-v4-second:active { transform: none; } 

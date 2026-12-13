@@ -174,12 +174,12 @@
   .n-aj-nav[data-aj-fixe="1"] .n-aj-nav-ext, .n-aj-nav[data-aj-fixe="1"] .n-aj-nav-vrm, .n-aj-nav[data-aj-fixe="2"] .n-aj-nav-vrm { opacity: 0; }
   .n-aj-nav[data-aj-fixe="1"] .n-aj-nav-ext { opacity: .25; }
 
-  @media (prefers-reduced-motion: reduce) {
+  
     .n-aj-anim-joue { display: none; }
     .n-aj-anim-fixes { display: grid; }
     .n-aj-anim .n-aj-etapes li {  opacity: 1 !important; }
     .n-aj-coche, .n-aj-coche > span, [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq, .n-aj-site {   }
-  }
+  
 }
 
 /* (2 déc., lot ajout-compte) Les onglets d'état : 44 px pleins au doigt, quel que soit le style (hors couche : gagne sur les styles au choix). */

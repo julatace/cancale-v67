@@ -160,7 +160,7 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
 }
 :root:root body .vrm-app-shell .vrm-loupe-tuiles > .vrm-recherche-ligne.vrm-loupe-tuile::before { content: none !important; }
 :root:root body .vrm-app-shell .vrm-loupe-tuiles > .vrm-recherche-ligne.vrm-loupe-tuile:active { transform: scale(.97); background: var(--d-case) !important; }
-@media (prefers-reduced-motion: reduce) { :root:root body .vrm-app-shell .vrm-loupe-tuiles > .vrm-loupe-tuile:active { transform: none; } }
+ :root:root body .vrm-app-shell .vrm-loupe-tuiles > .vrm-loupe-tuile:active { transform: none; } 
 /* (1er déc., recherche vocale) La recherche OUVERTE à l'ordinateur (⌘K, « / ») : le champ prend la place qui reste et
    laisse visibles le micro et le scanner à sa droite (mesuré : le champ débordait l'écran, le micro était hors de vue). */
 .vrm-recherche-volets > .vrm-barre-recherche { display: flex; align-items: center; max-width: 100%; box-sizing: border-box; }
@@ -181,7 +181,7 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
 .vrm-voix-onde > i:nth-child(5) {  }
 .vrm-voix-onde[data-voix-onde="parle"] > i {  opacity: 1; }
 
-@media (prefers-reduced-motion: reduce) { .vrm-voix-onde > i {  transform: scaleY(.6); } }
+ .vrm-voix-onde > i {  transform: scaleY(.6); } 
 .vrm-voix-ligne { padding: 6px 2px 0; font-size: 12px; line-height: 1.45; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .vrm-voix-ligne-ecoute { font-size: 13px; }
 .vrm-voix-ligne-ecoute strong { font-weight: 600; }

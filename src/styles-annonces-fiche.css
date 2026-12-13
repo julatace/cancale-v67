@@ -122,9 +122,9 @@
   :root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-fiche .vrm-fiche-cell [data-edition]::after { content: none; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+
   :root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-fiche {  }
-}
+
 
 /* ── TÉLÉPHONE : UNE FICHE QUI SE LIT (1er nov., maquette Vitrine) ─────────
    Julien : « trop de cases empilées sous la photo ». Fermée, la fiche montre la

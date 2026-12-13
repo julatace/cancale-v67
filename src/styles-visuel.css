@@ -221,22 +221,7 @@ button.vrm-notice-zone:focus-visible { outline: 2px solid var(--vrm-accent, #161
 
 /* ── La cascade : une liste qui arrive entre en léger décalé (6 px, 220 ms, 30 ms
       d'écart, les 10 premières lignes seulement — jamais un blocage). ── */
-@media (prefers-reduced-motion: no-preference) {
-  
-  .vrm-main :is(.vrm-toutes-liste > .vrm-toutes-ligne, .vrm-buy-list > .vrm-buy-row, .vrm-eb-ina-liste > .vrm-eb-ina-ligne, .vrm-ann-grid.vrm-fiches > .vrm-ann-card, .vrm-ios-carte > .vrm-ios-rangee):nth-child(-n+10) {
-    /* ⚠️ (8 nov.) `backwards`, JAMAIS `both`/`forwards` : une animation de transform
-       gardée après sa fin laisse un transform (identité) sur la ligne, donc un contexte
-       d'empilement par ligne — la ligne SUIVANTE passait par-dessus le menu ⋯ ouvert
-       de la précédente (Achats : « Reçu d'achat » intouchable, banc recu-achat). */
-    
-  }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(2) {  }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(3) {  }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(4) {  }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(5) {  }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(6) {  }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(n+7) {  }
-}
+
 /* La pastille d'une inactive vit dans sa ligne de détail : jamais coupée, le reste cède. */
 .vrm-eb-ina-sous .vrm-pastille-etat { max-width: none; margin-right: 6px; padding: 1px 7px; font-size: 12px; vertical-align: 1px; }
 /* (banc jetons-coherence J4, rouge d'avant ce chantier) Une phrase n'a pas de chiffres à colonnes. */

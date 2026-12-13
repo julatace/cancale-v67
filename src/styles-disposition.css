@@ -49,10 +49,10 @@
   .vrm-day-money [data-vendu-manque] { grid-column: 1 / -1; grid-row: 3; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-main button, .vrm-day-layout .vrm-day-bar > button {  }
   .vrm-main button:not(:disabled):active, .vrm-day-layout .vrm-day-bar > button:hover { transform: none; }
-}
+
 
 /* ── Effets (27 oct., Julien : « mets des effets ») ───────────────────────────
    Transform et opacité seulement ; les entrées n'ont AUCUN remplissage après la
@@ -90,10 +90,10 @@
 /* 5. Le trait de l'écran actif du rail apparaît en glissant. */
 
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-day-layout .vrm-day-bar > button, .vrm-widgets .vrm-widget, .vrm-day-layout .vrm-day-bar-n {  }
   .vrm-widgets .vrm-widget:hover > .vrm-widget-in > * { transform: none !important; }
-}
+
 
 /* Ordinateur : le halo posé sur <main> (styles-gestion) s'arrêtait net en haut
    (sous la barre d'actions) et à droite — on lisait un « panneau » pâle fantôme

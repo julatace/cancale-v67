@@ -184,11 +184,11 @@
 @media (prefers-reduced-transparency: reduce) {
   [data-style]:not([data-style=""]) .n-onglets, [data-style]:not([data-style=""]) .n-groupe-carte { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: var(--n-fond); }
 }
-@media (prefers-reduced-motion: reduce) {
+
   [data-style]:not([data-style=""]) .n-bouton:active,
   [data-style]:not([data-style=""]) .n-bouton-icone-seule:active,
   [data-style]:not([data-style=""]) .n-rangee[data-n-touche] .n-rangee-corps:active { transform: none; }
-}
+
 }
 
 /* ── les grands titres : HORS couche. La police d'un titre est imposée ailleurs par des `!important` qui LISENT une

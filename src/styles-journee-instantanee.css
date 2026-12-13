@@ -37,9 +37,9 @@ html body .vrm-app-shell .vrm-ji .vrm-ji-chiffres :is(.vrm-fu-case > b, .vrm-jv2
 .vrm-attente-pret.vrm-attente-sans-fondu {  }
 html body .vrm-app-shell .vrm-ji .vrm-jv2-jour { cursor: default; }
 
-@media (prefers-reduced-motion: reduce) {
+
   html body .vrm-app-shell .vrm-ji .vrm-ji-point {  }
-}
+
 
 /* ── L'OBJECTIF DU MOIS : la barre se touche, et dit ce qui reste ─────────── */
 html body .vrm-app-shell button.vrm-fu-objectif {
@@ -59,7 +59,7 @@ html body .vrm-app-shell .vrm-fu-objectif-reste {
   font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 html body .vrm-app-shell .vrm-fu-objectif-reste.is-atteint { color: #fff; font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { html body .vrm-app-shell button.vrm-fu-objectif:active { transform: none; } }
+ html body .vrm-app-shell button.vrm-fu-objectif:active { transform: none; } 
 
 /* (14 nov., ouverture instantanée) Hors ligne ou base injoignable : l'instantané RESTE et dit pourquoi
    rien n'est relu, sous la phrase du jour (une ligne discrète, sans accent : rien à rattraper ici). */

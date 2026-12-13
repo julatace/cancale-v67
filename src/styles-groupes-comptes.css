@@ -40,7 +40,7 @@
   min-height: 44px; padding: 0 4px; background: transparent; border: 0; cursor: pointer;
   color: var(--w-accent, #16181D); font-size: 13px; font-weight: 600;
 }
-@media (prefers-reduced-motion: reduce) { .vrm-gc-chevron {  } }
+ .vrm-gc-chevron {  } 
 /* Dans une liste d'annonces en fiches (<ul> en grille) : l'en-tête est un <li>
    pleine largeur, sans la forme d'une fiche. */
 html body .vrm-app-shell .vrm-lbc-catalog li.vrm-gc-li,

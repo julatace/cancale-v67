@@ -20,7 +20,7 @@
 .rgt-points i { width: 7px; height: 7px; border-radius: 50%; background: var(--n-encre-3);  }
 .rgt-points i:nth-child(2) {  } .rgt-points i:nth-child(3) {  }
 
-@media (prefers-reduced-motion: reduce) { .rgt-points i {  opacity: .7; } }
+ .rgt-points i {  opacity: .7; } 
 
 .rgt-reponses { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
 .rgt-choix { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }

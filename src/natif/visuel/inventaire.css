@@ -78,11 +78,8 @@
   .n-inv-avatars { padding-bottom: 0; }
 
   /* Appui : la carte s'enfonce à peine (feedback < 100 ms, 120 ms ease-out). */
-  @media (prefers-reduced-motion: no-preference) {
-    .n-ad-carte.n-inv {  }
-    .n-ad-carte.n-inv:active { transform: scale(.98); }
-  }
-  @media (prefers-reduced-motion: reduce) { .n-ad-carte.n-inv {  } .n-ad-carte.n-inv:active { transform: none; } }
+  
+   .n-ad-carte.n-inv {  } .n-ad-carte.n-inv:active { transform: none; } 
 }
 @layer vrm-natif {
   /* L'intertitre d'un compte pendant la lecture : sa hauteur exacte (44), une barre courte. */
@@ -182,5 +179,5 @@
   .n-ar-os-photo { flex: none; width: 60px; height: 60px; border-radius: 10px !important; }
   .n-ar-os-texte { flex: 1 1 auto; display: flex; flex-direction: column; gap: 8px; }
   .n-ar-os-texte > .n-os { height: 14px; width: 72%; } .n-ar-os-texte > .n-os[data-court] { width: 40%; }
-  @media (prefers-reduced-motion: reduce) { .n-ar-glisse {  } }
+   .n-ar-glisse {  } 
 }

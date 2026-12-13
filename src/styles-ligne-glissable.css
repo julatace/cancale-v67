@@ -43,9 +43,9 @@
 }
 .vrm-lg-menu:focus-visible { outline: 2px solid var(--d-accent, #16181D); outline-offset: 2px; }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-lg-action {  }
-}
+
 
 /* (11 nov., intégration colis) Au repos, le tiroir ne se montre PAS : là où la ligne est en retrait de son parent
    (À retirer : la ligne s'arrête 16 px avant le bord de la carte), le parent ne le coupait qu'à son propre bord et

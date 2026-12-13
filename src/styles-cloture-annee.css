@@ -110,10 +110,10 @@
 :root:root body .vrm-ca-cloture .vrm-ca-fini:focus-visible { outline: 3px solid var(--mb-accent) !important; outline-offset: 2px !important; }
 :root:root body .vrm-ca-cloture .vrm-ca-rouvrir { align-self: flex-start !important; min-height: 44px !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: var(--mb-accent) !important; font: 600 15px/1 var(--mb-police) !important; cursor: pointer; }
 :root:root body .vrm-ca-cloture .vrm-mb-etat.is-pret { gap: 4px !important; }
-@media (prefers-reduced-motion: reduce) {
+
   :root:root body .vrm-cl .vrm-cl-anneau-plein {  }
   :root:root body .vrm-cl .vrm-cl-verbe:active { transform: none; }
-}
+
 }
 @layer vrm-premium {
 /* (12 déc., argent-ecrans) La raison « pas su » commune, dite UNE fois sous le titre ; un seul fond de carte dans la feuille

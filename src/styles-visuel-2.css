@@ -201,7 +201,7 @@ html body .vrm-app-shell .vrm-main .vrm-eb-gestes .vrm-b[data-relier-ouvrir]::be
       opacity: 0; transform: translateY(-6px) scale(.96);  
     }
   }
-  @media (max-width: 767px) and (prefers-reduced-motion: reduce) {
+  @media (max-width: 767px) {
     html body .vrm-app-shell .vrm-main .vrm-screen-head .vrm-display {  }
   }
 }
@@ -217,10 +217,7 @@ html body .vrm-app-shell .vrm-main :is(.vrm-rpf-section-titre, .vrm-eb-inactives
 html body .vrm-app-shell .vrm-main .vrm-rpf-section-n { font-size: var(--vrm-t17); font-weight: 400; color: var(--vrm-muted); font-variant-numeric: tabular-nums; }
 /* ══ 5. LE CHIFFRE QUI ROULE (CarteMois → ChiffreRoule) ═══════════════════ */
 .vrm-roule, .vrm-fu-carte[data-fu-colis-retirer] .vrm-fu-case span.vrm-roule { display: inline-block; font: inherit !important; color: inherit; letter-spacing: inherit; }
-@media (prefers-reduced-motion: no-preference) {
-  
-  .vrm-roule.is-neuf { opacity: 1; transform: none; filter: none; }
-}
+
 
 /* ══ 5 bis. LE HÉROS : LES PAIRES DU CHIFFRE EN PILE ══════════════════════
    Sur la carte sombre (Ma journée : les paires vendues aujourd'hui ; Colis : les colis
@@ -230,10 +227,7 @@ html body .vrm-app-shell .vrm-main .vrm-fu-pile.vrm-pile { width: 96px; height: 
 html body .vrm-app-shell .vrm-main .vrm-fu-pile .vrm-pile-v { width: 64px; height: 64px; top: 6px; border-radius: 12px; border: 2px solid rgba(255,255,255,.14); box-shadow: 0 6px 16px rgba(0,0,0,.35); background: #2c2c2e; }
 html body .vrm-app-shell .vrm-main .vrm-fu-pile.is-pile .vrm-pile-v { left: calc(var(--k) * 14px); top: 6px; transform: rotate(calc((var(--k) - 1) * 6deg)); transform-origin: 50% 100%; }
 html body .vrm-app-shell .vrm-main .vrm-fu-pile .vrm-pile-plus { right: -4px; bottom: 0; background: rgba(255,255,255,.16); color: #fff; box-shadow: none; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-@media (prefers-reduced-motion: no-preference) {
-  
-  html body .vrm-app-shell .vrm-main .vrm-fu-pile .vrm-pile-v {   }
-}
+
 
 html body .vrm-app-shell .vrm-main .vrm-fu-pile.vrm-pile:not(.is-pile) { width: 68px; }
 
@@ -377,12 +371,7 @@ html body .vrm-app-shell .vrm-main .vrm-vide-dessin { display: flex; flex-direct
 html body .vrm-app-shell .vrm-main .vrm-vide-dessin p { margin: 0; }
 html body .vrm-app-shell .vrm-main .vrm-fu-vide.vrm-vide-dessin { padding: 20px 16px 8px; font-size: var(--vrm-t15); }
 html body .vrm-app-shell .vrm-main .vrm-empty-state { border: 0 !important; box-shadow: none !important; border-radius: var(--vrm-r-carte) !important; padding: 24px 20px 28px !important; }
-@media (prefers-reduced-motion: no-preference) {
-  
-  .vrm-illustration { opacity: .9; transform: none; }
-}
+
 
 /* Tout ce qui se touche s'enfonce à peine (0,97), en 100 ms — jamais sur un défilement. */
-@media (hover: none) and (prefers-reduced-motion: no-preference) {
-  html body .vrm-app-shell .vrm-main :is(.vrm-eb-afaire-ligne, .vrm-rpf-ouvrir, a.vrm-rpf-rang-lien, .vrm-ios-rangee-zone, .vrm-eb-ouvrir, .vrm-fu-case, .vrm-sale-row, .vrm-buy-row):active { transform: scale(.98);  }
-}
+

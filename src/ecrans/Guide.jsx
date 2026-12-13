@@ -42,7 +42,7 @@ function TutoIllustration({ n }) {
 .vt-pop{opacity:1;transform:scale(1);transform-box:fill-box;transform-origin:center}
 .vt-flux{transform-box:fill-box}
 .vt-flux.b{}.vt-flux.c{}
-@media (prefers-reduced-motion:reduce){.vrm-tuto svg,.vrm-tuto .vt-drop,.vrm-tuto .vt-pulse,.vrm-tuto .vt-draw,.vrm-tuto .vt-pop,.vrm-tuto .vt-flux{}}
+.vrm-tuto svg,.vrm-tuto .vt-drop,.vrm-tuto .vt-pulse,.vrm-tuto .vt-draw,.vrm-tuto .vt-pop,.vrm-tuto .vt-flux{}
       `}</style>
       {cle === 'install' && (
         <svg viewBox="0 0 300 108" role="img">

@@ -643,10 +643,10 @@ function AuthScreen() {
  .vrm-cx-etiquettes span:nth-child(4){right:32%;bottom:12%;}
 }
 
-@media (prefers-reduced-motion:reduce){
+
  .vrm-cx-form button[type=submit]{}
  .vrm-cx-aurore i,.vrm-cx-etiquettes span,.vrm-cx-titre,.vrm-cx-titre span,.vrm-cx-points li,.vrm-cx-boite{}
-}
+
 `}</style>
       <aside className="vrm-cx-marque">
         <div className="vrm-cx-aurore" aria-hidden="true" data-cx-aurore=""><i/><i/><i/></div>

@@ -206,9 +206,9 @@
  .vrm-ann-actions > summary { min-height:40px; padding:8px 0; }
  .vrm-finance-metric.is-primary .vrm-display { font-size:34px !important; }
 }
-@media(prefers-reduced-motion:reduce) {
+
  .vrm-ann-overview > a img {  }
-}
+
 
 /* Les outils quotidiens restent courts et explicites. */
 .vrm-stock-views { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; }
@@ -672,7 +672,7 @@
 .vrm-ventes-liste .vrm-sale-details > summary::after { content:'›'; font-size:17px; line-height:1;  }
 .vrm-ventes-liste .vrm-sale-details[open] > summary::after { transform:rotate(90deg); }
 .vrm-ventes-liste .vrm-sale-details[open] { padding:8px 0 2px; border-top:1px solid var(--vrm-line); width:100%; }
-@media(prefers-reduced-motion:reduce) { .vrm-ventes-liste .vrm-sale-details > summary::after {  } }
+ .vrm-ventes-liste .vrm-sale-details > summary::after {  } 
 
 /* Ventes — téléphone : une ligne de liste */
 @media(max-width:767px) {
@@ -742,7 +742,7 @@
 /* Finitions communes : aucune modification des grilles ou des logos. */
 .vrm-input {  }
 .vrm-input:focus-visible { outline:2px solid var(--vrm-focus,#16181D); outline-offset:2px; }
-@media(prefers-reduced-motion:reduce) { .vrm-input {  } }
+ .vrm-input {  } 
 
 /* Mobile : contenu à 80 %, navigation indépendante à sa taille native.
    Le zoom ne touche ni le viewport ni la barre : ses cibles restent à 44 px.
@@ -826,7 +826,7 @@
 .vrm-shared-sale .vrm-sale-price { min-width:0; }
 .vrm-shared-sale .vrm-sale-price .vrm-display { overflow-wrap:anywhere; white-space:normal; }
 .vrm-skeleton { contain:layout; }
-@media(prefers-reduced-motion:reduce) { .vrm-skeleton * {  } }
+ .vrm-skeleton * {  } 
 @media(max-width:767px) {
   .vrm-chat-shortcuts button { min-height:44px; }
   .vrm-msg-article { font-size:12px; }

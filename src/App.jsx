@@ -17948,7 +17948,7 @@ function CibleNotif({ tab, sub }) {
     const ficheDeja = (el) => { try { const l = ligneOuverte(); return !!(l && el && l.cle && l.cle === el.getAttribute('data-fiche-ligne')); } catch (_) { return false; } };
     const ouvrirEl = (el) => { if (sel.ouvrir == null || (c && c.depuisFiche) || ficheDeja(el)) return; const b = sel.ouvrir ? el.querySelector(sel.ouvrir) : el; if (b && typeof b.click === 'function') minuteurs.push(setTimeout(() => { try { if (b.isConnected && b.getAttribute('aria-expanded') !== 'true') b.click(); } catch (_) {} }, 120)); };
     const marquer = (el) => {
-      const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const reduit = true /* 13 déc. : plus aucune animation */;
       const tMarque = Date.now();
       // (17 nov.) La fiche ouverte par le scanner devient celle de la ligne (elle se remplit : récapitulatif, gestes).
       if (c.fiche) { try { const lo = ligneOuverte(); const x = lireLigne(el); if (lo && lo.cle === c.fiche && x) ouvrirLigne(x); } catch (_) {} }
@@ -18529,7 +18529,7 @@ function remonterEnHaut() {
     const m = document.querySelector('.vrm-main');
     const d = m && m.scrollHeight > m.clientHeight + 1 && m.scrollTop > 0 ? m : (document.scrollingElement || document.documentElement);
     if (!d || d.scrollTop <= 1) return false;
-    const doux = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const doux = !(true /* 13 déc. : plus aucune animation */);
     d.scrollTo({ top: 0, behavior: doux ? 'auto' : 'auto' });
     return true;
   } catch (_) { return false; }
@@ -26506,7 +26506,7 @@ function AssistantRangement({ plan, planLu, ecrire, ficheParNum }) {
 
 .vrm-rgt-grille{--rgt-c:60px;--rgt-h:46px}
 @media (min-width:1100px){.vrm-rgt-grille{--rgt-c:72px;--rgt-h:48px}}
-@media (prefers-reduced-motion:reduce){.vrm-rgt-case{}}`}</style>
+.vrm-rgt-case{}`}</style>
 
       {/* Le résumé, en texte neutre : des chiffres, pas des alertes. */}
       <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }} data-rgt-resume="">

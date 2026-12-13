@@ -14,7 +14,7 @@ import { abonnerSurbrillance, demandeSurbrillance, effacerSurbrillance, poserEcr
 
 const ATTR = 'data-vrm-surbrillance';
 const CHERCHE_MS = 9000;
-const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const reduit = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 const visible = (e) => {
   if (!e || !e.isConnected || e.closest('[inert]')) return false;
   const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false;

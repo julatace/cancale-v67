@@ -75,7 +75,7 @@ export function TuilePaire({ photo = '', numero = '', icone = '', genre = '', Ic
 // Une pluie légère : 18 éclats aux couleurs de l'app (ardoise, vert « fait », argent, blanc), partis du centre de leur
 // parent (`position: relative`), 1 s, puis plus rien dans le DOM. Jamais au-dessus d'un bouton (pointer-events: none).
 const TEINTES = ['var(--n-jeu-c1)', 'var(--n-jeu-c2)', 'var(--n-jeu-c3)', 'var(--n-jeu-c4)'];
-export const mouvementReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+export const mouvementReduit = () => { try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; } };
 export function Confettis({ n = 18, graine = 1, duree = 1100 }) {
   const [vivant, setVivant] = React.useState(() => !mouvementReduit());
   React.useEffect(() => { if (!vivant) return undefined; const t = setTimeout(() => setVivant(false), duree + 100); return () => clearTimeout(t); }, [vivant, duree]);

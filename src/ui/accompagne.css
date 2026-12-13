@@ -48,7 +48,7 @@
 .vrm-acc-barre > i { display: block; height: 100%; background: var(--d-encre, #1D1D1F); border-radius: inherit;  }
 .vrm-acc-barre.is-indetermine > i { width: 30%;  }
 
-@media (prefers-reduced-motion: reduce) { .vrm-acc-barre.is-indetermine > i {  width: 100%; opacity: .35; } }
+ .vrm-acc-barre.is-indetermine > i {  width: 100%; opacity: .35; } 
 
 /* L'hôte des gestes courts : dans la zone des messages de la coque (au-dessus de la barre du
    bas, ou en haut quand une feuille est ouverte), la carte flottante des messages. */

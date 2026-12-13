@@ -49,10 +49,10 @@
 .vrm-visite-passer:focus-visible, .vrm-visite-suivant:focus-visible { outline: 2px solid var(--v-accent); outline-offset: 2px; }
 .vrm-visite-suivant:active, .vrm-visite-passer:active { transform: scale(.97); }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-visite-bulle, .vrm-visite-trou {   }
   .vrm-visite-suivant:active, .vrm-visite-passer:active { transform: none; }
-}
+
 
 /* ── UNE PHRASE PAR ÉCRAN (2 nov., D2 — src/phrasesEcran.js). Une ligne grise
    sous le titre, 15 px, rien d'autre : elle dit ce qu'on fait sur l'écran. */

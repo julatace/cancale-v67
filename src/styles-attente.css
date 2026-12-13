@@ -62,7 +62,7 @@ body[data-vrm-d26]:not(#_) .vrm-squelette {  }
   .vrm-sq-heros { border-radius: 20px !important; min-height: 300px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-squelette {  }
   .vrm-attente-pret {  }
-}
+

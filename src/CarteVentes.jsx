@@ -326,7 +326,7 @@ function FondVentes({ bulles, max, vue, choisi, onChoisir }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pose, cleBulles, max]);
   // Le cadrage suit la vue (monde / France).
-  const reduit = React.useMemo(() => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } }, []);
+  const reduit = React.useMemo(() => { try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; } }, []);
   const premier = React.useRef(true);
   React.useEffect(() => {
     const carte = carteRef.current; if (!pose || !carte) return;

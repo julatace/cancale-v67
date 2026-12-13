@@ -122,9 +122,9 @@
     .rpg-photo { width: 44px; height: 44px; }
     .rpg-pas { padding-left: 16px; }
   }
-  @media (prefers-reduced-motion: reduce) {
+  
     .rpg-feuille *, .rpg-carte * {   }
-  }
+  
 }
 
 /* Hors couche : le plein de la feuille est une BARRE pleine largeur (la règle de base `.sb-btn-plein`, ronde et hors

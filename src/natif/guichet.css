@@ -58,5 +58,5 @@
   .n-gc-points i.is-ici { width: 18px; opacity: 1; background: var(--n-encre); }
   .n-gc-points i.is-fait { opacity: 1; }
   .n-gc-lumiere { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--n-encre-2); }
-  @media (prefers-reduced-motion: reduce) { .n-gc-rail { scroll-behavior: auto; } }
+   .n-gc-rail { scroll-behavior: auto; } 
 }

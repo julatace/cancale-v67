@@ -23,4 +23,4 @@
 .vrm-avis-vide { margin: 0; padding: 12px 16px; font: var(--n-t-second); color: var(--n-encre-2); }
 .vrm-avis-pastille { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre); font: var(--n-t-corps-fort); font-variant-numeric: tabular-nums; }
 .vrm-avis-sans-accord { font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .vrm-avis-note {  } .vrm-avis-note:active { transform: none; } .vrm-avis-merci {  } }
+ .vrm-avis-note {  } .vrm-avis-note:active { transform: none; } .vrm-avis-merci {  } 

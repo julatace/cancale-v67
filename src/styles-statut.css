@@ -13,4 +13,4 @@
 .vrm-statut-t { font-size:15px; font-weight:700; }
 .vrm-statut-s { font-size:13px; color:var(--vrm-muted,#636366); }
 .vrm-statut-e { font-size:12px; color:var(--vrm-muted,#636366); line-height:1.45; margin-top:4px; }
-@media (prefers-reduced-motion: reduce) { .vrm-statut-option {  } }
+ .vrm-statut-option {  } 

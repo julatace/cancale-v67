@@ -20,7 +20,7 @@ import { chapitresTuto, texteAParler, dureeChapitre, ANIMATION_MS, TEMPS, tempsD
 import { voixDisponible, voixPour, dire, taire } from './voixOff.js';
 import { NOM_MESSAGERIE } from './relierMaBoite.js';
 
-const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const reduit = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 const CODE_EXEMPLE = '482913';
 const ESSAI_EXEMPLE = 'Essai VRM K7P2';
 

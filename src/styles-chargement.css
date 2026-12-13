@@ -31,9 +31,9 @@
 
 
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-demarrage-rail > span, .vrm-morceau-roue {  }
   .vrm-demarrage-rail > span { transform: none; }
   .vrm-morceau-pastille {  }
   .vrm-demarrage-mot { position: static; width: auto; height: auto; clip: auto; color: inherit; opacity: .7; font-size: 15px; }
-}
+

@@ -54,7 +54,7 @@
 /* Fond PLEIN (la surface du thème sombre est translucide : on lisait l'écran dessous). */
 html[data-theme="dark"] .vrm-maj, html[data-theme="dark"] .vrm-inst { background: #1C1C1E; border-color: rgba(255,255,255,.1); box-shadow: 0 12px 40px rgba(0,0,0,.6); }
 @media (min-width: 900px) { .vrm-maj { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); } }
-@media (prefers-reduced-motion: reduce) { .vrm-maj, .vrm-inst {  } }
+ .vrm-maj, .vrm-inst {  } 
 /* (11 nov., capture de Julien : la pilule couvrait la liste et le pied de « Bordereaux à imprimer »)
    Une feuille ou une fenêtre est ouverte ⇒ la pilule se range ; elle revient à la fermeture. */
 body[data-vrm-d3]:not(._) .vrm-maj { display: none; }
@@ -88,11 +88,11 @@ body[data-vrm-d3]:not(._) .vrm-maj { display: none; }
 
 
 /* Sans mouvement : la dernière image (l'icône posée), immobile. */
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-inst-anim .ia-halo, .vrm-inst-anim .ia-feuille, .vrm-inst-anim .ia-choix, .vrm-inst-anim .ia-accueil, .vrm-inst-anim .ia-vrm {  }
   .vrm-inst-anim .ia-feuille { opacity: 0; }
   .vrm-inst-anim .ia-accueil, .vrm-inst-anim .ia-vrm { opacity: 1; }
-}
+
 .vrm-push-cloche { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--vrm-card2, #F2F2F7); color: var(--vrm-accent-texte, #16181D); }
 html[data-theme="dark"] .vrm-push-inst .vrm-push-cloche, html[data-theme="dark"] .vrm-inst-anim .ia-ecran, html[data-theme="dark"] .vrm-inst-anim .ia-ecran-accueil { fill: #2C2C2E; background: #2C2C2E; }
 html[data-theme="dark"] .vrm-inst-anim .ia-barre, html[data-theme="dark"] .vrm-inst-anim .ia-feuille-fond { fill: #3A3A3C; stroke: rgba(255,255,255,.1); }

@@ -5597,7 +5597,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     setReglagesEbay(null);
     setTimeout(() => {
       try {
-        const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduit = true /* 13 déc. : plus aucune animation */;
         const bloc0 = document.querySelector('[data-ebay-retrait-auto]');
         if (bloc0 && bloc0.scrollIntoView) bloc0.scrollIntoView({ behavior: reduit ? 'auto' : 'auto', block: 'center' });
         const b = document.querySelector('[data-ebay-retrait-auto-bouton]');
@@ -5749,7 +5749,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   ].filter(Boolean);
   const allerConseil = (c) => () => {
     if (c.filtre) { setFiltreAnn(c.filtre); setAnnMax(60); }
-    try { const el = document.querySelector(c.sel || '.vrm-ebay-outils'); if (el) el.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'auto', block: 'center' }); } catch (_) {}
+    try { const el = document.querySelector(c.sel || '.vrm-ebay-outils'); if (el) el.scrollIntoView({ behavior: (true /* 13 déc. : plus aucune animation */) ? 'auto' : 'auto', block: 'center' }); } catch (_) {}
   };
   // (6 nov., v36-visuel) La rangée « Règle d'offre » : l'état en un mot (le nombre
   // d'annonces où eBay accepte seul), une ligne, l'ambre SEULEMENT s'il y a un

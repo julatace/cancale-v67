@@ -656,7 +656,7 @@ function useEnLigne() {
   }, []);
   return l;
 }
-const mouvementReduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const mouvementReduit = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 const auDoigt = () => { try { return window.matchMedia('(pointer: coarse)').matches; } catch (_) { return false; } };
 // (11 nov., retraits fiables) Le transporteur dit le colis ailleurs, plus récemment que l'e-mail : dit, daté.
 const NOMS_RESEAU = { mondialrelay: 'Mondial Relay', chronopost: 'Chronopost', vinted: 'Vinted Go', colissimo: 'Colissimo', relaiscolis: 'Relais Colis', dpd: 'DPD', ups: 'UPS', gls: 'GLS' };

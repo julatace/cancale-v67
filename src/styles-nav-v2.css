@@ -106,7 +106,7 @@
 .vrm-b:not(:disabled):active { transform: scale(.97) !important; }
 .vrm-b.vrm-b-primaire:not(:disabled):active { filter: brightness(.94) !important; }
 .vrm-b:focus-visible { outline: 2px solid var(--vrm-accent, #16181D) !important; outline-offset: 2px !important; }
-@media (prefers-reduced-motion: reduce) { .vrm-b:not(:disabled):active { transform: none !important; } }
+ .vrm-b:not(:disabled):active { transform: none !important; } 
 
 /* ── 10. LA BARRE DE RECHERCHE DU HAUT (ordinateur), assortie à la colonne ── */
 /* Le champ de recherche de macOS : un remplissage neutre (pas une carte blanche

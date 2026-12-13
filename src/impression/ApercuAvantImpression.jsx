@@ -78,7 +78,7 @@ export const cadreMontre = (pose, vue) => {
   return { x, y, w: X - x, h: Y - y };
 };
 
-const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const reduit = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 
 // Les bordereaux qui manquent : NOMMÉS, avec leur raison et « Réessayer ».
 function Manquants({ liste, onReessayer }) {

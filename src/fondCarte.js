@@ -68,7 +68,7 @@ export function webglDispo() {
 }
 
 export const mouvementReduit = () => {
-  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; }
+  try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; }
 };
 
 // Les mentions exigées que le texte déjà affiché (attributions des sources)

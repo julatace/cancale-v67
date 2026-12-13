@@ -39,7 +39,7 @@
 .vrm-rg-flotte { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2; will-change: transform; }
 .vrm-rg-flotte-in { height: 100%; transform: scale(1.06); box-shadow: 0 18px 40px rgba(0,0,0,.28), 0 4px 12px rgba(0,0,0,.18);  cursor: grabbing; }
 
-@media (prefers-reduced-motion: reduce) { .vrm-rg-flotte-in {  } .vrm-rg-cible {  } }
+ .vrm-rg-flotte-in {  } .vrm-rg-cible {  } 
 /* La question, une ligne en bas. */
 .vrm-rg-question { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
   padding: 10px 12px; border-radius: 16px; background: var(--rg-carte, #fff); border: 1px solid var(--rg-filet, rgba(0,0,0,.1)); box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: 640px; margin: 0 auto; }

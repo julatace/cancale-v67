@@ -58,5 +58,5 @@
   .vrm-ra-pied-second { display: flex; gap: 8px; }
   .vrm-ra-pied-second > * { flex: 1 1 0; }
   @media (max-width: 420px) { .vrm-ra-champs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vrm-ra-champs label:last-child { grid-column: 1 / -1; } }
-  @media (prefers-reduced-motion: reduce) { .vrm-ra-case.is-libre:active { transform: none; } }
+   .vrm-ra-case.is-libre:active { transform: none; } 
 }

@@ -23,7 +23,7 @@ import { VAPID_PUBLIC_KEY, cleVapid } from '../vapid.js';
 import { estInstallee } from '../guideIphone.js';
 import './accueil-nouveaux.css';
 
-const moinsDeMouvement = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const moinsDeMouvement = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 const estIos = () => { try { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); } catch (_) { return false; } };
 const permission = () => { try { return typeof Notification === 'undefined' ? 'absent' : Notification.permission; } catch (_) { return 'absent'; } };
 const Z = 9000;   // sous la visionneuse du bordereau (9500) et les confirmations

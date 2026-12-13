@@ -79,9 +79,9 @@
 .vrm-widgets[data-edition] .vrm-widget:not([data-fixe]) .vrm-w-etiquette { padding-left:22px !important; }
 .vrm-widget[data-tire] { z-index:5; cursor:grabbing; }
 .vrm-widget[data-tire] .vrm-widget-in {  opacity:.92; filter:drop-shadow(0 12px 24px rgba(0,0,0,.18)); }
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-widgets[data-edition] .vrm-widget-in {  }
-}
+
 
 /* « − » pour retirer, « Un tiers / Deux tiers » pour la largeur. La zone au doigt fait
    44 px (55 px CSS sous le zoom de 80 % du téléphone, voir styles-mineral). */
@@ -109,7 +109,7 @@
 .vrm-w-ajout-plus { font-size:22px; font-weight:600; width:24px; text-align:center; flex-shrink:0; }
 
 
-@media (prefers-reduced-motion: reduce) { .vrm-w-voile, .vrm-w-feuille {  } }
+ .vrm-w-voile, .vrm-w-feuille {  } 
 
 /* (31 oct.) Tendances : quatre cases compactes qui ouvrent Statistiques.
    Neutres (pas de couleur d'accent sur un écart : un repère se lit, il ne juge

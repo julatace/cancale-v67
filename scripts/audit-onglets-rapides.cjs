@@ -75,10 +75,11 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     const onglet = el('SPAN');
     for (let i = 0; i < 3; i++) M.onduler(onglet, main);
     const anneau = [...[main]].length && (() => { let x = null; try { x = corps.__dernier; } catch (_) {} return x; })();
-    dit(insertions === 1, 'O1 trois changements d’espace : UN seul nœud inséré sous <body> (plus de recalcul de tout le document à chaque toucher)', `${insertions} insertion(s)`);
+    dit(insertions === 0, 'O1 trois changements d’espace : AUCUN anneau inséré sous <body> (13 déc., plus aucune animation ; et plus de recalcul du document au toucher)', `${insertions} insertion(s)`);
     dit(lecturesForcees === 0, 'O2 aucune mise en page forcée au toucher (offsetWidth)', `${lecturesForcees} lecture(s)`);
-    dit(rejoues >= 2, 'O3 chaque changement rejoue l’animation de l’anneau (Web Animations)', `${rejoues} rejeu(x)`);
-    dit(typeof M.preparerOndulation === 'function', 'O4 l’anneau peut être posé d’avance, au repos (`preparerOndulation`)');
+    dit(rejoues === 0, 'O3 aucune animation rejouée (13 déc., plus aucune animation)', `${rejoues} rejeu(x)`);
+    M.preparerOndulation && M.preparerOndulation();
+    dit(insertions === 0, 'O4 rien n’est posé d’avance non plus (`preparerOndulation` inerte)', `${insertions} insertion(s)`);
     reduit = true; insertions = 0;
     const M2 = await import(pathToFileURL(fic).href + '?w=' + Math.random());
     M2.onduler(onglet, main); M2.preparerOndulation && M2.preparerOndulation();

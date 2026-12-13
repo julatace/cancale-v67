@@ -77,9 +77,9 @@ function traiter(t, kf) {
     if (fin === '' && /["'`]/.test(texte[pos + tout.length] || '') && !/\d(ms|s)\b|^none$/.test(v)) return tout;
     if (/[?(]|\|\||&&/.test(v.replace(/\$\{[^}]*\}/g, '').replace(/(cubic-bezier|var|steps|calc|linear)\([^)]*\)/g, ''))) return tout;
     if (process.env.MONTRE) console.log('   ', JSON.stringify(tout.slice(0, 110)));
+    if (/^none\b/.test(v)) return tout;   // « none » n'anime rien (les filets en vivent) : gardé
     n++;
     if (famille === 'transition') return avant;
-    if (/^none\b/.test(v)) return avant;
     // animation : garde-t-elle sa dernière image ?
     const bloc = blocAutour(texte, pos);
     const remplit = /(^|[\s,])(forwards|both)([\s,]|$)/.test(v) && (prop.endsWith('animation') || prop.endsWith('animation-fill-mode'))
@@ -116,3 +116,30 @@ for (const [f, t] of textes) {
 for (const x of aLaMain) console.log('  À LA MAIN :', JSON.stringify(x));
 console.log(`${total} retraits${sec ? ' (à sec)' : ''}`);
 module.exports = { traiter, lireKeyframes };
+
+// ── DEUXIÈME PASSE (13 déc.) : « mouvement réduit » devient LA règle ─────────────────────────────────────────────
+// Les blocs `@media (prefers-reduced-motion: reduce)` portaient la variante FIXE conçue pour qui coupe le mouvement
+// (images fixes au lieu du film, scène finale…) : ils s'appliquent désormais toujours (dépliés, même place, même
+// ordre). Les blocs `no-preference` (du mouvement seulement) partent. Une requête combinée garde son autre moitié.
+function deplierReduit(t) {
+  const re = /@media\s*([^{;]*?)\(\s*prefers-reduced-motion\s*(?::\s*(reduce|no-preference)\s*)?\)([^{;]*?)\{/g;
+  let out = '', i = 0, m, n = 0;
+  while ((m = re.exec(t))) {
+    const ouv = m.index + m[0].length - 1; const fin = fermante(t, ouv); if (fin < 0) continue;
+    const reduit = (m[2] || 'reduce') === 'reduce';
+    const reste = (m[1] + m[3]).replace(/\band\b/g, ' ').replace(/\s+/g, ' ').trim();
+    let rempl = '';
+    if (reduit) rempl = reste ? `@media ${reste} {${t.slice(ouv + 1, fin)}}` : t.slice(ouv + 1, fin);
+    out += t.slice(i, m.index) + rempl; i = fin + 1; re.lastIndex = fin + 1; n++;
+  }
+  return { t: out + t.slice(i), n };
+}
+if (require.main === module && process.env.DEPLIER) {
+  let tot = 0;
+  for (const f of fichiers) {
+    const t = fs.readFileSync(f, 'utf8'); const r = deplierReduit(t);
+    if (r.n) { tot += r.n; if (!sec) fs.writeFileSync(f, r.t); }
+  }
+  console.log(`${tot} blocs « mouvement réduit » dépliés ou retirés${sec ? ' (à sec)' : ''}`);
+}
+module.exports.deplierReduit = deplierReduit;

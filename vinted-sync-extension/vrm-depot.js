@@ -150,7 +150,7 @@
   .dp-aa td[data-etat="ok"] { color: var(--vu-muet); }
   .dp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   
-  @media (prefers-reduced-motion: reduce) { .dp-frise li[data-etat="cours"] i {  } }
+   .dp-frise li[data-etat="cours"] i {  } 
   `;
   const ETAPES = ['photos', 'formulaire', 'brouillon', 'ordre', 'numero', 'enLigne'];
   // LA règle de la frise : une étape est « faite » si et seulement si le fond a daté SA preuve ; la première sans

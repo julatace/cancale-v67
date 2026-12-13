@@ -40,7 +40,7 @@ button.vrm-atl-rangee:active { transform: scale(.985); }
 .vrm-atl-direct { font-size: var(--d-t-15, 15px); color: var(--d-encre, inherit); font-style: italic; overflow-wrap: anywhere; }
 .vrm-atl-ecoute .vrm-atl-pastille { color: #fff; background: var(--d-accent, #16181D);  }
 
-@media (prefers-reduced-motion: reduce) { .vrm-atl-ecoute .vrm-atl-pastille {  } button.vrm-atl-rangee:active { transform: none; } }
+ .vrm-atl-ecoute .vrm-atl-pastille {  } button.vrm-atl-rangee:active { transform: none; } 
 
 /* La fusion : le bandeau d'alias (neutre : une information, pas une alerte). */
 .vrm-atl-alias { display: flex; flex-direction: column; gap: 2px; }

@@ -399,13 +399,13 @@
 .vrm-relier-vrm{display:grid;place-items:center;align-content:center;height:64px;border-radius:12px;background:var(--bx-encre);color:var(--bx-carte);font-size:15px;transform:none}
 .vrm-relier-vrm small{font-size:12px;opacity:1;transform:none}
 
-@media(prefers-reduced-motion:reduce){
+
   .vrm-relier *,.vrm-relier *::before,.vrm-relier *::after,.vrm-boite-lecture,.vrm-boite-feuille,.vrm-boite-feuille .vrm-boite-lecture,.vrm-boite-squelette,.vrm-boite-squelette *,.vrm-boite-lecture-attente i,.vrm-boite-tourne,.vrm-boite-avis,.vrm-boite-pile-chevron,.vrm-boite-glisse-fond svg,.vrm-boite-msg-pied summary::after,.vrm-boite-item{}
   .vrm-boite-avis{transform:translateX(-50%)}
   .vrm-boite button,.vrm-boite-feuille button{}
   .vrm-boite button:active:not(:disabled),.vrm-boite-feuille button:active:not(:disabled){transform:none}
   .vrm-relier-vol{display:none}
-}
+
 @media(max-width:440px){
   .vrm-boite{padding-left:12px;padding-right:12px}
   .vrm-boite select{font-size:17px}
@@ -457,7 +457,7 @@
 .vrm-rc-verif-txt{flex:1 1 220px;min-width:0}
 .vrm-boite .vrm-rc-verif-geste{flex:0 0 auto}
 
-@media (prefers-reduced-motion: reduce){.vrm-rc-verif[data-relier-verif=attente] .vrm-rc-verif-ic{}}
+.vrm-rc-verif[data-relier-verif=attente] .vrm-rc-verif-ic{}
 /* Le champ vit DANS sa pastille (même dessin que la recherche des achats : plus de second
    cadre à l'intérieur). Spécificité au-dessus des règles génériques des champs. */
 :root body .vrm-app-shell .vrm-main .vrm-boite-cherche input[type=search]:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]){background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 !important;min-height:44px}

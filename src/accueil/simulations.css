@@ -188,5 +188,5 @@
   .s4-qr{width:88px;height:88px}
 }
 
-@media (prefers-reduced-motion:reduce){.av-sim *{}}
+.av-sim *{}
 .s3-col small{font-size:13px}

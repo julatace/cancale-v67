@@ -159,7 +159,7 @@
   .n-rp-sans-point-pourquoi { margin: 0; padding: 0 16px 10px; font: var(--n-t-legende); color: var(--n-encre-2); }
   /* Le titre du colis ne se coupe plus sur une ligne (capture de Julien : « Nike Air Zoom Alphafly NEXT% El|… ») */
   .n-rp-contenu .n-rp-colis-titre { white-space: normal; }
-  @media (prefers-reduced-motion: reduce) { .n-rp-routes-tete::after {  } }
+   .n-rp-routes-tete::after {  } 
   /* (21 nov., Achats refait) L'intertitre de la liste (« À retirer ») et le scanner à sa droite, sur la ligne des nombres. */
   .n-rp-resume { flex-wrap: wrap; row-gap: 0; }
   .n-rp-titre { margin: 0; flex: 1 1 auto; min-width: 0; font: var(--n-t-section); color: var(--n-encre); }
@@ -448,7 +448,7 @@
   /* Le détail : la carte entière dans la feuille, sans marge de page. */
   .n-rp-detail { margin: 0; }
   .n-rp-detail .n-rp-carte { border: 0; box-shadow: none; background: transparent; border-radius: 0; }
-  @media (prefers-reduced-motion: reduce) { .n-rp-tuile, .n-rp-tuile:active {  transform: none; } }
+   .n-rp-tuile, .n-rp-tuile:active {  transform: none; } 
 }
 
 /* (3 déc. soir, Julien choisit B) LES BANDES : groupes transporteur → point (nom seul, l'adresse et les horaires se déplient au
@@ -521,7 +521,7 @@
   @media (min-width: 1024px) {
     .n-rp-bd-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 8px; }
   }
-  @media (prefers-reduced-motion: reduce) { .n-rp-bd-plus, .n-rp-bd-chevron, .n-rp-bd-corps, .n-rp-bd-corps:active {  transform: none; } }
+   .n-rp-bd-plus, .n-rp-bd-chevron, .n-rp-bd-corps, .n-rp-bd-corps:active {  transform: none; } 
 }
 
 @layer vrm-natif {

@@ -2874,7 +2874,7 @@
   .vu-segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F5F5F7) 0 40%, var(--n-carte-2, #202024) 40%); background-size: 250% 100%;  }
   
   .vu-segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
-  @media (prefers-reduced-motion: reduce) { .vu-segs i[data-s="cours"] {  } }
+   .vu-segs i[data-s="cours"] {  } 
   .vu-sec:active:not(:disabled) { background: var(--vu-teinte-appui); }
   .vu-coque > .vu-sec, .vu-sur-coque .vu-sec { background: var(--vu-teinte); color: var(--vu-sur); }
   /* 22 nov. (audit, banc « tout toucher ») : un lien court (« Aucun », 37 px) reste une cible de 44 px. */
@@ -2922,7 +2922,7 @@
   .vu-trad { margin: 6px 0 0; padding: 2px 0 2px 10px; border-left: 2px solid var(--vu-filet); font: 400 14px/1.4 var(--vu-police); white-space: pre-wrap; overflow-wrap: anywhere; }
   .vu-trad small { display: block; margin-top: 3px; font-size: 12px; color: var(--vu-muet); }
   .vu-trad b { display: block; margin-bottom: 2px; font: 600 12px/1.3 var(--vu-police); color: var(--vu-muet); }
-  @media (prefers-reduced-motion: reduce) { .vu-btn, .vu-barre > i {  } .vu-btn:active:not(:disabled) { transform: none; } }
+   .vu-btn, .vu-barre > i {  } .vu-btn:active:not(:disabled) { transform: none; } 
   /* 5.423 (\`modifavantapres\`) : la FRISE des étapes d'une modification d'annonce (une étape = une preuve) et la feuille
      AVANT | APRÈS (ce qui change en vert pastel, ce qui reste en gris, « — » quand VRM ne sait pas). */
   .vu-frise { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
@@ -2982,7 +2982,7 @@
   .vu-bl-g { display: flex; flex-wrap: wrap; gap: 8px; }
   .vu-bl-g .vu-btn, .vu-bl-g .vu-lien { min-height: 44px; }
   .vu-bl-g a.vu-btn { width: auto; }
-  @media (prefers-reduced-motion: reduce) { .vu-frise [data-etat="encours"] .vu-fr-i {  } }
+   .vu-frise [data-etat="encours"] .vu-fr-i {  } 
   /* ══ 5.427 — feuille commune « 2ᵉ jet » : la plaque N° fine (20 px, gris très clair, encre, plus de kraft
      ni d'œillet), le bouton à contour fin et rayon 8, le plein à l'encre compact sans halo, le secondaire blanc à contour,
      le segmenté léger. Présentation seule. ══ */
@@ -3152,7 +3152,7 @@
   [data-vrm-ui] button[style] { border: 0 !important; min-height: 44px !important; padding: 0 16px !important; border-radius: 14px !important; font: 600 14px/1.2 var(--vu-police) !important; }
   [data-vrm-ui] button[style]:first-of-type { background: var(--vu-plein) !important; color: var(--vu-plein-encre) !important; }
   [data-vrm-ui] button[style] ~ button[style] { background: var(--vu-teinte) !important; color: var(--vu-sur) !important; }
-  @media (prefers-reduced-motion: reduce) { [data-vrm-ui] {  } }
+   [data-vrm-ui] {  } 
   `;
   // 5.455.2 — LA POLICE DU PANNEAU. La pile commence par « Inter VRM » : l'Inter de l'app (src/design/polices,
   // licence OFL : LICENCE-Inter-OFL.txt, livrée avec), recopiée dans l'extension (inter-vrm.woff2, web-accessible).
@@ -3479,11 +3479,11 @@
   .vrm-ile .vrm-ile-d { flex: none; margin: 0 0 0 4px; font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .vrm-ile .vrm-ile-d[data-ton="vert"] { color: #5BD68F; }
   .vrm-ile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  @media (prefers-reduced-motion: reduce) {
+  
     .vrm-ile, .vrm-ile[data-phase="ouvert"] { width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2); border-radius: var(--r); opacity: 1;  transform: none !important; }
     .vrm-ile .vrm-ile-c, .vrm-ile[data-phase="ouvert"] .vrm-ile-c { opacity: 1; transform: none; filter: none;  }
     .vrm-ile[data-phase="parti"] { opacity: 0; }
-  }
+  
   
   `;
   // Les icônes du rond (aucune marque, aucun objet dessiné : des signes neutres).
@@ -3509,7 +3509,7 @@
     p[n] = '1'; return { e: `linear(${p.join(',')})`, d: T };
   }
   let ILE_COURBES = null;
-  const ileReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+  const ileReduit = () => { try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; } };
   // Mesure le contenu (`--l`, `--h`, `--r` posés sur l'île) ; rend { l, h }.
   function ileMesurer(el) {
     const c = el && el.querySelector('.vrm-ile-c'); if (!c) return { l: 0, h: 0 };

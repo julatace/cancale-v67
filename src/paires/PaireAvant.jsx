@@ -83,7 +83,7 @@ export function PaireAvantHote({ rendre }) {
     // Les marques du contrat commun (`.sb-avant`, `.sb-recul`, src/design/studio.css) et leurs attributs (bancs).
     row.setAttribute('data-sb-avant', '1'); row.classList.add('sb-avant');
     if (liste) { liste.setAttribute('data-sb-recul', '1'); liste.classList.add('sb-recul'); }
-    const reduit = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
+    const reduit = (() => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } })();
     const raf = requestAnimationFrame(() => { try { row.scrollIntoView({ block: 'nearest', behavior: reduit ? 'auto' : 'auto' }); } catch (_) {} });
     return () => { cancelAnimationFrame(raf); row.removeAttribute('data-sb-avant'); row.classList.remove('sb-avant'); if (liste) { liste.removeAttribute('data-sb-recul'); liste.classList.remove('sb-recul'); } };
   }, [cle, row]);

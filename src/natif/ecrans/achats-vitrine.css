@@ -144,7 +144,7 @@ html[data-theme="dark"] .achv {
 .achv-vide { margin: 8px 0; color: var(--achv-doux); font-size: 15px; }
 .achv .achv-plus, .achv .achv-tableau { appearance: none; align-self: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--achv-bord); background: var(--achv-carte); color: var(--achv-texte); font: inherit; font-size: 15px; cursor: pointer; }
 .achv .achv-tableau { border: 0; background: transparent; color: var(--achv-doux); text-decoration: underline; text-underline-offset: 3px; }
-@media (prefers-reduced-motion: no-preference) { .achv .achv-tuile-btn, .achv .achv-pastille {  } .achv .achv-tuile-btn:active, .achv .achv-pastille:active { transform: scale(.98); } }
+
 
 /* Finitions vues au banc (390 px) : le champ garde le fond de sa pilule, « Codes » sans l'anneau des boutons d'hier, les pastilles
    à la ligne au téléphone si elles ne tiennent pas, le tri ne mange pas la recherche. */

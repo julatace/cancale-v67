@@ -22,7 +22,7 @@ export const DUREE_FONDU_MS = 150;   // (25 nov., passages d'onglet) ≤ 150 ms,
 export const DEPART_FONDU_TEL = 0.85;
 export const COURBE_FONDU = 'cubic-bezier(.22, 1, .36, 1)';
 export const mouvementReduit = () => {
-  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; }
+  try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; }
 };
 
 // Le nouvel écran arrive en fondu.

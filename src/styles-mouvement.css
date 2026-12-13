@@ -24,24 +24,24 @@
 .vrm-main .vrm-platform-tabs + * {  }
 
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-main .vrm-platform-tabs + * {  }
   .vrm-main button, .vrm-main [role="button"], .vrm-main summary {  }
   .vrm-main button:active, .vrm-main [role="button"]:active { transform: none !important; }
-}
+
 
 /* (28 oct.) Stock « Mes meubles » : la case de l'article recherché clignote. */
 
 .vrm-case-flash {  position: relative; z-index: 2; }
-@media (prefers-reduced-motion: reduce) { .vrm-case-flash {  box-shadow: 0 0 0 4px var(--vrm-accent, #B5BDCA); } }
+ .vrm-case-flash {  box-shadow: 0 0 0 4px var(--vrm-accent, #B5BDCA); } 
 
 /* (28 oct.) Stock « Mes meubles » empilé : l'article qui descend glisse depuis sa
    case d'avant (data-tombe = nombre de rangées). */
 
 .vrm-case-tombe { transform: none; z-index: 2; }
-@media (prefers-reduced-motion: reduce) { .vrm-case-tombe {  } }
+ .vrm-case-tombe {  } 
 
 /* Menus courts : aucun délai ajouté à l'action, aucun état de transformation conservé. */
 .vrm-menu-flottant {  }
 
-@media (prefers-reduced-motion: reduce) { .vrm-menu-flottant {  } }
+ .vrm-menu-flottant {  } 

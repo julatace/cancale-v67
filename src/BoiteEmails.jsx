@@ -56,7 +56,7 @@ const PAR_PAGE = 50;
 const formeListe = (j) => j && j.ok === true && Array.isArray(j.emails) && j.compteurs && typeof j.compteurs.sur === 'number';
 const heure = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : ''; };
 const quandLong = (v) => { const t = Date.parse(v || ''); return Number.isFinite(t) ? new Date(t).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : tr('mail.dateNonLue'); };
-const reduitMvt = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const reduitMvt = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 // Une liste qui a plus d'une minute : « Actualiser » devient utile.
 const VIEILLE = 60e3;
 // (1er déc., coque-logo-nom) Les natures, dans l'ordre où on les cherche.

@@ -102,7 +102,7 @@
    geste de la ligne ouvre par-dessus, au-dessus des barres de l'app (≤ 90). La loupe garde 9000. */
 .vrm-fp.is-depuis-ligne { z-index: 950; transform: none; opacity: 1; }
 
-@media (prefers-reduced-motion: reduce) { .vrm-fp.is-depuis-ligne {  } }
+ .vrm-fp.is-depuis-ligne {  } 
 /* La poignée (glisser pour fermer) : au doigt seulement. */
 
 /* L'en-tête compact : photo 72, N° 28/700, titre 17/600 (2 lignes), prix 22/700 à l'encre. */

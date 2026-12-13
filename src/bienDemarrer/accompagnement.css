@@ -38,10 +38,10 @@
   [data-ux-bd-neuf] .n-rangee-coche { color: var(--n-vert, #0F6B4C); opacity: 1; transform: none; }
   .bd-fini-coche { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--n-vert, #0F6B4C); color: var(--n-carte, #fff); opacity: 1; transform: none; }
   
-  @media (prefers-reduced-motion: reduce) {
+  
     .acc-scene *, .acc-marche {  }
     [data-ux-bien-demarrer] .n-progres-plein {  }
     [data-ux-bd-neuf] .n-rangee-coche, .bd-fini-coche {  }
     .acc-scene-actions { display: none; }
-  }
+  
 }

@@ -296,8 +296,8 @@ function vrmVerifVisible(sel) {
   .carte.on, .question.on {  transform-origin: bottom right; }
   :host([data-haut]) .carte.on, :host([data-haut]) .question.on { transform-origin: top right; }
      /* 5.379 : sans mise à l’échelle (les cibles gardent leurs 44 px pendant l’entrée) */
-  @media (prefers-reduced-motion: reduce) { .carte.on, .question.on {  } .detail > summary::after {  } .btn.glisse { transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .b, .btn {  } }
+   .carte.on, .question.on {  } .detail > summary::after {  } .btn.glisse { transform: none; } 
+   .b, .btn {  } 
   /* 5.371 : la carte en 4 lignes (compte · lu · jauge · état) — neutre, l'ambre seulement pour un geste. */
   .q4 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0 0 2px; font-size: 13px; line-height: 1.4; }
   .q4 .k { color: var(--doux); font-size: 11px; font-weight: 500; align-self: baseline; }
@@ -413,7 +413,7 @@ function vrmVerifVisible(sel) {
   .ap-liste li.coche-l input { grid-column: 1; grid-row: 1 / span 2; }
   .ap-tout { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .ap-tout .lien { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
-  @media (prefers-reduced-motion: reduce) { .touche {  } }
+   .touche {  } 
   /* ══ 5.379 — L'HABILLAGE « STUDIO BLEU CLAIR » (capture de Julien, 15 nov.) ══════════
      Quatre formes de bouton, aucune autre : le PLEIN (rond d'encre, un seul à l'écran :
      « Envoyer le message »), la TOUCHE (porcelaine en relief ; l'active ENFONCÉE + diode),
@@ -984,7 +984,7 @@ function vrmVerifVisible(sel) {
   .ag6-j summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
   .ag6-j ul { margin: 0; padding-left: 18px; }
   .ag6-j li { margin: 4px 0; overflow-wrap: anywhere; }
-  @media (prefers-reduced-motion: reduce) { .ag6-i, .ag6-i::after {  } }
+   .ag6-i, .ag6-i::after {  } 
   .conf5 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2); color: var(--n-encre); font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; }
   .conf5 span { flex: 1 1 200px; }
   .conf5 .vu-btn { min-height: 44px; padding: 0 16px; border-radius: 12px; }
@@ -1080,7 +1080,7 @@ function vrmVerifVisible(sel) {
   .acc6 .imp-etat6 { padding: 4px 0; }
   .vte6 > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; } .vte6 > span:first-child b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .env6 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--n-encre-2); } .env6 .suivi6 { margin: 0; }
-  @media (prefers-reduced-motion: reduce) { .imp6 {  } }
+   .imp6 {  } 
   .vu-transp { display: inline-flex; border-radius: 5px; overflow: hidden; flex: none; }
   .et6 { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; white-space: nowrap; }
   .et6[data-ton="ambre"] { background: var(--n-ambre-fond, #FFF4DD); color: var(--n-ambre, #8A4B00); }
@@ -1438,7 +1438,7 @@ function vrmVerifVisible(sel) {
   .rq9-frise li[data-etat="faite"] .rq9-pt { border-color: var(--rq9-ok); background: var(--rq9-ok); color: #FFFFFF; }
   .rq9-frise li[data-etat="cours"] .rq9-pt { border-color: var(--n-encre); border-top-color: transparent;  }
   
-  @media (prefers-reduced-motion: reduce) { .rq9-frise li[data-etat="cours"] .rq9-pt, .rq9-point[data-k="cours"] {  } }
+   .rq9-frise li[data-etat="cours"] .rq9-pt, .rq9-point[data-k="cours"] {  } 
   .rq9-pl { display: grid; gap: 2px; padding-top: 3px; }
   .rq9-pl b { font: 600 15px/20px var(--n-police, system-ui); color: var(--n-encre); }
   .rq9-frise li[data-etat="attente"] .rq9-pl b { color: var(--n-encre-2); font-weight: 500; }
@@ -1999,14 +1999,14 @@ function vrmVerifVisible(sel) {
   .cx-etat3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; height: 20px; color: var(--n-encre-2); }
   .cx-rond6 { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;  }
   
-  @media (prefers-reduced-motion: reduce) { .cx-rond6 {  } }
+   .cx-rond6 {  } 
   .cx .cx-liens { display: flex; flex-wrap: wrap; gap: 0 16px; justify-content: center; margin-top: 4px; }
   .cx .verif { margin-top: 10px; }
   .cx .verif .etat { margin-top: 0; }
   .cx .verif .etat[hidden] { display: none; }
   .fl6 { display: inline-block; max-width: 100%; height: 14px; border-radius: 7px; background: currentColor; opacity: .22; vertical-align: middle; }
   @media (max-width: 760px) { .carte[data-hors-ligne] > .connexion { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-height: calc(100% - 150px); } }
-  @media (prefers-reduced-motion: reduce) { .carte[data-hors-ligne] > .connexion {  } }
+   .carte[data-hors-ligne] > .connexion {  } 
   /* ══ fin 5.460 ══ */
   /* ══ 5.465 — FAVORIS : le visuel et le côté pratique (Julien : « les boutons sont nuls », « rien de plus simple »,
      « on doit juste voir ce qui a été envoyé point barre ») ═══════════════════════════════════════════════════════════════
@@ -2287,7 +2287,7 @@ function vrmVerifVisible(sel) {
   @media (max-width: 760px) { .carte[data-grand] .compte7 .lect7-p { display: none; } .carte[data-grand] .compte7 > span { max-width: 120px; } }
   /* Relecture 2 : la feuille d'offre ouverte est LE geste de l'écran — « Envoyer » de la réponse redevient une touche. */
   .carte[data-grand] .vx6:has(.ov7) .vu-btn.vu-plein[data-rep-envoyer] { background-image: none !important; background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; }
-  @media (prefers-reduced-motion: reduce) { .carte[data-grand] .vx6 *, .carte[data-grand] .sw7, .carte[data-grand] .sw7::after {  } .carte[data-grand] .vx6 *:active { transform: none !important; } }
+   .carte[data-grand] .vx6 *, .carte[data-grand] .sw7, .carte[data-grand] .sw7::after {  } .carte[data-grand] .vx6 *:active { transform: none !important; } 
   /* ══ fin 5.478 ══ */
 </style>
 <style>${(U && U.CSS_ILE) || ''}</style>
@@ -7193,7 +7193,7 @@ function vrmVerifVisible(sel) {
       const err = o.erreur ? `<small data-tt-su-erreur="${esc(o.erreur)}">${esc(TU('tt_su_e_' + o.erreur))}</small>` : '';
       return `<div data-tt-suivi="${c}" style="padding:8px 16px">${err}<ol style="list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px">${pas.map(([k, fait, t]) => `<li data-tt-su="${k}" data-tt-su-etat="${fait ? 'fait' : k === ici && p.etat === 'marche' ? 'ici' : 'attente'}" style="display:flex;gap:8px;align-items:center;opacity:${fait || k === ici ? 1 : .55}"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;${fait ? 'background:#2E7D4F;color:#fff' : 'border:2px solid currentColor'};font-size:11px;${k === ici && p.etat === 'marche' ? '' : ''}">${fait ? '✓' : ''}</span><span>${esc(t)}</span></li>`).join('')}</ol></div>`;
     }).join('');
-    return lignes ? `<style>@media (prefers-reduced-motion:reduce){[data-tt-su] span{}}</style>${lignes}` : '';
+    return lignes ? `<style>[data-tt-su] span{}</style>${lignes}` : '';
   }
   // 5.577 : le BANDEAU de la carte — l'outil a été ouvert dans ce navigateur, le droit n'est pas donné, le mode n'est pas
   // « éteint » ⇒ « Autoriser VRM à lire… » (son toucher ouvre la page où Chrome demande). Rien d'autre.

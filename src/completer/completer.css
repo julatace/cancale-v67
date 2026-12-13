@@ -95,10 +95,10 @@ body[data-completer-ouvert] .vrm-pil-zone { display: none; }
 
 .vrm-cp.is-large .vrm-cp-photo { max-height: 340px; }
 .vrm-cp.is-large > .n-page-plein { box-sizing: border-box; width: min(560px, 100% - 428px); margin-left: calc(380px + (100% - 380px - min(560px, 100% - 428px)) / 2); padding-inline: 0; }
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-cp-carte.is-courante {  }
   .vrm-cp-avance::-webkit-progress-value {  }
-}
+
 
 /* La règle en lot sur téléphone : cinq choix (−10 · −15 · −20 · Autre · achat + 10 €) ne tiennent pas sur une ligne
    de 358 px (« achat + 10 € » coupé, banc completer 19 nov.) ⇒ deux rangées de cases, le choix posé sur la case

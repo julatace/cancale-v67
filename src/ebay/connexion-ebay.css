@@ -130,7 +130,7 @@
   
   
   
-  @media (prefers-reduced-motion: reduce) {
+  
     :root:root body :is(.ecx, .ecx-retour, .ecx-fiche, .ecx-guide), :root:root body :is(.ecx, .ecx-retour, .ecx-fiche, .ecx-guide) * {   }
-  }
+  
 }

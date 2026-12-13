@@ -213,10 +213,10 @@
   
   .stp-demo-doigt {  }
   
-  @media (prefers-reduced-motion: reduce) {
+  
     .stp-demo *, .stp-demo .stp-demo-meuble, .stp-demo .c2::after, .stp-bulle {  }
     .stp-demo-diviser .c2::after { transform: none; }
-  }
+  
 
   /* La case proposée : un liseré d'accent qui respire deux fois, et le mot « Ici ». */
   .sm-case.is-vise { outline: 3px solid var(--n-accent); outline-offset: 0; border-radius: 4px; z-index: 1;  }
@@ -316,13 +316,13 @@
   .sm-vsc-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--n-r-rond); background: color-mix(in srgb, var(--n-encre) 10%, transparent); color: var(--n-encre); }
   .sm-vsc-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .sm-vsc-l { font: var(--n-t-corps-fort); color: var(--n-encre); }
-  @media (prefers-reduced-motion: reduce) { .sm-vsc-paire {  } }
+   .sm-vsc-paire {  } 
 
-  @media (prefers-reduced-motion: reduce) {
+  
     .sm-case.is-vise {  }
     .sm-case.is-arrive .sm-boite, .sm-zoom .sm-meuble, .sm-seance-corps, .sm-fin-ic { opacity: 1; }
     .sm-tuile {  }
-  }
+  
 
   /* ── (20 nov., « ce qui manque ») PERSONNALISER, LA PIÈCE, GLISSER À LA SOURIS ───────────────────────── */
   .sm-pas { display: inline-flex; align-items: center; gap: 4px; }

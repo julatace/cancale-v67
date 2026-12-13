@@ -42,9 +42,9 @@
 :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-pret]::before { background: var(--d-accent); }
 :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-pret]::after { opacity: 1; transform: scale(1); }
 :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-actif] { box-shadow: none !important; z-index: 1; }
-@media (prefers-reduced-motion: reduce) {
+
   :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-actif]::after {  transform: none; }
-}
+
 
 /* ══ 1. MA JOURNÉE ══════════════════════════════════════════════════════════
    (8 nov., changement de cap du coordinateur) La refonte visuelle de Ma journée
@@ -74,10 +74,7 @@
    une photo déjà montrée dans la page revient avec `data-vu` posé avant la peinture (src/fonduPhotos.js, `data-vu-deja`),
    sans transition. Les QR des codes de retrait suivent la même règle : leur fond BLANC n'apparaît qu'avec le QR (avant,
    un carré blanc plein flashait en mode sombre puis le QR se dessinait) — en attendant, la case neutre de l'écran. */
-@media (prefers-reduced-motion: no-preference) {
-  .vrm-app-shell img[data-vu]:not([data-vu-deja]) {  }
-  .vrm-app-shell .n-rp-qr {  }
-}
+
 :root:root .vrm-app-shell .n-rp-qr:has(> img:not([data-vu])) { background: var(--n-case, var(--d-case, rgb(127 127 127 / .14))); }
 
 /* ══ 4. LA TOURNÉE DE DÉPÔT, LISIBLE DEBOUT AU COMPTOIR ═════════════════════
@@ -98,7 +95,7 @@
 .vrm-tournee-progres-l { grid-area: l; font-size: var(--d-t-17); font-weight: 600; color: var(--d-gris); }
 .vrm-tournee-progres-barre { grid-area: barre; display: block; height: 6px; border-radius: 3px; background: var(--d-remplir); overflow: hidden; }
 .vrm-tournee-progres-barre > span { display: block; height: 100%; border-radius: inherit; background: var(--d-accent);  }
-@media (prefers-reduced-motion: reduce) { .vrm-tournee-progres-barre > span {  } }
+ .vrm-tournee-progres-barre > span {  } 
 .vrm-tournee-comptoir .vrm-tournee-note { font-size: var(--d-t-15) !important; line-height: 1.4; color: var(--d-gris); }
 .vrm-tournee-comptoir .vrm-fu-groupe-transp h3 { font-size: var(--d-t-22) !important; font-weight: 700 !important; letter-spacing: var(--d-ap-22) !important; }
 .vrm-tournee-comptoir .vrm-fu-groupe-transp > span:last-child { font-size: var(--d-t-17) !important; }

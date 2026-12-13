@@ -95,7 +95,7 @@
 
 /* La visionneuse : rien ne se sélectionne, l'image ne se traîne pas. */
 .vrm-visionneuse img { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
-@media (prefers-reduced-motion: reduce) { .vrm-visionneuse .vrm-visionneuse-photo {  } }
+ .vrm-visionneuse .vrm-visionneuse-photo {  } 
 /* Une vignette d'article se touche pour l'ouvrir en grand. */
 @media (hover: hover) and (pointer: fine) { .vrm-main img[data-vrm-vignette] { cursor: zoom-in; } }
 /* (11 nov., clics-directs) Pas de loupe au survol là où le toucher fait autre chose qu'un zoom :
@@ -280,7 +280,7 @@
 :root:root:root body .vrm-achats-retirer-ligne[aria-expanded="true"] .vrm-achats-retirer-chevron { transform: rotate(90deg); }
 :root:root:root body .vrm-achats-retirer-repli[data-retirer-repli="ouvert"] > #vrm-achats-retirer-corps { margin: 8px -16px 0; }
 @media (hover: hover) and (pointer: fine) { :root:root:root body .vrm-achats-retirer-ligne { min-height: 44px !important; } }
-@media (prefers-reduced-motion: reduce) { :root:root:root body :is(.vrm-achats-retirer-ligne, .vrm-achats-retirer-chevron) {  } :root:root:root body .vrm-achats-retirer-ligne:active { transform: none; } }
+ :root:root:root body :is(.vrm-achats-retirer-ligne, .vrm-achats-retirer-chevron) {  } :root:root:root body .vrm-achats-retirer-ligne:active { transform: none; } 
 
 /* 5 ter · LES OUTILS : les étapes en petites capsules DESSINÉES à 36 px (15/600, la choisie à l'encre pleine) dans une
    cible de 44 au doigt (design-passe-2) ; « … » en icône ; la calculette en icône dans la barre de recherche. */
@@ -304,16 +304,7 @@
 
 /* 6 · LES PREMIÈRES RANGÉES ARRIVENT (ressort court, 12 au plus, 24 ms de décalage) — jamais 1 000 rangées. */
 
-@media (prefers-reduced-motion: no-preference) {
-  :root:root:root body .vrm-main .vrm-achats .vrm-buy-list > .vrm-buy-row:nth-child(-n + 12) {  }
-  :root:root:root body .vrm-main .vrm-achats .vrm-buy-list > .vrm-buy-row:nth-child(2) {  }
-  :root:root:root body .vrm-main .vrm-achats .vrm-buy-list > .vrm-buy-row:nth-child(3) {  }
-  :root:root:root body .vrm-main .vrm-achats .vrm-buy-list > .vrm-buy-row:nth-child(4) {  }
-  :root:root:root body .vrm-main .vrm-achats .vrm-buy-list > .vrm-buy-row:nth-child(5) {  }
-  :root:root:root body .vrm-main .vrm-achats .vrm-buy-list > .vrm-buy-row:nth-child(6) {  }
-  :root:root:root body .vrm-main .vrm-achats .vrm-buy-list > .vrm-buy-row:nth-child(7) {  }
-  :root:root:root body .vrm-main .vrm-achats .vrm-buy-list > .vrm-buy-row:nth-child(n + 8):nth-child(-n + 12) {  }
-}
+
 
 } /* fin @layer vrm-premium — refonte d'Achats */
 
@@ -359,7 +350,7 @@
 :root:root:root body .vrm-main .vrm-achats .vrm-recus-email[open] > summary::after { transform: rotate(90deg) !important; }
 :root:root:root body .vrm-main .vrm-achats .vrm-recus-email[open] { padding-bottom: 12px !important; }
 @media (hover: hover) and (pointer: fine) { :root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary { min-height: 44px !important; } }
-@media (prefers-reduced-motion: reduce) { :root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary::after {  } }
+ :root:root:root body .vrm-main .vrm-achats .vrm-recus-email > summary::after {  } 
 } /* fin @layer vrm-premium — hors plateforme, reçus */
 
 @layer vrm-premium {

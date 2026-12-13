@@ -66,7 +66,7 @@ export function RangeeFaite({ fait = false, onFin, children, className = '', att
   const fini = React.useRef(false);
   React.useEffect(() => {
     if (!fait || fini.current) return undefined;
-    const reduit = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
+    const reduit = (() => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } })();
     const t = setTimeout(() => { fini.current = true; if (onFin) onFin(); }, reduit ? 160 : 260);
     return () => clearTimeout(t);
   }, [fait, onFin]);

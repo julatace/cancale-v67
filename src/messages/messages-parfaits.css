@@ -181,7 +181,7 @@
 :root:root body .vrm-chat-panel .vrm-mp-rr { background: var(--mb-carte) !important; color: var(--mb-encre) !important; }
 :root:root body .vrm-chat-panel .vrm-mp-compose-ro-l { background: var(--mb-carte) !important; color: var(--mb-gris) !important; }
 
-@media (prefers-reduced-motion: reduce) { .vrm-mb-envoi {  } .vrm-mb-etat[data-mb-ton="file"] .n-glyphe {  } }
+ .vrm-mb-envoi {  } .vrm-mb-etat[data-mb-ton="file"] .n-glyphe {  } 
 
 /* Les couches d'avant peignent SA bulle par variables (et en couche, où leur `!important` gagne) : les variables sont posées
    sur la bulle elle-même, pour que toutes ces couches peignent la bulle claire (encre graphite), jamais l'ancien vert. */
@@ -310,6 +310,6 @@
     font-variant-numeric: tabular-nums !important; white-space: nowrap !important; background: none !important; padding: 0 !important; border: 0 !important; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+
   @layer n-anciens { :root:root body .vrm-chat-panel .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b {  } }
-}
+

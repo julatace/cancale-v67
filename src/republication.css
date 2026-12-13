@@ -17,7 +17,7 @@
 .vrm-repub-chaine [data-repub-etat="probleme"] { color: var(--sb-ambre, var(--n-ambre)); font-weight: 600; }
 .vrm-repub-chaine [data-repub-etat="probleme"] .vrm-repub-puce { opacity: 1; }
 
-@media (prefers-reduced-motion: reduce) { .vrm-repub-chaine [data-repub-etat="encours"] .vrm-repub-puce {  } }
+ .vrm-repub-chaine [data-repub-etat="encours"] .vrm-repub-puce {  } 
 
 .vrm-repub-plan { font: 600 14px/1.45 var(--sb-police-texte, inherit); color: var(--sb-encre, #1C1C20); font-variant-numeric: tabular-nums; }
 

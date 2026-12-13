@@ -123,6 +123,6 @@
   .vrm-cal-pop .vrm-cal-effacer, .vrm-cal-pop .vrm-cal-appliquer { min-height: 44px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-cal-pop, .vrm-cal-feuille, .vrm-cal-voile {  }
-}
+

@@ -166,7 +166,7 @@
     .bandeau .ico{width:30px;height:30px;border-radius:9px;background:#202024;display:grid;place-items:center;flex:none;font-size:12px;font-weight:800;letter-spacing:-.03em}
     .bandeau b{display:block;font-size:14px;font-weight:600}
     .bandeau small{display:block;font-size:13px;color:#C9C9CF;line-height:1.35}
-    @media (prefers-reduced-motion: reduce){.bot,.bulle{}.coin[data-parle] .yeux i{}}
+    .bot,.bulle{}.coin[data-parle] .yeux i{}
   </style>
   <div class="bandeaux" data-bandeaux></div>
   <div class="coin" data-coin>
@@ -531,7 +531,7 @@
     [data-humeur="content"] .yeux{opacity:0}[data-humeur="content"] .joie{opacity:1}
     [data-humeur="souci"] .yeux{transform:scaleY(.45)}[data-humeur="souci"] .oeil{}
     [data-humeur="doute"] .yeux{opacity:.38}[data-humeur="doute"] .oeil{}
-    @media (prefers-reduced-motion: reduce){.oeil{}.yeux,.joie,button,.bulle{}button:active{transform:none}.coin[data-part] .bulle{transform:none}}
+    .oeil{}.yeux,.joie,button,.bulle{}button:active{transform:none}.coin[data-part] .bulle{transform:none}
   </style><div class="coin" data-retours hidden></div>`;
   const coinR = ombreR.querySelector('[data-retours]');
   const poserR = () => { if (!hoteR.isConnected || hoteR.nextSibling) (document.documentElement || document.body).appendChild(hoteR); };

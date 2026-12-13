@@ -54,7 +54,7 @@ export function finDemarrage(raison = '') {
   if (!el) { finFond(); return; }
   etapeDemarrage('pret');
   let reduit = false;
-  try { reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
+  try { reduit = true /* 13 déc. : plus aucune animation */; } catch (_) {}
   // (21 nov., fluidité — Julien : « des écrans qui se superposent quand ça charge ») Une COPIE ou un instantané peint dans
   // l'écran de démarrage (`data-apercu`, src/OuvertureInstantanee.jsx) : la coque de l'app montre déjà le MÊME écran à la
   // même place — l'écran de démarrage s'en va d'un coup. En fondu, les deux se voyaient l'un à travers l'autre pendant

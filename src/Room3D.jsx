@@ -784,7 +784,7 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
         };
         pas();
       };
-      const reduitChute = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
+      const reduitChute = (() => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } })();
       const buildFurniture = () => {
         const avant = notePositions();
         colisCache.clear(); plaqueMaxCache.clear(); // textures des cartons régénérées à chaque reconstruction
@@ -987,7 +987,7 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
       // la pièce — le meuble visé sortait de l'écran ; la vue traînait 9 images
       // derrière la main ; traverser la vue faisait plus de deux tours.
       const pref = (q) => { try { return window.matchMedia(q).matches; } catch (_) { return false; } };
-      const reduit = pref('(prefers-reduced-motion: reduce)');
+      const reduit = true /* 13 déc. : plus aucune animation */;
       const sourisFine = pref('(pointer: fine)');
       controls.target.copy(cadre0.tgt);
       controls.enableDamping = false;   // (13 déc., plus aucune animation) pas d'inertie : la scène s'arrête quand le doigt s'arrête

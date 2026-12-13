@@ -361,7 +361,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   transform: none; }
 :root body .rpg-place[data-rpg-place="flottante"] .rpg-carte { margin: 0; }
 
-@media (prefers-reduced-motion: reduce) { :root body .rpg-place[data-rpg-place="flottante"] {  } }
+ :root body .rpg-place[data-rpg-place="flottante"] {  } 
 :root body .sj-alertes:has(> .rpg-place[data-rpg-place="flottante"]:only-child) { margin: 0 !important; height: 0; }
 @media (min-width: 760px) { :root body .rpg-place[data-rpg-place="flottante"] { right: auto; width: 420px; left: calc(50% + var(--n-l-laterale, 240px) / 2 - 210px); top: 14px; } }
 

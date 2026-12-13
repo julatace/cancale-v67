@@ -21,7 +21,7 @@ import { LIGNE_COMPTES_AJOUTES, SITES_AJOUT, lireSaisieCompte, comptesDeLigne, a
 
 export const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 export const URLS = { vinted: 'https://www.vinted.fr', leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces', vestiaire: 'https://www.vestiairecollective.com/', ebay: 'https://www.ebay.fr/' };
-const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const reduit = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 
 // ── LA LIGNE ────────────────────────────────────────────────────────────────
 // `ctx()` : { url, entetes, avecOwner, owner, cloisonne } (la coque). Rend [ajoutes, actions] :

@@ -106,7 +106,7 @@ a.vrm-env-numero { color: var(--env-encre); text-decoration: underline; text-dec
 .vrm-envs-mini i[data-fait="argent"] { border: 0; background: var(--env-argent); }
 .vrm-envs-vide { margin: 10px 0 0; font-size: 13px; color: var(--env-doux); }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-env-etape[data-envoi-cours] .vrm-env-point {  }
   .vrm-envs-tuile {  }
-}
+

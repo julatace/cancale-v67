@@ -100,7 +100,7 @@ const demarrageParti = async (maxMs = 20000) => {
   while (typeof document !== 'undefined' && document.getElementById('vrm-demarrage') && Date.now() - t0 < maxMs) await new Promise((ok) => setTimeout(ok, 200));
   return !(typeof document !== 'undefined' && document.getElementById('vrm-demarrage'));
 };
-const mouvementReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+const mouvementReduit = () => { try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; } };
 const labelsVinted = () => load('vinted_account_labels', {}) || {};
 
 // Les comptes présents tels que l'app les connaît. `undefined` tant qu'une

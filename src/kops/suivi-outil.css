@@ -34,8 +34,8 @@
   
   
   
-  @media (prefers-reduced-motion: reduce) {
+  
     .n-os-item .n-os-rond, .n-os-tete-icone svg {  }
     .n-os-item + .n-os-item::before, .n-os-rond {  }
-  }
+  
 }

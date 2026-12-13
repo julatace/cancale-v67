@@ -76,9 +76,7 @@
   :root:root body .vrm-ms .vrm-ms-grille { grid-template-columns: repeat(4, minmax(0,1fr)) !important; gap: 14px !important; }
 }
 :root:root body .vrm-ms .vrm-ms-pied { margin: 0 4px !important; font: 400 13px/1.4 var(--ms-police) !important; color: var(--ms-gris) !important; }
-@media (prefers-reduced-motion: no-preference) {
-  :root:root body .vrm-ms .vrm-ms-barre::after {  }
-}
+
 }
 
 /* Ma journée → « Ma semaine › » : à côté de « Semaine du … », la même pilule ; la ligne

@@ -103,9 +103,9 @@ html body button.vrm-fs-croix:focus-visible { outline: 2px solid var(--vrm-accen
 }
 /* Mouvement réduit : rien ne glisse (le voile fond toujours — une opacité n'est
    pas un mouvement). */
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-fs { will-change: auto; }
-}
+
 /* Transparence réduite : le voile sans flou. */
 @media (prefers-reduced-transparency: reduce) {
   .vrm-fs-voile { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0,0,0,.6); }

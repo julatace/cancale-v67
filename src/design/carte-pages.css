@@ -50,7 +50,7 @@
 .vrm-fu-tete .vrm-fu-point, .vrm-fu-carte .vrm-fu-point { color: var(--w-encre, currentColor); }
 .vrm-fu-point[aria-current="true"] > span { opacity: 1; width: 18px; border-radius: 4px; }
 .vrm-fu-point:focus-visible > span { outline: 2px solid var(--fu-bleu, #16181D); outline-offset: 3px; }
-@media (prefers-reduced-motion: reduce) { .vrm-fu-point > span {  } }
+ .vrm-fu-point > span {  } 
 @media (min-width: 768px) { .vrm-fu-points { display: none !important; } }
 /* La feuille « Modifier » : le geste « + Ajouter » et la rangée « ↑ Avant · Après ↓ · Retirer ». */
 .vrm-carte-ajouter > b { color: var(--accent-texte, #16181D); }

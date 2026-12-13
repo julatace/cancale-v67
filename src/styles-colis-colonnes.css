@@ -194,7 +194,7 @@ html body .vrm-eg-corps > .vrm-b { align-self: stretch; }
 .vrm-tournee-titre { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--vrm-ink, #1D1D1F); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-tournee-sous { font-size: 12px; line-height: 1.35; color: var(--vrm-muted, #6E6E73); }
 html body .vrm-tournee-colis > .vrm-b { flex: none; margin: 0; }
-@media (prefers-reduced-motion: reduce) { .vrm-tournee-colis {  } }
+ .vrm-tournee-colis {  } 
 /* Les boutons de « En grand » et de la tournée gardent leurs 44 px (une règle générale des feuilles les tassait à 30). */
 html body .vrm-fs.vrm-eg .vrm-b, html body .vrm-tournee .vrm-b { min-height: 44px !important; }
 /* L'état vide de « À envoyer » : un titre, une phrase, et l'onglet voisin quand il a du contenu. */
@@ -250,7 +250,7 @@ html body .vrm-main .vrm-colis-titre .vrm-num, html body .vrm-tournee .vrm-num, 
    (en haut à gauche, il s'efface seul ; il ne prend aucun toucher). */
 :root:root body .vrm-relais-indice { position: absolute; left: 8px; top: 8px; z-index: 3; max-width: calc(100% - 16px); padding: 4px 10px; border-radius: 12px; font: 400 12px/18px var(--vrm-police, system-ui); color: #1d1d1f; background: rgba(255,255,255,.88); box-shadow: 0 1px 3px rgba(0,0,0,.15); pointer-events: none; opacity: 0; }
 
-@media (prefers-reduced-motion: reduce) { :root:root body .vrm-relais-indice {  } }
+ :root:root body .vrm-relais-indice {  } 
 
 /* (10 nov., retraits irréprochables) D'où vient chaque information d'un colis à retirer : des marques
    discrètes (texte gris, petit), l'heure de la dernière vérification ; le code « sûr » (deux voix

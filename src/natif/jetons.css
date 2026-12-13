@@ -207,8 +207,8 @@
     :root { --n-t-grand: 700 26px/32px var(--n-police); }
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  
     :root { --n-duree: 1ms; --n-duree-lente: 1ms; }
-  }
+  
 
 }

@@ -336,9 +336,9 @@
   :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette:nth-child(n+10):nth-child(-n+14) {  }
 }
 
-@media (prefers-reduced-motion: reduce) {
+
   :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette, :root:root body .vrm-main .vrm-fu-carte.vrm-fu-ecran {  }
-}
+
 
 /* ══ 5. MA JOURNÉE ══════════════════════════════════════════════════════════════
    La tête sombre reste (la meilleure partie, choix de Julien) : ses trois chiffres du

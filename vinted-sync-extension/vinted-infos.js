@@ -89,7 +89,7 @@
     .signal .pt.n{background:var(--vu-muet)}
     .signal small{display:block;font-weight:500;color:var(--vu-muet);margin-top:2px}
     .tete .pt{flex:none;width:8px;height:8px;border-radius:50%;background:var(--vu-ambre-point)}
-    @media (prefers-reduced-motion: reduce){.chev{}}
+    .chev{}
   `;
   const ombre = (hote) => { hote.setAttribute('data-theme', sombre() ? 'sombre' : 'clair'); const sr = hote.attachShadow({ mode: 'closed' }); if (globalThis.VRM_UI) globalThis.VRM_UI.monter(sr); const st = document.createElement('style'); st.textContent = STYLE(); sr.appendChild(st); return sr; };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

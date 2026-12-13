@@ -27,9 +27,7 @@
 :root:root body .vrm-etat-pastille[data-etat-ton="ok"] .vrm-etat-avatar > .vrm-etat-point { opacity: .55 !important; box-shadow: none !important; }
 :root:root body .vrm-etat-pastille[data-etat-ton="attention"] .vrm-etat-avatar { box-shadow: 0 0 0 2px color-mix(in srgb, var(--etat-ton) 45%, transparent); }
 :root:root body .vrm-etat-pastille[data-etat-actions="verif"] .vrm-etat-avatar > .vrm-etat-point {  }
-@media (prefers-reduced-motion: no-preference) {
-  :root:root body .vrm-etat-pastille[data-etat-actions="verif"] .vrm-etat-avatar svg {  }
-}
+
 
 /* Téléphone : l'en-tête ne montre que l'icône — l'avatar tient dans la cible de 44 px. */
 @media (max-width: 767px) {

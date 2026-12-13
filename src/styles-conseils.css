@@ -71,12 +71,12 @@
 .vrm-conseil-geste:active, .vrm-conseil-tard:active, .vrm-conseil-jamais:active { transform: scale(.97); }
 .vrm-conseil-geste:focus-visible, .vrm-conseil-tard:focus-visible, .vrm-conseil-jamais:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-conseil-bulle, .vrm-conseil-bulle[data-cote="dessus"] { opacity: 1; }
   .vrm-conseil-halo { opacity: 1; }
   .vrm-conseil[data-sortie] .vrm-conseil-bulle, .vrm-conseil[data-sortie] .vrm-conseil-halo { opacity: 0; }
   .vrm-conseil-geste:active, .vrm-conseil-tard:active, .vrm-conseil-jamais:active { transform: none; }
-}
+
 
 @media (prefers-contrast: more) {
   .vrm-conseil-bulle { border-color: var(--c-encre); }

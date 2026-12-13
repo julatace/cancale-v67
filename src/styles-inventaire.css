@@ -85,7 +85,7 @@
 .vrm-inv-touche:active { background: var(--vrm-card2); }
 .vrm-inv-pave .vrm-inv-touche-lettre, .vrm-inv-pave .vrm-inv-touche-efface { background: var(--vrm-card2); font-size: 22px; }
 .vrm-inv-touche:disabled { opacity: .4; cursor: default; }
-@media (prefers-reduced-motion: no-preference) { .vrm-inv-touche {  } }
+
 
 /* (9 nov.) Hors connexion : la ligne d'en tête (neutre), et l'ambre seulement pour
    une liste de plus d'un jour (un geste : refaire le bilan avec du réseau). */

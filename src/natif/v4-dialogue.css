@@ -35,7 +35,7 @@
     :root:root body .n-feuille.n-v4d .n-feuille-poignee-trait { display: none; }
     :root:root body .n-feuille.n-v4d .n-feuille-corps { padding-bottom: 24px; }
   }
-  @media (prefers-reduced-motion: reduce) { :root:root body .n-feuille.n-v4d {  } }
+   :root:root body .n-feuille.n-v4d {  } 
   /* (11 déc., lot factures-pro-11dec) « Envoyer la facture à l'acheteur ? » : la liste des ventes du pop-up (une case 44 px par vente
      quand il y en a plusieurs ; l'article, le montant, le compte et la date, le canal ; « Voir la facture »). */
   .n-fd-liste { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 46dvh; overflow-y: auto; }

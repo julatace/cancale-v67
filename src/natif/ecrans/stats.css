@@ -197,7 +197,7 @@
     .n-pm-top-rang { top: 20px; left: 20px; }
     .n-pm-tete { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.6fr); column-gap: 40px; row-gap: 12px; align-items: center; }
     .n-pm-tete > .n-pourquoi, .n-pm-tete > details { grid-column: 1 / -1; } }
-  @media (prefers-reduced-motion: reduce) { .n-pm-modele > summary::after {  } }
+   .n-pm-modele > summary::after {  } 
 }
 
 /* (5 déc., Argent lisible) Statistiques · Aperçu (src/natif/ecrans/StatsApercu.jsx) et l'écart au mois d'avant. Jetons --n-* et les

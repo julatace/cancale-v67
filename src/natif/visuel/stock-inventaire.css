@@ -29,10 +29,7 @@
 /* La planche : un bois clair (gris chaud, saturation basse — jamais orange) avec un chant éclairé. */
 .vrm-s2d-planche, .vrm-s2d-socle { box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), 0 2px 4px rgb(0 0 0 / .16); }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* L'appui : la tuile s'enfonce à peine (120 ms). */
-  .vrm-s2d-case:not(.is-vide):not(.is-glisse):active { transform: scale(.96); }
-}
-@media (prefers-reduced-motion: reduce) {
+
+
   .vrm-s2d-case, .vrm-s2d-case > img {   }
-}
+

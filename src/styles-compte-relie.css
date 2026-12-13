@@ -87,6 +87,6 @@
 
 
 .vrm-cr.is-reduit *, .vrm-cr.is-reduit *::before, .vrm-cr.is-reduit *::after {   }
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-cr *, .vrm-cr *::before, .vrm-cr *::after {   }
-}
+

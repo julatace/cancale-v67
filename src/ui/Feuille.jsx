@@ -22,7 +22,7 @@ import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from './retour.jsx';
 import './ui.css';
 
-const mouvementReduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+const mouvementReduit = () => { try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; } };
 const COURBE = 'cubic-bezier(.32,.72,0,1)';
 
 // Les couches modales qu'un geste peut ouvrir : une feuille (`SheetShell`, celle-ci), une confirmation.

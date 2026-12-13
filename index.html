@@ -467,7 +467,7 @@
     :root[data-theme="dark"] :focus-visible{outline-color:rgba(22, 24, 29,.8);}
     button:focus:not(:focus-visible),a:focus:not(:focus-visible),input:focus:not(:focus-visible),select:focus:not(:focus-visible){outline:none;}
     /* Respect du réglage système « réduire les animations ». */
-    @media (prefers-reduced-motion: reduce){*{}button:active:not(:disabled){transform:none!important;}.vrm-card:hover{transform:none!important;}.vrm-stagger > *{}}
+    *{}button:active:not(:disabled){transform:none!important;}.vrm-card:hover{transform:none!important;}.vrm-stagger > *{}
       /* (16 oct.) MODE STREAM : les données sensibles sont floutées, et le
        survol ne les révèle pas (on filme l'écran).
        (5 nov.) Le TEXTE est réécrit « ••• » par la règle programmée
@@ -694,7 +694,7 @@
       .vrm-boot-sq .bs-faits{grid-template-columns:repeat(3,minmax(0,1fr))}
       .vrm-boot-sq .bs-carte{border-radius:12px}
     }
-    @media (prefers-reduced-motion: reduce){ .vrm-boot-sq i{background-image:none} }
+     .vrm-boot-sq i{background-image:none} 
     
     
     
@@ -702,14 +702,14 @@
        aucun fondu (la sortie est immédiate, src/demarrage.js) ; le mot « Ouverture de VRM… » est
        dit en clair. La phrase « lente » garde son délai de 8 s (la règle globale ramène tous les
        délais à 0 : l'identifiant passe devant). */
-    @media (prefers-reduced-motion: reduce){
+    
       #vrm-demarrage{}
       #vrm-demarrage .vrm-boot-logo{}
       #vrm-demarrage .vrm-boot-rail>span{}
       #vrm-demarrage .vrm-boot-pc{}
       #vrm-demarrage .vrm-boot-rail>span::after{display:none}
       #vrm-demarrage .vrm-boot-mot{position:static;width:auto;height:auto;clip:auto;color:var(--vrm-boot-encre-2)}
-    }
+    
   </style>
 </head>
 <body><div id="root"></div>

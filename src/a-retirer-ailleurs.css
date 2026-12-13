@@ -44,7 +44,7 @@
 .rx-site.is-encours { opacity: .85; }
 .rx-site.is-encours .rx-marque {  }
 
-@media (prefers-reduced-motion: reduce) { .rx-site.is-encours .rx-marque {  } }
+ .rx-site.is-encours .rx-marque {  } 
 .rx-note { margin: 8px 0 6px; font-size: 12px; line-height: 1.4; color: var(--sb-encre-2, inherit); }
 /* 5.539 : « Supprimer de Vestiaire » et sa phrase (pas appris), l'un SOUS l'autre — jamais une phrase coupée à côté du bouton. */
 .rx-vc { display: flex; flex-direction: column; align-items: stretch; gap: 2px; max-width: 320px; }

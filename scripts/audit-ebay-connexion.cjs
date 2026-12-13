@@ -192,13 +192,12 @@ async function verifier(mutation) {
   // ═══ D. LE DESSIN ═══
   const css = texte(CSS, mutation);
   const i0 = css.indexOf('lot ebay-connexion-belle'); const bloc = i0 >= 0 ? css.slice(css.lastIndexOf('/*', i0)) : '';
-  const rm = /@media \(prefers-reduced-motion: reduce\) \{\s*:root:root body :is\(\.ecx, \.ecx-retour, \.ecx-fiche, \.ecx-guide\), :root:root body :is\(\.ecx, \.ecx-retour, \.ecx-fiche, \.ecx-guide\) \* \{ animation: none !important; transition: none !important; \}/.test(bloc);
-  dit(bloc && /@keyframes ecx-glisse/.test(bloc) && /@keyframes ecx-trace-coche/.test(bloc) && rm, 'D1 les animations (glissement des étapes, coche qui se dessine) ; mouvement réduit ⇒ aucune');
+  // (13 déc., décision de Julien : « je veux qu'on n'ait plus d'animation ») : ni glissement des étapes, ni coche qui se dessine.
+  dit(bloc && !/@keyframes|animation\s*:\s*(?!none)|transition\s*:\s*(?!none)/.test(bloc.replace(/\/\*[\s\S]*?\*\//g, '')), 'D1 aucune animation (13 déc. : ni glissement des étapes, ni coche qui se dessine)');
   const sansKeyframes = bloc.replace(/@keyframes[^{]*\{[^}]*\{[^}]*\}[^}]*\}/g, '');
   const enDurC = sansKeyframes.match(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(/gi) || [];
   dit(bloc && !enDurC.length && !/ambre|orange|--n-accent|--n-doublon/i.test(sansKeyframes.replace(/\/\*[\s\S]*?\*\//g, '')), 'D2 couleurs par jetons v3 seulement : ni couleur en dur, ni ambre, ni orange, ni rouge', enDurC.slice(0, 3).join(','));
-  const delais = [...bloc.matchAll(/var\(--ecx-i, 0\) \* (\d+)ms/g)].map((m) => Number(m[1]));
-  dit(delais.length >= 2 && delais.every((d) => d <= 15), 'D3 décalage des rangées ≤ 15 ms (le contenu connu n’attend pas)', delais.join(','));
+  dit(!/var\(--ecx-i, 0\) \* \d+ms/.test(bloc), 'D3 aucune cascade de rangées (13 déc., plus aucune animation)');
   const boutons = [...jsx.matchAll(/<button\b[^>]*className="([^"]*)"/g)].map((m) => m[1]);
   const horsForme = boutons.filter((c) => !/\b(sb-touche|sb-lien|ecx-compte-corps)\b/.test(c));
   dit(boutons.length >= 6 && !horsForme.length && /BoutonBlanc/.test(jsx), 'D4 quatre formes de bouton : le blanc (plein), sb-touche, sb-lien, ou la rangée entière', horsForme.join(' | '));

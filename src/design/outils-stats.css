@@ -91,7 +91,7 @@
 .vrm-micro[data-micro-ecoute="1"] { color: #fff; background: var(--fu-bleu); }
 .vrm-micro[data-micro-ecoute="1"] svg {  }
 
-@media (prefers-reduced-motion: reduce) { .vrm-micro[data-micro-ecoute="1"] svg {  } }
+ .vrm-micro[data-micro-ecoute="1"] svg {  } 
 .vrm-barre-recherche .vrm-micro { margin: 0 -10px 0 -6px; }
 .vrm-hdr-recherche .vrm-micro { margin: 0 -6px; }
 

@@ -71,7 +71,7 @@
 }
 .vrm-jv2-prochain .vrm-jp-urgent { color: var(--n-ambre); }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-jp-ligne {  }
-}
+
 }

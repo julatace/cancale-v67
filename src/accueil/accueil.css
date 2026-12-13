@@ -238,20 +238,11 @@
 .av-pied .av-langue{grid-column:1/-1;justify-self:end;color:var(--gris);font-size:14px}
 
 /* ── Le mouvement (permis seulement). */
-@media (prefers-reduced-motion:no-preference){
-  .av-reveil{opacity:0;transform:translateY(8px);}
-  .av-reveil.vu{opacity:1;transform:none}
-  .av-hero-texte > .av-h1{}   /* le titre ne s'efface jamais (le plus grand élément : LCP) */
-  .av-etapes:before{transform:scaleX(0);}
-  .av-etapes.vu:before,.av-etapes:not(.av-reveil):before{transform:none}
-  /* La parallaxe discrète, liée au défilement (navigateurs qui la savent ; sinon rien ne bouge). */
-  @supports (animation-timeline:view()){
-  }
-}
 
 
 
-@media (prefers-reduced-motion:reduce){.av *{}}
+
+.av *{}
 
 /* ── Tablette. */
 @media (max-width:1023px){
@@ -344,17 +335,11 @@
 .av-marques-label{font-size:13px;font-weight:600;color:var(--gris)}
 .av-marque-site{display:inline-flex;align-items:center;gap:6px;height:24px;font-size:15px;font-weight:700;letter-spacing:-.01em;color:var(--texte)}
 .av-marque-site img{display:block;height:22px;width:auto}
-@media (prefers-reduced-motion:no-preference){
-  .av-hero-texte > .av-h1{}
-  .av-mot{display:inline-block;opacity:1;transform:none;}
-  .av-scene-plateau{}
-}
 
 
 
-@media (max-width:759px) and (prefers-reduced-motion:no-preference){
-  @supports (animation-timeline:scroll()){}
-}
+
+
 
 
 .av-simulations-attente{min-height:2200px}

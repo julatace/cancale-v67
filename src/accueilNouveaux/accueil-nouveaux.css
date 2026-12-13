@@ -113,7 +113,7 @@
 :root[data-theme="dark"] .vrm-nav-nouveau { background: rgba(22, 24, 29,.20); color: #F4F4F5; }
 .vrm-nav-nouveau-point { position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--d-accent, #16181D); box-shadow: 0 0 0 2px var(--vrm-bg, var(--d-fond, #F2F2F7)); }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-an-entre, .vrm-an-colis-corps, .vrm-an-feuille, .vrm-an-voile, .vrm-an-courbe-trait {  }
   .vrm-an-principal:active { transform: none; }
-}
+

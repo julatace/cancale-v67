@@ -12,7 +12,7 @@ import React from 'react';
 import './styles-stock-2d.css';
 import { tr } from './i18n/index.js';
 
-const reduit = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+const reduit = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
 
 // La silhouette d'une basket (inventée, neutre), dans un repère 0..100 × 0..60.
 const BASKET = 'M6 40 C6 30 14 28 22 27 L40 16 C46 13 52 16 54 22 L58 30 C70 31 86 33 92 40 C96 44 94 50 88 50 L12 50 C8 50 6 46 6 40 Z';

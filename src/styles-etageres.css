@@ -90,7 +90,7 @@
 .vrm-etag-toile-case { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; cursor: pointer; background: var(--etag-fond, var(--sb-porcelaine, #FFFFFF)); box-shadow: inset 0 0 0 1.5px var(--etag-bord, var(--vrm-line, #D6DCE3)); -webkit-tap-highlight-color: transparent; }
 .vrm-etag-toile-case[data-couleur-propre] { box-shadow: inset 0 0 0 2.5px var(--etag-bord); }
 .vrm-etag-toile-case:focus-visible, .vrm-etag-stepper input:focus-visible { outline: 2px solid var(--sb-diode, #16181D); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .vrm-etag-descente {  } }
+ .vrm-etag-descente {  } 
 
 /* ── La pièce (15 nov., reprise du visuel) ─────────────────────────────────────
    Les meubles POSÉS au sol (alignés par le bas), côte à côte dès que la largeur le permet ; un meuble prend
@@ -257,11 +257,11 @@
 .vrm-etag-barre .vrm-s2d-pastille.is-vendue { background: var(--etag-plaque-vendue); }
 .vrm-etag-barre .vrm-s2d-pastille.is-plusenligne { background: var(--etag-plaque-hors); }
 @media (min-width: 1024px) { .vrm-etag-piece .vrm-s2d-meuble.vrm-etag.vrm-etag-carte { box-shadow: none !important; background-image: none !important; background: color-mix(in srgb, var(--sb-porcelaine, #FFFFFF) 55%, transparent) !important; } }
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-etag-menu {  }
   .vrm-etag .vrm-s2d-case.is-vide .vrm-s2d-plus, .vrm-etag-onglet {  }
   .vrm-etag-onglet:active { transform: none; }
-}
+
 /* La tête sur UNE ligne : nom et « 12 / 32 rangées · 2 à sortir » à gauche, les gestes à droite. */
 .vrm-etag-carte > .vrm-s2d-tete { flex-wrap: nowrap; align-items: center; }
 .vrm-etag-carte .vrm-etag-titre-m { flex: 1 1 auto; }

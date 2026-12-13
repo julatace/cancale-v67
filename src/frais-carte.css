@@ -65,4 +65,4 @@ html body button.vrm-cv-bulle[aria-pressed="true"] { background: var(--d-accent,
 .vrm-cv-vente { min-height: 52px; content-visibility: auto; contain-intrinsic-size: auto 52px; }
 
 :root[data-theme="dark"] .vrm-cv-point::after { background: var(--d-encre, #F5F5F7); }
-@media (prefers-reduced-motion: reduce) { html body button.vrm-fc-rangee {  } }
+ html body button.vrm-fc-rangee {  } 

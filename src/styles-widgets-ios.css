@@ -154,7 +154,7 @@ html body, .vrm-app-shell, :root:root body .vrm-app-shell .vrm-main { background
   background: var(--w-gris-2) !important; -webkit-mask: var(--w-chevron) center / contain no-repeat; mask: var(--w-chevron) center / contain no-repeat;
 }
 :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > button.vrm-fu-case:active { transform: scale(.97) !important; }
-@media (prefers-reduced-motion: reduce) { :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > .vrm-fu-case {  } :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > button.vrm-fu-case:active { transform: none !important; } }
+ :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > .vrm-fu-case {  } :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > button.vrm-fu-case:active { transform: none !important; } 
 /* Ma journée au téléphone : trois widgets carrés sur UNE ligne (pas de bento sur deux rangées) —
    la règle de Julien du 27 oct. : la première carte de « Ensuite » reste entière au-dessus de la
    barre du bas, sans défiler, sur un téléphone de 844 px (banc journee-premium). */
@@ -256,7 +256,7 @@ html body, .vrm-app-shell, :root:root body .vrm-app-shell .vrm-main { background
 :root:root body .vrm-main :is(.vrm-stock-views, .vrm-inbox-filters) > button, :root:root body .vrm-main .vrm-compte-puce { border-radius: 999px !important; font-weight: 600 !important; }
 /* Appui : un enfoncement léger, partout où c'est un bouton plein. */
 :root:root body .vrm-app-shell :is(.vrm-b, .vrm-day-task-action.is-principal, .vrm-compte-puce):active { transform: scale(.97) !important; }
-@media (prefers-reduced-motion: reduce) { :root:root body .vrm-app-shell :is(.vrm-b, .vrm-day-task-action.is-principal, .vrm-compte-puce):active { transform: none !important; } }
+ :root:root body .vrm-app-shell :is(.vrm-b, .vrm-day-task-action.is-principal, .vrm-compte-puce):active { transform: none !important; } 
 
 /* ── 7. LE CONTRÔLE SEGMENTÉ (iOS plein) ───────────────────────────────────── */
 :root:root body .vrm-main :is(.vrm-seg, .vrm-sel-sites, .vrm-messages-sections) {

@@ -457,9 +457,9 @@
 :root:root:root:root:root:root body .vrm-fs .vrm-b.vrm-b-icone:where(:not(.sb-lien, .sb-touche, .sb-rond, .sb-btn-plein)) { border-radius: 50% !important; background: var(--sb-porcelaine) linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: none !important; color: var(--sb-encre) !important; }
 
 /* ══ 9. MOUVEMENT ════════════════════════════════════════════════════════════ */
-@media (prefers-reduced-motion: reduce) {
+
   :root:root:root:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .sb-tuile, [data-espace] .vrm-argent-w) {  transform: none !important; }
-}
+
 @media (prefers-reduced-transparency: reduce) {
   :root:root:root:root:root:root body [data-tache="messages"] .vrm-msg-list { background: var(--sb-porcelaine) !important; }
 }

@@ -14,7 +14,7 @@
 .vrm-scan-vue.is-deja .vrm-scan-viseur { border-color: #8e8e93; }
 
 
-@media (prefers-reduced-motion: reduce) { .vrm-scan-viseur {  } }
+ .vrm-scan-viseur {  } 
 .vrm-scan-res { min-height: 64px; border-radius: 12px; background: #1c1c1e; padding: 12px 14px; display: flex; flex-direction: column; justify-content: center; gap: 3px; box-sizing: border-box; }
 .vrm-scan-res:empty { background: transparent; }
 .vrm-scan-etat { font-size: 17px; font-weight: 700; }
@@ -93,7 +93,7 @@
 .vrm-scan-suivant { flex: 0 0 auto; min-height: 48px; border: 0; border-radius: 12px; background: transparent; color: #d1d1d6; font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer; }
 .vrm-scan-suivant:active { background: #1c1c1e; }
 @media (max-height: 700px) { .vrm-scan-res.is-verif .vrm-scan-photo { min-height: 110px; } .vrm-scan-res.is-verif .vrm-scan-num { font-size: 60px; } }
-@media (prefers-reduced-motion: no-preference) { .vrm-scan-res.is-verif .vrm-scan-paire {  } }
+
 
 
 /* (15 nov.) Scanner pour retrouver : le rond de la tête de Ventes et d'Achats (à droite du grand titre).

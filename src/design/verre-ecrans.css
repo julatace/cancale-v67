@@ -33,7 +33,7 @@
   margin: 0; font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; min-height: 44px;
 }
 :root:root:root body :is(.vg-a-vendu, .vg-a-case, .vg-a-case-corps, .vg-a-venir-btn, .vg-av-groupe-tete):active { transform: scale(.985); }
-@media (prefers-reduced-motion: reduce) { :root:root:root body :is(.vg-a-vendu, .vg-a-case, .vg-a-case-corps, .vg-a-venir-btn, .vg-av-groupe-tete):active { transform: none; } }
+ :root:root:root body :is(.vg-a-vendu, .vg-a-case, .vg-a-case-corps, .vg-a-venir-btn, .vg-av-groupe-tete):active { transform: none; } 
 /* Les teintes des étapes (maquette) : à envoyer (un geste) = l'accent du geste (`--n-ambre`, plus d'orange : 23 nov., 28 nov.), en route =
    le gris fort des graphes (pour ne pas se confondre avec lui), ardoise = livrée, hachuré = versement. */
 :root:root:root body :is(.vg-argent, .vg-a-venir, .vg-av) :is(.vrm-av-barre-seg, .vrm-av-pastille).is-envoyer { background: var(--n-ambre) !important; }
@@ -202,7 +202,7 @@
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-tuile { display: flex !important; flex-direction: column; align-items: flex-start; min-width: 0; min-height: 112px; padding: 12px 12px 11px !important; border-radius: 20px !important; text-align: left; cursor: pointer; font-family: inherit; -webkit-tap-highlight-color: transparent; }
 :root:root:root:root:root:root:root body .vrm-pm :is(.vg-pm-tuile, .vg-pm-moi):active { transform: scale(.97); }
-@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root body .vrm-pm :is(.vg-pm-tuile, .vg-pm-moi):active { transform: none; } }
+ :root:root:root:root:root:root:root body .vrm-pm :is(.vg-pm-tuile, .vg-pm-moi):active { transform: none; } 
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-tuile-ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none; background: rgb(28 28 32 / .06); color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root[data-theme="dark"] body .vrm-pm .vg-pm-tuile-ic { background: rgb(255 255 255 / .08); }
 :root:root:root:root:root:root:root body .vrm-pm .vg-pm-tuile-nom { display: block; margin-top: 10px; font: 700 13.5px/1.25 var(--sb-police-texte, Inter, sans-serif); letter-spacing: -.01em; color: var(--sv-encre) !important; overflow-wrap: anywhere; hyphens: none; }

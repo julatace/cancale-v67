@@ -4,7 +4,7 @@
 .ecx-retour { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2); }
 .ecx-rond-actualiser[data-lecture] svg {  }
 
-@media (prefers-reduced-motion: reduce) { .ecx-rond-actualiser[data-lecture] svg {  } }
+ .ecx-rond-actualiser[data-lecture] svg {  } 
 /* ── (11 déc., ebay-incroyable) « Photos préparées dans VRM » en tête du bloc Photos du formulaire eBay (src/ebay/ChoixPhotosVrm.jsx).
    v4 : la surface des listes, l'encre, aucune couleur d'accent ; une photo choisie = contour d'encre + son rang (« Principale » pour
    la 1re). Cibles 44 (la vignette 88, les flèches 44) ; la grille passe à la ligne, rien ne déborde à 390. */

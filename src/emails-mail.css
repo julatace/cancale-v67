@@ -42,7 +42,7 @@
   .n-mail-nature.is-actif .n-mail-nature-n { color: inherit; opacity: .8; }
   .n-mail-nature-point { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   @media (hover: hover) and (pointer: fine) { .n-mail-nature:not(.is-actif):hover { background-color: var(--n-carte-2); } }
-  @media (prefers-reduced-motion: reduce) { .n-mail-nature {  } .n-mail-nature:active { transform: none; } }
+   .n-mail-nature {  } .n-mail-nature:active { transform: none; } 
   .n-mail-apercu-repli { color: var(--n-encre-2); }
   .n-mail-nature-compte { max-width: 60vw; }
   .n-mail-nature-compte-mot { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -300,9 +300,9 @@
   .n-mail-boite[data-deux-volets="1"] .n-mail-code { padding: 0 10px; margin-right: 10px; font: var(--n-t-second-fort); letter-spacing: .02em; }
   .n-mail-compte-feuille { display: block; padding: 0 16px; }
   .n-mail-compte-feuille select { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--n-carte-2); color: var(--n-encre); font: var(--n-t-corps); }
-  @media (prefers-reduced-motion: reduce) {
+  
     .n-mail-pile-chevron {  }
-  }
+  
 }
 /* (30 nov., capture de Julien : « le rond ? géant à côté du titre ») Sur E-mails, le « ? » redevient un glyphe discret : pas
    d'aplat, le gris secondaire, 20 px dessinés ; sa cible reste de 44 (l'aide s'ouvre toujours). Dans la couche qui pose le rond

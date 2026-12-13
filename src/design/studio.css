@@ -556,7 +556,7 @@ body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) {  }
 }   /* fin de @layer vrm-premium */
 
 /* ══ 8. MOUVEMENT RÉDUIT : des fondus seulement (ni glissé, ni flou, ni ondulation) ══ */
-@media (prefers-reduced-motion: reduce) {
+
   .sb-btn-plein, .sb-touche, .sb-rond, .sb-lien, .sb-tuile, .sb-avant, .sb-segment > *, .sb-disque > svg {  transform: none !important; }
   .sb-btn-plein:active, .sb-touche:active, .sb-rond:active { transform: none !important; }
   .sb-lame { opacity: 1;  }
@@ -564,7 +564,7 @@ body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) {  }
   html[data-sb-eventail] body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) { transform: none !important; }
   body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) {  }
   .sb-diode, [class*="sb-"]::after {  }
-}
+
 
 /* (15 nov., rouges-connus) La barre du bas flotte AU-DESSUS du contenu (64 px à 20 px du bas, le disque monté de 16) :
    un élément amené à l’écran (focus au clavier, « aller à », scrollIntoView) s’arrêtait SOUS elle — les derniers

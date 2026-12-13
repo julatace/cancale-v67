@@ -19,7 +19,7 @@
   background: none; border: 0; font: inherit; color: inherit; text-align: left; position: relative; }
 button.ebt-rangee, a.ebt-rangee { cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
-@media (prefers-reduced-motion: reduce) { button.ebt-rangee:active, a.ebt-rangee:active { transform: none; } }
+ button.ebt-rangee:active, a.ebt-rangee:active { transform: none; } 
 .ebt-rangee + .ebt-rangee::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; height: 1px; background: var(--sv-encre-2, #3F5468); opacity: .14; }
 .ebt-rangee.a-photo + .ebt-rangee::before, .ebt-rangee.a-photo::before { left: 72px; }
 .ebt-photo { flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: var(--sv-verre-2, #F1F2F4); }
@@ -44,7 +44,7 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .ebt-squelette { height: 52px; margin: 0 16px; border-radius: 10px; background: linear-gradient(90deg, rgb(127 127 127 / .10), rgb(127 127 127 / .20), rgb(127 127 127 / .10)); background-size: 200% 100%;  }
 .ebt-squelette + .ebt-squelette { margin-top: 1px; }
 
-@media (prefers-reduced-motion: reduce) { .ebt-squelette {  } }
+ .ebt-squelette {  } 
 .ebt-etoile { flex-shrink: 0; width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
   background: rgb(127 127 127 / .12); color: var(--sv-encre-2, #3F5468); }
 .ebt-etoile.is-geste { background: color-mix(in srgb, var(--sv-ambre, var(--n-ambre-fond)) 14%, transparent); color: var(--n-ambre) ; }
@@ -291,11 +291,11 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 
 
 
-@media (prefers-reduced-motion: reduce) {
+
   .eba-etape, .eba-etape.is-retour, .eba-astuce, .eba-photo, .eba-coche, .eba-apercu, .eba-bulle, .eba-bulle.is-dessus { opacity: 1; }
   .eba-progres-barres i::after, .eba-points i, .eba-projecteur {  }
   .eba-reussi-rond circle, .eba-reussi-rond path {  stroke-dashoffset: 0; }
-}
+
 
 /* ── IMPORTER MES ANNONCES VINTED · L'ÉCRAN DE RÉUSSITE (9 déc., lot ebay-import-reussite) ─────────────────────
    Jetons du natif (--n-*) seulement ; un seul accent (la coche de la réussite) ; cibles 44 px ; rien ne déborde. */
@@ -346,11 +346,11 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .efete-sous, .efete-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2, #5C636B); }
 .efete-actions { display: grid; gap: 4px; width: 100%; max-width: 320px; margin-top: 10px; }
 .efete-plus-tard { min-height: 44px; }
-@media (prefers-reduced-motion: reduce) {
+
   .eimp-entree:active { transform: none; }
   .efete-cercle, .efete-trait {  }
   .efete-trait { stroke-dashoffset: 0; }
-}
+
 
 /* ── (10 déc., revue du coordinateur) L'ONGLET eBAY FINI : ventes en rangées v4 (tableau à l'ordinateur), « Pour bien réussir »,
    la tête de l'ordinateur, « Plus » en grille. Une seule surface (`--n-v3-surface`, celle des cases), l'accent jamais : l'étiquette

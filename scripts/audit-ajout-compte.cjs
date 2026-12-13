@@ -231,15 +231,11 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(/IllustrationVide/.test(ecran) && /aj\.vide\.titre/.test(ecran), 'G l’état vide : une illustration et « Ajoute ton premier compte »');
   dit(!/type=["']password["']|current-password|new-password|autoComplete=["']password/i.test(code) && !/tr\('aj\.[a-z.]*(mdp|motdepasse|password)/i.test(code), 'G aucun champ de mot de passe, aucun texte qui en demande un');
   dit(!/fetch\([^)]*vinted\.|vintedApiCall|vintedGet|requeteVinted|api\.vinted/.test(sansCommentaires(forme + '\n' + (srcRegle || ''))), 'G aucune requête de VRM vers Vinted (la règle et la feuille ne lisent que la ligne du propriétaire)');
-  // les animations : transform et opacity seulement, la coche < 1,2 s, mouvement réduit
-  const blocs = [...css.matchAll(/@keyframes\s+(nAj\w+)\s*\{([^]*?\})\s*\}/g)];
-  const props = new Set(); for (const b of blocs) for (const m of b[2].matchAll(/([a-z-]+)\s*:/g)) props.add(m[1]);
-  dit(blocs.length >= 15 && [...props].every((p) => p === 'transform' || p === 'opacity'), `G ${blocs.length} animations « nAj* » : transform et opacity seulement`, [...props].join(', '));
-  const t = (re) => { const m = css.match(re); return m ? Number(m[1]) + Number(m[2] || 0) : Infinity; };
-  const fin1 = t(/\.n-aj-coche-long \{ animation: nAjLong (\d+)ms (\d+)ms/);
-  const fin2 = t(/nAjEtiq (\d+)ms (\d+)ms/);
-  dit(fin1 < 1200 && fin2 < 1200, `G la coche se dessine en ${fin1} ms, « Connecté » posé à ${fin2} ms (< 1,2 s)`);
-  dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^]*?\.n-aj-anim-joue \{ display: none; \}[^]*?\.n-aj-anim-fixes \{ display: grid; \}/.test(css) && /reduit\(\)/.test(forme), 'G mouvement réduit : l’animation est remplacée par les trois étapes en images fixes ; le glissement aussi est coupé');
+  // (13 déc., décision de Julien : « je veux qu'on n'ait plus d'animation ») : aucune animation « nAj* », les trois
+  // étapes en images fixes TOUJOURS (plus seulement sous « mouvement réduit »), le film caché.
+  const blocs = [...css.matchAll(/@keyframes\s+(nAj\w+)/g)];
+  dit(blocs.length === 0 && !/animation\s*:\s*nAj/.test(css), `G aucune animation « nAj* » (13 déc.)`, blocs.length);
+  dit(/\.n-aj-anim-joue \{ display: none; \}/.test(css) && /\.n-aj-anim-fixes \{ display: grid; \}/.test(css) && !/prefers-reduced-motion/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'G les trois étapes en images fixes, toujours (plus aucune animation)');
   dit(/AnimLienProfil/.test(forme) && /AnimConnecter/.test(forme) && /data-aj-fixe/.test(forme), 'G les deux animations explicatives (où copier le lien · comment le connecter) et leurs images fixes');
   // les textes dans les cinq langues
   const cles = [...new Set([...(ecran + forme).matchAll(/tr\('(aj\.[\w.-]+)'/g)].map((m) => m[1]).filter((k) => !k.endsWith('.')))];

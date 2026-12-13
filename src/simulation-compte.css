@@ -48,4 +48,4 @@ button.vrm-sim-vignette:focus-visible { outline: 2px solid var(--d-accent, #1618
 .vrm-sim-loupe-haut { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; max-width: 312px; }
 button.vrm-sim-loupe-fermer { appearance: none; border: 0; background: var(--s-remplir); color: var(--s-gris); width: 44px; height: 44px; min-height: 44px; border-radius: 50%; cursor: pointer; flex: none; }
 .vrm-sim-loupe .vrm-sim-ecran { border-radius: 12px; border: 1px solid var(--s-filet); }
-@media (prefers-reduced-motion: reduce) { .vrm-sim-etapes { scroll-behavior: auto; } }
+ .vrm-sim-etapes { scroll-behavior: auto; } 

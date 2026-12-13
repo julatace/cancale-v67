@@ -157,8 +157,8 @@
 :root body .vrm-rt-verif-ligne .vrm-rt-actions { margin: 0; flex-wrap: nowrap; }
 :root body .vrm-rt .vrm-rt-verif-ligne .vrm-rt-actions > .vrm-rt-geste.is-contour { flex: none; max-width: none; }
 
-@media (prefers-reduced-motion: no-preference) { :root body .vrm-rt .vrm-rt-actions .n-bouton {  } }
-@media (prefers-reduced-motion: reduce) { :root body .vrm-rt-chevron {  } }
+
+ :root body .vrm-rt-chevron {  } 
 /* Le pont des contrôles natifs (src/coque-native.css : `:is(#vrm-contenu, html) .n-bouton { all: revert-layer }`, plus fort qu'un
    sélecteur sans id) renvoie les boutons à la couche du style choisi : plein / teinté y sont dessinés. Seul le LIEN a besoin de
    sa forme propre dans tous les styles (souligné, sans fond, 44 au doigt) — d'où ces quelques `!important`, ciblés. */

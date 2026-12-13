@@ -68,9 +68,9 @@
 .vrm-etat-compte-ligne { padding: 3px 0; overflow-wrap: anywhere; }
 .vrm-etat-panneau.ordi { max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; }
 
-@media (prefers-reduced-motion: reduce) {
+
   .vrm-etat-panneau, .vrm-etat-pastille .vrm-etat-point, .vrm-etat-chevron {   }
-}
+
 
 /* (5 nov., chantier H) Au téléphone, le panneau a SA croix (on ne savait pas comment
    le refermer, sinon en touchant à côté) — la même que les feuilles : rond gris, 44 px. */

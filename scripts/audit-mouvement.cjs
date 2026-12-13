@@ -2,7 +2,7 @@
 //   M1  un chiffre ne compte que d'une VRAIE valeur précédente : `doitCompter(null|undefined|NaN, x)` = non ; vers « pas su » = non ;
 //   M2  la valeur intermédiaire part de l'avant, arrive à l'après, reste entre les deux, au centime ;
 //   M3  les blocs : on descend les enveloppes à un seul enfant ; 8 au plus ; seuls les visibles et dans la fenêtre ;
-//   M4  mouvement coupé ⇒ AUCUNE animation créée ; sinon transform seul, 15 ms par rang, 220 ms ;
+//   M4  (13 déc.) AUCUNE animation créée, jamais (plus aucune animation dans VRM) ;
 //   M5  Ma journée et Messages n'ont pas d'entrée ; 15 ms × 8 = 120 ms (src/CLAUDE.md).
 // `--prouve` : chaque mutation de la règle doit faire rougir l'audit.
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -55,10 +55,10 @@ const mut = (arg.find((a) => a.startsWith('--mutation=')) || '').split('=')[1] |
   // M4
   const anim = []; const faux = (id) => ({ id, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, animate(k, o) { anim.push({ id, k, o }); return {}; } });
   dit(M.animerEntree([faux('a'), faux('b')], { coupe: true }) === 0 && anim.length === 0, 'M4 · mouvement coupé ⇒ aucune animation créée');
+  // (13 déc., décision de Julien : « je veux qu'on n'ait plus d'animation ») MÊME mouvement non coupé : rien n'est créé.
   const nb = M.animerEntree([faux('a'), faux('b'), faux('c')], { coupe: false });
-  dit(nb === 3 && anim.every((x) => x.k.every((f) => Object.keys(f).every((p) => p === 'transform'))), 'M4 · transform seulement (aucune opacité)', anim.map((x) => Object.keys(x.k[0])));
-  dit(anim.map((x) => x.o.delay).join() === '0,15,30' && anim.every((x) => x.o.duration === 220), 'M4 · 15 ms par rang, 220 ms', anim.map((x) => x.o.delay));
-  dit(anim.every((x) => x.k.every((f) => !/scale/.test(String(f.transform || '')))), 'M4 · jamais d’échelle : une cible garde ses 44 px pendant l’entrée', anim.map((x) => x.k[0].transform));
+  dit(nb === 0 && anim.length === 0, 'M4 · plus aucune entrée animée, même sans « mouvement réduit » (13 déc.)', anim.length);
+  dit(M.mouvementCoupe() === true, 'M4 · le mouvement est TOUJOURS coupé (13 déc.)');
   // M5
   dit(M.ECRANS_SANS_ENTREE.includes('journee') && M.ECRANS_SANS_ENTREE.includes('cat_msg'), 'M5 · ni Ma journée ni Messages');
   dit(M.DECALAGE_MS * M.BLOCS_MAX <= 120, 'M5 · décalage total ≤ 120 ms (src/CLAUDE.md)');

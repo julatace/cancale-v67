@@ -41,8 +41,8 @@
   .n-retour-bulle { right: auto; left: calc(50% + var(--n-l-laterale, 240px) / 2 - 190px); top: 14px; width: 380px; }   /* (revue du 12 déc.) en haut au centre du contenu, comme l'île */
 }
 
-@media (prefers-reduced-motion: reduce) {
+
   .n-retour-bulle { opacity: 1; }
   .n-retour-bulle[data-retour-part] { transform: none; }
-}
+
 

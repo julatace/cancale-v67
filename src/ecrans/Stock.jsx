@@ -397,7 +397,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const [glisse, setGlisse] = React.useState(null);        // cleNum glissé à la souris
   // (16 nov., lot stock-mieux) Le meuble SOUS LES YEUX (le plus visible), marqué dans les onglets de la barre du plan.
   const [meubleVu, setMeubleVu] = React.useState(null);
-  const reduitMouvement = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+  const reduitMouvement = () => { try { return true /* 13 déc. : plus aucune animation */; } catch (_) { return false; } };
   const nMeublesVus = Array.isArray(meubles) ? meubles.length : 0;
   React.useEffect(() => {
     if (nMeublesVus < 2 || typeof IntersectionObserver === 'undefined') return undefined;

@@ -8,7 +8,7 @@
    à l'ordinateur) se signale un instant : un contour d'encre qui s'efface — jamais une couleur d'alerte. */
 [data-vrm-signale] { outline: 2px solid var(--n-encre, currentColor); outline-offset: 4px; border-radius: 12px; outline-color: transparent; }
 
-@media (prefers-reduced-motion: reduce) { [data-vrm-signale] {  } }
+ [data-vrm-signale] {  } 
 /* (23 nov.) Achats au téléphone : le menu « ⋯ » d'une rangée en feuille d'actions (rangées 48, icônes alignées). */
 .vrm-buy-menu-feuille { display: flex; flex-direction: column; padding: 0 0 8px; }
 .vrm-buy-menu-feuille > :is(button, a) { min-height: 48px !important; padding: 0 16px !important; font-weight: 500 !important; border-radius: 10px; }

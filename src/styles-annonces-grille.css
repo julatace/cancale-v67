@@ -254,8 +254,8 @@
   :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette[data-fiche-ouverte="0"] [data-etat-ligne] { min-height: 38px !important; }
 }
 
-@media (prefers-reduced-motion: reduce) {
+
   :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette {  }
-}
+
 
 } /* fin @layer vrm-premium */

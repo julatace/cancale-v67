@@ -45,7 +45,7 @@ const LONG_MS = 450;       // l'appui long qui déplie (n° de suivi, détail)
 const RE_PHOTO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
 const COUVRANT = '[role="dialog"][aria-modal="true"], [data-n-poussee]:not([data-n-volet]), .vrm-fp';
 const couvert = () => { try { return !!document.querySelector(COUVRANT); } catch (_) { return false; } };
-const reduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
+const reduit = () => { try { return !!(true /* 13 déc. : plus aucune animation */); } catch (_) { return false; } };
 
 function Rond({ e }) {
   const [photo, setPhoto] = React.useState(() => (RE_PHOTO.test(String(e.photo || '')) ? String(e.photo) : ''));

@@ -218,12 +218,12 @@ button.n-tuto-rond:focus-visible { outline: 2px solid var(--n-accent); outline-o
 .n-tuto-pied { display: grid; justify-items: center; }
 .n-tuto-pied .n-bouton-bloc { width: 100%; }
 
-@media (prefers-reduced-motion: reduce) {
-  .n-tuto-souris, .n-tuto-fil i, .n-tuto-curseur, .n-tuto-recu, .n-tuto-fin-rond {   }
-}
 
-@media (prefers-reduced-motion: reduce) {
+  .n-tuto-souris, .n-tuto-fil i, .n-tuto-curseur, .n-tuto-recu, .n-tuto-fin-rond {   }
+
+
+
   .n-relier-ecran, .n-relier-fleche, .n-relier-sc-curseur, .n-relier-roue {  }
   .n-relier-barre i {  }
-}
+
 }

@@ -35,10 +35,7 @@
   .n-oe-plan i[data-oe-case="cible"] { background: var(--n-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-accent) 25%, transparent); }
   .n-oe-pied { display: flex; justify-content: center; margin-top: auto; }
   .n-oe-stock { min-height: 48px; padding: 0 20px; display: flex; align-items: center; gap: 8px; font-size: 16px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .n-oe {  }
-    
-  }
+  
 }
 /* Les formes de bouton communes (`.sb-touche`, `.sb-rond`, src/design/studio.css) sont posées hors couche et fortes : ici, la
    cible au doigt reste ≥ 44 px (48 pour le geste du pied). */

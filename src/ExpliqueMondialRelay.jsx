@@ -37,17 +37,11 @@ const CSS = `
 .mrx-centre{justify-content:center}
 .mrx-flash{font-size:11px;color:var(--mrx-muted)}
 @media (max-width:520px){.mrx-etapes{grid-template-columns:1fr}.mrx-scene{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);padding:10px}}
-@media (prefers-reduced-motion:no-preference){
-  .mrx-anime .mrx-src .mrx-colis{opacity:.4;transform:translateX(6px)}
-  .mrx-anime .mrx-vrm .mrx-colis{opacity:1;transform:none}
-  .mrx-anime .mrx-point{}
-  .mrx-anime .mrx-point:nth-child(2){}
-  .mrx-anime .mrx-point:nth-child(3){}
-}
 
 
 
-@media (prefers-reduced-motion:reduce){.mrx-point{opacity:.5}}
+
+.mrx-point{opacity:.5}
 `;
 
 // Un motif de QR DÉCORATIF (aucune donnée, illisible exprès) : trois repères et des cases fixes.

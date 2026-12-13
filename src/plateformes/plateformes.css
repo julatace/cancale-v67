@@ -103,7 +103,7 @@
 
 /* ── 5. Apparition de la liste : un ressort court sur les 12 premières rangées (§4 Atelier) ── */
 :root:root body .vrm-main .vrm-pf-rangees > li.vrm-pf-rangee:nth-child(-n+12) { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { :root:root body .vrm-main .vrm-pf-rangees > li.vrm-pf-rangee {  } }
+ :root:root body .vrm-main .vrm-pf-rangees > li.vrm-pf-rangee {  } 
 
 
 /* ── 6. eBay : la barre porte le champ, le micro, « Vendre sur eBay » (un « + » étiqueté) et les réglages ── */
@@ -293,7 +293,7 @@
 :root:root body .vrm-cx .vrm-cx-aurore i:nth-child(1) { background: #16181D !important; opacity: .55 !important; }
 :root:root body .vrm-cx .vrm-cx-aurore i:nth-child(2) { background: #F4F4F5 !important; opacity: .22 !important; }
 :root:root body .vrm-cx .vrm-cx-aurore i:nth-child(3) { background: #2F2F35 !important; opacity: .85 !important; }
-@media (prefers-reduced-motion: reduce) { :root:root body .vrm-cx .vrm-cx-aurore i {  } }
+ :root:root body .vrm-cx .vrm-cx-aurore i {  } 
 :root:root body .vrm-cx .vrm-cx-titre { font-size: 34px !important; line-height: 1.08 !important; letter-spacing: -.03em !important; }
 :root:root body .vrm-cx .vrm-cx-titre span { color: var(--d-heros-gris, rgb(235 235 245 / .64)) !important; }
 :root:root body .vrm-cx .vrm-cx-retour { color: var(--d-heros-gris, rgb(235 235 245 / .64)) !important; }
@@ -354,7 +354,7 @@
 }
 .vrm-vcx:active { transform: scale(.985); }
 @media (hover: hover) and (pointer: fine) { .vrm-vcx:hover { background: var(--n-carte-2); } }
-@media (prefers-reduced-motion: reduce) { .vrm-vcx {  } .vrm-vcx:active { transform: none; } }
+ .vrm-vcx {  } .vrm-vcx:active { transform: none; } 
 .vrm-vcx > .sb-avant-place:empty { display: none; }
 /* La photo : ENTIÈRE (Julien, 2 nov. : « c'est beaucoup zoomé sur le produit »), sur blanc, coins de vignette. */
 .vrm-vcx-photo { width: 56px; height: 56px; border-radius: var(--n-r-vignette, 10px); overflow: hidden; background: #fff; display: grid; place-items: center;
