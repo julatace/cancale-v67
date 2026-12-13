@@ -45,3 +45,6 @@ code d'avant + capture regardée ; pousser à chaque commit ; ne pas toucher CLA
 (l'orchestrateur ajoute une ligne datée à chaque PR fusionnée)
 - 13 déc. 21 h 25 UTC : lancées N1 = session_01VW8hYBNTEAzTuJxJy3d2kk (sans animation), N2 = session_01VW8hY89pd45N2DhFBo7iSK
   (écran + serveur, pose `CLES_AUTO`), N3 = session_01VW8hY9K5GpNhSAZs5ekeG9 (extension). Orchestrateur = session_012UsEbcF3XbBnmXpwYyNnbn.
+- 13 déc. 21 h 30 UTC : Julien dit oui à tout (« vas-y … fais ça ») : N2 + « Résumé du jour » ; N3 + « Tout arrêter » et « alerte
+  automatisme bloqué » ; N4 = session_01VW8hY9f54LEnpnudQxftop « Voir avant d'allumer » + « Annuler un geste » ;
+  N5 = rattrapage des 22 PR en conflit (classe chacune, rattrape sur SA branche, ne fusionne pas).
