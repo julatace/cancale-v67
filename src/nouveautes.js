@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (13 déc., stats-achats) docs/passation/2026-12-13-stats-achats.md : Achats → « ⋯ » et Argent → Statistiques.
+  { id: 'stats-achats', date: '2026-12-13', titre: 'Tes achats en chiffres', phrase: 'Par jour, par marque, par site : où part ton argent.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-ouvrir]' },
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
   { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },

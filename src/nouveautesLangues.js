@@ -36,6 +36,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Leboncoin: la categoria giusta, ovunque', 'Giochi, casa, tecnologia: sezione compresa.'],
     de: ['Leboncoin: überall die richtige Kategorie', 'Spielzeug, Haushalt, Technik: mit Rubrik.'],
   },
+  'stats-achats': {
+    en: ['Your purchases in numbers', 'Per day, per brand, per site: where your money goes.'],
+    es: ['Tus compras en cifras', 'Por día, por marca, por sitio: adónde va tu dinero.'],
+    it: ['I tuoi acquisti in cifre', 'Al giorno, per marca, per sito: dove va il tuo denaro.'],
+    de: ['Deine Käufe in Zahlen', 'Pro Tag, Marke, Plattform: wohin dein Geld geht.'],
+  },
   'sans-filigrane-numero': {
     en: ['Posted without watermark: VRM suggests a No.', 'Say yes, or pick your own.'],
     es: ['Publicado sin marca: VRM propone un N.º', 'Dices que sí, o eliges el tuyo.'],
