@@ -1285,6 +1285,7 @@ function vrmVerifVisible(sel) {
   .au6-i .me { display: block; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
   /* 13 déc. (automatismes clairs) : la ligne « Dernier geste » se lit EN ENTIER (jamais coupée « … »), sur ordinateur comme au téléphone ; rien ne bouge. */
   .au6-i .me.au7-trace { white-space: normal; overflow: visible; text-overflow: clip; max-width: none; }
+  .au6-t .au7-trace-t { display: block; margin-top: 4px; font: 500 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
   .au6-d { padding: 0 !important; display: flex; flex-direction: column; }
   .au6-t { padding: 16px 24px; border-bottom: .5px solid var(--n-trait); }
   .au6-t h2 { margin: 0; font: 600 17px/22px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
@@ -6280,22 +6281,36 @@ function vrmVerifVisible(sel) {
   let autoChoisie = 'favoris', autoDetail = false;   // 5.410.1 : au téléphone, le détail est une page poussée
   // ══ 12 déc. (Julien : « regroupe les automatisations en 4, comme Vintex ») — LES QUATRE GROUPES, dans Paramètres. Chaque
   //    automatisation d'avant garde SA clé, SA valeur et SA confirmation ; seul son rangement change. Une rangée = UN interrupteur.
-  const AUTO_GROUPES6 = {
-    favoris: ['favoris', 'lot', 'favfiltres'],
-    offres: ['agent', 'offres', 'paliers', 'relance', 'reponses'],
-    baisse: ['baisse', 'cycle', 'brouillons', 'sauvegarde', 'dressing'],
-    apresvente: ['av-bordereau', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5', 'stockauto', 'retirer'],
-  };
-  const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'apresvente'];
+  // <cles-auto> — COPIE refabriquée par scripts/recopier-cles-auto.cjs depuis src/automatisations/cles.js : ne pas modifier ici.
+  const CLES_AUTO_PANNEAU = Object.freeze([{"cle":"favoris_messages","groupe":"favoris","rangee":"favoris"},{"cle":"favoris_lot","groupe":"favoris","rangee":"lot"},{"cle":"offres_accepter","groupe":"offres","rangee":"offres"},{"cle":"offres_paliers","groupe":"offres","rangee":"paliers"},{"cle":"offres_agent","groupe":"offres","rangee":"agent"},{"cle":"offres_relance","groupe":"offres","rangee":"relance"},{"cle":"offres_sites","groupe":"offres","rangee":null},{"cle":"prix_baisse","groupe":"prix","rangee":"baisse"},{"cle":"repub_cycle","groupe":"prix","rangee":"cycle"},{"cle":"repub_programme","groupe":"prix","rangee":null},{"cle":"brouillons_auto","groupe":"prix","rangee":"brouillons"},{"cle":"sauvegarde","groupe":"prix","rangee":"sauvegarde"},{"cle":"av_bordereau","groupe":"apresvente","rangee":"av-bordereau"},{"cle":"av_msg_vente","groupe":"apresvente","rangee":"av-msgVente"},{"cle":"av_msg_finalise","groupe":"apresvente","rangee":"av-msgFinalise"},{"cle":"av_msg_relais","groupe":"apresvente","rangee":"av-msgRelais"},{"cle":"av_msg_evaluation","groupe":"apresvente","rangee":"av-msgEvaluation"},{"cle":"av_eval5","groupe":"apresvente","rangee":"av-eval5"},{"cle":"av_relances","groupe":"apresvente","rangee":null},{"cle":"stock_auto","groupe":"apresvente","rangee":"stockauto"},{"cle":"masquer_ailleurs","groupe":"partout","rangee":null},{"cle":"retirer_partout","groupe":"partout","rangee":"retirer"},{"cle":"ebay_retrait","groupe":"partout","rangee":null},{"cle":"ebay_baisse","groupe":"ebay","rangee":null},{"cle":"ebay_offres","groupe":"ebay","rangee":null},{"cle":"ebay_paliers","groupe":"ebay","rangee":null},{"cle":"ebay_relance","groupe":"ebay","rangee":null},{"cle":"ebay_seuil","groupe":"ebay","rangee":null},{"cle":"ebay_vinted","groupe":"ebay","rangee":null}]);
+  const GROUPES_AUTO = Object.freeze(["favoris","offres","prix","apresvente","partout","ebay"]);
+  // </cles-auto>
+  // ══ 13 déc. (automatismes clairs, Julien : « clair, précis, simple et traçable ») — MÊMES NOMS, MÊME ORDRE QUE L'ÉCRAN
+  //    « Automatismes » DE L'APP : les groupes et l'ordre des rangées viennent du contrat recopié ci-dessus (`GROUPES_AUTO`,
+  //    `CLES_AUTO_PANNEAU`, src/automatisations/cles.js) ; le groupe « prix » garde sa clé de panneau « baisse ». Les rangées qui
+  //    ne sont pas des automatismes (filtres des favoris, réponses rapides, dressing amélioré) restent à la fin de leur groupe.
+  //    « Vendue ailleurs » (la pause sur Leboncoin) devient son groupe, comme dans l'app. Aucun réglage ne bouge.
+  const AUTO_EXTRAS6 = { favoris: ['favfiltres'], offres: ['reponses'], baisse: ['dressing'] };
+  const groupePanneau6 = (g) => (g === 'prix' ? 'baisse' : g);
+  const AUTO_GROUPES6 = {};
+  for (const g of GROUPES_AUTO) {
+    const k = groupePanneau6(g);
+    const l = CLES_AUTO_PANNEAU.filter((x) => x.groupe === g && x.rangee).map((x) => x.rangee);
+    if (l.length) AUTO_GROUPES6[k] = l.concat(AUTO_EXTRAS6[k] || []);
+  }
+  const AUTO_GROUPES_ORDRE6 = Object.keys(AUTO_GROUPES6);
+  const CLE_DE_RANGEE6 = Object.fromEntries(CLES_AUTO_PANNEAU.filter((x) => x.rangee).map((x) => [x.rangee, x.cle]));
+  const motConnu6 = (k) => !!(U.MOTS && U.MOTS[k]);
+  const nomGroupe6 = (g) => { const k = 'aug_' + (g === 'baisse' ? 'prix' : g); return motConnu6(k) ? TU(k) : TU('ag6_' + g); };
+  const nomRangee6 = (x) => { const c = x && CLE_DE_RANGEE6[x.id]; return c && motConnu6('auc_' + c) ? TU('auc_' + c) : TU(x.titre); };
+  const sousRangee6 = (x) => { const c = x && CLE_DE_RANGEE6[x.id]; return c && motConnu6('auc_' + c + '_p') ? TU('auc_' + c + '_p') : x && x.sous ? TU(x.sous) : ''; };
   let autoGroupe = 'favoris';
   const autoGroupesDe6 = (items) => AUTO_GROUPES_ORDRE6.filter((g) => items.some((x) => AUTO_GROUPES6[g].includes(x.id)));
   // ══ 13 déc. (Julien : « clair, précis, simple et traçable ») — LA LIGNE « DERNIER GESTE » de chaque rangée : le dernier geste
   //    NOTÉ au journal par cet automatisme (« Dernier geste · il y a 12 min · N°45 · Offre acceptée 52 € »), ou l'arrêt encore
   //    valable et sa raison (« Arrêté · compte restreint ») si l'automatisme est allumé, ou « Rien fait encore ». Journal pas lu ⇒
   //    « — ». Texte fixe : rien ne bouge (aucune animation). Les rangées sans geste (filtres, dressing, réponses) n'en ont pas.
-  const TRACE_SANS7 = ['favfiltres', 'dressing', 'reponses'];
-  const SORTES_TRACE7 = ['offre_acceptee', 'offre_refusee', 'contre_offre', 'favori', 'favori_auto_saute', 'baisse_prix', 'republiee', 'brouillon', 'mise_en_ligne', 'message_acheteur', 'evaluation', 'stock_auto', 'masquee', 'demasquee', 'retiree', 'bordereau', 'relance_offre', 'reponse', 'lancee', 'refus'];
-  const RAISONS_TRACE7 = ['captcha', 'restreint', 'suspendu', 'banni', 'compte_bloque', 'pause_403', 'pause_429', 'pause_vinted', 'prudence', 'plafond', 'plancher', 'abonnement', 'tout_arrete', 'precieux', 'pas_appris', 'ferme'];
+  const SORTES_TRACE7 = ['offre_acceptee', 'offre_refusee', 'contre_offre', 'favori', 'favori_auto_saute', 'baisse_prix', 'republiee', 'brouillon', 'mise_en_ligne', 'message_acheteur', 'evaluation', 'stock_auto', 'masquee', 'demasquee', 'retiree', 'bordereau', 'relance_offre', 'reponse', 'lancee', 'auto_refus'];
   function quandTrace7(t) {
     const ms = Date.now() - Number(t);
     if (!(ms >= 0) || ms < 60000) return TU('at7_inst');
@@ -6303,26 +6318,31 @@ function vrmVerifVisible(sel) {
     if (ms < 864e5) return TU('at7_h', { n: Math.floor(ms / 3600000) });
     return TU('at7_j', { n: Math.floor(ms / 864e5) });
   }
-  const raisonTrace7 = (r) => TU(RAISONS_TRACE7.includes(r) ? 'at7_r_' + r : 'at7_r_autre');
+  const raisonTrace7 = (r) => TU(motConnu6('aur_' + r) ? 'aur_' + r : 'aur_autre');
   const eurosTrace7 = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (Math.round(n * 100) / 100).toLocaleString(U.langue ? U.langue() : 'fr', { maximumFractionDigits: 2 }) + ' €' : ''; };
   function traceAuto7(x, au) {
-    if (!x || TRACE_SANS7.includes(x.id)) return '';
+    const k = x && CLE_DE_RANGEE6[x.id];
+    if (!k) return '';                                            // pas un automatisme (filtres, réponses, dressing) : pas de ligne
     const tr = au && au.traces;
-    const k = x.id;
     if (tr === null || tr === undefined) return `<span class="me au7-trace" data-auto-trace="passu">—</span>`;
-    const o = (tr.cles && tr.cles[k]) || {};
+    // La rangée « Vendue ailleurs » montre aussi le masquage sur Vinted (`masquer_ailleurs`, sans interrupteur ni rangée à lui).
+    const cles = x.id === 'retirer' ? [k, 'masquer_ailleurs'] : [k];
+    const plusRecent = (a, b) => (!a ? b : !b ? a : Number(b.t) > Number(a.t) ? b : a);
+    const o = cles.reduce((acc, c) => { const y = (tr.cles && tr.cles[c]) || {}; return { geste: plusRecent(acc.geste, y.geste), arret: plusRecent(acc.arret, y.arret) }; }, { geste: null, arret: null });
+    if (o.arret && o.geste && Number(o.geste.t) >= Number(o.arret.t)) o.arret = null;
     let geste = o.geste || null;
     // La sauvegarde ne touche pas le site : sa dernière passe (heure, nombre) est lue dans son état, pas au journal.
-    if (k === 'sauvegarde' && au.sauvegarde && Number(au.sauvegarde.at) > 0) geste = { t: Number(au.sauvegarde.at), s: 'sauvegarde', n: au.sauvegarde.n };
+    if (k === 'sauvegarde' && au && au.sauvegarde && Number(au.sauvegarde.at) > 0) geste = { t: Number(au.sauvegarde.at), s: 'sauvegarde', n: au.sauvegarde.n };
     const gen = tr.general && (!geste || Number(tr.general.t) > Number(geste.t)) ? tr.general : null;
     const arret = o.arret || gen;
     if (arret && x.on === true) return `<span class="me au7-trace" data-auto-trace="arret" data-auto-raison="${esc(arret.raison || '')}">${esc(TU('at7_arrete', { raison: raisonTrace7(arret.raison) }))} · ${esc(quandTrace7(arret.t))}</span>`;
     if (!geste) return `<span class="me au7-trace" data-auto-trace="rien">${esc(TU('at7_rien'))}</span>`;
+    // Un geste refusé (garde, plancher, site) : « Pas fait · sous ton prix mini · 2 h » — la raison d'abord, ≤ 8 mots.
+    if (geste.s === 'auto_refus') return `<span class="me au7-trace" data-auto-trace="geste" data-auto-sorte="auto_refus" data-auto-raison="${esc(geste.raison || '')}" data-auto-t="${Number(geste.t) || ''}">${esc(TU('at7_s_refus'))} · ${esc(raisonTrace7(geste.raison))} · ${esc(quandTrace7(geste.t))}</span>`;
     const quoi = geste.s === 'sauvegarde' ? TU('at7_s_sauvegarde') + (Number.isInteger(geste.n) ? ` (${geste.n})` : '')
-      : geste.s === 'refus' ? TU('at7_s_refus') + ' · ' + raisonTrace7(geste.raison)
       : TU(SORTES_TRACE7.includes(geste.s) ? 'at7_s_' + geste.s : 'at7_s_autre');
     const prix = eurosTrace7(geste.vers != null ? geste.vers : geste.p);
-    const morceaux = [TU('at7_dernier', { quand: quandTrace7(geste.t) }), geste.num ? 'N°' + geste.num : '', quoi + (prix && geste.s !== 'refus' ? ' ' + prix : '')].filter(Boolean);
+    const morceaux = [TU('at7_dernier', { quand: quandTrace7(geste.t) }), geste.num ? 'N°' + geste.num : '', quoi + (prix ? ' ' + prix : '')].filter(Boolean);
     return `<span class="me au7-trace" data-auto-trace="geste" data-auto-sorte="${esc(geste.s)}" data-auto-t="${Number(geste.t) || ''}">${esc(morceaux.join(' · '))}</span>`;
   }
   // L'interrupteur d'une rangée : il porte l'attribut de l'ANCIEN bouton (`data-rf-auto`, `data-ra-bascule`, `data-bm-bascule`),
@@ -6332,7 +6352,7 @@ function vrmVerifVisible(sel) {
     if (x.on == null) return `<span class="v6 au6-v" data-auto-pas-su>—</span>`;
     const on = x.on === true;
     const attr = x.id === 'favoris' ? 'data-rf-auto' : ['offres', 'paliers', 'baisse'].includes(x.id) ? `data-ra-bascule="${x.id}"` : `data-bm-bascule="${esc(x.bm || (BM_SECTIONS_DE[x.id] || [])[0] || '')}"`;
-    return `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(TU(x.titre))}" data-auto-sw="${x.id}" ${attr}></button>`;
+    return `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(nomRangee6(x))}" data-auto-sw="${x.id}" ${attr}></button>`;
   }
   let raBrouillon = {}, raConfirme = null, raEtat = null, raEnVol = false;   // 5.410 : réglages écrits depuis le panneau
   const apercuPaliers6 = (pcts) => { const p = 100, f = 85, out = [p]; for (const pct of (pcts || []).slice().sort((a, b) => a - b)) { let v = Math.round(p - (p - f) * pct / 100); if (v < f) v = f; if (v < p && v < out[out.length - 1]) out.push(v); } return out; };
@@ -6879,7 +6899,7 @@ function vrmVerifVisible(sel) {
     }
     const au = listes && listes.automatisations;
     const items = au ? autoItems6(au) : [];
-    const groupes = au ? autoGroupesDe6(items) : (e && e.plateforme !== 'vinted' ? ['baisse', 'apresvente'] : AUTO_GROUPES_ORDRE6);
+    const groupes = au ? autoGroupesDe6(items) : (e && e.plateforme !== 'vinted' ? ['baisse', 'partout'] : AUTO_GROUPES_ORDRE6);
     const resume = (g) => {
       const l = items.filter((x) => AUTO_GROUPES6[g].includes(x.id) && x.on != null);
       if (!l.length) return '—';
@@ -6887,7 +6907,7 @@ function vrmVerifVisible(sel) {
       return n ? TU(n === 1 ? 'ag6_on_1' : 'ag6_on_n', { n }) : TU('ag6_off');
     };
     const rangee = (attr, titre, sous) => `<button type="button" class="rg5 par6-r" ${attr}><span><b>${titre}</b>${sous ? `<small>${esc(sous)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
-    const autoH = `<section class="grp5" data-par-groupe="automatisations"><h3>${esc(TU('c_automatisations'))}</h3>${groupes.map((g) => rangee(`data-auto-groupe="${g}"`, esc(TU('ag6_' + g)), resume(g))).join('')}</section>`;
+    const autoH = `<section class="grp5" data-par-groupe="automatisations"><h3>${esc(TU('c_automatisations'))}</h3>${groupes.map((g) => rangee(`data-auto-groupe="${g}"`, esc(nomGroupe6(g)), resume(g))).join('')}</section>`;
     const autres = blocs.map(([k, l]) => { const r = l.filter((x) => x.h); return r.length ? `<section class="grp5" data-par-groupe="${k}"><h3>${esc(TU('par6_' + k))}</h3>${r.map((x) => rangee(`data-par-sous-b="${esc(x.k)}"`, titreDe(x), '')).join('')}</section>` : ''; }).join('');
     return `<div class="par5" data-parametres data-par-menu>${autoH}${autres}${apres || ''}</div>`;
   }
@@ -6903,16 +6923,16 @@ function vrmVerifVisible(sel) {
     const tous = items.slice();
     const groupes = autoGroupesDe6(tous);
     if (!groupes.includes(autoGroupe)) autoGroupe = groupes[0] || 'favoris';
-    items.splice(0, items.length, ...tous.filter((x) => AUTO_GROUPES6[autoGroupe].includes(x.id)));
+    items.splice(0, items.length, ...tous.filter((x) => AUTO_GROUPES6[autoGroupe].includes(x.id)).sort((a, b) => AUTO_GROUPES6[autoGroupe].indexOf(a.id) - AUTO_GROUPES6[autoGroupe].indexOf(b.id)));   // 13 déc. : l'ordre de l'app
     if (!items.some((x) => x.id === autoChoisie)) autoChoisie = items[0] ? items[0].id : 'favoris';
     // Une rangée = un nom + UN interrupteur (enregistré tout de suite ; allumer demande toujours « Oui, allumer »).
-    const gauche = `<ul class="au6-l" role="listbox" aria-label="${esc(TU('ag6_' + autoGroupe))}">${items.map((x) => `<li class="au6-li" data-auto-rangee="${x.id}"><button type="button" class="au6-i" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span>${x.sous ? `<span class="me">${esc(TU(x.sous))}</span>` : ''}${traceAuto7(x, au)}</span></button>${autoSwitch6(x)}</li>`).join('')}</ul>`;
+    const gauche = `<ul class="au6-l" role="listbox" aria-label="${esc(nomGroupe6(autoGroupe))}">${items.map((x) => `<li class="au6-li" data-auto-rangee="${x.id}"><button type="button" class="au6-i" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(nomRangee6(x))}</span>${sousRangee6(x) ? `<span class="me">${esc(sousRangee6(x))}</span>` : ''}${traceAuto7(x, au)}</span></button>${autoSwitch6(x)}</li>`).join('')}</ul>`;
     const ligne = (k, v, note) => `<div class="rg6"><span><b>${esc(TU(k))}</b>${note ? `<small>${esc(TU(note))}</small>` : ''}</span><span class="v6">${v == null || v === '' ? '—' : esc(v)}</span></div>`;
     const section = (k, corps) => `<section class="sec6"><h3>${esc(TU(k))}</h3>${corps}</section>`;
     let droite = '';
     const ch = items.find((x) => x.id === autoChoisie);
     // 5.438 : « compte précieux » dit en tête de chaque automatisation qu'il bloque (favoris auto, offres auto, paliers, cycle de vie).
-    const tete = `<div class="au6-t"><h2>${esc(TU(ch.titre))}</h2><p>${esc(TU(ch.sous))}</p></div>${['favoris', 'offres', 'paliers', 'cycle'].includes(autoChoisie) ? precieuxBloqueHtml() : ''}`;
+    const tete = `<div class="au6-t"><h2>${esc(nomRangee6(ch))}</h2><p>${esc(sousRangee6(ch))}</p>${traceAuto7(ch, au).replace('class="me au7-trace"', 'class="au7-trace au7-trace-t"')}</div>${['favoris', 'offres', 'paliers', 'cycle'].includes(autoChoisie) ? precieuxBloqueHtml() : ''}`;
     if (autoChoisie === 'reponses') {
       droite = tete + `<div data-rr-detail>${rrModelesHtml()}</div>`;
     } else if (autoChoisie === 'retirer') {
@@ -7877,7 +7897,7 @@ function vrmVerifVisible(sel) {
         <div class="grp6">${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : nomPage6(cle))}</h1>${puce8()}${nom || compteVu ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
+          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? nomGroupe6(autoGroupe) : nomPage6(cle))}</h1>${puce8()}${nom || compteVu ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
           <span class="esp6"></span><button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
         <div class="corps6" data-defil="corps6">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>

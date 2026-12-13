@@ -2,8 +2,9 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  audit-automatismes-ext — 13 déc. (Julien : « tout ce qui est automatisation… clair, précis, simple et traçable »)
 //  Le VRAI background.js dans un vm (scripts/_fond-vm.cjs) :
-//   A  l'entrée du journal gagne `k` (clé de la liste FERMÉE `CLES_AUTO` ou '*'), `raison` (un code), `num` (le N°) ;
-//      une clé inconnue, une raison libre, un arrêt sans raison sont écartés ; `auto: true` reste un booléen (serveur).
+//   A  CONTRAT PARTAGÉ (src/automatisations/cles.js, avec l'app et le serveur) : `auto: '<clé>'` (liste FERMÉE `CLES_AUTO`,
+//      ou '*' = tout le compte), `raison` = un code de `RAISONS_AUTO` (un mot inconnu ⇒ « autre », jamais un texte), `num` ;
+//      une clé inconnue est écartée ; un arrêt (`auto_arret`) sans raison ni clé n'entre pas.
 //   B  Leboncoin a sa ligne (`journal_lbc_{compte}_{nav}`), Vestiaire la sienne, Vinted la même qu'avant.
 //   C  un ARRÊT se dit UNE fois (même raison ⇒ rien de plus) ; un geste de l'automatisme l'efface ; le suivant se redit.
 //   D  « Dernier geste » (`tracesAuto`) : par clé, le dernier geste et l'arrêt PLUS RÉCENT que lui ; journal illisible ⇒ null.
@@ -28,6 +29,7 @@ const BADGE = path.join(RACINE, 'vinted-sync-extension', 'vrm-badge.js');
 const CLES = path.join(RACINE, 'src', 'automatisations', 'cles.js');
 const SERVEUR = path.join(RACINE, 'api', '_lib', 'securite-compte.js');
 const UID = '111', ID = '91010001';
+let RAISON_TOUT = 'tout_arrete';
 const LU = (prix) => ({ item: { id: Number(ID), title: 'Paire de banc', description: 'banc', price: { amount: String(prix), currency_code: 'EUR' }, photos: [{ id: 501 }] } });
 const MODELE = () => JSON.stringify({ item: { id: Number(ID), title: 'Paire de banc', description: 'banc', price: { amount: '60.0', currency_code: 'EUR' }, catalog_id: 1234, assigned_photos: [{ id: 501, orientation: 0 }] } });
 
@@ -50,58 +52,60 @@ async function importer(fichier) { try { return await import(pathToFileURL(fichi
 
 async function controles({ bgSrc, badgeSrc } = {}) {
   const res = [];
+  { const M0 = await importer(CLES); RAISON_TOUT = Array.isArray(M0.RAISONS_AUTO) && M0.RAISONS_AUTO.includes('tout_arrete') ? 'tout_arrete' : 'autre'; }
   const dit = (ok, m, d) => res.push({ ok: !!ok, m, d: d == null ? '' : String(d) });
   const src = bgSrc != null ? (() => { const p = path.join(os.tmpdir(), `bg-ae-${process.pid}-${Math.random().toString(36).slice(2)}.js`); fs.writeFileSync(p, bgSrc); return p; })() : BG;
   const texteBg = fs.readFileSync(src, 'utf8');
   try {
     // ── A. l'entrée ──
     { const f = monter(src); const E = fn(f, 'entreeJournal');
-      const a = E ? E('offre_acceptee', { k: 'offres', auto: true, p: 52, num: 'b45', a: ID }) : null;
-      dit(a && a.k === 'offres' && a.auto === true && a.num === 'B45' && a.p === 52, 'A1 une offre acceptée par « offres » porte k, auto (booléen), le N° (B45) et le prix', JSON.stringify(a));
-      const b = E ? E('offre_acceptee', { k: 'inventee', raison: 'Texte libre !' }) : null;
-      dit(b && b.k === undefined && b.raison === undefined, 'A2 une clé hors de la liste fermée et une raison en texte libre sont écartées', JSON.stringify(b));
-      const c = E ? E('arret', { k: 'offres' }) : 'x';
-      const d = E ? E('arret', { k: '*', raison: 'captcha' }) : null;
-      dit(c === null && d && d.k === '*' && d.raison === 'captcha', 'A3 un arrêt sans raison n’entre pas ; « * » + « captcha » entre', `${JSON.stringify(c)} ${JSON.stringify(d)}`);
-      const n = E ? E('baisse_prix', { k: 'baisse', num: 'Martin 12' }) : null;
+      const a = E ? E('offre_acceptee', { auto: 'offres_accepter', p: 52, num: 'b45', a: ID }) : null;
+      dit(a && a.auto === 'offres_accepter' && a.num === 'B45' && a.p === 52, 'A1 une offre acceptée par « offres_accepter » porte sa clé, le N° (B45) et le prix', JSON.stringify(a));
+      const b = E ? E('offre_acceptee', { auto: 'inventee', raison: 'Texte libre !' }) : null;
+      dit(b && b.auto === undefined && b.raison === 'autre', 'A2 une clé hors de la liste fermée est écartée ; un texte libre devient « autre » (jamais recopié)', JSON.stringify(b));
+      const c = E ? E('auto_arret', { auto: 'offres_accepter' }) : 'x';
+      const d = E ? E('auto_arret', { auto: '*', raison: 'captcha' }) : null;
+      dit(c === null && d && d.auto === '*' && d.raison === 'captcha', 'A3 un arrêt sans raison n’entre pas ; « * » + « captcha » entre', `${JSON.stringify(c)} ${JSON.stringify(d)}`);
+      const n = E ? E('baisse_prix', { auto: 'prix_baisse', num: 'Martin 12' }) : null;
       dit(n && n.num === undefined, 'A4 un « N° » qui n’en est pas un (texte, nom) n’entre pas', JSON.stringify(n)); }
     // ── B. les lignes par site ──
     { const f = monter(src); const J = fn(f, 'noterJournal');
-      if (J) { await J(UID, 'offre_acceptee', { k: 'offres', auto: true, x: '70001' }); await J('lbc:abc-123', 'retiree', { k: 'retirer', auto: true, a: '1234567' }); await J('vc:987', 'offre_refusee', { k: 'offres', auto: true }); }
+      if (J) { await J(UID, 'offre_acceptee', { auto: 'offres_accepter', x: '70001' }); await J('lbc:abc-123', 'retiree', { auto: 'retirer_partout', a: '1234567' }); await J('vc:987', 'offre_refusee', { auto: 'offres_sites' }); }
       const v = entrees(f, `journal_vrm_${UID}_`), l = entrees(f, 'journal_lbc_abc-123_'), c = entrees(f, 'journal_vc_987_');
-      dit(v.length === 1 && v[0].k === 'offres' && v[0].x === '70001', 'B1 Vinted : la même ligne qu’avant (`journal_vrm_{uid}_{nav}`), l’entrée porte sa clé', JSON.stringify(v));
-      dit(l.length === 1 && l[0].s === 'retiree' && l[0].k === 'retirer', 'B2 Leboncoin : SA ligne `journal_lbc_{compte}_{nav}` (avant : rien n’était noté)', JSON.stringify(l));
-      dit(c.length === 1 && c[0].k === 'offres', 'B3 Vestiaire : SA ligne `journal_vc_{compte}_{nav}`', JSON.stringify(c));
+      dit(v.length === 1 && v[0].auto === 'offres_accepter' && v[0].x === '70001', 'B1 Vinted : la même ligne qu’avant (`journal_vrm_{uid}_{nav}`), l’entrée porte sa clé', JSON.stringify(v));
+      dit(l.length === 1 && l[0].s === 'retiree' && l[0].auto === 'retirer_partout', 'B2 Leboncoin : SA ligne `journal_lbc_{compte}_{nav}` (avant : rien n’était noté)', JSON.stringify(l));
+      dit(c.length === 1 && c[0].auto === 'offres_sites', 'B3 Vestiaire : SA ligne `journal_vc_{compte}_{nav}`', JSON.stringify(c));
       dit(!lignesDe(f, 'main').length && !Object.keys(f.lignes).some((k) => /^journal_/.test(k) && !/^journal_(vrm_\d+|lbc_[\w-]+|vc_[\w-]+)_[0-9a-f]{16}$/.test(k)), 'B4 aucune autre ligne écrite (jamais `main`)', Object.keys(f.lignes).join(',')); }
     // ── C. un arrêt, une fois ──
     { const f = monter(src); const A = fn(f, 'noterArret'), J = fn(f, 'noterJournal');
-      if (A) { await A(UID, 'favoris', 'plafond'); await A(UID, 'favoris', 'plafond'); await A(UID, 'favoris', 'plafond'); }
-      const n1 = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'arret').length;
-      dit(n1 === 1, 'C1 trois fois le même arrêt (favoris, plafond) ⇒ UNE entrée', `arrets=${n1}`);
-      if (A) await A(UID, 'favoris', 'captcha');
-      const n2 = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'arret').length;
+      if (A) { await A(UID, 'favoris_messages', 'plafond'); await A(UID, 'favoris_messages', 'plafond_heure'); await A(UID, 'favoris_messages', 'plafond'); }
+      const n1 = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'auto_arret').length;
+      dit(n1 === 1, 'C1 trois fois le même arrêt (favoris_messages, plafond de l’heure) ⇒ UNE entrée', `arrets=${n1}`);
+      if (A) await A(UID, 'favoris_messages', 'captcha');
+      const n2 = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'auto_arret').length;
       dit(n2 === 2, 'C2 une AUTRE raison se dit', `arrets=${n2}`);
-      if (J) await J(UID, 'favori', { k: 'favoris', auto: true });
-      if (A) await A(UID, 'favoris', 'captcha');
-      const n3 = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'arret').length;
+      if (J) await J(UID, 'favori', { auto: 'favoris_messages' });
+      if (A) await A(UID, 'favoris_messages', 'captcha');
+      const n3 = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'auto_arret').length;
       dit(n3 === 3, 'C3 un geste de l’automatisme passé entre-temps ⇒ le même arrêt se redit (une fois)', `arrets=${n3}`);
       const bad = A ? await A(UID, 'inventee', 'plafond') : true;
       dit(bad === false, 'C4 un arrêt sur une clé inconnue n’est pas noté', String(bad)); }
     // ── D. « Dernier geste » ──
     { const t = Date.now();
       const f = monter(src, { store: { vrmJournal: { [UID]: [
-        { t: t - 50 * 60000, s: 'arret', k: 'offres', raison: 'plafond' },
-        { t: t - 30 * 60000, s: 'offre_acceptee', k: 'offres', p: 52, num: '45', auto: true },
-        { t: t - 20 * 60000, s: 'baisse_prix', k: 'baisse', de: 60, vers: 54, auto: true },
-        { t: t - 10 * 60000, s: 'arret', k: 'baisse', raison: 'restreint' },
-        { t: t - 5 * 60000, s: 'arret', k: '*', raison: 'captcha' },
+        { t: t - 50 * 60000, s: 'auto_arret', auto: 'offres_accepter', raison: 'plafond_heure' },
+        { t: t - 30 * 60000, s: 'offre_acceptee', auto: 'offres_accepter', p: 52, num: '45' },
+        { t: t - 20 * 60000, s: 'baisse_prix', auto: 'prix_baisse', de: 60, vers: 54 },
+        { t: t - 10 * 60000, s: 'auto_arret', auto: 'prix_baisse', raison: 'compte_restreint' },
+        { t: t - 5 * 60000, s: 'auto_arret', auto: '*', raison: 'captcha' },
+        { t: t - 3 * 60000, s: 'offre_refusee', auto: true },
         { t: t - 1 * 60000, s: 'reponse' },
       ] } } });
       const T = fn(f, 'tracesAuto'); const r = T ? await T(UID) : null;
-      const o = r && r.cles && r.cles.offres, b = r && r.cles && r.cles.baisse;
+      const o = r && r.cles && r.cles.offres_accepter, b = r && r.cles && r.cles.prix_baisse;
       dit(o && o.geste && o.geste.s === 'offre_acceptee' && o.geste.num === '45' && o.geste.p === 52 && !o.arret, 'D1 offres : le dernier geste (N°45, 52 €) ; l’arrêt plus ANCIEN que lui n’est plus dit', JSON.stringify(o));
-      dit(b && b.geste && b.geste.vers === 54 && b.arret && b.arret.raison === 'restreint', 'D2 baisse : l’arrêt PLUS RÉCENT que le dernier geste reste dit (restreint)', JSON.stringify(b));
-      dit(r && r.general && r.general.raison === 'captcha' && !(r.cles && r.cles.favoris), 'D3 l’arrêt de tout le compte (*) à part ; un automatisme sans rien noté n’a pas de clé (« Rien fait encore », jamais 0)', JSON.stringify(r && r.general));
+      dit(b && b.geste && b.geste.vers === 54 && b.arret && b.arret.raison === 'compte_restreint', 'D2 baisse : l’arrêt PLUS RÉCENT que le dernier geste reste dit (compte restreint)', JSON.stringify(b));
+      dit(r && r.general && r.general.raison === 'captcha' && !(r.cles && r.cles.favoris_messages) && Object.keys(r.cles).length === 2, 'D3 l’arrêt de tout le compte (*) à part ; un geste d’avant (`auto: true`) ou de SON toucher ne compte pour aucun ; rien noté ⇒ pas de clé (« Rien fait encore », jamais 0)', JSON.stringify(r && r.general));
       const f2 = monter(src); if (f2.ctx.chrome && f2.ctx.chrome.storage) f2.ctx.chrome.storage.local.get = async () => { throw new Error('stockage'); };
       const r2 = fn(f2, 'tracesAuto') ? await f2.ctx.tracesAuto(UID) : 'x';
       dit(r2 === null, 'D4 journal illisible ⇒ null (« — »), jamais une liste vide', JSON.stringify(r2)); }
@@ -110,71 +114,73 @@ async function controles({ bgSrc, badgeSrc } = {}) {
       const P = fn(f, 'porteDiscretion');
       const pm = P ? await P(UID, 'offre', { manuel: true }) : null;
       await attendre(30);
-      const n0 = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'arret').length;
+      const n0 = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'auto_arret').length;
       const pa = P ? await P(UID, 'offre', {}) : null;
       await attendre(50);
-      const arr = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'arret');
+      const arr = entrees(f, `journal_vrm_${UID}_`).filter((e) => e.s === 'auto_arret');
       dit(pm && pm.code === 'tout-arrete' && pa && pa.code === 'tout-arrete', 'E1 « Tout arrêter » : la porte décide comme avant (tout-arrete, manuel ou pas)', `${pm && pm.code} ${pa && pa.code}`);
-      dit(n0 === 0 && arr.length === 1 && arr[0].k === '*' && arr[0].raison === 'tout_arrete', 'E2 noté UNE fois pour le geste automatique (k « * »), jamais pour SON toucher', `avant=${n0} ${JSON.stringify(arr)}`);
+      dit(n0 === 0 && arr.length === 1 && arr[0].auto === '*' && arr[0].raison === RAISON_TOUT, 'E2 noté UNE fois pour le geste automatique (k « * »), jamais pour SON toucher', `avant=${n0} ${JSON.stringify(arr)}`);
       const f2 = monter(src); const PP = fn(f2, 'poserPrudence');
       if (PP) await PP(UID, 403, 'banc');
       await attendre(80);
-      const a2 = entrees(f2, `journal_vrm_${UID}_`).filter((e) => e.s === 'arret');
-      dit(a2.length === 1 && a2[0].raison === 'pause_403' && a2[0].k === '*', 'E3 Vinted refuse (403) ⇒ prudence posée ⇒ « Arrêté · le site a refusé (403) », une fois', JSON.stringify(a2));
+      const a2 = entrees(f2, `journal_vrm_${UID}_`).filter((e) => e.s === 'auto_arret');
+      dit(a2.length === 1 && a2[0].raison === 'pause_403' && a2[0].auto === '*', 'E3 Vinted refuse (403) ⇒ prudence posée ⇒ « Arrêté · le site a refusé (403) », une fois', JSON.stringify(a2));
       const f3 = monter(src); const SO = fn(f3, 'secuObserver');
       if (SO) { try { await SO('leboncoin', 'abc-123', { status: 429 }); } catch (_) {} }
       await attendre(80);
-      const a3 = entrees(f3, 'journal_lbc_abc-123_').filter((e) => e.s === 'arret');
+      const a3 = entrees(f3, 'journal_lbc_abc-123_').filter((e) => e.s === 'auto_arret');
       dit(a3.length === 1 && a3[0].raison === 'pause_429', 'E4 Leboncoin répond 429 ⇒ l’arrêt est noté au journal de CE compte Leboncoin', JSON.stringify(a3)); }
     // ── F. la baisse de la règle / du cycle ──
     { const f = monter(src); const X = fn(f, 'prixAttExecuter');
       const c = { site: 'vinted', uid: UID, msg: { cmd: 'baisserPrixVinted', uid: UID, id: ID, prix: 54, prixAvant: 60, confirme: true } };
       let r = null; try { r = X ? await X(c, '45', true, { source: 'regle', regle: { cycle: 'douce' } }) : null; } catch (e) { r = { erreur: e.message }; }
       const e = entrees(f, `journal_vrm_${UID}_`).filter((x) => x.s === 'baisse_prix');
-      dit(r && r.etape === 'fait' && e.length === 1 && e[0].k === 'cycle' && e[0].num === '45' && e[0].auto === true && e[0].vers === 54, 'F1 la baisse du CYCLE de vie, faite : notée « cycle », N°45, 60 → 54', `${r && (r.etape || r.code || r.erreur)} ${JSON.stringify(e)}`);
+      dit(r && r.etape === 'fait' && e.length === 1 && e[0].auto === 'repub_cycle' && e[0].num === '45' && e[0].vers === 54, 'F1 la baisse du CYCLE de vie, faite : notée « repub_cycle », N°45, 60 → 54', `${r && (r.etape || r.code || r.erreur)} ${JSON.stringify(e)}`);
       const f2 = monter(src);
       try { if (fn(f2, 'prixAttExecuter')) await f2.ctx.prixAttExecuter(c, '46', true, { source: 'regle', regle: { pct: 10, jours: 7 } }); } catch (_) {}
       const e2 = entrees(f2, `journal_vrm_${UID}_`).filter((x) => x.s === 'baisse_prix');
-      dit(e2.length === 1 && e2[0].k === 'baisse' && e2[0].num === '46', 'F2 la baisse de la RÈGLE : notée « baisse », N°46', JSON.stringify(e2));
+      dit(e2.length === 1 && e2[0].auto === 'prix_baisse' && e2[0].num === '46', 'F2 la baisse de la RÈGLE : notée « prix_baisse », N°46', JSON.stringify(e2));
       const f3 = monter(src);
       try { if (fn(f3, 'executerCommande')) await f3.ctx.executerCommande(c.msg); } catch (_) {}
       const e3 = entrees(f3, `journal_vrm_${UID}_`).filter((x) => x.s === 'baisse_prix');
-      dit(e3.length === 1 && e3[0].k === undefined && e3[0].auto === undefined, 'F3 une baisse de SON toucher : notée sans clé ni « auto »', JSON.stringify(e3)); }
+      dit(e3.length === 1 && e3[0].auto === undefined, 'F3 une baisse de SON toucher : notée sans clé ni « auto »', JSON.stringify(e3)); }
     // ── G. jamais bloquant ──
     { const f = monter(src); f.ctx.chrome.storage.local.set = async () => { throw new Error('plein'); };
       let ok = 'pas-appele', erreur = null;
-      try { ok = fn(f, 'noterArret') ? await f.ctx.noterArret(UID, 'offres', 'plafond') : 'absent'; } catch (e) { erreur = e.message; }
-      let ok2 = null; try { ok2 = await f.ctx.noterJournal(UID, 'favori', { k: 'favoris' }); } catch (e) { erreur = erreur || e.message; }
+      try { ok = fn(f, 'noterArret') ? await f.ctx.noterArret(UID, 'offres_accepter', 'plafond') : 'absent'; } catch (e) { erreur = e.message; }
+      let ok2 = null; try { ok2 = await f.ctx.noterJournal(UID, 'favori', { auto: 'favoris_messages' }); } catch (e) { erreur = erreur || e.message; }
       dit(erreur === null && ok === false && ok2 === false, 'G1 stockage plein : noter un arrêt / un geste rend `false`, ne lève jamais (le geste n’attend rien)', `${ok} ${ok2} ${erreur}`); }
     // ── H. la copie, le panneau ──
     { let identique = false; try { cp.execFileSync(process.execPath, [path.join(__dirname, 'recopier-cles-auto.cjs'), '--verifie'], { stdio: 'pipe' }); identique = true; } catch (_) { identique = false; }
       dit(bgSrc != null ? /\/\/ <cles-auto>[\s\S]*CLES_AUTO = Object\.freeze\(\[/.test(texteBg) : identique, 'H1 la copie <cles-auto> de background.js est celle de src/automatisations/cles.js (refabriquée par script)');
       const M = await importer(CLES);
       const badge = badgeSrc != null ? badgeSrc : fs.readFileSync(BADGE, 'utf8');
-      const g = /const AUTO_GROUPES6 = \{([\s\S]*?)\};/.exec(badge);
-      const rangees = g ? [...g[1].matchAll(/'([\w-]+)'/g)].map((x) => x[1]).filter((x) => !['favoris', 'offres', 'baisse', 'apresvente'].includes(x) || true) : [];
-      const ids = Array.isArray(M.CLES_AUTO) ? M.CLES_AUTO.map((x) => x.cle) : [];
-      const lignesPanneau = g ? [...g[1].matchAll(/(\w+): \[([^\]]*)\]/g)].flatMap((m) => [...m[2].matchAll(/'([\w-]+)'/g)].map((x) => x[1])) : [];
-      dit(lignesPanneau.length > 0 && lignesPanneau.every((k) => ids.includes(k)) && JSON.stringify(ids.filter((k) => lignesPanneau.includes(k))) === JSON.stringify(lignesPanneau), 'H2 chaque rangée du panneau a SA clé, dans le MÊME ordre', `${lignesPanneau.join(',')} | ${ids.join(',')}`);
+      const sansC = badge.replace(/\/\/.*$/gm, '');
+      const rangees = Array.isArray(M.CLES_AUTO) ? M.CLES_AUTO.filter((x) => x.regler && x.regler.ou === 'extension' && x.regler.page === 'automatisations').map((x) => x.regler.id) : [];
+      dit(rangees.length >= 10 && /for \(const g of GROUPES_AUTO\)/.test(sansC) && /CLES_AUTO_PANNEAU\.filter\(\(x\) => x\.groupe === g && x\.rangee\)/.test(sansC) && rangees.every((id) => badge.includes(`"rangee":"${id}"`)),
+        'H2 le panneau bâtit ses groupes et l’ordre de ses rangées sur le contrat recopié (mêmes groupes, même ordre que l’app)', rangees.join(','));
       const sansCom = badge.replace(/\/\/.*$/gm, '');
       dit(/\$\{traceAuto7\(x, au\)\}/.test(sansCom) && /data-auto-trace="rien"/.test(sansCom) && /data-auto-trace="passu">—/.test(sansCom), 'H3 le panneau rend « Dernier geste » sur chaque rangée, « Rien fait encore » si rien, « — » si pas lu');
       const bloc = (/function traceAuto7[\s\S]*?\n  }\n/.exec(sansCom) || [''])[0] + (/\.au7-trace[^{]*\{[^}]*\}/.exec(sansCom) || [''])[0];
       dit(bloc && !/transition|animation|@keyframes/.test(bloc), 'H4 rien ne bouge : aucune transition ni animation sur la ligne « Dernier geste »'); }
     // ── I. le serveur ──
     { const V = await importer(SERVEUR);
-      const ev = V && typeof V.evenementsExtension === 'function' ? V.evenementsExtension([{ id: `journal_vrm_${UID}_0123456789abcdef`, e: [{ t: Date.now(), s: 'offre_acceptee', k: 'offres', auto: true, x: '70001', p: 52, num: '45' }, { t: Date.now(), s: 'arret', k: '*', raison: 'captcha' }] }]) : [];
-      dit(ev.length === 1 && ev[0].type === 'offre_acceptee' && ev[0].auto === true, 'I1 le serveur lit toujours l’offre acceptée « (auto) » et ignore l’arrêt (forme inchangée)', JSON.stringify(ev)); }
+      const ev = V && typeof V.evenementsExtension === 'function' ? V.evenementsExtension([{ id: `journal_vrm_${UID}_0123456789abcdef`, e: [{ t: Date.now(), s: 'offre_acceptee', auto: 'offres_accepter', x: '70001', p: 52, num: '45' }, { t: Date.now() - 1000, s: 'auto_arret', auto: '*', raison: 'captcha' }, { t: Date.now() - 2000, s: 'auto_arret', auto: 'prix_baisse', raison: 'pause_403' }] }]) : [];
+      const acc = ev.find((x) => x.type === 'offre_acceptee'), arr = ev.filter((x) => x.type === 'auto_arret');
+      dit(acc && acc.auto === true && acc.cleAuto === 'offres_accepter' && arr.length === 1 && arr[0].cleAuto === 'prix_baisse' && arr[0].raison === 'pause_403', 'I1 le serveur lit la clé et la raison telles que l’extension les écrit (l’arrêt de tout le compte « * » reste au panneau)', JSON.stringify(ev)); }
   } finally { if (src !== BG) { try { fs.unlinkSync(src); } catch (_) {} } }
   return res;
 }
 
 const MUTATIONS = [
-  ['clé libre', (b) => b.replace("if (k === '*' || CLES_AUTO.includes(k)) e.k = k;", 'if (k) e.k = k;')],
+  ['clé libre', (b) => b.replace("if (typeof x.auto === 'string' && (x.auto === '*' || CLES_AUTO.includes(x.auto))) e.auto = x.auto;", "if (typeof x.auto === 'string') e.auto = x.auto;")],
+  ['raison recopiée', (b) => b.replace("return m && RAISONS_AUTO.includes(m) ? m : 'autre';", 'return m || s0;')],
   ['arrêt sans mémoire', (b) => b.replace("if (am[cle] && am[cle].raison === r) return false;", '')],
   ['Leboncoin muet', (b) => b.replace('const lbcJ = vcJ ? null : /^lbc:([\\w-]{1,64})$/.exec(u);', 'const lbcJ = null;')],
   ['arrêt périmé gardé', (b) => b.replace('if (o.arret && o.geste && o.geste.t >= o.arret.t) delete o.arret;', '')],
+  ['geste d’avant compté', (b) => b.replace("const k = e && typeof e.auto === 'string' ? e.auto : '';", "const k = e && e.auto ? String(e.auto === true ? 'offres_accepter' : e.auto) : '';")],
   ['noté pour son toucher', (b) => b.replace('if (p && !(opts && opts.manuel)) {', 'if (p) {')],
-  ['cycle sans clé', (b) => b.replace("k: d && d.regle && d.regle.cycle ? 'cycle' : 'baisse' }", "k: 'baisse' }")],
+  ['cycle sans clé', (b) => b.replace("auto: d && d.regle && d.regle.cycle ? 'repub_cycle' : d && d.source === 'regle' ? 'prix_baisse' : true }", "auto: true }")],
   ['prudence muette', (b) => b.replace("if (!avant) Promise.resolve().then(() => noterArret(String(uid), '*',", "if (false) Promise.resolve().then(() => noterArret(String(uid), '*',")],
   ['arrêt bloquant', (b) => b.replace("    } catch (_) { return false; }\n  });\n  _chaineArrets", "    } finally {}\n  });\n  _chaineArrets")],
 ];
@@ -194,7 +200,7 @@ const MUTATIONS = [
       if (!n) rouges++;
     }
     const badge = fs.readFileSync(BADGE, 'utf8');
-    const r = await controles({ badgeSrc: badge.replace('${traceAuto7(x, au)}', '') });
+    const r = await controles({ badgeSrc: badge.replace('${traceAuto7(x, au)}', '').replace('for (const g of GROUPES_AUTO) {', 'for (const g of ["favoris", "offres", "prix", "apresvente"]) {') });
     const n = r.filter((x) => !x.ok).length;
     console.log(`${n ? '✅' : '❌'} mutation « panneau sans dernier geste » : ${n} contrôle(s) rouge(s)`); if (!n) rouges++;
   }
