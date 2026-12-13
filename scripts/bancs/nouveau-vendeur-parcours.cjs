@@ -243,7 +243,7 @@ async function partieVitrine(nav, W, sombre) {
   dit(vu.cta, `${etq} COMMENT COMMENCER : « Essayer » visible sans défiler`);
   dit(!vu.deborde, `${etq} rien ne déborde`);
   dit(vu.uneLigne, `${etq} les quatre sites sur une seule ligne`);
-  dit(vu.fond === 'rgb(11, 11, 13)', `${etq} le noir v4 (#0B0B0D), plus l'ardoise`, vu.fond);
+  dit(vu.fond === 'rgb(34, 38, 43)', `${etq} (13 déc.) le gris ardoise de « Relier » (#22262B), plus le noir`, vu.fond);
   dit(!RAW.test(vu.t), `${etq} aucune clé brute`, (vu.t.match(RAW) || [''])[0]);
   // (10 déc., revue du coordinateur) La vitrine SOBRE : aucun paragraphe, l'aperçu droit, deux lignes de prix, 3 · 3 · 3, pied légal.
   await pg.waitForFunction(() => { const e = document.querySelector('[data-scene-haut] [data-ecran]'); return e && e.getAttribute('data-ecran') !== 'attente'; }, null, { timeout: 15000 }).catch(() => {});
