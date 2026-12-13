@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.643.0';
+const CODE_VERSION = '5.645.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -13680,7 +13680,7 @@ function suiviLieuDe(o) {
     if (d) { rue = rue || d.rue; cp = cp || d.cp; ville = ville || d.ville; }
   } else if (typeof adr === 'string') {
     const t = suiviTexteLieu(adr, 160).replace(/[,\s]+(?:France|FR)$/i, '');
-    const m = /^(.*?)[,\s]+(\d{5})\s+([A-Za-zÀ-ÿ'’ -]{2,40})$/.exec(t);
+    const m = /^(.*?)[,\s]+(\d{5})[,\s]+([A-Za-zÀ-ÿ'’ -]{2,40})$/.exec(t);   // 5.645 : « LE PORTAIL, 35350, SAINT MELOIR » (virgule après le code postal)
     if (m) { rue = rue || m[1].replace(/[,\s]+$/, ''); cp = cp || m[2]; ville = ville || m[3].trim(); }
     else if (t && !rue) rue = t;
   }
@@ -14101,6 +14101,45 @@ async function txDeCommande(uid, oid, achats) {
     return txs.length === 1 && achats && achats.has(txs[0]) ? txs[0] : '';
   } catch (_) { return ''; }
 }
+// ══ 5.645 (13 déc., Julien : « elle doit pouvoir s'adapter toute seule à tout type de changement ») L'ADRESSE DE L'EXPÉDITION,
+//    APPRISE DE SA PAGE. MESURÉ : la page « Détails » d'un achat lit `api.vinted.fr/escrow-order-fulfilment/app/v1/escrow_orders/
+//    {id}/shipment` (point dans `pickup_point {name, address}`) ; l'ancienne `/api/v2/escrow_orders/{id}/shipment` rend le
+//    point à `null`. Quand une réponse lue par SA page donne un point (achat de CE compte, destinataire vérifié), son adresse
+//    (hôte + chemin, identifiant remplacé par {id}) est gardée ; la lecture active la rejoue DEPUIS SA PAGE (`vintedPage`, ses
+//    cookies, aucun `Authorization`), sur l'hôte vinted du compte. Rien appris ⇒ l'ancienne adresse, comme avant. Une adresse
+//    qui ne finit pas par `escrow_orders/{id}/shipment` ou qui n'est pas un hôte vinted n'est jamais apprise.
+const MODELE_EXPEDITION = 'vrmModeleExpedition';
+function modeleExpeditionPropre(m) {
+  if (!m || typeof m !== 'object') return null;
+  const hote = String(m.hote || ''), chemin = String(m.chemin || '');
+  const h = /^(www|api|core)\.vinted\.[a-z]{2,3}(?:\.[a-z]{2})?$/.exec(hote);
+  if (!h || !/^\/[A-Za-z0-9_\/{}.-]{1,120}$/.test(chemin) || chemin.split('{id}').length !== 2 || !/\/escrow[_-]orders\/\{id\}\/shipment\/?$/.test(chemin)) return null;
+  return { sous: h[1], chemin };
+}
+async function apprendreModeleExpedition(m) {
+  try {
+    const p = modeleExpeditionPropre(m);
+    if (!p) return false;
+    const st = await chrome.storage.local.get(MODELE_EXPEDITION);
+    const a = st && st[MODELE_EXPEDITION];
+    if (a && a.sous === p.sous && a.chemin === p.chemin) return false;
+    await chrome.storage.local.set({ [MODELE_EXPEDITION]: { ...p, at: Date.now() } });
+    noterDiag('suivi_modele_expedition_appris');
+    return true;
+  } catch (_) { return false; }
+}
+// L'adresse ENTIÈRE à lire pour CETTE commande et CE compte, ou '' (rien d'appris : l'ancienne voie).
+async function adresseExpeditionApprise(acc, oid) {
+  try {
+    const st = await chrome.storage.local.get(MODELE_EXPEDITION);
+    const p = modeleExpeditionPropre(st && st[MODELE_EXPEDITION] ? { hote: st[MODELE_EXPEDITION].sous + '.vinted.fr', chemin: st[MODELE_EXPEDITION].chemin } : null);
+    if (!p || !/^\d{4,20}$/.test(String(oid || ''))) return '';
+    const dom = String((acc && acc.domain) || 'www.vinted.fr');
+    const pays = (/^(?:www\.)?vinted\.([a-z]{2,3}(?:\.[a-z]{2})?)$/.exec(dom) || [])[1];
+    if (!pays) return '';
+    return `https://${p.sous}.vinted.${pays}${p.chemin.replace('{id}', encodeURIComponent(String(oid)))}`;
+  } catch (_) { return ''; }
+}
 // L'identifiant de la COMMANDE d'un achat (pour lire son expédition) : `transaction.order.id` de SA transaction rangée.
 async function commandeDeTx(uid, tx) {
   try {
@@ -14175,6 +14214,8 @@ async function noterSuiviPage(domain, msg) {
     //    inattendue ») mais elle porte le point de retrait (`pickup_point_name`/`pickup_point_address`) : un contrat
     //    sans étape, qui ne range QUE le lieu et le transporteur (`relaisDestinationEscrow`).
     const relaisPage = relaisDestinationEscrow(quoi === 'escrow' ? { relais: msg.relais, receveur: msg.receveur } : { relais: msg.relais }, uid);
+    // 5.645 : l'adresse qui a DONNÉ un point est apprise (la page de Vinted la choisit ; VRM la suit sans mise à jour).
+    if (quoi === 'escrow' && relaisPage) await apprendreModeleExpedition(msg.modele);
     if (!contrat && quoi === 'escrow' && relaisPage) contrat = { etapes: [], dernier: null, transporteur: transporteurEscrow(msg.transp), suivi: null };
     // 5.449 : la forme RÉELLE sans point (mesurée, `formeEscrowMesuree`) : le transporteur d'un ACHAT de ce compte — le
     //    destinataire (`receiver_id`, toujours donné dans cette forme) doit être le compte de l'onglet, sinon c'est une
@@ -41462,7 +41503,11 @@ async function capterSuivisAchats(uid) {
           const refus3 = await gardeLecture(uid, acc, colis ? 'suivicolis' : 'suivi');
           if (!refus3 && (await compterLectureSuivi(uid))) {
             n++;
-            const re = await vintedGet(acc, `/api/v2/escrow_orders/${encodeURIComponent(oid)}/shipment`);
+            // 5.645 : l'adresse APPRISE de sa page (lue depuis sa page, comme elle) ; rien d'appris ⇒ l'ancienne.
+            const apprise = await adresseExpeditionApprise(acc, oid);
+            let re = apprise ? await vintedPage(acc, 'GET', apprise, null, { travail: false }) : null;
+            if (apprise) noterDiag(re && re.ok ? 'suivi_relais_adresse_apprise' : `suivi_relais_apprise_${(re && (re.sansPage || re.status)) || 0}`);
+            if (!re || re.sansPage) re = await vintedGet(acc, `/api/v2/escrow_orders/${encodeURIComponent(oid)}/shipment`);
             if (re && re.ok && re.json && !estErreurVinted(re.json)) {
               const ex = (re.json.shipment && typeof re.json.shipment === 'object' && !Array.isArray(re.json.shipment)) ? re.json.shipment : re.json;
               const autreTx = ex.transaction_id != null && String(ex.transaction_id) !== tx;

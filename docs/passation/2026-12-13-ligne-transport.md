@@ -55,3 +55,18 @@ Aucun (rien à installer).
 ## Preuves (13 déc.)
 - Ancien code (8ec5feb, `git archive`) : banc `ligne-transport` ROUGE, 12 défauts (aucune ligne, aucun logo, aucun point, statuts pas sur une ligne).
 - Mutation : `trCle` figé à `'mondialrelay'` dans `RangeeV3Vente` ⇒ T1 « le logo est celui de SON bordereau » ROUGE (clair et sombre) ; remis ⇒ vert.
+
+## Le point relais des achats, lu dans « Détails » (ext. 5.645.0)
+Julien (captures « Détails » et « Suivre le colis ») : le point où arrive un achat est dans les informations de la transaction.
+MESURÉ (lecture seule, 13 déc.) : 53 lignes `harvest_*_suivi_*`, AUCUNE avec `relaisNom` ; 52 ont déjà leur n° de suivi.
+Cause : la page « Détails » lit maintenant `api.vinted.fr/escrow-order-fulfilment/app/v1/escrow_orders/{id}/shipment`
+(point dans un OBJET `pickup_point {name, address}`), l'ancienne `/api/v2/escrow_orders/{id}/shipment` rend le point à `null`,
+et l'extension n'écoutait que l'ancienne.
+- inject.js `RE_SUIVI` : adresses reconnues par leur FIN (tout préfixe, version, hôte vinted), `shipment_journey` compris ;
+  la page envoie l'adresse lue (`modele`, id remplacé par {id}).
+- background.js `apprendreModeleExpedition` : l'adresse qui a DONNÉ un point (achat de ce compte, destinataire vérifié) est
+  apprise (`vrmModeleExpedition`) ; la lecture active la rejoue depuis SA page (`vintedPage`, mêmes bornes), sinon l'ancienne.
+  Jamais apprise : un hôte non vinted, une adresse qui ne finit pas par `escrow_orders/{id}/shipment`.
+- adresse « RUE, CP, VILLE » (virgule après le code postal) lue.
+- Le lien code de retrait ↔ achat par n° de suivi existait déjà (`colisParTx`, `parSuivi`) ; le n° est dans la fiche et le tableau.
+Preuves : `audit-relais-dest` 44 verts ; code d'avant ROUGE (N, N2, N3) ; mutations `appris`, `apprise`, `nimporte` ROUGES.
