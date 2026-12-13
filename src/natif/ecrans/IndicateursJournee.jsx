@@ -11,6 +11,8 @@ const ORDRE_IND = {
   semaine: ['ca', 'ventes', 'panier', 'benefice', 'delai', 'marge', 'marque'],
   mois: ['ca', 'ventes', 'panier', 'caJour', 'ventesJour', 'ecoulement', 'benefice', 'delai', 'marge', 'marque'],
 };
+// (13 déc.) À l'ordinateur (`cote`), « Chiffres » (juste dessous) dit déjà le CA et le nombre de ventes : ils ne s'écrivent pas deux fois.
+const SANS_DOUBLON = new Set(['ca', 'ventes']);
 const TITRE_IND = { jour: 'v4.ind.jour', semaine: 'v4.ind.semaine', mois: 'v4.aj.ceMois' };
 export default function IndicateursPeriodes({ ind, montant, barreMois = null, onNav = null, cote = false }) {
   const plus = (x) => (x && x.auMoins ? '≥ ' : '');
@@ -32,16 +34,17 @@ export default function IndicateursPeriodes({ ind, montant, barreMois = null, on
       {['jour', 'semaine', 'mois'].map((p) => {
         const P = ind[p] || {};
         return (
-          <section key={p} className="n-v4-ind-bloc" data-v4-ind-periode={p} aria-label={tr(TITRE_IND[p])}>
+          <section key={p} className="n-v4-ind-bloc" data-v4-ind-periode={p} aria-label={tr(TITRE_IND[p])}
+            data-v4-ind-cache={cote ? JSON.stringify([...SANS_DOUBLON].map((cle) => { const x = P[cle]; return { cle, v: x && x.valeur != null ? String(x.valeur) : '', etat: x === undefined ? 'lecture' : x == null ? 'passu' : x.auMoins || x.sur ? 'partiel' : 'lu' }; })) : undefined}>
             <Lab>{tr(TITRE_IND[p])}</Lab>
             <div className="n-v4-ind">
-              {ORDRE_IND[p].map((cle) => {
+              {ORDRE_IND[p].filter((cle) => !(cote && SANS_DOUBLON.has(cle))).map((cle) => {
                 const x = P[cle];
                 const v = val(cle, x);
                 const barre = p === 'mois' && cle === 'ca' && Number.isFinite(barreMois) ? barreMois : null;
                 const Tag = onNav && (cle === 'benefice' || cle === 'marge') ? 'button' : 'div';
                 return (
-                  <Tag key={cle} type={Tag === 'button' ? 'button' : undefined} className={'n-v4-ind-c' + (cle === 'marque' ? ' n-v4-ind-large' : '')}
+                  <Tag key={cle} type={Tag === 'button' ? 'button' : undefined} className="n-v4-ind-c"
                     onClick={Tag === 'button' ? () => onNav('compta') : undefined}
                     data-v4-ind-cle={cle} data-v4-ind-v={x && x.valeur != null ? String(x.valeur) : ''} data-v4-ind-etat={x === undefined ? 'lecture' : x == null ? 'passu' : x.auMoins || x.sur ? 'partiel' : 'lu'}>
                     <span className="n-v4-ind-v">{v === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : v == null ? '—' : v}</span>

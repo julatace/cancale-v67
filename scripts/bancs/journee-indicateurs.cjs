@@ -39,6 +39,8 @@ const relever = () => {
     cases: [...b.querySelectorAll('[data-v4-ind-cle]')].map((c) => { const r = c.getBoundingClientRect(); const v = c.querySelector('.n-v4-ind-v'), l = c.querySelector('.n-v4-ind-l');
       return { cle: c.getAttribute('data-v4-ind-cle'), v: c.getAttribute('data-v4-ind-v'), etat: c.getAttribute('data-v4-ind-etat'), texte: (v && v.textContent || '').trim(), lib: (l && l.textContent || '').trim(),
         x: Math.round(r.left), y: Math.round(r.top + window.scrollY), w: Math.round(r.width), h: Math.round(r.height) }; }),
+    // (13 déc.) À l'ordinateur, CA et ventes ne s'écrivent pas deux fois (« Chiffres » les dit) : leurs valeurs restent jugées ici.
+    caches: JSON.parse(b.getAttribute('data-v4-ind-cache') || '[]'),
   }));
   const g = document.querySelector('[data-v4-vendu]');
   return { blocs, venduSemaine: g ? g.getAttribute('data-v4-vendu') : null, W: document.documentElement.clientWidth, jourDuMois: new Date().getDate() };
@@ -72,9 +74,17 @@ const relever = () => {
       const R = await o.pg.evaluate(relever);
       const tag = vue;
       // I1
-      dire(R.blocs.map((b) => b.p).join(',') === 'jour,semaine,mois' && R.blocs.every((b) => b.cases.map((c) => c.cle).join(',') === ORDRE[b.p]),
+      const ordreVu = (p) => (W >= 760 ? ORDRE[p].split(',').filter((k) => k !== 'ca' && k !== 'ventes').join(',') : ORDRE[p]);
+      dire(R.blocs.map((b) => b.p).join(',') === 'jour,semaine,mois' && R.blocs.every((b) => b.cases.map((c) => c.cle).join(',') === ordreVu(b.p))
+        && R.blocs.every((b) => b.caches.map((c) => c.cle).join(',') === (W >= 760 ? 'ca,ventes' : '')),
         `${tag} · I1 trois blocs, chacun ses cases dans l'ordre (${R.blocs.map((b) => b.p + ':' + b.cases.length).join(' ')})`);
-      const C = (p, cle) => { const b = R.blocs.find((x) => x.p === p); return b && b.cases.find((c) => c.cle === cle); };
+      const C = (p, cle) => { const b = R.blocs.find((x) => x.p === p); return b && (b.cases.find((c) => c.cle === cle) || b.caches.find((c) => c.cle === cle)); };
+      if (W >= 760) {
+        const dbl = await o.pg.evaluate(() => { const ch = document.querySelector('[data-v2-bloc="chiffres"]'); return { ch: !!ch, vendu: !!(ch && ch.querySelector('[data-v2-stat="vendu"]')) }; });
+        dire(R.blocs.every((b) => !b.cases.some((c) => c.cle === 'ca' || c.cle === 'ventes')) && dbl.ch && dbl.vendu,
+          `${tag} · I8 ordinateur : CA et ventes une seule fois à l'écran (dans « Chiffres »)`);
+      }
+      dire(R.blocs.every((b) => !b.cases.length || new Set(b.cases.map((c) => c.w)).size === 1), `${tag} · I9 « Top marque » à la taille des autres cases`);
       // I2
       const caS = C('semaine', 'ca');
       // Le grand chiffre (`data-v4-vendu`) n'existe qu'au téléphone : à l'ordinateur, la MÊME base doit donner le même CA qu'au téléphone.
