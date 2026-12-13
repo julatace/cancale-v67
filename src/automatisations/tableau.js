@@ -51,7 +51,8 @@ export function dernierDe(a, journal) {
   if (journal === undefined) return undefined;
   if (!journal || !Array.isArray(journal.evenements)) return null;
   const evts = journal.evenements;
-  const geste = evts.find((e) => e && e.cleAuto === a.cle && e.type !== 'auto_arret') || null;
+  // Un « sauté » (rien n'est parti : sans plancher, sans N°…) n'est pas un geste : il reste lisible dans SON journal filtré.
+  const geste = evts.find((e) => e && e.cleAuto === a.cle && e.type !== 'auto_arret' && e.resultat !== 'saute') || null;
   if (geste) return geste;
   if ((journal.pasLu || []).includes(sourceDe(a))) return null;
   // Une extension d'avant : des gestes automatiques SANS clé sur ce site ⇒ pas su (jamais « rien fait encore »).

@@ -3715,7 +3715,7 @@ export function JournalVrm({ auto = null } = {}) {
   const comptesJ = comptesDuJournal(tousEv);
   const vus = filtrerPeriode(filtrerJournal(tousEv, { compte, type, auto }), periodeJ);
   // (13 déc., automatismes-clairs) un geste d'automatisme : SON nom (liste fermée) + ce qu'il a fait ; un sauté ou un arrêt dit SA raison.
-  const titreJ = (e, L) => (e.cleAuto && (e.type === 'ebay_auto' || e.type === 'auto_arret') ? tr('autoCle.' + e.cleAuto) + ' · ' + tr(e.type === 'auto_arret' ? 'autoJ.arret' : 'autoJ.r.' + e.resultat) + (e.raison ? ' · ' + tr('autoRaison.' + e.raison) : '') : e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'ranges_emails' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
+  const titreJ = (e, L) => (e.cleAuto && (e.type === 'ebay_auto' || e.type === 'auto_arret') ? tr('autoCle.' + e.cleAuto) + ' · ' + tr(e.type === 'auto_arret' ? 'autoJ.arret' : 'autoJ.m.' + e.moteur) + (e.raison ? ' · ' + tr('autoRaison.' + e.raison) : '') : e.type === 'facture_envoyee' ? tr('journalPlus.facture') + (e.auto ? ' (auto)' : '') : e.type === 'numero_reattribue' ? tr('journalPlus.numero') : e.type === 'ranges_emails' ? tr('journalPlus.emails', { n: e.n || 0 }) : e.type === 'colis_parti' ? tr('dec.journal.colis') : e.type === 'colis_a_verifier' ? tr('dec.journal.colisVerifier') : e.type === 'lbc_pause_auto' ? tr('dec.journal.lbcPause') : L.titre);
   const preuveJ = (e, L) => (e.source === 'factures' ? tr('journalPlus.preuve.facture') : e.source === 'numeros' ? tr('journalPlus.preuve.numero') : e.source === 'emails' ? tr('journalPlus.preuve.emails') : e.source === 'depart' ? tr('dec.journal.preuveColis') : e.source === 'retraits' ? tr('dec.journal.preuveRetraits') : L.preuve);
   const pasLuPlus = ['factures', 'numeros', 'emails', 'colis', 'retraits'].filter((k) => plus[k] === null);
   const jours = [];
@@ -3763,7 +3763,7 @@ export function JournalVrm({ auto = null } = {}) {
       <div className="vrm-sec-trous" data-journal-trous="">
         {(etat.pasLu || []).length ? <p data-journal-pas-lu={etat.pasLu.join(',')}>Pas pu lire : {etat.pasLu.map((x) => ({ favoris: 'favoris', ebayAgent: 'actions eBay', ebayRetraits: 'retraits eBay', brouillons: 'republications', bordereaux: 'bordereaux', relais: 'commandes du téléphone', extension: 'gestes de l’extension', moderation: 'ce que Vinted a masqué ou limité', ebayAuto: tr('autoJ.pasLu.ebayAuto'), vestiaire: tr('autoJ.pasLu.vestiaire') }[x] || x)).join(', ')}.</p> : null}
         {pasLuPlus.length ? <p data-journal-pas-lu-plus={pasLuPlus.join(',')}>{tr('journalPlus.pasLu', { liste: pasLuPlus.map((k) => tr(k === 'retraits' ? 'dec.journal.filtreRetraits' : k === 'colis' ? 'dec.journal.filtreColis' : 'journalPlus.filtre.' + k)).join(', ') })}</p> : null}
-        {(etat.nonJournalise || []).map((x) => <p key={x.id} data-journal-non={x.id}>{x.texte}</p>)}
+        {auto ? null : (etat.nonJournalise || []).map((x) => <p key={x.id} data-journal-non={x.id}>{x.texte}</p>)}
       </div>
     </div>
   );

@@ -135,24 +135,54 @@ const CAS = {
     await o.ctx.close();
     dit(!(r.tete && r.vide), `[${W}] 4 pas de « vide » sous une alerte réelle de la cloche${r.tete ? '' : ' (pas d’alerte dans cette base : rien à juger)'}`, r);
   },
-  // 5. Automatismes : un VRAI écran (la liste, l'état de chacun), plus une feuille sur une page vide.
+  // 5. Automatismes (13 déc., automatismes-clairs) : LE tableau — un groupe par famille, une rangée par automatisme de la liste
+  // fermée (src/automatisations/cles.js), dans SON ordre ; l'état LU (jamais deviné) ; le dernier geste venu du journal (servi par
+  // la VRAIE route `lireJournal`, exécutée ici sur des lignes à la forme de la base) ; un « Régler » par groupe ; toucher une
+  // rangée ⇒ LE journal filtré sur elle. Les messages aux favoris (mode auto, côté serveur) : jamais « éteints » sans lecture.
   async automatismes(nav, W) {
+    const K = await import('file://' + path.join(__dirname, '..', '..', 'src', 'automatisations', 'cles.js'));
     const o = await ouvrir(nav, W, '?tab=automatisations', 3000); await capt(o, `automatismes-${W}`);
-    const r = await o.pg.evaluate(`(()=>{const v=${vis};return {ecran:[...document.querySelectorAll('[data-ecran-automatismes]')].filter(v).length,types:[...document.querySelectorAll('[data-auto-type]')].filter(v).map(e=>e.getAttribute('data-auto-type')+':'+e.getAttribute('data-auto-etat')),feuille:document.querySelectorAll('[data-auto-redirige]').length,geste:[...document.querySelectorAll('[data-auto-regler]')].filter(v).length}})()`);
+    const lireTypes = (pg) => pg.evaluate(`(()=>{const v=${vis};return {ecran:[...document.querySelectorAll('[data-ecran-automatismes]')].filter(v).length,types:[...document.querySelectorAll('[data-auto-type]')].filter(v).map(e=>e.getAttribute('data-auto-type')+':'+e.getAttribute('data-auto-etat')+':'+e.getAttribute('data-auto-dernier')),groupes:[...document.querySelectorAll('[data-auto-groupe]')].filter(v).map(e=>e.getAttribute('data-auto-groupe')),geste:[...document.querySelectorAll('[data-auto-regler]')].filter(v).length,anim:[...document.querySelectorAll('[data-ecran-automatismes] *')].filter(e=>{const c=getComputedStyle(e);return (c.animationName&&c.animationName!=='none')}).length}})()`);
+    const r = await lireTypes(o.pg);
     await o.ctx.close();
-    // Les QUATRE groupes du panneau de l'extension (#2013, `AUTO_GROUPES6`), dans SON ordre, chacun allumé / éteint / pas su ;
-    // les messages aux favoris (mode auto, file du serveur, pas lue par l'app) ne sont JAMAIS dits « éteints ».
-    const ORDRE = ['favoris', 'offres', 'baisse', 'apresvente'];
-    const ok = r.ecran === 1 && r.types.length === 4 && r.types.every((t, i) => t.split(':')[0] === ORDRE[i] && /^(on|off|passu)$/.test(t.split(':')[1]))
-      && r.types[0] !== 'favoris:off' && r.feuille === 0 && r.geste === 1;
-    dit(ok, `[${W}] 5 Automatismes : un écran, les 4 groupes du panneau et leur état, UN geste`, r);
-    // Des réglages POSÉS (les clés du panneau) : l'état de chaque groupe est celui de ses réglages lus.
-    const reg = { vinted_bleam: { comptes: { '11111111': { msgVente: { actif: true }, agent: { actif: false } } } }, vinted_offres_auto: false,
-      vinted_offres_paliers: { actif: false }, vinted_baisse_regle: { comptes: { '11111111': { actif: false } } } };
-    const o2 = await ouvrir(nav, W, '?tab=automatisations', 3000, reg); await capt(o2, `automatismes-regles-${W}`);
-    const t2 = await o2.pg.evaluate(`(()=>{const v=${vis};return [...document.querySelectorAll('[data-auto-type]')].filter(v).map(e=>e.getAttribute('data-auto-type')+':'+e.getAttribute('data-auto-etat'))})()`);
+    const ORDRE = K.CLES_AUTO.map((a) => a.cle);
+    const noms = r.types.map((t) => t.split(':')[0]);
+    const ok = r.ecran === 1 && noms.length === ORDRE.length && noms.every((k, i) => k === ORDRE[i]) && r.types.every((t) => /^(on|off|passu|toujours)$/.test(t.split(':')[1]))
+      && !r.types.includes('favoris_messages:off:passu') && r.groupes.length === K.GROUPES_AUTO.length && r.geste === r.groupes.length && r.anim === 0;
+    dit(ok, `[${W}] 5 Automatismes : chaque automatisme de la liste fermée, dans son ordre, son état lu, un « Régler » par groupe, aucune animation`, r);
+    // Des réglages POSÉS (les clés du panneau) + un JOURNAL servi par la vraie route : état et dernier geste de chacun.
+    const S = await import('file://' + path.join(__dirname, '..', '..', 'api', '_lib', 'securite-compte.js'));
+    const t = Date.now(), NAVX = 'abcdef0123456789', UIDV = '11111111';
+    const jr = await S.lireJournal({ userId: 'u', neutre: 'n',
+      lireVendeur: async (c) => (/journal_vrm_/.test(c) ? [{ id: `journal_vrm_${UIDV}_${NAVX}`, e: [
+        { t: t - 12 * 60000, s: 'message_acheteur', x: '900001', auto: 'av_msg_vente' },
+        { t: t - 3 * 3600000, s: 'auto_arret', auto: 'offres_paliers', raison: 'captcha' }] }] : []),
+      lireService: async (c) => (/ebay_tokens_automatismes/.test(c) ? [{ journal: [
+        { at: t - 40 * 60000, moteur: 'baisse', itemId: '120000000001', num: '45', avantC: 6000, apresC: 5400, plancherC: 5000, etat: 'fait', raison: '', compte: 'principal' },
+        { at: t - 30 * 60000, moteur: 'offres', itemId: '120000000002', num: '46', etat: 'saute', raison: 'sans-plancher', compte: 'principal' }],
+        comptes: { principal: { reglages: { baisse: { actif: true }, offres: { actif: true } } } } }] : []) });
+    const reg = { vinted_bleam: { comptes: { [UIDV]: { msgVente: { actif: true }, agent: { actif: false } } } }, vinted_offres_auto: false,
+      vinted_offres_paliers: { actif: false }, vinted_baisse_regle: { comptes: { [UIDV]: { actif: false } } } };
+    const b0 = demo(); b0.rows.push({ id: 'vrm_reglages_auto', data: { rev: 1, cles: reg } });
+    const o2 = await P.ouvrir(nav, { W, sombre: true, b: b0, url: '/manifest.webmanifest', dsf: 1, ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) },
+      api: (u, q) => (/\/api\/compte\?mode=journal/.test(u) ? { ok: true, ...jr } : B.apiVolume(u, q)) });
+    await o2.pg.goto(`http://localhost:${P.PORT}/?tab=automatisations`, { waitUntil: 'domcontentloaded' });
+    await P.pret(o2.pg); await o2.pg.waitForTimeout(3000); await capt(o2, `automatismes-regles-${W}`);
+    const t2 = await lireTypes(o2.pg);
+    const de = (k) => t2.types.find((x) => x.startsWith(k + ':')) || '';
+    const arret = await o2.pg.evaluate(() => (document.querySelector('[data-auto-type="offres_paliers"]') || { getAttribute: () => null }).getAttribute('data-auto-arret'));
+    dit(/^offres_accepter:off:/.test(de('offres_accepter')) && /^prix_baisse:off:/.test(de('prix_baisse')) && /^av_msg_vente:on:\d+$/.test(de('av_msg_vente'))
+      && /^ebay_baisse:on:\d+$/.test(de('ebay_baisse')) && de('ebay_offres') === 'ebay_offres:on:rien' && de('ebay_relance') === 'ebay_relance:off:rien'
+      && /^favoris_messages:(off|passu):/.test(de('favoris_messages')) && arret === 'captcha',
+      `[${W}] 5 réglages + journal : éteints / allumés lus, dernier geste daté (après-vente, baisse eBay), « rien fait encore » (un sauté n’est pas un geste), arrêt « vérification » dit`, { t: t2.types, arret });
+    // Toucher la rangée de la baisse eBay ⇒ LE journal (JournalVrm) filtré sur elle.
+    await o2.pg.click('[data-auto-type="ebay_baisse"]').catch(() => {});
+    await o2.pg.waitForSelector('[data-journal-auto="ebay_baisse"]', { timeout: 15000 }).catch(() => {});
+    await o2.pg.waitForTimeout(1200); await capt(o2, `automatismes-journal-${W}`);
+    const jf = await o2.pg.evaluate(() => ({ auto: (document.querySelector('[data-journal-auto]') || { getAttribute: () => null }).getAttribute('data-journal-auto'),
+      lignes: [...document.querySelectorAll('[data-journal-auto] [data-journal-ligne]')].map((e) => e.getAttribute('data-journal-ligne') + ':' + e.getAttribute('data-journal-resultat')) }));
     await o2.ctx.close();
-    dit(JSON.stringify(t2) === JSON.stringify(['favoris:passu', 'offres:off', 'baisse:off', 'apresvente:on']), `[${W}] 5 réglages posés ⇒ favoris pas su (serveur), offres et baisse éteintes, après-vente allumée`, t2);
+    dit(jf.auto === 'ebay_baisse' && jf.lignes.length === 1 && jf.lignes[0] === 'ebay_auto:ok', `[${W}] 5 toucher « Baisse de prix eBay » ⇒ LE journal filtré : ses seuls gestes`, jf);
   },
   // 6. La loupe sur un article VENDU : ni Baisser, ni Republier, ni Publier partout, ni Au Stock ; Entrée ⇒ la fiche SEULE.
   async loupe(nav, W) {
