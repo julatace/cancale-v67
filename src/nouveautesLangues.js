@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblicato senza filigrana: VRM propone un N.', 'Dici di sì, o scegli il tuo.'],
     de: ['Ohne Wasserzeichen veröffentlicht: VRM schlägt eine Nr. vor', 'Sag ja oder wähle deine eigene.'],
   },
+  'ligne-transport': {
+    en: ['The carrier under every parcel', 'And the pickup point where your purchase arrives.'],
+    es: ['El transportista bajo cada paquete', 'Y el punto de recogida donde llega tu compra.'],
+    it: ['Il corriere sotto ogni pacco', 'E il punto di ritiro dove arriva il tuo acquisto.'],
+    de: ['Der Versanddienst unter jedem Paket', 'Und die Abholstelle, an der dein Kauf ankommt.'],
+  },
   'tuto-boite-voix': {
     en: ['Link your mailbox: a tutorial with voice', 'One minute, animated and read aloud, for your mail app.'],
     es: ['Conecta tu buzón: un tutorial con voz', 'Un minuto, animado y leído en voz alta, para tu correo.'],
