@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.642.0';
+const CODE_VERSION = '5.643.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -6076,6 +6076,14 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
             const compteOnglet = await compteOngletLbc(sender.tab.id);
             if (!compteOnglet || String(msg.moi || '').toLowerCase() !== String(compteOnglet).toLowerCase()) { sendResponse({ ok: false, code: 'onglet' }); return; }
             sendResponse(await surAvatarSiteVu('leboncoin', String(msg.uuid || '').toLowerCase(), msg.url, String(compteOnglet).toLowerCase())); return;
+          }
+          // 5.643 (13 déc.) : la LISTE de ses conversations Leboncoin, vue par SA page, au nom du compte de CET onglet seulement.
+          if (msg.action === 'lbcBoite') {
+            const tabUrl = (sender && sender.tab && sender.tab.url) || '';
+            if ((sender && sender.frameId > 0) || !/^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\//i.test(tabUrl)) { sendResponse({ ok: false }); return; }
+            const compteOnglet = await compteOngletLbc(sender.tab.id);
+            if (!compteOnglet || String(msg.moi || '').toLowerCase() !== String(compteOnglet).toLowerCase()) { sendResponse({ ok: false, code: 'onglet' }); return; }
+            sendResponse(await storeLbcBoite(compteOnglet, msg.convs)); return;
           }
           if (msg.action === 'lbcProfil' || msg.action === 'lbcAvis' || msg.action === 'lbcConvTx') {
             const tabUrl = (sender && sender.tab && sender.tab.url) || '';
@@ -58576,6 +58584,7 @@ async function veilleUnSite(site, source) {
   if (!(await pariteEcrire({ [PARITE_VEILLE]: etat }))) return { saute: 'stockage' };
   const r = site === 'leboncoin' ? await lbcLecture(compte, 'conversations', '', SRV_PLAFOND_LECTURES) : await vcLecture(compte, 'messages', SRV_PLAFOND_LECTURES);
   if (!r.ok) { if (r.code === 'forme') await apprentiForme(site, 'conversations', r.forme || []); return { lu: false, code: r.code }; }
+  if (site === 'leboncoin') await storeLbcBoite(String(compte), r.convs).catch(() => null);   // 5.643 : la boîte entière, rangée
   const ch = veilleNeuves(e.base, r.convs, site, t);
   const lot = ch.neuves.slice(0, SRV_FILS_PAR_TOUR);
   // Au-delà de 3, les autres restent neuves pour le passage suivant (leur date n'avance pas).
@@ -58663,6 +58672,45 @@ async function vacancesLbcTickUn() {
 
 // ── 6. LE MESSAGE APRÈS LA VENTE (Leboncoin) ──
 // La conversation où la PAGE a vu un numéro de transaction (`lbcconvtx`, compte de l'onglet) — ce navigateur seulement.
+// 5.643 (13 déc., Julien : « les messages … tout capter bien sur Le Bon Coin ») — LA BOÎTE Leboncoin : chaque conversation
+// de la LISTE (pas seulement celles ouvertes, `lbc_fil_*`), rangée dans `lbc_boite.conversations[conv]` = { compte, date,
+// apercu, nonLu, titre, annonce }. Des champs de la liste, jamais un nom ni une photo (Leboncoin ne dit pas qui a mis en
+// favori : VRM n'écrit à personne). Une liste plus courte n'efface RIEN ; une conversation plus ancienne que celle rangée ne
+// l'écrase pas ; rien de neuf ⇒ aucune écriture. 300 au plus (les plus anciennes partent).
+const LBC_BOITE_MAX = 300;
+function fusionBoiteLbc(avant, compte, convs) {
+  const c = Object.assign({}, avant && typeof avant === 'object' && !Array.isArray(avant) ? avant : {});
+  let change = false;
+  for (const x of (Array.isArray(convs) ? convs : []).slice(0, 60)) {
+    if (!x || typeof x !== 'object' || !/^[\w-]{3,64}$/.test(String(x.conv || ''))) continue;
+    const at = Number(x.at); if (!(Number.isFinite(at) && at > 0)) continue;
+    const e = { compte: String(compte), date: new Date(at).toISOString(), apercu: typeof x.apercu === 'string' ? x.apercu.slice(0, 300) : '',
+      nonLu: x.nonLu === true ? true : x.nonLu === false ? false : null, titre: typeof x.titre === 'string' ? x.titre.slice(0, 90) : '',
+      annonce: /^\d{5,15}$/.test(String(x.item || '')) ? String(x.item) : '' };
+    const v = c[x.conv];
+    if (v && typeof v === 'object') {
+      if (v.compte && String(v.compte) !== e.compte) continue;              // une conversation d'un AUTRE compte n'est jamais réécrite
+      if ((Date.parse(v.date || '') || 0) > at) continue;                    // plus ancienne que ce qui est rangé
+      if (JSON.stringify(v) === JSON.stringify(e)) continue;
+    }
+    c[x.conv] = e; change = true;
+  }
+  if (!change) return null;
+  const ks = Object.keys(c); if (ks.length > LBC_BOITE_MAX) for (const k of ks.sort((a, b) => (Date.parse(c[a].date || '') || 0) - (Date.parse(c[b].date || '') || 0)).slice(0, ks.length - LBC_BOITE_MAX)) delete c[k];
+  return c;
+}
+async function storeLbcBoite(compte, convs) {
+  if (!compte || !Array.isArray(convs) || !convs.length) return { ok: false };
+  if (await lbcSansSessionVrm()) return { ok: false, sansSession: true };
+  let neuf = false;
+  const w = await modifierLigneCas('lbc_boite', (d0) => {
+    const c = fusionBoiteLbc(d0 && d0.conversations, compte, convs);
+    if (!c) return undefined;
+    neuf = true; return { v: CODE_VERSION, conversations: c };
+  });
+  if (w === true && neuf) notifierApp({ type: 'maj', quoi: 'lbc' }).catch(() => {});
+  return { ok: w === true || w === false, neuf };
+}
 async function surConvTxLbc(msg, compteOnglet) {
   const conv = String(msg.conv || '');
   if (!/^[\w-]{3,64}$/.test(conv) || !compteOnglet || String(msg.moi || '').toLowerCase() !== String(compteOnglet).toLowerCase()) return { ok: false };

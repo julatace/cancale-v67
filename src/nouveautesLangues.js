@@ -24,6 +24,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
   },
+  'lbc-boite-entiere': {
+    en: ['Leboncoin: all your conversations', 'Even the ones never opened, with unread shown.'],
+    es: ['Leboncoin: todas tus conversaciones', 'Incluso las nunca abiertas, con los no leídos.'],
+    it: ['Leboncoin: tutte le tue conversazioni', 'Anche quelle mai aperte, con i non letti.'],
+    de: ['Leboncoin: alle deine Unterhaltungen', 'Auch nie geöffnete, mit Ungelesenen.'],
+  },
+  'lbc-categories-chemin': {
+    en: ['Leboncoin: the right category, everywhere', 'Toys, home, tech: section included.'],
+    es: ['Leboncoin: la categoría correcta, siempre', 'Juguetes, hogar, tecnología: con su sección.'],
+    it: ['Leboncoin: la categoria giusta, ovunque', 'Giochi, casa, tecnologia: sezione compresa.'],
+    de: ['Leboncoin: überall die richtige Kategorie', 'Spielzeug, Haushalt, Technik: mit Rubrik.'],
+  },
   'sans-filigrane-numero': {
     en: ['Posted without watermark: VRM suggests a No.', 'Say yes, or pick your own.'],
     es: ['Publicado sin marca: VRM propone un N.º', 'Dices que sí, o eliges el tuyo.'],

@@ -53,6 +53,9 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
+  // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
+  { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
+  { id: 'lbc-categories-chemin', date: '2026-12-13', titre: 'Leboncoin : la bonne catégorie, partout', phrase: 'Jouets, maison, high-tech : rubrique comprise.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'sans-filigrane-numero', date: '2026-12-13', titre: 'Publiée sans filigrane : VRM propose un N°', phrase: 'Tu dis oui, ou tu choisis le tien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'tuto-boite-voix', date: '2026-12-13', titre: 'Relier ta boîte mail : un tuto avec voix', phrase: 'Une minute, animée et lue à voix haute, pour ta messagerie.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tuto-ouvrir]' },
   // (12 déc., lbc-repub-seul) docs/passation/2026-12-12-lbc-repub-seul.md : republier sur Leboncoin sans Vinted (extension 5.640.0).

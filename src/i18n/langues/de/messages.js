@@ -163,4 +163,6 @@ export default {
   "messages.favoris": { one: "{n} Favorit", other: "{n} Favoriten" },
   "messages.annoncesReleveesVente": { one: " bei {n} gelesenen Anzeige ({adsN} im Verkauf)", other: " bei {n} gelesenen Anzeigen ({adsN} im Verkauf)" },
   "messages.annoncesVente": { one: " — {n} Anzeige im Verkauf", other: " — {n} Anzeigen im Verkauf" },
+  "messages.lbcBoite.dernier": "Letzte Nachricht",
+  "messages.lbcBoite.ouvrir": "Einmal öffnen: VRM liest alles.",
 };

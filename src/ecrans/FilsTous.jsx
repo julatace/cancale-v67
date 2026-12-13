@@ -28,6 +28,7 @@ import { LogoSite } from '../SelecteurSites.jsx';
 import { AlerteArnaque, CompteurArnaque, PastilleArnaque } from '../AlerteArnaque.jsx';
 import { motifDeLApercu } from '../antiArnaque.js';
 import { FilLeboncoin } from './MessagesLeboncoin.jsx';
+import { REQ_BOITE_LBC, filsAvecBoiteLbc } from '../leboncoin/boiteLbc.js';
 import { BadgeLectureSeule, BoutonAgir } from '../agir/Agir.jsx';   // (24 nov., lot agir-si-connecte)
 import { useFaitsAgir } from '../agir/porte.js';   // (1er déc.) le pseudo eBay d'un compte (le nom posé par la porte)
 import { ficheDuNumero } from './ficheDuNumero.js';
@@ -88,7 +89,7 @@ function useAutresSites() {
   const [d, setD] = React.useState({ lbc: undefined, vc: undefined });
   const [tick, setTick] = React.useState(0);
   React.useEffect(() => { let stop = false; (async () => {
-    const [jf, jm, je, vf, vm, vl, ve, vp, vpers, ja] = await Promise.all([
+    const [jf, jm, je, vf, vm, vl, ve, vp, vpers, ja, jb] = await Promise.all([
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.lbc_fil_*&select=id,n:meta->>n,da:meta->>dernierAt,ap:meta->>apercu,dm:meta->>dernierDeMoi,compte:meta->>compte`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_messages&select=comptes:data->comptes,compteurs:data->compteurs`),
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at`),
@@ -102,13 +103,15 @@ function useAutresSites() {
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_personnes&select=p:data->personnes`).catch(() => null),
       // (12 déc., leboncoin-suite) Le NOM d'un compte dont seul le compteur est connu : sa session privée (`lbc-account:{id}`, 5.212).
       lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_accounts&select=a:data->accounts`).catch(() => null),
+      // (13 déc., 5.643) La BOÎTE Leboncoin : chaque conversation de la liste, même jamais ouverte (src/leboncoin/boiteLbc.js).
+      lireBaseRelue(`${SUPABASE_URL}${REQ_BOITE_LBC}`).catch(() => null),
     ]);
     if (stop) return;
     let lbc = null;
     if (Array.isArray(jf)) {
       const comptes = Array.isArray(jm) && jm[0] && jm[0].comptes && typeof jm[0].comptes === 'object' ? jm[0].comptes : {};
       const nomDe = (id) => { const k = String(id || '').replace(/^lbc-account:/, ''); const c = comptes[k] || comptes['lbc-account:' + k] || {}; return c.name || ''; };
-      lbc = { fils: jf.map((x) => ({ ...x, conv: String(x.id || '').replace(/^lbc_fil_/, ''), nom: nomDe(x.compte) })).filter((x) => x.conv && Number(x.n) > 0),
+      lbc = { fils: filsAvecBoiteLbc(jf.map((x) => ({ ...x, conv: String(x.id || '').replace(/^lbc_fil_/, '') })).filter((x) => x.conv && Number(x.n) > 0), jb).map((x) => ({ ...x, nom: nomDe(x.compte) })),
         envoi: Array.isArray(je) ? (je[0] ? { appris: je[0].appris === true, raison: je[0].raison || '' } : { appris: false, raison: '' }) : null,
         // (12 déc., leboncoin-suite) Les NON-LUS que Leboncoin a comptés (`lbc_messages.compteurs`, relevés par l'extension sur ses
         // pages) : connus même quand aucun fil (`lbc_fil_*`) n'est encore rangé — « Aucune conversation lue » ne se dit plus alors.
@@ -479,7 +482,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
     const fermerConv = () => (via ? (setVia(''), fermerVinted()) : fermer());
     if (conv.plateforme === 'vinted') return vintedOuvert === conv.compte + ':' + conv.conv ? rendreVinted() : <div className="vrm-chat-empty" data-fil-etat="charge"><span>{tr('messages.lecture')}</span></div>;
     if (conv.plateforme === 'ebay') return <FilEbay key={conv.cle} x={ebayTous && ebayTous.messages ? ebayTous.messages.get(conv.compte + ':' + conv.conv) : null} onFerme={fermerConv} onEnvoye={relireEbay}/>;
-    if (conv.plateforme === 'leboncoin') return <FilLeboncoin key={conv.cle} conv={conv.conv} nom={conv.compteNom || 'Leboncoin'} envoi={autres.lbc && autres.lbc.envoi} onFerme={fermerConv}/>;
+    if (conv.plateforme === 'leboncoin') return <FilLeboncoin key={conv.cle} conv={conv.conv} nom={conv.compteNom || 'Leboncoin'} envoi={autres.lbc && autres.lbc.envoi} annonce={!!conv.apercu} apercuBoite={conv.apercu || ''} onFerme={fermerConv}/>;
     return <FilVcALaDemande key={conv.cle} conv={conv.conv} num={conv.num || ''} titre={conv.titre || ''} envoi={autres.vc && autres.vc.envoi} onFerme={fermerConv}/>;
   };
 

@@ -16,6 +16,7 @@ const deMoiMeta = (v) => (v === 'true' || v === true ? true : v === 'false' || v
 import { trierRecents, sansDoublons } from '../ordreConversations.js';
 import { etatEnvoiExtension, dejaDansFil, filPasLu } from '../envoiFil.js';   // (12 nov.) l'envoi vu dans le fil
 import { EnvoiDansFil, FilPasLu, FilIllisible } from '../composants/EnvoiDansFil.jsx';
+import { REQ_BOITE_LBC, filsAvecBoiteLbc } from '../leboncoin/boiteLbc.js';
 import { Bouton, BulleConv, C, CadreFil, ComposeConv, EXT_CAPACITES, FicheConvVolet, Icon, LigneConv, PhotoVinted, PiedSansEnvoi, RapidesConv, SUPABASE_URL, TeteFil, annonceLbcALui, annonceLbcEnVente, annoncesLbcVendues, comptesLbcProuves, comptesLbcSession, extSait, ilYaBr, lbcListingsSession, lireBaseRelue, load, cleNum, reponsesRapidesPartagees, useCompteLbcOuvert, useVueSession, vmrCmd } from '../App.jsx';
 import { tr } from '../i18n/index.js';
 import { EtatSite } from '../sites/SiteSoigne.jsx';   // (28 nov.) les pages des sites soignées
@@ -44,7 +45,7 @@ const etiquetteResultatLbc = (r) => {
   if (r.accepte === true && r.etape === 'refuse') return { ton: 'ko', texte: r.raison || tr('messages.leboncoinRefuseMessage') };
   return { ton: 'ko', texte: (r.raison ? r.raison.charAt(0).toUpperCase() + r.raison.slice(1) : "Rien n'est parti.") + (/[.!]$/.test(r.raison || '') ? '' : '.') };
 };
-function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, onFerme }) {
+function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, apercuBoite = '', onFerme }) {
   const [fil, setFil] = React.useState(undefined);   // undefined en cours · null pas su · objet
   const [texte, setTexte] = React.useState('');
   const [enCours, setEnCours] = React.useState(false);
@@ -70,6 +71,20 @@ function FilLeboncoin({ conv, nom, compte = '', envoi, annonce = false, onFerme 
   // (12 nov.) Lecture ratée ≠ vide : la raison et « Réessayer ».
   else if (fil === null) corps = <FilIllisible attrs={{ 'data-lbc-fil-etat': 'pas-su' }} texte="Conversation illisible pour l'instant." onRelire={() => { setFil(undefined); relire(); }}/>;
   // (12 nov.) Un fil vide que la liste annonce : « pas encore lu · Relire », jamais « aucun message ».
+  // (13 déc., 5.643) Une conversation de la BOÎTE jamais ouverte : son dernier message (celui que la liste Leboncoin
+  // donne, « de qui » pas su) et le geste qui fait lire le fil entier — l'ouvrir une fois sur leboncoin.fr.
+  else if (!(fil.messages && fil.messages.length) && apercuBoite) corps = (
+    <div data-lbc-fil-etat="boite" style={{ display: 'grid', gap: 14, padding: '8px 0' }}>
+      <div data-lbc-boite-apercu="" style={{ border: `1px solid ${C.border}`, borderRadius: 14, padding: '12px 14px', background: C.card }}>
+        <div style={{ fontSize: 12, color: C.muted, marginBottom: 4 }}>{tr('messages.lbcBoite.dernier')}</div>
+        <div style={{ fontSize: 15, color: C.text, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{apercuBoite}</div>
+      </div>
+      <div style={{ display: 'grid', gap: 8, justifyItems: 'center' }}>
+        <span style={{ fontSize: 13, color: C.muted }}>{tr('messages.lbcBoite.ouvrir')}</span>
+        <Bouton variante="secondaire" href={`https://www.leboncoin.fr/messages/id/${encodeURIComponent(conv)}`} target="_blank" rel="noopener noreferrer" data-lbc-boite-ouvrir="">{tr('messages.ouvrirLeboncoin')}</Bouton>
+      </div>
+    </div>
+  );
   else if (filPasLu(fil.messages, annonce)) corps = <FilPasLu attrs={{ 'data-lbc-fil-etat': 'vide' }} onRelire={relire}/>;
   else if (!fil.messages || !fil.messages.length) corps = <div data-lbc-fil-etat="vide" style={style}>—</div>;
   else corps = (
@@ -185,17 +200,19 @@ function ConversationsLeboncoin() {
     try {
       // (1er nov.) Projetées (§4.4) et relues une fois sur un échec passager
       // (`lireBaseRelue`) : un jeton qui expire ne fait plus dire « pas pu lire ».
-      const [jm, ja, jf, je] = await Promise.all([
+      const [jm, ja, jf, je, jb] = await Promise.all([
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_messages&select=compteurs:data->compteurs,comptes:data->comptes`),
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_accounts&select=a:data->accounts`),
         // (3 nov., 5.318) Les fils lus, en SCALAIRES (§4.4 : jamais le texte de tous les fils d'un coup).
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=like.lbc_fil_*&select=id,n:meta->>n,da:meta->>dernierAt,ap:meta->>apercu,dm:meta->>dernierDeMoi,compte:meta->>compte`),
         lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_envoi&select=appris:data->appris,raison:data->>raison,at:data->>at`),
+        // (13 déc., 5.643) La BOÎTE : chaque conversation de la liste Leboncoin, même jamais ouverte (src/leboncoin/boiteLbc.js).
+        lireBaseRelue(`${SUPABASE_URL}${REQ_BOITE_LBC}`).catch(() => null),
       ]);
       if (!Array.isArray(jm)) { if (!stop) setD(null); return; }
       const m = jm[0] || {};
       const acc = (Array.isArray(ja) && ja[0] && ja[0].a && typeof ja[0].a === 'object') ? ja[0].a : {};
-      const fils = Array.isArray(jf) ? jf.map((x) => ({ ...x, conv: String(x.id || '').replace(/^lbc_fil_/, '') })).filter((x) => x.conv && Number(x.n) > 0) : null;
+      const fils = filsAvecBoiteLbc(Array.isArray(jf) ? jf.map((x) => ({ ...x, conv: String(x.id || '').replace(/^lbc_fil_/, '') })).filter((x) => x.conv && Number(x.n) > 0) : null, jb);
       const envoi = Array.isArray(je) ? (je[0] ? { appris: je[0].appris === true, raison: je[0].raison || '' } : { appris: false, raison: '' }) : null;
       if (!stop) setD({ compteurs: (m.compteurs && typeof m.compteurs === 'object') ? m.compteurs : {}, comptes: (m.comptes && typeof m.comptes === 'object') ? m.comptes : {}, acc, fils, envoi });
     } catch (_) { if (!stop) setD(null); }
@@ -285,7 +302,8 @@ function ConversationsLeboncoin() {
                   <div key={f.conv} data-lbc-conv={f.conv} data-flou={flou ? '1' : '0'} style={flou && ouvertConv !== f.conv ? STYLE_FLOU : undefined}>
                     <LigneConv actif={ouvertConv === f.conv} onClick={() => { setOuvert(''); setOuvertConv(f.conv); }} ariaLabel={`Ouvrir la conversation Leboncoin de ${nomDe(f.compte)}`}
                       nom={nomDe(f.compte)} compte={typeDe(f.compte)} quand={isFinite(t) ? t : null} couleurHeure={C.muted}
-                      extrait={f.ap || ''} toi={!!f.ap && f.dm === 'true'} couleurExtrait={C.muted} apres={<PastilleArnaque motif={motifDeLApercu(f.ap, deMoiMeta(f.dm))}/>}/>
+                      titre={f.titre || ''} extrait={f.ap || ''} toi={!!f.ap && f.dm === 'true'} couleurExtrait={f.nonLu === true ? C.text : C.muted} apres={<PastilleArnaque motif={motifDeLApercu(f.ap, deMoiMeta(f.dm))}/>}
+                      point={f.nonLu === true ? C.accent : null}/>
                   </div>
                 );
               })}

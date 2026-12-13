@@ -59,7 +59,7 @@
   }
   if (window.__vrmLbcInjected) return; window.__vrmLbcInjected = true;
   const TAG = 'CANCALE_LBC';
-  const CAPTEUR_VERSION='5.642.0';
+  const CAPTEUR_VERSION='5.643.0';
   // ⚠️⚠️ 5.362 (revue, moyennes 60 et 63) — UN CANAL PRIVÉ AVEC lbc-relay.js POUR
   //    LES ORDRES. Les ordres du fond (pause, suppression, réponse — leur jeton, le
   //    texte du message) et leurs résultats passaient par `window.postMessage(…,'*')` :
@@ -718,6 +718,9 @@
 
       noteSchema(url, text);                                // la structure, jamais les valeurs
       try { noteParite526(url, text); } catch (_) {}         // 5.537 : note, santé, vente ↔ conversation (des nombres)
+      // 5.643 : la messagerie (liste et fils, `messaging-items-api`) ne part JAMAIS entière en `lbcraw` : ses aperçus
+      // passaient `AD_HINT` (« subject », « owner »). Ce qu'il faut en a été pris juste au-dessus, champ par champ.
+      if (/\/api\/messaging-items-api\//i.test(url)) return;
       // ── LES STATISTIQUES D'UNE ANNONCE (29 oct.) : DES NOMBRES, JAMAIS QUI ──
       // Julien veut « les messages aux favoris, tout pareil » sur Leboncoin.
       // MESURÉ (schéma rangé le 22 oct.) : la page « Statistiques » d'une annonce
@@ -1480,6 +1483,9 @@
       post({ kind: 'lbcavis', uuid: m[1].toLowerCase(), scores, total, moi });
       return;
     }
+    // 5.643 (13 déc., Julien : « tout capter bien sur Le Bon Coin ») : LA LISTE de ses conversations, telle que SA page l'a
+    // chargée (aucune requête de VRM) — au nom du compte de CE document seulement ; le fond la range (`lbc_boite`).
+    if (/^\/api\/messaging-items-api\/v3\/conversations\/?$/i.test(u.pathname)) { if (!moi) return; let o; try { o = JSON.parse(text); } catch (_) { return; } const convs = convsLbc(o); if (convs && convs.length) post({ kind: 'lbcboite', convs, moi }); return; }
     m = /^\/api\/messaging-items-api\/v3\/conversations\/([\w-]{3,64})$/i.exec(u.pathname);
     if (m) { let o; try { o = JSON.parse(text); } catch (_) { return; } const it = o && o.item && typeof o.item === 'object' ? o.item : {}; post({ kind: 'lbcconvtx', conv: m[1], item: /^\d{5,15}$/.test(String(it.id || '')) ? String(it.id) : '', tx: numerosConvLbc(o), moi }); return; }
   }
