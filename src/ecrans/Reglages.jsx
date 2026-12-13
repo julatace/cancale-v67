@@ -2117,6 +2117,12 @@ function LigneFamilleNotif({ c, on, disabled, onBascule }) {
 }
 // ⟦← App.jsx #36⟧
 
+// (13 déc.) Le dernier GESTE de la personne fait SUR l'écran des réglages (toucher, touche, changement) — écouté une fois pour toute
+// l'app, pas par le statut (qui se remonte au téléphone quand le thème change). Le toucher qui OUVRE Paramètres (sur la carte du Menu)
+// a lieu sur un autre écran : il ne compte pas.
+const _gesteReglages={at:0};
+if(typeof window!=='undefined'){ try{ const g=()=>{ const m=document.querySelector('.vrm-main'); if(m&&m.getAttribute('data-ecran')==='settings') _gesteReglages.at=Date.now(); };
+  for(const t of ['pointerdown','keydown','change']) window.addEventListener(t,g,true); }catch(_){} }
 function StatutSauvegardeReglages() {
   // (21 nov., ux-reglages — « Enregistrement… » restait affiché en permanence, audit design n° 33) « Enregistrement… »
   // n'est dit QUE pendant une écriture RÉELLE (l'envoi au nuage en vol : `_syncInfo.etat === 'saving'`), puis
@@ -2129,17 +2135,13 @@ function StatutSauvegardeReglages() {
   // poussait tout l'écran de 40 px vers le bas) Une écriture de fond (un autre écran, l'extension, une lecture) n'est pas SON
   // réglage : « Enregistrement… » / « Enregistré » ne se disent que pour une écriture partie dans les 4 s d'un GESTE de sa part
   // (toucher, touche, changement) sur cet écran. Un raté se dit toujours (plus bas). Banc : reglages-sans-saut.
-  const geste=React.useRef(0), sienne=React.useRef(false);
+  const sienne=React.useRef(false);
   React.useEffect(()=>{
-    // le geste qui OUVRE Paramètres (le toucher sur la carte du Menu) n'en est pas un : seul compte un geste fait APRÈS l'arrivée sur l'écran
-    const monte=Date.now()+300;
-    const g=()=>{ const n=Date.now(); if(n>monte) geste.current=n; };
-    for(const t of ['pointerdown','keydown','change']) window.addEventListener(t,g,true);
-    const f=(ev)=>{ if(ev&&ev.type==='vrm:reglage-attente'&&Date.now()-geste.current<4000) sienne.current=true;
+    const f=(ev)=>{ if(ev&&ev.type==='vrm:reglage-attente'&&Date.now()-_gesteReglages.at<4000) sienne.current=true;
       const e=_syncInfo.etat; if(avant.current==='saving'&&e==='synced'&&sienne.current){ setVientDe(Date.now()); sienne.current=false; } avant.current=e; maj(); };
     const stop=onSyncChange(f);
     window.addEventListener('vrm:reglage-attente',f);window.addEventListener('vrm:save',f);
-    return ()=>{stop();for(const t of ['pointerdown','keydown','change']) window.removeEventListener(t,g,true);window.removeEventListener('vrm:reglage-attente',f);window.removeEventListener('vrm:save',f);};
+    return ()=>{stop();window.removeEventListener('vrm:reglage-attente',f);window.removeEventListener('vrm:save',f);};
   },[]);
   React.useEffect(()=>{ if(!vientDe) return undefined; const t=setTimeout(()=>setVientDe(0),1500); return ()=>clearTimeout(t); },[vientDe]);
   if(AUTH.user && CLOISONNE){
