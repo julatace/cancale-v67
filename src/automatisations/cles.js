@@ -5,6 +5,10 @@
 //   · le journal « Ce que VRM a fait » : chaque geste automatique porte `auto: '<cle>'` (serveur : api/_lib/securite-compte.js) ;
 //   · l'extension (session N3) : la liste est RECOPIÉE telle quelle (même clés, même ordre, mêmes groupes) — ce fichier
 //     reste SANS import et en données pures pour être recopié par script.
+// (13 déc., après l'inventaire docs/passation/2026-12-13-automatismes-inventaire.md) Retirés avant tout usage : `favoris_filtres`,
+// `dressing` (des réglages, aucun geste), `favoris_vestiaire` (une série sur SON clic confirmé, pas un automatisme). Ajoutés :
+// `offres_sites`, `repub_programme`, `av_relances`, `ebay_retrait` ; `retirer_partout` = Leboncoin seul ; `masquer_ailleurs`
+// n'a pas d'interrupteur (toujours actif, `lit.toujours`).
 // Une clé ne se renomme jamais (elle est écrite dans des journaux en base) ; une clé neuve s'AJOUTE en fin de son groupe.
 // Les textes visibles sont des CLÉS tr() (src/i18n/langues/*/automatismes.js) : `autoCle.<cle>` (nom) et `autoCle.<cle>.p`
 // (une phrase ≤ 8 mots). Rien ici ne change un réglage ni un défaut : tout reste éteint par défaut.
@@ -17,7 +21,8 @@
 //            ou { ou: 'app', tab: <onglet>, ancre?: <section> }
 //   lit      où l'app LIT allumé/éteint (null = pas lisible par l'app ⇒ « — », jamais deviné) :
 //            { bleam: <section vinted_bleam> } · { cle: <clé load>, chemin: 'comptes.*.actif' | 'actif' | true }
-//            · { ebay: <moteur> } (route /api/ebay?action=autolire) · { serveur: 'favoris' }
+//            · { cle, chemin: 'leboncoin' (absent ⇒ allumé, seul `false` éteint) | 'pasFaux' (seul `false` éteint) }
+//            · { toujours: true } (aucun interrupteur) · { ebay: <moteur> } (route /api/ebay?action=autolire) · { serveur: 'favoris' }
 //   sortes   les sortes du journal de l'extension (`noterJournal`) / types serveur qui sont des gestes de CET automatisme
 
 export const GROUPES_AUTO = Object.freeze(['favoris', 'offres', 'prix', 'apresvente', 'partout', 'ebay']);
@@ -26,30 +31,31 @@ export const CLES_AUTO = Object.freeze([
   // ── Favoris ──
   { cle: 'favoris_messages', groupe: 'favoris', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'favoris' }, lit: { serveur: 'favoris' }, sortes: ['favori', 'favori_auto_saute'] },
   { cle: 'favoris_lot', groupe: 'favoris', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'lot' }, lit: { bleam: 'lotFavoris' }, sortes: ['favori'] },
-  { cle: 'favoris_filtres', groupe: 'favoris', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'favfiltres' }, lit: { bleam: 'favoris' }, sortes: ['favori'] },
-  { cle: 'favoris_vestiaire', groupe: 'favoris', sites: ['vestiaire'], regler: { ou: 'extension', page: 'automatisations', id: 'favoris' }, lit: null, sortes: ['favori'] },
   // ── Offres ──
-  { cle: 'offres_agent', groupe: 'offres', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'agent' }, lit: { bleam: 'agent' }, sortes: ['agent', 'offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse'] },
   { cle: 'offres_accepter', groupe: 'offres', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'offres' }, lit: { cle: 'vinted_offres_auto', chemin: true }, sortes: ['offre_acceptee', 'offre_refusee'] },
   { cle: 'offres_paliers', groupe: 'offres', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'paliers' }, lit: { cle: 'vinted_offres_paliers', chemin: 'actif' }, sortes: ['contre_offre'] },
+  { cle: 'offres_agent', groupe: 'offres', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'agent' }, lit: { bleam: 'agent' }, sortes: ['agent', 'offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse'] },
   { cle: 'offres_relance', groupe: 'offres', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'relance' }, lit: { bleam: 'relanceOffres' }, sortes: ['relance_offre'] },
+  { cle: 'offres_sites', groupe: 'offres', sites: ['leboncoin', 'vestiaire'], regler: { ou: 'app', tab: 'parametres', ancre: 'offres-auto-sites' }, lit: null, sortes: [] },
   // ── Prix et annonces ──
-  { cle: 'prix_baisse', groupe: 'prix', sites: ['vinted', 'vestiaire'], regler: { ou: 'extension', page: 'automatisations', id: 'baisse' }, lit: { cle: 'vinted_baisse_regle', chemin: 'comptes.*.actif' }, sortes: ['baisse_prix'] },
-  { cle: 'repub_cycle', groupe: 'prix', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'cycle' }, lit: { bleam: 'cycle' }, sortes: ['republiee', 'brouillon', 'mise_en_ligne', 'repub_pause_verif'] },
-  { cle: 'brouillons_auto', groupe: 'prix', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'brouillons' }, lit: { bleam: 'brouillonsAuto' }, sortes: ['mise_en_ligne'] },
+  { cle: 'prix_baisse', groupe: 'prix', sites: ['vinted', 'leboncoin', 'vestiaire'], regler: { ou: 'extension', page: 'automatisations', id: 'baisse' }, lit: { cle: 'vinted_baisse_regle', chemin: 'comptes.*.actif' }, sortes: ['baisse_prix'] },
+  { cle: 'repub_cycle', groupe: 'prix', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'cycle' }, lit: { bleam: 'cycle' }, sortes: ['baisse_prix', 'republiee', 'brouillon', 'mise_en_ligne', 'repub_pause_verif'] },
+  { cle: 'repub_programme', groupe: 'prix', sites: ['vinted'], regler: { ou: 'app', tab: 'annonces', ancre: 'republier' }, lit: null, sortes: ['republiee', 'mise_en_ligne', 'repub_pause_verif'] },
+  { cle: 'brouillons_auto', groupe: 'prix', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'brouillons' }, lit: { bleam: 'brouillonsAuto' }, sortes: ['brouillon'] },
   { cle: 'sauvegarde', groupe: 'prix', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'sauvegarde' }, lit: { bleam: 'sauvegarde' }, sortes: ['reglage_auto'] },
-  { cle: 'dressing', groupe: 'prix', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'dressing' }, lit: { bleam: 'dressing' }, sortes: [] },
   // ── Après la vente ──
-  { cle: 'av_bordereau', groupe: 'apresvente', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'av-bordereau' }, lit: { bleam: 'bordereau' }, sortes: ['bordereau', 'bordereaux_commandes'] },
-  { cle: 'av_msg_vente', groupe: 'apresvente', sites: ['vinted', 'leboncoin'], regler: { ou: 'extension', page: 'automatisations', id: 'av-msgVente' }, lit: { bleam: 'msgVente' }, sortes: ['message_acheteur'] },
+  { cle: 'av_bordereau', groupe: 'apresvente', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'av-bordereau' }, lit: { bleam: 'bordereau' }, sortes: ['bordereau'] },
+  { cle: 'av_msg_vente', groupe: 'apresvente', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'av-msgVente' }, lit: { bleam: 'msgVente' }, sortes: ['message_acheteur'] },
   { cle: 'av_msg_finalise', groupe: 'apresvente', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'av-msgFinalise' }, lit: { bleam: 'msgFinalise' }, sortes: ['message_acheteur'] },
   { cle: 'av_msg_relais', groupe: 'apresvente', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'av-msgRelais' }, lit: { bleam: 'msgRelais' }, sortes: ['message_acheteur'] },
   { cle: 'av_msg_evaluation', groupe: 'apresvente', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'av-msgEvaluation' }, lit: { bleam: 'msgEvaluation' }, sortes: ['message_acheteur'] },
   { cle: 'av_eval5', groupe: 'apresvente', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'av-eval5' }, lit: { bleam: 'eval5' }, sortes: ['evaluation'] },
+  { cle: 'av_relances', groupe: 'apresvente', sites: ['vinted'], regler: { ou: 'extension', page: 'relances', id: 'relances' }, lit: { bleam: 'relances' }, sortes: ['message_acheteur'] },
   { cle: 'stock_auto', groupe: 'apresvente', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'stockauto' }, lit: { bleam: 'stockAuto' }, sortes: ['stock_auto'] },
   // ── Vendue ailleurs ──
-  { cle: 'retirer_partout', groupe: 'partout', sites: ['leboncoin', 'ebay'], regler: { ou: 'extension', page: 'automatisations', id: 'retirer' }, lit: null, sortes: ['lbc_pause_auto', 'ebay_retrait'] },
-  { cle: 'masquer_ailleurs', groupe: 'partout', sites: ['vinted'], regler: { ou: 'extension', page: 'automatisations', id: 'retirer' }, lit: null, sortes: ['masquee', 'demasquee'] },
+  { cle: 'masquer_ailleurs', groupe: 'partout', sites: ['vinted'], regler: null, lit: { toujours: true }, sortes: ['masquee', 'demasquee'] },
+  { cle: 'retirer_partout', groupe: 'partout', sites: ['leboncoin'], regler: { ou: 'extension', page: 'automatisations', id: 'retirer' }, lit: { cle: 'vrm_retirer_partout_reglage', chemin: 'leboncoin' }, sortes: [] },
+  { cle: 'ebay_retrait', groupe: 'partout', sites: ['ebay'], regler: { ou: 'app', tab: 'parametres', ancre: 'ebay' }, lit: { cle: 'vrm_ebay_retrait_auto', chemin: 'pasFaux' }, sortes: [] },
   // ── eBay (serveur, api/_lib/ebay-automatismes.js) ──
   { cle: 'ebay_baisse', groupe: 'ebay', sites: ['ebay'], regler: { ou: 'app', tab: 'parametres', ancre: 'ebay-automatismes' }, lit: { ebay: 'baisse' }, sortes: ['baisse'] },
   { cle: 'ebay_offres', groupe: 'ebay', sites: ['ebay'], regler: { ou: 'app', tab: 'parametres', ancre: 'ebay-automatismes' }, lit: { ebay: 'offres' }, sortes: ['offres'] },

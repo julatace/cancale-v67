@@ -170,6 +170,7 @@ export const PREUVES_JOURNAL = {
   moderation: 'Constaté par l’extension en relisant ton dressing ou ton profil Vinted',
   // (13 déc., automatismes-clairs)
   ebay_automatismes: 'Noté par le serveur dans le journal des automatismes eBay',
+  oas: 'Noté par l’extension dans le journal des offres Leboncoin et Vestiaire',
 };
 // Ce qu'aucune ligne de la base ne note — dit tel quel à l'écran.
 export const NON_JOURNALISE = [
@@ -224,7 +225,7 @@ export function evenementsJournal(sources) {
   }
   for (const g of s.ebayRetraits || []) for (const x of (g && Array.isArray(g.items) ? g.items : [])) {
     const at = ms(x && x.at); if (!at) continue;
-    out.push({ at, type: 'ebay_retrait', site: 'ebay', compte: g.compte || null, cle: { sku: x.sku ? String(x.sku) : null, item: null }, resultat: 'ok', source: 'ebay_retraits_auto', auto: true, cleAuto: 'retirer_partout' });
+    out.push({ at, type: 'ebay_retrait', site: 'ebay', compte: g.compte || null, cle: { sku: x.sku ? String(x.sku) : null, item: null }, resultat: 'ok', source: 'ebay_retraits_auto', auto: true, cleAuto: 'ebay_retrait' });
   }
   for (const g of s.ebayAgent || []) for (const x of (g && Array.isArray(g.items) ? g.items : [])) {
     const at = ms(x && x.at); if (!at) continue;
@@ -257,6 +258,8 @@ export function evenementsJournal(sources) {
   for (const ev of evenementsJournalModeration(s.moderation)) out.push(ev);
   // (13 déc., automatismes-clairs) Les gestes des automatismes eBay du serveur, et ce qu'ils ont SAUTÉ (avec la raison).
   for (const ev of evenementsEbayAuto(s.ebayAuto)) out.push(ev);
+  // (13 déc.) Les offres automatiques de Leboncoin et Vestiaire (`oas_journal_{nav}`, écrit par l'extension).
+  for (const ev of evenementsOffresSites(s.oas)) out.push(ev);
   // La preuve, posée ici pour TOUS : une source sans preuve connue ne sort pas.
   return out.filter((e) => PREUVES_JOURNAL[e.source]).map((e) => ({ ...e, preuve: PREUVES_JOURNAL[e.source] }))
     .sort((a, b) => (b.at || Infinity) - (a.at || Infinity));
@@ -305,6 +308,30 @@ export function evenementsEbayAuto(lignes) {
     const r = raisonAuto(e.raison);
     if (r && resultat !== 'ok') ev.raison = r;
     out.push(ev);
+  }
+  return out;
+}
+// Les offres automatiques de Leboncoin et Vestiaire (`oas_journal_{nav}` : { e: [{ t, site, compte, quoi, etat, p?, vers?, raison?,
+// titre? }] }). Le TITRE n'est jamais rendu (§5 : un article ne se nomme pas par son titre) ; « noté » (prévu) n'est pas un geste.
+const QUOI_OAS = { accepter: 'offre_acceptee', refuser: 'offre_refusee', contrer: 'offre_faite', message: 'message_envoye', relance: 'relance_offre' };
+const ETAT_OAS = { fait: 'ok', incertain: 'verifier', ecarte: 'saute', 'pas-appris': 'saute', 'pas-parti': 'saute', refuse: 'refuse' };
+export function evenementsOffresSites(lignes) {
+  const out = [], vus = new Set();
+  for (const l of Array.isArray(lignes) ? lignes : []) {
+    if (!/^oas_journal_[0-9a-f]{16}$/.test(String((l && l.id) || ''))) continue;
+    for (const e of (Array.isArray(l.e) ? l.e : [])) {
+      if (!e || !['leboncoin', 'vestiaire'].includes(e.site)) continue;
+      const type = QUOI_OAS[e.quoi], resultat = ETAT_OAS[e.etat], at = ms(e.t);
+      if (!type || !resultat || !at) continue;
+      const compte = /^[\w.@-]{1,80}$/.test(String(e.compte || '')) ? (e.site === 'leboncoin' ? 'lbc:' : 'vc:') + String(e.compte) : null;
+      const k = [at, e.site, compte, type, e.etat].join('|');
+      if (vus.has(k)) continue; vus.add(k);
+      const ev = { at, type, site: e.site, compte, cle: {}, resultat, source: 'oas', auto: true, cleAuto: 'offres_sites' };
+      const p = cents(e.p), vers = cents(e.vers);
+      if (p != null && vers != null) ev.prix = { de: p, vers }; else if (p != null) ev.prix = { p };
+      const r = raisonAuto(e.raison || (e.etat === 'pas-appris' ? 'autre' : null)); if (r && resultat !== 'ok') ev.raison = r;
+      out.push(ev);
+    }
   }
   return out;
 }
@@ -476,6 +503,8 @@ export async function lireJournal({ userId, lireVendeur, lireService, neutre }) 
       }
     } else { sources.ebayAuto = null; pasLu.push('ebayAuto'); }
   } else { sources.ebayAuto = null; pasLu.push('ebayAuto'); }
+  // (13 déc.) Les offres automatiques Leboncoin / Vestiaire : `e` seulement (le titre y est, jamais rendu).
+  await lignes('oas', 'app_data?id=like.oas_journal_*&select=id,e:data->e&order=id.asc&limit=20', (r) => r);
   // (11 nov., 5.350) Les alertes de modération : `e` seulement.
   await lignes('moderation', `app_data?id=like.moderation_vinted_*&select=${SELECT_MODERATION}&order=id.asc&limit=100`, (r) => r);
   return { evenements: evenementsJournal(sources), pasLu, nonJournalise: NON_JOURNALISE.map(([id, texte]) => ({ id, texte })),

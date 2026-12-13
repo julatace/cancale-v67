@@ -191,8 +191,8 @@ async function audit(fichiers, bavard) {
       '4.23 chaque famille lue avec `limit` est ordonnée (bordereaux et republications : les plus récents d\'abord)', JSON.stringify(bornees.filter((x) => !/[?&]order=/.test(x))));
     const j2 = await V.lireJournal({ userId: A, neutre: 'n', lireVendeur: async () => null, lireService: async () => null });
     // (20 nov., chasse-bugs) 19 nov. : « Changer le prix » en attente (`prixAttente`) est une 9e source du journal : sa lecture ratée est nommée aussi.
-    // (13 déc., automatismes-clairs) + Vestiaire (`journal_vc_*`) et le journal des automatismes eBay : 11 sources.
-    dit(j2.pasLu.length === 11 && j2.pasLu.includes('ebayAuto') && j2.pasLu.includes('vestiaire') && j2.pasLu.includes('prixAttente') && j2.pasLu.includes('relais') && j2.pasLu.includes('extension') && j2.pasLu.includes('moderation') && j2.evenements.length === 0, '4.22 rien lu ⇒ « pas lu » nommé, jamais « rien »', JSON.stringify(j2.pasLu));
+    // (13 déc., automatismes-clairs) + Vestiaire (`journal_vc_*`), les automatismes eBay et les offres Leboncoin/Vestiaire : 12 sources.
+    dit(j2.pasLu.length === 12 && j2.pasLu.includes('oas') && j2.pasLu.includes('ebayAuto') && j2.pasLu.includes('vestiaire') && j2.pasLu.includes('prixAttente') && j2.pasLu.includes('relais') && j2.pasLu.includes('extension') && j2.pasLu.includes('moderation') && j2.evenements.length === 0, '4.22 rien lu ⇒ « pas lu » nommé, jamais « rien »', JSON.stringify(j2.pasLu));
   }
 
   // ── 5. SQL et branchement de la route ──────────────────────────────────────
