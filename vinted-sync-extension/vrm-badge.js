@@ -6286,6 +6286,42 @@ function vrmVerifVisible(sel) {
   const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'apresvente'];
   let autoGroupe = 'favoris';
   const autoGroupesDe6 = (items) => AUTO_GROUPES_ORDRE6.filter((g) => items.some((x) => AUTO_GROUPES6[g].includes(x.id)));
+  // ══ 13 déc. (Julien : « clair, précis, simple et traçable ») — LA LIGNE « DERNIER GESTE » de chaque rangée : le dernier geste
+  //    NOTÉ au journal par cet automatisme (« Dernier geste · il y a 12 min · N°45 · Offre acceptée 52 € »), ou l'arrêt encore
+  //    valable et sa raison (« Arrêté · compte restreint ») si l'automatisme est allumé, ou « Rien fait encore ». Journal pas lu ⇒
+  //    « — ». Texte fixe : rien ne bouge (aucune animation). Les rangées sans geste (filtres, dressing, réponses) n'en ont pas.
+  const TRACE_SANS7 = ['favfiltres', 'dressing', 'reponses'];
+  const SORTES_TRACE7 = ['offre_acceptee', 'offre_refusee', 'contre_offre', 'favori', 'favori_auto_saute', 'baisse_prix', 'republiee', 'brouillon', 'mise_en_ligne', 'message_acheteur', 'evaluation', 'stock_auto', 'masquee', 'demasquee', 'retiree', 'bordereau', 'relance_offre', 'reponse', 'lancee', 'refus'];
+  const RAISONS_TRACE7 = ['captcha', 'restreint', 'suspendu', 'banni', 'compte_bloque', 'pause_403', 'pause_429', 'pause_vinted', 'prudence', 'plafond', 'plancher', 'abonnement', 'tout_arrete', 'precieux', 'pas_appris', 'ferme'];
+  function quandTrace7(t) {
+    const ms = Date.now() - Number(t);
+    if (!(ms >= 0) || ms < 60000) return TU('at7_inst');
+    if (ms < 3600000) return TU('at7_min', { n: Math.floor(ms / 60000) });
+    if (ms < 864e5) return TU('at7_h', { n: Math.floor(ms / 3600000) });
+    return TU('at7_j', { n: Math.floor(ms / 864e5) });
+  }
+  const raisonTrace7 = (r) => TU(RAISONS_TRACE7.includes(r) ? 'at7_r_' + r : 'at7_r_autre');
+  const eurosTrace7 = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? (Math.round(n * 100) / 100).toLocaleString(U.langue ? U.langue() : 'fr', { maximumFractionDigits: 2 }) + ' €' : ''; };
+  function traceAuto7(x, au) {
+    if (!x || TRACE_SANS7.includes(x.id)) return '';
+    const tr = au && au.traces;
+    const k = x.id;
+    if (tr === null || tr === undefined) return `<span class="me au7-trace" data-auto-trace="passu">—</span>`;
+    const o = (tr.cles && tr.cles[k]) || {};
+    let geste = o.geste || null;
+    // La sauvegarde ne touche pas le site : sa dernière passe (heure, nombre) est lue dans son état, pas au journal.
+    if (k === 'sauvegarde' && au.sauvegarde && Number(au.sauvegarde.at) > 0) geste = { t: Number(au.sauvegarde.at), s: 'sauvegarde', n: au.sauvegarde.n };
+    const gen = tr.general && (!geste || Number(tr.general.t) > Number(geste.t)) ? tr.general : null;
+    const arret = o.arret || gen;
+    if (arret && x.on === true) return `<span class="me au7-trace" data-auto-trace="arret" data-auto-raison="${esc(arret.raison || '')}">${esc(TU('at7_arrete', { raison: raisonTrace7(arret.raison) }))} · ${esc(quandTrace7(arret.t))}</span>`;
+    if (!geste) return `<span class="me au7-trace" data-auto-trace="rien">${esc(TU('at7_rien'))}</span>`;
+    const quoi = geste.s === 'sauvegarde' ? TU('at7_s_sauvegarde') + (Number.isInteger(geste.n) ? ` (${geste.n})` : '')
+      : geste.s === 'refus' ? TU('at7_s_refus') + ' · ' + raisonTrace7(geste.raison)
+      : TU(SORTES_TRACE7.includes(geste.s) ? 'at7_s_' + geste.s : 'at7_s_autre');
+    const prix = eurosTrace7(geste.vers != null ? geste.vers : geste.p);
+    const morceaux = [TU('at7_dernier', { quand: quandTrace7(geste.t) }), geste.num ? 'N°' + geste.num : '', quoi + (prix && geste.s !== 'refus' ? ' ' + prix : '')].filter(Boolean);
+    return `<span class="me au7-trace" data-auto-trace="geste" data-auto-sorte="${esc(geste.s)}" data-auto-t="${Number(geste.t) || ''}">${esc(morceaux.join(' · '))}</span>`;
+  }
   // L'interrupteur d'une rangée : il porte l'attribut de l'ANCIEN bouton (`data-rf-auto`, `data-ra-bascule`, `data-bm-bascule`),
   //    donc le même chemin d'écriture et la même confirmation. État pas lu ⇒ « — » (jamais un interrupteur deviné).
   function autoSwitch6(x) {
@@ -6867,7 +6903,7 @@ function vrmVerifVisible(sel) {
     items.splice(0, items.length, ...tous.filter((x) => AUTO_GROUPES6[autoGroupe].includes(x.id)));
     if (!items.some((x) => x.id === autoChoisie)) autoChoisie = items[0] ? items[0].id : 'favoris';
     // Une rangée = un nom + UN interrupteur (enregistré tout de suite ; allumer demande toujours « Oui, allumer »).
-    const gauche = `<ul class="au6-l" role="listbox" aria-label="${esc(TU('ag6_' + autoGroupe))}">${items.map((x) => `<li class="au6-li" data-auto-rangee="${x.id}"><button type="button" class="au6-i" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span>${x.sous ? `<span class="me">${esc(TU(x.sous))}</span>` : ''}</span></button>${autoSwitch6(x)}</li>`).join('')}</ul>`;
+    const gauche = `<ul class="au6-l" role="listbox" aria-label="${esc(TU('ag6_' + autoGroupe))}">${items.map((x) => `<li class="au6-li" data-auto-rangee="${x.id}"><button type="button" class="au6-i" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span>${x.sous ? `<span class="me">${esc(TU(x.sous))}</span>` : ''}${traceAuto7(x, au)}</span></button>${autoSwitch6(x)}</li>`).join('')}</ul>`;
     const ligne = (k, v, note) => `<div class="rg6"><span><b>${esc(TU(k))}</b>${note ? `<small>${esc(TU(note))}</small>` : ''}</span><span class="v6">${v == null || v === '' ? '—' : esc(v)}</span></div>`;
     const section = (k, corps) => `<section class="sec6"><h3>${esc(TU(k))}</h3>${corps}</section>`;
     let droite = '';

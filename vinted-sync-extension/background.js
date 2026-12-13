@@ -7849,6 +7849,7 @@ async function restrictionCompteDit(uid, mode, sorte) {
   const e = await restrictionDe(uid).catch(() => null);
   if (!crRefuse(e, mode, sorte)) return null;
   noterDiag(`compte_${e.sorte}_refus_${mode === 'clic' ? 'clic' : 'auto'}`);
+  if (mode !== 'clic') Promise.resolve().then(() => noterArret(String(uid), '*', e.sorte === 'suspendu' ? 'suspendu' : e.sorte === 'banni' ? 'banni' : 'restreint')).catch(() => {});   // 13 déc. : traçable
   return { ok: false, code: 'compte-restreint', sorte: e.sorte, jusqua: e.jusqua || null, error: phraseRestriction(e, mode) };
 }
 // Ce que la page a montré (vrm-restriction.js) : le texte d'un bandeau, ou « sa page de profil rendue sans bandeau ».
@@ -8756,6 +8757,7 @@ function poserPrudence(qui, statut, quoi) {
     try { await chrome.storage.local.set({ [PRUDENCE]: m }); } catch (_) { return; }
     noterDiag(avant ? 'prudence_prolongee' : 'prudence_posee');
     if (!avant) noterCarnet(String(uid), 'prudence');   // 5.370 : le carnet des 7 jours
+    if (!avant) Promise.resolve().then(() => noterArret(String(uid), '*', Number(statut) === 429 ? 'pause_429' : Number(statut) === 403 ? 'pause_403' : 'prudence')).catch(() => {});   // 13 déc. : traçable
     if (!avant) logActivity(`🐢 Vinted a refusé (${Number(statut) || 0}) : ce compte passe 24 h en prudence (${PRUDENCE_ACTIONS_HEURE} actions/heure, lectures de fond suspendues)`);
     // La jauge de l'app le dit tout de suite (hors de la file Vinted : rien n'attend).
     Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
@@ -17306,9 +17308,10 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
     const acc = accts.find((a) => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
     if (await precieuxBloque(uid, 'offre-auto')) return 0;   // 5.438 : « compte précieux » ⇒ aucune acceptation (ni refus) automatique
-    if (await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true })) return 0;   // compte de l'onglet, pause (5.362 : la place est prise au geste seulement)
+    const kAuto = reg.actif ? 'offres' : 'paliers';   // 13 déc. : l'automatisme qui s'arrête, dit une fois au journal
+    { const g = await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true }); if (g) { tracerArret(uid, kAuto, g); return 0; } }   // compte de l'onglet, pause (5.362 : la place est prise au geste seulement)
     // (5.342) Vinted a freiné CE compte (refus, « restreint ») : aucun geste automatique.
-    if (await lireFreinRepub(uid)) { noterDiag('offre_auto_frein'); return 0; }
+    if (await lireFreinRepub(uid)) { noterDiag('offre_auto_frein'); tracerArret(uid, kAuto, { code: 'compte-restreint' }); return 0; }
     const fPrud = await facteurPrudence(uid);           // 5.357 : délais doublés en prudence
     const offres = await offresEnAttente(uid);
     if (!offres.length) return 0;
@@ -17429,7 +17432,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       if (fil.etat !== 'attend') { noterDiag('offre_auto_relecture_' + (fil.r && fil.r.sansPage ? 'sans_onglet' : fil.r && fil.r.robot ? 'robot' : fil.r && fil.r.pause ? 'pause' : 'ratee')); break; }
       // (5.366) Sécurité du compte : repos de nuit, « si tu es là », prudence, Tout arrêter,
       // plafonds, pas de rafale. Refus ⇒ l'offre reste prévue (rien n'est noté « faite »).
-      if (await secuGeste('vinted', uid, 'offre', 'auto')) break;
+      { const sg = await secuGeste('vinted', uid, 'offre', 'auto'); if (sg) { tracerArret(uid, quoi === 'contre' ? 'paliers' : 'offres', sg); break; } }
       if (quoi === 'contre') {
         // Le mémo AVANT le geste (un worker tué ne rejoue jamais le même palier) : palier noté, offre close.
         const jt = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
@@ -17443,7 +17446,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         if (rc && rc.ok) {
           faites += 1;
           // 5.437 : la RAISON de chaque palier au journal (écart, tour, demande, ancienneté, offre, note, arrondi).
-          await noterJournal(uid, 'contre_offre', { a: o.item, x: o.tx, p: o.prix, vers: palier.prix, auto: true, v: rc.variante, ...(Array.isArray(palier.raisons) ? { r: palier.raisons.map((x) => x.k + ':' + x.v).join(' ').slice(0, 160) } : {}) });
+          await noterJournal(uid, 'contre_offre', { k: 'paliers', a: o.item, x: o.tx, p: o.prix, vers: palier.prix, auto: true, v: rc.variante, ...(Array.isArray(palier.raisons) ? { r: palier.raisons.map((x) => x.k + ':' + x.v).join(' ').slice(0, 160) } : {}) });
           logActivity(`↗️ Offre de ${o.prix.toFixed(2)} € : contre-offre à ${palier.prix} € (${palier.tours ? 'tour ' + (palier.i + 1) + '/' + palier.tours : 'palier ' + (palier.i + 1)}, plancher ${palier.plancher} €)${Array.isArray(palier.raisons) ? ' — ' + phraseRaisonsPalier(palier.raisons) : ''}`);
           continue;
         }
@@ -17458,6 +17461,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           dits['garde:' + o.oid] = Date.now();
           for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
           await chrome.storage.local.set({ vrmOffresGardeDit: dits });
+          try { await noterJournal(uid, 'refus', { k: 'paliers', raison: 'plancher', a: o.item, x: o.tx, p: o.prix }); } catch (_) {}   // 13 déc. : traçable
           noterDiag('offre_auto_garde_prix_a_toi');
           continue;
         }
@@ -17480,11 +17484,11 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       await chrome.storage.local.set({ vrmOffresFaites: st, vrmOffresPrevues: pv });   // écrit AVANT de boucler : un worker tué ne retraite pas
       if (r && r.ok) {
         faites += 1;
-        await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { a: o.item, x: o.tx, p: o.prix, auto: true, v: r.variante });
+        await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { k: 'offres', a: o.item, x: o.tx, p: o.prix, auto: true, v: r.variante });
         if (quoi === 'accept') logActivity(`✅ Offre de ${o.prix.toFixed(2)} € acceptée automatiquement (ton mini : ${min} €)`);
         else logActivity(`↩️ Offre de ${o.prix.toFixed(2)} € refusée automatiquement (ton seuil : ${refuse} €)${r.variante ? ` + ton message (version ${r.variante})` : (reg.msgRefus && r.messagePasParti ? " — ton message n'est pas parti" : '')}`);
         notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
-      } else { break; }                                 // garde-fou atteint ou refus de Vinted : on arrête le lot (pas de refus en série)
+      } else { tracerArret(uid, 'offres', r); break; }  // garde-fou atteint ou refus de Vinted : on arrête le lot (pas de refus en série)
     }
     if (pvChange) await chrome.storage.local.set({ vrmOffresPrevues: pv });
     if (faites) noterDiag(`offres_auto_traitees_${faites}`);
@@ -24437,11 +24441,12 @@ async function depotTick(maintenant = Date.now()) {
       const code = String((r && r.code) || (r && r.etape) || 'sans-reponse');
       const raison = String((r && r.raison) || 'l’extension n’a pas eu de réponse claire').slice(0, 240);
       // 5.589 (`vintedfile`) : la question garde ses choix (300 au plus, les plus proches de la fiche d'abord) pour SON toucher dans VRM.
+      if (a.auto) { try { Promise.resolve(noterJournal(String(a.uid), 'refus', { k: 'brouillons', auto: true, num: x && x.numero, raison: code.toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40) })).catch(() => {}); } catch (_) {} }   // 13 déc. : traçable
       const q = r && r.question ? { champ: r.question.champ, nom: r.question.nom, texte: String(r.question.texte || '').slice(0, 60), options: faOptions(r.question.options, r.question.texte, 300) } : null;
       await fin(r && r.etape === 'incertain' ? 'incertain' : 'arret', { raison, code, ...(q ? { question: q } : {}), ...(r && r.draftId ? { draftId: String(r.draftId) } : {}) }, DEPOT_ARRET_LOT.has(code) || (r && r.etape === 'incertain') ? { code, raison } : null);
       return { etat: 'arret', id };
     }
-    try { await noterJournal(String(a.uid), 'brouillon', { a: String(r.draftId) }); } catch (_) {}
+    try { await noterJournal(String(a.uid), 'brouillon', { a: String(r.draftId), num: x.numero, ...(a.auto ? { k: 'brouillons', auto: true } : {}) }); } catch (_) {}
     const bilan = bilanDepot(x.fiche, r);
     const base = { draftId: String(r.draftId), aFinir: r.aFinir || [], ordre: r.ordrePhotos, bilan, lie: r.lie === true };
     if (a.mode !== 'publier') { await fin('fait', base); return { etat: 'fait', id }; }
@@ -24454,7 +24459,7 @@ async function depotTick(maintenant = Date.now()) {
     const rp = await avecActionPlein('deposer', { uid: a.uid, id, num: x.numero, total: a.ids.length }, () => publierBrouillon({ cmd: 'publierBrouillon', uid: a.uid, draftId: String(r.draftId), confirme: true, num: x.numero }));
     if (rp && rp.accepte === true && rp.etape === 'fait') {
       suivi('enLigne', {}); try { await _depotChaine; } catch (_) {}
-      try { await noterJournal(String(a.uid), 'mise_en_ligne', { a: String(rp.itemId || r.draftId) }); } catch (_) {}
+      try { await noterJournal(String(a.uid), 'mise_en_ligne', { a: String(rp.itemId || r.draftId), num: x.numero, ...(a.auto ? { k: 'brouillons', auto: true } : {}) }); } catch (_) {}
       await fin('fait', { ...base, enLigne: true, itemId: String(rp.itemId || r.draftId) });
       return { etat: 'fait', id };
     }
@@ -24484,8 +24489,8 @@ async function lotFavorisAuto(uid) {
     const accts = await getStoredAccounts({ ouNull: true });
     const acc = accts && accts.find((a) => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
-    if (await garde(uid, acc, { compter: false, sorte: 'favori', rythme: true })) return 0;
-    if (await lireFreinRepub(uid)) { noterDiag('lot_auto_frein'); return 0; }
+    { const g = await garde(uid, acc, { compter: false, sorte: 'favori', rythme: true }); if (g) { tracerArret(uid, 'lot', g); return 0; } }
+    if (await lireFreinRepub(uid)) { noterDiag('lot_auto_frein'); tracerArret(uid, 'lot', { code: 'compte-restreint' }); return 0; }
     let faits; try { faits = ((await chrome.storage.local.get(LOTS_AUTO_FAITS))[LOTS_AUTO_FAITS] || {})[String(uid)] || {}; } catch (_) { return 0; }   // mémoire illisible : jamais deux ⇒ rien
     const L = await lotsFavorisDe(uid);
     if (!L.ok) return 0;
@@ -24507,6 +24512,8 @@ async function lotFavorisAuto(uid) {
     delete pv[due.k]; await chrome.storage.local.set({ [LOTS_AUTO_PREVUS]: pv });
     const r = await dansFile({ sorte: 'lot', site: 'vinted', uid: String(uid) }, () => envoyerLotFavori({ uid: String(uid) }, { items: due.g.items.map((x) => x.itemId), prix: due.g.offre.prix / 100, source: 'auto' }, due.g.receiver));
     noterDiag('lot_auto_' + (r && r.ok ? 'ok' : String((r && r.code) || 'ko').slice(0, 20)));
+    // 13 déc. (traçable) : le lot proposé seul, ou refusé avec sa raison — une sorte, une heure, un prix ; jamais un pseudo.
+    try { Promise.resolve(r && r.ok ? noterJournal(uid, 'favori', { k: 'lot', auto: true, p: due.g.offre.prix / 100, n: due.g.items.length }) : r && r.code ? noterJournal(uid, 'refus', { k: 'lot', auto: true, raison: String(r.code).toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40) }) : null).catch(() => {}); } catch (_) {}
     return r && r.ok ? 1 : 0;
   } catch (_) { return 0; }
   finally { await lacherVerrouStock(LOTS_AUTO_VERROU, verrou); }
@@ -24538,8 +24545,8 @@ async function brouillonsAutoTick(uid) {
     const accts = await getStoredAccounts({ ouNull: true });
     const acc = accts && accts.find((a) => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
-    if (await garde(uid, acc, { compter: false, sorte: 'depot', rythme: true })) return 0;
-    if (await lireFreinRepub(uid)) return 0;
+    { const g = await garde(uid, acc, { compter: false, sorte: 'depot', rythme: true }); if (g) { tracerArret(uid, 'brouillons', g); return 0; } }
+    if (await lireFreinRepub(uid)) { tracerArret(uid, 'brouillons', { code: 'compte-restreint' }); return 0; }
     let m; try { m = (await chrome.storage.local.get(BROUILLONS_AUTO))[BROUILLONS_AUTO] || {}; } catch (_) { return 0; }
     const u = m[String(uid)] = m[String(uid)] && typeof m[String(uid)] === 'object' ? m[String(uid)] : { essayees: {}, dernier: 0 };
     if (!u.essayees || typeof u.essayees !== 'object') u.essayees = {};
@@ -25087,7 +25094,17 @@ function publierJaugeVisite(uid) {
 const JOURNAL_LIGNE = 'journal_vrm_';
 const JOURNAL_MAX = 300, JOURNAL_JOURS = 30;
 // (11 nov., 5.340) Le mode vacances posé / retiré, seulement relu chez Vinted (`mettreVacancesVinted`, étape « fait »).
-const JOURNAL_SORTES = ['plage_favoris_elargie', 'prix_mini_pose', 'favori_auto_saute', 'repub_pause_verif', 'prix_bloque', 'favori_reponse', 'republiee', 'brouillon', 'mise_en_ligne', 'modifiee', 'baisse_prix', 'favori', 'offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse', 'bordereau', 'vacances_on', 'vacances_off', 'masquee', 'demasquee', 'message_acheteur', 'evaluation', 'stock_auto', 'supprimee'];   // 5.410.4 : après-vente, stock auto, suppression sur SON toucher (dressing)   // 5.409 : masquée (vendue ailleurs) / démasquée (vente annulée), relu
+// <cles-auto> — COPIE refabriquée par scripts/recopier-cles-auto.cjs depuis src/automatisations/cles.js : ne pas modifier ici.
+const CLES_AUTO = Object.freeze(["favoris","lot","favfiltres","agent","offres","paliers","relance","reponses","baisse","cycle","brouillons","sauvegarde","dressing","repubprog","av-bordereau","av-msgVente","av-msgFinalise","av-msgRelais","av-msgEvaluation","av-eval5","stockauto","retirer"]);
+const CLES_AUTO_GROUPES = Object.freeze({"favoris":"favoris","lot":"favoris","favfiltres":"favoris","agent":"offres","offres":"offres","paliers":"offres","relance":"offres","reponses":"offres","baisse":"baisse","cycle":"baisse","brouillons":"baisse","sauvegarde":"baisse","dressing":"baisse","repubprog":"baisse","av-bordereau":"apresvente","av-msgVente":"apresvente","av-msgFinalise":"apresvente","av-msgRelais":"apresvente","av-msgEvaluation":"apresvente","av-eval5":"apresvente","stockauto":"apresvente","retirer":"apresvente"});
+// </cles-auto>
+// (13 déc., automatismes clairs — Julien : « clair, précis, simple et traçable ») Chaque geste AUTOMATIQUE porte la clé de
+//    l'automatisme qui l'a fait (`k`, liste fermée `CLES_AUTO` ci-dessus) ; un ARRÊT (`arret`) ou un refus du site (`refus`)
+//    porte sa raison (`raison`, un CODE court : captcha, restreint, pause_403, plafond, plancher… — jamais un texte) ; le N° de
+//    rangement de la paire (`num`) quand le moteur le tient (par identité, jamais deviné). `k: '*'` = un arrêt qui vaut pour
+//    tous les automatismes du compte (captcha, restriction, abonnement, « Tout arrêter »).
+const JOURNAL_SORTES_AUTO = ['arret', 'refus', 'relance_offre', 'retiree', 'lancee'];
+const JOURNAL_SORTES = [...JOURNAL_SORTES_AUTO, 'plage_favoris_elargie', 'prix_mini_pose', 'favori_auto_saute', 'repub_pause_verif', 'prix_bloque', 'favori_reponse', 'republiee', 'brouillon', 'mise_en_ligne', 'modifiee', 'baisse_prix', 'favori', 'offre_acceptee', 'offre_refusee', 'contre_offre', 'reponse', 'bordereau', 'vacances_on', 'vacances_off', 'masquee', 'demasquee', 'message_acheteur', 'evaluation', 'stock_auto', 'supprimee'];   // 5.410.4 : après-vente, stock auto, suppression sur SON toucher (dressing)   // 5.409 : masquée (vendue ailleurs) / démasquée (vente annulée), relu
 function entreeJournal(sorte, extra, t) {
   if (!JOURNAL_SORTES.includes(sorte)) return null;
   const e = { t: Number(t) || Date.now(), s: sorte };
@@ -25106,6 +25123,14 @@ function entreeJournal(sorte, extra, t) {
   // 5.437 : la raison d'une contre-offre (des CODES : « ecart:15 tour:1/3 arrondi:95 », jamais un nom) ; un nombre (n).
   if (typeof x.r === 'string' && /^[a-z0-9:/., -]{1,160}$/i.test(x.r)) e.r = x.r;
   if (Number.isInteger(x.n) && x.n >= 0 && x.n <= 100000) e.n = x.n;
+  // 13 déc. : l'automatisme (`k`), la raison d'un arrêt ou d'un refus (`raison`), le N° (`num`) — liste blanche, rebâtis.
+  const k = typeof x.k === 'string' ? x.k : '';
+  if (k === '*' || CLES_AUTO.includes(k)) e.k = k;
+  if (typeof x.raison === 'string' && /^[a-z0-9_-]{1,40}$/.test(x.raison)) e.raison = x.raison;
+  const nu = x.num != null ? String(x.num).trim().toUpperCase() : '';
+  if (/^[A-Z]{0,3}\d{1,7}$/.test(nu)) e.num = nu;
+  if ((sorte === 'arret' || sorte === 'refus') && !e.raison) return null;   // un arrêt sans raison ne dit rien
+  if (sorte === 'arret' && !e.k) return null;
   return e;
 }
 let _chaineJournal = Promise.resolve();
@@ -25113,9 +25138,12 @@ function noterJournal(uid, sorte, extra) {
   const u = String(uid || '');
   // (5.366) Vinted (n° du compte) et Vestiaire (`vc:{compte}` ⇒ ligne `journal_vc_{compte}_{nav}`,
   // que les lecteurs Vinted n'entendent pas) ; `lbc:` ne passe pas.
+  // (13 déc.) Leboncoin aussi : `lbc:{compte}` ⇒ ligne `journal_lbc_{compte}_{nav}` (que les lecteurs Vinted n'entendent pas).
   const vcJ = /^vc:([\w-]{1,40})$/.exec(u);
-  if (!vcJ && !/^\d{1,20}$/.test(u)) return Promise.resolve(false);
-  const e = entreeJournal(sorte, extra);
+  const lbcJ = vcJ ? null : /^lbc:([\w-]{1,64})$/.exec(u);
+  if (!vcJ && !lbcJ && !/^\d{1,20}$/.test(u)) return Promise.resolve(false);
+  let e = null;
+  try { e = entreeJournal(sorte, extra); } catch (_) { e = null; }
   if (!e) return Promise.resolve(false);
   const suite = _chaineJournal.then(async () => {
     try {
@@ -25126,12 +25154,83 @@ function noterJournal(uid, sorte, extra) {
       cur[u] = l.slice(-JOURNAL_MAX);
       await chrome.storage.local.set({ vrmJournal: cur });
       const moi = await idNavigateur();
-      if (moi) { try { await supabaseUpsert('app_data', [{ id: vcJ ? `journal_vc_${vcJ[1]}_${moi}` : `${JOURNAL_LIGNE}${u}_${moi}`, data: { uid: u, nav: moi, v: CODE_VERSION, at: new Date().toISOString(), e: cur[u].map((y) => entreeJournal(y.s, y, y.t)).filter(Boolean) } }], 'id'); } catch (_) {} }
+      // Un geste FAIT par un automatisme efface la mémoire de son dernier arrêt (le prochain arrêt sera dit, une fois).
+      if (e.k && e.k !== '*' && sorte !== 'arret' && sorte !== 'refus') { try { const am = await lireLocal(ARRETS_NOTES); if (am[u + '|' + e.k]) { delete am[u + '|' + e.k]; await chrome.storage.local.set({ [ARRETS_NOTES]: am }); } } catch (_) {} }
+      if (moi) { try { await supabaseUpsert('app_data', [{ id: vcJ ? `journal_vc_${vcJ[1]}_${moi}` : lbcJ ? `journal_lbc_${lbcJ[1]}_${moi}` : `${JOURNAL_LIGNE}${u}_${moi}`, data: { uid: u, nav: moi, v: CODE_VERSION, at: new Date().toISOString(), e: cur[u].map((y) => entreeJournal(y.s, y, y.t)).filter(Boolean) } }], 'id'); } catch (_) {} }
       return true;
     } catch (_) { return false; }
   });
   _chaineJournal = suite.then(() => {}, () => {});
   return suite;
+}
+// (13 déc.) UN ARRÊT SE DIT UNE FOIS : un automatisme qui s'arrête (captcha, restriction, pause 403/429, plafond, plancher,
+//    abonnement…) note `arret` avec sa raison — une seule fois tant que la raison ne change pas et qu'aucun geste de cet
+//    automatisme n'est passé depuis (la mémoire `vrmArretsNotes`, effacée par le geste suivant). `k: '*'` : tout le compte.
+//    Jamais bloquant : une écriture ratée se tait, le moteur continue exactement comme avant.
+const ARRETS_NOTES = 'vrmArretsNotes';
+let _chaineArrets = Promise.resolve();
+function noterArret(uid, k, raison, extra) {
+  const u = String(uid || '');
+  const r = String(raison || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40);
+  if (!u || !r || !(k === '*' || CLES_AUTO.includes(k))) return Promise.resolve(false);
+  const suite = _chaineArrets.then(async () => {
+    try {
+      const am = await lireLocal(ARRETS_NOTES);
+      const cle = u + '|' + k;
+      if (am[cle] && am[cle].raison === r) return false;                 // déjà dit : une fois
+      am[cle] = { raison: r, at: Date.now() };
+      await chrome.storage.local.set({ [ARRETS_NOTES]: bornerRegistre(am, 30 * 864e5, 400) });
+      return await noterJournal(u, 'arret', Object.assign({}, extra && typeof extra === 'object' ? extra : {}, { k, raison: r }));
+    } catch (_) { return false; }
+  });
+  _chaineArrets = suite.then(() => {}, () => {});
+  return suite;
+}
+// Le code d'arrêt d'une porte (`porteDiscretion`, `gardeStricte`, `secuObserver`) : un code court, stable.
+function raisonArret(p) {
+  if (!p || typeof p !== 'object') return '';
+  if (p.quoi === 'abonnement') return 'abonnement';
+  if (p.code === 'tout-arrete') return 'tout_arrete';
+  if (p.code === 'verification') return 'captcha';
+  if (p.code === 'compte-restreint') return p.sorte === 'suspendu' ? 'suspendu' : p.sorte === 'banni' ? 'banni' : 'restreint';
+  if (p.code === 'compte-bloque') return 'compte_bloque';
+  if (p.code === 'discretion' && p.quoi === 'sorte') return 'plafond';
+  if (p.code === 'plafond' || p.code === 'plafond-bordereaux') return 'plafond';
+  if (p.code === 'vinted-pause') return 'pause_vinted';
+  if (p.code === 'prudence') return 'prudence';
+  if (p.code === 'garde-prix') return 'plancher';
+  if (p.code === 'pas-appris') return 'pas_appris';
+  if (p.code === 'abonnement') return 'abonnement';
+  if (p.code === 'secu-robot') return 'captcha';
+  if (typeof p.code === 'string' && /^secu-[a-z]{1,20}$/.test(p.code) && !['secu-espace', 'secu-reglages'].includes(p.code)) return 'secu_' + p.code.slice(5);
+  return '';
+}
+// Un arrêt dont le moteur tient déjà le CODE (« pas partie : fermé », « onglet »…) : noté tel quel, une fois.
+function tracerArretCode(uid, k, code) {
+  try { const r = String(code || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40); if (r) Promise.resolve(noterArret(uid, k, r)).catch(() => {}); } catch (_) {}
+}
+// Un moteur automatique arrêté par une porte : la raison notée UNE fois, sans jamais attendre ni rien bloquer.
+function tracerArret(uid, k, p) {
+  try { const r = raisonArret(p); if (r) Promise.resolve(noterArret(uid, k, r)).catch(() => {}); } catch (_) {}
+}
+// LES DERNIERS GESTES, POUR LE PANNEAU : par automatisme, le dernier geste noté (ou refusé) et le dernier arrêt encore
+//    valable (plus récent que le dernier geste) — lus dans le journal de CE navigateur (`vrmJournal`), jamais devinés. Aucun
+//    geste noté ⇒ la clé est absente (le panneau dit « Rien fait encore », jamais « 0 »). Journal illisible ⇒ `null` (« — »).
+async function tracesAuto(u) {
+  let l;
+  try { const cur = (await chrome.storage.local.get('vrmJournal')).vrmJournal; l = cur && typeof cur === 'object' && Array.isArray(cur[String(u)]) ? cur[String(u)] : []; } catch (_) { return null; }
+  const out = {};
+  let general = null;
+  for (const e of l) {
+    if (!e || !e.k || !Number(e.t)) continue;
+    if (e.s === 'arret' && e.k === '*') { if (!general || e.t > general.t) general = e; continue; }
+    if (e.k === '*') continue;
+    const o = out[e.k] || (out[e.k] = {});
+    if (e.s === 'arret') { if (!o.arret || e.t > o.arret.t) o.arret = { t: e.t, raison: e.raison }; }
+    else if (!o.geste || e.t > o.geste.t) o.geste = { t: e.t, s: e.s, ...(e.num ? { num: e.num } : {}), ...(e.p != null ? { p: e.p } : {}), ...(e.de != null ? { de: e.de } : {}), ...(e.vers != null ? { vers: e.vers } : {}), ...(e.raison ? { raison: e.raison } : {}) };
+  }
+  for (const k of Object.keys(out)) { const o = out[k]; if (o.arret && o.geste && o.geste.t >= o.arret.t) delete o.arret; }
+  return { cles: out, general: general ? { t: general.t, raison: general.raison } : null };
 }
 // Ce qu'une commande de l'app a FAIT chez Vinted (`executerCommande`) : seule une
 // issue « fait » entre au journal (un « incertain » n'est pas un geste prouvé).
@@ -25151,7 +25250,9 @@ async function journalCommande(msg, r) {
     const s = sorteCommande(msg && msg.cmd, r);
     if (!s) return;
     const id = msg.cmd === 'publierBrouillon' ? (r.itemId || undefined) : msg.cmd === 'creerVintedFiche' ? r.draftId : msg.id;
-    await noterJournal(msg.uid, s, { a: id, b: r.nouvelId, de: r.ancien, vers: s === 'baisse_prix' ? r.prixVu : r.nouveau });
+    // 13 déc. : une commande lancée par un automatisme porte sa clé (`msg.k`) et le N° qu'il tient (`msg.num`).
+    const k = typeof msg.k === 'string' ? msg.k : undefined;
+    await noterJournal(msg.uid, s, { a: id, b: r.nouvelId, de: r.ancien, vers: s === 'baisse_prix' ? r.prixVu : r.nouveau, ...(k ? { k, auto: true } : {}), ...(msg.num ? { num: msg.num } : {}) });
   } catch (_) {}
 }
 // (11 nov., 5.340) Le mode vacances : la sorte vient de l'état RELU (`r.vacances`), jamais de la demande.
@@ -25681,6 +25782,8 @@ async function secuObserver(pf, compte, rep) {
     await secuEcrire(s);
   });
   noterDiag('secu_vu_' + (defi || st) + '_' + pf);
+  { const ju = pf === 'vinted' ? String(compte) : pf === 'leboncoin' ? 'lbc:' + compte : pf === 'vestiaire' ? 'vc:' + compte : '';   // 13 déc. : l'arrêt dit une fois
+    if (ju && (defi === 'robot' || pf !== 'vinted')) Promise.resolve().then(() => noterArret(ju, '*', defi === 'robot' ? 'captcha' : defi === 'restreint' ? 'restreint' : st === 429 ? 'pause_429' : 'pause_403')).catch(() => {}); }
   if (pf === 'vinted' && defi !== 'robot') await poserPrudence(String(compte), st || (defi === 'restreint' ? 403 : 0), 'secu');
   await secuPublier(true);
   return defi === 'robot' ? 'robot' : 'prudence';
@@ -26429,7 +26532,23 @@ async function noterPartage(u, sorte) {
 // ou un refus `{ ok:false, code, error, attendreMs }` — `attendreMs` dit quand
 // réessayer (0 = jamais tout seul : la vérification attend SA reprise).
 // Un bordereau (une obligation d'envoi) n'attend que la vérification.
+// (13 déc., automatismes clairs) La porte, ENVELOPPÉE : un geste automatique (jamais son toucher) arrêté pour de bon
+//    (abonnement, « Tout arrêter », vérification anti-robot) le dit une fois au journal du compte (`k: '*'`) ; le plafond
+//    par type (favoris, offres) le dit sur son automatisme. Une simple attente (ouverture, série, autre compte) ne se note
+//    pas. Rien ne change dans la décision : même résultat, la note part à côté et ne se fait jamais attendre.
+const SORTE_VERS_AUTO = { favori: 'favoris', offre: 'offres', baisse_prix: 'baisse', bordereau: 'av-bordereau' };
 async function porteDiscretion(uid, sorte, opts = {}) {
+  const p = await porteDiscretionUn(uid, sorte, opts);
+  if (p && !(opts && opts.manuel)) {
+    try {
+      const r = raisonArret(p);
+      if (r && ['abonnement', 'tout_arrete', 'captcha'].includes(r)) Promise.resolve(noterArret(String(uid || ''), '*', r)).catch(() => {});
+      else if (r === 'plafond' && !(opts && opts.sansPrendre) && SORTE_VERS_AUTO[sorte]) Promise.resolve(noterArret(String(uid || ''), SORTE_VERS_AUTO[sorte], r)).catch(() => {});
+    } catch (_) {}
+  }
+  return p;
+}
+async function porteDiscretionUn(uid, sorte, opts = {}) {
   // (12 déc., lot abonnement) abonnement fini ⇒ AUCUN geste, sur tout site (Vinted, Leboncoin, Vestiaire) — ni automatique
   //    ni de son toucher : CLAUDE.md §3 « Sans abonnement » = aucune action (l'app arrête déjà chaque clic, src/abonnement/
   //    apercu.js ; le panneau de l'extension est VRM aussi). Rendu comme un arrêt (`tout-arrete`, `quoi: 'abonnement'`) :
@@ -26909,7 +27028,7 @@ async function executerPourAppCoeur(msg) {
   // (5.337) Le journal « ce que VRM a fait » : seulement un geste ACCEPTÉ par Vinted ;
   // la sorte vient du chemin, le n° de transaction aussi — jamais le texte envoyé.
   if (r && r.ok && !permis.lecture) {
-    if (permis.favori) { if (r.json && r.json.resultat === 'envoye') await noterJournal(msg.uid, 'favori', { auto: !!(msg.body && msg.body.auto === true), v: r.json.variante }); }
+    if (permis.favori) { if (r.json && r.json.resultat === 'envoye') await noterJournal(msg.uid, 'favori', { auto: !!(msg.body && msg.body.auto === true), ...(msg.body && msg.body.auto === true ? { k: 'favoris' } : {}), v: r.json.variante }); }
     // (21 nov.) un HTTP 200 qui porte un refus de Vinted (`code` ≠ 0) n'est pas « fait » : rien au journal.
     else if (etatGesteVinted({ ok: true, status: r.status, data: r.json }) === 'confirme') { const s = sorteExec(methode, msg.endpoint); const m = /\/transactions\/(\d+)\//.exec(String(msg.endpoint || '')); if (s) await noterJournal(msg.uid, s, { x: m ? m[1] : undefined }); }
   }
@@ -30479,14 +30598,15 @@ function atelierProgDepart(uid, maintenant = Date.now()) {
     const p = progs[String(uid)];
     if (!p || p.etat !== 'attente') { atelierProgSansAlarme(String(uid)); return { etat: 'rien' }; }
     if (maintenant < Number(p.at)) { atelierProgAlarme(String(uid), Number(p.at)); return { etat: 'attente' }; }
-    if (maintenant - Number(p.at) > ATELIER_PROG_FENETRE_MS) return atelierProgPasPartie(progs, p, 'ferme', maintenant);
+    if (maintenant - Number(p.at) > ATELIER_PROG_FENETRE_MS) { tracerArretCode(uid, 'repubprog', 'ferme'); return atelierProgPasPartie(progs, p, 'ferme', maintenant); }
     const v = await atelierProgVerifierEtPartir(progs, p);
-    if (v.code) return atelierProgPasPartie(progs, p, v.code, maintenant);
+    if (v.code) { tracerArretCode(uid, 'repubprog', v.code); return atelierProgPasPartie(progs, p, v.code, maintenant); }
     p.etat = 'partie'; p.partieLe = maintenant;
     progs[String(uid)] = p;
     atelierProgSansAlarme(String(uid));
     await atelierProgsEcrire(progs);
     noterDiag('atelier_prog_partie');
+    try { Promise.resolve(noterJournal(String(uid), 'lancee', { k: 'repubprog', auto: true, n: Array.isArray(p.ids) ? p.ids.length : undefined })).catch(() => {}); } catch (_) {}   // 13 déc. : traçable
     logActivity(`⏰ Republication programmée partie : ${p.ids.length} ${motsExt().nom}(s), dans ton ordre.`);
     notifierApp({ type: 'maj', quoi: 'atelierProg', uid: String(uid) });
     return { etat: 'partie', atelier: v.atelier };
@@ -31912,9 +32032,9 @@ async function piloteFavorisTick(maintenant = Date.now()) {
       else if (!r) return fin('vrm', { uid });          // pas su : rien n'est demandé
     }
     if (!r.actif) return fin('eteint', { uid });
-    if (await precieuxBloque(uid, 'favoris-auto')) return fin('precieux', { uid });
+    if (await precieuxBloque(uid, 'favoris-auto')) { tracerArretCode(uid, 'favoris', 'precieux'); return fin('precieux', { uid }); }
     const av = await attenteAvantFavori(uid, 3);
-    if (av && av.stop) return fin(av.stop, { uid });     // captcha ('verification'), Tout arrêter, stockage : ARRÊT
+    if (av && av.stop) { tracerArretCode(uid, 'favoris', av.stop === 'verification' ? 'captcha' : av.stop); return fin(av.stop, { uid }); }     // captcha ('verification'), Tout arrêter, stockage : ARRÊT
     if (av && av.ms > 0) return fin('garde', { uid, quoi: av.quoi });
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
@@ -31945,7 +32065,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     //    le remet en file) — ni « sauté » au bilan ni au journal ; le prochain tour demande aux gardes le vrai temps.
     if (!envoye && ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree'].includes(raison)) { st.prochain = maintenant + 5000; planifierPilote(5000); return fin('attente_garde', { uid, raison }); }
     st.bilan = bilanPiloteFavoris(st.bilan, uid, envoye ? 'envoye' : 'saute', raison, maintenant);
-    if (!envoye) { try { await noterJournal(uid, 'favori_auto_saute', { auto: true }); } catch (_) {} }
+    if (!envoye) { try { await noterJournal(uid, 'favori_auto_saute', { auto: true, k: 'favoris', ...(raison ? { raison: raison.slice(0, 40) } : {}) }); } catch (_) {} }
     // 5.459.1 : LE JOURNAL de l'agent (par compte, 50 au plus) : l'heure, la personne, l'article, l'offre, le message parti —
     //    lus de CE qui a été fait (le registre écrit au geste), jamais deviné.
     { const fa = (await faitsFavoris(uid))[String(tr.notificationId || '')] || {};
@@ -35208,7 +35328,7 @@ async function carteListesSite(plateforme, o, sender) {
   const n = await notificationsCarte(moi).catch(() => null);
   const notifications = n ? { vu: n.vu, liste: n.liste.filter((e) => e.p === plateforme && e.c === moi) } : null;
   // 5.410 : la baisse par règle de CE compte (Leboncoin `lbc:{id}`, Vestiaire `vc:{id}`), réglée dans le panneau.
-  const automatisations = await (async () => { const m = await lireMain([REGLE_BAISSE_CLE]).catch(() => null); if (!m) return null; const cle = (plateforme === 'leboncoin' ? 'lbc:' : 'vc:') + moi; const c = m[REGLE_BAISSE_CLE] && m[REGLE_BAISSE_CLE].comptes && m[REGLE_BAISSE_CLE].comptes[cle]; const r = regleBaisseDe(m[REGLE_BAISSE_CLE], cle); return { site: plateforme, cle, baisse: r ? { actif: true, pct: r.pct, jours: r.jours } : { actif: false, pct: c && Number(c.pct) || null, jours: c && Number(c.jours) || null } }; })().catch(() => null);
+  const automatisations = await (async () => { const m = await lireMain([REGLE_BAISSE_CLE]).catch(() => null); if (!m) return null; const cle = (plateforme === 'leboncoin' ? 'lbc:' : 'vc:') + moi; const c = m[REGLE_BAISSE_CLE] && m[REGLE_BAISSE_CLE].comptes && m[REGLE_BAISSE_CLE].comptes[cle]; const r = regleBaisseDe(m[REGLE_BAISSE_CLE], cle); return { site: plateforme, cle, traces: await tracesAuto(cle).catch(() => null), baisse: r ? { actif: true, pct: r.pct, jours: r.jours } : { actif: false, pct: c && Number(c.pct) || null, jours: c && Number(c.jours) || null } }; })().catch(() => null);
   const retraits = await retraitsPourPanneau().catch(() => null);   // 5.426 : « Vendue → retirée sur »
   return { ok: true, plateforme, compte: { id: moi, nom }, annonces, ventes, messages, automatisations, notifications, retraits, autres: null, fenetre: o.fenetre };
 }
@@ -35356,6 +35476,8 @@ async function automatisationsCarte(u, owner) {
     reponsesRapides: await rrReglageLu().catch(() => null),
     // 5.432 (`gardeprix`) : SON seuil de la garde du prix et les dernières écritures bloquées (7 jours, 10 au plus).
     gardePrix: await (async () => { try { const b = (await chrome.storage.local.get(GARDE_BLOQUEES))[GARDE_BLOQUEES]; return { seuil: await seuilGardePrix(), bloquees: (Array.isArray(b) ? b : []).slice(-10).reverse() }; } catch (_) { return null; } })(),
+    // 13 déc. (automatismes clairs) : par automatisme, le DERNIER geste noté et l'arrêt encore valable (journal de ce Chrome).
+    traces: await tracesAuto(u).catch(() => null),
     sauvegarde: await (async () => { try { return ((await chrome.storage.local.get(SAUVE_ETAT))[SAUVE_ETAT] || {})[String(u)] || null; } catch (_) { return null; } })(),
     // 5.409 (règle de prix-sans-manuel) : la baisse par règle de CE compte, lue (`vinted_baisse_regle.comptes[uid]`).
     baisse: await (async () => { const m = await lireMain([REGLE_BAISSE_CLE]).catch(() => null); if (!m) return null; const c = m[REGLE_BAISSE_CLE] && m[REGLE_BAISSE_CLE].comptes && m[REGLE_BAISSE_CLE].comptes[String(u)]; const r = regleBaisseDe(m[REGLE_BAISSE_CLE], u); return r ? { actif: true, pct: r.pct, jours: r.jours } : { actif: false, pct: c && Number(c.pct) || null, jours: c && Number(c.jours) || null }; })(),
@@ -37840,7 +37962,7 @@ async function prixAttExecuter(c, num, auto = false, d = null) {
   if (c.site === 'vinted') {
     // 5.423 : le lot du panneau (`lotN` annonces, série `lotSerie`) — l'écran dit « 2 sur 6 » et garde le bilan du lot.
     const lot = d && Number.isInteger(d.lotN) && d.lotN > 0 && d.lotN <= PRIX_CARTE_MAX && /^prix:\d{1,15}$/.test(String(d.lotSerie || '')) ? { total: d.lotN, serie: String(d.lotSerie) } : {};
-    const msg = Object.assign({}, c.msg, num ? { num: String(num).slice(0, 12) } : {}, auto ? { auto: true } : {}, lot);
+    const msg = Object.assign({}, c.msg, num ? { num: String(num).slice(0, 12) } : {}, auto ? { auto: true, k: d && d.regle && d.regle.cycle ? 'cycle' : 'baisse' } : {}, lot);
     const r = await avecActionPlein('baisse', msg, () => baisserPrixVinted(Object.assign({}, msg, { programme: true })));
     await journalCommande(msg, r);
     return r;
@@ -37929,6 +38051,17 @@ async function prixAttenteTickUn() {
       if (retP) sansRejet(publierRetour(retP, { origine: x.d.source === 'regle' ? 'auto' : x.d.source === 'panneau' ? 'clic' : 'app', uid: x.c.uid || '', cible: String((x.d.args && x.d.args.id) || ''), titre: x.d.num ? 'N°' + x.d.num : '' }), 'retour');
       await finirPrixAtt(x.id, moi, dPris, etat, Object.assign({ code: i.etat === 'attendre' ? 'reports' : i.code, raison: i.etat === 'attendre' ? RAISON_REFUS_PRIX_ATT.reports : i.raison, prixVu: i.prixVu == null ? null : i.prixVu }, retP ? retourAPlat(retP) : {}), null);
       issues.push(etat + (i.code ? ':' + i.code : ''));
+      // 13 déc. (traçable) : une baisse de la RÈGLE ou du CYCLE — faite sur Leboncoin / Vestiaire (Vinted : `journalCommande`),
+      //    ou refusée (plancher, prix changé, garde…) sur tout site — notée au journal de SON compte, avec sa raison.
+      if (x.d.source === 'regle') {
+        try {
+          const ju = x.c.site === 'vinted' ? String(x.c.uid || x.d.uidRegle || '') : String(x.d.uidRegle || '');
+          const kB = x.d.regle && x.d.regle.cycle ? 'cycle' : 'baisse';
+          const base = { k: kB, auto: true, num: x.d.num, de: Number(x.d.prixAvant) || undefined };
+          if (etat === 'fait' && x.c.site !== 'vinted') Promise.resolve(noterJournal(ju, 'baisse_prix', { ...base, vers: i.prixVu != null ? i.prixVu : Number(x.d.prix) })).catch(() => {});
+          else if (etat === 'refuse' || etat === 'incertain') Promise.resolve(noterJournal(ju, 'refus', { ...base, vers: Number(x.d.prix) || undefined, raison: String(i.code || etat).toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40) })).catch(() => {});
+        } catch (_) {}
+      }
       try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'prix', uid: x.c.uid || '' })).catch(() => {}); } catch (_) {}
     }
     try { await chrome.storage.local.set({ [PRIX_ATT_SUIVANT]: Date.now() + tirerEntre(25000, 90000) }); } catch (_) {}
@@ -39841,7 +39974,7 @@ async function masquerAilleursTickUn() {
     if (it.is_hidden === voulu) {
       if (voulu) await noterMasquee(id, { etat: 'masquee', relu: true, reluLe: t });
       else await noterMasquee(id, null);
-      await noterJournal(uid, voulu ? 'masquee' : 'demasquee', { a: id });
+      await noterJournal(uid, voulu ? 'masquee' : 'demasquee', { a: id, k: 'retirer', auto: true, num: r.num });
     } else await noterMasquee(id, { etat: 'ecart', reluLe: t });
   }
   const plan = masquerAFaire({ liste, dressing: dr, registre, uid, maintenant: t });
@@ -39860,7 +39993,7 @@ async function masquerAilleursTickUn() {
   // 3. LES GARDES : compte de l'onglet, pause, sécurité des comptes, discrétion (captcha), 45/h.
   const recu = {};
   const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu, sorte: 'masquer', rythme: true, secu: { sorte: 'autre', mode: 'auto' } });
-  if (stop) return { lu: true, attend: stop.code };
+  if (stop) { tracerArret(uid, 'retirer', stop); return { lu: true, attend: stop.code }; }
   const rendre = async () => { if (recu.at) await rendreActions(uid, recu.at, 1); };
   const fiche = (liste.items.find((e) => e && String(e.id) === id) || {});
   const r = await avecVinted(async () => {
@@ -39870,7 +40003,7 @@ async function masquerAilleursTickUn() {
     return await interfaceVinted(acc, 'masquer', { id, voulu: !!voulu });
   });
   if (!r || r.pasParti || pasParti(r)) { await rendre(); return { lu: true, attend: r && r.pause ? 'pause' : 'onglet' }; }
-  if (!r.ok) { noterDiag('masquer_refus_' + (r.status || 0)); await noterMasquee(id, { uid, etat: 'refuse', voulu, status: r.status || 0, at: Date.now() }); return { lu: true, refuse: id, status: r.status || 0 }; }
+  if (!r.ok) { noterDiag('masquer_refus_' + (r.status || 0)); try { Promise.resolve(noterJournal(uid, 'refus', { k: 'retirer', auto: true, a: id, num: fiche.num, raison: 'http_' + (Number(r.status) || 0) })).catch(() => {}); } catch (_) {} await noterMasquee(id, { uid, etat: 'refuse', voulu, status: r.status || 0, at: Date.now() }); return { lu: true, refuse: id, status: r.status || 0 }; }
   try { await noterMasqueVu(uid, id, !!voulu, 'vrm'); } catch (_) {}   // 5.428 : le geste de VRM (pas Vinted), même sans relecture
   const j = r.json && typeof r.json === 'object' ? r.json : {};
   const relu = j.item && typeof j.item === 'object' && typeof j.item.is_hidden === 'boolean' ? j.item.is_hidden : (typeof j.is_hidden === 'boolean' ? j.is_hidden : null);
@@ -39878,7 +40011,7 @@ async function masquerAilleursTickUn() {
   if (relu === voulu) {
     if (voulu) await noterMasquee(id, Object.assign(base, { etat: 'masquee', relu: true, reluLe: Date.now() }));
     else await noterMasquee(id, null);
-    await noterJournal(uid, voulu ? 'masquee' : 'demasquee', { a: id });
+    await noterJournal(uid, voulu ? 'masquee' : 'demasquee', { a: id, k: 'retirer', auto: true, num: base.num });
     logActivity(voulu ? `🙈 Annonce masquée sur Vinted : vendue ailleurs (N°${base.num || '?'}), relu` : `👁 Annonce remise en vue sur Vinted : la vente ailleurs est annulée (N°${base.num || '?'})`);
     return { lu: true, fait: id, voulu };
   }
@@ -40138,6 +40271,11 @@ async function retirerPartoutTickUn() {
       maj = Object.assign(reste, { etat: 'retiree' }, ratee ? { raison: ('reprise-' + maj.etat + (maj.raison ? ':' + maj.raison : '')).slice(0, 40), repriseRateeAt: Date.now() } : {});
     }
     await rpNoter({ [k]: maj === null ? null : Object.assign({}, base, maj) });
+    // 13 déc. (traçable) : la pause / la réactivation Leboncoin FAITE, ou refusée avec sa raison, au journal de CE compte.
+    try {
+      if (r && r.etape === 'fait') Promise.resolve(noterJournal('lbc:' + compte, quoi === 'pause' ? 'retiree' : 'demasquee', { k: 'retirer', auto: true, a: id, num: base.num })).catch(() => {});
+      else if (maj && (maj.etat === 'refuse' || maj.etat === 'pas-appris')) Promise.resolve(noterJournal('lbc:' + compte, 'refus', { k: 'retirer', auto: true, a: id, num: base.num, raison: String(maj.raison || maj.etat).toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40) })).catch(() => {});
+    } catch (_) {}
     if (r && r.etape === 'fait') logActivity(quoi === 'pause' ? `⏸ Annonce mise en pause sur Leboncoin : vendue ailleurs (N°${String(base.num || '?')})` : `▶️ Annonce réactivée sur Leboncoin : la vente ailleurs est annulée (N°${String(base.num || '?')})`);
     try { notifierApp({ type: 'maj', quoi: 'retraits' }); } catch (_) {}
     return { lu: true, fait: r && r.etape === 'fait' ? id : null, quoi, r };
@@ -40893,7 +41031,7 @@ async function genererBordereau(uid, tx, opts = {}) {
   if (ri && ri.incertain) { noterDiag('bordereau_interface_incertain'); return { ok: false, deja: false, status: 0, incertain: true, error: "Vinted n'a pas répondu clairement : regarde la vente sur Vinted (rien ne sera renvoyé avant 6 h)" }; }
   const r = ri || { status: 0, ok: false, json: null };
   logActivity(r.ok ? '📄 Bordereau généré' : `⚠️ Bordereau : Vinted a refusé (${r.status})`);
-  if (r.ok) await noterJournal(uid, 'bordereau', { x: tx, auto: opts.automatique === true });
+  if (r.ok) await noterJournal(uid, 'bordereau', { x: tx, auto: opts.automatique === true, ...(opts.automatique === true ? { k: 'av-bordereau' } : {}) });
   // ⚠️ ON MESURE LES ÉCHECS AU LIEU DE LES SUPPOSER (§5.24). Sans ça, « il y a
   // des messages d'erreur » ne peut mener qu'à des hypothèses : on ne sait ni
   // combien, ni ce que Vinted a répondu. Un échantillon de la réponse est gardé
@@ -44982,7 +45120,7 @@ async function envoyerRelance(uid, acc, l, source, confirmeC = null) {
 async function envoyerRelanceUne(uid, acc, l, source, cle, confirmeC = null) {
   // 5.432 (`gardeprix`) : la contre-offre de relance passe par la garde AVANT d'être notée (bloquée ⇒ elle reste à relancer).
   const gpL = await gardePrixEcriture({ sorte: 'offre', site: 'vinted', uid, id: String(l.item || ''), prixC: Number(l.prix), actuelC: await prixAnnonceVintedC(uid, l.item), mode: source === 'auto' ? 'auto' : 'main', confirmeC });
-  if (!gpL.ok) return { ok: false, code: gpL.code, garde: gpL.garde, raison: gpL.raison };
+  if (!gpL.ok) { if (source === 'auto') tracerArret(String(uid), 'relance', { code: gpL.code === 'garde-prix' || gpL.garde ? 'garde-prix' : gpL.code }); return { ok: false, code: gpL.code, garde: gpL.garde, raison: gpL.raison }; }
   if (!(await noterRelance(uid, cle))) return { ok: false, code: 'stockage', raison: 'La relance n’a pas pu être notée : rien n’est parti (jamais deux relances).' };
   let r = null;
   try { r = await executerPourAppCoeur({ uid: String(uid), method: 'POST', endpoint: `/api/v2/transactions/${l.tx}/offers`, conv: l.conv, itemId: String(l.item || ''), garde: gpL.ticket, ...(source === 'auto' ? { auto: true } : {}), body: { offer: { price: (l.prix / 100).toFixed(2), currency: 'EUR' } } }); } catch (_) { r = null; }
@@ -44990,7 +45128,8 @@ async function envoyerRelanceUne(uid, acc, l, source, cle, confirmeC = null) {
   // 5.529 : la sorte « offre » (15 / h) ne compte qu'une relance PARTIE (ou peut-être partie) — jamais un refus avant envoi.
   if (etat === 'confirme' || etat === 'incertain') { try { await noterGesteAuto(uid, 'offre'); } catch (_) {} }
   noterDiag('relance_offre_' + source + '_' + etat);
-  try { noterJournal(String(uid), 'relance_offre', { item: l.item, prix: l.prix / 100, etat }); } catch (_) {}
+  // 13 déc. : la relance FAITE (confirmée) au journal ; une relance automatique refusée y va avec sa raison (avant : rien n'entrait).
+  try { if (etat === 'confirme') noterJournal(String(uid), 'relance_offre', { a: l.item, x: l.tx, p: l.prix / 100, ...(source === 'auto' ? { k: 'relance', auto: true } : {}) }); else if (source === 'auto') noterJournal(String(uid), 'refus', { k: 'relance', auto: true, a: l.item, x: l.tx, p: l.prix / 100, raison: String(etat || 'refus') }); } catch (_) {}
   // 5.438 (choix 5) : le BILAN (la transaction de la relance = son identité) et UN message varié de SES versions, après l'offre.
   if (etat === 'confirme') {
     await noterBilanAuto(uid, { sorte: 'relance', tx: String(l.tx || ''), item: String(l.item || ''), prix: Number(l.prix), source, sansAchat: l.etatOffre === 'acceptee' });
@@ -45150,13 +45289,14 @@ async function agentNoter(uid, e) {
     if (i >= 0) l[i] = Object.assign({}, l[i], e); else l.push(e);
     m[String(uid)] = l.slice(-AGENT_MAX);
     await chrome.storage.local.set({ [AGENT_JOURNAL]: m });
-    try { noterJournal(String(uid), 'agent', { g: e.geste, r: e.raison, e: e.etat, essai: !!e.essai }); } catch (_) {}
+    // 13 déc. : seul un geste FAIT de l'agent entre au journal (`agentPasse`) ; ses décisions restent dans son carnet.
     return true;
   } catch (_) { return false; }
 }
 async function agentArreter(uid, raison) {
   try { const m = (await chrome.storage.local.get(AGENT_ETAT))[AGENT_ETAT] || {}; m[String(uid)] = { arrete: Date.now(), raison: String(raison || '').slice(0, 60) }; await chrome.storage.local.set({ [AGENT_ETAT]: m }); } catch (_) {}
   noterDiag('agent_arrete_' + String(raison || '').slice(0, 30));
+  tracerArretCode(String(uid), 'agent', raison === 'robot' ? 'captcha' : raison === 'pause' ? 'pause_vinted' : String(raison || 'frein'));   // 13 déc. : dit une fois
   logActivity(`⛔ Agent VRM arrêté sur ce compte : ${raison === 'robot' ? 'Vinted demande une vérification' : raison === 'pause' ? 'Vinted a demandé de ralentir' : raison === 'compte-bloque' ? 'compte bloqué' : 'un frein de Vinted'}. Rallume-le dans le panneau quand c'est réglé.`);
   // 5.565 (revue des notifications) : dans SA langue, au nom du compte (login lu ; sinon « Vinted »), avec la raison ; un toucher
   //    ouvre le panneau (`chrome.notifications.onClicked`). Avant : français, le même texte pour deux comptes, clic sans effet.
@@ -45291,6 +45431,12 @@ async function agentTick(uid) {
     const eg = r && r.ok === true && !r.data ? 'confirme' : etatGesteVinted(r);
     const etat = eg === 'confirme' ? 'fait' : eg === 'incertain' || (r && r.incertain) ? 'incertain' : 'refuse';
     await agentNoter(uid, { id: du.id, etat, finAt: Date.now() });
+    // 13 déc. (traçable) : le geste FAIT par l'agent, au journal du compte, avec la clé « agent » ; refusé ⇒ sa raison.
+    try {
+      const sA = du.geste === 'accepter' ? 'offre_acceptee' : du.geste === 'refuser' ? 'offre_refusee' : du.geste === 'contre' ? 'contre_offre' : 'reponse';
+      if (etat === 'fait') Promise.resolve(noterJournal(uid, sA, { k: 'agent', auto: true, a: du.item, x: du.tx, p: du.sorte === 'offre' ? du.offre : undefined, vers: du.geste === 'contre' ? du.prix : undefined })).catch(() => {});
+      else if (etat === 'refuse') Promise.resolve(noterJournal(uid, 'refus', { k: 'agent', auto: true, a: du.item, x: du.tx, raison: String((r && (r.code || r.status)) || 'refus').toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40) })).catch(() => {});
+    } catch (_) {}
     { const f2 = freinArret(r); if (f2) await agentArreter(uid, f2); }
     logActivity(`🤖 Agent VRM : ${du.geste === 'accepter' ? 'offre acceptée' : du.geste === 'contre' ? `contre-offre à ${rrEuros(du.prix)}` : du.geste === 'refuser' ? 'offre refusée' : 'réponse envoyée'} — ${etat === 'fait' ? 'fait' : etat === 'incertain' ? 'pas confirmé' : 'refusé'}.`);
     return etat === 'fait' ? 1 : 0;
@@ -51834,7 +51980,8 @@ async function repondreOffreVcInterface(msg, opts = {}) {
     if (!rep) { try { await noter('incertain'); } catch (_) {} noterDiag('vc_offre_ui_muet'); return { accepte: true, pasVu: true, raison: "Pas sûr : l'onglet Vestiaire n'a pas répondu — regarde l'offre sur Vestiaire avant de recommencer" }; }
     if (rep.confirme === true) {
       try { await noter('fait'); } catch (_) {}
-      await noterJournal('vc:' + ot.compte, geste === 'accepter' ? 'offre_acceptee' : geste === 'contre' ? 'contre_offre' : 'offre_refusee', geste === 'contre' ? { p: contreC / 100 } : {});
+      // 13 déc. : un geste du moteur automatique est noté par `oasJournal` (clé « offres ») — pas deux fois.
+      if (!auto) await noterJournal('vc:' + ot.compte, geste === 'accepter' ? 'offre_acceptee' : geste === 'contre' ? 'contre_offre' : 'offre_refusee', geste === 'contre' ? { p: contreC / 100 } : {});
       return Object.assign({ accepte: true, etape: 'fait', vu: true }, geste === 'contre' ? { apres: contreC / 100 } : {});
     }
     if (!rep.parti) { try { await noter(null); } catch (_) {} return await arret(rep); }
@@ -57144,9 +57291,12 @@ async function apresVenteTickUn() {
   const marquer = async (val) => { const m2 = (await lireMemoBleam()) || {}; const e = ((m2[uid] = m2[uid] || { init: t, tx: {} }).tx[a.tx] = Object.assign({}, (m2[uid].tx || {})[a.tx] || {})); e[a.sorte] = val; return poserMemoBleam(m2); };
   if (!(await marquer(t))) { if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); return { saute: 'stockage' }; }
   const r = a.sorte === 'stock' ? await stockAutoGeste(uid, a, R) : a.sorte === 'eval5' ? await evaluationGeste(uid, a, R) : await messageAcheteurGeste(uid, a, R);
+  if (r && !r.ok && r.code && AV_CLE[a.sorte]) tracerArret(uid, AV_CLE[a.sorte], { code: r.code });   // 13 déc. : l'arrêt dit une fois
   if (r && r.pasParti) { await marquer(undefined); if (a.sorte === 'relais') await relanceRetirer(uid, a.tx, 'relais', t); }   // rien n'est parti (onglet, pause, place) : il reviendra
   return Object.assign({ lu: true, sorte: a.sorte, tx: a.tx }, r || {});
 }
+// 13 déc. : chaque geste de l'après-vente porte la clé de SA rangée du panneau (`CLES_AUTO`).
+const AV_CLE = { vente: 'av-msgVente', finalise: 'av-msgFinalise', relais: 'av-msgRelais', evaluation: 'av-msgEvaluation', eval5: 'av-eval5', stock: 'stockauto' };
 async function compteDe(uid) {
   const accts = await getStoredAccounts({ ouNull: true });
   return Array.isArray(accts) ? accts.find((x) => String(x.vinted_user_id) === String(uid)) || null : null;
@@ -57169,7 +57319,7 @@ async function messageAcheteurGeste(uid, a, R) {
   if (r.incertain) return { ok: false, code: 'incertain' };   // peut-être parti : noté, JAMAIS renvoyé
   if (!r.ok) { if (!r.pause && refusRestreint(r)) await poserFreinRepub(uid, r); return { ok: false, status: r.status }; }
   await noterVarianteDerniere(uid, 'av_' + a.sorte, tx.n); await noterTexteRecent(uid, tx.texte);
-  await noterJournal(uid, 'message_acheteur', { x: a.tx, auto: true, v: tx.n });
+  await noterJournal(uid, 'message_acheteur', { k: AV_CLE[a.sorte], x: a.tx, auto: true, v: tx.n });
   logActivity(`💬 Message à l'acheteur (${a.sorte}) — vente ${a.tx}`);
   return { ok: true, variante: tx.n };
 }
@@ -57200,7 +57350,7 @@ async function evaluationGeste(uid, a, R) {
   if (r.incertain) return { ok: false, code: 'incertain' };   // peut-être partie : notée, JAMAIS renvoyée
   if (!r.ok) { if (!r.pause && refusRestreint(r)) await poserFreinRepub(uid, r); return { ok: false, status: r.status }; }
   await noterVarianteDerniere(uid, 'av_eval5', tx.n); await noterTexteRecent(uid, tx.texte);
-  await noterJournal(uid, 'evaluation', { x: a.tx, auto: true });
+  await noterJournal(uid, 'evaluation', { k: 'av-eval5', x: a.tx, auto: true });
   return { ok: true };
 }
 // STOCK AUTO : la paire vendue (identité : SON annonce ⇒ SA fiche ⇒ SON N°) a encore des exemplaires (quantité posée
@@ -57217,7 +57367,7 @@ async function stockAutoGeste(uid, a, R) {
   const n = Number(R.stockAuto.stock[num]);
   if (!(n >= 2)) return { ok: false, code: 'pas-de-stock' };
   const pl = plancherBaisse(fiche, m.vinted_buyprice_by_num);
-  const r = await executerCommande({ cmd: 'recreerVinted', uid: String(uid), id: a.item, confirme: true, dupliquer: true, methode: 'directe', total: 1, modifAuto: true, num: String(fiche.numero), ...(pl ? { plancher: pl.c / 100 } : {}) }).catch(() => null);
+  const r = await executerCommande({ cmd: 'recreerVinted', uid: String(uid), id: a.item, confirme: true, dupliquer: true, methode: 'directe', total: 1, modifAuto: true, k: 'stockauto', num: String(fiche.numero), ...(pl ? { plancher: pl.c / 100 } : {}) }).catch(() => null);
   if (!r || !r.accepte || !['fait', 'double', 'attente'].includes(r.etape)) return r && (r.code === 'vinted-pause' || r.code === 'onglet-vinted' || r.code === 'plafond') ? { pasParti: true, code: r.code } : { ok: false, code: (r && (r.code || r.etape)) || 'sans-reponse' };
   // La quantité − 1, dans SA ligne de réglages (comparer-et-échanger) ; 1 restant = la paire remise en ligne.
   await modifierLigneCas(REGLAGES_AUTO_ID, (d) => {
@@ -57226,7 +57376,7 @@ async function stockAutoGeste(uid, a, R) {
     s.stock = s.stock || {}; if (n - 1 >= 2) s.stock[num] = n - 1; else delete s.stock[num];
     return ligneAvecReglage(d, BLEAM_CLE, b, 'extension', Date.now());
   }).catch(() => false);
-  await noterJournal(uid, 'stock_auto', { a: a.item, x: a.tx, auto: true });
+  await noterJournal(uid, 'stock_auto', { k: 'stockauto', a: a.item, x: a.tx, auto: true, num: fiche.numero });
   logActivity(`📦 Stock auto : N° ${fiche.numero} remis en ligne (${n - 1} restant${n - 1 > 1 ? 's' : ''})`);
   return { ok: true, reste: n - 1 };
 }
@@ -57366,7 +57516,7 @@ async function cycleVieTickUn() {
     await noterFait();
     return { lu: true, action: 'baisse', id: String(x.it.id), prix: x.r.vouluC / 100 };
   }
-  const r = await executerCommande({ cmd: 'recreerVinted', uid, id: String(x.it.id), confirme: true, total: 1, modifAuto: true, ...(x.fiche && x.fiche.numero ? { num: String(x.fiche.numero) } : {}), ...(x.pl ? { plancher: x.pl.c / 100 } : {}) }).catch(() => null);
+  const r = await executerCommande({ cmd: 'recreerVinted', uid, id: String(x.it.id), confirme: true, total: 1, modifAuto: true, k: 'cycle', ...(x.fiche && x.fiche.numero ? { num: String(x.fiche.numero) } : {}), ...(x.pl ? { plancher: x.pl.c / 100 } : {}) }).catch(() => null);
   if (r && r.accepte && ['fait', 'double', 'attente'].includes(r.etape)) { await noterFait(); return { lu: true, action: 'republier', id: String(x.it.id) }; }
   return { lu: true, action: 'republier', pasParti: true, code: (r && (r.code || r.etape)) || 'sans-reponse' };
 }
@@ -58762,7 +58912,7 @@ async function apresVenteLbcTickUn() {
   const etat = r && r.accepte === true && r.etape === 'fait' ? 'fait' : r && r.accepte === true && r.etape === 'incertain' ? 'incertain' : attente ? null : 'refuse';
   const memo2 = (await pariteLire(PARITE_APRES, {})) || {}; const m2 = memo2[compte] && memo2[compte].faits ? memo2[compte] : m;
   if (etat === null) delete m2.faits[v.txId]; else m2.faits[v.txId] = { at: t, etat };
-  if (etat === 'fait') { m2.recents = [...(Array.isArray(m2.recents) ? m2.recents : []), empreinteMessage(texte)].slice(-3); noterJournal('lbc:' + compte, 'message_acheteur', { x: v.txId, auto: true }); logActivity(`💬 Leboncoin : message après la vente envoyé (vente ${v.txId})`); }
+  if (etat === 'fait') { m2.recents = [...(Array.isArray(m2.recents) ? m2.recents : []), empreinteMessage(texte)].slice(-3); noterJournal('lbc:' + compte, 'message_acheteur', { k: 'av-msgVente', x: v.txId, auto: true }); logActivity(`💬 Leboncoin : message après la vente envoyé (vente ${v.txId})`); }
   memo2[compte] = m2; await pariteEcrire({ [PARITE_APRES]: memo2 });
   return { lu: true, tx: v.txId, etat, r };
 }
@@ -58932,6 +59082,17 @@ async function oasJournal(e) {
   await oasPoser({ [OAS_JOURNAL]: garde });
   try { const nav = await idNavigateur(); if (nav) await supabaseUpsert('app_data', [{ id: 'oas_journal_' + nav, data: { v: 1, nav, ver: CODE_VERSION, at: new Date().toISOString(), e: garde } }], 'id'); } catch (_) {}
   try { notifierApp({ type: 'maj', quoi: 'offres-auto-sites' }); } catch (_) {}
+  // 13 déc. (« pas de second journal ») : le même geste entre aussi au journal « Ce que VRM a fait » du compte du site,
+  //    avec la clé « offres » ; écarté / pas parti ⇒ `refus` avec sa raison. Jamais bloquant.
+  try {
+    const ju = (e.site === 'leboncoin' ? 'lbc:' : e.site === 'vestiaire' ? 'vc:' : '') + String(e.compte || '');
+    const sJ = e.quoi === 'accepter' ? 'offre_acceptee' : e.quoi === 'refuser' ? 'offre_refusee' : e.quoi === 'contrer' ? 'contre_offre' : e.quoi === 'message' ? 'reponse' : '';
+    const prix = { ...(Number.isInteger(e.p) ? { p: e.p / 100 } : {}), ...(Number.isInteger(e.vers) ? { vers: e.vers / 100 } : {}) };
+    if (/^(lbc|vc):./.test(ju) && sJ) {
+      if (e.etat === 'fait') Promise.resolve(noterJournal(ju, sJ, { k: 'offres', auto: true, ...prix })).catch(() => {});
+      else if (e.etat === 'ecarte' || e.etat === 'pas-parti') Promise.resolve(noterJournal(ju, 'refus', { k: 'offres', auto: true, ...prix, raison: String(e.raison || e.etat).toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 40) })).catch(() => {});
+    }
+  } catch (_) {}
   return x;
 }
 // Ce que la page sait faire, appris de SON geste : { accepter, refuser, contrer, message } (vrai · faux).
