@@ -258,6 +258,9 @@
   html:root:root:root:root body .vrm-app-shell .vrm-main .n-colonnes-tb .n-groupe { margin-left: 8px !important; margin-right: 8px !important; }
   /* Mes comptes et les pages v4 : le groupe à 16 (22 ailleurs), donc au bord du titre */
   html:root:root:root:root body .vrm-app-shell .vrm-main .n-page-contenu > .n-groupe { margin-left: 16px !important; margin-right: 16px !important; }
+  /* Paramètres : comme Réglages sur iPad — le sommaire à gauche (340), le détail occupe TOUT le reste (avant : 620 px, 200 px vides à droite) */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] { grid-template-columns: 340px minmax(0, 1fr) !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu { max-width: none !important; }
   /* Paramètres */
   html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set > .vrm-set-tete { padding-top: 12px !important; }
 }
