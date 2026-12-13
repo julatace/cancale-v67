@@ -206,7 +206,7 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   dit(/export function CentreAide[\s\S]*?const \[ouvert, setOuvert\] = React\.useState\(null\);/.test(ae) && /const \[vue, setVue\] = React\.useState\(null\);/.test(ae), 'aucune feuille d’aide ouverte au départ');
   const emissions = [...app.matchAll(/dispatchEvent\(new CustomEvent\('vrm:aide'/g)].map((m) => app.slice(Math.max(0, m.index - 400), m.index));
   dit(emissions.length >= 1 && emissions.every((av) => /onClick=\{\(\)=>\{[^}]*$/.test(av.replace(/\n/g, ' '))), '`vrm:aide` n’est émis que sur un clic');
-  dit(/prefers-reduced-motion: reduce\)'\)\.matches/.test(anim) && /if \(!anim \|\| immobile \|\| pause\) return undefined;/.test(anim) && /@media \(prefers-reduced-motion: reduce\)[^}]*\.vrm-aa-doigt/.test(css), '« réduire les animations » : rien ne bouge');
+  dit(/const reduit = \(\) => \{ try \{ return (!!\()?true/.test(anim) && /if \(!anim \|\| immobile \|\| pause\) return undefined;/.test(anim) && !/@keyframes|animation\s*:\s*(?!none)|transition\s*:\s*(?!none)/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), '« réduire les animations » : rien ne bouge');
   dit(/aria-label=\{pause \? 'Relancer l’animation' : 'Mettre l’animation en pause'\}/.test(anim), 'l’animation se met en pause');
 
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (_) {}

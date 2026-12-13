@@ -238,7 +238,7 @@ const lireSt = (f) => f.store.vrmFavorisCarte || {};
     const code = src.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
     dit(/attachShadow\(\{\s*mode:\s*'closed'\s*\}\)/.test(code), 'shadow root FERMÉE');
     dit(!/dispatchEvent|isTrusted|\.click\(\)|new (Mouse|Keyboard|Pointer|Input)Event/.test(code), 'aucune saisie simulée (dispatchEvent, isTrusted, .click(), new …Event)');
-    dit(/prefers-reduced-motion/.test(code), 'suit « réduire les animations »');
+    dit(!/@keyframes|\.animate\s*\(\s*\[|(?<![-\w])(animation|transition)\s*:\s*(?!none)[^;}'"`]*\d(m?s)\b/.test(code), 'aucune animation (13 déc., plus aucune animation)');
     // (4 déc., 5.542 — Julien : « le flou moche », « le panneau bleu horrible autour ») le voile est NOIR et presque opaque, sans
     // aucun flou ni bleu : la page derrière ne se devine plus. Avant : « flou + repli opaque » (blur 14 px, repli bleu-nuit).
     const voile = (/\.voile \{[^}]*\}/.exec(code) || [''])[0];

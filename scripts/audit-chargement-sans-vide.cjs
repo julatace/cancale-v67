@@ -51,8 +51,8 @@ const m = html.match(/<div class="vrm-boot-sq" data-boot-squelette=""[^>]*>([\s\
 dit(!!m && /aria-hidden="true"/.test(m[0]), 'H1 index.html porte le squelette de la coque (`data-boot-squelette`, aria-hidden)');
 dit(!!m && !/[A-Za-zÀ-ÿ0-9]/.test(m[0].replace(/<[^>]+>/g, '')), 'H2 le squelette est MUET : aucun texte, aucun chiffre (rien n’est inventé)');
 const css = (html.match(/<style>([\s\S]*?)<\/style>/g) || []).join('\n');
-dit(/:not\(\[data-apercu\]\)\s*>\s*\.vrm-boot-sq\{display:block\}/.test(css) && /prefers-reduced-motion: reduce\)\{ \.vrm-boot-sq i\{animation:none/.test(css),
-  'H3 caché sous une copie peinte (`data-apercu`), immobile sous « réduire les animations »');
+dit(/:not\(\[data-apercu\]\)\s*>\s*\.vrm-boot-sq\{display:block\}/.test(css) && /\.vrm-boot-sq i\{background-image:none\}/.test(css) && !/vrmBootReflet|\.vrm-boot-sq i\{[^}]*animation:(?!none)/.test(css),
+  'H3 caché sous une copie peinte (`data-apercu`), immobile toujours (13 déc., plus aucune animation)');
 
 // ── S : la règle de l'écran de démarrage, exécutée avec un faux DOM ──
 (async () => {

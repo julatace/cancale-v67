@@ -111,7 +111,7 @@ function juger(x) {
   dit(/IntersectionObserver/.test(P) && /SIMULATIONS_ACCUEIL\s*&&\s*new IntersectionObserver/.test(P), 'V8 l’approche des simulations n’est même pas guettée quand elles sont éteintes');
   dit(/data-mouvement=\{MOUVEMENT_ACCUEIL\s*\?\s*'oui'\s*:\s*'non'\}/.test(P) && /moinsSysteme\s*\|\|\s*!MOUVEMENT_ACCUEIL/.test(P), 'V8 la page pose data-mouvement et se comporte, éteinte, comme sous « Réduire les animations »');
   const C = sansCom(x.css);
-  dit(/\.av\[data-mouvement="non"\] \*[^{]*\{animation:none!important\}/.test(C) && /\.av\[data-mouvement="non"\] \.av-reveil\{opacity:1!important/.test(C), 'V8 la feuille coupe toute animation et toute apparition quand data-mouvement vaut « non »');
+  dit(!/@keyframes|animation\s*:\s*(?!none)|transition\s*:\s*(?!none)/.test(C.replace(/\/\*[\s\S]*?\*\//g, '')) && /\.av\[data-mouvement="non"\] \.av-reveil\{opacity:1!important/.test(C), 'V8 aucune animation dans la feuille (13 déc.) ; les apparitions sont posées d’emblée quand data-mouvement vaut « non »');
   // (7 déc., accueil-design) Le curseur avant/après est retiré de la page : la règle vaut pour tout curseur RENDU.
   const avecCurseur = /<AccueilAvant\b/.test(P);
   dit(!avecCurseur || /useMoinsDeMouvement\(\)\s*\|\|\s*!MOUVEMENT_ACCUEIL/.test(sansCom(x.avant)), 'V8 le curseur avant/après (s’il est rendu) ne glisse pas seul quand le mouvement est éteint', avecCurseur ? 'rendu' : 'retiré de la page');

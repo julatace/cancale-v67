@@ -295,7 +295,7 @@ const garde = (x, k, v) => {
     const sans = (f) => fs.readFileSync(path.join(R, f), 'utf8').replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
     const page = sans('src/RelierBoite.jsx') + sans('src/relierBoite.js');
     dit(!/\bfetch\s*\(|requeteJson|XMLHttpRequest|sendBeacon|['"`]\/api\//.test(page.replace(/^import[^\n]*$/gm, '')), '« Relier ma boîte » n’appelle AUCUNE route : rien d’envoyé à personne');
-    dit(/prefers-reduced-motion/.test(fs.readFileSync(path.join(R, 'src/boite-emails.css'), 'utf8')) && /prefers-reduced-motion/.test(page), 'mouvement réduit respecté (CSS figée, lecture auto coupée)');
+    dit(!/@keyframes|animation\s*:\s*(?!none)|transition\s*:\s*(?!none)/.test(fs.readFileSync(path.join(R, 'src/boite-emails.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')), 'aucune animation (13 déc., CSS figée)');
     const ecran = sans('src/BoiteEmails.jsx');
     dit(!/dangerouslySetInnerHTML|innerHTML/.test(ecran + page), 'aucun HTML injecté : le corps est du texte');
   }

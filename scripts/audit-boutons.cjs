@@ -45,7 +45,7 @@ dit(/min-height:/.test(R), 'ils ont une hauteur plancher');
 // ⚠️ celui-là a cassé deux écrans : il ne doit pas revenir.
 dit(!/display:\s*inline-flex/.test(R), 'la règle ne force PAS `display: inline-flex`',
   /display:\s*inline-flex/.test(R) ? 'le rail de navigation se recentre et « Coût d\'achat » s\'aplatit' : '');
-dit(/transition:/.test(R), 'ils répondent au clic (transition)');
+dit(!/transition:\s*(?!none)/.test(R), 'aucune transition (13 déc., plus aucune animation : l’état appuyé s’affiche d’un coup)');
 
 // l'échelle de rayons : plus de 2/3/4 px éparpillés dans le fichier
 const restes = (APP.match(/borderRadius:[2-4]\b/g) || []).length;
