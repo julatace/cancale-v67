@@ -1643,6 +1643,8 @@ function nettoyerRelaisSuivi(r) {
           const pe = periodeEstimeeSuivi(j); if (pe) msg.periode = pe;
           if (quoi === 'escrow') { const o = (j.shipment && typeof j.shipment === 'object' && !Array.isArray(j.shipment)) ? j.shipment : j;
             if (/^\d{1,20}$/.test(String(o.receiver_id == null ? '' : o.receiver_id))) msg.receveur = String(o.receiver_id);
+            // 5.644 (13 déc.) l'EXPÉDITEUR aussi : le fond reconnaît une VENTE du compte de l'onglet (son point d'arrivée).
+            if (/^\d{1,20}$/.test(String(o.sender_id == null ? '' : o.sender_id))) msg.expediteur = String(o.sender_id);
             if (o.carrier && typeof o.carrier === 'object' && typeof o.carrier.name === 'string') msg.transp = o.carrier.name.slice(0, 60); } }
         post(msg);
       }).catch(() => {});
