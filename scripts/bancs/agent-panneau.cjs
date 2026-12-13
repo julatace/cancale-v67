@@ -265,6 +265,7 @@ async function apercuFond(m) {
       await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ag-tableau]'); if (r) r.scrollIntoView({ block: 'start' }); }); await t.pg.waitForTimeout(200);
       await cap(t.pg, N('3-agent-tableau'));
       // ── B : (13 déc., apercu-annuler) l'APERÇU EXACT de la baisse par règle, juste avant l'interrupteur (éteinte) ──
+      await clic(t.pg, '[data-par-retour]'); await t.pg.waitForTimeout(300); await clic(t.pg, '.side6 [data-onglet-b="parametres"]'); await t.pg.waitForTimeout(400);
       await clic(t.pg, '[data-auto-groupe="baisse"]'); await t.pg.waitForTimeout(400);
       await clic(t.pg, '[data-auto-choix="baisse"]'); await t.pg.waitForTimeout(900);
       e = await lire5(t.pg, '[data-baisse-apercu]');
@@ -278,6 +279,8 @@ async function apercuFond(m) {
       dit(!e.petits.length && !e.debord, `${T} B4 — cibles ≥ 44 px, rien ne déborde`, e.petits.join(' · '));
       await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-baisse-apercu]'); if (r) r.scrollIntoView({ block: 'center' }); }); await t.pg.waitForTimeout(200);
       await cap(t.pg, N('3b-baisse-apercu'));
+      await clic(t.pg, '[data-par-retour]'); await t.pg.waitForTimeout(300); await clic(t.pg, '.side6 [data-onglet-b="parametres"]'); await t.pg.waitForTimeout(400);
+      await clic(t.pg, '[data-auto-groupe="offres"]'); await t.pg.waitForTimeout(400);
       // ── R : À relancer ──
       await clic(t.pg, '[data-auto-choix="relance"]'); await t.pg.waitForTimeout(600);
       e = await lire5(t.pg, '[data-bm-detail="relance"]');

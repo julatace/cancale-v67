@@ -1319,6 +1319,9 @@ function vrmVerifVisible(sel) {
   .msg6 { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 6px 0; border: .5px solid var(--n-trait); border-radius: 12px; color: var(--n-encre); }
   .msg6 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .apercu6 { font: 600 17px/22px -apple-system, Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--n-encre); }
+  /* 13 déc. (`apercubaisse`) : l'aperçu de la baisse, une ligne par annonce, en texte courant (pas en titre). */
+  .apercu6.ab6 { margin: 4px 0 0; padding: 0 0 0 18px; font: 400 15px/21px -apple-system, Inter, system-ui, sans-serif; }
+  .apercu6.ab6 li { overflow-wrap: anywhere; }
   .pied6 { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; border-top: .5px solid var(--n-trait); }
   .pied6 .vu-plein { flex: none !important; width: auto !important; min-width: 140px; min-height: 44px; padding: 0 22px; border-radius: 12px; }
   .pied6 .vu-lien { white-space: nowrap; }

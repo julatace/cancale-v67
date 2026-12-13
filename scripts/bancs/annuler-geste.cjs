@@ -94,8 +94,10 @@ const lire = (pg) => pg.evaluate(({ I1, I2, I3 }) => {
       console.log(`\n── ${nom}`);
       semer();
       const ctx = await contexte(nav, { mobile, clair }); const pg = await ctx.newPage();
-      const errs = []; pg.on('pageerror', (e) => errs.push(String(e.message || e)));
+      const errs = []; pg.on('pageerror', (e) => errs.push(String((e && e.stack) || e.message || e).slice(0, 900))); const cons = []; pg.on('console', (m) => { if (m.type() === 'error') cons.push(m.text().slice(0, 700)); });
       const t = Date.now();
+      // (le Mon compte de main tombe si la route « aidant » répond sans `liens` — corrigé par la PR #2056 ; ici, sa vraie forme)
+      await pg.route('**/api/compte?mode=aidant*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, liens: [] }) }));
       await pg.route('**/api/compte?mode=journal*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, pasLu: [], nonJournalise: [], evenements: evenements(t) }) }));
       try {
         await pg.goto('https://vrm.center/?tab=settings&vue=compte', { waitUntil: 'domcontentloaded' });
@@ -105,7 +107,7 @@ const lire = (pg) => pg.evaluate(({ I1, I2, I3 }) => {
         // la porte : la présence de l'ordinateur allumé est relue ; attendre que le bouton soit « ok »
         const s = await attendreQue(pg, ({ I1 }) => { const e = document.querySelector(`[data-annuler-bouton="${I1}"]`); return e && e.getAttribute('data-agir') === 'ok' ? true : null; }, { I1 }, 40000);
         const v = await lire(pg);
-        if (!v) { dit(false, `${nom} « Ce que VRM a fait » rendu`, 'journal absent'); await photo(pg, nom + '-ko'); continue; }
+        if (!v) { dit(false, `${nom} « Ce que VRM a fait » rendu`, 'journal absent ' + errs.join(' || ') + ' // ' + cons.filter((x) => /length|Error/.test(x)).slice(0, 3).join(' || ')); await photo(pg, nom + '-ko'); continue; }
         dit(s && v.b1 && v.b1.agir === 'ok', `B1 ${nom} baisse 60 → 54 € faite : « Annuler », la porte dit oui`, JSON.stringify(v));
         dit(v.b2 && v.b2.agir === 'ok', `B2 ${nom} masquée par VRM : « Annuler » (remise en vue)`, JSON.stringify(v.b2));
         dit(!v.b3 && v.bouge, `B3 ${nom} baisse suivie d’une modification : « Le prix a bougé depuis, rien fait. », aucun bouton`, JSON.stringify(v));
