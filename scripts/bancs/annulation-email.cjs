@@ -8,7 +8,7 @@
 //   A1 e-mail d'annulation PLUS RÉCENT que la liste ⇒ la case « Annulées » compte 1, aucun bordereau à imprimer ;
 //   A2 témoin : sans la ligne, Annulées 0 et « Imprimer 1 bordereau » ;
 //   A3 e-mail PLUS VIEUX que la liste relue (qui la dit active) ⇒ la liste gagne : Annulées 0, 1 bordereau.
-//  Réglages : `BANC_PORT` (9787 par défaut), `LARGEURS=390`, `THEMES=sombre`, `SHOTS=<dossier>` (captures à REGARDER).
+//  Réglages : `BANC_PORT` (9787 par défaut), `BANC_DIST` (un autre dist/), `LARGEURS=390`, `THEMES=sombre`, `SHOTS=<dossier>` (captures à REGARDER).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 process.env.BANC_PORT = process.env.BANC_PORT || '9787';
