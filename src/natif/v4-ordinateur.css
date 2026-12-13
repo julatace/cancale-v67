@@ -214,3 +214,51 @@
   html:root:root:root:root body .vrm-app-shell .av3-tri.n-v3-pilule > select { background: transparent !important; }
 }
 }
+
+/* ── (13 déc., Julien : « reprends toute l'application… tout doit être parfait, minimaliste, sobre, comme sur l'iPhone ») LE TITRE
+   DE CHAQUE ÉCRAN AU MÊME ENDROIT à l'ordinateur. Mesuré avant : x de 272 à 304, y de 16 à 66 selon l'écran (sept familles de
+   têtes, chacune ses marges). Maintenant : le grand titre commence à 32 px de la colonne (x = colonne + 32) et à 28 px du haut ;
+   la cloche (`.vrm-barre-haut`) est à droite, sur la ligne du titre, sur TOUS les écrans ; la barre de titre vide (52 px) d'Annonces,
+   Ventes, Automatismes n'existe plus. Banc : titres-ordi. ── */
+@layer vrm-v3 {
+@media (min-width: 760px) {
+  html:root:root:root:root body .vrm-app-shell .vrm-main { position: relative !important; }
+  /* la barre de titre du téléphone, vide à l'ordinateur */
+  html:root:root:root:root body .vrm-app-shell .vrm-main.n-coque-ecran:has(> h1.n-grand-titre) > .n-barre-titre { display: none !important; }
+  /* la cloche (et ses ronds) : en haut à droite, centrée sur la ligne du titre (titre 28 + 41/2 ≈ 48 ; rond 44 ⇒ 26) */
+  html:root:root:root:root:root body .vrm-app-shell .vrm-main > .vrm-barre-haut,
+  html:root:root:root:root:root body .vrm-app-shell .vrm-main .n-coque-ecran > .vrm-barre-haut {
+    position: absolute !important; top: 26px !important; right: 32px !important; left: auto !important; z-index: 5 !important;
+    margin: 0 !important; padding: 0 !important; width: auto !important; min-height: 0 !important; height: 44px !important;
+    background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  /* Annonces, Ventes, Automatismes (grand titre natif) */
+  html:root:root:root:root body .vrm-app-shell .vrm-main.n-coque-ecran > h1.n-grand-titre { margin-top: 0 !important; padding-top: 14px !important; padding-left: 0 !important; margin-left: 0 !important; }
+  /* Aujourd'hui */
+  html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="journee"] .n-tb-tete { padding-top: 2px !important; padding-left: 16px !important; }
+  /* Messages, E-mails (tête v2) : comme Achats */
+  html:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="messages"], [data-ecran="cat_msg"]) .v2-tete-tache { padding-top: 14px !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="messages"], [data-ecran="cat_msg"]) .v2-tete-tache > .v2-titre-ligne { margin-left: -16px !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="emails"] .v2-tete-tache { padding-top: 12px !important; }
+  /* Argent */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-finance-page.vrm-fu-ecran { padding-top: 4px !important; padding-left: 0 !important; }
+  /* Stock */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-ms-stock.sr-hote { padding-top: 3px !important; padding-left: 0 !important; }
+  /* Brancher VRM, Mes comptes, État des actions, Communauté… (page natif) */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-page-contenu > h1.n-grand-titre { padding-top: 10px !important; padding-left: 16px !important; }
+  /* Le CONTENU au même bord que le titre : les pages natives posent 16 px (`--n-marge`) devant chaque bloc, les autres écrans rien.
+     Leur conteneur recule de 16 px (la variable sert aussi DANS les cartes : on ne la touche pas). */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-page-contenu { margin-left: -16px !important; margin-right: -16px !important; }
+  /* Communauté (tête « vrm-market-heading », titre 26 px) : le grand titre v4 au même endroit ; la carte sous lui, à la même marge */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-market-heading { padding: 14px 0 0 !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-market-heading > h1 { font: 700 34px/41px var(--n-police) !important; letter-spacing: -.8px !important; margin: 0 !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main section.vrm-communaute { margin-left: 0 !important; padding-left: 0 !important; }
+  /* les puces des sites (Tous les sites · Vinted) : au bord, comme le titre */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-fsc-colle > .n-fsc, html:root:root:root:root body .vrm-app-shell .vrm-main .n-fsc-colle .n-fsc { padding-left: 0 !important; }
+  /* Aujourd'hui : « 1 alerte » et « Ce matin » de la même largeur que la carte du chiffre au-dessus (8 px de moins de chaque côté avant) */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-colonnes-tb .n-groupe { margin-left: 8px !important; margin-right: 8px !important; }
+  /* Mes comptes et les pages v4 : le groupe à 16 (22 ailleurs), donc au bord du titre */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-page-contenu > .n-groupe { margin-left: 16px !important; margin-right: 16px !important; }
+  /* Paramètres */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set > .vrm-set-tete { padding-top: 12px !important; }
+}
+}
