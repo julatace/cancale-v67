@@ -16,6 +16,7 @@
 //  Captures dans CAPTURE_DIR (hors dépôt). `BANC_SEUL=390-sombre` pour une seule combinaison.
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 const path = require('path'), http = require('http'), fs = require('fs'), os = require('os');
+require('./_garde-reseau.cjs');   // la garde réseau, posée par le banc lui-même (audit-garde-bancs G1)
 let chromium;
 try { ({ chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'))); }
 catch (_) { ({ chromium } = require('playwright')); }

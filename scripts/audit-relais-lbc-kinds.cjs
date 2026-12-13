@@ -60,6 +60,8 @@ const exemple = {
   // 5.586 (9 déc., avatarsites) : la photo de profil du compte de l'onglet (identifiant et adresse inventés).
   lbcavatar: { uuid: 'aaaa1111-0000-4000-8000-000000000001', url: 'https://img.leboncoin.fr/api/v1/tenants/exemple/avatar.jpg', moi: 'aaaa1111-0000-4000-8000-000000000001' },
   lbcconvtx: { conv: 'a1b2c3d4-0000', item: '1000000001', tx: ['7777777'], moi: 'aaaa1111-0000-4000-8000-000000000001' },
+  // 5.643 (13 déc., lbc-boite) : la liste de la messagerie (conversations inventées).
+  lbcboite: { convs: [{ conv: 'a1b2c3d4-0001', at: 1765620000000, nonLu: true, apercu: 'Bonjour', item: '1000000002', titre: 'Article exemple', partenaire: '' }], moi: 'aaaa1111-0000-4000-8000-000000000001' },
 };
 
 let ecoute = null; const envois = [];
