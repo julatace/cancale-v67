@@ -24,6 +24,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
   },
+  'apercu-baisse': {
+    en: ['See price drops before switching on', 'No. 12 · €60 → €54 from 15 Dec.'],
+    es: ['Ver las bajadas antes de activar', 'N.º 12 · 60 € → 54 € desde el 15 dic.'],
+    it: ['Vedi i ribassi prima di attivare', 'N. 12 · 60 € → 54 € dal 15 dic.'],
+    de: ['Senkungen vor dem Einschalten sehen', 'Nr. 12 · 60 € → 54 € ab 15. Dez.'],
+  },
+  'annuler-geste': {
+    en: ['Undo a price drop or a hide', 'From “What VRM did”.'],
+    es: ['Deshacer una bajada o una ocultación', 'Desde «Lo que hizo VRM».'],
+    it: ['Annulla un ribasso o un occultamento', 'Da «Cosa ha fatto VRM».'],
+    de: ['Senkung oder Ausblenden rückgängig machen', 'Aus „Was VRM getan hat“.'],
+  },
   'ile-retour': {
     en: ['Island pop-ups are back', 'Slim, rounded, in your theme colours.'],
     es: ['Vuelven los avisos en isla', 'Finos, redondeados, con los colores de tu tema.'],
