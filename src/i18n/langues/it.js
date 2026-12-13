@@ -254,6 +254,7 @@ import ecran_loupe_num from './it/loupeNum.js';   // (26 nov.) « Tout sur le N�
 import ecran_banque_factures from './it/banque.js';   // (28 nov., lot banque-factures)
 import ecran_parcours_recherche from './it/parcoursRecherche.js';   // (29 nov., lot parcours-recherche)
 import ecran_baisse_prop from './it/baisseProp.js';   // (1er déc., lot baisse-notif)
+import ecran_apercu_annuler from './it/apercuAnnuler.js';   // (13 déc., apercu-annuler)
 import ecran_avis_recus from './it/avisRecus.js';   // (1er déc., lot avis-recus)
 import ecran_parite_app from './it/parite.js';   // (4 déc.) Leboncoin et Vestiaire comme Vinted
 import ecran_espace_demo from './it/espaceDemo.js';   // (5 déc.) l'espace démo du propriétaire
@@ -2773,6 +2774,7 @@ export default {
   ...ecran_accueil_points,
   ...ecran_garde_fraicheur,
   ...ecran_baisse_prop,
+  ...ecran_apercu_annuler,
   ...ecran_avis_recus,
   ...ecran_tableau_entreprise,
   ...ecran_admin_tout,
