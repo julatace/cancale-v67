@@ -275,3 +275,36 @@
     margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: inherit !important; text-align: start !important; font: inherit !important; cursor: pointer !important; }
 }
 }
+
+@layer vrm-v3 {
+/* (dans la couche vrm-v3 : une règle `!important` d'une couche passe AVANT une règle hors couche) */
+/* ── (13 déc., Julien : « sur ordi c'est de la merde », « je veux que tout soit minimaliste ») « Liste » à l'ordinateur : les cases en
+   rangées de tableau (AchatsV3.jsx `RangeeTableau`). Une colonne pleine largeur, une ligne d'en-tête grise par groupe, des rangées de
+   56 px séparées d'un filet, AUCUN cadre ni pastille ; le gris pour ce qui est second. ── */
+html:root:root body .vrm-main .av3-colonnes.av3-colonnes-liste { display: block !important; }
+.av3-tt { display: flex; flex-direction: column; margin: 0 0 18px; border-radius: 14px; background: var(--n-carte); overflow: hidden; }
+.av3-tt-tete, .av3-tt-rangee { display: grid; grid-template-columns: minmax(0, 3fr) 92px minmax(0, 1.6fr) minmax(0, 1.6fr) 84px minmax(0, 1.1fr); align-items: center; column-gap: 16px; padding: 0 16px; }
+.av3-tt-tete { min-height: 36px; font-size: 12px; font-weight: 500; color: var(--n-encre-2); border-bottom: .5px solid var(--n-trait); }
+.av3-tt-rangee { all: unset; box-sizing: border-box; cursor: pointer; }
+/* (une règle globale de bouton posait 30 px de haut et ses marges : celle-ci la passe) */
+html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-template-columns: minmax(0, 3fr) 92px minmax(0, 1.6fr) minmax(0, 1.6fr) 84px minmax(0, 1.1fr) !important;
+  align-items: center !important; column-gap: 16px !important; padding: 10px 16px !important; margin: 0 !important; min-height: 64px !important; height: auto !important; width: 100% !important;
+  font-size: 14px !important; font-weight: 400 !important; text-align: left !important; color: var(--n-encre) !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; }
+.av3-tt-rangee + .av3-tt-rangee { box-shadow: inset 0 .5px 0 var(--n-trait); }
+.av3-tt-rangee:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; border-radius: 10px; }
+@media (hover: hover) and (pointer: fine) { html:root:root body .av3-tt .av3-tt-rangee:hover { background: var(--n-carte-2) !important; } }
+.av3-tt-c { min-width: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av3-tt-photo { flex: none; width: 40px; height: 40px; border-radius: 9px; overflow: hidden; display: grid; place-items: center; background: var(--n-carte-2); }
+.av3-tt-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.av3-tt-photo .av3-sans-photo { transform: scale(.8); }
+.av3-tt-texte { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.av3-tt-texte > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.av3-tt-titre { font-weight: 600; }
+.av3-tt-sous { font-size: 12.5px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.av3-tt-prix { font-weight: 600; font-variant-numeric: tabular-nums; justify-content: flex-end; }
+.av3-tt-tete .av3-tt-prix { justify-content: flex-end; }
+.av3-tt-date, .av3-tt-etat { color: var(--n-encre-2); }
+.av3-tt-point .n-v4-relais-ic { flex: none; color: var(--n-encre-2); }
+.av3-tt-point .n-v4-relais-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1279px) { .av3-tt-tete, html:root:root body .av3-tt .av3-tt-rangee { grid-template-columns: minmax(0, 3fr) 84px minmax(0, 1.5fr) minmax(0, 1.4fr) 72px !important; } .av3-tt-etat { display: none !important; } }
+}

@@ -21,7 +21,8 @@ import React from 'react';
 import { arriveePrevue } from '../../relaisPrevision.js';   // (9 déc., v4 10) « Arrivent demain » : l'arrivée LUE seulement
 import { tr, date as dateLangue } from '../../i18n/index.js';
 import { Pilule, PiluleMenu, IconeV3, ListeGroupee, LigneListe, LigneAlerte, Compteurs, Tuiles, Tuile } from '../v3.jsx';
-import { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, sorteRetour } from '../../achats/troisEtats.js';   // (10 déc.) les cases
+import { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, sorteRetour } from '../../achats/troisEtats.js';
+import { rangeesAchats } from '../../achats/vitrineRetraits.js';   // (13 déc.) « Photos · Liste » à l'ordinateur   // (10 déc.) les cases
 import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
 import './achats-v3.css';
@@ -135,6 +136,37 @@ function RangeeCode({ c, l, Photo, nomTransp, onOuvrir, ordi = false, retirer = 
   );
 }
 
+// ── (13 déc., Julien : « sur ordi c'est de la merde », « c'est brouillon ») « LISTE » À L'ORDINATEUR : les MÊMES achats que les
+// photos, en rangées de tableau alignées sous UNE ligne d'en-tête — photo · article (compte dessous) · prix payé · transporteur (logo) ·
+// n° de suivi · point relais d'arrivée · date · état. Une case vide reste VIDE (ni « — » ni « Pas encore dit ») : rien à lire, rien
+// d'écrit. Toute la rangée se touche (la fiche de l'achat), comme au téléphone.
+const COLS_TABLEAU = [['article', 'ventes.article'], ['prix', 'nr.paye'], ['transp', 'ventes.transporteur'], ['point', 'av.pointRelais'], ['date', 'ak.col.commande'], ['etat', 'stock.statut']];
+function EnteteTableau() {
+  return <div className="av3-tt-tete" role="row" data-av-tt-tete="">{COLS_TABLEAU.map(([c, k]) => <span key={c} role="columnheader" className={'av3-tt-c av3-tt-' + c}>{tr(k)}</span>)}</div>;
+}
+function RangeeTableau({ t, Photo, onToucher }) {
+  const l = t.ligne || null;
+  const trOk = l && l.transporteur && !l.transporteur.raison && l.transporteur.nom ? l.transporteur : null;
+  const point = l ? ((l.point && l.point.nom) || (l.arrivee && l.arrivee.nom) || '') : '';
+  const suivi = l && l.suivi && l.suivi.n ? String(l.suivi.n) : '';
+  const sousArt = [t.compte, t.site && t.site !== 'vinted' ? nomPlateforme(t.site) : ''].filter(Boolean).join(' · ');
+  const contenu = <>
+    <span role="cell" className="av3-tt-c av3-tt-article">
+      <span className="av3-tt-photo">{t.photo && Photo ? Photo(t.photo) : <SansPhoto/>}</span>
+      <span className="av3-tt-texte"><span className="av3-tt-titre">{t.titre ? titreTaille(t.titre, t.taille) : tr('av.sansTitre')}</span>{sousArt ? <span className="av3-tt-sous">{sousArt}</span> : null}</span>
+    </span>
+    <span role="cell" className="av3-tt-c av3-tt-prix">{t.prix || ''}</span>
+    <span role="cell" className="av3-tt-c av3-tt-transp" data-av-transport={trOk ? (trOk.cle || '') : ''}>{trOk ? <>{trOk.cle ? <LogoTransporteur cle={trOk.cle} taille={18}/> : null}<span className="av3-tt-texte"><span>{trOk.nom}</span>{suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span></> : suivi ? <span className="av3-tt-sous" data-av-suivi="">{suivi}</span> : null}</span>
+    <span role="cell" className="av3-tt-c av3-tt-point" data-av-relais={point ? '' : undefined}>{point ? <><PointRelaisIc/><span className="n-v4-relais-nom">{point}</span></> : null}</span>
+    <span role="cell" className="av3-tt-c av3-tt-date">{jourMs(t.t)}</span>
+    <span role="cell" className="av3-tt-c av3-tt-etat">{t.etat || ''}</span>
+  </>;
+  const attrs = { 'data-av-tuile': t.cle, 'data-av-cat': t.cat, 'data-av-tuile-site': t.site || 'vinted', 'data-av-tuile-compte': t.compteCle || '', 'data-av-tt-rangee': '' };
+  return onToucher
+    ? <button type="button" role="row" className="av3-tt-rangee" onClick={onToucher} aria-label={[t.titre, t.prix, t.etat].filter(Boolean).join(' · ')} {...attrs}>{contenu}</button>
+    : <div role="row" className="av3-tt-rangee" {...attrs}>{contenu}</div>;
+}
+
 // « Photos · Liste » à l'ordinateur : la capsule au bout de la rangée des plateformes (posée par la coque).
 export { VueAchatsCapsule } from './VueAchatsCapsule.jsx';
 
@@ -154,6 +186,9 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const [vue, setVue] = React.useState(lireCaseAchats);
   const [voir, setVoir] = React.useState(PAR_PAGE);
   const [verifOuvert, setVerifOuvert] = React.useState(false);
+  const [rangees, setRangees] = React.useState(rangeesAchats);
+  React.useEffect(() => { const f = () => setRangees(rangeesAchats()); window.addEventListener('vrm:achats-rangees', f); return () => window.removeEventListener('vrm:achats-rangees', f); }, []);
+  const enTableau = ordi && rangees === 'liste';
   const choisir = (v) => { setVue(v); setVoir(PAR_PAGE); ecrireCaseAchats(v); };
   // Retoucher l'onglet Achats (SON geste) ramène à « En cours », comme les autres onglets reviennent en haut.
   React.useEffect(() => {
@@ -185,11 +220,16 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   const retRenvoyer = retHors.filter((t) => t.ligne && sorteRetour(t.ligne) === 'renvoyer'), retLitiges = retHors.filter((t) => t.ligne && sorteRetour(t.ligne) === 'litige');
   const retAutres = retHors.filter((t) => !retRenvoyer.includes(t) && !retLitiges.includes(t));
 
-  const liste = (l, cle, v4 = false) => (l.length ? (
+  const liste = (l, cle, v4 = false) => (l.length ? (enTableau ? (
+    <div className="av3-tt" role="table" data-av3-liste={cle} data-av-grille={String(l.length)}>
+      <EnteteTableau/>
+      {l.slice(0, voir).map((t) => <RangeeTableau key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)}/>)}
+    </div>
+  ) : (
     <ListeGroupee attrs={{ 'data-av3-liste': cle, 'data-av-grille': String(l.length) }}>
       {l.slice(0, voir).map((t) => <RangeeAchat key={t.cle} t={t} Photo={Photo} onToucher={toucher(t)} v4={v4}/>)}
     </ListeGroupee>
-  ) : null);
+  )) : null);
   const plus = (n) => (n > voir ? <div className="av3-plus"><Pilule onClick={() => setVoir((v) => v + PAR_PAGE)} attrs={{ 'data-av-plus': '' }}>{tr('av.voirPlus', { n: Math.min(PAR_PAGE, n - voir) })}</Pilule></div> : null);
   // Aucun achat du tout : la carte « Aucun achat pour l'instant » au-dessus (Comptabilite.jsx `data-achats-vide="aucun"`, la même
   // condition, `aucunAchat`) le dit déjà — la case ne le redit pas.
@@ -283,20 +323,20 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
       </div>
     ) : null;
     return (
-      <section className="av3 av3-ordi" {...attrsSection}>
+      <section className="av3 av3-ordi" {...attrsSection} data-av-rangees={rangees}>
         <div className="av3-outils av3-outils-ordi" data-av3-outils="">
           <Compteurs libelle={tr('av3.etapes')} valeur={vue} onChange={choisir} ligne className="av3-compteurs"
             options={CASES_ACHATS.map((cle) => ({ cle, libelle: LIB[cle], n: casesN[cle], attrs: attrsCase(cle) }))}/>
           {recherche}
           <PiluleMenu libelle={libTri[tri] || libTri.recent} valeur={tri} options={optionsTri} onChoisir={setTri} className="av3-tri" attrs={{ 'data-av-tri': tri }}/>
         </div>
-        <div className="av3-colonnes">
+        {enTableau ? <div className="av3-colonnes av3-colonnes-liste"><div className="av3-gauche">{contenu}</div></div> : <div className="av3-colonnes">
           <div className="av3-gauche">{contenu}</div>
           <aside className="av3-droite">
             {pointsCarte}
             {rembourses}
           </aside>
-        </div>
+        </div>}
       </section>
     );
   }

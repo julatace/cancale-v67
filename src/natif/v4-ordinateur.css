@@ -172,3 +172,11 @@
   html:root:root:not([data-theme="dark"]) body .n-contour .n-fsc-v { opacity: .8 !important; }
   html:root:root:not([data-theme="dark"]) body .n-fsc .n-ad-puce .n-ad-puce-n { opacity: .85 !important; }   /* le nombre d’une puce de site, même raison (4,32:1 ⇒ ≥ 4,5:1) */
 }
+
+/* ── (13 déc., Julien, captures d'Achats à l'ordinateur : « j'ai honte », « c'est brouillon ») À L'ORDINATEUR, RIEN NE SE COLLE
+   AU DÉFILEMENT : la rangée des sites (`.n-fsc-colle`) et la barre d'outils d'un tableau (`.n-tt-colle`) collaient à ~70 px du haut
+   (la barre de titre, elle, ne colle pas ici) ; le contenu passait AU-DESSUS d'elles et à leurs côtés (des moitiés de rangées entre
+   deux bandes). Elles défilent avec la page ; le téléphone garde ses barres collées (v3.css). Banc : achats-ordi-propre. ── */
+@media (min-width: 760px) {
+  html:root:root body .vrm-main :is(.n-fsc-colle, .n-tt-colle, .n-vn-colle) { position: static !important; top: auto !important; box-shadow: none !important; }
+}
