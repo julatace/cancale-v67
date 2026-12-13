@@ -52,5 +52,8 @@ Toutes les autres tournures de cette famille restent ce qu'elles étaient (« a 
 ## Preuves
 - `scripts/audit-annulation-email.cjs` (EXÉCUTE la vraie route sur des e-mails inventés, fetch simulé à la forme
   PostgREST) : 33 verts ; rouge sur origin/main (16 rouges) ; `--prouve` : 10/10 mutations attrapées.
-- `scripts/bancs/annulation-email.cjs` : Ventes à 390 px sombre — annulée (ton « annule », aucun bordereau),
-  témoin sans e-mail (à envoyer), e-mail plus vieux que la liste (la liste gagne).
+- `scripts/bancs/annulation-email.cjs` : Ventes à 390 px sombre — annulée (case « Annulées » 1, aucun bordereau),
+  témoin sans e-mail (à envoyer), e-mail plus vieux que la liste (la liste gagne). Rouge (A1) sur le dist/ d'origin/main
+  (`BANC_DIST`) ; CI part 3.
+- `audit-statuts-langues` : son motif accepte les arguments ajoutés à `payloadStatutFr` (règle inchangée).
+- `audit-preuve-vente` exécute `lirePreuvesVenteVinted` SEUL : la lecture des annulations y est gardée par `typeof`.
