@@ -194,7 +194,13 @@ function lecteurAnnoncesApp(ligne, ids) {
   const lg = /const _lireLigneMoissonSeule = [\s\S]*?\nconst lireMoissonGroupee = [\s\S]*?\n\};\n/.exec(F.app);
   const flg = path.join(racine, 'src', 'lectureGroupee.js');
   const groupee = lg && fs.existsSync(flg) ? fs.readFileSync(flg, 'utf8').replace(/^export /gm, '') + '\n' + lg[0] : '';
-  const moisson = (sm ? sm[0] : '') + (lcm ? lcm[0] : '') + groupee;
+  // 11 déc. (urgence ventes, 5.611) : `ligneCommandes` ramène le statut au français (`payloadStatutFr`, règle de
+  // src/statutVinted.js). Sans elles le lecteur levait et l'écran rendait [] (§6.3) : les VRAIES fonctions sont chargées
+  // (absentes d'un code d'avant : rien à charger).
+  const psf = /function payloadStatutFr\(p\) \{[\s\S]*?\n\}\n/.exec(F.app);
+  const fsv = path.join(racine, 'src', 'statutVinted.js');
+  const statutsFr = psf && fs.existsSync(fsv) ? fs.readFileSync(fsv, 'utf8').replace(/^export \{[^}]*\};?\s*$/m, '').replace(/^export /gm, '') + '\n' + psf[0] : '';
+  const moisson = (sm ? sm[0] : '') + (lcm ? lcm[0] : '') + statutsFr + groupee;
   // 8 déc. (fix-ventes-glisser) : `_harvestSeen` s'écrit par `poserHarvestSeen` (qui fait monter versionMemoire, audit-cle-verifier).
   // La VRAIE fonction est chargée, `toucherMemoire` en témoin (absente d'un code d'avant : rien à charger).
   const phs = /const poserHarvestSeen = [^\n]*\n/.exec(F.app);

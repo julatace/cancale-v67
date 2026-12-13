@@ -4,6 +4,7 @@ import { centimes } from './beneficePaire.js';
 import { emballagesAvecCout, CLE_EMBALLAGES } from './emballages.js';   // (10 nov., lot L)
 import './styles-calculette-emballages.css';
 import './styles-cout-vente.css';
+import { tr } from './i18n/index.js';
 
 // ════════════════════════════════════════════════════════════════════════════
 //  LE COÛT RÉEL D'UNE VENTE, EN UNE BARRE (lot BA, 10 nov.) — et la VALEUR DU
@@ -59,7 +60,7 @@ export function SaisieEmballage({ onSaisir, types: typesDonnes = null }) {
   };
   return (
     <form className="vrm-cv-champ" onSubmit={(ev) => { ev.preventDefault(); valider(); }}>
-      <input autoFocus data-cv-emballage-champ="" inputMode="decimal" enterKeyHint="done" aria-label="Coût d’emballage de cette vente" aria-invalid={err || undefined}
+      <input autoFocus data-cv-emballage-champ="" inputMode="decimal" enterKeyHint="done" aria-label={tr('td.coutEmballageVente')} aria-invalid={err || undefined}
         value={txt} placeholder="0,80" onChange={(e) => { setTxt(e.target.value); setErr(false); }}
         onKeyDown={(e) => { if (e.key === 'Escape') { setEdit(false); setTxt(''); setErr(false); } }}/>
       <span aria-hidden="true">€</span>
@@ -75,7 +76,7 @@ export function ValeurStockCarte({ v, onSaisir = null, mots = null }) {
   const t = texteValeurStock(v, { partiel: !!(v && v.partiel), ...(mots ? { mot: mots.nom, mots: mots.noms } : {}) });
   const pct = v && v.n ? Math.round((v.nPrix / v.n) * 100) : 0;
   return (
-    <section className="vrm-cv-stock" aria-label="Valeur du stock" data-valeur-stock={v ? (v.centimes == null ? 'passu' : String(v.centimes)) : 'jamais'}
+    <section className="vrm-cv-stock" aria-label={tr('ars.pm.valeur')} data-valeur-stock={v ? (v.centimes == null ? 'passu' : String(v.centimes)) : 'jamais'}
       data-valeur-stock-n={v ? v.n : undefined} data-valeur-stock-sans={v ? v.nSans : undefined} data-valeur-stock-au-moins={t.auMoins ? '1' : '0'}>
       <div className="vrm-cv-stock-tete">Valeur du stock</div>
       <div className="vrm-cv-stock-montant">{t.auMoins ? <span className="vrm-cv-stock-borne">au moins </span> : null}<b>{t.montant}</b></div>

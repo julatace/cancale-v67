@@ -40,7 +40,7 @@ export default {
 
   "at.fermer": "Close",
   "at.annuler": "Cancel",
-  "at.raison.numeroEcrit": "You number your pairs yourself: VRM doesn’t give a No. Create this listing on Vinted with your own No.",
+  "at.raison.numeroEcrit": "You number your items yourself: VRM doesn’t give a No. Create this listing on Vinted with your own No.",
   "at.raison.numeros": "Your numbers aren’t loaded yet: try again in a moment.",
   "at.bouton": "In another size",
   "at.titre": "In another size",

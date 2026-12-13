@@ -56,7 +56,9 @@ const authConfirmFromLink = async (raw, email) => {
   const txt = String(raw || '').trim();
   if (!txt) return { ok: false, error: tr('cx.lien.vide') };
   let q = null, typeFragment='';
-  if (/^\d{6}$/.test(txt)) q = new URLSearchParams({ token: txt, type: 'signup' });  // code à 6 chiffres collé tel quel
+  // (7 déc., fix-mails-cycle) Le code de l'e-mail s'écrit souvent « 123 456 » ou « 123-456 » : chiffres seuls d'abord.
+  const chiffres = /^[\d\s-]+$/.test(txt) ? txt.replace(/\D/g, '') : '';
+  if (/^\d{6}$/.test(chiffres)) q = new URLSearchParams({ token: chiffres, type: 'signup' });  // code à 6 chiffres
   else {
     try { const u=new URL(txt);q=u.searchParams;typeFragment=new URLSearchParams(u.hash.slice(1)).get('type')||''; }
     catch (_) { const i = txt.indexOf('?'); if (i >= 0) q = new URLSearchParams(txt.slice(i + 1)); }
@@ -304,7 +306,7 @@ function PorteMfa({ session }) {
   return (
     <div data-porte-mfa={etat} data-mfa-passu={passu ? '1' : '0'} style={{minHeight:'100vh',background:C.bg,display:'flex',alignItems:'center',justifyContent:'center',padding:'24px 20px'}}>
       <div style={{width:'100%',maxWidth:380}}>
-        <div style={{textAlign:'center',marginBottom:22}}><VrmLogo size={64}/></div>
+        <div style={{textAlign:'center',marginBottom:22}}><VrmLogo size={64} style={{margin:'0 auto',color:C.text}}/></div>
         <form onSubmit={envoyer} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'20px 18px',boxShadow:C.shadow||'none'}}>
           {etat === 'verifier' ? (<>
             <div style={{fontSize:17,fontWeight:700,color:C.text,letterSpacing:-0.4,marginBottom:6}}>{passu ? tr('cx.mfa.impossible') : tr('cx.mfa.enCours')}</div>
@@ -657,7 +659,7 @@ function AuthScreen() {
         </figure>
         <div className="vrm-cx-haut">
           <a href="/" className="vrm-cx-logo" aria-label={tr('auth.logoAccueil')}>
-            <img src="/vrm-logo-v5-192.png" alt="" width="36" height="36"/><b>VRM</b>
+            <VrmLogo size={44}/>
           </a>
           {/* Retour vers la page d'accueil publique (main.jsx l'affiche à qui n'a
               pas de session) : sans lui, l'écran de connexion est un cul-de-sac. */}
@@ -797,7 +799,8 @@ function AuthScreen() {
                   {tr('auth.lienConnexion')}
                 </button>
               </div>
-              <details className="vrm-cx-aide-confirmation">
+              {/* (7 déc., fix-mails-cycle) Ouvert : l'e-mail dit « à saisir dans VRM », le champ se voit sans chercher. */}
+              <details className="vrm-cx-aide-confirmation" open>
                 <summary>{tr('auth.lienAide.q')}</summary>
               <div style={{marginTop:8,fontSize:12,color:C.muted,lineHeight:1.5}}>
                 {/* « il renvoie vers une adresse de test » : vrai le 5 octobre (Site URL
@@ -826,9 +829,11 @@ function AuthScreen() {
               un nouvel e-mail (et la voie « coller ») quand un lien a échoué. */}
           {/* L'attente ne porte que sur ce qui ENVOIE un email (inscription, lien de
               mot de passe) — jamais sur « Se connecter ». */}
+          {/* (12 déc., premier-contact — revue externe) Le plein v4 (blanc la nuit, encre le jour, src/natif/v4.css), plus l'ardoise
+              pâle #C9D6E3 ; éteint = la plaque grise et son texte gris, jamais un plein délavé. */}
           {(()=>{ const bloque = busy || attendCaptcha || (enAttenteEmail && (mode==='up'||mode==='reset')); return (
-          <button type="submit" data-auth-valider="" disabled={bloque} style={{width:'100%',border:'none',background:C.accent,color:C.onAccent||'#fff',
-            borderRadius:999,padding:'13px',fontSize:15,fontWeight:600,cursor:bloque?'default':'pointer',opacity:bloque?0.6:1,fontFamily:'inherit'}}>
+          <button type="submit" data-auth-valider="" disabled={bloque} style={{width:'100%',border:'none',background:bloque?`var(--n-v3-plaque, ${C.card2||C.border})`:`var(--n-v3-actif, ${C.text})`,color:bloque?`var(--n-v3-gris, ${C.muted})`:`var(--n-v3-sur-actif, ${C.bg})`,
+            borderRadius:999,padding:'13px',minHeight:50,fontSize:15,fontWeight:600,cursor:bloque?'default':'pointer',fontFamily:'inherit'}}>
             {busy ? (fournisseurEnCours?tr('auth.bouton.ouverture'):mode==='up'?tr('auth.bouton.creation'):mode==='reset'?tr('auth.bouton.envoiLien'):mode==='newpw'?tr('auth.bouton.enregistrement'):tr('auth.bouton.connexion')) : (enAttenteEmail && mode==='reset' && resetEnvoye) ? tr('auth.renvoyerDans', { s: resteAttente }) : (enAttenteEmail && (mode==='up'||mode==='reset')) ? tr('auth.reessaieDans', { s: resteAttente }) : attendCaptcha ? (captcha.statut==='erreur' ? tr('auth.captcha.indisponible') : captcha.statut==='interactif' ? tr('auth.captcha.coche') : tr('auth.captcha.enCours')) : mode==='up' ? tr('auth.bouton.creer') : mode==='reset' ? (resetEnvoye ? tr('auth.bouton.renvoyer') : tr('auth.bouton.envoyerLien')) : mode==='newpw' ? tr('commun.enregistrer') : tr('auth.titre.in')}
           </button>);})()}
           {/* (15 nov., lot site-public) Google / Discord SOUS le formulaire, après un « ou » : l'e-mail et le
@@ -892,7 +897,8 @@ function AuthScreen() {
           <summary style={{cursor:'pointer',fontSize:15,fontWeight:600,color:C.accentTexte||C.accent,minHeight:44,display:'flex',alignItems:'center',justifyContent:'center'}}>{tr('confort.qr.ouvrir')}</summary>
           <QrOrdinateur onSession={(j)=>{ writeSession(sessionFrom(j)); }}/>
         </details>}
-        {(mode==='in'||mode==='up') && !__lier && <div className="vrm-cx-exemple" data-cx-exemple="">
+        {/* (12 déc., premier-contact) Seulement à la CONNEXION : sur l'inscription, « Pas encore de compte ? » contredisait le formulaire. */}
+        {mode==='in' && !__lier && <div className="vrm-cx-exemple" data-cx-exemple="">
           <p>{tr('auth.exemple.note')}</p>
           <a href="/?exemple" data-cx-exemple-entrer="">{tr('auth.exemple')}</a>
         </div>}

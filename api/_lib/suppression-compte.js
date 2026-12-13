@@ -207,7 +207,7 @@ export function mailSuppression({ fait = [], contact = '', motif = 'demande', ma
   const refait = L === 'fr' ? null : faitDansLaLangue({ etapes, abonnement, langue: L });
   const { texte, html } = gabaritMail({
     visuel: 'securite',   // (1er déc. soir, direction C) l'écran de l'app qui parle de ce sujet
-    titre: T('supp.sujet'),
+    titre: T('supp.sujet'), surtitre: T('g.st.compte'),
     preentete: T('supp.apercu'),
     paras: [motif === 'depart' ? T('supp.depart') : motif === 'differee' ? T('supp.differee') : T('supp.demande')],
     liste: (refait || fait).slice(0, 12),

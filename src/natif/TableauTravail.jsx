@@ -81,7 +81,26 @@ function Deroulant({ ouvert, onFermer, libelle, droite = false, large = false, h
     document.addEventListener('pointerdown', dehors, true); document.addEventListener('keydown', echap, true);
     const premier = ref.current && ref.current.querySelector('input, button');
     if (premier) { try { premier.focus({ preventScroll: true }); } catch (_) {} }
-    return () => { document.removeEventListener('pointerdown', dehors, true); document.removeEventListener('keydown', echap, true); };
+    // (12 déc., lot accessibilite) Le menu fermé par un CHOIX : le focus, qui était dans le menu, tombait sur <body> (WCAG 2.4.3,
+    // mesuré : Annonces → « Ancienneté » → « À republier » au clavier). Il revient au bouton qui l'a ouvert ; si l'écran a changé de
+    // vue et que ce bouton n'existe plus, au même bouton de la nouvelle vue, sinon au titre de l'écran. Fermé par un clic ailleurs,
+    // le focus reste où il est allé.
+    const ouvreur = ref.current && ref.current.parentElement && ref.current.parentElement.querySelector('button');
+    const cle = ouvreur && ouvreur.getAttribute('data-tt-ouvre');
+    return () => {
+      document.removeEventListener('pointerdown', dehors, true); document.removeEventListener('keydown', echap, true);
+      setTimeout(() => {
+        const ici = document.activeElement;
+        if (ici && ici !== document.body) return;
+        const memes = cle ? [...document.querySelectorAll('[data-tt-ouvre]')].filter((x) => x.getAttribute('data-tt-ouvre') === cle && x.getClientRects().length) : [];
+        const zone = document.getElementById('vrm-contenu');
+        const titre = zone ? [...zone.querySelectorAll('h1, h2')].find((x) => x.getClientRects().length && x.textContent.trim()) : null;
+        const cible = ouvreur && ouvreur.isConnected && ouvreur.getClientRects().length ? ouvreur : memes[0] || titre || zone;
+        if (!cible) return;
+        if (cible === titre || cible === zone) { if (!cible.hasAttribute('tabindex')) cible.setAttribute('tabindex', '-1'); }
+        try { cible.focus({ preventScroll: true }); } catch (_) {}
+      }, 0);
+    };
   }, [ouvert, onFermer]);
   if (!ouvert) return null;
   return <div ref={ref} className="n-tt-pop" data-tt-droite={droite ? '1' : undefined} data-tt-large={large ? '1' : undefined} data-tt-haut={haut ? '1' : undefined} role="dialog" aria-label={libelle} {...(attrs || {})}>{children}</div>;
@@ -155,7 +174,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   vide = '', videRecherche = '', pasSu = '', grille = true, Icon = null, attrs = null, enfants = null, outilsPlus = null, groupe = null, avantOutils = null, ligneChoisie = '', cases = true, coches = null, onCocher = null, iconeVide = 'search', actionPasSu = null, carteGrille = null, carteCorps = 0,
   menusPlus = [], directesMax = 3, directesPossibles = false, videVisibles = false, menuTri = false, apresOutils = null, carteTel = null, menuStatut = true,
   recherche: rechercheVue = undefined, onRecherche = null, triVue = undefined, onTriVue = null, statutsVue = undefined, onStatutsVue = null,
-  actionsSurCoches = false, statutsPilules = false }) {
+  actionsSurCoches = false, statutsPilules = false, actionsPlus = null }) {
+  // (8 déc., prix mini à l'ordinateur) `actionsPlus({ fermer, Choix })` : un bloc posé EN TÊTE du menu « Choisir une action » (une chose à faire : vue sans défiler)
+  // (l'écran en donne le contenu ; `Choix` = la même rangée de menu ; `fermer` referme le menu).
   // (7 déc., tableaux-de-bord, maquettes « style Vintex ») `statutsPilules` : à l'ordinateur, le filtre Statut est une rangée de PILULES
   // à compteurs (« Non traitées 2 · Traitées 3 · Tous 7 ») au lieu du menu ; un choix à la fois, les MÊMES compteurs (lignes montrées).
   // (7 déc., tableaux-de-bord — Julien : « même en termes de design, fais comme Vintex ») `actionsSurCoches` : les cases sont celles de
@@ -380,6 +401,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   // ── le contenu des menus (le même à l'ordinateur et dans la feuille du téléphone) ─────────────────────────────────
   const corpsActions = (
     <div className="n-tt-pop-liste" role="menu" aria-label={tr('tableau.choisirAction')}>
+      {actionsPlus && !surCoches ? actionsPlus({ fermer: () => setMenu(''), Choix: ChoixMenu }) : null}
       {actions.map((x) => { const n = x.pour ? liste.filter((l) => !l.grise && x.pour(l)).length : null;
         if (surCoches) { const j = jugerPour(x); const nC = j.c.length;
           return <ChoixMenu key={x.cle} choisi={false} libelle={nC ? x.libelle + ' · ' + nC : x.libelle} indisponible={!j.ok} raison={j.ok ? '' : j.raison}

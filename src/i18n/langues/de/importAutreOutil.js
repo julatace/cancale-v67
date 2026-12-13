@@ -12,4 +12,15 @@ export default {
   "imps.neufs": {"one": "{n} mit neuer Nummer", "other": "{n} mit neuer Nummer"},
   "imps.neufsToast1": "Nr. {n}: auf deinem Artikel notieren",
   "imps.neufsToast": "Nr. {de} bis {a}: auf deinen Artikeln notieren",
+  // (11 déc., accueil-vendeurs)
+  "imps.colle.ouvrir": "Aus meiner Tabelle einfügen",
+  "imps.colle.lib": "Füge deine Zeilen samt Spaltenköpfen ein",
+  "imps.colle.exemple": "Nr.\tTitel\tMarke\tGröße\tEinkaufspreis\n12\tAir Max 90\tNike\t42\t35",
+  "imps.colle.lire": "Vorschau ansehen",
+  "imps.colle.vide": "Nötig sind die Kopfzeile und mindestens eine Zeile.",
+  "imps.colle.nom": "Eingefügte Zeilen",
+  "imps.fait": {"one": "{n} Zeile importiert", "other": "{n} Zeilen importiert"},
+  "imps.fait.annuler": "Rückgängig",
+  "imps.fait.retirer": {"one": "{n} Zeile entfernen", "other": "Die {n} Zeilen entfernen"},
+  "imps.photos": "Fotos: die der Anzeige, sobald verknüpft.",
 };

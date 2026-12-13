@@ -8,7 +8,7 @@
 import React from 'react';
 import { lignesFraicheur } from './fraicheurComptes.js';
 import { nomPlateforme } from './plateformes.js';
-import { SELECT_APPAREILS, PREFIXE_APPAREIL, ACTIF_MS, lireAppareils, pannesCapture } from '../api/_lib/garde-capture.js';
+import { SELECT_APPAREILS, PREFIXE_APPAREIL, ACTIF_MS, lireAppareils, pannesCapture, pannesLectureDe } from '../api/_lib/garde-capture.js';
 import { SUPABASE_URL, sbAuth, lireTout, lireCapturesDetail, fetchVintedAccounts, useComptesAutresSites, EXT_ATTENDUE, load } from './App.jsx';
 import { lireEtatsComptes } from './etatsComptesLecture.js';
 
@@ -74,6 +74,8 @@ export function useEtatCapture({ complet = false, actif = true } = {}) {
     if (autresPrets) for (const p of ['leboncoin', 'vestiaire', 'ebay']) { if (autres[p] === null) passu.push(nomPlateforme(p)); else tous.push(...autres[p]); }
     const pannes = base.appareils ? (pannesCapture({ comptes: tous.map((c) => ({ ...c, ecarte: !!(c.masque || c.banni || c.delie || c.nonIdentifie) })), appareils: base.appareils, attendue: EXT_ATTENDUE, maintenant }) || []) : [];
     const lignes = lignesFraicheur(tous, { maintenant, dans: 'dans le navigateur où est l’extension VRM' });
-    return { etat: { ...base, pannes, lignes, passu, comptesPrets: !lireComptes || (base.vinted !== undefined && (!complet || autresPrets)), maintenant }, relire };
+    // (11 déc., ext. 5.613 `autodiag`) Les lectures essentielles qu'une extension signale en panne répétée (code, chemin).
+    const pannesLecture = pannesLectureDe(base.appareils || [], maintenant);
+    return { etat: { ...base, pannes, pannesLecture, lignes, passu, comptesPrets: !lireComptes || (base.vinted !== undefined && (!complet || autresPrets)), maintenant }, relire };
   }, [base, autres, lireComptes, complet, relire]);
 }

@@ -115,7 +115,9 @@ async function controles() {
   const apres = somme(V.ventesFaites({ vinted: [{ ...finalisee, status: 'Retour initié' }, autre] }));
   const apresRemb = V.ventesFaites({ vinted: [{ ...finalisee, status: 'Remboursement effectué', transaction_user_status: 'failed' }, autre] });
   dit(avant === 100 && apres === 40 && somme(apresRemb) === 40 && apresRemb.lignes.every((l) => l.eur > 0), `vendu 100 € ⇒ 40 € après le retour, jamais une ligne négative (${avant} ⇒ ${apres})`);
-  const vers = { '23000000017': ISO(15), '23100000001': ISO(15) };
+  // (11 déc., litige sans retour) Une vente réellement retournée n'a jamais d'argent versé : seule l'autre vente a une date de
+  // versement. Un versement prouvé en face d'un « Retour initié » la refait vendue (litige clos sans retour, scripts/audit-litige-sans-retour.cjs).
+  const vers = { '23100000001': ISO(15) };
   const dec = V.ventesDeclarables({ vinted: [{ ...finalisee, status: 'Retour initié' }, autre], versements: vers });
   dit(somme(dec) === 40 && !dec.lignes.some((l) => /23000000017/.test(l.id)), `CA déclaré : la vente retournée n’y est pas (${somme(dec)} €)`);
 

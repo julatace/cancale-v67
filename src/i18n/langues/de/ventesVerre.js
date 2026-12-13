@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Paket verfolgen",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Verkäufe",
+  "vn.perime": "Verkäufe seit {date} nicht neu gelesen",
+  "vn.perime.n": "Verkäufe von {n} Konten seit {date} nicht neu gelesen",
+  "vn.perime.titre": "Deine Verkäufe sind nicht aktuell",
+  "vn.perime.pourquoi": "Öffne deine Verkäufe auf Vinted mit aktiver Erweiterung: VRM liest sie neu und diese Zeile verschwindet.",
   "vn.detail": "Verkauf",
   "vn.numAttente": "Nr. ausstehend",
   "vn.b.depose": "Abgegeben",
@@ -113,7 +117,7 @@ export default {
   "vn.g.relier": "Verkauf für dieses Etikett wählen",
   "vn.g.poserNum": "Nr. setzen",
   "vn.numAPoser": "Nr. setzen",   // (7 déc.) une vente à envoyer sans N° : le geste
-  "vn.numAPoserPourquoi": "Vinted hat die Anzeige dieses Verkaufs noch nicht geliefert: VRM weiß nicht, welches Paar rausgeht. Setze seine Nr. (die auf dem Karton) vor dem Versand – wähle den Verkauf des Etiketts oder schreibe die Nr. Nie aus dem Titel geraten.",
+  "vn.numAPoserPourquoi": "Vinted hat die Anzeige dieses Verkaufs noch nicht geliefert: VRM weiß nicht, welcher Artikel rausgeht. Setze seine Nr. (die auf dem Karton) vor dem Versand – wähle den Verkauf des Etiketts oder schreibe die Nr. Nie aus dem Titel geraten.",
   "vn.g.fiche": "Details zum Artikel",
   "vn.g.masquer": "Dieses Paket ausblenden",
   "vn.g.lien.etiquette-ebay": "eBay-Versandetikett",
@@ -161,4 +165,8 @@ export default {
   "vn.aVerifier.point": "Frist zu prüfen",
   "vn.aVerifier.n": {"one": "{n} zu prüfen", "other": "{n} zu prüfen"},
   "vn.aVerifier.pourquoi": "Der Punkt: Frist nicht gelesen. VRM schätzt sie auf Verkauf + 7 Tage, und dieser Tag ist vorbei. Keine Verspätung: prüfe das echte Datum auf der Seite.",
+  // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
+  "bc.imprime": "gedruckt",
+  "bc.sans.attente": "Wartet",
+  "bc.sans.ebay": "Bei eBay",
 };

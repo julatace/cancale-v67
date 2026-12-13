@@ -32,6 +32,8 @@ import { avoirPiece } from './facture-pro.js';
 import { deposerConvAuto, convAutoAllume } from './facture-conversation.js';
 import { creerLien } from './facture-lien.js';
 import { classifyOrderStatus } from './ventes-regle.js';
+// (7 déc., fix-mails-cycle) L'abonnement du vendeur, la même RPC que toutes les routes (`vrm_acces_pour`).
+import { accesVendeur } from './abonnement.js';
 import { ordreDuJour, creneauPassage } from './cron-lots.js';
 
 export const MAX_PAR_VENDEUR = 5;
@@ -72,11 +74,21 @@ async function ecrireJournal(owner, lu, maj) {
 // Un vendeur. Rend { fait, envoyees, refusees, pause, raison? }.
 // (11 déc., lot factures-pro-11dec) `seulement` : les n° de transaction à traiter TOUT DE SUITE (l'e-mail de vente vient
 // d'arriver : api/email-inbound.js) — les MÊMES gardes, le même journal, aucune autre vente touchée.
-export async function factureAutoVendeur(owner, { maintenant = Date.now(), env = process.env, seulement = null } = {}) {
+export async function factureAutoVendeur(owner, { maintenant = Date.now(), env = process.env, seulement = null, acces = accesVendeur } = {}) {
   const [cfg, journal] = await Promise.all([lireLigne('vrm_pro_facture', owner), lireLigne(ID_AUTO, owner, 'data')]);
   if (cfg === undefined || journal === undefined) return { fait: false, raison: 'pas-su' };
   if (!cfg || !autoQuelquePart(cfg)) return { fait: true, envoyees: 0, refusees: 0, eteint: true };
   const at = new Date(maintenant).toISOString();
+  // (7 déc., fix-mails-cycle) Abonnement coupé ⇒ PAUSE dite, aucune facture numérotée ni envoyée (avant, elles
+  // continuaient de partir par le serveur de VRM). « Pas su » ⇒ rien, le passage suivant relit (§5 « pas su » ≠ « oui »).
+  let ouvert = null;
+  try { ouvert = await acces(owner); } catch (_) { ouvert = null; }
+  if (ouvert !== true && ouvert !== false) return { fait: false, raison: 'pas-su' };
+  if (ouvert === false) {
+    const pause = { code: 'abonnement', texte: "Ton abonnement VRM est coupé : l'envoi automatique est en pause. Rien n'est parti." };
+    await ecrireJournal(owner, journal, { at, pause, essais: {} });
+    return { fait: true, envoyees: 0, refusees: 0, pause: pause.code };
+  }
   const boite = cfg.envoiPar === 'boite' ? await lireBoite(owner) : null;
   const pause = pauseAuto(cfg, env, boite);
   if (pause) {

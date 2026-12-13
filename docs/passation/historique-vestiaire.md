@@ -1039,3 +1039,10 @@ vestiaire-argent, vestiaire-partout.
 **Geste de Julien** : installer la 5.597.0 (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`) ;
 sur vestiairecollective.com ouvrir « Mes ventes » (onglet « À envoyer » puis les autres), puis « Articles à expédier » ;
 si la vente manque encore, dire à la session laquelle (date, onglet où Vestiaire la montre) : `vc_ventes.traces` dira la forme.
+
+## 11 déc. · « L'extension capte pas bien le statut à expédier des ventes Vestiaire et les bordereaux » — ext. 5.600.0 (branche `claude/vestiaire-a-expedier`)
+
+La page ne demande plus la liste « à expédier » (dernière lecture le 28 nov.). Seule cette liste posait `aExpedier` : une vente
+`ACTION_NEEDED` lue sur « Mes ventes », avec son bordereau rangé, restait donc sous « Autres en cours », sans photo, et elle était
+dite « Pas su · Vendue ». La règle lit maintenant l'état (`attendEnvoiLuVc`), la rangée est celle de Vinted, et le bordereau est
+imprimable. Récit, mesure et preuves : `docs/passation/2026-12-11-vestiaire-a-expedier.md`.

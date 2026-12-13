@@ -73,6 +73,14 @@ export const LIBELLES_TYPE = {
   moderation_disparue: 'Annonce disparue · peut-être retirée par Vinted',
   moderation_banni: 'Compte fermé par Vinted',
   moderation_restreint: 'Compte limité par Vinted',
+  // (11 déc., lot confiance-argent) lus dans leur registre par l'écran (src/journalVrmPlus.js) ; le texte affiché passe par tr()
+  facture_envoyee: 'Facture envoyée',
+  numero_reattribue: 'N° réattribué (doublon)',
+  ranges_emails: 'E-mails rangés',   // (11 déc.) pas « emails_… » : ce préfixe est celui des lignes e-mail de la base (audit-colis-famille E2)
+  // (11 déc., lot decisions-expliquees) colis vus partir (règle du départ), Leboncoin mis en pause (vendue ailleurs)
+  colis_parti: 'Colis parti · retiré de À envoyer',
+  colis_a_verifier: 'Colis peut-être parti · à vérifier',
+  lbc_pause_auto: 'Mise en pause sur Leboncoin · vendue ailleurs',
 };
 export const LIBELLES_RESULTAT = { ok: 'Fait', refuse: 'Refusé', pause: 'En pause', verifier: 'À vérifier', en_cours: 'En cours' };
 // Les filtres de type (puces) : regroupés comme Julien les nomme.
@@ -84,7 +92,9 @@ const familleType = (t) => (t === 'favori' || t === 'favori_offre' ? 'favoris'
   : t === 'bordereau_demande' ? 'bordereau'
   : t === 'offre_acceptee' || t === 'offre_refusee' || t === 'offre_faite' || t === 'message_envoye' ? 'offres'
   : t === 'baisse_prix' || t === 'baisse_prix_attente' || t === 'annonce_modifiee' ? 'prix'
-  : t === 'lbc_publication' ? 'leboncoin'
+  : t === 'lbc_publication' || t === 'lbc_pause_auto' ? 'leboncoin'
+  : t === 'colis_parti' || t === 'colis_a_verifier' ? 'colis'
+  : t === 'facture_envoyee' ? 'factures' : t === 'numero_reattribue' ? 'numeros' : t === 'ranges_emails' ? 'emails'
   : /^moderation_/.test(String(t || '')) ? 'moderation' : t);
 
 export function filtrerJournal(evts, { compte = '*', type = 'tous' } = {}) {
@@ -100,8 +110,10 @@ export function ligneJournal(e, { numeroDeItem, nomCompte } = {}) {
   let article = null;
   if (c.item && numeroDeItem) { const n = numeroDeItem(c.item); if (n) article = 'N°' + n; }
   if (!article && c.ancien && numeroDeItem) { const n = numeroDeItem(c.ancien); if (n) article = 'N°' + n; }
+  if (!article && e && e.num && (e.type === 'lbc_pause_auto' || e.type === 'colis_parti' || e.type === 'colis_a_verifier')) article = 'N°' + e.num;
   if (!article && c.sku) article = 'SKU ' + c.sku;
   if (!article && c.item) article = 'article ' + c.item;
+  if (!article && c.facture) article = c.facture;   // (11 déc.) la facture par SON numéro (FA-2026-0040)
   if (!article && c.tx) article = 'commande ' + c.tx;
   if (!article && c.lbc) article = 'annonce Leboncoin ' + c.lbc;
   const compte = e && e.compte ? ((nomCompte && nomCompte(e.compte)) || (e.compte === 'principal' ? 'compte eBay principal' : null)) : null;
@@ -112,10 +124,13 @@ export function ligneJournal(e, { numeroDeItem, nomCompte } = {}) {
   const eur = (n) => `${Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} €`;
   const px = e && e.prix && typeof e.prix === 'object' ? e.prix : null;
   const montant = px && Number.isFinite(px.de) && Number.isFinite(px.vers) ? `${eur(px.de)} → ${eur(px.vers)}` : px && Number.isFinite(px.p) ? eur(px.p) : null;
+  // (11 déc.) Le N° réattribué : l'article est dit par son N° ACTUEL (sa fiche) ; ici l'ancien, s'il est noté (jamais deviné).
+  const numeros = e && e.type === 'numero_reattribue' && e.de ? `avant N°${e.de}` : null;
+  if (!article && e && e.type === 'numero_reattribue' && e.num) article = 'N°' + e.num;
   // (8 nov.) La PREUVE : la ligne de sa base qui note ce geste (posée par le
   // serveur). Absente ⇒ « d'où vient cette ligne : pas su », jamais rien.
   const preuve = e && typeof e.preuve === 'string' && e.preuve ? e.preuve : null;
-  return { titre, article, montant, compte, preuve, resultat: LIBELLES_RESULTAT[e && e.resultat] || '—', aVerifier: !!e && (e.resultat === 'verifier' || e.resultat === 'refuse') };
+  return { titre, article, montant: montant || numeros, compte, preuve, resultat: LIBELLES_RESULTAT[e && e.resultat] || '—', aVerifier: !!e && (e.resultat === 'verifier' || e.resultat === 'refuse') };
 }
 
 // Les comptes présents dans le journal (pour les puces de compte), dans l'ordre

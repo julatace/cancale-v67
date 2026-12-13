@@ -59,7 +59,7 @@ export default {
   "scan.r.retour.enRoute": "En route vers le vendeur",
   "scan.r.retour.recuVendeur": "Reçu par le vendeur",
   "scan.r.retour.rembourse": "Remboursé",
-  "acc.colis.retrouver.avant": "Vise le code-barres du colis ou du bordereau.",
+  "acc.colis.retrouver.avant": "Code-barres du colis",
   "acc.colis.retrouver.pas": "Rien n’est coché, rien n’est envoyé.",
   "acc.colis.retrouver.apres": "Colis retrouvé",
   "acc.colis.retrouver.pasReconnu": "Ce code ne porte aucun n° de suivi connu. Tape le n° imprimé sous le code-barres.",

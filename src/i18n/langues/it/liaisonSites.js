@@ -126,6 +126,6 @@ export default {
   "lia.fait.plusTard": "Rimandato a più tardi",
   "lia.fait.repris": "Rimesso in coda",
   "lia.fait.propre": "Annotato: solo su questo sito",
-  "lia.fait.propreNumero": "N°{numero} assegnato · scrivilo sulla scatola",
+  "lia.fait.propreNumero": "N°{numero} assegnato",
   "lia.fait.garde": "Tenuto",
 };

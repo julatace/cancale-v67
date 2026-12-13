@@ -320,8 +320,8 @@ export function FeuilleRetrait({ num, onFermer }) {
 // ── LA CARTE EN TÊTE DE MA JOURNÉE (une rangée par vente pas encore retirée partout) ─────────────────────────────────────
 const VUS = 'vrm_retrait_fini_vu';   // par appareil : les ventes « Retirée partout » déjà montrées (commodité, §localStorage)
 const vusLus = () => { try { return JSON.parse(localStorage.getItem(VUS) || '{}') || {}; } catch (_) { return {}; } };
-export function CarteRetraits({ marge = false } = {}) {
-  const { guide } = useGuide();
+export function CarteRetraits({ marge = false, rangee = false } = {}) {
+  const { guide, lu } = useGuide();
   const [num, setNum] = React.useState(NUM_RETRAIT_LIEN);
   const [vus] = React.useState(vusLus);
   const l = (guide || []).filter((v) => !v.fini || !vus[v.num]);
@@ -335,10 +335,17 @@ export function CarteRetraits({ marge = false } = {}) {
     if (v && v.fini) { try { localStorage.setItem(VUS, JSON.stringify({ ...vusLus(), [v.num]: Date.now() })); } catch (_) {} }
     setNum(null);
   };
+  // (10 déc., chargement-rapide — vidéo de Julien : deux cartes insérées en tête d'Aujourd'hui, tout descendait de 147 px) En
+  // `rangee` : UNE rangée de hauteur fixe (72 px), réservée dès la 1re image par Ma journée (src/ecrans/Comptabilite.jsx) ; les
+  // ventes défilent de côté. Le compte peut changer (lectures du registre), la place jamais : rien de lu ⇒ la même rangée vide,
+  // plus rien à faire ⇒ « Retraits à jour » à la même place jusqu'à la prochaine ouverture.
+  if (rangee && !l.length) return lu
+    ? <section className="rpg-carte rpg-carte-rangee" aria-label={tr('rpg.nom')} data-rpg-carte="0"><div className="rpg-carte-l rpg-carte-ajour" data-rpg-ajour=""><span className="rpg-photo" aria-hidden="true"/><span className="rpg-ligne-titre">{tr('rpg.aJour')}</span><span/></div></section>
+    : <section className="rpg-carte rpg-carte-rangee" aria-hidden="true" data-rpg-carte=""><div className="rpg-carte-l rpg-carte-attente"/></section>;
   return (
     <>
       {l.length ? (
-        <section className={'rpg-carte' + (marge ? ' rpg-carte-marge' : '')} aria-label={tr('rpg.nom')} data-rpg-carte={l.length}>
+        <section className={'rpg-carte' + (rangee ? ' rpg-carte-rangee' : '') + (marge ? ' rpg-carte-marge' : '')} aria-label={tr('rpg.nom')} data-rpg-carte={l.length}>
           {l.slice(0, 4).map((v) => (
             <button key={v.num} type="button" className="rpg-carte-l" onClick={() => setNum(v.num)} data-rpg-carte-num={v.num} data-rpg-carte-fini={v.fini ? '1' : '0'}>
               <span className="rpg-photo" aria-hidden="true">{v.photo ? <img src={v.photo} alt="" loading="lazy" decoding="async"/> : null}</span>

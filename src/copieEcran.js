@@ -77,7 +77,7 @@ export function feuillesDocument(doc = (typeof document !== 'undefined' ? docume
   if (!doc) return [];
   const out = [];
   try {
-    for (const l of doc.querySelectorAll('link[rel="stylesheet"][href]')) {
+    for (const l of doc.querySelectorAll('link[rel="stylesheet"][href]:not([data-vrm-differee])')) {   // (10 déc.) une feuille préchargée pas encore appliquée ne sert pas à l'écran copié
       let h = l.getAttribute('href') || '';
       try { const u = new URL(h, doc.baseURI); if (u.origin === (doc.location && doc.location.origin)) h = u.pathname; } catch (_) {}
       if (RE_FEUILLE.test(h) && !out.includes(h)) out.push(h);
@@ -366,6 +366,11 @@ export function copieMontrable(c, { owner, ecran, maintenant = Date.now(), large
   const t = Number(c.t);
   if (!Number.isFinite(t) || t > maintenant + 60000) return null;
   if (c.jour !== jourIso(maintenant)) return null;
+  // (10 déc., chargement-rapide — vidéo de Julien : la copie d'Argent prise le matin par la version d'avant montrait encore
+  // « ≥ 102 € » et une autre mise en page, puis l'écran vrai se reformait dessous) Une copie prise par un AUTRE build n'a pas
+  // la mise en page de l'écran qui va la remplacer : elle n'est plus montrée (l'attente à la forme de l'écran tient la place).
+  // Même règle que la copie peinte avant l'app (src/OuvertureInstantanee.jsx).
+  if (copieAutreBuild(c)) return null;
   if (largeur && c.largeur && Math.abs(c.largeur - largeur) > 2) return null;
   if (typeof c.html !== 'string' || !c.html || c.html.length > MAX_HTML) return null;
   return c;

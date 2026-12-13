@@ -12,6 +12,10 @@ import { exempleActif } from './modeExemple.js';
 // (src/toucherJuste.js) : posé AVANT l'app, en capture, il passe devant tous ses écouteurs.
 import { poserToucherJuste } from './toucherJuste.js';
 poserToucherJuste();
+// (12 déc., audit de prod) `fetch` ne demande plus rien hors de la politique de la page (`connect-src`) : la même
+// erreur que le navigateur, sans requête refusée ni plantage noté (src/lisibleParLaPage.js `poserGardeConnexion`).
+import { poserGardeConnexion } from './lisibleParLaPage.js';
+poserGardeConnexion();
 import { poserFormatsRapides } from './formatsRapides.js';
 poserFormatsRapides();
 // (20 nov., bugs-terrain) Les comparaisons de textes avec langue/options par un comparateur gardé (src/comparaisonsRapides.js).
@@ -19,6 +23,7 @@ import { poserComparaisonsRapides } from './comparaisonsRapides.js';
 poserComparaisonsRapides();
 // (19 nov.) Les drapeaux de racine (à la place des `:has()` portés par html, body, la coque) : posés avant le premier rendu.
 import './drapeauxRacine.js';
+import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
@@ -254,6 +259,9 @@ const comptableDemande = /[?&]comptable=/.test(window.location.search || '');
 const VueComptable = lazySur(() => import('./VueComptable.jsx'));
 // (15 nov.) LA PAGE D'UN PARTENAIRE (`/pa/<jeton>` → `?espace-partenaire=`) : lecture seule, sans l'app ni session (src/VuePartenaire.jsx).
 const partenaireDemande = /[?&]espace-partenaire=/.test(window.location.search || '');
+// (16 nov., lot partage-aidant) LA PAGE DE L'AIDANT (`/a/<jeton>` → `?aidant=`) : le stock en lecture seule, sans l'app ni session (src/VueAidant.jsx).
+const aidantDemande = /[?&]aidant=/.test(window.location.search || '');
+const VueAidant = lazySur(() => import('./VueAidant.jsx'));
 const VuePartenaire = lazySur(() => import('./VuePartenaire.jsx'));
 // (14 nov., ouverture instantanée) LES DERNIERS CHIFFRES DE MA JOURNÉE, PEINTS AVANT L'APP.
 // src/ouvertureInstantanee.js décide (rien que ce que la porte hors ligne laisserait voir, pour CE
@@ -264,7 +272,7 @@ const VuePartenaire = lazySur(() => import('./VuePartenaire.jsx'));
 // ses règles vivent dans le morceau à part (rien de plus à télécharger pour la page d'accueil).
 const apercuPossible = (() => {
   try {
-    if (filmDemande || comptableDemande || partenaireDemande || pageTarifs() || exempleActif()) return false;
+    if (filmDemande || comptableDemande || partenaireDemande || aidantDemande || pageTarifs() || exempleActif()) return false;
     const s = JSON.parse(window.localStorage.getItem('vrm_session') || 'null');
     const uid = s && s.user && typeof s.user.id === 'string' ? s.user.id : '';
     // Les traces que la décision exigera (src/ouvertureInstantanee.js) : sans l'une d'elles, aucun morceau
@@ -288,7 +296,7 @@ const apercuPeint = apercuPossible
 // public/demarrage-app.js, seule son exécution attend la peinture).
 // (15 nov.) Le morceau arrivé est un JALON de la progression de l'écran de démarrage (src/demarrage.js).
 const telechargerApp = () => { try { import('./App.jsx').then(() => etapeDemarrage('telechargee'), () => {}); } catch (_) {} };
-if (!filmDemande && !comptableDemande && !partenaireDemande && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
+if (!filmDemande && !comptableDemande && !partenaireDemande && !aidantDemande && versApp()) { if (apercuPossible) apercuPeint.then(telechargerApp); else telechargerApp(); }
 
 const FondApp = DemarrageVRM;
 function Racine() {
@@ -301,6 +309,7 @@ function Racine() {
   }, []);
   if (comptableDemande) return <React.Suspense fallback={null}><VueComptable /></React.Suspense>;
   if (partenaireDemande) return <React.Suspense fallback={null}><VuePartenaire /></React.Suspense>;
+  if (aidantDemande) return <React.Suspense fallback={null}><VueAidant /></React.Suspense>;
   if (filmDemande) return <React.Suspense fallback={<FondApp />}><Film /></React.Suspense>;
   if (pageTarifs()) return <React.Suspense fallback={<FondApp />}><Tarifs /></React.Suspense>;
   if (vue === 'accueil') {

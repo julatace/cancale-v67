@@ -180,20 +180,24 @@ async function banc(src, titre) {
     const ml = marques(g, 'photo_marque_lbc'), mc = marques(g, 'photo_marque_vc');
     dit(ml['77001'] === 'k51000' && !('77002' in ml), 'K5 · Leboncoin : marque à clé ⇒ `photo_marque_lbc` k51000 ; sans marque ⇒ rien', JSON.stringify(ml));
     dit(mc['41234567'] === 'k52000', 'K5 · Vestiaire : marque à clé ⇒ `photo_marque_vc` k52000', JSON.stringify(mc)); }
-  // K8 · (5.484, `marqueaccord` — décision de Julien) L'ACCORD des photos d'une annonce : deux lectures concordantes, ou une
-  //      intègre sans contradiction ⇒ « k »+id ; deux identifiants différents ⇒ RIEN (contradiction) ; rien n'est rangé tant
-  //      que toutes les photos lues de l'annonce ne l'ont pas été.
+  // K8 · (5.603, `marquetoutes` — décision de Julien du 11 déc. : « filigrane = cet article à 100 %, jamais de doute ») : la
+  //      PREMIÈRE photo filigranée de l'annonce, dans SON ordre, décide, dès que toutes les photos d'AVANT elle sont lues
+  //      (une photo sans marque devant elle n'empêche rien, une photo pas encore lue devant elle ATTEND). Avant (5.484) deux
+  //      identifiants différents ne rangeaient rien : c'était le « doute » retiré. Aucune marque sur toutes ⇒ rien rangé.
   { servir('d1', aCle(photo(11), 7001)); servir('d2', aCle(photo(12), 7001));
     servir('e1', aCle(photo(13), 7002)); servir('e2', aCle(photo(14), 7003));
     servir('h1', aCle(photo(15), 7004)); servir('h2', photo(16));
-    const g = nouveau({ items: [item(2001, 'd1'), item(2002, 'e1'), item(2003, 'h1')],
-      lignes: { vinted_item_details: { 2001: { photos: [uV('d2')] }, 2002: { photos: [uV('e2')] }, 2003: { photos: [uV('h2')] } } } });
-    await tours(g, 3);
-    const m3 = Object.assign({}, marques(g, 'photo_marque_111'));
-    await tours(g, 6);
+    servir('f1', photo(17)); servir('f2', aCle(photo(18), 7005));
+    servir('n1', photo(19)); servir('n2', photo(20));
+    const g = nouveau({ items: [item(2001, 'd1'), item(2002, 'e1'), item(2003, 'h1'), item(2004, 'f1'), item(2005, 'n1')],
+      lignes: { vinted_item_details: { 2001: { photos: [uV('d2')] }, 2002: { photos: [uV('e2')] }, 2003: { photos: [uV('h2')] }, 2004: { photos: [uV('f2')] }, 2005: { photos: [uV('n2')] } } } });
+    await tours(g, 5);
+    const m5 = Object.assign({}, marques(g, 'photo_marque_111'));
+    await tours(g, 10);
     const m = marques(g, 'photo_marque_111');
-    dit(!Object.keys(m3).length && m['2001'] === 'k7001' && !('2002' in m) && m['2003'] === 'k7004' && g.images.length === 6,
-      'K8 · l’ACCORD des photos d’une annonce : deux concordantes ⇒ k7001 ; une intègre sans contradiction ⇒ k7004 ; deux identifiants différents ⇒ RIEN ; rien rangé avant la dernière photo', JSON.stringify({ apres3: m3, m, img: g.images.length })); }
+    dit(m5['2001'] === 'k7001' && m5['2002'] === 'k7002' && m5['2003'] === 'k7004' && !('2004' in m5) && !('2005' in m5)
+      && m['2001'] === 'k7001' && m['2002'] === 'k7002' && m['2003'] === 'k7004' && m['2004'] === 'k7005' && !('2005' in m) && g.images.length === 7,
+      'K8 · la 1re photo filigranée décide (SON ordre) : k7001, k7002 (la 2e photo ne la contredit pas), k7004 ; une 1re sans marque ⇒ la 2e décide (k7005) une fois lue ; aucune marque ⇒ rien ; une annonce décidée ne relit plus ses autres photos (7 images, pas 10)', JSON.stringify({ apres5: m5, m, img: g.images.length })); }
   // K9 · eBay (5.584) : la photo de SON annonce, la plus grande, sans cookie, budget de LECTURE à part.
   { servir('b1', aCle(photo(21), 53000)); servir('b2', photo(22));
     const g = nouveau({ items: [], ebay: [{ itemId: '123456789012', photo: uE('b1'), depuis: new Date(maintenant - 864e5).toISOString() }, { itemId: '123456789013', photo: uE('b2'), depuis: new Date(maintenant - 864e5).toISOString() }] });

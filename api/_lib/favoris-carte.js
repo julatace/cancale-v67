@@ -25,6 +25,7 @@ import {etatFavori,pseudoFavori,titreNotification,itemIdFavori} from '../../src/
 import {etatDressingAuto,etatAnnonceAuto} from '../../src/favorisAuto.js';
 import {personnaliserMessageFavori,prixOffreFavori} from '../../src/favorisMessage.js';
 import {progressionFavoris,bilanFavoris} from '../../src/favorisProgression.js';
+import {identiteDirecteFavori} from './favoris-cibles.js';
 
 // Une fois lancée depuis la carte, la file part au rythme des gardes de l'extension :
 // 15 favoris par heure au plus (sécurité des comptes). La carte propose donc les 15
@@ -128,14 +129,21 @@ export function apercuCarte({ prefs, capture, vue, dressing, garde = () => null,
   // (comptés dans `retires`). Lecture seule.
   const tous = [];
   let textes = 0;
+  const brutes = new Map(capture.payload.notifications.filter((n) => n && typeof n.id === 'string').map((n) => [n.id, n]));
+  const uidCompte = String(capture.uid || '');
   const ligneTous = (l, itemId, it, prix, e, raison, prixOffre) => {
     if (tous.length >= FAVORIS_CARTE_TOUS) return;
     const pseudo = pseudoFavori(l), titre = titreItem(it) || titreNotification(l.body);
     const photoIt = it && it.photo && typeof it.photo.url === 'string' && PHOTO_VINTED.test(it.photo.url) ? it.photo.url : '';
     const cochable = e.code === 'a_envoyer' && !raison;
-    // 5.554 : l'IDENTITÉ de l'acheteur (n° Vinted de la notification, `identiteNotification` = article:acheteur) — l'extension
-    //    y lit son registre « jamais deux fois » (article + acheteur) pour ne jamais proposer « Envoyer » à un déjà contacté.
-    const acheteurId = typeof l.identiteNotification === 'string' && l.identiteNotification.startsWith(String(itemId) + ':') ? l.identiteNotification.slice(String(itemId).length + 1) : '';
+    // 5.554 : l'IDENTITÉ de l'acheteur — l'extension y lit son registre « jamais deux fois » (article + acheteur) pour ne jamais
+    //    proposer « Envoyer » à un déjà contacté. ⚠️ 5.602.0 (11 déc.) : c'était `n.user_id` de la notification (`identiteNotification`),
+    //    qui est l'id du COMPTE lui-même, le même pour toutes (mesuré sur la vraie base) : le registre, écrit au vrai destinataire,
+    //    ne se retrouvait jamais. Désormais la personne PORTÉE par la notification (`identiteDirecteFavori` : `offering_id` ou lien
+    //    d'application), la même que le `recipientId` de l'envoi ; pas portée ⇒ pas d'`acheteurId` (jamais deviné).
+    const brute = brutes.get(String(l.id));
+    const ident = brute ? identiteDirecteFavori(brute, uidCompte, capture.domain) : null;
+    const acheteurId = ident && String(ident.itemId) === String(itemId) ? String(ident.recipientId) : '';
     tous.push({ id: String(l.id), itemId: String(itemId), ...(/^[1-9]\d{0,19}$/.test(acheteurId) ? { acheteurId } : {}), pseudo, titre, prix, ...ficheDressing(it), date: typeof l.date === 'string' ? l.date : null, photo: l.photo || photoIt || '',
       envoi: e.code, ...(e.code === 'envoye' && e.offre ? { offreFaite: true } : {}), ...(e.code === 'pas_envoye' && e.raison ? { raisonEnvoi: String(e.raison) } : {}), ...(e.code === 'a_envoyer' && e.dernier ? { pasEnvoye: String(e.dernier) } : {}), ...(raison ? { raison } : {}), cochable,
       ...(cochable && offre && prixOffre != null ? { offre: Number(prixOffre) } : {}),

@@ -59,18 +59,19 @@ async function ouvrir(nav, { W, sombre, base, tab = 'journee', proprio = false }
   const pg = await ctx.newPage();
   const journal = { erreurs: [] };
   pg.on('pageerror', (e) => journal.erreurs.push(String(e.message || e).slice(0, 240)));
-  await pg.addInitScript(([s, sombre]) => {
+  await pg.addInitScript(([s, sombre, langue]) => {
     try {
       if (!sessionStorage.getItem('banc_init')) {
                 localStorage.setItem('vrm_session', JSON.stringify(s));
         localStorage.setItem('vrm_local_owner', s.user.id);
         localStorage.setItem('vinted_dark', sombre ? 'true' : 'false');
+        if (langue) localStorage.setItem('vrm_langue', JSON.stringify(langue));   // (7 déc., revue n° 47) BANC_LANGUE=en : la capture dans une autre langue
         localStorage.setItem('vrm_bienvenue_vue', JSON.stringify({ at: 'banc' }));
         localStorage.setItem('vrm_visite_vue', JSON.stringify({ at: 'banc' }));
         sessionStorage.setItem('banc_init', '1');
       }
     } catch (_) {}
-  }, [SESSION, sombre]);
+  }, [SESSION, sombre, process.env.BANC_LANGUE || '']);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ access_token: SESSION.access_token, refresh_token: 'r', expires_in: 3600, user: SESSION.user }) }));
   await pg.route('**/rest/v1/**', async (route) => {
@@ -119,7 +120,12 @@ const attendre = async (pg, f, ms = 9000) => { const t0 = Date.now(); while (Dat
 const nCarte = (pg) => pg.evaluate(() => { const c = document.querySelector('[data-quoi-de-neuf-carte]'); return c ? Number(c.getAttribute('data-n')) : 0; });
 const idsFeuille = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-quoi-de-neuf-feuille] [data-nouveaute]')].map((x) => x.getAttribute('data-nouveaute')));
 // La feuille « compte relié à VRM » (src/CompteRelie.jsx, une fois par compte) : fermée comme il le ferait.
-const fermerAccueil = async (pg) => { for (let i = 0; i < 3 && await pg.$('[data-compte-relie-feuille]'); i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(600); } };
+const fermerAccueil = async (pg) => {
+  for (let i = 0; i < 3 && await pg.$('[data-compte-relie-feuille]'); i++) { await pg.keyboard.press('Escape'); await pg.waitForTimeout(600); }
+  // (7 déc.) la feuille « Nouveau » d'après une mise en ligne (21 nov., FeuilleNouveauApp) s'ouvre seule une fois : « Plus tard ».
+  await pg.waitForTimeout(3500);
+  for (let i = 0; i < 2 && await pg.$('[data-ux-nouveau-plus-tard]'); i++) { await pg.click('[data-ux-nouveau-plus-tard]').catch(() => {}); await pg.waitForTimeout(700); }
+};
 const COMPLET = ['offres-auto-sures', 'republier-main', 'chercher-photo'];
 const PRO = ['facture-siret', 'dates-versement', 'pour-mon-comptable'];
 
@@ -134,7 +140,7 @@ async function scenario(nav, nom, W, theme) {
     const suite = []; for (let i = 0; i < 20; i++) { suite.push(await nCarte(o.pg)); await o.pg.waitForTimeout(250); }
     dit(suite.every((x) => x === suite[suite.length - 1]), `${T} le nombre ne change pas sous ses yeux`, suite.join(' '));
     const n = await nCarte(o.pg);
-    dit(vu && n >= 12, `${T} la carte « Nouveau » est en haut de Ma journée (${n})`);
+    dit(vu && n >= 1 && n <= 10, `${T} la carte « Nouveau » est en haut de Ma journée, 10 au plus (${n})`);   // (7 déc., revue n° 46) 7 jours, 10 au plus
     dit(!(await o.pg.$('[data-quoi-de-neuf-feuille]')), `${T} la feuille ne s’ouvre pas toute seule`);
     await fermerAccueil(o.pg);
     const h = await o.pg.evaluate(() => { const c = document.querySelector('[data-quoi-de-neuf-carte]'); return c ? c.getBoundingClientRect().height : 0; });
@@ -193,7 +199,7 @@ async function scenario(nav, nom, W, theme) {
     return;
   }
   if (nom === 'Q2') {
-    SESSION = session('2026-11-11T08:00:00.000Z');
+    SESSION = session(new Date().toISOString());   // (7 déc.) « aujourd'hui » pour de vrai (le 11 nov. écrit en dur ne l'était plus)
     const b = base({});
     const o = await ouvrir(nav, { W, sombre, base: b });
     await o.pg.waitForSelector('[data-fu-carte]', { timeout: 20000 }).catch(() => {});

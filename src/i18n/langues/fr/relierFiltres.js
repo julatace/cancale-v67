@@ -73,4 +73,10 @@ export default {
   "relie.voir": "Voir l’achat",
   "relie.delier": "Délier",
   "relie.titre": "Achat relié",
+  // (8 déc., lot relier-colonnes) La pilule de chaque colonne au téléphone, la phrase courte, la recherche courte.
+  "rlf.pilule.tout": "Tout",
+  "rlf.pilule.attente": "Pas en ligne",
+  "glisser.aideCourt": "Touche un achat, puis sa vente.",
+  "glisser.pasAchatRelie": "Pas d'achat relié",
+  "glisser.chercherCourt": "Chercher",
 };

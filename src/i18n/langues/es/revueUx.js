@@ -30,6 +30,6 @@ export default {
   "ru.rep.voir": "Ver los {n} posibles",
   "ru.rep.relie": "Vinculado: el N.º {num} sigue al nuevo anuncio",
   "ru.rep.relieSans": "Vinculado al nuevo anuncio",
-  "ru.rep.ecris": "Escribe el N.º {vers} en lugar del N.º {de}",
+  "ru.rep.ecris": "N.º cambiado: {de} → {vers}",
   "ru.rep.pourquoi": "Un anuncio parecido apareció justo después, en esta cuenta. VRM nunca vincula solo: toca «Sí» si es el mismo artículo.",
 };

@@ -9,7 +9,7 @@ export default {
   "erv.annonce": "Inserzione {id}",
   "erv.pasSu": "Reso non letto su eBay",
   "erv.sansNum": "Nessun N° collegato",
-  "erv.sansNumSous": "Lo SKU dell’inserzione non indica nessuna scheda: niente è indovinato.",
+  "erv.sansNumSous": "Il riferimento dell’inserzione non indica nessuna scheda: niente è indovinato.",
   "erv.photos.fiche": "La tua scheda",
   "erv.photos.annonce": "L’inserzione eBay",
   "erv.photos.colis": "Il pacco",

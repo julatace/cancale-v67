@@ -50,7 +50,7 @@ export default {
   "etq.enregistre": "Metodo salvato. Nessun numero è cambiato.",
   "etq.qui.titre": "Chi numera?",
   "etq.qui.vrm": "VRM numera",
-  "etq.qui.vrm.sous": "Ogni nuovo articolo riceve un numero; lo scrivi dove lo riponi.",
+  "etq.qui.vrm.sous": "Ogni nuovo articolo riceve un numero.",
   "etq.qui.moi": "Numero io",
   "etq.qui.moi.sous": "Scrivi il numero nell'annuncio; VRM lo legge e ti chiede quello di ogni nuovo articolo.",
   "etq.qui.ou": "Dove VRM legge il tuo numero",

@@ -200,33 +200,57 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // de 20 px. Un vendeur sans achat voit sa rangée au bout des 20 s (aucun site ne se lit chez lui).
   React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), ecran === 'achats' ? 20000 : 4000); return () => clearTimeout(t); }, [ecran]);
   const attente = !attenteFinie && (nT == null || !sites.length) && !sites.some((o) => !o.pasLu);
+  // (11 déc., vestiaire-finitions — coordinateur : « la pilule “Vestiai” coupée ») Quand la rangée des sites déborde, chaque site
+  // se dit par son LOGO et son nombre (le nom reste dans `aria-label`), « Tous les sites » se dit court ; si elle déborde encore,
+  // un fondu à droite dit qu'elle défile (jamais une pilule tranchée net). Le mode serré garde la largeur qui l'a déclenché : il
+  // ne se défait que si cette largeur revient (pas d'aller-retour sous le doigt).
+  const refDefile = React.useRef(null);
+  const [serre, setSerre] = React.useState(false);
+  const [deborde, setDeborde] = React.useState('');   // '' · 'milieu' (encore à droite) · 'fin'
+  const largeurPleine = React.useRef(0);
+  React.useLayoutEffect(() => {
+    const d = refDefile.current; if (!d) return undefined;
+    const mesurer = () => {
+      const trop = d.scrollWidth > d.clientWidth + 1;
+      if (!serre && trop) { largeurPleine.current = d.scrollWidth; setSerre(true); return; }
+      if (serre && largeurPleine.current && d.clientWidth >= largeurPleine.current) { setSerre(false); return; }
+      setDeborde(trop ? (d.scrollLeft + d.clientWidth >= d.scrollWidth - 2 ? 'fin' : 'milieu') : '');
+    };
+    mesurer();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
+    if (ro) { ro.observe(d); for (const c of d.children) ro.observe(c); }
+    d.addEventListener('scroll', mesurer, { passive: true });
+    return () => { if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
+  });
   return (
     <>
       <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
         data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
-        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-attente={attente ? '' : undefined}>
+        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-attente={attente ? '' : undefined}
+        data-fsc-serre={serre ? '' : undefined} data-fsc-deborde={deborde || undefined}>
         {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
-        <div className="n-ad-puces n-fsc-defile">
+        <div ref={refDefile} className="n-ad-puces n-fsc-defile">
         {/* (8 déc., Achats v3 — coordinateur) Un SEUL site lu : sa pilule seule (allumée), « Toutes » ne double pas le même nombre. */}
         {unSeul ? null : <>
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
-          attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
+          attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': (serre ? tr('fsc.toutesCourt') : tr('fsc.toutes')) + (nT == null ? '' : ' · ' + nT) }}>
           {/* (8 déc., cases-fixes-2) Le nombre de « Toutes » a sa place dès la première image (3 chiffres, `n-fsc-n-toutes`) : il
               arrivait avec la lecture et élargissait la puce de 24 px sous le doigt (banc cases-fixes, Annonces, Ventes, Achats). */}
-          <span className="n-ad-puce-pilule">{tr('fsc.toutes')}{' '}<span className="n-ad-puce-n n-fsc-n-toutes" aria-hidden={nT == null ? 'true' : undefined}>{nT != null ? nT : '\u00a0'}</span></span>
+          {/* serrée : le nom accessible COMMENCE par le mot affiché (« Tous »), WCAG 2.5.3 — la barre dit déjà « sites » */}
+          <span className="n-ad-puce-pilule"><span className="n-fsc-nom">{tr('fsc.toutes')}</span><span className="n-fsc-court" aria-hidden="true">{tr('fsc.toutesCourt')}</span>{' '}<span className="n-ad-puce-n n-fsc-n-toutes" aria-hidden={nT == null ? 'true' : undefined}>{nT != null ? nT : '\u00a0'}</span></span>
         </Puce>
         </>}
         {sites.map((o) => {
           if (o.pasLu) return (
             <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
             </span>
           );
           const on = choixSites.includes(o.cle) || (unSeul && !choixSites.length);
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
               attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n }}>
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n n-fsc-n-site">{o.n}</span></span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n n-fsc-n-site">{o.n}</span></span>
             </Puce>
           );
         })}

@@ -10,7 +10,9 @@
 //   P6 ses corrections (déplacer, séparer, retirer, fusionner, accepter) : aucune photo perdue ni doublée, un paquet vide disparaît ;
 //   P7 l'heure EXIF (DateTimeOriginal) lue dans un JPEG fabriqué ici ; un fichier sans EXIF ⇒ null ;
 //   P8 RIEN avant « Valider » : dans Atelier.jsx, `creerArticleEnAttente` n'est appelé que par `valider` (le tri) et
-//      `continuerPhotos` (SON « Continuer » d'un article) ; le tri ne réserve rien ;
+//      `enregistrerDossier` (SON « Enregistrer » du studio, 11 déc. — remplace « Continuer ») ; le tri ne réserve rien ;
+//      (11 déc., studio-photo) le viseur de VRM (getUserMedia) vit dans src/atelier/Studio.jsx SEULEMENT, s'arrête dès que
+//      l'app est cachée ; l'appareil natif (input capture) reste toujours offert ;
 //   P9 l'IA : jamais proposée sur iPhone / iPad / Android même si l'API existe ; l'entrée image DEMANDÉE à l'API (pas su ⇒ non) ;
 //      une taille hors pointure ou un état hors liste ⇒ vide et « pas sûr » ; une valeur vide n'est jamais « sûre » ;
 //   P10 « Annonce reconnue » : une fois par annonce, seulement par la marque.
@@ -135,12 +137,13 @@ async function passe(mutation) {
   {
     const src = atelier.replace(/\/\/[^\n]*/g, '');
     const appels = [...src.matchAll(/creerArticleEnAttente\s*\(/g)].map((m) => m.index);
-    const fonctionDe = (i) => { const avant = src.slice(0, i); const m = [...avant.matchAll(/const (\w+) = async \(\) => \{/g)].pop(); return m ? m[1] : '?'; };
+    const fonctionDe = (i) => { const avant = src.slice(0, i); const m = [...avant.matchAll(/const (\w+) = async \([^)]*\) => \{/g)].pop(); return m ? m[1] : '?'; };
     const qui = appels.map(fonctionDe);
-    dit(qui.length === 2 && qui.includes('valider') && qui.includes('continuerPhotos'), 'P8 creerArticleEnAttente appelé SEULEMENT par `valider` et `continuerPhotos` (rien pendant le tri)', qui);
+    dit(qui.length === 2 && qui.includes('valider') && qui.includes('enregistrerDossier'), 'P8 creerArticleEnAttente appelé SEULEMENT par `valider` et `enregistrerDossier` (rien pendant le tri)', qui);
     const tri = atelier.slice(atelier.indexOf('const ajouter = async'), atelier.indexOf('// « Depuis mes photos »')).replace(/\/\/[^\n]*/g, '');
     dit(!/creerArticleEnAttente|\bsave\(|modifierArticleEnAttente/.test(tri), 'P8 le tri (ajouter → regrouper) n’écrit rien et ne réserve rien', tri.length);
-    dit(!/getUserMedia/.test(src) && /capture="environment"/.test(src), 'P8 aucun getUserMedia dans l’atelier ; le bouton Photo = l’appareil natif (input capture)');
+    const studioSrc = fs.readFileSync(path.join(R, 'src', 'atelier', 'Studio.jsx'), 'utf8').replace(/\/\/[^\n]*/g, '');
+    dit(!/getUserMedia/.test(src) && /capture="environment"/.test(src) && /getUserMedia/.test(studioSrc) && /visibilitychange/.test(studioSrc) && /\.stop\(\)/.test(studioSrc), 'P8 getUserMedia seulement dans le viseur du studio (arrêté quand l’app est cachée) ; l’appareil natif (input capture) reste offert');
   }
   {
     const api = { create: async () => ({}), availability: async (o) => (o && o.expectedInputs && o.expectedInputs.some((x) => x.type === 'image') ? 'unavailable' : 'available') };

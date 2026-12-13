@@ -46,3 +46,20 @@ export function portailNatif() {
 export const estLecture = (t) => typeof t === 'string' && (t === tr('v2.jour.lecture') || t === 'lecture…');
 export const attenteDe = (enCours, su, raison) => (!su && (enCours === true || (enCours == null && estLecture(raison))));
 export const attrsAttente = (oui, role) => (oui ? { 'data-chiffre-attente': role } : null);
+
+// (8 déc., feuille-argent-ovale) L'ENTRÉE D'UNE FEUILLE NE RESTE JAMAIS À MI-CHEMIN. Mesuré (banc feuille-intacte,
+// Chromium 1512, deux passages sur trois) : « Une question ? » restée en `data-n-etat="entree"` — 16 px plus bas,
+// opacité 0 à l'ordinateur, hors de l'écran au téléphone — alors que la double image (`requestAnimationFrame` ×2) avait
+// bien tourné : l'unique passage vers « ouverte », armé une seule fois au montage, s'était perdu. Ici, tant que la
+// feuille est ouverte ET encore « entree », le passage est (ré)armé par l'état COURANT : deux images (l'entrée se joue),
+// et au plus tard `secoursMs` (images suspendues : arrière-plan, onglet caché, page chargée), sans jamais revenir en arrière.
+export function useEntree(ouverte, { setEtat, etat, secoursMs = 160 }) {
+  React.useEffect(() => {
+    if (!ouverte || etat !== 'entree') return undefined;
+    let r2 = 0;
+    const ouvrir = () => setEtat((e) => (e === 'entree' ? 'ouverte' : e));
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(ouvrir); });
+    const t = setTimeout(ouvrir, secoursMs);
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); clearTimeout(t); };
+  }, [ouverte, etat, setEtat, secoursMs]);
+}

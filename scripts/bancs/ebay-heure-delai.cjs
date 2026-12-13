@@ -257,7 +257,7 @@ async function formulaire(b, vp, sombre, nom) {
     await pg.waitForTimeout(200);
     const nPub = () => envois.filter((x) => x.action === 'publish').length;
     const n0 = nPub();
-    await pg.click('[data-publier-ebay="1"]');
+    await pg.click('[data-publier-ebay="1"]'); await pg.click('[data-ebay-recap-publier="1"]', { timeout: 15000 });   // (11 déc.) par le récapitulatif
     const feuille = pg.locator('div[style*="z-index: 2000"]');
     await feuille.waitFor({ timeout: 8000 });
     const ft = (await feuille.innerText()).replace(/\s+/g, ' ');
@@ -268,7 +268,7 @@ async function formulaire(b, vp, sombre, nom) {
     await feuille.getByRole('button', { name: 'Annuler' }).click();
     await pg.waitForTimeout(500);
     dit(nPub() === n0, 'P6. « Annuler » : AUCUN publish');
-    await pg.click('[data-publier-ebay="1"]');
+    await pg.click('[data-publier-ebay="1"]'); await pg.click('[data-ebay-recap-publier="1"]', { timeout: 15000 });   // (11 déc.) par le récapitulatif
     await feuille.waitFor({ timeout: 8000 });
     await feuille.getByRole('button', { name: 'Oui, programmer' }).click();
     const prog = await pg.waitForSelector('[data-publie-programme]', { timeout: 10000 }).then((e) => e.innerText()).catch(() => '');
@@ -288,7 +288,7 @@ async function sansCase(b) {
   await essaie('P sans case', async () => {
     await ouvrirFormulaire(pg);
     await attendre(pg, '[data-ebh-programmer]', 15000);
-    await pg.click('[data-publier-ebay="1"]');
+    await pg.click('[data-publier-ebay="1"]'); await pg.click('[data-ebay-recap-publier="1"]', { timeout: 15000 });   // (11 déc.) par le récapitulatif
     await pg.waitForTimeout(2000);
     const pub = envois.filter((x) => x.action === 'publish').pop();
     const verifs = envois.filter((x) => x.action === 'pubverify' && x.scheduleTime);

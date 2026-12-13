@@ -9,7 +9,14 @@ import { Pourquoi } from '../natif/Actions.jsx';
 
 export function KopsResume({ resume, lecteur, Icon }) {
   if (resume === undefined) return null;
-  if (resume && !resume.lignes && !resume.comptes) return null;
+  // (8 déc., Julien : « quand on clique sur le pop-up ça nous redirige… sur l'info qu'il dit ») rien lu encore ⇒ la seule
+  // rangée « VRM Kops » (le copieur), pour que la nouveauté qui l'annonce mène à quelque chose de réel ; aucun chiffre inventé.
+  if (resume && !resume.lignes && !resume.comptes) return (
+    <Groupe titre={tr('kops.titre')} attrs={{ 'data-kops-resume': 'vide' }}>
+      <Rangee icone={Icon ? <Icon name="save" size={20}/> : null} titre={tr('kops.petite.installer')} sousTitre={tr('kops.petite.pourquoi')} fin="chevron"
+        onClick={() => { try { window.open('/VRM-Kops.zip', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-petite': '' }}/>
+    </Groupe>
+  );
   const n = (v) => (resume == null ? '—' : String(v));
   return (
     <Groupe titre={tr('kops.titre')} attrs={{ 'data-kops-resume': resume == null ? 'passu' : 'lu', 'data-kops-comptes': resume ? String(resume.comptes) : '', 'data-kops-achats': resume ? String(resume.achats) : '', 'data-kops-relier': resume ? String(resume.aRelier) : '' }}>

@@ -237,6 +237,9 @@ const nomsCourts = () => ({
 // scripts/_selecteurs-ranges.cjs ; preuve : scripts/bancs/styles-identiques.cjs. Le dépôt garde les feuilles telles
 // qu'écrites. `VRM_SANS_RANGER=1` livre les feuilles sans la réécriture (mesure avant/après).
 const greffonsCss = process.env.VRM_SANS_RANGER === '1' ? [] : [exiger('./scripts/_selecteurs-ranges.cjs').greffonPostcss()];
+// (10 déc., chargement-rapide) `VRM_CARTES=1` (mesure seulement, jamais en production) : chaque règle porte le fichier source qui l'a
+// écrite (`--vrm-src`), pour savoir de quoi est faite la feuille du démarrage et ce qui en sert (scripts/bancs/_css-par-fichier.cjs).
+if (process.env.VRM_CARTES === '1') greffonsCss.push({ postcssPlugin: 'vrm-source', Rule(r) { const f = r.source && r.source.input && r.source.input.file; if (!f || r.__vrmSrc) return; r.__vrmSrc = true; r.append({ prop: '--vrm-src', value: '"' + String(f).replace(/^.*\/src\//, 'src/') + '"' }); } });
 const prechargerApp = () => ({
   name: 'vrm-precharger-app',
   apply: 'build',
@@ -292,11 +295,14 @@ export default defineConfig({
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },
-  css: { postcss: { plugins: greffonsCss } },
+  css: { postcss: { plugins: greffonsCss }, devSourcemap: process.env.VRM_CARTES === '1' },
   build: {
     // Cible moderne : moins de transformations/polyfills → bundle plus léger et
     // plus rapide à parser sur les téléphones récents (tous compatibles).
     target: 'es2020',
+    // (10 déc., chargement-rapide) `VRM_CARTES=1` : les cartes des sources (JS ET CSS) — pour attribuer la couverture de la feuille
+    // de style à ses fichiers sources (scripts/bancs/_couverture-css.cjs). Jamais en production.
+    sourcemap: process.env.VRM_CARTES === '1',
     rollupOptions: {
       output: {
         // React/React-DOM dans un chunk séparé : il ne change quasi jamais, donc

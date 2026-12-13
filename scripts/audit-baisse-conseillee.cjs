@@ -176,9 +176,10 @@ const MUTATIONS = [
   // (25 nov., décision de Julien du 24 nov. — CLAUDE.md §3) « Appliquer » ouvre la baisse en série DEPUIS VRM : chaque annonce
   // montre SA cible (« prix → cible ») et part au nom de SON compte, par la porte ; un compte pas connecté reste en lecture
   // seule (sa raison sur sa ligne), rien ne part pour lui.
+  // (11 déc., recherche-historique) chaque article porte sa clé `cle` (son issue relue) : la règle ne change pas.
   { const BS = sans(lire('src/agir/BaisseSerie.jsx'));
     const r = await PORTE.regle({ code: (APP.match(/<BaisseSerie annonces=\{baisseSel\}[^\n]*/) || [''])[0] + '\n' + BS,
-      porte: /<BaisseSerie annonces=\{baisseSel\}[\s\S]*const v = agirMaintenant\('vinted', a\.uid, 'baisser', 'file'\);[\s\S]*const vers = x >= 1 && x <= 90 \? prixBaisse\(a\.prix, x\) : cibleDe\(a\);[\s\S]*const partent = l\.filter\(\(r\) => r\.v\.ok && r\.vers != null\);[\s\S]*envoyerSerie\('baisser', 'prix', partent\.map\(\(p\) => \(\{ site: 'vinted', compte: p\.a\.uid, id: p\.a\.id[\s\S]*args: \{ id: String\(p\.a\.id\), prix: p\.vers/,
+      porte: /<BaisseSerie annonces=\{baisseSel\}[\s\S]*const v = agirMaintenant\('vinted', a\.uid, 'baisser', 'file'\);[\s\S]*const vers = x >= 1 && x <= 90 \? prixBaisse\(a\.prix, x\) : cibleDe\(a\);[\s\S]*const partent = l\.filter\(\(r\) => r\.v\.ok && r\.vers != null\);[\s\S]*envoyerSerie\('baisser', 'prix', partent\.map\(\(p\) => \(\{ (?:cle: cleDe\(p\.a\), )?site: 'vinted', compte: p\.a\.uid, id: p\.a\.id[\s\S]*args: \{ id: String\(p\.a\.id\), prix: p\.vers/,
       repli: /sousTitre=\{v\.ok \? \(a\.compte \|\| ''\) : texteRaison\(v\)\}[\s\S]*valeur=\{vers != null \? `\$\{eur\(a\.prix\)\} → \$\{eur\(vers\)\}`/ });
     dit(r.ok, 'H4 (24 nov.) « Appliquer » montre les cibles et les baisse DEPUIS VRM, annonce par annonce, par la porte ; pas connecté ⇒ lecture seule' + (r.ok ? '' : ' — ' + r.detail)); }
   dit(/lireExtrasRepartition\(\)/.test(APP) && /indexComparables\(ventesComparablesDuReleve\(/.test(APP), 'H5 les comparables viennent de SES ventes (la lecture partagée de Statistiques)');

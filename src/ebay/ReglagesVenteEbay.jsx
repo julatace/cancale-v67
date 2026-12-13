@@ -15,6 +15,7 @@ import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque } from '../natif/index.js';
 import { planchersAPublier, plancherEbay, majorationDe, MAJORATION_CLE } from './automatismes.js';
 import { DUREES, RETOURS, APPLIQUER_PAR_APPEL, finProposee, enLocal } from './reglagesVente.js';
+import ReglesExpeditionEbay from './ReglesExpeditionEbay.jsx';
 import './automatismes.css';
 
 const eur = (c) => (Number.isInteger(c) ? monnaie(c / 100, 'EUR') : '—');
@@ -120,6 +121,9 @@ export default function ReglagesVenteEbay({ compte = 'principal', headers, confi
         <Bouton variante="teinte" large indisponible={!n} raison={n == null ? tr('evente.ret.pasLu') : n === 0 ? tr('evente.ret.aucuneAnnonce') : ''} onClick={appliquerRetours}
           attrs={{ 'data-evente-appliquer': n == null ? '' : String(n) }}>{n == null ? tr('evente.ret.appliquerPasSu') : tr('evente.ret.appliquer', { n: nombre(n) })}</Bouton>
       </div>
+
+      {/* 3 bis. Ses règles d'expédition : lire, modifier, copier — relu chez eBay (11 déc., lot ebay-tout-dans-vrm). */}
+      <ReglesExpeditionEbay compte={compte} headers={headers} confirm={confirm}/>
 
       {/* 4. Enchères : une annonce à prix fixe en ligne, chacune avec son N° et son plancher. */}
       <Groupe titre={tr('evente.ench.titre')} pied={annonces ? tr('evente.ench.pied') : tr('evente.ench.pasLu')} attrs={{ 'data-evente-groupe': 'encheres' }}>

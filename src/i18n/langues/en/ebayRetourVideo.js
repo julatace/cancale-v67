@@ -9,7 +9,7 @@ export default {
   "erv.annonce": "Listing {id}",
   "erv.pasSu": "Return not read from eBay",
   "erv.sansNum": "No number linked",
-  "erv.sansNumSous": "The listing SKU points to no item: nothing is guessed.",
+  "erv.sansNumSous": "The listing reference points to no item: nothing is guessed.",
   "erv.photos.fiche": "Your item",
   "erv.photos.annonce": "The eBay listing",
   "erv.photos.colis": "The parcel",

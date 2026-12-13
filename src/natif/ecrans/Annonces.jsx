@@ -155,7 +155,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   aRegler = [], actions: actionsEcran = [], onAction: onActionEcran, onFait, onNumero = null, onPlace = null, onPrix = null, onRelier = null, onRelierAchat = null, onFiche = null, limites = [], manque = '', liaison = null,
   euros = (n) => String(n) + ' €', depuisTexte = () => '', nomSite = (s) => s, Icon = null, onPublier = null, onEcranSite = null, ecransRelies = [], travail = null,
   filtreSite = true, Logo = null, onCompleter = null, dortDe = null, plusVueDe = null, Photo = null, formeRangee = 'a', videAction = null, priorite = null, photoDouble = null, parMail = null, fp = null, barreSites = null, dorment = null, enAttente = null,
-  triTel = undefined, onTriTel = null, triTableau = undefined, onTriTableau = null, sc = null, baisses = null, seuilDort = 30, nNumerosAEcrire = null }) {   // (4 déc., lot reprise-ecrans-natif) le tri retenu de l'écran (`annonces-tri`)   // (29 nov., lot en-attente) enAttente : le dossier « En attente de publication » (src/enAttente/EnAttente.jsx)
+  triTel = undefined, onTriTel = null, triTableau = undefined, onTriTableau = null, sc = null, baisses = null, seuilDort = 30 }) {   // (4 déc., lot reprise-ecrans-natif) le tri retenu de l'écran (`annonces-tri`)   // (29 nov., lot en-attente) enAttente : le dossier « En attente de publication » (src/enAttente/EnAttente.jsx)
    // (27 nov.) dorment : { entree } — « Paires qui dorment », l'entrée du plan (src/natif/ecrans/PairesDorment.jsx), posée sur le segment « Dorment »   // (22 nov., choix 27) plusVueDe(a) → jours ou null   // (22 nov., choix n° 35) photoDouble : { n, contenu } — le segment « Photo en double »   // (21 nov., prio-recherche) priorite : { n, contenu, plein } — le segment « À republier »   // (21 nov., ux-reglages) videAction : LE geste de l'état vide (« Relier un compte »)   // (21 nov., 2e passe) formeRangee : 'a' | 'b'   // (21 nov.) dortDe(a) → jours (règle « Dorment ») ou null   // Logo(site) : le logo d'un site ; onCompleter(sujet) : ouvre « Compléter »   // (20 nov.) faux ⇒ le site vient du sélecteur global de l'app : pas de menu des sites ici
   const ordinateur = useOrdinateur();
   // (20 nov.) RELIER DEPUIS LA LISTE : l'état du lien et LA proposition de chaque annonce (`liaison.de(a)`, lu dans
@@ -286,7 +286,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // Quatre segments sur 390 : le nombre seulement sur le segment choisi (sinon « À publ… » est coupé) ; le nombre de chacun reste lu
   // par le lecteur d'écran et dans `data-eg-segment-n`.
   const optionsEtat = ETATS_VUS.map((e) => { const nE = e === 'arepublier' ? (priorite && Number.isFinite(priorite.n) ? priorite.n : undefined) : e === 'photodouble' ? (photoDouble && Number.isFinite(photoDouble.n) ? photoDouble.n : undefined) : comptes && comptes[filtre.site] ? comptes[filtre.site][e] : undefined;
-    return { cle: e, libelle: e === 'photodouble' ? tr('photoDouble.segment') : tr('egalite.etat.' + e), n: (ETATS_VUS.length > 3 && e !== filtre.etat) || (e === 'arepublier' && ETATS_VUS.length > 3) ? undefined : nE, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': nE != null ? String(nE) : undefined, 'aria-label': nE != null ? tr('egalite.etat.' + e) + ' · ' + nE : undefined } }; });
+    return { cle: e, libelle: e === 'photodouble' ? tr('photoDouble.segment') : tr('egalite.etat.' + e), n: (ETATS_VUS.length > 3 && e !== filtre.etat) || (e === 'arepublier' && ETATS_VUS.length > 3) ? undefined : nE, place: e === filtre.etat, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': nE != null ? String(nE) : undefined, 'aria-label': nE != null ? tr('egalite.etat.' + e) + ' · ' + nE : undefined } }; });
   // (21 nov.) La vue du téléphone : GRILLE de cartes (le Dressing de Bleam) ou LISTE (les « Articles » de Vintex), mémorisée.
   const [vueTel, setVueTel] = React.useState(lireVueTel);
   const basculerVue = () => setVueTel((v) => { const n = v === 'grille' ? 'liste' : 'grille'; ecrireVueTel(n); return n; });
@@ -332,7 +332,11 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const nEtat = (optionsEtat.find((o) => o.cle === filtre.etat) || {}).n;
   // « 0 » avant la lecture des comptes ne s'écrit pas (la pilule n'a pas de nombre) : su = un nombre > 0, ou une liste lue vide.
   const nEtatSu = Array.isArray(articles) && (nEtat > 0 || (nEtat === 0 && !articles.length && zeroSur));
-  const teteAttente = !ordinateur && !A && !nEtatSu && !teteLibre;
+  if (!ordinateur && !A && !nEtatSu && !teteLibre) for (const o of optionsEtat) if (o.cle === filtre.etat) o.n = undefined;
+  // (10 déc., chargement-rapide — banc reperes-fixes : la rangée d'attente cédait sa place à la vraie, « En ligne » devenait choisi
+  // tard et la liste remontait de 3 px) La VRAIE rangée dès la 1re image, le choix posé : le nombre de la pilule choisie a sa place
+  // réservée (`place`, src/natif/v4.css), vide tant qu'il n'est pas su — il s'écrit dedans, rien ne bouge.
+  const teteAttente = false && !ordinateur && !A && !nEtatSu && !teteLibre;
   const tete = teteAttente ? <div className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-v3-comptes-attente="" aria-busy="true">
     {[104, 98, 92, 96].map((l) => <span key={"os" + l} className="n-os n-v3-os-pilule" style={{ width: l, height: 32, borderRadius: 16, flex: 'none' }}/>)}
   </div> : (
@@ -392,6 +396,20 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // (19 nov. soir, NATIF.md §2 bis) À l'ordinateur : le TABLEAU DE TRAVAIL (barre d'outils, Statut à compteurs, colonnes,
   // sélection). Mêmes articles, mêmes saisies, mêmes actions ; la fiche s'ouvre en panneau à droite, la liste reste visible.
   const actionsTableau = actions;
+  // (8 déc., prix mini à l'ordinateur) Le tableau n'a pas de « ⋯ » : « Prix mini · N à poser » et « N à confirmer » vont dans SON menu
+  // « Choisir une action », avec le MÊME nombre (compteurs de l'atelier, `prixMiniManquants`) et les MÊMES feuilles.
+  const miniTableau = !onCompleter || nMiniCpl === undefined || (nMiniCpl === 0 && !(nMiniAc > 0)) ? null : ({ fermer, Choix }) => (
+    <div className="n-eg-mini-tt" data-eg-prixmini={nMiniCpl == null ? 'pas-su' : String(nMiniCpl)}>
+      {nMiniCpl !== 0 ? <>
+        <p className="n-eg-mini-tt-titre">{nMiniCpl == null ? tr('egm.mini.pasSu') : tr('egm.mini.titre', { n: nMiniCpl })}</p>
+        <Choix choisi={false} libelle={tr('egm.mini.liste')} onClick={() => { fermer(); ouvrirCompleter({ sujet: 'mini', lot: true }); }} attrs={{ 'data-eg-prixmini-mode': 'liste', role: 'menuitem' }}/>
+        <Choix choisi={false} libelle={tr('egm.mini.unParUn')} onClick={() => { fermer(); ouvrirCompleter({ sujet: 'mini', serie: true }); }} attrs={{ 'data-eg-prixmini-mode': 'serie', role: 'menuitem' }}/>
+      </> : null}
+      {nMiniAc > 0 ? <div className="n-eg-mini-ac" data-eg-prixmini-ac={String(nMiniAc)}>
+        <p className="n-eg-mini-ac-ligne">{tr('egm.mini.aConfirmer', { n: nMiniAc })}</p>
+        <Pourquoi libelle={tr('egm.mini.pourquoi')} attrs={{ 'data-eg-prixmini-pourquoi': '' }}>{tr('egm.mini.aConfirmerPourquoi')}</Pourquoi>
+      </div> : null}
+    </div>);
   // (24 nov., vente-mail-annonce) Les annonces VENDUES d'après l'e-mail de vente, Vinted pas encore relu : hors d'« En ligne » et des
   // totaux, dites ici une fois (gris, jamais ambre) — « Vendue · par e-mail, en attente de Vinted » ; un toucher ouvre SA fiche.
   const parMailHaut = Array.isArray(parMail) && parMail.length && filtre.etat === 'enligne' && !A ? <Groupe titre={tr('vm.statut')} attrs={{ 'data-vm-annonces': String(parMail.length) }}>
@@ -420,7 +438,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
         {/* (5 déc.) La rangée Plateformes · Comptes, tout en haut, collée au défilement (un seul contrôle des comptes). */}
         {barreSites ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null}
         <AnnoncesTableau site={travail.site || 'tous'} Logo={Logo} dortDe={dortDe} plusVueDe={plusVueDe} Photo={Photo} liaison={liaison} articles={listeTableau} filtres={travail.filtres || []} compte={travail.compte === null ? null : (travail.compte || '')} majLe={travail.majLe} onRafraichir={travail.onRafraichir} rafraichit={!!travail.rafraichit}
-          actions={actionsTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
+          actions={actionsTableau} actionsPlus={miniTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
           onPublier={onPublier || null} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
           haut={<>{parMailHaut}{aReglerHaut}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
           recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}/>
@@ -566,6 +584,10 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   // ailleurs, Modifier en masse, Préparer des photos, Sélectionner ⇒ toutes les actions d'hier) et ce qui est à régler (prix
   // d'achat, retirées, N° à écrire, à relier, prix mini, sans N°, à confirmer, baisses, écrans de site) dans « ⋯ » (04), avec
   // l'affichage, la relecture et le Menu. « En attente de publication » vit sous « Brouillons ».
+  // (12 déc., lot annonces) « Brouillons » vide : « Rien à publier. » sans geste laissait le vendeur devant un mur. Le geste
+  // qui remplit cette liste est là, sous le même nom que partout (« Nouvel article ») ; l'état vide d'un compte à relier garde le sien.
+  const videGeste = videAction || (filtre.etat === 'apublier' && onPublier && !A
+    ? <Bouton variante="teinte" onClick={onPublier} attrs={{ 'data-eg-vide-nouveau': '' }}>{tr('egalite.publier')}</Bouton> : null);
   const PILULES_V4 = ['enligne', 'apublier', 'toutes'];
   const nCompte = (e) => (Array.isArray(articles) && comptes && comptes[filtre.site] && comptes[filtre.site][e] > 0 ? comptes[filtre.site][e] : (Array.isArray(articles) ? 0 : undefined));
   const segN = (e) => { const k = nCompte(e); return k != null ? String(k) : undefined; };
@@ -598,17 +620,18 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const nPour = (x) => (x && Array.isArray(articles) ? liste.filter((a) => !x.pour || x.pour(a)).length : 0);
   const aRepub = actionV4('recreer'), aPartout = actionV4('partout'), aModif = actionV4('modifier') || actionV4('masse');
   const plusHaut = [
+    // (12 déc., lot annonces) Créer un article : LE geste le plus courant, en tête, sous LE nom qu'il porte partout (« Nouvel
+    // article » : le bouton de l'ordinateur, la feuille qu'il ouvre). « Préparer des photos » ne disait pas qu'on crée un article.
+    { cle: 'photos', ic: 'photo', t: tr('egalite.publier'), onClick: onPublier || null, desactive: !onPublier, attrs: { 'data-eg-publier': '' } },
     { cle: 'republier', ic: 'repub', t: tr('v4a.republier'), onClick: aRepub ? () => choisirAction(aRepub.cle) : null, desactive: !aRepub, attrs: { 'data-ad-v4-geste': 'recreer' } },
     { cle: 'partout', ic: 'partager', t: tr('v4a.publierAilleurs'), val: aPartout && nPour(aPartout) ? nombreI18n(nPour(aPartout)) : null, onClick: aPartout ? () => choisirAction(aPartout.cle) : null, desactive: !aPartout, attrs: { 'data-ad-v4-geste': 'partout' } },
     { cle: 'modifier', ic: 'crayon', t: tr('v4a.modifierMasse'), onClick: aModif ? () => choisirAction(aModif.cle) : null, desactive: !aModif, attrs: { 'data-ad-v4-geste': 'modifier' } },
-    { cle: 'photos', ic: 'photo', t: tr('v4a.preparerPhotos'), onClick: onPublier || null, desactive: !onPublier, attrs: { 'data-eg-publier': '' } },
     { cle: 'selectionner', ic: 'check', t: tr('v4a.selectionner'), fin: 'none', onClick: () => { setV4Plus(false); setMenuActions(true); }, desactive: !actions.length, attrs: { 'data-eg-actions': '' } },
   ];
   const sujetRelier = sujets.find((x) => x.cle === 'relier');
   const plusBas = [
     sansAchatTous ? { cle: 'achat', ic: 'prix', t: tr('v4a.prixAchat'), val: nombreI18n(sansAchatTous), onClick: () => onCompleter('achat'), attrs: { 'data-eg-manque': 'achat', 'data-eg-manque-n': String(sansAchatTous) } } : null,
     nRetireesV ? { cle: 'retirees', ic: 'masquer', t: tr('v4a.retireesVinted'), val: nombreI18n(nRetireesV), onClick: () => { if (sc) sc.onSites(['vinted']); onFiltre({ ...filtre, etat: 'retirees' }); }, attrs: { 'data-ad-v4-retirees': String(nRetireesV) } } : null,
-    nNumerosAEcrire && nNumerosAEcrire.n > 0 ? { cle: 'numeros', ic: 'tag', t: tr('v4a.nouveauxNum'), val: nombreI18n(nNumerosAEcrire.n), onClick: nNumerosAEcrire.ouvrir || null, attrs: { 'data-ad-v4-numeros': String(nNumerosAEcrire.n) } } : null,
     sujetRelier ? { cle: 'relier', ic: 'lien', t: tr('v4a.aRelier'), val: nombreI18n(sujetRelier.n), onClick: sujetRelier.go, attrs: { 'data-eg-manque': 'relier', 'data-eg-manque-n': String(sujetRelier.n) } } : null,
     !A && onCompleter && nMiniCpl ? { cle: 'mini', ic: 'tag', t: tr('v4a.prixMini'), val: nombreI18n(nMiniCpl), onClick: () => ouvrirCompleter({ sujet: 'mini', serie: true }), attrs: { 'data-eg-prixmini': String(nMiniCpl) } } : null,
     nSansNum || puce === 'sansnum' ? { cle: 'sansnum', ic: 'numero', t: tr('v4a.sansNum'), val: nombreI18n(nSansNum), fin: puce === 'sansnum' ? 'ok' : undefined, onClick: () => setPuce((p) => (p === 'sansnum' ? '' : 'sansnum')), attrs: { 'data-ad-puce': 'sansnum', 'data-ad-puce-n': String(nSansNum) } } : null,
@@ -640,7 +663,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
               <GrilleInventaire items={undefined} attente={8} ligne={76} gap={0} squelette={() => <span className="n-ar-os" aria-hidden="true"><span className="n-os n-ar-os-photo"/><span className="n-ar-os-texte"><span className="n-os"/><span className="n-os" data-court=""/></span></span>}/></div>
             : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
             : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
-            : !liste.length || !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))} action={!recherche ? videAction : null}/>
+            : !liste.length || !listeVue.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + (filtre.etat === 'toutes' ? 'enligne' : filtre.etat))} action={!recherche ? videGeste : null}/>
             : listeV4}
         </>}
       {!enPrio && Array.isArray(articles) && manque ? <Groupe nu pied={manque} attrs={{ 'data-eg-pied': '' }}/> : null}
@@ -739,7 +762,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           : articles === null ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')} detail={manque}/>
           // (20 nov., chasse-bugs) Rien d'affiché ET une lecture ratée (`manque`) : « VRM n'a pas pu lire », jamais « Aucune annonce » (§5 : rien lu ≠ rien).
           : !liste.length && manque && !recherche ? <Vide icone={Icon ? <Icon name="alert" size={40}/> : null} phrase={tr('egalite.pasSu')}/>
-          : !liste.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + filtre.etat)} action={!recherche ? videAction : null}/>
+          : !liste.length ? <Vide icone={Icon ? <Icon name="tag" size={40}/> : null} phrase={recherche ? tr('egalite.videRecherche') : tr('egalite.vide.' + filtre.etat)} action={!recherche ? videGeste : null}/>
           : ordinateur ? tableau
           : <div data-eg-liste="" data-eg-groupes={String(groupes.length)} data-inv-arrivee={enArrivee ? '1' : undefined} data-ad-liste={vueG ? 'grille' : 'liste'}>{groupes.map((g) => {
               const n = g.articles.length;

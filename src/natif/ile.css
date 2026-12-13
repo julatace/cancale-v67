@@ -1,24 +1,35 @@
 /* ── src/natif/ile.css — l'île dynamique (3 déc., popups-beaux ; src/natif/Ile.jsx) ───────────────────────────────────────
+   ⚠️ (13 déc., Julien : « les pop-up ne sont plus pareils qu'avant. Avant, c'était avec les bords arrondis. J'aimais vraiment
+   beaucoup, ils n'étaient pas très épais, une petite animation pas mal ; je crois que ça s'appelait île ») L'ÎLE REVIENT et remplace
+   la carte « notification d'iPhone » du 12 déc. Gardé du 12 déc. : la place sous un retour d'action (--n-retour-h), le centre de la
+   zone de contenu à l'ordinateur, la petite île d'information qui ne prend aucun toucher, une ligne par article d'un groupe.
+   ⚠️ (13 déc., Julien : « fais-le dans la couleur de VRM en fonction du thème que la personne a choisi ») LA COULEUR SUIT LE
+   THÈME : le fond de l'île = la carte du thème (--n-carte), le texte = son encre (--n-encre), le vert = --n-vert ; clair ⇒ île claire
+   à ombre douce, sombre ⇒ île sombre. Les gris de texte sont l'encre en transparence (color-mix). Ce qui suit dit la forme.
    Le style 2 de la galerie, choisi par Julien (« Île dynamique … applique à tout ») : une pilule GRIS FONCÉ (#2E3339 depuis le 4 déc. soir — Julien : « arrête de mettre du noir partout » ; avant #000, jour comme nuit,
    comme l'île de l'iPhone), en haut au centre. Capsule 100 × 30 ⇒ s'ouvre sur un ressort (`--n-ile-ressort`, une courbe
    `linear()` posée par src/natif/ile.js) à la taille MESURÉE de son contenu ; le contenu se pose 0,15 s après (fondu, net) ;
    à la fin elle se resserre en capsule et s'efface. Texte blanc, gris pour la petite ligne ; le vert #5BD68F seulement pour
    l'argent d'une vente. Aucune autre couleur. Mouvement réduit : un fondu. */
 /* Hors couche : une règle de bouton globale (sans couche) ne doit pas gagner sur l'île. */
-  .n-ile-zone { position: fixed; z-index: 30500; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 0; right: 0; height: 0; pointer-events: none;
-    --n-ile-ressort: cubic-bezier(.2, 1.3, .35, 1); --n-ile-doux: cubic-bezier(.22, 1, .36, 1); --n-ile-rd: .62s; }
+  .n-ile-zone { position: fixed; z-index: 30500; top: calc(env(safe-area-inset-top, 0px) + 10px + var(--n-retour-h, 0px)); left: 0; right: 0; height: 0; pointer-events: none;
+    --n-ile-ressort: cubic-bezier(.2, 1.3, .35, 1);
+    --ile-fond: var(--n-carte, #2E3339); --ile-encre: var(--n-encre, #fff); --ile-rond: var(--n-carte-2, #383E45); --ile-vert: var(--n-vert, #7BE8BE); --ile-ombre: rgb(0 0 0 / .62); --n-ile-doux: cubic-bezier(.22, 1, .36, 1); --n-ile-rd: .62s; }
   @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-    .n-ile-zone { left: var(--n-l-laterale, 240px); top: 12px; }
+    .n-ile-zone { left: var(--n-l-laterale, 240px); top: calc(12px + var(--n-retour-h, 0px)); }
   }
+  :root:not([data-theme="dark"]) .n-ile-zone { --ile-ombre: rgb(20 22 26 / .22); }
+  :root:not([data-theme="dark"]) .n-ile { box-shadow: 0 0 0 .5px rgb(0 0 0 / .08); }
+  :root:not([data-theme="dark"]) .n-ile[data-n-ile-phase="ouvert"] { box-shadow: 0 14px 34px -12px var(--ile-ombre), 0 0 0 .5px rgb(0 0 0 / .08); }
   .n-ile { position: absolute; top: 0; left: 0; right: 0; margin: 0 auto; width: 100px; height: 30px; border-radius: 15px; overflow: hidden;
-    background: #2E3339; color: #fff; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    box-shadow: 0 0 0 .5px rgb(255 255 255 / .05);
+    background: var(--ile-fond); color: var(--ile-encre); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 0 0 .5px color-mix(in srgb, var(--ile-encre) 5%, transparent);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
     transition: width .44s var(--n-ile-doux) .1s, height .44s var(--n-ile-doux) .1s, border-radius .44s var(--n-ile-doux) .1s, box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux);
     animation: n-ile-nait .16s ease-out both; }
   @keyframes n-ile-nait { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
   .n-ile[data-n-ile-phase="ouvert"] { width: var(--n-ile-l); height: var(--n-ile-h); border-radius: var(--n-ile-r);
-    box-shadow: 0 14px 34px -10px rgb(0 0 0 / .62), 0 0 0 .5px rgb(255 255 255 / .07);
+    box-shadow: 0 14px 34px -10px var(--ile-ombre), 0 0 0 .5px color-mix(in srgb, var(--ile-encre) 7%, transparent);
     transition: width var(--n-ile-rd) var(--n-ile-ressort), height var(--n-ile-rd) var(--n-ile-ressort), border-radius .45s var(--n-ile-doux), box-shadow .4s, opacity .18s linear, transform .35s var(--n-ile-doux); }
   .n-ile[data-n-ile-phase="parti"] { opacity: 0; transform: scale(.85); }
   .n-ile[data-n-ile-glisse] { transition: none; }
@@ -28,21 +39,21 @@
     opacity: 0; transform: scale(.9); filter: blur(3px); transition: opacity .12s, transform .2s, filter .12s; }
   .n-ile[data-n-ile-phase="ouvert"] .n-ile-contenu { opacity: 1; transform: none; filter: none; transition: opacity .28s .17s, transform .45s var(--n-ile-doux) .14s, filter .3s .17s; }
   .n-ile-toucher { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; cursor: pointer; border-radius: 22px; }
-  .n-ile-toucher:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-  .n-ile-rond { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #2C2C30; color: #fff; }
+  .n-ile-toucher:focus-visible { outline: 2px solid var(--ile-encre); outline-offset: 3px; }
+  .n-ile-rond { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--ile-rond); color: var(--ile-encre); }
   .n-ile-rond img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .n-ile-ini { font-size: 16px; font-weight: 600; line-height: 1; }
   .n-ile-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; max-width: 280px; }
-  .n-ile-t0 { font-size: 12.5px; line-height: 16px; color: rgb(255 255 255 / .58); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .n-ile-t1 { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; color: #fff; overflow-wrap: anywhere; }
-  .n-ile-droite { flex: none; margin-left: 4px; font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .n-ile-droite[data-ton="vert"] { color: #5BD68F; }
+  .n-ile-t0 { font-size: 12.5px; line-height: 16px; color: color-mix(in srgb, var(--ile-encre) 58%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-ile-t1 { font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -.01em; color: var(--ile-encre); overflow-wrap: anywhere; }
+  .n-ile-droite { flex: none; margin-left: 4px; font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.02em; color: var(--ile-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .n-ile-droite[data-ton="vert"] { color: var(--ile-vert); }
   .n-ile-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 0 52px; }
   .n-ile-action { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 22px;
-    background: rgb(255 255 255 / .14); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
-  .n-ile-action:active { background: rgb(255 255 255 / .22); }
-  .n-ile-action:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  @media (hover: hover) and (pointer: fine) { .n-ile-action:hover { background: rgb(255 255 255 / .2); } }
+    background: color-mix(in srgb, var(--ile-encre) 14%, transparent); color: var(--ile-encre); font-size: 14px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+  .n-ile-action:active { background: color-mix(in srgb, var(--ile-encre) 22%, transparent); }
+  .n-ile-action:focus-visible { outline: 2px solid var(--ile-encre); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) { .n-ile-action:hover { background: color-mix(in srgb, var(--ile-encre) 20%, transparent); } }
   /* (3 déc., animations-voyage) Un travail qui change d'état SUR PLACE : la même île se remodèle (ressort vif ≤ 0,4 s), son
      contenu reste lisible (aucun fondu de contenu à chaque état). */
   .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)),
@@ -59,23 +70,50 @@
   .n-ile[data-n-ile-adroite] .n-ile-progres { grid-column: 1 / -1; }
   /* Une feuille ouverte à l'ordinateur (centrée sur l'écran) : l'île se centre sur l'écran. */
   .n-ile-zone[data-n-ile-feuille] { left: 0; }
-  .n-ile-t2 { font-size: 13px; line-height: 17px; color: rgb(255 255 255 / .62); overflow-wrap: anywhere; margin-top: 1px; }
+  .n-ile-t2 { font-size: 13px; line-height: 17px; color: color-mix(in srgb, var(--ile-encre) 62%, transparent); overflow-wrap: anywhere; margin-top: 1px; }
   /* Le fil : vrai = en cours (un reflet qui passe), un nombre = la part faite. Transform seulement. */
-  .n-ile-progres { display: block; position: relative; height: 2px; margin: 7px 0 0 38px; border-radius: 1px; overflow: hidden; background: rgb(255 255 255 / .16); }
+  .n-ile-progres { display: block; position: relative; height: 2px; margin: 7px 0 0 38px; border-radius: 1px; overflow: hidden; background: color-mix(in srgb, var(--ile-encre) 16%, transparent); }
   .n-ile:not([data-n-ile-compact]) .n-ile-progres { margin-left: 52px; }
-  .n-ile-progres-i { position: absolute; inset: 0; border-radius: 1px; background: rgb(255 255 255 / .78); transform-origin: 0 50%; transition: transform .38s var(--n-ile-doux); }
+  .n-ile-progres-i { position: absolute; inset: 0; border-radius: 1px; background: color-mix(in srgb, var(--ile-encre) 78%, transparent); transform-origin: 0 50%; transition: transform .38s var(--n-ile-doux); }
   .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { right: auto; width: 34%; animation: n-ile-fil 1.25s cubic-bezier(.45, 0, .25, 1) infinite; }
   @keyframes n-ile-fil { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
   /* Deux photos côte à côte (deux articles qu'on relie) ; `fusion` : la 2e glisse sur la 1re, une seule reste (pop léger). */
   .n-ile-duo { flex: none; position: relative; width: 62px; height: 40px; }
   .n-ile-duo-a, .n-ile-duo-b { position: absolute; top: 0; left: 0; width: 40px; height: 40px; border-radius: 50%;
     transition: transform var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), opacity .22s linear .12s; }
-  .n-ile-duo-b { transform: translateX(22px); box-shadow: 0 0 0 2px #2E3339; }
+  .n-ile-duo-b { transform: translateX(22px); box-shadow: 0 0 0 2px var(--ile-fond); }
   .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px) scale(1.06); }
   .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px) scale(1.06); opacity: 0; }
   .n-ile[data-n-ile-compact] .n-ile-duo { width: 46px; height: 28px; }
   .n-ile[data-n-ile-compact] .n-ile-duo-a, .n-ile[data-n-ile-compact] .n-ile-duo-b { width: 28px; height: 28px; }
   .n-ile[data-n-ile-compact] .n-ile-duo-b { transform: translateX(18px); }
+  /* (11 déc., lot decisions-expliquees) UN GROUPE (« 3 colis partis ») : un toucher le DÉPLIE sur place, sur le ressort vif ; le
+     détail est une liste de lignes (photo 32, titre court, ligne forte, preuve) et leur geste discret à droite (« Pas parti ? »,
+     un lien souligné de 44 px, jamais un aplat). Les deux photos d'un groupe se chevauchent (le duo). */
+  .n-ile[data-n-ile-groupe][data-n-ile-phase="ouvert"], .n-ile[data-n-ile-deplie][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)),
+    border-radius .3s var(--n-ile-doux), box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux); }
+  .n-ile-detail { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; animation: n-ile-detail .26s var(--n-ile-doux) both; }
+  @keyframes n-ile-detail { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .n-ile-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-top: .5px solid color-mix(in srgb, var(--ile-encre) 12%, transparent); }
+  .n-ile-ligne-toucher { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; border-radius: 14px; min-width: 0; }
+  .n-ile-ligne-toucher:focus-visible { outline: 2px solid var(--ile-encre); outline-offset: 2px; }
+  .n-ile-ligne .n-ile-rond { width: 32px; height: 32px; }
+  .n-ile-ligne .n-ile-t1 { font-size: 14px; line-height: 18px; }
+  .n-ile-ligne .n-ile-t0 { font-size: 12px; line-height: 15px; }
+  .n-ile-ligne .n-ile-t2 { font-size: 12.5px; line-height: 16px; }
+  .n-ile-action.n-ile-action-discret, .n-ile[data-n-ile-forme="decision"] .n-ile-action { background: none; padding: 0 4px; font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--ile-encre) 82%, transparent);
+    text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ile-encre) 35%, transparent); text-underline-offset: 3px; }
+  .n-ile-action.n-ile-action-discret:active, .n-ile[data-n-ile-forme="decision"] .n-ile-action:active { background: color-mix(in srgb, var(--ile-encre) 10%, transparent); }
+  /* Un geste éteint par la porte (`peutAgir`) : visible, sans effet, sa raison courte à côté (11 déc.). */
+  .n-ile-action-eteinte { display: contents; }
+  .n-ile .n-ile-action[aria-disabled="true"], .n-ile[data-n-ile-forme="decision"] .n-ile-action[aria-disabled="true"] { cursor: default; color: color-mix(in srgb, var(--ile-encre) 50%, transparent); text-decoration: none; }
+  .n-ile .n-ile-action[aria-disabled="true"]:active { background: none; }
+  .n-ile-ligne-gestes { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; min-width: 0; }
+  .n-ile-ligne-gestes[data-n-ile-gestes="rangee"] { grid-column: 1 / -1; padding-left: 42px; margin-top: -4px; }
+  .n-ile-raison { flex: 1 1 100%; min-width: 0; padding: 0 4px 6px; font-size: 12px; line-height: 15px; color: color-mix(in srgb, var(--ile-encre) 66%, transparent); }
+  @media (prefers-reduced-motion: reduce) {
+    .n-ile-detail { animation: none; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { animation: none; width: 100%; opacity: .45; }
     .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: opacity .2s linear; }
@@ -89,18 +127,22 @@
     .n-ile[data-n-ile-phase="parti"] { opacity: 0; }
   }
   @keyframes n-ile-fondu { from { opacity: 0; } to { opacity: 1; } }
+  /* (12 déc., une-verite, gardé) Une petite île d'INFORMATION (rien à ouvrir : « Mis à jour à 14:02 ») ne prend jamais un toucher. */
+  .n-ile[data-n-ile-compact][data-n-ile-ouvrir="0"] { pointer-events: none; }
+  /* (revue du 12 déc., gardé) Une ligne par article dans un groupe, et une ligne pour le groupe replié : « … » au besoin. */
+  .n-ile-ligne .n-ile-titre, .n-ile-ligne .n-ile-corps, .n-ile[data-n-ile-groupe] > .n-ile-contenu > .n-ile-toucher .n-ile-corps {
+    display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 /* ── (3 déc., lot gestes-partout) LA FEUILLE EN ÎLE : une île noire qui MONTE sur le ressort de l'île (« applique à tout »).
    Posée par `className="n-feuille-ile"` sur une `Feuille` (src/natif/Feuille.jsx) : la feuille « Partout » d'un geste et la
    feuille « Changer le prix ». Rien que des noirs, des blancs et leurs gris ; la coche est blanche (le vert reste à l'argent). */
   .n-feuille.n-feuille-ile { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 34px;
-    background: #2E3339; color: #fff; box-shadow: 0 0 0 .5px rgb(255 255 255 / .1), 0 24px 60px -16px rgb(0 0 0 / .7);
-    --n-carte: #2E3339; --n-carte-2: #383E45; --n-surface: #383E45; --n-sous: #2E3339; --n-encre: #fff; --n-encre-2: rgb(255 255 255 / .62); --n-encre-3: rgb(255 255 255 / .36);
-    --n-bord: rgb(255 255 255 / .1); --n-accent: #fff; --n-appui: rgb(255 255 255 / .1);
-    --n-plein: #F4F4F5; --n-sur-plein: #22262B; --n-teinte: rgb(255 255 255 / .12);   /* le bouton plein de l’île : perle, texte noir (jamais le vert de la nuit) */
+    background: var(--n-carte); color: var(--n-encre); box-shadow: 0 0 0 .5px color-mix(in srgb, var(--n-encre) 10%, transparent), 0 24px 60px -16px rgb(0 0 0 / .7);
+    /* (13 déc.) les couleurs du THÈME choisi (avant : un gris foncé fixe, jour comme nuit) */
     --n-ressort: cubic-bezier(.2, 1.3, .35, 1); --n-feuille-duree: .5s; --n-bas-sur: 0px;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  .n-feuille.n-feuille-ile .n-groupe-carte, .n-feuille.n-feuille-ile .n-groupe > ul, .n-feuille.n-feuille-ile .n-groupe-liste { border-radius: 24px; }
-  .n-feuille.n-feuille-ile .n-rangee-coche { color: #fff; }
+  .n-feuille.n-feuille-ile .n-groupe-carte, .n-feuille.n-feuille-ile .n-groupe > ul { border-radius: 24px; }
+  .n-feuille.n-feuille-ile .n-rangee-coche { color: var(--n-encre); }
+  :root:not([data-theme="dark"]) .n-feuille.n-feuille-ile { box-shadow: 0 0 0 .5px rgb(0 0 0 / .08), 0 24px 60px -16px rgb(20 22 26 / .3); }
   .n-feuille.n-feuille-ile .n-feuille-pied { border-top: 0; }
   @media (min-width: 1024px) { .n-feuille.n-feuille-ile { left: 50%; right: auto; bottom: auto; border-radius: 34px; } }
   @media (prefers-reduced-motion: reduce) { .n-feuille.n-feuille-ile { --n-ressort: linear; --n-feuille-duree: .2s; } }

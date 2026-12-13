@@ -125,18 +125,39 @@ jobs:
           # (30 nov., structure-s2b) + rendus-moteur : le moteur ne recalcule pas pour rien (docs/passation/2026-11-30-structure-s2b.md).
           # (5 déc., échelle-client) + charge-navigateur (lectures de fond au repos, caché, sans geste ; deux morceaux : temps réel prouvé / coupé — docs/passation/2026-12-05-echelle-client.md).
           # (4 déc., audit-site-3) + sans-feuille-seule (aucune feuille ne s'ouvre seule), cloture-portes (les « Voir » de la clôture), messages-etat-frais (l'état le plus frais d'une vente), facture-numero (N° à lettres, date du jour).
+          # (8 déc., relier-colonnes) + relier-colonnes : « Relier achats et ventes » à 390 (deux colonnes compactes, un cadre de recherche, clavier, 44 px) et 1512 ; aussi sous WebKit.
+          # (8 déc., feuille-argent-ovale) + feuille-intacte (390 et 1512) : chaque feuille ouverte reste droite (ni ovale, ni rognée, ni décalée), aussi après ouvrir/fermer/ouvrir, l'arrière-plan et la rotation.
           # (4 déc., selecteur-comptes) + choix-compte : LE choix de compte (E-mails, Ventes, Achats, Messages, Annonces, Stock), groupé par site, un compte une ligne.
           # (7 déc., ci-rapide-7dec) Rééquilibré sur les durées mesurées en CI le 7 déc. (bilan des bancs, 2 runs) : la part 3 faisait
           # 3 100 à 3 860 s de bancs (job 18 à 22 min) contre 2 300 à 2 600 pour les deux autres. aujourdhui-portes-27nov et
           # statut-fiscal passent en part 1, seuils-prevision et iphone-reprise en part 2 : les MÊMES bancs, mêmes réglages
           # (ci-controles.py : identiques).
+          # (11 déc., urgence ventes) + ventes-une-voix (part 2) : jamais deux messages sur la fraîcheur d'un compte (la note, le robot).
           # (11 déc., budget-stable) + francais-filet (Ma journée, Ventes, Messages, Achats) : chaque écran n'emporte que SA part du français.
+          # (11 déc., vc-messages-banc) + vestiaire-messages-comptes : Messages · Vestiaire (comptes séparés, pied gardé par peutAgir) et la vente Vestiaire
+          # avec le logo de son site dans Ventes (rangée visible) — rouge sur main sans que la CI le voie.
+          # (12 déc., studio-ouverture) + studio-photo (part 1) : le studio s'ouvre de la fiche et en deux touchers (Menu → Photos à 390), cadre, détourage local, aucun service payant.
+          # (12 déc., ventes-ligne-etat) + ventes-ligne-etat (part 2) : la ligne d'état de Ventes se referme quand elle n'a rien à dire (plus de trou sous « Imprimer »).
+          # (12 déc., notifs-iphone) + notifs-iphone (part 3) : les pop-up comme une notification d'iPhone (icône VRM, « VRM · maintenant »,
+          # titre, une ligne ; part seule, glisser, toucher), aucune tête de robot, aucune place réservée — rouge sur le code d'avant.
+          # (12 déc., apercu-net) + apercu-net (part 2) : l'aperçu avant impression net hors stream ; en stream il le dit et « Montrer » le rend net ; pastille Stream au téléphone ; Menu sans interrupteur Stream non choisi.
+          # (12 déc., pannes) + pannes-balayage en 4 morceaux (un par paire de pannes, 390 et 1512, ~4 min chacun) : chaque écran principal sous 8 pannes de la base, « Ta session a expiré · Me reconnecter » sans vider l'appareil (file d'envoi et gestes gardés), le bandeau qui part quand la base revient.
+          # (12 déc., annonces) + annonces-nouvel-article (part 3) : « Nouvel article » un nom, en tête du « ⋯ » (2 touchers), Brouillons vide a son geste, le « ⋯ » d'une ligne sans doublon de la fiche.
+          # (12 déc., leboncoin) + lbc-vendeur-seul (part 3) : un vendeur Leboncoin sans compte Vinted voit sa vente dans Ventes (jamais « Aucune vente lue »), son prix et sa date ; aucun banc Leboncoin n'était en CI.
+          # (12 déc., leboncoin-suite) + lbc-interface (part 1, ~170 s, `--prouve` rouge sous chaque règle réaffaiblie), lbc-demarrage et lbc-identite-privee (part 3, ~35 s) : capteur et relais dans les deux ordres, identité privée par session ; chacun rougit sous mutation (passation 2026-12-12-leboncoin-suite).
+          # (12 déc., accessibilite) + accessibilite-contrat : les fenêtres au clavier (nom, focus piégé, Échap, focus rendu), le résultat dit DANS une feuille,
+          # les gestes principaux au clavier seul (G/H/I, part 3) et le mouvement réduit (J, part 1).
           - part: 1
-            lot: cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal
+            lot: accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface
           - part: 2
-            lot: charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne
+          # (12 déc., panneau-simple) + panneau-simple et panneau-reglages-conserves (part 3) : le panneau de l'extension (5 onglets, un plein,
+          # aucun gris sans raison, connexion une surface) et les réglages des automatisations repris (docs/passation/2026-12-12-panneau-simple.md).
+            lot: charge-navigateur@SCENARIOS=prouve francais-filet@ECRANS=journee,ventes,messages,achats ventes-une-voix ventes-ligne-etat apercu-net attente-levee espace-demo messages-etat-frais accessibilite@BANC_LARGEUR=1512 lectures-locales rendus-moteur ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide accessibilite-clavier chiffres-coherents ventes-ligne-propre garde-ecrans compta-export paires-dorment achats-export suivi-urssaf compta-claire morceau-rate-message choix-compte seuils-prevision iphone-reprise prix-mini-en-ligne pannes-balayage@MODES=p401,p429 pannes-balayage@MODES=api,coupe argent-ecrans
+          # (13 déc., sans-filigrane) + sans-filigrane (part 3, ~5 min) : annonce publiée sans filigrane ⇒ VRM propose un N°, SON oui le pose.
+          # (13 déc., tuto-boite) + tuto-boite (part 3, ~5 min) : le tuto « Relier ma boîte » animé et lu à voix haute (voix du navigateur), qui avance seul,
+          # se met en pause, dit « ⚙ » et « → » en mots, ne prend jamais une voix compacte ; iCloud fait suivre les transporteurs.
           - part: 3
-            lot: charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes vrai-benefice compta-finitions onglets-v3
+            lot: tuto-boite sans-filigrane lbc-boite lbc-vendeur-seul lbc-demarrage lbc-identite-privee accessibilite-contrat@BANC_SEUL=G accessibilite-contrat@BANC_SEUL=H accessibilite-contrat@BANC_SEUL=I charge-navigateur@SCENARIOS=coupe sans-feuille-seule navigation-tache rendus-coque ventes-e2@SCENARIOS=jeu,exclu argent-mois nouveau-vendeur titre-sous-icones morceau-perime statut-colis colis-retirer-propre achats-annules ce-matin retrait-contenu-code registres tout-va-bien-sondes vrai-benefice compta-finitions onglets-v3 relier-colonnes feuille-intacte@LARGEURS=390 feuille-intacte@LARGEURS=1512 mode-clair@ECRANS=annonces.vinted,messages.vinted,stock annonces-nouvel-article notifs-iphone panneau-simple panneau-reglages-conserves pannes-balayage@MODES=quota,lent
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -204,10 +225,11 @@ jobs:
           BANCS_PORT_BASE: '10030'
           BANCS_TIMEOUT_S: '1800'
           LARGEURS: '390'
+          # (10 déc., chargement-rapide) + reperes-fixes : les repères de chaque écran ne bougent pas au chargement (vidéo de Julien).
           # (24 nov., ci-rapide) Les mêmes 11 bancs, 3 à la fois (37 à 67 min l'un après l'autre) ;
           # ventes-e2 (16 min sous WebKit) en trois morceaux de scénarios.
           BANCS_PARALLELE: '3'
-        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi tout-imprimer iphone-reprise nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit
+        run: node scripts/lancer-bancs.cjs connexion-claire journee-coherence ventes-e2@SCENARIOS=jeu,exclu ventes-e2@SCENARIOS=annul,ko ventes-e2@SCENARIOS=egal,gros,vide colis-retirer-propre retraits-suivi tout-imprimer iphone-reprise nouveau-vendeur defilement-navigation ventes-ligne-propre barre-depuis-journee toucher-webkit garde-sortie-webkit reperes-fixes scanner-plein-ecran relier-colonnes feuille-intacte
 
   vitesse-ouverture:
     # (5 déc., vitesse) LA VITESSE D'OUVERTURE DE VENTES — scripts/bancs/ouverture.cjs scénario 11 : iPhone 390 tactile, CPU ×4,

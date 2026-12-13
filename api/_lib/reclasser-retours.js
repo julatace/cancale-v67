@@ -33,12 +33,25 @@ const enc = encodeURIComponent;
 // plus relue avant `REESSAI_RECLASSER_MS` (une règle neuve la reprend alors). Avant, 20 lignes restées « à vérifier »
 // occupaient les 20 places à chaque passage : plus aucun retour n'était jamais reclassé.
 export const REESSAI_RECLASSER_MS = 7 * 864e5;
+// ⚠️ (12 déc., audit de prod) LES FILTRES SUR `meta`, PAS SUR `data` : `data->>type` + `data->>subject=match` faisaient
+// décompresser `data` de chaque e-mail gardé du vendeur (469 appels, 429 ms en moyenne, 3,2 s au pire ; délai : 8 s).
+// `type`, `subject`, `reclasseEssaiLe`, `receivedAt` sont des scalaires courts, copiés dans `meta` par le déclencheur
+// `vrm_meta` (migration 004) — sauf un sujet de plus de 600 octets : ces lignes-là sont relues à part
+// (`requeteAReclasserSansSujet`, bornée, filtre sur `meta` seul) et triées par la même règle (`aReclasser`).
+const essaiPasse = (maintenantMs) => `&or=(meta->>reclasseEssaiLe.is.null,meta->>reclasseEssaiLe.lt.${enc(new Date(maintenantMs - REESSAI_RECLASSER_MS).toISOString())})`;
+const SEL_RECLASSER = `&select=id,subject:data->>subject,receivedAt:data->>receivedAt,reclasse:data->>reclasseVers&order=meta->>receivedAt.desc.nullslast,id.asc&limit=${MAX_RECLASSER}`;
 export const requeteAReclasser = (owner, maintenantMs = Date.now()) => 'id=like.email_inconnu_*'
   + `&owner=eq.${enc(owner)}`
-  + '&data->>type=eq.inconnu'
-  + '&data->>subject=match.' + enc(SUJETS_RETOUR)
-  + `&or=(data->>reclasseEssaiLe.is.null,data->>reclasseEssaiLe.lt.${enc(new Date(maintenantMs - REESSAI_RECLASSER_MS).toISOString())})`
-  + `&select=id,subject:data->>subject,receivedAt:data->>receivedAt,reclasse:data->>reclasseVers&order=data->>receivedAt.desc.nullslast,id.asc&limit=${MAX_RECLASSER}`;
+  + '&meta->>type=eq.inconnu'
+  + '&meta->>subject=match.' + enc(SUJETS_RETOUR)
+  + essaiPasse(maintenantMs)
+  + SEL_RECLASSER;
+export const requeteAReclasserSansSujet = (owner, maintenantMs = Date.now()) => 'id=like.email_inconnu_*'
+  + `&owner=eq.${enc(owner)}`
+  + '&meta->>type=eq.inconnu'
+  + '&meta->>subject=is.null'
+  + essaiPasse(maintenantMs)
+  + SEL_RECLASSER;
 
 // Une ligne projetée est-elle à reclasser ? (sujet reconnu, pas déjà faite)
 export const aReclasser = (r) => !!r && !r.reclasse && (estBordereauRetour(r.subject) || estDemandeRetourAchat(r.subject));
@@ -54,8 +67,14 @@ export function corpsGarde(brut) {
 // `rejouer(corps, recuLe)` → { code, corps } (la vraie route, propriétaire imposé).
 export async function reclasserRetours({ owner, lire, lireLigne, ecrire, prevoir, rejouer, maintenant = () => new Date().toISOString() }) {
   if (!owner) return { ok: false, passu: true, raison: 'sans vendeur', faits: [], restes: [] };
-  const rows = await lire(requeteAReclasser(owner, Date.parse(maintenant()) || Date.now()));
-  if (!Array.isArray(rows)) return { ok: false, passu: true, raison: 'lecture des e-mails gardés ratée', faits: [], restes: [] };
+  const ms = Date.parse(maintenant()) || Date.now();
+  const [principales, sansSujet] = await Promise.all([lire(requeteAReclasser(owner, ms)), lire(requeteAReclasserSansSujet(owner, ms))]);
+  if (!Array.isArray(principales) || !Array.isArray(sansSujet)) return { ok: false, passu: true, raison: 'lecture des e-mails gardés ratée', faits: [], restes: [] };
+  // Les deux lectures, les plus récentes d'abord (le même ordre que la requête), au plus MAX_RECLASSER.
+  const vus = new Set(principales.map((r) => r && r.id));
+  const rows = [...principales, ...sansSujet.filter((r) => r && !vus.has(r.id) && aReclasser(r))]
+    .sort((a, b) => String((b && b.receivedAt) || '').localeCompare(String((a && a.receivedAt) || '')) || String(a.id).localeCompare(String(b.id)))
+    .slice(0, MAX_RECLASSER);
   const faits = [], restes = [];
   let passu = false;
   // Une ligne que la route ne sait pas ranger : la marque de l'essai (lire-fusionner-réécrire de la ligne RELUE, rien

@@ -12,4 +12,15 @@ export default {
   "imps.neufs": {"one": "{n} con un N° nuovo", "other": "{n} con un N° nuovo"},
   "imps.neufsToast1": "N°{n}: annotalo sul tuo articolo",
   "imps.neufsToast": "N°{de}–{a}: annotali sui tuoi articoli",
+  // (11 déc., accueil-vendeurs)
+  "imps.colle.ouvrir": "Incolla dal mio foglio di calcolo",
+  "imps.colle.lib": "Incolla le righe, intestazioni comprese",
+  "imps.colle.exemple": "N.\tTitolo\tMarca\tTaglia\tPrezzo d’acquisto\n12\tAir Max 90\tNike\t42\t35",
+  "imps.colle.lire": "Vedi l’anteprima",
+  "imps.colle.vide": "Servono la riga delle intestazioni e almeno una riga.",
+  "imps.colle.nom": "Righe incollate",
+  "imps.fait": {"one": "{n} riga importata", "other": "{n} righe importate"},
+  "imps.fait.annuler": "Annulla",
+  "imps.fait.retirer": {"one": "Rimuovi {n} riga", "other": "Rimuovi le {n} righe"},
+  "imps.photos": "Foto: quelle dell’annuncio, una volta collegato.",
 };

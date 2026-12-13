@@ -263,7 +263,13 @@ export const monnaie = (n, devise = 'EUR', opts) => (n == null || Number.isNaN(N
 const enDate = (d) => (d instanceof Date ? d : new Date(d));
 export const date = (d, opts = { day: 'numeric', month: 'long', year: 'numeric' }) => { try { return formateur(Intl.DateTimeFormat, localeCourante(), opts).format(enDate(d)); } catch (_) { return ''; } };
 export const heure = (d, opts = { hour: '2-digit', minute: '2-digit' }) => { try { return formateur(Intl.DateTimeFormat, localeCourante(), opts).format(enDate(d)); } catch (_) { return ''; } };
-export const dateRelative = (valeur, unite) => { try { return formateur(Intl.RelativeTimeFormat, localeCourante(), { numeric: 'auto' }).format(valeur, unite); } catch (_) { return ''; } };
+// (11 déc., revue) « 0 minute » : Intl écrit « cette minute-ci » (« this minute ») ; on dit « à l’instant », dans chaque
+// langue — la même règle pour tous les « il y a » de l'app (banc scripts/bancs/kops-seul.cjs, « Lu à l’instant »).
+export const A_L_INSTANT = { fr: 'à l’instant', en: 'just now', es: 'ahora mismo', it: 'proprio ora', de: 'gerade eben' };
+export const dateRelative = (valeur, unite) => {
+  if (Number(valeur) === 0 && (unite === 'minute' || unite === 'minutes' || unite === 'second' || unite === 'seconds')) return A_L_INSTANT[langue] || A_L_INSTANT.fr;
+  try { return formateur(Intl.RelativeTimeFormat, localeCourante(), { numeric: 'auto' }).format(valeur, unite); } catch (_) { return ''; }
+};
 
 // Une liste de noms jointe dans la langue (« A, B or C »), les noms eux-mêmes jamais traduits.
 export const listeDansLaLangue = (noms, l = langue) => { try { return new Intl.ListFormat(LOCALES[l] || l, { style: 'long', type: 'disjunction' }).format(noms); } catch (_) { return noms.join(', '); } };
@@ -283,11 +289,13 @@ const remplir = (s, vars) => (vars ? String(s).replace(/\{(\w+)\}/g, (m, k) => {
 // Garde : scripts/audit-vocabulaire-article.cjs (S1, E4).
 let horsSneakers = null;
 export const poserVarianteArticle = (f) => { horsSneakers = typeof f === 'function' ? f : null; };
+// (11 déc.) Une clé par profil (« nn.notif.sneakers » / « nn.notif.autre ») : la forme « autre » pour tous.
+const profilArticle = (cle) => (typeof cle === 'string' && cle.endsWith('.sneakers') && fr[cle.slice(0, -9) + '.autre'] != null ? cle.slice(0, -9) + '.autre' : null);
 const variante = (cle) => {
-  if (!horsSneakers) return null;
-  let h = false;
-  try { h = horsSneakers() === true; } catch (_) { h = false; }
-  if (!h) return null;
+  // (11 déc.) Julien : « Et dit article pas paires. » ⇒ la forme « article » pour TOUS (Sneakers compris) ;
+  // `poserVarianteArticle` reste (l'app la pose) mais ne choisit plus rien. Garde : audit-article-pas-paire.
+  const pa = profilArticle(cle);
+  if (pa) return dict[pa] != null ? dict[pa] : fr[pa];
   const a = dict[cle + '.art'];
   if (a != null) return a;
   // une langue qui a la clé mais pas sa forme « article » garde SA phrase (jamais du français au milieu)

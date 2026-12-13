@@ -100,6 +100,11 @@ async function proprietaire(nav, W, b, demos) {
   dit(JSON.stringify(lignes) === JSON.stringify(demos), `${T} D1 une ligne « Rejouer » par élément (${demos.length})`, JSON.stringify(lignes));
   await capture(pg, `demo-${W}-00-page`);
   // Le témoin : ce que l'app écrit d'elle-même, sans la démo, pendant une durée comparable.
+  // (11 déc., chargement-rapide) Une lecture qu'un AUTRE écran montre attend l'écran ouvert, au plus 8 s + 1,5 s de repos
+  // (src/lecturesEcran.js PLAFOND_MS, REPOS_MS) ; ce qu'elle écrit ensuite d'elle-même (le marqueur « vu » du journal capté,
+  // `vrm_capte_vu`, sauvegarde différée) tombait APRÈS un témoin parti trop tôt sur la CI. Le témoin part donc une fois ce
+  // plafond passé depuis l'ouverture de la page (12 s) : il voit ce que l'app écrit seule, la démo est jugée pareil.
+  await pg.waitForFunction(() => performance.now() > 12000, null, { timeout: 30000 }).catch(() => {});
   await pg.evaluate(() => { window.__ecrituresLS = []; window.__posts = 0; });
   const t0 = o.ecrits.length; await pg.waitForTimeout(12000);
   const temoin = new Set(o.ecrits.slice(t0));

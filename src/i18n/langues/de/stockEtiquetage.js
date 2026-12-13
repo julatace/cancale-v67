@@ -50,7 +50,7 @@ export default {
   "etq.enregistre": "Methode gespeichert. Keine Nummer wurde geändert.",
   "etq.qui.titre": "Wer nummeriert?",
   "etq.qui.vrm": "VRM nummeriert",
-  "etq.qui.vrm.sous": "Jeder neue Artikel bekommt eine Nummer; du schreibst sie dorthin, wo er liegt.",
+  "etq.qui.vrm.sous": "Jeder neue Artikel bekommt eine Nummer.",
   "etq.qui.moi": "Ich nummeriere selbst",
   "etq.qui.moi.sous": "Du schreibst die Nummer in die Anzeige; VRM liest sie und fragt nach der jedes neuen Artikels.",
   "etq.qui.ou": "Wo VRM deine Nummer liest",

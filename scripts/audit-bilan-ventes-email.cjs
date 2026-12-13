@@ -12,7 +12,7 @@
 //   A  ventes vues par e-mail ⇒ le bilan les compte (au moins 4), la rangée nomme le compte pas relu et le geste ;
 //   B  liste figée, 4 colis, aucun e-mail ⇒ LE GARDE-FOU : l'e-mail, la notification et le bilan du mois sont RETENUS,
 //      notés pour le contrôle de nuit, repris le mercredi et envoyés une fois cohérents ;
-//   L  le logo porte sa plaque sombre (une image n'est jamais inversée par la boîte).
+//   L  la tête de marque : le signe de l'app (seule image) et le mot « VRM » à l'encre.
 //   node scripts/audit-bilan-ventes-email.cjs            → le contrôle
 //   node scripts/audit-bilan-ventes-email.cjs --prouve   → les mutations (chacune doit rendre le contrôle rouge)
 // Données INVENTÉES (dépôt public) — jamais en production.
@@ -30,7 +30,7 @@ const MUTATIONS = {
   'note-muette': ['api/_lib/bilan-semaine-mail.js', "String(v && v.n) }), noteVentes(v, L)],", "String(v && v.n) }), ''],"],
   'retenu-pas-repris': ['api/_lib/bilan-semaine-mail.js', "    if (!(x && x.issue === 'retenu')) return null;\n", '    return null;\n'],
   'controle-sourd': ['api/_lib/controle-nuit.js', "  valeurs['bilan-retenu'] = bilansRetenus(retenus, maintenant);\n", "  valeurs['bilan-retenu'] = [];\n"],
-  'logo-sans-plaque': ['api/_lib/mail-verre.js', 'vrm-logo-plaque.png`, logoL: 88, logoH: 30', 'vrm-mot-blanc.png`, logoL: 72, logoH: 18'],
+  'logo-blanc-sur-blanc': ['api/_lib/mail-verre.js', 'letter-spacing:-0.3px;color:${VERRE.encre}">VRM</span>', 'letter-spacing:-0.3px;color:#FFFFFF">VRM</span>'],
 };
 if (process.argv.includes('--prouve')) {
   let ok = 0;
@@ -235,7 +235,7 @@ function pixelsPng(buf) {
     envoyes.length = 0;
     const r = await appel(LUNDI);
     dit(envoyes.length === 1 && r && r.issue === 'envoye', 'A7 l’e-mail du lundi part (cohérent : 4 ventes, 4 colis)', JSON.stringify(r));
-    dit(envoyes[0] && envoyes[0].html.includes(V.VERRE.logo), 'A8 l’e-mail porte le logo sur plaque', V.VERRE.logo);
+    dit(envoyes[0] && /data-vv="logo"[^>]*>VRM<\/span>/.test(envoyes[0].html), 'A8 l’e-mail porte le mot VRM en tête', '');
   });
 
   // ══ B — LISTE FIGÉE, 4 COLIS, AUCUN E-MAIL DE VENTE : LE GARDE-FOU ═══════════════════════════════════════════════
@@ -306,15 +306,12 @@ function pixelsPng(buf) {
 
   // ══ L — LE LOGO LISIBLE SUR N'IMPORTE QUEL FOND ═════════════════════════════════════════════════════════════════
   await essaie('L logo', async () => {
-    const nom = String(V.VERRE.logo).replace('https://vrm.center/', '');
-    const f = path.join(R, 'public', nom);
-    dit(fs.existsSync(f), 'L1 le logo des e-mails existe dans public/', nom);
-    const p = pixelsPng(fs.readFileSync(f));
-    const opaques = p ? p.px.filter((x) => x[3] >= 250) : [];
-    const sombres = opaques.filter((x) => x[0] + x[1] + x[2] < 3 * 70).length, clairs = opaques.filter((x) => x[0] + x[1] + x[2] > 3 * 220).length;
-    dit(!!p && sombres > p.px.length * 0.4 && clairs > p.px.length * 0.05, 'L2 le logo porte SA plaque sombre sous le mot blanc (une boîte qui inverse le haut ne l’efface plus)', p ? `sombres=${sombres} clairs=${clairs} sur ${p.px.length}` : 'PNG illisible');
+    // (11 déc., lot emails-da-vrm) Le logo est du TEXTE à l'encre de la forme (classe vv-encre) : une boîte qui inverse
+    // les couleurs l'inverse avec la carte, une boîte qui bloque les images le garde — il ne disparaît jamais.
     const html = (await importer('api/_lib/mail-gabarit.js')).gabaritMail({ titre: 'x', paras: ['y'], chiffres: [['a', '1']] }).html;
-    dit(html.includes(`src="${V.VERRE.logo}"`) && /alt="VRM"/.test(html), 'L3 le gabarit pose ce logo (texte de remplacement « VRM »)');
+    const logo = (/<span[^>]*data-vv="logo"[^>]*>VRM<\/span>/.exec(html) || [''])[0];
+    dit(!!logo && !/<img\b/i.test(V.sansSigne(html)) && html.includes(V.SIGNE_IMG), 'L1 en tête le mot « VRM » en texte, à côté du signe de l’app (sa SEULE image, fond d’encre si elle est bloquée)', logo.slice(0, 80));
+    dit(/class="vv-encre"/.test(logo) && logo.includes(`color:${V.VERRE.encre}`) && V.VERRE.encre !== V.VERRE.carte, 'L2 il est à l’encre sur la carte blanche (e-mails en clair seulement)', logo.slice(0, 120));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-bilan-ventes-email : ${okN} vert(s), ${ko} rouge(s)`);

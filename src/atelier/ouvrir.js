@@ -5,10 +5,12 @@
 //   { ficheId }          : la fiche d'un article déjà créé (« Remplir ») ;
 //   { ficheId, vue: 'publication' } : le suivi de SA publication sur N sites, repris (l'app avait été fermée) ;
 //   { ficheId, vue: 'ou-vendre' }   : « Où vendre » d'un article déjà rempli.
+//   { publier: true }    : (11 déc.) la liste de SES dossiers enregistrés ; il en choisit un, puis la fiche, puis les sites.
 export const EVT_ATELIER_VENTE = 'vrm:atelier-vente';
 export function ouvrirAtelierVente(opts = {}) {
   const detail = {
     appareil: !!(opts && opts.appareil),
+    publier: !!(opts && opts.publier),   // (11 déc., studio-photo) « Publier » : il choisit un dossier enregistré, la fiche se remplit là
     fichiers: opts && Array.isArray(opts.fichiers) && opts.fichiers.length ? opts.fichiers : null,
     ficheId: opts && opts.ficheId ? String(opts.ficheId) : '',
     vue: opts && (opts.vue === 'publication' || opts.vue === 'ou-vendre') ? opts.vue : '',   // (9 déc., atelier-publier) reprendre le suivi « Publication » d'un article

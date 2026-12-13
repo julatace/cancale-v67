@@ -22,6 +22,7 @@ import { CLE_PRIX_PARTOUT, reglagePrix, CLE_PARAMS_PARTOUT, reglageParams, ligne
 import { trancher as trancherRegistre } from '../gestesHorsLigne.js';
 import { tr } from '../i18n/index.js';
 import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau, positionApres as positionParcoursNouveau, etatsEtapes as etatsParcoursNouveau, reglagePlateformes, ETAPES_NOUVEAU, installationIci, etatExtensionDirect, comptesCaptes } from '../parcoursNouveau/regle.js';
+import { CLE_MESURE_DEMARRAGE, CLE_MESURE_COUPEE, noterEtape as noterEtapeDemarrage, tempsDejaPasse as tempsDejaPasseDemarrage, mesureCoupee as mesureDemarrageCoupee } from "../mesureDemarrage.js";   // (16 nov., satisfaction-clients) les 10 premières minutes, anonymes et coupables
 import { bacASableEtape } from '../modeExemple.js';
 import { AUTH, Bouton, C, CARTOUCHES, EXT_CAPACITES, FURN_TYPES, FermeAuRetour, Icon, LBC_ETATS, NAV, PhotoVc, PhotoVinted, SUPABASE_URL, SheetShell, Z_CONFIRMATION, __prixSuivis, __relais, __vmrJobs, _gestesHL, aLaDemande, aLaDemandeFeuille, appelEbay, archiveNumeros, askConfirm, brancherExtensionApp, cartoucheLibre, categorieLbcDe, chercherPlaceTampon, choixTamponValide, cleNum, cmpVersion, corpsCompteEbay, depPrixAttente, descriptionDeFaits, descriptionLbcDe, dessinerPdf, ebayTitre, echelleMiniTampon, ecrireCartouche, ecrireCopieLocale, extSait, extractBrand, extractColors, extractModel, faitsExtensionApp, familleArticle, fetchVintedAccounts, fmt, groupesGestesHL, isCloudReady, lbcListingsSession, lbcTitre, lireBaseRelue, lireRelais, lireTout, load, mpChoisi, numsCase, onCloudReady, oublierLbcSession, ouvrirPageExtension, placeLibreTampon, poserLocalHL, prixAchatDe, rafraichirGestesHL, raisonExtGlobale, rechercheParNumero, rejouerGestesBientot, relaisVivant, rendrePremierePage, resultatReviseEbay, save, sbAuth, sitesPrixDe, stockGestes, tailleAffichee, toast, useComptesAutresSites, useEbayPaires, useExtVivante, useParcoursArrivee, useSansSouris, useVcLocal, vcCarte, vcPoser, vendActuel, vmrCmd, vmrExtPresent, zonesCodesTampon } from '../App.jsx';
 
@@ -416,10 +417,23 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
   });
   const etatsVus = { ...etats, extension: ext, comptes: { etat: sites.every((s) => captes[s] && captes[s].etat === 'fait') ? 'fait' : sites.some((s) => captes[s] && captes[s].etat === 'encours') ? 'encours' : 'afaire' } };
   const ranger = (geste, etape) => save(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null), geste, { etape }));
+  // (16 nov., satisfaction-clients, point 4) L'étape atteinte et le temps passé DANS le parcours pour y arriver (repris
+  // de là où il en était, jamais une date) : `vrm_mesure_demarrage`, seulement si la mesure n'est pas coupée.
+  const mesureOuverte = React.useRef(null);
+  const noterMesure = (e) => {
+    try {
+      if (etapeForcee || mesureDemarrageCoupee(load(CLE_MESURE_COUPEE, false))) return;
+      const avant = load(CLE_MESURE_DEMARRAGE, null);
+      if (!mesureOuverte.current) mesureOuverte.current = { t0: Date.now(), deja: tempsDejaPasseDemarrage(avant, ici) };
+      const v = noterEtapeDemarrage(avant, e, mesureOuverte.current.deja + (Date.now() - mesureOuverte.current.t0) / 1000);
+      if (v) save(CLE_MESURE_DEMARRAGE, v);
+    } catch (_) {}
+  };
+  React.useEffect(() => { if (pret) noterMesure(ici); }, [pret]);   // eslint-disable-line react-hooks/exhaustive-deps
   const aller = (e) => {
     if (e === null) { setIci(null); return; }
     if (!ETAPES_NOUVEAU.includes(e)) return;
-    setIci(e); ranger('aller', e); try { window.dispatchEvent(new Event('vrm:parcours')); } catch (_) {}
+    setIci(e); ranger('aller', e); noterMesure(e); try { window.dispatchEvent(new Event('vrm:parcours')); } catch (_) {}
   };
   const ecrire = (cle, v) => new Promise((res) => save(cle, v, (ok) => res(ok !== false)));
   const prenom = String(load('vrm_prenom', '') || '').trim().slice(0, 30);
@@ -432,11 +446,12 @@ function ParcoursNouveauApp({ comptes, onFermer, etapeForcee = null }) {
       etiquetage={ici === 'etiquetage' ? <Suspense fallback={null}><EtiquetageReglageParcours lire={lireEtiquetagePN} archive={archiveNumeros()} ecrire={ecrireEtiquetagePN}/></Suspense> : null}
       onAller={aller}
       onPlusTard={fermerPlusTard}
-      onFin={() => { save(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null), 'fin')); if (onFermer) onFermer('fin'); }}
+      onFin={() => { save(CLE_PARCOURS_NOUVEAU, positionParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null), 'fin')); noterMesure('fini'); if (onFermer) onFermer('fin'); }}
       onChoisirPlateformes={(s) => { const v = reglagePlateformes(s); return v ? ecrire(CLE_PLATEFORMES, v) : Promise.resolve(false); }}
       onBrancher={navExt && navExt.geste === 'brancher' ? () => { brancherExtensionApp(); setTimeout(() => setTour((t) => t + 1), 1500); } : null}
       onExemple={bacASableEtape() ? null : () => entrerModeExemple()}
       onEbay={() => allerAilleurs('?tab=plat_ebay&section=compte')}
+      onImporter={bacASableEtape() ? null : () => allerAilleurs('?tab=settings&section=importer')}
       onDetailsExtension={() => { ranger('aller', ici || 'extension'); if (onFermer) onFermer('plusTard'); setTimeout(ouvrirPageExtension, 0); }}
     /></Suspense></>;
 }
@@ -458,16 +473,16 @@ const PhotoLienVc = ({ src }) => (/vestiairecollective\./i.test(String(src || ''
 const REFUS_LIEN_VC = { identite: 'Article illisible — rien n’est relié', 'sans-numero': 'L’article Vinted n’a pas encore de N° — rien n’est relié', 'deja-relie': 'Déjà relié', 'vinted-deja-relie': 'Cet article Vinted est déjà relié à une autre annonce Vestiaire' };
 // Relier (sur SON toucher, confirmé). `productId` Vestiaire, `item` + `numVinted` Vinted.
 async function relierVc({ productId, item, numVinted, titre }) {
-  if (!isCloudReady()) { toast('Tes données ne sont pas encore chargées — réessaie dans un instant'); return false; }
+  if (!isCloudReady()) { toast(tr('td.donneesNeSontPas')); return false; }
   const liens = vcCarte('vrm_vc_liens');
   const numVc = carteNumerosVc(vcCarte('vrm_vc_numeros'))[String(productId)] || '';
   const r = poserLienVc({ liens, productId, item, numeroVinted: numVinted, numeroVc: numVc, cleNum });
-  if (r.refus) { toast(REFUS_LIEN_VC[r.refus] || 'Rien n’est relié'); return false; }
+  if (r.refus) { toast(REFUS_LIEN_VC[r.refus] || tr('td.rienRelie')); return false; }
   const de = r.liens[String(productId)].de;
   const ok = await askConfirm({ title: `Un seul N° : N°${numVinted}`, desc: [titre ? `« ${String(titre).slice(0, 60)} »` : '', de ? `N°${de} → N°${numVinted} là où l’article est rangé.` : ''].filter(Boolean).join('\n'), ok: 'Relier', cancel: 'Annuler' });
   if (!ok) return false;
   vcPoser('vrm_vc_liens', poserLienVc({ liens: vcCarte('vrm_vc_liens'), productId, item, numeroVinted: numVinted, numeroVc: numVc, cleNum }).liens || vcCarte('vrm_vc_liens'));
-  toast(de ? `Relié · N°${numVinted} · barre le N°${de}` : `Relié · N°${numVinted}`);
+  toast(de ? tr('td.vc.relieBarre', { num: numVinted, de }) : tr('td.vc.relie', { num: numVinted }));
   return true;
 }
 // ⟦← App.jsx #16⟧
@@ -775,13 +790,13 @@ function PlaceurTamponFeuille({ q, fin }) {
   const h = boite ? hDe(boite) : 0;
   const surCode = !!boite && !fiche && recouvreTampon(codes, { x: boite.x, y: boite.y, w: boite.w, h });
   const ppt = geo ? geo.ppt : 1;
-  return createPortal(<div data-placeur-tampon={etat} data-raison={raison || undefined} data-forme={q.forme && q.forme.cle} data-noswipe="1" role="dialog" aria-modal="true" aria-label="Place du tampon"
+  return createPortal(<div data-placeur-tampon={etat} data-raison={raison || undefined} data-forme={q.forme && q.forme.cle} data-noswipe="1" role="dialog" aria-modal="true" aria-label={tr('td.placeTampon')}
       className="vrm-tampon-voile" style={{ zIndex: Z_CONFIRMATION }} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); fin(null); } }}>
     <FermeAuRetour fermer={() => fin(null)}/>
     <div className="vrm-tampon-feuille" style={{ background: C.card, color: C.text }}>
       <div className="vrm-tampon-tete">
         <b>{(q.forme && q.forme.nom) || 'Bordereau'}</b>
-        <Bouton variante="discret" icone="close" aria-label="Fermer" data-tampon-fermer="1" onClick={() => fin(null)}/>
+        <Bouton variante="discret" icone="close" aria-label={tr('fd.fermer')} data-tampon-fermer="1" onClick={() => fin(null)}/>
       </div>
       <div className="vrm-tampon-zone">
         <div ref={scene} className="vrm-tampon-scene" data-tampon-scene="1" data-ppt={ppt.toFixed(4)}

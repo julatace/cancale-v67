@@ -94,7 +94,12 @@ async function app(ok) {
   const ebP = entre('const publier = async (opts = {}) => {', 'const lab = {');
   ok(/verifierAvantPublication\(verifEbay\(b\.item\), \{ site: 'ebay' \}\)/.test(ebP) && ebP.indexOf('verifierAvantPublication') < ebP.indexOf("action: 'publish'"), 'B2 « Publier sur eBay » vérifie AVANT la publication');
   const ebA = entre('setAutoPub({ id: autoPub.id, etape: \'verif\' });', 'const publier = async (opts = {}) => {');
-  ok(ebA.indexOf('verifierAvantPublication(verifEbay(b.item)') > 0 && ebA.indexOf('verifierAvantPublication') < ebA.indexOf("action: 'pubverify'") && /publier\(\{ dejaConfirme: true, verifie: true \}\)/.test(ebA), 'B2b publier en un clic vérifie aussi, une seule fois');
+  // (11 déc., lot ebay-publier) Le clic n'envoie plus rien seul : il vérifie (VRM puis eBay à blanc) et ouvre LE récapitulatif ;
+  // « Publier » part du récapitulatif, qui montre les remarques de VRM (`verifEbay`), sans redemander (`verifie: true`).
+  const ebR = entre('const publierDepuisRecap = async () => {', 'if (!ouvert) return (');
+  const ebV = entre('const revoirRecap = React.useMemo(() => {', 'const allerAuBloc');
+  ok(ebA.indexOf('verifierAvantPublication(verifEbay(b.item)') > 0 && ebA.indexOf('verifierAvantPublication') < ebA.indexOf("action: 'pubverify'") && /setRecapOuvert\(true\)/.test(ebA)
+    && /publier\(\{ dejaConfirme: true, verifie: true \}\)/.test(ebR) && /verifEbay\(itemRecap\.item\)/.test(ebV), 'B2b publier en un clic vérifie aussi, une seule fois (le récapitulatif porte les remarques de VRM)');
   ok(/problemesAnnonce\(\{[^]*?\}, 'ebay'\)/.test(entre('const verifEbay = (item) => {', 'const [autoPub')), 'B2c avec la règle eBay');
   // Vestiaire.
   const vc = entre('const preparer = async (p) => {', 'const marquer = async (p) => {');

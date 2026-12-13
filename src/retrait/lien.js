@@ -7,3 +7,8 @@ export const NUM_RETRAIT_LIEN = (() => {
     return /^[A-Za-z0-9+-]{1,24}$/.test(n) ? n : null;
   } catch (_) { return null; }
 })();
+// (11 déc., ebay-vendue-ailleurs-serveur) La notification « vendu ailleurs, encore en vente sur eBay » (api/_lib/ebay-encore-serveur.js)
+// ouvre la liste de Ma journée : `cible=ebayencore`, lu UNE fois au chargement, comme le N° ci-dessus.
+export const EBAY_ENCORE_LIEN = (() => {
+  try { return new URLSearchParams(typeof location !== 'undefined' ? location.search : '').get('cible') === 'ebayencore'; } catch (_) { return false; }
+})();

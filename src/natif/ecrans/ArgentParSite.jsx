@@ -82,7 +82,81 @@ export function raisonsPasSu(R) {
     raison: tr(!(x.nCout > 0) ? 'v4ps.raisonPrix' : x.ca == null ? 'v4ps.raisonPublie' : 'v4ps.raisonFrais') }));
 }
 
-export default function ParSite({ R, montant, titre = '', pourquoi = true, aussi = null }) {
+// (11 déc., lot confiance-argent) « PAR COMPTE », à côté de « Par site » : les rangées, pures (l'audit argent-par-compte les
+// exécute). Chaque compte arrive calculé par `beneficePeriode` (App.jsx, `parCompte`) — la publication de Ventes, la même règle
+// que chaque site ; ici rien n'est calculé que la part (ventes du compte ÷ ventes de la période) et la marge (bénéfice ÷ ventes
+// au prix connu), comme pour les sites. Moins de deux comptes ⇒ rien (ses chiffres seraient ceux de « Ventes »).
+export const nomDuCompte = (x) => (x.site === 'Vinted' ? String(x.compte) : `${x.site === 'Ailleurs' ? tr('v4ps.ailleurs') : x.site} · ${x.compte}`);
+export function lignesParCompte(R, montant) {
+  // Seuls les comptes NOMMÉS : Leboncoin, eBay et Vestiaire ne disent pas quel compte a vendu — leur groupe redirait la
+  // rangée de leur site (le même montant deux fois à l'écran) ; ils restent dans « Par site ».
+  const L = comptesNommes(R);
+  if (L.length < 2) return [];
+  const total = L.reduce((t, x) => t + (Number(x.ca) || 0), 0);
+  return L.map((x, i) => {
+    const nom = nomDuCompte(x);
+    const part = total > 0 ? Number(x.ca) / total : null;
+    const base = x.caCouv != null ? Number(x.caCouv) : null;
+    const marge = x.net != null && base > 0 ? x.net / base : null;
+    const benef = x.net == null ? tr('v4ps.benefPasSu') : x.net < 0 ? tr('v4ps.perte', { m: montant(Math.abs(x.net)) })
+      : tr('v4ps.benef', { m: signe(x.net, montant) }) + (marge != null ? ' · ' + tr('v4ps.marge', { p: pct(marge) }) : '');
+    const couverture = x.n > x.nCout ? tr('v4ns.prixConnus', { k: x.nCout, n: x.n }) : '';
+    const manque = x.n - x.nCout;
+    const porte = manque > 0 && R && typeof R.saisirPrix === 'function';
+    const rempli = marge != null && marge > 0 ? Math.min(1, marge) : 0;
+    const rang = Math.min(i + 1, 5);
+    return {
+      cle: x.cle, nom, site: x.site, rang, part, ca: x.ca, rempli,
+      valeur: (
+        <span className="n-v4a-ps-corps">
+          <span className="n-v4a-ps-l1"><span className="n-v4a-ps-nom">{nom}</span>{part != null ? <span className="n-v4a-ps-part"><i className="n-v4a-ps-pastille" data-ps-rang={rang} aria-hidden="true"/>{pct(part)}</span> : null}<b className="n-v4a-ps-ca">{montant(x.ca)}</b></span>
+          <span className="n-v4a-ps-marge" aria-hidden="true"><i style={{ width: (rempli * 100).toFixed(1) + '%' }}/></span>
+          <span className="n-v4a-ps-l3"><span>{tr('v4.ventes', { n: x.n }) + ' · ' + benef}</span>{couverture ? <span className="n-v4a-ps-couv" data-arg-couverture="">{couverture}</span> : null}</span>
+        </span>
+      ),
+      onClick: porte ? R.saisirPrix : null,
+      attrs: { 'data-arg-compte': x.cle, 'data-arg-compte-ca': cents(x.ca), 'data-arg-compte-net': cents(x.net), 'data-arg-compte-sur': `${x.nCout}/${x.n}`,
+        'data-arg-compte-part': part == null ? '' : String(Math.round(part * 1000) / 10),
+        'aria-label': [tr('v4ps.margeAria', { site: nom, ca: montant(x.ca), benef: x.net == null ? '—' : signe(x.net, montant) }), part != null ? tr('v4ps.part', { p: pct(part) }) : '', couverture, porte ? tr('v4ps.saisir', { site: nom, n: manque }) : ''].filter(Boolean).join(' · '),
+        ...(porte ? { 'data-v2-porte': 'prix' } : {}) },
+    };
+  });
+}
+export const comptesNommes = (R) => (R && Array.isArray(R.parCompte) ? R.parCompte.filter((x) => x && x.compte) : []);
+export function raisonsPasSuComptes(R) {
+  const L = comptesNommes(R).length >= 2 ? comptesNommes(R) : [];
+  return L.filter((x) => x.net == null).map((x) => tr('v4pc.pourquoiCompte', { compte: nomDuCompte(x), raison: tr(!(x.nCout > 0) ? 'v4ps.raisonPrix' : 'v4ps.raisonFrais') }));
+}
+export function ParCompte({ R, montant, titre = '', pourquoi = true, aussi = null }) {
+  const lignes = lignesParCompte(R, montant);
+  const n = R && Array.isArray(R.parCompte) ? comptesNommes(R).length : null;
+  if (!lignes.length) return <span hidden data-arg-par-compte={n == null ? 'pas-publie' : n === 1 ? 'un' : 'aucun'}/>;
+  const raisons = [...new Set([...raisonsPasSuComptes(aussi), ...raisonsPasSuComptes(R)])];
+  return (
+    <div className="n-v4a-par-site n-v4a-par-compte" data-arg-par-compte={String(lignes.length)}>
+      <Lab attrs={{ 'data-arg-par-compte-titre': '' }}>{titre || tr('v4pc.titre')}</Lab>
+      <div className="n-v4-rep n-v4a-ps" data-arg-par-compte-liste="">
+        {lignes.every((l) => l.part != null) ? (
+          <div className="n-v4a-ps-parts" role="img" data-arg-par-compte-parts="" aria-label={tr('v4pc.repartAria', { liste: lignes.map((l) => `${l.nom} ${pct(l.part)}`).join(', ') })}>
+            {lignes.filter((l) => l.part > 0).map((l) => <span key={l.cle} className="n-v4a-ps-seg" data-ps-rang={l.rang} style={{ flexGrow: l.part }} title={`${l.nom} · ${pct(l.part)}`}/>)}
+          </div>
+        ) : null}
+        {lignes.map((l) => {
+          const Tag = l.onClick ? 'button' : 'div';
+          return (
+            <Tag key={l.cle} type={l.onClick ? 'button' : undefined} className="n-v4a-ps-r" onClick={l.onClick || undefined} {...l.attrs}>
+              {LOGO[l.site] ? <span className="n-v4a-ps-logo" aria-hidden="true"><LogoSite site={LOGO[l.site]} taille={20}/></span> : <span className="n-v4a-ps-mono" data-ps-rang={l.rang} aria-hidden="true">{MONO[l.site] || l.nom.slice(0, 1)}</span>}
+              {l.valeur}
+            </Tag>
+          );
+        })}
+      </div>
+      {pourquoi ? <Pourquoi attrs={{ 'data-arg-par-compte-pourquoi': '' }}>{tr('v4pc.pourquoi')}{raisons.map((r) => ' ' + r).join('')}</Pourquoi> : null}
+    </div>
+  );
+}
+
+function ParSiteSeul({ R, montant, titre = '', pourquoi = true, aussi = null }) {
   // `aussi` : au bureau, la carte du mois (sans « Pourquoi ? ») dont les raisons sont dites ici, une fois.
   const raisons = [...new Set([...raisonsPasSu(aussi), ...raisonsPasSu(R)])];
   const lignes = lignesParSite(R, montant);
@@ -109,6 +183,18 @@ export default function ParSite({ R, montant, titre = '', pourquoi = true, aussi
         })}
       </div>
       {pourquoi ? <Pourquoi attrs={{ 'data-arg-par-site-pourquoi': '' }}>{tr('v4ps.pourquoiVisuel') + ' '}{tr('v4ps.pourquoi')}{R.parEur === false ? ' ' + tr('v4ps.pasPublie') : ''}{raisons.map((t) => ' ' + t).join('')}</Pourquoi> : null}
+    </div>
+  );
+}
+
+// (11 déc., lot confiance-argent) Le morceau rendu partout où « Par site » l'était : les sites, puis les comptes, côte à côte
+// au bureau (la grille `.n-v4a-ps-duo`), l'un sous l'autre au téléphone. Le titre « · {période} » suit celui des sites.
+export default function ParSite(props) {
+  const titreC = props.titre && props.titre.includes(tr('v4ps.titre')) ? props.titre.replace(tr('v4ps.titre'), tr('v4pc.titre')) : '';
+  return (
+    <div className="n-v4a-ps-duo">
+      <ParSiteSeul {...props}/>
+      <ParCompte R={props.R} montant={props.montant} pourquoi={props.pourquoi !== false} aussi={props.aussi || null} titre={titreC}/>
     </div>
   );
 }

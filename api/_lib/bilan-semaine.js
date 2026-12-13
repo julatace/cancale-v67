@@ -220,7 +220,7 @@ export function calculerBilan(e) {
   const importees = Array.isArray(e.importees) ? e.importees : [];
   // (10 déc.) + les ventes Leboncoin / eBay connues PAR E-MAIL seulement (api/_lib/ventes-email-sites.js `pourVendu`) : dans
   // VENDU comme dans l'app, jamais dans le CA déclaré (daté au versement : elles n'entrent pas dans `ventesDeclarables`).
-  const vf = ventesFaites({ vinted: vintedVendu || vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees: [...importees, ...(Array.isArray(e.ventesEmailVendu) ? e.ventesEmailVendu : [])], main });
+  const vf = ventesFaites({ vinted: vintedVendu || vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees: [...importees, ...(Array.isArray(e.ventesEmailVendu) ? e.ventesEmailVendu : [])], main, versements: e.versements || undefined });
   let n = 0, eur = 0, meilleure = null;
   // (8 nov.) La plus haute vente de la fenêtre (le bilan du MOIS la cite : son
   // montant, son site, son n° de transaction — jamais dans la réponse du cron).
@@ -319,7 +319,7 @@ const liste = (xs, max = 2) => xs.length <= max ? xs.join(', ') : `${xs.slice(0,
 
 // (11 nov., lot vocabulaire-article) `mots` : « paire » / « article » du vendeur (api/_lib/mots-vendeur.js) ;
 // absent ⇒ les mots de Sneakers, le texte d'avant mot pour mot.
-export function texteBilan(b, sem, mots = motsArticle('sneakers')) {
+export function texteBilan(b, sem, mots = motsArticle('autre')) {
   const titre = `📊 Ta semaine du ${jourMois(sem.lundi)} au ${jourMois(sem.dimanche)}`;
   const l = [];
   const v = b.vendu;

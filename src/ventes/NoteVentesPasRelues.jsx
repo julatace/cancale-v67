@@ -1,0 +1,25 @@
+// « Ventes de {compte} lues le {date} · ouvre Mes ventes » (11 déc., urgence ventes) — la règle : ./ventesPasRelues.js.
+// UNE ligne courte (comme la note « à confirmer » de Ventes) ; l'explication, le nombre de ventes connues par e-mail
+// depuis et le geste, mot pour mot, dans la feuille qu'elle ouvre. Textes par tr().
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { AlerteFeuille } from '../natif/v3.jsx';
+import { Bouton } from '../natif/index.js';
+
+// La date finit souvent par un point (« 21 nov. ») : dans une phrase qui finit après {date}, il est retiré (sinon « 21 nov.. »).
+const dateCourte = (ms) => { try { return new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (_) { return ''; } };
+
+export default function NoteVentesPasRelues({ liste, lieu = '' }) {
+  if (!Array.isArray(liste) || !liste.length) return null;
+  const x = liste[0];
+  const nom = x.nom || 'Vinted';
+  const date = dateCourte(x.lu);
+  const reste = liste.length - 1;
+  const ligne = tr('vpr.ligne', { nom, date }) + (reste > 0 ? ' ' + tr('vpr.autres', { n: reste }) : '');
+  return <AlerteFeuille texte={ligne} titre={tr('vpr.titre')}
+    attrs={{ 'data-ventes-pas-relues': String(liste.length), 'data-ventes-pas-relues-lieu': lieu || undefined, 'data-ventes-pas-relues-lu': String(x.lu) }}
+    pied={<Bouton variante="plein" onClick={() => { try { window.open('https://www.vinted.fr/my_orders/sold', '_blank', 'noopener'); } catch (_) {} }}>{tr('v3.alerte.ouvrirVentes')}</Bouton>}>
+    {liste.map((y) => <p key={y.uid} data-ventes-pas-relues-compte="">{tr('vpr.texte', { nom: y.nom || 'Vinted', date: dateCourte(y.lu).replace(/\.$/, '') })}{y.nEmail ? ' ' + tr('vpr.email', { n: y.nEmail }) : ''}</p>)}
+    <p>{tr('vpr.geste')}</p>
+  </AlerteFeuille>;
+}

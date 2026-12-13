@@ -24,6 +24,8 @@ export function libelle(e) {
   if (e.auto) return `${base} · ${tr('lt.auto')}`;
   if (e.statut) return `${base} · ${tr('lt.offre.' + e.statut)}`;
   if (e.memeNumero) return `${base} · ${tr('lt.memeNumero')}`;
+  // (11 déc., décision de Julien) Le N° changé (doublon réglé…) se DIT ici, passivement : « N° changé : 5 → 10 » — plus de carte « à écrire ».
+  if (e.quoi === 'renumerotee' && e.de && e.vers) return tr('nsug.changeSans', { de: e.de, vers: e.vers });
   return base;
 }
 export function montant(e) {

@@ -106,6 +106,13 @@
   .rpg-carte-l:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .rpg-carte-sous { font-size: 14px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rpg-carte-progres { font-size: 15px; font-weight: 600; color: var(--n-encre); font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: right; }
+  /* (10 déc., chargement-rapide) En tête de Ma journée : UNE rangée de 72 px, les ventes défilent de côté (la place ne change
+     jamais, quel que soit leur nombre). La place elle-même est réservée par Ma journée (`.rpg-place`, src/natif/v3.css). */
+  .rpg-carte.rpg-carte-rangee { flex-direction: row; gap: 8px; margin: 0; height: 72px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .rpg-carte.rpg-carte-rangee::-webkit-scrollbar { display: none; }
+  .rpg-carte-rangee > .rpg-carte-l { flex: 0 0 100%; height: 72px; min-height: 72px; scroll-snap-align: start; }
+  .rpg-carte-rangee:not([data-rpg-carte="1"]):not([data-rpg-carte="0"]):not([data-rpg-carte=""]) > .rpg-carte-l { flex-basis: calc(100% - 28px); }
+  .rpg-carte-ajour { cursor: default; color: var(--n-encre-2); }
 
   @media (max-width: 420px) {
     .rpg-tete { grid-template-columns: 88px 1fr; gap: 16px; }

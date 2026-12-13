@@ -16,3 +16,20 @@
 .eauto-champ input { min-height: 44px; border-radius: 10px; border: 1px solid var(--n-separateur, rgba(127,127,127,.35)); padding: 0 12px; font: inherit; background: var(--n-fond-groupe, transparent); color: inherit; }
 .eauto-message { margin: 4px 16px; font-size: 15px; line-height: 1.4; }
 .eauto-pied-feuille { padding: 8px 16px 16px; display: grid; gap: 10px; }
+
+/* (11 déc., lot ebay-tout-dans-vrm) Ses livraisons : le prix d'un mode (champ + « € ») et le nom d'une nouvelle livraison, en entier. */
+.eexp-prix { display: inline-flex; align-items: center; gap: 6px; }
+.eexp-champ { padding: 4px 16px 12px; }
+.eexp-champ .n-champ-saisie { width: 100%; box-sizing: border-box; }
+/* Le prix d'un mode : un chiffre posé sur la rangée, sans cadre ; le focus se voit par un trait dessous. */
+.eexp-prix .n-champ-saisie { border: 0; background: transparent; box-shadow: none; font-size: 17px; padding: 6px 0; }
+.eexp-prix .n-champ-saisie:focus-visible { outline: none; box-shadow: inset 0 -2px 0 var(--n-encre); }
+:root:root body .n-feuille .eexp-prix .n-champ-saisie, :root:root body .n-feuille .eexp-prix .n-champ-saisie:focus, :root:root body .n-feuille .eexp-prix .n-champ-saisie:focus-visible { outline: none !important; border-color: transparent !important; background: transparent !important; box-shadow: inset 0 -2px 0 var(--n-bord-controle) !important; }
+:root:root body .n-feuille .eexp-prix .n-champ-saisie:focus-visible { box-shadow: inset 0 -2px 0 var(--n-encre) !important; }
+/* « Enregistrer », « Créer », « Valider » ÉTEINTS se lisent éteints (contour, pas l'aplat plein) — même règle, même couche que
+   « Publier » (src/ebay-interface.css, lot ebay-publier) : le plein des feuilles (v4.css, vrm-v3, !important) vise `:not(:disabled)`. */
+@layer vrm-v3 {
+  :root:root:root body .n-feuille .n-bouton[data-n-variante="plein"][aria-disabled="true"]:is([data-eexp-enregistrer], [data-eexp-creer], [data-eexp-prix-ok]) {
+    background: transparent !important; color: var(--n-encre-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord-controle) !important;
+  }
+}

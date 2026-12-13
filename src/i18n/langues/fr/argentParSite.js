@@ -57,4 +57,11 @@ export default {
   "v4g.avantDep": "bénéfice avant tes dépenses",
   "v4g.memeQueVendu": "comme le vendu",
   "v4g.choixMois": "Choisir le mois",
+  // (11 déc., lot confiance-argent) Argent « Par compte ».
+  "v4pc.titre": "Par compte",
+  "v4pc.titreDe": "Par compte · {p}",
+  "v4pc.pourquoi": "Les mêmes ventes que « Par site », rangées par compte, avec la même règle de bénéfice. Un compte retiré des totaux n’apparaît pas. Leboncoin, eBay et Vestiaire ne disent pas quel compte a vendu : ils restent dans « Par site ».",
+  "v4pc.pourquoiCompte": "{compte} : bénéfice — ({raison}).",
+  "v4pc.pasPublie": "Ouvre Ventes une fois : les montants par compte s’y calculent.",
+  "v4pc.repartAria": "Part des ventes par compte : {liste}",
 };

@@ -32,6 +32,7 @@ import { optionsPublication, xmlOptions } from './ebay-parametres.js';
 import { choisirVve, prixPourEbay, publieesDuJour, VVE_PAR_PASSAGE, VVE_PAR_JOUR } from '../../src/ebay/vintedVersEbay.js';
 import { ficheArticle, planSite, envoiPour, lireMemoireAgent } from '../../src/publier/agent.js';
 import { parametresServeur, defautsDepuis } from '../../src/ebay/parametres.js';
+import { livraisonCompte, livraisonAuto } from '../../src/ebay/livraisonEbay.js';
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
 const json = (v) => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch (_) { return undefined; } };
@@ -49,7 +50,7 @@ export async function lectureVinted(lireP, maintenant = Date.now()) {
     lireP('app_data?id=like.harvest_%25_listings&select=id,cap:data->>capturedAt,items:data->payload->items'),
     lireP('app_data?id=like.harvest_%25_enligne&select=id,cap:data->>capturedAt,complet:data->complet,ids:data->ids,items:data->items'),
     lireP('app_data?id=like.harvest_%25_supprimees&select=id,ids:data->ids'),
-    lireP('app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,masques:data->vinted_accounts_hidden,agent:data->vrm_agent_publier,corr:data->vrm_correspondances,defaut:data->vrm_ebay_publication_defaut'),
+    lireP('app_data?id=eq.main&select=fiches:data->vinted_annonce_numeros,masques:data->vinted_accounts_hidden,agent:data->vrm_agent_publier,corr:data->vrm_correspondances,defaut:data->vrm_ebay_publication_defaut,liv:data->vrm_ebay_livraison'),
   ]);
   if (!Array.isArray(L) || !Array.isArray(S) || !Array.isArray(M)) return undefined;
   const m0 = M[0] || {};
@@ -76,6 +77,8 @@ export async function lectureVinted(lireP, maintenant = Date.now()) {
     agent: m0.agent == null ? null : json(m0.agent),
     corr: m0.corr == null ? null : json(m0.corr),
     defaut: m0.defaut == null ? null : json(m0.defaut),
+    // (11 déc., lot ebay-publier) SON choix de livraison par compte eBay (`vrm_ebay_livraison`) ; absent = livraison gérée.
+    livraison: m0.liv == null ? null : json(m0.liv),
     // Les fiches des pages Vinted (description, photos, codes) des SEULES annonces candidates, une clé chacune.
     details: async (ids) => {
       const l = [...new Set(ids.map(String).filter((i) => ID_VINTED.test(i)))].slice(0, 20);
@@ -116,13 +119,20 @@ export function itemXmlVve(it, marche, options, uuid = '') {
     + '</Item>';
 }
 // Ses réglages de publication par défaut (Paramètres › eBay), en prix fixe : une enchère ne part jamais seule.
-export function optionsVve(defaut, compte, categoryId, prixC) {
+// `expedition` (11 déc.) : SA règle d'expédition (« Mes règles eBay », déjà vérifiée par `livraisonAuto`) ; vide ⇒ livraison
+// gérée par eBay, aucune règle d'expédition envoyée (§2.8).
+export function optionsVve(defaut, compte, categoryId, prixC, expedition = '') {
   const p = parametresServeur(defautsDepuis(defaut), compte || {});
   const q = p ? { ...p } : null;
   if (q) { delete q.format; delete q.dureeJours; delete q.achatImmediat; delete q.prixReserve; delete q.categorie2; delete q.sousTitre; }
-  const o = optionsPublication({ parametres: q && Object.keys(q).length ? q : null, price: (prixC / 100).toFixed(2), categoryId, ebayGere: true }, compte || {});
+  const regle = /^\d{6,19}$/.test(String(expedition || '')) ? String(expedition) : '';
+  if (q && q.politiques) { q.politiques = { ...q.politiques }; delete q.politiques.expedition; }
+  if (regle && q) q.politiques = { ...(q.politiques || {}), expedition: regle };
+  const q2 = regle && !q ? { politiques: { expedition: regle } } : q;
+  const o = optionsPublication({ parametres: q2 && Object.keys(q2).length ? q2 : null, price: (prixC / 100).toFixed(2), categoryId, ebayGere: !regle }, compte || {});
   if (o.err) return { err: o.err };
-  if (o.options && o.options.politiques) delete o.options.politiques.expedition;   // §2.8, deux fois plutôt qu'une
+  if (!regle && o.options && o.options.politiques) delete o.options.politiques.expedition;   // §2.8, deux fois plutôt qu'une
+  if (regle && !(o.options && o.options.politiques && o.options.politiques.expedition === regle)) return { err: 'regle-expedition' };
   return { options: o.options };
 }
 // Les frais annoncés par la vérification : `ListingFee` (le total), en centimes ; null = pas dit.
@@ -136,6 +146,16 @@ export function fraisVerif(xml) {
     return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
   }
   return null;
+}
+// La relecture d'une annonce juste ajoutée (GetItem) : son SKU est celui envoyé, son prix celui envoyé. Rend { ok, raison }.
+export function relueApresAjout(g, it) {
+  if (!g || !g.ok || !g.xml) return { ok: false, raison: 'pas-relu' };
+  const sku = balise(g.xml, 'SKU');
+  const px = /<(?:CurrentPrice|StartPrice)\b[^>]*>\s*([\d.]+)\s*</.exec(String(g.xml));
+  const c = px ? Math.round(Number(px[1]) * 100) : null;
+  if (sku !== String(it.sku)) return { ok: false, raison: 'annonce-changee' };
+  if (c !== it.prixC) return { ok: false, raison: 'prix-change' };
+  return { ok: true };
 }
 const photoDe = (it) => { const p = it && (it.photo || (Array.isArray(it.photos) && it.photos[0])); const u = p && (typeof p === 'string' ? p : p.url || p.full_size_url); return typeof u === 'string' && /^https:\/\//.test(u) ? u : ''; };
 
@@ -164,6 +184,19 @@ export async function etapeVintedVersEbay(k, h) {
   if (lu.agent === undefined || lu.corr === undefined || lu.defaut === undefined) { await saute('vinted', '', '', 'memoire-pas-sue'); return; }
   const details = await lu.details(ch.candidats.map((c) => c.id));
   if (details === undefined) { await saute('vinted', '', '', 'fiches-pas-sues'); return; }
+  // (11 déc., lot ebay-publier) SA livraison par défaut sur CE compte. Livraison gérée par eBay : rien de plus.
+  // (11 déc., choix de Julien) « Mes règles eBay » : l'annonce part avec SA règle (choisie par lui, sinon SA PREMIÈRE
+  // règle telle qu'eBay la liste) — LUE chez eBay avant le premier geste. Pas lue ⇒ rien ; une règle qui offre le port
+  // n'est jamais prise seule (§2.8 : jamais « livraison gratuite » sans son geste). Illisible ⇒ rien.
+  if (lu.livraison === undefined) { await saute('vinted', '', '', 'memoire-pas-sue'); return; }
+  const livC = livraisonCompte(lu.livraison, k.ref || 'principal');
+  let expedition = '';
+  if (livC.mode !== 'geree') {
+    const pols = k.client && typeof k.client.politiquesExpedition === 'function' ? await k.client.politiquesExpedition() : null;
+    const la = livraisonAuto(livC, pols);
+    if (!la.ok || la.mode !== 'politique' || !la.politique) { await saute('vinted', '', '', la.raison || 'livraison-politique'); return; }
+    expedition = la.politique;
+  }
   const memoire = lireMemoireAgent(lu.agent);
   const luDe = new Map(lu.comptes.map((c) => [String(c.uid), c.res && c.res.lu]));
   for (const cand of ch.candidats) {
@@ -196,7 +229,7 @@ export async function etapeVintedVersEbay(k, h) {
     if (env.p.marque) aspects.Marque = env.p.marque;
     if (env.p.taille) aspects['Pointure EU'] = env.p.taille;
     if (env.p.couleur) aspects.Couleur = env.p.couleur;
-    const op = optionsVve(lu.defaut, k.compte, env.categorie.id, px.prixC);
+    const op = optionsVve(lu.defaut, k.compte, env.categorie.id, px.prixC, expedition);
     if (op.err) { await saute('vinted', id, num, 'parametres'); continue; }
     const it = { title: env.p.title, description: env.p.desc, categoryId: String(env.categorie.id), conditionId: String(plan.valeurs.etat), prixC: px.prixC, sku: 'VRM-' + num, photos, aspects };
     tente('vinted');
@@ -220,8 +253,14 @@ export async function etapeVintedVersEbay(k, h) {
     reste--;
     const w = await k.client.trading('AddFixedPriceItem', itemXmlVve(it, k.marche, op.options, uuid), true);
     const itemId = w.ok ? balise(w.xml, 'ItemID') : '';
-    const etat = w.ok && ID_ANNONCE.test(itemId) ? 'fait' : w.refus ? 'refuse' : 'incertain';
-    const raison = etat === 'refuse' ? (w.err || 'refus') : etat === 'incertain' ? 'sans-reponse' : '';
+    let etat = w.ok && ID_ANNONCE.test(itemId) ? 'fait' : w.refus ? 'refuse' : 'incertain';
+    let raison = etat === 'refuse' ? (w.err || 'refus') : etat === 'incertain' ? 'sans-reponse' : '';
+    // (11 déc., lot ebay-publier) « PUBLIÉE » SEULEMENT RELUE chez eBay : la MÊME annonce (son SKU `VRM-{n°}`) au prix
+    // envoyé. Pas relue, ou autre chose ⇒ « à relire » (jamais « publiée » sur la seule réponse de l'ajout).
+    if (etat === 'fait') {
+      const rl = relueApresAjout(await k.client.trading('GetItem', `<ItemID>${itemId}</ItemID><DetailLevel>ReturnAll</DetailLevel>`), it);
+      if (!rl.ok) { etat = 'incertain'; raison = rl.raison; }
+    }
     await noter((c, j) => {
       c.vve = { ...(c.vve || {}), faits: { ...((c.vve && c.vve.faits) || {}), [id]: { num, etat, at: t, ...(itemId ? { itemId } : {}), ...(raison ? { raison } : {}) } } };
       j({ at: t, moteur: 'vinted', vinted: id, itemId: itemId || null, num, avantC: px.vintedC, apresC: px.prixC, plancherC: px.plancherC, sku: it.sku, etat, raison });

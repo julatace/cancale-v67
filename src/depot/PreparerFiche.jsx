@@ -9,7 +9,7 @@
 import React from 'react';
 import { Feuille, Groupe, Rangee, Bouton, ListeOrdonnee, Champ } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
-import { motsVendeur } from '../profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
+import { vendReel } from '../profilVendeur.js';   // (11 déc.) les fonctions et exemples de Sneakers : ce qu'il vend VRAIMENT (le mot est « article » pour tous)   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import { ETATS_DEPOT, COLIS_DEPOT, CHAMPS_DEPOT, manquesDepot, ordrePhotos, couleursDe } from './regles.js';
 import './preparer.css';
 // (28 nov.) « Relier à un achat » et « Prix minimum accepté » AVANT de déposer (src/publier/AvantPublier.jsx).
@@ -92,9 +92,9 @@ export default function PreparerFiche({ fiche, lireStudio, modeles = [], onEnreg
         <div className="prep-champs">
           {champ('titre')}
           {champ('marque')}
-          {champ('modele', { placeholder: motsVendeur().nom === 'paire' ? tr('depot.modeleEx') : tr('depot.modeleEx.neutre') })}
+          {champ('modele', { placeholder: vendReel() === 'sneakers' ? tr('depot.modeleEx') : tr('depot.modeleEx.neutre') })}
           {champ('taille', { placeholder: '42' })}
-          {champ('categorie', { placeholder: motsVendeur().nom === 'paire' ? tr('depot.categorieEx') : tr('depot.categorieEx.neutre') })}
+          {champ('categorie', { placeholder: vendReel() === 'sneakers' ? tr('depot.categorieEx') : tr('depot.categorieEx.neutre') })}
           {champ('prix', { inputMode: 'decimal', suffixe: '€' })}
         </div>
       </Groupe>

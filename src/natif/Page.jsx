@@ -39,7 +39,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { cx, focusables, mouvementReduit, portailNatif, useDernier } from './outils.js';
+import { cx, focusables, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
 import { Glyphe } from './icones.jsx';
 import { useSaisieDifferee } from '../composants/saisieDifferee.jsx';
 import { requeteDeLaVoix } from '../rechercheVocale.js';
@@ -174,6 +174,10 @@ function useTitreReduit(refBarre, refTitre) {
       // observateurs de mutations de la page (copie d'écran, drapeaux) pour rien.
       if (reduit !== barre.hasAttribute('data-n-reduit')) { if (reduit) barre.setAttribute('data-n-reduit', ''); else barre.removeAttribute('data-n-reduit'); }
       if (fond !== barre.hasAttribute('data-n-fond')) { if (fond) barre.setAttribute('data-n-fond', ''); else barre.removeAttribute('data-n-fond'); }
+      // (11 déc., entete-fixe) `data-n-dessous` : du contenu est VRAIMENT passé sous la barre (l'écran a défilé) — le filet de la
+      // barre v3 n'est dessiné qu'alors (v3.css, une ombre intérieure : la barre ne change ni de place ni de taille).
+      const dessous = haut > 0;
+      if (dessous !== barre.hasAttribute('data-n-dessous')) { if (dessous) barre.setAttribute('data-n-dessous', ''); else barre.removeAttribute('data-n-dessous'); }
     };
     const demander = () => { if (!image) image = requestAnimationFrame(verifier); };
     demander();
@@ -221,13 +225,23 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
     return () => { if (ro) ro.disconnect(); };
   }, [titre, v3, titreDessous]);
   if (v3) {
+    const barre = (
+      <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
+        <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titre}</h1>}</div>
+        <div className="n-barre-droite">{actions}</div>
+      </header>
+    );
+    // ⚠️ (11 déc., entete-fixe — Julien : « à chaque fois où il y a le titre, ne bouge pas ») Le titre posé SOUS la barre (pages
+    // de Paramètres, E-mails…) partait avec la page : la barre ET sa ligne de titre sont UN bloc collé en haut (`data-v3-bloc`,
+    // v3.css) — au téléphone seulement ; ailleurs le bloc n'existe pas pour la mise en page (`display: contents`).
     return (
       <>
-        <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
-          <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titre}</h1>}</div>
-          <div className="n-barre-droite">{actions}</div>
-        </header>
-        {titreDessous ? <div className="n-v3-titre-ligne" data-v3-titre-ligne=""><h1 className="n-v3-titre-dessous" ref={refH1}>{titre}</h1></div> : null}
+        {titreDessous ? (
+          <div className="n-v3-bloc" data-v3-bloc="">
+            {barre}
+            <div className="n-v3-titre-ligne" data-v3-titre-ligne=""><h1 className="n-v3-titre-dessous" ref={refH1}>{titre}</h1></div>
+          </div>
+        ) : barre}
         {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
       </>
     );
@@ -300,13 +314,13 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
   React.useEffect(() => {
     if (ouverte) {
       setMonte(true); setEtat('entree');
-      const r = requestAnimationFrame(() => requestAnimationFrame(() => setEtat('ouverte')));
-      return () => cancelAnimationFrame(r);
+      return undefined;
     }
     setEtat('sortie');
     const t = setTimeout(() => setMonte(false), volet || mouvementReduit() ? 0 : DUREE_SORTIE);
     return () => clearTimeout(t);
   }, [ouverte, volet]);
+  useEntree(ouverte, { etat, setEtat });   // (8 déc.) l'entrée jamais à mi-chemin (outils.js)
 
   // En page qui couvre l'écran : le focus y entre et revient. Dans le volet de détail : le focus reste dans la liste (↑ ↓).
   React.useEffect(() => {

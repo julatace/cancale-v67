@@ -9,7 +9,7 @@
 //       après SON « Oui » (le lien posé) ⇒ en ligne ;
 //   A4  eBay : le SKU `VRM-N` lu ⇒ en ligne ;
 //   A5  vendue ⇒ « Vendu, à expédier » l'emporte ; retirée ⇒ plus « à poster » ;
-//   A6  50 dossiers IDENTIQUES (même titre, même photo) × 50 annonces identiques sans référence ⇒ AUCUN relié, 50 « à
+//   A6  50 dossiers IDENTIQUES (même titre, même photo) × 50 annonces identiques sans référence ⇒ AUCUN relié, aucune question (N° neuf), 50 « à
 //       poster » ; une seule référence lue ⇒ CELUI-LÀ seul ; deux annonces à la même référence ⇒ aucun ;
 //   A7  les nombres par statut et le filtre ;
 //   A8  le Stock ne réunit JAMAIS deux dossiers par leur photo (dataURL) ; `--mutation` : réaffaiblit une règle ⇒ rouge.
@@ -91,14 +91,14 @@ const code = `
   // ── 50 dossiers identiques × 50 annonces identiques.
   const cinquante = {}; for (let i = 0; i < 50; i++) cinquante['x' + i] = { id: 'x' + i, numero: String(300 + i), origine: 'en-attente', creeAt: '2026-11-30T09:00:00Z', posteAt: '2026-11-30T10:00:00Z', titre: 'Adidas Samba OG blanche 41', marque: 'Adidas', empreintes: [hex(42)] };
   const ouv = E.fichesOuvertes(cinquante);
-  let relies = 0, proposes = 0;
+  let relies = 0, proposes = 0, nNeuves = 0;
   for (let i = 0; i < 50; i++) {
     const idn = E.identiteEnAttente({ itemId: String(5200000000 + i), lecture: { etat: 'rien' }, ouvertes: ouv, cle });
     const cand = E.candidatsEnAttente({ cible: { creeMs: Date.parse('2026-11-30T10:05:00Z'), uid: '111', marqueArticle: 'Adidas', empreintes: [hex(42)] }, ouvertes: ouv });
     const d = E.decisionEnAttente({ identite: idn, candidats: cand, ouvertes: ouv, cle });
-    if (d.action === 'relier') relies++; if (d.action === 'attendre' && d.candidats.length === 50) proposes++;
+    if (d.action === 'relier') relies++; if (d.action === 'attendre' || d.candidats) proposes++; else if (d.action === 'aucune') nNeuves++;
   }
-  r.a6Relies = relies; r.a6Proposes = proposes;
+  r.a6Relies = relies; r.a6Proposes = proposes; r.a6Neuves = nNeuves;
   r.a6APoster = Object.keys(S.fichesAPoster(cinquante, { actuelles: new Set(), vendus, cle })).length;
   const une = E.identiteEnAttente({ itemId: '5200000099', lecture: { etat: 'lu', cle: '317' }, ouvertes: ouv, cle });
   r.a6Une = une && une.fiche ? une.fiche.numero : null;
@@ -118,7 +118,7 @@ dit(r.a2Decision === 'relier:124:reference' && r.a2Statut === 'enligne' && r.a2C
 dit(r.a3Props === 'leboncoin:2900000001' && r.a3Avant === 'aposter' && r.a3Apres === 'enligne', 'A3 Leboncoin, photo seule ⇒ proposition, toujours « à poster » ; après SON « Oui » ⇒ en ligne', r);
 dit(r.a4 === 'enligne', 'A4 eBay, SKU VRM-126 ⇒ en ligne', r);
 dit(r.a5Vendue === 'vendue' && r.a5Retiree === 0, 'A5 vendue ⇒ « à expédier » ; retirée ⇒ plus à poster', r);
-dit(r.a6Relies === 0 && r.a6Proposes === 50 && r.a6APoster === 50 && r.a6Une === '317' && r.a6Deux === null, 'A6 50 dossiers identiques × 50 annonces : 0 relié seul, 50 propositions, 50 à poster ; une référence ⇒ celui-là ; en double ⇒ aucun', r);
+dit(r.a6Relies === 0 && r.a6Proposes === 0 && r.a6Neuves === 50 && r.a6APoster === 50 && r.a6Une === '317' && r.a6Deux === null, 'A6 50 dossiers identiques × 50 annonces : 0 relié, 0 question (N° neuf à chaque annonce), 50 à poster ; une référence ⇒ celui-là ; en double ⇒ aucun', r);
 dit(r.a7 === '{"tout":5,"enligne":2,"aposter":1,"vendue":1}|1|5', 'A7 nombres par statut et filtre', r);
 // A8 : lu dans le code (commentaires retirés) — une photo préparée (dataURL) n'est jamais une identité de fichier au Stock.
 const sansCom = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');

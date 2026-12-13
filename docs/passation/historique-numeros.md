@@ -922,11 +922,7 @@ l'active pas.
   magique) est en `aal1`, et c'est sans effet sur ce qu'elle fait — RLS ne
   regarde pas `aal`. Elle n'est simplement plus fabriquée avant le code.
   Extension NON modifiée, pas de bump.
-- ⚠️ **Limite à connaître** : la double vérification protège l'APP (l'écran),
-  pas l'API. Une session `aal1` (mot de passe seul) lit encore la base en
-  direct : RLS n'exige pas `aal2`. L'exiger (règle restrictive `aal = aal2`
-  quand un facteur existe) couperait l'extension, dont la session est `aal1`.
-  À trancher plus tard, avec une session extension en `aal2`.
+- ⚠️ **Limite à connaître** : un point restant de la double vérification est suivi par le lot sécurité (hors du dépôt public). Ne pas le décrire ici.
 - Preuves : banc `bancs/double-verification.cjs` (port 4981, faux GoTrue à la
   forme documentée, 390 tactile + 1512 px) — sans MFA comme avant (connexion et
   session d'avant), activation (QR, clé, code faux refusé, « activée » après),

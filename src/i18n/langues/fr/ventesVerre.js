@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Suivre le colis",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Ventes",
+  "vn.perime": "Ventes pas relues depuis le {date}",
+  "vn.perime.n": "Ventes de {n} comptes pas relues depuis le {date}",
+  "vn.perime.titre": "Tes ventes ne sont pas à jour",
+  "vn.perime.pourquoi": "Ouvre tes ventes sur Vinted, avec l’extension allumée : VRM les relit et cette ligne s’en va.",
   "vn.detail": "Vente",
   "vn.numAttente": "N° en attente",
   "vn.b.depose": "Déposé",
@@ -161,4 +165,8 @@ export default {
   "vn.aVerifier.point": "Date limite à vérifier",
   "vn.aVerifier.n": {"one": "{n} à vérifier", "other": "{n} à vérifier"},
   "vn.aVerifier.pourquoi": "Le point : date limite pas lue. VRM l'estime à la vente + 7 jours, et ce jour est passé. Ce n'est pas un retard : regarde la vraie date sur le site.",
+  // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
+  "bc.imprime": "imprimé",
+  "bc.sans.attente": "En attente",
+  "bc.sans.ebay": "Sur eBay",
 };

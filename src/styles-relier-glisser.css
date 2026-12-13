@@ -182,3 +182,80 @@ body[data-vrm-d35] .vrm-pil-zone { top: auto !important; bottom: calc(12px + env
 .vrm-rg-texte > .vrm-relie { align-self: flex-start; margin-top: 4px; }
 /* Au téléphone, la rangée Compte · Statut · Filtres défile de côté : un fondu au bord droit dit qu'il y a une suite. */
 @media (max-width: 899px) { .vrm-rg-facettes[data-rf-rangee] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); padding-right: 28px; } }
+
+/* ── (8 déc., lot relier-colonnes) Julien sur iPhone : « c'est pas clair c'est moche », « Non faut juste des colonnes plus
+   petites c'est bien », « avoir les deux c'est bien ». Les DEUX colonnes restent, compactes, avec les primitives de v3 qu'il a
+   validées (boutons10/v3.html) : la pilule (32 px, contour #3A3A42, encre pleine #F4F4F6 quand un filtre est posé, nombre à
+   .55), la liste groupée (fond #25252A→#212125, rayon 18, filet #2F2F35 après la vignette), les gris (#18181B, #8E8E96),
+   marges de 16 px. En clair : les couleurs du thème clair de l'app (--rg-*), mêmes formes. Banc : scripts/bancs/relier-colonnes.cjs. */
+.vrm-rg { --rg-v-fond: var(--rg-fond, #f2f2f7); --rg-v-groupe: var(--rg-carte, #fff); --rg-v-groupe-2: var(--rg-carte, #fff); --rg-v-sep: var(--rg-filet, rgba(0,0,0,.1));
+  --rg-v-contour: var(--rg-filet, rgba(0,0,0,.14)); --rg-v-encre: var(--rg-encre, #1d1d1f); --rg-v-pilule: var(--rg-encre, #1d1d1f); --rg-v-gris: var(--rg-gris, #6e6e73);
+  --rg-v-plein: var(--rg-encre, #1d1d1f); --rg-v-sur-plein: var(--rg-fond, #fff); --rg-v-reflet: none;
+  --vrm-ink: var(--rg-v-encre); --vrm-muted: var(--rg-v-gris); }
+:root[data-theme="dark"] .vrm-rg { --rg-v-fond: #18181B; --rg-v-groupe: #25252A; --rg-v-groupe-2: #212125; --rg-v-sep: #2F2F35; --rg-v-contour: #3A3A42;
+  --rg-v-encre: #F4F4F6; --rg-v-pilule: #D8D8DE; --rg-v-gris: #8E8E96; --rg-v-plein: #F4F4F6; --rg-v-sur-plein: #141416; --rg-v-reflet: inset 0 1px 0 rgba(255,255,255,.05); }
+/* La recherche : UN cadre (le sien). Le champ dedans n'en dessine aucun, même actif (une règle globale de l'app lui en posait un). */
+.vrm-rg .vrm-rg-cherche > input, .vrm-rg .vrm-rg-cherche > input:focus, .vrm-rg .vrm-rg-cherche > input:focus-visible {
+  border: 0 !important; outline: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; margin: 0 !important; padding: 0 !important; }
+.vrm-rg .vrm-rg-cherche:focus-within { box-shadow: none; border-color: var(--rg-v-encre); }
+.vrm-rg .vrm-rg-cherche > input::placeholder { color: var(--rg-v-gris); opacity: 1; }
+/* « Pourquoi ? » sous la phrase courte du haut. */
+.vrm-rg-tete .n-pourquoi { margin: 0; padding: 0; }
+.vrm-rg-tete .n-pourquoi > summary { display: inline-flex; align-items: center; min-height: 44px; list-style: none; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--rg-v-gris); }
+.vrm-rg-tete .n-pourquoi > summary::-webkit-details-marker { display: none; }
+.vrm-rg-tete .n-pourquoi > summary::after { content: '›'; margin-inline-start: 4px; }
+.vrm-rg-tete .n-pourquoi[open] > summary::after { transform: rotate(90deg); }
+.vrm-rg-tete .n-pourquoi-texte { font-size: 13px; line-height: 1.4; color: var(--rg-v-gris); max-height: 40vh; overflow-y: auto; }
+.vrm-rg-pourquoi-p, .vrm-rg-tete .vrm-rg-note { margin: 0 0 6px; }
+/* Le clavier ouvert : la feuille suit ce qui reste visible (style posé par l'écran), rien sous le clavier. */
+.vrm-rg[data-glisser-clavier] { padding-bottom: 0; }
+.vrm-rg[data-glisser-clavier] .vrm-rg-liste { padding-bottom: 8px !important; }
+/* La feuille d'une colonne (téléphone) : « Afficher », Compte, Statut en haut, sur plusieurs lignes (rien de coupé). */
+.vrm-rg-feuille-haut .vrm-rg-filtres, .vrm-rg-feuille-haut .vrm-rg-facettes { flex-wrap: wrap; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; padding: 0 0 8px !important; margin: 0; }
+.vrm-rg-feuille-haut .vrm-rg-facette { max-width: 100%; }
+
+@media (max-width: 899px) {
+  .vrm-rg[data-glisser-cote] { background: var(--rg-v-fond); color: var(--rg-v-encre); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-tete { padding: 4px 8px 0 16px; align-items: flex-start; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-h { font-size: 20px; letter-spacing: -.2px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-aide { font-size: 13px; color: var(--rg-v-gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-corps { padding: 0 16px; gap: 8px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-h3 { margin: 4px 4px 6px; font-size: 13px; font-weight: 500; color: var(--rg-v-gris); }
+  /* La recherche : la forme de la grande pilule de v3 (44 px, rond), contour #3A3A42. */
+  .vrm-rg[data-glisser-cote] .vrm-rg-cherche { min-height: 44px; height: 44px; margin: 0 0 4px; padding: 0 0 0 12px; gap: 6px; border-radius: 999px; box-sizing: border-box;
+    border: 1px solid var(--rg-v-contour); background: transparent; color: var(--rg-v-gris); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-cherche > svg { flex: none; width: 15px; height: 15px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-cherche > input { height: 42px; font-size: 16px; color: var(--rg-v-encre); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-cherche-x { width: 44px; height: 44px; margin: -1px -1px -1px 0; border-radius: 22px; }
+  /* UNE pilule par colonne : 32 px dessinés, 44 px au doigt (la rangée). */
+  .vrm-rg[data-glisser-cote] .vrm-rg-pilule-rangee { flex: none; display: flex; align-items: center; height: 44px; margin: 0 0 2px; min-width: 0; }
+  .vrm-rg-pilule { flex: 1 1 auto; width: 100%; height: 44px; max-width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--rg-v-pilule); font: inherit; display: inline-flex; align-items: center; cursor: pointer; }
+  .vrm-rg-pilule-in { width: 100%; height: 32px; max-width: 100%; min-width: 0; padding: 0 12px; box-sizing: border-box; border-radius: 999px; border: 1px solid var(--rg-v-contour);
+    font-size: 13px; letter-spacing: -.1px; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .vrm-rg-pilule.is-on .vrm-rg-pilule-in { background: var(--rg-v-plein); border-color: var(--rg-v-plein); color: var(--rg-v-sur-plein); font-weight: 600; }
+  .vrm-rg-pilule-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .vrm-rg-pilule-in > em { font-style: normal; opacity: .55; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .vrm-rg-pilule-in > .vrm-rg-facette-chev { opacity: .5; margin-left: auto; flex: none; }
+  .vrm-rg-pilule:focus-visible { outline: 0; } .vrm-rg-pilule:focus-visible .vrm-rg-pilule-in { outline: 2px solid var(--rg-v-encre); outline-offset: 2px; }
+  /* La liste groupée de v3 : un bloc arrondi (18), des rangées séparées d'un filet qui part après la vignette. */
+  .vrm-rg[data-glisser-cote] .vrm-rg-liste { gap: 0; padding: 0 0 calc(116px + env(safe-area-inset-bottom, 0px)); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-carte { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; row-gap: 1px; align-items: start;
+    min-height: 52px; padding: 8px 10px; border: 0; border-radius: 0; background: linear-gradient(var(--rg-v-groupe), var(--rg-v-groupe-2)); color: var(--rg-v-encre); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-liste > li + li > .vrm-rg-carte::before { content: ''; position: absolute; top: 0; left: 50px; right: 0; height: 1px; background: var(--rg-v-sep); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-liste > li:first-child > .vrm-rg-carte { border-top-left-radius: 18px; border-top-right-radius: 18px; box-shadow: var(--rg-v-reflet); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-liste > li:not(:has(~ li > .vrm-rg-carte)) > .vrm-rg-carte { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-carte > .vrm-rg-photo { width: 32px; height: 32px; border-radius: 8px; grid-row: span 2; background: var(--rg-v-sep); color: var(--rg-v-gris); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-carte > .vrm-rg-photo > svg { width: 16px; height: 16px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-texte { gap: 1px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-titre { font-size: 13px; font-weight: 600; line-height: 1.25; letter-spacing: -.1px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-num { margin-right: 4px; }
+  /* Une ligne de détails, coupée proprement (« … ») : la ligne entière se lit dans le bandeau du choix. */
+  .vrm-rg[data-glisser-cote] .vrm-rg-sous { display: block; font-size: 11.5px; line-height: 1.35; color: var(--rg-v-gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; -webkit-line-clamp: unset; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-sous .vrm-faits { display: inline; font-size: inherit; line-height: inherit; margin: 0; white-space: nowrap; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-sous .vrm-faits > span { display: inline; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-sous .vrm-faits-taille { color: var(--rg-v-encre); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-carte > .vrm-rg-prix { grid-column: 2; font-size: 13px; font-weight: 600; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-vide { padding: 14px 4px; font-size: 13px; color: var(--rg-v-gris); }
+  .vrm-rg[data-glisser-cote] .vrm-rg-achat[aria-pressed="true"], .vrm-rg[data-glisser-cote] .vrm-rg-cible[aria-pressed="true"] { outline: 2px solid var(--rg-v-encre); outline-offset: -2px; }
+  .vrm-rg[data-glisser-cote] .vrm-rg-plus { color: var(--rg-v-encre); font-size: 13px; }
+}

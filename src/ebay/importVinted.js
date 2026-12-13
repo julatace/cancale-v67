@@ -147,22 +147,31 @@ export function lotAImporter(liste, coches, max = IMPORT_MAX_LOT) {
 // chaque réponse (une requête à la fois). Le PREMIER échec ARRÊTE le lot : rien d'autre ne part, et le bilan dit
 // lequel, pourquoi, et le geste. `avant(element)` (facultatif) est une garde qui peut refuser sans rien envoyer.
 // Rend { faits: [...], arret: { element, raison, geste, incertain } | null, restants: n, total }.
-export async function publierLot(elements, { faire, avant = null, max = IMPORT_MAX_LOT, surPas = null } = {}) {
+// (11 déc., lot ebay-publier) `suite: true` (Publier les brouillons en série, Julien : « un résultat par article ») :
+// un REFUS NET (la garde, ou eBay qui dit non) est noté dans `refus` et la file passe au suivant ; un « incertain »
+// (coupure, eBay muet : peut-être partie) ARRÊTE toujours tout. Sans `suite` : le premier échec arrête (l'import).
+export async function publierLot(elements, { faire, avant = null, max = IMPORT_MAX_LOT, surPas = null, suite = false } = {}) {
   const L = (Array.isArray(elements) ? elements : []).slice(0, Math.max(0, max));
-  const faits = [];
+  const faits = [], refus = [];
   for (let i = 0; i < L.length; i++) {
     const e = L[i];
     if (typeof surPas === 'function') { try { surPas(i + 1, L.length, e); } catch (_) {} }
     if (typeof avant === 'function') {
       const g = avant(e);
-      if (g && g.ok === false) return { faits, arret: { element: e, raison: g.raison || 'refus', geste: g.geste || '', plancherC: g.plancherC ?? null, incertain: false }, restants: L.length - i, total: L.length };
+      if (g && g.ok === false) {
+        const a = { element: e, raison: g.raison || 'refus', geste: g.geste || '', plancherC: g.plancherC ?? null, incertain: false };
+        if (suite) { refus.push(a); continue; }
+        return { faits, refus, arret: a, restants: L.length - i, total: L.length };
+      }
     }
     let r;
     try { r = await faire(e); } catch (err) { r = { ok: false, incertain: true, raison: 'erreur' }; }
     if (r && r.ok === true) { faits.push({ element: e, ...r }); continue; }
-    return { faits, arret: { element: e, raison: (r && r.raison) || 'refus', geste: (r && r.geste) || '', incertain: !!(r && r.incertain), detail: (r && r.detail) || '' }, restants: L.length - i, total: L.length };
+    const a = { element: e, raison: (r && r.raison) || 'refus', geste: (r && r.geste) || '', incertain: !!(r && r.incertain), detail: (r && r.detail) || '' };
+    if (suite && !a.incertain) { refus.push(a); continue; }
+    return { faits, refus, arret: a, restants: L.length - i, total: L.length };
   }
-  return { faits, arret: null, restants: 0, total: L.length };
+  return { faits, refus, arret: null, restants: 0, total: L.length };
 }
 
 // L'écran de réussite (la première vente eBay) : src/ebay/premiereVente.js (léger : la coque le lit au démarrage).

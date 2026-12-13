@@ -39,11 +39,17 @@ export const moisVente = (t) => jourVente(t).slice(0, 7);
 
 export const JOURS_EN_COURS = 35;
 
-export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statut, montant, achat, frais, ajouter, vide, enTableau, maintenant = Date.now(), joursEnCours = JOURS_EN_COURS } = {}) {
+// (11 déc., lot confiance-argent) `compte(o)` (facultatif) : le compte Vinted d'une vente (son pseudo, la même clé que
+// le relevé `vrm_stats_ventes`). Fourni ⇒ `comptes` : PAR MOIS de Paris, les mêmes ventes FINALISÉES que `jours`, cumulées
+// par la MÊME règle (`ajouter`) dans une case par compte — clé « site|compte » (« Vinted|paris_kicks » ; les autres sites
+// n'ont pas de compte lu dans leur vente : « Leboncoin| », un seul groupe, jamais un compte deviné). Argent en tire le
+// bénéfice par compte (`beneficePeriode`, App.jsx) : la somme des comptes d'un mois = ses jours, au centime.
+export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statut, montant, achat, frais, ajouter, vide, enTableau, compte = null, maintenant = Date.now(), joursEnCours = JOURS_EN_COURS } = {}) {
   const an0 = Number(jourVente(maintenant).slice(0, 4)) - 1;   // l'année d'avant suffit (périodes en cours)
   const depuisEnCours = maintenant - joursEnCours * 86400000;
-  const jours = {}, encours = {}, annulees = {};
+  const jours = {}, encours = {}, annulees = {}, comptes = {};
   const caseDe = (m, k) => m[k] || (m[k] = vide());
+  const caseCompte = (k, cle) => { const m = comptes[k.slice(0, 7)] || (comptes[k.slice(0, 7)] = {}); return m[cle] || (m[cle] = vide()); };
   // UNE vente, UNE fois : la même transaction lue deux fois (deux appareils, deux lectures fusionnées) ou la même vente
   // d'un autre site ne compte qu'une fois — l'identité, jamais le titre ni le montant (§5).
   const vus = new Set();
@@ -70,12 +76,14 @@ export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statu
     }
     if (Number(k.slice(0, 4)) < an0) continue;
     ajouter(caseDe(jours, k), eur == null ? 0 : eur, a, frais(o));
+    if (compte) ajouter(caseCompte(k, 'Vinted|' + String(compte(o) || '')), eur == null ? 0 : eur, a, frais(o));
   }
   for (const x of (autres || [])) {
     if (!x || !premiere(x.id)) continue;
     const k = jourVente(x.ts);
     if (!k || Number(k.slice(0, 4)) < an0) continue;
     ajouter(caseDe(jours, k), x.eur, x.achat, x.frais, x.plateforme);
+    if (compte) ajouter(caseCompte(k, String(x.plateforme || 'Ailleurs') + '|' + String(x.compte || '')), x.eur, x.achat, x.frais);
   }
   for (const x of (autresEnCours || [])) {
     if (!x || !premiere(x.id)) continue;
@@ -84,5 +92,7 @@ export function joursBenefice({ vinted, autres, autresEnCours, horsTotaux, statu
     ajouter(caseDe(encours, k), x.eur, x.achat, x.frais, x.plateforme);
   }
   const ranger = (m) => { const out = {}; for (const k of Object.keys(m).sort()) out[k] = enTableau(m[k]); return out; };
-  return { jours: ranger(jours), encours: ranger(encours), annulees: Object.fromEntries(Object.keys(annulees).sort().map((k) => [k, annulees[k]])) };
+  const out = { jours: ranger(jours), encours: ranger(encours), annulees: Object.fromEntries(Object.keys(annulees).sort().map((k) => [k, annulees[k]])) };
+  if (compte) out.comptes = Object.fromEntries(Object.keys(comptes).sort().map((m) => [m, ranger(comptes[m])]));
+  return out;
 }

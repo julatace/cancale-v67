@@ -25,7 +25,10 @@ const Coche = () => <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden=
 const Horloge = () => <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" strokeWidth="1.6"/><path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>;
 const Retour = () => <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 4L2.5 7.5 6 11M3 7.5h6.5a4 4 0 010 8H8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>;
 
-const SOURCES = { transporteur: 'envois.source.transporteur', vinted: 'envois.source.vinted', email: 'envois.source.email', versement: 'envois.source.versement', transaction: 'envois.source.vinted', extension: 'envois.source.vinted' };
+const SOURCES = { transporteur: 'envois.source.transporteur', vinted: 'envois.source.vinted', email: 'envois.source.email', versement: 'envois.source.versement', transaction: 'envois.source.vinted', extension: 'envois.source.vinted', acheteur: 'envois.source.acheteur' };
+// (11 déc., colis-deduits) Le libellé d'une étape : « Retiré par l'acheteur » devient « Reçue par l'acheteur » quand la
+// preuve est l'e-mail Vinted « <acheteur> a reçu sa commande » (source `acheteur`).
+const libelleEtape = (e) => tr('envois.etape.' + (e.cle === 'retire' && e.etat === 'fait' && e.source === 'acheteur' ? 'recue' : e.cle));
 const sourceDe = (e, nom) => (e.etat === 'fait' && SOURCES[e.source] ? tr(SOURCES[e.source], { nom: nom || tr('envois.leTransporteur') }) : (e.etat === 'fait' && e.source ? e.source : ''));
 
 // Ce qui s'écrit sous une étape : la date LUE, « lu, sans date », ou « — pas encore su ».
@@ -65,7 +68,7 @@ export function ParcoursEnvoi({ parcours, transporteur = null, lien = null, cle 
               <span className="vrm-env-point" aria-hidden="true">{e.etat === 'fait' ? <Coche/> : null}</span>
               <span className="vrm-env-texte">
                 <span className="vrm-env-ligne">
-                  <span className="vrm-env-libelle">{tr('envois.etape.' + e.cle)}</span>
+                  <span className="vrm-env-libelle">{libelleEtape(e)}</span>
                   <span className="vrm-env-date" title={src || undefined}>{pt ? (Number.isFinite(e.t) ? tr('envois.depuis', { d: jourEnvoi(e.t) }) : tr('envois.luSansDate')) : sousEtape(e)}</span>
                 </span>
                 {pt && (e.nom || e.ville) ? <span className="vrm-env-lieu" data-envoi-lieu="">{[e.nom, e.ville].filter(Boolean).join(' · ')}</span> : null}
@@ -146,7 +149,7 @@ export function phraseEnvoi(pc) {
   const e = pc.ici >= 0 ? pc.etapes[pc.ici] : null;
   if (!e) return tr('envois.passu');
   if (e.cle === 'aupoint') return [e.nom || tr('envois.etape.aupoint'), Number.isFinite(e.limite) ? tr('envois.avant', { d: limiteEnvoi(e.limite) }) : Number.isFinite(e.t) ? tr('envois.depuis', { d: jourEnvoi(e.t) }) : ''].filter(Boolean).join(' · ');
-  return [tr('envois.etape.' + e.cle), Number.isFinite(e.t) ? jourEnvoi(e.t) : ''].filter(Boolean).join(' · ');
+  return [libelleEtape(e), Number.isFinite(e.t) ? jourEnvoi(e.t) : ''].filter(Boolean).join(' · ');
 }
 export function ListeEnvois({ items, Photo = null, numero = null, onOuvrir = null }) {
   if (!Array.isArray(items) || !items.length) return <p className="vrm-envs-vide" data-mes-envois-vide="">{tr('envois.vide')}</p>;

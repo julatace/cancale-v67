@@ -6,7 +6,7 @@
 // regroupé par modèle et replié, la fourchette seulement si elle n'est pas « de X à X ». Aucun chiffre ne change
 // (grouperPrixMarche, valoriserStock) ; les phrases passent sous « Pourquoi ? ».
 import React from 'react';
-import { vendCourant } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
+import { vendReel } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { C, Card, LignePanne, ScreenHead, Icon } from '../App.jsx';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Carte, Pourquoi, Anneau } from '../natif/index.js';
@@ -99,7 +99,7 @@ function PrixMarche({ data, baseKO, sousNav = null }) {
           </Carte>
         ) : null}
         {/* (28 nov., lot sneakers-cote) la valeur du stock au prix VRM par RÉFÉRENCE fabricant (SES ventes), l'entonnoir, en masse. */}
-        {vendCourant() === 'sneakers' ? <Groupe attrs={{ 'data-snk-entree': 'prix-marche' }}><Rangee titre={tr('ars.pm.parReference')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:sneakers', { detail: 'valeur' })); } catch (_) {} }} attrs={{ 'data-snk-ouvrir': 'valeur' }}/></Groupe> : null}
+        {vendReel() === 'sneakers' ? <Groupe attrs={{ 'data-snk-entree': 'prix-marche' }}><Rangee titre={tr('ars.pm.parReference')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:sneakers', { detail: 'valeur' })); } catch (_) {} }} attrs={{ 'data-snk-ouvrir': 'valeur' }}/></Groupe> : null}
         {groups.length === 0 ? (
         <Card style={{ padding: 16 }}>
           <div style={{ fontSize: 13, color: C.text, lineHeight: 1.55 }}>

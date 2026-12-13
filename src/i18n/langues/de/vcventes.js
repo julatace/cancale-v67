@@ -43,4 +43,6 @@ export default {
   "vcventes.res.auMoins": "mindestens",
   "vcventes.res.sur": "{n} von {total}",
   "vcventes.res.vers": "um den {date}",
+  "vcventes.geste.confirmer": "Bestätige den Verkauf auf Vestiaire",
+  "vcventes.bord.ouvrir": "Etikett: öffne den Verkauf auf Vestiaire",
 };

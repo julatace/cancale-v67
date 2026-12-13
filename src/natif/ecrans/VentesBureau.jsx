@@ -12,6 +12,7 @@ import { LogoSite } from '../LogoSite.jsx';
 import { celluleAchat } from './celluleAchat.jsx';
 import { nombreAChercher, allerChercher } from '../../allerChercher.js';
 import { DonneesDu } from '../../DonneesDu.jsx';
+import NoteVentesPasRelues from '../../ventes/NoteVentesPasRelues.jsx';   // (11 déc., urgence ventes)
 import { joint, marqueTaille, attenteNum, texteEcheance, logoTr, MOT_STATUT, motStatut, NoteAConfirmer, DetailVente } from './Ventes.jsx';
 
 const datePiste = (ms) => { if (ms == null) return null; try { const d = new Date(ms); const o = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString(undefined, o); } catch (_) { return null; } };
@@ -127,12 +128,13 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   const cocher = (cles, on) => { const k = new Set(cles); for (const r of rangs) if (k.has(r.cle) && r.coche && r.coche.possible && !!r.coche.on !== !!on) g.basculer(r.coche.cle); };
   const outilsPlus = surEnvoyer ? <>
     {P.n > 0 || P.occupe ? <Bouton variante="plein" ajuste icone={<Icon name="printer" size={18}/>} chargement={P.occupe} onClick={fp.imprimer || g.imprimer}
-      attrs={{ 'data-vn-plein': String(P.n), 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': P.nVentes, 'data-impr-lot': P.nVentes, 'data-impr-retours-coches': P.nRetours, 'data-fsc-imprimer': fp.filtre ? fp.texte : undefined }}>{fp.filtre ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: fp.texte }) : tr('vt.imprimerN', { n: P.n })}</Bouton> : null}
+      attrs={{ 'data-vn-plein': String(P.n), 'data-colis-barre-btn': 'imprimer', 'data-imprimer-prets': P.nVentes, 'data-impr-lot': P.nVentes, 'data-impr-pret': P.pret ? '1' : '0', 'data-impr-retours-coches': P.nRetours, 'data-fsc-imprimer': fp.filtre ? fp.texte : undefined }}>{fp.filtre ? tr('fsc.imprimer', { texte: tr('vt.imprimerN', { n: P.n }), filtre: fp.texte }) : tr('vt.imprimerN', { n: P.n })}</Bouton> : null}
     {nChercher > 0 ? <Bouton variante="teinte" ajuste icone={<Icon name="box" size={18}/>} onClick={allerChercher} attrs={{ 'data-stp-vers-chercher': String(nChercher) }}>{tr('stp.allerChercherN', { n: nChercher })}</Bouton> : null}
     {filtre}
     <BoutonIcone libelle={tr('vt.outils')} icone={<Icon name="more" size={20}/>} onClick={onOutils} attrs={{ 'data-vn-plus': '' }}/>
   </> : filtre;
-  const unite = (n) => [m.auMoins && surEnvoyer && n === rangs.length ? tr('vt.auMoins', { n }) : tr('tableau.ventes', { n }),
+  // (11 déc., ventes-vide) « Au moins 0 vente » ne se dit jamais (§5) : partiel et rien de lu ici ⇒ aucun nombre (ni 0, ni « au moins 0 »).
+  const unite = (n) => [m.auMoins && surEnvoyer && n === rangs.length ? (n > 0 ? tr('vt.auMoins', { n }) : '') : tr('tableau.ventes', { n }),
     factorise && rangsVus.length === n ? (nCommun === n ? tr('vt.tous', { etat: sousCommun.toLowerCase() }) : tr('vt.nEtat', { n: nCommun, etat: sousCommun.toLowerCase() })) : '',
     aVerifierPartout ? tr('vt.limitesAVerifier', { n: nAVerifier }) : '', fp.phrase].filter(Boolean).join(' · ');
   const retours = surEnvoyer && E.retours.length && fp.retours ? <Groupe titre={tr('vn.retours')} attrs={{ 'data-vn-retours': String(E.retours.length) }}>
@@ -148,7 +150,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
           // (9 déc., lot photo-preuve) le geste facultatif de la ligne, comme le balayage au téléphone
           ...(l.r.preuve ? [{ cle: 'photo-colis', libelle: tr('ppc.titre'), onClick: () => gestePhotoPreuve(l.r.preuve) }] : []),
           ...(l.r.lienSuivi ? [{ cle: 'suivre', libelle: tr('vv.volet.suivre'), onClick: () => { try { window.open(l.r.lienSuivi, '_blank', 'noopener'); } catch (_) {} } }] : [])]}
-        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/>{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
+        unite={unite} placeholder={tr('vt.chercher')} avantOutils={segment} haut={<><DonneesDu flux={['ventes', 'commandes']}/><NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>{avant}{surEnvoyer && emailSites ? emailSites.noeud : null}{surEnvoyer ? <NoteAConfirmer rangs={rangsVus}/> : avantRoute}</>} outilsPlus={outilsPlus}
         pied={surEnvoyer && E.bordsPasSu ? tr('vt.bordsPasSu') : ''} grille={false}
         vide={tr(surEnvoyer ? 'v2v.vide.envoyer' : 'v2v.vide.route')} pasSu={tr('v2v.erreur')} Icon={Icon} iconeVide={surEnvoyer ? 'box' : 'truck'}
         actionPasSu={g.relire ? <Bouton variante="texte" onClick={g.relire} attrs={{ 'data-vt-reessayer': '' }}>{tr('commun.reessayer')}</Bouton> : null}

@@ -214,3 +214,9 @@
 .n-eg-mini-ac-ligne { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
 .n-eg-mini-ac .n-pourquoi { padding: 0; }
 .n-eg-mini-ac .n-pourquoi[open] { flex-basis: 100%; }
+
+/* (8 déc., prix mini à l'ordinateur) Le même bloc EN TÊTE de « Choisir une action » du tableau : son titre, deux choix, la ligne
+   « à confirmer » (ici sans marge de feuille). */
+.n-eg-mini-tt { margin: 0 0 6px; padding: 0 0 6px; border-bottom: 1px solid var(--n-bord); }   /* en tête du menu : à faire, vu sans défiler */
+.n-eg-mini-tt-titre { margin: 2px 10px 4px; font: var(--n-t-legende); color: var(--n-encre-2); }
+.n-eg-mini-tt .n-eg-mini-ac { margin: 2px 10px 4px; padding: 0; }

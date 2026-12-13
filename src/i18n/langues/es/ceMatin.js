@@ -14,5 +14,12 @@ export default {
   "cm.nom.bordereaux": "etiquetas",
   "cm.nom.retraits": "paquetes",
   "cm.nom.offres": "ofertas",
-  "cm.nom.verifications": "cuentas"
+  "cm.nom.verifications": "cuentas",
+  "cm.l.ebayRepondre": "Responder en eBay",
+  "cm.l.ebayEncore": "Aún a la venta en eBay",
+  "cm.nom.ebayRepondre": "devoluciones eBay",
+  "cm.nom.ebayEncore": "anuncios eBay",
+  "cm.avant": "Antes del {date}",
+  "cm.delaiNonLu": "Plazo no leído",
+  "cm.vendueAilleurs": "Vendidos en otro sitio",
 };

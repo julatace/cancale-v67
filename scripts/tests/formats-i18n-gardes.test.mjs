@@ -28,6 +28,9 @@ for (const l of langues) {
       assert.equal(I.heure(d, o), new Intl.DateTimeFormat(loc, o || { hour: '2-digit', minute: '2-digit' }).format(dd), `heure ${l} ${JSON.stringify(o)}`); n++;
     }
     for (const [v, u] of [[-1, 'day'], [0, 'day'], [2, 'week'], [-3, 'month']]) { assert.equal(I.dateRelative(v, u), new Intl.RelativeTimeFormat(loc, { numeric: 'auto' }).format(v, u)); n++; }
+    // (11 déc., revue) « 0 minute » ne s'écrit plus « cette minute-ci » : « à l’instant » dans la langue (−0 compris).
+    for (const v of [0, -0]) for (const u of ['minute', 'second']) { assert.equal(I.dateRelative(v, u), I.A_L_INSTANT[l], `à l’instant ${l} ${u}`); n++; }
+    assert.equal(I.dateRelative(-1, 'minute'), new Intl.RelativeTimeFormat(loc, { numeric: 'auto' }).format(-1, 'minute')); n++;
   }
 }
 console.log(`${n} comparaisons identiques (formateurs gardés = formateurs neufs)`);

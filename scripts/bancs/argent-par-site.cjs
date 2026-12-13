@@ -20,6 +20,9 @@
 //   graphique, le bénéfice = le héros) : les contrôles la lisent là. Le reste de la vue : scripts/bancs/argent-graphiques.cjs.
 //   cas extrêmes (390 sombre) : aucun prix d'achat connu (« bénéfice — » partout, la porte) ; une seule plateforme (rien).
 //   partout : aucun débordement horizontal, aucune erreur d'app, cibles ≥ 44 px.
+// (11 déc., lot confiance-argent) P14 « Par compte » (à côté de « Par site », la même publication) : atelier_sneak puis
+//   paris_kicks, compte_exclu nulle part ; la somme des comptes = la rangée Vinted (ventes ET bénéfice, au centime) ;
+//   couverture par compte ; aucun compte ne redit la rangée de son site ; Mois et Année. P4 juge le reste de la vue.
 'use strict';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -143,10 +146,12 @@ const lireVue = (pg, racine) => pg.evaluate((racine) => {
   // Le héros (« Reçu », daté au VERSEMENT) est une autre notion que « Ventes » (datées à la VENTE) : il peut tomber sur le même
   // nombre quand tout est versé (c'est le cas de ce jeu à l'année) ; les montants comparés sont ceux de la liste et des sites.
   const textes = []; const w = document.createTreeWalker(R, NodeFilter.SHOW_TEXT);
-  for (let n = w.nextNode(); n; n = w.nextNode()) { const p = n.parentElement; if (!p || !vis(p) || p.closest('details:not([open]) > :not(summary)') || p.closest('[aria-hidden="true"]') || p.closest('[data-arg-panneau]') || p.closest('.n-v4a-sr') || p.closest('.n-v4-touche-val')) continue; textes.push(n.textContent); }
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const p = n.parentElement; if (!p || !vis(p) || p.closest('details:not([open]) > :not(summary)') || p.closest('[aria-hidden="true"]') || p.closest('.n-v4a-par-compte') || p.closest('[data-arg-panneau]') || p.closest('.n-v4a-sr') || p.closest('.n-v4-touche-val')) continue; textes.push(n.textContent); }
   const tout = textes.join(' ').replace(/[\u00a0\u202f]/g, ' ');
   const montants = (tout.match(/−?\d{1,3}(?: \d{3})*(?:,\d{2})? €/g) || []).map((x) => x.replace(/^−/, ''));
-  return { sites, ventes: ventes ? ventes.innerText.replace(/[\u00a0\u202f]/g, ' ') : null, base: !!R.querySelector('[data-arg-base="vente"]'), baseTexte: (R.querySelector('[data-arg-base="vente"]') || {}).textContent || '',
+  const comptes = [...R.querySelectorAll('[data-arg-compte]')].filter(vis).map((e) => ({ cle: e.getAttribute('data-arg-compte'), ca: e.getAttribute('data-arg-compte-ca'), net: e.getAttribute('data-arg-compte-net'), sur: e.getAttribute('data-arg-compte-sur'),
+    h: Math.round(e.getBoundingClientRect().height), coupe: [...e.querySelectorAll('b')].some((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > e.getBoundingClientRect().right + 1), texte: e.innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | ') }));
+  return { sites, comptes, ventes: ventes ? ventes.innerText.replace(/[\u00a0\u202f]/g, ' ') : null, base: !!R.querySelector('[data-arg-base="vente"]'), baseTexte: (R.querySelector('[data-arg-base="vente"]') || {}).textContent || '',
     heros: (R.querySelector('[data-arg-panneau="recu"], [data-arg-panneau="annee"]') || { innerText: '' }).innerText.replace(/[\u00a0\u202f]/g, ' ').replace(/\n/g, ' | '),
     montants, tout, parSite: (R.querySelector('[data-arg-par-site]') || { getAttribute: () => null }).getAttribute('data-arg-par-site'),
     repTop: rep ? Math.round(rep.getBoundingClientRect().top + window.scrollY) : null };
@@ -193,7 +198,7 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
         // L'écran Ventes publie (le vrai chemin), puis Argent.
         await aller(pg, 'cat_ventes');
         await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) === 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
-        const pub = await pg.evaluate(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p ? { v: p.v, jours: Object.fromEntries(Object.entries(p.jours).map(([k, t]) => [k, t.length])) } : null; } catch (_) { return null; } });
+        const pub = await pg.evaluate(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p ? { v: p.v, jours: Object.fromEntries(Object.entries(p.jours).map(([k, t]) => [k, t.length])), comptes: p.comptes ? Object.fromEntries(Object.entries(p.comptes).map(([m, o]) => [m, Object.keys(o)])) : null } : null; } catch (_) { return null; } });
         console.log('   publication', JSON.stringify(pub));
         dit(!!pub && Number(pub.v) === 3, 'la publication de Ventes passe en v: 3', JSON.stringify(pub));
         const tel = T.vp.width < 760;
@@ -240,6 +245,18 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
           dit(V && dbl.length === 0, 'P4 · Mois : aucun montant écrit deux fois', dbl.join(', ') + ' · ' + (V ? V.montants.join(' ; ') : ''));
           dit(V && !/encaiss/i.test(V.tout), 'P4 · jamais « encaissé »');
           dit(V && V.sites.every((x) => x.h >= 44), 'cibles ≥ 44 px (rangées des sites)', V && V.sites.map((x) => x.h).join(','));
+          // P14 · Par compte (Mois)
+          {
+            const C = V ? V.comptes : [];
+            dit(C.map((x) => x.cle).join(',') === 'Vinted|atelier_sneak,Vinted|paris_kicks', 'P14 · Mois · Par compte : atelier_sneak puis paris_kicks, compte_exclu nulle part', C.map((x) => x.cle).join(','));
+            const sCa = C.reduce((t, x) => t + Number(x.ca), 0), sNet = C.reduce((t, x) => t + Number(x.net || 0), 0);
+            dit(s.Vinted && sCa === Number(s.Vinted.ca) && C.every((x) => x.net !== '') && sNet === Number(s.Vinted.net), 'P14 · Mois : la somme des comptes = la rangée Vinted (ventes et bénéfice, au centime)', `${sCa}/${s.Vinted && s.Vinted.ca} · ${sNet}/${s.Vinted && s.Vinted.net}`);
+            const sur = C.reduce((t, x) => { const [k, n] = String(x.sur).split('/').map(Number); return [t[0] + k, t[1] + n]; }, [0, 0]).join('/');
+            dit(s.Vinted && sur === s.Vinted.sur, 'P14 · Mois : la couverture des comptes = celle de Vinted (prix connus k/n)', `${sur} / ${s.Vinted && s.Vinted.sur}`);
+            dit(C.every((x) => !s.Vinted || x.ca !== s.Vinted.ca) && C.every((x) => !x.coupe) && C.every((x) => x.h >= 44), 'P14 · Mois : aucun compte ne redit la rangée de son site, aucun montant coupé, cibles ≥ 44 px', C.map((x) => x.texte).join(' ; '));
+            dit(!/99 ?999|compte_exclu/.test(V ? V.tout + C.map((x) => x.texte).join(' ') : ''), 'P14 · le compte exclu (99 999,99 €) n’apparaît nulle part');
+            if (CAP) { await pg.locator('[data-arg-par-compte-liste]').first().scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(CAP, `argent-par-compte-mois-${nomCap}.png`), fullPage: false }).catch(() => {}); }
+          }
           const BM = await lireBenef(pg, racine);
           console.log('   bénéfice mois', JSON.stringify(BM));
           dit(BM && BM.bouton && BM.prix === '2 prix manquants' && BM.prixSousLigne && BM.dedans && !/≥|au moins/.test(BM.texte), 'P8 · Mois · Bénéfice : le montant, puis « 2 prix manquants » sur sa ligne (jamais « ≥ » : pas un plancher), la rangée est la porte, rien ne déborde de la rangée', BM && `${BM.texte} · h ${BM.h} · dedans ${BM.dedans}`);
@@ -271,6 +288,14 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
           dit(A && !/bénéfice/i.test(A.heros), 'P6 · Année : le bénéfice n’est plus redit sous le reçu', A && A.heros);
           const dblA = A ? doublons(A.montants) : ['?'];
           dit(A && dblA.length === 0, 'P4 · Année : aucun montant écrit deux fois', dblA.join(', ') + ' · ' + (A ? A.montants.join(' ; ') : ''));
+          // P14 · Par compte (Année)
+          {
+            const C = A ? A.comptes : [];
+            const sCa = C.reduce((t, x) => t + Number(x.ca), 0), sNet = C.reduce((t, x) => t + Number(x.net || 0), 0);
+            dit(C.length === 2 && sa.Vinted && sCa === Number(sa.Vinted.ca) && sNet === Number(sa.Vinted.net || 0), 'P14 · Année : deux comptes, leur somme = la rangée Vinted (ventes et bénéfice)', `${C.map((x) => x.texte).join(' ; ')} · ${sCa}/${sa.Vinted && sa.Vinted.ca} · ${sNet}/${sa.Vinted && sa.Vinted.net}`);
+            dit(C.every((x) => !x.coupe), 'P14 · Année : montants des comptes pas coupés (six chiffres compris)', C.map((x) => x.texte).join(' ; '));
+            if (CAP) { await pg.locator('[data-arg-v4-vue="annee"] [data-arg-par-compte-liste]').first().scrollIntoViewIfNeeded().catch(() => {}); await pg.screenshot({ path: path.join(CAP, `argent-par-compte-annee-${nomCap}.png`), fullPage: false }).catch(() => {}); }
+          }
           const BA = await lireBenef(pg, '[data-arg-v4-vue="annee"]');
           console.log('   bénéfice année', JSON.stringify(BA));
           dit(BA && BA.bouton && /^\d+ prix manquants?$/.test(BA.prix || '') && BA.prixSousLigne && BA.dedans && !/≥|au moins/.test(BA.texte), 'P8 · Année · Bénéfice : la même rangée qu’au Mois (montant, « N prix manquants » sur sa ligne, porte)', BA && BA.texte);

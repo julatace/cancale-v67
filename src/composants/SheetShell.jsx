@@ -31,6 +31,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { IconeComposant } from './icones.jsx';
+import { tr } from '../i18n/index.js';
 
 const EASE_FEUILLE = 'cubic-bezier(.32,.72,0,1)';   // la courbe des tiroirs d'iOS
 const DUREE_ENTREE = 320;
@@ -111,6 +112,22 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
     refAnim.current = a;
     a.onfinish = () => { if (refAnim.current === a) refAnim.current = null; };
     return () => arreterAnim();
+  }, []);
+  // (8 déc., capture de Julien : feuille déformée) Au RETOUR (l'app revient de l'arrière-plan, l'écran tourne, la page
+  // est rendue par le cache), aucune image intermédiaire ne reste : une animation en cours est menée à sa fin (celle
+  // d'une fermeture ferme), sinon la feuille est reposée à 0. Un doigt posé décide seul (rien n'est touché).
+  React.useEffect(() => {
+    const auRepos = () => {
+      try { if (document.visibilityState === 'hidden') return; } catch (_) {}
+      if (refGeste.current) return;
+      const a = refAnim.current;
+      if (a) { try { a.finish(); } catch (_) {} return; }
+      const el = refFeuille.current;
+      if (el && el.style.transform) poser(0);
+    };
+    const evs = [[document, 'visibilitychange'], [window, 'pageshow'], [window, 'orientationchange'], [window, 'resize']];
+    for (const [c, e] of evs) c.addEventListener(e, auRepos);
+    return () => { for (const [c, e] of evs) c.removeEventListener(e, auRepos); };
   }, []);
   // Le focus entre dans la feuille (sauf si un champ s'y est déjà donné le focus),
   // y reste (Tab et Maj+Tab tournent DANS la feuille du dessus : rien derrière le
@@ -231,7 +248,7 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
               {sousTitre ? <p className="vrm-fs-sous-titre">{sousTitre}</p> : null}
             </div>
             {avecCroix ? (
-              <button type="button" className="vrm-fs-croix" data-feuille-croix="" aria-label="Fermer"
+              <button type="button" className="vrm-fs-croix" data-feuille-croix="" aria-label={tr('fd.fermer')}
                 disabled={!!bloque} title={bloque || undefined}
                 onClick={() => { const f = refFermer.current; if (f) f(); }}>
                 <span className="vrm-fs-croix-rond"><IconeComposant nom="close" taille={15} trait={2.2}/></span>

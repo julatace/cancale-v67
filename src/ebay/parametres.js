@@ -346,6 +346,8 @@ const SENS = [
   // (30 nov.) Avant « catégorie » et « politique » : ces messages-là parlent aussi de catégorie ou de profil.
   ['doublon', /(duplicate|en double|annonces? identiques?)/i],
   ['colis', /(ShippingPackage|package (weight|dimension|depth|length|width)|poids du colis|dimensions? du colis)/i],
+  // (11 déc., lot ebay-publier) La livraison refusée (bloc, service, règle d'expédition) : avant « politique » et « catégorie ».
+  ['expedition', /(ShippingDetails|ShippingService|shipping (service|polic|profile)|SellerShippingProfile|ShippingProfile|fulfillment polic|r[èe]gle d.exp[ée]dition|mode de livraison)/i],
   ['titre', /(\btitle\b|\btitre\b)/i],
   ['caracteristique', /(item specific|ItemSpecifics|caract[ée]ristique|aspect)/i],
   ['categorie', /(categor|cat[ée]gorie)/i],

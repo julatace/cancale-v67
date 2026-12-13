@@ -53,7 +53,7 @@ export default {
   "sp.m.detourageIci": "Détourage dans ce navigateur… (la première fois, il charge environ 16 Mo)",
   "sp.m.detourageKo": "Le détourage n’a pas pu se faire dans ce navigateur ({raison}). Ta photo d’origine est gardée.",
   "sp.m.detoureeBaseKo": "Détourée, mais la base n’a pas répondu : rien n’a été enregistré. Réessaie.",
-  "sp.m.detoureeIci": "Détourée ici, sans rien envoyer. Vérifie les bords : la photo d’origine reste à côté.",
+  "sp.m.detoureeIci": "Détourée ici, sans envoi. Original gardé.",
   "sp.m.photoroomEnCours": "Détourage avec Photoroom… (ton compte Photoroom paie cette photo)",
   "sp.m.photoroomIncertain": "Pas de réponse : Photoroom l’a peut-être détourée (et facturée). Ta photo d’origine est gardée ; réessaie dans un moment.",
   "sp.m.photoroomRefus": "Photoroom n’a pas détouré cette photo : {raison}. Ta photo d’origine est gardée.",

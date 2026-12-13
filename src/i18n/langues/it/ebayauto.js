@@ -273,8 +273,8 @@ export default {
   "eauto.j.groupe.refuse": "{num}: eBay ha rifiutato la modifica",
   // (9 déc., lot vinted-vers-ebay) E8 · chaque nouvelle annonce Vinted publiée aussi sur eBay.
   "eauto.vinted.titre": "Da Vinted a eBay",
-  "eauto.vinted.lib": "Pubblica su eBay ogni nuovo annuncio Vinted",
-  "eauto.vinted.pied": "Solo un annuncio pubblicato dopo l'accensione, con un numero. Mai due volte, mai sotto il tuo minimo. Spedizione gestita da eBay, pagata dall'acquirente.",
+  "eauto.vinted.lib": "Pubblica da solo su eBay i nuovi articoli",
+  "eauto.vinted.pied": "Mai due volte, mai sotto il tuo minimo.",
   "eauto.vinted.resume.meme": "Allo stesso prezzo di Vinted",
   "eauto.vinted.resume.plus": "Prezzo Vinted + {pct}%",
   "eauto.vinted.resume.gratuit": "{prix}, solo senza costi",
@@ -307,4 +307,12 @@ export default {
   "eauto.raison.pas-allume": "non acceso",
   "eauto.raison.garde-frappe": "prezzo da verificare (dieci volte troppo o troppo poco?)",
   "eauto.raison.garde-zero": "prezzo nullo",
+  "eauto.sv.critere": "Criterio",
+  "eauto.sv.c.vente": "Senza vendite",
+  "eauto.sv.c.vues": "Senza visite né osservatori",
+  "eauto.sv.liste": "{n} senza visite né osservatori da 30 g",
+  "eauto.sv.aucune": "Tutti hanno visite o osservatori",
+  "eauto.sv.pasSu": "{n}: visite non indicate da eBay",
+  "eauto.sv.vuesPasLues": "eBay non ha restituito le visite",
+  "eauto.sv.gestes": "Abbassare o rimettere in vendita: automatismi eBay",
 };

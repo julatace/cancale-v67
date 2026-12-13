@@ -55,7 +55,10 @@ export const VALIDITE_LIEN_JOURS = 45;
 export const MAX_PAR_PASSAGE = 60;
 // (1er déc., ajout validé par Julien) « Pendant ton absence » : en essai, aucune session VRM (app ou extension) active
 // depuis 7 jours de Paris ⇒ UN e-mail (clé par abonnement), seulement sur des chiffres SÛRS (`chiffresSurs`).
-export const JOURS_INACTIF = 7;
+// (7 déc., fix-mails-cycle) 7 jours d'absence dans un essai de 7 jours : l'e-mail ne pouvait partir que le dernier
+// matin (mesuré : jamais avant 19 h de la fin). Ramené à 3 jours de Paris sans session, et jamais le jour d'un J-3
+// (rappel de prélèvement / essai résilié) ni d'un J-1, ni le dernier jour : il part au milieu de l'essai.
+export const JOURS_INACTIF = 3;
 export const LIEN_ABONNEMENT = `${SITE}/?tab=settings&vue=abonnement`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUPABASE_URL = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
@@ -148,7 +151,9 @@ export function lignesChiffres(ch, langue = 'fr') {
 // pied : abo | essai | relance ; desinscription : relance facultative (lien + List-Unsubscribe) ;
 // transactionnel : un état de SON abonnement (jamais coupé par la désinscription).
 export const MODELES = {
-  'essai-j3': { k: 'e3', bouton: 'c.gerer', action: 'portail', p2: 'e3.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['colis'] },
+  // (7 déc., fix-mails-cycle) `parIntervalle` : la période du prix LUE chez Stripe — « par mois » (month), « par an »
+  // (year, la formule annuelle a aussi l'essai de 7 jours), sinon la phrase sans période (jamais « par mois » deviné).
+  'essai-j3': { k: 'e3', bouton: 'c.gerer', action: 'portail', p2: 'e3.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['colis'], parIntervalle: { month: 'e3.p1', year: 'e3.p1an', autre: 'e3.p1nu' } },
   'renouvellement-j3': { k: 'r3', bouton: 'c.gerer', action: 'portail', p2: 'r3.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
   'essai-j3-resilie': { k: 'a3', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['numeros'] },
   'essai-j1-resilie': { k: 'a1', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil' },
@@ -179,7 +184,13 @@ export const MODELES = {
 // vars : { date (ms), montant (centimes, euros), offre, mois (ms), chiffres, essai (bool), ref (facture) }
 // liens : { action: url } (déjà signés) ; desinscription : url. Rend { sujet, texte, html, bouton, lien } ou null.
 export const nomOffre = (plan) => (plan === 'pro' ? 'VRM Pro' : plan === 'solo' ? 'VRM Solo' : 'VRM');
-export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '' } = {}) {
+// `intervalle` : 'month' | 'year' (lu chez Stripe, `price.recurring.interval`) ; autre chose ⇒ pas su.
+export const intervallePrix = (sub) => {
+  const it = sub && sub.items && Array.isArray(sub.items.data) ? sub.items.data[0] : null;
+  const i = (it && it.price && it.price.recurring && it.price.recurring.interval) || (sub && sub.plan && sub.plan.interval) || '';
+  return i === 'month' || i === 'year' ? i : null;
+};
+export function mailCycle(type, { langue = 'fr', date = null, montant = null, offre = 'VRM', mois = null, chiffres = null, semaine = null, essai = false, carte = null, lien = '', desinscription = '', intervalle = null } = {}) {
   const M = MODELES[type];
   if (!M) return null;
   const L = langueMail(langue), T = (k, v) => tm(L, k, v);
@@ -192,7 +203,8 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const brut = (k) => String(TEXTES_MAIL.fr[k] || '');                // la phrase AVANT remplissage (ses trous)
   if (/\{montant\}/.test(brut(`${M.k}.p1`)) && !montantTxt && !M.sansMontant) return null;
   if (/\{date\}/.test(brut(`${M.k}.p1`) + brut(`${M.k}.sujet`)) && !vars.date) return null;
-  const p1 = essai && M.variante ? T(M.variante, vars) : (!montantTxt && M.sansMontant ? T(M.sansMontant, vars) : T(`${M.k}.p1`, vars));
+  const cleP1 = M.parIntervalle ? (M.parIntervalle[intervalle] || M.parIntervalle.autre) : `${M.k}.p1`;
+  const p1 = essai && M.variante ? T(M.variante, vars) : (!montantTxt && M.sansMontant ? T(M.sansMontant, vars) : T(cleP1, vars));
   // « Pendant ton absence » : les lignes de « Ta semaine », seulement sur des chiffres sûrs — sinon AUCUN e-mail.
   if (M.semaine && !chiffresSurs(semaine)) return null;
   const lignes = M.semaine ? lignesSemaine(semaine, L) : M.chiffres ? lignesChiffres(chiffres, L) : [];
@@ -204,7 +216,10 @@ export function mailCycle(type, { langue = 'fr', date = null, montant = null, of
   const { texte, html } = gabaritMail({
     titre: T(`${M.k}.titre`, vars),
     preentete: p1,
-    paras: [p1, ...(/^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? [T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ')] : []), ],
+    paras: [p1],
+    // (11 déc. nuit) La carte refusée d'un impayé est LE geste à faire : un bloc ambre sobre (même phrase, même place).
+    afaire: /^impaye-/.test(type) && carte && /^\d{4}$/.test(String(carte.fin || '')) ? T('c.carteRefusee', { marque: carte.marque || '', fin: carte.fin }).replace(/\s{2,}/g, ' ') : '',
+    surtitre: /^ins-/.test(type) ? T('g.st.bienvenue') : /^(essai-inactif|parti-|essai-fini)/.test(type) ? T('g.st.compte') : /^essai-/.test(type) ? T('g.st.essai') : '',
     chiffres: lignes,
     suite: p2 ? [p2] : [],
     bouton: { mot: T(M.bouton), url: urlBouton },
@@ -253,9 +268,12 @@ export function etapeEssai({ subId, fin, annule, maintenant = Date.now(), envois
     : null;
   return cand && !fait(envois, cand.cle) ? cand : null;
 }
-// Inactif en essai : la dernière activité (sessions VRM) a 7 jours de Paris ou plus, l'essai court encore.
+// Inactif en essai : la dernière activité (sessions VRM) a JOURS_INACTIF jours de Paris ou plus, l'essai court encore
+// au moins 2 jours, et ce n'est ni le jour d'un J-3 (rappel de prélèvement, essai résilié) ni celui d'un J-1.
 export function etapeInactif({ subId, derniere, fin, maintenant = Date.now(), envois = {} }) {
   if (!subId || !Number.isFinite(derniere) || !Number.isFinite(fin) || fin <= maintenant || derniere > maintenant) return null;
+  const reste = ecartJours(maintenant, fin);
+  if (reste < 2 || reste === 3) return null;
   const cle = `essai-inactif:${subId}`;
   return ecartJours(derniere, maintenant) >= JOURS_INACTIF && !fait(envois, cle) ? { type: 'essai-inactif', cle } : null;
 }

@@ -44,6 +44,9 @@
   /* 14 · Déclarer : le bouton blanc à 28 sous le chiffre, la liste à 28 sous lui. */
   :root:root body .n-v4a-geste { margin: 0 0 28px !important; }
   :root:root body .n-v4a-geste .n-v4-plein { margin: 0 !important; }
+  /* (12 déc., revue d'Argent) Déclarer sans calcul : la raison en une ligne, le geste, « J'ai déclaré » en lien dessous. */
+  :root:root body .n-v4a-cause { margin-top: 6px !important; font-size: 15px !important; line-height: 1.35 !important; }
+  :root:root body .n-v4a-geste .n-v4a-lien { display: block; margin: 10px auto 0; min-height: 44px; }
   :root:root body [data-arg-v4-declarer] .n-v4-heros { margin-bottom: 28px !important; }
   :root:root body .n-arg-v4dec > [data-arg-pilules="v4"] { padding: 34px 22px 28px !important; margin: 0 !important; }
   :root:root body .n-arg-v4dec { margin-inline: -16px !important; }
@@ -140,8 +143,10 @@
 :root:root body .n-v4a-par-site .n-v4-r { height: 60px !important; gap: 12px !important; }
 :root:root body .n-v4a-par-site .n-v4-r > span { flex: none !important; }
 :root:root body .n-v4a-par-site .n-v4-r > b { min-width: 0 !important; text-align: right !important; }
-:root:root body .n-v4a-site { display: block !important; white-space: nowrap !important; }
-:root:root body .n-v4a-site small { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; font-size: 13px !important; line-height: 17px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; margin-top: 2px !important; }
+/* (11 déc.) Bornées à « Par site » : sans `.n-v4a-par-site`, ces deux règles passaient sur la lettre de site des fiches v4
+   (`.n-v4a-site`, un carré à lettre centrée) et la collaient en haut à gauche (banc recherche-historique H3). */
+:root:root body .n-v4a-par-site .n-v4a-site { display: block !important; white-space: nowrap !important; }
+:root:root body .n-v4a-par-site .n-v4a-site small { display: block !important; overflow: hidden !important; text-overflow: ellipsis !important; font-size: 13px !important; line-height: 17px !important; font-weight: 400 !important; color: var(--n-v3-gris) !important; margin-top: 2px !important; }
 :root:root body .n-v4a-par-site .n-pourquoi { padding: 4px 0 0 !important; }
 :root:root body .n-v4a-par-site .n-pourquoi-texte { font: 400 14px/20px var(--n-police) !important; color: var(--n-v3-gris-2) !important; padding: 0 0 8px !important; }
 @media (min-width: 760px) {
@@ -187,6 +192,10 @@
   :root:root body .n-v4a-ps-l3 { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; column-gap: 10px !important; row-gap: 2px !important; font: 400 13px/17px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
   :root:root body .n-v4a-ps-l3 > span { white-space: nowrap !important; }
   :root:root body .n-v4a-ps-couv { margin-left: auto !important; }
+  /* (11 déc., confiance-argent) « Par compte » : un pseudo long se coupe (…), jamais le montant. */
+  :root:root body .n-v4a-ps-duo > .n-v4a-par-compte { margin-top: 28px !important; }
+  :root:root body .n-v4a-par-compte .n-v4a-ps-nom { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .n-v4a-par-compte .n-v4a-ps-part, :root:root body .n-v4a-par-compte .n-v4a-ps-ca { flex: none !important; }
   :root:root body button.n-v4a-ps-r .n-v4a-ps-couv { font-weight: 600 !important; color: var(--n-v3-encre) !important; }
   :root:root body [data-arg-couverture] { font-variant-numeric: tabular-nums; }
 }
@@ -357,4 +366,9 @@
   :root:root body .n-vn-v4-plus-corps > .n-v4a-liste { margin: 0 22px 22px !important; }
   :root:root body .n-vn-v4-plus-corps > .n-v4-col { padding: 0 22px !important; margin: 0 0 18px !important; }
   :root:root body .n-vn-v4-plus-corps .n-vn-v4-coche { display: flex !important; align-items: center !important; padding: 0 16px 0 8px !important; font: 600 17px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+}
+/* (12 déc., argent-ecrans) Feuille « Déclaration » (téléphone) : les rangées du Récap du mois sur la surface de leur carte,
+   comme à l'ordinateur (avant : un bloc #2C2C2F, `--n-carte-2`, plus clair que toutes les autres cartes de la feuille). */
+@layer vrm-v3 {
+  :root:root body [data-arg-v4-dec-detail] [data-recap-gestes] :is(.n-rangee, .n-rangee-corps) { background: transparent !important; }
 }

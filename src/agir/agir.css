@@ -78,7 +78,6 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-mp-gestes-l { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
 .vrm-mp-gestes-l > .n-bouton-bloc, .vrm-mp-gestes > .n-bouton-bloc { width: 100%; min-width: 0; margin: 0; }
 .vrm-mp-gestes .n-bouton { width: 100%; min-height: 48px; border-radius: var(--g-r-bouton, 14px); font-size: 16px; font-weight: 600; }
-.vrm-mp-gestes .vrm-mp-contre { min-height: 44px; font-size: 15px; }
 .vrm-mp-gestes .vrm-agir-issue { text-align: center; padding-top: 4px; }
 
 /* ── le pied : puces de réponses + champ en pilule ── */

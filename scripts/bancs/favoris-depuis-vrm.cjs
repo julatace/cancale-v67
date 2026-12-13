@@ -7,7 +7,8 @@
 //   P1 connecté, envoi EN COURS pendant une pause de Vinted : n/N, « ⏸ Vinted · reprise hh:mm » + compte à rebours, chaque
 //      rangée (✓ Envoyé · heure, En cours, Pas parti, Déjà contacté), un déjà contacté sans case ;
 //   P2 Pause ⇒ UNE commande `favorisPilote` pause ; Tout arrêter ⇒ UNE commande arreter ; une case cochée + Envoyer +
-//      SA confirmation ⇒ UNE commande `favoris` avec CE favori seul ; Relancer · 1 ⇒ le « Pas parti » ;
+//      SA confirmation (« Envoyer à 1 favori ? », au singulier depuis le 12 déc.) ⇒ UNE commande `favoris` avec CE favori seul ;
+//      Relancer · 1 ⇒ le « Pas parti » ;
 //   P3 SA pause publiée ⇒ « ⏸ Pause » et Reprendre à la place de Pause ;
 //   P4 pas d'extension ⇒ gestes visibles, éteints, « Extension pas connectée », un toucher n'envoie RIEN ;
 //   P5 extension 5.551 ⇒ « Mets l'extension à jour », rien n'est envoyé ;
@@ -193,7 +194,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
       await attendre(2000);
       const fav = commandes().filter((c) => c.geste === 'favoris');
-      dit(conf && /Envoyer à 1 favoris/.test(conf) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Envoyer + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
+      dit(conf && /Envoyer à 1 favori ?/.test(conf) && !/1 favoris/.test(conf) && fav.length === 1 && fav[0].confirme === true && JSON.stringify(fav[0].args.ids) === '["n6"]', 'P2 une case + Envoyer + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ conf, fav }));
       await toucher(pg, '[data-fp-geste="relancer"]');
       await attendreQue(pg, () => (document.querySelector('.vrm-confirmation') ? true : null), null, 8000);
       await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
@@ -232,7 +233,7 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
         await pg.evaluate(() => { const s = document.querySelector('.vrm-confirmation'); const b = s && [...s.querySelectorAll('button')].filter((x) => /Envoyer/.test(x.innerText)).pop(); if (b) b.click(); }).catch(() => {});
         await attendre(2000);
         const fav6 = commandes().filter((c) => c.geste === 'favoris');
-        dit(choix && choix.n === '1' && choix.permis === 'oui' && /Répondre aux favoris · 1/.test(choix.texte) && conf6 && /Envoyer à 1 favoris/.test(conf6) && fav6.length === 1 && fav6[0].confirme === true && JSON.stringify(fav6[0].args.ids) === '["n6"]',
+        dit(choix && choix.n === '1' && choix.permis === 'oui' && /Répondre aux favoris · 1/.test(choix.texte) && conf6 && /Envoyer à 1 favori ?/.test(conf6) && !/1 favoris/.test(conf6) && fav6.length === 1 && fav6[0].confirme === true && JSON.stringify(fav6[0].args.ids) === '["n6"]',
           'P6 « Choisir une action → Répondre aux favoris · 1 » + SA confirmation ⇒ UNE commande `favoris` avec CE favori seul', JSON.stringify({ choix, conf6, fav6 }));
         await ctx.close();
       }
@@ -245,6 +246,19 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       dit(v && v.etat === 'pause' && /Pause/.test(v.tete) && v.g.reprendre === 'oui' && !('pause' in v.g), 'P3 SA pause : « ⏸ Pause », Reprendre à la place de Pause', JSON.stringify(v && { etat: v.etat, g: v.g }));
       await toucher(pg, '[data-fp-geste="reprendre"]'); await attendre(1500);
       dit(commandes().filter((c) => c.geste === 'favorisPilote' && c.args.quoi === 'reprendre').length === 1, 'P3 Reprendre ⇒ UNE commande reprendre');
+      await ctx.close();
+      // ── P6 (7 déc., revue n° 53) : la base REFUSE le dépôt ⇒ le refus est DIT sous les boutons (quoi, pourquoi, quoi
+      //    faire), aucune commande rangée ; avant : rien, l'écran restait figé comme si la reprise était partie.
+      semer({ presence: 'ok', vinted: false, pause: 'oui' });
+      ctx = await contexte(nav, { mobile, sombre }); pg = await ouvrir(ctx);
+      await pg.route(/\/rest\/v1\//, (r) => { const q = r.request(); const corps = q.postData() || ''; if (q.method() !== 'GET' && /cmd_dist_/.test(corps + q.url())) return r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"banc : base indisponible"}' }); return r.fallback(); });
+      await pret(pg, 'ok'); await attendre(900);
+      const avantP6 = commandes().filter((c) => c.args && c.args.quoi === 'reprendre').length;
+      await toucher(pg, '[data-fp-geste="reprendre"]');
+      const refus = await attendreQue(pg, () => { const e = document.querySelector('[data-fp-refus]'); return e ? { geste: e.getAttribute('data-fp-refus-geste'), raison: e.getAttribute('data-fp-refus'), texte: e.innerText, h: e.getBoundingClientRect().height } : null; }, null, 15000);
+      await photo(pg, `refus-${nom}`);
+      dit(refus && refus.geste === 'reprendre' && /reprise/i.test(refus.texte) && refus.texte.length > 20 && commandes().filter((c) => c.args && c.args.quoi === 'reprendre').length === avantP6,
+        'P6 la base refuse « Reprendre » : « La reprise n’est pas partie » + la raison, DIT sous les boutons, rien de rangé', JSON.stringify(refus));
       await ctx.close();
       if (!COURT || true) {
         // ── P4 : pas d'extension

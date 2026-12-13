@@ -17,6 +17,7 @@ import { GroupeIos, RangeeIos } from './composants/Ios.jsx';
 import { cartesATrancher } from './aTrancher.js';
 import { enArticles } from './design/tacheCourte.js';   // (11 nov., lot DJ2) « paire » seulement pour Sneakers
 import './styles-a-trancher.css';
+import { tr } from './i18n/index.js';
 
 const Chevron = () => (
   <svg className="vrm-at-chevron" width="7" height="12" viewBox="0 0 8 13" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 5 5-5 5"/></svg>
@@ -87,7 +88,8 @@ export default function ATrancher({ etat, onAller, onTrancher = null, Photo = nu
   const { total, partiel, manque } = etat;
   const c = cartesATrancher(etat);
   // (11 nov., lot DJ2) Hors Sneakers, les questions disent « article » (mêmes cartes, mêmes nombres).
-  if (vend !== 'sneakers') c.groupes = c.groupes.map((g) => ({ ...g, sources: (g.sources || []).map((s) => ({ ...s, cartes: (s.cartes || []).map((k) => ({ ...k, question: enArticles(k.question) })) })) }));
+  // (11 déc.) « article » pour tous, Sneakers compris (décision de Julien) : `vend` ne choisit plus le mot.
+  c.groupes = c.groupes.map((g) => ({ ...g, sources: (g.sources || []).map((s) => ({ ...s, cartes: (s.cartes || []).map((k) => ({ ...k, question: enArticles(k.question) })) })) }));
   // Un seul groupe : le total du haut est déjà son compte (un nombre ne s'écrit qu'une fois).
   if (c.groupes.length === 1) c.groupes[0] = { ...c.groupes[0], compteVisible: false };
   const lignes = new Map((etat.lignes || []).map((l) => [l.cle, l]));
@@ -127,7 +129,7 @@ export default function ATrancher({ etat, onAller, onTrancher = null, Photo = nu
         </div>
       )}
       {manque.length ? (
-        <GroupeIos titre="Pas encore compté" data-a-trancher-groupe="pas-su" className="vrm-at-passu">
+        <GroupeIos titre={tr('td.t.pasEncoreCompte')} data-a-trancher-groupe="pas-su" className="vrm-at-passu">
           {manque.map((l) => (
             <RangeeIos key={l.cle} data-a-trancher-passu={l.cle}
               titre={l.nom} detail={/^pas encore compté/.test(l.raison || '') ? `Ouvre ${l.ecran}` : l.raison} valeur="—"

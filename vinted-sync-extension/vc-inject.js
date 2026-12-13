@@ -640,8 +640,23 @@
         // (`sellerPayment.status === 'done'`), le texte de Vestiaire tel quel (`displayDate`, ≤ 40 car. ; l'app le lit par
         // `dateEcriteVc`). Pas fait, ou pas de date ⇒ rien (jamais une date estimée à sa place).
         verseLe: st.sellerPayment && typeof st.sellerPayment === 'object' && st.sellerPayment.status === 'done' && typeof st.sellerPayment.displayDate === 'string' ? st.sellerPayment.displayDate.trim().slice(0, 40) : '',
-        moi: moiId, retour });
+        acheteurId: acheteurDeFrise(st, pid), moi: moiId, retour });
     } catch (_) {}
+  }
+  // 5.610 (11 déc., vestiaire-egalite — Julien : « la photo de l'acheteur n'apparaît pas » sur sa vente Vestiaire) L'IDENTIFIANT
+  // de l'acheteur, tel que la frise le porte pour « Contacter l'acheteur » (`steps.sellerShipment.actions.contact.customerId`,
+  // MESURÉ le 11 déc. : c'est la première moitié de la clé de SA conversation `{acheteur}-{article}`). Seulement s'il nomme CET
+  // article (`tracking.productId`, quand il est là), n'est pas le compte lui-même, et a la forme d'un identifiant. Rien d'autre
+  // de l'acheteur (ni nom, ni adresse) : sa photo et son pseudo viennent de `notePersonnesVc`, par cet identifiant.
+  function acheteurDeFrise(st, pid) {
+    try {
+      const ct = st && st.sellerShipment && st.sellerShipment.actions && st.sellerShipment.actions.contact;
+      if (!ct || typeof ct !== 'object') return '';
+      const id = typeof ct.customerId === 'string' || typeof ct.customerId === 'number' ? String(ct.customerId) : '';
+      const tp = ct.tracking && (typeof ct.tracking.productId === 'number' || typeof ct.tracking.productId === 'string') ? String(ct.tracking.productId) : '';
+      if (!/^\d{3,12}$/.test(id) || (moiId && id === String(moiId)) || (tp && tp !== String(pid))) return '';
+      return id;
+    } catch (_) { return ''; }
   }
   // 5.365 : la source d'une liste de ventes d'après son CHEMIN ('' = pas une liste de ventes).
   function sourceVentes(u) {
@@ -825,7 +840,10 @@
         const cv = colisVente(e); const sv = suiviAchat(e);
         const fi = ficheAnnonce(e);
         const titre = [typeof e.brandName === 'string' ? e.brandName.trim() : '', fi.titre].filter(Boolean).join(' ').slice(0, 140);
-        return { id: idDe(e), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', ref: refVente(e), etat: sc.etat, date: sc.date, dateCle: sc.dateCle || '', montant: sc.montant, ...(sc.prixVente ? { prixVente: sc.prixVente } : {}), limite: cv.limite, etiquette: cv.etiquette, suivi: sv.suivi, transporteur: sv.transporteur, titre, photo: photoVc(e.imageUrl) || photoAnnonce(e) };
+        // 5.600 (11 déc.) — QUELLE ACTION Vestiaire attend (`action.type` de « Mes ventes », vu dans la forme mesurée) : un
+        // MOT machine seul (lettres, chiffres, _ . -, ≤ 40), jamais le titre ni l'adresse (`action.context.url`). Absent ⇒ ''.
+        const actionVc = e.action && typeof e.action === 'object' && typeof e.action.type === 'string' && /^[A-Za-z][\w.-]{0,39}$/.test(e.action.type.trim()) ? e.action.type.trim() : '';
+        return { id: idDe(e), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', ref: refVente(e), etat: sc.etat, actionVc, date: sc.date, dateCle: sc.dateCle || '', montant: sc.montant, ...(sc.prixVente ? { prixVente: sc.prixVente } : {}), limite: cv.limite, etiquette: cv.etiquette, suivi: sv.suivi, transporteur: sv.transporteur, titre, photo: photoVc(e.imageUrl) || photoAnnonce(e) };
       }).filter((x) => /^[\w-]{1,40}$/.test(x.id));
       // La FORME d'une vente (noms de clés et types, jamais une valeur) : pour viser juste ensuite.
       const forme = arr.length ? cheminsDeCles(arr[0]).map(sansId).filter((c) => !PAS_ACHETEUR.test(c.split(':')[0])).slice(0, 120) : [];
@@ -946,7 +964,9 @@
   function estListeAchats(u) {
     const ch = u.pathname;
     if (/current|cart|basket|checkout|sales|sold|awaiting-shipping|selling/i.test(ch)) return false;
-    return /\/users\/me\/[\w-]*(orders|purchases|bought|buyings?)[\w-]*\/?$/i.test(ch) || /\/purchases\/?$/i.test(ch);
+    // 5.608 (11 déc., Julien : « absolument tout voir », mesuré dans `vc_recon` le 11 déc.) : la page « Mes achats » demande
+    // `ots/orders` (le pendant de `ots/sales`, MÊME hôte apiv2) — jamais reconnue jusqu'ici, aucun achat Vestiaire n'était rangé.
+    return /\/users\/me\/[\w-]*(orders|purchases|bought|buyings?)[\w-]*\/?$/i.test(ch) || /\/purchases\/?$/i.test(ch) || /^\/(?:v\d+\/)?ots\/orders\/?$/i.test(ch);
   }
   function noteAchats(url, texte) {
     try {
@@ -967,7 +987,14 @@
         const prod = e.product && typeof e.product === 'object' ? e.product : (e.item && typeof e.item === 'object' ? e.item : null);
         const pid = prod && prod.id != null ? String(prod.id) : (e.productId != null ? String(e.productId) : (e.product_id != null ? String(e.product_id) : ''));
         const sc = scalairesAchat(e); const sv = suiviAchat(e);
-        return { id: String(e.id != null ? e.id : '').slice(0, 40), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', nom: nomArticle(prod), etat: sc.etat, date: sc.date, montant: sc.montant, suivi: sv.suivi, transporteur: sv.transporteur };
+        // 5.608 : une rangée de `ots/orders` a la forme de `ots/sales` (`productId`, `productName`, `brandName`, `imageUrl`,
+        // `orderConfirmationDate` — forme de `ots/sales` mesurée ; celle d'`ots/orders` pas encore vue PLEINE) : son identité est
+        // l'identifiant de l'ARTICLE acheté (aucun `id` à part). La photo : seulement une adresse d'images.vestiairecollective.com.
+        const idA = e.id != null ? String(e.id) : (e.orderId != null ? String(e.orderId) : (pid && e.id == null ? pid : ''));
+        const nomOts = coupe([typeof e.brandName === 'string' ? e.brandName : '', typeof e.productName === 'string' ? e.productName : ''].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim(), 80);
+        const ph = typeof e.imageUrl === 'string' && /^https:\/\/images\.vestiairecollective\.com\/[^\s"'<>\\]{1,300}$/i.test(e.imageUrl) ? e.imageUrl : '';
+        const dOts = typeof e.orderConfirmationDate === 'string' && dateLue(e.orderConfirmationDate.slice(0, 30)) ? e.orderConfirmationDate.slice(0, 30) : '';
+        return { id: idA.slice(0, 40), productId: /^[\w-]{1,40}$/.test(pid) ? pid : '', nom: nomArticle(prod) || nomOts, etat: sc.etat || (typeof e.status === 'string' && /^[\w .:-]{1,40}$/.test(e.status) ? e.status : ''), date: sc.date || dOts, montant: sc.montant, suivi: sv.suivi, transporteur: sv.transporteur, photo: ph };
       }).filter((x) => /^[\w-]{1,40}$/.test(x.id));
       const forme = arr.length ? cheminsDeCles(arr[0]).map(sansId).filter((c) => !PAS_ACHAT.test(c.split(':')[0])).slice(0, 120) : [];
       if (!listeConnue(obj, arr)) return { achats: [], offset, total: null, lus: 0, forme: [], inconnu: formeInconnue(obj), page: normChemin(sansId(location.pathname)), moi: moiId };
@@ -1132,27 +1159,93 @@
   // requête `user.user` de `__NEXT_DATA__` (`picture.path`, même forme). Le chemin `/profil/…` vit sous images.vestiairecollective.com ;
   // « missing_avatar » (pas de photo) ou une autre forme ⇒ rien ne part. Jamais la photo d'une autre personne.
   const avatarsVcVus = new Set();
+  // 5.608 (11 déc., Julien : « la photo de profil de son compte, toujours pas ») — MESURÉ dans `vc_recon` le 11 déc. : la photo
+  // n'était JAMAIS rangée (`profils_sites` absente de la base) : la page « Mes ventes » ne demande ni `users/me` ni `users/{id}` du
+  // compte, et la requête `user.user` de la page n'a pas été vue portant `picture.path`. La page du vendeur demande `seller/stats`
+  // (`data.userInfo.{id,username,picture}`, forme MESURÉE le 2 nov.) : son `userInfo` est le compte connecté — lu ici, seulement
+  // si son `id` est celui du document. Une photo redimensionnée (`images.vestiairecollective.com/…/profil/…`) est acceptée.
+  // Le PSEUDO (`username`, public : celui que voient les acheteurs) part avec la photo — jamais le prénom, l'e-mail, l'adresse.
   function avatarVcDe(d) {
-    const p = d && typeof d === 'object' && d.picture && typeof d.picture === 'object' ? d.picture.path : (d && typeof d.picture === 'string' ? d.picture : '');
-    const v = typeof p === 'string' ? p.trim() : '';
+    const p = d && typeof d === 'object' && d.picture && typeof d.picture === 'object' ? d.picture.path : (d && typeof d.picture === 'string' ? d.picture : (d && typeof d.picturePath === 'string' ? d.picturePath : ''));
+    let v = typeof p === 'string' ? p.trim() : '';
     if (!v || /missing_avatar|default_avatar|avatar_default/i.test(v)) return '';
-    if (/^\/profil\/[\w.-]{1,120}$/.test(v)) return 'https://images.vestiairecollective.com' + v;
-    if (/^https:\/\/images\.vestiairecollective\.com\/profil\/[\w.-]{1,120}$/i.test(v)) return v;
-    return '';
+    if (/^\/?profil\/[\w.-]{1,120}$/.test(v)) v = 'https://images.vestiairecollective.com/' + v.replace(/^\//, '');
+    return /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(v) ? v : '';
   }
   function posterAvatarVc(d) {
     if (!moiId || !d || typeof d !== 'object' || Array.isArray(d) || String(d.id == null ? '' : d.id) !== moiId) return;
-    const url = avatarVcDe(d);
-    if (!url || avatarsVcVus.has(moiId + '|' + url)) return;
-    avatarsVcVus.add(moiId + '|' + url);
-    post({ kind: 'vcavatar', id: moiId, url });
+    const url = avatarVcDe(d), nom = pseudoVcDe(d);
+    if (!url && !nom) return;
+    if (avatarsVcVus.has(moiId + '|' + url + '|' + nom)) return;
+    avatarsVcVus.add(moiId + '|' + url + '|' + nom);
+    post({ kind: 'vcavatar', id: moiId, url, nom });
+  }
+  function pseudoVcDe(d) {
+    const u = d && typeof d === 'object' && typeof d.username === 'string' ? d.username.trim() : '';
+    return /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(u) ? u : '';
   }
   function noteAvatarVc(url, texte) {
     try {
       let u; try { u = new URL(url, location.origin); } catch (_) { return; }
-      if (!DE_VC(url) || !/^\/(?:v\d+\/)?users\/(?:profile\/)?(?:me|\d{1,15})\/?$/i.test(u.pathname)) return;
+      if (!DE_VC(url)) return;
+      const profil = /^\/(?:v\d+\/)?users\/(?:profile\/)?(?:me|\d{1,15})\/?$/i.test(u.pathname);
+      const stats = /^\/(?:v\d+\/)?seller\/stats\/?$/i.test(u.pathname);
+      if (!profil && !stats) return;
       let obj; try { obj = JSON.parse(texte); } catch (_) { return; }
-      posterAvatarVc(obj && obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data) ? obj.data : obj);
+      const d = obj && obj.data && typeof obj.data === 'object' && !Array.isArray(obj.data) ? obj.data : obj;
+      posterAvatarVc(stats ? (d && d.userInfo && typeof d.userInfo === 'object' ? d.userInfo : null) : d);
+    } catch (_) {}
+  }
+  // 5.610 (11 déc., vestiaire-egalite) — LA PHOTO DE PROFIL DES PERSONNES QUI TE PARLENT, par leur IDENTIFIANT Vestiaire, lue
+  // dans ce que la page a DÉJÀ reçu (aucune requête de VRM) ; formes MESURÉES le 11 déc. :
+  //   · la cloche (`notification-feed`, `…/v2`) : `data[].profileLink.path` = « /membres/profil-{id}.shtml » et
+  //     `data[].profilePicture.url` (la photo de CETTE personne) — pas de pseudo pris ici (le nom affiché n'est pas prouvé le sien) ;
+  //   · une conversation (`chat/channel/…`) : `data.buyer.{id, username, picture.path}` (l'autre personne ; `seller` = toi, ignoré) ;
+  //   · les offres (`…/negotiations`) : `buyer.{id, username, picture.path}` quand l'id y est.
+  // « missing_avatar » ⇒ `photo: ''` dit (pas de photo : l'app montre ses initiales). Jamais le compte lui-même ; jamais un nom
+  // réel, un e-mail, une adresse. Un identifiant qui n'a pas la forme ⇒ rien.
+  const personnesVcVues = new Map();
+  function photoPersonneVc(p) {
+    let v = typeof p === 'string' ? p.trim() : '';
+    if (!v) return null;
+    if (/missing_avatar|default_avatar|avatar_default/i.test(v)) return '';
+    if (/^\/?profil\/[\w.-]{1,120}$/.test(v)) v = 'https://images.vestiairecollective.com/' + v.replace(/^\//, '');
+    return /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(v) ? v : null;
+  }
+  function personneVcDe(id0, photo0, pseudo0) {
+    const id = typeof id0 === 'string' || typeof id0 === 'number' ? String(id0) : '';
+    if (!/^\d{3,12}$/.test(id) || (moiId && id === String(moiId))) return null;
+    const photo = photoPersonneVc(photo0);
+    const ps = typeof pseudo0 === 'string' ? pseudo0.trim() : '';
+    const pseudo = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(ps) ? ps : '';
+    if (photo == null && !pseudo) return null;
+    return { id, ...(photo != null ? { photo } : {}), ...(pseudo ? { pseudo } : {}) };
+  }
+  function notePersonnesVc(url, texte) {
+    try {
+      let u; try { u = new URL(url, location.origin); } catch (_) { return; }
+      if (!DE_VC(url)) return;
+      const cloche = /\/notification-feed(?:\/v\d+)?\/?$/i.test(u.pathname);
+      const canal = /\/chat\/channel(?:\/[\w-]{0,60})?\/?$/i.test(u.pathname);
+      const negos = /\/negotiations\/?$/i.test(u.pathname);
+      if (!cloche && !canal && !negos) return;
+      let obj; try { obj = JSON.parse(texte); } catch (_) { return; }
+      const d = obj && typeof obj === 'object' ? obj.data : null;
+      const out = [];
+      const pic = (b) => (b && b.picture && typeof b.picture === 'object' ? b.picture.path : (b && typeof b.picturePath === 'string' ? b.picturePath : ''));
+      if (cloche && Array.isArray(d)) {
+        for (const e of d.slice(0, 200)) {
+          const m = e && e.profileLink && typeof e.profileLink.path === 'string' ? /^\/membres\/profil-(\d{3,12})\.shtml$/.exec(e.profileLink.path) : null;
+          const ph = e && e.profilePicture && typeof e.profilePicture === 'object' ? (e.profilePicture.url || e.profilePicture.path) : '';
+          const p = m ? personneVcDe(m[1], ph, '') : null; if (p) out.push(p);
+        }
+      } else if (canal && d && typeof d === 'object') {
+        for (const c of (Array.isArray(d) ? d : [d]).slice(0, 100)) { const b = c && c.buyer; const p = b ? personneVcDe(b.id, pic(b), b.username) : null; if (p) out.push(p); }
+      } else if (negos && d) {
+        for (const c of (Array.isArray(d) ? d : [d]).slice(0, 100)) { const b = c && c.buyer; const p = b ? personneVcDe(b.id, pic(b), b.username) : null; if (p) out.push(p); }
+      }
+      const neufs = out.filter((p) => { const k = p.id + '|' + (p.photo == null ? '?' : p.photo) + '|' + (p.pseudo || ''); if (personnesVcVues.get(p.id) === k) return false; personnesVcVues.set(p.id, k); return true; });
+      if (neufs.length) post({ kind: 'vcpersonnes', personnes: neufs.slice(0, 200), moi: moiId });
     } catch (_) {}
   }
   function noteMoi(url, texte) {
@@ -1445,6 +1538,17 @@
   // (`chrome.storage.local`), jamais en base : la base ne reçoit que des NOMBRES.
   const CARTE_AIME = /like_item/i;
   const TEXTE_AIME = /\b(aim|like|gefällt|piace|gusta)/i;
+  // 5.621 (12 déc., Julien : « Un acheteur » sur chaque rangée) : le PSEUDO de la personne d'une carte « j'aime », lu dans SA phrase
+  //    (« {pseudo} vient d’aimer votre pièce… », mesurée le 28 nov.) — le texte AVANT le verbe (un pseudo peut porter une espace),
+  //    sinon le premier mot. Un libellé seulement : la personne reste reliée par son IDENTIFIANT (`{acheteur}-{produit}`) ; le
+  //    pseudo ne quitte pas ce navigateur (le fond le range dans `chrome.storage.local`, jamais dans la base).
+  const PSEUDO_AIME_OK = /^[\p{L}\p{N}][\p{L}\p{N}._' -]{0,39}$/u;
+  function pseudoDeCarteAime(texte) {
+    const t = String(texte || '').replace(/<[^>]{0,200}>/g, '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const m = /^(.{1,40}?)\s+(?:vient d|a aimé|aime |a ajouté|just liked|has liked|liked |ha messo|le gusta|ha añadido|gefällt|hat .{0,20}geliked)/i.exec(t) || /^([^\s<>"&]{1,40})\s/.exec(t);
+    const ps = m ? m[1].trim() : '';
+    return PSEUDO_AIME_OK.test(ps) ? ps : '';
+  }
   function noteAimes(url, texte) {
     try {
       let u; try { u = new URL(url, location.origin); } catch (_) { return; }
@@ -1462,7 +1566,7 @@
         const dl = String((e.productLink && e.productLink.deeplink) || '');
         if (!CARTE_AIME.test(dl) && !TEXTE_AIME.test(String(e.textBody || ''))) continue;   // une autre carte « communauté » : rien
         if (moiId && m[1] === moiId) continue;                                             // jamais soi-même
-        aimes.push({ produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '' });
+        aimes.push({ produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: pseudoDeCarteAime(e.textBody) });
       }
       if (aimes.length) post({ kind: 'vcaimes', aimes: aimes.slice(0, 200), page: pageIci(), moi: moiId });
     } catch (_) {}
@@ -2199,6 +2303,7 @@
   }
   // La connexion de VRM : la clé vue (ou gardée), SON jeton ; attend `health.check` 10 s au plus ; fermée à la fin de l'envoi.
   let wsVrm = null;
+  const STREAM_VIVANT_MS = 120000;   // une connexion Stream vivante donne signe de vie (health.check) toutes les ~30 s
   function connexionStreamFav(sp0, jeton, vendeur) {
     return new Promise((resolve) => {
       let fini = false; const fin = (v) => { if (!fini) { fini = true; resolve(v); } };
@@ -2245,7 +2350,39 @@
       defi = defiDe(res, texte); ra = raDe(res);
     } catch (e) { erreur = 'reseau'; }
     let json = null; try { json = texte ? JSON.parse(texte) : null; } catch (_) { json = null; }
-    return { statut, json, erreur, defi, ra };
+    return { statut, json, erreur, defi, ra, motif: statut >= 400 ? motifRefusFav(json) : '', code: statut >= 400 ? codeRefusFav(json) : '' };
+  }
+  // 5.621 (diagnostic, Santé du panneau) : le CODE d'erreur que le serveur donne (Stream : un petit nombre, `code` ; apiv2 :
+  //    `errors[0].code`, un mot) — jamais son texte. Gardé seulement s'il a la forme d'un code (aucun identifiant : pas de
+  //    suite de 4 chiffres ou plus), sinon ''.
+  function codeRefusFav(j) {
+    try {
+      if (!j || typeof j !== 'object') return '';
+      const e0 = Array.isArray(j.errors) && j.errors[0] && typeof j.errors[0] === 'object' ? j.errors[0] : null;
+      const c = String(j.code != null ? j.code : e0 && e0.code != null ? e0.code : '');
+      return /^(\d{1,3}|[A-Za-z][\w.:-]{0,39})$/.test(c) && !/\d{4,}/.test(c) ? c : '';
+    } catch (_) { return ''; }
+  }
+  // 5.621 (12 déc., Julien : « Rien n'est parti (refus 400) », sans savoir QUELLE requête ni pourquoi) — LE MOTIF D'UN REFUS,
+  // en UN mot choisi ici (jamais le texte du serveur : il peut porter un identifiant). Stream répond
+  // `{ code, message, StatusCode }` (code 4 = entrée refusée, 16 = introuvable, 17 = pas le droit, 40/41/43 = jeton) ;
+  // apiv2 répond `{ errors: [{ code, title, detail }] }` ou `{ message }`. Rien de reconnu ⇒ ''.
+  function motifRefusFav(j) {
+    try {
+      if (!j || typeof j !== 'object') return '';
+      const e0 = Array.isArray(j.errors) && j.errors[0] && typeof j.errors[0] === 'object' ? j.errors[0] : null;
+      const t = [j.message, j.error, j.detail, e0 && e0.title, e0 && e0.detail, e0 && e0.code].filter((x) => typeof x === 'string').join(' ').slice(0, 600);
+      const c = Number(j.code);
+      if (/connection[_ ]?id|connection/i.test(t)) return 'connexion';
+      if ([40, 41, 43].includes(c) || /\b(jwt|token|signature|expired)\b/i.test(t)) return 'jeton';
+      if (/eligib/i.test(t)) return 'eligibilite';
+      if (/block|banned|muted/i.test(t)) return 'bloque';
+      if (c === 17 || /not allowed|permission|forbidden|not a member/i.test(t)) return 'droits';
+      if (c === 16 || /not found|does ?n.t exist|does not exist|introuvable/i.test(t)) return 'introuvable';
+      if (c === 9 || /rate limit|too many/i.test(t)) return 'rythme';
+      if (c === 4 || /invalid|required|must be|validation/i.test(t)) return 'entree';
+      return '';
+    } catch (_) { return ''; }
   }
   const reussie = (r) => r.statut >= 200 && r.statut < 300;
   // Un refus qui ARRÊTE tout (le fond pose la pause, la sécurité du compte) : défi, vérification, 401/403/429, réseau.
@@ -2260,9 +2397,8 @@
     const dl = String((e.productLink && e.productLink.deeplink) || '');
     if (!CARTE_AIME.test(dl) && !TEXTE_AIME.test(String(e.textBody || ''))) return null;
     if (moiId && m[1] === moiId) return null;
-    const ps = /^\s*([^\s<>"'&]{1,40})\s/.exec(String(e.textBody || ''));
     const pp = String((e.productPicture && e.productPicture.path) || '');
-    return { produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: ps ? ps[1] : '', photo: /^\/produit\/[\w.-]{1,80}$/.test(pp) ? 'https://images.vestiairecollective.com' + pp : '' };
+    return { produit: m[2], acheteur: m[1], at: dateMsg({ date: e.date }) || '', pseudo: pseudoDeCarteAime(e.textBody), photo: /^\/produit\/[\w.-]{1,80}$/.test(pp) ? 'https://images.vestiairecollective.com' + pp : '' };
   }
   async function lireClocheFav(d, fin) {
     if (!moiId || String(d.compte || '') !== moiId) return fin({ etape: 'compte', statut: 0, erreur: moiId ? 'autre-compte' : 'compte-pas-su' });
@@ -2312,7 +2448,8 @@
     const modele = typeof d.texte === 'string' ? d.texte.slice(0, 2000) : '';
     const o = d.offre && typeof d.offre === 'object' ? d.offre : null;
     const trace = [];
-    const finir = (x) => fin(Object.assign({ trace }, x));
+    let pseudoCanal = '';   // 5.621 : le pseudo que Vestiaire donne pour CETTE personne (`data.buyer`, même identifiant)
+    const finir = (x) => fin(Object.assign({ trace }, pseudoCanal ? { pseudo: pseudoCanal } : {}, x));
     if (!ID_FAV.test(produit) || !ID_FAV.test(acheteur) || !modele.trim()) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
     if (o && !(Number.isInteger(o.prixCents) && o.prixCents >= 100 && Number.isInteger(o.voulueCents) && o.voulueCents >= 100 && o.voulueCents < o.prixCents && (o.plancherCents == null || Number.isInteger(o.plancherCents)))) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
     if (!o && /\{prix_offre\}/.test(modele)) return finir({ etape: 'invalide', statut: 0, erreur: 'invalide' });
@@ -2322,7 +2459,7 @@
     const h = entetesFav(); if (!h) return finir({ etape: 'channel', statut: 0, erreur: 'entetes' });
     const conv = acheteur + '-' + produit;
     const hj = Object.assign({}, h, { 'content-type': 'application/json' });
-    const stop = (etape, r) => finir({ etape, statut: r.statut, erreur: r.erreur || (r.statut === 404 ? 'introuvable' : 'refus'), defi: r.defi === true, ra: r.ra || '' });
+    const stop = (etape, r) => finir({ etape, statut: r.statut, erreur: r.erreur || (r.statut === 404 ? 'introuvable' : 'refus'), defi: r.defi === true, ra: r.ra || '', motif: r.motif || '', code: r.code || '' });
     favEnCours = true;
     try {
       // 1. la conversation (ce que fait la page au clic sur la notification) ; bloquée ⇒ rien.
@@ -2330,6 +2467,7 @@
       if (!reussie(r)) return stop('channel', r);
       const ch = r.json && r.json.data;
       if (!ch || ch.type !== 'chat_channel' || String(ch.id) !== conv) return finir({ etape: 'channel', statut: r.statut, erreur: 'canal-inconnu' });
+      { const b = ch.buyer && typeof ch.buyer === 'object' ? ch.buyer : null; const u = b && String(b.id == null ? '' : b.id) === acheteur && typeof b.username === 'string' ? b.username.trim() : ''; if (PSEUDO_AIME_OK.test(u)) pseudoCanal = u; }
       const bloque = ch.globalBlock === true || ch.channelBlock === true || [ch.buyer, ch.seller].some((p) => p && typeof p === 'object' && (p.globalBlock === true || p.channelBlock === true));
       if (bloque) return finir({ etape: 'bloque', statut: r.statut, saute: 'bloque' });
       // 2. le jeton de la messagerie (Stream), demandé par la page à chaque ouverture.
@@ -2340,16 +2478,35 @@
       const jeton = jetonStreamDe(r.json && r.json.data && r.json.data.userToken);
       if (!jeton) return finir({ etape: 'token', statut: r.statut, erreur: 'jeton' });
       let sp = streamPage || cleStreamGardee();
+      // 5.621 (12 déc., la cause la plus probable du « refus 400 » de Julien) : une connexion Stream VIVANTE reçoit un
+      //    `health.check` (avec son `connection_id`) toutes les 30 s environ, et chacun rafraîchit `streamPage.at`. Plus de 2 min
+      //    sans nouvelle (Mac en veille, onglet gelé, réseau changé) : la connexion de la page est très probablement morte chez
+      //    Stream sans que son WebSocket se soit fermé — la réutiliser rend 400 au `query(watch)`. VRM ouvre alors SA connexion
+      //    (le jeton que Vestiaire vient de donner) AVANT de lire le fil, sans rien demander à Julien.
+      if (sp && sp.apiKey && sp.conn && !sp.vrm && !(Date.now() - Number(sp.at || 0) < STREAM_VIVANT_MS)) sp = Object.assign({}, sp, { conn: '' });
       // 5.562 : la clé vue (requête ou WebSocket de la page), mais pas de connexion vivante ⇒ VRM ouvre SA connexion Stream
       //    avec le jeton que Vestiaire vient de donner, comme la page le fait en ouvrant la messagerie.
       if (sp && sp.apiKey && !sp.conn) sp = await connexionStreamFav(sp, jeton, vendeur);
       if (!sp || !sp.apiKey || !sp.conn) return finir({ etape: 'stream', statut: 0, erreur: 'stream-pas-vu' });
       if (sp.user && sp.user !== vendeur) return finir({ etape: 'stream', statut: 0, erreur: 'autre-compte' });
       const base = `https://${sp.hote}/channels/messaging/${encodeURIComponent(conv)}`;
-      const qs = `?user_id=${encodeURIComponent(vendeur)}&connection_id=${encodeURIComponent(sp.conn)}&api_key=${encodeURIComponent(sp.apiKey)}`;
+      let qs = `?user_id=${encodeURIComponent(vendeur)}&connection_id=${encodeURIComponent(sp.conn)}&api_key=${encodeURIComponent(sp.apiKey)}`;
       const hs = () => Object.assign({ authorization: jeton, 'stream-auth-type': 'jwt', 'content-type': 'application/json', 'x-client-request-id': idRequete() }, sp.client ? { 'x-stream-client': sp.client } : {});
       // 3. le fil : déjà un message du vendeur ⇒ « déjà contacté », rien n'est écrit.
       r = await requeteFav(base + '/query' + qs, 'POST', { data: {}, state: true, watch: true, presence: false }, hs()); trace.push('watch');
+      // 5.621 (12 déc., « Rien n'est parti (refus 400) ») : `watch: true` exige une connexion VIVANTE à Stream. La connexion
+      //    reprise de la page (son WebSocket, ou un `connection_id` lu sur une de ses requêtes) peut être morte sans que la page
+      //    l'ait fermée (veille du Mac, réseau changé, onglet en arrière-plan) : Stream répond alors 400. UNE fois, et
+      //    seulement pour cette LECTURE du fil (rien n'est écrit chez la personne) : VRM ouvre SA connexion avec le jeton que
+      //    Vestiaire vient de donner, puis relit le fil. Toujours 400 ⇒ rien ne part, l'étape et le motif sont dits.
+      if (r.statut === 400 && !r.defi && !sp.vrm) {
+        const sp2 = await connexionStreamFav(sp, jeton, vendeur); trace.push('stream');
+        if (sp2 && sp2.conn && (!sp2.user || sp2.user === vendeur)) {
+          sp = sp2;
+          qs = `?user_id=${encodeURIComponent(vendeur)}&connection_id=${encodeURIComponent(sp.conn)}&api_key=${encodeURIComponent(sp.apiKey)}`;
+          r = await requeteFav(base + '/query' + qs, 'POST', { data: {}, state: true, watch: true, presence: false }, hs()); trace.push('watch');
+        }
+      }
       if (!reussie(r)) return stop('watch', r);
       r = await requeteFav(base + '/query' + qs, 'POST', { data: {}, state: true, messages: { limit: 25, id_lt: null } }, hs()); trace.push('messages');
       if (!reussie(r)) return stop('messages', r);
@@ -2396,7 +2553,7 @@
       if (verifVisibleVc()) return finir({ etape: 'message', statut: 0, erreur: 'verification', defi: true, offre });
       const texte = offre ? modele.split('{prix_offre}').join(String(offre.cents / 100) + ' €') : modele;
       r = await requeteFav(base + '/message' + qs, 'POST', { message: { text: texte } }, hs()); trace.push('message');
-      if (!reussie(r)) return finir({ etape: 'message', statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true, ra: r.ra || '', offre });
+      if (!reussie(r)) return finir({ etape: 'message', statut: r.statut, erreur: r.erreur || 'refus', defi: r.defi === true, ra: r.ra || '', offre, motif: r.motif || '', code: r.code || '' });
       const mm = r.json && r.json.message;
       const message = !!(mm && mm.text === texte && mm.user && String(mm.user.id) === vendeur);
       if (o && o.avant !== true) {
@@ -2527,7 +2684,7 @@
             // 5.299 : une réponse d'ERREUR (401, 404, 500…) n'est ni une liste, ni un compte, ni un schéma.
             // 5.364 : TON changement de prix à la main (réponse JSON ou non) ⇒ la recette du prix.
             if (DE_VC(url) && res.status >= 200 && res.status < 300 && /^(POST|PUT|PATCH)$/i.test(String(meth)) && !/json/i.test(String(ct || ''))) notePrixManuel(url, meth, res.status, corpsEnvoye, ent, '');
-            if (DE_VC(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => { if (/^(POST|PUT|PATCH)$/i.test(String(meth))) { notePrixManuel(url, meth, res.status, corpsEnvoye, ent, t); noteReponseOffre(url, meth, res.status, corpsEnvoye, ent, t); } else noteOffres(url, meth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, meth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, meth, res.status, t); }).catch(() => {});
+            if (DE_VC(url) && res.status >= 200 && res.status < 300 && /json/i.test(String(ct || ''))) res.clone().text().then((t) => { if (/^(POST|PUT|PATCH)$/i.test(String(meth))) { notePrixManuel(url, meth, res.status, corpsEnvoye, ent, t); noteReponseOffre(url, meth, res.status, corpsEnvoye, ent, t); } else noteOffres(url, meth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); notePersonnesVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, meth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, meth, res.status, t); }).catch(() => {});
           } catch (_) {}
         }).catch(() => {});
       } catch (_) {}
@@ -2554,7 +2711,7 @@
             if ((DE_VC(url) || DE_STREAM(url)) && /^(POST|PUT)$/i.test(String(this.__vcMeth || ''))) noteEnvoi(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH);
             if (t && DE_STREAM(url) && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) noteStream(url, this.__vcMeth, this.status, t);
             if (DE_VC(url) && this.status >= 200 && this.status < 300 && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) notePrixManuel(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t && /json/i.test(String(ct || '')) ? t : '');
-            if (t && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) { if (DE_VC(url) && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) noteReponseOffre(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t); else if (DE_VC(url)) noteOffres(url, this.__vcMeth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, this.__vcMeth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, this.__vcMeth, this.status, t); }
+            if (t && this.status >= 200 && this.status < 300 && /json/i.test(String(ct || ''))) { if (DE_VC(url) && /^(POST|PUT|PATCH)$/i.test(String(this.__vcMeth || ''))) noteReponseOffre(url, this.__vcMeth, this.status, this.__vcCorps, this.__vcH, t); else if (DE_VC(url)) noteOffres(url, this.__vcMeth, t); noteSchema(url, t); noteCatalogue(url, t); noteMoi(url, t); noteAvatarVc(url, t); notePersonnesVc(url, t); noteAnnonces(url, t); noteArticlesCompte(url, t); noteVentes(url, t); notePageData(url, t); noteTimeline(url, t); noteCompteur(url, t); noteMessages(url, t); noteFluxMessages(url, t); noteAimes(url, t); noteCanal(url, this.__vcMeth, t); noteFil(url, t); noteAchats(url, t); notePublication(url, this.__vcMeth, this.status, t); }
           } catch (_) {}
         });
       } catch (_) {}

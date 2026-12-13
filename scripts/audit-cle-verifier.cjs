@@ -72,8 +72,25 @@ const MODULES_ADMIS = {
   // (10 déc., achats-trois-etats) `achatAnnule` (src/registres.js) est lu par la règle des colis au relais : son fichier porte un
   // `new Set([...])` jamais modifié (aucun .add / .delete dans src ni api).
   'registres.js:DATEE_AU_VERSEMENT': 'ensemble constant',
+  // (11 déc., train des oubliés — #1869 « vendu, payé, pas à envoyer ») `etapeVente` lit la vente « à vérifier » publiée par Colis
+  // (`douteEnvoiPublie`) et la dit par `tr()` (texte de la langue, `dateLangueCR`).
+  'departVente.js:_doutes': 'publiée par `publierDoutesEnvoi`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
+  'i18n/index.js:langue': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:dict': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:abonnes': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:appDansLaPage': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:resteArrive': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:resteDemande': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:enAttente': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:partielles': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:completions': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:regles': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:_formateurs': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:horsSneakers': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:enAttenteTextes': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
 };
-const EN_PLUS = ['vcLoc0.departs', 'isCloudReady()', 'versionMemoire()', 'Math.floor(Date.now() / 10000)'];
+// (11 déc., train des oubliés — #1869) `etapeVente` (App.jsx) écrit « À vérifier » par `tr()` : la langue est dans la clé.
+const EN_PLUS = ['vcLoc0.departs', 'isCloudReady()', 'versionMemoire()', 'langueCourante()', 'Math.floor(Date.now() / 10000)'];
 
 function analyser(src) {
   const ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });

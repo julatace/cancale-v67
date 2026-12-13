@@ -30,11 +30,14 @@ export default {
   "nn.reglage.titre": "Qui numérote ?",
   "nn.reglage.vrm": "VRM",
   "nn.reglage.moi": "Moi",
-  "nn.reglage.vrm.phrase": "Une nouvelle annonce sans N° en reçoit un dès que ton dressing est lu en entier ; VRM te dit lesquels écrire sur tes rangements.",
+  "nn.reglage.vrm.phrase": "Une nouvelle annonce sans N° en reçoit un dès que ton dressing est lu en entier ; il s’affiche sur l’article.",
   "nn.reglage.moi.phrase": "VRM ne donne aucun N° : il lit celui écrit dans l’annonce, et te demande un N° pour chaque nouvelle annonce qui n’en a pas.",
   "nn.reglage.toast.vrm": "C’est noté : VRM numérote les nouvelles annonces et te le dit.",
   "nn.reglage.toast.moi": "C’est noté : VRM ne donne plus de N°, il lit le tien et te demande les manquants.",
   "nn.stock.titre": "À écrire sur tes rangements · {n}",
   "nn.stock.pied": "Les N° que VRM vient de donner. Une fois écrits, touche « C’est écrit ».",
   "nn.stock.ecrit": "C’est écrit",
+  // (11 déc.) Le N° changé par un doublon réglé : une information passive dans la fiche d’un article PRÉSENT (jamais un « à écrire »).
+  "nsug.change": "N° changé le {date} : {de} → {vers}",
+  "nsug.changeSans": "N° changé : {de} → {vers}",
 };

@@ -1,15 +1,15 @@
 // de · Réglages → eBay → « eBay en direct » (4 déc., lot ebay-temps-reel) — src/ebay/EnDirectEbay.jsx.
 export default {
-  "edirect.titre": "eBay live",
-  "edirect.titre.compte": "eBay live · {compte}",
+  "edirect.titre": "Live",
+  "edirect.titre.compte": "Live · {compte}",
   "edirect.lib": "Sofort benachrichtigt",
   "edirect.pied": "eBay-Verkäufe, Angebote und Fragen. Aus: alle 15 Min. geprüft.",
   "edirect.lecture": "Lese bei eBay…",
   "edirect.panne": "Status nicht lesbar — nichts wurde geändert",
   "edirect.indispo": "Auf dem Server noch nicht bereit: alle 15 Min. geprüft",
   "edirect.inconnu": "Status bei eBay nicht gelesen",
-  "edirect.actif": "An: eBay meldet sich sofort bei VRM",
-  "edirect.eteint": "Aus: alle 15 Min. geprüft",
+  "edirect.actif": "Verkäufe, Angebote und Fragen sofort",
+  "edirect.eteint": "Aus · alle 15 Min. neu gelesen",
   "edirect.partiel": "Bei eBay nur teilweise an: erneut einschalten",
   "edirect.envoi": "Sende an eBay…",
   "edirect.fait.on": "An, bei eBay geprüft.",
@@ -22,8 +22,10 @@ export default {
   "edirect.sorte.offre": "Angebot",
   "edirect.sorte.message": "Frage",
   "edirect.reessayer": "Erneut versuchen",
-  "edirect.retrait.vinted": "auf Vinted ausgeblendet ({n})",
-  "edirect.retrait.lbc": "von Leboncoin entfernt ({n})",
+  "edirect.retrait.vinted": "auf Vinted ausgeblendet",
+  "edirect.retrait.lbc": "von Leboncoin entfernt",
   "edirect.retrait.aucun": "keine andere Anzeige zu entfernen",
-  "edirect.retrait.pasprouvee": "Verkauf bei eBay nicht belegt: nichts entfernt"
+  "edirect.retrait.pasprouvee": "Verkauf bei eBay nicht belegt: nichts entfernt",
+  "edirect.retrait.vintedN": "{n} auf Vinted ausgeblendet",
+  "edirect.retrait.lbcN": "{n} von Leboncoin entfernt",
 };

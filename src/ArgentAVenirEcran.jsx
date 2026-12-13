@@ -282,7 +282,8 @@ export function ArgentAVenirEcran({ A, porteMonnaie = null, recu = null, Feuille
   return (
     // (9 déc., v4) Au téléphone, « Argent à venir » s'ouvre depuis la feuille de la question (couche natif 19000) : au-dessus d'elle,
     // sous les confirmations (20000) — à 9100 il s'ouvrait DESSOUS, rien ne s'y touchait.
-    <Feuille onClose={onClose} maxWidth={640} z={19500} titre={tr('avenir.titre')} className="vrm-av sb-feuille vg-av" data-argent-a-venir-ecran="" aria-label={tr('avenir.titre')}>
+    // (8 déc., #1860) Plus la classe `vrm-av` : c'est celle de l'AVATAR rond (messages) — la feuille devenait ovale et rognée.
+    <Feuille onClose={onClose} maxWidth={640} z={19500} titre={tr('avenir.titre')} className="sb-feuille vg-av" data-argent-a-venir-ecran="" aria-label={tr('avenir.titre')}>
       <div className="vrm-av-corps">{corps}</div>
     </Feuille>
   );

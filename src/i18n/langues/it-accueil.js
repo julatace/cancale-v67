@@ -99,6 +99,8 @@ export default {
   "accueil.offre.pro.phrase": "Account venditore illimitati: tutti i tuoi account vendono, tutto entra nei tuoi totali.",
   "accueil.offre.solo.phrase": "Un account venditore per piattaforma (un Vinted, un Leboncoin, un eBay, un Vestiaire) — vendite, annunci, pacchi da spedire, offerte e contabilità di quell’account — e quanti account d’acquisto vuoi (i loro acquisti e ritiri).",
   "accueil.offre.solo.supplement": "1 account venditore Vinted incluso · +{prix}/mese per ogni account in più",
+  // (12 déc., premier-contact) Gratuit pour l’instant ET un essai : l’essai vient ENSUITE (jamais deux promesses côte à côte).
+  "accueil.essaiEnsuite": "Poi, {essai}",
   "accueil.offres.bientot": " · a breve",
   "accueil.offres.cgv": "Condizioni di vendita",
   "accueil.offres.tarifs": "Tutti i dettagli dei prezzi ›",
@@ -180,6 +182,7 @@ export default {
   "natif.copie.misAJour": "Aggiornato {age}",
   "natif.copie.vuA": "Visto alle {heure}",
   "fraicheur.verification": "Verifica dei tuoi dati",
+  "fraicheur.panneLecture": "Vinted ha cambiato un indirizzo letto dall’estensione (codice {code}). VRM l’ha annotato per correggerlo.",
   "natif.copie.relecture": "Aggiornamento in corso, un attimo",
   "natif.copie.instant": "proprio ora",
   "natif.copie.minutes": {"one": "{n} min fa", "other": "{n} min fa"},

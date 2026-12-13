@@ -85,19 +85,31 @@ async function main() {
     dit(b === 'cours', 'V5 stockage bloqué : rien ne casse, « En cours »', b);
     delete global.localStorage;
   }
+  // ── V6 ── (11 déc., train #1869) une vente vendue, payée, limite passée sans relecture (`douteEnvoi`) porte l'étiquette
+  // « À vérifier » : elle tombe dans EXACTEMENT une case (En cours), dans les cinq langues, et la somme reste le total.
+  {
+    const labs = [];
+    for (const lg of ['fr', 'en', 'es', 'it', 'de']) { try { labs.push((await imp('src/i18n/langues/' + lg + '/envoiDoute.js')).default['envoi.doute.label']); } catch (e) { labs.push(null); } }
+    const L = labs.map((lab, i) => v(900 + i, lab || '')); L.push(v(950, 'À envoyer'), v(951, 'Vendue'));
+    const P = Q.quatreCases(L);
+    const faux = labs.map((lab, i) => [lab, ou(P, 'vinted:' + (8800000 + 900 + i))]).filter(([lab, o]) => !lab || JSON.stringify(o) !== '["cours"]');
+    dit(!faux.length && P.total === L.length && P.n.cours === 6 && P.n.terminees === 1, 'V6 une vente « À vérifier » (vendue, payée, limite passée) est dans UNE case — En cours —, dans les cinq langues ; somme = total', faux.length ? faux : P.n);
+  }
   // ── B ──
   {
     const VT = sans(lire('src/ecrans/VentesToutes.jsx')), VN = sans(lire('src/natif/ecrans/Ventes.jsx')), AP = sans(lire('src/App.jsx')), CO = sans(lire('src/ecrans/Comptabilite.jsx'));
     dit(/const dansCase = \(l\) => !caseL \|\| caseVente\(l\) === caseL;/.test(VT) && /caseL \? lignesF\.filter\(dansCase\) : lignesF/.test(VT), 'B1 la liste d’une case = les ventes que `caseVente` y range (une règle)');
     dit(/const Q = React\.useMemo\(\(\) => quatreCases\(lignesF\)/.test(VT) && /cours: enCours \? null : Q\.n\.cours, terminees: enCours \? null : Q\.n\.terminees, retours: enCours \? null : Q\.n\.retours/.test(VT) && /nToutesSC = enCours \? null : Q\.total/.test(VT), 'B2 la liste publie les quatre nombres de LA règle (lecture en cours ⇒ pas su), « Toutes » = leur somme');
-    dit(/CASES_V = \[\['cours', 'envoyer'/.test(VN) && /\['retours', 'retours', tr\('vq\.retours'\), NL\.retours\]/.test(VN) && /CASES_V\.map/.test(VN), 'B3 Ventes dessine les quatre cases (téléphone et ordinateur)');
+    // (11 déc., ventes-vide) Les cases lisent `nbV` (le nombre complet, sinon — un site en lecture — le provisoire dit « au moins ») et
+    // `plancherV` (« au moins 0 » ne se dit jamais) ; « autres » vient de la liste complète, sinon du provisoire (`autresPub`).
+    dit(/CASES_V = \[\['cours', 'envoyer'/.test(VN) && /\['retours', 'retours', tr\('vq\.retours'\), plancherV\(nbV\('retours'\)\)\]/.test(VN) && /const nbV = \(k\) => \(NL\[k\] != null \? NL\[k\] : provV \? provV\[k\] : null\)/.test(VN) && /CASES_V\.map/.test(VN), 'B3 Ventes dessine les quatre cases (téléphone et ordinateur)');
     // (11 déc.) + les ventes SÛRES reçues par e-mail (montrées dans leur groupe, rangées « À envoyer » dans Toutes).
     dit(/const nCoursV = nEnvMontre != null && nRouteMontre != null && nAutresV != null \? nEnvMontre \+ nRouteMontre \+ nAutresV \+ nEmailSures : null;/.test(VN) && /nEnvMontre = E\.lu \|\| E\.rangs\.length \? eRangsP\.length : null, nRouteMontre = rRangsP \? rRangsP\.length : null;/.test(VN), 'B4 « En cours » compte ce qu’il MONTRE (à envoyer + en route + autres + reçues par e-mail) ; un morceau pas su ⇒ « — »');
     // (11 déc.) La liste publie TOUTE la case En cours ; Ventes retire par IDENTITÉ ce qu'il montre déjà (rangées, groupe e-mail) et dit
     // le reste sous « autres » : rien n'est caché, rien n'est compté deux fois (somme des cases = Toutes : banc ventes-tableau Q).
-    dit(/autresSC = React\.useMemo\(\(\) => \(enCours \? null : Q\.cours\s*\.map\(/.test(VT) && /NL\.autres\.filter\(\(x\) => !montresV\.has\(String\(x\.cle\)\) && !x\.emailBloc\)/.test(VN) && /groupeAutres\(false\)/.test(VN), 'B5 toute vente en cours qui n’est pas déjà une rangée est dite sous En cours, jamais cachée, jamais comptée deux fois');
+    dit(/autresTousSC = React\.useMemo\(\(\) => Q\.cours\s*\.map\(/.test(VT) && /const autresSC = enCours \? null : autresTousSC;/.test(VT) && /autresPub\.filter\(\(x\) => !montresV\.has\(String\(x\.cle\)\) && !x\.emailBloc\)/.test(VN) && /groupeAutres\(false\)/.test(VN), 'B5 toute vente en cours qui n’est pas déjà une rangée est dite sous En cours, jamais cachée, jamais comptée deux fois');
     dit(/useState\(\(\)=>\(reprise0&&reprise0\.colis\)\|\|ongletVentesDepart\(\)\)/.test(AP) && /ecrireCaseVentes\(caseDOnglet\(v\)\)/.test(AP) && !/ongletVentesDepart\(\)[^;]*nEnv/.test(AP), 'B6 la case de départ = SON choix ou « En cours » ; aucun nombre ne la choisit');
-    dit(/route: routeNatif\(\) \}/.test(CO) && /retoursBloc=\{retoursN\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
+    dit(/route: routeNatif\(\)[,}]/.test(CO) && /retoursBloc=\{retoursN\}/.test(CO), 'B7 En cours reçoit les ventes en route ; Retours et litiges reçoit le bloc des retours (mêmes gestes)');
     const argent = ['src/registres.js', 'api/_lib/urssaf-regle.js', 'api/_lib/ventes-regle.js'].map(lire).join('\n');
     dit(!/quatreCases|caseVente/.test(argent), 'B8 l’argent (vendu, reçu, URSSAF) ne lit PAS ces cases : sa règle des annulées reste la sienne');
     { const mem = { vrm_ventes_case: 'retours' }; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: () => {} };
@@ -120,6 +132,7 @@ function prouver() {
     ['src/ecrans/VentesToutes.jsx', "const dansCase = (l) => !caseL || caseVente(l) === caseL;", 'const dansCase = (l) => true;'],
     ['src/natif/ecrans/Ventes.jsx', 'nEnvMontre + nRouteMontre + nAutresV + nEmailSures : null;', 'nEnvMontre + nRouteMontre + nEmailSures : null;'],
     ['src/achats/caseAchats.js', 'return !!v && caseDOnglet(v[1]) !== lireCaseVentes();', 'return false;'],
+    ['src/ventes/quatreCases.js', "  const cat = categorieVente(l.etat ? motEtatVente(l.etat) : '');", "  if (/rifi|check|prüf/i.test(l.etat || '')) return { c: 'terminees', aVerifier: false };\n  const cat = categorieVente(l.etat ? motEtatVente(l.etat) : '');"],
     ['src/App.jsx', '||ongletVentesDepart());', '||null);'],
   ];
   let bon = 0;

@@ -87,14 +87,13 @@ html[data-serie-ouverte] [data-serie-ligne] { scroll-margin-bottom: calc(var(--v
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
     box-shadow: 0 -6px 20px rgba(0, 0, 0, .10);
   }
-  html[data-serie-ouverte] .vrm-app-shell .vrm-tabbar, html[data-serie-ouverte] .vrm-mobile-nav { display: none !important; }
+  html[data-serie-ouverte] .vrm-mobile-nav { display: none !important; }
   html[data-serie-ouverte] .vrm-main::after { height: calc(var(--vrm-serie-h, 120px) + 16px); }
   .vrm-serie-barre[data-serie-fermee] { bottom: calc(150px + env(safe-area-inset-bottom)); }
   .vrm-serie-actions > .vrm-b { padding-left: 4px; padding-right: 4px; font-size: 13px; }
 }
 /* Boîte e-mails : la case à gauche de la ligne (un <li> qui porte un bouton plein). */
 .vrm-boite-item > .vrm-serie-case { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); z-index: 3; }
-.vrm-boite-item[data-vrm-d72] > .vrm-boite-ligne { padding-left: 46px !important; }
 
 /* (11 nov., lot accessibilité) Le contour de focus de la case : 2,97:1 en sombre (#0071E3 sur la
    pastille de la vignette) ; le bleu-texte du thème (≥ 4,5:1 en clair comme en sombre).

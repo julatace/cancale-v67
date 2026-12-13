@@ -27,5 +27,10 @@ export default {
   "v4st.desc.etagere": "{r} ripiani · {n} caselle",
   "v4st.chercher": "N. o modello",
   "v4st.rien": "Nessun risultato",
-  "v4st.ranger": "Sistema"
+  "v4st.ranger": "Sistema",
+  "v4st.resultat": "{n} risultato",
+  "v4st.resultats": "{n} risultati",
+  "v4st.double": "doppio",
+  "v4st.voisin.ligne": "«{a}» e «{b}»: due articoli",
+  "v4st.voisin.voir": "Vedi il N° {n}"
 };

@@ -5,7 +5,7 @@
 import React from 'react';
 import { lireModeles, remplirModele, insererDans, nouveauModele, VARIABLES } from './modelesDescription.js';
 import { tr } from './i18n/index.js';
-import { motsVendeur } from './profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
+import { vendReel } from './profilVendeur.js';   // (11 déc.) les fonctions et exemples de Sneakers : ce qu'il vend VRAIMENT (le mot est « article » pour tous)   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import { VARIABLES_MODELE, modeleValide } from './depot/regles.js';
 import './styles-annonces-outils.css';
 // (9 déc., lot modeles-fiche-photo) Un modèle par défaut PAR SITE, et les champs de l'article (src/modelesSite.js).
@@ -36,15 +36,15 @@ export function MesModeles({ modeles, onChange, confirmer }) {
         <div key={m.id} className="vrm-ao-modele" data-modele={m.id}>
           {ouvert === m.id ? (
             <>
-              <input aria-label="Nom du modèle" value={m.nom} placeholder="Nom" maxLength={40} onChange={(e) => maj(m.id, { nom: e.target.value })} data-modele-nom=""/>
-              <textarea aria-label="Texte du modèle" ref={(el) => { champs.current[m.id] = el; }} value={m.texte} maxLength={2000} onChange={(e) => maj(m.id, { texte: e.target.value })} data-modele-texte=""/>
+              <input aria-label={tr('crm.reponses.nom')} value={m.nom} placeholder={tr('aox.nom')} maxLength={40} onChange={(e) => maj(m.id, { nom: e.target.value })} data-modele-nom=""/>
+              <textarea aria-label={tr('td.texteModele')} ref={(el) => { champs.current[m.id] = el; }} value={m.texte} maxLength={2000} onChange={(e) => maj(m.id, { texte: e.target.value })} data-modele-texte=""/>
               <div className="vrm-ao-vars">{[...new Set([...VARIABLES_ARTICLE, ...VARIABLES, ...VARIABLES_MODELE])].map((v) => <button key={v} type="button" onClick={() => variable(m.id, v)} data-modele-var={v}>{`{${v}}`}</button>)}</div>
               {/* 5.429 : la PORTÉE — « à insérer » (comme avant), ou choisi tout seul pour une fiche préparée (modèle > marque > défaut). */}
               <div className="vrm-ao-vars" role="radiogroup" aria-label={tr('modeles.portee')} data-modele-portee={m.portee || ''}>
                 {['', 'defaut', 'marque', 'modele'].map((k) => <button key={k || 'inserer'} type="button" role="radio" aria-checked={(m.portee || '') === k} onClick={() => maj(m.id, { portee: k })} data-modele-portee-choix={k || 'inserer'}>{tr('modeles.portee.' + (k || 'inserer'))}</button>)}
               </div>
               {m.portee === 'marque' || m.portee === 'modele' ? <input aria-label={tr('modeles.marque')} placeholder={tr('modeles.marque')} value={m.marque || ''} maxLength={40} onChange={(e) => maj(m.id, { marque: e.target.value })} data-modele-marque=""/> : null}
-              {m.portee === 'modele' ? <input aria-label={tr('modeles.modele')} placeholder={motsVendeur().nom === 'paire' ? tr('modeles.modeleEx') : tr('modeles.modeleEx.neutre')} value={m.modele || ''} maxLength={60} onChange={(e) => maj(m.id, { modele: e.target.value })} data-modele-modele=""/> : null}
+              {m.portee === 'modele' ? <input aria-label={tr('modeles.modele')} placeholder={vendReel() === 'sneakers' ? tr('modeles.modeleEx') : tr('modeles.modeleEx.neutre')} value={m.modele || ''} maxLength={60} onChange={(e) => maj(m.id, { modele: e.target.value })} data-modele-modele=""/> : null}
               {/* (9 déc.) « Par défaut sur » : il se pose seul à la création d'une fiche de CE site (un seul par site). */}
               <div className="vrm-ao-vars" role="group" aria-label={tr('mfs.defautSur')} data-modele-defaut={(m.defautPour || []).join(' ')}>
                 <span className="vrm-ao-chips-libelle">{tr('mfs.defautSur')}</span>

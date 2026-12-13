@@ -281,6 +281,13 @@ async function verifier(mutation) {
   const lis = (ED.lireZipStocke(zR.octets).find((x) => /LISEZMOI/.test(x.nom)) || {}).texte || '';
   dit(!zR.etat.complet && zR.etat.manques.length > 0 && /INCOMPLET/.test(lis), 'D4 une page ratée ⇒ « incomplet », NOMMÉ dans LISEZMOI (jamais un zip présenté complet)', JSON.stringify(zR.etat));
   dit((await SV.lecteurPdfBordereau({ fetcher: async () => ({ ok: false }), url: 'x', auth: () => ({}) })('email_bord_1')) === null, 'D6 base qui ne répond pas ⇒ `null` (« pas su »), jamais « absent »');
+  // (11 déc., lot confiance-argent) « Avec les bordereaux » décochée (le défaut de l'écran) : AUCUN PDF lu, leur nombre DIT.
+  requetes.length = 0;
+  const luS = await SV.lireSauvegarde({ lireTout: fauxLireTout(), lirePdf, owner: 'u1', avecPdf: false });
+  const lisS = (ED.lireZipStocke(SV.zipSauvegarde({ lu: luS, sources: null, quand: new Date('2026-11-15T10:00:00Z') }).octets).find((x) => /LISEZMOI/.test(x.nom)) || {}).texte || '';
+  dit(luS.pdfs.length === 0 && luS.pdfSautes === 3 && !requetes.some((q) => /pdfB64/.test(q)) && /pas inclus : 3 bordereaux en base/.test(lisS), 'D7 sans la case : aucun PDF lu (aucune requête), « 3 bordereaux pas inclus » dit dans LISEZMOI', JSON.stringify({ n: luS.pdfs.length, s: luS.pdfSautes, q: requetes.filter((q) => /pdfB64/.test(q)).length }));
+  const SVJ = lire('src/SauvegardeDonnees.jsx');
+  dit(/const \[avecPdf, setAvecPdf\] = React\.useState\(false\);/.test(SVJ) && /lireSauvegarde\(\{[^}]*avecPdf[,\s]/.test(SVJ), 'D7 l’écran : la case « Avec les bordereaux » décochée par défaut, passée à la lecture');
 
   // ═══ E. LE TEXTE ═══
   const fichiers = ['src/bilanFinMois.js', 'src/BilanFinMois.jsx', 'src/alertesSeuils.js', 'src/AlertesSeuils.jsx', 'src/beneficeArticle.js', 'src/BeneficeArticle.jsx', 'src/sauvegardeDonnees.js', 'src/SauvegardeDonnees.jsx', 'api/_lib/argent-notif.js', 'api/_lib/argent-passes.js'];

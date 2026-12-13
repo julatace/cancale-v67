@@ -15,7 +15,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { tr, monnaie, nombre } from '../i18n/index.js';
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque } from '../natif/index.js';
-import { DORMANT_JOURS, DORMANT_DEFAUT, DELAIS_ENVOI, GROUPE_MAX, RECREER_MAX, TEXTE_MAX, recreable, aDesChanges, changesNormaux } from './dormantesGroupe.js';
+import { DORMANT_JOURS, DORMANT_DEFAUT, DELAIS_ENVOI, GROUPE_MAX, RECREER_MAX, TEXTE_MAX, VUES_JOURS, recreable, aDesChanges, changesNormaux, sansVueDe } from './dormantesGroupe.js';
 import './automatismes.css';
 
 const eur = (c, devise = 'EUR') => (Number.isInteger(c) ? monnaie(c / 100, devise || 'EUR') : '—');
@@ -37,7 +37,10 @@ export default function DormantesGroupeEbay({ vue = 'dormantes', compte = 'princ
   const groupe = vue === 'groupe';
   const [jours, setJours] = useState(DORMANT_DEFAUT);
   const [etat, setEtat] = useState(undefined);          // undefined en cours · { ok:false } pas su · la lecture
-  const [vues, setVues] = useState(null);               // { itemId: vues } ou null (pas lu)
+  const [vues, setVues] = useState(undefined);          // { itemId: vues } · null (eBay ne les a pas rendues) · undefined (en cours)
+  // (11 déc., lot ebay-apres-vente) Le critère : « sans vente » (depuis N jours) ou « sans vue ni observateur » (30 jours, les
+  // deux chiffres LUS chez eBay ; l'un pas dit ⇒ « pas su », jamais « 0 »).
+  const [critere, setCritere] = useState('vente');
   const [coches, setCoches] = useState(() => new Set());
   const [resultats, setResultats] = useState({});       // itemId → { ok, texte }
   const [bilan, setBilan] = useState('');
@@ -51,17 +54,18 @@ export default function DormantesGroupeEbay({ vue = 'dormantes', compte = 'princ
 
   const lire = useCallback(async () => {
     let r;
-    try { r = await appelerEbay('dormantes', { ...corpsCompte, jours: groupe ? 0 : jours }, headers, { timeoutMs: 45000 }); }
+    try { r = await appelerEbay('dormantes', { ...corpsCompte, jours: groupe ? 0 : critere === 'vues' ? VUES_JOURS : jours }, headers, { timeoutMs: 45000 }); }
     catch (e) { r = { ok: false, error: e.message }; }
     setEtat(r);
     // Les vues (30 jours, Analytics) : à côté si eBay les rend ; sinon rien n'est dit (jamais « 0 »).
     if (r && r.ok && !groupe) {
       appelerEbay('trafic', corpsCompte, headers).then((t) => {
-        const m = {}; for (const l of (t && Array.isArray(t.annonces) ? t.annonces : [])) if (l && l.itemId && Number.isInteger(l.vues)) m[l.itemId] = l.vues;
+        if (!t || t.ok === false || !Array.isArray(t.annonces)) { setVues(null); return; }
+        const m = {}; for (const l of t.annonces) if (l && l.itemId && Number.isInteger(l.vues)) m[l.itemId] = l.vues;
         setVues(m);
       }).catch(() => setVues(null));
     }
-  }, [compte, headers, jours, groupe]);   // eslint-disable-line react-hooks/exhaustive-deps
+  }, [compte, headers, groupe ? 0 : critere === 'vues' ? VUES_JOURS : jours, groupe]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setEtat(undefined); setCoches(new Set()); setResultats({}); setBilan(''); lire(); }, [lire]);
   // Le plancher de chaque N° est publié pour le serveur (src/ebay/publierPlanchers.js) : le prix d'un groupe en a besoin.
   useEffect(() => { if (groupe) { try { window.dispatchEvent(new CustomEvent('vrm:planchers-ebay', { detail: { force: true } })); } catch (_) {} } }, [groupe]);
@@ -74,7 +78,11 @@ export default function DormantesGroupeEbay({ vue = 'dormantes', compte = 'princ
       <Bouton variante="teinte" onClick={() => { setEtat(undefined); return lire(); }} attrs={{ 'data-dorm-reessayer': '' }}>{tr('eauto.reessayer')}</Bouton>
     </div>
   );
-  const annonces = Array.isArray(etat.annonces) ? etat.annonces : [];
+  const toutes = Array.isArray(etat.annonces) ? etat.annonces : [];
+  // « Sans vue ni observateur » : seulement ce qu'eBay a DIT (src/ebay/dormantesGroupe.js `sansVueDe`). Vues pas rendues ⇒ rien
+  // n'est listé, et c'est dit ; une annonce dont un chiffre manque est comptée à part (« pas su »).
+  const sv = !groupe && critere === 'vues' ? (vues === undefined ? undefined : sansVueDe(toutes, vues)) : false;
+  const annonces = sv === false ? toutes : sv ? sv.liste : [];
   const max = groupe ? GROUPE_MAX : RECREER_MAX;
   const choisissable = (a) => (groupe ? true : recreable(a));
   const cochees = annonces.filter((a) => coches.has(a.itemId));
@@ -151,9 +159,11 @@ export default function DormantesGroupeEbay({ vue = 'dormantes', compte = 'princ
   };
 
   const liste = (
-    <Groupe titre={tr(groupe ? 'eauto.grp.liste' : 'eauto.dorm.liste', { n: nombre(annonces.length), jours: String(jours) })}
-      pied={etat.complet === false ? tr('eauto.dorm.incomplet', { n: nombre(etat.enLigne || 0) }) : ''} attrs={{ 'data-dorm-liste': String(annonces.length) }}>
-      {!annonces.length ? <Rangee titre={tr(groupe ? 'eauto.grp.aucune' : 'eauto.dorm.aucune')} attrs={{ 'data-dorm-vide': '' }}/> : null}
+    <Groupe titre={sv !== false ? tr('eauto.sv.liste', { n: sv ? nombre(annonces.length) : '—' }) : tr(groupe ? 'eauto.grp.liste' : 'eauto.dorm.liste', { n: nombre(annonces.length), jours: String(jours) })}
+      pied={[etat.complet === false ? tr('eauto.dorm.incomplet', { n: nombre(etat.enLigne || 0) }) : '', sv && sv.pasSu.length ? tr('eauto.sv.pasSu', { n: nombre(sv.pasSu.length) }) : '', sv !== false ? tr('eauto.sv.gestes') : ''].filter(Boolean).join(' · ')}
+      attrs={{ 'data-dorm-liste': String(annonces.length), 'data-dorm-critere': groupe ? 'groupe' : critere, 'data-sv-etat': sv === false ? undefined : sv === undefined ? 'lecture' : sv === null ? 'pas-su' : 'lu', 'data-sv-passu': sv ? String(sv.pasSu.length) : undefined }}>
+      {sv === undefined ? <Rangee titre={tr('eauto.dorm.lecture')}/> : sv === null ? <Rangee titre={tr('eauto.sv.vuesPasLues')} valeur="—" attrs={{ 'data-sv-vues-pas-lues': '' }}/>
+        : !annonces.length ? <Rangee titre={tr(groupe ? 'eauto.grp.aucune' : sv ? 'eauto.sv.aucune' : 'eauto.dorm.aucune')} attrs={{ 'data-dorm-vide': '' }}/> : null}
       {annonces.map((a) => {
         const r = resultats[a.itemId];
         const peut = choisissable(a);
@@ -172,6 +182,12 @@ export default function DormantesGroupeEbay({ vue = 'dormantes', compte = 'princ
     <div className="eauto" data-dorm="pret" data-dorm-vue={vue} data-dorm-compte={compte}>
       {bilan ? <p className="eauto-message" role="status" data-dorm-bilan="">{bilan}</p> : null}
       {!groupe ? (
+        <div className="eauto-choix" data-dorm-critere-choix="">
+          <Segmente libelle={tr('eauto.sv.critere')} valeur={critere} onChange={(v) => { setCritere(v); setCoches(new Set()); }}
+            options={[{ cle: 'vente', libelle: tr('eauto.sv.c.vente'), attrs: { 'data-dorm-c': 'vente' } }, { cle: 'vues', libelle: tr('eauto.sv.c.vues'), attrs: { 'data-dorm-c': 'vues' } }]}/>
+        </div>
+      ) : null}
+      {!groupe && critere === 'vente' ? (
         <div className="eauto-choix" data-dorm-jours-choix="">
           <Segmente libelle={tr('eauto.dorm.depuis')} valeur={String(jours)} onChange={(v) => setJours(Number(v))}
             options={DORMANT_JOURS.map((v) => ({ cle: String(v), libelle: tr('eauto.jours', { n: String(v) }), attrs: { 'data-dorm-j': String(v) } }))}/>

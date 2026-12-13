@@ -76,6 +76,8 @@ nommément (un autre ajout reste refusé) :
   · 5.594.0 (10 déc., extension-magnifique) : `vrm-accueil.js` (l'Accueil en un coup d'œil, dessin seul) et `vrm-capte.js`
     (le robot des pages, ombre fermée, hôte sans clic) dans le bloc du panneau, APRÈS vrm-depot.js et AVANT vrm-badge.js ;
     sur l'outil des comptes d'achat, enregistrés par background.js (`vrm-tiers-robot`) — rien d'autre.
+  · 5.610.0 (11 déc., vestiaire-egalite) : `vc-infos.js` (la plaque N° sur les pages Vestiaire, lecture seule, aucun clic
+    ni requête) À LA FIN du bloc Vestiaire, APRÈS vc-favoris-panneau.js — rien d'autre.
 """
 from pathlib import Path
 import zipfile
@@ -89,7 +91,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         ['vrm-regles-achat.js', 'vinted-infos.js'],
         ['lbc-ecrire.js', 'vrm-depot-aussi.js'],  # 5.418 / 5.424 (24 nov., main-rouges-24nov)
     ]
-    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'}
+    membres_attendus = set(ancien.namelist()) | {'oauth-retour.js'} | {n for b in AJOUTS_COMMUNS for n in b} | {'vrm-mots.js'} | {'vrm-ui.js', 'vrm-action.js'} | {'vrm-dressing.js', 'vrm-formulaire.js'} | {'pdf-lib.min.js', 'pdf-lib.LICENSE.txt', 'vrm-pdf.js'} | {'vc-ecrire.js', 'vrm-depot.js', 'vrm-appris.js', 'vrm-trouver.js'} | {'inter-vrm.woff2', 'LICENCE-Inter-OFL.txt'} | {'vc-favoris-panneau.js'} | {'vc-offre-ui.js'} | {'ebay-etiquette.js'} | {'vc-suppr-ui.js'} | {'vrm-restriction.js'} | {'tiers.html', 'tiers.js', 'tiers-forme.js', 'tiers-relais.js'} | {'tiers-parcours.js'} | {'vrm-bilan.js'} | {'vrm-accueil.js', 'vrm-capte.js'} | {'vc-infos.js'}
     assert membres_attendus == noms, f'Membres ajoutés ou retirés : {sorted(membres_attendus ^ noms)}'
     version = json.loads(nouveau.read('manifest.json'))['version']
     attendue = json.loads((ext/'manifest.json').read_text('utf8'))['version']
@@ -122,6 +124,15 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     assert sorted(ui_orion) == ui_communs, f'{UI} : blocs Orion {sorted(ui_orion)} ≠ blocs communs {ui_communs}'
     for c in commun['content_scripts']:
         c['js'] = [x for x in c['js'] if x != UI]
+    # 5.642 (vc-favoris-comme-vinted) : l'écran plein de VRM (`vrm-action.js`) aussi sur Vestiaire — dans le bloc Vestiaire
+    # (celui de vc-depot.js), juste après vrm-mots.js, une fois, dans la base commune ET le paquet Orion ; retiré ici avant
+    # le contrôle du bloc Vinted (qui reste jugé exactement comme avant).
+    for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
+        vc = [c for c in blocs if 'vc-depot.js' in c['js'] and ACTION in c['js']]
+        assert len(vc) <= 1, f'{ACTION} : un seul bloc Vestiaire'
+        for c in vc:
+            assert c['js'][:len(pre) + 2] == [*pre, 'vrm-mots.js', ACTION] and c['js'].count(ACTION) == 1, f'{ACTION} : juste après vrm-mots.js dans le bloc Vestiaire ({c["js"]})'
+            c['js'] = [x for x in c['js'] if x != ACTION]
     DRESSING = 'vrm-dressing.js'
     for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
         assert sum(DRESSING in c['js'] for c in blocs) <= 1, f'{DRESSING} : un seul bloc'
@@ -144,7 +155,7 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
         c['js'] = sans_mots(c['js'])
     # 5.412–5.429, 5.459 (vc-favoris-panneau.js) : fichiers insérés dans un bloc EXISTANT de la base commune — le même bloc, à la même place, dans
     # la base commune et dans le paquet Orion (une fois chacun), retirés ici avant la comparaison à la référence.
-    for avant, ajout, apres in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js'], []),
+    for avant, ajout, apres in ((['vc-depot.js'], ['vc-ecrire.js', 'vrm-appris.js', 'vc-offre-ui.js', 'vc-suppr-ui.js', 'vrm-depot-aussi.js', 'vc-favoris-panneau.js', 'vc-infos.js'], []),
                                 ([], ['vrm-depot.js', 'vrm-accueil.js', 'vrm-capte.js'], ['vrm-badge.js'])):   # 5.594 : + vrm-accueil.js, vrm-capte.js
         for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
             avec = [c for c in blocs if c['js'] == [*pre, *avant, *ajout, *apres]]

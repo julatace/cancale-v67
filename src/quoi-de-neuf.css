@@ -67,3 +67,15 @@ html:root:root:root:root:root:root:root:root body [data-quoi-de-neuf-feuille][da
 html:root:root:root:root:root:root:root:root body [data-quoi-de-neuf-feuille][data-quoi-de-neuf-feuille] .vrm-fs-croix { color: #fff !important; }
 html:root:root:root:root:root:root:root:root body [data-quoi-de-neuf-feuille][data-quoi-de-neuf-feuille] :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   (8 déc.) LA NOUVEAUTÉ TOUCHÉE, ENTOURÉE SUR SON ÉCRAN (src/SurbrillanceNouveaute.jsx) — Julien : « ce qui a été
+   ajouté soit entouré en surbrillance ». Anneau ARDOISE + halo doux (jamais orange, jamais rouge),
+   immobile.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root { --vrm-surb: #3D4B5B; --vrm-surb-halo: rgb(61 75 91 / .28); }
+html[data-theme="dark"] { --vrm-surb: #C9D6E3; --vrm-surb-halo: rgb(201 214 227 / .30); }
+/* L'anneau lui-même est posé EN STYLE de l'élément par le composant (les règles en couche de la v3 l'emportaient sur une règle
+   d'ici) : outline 2 px ardoise, décalé de 3 px avec un halo — ou, dans une carte qui rogne, à −4 px DEDANS, sans halo.
+   Immobile (aucune animation : rien à couper pour `prefers-reduced-motion`). Ici : sa couleur, et la marge de défilement. */
+:root body [data-vrm-surbrillance] { scroll-margin: 96px 0 120px; }

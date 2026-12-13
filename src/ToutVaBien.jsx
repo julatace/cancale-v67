@@ -16,6 +16,7 @@
 // Lectures : les lignes d'appareils (petites, projetées) d'abord ; les comptes
 // seulement sur la page, ou quand un appareil actif porte une preuve.
 // ═══════════════════════════════════════════════════════════════════════════
+import { PublierARegler } from './aRegler.js';   // (12 déc., une-verite) un propriétaire pour « N choses à régler »
 import React from 'react';
 import { GroupeIos, RangeeIos } from './composants/Ios.jsx';
 import { lignesFraicheur, quandRelu } from './fraicheurComptes.js';
@@ -193,6 +194,7 @@ export function ToutVaBien({ onComptes }) {
   const resume = nTout ? tr('tvb.resume.points', { n: nTout }) : r.etat === 'passu' || bs.passu.length ? tr('tvb.resume.passu') : r.etat === 'savoir' ? tr('fraich.tvb.resume') : bs.lecture ? tr('tvb.verif') : !lignes.length ? tr('tvb.resume.aucun') : tr('tvb.resume.ok');
   return (
     <div className="vrm-tvb" data-tout-va-bien={ton} data-tvb-a-faire={nTout}>
+      <PublierARegler n={nTout}/>{/* (12 déc., une-verite) LE nombre « à régler » de l'app : la rangée d'Aide le lit */}
       <Groupe>
         <Rangee titre={resume} sousTitre={tr('tvb.verifie', { quand: quandRelu(maintenant) })} valeur={tr('tvb.g.relire')} onClick={relire} className="vrm-tvb-point"
           attrs={{ 'data-tvb-resume': '', 'data-tvb-relire': '' }}/>
@@ -260,7 +262,7 @@ function DetailsToutVaBien({ onComptes, etat, relire, formes }) {
           {l.map((x) => <LigneCompte key={x.id} l={x} panne={panneDe.get(`${x.plateforme}:${x.id}`)}/>)}
         </GroupeIos>
       ))}
-      <GroupeIos titre="Où tourne l’extension" data-tvb-appareils={appareils ? appareils.length : 'pas-su'}
+      <GroupeIos titre={tr('td.t.ouTourneLExtension')} data-tvb-appareils={appareils ? appareils.length : 'pas-su'}
         pied={appareils === null ? 'Liste des appareils pas lue — touche « Revérifier ».' : sansAppareil ? `Chaque navigateur s’inscrit ici dès l’extension ${versionCourte(EXT_ATTENDUE)}.` : null}>
         {(appareils || []).map((a) => <LigneAppareil key={a.id} a={a} maintenant={maintenant} ouvert={ouvert === a.id} onOuvrir={() => setOuvert((o) => (o === a.id ? null : a.id))}/>)}
         {ancienInconnu ? (

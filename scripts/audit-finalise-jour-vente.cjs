@@ -30,7 +30,7 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
   // ── Les règles de l'app, extraites et exécutées (jamais recopiées à la main)
   const parser = require('@babel/parser');
   const ast = parser.parse(app, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
-  const NOMS = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'lbcExpediee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'ventesDeclarables'];
+  const NOMS = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'lbcFinalisee', 'lbcExpediee', 'venteFinalisee', 'commandeEbayEngagee', 'montantRecuEbay', 'ymDeTs', 'indexDeclarations', 'moisDeclare', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables'];
   const decl = {};
   for (const n of ast.program.body) {
     const d0 = n.type === 'ExportNamedDeclaration' ? n.declaration : n;

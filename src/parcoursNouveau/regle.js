@@ -72,10 +72,24 @@ export function parcoursNouveauAOuvrir({ pret, exemple = false, proprietaire, pr
   const v = lireParcoursNouveau(valeur);
   if (v) {
     if (v.fini) return false;
-    if (v.plusTard && maintenant - Date.parse(v.plusTard) < JOURS_PLUS_TARD * JOUR_MS) return false;
+    // (11 déc., accueil-vendeurs — Julien : « jamais relancé une fois écarté ») « Plus tard » ÉCARTE le parcours pour de
+    // bon : il ne se rouvre plus seul (avant : trois jours de côté, puis il revenait). Il se reprend à son étape depuis
+    // Réglages → Bien démarrer, qui dit où il en est (`ouJenSuis`).
+    if (v.plusTard) return false;
     return true;
   }
   return premierJour === true && !bienvenueVue;
+}
+
+// ── (11 déc., accueil-vendeurs) « OÙ J'EN SUIS », pour la ligne Réglages → Bien démarrer ─────────────────
+// Lu sur la position rangée seulement (aucune preuve relue ici) : 'pas' (jamais commencé) · 'fini' · 'ecarte'
+// (« Plus tard » : il ne se rouvre plus seul) · 'etape' (commencé, à reprendre à `etape`).
+export function ouJenSuis(valeur) {
+  const v = lireParcoursNouveau(valeur);
+  if (!v) return { cle: 'pas', etape: null };
+  if (v.fini) return { cle: 'fini', etape: null };
+  const etape = v.etape === 'historique' ? 'pret' : v.etape;
+  return { cle: v.plusTard ? 'ecarte' : 'etape', etape };
 }
 
 // L'appareil d'ICI, pour l'étape « extension » : un repère pour CHOISIR une consigne,

@@ -6,7 +6,7 @@ import { bordereauxDejaImprimes } from '../premierColis.js';
 import { resoudreTampon, familleDe, texteDuCartouche, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from '../impression/tampons.js';
 import { motsTamponRetour } from '../impression/retoursLot.js';
 import { libererBoutonsImprime } from '../impression/occuper.js';
-import { papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, seuillerNoir, zonesAdresse, CONTRASTES, BANDE_CONTINU_MM } from '../impression/thermique.js';
+import { papierThermique, placementEtiquette, carteEncre, boiteEncre, decouperFeuille, fusionnerProches, moduleDuCode, moduleImprimeMm, codeAssezGros, dpiRendu, seuillerNoir, zonesAdresse, CONTRASTES, BANDE_CONTINU_MM } from '../impression/thermique.js';
 import { tr } from '../i18n/index.js';
 import { CARTOUCHES, MENTION, MM_PT, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, TAMPON, TAMPON_ANNULE, TAMPON_STRICT, _apercuUn, _poserVisionneuse, askConfirm, assurerVersionNumerotation, confirmerNumerosAVerifier, avecSens, bilanThermique, cartoucheTampon, chargerPdfjs, chercherPlaceTampon, choisirTampon, choixTamponValide, cleNum, couperLignes, dateFr, ecrireCartouche, elargir, estTamponAnnule, extractBrand, extractSize, extrasImpression, ficheAVerifier, geoPageA4, imprMode, imprimanteChoisie, isCloudReady, libererOngletPdf, load, ouvrirPdfOnglet, placeLibreTampon, posePrefsImpression, reattribueAEcrire, reglageImpressionChoisi, reglageTamponsChoisi, rotationPage, sansNumTampon, signalerBordereauImprime, tailleAffichee, tamponDePage, texteEcrivable, textesDePage, trouverZoneBlanche, typeBordereau, vendActuel, versPdfAffiche, vmrPhoto, zoneEtiquette, zonesCodesTampon } from '../App.jsx';
 
@@ -612,9 +612,11 @@ const composerEtiquette = async (PL, page, e, sens, papier, bande) => {
   d.addPage([pl.W, pl.H]).drawPage(emb, { x: pl.x, y: pl.y, xScale: pl.s, yScale: pl.s, rotate: PL.degrees(pl.angle) });
   return { d, pl };
 };
-// ③ Le noir pur : la page repassée en noir et blanc (≤ 300 dpi, ≤ 10 Mpx), une image.
-const noircirPage = async (PL, d, W, H, seuil) => {
-  const dpi = Math.min(300, Math.sqrt(10e6 / Math.max(1, (W / 72) * (H / 72))));
+// ③ Le noir pur : la page repassée en noir et blanc, une image. (9 déc., lot thermique-imprimante) au dpi EXACT de
+// la tête (`reg.dpi` : 203 ou 300 — un pixel de l'image = un point imprimé, aucun rééchantillonnage par le pilote qui
+// épaissirait une barre sur deux) ; réglage d'avant sans dpi ⇒ 300, comme avant ; jamais plus de 10 Mpx.
+const noircirPage = async (PL, d, W, H, seuil, dpiTete = null) => {
+  const dpi = Math.min(dpiRendu(dpiTete), Math.sqrt(10e6 / Math.max(1, (W / 72) * (H / 72))));
   const rendu = await rendrePremierePage(d, dpi / 72);
   seuillerNoir(rendu.pixels, seuil);
   const c = document.createElement('canvas'); c.width = rendu.w; c.height = rendu.h;
@@ -652,7 +654,7 @@ const poserEtiquettesThermiques = async (PL, out, page, z, numero, bold, titre =
     const bande = papier.continu && (contenu.numero || contenu.titre || (imp && imp.retour)) ? BANDE_CONTINU_MM * MM_PT : 0;
     let { d, pl } = await composerEtiquette(PL, page, e, e.sens, papier, bande);
     let rendu = null, noir = false;
-    if (reg.encre === 'noir') { try { const nn = await noircirPage(PL, d, pl.W, pl.H, CONTRASTES[reg.contraste]); d = nn.d; rendu = nn.rendu; noir = true; } catch (_) { rendu = null; } }
+    if (reg.encre === 'noir') { try { const nn = await noircirPage(PL, d, pl.W, pl.H, CONTRASTES[reg.contraste], reg.dpi); d = nn.d; rendu = nn.rendu; noir = true; } catch (_) { rendu = null; } }
     // ④ Les codes : la plus fine barre une fois imprimée, et chacun RETROUVÉ sur la page posée.
     const codes = (e.codes || []).map((q) => ({ mm: q.modulePt != null ? moduleImprimeMm(q.modulePt, pl.s) : null, boite: versPapier(e, pl, q) }));
     let retrouves = null;
@@ -675,7 +677,7 @@ const poserEtiquettesThermiques = async (PL, out, page, z, numero, bold, titre =
     modes.push(t.mode);
     const mms = codes.map((c) => c.mm).filter((x) => x != null);
     details.push({ mode: t.mode, raison: t.raison || '', echelle: pl.s, tourne: pl.tourne, noir, W: pl.W, H: pl.H, codes: codes.length, retrouves,
-      moduleMm: mms.length ? Math.min(...mms) : null, fins: codes.filter((c) => !codeAssezGros(c.mm)).length, mention: !!t.mention, place: t.place || null, boite: boiteAff, bloques });
+      moduleMm: mms.length ? Math.min(...mms) : null, fins: codes.filter((c) => !codeAssezGros(c.mm, reg.dpi)).length, dpi: dpiRendu(reg.dpi), rendu: noir && rendu ? { w: rendu.w, h: rendu.h } : null, mention: !!t.mention, place: t.place || null, boite: boiteAff, bloques });
     poses.push({ page: out.getPageCount(), cle: td.cle, W: pl.W, H: pl.H, mode: t.mode, place: t.place || null, mentionBoite: t.mentionBoite, interdits: t.interdits, interditsMention: t.interditsMention, codes: t.codes, repousse: !!t.repousse, libre: !!choix });
     (await out.copyPages(d, d.getPageIndices())).forEach((p) => out.addPage(p));
     k++;

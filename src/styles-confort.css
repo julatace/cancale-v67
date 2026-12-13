@@ -10,8 +10,8 @@
 .vrm-cf-geste { color: var(--d-ambre, var(--n-ambre)); }
 .vrm-cf-carte { background: var(--d-carte, #fff); border-radius: var(--d-r-carte, 20px); box-shadow: var(--d-ombre-carte); padding: 16px; min-width: 0; overflow-wrap: anywhere; }
 .vrm-cf-titre { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.016em; }
-.vrm-cf-primaire { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--d-accent, #16181D); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.vrm-cf-primaire:disabled { opacity: .45; cursor: default; }
+.vrm-cf-primaire { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--n-v3-actif, #16181D); color: var(--n-v3-sur-actif, #fff); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.vrm-cf-primaire:disabled { background: var(--n-v3-plaque, #EDEDF0); color: var(--n-v3-gris, #6B6B73); cursor: default; }  /* (12 déc., premier-contact) le plein v4, plus l'ardoise pâle */
 .vrm-cf-second { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--d-remplir, rgba(118,118,128,.12)); color: var(--d-encre, #1d1d1f); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .vrm-cf-lien { min-height: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--d-accent-texte, #16181D); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .vrm-cf-rangee { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }

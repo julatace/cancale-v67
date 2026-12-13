@@ -22,7 +22,8 @@ import { Groupe, Rangee, Segmente, Bouton, Feuille, Vignette, Plaque } from '../
 import { reglagesCompte, avecReglages, BAISSE_PCT, BAISSE_JOURS, OFFRE_PCT, OFFRE_HEURES, OFFRE_PERIODE_JOURS, PALIERS_PRESETS, RELANCE_PAR_JOUR,
   MAJORATION_PCT, MASSE_PCT, MASSE_MAX, majorationDe, avecMajoration, MAJORATION_CLE, ligneMasse, unAllume, VINTED_PCT } from './automatismes.js';
 import './automatismes.css';
-import MessageApresVente from './MessageApresVente.jsx';   // (9 déc., lot message-vente-source) le message après la vente (moteur du CRM)
+import MessageApresVente from './MessageApresVente.jsx';
+import { aCompleterEbay } from './recapPublier.js';   // (11 déc., lot ebay-publier) « À compléter pour eBay · N »   // (9 déc., lot message-vente-source) le message après la vente (moteur du CRM)
 const PCT = '\u202f%';
 
 const eur = (c, devise = 'EUR') => (Number.isInteger(c) ? monnaie(c / 100, devise || 'EUR') : '—');
@@ -40,7 +41,7 @@ function phraseJournal(e) {
   return trOu(k, v, tr('eauto.j.autre', v));
 }
 
-export default function AutomatismesEbay({ compte = 'principal', headers, confirm, load, save, onBrouillons }) {
+export default function AutomatismesEbay({ compte = 'principal', headers, confirm, load, save, onBrouillons, onCompleter = null }) {
   const corpsCompte = compte && compte !== 'principal' ? { compte } : {};
   const [etat, setEtat] = useState(undefined);       // undefined en cours · { ko } pas su · la lecture
   const [reglages, setReglages] = useState(null);
@@ -163,6 +164,15 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
       {moteur('vinted', <>{seg('vinted', 'pct', VINTED_PCT, (v) => (v ? '+' + v + PCT : tr('eauto.vinted.meme')))}
         <Segmente libelle={tr('eauto.relance.frais')} valeur={R.vinted.gratuitSeul ? 'gratuit' : 'tout'} onChange={(v) => regler('vinted', { gratuitSeul: v === 'gratuit' })}
           options={[{ cle: 'gratuit', libelle: tr('eauto.relance.gratuit'), attrs: { 'data-eauto-choix': 'gratuit' } }, { cle: 'tout', libelle: tr('eauto.relance.tout'), attrs: { 'data-eauto-choix': 'tout' } }]}/></>)}
+      {/* (11 déc., lot ebay-publier) Ce que le moteur n'a PAS publié faute d'un geste de LUI : chacun avec sa raison ; le
+          toucher ouvre « Vendre sur eBay » sur CET article (par son identifiant Vinted). Rien n'est parti à moitié. */}
+      {(() => { const l = aCompleterEbay(etat.journal); return l.length ? (
+        <Groupe titre={tr('epubl.completer.titre', { n: String(l.length) })} pied={tr('epubl.completer.pied')} attrs={{ 'data-eauto-groupe': 'completer', 'data-eauto-completer': String(l.length) }}>
+          {l.slice(0, 20).map((x) => (
+            <Rangee key={x.vinted} titre={tr('epubl.completer.ligne', { num: x.num, raison: x.texte || trOu('eauto.raison.' + x.raison, {}, x.raison) })} lignes={2} ton="ambre"
+              fin={onCompleter ? 'chevron' : null} onClick={onCompleter ? () => onCompleter(x.vinted) : null} attrs={{ 'data-eauto-completer-ligne': x.num }}/>
+          ))}
+        </Groupe>) : null; })()}
       {moteur('baisse', <>{seg('baisse', 'pct', BAISSE_PCT, (v) => '−' + v + PCT)}{seg('baisse', 'jours', BAISSE_JOURS, (v) => tr('eauto.jours', { n: String(v) }))}</>)}
       {moteur('offres', <>{seg('offres', 'pct', OFFRE_PCT, (v) => '−' + v + PCT)}{seg('offres', 'heures', OFFRE_HEURES, (v) => tr('eauto.heures', { n: String(v) }))}{seg('offres', 'periode', OFFRE_PERIODE_JOURS, (v) => tr('eauto.periode', { n: String(v) }))}</>)}
       {moteur('paliers', seg('paliers', 'preset', Object.keys(PALIERS_PRESETS), (v) => tr('eauto.paliers.' + v)))}

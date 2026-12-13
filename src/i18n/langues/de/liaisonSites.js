@@ -126,6 +126,6 @@ export default {
   "lia.fait.plusTard": "Auf später verschoben",
   "lia.fait.repris": "Wieder in der Warteschlange",
   "lia.fait.propre": "Notiert: nur auf dieser Seite",
-  "lia.fait.propreNumero": "Nr. {numero} vergeben · schreib sie auf den Karton",
+  "lia.fait.propreNumero": "Nr. {numero} vergeben",
   "lia.fait.garde": "Behalten",
 };

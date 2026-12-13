@@ -55,7 +55,6 @@
   :root:root body .vrm-app-shell .vrm-main :is(.vrm-tache-tete, [data-titre-ecran-grand]) { padding: 8px 16px 8px !important; }
 }
 /* La date au-dessus du titre : lisible (#8E8E93 tombait à 2,9:1). */
-:root body .vrm-fu-date-tete { color: var(--fu-gris) !important; }
 
 /* ── 3. LES CARTES : blanches, sans cadre, rayon 20, ombre douce (#1.1) ───── */
 :root:root body .vrm-app-shell .vrm-main .vrm-surface,
@@ -69,13 +68,6 @@
    Une rangée, rien de rogné : chaque segment prend sa part de la largeur ; le
    segment choisi en aplat blanc (sombre #636366), ombre fine ; texte 13/600.
    La rangée fait 44 px (cible), les segments 38 px visibles. */
-:root:root body .vrm-app-shell .vrm-filtre-site {
-  display: flex !important; flex-wrap: nowrap !important; gap: 2px !important; overflow: visible !important;
-  box-sizing: border-box !important; width: 100% !important; max-width: 520px; min-height: 50px !important;
-  margin: 6px 0 10px !important; padding: 3px !important; border-radius: var(--r-ctrl) !important; background: var(--fu-remplir) !important;
-  -webkit-mask-image: none !important; mask-image: none !important;
-}
-:root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu),
 :root:root body .vrm-app-shell .vrm-main .vrm-filtre-site > button:not(#fu)[aria-pressed] {
   flex: 1 1 0 !important; min-width: 0 !important; min-height: 44px !important; height: 44px !important; padding: 0 4px !important; margin: 0 !important;
   border: 0 !important; border-radius: 12px !important; background: transparent !important; box-shadow: none !important;
@@ -83,12 +75,9 @@
   white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; cursor: pointer;
   transition: none;   /* (5 nov.) l'aplat du site choisi est posé d'un coup : un fondu de .2 s le laissait transparent pendant le chargement (fusion-app F9, 1512) */
 }
-:root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu)[aria-pressed="true"],
 :root:root body .vrm-app-shell .vrm-main .vrm-filtre-site > button:not(#fu)[aria-pressed="true"] {
   background: var(--seg-actif) !important; color: var(--seg-actif-texte) !important; box-shadow: none !important;
 }
-:root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):focus-visible { outline: 2px solid var(--fu-bleu) !important; outline-offset: 1px; }
-@media (prefers-reduced-motion: reduce) { :root body .vrm-app-shell .vrm-filtre-site > button:not(#fu) { transition: none !important; } }
 :root:root body .vrm-app-shell .vrm-tache-filtres { padding: 0 16px !important; }
 
 /* ── 5. LES AUTRES CONTRÔLES SEGMENTÉS : la même forme (#1.2) ───────────────
@@ -117,9 +106,7 @@
    le plus lumineux de l'écran) : il prend l'aplat du segment actif (#636366, texte blanc). Toutes
    les rangées de filtres « actif à l'encre » (var(--vrm-ink), blanc la nuit), d'où qu'elles viennent :
    Messages (les puces de compte, « Toutes / À répondre / Non lues »), Ventes, Stock, Leboncoin, Favoris, calendrier. */
-:root:root[data-theme="dark"] body .vrm-app-shell :is(.vrm-filtres:not(.vrm-filtre-site), .vrm-inbox-filters, .vrm-sales-filters, .vrm-stock-views, .vrm-sales-workbar > .vrm-rangee, .vrm-lbc-catalog-filtres, .vrm-favoris-auto-jours, .vrm-cal-raccourcis) button:not(#fu)[aria-pressed="true"],
-:root:root[data-theme="dark"] body :is(.vrm-cal-raccourcis, .vrm-favoris-auto-jours) button:not(#fu)[aria-pressed="true"],
-:root:root[data-theme="dark"] body .vrm-app-shell .vrm-compte-puces .vrm-compte-puce.is-actif:not(#fu) {
+:root:root[data-theme="dark"] body .vrm-app-shell :is(.vrm-filtres:not(.vrm-filtre-site), .vrm-inbox-filters, .vrm-sales-filters, .vrm-stock-views, .vrm-sales-workbar > .vrm-rangee, .vrm-lbc-catalog-filtres, .vrm-favoris-auto-jours, .vrm-cal-raccourcis) button:not(#fu)[aria-pressed="true"], :root:root[data-theme="dark"] body .vrm-app-shell .vrm-compte-puces .vrm-compte-puce.is-actif:not(#fu) {
   background: var(--seg-actif) !important; border-color: var(--seg-actif) !important; color: var(--seg-actif-texte) !important;
 }
 
@@ -154,7 +141,6 @@
 }
 
 /* ── 10. LA BARRE DU HAUT : l'icône de synchronisation reste grise au repos ── */
-:root:root body .vrm-app-shell .vrm-app-header [data-sync-etat="loading"] { color: var(--fu-gris) !important; }
 
 /* ── 11. ANNONCES (#7) : UNE rangée d'outils, puis les filtres, puis la grille ──
    recherche · tri · Republier (icône) · … ; « Offres automatiques » et « Annonces à
@@ -181,7 +167,6 @@
 /* (29 nov., vitesse-3) Sans `:has()` NON-SUJET (une seule de ces règles dans la feuille restyle tout l'écran à chaque insertion :
    scripts/alleger-has.cjs, en-tête) : le MÊME ensemble de boutons — le 5ᵉ enfant, ceux qui le suivent, ceux qui le précèdent
    (un `:has()` SUJET, sur le bouton lui-même) — et la même spécificité (2,5,3) pour les trois (`:not(#_):not(_)` rend celle du `:has`). */
-:root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):nth-child(5):not(#_):not(_), :root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):nth-child(5) ~ button:not(#fu), :root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu):has(~ button:not(#fu):nth-child(5)) { font-size: 12px !important; letter-spacing: -.02em !important; padding: 0 2px !important; }
 
 /* ── 12. LES DÉFAUTS DU NAVIGATEUR portent la palette (craft-floor : « browser surfaces ») ──
    Spécificité nulle (`:where`) : n'importe quelle règle d'un écran l'emporte encore. */
@@ -192,14 +177,11 @@
 /* Les jours de la semaine sur la carte sombre : lisibles (0,5 tombait à 4,1:1). */
 :root:root body .vrm-app-shell .vrm-fu-jour > span { color: var(--fu-sur-sombre-2) !important; }
 /* Un lien bleu posé sur la carte sombre : en blanc (le bleu y tombait à 2,5:1). */
-:root:root body .vrm-app-shell :is(.vrm-fu-carte, .vrm-fu-tete) :is(a, button.vrm-lien-action) { color: #ffffff !important; }
 
 /* ── 13. « MODIFIER » DE LA TÊTE DE MA JOURNÉE (3 nov., finitions du coordinateur) ──
    Il tombait sous la semaine : il remonte en haut à droite de la tête, sur la ligne du
    titre. Seul geste touché sur Ma journée (un autre chantier la refait). */
 :root:root body .vrm-app-shell .vrm-fu-tete { position: relative !important; }
-:root:root body .vrm-app-shell .vrm-fu-tete > .vrm-carte-stats.vrm-fu-carte-nu { position: static !important; }
-:root:root body .vrm-app-shell .vrm-fu-tete > .vrm-carte-stats > .vrm-fu-modifier { top: 39px !important; right: 12px !important; }
 /* La taille par défaut est sur l'échelle (17, le « Body » d'iOS ; 16 n'y est pas) ; un <small>
    sans classe tombe à 12 (pas 10), un <b> dans un titre 800 ne passe pas à 900. */
 :where(.vrm-app-shell) { font-size: 17px; }
@@ -211,15 +193,11 @@
   :root:root body .vrm-app-shell .vrm-fu-case b { font-size: 17px !important; letter-spacing: -.02em !important; }
   :root:root body .vrm-app-shell .vrm-fu-case > span { font-size: 12px !important; }
 }
-:root:root body .vrm-app-shell :is(.vrm-fu-carte-nu) :is(a, button.vrm-lien-action) { color: #ffffff !important; }
-:root:root body .vrm-app-shell :is(.vrm-sync-comptes, .vrm-bilan-sync) a { display: inline-flex !important; align-items: center; min-height: 44px; }
 :root:root body .vrm-app-shell .vrm-main [data-geste="poser-num"] { min-height: 44px !important; }
 /* Compta : la ligne sous le chiffre est posée sur la carte sombre — ses liens en blanc (le bleu y tombait à 2:1). */
 :root:root body .vrm-app-shell .vrm-finance-page .vrm-compta-phrase a { color: #ffffff !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255,255,255,.4); }
 /* Ordinateur : le sélecteur de site dans la barre du haut prend la largeur de ses mots (rien de rogné). */
 @media (min-width: 768px) {
-  :root:root body .vrm-app-shell .vrm-filtre-site { width: auto !important; max-width: none !important; }
-  :root:root body .vrm-app-shell .vrm-filtre-site > button:not(#fu),
   :root:root body .vrm-app-shell .vrm-main .vrm-filtre-site > button:not(#fu)[aria-pressed] { flex: 0 0 auto !important; padding: 0 16px !important; overflow: visible !important; }
 }
 /* Statistiques au téléphone : moins d'air au-dessus des rubriques, le premier chiffre dans le premier tiers. */
@@ -274,4 +252,4 @@ html body .vrm-rangee-bord > .vrm-puce-transp { overflow: hidden !important; tex
    N° avec `var(--vrm-danger)` (styles-emballage.css, styles-fiche-paire.css) : sur
    CES éléments seulement, « danger » redevient le rouge du doublon. À retirer quand
    ces feuilles liront `--vrm-doublon` elles-mêmes (audit-rouge-doublon R4). */
-:root .vrm-emb-num.is-double, :root .vrm-emb-alerte.is-double, :root .vrm-emb-recap-num.is-double, :root .vrm-fp-num.is-double, :root .vrm-fp-double { --vrm-danger: var(--vrm-doublon); }
+:root .vrm-emb-alerte.is-double { --vrm-danger: var(--vrm-doublon); }

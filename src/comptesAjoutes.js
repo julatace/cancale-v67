@@ -191,6 +191,15 @@ export function listeComptes({ vus = {}, ajoutes = [], masques = null } = {}) {
       const deja = index.get(`${x.site}:id:${x.id}`);
       if (deja) { if (via) deja.via = deja.via || via; else deja.ajoute = true; deja.lien = deja.lien || x.lien; deja.at = deja.at || x.at; if (!deja.nom && x.pseudo) deja.nom = x.pseudo; continue; }
     }
+    // (11 déc., revue — « atelier_b » montré deux fois) Un compte que l'outil ne montre QUE par son pseudo, alors qu'un
+    // compte de la liste porte exactement ce pseudo sur le même site : sur Vinted un pseudo désigne un seul compte, on ne
+    // le liste pas une seconde fois. AFFICHAGE seulement : rien n'est relié ni recopié (ni `via`, ni achats) sur l'autre
+    // rangée ; deux rangées au même pseudo (ambigu) ⇒ on ne choisit pas, la rangée de l'outil reste.
+    if (via && x.id == null && x.pseudo) {
+      const p = String(x.pseudo).toLowerCase();
+      const memes = out.filter((r) => r.site === x.site && r.id != null && String(r.nom || '').toLowerCase() === p);
+      if (memes.length === 1) continue;
+    }
     const k = cleAjout(x);
     if (index.has(k)) { if (via && !index.get(k).via) index.get(k).via = via; continue; }
     const liste = vus[x.site];

@@ -37,6 +37,23 @@
   font-family: var(--vrm-police, inherit);
 }
 .vrm-fs:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: -2px; }
+/* (8 déc.) LA FORME D'UNE FEUILLE NE SE PREND PAS AILLEURS. Capture de Julien (iPhone, Argent à venir) : la feuille
+   rognée en OVALE, son contenu décalé hors de l'écran — une classe d'écran (`vrm-av`) était aussi celle de l'avatar rond
+   des Messages (rond à 50 %, `overflow: hidden`, `display: inline-grid; place-items: center`) ; les thèmes ne forçaient
+   que les coins du HAUT. Ce qui fait la feuille est donc tenu ici, au-dessus de toute règle d'écran : une colonne
+   (SheetShell et la Feuille native), jamais rognée ni masquée ; au téléphone, la feuille du bas a ses coins du bas
+   droits. `transform` n'est PAS tenu ici : il porte l'entrée et le geste (une animation perd contre !important).
+   Banc : scripts/bancs/feuille-intacte.cjs. */
+:root:root:root:root:root:root:root:root:root:root body :is(.vrm-fs, .n-feuille)[data-feuille] {
+  display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important;
+  justify-content: normal !important; align-items: normal !important;
+  overflow: visible !important; clip-path: none !important; -webkit-mask: none !important; mask: none !important;
+  scale: none !important; rotate: none !important; min-width: 0 !important;
+}
+:root:root:root:root:root:root:root:root:root:root body .vrm-fs[data-feuille] { box-sizing: border-box !important; flex: 0 1 auto !important; gap: 0 !important; }
+@media (max-width: 767.98px) {
+  :root:root:root:root:root:root:root:root:root:root body .vrm-fs[data-feuille] { border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+}
 /* La poignée : 36 × 5, prise au doigt sur 44 px (la zone déborde de 20 px
    au-dessus du bord : on attrape le haut de la feuille sans viser). */
 .vrm-fs-poignee-zone {

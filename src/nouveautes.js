@@ -15,6 +15,15 @@
 //   pour    'tous' · 'sneakers' · 'autre' (pas que des sneakers) · 'pro' (micro, société, marge) ·
 //           'proprietaire' (16 nov. : le propriétaire de l'installation SEUL — Julien ; pas su ⇒ caché) ;
 //   mode    'tous' · 'complet' (un écran que l'affichage Simple ne montre pas).
+//   sites   (7 déc., revue n° 46) OBLIGATOIRE dès le 2026-12-11 (SITES_DEPUIS) : les sites que la nouveauté concerne — ['tous'], ou
+//           parmi 'vinted' · 'leboncoin' · 'ebay' · 'vestiaire' · 'extension' (= Vinted, Leboncoin ou Vestiaire) ; un vendeur
+//           qui n'a AUCUN de ces sites ne la voit pas (ses plateformes pas sues ⇒ cachée, comme 'pro').
+//           Et sa TRADUCTION en/es/it/de (src/nouveautesLangues.js) : hors français, une nouveauté sans traduction ne se
+//           montre pas (jamais du français dans une autre langue) — audit-quoi-de-neuf l’exige dès SITES_DEPUIS.
+//   cible   (8 déc., facultatif) l'élément AJOUTÉ sur son écran, entouré quand on touche sa petite île en haut (App.jsx
+//           `IlesNouveauApp`, src/surbrillanceNouveaute.js) : des sélecteurs d'attributs `[data-…]` seulement, posés dans
+//           src/ (audit-quoi-de-neuf). Sans cible ⇒ AUCUNE île (seulement Paramètres → Quoi de neuf). La feuille « Nouveau »
+//           et sa carte d'explication sont REFUSÉES (Julien, 8 déc.) : ne jamais les remettre.
 //   titreArt, phraseArt  (26 nov.) la version « article » d'un titre / d'une phrase qui dit « paire »,
 //           montrée hors Sneakers (`pourSonMot`) — exigée par audit-vocabulaire-article (sauf `pour: 'sneakers'`).
 //
@@ -24,20 +33,171 @@
 
 // (20 nov., iphone-rapide) La clé vit dans src/nouveautesCle.js : la coque la lit au démarrage sans emporter la liste.
 export { CLE_NOUVEAUTES_VUES } from './nouveautesCle.js';
+import { TRADUCTIONS_NOUVEAUTES } from './nouveautesLangues.js';
+import { jourParis } from './dateParis.js';
 export const POUR = Object.freeze(['tous', 'sneakers', 'autre', 'pro', 'proprietaire']);
 export const MODES = Object.freeze(['tous', 'complet']);
 export const TITRE_MOTS_MAX = 8;
 export const PHRASE_MOTS_MAX = 12;
+// (7 déc., revue n° 46) Les sites qu'une nouveauté peut viser ; 'extension' sert Vinted, Leboncoin et Vestiaire.
+export const SITES = Object.freeze(['tous', 'vinted', 'leboncoin', 'ebay', 'vestiaire', 'extension']);
+// ⚠️ (11 déc., interface-oublies) La règle est entrée dans main le 11 déc. (reprise de #1848, écrite le 7 déc. pour le 6) : les
+// lignes du 6 au 10 déc. écrites entre-temps sans elle ne sont pas réécrites (sans `sites` = « tous » ; sans traduction = cachée
+// hors français, jamais du français dans une autre langue). Dès le 11 déc., chaque ligne a ses sites et ses quatre langues.
+export const SITES_DEPUIS = '2026-12-11';   // dès ce jour, `sites` et les quatre traductions sont exigés (audit-quoi-de-neuf)
+const SITES_EXTENSION = ['vinted', 'leboncoin', 'vestiaire'];
+// La carte et la feuille : les nouveautés des 7 derniers jours, 10 au plus (les plus récentes). Le reste vit dans
+// Paramètres → Aide → « Quoi de neuf » — un compte neuf ne traîne jamais « 109 nouveautés ».
+export const CARTE_JOURS = 7;
+export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
+  // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
+  { id: 'ile-retour', date: '2026-12-13', titre: 'Les pop-up en île reviennent', phrase: 'Fines, arrondies, aux couleurs de ton thème.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
+  { id: 'lbc-categories-chemin', date: '2026-12-13', titre: 'Leboncoin : la bonne catégorie, partout', phrase: 'Jouets, maison, high-tech : rubrique comprise.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
+  { id: 'sans-filigrane-numero', date: '2026-12-13', titre: 'Publiée sans filigrane : VRM propose un N°', phrase: 'Tu dis oui, ou tu choisis le tien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'tuto-boite-voix', date: '2026-12-13', titre: 'Relier ta boîte mail : un tuto avec voix', phrase: 'Une minute, animée et lue à voix haute, pour ta messagerie.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tuto-ouvrir]' },
+  // (12 déc., lbc-repub-seul) docs/passation/2026-12-12-lbc-repub-seul.md : republier sur Leboncoin sans Vinted (extension 5.640.0).
+  { id: 'lbc-repub-sans-vinted', date: '2026-12-12', titre: 'Republier sur Leboncoin, même sans Vinted', phrase: 'La copie vient de ton annonce Leboncoin, relue avant suppression.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'], cible: '[data-repub-lbc-porte]' },
+  // (12 déc., une-verite) docs/passation/2026-12-12-une-verite.md : un nom par écran, un verbe, un nombre partout.
+  { id: 'une-verite', date: '2026-12-12', titre: 'Un seul « Mes comptes », un seul nombre', phrase: '« Ajouter un compte » partout ; « Tout va bien ? » compte le reste.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., argent-ecrans) docs/passation/2026-12-12-argent-ecrans.md : la feuille Déclaration rangée, DAC7 court, mots simples.
+  { id: 'argent-ecrans', date: '2026-12-12', titre: 'Argent : Déclarer plus clair, DAC7 en bref', phrase: 'Des mots simples, la règle sous « Pourquoi ? ».', tab: 'argent_declarer', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., relier-simple) docs/passation/2026-12-12-relier-simple.md : une seule feuille « Relier », un toucher, « Annuler ».
+  { id: 'relier-simple', date: '2026-12-12', titre: 'Relier : une seule feuille, un toucher', phrase: 'Relié, suggestions, recherche ; « Annuler » défait le lien.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., ebay) docs/passation/2026-12-12-ebay.md : l'onglet eBay d'un vendeur pas relié dit ce qu'il apporte.
+  { id: 'ebay-pas-relie', date: '2026-12-12', titre: 'eBay : relier ton compte en un geste', phrase: 'Ce qu’eBay apporte ici, puis un seul bouton.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'], cible: '[data-ebe-relier-plein]' },
+  // (12 déc., pannes) docs/passation/2026-12-12-pannes.md : la base revient ⇒ VRM aussi, sans recharger ; session expirée dite.
+  { id: 'pannes-retour', date: '2026-12-12', titre: 'Après une panne, VRM revient seul', phrase: 'Plus besoin de recharger ; une session expirée se dit.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., stock-suite) docs/passation/2026-12-12-stock-suite.md : Stock plus rapide au téléphone, « 7 » / « B7 », « T37 », case en double.
+  { id: 'stock-plus-rapide', date: '2026-12-12', titre: 'Stock plus rapide avec beaucoup d’articles', phrase: 'La case en double s’ouvre d’elle-même ; « 7 » et « B7 » distingués.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., notifs-iphone — Julien : « comme quand je reçois un message ») docs/passation/2026-12-12-notifs-iphone.md : plus de robot.
+  { id: 'notifs-iphone', date: '2026-12-12', titre: 'Les pop-up comme les notifications d’iPhone', phrase: 'Icône VRM, un titre, une ligne ; elles partent seules.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., annonces) docs/passation/2026-12-12-annonces.md : « Nouvel article » en tête du « ⋯ », un seul nom, Brouillons vide a son geste.
+  { id: 'nouvel-article-un-nom', date: '2026-12-12', titre: '« Nouvel article » en tête du menu', phrase: 'Un seul nom, deux touchers, même depuis Brouillons vide.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-eg-publier]' },
+  // (12 déc., messages) docs/passation/2026-12-12-messages.md : tes messages se lisent en clair au téléphone ; mêmes filtres partout.
+  { id: 'messages-lisibles-12dec', date: '2026-12-12', titre: 'Messages : tes réponses se lisent', phrase: 'Mêmes filtres au téléphone et à l’ordinateur.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., mode-clair) docs/passation/2026-12-12-mode-clair.md : en apparence Claire, les gris pâles se lisent.
+  { id: 'mode-clair-lisible', date: '2026-12-12', titre: 'Apparence Claire : tout se lit', phrase: 'Les aides des champs et les compteurs gris sont plus nets.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., stock) docs/passation/2026-12-12-stock.md : recherche du Stock sans limite cachée, doublon dit, silhouettes selon ce qu'il vend.
+  { id: 'stock-recherche-entiere', date: '2026-12-12', titre: 'Stock : chaque résultat de recherche se rejoint', phrase: 'Le nombre est dit, un N° en double se voit.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., leboncoin) docs/passation/2026-12-12-leboncoin.md : un vendeur Leboncoin seul voit sa vente dans Ventes, avec son prix et sa date.
+  { id: 'leboncoin-ventes-seul', date: '2026-12-12', titre: 'Leboncoin : tes ventes bien dans Ventes', phrase: 'Prix et date de vente sur chaque ligne.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
+  // (12 déc., vestiaire) docs/passation/2026-12-12-vestiaire.md : le compte Vestiaire sous son pseudo, la fiche d'un article en modération complète, ses messages dans la case.
+  { id: 'vestiaire-fiche-compte', date: '2026-12-12', titre: 'Vestiaire : ton pseudo, des fiches complètes', phrase: 'Les messages Vestiaire comptent dans Aujourd’hui.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  // (12 déc., colis) docs/passation/2026-12-12-colis.md : « Choisir ce qui part » dit la date limite juste (estimée = « vers le … »).
+  { id: 'lot-date-limite-juste', date: '2026-12-12', titre: 'Bordereaux : la date limite dite juste', phrase: 'Une date estimée se dit « vers le … ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., dates-versement) docs/passation/2026-12-12-dates-versement.md : « Ventes à dater » dit quand l'extension lit.
+  // (12 déc., vc-favoris-comme-vinted) docs/passation/2026-12-12-vc-favoris-comme-vinted.md : Vestiaire comme Vinted, brouillon qui attend.
+  { id: 'republier-brouillon-attente', date: '2026-12-12', titre: 'Republier : l’heure de mise en ligne dite', phrase: 'Brouillon prêt : l’écran reste et dit l’heure.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'favoris-vestiaire-fenetre', date: '2026-12-12', titre: 'J’aime Vestiaire : la fenêtre de Vinted', phrase: 'Chaque message se suit en direct, photo comprise.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  { id: 'dates-versement-en-cours', date: '2026-12-12', titre: 'Ventes à dater : la lecture se voit', phrase: 'Déclarer dit « Lecture en cours » quand l’extension date tes ventes.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-arg-v4-adater-encours]' },
+  // (12 déc., ext. 5.633 `panneausimple`) docs/passation/2026-12-12-panneau-simple.md : 5 onglets, automatisations en 4 groupes, une connexion.
+  { id: 'panneau-simple', date: '2026-12-12', titre: 'Extension : un panneau plus simple', phrase: 'Cinq onglets ; les automatisations en quatre groupes dans Paramètres.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (12 déc., republier-clair) docs/passation/2026-12-12-republier-clair.md : le bouton Republier ne reste plus gris, la photo modifiée se voit.
+  { id: 'republier-clair', date: '2026-12-12', titre: 'Republier : la photo publiée se voit', phrase: 'Un bouton qui dit pourquoi, une carte claire.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (12 déc., apercu-net) docs/passation/2026-12-12-apercu-net.md : le mode stream se voit au téléphone ; l'aperçu flouté le dit.
+  // (12 déc., premier-contact — Julien : « qu'on puisse se comprendre sans m'appeler ») docs/passation/2026-12-12-premier-contact.md.
+  { id: 'premier-contact', date: '2026-12-12', titre: 'Un bouton : Ajouter l’extension', phrase: 'Plus de pas à pas ; écrans vides plus clairs.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'stream-pastille-apercu', date: '2026-12-12', titre: 'Mode stream : une pastille pour l’arrêter', phrase: 'L’aperçu des bordereaux flouté le dit, « Montrer » le rend net.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., studio-ouverture) docs/passation/2026-12-12-studio-ouverture.md : Menu → Photos ouvre le studio (viseur), comme le « + ».
+  { id: 'studio-menu-photos', date: '2026-12-12', titre: 'Menu → Photos ouvre le studio', phrase: 'Le viseur en deux touchers, au téléphone aussi.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., vestiaire-finitions) docs/passation/2026-12-11-vestiaire-finitions.md : pilules, sources, bandeau, Annulées.
+  { id: 'vestiaire-finitions', date: '2026-12-11', titre: 'Achats et Ventes : plus rien de coupé', phrase: 'Un seul montant par vente, le pied des messages visible.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., ext. 5.619 `kopsbilan`) docs/passation/2026-12-11-robot-relie.md : Kops dit tout ce qu'il capte ; « Kops · achats ».
+  { id: 'kops-achats', date: '2026-12-11', titre: 'Kops : tout ce qui est capté', phrase: 'Le robot dit ce qu’il ajoute ; Mes comptes groupe les comptes Kops.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (11 déc., ext. 5.619 `robotrelie`) docs/passation/2026-12-11-robot-relie.md : plus de faux « Pas relié » ; ventes et bordereaux dits avec le N°.
+  { id: 'robot-relie', date: '2026-12-11', titre: 'Le robot dit ce qu’il envoie', phrase: '« Vente lue · N° 234 », « Bordereau envoyé à VRM », sur chaque site.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » relié à SA vente par identité — docs/passation/2026-12-11-colis-deduits.md
+  { id: 'colis-recu-acheteur', date: '2026-12-11', titre: 'Colis reçu par l’acheteur : VRM le sait', phrase: 'L’e-mail de Vinted sort la vente de « À envoyer ».', tab: 'colis', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (11 déc., extension-autonome, ext. 5.613) configuration distante signée ; une lecture en panne répétée est dite une fois.
+  { id: 'extension-autonome-11dec', date: '2026-12-11', titre: 'Extension : elle suit Vinted seule', phrase: 'Une adresse changée par Vinted est dite et notée.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (11 déc., urgence-ventes) statuts Vinted lus en toute langue ; une liste des ventes ancienne est dite, jamais montrée à jour.
+  { id: 'urgence-ventes-11dec', date: '2026-12-11', titre: 'Ventes : une liste ancienne est dite', phrase: '« compte · ventes lues le … » : touche pour les relire.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (11 déc., ext. 5.599 `retourrassurant`) docs/passation/2026-12-11-echecs-rassurants.md : chaque action dit son issue, l'état RÉEL relu.
+  { id: 'retour-rassurant', date: '2026-12-11', titre: 'Action ratée : VRM dit ce qui reste', phrase: 'Le robot relit ton annonce et propose Réessayer ou Reprendre.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (11 déc., decisions-expliquees — Julien : « on doit pouvoir comprendre les décisions de l'application ») src/decisions/.
+  { id: 'vrm-a-decide', date: '2026-12-11', titre: 'VRM dit ce qu’il a décidé seul', phrase: 'Colis partis, annonces retirées ailleurs, N° changés : une fois, avec la preuve.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., ventes-vide) docs/passation/2026-12-11-ventes-vide.md : un seul vide, pas de bouton gris, « au moins » quand un site manque.
+  { id: 'ventes-vide', date: '2026-12-11', titre: 'Ventes : « au moins » quand un site manque', phrase: 'Un seul « Rien à envoyer », plus de bouton gris inutile.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., vestiaire-egalite, ext. 5.610.0) docs/passation/2026-12-11-vestiaire-egalite.md : Vestiaire comme Vinted.
+  { id: 'vestiaire-egalite', date: '2026-12-11', titre: 'Vestiaire : le N° et l’acheteur', phrase: 'Plaque N°, N° du filigrane, photo de l’acheteur.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vestiaire', 'extension'] },
+  // (11 déc., vestiaire-tout — Julien : « absolument tout voir ») docs/passation/2026-12-11-vestiaire-tout.md : le compte Vestiaire en entier.
+  { id: 'vestiaire-tout', date: '2026-12-11', titre: 'Vestiaire : ton compte en entier', phrase: 'Pseudo, photo, infos, messages, offres, ventes et achats.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  // (11 déc., choisir-bordereaux — Julien, iPhone) un rond par vente d'« À envoyer » ; bordereaux relus au retour sur l'app.
+  { id: 'choisir-bordereaux', date: '2026-12-11', titre: 'Choisis les bordereaux à imprimer', phrase: 'Un rond par vente ; un bordereau reçu apparaît au retour.', tab: 'cat_ventes', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-vn-choix]' },
+  // (11 déc., stock-400-v4, reprise de #1866) « imagine une personne qui a 400 articles » — scripts/bancs/stock-400.cjs
+  // (11 déc., coherence-donnees — Julien : « on ne doit jamais afficher une donnée fausse ») Garde src/coherence/.
+  { id: 'coherence-donnees', date: '2026-12-11', titre: 'Les données douteuses sont dites « à vérifier »', phrase: 'Ventes anglaises « completed » comptées dans le reçu.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'stock-400-v4', date: '2026-12-11', titre: 'Stock : un N° en double cerclé de rouge', phrase: 'La loupe dit combien d’articles elle trouve et les montre tous.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., factures-pro-11dec — Julien : « Tout doit être en automatique ») La facture Pro part dès l'e-mail de vente signé.
-  { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous' },
+  // (11 déc., extension-oublies — report de #1666) docs/passation/2026-12-11-extension-oublies.md : la marque de la photo de l'e-mail relie la vente à son N°.
+  { id: 'vente-email-marque', date: '2026-12-11', titre: 'Vente par e-mail : le N° retrouvé', phrase: 'La photo marquée de l’e-mail relie la vente à son dossier.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
+  { id: 'ebay-apres-vente', date: '2026-12-11', titre: 'eBay : retours et litiges dans Ce matin', phrase: 'La date lue chez eBay ; vendue ailleurs, retirée d’un toucher.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (11 déc., article-pas-paire — Julien : « Et dit article pas paires. ») un seul mot pour tout ce qu'il vend.
+  { id: 'article-pas-paire', date: '2026-12-11', titre: 'VRM dit « article » partout', phrase: 'Un même mot pour tout ce que tu vends, sur chaque écran.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., entete-fixe — Julien : le bandeau « Annonces » ne bouge pas quand on glisse) docs/passation/2026-12-11-entete-fixe.md.
+  { id: 'entete-fixe', date: '2026-12-11', titre: 'Le titre reste en place quand tu glisses', phrase: 'Plus d’élastique sous le bandeau du haut, sur chaque écran.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., favoris-envoi-revenu, ext. 5.602.0) Julien : « j'ai plus du tout les messages aux favoris » — la raison et le geste étaient SOUS 176 favoris lus.
+  { id: 'favoris-raison-en-haut', date: '2026-12-11', titre: 'Favoris : la raison et le geste en haut', phrase: 'Personne à qui écrire ? Les chiffres et un bouton d’abord.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (11 déc., vestiaire-a-expedier — Julien) docs/passation/2026-12-11-vestiaire-a-expedier.md : la vente « à envoyer » lue sur « Mes ventes ».
+  { id: 'vestiaire-a-envoyer', date: '2026-12-11', titre: 'Ventes Vestiaire à envoyer, avec leur bordereau', phrase: 'Photo, N°, prix et bordereau imprimable, comme une vente Vinted.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
+  // (11 déc., studio-photo-11dec, ext. 5.603.0 marquetoutes) docs/passation/2026-12-11-studio-photo.md : le studio ne fait que les photos ;
+  // « Enregistrer » pose le filigrane (animé) et range UN dossier ; « Publier » part d'un dossier choisi ; chaque photo filigranée = son article.
+  { id: 'studio-photo', date: '2026-12-11', titre: 'Nouveau studio photo : viseur, dossier, filigrane', phrase: 'Enregistrer range un dossier ; chaque photo retrouve son article.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
-  { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'numeros-sans-suggestion', date: '2026-12-11', titre: 'Plus de « N° à écrire »', phrase: 'VRM numérote seul ; le N° s’affiche sur l’article.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».
+  { id: 'benefice-par-compte', date: '2026-12-11', titre: 'Le bénéfice de chaque compte, près des sites', phrase: 'Argent montre ce que rapporte chaque compte Vinted, couverture comprise.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'factures-pro-email', date: '2026-12-11', titre: 'Factures Pro envoyées dès l’e-mail de vente', phrase: 'Automatique ou « Me demander », compte par compte.', tab: 'invoices', pour: 'pro', mode: 'tous', sites: ['tous'] },
+  // (11 déc., ebay-incroyable — Julien : « prendre les photos que j'ai prises dans l'application ») le formulaire eBay propose d'abord ses photos VRM.
+  // (11 déc. nuit, ebay-incroyable — Julien : « l'onglet eBay est nul et incompréhensible ») docs/passation/2026-12-11-ebay-incroyable.md §8.
+  { id: 'ebay-accueil', date: '2026-12-11', titre: 'eBay : tout se comprend d’un coup', phrase: 'Ce qui est en ligne, ce qu’il faut faire, Publier.', tab: 'ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'ebay-photos-vrm', date: '2026-12-11', titre: 'eBay : tes photos VRM d’abord', phrase: 'Les photos préparées de l’article sont déjà choisies.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (11 déc., robot-conseiller — Julien : « fais un robot qui conseille », « Oui sur toute l'app ») docs/passation/2026-12-11-robot-conseiller.md.
+  // (11 déc., ebay-publier) docs/passation/2026-12-11-ebay-publier.md : livraison choisie, récapitulatif avant « Publier », publication auto relue.
+  { id: 'ebay-publier-recap', date: '2026-12-11', titre: 'eBay : livraison choisie, tout revu avant publier', phrase: 'L’acheteur voit tes modes de livraison ; rien ne part incomplet.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (11 déc., ebay-tout-dans-vrm) docs/passation/2026-12-11-ebay-tout-dans-vrm.md : objet non reçu, retour reçu, annulation.
+  { id: 'ebay-tout-dans-vrm', date: '2026-12-11', titre: 'eBay : réclamations et annulations sans ouvrir eBay', phrase: 'Envoie le suivi, rembourse, annule : relu chez eBay.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
+  // (11 déc., confiance-argent) docs/passation/2026-12-11-confiance-argent.md : bénéfice par compte à côté de « Par site ».
+  // (11 déc., accueil-vendeurs) docs/passation/2026-12-11-accueil-vendeurs.md : importer en copier-coller, parcours écarté pour de bon.
+  { id: 'accueil-vendeurs', date: '2026-12-11', titre: 'Importer ton stock en copier-coller', phrase: 'Colle les lignes de ton tableur ; aperçu, puis Annuler en un toucher.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., recherche-historique — Julien : « fais tout ce que tu as dit ») acheteurs dans la loupe, vente Vestiaire dans la frise,
+  // gestes en série du Stock, issue par article.
+  { id: 'recherche-historique', date: '2026-12-11', titre: 'Cocher plusieurs articles du Stock, un geste', phrase: 'La loupe trouve un acheteur ; chaque article dit son résultat.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'robot-conseiller', date: '2026-12-11', titre: 'Le petit robot te conseille', phrase: 'En tête de chaque écran : le geste qui presse, puis les autres.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
+  { id: 'imprimer-retiree', date: '2026-12-11', titre: 'Imprimer marche, « vendue sur » sans ambiguïté', phrase: 'Le bouton Imprimer se touche ; la feuille dit où c’est vendu.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., interface-oublies — reprise partielle de #1864) L'écran d'ouverture : le mot VRM en vecteur, et le pourcentage
+  // de la barre (ses vrais jalons, écrit en CSS : aucun octet de JS). Squelette et copie instantanée inchangés.
+  { id: 'ouverture-pourcentage', date: '2026-12-11', titre: 'L’ouverture : le mot VRM et un pourcentage', phrase: 'La barre dit où en est le chargement, sans attendre plus.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (3 déc., lot icones-minimales, #1692 — entré dans main le 11 déc., interface-oublies) Une seule famille d'icônes (grille 24,
+  // trait 1,5, tracés Lucide), le mot VRM net en vecteur, marques des sites sobres (une encre, plus d'orange).
+  { id: 'icones-minimales', date: '2026-12-11', titre: 'Des icônes plus nettes, partout', phrase: 'Une seule famille au trait fin, et le logo VRM net.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (8 déc., Julien : « quand on clique sur le pop-up ça nous redirige […] sur l'info qu'il dit ; ce qui a été ajouté entouré en
+  //  surbrillance ») docs/passation/2026-12-08-nouveautes-surbrillance.md — entré dans main le 11 déc. (interface-oublies, #1871).
+  { id: 'nouveautes-surbrillance', date: '2026-12-11', titre: 'Les nouveautés arrivent en haut', phrase: 'Touche-la : son écran s’ouvre, l’ajout entouré.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (11 déc., favoris-envoi-revenu, ext. 5.602.0) Julien : « j'ai plus du tout les messages aux favoris » — la raison et le geste étaient SOUS 176 favoris lus.
+  // (11 déc., vestiaire-a-expedier — Julien) docs/passation/2026-12-11-vestiaire-a-expedier.md : la vente « à envoyer » lue sur « Mes ventes ».
   // (11 déc., bugs-ordi, décisions de Julien) docs/passation/2026-12-10-bugs-ordinateur.md : un seul modèle de haut d'écran.
-  { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  { id: 'tete-un-modele', date: '2026-12-11', titre: 'La cloche à côté du titre, partout', phrase: 'Plus de bande vide en haut ; Argent a une seule navigation.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (11 déc., ebay-onglet) eBay relié en v4 : lectures, argent, dernières ventes ; une vente eBay vue à l'instant masque ailleurs.
-  { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (10 déc., chargement-rapide — Julien : « tu cherches seulement les informations qu'on voit ») src/lecturesEcran.js.
+  // (11 déc., studio-photo-11dec, ext. 5.603.0 marquetoutes) docs/passation/2026-12-11-studio-photo.md : le studio ne fait que les photos ;
+  // « Enregistrer » pose le filigrane (animé) et range UN dossier ; « Publier » part d'un dossier choisi ; chaque photo filigranée = son article.
+  // (11 déc., extension-oublies — report de #1666) docs/passation/2026-12-11-extension-oublies.md : la marque de la photo de l'e-mail relie la vente à son N°.
+  // (11 déc., ebay-apres-vente) docs/passation/2026-12-11-ebay-apres-vente.md : retours, litiges, vendues ailleurs, argent par vente.
+  // (11 déc., article-pas-paire — Julien : « Et dit article pas paires. ») un seul mot pour tout ce qu'il vend.
+  // (11 déc., imprimer-retiree — Julien sur iPhone) l'impression ne passe plus sous la pastille ; « Retirée partout » se lit juste.
+  { id: 'ebay-relie-v4', date: '2026-12-11', titre: 'eBay relié : lectures et argent en rangées', phrase: 'Une vente eBay sue à l’instant se retire ailleurs.', tab: 'plat_ebay', pour: 'tous', mode: 'tous', sites: ['ebay'] },
+  { id: 'chargement-ecran-dabord', date: '2026-12-10', titre: 'L’écran ouvert se charge en premier', phrase: 'Le reste se lit ensuite, sans ralentir ce que tu regardes.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (10 déc., v4-suite) Stock à l'ordinateur : la case choisie pleine, « Aucun meuble » centré.
+  { id: 'stock-ordi-v4', date: '2026-12-10', titre: 'Stock à l’ordinateur plus net', phrase: 'La case choisie se voit, l’écran vide est centré.', tab: 'garage', pour: 'tous', mode: 'tous' },
+  // (10 déc., chargement-rapide — Julien : « tu cherches seulement les informations qu'on voit ») src/lecturesEcran.js.
   // (10 déc., bugs iPhone — Julien : « fais tout ») chaque vente dans une case, prix à deux décimales, états vides v4.
   { id: 'iphone-finitions-10dec', date: '2026-12-10', titre: 'Ventes : chaque vente comptée, prix au centime', phrase: 'Toutes les ventes en rangées claires ; les prix toujours écrits « 28,00 € ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (10 déc. soir, Julien : « une connexion absolument parfaite dans l'application VRM pour eBay ») Sans extension, minimaliste.
@@ -142,10 +302,18 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'ebay-lot-boite-defauts', date: '2026-12-09', titre: 'eBay : lots, boîte et défauts bien affichés', phrase: 'Plusieurs articles en une annonce ; défauts en tête, photo comprise.', tab: 'ebay_annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., atelier-publier, ext. 5.589 vintedfile) Julien : « publier sur les 3 sites d'un seul bouton depuis l'atelier ».
   { id: 'atelier-publier', date: '2026-12-09', titre: 'Publier sur plusieurs sites d’un bouton', phrase: 'Depuis l’atelier : « En ligne » seulement quand l’annonce est vue.', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  // (9 déc., envois-qr — Julien : « Ok pour les envois sans impression ») le QR de dépôt Leboncoin, hors du lot à imprimer.
+  { id: 'envois-qr', date: '2026-12-09', titre: 'Envoi au QR : rien à imprimer', phrase: 'Le QR Leboncoin en grand au dépôt, même hors ligne.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (9 déc., litige-assistant) Julien : « la date limite, les preuves, et pas à pas jusqu'à la remise en stock ».
   { id: 'litige-assistant', date: '2026-12-09', titre: 'Litige ou retour : l’assistant pas à pas', phrase: 'Date limite, preuves rassemblées, puis retour en stock sous son N°.', tab: 'litiges', pour: 'tous', mode: 'tous' },
   // (9 déc., lot ebay-chiffres) eBay → Chiffres : où vendre au même prix, ce qui part vite, le relevé du mois.
   { id: 'ebay-chiffres', date: '2026-12-09', titre: 'eBay : où vendre, ce qui part vite', phrase: 'Et le relevé du mois, identique à Argent, en CSV ou PDF.', tab: 'plat_ebay', pour: 'tous', mode: 'tous' },
+  // (9 déc., lot thermique-imprimante — Julien : « fais bien les bordereaux pour les imprimantes thermiques, regarde comment font les autres »)
+  { id: 'thermique-imprimante', date: '2026-12-09', titre: 'Imprimante thermique : réglée une fois, page test', phrase: 'Papier, échelle, marges ; 203 ou 300 dpi ; images vers l’app.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (9 déc., ebay-fiche-texte) Titre eBay au maximum, pointures converties par table de marque, réponses de la paire.
+  { id: 'ebay-fiche-texte', date: '2026-12-09', titre: 'eBay : titres au maximum, pointures exactes', phrase: 'Titre complet, US/UK par table de marque, réponses en un toucher.', tab: 'plat_ebay', pour: 'sneakers', mode: 'tous' },
+  // (9 déc., ebay-europe) Vendre sur eBay.de/.it/.es (même prix, euros), soldes au plancher, authenticité garantie lue chez eBay.
+  { id: 'ebay-europe', date: '2026-12-09', titre: 'eBay : vendre en Europe, soldes, authenticité', phrase: 'Allemagne, Italie, Espagne au même prix ; soldes jamais sous ton plancher.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (9 déc., Julien : « Parfait applique à toute l'app ») le design v4 : sombre, aéré, un seul bouton blanc par écran.
   { id: 'design-v4', date: '2026-12-09', titre: 'Nouveau design, plus sobre et aéré', phrase: 'Un bouton blanc, des graphiques à toucher.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (9 déc., v4) Messages, une conversation, Favoris, E-mails et Retours au dessin des maquettes v4 (téléphone).
@@ -179,15 +347,27 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'onglets-v3', date: '2026-12-08', titre: 'Les onglets prennent le dessin validé', phrase: 'Pilules à contour, barre du haut nette, rien ne bouge.', tab: 'journee', pour: 'tous', mode: 'tous' },
   // (8 déc., Julien : « le moins de phrases possible », « que des boutons sinon ») Les consignes deviennent des boutons.
   { id: 'moins-de-phrases', date: '2026-12-08', titre: 'Moins de phrases, plus de boutons', phrase: 'Les explications sont sous « Pourquoi ? ».', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (8 déc., Julien : « j'en peux plus d'avoir une paire marquée à envoyer alors que j'ai reçu l'argent ») `douteEnvoi`.
+  { id: 'envoi-a-verifier', date: '2026-12-08', titre: 'Plus de vente payée « à envoyer »', phrase: 'Limite passée sans relecture Vinted : « À vérifier », hors du compte.', tab: 'cat_ventes', pour: 'tous', mode: 'tous' },
+  // (8 déc., relier-colonnes — « c'est marqué relié alors que non ») la carte choisie dit l'état de l'ACHAT seul.
+  { id: 'relier-etat-achat', date: '2026-12-08', titre: 'Relier : « relié » veut dire achat relié', phrase: 'Sans achat relié, la carte dit « Pas d’achat relié ».', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., relier-colonnes — « faut juste des colonnes plus petites », « avoir les deux c'est bien ») historique-interface-stock.md.
+  { id: 'relier-colonnes', date: '2026-12-08', titre: 'Relier : deux colonnes plus petites', phrase: 'Une pilule par colonne, le clavier ne cache plus rien.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  // (8 déc., capture iPhone de Julien) « Argent à venir » rognée en ovale : la feuille garde sa forme (banc feuille-intacte).
+  { id: 'feuille-argent-intacte', date: '2026-12-08', titre: 'Argent à venir : la feuille reste droite', phrase: 'Plus rognée ni décalée : chaque ligne tient dans l’écran.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (8 déc., ext. 5.582 `modelestirage` — Julien : « je veux que les messages soient mieux personnalisables ») Messages → Favoris → Messages.
-  { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'favoris-modeles', date: '2026-12-08', titre: 'Favoris : plusieurs messages, au hasard', phrase: 'Boutons pour insérer pseudo, article, prix… et aperçu réel.', tab: 'favoris', pour: 'tous', mode: 'tous', cible: '[data-fpm-ouvrir]' },
   // (8 déc., ext. 5.579 panneaulibre / nouveauxpanneau / arretferme) Julien : « ne bloque pas aussi l'extension »,
   //  « les nouvelles infos qu'elle capte en surbrillance », « je mets arrêter, l'onglet ne part pas ».
   { id: 'ext-579-panneau-libre', date: '2026-12-08', titre: 'Extension : le nouveau en surbrillance', phrase: 'Panneau libre pendant une tâche ; Arrêter ferme l’onglet de travail.', tab: 'adistance', pour: 'tous', mode: 'tous' },
+  // (8 déc., capture iPhone de Julien : « c'est pas ouf ») Le scanner : caméra plein écran, une fenêtre = la zone lue.
+  { id: 'scanner-plein-ecran', date: '2026-12-08', titre: 'Scanner plein écran, plus net', phrase: 'La caméra bord à bord, une fenêtre pour le code.', tab: 'colis', pour: 'tous', mode: 'tous' },
   // (8 déc., « elle doit juste capter tout le site ») docs/passation/2026-12-08-kops-copieur.md
-  { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
+  { id: 'kops-copieur', date: '2026-12-08', titre: 'VRM Kops copie tout Kops', phrase: 'Ouvre tes pages Kops, « Tout copier », puis envoie le fichier.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', cible: '[data-kops-petite]' },
   // (7 déc., capture iPhone de Julien) Ventes « À envoyer » : une vente expédiée (détail relu) sort ; glisser net ; « N° à poser ».
-  { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'ventes-envoyer-juste', date: '2026-12-07', titre: 'À envoyer : expédiées sorties, glisser net', phrase: 'Une vente partie sort ; sans N°, la rangée le dit.', tab: 'ventes', pour: 'tous', mode: 'tous', cible: '[data-colis-onglet-choix="envoyer"], [data-colis-onglet-choix="envoyes"]' },
+  // (7 déc., reprise de #1685, lot photos-parcours) docs/passation/2026-12-03-photos-parcours.md : cinq étapes par article, aperçu.
+  { id: 'photos-parcours', date: '2026-12-07', titre: 'Articles en attente : étapes et aperçu', phrase: 'Photos, N°, infos, achat, publier : on voit où on en est.', tab: 'annonces', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « les portants sont mal représentés ») Une tringle, des cintres, chaque article pendu avec SON N°.
   { id: 'stock-portants', date: '2026-12-07', titre: 'Stock : les portants ont leurs cintres', phrase: 'Chaque article pendu avec son N°, les places libres visibles.', tab: 'garage', pour: 'tous', mode: 'tous' },
   // (7 déc., Julien : « Pour les codes de retrait, tri quand même, par point de relais s'il te plaît et par transporteur »).
@@ -218,57 +398,76 @@ export const NOUVEAUTES = Object.freeze([
   // (7 déc., revue textes/boutons) docs/passation/historique-interface-stock.md : l'offre aux J'aime Vestiaire demande d'abord
   // (prix, nombre de personnes) ; feuilles, rappels, synchronisation, Leboncoin, alertes dans la langue affichée.
   { id: 'revue-textes-boutons', date: '2026-12-07', titre: 'Offre aux J’aime : confirmée avant envoi', phrase: 'Le prix et le nombre de personnes, avant que rien ne parte.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
+  // (7 déc., fix-mails-cycle) historique-compta-urssaf-abonnement.md : conseils par e-mail pour tout compte, pages et liens
+  // dans ta langue, « sites de vente » plutôt que Vinted seul, factures Pro en pause si l'abonnement est coupé.
+  { id: 'mails-cycle-justes', date: '2026-12-07', titre: 'E-mails de VRM : justes et dans ta langue', phrase: 'Conseils réglables par tous, factures et liens plus clairs.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (7 déc., lot notifs-serveur) Rappels colis justes et dans ta langue, pannes à part, paire vendue encore en ligne la nuit.
+  { id: 'notifs-serveur-justes', date: '2026-12-07', titre: 'Notifications plus justes, dans ta langue', phrase: 'Colis, retraits et pannes : au bon moment, une seule fois.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
   // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
-  { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous' },
   // (7 déc., Administration lot 3, Julien : « je veux absolument tout ») api/_lib/admin-tableau.js + src/composants/AdminActivite.jsx
   // + le résumé et la recherche d'AdminComptes : activité, garde de l'extension, santé, départs, communauté, quotas — propriétaire seul.
   { id: 'admin-tout', date: '2026-12-07', titre: 'Administration : tout ce qui se passe', phrase: 'Ventes, rétention, extensions, captchas, incidents et recherche des comptes.', tab: 'settings', pour: 'proprietaire', mode: 'tous' },
-  // (1er déc., compte-tout-supprimer) docs/passation/2026-12-01-compte-tout-supprimer.md : un compte Vinted effacé en entier, N° et compta gardés.
-  { id: 'compte-tout-supprimer', date: '2026-12-07', titre: 'Tout supprimer pour un compte Vinted', phrase: 'Deux étapes, une copie avant ; tes N° et ta compta restent.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous' },
-  // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
-  // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
   // (7 déc., ext. 5.566.0) docs/passation/historique-vinted-extension.md : notifications d'offre bloquée et d'agent une fois,
   // dans sa langue, au nom du compte ; île « VRM a capté » traduite ; pastille de vérification seulement pendant une action.
   { id: 'extension-notifs-5566', date: '2026-12-07', titre: 'Notifications de l’extension : une fois, plus claires', phrase: 'Le compte, l’article et quoi régler, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
-  { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.568, Julien 18:34 : « Pause Vinted 403 » au 1er favori, « ça ouvre des onglets ») les favoris partent comme
   // l'outil observé : un seul onglet vinted.fr (le sien, aucun ouvert), la même suite de requêtes, le refus de Vinted noté pour en prouver la cause.
   { id: 'favoris-un-onglet-5568', date: '2026-12-07', titre: 'Favoris : un seul onglet de travail', phrase: 'Extension 5.568.0 : plus d’onglet en trop.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  // (7 déc., lot fix-popups-app, revue nos 46-61) Les fenêtres et messages : l'offre jugée comme l'extension (« Confirmer N € »
+  // si elle refuse), « C'est écrit » retenu à l'impression, refus des favoris pilotés dits, plus d'anglais du navigateur ou de
+  // pdf-lib, bandeaux et « Quoi de neuf » dans ta langue, filtrés par tes sites, 10 au plus.
+  { id: 'fenetres-claires', date: '2026-12-07', titre: 'Offres et impressions : des fenêtres plus claires', phrase: 'Une offre confirmée part ; « C’est écrit » n’est plus redemandé.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (7 déc., accueil-parfait) docs/passation/2026-12-07-accueil-parfait.md : erreurs de connexion jamais en anglais brut, page du
+  // nouveau mot de passe dans la langue de l'e-mail, paiement Stripe dans la langue de VRM, accueil à l'ardoise.
+  { id: 'accueil-parfait', date: '2026-12-07', titre: 'Connexion et mot de passe dans ta langue', phrase: 'Erreurs claires, lien expiré expliqué, paiement traduit.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (1er déc., compte-tout-supprimer) docs/passation/2026-12-01-compte-tout-supprimer.md : un compte Vinted effacé en entier, N° et compta gardés.
+  { id: 'compte-tout-supprimer', date: '2026-12-07', titre: 'Tout supprimer pour un compte Vinted', phrase: 'Deux étapes, une copie avant ; tes N° et ta compta restent.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (7 déc., fix-premiere-connexion) La première connexion d'un navigateur ne gardait rien de l'écran de connexion : langue, prénom,
   // code parrain repartaient ; l'e-mail de confirmation suit la langue affichée ; erreurs et écran du code traduits.
-  { id: 'premiere-connexion-langue', date: '2026-12-07', titre: 'Inscription : ta langue et ton prénom restent', phrase: 'Le lien parrain aussi ; erreurs de connexion traduites.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'premiere-connexion-langue', date: '2026-12-07', titre: 'Inscription : ta langue et ton prénom restent', phrase: 'Le lien parrain aussi ; erreurs de connexion traduites.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (7 déc., reprise de #1679, lot emails-premium) docs/passation/2026-12-03-emails-premium.md : la sorte en badge, le n° de suivi en évidence.
-  { id: 'emails-premium', date: '2026-12-07', titre: 'E-mails : la sorte et le n° visibles', phrase: 'Un badge par sorte, le n° de suivi en évidence.', tab: 'emails', pour: 'tous', mode: 'tous' },
+  { id: 'emails-premium', date: '2026-12-07', titre: 'E-mails : la sorte et le n° visibles', phrase: 'Un badge par sorte, le n° de suivi en évidence.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (7 déc., ext. 5.564) 17 défauts de la revue : republication (quota, plafond, « fait » sur un échec, arrêt avant le clic),
+  // favoris (registre, relance, jeton), ventes (bordereau d'une vente revenue, annonce fermée ≠ vendue), panneau traduit.
+  { id: 'extension-revue-5564', date: '2026-12-07', titre: 'Extension 5.564.0 : dix-sept corrections', phrase: 'Republier, favoris et panneau plus sûrs, dans ta langue.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (7 déc., reprise de #1241, lot partage-aidant) docs/passation/2026-11-17-partage-aidant.md
+  { id: 'partage-aidant', date: '2026-12-07', titre: 'Partage ton stock avec un aidant', phrase: 'Un lien lecture seule, 24 h ou 7 jours, sans aucun prix.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  // (7 déc., reprise de #1233, satisfaction-clients) docs/passation/2026-11-16-satisfaction-clients.md
+  { id: 'signalement-etats', date: '2026-12-07', titre: 'Tes signalements : reçu, en cours, corrigé', phrase: 'Une notification quand ton problème est corrigé.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'semaine-temps', date: '2026-12-07', titre: 'Ma semaine : argent à venir et temps gagné', phrase: 'Le temps gagné est une estimation sur tes ventes.', tab: 'journee', pour: 'tous', mode: 'tous' },
+  // (7 déc., reprise de #1231, lot aide-decision) docs/passation/2026-11-16-aide-decision.md
+  { id: 'reste-par-modele', date: '2026-12-07', titre: 'Ce qui reste vraiment, par modèle', phrase: 'Après achat et frais, avec les jours en ligne.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
+  { id: 'argent-dort-meuble', date: '2026-12-07', titre: 'L’argent qui dort, meuble par meuble', phrase: 'Statistiques : ce que tes prix d’achat immobilisent, par meuble.', tab: 'dashboard', pour: 'tous', mode: 'tous' },
   // (7 déc., photo de Julien) Ventes au chargement : plus l'ancien instantané à part (chiffres chevauchés, carte qui débordait).
-  { id: 'ventes-chargement-propre', date: '2026-12-07', titre: 'Ventes : un chargement propre', phrase: 'Plus de chiffres qui se chevauchent à l’ouverture.', tab: 'ventes', pour: 'tous', mode: 'tous' },
+  { id: 'ventes-chargement-propre', date: '2026-12-07', titre: 'Ventes : un chargement propre', phrase: 'Plus de chiffres qui se chevauchent à l’ouverture.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (7 déc., ext. 5.562, Vestiaire · J'aime) le jeton de la messagerie Vestiaire est un objet : la 5.459 n'acceptait qu'un
   // texte, aucun message aux personnes qui ont aimé n'était jamais parti. Aussi : la connexion lue sur le WebSocket de la page.
-  { id: 'vestiaire-aimes-5562', date: '2026-12-07', titre: 'Vestiaire : les messages aux j’aime partent', phrase: 'Extension 5.562.0 : l’envoi aux personnes qui aiment tes articles.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'vestiaire-aimes-5562', date: '2026-12-07', titre: 'Vestiaire : les messages aux j’aime partent', phrase: 'Extension 5.562.0 : l’envoi aux personnes qui aiment tes articles.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vestiaire'] },
   // (7 déc., train d'extension 5.565.0 #1675 : #1635) docs/passation/2026-12-03-train-extension.md
-  { id: 'achats-outil-tiers-forme', date: '2026-12-07', titre: 'Achats d’un autre outil : VRM apprend', phrase: 'Extension 5.565.0 : allume-le au panneau, ouvre ses pages Achats.', tab: 'extension', pour: 'tous', mode: 'tous' },
+  { id: 'achats-outil-tiers-forme', date: '2026-12-07', titre: 'Achats d’un autre outil : VRM apprend', phrase: 'Extension 5.565.0 : allume-le au panneau, ouvre ses pages Achats.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (6 déc., ext. 5.561, `favorissaszero`) pendant un envoi aux favoris, la veille du mode ordinateur allumé ne recharge plus
   // l'onglet vinted.fr et ne lit plus rien ; celle des autres profils de l'ordinateur attend la fin de la série.
-  { id: 'favoris-sas-veille-5561', date: '2026-12-06', titre: 'Favoris : rien ne recharge Vinted pendant l’envoi', phrase: 'Extension 5.561.0 : la veille attend la fin des messages.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'favoris-sas-veille-5561', date: '2026-12-06', titre: 'Favoris : rien ne recharge Vinted pendant l’envoi', phrase: 'Extension 5.561.0 : la veille attend la fin des messages.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (6 déc., Paramètres 2/4) Les noms qui disaient mal ce qu'ils font, et une ligne courte sous chaque réglage, au téléphone aussi.
-  { id: 'parametres-haut', date: '2026-12-06', titre: 'Paramètres : ton compte en tête', phrase: 'Puis « Tout va bien ? », et trois rubriques claires.', tab: 'settings', pour: 'tous', mode: 'tous' },
-  { id: 'parametres-noms-clairs', date: '2026-12-06', titre: 'Paramètres : des noms clairs, une ligne chacun', phrase: 'Chaque réglage dit ce qu’il fait, en huit mots au plus.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'parametres-haut', date: '2026-12-06', titre: 'Paramètres : ton compte en tête', phrase: 'Puis « Tout va bien ? », et trois rubriques claires.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'parametres-noms-clairs', date: '2026-12-06', titre: 'Paramètres : des noms clairs, une ligne chacun', phrase: 'Chaque réglage dit ce qu’il fait, en huit mots au plus.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (6 déc., Julien : « réorganise les paramètres ») Huit catégories par geste au lieu de treize : mêmes réglages, rangés autrement.
-  { id: 'parametres-huit-categories', date: '2026-12-06', titre: 'Paramètres rangés en huit catégories', phrase: 'Comptes, extension, ventes, argent : chaque réglage à sa place.', tab: 'settings', pour: 'tous', mode: 'tous' },
+  { id: 'parametres-huit-categories', date: '2026-12-06', titre: 'Paramètres rangés en huit catégories', phrase: 'Comptes, extension, ventes, argent : chaque réglage à sa place.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (6 déc., Julien : « je ne peux pas mettre en liste une fois que j'ai mis l'autre option ») « Photos · Liste » en haut d'Achats.
-  { id: 'achats-photos-liste', date: '2026-12-06', titre: 'Achats : Photos ou Liste, en haut', phrase: 'Passe d’un affichage à l’autre, et reviens.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  { id: 'achats-photos-liste', date: '2026-12-06', titre: 'Achats : Photos ou Liste, en haut', phrase: 'Passe d’un affichage à l’autre, et reviens.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (6 déc., ext. 5.557, `favorissas`, Julien : « Vinted a refusé une demande » après 1 favori sur 6) pendant un envoi aux
   // favoris, l'extension ne fait plus rien d'autre chez Vinted, et la demande refusée est nommée sous « Pourquoi ? ».
-  { id: 'favoris-sas-5557', date: '2026-12-06', titre: 'Favoris : moins de refus de Vinted', phrase: 'Extension 5.557.0 : rien d’autre chez Vinted pendant l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous' },
+  { id: 'favoris-sas-5557', date: '2026-12-06', titre: 'Favoris : moins de refus de Vinted', phrase: 'Extension 5.557.0 : rien d’autre chez Vinted pendant l’envoi.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (5 déc., fin-1649 — reprend l'ancienne #1649) docs/passation/2026-12-01-ebay-parite.md.
-  { id: 'ebay-parite', date: '2026-12-06', titre: 'eBay dans Annonces, comme Vinted', phrase: 'En ligne, retirées et vendues ; Ventes dit « À envoyer ».', tab: 'annonces', pour: 'tous', mode: 'tous' },
+  { id: 'ebay-parite', date: '2026-12-06', titre: 'eBay dans Annonces, comme Vinted', phrase: 'En ligne, retirées et vendues ; Ventes dit « À envoyer ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['ebay'] },
   // (5 déc., fin-1569 — reprend l'ancienne #1569) docs/passation/2026-12-01-agir-connecte-partout.md.
-  { id: 'agir-connecte-partout', date: '2026-12-06', titre: 'Un compte pas connecté : boutons éteints', phrase: 'Une ligne courte dit pourquoi ; tout reste visible.', tab: 'messages', pour: 'tous', mode: 'tous' },
-  { id: 'achats-points-relais', date: '2026-12-06', titre: 'Achats : points relais et argent à revenir', phrase: 'Chaque achat dit son transporteur ; un colis pas retiré, son remboursement.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  { id: 'agir-connecte-partout', date: '2026-12-06', titre: 'Un compte pas connecté : boutons éteints', phrase: 'Une ligne courte dit pourquoi ; tout reste visible.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  { id: 'achats-points-relais', date: '2026-12-06', titre: 'Achats : points relais et argent à revenir', phrase: 'Chaque achat dit son transporteur ; un colis pas retiré, son remboursement.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (5 déc., ext. 5.560 `favorispilote`) Les messages aux favoris pilotés depuis VRM : choisir, envoyer, suivre en direct,
   // Pause / Reprendre, Tout arrêter, Relancer les « Pas parti » — par l'extension de CE compte (src/favorisPilote/).
-  { id: 'favoris-depuis-vrm', date: '2026-12-06', titre: 'Favoris : piloter l’envoi depuis VRM', phrase: 'Choisir, envoyer, suivre en direct, mettre en pause, tout arrêter.', tab: 'favoris', pour: 'tous', mode: 'tous' },
-  { id: 'import-achats-csv', date: '2026-12-06', titre: 'Importer les achats d’un autre outil', phrase: 'Achats → menu → Importer : ton fichier CSV, sans doublon.', tab: 'achats', pour: 'tous', mode: 'tous' },
+  { id: 'favoris-depuis-vrm', date: '2026-12-06', titre: 'Favoris : piloter l’envoi depuis VRM', phrase: 'Choisir, envoyer, suivre en direct, mettre en pause, tout arrêter.', tab: 'favoris', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'import-achats-csv', date: '2026-12-06', titre: 'Importer les achats d’un autre outil', phrase: 'Achats → menu → Importer : ton fichier CSV, sans doublon.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (5 déc., ligne-plateforme-partout) Le Stock prend la rangée Plateformes · Comptes de Ventes, Annonces et Messages (logos des
   // sites, « Comptes » à droite, plusieurs cochés) ; Colis et Commandes (Ventes) l'avaient déjà (#1755). Banc ligne-plateforme-partout.
   { id: 'stock-sites-comptes', date: '2026-12-05', titre: 'Stock : sites et comptes en haut', phrase: 'Les logos des sites et « Comptes », comme dans Ventes.', tab: 'garage', pour: 'tous', mode: 'tous' },
@@ -1189,7 +1388,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'imprimer-compte-exact', date: '2026-11-17', titre: 'Imprimer compte ce qui est coché', phrase: 'Les retours cochés comptent ; les colis absents sont nommés.', tab: 'ventes', pour: 'tous', mode: 'tous' },
   { id: 'ecrans-en-haut', date: '2026-11-17', titre: 'Chaque écran s’ouvre en haut', phrase: 'Après « J’ai déclaré » ou un segment d’Argent, plus au milieu.', tab: 'compta', pour: 'tous', mode: 'tous' },
   // (17 nov., lot stock-rangement) docs/passation/2026-11-17-stock-rangement.md — dans le nouveau design (essai)
-  { id: 'stock-ranger-seance', date: '2026-11-17', titre: 'Ranger le stock, une paire à la fois', phrase: 'Nouveau design : la case proposée, un toucher, la suivante arrive.', tab: 'garage', pour: 'sneakers', mode: 'tous' },
+  { id: 'stock-ranger-seance', date: '2026-11-17', titre: 'Ranger le stock, un article à la fois', phrase: 'Nouveau design : la case proposée, un toucher, la suivante arrive.', tab: 'garage', pour: 'sneakers', mode: 'tous' },
   // (17 nov., Julien : « que les personnes puissent se faire coucou […] sur Discord ») docs/passation/2026-11-17-groupes-coucou.md
   { id: 'groupes-coucou', date: '2026-11-17', titre: 'Groupes en trois étapes, et le coucou', phrase: 'Photo, QR code, Discord ; un coucou, puis on s’écrit sur Discord.', tab: 'communaute', pour: 'tous', mode: 'tous' },
   // (17 nov., lot design-v2 — Julien : « Le + dégueulasse ») plus de disque dans la barre ; ses gestes à leur place
@@ -1564,9 +1763,10 @@ export const lireVues = (r) => {
 //   pro         true | false | null (régime micro, société ou marge)
 //   proprietaire true | false | null (le propriétaire de l'installation ; pas su ⇒ caché)
 //   mode        'simple' | 'complet'
-export function pourLui(n, { vend = null, categories = null, pro = null, proprietaire = null, mode = 'complet' } = {}) {
+export function pourLui(n, { vend = null, categories = null, pro = null, proprietaire = null, mode = 'complet', plateformes = null } = {}) {
   if (!n) return false;
   if (n.mode === 'complet' && mode === 'simple') return false;
+  if (!concerneSesSites(n, plateformes)) return false;
   const cats = Array.isArray(categories) ? categories : null;
   if (n.pour === 'sneakers') return vend === 'sneakers' || !!(cats && cats.includes('sneakers'));
   if (n.pour === 'autre') return vend === 'autre' && !(cats && cats.length === 1 && cats[0] === 'sneakers');
@@ -1575,17 +1775,41 @@ export function pourLui(n, { vend = null, categories = null, pro = null, proprie
   return n.pour === 'tous';
 }
 
+// (7 déc., revue n° 46) Une nouveauté qui vise des sites ne se montre qu'à qui en a un (Vestiaire à un vendeur Vestiaire) ;
+// ses plateformes pas sues ⇒ cachée (« pas su » ne vaut pas « oui »). Sans `sites` (avant le 6 déc.) ou ['tous'] : à tous.
+export function concerneSesSites(n, plateformes) {
+  const s = n && Array.isArray(n.sites) ? n.sites : null;
+  if (!s || s.includes('tous')) return true;
+  if (!Array.isArray(plateformes)) return false;
+  const vises = s.flatMap((x) => (x === 'extension' ? SITES_EXTENSION : [x]));
+  return vises.some((x) => plateformes.includes(x));
+}
+// (7 déc., revue n° 47) Dans SA langue : le titre et la phrase traduits (src/nouveautesLangues.js) ; une langue autre que le
+// français sans traduction ⇒ null (la nouveauté ne se montre pas : jamais du français au milieu d'une autre langue).
+export function dansSaLangue(n, langue, traductions = TRADUCTIONS_NOUVEAUTES) {
+  if (!n || !langue || langue === 'fr') return n;
+  const t = traductions && traductions[n.id] && traductions[n.id][langue];
+  return Array.isArray(t) && t[0] && t[1] ? { ...n, titre: t[0], phrase: t[1], titreArt: undefined, phraseArt: undefined } : null;
+}
+// (7 déc., revue n° 46) La carte et la feuille : les CARTE_JOURS derniers jours, CARTE_MAX au plus, les plus récentes d'abord.
+export function nouveautesCarte(aVoir, maintenant = Date.now()) {
+  const t = Number(maintenant);
+  const depuis = Number.isFinite(t) ? jourParis(t - CARTE_JOURS * 864e5) : '';   // jour de Paris (audit-dates-paris)
+  return (Array.isArray(aVoir) ? aVoir : []).filter((n) => n && (!depuis || n.date >= depuis))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, CARTE_MAX);
+}
+
 // Ce qui le concerne, inscription comprise : un compte ne voit QUE ce qui est arrivé
 // APRÈS le jour de son inscription (jamais l'historique) ; date d'inscription pas sue ⇒ rien.
 export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) {
   const depuis = jourDe(ctx.inscritLe);
   if (!depuis) return [];
-  return liste.filter((n) => n && n.date > depuis && pourLui(n, ctx)).map((n) => pourSonMot(n, ctx.vend));
+  return liste.filter((n) => n && n.date > depuis && pourLui(n, ctx)).map((n) => dansSaLangue(pourSonMot(n, ctx.vend), ctx.langue)).filter(Boolean);
 }
 // (26 nov., lot vocabulaire-article) Hors Sneakers, une nouveauté qui dit « paire » se montre dans sa
 // version « article » (`titreArt`, `phraseArt`, écrites en entier) ; Sneakers (ou pas su) : mot pour mot.
 export function pourSonMot(n, vend) {
-  if (!n || typeof vend !== 'string' || vend === 'sneakers' || (!n.titreArt && !n.phraseArt)) return n;
+  if (!n || (!n.titreArt && !n.phraseArt)) return n;   // (11 déc.) « article » pour tous, Sneakers compris
   return { ...n, titre: n.titreArt || n.titre, phrase: n.phraseArt || n.phrase };
 }
 
@@ -1603,7 +1827,7 @@ export function marquerVues(vuesBrut, ids, at = new Date().toISOString()) {
 }
 
 // « 1 nouveauté » / « 3 nouveautés ».
-export const libelleNombre = (k) => `${k} nouveauté${k > 1 ? 's' : ''}`;
+export const libelleNombre = (k) => `${k} nouveauté${k > 1 ? 's' : ''}`;   // le français des audits ; l'écran dit `tr('popups.qdn.n', { n })`
 
 // (21 nov., ux-reglages — Julien : « ce qui a changé après chaque mise en ligne ») LA FEUILLE « NOUVEAU », UNE FOIS :
 // à la première ouverture après une mise en ligne, les nouveautés pas encore vues ET jamais montrées par la feuille

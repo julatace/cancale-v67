@@ -14,5 +14,12 @@ export default {
   "cm.nom.bordereaux": "Etiketten",
   "cm.nom.retraits": "Pakete",
   "cm.nom.offres": "Angebote",
-  "cm.nom.verifications": "Konten"
+  "cm.nom.verifications": "Konten",
+  "cm.l.ebayRepondre": "Auf eBay antworten",
+  "cm.l.ebayEncore": "Noch auf eBay zu kaufen",
+  "cm.nom.ebayRepondre": "eBay-Rücksendungen",
+  "cm.nom.ebayEncore": "eBay-Angebote",
+  "cm.avant": "Bis {date}",
+  "cm.delaiNonLu": "Frist nicht gelesen",
+  "cm.vendueAilleurs": "Anderswo verkauft",
 };

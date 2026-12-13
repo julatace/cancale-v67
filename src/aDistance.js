@@ -331,10 +331,18 @@ export function vueCommandeDistance(l, maintenant = Date.now()) {
   else if (!['attente', 'pris', 'fait', 'refuse', 'incertain', 'annulee'].includes(brut)) etat = 'refuse';
   return { id: String(l.id), geste: String(l.geste || ''), site: String(l.site || ''), compte: String(l.compte || ''), etat, code: String(l.code || ''), raison: String(l.raison || ''),
     num: String(l.num || ''), avant: n(l.avant), apres: n(l.apres), demandeLe: dem, prisLe: n(l.prisLe), finiLe: n(l.finiLe), fin, par: String(l.appareil || ''),
-    attend: String(l.attend || ''), pdf: l.pdf === true || l.pdf === 'true', cle: String(l.cle || '') };
+    attend: String(l.attend || ''), pdf: l.pdf === true || l.pdf === 'true', cle: String(l.cle || ''), retour: retourDeCommande(l) };
+}
+// (11 déc., ext. 5.599 `retourrassurant`) Les champs à plat d'une commande (`retourIssue`, `retourPhrase`…) ⇒ le retour (null s'ils manquent : extension plus ancienne).
+export function retourDeCommande(l) {
+  if (!l || !l.retourIssue || !l.retourPhrase) return null;
+  let vars = {}; try { vars = JSON.parse(l.retourVars || '{}') || {}; } catch (_) { vars = {}; }
+  return { v: 1, issue: String(l.retourIssue), action: String(l.retourAction || ''), cause: String(l.retourCause || ''), etat: String(l.retourEtat || ''), phrase: String(l.retourPhrase), geste: String(l.retourGeste || 'aucun'), vars: vars && typeof vars === 'object' ? vars : {} };
 }
 export const SELECT_DISTANCE = 'id,etat:meta->>etat,geste:meta->>geste,site:meta->>site,compte:meta->>compte,num:meta->>num,avant:meta->>avant,apres:meta->>apres,'
-  + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle';
+  + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle'
+  // (11 déc., ext. 5.599 `retourrassurant`) le retour de l'action, écrit À PLAT par l'extension (son état RELU après l'échec).
+  + ',retourIssue:meta->>retourIssue,retourAction:meta->>retourAction,retourCause:meta->>retourCause,retourEtat:meta->>retourEtat,retourPhrase:meta->>retourPhrase,retourGeste:meta->>retourGeste,retourVars:meta->>retourVars';
 export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris';
 
 // Les quatre groupes de la file (« En attente / En cours / Fait / Refusé »), du plus récent au plus ancien.

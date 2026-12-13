@@ -57,4 +57,11 @@ export default {
   "v4g.avantDep": "Gewinn vor deinen Ausgaben",
   "v4g.memeQueVendu": "wie verkauft",
   "v4g.choixMois": "Monat wählen",
+  // (11 déc., lot confiance-argent) Argent « Par compte ».
+  "v4pc.titre": "Nach Konto",
+  "v4pc.titreDe": "Nach Konto · {p}",
+  "v4pc.pourquoi": "Dieselben Verkäufe wie „Nach Plattform“, nach Konto gruppiert, mit derselben Gewinnregel. Ein aus den Summen entferntes Konto erscheint nicht. Leboncoin, eBay und Vestiaire sagen nicht, welches Konto verkauft hat: sie bleiben unter „Nach Plattform“.",
+  "v4pc.pourquoiCompte": "{compte}: Gewinn — ({raison}).",
+  "v4pc.pasPublie": "Öffne einmal Verkäufe: dort werden die Beträge pro Konto berechnet.",
+  "v4pc.repartAria": "Anteil der Verkäufe nach Konto: {liste}",
 };

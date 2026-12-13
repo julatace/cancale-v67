@@ -91,12 +91,12 @@
   --v2-fondu: 180ms ease-out;
 }
 /* Les images d'une rangée arrivent en fondu, dans une boîte à taille fixe (aucun texte ne bouge). */
-.v2l-photo img, .v2-bande-photo img, .v2-vignette img { animation: v2-fondu-img var(--v2-fondu) both; }
+.v2l-photo img, .v2-vignette img { animation: v2-fondu-img var(--v2-fondu) both; }
 @keyframes v2-fondu-img { from { opacity: 0; } to { opacity: 1; } }
 /* 1 000 rangées : le navigateur ne peint que ce qui est à l'écran ; la taille réservée évite tout saut. */
 .v2l-a { content-visibility: auto; contain-intrinsic-size: auto 88px; }
 .v2l-c { content-visibility: auto; contain-intrinsic-size: auto 144px; }
-@media (prefers-reduced-motion: reduce) { .v2l-photo img, .v2-bande-photo img, .v2-vignette img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .v2l-photo img, .v2-vignette img { animation: none; } }
 
 /* 7. L'ATTENTE DU CHIFFRE : la même boîte (56 de haut), un pavé calme ; la ligne du dessous toujours réservée. */
 .v2-affiche-reserve { min-height: calc(56px + 4px + 20px); }

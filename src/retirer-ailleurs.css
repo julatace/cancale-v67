@@ -22,8 +22,3 @@
   border: 1px solid var(--vrm-line, #E5E5EA); color: var(--vrm-ink, inherit); text-decoration: none; font-weight: 400; font-size: 13px; box-sizing: border-box; }
 .vrm-ra-note { margin: 8px 0 0; font-size: 12px; color: var(--vrm-muted, inherit); line-height: 1.4; }
 /* Ma journée : la carte « Vendus ailleurs » porte le geste à côté de « Voir ». */
-.vrm-va-carte { display: flex; align-items: center; gap: 10px; }
-.vrm-va-voir { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 44px; padding: 0; margin: 0;
-  background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.vrm-va-carte .vrm-ra-bouton { flex-shrink: 0; }
-@media (max-width: 420px) { .vrm-va-carte { flex-wrap: wrap; } .vrm-va-carte .vrm-ra-bouton { width: 100%; } }

@@ -27,7 +27,7 @@ export default {
   "plateformes.reglages.avances": "Impostazioni avanzate",
   "plateformes.reglagesEbay": "Impostazioni eBay",
   "plateformes.rien": "Nessun risultato per questa ricerca.",
-  "plateformes.ebay.chercher": "N°, titolo, SKU…",
+  "plateformes.ebay.chercher": "N°, titolo, riferimento…",
   "plateformes.lbc.chercher": "N°, titolo, account…",
   "plateformes.vc.chercher": "N°, titolo…",
   "plateformes.vc.chercherLabel": "Cerca un annuncio Vestiaire (N°, titolo)",

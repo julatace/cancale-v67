@@ -81,23 +81,15 @@
    est réservée au bureau et n'ajoute aucun état déduit. */
 .vrm-toutes-bureau { display: none; }
 @media (min-width: 1024px) {
-  html body .vrm-app-shell .vrm-main .vrm-toutes-ligne { display: grid !important; grid-template-columns: 48px minmax(150px,1fr) minmax(100px,150px) 80px minmax(90px,130px) 90px; gap: 16px !important; min-height: 88px !important; padding: 12px 8px !important; border-radius: 12px; }
-  html body .vrm-app-shell .vrm-main .vrm-toutes-photo { width: 48px !important; height: 64px !important; border-radius: 12px !important; }
   html body .vrm-app-shell .vrm-main .vrm-toutes-titre { grid-column: 2; }
-  html body .vrm-app-shell .vrm-main .vrm-toutes-meta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   html body .vrm-app-shell .vrm-main .vrm-toutes-bureau { display: contents; }
   html body .vrm-app-shell .vrm-main .vrm-toutes-bureau > span { min-width: 0; font-size: 12px; color: var(--vrm-muted); overflow-wrap: anywhere; }
   html body .vrm-app-shell .vrm-main .vrm-toutes-bureau b { color: var(--vrm-ink); font-weight: 400; }
   html body .vrm-app-shell .vrm-main .vrm-toutes-bureau small { display: block; margin-top: 4px; font-size: 12px; }
-  html body .vrm-app-shell .vrm-main .vrm-toutes-montant { grid-column: 6; font-variant-numeric: tabular-nums; }
-  html body .vrm-app-shell .vrm-main .vrm-toutes-ligne:hover { background: var(--vrm-surface) !important; }
   html body .vrm-app-shell .vrm-main .vrm-barre-haut { gap: 16px; }
   html body .vrm-app-shell .vrm-main .vrm-barre-haut > .vrm-recherche { min-width: 140px; flex: 1 1 280px; max-width: 420px; }
   html body .vrm-app-shell .vrm-main .vrm-barre-haut-droite { flex: 0 0 auto; }
   html body .vrm-app-shell .vrm-main .vrm-barre-recherche input { min-width: 0; width: 100%; }
-}
-@media (min-width:1024px) and (max-width:1199px) {
-  html body .vrm-app-shell .vrm-main .vrm-toutes-ligne { grid-template-columns: 44px minmax(130px,1fr) 105px 60px 90px 75px; gap: 10px !important; }
 }
 @media (min-width: 1024px) {
   html body .vrm-app-shell .vrm-main .vrm-barre-haut > .vrm-recherche { min-width: 120px; }

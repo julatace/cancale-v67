@@ -32,7 +32,7 @@ export default {
   "evente.periode.Days_180": "6 mois",
   "evente.periode.Days_360": "12 mois",
   "evente.ret.titre": "Retours",
-  "evente.ret.pied": "Une politique de ton compte eBay.",
+  "evente.ret.pied": "Une règle de ton compte eBay.",
   "evente.ret.piedSans": "Posé annonce par annonce.",
   "evente.ret.aucun": "Aucun",
   "evente.ret.jours": "{n} jours",

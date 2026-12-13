@@ -77,6 +77,7 @@ Relier les propres comptes de revente de l'utilisateur (Vinted, Leboncoin, eBay,
 |---|---|
 | `cookies` | Lire les cookies de session de Vinted (access_token_web, refresh_token_web, anon_id) pour savoir quel compte Vinted est connecté et n'agir qu'au nom de celui-là ; ces jetons sont rangés dans l'espace VRM de l'utilisateur pour exécuter les actions qu'il commande. |
 | `storage` | Garder l'état de l'extension entre deux réveils du service worker : session VRM, compteurs du plafond de 50 actions par heure, commandes en attente, dates des tâches. |
+| `unlimitedStorage` | Ne jamais perdre cet état parce que le stockage local de 10 Mo serait plein (plafonds, pauses, files d'attente) : sans ce droit, une écriture refusée ferait oublier une pause ou un plafond. Rien n'est envoyé ailleurs ; les mémos de l'extension restent bornés. |
 | `alarms` | Relancer les tâches périodiques : relève des comptes (toutes les 10 à 20 minutes), photos en attente (chaque minute), renouvellement de la session VRM (40 minutes). |
 | `power` | Garder l'ordinateur éveillé (`chrome.power.requestKeepAwake('system')`, l'écran peut s'éteindre) seulement tant qu'au moins une automatisation que le vendeur a allumée est en marche (elles tournent aussi la nuit) et que son réglage « Garde l'ordinateur éveillé » est allumé ; relâché sinon. |
 | `notifications` | Prévenir le vendeur sur son ordinateur quand Vestiaire Collective valide, refuse ou demande une correction sur UNE de ses annonces (une notification par changement d'état, lue au passage sur ses propres pages Vestiaire ; un clic ouvre VRM). Aucune publicité, aucun autre usage. |
@@ -101,10 +102,12 @@ en texte, une ligne par hôte) :
 | facultatif (5.502, `optional_host_permissions`) : `https://getkops.com/*`, `https://*.getkops.com/*`, `https://v-tools.com/*`, `https://*.v-tools.com/*` | Demandé seulement quand l'utilisateur l'allume (Paramètres du panneau puis « Autoriser ») : relever la FORME (noms de champs, types) des réponses que la page de son propre outil d'achat charge, jamais une valeur ; aucune requête, rien écrit ; éteint ⇒ autorisation rendue. |
 | `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (scripts de contenu) | Sur une page de suivi ouverte par l'utilisateur, lire seulement l'adresse de la page (le n° de suivi), jamais son contenu. |
 | `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | La base de données de VRM, où l'espace de l'utilisateur est rangé. |
-| `https://vrm.center/*` | L’app VRM, qui commande l’extension, et le numéro de la dernière version servie (`/extension-version.json`), lu au plus toutes les 6 heures. |
+| `https://vrm.center/*` | L’app VRM, qui commande l’extension, le numéro de la dernière version servie (`/extension-version.json`) et la configuration signée (`/api/compte?mode=config-extension`, des DONNÉES : chemins de lecture, noms de champs, statuts), lus au plus toutes les 6 heures. |
 
 **Code distant** : « Non, je n'utilise pas de code distant ». Tout le code est dans le paquet ; les scripts
-de la page (`inject.js`, `lbc-inject.js`, `vc-inject.js`) sont des fichiers du paquet.
+de la page (`inject.js`, `lbc-inject.js`, `vc-inject.js`) sont des fichiers du paquet. (5.613) La configuration
+signée lue sur vrm.center ne contient que des données jugées par une liste blanche (aucune fonction, aucune expression,
+aucune adresse d'écriture) : ce n'est pas du code distant au sens des règles du Store.
 
 **Utilisation des données** — cases à cocher (ce que l'extension recueille, d'après le code) :
 

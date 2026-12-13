@@ -61,7 +61,11 @@ const IPHONE = (pw.devices && pw.devices['iPhone 13']) || {};
 function sonde() {
   const S = window.__v3 = { cls: 0, sources: [], sauts: [], prec: null, fini: false };
   try {
-    new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue; S.cls += e.value;
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue;
+      // (11 déc., decisions-expliquees) L'ÎLE du haut (position fixe, elle ne pousse rien) s'ouvre en grandissant : comme ses rectangles
+      // (V1, `.n-ile-zone` écartée plus bas), ses décalages se comptent À PART (`clsIle`) ; un décalage qui touche AUSSI autre chose compte.
+      const src = e.sources || []; if (src.length && src.every((x) => x.node && x.node.nodeType === 1 && x.node.closest && x.node.closest('.n-ile-zone'))) { S.clsIle = (S.clsIle || 0) + e.value; continue; }
+      S.cls += e.value;
       if (S.sources.length < 8) for (const s of e.sources || []) { const n = s.node; S.sources.push((n && n.nodeType === 1 ? (n.className && typeof n.className === 'string' ? n.tagName.toLowerCase() + '.' + n.className.split(' ')[0] : n.tagName.toLowerCase()) : n ? '#texte' : '?') + ` ${Math.round(s.previousRect.y)}→${Math.round(s.currentRect.y)}` + (Math.round(s.previousRect.x) !== Math.round(s.currentRect.x) || Math.round(s.previousRect.width) !== Math.round(s.currentRect.width) ? ` (x ${Math.round(s.previousRect.x)}→${Math.round(s.currentRect.x)}, l ${Math.round(s.previousRect.width)}→${Math.round(s.currentRect.width)})` : '') + (n && n.nodeType === 1 && n.textContent ? ` « ${n.textContent.trim().slice(0, 20)} »` : '') + ` @${Math.round(e.startTime)} ms`); } } })
       .observe({ type: 'layout-shift', buffered: true });
     S.mesure = true;

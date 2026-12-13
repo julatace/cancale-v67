@@ -18,6 +18,7 @@ import { importeesPourRecherche } from '../stockImporteVue.js';
 import { LogoSite } from '../SelecteurSites.jsx';
 import { actionsPour } from '../annulerCommandes.js';
 import { tr } from '../i18n/index.js';
+import { rechercheParNumero, lbcAnnulee, commandeEbayEngagee } from '../App.jsx';   // (12 déc., une-verite) les actions d'un N° VENDU
 import { C, CARRIERS, DEMANDE_EBAY_CIBLE, DEMANDE_STOCK_CHERCHE, FermeAuRetour, Icon, ONGLETS_DEPLACES, PROFIL_VENDEUR, PhotoVinted, Pourquoi, _acctCache, aLaDemande, archiveNumeros, carrierKey, casesDe, cleNum, comptesRecherche, demanderVue, dimsMeuble, etapeAchat, etapeVente, graviteCases, lireStockImporte, load, meubleACases, nomCase, normalizePlan, numEbayLu, numLigneEbay, numeroLbcIdentite, orderPhoto, ouvrirAtelier, poserCible, prefixeNumeros, prixCourt, vendActuel } from '../App.jsx';
 
 // ⟦← App.jsx #2⟧
@@ -113,7 +114,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         // qu'à CHERCHER : chaque ligne ouvre SON objet par son identité (src/rechercheUnique.js).
         // (10 nov., lot AX) `exactesEnTete` : une correspondance EXACTE d'identité (N°, suivi, code,
         // transaction, commande, facture — jamais le titre) sort de son groupe et passe EN TÊTE.
-        const trouve = q ? chercherPartout(idx, qBrut, { numero: kNumQ, exactesEnTete: true, max: { paire: gsMax.paire || 12, vente: gsMax.vente || 8, achat: gsMax.achat || 8, colis: gsMax.colis || 8, retrait: gsMax.retrait || 8, message: gsMax.message || 6, annonce: gsMax.annonce || 8, facture: gsMax.facture || 6, stock: gsMax.stock || 6, retour: gsMax.retour || 6 } }) : null;
+        const trouve = q ? chercherPartout(idx, qBrut, { numero: kNumQ, exactesEnTete: true, max: { acheteur: gsMax.acheteur || 6, paire: gsMax.paire || 12, vente: gsMax.vente || 8, achat: gsMax.achat || 8, colis: gsMax.colis || 8, retrait: gsMax.retrait || 8, message: gsMax.message || 6, annonce: gsMax.annonce || 8, facture: gsMax.facture || 6, stock: gsMax.stock || 6, retour: gsMax.retour || 6 } }) : null;
         // (9 nov.) Ce que la requête a l'air d'être — DIT, jamais décidé : tout est cherché.
         const compris = q ? reconnaitreRequete(qBrut, { numero: kNumQ }) : null;
         // Un NUMÉRO tapé (« 128 », « B128 », « n128 ») : le bloc « Tout sur le N° » passe devant,
@@ -148,6 +149,8 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
           if (qBrut.trim()) setGsRecents(noterRecent(qBrut.trim()));
           setGsOpen(false);
           if (d.fiche) { setFicheNum(String(d.fiche)); return; }
+          // (11 déc., recherche-historique) Un acheteur eBay : SA fiche (CRM, par identifiant), chargée à la demande.
+          if (d.acheteurEbay) { import('../crm/api.js').then((m) => m.ouvrirFicheAcheteur(d.acheteurEbay)).catch(() => {}); return; }
           // (15 nov.) Un N° rangé sans fiche : le Stock, sur CE N° (comme « Tout sur le N° »).
           if (d.stock) { setGarageLocate(String(d.stock)); DEMANDE_STOCK_CHERCHE.nums=[String(d.stock)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); return; }
           if (d.facture) demanderOuverture('facture', d.facture);
@@ -192,7 +195,12 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         // UNE ligne de résultat, quel que soit son type : vignette · titre · une ligne d'info · pastille · ›
         const ligne = (r, type, i) => { const e = r.e; const o = e.o; const c = e.c || {};
           let vignette, titre, info, etat = '';
-          if (type === 'paire') {
+          if (type === 'acheteur') {
+            // (11 déc.) UN acheteur, par son pseudo EXACT tel que lu : combien de ventes, sur quel site — rien n'est relié ici.
+            vignette = thumb(null, <Icon name="compte" size={18} style={{color:C.muted}}/>);
+            titre = <span className="vrm-sensible" data-stream-type="acheteur">{e.pseudo}</span>; etat = tr('rhs.loupe.acheteur.etat');   // le titre EST le pseudo : pas de pastille qui le redit ; le mode stream le cache
+            info = [tr(e.site === 'ebay' ? 'rhs.loupe.acheteur.fiche' : 'rhs.loupe.acheteur.derniere'), tr('rhs.loupe.acheteur.n', { n: String(e.ventes.length) }), e.date ? jourCourt(e.date) : ''].filter(Boolean).join(' · ');
+          } else if (type === 'paire') {
             const box = garageBoxOf(e.numero); const onLbc = lbcSet.has(String(e.id)) || lbcSet.has(String(e.numero));
             vignette = <>{numBadge(e.numero)}{thumb(e.photo)}</>;
             titre = e.titre || '(sans titre)';
@@ -236,7 +244,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
               style={styleLigne}>
               {/* (14 nov., passe 2) Trouvée PAR son N° : le N° est déjà écrit sur la rangée (la pastille de gauche, ou « N°… »
                   de la ligne d'info) — il ne s'écrit pas une seconde fois à droite (§7 : le même nombre, une fois). */}
-              {vignette}{ligneTexte(titre, info, siteDe(type, e))}{(r.par === 'numero' && e.numero) || r.par === 'rangement' ? null : pastille(r)}
+              {vignette}{ligneTexte(titre, info, siteDe(type, e))}{(r.par === 'numero' && e.numero) || r.par === 'rangement' || type === 'acheteur' ? null : pastille(r)}
               <span style={{fontSize:17,color:C.muted}}>›</span>
             </button>); };
         // Un e-mail trouvé par le moteur de l'écran E-mails : sa nature, l'essentiel, sa date.
@@ -244,7 +252,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
           const site = siteExpediteur(em.from);
           const marque = site ? <span style={{display:'flex',color:C.text}}><LogoSite site={site}/></span> : <span style={{fontSize:13,fontWeight:700,color:C.muted}}>{monogramme(expediteurLisible(em.from))}</span>;
           return (
-            <button key={x.cle||i} type="button" className="vrm-recherche-ligne" onClick={()=>ouvrir(x, 'email')} data-recherche-resultat="email" data-recherche-cle={x.cle} title="Ouvrir l’e-mail" style={styleLigne}>
+            <button key={x.cle||i} type="button" className="vrm-recherche-ligne" onClick={()=>ouvrir(x, 'email')} data-recherche-resultat="email" data-recherche-cle={x.cle} title={tr('td.ouvrirEMail')} style={styleLigne}>
               {thumb(null, marque)}
               {ligneTexte(l.titre, [l.essentiel.slice(0, 2).join(' · '), jourCourt(em.sourceDate || em.at)].filter(Boolean).join(' · '))}
               <span style={{fontSize:17,color:C.muted}}>›</span>
@@ -254,7 +262,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         const plus = (type, reste) => reste > 0 ? <button type="button" className="vrm-lien-action" data-recherche-plus={type} onClick={()=>setGsMax(m=>({...m,[type]:500}))} style={{minHeight:44,width:'100%',border:0,background:'transparent',color:C.accentTexte,fontFamily:'inherit',fontSize:13,fontWeight:600,cursor:'pointer',textAlign:'left',padding:'0 10px'}}>Voir les {reste} autres</button> : null;
         // (10 nov., lot AX) Paires · Ventes · Achats · Colis · Retraits · … (src/rechercheUnique.js).
         // (15 nov., vendre plus) + Stock et Retours ; les groupes suivent `ordre` (le plus probable d'abord).
-        const libGroupe = (t, l) => (t === 'paire' ? motsVendeur().Noms : t === 'stock' ? tr('vp.loupe.stock') : t === 'retour' ? tr('vp.loupe.retour') : l);
+        const libGroupe = (t, l) => (t === 'paire' ? motsVendeur().Noms : t === 'acheteur' ? tr('rhs.loupe.acheteurs') : t === 'stock' ? tr('vp.loupe.stock') : t === 'retour' ? tr('vp.loupe.retour') : l);
         const GROUPES = (trouve && Array.isArray(trouve.ordre) ? trouve.ordre.map((t) => GROUPES_LOUPE.find(([k]) => k === t)).filter(Boolean) : GROUPES_LOUPE).map(([t, l]) => [t, libGroupe(t, l)]);
         // La TÊTE : la correspondance exacte d'identité, et PAR QUOI (« par son n° de suivi »).
         const parExacte = (l) => [...new Set(l.map(r => IDENTITES_EXACTES[r.par]).filter(Boolean))].join(', ');
@@ -283,7 +291,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         // un toucher ouvre la feuille d'aide sur la fiche (`vrm:aide`), d'où « M'y emmener ».
         const fichesGs = q && q.length >= 3 && !estNumQ ? chercherAide(memoSur('gs-aide', [PROFIL_VENDEUR.vend, PROFIL_VENDEUR.mode], () => fichesAidePour({ vend: PROFIL_VENDEUR.vend || vendActuel(), mode: PROFIL_VENDEUR.mode })), qBrut, { max: 3 }) : [];
         const blocAide = fichesGs.length ? <div data-recherche-groupe="aide" data-recherche-n={fichesGs.length}>{entete('Comment faire', null, 'aide')}{fichesGs.map((f)=>(
-          <button key={'aide-' + f.id} type="button" className="vrm-recherche-ligne" onClick={()=>{ if (qBrut.trim()) setGsRecents(noterRecent(qBrut.trim())); setGsOpen(false); try { window.dispatchEvent(new CustomEvent('vrm:aide', { detail: { fiche: f.id, q: qBrut.trim() } })); } catch (_) {} }} data-recherche-resultat="aide" data-recherche-aide-fiche={f.id} title="Ouvrir l’aide" style={styleLigne}>
+          <button key={'aide-' + f.id} type="button" className="vrm-recherche-ligne" onClick={()=>{ if (qBrut.trim()) setGsRecents(noterRecent(qBrut.trim())); setGsOpen(false); try { window.dispatchEvent(new CustomEvent('vrm:aide', { detail: { fiche: f.id, q: qBrut.trim() } })); } catch (_) {} }} data-recherche-resultat="aide" data-recherche-aide-fiche={f.id} title={tr('td.ouvrirAide')} style={styleLigne}>
             {thumb(null, <Icon name="help" size={18} style={{color:C.text}}/>)}
             {ligneTexte(f.q, f.etapes[0])}
             <span style={{fontSize:17,color:C.muted}}>›</span>
@@ -297,7 +305,34 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
             <span className="vrm-loupe-tuile-ico" aria-hidden="true"><Icon name={a.icone} size={19}/></span>
             <span className="vrm-loupe-tuile-mot" aria-hidden="true">{COURT_NUM[a.id] ? tr(COURT_NUM[a.id]) : plein}</span>
           </button>); };
-        const blocActionsNum = actionsGs.length ? <div data-recherche-groupe="action" data-recherche-n={actionsGs.length}>{entete('Actions', null, 'action')}<div className="vrm-loupe-tuiles">{actionsGs.map(tuileAction)}</div></div> : null;
+        // (12 déc., une-verite) Les actions SUIVENT L'ÉTAT : un article VENDU (vente engagée, lue par identité — la même recherche que
+        // « Tout sur le N° ») ne propose ni Baisser, ni Republier, ni Publier partout, ni Au Stock, mais Imprimer (son bordereau à
+        // imprimer, s'il y en a un) et Voir la vente. « Pas su » (lecture en cours) ⇒ les tuiles d'avant, jamais une vente devinée.
+        const venteNum = estNumQ ? memoSur('gs-vendu', [qBrut, numData, vintedAccounts], () => {
+          try {
+            const { rn } = rechercheParNumero(qBrut, numData, vintedAccounts);
+            if (!rn || rn.etat === 'invalide' || rn.double) return null;
+            const v = (rn.ventes.vinted || []).find((o) => { try { return etapeVente(o).step > 0; } catch (_) { return false; } });
+            const bord = (Array.isArray(rn.bordereaux) ? rn.bordereaux : []).find((b) => b && b.etat !== 'poste' && b.etat !== 'attente');
+            if (v) return { site: 'vinted', tx: String(v._tx || v.transaction_id || ''), bord: bord ? String(bord.tx) : '', num: rn.cle };
+            if ((rn.ventes.lbc || []).some((x) => !lbcAnnulee(x))) return { site: 'leboncoin', num: rn.cle };
+            if ((rn.ventes.ebay || []).some((x) => commandeEbayEngagee(x))) return { site: 'ebay', num: rn.cle };
+            if ((rn.ventes.vc || []).length) return { site: 'vestiaire', num: rn.cle };
+            return null;
+          } catch (_) { return null; }
+        }) : null;
+        const navLoupe = (tab, cible) => { setGsOpen(false); if (cible) poserCible(cible, redirigerOnglet(tab, null, ONGLETS_DEPLACES).tab); setTab(tab); };
+        const tuileVendu = (id, icone, cle, go) => (
+          <button key={'action-' + id} type="button" className="vrm-recherche-ligne vrm-loupe-tuile" onClick={go} data-recherche-resultat="action" data-recherche-action={id} data-recherche-num={venteNum.num || undefined} aria-label={tr(cle)}>
+            <span className="vrm-loupe-tuile-ico" aria-hidden="true"><Icon name={icone} size={19}/></span>
+            <span className="vrm-loupe-tuile-mot" aria-hidden="true">{tr(cle)}</span>
+          </button>);
+        const tuilesVendu = venteNum ? [
+          venteNum.bord ? tuileVendu('imprimer-num', 'printer', 'loupe.act.imprimer', () => navLoupe('cat_bord', { type: 'colis', tx: venteNum.bord })) : null,
+          tuileVendu('vente-num', 'bag', 'loupe.act.voirVente', () => (venteNum.site === 'vinted' ? navLoupe('cat_ventes', { type: 'vente', tx: venteNum.tx }) : navLoupe(venteNum.site === 'ebay' ? 'ebay_ventes' : 'plat_' + venteNum.site))),
+        ].filter(Boolean) : null;
+        const blocActionsNum = tuilesVendu ? <div data-recherche-groupe="action" data-recherche-n={tuilesVendu.length} data-recherche-vendu={venteNum.site}>{entete('Actions', null, 'action')}<div className="vrm-loupe-tuiles">{tuilesVendu}</div></div>
+          : actionsGs.length ? <div data-recherche-groupe="action" data-recherche-n={actionsGs.length}>{entete('Actions', null, 'action')}<div className="vrm-loupe-tuiles">{actionsGs.map(tuileAction)}</div></div> : null;
         // (14 nov., chantier 92) LA PHRASE (src/recherchePhrase.js) : « nike 42 pas vendue depuis 2 mois », « colis mondial
         // relay demain ». Des FILTRES en capsules (on les change ou on les retire), appliqués à ce que la loupe a LU :
         // paires et annonces (l'index), ventes et achats (l'index), colis à retirer (la publication de Colis,
@@ -372,7 +407,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
             </div>);
         }
         return (
-        <div className="vrm-global-search vrm-recherche-panneau" id="vrm-recherche-resultats" data-recherche-panneau="" data-recherche-q={q} data-recherche-pret={gsData ? '1' : '0'} role="region" aria-label="Résultats de la recherche"
+        <div className="vrm-global-search vrm-recherche-panneau" id="vrm-recherche-resultats" data-recherche-panneau="" data-recherche-q={q} data-recherche-pret={gsData ? '1' : '0'} role="region" aria-label={tr('td.resultatsRecherche')}
           style={ordi?{background:C.bg,borderColor:C.border}:{top:hautRecherche,background:C.bg,borderColor:C.border}} onMouseDown={e=>{ if(e.target===e.currentTarget) e.preventDefault(); }} onKeyDown={clavierPanneau}>
           <FermeAuRetour fermer={()=>setGsOpen(false)}/>
           <div className="vrm-recherche-corps">
@@ -400,7 +435,7 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
             {q && blocAide}
             {q && total===0 && !aucuneIdentite && !nPhrase && !estNumQ && !actionsGs.length && !fichesGs.length && !(mails && mails.liste === undefined) && <div data-recherche-rien="" style={{padding:'14px 12px',textAlign:'left',color:C.muted,fontSize:13,lineHeight:1.45}}>{gsData?<>Aucun résultat pour « {qBrut.trim()} ».<br/>Essaie un N° (« B125 »), un pseudo, un suivi ou deux mots.</>:'Je lis tes ventes, achats et colis…'}</div>}
             {q && estNumQ && exacteNumero && <div data-recherche-exacte-numero="" style={{padding:'8px 2px 0',fontSize:12,color:C.muted,lineHeight:1.4}}>Correspondance exacte · trouvé par son N° — pas par ressemblance.</div>}
-            {q && estNumQ && <ToutSurLeNumero q={qBrut} achatDuNum={achatDuNum} numData={numData} comptes={vintedAccounts} onNav={(tab,cible)=>{ setGsOpen(false); if(cible) poserCible(cible, redirigerOnglet(tab, null, ONGLETS_DEPLACES).tab); setTab(tab); }} onFiche={(n)=>{ ficheDeLoupe.current=String(n); setFicheNum(String(n)); }} onChercher={(n)=>setGsQ(String(n))} onStock={(n)=>{ setGsOpen(false); setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
+            {q && estNumQ && <ToutSurLeNumero q={qBrut} achatDuNum={achatDuNum} numData={numData} comptes={vintedAccounts} onNav={(tab,cible)=>{ setGsOpen(false); if(cible) poserCible(cible, redirigerOnglet(tab, null, ONGLETS_DEPLACES).tab); setTab(tab); }} onFiche={(n)=>{ ficheDeLoupe.current=String(n); setFicheNum(String(n)); setGsOpen(false); /* (12 déc., une-verite) la fiche s'ouvre SEULE : la liste ne reste plus devant, son « Retour » rouvre la loupe */ }} onChercher={(n)=>setGsQ(String(n))} onStock={(n)=>{ setGsOpen(false); setGarageLocate(String(n)); DEMANDE_STOCK_CHERCHE.nums=[String(n)]; DEMANDE_STOCK_CHERCHE.at=Date.now(); setTab('garage'); }}/>}
             {q && estNumQ && blocActionsNum}
             {/* Les résultats, groupés par type : chaque ligne dit PAR QUOI elle a été trouvée et
                 ouvre SON objet par son identité. 50 paires au même titre = 50 lignes (« Voir les N autres »). */}
@@ -424,4 +459,4 @@ function PanneauRecherche({ achatDuNum = null, gsOpen, fermerRecherche, vintedAc
         );
       }}/></GardeEcran>;
 }
-export { PanneauRecherche };
+export { PanneauRecherche, stockPourRecherche };   // (7 déc., #1241) aussi lu par « Partager le stock avec un aidant »

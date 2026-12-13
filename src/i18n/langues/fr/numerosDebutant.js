@@ -7,7 +7,7 @@ export default {
   "nd.schema.bordereau": "Bordereau",
   "nd.schema.num": "N° {n}",
   "nd.choix.vrm": "VRM numérote pour moi",
-  "nd.choix.vrm.consequence": "Chaque annonce reçoit un N° à écrire.",
+  "nd.choix.vrm.consequence": "Chaque annonce reçoit un N°.",
   "nd.choix.moi": "Je numérote moi-même",
   "nd.choix.moi.consequence": "Tu l’écris dans l’annonce, VRM le lit.",
   "nd.demo": "Voir un exemple",

@@ -50,7 +50,7 @@ const NOMS = ['cleNum', 'refVRMDe', 'NUM_OK', 'marqueurNumerotation', 'archiveNu
   'lbcAnnulee', 'lbcFinalisee', 'numDeTitreLbc', 'clesAnnonceLbc', 'numDeSkuEbay', 'skuEbayDe', 'PANNE_NUMEROS', 'ficheAVerifier', 'normTitle',
   'LIENS_EBAY', '_depuisEbay', '_fichesEbayMemo', 'fichesPourEbay', 'lienEbay', 'numEbayLu', 'numLigneEbay', 'numerosLigneEbay', 'commandeEbayEngagee',
   'numerosDejaVendus', 'doublesVenteEbay', 'classifyOrderStatus', 'tsCommande', 'montantCommande', 'venteFinalisee', 'ymDeTs',
-  'indexDeclarations', 'moisDeclare', 'montantRecuEbay', 'ventesDeclarables', 'ventesFaites', 'caEbayPayees', 'facturesDuNumero',
+  'indexDeclarations', 'moisDeclare', 'montantRecuEbay', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesDeclarables', 'ventesFaites', 'caEbayPayees', 'facturesDuNumero',
   'ficheUniqueDuNumero', 'fraisEbayCommande', 'ventesAutresBenefice'];   // fraisEbayCommande : n'existe plus que dans le code d'avant (§6.1)
 
 function charger(src) {

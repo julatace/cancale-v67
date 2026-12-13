@@ -99,7 +99,7 @@ function ListeAchats({ s, maintenant }) {
 // les explications dans « Comment c'est calculé » (les MÊMES phrases qu'avant, rien de supprimé). Aucun chiffre
 // n'est calculé ici : tout vient de `vrm_meilleures_sources` et de src/meilleuresSources.js.
 const premierePartie = (t) => String(t || '').split(' : ')[0];
-export default function MeilleuresSources({ owner = '', Retour = null, ici = 'argent', titre = 'Tes meilleures sources' }) {
+export default function MeilleuresSources({ owner = '', Retour = null, ici = 'argent', titre = 'Tes meilleures sources', raisonPasSu }) {
   const r = useMeilleures(owner);
   const [par, setPar] = useState('benefice');
   const [ouverte, setOuverte] = useState('');
@@ -111,8 +111,12 @@ export default function MeilleuresSources({ owner = '', Retour = null, ici = 'ar
   // achats) ; ce qui n'entre dans aucune source en une ligne grise ; « Comment c'est calculé » en « ? » dans l'en-tête.
   // Les mêmes textes (src/meilleuresSources.js), les mêmes data-ms-*.
   let corps, hors = [];
-  if (!r) corps = <Rangee titre="—" sousTitre="ouvre Achats pour les calculer" attrs={{ 'data-ms-etat': 'passu' }}/>;
-  else if (!r.sources.length) corps = <Rangee titre="Aucun achat enregistré pour l’instant." attrs={{ 'data-ms-etat': 'lu', 'data-ms-n': '0' }}/>;
+  // (11 déc., vestiaire-finitions) Pas su : la RAISON en titre, « — » à la place du chiffre (§5 « pas su » ≠ 0). Hors d'Achats,
+  // le calcul se fait en ouvrant Achats ; SUR Achats, l'écran dit ce qui manque encore (`raisonPasSu` : ventes · achats ·
+  // autres ; `null` = tout est lu, le calcul arrive) — jamais « ouvre Achats » à quelqu'un qui y est déjà.
+  const passu = ici !== 'achats' ? 'ouvrir' : raisonPasSu || 'calcul';
+  if (!r) corps = <Rangee titre={tr('achats.ms.passu.' + passu)} lignes={2} valeur="—" attrs={{ 'data-ms-etat': 'passu', 'data-ms-passu': passu }}/>;
+  else if (!r.sources.length) corps = <Rangee titre={tr('achats.ms.aucun')} attrs={{ 'data-ms-etat': 'lu', 'data-ms-n': '0' }}/>;
   else {
     const premier = sources.find((x) => x.cle !== 'non-saisie' && (par === 'vitesse' ? x.delaiMoyen != null : x.benefice != null && x.benefice > 0));
     hors = texteHorsSources(r);

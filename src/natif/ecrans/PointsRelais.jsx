@@ -50,7 +50,7 @@ function Duree({ d, cle }) {
   return (
     <span className="n-pr-duree" data-pr-duree={cle} data-pr-mediane={d.mediane == null ? '' : String(d.mediane)} data-pr-moyenne={d.moyenne == null ? '' : String(d.moyenne)} data-pr-n={String(d.n)}>
       <b>{j(d.mediane)}</b>
-      <small>{d.mediane == null ? tr('pr.peu', { n: nombre(d.n) }) : tr('pr.moyenneSur', { j: nombre(d.moyenne), n: nombre(d.n) })}</small>
+      <small>{d.mediane == null ? tr('pr.peu', { n: d.n }) : tr('pr.moyenneSur', { j: nombre(d.moyenne), n: nombre(d.n) })}</small>
     </span>
   );
 }

@@ -50,6 +50,9 @@ const remettre = () => {
     ebay_tokens: { refresh_token: 'RT-pro', saved_at: MAINTENANT - 530 * JOUR, refresh_expires_days: 548 },
     ['ebay_tokens_' + CLE_PART]: { refresh_token: 'RT-perso', saved_at: MAINTENANT - 10 * JOUR, refresh_expires_days: 548 },
     ebay_listings: { items: [{ itemId: '110000000001', title: 'A', price: '50' }, { itemId: '110000000002', title: 'B', price: '80' }], capturedAt: MAINTENANT },
+    // (9 déc., lot ebay-europe) une remise ne passe jamais sous le plancher : les planchers publiés par l'app (N° 1 prix mini
+    // 30 € ; N° 2 achat 40 € ⇒ 44 €), relus par la route avant de poser une remise.
+    main: { vrm_planchers_ebay: JSON.stringify({ v: 1, at: MAINTENANT - 3600000, parNum: { 1: [3000, null], 2: [null, 4000] }, presents: null, presentsAt: null }) },
   };
   EB = { suggestions: 'ok', aspects: 'ok', politiques: 'ok' };
   appels = [];
@@ -89,6 +92,9 @@ global.fetch = async (url, opts = {}) => {
     const nom = h['X-EBAY-API-CALL-NAME'] || '';
     const corps = String(opts.body || '');
     appels.push({ nom, corps });
+    if (nom === 'GetMyeBaySelling') return xml(`<GetMyeBaySellingResponse xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><ActiveList><ItemArray>`
+      + [['110000000001', 'VRM-1', '50.00'], ['110000000002', 'VRM-2', '80.00']].map(([i, k, p]) => `<Item><ItemID>${i}</ItemID><Title>Paire ${k}</Title><SKU>${k}</SKU><SellingStatus><CurrentPrice currencyID="EUR">${p}</CurrentPrice></SellingStatus><ListingDetails><StartTime>2026-11-01T00:00:00Z</StartTime></ListingDetails></Item>`).join('')
+      + `</ItemArray><PaginationResult><TotalNumberOfPages>1</TotalNumberOfPages></PaginationResult></ActiveList></GetMyeBaySellingResponse>`);
     if (/^(Verify)?Add(FixedPrice)?Item$/.test(nom)) return xml(`<${nom}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack><ItemID>110555000333</ItemID><Fees><Fee><Name>ListingFee</Name><Fee currencyID="EUR">0.00</Fee></Fee></Fees></${nom}Response>`);
     return xml(`<${nom}Response xmlns="urn:ebay:apis:eBLBaseComponents"><Ack>Success</Ack></${nom}Response>`);
   }

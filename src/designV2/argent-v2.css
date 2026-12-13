@@ -129,7 +129,6 @@ html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); tra
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-seg-btn { min-height: 44px !important; }
 @media (min-width: 1024px) { :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-screen-head[data-vrm-d65] .vrm-screen-actions { position: absolute !important; top: 8px !important; right: 0 !important; width: auto !important; } }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-argent-nav { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 12px !important; width: 100% !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-argent-nav .v2-argent-comptes { align-self: flex-start !important; width: auto !important; }
 
 /* ── La tête de la coque au téléphone (Annonces, Argent, Paramètres) : TOUJOURS une barre fixe pleine largeur de 56 px
    (la cloche à droite, à la même place qu'en haut de page : rien ne saute quand on défile) ; transparente en haut de
@@ -138,9 +137,7 @@ html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); tra
   display: flex !important; align-items: center !important; justify-content: flex-end !important; box-sizing: border-box !important; min-height: calc(56px + env(safe-area-inset-top)) !important; padding: env(safe-area-inset-top) 12px 0 !important; margin: 0 !important;
   background: transparent !important; box-shadow: none !important; border-radius: 0 !important; pointer-events: none !important; transition: background-color 160ms ease, box-shadow 160ms ease !important; }
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche :is(button, a, [role="button"]) { pointer-events: auto !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche .vrm-hdr-titre { position: absolute !important; left: 64px !important; right: 64px !important; top: env(safe-area-inset-top) !important; height: 56px !important; display: flex !important; align-items: center !important; justify-content: center !important;
-  margin: 0 !important; padding: 0 !important; background: transparent !important; box-shadow: none !important; border: 0 !important; color: var(--v2-page-texte) !important; font: 600 17px/22px var(--sb-police-texte, -apple-system, system-ui, sans-serif) !important; transform: none !important; white-space: nowrap !important; opacity: 0 !important; transition: opacity 160ms ease !important; }
-@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche, :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche .vrm-hdr-titre { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-app-header.v2-entete-cloche { transition: none !important; } }
 
 /* ── Paramètres : liste groupée d'iOS ── */
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .v2-pm-racine .vg-pm-moi { background: var(--v2-carte) !important; border-radius: 20px !important; box-shadow: var(--v2-carte-ombre) !important; overflow: hidden !important; color: var(--sv-encre, #1C1C20) !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
@@ -162,9 +159,7 @@ html body button.v2-rangee.v2-ar-v:active { background: rgb(54 54 60 / .06); tra
 }
 
 /* ── Un seul plein par écran : les autres boutons pleins d'hier sur Argent deviennent teintés (rien n'est retiré). ── */
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, .vrm-finance-page) .vrm-b-primaire:not([data-urssaf-cest-declare]),
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-argent button.vrm-urssaf-copier { background: var(--v2-teinte-fond) !important; background-image: none !important; color: var(--v2-teinte-texte) !important; box-shadow: none !important; border-color: transparent !important; }
-:root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-argent button.vrm-urssaf-copier { min-height: 44px !important; border-radius: 12px !important; }/* Grand texte : le segmenté passe en 2 × 2 (Argent) ou en colonne (Factures) — jamais un segment rogné. */
+:root:root:root:root:root:root:root:root:root[data-design="v2"] body :is(.vrm-argent, .vrm-finance-page) .vrm-b-primaire:not([data-urssaf-cest-declare]) { background: var(--v2-teinte-fond) !important; background-image: none !important; color: var(--v2-teinte-texte) !important; box-shadow: none !important; border-color: transparent !important; }/* Grand texte : le segmenté passe en 2 × 2 (Argent) ou en colonne (Factures) — jamais un segment rogné. */
 
 /* « Tout va bien ? » en tête de Paramètres : une rangée blanche, un POINT ambre (plus un aplat ambre). */
 :root:root:root:root:root:root:root:root:root[data-design="v2"] body .vrm-pm .vrm-pm-alerte-liste { background: var(--v2-carte) !important; border: 0 !important; border-radius: 20px !important; box-shadow: var(--v2-carte-ombre) !important; overflow: hidden !important; margin: 0 0 8px !important; }
@@ -194,7 +189,6 @@ html body button.v2-rangee.v2-pm-rangee:active { background: rgb(54 54 60 / .06)
 /* (6 déc., Paramètres 3/4) Le premier écran : la carte du compte (avatar rond, adresse, « Mon compte · Solo ») et « Tout va bien ? »,
    puis trois rubriques (« Au quotidien », « Affichage », « Plus rarement ») : un en-tête de groupe d'iOS, 13/600, gris. */
 .v2-pm-racine > [data-categories-reglages] { display: flex; flex-direction: column; }
-.v2-pm-h { margin: 24px 20px 8px; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: 0; color: var(--v2-muet); }
 .vrm-pm-moi-txt { display: flex; flex-direction: column; min-width: 0; }
 .vrm-pm-moi-mail { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-pm-moi-sous { margin-top: 2px; font-size: 14px; line-height: 19px; color: var(--v2-muet); }
@@ -207,8 +201,6 @@ html[data-grand-texte] body button.v2-rangee.v2-pm-rangee { flex-wrap: wrap; }
 html[data-grand-texte] .v2-pm-lib { flex: 1 1 0; min-width: 0; }
 html[data-grand-texte] .v2-pm-chev { order: 2; }
 html[data-grand-texte] .v2-pm-val { order: 3; flex: 1 0 100%; max-width: none; padding-left: 44px; text-align: left; }
-.v2-argent-comptes { flex-wrap: wrap; }
-.v2-argent-comptes .v2-menu-sous, .v2-argent-comptes .v2-menu-lib { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; min-width: 0; }
 html[data-grand-texte] .v2-tete-argent .v2-titre-ligne { flex-wrap: wrap; row-gap: 8px; padding-right: 0; }
 html[data-grand-texte] .v2-tete-argent .v2-titre-ligne h1 { flex: 1 0 100%; padding-right: 56px; box-sizing: border-box; }
 

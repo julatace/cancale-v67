@@ -30,6 +30,6 @@ export default {
   "ru.rep.voir": "Vedi i {n} possibili",
   "ru.rep.relie": "Collegato: il N° {num} segue il nuovo annuncio",
   "ru.rep.relieSans": "Collegato al nuovo annuncio",
-  "ru.rep.ecris": "Scrivi N° {vers} al posto di N° {de}",
+  "ru.rep.ecris": "N° cambiato: {de} → {vers}",
   "ru.rep.pourquoi": "Un annuncio simile è comparso subito dopo, su questo account. VRM non collega mai da solo: tocca «Sì» se è lo stesso articolo.",
 };

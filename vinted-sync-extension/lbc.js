@@ -412,7 +412,7 @@
       'photoroom-402': 'les crédits Photoroom sont épuisés',
       'photoroom-403': 'la clé Photoroom est refusée',
       'delai': 'Photoroom a mis trop de temps à répondre',
-      'pas-une-photo': `la couverture n'est pas une photo ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).de || 'de la paire'}`,
+      'pas-une-photo': `la couverture n'est pas une photo ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).de || 'de l’article'}`,
       'trop-lourde': 'la photo est trop lourde',
       'cache': 'le serveur n\'a pas pu vérifier si elle était déjà détourée',
       'acces': 'le serveur n\'a pas pu vérifier ton abonnement',
@@ -552,7 +552,7 @@
     let e = null;
     try { e = JSON.parse(sessionStorage.getItem(clePrixPage(ad)) || 'null'); } catch (_) { e = null; }
     if (!e || e.ok) return null;
-    if (e.voulu == null) return `VRM n'a pas de prix lisible pour ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cette paire'} — rien n'est publié : mets le prix et publie toi-même, sans booster`;
+    if (e.voulu == null) return `VRM n'a pas de prix lisible pour ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'} — rien n'est publié : mets le prix et publie toi-même, sans booster`;
     if (e.vu == null) return 'je n\'ai pas pu relire le prix de la page (VRM : ' + fmtEuros(e.voulu) + ') — rien n\'est publié : vérifie le prix et publie toi-même, sans booster';
     return 'le prix sur la page (' + fmtEuros(e.vu) + ') n\'est pas celui de VRM (' + fmtEuros(e.voulu) + ') — rien n\'est publié : vérifie le prix et publie toi-même, sans booster';
   }
@@ -1165,11 +1165,19 @@
     //    Leboncoin la propose (il la devine du titre) et l'utilisateur choisit.
     const cat = normCat(ad.category);
     if (!cat) return false;
+    // (13 déc., lbc-categories) « Famille > Jeux & Jouets » : un nom que deux rubriques portent arrive avec SA
+    // rubrique. On compare alors le libellé ENTIER (« Famille > Jeux & Jouets » ≠ « Loisirs > Jeux & Jouets ») ;
+    // sans rubrique, le dernier segment exact, comme avant. On tape la feuille seule dans la recherche.
+    const parts = cat.split('>').map((x) => x.trim()).filter(Boolean);
+    const feuille = parts.length ? parts[parts.length - 1] : cat;
+    const rubrique = parts.slice(0, -1).join(' > ');
+    const plein = (t) => normCat(t).split('>').map((x) => x.trim()).filter(Boolean).join(' > ');
+    const colle = (t) => dernierSegment(t) === feuille && (!rubrique || plein(t) === rubrique + ' > ' + feuille);
     const radios = Array.from(document.querySelectorAll('input[type="radio"],[role="radio"]')).filter((el) => !el.disabled && !DANS_ENTETE(el));
     for (const rb of radios) {
       let lab = (libelleDe(rb) || '');
       if (!lab) { const c = rb.closest('label,li,div,button'); if (c) { try { lab = (c.innerText || ''); } catch (_) {} } }
-      if (dernierSegment(lab) === cat) {
+      if (colle(lab)) {
         if (rb.checked || rb.getAttribute('aria-checked') === 'true') return false;
         try { rb.click(); } catch (_) {}
         return true;
@@ -1180,12 +1188,12 @@
     const champs = Array.from(document.querySelectorAll('input[type="text"],input[type="search"],input:not([type])')).filter((el) => !el.disabled && !DANS_ENTETE(el) && /cat[ée]gorie/i.test(((libelleDe(el) || '') + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.name || ''))));
     const ch = champs[0];
     if (!ch) return false;
-    const opts = Array.from(document.querySelectorAll('[role="option"],[role="listbox"] li,[role="menuitem"]')).filter((o) => !DANS_ENTETE(o) && dernierSegment(o.innerText || o.textContent) === cat);
+    const opts = Array.from(document.querySelectorAll('[role="option"],[role="listbox"] li,[role="menuitem"]')).filter((o) => !DANS_ENTETE(o) && colle(o.innerText || o.textContent));
     if (opts.length === 1) { try { opts[0].click(); } catch (_) {} return true; }
     if (opts.length > 1) return false;          // deux options au même nom : on ne tranche pas
-    if (normCat(ch.value) !== cat && Date.now() - _catRecherche > 20000) {
+    if (normCat(ch.value) !== feuille && Date.now() - _catRecherche > 20000) {
       _catRecherche = Date.now();
-      try { ch.focus(); setField(ch, String(ad.category)); } catch (_) {}
+      try { ch.focus(); setField(ch, String(ad.category).split('>').pop().trim()); } catch (_) {}
     }
     return false;
   }
@@ -1325,7 +1333,7 @@
     const cleClic = 'vrmPublieClique:' + String(pending && pending.id);
     let dejaClique = true;
     try { dejaClique = !!sessionStorage.getItem(cleClic); } catch (_) { dejaClique = true; }   // pas su ⇒ on ne clique pas
-    if (dejaClique) return { ok: false, raison: `j'ai déjà cliqué « Publier » pour ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cette paire'} dans cet onglet — vérifie dans Mes annonces ; je ne reclique jamais (une seconde publication est pire)` };
+    if (dejaClique) return { ok: false, raison: `j'ai déjà cliqué « Publier » pour ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'} dans cet onglet — vérifie dans Mes annonces ; je ne reclique jamais (une seconde publication est pire)` };
     // 1) décocher toute option payante — une à une, en vérifiant.
     const radio = radioGratuit();
     if (radio && !estCoche(radio)) { try { radio.click(); } catch (_) {} }
@@ -1380,7 +1388,7 @@
     { const d = ad.descriptionEditee ? poserDescriptionFiche(ad) : poserDescription(ad); if (d.fait || d.ref) n++; }   // jamais d'écrasement hors fiche ; la réf est garantie
     if (ad.prixEdite ? poserPrixFiche(ad.price) : poserPrix(ad.price, true)) n++;   // §11 : le prix a UNE règle, une seule
     poserLocalisation(ad);
-    if (setIfEmpty(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), ad.ref || ('VRM-' + ad.numero))) n++;
+    if (setIfEmpty(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), refAd(ad))) n++;
     // ⚠️ « ça ne met pas la catégorie ni le reste » (Julien, 13 septembre). Les
     //    listes déroulantes ne sont pas des `input` : `findField` ne les voyait
     //    même pas. `choisirListe` couvre le cas d'un `<select>` natif (repli),
@@ -1498,11 +1506,14 @@
   //  • champ DÉJÀ REMPLI (Leboncoin ou lui) → on GARDE son texte et on ajoute la
   //    réf à la fin, UNE seule fois (jamais un doublon).
   // Rend { fait, garde, ref } pour que le bandeau dise ce qui s'est passé.
+  // 5.640 (`lbcrepubseul`) : la référence VRM de la fiche — jamais « VRM- » sans N° (une copie Leboncoin peut ne pas en avoir).
+  function refAd(ad) { return String((ad && ad.ref) || (ad && String(ad.numero || '').trim() ? 'VRM-' + String(ad.numero).trim() : '')); }
   function poserDescription(ad) {
     const el = findField([/description|texte|body|détail|detail/]);
     if (!el) return { trouve: false, fait: false, garde: false, ref: false };
-    const ref = ad.ref || ('VRM-' + ad.numero);
+    const ref = refAd(ad);
     const actuel = String(el.value || '');
+    if (!ref) return actuel.trim() ? { trouve: true, fait: false, garde: true, ref: false } : { trouve: true, fait: setField(el, ad.description), garde: false, ref: false };   // 5.640 : une annonce sans N° (copie Leboncoin) — aucune « VRM- » inventée
     if (!actuel.trim()) { const ok = setField(el, ad.description); return { trouve: true, fait: ok, garde: false, ref: /VRM-(?:[A-Z]{1,3})?\d/i.test(ad.description) }; }
     // La réf ENTIÈRE, jamais un morceau : « VRM-12 » n'est pas dans « VRM-125 ».
     const dejaRef = new RegExp(ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![0-9A-Z])', 'i').test(actuel);
@@ -1606,7 +1617,7 @@
     { const d = ad.descriptionEditee ? poserDescriptionFiche(ad) : poserDescription(ad); if (d.fait || d.ref) n++; }   // même face à « Re-remplir » : on n'écrase pas l'auto-description de Leboncoin (sauf celle corrigée dans la fiche)
     if (poserPrix(ad.price)) n++;   // §11 : la même règle de prix que partout
     _villeFaite = ''; poserLocalisation(ad);
-    if (setField(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), ad.ref || ('VRM-' + ad.numero))) n++;
+    if (refAd(ad) && setField(findField([/référ|referen|\bref\b|\bsku\b|identifiant|code.?article|numéro.?article/]), refAd(ad))) n++;
     if (choisirCategorie(ad)) n++;
     // « Re-remplir » relance aussi les menus React et l'enchaînement d'étape
     // (on oublie qu'on les a déjà faits, au cas où on serait revenu en arrière).

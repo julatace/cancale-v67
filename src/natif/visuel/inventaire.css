@@ -144,6 +144,12 @@
   .n-fsc { display: flex; align-items: center; gap: 8px; padding: 0 var(--n-marge); margin: 2px 0 6px; }
   .n-fsc > .n-fsc-defile { flex: 1 1 auto; padding: 0; margin: 0; }
   .n-fsc > .n-fsc-b { flex: none; }
+  /* (11 déc., vestiaire-finitions) La rangée qui déborde (FiltrePlateformes.jsx) : le site par son logo et son nombre, « Tous » court ;
+     encore trop longue ⇒ un fondu à droite (elle défile), jamais une pilule tranchée net. */
+  .n-fsc .n-fsc-court { display: none; }
+  .n-fsc[data-fsc-serre] .n-fsc-court { display: inline; }
+  .n-fsc[data-fsc-serre] .n-fsc-nom { display: none; }
+  .n-fsc[data-fsc-deborde="milieu"] > .n-fsc-defile { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
   .n-fsc-b .n-fsc-ic { flex: none; }
   /* eBay : un logo-mot ; à la hauteur des autres, il lui faut sa largeur (sinon « ebay » de 4 px). */
   .n-fsc .n-logo-site[data-site="ebay"] { width: 40px; height: 18px; -webkit-mask-size: 40px 40px; mask-size: 40px 40px; }   /* le logo-mot occupe le milieu d'un carré 24 × 24 : agrandi à la largeur */

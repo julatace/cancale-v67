@@ -194,3 +194,18 @@ export function propositionNumero({ pris, prisCles, pref = '', prochainLibre, de
   for (const d of deja || []) { const s = String(d); if (/^\d+$/.test(s)) p.add(Number(s)); else k.add(s); }
   try { return String(prochainLibre(p, k, pref) || ''); } catch (_) { return ''; }
 }
+
+// ── (11 déc., décision de Julien) LE N° CHANGÉ, UNE INFORMATION PASSIVE ───────────────────────────────────────────────────
+// « les numéros existent toujours bien sûr mais pas la suggestion de les écrire » : plus aucune liste « à écrire », plus de
+// « C'est écrit ». Un N° changé par la règle des doublons (§5 b), à la main ou par l'archive se DIT seulement dans la fiche de
+// l'article, et seulement s'il est PRÉSENT chez lui (en ligne, masqué, remis en stock) et PAS VENDU — « je veux plus surtout que ça
+// me suggère des articles déjà vendus ». `present`, `vendu` : ce que l'écran sait (pas su ⇒ on ne dit rien). Rend { de, vers, at }
+// ou null ; jamais un bouton, jamais un compteur.
+export function changementNumeroPresent(fiche, { present = false, vendu = true, cle = (n) => String(n == null ? '' : n).trim().toUpperCase() } = {}) {
+  if (present !== true || vendu !== false) return null;
+  const ra = fiche && fiche.reattribue;
+  if (!ra || typeof ra !== 'object') return null;
+  const vers = cle(fiche.numero), de = cle(ra.de);
+  if (!vers || !de || vers === de || (ra.vers != null && cle(ra.vers) !== vers)) return null;
+  return { de: String(ra.de), vers: String(fiche.numero), at: ra.at || null };
+}

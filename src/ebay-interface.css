@@ -77,3 +77,37 @@
 
 /* (9 déc., lot espace-ebay) Les repères d'une offre : N°, prix mini, prix d'achat (src/ebayGestion.jsx `ReperesOffre`). */
 .vrm-ebay-offre-reperes { font-size: 12px; margin-top: 4px; color: var(--n-gris, #6E6E73); font-variant-numeric: tabular-nums; }
+
+/* (11 déc., lot ebay-publier) Choix de la livraison (src/ebay/ChoixLivraisonEbay.jsx) et
+   récapitulatif avant « Publier » (src/ebay/RecapPublierEbay.jsx). Jetons --n-*, aucune couleur neuve. */
+.vrm-eb-livraison { display: grid; gap: 12px; min-width: 0; }
+.vrm-eb-livraison-acheteur { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); overflow-wrap: anywhere; }
+.vrm-eb-livraison-note { margin: 0; font-size: 12px; line-height: 1.4; color: var(--n-gris); overflow-wrap: anywhere; }
+.vrm-eb-livraison-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; }
+.vrm-eb-recap-tete { display: flex; align-items: center; gap: 12px; min-width: 0; margin: 0 0 16px; }
+.vrm-eb-recap-tete-texte { display: grid; gap: 2px; min-width: 0; }
+.vrm-eb-recap-tete-texte b { font-size: 15px; font-weight: 700; color: var(--n-encre); overflow-wrap: anywhere; }
+.vrm-eb-recap-tete-texte span { font-size: 12px; color: var(--n-gris); }
+.vrm-eb-recap-pied { display: grid; gap: 6px; padding: 8px 0 0; }
+.vrm-eb-recap-pied > p { margin: 0; font-size: 12px; color: var(--n-gris); text-align: center; }
+/* (11 déc., ebay-publier) « Publier » éteint (un blocage reste) : un contour, pas un aplat plein qui se lit comme actif.
+   Le plein des feuilles (v4.css, couche vrm-v3, !important) vise `:not(:disabled)` et un bouton `aria-disabled` y tombe :
+   la règle vit donc dans la même couche, plus précise. Les jetons partagés ne sont pas touchés. */
+@layer vrm-v3 {
+  :root:root:root body .n-feuille .vrm-eb-recap-pied .n-bouton[data-n-variante="plein"][data-ebay-recap-publier="0"][aria-disabled="true"] {
+    background: transparent !important; color: var(--n-encre-2) !important; box-shadow: inset 0 0 0 1px var(--n-bord-controle) !important;
+  }
+}
+/* (11 déc., ebay-publier) Le bloc Livraison s'aligne sur les autres blocs du formulaire : ses groupes n'ajoutent pas
+   leur marge latérale à celle du bloc (elle doublait). */
+/* La v4 (v4.css, couche vrm-v3, !important) pose 22 px de chaque côté à tout groupe de l'écran : la règle vit dans la
+   même couche, plus précise. */
+@layer vrm-v3 {
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe { margin: 0 !important; }
+  /* (11 déc.) Le texte des rangées s'aligne sur le titre du bloc : la carte du groupe perd son retrait (16 px) et son fond,
+     il reste les filets entre deux règles. */
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe > .n-groupe-carte { padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe .n-rangee { background: transparent !important; --n-retrait: 0px !important; margin-inline: 0 !important; padding-inline: 0 !important; }
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe .n-rangee .n-rangee-corps { padding-left: 0 !important; padding-right: 0 !important; margin-inline: 0 !important; }
+  :root:root:root body .vrm-eb-livraison .n-groupe.n-groupe > .n-groupe-tete { padding-left: 0 !important; padding-right: 0 !important; }
+}

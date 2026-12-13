@@ -22,6 +22,8 @@ import { ChoixCompte, Verification } from './RelierCompte.jsx';
 import { ROUTE_ADRESSE, gestesMiseEnService, DOC_MISE_EN_SERVICE, codeAMontrer, ilYa, NOM_FOURNISSEUR, lienConfirmationSur, lienEssai, nouveauCodeEssai, sujetEssai, etatEssai, messagerieDeDomaine } from './adresseReception.js';
 import { TUILES, AUTRES, ETAPES_MESSAGERIE, NOM_MESSAGERIE, messagerieProposee, filDuParcours, ecranCourant, compteEtapes, CLE_REPRISE, repriseLue } from './relierMaBoite.js';
 import { requeteJsonBornee } from './requeteJsonBornee.js';
+import TutoBoite from './TutoBoite.jsx';
+import { MOTS_EN_PLUS, chapitresTuto } from './tutoBoite.js';
 import './adresse-reception.css';   // ChoixCompte et Verification gardent leur dessin
 import './relier-ma-boite.css';
 
@@ -115,6 +117,28 @@ export function Copier({ texte, libelle, variante = 'teinte', attrs = null, onCo
   );
 }
 
+// (13 déc., lot tuto-boite) Les mots des transporteurs et des sites, un toucher copie CE mot (« Copié ✓ » 2 s).
+function MotsACopier() {
+  const [fait, setFait] = useState('');
+  const t = useRef(0);
+  useEffect(() => () => clearTimeout(t.current), []);
+  return <div className="n-relier-mots" data-copier-mots="">{MOTS_EN_PLUS.map((m) => (
+    <button key={m} type="button" className="n-relier-mot" data-mot={m} data-copie={fait === m ? 'ok' : undefined} translate="no"
+      aria-label={tr('relier.mots.copier', { mot: m })}
+      onClick={async () => { const ok = await copier(m); setFait(ok ? m : ''); clearTimeout(t.current); t.current = setTimeout(() => setFait(''), 2200); }}>
+      <Glyphe nom={fait === m ? 'check' : 'copy'} taille={16}/><span>{m}</span>
+    </button>))}</div>;
+}
+
+// Le bouton qui ouvre le tuto (13 déc.) : une rangée entière se touche, « Voir le tuto · 1 min, avec la voix ».
+function LanceurTuto({ onOuvrir }) {
+  return <button type="button" className="n-relier-tuto" onClick={onOuvrir} data-tuto-ouvrir="">
+    <span className="n-relier-tuto-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z" fill="currentColor"/></svg></span>
+    <span className="n-relier-tuto-txt"><b>{tr('tuto.voir')}</b><span>{tr('tuto.duree')}</span></span>
+    <Glyphe nom="chevron" taille={14}/>
+  </button>;
+}
+
 // ── LA CAPTURE DESSINÉE ─────────────────────────────────────────────────────
 // Une fenêtre neutre « exemple » : aucune vraie capture, aucun logo, aucune vraie adresse. La ligne à
 // toucher est cerclée d'accent, une flèche de souris posée dessus (figée en mouvement réduit).
@@ -139,7 +163,7 @@ function Scene({ scene, nom }) {
     corps = <div className="n-relier-sc-champ"><ul className="n-relier-sc-coches">{choix.map((k, i) => <li key={k} data-coche={i === s ? '1' : '0'} data-surligne={i === s ? '1' : undefined}><span className="n-relier-sc-rond"/>{tr(k)}</li>)}</ul>
       <span className="n-relier-sc-btn">{tr(items[items.length - 1])}{fleche}</span></div>;
   } else if (scene.k === 'regle') {
-    corps = <div className="n-relier-sc-champ"><div className="n-relier-sc-regle"><span>{tr(items[0])}</span><span className="n-relier-sc-menu-d">{tr(items[1])}</span><span className="n-relier-sc-saisie" data-surligne="1">{MOT_VINTED}{fleche}</span></div></div>;
+    corps = <div className="n-relier-sc-champ"><div className="n-relier-sc-regle"><span>{tr(items[0])}</span><span className="n-relier-sc-menu-d">{tr(items[1])}</span><span className="n-relier-sc-saisie" data-surligne="1">{scene.mot || MOT_VINTED}{fleche}</span></div></div>;
   }
   return (
     <figure className="n-relier-scene" data-scene={scene.k} aria-hidden="true">
@@ -195,6 +219,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   const [messagerie, setMessagerie] = useState('');
   const [voulu, setVoulu] = useState('messagerie');
   const [voirAutres, setVoirAutres] = useState(false);
+  const [tuto, setTuto] = useState(null);   // null fermé · n° du chapitre de départ
   const [essai, setEssai] = useState(null);
   const [prepare, setPrepare] = useState(() => nouveauCodeEssai());
   useEffect(() => {
@@ -284,6 +309,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   } else if (pret && ecran.k === 'adresse') {
     const [local, domaine] = [adresse.slice(0, adresse.indexOf('@')), adresse.slice(adresse.indexOf('@'))];
     contenu = <>
+      <LanceurTuto onOuvrir={() => setTuto(0)}/>
       <h2 className="n-relier-titre">{tr('relier.adresse.titre')}</h2>
       <p className="n-relier-phrase">{(() => { const t = tr('relier.adresse.phrase', { nom: nomM }); return t.charAt(0).toLocaleUpperCase() + t.slice(1); })()}</p>
       <div className="n-relier-adresse-carte">
@@ -301,6 +327,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
   } else if (pret && ecran.k === 'messagerie-etape') {
     const dernier = fil[i + 1] && fil[i + 1].k === 'essai';
     contenu = <>
+      <LanceurTuto onOuvrir={() => setTuto(Math.max(0, chapitresTuto(messagerie).findIndex((x) => x.id === ecran.id)))}/>
       <h2 className="n-relier-titre">{tr(ecran.cle + '.titre')}</h2>
       <p className="n-relier-phrase">{tr(ecran.cle + '.phrase')}</p>
       <Scene scene={ecran.scene} nom={nomM}/>
@@ -308,6 +335,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
         {ecran.geste === 'ouvrir' && ecran.lien ? <a className="n-relier-ouvrir" href={ecran.lien} target="_blank" rel="noopener noreferrer" data-ouvrir-messagerie={messagerie}>
           <span>{tr('relier.ouvrir', { nom: nomM })}</span><Glyphe nom="link" taille={18}/></a> : null}
         {ecran.geste === 'copier' ? <Copier texte={adresse} libelle={tr('relier.copierAdresse')} attrs={{ 'data-copier-pas': ecran.id }}/> : null}
+        {ecran.geste === 'mots' ? <MotsACopier/> : null}
         {ecran.geste === 'vinted' ? <Copier texte="vinted" libelle={tr('relier.copierVinted')} attrs={{ 'data-copier-vinted': '' }}/> : null}
         {ecran.geste === 'code' ? <CodeEnDirect code={code} maintenant={maintenant} luA={luA}/> : null}
       </div>
@@ -372,6 +400,7 @@ export default function RelierMaBoite({ headers, comptes = [], uid = '', onChois
           {plein}
           {precedent ? <Bouton variante="texte" onClick={() => aller(precedent.id)} attrs={{ 'data-precedent': precedent.id }}>{tr('relier.retour')}</Bouton> : null}
         </div> : null}
+        <TutoBoite ouverte={tuto != null} onFermer={() => setTuto(null)} messagerie={messagerie} adresse={adresse} depart={tuto || 0}/>
         <details className="n-relier-reglages" data-bloc="reglages-adresse">
           <summary>{tr('relier.reglages.titre')}</summary>
           <Groupe pied={d.actif === false ? tr('relier.reglages.offPied') : ''}>

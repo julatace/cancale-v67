@@ -243,8 +243,11 @@ export const POIDS_SYNC_V2 = 4;
 export const AMPLITUDE_V2 = 3.2;
 export const SEUIL_Z_V2 = 8;
 export const ECART_Z_V2 = 1.5;
-// Recadrage de 0 à 12 % par pas de 1,5 % (le petit côté a rétréci de ce facteur).
-export const ECHELLES_V2 = [1, 0.985, 0.97, 0.955, 0.94, 0.925, 0.91, 0.895, 0.88].map((x) => 1 / x);
+// Recadrage de 0 à 12 % par pas de 0,75 % (le petit côté a rétréci de ce facteur). (11 déc., studio-photo-11dec) Le pas était
+// de 1,5 % : un recadrage tombé ENTRE deux échelles, puis réduit à 800 px et passé en WebP 75, se perdait (1 sur 3 au banc
+// scripts/bancs/studio-marque-100.cjs) ; au pas de 0,75 % : 198 / 198. Le nombre d'essais double (17 échelles au lieu de 9) :
+// la borne de fausse lecture passe de ≈ 2,9 × 10⁻¹¹ à ≈ 5,5 × 10⁻¹¹ par image (même seuil, même somme).
+export const ECHELLES_V2 = Array.from({ length: 17 }, (_, i) => 1 / (1 - i * 0.0075));
 const TOP_V2 = 8;
 export const ENERGIE_MIN_V2 = 96;
 const R_PASSE_HAUT_V2 = 6;

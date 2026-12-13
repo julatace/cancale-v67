@@ -23,13 +23,14 @@ import { vcVenteAnnulee, montantRecuVc, dateVersementVc, dateVenteVc, etapeMotVc
 // La règle de l'offre d'un vendeur est lue côté serveur par api/_lib/plan-vendeur.js
 // (`regleDuVendeur`) et passée en 4e argument ; absente ou « pas su » ⇒ le choix seul.
 import { venteHorsPlan } from './plan-regle.js';
+import { statutFr } from '../../src/statutVinted.js';   // (11 déc.) la règle des statuts en toute langue, importée telle quelle (pas une recopie)
 
 export const classifyOrderStatus = (status) => {
   // (12 nov., vitesse-volume) Mémoire par chaîne : la même règle, appelée des centaines de milliers de fois par rendu à 20 000 ventes (profil). Pure : même entrée, même sortie.
   const memo = typeof status === 'string' ? (classifyOrderStatus.memo || (classifyOrderStatus.memo = new Map())) : null;
   if (memo && memo.has(status)) return memo.get(status);
   const r = ((status) => {
-    const s = status || '';
+    const s = (typeof statutFr === 'function' ? statutFr(status || '') : (status || ''));   // (11 déc.) le statut dans n'importe quelle langue (src/statutVinted.js)
     // Retour / remboursement / suspension = PAS une vente aboutie (l'article revient
     // ou la transaction n'est pas validée). Si Vinted finalise ensuite, le statut
     // capté redevient « finalisée » et la vente se reclasse automatiquement.
@@ -45,6 +46,11 @@ export const classifyOrderStatus = (status) => {
     // `classifyOrderStatus(s) === 'cancelled'` ⇔ `PAS_UNE_VENTE.test(s)`.
     if (/[ée]chou/i.test(s)) return 'cancelled';
     if (/finalis/i.test(s)) return 'completed';
+    // (11 déc., lot coherence-donnees) Vinted écrit l'état dans la LANGUE du compte : mesuré en base, 183 ventes
+    // « Order completed successfully. The buyer accepted the item. » / « Order completed! » restaient « en cours » —
+    // jamais finalisées, donc absentes du REÇU, du CA déclaré et de l'URSSAF. « completed » vaut « finalisée », SAUF un
+    // remboursement (« Auto-refund completed. ») : celui-là reste ce qu'il était (la garde le dit « à vérifier »).
+    if (/\bcompleted\b/i.test(s) && !/refund/i.test(s)) return 'completed';
     return 'pending';
   })(status);
   if (memo) { if (memo.size > 5000) memo.clear(); memo.set(status, r); }
@@ -69,7 +75,8 @@ export const montantCommandeLu = (o) => {
   const v = (typeof p === 'object') ? (p.amount ?? p.value) : p;
   if (v == null || String(v).trim() === '') return null;
   const n = Number(String(v).replace(',', '.'));
-  return isFinite(n) ? n : null;
+  // (11 déc., lot coherence-donnees) Un montant négatif n'est pas un prix de vente : pas su, jamais soustrait d'un total.
+  return isFinite(n) && n >= 0 ? n : null;
 };
 
 export const lbcAnnulee = (o) => o.stepStatus === 'cancelled' || /annul|cancel|refund|rembours/i.test((o.parcelStatus || '') + ' ' + (o.stepStatus || '') + ' ' + (o.stepLabel || ''));
@@ -142,7 +149,37 @@ export const indexDeclarations = (reg) => {
 
 export const moisDeclare = (reg, ym) => !!(reg && typeof reg === 'object' && reg[ym] && Array.isArray(reg[ym].ids));
 
-export const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main } = {}) => {
+export const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent versé';
+
+export const ETAT_VENTE_DEFINITIF = /rembours|refund|annul|cancel|refus|[ée]chou|[ée]chec|non\s*r[ée]clam|not\s+sent/i;
+
+export const finaliseeAuVersement = (o, versement) => {
+  if (!o || typeof o !== 'object') return false;
+  // Une vente vue par e-mail seulement (src/venteEmailFraiche.js) n'entre JAMAIS dans le CA déclaré (décision du 6 nov.) : rien ici.
+  if (o._venteEmail) return false;
+  if (classifyOrderStatus(o.status) === 'completed') return false;
+  if (typeof versement !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(versement) || isNaN(Date.parse(versement))) return false;
+  if (String(o.transaction_user_status || '') === 'failed') return false;
+  return !ETAT_VENTE_DEFINITIF.test(String(o.status || ''));
+};
+
+export const ventesAuVersement = (ventes, versements) => {
+  if (!Array.isArray(ventes) || !versements || typeof versements !== 'object') return ventes;
+  let change = false;
+  const out = ventes.map((o) => {
+    const tx = o ? (o.transaction_id != null ? o.transaction_id : o.id) : null;
+    if (tx == null) return o;
+    const v = versements[String(tx)];
+    if (!finaliseeAuVersement(o, v)) return o;
+    change = true;
+    return { ...o, status: STATUT_FINALISEE_VERSEMENT, transaction_user_status: 'completed', _statutListe: o.status == null ? '' : String(o.status), _tusListe: o.transaction_user_status == null ? '' : String(o.transaction_user_status), _finaliseeAuVersement: v };
+  });
+  return change ? out : ventes;
+};
+
+export const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee, exclu, excluAutre, versements, declare, importees, main } = {}) => {
+  // (11 déc.) Une vente dont l'argent est VERSÉ est finalisée, quoi que dise une liste plus ancienne (`ventesAuVersement`).
+  const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], aDater = [], ecartees = [], vus = new Set();
   let exclues = 0;
   const garde = (l) => { if (vus.has(l.id)) return false; vus.add(l.id); return true; };
@@ -313,7 +350,10 @@ export const ventesDeclarables = ({ vinted, lbc, ebay, vestiaire, masquee, exclu
   return { lignes, aDater, ecartees, exclues, declare: idx ? 'lu' : 'pasSu' };
 };
 
-export const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees, main } = {}) => {
+export const ventesFaites = ({ vinted: vintedListe, lbc, ebay, vestiaire, cachee, excluAutre, importees, main, versements } = {}) => {
+  // (11 déc.) `versements` (facultatif, tx → date, LA carte de `datesDeVersement`) : une vente VERSÉE est vendue, même si une
+  // liste plus ancienne la dit encore « retour initié » (litige clos sans retour, `ventesAuVersement`). Absent ⇒ la liste seule.
+  const vinted = ventesAuVersement(vintedListe, versements);
   const lignes = [], vus = new Set();
   let sansDate = 0, ecartees = 0;   // ecartees : commandes eBay au montant reçu illisible (montantRecuEbay)
   // (1er nov., audits A2 et A10) Les ventes FAITES dont l'argent ne se lit pas
@@ -330,6 +370,12 @@ export const ventesFaites = ({ vinted, lbc, ebay, vestiaire, cachee, excluAutre,
     if (tx != null && !garde('vinted:' + tx)) continue;
     const eurV = montantCommandeLu(o);
     if (eurV == null) { nonComptees.push({ plateforme: 'Vinted', raison: 'prix pas lu', ts: t }); continue; }
+    // (11 déc., lot coherence-donnees) LA GARDE : une vente que Vinted CONTREDIT n'est pas montrée comme vraie. Le champ
+    // machine dit `failed` (« Not sent. Buyer refunded. », mesuré : 4 en base) alors que l'état texte ne dit pas annulée ;
+    // ou une date de vente à plus d'un jour dans le futur. Mise à part et NOMMÉE (« à vérifier »), jamais comptée, jamais
+    // tue : le total dit « au moins » (src/coherence/invariants.js, `etatContreditParMachine`, `datesImpossibles`).
+    if (String(o.transaction_user_status || '').toLowerCase() === 'failed') { nonComptees.push({ plateforme: 'Vinted', raison: 'à vérifier : remboursée selon Vinted', aVerifier: 'etat-contredit', ts: t }); continue; }
+    if (t > Date.now() + 864e5) { nonComptees.push({ plateforme: 'Vinted', raison: 'à vérifier : date dans le futur', aVerifier: 'dates-impossibles', ts: null }); continue; }
     // (31 oct.) `compte` : le compte qui a vendu (Statistiques → « Par compte »), le même nom que le relevé des ventes.
     // (4 nov.) `tx` et `uid` : l'identité de la vente et de son compte, pour les statistiques des offres (src/statsOffres.js).
     // (16 nov. au soir, décision de Julien) Vente Pro à deux prix comptée au prix de l'article : l'écart suit la ligne, jamais compté.

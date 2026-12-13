@@ -271,8 +271,19 @@ export async function passageSondeCaptures({ maintenant = Date.now(), lireLignes
   const t = texteProblemes(aDire);
   let notif = null, mail = null;
   try { notif = await alerter({ type: 'captures', cle: `captures:${jour}:${aDire.map((p) => p.cle).join('|')}`.replace(/[^\w:.-]/g, '').slice(0, 60), titre: t.title, corps: t.body, compteur: false, tag: 'vrm-sonde-captures' }); } catch (e) { notif = { erreur: String((e && e.message) || e).slice(0, 120) }; }
-  try { mail = typeof courriel === 'function' ? await courriel({ sujet: `VRM : ${t.title}`, texte: `${t.body}\n\nDétail : vrm.center, Paramètres → Tout va bien ?\n\nCette alerte part une fois par jour au plus tant que le problème dure.` }) : null; } catch (e) { mail = { erreur: String((e && e.message) || e).slice(0, 120) }; }
+  try { mail = typeof courriel === 'function' ? await courriel(mailSonde(t)) : null; } catch (e) { mail = { erreur: String((e && e.message) || e).slice(0, 120) }; }
   return { fait: true, problemes: jugement.problemes.length, envoye: true, dits: aDire.map((p) => p.cle), texte: t.body, notif, mail };
+}
+
+// (11 déc., lot emails-da-vrm) L'alerte au propriétaire passe par LE gabarit des e-mails (api/_lib/mail-gabarit.js) :
+// le même sujet, les mêmes faits (le problème, où voir le détail, une fois par jour), texte brut ET HTML.
+export function mailSonde(t) {
+  const { texte, html } = gabaritMail({
+    titre: t.title, surtitre: 'Alerte', paras: [t.body], suite: ['Détail : Paramètres → Tout va bien ?'],
+    bouton: { mot: 'Ouvrir Paramètres', url: `${SITE}/?tab=settings` },
+    pied: { texte: 'Cette alerte part une fois par jour au plus tant que le problème dure.' },
+  });
+  return { sujet: `VRM : ${t.title}`, texte, html };
 }
 
 // Les lectures de la base (le cron les branche sur `fetchPaginated`) : projections seules.
@@ -285,6 +296,7 @@ export const REQ_DIAGS = 'app_data?id=like.ext_appareil_*&select=id,owner,diag:d
 // Trois états : objet · null (absente ou illisible : la route dit « pas su », jamais
 // « tout va bien »). Gardée 30 s par instance, comme `statutPourSante`.
 import { sbCle as sbCleSonde } from './cle.js';
+import { gabaritMail, SITE } from './mail-gabarit.js';
 import { fetchAvecDelai as fetchSonde } from './fetch-delai.js';
 let memoSonde = null;
 // Projetée : ce que les deux projections lisent, jamais `data` entière (§4.4 ; les dits et débuts restent au serveur).

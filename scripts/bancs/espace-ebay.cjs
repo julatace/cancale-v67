@@ -24,6 +24,7 @@
 //   I3. Intéressés : « 2 annonces suivies », aucune phrase d'explication posée, UN bouton plein « Faire une offre à 2 » ;
 //   C. Chiffres · Le mois : le graphique d'Argent (total écrit = somme des barres), TROIS nombres (Ventes · Frais · Reçu), ni « au
 //      moins » ni « ≥ ».
+process.env.BANC_CONSEILS = '1';   // (12 déc.) ce banc juge les conseils : _porte-banc.cjs ne les tait pas
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -57,6 +58,9 @@ const OFFRES = [
 ];
 
 let rows = [], envois = [];
+let NEUF = false;   // (11 déc. nuit) un vendeur NEUF : aucune annonce, aucune vente, rien chez eBay
+let PAS_RELIE = false;
+let QUOTA = false;   // (12 déc., lot ebay) eBay limite les demandes : le tableau répond reason:'quota'   // (12 déc., lot ebay) aucun compte eBay relié : le registre est VIDE, eBay répond « pas connecté »
 const remettre = () => {
   rows = [
     { id: 'main', data: {} },
@@ -133,7 +137,13 @@ async function ouvrir(b, vp, sombre) {
     if (req.method() !== 'POST') return j({ ok: true, ready: true, canConsent: true });
     let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch (_) {}
     envois.push(body);
+    if (body.action === 'status' && PAS_RELIE) return j({ ok: true, connected: false, comptes: [] });
     if (body.action === 'status') return j({ ok: true, connected: true, comptes: [{ cle: 'aaaaaaaaaaaaaaaa', pseudo: 'vendeur_fr', principal: true, relie: true, type: 'particulier', site: 'FR', siteLu: true, marche: { nom: 'eBay.fr', devise: 'EUR', domaine: 'www.ebay.fr', pays: 'FR' }, jeton: null }] });
+    if (body.action === 'tableau' && QUOTA) return j({ ok: false, reason: 'quota', error: "eBay limite pour l'instant le nombre d'appels de VRM. Réessaie dans une heure ; ce qui est déjà fait chez eBay reste fait.", detail: 'Too many requests.' });
+    if (body.action === 'tableau' && NEUF) return j({ ok: true, capturedAt: MAINTENANT, argent: { solde: { dispo: { v: 0, c: 'EUR' }, enCours: { v: 0, c: 'EUR' }, retenu: { v: 0, c: 'EUR' }, total: { v: 0, c: 'EUR' } }, versements: [] },
+      trafic: { debut: iso(MAINTENANT - 30 * JOUR), fin: iso(MAINTENANT - JOUR), annonces: [], invisibles: { invisibles: [], sansChiffres: [] } },
+      sante: { niveau: null, aCorriger: [], conformite: [] }, evaluations: null, litiges: { paiement: [], reclamations: [], cas: [] },
+      offres: { n: 0, auMoins: false }, messages: { n: 0, auMoins: false, lu: MAINTENANT } });
     if (body.action === 'tableau') return j({ ok: true, capturedAt: MAINTENANT, argent: { solde: { dispo: { v: 85.4, c: 'EUR' }, enCours: { v: 0, c: 'EUR' }, retenu: { v: 0, c: 'EUR' }, total: { v: 85.4, c: 'EUR' } }, versements: [] },
       trafic: { debut: iso(MAINTENANT - 30 * JOUR), fin: iso(MAINTENANT - JOUR), annonces: [], invisibles: { invisibles: [], sansChiffres: [] } },
       sante: { niveau: null, aCorriger: [], conformite: [] }, evaluations: null, litiges: { paiement: [], reclamations: [], cas: [] },
@@ -192,6 +202,8 @@ const ouvrirRubrique = async (pg, cle) => { await pg.click(`[data-ebe-rubrique="
 const retour = async (pg) => { await pg.click('[data-ebe-retour]'); await attendre(pg, '[data-espace-ebay="jour"]'); };
 
 const partie = async (pg, k) => { await pg.click(`[data-ebe-partie-choix="${k}"]`); await attendre(pg, `[data-ebe-partie="${k}"]`); };
+// (11 déc. nuit) L'accueil d'abord : les cases, UN plein « Publier un article », puis les rangées ; une partie a « ‹ eBay ».
+const accueil = async (pg) => { if (await pg.$('[data-ebe-accueil-retour]')) await pg.click('[data-ebe-accueil-retour]'); await attendre(pg, '[data-ebe-parties="accueil"] [data-ebe-accueil]'); };
 async function parcours(b, vp, sombre, nom) {
   remettre();
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
@@ -199,14 +211,52 @@ async function parcours(b, vp, sombre, nom) {
     await aller(pg, 'tab=ebay');
     await attendre(pg, '[data-espace-ebay="jour"] [data-ebe-tuiles]');
     const premiere = await pg.$eval('[data-ebe-parties]', (x) => x.getAttribute('data-ebe-parties'));
-    await attendre(pg, '[data-ebt-chiffre="enligne"]:not([data-n="en-cours"])');
-    await attendre(pg, '[data-ebt-chiffre="echanges"]:not([data-n="en-cours"])');
+    // (11 déc. nuit) Chaque nombre UNE fois : les cases = ce qu'aucune rangée ne dit (à venir 85,40 € lu, observateurs) ; les
+    // rangées disent ce qui attend (3 en ligne · 1 à envoyer · 2 offres · 3 messages) ; le geste du moment ouvre CETTE vente.
+    await attendre(pg, '[data-ebe-partie-choix="echanges"] .n-v3-ligne-valeur');
+    await attendre(pg, '[data-ebe-partie-choix="annonces"] .n-v3-ligne-valeur');
     const ch = await pg.$$eval('[data-ebt-chiffre]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebt-chiffre'), x.getAttribute('data-n')])));
-    dit(Object.keys(ch).join(',') === 'enligne,expedier,echanges,mois', `J1 ${nom} : quatre cases, dans l'ordre En ligne · À envoyer · Offres et messages · Ce mois`, JSON.stringify(ch));
-    dit(ch.enligne === '3' && ch.echanges === '5' && ch.expedier === '1', `J2 ${nom} : 3 en ligne, 1 à envoyer, 5 offres et messages (2 + 3)`, JSON.stringify(ch));
-    dit(premiere === 'ventes', `J3 ${nom} : la partie Ventes ouverte dès la première image`, premiere);
+    dit(Object.keys(ch).join(',') === 'avenir,observateurs' && ch.avenir === '85.4' && !Object.values(ch).includes('pas-su'), `J1 ${nom} : deux cases, ce qu'aucune rangée ne dit : À venir 85,40 € (lu) · Observateurs ; aucune case « — »`, JSON.stringify(ch));
+    const val = await pg.$$eval('[data-ebe-accueil] [data-ebe-partie-choix]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-partie-choix'), ((x.querySelector('.n-v3-ligne-valeur') || {}).textContent || '').replace(/\D+/g, ',').replace(/^,|,$/g, '')])));
+    const forte = !!(await pg.$('[data-ebe-partie-choix="ventes"] [data-ebe-valeur-forte]'));
+    dit(val.annonces === '3' && val.ventes === '1' && val.echanges === '2' && !val.chiffres && forte, `J2 ${nom} : au bout des rangées : 3 en ligne · 1 à envoyer (gras) · 2 offres (ce qui expire d'abord)`, JSON.stringify(val));
+    const gst = await pg.$$eval('[data-ebe-envoyer]', (l) => l.map((x) => x.getAttribute('data-ebe-envoyer')));
+    dit(gst.join() === '07-11111-22222', `J9 ${nom} : le geste du moment : « Imprimer le bordereau » (la vente à envoyer), avant « Publier un article »`, gst.join());
+    const tr0 = await pg.$$eval('[data-ebe-tuiles] [data-v4-trace]', (l) => l.length);
+    dit(tr0 === 0, `K1 ${nom} : aucune petite courbe dans les cases (elle n'apprenait rien)`, tr0);
+    dit(premiere === 'accueil', `J3 ${nom} : l'ACCUEIL d'abord (cases, Publier, rangées), aucune partie dépliée dessous`, premiere);
     const parts = await pg.$$eval('[data-ebe-partie-choix]', (l) => l.map((x) => x.getAttribute('data-ebe-partie-choix')));
-    dit(parts.join(',') === 'annonces,ventes,echanges,chiffres', `J4 ${nom} : quatre parties (Annonces · Ventes · Messages · Chiffres)`, parts.join(','));
+    dit(parts.join(',') === 'annonces,ventes,echanges,chiffres' && !!(await pg.$('[data-ebe-accueil] [data-ebe-reglages]')), `J4 ${nom} : les rangées Annonces · Ventes · Offres et messages · Chiffres · Réglages`, parts.join(','));
+    const pl = await pg.evaluate(() => ({ pleins: [...document.querySelectorAll('[data-espace-ebay] [data-n-variante="plein"], [data-espace-ebay] .sb-btn-plein')].filter((x) => x.getClientRects().length).length, publier: !!document.querySelector('[data-ebe-publier-plein] [data-ebe-publier]'), corps: !!document.querySelector('[data-ebe-corps]') }));
+    dit(pl.publier && pl.pleins <= 1 && !pl.corps, `J6 ${nom} : UN bouton plein « Publier un article » sur l'accueil, aucune partie dessous`, JSON.stringify(pl));
+    await capt(pg, nom + '-accueil-haut');
+    // (11 déc. nuit, fusion de ebay-publier) « Publier un article » ⇒ le FORMULAIRE complet (Annonces · Brouillons), celui du
+    // récapitulatif avant « Publier » : un seul parcours.
+    await pg.click('[data-ebe-publier-plein] [data-ebe-publier]');
+    const j8 = await pg.waitForSelector('[data-ebe-partie="annonces"] [data-publier-brouillon-id]', { timeout: 15000 }).then(() => true, () => false);
+    const sousA = await pg.$eval('[data-ebe-annonces]', (x) => x.getAttribute('data-ebe-annonces')).catch(() => '');
+    dit(j8 && sousA === 'brouillons', `J8 ${nom} : « Publier un article » ouvre le formulaire complet (Annonces · Brouillons), celui du récapitulatif`, sousA);
+    if (j8) await capt(pg, nom + '-publier-formulaire');
+    await pg.click('[data-ebe-annonces-choix="enligne"]').catch(() => {});
+    await accueil(pg);
+    // (11 déc. soir, coordination robot) LE robot qui conseille, par la SEULE voie : la ligne du moteur (src/conseils/), posée
+    // par la coque sous le titre. UN conseil, le plus pressé (1 vente à envoyer), sa preuve ; « Pas maintenant » ⇒ le suivant
+    // (2 offres) ; toucher la ligne ouvre SA partie (Messages). Jamais deux lignes, jamais un second robot. Jugé sur les data-*.
+    // Un robot absent ne coupe pas le reste du parcours (un banc ne meurt pas, il rapporte).
+    // (11 déc. nuit) Le robot ne redit pas ce que l'accueil montre (à envoyer, offres) : jamais deux fois le même nombre.
+    await pg.waitForTimeout(1500);
+    const vis = (sel) => pg.$$eval(sel, (l) => l.filter((x) => x.getClientRects().length).length);
+    const redit = await pg.$$eval('[data-robot-conseil]', (l) => l.filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-robot-conseil')));
+    dit(!redit.some((c) => /^ebay-(envoyer|offres)$/.test(c)), `C1 ${nom} : la ligne du robot ne redit ni la vente à envoyer ni les offres (l'accueil les montre)`, JSON.stringify(redit));
+    const deux = { lignes: await vis('[data-robot-ligne]'), econ: await vis('[data-econ]'), places: await pg.$$eval('[data-robot-ici="ebay"]', (l) => l.length), robots: await vis('.econ, [data-econ-portes]') };
+    dit(deux.lignes <= 1 && deux.econ === 0 && deux.robots === 0 && deux.places <= 1, `C0 ${nom} : au plus UNE ligne de conseil (aucune ligne eBay à part, une seule place)`, JSON.stringify(deux));
+    // « Imprimer le bordereau » ouvre CETTE vente (sa commande seule), et « ‹ eBay » ramène.
+    await pg.click('[data-ebe-envoyer]');
+    await attendre(pg, '[data-ebe-partie="ventes"] [data-ebay-vente="07-11111-22222"]');
+    const seules = await pg.$$eval('[data-ebe-partie="ventes"] [data-ebay-vente]', (l) => l.map((x) => x.getAttribute('data-ebay-vente')));
+    dit(seules.join() === '07-11111-22222', `J10 ${nom} : « Imprimer le bordereau » ouvre CETTE vente`, seules.join());
+    await capt(pg, nom + '-envoyer-vente');
+    await accueil(pg);
     const dessous = await pg.$$eval('[data-ebe-rubrique]', (l) => l.filter((x) => x.getClientRects().length).length);
     dit(dessous === 0, `L1 ${nom} : la pile « Plus » n'est pas répétée sous les parties`, dessous);
     if (vp.width < 600) await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'ebay' }, cancelable: true })));
@@ -231,29 +281,33 @@ async function parcours(b, vp, sombre, nom) {
   });
   await essaie(nom + ' S', async () => {
     // (10 déc., Julien : « avec tout pour bien réussir dedans ») huit points lus ; « — » pour ce qu'eBay ne dit pas ; aucun 0 inventé.
-    await attendre(pg, '[data-ebe-reussir="lu"]');
-    const pts = await pg.$$eval('[data-ebr-point]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebr-point'), x.getAttribute('data-etat') + (x.getAttribute('data-n') ? ':' + x.getAttribute('data-n') : '')])));
-    dit(Object.keys(pts).join(',') === 'compte,politiques,annonce,conformes,envois,offres,messages,niveau', `S1 ${nom} : « Pour bien réussir » : huit points dans l'ordre`, JSON.stringify(pts));
-    dit(pts.compte === 'fait' && pts.annonce === 'fait:3' && pts.envois === 'afaire:1' && pts.offres === 'afaire:2' && pts.messages === 'afaire:3' && pts.conformes === 'fait' && pts.niveau === 'passu',
-      `S2 ${nom} : chaque point lu dans SES données (3 en ligne, 1 à envoyer, 2 offres, 3 messages ; niveau pas lu ⇒ —)`, JSON.stringify(pts));
-    const mois = await pg.$eval('[data-ebt-chiffre="mois"]', (x) => [x.getAttribute('data-n'), x.textContent.replace(/\s+/g, ' ').trim()]);
-    dit(mois[0] === 'pas-su' && /—/.test(mois[1]) && !/0,00/.test(mois[1]), `S3 ${nom} : aucun versement lu ⇒ « — » et la raison, jamais « 0,00 € »`, JSON.stringify(mois));
+    // (11 déc. nuit, « 3 gros blocs au plus ») les étapes de départ toutes faites ⇒ « Pour bien réussir » n'est plus sur l'accueil
+    // (envois, offres, messages : les cases et la ligne du robot). Les huit points restent jugés par audit-ebay-reussir.
+    await attendre(pg, '[data-ebt-chiffre="avenir"]:not([data-n="en-cours"])');
+    await pg.waitForTimeout(400);
+    const ebr = await pg.$$eval('[data-ebe-reussir]', (l) => l.length);
+    dit(ebr === 0, `S1 ${nom} : départ fait (relié, 3 en ligne, conformes) ⇒ pas de « Pour bien réussir » sur l'accueil : cases, Publier, rangées`, ebr);
+    const vides = await pg.$$eval('[data-ebe-tuiles] .n-v4-case', (l) => l.filter((x) => /^\s*—/.test(x.textContent)).length);
+    dit(vides === 0 && !(await pg.$('[data-ebt-chiffre="mois"]')), `S3 ${nom} : aucun versement lu ⇒ pas de case « — Versé · rien lu » en tête d'écran`, vides);
     if (vp.width < 600) {
-      const ronds = await pg.$$eval('button', (l) => l.filter((x) => { const r = x.getBoundingClientRect(); return x.getClientRects().length && r.top >= 0 && r.top < 90 && r.left > 180 && r.width <= 60; }).length).catch(() => -1);
+      const ronds = await pg.$$eval('button', (l) => l.filter((x) => { if (x.closest('[data-robot-ligne]')) return false; const r = x.getBoundingClientRect(); return x.getClientRects().length && r.top >= 0 && r.top < 90 && r.left > 180 && r.width <= 60; }).length).catch(() => -1);
       // (10 déc. soir, train) + le rond « grille » (le Menu) que la coque pose sur chaque onglet de la barre (décision de Julien du 10 déc.).
       const grille = !!(await pg.$('[data-v4-grille-menu]'));
       dit(ronds >= 1 && ronds <= 3 && grille, `S4 ${nom} : trois ronds au plus dans la tête (« + », « ⋯ » et la grille du Menu)`, ronds + ' grille:' + grille);
     } else dit(!!(await pg.$('[data-ebe-titre-ordi] h1')), `S4 ${nom} : à l'ordinateur, le grand titre « eBay » et le compte`);
-    const tr = await pg.$eval('[data-ebt-chiffre="expedier"]', (x) => { const s = x.querySelector('[data-v4-trace]'); return s ? s.getAttribute('data-v4-trace') : ''; });
-    dit(/^(\d+,){13}\d+$/.test(tr) && tr.split(',').reduce((a, b) => a + Number(b), 0) === 3, `K1 ${nom} : « À expédier » porte la tendance des ventes des 14 derniers jours (3 ventes comptées : ni l'annulée ni la remboursée en partie)`, tr);
+    // K1 (la courbe) est jugé dans J.
     if (vp.width < 600) {
       const bas = await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-ebr-suivant]')]; const barre = document.querySelector('.n-onglets, nav[aria-label]'); return { n: l.length, bas: l.length ? Math.round(l[l.length - 1].getBoundingClientRect().bottom) : 9999, barre: barre ? Math.round(barre.getBoundingClientRect().top) : window.innerHeight }; });
-      dit(bas.n === 3 && bas.bas <= bas.barre, `K2 ${nom} : 4 cases, l'anneau et les 3 prochaines étapes sur le premier écran`, JSON.stringify(bas));
+      // (11 déc. soir) envois, offres, messages sont les cases : jamais redits dessous (seules les étapes de départ, ici aucune).
+      dit(bas.n === 0, `K2 ${nom} : sous les cases, aucune redite d'envois, d'offres ni de messages`, JSON.stringify(bas));
     }
     const tl = await textesLongs(pg); dit(!tl.length, `T1 ${nom} : accueil, aucun texte de plus de 12 mots`, tl.join(' | '));
     await capt(pg, nom + '-accueil');
   });
   await essaie(nom + ' V', async () => {
+    await partie(pg, 'ventes');
+    const rt = !!(await pg.$('[data-ebe-accueil-retour]')) && !(await pg.$('[data-ebe-tuiles]'));
+    dit(rt, `J7 ${nom} : une partie ouverte seule, « ‹ eBay » pour revenir (pas l'accueil répété au-dessus)`, rt);
     await attendre(pg, '[data-ebe-ventes-etats]');
     const n = await pg.$$eval('[data-ebe-ventes-etat]', (l) => Object.fromEntries(l.map((x) => [x.getAttribute('data-ebe-ventes-etat'), x.getAttribute('data-n')])));
     dit(n.encours === '1' && n.terminees === '2' && n.annulees === '1' && n.retours === '1', `V2 ${nom} : En cours 1 · Terminées 2 · Annulées 1 · Retours et litiges 1`, JSON.stringify(n));
@@ -295,7 +349,8 @@ async function parcours(b, vp, sombre, nom) {
     await pg.click('[data-ebe-annonces-choix="enligne"]');
   });
   await essaie(nom + ' O', async () => {
-    await pg.click('[data-ebt-chiffre="echanges"]'); await attendre(pg, '[data-ebe-partie="echanges"]');
+    await accueil(pg);
+    await partie(pg, 'echanges');
     await attendre(pg, '[data-ebay-offre-reperes]');
     const r = await pg.$$eval('[data-ebay-offre-reperes]', (l) => l.map((x) => [x.getAttribute('data-ebay-offre-reperes'), x.getAttribute('data-mini'), x.getAttribute('data-achat'), x.textContent.trim()]));
     dit(r.length === 2 && r[0][0] === '12' && r[0][1] === '8000' && r[0][2] === '4500', `O1 ${nom} : la case « Offres et messages » ouvre les offres ; N° 12 : mini 80 €, achat 45 €`, JSON.stringify(r));
@@ -320,7 +375,8 @@ async function parcours(b, vp, sombre, nom) {
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(400);
   });
   await essaie(nom + ' A', async () => {
-    await pg.click('[data-ebt-chiffre="mois"]'); await attendre(pg, '[data-ebe-partie="chiffres"]');
+    await accueil(pg);
+    await pg.click('[data-ebt-chiffre="avenir"]'); await attendre(pg, '[data-ebe-partie="chiffres"]');
     await attendre(pg, '[data-ebc-bloc="mois-v4"][data-etat="lu"]');
     const c = await pg.evaluate(() => {
       const g = document.querySelector('[data-ebc-bloc="mois-v4"] [data-arg-graphe]');
@@ -364,6 +420,7 @@ async function pireCas(b, vp, sombre, nom) {
   const { ctx, pg, errs } = await ouvrir(b, vp, sombre);
   await essaie(nom + ' P', async () => {
     await aller(pg, 'tab=ebay');
+    await partie(pg, 'ventes');
     await attendre(pg, '[data-ebe-ventes-etat="encours"]:not([data-n="0"])');
     const n = await pg.$eval('[data-ebe-ventes-etat="encours"]', (x) => x.getAttribute('data-n'));
     const lignes = await pg.$$eval('[data-ebe-ventes-liste] [data-ebay-vente]', (l) => l.map((x) => Math.round(x.getBoundingClientRect().height)));
@@ -374,18 +431,106 @@ async function pireCas(b, vp, sombre, nom) {
   });
   dit(!errs.length, `P3 ${nom} : aucune erreur de page`, errs.join(' | '));
   await ctx.close();
-  remettre();
-  rows = rows.map((r) => (r.id === 'ebay_orders' ? { id: 'ebay_orders', data: { orders: [], capturedAt: MAINTENANT } } : r.id === 'ebay_listings' ? { id: 'ebay_listings', data: { items: [], capturedAt: MAINTENANT } } : r));
+  await neuf(b, vp, sombre, nom);
+}
+
+// (11 déc. nuit, coordinateur : « regarde l'accueil d'un vendeur NEUF ») aucune annonce, aucune vente, rien chez eBay : une phrase,
+// UN plein « Publier un article », aucune case vide, aucun geste du moment ; Ventes dit sa phrase et SON geste.
+async function neuf(b, vp, sombre, nom) {
+  remettre(); NEUF = true;
+  rows = rows.map((r) => (r.id === 'ebay_orders' ? { id: 'ebay_orders', data: { orders: [], capturedAt: MAINTENANT } } : r.id === 'ebay_listings' ? { id: 'ebay_listings', data: { items: [], capturedAt: MAINTENANT } } : r.id === 'ebay_messages' ? { id: 'ebay_messages', data: { nonLus: 0, complet: true, capturedAt: MAINTENANT } } : r));
   const o2 = await ouvrir(b, vp, sombre);
   await essaie(nom + ' Z', async () => {
     await aller(o2.pg, 'tab=ebay');
+    await attendre(o2.pg, '[data-ebe-neuf]');
+    await o2.pg.waitForTimeout(800);
+    const z = await o2.pg.evaluate(() => ({ pleins: [...document.querySelectorAll('[data-espace-ebay] [data-n-variante="plein"], [data-espace-ebay] .sb-btn-plein')].filter((x) => x.getClientRects().length).length,
+      publier: !!document.querySelector('[data-ebe-publier-plein] [data-ebe-publier]'), cases: document.querySelectorAll('[data-ebe-tuiles]').length, geste: document.querySelectorAll('[data-ebe-geste]').length, reussir: document.querySelectorAll('[data-ebe-reussir]').length,
+      valeurs: [...document.querySelectorAll('[data-ebe-accueil] .n-v3-ligne-valeur')].map((x) => x.textContent) }));
+    dit(z.publier && z.pleins === 1 && z.cases === 0 && z.geste === 0 && z.reussir === 0 && !z.valeurs.length, `Z1 ${nom} : vendeur neuf ⇒ une phrase, UN plein « Publier un article », aucune case vide, rien d'inventé au bout des rangées`, JSON.stringify(z));
+    await capt(o2.pg, nom + '-neuf-accueil');
+    await partie(o2.pg, 'ventes');
     await attendre(o2.pg, '[data-ebe-ventes-vide="encours"]');
-    dit(!!(await o2.pg.$('[data-ebe-ventes-vide="encours"] [data-ebe-vide-geste="publier"]')), `Z1 ${nom} : zéro vente ⇒ une phrase utile et UN geste (Publier un article)`);
-    await attendre(o2.pg, '[data-ebt-chiffre="enligne"]:not([data-n="en-cours"])');
-    dit((await o2.pg.$eval('[data-ebt-chiffre="enligne"]', (x) => x.getAttribute('data-n'))) === '0', `Z2 ${nom} : 0 annonce lue ⇒ « 0 » (lu), pas « — »`);
-    await capt(o2.pg, nom + '-vide');
+    dit(!!(await o2.pg.$('[data-ebe-ventes-vide="encours"] [data-ebe-vide-geste="publier"]')), `Z2 ${nom} : zéro vente ⇒ une phrase utile et UN geste (Publier un article)`);
   });
+  dit(!o2.errs.length, `Z3 ${nom} : aucune erreur de page`, o2.errs.join(' | '));
   await o2.ctx.close();
+  NEUF = false;
+}
+
+// (12 déc., lot ebay — coordinateur : « ?tab=ebay n'était que « Relier mon compte eBay » sur une page vide ») UN VENDEUR SANS
+// COMPTE eBAY RELIÉ : registre vide (la forme projetée `comptes:data->comptes` rend `[{comptes: []}]`).
+//   P1 la page dit ce qu'eBay apporte (≥ 3 points) et porte UN plein « Relier mon compte eBay », rien d'autre de plein ;
+//   P2 aucun texte visible de plus de 8 mots hors « Pourquoi ? » ; P3 le plein ≥ 44 px ;
+//   P4 le toucher mène à la connexion eBay (Comptes eBay : `data-ebay-relier` ou la section compte), sans erreur de page.
+async function pasRelie(b, vp, sombre, nom) {
+  remettre(); PAS_RELIE = true;
+  rows = rows.map((r) => (r.id === 'ebay_comptes' ? { id: 'ebay_comptes', data: { comptes: [] } } : r)).filter((r) => !/^ebay_(listings|orders|messages)$/.test(r.id));
+  const o = await ouvrir(b, vp, sombre);
+  await essaie(nom + ' P', async () => {
+    await aller(o.pg, 'tab=ebay');
+    await attendre(o.pg, '[data-ebe-etat="pas-relie"]');
+    await o.pg.waitForTimeout(800);
+    const p = await o.pg.evaluate(() => {
+      const zone = document.querySelector('[data-espace-ebay]');
+      const vis = (x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden';
+      const pleins = [...document.querySelectorAll('[data-n-variante="plein"], .sb-btn-plein')].filter(vis);
+      const plein = zone && zone.querySelector('[data-ebe-relier-plein]');
+      const r = plein && plein.getBoundingClientRect();
+      const longs = [];
+      for (const el of zone ? zone.querySelectorAll('p, b, span, li, h1, h2, h3') : []) {
+        if (!vis(el) || el.closest('details:not([open]), [role="dialog"], .sr-only, .vrm-sr')) continue;
+        if ([...el.children].some((c) => /^(P|LI|SPAN|B)$/.test(c.tagName))) continue;
+        const t = (el.textContent || '').trim(); const n = t.split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
+        if (n > 8) longs.push(t.slice(0, 80));
+      }
+      const coupees = [...(zone ? zone.querySelectorAll('[data-ebe-apport] *') : [])].filter((x) => vis(x) && !x.children.length && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent);
+      // P7 (ordinateur) une colonne lisible, le plein pas en travers ; P8 (téléphone) la phrase sous le grand titre, sans place vide ;
+      // P9 aucun dessin de chaussure (un article n'est pas une chaussure) — le tracé de `chaussure` (src/natif/v3.jsx).
+      const bloc = document.querySelector('[data-ebe-pas-relie]'), tete = document.querySelector('[data-ebe-pas-relie-tete]');
+      const bb = bloc ? bloc.getBoundingClientRect() : null;
+      const titres = [...document.querySelectorAll('h1')].filter((h) => vis(h) && tete && h.getBoundingClientRect().bottom <= tete.getBoundingClientRect().top + 1);
+      const basTitre = titres.length ? Math.max(...titres.map((h) => h.getBoundingClientRect().bottom)) : null;
+      const chaussures = [...(zone ? zone.querySelectorAll('svg path') : [])].filter((x) => /^M3 17\.5V12l3\.2/.test(x.getAttribute('d') || '')).length;
+      return { largeurBloc: bb ? Math.round(bb.width) : 0, largeurPlein: r ? Math.round(r.width) : 0, ecart: basTitre == null || !tete ? null : Math.round(tete.getBoundingClientRect().top - basTitre), chaussures, coupees, points: zone ? zone.querySelectorAll('[data-ebe-apport]').length : 0, pleins: pleins.length, plein: !!plein, h: r ? Math.round(r.height) : 0, longs };
+    });
+    dit(p.plein && p.pleins === 1 && p.points >= 3, `P1 ${nom} : pas relié ⇒ ce qu'eBay apporte (${p.points}) et UN plein « Relier mon compte eBay »`, JSON.stringify(p));
+    dit(!p.longs.length, `P2 ${nom} : aucun texte visible de plus de 8 mots`, p.longs.join(' | '));
+    dit(!p.coupees.length, `P6 ${nom} : aucune rangée « ce qu'eBay apporte » coupée`, p.coupees.join(' | '));
+    if (vp.width >= 900) dit(p.largeurBloc > 0 && p.largeurBloc <= 640 && p.largeurPlein < p.largeurBloc, `P7 ${nom} : une colonne lisible (≤ 640 px), le plein pas en travers`, `bloc ${p.largeurBloc} · plein ${p.largeurPlein}`);
+    else dit(p.ecart != null && p.ecart <= 40, `P8 ${nom} : la phrase suit le grand titre (≤ 40 px), aucune place vide`, p.ecart);
+    dit(p.chaussures === 0, `P9 ${nom} : aucun dessin de chaussure (un article, pas une chaussure)`, p.chaussures);
+    dit(p.h >= 44, `P3 ${nom} : le plein fait au moins 44 px`, p.h);
+    await capt(o.pg, nom + '-pas-relie-accueil');
+    if (p.plein) {
+      await o.pg.click('[data-ebe-relier-plein]');
+      const ok = await o.pg.waitForSelector('[data-ebay-compte-section]', { timeout: 15000 }).then(() => true, () => false);
+      dit(ok, `P4 ${nom} : le toucher mène à la connexion eBay`);
+    } else dit(false, `P4 ${nom} : le toucher mène à la connexion eBay`, 'aucun plein');
+  });
+  dit(!o.errs.length, `P5 ${nom} : aucune erreur de page`, o.errs.join(' | '));
+  await o.ctx.close();
+  PAS_RELIE = false;
+}
+
+// (12 déc., lot ebay) eBAY LIMITE LES DEMANDES : la carte « quota » (texte + geste, dans la langue), l'accueil reste (Publier).
+//   Q1 la carte dit quota (jamais « eBay n'a pas répondu ») et son geste ; Q2 en anglais, le texte anglais ; Q3 aucune erreur.
+async function quota(b, vp, sombre, nom, langue) {
+  remettre(); QUOTA = true;
+  const o = await ouvrir(b, vp, sombre);
+  if (langue) await o.pg.addInitScript((l) => { try { localStorage.setItem('vrm_langue', l); } catch (_) {} }, langue);
+  await essaie(nom + ' Q', async () => {
+    await aller(o.pg, 'tab=ebay');
+    await attendre(o.pg, '[data-ebt-panne]');
+    await o.pg.waitForTimeout(600);
+    const q = await o.pg.evaluate(() => { const p = document.querySelector('[data-ebt-panne]'); return { boutons: p ? p.querySelectorAll('button').length : -1, cle: p && p.getAttribute('data-ebt-panne'), texte: p ? p.innerText.replace(/\s+/g, ' ') : '', publier: !!document.querySelector('[data-ebe-publier]') }; });
+    const attendu = langue === 'en' ? /limiting requests.*Try again in an hour/i : /limite les demandes.*Réessaie dans une heure/;
+    dit(q.cle === 'quota' && attendu.test(q.texte) && q.publier && q.boutons === 0, `Q1 ${nom} : eBay limite ⇒ la carte « quota » et son geste, l'accueil reste, aucun « Réessayer » tout de suite`, JSON.stringify(q));
+    await capt(o.pg, nom + '-quota-accueil');
+  });
+  dit(!o.errs.length, `Q3 ${nom} : aucune erreur de page`, o.errs.join(' | '));
+  await o.ctx.close();
+  QUOTA = false;
 }
 
 // (10 déc. soir) UN MOIS PLEIN : 46 ventes eBay en novembre (1 à 3 par jour, 60 à 240 €), payées, versées ; Chiffres · Le mois
@@ -409,6 +554,7 @@ async function moisPlein(b, vp, sombre, nom) {
     await aller(pg, 'tab=ebay');
     await attendre(pg, '[data-ebe-tuiles]');
     await capt(pg, nom + '-plein-accueil');
+    await partie(pg, 'ventes');
     await attendre(pg, '[data-ebe-ventes-etats]');
     await pg.click('[data-ebe-ventes-etat="terminees"]'); await attendre(pg, '[data-ebe-ventes-etats="terminees"]');
     const nT = await pg.$eval('[data-ebe-ventes-etat="terminees"]', (x) => x.getAttribute('data-n'));
@@ -433,12 +579,21 @@ async function moisPlein(b, vp, sombre, nom) {
   const b = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
   try {
     if (process.env.BANC_SEUL === '390') { await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
+    if (process.env.BANC_SEUL === '390-tous') { await parcours(b, { width: 390, height: 844 }, false, '390-clair'); await parcours(b, { width: 390, height: 844 }, true, '390-sombre'); return; }
+    if (process.env.BANC_SEUL === 'quota') { await quota(b, { width: 390, height: 844 }, true, '390-sombre'); await quota(b, { width: 1512, height: 982 }, true, '1512-sombre'); await quota(b, { width: 390, height: 844 }, false, '390-clair-en', 'en'); await quota(b, { width: 1512, height: 982 }, false, '1512-clair'); return; }
+    if (process.env.BANC_SEUL === 'pasrelie') { for (const [vp, sb, n] of [[{ width: 390, height: 844 }, true, '390-sombre'], [{ width: 1512, height: 982 }, true, '1512-sombre'], [{ width: 390, height: 844 }, false, '390-clair'], [{ width: 1512, height: 982 }, false, '1512-clair']]) await pasRelie(b, vp, sb, n); return; }
+    if (process.env.BANC_SEUL === 'neuf') { await neuf(b, { width: 390, height: 844 }, true, '390-sombre'); await neuf(b, { width: 1512, height: 982 }, true, '1512-sombre'); return; }
+    if (process.env.BANC_SEUL === '1512-tous') { await parcours(b, { width: 1512, height: 982 }, false, '1512-clair'); await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre'); return; }
     if (process.env.BANC_SEUL === 'plein') { await moisPlein(b, { width: 390, height: 844 }, true, '390-sombre'); await moisPlein(b, { width: 1512, height: 982 }, true, '1512-sombre'); await moisPlein(b, { width: 1024, height: 768 }, true, '1024-sombre'); return; }
     await parcours(b, { width: 390, height: 844 }, false, '390-clair');
     await parcours(b, { width: 1512, height: 982 }, true, '1512-sombre');
     await parcours(b, { width: 1512, height: 982 }, false, '1512-clair');
     await parcours(b, { width: 390, height: 844 }, true, '390-sombre');
     await pireCas(b, { width: 390, height: 844 }, true, '390-sombre');
+    await pasRelie(b, { width: 390, height: 844 }, true, '390-sombre');
+    await pasRelie(b, { width: 1512, height: 982 }, false, '1512-clair');
+    await quota(b, { width: 390, height: 844 }, true, '390-sombre');
+    await quota(b, { width: 1512, height: 982 }, false, '1512-clair-en', 'en');
     await pireCas(b, { width: 1512, height: 982 }, false, '1512-clair');
     await moisPlein(b, { width: 390, height: 844 }, true, '390-sombre');
     await moisPlein(b, { width: 1512, height: 982 }, true, '1512-sombre');

@@ -29,20 +29,11 @@
     width: 240px; height: 240px; right: -70px; top: -110px; border-radius: 50%;
     display: none;
   }
-  .vrm-app-shell .vrm-day-layout .vrm-day-greeting .vrm-day-date {
-    display: block !important; margin: 0 0 2px; font-size: 13px !important;
-    font-weight: 600; color: var(--vrm-muted) !important; white-space: normal;
-  }
   .vrm-app-shell .vrm-day-layout .vrm-day-greeting .vrm-day-hello {
     font-size: 28px !important; line-height: 1.06; white-space: normal;
     color: var(--vrm-ink) !important;
   }
-  .vrm-app-shell .vrm-day-layout .vrm-day-greeting .vrm-day-todo {
-    display: block; margin: 6px 0 0 !important; font-size: 15px !important; color: var(--vrm-muted) !important;
-  }
-  .vrm-app-shell .vrm-day-layout .vrm-day-greeting .vrm-day-todo b { color: var(--vrm-ink) !important; }
   /* « Modifier » vit en bas de l'écran sur téléphone (un seul des deux). */
-  .vrm-app-shell .vrm-day-layout .vrm-w-tete .vrm-w-modifier { display: none !important; }
   .vrm-app-shell .vrm-day-layout .vrm-w-tete { padding-right: 20px !important; }
 
   /* Les choses à faire : des cartes qu'on lit, pas une liste tassée. */
@@ -61,14 +52,9 @@
      téléphone garde les CHIFFRES et les titres. Les phrases d'explication des
      cartes se taisent ici (elles restent sur ordinateur et dans les écrans de
      détail) ; un « pas su » garde son tiret et UNE ligne courte. */
-  .vrm-app-shell .vrm-day-layout .vrm-day-money .vrm-day-recu .vrm-day-note,
-  .vrm-app-shell .vrm-day-layout .vrm-day-money .vrm-day-meta,
-  .vrm-app-shell .vrm-day-layout .vrm-day-week-help,
   .vrm-app-shell .vrm-day-layout .vrm-day-stock-prices,
   .vrm-app-shell .vrm-day-layout .vrm-day-stock-meter { display: none !important; }
   /* … sauf les cotisations à mettre de côté (29 oct.) : un chiffre, en version courte. */
-  .vrm-app-shell .vrm-day-layout .vrm-day-money .vrm-day-recu [data-cotis-mois].vrm-day-note { display: block !important; }
-  .vrm-app-shell .vrm-day-layout [data-cotis-mois] .vrm-cotis-long { display: none; }
   .vrm-app-shell .vrm-day-layout [data-vendu-manque],
   .vrm-app-shell .vrm-day-layout .vrm-day-task-note {
     display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
@@ -84,8 +70,6 @@
   .vrm-app-shell .vrm-aide,
   .vrm-app-shell .vrm-pickup-foot,
   .vrm-app-shell [data-suivi-vinted-etat]:not([data-suivi-vinted-etat="passu"]),
-  .vrm-app-shell .vrm-fe-trois,
-  .vrm-app-shell .vrm-colis-imprimante,
   .vrm-app-shell .vrm-ledger-heading,
   .vrm-app-shell [data-colis-urgence] > div + div { display: none !important; }
 

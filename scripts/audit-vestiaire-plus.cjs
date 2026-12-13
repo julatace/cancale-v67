@@ -124,7 +124,8 @@ const etats = (p) => p.etapes.map((x) => x.etat).join(',');
 
   const SRC = (f) => { try { return fs.readFileSync(path.join(R0, f), 'utf8'); } catch (_) { return ''; } };
   const APP = SRC('src/App.jsx');
-  dit(/id=in\.\(vc_ventes,vc_messages,vc_achats,vc_listings,vc_offres\)/.test(APP) && /id: 'vestiaire-offre'/.test(APP) && /offresJourneeVc\(offresVestiaire\(vcEtat\.offres\)\)/.test(APP), 'C1 · Ma journée lit `vc_offres` et pousse une ligne « vestiaire-offre » par offre');
+  // (12 déc., #1996) la même lecture porte aussi l'annuaire `vc_personnes` (photo de l'acheteur) : `vc_offres` doit toujours y être.
+  dit(/id=in\.\(vc_ventes,vc_messages,vc_achats,vc_listings,vc_offres(,vc_[a-z_]+)*\)/.test(APP) && /id: 'vestiaire-offre'/.test(APP) && /offresJourneeVc\(offresVestiaire\(vcEtat\.offres\)\)/.test(APP), 'C1 · Ma journée lit `vc_offres` et pousse une ligne « vestiaire-offre » par offre');
   const VC = SRC('src/ecrans/Vestiaire.jsx');
   // (20 nov., décision de Julien) la publication Leboncoin / Vestiaire se fait dans le PANNEAU de l'extension, qui vérifie l'annonce (règle src/verifAnnonce.js) avant SON dépôt : l'app n'envoie rien.
   dit(/<ParcoursVestiaire v=\{v\}/.test(VC) && !/vmrCmd\(\{ cmd: 'vcPreparer'/.test(VC), 'C1 · le récapitulatif monte le parcours ; « Publier » (photos vérifiées) se fait dans l’extension');

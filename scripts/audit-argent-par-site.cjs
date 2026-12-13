@@ -10,6 +10,8 @@
 // `beneficeParSite`, puis les rangées de l'écran (`lignesParSite`, src/natif/ecrans/ArgentParSite.jsx, rendues par React).
 // Les cas : quatre sites, des prix d'achat manquants, un compte exclu, une vente annulée, un bénéfice négatif, des frais
 // eBay pas lus, un jour publié AVANT (16 champs) qui porte une vente Leboncoin, une seule plateforme.
+// (11 déc., lot confiance-argent) + « PAR COMPTE » : la même publication porte, par mois, une case par compte (`comptes`) ;
+// `beneficePeriode` → `parCompte` (même règle que chaque site) ; l'écran `lignesParCompte` (comptes NOMMÉS seulement).
 'use strict';
 process.env.TZ = 'Europe/Paris';
 const fs = require('fs');
@@ -43,6 +45,13 @@ if (process.argv.includes('--prouve')) {
     ['une perte remplit le trait', 'src/natif/ecrans/ArgentParSite.jsx', 'const rempli = marge != null && marge > 0 ? Math.min(1, marge) : 0;', 'const rempli = marge != null ? Math.min(1, Math.abs(marge)) : 0;'],
     ['un « ≥ » posé sur le bénéfice des ventes connues', 'src/natif/ecrans/ArgentV4.jsx', "<span className=\"n-v4a-benef\">{principal == null ? '—' : principal}", "<span className=\"n-v4a-benef\">{principal == null ? '—' : '≥ ' + principal}"],
     ['Année : le bénéfice écrit deux fois (sous le reçu)', 'src/natif/ecrans/ArgentV4.jsx', '        sous={lu && A.recu != null && A.partiel ? <LigneCouverture', "        sous={B != null ? tr('v4.benefice', { m: montant(Math.abs(B)) }) : lu && A.recu != null && A.partiel ? <LigneCouverture"],
+    ['Par compte : le bénéfice sans son URSSAF', 'src/App.jsx', 'Math.round((r.net - cot) * 100) / 100', 'Math.round(r.net * 100) / 100'],
+    ['Par compte : un compte sans prix d’achat à 0 € (partiel présenté comme complet)', 'src/App.jsx', 'const net = r.nCout > 0 && r.net != null && cot != null', 'const net = r.net != null && cot != null'],
+    ['Par compte : toutes les ventes Vinted rangées sous un seul compte', 'src/ventesJours.js', "caseCompte(k, 'Vinted|' + String(compte(o) || ''))", "caseCompte(k, 'Vinted|')"],
+    ['Par compte : Année ne reçoit pas les comptes', 'src/ecrans/Compta.jsx', 'parCompte: BA.parCompte || null,', 'parCompte: null,'],
+    ['Par compte : les groupes sans compte (redisent leur site) montrés', 'src/natif/ecrans/ArgentParSite.jsx', 'R.parCompte.filter((x) => x && x.compte)', 'R.parCompte.filter(Boolean)'],
+    ['Par compte : un seul compte montré (redit la rangée Vinted)', 'src/natif/ecrans/ArgentParSite.jsx', '  const L = comptesNommes(R);\n  if (L.length < 2) return [];', '  const L = comptesNommes(R);\n  if (L.length < 1) return [];'],
+    ['Par compte : publication pas refaite quand les comptes changent', 'src/ecrans/Comptabilite.jsx', ' && JSON.stringify(avant.comptes || null) === JSON.stringify(pubJ.comptes || null)', ''],
   ];
   process.exit(prouver(__filename, MUT, R) ? 0 : 1);
 }
@@ -86,10 +95,11 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
     { id: 'vc:c1', plateforme: 'Vestiaire', ts: ts(11, 9), eur: 70, achat: 90, frais: 0 },      // vendue à perte
   ];
   const publier = (vinted, autres) => VJ.joursBenefice({ vinted, autres, autresEnCours: [], horsTotaux: (o) => o._compte === 'X', statut: (o) => o._st,
-    montant: (o) => o._eur, achat: (o) => o._achat, frais: (o) => o._frais, ajouter: C.ajouterVenteBenefice, vide: C.beneficeVide, enTableau: C.jourBeneficeEnTableau, maintenant: MAINTENANT });
+    montant: (o) => o._eur, achat: (o) => o._achat, frais: (o) => o._frais, ajouter: C.ajouterVenteBenefice, vide: C.beneficeVide, enTableau: C.jourBeneficeEnTableau, compte: (o) => o._compte, maintenant: MAINTENANT });
   const pub = publier(VINTED, AUTRES);
   const J = JSON.parse(JSON.stringify(pub.jours));   // relue comme du JSON (la ligne `main`)
-  const periode = (p, jours = J, urssaf = true) => C.beneficePeriode({ jours, compta: {}, ligneUrssaf: { mois: [] }, taux: 12.4, periode: p, maintenant: MAINTENANT, toutes: true, urssaf });
+  const CPT = JSON.parse(JSON.stringify(pub.comptes || null));
+  const periode = (p, jours = J, urssaf = true, comptes = CPT) => C.beneficePeriode({ jours, comptes, compta: {}, ligneUrssaf: { mois: [] }, taux: 12.4, periode: p, maintenant: MAINTENANT, toutes: true, urssaf });
   const site = (B, s) => (B.parSite || []).find((x) => x.site === s) || null;
   const c = (x) => (x == null ? null : Math.round(x * 100));
 
@@ -185,11 +195,47 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
     dit(gros.length === 2 && /123\s457 €/.test(rendre(gros[0].valeur)), 'écran · six chiffres : le montant entier, jamais coupé par la règle', rendre(gros[0].valeur));
   }
 
+
+  // ── Par compte (11 déc.) ─────────────────────────────────────────────────
+  {
+    const cpt = (B, k) => (B.parCompte || []).find((x) => x.cle === k) || null;
+    const cles = (B) => (B.parCompte || []).map((x) => x.cle).sort().join(',');
+    dit(cles(M) === 'Leboncoin|,Vestiaire|,Vinted|A,eBay|', 'Par compte · Mois : le compte A et un groupe par autre site ; compte exclu X nulle part', cles(M));
+    const sc = (B) => (B.parCompte || []).reduce((t, x) => t + c(x.ca), 0);
+    dit(sc(M) === c(M.ca) && sc(A) === c(A.ca), 'Par compte : la somme des comptes = « Ventes » (Mois et Année)', `${sc(M)}/${c(M.ca)} · ${sc(A)}/${c(A.ca)}`);
+    const aM = cpt(M, 'Vinted|A');
+    dit(aM && c(aM.ca) === c(vM.ca) && c(aM.net) === c(vM.net) && aM.nCout === 1 && aM.n === 2, 'Par compte · Mois : A = la rangée Vinted (un seul compte ce mois-ci), même bénéfice, même couverture', JSON.stringify(aM));
+    const aA = cpt(A, 'Vinted|A'), bA = cpt(A, 'Vinted|B');
+    dit(aA && bA && c(aA.ca) + c(bA.ca) === c(vA.ca) && c(aA.net) + c(bA.net) === c(vA.net) && c(bA.net) === 12520, 'Par compte · Année : A + B = la rangée Vinted (ventes ET bénéfice) ; B = 200 − 50 − 24,80 d’URSSAF', `${JSON.stringify(aA)} ${JSON.stringify(bA)}`);
+    dit(cpt(M, 'Leboncoin|') && cpt(M, 'Leboncoin|').net === null, 'Par compte : sans aucun prix d’achat ⇒ « — » (jamais 0, jamais complet)', JSON.stringify(cpt(M, 'Leboncoin|')));
+    dit(cpt(A, 'eBay|') && cpt(A, 'eBay|').net === null, 'Par compte : des frais pas lus ⇒ « — »', JSON.stringify(cpt(A, 'eBay|')));
+    const sansC = periode('mois', J, true, null);
+    dit(sansC.parCompte === null, 'Par compte : une publication d’avant (sans `comptes`) ⇒ rien (jamais une répartition devinée)', JSON.stringify(sansC.parCompte));
+    dit(C.beneficePeriode({ jours: J, comptes: CPT, compta: {}, ligneUrssaf: { mois: [] }, taux: 12.4, periode: 'semaine', maintenant: MAINTENANT, toutes: true }).parCompte === null, 'Par compte : à la semaine ⇒ rien (la case est au mois)');
+    if (lignesParSite) {
+      const eur = (x) => x.toFixed(2).replace('.', ',') + ' €';
+      let mod = null;
+      try { mod = await (async () => { const esbuild = require(path.join(R, 'node_modules', 'esbuild')); const React = require(path.join(R, 'node_modules', 'react'));
+        let src = fs.readFileSync(path.join(R, 'src/natif/ecrans/ArgentParSite.jsx'), 'utf8').replace(/^import .*$/gm, '');
+        const fr = { ...(await import('file://' + path.join(R, 'src/i18n/langues/fr/ongletsV3.js'))).default, ...(await import('file://' + path.join(R, 'src/i18n/langues/fr/argentParSite.js'))).default };
+        const tr = (k, v = {}) => String(fr[k] == null ? k : typeof fr[k] === 'object' ? fr[k][Number(v.n) === 1 ? 'one' : 'other'] : fr[k]).replace(/\{(\w+)\}/g, (_, x) => (v[x] == null ? '' : String(v[x])));
+        const m = { exports: {} }; new Function('module', 'exports', 'React', 'tr', 'Lab', 'ListeChiffres', 'Pourquoi', 'LogoSite', esbuild.transformSync(src, { loader: 'jsx', format: 'cjs' }).code)(m, m.exports, React, tr, () => null, () => null, (p) => React.createElement('div', null, p.children), () => null); return m.exports; })(); } catch (e) { dit(false, 'lignesParCompte se charge', e.message); }
+      if (mod && mod.lignesParCompte) {
+        dit(mod.lignesParCompte({ parCompte: M.parCompte }, eur).length === 0, 'écran · Par compte · Mois : un seul compte nommé ⇒ rien (il redirait la rangée Vinted ; les groupes sans compte restent dans « Par site »)');
+        const LA = mod.lignesParCompte({ parCompte: A.parCompte, saisirPrix: () => {} }, eur);
+        const txt = LA.map((l) => rendre(l.valeur));
+        dit(LA.map((l) => l.cle).join(',') === 'Vinted|B,Vinted|A' && txt[0] === 'B 56 % 200,00 € 1 vente · bénéfice 125,20 € · marge 63 %' && /^A 44 % 160,00 € 2 ventes · bénéfice 45,60 € · marge 46 % prix connu 1\/2$/.test(txt[1]), 'écran · Par compte · Année : B puis A, part, bénéfice, marge, « prix connu 1/2 » (jamais « ≥ »)', txt.join(' | '));
+        dit(LA[1] && typeof LA[1].onClick === 'function' && !LA[0].onClick, 'écran · Par compte : un compte aux prix manquants est la porte de la saisie');
+      }
+    }
+  }
   // ── Le code : qui passe quoi (commentaires retirés) ───────────────────────
   const lire = (f) => { try { return sansCommentaires(fs.readFileSync(path.join(R, f), 'utf8')); } catch (_) { return ''; } };
   const COMPTA = lire('src/ecrans/Compta.jsx'), VENTES = lire('src/ecrans/Comptabilite.jsx'), V4 = lire('src/natif/ecrans/ArgentV4.jsx'), MOIS = lire('src/natif/ecrans/ArgentMois.jsx');
   dit(/fraisInconnus: Bn\.fraisInconnus \|\| 0, parSite: Bn\.parSite \|\| \[\]/.test(COMPTA), 'Mois reçoit les sites de SA règle (`Bn.parSite`)');
   dit(/fraisInconnus: BA\.fraisInconnus \|\| 0, parSite: BA\.parSite \|\| \[\]/.test(COMPTA), 'Année reçoit les sites de SA règle (`BA.parSite`)');
+  dit(/parSite: BA\.parSite \|\| \[\], parCompte: BA\.parCompte \|\| null/.test(COMPTA) && /parSite: Bn\.parSite \|\| \[\], parCompte: Bn\.parCompte \|\| null/.test(COMPTA), 'Mois et Année reçoivent les comptes de LEUR règle (`parCompte`)');
+  dit(/JSON\.stringify\(avant\.comptes \|\| null\) === JSON\.stringify\(pubJ\.comptes \|\| null\)/.test(VENTES) && /comptes: pubJ\.comptes,/.test(VENTES), 'la publication se refait quand les comptes changent (et les porte)');
   dit(/Number\(avant\.v\) === 3/.test(VENTES) && /save\('vrm_benefice_jours', \{ v: 3,/.test(VENTES), 'la publication passe en v: 3 et se refait une fois (les euros par site arrivent)');
   const anneeV4 = (V4.match(/export function AnneeV4[\s\S]*?\n}\n/) || [''])[0];
   dit(anneeV4 && !/tr\('v4\.benefice'/.test(anneeV4), 'Année : le bénéfice n’est plus écrit deux fois (sous le reçu ET dans la liste)');

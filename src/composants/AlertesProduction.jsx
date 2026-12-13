@@ -55,26 +55,26 @@ export function AlertesProduction({ entetes, fetcher = (typeof fetch === 'functi
     setEnvoi('');
   };
   if (etat === 'refuse') return null;
-  if (etat === undefined) return <div data-alertes-prod="lecture" style={ESPACE}><GroupeIos titre="Alertes sur ton iPhone"><RangeeIos titre="Lecture…"/></GroupeIos></div>;
+  if (etat === undefined) return <div data-alertes-prod="lecture" style={ESPACE}><GroupeIos titre={tr('td.t.alertesSurTonIphone')}><RangeeIos titre={tr('sp.lecture')}/></GroupeIos></div>;
   if (etat === null) return (
     <div data-alertes-prod="pas-su" style={ESPACE}>
-      <GroupeIos titre="Alertes sur ton iPhone" pied="Pas su : le serveur n’a pas répondu.">
-        <RangeeIos titre="Réessayer" onClick={lire} data-alertes-reessayer=""/>
+      <GroupeIos titre={tr('td.t.alertesSurTonIphone')} pied="Pas su : le serveur n’a pas répondu.">
+        <RangeeIos titre={tr('natif.copie.reessayer')} onClick={lire} data-alertes-reessayer=""/>
       </GroupeIos>
     </div>
   );
   const { reglages = {}, alertes = [] } = etat;
   return (
     <div data-alertes-prod={alertes.length} style={ESPACE}>
-      <GroupeIos titre="Alertes sur ton iPhone" pied="Une alerte par heure au plus, sans rien d’un vendeur.">
+      <GroupeIos titre={tr('td.t.alertesSurTonIphone')} pied="Une alerte par heure au plus, sans rien d’un vendeur.">
         {TYPES_ALERTES.map(([t, titre, detail]) => (
           <RangeeIos key={t} titre={libelle(titre)} detail={libelle(detail)} data-alerte-type={t}
             interrupteur={{ on: reglages[t] !== false, disabled: envoi === t, label: libelle(titre), onChange: (v) => basculer(t, v), attrs: { 'data-alerte-interrupteur': t } }}/>
         ))}
       </GroupeIos>
       <LecturesVinted captures={etat.captures}/>
-      <GroupeIos titre="Dernières alertes" pied={alertes.length ? 'Gardées 30 jours.' : null}>
-        {!alertes.length ? <RangeeIos titre="Aucune alerte ces 30 jours" data-alertes-vide=""/> : alertes.map((a) => (
+      <GroupeIos titre={tr('td.t.dernieresAlertes')} pied={alertes.length ? 'Gardées 30 jours.' : null}>
+        {!alertes.length ? <RangeeIos titre={tr('td.t.aucuneAlerteCes30')} data-alertes-vide=""/> : alertes.map((a) => (
           <RangeeIos key={a.cle} titre={a.titre} data-alerte={a.cle} data-alerte-nature={a.nature} data-alerte-n={a.n}
             detail={[a.corps, [quand(a.dernier), a.coupe ? 'coupée' : a.attente ? 'pas encore envoyée' : a.notifieA ? `envoyée ${quand(a.notifieA)}` : ''].filter(Boolean).join(' · ')].filter(Boolean).join(' — ')}
             valeur={`${a.n}×`} ton={a.nature !== 'muette' && Date.now() - (Date.parse(a.dernier || '') || 0) < 864e5 ? 'geste' : undefined}/>

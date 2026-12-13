@@ -14,5 +14,12 @@ export default {
   "cm.nom.bordereaux": "bordereaux",
   "cm.nom.retraits": "colis",
   "cm.nom.offres": "offres",
-  "cm.nom.verifications": "comptes"
+  "cm.nom.verifications": "comptes",
+  "cm.l.ebayRepondre": "Répondre sur eBay",
+  "cm.l.ebayEncore": "Encore en vente sur eBay",
+  "cm.nom.ebayRepondre": "retours eBay",
+  "cm.nom.ebayEncore": "annonces eBay",
+  "cm.avant": "Avant le {date}",
+  "cm.delaiNonLu": "Délai non lu",
+  "cm.vendueAilleurs": "Vendues ailleurs",
 };

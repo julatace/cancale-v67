@@ -52,7 +52,7 @@ export default {
   "sp.m.detourageIci": "Recortando en este navegador… (la primera vez carga unos 16 MB)",
   "sp.m.detourageKo": "No se pudo recortar en este navegador ({raison}). Tu foto original se conserva.",
   "sp.m.detoureeBaseKo": "Recortada, pero la base no ha respondido: no se ha guardado nada. Inténtalo de nuevo.",
-  "sp.m.detoureeIci": "Recortada aquí, sin enviar nada. Revisa los bordes: la foto original queda al lado.",
+  "sp.m.detoureeIci": "Recortada aquí, sin envío. Original guardado.",
   "sp.m.photoroomEnCours": "Recortando con Photoroom… (tu cuenta de Photoroom paga esta foto)",
   "sp.m.photoroomIncertain": "Sin respuesta: puede que Photoroom la haya recortado (y cobrado). Tu foto original se conserva; inténtalo en un momento.",
   "sp.m.photoroomRefus": "Photoroom no ha recortado esta foto: {raison}. Tu foto original se conserva.",

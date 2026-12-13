@@ -62,7 +62,7 @@ export default {
   "cj.tete": "Consiglio del giorno · {n} di {total}",
   "cj.voir": "Vedi",
   "cj.fermer": "Metti via il consiglio per oggi",
-  "cj.1": "Scrivi il N. di magazzino su ogni scatola: VRM lo timbra sull’etichetta.",
+  "cj.1": "Ogni articolo ha il suo N. di magazzino: VRM lo timbra sull’etichetta.",
   "cj.2": "«Stampa tutto» stampa tutte le etichette pronte in una volta, timbrate col N.",
   "cj.3": "Al punto di ritiro, apri Acquisti: i tuoi codici sono tutti lì.",
   "cj.4": "Lo Stock ordina i tuoi articoli per posizione: trova una scatola con un tocco.",

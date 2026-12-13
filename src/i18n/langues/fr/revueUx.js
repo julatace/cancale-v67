@@ -30,6 +30,6 @@ export default {
   "ru.rep.voir": "Voir les {n} possibles",
   "ru.rep.relie": "Reliée : N°{num} suit la nouvelle annonce",
   "ru.rep.relieSans": "Reliée à la nouvelle annonce",
-  "ru.rep.ecris": "Écris N°{vers} à la place de N°{de}",
+  "ru.rep.ecris": "N° changé : {de} → {vers}",
   "ru.rep.pourquoi": "Une annonce semblable est apparue juste après, sur ce compte. VRM ne relie jamais seul : touche « Oui » si c’est le même article.",
 };

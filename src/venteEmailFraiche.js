@@ -73,7 +73,9 @@ export function requeteVentesEmail(maintenant = Date.now()) {
   // (16 nov.) Plus de filtre sur `transaction` : l'e-mail d'un compte particulier n'en porte pas.
   return 'id=like.email_sale_*&meta->>type=eq.vente'
     + `&meta->>receivedAt=gte.${encodeURIComponent(depuis)}`
-    + '&select=id,type:meta->>type,tx:meta->>transaction,uid:meta->>uid,at:meta->>receivedAt,titre:meta->>designation,prix:meta->>prix,photo:meta->>photo';
+    + '&select=id,type:meta->>type,tx:meta->>transaction,uid:meta->>uid,at:meta->>receivedAt,titre:meta->>designation,prix:meta->>prix,photo:meta->>photo'
+    // (2 déc., vente-email-marque ; reporté le 11 déc.) Le N° que le SERVEUR a lu par la marque de la photo (api/_lib/vente-marque-email.js).
+    + ',marqueEtat:meta->>marqueEtat,numeroMarque:meta->>numeroMarque';
 }
 
 // L'identifiant d'une ligne d'e-mail de vente (`email_sale_{empreinte}`) : l'identité
@@ -188,6 +190,9 @@ export function ventesEmailFraiches({ mails, comptes, ecarte, ventes, ko, lectur
     // serveur) : affichée tant que la liste Vinted n'a pas la vente. Même
     // contrôle qu'au serveur : une image d'annonce de Vinted, rien d'autre.
     const photo = RE_PHOTO_EMAIL.test(String(m.photo || '')) ? String(m.photo) : null;
+    // (2 déc., vente-email-marque ; reporté le 11 déc.) Le N° de la MARQUE de la photo, lu par le serveur : seulement « relie »
+    // (une lecture juste, UN dossier). L'écran le compte comme une source de plus — deux sources qui se contredisent ⇒ aucun N°.
+    const numeroMarque = String(m.marqueEtat || '') === 'relie' ? String(m.numeroMarque == null ? '' : m.numeroMarque).trim() : '';
     parTx.set(p.cle, {
       transaction_id: p.cle,
       title: titre || 'Vente Vinted',
@@ -195,6 +200,7 @@ export function ventesEmailFraiches({ mails, comptes, ecarte, ventes, ko, lectur
       date: new Date(p.t).toISOString(),
       status: STATUT_VENTE_EMAIL,
       ...(photo ? { photo } : {}),
+      ...(numeroMarque ? { _numeroMarque: numeroMarque } : {}),
       _venteEmail: true,
       _fromEmail: true,
       _txMail: p.tx,                                                    // vide sans n° : aucune facture, aucun bordereau

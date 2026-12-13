@@ -201,7 +201,7 @@ export default {
   "fb.prixPhrase": "Verkaufspreis, ohne Versand.",
   "fb.detailsPourquoi": "Größe und Zustand stammen aus dem Vinted-Verkauf, Marke und Farbe aus deinem Titel. Korrigiere sie bei Bedarf: Ein leeres Feld erscheint nicht auf der Rechnung.",
   "fb.langue.titre": "Sprache der Rechnung",
-  "fb.langue.bi": "Français + {nom}",
+  "fb.langue.bi": "Französisch + {nom}",
   "fb.langue.adresse": "Lieferung: {pays}",
   "fb.langue.vinted": "Käufer auf Vinted: {pays}",
   "fb.langue.vendeur": "Land des Käufers unbekannt: deine Sprache",
@@ -264,5 +264,6 @@ export default {
   "fd.reglage.emailPasSu": "E-Mail dieses Pro-Kontos: vorerst nicht gelesen",
   "fd.reglage.emailPartage": "{a} empfängt auch die Verkäufe von {autre}: VRM rät nicht, es liest das Konto in jeder E-Mail.",
   "fd.reglage.repli": "Solange {quoi} fehlt, wird nichts automatisch gesendet: VRM fragt dich.",
+  "fd.reglage.repliCourt": "Angaben unvollständig: VRM fragt vor dem Senden",
   "fd.reglage.aucun": "Noch kein Pro-Konto gesehen."
 };

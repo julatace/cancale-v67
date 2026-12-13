@@ -62,7 +62,7 @@ export default {
   "cj.tete": "Tip of the day · {n} of {total}",
   "cj.voir": "See",
   "cj.fermer": "Put the tip away for today",
-  "cj.1": "Write the storage No. on each box: VRM stamps it on the label.",
+  "cj.1": "Each item has its storage No.: VRM stamps it on the label.",
   "cj.2": "“Print all” prints every ready label at once, stamped with the No.",
   "cj.3": "At the pickup point, open Purchases: your pickup codes are all there.",
   "cj.4": "Stock sorts your items by location: find a box in one tap.",

@@ -39,3 +39,25 @@ export function marquesSitesDe(rows) {
   };
   return { leboncoin: de('photo_marque_lbc', /^\d{5,15}$/), vestiaire: de('photo_marque_vc', /^[\w-]{1,40}$/), ebay: de('photo_marque_ebay', /^\d{6,15}$/) };
 }
+
+// ── LES ANNONCES LUES SANS FILIGRANE (11 déc., lot studio-photo-11dec, extension 5.603.0 `marquetoutes`) ─────────────────
+// `photo_marque_{uid}` · `data.payload.sans = { [idAnnonce]: at }` — TOUTES les photos de l'annonce lues (jusqu'à 20), aucune
+// ne porte SON filigrane : c'est un NOUVEL article (Julien, 11 déc. : « aucune photo filigranée ⇒ un nouveau N° », sauf un N°
+// déjà porté par une identité prouvée). `payload.photos = { [idAnnonce]: { [clé photo]: 'k…' | '' } }` : ce que chaque photo
+// a dit (l'app nomme chaque photo). Rend un Set d'id (peut être vide) ou null (lecture ratée : « pas su », on attend).
+export async function lireAnnoncesSansMarque() {
+  const { lireTout, AUTH } = await import('../App.jsx');
+  const o = AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '';
+  let rows; try { rows = await lireTout(`id=like.photo_marque_*${o}&select=id,s:data->payload->sans`); } catch (_) { return null; }
+  return annoncesSansMarqueDe(rows);
+}
+export function annoncesSansMarqueDe(rows) {
+  if (!Array.isArray(rows)) return null;
+  const out = new Set();
+  for (const r of rows) {
+    if (!/^photo_marque_\d+$/.test(String(r && r.id || ''))) continue;
+    const s = r && r.s && typeof r.s === 'object' ? r.s : {};
+    for (const id of Object.keys(s)) if (/^\d{3,14}$/.test(id)) out.add(id);
+  }
+  return out;
+}

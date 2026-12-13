@@ -27,6 +27,12 @@
 //      N°43 ne montre NI la photo de la 42, NI un « Enregistrer » nommé VRM-43 ;
 //   8. (revue) une clé connue « sans formule API » : pas de bouton Photoroom
 //      (le clic reviendrait en 402), la raison dite une fois.
+//   9. (12 déc., studio-ouverture) LE STUDIO EN DEUX TOUCHERS : au téléphone (390), Menu (grille) → « Photos » ouvre le
+//      viseur du studio (`[data-stu-viseur]`, src/atelier/Studio.jsx) ; à l'ordinateur, « Nouveau » → « Photos ». Rouge sur
+//      le code d'avant : la tuile « Photos » du Menu ouvrait la feuille « Préparer mes photos », et le « + » n'est plus dans
+//      la tête des onglets v4 au téléphone — le studio n'avait aucune entrée à 390.
+//  10. (12 déc.) la TÊTE de la feuille (titre, ✕) reste visible caméra ouverte et après le détourage (rouge avant à 1512) ;
+//      l'explication « sans envoi » du détourage local n'est écrite qu'une fois (l'autre sous « Pourquoi ? »).
 // Le moteur (onnxruntime-web 1.22.0, MIT) est servi au banc depuis une copie
 // locale à la place de cdn.jsdelivr.net (déterminisme) : BANC_ORT_DIR, sinon
 // téléchargé une fois dans le dossier temporaire du système (curl).
@@ -165,7 +171,10 @@ async function preparer(ctx, rows, ort, journal, opts = {}) {
 // `data-atelier-studio`, src/AtelierPaire.jsx). Le banc touche ce chemin, comme lui.
 async function ouvrirStudio(pg) {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
-  const rangee = pg.getByText('Salomon XT-6 blanc taille 40', { exact: true }).first();
+  // (12 déc., studio-ouverture) Au téléphone, la rangée v4 d'Annonces écrit « Modèle · taille » (maquette v4 02, `titreTaille`) :
+  // « Salomon XT-6 blanc taille 40 · 42 ». Le texte EXACT d'avant ne la trouvait plus à 390 (les 5 KO de #1984/#2002 : le banc
+  // ne touchait même pas la rangée — capture `studio-sans-rangee.png`). Le titre, puis au plus « · <taille> ».
+  const rangee = pg.getByText(/^Salomon XT-6 blanc taille 40( · \S+)?$/).first();
   try { await rangee.waitFor({ state: 'visible', timeout: 20000 }); } catch (_) { if (process.env.SHOTS) await pg.screenshot({ path: path.join(process.env.SHOTS, 'studio-sans-rangee.png') }).catch(() => {}); return false; }
   await pg.waitForTimeout(1200);
   // La fiche s'ouvre d'un toucher sur la rangée ; « Photos » est un geste de la fiche (rangée visible, sinon sous « Actions ») ;
@@ -196,6 +205,20 @@ async function choisirPaire(pg, n) {
   await pg.locator(`[data-studio-paire="${n}"]`).click();
 }
 
+// (12 déc., studio-ouverture) LA TÊTE DE LA FEUILLE RESTE VISIBLE : son titre (« Studio photo · N°… », le 1er texte de la feuille)
+// et son ✕ sont DANS l'écran et VRAIMENT au-dessus (le point de leur centre les touche), caméra ouverte et après le détourage.
+// Rouge sur le code d'avant à 1512 : la feuille défilait jusqu'à la caméra, titre et ✕ sortis par le haut (capture du 12 déc.).
+// Lu sur la forme (le ✕ est le bouton « ✕ » de la feuille, le titre son 1er span), pas sur un attribut ajouté par la correction.
+const teteVisible = (pg) => pg.evaluate(() => {
+  const f = document.querySelector('[data-studio]'); if (!f) return { ok: false, raison: 'pas de feuille' };
+  const x = [...f.querySelectorAll('button')].find((b) => (b.textContent || '').trim() === '✕');
+  const t = f.querySelector('span');
+  const voit = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); if (r.width < 1 || r.top < -1 || r.bottom > innerHeight + 1) return false;
+    const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === el || el.contains(h)); };
+  return { ok: voit(x) && voit(t), x: voit(x), titre: voit(t), texte: t ? t.textContent : '', haut: t ? Math.round(t.getBoundingClientRect().top) : null };
+});
+// (12 déc.) UNE explication du détourage local à l'écran (texte visible, `innerText` : ce qui est replié sous « Pourquoi ? » n'y est pas).
+const explicationsIci = (pg) => pg.evaluate(() => { const f = document.querySelector('[data-studio]'); return f ? (f.innerText.match(/sans (rien )?envoi|sans rien envoyer/gi) || []).length : -1; });
 // Lit une image (data URL) dans la page : dimensions + part de pixels transparents/opaques.
 const lireImage = (pg, url) => pg.evaluate(async (src) => {
   const im = new Image(); await new Promise((ok, ko) => { im.onload = ok; im.onerror = ko; im.src = src; });
@@ -240,6 +263,7 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         await pg.locator('[data-studio-ouvrir]').click();
         const video = await pg.waitForFunction(() => { const v = document.querySelector('[data-studio-video]'); return v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
         dit(video, 'la (fausse) caméra envoie son image');
+        { const t = await teteVisible(pg); dit(t.ok, 'caméra ouverte : le titre et le ✕ de la feuille sont visibles en haut', JSON.stringify(t)); }
         const cadre = await pg.evaluate(() => {
           const c = document.querySelector('[data-studio-cadre]'), v = document.querySelector('[data-studio-video]');
           if (!c || !v) return null; const a = c.getBoundingClientRect(), z = v.getBoundingClientRect();
@@ -286,6 +310,8 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         dit(!errs.length, 'aucune erreur de page', errs[0]);
         const sw = await pg.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
         dit(sw[0] <= sw[1] + 1, 'aucun débordement horizontal', sw.join(' > '));
+        { const t = await teteVisible(pg); dit(t.ok, 'après le détourage : le titre et le ✕ de la feuille sont toujours visibles', JSON.stringify(t)); }
+        { const n = await explicationsIci(pg); dit(n === 1, 'l’explication « sans envoi » n’est écrite qu’UNE fois à l’écran', String(n)); }
         if (process.env.BANC_CAPTURES) { fs.mkdirSync(process.env.BANC_CAPTURES, { recursive: true }); await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `studio-${vp.width}.png`) }); }
       } finally { await ctx.close(); }
 
@@ -407,6 +433,29 @@ const estPayant = (r) => PAYANT_HOTE.test(hoteDe(r.url)) || /\/api\/detourage|\/
         dit(/N°42/.test(ecran.msg), 'l’écran dit que la photo de la N°42 a été rangée avec SA paire', ecran.msg);
         dit(!errs.length, 'aucune erreur de page', errs[0]);
       } finally { await ctx5.close(); }
+    }
+    // (12 déc., studio-ouverture) Le studio en DEUX touchers, depuis n'importe quel onglet (ici Annonces) : 390 = grille → Photos,
+    // 1512 = « Nouveau » de la barre latérale → Photos. Chaque toucher est compté ; le viseur doit être là, caméra prête.
+    for (const vp of [{ width: 390, height: 844 }, { width: 1512, height: 950 }]) {
+      console.log(`── ${vp.width} px — le studio en deux touchers`);
+      const ctx7 = await b.newContext({ locale: 'fr-FR', viewport: vp, permissions: ['camera'], ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
+      await cspBanc(ctx7, `http://localhost:${PORT}`, 'studio deux touchers ' + vp.width);
+      try {
+        const { pg, errs } = await preparer(ctx7, departRows(), ort, []);
+        await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
+        await pg.getByText(/^Salomon XT-6 blanc taille 40( · \S+)?$/).first().waitFor({ state: 'visible', timeout: 20000 }).catch(() => {});
+        await pg.waitForTimeout(1200);
+        const touchers = [];
+        const toucher = async (sel, nom) => { const el = pg.locator(sel).first(); if (!(await el.isVisible().catch(() => false))) { touchers.push(nom + ' absent'); return false; } await el.click({ timeout: 6000 }); touchers.push(nom); await pg.waitForTimeout(900); return true; };
+        const entree = vp.width < 600 ? '[data-v4-grille-menu]' : '.n-laterale-plus[data-nav-plus]';
+        if (await toucher(entree, vp.width < 600 ? 'grille' : 'Nouveau')) await toucher('[data-preparer-photos]:visible', 'Photos');
+        const viseur = await pg.waitForSelector('[data-stu-viseur]', { timeout: 10000 }).then(() => true).catch(() => false);
+        if (process.env.BANC_CAPTURES) await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `studio-deux-touchers-${vp.width}.png`) }).catch(() => {});
+        dit(viseur && touchers.length === 2 && !touchers.some((t) => / absent$/.test(t)), `le studio (viseur) s’ouvre en deux touchers (${vp.width < 600 ? 'Menu → Photos' : 'Nouveau → Photos'})`, touchers.join(' → '));
+        const prete = viseur && await pg.waitForFunction(() => { const v = document.querySelector('[data-stu-viseur] video'); return !!v && v.videoWidth > 0; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
+        dit(prete, 'son viseur reçoit l’image de la (fausse) caméra');
+        dit(!errs.length, 'aucune erreur de page', errs[0]);
+      } finally { await ctx7.close(); }
     }
     // (revue) Une clé connue sans formule API : pas de bouton, la raison dite.
     {

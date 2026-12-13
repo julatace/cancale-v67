@@ -2,6 +2,7 @@
 export default {
   "rpg.nom": "Da ritirare altrove",
   "rpg.vendueSur": "Venduta su {site}",
+  "rpg.aJour": "Ritiri aggiornati",
   "rpg.encore": {"one": "Ancora online su {n} sito", "other": "Ancora online su {n} siti"},
   "rpg.retrait": "Ritiro · {fait} su {total}",
   "rpg.progres": "{fait} su {total}",

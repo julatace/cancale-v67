@@ -19,6 +19,9 @@
 @media (prefers-reduced-motion: reduce) { .vfp-roue { animation: none; } }
 .vfp-gestes { display: flex; flex-direction: column; gap: 6px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); padding: 8px 0 0; }
 .vfp-gestes > .vfp-raison { align-self: flex-start; margin: 0 14px; }
+/* (7 déc., revue n° 53) Un geste REFUSÉ au moment du toucher : la raison et le geste, sous les boutons, sans couleur (le texte suffit). */
+.vfp-refus { display: flex; align-items: flex-start; gap: 8px; margin: 0 14px 10px; font-size: 14px; line-height: 1.35; color: var(--n-encre, inherit); }
+.vfp-refus > svg { flex: none; margin-top: 2px; }
 .vfp-actions.n-actions { padding: 4px 10px 10px; }
 /* Un geste éteint SE VOIT éteint : gris, sans relief, curseur interdit (« Envoyer » n'est le plein que s'il peut partir). */
 .vfp .vfp-actions .n-bouton[aria-disabled="true"], .vfp .vfp-actions .n-bouton[data-fp-permis="non"] {

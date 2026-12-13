@@ -57,4 +57,11 @@ export default {
   "v4g.avantDep": "beneficio antes de tus gastos",
   "v4g.memeQueVendu": "igual que lo vendido",
   "v4g.choixMois": "Elegir el mes",
+  // (11 déc., lot confiance-argent) Argent « Par compte ».
+  "v4pc.titre": "Por cuenta",
+  "v4pc.titreDe": "Por cuenta · {p}",
+  "v4pc.pourquoi": "Las mismas ventas que «Por sitio», agrupadas por cuenta, con la misma regla de beneficio. Una cuenta retirada de los totales no aparece. Leboncoin, eBay y Vestiaire no dicen qué cuenta vendió: se quedan en «Por sitio».",
+  "v4pc.pourquoiCompte": "{compte}: beneficio — ({raison}).",
+  "v4pc.pasPublie": "Abre Ventas una vez: allí se calculan los importes por cuenta.",
+  "v4pc.repartAria": "Parte de las ventas por cuenta: {liste}",
 };

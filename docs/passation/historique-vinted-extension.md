@@ -1570,3 +1570,32 @@ Preuves : `scripts/audit-notifs-extension-5565.cjs` (vrai background.js par `_fo
 et `langue` à la demande ; vrais vrm-badge.js et vrm-ui.js pour l'île) : 20 verts ; sur `origin/main` 14 rouges ;
 `--prouve` 7/7 mutations. Banc Chromium `scripts/bancs/verif-sans-action.cjs` : 16 verts, 8 rouges sur le code d'avant,
 2/2 mutations. Geste de Julien : installer 5.566.0.
+
+## 11 déc. 2026 · URGENT ventes : statuts en toute langue, liste des ventes ancienne dite (ext. 5.611.0)
+
+Vu par Julien sur iPhone (Ventes) : « Dernières ventes » trompeuses, « À envoyer » passé de 4 à 2.
+- **4 → 2 : les données, pas un commit.** Deux colis ont reçu leur e-mail de dépôt du transporteur à 17 h 49–50 :
+  déposés ⇒ ils quittent « À envoyer » (règle inchangée). Aucun des merges du jour ne touche ces règles.
+- **Les listes de ventes arrivent désormais avec des statuts ANGLAIS** (« Order completed successfully… », « Canceled.
+  Refund processed. », « Not sent. Buyer refunded. »…). Les règles écrites sur le français les classaient mal (un
+  remboursement compté comme vente, « completed » pas vu finalisé). Corrigé à l'entrée : `src/statutVinted.js`
+  (`statutFr`, table FR/EN/ES/IT/DE/NL/PL/PT/CS/LT, le texte lu gardé sur `statut_lu`, rien deviné), même bloc
+  `<statut-vinted-regle>` dans `background.js` (`commandeDeLaNouvelleListe`), appliqué dans l'app (`payloadStatutFr`,
+  `classifyOrderStatus`, `aExpedier`, `needsBordereau`, `aGenererBordereau`), `api/widget.js`, `api/ship-reminders.js`.
+  Audit `audit-statuts-langues` (11 états × 5 langues, même sortie ; mutation rouge ; rouge sur le code d'avant).
+- **La liste des ventes du compte principal n'était plus relue depuis le 21 nov.** (diagnostics de l'extension :
+  `lecture_commandes_modele_absent_*` ; cause par compte pas prouvée). Ses ventes récentes n'étaient connues que par
+  e-mail. Désormais Ventes (téléphone, ordinateur) et « Dernières ventes » disent « Ventes de {compte} lues le {date} ·
+  ouvre Mes ventes » quand le retard est PROUVÉ (vente e-mail après la lecture, ou annonces relues > 1 h après) —
+  `src/ventes/ventesPasRelues.js`, `NoteVentesPasRelues.jsx`, audit `audit-ventes-pas-relues` (mutations rouges).
+- Geste de Julien : installer l'extension 5.611.0 ; sur l'ordinateur, ouvrir Vinted › Mes commandes › Ventes sur le
+  compte principal.
+
+### Déplacé tel quel de CLAUDE.md §8 (11 déc., vestiaire-egalite, pour rester sous 60 Ko)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `lirecloche` | `lireClocheParPage` | **5.490.0** (1er déc.) | Favoris → « Lire tous mes favoris » : la page des notifications lue jusqu'à sa dernière page, aucune requête de VRM — `2026-12-01-client-complet.md` |
+| `repubmain` `marquecle` `marqueaccord` | `supprimerVintedCoeur` · `cleMarqueVendeurLue` · `accordMarques` | **5.489.0** (2 déc. ; codées en 5.482–5.484, jamais servies) | suppression d'une republication à la main par la file, compte ouvert seulement ; marque à clé lue, accord de 3 photos |
+| `favorispage` | `lireConversationPage` | **5.476.0** (1er déc. ; remplace `favorisrequetes` et `favorislisteentiere`, retirées) | favoris PAR LA PAGE seulement : aucune requête de VRM ; cloche, conversation, prix lus par la page ; « envoyé » VU ; « à vérifier » relu par la page |
+| `vcfavmessages` | `envoyerVcFav` | **5.562.0** (7 déc.) | Vestiaire · J'aime : cloche lue par la page, message (Stream) et offre bornée minOffer/maxOffer aux personnes qui ont aimé, tableau du panneau, sur SON clic ; Leboncoin « Leur écrire » respecte `vrm_crm_exclus` — `2026-11-28-vestiaire-favoris.md` |

@@ -78,8 +78,9 @@ async function verifier(R, { silencieux = false } = {}) {
     const litterales = [...js.matchAll(/['"](\/[A-Za-z0-9_\-./?=&]+)['"]/g)].map((m) => m[1]).filter((u) => /^\/(api|rest|auth)\b/.test(u));
     dit(ok && litterales.every((u) => PERMIS.has(u)), `A5 ${f} : ne lit que /api/sante, /etat-version.json, /statut-incidents.json`, { lus, litterales });
     const interdit = ['Authorization', 'access_token', 'supabase', 'sb-', 'cookie', 'apikey', 'mode=journal', 'vinted_accounts', 'app_data'].filter((x) => js.includes(x));
-    const ls = [...js.matchAll(/localStorage\.(\w+)\(\s*([^)]*)\)/g)].filter((m) => !(m[1] === 'getItem' && /^['"]vinted_dark['"]$/.test(m[2].trim())));
-    dit(!interdit.length && !ls.length, `A6 ${f} : ni session, ni jeton, ni base ; le stockage seulement pour le thème`, { interdit, ls: ls.map((m) => m[0]) });
+    const ls = [...js.matchAll(/localStorage\.(\w+)\(\s*([^)]*)\)/g)].filter((m) => !(m[1] === 'getItem' && /^['"](?:vinted_dark|vrm_langue)['"]$/.test(m[2].trim())));
+    // (11 déc.) la langue choisie (`vrm_langue`) est lue comme le thème : une préférence, pas une donnée.
+    dit(!interdit.length && !ls.length, `A6 ${f} : ni session, ni jeton, ni base ; le stockage seulement pour le thème et la langue (lecture)`, { interdit, ls: ls.map((m) => m[0]) });
   }
   // A7 — la règle de la page, EXÉCUTÉE.
   const sjs = lire('public/statut.js');

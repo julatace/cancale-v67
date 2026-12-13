@@ -35,7 +35,10 @@ function verifier(src) {
   const avant = ['imprimer', 'scanner', 'publier', 'relier', 'messages'];
   const perdus = avant.filter((k) => !journee.has(k) && !plus.includes(k));
   dit(!perdus.length, `J2 aucune action perdue (Ma journée : ${[...journee].join(', ')} · « + » : ${plus.join(', ')})`, perdus);
-  dit(/cle: 'publier'[^\n]*vrm:publier-ailleurs/.test(fn), 'J2 Publier du « + » ouvre le même parcours (`vrm:publier-ailleurs`)');
+  // (11 déc., studio-photo — Julien : « Publier : je CHOISIS un dossier enregistré ») Publier ouvre le choix d'un dossier du
+  // studio ; « Une annonce déjà en ligne » de ce choix ouvre TOUJOURS le parcours d'hier (`vrm:publier-ailleurs`) : rien de perdu.
+  const choix = sansCommentaires(lire('src/atelier/Atelier.jsx'));
+  dit(/cle: 'publier'[^\n]*(vrm:publier-ailleurs|ouvrirAtelierVente\(\{ publier: true \}\))/.test(fn) && /<ChoixDossier[^\n]*onAutreSite=[^\n]*vrm:publier-ailleurs/.test(choix), 'J2 Publier du « + » : choisir un dossier, et « Une annonce déjà en ligne » ouvre le même parcours (`vrm:publier-ailleurs`)');
   // P1
   const barre = app.slice(app.indexOf('function BottomBar('), app.indexOf('/* ── Sparkline'));
   // (4 déc., bouton + « île du milieu », choix A de Julien) Le « + » BASCULE : fermé ⇒ `ouvrirNouveau`, ouvert ⇒ il referme.

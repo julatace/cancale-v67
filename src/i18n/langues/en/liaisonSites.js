@@ -126,6 +126,6 @@ export default {
   "lia.fait.plusTard": "Set aside for later",
   "lia.fait.repris": "Back in the queue",
   "lia.fait.propre": "Noted: only on this site",
-  "lia.fait.propreNumero": "No. {numero} given · write it on the box",
+  "lia.fait.propreNumero": "No. {numero} given",
   "lia.fait.garde": "Kept",
 };
