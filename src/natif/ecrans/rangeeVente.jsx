@@ -28,7 +28,7 @@ export function MiniFrise({ etapes }) {
 // Chaque morceau garde sa taille (jamais rogné) ; s'il manque de place, la ligne passe à la ligne entre deux morceaux.
 // `logo` : le logo du site, posé par l'écran (<LogoSite site={r.site}/>) ; sinon dessiné ici depuis `site`.
 // `etat.etiquette` : l'étiquette d'état dans son propre élément (une <Pastille>{mot}</Pastille>) ; sinon le mot seul.
-export function MetaVente({ site = '', nomSite = '', logo = null, num = '', numDouble = false, taille = '', etat = null, morceaux = [], transporteur = null, enAttente = false, relais = null }) {
+export function MetaVente({ site = '', nomSite = '', logo = null, num = '', numDouble = false, taille = '', etat = null, morceaux = [], transporteur = null, enAttente = false }) {
   const autres = (morceaux || []).filter(Boolean);
   return (
     <span className="n-vr-meta" data-vr-meta="" data-vr-attente={enAttente ? '' : undefined} style={enAttente ? { visibility: 'hidden' } : undefined}>
@@ -40,12 +40,6 @@ export function MetaVente({ site = '', nomSite = '', logo = null, num = '', numD
           : <span className="n-vr-mot" aria-hidden={etat.aria ? 'true' : undefined}>{etat.mot}</span>}
       </span> : null}
       {autres.map((m) => <span key={typeof m === 'string' ? m : m.key} className="n-vr-morceau">{m}</span>)}   {/* un morceau-nœud porte SA clé (« limite ») */}
-      {/* (13 déc., Julien : « tu mets le point d'arrivée à côté du colis ») le point relais choisi par l'acheteur, juste avant le
-          logo du transporteur (poussés ensemble à droite) ; le nom seul (la ville au survol et pour le lecteur d'écran), coupé proprement s'il est long. */}
-      {relais && relais.nom ? <span className="n-vr-morceau n-vr-relais" data-vr-relais="" title={[relais.nom, relais.cp, relais.ville].filter(Boolean).join(' ')}
-        aria-label={tr('vr.relais', { point: [relais.nom, relais.ville].filter(Boolean).join(', ') })}>
-        <svg className="n-vr-relais-ic" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/><circle cx="12" cy="10" r="2.3" fill="currentColor"/></svg>
-        <span className="n-vr-relais-nom">{relais.nom}</span></span> : null}
       {transporteur && transporteur.logo ? <span className="n-vr-logo" data-vt-transporteur={transporteur.cle || ''} title={transporteur.nom || ''}>{transporteur.logo}</span> : null}
     </span>
   );

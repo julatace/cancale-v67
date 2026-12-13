@@ -196,14 +196,6 @@
   /* Le transporteur : son logo ENTIER (18 px), au bout de la ligne — les logos s'alignent d'une vente à l'autre. */
   .n-vr-logo { display: inline-flex; align-items: center; flex: none; margin-inline-start: auto; line-height: 0; }
   .n-vr-logo > [data-transporteur-logo] { flex: none; }
-  /* (13 déc.) le point d'arrivée de la vente, poussé à droite avec le logo du transporteur ; un nom long se coupe, jamais la ligne. */
-  .n-vr-relais { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 46%; margin-inline-start: auto; color: var(--n-v3-gris, inherit); }
-  .n-vr-relais-ic { flex: none; }
-  .n-vr-relais-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-vr-relais + .n-vr-logo { margin-inline-start: 6px; }
-  /* au téléphone (v4), le point après l'échéance, sur la même ligne : c'est lui qui se coupe, jamais l'échéance. */
-  .n-v4-relais { white-space: nowrap; }
-  .n-v4-relais-ic { display: inline-block; vertical-align: -1px; margin-inline-end: 3px; }
   /* Sans photo : un repli DISCRET (un contour fin et l'icône effacée), jamais un grand carré gris plein. */
   .n-rangee.n-vr .n-vignette-vide { background: transparent; box-shadow: inset 0 0 0 1px var(--n-trait); }
   .n-rangee.n-vr .n-vignette-vide > .n-glyphe { opacity: .35; transform: scale(.8); }

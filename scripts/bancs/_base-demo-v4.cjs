@@ -46,7 +46,8 @@ function fabriquerDemo() {
     rows.push({ id: `harvest_${UID}_txn_${t}`, data: { capturedAt: iso(versement || quand), payload: { transaction: { id: t, item_id: it, status: etat === 'fini' ? 450 : 300, status_title: st,
       status_updated_at: iso(versement || quand), shipment: { status_title: etat === 'route' ? 'En cours d\'acheminement' : etat === 'fini' ? 'Livré' : '' }, item: { id: it, title: `${modele} taille ${taille}` } } } } });
     if (limite != null) rows.push({ id: `email_bord_${t}`, data: { filename: `bordereau-${t}.pdf`, transaction: String(t), receivedAt: iso(quand + 3600000), suivi: 'XW' + t, modele, numero: String(num),
-      dateLimite: limiteTexte(limite), ...(pdf ? { pdfB64: 'JVBERi0xLjQK' + 'x'.repeat(2000) } : {}) } });
+      dateLimite: limiteTexte(limite), transporteurPdf: ['Mondial Relay', 'Chronopost', 'Relais Colis', 'Vinted Go'][t % 4],   /* (13 déc.) le transporteur de l'étiquette, inventé */
+      ...(pdf ? { pdfB64: 'JVBERi0xLjQK' + 'x'.repeat(2000) } : {}) } });
     numeros[it] = { numero: String(num), num: String(num), accountId: UID, numberedAt: iso(quand - 20 * J), title: `${modele} taille ${taille}`, ...(achat != null ? { buyPrice: String(achat) } : {}), ...(fr != null ? { frais: fr } : {}) };
     num++;
     return t;
@@ -94,12 +95,6 @@ function fabriquerDemo() {
       parts.forEach((p, i) => { const v = moisAvant(Number(n), Math.min(jourV + (i % 3) - 1, 9 + (s ? 20 : 0)) ); vente({ quand: v - (8 + i) * J, prix: p, k: k++, etat: 'fini', versement: v, achat: Math.round(p * 0.55), frais: 0 }); });
     });
   }
-  // (13 déc., ventes-relais) Le point relais d'ARRIVÉE de quelques ventes (ext. 5.644, `vrm_ventes_relais`) : des commerces INVENTÉS.
-  const POINTS = [['Tabac de la Gare', 'Rennes', '35000', 'Mondial Relay'], ['Épicerie du Marché', 'Nantes', '44000', 'Relais Colis'], ['Locker Vinted Go Centre', 'Lyon', '69002', 'Vinted Go'],
-    ['Pressing des Lilas', 'Lille', '59000', 'Mondial Relay'], ['Librairie du Port', 'Brest', '29200', 'Chronopost']];
-  const relais = {};
-  sold.slice(0, 24).forEach((o, k) => { if (k % 4 === 3) return; const [nom, ville, cp, transporteur] = POINTS[k % POINTS.length]; relais[`${UID}:${o.transaction_id}`] = { nom, rue: '', cp, ville, transporteur, at: NOW }; });
-  rows.push({ id: 'vrm_ventes_relais', data: { v: 'demo', relais } });
   rows.push({ id: `harvest_${UID}_orders_sold`, data: { capturedAt: frais(120000), nItems: sold.length, payload: { my_orders: sold } } });
   // ── Le dressing : 214 annonces en ligne ──
   const items = [];

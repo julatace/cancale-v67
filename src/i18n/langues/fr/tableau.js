@@ -260,8 +260,6 @@ export default {
   "vt.expedier": "À expédier",
   "vt.livree": "Livrée",
   "vt.col.limite": "Date limite",
-  "vt.col.relais": "Point relais",
-  "vr.relais": "Arrive à {point}",
   "vt.col.limiteN": "Date limite · {n} avant demain",
   "vt.st.pret": "Bordereau prêt",
   "vt.st.attente": "Sans bordereau",

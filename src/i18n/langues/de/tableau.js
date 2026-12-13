@@ -260,8 +260,6 @@ export default {
   "vt.expedier": "Zu versenden",
   "vt.livree": "Zugestellt",
   "vt.col.limite": "Frist",
-  "vt.col.relais": "Abholpunkt",
-  "vr.relais": "Kommt an bei {point}",
   "vt.col.limiteN": "Frist · {n} vor morgen",
   "vt.st.pret": "Etikett bereit",
   "vt.st.attente": "Ohne Etikett",

@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.644.0';
+const CODE_VERSION = '5.643.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -14056,51 +14056,6 @@ async function achatsDuCompte(uid) {
 // Règles : le point n'est gardé que si le DESTINATAIRE (`receiver_id`, quand il est donné) est le compte de l'onglet
 // (une vente porte le point de l'ACHETEUR) ; l'achat est trouvé par IDENTITÉ (la transaction de CE compte dont
 // `order.id` est CETTE commande) ; rien n'est deviné : pas de point, pas de ligne.
-// ══ 5.644 (13 déc.) — LE POINT RELAIS OÙ VA ARRIVER UNE VENTE ══════════════════════════════════════════════
-// Les ventes du compte (`harvest_{uid}_orders_sold`, `my_orders[].transaction_id`) : une projection scalaire, jamais `data`.
-async function ventesDuCompte(uid) {
-  const rows = await sbGet(`app_data?id=eq.harvest_${uid}_orders_sold&select=v:data->payload->my_orders`);
-  if (!Array.isArray(rows)) return null;
-  const liste = (rows[0] && Array.isArray(rows[0].v)) ? rows[0].v : [];
-  const out = new Map();
-  for (const o of liste) if (o && /^\d{4,20}$/.test(String(o.transaction_id == null ? '' : o.transaction_id))) out.set(String(o.transaction_id), o);
-  return out;
-}
-const VENTES_RELAIS_MAX = 600;
-// La fusion PURE (testée) : `avant` = { 'uid:tx': { nom, rue, cp, ville, transporteur, at } } ; une entrée identique ne réécrit
-// rien (null) ; un point lu remplace l'ancien de la MÊME vente ; au-delà de 600, les plus anciennes partent.
-function fusionVentesRelais(avant, cle, entree, maintenant = Date.now()) {
-  const m = avant && typeof avant === 'object' && !Array.isArray(avant) ? Object.assign({}, avant) : {};
-  const a = m[cle];
-  const pareil = a && a.nom === entree.nom && (a.rue || '') === (entree.rue || '') && (a.cp || '') === (entree.cp || '') && (a.ville || '') === (entree.ville || '') && (a.transporteur || '') === (entree.transporteur || '');
-  if (pareil) return null;
-  m[cle] = Object.assign({}, entree, { at: maintenant });
-  const ks = Object.keys(m);
-  if (ks.length > VENTES_RELAIS_MAX) for (const k of ks.sort((x, y) => (m[x].at || 0) - (m[y].at || 0)).slice(0, ks.length - VENTES_RELAIS_MAX)) delete m[k];
-  return m;
-}
-async function noterRelaisVente(uid, id, msg) {
-  try {
-    const rel = nettoyerRelaisSuivi(msg && msg.relais);
-    const transporteur = transporteurEscrow(msg && msg.transp) || '';
-    if (!rel || !rel.nom) { noterDiag('vente_relais_sans_point'); return false; }   // domicile, ou point pas encore choisi : rien
-    const ventes = await ventesDuCompte(uid);
-    if (ventes === null) { noterDiag('vente_relais_ventes_pas_lues'); return false; }
-    let tx = [msg.txCorps, id].map((x) => String(x == null ? '' : x)).find((x) => /^\d{4,20}$/.test(x) && ventes.has(x));
-    if (!tx) tx = await txDeCommande(uid, id, ventes);
-    if (!tx) { noterDiag('vente_relais_pas_une_vente'); return false; }
-    const entree = { nom: rel.nom, rue: rel.rue || '', cp: rel.cp || '', ville: rel.ville || '', transporteur };
-    let neuf = false;
-    const w = await modifierLigneCas('vrm_ventes_relais', (d0) => {
-      const m = fusionVentesRelais(d0 && d0.relais, uid + ':' + tx, entree);
-      if (!m) return undefined;
-      neuf = true; return { v: CODE_VERSION, relais: m };
-    });
-    noterDiag(w === true && neuf ? 'vente_relais_range' : w === false ? 'vente_relais_deja' : 'vente_relais_ecriture_ratee');
-    if (w === true && neuf) notifierApp({ type: 'maj', quoi: 'ventes' }).catch(() => {});
-    return w === true && neuf;
-  } catch (_) { return false; }
-}
 function relaisDestinationEscrow(m, uid) {
   const rel = nettoyerRelaisSuivi(m && m.relais);
   if (!rel) return null;
@@ -14224,13 +14179,6 @@ async function noterSuiviPage(domain, msg) {
     // 5.449 : la forme RÉELLE sans point (mesurée, `formeEscrowMesuree`) : le transporteur d'un ACHAT de ce compte — le
     //    destinataire (`receiver_id`, toujours donné dans cette forme) doit être le compte de l'onglet, sinon c'est une
     //    vente (le colis part chez l'acheteur) : rien rangé, et ce n'est pas une forme inattendue.
-    // 5.644 (13 déc., Julien : « les transporteurs à chaque fois et le point de relais dans lequel le colis va arriver … Kops le
-    //    fait ») UNE VENTE de ce compte (l'expéditeur `sender_id` EST le compte de l'onglet, le destinataire ne l'est pas) : le
-    //    point relais d'ARRIVÉE choisi par l'acheteur (un commerce, jamais une adresse de domicile : seulement `pickup_point_*`)
-    //    et le transporteur, rangés par SON n° de transaction (`noterRelaisVente`) — rien n'est deviné, rien d'un achat.
-    if (quoi === 'escrow' && String(msg.receveur == null ? '' : msg.receveur) !== String(uid) && String(msg.expediteur == null ? '' : msg.expediteur) === String(uid)) {
-      await noterRelaisVente(uid, id, msg);
-    }
     if (!contrat && quoi === 'escrow' && formeEscrowMesuree(forme)) {
       if (String(msg.receveur == null ? '' : msg.receveur) !== String(uid)) { await rangerFormeSuivi(quoi, forme, 'reconnue'); noterDiag('suivi_escrow_pas_le_destinataire'); return false; }
       const tr = transporteurEscrow(msg.transp);

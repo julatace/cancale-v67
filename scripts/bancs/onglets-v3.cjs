@@ -279,13 +279,14 @@ function juger({ W, sombre, onglet }) {
       if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), G4, 0.6); }
     const cap = [...main.querySelectorAll('.n-v3-capsule')].find(vis);
     if (cap) { ecart('capsule : haut', cap.getBoundingClientRect().height, 40, 0.6); const c = cap.querySelector('[aria-checked="true"]'); if (c) ecart('capsule : choix', c.getBoundingClientRect().height, 32, 0.6); }
-    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles .n-v3-tuile, .n-cases4 .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
+    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles .n-v3-tuile, .n-cases4:not(.vq-une-ligne) .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-cases4.vq-une-ligne .n-v3-tuile', 22, 'pilule de statut (13 déc., une ligne)'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
       const e = [...main.querySelectorAll(sel)].find(vis); if (!e) continue;
       ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1);
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
     }
     const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
-    if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 50, 0.6); ecart('ligne : haut', ligne.closest('.n-v3-ligne').getBoundingClientRect().height, 76, 1); }
+    if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 50, 0.6); // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
+      const lg = ligne.closest('.n-v3-ligne'); ecart('ligne : haut', lg.getBoundingClientRect().height, lg.querySelector(':scope .n-v3-ligne-sous2') ? 108 : 76, 1); }
   }
   if (tel) {
     // V9 · une alerte = une ligne de 44 au plus ; pas de paragraphe de plus de deux lignes

@@ -82,7 +82,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     return { cle: r.cle, r, titre: r.titre, photo: r.photo || '', image: r.photo && Photo ? <Photo src={r.photo} alt="" loading="lazy" decoding="async"/> : null,
       // (10 déc.) Une vente connue PAR E-MAIL seulement le dit dans la colonne Statut (ordinateur), comme sur la rangée du téléphone.
       sous: joint(marqueTaille(r), sous), statut: st, statutLibelle: r.parEmail && surEnvoyer ? tr('vem.recue') : motStatut(r), nonCochable: !(r.coche && r.coche.possible), num: r.num, prix: r.prix, t: r.t, prixGrille: r.prix,
-      texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.relais && r.relais.nom, r.relais && r.relais.ville, r.suivi, sousR].filter(Boolean).join(' '),
+      texte: [r.titre, r.num ? 'n' + r.num + ' n°' + r.num + ' ' + r.num : '', r.taille, r.acheteur, r.compte, r.transporteur, r.suivi, sousR].filter(Boolean).join(' '),
       attrs: surEnvoyer
         ? { 'data-vn-rang': r.cle, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
         : { 'data-vt-site': r.site, 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String((r.etapes || []).filter((e) => e.fait).length), 'data-vt-statut': st, 'data-vt-transporteur': r.transporteurCle || '' } };
@@ -104,11 +104,6 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     // (23 nov.) Une colonne vide sur TOUTES les rangées montrées (aucun transporteur lu) ne se montre pas (`replieVide`).
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, tri: (l) => l.r.transporteur || null,
       rendu: (l) => (l.r.transporteur ? <span className="n-tt-transporteur" data-transporteur={l.r.transporteurCle || ''} title={l.r.transporteur}>{logoTr(l.r)}<span className="n-tt-transporteur-nom">{l.r.transporteur}</span></span> : null) },
-    // (13 déc., Julien : « le point de relais dans lequel le colis va arriver … à côté du colis ») LE POINT D'ARRIVÉE choisi par
-    // l'acheteur (src/ventes/relaisVente.js, par SON n° de transaction) ; vide sur toutes les rangées montrées ⇒ repliée.
-    { cle: 'relais', libelle: tr('vt.col.relais'), replieVide: true, tri: (l) => (l.r.relais && l.r.relais.nom) || null,
-      rendu: (l) => (l.r.relais ? <span className="n-vt-relais" data-vt-relais="" title={[l.r.relais.nom, l.r.relais.cp, l.r.relais.ville].filter(Boolean).join(' ')}>
-        <span className="n-vt-relais-nom">{l.r.relais.nom}</span>{l.r.relais.ville ? <span className="n-vt-relais-ville">{l.r.relais.ville}</span> : null}</span> : null) },
     { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => l.statut },
     ...(surEnvoyer ? [{ cle: 'limite', apresStatut: true, libelle: tr('vt.col.limite'), titreCourt: presses > 0 ? tr('vt.col.limiteN', { n: presses }) : '', tri: (l) => rangLimite(l.r.echeance),
       // (23 nov.) « à vérifier » (aucune date lue) répété sur chaque rangée ne disait rien : la case reste vide (« — » du tableau) et

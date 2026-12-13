@@ -260,8 +260,6 @@ export default {
   "vt.expedier": "Por enviar",
   "vt.livree": "Entregada",
   "vt.col.limite": "Fecha límite",
-  "vt.col.relais": "Punto de recogida",
-  "vr.relais": "Llega a {point}",
   "vt.col.limiteN": "Fecha límite · {n} antes de mañana",
   "vt.st.pret": "Etiqueta lista",
   "vt.st.attente": "Sin etiqueta",
