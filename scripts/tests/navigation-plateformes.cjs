@@ -22,7 +22,9 @@ for(let i=0;i<30&&!base.lignes.some(r=>r.id==='main'&&r.data?.vrm_plateformes_af
 // jugée reste : ce qui le guide (l'un ou l'autre) ne lui demande jamais de relier Vinted.
 // (26 nov., bancs natifs) Aujourd'hui natif n'a plus de carte de guide ([data-guide-sites]…) : la règle se juge sur TOUT l'écran
 // d'arrivée — rien n'y nomme Vinted (ni « relie Vinted », ni le « Porte-monnaie Vinted », retiré pour lui ce jour-là).
-if(sansVinted){await pg.locator('[data-v2-bloc="chiffres"]').first().waitFor({timeout:20000});await pg.waitForTimeout(1500);const txt=await pg.locator('.vrm-main').first().innerText();if(process.env.CAPTURE_DIR)await pg.screenshot({path:path.join(process.env.CAPTURE_DIR,'navigation-plateformes-guide.png')});ok(txt.trim().length>0&&!/Vinted/.test(txt),'eBay-only onboarding does not ask to connect Vinted: '+((/.{0,40}Vinted.{0,40}/.exec(txt)||[''])[0]));}
+// (13 déc., premier-contact) Sans AUCUN compte relié (prouvé), Aujourd'hui à l'ordinateur montre l'état vide « Relier un compte »
+// (src/natif/ecrans/Aujourdhui.jsx `aucunCpt === true`) au lieu des chiffres : l'écran d'arrivée est l'un OU l'autre, la règle jugée ne change pas.
+if(sansVinted){await pg.locator('[data-v2-bloc="chiffres"], [data-v4-vide="sans-compte"]').first().waitFor({timeout:20000});await pg.waitForTimeout(1500);const txt=await pg.locator('.vrm-main').first().innerText();if(process.env.CAPTURE_DIR)await pg.screenshot({path:path.join(process.env.CAPTURE_DIR,'navigation-plateformes-guide.png')});ok(txt.trim().length>0&&!/Vinted/.test(txt),'eBay-only onboarding does not ask to connect Vinted: '+((/.{0,40}Vinted.{0,40}/.exec(txt)||[''])[0]));}
 // (26 nov., bancs natifs) Depuis « plus de sélecteur de plateforme » (20 nov. soir, docs/passation/2026-11-20-sans-selecteur.md), le filtre
 // de site d'une tâche est le filtre « Site » du TABLEAU à l'ordinateur (`data-tt-filtre="site"`, src/natif/FiltrePlateformes.jsx
 // `filtreTableau` : rien sous deux sites) ; le téléphone n'a aucun filtre de site (même décision). La règle jugée reste : les

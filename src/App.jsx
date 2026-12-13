@@ -32491,7 +32491,10 @@ function AppCoeur() {
   // traiter (une annulation demandée).
   // (21 oct.) Ma journée mène à eBay → Messages (sur le compte qui a des messages
   // quand il n'y en a qu'un).
-  React.useEffect(()=>{ if(tab!=='ebay_messages')return; const d=DEMANDE_EBAY_MSG; if(d.compte && Date.now()-d.at<30000) setEbayVue(d.compte); d.compte=null; subVoulue.current='messages'; setTab('plat_ebay'); },[tab]);
+  React.useEffect(()=>{ if(tab!=='ebay_messages')return; const d=DEMANDE_EBAY_MSG; if(d.compte && Date.now()-d.at<30000) setEbayVue(d.compte); d.compte=null; subVoulue.current='messages'; setTab('plat_ebay');
+    // (13 déc., train) Messages ouvre toujours le fil « Tous » (décision « sans sélecteur », 20 nov.) : cet ALIAS n'est pas « l'écran d'eBay demandé exprès »
+    // (une-verite, `vueSite`) — sinon l'ancien écran Messages · eBay revenait, sans les autres sites.
+    setVueSite(null); },[tab]);
   // « Compléter les prix d'achat » (Réglages, Statistiques) mène à Vinted →
   // Annonces, la même porte que le rail — plus l'ancien écran `cat_annonces`.
   React.useEffect(()=>{ if(tab==='vinted_annonces'){ subVoulue.current='annonces'; setTab('plat_vinted'); } },[tab]);
