@@ -54,6 +54,9 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
+  // (13 déc., apercu-annuler) docs/passation/2026-12-13-apercu-annuler.md : aperçu exact avant d'allumer la baisse, « Annuler » un geste réversible ; extension 5.644.
+  { id: 'apercu-baisse', date: '2026-12-13', titre: 'Voir les baisses avant d’allumer', phrase: 'N°12 · 60 € → 54 € dès le 15 déc.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['vinted', 'ebay'] },
+  { id: 'annuler-geste', date: '2026-12-13', titre: 'Annuler une baisse ou un masquage', phrase: 'Depuis « Ce que VRM a fait ».', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ile-retour', date: '2026-12-13', titre: 'Les pop-up en île reviennent', phrase: 'Fines, arrondies, aux couleurs de ton thème.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'lbc-categories-chemin', date: '2026-12-13', titre: 'Leboncoin : la bonne catégorie, partout', phrase: 'Jouets, maison, high-tech : rubrique comprise.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },

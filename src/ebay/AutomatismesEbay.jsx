@@ -30,6 +30,34 @@ const eur = (c, devise = 'EUR') => (Number.isInteger(c) ? monnaie(c / 100, devis
 const quand = (t) => (t ? dateTr(t, { day: 'numeric', month: 'short' }) + ' · ' + heureTr(t) : '');
 // Un texte qui peut manquer (une raison d'eBay inconnue) : sa clé, sinon le repli.
 const trOu = (k, v, repli) => { const r = tr(k, v); return r === k ? repli : r; };
+// (13 déc., apercu-annuler — Julien : « voir avant d'allumer ») L'APERÇU de la baisse par règle, calculé par le SERVEUR avec
+// le juge du passage (`jugerBaisseEbay`, api/_lib/ebay-automatismes.js) sur ses annonces lues chez eBay, avec les réglages
+// affichés (allumée ou pas). Lecture seule ; « pas su » dit ce qui manque.
+function ApercuBaisseEbay({ corpsCompte, headers, pct, jours }) {
+  const [ap, setAp] = useState(undefined);
+  useEffect(() => {
+    let vif = true; setAp(undefined);
+    appelerEbay('autolire', { ...corpsCompte, apercu: { pct, jours } }, headers).then((r) => { if (vif) setAp(r && r.ok ? r : { ko: true }); }, () => { if (vif) setAp({ ko: true }); });
+    return () => { vif = false; };
+  }, [pct, jours, headers, JSON.stringify(corpsCompte)]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (ap === undefined) return <p className="eauto-apercu" data-eauto-apercu="lecture">…</p>;
+  if (ap.ko || !Array.isArray(ap.apercu)) return <p className="eauto-apercu" data-eauto-apercu="passu" data-eauto-apercu-manque={(ap && ap.raisonApercu) || 'erreur'}>{tr('apercu.passu', { quoi: trOu('apercu.m.' + ((ap && ap.raisonApercu) || 'erreur'), {}, tr('apercu.m.erreur')) })}</p>;
+  const L = ap.apercu.slice().sort((a, b) => (a.vouluC ? (a.due ? 0 : 1) : 2) - (b.vouluC ? (b.due ? 0 : 1) : 2) || (a.quand || 0) - (b.quand || 0));
+  if (!L.length) return <p className="eauto-apercu" data-eauto-apercu="vide">{tr('apercu.vide')}</p>;
+  const nom = (l) => (l.num ? tr('eauto.j.num', { num: l.num }) : '#' + String(l.itemId).slice(-4));
+  return (
+    <div className="eauto-apercu" data-eauto-apercu="ok" data-eauto-apercu-n={String(L.filter((l) => l.vouluC).length)}>
+      <p className="eauto-apercu-titre"><b>{tr('apercu.titre', { n: L.filter((l) => l.vouluC).length })}</b></p>
+      <ul>{L.slice(0, 40).map((l) => (
+        <li key={l.itemId} data-eauto-apercu-ligne={l.itemId} data-de={l.prixC ?? ''} data-vers={l.vouluC ?? ''} data-non={l.non || ''}>
+          {l.vouluC ? tr('apercu.ligne', { num: nom(l), de: eur(l.prixC), vers: eur(l.vouluC), quand: l.due ? tr('apercu.maintenant') : tr('apercu.le', { date: dateTr(l.quand, { day: 'numeric', month: 'short' }) }) })
+            : tr('apercu.rien', { num: nom(l), pourquoi: trOu('apercu.r.' + l.non, {}, tr('apercu.r.autre')) })}
+        </li>))}</ul>
+      {L.length > 40 ? <p className="eauto-apercu-plus">{tr('apercu.plus', { n: String(L.length - 40) })}</p> : null}
+      <details className="n-pourquoi"><summary>{tr('natif.pourquoi')}</summary><div className="n-pourquoi-texte"><p>{tr('apercu.pq')}</p></div></details>
+    </div>
+  );
+}
 const choix = (liste, fmt) => liste.map((v) => ({ cle: String(v), libelle: fmt(v), attrs: { 'data-eauto-choix': String(v) } }));
 
 // La phrase d'une ligne du journal (ce qui a été fait en son nom).
@@ -173,7 +201,8 @@ export default function AutomatismesEbay({ compte = 'principal', headers, confir
               fin={onCompleter ? 'chevron' : null} onClick={onCompleter ? () => onCompleter(x.vinted) : null} attrs={{ 'data-eauto-completer-ligne': x.num }}/>
           ))}
         </Groupe>) : null; })()}
-      {moteur('baisse', <>{seg('baisse', 'pct', BAISSE_PCT, (v) => '−' + v + PCT)}{seg('baisse', 'jours', BAISSE_JOURS, (v) => tr('eauto.jours', { n: String(v) }))}</>)}
+      {moteur('baisse', <>{seg('baisse', 'pct', BAISSE_PCT, (v) => '−' + v + PCT)}{seg('baisse', 'jours', BAISSE_JOURS, (v) => tr('eauto.jours', { n: String(v) }))}
+        <ApercuBaisseEbay corpsCompte={corpsCompte} headers={headers} pct={R.baisse.pct} jours={R.baisse.jours}/></>)}
       {moteur('offres', <>{seg('offres', 'pct', OFFRE_PCT, (v) => '−' + v + PCT)}{seg('offres', 'heures', OFFRE_HEURES, (v) => tr('eauto.heures', { n: String(v) }))}{seg('offres', 'periode', OFFRE_PERIODE_JOURS, (v) => tr('eauto.periode', { n: String(v) }))}</>)}
       {moteur('paliers', seg('paliers', 'preset', Object.keys(PALIERS_PRESETS), (v) => tr('eauto.paliers.' + v)))}
       {moteur('relance', <>{seg('relance', 'parJour', RELANCE_PAR_JOUR, (v) => tr('eauto.parJour', { n: String(v) }))}
