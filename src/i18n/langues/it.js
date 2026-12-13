@@ -1,5 +1,6 @@
 // ITALIANO — traduzione di fr.js (la fonte). Stesse chiavi, stesse {variabili}.
 import ecran_une_verite from './it/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
+import ecran_stats_achats from './it/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './it/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_textesEnDur from './it/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './it/robotConseiller.js';   // (11 déc.) le robot qui conseille
@@ -2806,4 +2807,5 @@ export default {
   ...ecran_relierSimple,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
+  ...ecran_stats_achats,
 };

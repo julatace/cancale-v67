@@ -1,5 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
 import ecran_une_verite from './en/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
+import ecran_stats_achats from './en/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './en/decisions.js';   // (11 déc.) « VRM a décidé »
 import ecran_textesEnDur from './en/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './en/robotConseiller.js';   // (11 déc.) le robot qui conseille
@@ -2806,4 +2807,5 @@ export default {
   ...ecran_relierSimple,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
+  ...ecran_stats_achats,
 };
