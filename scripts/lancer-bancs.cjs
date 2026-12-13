@@ -59,6 +59,7 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'achats-filtres',   // (5 déc., A2) Achats : la rangée Plateformes · Comptes en haut (choix multiples ; vitrine, listes et morceaux suivent sites et comptes)
   'achats-vue',   // (6 déc.) Achats : « Photos · Liste » en haut — on passe d'un affichage à l'autre et on revient, au téléphone comme à l'ordinateur
   'telephone-moins-texte',   // (7 déc.) au téléphone : aucun bloc > 8 mots, aucun libellé sur 3 lignes, aucune phrase d'interface répétée, plafond de mots par écran
+  'vestiaire-fiche-compte',   // (12 déc., lot vestiaire) un vendeur Vestiaire : pseudo du compte, fiche en ligne (on_sale) et « à corriger », case Messages
   'barre-onglets'];   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
@@ -71,12 +72,16 @@ const SEULS = String(process.env.BANCS_SEULS || '').split(/[\s,]+/).filter(Boole
 // la part 2/3 était annulée avant). Ne servent qu'à l'ORDRE de départ (les plus longs
 // d'abord) ; un banc absent compte pour 120 s. Aucune ne borne ni ne juge un banc.
 const DUREES_CI = {
+  'pannes-balayage': 1000,   // (12 déc.) 16 passages de ~60 s, coupé en 4 morceaux (MODES)
   'budget-vitesse': 1200, 'accessibilite': 1158, 'charge-navigateur': 500, 'ventes-e2': 1710, 'navigation-tache': 754, 'argent-mois': 577,
   'accessibilite-clavier': 370, 'chiffres-coherents': 365, 'defilement-navigation': 311, 'nouveau-vendeur': 294,
   'ventes-ligne-propre': 276, 'imprimer-compte-exact': 233, 'iphone-reprise': 179, 'annonces-actions': 173,
   'vestiaire-tout': 330, 'morceau-perime': 170, 'barre-achats': 141, 'statut-colis': 119, 'journee-coherence': 107, 'garde-ecrans': 59,
   'colis-retirer-propre': 54, 'achats-annules': 48, 'retraits-suivi': 44, 'tout-imprimer': 27, 'connexion-claire': 16, 'feuille-intacte': 600, 'retrait-contenu-code': 70, 'aujourdhui-portes-27nov': 200,
   'barre-depuis-journee': 15,
+  'panneau-simple': 240,   // (12 déc., panneau-simple) 12 écrans du vrai panneau + la connexion — mesuré ici, seul : ~2 min
+  'panneau-reglages-conserves': 90,   // (12 déc., panneau-simple) les réglages des automatisations repris — mesuré ici, seul : ~50 s
+  'accessibilite-contrat': 300,   // (12 déc., accessibilite) fenêtres au clavier, annonce dans une feuille, gestes au clavier (G/H/I), mouvement réduit (J)
   'studio-photo': 150,   // (12 déc., studio-ouverture) le studio : fiche → Photos, deux touchers, cadre, détourage local — mesuré ici par le lanceur, seul : 87 s
   'ventes-une-voix': 60,   // (11 déc., urgence ventes) une seule voix sur la fraîcheur d'un compte — mesuré ici, seul : ~40 s
   'prix-mini-en-ligne': 180,   // (8 déc.) 390 et 1512 px, clair et sombre : ~80 s par largeur
@@ -91,12 +96,16 @@ const DUREES_CI = {
   'registres': 240, 'seuils-prevision': 180, 'statut-fiscal': 150, 'urssaf': 60, 'export-donnees': 60,
   'compta-finitions': 240,
   'vestiaire-messages-comptes': 90,   // (11 déc., vc-messages-banc) mesuré ici, seul
+  'vestiaire-fiche-compte': 200,   // (12 déc., lot vestiaire) mesuré ici, seul : ~3 min (2 thèmes × 5 ouvertures)
   'sans-feuille-seule': 420, 'cloture-portes': 150, 'messages-etat-frais': 200, 'facture-numero': 60, 'attente-levee': 90, 'espace-demo': 150,   // (4 déc., audit-site-3) mesurés ici, seuls   // (28 nov.) mesuré ici, seul : ~4 min (4 modes × Ventes, Aujourd'hui, Argent, rapport, rechargement)
 };
 // (12 déc., ci-sante) Médianes mesurées en CI le 12 déc. (5 runs Chromium, 3 bancs à la fois ; un banc en morceaux : la SOMME de
 // ses morceaux). Sans elles, sans-feuille-seule (486 s), onglets-v3, navigation-tache… comptaient 120 s, partaient en dernier et
 // allongeaient leur part. Toujours l'ORDRE de départ seulement. ventes-ligne-propre et ventes-ligne-etat : après ci-sante (36 et 49 s ici).
 Object.assign(DUREES_CI, {
+  'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours
+  'lbc-boite': 120,   // (13 déc., lbc-boite) 4 combinaisons + boîte illisible + « Tous »
+  'tuto-boite': 300,   // (13 déc., tuto-boite) 4 combinaisons + sans voix, iCloud, mouvement réduit
   'sans-feuille-seule': 486, 'accessibilite': 909, 'accessibilite-clavier': 437, 'imprimer-compte-exact': 433, 'navigation-tache': 429,
   'aujourdhui-portes-27nov': 348, 'onglets-v3': 303, 'vrai-benefice': 287, 'iphone-reprise': 268, 'charge-navigateur': 431,
   'statut-fiscal': 221, 'barre-achats': 218, 'declare-urssaf': 217, 'budget-vitesse': 414, 'nouveau-vendeur': 200, 'defilement-navigation': 162,

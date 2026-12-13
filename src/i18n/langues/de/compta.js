@@ -683,6 +683,7 @@ export default {
   "compta.resultatCompte": "Was dieses Ergebnis zählt",
   "compta.caDeclareAnnee": "Der angegebene Jahresumsatz (alle Plattformen) minus deine Kosten. Der Einkaufspreis der Artikel wird nicht abgezogen: Dein Brutto- und Nettogewinn, der ihn abzieht, steht unter „Dein Gewinn“ in der Übersicht.",
   "compta.statut2": "Dein Status",
+  "compta.tonEntreprise": "Dein Unternehmen",
   // ── ecrans/Compta.jsx
   "compta.articlesStockDepuis": { one: "{n} Artikel seit über 30 Tagen auf Lager", other: "{n} Artikel seit über 30 Tagen auf Lager" },
   "compta.ventes2": { one: "bei {n} von {x} Verkäufen", other: "bei {n} von {x} Verkäufen" },

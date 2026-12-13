@@ -87,8 +87,11 @@ export function convVinted(c, paire, compte, dernier) {
 // conversation est sa seule identité.
 export function convLeboncoin(f) {
   if (!f || !txt(f.conv)) return null;
+  // (13 déc.) Une conversation de la BOÎTE (src/leboncoin/boiteLbc.js) porte aussi son « non lu », le titre et l'annonce
+  // que la liste Leboncoin donne (l'annonce est une identité de SA plateforme, préfixée — jamais un N° deviné).
   return entree({ plateforme: 'leboncoin', compte: f.compte, conv: f.conv, at: f.da, apercu: f.ap,
-    deMoi: f.dm === 'true' || f.dm === true ? true : f.dm === 'false' || f.dm === false ? false : null, nom: f.nom || '' });
+    deMoi: f.dm === 'true' || f.dm === true ? true : f.dm === 'false' || f.dm === false ? false : null, nom: f.nom || '',
+    nonLu: f.nonLu, titre: f.titre || '', annonce: f.annonce || '' });
 }
 // Vestiaire (`vc_fil_{conv}` + `vc_messages.conversations`) : l'article (`productId`)
 // et le N° de sa RÉFÉRENCE VRM (jamais du titre). (11 déc., vestiaire-egalite) La PERSONNE : sa photo de profil et son

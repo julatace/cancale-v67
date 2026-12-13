@@ -17,6 +17,8 @@ export default {
   "messages.encore": "Still",
   "messages.question": "question",
   "messages.apresCelleCi": "after this one.",
+  "messages.lbcNonLus": { "one": "{n} unread message on Leboncoin", "other": "{n} unread messages on Leboncoin" },
+  "messages.ouvrirLbc": "Open on Leboncoin",
   "messages.aucuneConversationLue": "No conversation read yet.",
   "messages.conv": "{x} conv.",
   "messages.puLireRien": "{x}: couldn’t read. Nothing is lost.",
@@ -161,4 +163,6 @@ export default {
   "messages.favoris": { one: "{n} favourite", other: "{n} favourites" },
   "messages.annoncesReleveesVente": { one: " on {n} listing read ({adsN} for sale)", other: " on {n} listings read ({adsN} for sale)" },
   "messages.annoncesVente": { one: " — {n} listing for sale", other: " — {n} listings for sale" },
+  "messages.lbcBoite.dernier": "Last message",
+  "messages.lbcBoite.ouvrir": "Open it once: VRM reads it all.",
 };

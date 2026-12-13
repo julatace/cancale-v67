@@ -128,7 +128,7 @@ const stockage = () => { const m = new Map(); return { getItem: (k) => (m.has(k)
   await essaie('B', async () => {
     const esbuild = require(path.join(R, 'node_modules', 'esbuild'));
     const sortie = path.join(R, 'src', `__audit-guide-${process.pid}.cjs`);   // jamais écrit : compilé en mémoire
-    const res = await esbuild.build({ entryPoints: [path.join(R, 'src', 'GuideIphone.jsx')], bundle: true, write: false, platform: 'node', format: 'cjs', outfile: sortie, jsx: 'automatic', loader: { '.css': 'empty' }, external: ['react', 'react-dom'], logLevel: 'silent' });
+    const res = await esbuild.build({ stdin: { contents: "import frApp from './i18n/langues/fr.js'; import { ajouterSourceApp } from './i18n/index.js'; ajouterSourceApp(frApp); export { default } from './GuideIphone.jsx';", resolveDir: path.join(R, 'src'), loader: 'jsx' /* (12 déc., langues) le dictionnaire de l'app posé comme App.jsx le pose */ }, bundle: true, write: false, platform: 'node', format: 'cjs', outfile: sortie, jsx: 'automatic', loader: { '.css': 'empty' }, external: ['react', 'react-dom'], logLevel: 'silent' });
     const Module = require('module');
     const mod = new Module(sortie, module); mod.filename = sortie; mod.paths = Module._nodeModulePaths(R);
     mod._compile(res.outputFiles[0].text, sortie);

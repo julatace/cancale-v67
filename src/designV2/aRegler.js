@@ -30,7 +30,7 @@ const PAR_ID = {
   'retrait-dernier-jour': 'achats', 'retrait-a-verifier': 'achats', 'retrait-en-verification': 'achats',
   'achats-a-numeroter': 'achats', 'atelier-arrivee': 'achats', 'atelier-attente': 'achats',
   // Annonces.
-  'numeros-en-double': 'annonces', 'numeros-nouveaux': 'annonces', 'numeros-a-donner': 'annonces', 'numeros-republiee': 'annonces', 'a-confirmer': 'annonces',
+  'numeros-en-double': 'annonces', 'numeros-nouveaux': 'annonces', 'numeros-a-donner': 'annonces', 'numeros-republiee': 'annonces', 'sans-filigrane': 'annonces', 'a-confirmer': 'annonces',
   'supprime-vinted': 'annonces', 'remettre-en-vente': 'annonces', 'paires-dorment': 'annonces', 'quoi-republier': 'annonces', 'prix': 'annonces', 'meme-photo': 'annonces',
   // … dont les trois manques d'une annonce, réunis en UNE rangée « Compléter mes annonces » (consigne du 19 nov.).
   'sans-numero': 'annonces', 'prix-mini-manquants': 'annonces', 'achat-a-relier': 'annonces',

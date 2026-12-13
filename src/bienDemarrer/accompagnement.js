@@ -16,7 +16,8 @@ import { ETAPES_BIEN_DEMARRER } from './regle.js';
 
 // Les petites marches de l'extension, par famille de navigateur (clés de traduction `acc.ext.<famille>.<i>`).
 export const MARCHES_EXTENSION = Object.freeze({
-  chromium: 3,   // Chrome, Edge, Brave, Opera, Vivaldi : ouvrir la boutique · « Ajouter » · l'épingler
+  chromium: 0,   // Chrome, Edge, Brave, Opera, Vivaldi : AUCUNE marche (12 déc., Julien : « ne fais pas ces tutos pour
+                 // installer l'extension ») — le seul geste « Ajouter l'extension » (src/extensionLien.js)
   firefox: 3,    // Firefox (ordinateur et Android) : la page des modules · « Ajouter » · l'épingler
   orion: 3,      // Orion (Mac, iPhone) : télécharger le dossier · Extensions d'Orion · l'activer
   iphone: 2,     // un iPhone hors Orion : installer Orion · revenir ici dans Orion

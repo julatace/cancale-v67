@@ -1,5 +1,23 @@
 // es · (11 déc., robot-conseiller) le robot qui conseille (src/conseils/LigneConseil.jsx, src/conseils/regles.js)
 export default {
+ "rc.titre.envoyer": "Paquetes por enviar",
+ "rc.titre.retirer": "Paquetes por recoger",
+ "rc.titre.double": "Dos artículos, un N.º",
+ "rc.titre.vendu": "Vendido, aún en línea",
+ "rc.titre.urssaf": "Declaración URSSAF",
+ "rc.titre.offres": "Ofertas pendientes",
+ "rc.titre.prixMini": "Faltan precios mínimos",
+ "rc.titre.achat": "Faltan precios de compra",
+ "rc.titre.repub": "Republicación detenida",
+ "rc.titre.compte": "Cuenta por releer",
+ "rc.titre.extension": "Extensión",
+ "rc.titre.ebay": "eBay",
+ "rc.titre.presse": "Por hacer",
+ "rc.titre.conseil": "Consejo",
+ "rc.titre.groupe": {
+  "one": "{n} notificación",
+  "other": "{n} notificaciones"
+ },
  "rc.robot": "El robot de VRM aconseja",
  "rc.ajour": "Todo está al día.",
  "rc.passu": "Aún no lo he leído todo: no puedo decir si todo está al día.",
