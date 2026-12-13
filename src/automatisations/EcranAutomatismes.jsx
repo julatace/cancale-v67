@@ -15,6 +15,7 @@ import { bleamDe } from '../reglagesAutoLigne.js';
 import { reglagesPaliers } from '../negociationPaliers.js';
 import { BoutonExtension } from '../BoutonExtension.jsx';
 import { tableauAutomatismes, depuis } from './tableau.js';
+import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 
 const JournalVrm = React.lazy(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.JournalVrm })));
 
@@ -78,7 +79,9 @@ export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = nu
   const numeroDeItem = (id) => (fiches[id] && fiches[id].numero) || null;
   let groupes = [];
   try {
-    groupes = tableauAutomatismes({ load, bleam: bleamLu(load), paliersActif: (x) => reglagesPaliers(x).actif, journal,
+    // SES plateformes, si elles sont choisies (Paramètres) : un automatisme d'aucune d'elles n'est pas montré ; pas choisies ⇒ tout.
+    const pl = lirePlateformes(load(CLE_PLATEFORMES, null));
+    groupes = tableauAutomatismes({ load, bleam: bleamLu(load), paliersActif: (x) => reglagesPaliers(x).actif, journal, sites: pl && pl.sites.length ? pl.sites : null,
       etatsAuto: journal === undefined ? undefined : journal ? journal.etatsAuto : null });
   } catch (_) { groupes = []; }
   const valeur = (etat) => (etat === true ? tr('auto.e.on') : etat === false ? tr('auto.e.off') : etat === 'toujours' ? tr('autoT.toujours') : '—');
