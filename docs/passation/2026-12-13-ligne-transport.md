@@ -51,3 +51,7 @@ Branche `claude/ventes-relais-13dec`. Lot visible : `ligne-transport` (Quoi de n
 ## Geste de Julien
 
 Aucun (rien à installer).
+
+## Preuves (13 déc.)
+- Ancien code (8ec5feb, `git archive`) : banc `ligne-transport` ROUGE, 12 défauts (aucune ligne, aucun logo, aucun point, statuts pas sur une ligne).
+- Mutation : `trCle` figé à `'mondialrelay'` dans `RangeeV3Vente` ⇒ T1 « le logo est celui de SON bordereau » ROUGE (clair et sombre) ; remis ⇒ vert.
