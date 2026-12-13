@@ -52,11 +52,10 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
-  // (13 déc., gris-partout / achats-liste-ordi) docs/passation/2026-12-13-gris-achats-ordi.md : sombre = gris de « Relier », Achats en liste à l'ordinateur.
+  // (13 déc., achats-liste-ordi) docs/passation/2026-12-13-gris-achats-ordi.md : Achats en liste à l'ordinateur.
   // (13 déc., ligne-transport) docs/passation/2026-12-13-ligne-transport.md : comme Kops, le transporteur sous chaque colis.
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
-  { id: 'sombre-gris-ardoise', date: '2026-12-13', titre: 'Le mode sombre passe au gris', phrase: 'Le gris de « Relier », partout, plus de noir.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'achats-liste-ordi', date: '2026-12-13', titre: 'Achats à l’ordinateur : une liste nette', phrase: 'Une rangée par achat, rien ne colle en haut.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-rangees="liste"]' },
   { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'lbc-categories-chemin', date: '2026-12-13', titre: 'Leboncoin : la bonne catégorie, partout', phrase: 'Jouets, maison, high-tech : rubrique comprise.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
