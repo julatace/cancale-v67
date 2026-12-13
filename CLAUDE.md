@@ -480,9 +480,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **13 déc. · Statistiques d'achats (stats-achats-13dec)** : SA demande (« combien je dépense par jour, par marque ») : Achats ⋯ et Argent → Statistiques, une source `vrm_achats_stats` (annulés écartés, prix manquant ⇒ « au moins », marque lue ou « pas lue »). `2026-12-13-stats-achats.md`. Geste : aucun.
 - **13 déc. · Leboncoin : boîte entière, catégories par chemin (ext. 5.643.0, lbc-boite-categories-13dec)** : toute la liste de la messagerie dans Messages (plus seulement les fils ouverts), plus jamais en `lbcraw` ; chemin Vinted → catégorie Leboncoin mesurée, rubrique tenue au dépôt. `2026-12-13-lbc-boite-categories.md`. Geste : installer l'extension.
 - **13 déc. · Publiée sans filigrane ⇒ VRM propose un N° (sans-filigrane-13dec)** : SA décision remplace, pour CE cas, le N° neuf muet et « aucune suggestion » du 11 déc. ; Ma journée demande, SON « Oui » (ou SON N°, refusé si pris ⇒ autre N° proposé, ou « B… ») le pose. `2026-12-13-sans-filigrane.md`. Geste : aucun.
-- **13 déc. · Tuto « Relier ma boîte » avec voix (tuto-boite-13dec)** : feuille animée qui joue les étapes de SA messagerie, voix du navigateur (jamais compacte), légende toujours écrite ; iCloud + étape transporteurs. `2026-12-13-tuto-boite.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
