@@ -124,6 +124,15 @@ with zipfile.ZipFile(root/'public/VRM-Orion-reference-5.319.0.xpi') as ancien, z
     assert sorted(ui_orion) == ui_communs, f'{UI} : blocs Orion {sorted(ui_orion)} ≠ blocs communs {ui_communs}'
     for c in commun['content_scripts']:
         c['js'] = [x for x in c['js'] if x != UI]
+    # 5.642 (vc-favoris-comme-vinted) : l'écran plein de VRM (`vrm-action.js`) aussi sur Vestiaire — dans le bloc Vestiaire
+    # (celui de vc-depot.js), juste après vrm-mots.js, une fois, dans la base commune ET le paquet Orion ; retiré ici avant
+    # le contrôle du bloc Vinted (qui reste jugé exactement comme avant).
+    for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
+        vc = [c for c in blocs if 'vc-depot.js' in c['js'] and ACTION in c['js']]
+        assert len(vc) <= 1, f'{ACTION} : un seul bloc Vestiaire'
+        for c in vc:
+            assert c['js'][:len(pre) + 2] == [*pre, 'vrm-mots.js', ACTION] and c['js'].count(ACTION) == 1, f'{ACTION} : juste après vrm-mots.js dans le bloc Vestiaire ({c["js"]})'
+            c['js'] = [x for x in c['js'] if x != ACTION]
     DRESSING = 'vrm-dressing.js'
     for blocs, pre in ((commun['content_scripts'], []), (m_nouveau['content_scripts'], ['compat-orion.js'])):
         assert sum(DRESSING in c['js'] for c in blocs) <= 1, f'{DRESSING} : un seul bloc'
