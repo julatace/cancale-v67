@@ -343,15 +343,20 @@
 :root body .vrm-etat-lecture { margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
 /* (10 déc., chargement stable) Une ligne arrivée APRÈS que l'écran a montré quelque chose flotte au-dessus de la barre d'onglets :
    elle ne pousse rien (Argent : ~70 px avant). Opaque, à la gouttière ; la prochaine ouverture la dit en tête (EtatLecture.jsx). */
-:root body .vrm-etat-lecture[data-etat-lecture-flottante] { position: fixed !important; left: 22px !important; right: 22px !important; z-index: 40 !important;
-  bottom: calc(var(--n-h-onglets, 49px) + env(safe-area-inset-bottom, 0px) + 18px) !important; background: var(--n-v3-surface) !important; border-radius: 14px !important; }
+/* (13 déc., fix-messages — nuit iPhone S11 : « Favoris en cours de lecture » et « Pourquoi » peints SUR le pseudo et l'heure des
+   conversations) Fixe, elle recouvrait forcément les rangées qui défilent dessous. Elle n'est plus posée sur l'écran : elle prend la
+   place RÉSERVÉE à la fin du défilement (`.vrm-main::after` ci-dessous, sa hauteur + 26 px), sous le dernier contenu — rien ne bouge
+   à son arrivée, rien n'est jamais caché ; la prochaine ouverture la dit en tête. Bloc de référence : `.vrm-attente` (relatif), qui
+   finit juste avant cet espace. */
+:root body .vrm-etat-lecture[data-etat-lecture-flottante] { position: absolute !important; left: 22px !important; right: 22px !important; z-index: 1 !important;
+  top: calc(100% + 18px) !important; bottom: auto !important; background: var(--n-v3-surface) !important; border-radius: 14px !important; }
 :root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte { margin: 0 !important; width: 100% !important; }
 :root body .vrm-etat-lecture[data-etat-lecture-flottante] .n-v3-alerte-detail { margin: 0 !important; padding: 4px 14px 12px !important; }
 :root body .vrm-etat-lecture[data-etat-lecture-sous-feuille] { display: none !important; }   /* jamais devant une feuille ouverte (EtatLecture.jsx) */
 /* (11 déc., vestiaire-finitions) La fin de l'écran défile AU-DESSUS de la ligne flottante (jamais une rangée cachée dessous) :
    l'espace de sa hauteur + 18 px d'écart + 8 px d'air, posé par EtatLecture.jsx (`data-etat-flotte`, `--vrm-etat-flotte-h`). */
 html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block !important; height: calc(var(--vrm-etat-flotte-h, 44px) + 26px) !important; pointer-events: none; }
-@media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; bottom: 24px !important; } }
+@media (min-width: 760px) { :root body .vrm-etat-lecture[data-etat-lecture-flottante] { left: auto !important; width: 420px !important; } }
 /* (10 déc., chargement-rapide) « Retirée partout » arrivé APRÈS la 1re image de Ma journée : la rangée flotte au-dessus de la barre
    d'onglets (rien ne s'insère au-dessus d'un écran montré) ; sa section ne prend alors aucune place dans le flux. */
 :root body .rpg-place[data-rpg-place="flottante"] { position: fixed; left: 22px; right: 22px; z-index: 40;
