@@ -33,6 +33,8 @@ Partout ailleurs, la règle du 11 déc. tient (aucune invitation à écrire un N
 ## Preuves
 - `scripts/bancs/sans-filigrane.cjs` (CI part 3) : 390/1512 clair/sombre, parcours « Oui » et « choisir »
   (280 pris ⇒ 281 proposé, B12 ⇒ archive, 300 ⇒ posé), la tâche disparaît ; rouge sur le code d'avant.
+  Rouge sur le code d'avant (281 posé sans rien dire, aucune question) ; mutation « un N° pris accepté » ⇒ S3 rouge
+  sur les 4 combinaisons.
 - Cause d'un rouge trouvée au banc : `save` est différé, la numérotation relancée relisait l'ancienne réponse ⇒
   `saveTout`.
 - `scripts/tests/sans-filigrane.test.mjs` : 6 tests (B12 refusé par la règle même).
