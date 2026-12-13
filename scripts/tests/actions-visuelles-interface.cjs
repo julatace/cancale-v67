@@ -23,7 +23,7 @@ const {build}=require('esbuild'),{chromium}=require('playwright');
   await p.locator('[data-etat-panne-reessayer]').evaluate(e=>{e.click();e.click();});check(await p.evaluate(()=>window.appels)===1,'two immediate clicks only start one retry');check(await p.locator('[data-etat-panne-reessayer]').isDisabled(),'retry disabled during held read');
   await p.evaluate(()=>window.fin());await p.waitForFunction(()=>!document.querySelector('[data-etat-panne-reessayer]').disabled);
   await p.locator('[data-etat-panne-reessayer]').click();check(await p.evaluate(()=>window.appels)===2,'retry available after completion');await p.evaluate(()=>window.fin());
-  /* (26 nov.) depuis le bouton natif (20 nov.), l'indicateur d'une action en cours est la roue `.n-roue` (src/natif/natif.css) */check(await p.locator('a .n-roue').evaluate(e=>getComputedStyle(e).animationName)==='n-tourne','normal motion identifies ongoing action');
+  /* (26 nov.) depuis le bouton natif (20 nov.), l'indicateur d'une action en cours est la roue `.n-roue` (src/natif/natif.css) */check(await p.locator('a .n-roue').evaluate(e=>getComputedStyle(e).animationName)==='none','ongoing action shown by a STILL wheel (13 déc.: no animation at all)');
   await p.emulateMedia({reducedMotion:'reduce'});check(await p.locator('a .n-roue').evaluate(e=>getComputedStyle(e).animationName)==='none','reduced motion stops loading animation');
   await p.locator('[data-offre-niveau="sous-minimum"]').waitFor();check(/5,00/.test(await p.locator('.vrm-offre-repere').innerText()),'exact gap below minimum');
   if(process.env.CAPTURE_DIR){fs.mkdirSync(process.env.CAPTURE_DIR,{recursive:true});await p.screenshot({path:path.join(process.env.CAPTURE_DIR,`offre-${width}-${theme}.png`)});}
