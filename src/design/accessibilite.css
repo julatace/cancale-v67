@@ -22,7 +22,7 @@
     outline: 2px solid #1C1C20 !important;
     outline-offset: 1px !important;
     box-shadow: 0 0 0 5px #FFFFFF !important;
-    transition: none !important;   /* l'anneau est là tout de suite (une transition d'ombre le faisait partir transparent) */
+       /* l'anneau est là tout de suite (une transition d'ombre le faisait partir transparent) */
   }
   /* Posé sur le BLEU (la tête, la barre d'Achats, les liens sous le titre) et la nuit : l'inverse — filet blanc, liseré d'encre. */
   :root[data-theme="dark"] :focus-visible,

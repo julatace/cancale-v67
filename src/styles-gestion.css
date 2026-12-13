@@ -142,7 +142,7 @@
  .vrm-operations .ops-entete h2{font-size:22px;}
 }
 @media(prefers-reduced-motion:no-preference){
- .vrm-main :is(.vrm-ledger-sale-toggle,.vrm-inbox-row,.vrm-set-ligne){transition:background-color .14s ease;}
+ .vrm-main :is(.vrm-ledger-sale-toggle,.vrm-inbox-row,.vrm-set-ligne){}
 }
 @media(hover:hover){
  .vrm-main :is(.vrm-ledger-sale-toggle,.vrm-inbox-row,.vrm-set-ligne):hover{background:var(--gestion-soft)!important;}
@@ -399,9 +399,9 @@
 /* (28 oct.) Stock en photos : halo fluo pulsant sur une paire VENDUE à sortir.
    État persistant (pas déclenché en rafale) → respiration douce, infinie ;
    la couleur vient de --halo (accent du thème). Mouvement réduit → anneau fixe. */
-@keyframes vrm-pulse-vendu{0%,100%{box-shadow:0 0 0 1px var(--halo,#16181D);}50%{box-shadow:0 0 0 5px var(--halo,#16181D);}}
-.vrm-stock-vendu{animation:vrm-pulse-vendu 1.5s ease-in-out infinite;}
-@media(prefers-reduced-motion:reduce){.vrm-stock-vendu{animation:none;box-shadow:0 0 0 3px var(--halo,#16181D);}}
+
+.vrm-stock-vendu{}
+@media(prefers-reduced-motion:reduce){.vrm-stock-vendu{box-shadow:0 0 0 3px var(--halo,#16181D);}}
 
 /* (30 oct.) Statistiques garde son échelle 28 / 20 / 15 / 13 / 11 (banc stats-premium) :
    le ⓘ et le petit bouton s'y alignent sur 13 px. */

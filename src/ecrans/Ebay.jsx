@@ -1213,7 +1213,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     if (!d.id || Date.now() - d.at > 60000 || !Array.isArray(paires) || !paires.length) return;
     const p = paires.find((x) => String(x.id) === String(d.id));
     d.id = null;
-    if (p) { setOuvert(true); choisirPaire(p); try { setTimeout(() => { if (racine.current && racine.current.scrollIntoView) racine.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); } catch (_) {} }
+    if (p) { setOuvert(true); choisirPaire(p); try { setTimeout(() => { if (racine.current && racine.current.scrollIntoView) racine.current.scrollIntoView({ block: 'start', behavior: 'auto' }); }, 60); } catch (_) {} }
   }, [paires, demandeVue]); // eslint-disable-line react-hooks/exhaustive-deps
   // Le formulaire, sous la forme d'un BROUILLON (5 octobre) : c'est ce qui est
   // enregistré, et c'est de lui que part l'annonce — `itemDeBrouillon`, la
@@ -1318,7 +1318,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       setCat({ categoryId: c0.id, categoryName: c0.nom || c0.id, required: requis, accAspects: c0.accAspects || null, attributs: [...requis.map((n) => ({ nom: n, requis: true, mode: 'FREE_TEXT', valeurs: [] })), ...autres.map((n) => ({ nom: n, requis: false, mode: 'FREE_TEXT', valeurs: [] }))], cats: [], conditions: null });
     } else setCat(null);
     setOuvert(true);
-    try { setTimeout(() => { if (racine.current && racine.current.scrollIntoView) racine.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); } catch (_) {}
+    try { setTimeout(() => { if (racine.current && racine.current.scrollIntoView) racine.current.scrollIntoView({ block: 'start', behavior: 'auto' }); }, 60); } catch (_) {}
     // Les listes de valeurs d'eBay (pour les menus) se rechargent à côté ; ses
     // valeurs à lui ne sont jamais remplacées.
     if (c0 && d.titre) {
@@ -1457,7 +1457,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       if (qs.length) { setAutoPub({ id: autoPub.id, etape: 'questions' }); setQuestionsPub(qs); return; }
       setAutoPub(null);
       setRes({ err: `Il manque ${manquants.length === 1 ? 'un critère obligatoire' : manquants.length + ' critères obligatoires'} que Vinted ne donne pas : ${manquants.join(', ')}. Choisis-le${manquants.length > 1 ? 's' : ''} ci-dessous, puis « Publier sur eBay » — rien n'est publié.` });
-      try { setTimeout(() => { const el = racine.current; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80); } catch (_) {}
+      try { setTimeout(() => { const el = racine.current; if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'auto' }); }, 80); } catch (_) {}
       return;
     }
     setAutoPub({ id: autoPub.id, etape: 'verif' });
@@ -1559,7 +1559,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
     if (issueEbay(code, j) === 'arrive') voy.arrive('ebay', { lien: (j && j.url) || '' });
     else { const refus = !!(j && j.ok === false && code !== 0 && code !== 504 && j.reason !== 'incertain');
       // UN geste : amener à l'écran ce qu'eBay a dit (le message sous le formulaire).
-      const pourquoi = () => setTimeout(() => { try { const n = document.querySelector('[data-ebay-erreur], [data-ebay-res-err]'); if (n) n.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }, 60);
+      const pourquoi = () => setTimeout(() => { try { const n = document.querySelector('[data-ebay-erreur], [data-ebay-res-err]'); if (n) n.scrollIntoView({ block: 'center', behavior: 'auto' }); } catch (_) {} }, 60);
       voy.retour('ebay', tr(refus ? 'voy.ebay.refus' : 'voy.ebay.incertain'), { libelle: tr('voy.act.pourquoi'), faire: pourquoi }); }
     if (j && j.ok) {
       if (plusieursPub && onCompte) onCompte(comptePub);
@@ -1680,7 +1680,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   }, [recap]);   // eslint-disable-line react-hooks/exhaustive-deps
   const allerAuBloc = (bloc) => {
     setRecapOuvert(false);
-    setTimeout(() => { try { const el = racine.current && racine.current.querySelector(`[data-ebay-bloc="${bloc}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 280);
+    setTimeout(() => { try { const el = racine.current && racine.current.querySelector(`[data-ebay-bloc="${bloc}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {} }, 280);
   };
   const publierDepuisRecap = async () => {
     if (!recap || !recap.pret) return;
@@ -5131,7 +5131,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
     return { ok: false, raison: code || 'refus', geste: tr(geste) };
   };
   const apresImport = async () => { const b = await lireBrouillonsEbay(); if (b) setBrouillons(b); };
-  const voirBrouillons = () => { setImportOuvert(false); apresImport(); setTimeout(() => { try { const n = document.querySelector('[data-ebay-brouillons]'); if (n) n.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 80); };
+  const voirBrouillons = () => { setImportOuvert(false); apresImport(); setTimeout(() => { try { const n = document.querySelector('[data-ebay-brouillons]'); if (n) n.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {} }, 80); };
   const publier = (connected === true || ouvrirBrouillon)
     ? <EbayPublier paires={paires} onPublie={resync} dejaSurEbay={dejaSurEbay} brouillon={ouvrirBrouillon} onBrouillon={(b) => setBrouillons(b)}
         enLigne={enLigne} vendusVinted={vendusVinted} ventes={ventesConnues}
@@ -5599,7 +5599,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
       try {
         const reduit = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const bloc0 = document.querySelector('[data-ebay-retrait-auto]');
-        if (bloc0 && bloc0.scrollIntoView) bloc0.scrollIntoView({ behavior: reduit ? 'auto' : 'smooth', block: 'center' });
+        if (bloc0 && bloc0.scrollIntoView) bloc0.scrollIntoView({ behavior: reduit ? 'auto' : 'auto', block: 'center' });
         const b = document.querySelector('[data-ebay-retrait-auto-bouton]');
         if (b) b.focus({ preventScroll: true });
       } catch (_) {}
@@ -5749,7 +5749,7 @@ function EbayAnnonces({ baseKO, comptes = [], vue = '*', comptesEbay, partie = '
   ].filter(Boolean);
   const allerConseil = (c) => () => {
     if (c.filtre) { setFiltreAnn(c.filtre); setAnnMax(60); }
-    try { const el = document.querySelector(c.sel || '.vrm-ebay-outils'); if (el) el.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth', block: 'center' }); } catch (_) {}
+    try { const el = document.querySelector(c.sel || '.vrm-ebay-outils'); if (el) el.scrollIntoView({ behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'auto', block: 'center' }); } catch (_) {}
   };
   // (6 nov., v36-visuel) La rangée « Règle d'offre » : l'état en un mot (le nombre
   // d'annonces où eBay accepte seul), une ligne, l'ambre SEULEMENT s'il y a un

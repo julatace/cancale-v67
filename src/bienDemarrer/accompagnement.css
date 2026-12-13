@@ -17,31 +17,31 @@
   .acc-pied { display: grid; gap: 8px; }
 
   /* Le mouvement : chaque groupe entre à son tour (≈ 2 s en tout), puis tout reste posé. */
-  .acc-scene .acc-a1, .acc-scene .acc-a2, .acc-scene .acc-a3, .acc-scene .acc-a4 { transform-box: fill-box; transform-origin: center; animation: acc-entre 420ms cubic-bezier(.2,.7,.2,1) both; }
-  .acc-scene .acc-a1 { animation-delay: 120ms; }
-  .acc-scene .acc-a2 { animation-delay: 520ms; }
-  .acc-scene .acc-a3 { animation-delay: 940ms; }
-  .acc-scene .acc-a4 { animation-delay: 1360ms; }
-  .acc-scene .acc-pousse { transform-origin: bottom; animation-name: acc-pousse; }
-  .acc-scene .acc-tombe { animation-name: acc-tombe; }
-  .acc-scene .acc-trait path { animation: acc-trait 500ms ease-out 900ms both; }
-  .acc-marche { animation: acc-entre 320ms ease-out both; animation-delay: calc(200ms + var(--acc-i, 0) * 90ms); }
-  @keyframes acc-entre { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
-  @keyframes acc-pousse { from { opacity: 0; transform: scaleY(.2); } to { opacity: 1; transform: none; } }
-  @keyframes acc-tombe { 0% { opacity: 0; transform: translateY(-26px); } 70% { opacity: 1; transform: translateY(2px); } 100% { opacity: 1; transform: none; } }
-  @keyframes acc-trait { from { stroke-dashoffset: 12; } to { stroke-dashoffset: 0; } }
+  .acc-scene .acc-a1, .acc-scene .acc-a2, .acc-scene .acc-a3, .acc-scene .acc-a4 { transform-box: fill-box; transform-origin: center; opacity: 1; transform: none; }
+  .acc-scene .acc-a1 {  }
+  .acc-scene .acc-a2 {  }
+  .acc-scene .acc-a3 {  }
+  .acc-scene .acc-a4 {  }
+  .acc-scene .acc-pousse { transform-origin: bottom;  }
+  .acc-scene .acc-tombe {  }
+  .acc-scene .acc-trait path { stroke-dashoffset: 0; }
+  .acc-marche { opacity: 1; transform: none;  }
+  
+  
+  
+  
   /* « Passer » : la scène finale tout de suite. */
-  .acc-scene.is-figee *, .acc-scene.is-figee { animation: none; }
+  .acc-scene.is-figee *, .acc-scene.is-figee {  }
   /* (1er déc., lot demarrage-visible) La carte « Bien démarrer » : une coche qui vient d'être PROUVÉE sous ses yeux entre
      en douceur (≤ 420 ms) ; la barre glisse jusqu'au nouveau rang ; « Tout est prêt » un instant. Rien d'autre ne bouge. */
-  [data-ux-bien-demarrer] .n-progres-plein { transition: width 420ms cubic-bezier(.2,.7,.2,1); }
-  [data-ux-bd-neuf] .n-rangee-coche { color: var(--n-vert, #0F6B4C); animation: bd-coche 420ms cubic-bezier(.2,.9,.3,1.25) both; }
-  .bd-fini-coche { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--n-vert, #0F6B4C); color: var(--n-carte, #fff); animation: bd-coche 420ms cubic-bezier(.2,.9,.3,1.25) both; }
-  @keyframes bd-coche { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+  [data-ux-bien-demarrer] .n-progres-plein {  }
+  [data-ux-bd-neuf] .n-rangee-coche { color: var(--n-vert, #0F6B4C); opacity: 1; transform: none; }
+  .bd-fini-coche { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; background: var(--n-vert, #0F6B4C); color: var(--n-carte, #fff); opacity: 1; transform: none; }
+  
   @media (prefers-reduced-motion: reduce) {
-    .acc-scene *, .acc-marche { animation: none; }
-    [data-ux-bien-demarrer] .n-progres-plein { transition: none; }
-    [data-ux-bd-neuf] .n-rangee-coche, .bd-fini-coche { animation: none; }
+    .acc-scene *, .acc-marche {  }
+    [data-ux-bien-demarrer] .n-progres-plein {  }
+    [data-ux-bd-neuf] .n-rangee-coche, .bd-fini-coche {  }
     .acc-scene-actions { display: none; }
   }
 }

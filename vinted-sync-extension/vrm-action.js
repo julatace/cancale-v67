@@ -44,11 +44,11 @@
     overscroll-behavior: contain; }
   /* 5.407 : l'entrée calme se joue UNE fois par action (classe .anim posée au premier dessin du lot) ;
      chaque pas suivant change le texte et la barre SUR PLACE — jamais un fondu rejoué. */
-  .anim .voile { animation: vu-in .22s cubic-bezier(.32,.72,0,1); }
-  .anim .boite { animation: vu-boite .2s cubic-bezier(.32,.72,0,1); }
+  .anim .voile {  }
+  .anim .boite {  }
   @media (prefers-reduced-transparency: reduce) { .voile { background: #000000; } }
   .boite { width: min(620px, 100%); max-height: calc(100vh - 32px); overflow: auto; overscroll-behavior: contain; padding: 24px; display: grid; gap: 18px; border-radius: 28px; }
-  @keyframes vu-boite { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
+  
   .h { display: flex; align-items: center; gap: 10px; font: 600 14px/1.3 var(--vu-police); color: var(--vu-sur-2); }
   .h .vu-point { color: var(--vu-sur-2); }
   .corps { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 20px; align-items: center; }
@@ -88,7 +88,7 @@
   .coche { width: 56px; height: 56px; border-radius: 999px; display: grid; place-items: center; background: rgb(255 255 255/.16); color: var(--vu-sur); font: 700 28px/1 var(--vu-police); }
   .pastille { position: fixed; left: 16px; bottom: 20px; pointer-events: auto; width: max-content; display: flex; align-items: center; gap: 10px;
     min-height: 52px; padding: 4px 4px 4px 16px; border-radius: 999px; max-width: calc(100vw - 96px); font: 600 14px/1.2 var(--vu-police); }
-  .anim .pastille { animation: vu-in .2s ease; }
+  .anim .pastille {  }
   .pastille .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vu-sur); }
   .pastille .vu-btn { min-height: 44px; width: auto; padding: 0 16px; font-size: 14px; border-radius: 999px; flex: none; }
   .cote { position: fixed; left: 16px; right: 16px; top: 16px; margin: 0 auto; max-width: 520px; pointer-events: auto; padding: 12px 14px; display: flex; gap: 10px; align-items: center; }
@@ -97,9 +97,9 @@
   .carte-verif .cv-t { display: flex; gap: 10px; align-items: center; }
   .carte-verif .cv-n { font: 500 14px/1.4 var(--vu-police); color: var(--vu-sur-2); font-variant-numeric: tabular-nums; }
   .carte-verif .vu-btn { margin-top: 4px; }
-  @keyframes vu-in { from { opacity: 0; } to { opacity: 1; } }
-  .sort { animation: vu-out .5s ease forwards; }
-  @keyframes vu-out { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+  
+  .sort { opacity: 0; }
+  
   /* 5.408 : la chaîne de la paire en cours (coffre › brouillon › supprimée › en ligne). */
   .chaine { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font: 600 14px/1.3 var(--vu-police); color: var(--vu-sur-2); font-feature-settings: "tnum" 1; font-variant-numeric: tabular-nums; }
   .chaine li { display: inline-flex; align-items: center; gap: 6px; }
@@ -108,8 +108,8 @@
   .chaine [data-etat="faite"] { color: var(--vu-sur); }
   .chaine [data-etat="faite"] .pu { opacity: 1; box-shadow: none; background: var(--vu-sur); color: rgb(8 20 38); }
   .chaine [data-etat="encours"] { color: var(--vu-sur); }
-  .chaine [data-etat="encours"] .pu { opacity: 1; animation: vu-pouls 1.4s ease-in-out infinite; }
-  @keyframes vu-pouls { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+  .chaine [data-etat="encours"] .pu { opacity: 1;  }
+  
   @media (max-width: 560px) { .chaine { justify-content: center; } }
   /* 5.423 : la frise d'une modification (preuve par preuve), le temps, et le bilan Avant | Après. */
   .modif { display: grid; gap: 10px; width: 100%; margin-top: 6px; }
@@ -118,7 +118,7 @@
   [data-action-bilan] .titre { font-size: 22px; }
   [data-action-bilan] .vu-bl { max-height: min(56vh, 520px); overflow: auto; overscroll-behavior: contain; }
   @media (max-width: 560px) { [data-action-bilan] .boite { align-content: start; } [data-action-bilan] .vu-bl { max-height: none; } }
-  @media (prefers-reduced-motion: reduce) { .anim .voile, .anim .boite, .anim .pastille, .sort, .chaine .pu { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .anim .voile, .anim .boite, .anim .pastille, .sort, .chaine .pu {  } }
   /* 5.427 — « 2ᵉ jet » : l'écran plein à la même échelle que le panneau (titre 20, compteur 28, texte 13–14),
      la photo 96 px à ombre douce, la plaque N° fine, le plein à l'encre compact (rayon 8), le secondaire à contour.
      Présentation seule : rien ne change de ce qui part ni de « Tout arrêter ». */
@@ -157,9 +157,9 @@
   .fav-qui { font: 500 12px/1.3 var(--vu-police); color: var(--vu-sur-2); }
   .fav-ti { font: 600 15px/1.3 var(--vu-police); color: var(--vu-sur); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .fav-etape { margin-top: 4px; display: flex; align-items: center; gap: 8px; font: 500 13px/1.35 var(--vu-police); color: var(--vu-sur); font-variant-numeric: tabular-nums; }
-  .fav-etape .pu { width: 8px; height: 8px; border-radius: 999px; flex: none; background: var(--vu-barre); animation: vu-pouls 1.4s ease-in-out infinite; }
-  .fav-etape[data-fav-etape="confirmation"] .pu { animation: none; }
-  .fav-etape[data-fav-etape="attente"] .pu { background: var(--vu-socle); animation: none; box-shadow: inset 0 0 0 1.5px var(--vu-sur-2); }
+  .fav-etape .pu { width: 8px; height: 8px; border-radius: 999px; flex: none; background: var(--vu-barre);  }
+  .fav-etape[data-fav-etape="confirmation"] .pu {  }
+  .fav-etape[data-fav-etape="attente"] .pu { background: var(--vu-socle);  box-shadow: inset 0 0 0 1.5px var(--vu-sur-2); }
   .fav-prog { display: grid; gap: 8px; }
   .fav-chiffres { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 500 13px/1.3 var(--vu-police); color: var(--vu-sur-2); font-variant-numeric: tabular-nums; }
   .fav-chiffres b { font: 700 20px/1.1 var(--vu-police); color: var(--vu-sur); letter-spacing: -.01em; margin-right: 4px; }
@@ -180,7 +180,7 @@
   .vu-lu-seul { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .fav-fin-t { font: 700 20px/1.25 var(--vu-police); letter-spacing: -.01em; color: var(--vu-sur); }
   @media (max-width: 560px) { .fav .boite, .boite.fav { width: 100%; min-height: 100%; border-radius: 0; align-content: start; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); } .fav .gestes { grid-template-columns: 1fr; } .fav-liste { max-height: none; } }
-  @media (prefers-reduced-motion: reduce) { .fav-etape .pu { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .fav-etape .pu {  } }
   /* ══ 5.473 (Julien, 1er déc. : « c'est quoi la pause […] améliore encore le design ») — les couleurs de l'app (neutres, aucun
      vert ni orange), la pause dite en clair (une phrase, l'heure, le compte à rebours, « Pourquoi ? »), des pastilles d'état
      lisibles sans couleur (✓ Envoyé · En cours à l'encre · En attente au contour · En pause en pointillé · Pas envoyé en gras),
@@ -209,7 +209,7 @@
   .fav-e[data-e="cours"] { background: var(--vu-plein); color: var(--vu-plein-encre); box-shadow: none; }
   .fav-e[data-e="pause"] { box-shadow: none; outline: 1px dashed var(--vu-sur-2); outline-offset: -1px; }
   .fav-e[data-e="saute"], .fav-e[data-e="pas"], .fav-e[data-e="verifier"] { background: var(--vu-ambre-fond); color: var(--vu-sur); font-weight: 700; box-shadow: none; }
-  .fav-etape[data-fav-etape^="pause"] .pu { background: transparent; animation: none; box-shadow: inset 0 0 0 1.5px var(--vu-sur-2); }
+  .fav-etape[data-fav-etape^="pause"] .pu { background: transparent;  box-shadow: inset 0 0 0 1.5px var(--vu-sur-2); }
   .fav .gestes .vu-btn svg { flex: none; }
   .fav .gestes.seul { grid-template-columns: 1fr; }
   /* ══ 5.551 (Julien, 5 déc. : « les visuels de l'animation où les actions sont faites, c'est pas ouf ») ══════════════════
@@ -226,8 +226,8 @@
   .segs { display: flex; gap: 3px; height: 8px; margin-top: 4px; }
   .segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #202024); }
   .segs i[data-s="fait"] { background: var(--n-encre, #F5F5F7); }
-  .segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F5F5F7) 0 40%, var(--n-carte-2, #202024) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
-  @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F5F5F7) 0 40%, var(--n-carte-2, #202024) 40%); background-size: 250% 100%;  }
+  
   .droite .vu-segs { width: 100%; justify-self: stretch; }
   .segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
   .droite, .fav-prog { position: relative; }
@@ -239,8 +239,8 @@
     background: transparent; color: var(--n-encre-2, #8E8E95); box-shadow: inset 0 0 0 1px var(--n-bord, #26262B); }
   .fav-e::before, .etat::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px currentColor; }
   .fav-e[data-e="cours"], .etat[data-e="cours"] { background: var(--n-encre, #F5F5F7); color: var(--n-fond, #0B0B0D); box-shadow: none; }
-  .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { box-shadow: none; border: 2px solid currentColor; border-right-color: transparent; width: 8px; height: 8px; animation: vu-tourne .8s linear infinite; }
-  @keyframes vu-tourne { to { transform: rotate(360deg); } }
+  .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { box-shadow: none; border: 2px solid currentColor; border-right-color: transparent; width: 8px; height: 8px;  }
+  
   .fav-e[data-e="envoye"] { background: var(--n-carte-2, #202024); color: var(--n-encre, #F5F5F7); box-shadow: none; }
   .fav-e[data-e="envoye"]::before { display: none; }
   .fav-e[data-e="verifier"], .fav-e[data-e="pas"], .fav-e[data-e="saute"], .fav-e[data-e="pause"] { background: rgb(244 244 245 / .10); color: var(--n-encre, #F5F5F7); box-shadow: inset 0 0 0 1px rgb(244 244 245 / .24); }
@@ -269,7 +269,7 @@
   .fav-l .lr { display: none; }
   .fav-l[data-ouvert] .lr { display: block; }
   .fc-fin { display: inline-flex; align-items: center; gap: 4px; color: var(--n-encre-2, #8E8E95); font-variant-numeric: tabular-nums; }
-  @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .segs i[data-s="cours"], .fav-e[data-e="cours"]::before, .etat[data-e="cours"]::before {  } }
 </style><div class="vu-racine" data-racine data-theme="sombre"></div>`;
   U.monter(ombre);
   const racine = ombre.querySelector('[data-racine]');

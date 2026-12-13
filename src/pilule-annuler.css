@@ -29,12 +29,12 @@
   font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.3;
   letter-spacing: -0.01em;
   opacity: 1; transform: translateY(0) scale(1);
-  transition: opacity 220ms cubic-bezier(.23,1,.32,1), transform 220ms cubic-bezier(.23,1,.32,1);
+  
 }
 @starting-style { .vrm-pil { opacity: 0; transform: translateY(10px) scale(.97); } }
-.vrm-pil-zone[data-pilule-place="haut"] .vrm-pil { transition-property: opacity, transform; }
+.vrm-pil-zone[data-pilule-place="haut"] .vrm-pil {  }
 @starting-style { .vrm-pil-zone[data-pilule-place="haut"] .vrm-pil { opacity: 0; transform: translateY(-10px) scale(.97); } }
-.vrm-pil.is-sortie { opacity: 0; transform: translateY(6px) scale(.98); transition-duration: 160ms; pointer-events: none; }
+.vrm-pil.is-sortie { opacity: 0; transform: translateY(6px) scale(.98);  pointer-events: none; }
 
 :root[data-theme="dark"] .vrm-pil { --pil-fond: #3A3A3C; --pil-action: #F4F4F5; --pil-alerte: var(--n-ambre); box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 0 0 .5px rgba(255,255,255,.12); }
 
@@ -54,15 +54,15 @@
   border: 0; border-radius: 20px; background: transparent;
   color: var(--pil-action); font: inherit; font-weight: 600; cursor: pointer;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-  transition: transform 140ms cubic-bezier(.23,1,.32,1), background-color 140ms ease;
+  
 }
 .vrm-pil .vrm-pil-action:active { transform: scale(.96); background: rgba(255,255,255,.10); }
 @media (hover: hover) and (pointer: fine) { .vrm-pil .vrm-pil-action:hover { background: rgba(255,255,255,.08); } }
 .vrm-pil .vrm-pil-action:focus-visible { outline: 2px solid var(--pil-action); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-pil, .vrm-pil.is-sortie { transform: none; transition: opacity 160ms ease; }
+  .vrm-pil, .vrm-pil.is-sortie { transform: none;  }
   @starting-style { .vrm-pil { transform: none; } .vrm-pil-zone[data-pilule-place="haut"] .vrm-pil { transform: none; } }
-  .vrm-pil .vrm-pil-action { transition: none; }
+  .vrm-pil .vrm-pil-action {  }
   .vrm-pil .vrm-pil-action:active { transform: none; }
 }

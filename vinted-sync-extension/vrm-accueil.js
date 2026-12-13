@@ -214,22 +214,15 @@
     return `<div class="ac" data-ac-accueil data-ac-t="${Number(e && e.t) || 0}">${lienHtml(e)}${peuxHtml(e, ici)}${sitesHtml(e)}${depuisHtml(e, avant && avant.depuis)}${resteHtml(e)}</div>`;
   }
 
-  // ── L'ANIMATION : le compteur monte, la tuile glisse d'un cran, la coche s'allume. Seulement ce qui a MONTÉ. ──────────
-  const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   function apres(racine) {
     if (!racine || !racine.querySelectorAll) return;
     for (const el of racine.querySelectorAll('[data-ac-neuf]')) {
       if (el.__acAnime) continue; el.__acAnime = true;
       const ch = el.querySelector('[data-ac-chiffre]');
       const de = Number(el.getAttribute('data-ac-de')) || 0, a = Number(el.getAttribute('data-ac-n')) || 0;
-      if (reduit()) { if (el.animate) el.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); continue; }
-      if (el.animate) el.animate([{ transform: 'translateY(6px) scale(.98)', opacity: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-      const coche = el.querySelector('.ac-coche');
-      if (coche && coche.animate) coche.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 220, delay: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'backwards' });
+      // (13 déc., plus aucune animation) Le chiffre est là d'un coup : ni glissement, ni coche qui s'allume, ni compteur qui monte.
       if (ch && a > de) {
-        const debut = performance.now(), duree = 480;
-        const pas = (now) => { const p = Math.min(1, (now - debut) / duree); const v = Math.round(de + (a - de) * (1 - Math.pow(1 - p, 3))); ch.textContent = nb(v); if (p < 1) requestAnimationFrame(pas); };
-        ch.textContent = nb(de); requestAnimationFrame(pas);
+        ch.textContent = nb(a);
       }
     }
   }
@@ -273,14 +266,14 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-discret{min-height:48px}
 .ac-discret .ac-av{background:transparent;color:var(--n-encre-3,#5C5C63)}
 .ac-tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
-.ac-tu{position:relative;display:flex;flex-direction:column;gap:2px;min-height:84px;padding:14px 14px 12px;border-radius:22px;background:var(--n-carte,#17171A);color:inherit;text-decoration:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.ac-tu{position:relative;display:flex;flex-direction:column;gap:2px;min-height:84px;padding:14px 14px 12px;border-radius:22px;background:var(--n-carte,#17171A);color:inherit;text-decoration:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 .ac-tu:active{transform:scale(.97)}
 .ac-tu-n{font-size:28px;font-weight:700;letter-spacing:-.02em;color:var(--n-encre,#F5F5F7);line-height:1.1}
 .ac-tu span{font-size:13px;color:var(--n-encre-2,#8E8E95)}
 .ac-coche{position:absolute;top:12px;right:12px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--n-plein,#F5F5F7);color:var(--n-sur-plein,#000)}
 .ac-note{margin:0;padding:14px 16px;border-radius:22px;background:var(--n-carte,#17171A);font-size:14px;line-height:1.45;color:var(--n-encre-2,#8E8E95)}
 .ac-ok{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--n-plein,#F5F5F7);color:var(--n-sur-plein,#000)}
-.ac-touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;align-self:flex-start;margin:8px 0 0 18px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+.ac-touche{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--n-carte-2,#202024);color:var(--n-encre,#F5F5F7);font:inherit;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;align-self:flex-start;margin:8px 0 0 18px;}
 .ac-touche:active{transform:scale(.97)}
 .ac-touche.ac-petit{margin:0;flex:none;min-width:76px}
 .ac-peux{list-style:none;margin:0;padding:4px 0;background:var(--n-carte,#17171A);border-radius:22px}
@@ -291,7 +284,7 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 .ac-v{display:grid;place-items:center;flex:none;width:22px;height:22px;color:var(--n-encre,#F5F5F7)}
 @media (min-width: 761px){.ac-peux{display:flex;flex-wrap:wrap;gap:0 4px;padding:6px 8px}.ac-peux li{min-height:40px;padding:0 10px;gap:6px;justify-content:flex-start}.ac-peux li+li{border-top:0}}
 .ac a:focus-visible,.ac button:focus-visible{outline:2px solid var(--n-encre,#F5F5F7);outline-offset:2px}
-@media (prefers-reduced-motion: reduce){.ac-tu,.ac-touche{transition:none}}
+@media (prefers-reduced-motion: reduce){.ac-tu,.ac-touche{}}
 `;
   // `lien` seul : la fenêtre le pose AVANT la réponse du fond (l'état de connexion est déjà connu ; le reste se charge).
   const lien = (e) => `<div class="ac" data-ac-accueil data-ac-charge aria-busy="true">${lienHtml(e)}<div style="min-height:300px"></div></div>`;

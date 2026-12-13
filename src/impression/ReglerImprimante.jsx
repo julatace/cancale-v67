@@ -39,7 +39,7 @@ export function CarteReglerImprimante({ reg, ouverte, onOuverte, Segmente, Bouto
   const dims = p.h != null ? `${fmtMm(p.w)} × ${fmtMm(p.h)} mm` : `${fmtMm(p.w)} mm`;
   const papierNom = p.id === 'autre' ? dims : tr(`impression.format.${p.id}`);   // le nom long, traduit (« 4 × 6 pouces »)
   const ref = React.useRef(null);
-  React.useEffect(() => { if (ouverte && ref.current && ref.current.scrollIntoView) { try { ref.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (_) {} } }, [ouverte]);
+  React.useEffect(() => { if (ouverte && ref.current && ref.current.scrollIntoView) { try { ref.current.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } catch (_) {} } }, [ouverte]);
   return (
     <section ref={ref} className="vrm-thimp-carte" data-thimp-carte={ouverte ? 'ouverte' : 'fermee'} aria-label={tr('thimp.carte.titre')}>
       <div className="vrm-thimp-tete">

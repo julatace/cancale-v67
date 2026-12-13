@@ -47,7 +47,7 @@ const noterIndiceVu = () => { try { window.localStorage.setItem(CLE_INDICE, '1')
 // Pose la ligne à `x` (px, ≤ 0). `anime` : le ressort (sobre) jusqu'à la place.
 function poser(el, x, anime) {
   if (!el) return;
-  el.style.transition = anime && !reduit() ? 'translate 420ms cubic-bezier(.25,1.12,.4,1)' : 'none';
+  el.style.transition = 'none';
   el.style.translate = x ? `${x}px 0` : '';
   el.style.setProperty('--lg-x', `${Math.max(0, -x)}px`);
   if (x) el.setAttribute('data-lg-actif', '1'); else el.removeAttribute('data-lg-actif');

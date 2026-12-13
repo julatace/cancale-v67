@@ -177,7 +177,7 @@ export function TourneePleinEcran({ arrets = [], C, onFermer, onArret, zIndex = 
   const choisir = (cleRelais) => {
     setChoisi(cleRelais);
     const el = liste.current && [...liste.current.querySelectorAll('[data-tournee-arret]')].find((e) => e.getAttribute('data-tournee-arret') === 'r:' + cleRelais);
-    if (el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) { el.scrollIntoView(); } }
+    if (el) { try { el.scrollIntoView({ behavior: 'auto', block: 'center' }); } catch (_) { el.scrollIntoView(); } }
   };
   const nHors = retraits.filter((a) => raisonHors(a)).length;
   const nDepots = arrets.filter((a) => a.type === 'depot').length;

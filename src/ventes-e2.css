@@ -20,7 +20,7 @@ html body .vrm-app-shell .vrm-main .vrm-toutes-repli > summary {
 }
 html body .vrm-app-shell .vrm-main .vrm-toutes-repli > summary::-webkit-details-marker { display: none; }
 html body .vrm-app-shell .vrm-main .vrm-toutes-repli-txt { flex: 0 1 auto; min-width: 0; }
-html body .vrm-app-shell .vrm-main .vrm-toutes-repli-chevron { font-size: 17px; line-height: 1; transition: transform .18s ease-out; }
+html body .vrm-app-shell .vrm-main .vrm-toutes-repli-chevron { font-size: 17px; line-height: 1;  }
 html body .vrm-app-shell .vrm-main .vrm-toutes-repli[open] .vrm-toutes-repli-chevron { transform: rotate(90deg); }
 html body .vrm-app-shell .vrm-main .vrm-toutes-repli-corps { padding: 0 0 8px; }
 html body .vrm-app-shell .vrm-main .vrm-toutes-repli-corps p { margin: 0 0 4px; font-size: 13px; line-height: 1.45; color: var(--vrm-muted); }
@@ -52,7 +52,7 @@ html body .vrm-app-shell .vrm-main .vrm-annul-alerte summary {
 }
 html body .vrm-app-shell .vrm-main .vrm-annul-alerte summary::-webkit-details-marker { display: none; }
 html body .vrm-app-shell .vrm-main .vrm-annul-alerte details[open] summary > span[aria-hidden] { transform: rotate(90deg); }
-html body .vrm-app-shell .vrm-main .vrm-annul-alerte summary > span[aria-hidden] { transition: transform .18s ease-out; }
+html body .vrm-app-shell .vrm-main .vrm-annul-alerte summary > span[aria-hidden] {  }
 html body .vrm-app-shell .vrm-main .vrm-annul-ligne {
   display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--vrm-line); font-size: 13px; color: var(--vrm-ink);
 }

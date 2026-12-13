@@ -18,7 +18,7 @@
 :root:root body .vrm-cl .vrm-cl-anneau { position: relative !important; flex: 0 0 64px !important; width: 64px !important; height: 64px !important; display: block !important; }
 :root:root body .vrm-cl .vrm-cl-anneau svg { display: block !important; }
 :root:root body .vrm-cl .vrm-cl-anneau-fond { stroke: var(--n-trait, var(--mb-sep)) !important; }
-:root:root body .vrm-cl .vrm-cl-anneau-plein { stroke: var(--n-vert, #17744A) !important; transition: stroke-dashoffset 400ms cubic-bezier(.2,.8,.2,1); }
+:root:root body .vrm-cl .vrm-cl-anneau-plein { stroke: var(--n-vert, #17744A) !important;  }
 :root:root body .vrm-cl .vrm-cl-anneau-centre { position: absolute !important; inset: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important;
   font: 500 13px/1 var(--mb-police) !important; color: var(--n-encre-2, var(--mb-gris)) !important; font-variant-numeric: tabular-nums !important; }
 :root:root body .vrm-cl .vrm-cl-anneau-centre { color: var(--n-vert, #17744A) !important; }
@@ -111,7 +111,7 @@
 :root:root body .vrm-ca-cloture .vrm-ca-rouvrir { align-self: flex-start !important; min-height: 44px !important; margin: 2px 0 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: var(--mb-accent) !important; font: 600 15px/1 var(--mb-police) !important; cursor: pointer; }
 :root:root body .vrm-ca-cloture .vrm-mb-etat.is-pret { gap: 4px !important; }
 @media (prefers-reduced-motion: reduce) {
-  :root:root body .vrm-cl .vrm-cl-anneau-plein { transition: none; }
+  :root:root body .vrm-cl .vrm-cl-anneau-plein {  }
   :root:root body .vrm-cl .vrm-cl-verbe:active { transform: none; }
 }
 }

@@ -34,7 +34,7 @@
   display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; grid-template-areas: "nom chiffre chev" "tuiles tuiles tuiles" "sur sur sur";
   column-gap: 8px; row-gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 16px 0; margin: 0;
   border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 0;
-  -webkit-tap-highlight-color: transparent; transition: transform 100ms var(--d-sortie, cubic-bezier(.23,1,.32,1));
+  -webkit-tap-highlight-color: transparent; 
 }
 .vrm-ms-ligne:active { transform: scale(.985); }
 .vrm-ms-ligne:focus-visible { outline: 2px solid var(--d-accent, #16181D); outline-offset: 2px; border-radius: 12px; }
@@ -64,12 +64,12 @@
 .vrm-ms-calcul { margin: 0; padding: 0 4px; }
 .vrm-ms-calcul > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; font-size: var(--d-t-15, 15px); font-weight: 400; color: var(--d-accent-texte, #16181D); }
 .vrm-ms-calcul > summary::-webkit-details-marker { display: none; }
-:root body .vrm-ms-calcul > summary::after { content: '›'; margin-left: 6px; font-size: var(--d-t-17, 17px); transition: transform 150ms var(--d-sortie, ease-out);
+:root body .vrm-ms-calcul > summary::after { content: '›'; margin-left: 6px; font-size: var(--d-t-17, 17px); 
   border: 0; width: auto; height: auto; transform: none; display: inline-block; vertical-align: baseline; }
 :root body .vrm-ms-calcul[open] > summary::after { transform: rotate(90deg); }
 .vrm-ms-calcul ul { margin: 0 0 8px; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 6px; font-size: var(--d-t-13, 13px); line-height: 1.45; color: var(--d-gris, #6E6E73); }
 .vrm-ms-calcul ul b { color: var(--d-encre, #1D1D1F); font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .vrm-ms-ligne, .vrm-ms-calcul > summary::after { transition: none; } .vrm-ms-ligne:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-ms-ligne, .vrm-ms-calcul > summary::after {  } .vrm-ms-ligne:active { transform: none; } }
 /* La feuille « ses achats » (inchangée). */
 .vrm-ms-feuille .vrm-ms-resume { margin: 0 0 8px; font-size: 13px; color: var(--d-gris, #6E6E73); }
 .vrm-ms-achats { list-style: none; margin: 0; padding: 0; }

@@ -26,7 +26,7 @@
   all: unset; box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important;
   min-height: 44px !important; width: 100% !important; cursor: pointer !important; font: 600 15px/1.2 var(--vrm-police) !important; color: var(--d-accent-texte, #16181D) !important;
 }
-:root:root body [data-ms-vise="1"] { outline: 2px solid var(--d-accent, #16181D) !important; outline-offset: 4px !important; border-radius: 12px !important; transition: outline-color 1.2s ease-out !important; }
+:root:root body [data-ms-vise="1"] { outline: 2px solid var(--d-accent, #16181D) !important; outline-offset: 4px !important; border-radius: 12px !important;  }
 /* La phrase d'explication sous le titre disparaît : le « ? » suffit, à côté du titre (AJOUT 3.8). */
 :root:root body :is(.vrm-ms-stock, [data-tache-tete="messages"], .vrm-main[data-vrm-d34] .vrm-tache-tete[data-titre-ecran-grand]) .vrm-phrase-ecran { font-size: 0 !important; line-height: 0 !important; margin: 0 !important; min-height: 0 !important; }
 :root:root body :is(.vrm-ms-stock, [data-tache-tete="messages"], .vrm-main[data-vrm-d34] .vrm-tache-tete[data-titre-ecran-grand]) .vrm-phrase-ecran > * { font-size: 15px !important; line-height: 1 !important; }
@@ -100,7 +100,7 @@
 :root:root body .vrm-ms-geste {
   all: unset; box-sizing: border-box !important; flex: none !important; min-height: 44px !important; min-width: 44px !important; padding: 0 4px !important;
   display: grid !important; place-items: center !important; cursor: pointer !important; font: 600 15px/1 var(--vrm-police) !important; color: var(--d-accent-texte, #16181D) !important;
-  transition: transform var(--d-m-appui, 100ms) ease-out !important; -webkit-tap-highlight-color: transparent;
+   -webkit-tap-highlight-color: transparent;
 }
 :root:root body .vrm-ms-geste:active { transform: var(--d-appui, scale(.97)) !important; }
 :root:root body .vrm-ms-afaire-liste button > .vrm-ms-chevron { color: var(--d-glyphe, #AEAEB2) !important; font-size: 20px !important; }
@@ -144,8 +144,8 @@
 :root:root body .vrm-main .vrm-msg-list .vrm-inbox-row .vrm-fil-marques { opacity: .55 !important; transform: scale(.85) !important; transform-origin: right center !important; }
 :root:root body .vrm-main .vrm-msg-list .vrm-inbox-row .vrm-msg-dot { position: absolute !important; left: 6px !important; top: 50% !important; width: 9px !important; height: 9px !important; margin: -4.5px 0 0 !important; border-radius: 50% !important; }
 :root:root body .vrm-main .vrm-msg-list .vrm-inbox-row .vrm-msg-etat { font: 600 12px/1 var(--vrm-police) !important; padding: 3px 6px !important; border-radius: 6px !important; border: 0 !important; background: var(--d-pastille-neutre-fond, rgba(118,118,128,.12)) !important; }
-@keyframes vrm-ms-entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-:root:root body .vrm-main .vrm-msg-list > .vrm-inbox-row:nth-child(-n+12) { animation: vrm-ms-entree var(--d-m-rangee, 240ms) var(--d-ressort, cubic-bezier(.32,.72,0,1)) both; animation-delay: calc(var(--i, 0) * var(--d-m-decalage, 24ms)); }
+
+:root:root body .vrm-main .vrm-msg-list > .vrm-inbox-row:nth-child(-n+12) { opacity: 1; transform: none;  }
 
 /* ── LE FIL — comme Messages d'iPhone : barre en matériau, bulles nettes, saisie collée en bas ── */
 :root:root body .vrm-chat-panel.vrm-chat-panel { background: var(--d-fond-atelier, var(--d-fond)) !important; }
@@ -186,7 +186,7 @@
   flex: none !important; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 -4px -3px 0 !important; padding: 0 !important;
   border-radius: 50% !important; border: 0 !important; display: grid !important; place-items: center !important; color: #fff !important;
   background: radial-gradient(circle, var(--d-accent, #16181D) 17.5px, transparent 18px) !important;   /* 36 px dessinés, 44 au doigt */
-  transition: transform var(--d-m-appui, 100ms) ease-out, opacity 120ms ease !important;
+  
 }
 :root:root body .vrm-chat-panel .vrm-chat-send.vrm-chat-send:disabled { opacity: .35 !important; }
 :root:root body .vrm-chat-panel .vrm-chat-send.vrm-chat-send:active { transform: var(--d-appui, scale(.97)) !important; }
@@ -209,7 +209,7 @@
 @media (prefers-reduced-transparency: reduce) {
   :root:root body .vrm-chat-panel :is(.vrm-chat-head, .vrm-chat-foot).vrm-chat-head, :root:root body .vrm-chat-panel .vrm-chat-foot.vrm-chat-foot { background: var(--d-materiau-plein, #F9F8F5) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 }
-@media (prefers-reduced-motion: reduce) { :root:root body .vrm-main .vrm-msg-list > .vrm-inbox-row:nth-child(-n+12) { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root:root body .vrm-main .vrm-msg-list > .vrm-inbox-row:nth-child(-n+12) {  } }
 /* l'information sous le fil (« Les offres se font depuis le navigateur… ») : une ligne grise, pas une carte */
 :root:root body .vrm-chat-panel .vrm-chat-offre.vrm-chat-offre-info { margin: 0 0 8px !important; padding: 0 4px !important; border: 0 !important; background: none !important; box-shadow: none !important; text-align: center !important; }
 :root:root body .vrm-chat-panel .vrm-chat-offre.vrm-chat-offre-info .vrm-chat-offre-p { font: 400 13px/1.35 var(--vrm-police) !important; color: var(--d-gris, #6E6E73) !important; letter-spacing: 0 !important; }

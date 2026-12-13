@@ -8,6 +8,7 @@
 // ⚠️ Après le commit « FONDATION PRÊTE », une API ne se casse plus : on AJOUTE une prop, on ne renomme rien.
 import './jetons.css';
 import './natif.css';
+import './sans-animation.css';   // (13 déc., plus aucune animation) le filet global — rien ne bouge
 import './mouvements.css';   // (21 nov., ux-reglages) toucher 0,97 · feuille 250 ms · fondu de segment 150 ms
 import './finitions.css';   // (23 nov., « mieux travailler les bords ») filets nets, rayons cohérents, relief doux, état appuyé
 import './premium-ecrans.css';   // (4 déc., audit premium v2) Ventes, Achats, Argent, Messages, fiche N° : page noire, cartes cerclées, pilules

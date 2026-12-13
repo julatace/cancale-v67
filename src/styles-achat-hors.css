@@ -55,10 +55,10 @@
     width: 18px; height: 18px; border-radius: 50%;
     border: 2px solid var(--vrm-line, rgba(127, 127, 127, .35));
     border-top-color: var(--vrm-ink, currentColor);
-    animation: vrm-ahp-roue .8s linear infinite;
+    
   }
-  @keyframes vrm-ahp-roue { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .vrm-ahp-ticket-roue { animation-duration: 2.4s; } }
+  
+  @media (prefers-reduced-motion: reduce) { .vrm-ahp-ticket-roue {  } }
   /* Un champ qui porte encore la valeur LUE : ambre (un geste à faire : vérifier). */
   [data-achat-hors-form] input[data-champ-lu="1"] {
     border-color: var(--vrm-warn, var(--n-ambre)) !important;

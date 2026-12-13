@@ -38,10 +38,10 @@
 [data-style]:not([data-style=""]) .n-bouton {
   border-radius: var(--g-r-bouton) / calc(var(--g-r-bouton) + (var(--n-cible) - var(--n-h-controle)) / 2);
   box-shadow: none; background-color: var(--g-second-fond); color: var(--g-second-texte); font-weight: 600;
-  transition: transform var(--g-relache) var(--g-courbe), background-color var(--g-relache) var(--g-courbe), box-shadow var(--g-relache) var(--g-courbe), color var(--g-relache) var(--g-courbe);
+  
 }
 /* enfoncer est immédiat (80 ms), relâcher plus doux (160 ms) */
-[data-style]:not([data-style=""]) :is(.n-bouton, .n-bouton-icone-seule, [data-n-famille]):active { transition-duration: var(--g-enfonce); }
+[data-style]:not([data-style=""]) :is(.n-bouton, .n-bouton-icone-seule, [data-n-famille]):active {  }
 [data-style]:not([data-style=""]) .n-bouton[data-n-variante="plein"] {
   min-height: var(--g-h-plein); border-block-width: 0; border-radius: var(--g-r-bouton);
   background-color: var(--n-plein); background-image: var(--g-reflet); color: var(--n-sur-plein); box-shadow: var(--g-plein-relief); font-weight: 600; font-size: 16px; letter-spacing: -.2px;
@@ -78,7 +78,7 @@
    reçoit ci-dessous) */
 [data-style]:not([data-style=""]) :is([data-n-famille="second"], [data-n-famille="champ"]) {
   border-radius: var(--g-r-bouton); cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-  transition: transform var(--g-relache) var(--g-courbe), background-color var(--g-relache) var(--g-courbe);
+  
 }
 /* Ventes : « Relier · + prix » sur la ligne du prix — dessinés à 30 dans une zone de 44 (bordure transparente), la ligne
    du prix grandit à 32 et la paire de boutons s'y centre : rien ne recouvre la ligne du dessus */
@@ -102,20 +102,20 @@
 [data-style]:not([data-style=""]) .nf-choisir[data-n-famille="second"] { min-height: var(--g-h-plein); box-shadow: var(--g-second-contour, none); font-weight: 600; }
 [data-style]:not([data-style=""]) .nf-pastille .nf-pi { min-height: 32px; background: var(--g-puce-fond, var(--g-second-fond)); box-shadow: none; border-radius: var(--g-r-chip); }
 [data-style]:not([data-style=""]) button.nf-pastille:active .nf-pi { background: var(--g-second-appui); }
-[data-style]:not([data-style=""]) [data-n-famille="puce"] { transition: transform var(--g-relache) var(--g-courbe); }
+[data-style]:not([data-style=""]) [data-n-famille="puce"] {  }
 [data-style]:not([data-style=""]) [data-n-famille="puce"]:active, [data-style]:not([data-style=""]) [data-n-famille="puce"][data-n-force="appui"] { transform: scale(var(--g-appui)); }
 [data-style]:not([data-style=""]) [data-n-famille="second"] { background-color: var(--g-second-fond); color: var(--n-encre); box-shadow: var(--g-second-contour, none); }
 [data-style]:not([data-style=""]) [data-n-famille="champ"] { background-color: var(--g-champ-fond); color: var(--n-encre-2); box-shadow: var(--g-champ-ombre); font-weight: 500; }
 [data-style]:not([data-style=""]) :is([data-n-famille="second"], [data-n-famille="champ"]):active,
 [data-style]:not([data-style=""]) :is([data-n-famille="second"], [data-n-famille="champ"])[data-n-force="appui"] { transform: scale(var(--g-appui)); background-color: var(--g-second-appui); }
-[data-style]:not([data-style=""]) [data-n-famille="rond"] { border-radius: 50%; transition: transform var(--g-relache) var(--g-courbe), background-color var(--g-relache) var(--g-courbe); }
+[data-style]:not([data-style=""]) [data-n-famille="rond"] { border-radius: 50%;  }
 [data-style]:not([data-style=""]) [data-n-famille="rond"]:active,
 [data-style]:not([data-style=""]) [data-n-famille="rond"][data-n-force="appui"] { transform: scale(.92); background-color: var(--g-voile); }
 [data-style]:not([data-style=""]) [data-n-famille="lien"]:not(.n-eg-cellule):not(.n-tt-tri) { text-decoration-line: var(--g-lien-deco, none); text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
-[data-style]:not([data-style=""]) [data-n-famille="lien"] { color: var(--n-encre); font-weight: 600; transition: transform var(--g-relache) var(--g-courbe), opacity var(--g-relache) var(--g-courbe); }
+[data-style]:not([data-style=""]) [data-n-famille="lien"] { color: var(--n-encre); font-weight: 600;  }
 [data-style]:not([data-style=""]) [data-n-famille="lien"]:active,
 [data-style]:not([data-style=""]) [data-n-famille="lien"][data-n-force="appui"] { transform: scale(var(--g-appui)); opacity: .6; }
-[data-style]:not([data-style=""]) [data-n-famille="rangee"] { transition: transform var(--g-relache) var(--g-courbe), background-color var(--g-relache) var(--g-courbe); }
+[data-style]:not([data-style=""]) [data-n-famille="rangee"] {  }
 [data-style]:not([data-style=""]) [data-n-famille="rangee"]:active,
 [data-style]:not([data-style=""]) [data-n-famille="rangee"][data-n-force="appui"] { transform: scale(.985); background-color: var(--g-voile); }
 [data-style]:not([data-style=""]) :is([data-n-famille="second"], [data-n-famille="champ"]):focus-visible { outline: none; box-shadow: var(--g-anneau); }
@@ -123,9 +123,9 @@
 
 /* ── les boutons ronds (icône seule, 44) ── */
 [data-style]:not([data-style=""]) .n-bouton-icone-seule { border-radius: 50%; background: var(--g-rond-fond, transparent); color: var(--n-encre); box-shadow: var(--g-rond-contour, none);
-  transition: transform var(--n-duree-appui) ease-out, background-color var(--n-duree-appui) ease-out; }
+   }
 [data-style]:not([data-style=""]) .n-tb-rond.n-bouton-icone-seule { border-radius: 50%; background: var(--g-rond-fond, var(--g-second-fond)); color: var(--n-encre); box-shadow: var(--g-rond-contour, none);
-  transition: transform var(--n-duree-appui) ease-out, background-color var(--n-duree-appui) ease-out; }
+   }
 [data-style]:not([data-style=""]) .n-bouton-icone-seule:active,
 [data-style]:not([data-style=""]) .n-bouton-icone-seule[data-n-force="appui"] { transform: scale(.92); background: var(--g-voile); }
 [data-style]:not([data-style=""]) .n-bouton-icone-seule[aria-pressed="true"] { background: var(--n-plein); color: var(--n-sur-plein); }
@@ -154,7 +154,7 @@
 [data-style]:not([data-style=""]) .n-feuille input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 [data-style]:not([data-style=""]) .vrm-main textarea {
   background-color: var(--g-champ-fond); box-shadow: var(--g-champ-ombre); border-color: transparent; color: var(--n-encre); border-radius: var(--g-r-bouton);
-  transition: box-shadow var(--n-duree-appui) ease-out;
+  
 }
 [data-style]:not([data-style=""]) .vrm-main input::placeholder,
 [data-style]:not([data-style=""]) .n-feuille input::placeholder { color: var(--n-encre-2); opacity: 1; }
@@ -172,7 +172,7 @@
 [data-style]:not([data-style=""]) .n-heros-action .n-segmente-choix[aria-checked="true"] { color: var(--n-sur-heros); }
 
 /* ── les rangées : l'appui se VOIT (le retour « comme un toucher ») ── */
-[data-style]:not([data-style=""]) .n-rangee-corps { transition: transform var(--n-duree-appui) ease-out; }
+[data-style]:not([data-style=""]) .n-rangee-corps {  }
 [data-style]:not([data-style=""]) .n-rangee[data-n-touche] .n-rangee-corps:active { transform: scale(.985); }
 
 /* ── la barre d'onglets : translucide, floutée, l'onglet actif en capsule ── */
@@ -211,7 +211,7 @@
   appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 44px;
   margin: 0; padding: 10px; border: 0; border-radius: 16px; background: var(--n-fond); background-image: var(--g-fond-image, none); color: var(--n-encre);
   font: var(--n-t-corps); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); transition: transform 80ms ease-out;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); 
 }
 .g-tuile:active { transform: scale(.97); }
 .g-tuile[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--n-encre); }

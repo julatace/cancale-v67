@@ -73,12 +73,7 @@ export function useGlisse(selecteur, cles) {
     if (!racine) return;
     const els = [...racine.querySelectorAll('[data-aj-cle]')];
     const pos = new Map(els.map((el) => [el.getAttribute('data-aj-cle'), el.getBoundingClientRect().top]));
-    if (!reduit()) for (const el of els) {
-      const k = el.getAttribute('data-aj-cle');
-      const p = avant.current.get(k);
-      const dy = p == null ? 0 : p - pos.get(k);
-      if (Math.abs(dy) > 2 && el.animate) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: 420, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' });
-    }
+    // (13 déc., plus aucune animation) Les rangées prennent leur nouvelle place d'un coup.
     avant.current = pos;
   }, [cles]);   // eslint-disable-line react-hooks/exhaustive-deps
 }

@@ -69,7 +69,7 @@
 /* Le plein vit sur la coque bleue : sa raison s'écrit à l'encre de la coque. */
 /* chargement — la roue remplace l'icône, la largeur ne saute pas */
 
-@keyframes v2b-tour { to { transform: rotate(360deg); } }
+
 
 /* La rangée touchable (liste iOS) : elle se touche entière, mêmes états qu'un bouton. */
 html body button.v2-rangee {
@@ -77,9 +77,9 @@ html body button.v2-rangee {
   display: flex; align-items: center; gap: 12px; min-height: var(--v2-cible); padding: 0; text-align: left;
   background: transparent; color: inherit; font: inherit; cursor: pointer;
   touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
-  transition: transform var(--v2-e-retour), background-color 160ms ease;
+  
 }
-html body button.v2-rangee:active { transform: scale(.985); transition: transform var(--v2-e-appui); }
+html body button.v2-rangee:active { transform: scale(.985);  }
 html body button.v2-rangee:focus-visible { outline: none; box-shadow: var(--v2-anneau); border-radius: 14px; }
 @media (prefers-reduced-motion: reduce) { html body button.v2-rangee:active { transform: none; } }
 
@@ -145,17 +145,17 @@ html body button.v2-rangee.v2-menu { width: auto; max-width: 100%; gap: 6px; pad
 .v2-menu-fleche { display: inline-grid; place-items: center; transform: rotate(90deg); color: var(--v2-page-muet); }
 .v2-feuille-hote { position: fixed; inset: 0; z-index: 2400; }
 .v2-feuille-hote[hidden] { display: none; }
-.v2-voile { position: absolute; inset: 0; background: rgb(17 17 20 / .38); animation: v2-voile 200ms ease-out both; }
-.v2-feuille { position: absolute; left: 0; right: 0; bottom: 0; max-height: 82vh; overflow: auto; background: var(--v2-feuille-fond); color: var(--sv-encre, #1C1C20); border-radius: 22px 22px 0 0; padding: 6px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgb(0 0 0 / .2); animation: v2-monte var(--v2-ressort-feuille, 380ms cubic-bezier(.32, .72, 0, 1)) both; }
-@media (min-width: 1024px) { .v2-feuille { left: 50%; right: auto; bottom: auto; top: 12vh; width: 520px; transform: translateX(-50%); border-radius: 22px; animation: v2-voile 200ms ease-out both; } }
+.v2-voile { position: absolute; inset: 0; background: rgb(17 17 20 / .38); opacity: 1; }
+.v2-feuille { position: absolute; left: 0; right: 0; bottom: 0; max-height: 82vh; overflow: auto; background: var(--v2-feuille-fond); color: var(--sv-encre, #1C1C20); border-radius: 22px 22px 0 0; padding: 6px 16px calc(16px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgb(0 0 0 / .2); transform: translateY(0); }
+@media (min-width: 1024px) { .v2-feuille { left: 50%; right: auto; bottom: auto; top: 12vh; width: 520px; transform: translateX(-50%); border-radius: 22px; opacity: 1; } }
 .v2-feuille-tete { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 14px 0 8px; }
 .v2-feuille-poignee { position: absolute; left: 50%; top: 4px; width: 36px; height: 5px; border-radius: 3px; background: var(--v2-filet); transform: translateX(-50%); }
 .v2-feuille-titre { margin: 0; font-size: 20px; font-weight: 700; }
 .v2-feuille-corps { display: flex; flex-direction: column; gap: 14px; padding-bottom: 8px; }
 .v2-feuille-corps .vrm-tache-filtres { padding: 0 !important; }
-@keyframes v2-monte { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes v2-voile { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .v2-feuille, .v2-voile { animation: v2-voile 160ms ease both; } }
+
+
+@media (prefers-reduced-motion: reduce) { .v2-feuille, .v2-voile { opacity: 1; } }
 
 /* ══ 6. LA COQUE (seulement allumé) ════════════════════════════════════════════ */
 /* Le titre de chaque tâche : grand titre iOS, et le menu juste dessous. La rangée de pastilles d'hier n'est plus
@@ -214,7 +214,7 @@ html[data-design="v2"] body .sb-liste[data-v2-ligne="B"] { display: grid !import
 html[data-design="v2"] body .sb-liste[data-v2-ligne="B"] > .vrm-ann-compte-tete { grid-column: 1 / -1; padding-left: 0 !important; color: var(--v2-page-muet) !important; }
 html[data-design="v2"] body .sb-liste[data-v2-ligne="B"] > .vrm-ann-compte-tete :is(.vrm-ann-compte-nom, .vrm-ann-compte-n) { color: var(--v2-page-muet) !important; }
 .v2l { position: relative; box-sizing: border-box; color: var(--sv-encre, #1C1C20); font-feature-settings: "tnum" 1, "lnum" 1; font-variant-numeric: tabular-nums; cursor: pointer;
-  touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; transition: background-color 160ms ease; }
+  touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;  }
 .v2l:active { background-color: rgb(54 54 60 / .06); }
 :root[data-theme="dark"] .v2l:active { background-color: rgb(255 255 255 / .06); }
 .v2l-photo { display: grid; place-items: center; overflow: hidden; background: var(--v2-socle); color: var(--v2-muet); flex: none; }
@@ -393,12 +393,12 @@ html[data-design="v2"] body div[data-colis-dans="ventes"] { padding: 4px 16px 12
    sort en ressort (fondu en mouvement réduit) ; la liste garde sa place. */
 .v2-serie { position: fixed; z-index: 70; left: 12px; right: 12px; bottom: calc(var(--vrm-barre-bas, 84px) + 12px); display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   padding: 8px 8px 8px 16px; border-radius: 20px; background: var(--v2-feuille-fond); color: var(--sv-encre, #1C1C20); box-shadow: 0 12px 32px -12px rgb(17 17 20 / .45), 0 0 0 .5px rgb(54 54 60 / .12);
-  animation: v2-serie-entre var(--v2-ressort-feuille, 380ms cubic-bezier(.32, .72, 0, 1)) both; font-variant-numeric: tabular-nums; }
+  transform: none; opacity: 1; font-variant-numeric: tabular-nums; }
 :root[data-theme="dark"] .v2-serie { color: var(--v2-page-texte); box-shadow: 0 12px 32px -12px rgb(0 0 0 / .8), 0 0 0 .5px rgb(255 255 255 / .1); }
-.v2-serie.is-sortie { animation: v2-serie-sort 220ms cubic-bezier(.32, .72, 0, 1) both; height: 64px; pointer-events: none; }
-@keyframes v2-serie-entre { from { transform: translateY(calc(100% + 24px)); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes v2-serie-sort { from { transform: none; opacity: 1; } to { transform: translateY(calc(100% + 24px)); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .v2-serie { animation: v2-fondu-img 160ms ease-out both; } .v2-serie.is-sortie { animation: none; opacity: 0; } }
+.v2-serie.is-sortie { transform: translateY(calc(100% + 24px)); opacity: 0; height: 64px; pointer-events: none; }
+
+
+@media (prefers-reduced-motion: reduce) { .v2-serie { opacity: 1; } .v2-serie.is-sortie {  opacity: 0; } }
 .v2-serie-g { display: flex; flex-direction: column; gap: 0; min-width: 0; flex: 1 1 auto; }
 .v2-serie-g > b { font-size: 15px; font-weight: 600; line-height: 20px; white-space: nowrap; }
 .v2-serie-liens { display: flex; gap: 12px; }

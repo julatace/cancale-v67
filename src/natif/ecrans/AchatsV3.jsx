@@ -257,7 +257,7 @@ export default function AchatsV3({ P, nCours = null, nRelier = 0, gestes = {}, v
   );
 
   if (ordi) {
-    const enVue = (cle) => { choisir('cours'); setTimeout(() => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) { /* rien */ } }, 30); };
+    const enVue = (cle) => { choisir('cours'); setTimeout(() => { try { const el = document.querySelector(`[data-av-point="${String(cle).replace(/["\\]/g, '')}"]`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) { /* rien */ } }, 30); };
     const avecColis = points.filter((p) => p.n > 0);
     const pointsCarte = avecColis.length ? (
       <div className="av3-carte av3-points-carte" data-av3-points="">

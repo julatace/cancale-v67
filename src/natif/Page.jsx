@@ -335,7 +335,7 @@ export function PagePoussee({ ouverte = true, titre = '', onRetour, libelleRetou
 
   const poser = (x, anime) => {
     const el = ref.current; if (!el) return;
-    el.style.transition = anime ? '' : 'none';
+    el.style.transition = 'none';
     el.style.transform = x ? `translate3d(${Math.round(x)}px,0,0)` : '';
   };
   const bas = (e) => {

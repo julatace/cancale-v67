@@ -45,7 +45,7 @@
 .sr-titre { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 40px; color: var(--sr-page); }
 .sr-sous-titre { margin: 2px 0 2px; }
 .sr-rond { appearance: none; border: 0; margin: 0; padding: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-  background: transparent; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: background-color 160ms ease; }
+  background: transparent; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;  }
 .sr-rond:active { background: color-mix(in srgb, currentColor 16%, transparent); }
 .sr-rond:focus-visible { outline: none; box-shadow: var(--sr-anneau); }
 /* « Où est… » : un vrai champ (photo et voix dedans) et « ⋯ », collés en haut. */
@@ -65,7 +65,7 @@
 
 /* La réponse « Où est » et la séance partagent la carte « ici ». */
 .sr-reponse { background: var(--sr-carte); color: var(--sr-encre); border-radius: 20px; box-shadow: none; padding: 14px; display: flex; flex-direction: column; gap: 12px;
-  animation: sr-monte 260ms cubic-bezier(.32, .72, 0, 1) both; }
+  opacity: 1; transform: none; }
 .sr-vendue { font-size: 13px; font-weight: 600; color: var(--sr-ambre); }
 .sr-photo { position: relative; display: grid; place-items: center; flex: none; border-radius: 14px; overflow: hidden; background: var(--sr-socle); color: var(--sr-muet); }
 .sr-sans { margin: 0; font-size: 15px; line-height: 1.4; color: var(--sr-muet); }
@@ -92,26 +92,26 @@
 .sr-seance { display: flex; flex-direction: column; gap: 16px; padding: 4px 0 8px; }
 .sr-seance .sr-photo { background: color-mix(in srgb, currentColor 8%, transparent); color: color-mix(in srgb, currentColor 60%, transparent); }
 .sr-seance .sr-paire-ou, .sr-seance .sr-sans, .sr-seance .sr-aide { color: color-mix(in srgb, currentColor 66%, transparent); }
-.sr-fait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; line-height: 1.35; color: color-mix(in srgb, currentColor 70%, transparent); animation: sr-ouvre 200ms ease both; }
+.sr-fait { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; line-height: 1.35; color: color-mix(in srgb, currentColor 70%, transparent); opacity: 1; }
 .sr-fait svg { flex: none; color: #16181D; }
 :root[data-theme="dark"] .sr-fait svg { color: #BCC4CF; }
 .sr-fait.is-fin { justify-content: center; }
 .sr-grille { display: grid; gap: 6px; width: max-content; }
 .sr-case { appearance: none; margin: 0; min-width: 44px; min-height: 44px; aspect-ratio: 1; border-radius: 12px; font: inherit; cursor: pointer; padding: 0; display: grid; place-items: center;
-  border: 1.5px dashed color-mix(in srgb, currentColor 28%, transparent); background: transparent; color: inherit; touch-action: manipulation; transition: transform var(--sr-retour), background-color 120ms ease; }
-.sr-case:active:not(:disabled) { transform: scale(.94); background: rgb(22 24 29 / .14); transition: transform var(--sr-appui); }
+  border: 1.5px dashed color-mix(in srgb, currentColor 28%, transparent); background: transparent; color: inherit; touch-action: manipulation;  }
+.sr-case:active:not(:disabled) { transform: scale(.94); background: rgb(22 24 29 / .14);  }
 .sr-case:focus-visible { outline: none; box-shadow: var(--sr-anneau); }
 .sr-case.is-prise { border-style: solid; border-color: transparent; background: color-mix(in srgb, currentColor 9%, transparent); }
 .sr-case.is-ici { border: 2px solid #16181D; background: rgb(22 24 29 / .1); cursor: default; }
 .sr-case:disabled:not(.is-ici) { cursor: progress; }
-.sr-fin { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 12px 36px; gap: 12px; animation: sr-monte 280ms cubic-bezier(.32, .72, 0, 1) both; }
+.sr-fin { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 28px 12px 36px; gap: 12px; opacity: 1; transform: none; }
 
-@keyframes sr-monte { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes sr-suivant { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
-@keyframes sr-ouvre { from { opacity: 0; } to { opacity: 1; } }
-@keyframes sr-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--sr-accent) 25%, transparent); } }
+
+
+
+
 @media (prefers-reduced-motion: reduce) {
-  .sr-reponse, .sr-fin, .sr-place-corps { animation: sr-ouvre 160ms ease both; }
+  .sr-reponse, .sr-fin, .sr-place-corps { opacity: 1; }
   .sr-btn, .sr-btn:active, .sr-case:active { transform: none !important; }
 }
 
@@ -125,18 +125,18 @@
    que celle du N° (kraft clair #E9DCC4 / nuit #3A3226, encre, coin coupé, œillet percé) ; et le MOUVEMENT « fait ». ══ */
 /* L'œillet percé, à gauche (la géométrie de l'étiquette N° partagée, src/designV2/signature.css, en plus grand). */
 /* « Où est N°178 » : SA place, l'étiquette en grand et ALLUMÉE — un liseré bleu de 3 px qui suit le coin coupé. */
-@keyframes sr-allume { from { transform: scale(.97); opacity: .4; } 60% { transform: scale(1.015); opacity: 1; } to { transform: none; } }
+
 /* Mes places : l'étiquette du meuble, ses lettres au feutre. */
 .sr-liste > .sr-place + .sr-place::before, .sr-liste > .sr-place + .sr-rangee::before { left: 76px; }
 /* LE MOUVEMENT « fait » : la paire rangée glisse et se replie (220 ms, un ressort court), une coche sur sa photo ; le
    compteur « N à ranger » descend d'un cran. Mouvement réduit : rien ne glisse, la suivante est là. */
-.sr-coche { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; background: rgb(22 24 29 / .78); color: #FFFFFF; animation: sr-coche 220ms cubic-bezier(.32, 1.25, .5, 1) both; }
-@keyframes sr-range { to { opacity: 0; transform: translateX(-28px) scale(.96); } }
-@keyframes sr-coche { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
-.sr-reste { display: inline-block; font-variant-numeric: tabular-nums; animation: sr-cran 220ms cubic-bezier(.32, 1.25, .5, 1) both; }
-@keyframes sr-cran { from { opacity: .3; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.sr-coche { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; background: rgb(22 24 29 / .78); color: #FFFFFF; opacity: 1; transform: none; }
+
+
+.sr-reste { display: inline-block; font-variant-numeric: tabular-nums; opacity: 1; transform: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .sr-coche, .sr-reste, .sr-seance.is-sortie .sr-paire, .sr-seance.is-sortie .sr-ici, .sr-kraft-anneau { animation: none !important; }
+  .sr-coche, .sr-reste, .sr-seance.is-sortie .sr-paire, .sr-seance.is-sortie .sr-ici, .sr-kraft-anneau {  }
 }
 
 /* Le segmenté Paires · Places : le contrôle iOS, À SOI (aucune règle d'hier ne le repeint) — un creux translucide sur la
@@ -206,7 +206,7 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-statut { appearance: none; border: 0; margin: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
     display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 60px; padding: 8px 10px; box-sizing: border-box;
     border-radius: 14px; background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-trait); font: inherit; text-align: left;
-    transition: box-shadow 150ms var(--n-courbe, ease), transform 120ms var(--n-courbe, ease); }
+     }
   .et-statut:active { transform: scale(.97); }
   .et-statut:focus-visible { outline: 3px solid var(--n-accent); outline-offset: 2px; }
   .et-statut[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--n-encre); }
@@ -246,7 +246,7 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
 
   /* Une place : la photo carrée, la plaque en bas à gauche, le mot du statut en haut à gauche. */
   .et-place { position: relative; display: block; aspect-ratio: 1 / 1; min-width: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit;
-    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity 150ms ease, transform 120ms var(--n-courbe, ease); }
+    cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;  }
   .et-place:active { transform: scale(.97); }
   .et-place:focus-visible { outline: 3px solid var(--n-accent); outline-offset: 2px; }
   .et-photo { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-trait); }
@@ -300,7 +300,7 @@ html[data-design="v2"] body .vrm-app-header.v2-entete-cloche [data-titre-ecran] 
   .et-barre .et-place[data-et-statut="vendue"] .et-photo { box-shadow: inset 0 0 0 3px var(--n-encre); }
   .et-place.is-hors { cursor: default; pointer-events: none; }
   .et-hors { position: absolute; inset: 4px; border-radius: 9px; background: repeating-linear-gradient(135deg, var(--n-trait) 0 6px, transparent 6px 12px); }
-  @media (prefers-reduced-motion: reduce) { .et-place, .et-statut { transition: none; } .et-place:active, .et-statut:active { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .et-place, .et-statut {  } .et-place:active, .et-statut:active { transform: none; } }
 }
 
 /* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes (`BarreSitesComptes`) sous le titre du Stock : alignée sur le

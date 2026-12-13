@@ -38,7 +38,7 @@ button.vrm-sim-vignette:focus-visible { outline: 2px solid var(--d-accent, #1618
 .vrm-sim-ecran { width: 104px; height: 186px; overflow: hidden; position: relative; pointer-events: none; }
 .vrm-sim-ecran-dedans { width: 390px; height: 696px; transform: scale(.2667); transform-origin: 0 0; position: absolute; inset: 0 auto auto 0; contain: layout paint; }
 .vrm-sim-ecran-dedans .vrm-pa { position: absolute; z-index: auto; }
-.vrm-sim-ecran-dedans .vrm-pa-corps { animation: none; }
+.vrm-sim-ecran-dedans .vrm-pa-corps {  }
 .vrm-sim-ecran-grand { width: 312px; height: 557px; }
 .vrm-sim-ecran-grand .vrm-sim-ecran-dedans { transform: scale(.8); }
 @media (max-width: 380px) { .vrm-sim-ecran-grand { width: 273px; height: 487px; } .vrm-sim-ecran-grand .vrm-sim-ecran-dedans { transform: scale(.7); } }

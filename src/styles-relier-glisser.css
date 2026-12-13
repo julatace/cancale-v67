@@ -31,15 +31,15 @@
 .vrm-rg-sous { font-size: 12px; line-height: 1.35; color: var(--rg-gris, #6e6e73); overflow-wrap: anywhere; }
 .vrm-rg-propose { align-self: flex-start; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 8px; border: 1px solid var(--rg-filet, rgba(0,0,0,.12)); color: var(--rg-encre, #1d1d1f); }
 .vrm-rg-prix { flex: none; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.vrm-rg-cible { transition: box-shadow .12s ease, border-color .12s ease, transform .12s ease; }
+.vrm-rg-cible {  }
 .vrm-rg-cible[data-glisser-attendue] { border-style: dashed; }
 .vrm-rg-cible[data-glisser-survol] { border-color: var(--rg-accent, #16181D); box-shadow: 0 0 0 2px var(--rg-accent, #16181D); transform: scale(1.015); }
 .vrm-rg-ici { flex: none; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--rg-filet, rgba(0,0,0,.12)); background: transparent; color: var(--rg-accent, #16181D); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 /* L'achat levé : il suit le doigt, au-dessus de tout, sans capter le pointeur. */
 .vrm-rg-flotte { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 2; will-change: transform; }
-.vrm-rg-flotte-in { height: 100%; transform: scale(1.06); box-shadow: 0 18px 40px rgba(0,0,0,.28), 0 4px 12px rgba(0,0,0,.18); animation: vrm-rg-oscille .32s ease-in-out infinite alternate; cursor: grabbing; }
-@keyframes vrm-rg-oscille { from { transform: scale(1.06) rotate(-1.2deg); } to { transform: scale(1.06) rotate(1.2deg); } }
-@media (prefers-reduced-motion: reduce) { .vrm-rg-flotte-in { animation: none; } .vrm-rg-cible { transition: none; } }
+.vrm-rg-flotte-in { height: 100%; transform: scale(1.06); box-shadow: 0 18px 40px rgba(0,0,0,.28), 0 4px 12px rgba(0,0,0,.18);  cursor: grabbing; }
+
+@media (prefers-reduced-motion: reduce) { .vrm-rg-flotte-in {  } .vrm-rg-cible {  } }
 /* La question, une ligne en bas. */
 .vrm-rg-question { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
   padding: 10px 12px; border-radius: 16px; background: var(--rg-carte, #fff); border: 1px solid var(--rg-filet, rgba(0,0,0,.1)); box-shadow: 0 10px 30px rgba(0,0,0,.2); max-width: 640px; margin: 0 auto; }

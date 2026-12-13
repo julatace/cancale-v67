@@ -173,7 +173,7 @@ function vrmVerifVisible(sel) {
   * { box-sizing: border-box; font-family: "Inter VRM", Inter, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   .btn { position: relative; width: 44px; height: 44px; padding: 0; border: .5px solid rgba(255,255,255,.14); border-radius: 12px;
     background: #000; cursor: pointer; display: block;
-    box-shadow: 0 6px 16px rgba(0,0,0,.18), 0 16px 36px rgba(0,0,0,.22); transition: transform .15s cubic-bezier(.23,1,.32,1), box-shadow .15s cubic-bezier(.23,1,.32,1); }
+    box-shadow: 0 6px 16px rgba(0,0,0,.18), 0 16px 36px rgba(0,0,0,.22);  }
   .btn:active { transform: scale(.94); }
   .btn:hover { transform: translateY(-1px); box-shadow: 0 1px 2px rgba(0,0,0,.35), 0 12px 30px rgba(0,0,0,.34); }
   .btn:focus-visible, .b:focus-visible, .fermer:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -211,7 +211,7 @@ function vrmVerifVisible(sel) {
   .pied b { color: var(--texte); font-weight: 600; }
   .b { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 14px; border: 1px solid transparent; border-radius: 12px;
     background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer; text-align: center;
-    transition: transform .15s cubic-bezier(.23,1,.32,1); }
+     }
   .b:active:not(:disabled) { transform: scale(.98); }
   .b.sec { background: var(--remplir); color: var(--texte); border-color: transparent; }
   .b.sec:hover { background: var(--survol); }
@@ -266,7 +266,7 @@ function vrmVerifVisible(sel) {
   .detail { margin-top: 8px; border-top: 1px solid var(--filet); }
   .detail > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 13px; color: var(--doux); font-weight: 500; }
   .detail > summary::-webkit-details-marker { display: none; }
-  .detail > summary::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s cubic-bezier(.23,1,.32,1); }
+  .detail > summary::after { content: ''; width: 7px; height: 7px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translate(-2px, -2px);  }
   .detail[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
   .detail > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
   .detail .ligne:first-of-type { border-top: 0; padding-top: 0; }
@@ -293,11 +293,11 @@ function vrmVerifVisible(sel) {
   :host([data-haut]) .carte, :host([data-haut]) .question { bottom: auto; top: 54px; }
   :host([data-haut][data-mini]) .carte, :host([data-haut][data-mini]) .question { top: 40px; }
   :host([data-gauche]) .carte, :host([data-gauche]) .question { right: auto; left: 0; }
-  .carte.on, .question.on { animation: vrm-entree .18s cubic-bezier(.23,1,.32,1); transform-origin: bottom right; }
+  .carte.on, .question.on {  transform-origin: bottom right; }
   :host([data-haut]) .carte.on, :host([data-haut]) .question.on { transform-origin: top right; }
-  @keyframes vrm-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }   /* 5.379 : sans mise à l’échelle (les cibles gardent leurs 44 px pendant l’entrée) */
-  @media (prefers-reduced-motion: reduce) { .carte.on, .question.on { animation: none; } .detail > summary::after { transition: none; } .btn.glisse { transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .b, .btn { transition: none; } }
+     /* 5.379 : sans mise à l’échelle (les cibles gardent leurs 44 px pendant l’entrée) */
+  @media (prefers-reduced-motion: reduce) { .carte.on, .question.on {  } .detail > summary::after {  } .btn.glisse { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .b, .btn {  } }
   /* 5.371 : la carte en 4 lignes (compte · lu · jauge · état) — neutre, l'ambre seulement pour un geste. */
   .q4 { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; margin: 0 0 2px; font-size: 13px; line-height: 1.4; }
   .q4 .k { color: var(--doux); font-size: 11px; font-weight: 500; align-self: baseline; }
@@ -370,7 +370,7 @@ function vrmVerifVisible(sel) {
   .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 8px; }
   .touche { position: relative; min-height: 44px; padding: 0 10px; border: 0; border-radius: 13px; color: var(--texte); font-size: 14px; font-weight: 600; cursor: pointer;
     background: linear-gradient(180deg, var(--porc1), var(--porc2)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), 0 0 0 .5px rgb(var(--o) / .10), 0 1px 2px rgb(var(--o) / .10);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform 90ms cubic-bezier(.2,.9,.25,1); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;  -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .touche:active { transform: translateY(1px); }
   .touche[data-actif] { background: var(--creux); box-shadow: inset 0 1px 2px rgb(var(--o) / .22), inset 0 0 0 .5px rgb(var(--o) / .10); }
   .touche[data-actif]::after { content: ''; position: absolute; left: 50%; bottom: 6px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--diode); box-shadow: 0 0 6px var(--diode); }
@@ -413,7 +413,7 @@ function vrmVerifVisible(sel) {
   .ap-liste li.coche-l input { grid-column: 1; grid-row: 1 / span 2; }
   .ap-tout { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .ap-tout .lien { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; cursor: pointer; }
-  @media (prefers-reduced-motion: reduce) { .touche { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .touche {  } }
   /* ══ 5.379 — L'HABILLAGE « STUDIO BLEU CLAIR » (capture de Julien, 15 nov.) ══════════
      Quatre formes de bouton, aucune autre : le PLEIN (rond d'encre, un seul à l'écran :
      « Envoyer le message »), la TOUCHE (porcelaine en relief ; l'active ENFONCÉE + diode),
@@ -973,8 +973,8 @@ function vrmVerifVisible(sel) {
   .ag6-int { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; background: none; border: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
   .ag6-t { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .ag6-t small { color: var(--n-encre-2, #6C6C70); overflow-wrap: anywhere; }
-  .ag6-i { flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--n-neutre, rgb(118 118 128/.24)); transition: background .2s; }
-  .ag6-i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0/.2); transition: transform .2s; }
+  .ag6-i { flex: none; position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--n-neutre, rgb(118 118 128/.24));  }
+  .ag6-i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgb(0 0 0/.2);  }
   .ag6-int[aria-checked="true"] .ag6-i { background: var(--n-accent, #0F6B4C); }
   .ag6-int[aria-checked="true"] .ag6-i::after { transform: translateX(20px); }
   .ag6-conf { margin: 4px 0 8px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2, #F2F2F7); }
@@ -984,7 +984,7 @@ function vrmVerifVisible(sel) {
   .ag6-j summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
   .ag6-j ul { margin: 0; padding-left: 18px; }
   .ag6-j li { margin: 4px 0; overflow-wrap: anywhere; }
-  @media (prefers-reduced-motion: reduce) { .ag6-i, .ag6-i::after { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .ag6-i, .ag6-i::after {  } }
   .conf5 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2); color: var(--n-encre); font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; }
   .conf5 span { flex: 1 1 200px; }
   .conf5 .vu-btn { min-height: 44px; padding: 0 16px; border-radius: 12px; }
@@ -1071,7 +1071,7 @@ function vrmVerifVisible(sel) {
   .cel6 .tr-l6 + .suivi6, .env6 .suivi6 { display: block; margin-top: 2px; font: 400 12px/16px ui-monospace, "SF Mono", Menlo, monospace; color: var(--n-encre-2); letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
   .lim6 { font: 500 14px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .gris6 { color: var(--n-encre-2); }
-  .imp6 { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: 600 14px/18px -apple-system, Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; transition: background-color .16s ease, transform .12s ease; }
+  .imp6 { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--n-trait); background: var(--n-carte); color: var(--n-encre); font: 600 14px/18px -apple-system, Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap;  }
   .imp6:hover { background: var(--n-neutre); } .imp6:active { transform: scale(.97); } .imp6:disabled { opacity: .55; cursor: default; }
   .imp6:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .pas6 { font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
@@ -1080,7 +1080,7 @@ function vrmVerifVisible(sel) {
   .acc6 .imp-etat6 { padding: 4px 0; }
   .vte6 > span:first-child { min-width: 0; display: flex; flex-direction: column; gap: 2px; } .vte6 > span:first-child b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .env6 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; color: var(--n-encre-2); } .env6 .suivi6 { margin: 0; }
-  @media (prefers-reduced-motion: reduce) { .imp6 { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .imp6 {  } }
   .vu-transp { display: inline-flex; border-radius: 5px; overflow: hidden; flex: none; }
   .et6 { display: inline-block; padding: 2px 10px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 600 13px/18px -apple-system, Inter, system-ui, sans-serif; white-space: nowrap; }
   .et6[data-ton="ambre"] { background: var(--n-ambre-fond, #FFF4DD); color: var(--n-ambre, #8A4B00); }
@@ -1392,8 +1392,8 @@ function vrmVerifVisible(sel) {
   .rq9-etat { margin: -8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font: 500 15px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
   .rq9-point { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--n-encre-3); }
   .rq9-point[data-k="ok"] { background: var(--rq9-ok); }
-  .rq9-point[data-k="cours"] { background: var(--n-encre-2); animation: rq9-pouls 1.2s ease-in-out infinite; }
-  @keyframes rq9-pouls { 50% { opacity: .3; } }
+  .rq9-point[data-k="cours"] { background: var(--n-encre-2);  }
+  
   .rq9-heros { display: grid; grid-template-columns: minmax(0, 300px) 32px minmax(0, 300px); justify-content: center; align-items: center; gap: 8px; }
   .rq9-heros.rq9-un { grid-template-columns: minmax(0, 300px); }
   .rq9-f { margin: 0; display: grid; gap: 8px; }
@@ -1436,9 +1436,9 @@ function vrmVerifVisible(sel) {
   .rq9-pt { width: 28px; height: 28px; border-radius: 14px; border: 2px solid var(--n-gris-bord, var(--n-trait)); box-sizing: border-box; display: grid; place-items: center; }
   .rq9-pt svg { width: 16px; height: 16px; }
   .rq9-frise li[data-etat="faite"] .rq9-pt { border-color: var(--rq9-ok); background: var(--rq9-ok); color: #FFFFFF; }
-  .rq9-frise li[data-etat="cours"] .rq9-pt { border-color: var(--n-encre); border-top-color: transparent; animation: rq9-tourne .9s linear infinite; }
-  @keyframes rq9-tourne { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .rq9-frise li[data-etat="cours"] .rq9-pt, .rq9-point[data-k="cours"] { animation: none; } }
+  .rq9-frise li[data-etat="cours"] .rq9-pt { border-color: var(--n-encre); border-top-color: transparent;  }
+  
+  @media (prefers-reduced-motion: reduce) { .rq9-frise li[data-etat="cours"] .rq9-pt, .rq9-point[data-k="cours"] {  } }
   .rq9-pl { display: grid; gap: 2px; padding-top: 3px; }
   .rq9-pl b { font: 600 15px/20px var(--n-police, system-ui); color: var(--n-encre); }
   .rq9-frise li[data-etat="attente"] .rq9-pl b { color: var(--n-encre-2); font-weight: 500; }
@@ -1540,7 +1540,7 @@ function vrmVerifVisible(sel) {
   .ra6 { flex: none !important; width: auto !important; min-width: 120px; min-height: 44px; }
   .au6-d [data-ra-etat] { margin: 8px 24px 0; }
   .tuiles6 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-  .tu6 { appearance: none; border: 0; background: var(--n-carte-2); transition: background-color .16s ease; border-radius: 12px; padding: 12px 14px; text-align: left; cursor: pointer; color: var(--n-encre); }
+  .tu6 { appearance: none; border: 0; background: var(--n-carte-2);  border-radius: 12px; padding: 12px 14px; text-align: left; cursor: pointer; color: var(--n-encre); }
   .tu6 span { display: block; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .tu6 b { display: block; font: 700 28px/34px -apple-system, Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
   .tu6[data-ton="ambre"] b { color: var(--n-ambre, #8A4B00); }
@@ -1997,16 +1997,16 @@ function vrmVerifVisible(sel) {
   .cx-choix { display: flex; flex-direction: column; gap: 12px; }
   .cx-phrase { margin: 4px 0 0; font: 600 17px/22px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
   .cx-etat3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; height: 20px; color: var(--n-encre-2); }
-  .cx-rond6 { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: cxTourne6 .9s linear infinite; }
-  @keyframes cxTourne6 { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .cx-rond6 { animation: none; } }
+  .cx-rond6 { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;  }
+  
+  @media (prefers-reduced-motion: reduce) { .cx-rond6 {  } }
   .cx .cx-liens { display: flex; flex-wrap: wrap; gap: 0 16px; justify-content: center; margin-top: 4px; }
   .cx .verif { margin-top: 10px; }
   .cx .verif .etat { margin-top: 0; }
   .cx .verif .etat[hidden] { display: none; }
   .fl6 { display: inline-block; max-width: 100%; height: 14px; border-radius: 7px; background: currentColor; opacity: .22; vertical-align: middle; }
   @media (max-width: 760px) { .carte[data-hors-ligne] > .connexion { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); max-height: calc(100% - 150px); } }
-  @media (prefers-reduced-motion: reduce) { .carte[data-hors-ligne] > .connexion { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .carte[data-hors-ligne] > .connexion {  } }
   /* ══ fin 5.460 ══ */
   /* ══ 5.465 — FAVORIS : le visuel et le côté pratique (Julien : « les boutons sont nuls », « rien de plus simple »,
      « on doit juste voir ce qui a été envoyé point barre ») ═══════════════════════════════════════════════════════════════
@@ -2130,7 +2130,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .vx6 .vu-btn, .carte[data-grand] .vx6 .imp6, .carte[data-grand] .vx6 .maj6 {
     min-height: 44px; padding: 0 16px; border: 0 !important; border-radius: 12px; background-clip: border-box !important;
     background-color: var(--n-carte-2); box-shadow: none; color: var(--n-encre); font: 600 14px/20px var(--n-police);
-    transition: transform 90ms ease-out, background-color 120ms ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+     -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-gris-bord, var(--n-trait)); }
   .carte[data-grand] .vx6 .vu-btn:active:not(:disabled), .carte[data-grand] .vx6 .imp6:active:not(:disabled), .carte[data-grand] .vx6 .maj6:active,
   .carte[data-grand] .vx6 .vu-seg button:active, .carte[data-grand] .vx6 .seg6 button:active, .carte[data-grand] .vx6 .sw7:active { transform: scale(.97); }
@@ -2139,7 +2139,7 @@ function vrmVerifVisible(sel) {
   .rep10 p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); }
   .rep10 .rep10-quoi { color: var(--n-encre-2); font-size: 13px; }
   .carte[data-grand] .vx6 .seg6 button[data-robot] { min-width: 64px; min-height: 44px; }
-  .carte[data-grand] .rep10 .rep10-b, .rep10 .rep10-b { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .carte[data-grand] .rep10 .rep10-b, .rep10 .rep10-b { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;  }
   .rep10 .rep10-b:active { transform: scale(.97); }
   .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--vu-plein, var(--n-encre)) !important; color: var(--vu-plein-encre, var(--n-carte)) !important; box-shadow: none !important; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein { border-radius: 22px; padding: 0 20px; }
@@ -2148,13 +2148,13 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .vx6 :is(button, a, summary, input, select, textarea):focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .carte[data-grand] .vx6 .vu-lien { min-height: 44px; padding: 0 6px; font: 600 14px/20px var(--n-police); color: var(--n-encre); text-decoration: underline; text-decoration-color: var(--n-encre-3); text-underline-offset: 4px; }
   .carte[data-grand] .vx6 .vu-seg, .carte[data-grand] .vx6 .seg6 { gap: 2px !important; padding: 2px !important; border-radius: 12px !important; background: var(--n-carte-2) !important; }
-  .carte[data-grand] .vx6 .vu-seg button, .carte[data-grand] .vx6 .seg6 button { min-height: 44px; border: 0 !important; border-radius: 10px; background-color: transparent; box-shadow: none; color: var(--n-encre-2); font: 600 13px/18px var(--n-police); transition: transform 90ms ease-out; }
+  .carte[data-grand] .vx6 .vu-seg button, .carte[data-grand] .vx6 .seg6 button { min-height: 44px; border: 0 !important; border-radius: 10px; background-color: transparent; box-shadow: none; color: var(--n-encre-2); font: 600 13px/18px var(--n-police);  }
   .carte[data-grand] .vx6 .vu-seg button[aria-pressed="true"], .carte[data-grand] .vx6 .vu-seg button[aria-selected="true"], .carte[data-grand] .vx6 .seg6 button[aria-pressed="true"], .carte[data-grand] .vx6 .seg6 button[aria-selected="true"] {
     background-color: var(--n-carte) !important; color: var(--n-encre) !important; box-shadow: 0 1px 2px rgb(0 0 0 / .25) !important; }
   /* L'interrupteur : la forme de l'app (51 × 31 dans une cible de 44). Allumé = l'encre ; éteint = le creux. */
   .carte[data-grand] .sw7 { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 51px !important; height: 31px !important; margin: 6px 0; padding: 0; border: 0; border-radius: 16px;
-    background: var(--n-gris-bord, var(--n-trait)); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }
-  .carte[data-grand] .sw7::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform 180ms cubic-bezier(.23, 1, .32, 1); }
+    background: var(--n-gris-bord, var(--n-trait)); cursor: pointer;  }
+  .carte[data-grand] .sw7::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgb(0 0 0 / .3);  }
   .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--vu-plein, var(--n-encre)); }
   .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--vu-plein-encre, var(--n-carte)); }
   .carte[data-grand] .sw7.sw7-b { box-sizing: content-box; width: 51px !important; height: 31px !important; margin: 0; border: 7px solid transparent !important; background-clip: padding-box !important; border-radius: 23px; }
@@ -2164,7 +2164,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .pq7 { margin: 4px 0 0; }
   .carte[data-grand] .pq7 > summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; list-style: none; cursor: pointer; font: 600 13px/18px var(--n-police); color: var(--n-encre-2); }
   .carte[data-grand] .pq7 > summary::-webkit-details-marker { display: none; }
-  .carte[data-grand] .pq7 > summary::after { content: '›'; margin-left: 6px; transition: transform 160ms ease-out; }
+  .carte[data-grand] .pq7 > summary::after { content: '›'; margin-left: 6px;  }
   .carte[data-grand] .pq7[open] > summary::after { transform: rotate(90deg); }
   .carte[data-grand] .pq7-c { padding: 0 0 8px; font: 400 13px/19px var(--n-police); color: var(--n-encre-2); }
   .carte[data-grand] .pq7-c p { margin: 0 0 6px; }
@@ -2206,8 +2206,8 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .compte7:hover, .carte[data-grand] .compte7[aria-expanded="true"] { background: var(--n-carte-2) !important; border-radius: 22px; }
   .carte[data-grand] .compte7 svg { color: var(--n-encre-2); }
   .carte[data-grand] .lect7-p { padding: 2px 8px; border-radius: 10px; background: var(--n-carte-2); color: var(--n-encre-2); font: 600 11px/14px var(--n-police); }
-  .carte[data-grand] .cpt7 { position: absolute; z-index: 30; top: calc(100% - 4px); left: 56px; width: min(340px, calc(100% - 32px)); max-height: 60vh; overflow: auto; padding: 6px; border-radius: 14px; background: var(--n-carte); box-shadow: 0 0 0 1px var(--n-trait), 0 18px 40px -12px rgb(0 0 0 / .55); transform-origin: top left; animation: cpt7-in 160ms cubic-bezier(.23, 1, .32, 1); }
-  @keyframes cpt7-in { from { opacity: 0; transform: scale(.97) translateY(-4px); } }
+  .carte[data-grand] .cpt7 { position: absolute; z-index: 30; top: calc(100% - 4px); left: 56px; width: min(340px, calc(100% - 32px)); max-height: 60vh; overflow: auto; padding: 6px; border-radius: 14px; background: var(--n-carte); box-shadow: 0 0 0 1px var(--n-trait), 0 18px 40px -12px rgb(0 0 0 / .55); transform-origin: top left;  }
+  
   .carte[data-grand] .voile7 { position: fixed; inset: 0; z-index: 29; }
   .carte[data-grand] .cpt7-gt { display: block; padding: 8px 10px 4px; font: 600 12px/16px var(--n-police); color: var(--n-encre-2); }
   .carte[data-grand] .cpt7-r { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--n-encre); text-align: left; cursor: pointer; }
@@ -2270,7 +2270,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .vx6 input[type=checkbox]:not(.sw7) { accent-color: var(--n-perle-1, var(--n-encre)); }
   @media (max-width: 760px) { .carte[data-grand] .fav6-table .rangs > li > .tr6 { grid-template-columns: 44px minmax(0, 1fr) auto !important; } .carte[data-grand] .fav6-table .rangs > li > .tr6 > .case5, .carte[data-grand] .fav6-table .case5 input { width: 44px !important; min-width: 44px; } }
   @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
-    .carte[data-grand] .fav6-table .act6 .un6:not(.vu-plein) { opacity: 0; transition: opacity 120ms ease-out; }
+    .carte[data-grand] .fav6-table .act6 .un6:not(.vu-plein) { opacity: 0;  }
     .carte[data-grand] .fav6-table li:hover .act6 .un6, .carte[data-grand] .fav6-table .act6 .un6:focus-visible { opacity: 1; }
   }
   /* 5.478 (Julien : « Favoris à la place de Notifications ») : au téléphone, la barre du bas = Accueil · Favoris · Commandes ·
@@ -2287,7 +2287,7 @@ function vrmVerifVisible(sel) {
   @media (max-width: 760px) { .carte[data-grand] .compte7 .lect7-p { display: none; } .carte[data-grand] .compte7 > span { max-width: 120px; } }
   /* Relecture 2 : la feuille d'offre ouverte est LE geste de l'écran — « Envoyer » de la réponse redevient une touche. */
   .carte[data-grand] .vx6:has(.ov7) .vu-btn.vu-plein[data-rep-envoyer] { background-image: none !important; background-color: var(--n-carte-2) !important; color: var(--n-encre) !important; box-shadow: none !important; }
-  @media (prefers-reduced-motion: reduce) { .carte[data-grand] .vx6 *, .carte[data-grand] .sw7, .carte[data-grand] .sw7::after { transition: none !important; } .carte[data-grand] .vx6 *:active { transform: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .carte[data-grand] .vx6 *, .carte[data-grand] .sw7, .carte[data-grand] .sw7::after {  } .carte[data-grand] .vx6 *:active { transform: none !important; } }
   /* ══ fin 5.478 ══ */
 </style>
 <style>${(U && U.CSS_ILE) || ''}</style>
@@ -2322,7 +2322,7 @@ function vrmVerifVisible(sel) {
   if (LISTES) {
     const st = document.createElement('style');
     st.textContent = `.btn, .question, .connexion, .capte { display: none !important; }
-  .carte, .carte.on { position: static; display: block; width: auto; max-width: 560px; max-height: none; overflow: visible; margin: 8px auto 24px; animation: none; }`;
+  .carte, .carte.on { position: static; display: block; width: auto; max-width: 560px; max-height: none; overflow: visible; margin: 8px auto 24px;  }`;
     ombre.appendChild(st);
     carte.classList.add('on');
   }
@@ -2332,7 +2332,7 @@ function vrmVerifVisible(sel) {
   .carte, .carte.on { position: static; display: block; width: auto; max-height: none; overflow: visible; background: transparent; border: 0;
     box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0; border-radius: 0; }
   .connexion, .carte > .connexion { margin: 0; border: 0; border-top: 0; padding: 0 0 2px; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .carte.on { animation: none; }`;
+  .carte.on {  }`;
     ombre.appendChild(st);
     carte.classList.add('on');
     // Le cadre part (navigation, quelle qu'elle soit) : la carte le cache AVANT
@@ -7191,9 +7191,9 @@ function vrmVerifVisible(sel) {
       ];
       const ici = (pas.find((x) => !x[1]) || [''])[0];
       const err = o.erreur ? `<small data-tt-su-erreur="${esc(o.erreur)}">${esc(TU('tt_su_e_' + o.erreur))}</small>` : '';
-      return `<div data-tt-suivi="${c}" style="padding:8px 16px">${err}<ol style="list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px">${pas.map(([k, fait, t]) => `<li data-tt-su="${k}" data-tt-su-etat="${fait ? 'fait' : k === ici && p.etat === 'marche' ? 'ici' : 'attente'}" style="display:flex;gap:8px;align-items:center;opacity:${fait || k === ici ? 1 : .55}"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;${fait ? 'background:#2E7D4F;color:#fff' : 'border:2px solid currentColor'};font-size:11px;${k === ici && p.etat === 'marche' ? 'animation:vrm-tt-pouls 1.2s ease-in-out infinite' : ''}">${fait ? '✓' : ''}</span><span>${esc(t)}</span></li>`).join('')}</ol></div>`;
+      return `<div data-tt-suivi="${c}" style="padding:8px 16px">${err}<ol style="list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px">${pas.map(([k, fait, t]) => `<li data-tt-su="${k}" data-tt-su-etat="${fait ? 'fait' : k === ici && p.etat === 'marche' ? 'ici' : 'attente'}" style="display:flex;gap:8px;align-items:center;opacity:${fait || k === ici ? 1 : .55}"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;${fait ? 'background:#2E7D4F;color:#fff' : 'border:2px solid currentColor'};font-size:11px;${k === ici && p.etat === 'marche' ? '' : ''}">${fait ? '✓' : ''}</span><span>${esc(t)}</span></li>`).join('')}</ol></div>`;
     }).join('');
-    return lignes ? `<style>@keyframes vrm-tt-pouls{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.6}}@media (prefers-reduced-motion:reduce){[data-tt-su] span{animation:none!important}}</style>${lignes}` : '';
+    return lignes ? `<style>@media (prefers-reduced-motion:reduce){[data-tt-su] span{}}</style>${lignes}` : '';
   }
   // 5.577 : le BANDEAU de la carte — l'outil a été ouvert dans ce navigateur, le droit n'est pas donné, le mode n'est pas
   // « éteint » ⇒ « Autoriser VRM à lire… » (son toucher ouvre la page où Chrome demande). Rien d'autre.

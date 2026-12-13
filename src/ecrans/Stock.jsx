@@ -699,11 +699,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       try {
         const el = document.querySelector(`[data-case-num="${CSS.escape(flash)}"]`);
         if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          el.scrollIntoView({ behavior: 'auto', block: 'center' });
           // (16 nov., stock-mieux) Un meuble qui défile de côté : la case est centrée DANS son meuble (jamais sous le
           // fondu du bord). Seul le meuble défile de côté — `inline` de scrollIntoView poussait aussi la page.
           const d = el.closest('.vrm-s2d-defile');
-          if (d && d.scrollWidth > d.clientWidth + 2) { const a = d.getBoundingClientRect(), q = el.getBoundingClientRect(); d.scrollTo({ left: d.scrollLeft + (q.left + q.width / 2) - (a.left + a.width / 2), behavior: 'smooth' }); }
+          if (d && d.scrollWidth > d.clientWidth + 2) { const a = d.getBoundingClientRect(), q = el.getBoundingClientRect(); d.scrollTo({ left: d.scrollLeft + (q.left + q.width / 2) - (a.left + a.width / 2), behavior: 'auto' }); }
         }
       } catch (_) {}
     }));
@@ -1892,7 +1892,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       ecartes: nEcartes > 0 ? <div data-stock-ecartes={nEcartes} className="sr-note">{nEcartes} {nEcartes > 1 ? motsStock.noms : motsStock.nom} d'un compte retiré ou masqué {nEcartes > 1 ? 'ne sont' : "n'est"} pas montré{motsStock.e}{nEcartes > 1 ? 's' : ''} ici.</div> : null },
   } : null;
   if (designV2) return <StockV2 s={sV2}/>;
-  const allerA = (sel) => { setAFaireOuvert(false); setTimeout(() => { try { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.setAttribute('data-ms-vise', '1'); setTimeout(() => el.removeAttribute('data-ms-vise'), 1600); } } catch (_) {} }, 60); };
+  const allerA = (sel) => { setAFaireOuvert(false); setTimeout(() => { try { const el = document.querySelector(sel); if (el) { el.scrollIntoView({ behavior: 'auto', block: 'center' }); el.setAttribute('data-ms-vise', '1'); setTimeout(() => el.removeAttribute('data-ms-vise'), 1600); } } catch (_) {} }, 60); };
   return (<>
     {/* (6 nov.) Pour le conseil « Ton premier inventaire » : les N° des annonces actuelles (lus seulement). */}
     <ChiffreInventaire numeros={aa ? aa.articles.filter((a) => a.cle).length : (lecture === undefined ? undefined : null)}/>
@@ -1972,7 +1972,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           </p>
           {parM.length > 1 && <nav className="vrm-etag-onglets" aria-label={tr('ms.stock.meubles')} data-meubles-onglets="">
             {parM.map(({ m, f, T }) => <button key={m.id} type="button" className="vrm-etag-onglet" data-meuble-onglet={m.id} aria-current={meubleVu === String(m.id) ? 'true' : undefined}
-              onClick={() => { setMeubleVu(String(m.id)); try { const el = document.querySelector(`section[data-meuble="${CSS.escape(String(m.id))}"]`); if (el) el.scrollIntoView({ behavior: reduitMouvement() ? 'auto' : 'smooth', block: 'start' }); } catch (_) {} }}>
+              onClick={() => { setMeubleVu(String(m.id)); try { const el = document.querySelector(`section[data-meuble="${CSS.escape(String(m.id))}"]`); if (el) el.scrollIntoView({ behavior: reduitMouvement() ? 'auto' : 'auto', block: 'start' }); } catch (_) {} }}>
               <span className="vrm-etag-onglet-nom">{m.name}</span><span className="vrm-etag-onglet-n">{f}/{T}</span></button>)}
           </nav>}
           <div className="vrm-etag-barre-bas">
@@ -2167,7 +2167,7 @@ function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,e
   useEffect(()=>{
     if(garageSearch.trim()&&highlightRef.current){
       setTimeout(()=>{
-        try{ highlightRef.current.scrollIntoView({behavior:'smooth',block:'center',inline:'center'}); }catch(e){}
+        try{ highlightRef.current.scrollIntoView({behavior:'auto',block:'center',inline:'center'}); }catch(e){}
       },100);
     }
   },[garageSearch]);
@@ -2826,7 +2826,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
           <button key={id} type="button" onClick={()=>setFilter(id)}
             style={{padding:'7px 14px',borderRadius:12,border:`1px solid ${filter===id?C.accent:C.border}`,
               background:filter===id?C.accent:'transparent',color:filter===id?'#fff':C.muted,fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit',
-              boxShadow:filter===id?`0 2px 8px ${C.accent}44`:'none',transition:'all .18s ease'}}>
+              boxShadow:filter===id?`0 2px 8px ${C.accent}44`:'none',}}>
             {label} <span style={{opacity:0.7}}>({counts[id]})</span>
           </button>
         ))}

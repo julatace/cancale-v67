@@ -4,6 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
+    /* (13 déc., plus aucune animation — décision de Julien) le filet : rien ne bouge */
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     /* 5.415 (21 nov.) — LA FENÊTRE DE CONNEXION « VRM NATIF » (docs/design/NATIF.md) :
        fond gris très clair, UN groupe blanc arrondi (rayon 12), rangées de 44 px au moins,
        une phrase d'état, UN bouton plein bleu (#0F6B4C), les autres gestes en texte bleu.
@@ -74,7 +76,7 @@
     #details-diag > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--n-encre-2); font-size: 13px; }
     #parcours-favoris { padding: 12px 16px; border-radius: 12px; background: var(--n-carte); }
     #parcours-favoris button { display: block; width: 100%; min-height: 44px; margin-top: 8px; border: 0; border-radius: 12px; background: var(--n-teinte); color: var(--n-accent); font-weight: 600; }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) { * {  } }
     /* La carte du logo (`?mode=carte`) et la liste des comptes (`&vue=etat`) chargent vrm-badge.js
        dans cette page : fond transparent, hauteur du contenu (comme avant). */
     body.carte { width: auto; margin: 0; padding: 3px; min-height: 0; background: transparent; }
@@ -117,8 +119,8 @@
     #mdpForm { margin-top: 0; }
     #mdpForm .plein { margin-top: 14px; }
     .plein[aria-busy="true"] { opacity: 1; display: flex; align-items: center; justify-content: center; gap: 10px; }
-    .plein[aria-busy="true"]::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: vrm-tourne .8s linear infinite; }
-    @keyframes vrm-tourne { to { transform: rotate(360deg); } }
+    .plein[aria-busy="true"]::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;  }
+    
     #mdpForm .err { margin: 8px 0 0; text-align: center; color: var(--n-encre); font-weight: 500; }
     .sep { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; color: var(--n-encre-2); font-size: 13px; line-height: 18px; }
     .sep::before, .sep::after { content: ""; flex: 1; height: 1px; background: var(--n-trait); }
@@ -156,18 +158,18 @@
     .cx-autre { margin: 26px 0 0; }
     .cx-autre > summary { list-style: none; display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--n-encre); cursor: pointer; border-radius: 22px; }
     .cx-autre > summary::-webkit-details-marker { display: none; }
-    .cx-autre > summary::after { content: ""; width: 7px; height: 7px; margin-left: 10px; border-right: 2px solid var(--n-encre-2); border-bottom: 2px solid var(--n-encre-2); transform: rotate(45deg) translateY(-2px); transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+    .cx-autre > summary::after { content: ""; width: 7px; height: 7px; margin-left: 10px; border-right: 2px solid var(--n-encre-2); border-bottom: 2px solid var(--n-encre-2); transform: rotate(45deg) translateY(-2px);  }
     .cx-autre[open] > summary::after { transform: rotate(225deg) translateY(-2px); }
     .cx-autre[open] > #mdpForm { margin-top: 8px; }
-    .cx-rond { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--n-carte-2); border-top-color: var(--n-encre); animation: vrm-tourne .9s linear infinite; }
+    .cx-rond { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--n-carte-2); border-top-color: var(--n-encre);  }
     .cx-ok { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 0 22px; text-align: center; }
     .cx-ok b { font-size: 20px; font-weight: 700; color: var(--n-encre); }
     .cx-ok small { font-size: 14px; color: var(--n-encre-2); }
-    .cx-coche { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--n-plein); color: var(--n-sur-plein); animation: cx-pose 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-    @keyframes cx-pose { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
+    .cx-coche { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--n-plein); color: var(--n-sur-plein); transform: none; opacity: 1; }
+    
     #accueilBox { margin: 4px 0 22px; }
     #vrmBtn.lien { display: block; width: 100%; min-height: 44px; margin-top: 8px; font-size: 15px; font-weight: 600; text-align: center; }
-    @media (prefers-reduced-motion: reduce) { .cx-coche { animation: cx-fondu 200ms ease both; } .cx-rond { animation-duration: 2.4s; } @keyframes cx-fondu { from { opacity: 0; } } }
+    @media (prefers-reduced-motion: reduce) { .cx-coche {  } .cx-rond {  }  }
   </style>
 </head>
 <body data-connexion="decide">

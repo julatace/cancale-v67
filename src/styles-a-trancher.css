@@ -82,7 +82,7 @@
   border: 0 !important; border-radius: 999px !important; box-shadow: none !important; cursor: pointer;
   font: 650 16px/1.1 var(--vrm-police, system-ui, sans-serif) !important; letter-spacing: -.01em !important;
   background: var(--at-fond-tuile) !important; color: var(--at-encre) !important;
-  transition: transform 140ms cubic-bezier(.23,1,.32,1), filter 140ms ease; -webkit-tap-highlight-color: transparent;
+   -webkit-tap-highlight-color: transparent;
 }
 :root:root body .vrm-at button.vrm-at-b:active { transform: scale(.97); }
 /* L'ambre reste RARE (§7) : le mot du geste en ambre sur un fond neutre ; seul « Oui »

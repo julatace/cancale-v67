@@ -14,9 +14,9 @@
 .vfp-compteur { background: var(--n-encre, #16181d); color: var(--n-sur-plein, #fff); }
 .vfp-rebours { font-size: 14px; letter-spacing: .2px; }
 .vfp-pilule-ambre, .vfp-raison { background: var(--n-ambre-fond, rgba(127,127,127,.12)); color: var(--n-ambre, inherit); box-shadow: inset 0 0 0 1px var(--n-ambre-bord, transparent); }
-.vfp-roue { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: vfp-tour .8s linear infinite; }
-@keyframes vfp-tour { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .vfp-roue { animation: none; } }
+.vfp-roue { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;  }
+
+@media (prefers-reduced-motion: reduce) { .vfp-roue {  } }
 .vfp-gestes { display: flex; flex-direction: column; gap: 6px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); padding: 8px 0 0; }
 .vfp-gestes > .vfp-raison { align-self: flex-start; margin: 0 14px; }
 /* (7 déc., revue n° 53) Un geste REFUSÉ au moment du toucher : la raison et le geste, sous les boutons, sans couleur (le texte suffit). */

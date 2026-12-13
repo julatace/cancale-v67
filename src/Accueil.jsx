@@ -221,7 +221,7 @@ export default function Accueil({ onEntrer }) {
     return () => { try { io && io.disconnect(); } catch (_) {} };
   }, [moins]);
 
-  const vers = (id) => (e) => { const el = document.getElementById(id); if (!el) return; e.preventDefault(); el.scrollIntoView({ behavior: moins ? 'auto' : 'smooth', block: 'start' }); };
+  const vers = (id) => (e) => { const el = document.getElementById(id); if (!el) return; e.preventDefault(); el.scrollIntoView({ behavior: moins ? 'auto' : 'auto', block: 'start' }); };
   // L'app ne se télécharge que quand on montre l'intention d'entrer.
   const prepare = () => { try { import('./App.jsx'); } catch (_) {} };
   // De vrais liens (`/?inscription`, `/?connexion`, avec la suite de l'adresse) : ils marchent
@@ -259,7 +259,7 @@ export default function Accueil({ onEntrer }) {
       <div className="av-sentinelle" ref={sentinelle} />
       <header className={`av-nav${defile ? ' defile' : ''}`}>
         <div className="av-in">
-          <a className="av-marque" href="/" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: moins ? 'auto' : 'smooth' }); }} aria-label={tr('accueil.hautDePage')}>
+          <a className="av-marque" href="/" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: moins ? 'auto' : 'auto' }); }} aria-label={tr('accueil.hautDePage')}>
             <img className="vrm-brand-asset" src="/vrm-icon-v5-96.png" alt="" width="28" height="28" />
             <b>VRM</b>
           </a>

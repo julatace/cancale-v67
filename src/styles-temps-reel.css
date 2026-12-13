@@ -7,10 +7,10 @@
   background: var(--d-carte, var(--vrm-card, #fff)); color: var(--d-gris, var(--vrm-muted));
   box-shadow: var(--d-ombre-flottant, 0 1px 2px rgba(0,0,0,.08), 0 4px 14px rgba(0,0,0,.10));
   font-size: var(--d-t-12, 12px); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
-  animation: vrm-neuf-entre .22s ease-out both; }
+  opacity: 1; transform: none; }
 .vrm-neuf-point { width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto; background: var(--d-gris, var(--vrm-muted)); }
-@keyframes vrm-neuf-entre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .vrm-neuf { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { .vrm-neuf {  } }
 /* Téléphone : au-dessus de la barre du bas (en haut, elle couvrait les boutons de la coque). */
 @media (max-width: 760px) {
   .vrm-neuf-hote { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 74px); height: auto; }
@@ -22,10 +22,10 @@ html[data-tete-lu] .vrm-neuf-hote { display: none !important; }   /* posé par s
    tourne pendant les relectures, s'efface. Mouvement réduit : immobile. Aucune couleur d'accent. */
 .vrm-tirer { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 58px); z-index: 950; width: 30px; height: 30px;
   display: grid; place-items: center; border-radius: 50%; background: var(--n-v3-surface, var(--n-carte, #17171A));
-  opacity: 0; transform: translate(-50%, 0); pointer-events: none; transition: opacity .15s ease; }
+  opacity: 0; transform: translate(-50%, 0); pointer-events: none;  }
 .vrm-tirer-anneau { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--n-v3-gris, #8E8E95); border-top-color: transparent; box-sizing: border-box; }
-.vrm-tirer[data-tirer="actualise"] .vrm-tirer-anneau { animation: vrm-tirer-tourne .8s linear infinite; }
+.vrm-tirer[data-tirer="actualise"] .vrm-tirer-anneau {  }
 .vrm-tirer-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@keyframes vrm-tirer-tourne { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .vrm-tirer, .vrm-tirer-anneau { transition: none; animation: none !important; } }
+
+@media (prefers-reduced-motion: reduce) { .vrm-tirer, .vrm-tirer-anneau {   } }
 @media (min-width: 760px) { .vrm-tirer { display: none; } }

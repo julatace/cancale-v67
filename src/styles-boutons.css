@@ -54,7 +54,7 @@
   font-family: inherit !important; font-size: 13px; font-weight: 600 !important; line-height: 1.2;
   letter-spacing: -.005em; text-decoration: none !important; text-align: center;
   cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap;
-  transition: background-color .12s ease, color .12s ease, opacity .12s ease, transform .1s ease;
+  
 }
 .vrm-b > svg,
 .vrm-app-shell .vrm-main .vrm-b > svg { width: 18px; height: 18px; flex-shrink: 0; }
@@ -202,11 +202,11 @@
 .vrm-avancement-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; font-size: 15px; color: var(--vrm-ink, #38383A); }
 .vrm-avancement-compte { font-size: 13px; color: var(--vrm-muted, #636366); font-variant-numeric: tabular-nums; }
 .vrm-avancement-barre { height: 8px; border-radius: 99px; background: var(--vrm-b-teinte-f); overflow: hidden; }
-.vrm-avancement-barre > span { display: block; height: 100%; border-radius: 99px; background: var(--vrm-accent, #16181D); transition: width .4s cubic-bezier(.23, 1, .32, 1); }
+.vrm-avancement-barre > span { display: block; height: 100%; border-radius: 99px; background: var(--vrm-accent, #16181D);  }
 .vrm-avancement-phrase { font-size: 13px; color: var(--vrm-ink, #38383A); line-height: 1.45; }
 .vrm-avancement-erreur { font-size: 13px; color: var(--n-ambre); line-height: 1.45; }
 :root[data-theme="dark"] .vrm-avancement-erreur { color: var(--n-ambre); }
-@media (prefers-reduced-motion: reduce) { .vrm-avancement-barre > span { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-avancement-barre > span {  } }
 
 /* ── Achats (30 oct.) : « J'ai retiré » à la forme secondaire ────────────────
    Le bouton garde sa place (grille de la carte, styles-captures.css) ; seul son

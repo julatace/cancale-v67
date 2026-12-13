@@ -142,7 +142,7 @@ export default function Bienvenue({ prenom = '', dark = false, onTheme, onTermin
             <h2 id="vrm-bienvenue-titre">{slide.titre}</h2>
             <div className="vrm-bienvenue-demo" aria-hidden="true">
               <span className="vrm-bienvenue-exemple">exemple</span>
-              {slide.lignes.map(([a, b], i) => <div key={a} style={{ animationDelay: `${120 + i * 110}ms` }}><span>{a}</span><b>{b}</b></div>)}
+              {slide.lignes.map(([a, b], i) => <div key={a} style={{ }}><span>{a}</span><b>{b}</b></div>)}
             </div>
             <p className="vrm-bienvenue-texte" data-bienvenue-texte>{slide.texte}</p>
             <div className="vrm-bienvenue-gestes">

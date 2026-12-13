@@ -43,7 +43,7 @@ html body .rg2-feuille button.rg2-seg {
 /* La grille : TOUTES les photos ; sur la tuile seulement la photo, son rang (ou « Couverture ») et la case ronde. */
 .rg2-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; -webkit-user-select: none; user-select: none; }
 @media (min-width: 600px) { .rg2-grille { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; } }
-.rg2-tuile { position: relative; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: var(--n-carte-2, #F1F1EF); transition: transform 160ms ease-out, box-shadow 160ms ease-out; }
+.rg2-tuile { position: relative; aspect-ratio: 1 / 1; border-radius: 12px; overflow: hidden; background: var(--n-carte-2, #F1F1EF);  }
 .rg2-tuile[data-rg-tenue] { transform: scale(.94); opacity: .7; }
 .rg2-tuile[data-rg-cible] { box-shadow: 0 0 0 3px var(--n-accent, #16181D); }
 html body .rg2-feuille button.rg2-tuile-b {
@@ -51,7 +51,7 @@ html body .rg2-feuille button.rg2-tuile-b {
   -webkit-touch-callout: none; touch-action: manipulation;
 }
 .rg2-tuile-b:focus-visible { outline: 3px solid var(--n-accent, #16181D); outline-offset: -3px; border-radius: 12px; }
-.rg2-tuile-b img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; transition: opacity 160ms ease; }
+.rg2-tuile-b img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none;  }
 .rg2-tuile-b[aria-pressed="false"] img { opacity: .35; filter: grayscale(1) !important; }
 .rg2-rang {
   position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); box-sizing: border-box; padding: 2px 7px; border-radius: 999px;
@@ -73,7 +73,7 @@ html body .rg2-feuille button.rg2-tuile-b {
 .rg2-feuille .rg2-repli > summary::-webkit-details-marker { display: none; }
 .rg2-feuille .rg2-repli > summary > span:first-child { flex: 1; }
 .rg2-repli-etat { font: var(--n-t-second, 400 13px/1.4 system-ui); color: var(--n-encre-2, #5F636A); }
-.rg2-repli > summary > svg { color: var(--n-encre-3, #8E9197); transition: transform 160ms ease-out; }
+.rg2-repli > summary > svg { color: var(--n-encre-3, #8E9197);  }
 .rg2-repli[open] > summary > svg { transform: rotate(90deg); }
 .rg2-repli[open] { padding-bottom: 14px; }
 .rg2-repli[open] > :not(summary) + :not(summary) { margin-top: 12px; }
@@ -149,28 +149,28 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 .rg2-feuille .rgm-prep-texte { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .rg2-feuille .rgm-prep-compte { font: 700 17px/1.2 system-ui; font-variant-numeric: tabular-nums; color: var(--n-encre, #16181D); }
 .rg2-feuille .rgm-anneau-fond { fill: none; stroke: var(--n-trait, #E4E4E7); stroke-width: 4; }
-.rg2-feuille .rgm-anneau-plein { fill: none; stroke: var(--n-plein, #16181D); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 320ms cubic-bezier(.2,.8,.2,1); }
+.rg2-feuille .rgm-anneau-plein { fill: none; stroke: var(--n-plein, #16181D); stroke-width: 4; stroke-linecap: round;  }
 .rg2-feuille .rgm-prep[data-rgm-prep="pret"] .rgm-anneau-plein { stroke: var(--n-vert, #0F6B4C); }
 .rg2-feuille .rgm-prep-grille { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
-.rg2-feuille .rgm-tuile { position: relative; display: grid; gap: 4px; animation: rgm-entre 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 30ms); }
+.rg2-feuille .rgm-tuile { position: relative; display: grid; gap: 4px; opacity: 1; transform: none;  }
 .rg2-feuille .rgm-tuile-img { position: relative; display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--n-fond, #F1F3F6); }
-.rg2-feuille .rgm-tuile-apres { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: rgm-fondu 420ms ease-out both; }
+.rg2-feuille .rgm-tuile-apres { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 1; }
 .rg2-feuille .rgm-tuile[data-rgm-tuile="attente"] .rgm-tuile-img { opacity: .45; }
 .rg2-feuille .rgm-tuile[data-rgm-tuile="reglage"] .rgm-tuile-img,
 .rg2-feuille .rgm-tuile[data-rgm-tuile="filigrane"] .rgm-tuile-img,
-.rg2-feuille .rgm-tuile[data-rgm-tuile="verification"] .rgm-tuile-img { animation: rgm-souffle 1.1s ease-in-out infinite; }
+.rg2-feuille .rgm-tuile[data-rgm-tuile="verification"] .rgm-tuile-img {  }
 .rg2-feuille .rgm-tuile-etat { display: inline-flex; align-items: center; gap: 4px; min-width: 0; font: 600 12px/1.2 system-ui; color: var(--n-gris, #6B6F76); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rg2-feuille .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-etat, .rg2-feuille .rgm-tuile[data-rgm-tuile="pret"] .rgm-tuile-etat { color: var(--n-vert, #0F6B4C); }
 .rg2-feuille .rgm-tuile[data-rgm-tuile="echec"] .rgm-tuile-etat, .rg2-feuille .rgm-tuile[data-rgm-tuile="rate"] .rgm-tuile-etat { color: var(--n-encre, #16181D); }
 .rg2-feuille .rgm-tuile-retirer { min-height: 36px; border: .5px solid var(--n-trait, #E4E4E7); border-radius: 8px; background: transparent; color: var(--n-encre, #16181D); font: 600 13px/1 system-ui; touch-action: manipulation; }
 .rg2-feuille .rgm-recap { font-weight: 600; }
 .rg2-feuille .rgm-recap-ko { display: grid; gap: 8px; }
-@keyframes rgm-entre { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes rgm-fondu { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rgm-souffle { 0%, 100% { opacity: 1; } 50% { opacity: .7; } }
+
+
+
 @media (prefers-reduced-motion: reduce) {
-  .rg2-feuille .rgm-tuile, .rg2-feuille .rgm-tuile-apres, .rg2-feuille .rgm-tuile-img { animation: none !important; }
-  .rg2-feuille .rgm-anneau-plein { transition: none; }
+  .rg2-feuille .rgm-tuile, .rg2-feuille .rgm-tuile-apres, .rg2-feuille .rgm-tuile-img {  }
+  .rg2-feuille .rgm-anneau-plein {  }
 }
 /* (1er déc.) « Retour » et « Passer » côte à côte ne se touchent plus (vu sur la capture 390 de l'étape Supprimer). */
 .rg2-feuille .rg2-pied > :not(:last-child) + :not(:last-child) { margin-left: 6px; }

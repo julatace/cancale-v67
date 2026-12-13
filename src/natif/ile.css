@@ -25,19 +25,19 @@
     background: var(--ile-fond); color: var(--ile-encre); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
     box-shadow: 0 0 0 .5px color-mix(in srgb, var(--ile-encre) 5%, transparent);
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
-    transition: width .44s var(--n-ile-doux) .1s, height .44s var(--n-ile-doux) .1s, border-radius .44s var(--n-ile-doux) .1s, box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux);
-    animation: n-ile-nait .16s ease-out both; }
-  @keyframes n-ile-nait { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+    
+    opacity: 1; transform: none; }
+  
   .n-ile[data-n-ile-phase="ouvert"] { width: var(--n-ile-l); height: var(--n-ile-h); border-radius: var(--n-ile-r);
     box-shadow: 0 14px 34px -10px var(--ile-ombre), 0 0 0 .5px color-mix(in srgb, var(--ile-encre) 7%, transparent);
-    transition: width var(--n-ile-rd) var(--n-ile-ressort), height var(--n-ile-rd) var(--n-ile-ressort), border-radius .45s var(--n-ile-doux), box-shadow .4s, opacity .18s linear, transform .35s var(--n-ile-doux); }
+     }
   .n-ile[data-n-ile-phase="parti"] { opacity: 0; transform: scale(.85); }
-  .n-ile[data-n-ile-glisse] { transition: none; }
+  .n-ile[data-n-ile-glisse] {  }
   /* Le contenu est posé à SA taille finale dès le départ (centré) : la pilule le découvre en s'ouvrant. */
   .n-ile-contenu { position: absolute; top: 0; left: 50%; width: var(--n-ile-l, 300px); margin-left: calc(var(--n-ile-l, 300px) / -2); box-sizing: border-box;
     display: flex; flex-direction: column; padding: 12px 18px 12px 12px; max-width: calc(100vw - 24px);
-    opacity: 0; transform: scale(.9); filter: blur(3px); transition: opacity .12s, transform .2s, filter .12s; }
-  .n-ile[data-n-ile-phase="ouvert"] .n-ile-contenu { opacity: 1; transform: none; filter: none; transition: opacity .28s .17s, transform .45s var(--n-ile-doux) .14s, filter .3s .17s; }
+    opacity: 0; transform: scale(.9); filter: blur(3px);  }
+  .n-ile[data-n-ile-phase="ouvert"] .n-ile-contenu { opacity: 1; transform: none; filter: none;  }
   .n-ile-toucher { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; cursor: pointer; border-radius: 22px; }
   .n-ile-toucher:focus-visible { outline: 2px solid var(--ile-encre); outline-offset: 3px; }
   .n-ile-rond { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--ile-rond); color: var(--ile-encre); }
@@ -74,13 +74,13 @@
   /* Le fil : vrai = en cours (un reflet qui passe), un nombre = la part faite. Transform seulement. */
   .n-ile-progres { display: block; position: relative; height: 2px; margin: 7px 0 0 38px; border-radius: 1px; overflow: hidden; background: color-mix(in srgb, var(--ile-encre) 16%, transparent); }
   .n-ile:not([data-n-ile-compact]) .n-ile-progres { margin-left: 52px; }
-  .n-ile-progres-i { position: absolute; inset: 0; border-radius: 1px; background: color-mix(in srgb, var(--ile-encre) 78%, transparent); transform-origin: 0 50%; transition: transform .38s var(--n-ile-doux); }
-  .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { right: auto; width: 34%; animation: n-ile-fil 1.25s cubic-bezier(.45, 0, .25, 1) infinite; }
-  @keyframes n-ile-fil { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+  .n-ile-progres-i { position: absolute; inset: 0; border-radius: 1px; background: color-mix(in srgb, var(--ile-encre) 78%, transparent); transform-origin: 0 50%;  }
+  .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { right: auto; width: 34%;  }
+  
   /* Deux photos côte à côte (deux articles qu'on relie) ; `fusion` : la 2e glisse sur la 1re, une seule reste (pop léger). */
   .n-ile-duo { flex: none; position: relative; width: 62px; height: 40px; }
   .n-ile-duo-a, .n-ile-duo-b { position: absolute; top: 0; left: 0; width: 40px; height: 40px; border-radius: 50%;
-    transition: transform var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), opacity .22s linear .12s; }
+     }
   .n-ile-duo-b { transform: translateX(22px); box-shadow: 0 0 0 2px var(--ile-fond); }
   .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px) scale(1.06); }
   .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px) scale(1.06); opacity: 0; }
@@ -92,8 +92,8 @@
      un lien souligné de 44 px, jamais un aplat). Les deux photos d'un groupe se chevauchent (le duo). */
   .n-ile[data-n-ile-groupe][data-n-ile-phase="ouvert"], .n-ile[data-n-ile-deplie][data-n-ile-phase="ouvert"] { transition: width var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)), height var(--n-ile-vd, .38s) var(--n-ile-vif, cubic-bezier(.2, 1.15, .4, 1)),
     border-radius .3s var(--n-ile-doux), box-shadow .3s, opacity .18s linear, transform .3s var(--n-ile-doux); }
-  .n-ile-detail { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; animation: n-ile-detail .26s var(--n-ile-doux) both; }
-  @keyframes n-ile-detail { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .n-ile-detail { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; opacity: 1; transform: none; }
+  
   .n-ile-ligne { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 0; border-top: .5px solid color-mix(in srgb, var(--ile-encre) 12%, transparent); }
   .n-ile-ligne-toucher { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; border-radius: 14px; min-width: 0; }
   .n-ile-ligne-toucher:focus-visible { outline: 2px solid var(--ile-encre); outline-offset: 2px; }
@@ -112,21 +112,21 @@
   .n-ile-ligne-gestes[data-n-ile-gestes="rangee"] { grid-column: 1 / -1; padding-left: 42px; margin-top: -4px; }
   .n-ile-raison { flex: 1 1 100%; min-width: 0; padding: 0 4px 6px; font-size: 12px; line-height: 15px; color: color-mix(in srgb, var(--ile-encre) 66%, transparent); }
   @media (prefers-reduced-motion: reduce) {
-    .n-ile-detail { animation: none; }
+    .n-ile-detail {  }
   }
   @media (prefers-reduced-motion: reduce) {
-    .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i { animation: none; width: 100%; opacity: .45; }
-    .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] { transition: opacity .2s linear; }
-    .n-ile-duo-a, .n-ile-duo-b, .n-ile-progres-i { transition: opacity .2s linear; }
+    .n-ile-progres[data-n-ile-progres="cours"] .n-ile-progres-i {  width: 100%; opacity: .45; }
+    .n-ile[data-n-ile-enplace][data-n-ile-phase="ouvert"] {  }
+    .n-ile-duo-a, .n-ile-duo-b, .n-ile-progres-i {  }
     .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-a { transform: translateX(11px); }
     .n-ile-duo[data-n-ile-fusion="1"] .n-ile-duo-b { transform: translateX(11px); opacity: 0; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .n-ile, .n-ile[data-n-ile-phase="ouvert"] { width: var(--n-ile-l); height: var(--n-ile-h); border-radius: var(--n-ile-r); animation: n-ile-fondu .2s linear both; transition: opacity .2s linear; transform: none !important; }
-    .n-ile .n-ile-contenu, .n-ile[data-n-ile-phase="ouvert"] .n-ile-contenu { opacity: 1; transform: none; filter: none; transition: none; }
+    .n-ile, .n-ile[data-n-ile-phase="ouvert"] { width: var(--n-ile-l); height: var(--n-ile-h); border-radius: var(--n-ile-r); opacity: 1;  transform: none !important; }
+    .n-ile .n-ile-contenu, .n-ile[data-n-ile-phase="ouvert"] .n-ile-contenu { opacity: 1; transform: none; filter: none;  }
     .n-ile[data-n-ile-phase="parti"] { opacity: 0; }
   }
-  @keyframes n-ile-fondu { from { opacity: 0; } to { opacity: 1; } }
+  
   /* (12 déc., une-verite, gardé) Une petite île d'INFORMATION (rien à ouvrir : « Mis à jour à 14:02 ») ne prend jamais un toucher. */
   .n-ile[data-n-ile-compact][data-n-ile-ouvrir="0"] { pointer-events: none; }
   /* (revue du 12 déc., gardé) Une ligne par article dans un groupe, et une ligne pour le groupe replié : « … » au besoin. */

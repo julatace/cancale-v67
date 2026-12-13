@@ -105,7 +105,7 @@ export function BentoJournee({ tuiles, ordi = false, FermeAuRetour = null, avant
       // Au téléphone la grille se tasse : le panneau doit être en vue, sous la rangée tassée.
       if (!ordi && panneauRef.current && typeof panneauRef.current.getBoundingClientRect === 'function') {
         const r = panneauRef.current.getBoundingClientRect();
-        if (r.top < 0 || r.top > window.innerHeight * 0.6) { try { (racine.current || panneauRef.current).scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }
+        if (r.top < 0 || r.top > window.innerHeight * 0.6) { try { (racine.current || panneauRef.current).scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {} }
       }
     }, 30);
     const echap = (e) => { if (e.key === 'Escape') fermer(); };

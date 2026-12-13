@@ -316,7 +316,7 @@
 
 /* ── 10. LA PAIRE AU PREMIER PLAN (téléphone) : la rangée devient une carte, à sa place ── */
 :root:root:root:root:root body [data-espace="paires"] [data-sb-recul] > :is([data-sb-avant-cle]:not([data-sb-avant]), .vrm-ann-compte-tete) { opacity: .4 !important; }
-@keyframes sbp-monte { from { transform: translateY(8px) scale(.985); } to { transform: none; } }   /* (26 nov.) sans opacité */
+   /* (26 nov.) sans opacité */
 :root:root:root:root:root body [data-espace="paires"] [data-sb-avant-cle][data-sb-avant] > .vrm-ann-overview { display: contents !important; }
 :root:root:root:root:root body [data-espace="paires"] [data-sb-avant-cle][data-sb-avant] .vrm-fiche-numero {
   grid-column: 2 !important; grid-row: 1 !important; position: static !important; inset: auto !important; margin: 2px 52px 0 0 !important; padding: 0 !important; pointer-events: auto !important;
@@ -386,7 +386,7 @@
 @media (min-width: 768px) {
   :root:root:root:root:root body[data-vrm-d14]:not(._) .vrm-main:is([data-ecran="annonces"], [data-ecran="garage"], [data-ecran="inventory"]) { padding-right: calc(min(460px, 42vw) + 24px) !important; }
 }
-@keyframes sbp-plan { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+
 
 
 /* ── 15. LE STOCK (src/ecrans/Stock.jsx) et L'INVENTAIRE : la même matière que les Annonces ── */
@@ -453,7 +453,7 @@
 }
 :root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-s2d-vig { grid-column: 2 !important; grid-row: 1 / 3 !important; width: 44px !important; height: 44px !important; border-radius: 11px !important; overflow: hidden !important; background: var(--sbp-socle) !important; box-shadow: var(--sbp-om-pose) !important; }
 :root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-s2d-vig > * { width: 44px !important; height: 44px !important; border-radius: 11px !important; }
-:root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-s2d-vig img { animation: none !important; }
+:root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-s2d-vig img {  }
 :root:root:root:root:root body .vrm-main[data-ecran="garage"] .vrm-ms-rangee .vrm-ms-titre {
   grid-column: 3 !important; grid-row: 1 !important; align-self: end !important; font: 600 15px/20px var(--sbp-texte) !important; color: var(--sbp-encre) !important;
   white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; min-width: 0 !important; letter-spacing: -.008em !important;
@@ -544,7 +544,7 @@
 :root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees .vrm-ui-ligne-photo {
   width: 44px !important; height: 44px !important; border-radius: 11px !important; overflow: hidden !important; background: var(--sbp-socle) !important; box-shadow: var(--sbp-om-pose) !important; display: grid !important; place-items: center !important; color: var(--sbp-encre2) !important;
 }
-:root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees .vrm-ui-ligne-photo img { width: 100% !important; height: 100% !important; object-fit: cover !important; animation: none !important; }
+:root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees .vrm-ui-ligne-photo img { width: 100% !important; height: 100% !important; object-fit: cover !important;  }
 /* (15 nov., rouges-connus) Vestiaire : la photo ENTIÈRE, jamais recadrée (Julien, 2 nov. : « c'est beaucoup zoomé sur
    le produit » ; refonte du 14 nov. : « rangées denses (photo entière sur blanc) »). La règle ci-dessus la recadrait. */
 :root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees .vrm-ui-ligne-photo.vrm-pf-photo-vc img { object-fit: contain !important; }
@@ -616,7 +616,7 @@
 /* ── 14. Mouvement et transparence réduits ───────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   /* (26 nov.) Mouvement réduit : rien ne bouge (le fondu de remplacement passait sous AA). */
-  :root:root:root:root:root body [data-espace="paires"] [data-sb-avant-cle][data-sb-avant] { animation: none !important; }
+  :root:root:root:root:root body [data-espace="paires"] [data-sb-avant-cle][data-sb-avant] {  }
   :root:root:root:root:root body [data-espace="paires"] :is(.sb-touche, .sb-rond, .vrm-annbar-bouton):active { transform: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {

@@ -280,7 +280,7 @@ html .vrm-app-shell .vrm-main .vrm-sales-workbar > .vrm-rangee > button[aria-pre
 html .vrm-app-shell .vrm-main :is(.vrm-ann-search, .vrm-list-search) { border-radius: 12px !important; background: var(--vrm-surface) !important; }
 
 /* ── 9. RIEN NE FAIT SON ENTRÉE ──────────────────────────────────────────── */
-html .vrm-app-shell .vrm-stagger > * { animation: none !important; }
+html .vrm-app-shell .vrm-stagger > * {  }
 
 /* ── 10. LE SOMBRE : les mêmes marches, sans les teintes « bleu nuit » codées
    en dur par les couches d'avant (#1D1D1F, #2C2C2E, #38383A…) ─────────────── */

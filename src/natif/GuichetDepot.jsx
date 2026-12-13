@@ -79,7 +79,7 @@ export function GuichetDepot({ envois = [], depart = '', Icon, onFermer }) {
   React.useLayoutEffect(() => { const r = rail.current; if (r && i0) r.scrollLeft = i0 * r.clientWidth; }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const relire = () => { const r = rail.current; if (!r || !r.clientWidth) return; const k = Math.round(r.scrollLeft / r.clientWidth); if (k >= 0 && k < n) setIdx(k); };
   const aller = (k) => { const r = rail.current; if (!r || k < 0 || k >= n) return; setIdx(k);
-    try { r.scrollTo({ left: k * r.clientWidth, behavior: 'smooth' }); } catch (_) { r.scrollLeft = k * r.clientWidth; } };
+    try { r.scrollTo({ left: k * r.clientWidth, behavior: 'auto' }); } catch (_) { r.scrollLeft = k * r.clientWidth; } };
   const x0 = liste[idx] || {};
   const corps = (
     <div className="n-gc-voile" data-gd-voile="" data-noswipe="1">

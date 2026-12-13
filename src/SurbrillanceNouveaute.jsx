@@ -111,7 +111,7 @@ export default function SurbrillanceNouveaute({ tab }) {
         }
         if (!defile) {
           defile = true;
-          try { l[0].scrollIntoView({ block: 'center', inline: 'nearest', behavior: reduit() ? 'auto' : 'smooth' }); } catch (_) {}
+          try { l[0].scrollIntoView({ block: 'center', inline: 'nearest', behavior: reduit() ? 'auto' : 'auto' }); } catch (_) {}
         }
         trouve = true;
         const n = document.querySelectorAll(`[${ATTR}="${d.id}"]`).length;

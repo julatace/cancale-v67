@@ -73,7 +73,7 @@
   button.n-br-pas-bouton { cursor: pointer; border-radius: 12px; }
   button.n-br-pas-bouton:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-br-pas-rond { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 999px;
-    background: var(--n-gris-fond); color: var(--n-encre-2); box-shadow: inset 0 0 0 2px var(--n-gris-bord); transition: background-color 160ms ease-out; }
+    background: var(--n-gris-fond); color: var(--n-encre-2); box-shadow: inset 0 0 0 2px var(--n-gris-bord);  }
   .n-br-pas-rond[data-br-vue="fait"] { background: var(--n-vert); color: var(--n-carte); box-shadow: none; }
   .n-br-pas-rond[data-br-vue="ici"] { background: var(--n-carte); color: var(--n-encre); box-shadow: inset 0 0 0 3px var(--n-encre); }
   .n-br-pas-rond[data-br-vue="passu"] { background: var(--n-carte); color: var(--n-encre-2); box-shadow: inset 0 0 0 2px var(--n-bord-controle); }

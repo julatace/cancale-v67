@@ -45,10 +45,7 @@ function useDefile(cible, duree = 900) {
   const [v, setV] = React.useState(() => (moinsDeMouvement() || typeof cible !== 'number' ? cible : 0));
   React.useEffect(() => {
     if (typeof cible !== 'number' || moinsDeMouvement()) { setV(cible); return undefined; }
-    let raf = 0; const t0 = performance.now(); const de = 0;
-    const pas = (t) => { const k = Math.min(1, (t - t0) / duree); const e = 1 - Math.pow(1 - k, 3); setV(de + (cible - de) * e); if (k < 1) raf = requestAnimationFrame(pas); };
-    raf = requestAnimationFrame(pas);
-    return () => cancelAnimationFrame(raf);
+    setV(cible); return undefined;   // (13 déc., plus aucune animation) la valeur d'un coup
   }, [cible]); // eslint-disable-line react-hooks/exhaustive-deps
   return v;
 }

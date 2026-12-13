@@ -35,7 +35,7 @@ html body .vrm-rg-feuille button.vrm-rg-tuile {
   -webkit-tap-highlight-color: transparent;
 }
 html body .vrm-rg-feuille button.vrm-rg-tuile:focus-visible { outline: 2px solid var(--sb-diode, #16181D) !important; outline-offset: -2px; }
-.vrm-rg-feuille .vrm-rg-tuile img { width: 100%; height: 100%; object-fit: cover; transition: opacity var(--sb-e-retour, 160ms) ease; }
+.vrm-rg-feuille .vrm-rg-tuile img { width: 100%; height: 100%; object-fit: cover;  }
 .vrm-rg-feuille .vrm-rg-tuile[aria-pressed="false"] img { opacity: .32; filter: grayscale(1) !important; }
 .vrm-rg-feuille .vrm-rg-coche {
   position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center;

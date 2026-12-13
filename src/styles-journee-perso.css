@@ -24,7 +24,7 @@
 .vrm-jp-ligne {
   display: flex; align-items: center; gap: 6px; min-height: 60px;
   padding: 4px 8px 4px 2px; position: relative; background: var(--p-carte, #fff);
-  transition: background-color 160ms ease, box-shadow 160ms ease;
+  
 }
 .vrm-jp-ligne + .vrm-jp-ligne::before {
   content: ''; position: absolute; top: 0; left: 46px; right: 0; height: .5px; background: var(--p-filet, rgba(60,60,67,.14));
@@ -72,6 +72,6 @@
 .vrm-jv2-prochain .vrm-jp-urgent { color: var(--n-ambre); }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-jp-ligne { transition: none; }
+  .vrm-jp-ligne {  }
 }
 }

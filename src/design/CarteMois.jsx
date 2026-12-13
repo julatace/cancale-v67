@@ -281,7 +281,7 @@ export function CasesEnPages({ cases, children }) {
     const p = Math.max(0, Math.min(nPages - 1, Math.round(el.scrollLeft / pas(el))));
     if (p !== page) setPage(p);
   };
-  const aller = (p) => { const el = rail.current; if (!el) return; setPage(p); const x = p * pas(el); try { el.scrollTo({ left: x, behavior: 'smooth' }); } catch (_) { el.scrollLeft = x; } };
+  const aller = (p) => { const el = rail.current; if (!el) return; setPage(p); const x = p * pas(el); try { el.scrollTo({ left: x, behavior: 'auto' }); } catch (_) { el.scrollLeft = x; } };
   return (
     <>
       <div ref={rail} className={'vrm-fu-cases is-pages' + (nPages > 1 ? ' a-pages' : '')} data-fu-pages={nPages} data-fu-n={n} data-noswipe="" onScroll={surDefile} style={{ '--n': n }}>

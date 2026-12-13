@@ -181,7 +181,7 @@ html body .vrm-app-shell .vrm-main .vrm-pied-lien:not(#_) {
   display: inline-flex !important; align-items: center; gap: 6px; min-height: 44px !important; padding: 0 2px !important; margin: 0;
   border: 0 !important; background: transparent !important; box-shadow: none !important; border-radius: 8px !important;
   color: var(--vrm-ink) !important; font: 600 15px/1.2 var(--vrm-police, inherit) !important; text-decoration: none !important;
-  cursor: pointer; -webkit-tap-highlight-color: transparent; transition: opacity 120ms ease-out;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; 
 }
 html body .vrm-pied-lien:active { opacity: .55; }
 @media (hover: hover) and (pointer: fine) { html body .vrm-pied-lien:hover { opacity: .7; } }
@@ -200,7 +200,7 @@ html body .vrm-qr-puce .vrm-icon-control { width: 36px; height: 36px; min-height
 }
 
 /* Une ligne de conversation répond au toucher tout de suite. */
-html body :is([data-messagerie], [data-messagerie-site]) .vrm-msg-list .vrm-inbox-row { transition: opacity 120ms ease-out; -webkit-tap-highlight-color: transparent; }
+html body :is([data-messagerie], [data-messagerie-site]) .vrm-msg-list .vrm-inbox-row {  -webkit-tap-highlight-color: transparent; }
 html body :is([data-messagerie], [data-messagerie-site]) .vrm-msg-list .vrm-inbox-row:active { opacity: .6; }
 
 /* ── MESSAGES · VESTIAIRE : les offres reçues (5 nov., chantier G) ───────

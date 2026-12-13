@@ -79,7 +79,7 @@
 .vrm-fp .vrm-parcours-historique summary { min-height: 44px; padding: 10px 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; font-size: var(--d-t-15, 15px); font-weight: 600; list-style: none; }
 .vrm-fp .vrm-parcours-historique summary::-webkit-details-marker { display: none; }
 /* Le repli d'iOS : un chevron (le glyphe) à droite, qui tourne à l'ouverture. */
-.vrm-fp .vrm-parcours-historique summary::after { content: '›'; margin-left: auto; flex: none; font-size: 20px; line-height: 1; color: var(--d-glyphe, #AEAEB2); transition: transform var(--d-m-court, 150ms) ease; }
+.vrm-fp .vrm-parcours-historique summary::after { content: '›'; margin-left: auto; flex: none; font-size: 20px; line-height: 1; color: var(--d-glyphe, #AEAEB2);  }
 .vrm-fp .vrm-parcours-historique[open] summary::after { transform: rotate(90deg); }
 .vrm-fp .vrm-parcours-historique p { font-size: var(--d-t-13, 13px); color: var(--d-gris, #6E6E73); }
 .vrm-fp .vrm-parcours-historique[open] { padding-bottom: 12px; }
@@ -100,9 +100,9 @@
 :root[data-theme="dark"] .vrm-fp { --fp-ombre-douce: var(--d-ombre-douce, none); }
 /* Ouverte DEPUIS une ligne : sous les feuilles de la liste (relier un achat, code en grand… z ≥ 1000) qu'un
    geste de la ligne ouvre par-dessus, au-dessus des barres de l'app (≤ 90). La loupe garde 9000. */
-.vrm-fp.is-depuis-ligne { z-index: 950; animation: vrm-fp-monte var(--d-m-ressort, 320ms) var(--d-ressort, cubic-bezier(.32,.72,0,1)) both; }
-@keyframes vrm-fp-monte { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .vrm-fp.is-depuis-ligne { animation: none; } }
+.vrm-fp.is-depuis-ligne { z-index: 950; transform: none; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { .vrm-fp.is-depuis-ligne {  } }
 /* La poignée (glisser pour fermer) : au doigt seulement. */
 
 /* L'en-tête compact : photo 72, N° 28/700, titre 17/600 (2 lignes), prix 22/700 à l'encre. */

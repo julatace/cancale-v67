@@ -36,7 +36,7 @@ export function BullesAide({ aides = [], onFini }) {
   React.useEffect(() => {
     if (!a) return undefined;
     const c = rectDe(a.cible);
-    if (c && (c.y < 72 || c.y + Math.min(c.h, 200) > window.innerHeight - 120)) { try { c.el.scrollIntoView({ block: 'center', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} }
+    if (c && (c.y < 72 || c.y + Math.min(c.h, 200) > window.innerHeight - 120)) { try { c.el.scrollIntoView({ block: 'center', behavior: mouvementReduit() ? 'auto' : 'auto' }); } catch (_) {} }
     let id = 0, vivant = true;
     const suivre = () => { if (!vivant) return; const n = rectDe(a.cible); setR((p) => (!n && !p) || (n && p && Math.abs(n.x - p.x) < .5 && Math.abs(n.y - p.y) < .5 && Math.abs(n.l - p.l) < .5 && Math.abs(n.h - p.h) < .5) ? p : n); setVw(window.innerWidth); id = requestAnimationFrame(suivre); };
     suivre();
@@ -159,7 +159,7 @@ export function AssistantPremierArticle({ appel, comptes = [], compte = 'princip
   const maj = (o) => setB((x) => ({ ...x, ...o }));
   const k = ETAPES.indexOf(etape);
   const manque = manqueEtape(b, etape);
-  const aller = (e) => { setSens(ETAPES.indexOf(e) >= k ? 1 : -1); setEtape(e); try { if (tete.current) tete.current.scrollIntoView({ block: 'start', behavior: mouvementReduit() ? 'auto' : 'smooth' }); } catch (_) {} };
+  const aller = (e) => { setSens(ETAPES.indexOf(e) >= k ? 1 : -1); setEtape(e); try { if (tete.current) tete.current.scrollIntoView({ block: 'start', behavior: mouvementReduit() ? 'auto' : 'auto' }); } catch (_) {} };
   const corps = (x) => ({ ...x, ...corpsCompte(refChoisi) });
 
   // ── Les photos : envoyées chez eBay une à une (l'URL d'eBay part avec l'annonce, jamais une photo d'ailleurs).

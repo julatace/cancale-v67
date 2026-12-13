@@ -2839,6 +2839,8 @@
     --vu-voile:rgb(0 0 0/.62);--vu-toast:#F2F2F7;--vu-toast-encre:#111114;
     --vu-chg:rgb(48 209 88/.16);--vu-chg-encre:#7FD39A;--vu-ambre-fond:rgb(255 179 64/.16);`;
   const CSS = `
+  /* (13 déc., plus aucune animation — décision de Julien) le filet : rien ne bouge dans les fenêtres de VRM */
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   :host, .vu-racine { ${JOUR} }
   @media (prefers-color-scheme: dark) { :host(:not([data-theme="clair"])), .vu-racine:not([data-theme="clair"]) { ${NUIT} } }
   :host([data-theme="sombre"]), .vu-racine[data-theme="sombre"] { ${NUIT} }
@@ -2855,8 +2857,8 @@
   .vu-btn { appearance: none; -webkit-appearance: none; margin: 0; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 44px; padding: 0 16px; border-radius: 14px; font: 600 15px/1.2 var(--vu-police); cursor: pointer; text-decoration: none; text-align: center;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none;
-    transition: transform var(--vu-e-retour), background-color 160ms ease, filter 160ms ease; }
-  .vu-btn:active:not(:disabled) { transform: scale(.97); transition: transform var(--vu-e-appui); }
+     }
+  .vu-btn:active:not(:disabled) { transform: scale(.97);  }
   .vu-btn:focus-visible, .vu-seg button:focus-visible, .vu-lien:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
   .vu-btn:disabled { opacity: .5; cursor: default; }
   .vu-plein { min-height: 50px; width: 100%; font-size: 16px; background: var(--vu-plein); color: var(--vu-plein-encre); box-shadow: 0 1px 2px rgb(0 0 0/.18), 0 10px 22px -12px rgb(12 29 48/.6); }
@@ -2869,10 +2871,10 @@
   .vu-segs { position: relative; display: flex; gap: 3px; height: 8px; margin: 4px 0; }
   .vu-segs i { flex: 1; min-width: 2px; border-radius: 999px; background: var(--n-carte-2, #202024); }
   .vu-segs i[data-s="fait"] { background: var(--n-encre, #F5F5F7); }
-  .vu-segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F5F5F7) 0 40%, var(--n-carte-2, #202024) 40%); background-size: 250% 100%; animation: vu-seg 1.4s linear infinite; }
-  @keyframes vu-seg { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  .vu-segs i[data-s="cours"] { background: linear-gradient(90deg, var(--n-encre, #F5F5F7) 0 40%, var(--n-carte-2, #202024) 40%); background-size: 250% 100%;  }
+  
   .vu-segs ~ .vu-barre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); margin: 0; }
-  @media (prefers-reduced-motion: reduce) { .vu-segs i[data-s="cours"] { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .vu-segs i[data-s="cours"] {  } }
   .vu-sec:active:not(:disabled) { background: var(--vu-teinte-appui); }
   .vu-coque > .vu-sec, .vu-sur-coque .vu-sec { background: var(--vu-teinte); color: var(--vu-sur); }
   /* 22 nov. (audit, banc « tout toucher ») : un lien court (« Aucun », 37 px) reste une cible de 44 px. */
@@ -2897,7 +2899,7 @@
   /* La progression : un trait fin. */
   .vu-barre { height: 4px; border-radius: 999px; background: var(--vu-socle); overflow: hidden; }
   .vu-sur-coque .vu-barre { background: var(--vu-teinte-appui); }
-  .vu-barre > i { display: block; height: 100%; border-radius: 999px; background: var(--vu-barre); transition: width .4s cubic-bezier(.32,.72,0,1); }
+  .vu-barre > i { display: block; height: 100%; border-radius: 999px; background: var(--vu-barre);  }
   .vu-sur-coque .vu-barre > i { background: var(--vu-sur); }
   /* Le point d'état : neutre quand tout va bien (§7), ambre pour un geste, creux pour une pause. */
   .vu-point { display: inline-block; width: 8px; height: 8px; border-radius: 999px; background: #7FD39A; flex: none; box-shadow: 0 0 0 3px rgb(127 211 154/.22); }
@@ -2920,7 +2922,7 @@
   .vu-trad { margin: 6px 0 0; padding: 2px 0 2px 10px; border-left: 2px solid var(--vu-filet); font: 400 14px/1.4 var(--vu-police); white-space: pre-wrap; overflow-wrap: anywhere; }
   .vu-trad small { display: block; margin-top: 3px; font-size: 12px; color: var(--vu-muet); }
   .vu-trad b { display: block; margin-bottom: 2px; font: 600 12px/1.3 var(--vu-police); color: var(--vu-muet); }
-  @media (prefers-reduced-motion: reduce) { .vu-btn, .vu-barre > i { transition: none; } .vu-btn:active:not(:disabled) { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .vu-btn, .vu-barre > i {  } .vu-btn:active:not(:disabled) { transform: none; } }
   /* 5.423 (\`modifavantapres\`) : la FRISE des étapes d'une modification d'annonce (une étape = une preuve) et la feuille
      AVANT | APRÈS (ce qui change en vert pastel, ce qui reste en gris, « — » quand VRM ne sait pas). */
   .vu-frise { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px;
@@ -2931,7 +2933,7 @@
   .vu-fr-i { width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; background: var(--n-neutre, var(--vu-teinte)); color: var(--n-encre-2, var(--vu-muet)); }
   .vu-fr-i svg { width: 17px; height: 17px; display: block; }
   .vu-frise [data-etat="faite"] .vu-fr-i { background: var(--vu-chg); color: var(--vu-chg-encre); }
-  .vu-frise [data-etat="encours"] .vu-fr-i { background: var(--n-carte, var(--vu-plaque)); color: var(--n-encre, var(--vu-encre)); box-shadow: 0 0 0 2px var(--vu-barre); animation: vu-fr-pouls 1.6s ease-in-out infinite; }
+  .vu-frise [data-etat="encours"] .vu-fr-i { background: var(--n-carte, var(--vu-plaque)); color: var(--n-encre, var(--vu-encre)); box-shadow: 0 0 0 2px var(--vu-barre);  }
   .vu-frise [data-etat="erreur"] .vu-fr-i { background: var(--vu-ambre-fond); color: var(--vu-ambre); box-shadow: 0 0 0 2px var(--vu-ambre-point); }
   .vu-fr-essai { margin: 6px 0 8px; font-size: 12.5px; line-height: 1.4; color: var(--vu-muet); }
   .vu-fr-essai[data-frise-essai="apprendre"] { color: var(--vu-ambre); font-weight: 600; }
@@ -2940,7 +2942,7 @@
   .vu-frise [data-etat="faite"] .vu-fr-t b, .vu-frise [data-etat="encours"] .vu-fr-t b { color: var(--n-encre, currentColor); }
   .vu-frise [data-etat="erreur"] .vu-fr-t { color: var(--vu-ambre); }
   .vu-fr-t small { display: block; font-size: 11px; font-weight: 500; }
-  @keyframes vu-fr-pouls { 0%, 100% { box-shadow: 0 0 0 2px var(--vu-barre); } 50% { box-shadow: 0 0 0 5px var(--vu-teinte); } }
+  
   .vu-aa, .vu-bl { max-width: 880px; }
   .vu-aa { display: grid; gap: 10px; font: 400 14px/1.35 var(--vu-police); color: var(--n-encre, var(--vu-encre)); }
   .vu-aa-tot { font: 650 15px/1.3 var(--vu-police); }
@@ -2980,7 +2982,7 @@
   .vu-bl-g { display: flex; flex-wrap: wrap; gap: 8px; }
   .vu-bl-g .vu-btn, .vu-bl-g .vu-lien { min-height: 44px; }
   .vu-bl-g a.vu-btn { width: auto; }
-  @media (prefers-reduced-motion: reduce) { .vu-frise [data-etat="encours"] .vu-fr-i { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .vu-frise [data-etat="encours"] .vu-fr-i {  } }
   /* ══ 5.427 — feuille commune « 2ᵉ jet » : la plaque N° fine (20 px, gris très clair, encre, plus de kraft
      ni d'œillet), le bouton à contour fin et rayon 8, le plein à l'encre compact sans halo, le secondaire blanc à contour,
      le segmenté léger. Présentation seule. ══ */
@@ -3122,12 +3124,14 @@
   // La même feuille pour un élément de PAGE (bandeaux et messages brefs de lbc.js, vc-depot.js,
   // ebay.js) : un seul <style id="vrm-ui-page"> dans le document, des sélecteurs à nous seuls.
   const CSS_PAGE = `
+  /* (13 déc., plus aucune animation) le filet, sur ce que VRM pose dans la page seulement (jamais sur la page du site) */
+  :is([id^="vrm"], [class^="vrm"], [class*=" vrm"], [data-vrm-ile]), :is([id^="vrm"], [class^="vrm"], [class*=" vrm"], [data-vrm-ile]) * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   [data-vrm-ui] { all: initial; }
   [data-vrm-ui] { ${SOMBRE_APP} --vu-police: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
   @media (prefers-color-scheme: light) { [data-vrm-ui] { ${CLAIR_APP} } }
   [data-vrm-ui="toast"] { position: fixed !important; left: 50% !important; bottom: 24px !important; transform: translateX(-50%) !important; z-index: 2147483646 !important;
     display: block; max-width: min(460px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 14px; background: var(--vu-toast); color: var(--vu-toast-encre);
-    font: 600 14px/1.4 var(--vu-police); box-shadow: 0 1px 2px rgb(0 0 0/.25), 0 16px 36px -12px rgb(0 0 0/.55); transition: opacity .2s ease; }
+    font: 600 14px/1.4 var(--vu-police); box-shadow: 0 1px 2px rgb(0 0 0/.25), 0 16px 36px -12px rgb(0 0 0/.55);  }
   [data-vrm-ui="bandeau"] { position: fixed !important; left: 16px !important; bottom: 16px !important; z-index: 2147483645 !important; display: block;
     width: max-content; max-width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 14px 16px; border-radius: 18px;
     background-color: var(--vu-coque-uni); background-image: var(--vu-coque); color: var(--vu-sur); border: 1px solid var(--vu-filet);
@@ -3148,7 +3152,7 @@
   [data-vrm-ui] button[style] { border: 0 !important; min-height: 44px !important; padding: 0 16px !important; border-radius: 14px !important; font: 600 14px/1.2 var(--vu-police) !important; }
   [data-vrm-ui] button[style]:first-of-type { background: var(--vu-plein) !important; color: var(--vu-plein-encre) !important; }
   [data-vrm-ui] button[style] ~ button[style] { background: var(--vu-teinte) !important; color: var(--vu-sur) !important; }
-  @media (prefers-reduced-motion: reduce) { [data-vrm-ui] { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { [data-vrm-ui] {  } }
   `;
   // 5.455.2 — LA POLICE DU PANNEAU. La pile commence par « Inter VRM » : l'Inter de l'app (src/design/polices,
   // licence OFL : LICENCE-Inter-OFL.txt, livrée avec), recopiée dans l'extension (inter-vrm.woff2, web-accessible).
@@ -3453,19 +3457,19 @@
     box-sizing: border-box; display: block; background: #000; color: #fff; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: pointer;
     font: 400 15px/20px -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: normal; text-align: left;
     box-shadow: 0 0 0 .5px rgb(255 255 255 / .05);
-    transition: width .44s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .1s, height .44s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .1s, margin-left .44s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .1s, border-radius .44s ease .1s, opacity .18s linear, transform .3s ease;
-    animation: vrm-ile-nait .16s ease-out both; }
+    
+    opacity: 1; transform: none; }
   .vrm-ile[hidden] { display: none; }
-  @keyframes vrm-ile-nait { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+  
   .vrm-ile[data-phase="ouvert"] { width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2); border-radius: var(--r);
     box-shadow: 0 14px 34px -10px rgb(0 0 0 / .62), 0 0 0 .5px rgb(255 255 255 / .07);
-    transition: width var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), height var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), margin-left var(--vrm-ile-rd, .62s) var(--vrm-ile-ressort, cubic-bezier(.2,1.3,.35,1)), border-radius .45s ease, box-shadow .4s, opacity .18s linear, transform .3s ease; }
+     }
   .vrm-ile[data-phase="parti"] { opacity: 0; transform: scale(.85); }
   .vrm-ile[data-place="logo"] { position: absolute; left: auto; margin-left: 0 !important; }
   .vrm-ile .vrm-ile-c { position: absolute; top: 0; left: 50%; width: var(--l, 300px); margin-left: calc(var(--l, 300px) / -2); box-sizing: border-box; display: flex; align-items: center; gap: 12px;
-    min-height: 44px; padding: 12px 18px 12px 12px; opacity: 0; transform: scale(.9); filter: blur(3px); transition: opacity .12s, transform .2s, filter .12s; }
+    min-height: 44px; padding: 12px 18px 12px 12px; opacity: 0; transform: scale(.9); filter: blur(3px);  }
   .vrm-ile[data-place="logo"] .vrm-ile-c { left: 0; margin-left: 0; }
-  .vrm-ile[data-phase="ouvert"] .vrm-ile-c { opacity: 1; transform: none; filter: none; transition: opacity .28s .17s, transform .45s var(--vrm-ile-doux, cubic-bezier(.22,1,.36,1)) .14s, filter .3s .17s; }
+  .vrm-ile[data-phase="ouvert"] .vrm-ile-c { opacity: 1; transform: none; filter: none;  }
   .vrm-ile .vrm-ile-rond { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #2C2C30; color: #fff; font: 600 16px/1 inherit; margin: 0; }
   .vrm-ile .vrm-ile-rond img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .vrm-ile .vrm-ile-rond svg { width: 20px; height: 20px; display: block; }
@@ -3476,11 +3480,11 @@
   .vrm-ile .vrm-ile-d[data-ton="vert"] { color: #5BD68F; }
   .vrm-ile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
   @media (prefers-reduced-motion: reduce) {
-    .vrm-ile, .vrm-ile[data-phase="ouvert"] { width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2); border-radius: var(--r); animation: vrm-ile-fondu .2s linear both; transition: opacity .2s linear; transform: none !important; }
-    .vrm-ile .vrm-ile-c, .vrm-ile[data-phase="ouvert"] .vrm-ile-c { opacity: 1; transform: none; filter: none; transition: none; }
+    .vrm-ile, .vrm-ile[data-phase="ouvert"] { width: var(--l); height: var(--h); margin-left: calc(var(--l) / -2); border-radius: var(--r); opacity: 1;  transform: none !important; }
+    .vrm-ile .vrm-ile-c, .vrm-ile[data-phase="ouvert"] .vrm-ile-c { opacity: 1; transform: none; filter: none;  }
     .vrm-ile[data-phase="parti"] { opacity: 0; }
   }
-  @keyframes vrm-ile-fondu { from { opacity: 0; } to { opacity: 1; } }
+  
   `;
   // Les icônes du rond (aucune marque, aucun objet dessiné : des signes neutres).
   const ILE_GLYPHES = {

@@ -70,7 +70,7 @@ export default function ObjectifDuMois({ liveStats }) {
             <span className="vrm-display" style={{ fontSize: 28, fontWeight: 700, color: C.text }} title={prog.partiel ? (prog.couverture ? tr('stats.prixAchatConnu', { couverture: String(prog.couverture) }) : tr('stats.lu3', { x: String(prog.manque.join(', ')) })) : undefined}>{prog.valeur == null ? '—' : montreCourt(prog.valeur)}</span>
           </div>
           <div role="progressbar" aria-label={tr('reglages.objectif-mois.lib')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct == null ? undefined : prog.pct} style={{ height: 4, background: C.card2 || C.bg, borderRadius: 999, overflow: 'hidden', marginTop: 8 }}>
-            {prog.pct ? <div style={{ width: `${prog.pct}%`, height: '100%', background: C.accent, borderRadius: 999, transition: 'width .3s ease' }}/> : null}
+            {prog.pct ? <div style={{ width: `${prog.pct}%`, height: '100%', background: C.accent, borderRadius: 999, }}/> : null}
           </div>
           {/* (14 nov., lot argent-choix — proposition 81) « Il te faut X € par jour d'ici le 30 » : trois tuiles
               lues de `resteObjectif` (la règle de la barre), à la place de la phrase qui disait les mêmes

@@ -3307,10 +3307,7 @@ function BarresSemaine({ jours }) {
 function CountUp({ value, format, duration = 950, style }) {
   const [n, setN] = useState(0);
   useEffect(() => {
-    const to = Number(value) || 0; let raf; const start = (typeof performance!=='undefined'?performance.now():Date.now());
-    const tick = (t) => { const now = t || (typeof performance!=='undefined'?performance.now():Date.now()); const p = Math.min(1, (now - start) / duration); const e = 1 - Math.pow(1 - p, 3); setN(to * e); if (p < 1) raf = requestAnimationFrame(tick); };
-    raf = requestAnimationFrame(tick);
-    return () => { if (raf) cancelAnimationFrame(raf); };
+    setN(Number(value) || 0);   // (13 déc., plus aucune animation) le chiffre d'un coup, plus de défilement
   }, [value, duration]);
   return <span style={style}>{format ? format(n) : Math.round(n).toLocaleString('fr-FR')}</span>;
 }
@@ -4581,7 +4578,7 @@ function RetirerArgent({ liveStats }) {
         <span style={{ flex: 1, minWidth: 0 }}><span style={{ fontSize: 15, fontWeight: 700 }}>{tr('ventes.retirerMonArgent')}</span><span style={{ display: 'block', fontSize: 12, color: C.muted }}>{/* Le total disponible est déjà écrit dans le résumé juste au-dessus : la
             ligne repliée ne le redit pas (le même nombre deux fois, §7), elle dit
             OÙ il est. */}{total > 0 ? (() => { const n = liste.filter((x) => x.dispo > 0).length; return n > 1 ? `Disponible sur ${n} comptes — détail par compte` : `Disponible sur ${liste.find((x) => x.dispo > 0)?.login || 'un compte'} — ouvre ton porte-monnaie`; })() : tr('ventes.rienDisponibleInstant')}</span></span>
-        <span aria-hidden="true" style={{ color: C.muted, transform: ouvert ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }}>›</span>
+        <span aria-hidden="true" style={{ color: C.muted, transform: ouvert ? 'rotate(90deg)' : 'none', }}>›</span>
       </button>
       {ouvert && (
         <div style={{ marginTop: 6 }}>
@@ -5490,17 +5487,7 @@ function AchatsVestiaireEnRoute({ vc, transporteurDe }) {
 // toujours sur le chiffre exact (§5). `prefers-reduced-motion` ⇒ pas d'anim.
 function CountUpEuro({ value, petitEuro = false }) {
   const cible = Number(value) || 0;
-  const [v, setV] = React.useState(() => {
-    try { return matchMedia('(prefers-reduced-motion: reduce)').matches ? cible : 0; } catch (_) { return cible; }
-  });
-  React.useEffect(() => {
-    let reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
-    if (reduce) { setV(cible); return; }
-    let raf = 0, t0 = 0; const D = 1100; const ease = x => 1 - Math.pow(1 - x, 3);
-    const step = (ts) => { if (!t0) t0 = ts; const p = Math.min(1, (ts - t0) / D); setV(cible * ease(p)); if (p < 1) raf = requestAnimationFrame(step); };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [cible]);
+  const v = cible;   // (13 déc., plus aucune animation) le chiffre exact, tout de suite
   // Le montant et sa devise ne se séparent JAMAIS. Le héros porte
   // overflow-wrap:anywhere (pour qu'un montant énorme ne déborde pas la carte),
   // qui cassait « 299 » / « € » même à travers l'espace insécable : un nowrap
@@ -6218,7 +6205,7 @@ function GrilleJournee({ dispo, poser, rendus, edition, setEdition, peutModifier
       el.style.transition = 'none';
       el.style.transform = `translate(${dx / z}px, ${dy / z}px)`;
       el.getBoundingClientRect();
-      el.style.transition = `transform 220ms ${EASE_WIDGET}`;
+      el.style.transition = 'none';
       el.style.transform = '';
     }
   }, [cle]);
@@ -6247,7 +6234,7 @@ function GrilleJournee({ dispo, poser, rendus, edition, setEdition, peutModifier
     if (!d.actif) return;
     const el = elems.current.get(d.id);
     if (el) {
-      el.style.transition = mouvementReduit() ? 'none' : `transform 200ms ${EASE_WIDGET}`;
+      el.style.transition = 'none';
       el.style.transform = '';
     }
     const fin = ordreRef.current;
@@ -6383,7 +6370,7 @@ function GrilleJournee({ dispo, poser, rendus, edition, setEdition, peutModifier
               data-fixe={d.fixe ? '' : undefined} data-sans-carte={d.carte === false ? '' : undefined}
               tabIndex={edition ? 0 : undefined} role={edition ? 'group' : undefined} aria-label={edition ? `${d.nom} — flèches pour déplacer${d.fixe ? '' : ', Suppr pour retirer'}` : undefined}
               onPointerDown={surDown(w.id)} onPointerMove={surMove} onPointerUp={surUp} onPointerCancel={surUp} onKeyDown={clavier(w.id)}>
-              <div className="vrm-widget-in" style={{ animationDelay: `${-(i % 3) * 90}ms` }}>
+              <div className="vrm-widget-in" style={{ }}>
                 <div className="vrm-widget-corps">
                   {corps || (
                     <div className="vrm-day-card vrm-w-vide" style={{ border: `1px dashed ${C.border}`, background: C.card, color: C.muted }}>
@@ -16597,7 +16584,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // les deux photos côte à côte (l'ancienne paire et la nouvelle annonce), « Même paire ? » et [Oui] [Non].
     // Aucun paragraphe ; la règle (photo / ressemblance, vérifier l'étiquette) reste derrière ⓘ.
     // SON clic relie (`repondreRemise` → `poserNumero`), rien d'autre. `data-remise-bloc` : la cible d'« À trancher ».
-    const allerVignette = () => { try { const el = document.querySelector('[data-remise-sur-vignette]'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); const b = el.querySelector('[data-remise-oui]'); if (b) b.focus({ preventScroll: true }); } } catch (_) {} };
+    const allerVignette = () => { try { const el = document.querySelector('[data-remise-sur-vignette]'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'auto' }); const b = el.querySelector('[data-remise-oui]'); if (b) b.focus({ preventScroll: true }); } } catch (_) {} };
     return (<>
       {nSur > 0 && (
         <span className="vrm-pop-puce-hote" data-remise-resume={nSur} data-remise-bloc={tete.length ? undefined : nSur}>
@@ -23522,7 +23509,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             {openConv.refreshing&&<div className="vrm-chat-note vrm-chat-read" role="status" data-fil-actualisation style={{color:C.muted}}>Actualisation de la conversation…</div>}
             {openConv.refreshError&&<div className="vrm-chat-note vrm-chat-read" role="alert" data-fil-actualisation-erreur style={{color:C.text}}><span>{openConv.refreshError} <a href={`https://www.vinted.fr/inbox/${openConv.convId}`} target="_blank" rel="noreferrer">Ouvrir sur Vinted ↗</a></span></div>}
             {!openConv.loading&&!openConv.error&&(()=>{const suiviPaire=paireDeConv(String(openConv.acc?.vinted_user_id||''),openConv.convId,openConv.conversation);const vS=suiviPaire&&suiviPaire.tx!=null&&openConv.conversation?.transaction?.current_user_side!=='buyer'?venteParTx.get(String(suiviPaire.tx)):null;const venteFraiche=vS&&String(vS.status||'').trim()?{libelle:String(vS.status).trim()}:null; /* (4 déc.) le statut de la VENTE dans la liste des ventes (la plus fraîche), par SON n° de transaction, gagne sur une offre plus ancienne */ const suivi0=suiviNegociationVinted(openConv.conversation,openConv.acc?.vinted_user_id,etatOffreVinted,venteFraiche);const suivi=suivi0&&suivi0.libelle==='Offre reçue'&&offrePartieDuFil(openConv)?{libelle:'Annonce plus en vente',detail:'Elle n’est plus dans ton dressing : cette offre ne peut plus être acceptée.'}:suivi0;if(carteOffre&&suivi&&suivi.libelle==='Offre reçue') return null; /* (3 déc., messages-beaux 2) la carte d'offre du fil le dit déjà */ return suivi?<div className="vrm-chat-negociation-etat" role="status" title={suivi.detail} data-fil-etat-source={suivi.source||'offre'}><b>{suivi.libelle}</b>{suivi.libelle==='Prix accepté'?<small>Paiement pas encore confirmé.</small>:suivi.source==='vinted'&&suivi.detail?<small>{suivi.detail}</small>:null}</div>:null;})()}
-            {!openConv.loading && !openConv.error && openConv.messages.some(m=>m.kind==='event' && /code|retrait|pickup|pin|suivi|tracking|colis|r[ée]cup[ée]rer|point relais/i.test(m.body)) && <div className="vrm-chat-shortcuts" style={{borderBottom:`1px solid ${C.border}`}}><button type="button" style={{color:C.accentTexte}} onClick={()=>chatScroll.current?.querySelector('.vrm-chat-event-colis')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}>Retrait et suivi ↓</button></div>}
+            {!openConv.loading && !openConv.error && openConv.messages.some(m=>m.kind==='event' && /code|retrait|pickup|pin|suivi|tracking|colis|r[ée]cup[ée]rer|point relais/i.test(m.body)) && <div className="vrm-chat-shortcuts" style={{borderBottom:`1px solid ${C.border}`}}><button type="button" style={{color:C.accentTexte}} onClick={()=>chatScroll.current?.querySelector('.vrm-chat-event-colis')?.scrollIntoView({block:'center',behavior:window.matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'auto'})}>Retrait et suivi ↓</button></div>}
             {/* (31 oct.) Hors du défilement : la carte reste en tête du fil (maquette téléphone). */}
               {/* (19 oct.) LA PAIRE DE CE FIL, en tête — par la transaction de la
                   conversation (identité, §5), jamais par le titre. Ce qu'on ne
@@ -25030,7 +25017,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           urssafJob = aWidget('urssaf') ? jobs.find(j => !j.urgent && j.id === 'urssaf') : null;
           jobsAFaire = jobs.filter(j => !j.urgent && j !== urssafJob);
         }
-        const allerDansColis =(sel) => { const t0 = Date.now(); const essai = () => { const el = document.querySelector(sel); if (el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { el.scrollIntoView(); } return; } if (Date.now() - t0 < 6000) setTimeout(essai, 150); }; setTimeout(essai, 150); };
+        const allerDansColis =(sel) => { const t0 = Date.now(); const essai = () => { const el = document.querySelector(sel); if (el) { try { el.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (_) { el.scrollIntoView(); } return; } if (Date.now() - t0 < 6000) setTimeout(essai, 150); }; setTimeout(essai, 150); };
         const ouvrirEtapeTournee = (id) => {
           if (id === 'imprimer') {
             // L'impression EXISTANTE de Colis (« Imprimer les N prêts ») : ouverte
@@ -26758,7 +26745,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               Colis (un lien, au bout de la rangée), jamais redite en entier dans Ventes. Une vue enregistrée
               qui le choisit filtre encore (rien n'est cassé) ; l'état « À envoyer » reste sur chaque vente. */}
           {[['all','Toutes'],['transit',L.enRoute],['finalisees','Finalisées'],['annulees','Annulées']].map(([id,label])=>(
-            <button type="button" key={id} onClick={()=>setVFilter(id)} aria-pressed={vFilter===id} style={{flexShrink:0,whiteSpace:'nowrap',padding:'7px 14px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit',transition:'background-color .15s ease, color .15s ease'}}>{label}</button>
+            <button type="button" key={id} onClick={()=>setVFilter(id)} aria-pressed={vFilter===id} style={{flexShrink:0,whiteSpace:'nowrap',padding:'7px 14px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit',}}>{label}</button>
           ))}
           {/* (11 nov., lot DJ3) Plus de « À envoyer : Colis › » : la section « À expédier » est en tête de cet écran. */}
           {false && onNav ? <button type="button" className="vrm-ventes-vers-colis" data-ventes-vers-colis="" onClick={()=>onNav('cat_bord')} style={{flexShrink:0,whiteSpace:'nowrap',padding:'7px 12px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{trj('ventes.colis2', { aEnvoyer: L.aEnvoyer })}</button> : null}
@@ -27286,7 +27273,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <span aria-hidden="true" style={{color:C.accentTexte,display:'flex'}}><Icon name="chart" size={17}/></span>
               <span style={{flex:1,textAlign:'left',fontSize:13,fontWeight:600,color:C.text}}>{tr('ventes.analyseVentes')}</span>
               <span style={{fontSize:11,color:C.muted,fontWeight:400}}>{analyseOpen?'masquer':'voir'}</span>
-              <span style={{fontSize:13,color:C.muted,transform:analyseOpen?'rotate(90deg)':'none',transition:'transform .2s ease'}}>›</span>
+              <span style={{fontSize:13,color:C.muted,transform:analyseOpen?'rotate(90deg)':'none',}}>›</span>
             </button>
           </div>
         )}
@@ -27516,7 +27503,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             {/* (30 oct.) Plus de rouge (§7) ; la consigne « filtre Annulées
                 ci-dessous » devient le geste lui-même. */}
             <span style={{flex:'1 1 200px',minWidth:0,fontSize:13,color:C.text}}><b>{trj('ventes.ventesAnnulees2', { n: litiges.nb })}</b> · {litiges.montant==null ? '—' : `${litiges.montantS.partiel?'au moins ':''}${fmtE(litiges.montant)}`} {tr('ventes.manqueGagner')}</span>
-            <Bouton variante="discret" onClick={()=>{ setVFilter('annulees'); try { document.querySelector('.vrm-sales-workbar')?.scrollIntoView({block:'start',behavior:'smooth'}); } catch(_) {} }}>{tr('ventes.voirAnnulees')}</Bouton>
+            <Bouton variante="discret" onClick={()=>{ setVFilter('annulees'); try { document.querySelector('.vrm-sales-workbar')?.scrollIntoView({block:'start',behavior:'auto'}); } catch(_) {} }}>{tr('ventes.voirAnnulees')}</Bouton>
           </div>
         )}
         {/* (4 nov.) L'objectif du mois vit dans la carte sombre de cet écran (une barre
@@ -27631,7 +27618,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // (avant : `onNav('retraits')` revenait sur Achats déjà ouvert — rien ne bougeait, à l'ordinateur surtout).
           // (4 déc., audit-site-2, robot chaque-bouton) Rien à retirer ⇒ la section est cachée : le toucher le DIT (« Rien à retirer »),
           // il ne reste plus muet (bouton mort au téléphone).
-          const allerRetirer = () => { try { window.dispatchEvent(new Event('vrm:retirer-ouvrir')); } catch (_) {} setTimeout(() => { try { const el = [...document.querySelectorAll('.vrm-achats-retirer-repli')].find((x) => x.getClientRects().length); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.setAttribute('data-vrm-signale', '1'); setTimeout(() => { try { el.removeAttribute('data-vrm-signale'); } catch (_) {} }, 1400); } else toast(tr('retraits.v.rien')); } catch (_) {} }, 60); };
+          const allerRetirer = () => { try { window.dispatchEvent(new Event('vrm:retirer-ouvrir')); } catch (_) {} setTimeout(() => { try { const el = [...document.querySelectorAll('.vrm-achats-retirer-repli')].find((x) => x.getClientRects().length); if (el) { el.style.scrollMarginTop = '96px'; el.scrollIntoView({ block: 'start', behavior: 'auto' }); el.setAttribute('data-vrm-signale', '1'); setTimeout(() => { try { el.removeAttribute('data-vrm-signale'); } catch (_) {} }, 1400); } else toast(tr('retraits.v.rien')); } catch (_) {} }, 60); };
           return <CarteStatsApp page="achats" aide liveStats={liveStats} className="vrm-fu-ecran vrm-achats-hero" ici="achats" onNav={onNav} clics={{ retirer: allerRetirer }} sel={{ site: 'toutes', compte: null, periode: null }}
             attrs={{ 'data-achats-hero': '' }}
             locaux={{
@@ -29284,7 +29271,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <div onClick={close} style={{position:'fixed',inset:0,zIndex:40}}/>
                   {/* (23 nov., robot chaque-bouton) Ouvert sur un achat bas dans l'écran, le menu passait SOUS la barre d'onglets
                       (« Diviser », « Copier le prix »… invisibles) : à l'ouverture, l'écran défile juste assez pour le montrer. */}
-                  <div role="menu" className="vrm-buy-menu" ref={(el)=>{ if(!el || el.dataset.vu) return; el.dataset.vu='1'; requestAnimationFrame(()=>{ try { const r=el.getBoundingClientRect(); const barre=document.querySelector('.n-onglets,[data-n-onglets]'); const bas=barre && barre.getClientRects().length ? barre.getBoundingClientRect().top - 8 : window.innerHeight - 8; if (r.bottom > bas) { el.style.scrollMarginBottom = Math.max(0, Math.round(window.innerHeight - bas)) + 'px'; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } catch (_) {} }); }} style={{background:C.card,border:`1px solid ${C.border}`,boxShadow:C.shadowLg||'0 8px 24px rgba(0,0,0,.18)'}}>
+                  <div role="menu" className="vrm-buy-menu" ref={(el)=>{ if(!el || el.dataset.vu) return; el.dataset.vu='1'; requestAnimationFrame(()=>{ try { const r=el.getBoundingClientRect(); const barre=document.querySelector('.n-onglets,[data-n-onglets]'); const bas=barre && barre.getClientRects().length ? barre.getBoundingClientRect().top - 8 : window.innerHeight - 8; if (r.bottom > bas) { el.style.scrollMarginBottom = Math.max(0, Math.round(window.innerHeight - bas)) + 'px'; el.scrollIntoView({ block: 'nearest', behavior: 'auto' }); } } catch (_) {} }); }} style={{background:C.card,border:`1px solid ${C.border}`,boxShadow:C.shadowLg||'0 8px 24px rgba(0,0,0,.18)'}}>
                     {itemsMenu}
                   </div>
                   </>}
@@ -29790,7 +29777,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               if (geste.cle === 'prix') { setFillBuyOpen(true); return; }
               if (geste.cle === 'sansnum') { setAnnSort('nonum'); return; }
               if (geste.cle === 'dorment') { setAnnSort('sleeping'); return; }
-              try { const el = document.querySelector('[data-numeros-a-verifier]'); if (el) { el.open = true; el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } catch (_) {}
+              try { const el = document.querySelector('[data-numeros-a-verifier]'); if (el) { el.open = true; el.scrollIntoView({ block: 'start', behavior: 'auto' }); } } catch (_) {}
             };
             const ligneGeste = geste ? (
               <div className="vrm-ann-geste" data-ann-prochain-geste={geste.cle} role="status">
@@ -29817,7 +29804,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 {nN > 0 && (
                   <button type="button" className="vrm-ann-avis-neufs" data-num-neufs-ouvrir={nN} aria-expanded={neufsOuverts} onClick={()=>setNeufsOuverts(v=>!v)}
                     title={tr('annonces.vrmVientPoser')}>
-                    <span><b>{nN}</b> {nN > 1 ? tr('annonces.nouveaux') : tr('annonces.nouveau')}</span><span className="vrm-ann-avis-voir">{neufsOuverts ? tr('creerVinted.fermer') : tr('annonces.verifier')}</span><Icon name="chevron" size={14} className="vrm-ann-avis-chevron" style={{transform:neufsOuverts?'rotate(-90deg)':'rotate(90deg)',transition:'transform .15s'}}/>
+                    <span><b>{nN}</b> {nN > 1 ? tr('annonces.nouveaux') : tr('annonces.nouveau')}</span><span className="vrm-ann-avis-voir">{neufsOuverts ? tr('creerVinted.fermer') : tr('annonces.verifier')}</span><Icon name="chevron" size={14} className="vrm-ann-avis-chevron" style={{transform:neufsOuverts?'rotate(-90deg)':'rotate(90deg)',}}/>
                   </button>
                 )}
               </div>
@@ -30007,7 +29994,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const cleCarte = it._acc.vinted_user_id+'_'+it.id;
             const basculerFiche = () => { const k=String(it.id); const ouvrir = !fichesOuvertes.has(k);
               setFichesOuvertes(x=>{ const n=new Set(x); if(n.has(k)) n.delete(k); else n.add(k); return n; });
-              if (ouvrir) requestAnimationFrame(()=>{ try { const el=document.querySelector(`[data-vignette-cle="${CSS.escape(cleCarte)}"]`); if (el) el.scrollIntoView({block:'nearest',behavior:'smooth'}); } catch (_) {} }); };
+              if (ouvrir) requestAnimationFrame(()=>{ try { const el=document.querySelector(`[data-vignette-cle="${CSS.escape(cleCarte)}"]`); if (el) el.scrollIntoView({block:'nearest',behavior:'auto'}); } catch (_) {} }); };
             const remiseIci = remisesParts.sur.get(String(it.id)) || null;
             const enDouble = annEnDouble.has(String(it.id));
             const achatConnu = achat!=null && !isNaN(achat);
@@ -30155,7 +30142,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     <button type="button" className="vrm-fiche-plus-bouton" data-fiche-plus-bouton="" aria-expanded={ouverte} aria-controls={idRepli}
                       aria-label={`${ouverte ? 'Moins de détails' : 'Détails et gestes'} — ${num ? 'N°' + num + ', ' : ''}${it.title || it.brand || 'annonce'}, ${prix(it.price,it.currency) || 'prix pas lu'}`}
                       data-fiche-ligne-ouvre="">
-                      <span>{ouverte ? tr('annonces.moinsDetails') : tr('annonces.detailsGestes')}</span><Icon name="chevron" size={14} style={{transform:ouverte?'rotate(-90deg)':'rotate(90deg)',transition:'transform .15s'}}/>
+                      <span>{ouverte ? tr('annonces.moinsDetails') : tr('annonces.detailsGestes')}</span><Icon name="chevron" size={14} style={{transform:ouverte?'rotate(-90deg)':'rotate(90deg)',}}/>
                     </button>
                   </div>
                 </div>
@@ -30347,7 +30334,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 <span style={{display:'inline-flex',color:C.muted}}><Icon name="spark" size={15}/></span>
                 <span style={{flex:1,textAlign:'left',fontSize:13,fontWeight:600,color:C.text}}>{tr('annonces.conseilsSignalements')}</span>
                 <span style={{fontSize:11,fontWeight:700,color:C.onAccent,background:C.accent,borderRadius:12,padding:'1px 8px'}}>{n}</span>
-                <span style={{fontSize:13,color:C.muted,transform:tipsOpen?'rotate(90deg)':'none',transition:'transform .2s ease'}}>›</span>
+                <span style={{fontSize:13,color:C.muted,transform:tipsOpen?'rotate(90deg)':'none',}}>›</span>
               </button>
             );
           })()}
@@ -31213,7 +31200,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // date limite, « J'ai retiré ») sous les colonnes, ramené à l'écran — jamais Achats.
             if (x.groupe === 'retirer') { onNav && onNav('retraits'); try { window.dispatchEvent(new CustomEvent('vrm:ancre-retraits')); } catch (_) {} return; }
             const el = x.tx ? document.querySelector(`[data-bord-card][data-tx-colis="${CSS.escape(String(x.tx))}"]`) : null;
-            if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('vrm-cc-cible'); setTimeout(() => el.classList.remove('vrm-cc-cible'), 1600); }
+            if (el) { el.scrollIntoView({ behavior: 'auto', block: 'center' }); el.classList.add('vrm-cc-cible'); setTimeout(() => el.classList.remove('vrm-cc-cible'), 1600); }
           };
           // (1er nov.) LA COLONNE « À RETIRER », PAR POINT RELAIS : ses cartes (les
           // mêmes, aucune de plus ni de moins) rangées sous LEUR point par identité
@@ -32447,7 +32434,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           // nombre est sur « Partis » (`data-partis-coches`), et un coché que Vinted
           // n'a pas vu partir a sa ligne ambre (`data-poste-sans-depart`).
           const lignePostes = false && nbMasquesPostes > 0 ? (
-            <button type="button" data-voir-postes={nbMasquesPostes} onClick={()=>{ const d=document.querySelector('[data-colis-partis]'); if(d){ d.open=true; try{ d.scrollIntoView({block:'start',behavior:'smooth'}); }catch(_){} } }}
+            <button type="button" data-voir-postes={nbMasquesPostes} onClick={()=>{ const d=document.querySelector('[data-colis-partis]'); if(d){ d.open=true; try{ d.scrollIntoView({block:'start',behavior:'auto'}); }catch(_){} } }}
               style={{alignSelf:'flex-start',border:'none',background:'transparent',padding:'2px 2px',color:C.muted,fontSize:12,cursor:'pointer',fontFamily:'inherit',textAlign:'left'}}>
               {nbMasquesPostes>1 ? `Les ${nbMasquesPostes} colis cochés « postés » sont dans « Partis », plus bas` : 'Le colis coché « posté » est dans « Partis », plus bas'}
             </button>) : null;
@@ -34373,10 +34360,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             </div>, document.body);
         }
         return createPortal(
-        <div style={{position:"fixed",inset:0,zIndex:5000,background:cur.bg,transition:'background .5s ease',display:'flex',flexDirection:'column',overflow:'hidden'}}>
+        <div style={{position:"fixed",inset:0,zIndex:5000,background:cur.bg,display:'flex',flexDirection:'column',overflow:'hidden'}}>
           {/* Barres de progression façon story */}
           <div style={{display:'flex',gap:4,padding:'calc(12px + env(safe-area-inset-top)) 12px 8px'}}>
-            {cards.map((c,i)=>(<div key={i} style={{flex:1,height:3,borderRadius:12,background:'rgba(255,255,255,0.3)',overflow:'hidden'}}><div style={{height:'100%',width:i<step?'100%':i===step?'100%':'0%',background:'#fff',transformOrigin:'left',animation:i===step?'wrapBar 0.5s ease both':'none'}}/></div>))}
+            {cards.map((c,i)=>(<div key={i} style={{flex:1,height:3,borderRadius:12,background:'rgba(255,255,255,0.3)',overflow:'hidden'}}><div style={{height:'100%',width:i<step?'100%':i===step?'100%':'0%',background:'#fff',transformOrigin:'left'}}/></div>))}
           </div>
           <div style={{display:'flex',alignItems:'center',gap:8,padding:'2px 16px 0'}}>
             <div style={{flex:1,fontSize:12,color:'rgba(255,255,255,0.9)',fontWeight:600}}>Rétrospective · {w.periodLabel}</div>
@@ -34403,7 +34390,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           </div>
           {/* Contenu de la carte + zones tactiles (gauche = précédent, droite = suivant) */}
           <div style={{flex:1,position:'relative',display:'flex',alignItems:'center',justifyContent:'center',padding:'0 22px'}}>
-            <div key={step} style={{width:'100%',maxWidth:460,animation:'wrapPop .45s cubic-bezier(.2,.7,.2,1) both'}}>{cur.body}</div>
+            <div key={step} style={{width:'100%',maxWidth:460,}}>{cur.body}</div>
             <div onClick={prev} style={{position:'absolute',left:0,top:0,bottom:0,width:'32%',cursor:'pointer'}} aria-label={tr('pn.precedent')}/>
             <div onClick={next} style={{position:'absolute',right:0,top:0,bottom:0,width:'68%',cursor:'pointer'}} aria-label={tr('rg2.suivant')}/>
           </div>

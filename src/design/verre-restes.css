@@ -19,7 +19,7 @@
     background: var(--sv-porcelaine, #fff) !important; box-shadow: var(--sv-ombre) !important; color: var(--sv-encre) !important;
     content-visibility: visible !important; contain-intrinsic-size: none !important; cursor: default !important; opacity: 1 !important;
     scroll-margin: 96px 0 calc(var(--vrm-barre-bas, 84px) + 20px) !important;
-    animation: vr-monte 220ms cubic-bezier(.2, .8, .2, 1) both;
+    transform: none;
   }
   :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant]::before, :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] + .sb-rangee-site::before { display: none !important; }
   /* La rangée d'origine : le titre en entier (deux lignes), plus de prix à droite (il est en grand dessous), la place du « × ». */
@@ -33,8 +33,8 @@
   :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant]:not([data-vrm-d61]) .vrm-s2d-txt { padding-right: 48px !important; }
   :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] > .sb-avant-place { flex: 1 0 100% !important; width: 100% !important; display: block !important; }
 }
-@keyframes vr-monte { from { transform: translateY(8px) scale(.985); } to { transform: none; } }   /* (26 nov.) sans opacité */
-@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] { animation: none !important; } }
+   /* (26 nov.) sans opacité */
+@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] {  } }
 
 /* Le corps de la carte : les quatre chiffres (le prix en grand) et ses gestes — les mesures de la paire d'Annonces. */
 :root:root:root:root:root:root:root body .sb-rangee-site .sb-avant-corps { display: block !important; }

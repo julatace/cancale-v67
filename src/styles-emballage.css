@@ -96,7 +96,7 @@
   .vrm-emb-pied { padding-bottom: 24px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .vrm-emb-boite { transition: background-color .12s ease, border-color .12s ease; }
+  .vrm-emb-boite {  }
 }
 /* La règle commune des croix « Fermer… » (styles-boutons.css : marge négative,
    rayon 10 px) ne s'applique pas à ces deux ronds de 48 px : ils sont la barre. */

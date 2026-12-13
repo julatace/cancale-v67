@@ -53,10 +53,9 @@ function Compteur({ valeur, etat, retard = 0, euros = true, langue }) {
   React.useEffect(() => {
     if (etat === 'fini') { setV(valeur); return undefined; }
     if (etat !== '1') { setV(0); return undefined; }
-    let raf = 0, t0 = 0;
-    const pas = (t) => { if (!t0) t0 = t; const p = Math.min(1, (t - t0) / 900); setV(valeur * (1 - Math.pow(1 - p, 3))); if (p < 1) raf = requestAnimationFrame(pas); };
-    const minuterie = setTimeout(() => { raf = requestAnimationFrame(pas); }, retard);
-    return () => { clearTimeout(minuterie); cancelAnimationFrame(raf); };
+    // (13 déc., plus aucune animation) Le nombre est là d'un coup (après son retard : l'étape de la démonstration).
+    const minuterie = setTimeout(() => { setV(valeur); }, retard);
+    return () => { clearTimeout(minuterie); };
   }, [etat, valeur, retard]);
   const txt = new Intl.NumberFormat(langue, euros ? { style: 'currency', currency: 'EUR' } : { maximumFractionDigits: 0 }).format(v);
   return <span className="av-sim-compteur">{txt}</span>;

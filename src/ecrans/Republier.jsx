@@ -879,7 +879,7 @@ function BarreGeste({ p, liste, attrs, label, issue = null, detail = true, barre
   return (
     <div {...(attrs || {})} data-geste-etape={pe.etape || 'attente'} data-geste-pause={att ? 'oui' : 'non'}>
       {barre && <div role="progressbar" aria-label={`${label ? label + ' : ' : ''}${pe.texte}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pe.part * 100)} style={{ height: 6, borderRadius: 3, background: C.border, overflow: 'hidden', marginBottom: 4 }}>
-        <div style={{ width: `${Math.max(4, Math.round(pe.part * 100))}%`, height: '100%', background: C.accent, transition: 'width .3s ease' }} />
+        <div style={{ width: `${Math.max(4, Math.round(pe.part * 100))}%`, height: '100%', background: C.accent, }} />
       </div>}
       <div style={{ fontSize: 13, color: issue === 'echec' ? C.warn : C.text }}>{ligne}{att && issue !== 'echec' && !visibleDetail ? ` · ${att}` : ''}</div>
       {detail && (replie

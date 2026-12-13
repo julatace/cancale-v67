@@ -120,7 +120,7 @@ html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-ma
   top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n-seg-n, 2)); border-radius: 999px; background: var(--n-encre); box-shadow: 0 6px 16px -10px rgb(0 0 0 / .5);
 }
 html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"]) .n-segmente-choix {
-  height: 44px; margin: -4px 0; border-radius: 999px; transition: color var(--n-duree, .2s) var(--n-courbe, ease);
+  height: 44px; margin: -4px 0; border-radius: 999px; 
 }
 html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"]) .n-segmente-choix[aria-checked="true"],
 html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-main[data-ecran="compta"], .vrm-main[data-ecran="argent"], .vrm-main[data-ecran="messages"]) .n-segmente-choix[aria-checked="true"] .n-segmente-n {

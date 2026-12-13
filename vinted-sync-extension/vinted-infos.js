@@ -63,7 +63,7 @@
     .tete:focus-visible{box-shadow:var(--vu-anneau);border-radius:18px}
     .logo{flex:none;display:inline-grid;place-items:center;height:24px;padding:0 7px;border-radius:7px;background-color:var(--vu-coque-uni);background-image:var(--vu-coque);color:#fff;font:800 11px/1 var(--vu-police);letter-spacing:.04em}
     .tete .sous{color:var(--vu-muet);font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .chev{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);opacity:.6;transition:transform .2s}
+    .chev{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);opacity:.6;}
     .tete[aria-expanded="true"] .chev{transform:rotate(45deg)}
     .corps{padding:0 14px 14px}
     .corps[hidden]{display:none}
@@ -89,7 +89,7 @@
     .signal .pt.n{background:var(--vu-muet)}
     .signal small{display:block;font-weight:500;color:var(--vu-muet);margin-top:2px}
     .tete .pt{flex:none;width:8px;height:8px;border-radius:50%;background:var(--vu-ambre-point)}
-    @media (prefers-reduced-motion: reduce){.chev{transition:none}}
+    @media (prefers-reduced-motion: reduce){.chev{}}
   `;
   const ombre = (hote) => { hote.setAttribute('data-theme', sombre() ? 'sombre' : 'clair'); const sr = hote.attachShadow({ mode: 'closed' }); if (globalThis.VRM_UI) globalThis.VRM_UI.monter(sr); const st = document.createElement('style'); st.textContent = STYLE(); sr.appendChild(st); return sr; };
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };

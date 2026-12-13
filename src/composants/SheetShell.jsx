@@ -93,26 +93,11 @@ export function SheetShell({ onClose, children, maxWidth = 460, z = 2000, titre,
   const animer = (depuis, vers, duree, courbe, fin) => {
     const el = refFeuille.current; if (!el) return;
     arreterAnim();
-    if (mouvementReduit() || !el.animate) { poser(vers); if (fin) fin(); return; }
-    const a = el.animate([{ transform: `translate3d(0,${depuis}px,0)` }, { transform: `translate3d(0,${vers}px,0)` }], { duration: duree, easing: courbe });
-    refAnim.current = a;
-    const v = refVoile.current;
-    if (v && v.animate) { try { refAnimVoile.current = v.animate([{ opacity: opaciteVoile(depuis) }, { opacity: opaciteVoile(vers) }], { duration: duree, easing: courbe }); } catch (_) {} }
-    poser(vers);
-    let fait = false;
-    const finir = () => { if (fait || refAnim.current !== a) return; fait = true; refAnim.current = null; refAnimVoile.current = null; if (fin) fin(); };
-    a.onfinish = finir;
-    setTimeout(finir, duree + 120);   // un onglet en arrière-plan ne joue pas les animations : la fin arrive quand même
+    // (13 déc., plus aucune animation) La feuille se pose d'un coup à sa place (geste gardé, mouvement retiré).
+    poser(vers); if (fin) fin();
   };
 
-  // L'entrée : la feuille monte du bas (le voile fond à part, en CSS).
-  React.useLayoutEffect(() => {
-    const el = refFeuille.current; if (!el || mouvementReduit() || !el.animate) return undefined;
-    const a = el.animate([{ transform: 'translate3d(0,100%,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: DUREE_ENTREE, easing: EASE_FEUILLE });
-    refAnim.current = a;
-    a.onfinish = () => { if (refAnim.current === a) refAnim.current = null; };
-    return () => arreterAnim();
-  }, []);
+  // L'entrée : la feuille est là d'un coup (13 déc., plus aucune animation).
   // (8 déc., capture de Julien : feuille déformée) Au RETOUR (l'app revient de l'arrière-plan, l'écran tourne, la page
   // est rendue par le cache), aucune image intermédiaire ne reste : une animation en cours est menée à sa fin (celle
   // d'une fermeture ferme), sinon la feuille est reposée à 0. Un doigt posé décide seul (rien n'est touché).

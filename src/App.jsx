@@ -1291,11 +1291,11 @@ import './styles-ventes-ligne.css'; // (8 nov.) style de ./GlisserDepose.jsx, ga
 import './styles-ligne-glissable.css'; // (8 nov.) style de ./LigneGlissable.jsx, gardé à sa place (son écran est chargé à la demande)   // (8 nov., « beauté ») la phrase d'en-tête de Ma journée
 import { installerFonduPhotos } from "./fonduPhotos.js";   // (8 nov., « beauté ») les vignettes arrivent en fondu
 installerFonduPhotos();
-// (30 nov., apparition fluide) Les animations d'entrée de l'écran : un fondu court identique, jamais rejoué au retour.
-import { installerEntreesCalmes } from "./entreesCalmes.js";
+// (13 déc., plus aucune animation) Un chiffre resté 15 s en lecture rend son « — » (minuterie, plus une animation).
+import { installerAttenteFinie } from "./attenteFinie.js";
 import { LigneAlertes, FeuilleAlertes, AlerteGroupee, useNombreAlertes } from "./aujourdhui/AlertesGroupees.jsx";   // (30 nov., « ok fais tout ») les alertes d'Aujourd'hui en une ligne
 import { poserBaseKO, relancePanne, EVT_BASE_REVENUE, poserSessionRefusee, useSessionRefusee } from "./baseJoignable.js";   // (12 déc., lot « pannes ») la base revient ⇒ le bandeau part seul ; « Tout va bien » jamais sur une base muette
-installerEntreesCalmes();
+installerAttenteFinie();
 // (6 nov., vitesse 2) ScannerColis : à la demande ; sa feuille de style reste ICI (même ordre).
 import "./design/scanner.css";
 import "./styles-photo-carton.css";   // (10 nov., lot AZ) « Photo du carton » (scanner, Préparer, fiche de la vente)
@@ -17953,7 +17953,7 @@ function CibleNotif({ tab, sub }) {
       // (17 nov.) La fiche ouverte par le scanner devient celle de la ligne (elle se remplit : récapitulatif, gestes).
       if (c.fiche) { try { const lo = ligneOuverte(); const x = lireLigne(el); if (lo && lo.cle === c.fiche && x) ouvrirLigne(x); } catch (_) {} }
       // Sous une fiche ouverte, la liste se place sans animation (rien ne bouge à l'écran, rien ne se recalcule 300 ms).
-      defiler(el, reduit || c.depuisFiche ? 'auto' : 'smooth');
+      defiler(el, reduit || c.depuisFiche ? 'auto' : 'auto');
       eclairer(el); el.setAttribute('data-cible-notif', c.type);
       evts.forEach((e) => window.addEventListener(e, geste, { passive: true, once: true }));
       // (1er nov.) L'écran peut se redessiner juste après (données qui arrivent) :
@@ -18530,7 +18530,7 @@ function remonterEnHaut() {
     const d = m && m.scrollHeight > m.clientHeight + 1 && m.scrollTop > 0 ? m : (document.scrollingElement || document.documentElement);
     if (!d || d.scrollTop <= 1) return false;
     const doux = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    d.scrollTo({ top: 0, behavior: doux ? 'smooth' : 'auto' });
+    d.scrollTo({ top: 0, behavior: doux ? 'auto' : 'auto' });
     return true;
   } catch (_) { return false; }
 }
@@ -25957,7 +25957,7 @@ function RoomPlan({ locate, onLocateConsumed, mode = '3d', onAssistant }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <SortisDuStock plan={plan} planLu={planLu} ecrire={persist}/>
-      <style>{`@keyframes vrmpulse2{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,0.7);}50%{box-shadow:0 0 0 8px rgba(229,72,77,0);}}`}</style>
+      <style>{``}</style>
       {/* ⚠️ LA PIÈCE D'ABORD, LES RÉGLAGES ENSUITE.
           La vue 3D était sous quinze rangées de boutons : il fallait défiler
           tout l'écran de configuration avant de voir son stock. On regarde la
@@ -26046,7 +26046,7 @@ function RoomPlan({ locate, onLocateConsumed, mode = '3d', onAssistant }) {
           </span>
           <span data-piece-vide-gestes="" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flex: '1 1 auto', minWidth: 0 }}>
             <Bouton variante="primaire" data-piece-assistant="" onClick={() => setAssistPiece(true)}>Créer ma pièce en 3 questions</Bouton>
-            <Bouton variante="secondaire" data-piece-vide-geste="" onClick={() => { setEdition(true); const d = refAmenager.current; if (d) { d.open = true; try { setTimeout(() => d.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); } catch (_) {} } }}>Ajouter un meuble à la main</Bouton>
+            <Bouton variante="secondaire" data-piece-vide-geste="" onClick={() => { setEdition(true); const d = refAmenager.current; if (d) { d.open = true; try { setTimeout(() => d.scrollIntoView({ behavior: 'auto', block: 'start' }), 60); } catch (_) {} } }}>Ajouter un meuble à la main</Bouton>
           </span>
         </div>
       )}
@@ -26474,7 +26474,7 @@ function AssistantRangement({ plan, planLu, ecrire, ficheParNum }) {
   const hit = q.trim() ? ouEstNumero(plan, q) : null;
   const hitRef = React.useRef(null);
   const hitCle = hit ? hit.itemId + ':' + hit.key : '';
-  useEffect(() => { if (hitCle && hitRef.current) { try { hitRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); } catch (_) {} } }, [hitCle]);
+  useEffect(() => { if (hitCle && hitRef.current) { try { hitRef.current.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'center' }); } catch (_) {} } }, [hitCle]);
 
   const ranger = (numero, itemId, key) => {
     if (!sur) return;
@@ -26501,12 +26501,12 @@ function AssistantRangement({ plan, planLu, ecrire, ficheParNum }) {
     <div data-rangement="" style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 }}>
       <style>{`.vrm-rgt{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);align-items:start}
 @media (min-width:1100px){.vrm-rgt{grid-template-columns:minmax(300px,370px) minmax(0,1fr)}}
-.vrm-rgt-case{transition:transform .12s ease,box-shadow .15s ease,background .15s ease}
+.vrm-rgt-case{}
 .vrm-rgt-case[data-cliquable="1"]:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,.12)}
-@keyframes vrmrgtpose{0%{transform:scale(.86);opacity:.4}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+
 .vrm-rgt-grille{--rgt-c:60px;--rgt-h:46px}
 @media (min-width:1100px){.vrm-rgt-grille{--rgt-c:72px;--rgt-h:48px}}
-@media (prefers-reduced-motion:reduce){.vrm-rgt-case{transition:none;animation:none!important}}`}</style>
+@media (prefers-reduced-motion:reduce){.vrm-rgt-case{}}`}</style>
 
       {/* Le résumé, en texte neutre : des chiffres, pas des alertes. */}
       <div style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }} data-rgt-resume="">
@@ -26636,7 +26636,7 @@ function AssistantRangement({ plan, planLu, ecrire, ficheParNum }) {
                             style={{ height: 'var(--rgt-h)', borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', cursor: cliquable || a.length ? 'pointer' : 'default',
                               border: `${accent ? 2 : 1}px ${trait} ${bord}`,
                               background: estHit ? C.accent : a.length ? C.card2 : 'transparent', color: estHit ? (C.onAccent || '#fff') : partie ? C.muted : C.text,
-                              animation: vientDetre ? 'vrmrgtpose .38s ease-out' : 'none', boxShadow: vientDetre && !estHit ? `0 0 0 2px ${C.accent}` : 'none' }}>
+                              boxShadow: vientDetre && !estHit ? `0 0 0 2px ${C.accent}` : 'none' }}>
                             {a.length
                               ? <span className="vrm-display" style={{ fontSize: 15, fontWeight: 700, letterSpacing: '-0.01em', textDecoration: partie ? 'line-through' : 'none', textDecorationColor: C.warn }}>{a[0]}{a.length > 1 ? <span style={{ fontSize: 11, fontWeight: 600, opacity: .7 }}> +{a.length - 1}</span> : null}</span>
                               : estProchaine ? <span style={{ fontSize: 11, fontWeight: 700, color: C.accentTexte }}>ici</span> : null}
@@ -31752,7 +31752,7 @@ function AncreDefilement() {
   const ref = React.useRef(null);
   React.useEffect(() => {
     let t = null;
-    const aller = () => { clearTimeout(t); t = setTimeout(() => { try { ref.current && ref.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 350); };
+    const aller = () => { clearTimeout(t); t = setTimeout(() => { try { ref.current && ref.current.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {} }, 350); };
     aller();
     // Déjà ouvert : une autre carte « À retirer » touchée y ramène aussi.
     window.addEventListener('vrm:ancre-retraits', aller);
@@ -32614,7 +32614,7 @@ function AppCoeur() {
       // (11 nov.) Un rappel posé par lui (« Me le rappeler ») : `rappel=<id>` ⇒ le bandeau dit l'état de la cible
       // (vendu entre-temps…) et propose « Fait » / « Reporter » ; l'écran de l'élément s'ouvre par sa cible.
       { const rp=p.get('rappel'); if(rp&&/^[A-Za-z0-9_-]{6,40}$/.test(rp)){ DEMANDE_RAPPEL.id=rp; try{ window.dispatchEvent(new Event('vrm:rappel-ouvrir')); }catch(_){} } }
-      if(t==='journee'&&p.get('section')==='rappels') setTimeout(()=>{ try{ const el=document.getElementById('vrm-rappels-jour'); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); }catch(_){} },400);
+      if(t==='journee'&&p.get('section')==='rappels') setTimeout(()=>{ try{ const el=document.getElementById('vrm-rappels-jour'); if(el) el.scrollIntoView({block:'start',behavior:'auto'}); }catch(_){} },400);
       if(t==='settings'&&p.get('section')==='rappels'){ DEMANDE_REGLAGE_SOUS.id='rappels'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       if(p.get('cloche')==='1'){ try{ sessionStorage.setItem('vrm_ouvrir_cloche','1'); }catch(_){} try{ window.dispatchEvent(new Event('vrm:centre-notifs')); }catch(_){} }
       // (11 nov., ebay-complet) LE RETOUR DE LA CONNEXION eBAY (`/?ebay=connecte|refus|erreur…`,
@@ -36705,7 +36705,7 @@ function AppCoeur() {
     <SansCompteCarte.Provider value={sansAucunCompte}>
     {/* (19 nov., « VRM natif ») La racine est celle de la coque native. ⚠️ Plus AUCUN attribut qui dépend de l'onglet ici
         (`data-espace` reste sur <main>, dont le contenu change de toute façon) : changer d'onglet ne restyle plus la coque. */}
-    <Natif.CoqueRacine className="vrm-app-shell" defile="ecran" attrs={{ 'data-tablette': (ordi && tablette) || undefined, 'data-n-reduite': (ordi && lateraleReduite) ? '1' : undefined, style: {...variablesTheme(C,dark),height:'100%',width:'100%',display:'flex',flexDirection:'column',overflowX:'clip',background:C.bg,color:C.text,fontFamily:'inherit',transition:'background .3s,color .3s',boxSizing:'border-box'} }}
+    <Natif.CoqueRacine className="vrm-app-shell" defile="ecran" attrs={{ 'data-tablette': (ordi && tablette) || undefined, 'data-n-reduite': (ordi && lateraleReduite) ? '1' : undefined, style: {...variablesTheme(C,dark),height:'100%',width:'100%',display:'flex',flexDirection:'column',overflowX:'clip',background:C.bg,color:C.text,fontFamily:'inherit',boxSizing:'border-box'} }}
       // (9 nov., Julien : « je ne veux pas que ça glisse entre les onglets quand je zoome à deux
       // doigts ou que je glisse ») PLUS AUCUN CHANGEMENT D'ONGLET AU DOIGT. On change d'écran par la
       // barre du bas (ou les flèches ← → du clavier sur ordinateur). Ne pas remettre de balayage.

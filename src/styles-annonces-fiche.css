@@ -123,7 +123,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-fiche { animation: none !important; }
+  :root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-fiche {  }
 }
 
 /* ── TÉLÉPHONE : UNE FICHE QUI SE LIT (1er nov., maquette Vitrine) ─────────

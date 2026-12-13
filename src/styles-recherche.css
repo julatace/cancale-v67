@@ -156,7 +156,7 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
   appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
   gap: 14px !important; min-height: 96px !important; width: 100%; margin: 0 !important; padding: 14px !important; border: 0 !important;
   border-radius: var(--n-r-carte, 12px) !important; background: var(--d-carte) !important; color: var(--n-encre); font: inherit; text-align: left;
-  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform 120ms ease-out;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; 
 }
 :root:root body .vrm-app-shell .vrm-loupe-tuiles > .vrm-recherche-ligne.vrm-loupe-tuile::before { content: none !important; }
 :root:root body .vrm-app-shell .vrm-loupe-tuiles > .vrm-recherche-ligne.vrm-loupe-tuile:active { transform: scale(.97); background: var(--d-case) !important; }
@@ -174,14 +174,14 @@ html body [data-cible-eclaire][data-cible-eclaire]:not(#_):not(#_) {
    respirent ; plus amples quand le navigateur entend une voix (`data-voix-onde="parle"`).
    Couleur : l'encre (aucune nouvelle couleur) ; mouvement réduit ⇒ barres fixes. */
 .vrm-voix-onde { display: inline-flex; align-items: center; gap: 3px; height: 16px; flex: none; vertical-align: middle; color: var(--n-encre, currentColor); }
-.vrm-voix-onde > i { display: block; width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: center; transform: scaleY(.3); animation: vrm-voix-onde 1.1s ease-in-out infinite; opacity: .55; }
-.vrm-voix-onde > i:nth-child(2) { animation-delay: -.9s; }
-.vrm-voix-onde > i:nth-child(3) { animation-delay: -.7s; }
-.vrm-voix-onde > i:nth-child(4) { animation-delay: -.5s; }
-.vrm-voix-onde > i:nth-child(5) { animation-delay: -.3s; }
-.vrm-voix-onde[data-voix-onde="parle"] > i { animation-duration: .55s; opacity: 1; }
-@keyframes vrm-voix-onde { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
-@media (prefers-reduced-motion: reduce) { .vrm-voix-onde > i { animation: none; transform: scaleY(.6); } }
+.vrm-voix-onde > i { display: block; width: 3px; height: 100%; border-radius: 2px; background: currentColor; transform-origin: center; transform: scaleY(.3);  opacity: .55; }
+.vrm-voix-onde > i:nth-child(2) {  }
+.vrm-voix-onde > i:nth-child(3) {  }
+.vrm-voix-onde > i:nth-child(4) {  }
+.vrm-voix-onde > i:nth-child(5) {  }
+.vrm-voix-onde[data-voix-onde="parle"] > i {  opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) { .vrm-voix-onde > i {  transform: scaleY(.6); } }
 .vrm-voix-ligne { padding: 6px 2px 0; font-size: 12px; line-height: 1.45; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .vrm-voix-ligne-ecoute { font-size: 13px; }
 .vrm-voix-ligne-ecoute strong { font-weight: 600; }

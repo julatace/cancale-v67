@@ -140,7 +140,7 @@
 .sj-journee .vrm-jv2-barre {
   display: block !important; position: relative !important; width: 6px !important; height: 26px !important; border-radius: 3px !important; transform: none !important;
   background: linear-gradient(to top, color-mix(in oklab, var(--sb-encre) 30%, transparent) calc(var(--h, 0) * 100%), transparent 0), var(--sj-puits) !important;
-  box-shadow: var(--sj-puits-sh) !important; transition: none !important;
+  box-shadow: var(--sj-puits-sh) !important; 
 }
 .sj-journee .vrm-fu-jour[data-choisi] .vrm-jv2-barre,
 .sj-journee .vrm-jv2-jour[aria-pressed="true"] .vrm-jv2-barre { background: linear-gradient(to top, var(--sb-encre) max(calc(var(--h, 0) * 100%), 3px), transparent 0), var(--sj-puits) !important; }
@@ -165,7 +165,7 @@
 .sj-journee .sj-zone {
   position: absolute !important; inset: 0 !important; z-index: 1 !important; width: auto !important; height: auto !important; min-height: 0 !important;
   margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: inherit !important; background: transparent !important; box-shadow: none !important; cursor: pointer !important;
-  -webkit-tap-highlight-color: transparent !important; transition: background-color 160ms ease !important;
+  -webkit-tap-highlight-color: transparent !important; 
 }
 .sj-journee .sj-zone:active { background: rgb(var(--sb-o) / .04) !important; }
 .sj-journee .sj-lib { display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; font: 600 13px/1.2 var(--sb-police-texte) !important; color: var(--sb-encre-2) !important; padding-right: 18px !important; overflow: hidden !important; overflow-wrap: break-word !important; hyphens: manual !important; }   /* (15 nov., rouges-connus) design-passe F : plus de coupure de mot au trait (« Mes-/sages ») ; un mot trop long seul passe encore à la ligne */
@@ -232,7 +232,7 @@
 .sj-journee .sj-tasse-t:active { background: var(--sb-creux) !important; box-shadow: var(--sj-k-in) !important; }
 .sj-journee .sj-tasse-n { display: block !important; font: 500 24px/1 var(--sb-police-affiche) !important; letter-spacing: -.03em !important; color: var(--sb-encre) !important; }
 .sj-journee .sj-tasse-l { display: block !important; font: 550 11.5px/1.2 var(--sb-police-texte) !important; color: var(--sb-encre-2) !important; margin-top: 5px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-@keyframes sj-avant { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+
 .sj-journee .sj-deplie-tete { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; padding: 0 12px 0 16px !important; min-height: 44px !important; }
 .sj-journee .sj-deplie-lib { font: 600 15px/1.2 var(--sb-police-texte) !important; color: var(--sb-encre-2) !important; margin: 0 !important; letter-spacing: 0 !important; }
 .sj-journee .sj-deplie-corps { padding: 4px 0 0 !important; }
@@ -345,7 +345,7 @@
 
 /* ── 11. MOUVEMENT RÉDUIT, TRANSPARENCE RÉDUITE ───────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {   /* (26 nov.) ni mouvement ni fondu sous AA */
-  .sj-journee .sb-btn-plein, .sj-journee .sb-touche { transition: none !important; }
+  .sj-journee .sb-btn-plein, .sj-journee .sb-touche {  }
 }
 
 } /* fin @layer sj-studio */

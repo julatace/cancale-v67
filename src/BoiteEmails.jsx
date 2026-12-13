@@ -342,7 +342,7 @@ const Ligne = memo(function Ligne({ e, delies, ouvert, lu, photo, onOuvrir, onLu
     const v = gs.dx / Math.max(1, performance.now() - gs.t0);
     const bascule = gs.dx > SEUIL_GLISSE || (gs.dx > 24 && v > 0.6);
     const el = ref.current;
-    if (el) { el.style.transition = reduitMvt() ? 'none' : 'transform .34s cubic-bezier(.32,.72,0,1)'; el.style.transform = ''; }
+    if (el) { el.style.transition = 'none'; el.style.transform = ''; }
     if (fond.current) fond.current.dataset.actif = '0';
     if (bascule && gs.gauche) { if (onRanger) onRanger(e, !range); }
     else if (bascule && lu !== null) onLu(e, pasLu);
@@ -852,7 +852,7 @@ export default function BoiteEmails({ headers, delies: deliesRecus = {}, onAller
   const versAdresses = () => {
     setVoirReglages(true);
     if (onAdresses) onAdresses();
-    try { haut.current && haut.current.scrollIntoView({ block: 'start', behavior: reduitMvt() ? 'auto' : 'smooth' }); } catch (_) { /* rien */ }
+    try { haut.current && haut.current.scrollIntoView({ block: 'start', behavior: reduitMvt() ? 'auto' : 'auto' }); } catch (_) { /* rien */ }
   };
   return (
     <PhotoBoite.Provider value={Photo}>

@@ -130,7 +130,7 @@
 :root body .vrm-rt-fini > summary .vrm-rt-etat > b { font: 500 13px/18px var(--n-police, system-ui, sans-serif); color: var(--n-encre-2, #50535B); flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root body .vrm-rt-fini > summary .vrm-rt-droite { line-height: 18px; }
 :root body .vrm-rt-fini > summary .vrm-rt-droite::before { content: "·"; margin-right: 6px; }
-:root body .vrm-rt-chevron { flex: none; color: var(--n-encre-3, #8E929A); transition: transform 160ms cubic-bezier(.23, 1, .32, 1); }
+:root body .vrm-rt-chevron { flex: none; color: var(--n-encre-3, #8E929A);  }
 :root body .vrm-rt-fini[open] > summary .vrm-rt-chevron { transform: rotate(90deg); }
 /* déplié : la frise porte l’état (« Remboursé », le montant, la date) — la ligne du résumé ne le redit pas */
 :root body .vrm-rt-fini[open] > summary .vrm-rt-etat { display: none; }
@@ -157,8 +157,8 @@
 :root body .vrm-rt-verif-ligne .vrm-rt-actions { margin: 0; flex-wrap: nowrap; }
 :root body .vrm-rt .vrm-rt-verif-ligne .vrm-rt-actions > .vrm-rt-geste.is-contour { flex: none; max-width: none; }
 
-@media (prefers-reduced-motion: no-preference) { :root body .vrm-rt .vrm-rt-actions .n-bouton { transition: filter 90ms ease-out, opacity 90ms ease-out; } }
-@media (prefers-reduced-motion: reduce) { :root body .vrm-rt-chevron { transition: none; } }
+@media (prefers-reduced-motion: no-preference) { :root body .vrm-rt .vrm-rt-actions .n-bouton {  } }
+@media (prefers-reduced-motion: reduce) { :root body .vrm-rt-chevron {  } }
 /* Le pont des contrôles natifs (src/coque-native.css : `:is(#vrm-contenu, html) .n-bouton { all: revert-layer }`, plus fort qu'un
    sélecteur sans id) renvoie les boutons à la couche du style choisi : plein / teinté y sont dessinés. Seul le LIEN a besoin de
    sa forme propre dans tous les styles (souligné, sans fond, 44 au doigt) — d'où ces quelques `!important`, ciblés. */

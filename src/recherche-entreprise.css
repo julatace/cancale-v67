@@ -14,9 +14,9 @@
   box-sizing: border-box; min-width: 0; color: var(--ent-encre);
   border-radius: 20px; background: var(--ent-carte); box-shadow: inset 0 0 0 .5px var(--ent-filet), var(--w-ombre, 0 1px 2px rgba(0,0,0,.04));
   padding: 16px; font-size: 15px; line-height: 1.4; text-align: left; margin: 4px 0 6px;
-  animation: vrmEntApparait .28s cubic-bezier(.2,.8,.2,1) both;
+  opacity: 1; transform: none;
 }
-@keyframes vrmEntApparait { from { opacity: 0; transform: translateY(4px) scale(.995); } to { opacity: 1; transform: none; } }
+
 
 .vrm-ent-tete { display: grid; gap: 2px; }
 .vrm-ent-tete b { font-size: 17px; font-weight: 600; letter-spacing: -.015em; }
@@ -32,16 +32,16 @@
 .vrm-ent-cherche { display: grid; gap: 12px; }
 .vrm-ent-barre { height: 3px; border-radius: 3px; background: var(--ent-remplir); overflow: hidden; }
 .vrm-ent-barre i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--ent-accent); transform-origin: left; transform: scaleX(.04);
-  animation: vrmEntBarre var(--ent-duree, 8000ms) cubic-bezier(.15,.7,.3,1) forwards; }
-@keyframes vrmEntBarre { to { transform: scaleX(1); } }
+  transform: scaleX(1); }
+
 .vrm-ent-squelette { display: grid; }
 .vrm-ent-sq-ligne { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 36px; border-top: .5px solid var(--ent-filet); }
 .vrm-ent-sq-ligne small { font-size: 13px; color: var(--ent-gris); }
 .vrm-ent-sq-barre { position: relative; display: block; height: 12px; border-radius: 6px; background: var(--ent-remplir); overflow: hidden; width: 0;
-  animation: vrmEntRemplit .6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i, 0) * 220ms); }
-.vrm-ent-sq-barre::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-100%); animation: vrmEntReflet 1.3s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 220ms + .6s); }
-@keyframes vrmEntRemplit { to { width: var(--l, 60%); } }
-@keyframes vrmEntReflet { to { transform: translateX(100%); } }
+  width: var(--l, 60%);  }
+.vrm-ent-sq-barre::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); transform: translateX(-100%);   }
+
+
 :root[data-theme="dark"] .vrm-ent-sq-barre::after { background: linear-gradient(90deg, transparent, rgba(255,255,255,.12), transparent); }
 
 /* Rien trouvé / registre muet / trop long. */
@@ -54,7 +54,7 @@
 .vrm-ent-trouve { display: grid; gap: 12px; }
 .vrm-ent-fiche { margin: 0; display: grid; }
 .vrm-ent-ligne { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 10px 0; border-top: .5px solid var(--ent-filet);
-  animation: vrmEntApparait .3s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  opacity: 1; transform: none;  }
 @media (min-width: 560px) { .vrm-ent-ligne { grid-template-columns: 132px minmax(0, 1fr); gap: 12px; align-items: baseline; } }
 .vrm-ent-ligne dt { font-size: 13px; color: var(--ent-gris); }
 .vrm-ent-ligne dd { margin: 0; display: grid; gap: 6px; min-width: 0; }
@@ -90,13 +90,13 @@
 .vrm-ent-fait b { font-size: 15px; font-weight: 600; }
 .vrm-ent-fait small { font-size: 13px; color: var(--ent-gris); }
 .vrm-ent-coche { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ent-accent); color: #fff; font-size: 15px; font-weight: 700;
-  animation: vrmEntCoche .35s cubic-bezier(.2,1.4,.4,1) both; }
-@keyframes vrmEntCoche { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+  transform: none; opacity: 1; }
+
 
 /* Le statut choisi ⇒ ses mentions. */
 .vrm-ent-mentions { list-style: none; margin: 0; padding: 0; display: grid; }
 .vrm-ent-mentions li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 44px; border-top: .5px solid var(--ent-filet);
-  animation: vrmEntApparait .3s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+  opacity: 1; transform: none;  }
 .vrm-ent-puce { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--ent-ambre); }
 .vrm-ent-puce.is-ok { box-shadow: none; background: var(--ent-remplir); color: var(--ent-encre); }
 .vrm-ent-mention-t { font-size: 15px; overflow-wrap: anywhere; }
@@ -105,8 +105,8 @@
 .vrm-ent-forme .vrm-ent-final { grid-template-columns: minmax(0, 1fr); }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-ent, .vrm-ent-ligne, .vrm-ent-mentions li, .vrm-ent-coche { animation: none; }
-  .vrm-ent-barre i { animation: none; transform: scaleX(.5); }
-  .vrm-ent-sq-barre { animation: none; width: var(--l, 60%); }
-  .vrm-ent-sq-barre::after { animation: none; display: none; }
+  .vrm-ent, .vrm-ent-ligne, .vrm-ent-mentions li, .vrm-ent-coche {  }
+  .vrm-ent-barre i {  transform: scaleX(.5); }
+  .vrm-ent-sq-barre {  width: var(--l, 60%); }
+  .vrm-ent-sq-barre::after {  display: none; }
 }

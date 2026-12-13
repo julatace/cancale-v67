@@ -10,7 +10,7 @@
 }
 .vrm-oa-tete { padding: 8px 10px 10px 14px; display: flex; flex-direction: column; gap: 8px; }
 .vrm-oa-ligne { display: flex; align-items: center; gap: 10px; min-height: 52px; }
-.vrm-oa-icone { flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--w-remplir, var(--vrm-card2)); color: var(--w-gris, var(--vrm-muted)); transition: background-color .2s ease, color .2s ease; }
+.vrm-oa-icone { flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--w-remplir, var(--vrm-card2)); color: var(--w-gris, var(--vrm-muted));  }
 .vrm-oa-icone.is-on { background: var(--w-accent, var(--vrm-accent, #16181D)); color: #fff; }
 .vrm-oa-texte { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vrm-oa-texte b { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }

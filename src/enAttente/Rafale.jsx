@@ -80,7 +80,7 @@ export function Appareil({ ouvert, onFermer, onTerminer, reste = Infinity, guide
   React.useEffect(() => () => { for (const p of refPrises.current) { try { URL.revokeObjectURL(p.url); } catch (_) {} } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!ouvert) { for (const p of refPrises.current) { try { URL.revokeObjectURL(p.url); } catch (_) {} } setPrises([]); enVol.current = 0; refListe.current = []; setListe([]); setChoisie(null); } }, [ouvert]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (ouvert && monte) { const d = refDeclencheur.current || refBoite.current; if (d) { try { d.focus({ preventScroll: true }); } catch (_) {} } } }, [ouvert, monte, etat]);
-  React.useEffect(() => { const b = refBande.current; if (b) b.scrollTo({ left: b.scrollWidth, behavior: mouvementReduit() ? 'auto' : 'smooth' }); }, [prises.length]);
+  React.useEffect(() => { const b = refBande.current; if (b) b.scrollTo({ left: b.scrollWidth, behavior: mouvementReduit() ? 'auto' : 'auto' }); }, [prises.length]);
 
   const n = prises.length;
   const plein = n + enVol.current >= reste;

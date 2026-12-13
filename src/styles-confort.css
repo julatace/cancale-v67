@@ -63,8 +63,8 @@
 .vrm-vc-pave button { width: 76px; height: 76px; border-radius: 50%; border: 0; background: var(--d-remplir, rgba(118,118,128,.12)); color: var(--d-encre, #1d1d1f); font: inherit; font-size: 30px; font-weight: 400; cursor: pointer; }
 .vrm-vc-pave button:active { transform: scale(.96); }
 .vrm-vc-pave .is-vide { background: transparent; }
-@media (prefers-reduced-motion: no-preference) { .vrm-vc-points.is-faux { animation: vrm-vc-non 280ms var(--d-sortie, ease-out); } }
-@keyframes vrm-vc-non { 0%, 100% { transform: none; } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: no-preference) { .vrm-vc-points.is-faux {  } }
+
 
 /* ── L'aperçu de l'annonce (comme une page d'article) ── */
 .vrm-ap-photos { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 16px; }
@@ -91,9 +91,9 @@
 .vrm-it-tete .vrm-cf-txt > small { font-size: 13px; }
 .vrm-it-barre { display: block; height: 4px; border-radius: 4px; margin-top: 5px; background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; }
 .vrm-it-barre > i { display: block; height: 100%; border-radius: 4px; background: var(--n-accent); }
-.vrm-it-chevron { flex: none; font-size: 22px; line-height: 1; opacity: .6; transition: transform .2s cubic-bezier(.23, 1, .32, 1); }
+.vrm-it-chevron { flex: none; font-size: 22px; line-height: 1; opacity: .6;  }
 .vrm-it[data-ouvert] .vrm-it-chevron { transform: rotate(90deg); }
 .vrm-it > .vrm-cf-pile { margin-top: 0 !important; padding: 0 12px 12px; }
-@media (prefers-reduced-motion: reduce) { .vrm-it-chevron { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-it-chevron {  } }
 /* (2 déc., main-vert) La page guidée de l'aide et son réglage (1er déc., lien-aide) : src/styles-lien-aide.css, chargé avec
    src/LienAide.jsx à la demande (ce fichier-ci est dans le morceau App : budget de vitesse). */

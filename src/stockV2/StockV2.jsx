@@ -67,23 +67,8 @@ const PAR_PAGE = 60;
 // Posée sur <body> (une feuille animée a un `transform` : un `position: fixed` dedans serait relatif à elle).
 function voler(depuis, vers, photo) {
   if (!depuis || !vers || mouvementReduit()) return null;
-  const a = depuis.getBoundingClientRect(), b = vers.getBoundingClientRect();
-  if (!a.width || !b.width) return null;
-  const g = document.createElement('div');
-  g.className = 'sm-vol'; g.setAttribute('data-sm-vol', String(DUREE_VOL)); g.setAttribute('aria-hidden', 'true');
-  g.style.left = a.left + 'px'; g.style.top = a.top + 'px'; g.style.width = a.width + 'px'; g.style.height = a.height + 'px';
-  if (photo) { const im = document.createElement('img'); im.src = photo; im.alt = ''; g.appendChild(im); }
-  document.body.appendChild(g);
-  const dx = (b.left + b.width / 2) - (a.left + a.width / 2), dy = (b.top + b.height / 2) - (a.top + a.height / 2);
-  const k = Math.max(0.2, Math.min(1, Math.min(b.width / a.width, b.height / a.height) * 0.9));
-  let anim = null;
-  try {
-    anim = g.animate([{ transform: 'translate(0, 0) scale(1)', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(${k})`, opacity: 0.9 }],
-      { duration: DUREE_VOL, easing: COURBE, fill: 'forwards' });
-    anim.onfinish = () => g.remove(); anim.oncancel = () => g.remove();
-  } catch (_) { g.remove(); return null; }
-  setTimeout(() => { if (g.isConnected) g.remove(); }, DUREE_VOL + 200);
-  return anim;
+  // (13 déc., plus aucune animation) La paire ne vole plus vers son meuble : rien ne bouge.
+  return null;
 }
 
 // ── LA SÉANCE « RANGER » (et « Déplacer », la même sur une paire) ─────────────

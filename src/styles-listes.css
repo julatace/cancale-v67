@@ -78,8 +78,8 @@
   :root:root body .vrm-main[data-ecran="journee"] .vrm-fu-tete.vrm-day-greeting .vrm-fu-cases > .vrm-fu-case:nth-child(n):nth-last-child(n) { padding: 12px 14px !important; }
 }
 /* L'apparition de la carte : une fois, à l'arrivée sur l'écran (rare : pas à chaque rendu). */
-@keyframes vrm-listes-heros { from { opacity: 0; transform: translateY(6px) scale(.99); } to { opacity: 1; transform: none; } }
-:root:root body .vrm-main[data-ecran="journee"] .vrm-fu-tete.vrm-day-greeting { animation: vrm-listes-heros var(--d-m-ressort, 320ms) var(--d-ressort, cubic-bezier(.32,.72,0,1)) both; }
+
+:root:root body .vrm-main[data-ecran="journee"] .vrm-fu-tete.vrm-day-greeting { opacity: 1; transform: none; }
 
 /* ══ 1 bis. LA BANDE DE CHIFFRES (Ventes, Annonces) ════════════════════════════
    Julien (AJOUT 3, sur ses captures d'Annonces) : « carte sombre géante pour un seul
@@ -330,14 +330,14 @@
     background: transparent !important; box-shadow: none !important; color: var(--d-glyphe, #AEAEB2) !important;
   }
   /* L'apparition : seulement les douze premières rangées (jamais 1 000 décalées). */
-  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette:nth-child(-n+14) { animation: vrm-listes-rangee var(--d-m-rangee, 240ms) var(--d-ressort, cubic-bezier(.32,.72,0,1)) both; }
-  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette:nth-child(n+3):nth-child(-n+14) { animation-delay: calc(var(--d-m-decalage, 24ms) * 4); }
-  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette:nth-child(n+6):nth-child(-n+14) { animation-delay: calc(var(--d-m-decalage, 24ms) * 8); }
-  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette:nth-child(n+10):nth-child(-n+14) { animation-delay: calc(var(--d-m-decalage, 24ms) * 12); }
+  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette:nth-child(-n+14) { opacity: 1; transform: none; }
+  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette:nth-child(n+3):nth-child(-n+14) {  }
+  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette:nth-child(n+6):nth-child(-n+14) {  }
+  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette:nth-child(n+10):nth-child(-n+14) {  }
 }
-@keyframes vrm-listes-rangee { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
 @media (prefers-reduced-motion: reduce) {
-  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette, :root:root body .vrm-main .vrm-fu-carte.vrm-fu-ecran { animation: none !important; }
+  :root:root body .vrm-main .vrm-ann-vignettes > .vrm-vignette, :root:root body .vrm-main .vrm-fu-carte.vrm-fu-ecran {  }
 }
 
 /* ══ 5. MA JOURNÉE ══════════════════════════════════════════════════════════════

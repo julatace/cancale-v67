@@ -41,7 +41,7 @@ const Interrupteur = ({ on, onChange, label, C, disabled, attr = {} }) => (
   <button type="button" role="switch" aria-checked={!!on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} {...attr}
     style={{ width: 56, height: 44, border: 'none', background: 'transparent', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1, padding: 0, display: 'block' }}>
     <span aria-hidden="true" style={{ display: 'block', position: 'relative', width: 52, height: 32, margin: '0 auto', borderRadius: 16, background: on ? C.accent : (C.card2 || C.border) }}>
-      <span style={{ position: 'absolute', top: 3, left: on ? 23 : 3, width: 26, height: 26, borderRadius: 13, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.25)', transition: 'left .2s' }}/>
+      <span style={{ position: 'absolute', top: 3, left: on ? 23 : 3, width: 26, height: 26, borderRadius: 13, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,.25)', }}/>
     </span>
   </button>
 );

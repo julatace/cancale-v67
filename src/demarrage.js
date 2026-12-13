@@ -21,7 +21,7 @@
 export const SELECTEUR_ATTENTE = '[data-demarrage-attente]:not([data-squelette]),[data-demarrage-vrm],[data-equipe-attente],[data-confidentialite="verification"]';
 let fini = false;
 let obs = null;
-// Le fondu de sortie du logo (index.html, `#vrm-demarrage` : `transition: opacity .18s`) — court (≤ 200 ms).
+// Le fondu de sortie du logo (index.html, `#vrm-demarrage` : ``) — court (≤ 200 ms).
 export const DUREE_SORTIE_MS = 180;
 
 // (15 nov., chantier « ouverture ») LA PROGRESSION HONNÊTE de l'écran de démarrage : le rail avance à de

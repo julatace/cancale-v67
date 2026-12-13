@@ -57,20 +57,20 @@
 [data-joue="0"].av-sim-bord .s1-notif,[data-joue="0"].av-sim-bord .s1-etiquette,[data-joue="0"].av-sim-bord .s1-tampon{opacity:0}
 [data-joue="0"].av-sim-bord .s1-avant{opacity:1}
 [data-joue="0"].av-sim-bord .s1-apres{opacity:0}
-[data-joue="1"].av-sim-bord .s1-notif{animation:s-entre-haut 520ms var(--cd) both}
-[data-joue="1"].av-sim-bord .s1-etiquette{animation:s1-sort 900ms var(--cd) 600ms both,s1-part 700ms cubic-bezier(.5,0,.8,.4) 3300ms forwards}
-[data-joue="1"].av-sim-bord .s1-tampon{animation:s1-tampon 520ms cubic-bezier(.3,1.5,.5,1) 1700ms both}
-[data-joue="1"].av-sim-bord .s1-etiquette .s1-zone,[data-joue="1"].av-sim-bord .s1-etiquette .s1-code{animation:s1-choc 200ms ease-out 1900ms both}
-[data-joue="1"].av-sim-bord .s1-avant{opacity:1;animation:s-cache-op 200ms ease 3900ms forwards}
-[data-joue="1"].av-sim-bord .s1-apres{animation:s-compte 360ms var(--cd) 3900ms both}
-[data-joue="1"].av-sim-bord .s1-pile{animation:s1-pile 360ms var(--cd) 3850ms both}
-@keyframes s-entre-haut{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
-@keyframes s1-sort{from{opacity:0;transform:translateY(-70%) scaleY(.4)}60%{opacity:1}to{opacity:1;transform:none}}
-@keyframes s1-tampon{0%{opacity:0;transform:scale(1.9)}70%{opacity:1;transform:scale(.94)}100%{opacity:1;transform:scale(1)}}
-@keyframes s1-choc{0%{transform:none}40%{transform:translateY(2px)}100%{transform:none}}
-@keyframes s1-part{to{opacity:0;transform:translate(48%,62%) scale(.32) rotate(4deg)}}
-@keyframes s1-pile{0%{transform:none}40%{transform:translateY(4px)}100%{transform:none}}
-@keyframes s-compte{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+[data-joue="1"].av-sim-bord .s1-notif{opacity:1;transform:translate(-50%,0)}
+[data-joue="1"].av-sim-bord .s1-etiquette{opacity:1;transform:none;opacity:0;transform:translate(48%,62%) scale(.32) rotate(4deg)}
+[data-joue="1"].av-sim-bord .s1-tampon{opacity:1;transform:scale(1)}
+[data-joue="1"].av-sim-bord .s1-etiquette .s1-zone,[data-joue="1"].av-sim-bord .s1-etiquette .s1-code{transform:none}
+[data-joue="1"].av-sim-bord .s1-avant{opacity:1;opacity:0}
+[data-joue="1"].av-sim-bord .s1-apres{opacity:1;transform:none}
+[data-joue="1"].av-sim-bord .s1-pile{transform:none}
+
+
+
+
+
+
+
 
 /* ── 2 · Le reliage et le bénéfice ────────────────────────────────────────── */
 .av-sim-reli{display:flex;flex-direction:column;justify-content:center;gap:28px;padding:36px 24px 48px}
@@ -91,18 +91,18 @@
 [data-joue="0"].av-sim-reli .s2-carte,[data-joue="0"].av-sim-reli .s2-calcul,[data-joue="0"].av-sim-reli .s2-plaque{opacity:0}
 [data-joue="0"].av-sim-reli .s2-fil{transform:scaleX(0)}
 [data-joue="0"].av-sim-reli .s2-fil span{opacity:0}
-[data-joue="1"].av-sim-reli .s2-vente{animation:s-monte 520ms var(--cd) 0ms both}
-[data-joue="1"].av-sim-reli .s2-annonce{animation:s-monte 520ms var(--cd) 150ms both}
-[data-joue="1"].av-sim-reli .s2-achat{animation:s-monte 520ms var(--cd) 300ms both}
-[data-joue="1"].av-sim-reli .s2-fil-1{animation:s-fil 600ms var(--cd) 800ms both}
-[data-joue="1"].av-sim-reli .s2-fil-2{animation:s-fil 600ms var(--cd) 1200ms both}
-[data-joue="1"].av-sim-reli .s2-fil-1 span{animation:s-apparait 300ms ease 1300ms both}
-[data-joue="1"].av-sim-reli .s2-fil-2 span{animation:s-apparait 300ms ease 1700ms both}
-[data-joue="1"].av-sim-reli .s2-plaque{animation:s1-tampon 480ms cubic-bezier(.3,1.5,.5,1) 1900ms both}
-[data-joue="1"].av-sim-reli .s2-calcul{animation:s-monte 520ms var(--cd) 2100ms both}
-@keyframes s-monte{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes s-fil{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes s-apparait{from{opacity:0}to{opacity:1}}
+[data-joue="1"].av-sim-reli .s2-vente{opacity:1;transform:none}
+[data-joue="1"].av-sim-reli .s2-annonce{opacity:1;transform:none}
+[data-joue="1"].av-sim-reli .s2-achat{opacity:1;transform:none}
+[data-joue="1"].av-sim-reli .s2-fil-1{transform:scaleX(1)}
+[data-joue="1"].av-sim-reli .s2-fil-2{transform:scaleX(1)}
+[data-joue="1"].av-sim-reli .s2-fil-1 span{opacity:1}
+[data-joue="1"].av-sim-reli .s2-fil-2 span{opacity:1}
+[data-joue="1"].av-sim-reli .s2-plaque{opacity:1;transform:scale(1)}
+[data-joue="1"].av-sim-reli .s2-calcul{opacity:1;transform:none}
+
+
+
 
 /* ── 3 · La compta datée au versement ─────────────────────────────────────── */
 .av-sim-compta{padding:28px 24px 48px;display:flex;flex-direction:column;gap:18px}
@@ -118,13 +118,13 @@
 .s3-total b{font-size:22px;color:var(--encre);font-variant-numeric:tabular-nums}
 .s3-etiquette{align-self:center;justify-self:start;padding:5px 10px;border-radius:999px;background:rgb(91 214 143 / .14);color:#7BE8BE;font-size:13px;font-weight:700}
 [data-joue="0"].av-sim-compta .s3-chip,[data-joue="0"].av-sim-compta .s3-total{opacity:0}
-[data-joue="1"].av-sim-compta .s3-c1{animation:s3-tombe-ailleurs 1400ms var(--cd) 200ms both}
-[data-joue="1"].av-sim-compta .s3-c2{animation:s3-tombe 620ms var(--cd) 1500ms both}
-[data-joue="1"].av-sim-compta .s3-c3{animation:s3-tombe 620ms var(--cd) 1850ms both}
-[data-joue="1"].av-sim-compta .s3-total{animation:s-monte 520ms var(--cd) 2400ms both}
+[data-joue="1"].av-sim-compta .s3-c1{opacity:1;transform:none}
+[data-joue="1"].av-sim-compta .s3-c2{opacity:1;transform:none}
+[data-joue="1"].av-sim-compta .s3-c3{opacity:1;transform:none}
+[data-joue="1"].av-sim-compta .s3-total{opacity:1;transform:none}
 /* La 1re vente (vendue en octobre, versée en novembre) tombe d'abord au-dessus d'octobre, puis glisse dans novembre. */
-@keyframes s3-tombe-ailleurs{0%{opacity:0;transform:translate(calc(-100% - 28px),-40px)}30%{opacity:1;transform:translate(calc(-100% - 28px),0)}55%{opacity:1;transform:translate(calc(-100% - 28px),0)}100%{opacity:1;transform:none}}
-@keyframes s3-tombe{from{opacity:0;transform:translateY(-40px)}to{opacity:1;transform:none}}
+
+
 
 /* ── 4 · Le code de retrait ───────────────────────────────────────────────── */
 .av-sim-retrait{display:flex;flex-direction:column;justify-content:center;gap:28px;padding:36px 28px 48px}
@@ -146,17 +146,17 @@
 .s4-qr i{display:block}.s4-qr i.p{background:#111}
 [data-joue="0"].av-sim-retrait .s4-carte,[data-joue="0"].av-sim-retrait .s4-arrive{opacity:0}
 [data-joue="0"].av-sim-retrait .s4-colis{transform:translateX(0)}
-[data-joue="1"].av-sim-retrait .s4-colis{animation:s4-roule 1500ms cubic-bezier(.45,0,.2,1) 200ms both}
-[data-joue="1"].av-sim-retrait .s4-enroute{animation:s-cache-op 300ms ease 1500ms forwards}
-[data-joue="1"].av-sim-retrait .s4-arrive{animation:s-apparait 300ms ease 1700ms both}
-[data-joue="1"].av-sim-retrait .s4-pin{animation:s4-pin 520ms cubic-bezier(.3,1.5,.5,1) 1650ms both}
-[data-joue="1"].av-sim-retrait .s4-carte{animation:s-monte 560ms var(--cd) 2000ms both}
-[data-joue="1"].av-sim-retrait .s4-qr{animation:s4-qr 520ms var(--cd) 2400ms both}
+[data-joue="1"].av-sim-retrait .s4-colis{transform:translateX(var(--s4-fin,300px))}
+[data-joue="1"].av-sim-retrait .s4-enroute{opacity:0}
+[data-joue="1"].av-sim-retrait .s4-arrive{opacity:1}
+[data-joue="1"].av-sim-retrait .s4-pin{transform:scale(1)}
+[data-joue="1"].av-sim-retrait .s4-carte{opacity:1;transform:none}
+[data-joue="1"].av-sim-retrait .s4-qr{opacity:1;transform:none}
 /* La route : de 0 à « 100 % − la largeur du colis − le repère » (transform seul). */
-@keyframes s4-roule{from{transform:translateX(0)}to{transform:translateX(var(--s4-fin,300px))}}
-@keyframes s4-pin{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
-@keyframes s4-qr{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
-@keyframes s-cache-op{to{opacity:0}}
+
+
+
+
 /* Fini : le colis est arrivé. */
 [data-joue="fini"].av-sim-retrait .s4-colis{transform:translateX(var(--s4-fin,300px))}
 [data-joue="fini"].av-sim-retrait .s4-enroute{opacity:0}
@@ -174,7 +174,7 @@
   .s2-fil-2{transform-origin:center bottom}
   .s2-fil span{left:14px;top:50%;bottom:auto;transform:translateY(-50%);max-width:160px;text-align:left}
   [data-joue="0"].av-sim-reli .s2-fil{transform:scaleY(0)}
-  [data-joue="1"].av-sim-reli .s2-fil-1,[data-joue="1"].av-sim-reli .s2-fil-2{animation-name:s-fil-v}
+  [data-joue="1"].av-sim-reli .s2-fil-1,[data-joue="1"].av-sim-reli .s2-fil-2{}
   .s2-carte{min-height:0}
   .s3-mois{height:370px}
   .av-sim-bord{min-height:580px}
@@ -187,6 +187,6 @@
   .s4-code b{font-size:32px}
   .s4-qr{width:88px;height:88px}
 }
-@keyframes s-fil-v{from{transform:scaleY(0)}to{transform:scaleY(1)}}
-@media (prefers-reduced-motion:reduce){.av-sim *{animation:none!important;transition:none!important}}
+
+@media (prefers-reduced-motion:reduce){.av-sim *{}}
 .s3-col small{font-size:13px}

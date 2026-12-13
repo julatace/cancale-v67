@@ -53,7 +53,7 @@ const CSS_CARTE = `
 .cj-derniere{position:relative;height:22px;padding:0 16px;font-size:13px;color:${K.faint};white-space:nowrap}
 .cj-derniere span{position:absolute;left:16px;right:16px;top:0;overflow:hidden;text-overflow:ellipsis}
 .cj-filet{height:1px;background:${K.line};margin:8px 16px}
-.cj-ligne{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;border:none;background:transparent;color:${K.text};text-align:left;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;border-radius:0;transition:background-color 160ms ease}
+.cj-ligne{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 16px;border:none;background:transparent;color:${K.text};text-align:left;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;border-radius:0;}
 .cj-ligne:focus-visible{outline:2px solid ${K.accent};outline-offset:-2px;border-radius:12px}
 @media (hover:hover) and (pointer:fine){.cj-ligne:hover{background:rgba(0,0,0,.035)}.cj-ligne:hover .cj-chev{transform:translateX(2px)}}
 .cj-ligne:active{background:rgba(0,0,0,.06)}
@@ -65,7 +65,7 @@ const CSS_CARTE = `
 .cj-nb{position:relative;width:38px;height:28px;flex-shrink:0;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:${K.text}}
 .cj-nb span{position:absolute;right:0;top:0;line-height:28px}
 .cj-nb .cj-point{position:absolute;right:20px;top:50%;margin-top:-3.5px;width:7px;height:7px;border-radius:50%;background:${K.warn};line-height:0}
-.cj-chev{position:relative;color:${K.faint};font-size:17px;line-height:1;transition:transform 160ms ${COURBE_SORTIE};flex-shrink:0}
+.cj-chev{position:relative;color:${K.faint};font-size:17px;line-height:1;flex-shrink:0}
 .cj-recu{min-height:48px}
 .cj-recu .cj-txt{display:flex;align-items:baseline;gap:10px}
 .cj-recu .cj-txt b{display:inline;font-size:15px;font-weight:500;color:${K.muted}}

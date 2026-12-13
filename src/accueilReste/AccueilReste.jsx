@@ -283,7 +283,7 @@ export function AccueilResteJournee({ apercu, poolVide, reprenable, porteurs, ui
     try { window.dispatchEvent(new Event('vrm-numero-ecrit')); window.dispatchEvent(new Event('vrm-cartons')); } catch (_) {}
     setTimeout(() => setEnCours(false), 600);
   };
-  const aller = (g) => { if (g && g.cible && !g.tab) { try { const el = document.querySelector(g.cible); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} return; } if (onAller) onAller(g); };
+  const aller = (g) => { if (g && g.cible && !g.tab) { try { const el = document.querySelector(g.cible); if (el) el.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {} return; } if (onAller) onAller(g); };
   return (
     <div className="vrm-ar-journee" data-accueil-reste="">
       {p.etat === 'question' ? <CarteCartons p={p} onRepondre={repondre} enCours={enCours} /> : null}

@@ -38,9 +38,9 @@ button.vrm-atl-rangee:active { transform: scale(.985); }
 
 /* La dictée : ce qui est entendu, en direct. */
 .vrm-atl-direct { font-size: var(--d-t-15, 15px); color: var(--d-encre, inherit); font-style: italic; overflow-wrap: anywhere; }
-.vrm-atl-ecoute .vrm-atl-pastille { color: #fff; background: var(--d-accent, #16181D); animation: vrm-atl-pouls 1.2s ease-in-out infinite; }
-@keyframes vrm-atl-pouls { 50% { transform: scale(.92); } }
-@media (prefers-reduced-motion: reduce) { .vrm-atl-ecoute .vrm-atl-pastille { animation: none; } button.vrm-atl-rangee:active { transform: none; } }
+.vrm-atl-ecoute .vrm-atl-pastille { color: #fff; background: var(--d-accent, #16181D);  }
+
+@media (prefers-reduced-motion: reduce) { .vrm-atl-ecoute .vrm-atl-pastille {  } button.vrm-atl-rangee:active { transform: none; } }
 
 /* La fusion : le bandeau d'alias (neutre : une information, pas une alerte). */
 .vrm-atl-alias { display: flex; flex-direction: column; gap: 2px; }
@@ -63,7 +63,7 @@ button.vrm-atl-rangee:active { transform: scale(.985); }
 .vrm-atl-ligne-txt em { font-style: normal; font-size: var(--d-t-13, 13px); color: var(--d-ambre, var(--n-ambre)); }
 .vrm-atl-ligne.is-cochee .vrm-atl-ligne-txt b { color: var(--d-gris, #6E6E73); text-decoration: line-through; text-decoration-thickness: 1px; }
 .vrm-atl-coche { width: 44px; height: 44px; flex-shrink: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; padding: 0; }
-.vrm-atl-coche span { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--d-filet-fort, rgb(0 0 0/.25)); display: grid; place-items: center; color: #fff; transition: background var(--d-m-court, 160ms), box-shadow var(--d-m-court, 160ms); }
+.vrm-atl-coche span { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--d-filet-fort, rgb(0 0 0/.25)); display: grid; place-items: center; color: #fff;  }
 .vrm-atl-coche[aria-checked="true"] span { background: var(--d-accent, #16181D); box-shadow: none; }
 .vrm-atl-nuancier { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: none; }
 .vrm-atl-nuancier::-webkit-scrollbar { display: none; }

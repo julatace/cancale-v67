@@ -86,7 +86,7 @@
 .vrm-b {
   border-radius: 12px !important;
   font-weight: 600 !important; letter-spacing: -.01em !important;
-  transition: transform 120ms var(--p-sortie, ease-out), background-color 140ms ease, box-shadow 140ms ease, color 140ms ease, filter 140ms ease !important;
+  
 }
 @media (hover: hover) and (pointer: fine) { .vrm-b:not(.vrm-b-discret):not(.vrm-b-petit) { min-height: max(36px, var(--vrm-b-h, 36px)); } }
 /* Primaire : l'accent plein, un reflet de 3 % en haut, une ombre intérieure fine. */
@@ -117,7 +117,7 @@
     min-height: 38px !important; border-radius: 12px !important; border: 0 !important;
     background: var(--n2-b-second) !important; box-shadow: none !important;
     color: var(--n2-titre) !important; font-size: 14px !important; padding: 0 12px !important; gap: 8px !important;
-    transition: background-color 140ms ease, box-shadow 160ms ease !important;
+    
   }
   .vrm-main > .vrm-barre-haut .vrm-barre-recherche input { font-size: 14px !important; }
   .vrm-main > .vrm-barre-haut .vrm-barre-recherche:focus-within {

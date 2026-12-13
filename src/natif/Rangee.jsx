@@ -119,7 +119,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
     posee.current = x || 0;
     for (const el of [refCorps.current, refPied.current]) {
       if (!el) continue;
-      el.style.transition = anime && !mouvementReduit() ? 'transform var(--n-duree) var(--n-courbe)' : 'none';
+      el.style.transition = 'none';
       el.style.transform = x ? `translate3d(${Math.round(x * 10) / 10}px,0,0)` : '';
     }
   };

@@ -11,7 +11,7 @@
 .vrm-pt-rangee-texte { display: block; min-width: 0; }
 .vrm-pt-resume { white-space: normal; overflow: visible; line-height: 1.3; }
 .vrm-pt-pause { font-style: normal; color: var(--sb-ambre); }
-.vrm-pt-chevron { color: var(--sb-encre-2); transition: transform 200ms; }
+.vrm-pt-chevron { color: var(--sb-encre-2);  }
 .vrm-pt-rangee[aria-expanded="true"] .vrm-pt-chevron { transform: rotate(90deg); }
 .vrm-pt-fiche { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }
 .vrm-pt-bande { gap: 18px; row-gap: 10px; white-space: normal; }

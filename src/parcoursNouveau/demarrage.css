@@ -53,8 +53,8 @@
   .dm-titre + .n-groupe { margin-top: 18px; }
   .dm-etiquetage { display: block; }
   @media (prefers-reduced-motion: no-preference) {
-    .dm-corps { animation: dm-entre var(--n-duree, 280ms) var(--n-courbe, ease-out); }
-    @keyframes dm-entre { from { transform: translateX(24px); opacity: .0; } to { transform: none; opacity: 1; } }
+    .dm-corps {  }
+    
   }
   @media (min-width: 1024px) {
     .dm-titre { margin-top: 24px; }

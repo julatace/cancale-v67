@@ -48,7 +48,7 @@ const vibrer = (ms) => { try { if (navigator && typeof navigator.vibrate === 'fu
 
 function poser(el, x, anime) {
   if (!el) return;
-  el.style.transition = anime ? (reduit() ? 'none' : 'translate 380ms cubic-bezier(.34,1.32,.64,1)') : 'none';
+  el.style.transition = 'none';
   el.style.translate = x ? `${x}px 0` : '';
   el.style.setProperty('--glisse', `${Math.max(0, x)}px`);
   if (x) el.setAttribute('data-glisse-actif', '1'); else el.removeAttribute('data-glisse-actif');

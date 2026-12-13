@@ -8,7 +8,7 @@
   border: 0; border-radius: 12px; background: var(--vrm-surface, #fff);
   box-shadow: 0 0 0 .5px var(--vrm-line, rgba(60,60,67,.18));
   color: var(--vrm-ink, #1D1D1F); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
-  -webkit-tap-highlight-color: transparent; transition: background-color 120ms ease-out;
+  -webkit-tap-highlight-color: transparent; 
 }
 :root body .vrm-qdn-carte:active { background: var(--vrm-card2, #F2F2F7); transform: none; }
 :root body .vrm-qdn-carte:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: 2px; }

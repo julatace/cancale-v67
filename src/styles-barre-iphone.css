@@ -12,7 +12,7 @@
      toucher un autre onglet y va directement.
    · Une seule couleur d'accent, rare (§7) : l'icône de l'écran ouvert. */
 @media (max-width: 743px), (max-width: 767px) and (hover: hover) and (pointer: fine), (max-width: 1023px) and (max-height: 599px) and (hover: none), (max-width: 1023px) and (max-height: 599px) and (pointer: coarse), (max-width: 1023px) and (max-height: 599px) and (pointer: none) {
-  @keyframes vrm-plus-monte { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+  
   /* Les groupes (Vendre · Gérer · Argent · Moi) gardent leur structure et leur
      nom pour les lecteurs d'écran ; à l'œil, une seule grille. */
   .vrm-plus-groupe { display: contents; }

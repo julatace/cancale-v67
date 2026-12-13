@@ -247,7 +247,7 @@
   font-size: var(--d-t-ctrl) !important; font-weight: 600 !important; letter-spacing: -.008em !important;
   padding-left: 16px !important; padding-right: 16px !important; gap: 6px !important;
   border: 0 !important; box-shadow: none !important; background-image: none !important;
-  transition: background-color var(--d-m-court) ease, color var(--d-m-court) ease, transform 100ms var(--d-sortie), opacity var(--d-m-court) ease !important;
+  
 }
 /* La taille « petit » (une rangée serrée) : la même capsule, le texte 13. */
 :root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b-petit { font-size: var(--d-t-13) !important; padding-left: 14px !important; padding-right: 14px !important; }
@@ -356,7 +356,7 @@
 /* ── 2.9 LE MOUVEMENT ──────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   :root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b:active { transform: none !important; }
-  :root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b { transition: background-color var(--d-m-court) ease, color var(--d-m-court) ease, opacity var(--d-m-court) ease !important; }
+  :root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b {  }
 }
 
 /* ── 2.10 LA PASSE ÉCRAN PAR ÉCRAN (14 nov.) ──────────────────────────────────
@@ -663,11 +663,11 @@
 /* Les interrupteurs du menu du compte : l'interrupteur d'iOS (piste 51 × 31, pastille blanche), pas une case. */
 :root:root body .vrm-fs .vrm-profil-menu input[type="checkbox"][role="switch"] {
   -webkit-appearance: none !important; appearance: none !important; flex: 0 0 auto !important; position: relative !important; width: 51px !important; height: 31px !important; margin: 0 0 0 auto !important;
-  border: 0 !important; border-radius: 999px !important; background: var(--d-remplir-fort) !important; cursor: pointer; transition: background-color var(--d-m-moyen) ease-out !important;
+  border: 0 !important; border-radius: 999px !important; background: var(--d-remplir-fort) !important; cursor: pointer; 
 }
 :root:root body .vrm-fs .vrm-profil-menu input[type="checkbox"][role="switch"]::before {
   content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
-  box-shadow: 0 3px 8px rgb(0 0 0 / .15), 0 1px 1px rgb(0 0 0 / .16); transition: transform var(--d-m-long) var(--d-ressort);
+  box-shadow: 0 3px 8px rgb(0 0 0 / .15), 0 1px 1px rgb(0 0 0 / .16); 
 }
 :root:root body .vrm-fs .vrm-profil-menu input[type="checkbox"][role="switch"]:checked { background: var(--d-accent) !important; }
 :root:root body .vrm-fs .vrm-profil-menu input[type="checkbox"][role="switch"]:checked::before { transform: translateX(20px); }
@@ -680,7 +680,7 @@
   :root:root body .vrm-app-shell > .vrm-app-header.vrm-app-header { grid-template-columns: minmax(0, 1fr) minmax(0, max-content) minmax(0, 1fr) !important;
     min-height: 52px !important; padding-left: max(8px, env(safe-area-inset-left)) !important; padding-right: max(8px, env(safe-area-inset-right)) !important;
     border-bottom: .5px solid transparent !important;
-    transition: background-color var(--d-m-moyen) ease-out, border-color var(--d-m-moyen) ease-out !important;
+    
   }
   /* Ma journée garde sa barre ENCRE, d'un bloc avec sa carte héros (styles-visuel-2.css) : ces règles ne la touchent pas. */
   :root:root body .vrm-app-shell:not([data-vrm-d11]):not(._) > .vrm-app-header.vrm-app-header { background: var(--vrm-bg, var(--d-fond)) !important; }
@@ -747,7 +747,7 @@
     top: calc(52px + env(safe-area-inset-top, 0px)) !important; bottom: auto !important; left: 0 !important; right: 0 !important; transform: none !important; max-width: none !important;
     height: 36px !important; padding: 0 4px 0 var(--d-marge) !important; border-radius: 0 !important; border: 0 !important; border-bottom: .5px solid var(--d-materiau-filet) !important;
     background: var(--d-materiau) !important; -webkit-backdrop-filter: var(--d-materiau-flou) !important; backdrop-filter: var(--d-materiau-flou) !important; box-shadow: none !important;
-    font-size: 13px !important; justify-content: flex-start !important; animation: none !important; z-index: 49 !important;
+    font-size: 13px !important; justify-content: flex-start !important;  z-index: 49 !important;
   }
   :root:root body .vrm-maj.vrm-maj .vrm-maj-oui { margin-left: auto !important; min-height: 36px !important; font-size: 13px !important; }
   /* La place de la ligne est rendue par la page (rien n'est couvert). */
@@ -919,7 +919,7 @@
 /* Apparition d'une liste en ressort court : poser `--i` (rang) sur chaque rangée.
    SEULEMENT les 12 premières enfants (`--d-entree-max`) : la 13e et les suivantes
    arrivent sans animation, tout de suite (1 000 rangées ne s'animent jamais). */
-@keyframes vrm-at-entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.vrm-at-entree:nth-child(-n+12) { animation: vrm-at-entree var(--d-m-rangee) var(--d-ressort) both; animation-delay: calc(min(var(--i, 0), var(--d-entree-max)) * var(--d-m-decalage)); }
-@media (prefers-reduced-motion: reduce) { .vrm-at-entree:nth-child(-n+12) { animation: none; } }
+
+.vrm-at-entree:nth-child(-n+12) { opacity: 1; transform: none;  }
+@media (prefers-reduced-motion: reduce) { .vrm-at-entree:nth-child(-n+12) {  } }
 /* ══ fin §4 ATELIER ════════════════════════════════════════════════════════ */

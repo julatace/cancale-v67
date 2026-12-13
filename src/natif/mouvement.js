@@ -1,3 +1,5 @@
+// ⚠️ 13 déc. 2026 (Julien : « je veux qu'on n'ait plus d'animation ») : plus rien ne bouge ; ce module garde ses règles
+// pures (`blocsDeLEcran`, `valeurIntermediaire`) mais n'anime plus rien. Garde : scripts/audit-sans-animation.cjs.
 // ── LE MOUVEMENT DES ÉCRANS (5 déc. 2026, lot animations — Julien : « je veux une animation comme ça pour le site ») ──
 // Une vidéo « Dashboard Animation UI » : l'app se révèle au lancement, les cartes d'un écran arrivent une par une, les
 // chiffres comptent, les barres poussent. Ici, ce qui le fait, SANS bibliothèque (Web Animations du navigateur) et dans
@@ -18,12 +20,9 @@ export const REVELATION_MS = 500;
 export const ECRANS_SANS_ENTREE = Object.freeze(['journee', 'messages', 'cat_msg']);
 // Une montée de 10 px, SANS échelle : une cible ne rétrécit jamais sous le doigt pendant l'entrée (44 px tenus ; banc
 // navigation-tache « entrées ≥ 44 px », rouge en CI avec l'échelle 0,985 d'avant).
-const ENTREE_IMAGES = [{ transform: 'translateY(10px)' }, { transform: 'none' }];
-const COURBE = 'cubic-bezier(.2, .7, .3, 1)';
 
-export const mouvementCoupe = (win = typeof window !== 'undefined' ? window : null) => {
-  try { return !win || !win.matchMedia || win.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return true; }
-};
+// (13 déc.) Le mouvement est TOUJOURS coupé : plus aucune animation dans VRM (docs/passation/2026-12-13-sans-animation.md).
+export const mouvementCoupe = () => true;
 
 // Les BLOCS d'un écran, dans l'ordre : on descend depuis le contenu tant qu'il n'a qu'un enfant visible (enveloppes),
 // puis ses enfants visibles sont les blocs (titre, segment, cartes, tableau…). Seuls ceux qui sont DANS la fenêtre
@@ -43,18 +42,9 @@ export function blocsDeLEcran(racine, { visible, dansFenetre, max = BLOCS_MAX } 
 
 // L'entrée des blocs : un décalage de 15 ms par rang, transform seulement, et rien du tout si le mouvement est coupé.
 // Rend le nombre de blocs animés (0 = rien n'a bougé). Chaque bloc porte `data-vrm-entree` = son rang (le banc le lit).
-export function animerEntree(blocs, { coupe = mouvementCoupe() } = {}) {
-  if (coupe || !Array.isArray(blocs)) return 0;
-  let n = 0;
-  blocs.forEach((el, i) => {
-    if (!el || typeof el.animate !== 'function') return;
-    try {
-      el.setAttribute('data-vrm-entree', String(i));
-      el.animate(ENTREE_IMAGES, { duration: ENTREE_MS, delay: Math.min(i, BLOCS_MAX - 1) * DECALAGE_MS, easing: COURBE, fill: 'backwards' });
-      n++;
-    } catch (_) {}
-  });
-  return n;
+export function animerEntree() {
+  // (13 déc., décision de Julien : « je veux qu'on n'ait plus d'animation ») Plus aucune entrée en cascade : rien ne bouge.
+  return 0;
 }
 
 // Le soulèvement au survol (ordinateur) : transform, 2 px — posé par la feuille de style, rien ici.

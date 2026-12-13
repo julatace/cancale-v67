@@ -12,7 +12,7 @@
     border-radius: var(--n-r-carte); overflow: hidden; background: var(--n-carte); color: var(--n-encre-3);
   }
   button.n-article-photo { cursor: zoom-in; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-  button.n-article-photo::after { content: ""; position: absolute; inset: 0; background: var(--n-appui); opacity: 0; transition: opacity var(--n-duree-appui) ease-out; pointer-events: none; }
+  button.n-article-photo::after { content: ""; position: absolute; inset: 0; background: var(--n-appui); opacity: 0;  pointer-events: none; }
   button.n-article-photo:active::after { opacity: 1; }
   button.n-article-photo:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-article-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }

@@ -25,7 +25,7 @@
   padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); box-sizing: border-box; }
 .vrm-an-haut { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .vrm-an-points { display: flex; gap: 6px; }
-.vrm-an-points span { width: 22px; height: 4px; border-radius: 999px; background: var(--an-filet); transition: background-color .3s ease-out; }
+.vrm-an-points span { width: 22px; height: 4px; border-radius: 999px; background: var(--an-filet);  }
 .vrm-an-points span[data-on="1"] { background: var(--an-encre); }
 .vrm-an-passer { min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none; color: var(--an-gris); font: 600 15px/1 inherit; font-family: inherit; cursor: pointer; }
 .vrm-an-corps { flex: 1; display: flex; flex-direction: column; padding-top: 28px; }
@@ -37,8 +37,8 @@
 .vrm-an-sous { margin-top: 10px; font-size: 17px; color: var(--an-gris); }
 .vrm-an-courbe-hote { margin-top: 22px; color: var(--an-encre); }
 .vrm-an-courbe { display: block; width: 100%; height: 64px; overflow: visible; }
-.vrm-an-courbe-trait { stroke-dasharray: 1; stroke-dashoffset: 0; animation: vrm-an-trace 1.2s var(--an-ressort) .35s both; }
-@keyframes vrm-an-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.vrm-an-courbe-trait { stroke-dasharray: 1; stroke-dashoffset: 0; stroke-dashoffset: 0; }
+
 .vrm-an-couverture { margin: 10px 0 0; font-size: 13px; color: var(--an-gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-an-tuiles { margin-top: 28px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .vrm-an-tuile { background: var(--an-carte); border-radius: 18px; box-shadow: var(--an-ombre); padding: 14px 12px 12px; display: flex; flex-direction: column; min-height: 84px; box-sizing: border-box; }
@@ -46,7 +46,7 @@
 .vrm-an-plus { font-size: 17px; font-weight: 600; margin-right: 2px; color: var(--an-gris); }
 .vrm-an-tuile span { margin-top: auto; padding-top: 6px; font-size: 13px; color: var(--an-gris); line-height: 1.2; }
 .vrm-an-pied { margin-top: auto; padding-top: 28px; display: flex; flex-direction: column; gap: 8px; }
-.vrm-an-principal { min-height: 50px; border: 0; border-radius: 999px; background: var(--an-accent); color: var(--an-sur-accent); font: 600 17px/1 inherit; font-family: inherit; cursor: pointer; padding: 0 22px; transition: transform .12s ease-out; }
+.vrm-an-principal { min-height: 50px; border: 0; border-radius: 999px; background: var(--an-accent); color: var(--an-sur-accent); font: 600 17px/1 inherit; font-family: inherit; cursor: pointer; padding: 0 22px;  }
 .vrm-an-principal:active { transform: scale(.97); }
 .vrm-an-principal:disabled { opacity: .55; }
 /* (24 nov., WCAG 1.4.3) La nuit, l'accent du système est CLAIR : le blanc dessus tombait à 1,1:1 (« Suivant » illisible,
@@ -64,25 +64,25 @@
 .vrm-an-pastille-grande { width: 52px; height: 52px; border-radius: 15px; }
 
 /* Apparition : un ressort court, décalé de 40 ms par bloc. */
-.vrm-an-entre { animation: vrm-an-monte .42s var(--an-ressort) both; animation-delay: calc(var(--i, 0) * 60ms + 40ms); }
-@keyframes vrm-an-monte { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.vrm-an-entre { opacity: 1; transform: none;  }
+
 
 /* ── Les feuilles (premier colis, notifications) ─────────────────────────── */
-.vrm-an-voile { position: fixed; inset: 0; background: rgba(0,0,0,.38); display: flex; align-items: flex-end; justify-content: center; animation: vrm-an-fondu .2s ease-out both; }
-@keyframes vrm-an-fondu { from { opacity: 0; } to { opacity: 1; } }
+.vrm-an-voile { position: fixed; inset: 0; background: rgba(0,0,0,.38); display: flex; align-items: flex-end; justify-content: center; opacity: 1; }
+
 .vrm-an-feuille { position: relative; width: min(520px, 100%); max-height: 92vh; overflow-y: auto; background: var(--an-carte); color: var(--an-encre); border-radius: 22px 22px 0 0;
-  padding: 8px 20px max(20px, env(safe-area-inset-bottom)); box-sizing: border-box; animation: vrm-an-feuille .36s var(--an-ressort) both; background-image: var(--an-lumiere); background-repeat: no-repeat; background-size: 100% 260px; }
+  padding: 8px 20px max(20px, env(safe-area-inset-bottom)); box-sizing: border-box; transform: none; opacity: 1; background-image: var(--an-lumiere); background-repeat: no-repeat; background-size: 100% 260px; }
 :root[data-theme="dark"] .vrm-an-feuille { background-color: #1C1C1E; }
-@keyframes vrm-an-feuille { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+
 /* (16 nov.) La coque ordinateur (src/coque.js MQ_ORDINATEUR, recopiée mot pour mot) : jamais « ≥ 744 px » seul, qui allumait ces règles sur un iPhone couché. */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) { .vrm-an-voile { align-items: center; } .vrm-an-feuille { border-radius: 22px; } }
 .vrm-an-cadre:focus, .vrm-an-feuille:focus { outline: none; }
 .vrm-an-poignee { display: block; width: 36px; height: 5px; border-radius: 999px; background: var(--an-filet); margin: 0 auto 4px; }
 .vrm-an-etape { font-size: 13px; font-weight: 600; color: var(--an-gris); }
 .vrm-an-colis-barre { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 2px 0 8px; }
-.vrm-an-colis-barre span { height: 4px; border-radius: 999px; background: var(--an-filet); transition: background-color .3s ease-out; }
+.vrm-an-colis-barre span { height: 4px; border-radius: 999px; background: var(--an-filet);  }
 .vrm-an-colis-barre span[data-on="1"] { background: var(--an-encre); }
-.vrm-an-colis-corps { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 4px 0; animation: vrm-an-monte .36s var(--an-ressort) both; }
+.vrm-an-colis-corps { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 4px 0; opacity: 1; transform: none; }
 .vrm-an-dessin { width: 220px; max-width: 70%; height: auto; margin: 6px 0 14px; color: var(--an-encre); }
 .vrm-an-dessin .a-carte { fill: var(--an-carte); stroke: var(--an-encre); stroke-width: 1.6; stroke-linejoin: round; }
 .vrm-an-dessin .a-papier { fill: var(--an-fond); stroke: var(--an-gris); stroke-width: 1.4; }
@@ -114,6 +114,6 @@
 .vrm-nav-nouveau-point { position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--d-accent, #16181D); box-shadow: 0 0 0 2px var(--vrm-bg, var(--d-fond, #F2F2F7)); }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-an-entre, .vrm-an-colis-corps, .vrm-an-feuille, .vrm-an-voile, .vrm-an-courbe-trait { animation: none !important; }
+  .vrm-an-entre, .vrm-an-colis-corps, .vrm-an-feuille, .vrm-an-voile, .vrm-an-courbe-trait {  }
   .vrm-an-principal:active { transform: none; }
 }

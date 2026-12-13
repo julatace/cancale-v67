@@ -22,14 +22,14 @@
   border: 1px solid var(--vrm-line) !important; border-radius: 12px !important;
   background: var(--vrm-surface) !important; overflow: hidden !important;
   box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px -16px rgba(0,0,0,.18) !important;
-  transition: transform .22s cubic-bezier(.2,.7,.2,1), box-shadow .22s ease, border-color .22s ease;
-  animation: vrm-fiche-entree .38s cubic-bezier(.2,.7,.2,1) both;
+  
+  opacity: 1; transform: none;
 }
-:root body .vrm-main .vrm-ann-grid .vrm-ann-card:nth-child(2) { animation-delay: 30ms; }
-:root body .vrm-main .vrm-ann-grid .vrm-ann-card:nth-child(3) { animation-delay: 60ms; }
-:root body .vrm-main .vrm-ann-grid .vrm-ann-card:nth-child(4) { animation-delay: 90ms; }
-:root body .vrm-main .vrm-ann-grid .vrm-ann-card:nth-child(n+5) { animation-delay: 120ms; }
-@keyframes vrm-fiche-entree { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+:root body .vrm-main .vrm-ann-grid .vrm-ann-card:nth-child(2) {  }
+:root body .vrm-main .vrm-ann-grid .vrm-ann-card:nth-child(3) {  }
+:root body .vrm-main .vrm-ann-grid .vrm-ann-card:nth-child(4) {  }
+:root body .vrm-main .vrm-ann-grid .vrm-ann-card:nth-child(n+5) {  }
+
 
 /* La photo d'abord, en grand. */
 :root body .vrm-main .vrm-ann-grid .vrm-ann-card .vrm-ann-overview {
@@ -42,7 +42,7 @@
   background: var(--vrm-bg) !important;
 }
 :root body .vrm-main .vrm-ann-grid .vrm-ann-card .vrm-ann-overview > a img {
-  width: 100%; height: 100%; object-fit: cover; transition: transform .45s cubic-bezier(.2,.7,.2,1);
+  width: 100%; height: 100%; object-fit: cover; 
 }
 :root body .vrm-main .vrm-ann-grid .vrm-ann-card [data-boostee] {
   left: 10px !important; right: auto !important; bottom: auto !important; top: 10px !important;
@@ -141,6 +141,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-ann-card { animation: none !important; transition: none !important; }
-  :root body .vrm-main .vrm-ann-grid .vrm-ann-card .vrm-ann-overview > a img { transition: none !important; }
+  :root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-ann-card {   }
+  :root body .vrm-main .vrm-ann-grid .vrm-ann-card .vrm-ann-overview > a img {  }
 }

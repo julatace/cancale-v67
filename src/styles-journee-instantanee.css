@@ -17,9 +17,9 @@ html body .vrm-app-shell .vrm-ji .vrm-ji-age {
 html body .vrm-app-shell .vrm-ji .vrm-ji-age-seule { position: absolute; top: 18px; right: 16px; }
 html body .vrm-app-shell .vrm-ji .vrm-ji-point {
   width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; flex: none;
-  animation: vrm-ji-pouls 1.4s ease-in-out infinite;
+  
 }
-@keyframes vrm-ji-pouls { 0%, 100% { opacity: .25; } 50% { opacity: .8; } }
+
 
 /* Des chiffres anciens : un ton plus doux que les chiffres relus (jamais présentés comme frais). */
 html body .vrm-app-shell .vrm-ji .vrm-ji-chiffres :is(.vrm-fu-case > b, .vrm-jv2-grand, .vrm-jv2-faits) { opacity: .78; }
@@ -34,11 +34,11 @@ html body .vrm-app-shell .vrm-ji .vrm-ji-chiffres :is(.vrm-fu-case > b, .vrm-jv2
   .vrm-main[data-ecran="journee"] .vrm-ji .vrm-jv2-prochain .vrm-day-task .vrm-day-task-action.vrm-ji-geste * { color: rgba(255,255,255,.78) !important; }
 }
 /* Remplacé EN PLACE (src/AttenteEcran.jsx) : l'écran vrai arrive sans fondu après un instantané. */
-.vrm-attente-pret.vrm-attente-sans-fondu { animation: none !important; }
+.vrm-attente-pret.vrm-attente-sans-fondu {  }
 html body .vrm-app-shell .vrm-ji .vrm-jv2-jour { cursor: default; }
 
 @media (prefers-reduced-motion: reduce) {
-  html body .vrm-app-shell .vrm-ji .vrm-ji-point { animation: none; }
+  html body .vrm-app-shell .vrm-ji .vrm-ji-point {  }
 }
 
 /* ── L'OBJECTIF DU MOIS : la barre se touche, et dit ce qui reste ─────────── */

@@ -31,7 +31,7 @@
   min-height: 48px; padding: 10px 0 10px 16px; margin: 0; border: 0; background: none;
   color: inherit; text-align: left; font: inherit; border-radius: 0; box-shadow: none;
 }
-button.vrm-ios-rangee-zone { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 120ms ease-out; }
+button.vrm-ios-rangee-zone { cursor: pointer; -webkit-tap-highlight-color: transparent;  }
 button.vrm-ios-rangee-zone:active { background: var(--vrm-card2, #F2F2F7); transform: none; }
 @media (hover: hover) and (pointer: fine) { button.vrm-ios-rangee-zone:hover { background: color-mix(in srgb, var(--vrm-card2, #F2F2F7) 60%, transparent); } }
 button.vrm-ios-rangee-zone:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: -2px; }
@@ -62,7 +62,7 @@ button.vrm-ios-rangee-zone:focus-visible { outline: 2px solid var(--vrm-accent, 
 }
 .vrm-ios-switch::before {
   content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 31px; margin-top: -15.5px; border-radius: 999px;
-  background: var(--vrm-line, #E5E5EA); transition: background-color 200ms ease-out;
+  background: var(--vrm-line, #E5E5EA); 
 }
 .vrm-ios-switch[aria-checked="true"]::before { background: var(--vrm-accent, #16181D); }
 .vrm-ios-switch:disabled { opacity: .45; cursor: default; }
@@ -70,11 +70,11 @@ button.vrm-ios-rangee-zone:focus-visible { outline: 2px solid var(--vrm-accent, 
 .vrm-ios-switch-pouce {
   position: absolute; top: 50%; left: 2px; margin-top: -13.5px; width: 27px; height: 27px; border-radius: 50%; background: #fff;
   box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16), 0 3px 1px rgba(0,0,0,.06);
-  transition: transform 240ms cubic-bezier(.32,.72,0,1);
+  
 }
 .vrm-ios-switch[aria-checked="true"] .vrm-ios-switch-pouce { transform: translateX(20px); }
 .vrm-ios-switch:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: 2px; border-radius: 999px; }
-@media (prefers-reduced-motion: reduce) { .vrm-ios-switch::before, .vrm-ios-switch-pouce { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-ios-switch::before, .vrm-ios-switch-pouce {  } }
 
 /* ── LE « ⓘ » : il SUIT le titre (jamais seul sur sa ligne), le texte s'ouvre en feuille ── */
 .vrm-main .vrm-pourquoi, .vrm-pourquoi { display: inline !important; width: auto; margin: 0; padding: 0; border: 0; background: none; }

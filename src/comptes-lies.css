@@ -28,8 +28,8 @@
 /* L'interrupteur « dans les totaux » : 51×31 (iOS), cible 44 px. */
 .vrm-cl-inclus { flex: none; position: relative; width: 51px; min-height: 44px; display: grid; place-items: center; cursor: pointer; }
 .vrm-cl-inclus input { position: absolute; inset: 0; z-index: 1; opacity: 0; margin: 0; cursor: pointer; width: 100%; height: 100%; }
-.vrm-cl-inclus span { width: 51px; height: 31px; border-radius: 999px; background: var(--fu-piste); position: relative; transition: background-color 160ms ease-out; }
-.vrm-cl-inclus span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.18); transition: transform 160ms ease-out; }
+.vrm-cl-inclus span { width: 51px; height: 31px; border-radius: 999px; background: var(--fu-piste); position: relative;  }
+.vrm-cl-inclus span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,.18);  }
 .vrm-cl-inclus input:checked + span { background: var(--fu-bleu); }
 .vrm-cl-inclus input:checked + span::after { transform: translateX(20px); }
 .vrm-cl-inclus input:focus-visible + span { outline: 2px solid var(--fu-bleu); outline-offset: 2px; }

@@ -29,20 +29,20 @@ function TutoIllustration({ n }) {
     <div className="vrm-tuto" data-tuto={cle} aria-hidden="true" style={{ margin: '2px 0 16px' }}>
       <style>{`
 .vrm-tuto{display:flex;justify-content:center}
-.vrm-tuto svg{width:100%;max-width:300px;height:auto;animation:vrmTutoIn .5s cubic-bezier(.23,1,.32,1) both}
-@keyframes vrmTutoIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes vrmTutoDrop{0%{opacity:0;transform:translateY(-15px)}60%{opacity:1}100%{opacity:1;transform:none}}
-@keyframes vrmTutoPulse{0%{opacity:.5;transform:scale(.7)}70%,100%{opacity:0;transform:scale(1.9)}}
-@keyframes vrmTutoDraw{from{stroke-dashoffset:var(--l)}to{stroke-dashoffset:0}}
-@keyframes vrmTutoPop{0%{opacity:0;transform:scale(.2)}70%{transform:scale(1.15)}100%{opacity:1;transform:scale(1)}}
-@keyframes vrmTutoFlux{0%{opacity:0;transform:translateX(0)}15%{opacity:1}80%{opacity:1}100%{opacity:0;transform:translateX(70px)}}
-.vt-drop{animation:vrmTutoDrop 1s cubic-bezier(.23,1,.32,1) .3s both;transform-box:fill-box;transform-origin:center}
-.vt-pulse{animation:vrmTutoPulse 2.4s ease-out 1.1s infinite;transform-box:fill-box;transform-origin:center}
-.vt-draw{stroke-dasharray:var(--l);animation:vrmTutoDraw .8s cubic-bezier(.23,1,.32,1) .5s both}
-.vt-pop{animation:vrmTutoPop .5s cubic-bezier(.23,1,.32,1) 1.35s both;transform-box:fill-box;transform-origin:center}
-.vt-flux{animation:vrmTutoFlux 2.8s ease-in-out infinite;transform-box:fill-box}
-.vt-flux.b{animation-delay:.95s}.vt-flux.c{animation-delay:1.9s}
-@media (prefers-reduced-motion:reduce){.vrm-tuto svg,.vrm-tuto .vt-drop,.vrm-tuto .vt-pulse,.vrm-tuto .vt-draw,.vrm-tuto .vt-pop,.vrm-tuto .vt-flux{animation:none!important}}
+.vrm-tuto svg{width:100%;max-width:300px;height:auto;opacity:1;transform:none}
+
+
+
+
+
+
+.vt-drop{opacity:1;transform:none;transform-box:fill-box;transform-origin:center}
+.vt-pulse{transform-box:fill-box;transform-origin:center}
+.vt-draw{stroke-dasharray:var(--l);stroke-dashoffset:0}
+.vt-pop{opacity:1;transform:scale(1);transform-box:fill-box;transform-origin:center}
+.vt-flux{transform-box:fill-box}
+.vt-flux.b{}.vt-flux.c{}
+@media (prefers-reduced-motion:reduce){.vrm-tuto svg,.vrm-tuto .vt-drop,.vrm-tuto .vt-pulse,.vrm-tuto .vt-draw,.vrm-tuto .vt-pop,.vrm-tuto .vt-flux{}}
       `}</style>
       {cle === 'install' && (
         <svg viewBox="0 0 300 108" role="img">

@@ -90,7 +90,7 @@
 .vrm-etag-toile-case { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 6px; cursor: pointer; background: var(--etag-fond, var(--sb-porcelaine, #FFFFFF)); box-shadow: inset 0 0 0 1.5px var(--etag-bord, var(--vrm-line, #D6DCE3)); -webkit-tap-highlight-color: transparent; }
 .vrm-etag-toile-case[data-couleur-propre] { box-shadow: inset 0 0 0 2.5px var(--etag-bord); }
 .vrm-etag-toile-case:focus-visible, .vrm-etag-stepper input:focus-visible { outline: 2px solid var(--sb-diode, #16181D); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .vrm-etag-descente { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-etag-descente {  } }
 
 /* ── La pièce (15 nov., reprise du visuel) ─────────────────────────────────────
    Les meubles POSÉS au sol (alignés par le bas), côte à côte dès que la largeur le permet ; un meuble prend
@@ -201,20 +201,20 @@
 .vrm-etag-menu-hote { position: relative; display: inline-flex; }
 .vrm-etag-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 210px; display: flex; flex-direction: column; padding: 6px;
   border-radius: 16px; background: var(--sv-porcelaine, var(--vrm-surface, #FFFFFF)); box-shadow: 0 10px 30px rgb(8 26 50 / .22), 0 0 0 .5px rgb(8 26 50 / .12);
-  transform-origin: top right; animation: vrm-etag-menu .16s cubic-bezier(.23, 1, .32, 1); }
+  transform-origin: top right;  }
 .vrm-etag-menu[hidden] { display: none; }
 .vrm-etag-menu > button { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
   color: var(--sb-encre, var(--vrm-ink, #0C1D30)); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; }
 .vrm-etag-menu > button:disabled { opacity: .4; cursor: default; }
 .vrm-etag-menu > button:not(:disabled):active { background: color-mix(in srgb, var(--vrm-muted, #8E8E93) 14%, transparent); }
 @media (hover: hover) and (pointer: fine) { .vrm-etag-menu > button:not(:disabled):hover { background: color-mix(in srgb, var(--vrm-muted, #8E8E93) 12%, transparent); } }
-@keyframes vrm-etag-menu { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+
 
 /* La case vide : discrète, sans pointillé ni « + » ; le « + » paraît au survol (souris), à la pose d'une paire
    (`is-cible`) et sur la case visée (`is-vise`). */
 .vrm-etag .vrm-s2d-case.is-vide { outline: 0; background: var(--etag-vide); box-shadow: inset 0 0 0 1px var(--etag-vide-bord); }
 .vrm-etag .vrm-s2d-case.is-vide[data-couleur] { background: color-mix(in srgb, var(--etag-fond) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--etag-bord) 55%, transparent); }
-.vrm-etag .vrm-s2d-case.is-vide .vrm-s2d-plus { opacity: 0; transition: opacity .15s ease-out; }
+.vrm-etag .vrm-s2d-case.is-vide .vrm-s2d-plus { opacity: 0;  }
 .vrm-etag .vrm-s2d-case.is-vide:is(.is-cible, .is-vise, .is-survol) .vrm-s2d-plus { opacity: .9; color: var(--s2d-accent); }
 .vrm-etag .vrm-s2d-case.is-vide.is-cible { outline: 0; background: color-mix(in srgb, var(--s2d-accent) 9%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--s2d-accent) 55%, transparent); }
 @media (hover: hover) and (pointer: fine) { .vrm-etag .vrm-s2d-case.is-vide:hover .vrm-s2d-plus { opacity: .9; } }
@@ -243,7 +243,7 @@
 .vrm-etag-onglets { display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; margin: 0 -14px; padding: 2px 14px 4px; scrollbar-width: none; }
 .vrm-etag-onglets::-webkit-scrollbar { display: none; }
 .vrm-etag-onglet { flex: none; display: inline-flex; align-items: baseline; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer; font: inherit;
-  background: color-mix(in srgb, var(--vrm-muted, #8E8E93) 12%, transparent); color: var(--vrm-ink, #0C1D30); align-items: center; transition: background-color .15s ease, color .15s ease; }
+  background: color-mix(in srgb, var(--vrm-muted, #8E8E93) 12%, transparent); color: var(--vrm-ink, #0C1D30); align-items: center;  }
 .vrm-etag-onglet-nom { font-size: 15px; font-weight: 650; }
 .vrm-etag-onglet-n { font-size: 13px; font-weight: 600; opacity: .8; }
 .vrm-etag-onglet[aria-current="true"] { background: var(--etag-plaque-vendue); color: var(--etag-plaque-vendue-encre); }
@@ -258,8 +258,8 @@
 .vrm-etag-barre .vrm-s2d-pastille.is-plusenligne { background: var(--etag-plaque-hors); }
 @media (min-width: 1024px) { .vrm-etag-piece .vrm-s2d-meuble.vrm-etag.vrm-etag-carte { box-shadow: none !important; background-image: none !important; background: color-mix(in srgb, var(--sb-porcelaine, #FFFFFF) 55%, transparent) !important; } }
 @media (prefers-reduced-motion: reduce) {
-  .vrm-etag-menu { animation: none; }
-  .vrm-etag .vrm-s2d-case.is-vide .vrm-s2d-plus, .vrm-etag-onglet { transition: none; }
+  .vrm-etag-menu {  }
+  .vrm-etag .vrm-s2d-case.is-vide .vrm-s2d-plus, .vrm-etag-onglet {  }
   .vrm-etag-onglet:active { transform: none; }
 }
 /* La tête sur UNE ligne : nom et « 12 / 32 rangées · 2 à sortir » à gauche, les gestes à droite. */

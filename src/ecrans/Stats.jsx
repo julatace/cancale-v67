@@ -1137,7 +1137,7 @@ function Dashboard({pilotage=null,catalog,sales,garageGrid,invoices,liveStats,on
                 return (
                   <div key={i} style={{flex:'1 0 auto',minWidth:22,display:'flex',flexDirection:'column',alignItems:'center',gap:6,height:'100%',justifyContent:'flex-end'}}>
                     <div style={{fontSize:11,color:C.muted,fontWeight:400}}>{h.count}</div>
-                    <div style={{width:'100%',maxWidth:30,height:`${pct}%`,minHeight:4,background:C.accent,borderRadius:'14px 14px 0 0',transition:'height .4s'}}/>
+                    <div style={{width:'100%',maxWidth:30,height:`${pct}%`,minHeight:4,background:C.accent,borderRadius:'14px 14px 0 0',}}/>
                     <div style={{fontSize:11,color:C.muted,fontWeight:600,whiteSpace:'nowrap'}}>{h.label}</div>
                   </div>
                 );

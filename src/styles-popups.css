@@ -26,11 +26,11 @@
 /* Tout va bien : le badge se tait presque (gris doux) ; seul l'ambre appelle un geste. */
 :root:root body .vrm-etat-pastille[data-etat-ton="ok"] .vrm-etat-avatar > .vrm-etat-point { opacity: .55 !important; box-shadow: none !important; }
 :root:root body .vrm-etat-pastille[data-etat-ton="attention"] .vrm-etat-avatar { box-shadow: 0 0 0 2px color-mix(in srgb, var(--etat-ton) 45%, transparent); }
-:root:root body .vrm-etat-pastille[data-etat-actions="verif"] .vrm-etat-avatar > .vrm-etat-point { animation: none; }
+:root:root body .vrm-etat-pastille[data-etat-actions="verif"] .vrm-etat-avatar > .vrm-etat-point {  }
 @media (prefers-reduced-motion: no-preference) {
-  :root:root body .vrm-etat-pastille[data-etat-actions="verif"] .vrm-etat-avatar svg { animation: vrm-etat-tourne 1.4s linear infinite; }
+  :root:root body .vrm-etat-pastille[data-etat-actions="verif"] .vrm-etat-avatar svg {  }
 }
-@keyframes vrm-etat-tourne { to { transform: rotate(360deg); } }
+
 /* Téléphone : l'en-tête ne montre que l'icône — l'avatar tient dans la cible de 44 px. */
 @media (max-width: 767px) {
   :root:root body .vrm-app-header .vrm-etat-pastille .vrm-etat-avatar { width: 30px; height: 30px; font-size: 13px; }

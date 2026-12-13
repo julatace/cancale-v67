@@ -13,10 +13,10 @@
   border: 1px solid var(--n-trait, rgb(60 60 67 / .18));
   box-shadow: 0 8px 30px rgb(0 0 0 / .12);
   font-family: -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif;
-  animation: vrm-cb-entree 240ms cubic-bezier(.32,.72,0,1) both;
+  opacity: 1; transform: none;
 }
-@keyframes vrm-cb-entree { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .vrm-cb-carte { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { .vrm-cb-carte {  } }
 .vrm-cb-pastille {
   flex: 0 0 32px; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 17px; line-height: 1;
@@ -34,7 +34,7 @@
   min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; cursor: pointer;
   font: inherit; font-size: 17px; font-weight: 600;
   background: var(--n-teinte, rgb(11 81 57 / .12)); color: var(--n-accent, #16181D);
-  transition: filter 80ms;
+  
 }
 .vrm-cb-btn:active { filter: brightness(.92); }
 .vrm-cb-btn:focus-visible { outline: 2px solid var(--n-accent, #16181D); outline-offset: 2px; }

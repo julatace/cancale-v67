@@ -41,8 +41,8 @@
   .rpg-coche, .rpg-rond, .rpg-tourne { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; justify-self: end; }
   .rpg-coche { background: var(--n-encre-2); color: var(--n-carte); }
   .rpg-rond { border: 1.5px dashed var(--n-encre-3); }
-  .rpg-tourne { border: 2px solid var(--n-encre-3); border-top-color: var(--n-encre); animation: rpg-tourne 0.9s linear infinite; }
-  @keyframes rpg-tourne { to { transform: rotate(360deg); } }
+  .rpg-tourne { border: 2px solid var(--n-encre-3); border-top-color: var(--n-encre);  }
+  
 
   /* « vu » : la carte se replie, contour seul, texte pâli. */
   .rpg-ligne[data-rpg-etat="vu"] { background: transparent; border-color: var(--n-bord, var(--n-carte-2)); }
@@ -54,10 +54,10 @@
   .rpg-lignes-fin .rpg-ligne + .rpg-ligne { box-shadow: inset 0 1px 0 var(--n-bord, rgba(127,127,127,.2)); }
   .rpg-lignes-fin .rpg-coche { background: transparent; color: var(--n-encre); }
 
-  .rpg-anime .rpg-ligne { transition: background-color var(--n-duree, 240ms) ease, border-color var(--n-duree, 240ms) ease; }
-  .rpg-anime .rpg-ligne-tete { transition: min-height 320ms cubic-bezier(.2,.8,.2,1), padding 320ms cubic-bezier(.2,.8,.2,1); }
-  .rpg-vient .rpg-coche { animation: rpg-coche 420ms cubic-bezier(.2,1.4,.4,1) both; }
-  @keyframes rpg-coche { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .rpg-anime .rpg-ligne {  }
+  .rpg-anime .rpg-ligne-tete {  }
+  .rpg-vient .rpg-coche { transform: scale(1); opacity: 1; }
+  
 
   /* Le pas à pas (quand c'est à lui). */
   .rpg-pas { padding: 0 16px 16px 76px; display: flex; flex-direction: column; gap: 10px; }
@@ -72,8 +72,8 @@
   .rpg-schema-ligne { height: 4px; border-radius: 2px; background: var(--n-encre-3); }
   .rpg-schema-ligne.court { width: 60%; }
   .rpg-schema-bouton { position: relative; padding: 6px 12px; border-radius: 999px; background: var(--n-encre); color: var(--n-carte); font-size: 13px; font-weight: 700; white-space: nowrap; }
-  .rpg-doigt { position: absolute; right: -6px; bottom: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--n-encre-2); opacity: .7; animation: rpg-doigt 1.6s ease-in-out infinite; }
-  @keyframes rpg-doigt { 0%, 100% { transform: scale(1); opacity: .7; } 45% { transform: scale(.7); opacity: 1; } 60% { transform: scale(1.25); opacity: .25; } }
+  .rpg-doigt { position: absolute; right: -6px; bottom: -8px; width: 18px; height: 18px; border-radius: 50%; background: var(--n-encre-2); opacity: .7;  }
+  
 
   .rpg-note { margin: 14px 4px 0; font-size: 15px; color: var(--n-encre-2); }
   .rpg-allumer { display: block; margin: 14px auto 0; min-height: 44px; padding: 0 16px; background: transparent; border: 0; color: var(--n-encre); font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -86,7 +86,7 @@
   /* La fin : « Retirée partout ». */
   .rpg-fin { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 0 28px; gap: 10px; }
   .rpg-fin-coche { width: 112px; height: 112px; border-radius: 50%; background: var(--n-encre); color: var(--n-carte); display: grid; place-items: center; }
-  .rpg-anime .rpg-fin-coche { animation: rpg-coche 520ms cubic-bezier(.2,1.4,.4,1) both; }
+  .rpg-anime .rpg-fin-coche { transform: scale(1); opacity: 1; }
   .rpg-fin-titre { margin: 8px 0 0; font-size: 32px; font-weight: 800; letter-spacing: -.02em; color: var(--n-encre); }
   .rpg-fin-sous { margin: 0; font-size: 16px; color: var(--n-encre-2); }
 
@@ -123,7 +123,7 @@
     .rpg-pas { padding-left: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .rpg-feuille *, .rpg-carte * { transition: none !important; animation: none !important; }
+    .rpg-feuille *, .rpg-carte * {   }
   }
 }
 

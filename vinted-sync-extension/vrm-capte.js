@@ -112,7 +112,6 @@
   const langue = () => { try { const l = window.VRM_UI && window.VRM_UI.langue && window.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} const l = String(navigator.language || 'fr').slice(0, 2); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; };
   const T = (k, v) => { const m = MOTS[k] || {}; let t = m[langue()] || m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
   const euros = (x) => { try { return Number(x).toLocaleString(({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue()], { style: 'currency', currency: 'EUR', maximumFractionDigits: Number(x) % 1 ? 2 : 0 }); } catch (_) { return x + ' €'; } };
-  const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const envoyer = (action, extra) => new Promise((ok) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-capte', action }, extra || {}), (r) => { void chrome.runtime.lastError; ok(r || null); }); } catch (_) { ok(null); } });
 
   // ── LE DESSIN (ombre fermée ; l'hôte ne prend aucun clic) ─────────────────────────────────────────────────────────────
@@ -125,21 +124,21 @@
     [hidden]{display:none!important}
     *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
     .coin{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none}
-    .bot{pointer-events:auto;position:relative;width:30px;height:30px;background:transparent;cursor:pointer;border:0;padding:0;transition:width 320ms ${EASE},height 320ms ${EASE};flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+    .bot{pointer-events:auto;position:relative;width:30px;height:30px;background:transparent;cursor:pointer;border:0;padding:0;flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
     .bot::before{content:"";position:absolute;inset:-8px}
     .tete{width:100%;height:100%;display:block;overflow:visible}
     .coin[data-parle] .bot,.coin[data-reveil] .bot{width:48px;height:48px}
-    .yeux{transform-box:fill-box;transform-origin:50% 50%;transition:transform 260ms ${EASE},opacity 160ms ease}
-    .oeil{transform-box:fill-box;transform-origin:50% 50%;animation:cligne 5.2s 1.4s infinite}
-    @keyframes cligne{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
-    .joie{opacity:0;transition:opacity 160ms ease}
+    .yeux{transform-box:fill-box;transform-origin:50% 50%;}
+    .oeil{transform-box:fill-box;transform-origin:50% 50%;}
+    
+    .joie{opacity:0;}
     .coin[data-humeur="regarde"] .yeux{transform:translate(2.5px,-1px)}
     .coin[data-humeur="content"] .yeux{opacity:0}
     .coin[data-humeur="content"] .joie{opacity:1}
-    .coin[data-humeur="souci"] .yeux{transform:scaleY(.45)}.coin[data-humeur="souci"] .oeil{animation:none}
-    .coin[data-humeur="doute"] .yeux{opacity:.38}.coin[data-humeur="doute"] .oeil{animation:none}
+    .coin[data-humeur="souci"] .yeux{transform:scaleY(.45)}.coin[data-humeur="souci"] .oeil{}
+    .coin[data-humeur="doute"] .yeux{opacity:.38}.coin[data-humeur="doute"] .oeil{}
     .antenne{transform-box:fill-box;transform-origin:50% 100%}
-    .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 150px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;transition:opacity 220ms ease,transform 260ms ${EASE};visibility:hidden}
+    .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 150px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;visibility:hidden}
     .coin[data-parle] .bulle{opacity:1;transform:none;visibility:visible}
     .dit{font-size:14px;line-height:1.4;font-weight:500;letter-spacing:-.005em;min-height:20px}
     .fiches{position:relative;margin-top:10px;padding-bottom:0}
@@ -158,7 +157,7 @@
     .fiche small{font-size:14px;color:#F5F5F7;font-weight:600;font-variant-numeric:tabular-nums}
     .fiche .nb{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#F5F5F7;color:#000;font-size:12px;font-weight:700;display:grid;place-items:center}
     .acts{display:flex;gap:8px;margin-top:10px}
-    .act{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    .act{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;}
     .act:active{transform:scale(.97)}
     .ok{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#F5F5F7;color:#000;vertical-align:-3px}
     .vol{position:fixed;left:0;top:0;pointer-events:none;z-index:2}
@@ -167,7 +166,7 @@
     .bandeau .ico{width:30px;height:30px;border-radius:9px;background:#202024;display:grid;place-items:center;flex:none;font-size:12px;font-weight:800;letter-spacing:-.03em}
     .bandeau b{display:block;font-size:14px;font-weight:600}
     .bandeau small{display:block;font-size:13px;color:#C9C9CF;line-height:1.35}
-    @media (prefers-reduced-motion: reduce){.bot,.bulle{transition:opacity 200ms ease}.coin[data-parle] .yeux i{animation:none}}
+    @media (prefers-reduced-motion: reduce){.bot,.bulle{}.coin[data-parle] .yeux i{}}
   </style>
   <div class="bandeaux" data-bandeaux></div>
   <div class="coin" data-coin>
@@ -194,13 +193,8 @@
   async function tenir(ms) { const fin = Date.now() + ms; while (Date.now() < fin || survol) await attendre(120); }
   function taper(texte) {
     coin.setAttribute('data-parle', '');
-    if (!reduit() && bot.animate) bot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-    if (reduit()) { dit.textContent = texte; return attendre(10); }
-    return new Promise((ok) => {
-      const pas = Math.max(8, Math.min(18, 420 / Math.max(1, texte.length)));
-      let i = 0; dit.textContent = '';
-      const t = setInterval(() => { i += 2; dit.textContent = texte.slice(0, i); if (i >= texte.length) { clearInterval(t); ok(); } }, pas);
-    });
+    // (13 déc., plus aucune animation) La phrase est là d'un coup : ni bond du robot, ni texte qui se tape.
+    dit.textContent = texte; return attendre(10);
   }
   function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); }
   function dire(etapes) {
@@ -244,29 +238,10 @@
   }
   // LE VOL : chaque fiche (ou la bulle entière s'il n'y en a pas) part vers le robot sur une courbe courte, rétrécit et s'efface ;
   // le robot fait un petit bond à l'arrivée. 520 ms, une fois par groupe ; mouvement réduit ⇒ un fondu.
+  // (13 déc., plus aucune animation) Plus de vol : la fiche rangée s'efface d'un coup, le robot est content.
   async function voler() {
-    const cibles = Array.from(fiches.querySelectorAll('.fiche'));
-    const depart = cibles.length ? cibles : [bulle];
-    const rb = bot.getBoundingClientRect();
-    if (reduit()) { for (const c of depart) { if (c.animate) c.animate([{ opacity: 1 }, { opacity: 0.3 }], { duration: 200, fill: 'forwards' }); } await attendre(220); return; }
-    const rects = depart.map((c) => c.getBoundingClientRect());
-    const clones = depart.map((c, i) => { const r = rects[i]; const clone = c.cloneNode(true); clone.classList.add('vol'); clone.classList.remove('dessous'); clone.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:${10 - i};`; ombre.appendChild(clone); return clone; });
-    // La bulle se resserre aussitôt sur sa phrase (jamais un grand vide pendant le vol).
-    if (cibles.length) { fiches.hidden = true; fiches.replaceChildren(); }
-    coin.setAttribute('data-humeur', 'regarde');
-    const vols = clones.map((clone, i) => {
-      const r = rects[i];
-      const dx = rb.left + rb.width / 2 - (r.left + r.width / 2), dy = rb.top + rb.height / 2 - (r.top + r.height / 2);
-      const a = clone.animate([
-        { transform: 'translate(0,0) scale(1)', opacity: 1, filter: 'blur(0px)' },
-        { transform: `translate(${dx * 0.4}px,${dy * 0.4 - 56}px) scale(.6)`, opacity: 1, filter: 'blur(1.2px)', offset: 0.45 },
-        { transform: `translate(${dx}px,${dy}px) scale(.1)`, opacity: 0, filter: 'blur(0px)' },
-      ], { duration: 560, delay: i * 70, easing: EASE, fill: 'forwards' });
-      return a.finished.then(() => clone.remove(), () => clone.remove());
-    });
-    await Promise.all(vols);
+    fiches.hidden = true; fiches.replaceChildren();
     coin.setAttribute('data-humeur', 'content');
-    if (bot.animate) bot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   }
   const LIENS_MAJ = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi'];
   const bouton = (texte, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = texte; b.addEventListener('click', fn); return b; };
@@ -278,9 +253,8 @@
     const i = document.createElement('span'); i.className = 'ico'; i.textContent = icone || 'VRM';
     const t = document.createElement('span'); const bb = document.createElement('b'); bb.textContent = titre; const s = document.createElement('small'); s.textContent = ligne || ''; t.append(bb, s);
     b.append(i, t); bandeaux.appendChild(b);
-    if (!reduit() && b.animate) b.animate([{ transform: 'translateY(-130%)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
     let y0 = null, tenu = false;
-    const partir = () => { if (!b.isConnected) return; const a = !reduit() && b.animate ? b.animate([{ transform: getComputedStyle(b).transform === 'none' ? 'none' : getComputedStyle(b).transform, opacity: 1 }, { transform: 'translateY(-130%)', opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' }) : null; if (a) a.finished.then(() => b.remove(), () => b.remove()); else b.remove(); };
+    const partir = () => { if (b.isConnected) b.remove(); };
     b.addEventListener('pointerenter', () => { tenu = true; }); b.addEventListener('pointerleave', () => { tenu = false; });
     b.addEventListener('pointerdown', (e) => { y0 = e.clientY; try { b.setPointerCapture(e.pointerId); } catch (_) {} });
     b.addEventListener('pointermove', (e) => { if (y0 == null) return; const d = Math.min(0, e.clientY - y0); b.style.transform = `translateY(${d}px)`; });
@@ -531,7 +505,7 @@
     *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
     .coin{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none;max-width:calc(100vw - 32px)}
     .tete{flex:none;width:48px;height:48px;display:block;overflow:visible;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
-    .bulle{pointer-events:auto;position:relative;width:min(340px,calc(100vw - 90px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:4px 4px 12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);transition:opacity 200ms ease,transform 200ms ease}
+    .bulle{pointer-events:auto;position:relative;width:min(340px,calc(100vw - 90px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:4px 4px 12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);}
     .coin[data-part] .bulle{opacity:0;transform:translateY(8px)}
     .haut{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
     .coin[data-n="1"] .ligne[data-principale]{margin-top:-30px;padding-right:48px}
@@ -540,7 +514,7 @@
     .ligne+.ligne{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
     .ligne b{display:block;font-size:14px;line-height:1.35;font-weight:600}
     .ligne small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
-    button{font:inherit;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    button{font:inherit;cursor:pointer;}
     button:active{transform:scale(.97)}
     button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
     .geste{position:relative;min-height:36px;margin-top:8px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600}
@@ -550,14 +524,14 @@
     .croix svg{position:relative;display:block;width:16px;height:16px}
     .compte{display:flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;color:#C9C9CF;font-size:12px;font-weight:600}
     .compte svg{width:12px;height:12px;display:block}
-    .yeux{transform-box:fill-box;transform-origin:50% 50%;transition:transform 260ms cubic-bezier(0.32,0.72,0,1),opacity 160ms ease}
-    .oeil{transform-box:fill-box;transform-origin:50% 50%;animation:cligne 5.2s 1.4s infinite}
-    @keyframes cligne{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
-    .joie{opacity:0;transition:opacity 160ms ease}
+    .yeux{transform-box:fill-box;transform-origin:50% 50%;}
+    .oeil{transform-box:fill-box;transform-origin:50% 50%;}
+    
+    .joie{opacity:0;}
     [data-humeur="content"] .yeux{opacity:0}[data-humeur="content"] .joie{opacity:1}
-    [data-humeur="souci"] .yeux{transform:scaleY(.45)}[data-humeur="souci"] .oeil{animation:none}
-    [data-humeur="doute"] .yeux{opacity:.38}[data-humeur="doute"] .oeil{animation:none}
-    @media (prefers-reduced-motion: reduce){.oeil{animation:none}.yeux,.joie,button,.bulle{transition:none}button:active{transform:none}.coin[data-part] .bulle{transform:none}}
+    [data-humeur="souci"] .yeux{transform:scaleY(.45)}[data-humeur="souci"] .oeil{}
+    [data-humeur="doute"] .yeux{opacity:.38}[data-humeur="doute"] .oeil{}
+    @media (prefers-reduced-motion: reduce){.oeil{}.yeux,.joie,button,.bulle{}button:active{transform:none}.coin[data-part] .bulle{transform:none}}
   </style><div class="coin" data-retours hidden></div>`;
   const coinR = ombreR.querySelector('[data-retours]');
   const poserR = () => { if (!hoteR.isConnected || hoteR.nextSibling) (document.documentElement || document.body).appendChild(hoteR); };
@@ -573,8 +547,7 @@
     if (ITEMS.length) { rendreR(); return; }
     clearInterval(minuteR); minuteR = null;
     const fin = () => { coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
-    if (reduit()) { fin(); return; }
-    coinR.setAttribute('data-part', ''); setTimeout(fin, 220);
+    fin();   // (13 déc., plus aucune animation) d'un coup
   }
   function ouvrirSite(x) {
     const site = (x.vars && x.vars.site) || 'vinted';
@@ -638,7 +611,7 @@
     ITEMS.sort((a, b) => (a.m.issue === 'echec' ? 0 : 1) - (b.m.issue === 'echec' ? 0 : 1) || Number(b.x.at || 0) - Number(a.x.at || 0));
     const neuf = coinR.hidden;
     rendreR();
-    if (neuf && !reduit()) { const b = coinR.querySelector('.bulle'); if (b && b.animate) b.animate([{ transform: 'translateY(10px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
+    void neuf;
     return coinR;
   }
   function lireRetoursPage(liste) {

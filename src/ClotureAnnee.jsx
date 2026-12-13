@@ -39,7 +39,7 @@ export default function ClotureAnnee({ portes = {}, maintenant: maintenantProp }
   React.useEffect(() => {
     if (!DEMANDE_CLOTURE.at || Date.now() - DEMANDE_CLOTURE.at > 30000) return;
     DEMANDE_CLOTURE.at = 0;
-    try { if (ref.current) ref.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {}
+    try { if (ref.current) ref.current.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {}
   });
   if (annee == null || regime === 'particulier') return null;
   const K = clotureAnnee({ annee, maintenant, ligne: pret ? ligneU : undefined, joursBenef: pret ? pub : undefined, inventaire: inv,

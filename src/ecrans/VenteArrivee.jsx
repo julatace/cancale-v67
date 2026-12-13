@@ -28,17 +28,10 @@ const DUREE_COMPTE = 800;
 // Une feuille ou une confirmation est déjà ouverte : on attend (jamais par-dessus un geste en cours).
 const autreFeuilleOuverte = () => { try { return !!document.querySelector('.n-feuille-couche[data-n-etat="ouverte"], .n-feuille-couche[data-n-etat="entree"], [role="dialog"][aria-modal="true"]'); } catch (_) { return false; } };
 
-// Le montant qui monte (requestAnimationFrame, ease-out) ; `actif` faux ⇒ la valeur tout de suite.
+// Le montant (13 déc. : plus de montée animée, le montant exact tout de suite).
 function useCompte(fin, actif, delai = 0) {
-  const [v, setV] = React.useState(actif && fin != null ? 0 : fin);
-  React.useEffect(() => {
-    if (!actif || fin == null) { setV(fin); return undefined; }
-    let raf = 0, t0 = 0;
-    const tic = (t) => { if (!t0) t0 = t; const p = Math.min(1, Math.max(0, (t - t0 - delai) / DUREE_COMPTE)); const e = 1 - Math.pow(1 - p, 3); setV(Math.round(fin * e * 100) / 100); if (p < 1) raf = requestAnimationFrame(tic); };
-    raf = requestAnimationFrame(tic);
-    return () => cancelAnimationFrame(raf);
-  }, [fin, actif, delai]);
-  return v;
+  void actif; void delai;   // (13 déc., plus aucune animation) le montant exact, tout de suite
+  return fin;
 }
 
 export function FeuilleVenteArrivee({ entree, autres = 0, animer = false, onFermer, onVoir, imprimer = imprimerBordereauVc }) {

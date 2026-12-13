@@ -35,7 +35,7 @@
    (blanc au clair, encre au sombre : 4,5:1 au moins). */
 html body .vrm-chat-panel .vrm-chat-send {
   background: var(--vrm-accent) !important; color: var(--vrm-on-accent, #fff) !important; opacity: 1 !important;
-  transition: background-color .12s ease, transform .12s ease;
+  
 }
 html body .vrm-chat-panel .vrm-chat-send svg { color: inherit; }
 html body .vrm-chat-panel .vrm-chat-send:disabled {
@@ -47,7 +47,7 @@ html body .vrm-chat-panel .vrm-chat-send:not(:disabled):active { transform: scal
   html body .vrm-chat-panel .vrm-chat-send:not(:disabled):hover { background: color-mix(in srgb, var(--vrm-accent) 86%, var(--vrm-ink)) !important; }
 }
 html body .vrm-chat-panel .vrm-chat-send:focus-visible { outline: 2px solid var(--vrm-accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { html body .vrm-chat-panel .vrm-chat-send { transition: none; } }
+@media (prefers-reduced-motion: reduce) { html body .vrm-chat-panel .vrm-chat-send {  } }
 
 /* ── 3. LE FIL : en-tête, bulles, pied ─────────────────────────────────────── */
 /* En-tête : un filet sous lui, la personne en 16/600, la paire en 13 gris. */
@@ -96,7 +96,7 @@ html body .vrm-chat-panel .vrm-chat-compose { gap: 8px !important; align-items: 
 html body .vrm-chat-panel .vrm-chat-compose > textarea {
   border: 1px solid var(--vrm-line) !important; background: var(--vrm-bg) !important; border-radius: 20px !important;
   min-height: 46px !important; padding: 12px 18px !important; line-height: 20px !important; box-sizing: border-box; outline: none;
-  transition: border-color .12s ease;
+  
 }
 html body .vrm-chat-panel .vrm-chat-compose > textarea::placeholder { color: var(--vrm-muted); opacity: 1; }
 html body .vrm-chat-panel .vrm-chat-compose > textarea:focus,

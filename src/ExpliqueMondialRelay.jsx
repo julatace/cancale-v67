@@ -38,15 +38,15 @@ const CSS = `
 .mrx-flash{font-size:11px;color:var(--mrx-muted)}
 @media (max-width:520px){.mrx-etapes{grid-template-columns:1fr}.mrx-scene{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);padding:10px}}
 @media (prefers-reduced-motion:no-preference){
-  .mrx-anime .mrx-src .mrx-colis{animation:mrxPart 6s cubic-bezier(.2,.8,.2,1) infinite both}
-  .mrx-anime .mrx-vrm .mrx-colis{animation:mrxArrive 6s cubic-bezier(.2,.8,.2,1) infinite both}
-  .mrx-anime .mrx-point{animation:mrxFlux 6s linear infinite}
-  .mrx-anime .mrx-point:nth-child(2){animation-delay:.25s}
-  .mrx-anime .mrx-point:nth-child(3){animation-delay:.5s}
+  .mrx-anime .mrx-src .mrx-colis{opacity:.4;transform:translateX(6px)}
+  .mrx-anime .mrx-vrm .mrx-colis{opacity:1;transform:none}
+  .mrx-anime .mrx-point{}
+  .mrx-anime .mrx-point:nth-child(2){}
+  .mrx-anime .mrx-point:nth-child(3){}
 }
-@keyframes mrxPart{0%,10%{opacity:.4;transform:translateX(6px)}22%,40%{opacity:1;transform:none}56%,100%{opacity:.4;transform:translateX(6px)}}
-@keyframes mrxArrive{0%,10%{opacity:1;transform:none}20%,44%{opacity:0;transform:translateX(-10px)}60%,100%{opacity:1;transform:none}}
-@keyframes mrxFlux{0%,38%{opacity:.25;transform:translateY(-6px)}46%{opacity:1}56%{opacity:.25;transform:translateY(6px)}100%{opacity:.25}}
+
+
+
 @media (prefers-reduced-motion:reduce){.mrx-point{opacity:.5}}
 `;
 

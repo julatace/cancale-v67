@@ -27,7 +27,7 @@
 
 /* La barre : un segment par étape. Fait = accent ; l'étape courante = accent pâle. */
 .vrm-guide-barre { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 4px; margin: 14px 0 6px; }
-.vrm-guide-barre > span { display: block; border-radius: 999px; background: var(--g-remplir); transition: background-color .4s cubic-bezier(.23,1,.32,1); }
+.vrm-guide-barre > span { display: block; border-radius: 999px; background: var(--g-remplir);  }
 .vrm-guide-barre > span[data-ici="1"] { background: color-mix(in srgb, var(--g-accent) 32%, transparent); }
 .vrm-guide-barre > span[data-fait="1"] { background: var(--g-accent); }
 
@@ -53,8 +53,8 @@
 .vrm-guide-etat { font-size: 13px; font-weight: 400; color: var(--g-gris); white-space: nowrap; }
 
 /* L'étape ouverte : un fondu court, rien sous mouvement réduit. */
-.vrm-guide-ouverte { margin-top: 6px; animation: vrmGuideOuvre .32s cubic-bezier(.23,1,.32,1) both; }
-@keyframes vrmGuideOuvre { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.vrm-guide-ouverte { margin-top: 6px; opacity: 1; transform: none; }
+
 .vrm-guide-pourquoi { margin: 0; max-width: 62ch; font-size: 15px; line-height: 1.45; color: var(--g-gris); }
 .vrm-guide-detail { margin-top: 12px; }
 .vrm-guide-geste { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -74,8 +74,8 @@
 .vrm-guide .g-num { fill: var(--g-encre); }
 .vrm-guide .g-num-texte { fill: var(--g-carte); font: 700 7.5px/1 -apple-system, BlinkMacSystemFont, sans-serif; }
 .vrm-guide .g-point { fill: var(--g-accent); }
-.vrm-guide .g-onde { fill: none; stroke: var(--g-accent); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: vrmGuideOnde 2.4s cubic-bezier(.23,1,.32,1) infinite; }
-@keyframes vrmGuideOnde { 0% { opacity: .6; transform: scale(1); } 80%, 100% { opacity: 0; transform: scale(2.6); } }
+.vrm-guide .g-onde { fill: none; stroke: var(--g-accent); stroke-width: 1.5; transform-box: fill-box; transform-origin: center;  }
+
 
 /* La question de la numérotation : deux choix côte à côte (empilés sur un téléphone étroit). */
 .vrm-guide-question { margin: 10px 0 6px; padding: 14px; border-radius: var(--d-r-case, 12px); background: var(--g-case); }
@@ -85,7 +85,7 @@
   display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 44px; min-width: 0;
   padding: 12px; border: 0; border-radius: var(--d-r-ctrl, 12px); background: var(--g-carte); color: var(--g-encre);
   font: inherit; text-align: left; cursor: pointer; box-shadow: 0 .5px 1px rgba(0,0,0,.05);
-  transition: transform 120ms cubic-bezier(.23,1,.32,1), box-shadow .2s;
+  
 }
 .vrm-guide-choix-carte:active { transform: scale(.97); }
 @media (hover: hover) { .vrm-guide-choix-carte:hover { box-shadow: 0 0 0 1.5px var(--g-accent); } }
@@ -134,8 +134,8 @@
 .vrm-app-shell .vrm-main .vrm-verif-cadre .vrm-b.vrm-b-secondaire.vrm-verif-geste { background: var(--d-remplir, rgba(118,118,128,.12)) !important; box-shadow: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-guide-ouverte, .vrm-guide .g-onde { animation: none !important; }
-  .vrm-guide-barre > span, .vrm-guide-choix-carte { transition: none !important; }
+  .vrm-guide-ouverte, .vrm-guide .g-onde {  }
+  .vrm-guide-barre > span, .vrm-guide-choix-carte {  }
   .vrm-guide .g-onde { opacity: 0; }
 }
 

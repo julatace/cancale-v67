@@ -35,10 +35,10 @@ export function Feuille({ titre, onClose, children, ouvert = true, className = '
   // La position de la feuille (glisser) et l'opacité du voile qui la suit.
   const poser = (y, anime) => {
     const el = ref.current; if (!el) return;
-    el.style.transition = anime && !mouvementReduit() ? `transform 220ms ${COURBE}` : 'none';
+    el.style.transition = 'none';
     el.style.transform = y ? `translate3d(0,${y}px,0)` : '';
     const v = refVoile.current;
-    if (v) { v.style.transition = el.style.transition.replace('transform', 'opacity'); v.style.opacity = y ? String(Math.max(0, 1 - y / ((el.offsetHeight || 1) * 1.2))) : ''; }
+    if (v) { v.style.transition = 'none'; v.style.opacity = y ? String(Math.max(0, 1 - y / ((el.offsetHeight || 1) * 1.2))) : ''; }
   };
   const remettre = () => {
     const el = ref.current; if (el) { el.style.transition = ''; el.style.transform = ''; el.style.animation = ''; el.removeAttribute('data-feuille-geste'); }

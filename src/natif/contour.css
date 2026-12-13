@@ -25,7 +25,7 @@
 :root:root body .n-contour::before {
   content: ''; position: absolute; inset-inline: 0; top: 50%; height: var(--n-h-pilule, 34px); transform: translateY(-50%);
   box-sizing: border-box; border: 1px solid var(--n-bord); border-radius: var(--n-r-rond); background: transparent;
-  z-index: -1; pointer-events: none; transition: background-color var(--n-duree, 150ms) ease-out;
+  z-index: -1; pointer-events: none; 
 }
 /* Les pilules intérieures que les écrans dessinaient eux-mêmes ne dessinent plus rien : le texte seul. */
 :root:root body .n-contour .n-ad-puce-pilule, :root:root body .n-contour .n-i29-pilule {

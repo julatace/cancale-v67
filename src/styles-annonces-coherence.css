@@ -31,7 +31,7 @@
   background: var(--vrm-b-teinte, rgba(118,118,128,.12)) !important; box-shadow: none !important;
   color: var(--vrm-ink, #1D1D1F) !important; font: 600 13px/1 var(--vrm-police, inherit) !important; letter-spacing: -.005em;
   white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; text-indent: 0 !important;
-  transition: transform .12s cubic-bezier(.23, 1, .32, 1), background-color .15s ease;
+  
 }
 :root:root:root body .vrm-main .vrm-annbar .vrm-annbar-bouton > svg { flex: none; color: var(--vrm-muted, #6E6E73); }
 :root:root:root body .vrm-main .vrm-annbar .vrm-annbar-bouton:active { transform: scale(.97); }
@@ -154,7 +154,7 @@ html body .vrm-ann-avis > button.vrm-ann-avis-neufs:active { background: var(--v
 }
 :root:root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-fiche .vrm-fiche-gestes > .vrm-fiche-geste {
   min-height: 40px !important; border: 0 !important; background: var(--vrm-b-teinte, rgba(118,118,128,.12)) !important;
-  color: var(--vrm-ink) !important; justify-content: center; transition: transform .12s cubic-bezier(.23, 1, .32, 1);
+  color: var(--vrm-ink) !important; justify-content: center; 
 }
 :root:root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-fiche .vrm-fiche-gestes > .vrm-fiche-geste-prix { flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 1px !important; line-height: 1.15; padding: 4px 12px !important; }
 :root:root body .vrm-main .vrm-ann-grid .vrm-ann-card.vrm-fiche .vrm-fiche-gestes > [data-fiche-stock] { flex: 0 1 auto; }
@@ -204,7 +204,7 @@ html body .vrm-fiche-menu > [data-fiche-place][aria-pressed="false"] { color: va
   font-size: 13px; line-height: 1.45; color: var(--vrm-ink);
 }
 .vrm-act-tuiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-html body .vrm-act .vrm-act-choix { min-height: 64px; justify-content: center; transition: transform .12s cubic-bezier(.23, 1, .32, 1); }
+html body .vrm-act .vrm-act-choix { min-height: 64px; justify-content: center;  }
 html body .vrm-act .vrm-act-choix:not([aria-disabled="true"]):active { transform: scale(.98); }
 html body .vrm-act .vrm-act-choix[aria-disabled="true"] { opacity: .5; }
 html body .vrm-act .vrm-act-choix span { font-size: 12px; }
@@ -226,7 +226,7 @@ html body .vrm-act .vrm-act-pb a { color: var(--vrm-accent-texte, #16181D); }
 .vrm-sel-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vrm-sel-prix { font-variant-numeric: tabular-nums; }
 .vrm-sel-ligne > .vrm-photo-vide.vrm-sel-photo { height: 64px; border-radius: 12px; }
-.vrm-sel-ligne { transition: transform .12s cubic-bezier(.23, 1, .32, 1); }
+.vrm-sel-ligne {  }
 .vrm-sel-ligne:not([aria-disabled="true"]):active { transform: scale(.985); }
 
 /* ── 6. LE BLEU « LIEN » DE LA ZONE ───────────────────────────────────────────

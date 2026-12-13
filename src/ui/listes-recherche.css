@@ -14,7 +14,7 @@
   font: 600 15px/1 var(--vrm-police) !important; color: var(--d-accent-texte, #16181D) !important;
   border-top: 5px solid transparent !important; border-bottom: 5px solid transparent !important; background-clip: padding-box !important;
   background-color: color-mix(in srgb, var(--d-accent, #16181D) 11%, transparent) !important; border-radius: 999px !important;
-  transition: transform var(--d-m-appui, 100ms) ease-out !important;
+  
 }
 :root:root:root body .vrm-ui-capsule:active { transform: var(--d-appui, scale(.97)) !important; }
 :root:root:root body .vrm-ui-capsule:focus-visible { outline: 2px solid var(--d-accent, #16181D) !important; outline-offset: 1px !important; }

@@ -17,7 +17,7 @@ body[data-completer-ouvert] .vrm-pil-zone { display: none; }
 
 .vrm-cp-avance { flex: none; display: block; width: auto; height: 3px; margin: 0 var(--n-marge); border: 0; border-radius: 8px; overflow: hidden; background: var(--n-trait); color: var(--n-accent); appearance: none; -webkit-appearance: none; }
 .vrm-cp-avance::-webkit-progress-bar { background: var(--n-trait); }
-.vrm-cp-avance::-webkit-progress-value { background: var(--n-accent); transition: width var(--n-duree) var(--n-courbe); }
+.vrm-cp-avance::-webkit-progress-value { background: var(--n-accent);  }
 .vrm-cp-avance::-moz-progress-bar { background: var(--n-accent); }
 
 /* ── La scène et ses cartes ── */
@@ -25,8 +25,8 @@ body[data-completer-ouvert] .vrm-pil-zone { display: none; }
 .vrm-cp-scene { flex: 1; min-height: 0; position: relative; }
 .vrm-cp-carte { position: absolute; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 12px var(--n-marge) calc(4px + var(--n-bas-sur, 0px)); }
 .vrm-cp-carte.is-suivante { visibility: hidden; opacity: 0; pointer-events: none; }
-.vrm-cp-carte.is-courante { animation: vrm-cp-entre var(--n-duree) var(--n-courbe) both; }
-@keyframes vrm-cp-entre { from { opacity: 0; transform: translate3d(20px, 0, 0); } to { opacity: 1; transform: none; } }
+.vrm-cp-carte.is-courante { opacity: 1; transform: none; }
+
 .vrm-cp-etat { margin: auto; padding: 24px; text-align: center; color: var(--n-encre-2); font: var(--n-t-second); }
 
 .vrm-cp-article { flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column; gap: 8px; }
@@ -46,7 +46,7 @@ body[data-completer-ouvert] .vrm-pil-zone { display: none; }
 .vrm-cp-puces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .vrm-cp-puce { appearance: none; -webkit-appearance: none; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 68px; margin: 0; padding: 8px 16px; text-align: left;
   border: 0; border-radius: var(--n-r-carte); background: var(--n-surface, var(--n-carte)); color: var(--n-encre); font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none;
-  transition: filter var(--n-duree-appui) linear; }
+   }
 .vrm-cp-puce:active { filter: brightness(.92); }
 .vrm-cp-puce:focus-visible, .vrm-cp-t:focus-visible, .vrm-cp-case:focus-visible, .vrm-cp-champ input:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
 .vrm-cp-puce-regle { font: var(--n-t-legende); color: var(--n-encre-2); }
@@ -64,7 +64,7 @@ body[data-completer-ouvert] .vrm-pil-zone { display: none; }
 .vrm-cp-touches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .vrm-cp-t { appearance: none; -webkit-appearance: none; box-sizing: border-box; display: grid; place-items: center; height: clamp(44px, 5.6vh, 50px); min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: var(--n-r-bouton);
   background: var(--n-surface, var(--n-carte)); color: var(--n-encre); font: var(--n-t-section); font-weight: 400; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none;
-  transition: filter var(--n-duree-appui) linear; }
+   }
 .vrm-cp-t:active { filter: brightness(.9); }
 .vrm-cp-gestes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
 .vrm-cp-liens { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -91,13 +91,13 @@ body[data-completer-ouvert] .vrm-pil-zone { display: none; }
 /* ── Ordinateur (≥ 1024) : la file 380 à gauche, la carte bornée ── */
 .vrm-cp-file { flex: none; width: 380px; overflow-y: auto; overscroll-behavior: contain; border-right: 1px solid var(--n-trait); padding: 8px 0; }
 .vrm-cp.is-large .vrm-cp-carte { left: 50%; right: auto; width: min(560px, 100% - 48px); transform: translateX(-50%); padding: 16px 0 12px; }
-.vrm-cp.is-large .vrm-cp-carte.is-courante { animation-name: vrm-cp-entre-large; }
-@keyframes vrm-cp-entre-large { from { opacity: 0; transform: translate3d(calc(-50% + 20px), 0, 0); } to { opacity: 1; transform: translateX(-50%); } }
+.vrm-cp.is-large .vrm-cp-carte.is-courante {  }
+
 .vrm-cp.is-large .vrm-cp-photo { max-height: 340px; }
 .vrm-cp.is-large > .n-page-plein { box-sizing: border-box; width: min(560px, 100% - 428px); margin-left: calc(380px + (100% - 380px - min(560px, 100% - 428px)) / 2); padding-inline: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .vrm-cp-carte.is-courante { animation: none; }
-  .vrm-cp-avance::-webkit-progress-value { transition: none; }
+  .vrm-cp-carte.is-courante {  }
+  .vrm-cp-avance::-webkit-progress-value {  }
 }
 
 /* La règle en lot sur téléphone : cinq choix (−10 · −15 · −20 · Autre · achat + 10 €) ne tiennent pas sur une ligne

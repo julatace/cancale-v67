@@ -64,7 +64,7 @@
   const T = (k, v) => { const m = MOTS[k] || {}; let t = m[LANGUE] || m.fr || k; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
   const NOMS = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
   const VUES = { achats: 'achats', ventes: 'ventes', comptes: 'vintedaccounts', annonces: 'annonces' };
-  const RAPIDE = (() => { try { return !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return true; } })();
+  const RAPIDE = false;   // (13 déc., plus aucune animation) ni jeton qui vole ni cadence : les contours et le compteur seulement
 
   // ── L'HÔTE : ombre fermée, rien ne capte la souris sauf la pastille et la carte ──
   let hote = null, ombre = null;
@@ -73,7 +73,7 @@
     .racine { position: fixed; inset: 0; pointer-events: none; z-index: 2147483000; font: 500 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
       --ar: #3D4B5B; --fond: #FFFFFF; --texte: #16181D; --doux: #5E6673; --ligne: rgba(22,24,29,.12); --neutre: #8A919C; --ombre: 0 10px 30px rgba(22,24,29,.18); }
     @media (prefers-color-scheme: dark) { .racine { --ar: #A9B7C6; --fond: #2A2A2F; --texte: #F4F4F5; --doux: #B5B9C1; --ligne: rgba(255,255,255,.14); --neutre: #9EA4AD; --ombre: 0 10px 30px rgba(0,0,0,.45); } }
-    .contour { position: fixed; z-index: 1; border: 2px solid var(--ar); border-radius: 10px; box-sizing: border-box; opacity: 0; transition: opacity .25s ease; }
+    .contour { position: fixed; z-index: 1; border: 2px solid var(--ar); border-radius: 10px; box-sizing: border-box; opacity: 0;  }
     .contour.on { opacity: 1; }
     .contour .coche { position: absolute; top: -9px; right: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--ar); color: var(--fond); font: 700 11px/18px sans-serif; text-align: center; }
     .contour.ecarte { border: 2px dashed var(--neutre); }
@@ -81,11 +81,11 @@
       border-radius: 999px; padding: 1px 8px; font: 600 11px/16px inherit; white-space: nowrap; }
     .marque[data-ouvert] { white-space: normal; max-width: 240px; }
     .jeton { position: fixed; z-index: 3; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 7px; background: var(--ar) center/cover no-repeat; box-shadow: 0 2px 8px rgba(0,0,0,.25);
-      transition: transform .5s cubic-bezier(.4,.0,.2,1), opacity .5s ease; }
+       }
     .jeton.point { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; }
     .boite { position: fixed; z-index: 2; right: 16px; bottom: 16px; pointer-events: auto; background: var(--fond); color: var(--texte); border: 1px solid var(--ligne); box-shadow: var(--ombre);
       border-radius: 999px; padding: 8px 14px 8px 10px; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); box-sizing: border-box;
-      transition: border-radius .3s ease, transform .2s ease; }
+       }
     .boite.pouls { transform: scale(1.06); }
     .logo { width: 30px; height: 22px; border-radius: 6px; background: var(--ar); color: var(--fond); font: 800 9px/22px sans-serif; letter-spacing: .02em; text-align: center; flex: none; }
     .compteur { font-variant-numeric: tabular-nums; white-space: nowrap; }

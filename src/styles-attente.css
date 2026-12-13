@@ -26,10 +26,10 @@
    arrive d'un bloc, net, à sa place. */
 
 /* ── Les briques ─────────────────────────────────────────────────────────── */
-.vrm-squelette { display: block; padding-bottom: 8px; animation: vrm-sq-pouls 1.6s ease-in-out infinite alternate; }
+.vrm-squelette { display: block; padding-bottom: 8px;  }
 /* UNE seule pulsation, celle du squelette entier (un seul calque animé, jamais une
    animation par barre) ; à l'arrêt tant que l'écran de démarrage le couvre. */
-body[data-vrm-d26]:not(#_) .vrm-squelette { animation: none; }
+body[data-vrm-d26]:not(#_) .vrm-squelette {  }
 .vrm-sq-barre { display: block; flex: none; max-width: 100%; background: color-mix(in srgb, var(--vrm-ink, #1d1d1f) 6%, transparent); }   /* (20 nov.) ≤ 6 % */
 .vrm-sq-carte { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px; box-sizing: border-box; border-radius: 20px; background: var(--vrm-surface, #fff); border: 1px solid var(--vrm-hair, rgba(0, 0, 0, .06)); }
 .vrm-sq-carte > .vrm-sq-barre { max-width: min(100%, 320px); }
@@ -61,8 +61,8 @@ body[data-vrm-d26]:not(#_) .vrm-squelette { animation: none; }
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .vrm-sq-heros { border-radius: 20px !important; min-height: 300px; }
 }
-@keyframes vrm-sq-pouls { from { opacity: 1; } to { opacity: .6; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .vrm-squelette { animation: none !important; }
-  .vrm-attente-pret { animation: none !important; }
+  .vrm-squelette {  }
+  .vrm-attente-pret {  }
 }

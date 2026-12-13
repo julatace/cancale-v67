@@ -1,6 +1,6 @@
 /* eBay : compact sur téléphone, lisible sans changer les actions métier. */
 .vrm-ebay-task-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
-.vrm-ebay-task-filters button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:40px;transition:background .15s}
+.vrm-ebay-task-filters button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:40px;}
 .vrm-ebay-filter-count{font-size:11px;font-variant-numeric:tabular-nums;opacity:.7}
 .vrm-ebay-tasks button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .vrm-ebay-task-row{min-height:54px}

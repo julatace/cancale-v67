@@ -182,7 +182,7 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
     const fermer = (e) => { if (corpsRef.current && corpsRef.current.parentElement && !corpsRef.current.parentElement.contains(e.target)) setOuvert(false); };
     document.addEventListener('pointerdown', fermer, true); return () => document.removeEventListener('pointerdown', fermer, true);
   }, [ouvert]);
-  const pose = (x, anime) => { const el = corpsRef.current; if (!el) return; el.style.transition = anime ? '' : 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; };
+  const pose = (x, anime) => { const el = corpsRef.current; if (!el) return; el.style.transition = 'none'; el.style.transform = x ? `translateX(${x}px)` : ''; };
   React.useLayoutEffect(() => { pose(ouvert ? -W : 0, true); }, [ouvert, W]);
   const bas = (e) => { if (!rap || e.button > 0) return; geste.current = { x: e.clientX, y: e.clientY, dx: 0, pris: false, id: e.pointerId }; };
   const bouge = (e) => {

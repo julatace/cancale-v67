@@ -24,11 +24,11 @@
 :root:root:root:root:root:root:root body .vrm-ventes-regarder > summary::-webkit-details-marker { display: none !important; }
 :root:root:root:root:root:root:root body .vrm-ventes-regarder-point { width: 8px !important; height: 8px !important; border-radius: 50% !important; background: var(--sv-encre-2) !important; flex: none !important; }
 :root:root:root:root:root:root:root body .vrm-ventes-regarder > summary > span:nth-child(2) { flex: 1 1 auto !important; min-width: 0 !important; }
-:root:root:root:root:root:root:root body .vrm-ventes-regarder-chev { color: var(--sv-encre-2) !important; font-size: 20px !important; transition: transform 160ms ease !important; }
+:root:root:root:root:root:root:root body .vrm-ventes-regarder-chev { color: var(--sv-encre-2) !important; font-size: 20px !important;  }
 :root:root:root:root:root:root:root body .vrm-ventes-regarder[open] .vrm-ventes-regarder-chev { transform: rotate(90deg) !important; }
 :root:root:root:root:root:root:root body .vrm-ventes-regarder-corps { display: flex !important; flex-direction: column !important; gap: 10px !important; padding: 0 12px 12px !important; }
 :root:root:root:root:root:root:root body .vrm-ventes-regarder-corps > * { margin: 0 !important; }
-@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root body .vrm-ventes-regarder-chev { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root body .vrm-ventes-regarder-chev {  } }
 
 /* La bande du mois de Ventes · Vinted : « À envoyer » et « En route » sont déjà le segment juste au-dessus
    (« À envoyer 30 · En route 18 ») — le même compteur jamais deux fois (§7), et jamais deux « En route » qui

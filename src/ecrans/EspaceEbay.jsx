@@ -184,7 +184,7 @@ export default function EspaceEbay({ sub = null, onSub, rendre, relie, onRelier 
     // Le formulaire est replié derrière « Vendre sur eBay » (src/ecrans/Ebay.jsx `data-ebay-vendre`) : on le déplie, puis on y va.
     const viser = () => {
       const el = document.querySelector('[data-ebe-partie="annonces"] [data-publier-brouillon-id]');
-      if (el) { try { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} return; }
+      if (el) { try { el.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {} return; }
       const entree = document.querySelector('[data-ebe-partie="annonces"] [data-ebay-vendre] button');
       if (entree) { try { entree.click(); } catch (_) {} }
       if (++n < 40) setTimeout(viser, 100);

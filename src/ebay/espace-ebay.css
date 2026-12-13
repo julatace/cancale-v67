@@ -41,10 +41,10 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .ebt-panne-texte { font-size: 14px; line-height: 1.4; }
 .ebt-panne-geste { font-size: 13px; color: var(--sv-encre-2, #3F5468); line-height: 1.4; }
 .ebt-panne .ebt-lien { justify-self: start; padding: 0; }
-.ebt-squelette { height: 52px; margin: 0 16px; border-radius: 10px; background: linear-gradient(90deg, rgb(127 127 127 / .10), rgb(127 127 127 / .20), rgb(127 127 127 / .10)); background-size: 200% 100%; animation: ebt-lueur 1.2s ease-in-out infinite; }
+.ebt-squelette { height: 52px; margin: 0 16px; border-radius: 10px; background: linear-gradient(90deg, rgb(127 127 127 / .10), rgb(127 127 127 / .20), rgb(127 127 127 / .10)); background-size: 200% 100%;  }
 .ebt-squelette + .ebt-squelette { margin-top: 1px; }
-@keyframes ebt-lueur { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .ebt-squelette { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { .ebt-squelette {  } }
 .ebt-etoile { flex-shrink: 0; width: 28px; height: 28px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700;
   background: rgb(127 127 127 / .12); color: var(--sv-encre-2, #3F5468); }
 .ebt-etoile.is-geste { background: color-mix(in srgb, var(--sv-ambre, var(--n-ambre-fond)) 14%, transparent); color: var(--n-ambre) ; }
@@ -176,29 +176,29 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .eba-progres { display: grid; gap: 8px; }
 .eba-progres-barres { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; height: 4px; }
 .eba-progres-barres i { display: block; border-radius: 2px; background: var(--n-v3-surface-2); overflow: hidden; position: relative; }
-.eba-progres-barres i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--n-v3-encre); transform: scaleX(0); transform-origin: left; transition: transform 320ms var(--eba-c); }
+.eba-progres-barres i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--n-v3-encre); transform: scaleX(0); transform-origin: left;  }
 .eba-progres-barres i.fait::after, .eba-progres-barres i.on::after { transform: scaleX(1); }
 .eba-progres-barres i.on::after { opacity: .55; }
 .eba-progres-texte { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: 13px; line-height: 18px; color: var(--n-v3-gris); }
 .eba-progres-texte b { font-weight: 600; color: var(--n-v3-encre); }
 /* Une étape : elle entre de côté (de droite en avançant, de gauche en revenant). */
-.eba-etape { display: grid; gap: 16px; min-width: 0; animation: eba-entre 300ms var(--eba-c) both; }
-.eba-etape.is-retour { animation-name: eba-entre-retour; }
-@keyframes eba-entre { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
-@keyframes eba-entre-retour { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+.eba-etape { display: grid; gap: 16px; min-width: 0; opacity: 1; transform: none; }
+.eba-etape.is-retour {  }
+
+
 .eba-etape-titre { display: flex; align-items: center; gap: 12px; margin: 4px 0 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .eba-etape-ic { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 12px; background: var(--n-v3-surface); color: var(--n-v3-encre); box-shadow: var(--n-v3-relief, none); }
 /* L'astuce : une bulle qui « parle » (pointe à gauche), posée avec un petit rebond doux. */
 .eba-astuce { position: relative; display: flex; align-items: flex-start; gap: 10px; margin: 0 0 0 8px; padding: 12px 14px; border-radius: 16px; background: var(--n-v3-surface); color: var(--n-v3-encre);
-  box-shadow: var(--n-v3-relief, none); animation: eba-pop 260ms var(--eba-c) both; }
+  box-shadow: var(--n-v3-relief, none); opacity: 1; transform: none; }
 .eba-astuce::before { content: ''; position: absolute; left: -6px; top: 16px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 2px; }
 .eba-astuce-ic { flex: none; display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; background: var(--n-v3-surface-2); color: var(--n-v3-encre); }
 .eba-astuce p { margin: 0; align-self: center; font-size: 15px; line-height: 21px; }
-@keyframes eba-pop { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+
 /* Les photos : une grille de carrés, la vitrine en premier (étiquette), « Ajouter » en pointillé. */
 .eba-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 600px) { .eba-photos { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.eba-photo { position: relative; margin: 0; aspect-ratio: 1; min-width: 0; border-radius: 16px; overflow: hidden; background: var(--n-v3-surface-2); animation: eba-pop 260ms var(--eba-c) both; }
+.eba-photo { position: relative; margin: 0; aspect-ratio: 1; min-width: 0; border-radius: 16px; overflow: hidden; background: var(--n-v3-surface-2); opacity: 1; transform: none; }
 .eba-photo-corps { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; }
 .eba-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .eba-photo figcaption { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 2px 8px; border-radius: 10px; background: rgb(0 0 0 / .62); color: #fff; font-size: 12px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
@@ -227,7 +227,7 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .eba-note { margin: 0; font-size: 13px; line-height: 19px; color: var(--n-v3-gris); }
 .eba-note.is-fort { color: var(--n-v3-encre); font-size: 15px; line-height: 21px; }
 .eba-brut { display: block; margin-top: 4px; font-size: 12px; color: var(--n-v3-gris); overflow-wrap: anywhere; }
-.eba-coche { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 14px; border-radius: 50%; background: var(--n-v3-actif); color: var(--n-v3-sur-actif); animation: eba-pop 220ms var(--eba-c) both; pointer-events: none; }
+.eba-coche { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 14px; border-radius: 50%; background: var(--n-v3-actif); color: var(--n-v3-sur-actif); opacity: 1; transform: none; pointer-events: none; }
 /* Le pied : LE bouton blanc, puis « Étape précédente ». */
 .eba-pied { display: grid; gap: 6px; justify-items: center; }
 .eba-pied > .n-v4-plein { width: 100%; }
@@ -239,19 +239,19 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .eba-reussi h2 { margin: 6px 0 0; font-size: 26px; line-height: 32px; font-weight: 700; }
 .eba-reussi p { margin: 0; color: var(--n-v3-gris); font-size: 15px; }
 .eba-reussi-rond { color: var(--n-v3-vert, var(--n-v3-encre)); }
-.eba-reussi-rond circle { stroke-dasharray: 164; stroke-dashoffset: 164; animation: eba-trace 520ms var(--eba-c) forwards; }
-.eba-reussi-rond path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: eba-trace 320ms var(--eba-c) 420ms forwards; }
-@keyframes eba-trace { to { stroke-dashoffset: 0; } }
+.eba-reussi-rond circle { stroke-dasharray: 164; stroke-dashoffset: 164; stroke-dashoffset: 0; }
+.eba-reussi-rond path { stroke-dasharray: 40; stroke-dashoffset: 40; stroke-dashoffset: 0; }
+
 
 /* L'APERÇU « COMME L'ACHETEUR » : une page d'annonce neutre — la galerie qu'on fait glisser, puis le titre, le prix, l'état,
    la livraison, les retours, les caractéristiques, la description. */
-.eba-apercu { border-radius: 22px; overflow: hidden; background: var(--n-v3-surface); color: var(--n-v3-encre); box-shadow: var(--n-v3-relief, none); min-width: 0; animation: eba-pop 300ms var(--eba-c, ease) both; }
+.eba-apercu { border-radius: 22px; overflow: hidden; background: var(--n-v3-surface); color: var(--n-v3-encre); box-shadow: var(--n-v3-relief, none); min-width: 0; opacity: 1; transform: none; }
 .eba-ap-galerie { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; aspect-ratio: 1; background: var(--n-v3-surface-2); }
 .eba-ap-galerie::-webkit-scrollbar { display: none; }
 .eba-ap-galerie img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; }
 .eba-ap-sansphoto { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--n-v3-faible); }
 .eba-points { display: inline-flex; gap: 6px; align-items: center; }
-.eba-points i { display: block; width: 6px; height: 6px; border-radius: 3px; background: var(--n-v3-faible); transition: width 200ms cubic-bezier(.32, .72, 0, 1), background-color 200ms; }
+.eba-points i { display: block; width: 6px; height: 6px; border-radius: 3px; background: var(--n-v3-faible);  }
 .eba-points i.on { width: 16px; background: var(--n-v3-encre); }
 .eba-ap-points { display: flex; justify-content: center; padding: 10px 0 0; }
 .eba-ap-corps { display: grid; gap: 4px; padding: 14px 18px 20px; min-width: 0; }
@@ -270,13 +270,13 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 
 /* LES BULLES DE LA PREMIÈRE FOIS : un voile, un projecteur sur ce qu'elles montrent, la bulle avec sa flèche. Un toucher
    n'importe où passe à la suivante (la dernière ferme). */
-.eba-voile { position: fixed; inset: 0; z-index: 14000; cursor: pointer; -webkit-tap-highlight-color: transparent; animation: eba-fondu 220ms ease-out both; }
+.eba-voile { position: fixed; inset: 0; z-index: 14000; cursor: pointer; -webkit-tap-highlight-color: transparent; opacity: 1; }
 .eba-projecteur { position: fixed; border-radius: 16px; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .52), 0 0 0 2px rgb(255 255 255 / .9); pointer-events: none;
-  transition: top 320ms cubic-bezier(.32, .72, 0, 1), left 320ms cubic-bezier(.32, .72, 0, 1), width 320ms cubic-bezier(.32, .72, 0, 1), height 320ms cubic-bezier(.32, .72, 0, 1); }
+   }
 .eba-projecteur.is-vide { top: 50%; left: 50%; width: 0; height: 0; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .52); }
 .eba-bulle { position: fixed; padding: 16px 16px 8px; border-radius: 18px; background: #FFFFFF; color: #16181D; box-shadow: 0 12px 40px rgb(0 0 0 / .28); cursor: default;
-  animation: eba-bulle 300ms cubic-bezier(.32, .72, 0, 1) both; }
-.eba-bulle.is-dessus { animation-name: eba-bulle-haut; }
+  opacity: 1; transform: none; }
+.eba-bulle.is-dessus {  }
 .eba-bulle-fleche { position: absolute; width: 14px; height: 14px; margin-left: -7px; background: inherit; transform: rotate(45deg); border-radius: 3px; }
 .eba-bulle.is-dessous .eba-bulle-fleche { top: -6px; }
 .eba-bulle.is-dessus .eba-bulle-fleche { bottom: -6px; }
@@ -287,14 +287,14 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .eba-bulle-ok { min-height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: none; color: #16181D; font: 600 15px/20px var(--n-police, inherit); cursor: pointer; }
 .eba-bulle-ok:focus-visible { outline: 2px solid #16181D; outline-offset: 2px; border-radius: 8px; }
 :root[data-theme="dark"] .eba-bulle { background: #F5F5F7; }
-@keyframes eba-fondu { from { opacity: 0; } to { opacity: 1; } }
-@keyframes eba-bulle { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes eba-bulle-haut { from { opacity: 0; transform: translateY(-8px) scale(.96); } to { opacity: 1; transform: none; } }
+
+
+
 
 @media (prefers-reduced-motion: reduce) {
-  .eba-etape, .eba-etape.is-retour, .eba-astuce, .eba-photo, .eba-coche, .eba-apercu, .eba-bulle, .eba-bulle.is-dessus { animation: eba-fondu 160ms linear both; }
-  .eba-progres-barres i::after, .eba-points i, .eba-projecteur { transition: none; }
-  .eba-reussi-rond circle, .eba-reussi-rond path { animation: none; stroke-dashoffset: 0; }
+  .eba-etape, .eba-etape.is-retour, .eba-astuce, .eba-photo, .eba-coche, .eba-apercu, .eba-bulle, .eba-bulle.is-dessus { opacity: 1; }
+  .eba-progres-barres i::after, .eba-points i, .eba-projecteur {  }
+  .eba-reussi-rond circle, .eba-reussi-rond path {  stroke-dashoffset: 0; }
 }
 
 /* ── IMPORTER MES ANNONCES VINTED · L'ÉCRAN DE RÉUSSITE (9 déc., lot ebay-import-reussite) ─────────────────────
@@ -337,10 +337,10 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .efete-carte .efete-plus-tard { justify-self: center; text-align: center; }
 .efete-carte .efete-titre { font-size: 20px; }
 .efete-carte .efete-montant { font-size: 30px; }
-.efete-cercle { stroke: var(--n-vert, #1E8E5A); opacity: .9; transform-origin: 44px 44px; animation: efete-cercle 420ms cubic-bezier(.32,.72,0,1) both; }
-.efete-trait { stroke: var(--n-vert, #1E8E5A); stroke-dasharray: 60; stroke-dashoffset: 60; animation: efete-trait 360ms cubic-bezier(.32,.72,0,1) 180ms forwards; }
-@keyframes efete-cercle { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: .9; } }
-@keyframes efete-trait { to { stroke-dashoffset: 0; } }
+.efete-cercle { stroke: var(--n-vert, #1E8E5A); opacity: .9; transform-origin: 44px 44px; transform: scale(1); opacity: .9; }
+.efete-trait { stroke: var(--n-vert, #1E8E5A); stroke-dasharray: 60; stroke-dashoffset: 60; stroke-dashoffset: 0; }
+
+
 .efete-titre { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; color: var(--n-encre, #16181D); }
 .efete-montant { margin: 2px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--n-encre, #16181D); }
 .efete-sous, .efete-note { margin: 0; font-size: 13px; line-height: 1.4; color: var(--n-encre-2, #5C636B); }
@@ -348,7 +348,7 @@ button.ebt-rangee:active, a.ebt-rangee:active { transform: scale(.985); }
 .efete-plus-tard { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) {
   .eimp-entree:active { transform: none; }
-  .efete-cercle, .efete-trait { animation: none; }
+  .efete-cercle, .efete-trait {  }
   .efete-trait { stroke-dashoffset: 0; }
 }
 

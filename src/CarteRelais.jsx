@@ -705,7 +705,7 @@ function ColonneRetirerF({ vue: vueTout, C, Photo, gestes, detail, avecCarte: av
   const choisir = (cle) => {
     setChoisi(cle);
     const el = racine.current && [...racine.current.querySelectorAll('[data-relais-point]')].find((e) => e.getAttribute('data-relais-point') === cle);
-    if (el) { try { el.scrollIntoView({ behavior: mouvementReduit() ? 'auto' : 'smooth', block: 'start' }); } catch (_) { el.scrollIntoView(); } }
+    if (el) { try { el.scrollIntoView({ behavior: mouvementReduit() ? 'auto' : 'auto', block: 'start' }); } catch (_) { el.scrollIntoView(); } }
   };
   const trConnu = (x) => !!(x.transp && !x.trInconnu && cleStatTransporteur(x.transp) !== 'pas-lu');
   const ligne = (x, parLigne = true, delaiEnTete = false) => <LigneRetraitF key={x.cle || x.id} x={x} Photo={Photo} gestes={gestes} detail={detail} echeance={echeance} statut={x.horsCompte ? statut : null} retirer={retirer} C={C} avecTransp={parLigne && trConnu(x)} titreDe={titreDe} delai={delai} delaiEnTete={delaiEnTete} suiviDe={suiviDe} qrDe={qrDe} memeColisDe={memeColisDe}/>;
@@ -882,7 +882,7 @@ export function ColonneRetirer({ vue, C, Photo, gestes = null, detail = null, no
   const choisir = (cle) => {
     setChoisi(cle);
     const el = racine.current && [...racine.current.querySelectorAll('[data-relais-point]')].find((e) => e.getAttribute('data-relais-point') === cle);
-    if (el) { try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) { el.scrollIntoView(); } }
+    if (el) { try { el.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (_) { el.scrollIntoView(); } }
   };
   const carteVisible = avecCarte && surCarte.length > 0 && etatFond !== 'ko';
   // Les « à vérifier » de TOUS les points (et du point inconnu) : un groupe à part, en bas.

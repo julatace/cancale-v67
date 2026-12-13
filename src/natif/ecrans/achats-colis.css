@@ -162,7 +162,7 @@
   .ak-ev-quand { font: var(--n-t-legende); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
   .ak-frise-attente { display: flex; flex-direction: column; gap: 10px; }
   .ak-frise-attente .n-os { display: block; height: 32px; border-radius: 8px; }
-  @media (prefers-reduced-motion: reduce) { .ak-onglet { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .ak-onglet {  } }
 }
 
 /* (2 déc.) Les onglets de statut, HORS de la couche : la règle de base des boutons (sans couche) leur donnait un fond de bouton. */

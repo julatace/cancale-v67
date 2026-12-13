@@ -43,7 +43,7 @@
 .vrm-moderation-compacte { padding: 0; background: transparent; box-shadow: none; }
 .vrm-mod-disp { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; margin: 0 0 8px; padding: 10px 14px; box-sizing: border-box;
   border: none; border-radius: var(--w-r, 16px); background: var(--n-carte, #FAFAFB); box-shadow: var(--w-ombre, none); color: var(--n-encre, #1D1D1F);
-  font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .16s ease; }
+  font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;  }
 .vrm-mod-disp:active { transform: scale(.985); }
 .vrm-moderation:not(.vrm-moderation-compacte) .vrm-mod-disp { border-radius: 0; padding: 8px 0; margin: 0; background: transparent; box-shadow: none; border-bottom: .5px solid var(--w-filet, rgba(60,60,67,.18)); }
 .vrm-mod-pile { position: relative; display: inline-flex; flex: 0 0 auto; padding-inline-start: 10px; }

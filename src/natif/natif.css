@@ -21,10 +21,10 @@
     overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
   .n-glyphe { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; line-height: 0; }
-  @keyframes n-tourne { to { transform: rotate(360deg); } }
-  @keyframes n-pouls { from { opacity: 1; } to { opacity: .45; } }
-  @keyframes n-reflet { from { background-position: 160% 0; } to { background-position: -60% 0; } }
-  @keyframes n-monte { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: none; } }
+  
+  
+  
+  
 
   /* ── Bouton ─────────────────────────────────────────────────────────────── */
   .n-bouton-bloc { display: inline-flex; flex-direction: column; align-items: stretch; gap: 6px; max-width: 100%; vertical-align: middle; }
@@ -41,7 +41,7 @@
     font: var(--n-t-controle); font-variant-numeric: tabular-nums; letter-spacing: normal; text-align: center; text-decoration: none;
     cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    transition: filter var(--n-duree-appui) ease-out, background-color var(--n-duree-appui) ease-out, color var(--n-duree-appui) ease-out;
+    
   }
   .n-bouton[data-n-variante="plein"] {
     padding-inline: 14px; background-color: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; font: var(--n-t-controle);
@@ -73,7 +73,7 @@
   .n-bouton-raison { font: var(--n-t-legende); color: var(--n-encre-2); text-align: center; padding: 0 8px; }
   .n-roue {
     box-sizing: border-box; flex: 0 0 auto; width: 18px; height: 18px; border-radius: var(--n-r-rond);
-    border: 2px solid currentColor; border-right-color: transparent; animation: n-tourne .8s linear infinite;
+    border: 2px solid currentColor; border-right-color: transparent; 
   }
   .n-bouton-icone-seule {
     appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; margin: 0; padding: 0; border: 0;
@@ -81,7 +81,7 @@
     width: var(--n-cible); height: var(--n-cible); border-radius: var(--n-r-bouton);
     background: transparent; color: var(--n-texte);
     cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--n-duree-appui) ease-out;
+    
   }
   .n-bouton-icone-seule:active, .n-bouton-icone-seule[data-n-force="appui"] { background: var(--n-appui); }
   .n-bouton-icone-seule[aria-disabled="true"] { color: var(--n-encre-3); cursor: default; background: transparent; }
@@ -150,14 +150,14 @@
   /* (20 nov., affichage instantané) Très pâle (≤ 6 %), un reflet doux qui passe (jamais un clignotement) ; coupé par « réduire les animations ». */
   .n-os { display: block; flex: 0 0 auto; border-radius: var(--n-r-plaque); background-color: var(--n-squelette);
     background-image: linear-gradient(90deg, transparent 0%, var(--n-squelette-reflet, transparent) 50%, transparent 100%);
-    background-size: 220% 100%; background-repeat: no-repeat; animation: n-reflet 1.8s cubic-bezier(.4, 0, .2, 1) infinite; }
+    background-size: 220% 100%; background-repeat: no-repeat;  }
   .n-os-ligne { height: 14px; margin: 4px 0; }
   .n-os-second { height: 12px; margin: 4px 0; }
   .n-os-legende { height: 10px; margin: 4px 0; }
   .n-os-affiche { width: 55%; height: 40px; margin: 6px 0; }
   .n-os.n-vignette { border-radius: var(--n-r-vignette); margin: 0; }
   .n-attente-texte { padding: 0 var(--n-marge); }
-  @media (prefers-reduced-motion: reduce) { .n-os { animation: none; background-image: none; } .n-roue { animation: none; } }   /* (26 nov.) « prefers-reduced-motion ⇒ rien ne bouge » (mouvements.css) : la roue reste dessinée, immobile */
+  @media (prefers-reduced-motion: reduce) { .n-os {  background-image: none; } .n-roue {  } }   /* (26 nov.) « prefers-reduced-motion ⇒ rien ne bouge » (mouvements.css) : la roue reste dessinée, immobile */
 
   /* ── Faits ──────────────────────────────────────────────────────────────── */
   .n-faits {
@@ -183,7 +183,7 @@
     appearance: none; -webkit-appearance: none; position: relative; cursor: pointer; border-radius: var(--n-r-plaque);
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   }
-  .n-fait-touche::after { content: ""; position: absolute; inset: -2px -8px; border-radius: var(--n-r-plaque); background: var(--n-appui); opacity: 0; transition: opacity var(--n-duree-appui) ease-out; pointer-events: none; }
+  .n-fait-touche::after { content: ""; position: absolute; inset: -2px -8px; border-radius: var(--n-r-plaque); background: var(--n-appui); opacity: 0;  pointer-events: none; }
   .n-fait-touche:active::after, .n-fait-touche[data-n-force="appui"]::after { opacity: 1; }
   .n-fait-touche:active .n-fait-libelle, .n-fait-touche[data-n-force="appui"] .n-fait-libelle { color: var(--n-encre); }
   .n-fait-touche .n-fait-valeur[data-n-vide] { color: var(--n-accent); }
@@ -199,7 +199,7 @@
     position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n-seg-n, 2));
     border-radius: var(--n-r-plaque); background: var(--n-curseur); box-shadow: var(--n-ombre-xs), inset 0 0 0 1px var(--n-bord-choix, var(--n-bord));   /* (28 nov.) le choix se voit à son filet ≥ 3:1, pas seulement au gras (WCAG 1.4.11) */
     transform: translate3d(calc(100% * var(--n-seg-i, 0)), 0, 0);
-    transition: transform var(--n-duree) var(--n-courbe);
+    
   }
   .n-segmente-choix {
     appearance: none; -webkit-appearance: none; position: relative; z-index: 1; box-sizing: border-box;
@@ -240,7 +240,7 @@
   }
   /* (19 nov., intégration) Un repli d'en-tête n'a pas de fond : un ancien fond de bouton (#E3E3E8) y tombait sous l'encre seconde (4,09:1). */
   .n-groupe-repli, .n-groupe-repli:hover { background: transparent !important; }
-  .n-groupe-fleche { color: var(--n-encre-3); transition: transform var(--n-duree) var(--n-courbe); }
+  .n-groupe-fleche { color: var(--n-encre-3);  }
   .n-groupe-repli[aria-expanded="true"] .n-groupe-fleche { transform: rotate(90deg); }
   .n-groupe-carte { border-radius: var(--n-r-carte); background: var(--n-surface, var(--n-carte)); overflow: hidden; border: 1px solid var(--n-bord); box-shadow: var(--n-ombre-carte); }
   /* (26 nov., capture de Julien d'Aujourd'hui : « ça rend pas hyper bien ») Sur la page grise, le contour #B9BDC3 des cartes et des
@@ -277,7 +277,7 @@
   .n-rangee[data-n-taille="72"] .n-rangee-corps { min-height: 72px; padding-block: 8px; }
   .n-rangee[data-n-touche] .n-rangee-corps { cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .n-rangee[data-n-balayage] .n-rangee-corps { touch-action: pan-y; }
-  .n-rangee-corps::after { content: ""; position: absolute; inset: 0; background: var(--n-appui); opacity: 0; transition: opacity var(--n-duree-appui) ease-out; pointer-events: none; }
+  .n-rangee-corps::after { content: ""; position: absolute; inset: 0; background: var(--n-appui); opacity: 0;  pointer-events: none; }
   .n-rangee[data-n-touche] .n-rangee-corps:active::after, .n-rangee[data-n-force="appui"] > .n-rangee-corps::after { opacity: 1; }
   /* Enfoncée, la rangée s'assombrit : ses gris passent à l'encre (ils ne tiendraient pas 4,5:1 sur le voile). */
   .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-sous, .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-valeur, .n-rangee[data-n-touche] .n-rangee-corps:active .n-rangee-detail,
@@ -319,7 +319,7 @@
   .n-rangee-case { position: relative; z-index: 1; flex: 0 0 48px; display: flex; align-items: center; justify-content: center; min-height: var(--n-cible); padding-inline-start: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .n-rangee-case[data-n-indisponible] { cursor: default; }
   .n-case { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
-  .n-case-dessin { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--n-bord-case); background: var(--n-carte); color: transparent; transition: background-color var(--n-duree-appui) ease-out; }
+  .n-case-dessin { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--n-bord-case); background: var(--n-carte); color: transparent;  }
   .n-case:checked + .n-case-dessin { background: var(--n-plein); border-color: var(--n-plein); color: var(--n-sur-plein); }
   .n-case:disabled + .n-case-dessin { border-style: dashed; opacity: .5; }
   /* (30 nov., apparition fluide) Case « en attente » (bordereaux encore en lecture : pas su) : pleine, sans pointillés. */
@@ -353,7 +353,7 @@
     background: var(--n-appui); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord);
     font: var(--n-t-legende-fort); letter-spacing: normal; white-space: nowrap; cursor: pointer;
     touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    transition: filter var(--n-duree-appui) ease-out;
+    
   }
   .n-rangee-action[data-n-ton="ambre"] { font-weight: 700; }
   .n-rangee-action-libelle { display: block; line-height: 16px; }
@@ -365,28 +365,28 @@
      arrive), un filet très fin, et la photo qui apparaît en fondu. */
   .n-vignette { display: block; flex: 0 0 auto; width: 56px; height: 56px; border-radius: var(--n-r-vignette); object-fit: cover;
     background: linear-gradient(160deg, var(--n-sous, var(--n-carte-2)), var(--n-fond)); box-shadow: var(--n-contour-vignette); }
-  img.n-vignette, .n-vignette-image > img { animation: n-vignette-fondu .28s ease-out both; }
-  @keyframes n-vignette-fondu { from { opacity: 0; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { img.n-vignette, .n-vignette-image > img { animation: none; } }
+  img.n-vignette, .n-vignette-image > img { opacity: 1; }
+  
+  @media (prefers-reduced-motion: reduce) { img.n-vignette, .n-vignette-image > img {  } }
   .n-vignette[data-n-taille="44"] { width: 44px; height: 44px; }
   .n-vignette[data-n-taille="48"] { width: 48px; height: 48px; }
   .n-vignette-vide { display: flex; align-items: center; justify-content: center; color: var(--n-encre-3); }
   /* (20 nov., affichage instantané) Sans photo : l'icône s'efface (fond neutre doux, pas un bloc gris dur) ; une photo arrive en fondu. */
   .n-vignette-vide > .n-glyphe { opacity: .45; }
-  img.n-vignette[data-n-photo="la"] { animation: n-photo-arrive .24s cubic-bezier(.22, 1, .36, 1) both; }
-  @keyframes n-photo-arrive { from { opacity: .3; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { img.n-vignette[data-n-photo="la"] { animation: none; } }
+  img.n-vignette[data-n-photo="la"] { opacity: 1; }
+  
+  @media (prefers-reduced-motion: reduce) { img.n-vignette[data-n-photo="la"] {  } }
   .n-vignette-image { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--n-encre-3); }
   .n-vignette-image > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
   .n-interrupteur {
     appearance: none; -webkit-appearance: none; position: relative; flex: 0 0 auto; width: 36px; height: 20px; margin: 0; border: 0;
     border-radius: var(--n-r-rond); background: var(--n-inactif); cursor: pointer;
-    transition: background-color var(--n-duree) var(--n-courbe); -webkit-tap-highlight-color: transparent;
+     -webkit-tap-highlight-color: transparent;
   }
   .n-interrupteur::after {
     content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: var(--n-r-rond);
-    background: var(--n-pouce); box-shadow: var(--n-ombre-pouce); transition: transform var(--n-duree) var(--n-courbe);
+    background: var(--n-pouce); box-shadow: var(--n-ombre-pouce); 
   }
   .n-interrupteur::before { content: ""; position: absolute; inset: -12px -4px; }
   .n-interrupteur:checked { background: var(--n-plein); }
@@ -432,7 +432,7 @@
   .n-barre-titre::before {
     content: ""; position: absolute; z-index: -1; inset: 0; background: var(--n-barre);
     -webkit-backdrop-filter: var(--n-flou); backdrop-filter: var(--n-flou);
-    border-bottom: 1px solid var(--n-bord); opacity: 0; transition: opacity var(--n-duree) ease-out;
+    border-bottom: 1px solid var(--n-bord); opacity: 0; 
   }
   .n-barre-titre[data-n-reduit]::before, .n-barre-titre[data-n-fond]::before { opacity: 1; }
   /* (25 nov., régressions — capture iPhone de Julien : « Dernières ventes » et le carrousel visibles SOUS la barre, loupe et bulle
@@ -441,7 +441,7 @@
      prise page en haut), image de défilement pas encore relue, fondu de 200 ms en cours. En haut de page la barre a la couleur du
      fond : elle ne se voit pas ; seul le filet (et le petit titre) attend le défilement. */
   @media (max-width: 759px) {
-    .n-barre-titre::before { opacity: 1; background: var(--n-fond); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: transparent; transition: border-color var(--n-duree) ease-out; }
+    .n-barre-titre::before { opacity: 1; background: var(--n-fond); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: transparent;  }
     .n-barre-titre[data-n-reduit]::before, .n-barre-titre[data-n-fond]::before { border-bottom-color: var(--n-bord); }
     .n-barre-titre::after { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 64px; background: var(--n-fond); pointer-events: none; }
   }
@@ -456,7 +456,7 @@
   .n-barre-droite { display: flex; align-items: center; justify-content: flex-end; min-width: max-content; }
   .n-barre-centre {
     margin: 0; padding: 0 8px; min-width: 0; font: var(--n-t-barre); letter-spacing: normal; text-align: center;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity var(--n-duree) ease-out;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; 
   }
   .n-barre-titre[data-n-reduit] .n-barre-centre { opacity: 1; }
   /* (3 déc., chasse aux défauts) Page en haut, le petit titre est invisible : il ne prend pas de place non plus (il coupait le
@@ -499,13 +499,13 @@
     position: fixed; inset: 0; z-index: 18000; box-sizing: border-box; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: none;   /* (11 déc., entete-fixe) aucun rebond : l'élastique d'iOS tirait la barre collée avec la fiche */
     background: var(--n-fond); color: var(--n-encre); outline: none; touch-action: pan-y;
     --n-bas: var(--n-bas-sur);
-    transform: translate3d(100%, 0, 0); transition: transform var(--n-duree-lente) var(--n-courbe);
+    transform: translate3d(100%, 0, 0); 
   }
   .n-poussee[data-n-etat="ouverte"] { transform: none; }
   .n-poussee > .n-barre-titre { flex: 0 0 auto; }
   .n-poussee > .n-page-contenu { padding-top: 12px; padding-bottom: 16px; }
   .n-poussee > .n-page-plein { padding-bottom: calc(8px + var(--n-bas-sur)); bottom: 0; }
-  .n-poussee[data-n-volet] { position: absolute; z-index: 1; transform: none; transition: none; touch-action: auto; }
+  .n-poussee[data-n-volet] { position: absolute; z-index: 1; transform: none;  touch-action: auto; }
   .n-poussee[data-n-volet] > .n-page-contenu, .n-poussee[data-n-volet] > .n-page-plein,
   .n-poussee[data-n-large] > .n-page-contenu, .n-poussee[data-n-large] > .n-page-plein { box-sizing: border-box; width: 100%; max-width: 760px; margin-inline: auto; }
   .n-poussee[data-n-volet] .n-barre-retour { display: none; }
@@ -513,7 +513,7 @@
   /* ── Feuille ────────────────────────────────────────────────────────────── */
   .n-feuille-couche { position: fixed; inset: 0; z-index: 19000; }
   .n-feuille-couche[data-n-etat="sortie"] { pointer-events: none; }
-  .n-voile { position: absolute; inset: 0; background: var(--n-voile); opacity: 0; transition: opacity var(--n-duree-lente) var(--n-courbe); touch-action: none; }
+  .n-voile { position: absolute; inset: 0; background: var(--n-voile); opacity: 0;  touch-action: none; }
   .n-feuille-couche[data-n-etat="ouverte"] .n-voile { opacity: 1; }
   .n-feuille {
     position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: flex; flex-direction: column;
@@ -522,7 +522,7 @@
     font: var(--n-t-corps); font-variant-numeric: tabular-nums;
     --n-surface: var(--n-carte-2); --n-sous: var(--n-carte); --n-bas: var(--n-bas-sur);
     transform: translate3d(0, 100%, 0);
-    transition: transform var(--n-duree-lente) var(--n-courbe), height var(--n-duree-lente) var(--n-courbe);
+    
   }
   .n-feuille-couche[data-n-etat="ouverte"] .n-feuille { transform: none; }
   .n-feuille[data-n-detente="moitie"] { height: 50dvh; }
@@ -562,7 +562,7 @@
     position: fixed; z-index: 19500; left: var(--n-marge); right: var(--n-marge); bottom: calc(var(--n-bas, var(--n-bas-sur)) + 12px);
     box-sizing: border-box; display: flex; align-items: center; gap: 8px; max-width: 420px; min-height: 48px; margin: 0 auto; padding: 4px 4px 4px 14px;
     border-radius: var(--n-r-carte); background: var(--n-inverse); color: var(--n-sur-inverse);
-    font: var(--n-t-second); font-variant-numeric: tabular-nums; animation: n-monte var(--n-duree) var(--n-courbe);
+    font: var(--n-t-second); font-variant-numeric: tabular-nums; 
   }
 
   /* (19 nov., intégration) Le toast des N° neufs vit dans l'écran (qui remet --n-bas à 0) : il se pose quand même AU-DESSUS
@@ -587,7 +587,7 @@
   }
   .n-onglet:focus-visible { outline-offset: -3px; }
   .n-onglet[aria-current="page"] { color: var(--n-accent); font-weight: 600; }
-  .n-onglet-icone { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 28px; border-radius: var(--n-r-bouton); line-height: 0; transition: transform var(--n-duree-appui) ease-out, background-color var(--n-duree-appui) ease-out; }
+  .n-onglet-icone { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 28px; border-radius: var(--n-r-bouton); line-height: 0;  }
   .n-onglet[aria-current="page"] .n-onglet-icone { background: var(--n-teinte); color: var(--n-accent); }
   .n-onglet:active .n-onglet-icone { transform: scale(.92); }
   .n-onglet-libelle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -609,7 +609,7 @@
      elle ouvre la feuille d'actions (src/enAttente/Nouveau.jsx). Appui : scale(.96), 120 ms. */
   .n-laterale-plus { appearance: none; -webkit-appearance: none; flex: 0 0 auto; display: flex; align-items: center; gap: 8px; height: 36px; min-width: 44px; margin-inline-start: auto; padding: 0 14px 0 5px; border: 0; border-radius: var(--n-r-rond);
     background: var(--n-plein-fond, linear-gradient(180deg, #2B3038 0%, #16191D 100%)); color: var(--n-sur-plein, #FFFFFF); box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .14), 0 6px 14px -8px rgb(20 26 34 / .6));
-    font: 600 14px/1 var(--n-police); letter-spacing: -.1px; cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    font: 600 14px/1 var(--n-police); letter-spacing: -.1px; cursor: pointer;  touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   :root[data-theme="dark"] .n-laterale-plus { background: var(--n-plein-fond, linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%)); color: #14161A; box-shadow: var(--n-plein-ombre, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 10px 22px -12px rgb(0 0 0 / .9)); }
   .n-laterale-plus-disque { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--n-r-rond); background: rgb(255 255 255 / .16); line-height: 0; }
   :root[data-theme="dark"] .n-laterale-plus-disque { background: rgb(0 0 0 / .08); }
@@ -625,10 +625,10 @@
      il s'enfonce (scale .9, 100 ms) et le « + » fait un quart de tour. Il ouvre la feuille d'actions (src/enAttente/Nouveau.jsx). */
   .n-onglet-plus-disque { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: var(--n-r-rond);
     background: var(--n-plein-fond, linear-gradient(180deg, #2B3038 0%, #16191D 100%)); color: var(--n-sur-plein, #FFFFFF); line-height: 0;
-    box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)); transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+    box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7));  }
   :root[data-theme="dark"] .n-onglet-plus-disque { background: var(--n-plein-fond, linear-gradient(180deg, #FFFFFF 0%, #DDE3E1 100%)); color: #14161A;
     box-shadow: var(--n-plein-ombre, inset 0 1px 0 #FFFFFF, inset 0 -1px 0 rgb(0 0 0 / .12), 0 12px 24px -12px rgb(0 0 0 / .9)); }
-  .n-onglet-plus-disque > * { transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .n-onglet-plus-disque > * {  }
   .n-onglet-plus:active .n-onglet-plus-disque { transform: scale(.9); }
   .n-onglet-plus:active .n-onglet-plus-disque > * { transform: rotate(90deg); }
   @media (prefers-reduced-motion: reduce) { .n-onglet-plus:active .n-onglet-plus-disque > * { transform: none; } }
@@ -637,14 +637,14 @@
      est ouverte (`data-n-plus-ouvert`), le « + » tourne de 135° en « × » sur le ressort de l'île, et le galet garde sa matière avec un
      halo doux. Mouvement réduit : la croix est posée sans rotation animée. */
   .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 60px; border-radius: 22px; }
-  .n-onglet-plus-disque > * { transition: transform 260ms cubic-bezier(.32, .72, 0, 1); }
+  .n-onglet-plus-disque > * {  }
   .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * { transform: rotate(135deg);
-    transition: transform 560ms cubic-bezier(.34, 1.4, .64, 1);
-    transition: transform 560ms var(--nv-ressort, cubic-bezier(.34, 1.4, .64, 1)); }
+    
+     }
   .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16), 0 8px 18px -10px rgb(20 26 34 / .7)), 0 0 22px rgb(255 255 255 / .16); }
   :root:not([data-theme="dark"]) .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque { box-shadow: var(--n-plein-ombre, inset 0 1px 0 rgb(255 255 255 / .16)), 0 10px 22px -8px rgb(20 26 34 / .45); }
   .n-onglet-plus[data-n-plus-ouvert]:active .n-onglet-plus-disque > * { transform: rotate(135deg); }
-  @media (prefers-reduced-motion: reduce) { .n-onglet-plus-disque > *, .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .n-onglet-plus-disque > *, .n-onglet-plus[data-n-plus-ouvert] .n-onglet-plus-disque > * {  } }
   .n-onglets[data-n-plus] .n-onglet[aria-current="page"] { font-weight: 500; }
   .n-onglets[data-n-plus] .n-onglet-libelle { letter-spacing: -.2px; }
   @media (max-width: 359px) { .n-onglets[data-n-plus] { --n-l-plus: 60px; } .n-onglets[data-n-plus] .n-onglet-plus-disque { width: 52px; } .n-onglets[data-n-plus] .n-onglet-libelle { font-size: 9.5px; letter-spacing: -.3px; } }
@@ -681,7 +681,7 @@
   /* (23 nov., style-clarte-4) LA PLACE DU BAS (src/natif/zoneMessages.js) : les messages passagers s'y rangent DANS le flux, au-dessus
      de la barre d'onglets ; l'écran raccourcit de leur hauteur, rien n'est recouvert. Vide : 0 px. */
   .n-coque[data-n-defile="ecran"] > .n-place-bas { flex: 0 0 auto; position: relative; display: flex; flex-direction: column; gap: 6px; }
-  .n-place-bas > .n-toast { position: static; inset: auto; margin: 6px var(--n-marge); width: auto; max-width: none; animation: n-monte var(--n-duree) var(--n-courbe); }
+  .n-place-bas > .n-toast { position: static; inset: auto; margin: 6px var(--n-marge); width: auto; max-width: none;  }
   @media (min-width: 1024px) { .n-place-bas { align-items: center; } .n-place-bas > .n-toast { width: min(520px, calc(100% - 48px)); margin: 8px auto; } }
   .n-coque > .n-place-bas { align-self: stretch; }
   .n-place-bas > .vrm-toasts { position: relative !important; inset: auto !important; transform: none !important; margin: 0 !important; width: 100%; box-sizing: border-box; }
@@ -714,7 +714,7 @@
     margin: 0 0 2px; padding: 0 8px 0 10px; border: 0; border-radius: var(--n-r-bouton); background: transparent; color: var(--n-texte);
     font: var(--n-t-controle); font-variant-numeric: tabular-nums; letter-spacing: normal; text-align: start; cursor: pointer;
     user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--n-duree-appui) ease-out, box-shadow var(--n-duree-appui) ease-out;
+    
   }
   .n-laterale-icone { display: flex; align-items: center; justify-content: center; flex: 0 0 20px; width: 20px; height: 20px; color: var(--n-encre-2); line-height: 0; }
   .n-laterale-libelle { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -818,7 +818,7 @@
   /* « Réduire » ne se montre à la souris que quand on est sur la barre (ou au clavier) : la tête reste la marque seule. */
   @media (hover: hover) and (pointer: fine) {
     .n-laterale:not([data-n-reduite="1"]):not(:hover):not(:focus-within) .n-laterale-reduire { opacity: 0; }
-    .n-laterale-reduire { transition: opacity var(--n-duree) ease-out; }
+    .n-laterale-reduire {  }
     .n-laterale-outils .vrm-hbtn:hover { background: var(--n-appui) !important; color: var(--n-encre) !important; }
   }
 
@@ -851,7 +851,7 @@
     .n-feuille {
       left: 50%; right: auto; top: 50%; bottom: auto; width: min(560px, calc(100vw - 48px)); max-height: min(760px, calc(100dvh - 48px));
       border-radius: var(--n-r-carte); translate: -50% -50%; opacity: 0; transform: translate3d(0, 16px, 0);
-      transition: transform var(--n-duree-lente) var(--n-courbe), opacity var(--n-duree) ease-out;
+      
     }
     .n-feuille-couche[data-n-etat="ouverte"] .n-feuille { opacity: 1; }
     .n-feuille[data-n-detente="moitie"] { height: auto; }

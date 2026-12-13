@@ -721,7 +721,7 @@ export function RetraitsPoints({ points = [], aides, Photo, Icon, Logo, enRouteS
       <div className="n-rp-cartes">{bientot.map((p) => <CartePoint key={p.cle || p.numero} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} nouveaux={nouveaux} apple={apple} loc={loc}/>)}</div>
     </details>
   );
-  const aller = (cle) => { try { document.getElementById('n-rp-' + cle).scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} };
+  const aller = (cle) => { try { document.getElementById('n-rp-' + cle).scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (_) {} };
   return (
     <div className="n-rp" data-rp-variante={variante} data-rp="" data-rp-points={String(avec.length)} data-rp-colis={String(r.colis)} data-rp-bientot={String(bientot.length)} data-rp-en-route={String(nRoute)}>
       <div className={'n-rp-resume' + (titre ? ' avec-titre' : '')} data-rp-resume="" aria-label={tr('retraits.v.resumeAria')}>

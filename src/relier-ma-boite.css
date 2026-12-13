@@ -7,8 +7,8 @@
 .n-relier { --n-relier-l: 560px; display: grid; gap: 12px; max-width: var(--n-relier-l); margin: 0; padding: 0 0 24px; color: var(--n-encre); font: var(--n-t-corps); }
 .n-relier * { box-sizing: border-box; }
 .n-relier-carte { background: var(--n-carte); border-radius: 12px; padding: 20px 16px; display: grid; gap: 14px; min-width: 0; }
-.n-relier-ecran { animation: n-relier-entree .26s cubic-bezier(.32,.72,0,1) both; }
-@keyframes n-relier-entree { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+.n-relier-ecran { opacity: 1; transform: none; }
+
 .n-relier-titre { margin: 0; font: var(--n-t-section); letter-spacing: -.01em; }
 .n-relier-phrase { margin: -6px 0 0; font: var(--n-t-second); color: var(--n-encre-2); }
 .n-relier-sous { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); text-transform: none; letter-spacing: normal; }
@@ -19,7 +19,7 @@
 .n-relier-tete { display: grid; gap: 6px; padding: 0 4px; }
 .n-relier-etape { font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
 .n-relier-barre { display: block; height: 4px; border-radius: 2px; background: var(--n-trait); overflow: hidden; }
-.n-relier-barre i { display: block; height: 100%; background: var(--n-accent); border-radius: 2px; transition: width .3s cubic-bezier(.32,.72,0,1); }
+.n-relier-barre i { display: block; height: 100%; background: var(--n-accent); border-radius: 2px;  }
 
 /* Le choix de la messagerie : des tuiles, une rangée entière se touche. */
 .n-relier-tuiles { display: grid; gap: 8px; grid-template-columns: 1fr; }
@@ -54,8 +54,8 @@
 .n-relier-sc-champ { display: grid; gap: 10px; justify-items: start; }
 .n-relier-sc-lib { margin: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
 .n-relier-sc-saisie { position: relative; display: flex; align-items: center; gap: 2px; min-height: 36px; width: 100%; padding: 6px 10px; border: 1px solid var(--n-trait); border-radius: 8px; font: var(--n-t-second); color: var(--n-encre); }
-.n-relier-sc-curseur { width: 1.5px; height: 18px; background: var(--n-accent); animation: n-relier-clignote 1s steps(1) infinite; }
-@keyframes n-relier-clignote { 50% { opacity: 0; } }
+.n-relier-sc-curseur { width: 1.5px; height: 18px; background: var(--n-accent);  }
+
 .n-relier-sc-btn { position: relative; display: inline-block; padding: 7px 14px; border-radius: 8px; background: var(--n-plein); color: var(--n-sur-plein); font: var(--n-t-second-fort); }
 .n-relier-sc-cases { display: flex; gap: 6px; padding: 6px; }
 .n-relier-sc-cases i { width: 26px; height: 32px; border-radius: 6px; border: 1px solid var(--n-trait); background: var(--n-carte-2); }
@@ -66,8 +66,8 @@
 .n-relier-sc-regle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; font: var(--n-t-second); color: var(--n-encre-2); }
 .n-relier-sc-regle .n-relier-sc-saisie { width: auto; flex: 1 1 120px; }
 .n-relier-sc-menu-d { padding: 6px 10px; border: 1px solid var(--n-trait); border-radius: 8px; color: var(--n-encre); }
-.n-relier-fleche { position: absolute; right: -6px; bottom: -14px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .2)); animation: n-relier-pointe 1.6s cubic-bezier(.32,.72,0,1) infinite; }
-@keyframes n-relier-pointe { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-3px, -3px); } }
+.n-relier-fleche { position: absolute; right: -6px; bottom: -14px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .2));  }
+
 
 /* Le geste de l'étape : toute la largeur. */
 .n-relier-geste { display: grid; gap: 10px; }
@@ -87,8 +87,8 @@
 .n-relier-etat-ic[data-ton="ambre"] { color: var(--n-ambre); background: var(--n-ambre-fond); }
 .n-relier-etat-txt { display: grid; gap: 2px; min-width: 0; font: var(--n-t-second); color: var(--n-encre-2); }
 .n-relier-etat-txt b { font: var(--n-t-second-fort); color: var(--n-encre); }
-.n-relier-roue { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--n-trait); border-top-color: var(--n-accent); animation: n-relier-tourne .8s linear infinite; }
-@keyframes n-relier-tourne { to { transform: rotate(360deg); } }
+.n-relier-roue { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--n-trait); border-top-color: var(--n-accent);  }
+
 
 /* Reçu ✓ */
 .n-relier-fini { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 8px 0; }
@@ -138,18 +138,18 @@
 .n-tuto-progres { display: flex; gap: 4px; }
 .n-tuto-seg { flex: 1 1 0; position: relative; height: 20px; padding: 8px 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .n-tuto-seg::before { content: ''; position: absolute; inset: 8px 0; border-radius: 2px; background: var(--n-trait); }
-.n-tuto-seg i { position: absolute; left: 0; top: 8px; bottom: 8px; width: 0; border-radius: 2px; background: var(--n-encre); transition: width .06s linear; }
+.n-tuto-seg i { position: absolute; left: 0; top: 8px; bottom: 8px; width: 0; border-radius: 2px; background: var(--n-encre);  }
 .n-tuto-seg[data-fait="1"] i { width: 100%; }
 .n-tuto-seg:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; border-radius: 4px; }
 
 .n-tuto-scene { position: relative; display: grid; place-items: center; min-height: 260px; padding: 20px 16px; border-radius: 16px; background: var(--n-carte-2); overflow: hidden; }
 .n-tuto-scene > * { width: 100%; }
-.n-tuto-souris { position: absolute; left: 0; top: 0; width: auto !important; pointer-events: none; transition: transform .8s cubic-bezier(.45,.05,.25,1), opacity .25s; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .45)); z-index: 2; }
+.n-tuto-souris { position: absolute; left: 0; top: 0; width: auto !important; pointer-events: none;  filter: drop-shadow(0 2px 3px rgb(0 0 0 / .45)); z-index: 2; }
 .n-tuto-souris[data-cache="1"] { opacity: 0; }
-.n-tuto-souris svg { display: block; transition: transform .12s; }
+.n-tuto-souris svg { display: block;  }
 .n-tuto-souris[data-appuie="1"] svg { transform: scale(.82); }
-.n-tuto-souris[data-appuie="1"]::after { content: ''; position: absolute; left: -9px; top: -9px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--n-encre); animation: n-tuto-onde .5s ease-out forwards; }
-@keyframes n-tuto-onde { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+.n-tuto-souris[data-appuie="1"]::after { content: ''; position: absolute; left: -9px; top: -9px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--n-encre); transform: scale(1.6); opacity: 0; }
+
 .n-tuto-voile { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(11 11 13 / .45); color: #F5F5F7; width: auto !important; }
 
 /* La fenêtre dessinée du tuto. */
@@ -159,19 +159,19 @@
 .n-tuto-fen-barre span { margin-left: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .n-tuto-fen-corps { padding: 14px; display: grid; gap: 10px; }
 .n-tuto-menu { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.n-tuto-menu li { min-height: 40px; display: flex; align-items: center; padding: 8px 12px; border-radius: 8px; font: var(--n-t-second); color: var(--n-encre-2); transition: background .2s, box-shadow .2s, color .2s; }
+.n-tuto-menu li { min-height: 40px; display: flex; align-items: center; padding: 8px 12px; border-radius: 8px; font: var(--n-t-second); color: var(--n-encre-2);  }
 .n-tuto [data-surligne="1"] { color: var(--n-encre); font-weight: 600; box-shadow: 0 0 0 2px var(--n-encre); background: var(--n-carte-2); }
 .n-tuto-champ { display: grid; gap: 10px; justify-items: start; }
 .n-tuto-lib { margin: 0; font: var(--n-t-second-fort); color: var(--n-encre); }
-.n-tuto-saisie { display: flex; align-items: center; min-height: 40px; width: 100%; padding: 8px 12px; border: 1px solid var(--n-trait); border-radius: 8px; font: var(--n-t-second); color: var(--n-encre); overflow-wrap: anywhere; transition: box-shadow .2s; }
-.n-tuto-curseur { display: inline-block; width: 1.5px; height: 18px; margin-left: 1px; background: var(--n-encre); vertical-align: middle; animation: n-relier-clignote 1s steps(1) infinite; }
-.n-tuto-btn { display: flex; width: fit-content; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 8px; background: var(--n-encre); color: var(--n-carte); font: var(--n-t-second-fort); transition: transform .12s, filter .12s; }
+.n-tuto-saisie { display: flex; align-items: center; min-height: 40px; width: 100%; padding: 8px 12px; border: 1px solid var(--n-trait); border-radius: 8px; font: var(--n-t-second); color: var(--n-encre); overflow-wrap: anywhere;  }
+.n-tuto-curseur { display: inline-block; width: 1.5px; height: 18px; margin-left: 1px; background: var(--n-encre); vertical-align: middle;  }
+.n-tuto-btn { display: flex; width: fit-content; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 8px; background: var(--n-encre); color: var(--n-carte); font: var(--n-t-second-fort);  }
 .n-tuto-btn[data-appuie="1"] { transform: scale(.94); filter: brightness(.85); }
 .n-tuto-cases { display: flex; gap: 6px; padding: 4px; border-radius: 8px; }
 .n-tuto-cases i { display: grid; place-items: center; width: 30px; height: 36px; border-radius: 6px; border: 1px solid var(--n-trait); background: var(--n-carte-2); font: 600 17px/1 var(--n-police); font-style: normal; color: var(--n-encre); }
 .n-tuto-coches { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
 .n-tuto-coches li { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 8px; font: var(--n-t-second); color: var(--n-encre-2); }
-.n-tuto-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--n-encre-3); flex: 0 0 auto; transition: border-width .2s; }
+.n-tuto-radio { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--n-encre-3); flex: 0 0 auto;  }
 .n-tuto-coches li[data-coche="1"] .n-tuto-radio { border: 6px solid var(--n-encre); }
 .n-tuto-coches li[data-coche="1"] { color: var(--n-encre); font-weight: 600; }
 .n-tuto-regle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: var(--n-t-second); color: var(--n-encre-2); }
@@ -180,8 +180,8 @@
 .n-tuto-ligne { display: flex; gap: 10px; align-items: center; min-height: 44px; margin: 0; padding: 6px 2px; border-bottom: 1px solid var(--n-trait); font: var(--n-t-second); color: var(--n-encre-2); min-width: 0; }
 .n-tuto-ligne b { font: var(--n-t-second-fort); color: var(--n-encre); overflow-wrap: anywhere; min-width: 0; }
 .n-tuto-btn.is-envoi { margin-top: 12px; justify-self: end; }
-.n-tuto-recu { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font: var(--n-t-corps-fort); color: var(--n-encre); animation: n-tuto-pop .35s cubic-bezier(.32,.72,0,1) both; }
-@keyframes n-tuto-pop { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+.n-tuto-recu { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font: var(--n-t-corps-fort); color: var(--n-encre); opacity: 1; transform: none; }
+
 
 /* L'idée : trois nœuds reliés, des points qui avancent. */
 .n-tuto-idee { display: grid; grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr) 36px minmax(0, 1fr); align-items: center; gap: 4px; }
@@ -189,14 +189,14 @@
 .n-tuto-noeud-ic { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 18px; background: var(--n-carte); border: 1px solid var(--n-trait); color: var(--n-encre); }
 .n-tuto-noeud-ic.is-vrm { background: var(--n-encre); color: var(--n-carte); border-color: transparent; font: 700 16px/1 var(--n-police); letter-spacing: .04em; }
 .n-tuto-fil { display: flex; justify-content: space-between; align-items: center; height: 60px; align-self: start; }
-.n-tuto-fil i { width: 6px; height: 6px; border-radius: 50%; background: var(--n-encre); opacity: .2; animation: n-tuto-fil 1.2s ease-in-out infinite; }
-.n-tuto-fil i:nth-child(2) { animation-delay: .2s; }
-.n-tuto-fil i:nth-child(3) { animation-delay: .4s; }
-@keyframes n-tuto-fil { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
+.n-tuto-fil i { width: 6px; height: 6px; border-radius: 50%; background: var(--n-encre); opacity: .2;  }
+.n-tuto-fil i:nth-child(2) {  }
+.n-tuto-fil i:nth-child(3) {  }
+
 .n-tuto-carte-adresse { display: grid; gap: 14px; justify-items: start; padding: 18px; border-radius: 12px; background: var(--n-carte); border: 1px solid var(--n-trait); }
 .n-tuto-adresse { margin: 0; font: 600 20px/26px var(--n-police); color: var(--n-encre); overflow-wrap: anywhere; }
 .n-tuto-fin { display: grid; place-items: center; }
-.n-tuto-fin-rond { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--n-encre); color: var(--n-carte); animation: n-tuto-pop .45s cubic-bezier(.32,.72,0,1) both; }
+.n-tuto-fin-rond { display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--n-encre); color: var(--n-carte); opacity: 1; transform: none; }
 
 /* La légende : toujours écrite, même avec la voix. */
 .n-tuto-legende { display: grid; gap: 6px; min-height: 92px; text-align: center; padding: 0 8px; }
@@ -219,11 +219,11 @@ button.n-tuto-rond:focus-visible { outline: 2px solid var(--n-accent); outline-o
 .n-tuto-pied .n-bouton-bloc { width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .n-tuto-souris, .n-tuto-fil i, .n-tuto-curseur, .n-tuto-recu, .n-tuto-fin-rond { animation: none; transition: none; }
+  .n-tuto-souris, .n-tuto-fil i, .n-tuto-curseur, .n-tuto-recu, .n-tuto-fin-rond {   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .n-relier-ecran, .n-relier-fleche, .n-relier-sc-curseur, .n-relier-roue { animation: none; }
-  .n-relier-barre i { transition: none; }
+  .n-relier-ecran, .n-relier-fleche, .n-relier-sc-curseur, .n-relier-roue {  }
+  .n-relier-barre i {  }
 }
 }

@@ -31,5 +31,5 @@
 /* ── « Depuis ta dernière visite » (./FeuilleArrivee.jsx) : par sorte, un titre court puis les cartes, séparées d'air ── */
 /* Une ligne nue (« Vinted a demandé de ralentir : VRM attend ») ne se coupe pas au milieu : deux lignes au plus. */
 .vrm-arr-pied { position: relative; display: block; }
-@keyframes vrm-arr-fondu { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes vrm-arr-coche { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+
+

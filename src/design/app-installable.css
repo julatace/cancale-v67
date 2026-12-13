@@ -9,7 +9,7 @@
   padding: 4px 4px 4px 14px; border-radius: 999px;
   background: #FFFFFF; color: var(--vrm-ink, #1D1D1F);
   border: 1px solid var(--vrm-line, rgba(0,0,0,.08)); box-shadow: 0 6px 24px rgba(0,0,0,.12);
-  font-size: 14px; line-height: 1.2; animation: vrmMajEntree .28s var(--vrm-ease-out, ease) both;
+  font-size: 14px; line-height: 1.2; opacity: 1; transform: translate(-50%, 0);
 }
 .vrm-maj-texte { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--vrm-muted, #6E6E73); }
 .vrm-maj-oui {
@@ -23,7 +23,7 @@
 /* Le doigt : 44 px de cible même si le rond dessiné fait 36 px. */
 .vrm-maj-oui, .vrm-maj-non, .vrm-inst-fermer { position: relative; }
 .vrm-maj-oui::after, .vrm-maj-non::after, .vrm-inst-fermer::after { content: ''; position: absolute; inset: -4px; }
-@keyframes vrmMajEntree { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
 
 .vrm-inst {
   position: fixed; z-index: 2147481000; left: 12px; right: 12px; margin: 0 auto; max-width: 420px; box-sizing: border-box;
@@ -31,7 +31,7 @@
   display: flex; gap: 12px; align-items: flex-start; padding: 16px 16px 14px;
   border-radius: 20px; background: #FFFFFF; color: var(--vrm-ink, #1D1D1F);
   border: 1px solid var(--vrm-line, rgba(0,0,0,.08)); box-shadow: 0 12px 40px rgba(0,0,0,.16);
-  font-size: 15px; line-height: 1.4; animation: cancaleToast .28s var(--vrm-ease-out, ease) both;
+  font-size: 15px; line-height: 1.4; opacity:1;transform:none;
 }
 @media (min-width: 900px) { .vrm-inst { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); } }
 .vrm-inst-fermer { position: absolute; top: 6px; right: 6px; }
@@ -54,7 +54,7 @@
 /* Fond PLEIN (la surface du thème sombre est translucide : on lisait l'écran dessous). */
 html[data-theme="dark"] .vrm-maj, html[data-theme="dark"] .vrm-inst { background: #1C1C1E; border-color: rgba(255,255,255,.1); box-shadow: 0 12px 40px rgba(0,0,0,.6); }
 @media (min-width: 900px) { .vrm-maj { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); } }
-@media (prefers-reduced-motion: reduce) { .vrm-maj, .vrm-inst { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-maj, .vrm-inst {  } }
 /* (11 nov., capture de Julien : la pilule couvrait la liste et le pied de « Bordereaux à imprimer »)
    Une feuille ou une fenêtre est ouverte ⇒ la pilule se range ; elle revient à la fermeture. */
 body[data-vrm-d3]:not(._) .vrm-maj { display: none; }
@@ -77,19 +77,19 @@ body[data-vrm-d3]:not(._) .vrm-maj { display: none; }
 .vrm-inst-anim .ia-feuille, .vrm-inst-anim .ia-accueil, .vrm-inst-anim .ia-vrm { transform-box: fill-box; transform-origin: center; }
 /* 6 s : Partager s'allume (0–30 %), la feuille monte et « Sur l'écran d'accueil » est choisi (30–60 %),
    l'écran d'accueil et l'icône VRM qui se pose (60–95 %). */
-.vrm-inst-anim .ia-halo { animation: iaHalo 6s ease-in-out infinite; }
-.vrm-inst-anim .ia-feuille { animation: iaFeuille 6s cubic-bezier(.2,.8,.2,1) infinite; }
-.vrm-inst-anim .ia-choix { animation: iaChoix 6s ease infinite; }
-.vrm-inst-anim .ia-accueil { animation: iaAccueil 6s ease infinite; }
-.vrm-inst-anim .ia-vrm { animation: iaVrm 6s cubic-bezier(.3,1.4,.5,1) infinite; }
-@keyframes iaHalo { 0%, 4% { opacity: 0; transform: scale(.6); } 14% { opacity: .18; transform: scale(1); } 26% { opacity: .18; transform: scale(1.1); } 32%, 100% { opacity: 0; transform: scale(1); } }
-@keyframes iaFeuille { 0%, 30% { opacity: 0; transform: translateY(60px); } 38%, 60% { opacity: 1; transform: translateY(0); } 64%, 100% { opacity: 0; transform: translateY(0); } }
-@keyframes iaChoix { 0%, 44% { fill-opacity: 0; stroke-opacity: 0; } 50%, 60% { fill-opacity: 1; stroke-opacity: 1; } 100% { fill-opacity: 1; stroke-opacity: 1; } }
-@keyframes iaAccueil { 0%, 60% { opacity: 0; } 66%, 95% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes iaVrm { 0%, 68% { opacity: 0; transform: scale(.3); } 76%, 95% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+.vrm-inst-anim .ia-halo {  }
+.vrm-inst-anim .ia-feuille {  }
+.vrm-inst-anim .ia-choix {  }
+.vrm-inst-anim .ia-accueil {  }
+.vrm-inst-anim .ia-vrm {  }
+
+
+
+
+
 /* Sans mouvement : la dernière image (l'icône posée), immobile. */
 @media (prefers-reduced-motion: reduce) {
-  .vrm-inst-anim .ia-halo, .vrm-inst-anim .ia-feuille, .vrm-inst-anim .ia-choix, .vrm-inst-anim .ia-accueil, .vrm-inst-anim .ia-vrm { animation: none; }
+  .vrm-inst-anim .ia-halo, .vrm-inst-anim .ia-feuille, .vrm-inst-anim .ia-choix, .vrm-inst-anim .ia-accueil, .vrm-inst-anim .ia-vrm {  }
   .vrm-inst-anim .ia-feuille { opacity: 0; }
   .vrm-inst-anim .ia-accueil, .vrm-inst-anim .ia-vrm { opacity: 1; }
 }

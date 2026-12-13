@@ -19,7 +19,7 @@
 /* Boutons : une seule forme, plus ronde, qui répond au doigt. */
 .vrm-main button { -webkit-tap-highlight-color: transparent; }
 .vrm-main button:not(:disabled):active { transform: scale(.97); }
-.vrm-main button { transition: transform .12s cubic-bezier(.23,1,.32,1), background-color .14s ease, box-shadow .14s ease; }
+.vrm-main button {  }
 
 /* Ma journée : les quatre compteurs deviennent quatre tuiles séparées (au lieu
    d'une barre découpée), le chiffre en grand. */
@@ -50,7 +50,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-main button, .vrm-day-layout .vrm-day-bar > button { transition: none; }
+  .vrm-main button, .vrm-day-layout .vrm-day-bar > button {  }
   .vrm-main button:not(:disabled):active, .vrm-day-layout .vrm-day-bar > button:hover { transform: none; }
 }
 
@@ -60,38 +60,38 @@
    contexte d'empilement durable, §7). Tout s'éteint avec « réduire les animations ». */
 
 /* 1. Ma journée : les cartes arrivent en cascade, les tuiles d'abord. */
-.vrm-day-layout .vrm-day-bar > button { animation: vrm-fx-monte .42s cubic-bezier(.23,1,.32,1) backwards; }
-.vrm-day-layout .vrm-day-bar > button:nth-child(2) { animation-delay: .04s; }
-.vrm-day-layout .vrm-day-bar > button:nth-child(3) { animation-delay: .08s; }
-.vrm-day-layout .vrm-day-bar > button:nth-child(4) { animation-delay: .12s; }
-.vrm-widgets .vrm-widget { animation: vrm-fx-monte .5s cubic-bezier(.23,1,.32,1) backwards; }
-.vrm-widgets .vrm-widget:nth-child(2) { animation-delay: .06s; }
-.vrm-widgets .vrm-widget:nth-child(3) { animation-delay: .12s; }
-.vrm-widgets .vrm-widget:nth-child(4) { animation-delay: .18s; }
-.vrm-widgets .vrm-widget:nth-child(5) { animation-delay: .24s; }
-.vrm-widgets .vrm-widget:nth-child(n+6) { animation-delay: .3s; }
-@keyframes vrm-fx-monte { from { opacity: 0; transform: translate3d(0, 12px, 0) scale(.985); } }
+.vrm-day-layout .vrm-day-bar > button {  }
+.vrm-day-layout .vrm-day-bar > button:nth-child(2) {  }
+.vrm-day-layout .vrm-day-bar > button:nth-child(3) {  }
+.vrm-day-layout .vrm-day-bar > button:nth-child(4) {  }
+.vrm-widgets .vrm-widget {  }
+.vrm-widgets .vrm-widget:nth-child(2) {  }
+.vrm-widgets .vrm-widget:nth-child(3) {  }
+.vrm-widgets .vrm-widget:nth-child(4) {  }
+.vrm-widgets .vrm-widget:nth-child(5) {  }
+.vrm-widgets .vrm-widget:nth-child(n+6) {  }
+
 
 /* 2. Les grands chiffres des tuiles « sautent » doucement à l'arrivée. */
-.vrm-day-layout .vrm-day-bar-n { display: inline-block; animation: vrm-fx-chiffre .5s cubic-bezier(.34,1.56,.64,1) .18s backwards; }
-@keyframes vrm-fx-chiffre { from { opacity: 0; transform: translate3d(0, 6px, 0) scale(.8); } }
+.vrm-day-layout .vrm-day-bar-n { display: inline-block;  }
+
 
 /* 3. Barre du bas (téléphone) : l'icône de l'onglet choisi fait un petit rebond. */
-@keyframes vrm-fx-rebond { 0% { transform: scale(.82); } 60% { transform: scale(1.08); } 100% { transform: none; } }
+
 
 /* 4. Ordinateur : les cartes se soulèvent au survol, le bouton principal brille. */
 @media (hover: hover) and (pointer: fine) {
-  .vrm-widgets:not([data-edition]) .vrm-widget > .vrm-widget-in > * { transition: transform .2s cubic-bezier(.23,1,.32,1), box-shadow .2s ease; }
+  .vrm-widgets:not([data-edition]) .vrm-widget > .vrm-widget-in > * {  }
   .vrm-widgets:not([data-edition]) .vrm-widget:hover > .vrm-widget-in > :is(.vrm-day-card, .vrm-day-week, .vrm-day-money) {
     transform: translateY(-3px); box-shadow: 0 2px 6px rgba(0,0,0,.06), 0 18px 40px rgba(0,0,0,.11) !important;
   }
 }
 
 /* 5. Le trait de l'écran actif du rail apparaît en glissant. */
-@keyframes vrm-fx-trait { from { transform: scaleY(0); opacity: 0; } }
+
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-day-layout .vrm-day-bar > button, .vrm-widgets .vrm-widget, .vrm-day-layout .vrm-day-bar-n { animation: none !important; }
+  .vrm-day-layout .vrm-day-bar > button, .vrm-widgets .vrm-widget, .vrm-day-layout .vrm-day-bar-n {  }
   .vrm-widgets .vrm-widget:hover > .vrm-widget-in > * { transform: none !important; }
 }
 

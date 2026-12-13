@@ -20,7 +20,7 @@
   html body [data-chiffre-attente="valeur"][data-chiffre-attente] {
     --vrm-att-encre: transparent;
     --vrm-att-fond: var(--n-squelette, rgb(60 60 67 / .06));
-    --vrm-att-reflet: linear-gradient(90deg, transparent 0%, var(--n-squelette-reflet, transparent) 50%, transparent 100%);
+    --vrm-att-reflet: none; /* 13 déc. : plus aucune animation — un squelette FIXE, sans reflet qui passe */
     display: inline-block !important;
     min-width: 2.4em !important;
     border-radius: 6px !important;
@@ -30,7 +30,6 @@
     background-image: var(--vrm-att-reflet) !important;
     background-size: 220% 100% !important;
     background-repeat: no-repeat !important;
-    animation: vrm-attente-reflet 1.8s cubic-bezier(.4, 0, .2, 1) infinite, vrm-attente-fin 0s linear 15s forwards !important;
   }
   /* (8 déc., onglets v3) Le grand chiffre du héros est un paragraphe : en ligne (inline-block), ses marges ne fusionnaient plus avec
      celles de la note et la note remontait de 4 px à l'arrivée du chiffre. Bloc à la largeur du contenu : rien ne bouge. */
@@ -38,15 +37,15 @@
   html body [data-chiffre-attente="note"][data-chiffre-attente] {
     --vrm-att-op: 0;
     opacity: var(--vrm-att-op) !important;
-    animation: vrm-attente-note 0s linear 15s forwards !important;
   }
-  @media (prefers-reduced-motion: reduce) {
-    html body [data-chiffre-attente="valeur"][data-chiffre-attente] { --vrm-att-reflet: none; animation: vrm-attente-fin 0s linear 15s forwards !important; }
-  }
+  /* (13 déc., plus aucune animation) La fin des 15 s n'est plus une animation : src/attenteFinie.js pose
+     `data-attente-finie` sur l'élément resté en attente 15 s — le « — » et sa raison reviennent d'un coup. */
+  html body [data-chiffre-attente="valeur"][data-chiffre-attente][data-attente-finie] { --vrm-att-encre: currentcolor; --vrm-att-fond: transparent; --vrm-att-reflet: none; }
+  html body [data-chiffre-attente="note"][data-chiffre-attente][data-attente-finie] { --vrm-att-op: 1; }
 }
-@keyframes vrm-attente-reflet { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-@keyframes vrm-attente-fin { to { --vrm-att-encre: currentcolor; --vrm-att-fond: transparent; --vrm-att-reflet: none; } }
-@keyframes vrm-attente-note { to { --vrm-att-op: 1; } }
+
+
+
 
 /* (24 nov., livrable-2 — « zéro saut ») Au téléphone, la porte « Saisis 4 prix › » du pied du héros (src/natif/Heros.jsx) prenait
    la hauteur plancher d'un bouton (44 px) : le héros grandissait de 24 px à l'arrivée des chiffres et poussait tout l'écran. Le

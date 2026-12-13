@@ -490,18 +490,8 @@ export function Creer({ M, ouverte, onFermer, onCree, global = false, appareil =
 
   // LA FIN : les photos se rangent dans la carte du dossier (sa plaque N°), puis la fiche s'affiche. Transform + opacity, ≤ 420 ms ;
   // mouvement réduit : rien ne vole, la fiche s'affiche.
-  const ranger = async () => {
-    const carte = refCarte.current;
-    const tuiles = carte ? [...document.querySelectorAll('[data-ea-trt] .ea-tuile')].filter((t) => { const q = t.getBoundingClientRect(); return q.bottom > 0 && q.top < innerHeight; }).slice(0, 24) : [];   // 25+ photos : seules celles À L'ÉCRAN volent
-    if (!carte || !tuiles.length || mouvementReduit() || typeof tuiles[0].animate !== 'function') return;
-    const c = carte.getBoundingClientRect(); const cx = c.left + 52, cy = c.top + c.height / 2;
-    const pas = Math.min(18, 160 / Math.max(1, tuiles.length));
-    const anims = tuiles.map((t, i) => { const q = t.getBoundingClientRect();
-      return t.animate([{ transform: 'none', opacity: 1 }, { transform: `translate3d(${cx - (q.left + q.width / 2)}px, ${cy - (q.top + q.height / 2)}px, 0) scale(.3)`, opacity: 0 }],
-        { duration: 340, delay: i * pas, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }); });
-    try { await Promise.all(anims.map((a) => a.finished)); } catch (_) {}
-    try { await carte.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.025)' }, { transform: 'scale(1)' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).finished; } catch (_) {}
-  };
+  // (13 déc., plus aucune animation) Les photos ne volent plus dans la carte : la fiche s'affiche d'un coup.
+  const ranger = async () => {};
   const finir = async (r, photosOk) => {
     setPhase('fin');
     if (photosOk) await ranger();
@@ -821,7 +811,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   // n'est fait seul) — l'achat ouvre « Relier à un achat » (le même chemin que la rangée du bloc « Avant de publier »).
   const relierAchat = () => ouvrirRelier(f);
   const parcours = parcoursArticle(fv, { reconnue, nPhotos: (couv || vignette) ? 1 : 0 });
-  const allerA = (sel, focus = false) => { try { const el = document.querySelector(sel); if (!el) return; el.scrollIntoView({ block: 'center', behavior: mouvementReduit() ? 'auto' : 'smooth' }); if (focus) { const s = el.matches('input') ? el : el.querySelector('input'); if (s) s.focus({ preventScroll: true }); } } catch (_) {} };
+  const allerA = (sel, focus = false) => { try { const el = document.querySelector(sel); if (!el) return; el.scrollIntoView({ block: 'center', behavior: mouvementReduit() ? 'auto' : 'auto' }); if (focus) { const s = el.matches('input') ? el : el.querySelector('input'); if (s) s.focus({ preventScroll: true }); } } catch (_) {} };
   const onEtape = (cle) => {
     if (cle === 'achat' && relierAchat && parcours.etapes[3].etat !== 'fait') { relierAchat(); return; }
     if (cle === 'photos') allerA('[data-ea-photos-article], [data-ea-enregistrer]');

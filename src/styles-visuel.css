@@ -66,7 +66,7 @@
   flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 64px;
   padding: 8px 14px 8px 14px; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
   color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: background-color 120ms ease-out;
+  
 }
 .vrm-eb-ina-zone:active { background: var(--vrm-card2, #F2F2F7); transform: none; }
 @media (hover: hover) and (pointer: fine) { .vrm-eb-ina-zone:hover { background: color-mix(in srgb, var(--vrm-card2, #F2F2F7) 60%, transparent); } }
@@ -115,7 +115,7 @@
   padding: 10px 14px 10px 14px; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
   color: inherit; font: inherit; text-align: left;
 }
-button.vrm-notice-zone { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color 120ms ease-out; }
+button.vrm-notice-zone { cursor: pointer; -webkit-tap-highlight-color: transparent;  }
 button.vrm-notice-zone:active { background: var(--vrm-card2, #F2F2F7); transform: none; }
 button.vrm-notice-zone:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: -2px; }
 .vrm-notice-icone {
@@ -204,9 +204,9 @@ button.vrm-notice-zone:focus-visible { outline: 2px solid var(--vrm-accent, #161
 /* ── Annonces : la grille façon Photos — la photo carrée, coins continus, ombre douce ── */
 :root body .vrm-app-shell .vrm-main .vrm-ann-grid.vrm-fiches .vrm-ann-card.vrm-fiche {
   border: 0 !important; border-radius: 16px !important; box-shadow: none !important; overflow: hidden;
-  transition: transform 160ms var(--vrm-ease-sortie);
+  
 }
-:root body .vrm-app-shell .vrm-main .vrm-ann-grid.vrm-fiches .vrm-fiche-photo img { transition: transform 300ms var(--vrm-ease-sortie); }
+:root body .vrm-app-shell .vrm-main .vrm-ann-grid.vrm-fiches .vrm-fiche-photo img {  }
 @media (hover: hover) and (pointer: fine) {
   :root body .vrm-app-shell .vrm-main .vrm-ann-grid.vrm-fiches .vrm-ann-card.vrm-fiche:hover .vrm-fiche-photo img { transform: scale(1.03); }
 }
@@ -216,26 +216,26 @@ button.vrm-notice-zone:focus-visible { outline: 2px solid var(--vrm-accent, #161
 
 /* ── Le toucher : la carte s'enfonce à peine (Emil : 0,97–0,98), jamais sur un défilement ── */
 @media (hover: none) {
-  .vrm-main :is(.vrm-ann-card.vrm-fiche, .vrm-notice, .vrm-carte-alerte):active { transform: scale(.985); transition: transform 100ms ease-out; }
+  .vrm-main :is(.vrm-ann-card.vrm-fiche, .vrm-notice, .vrm-carte-alerte):active { transform: scale(.985);  }
 }
 
 /* ── La cascade : une liste qui arrive entre en léger décalé (6 px, 220 ms, 30 ms
       d'écart, les 10 premières lignes seulement — jamais un blocage). ── */
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes vrm-entree-ligne { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  
   .vrm-main :is(.vrm-toutes-liste > .vrm-toutes-ligne, .vrm-buy-list > .vrm-buy-row, .vrm-eb-ina-liste > .vrm-eb-ina-ligne, .vrm-ann-grid.vrm-fiches > .vrm-ann-card, .vrm-ios-carte > .vrm-ios-rangee):nth-child(-n+10) {
     /* ⚠️ (8 nov.) `backwards`, JAMAIS `both`/`forwards` : une animation de transform
        gardée après sa fin laisse un transform (identité) sur la ligne, donc un contexte
        d'empilement par ligne — la ligne SUIVANTE passait par-dessus le menu ⋯ ouvert
        de la précédente (Achats : « Reçu d'achat » intouchable, banc recu-achat). */
-    animation: vrm-entree-ligne 220ms var(--vrm-ease-sortie) backwards;
+    
   }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(2) { animation-delay: 30ms; }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(3) { animation-delay: 60ms; }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(4) { animation-delay: 90ms; }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(5) { animation-delay: 120ms; }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(6) { animation-delay: 150ms; }
-  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(n+7) { animation-delay: 180ms; }
+  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(2) {  }
+  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(3) {  }
+  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(4) {  }
+  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(5) {  }
+  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(6) {  }
+  .vrm-main :is(.vrm-toutes-liste, .vrm-buy-list, .vrm-eb-ina-liste, .vrm-ann-grid.vrm-fiches, .vrm-ios-carte) > :nth-child(n+7) {  }
 }
 /* La pastille d'une inactive vit dans sa ligne de détail : jamais coupée, le reste cède. */
 .vrm-eb-ina-sous .vrm-pastille-etat { max-width: none; margin-right: 6px; padding: 1px 7px; font-size: 12px; vertical-align: 1px; }

@@ -308,7 +308,7 @@
 :root:root:root:root:root:root body [data-espace="argent"] .vrm-compta-repli > summary::-webkit-details-marker { display: none !important; }
 :root:root:root:root:root:root body [data-espace="argent"] .vrm-compta-repli > summary::after {
   content: '›' !important; position: absolute !important; right: 16px !important; top: 50% !important; transform: translateY(-50%) !important; font: 400 20px/1 var(--sb-police-texte) !important;
-  color: var(--sb-encre-2) !important; background: none !important; width: auto !important; height: auto !important; border: 0 !important; transition: transform 200ms var(--sb-e-appui) !important;
+  color: var(--sb-encre-2) !important; background: none !important; width: auto !important; height: auto !important; border: 0 !important; 
 }
 :root:root:root:root:root:root body [data-espace="argent"] .vrm-compta-repli[open] > summary::after { transform: translateY(-50%) rotate(90deg) !important; }
 :root:root:root:root:root:root body [data-espace="argent"] .vrm-compta-repli-titre { font: 600 15px/1.2 var(--sb-police-texte) !important; letter-spacing: -.008em !important; color: var(--sb-encre) !important; }
@@ -458,7 +458,7 @@
 
 /* ══ 9. MOUVEMENT ════════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
-  :root:root:root:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .sb-tuile, [data-espace] .vrm-argent-w) { transition: opacity 150ms ease !important; transform: none !important; }
+  :root:root:root:root:root:root body :is(.sb-btn-plein, .sb-touche, .sb-rond, .sb-tuile, [data-espace] .vrm-argent-w) {  transform: none !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root:root:root:root:root:root body [data-tache="messages"] .vrm-msg-list { background: var(--sb-porcelaine) !important; }

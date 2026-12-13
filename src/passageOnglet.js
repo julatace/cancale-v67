@@ -26,12 +26,5 @@ export const mouvementReduit = () => {
 };
 
 // Le nouvel écran arrive en fondu.
-export function fonduEntree(el) {
-  if (!el || mouvementReduit() || typeof el.animate !== 'function') return null;
-  // Sur ordinateur, à peine (la zone de travail ne s'éteint pas) : 0,9 → 1 en 180 ms (comme avant).
-  // (21 nov., fluidité — Julien : « des écrans qui se superposent, ça part dans tous les sens ») Au téléphone aussi, le
-  // fondu part de 0,85 et plus de 0 : parti de 0, la première image du nouvel écran était VIDE (mesuré, banc
-  // couches-chargement : Aujourd'hui → vide → Ventes, un clignotement à chaque toucher d'onglet).
-  let bureau = false; try { bureau = window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) {}
-  try { return el.animate([{ opacity: bureau ? 0.9 : DEPART_FONDU_TEL }, { opacity: 1 }], { duration: DUREE_FONDU_MS, easing: bureau ? 'ease' : COURBE_FONDU }); } catch (_) { return null; }
-}
+// (13 déc., plus aucune animation) Le nouvel écran est là d'un coup : plus de fondu.
+export function fonduEntree() { return null; }

@@ -20,18 +20,18 @@
 .vrm-tampons-el-compact .vrm-tampon-poignee-g{left:-32px;}
 .vrm-tampons-el-compact .vrm-tampon-poignee-h{top:-32px;}
 /* Les zones interdites : hachurées PENDANT le geste (codes, QR et leur zone de silence, adresse). */
-.vrm-tampons-interdit{position:absolute;pointer-events:none;opacity:0;transition:opacity .12s;background:repeating-linear-gradient(45deg,var(--n-ambre-fond) 0 4px,transparent 4px 9px);outline:1px solid var(--n-ambre-bord);}
+.vrm-tampons-interdit{position:absolute;pointer-events:none;opacity:0;background:repeating-linear-gradient(45deg,var(--n-ambre-fond) 0 4px,transparent 4px 9px);outline:1px solid var(--n-ambre-bord);}
 .vrm-tampons-interdit-vu{opacity:1;}
 .vrm-tampons-apercu-liste{display:flex;flex-direction:column;gap:18px;margin-top:10px;}
 .vrm-tampons-apercu-item{display:flex;flex-direction:column;align-items:center;gap:6px;}
 .vrm-tampons-apercu-pied{position:sticky;bottom:0;padding-top:10px;margin-top:10px;background:inherit;}
-@media (prefers-reduced-motion: reduce){.vrm-tampons-interdit{transition:none;}}
+@media (prefers-reduced-motion: reduce){.vrm-tampons-interdit{}}
 /* (16 nov.) Un bouton d'impression OCCUPÉ garde sa taille : texte et icône s'effacent sur place, une roue tourne dedans. */
 [data-occupe]{position:relative;color:transparent !important;}
 [data-occupe] svg,[data-occupe] img{visibility:hidden;}
-[data-occupe]::after{content:'';position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;box-sizing:border-box;border-radius:50%;border:2px solid var(--vrm-roue-c,#fff);border-right-color:transparent;animation:vrm-roue .8s linear infinite;}
-@keyframes vrm-roue{to{transform:rotate(360deg);}}
-@media (prefers-reduced-motion: reduce){[data-occupe]::after{animation:none;opacity:.6;}}
+[data-occupe]::after{content:'';position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;box-sizing:border-box;border-radius:50%;border:2px solid var(--vrm-roue-c,#fff);border-right-color:transparent;}
+
+@media (prefers-reduced-motion: reduce){[data-occupe]::after{opacity:.6;}}
 /* « Bordereau prêt » refait */
 .vrm-bord-pret-apercu{position:relative;display:flex;justify-content:center;line-height:0;margin:4px 0 12px;min-height:120px;}
 .vrm-bord-pret-apercu canvas{display:block;max-width:100%;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.18),0 0 0 1px rgba(0,0,0,.06);background:#fff;}
@@ -70,29 +70,29 @@
 .vrm-apx-feuillet[data-etat="lu"],.vrm-apx-feuillet[data-etat="pose"],.vrm-apx-feuillet[data-etat="ko"]{border:1px solid rgb(0 0 0 / .10);background:#FFFFFF;opacity:1;box-shadow:0 1px 2px rgb(0 0 0 / .08),0 4px 10px rgb(0 0 0 / .06);}
 .vrm-apx-feuillet[data-etat="lu"] .vrm-apx-feuillet-traits,.vrm-apx-feuillet[data-etat="lu"] .vrm-apx-feuillet-code,
 .vrm-apx-feuillet[data-etat="pose"] .vrm-apx-feuillet-traits,.vrm-apx-feuillet[data-etat="pose"] .vrm-apx-feuillet-code{opacity:1;}
-.vrm-apx-feuillet[data-etat="lu"]{animation:vrm-apx-arrive .24s cubic-bezier(.23,1,.32,1) both;}
-.vrm-apx-feuillet[data-etat="pose"]{animation:vrm-apx-impact .26s cubic-bezier(.23,1,.32,1) both;}
+.vrm-apx-feuillet[data-etat="lu"]{opacity:1;transform:none;}
+.vrm-apx-feuillet[data-etat="pose"]{transform:scale(1);}
 .vrm-apx-feuillet[data-etat="ko"]{background:var(--n-carte-2,#E9E9E9);}
 .vrm-apx-feuillet-ko{position:absolute;inset:0;display:grid;place-items:center;font:700 20px/1 var(--n-police,system-ui);color:var(--n-encre-2,#555);}
 .vrm-apx-feuillet-plus{display:grid;place-items:center;border-style:solid;font:600 13px/1 var(--n-police,system-ui);color:var(--n-encre-2,#555);opacity:1;}
-.vrm-apx-tampon{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-6deg);padding:2px 4px;border:1.5px solid #111;border-radius:3px;background:#FFFFFF;color:#111;font:800 10px/1.1 var(--n-police,system-ui);white-space:nowrap;letter-spacing:-.01em;animation:vrm-apx-tampon .26s cubic-bezier(.23,1,.32,1) both;}
-@keyframes vrm-apx-arrive{from{opacity:0;transform:translateY(10px) scale(.94);}to{opacity:1;transform:none;}}
-@keyframes vrm-apx-impact{0%{transform:scale(1);}40%{transform:scale(.95,.93);}100%{transform:scale(1);}}
-@keyframes vrm-apx-tampon{from{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(1.9);}to{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1);}}
+.vrm-apx-tampon{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-6deg);padding:2px 4px;border:1.5px solid #111;border-radius:3px;background:#FFFFFF;color:#111;font:800 10px/1.1 var(--n-police,system-ui);white-space:nowrap;letter-spacing:-.01em;opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1);}
+
+
+
 .vrm-apx-compteur{display:flex;flex-direction:column;align-items:center;gap:2px;}
 .vrm-apx-compteur-n{font:700 30px/36px var(--n-police,system-ui);font-variant-numeric:tabular-nums;color:var(--n-encre,#000);}
 .vrm-apx-compteur-n span{color:var(--n-encre-2,#555);font-weight:600;}
 .vrm-apx-compteur-phase{font:var(--n-t-second,400 13px/18px system-ui);color:var(--n-encre-2,#555);}
 .vrm-apx-barre{width:min(260px,70%);height:4px;border-radius:2px;background:var(--n-carte-2,#E9E9E9);overflow:hidden;}
-.vrm-apx-barre span{display:block;height:100%;background:var(--n-plein,#000);transform-origin:0 50%;transition:transform .24s cubic-bezier(.23,1,.32,1);}
-.vrm-apx-corps{display:flex;flex-direction:column;gap:12px;animation:vrm-apx-entree .18s ease-out both;}
-@keyframes vrm-apx-entree{from{opacity:0;}to{opacity:1;}}
+.vrm-apx-barre span{display:block;height:100%;background:var(--n-plein,#000);transform-origin:0 50%;}
+.vrm-apx-corps{display:flex;flex-direction:column;gap:12px;opacity:1;}
+
 .vrm-apx-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;}
 .vrm-apx-phrase{margin:0;font:var(--n-t-corps-fort,600 14px/20px system-ui);color:var(--n-encre,#000);}
 /* (2 déc., lot bordereau-format) La pastille du papier : rappelle « Classique · A4 » / « Thermique · 10×15 », touchable pour
    changer — dessinée à 32 px dans une cible de 44 (le bouton entier se touche). */
 .vrm-apx-papier{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:transparent;cursor:pointer;color:var(--n-encre,#000);font:var(--n-t-second-fort,600 13px/18px system-ui);font-variant-numeric:tabular-nums;}
-.vrm-apx-papier-pastille{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--n-carte,#FFFFFF);box-shadow:inset 0 0 0 1px var(--n-bord,#D6D6D6);white-space:nowrap;transition:transform .14s cubic-bezier(.23,1,.32,1);}
+.vrm-apx-papier-pastille{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--n-carte,#FFFFFF);box-shadow:inset 0 0 0 1px var(--n-bord,#D6D6D6);white-space:nowrap;}
 .vrm-apx-papier-fleche{font-size:10px;color:var(--n-encre-2,#555);}
 .vrm-apx-papier:not(:disabled):active .vrm-apx-papier-pastille{transform:scale(.97);}
 .vrm-apx-papier:focus-visible{outline:2px solid var(--n-accent,#000);outline-offset:2px;border-radius:999px;}
@@ -126,7 +126,7 @@
 .vrm-apx .vrm-apx-legende .vrm-apx-origine{min-height:44px;flex:none;font:var(--n-t-second-fort,600 13px/18px system-ui) !important;color:var(--n-encre-2,#555) !important;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--n-bord,#D6D6D6);}
 .vrm-apx-ruban{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin;}
 .vrm-apx-vignette{flex:0 0 auto;width:72px;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border-radius:10px;border:1px solid transparent;background:transparent;cursor:pointer;}
-.vrm-apx-vignette{transition:transform .14s cubic-bezier(.23,1,.32,1);}
+.vrm-apx-vignette{}
 .vrm-apx-vignette:active{transform:scale(.97);}
 .vrm-apx-vignette[aria-selected="true"]{border-color:var(--n-bord-choix,#767676);background:var(--n-appui,#E6E6E6);}
 .vrm-apx-vignette:focus-visible{outline:2px solid var(--n-accent,#000);outline-offset:2px;}
@@ -150,9 +150,9 @@
 .vrm-apx-tete-texte .n-pourquoi{margin:0;padding:0;}
 @media (max-width:640px){.vrm-apx-pied.vrm-tampons-apercu-pied{flex-direction:column;align-items:stretch;gap:4px;}.vrm-apx-pied > :last-child{width:100%;min-width:0;}.vrm-apx-tete{flex-direction:row;flex-wrap:nowrap;align-items:flex-start;gap:8px;}.vrm-apx-tete-texte{flex:1;}}
 @media (prefers-reduced-motion: reduce){
-  .vrm-apx-feuillet,.vrm-apx-tampon{animation:vrm-apx-entree .15s ease both !important;}
-  .vrm-apx-corps{animation:none !important;}
-  .vrm-apx-vignette,.vrm-apx-vignette:active{transform:none;transition:none;}
+  .vrm-apx-feuillet,.vrm-apx-tampon{opacity:1;}
+  .vrm-apx-corps{}
+  .vrm-apx-vignette,.vrm-apx-vignette:active{transform:none;}
   .vrm-apx-tampon{transform:translate(-50%,-50%) rotate(-6deg);}
-  .vrm-apx-barre span{transition:none;}
+  .vrm-apx-barre span{}
 }

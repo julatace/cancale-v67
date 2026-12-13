@@ -780,9 +780,9 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
           // (« rien qui saute »).
           const e = k * k;
           chutes.forEach(c => { c.o.position.y = c.de + (c.a - c.de) * e; });
-          if (k < 1) chuteRAF = requestAnimationFrame(pas); else { chuteRAF = 0; chutes.forEach(c => { c.o.position.y = c.a; }); }
+          void k; chuteRAF = 0; chutes.forEach(c => { c.o.position.y = c.a; });   // (13 déc., plus aucune animation) posée d'un coup
         };
-        chuteRAF = requestAnimationFrame(pas);
+        pas();
       };
       const reduitChute = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
       const buildFurniture = () => {
@@ -990,7 +990,7 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
       const reduit = pref('(prefers-reduced-motion: reduce)');
       const sourisFine = pref('(pointer: fine)');
       controls.target.copy(cadre0.tgt);
-      controls.enableDamping = !reduit; controls.dampingFactor = 0.2;   // 4 images de retard au lieu de 9
+      controls.enableDamping = false;   // (13 déc., plus aucune animation) pas d'inertie : la scène s'arrête quand le doigt s'arrête
       controls.rotateSpeed = sourisFine ? 0.6 : 1;                       // ≈ 0,47°/px à la souris
       controls.zoomToCursor = true; controls.zoomSpeed = 3;              // ≈ 14 % par cran, VERS le point visé
       controls.screenSpacePanning = false;                                // clic droit : on glisse au sol
@@ -1428,7 +1428,7 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
           const startPos = camera.position.clone(), startTgt = controls.target.clone();
           // 420 ms (au lieu de 720), sortie douce — jamais un départ lent ; aucun
           // mouvement si le système demande de les réduire.
-          const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()), dur = reduit ? 0 : 420;
+          const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()), dur = 0;   // (13 déc., plus aucune animation) la caméra se pose d'un coup
           const ease = t => 1 - Math.pow(1 - t, 4);
           if (flyRAF) cancelAnimationFrame(flyRAF);
           const step = () => {
@@ -1437,7 +1437,7 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
             camera.position.lerpVectors(startPos, destPos, e);
             controls.target.lerpVectors(startTgt, destTgt, e);
             controls.update();
-            if (k < 1) flyRAF = requestAnimationFrame(step); else flyRAF = 0;
+            void k; flyRAF = 0;
           };
           step();
         } catch (_) {}
@@ -1468,20 +1468,19 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
           halo.rotation.x = -Math.PI / 2;
           halo.position.set(cible.position.x, yFin - 0.02, cible.position.z);
           halo.renderOrder = 999; g.add(halo);
-          const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()), dur = 620;
+          const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()), dur = 0;   // (13 déc.) posée d'un coup
           // chute accélérée puis rebond amorti — un objet qui se pose, pas qui glisse
           const chute = t => { if (t < 0.72) { const k = t / 0.72; return k * k; }
                                const k = (t - 0.72) / 0.28; return 1 - Math.sin(k * Math.PI) * 0.14 * (1 - k); };
           if (depotRAF) cancelAnimationFrame(depotRAF);
           const pas = () => {
             const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-            const k = Math.min(1, (now - t0) / dur);
+            const k = dur > 0 ? Math.min(1, (now - t0) / dur) : 1;
             cible.position.y = haut + (yFin - haut) * chute(k);
             const e = 1 - k;
             halo.scale.setScalar(1 + k * 2.4);
             halo.material.opacity = 0.9 * e * e;
-            if (k < 1) depotRAF = requestAnimationFrame(pas);
-            else { depotRAF = 0; cible.position.y = yFin; try { g.remove(halo); halo.geometry.dispose(); halo.material.dispose(); } catch (_) {} }
+            { depotRAF = 0; cible.position.y = yFin; try { g.remove(halo); halo.geometry.dispose(); halo.material.dispose(); } catch (_) {} }
           };
           pas();
         } catch (_) {}
@@ -1502,14 +1501,13 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
           const y0 = cible.position.y;
           const mats = Array.isArray(cible.material) ? cible.material : [cible.material];
           mats.forEach(m => { if (m) { m.transparent = true; } });
-          const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()), dur = 380;
+          const t0 = (typeof performance !== 'undefined' ? performance.now() : Date.now()), dur = 0;   // (13 déc.) partie d'un coup
           const pas = () => {
             const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
-            const k = Math.min(1, (now - t0) / dur);
+            const k = dur > 0 ? Math.min(1, (now - t0) / dur) : 1;
             cible.position.y = y0 + k * 0.55;
             mats.forEach(m => { if (m) m.opacity = 1 - k; });
-            if (k < 1) requestAnimationFrame(pas);
-            else fini && fini();
+            if (k >= 1) fini && fini();
           };
           pas();
         } catch (_) { fini && fini(); }
@@ -1591,21 +1589,21 @@ function Room3D({ items, room, poly, hi, sel, canMove, onOpen, onSelect, onCellT
           const d = Math.min(controls.maxDistance, Math.max(cadre0.d * 0.95, Math.max(room.w, room.h) * 1.2));
           const destTgt = new THREE.Vector3(0, 0, 0), destPos = new THREE.Vector3(0.001, d, 0.02);
           const startPos = camera.position.clone(), startTgt = controls.target.clone();
-          const t0 = performance.now(), dur = (reduit || instant) ? 0 : 620;
+          const t0 = performance.now(), dur = 0; void instant;   // (13 déc.) vue de dessus d'un coup
           const ease = t => 1 - Math.pow(1 - t, 3);
           if (flyRAF) cancelAnimationFrame(flyRAF);
           const step = () => {
             const k = dur > 0 ? Math.min(1, (performance.now() - t0) / dur) : 1, e = ease(k);
             camera.position.lerpVectors(startPos, destPos, e); controls.target.lerpVectors(startTgt, destTgt, e); controls.update();
-            if (k < 1) flyRAF = requestAnimationFrame(step); else { flyRAF = 0; try { el.parentElement && (el.parentElement.dataset.vue = 'dessus'); } catch (_) {} }
+            void k; flyRAF = 0; try { el.parentElement && (el.parentElement.dataset.vue = 'dessus'); } catch (_) {}
           };
           step();
         } catch (_) {}
       };
       const revenir3D = () => {
-        const startPos = camera.position.clone(), startTgt = controls.target.clone(); const t0 = performance.now(), dur = reduit ? 0 : 520;
+        const startPos = camera.position.clone(), startTgt = controls.target.clone(); const t0 = performance.now(), dur = 0;   // (13 déc.) retour d'un coup
         if (flyRAF) cancelAnimationFrame(flyRAF);
-        const step = () => { const k = dur > 0 ? Math.min(1, (performance.now() - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); camera.position.lerpVectors(startPos, homePos, e); controls.target.lerpVectors(startTgt, homeTgt, e); controls.update(); if (k < 1) flyRAF = requestAnimationFrame(step); else { flyRAF = 0; try { el.parentElement && (el.parentElement.dataset.vue = '3d'); } catch (_) {} } };
+        const step = () => { const k = dur > 0 ? Math.min(1, (performance.now() - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); camera.position.lerpVectors(startPos, homePos, e); controls.target.lerpVectors(startTgt, homeTgt, e); controls.update(); void k; flyRAF = 0; try { el.parentElement && (el.parentElement.dataset.vue = '3d'); } catch (_) {} };
         step();
       };
       const marquer = (quoi) => { const h = quoi || {}; poserContour(contours.sel, h.sel ? maillages(h.sel) : null); poserContour(contours.hi, h.hi && h.hi.itemId ? maillages(h.hi.itemId, h.hi) : null); poserCibles(h.cibles); };

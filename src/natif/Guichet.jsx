@@ -160,7 +160,7 @@ function GuichetCorps({ point, colis = [], depart = '', aides, Photo, Icon, Logo
   const relire = () => { const r = rail.current; if (!r || !r.clientWidth) return; const k = Math.round(r.scrollLeft / r.clientWidth); if (k >= 0 && k < n) setIdx(k); };
   const surDefile = () => { if (Date.now() < verrou.current) return; relire(); };
   const aller = (k) => { const r = rail.current; if (!r || k < 0 || k >= n) return; setIdx(k); verrou.current = Date.now() + 900;
-    try { r.scrollTo({ left: k * r.clientWidth, behavior: 'smooth' }); } catch (_) { r.scrollLeft = k * r.clientWidth; }
+    try { r.scrollTo({ left: k * r.clientWidth, behavior: 'auto' }); } catch (_) { r.scrollLeft = k * r.clientWidth; }
     setTimeout(() => { verrou.current = 0; const q = rail.current; if (q && Math.abs(q.scrollLeft - k * q.clientWidth) > 2) q.scrollLeft = k * q.clientWidth; relire(); }, 950); };
   const retirer = (x) => { const cle = x.cle || x.id; let id = null; try { id = aides.retirer ? aides.retirer(x) : null; } catch (_) { id = null; } setEtats((e) => ({ ...e, [cle]: { fait: true, id: id == null ? null : id } })); };
   const annuler = (x) => { const cle = x.cle || x.id; const e = etats[cle]; if (e && e.id != null && aides.annuler) { try { aides.annuler(e.id); } catch (_) {} } setEtats((s) => { const u = { ...s }; delete u[cle]; return u; }); };

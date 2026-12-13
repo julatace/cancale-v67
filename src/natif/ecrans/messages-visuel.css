@@ -7,7 +7,7 @@
 :root:root:root:root:root:root body .vg-fil-compte-av { position: absolute; right: -5px; bottom: -5px; z-index: 3; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%;
   background: var(--n-accent, #3D4B5B); color: #FFFFFF; font: 700 11px/1 var(--n-police, system-ui); box-shadow: 0 0 0 2px var(--n-carte, #FFFFFF); }
 :root[data-theme="dark"]:root:root:root:root:root body .vg-fil-compte-av { color: #16181D; }
-:root:root:root:root:root:root body .vg-fil-nl { width: 9px; height: 9px; background: var(--n-accent, #3D4B5B); box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-accent, #3D4B5B) 16%, transparent); animation: none; }
+:root:root:root:root:root:root body .vg-fil-nl { width: 9px; height: 9px; background: var(--n-accent, #3D4B5B); box-shadow: 0 0 0 3px color-mix(in srgb, var(--n-accent, #3D4B5B) 16%, transparent);  }
 :root:root:root:root:root:root body .vg-fil-extrait.is-offre { color: inherit !important; font-weight: 400; overflow: visible; }
 :root:root:root:root:root:root body .vg-fil-puce-offre, .v2m-puce-offre { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 9px 0 7px; border-radius: 999px; vertical-align: middle;
   background: color-mix(in srgb, var(--n-accent, #3D4B5B) 10%, transparent); color: var(--n-encre, #1D1D1F); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }

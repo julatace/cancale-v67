@@ -41,8 +41,8 @@ html body .vrm-set .vrm-set-champ:not([type="checkbox"]) { box-shadow: inset 0 0
 /* Interrupteur : une seule forme dans tout l'écran. L'élément fait 51 × 44
    (la cible du doigt) ; la piste et le bouton rond sont dessinés dedans. */
 .vrm-switch { position:relative; flex-shrink:0; width:51px; height:44px; min-height:44px !important; min-width:51px !important; padding:0 !important; border:0 !important; border-radius:0 !important; background:transparent !important; cursor:pointer; -webkit-tap-highlight-color:transparent; }
-.vrm-switch::before { content:''; position:absolute; left:0; top:6.5px; width:51px; height:31px; border-radius:999px; background:var(--vrm-sw, rgba(0,0,0,.3)); transition:background-color .2s ease; }
-.vrm-switch::after { content:''; position:absolute; top:8.5px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 2px 4px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.05); transition:transform .22s cubic-bezier(.3,.7,.4,1); }
+.vrm-switch::before { content:''; position:absolute; left:0; top:6.5px; width:51px; height:31px; border-radius:999px; background:var(--vrm-sw, rgba(0,0,0,.3));  }
+.vrm-switch::after { content:''; position:absolute; top:8.5px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 2px 4px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.05);  }
 .vrm-switch[aria-checked="true"]::after { transform:translateX(20px); }
 /* (28 nov., boutons-donnees) « non » : le rail seul (15 % d'encre) faisait 2,1:1 — un contour ≥ 3:1 (WCAG 1.4.11). */
 .vrm-switch:not([aria-checked="true"])::before { box-shadow: inset 0 0 0 1.5px var(--n-bord-controle, #8A8A8A); }
@@ -59,7 +59,7 @@ html body .vrm-set .vrm-set-champ:not([type="checkbox"]) { box-shadow: inset 0 0
 .vrm-set-carte-tete > b { font-size:15px; font-weight:600; letter-spacing:-.01em; }
 /* Les « segments » des panneaux (détourage, taille) : la hauteur du doigt. */
 .vrm-set [role="group"] > button { min-height:36px; }
-@media(prefers-reduced-motion:reduce) { .vrm-switch::before, .vrm-switch::after { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .vrm-switch::before, .vrm-switch::after {  } }
 @media(max-width:767px) {
   /* Le champ du prénom : la police de 16 px évite le zoom d'iOS, sans cadre. */
   .vrm-main .vrm-set-champ { min-height:44px; }
@@ -191,9 +191,9 @@ html body .vrm-set .vrm-set-champ:not([type="checkbox"]) { box-shadow: inset 0 0
   font-size: 12px; line-height: 1.2; white-space: nowrap; max-width: 55%;
 }
 .vrm-set-tete > .vrm-settings-status > span:last-of-type, .vrm-set-nav > .vrm-settings-status > span:last-of-type { overflow: hidden; text-overflow: ellipsis; }
-.vrm-settings-status-pt { width: 7px; height: 7px; border-radius: 999px; background: currentColor; opacity: .55; flex: none; animation: vrm-set-souffle 1.4s ease-in-out infinite; }
-@keyframes vrm-set-souffle { 50% { opacity: .2; } }
-@media (prefers-reduced-motion: reduce) { .vrm-settings-status-pt { animation: none; } }
+.vrm-settings-status-pt { width: 7px; height: 7px; border-radius: 999px; background: currentColor; opacity: .55; flex: none;  }
+
+@media (prefers-reduced-motion: reduce) { .vrm-settings-status-pt {  } }
 /* Le lien sous un groupe (« Organisation ») : texte d'action, cible 44 px. */
 html body .vrm-set button.vrm-set-lien {
   display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; margin: -6px 0 -10px;
@@ -207,9 +207,9 @@ html body .vrm-set button.vrm-set-lien:active { opacity: .55; }
 .vrm-set-profil-photo { flex: 1 0 100%; min-width: 0; }
 .vrm-set-profil-photo [data-photo-profil] { font-size: 13px; }
 /* Une ligne : appui visible au toucher, chevron qui glisse d'un rien au survol. */
-button.vrm-set-ligne { transition: background-color .12s ease; }
+button.vrm-set-ligne {  }
 @media (hover: hover) and (pointer: fine) { button.vrm-set-ligne:hover .vrm-set-chev { transform: translateX(2px); } }
-.vrm-set-chev { transition: transform .15s ease; }
+.vrm-set-chev {  }
 /* L'icône de la ligne : même gris que le texte secondaire, jamais une couleur. */
 .vrm-set-ic svg { stroke-width: 1.7; }
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {

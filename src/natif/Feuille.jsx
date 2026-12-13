@@ -79,10 +79,10 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
   // La poignée : la feuille suit le doigt ; au lâcher, la vitesse décide (fermer, changer de détente, revenir).
   const poser = (y, anime) => {
     const el = ref.current; if (!el) return;
-    el.style.transition = anime ? '' : 'none';
+    el.style.transition = 'none';
     el.style.transform = y ? `translate3d(0,${Math.round(y)}px,0)` : '';
     const v = refVoile.current;
-    if (v) { v.style.transition = anime ? '' : 'none'; v.style.opacity = y > 0 ? String(Math.max(0, 1 - y / (el.offsetHeight || 1))) : ''; }
+    if (v) { v.style.transition = 'none'; v.style.opacity = y > 0 ? String(Math.max(0, 1 - y / (el.offsetHeight || 1))) : ''; }
   };
   const bas = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;

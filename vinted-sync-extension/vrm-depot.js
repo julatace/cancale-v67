@@ -135,7 +135,7 @@
   .dp-frise li[data-etat="fait"] { color: var(--vu-encre); }
   .dp-frise li[data-etat="fait"] i { background: var(--vu-barre); box-shadow: none; }
   .dp-frise li[data-etat="cours"] { color: var(--vu-encre); font-weight: 600; }
-  .dp-frise li[data-etat="cours"] i { box-shadow: inset 0 0 0 2px var(--vu-barre); animation: dp-pouls 1.6s ease-in-out infinite; }
+  .dp-frise li[data-etat="cours"] i { box-shadow: inset 0 0 0 2px var(--vu-barre);  }
   .dp-frise li[data-etat="arret"] { color: var(--vu-ambre); font-weight: 600; }
   .dp-frise li[data-etat="arret"] i { background: var(--vu-ambre-point); box-shadow: none; }
   .dp-frise li small { font-variant-numeric: tabular-nums; }
@@ -149,8 +149,8 @@
   .dp-aa td[data-etat="ecart"], .dp-aa td[data-etat="a-finir"] { color: var(--vu-ambre); font-weight: 600; }
   .dp-aa td[data-etat="ok"] { color: var(--vu-muet); }
   .dp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  @keyframes dp-pouls { 50% { opacity: .45; } }
-  @media (prefers-reduced-motion: reduce) { .dp-frise li[data-etat="cours"] i { animation: none; } }
+  
+  @media (prefers-reduced-motion: reduce) { .dp-frise li[data-etat="cours"] i {  } }
   `;
   const ETAPES = ['photos', 'formulaire', 'brouillon', 'ordre', 'numero', 'enLigne'];
   // LA règle de la frise : une étape est « faite » si et seulement si le fond a daté SA preuve ; la première sans

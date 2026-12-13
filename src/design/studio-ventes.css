@@ -72,14 +72,14 @@ html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="v
   width: auto; min-width: 104px; max-width: 168px; height: 76px !important; min-height: 76px !important; padding: 10px 14px 10px 12px !important; margin: 0 !important;
   border: 0 !important; border-radius: 17px !important; cursor: pointer; color: var(--sb-encre) !important;
   background: linear-gradient(180deg, var(--sb-porcelaine), var(--sb-porcelaine-2)) !important; box-shadow: none !important;
-  transition: transform var(--sb-e-appui), box-shadow var(--sb-e-appui); -webkit-tap-highlight-color: transparent; font-family: var(--sb-police-texte) !important;
+   -webkit-tap-highlight-color: transparent; font-family: var(--sb-police-texte) !important;
 }
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .sb-tuile-lib { display: block; font: 600 13px/1.2 var(--sb-police-texte); color: var(--sb-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 12px; }
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .sb-tuile-bas { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .sb-tuile-chiffre { font: 500 30px/.9 var(--sb-police-affiche); letter-spacing: -.04em; font-variant-numeric: tabular-nums lining-nums; color: var(--sb-encre); }
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .sb-tuile-filtre.is-ambre .sb-tuile-chiffre { color: var(--sb-ambre); }
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .sb-tuile-unite { font: 500 12px/1.2 var(--sb-police-texte); color: var(--sb-encre-2); white-space: nowrap; }
-html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .sb-diode { position: absolute; top: 10px; right: 10px; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--sb-o) / .16); box-shadow: inset 0 .5px 1px rgb(var(--sb-o) / .35); transition: background 120ms ease-out, box-shadow 120ms ease-out; }
+html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .sb-diode { position: absolute; top: 10px; right: 10px; width: 6px; height: 6px; border-radius: 50%; background: rgb(var(--sb-o) / .16); box-shadow: inset 0 .5px 1px rgb(var(--sb-o) / .35);  }
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .sb-tuile-filtre:active,
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .sb-tuile-filtre[aria-pressed="true"] {
   transform: translateY(1px); background: var(--sb-creux) !important; box-shadow: inset 0 1px 3px rgb(var(--sb-o) / .26), inset 0 0 0 .5px rgb(var(--sb-o) / .10) !important;
@@ -117,7 +117,7 @@ html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="v
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte[data-bord-card] {
   background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
   padding: 10px 16px 10px 14px !important; min-height: 64px !important; cursor: pointer !important; content-visibility: auto !important; contain-intrinsic-size: auto 64px !important;
-  transition: background-color 120ms ease-out !important;
+  
 }
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte[data-bord-card]:active { background: rgb(var(--sb-o) / .05) !important; }
 @media (hover: hover) { html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-colis-grille[data-colis-lignes] .vrm-colis-carte[data-bord-card]:hover { background: rgb(255 255 255 / .55) !important; } }
@@ -190,7 +190,7 @@ html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="v
 html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-tache[data-espace="ventes"] .vrm-colis-onglets .vrm-seg { background: var(--sb-creux) !important; box-shadow: inset 0 1px 2px rgb(var(--sb-o) / .18) !important; border: 0 !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .sb-btn-plein, .sb-rond, .vrm-tache[data-espace="ventes"] .sb-tuile-filtre { transition: none !important; }
+  .sb-btn-plein, .sb-rond, .vrm-tache[data-espace="ventes"] .sb-tuile-filtre {  }
   .sb-btn-plein:active, .sb-rond:active, .vrm-tache[data-espace="ventes"] .sb-tuile-filtre:active { transform: none !important; }
 }
 /* La limite longue part à droite : son séparateur avec « attend depuis » part avec elle (aucune ligne ne commence par « · »). */

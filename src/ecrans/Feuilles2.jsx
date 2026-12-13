@@ -144,8 +144,7 @@ function BackupModal({catalog,sales,garageGrid,blockedCells,onClose,onImport}) {
     <ModaleAccessible onFermer={onClose} onClick={onClose} style={{
       position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',zIndex:100,
       display:'flex',alignItems:'center',justifyContent:'center',padding:20,
-      animation:'fadeIn 0.2s',
-    }}>
+          }}>
       <FermeAuRetour fermer={onClose}/>
       <div onClick={e=>e.stopPropagation()} style={{
         background:C.card,border:`1px solid ${C.border}`,borderRadius:12,

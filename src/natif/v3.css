@@ -358,10 +358,10 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
    au-dessus de tout le contenu ; Comptabilite.jsx `CarteRetraits` l'efface après 10 s. */
 :root body .rpg-place[data-rpg-place="flottante"] { position: fixed; left: 8px; right: 8px; z-index: 30400; top: calc(env(safe-area-inset-top, 0px) + 8px);
   border-radius: 22px; background: var(--n-carte); overflow: hidden; box-shadow: 0 0 0 .5px color-mix(in srgb, var(--n-encre) 12%, transparent), 0 12px 34px -8px rgb(0 0 0 / .6);
-  animation: rpg-pop-haut .32s cubic-bezier(.22, 1, .36, 1) both; }
+  transform: none; }
 :root body .rpg-place[data-rpg-place="flottante"] .rpg-carte { margin: 0; }
-@keyframes rpg-pop-haut { from { transform: translateY(-120%); } to { transform: none; } }
-@media (prefers-reduced-motion: reduce) { :root body .rpg-place[data-rpg-place="flottante"] { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) { :root body .rpg-place[data-rpg-place="flottante"] {  } }
 :root body .sj-alertes:has(> .rpg-place[data-rpg-place="flottante"]:only-child) { margin: 0 !important; height: 0; }
 @media (min-width: 760px) { :root body .rpg-place[data-rpg-place="flottante"] { right: auto; width: 420px; left: calc(50% + var(--n-l-laterale, 240px) / 2 - 210px); top: 14px; } }
 
@@ -566,7 +566,7 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root body .vrm-main:not([data-espace="autres"]) .n-recherche { border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
   /* Annonces : la liste d'un compte est une liste groupée (rayon 18, à 16 px des bords) */
   :root body .vrm-main:not([data-espace="autres"]) .n-ad-section .n-inv-grille.n-inv-liste { margin: 0 16px !important; border-radius: 18px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
-  :root body .vrm-main:not([data-espace="autres"]) :is(.n-groupe, .n-carte, .n-tuiles, .n-tuile, .n-cc, .n-heros, .n-rangee) { animation: none !important; transform: none !important; }
+  :root body .vrm-main:not([data-espace="autres"]) :is(.n-groupe, .n-carte, .n-tuiles, .n-tuile, .n-cc, .n-heros, .n-rangee) {  transform: none !important; }
   /* (8 déc.) ANNONCES, la v3 : pilules d'état + « ⋯ » rond au bout ; l'en-tête d'un compte = « pseudo · n » à gauche, « Récentes ⌄ » et
      le rond filtre à droite (padding 14 20 8, 13/500 gris) ; les rangées = la rangée v3 (vignette 48 rayon 11, titre 15/600 sur une
      ligne, plaque N° et chiffres 12,5 gris sur la ligne du dessous, prix 15/600) ; sous la liste « 11 sans N° · 14 à confirmer · Régler › ». */

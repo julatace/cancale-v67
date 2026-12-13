@@ -8,7 +8,7 @@
   .n-graphe-svg { display: block; width: 100%; height: 132px; overflow: visible; }
   .n-graphe-grille { stroke: var(--n-trait); stroke-width: 1; }
   .n-graphe-base { stroke: var(--n-bord); stroke-width: 1; }
-  .n-graphe-barre { fill: var(--n-graphe-barre); transition: fill 120ms ease-out; }
+  .n-graphe-barre { fill: var(--n-graphe-barre);  }
   .n-graphe-barre[data-n-auj] { fill: var(--n-graphe-barre-fort); }
   .n-graphe-barre[data-n-choisie] { fill: var(--n-encre); }
   .n-graphe-passu { fill: var(--n-trait); }
@@ -136,7 +136,7 @@
      rester posé). L'appui se voit sur le DISQUE seul (`:active`, plus bas) et s'en va au lâcher. */
   .n-action-ronde, .n-action-ronde:disabled { background: transparent; -webkit-tap-highlight-color: transparent; }
   .n-action-ronde-disque { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord), var(--n-ombre-xs);
-    transition: transform 120ms ease-out, background-color 120ms ease-out; }
+     }
   .n-action-ronde[data-n-plein] .n-action-ronde-disque { background: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
   .n-action-ronde:active .n-action-ronde-disque { transform: scale(.95); }
   @media (hover: hover) and (pointer: fine) { .n-action-ronde:hover .n-action-ronde-disque { background: var(--n-appui); } .n-action-ronde[data-n-plein]:hover .n-action-ronde-disque { background: var(--n-plein); filter: brightness(1.15); } }
@@ -277,7 +277,7 @@
        a la même hauteur en lecture, lue ou pas su — rien ne saute dessous. */
     .n-ccs-pm .n-cc-sous { min-height: 32px; }
   }
-  @media (prefers-reduced-motion: reduce) { .n-graphe-barre, .n-action-ronde-disque { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .n-graphe-barre, .n-action-ronde-disque {  } }
 }
 
 /* (28 nov., boutons-donnees) La valeur du jour choisi, au-dessus de son point (survol, toucher, flèches). */

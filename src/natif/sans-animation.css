@@ -1,0 +1,17 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   PLUS AUCUNE ANIMATION (13 déc. 2026, décision de Julien : « je veux qu'on n'ait plus d'animation »).
+   Récit : docs/passation/2026-12-13-sans-animation.md ; garde : scripts/audit-sans-animation.cjs.
+   Les animations ont été retirées À LA SOURCE (scripts/retirer-animations.cjs). Ceci n'est que le FILET : ce qui
+   viendrait encore (une bibliothèque, une règle oubliée) s'affiche dans son état final, d'un coup. Dans la PREMIÈRE
+   couche (`vrm-v3`, index.html) : un `!important` de la première couche passe devant toutes les autres et devant ce
+   qui est hors couche. Les gestes restent : seul le mouvement part.
+   ══════════════════════════════════════════════════════════════════════════ */
+@layer vrm-v3 {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  html { scroll-behavior: auto !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

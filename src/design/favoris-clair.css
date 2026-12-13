@@ -22,8 +22,8 @@
 .vrm-fc .vrm-fc-rond, .vrm-app-shell .vrm-main .vrm-fc .vrm-fc-rond {
   width: 44px; height: 44px; padding: 0; border-radius: 50% !important; background: var(--fu-carte) !important; color: var(--fu-encre) !important; display: grid; place-items: center; box-shadow: none !important;
 }
-.vrm-fc-rond svg.is-tourne { animation: vrm-fc-tourne .9s linear infinite; }
-@keyframes vrm-fc-tourne { to { transform: rotate(360deg); } }
+.vrm-fc-rond svg.is-tourne {  }
+
 
 /* Une étape */
 .vrm-fc-etape { padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -68,7 +68,7 @@
 .vrm-fc-annonces { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .vrm-fc .vrm-fc-annonce, .vrm-fc-feuille .vrm-fc-annonce, .vrm-app-shell .vrm-main .vrm-fc .vrm-fc-annonce {
   width: 100%; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px; border-radius: 12px !important; background: transparent !important; color: inherit !important; text-align: left; min-width: 0;
-  transition: background-color .15s ease;
+  
 }
 .vrm-fc .vrm-fc-annonce.is-choisie { background: var(--fu-case) !important; }
 @media (hover: hover) { .vrm-fc button.vrm-fc-annonce:hover:not(:disabled) { background: var(--fu-case) !important; } }
@@ -88,7 +88,7 @@
 .vrm-fc-compte .is-geste { color: var(--fu-ambre-txt); }
 .vrm-fc-repli > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font: 600 15px/1.3 var(--vrm-police); color: var(--fu-gris); list-style: none; }
 .vrm-fc-repli > summary::-webkit-details-marker { display: none; }
-.vrm-fc-repli > summary::after { content: '›'; margin-left: 8px; transition: transform .2s ease; }
+.vrm-fc-repli > summary::after { content: '›'; margin-left: 8px;  }
 .vrm-fc-repli[open] > summary::after { transform: rotate(90deg); }
 .vrm-fc-annonce.is-fixe { opacity: .9; }
 
@@ -141,7 +141,7 @@
 .vrm-fc-garde { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--fu-ambre-fond); color: var(--fu-ambre-txt); font: 400 14px/1.4 var(--vrm-police); }
 
 @media (min-width: 900px) { .vrm-fc { max-width: 760px; margin: 0 auto; width: 100%; } .vrm-fc-etape { padding: 20px 22px; } }
-@media (prefers-reduced-motion: reduce) { .vrm-fc-rond svg.is-tourne { animation: none; } .vrm-fc-annonce, .vrm-fc-repli > summary::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-fc-rond svg.is-tourne {  } .vrm-fc-annonce, .vrm-fc-repli > summary::after {  } }
 .vrm-fc-choix-barre.is-second { font-weight: 400; }
 .vrm-fc-compte.is-ambre .is-geste { color: var(--fu-ambre-txt); font-weight: 600; }
 .vrm-fc-marche-ligne { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; min-height: 44px; padding: 0 4px; border-bottom: 1px solid var(--fu-filet); font: 400 14px/1.3 var(--vrm-police); color: var(--fu-gris); }

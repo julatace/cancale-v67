@@ -2,7 +2,7 @@
 .vrm-statut-grille { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
 .vrm-statut-option { display:flex; flex-direction:column; gap:4px; text-align:left; padding:14px 16px; min-height:44px;
   border:1px solid var(--vrm-line,#E5E5EA); border-radius:12px; background:var(--vrm-surface,#fff); color:var(--vrm-ink,#1C1C1E);
-  font-family:inherit; cursor:pointer; transition:border-color .18s ease, transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s ease; }
+  font-family:inherit; cursor:pointer;  }
 /* (5 nov., chantier F, revue 2.27) Le survol seulement là où il existe vraiment (souris) :
    au doigt, iOS le « colle » après un toucher et une carte non choisie restait cerclée de bleu. */
 @media (hover: hover) and (pointer: fine) {
@@ -13,4 +13,4 @@
 .vrm-statut-t { font-size:15px; font-weight:700; }
 .vrm-statut-s { font-size:13px; color:var(--vrm-muted,#636366); }
 .vrm-statut-e { font-size:12px; color:var(--vrm-muted,#636366); line-height:1.45; margin-top:4px; }
-@media (prefers-reduced-motion: reduce) { .vrm-statut-option { transition:none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-statut-option {  } }

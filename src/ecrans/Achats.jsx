@@ -373,11 +373,11 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
   const ajoutRef = useRef(null);
   // (23 nov., robot chaque-bouton) « + Ajouter » (et l'en-tête sans achat) ouvre la saisie ET y descend : formulaire déjà ouvert,
   // le toucher ne changeait rien de visible ; et `ajoutRef` n'était posé sur aucun élément (la descente ne marchait jamais).
-  const ouvrirAjout = () => { const deja = !!form && !editId; setEditId(null); setErreur(''); setForm(BROUILLON0()); setTimeout(() => { try { const r = ajoutRef.current; if (!r) return; r.scrollIntoView({ block: 'start', behavior: 'smooth' }); if (deja) { const c = r.querySelector('input[data-champ=titre]'); if (c) c.focus({ preventScroll: true }); } } catch (_) {} }, 120); };   // déjà ouverte (et en vue) : le doigt va dans le champ du nom
+  const ouvrirAjout = () => { const deja = !!form && !editId; setEditId(null); setErreur(''); setForm(BROUILLON0()); setTimeout(() => { try { const r = ajoutRef.current; if (!r) return; r.scrollIntoView({ block: 'start', behavior: 'auto' }); if (deja) { const c = r.querySelector('input[data-champ=titre]'); if (c) c.focus({ preventScroll: true }); } } catch (_) {} }, 120); };   // déjà ouverte (et en vue) : le doigt va dans le champ du nom
   // (17 nov., nouveau design) Le plein d'Achats « Ajouter un achat » (quand rien n'attend au relais) ouvre CETTE saisie :
   // la section se déplie, le formulaire s'ouvre, on y descend. Le même geste que son bouton ; rien n'est écrit sans « Ajouter ».
   useEffect(() => {
-    const f = () => { if (!ouvert && onBasculer) onBasculer(true); ouvrirAjout(); setTimeout(() => { try { ajoutRef.current && ajoutRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }, 120); };
+    const f = () => { if (!ouvert && onBasculer) onBasculer(true); ouvrirAjout(); setTimeout(() => { try { ajoutRef.current && ajoutRef.current.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {} }, 120); };
     window.addEventListener('vrm:v2-ajouter-achat', f);
     return () => window.removeEventListener('vrm:v2-ajouter-achat', f);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -559,7 +559,7 @@ function AchatsHorsPlateforme({ achats, ouvert, onBasculer, onAjouter, onModifie
             <span data-achats-hors-nom="" style={{ display: 'block', fontSize: 15, fontWeight: 600, whiteSpace: 'normal', overflowWrap: 'anywhere', lineHeight: 1.25 }}>{tr('achats.achatsHorsPlateforme')}</span>
             {sousTitre ? <span data-achats-hors-resume style={{ display: 'block', fontSize: 12, color: C.muted, marginTop: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sousTitre}</span> : null}
           </span>
-          {liste.length > 0 && <span aria-hidden="true" style={{ fontSize: 17, color: C.muted, transform: ouvert ? 'rotate(90deg)' : 'none', transition: 'transform .2s ease', flexShrink: 0, padding: '0 4px' }}>›</span>}
+          {liste.length > 0 && <span aria-hidden="true" style={{ fontSize: 17, color: C.muted, transform: ouvert ? 'rotate(90deg)' : 'none', flexShrink: 0, padding: '0 4px' }}>›</span>}
         </button>
         <Bouton variante="secondaire" data-achat-hors-ajouter onClick={ouvrirAjout} aria-label={tr('achats.ajouterAchatHors')} style={{ flexShrink: 0, minHeight: 44 }}>{tr('journee.ajouter')}</Bouton>
       </div>

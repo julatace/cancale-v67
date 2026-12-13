@@ -63,7 +63,7 @@ html body .vrm-fu-frise > .vrm-fu-seg { position: relative !important; }
   background: var(--d-remplir, rgba(118, 118, 128, .12)) !important; color: var(--fu-encre, #1d1d1f) !important;
   font: 600 14px/1 var(--vrm-police, -apple-system, BlinkMacSystemFont, sans-serif) !important; white-space: nowrap !important;
   border: 0 !important; box-shadow: none !important; filter: none !important; cursor: pointer !important;
-  transition: background-color .15s ease, transform .12s cubic-bezier(.23, 1, .32, 1) !important;
+  
 }
 :root[data-theme="dark"] body .vrm-app-shell .vrm-main .vrm-sale-row .vrm-rangee-bord :is(.vrm-fu-imprimer-ligne, [data-bouton-bord] > button, button[data-bouton-bord]),
 :root[data-theme="dark"] body .vrm-app-shell .vrm-main .vrm-colis-carte[data-bord-card]:not([data-colis-aucun]) .vrm-rangee-bord :is(button, a) {

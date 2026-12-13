@@ -31,7 +31,7 @@
 .vrm-cfg-lien:disabled { opacity: .4; cursor: default; }
 .vrm-cfg-lien:focus-visible, .vrm-cfg-principal:focus-visible, .vrm-cfg-carte:focus-visible { outline: 2px solid var(--cfg-accent); outline-offset: 3px; }
 .vrm-cfg-barre { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 4px; }
-.vrm-cfg-barre > span { display: block; border-radius: 999px; background: var(--cfg-remplir); transition: background-color .4s cubic-bezier(.23,1,.32,1); }
+.vrm-cfg-barre > span { display: block; border-radius: 999px; background: var(--cfg-remplir);  }
 .vrm-cfg-barre > span[data-ici="1"] { background: color-mix(in srgb, var(--cfg-accent) 40%, transparent); }
 .vrm-cfg-barre > span[data-fait="1"] { background: var(--cfg-accent); }
 
@@ -39,9 +39,9 @@
   /* En haut, jamais centré verticalement : une réponse qui fait apparaître une question
      (micro, « je numérote ») ne fait pas sauter les cartes sous le doigt. */
   flex: 1; display: flex; flex-direction: column; justify-content: flex-start;
-  padding: clamp(24px, 9vh, 120px) 0 16px; animation: vrmCfgEntre .32s cubic-bezier(.23,1,.32,1) both;
+  padding: clamp(24px, 9vh, 120px) 0 16px; opacity: 1; transform: none;
 }
-@keyframes vrmCfgEntre { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
 .vrm-cfg-sur { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--cfg-gris); font-variant-numeric: tabular-nums; text-align: center; }
 .vrm-cfg-titre { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.022em; line-height: 1.12; text-align: center; text-wrap: balance; }
 /* Le titre reçoit le focus à chaque étape (lecteur d'écran) : pas d'anneau, ce n'est pas une commande. */
@@ -60,7 +60,7 @@
   font: inherit; color: var(--cfg-encre); background: var(--cfg-carte);
   border: 0; border-radius: 16px;
   box-shadow: inset 0 0 0 1px var(--cfg-filet);
-  transition: box-shadow .2s ease, transform .12s ease;
+  
   -webkit-tap-highlight-color: transparent;
 }
 .vrm-cfg-carte:active:not(:disabled) { transform: scale(.985); }
@@ -86,7 +86,7 @@
   appearance: none; box-sizing: border-box; position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 10px;
   min-height: 92px; padding: 12px 12px 12px 14px; text-align: left; cursor: pointer;
   font: inherit; color: var(--cfg-encre); background: var(--cfg-carte); border: 0; border-radius: 16px;
-  box-shadow: inset 0 0 0 1px var(--cfg-filet); transition: box-shadow .2s ease, transform .12s ease; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--cfg-filet);  -webkit-tap-highlight-color: transparent;
 }
 .vrm-cfg-tuile:active { transform: scale(.98); }
 .vrm-cfg-tuile[data-choisi="1"] { box-shadow: inset 0 0 0 2px var(--cfg-accent); }
@@ -114,7 +114,7 @@
   appearance: none; box-sizing: border-box; position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: start;
   width: 100%; min-height: 150px; padding: 16px 16px 16px 14px; text-align: left; cursor: pointer;
   font: inherit; color: var(--cfg-encre); background: var(--cfg-carte); border: 0; border-radius: 20px;
-  box-shadow: inset 0 0 0 1px var(--cfg-filet); transition: box-shadow .2s ease, transform .12s ease; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--cfg-filet);  -webkit-tap-highlight-color: transparent;
 }
 @media (min-width: 560px) { .vrm-cfg-aff { grid-template-columns: minmax(0, 1fr); justify-items: start; padding: 18px; } }
 .vrm-cfg-aff:active { transform: scale(.985); }
@@ -180,7 +180,7 @@
   .vrm-cfg-titre { font-size: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vrm-cfg-corps { animation: none; }
-  .vrm-cfg-carte, .vrm-cfg-tuile, .vrm-cfg-aff, .vrm-cfg-barre > span { transition: none; }
+  .vrm-cfg-corps {  }
+  .vrm-cfg-carte, .vrm-cfg-tuile, .vrm-cfg-aff, .vrm-cfg-barre > span {  }
 }
 @media (prefers-contrast: more) { .vrm-cfg-carte { box-shadow: inset 0 0 0 1px var(--cfg-encre); } }

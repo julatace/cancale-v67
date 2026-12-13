@@ -149,7 +149,7 @@
   .n-rp-routes.n-rp-sans-point { border: 1px solid var(--n-trait); border-radius: var(--n-r-carte, 12px); background: var(--n-carte); overflow: hidden; }
   .n-rp-routes-tete { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; cursor: pointer; list-style: none; font: var(--n-t-second-fort); color: var(--n-encre); -webkit-tap-highlight-color: transparent; }
   .n-rp-routes-tete::-webkit-details-marker { display: none; }
-  .n-rp-routes-tete::after { content: "›"; margin-left: auto; color: var(--n-encre-3); font-size: 20px; transition: transform .2s ease; }
+  .n-rp-routes-tete::after { content: "›"; margin-left: auto; color: var(--n-encre-3); font-size: 20px;  }
   .n-rp-routes[open] > .n-rp-routes-tete::after { transform: rotate(90deg); }
   .n-rp-routes-n { color: var(--n-encre-2); font-weight: 400; font-variant-numeric: tabular-nums; }
   .n-rp-route { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-top: 1px solid var(--n-trait); min-height: 64px; }
@@ -159,7 +159,7 @@
   .n-rp-sans-point-pourquoi { margin: 0; padding: 0 16px 10px; font: var(--n-t-legende); color: var(--n-encre-2); }
   /* Le titre du colis ne se coupe plus sur une ligne (capture de Julien : « Nike Air Zoom Alphafly NEXT% El|… ») */
   .n-rp-contenu .n-rp-colis-titre { white-space: normal; }
-  @media (prefers-reduced-motion: reduce) { .n-rp-routes-tete::after { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .n-rp-routes-tete::after {  } }
   /* (21 nov., Achats refait) L'intertitre de la liste (« À retirer ») et le scanner à sa droite, sur la ligne des nombres. */
   .n-rp-resume { flex-wrap: wrap; row-gap: 0; }
   .n-rp-titre { margin: 0; flex: 1 1 auto; min-width: 0; font: var(--n-t-section); color: var(--n-encre); }
@@ -421,8 +421,8 @@
   @media (min-width: 1024px) { .n-rp-tuiles { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 10px; } }
   .n-rp-tuile { box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; min-width: 0; aspect-ratio: 1 / 1; min-height: 156px; padding: 12px 12px 11px;
     border-radius: 24px; background: var(--n-ile-fond, var(--n-carte)); box-shadow: var(--n-ile-filet, inset 0 0 0 1px var(--n-trait)), var(--n-ile-ombre, none);
-    color: var(--n-encre); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .45s var(--n-ressort, ease); }
-  .n-rp-tuile:active { transform: scale(.97); transition-duration: .12s; }
+    color: var(--n-encre); cursor: pointer; -webkit-tap-highlight-color: transparent;  }
+  .n-rp-tuile:active { transform: scale(.97);  }
   .n-rp-tuile:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-rp-tuile-tete { display: flex; align-items: center; gap: 7px; min-width: 0; }
   .n-rp-tuile-logo { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; overflow: hidden; color: var(--n-encre-2); }
@@ -448,7 +448,7 @@
   /* Le détail : la carte entière dans la feuille, sans marge de page. */
   .n-rp-detail { margin: 0; }
   .n-rp-detail .n-rp-carte { border: 0; box-shadow: none; background: transparent; border-radius: 0; }
-  @media (prefers-reduced-motion: reduce) { .n-rp-tuile, .n-rp-tuile:active { transition: none; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .n-rp-tuile, .n-rp-tuile:active {  transform: none; } }
 }
 
 /* (3 déc. soir, Julien choisit B) LES BANDES : groupes transporteur → point (nom seul, l'adresse et les horaires se déplient au
@@ -467,9 +467,9 @@
   .n-rp-bd-point.is-seul { cursor: default; }
   .n-rp-bd-point:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 12px; }
   .n-rp-bd-point-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-rp-bd-chevron { flex: none; color: var(--n-encre-2); transition: transform .45s var(--n-ressort, ease); }
+  .n-rp-bd-chevron { flex: none; color: var(--n-encre-2);  }
   .n-rp-bd-point[aria-expanded="true"] .n-rp-bd-chevron { transform: rotate(90deg); }
-  .n-rp-bd-plus { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s var(--n-ressort, ease), opacity .25s ease; }
+  .n-rp-bd-plus { display: grid; grid-template-rows: 0fr; opacity: 0;  }
   .n-rp-bd-plus.is-ouvert { grid-template-rows: 1fr; opacity: 1; }
   .n-rp-bd-plus-in { min-height: 0; overflow: hidden; }
   .n-rp-bd-ile { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; padding: 6px 6px 6px 16px; border-radius: 28px;
@@ -484,9 +484,9 @@
   .n-rp-bd { position: relative; min-width: 0; }
   .n-rp-bd-corps { box-sizing: border-box; display: grid; grid-template-columns: 48px minmax(0, 1fr) 92px; align-items: center; gap: 10px; min-height: 72px; padding: 10px 14px 10px 12px;
     border-radius: 24px; background: var(--n-ile-fond, var(--n-carte)); box-shadow: var(--n-ile-filet, inset 0 0 0 1px var(--n-trait)), var(--n-ile-ombre, none);
-    color: var(--n-encre); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .45s var(--n-ressort, ease); }
+    color: var(--n-encre); cursor: pointer; -webkit-tap-highlight-color: transparent;  }
   .n-rp-bd.avec-qr .n-rp-bd-corps { grid-template-columns: 48px minmax(0, 1fr) 42px 92px; }
-  .n-rp-bd-corps:active { transform: scale(.98); transition-duration: .12s; }
+  .n-rp-bd-corps:active { transform: scale(.98);  }
   .n-rp-bd-corps:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-rp-bd-photo { position: relative; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; overflow: hidden; background: var(--n-carte-2); color: var(--n-encre-2); }
   .n-rp-bd-photo > img { width: 100%; height: 100%; object-fit: cover; }
@@ -521,7 +521,7 @@
   @media (min-width: 1024px) {
     .n-rp-bd-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 8px; }
   }
-  @media (prefers-reduced-motion: reduce) { .n-rp-bd-plus, .n-rp-bd-chevron, .n-rp-bd-corps, .n-rp-bd-corps:active { transition: none; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .n-rp-bd-plus, .n-rp-bd-chevron, .n-rp-bd-corps, .n-rp-bd-corps:active {  transform: none; } }
 }
 
 @layer vrm-natif {

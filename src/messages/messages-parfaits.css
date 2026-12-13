@@ -137,8 +137,8 @@
 .vrm-mb-etat-raison { flex-basis: 100%; font-weight: 400; line-height: 17px; color: var(--mb-gris, #A3AAB3); text-wrap: pretty; }
 .vrm-mb-etat[data-mb-ton="ok"] { color: var(--mb-vert, #5BD68F); }
 .vrm-mb-etat[data-mb-ton="echec"], .vrm-mb-etat[data-mb-ton="doute"] { color: var(--mb-encre, #F3F4F6); }
-.vrm-mb-etat[data-mb-ton="file"] .n-glyphe { animation: vrm-mb-respire 1.6s ease-in-out infinite; }
-@keyframes vrm-mb-respire { 50% { opacity: .35; } }
+.vrm-mb-etat[data-mb-ton="file"] .n-glyphe {  }
+
 /* un état de GESTE (offre acceptée, refusée, contre-offre) : une pastille posée, pas une phrase grise */
 .vrm-mb-etat[data-mb-forme="geste"] { display: flex; justify-content: center; margin: 4px 0 0; padding: 10px 14px; border-radius: 14px; background: var(--mb-carte-2, #383E45);
   color: var(--mb-encre, #F3F4F6); font-size: 14px; line-height: 18px; text-align: center; }
@@ -152,12 +152,12 @@
 
 /* ── les envois de cette visite : SA bulle, à droite, au-dessus du champ, avec son état ── */
 .vrm-mb-envois { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 2px 0 6px; }
-.vrm-mb-envoi { display: flex; flex-direction: column; align-items: flex-end; max-width: min(82%, 480px); animation: vrm-mb-entre 180ms cubic-bezier(.32,.72,0,1) both; }
+.vrm-mb-envoi { display: flex; flex-direction: column; align-items: flex-end; max-width: min(82%, 480px); opacity: 1; transform: none; }
 .vrm-mb-envoi-b { box-sizing: border-box; max-width: 100%; padding: 9px 14px; border-radius: 20px 20px 6px 20px; background: var(--mb-moi, #F3F4F6); color: var(--mb-sur-moi, #22262B);
   font: 400 16px/22px var(--vrm-police, system-ui); white-space: pre-wrap; overflow-wrap: anywhere; }
 .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b { opacity: .72; }
 .vrm-mb-envoi[data-mb-ton="echec"] .vrm-mb-envoi-b { background: transparent; color: var(--mb-encre, #F3F4F6); box-shadow: inset 0 0 0 1.5px var(--mb-gris, #A3AAB3); }
-@keyframes vrm-mb-entre { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+
 
 /* ── la carte d'offre : le montant en grand, l'ancien prix barré, l'acheteur, puis les trois gestes ── */
 :root:root body .vrm-chat-panel .vrm-mp-offre { background: var(--mb-carte) !important; color: var(--mb-encre) !important; box-shadow: var(--mb-ombre) !important; border-radius: 22px !important; padding: 16px !important; }
@@ -181,7 +181,7 @@
 :root:root body .vrm-chat-panel .vrm-mp-rr { background: var(--mb-carte) !important; color: var(--mb-encre) !important; }
 :root:root body .vrm-chat-panel .vrm-mp-compose-ro-l { background: var(--mb-carte) !important; color: var(--mb-gris) !important; }
 
-@media (prefers-reduced-motion: reduce) { .vrm-mb-envoi { animation: none; } .vrm-mb-etat[data-mb-ton="file"] .n-glyphe { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-mb-envoi {  } .vrm-mb-etat[data-mb-ton="file"] .n-glyphe {  } }
 
 /* Les couches d'avant peignent SA bulle par variables (et en couche, où leur `!important` gagne) : les variables sont posées
    sur la bulle elle-même, pour que toutes ces couches peignent la bulle claire (encre graphite), jamais l'ancien vert. */
@@ -294,7 +294,7 @@
 
   /* ── la bulle « En file » : opaque et lisible, une onde lente qui dit « ça part » ── */
   :root:root body .vrm-chat-panel .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b { opacity: 1 !important; background-color: var(--mb-carte-2) !important; color: var(--mb-encre) !important;
-    background-image: linear-gradient(100deg, transparent 35%, var(--mb-filet) 50%, transparent 65%) !important; background-size: 250% 100% !important; animation: vrm-mb-onde 1.6s ease-in-out infinite !important; }
+    background-image: linear-gradient(100deg, transparent 35%, var(--mb-filet) 50%, transparent 65%) !important; background-size: 250% 100% !important;  }
   :root:root body .vrm-chat-panel button.vrm-mb-reessayer { height: 44px !important; min-height: 44px !important; }
 
   /* ── la liste des conversations : avatar · nom (N°) · heure / aperçu du dernier message · l'offre en texte calme ── */
@@ -309,7 +309,7 @@
   :root:root body [data-fils-tous] button[data-fil] .vg-fil-badge-offre { flex: none !important; font: 600 13px/19px var(--vrm-police, system-ui) !important; color: var(--n-encre, #F3F4F6) !important;
     font-variant-numeric: tabular-nums !important; white-space: nowrap !important; background: none !important; padding: 0 !important; border: 0 !important; }
 }
-@keyframes vrm-mb-onde { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+
 @media (prefers-reduced-motion: reduce) {
-  @layer n-anciens { :root:root body .vrm-chat-panel .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b { animation: none !important; } }
+  @layer n-anciens { :root:root body .vrm-chat-panel .vrm-mb-envoi[data-mb-ton="file"] .vrm-mb-envoi-b {  } }
 }

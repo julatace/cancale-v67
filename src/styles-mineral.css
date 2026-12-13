@@ -185,7 +185,7 @@
 /* Poste de travail, 14 octobre : repères stables et surfaces plus légères. */
 .vrm-market-heading h1, .vrm-finance-page h2 { letter-spacing:-.045em; }
 .vrm-ann-overview > a { background:var(--vrm-surface); }
-.vrm-ann-overview > a img { transition:transform .2s ease; }
+.vrm-ann-overview > a img {  }
 .vrm-ann-actions { background:transparent; border-top:1px solid var(--vrm-line); }
 .vrm-ann-actions > summary { font-weight:400; }
 .vrm-sale-price .vrm-display, .vrm-ann-price-line { font-variant-numeric:tabular-nums; }
@@ -207,7 +207,7 @@
  .vrm-finance-metric.is-primary .vrm-display { font-size:34px !important; }
 }
 @media(prefers-reduced-motion:reduce) {
- .vrm-ann-overview > a img { transition:none; }
+ .vrm-ann-overview > a img {  }
 }
 
 /* Les outils quotidiens restent courts et explicites. */
@@ -669,10 +669,10 @@
   font-size:13px; font-weight:400; color:var(--vrm-muted); list-style:none;
 }
 .vrm-ventes-liste .vrm-sale-details > summary::-webkit-details-marker { display:none; }
-.vrm-ventes-liste .vrm-sale-details > summary::after { content:'›'; font-size:17px; line-height:1; transition:transform .15s; }
+.vrm-ventes-liste .vrm-sale-details > summary::after { content:'›'; font-size:17px; line-height:1;  }
 .vrm-ventes-liste .vrm-sale-details[open] > summary::after { transform:rotate(90deg); }
 .vrm-ventes-liste .vrm-sale-details[open] { padding:8px 0 2px; border-top:1px solid var(--vrm-line); width:100%; }
-@media(prefers-reduced-motion:reduce) { .vrm-ventes-liste .vrm-sale-details > summary::after { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .vrm-ventes-liste .vrm-sale-details > summary::after {  } }
 
 /* Ventes — téléphone : une ligne de liste */
 @media(max-width:767px) {
@@ -740,9 +740,9 @@
 }
 
 /* Finitions communes : aucune modification des grilles ou des logos. */
-.vrm-input { transition:border-color .14s ease,box-shadow .14s ease; }
+.vrm-input {  }
 .vrm-input:focus-visible { outline:2px solid var(--vrm-focus,#16181D); outline-offset:2px; }
-@media(prefers-reduced-motion:reduce) { .vrm-input { transition:none; } }
+@media(prefers-reduced-motion:reduce) { .vrm-input {  } }
 
 /* Mobile : contenu à 80 %, navigation indépendante à sa taille native.
    Le zoom ne touche ni le viewport ni la barre : ses cibles restent à 44 px.
@@ -826,7 +826,7 @@
 .vrm-shared-sale .vrm-sale-price { min-width:0; }
 .vrm-shared-sale .vrm-sale-price .vrm-display { overflow-wrap:anywhere; white-space:normal; }
 .vrm-skeleton { contain:layout; }
-@media(prefers-reduced-motion:reduce) { .vrm-skeleton * { animation:none !important; } }
+@media(prefers-reduced-motion:reduce) { .vrm-skeleton * {  } }
 @media(max-width:767px) {
   .vrm-chat-shortcuts button { min-height:44px; }
   .vrm-msg-article { font-size:12px; }
@@ -927,7 +927,7 @@
 
 /* (5 nov., revue 2.15-2.16) Achats : la barre des étapes et « … » (Fournisseurs · Délai · Lots) sur une ligne. */
 .vrm-achats-barre { display:flex; align-items:center; gap:8px; margin:0 0 16px; }
-.vrm-achats-plus { flex:0 0 44px; width:44px; height:44px; display:grid; place-items:center; border:0; border-radius:var(--r-pilule, 999px); background:var(--fu-remplir, rgba(118,118,128,.12)); color:inherit; cursor:pointer; transition:transform 160ms cubic-bezier(.23,1,.32,1); }
+.vrm-achats-plus { flex:0 0 44px; width:44px; height:44px; display:grid; place-items:center; border:0; border-radius:var(--r-pilule, 999px); background:var(--fu-remplir, rgba(118,118,128,.12)); color:inherit; cursor:pointer;  }
 .vrm-achats-plus:active { transform:scale(.97); }
 .vrm-achats-plus[aria-expanded="true"] { background:var(--fu-remplir-fort, rgba(118,118,128,.2)); }
 .vrm-achats-outils { margin:0 0 12px; }

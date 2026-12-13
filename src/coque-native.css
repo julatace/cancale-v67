@@ -43,7 +43,7 @@ button.n-arg-comptes { all: revert-layer; }
   background: revert-layer; color: revert-layer; font: revert-layer; letter-spacing: revert-layer; text-transform: revert-layer;
   text-decoration: revert-layer; text-align: revert-layer; border: revert-layer; border-radius: revert-layer; box-shadow: revert-layer;
   padding: revert-layer; min-height: revert-layer; min-width: revert-layer; height: revert-layer; filter: revert-layer; opacity: revert-layer;
-  gap: revert-layer; align-items: revert-layer; justify-content: revert-layer; cursor: revert-layer; transition: revert-layer;
+  gap: revert-layer; align-items: revert-layer; justify-content: revert-layer; cursor: revert-layer; 
   -webkit-tap-highlight-color: revert-layer; white-space: revert-layer;
 }
 :is(#vrm-contenu, html) .n-bouton-icone-seule { width: revert-layer; display: revert-layer; }

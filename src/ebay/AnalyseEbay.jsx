@@ -313,7 +313,7 @@ export function AnalyseEbay({ compte, headers, confirm, domaine, numDe, ficheDe,
   const [ouvrir, setOuvrir] = useState(null);
   const manquantsDe = useCallback((id) => (manquants && manquants.has(id) ? manquants.get(id) : null), [manquants]);
   const scope = [ent, niv, niv && niv.niveau].some((x) => raisonDe(x) === 'scope' && x && (x.ok === false || x.ko));
-  const allerAspects = useCallback((id) => { setOuvrir(id); const el = typeof document !== 'undefined' && document.querySelector('[data-eban="visible"]'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, []);
+  const allerAspects = useCallback((id) => { setOuvrir(id); const el = typeof document !== 'undefined' && document.querySelector('[data-eban="visible"]'); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'auto', block: 'start' }); }, []);
   return (
     <div className="eban-tout" data-eban-tout="">
       {scope ? <div className="ebt" style={{ paddingBottom: 0 }}><div className="ebt-carte ebt-large" data-eban-reconnecte="">

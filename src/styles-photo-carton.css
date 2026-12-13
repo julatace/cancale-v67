@@ -42,7 +42,7 @@
 .vrm-ppc-prendre:disabled { cursor: default; color: var(--n-encre-3, #71717A); }
 .vrm-ppc-prendre:focus-visible, .vrm-ppc-img:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
 @media (hover: hover) { .vrm-ppc-prendre:not(:disabled):hover { background: var(--n-carte-2, #F4F4F5); } }
-.vrm-ppc-prendre:not(:disabled):active, .vrm-ppc-img:active { transform: scale(.98); transition: transform 90ms; }
+.vrm-ppc-prendre:not(:disabled):active, .vrm-ppc-img:active { transform: scale(.98);  }
 .vrm-ppc-legende { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; min-width: 0; }
 .vrm-ppc-date { font-size: 12px; color: var(--n-encre-3, #71717A); font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vrm-ppc .vrm-ppc-retirer { flex: 0 0 auto; min-height: 44px !important; height: 44px; min-width: 44px; padding: 0 4px; border: 0; background: transparent; color: var(--n-encre-3, #71717A); font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }

@@ -572,7 +572,7 @@ function AuthScreen() {
 .vrm-cx-boite{width:100%;max-width:400px;margin-top:-44px;position:relative}
 .vrm-cx-form{background:${C.card};border:0;border-radius:20px;padding:22px 20px;box-shadow:none}
 .vrm-cx-form input:focus{border-color:${C.accent}!important;box-shadow:0 0 0 3px ${C.accent}26}
-.vrm-cx-form button[type=submit]{min-height:50px;border-radius:999px!important;transition:transform 140ms cubic-bezier(0.23,1,0.32,1),opacity 140ms ease}
+.vrm-cx-form button[type=submit]{min-height:50px;border-radius:999px!important;}
 .vrm-cx-form button[type=submit]:active{transform:scale(.98)}
 .vrm-cx-liens button{min-height:44px}
 .vrm-cx-exemple{margin:14px 0 0;text-align:center}
@@ -618,34 +618,34 @@ function AuthScreen() {
    Rien si « réduire les animations ». */
 .vrm-cx-aurore{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .vrm-cx-aurore i{position:absolute;border-radius:50%;filter:blur(50px);will-change:transform}
-.vrm-cx-aurore i:nth-child(1){width:62%;aspect-ratio:1;left:-18%;top:-22%;background:#16181D;opacity:.32;animation:vrmCxDerive1 19s ease-in-out infinite alternate}
-.vrm-cx-aurore i:nth-child(2){width:48%;aspect-ratio:1;right:-14%;top:18%;background:#6E6E73;opacity:.26;animation:vrmCxDerive2 23s ease-in-out infinite alternate}
-.vrm-cx-aurore i:nth-child(3){width:56%;aspect-ratio:1;left:22%;bottom:-30%;background:#2C2C2E;opacity:.6;animation:vrmCxDerive3 27s ease-in-out infinite alternate}
-@keyframes vrmCxDerive1{to{transform:translate3d(18%,14%,0) scale(1.12)}}
-@keyframes vrmCxDerive2{to{transform:translate3d(-22%,10%,0) scale(.9)}}
-@keyframes vrmCxDerive3{to{transform:translate3d(-12%,-18%,0) scale(1.15)}}
+.vrm-cx-aurore i:nth-child(1){width:62%;aspect-ratio:1;left:-18%;top:-22%;background:#16181D;opacity:.32;}
+.vrm-cx-aurore i:nth-child(2){width:48%;aspect-ratio:1;right:-14%;top:18%;background:#6E6E73;opacity:.26;}
+.vrm-cx-aurore i:nth-child(3){width:56%;aspect-ratio:1;left:22%;bottom:-30%;background:#2C2C2E;opacity:.6;}
+
+
+
 .vrm-cx-etiquettes{display:none}
-.vrm-cx-titre,.vrm-cx-titre span,.vrm-cx-points li,.vrm-cx-boite{animation:vrmCxEntre .62s cubic-bezier(.23,1,.32,1) both}
-.vrm-cx-titre span{animation-delay:.09s}
-.vrm-cx-points li:nth-child(1){animation-delay:.18s}
-.vrm-cx-points li:nth-child(2){animation-delay:.26s}
-.vrm-cx-points li:nth-child(3){animation-delay:.34s}
-.vrm-cx-boite{animation-name:vrmCxMonte;animation-delay:.12s}
-@keyframes vrmCxEntre{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
-@keyframes vrmCxMonte{from{opacity:0;transform:translate3d(0,18px,0) scale(.98)}to{opacity:1;transform:none}}
+.vrm-cx-titre,.vrm-cx-titre span,.vrm-cx-points li,.vrm-cx-boite{opacity:1;transform:none}
+.vrm-cx-titre span{}
+.vrm-cx-points li:nth-child(1){}
+.vrm-cx-points li:nth-child(2){}
+.vrm-cx-points li:nth-child(3){}
+.vrm-cx-boite{}
+
+
 @media (min-width:1200px){
  .vrm-cx-etiquettes{display:block;position:absolute;inset:0;pointer-events:none}
- .vrm-cx-etiquettes span{position:absolute;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;font-size:13px;font-weight:600;color:#F5F5F7;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:vrmCxFlotte 7s ease-in-out infinite alternate,vrmCxEntre .7s cubic-bezier(.23,1,.32,1) both}
+ .vrm-cx-etiquettes span{position:absolute;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;font-size:13px;font-weight:600;color:#F5F5F7;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transform:translate3d(0,-12px,0);opacity:1;transform:none}
  .vrm-cx-etiquettes span:before{content:"";width:7px;height:7px;border-radius:50%;background:#F5F5F7;box-shadow:0 0 0 4px rgba(245,245,247,.14)}
- .vrm-cx-etiquettes span:nth-child(1){right:8%;top:13%;animation-delay:0s,.45s}
- .vrm-cx-etiquettes span:nth-child(2){right:36%;top:17%;animation-duration:8.5s,.7s;animation-delay:-2s,.55s}
- .vrm-cx-etiquettes span:nth-child(3){right:8%;bottom:22%;animation-duration:9s,.7s;animation-delay:-4s,.65s}
- .vrm-cx-etiquettes span:nth-child(4){right:32%;bottom:12%;animation-duration:7.8s,.7s;animation-delay:-1s,.75s}
+ .vrm-cx-etiquettes span:nth-child(1){right:8%;top:13%;}
+ .vrm-cx-etiquettes span:nth-child(2){right:36%;top:17%;}
+ .vrm-cx-etiquettes span:nth-child(3){right:8%;bottom:22%;}
+ .vrm-cx-etiquettes span:nth-child(4){right:32%;bottom:12%;}
 }
-@keyframes vrmCxFlotte{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-12px,0)}}
+
 @media (prefers-reduced-motion:reduce){
- .vrm-cx-form button[type=submit]{transition:none}
- .vrm-cx-aurore i,.vrm-cx-etiquettes span,.vrm-cx-titre,.vrm-cx-titre span,.vrm-cx-points li,.vrm-cx-boite{animation:none}
+ .vrm-cx-form button[type=submit]{}
+ .vrm-cx-aurore i,.vrm-cx-etiquettes span,.vrm-cx-titre,.vrm-cx-titre span,.vrm-cx-points li,.vrm-cx-boite{}
 }
 `}</style>
       <aside className="vrm-cx-marque">

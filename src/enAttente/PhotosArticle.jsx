@@ -90,7 +90,7 @@ export default function PhotosArticle({ M, f, onPremiere = null }) {
   const annuler = () => { const x = refRetrait.current; if (!x) return; clearTimeout(x.minuteur); refRetrait.current = null; setRetrait(null); setDit(null); };
   const bande = () => { const g = refFichier.current && refFichier.current.closest('[data-eap]'); return g && g.querySelector('[data-eap-bande]'); };
   // La couverture choisie passe en 1re : la bande revient au début, il la voit.
-  const couverture = (id) => { ecrireRetrait(); const b = bande(); if (b) { try { b.scrollTo({ left: 0, behavior: 'smooth' }); } catch (_) { b.scrollLeft = 0; } } operer({ type: 'couverture', id }, (l) => { const i = l.findIndex((q) => idPhoto(q) === id); if (i <= 0) return l; const c = l.slice(); const [x] = c.splice(i, 1); c.unshift(x); return c; }); };
+  const couverture = (id) => { ecrireRetrait(); const b = bande(); if (b) { try { b.scrollTo({ left: 0, behavior: 'auto' }); } catch (_) { b.scrollLeft = 0; } } operer({ type: 'couverture', id }, (l) => { const i = l.findIndex((q) => idPhoto(q) === id); if (i <= 0) return l; const c = l.slice(); const [x] = c.splice(i, 1); c.unshift(x); return c; }); };
   const deplacer = (de, vers) => {
     const vue = visibles(); if (!vue[de] || !vue[vers]) return;
     const enAttente = refRetrait.current ? refRetrait.current.id : '';

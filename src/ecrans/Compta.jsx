@@ -3085,7 +3085,7 @@ const amenerCompta = (trouver) => {
   const ecoute = ['wheel', 'touchstart', 'keydown'];
   ecoute.forEach((t) => { try { window.addEventListener(t, stop, { passive: true, once: true }); } catch (_) {} });
   const lacher = () => ecoute.forEach((t) => { try { window.removeEventListener(t, stop); } catch (_) {} });
-  try { const d = trouver(); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+  try { const d = trouver(); if (d) d.scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (_) {}
   [250, 700, 1600, 3000].forEach((ms, i, l) => setTimeout(() => {
     try {
       if (!fini) {
@@ -3393,7 +3393,7 @@ function MicroEntreprise({ taux, poserTaux, officiel, vlTaux, acreTaux, activite
           </div>
           {/* (14 nov., lot argent-choix) Le montant, la case et leur source vivent dans « Ta déclaration de
               revenus », en tête de Déclarer : ici, un renvoi (§7 : un nombre s'écrit une fois sur un écran). */}
-          <button type="button" className="vrm-lien-action" data-micro-impots-voir="" onClick={() => { try { document.getElementById('compta-revenus').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} }}
+          <button type="button" className="vrm-lien-action" data-micro-impots-voir="" onClick={() => { try { document.getElementById('compta-revenus').scrollIntoView({ behavior: 'auto', block: 'start' }); } catch (_) {} }}
             style={{ marginTop: 6, border: 'none', background: 'transparent', color: C.accentTexte, fontFamily: 'inherit', fontSize: 13, fontWeight: 600, padding: 0, minHeight: 44, cursor: 'pointer', textAlign: 'left' }}>{tr('ac.dr.voir')}</button>
           <div style={{ fontSize: 13, color: C.muted, marginTop: 6, lineHeight: 1.5 }}>
             {dr.liberatoire === 'oui' ? <>{tr('compta.impotDejaPaye')}</>
@@ -5021,7 +5021,7 @@ function BilanMoisCarte({ liveStats, compta }) {
     setEnvoi(false);
   };
   // (15 nov., lot argent-plus) « Pour ton comptable » : l'export complet (zip), ouvert sur CE mois.
-  const ouvrirComptable = (m) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(m); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} setTimeout(() => { const el = document.querySelector('[data-export-comptable]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); };
+  const ouvrirComptable = (m) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(m); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} setTimeout(() => { const el = document.querySelector('[data-export-comptable]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'auto' }); }, 60); };
   return (
     <div className="vrm-bilan-mois" data-bilan-mois={ym} data-bilan-en-cours={enCours ? '1' : '0'} data-cible={attrCible(['bilanmois', ym])}>
       <div className="vrm-bilan-tete">
@@ -5030,7 +5030,7 @@ function BilanMoisCarte({ liveStats, compta }) {
       </div>
       {D.lignes.map((l) => (
         <div key={l.cle} className="vrm-bilan-ligne" data-bilan-ligne={l.cle} data-valeur={l.valeur == null ? '' : String(l.valeur)} data-au-moins={l.auMoins ? '1' : undefined} data-bilan-etat={l.etat || undefined}>
-          <span><b>{l.nom}</b>{l.note ? <small>{l.note}</small> : null}{l.geste === 'regime' ? <button type="button" className="vrm-lien-action vrm-bilan-regime" data-bilan-regime="" onClick={() => { const el = document.getElementById('compta-avance'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }}>{tr('argentPlus.bilan.choisirRegime')}</button> : null}</span>
+          <span><b>{l.nom}</b>{l.note ? <small>{l.note}</small> : null}{l.geste === 'regime' ? <button type="button" className="vrm-lien-action vrm-bilan-regime" data-bilan-regime="" onClick={() => { const el = document.getElementById('compta-avance'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'auto' }); }}>{tr('argentPlus.bilan.choisirRegime')}</button> : null}</span>
           <span className="vrm-bilan-val" data-vide={l.valeur == null ? '1' : undefined}>{texteBilan(l, fmt)}</span>
         </div>
       ))}

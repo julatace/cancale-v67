@@ -185,7 +185,7 @@ html body .vrm-eg-corps > .vrm-b { align-self: stretch; }
 .vrm-tournee-groupe > .vrm-fu-groupe-transp { margin: 0 !important; }
 .vrm-tournee-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 12px; background: var(--vrm-surface, #FFFFFF);
   box-shadow: inset 0 0 0 1px var(--vrm-line, #E5E5EA); overflow: hidden; }
-.vrm-tournee-colis { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; min-height: 60px; box-sizing: border-box; transition: background-color .2s ease; }
+.vrm-tournee-colis { display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; min-height: 60px; box-sizing: border-box;  }
 .vrm-tournee-colis + .vrm-tournee-colis { box-shadow: inset 0 1px 0 var(--vrm-line, #E5E5EA); }
 .vrm-tournee-colis.is-attente { background: var(--vrm-card2, #F2F2F7); }
 .vrm-tournee-photo { flex: none; width: 44px; height: 44px; border-radius: 12px; overflow: hidden; display: block; position: relative; }
@@ -194,7 +194,7 @@ html body .vrm-eg-corps > .vrm-b { align-self: stretch; }
 .vrm-tournee-titre { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--vrm-ink, #1D1D1F); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-tournee-sous { font-size: 12px; line-height: 1.35; color: var(--vrm-muted, #6E6E73); }
 html body .vrm-tournee-colis > .vrm-b { flex: none; margin: 0; }
-@media (prefers-reduced-motion: reduce) { .vrm-tournee-colis { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-tournee-colis {  } }
 /* Les boutons de « En grand » et de la tournée gardent leurs 44 px (une règle générale des feuilles les tassait à 30). */
 html body .vrm-fs.vrm-eg .vrm-b, html body .vrm-tournee .vrm-b { min-height: 44px !important; }
 /* L'état vide de « À envoyer » : un titre, une phrase, et l'onglet voisin quand il a du contenu. */
@@ -248,9 +248,9 @@ html body .vrm-main .vrm-colis-titre .vrm-num, html body .vrm-tournee .vrm-num, 
 /* (9 nov., retraits frais) Le voile de MapLibre (« Deux doigts pour déplacer la carte ») s'affichait EN
    TRAVERS de la carte à chaque défilement d'un doigt : éteint. L'indice bref de FondRelais le remplace
    (en haut à gauche, il s'efface seul ; il ne prend aucun toucher). */
-:root:root body .vrm-relais-indice { position: absolute; left: 8px; top: 8px; z-index: 3; max-width: calc(100% - 16px); padding: 4px 10px; border-radius: 12px; font: 400 12px/18px var(--vrm-police, system-ui); color: #1d1d1f; background: rgba(255,255,255,.88); box-shadow: 0 1px 3px rgba(0,0,0,.15); pointer-events: none; animation: vrm-indice-part 2.5s ease forwards; }
-@keyframes vrm-indice-part { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { :root:root body .vrm-relais-indice { animation: none; } }
+:root:root body .vrm-relais-indice { position: absolute; left: 8px; top: 8px; z-index: 3; max-width: calc(100% - 16px); padding: 4px 10px; border-radius: 12px; font: 400 12px/18px var(--vrm-police, system-ui); color: #1d1d1f; background: rgba(255,255,255,.88); box-shadow: 0 1px 3px rgba(0,0,0,.15); pointer-events: none; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) { :root:root body .vrm-relais-indice {  } }
 
 /* (10 nov., retraits irréprochables) D'où vient chaque information d'un colis à retirer : des marques
    discrètes (texte gris, petit), l'heure de la dernière vérification ; le code « sûr » (deux voix

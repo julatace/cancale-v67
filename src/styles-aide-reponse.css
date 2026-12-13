@@ -13,7 +13,7 @@
   min-height: 44px; max-width: min(78vw, 360px); padding: 0 14px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font: 600 15px/1 var(--vrm-police, -apple-system, system-ui, sans-serif); color: var(--d-encre, #1D1D1F); -webkit-tap-highlight-color: transparent;
 }
-.vrm-aide-puce::before { content: ''; position: absolute; inset: 4px 0; z-index: -1; border-radius: var(--d-r-pilule, 999px); background: var(--d-carte, #fff); box-shadow: inset 0 0 0 .5px var(--d-filet-fort, rgba(60,60,67,.29)); transition: transform var(--d-m-court, 150ms) var(--d-sortie, ease); }
+.vrm-aide-puce::before { content: ''; position: absolute; inset: 4px 0; z-index: -1; border-radius: var(--d-r-pilule, 999px); background: var(--d-carte, #fff); box-shadow: inset 0 0 0 .5px var(--d-filet-fort, rgba(60,60,67,.29));  }
 .vrm-aide-puce.is-proposee { color: var(--d-accent-texte, #16181D); }
 .vrm-aide-puce.is-proposee::before { background: color-mix(in srgb, var(--d-accent, #16181D) 10%, var(--d-carte, #fff)); box-shadow: none; }
 .vrm-aide-puce.is-manque { color: var(--d-accent-texte, #16181D); font-weight: 500; }

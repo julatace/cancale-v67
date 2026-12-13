@@ -8,7 +8,7 @@
   width: 44px; height: 44px; min-height: 44px; min-width: 44px; padding: 11px; margin: -12px -8px -12px -4px;
   border: 0; border-radius: 20px; background: none; box-shadow: none;
   color: var(--vrm-muted, #6E6E73); line-height: 0; cursor: pointer;
-  -webkit-tap-highlight-color: transparent; transition: color 120ms ease-out, background-color 120ms ease-out;
+  -webkit-tap-highlight-color: transparent; 
 }
 :root body .vrm-aide-bouton svg { display: block; }
 :root body .vrm-aide-bouton:active { background: var(--vrm-card2, #F2F2F7); transform: none; }
@@ -30,18 +30,18 @@
   min-height: 48px; padding: 12px 14px 12px 16px; box-sizing: border-box;
   font-size: 17px; line-height: 1.3; font-weight: 600; color: var(--vrm-ink, #1D1D1F);
   letter-spacing: -.01em; cursor: pointer; list-style: none; text-decoration: none;
-  -webkit-tap-highlight-color: transparent; transition: background-color 120ms ease-out;
+  -webkit-tap-highlight-color: transparent; 
 }
 .vrm-aide-q > summary::-webkit-details-marker { display: none; }
 .vrm-aide-q > summary:active, .vrm-aide-liens a:active { background: var(--vrm-card2, #F2F2F7); }
 .vrm-aide-q > summary:focus-visible, .vrm-aide-liens a:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: -2px; }
 .vrm-aide-liens a { font-weight: 400; color: var(--vrm-accent-texte, var(--vrm-accent, #16181D)); }
-.vrm-aide-chevron { flex: 0 0 auto; color: var(--vrm-muted, #6E6E73); opacity: .6; transition: transform 200ms cubic-bezier(.2,.8,.2,1); }
+.vrm-aide-chevron { flex: 0 0 auto; color: var(--vrm-muted, #6E6E73); opacity: .6;  }
 .vrm-aide-q[open] > summary .vrm-aide-chevron { transform: rotate(90deg); }
 .vrm-aide-q > p { margin: -4px 0 0; padding: 0 16px 14px; font-size: 15px; line-height: 1.45; color: var(--vrm-muted, #6E6E73); text-wrap: pretty; }
 .vrm-aide-signaler { margin: 24px 0 4px; text-align: center; }
 .vrm-aide-signaler p { margin: 0 0 10px; font-size: 13px; color: var(--vrm-muted, #6E6E73); }
-@media (prefers-reduced-motion: reduce) { .vrm-aide-chevron { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-aide-chevron {  } }
 
 /* ── (10 nov., lot J) Les gestes de l'écran, en tête : pastilles numérotées ── */
 .vrm-aide-etapes {
@@ -55,7 +55,7 @@
 }
 
 /* ── (11 nov., lot centre-aide) Le geste en cours, allumé par l'animation ── */
-.vrm-aide-etapes > li { transition: background-color 200ms ease-out; }
+.vrm-aide-etapes > li {  }
 .vrm-aide-etapes > li[data-aide-etape-actif] .vrm-aide-etape-n { background: var(--vrm-accent, #16181D); color: #fff; }
 
 /* ── L'animation : une maquette SVG, jetons seulement (clair et sombre) ── */
@@ -80,18 +80,18 @@
 .vrm-aa-double .vrm-aa-fond { fill: color-mix(in srgb, var(--vrm-doublon, #D70015) 16%, transparent); stroke: var(--vrm-doublon, #D70015); stroke-width: 1.2; }
 .vrm-aa-el { transform-box: fill-box; transform-origin: center; }
 .vrm-aa-actif .vrm-aa-fond { stroke: var(--vrm-accent, #16181D); stroke-width: 1.6; }
-.vrm-aa-actif.vrm-aa-tap { animation: vrm-aa-appui 1000ms cubic-bezier(.2,.8,.2,1) both; }
-.vrm-aa-actif.vrm-aa-arrive { animation: vrm-aa-arrive 1000ms cubic-bezier(.2,.8,.2,1) both; }
-.vrm-aa-actif.vrm-aa-part { animation: vrm-aa-part 1000ms cubic-bezier(.4,0,.2,1) both; }
-.vrm-aa-doigt { transition: transform 420ms cubic-bezier(.2,.8,.2,1); }
+.vrm-aa-actif.vrm-aa-tap { transform: scale(1); }
+.vrm-aa-actif.vrm-aa-arrive { opacity: 1; transform: none; }
+.vrm-aa-actif.vrm-aa-part { opacity: .15; transform: translateX(12px); }
+.vrm-aa-doigt {  }
 .vrm-aa-bout { fill: rgba(29,29,31,.28); stroke: #fff; stroke-width: 1.5; }
-.vrm-aa-onde { fill: none; stroke: var(--vrm-accent, #16181D); stroke-width: 1.5; animation: vrm-aa-onde 700ms 380ms ease-out both; transform-box: fill-box; transform-origin: center; }
+.vrm-aa-onde { fill: none; stroke: var(--vrm-accent, #16181D); stroke-width: 1.5; opacity: 0; transform: scale(2.2); transform-box: fill-box; transform-origin: center; }
 .vrm-aa-repere circle { fill: var(--vrm-accent, #16181D); }
 .vrm-aa-repere text { fill: #fff; font-size: 8px; font-weight: 700; }
-@keyframes vrm-aa-appui { 0%, 38% { transform: scale(1); } 50% { transform: scale(.96); } 70%, 100% { transform: scale(1); } }
-@keyframes vrm-aa-arrive { 0% { opacity: 0; transform: translateY(-6px); } 45%, 100% { opacity: 1; transform: none; } }
-@keyframes vrm-aa-part { 0%, 35% { opacity: 1; transform: none; } 80%, 100% { opacity: .15; transform: translateX(12px); } }
-@keyframes vrm-aa-onde { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.2); } }
+
+
+
+
 .vrm-aa-pause {
   position: absolute; right: 4px; bottom: 4px; width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 999px;
   background: none; color: var(--vrm-muted, #6E6E73); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: none;
@@ -100,7 +100,7 @@
 :root[data-theme="dark"] .vrm-aa-bout { fill: rgba(255,255,255,.32); stroke: rgba(0,0,0,.6); }
 :root[data-theme="dark"] .vrm-aa-ambre .vrm-aa-grand { fill: var(--n-ambre); }
 @media (prefers-reduced-motion: reduce) {
-  .vrm-aa-doigt, .vrm-aa-actif, .vrm-aa-onde, .vrm-aide-etapes > li { animation: none !important; transition: none !important; }
+  .vrm-aa-doigt, .vrm-aa-actif, .vrm-aa-onde, .vrm-aide-etapes > li {   }
 }
 
 /* ── « Comment faire… ? » : le champ, les titres, les fiches ── */
@@ -122,7 +122,7 @@
 :root body .vrm-aide-video-ouvrir {
   display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; margin: 0; padding: 10px 14px 10px 12px;
   border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; cursor: pointer;
-  color: var(--vrm-ink, #1D1D1F); font: inherit; -webkit-tap-highlight-color: transparent; transition: background-color 120ms ease-out;
+  color: var(--vrm-ink, #1D1D1F); font: inherit; -webkit-tap-highlight-color: transparent; 
 }
 :root body .vrm-aide-video-ouvrir:active { background: var(--vrm-card2, #F2F2F7); transform: none; }
 :root body .vrm-aide-video-ouvrir:focus-visible { outline: 2px solid var(--vrm-accent, #16181D); outline-offset: -2px; }

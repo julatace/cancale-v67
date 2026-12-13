@@ -89,9 +89,9 @@
 /* Pendant l'envoi : une barre fine (le suivi commun, SuiviTravail, prend le relais quand il est là). */
 .vrm-pp-progres { display: flex; flex-direction: column; gap: 4px; margin: 0 4px 10px; }
 .vrm-pp-progres > span { display: block; height: 4px; border-radius: 2px; background: var(--fu-case, #f2f2f7); overflow: hidden; }
-.vrm-pp-progres > span > i { display: block; height: 100%; background: var(--fu-bleu, #16181D); transition: width .3s ease; }
+.vrm-pp-progres > span > i { display: block; height: 100%; background: var(--fu-bleu, #16181D);  }
 .vrm-pp-progres small { font-size: 13px; color: var(--fu-gris, #6e6e73); font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .vrm-pp-progres > span > i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vrm-pp-progres > span > i {  } }
 
 /* ── (15 nov.) LA CORRESPONDANCE D'UN SITE — src/CorrespondancesPartout.jsx ──
    D'où part l'annonce (sa catégorie Vinted) et où elle arrive sur ce site, dans

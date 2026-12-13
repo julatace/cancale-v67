@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>VRM</title>
   <style>
+    /* (13 déc., plus aucune animation — décision de Julien) le filet : rien ne bouge */
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
     /* 5.486 — « Achats d'un autre outil » : la page de l'extension qui demande le droit FACULTATIF (seule une page de
        l'extension, dans SON geste, peut le demander). Les gris de vrm.center ; clair au choix du système. */
     :root { color-scheme: dark; --fond: #0B0B0D; --carte: #17171A; --encre: #F5F5F7; --encre-2: #8E8E95; --trait: #26262B; --perle: #F5F5F7; --sur-perle: #000000; }

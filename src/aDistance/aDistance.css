@@ -47,7 +47,7 @@
   .n-aj-sites { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px var(--n-marge) 16px; }
   .n-aj-site { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 92px; padding: 12px 8px;
     border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 14px); background: var(--n-carte-2); color: var(--n-encre); font: var(--n-t-corps-fort);
-    cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); -webkit-tap-highlight-color: transparent; }
+    cursor: pointer;  -webkit-tap-highlight-color: transparent; }
   .n-aj-site:active { transform: scale(.97); }
   .n-aj-site:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-aj-site-nom { text-align: center; }
@@ -59,16 +59,16 @@
   .n-aj-coche > span { position: absolute; height: 11%; border-radius: 999px; background: var(--n-sur-plein, #fff); transform-origin: 0 50%; }
   .n-aj-coche-court { left: 25%; top: 47%; width: 26%; transform: rotate(45deg); }
   .n-aj-coche-long { left: 41%; top: 64%; width: 44%; transform: rotate(-45deg); }
-  .n-aj-coche[data-aj-joue="1"] { animation: nAjRond 200ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-  .n-aj-coche[data-aj-joue="1"] .n-aj-coche-court { animation: nAjCourt 180ms 200ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-  .n-aj-coche[data-aj-joue="1"] .n-aj-coche-long { animation: nAjLong 240ms 380ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-  @keyframes nAjRond { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
-  @keyframes nAjCourt { from { transform: rotate(45deg) scaleX(0); } to { transform: rotate(45deg) scaleX(1); } }
-  @keyframes nAjLong { from { transform: rotate(-45deg) scaleX(0); } to { transform: rotate(-45deg) scaleX(1); } }
+  .n-aj-coche[data-aj-joue="1"] { opacity: 1; transform: scale(1); }
+  .n-aj-coche[data-aj-joue="1"] .n-aj-coche-court { transform: rotate(45deg) scaleX(1); }
+  .n-aj-coche[data-aj-joue="1"] .n-aj-coche-long { transform: rotate(-45deg) scaleX(1); }
+  
+  
+  
 
   /* La rangée qui vient de se connecter : la coche se dessine à la place de l'étiquette, puis « Connecté » se pose (fondu) */
-  [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq { animation: nAjEtiq 360ms 560ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-  @keyframes nAjEtiq { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: translateX(0); } }
+  [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq { opacity: 1; transform: translateX(0); }
+  
 
   /* Les animations explicatives : une figure, la scène qui joue, et ses trois étapes en mots courts */
   .n-aj-anim { margin: 4px var(--n-marge) 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -77,12 +77,12 @@
   .n-aj-anim-fixes + .n-aj-etapes { max-width: none; }
   .n-aj-etapes li { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font: var(--n-t-legende-fort); color: var(--n-encre); }
   .n-aj-etape-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--n-bord-controle); font: var(--n-t-legende-fort); }
-  .n-aj-anim .n-aj-etapes li[data-aj-etape="1"] { animation: nAjE1 6s ease-in-out infinite; }
-  .n-aj-anim .n-aj-etapes li[data-aj-etape="2"] { animation: nAjE2 6s ease-in-out infinite; }
-  .n-aj-anim .n-aj-etapes li[data-aj-etape="3"] { animation: nAjE3 6s ease-in-out infinite; }
-  @keyframes nAjE1 { 0%, 24% { opacity: 1; } 28%, 100% { opacity: .38; } }
-  @keyframes nAjE2 { 0%, 24% { opacity: .38; } 28%, 56% { opacity: 1; } 60%, 100% { opacity: .38; } }
-  @keyframes nAjE3 { 0%, 56% { opacity: .38; } 60%, 96% { opacity: 1; } 100% { opacity: .38; } }
+  .n-aj-anim .n-aj-etapes li[data-aj-etape="1"] {  }
+  .n-aj-anim .n-aj-etapes li[data-aj-etape="2"] {  }
+  .n-aj-anim .n-aj-etapes li[data-aj-etape="3"] {  }
+  
+  
+  
 
   /* — le téléphone (12 em de large) : profil → Partager → Copier le lien → « Lien copié » — */
   .n-aj-tel { --aj-w: 128px; position: relative; width: var(--aj-w); height: calc(var(--aj-w) * 1.62); font-size: calc(var(--aj-w) / 12); border-radius: 2em;
@@ -110,26 +110,16 @@
     color: var(--n-sur-inverse); font: 600 .95em/1 var(--n-police); white-space: nowrap; transform: translate(-50%, 0); }
   .n-aj-doigt { position: absolute; left: 0; top: 0; width: 2.2em; height: 2.2em; border-radius: 50%; background: rgb(0 0 0 / .2); box-shadow: 0 0 0 .15em rgb(255 255 255 / .85); opacity: 0; pointer-events: none; }
 
-  .n-aj-tel[data-aj-anime] .n-aj-doigt { animation: nAjDoigt 6s cubic-bezier(0.77, 0, 0.175, 1) infinite; }
-  .n-aj-tel[data-aj-anime] .n-aj-tel-partager::before { animation: nAjAppuiPartager 6s ease-out infinite; }
-  .n-aj-tel[data-aj-anime] .n-aj-tel-feuille { animation: nAjFeuille 6s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
-  .n-aj-tel[data-aj-anime] .n-aj-tel-ligne-copier::before { animation: nAjAppuiCopier 6s ease-out infinite; }
-  .n-aj-tel[data-aj-anime] .n-aj-tel-toast { animation: nAjToast 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
-  @keyframes nAjDoigt {
-    0% { opacity: 0; transform: translate(6em, 9em) scale(1); }
-    6% { opacity: 1; transform: translate(6em, 9em) scale(1); }
-    17% { opacity: 1; transform: translate(8.25em, 1.05em) scale(1); }
-    20% { opacity: 1; transform: translate(8.25em, 1.05em) scale(.82); }
-    23% { opacity: 1; transform: translate(8.25em, 1.05em) scale(1); }
-    38% { opacity: 1; transform: translate(7.2em, 12.4em) scale(1); }
-    44% { opacity: 1; transform: translate(7.2em, 12.4em) scale(.82); }
-    47% { opacity: 1; transform: translate(7.2em, 12.4em) scale(1); }
-    54%, 100% { opacity: 0; transform: translate(7.2em, 12.4em) scale(1); }
-  }
-  @keyframes nAjAppuiPartager { 0%, 18% { opacity: 0; } 20% { opacity: 1; } 27%, 100% { opacity: 0; } }
-  @keyframes nAjFeuille { 0%, 23% { transform: translateY(105%); } 30%, 57% { transform: translateY(0); } 63%, 100% { transform: translateY(105%); } }
-  @keyframes nAjAppuiCopier { 0%, 43% { opacity: 0; } 45%, 54% { opacity: 1; } 58%, 100% { opacity: 0; } }
-  @keyframes nAjToast { 0%, 58% { opacity: 0; transform: translate(-50%, .8em); } 64%, 92% { opacity: 1; transform: translate(-50%, 0); } 98%, 100% { opacity: 0; transform: translate(-50%, 0); } }
+  .n-aj-tel[data-aj-anime] .n-aj-doigt {  }
+  .n-aj-tel[data-aj-anime] .n-aj-tel-partager::before {  }
+  .n-aj-tel[data-aj-anime] .n-aj-tel-feuille {  }
+  .n-aj-tel[data-aj-anime] .n-aj-tel-ligne-copier::before {  }
+  .n-aj-tel[data-aj-anime] .n-aj-tel-toast {  }
+  
+  
+  
+  
+  
   /* les images fixes : 1 le profil et le doigt sur Partager · 2 la feuille et le doigt sur Copier · 3 « Lien copié » */
   .n-aj-tel[data-aj-fixe] .n-aj-tel-toast { opacity: 0; }
   .n-aj-tel[data-aj-fixe="1"] .n-aj-doigt { opacity: 1; transform: translate(8.25em, 1.05em); }
@@ -164,22 +154,22 @@
   .n-aj-anim-fixes .n-logo-site { transform: scale(.65); }
   .n-aj-nav .n-aj-coche { --aj-t: 1.9em !important; width: 1.9em; height: 1.9em; }
 
-  .n-aj-nav[data-aj-anime] .n-aj-nav-url-texte { animation: nAjNavUrl 6s ease-out infinite; }
-  .n-aj-nav[data-aj-anime] .n-aj-nav-avatar { animation: nAjNavAvatar 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
-  .n-aj-nav[data-aj-anime] .n-aj-nav-ext { animation: nAjNavExt 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
-  .n-aj-nav[data-aj-anime] .n-aj-nav-ext-point { animation: nAjNavPoint 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
-  .n-aj-nav[data-aj-anime] .n-aj-nav-vrm { animation: nAjNavVrm 6s cubic-bezier(0.32, 0.72, 0, 1) infinite; }
-  .n-aj-nav[data-aj-anime] .n-aj-coche { animation: nAjBRond 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
-  .n-aj-nav[data-aj-anime] .n-aj-coche-court { animation: nAjBCourt 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
-  .n-aj-nav[data-aj-anime] .n-aj-coche-long { animation: nAjBLong 6s cubic-bezier(0.23, 1, 0.32, 1) infinite; }
-  @keyframes nAjNavUrl { 0% { opacity: 0; } 8%, 96% { opacity: 1; } 100% { opacity: 0; } }
-  @keyframes nAjNavAvatar { 0%, 8% { opacity: 0; transform: scale(.9); } 16%, 96% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
-  @keyframes nAjNavExt { 0%, 27% { opacity: 0; transform: scale(.7); } 33%, 96% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
-  @keyframes nAjNavPoint { 0%, 40% { opacity: 0; transform: scale(.4); } 45%, 96% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
-  @keyframes nAjNavVrm { 0%, 57% { opacity: 0; transform: translateX(115%); } 65%, 96% { opacity: 1; transform: translateX(0); } 100% { opacity: 0; transform: translateX(0); } }
-  @keyframes nAjBRond { 0%, 66% { opacity: 0; transform: scale(.6); } 70%, 100% { opacity: 1; transform: scale(1); } }
-  @keyframes nAjBCourt { 0%, 70% { transform: rotate(45deg) scaleX(0); } 74%, 100% { transform: rotate(45deg) scaleX(1); } }
-  @keyframes nAjBLong { 0%, 74% { transform: rotate(-45deg) scaleX(0); } 80%, 100% { transform: rotate(-45deg) scaleX(1); } }
+  .n-aj-nav[data-aj-anime] .n-aj-nav-url-texte {  }
+  .n-aj-nav[data-aj-anime] .n-aj-nav-avatar {  }
+  .n-aj-nav[data-aj-anime] .n-aj-nav-ext {  }
+  .n-aj-nav[data-aj-anime] .n-aj-nav-ext-point {  }
+  .n-aj-nav[data-aj-anime] .n-aj-nav-vrm {  }
+  .n-aj-nav[data-aj-anime] .n-aj-coche {  }
+  .n-aj-nav[data-aj-anime] .n-aj-coche-court {  }
+  .n-aj-nav[data-aj-anime] .n-aj-coche-long {  }
+  
+  
+  
+  
+  
+  
+  
+  
   /* les images fixes : 1 le site ouvert sur ce compte · 2 l'extension VRM allumée · 3 la coche verte dans VRM */
   .n-aj-nav[data-aj-fixe="1"] .n-aj-nav-ext, .n-aj-nav[data-aj-fixe="1"] .n-aj-nav-vrm, .n-aj-nav[data-aj-fixe="2"] .n-aj-nav-vrm { opacity: 0; }
   .n-aj-nav[data-aj-fixe="1"] .n-aj-nav-ext { opacity: .25; }
@@ -187,8 +177,8 @@
   @media (prefers-reduced-motion: reduce) {
     .n-aj-anim-joue { display: none; }
     .n-aj-anim-fixes { display: grid; }
-    .n-aj-anim .n-aj-etapes li { animation: none !important; opacity: 1 !important; }
-    .n-aj-coche, .n-aj-coche > span, [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq, .n-aj-site { animation: none !important; transition: none !important; }
+    .n-aj-anim .n-aj-etapes li {  opacity: 1 !important; }
+    .n-aj-coche, .n-aj-coche > span, [data-aj-fete="1"] .n-aj-etiqs .n-br-etiq, .n-aj-site {   }
   }
 }
 

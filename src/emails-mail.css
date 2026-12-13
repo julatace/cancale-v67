@@ -35,14 +35,14 @@
   .n-mail-nature { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; box-sizing: border-box; height: 44px; min-height: 44px; margin: 0; padding: 0 11px;
     border: solid transparent; border-width: 5px 2px; border-radius: 22px 22px; background: var(--n-carte); background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--n-trait);
     color: var(--n-encre); font: var(--n-t-second-fort); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-    transition: background-color 120ms ease-out, color 120ms ease-out, transform 100ms ease-out; }
+     }
   .n-mail-nature:active { transform: scale(.97); }
   .n-mail-nature.is-actif { background-color: var(--n-plein); color: var(--n-sur-plein); box-shadow: none; }
   .n-mail-nature-n { font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-mail-nature.is-actif .n-mail-nature-n { color: inherit; opacity: .8; }
   .n-mail-nature-point { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   @media (hover: hover) and (pointer: fine) { .n-mail-nature:not(.is-actif):hover { background-color: var(--n-carte-2); } }
-  @media (prefers-reduced-motion: reduce) { .n-mail-nature { transition: none; } .n-mail-nature:active { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .n-mail-nature {  } .n-mail-nature:active { transform: none; } }
   .n-mail-apercu-repli { color: var(--n-encre-2); }
   .n-mail-nature-compte { max-width: 60vw; }
   .n-mail-nature-compte-mot { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -167,7 +167,7 @@
   .n-mail-ref-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 1px 6px; border-radius: 5px; background: var(--n-carte-2); color: var(--n-encre); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
   .n-mail-pile-n { position: absolute; right: -6px; bottom: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--n-carte); box-shadow: 0 0 0 2px var(--n-carte); font: var(--n-t-legende); font-weight: 600; line-height: 20px; text-align: center; color: var(--n-encre-2); }
   .n-mail-pile { flex-direction: column; align-items: stretch; }
-  .n-mail-pile-chevron { display: flex; color: var(--n-encre-3); transition: transform .2s cubic-bezier(.32,.72,0,1); }
+  .n-mail-pile-chevron { display: flex; color: var(--n-encre-3);  }
   .n-mail-pile[data-deplie="1"] .n-mail-pile-chevron { transform: rotate(90deg); }
   .n-mail-pile-liste { list-style: none; margin: 0; padding: 0 0 0 18px; background: var(--n-carte-2); }
   /* Rangés, à rattacher, fin de liste. */
@@ -280,7 +280,7 @@
   .n-mail-reglages-tete::-webkit-details-marker { display: none; }
   .n-mail-reglages-titre { grid-area: t; font: var(--n-t-corps-fort); color: var(--n-encre); }
   .n-mail-reglages-sous { grid-area: s; font: var(--n-t-legende); color: var(--n-encre-2); }
-  .n-mail-reglages-tete .n-glyphe { grid-area: c; color: var(--n-encre-3); transition: transform .2s cubic-bezier(.32,.72,0,1); }
+  .n-mail-reglages-tete .n-glyphe { grid-area: c; color: var(--n-encre-3);  }
   .n-mail-reglages[open] .n-mail-reglages-tete .n-glyphe { transform: rotate(90deg); }
   .n-mail-reglages-corps { margin-top: 12px; }
 
@@ -301,7 +301,7 @@
   .n-mail-compte-feuille { display: block; padding: 0 16px; }
   .n-mail-compte-feuille select { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: var(--n-carte-2); color: var(--n-encre); font: var(--n-t-corps); }
   @media (prefers-reduced-motion: reduce) {
-    .n-mail-pile-chevron { transition: none; }
+    .n-mail-pile-chevron {  }
   }
 }
 /* (30 nov., capture de Julien : « le rond ? géant à côté du titre ») Sur E-mails, le « ? » redevient un glyphe discret : pas

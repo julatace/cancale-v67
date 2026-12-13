@@ -17,7 +17,7 @@
 .vrm-apparence-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vrm-apparence-txt b { font-size: var(--d-t-17); font-weight: 400; letter-spacing: var(--d-ap-17); }
 .vrm-apparence-txt small { font-size: var(--d-t-13); color: var(--d-gris); line-height: 1.3; }
-.vrm-apparence-coche { flex: 0 0 auto; color: var(--d-accent-texte); opacity: 0; transform: scale(.6); transition: opacity var(--d-m-court) var(--d-sortie), transform var(--d-m-moyen) var(--d-sortie); }
+.vrm-apparence-coche { flex: 0 0 auto; color: var(--d-accent-texte); opacity: 0; transform: scale(.6);  }
 .vrm-apparence-ligne.is-choisi .vrm-apparence-coche { opacity: 1; transform: none; }
 /* L'aperçu : une petite fenêtre, sa moitié claire et sa moitié sombre. */
 @media (hover: hover) { .vrm-apparence-ligne:hover { background-color: color-mix(in srgb, var(--d-case) 60%, transparent); } }
@@ -30,20 +30,20 @@
 :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-actif]::before {
   content: ''; position: absolute; top: 0; bottom: 0; right: calc(100% + 8px); width: max(0px, calc(var(--glisse, 0px) - 8px));
   border-radius: var(--d-r-carte); background: var(--d-remplir-fort); pointer-events: none;
-  transition: background-color var(--d-m-court) var(--d-sortie);
+  
 }
 :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-actif]::after {
   content: ''; position: absolute; top: 50%; right: calc(100% + 8px + max(0px, (var(--glisse, 0px) - 8px) / 2 - 15px)); width: 30px; height: 30px; margin-top: -15px;
   background: #FFFFFF; pointer-events: none;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M8.5 15.5l4.2 4.2 9-9' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 30px 30px no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M8.5 15.5l4.2 4.2 9-9' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 30px 30px no-repeat;
-  opacity: .6; transform: scale(.7); transition: transform 260ms cubic-bezier(.34,1.56,.64,1), opacity var(--d-m-court) var(--d-sortie);
+  opacity: .6; transform: scale(.7); 
 }
 :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-pret]::before { background: var(--d-accent); }
 :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-pret]::after { opacity: 1; transform: scale(1); }
 :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-actif] { box-shadow: none !important; z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
-  :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-actif]::after { transition: none; transform: none; }
+  :root:root body .vrm-app-shell .vrm-main .vrm-colis-carte[data-glisse-actif]::after {  transform: none; }
 }
 
 /* ══ 1. MA JOURNÉE ══════════════════════════════════════════════════════════
@@ -68,18 +68,16 @@
 }
 .vrm-app-shell :is(.vrm-main, [role="dialog"]) img[data-photo-vinted]:not([data-vu]),
 .vrm-app-shell .vrm-main :is(.vrm-pile-v, .vrm-colis-photo, .vrm-toutes-photo, .vrm-buy-ph, .vrm-rpf-vignette, .vrm-tournee-photo, .vrm-fiche-photo, .vrm-ledger-photo, .vrm-recherche-photo, .vrm-sale-photo) > img:not([data-vu]) {
-  opacity: 0; animation: vrm-photo-filet 1ms linear 1.5s forwards;
 }
-@keyframes vrm-photo-filet { to { opacity: 1; } }
+
 /* (30 nov., apparition fluide) Le fondu est COURT (150 ms, opacité seule) et ne joue qu'à la première arrivée d'une photo :
    une photo déjà montrée dans la page revient avec `data-vu` posé avant la peinture (src/fonduPhotos.js, `data-vu-deja`),
    sans transition. Les QR des codes de retrait suivent la même règle : leur fond BLANC n'apparaît qu'avec le QR (avant,
    un carré blanc plein flashait en mode sombre puis le QR se dessinait) — en attendant, la case neutre de l'écran. */
 @media (prefers-reduced-motion: no-preference) {
-  .vrm-app-shell img[data-vu]:not([data-vu-deja]) { transition: opacity 150ms var(--d-sortie, ease-out); }
-  .vrm-app-shell .n-rp-qr { transition: background-color 150ms var(--d-sortie, ease-out); }
+  .vrm-app-shell img[data-vu]:not([data-vu-deja]) {  }
+  .vrm-app-shell .n-rp-qr {  }
 }
-.vrm-app-shell .n-rp-qr > img:not([data-vu]) { opacity: 0; animation: vrm-photo-filet 1ms linear 1.5s forwards; }
 :root:root .vrm-app-shell .n-rp-qr:has(> img:not([data-vu])) { background: var(--n-case, var(--d-case, rgb(127 127 127 / .14))); }
 
 /* ══ 4. LA TOURNÉE DE DÉPÔT, LISIBLE DEBOUT AU COMPTOIR ═════════════════════
@@ -99,8 +97,8 @@
 .vrm-tournee-progres-n b { color: var(--d-encre); font-weight: 700; }
 .vrm-tournee-progres-l { grid-area: l; font-size: var(--d-t-17); font-weight: 600; color: var(--d-gris); }
 .vrm-tournee-progres-barre { grid-area: barre; display: block; height: 6px; border-radius: 3px; background: var(--d-remplir); overflow: hidden; }
-.vrm-tournee-progres-barre > span { display: block; height: 100%; border-radius: inherit; background: var(--d-accent); transition: width 320ms var(--d-sortie); }
-@media (prefers-reduced-motion: reduce) { .vrm-tournee-progres-barre > span { transition: none; } }
+.vrm-tournee-progres-barre > span { display: block; height: 100%; border-radius: inherit; background: var(--d-accent);  }
+@media (prefers-reduced-motion: reduce) { .vrm-tournee-progres-barre > span {  } }
 .vrm-tournee-comptoir .vrm-tournee-note { font-size: var(--d-t-15) !important; line-height: 1.4; color: var(--d-gris); }
 .vrm-tournee-comptoir .vrm-fu-groupe-transp h3 { font-size: var(--d-t-22) !important; font-weight: 700 !important; letter-spacing: var(--d-ap-22) !important; }
 .vrm-tournee-comptoir .vrm-fu-groupe-transp > span:last-child { font-size: var(--d-t-17) !important; }

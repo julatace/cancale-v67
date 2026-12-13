@@ -414,7 +414,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
             ? <><b>{manque.length === 1 ? 'Il manque une information' : `Il manque ${manque.length} informations`} pour faire une facture conforme</b><span>{manque.map((m) => m.l).join(' · ')}</span></>
             : <><b>Ta fiche est complète</b><span>Chaque vente prouvée d'un compte Pro peut recevoir sa facture.</span></>}
           {refusTva ? <span data-fp-refus-tva="">{refusTva}</span> : null}
-          <div className="vrm-fp-voir-apercu"><BoutonBase variante="secondaire"  data-fp-voir-apercu="" onClick={() => { try { apercuRef.current && apercuRef.current.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (_) {} }}>Voir l'aperçu</BoutonBase></div>
+          <div className="vrm-fp-voir-apercu"><BoutonBase variante="secondaire"  data-fp-voir-apercu="" onClick={() => { try { apercuRef.current && apercuRef.current.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (_) {} }}>Voir l'aperçu</BoutonBase></div>
         </div>
 
         <section className="vrm-fp-section">

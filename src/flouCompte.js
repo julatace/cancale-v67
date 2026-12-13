@@ -3,7 +3,7 @@
 // autres comptes restent VISIBLES mais estompées (flou + gris + non cliquables) —
 // rien n'est caché. 31 oct. : « pareil pour Leboncoin et Vestiaire ».
 // Le style est le même partout : Vinted (Comptabilite) et Leboncoin le lisent ici.
-export const STYLE_FLOU = Object.freeze({ filter: 'blur(2px) grayscale(0.55)', opacity: 0.4, pointerEvents: 'none', transition: 'filter 160ms ease-out, opacity 160ms ease-out' });
+export const STYLE_FLOU = Object.freeze({ filter: 'blur(2px) grayscale(0.55)', opacity: 0.4, pointerEvents: 'none', });
 
 // L'identité d'un compte Leboncoin : `8442c3e8…` (compteur de messagerie) et
 // `lbc-account:8442c3e8…` (session privée) sont LE MÊME compte (5.212) — une

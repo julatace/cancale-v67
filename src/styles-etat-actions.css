@@ -16,9 +16,9 @@
 .vrm-etat-pastille[data-etat-ton="ok"] .vrm-etat-point { width: 6px !important; height: 6px !important; opacity: .7; }
 .vrm-etat-pastille[data-etat-ton="attention"] .vrm-etat-point { box-shadow: 0 0 0 3px color-mix(in srgb, var(--etat-ton) 22%, transparent); }
 .vrm-etat-pastille .vrm-etat-compte { font-weight: 600; }
-.vrm-etat-pastille[data-etat-actions="verif"] .vrm-etat-point { animation: vrm-etat-souffle 1.6s ease-in-out infinite; }
-@keyframes vrm-etat-souffle { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--etat-ton) 10%, transparent); } }
-.vrm-etat-chevron { display: inline-flex; font-style: normal; color: var(--vrm-muted); transform: rotate(90deg); transition: transform .18s cubic-bezier(.23, 1, .32, 1); margin-left: -1px; }
+.vrm-etat-pastille[data-etat-actions="verif"] .vrm-etat-point {  }
+
+.vrm-etat-chevron { display: inline-flex; font-style: normal; color: var(--vrm-muted); transform: rotate(90deg);  margin-left: -1px; }
 .vrm-etat-pastille[aria-expanded="true"] .vrm-etat-chevron { transform: rotate(-90deg); }
 @media (min-width: 1024px) {
   .vrm-app-header .vrm-etat-pastille { min-height: 36px; }
@@ -32,8 +32,8 @@
   .vrm-app-header .vrm-etat-pastille > .vrm-etat-chevron { display: none !important; }
 }
 
-.vrm-etat-panneau { animation: vrm-etat-entre .16s cubic-bezier(.23, 1, .32, 1) both; }
-@keyframes vrm-etat-entre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.vrm-etat-panneau { opacity: 1; transform: none; }
+
 .vrm-etat-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .vrm-etat-icone {
   flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
@@ -69,7 +69,7 @@
 .vrm-etat-panneau.ordi { max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-etat-panneau, .vrm-etat-pastille .vrm-etat-point, .vrm-etat-chevron { animation: none !important; transition: none !important; }
+  .vrm-etat-panneau, .vrm-etat-pastille .vrm-etat-point, .vrm-etat-chevron {   }
 }
 
 /* (5 nov., chantier H) Au téléphone, le panneau a SA croix (on ne savait pas comment

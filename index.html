@@ -183,7 +183,7 @@
        être décalée par le `zoom` de densité posé sur <html>. Le correctif que
        le dossier désignait comme « le vrai » depuis le début. */
     html,body,#root{height:100%;}
-    @keyframes cancaleSkeleton{0%{background-position:100% 50%}100%{background-position:0 50%}}
+    
 
     /* ── FINITIONS « PREMIUM », valables sur TOUS les écrans ─────────────────
        Ces règles agissent globalement, sans toucher aux styles de chaque écran. */
@@ -194,7 +194,7 @@
     body{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1,"cv05" 1,"ss01" 1;}
 
     /* 2) RÉPONSE AU TOUCHER : léger enfoncement au clic, comme une app native. */
-    button,a[role="button"]{transition:transform var(--vrm-dur-appui) var(--vrm-ease-ios),box-shadow var(--vrm-dur-etat) ease,background-color var(--vrm-dur-etat) ease,border-color var(--vrm-dur-etat) ease,opacity var(--vrm-dur-etat) ease;}
+    button,a[role="button"]{}
     button:active:not(:disabled),a[role="button"]:active{transform:scale(.97);}
 
     /* 3) TITRES ET MONTANTS : police d'AFFICHAGE, resserrée.
@@ -291,7 +291,7 @@
       min-height: 34px;
       /* Un bouton qui répond au doigt sans « sauter » : c'est ce qu'on ressent
          comme du soin. 110 ms — au-delà ça traîne, en deçà ça claque. */
-      transition: background-color .11s ease, border-color .11s ease, color .11s ease, box-shadow .11s ease, filter .11s ease;
+      
     }
     /* Les boutons qui ne portent qu'une icône restent compacts. */
     button[aria-label]:where(:not([class^="n-"], [class*=" n-"])) { min-height: 30px; }
@@ -383,16 +383,16 @@
           ⚠️ On anime UNIQUEMENT l'opacité, jamais transform : un transform sur un
           conteneur redéfinit le référentiel des enfants en position:fixed, ce qui
           décalerait les modales. */
-    @keyframes cancaleEnter{from{opacity:0}to{opacity:1}}
+    
     /* Arrivée des notifications : léger glissement depuis le bas. */
-    @keyframes cancaleToast{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    
     /* Feuille de confirmation : elle monte depuis le bas, comme une feuille iOS,
        au lieu d'apparaître d'un coup au milieu de l'écran. */
-    @keyframes cancaleSheet{from{transform:translateY(100%)}to{transform:none}}
+    
     /* Wrapped (rétrospective plein écran) : chaque carte entre en fondu + léger
        zoom, et la barre de progression de la story se remplit. */
-    @keyframes wrapPop{from{opacity:0;transform:scale(.92) translateY(12px)}to{opacity:1;transform:none}}
-    @keyframes wrapBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    
+    
     /* ⚠️⚠️ `backwards`, JAMAIS `both` (ni `forwards`). Mesuré le 2 octobre : une
        animation d'opacité qui GARDE son état final laisse un contexte
        d'empilement sur l'écran pour toujours. Toutes ses fenêtres (rapport
@@ -420,7 +420,7 @@
     /* (31 oct., « Vitrine ») Plus de carte qui se SOULÈVE au survol : sur un
        écran de travail, tout ce qui bouge au passage de la souris est du bruit.
        Le survol fonce le trait de la carte, c'est tout. */
-    .vrm-card{transition:border-color var(--vrm-dur-etat) ease;}
+    .vrm-card{}
     @media (hover:hover) and (pointer:fine){
       .vrm-card:hover{border-color:color-mix(in srgb, var(--vrm-ink, #1D1D1F) 22%, transparent) !important;}
     }
@@ -446,15 +446,15 @@
 
     /* 8) IMAGES : jamais déformées, et fondu à l'arrivée plutôt qu'un « pop ». */
     img{max-width:100%;}
-    @keyframes cancaleFadeIn{from{opacity:0}to{opacity:1}}
-    img[loading="lazy"]{animation:cancaleFadeIn .25s ease both;}
+    
+    img[loading="lazy"]{opacity:1;}
 
     /* Logo VRM : une rotation 3D d'entrée, UNE seule fois, au montage (demande de
        Julien : « fais-le tourner en 3D / une animation quand VRM charge une
        page »). Un tour complet et discret, puis plus rien — pas de boucle qui
        finirait par agacer. `prefers-reduced-motion` la neutralise (règle ci-bas). */
-    @keyframes vrmLogoSpin{from{transform:perspective(420px) rotateY(-200deg) scale(.86);opacity:0}60%{opacity:1}to{transform:perspective(420px) rotateY(0) scale(1);opacity:1}}
-    .vrm-logo-anim{animation:vrmLogoSpin .85s cubic-bezier(.22,1,.36,1) both;backface-visibility:hidden;transform-style:preserve-3d;}
+    
+    .vrm-logo-anim{transform:perspective(420px) rotateY(0) scale(1);opacity:1;backface-visibility:hidden;transform-style:preserve-3d;}
 
     /* Accessibilité : anneau de focus visible seulement au clavier (pas au clic).
        ⚠️ (11 octobre) Il portait encore le VERT de l'ancienne palette menthe
@@ -467,7 +467,7 @@
     :root[data-theme="dark"] :focus-visible{outline-color:rgba(22, 24, 29,.8);}
     button:focus:not(:focus-visible),a:focus:not(:focus-visible),input:focus:not(:focus-visible),select:focus:not(:focus-visible){outline:none;}
     /* Respect du réglage système « réduire les animations ». */
-    @media (prefers-reduced-motion: reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important;animation-delay:0ms!important;}button:active:not(:disabled){transform:none!important;}.vrm-card:hover{transform:none!important;}.vrm-stagger > *{animation:none!important;}}
+    @media (prefers-reduced-motion: reduce){*{}button:active:not(:disabled){transform:none!important;}.vrm-card:hover{transform:none!important;}.vrm-stagger > *{}}
       /* (16 oct.) MODE STREAM : les données sensibles sont floutées, et le
        survol ne les révèle pas (on filme l'écran).
        (5 nov.) Le TEXTE est réécrit « ••• » par la règle programmée
@@ -543,14 +543,14 @@
     html[data-vrm-boot] body{background:var(--vrm-verre-fond) var(--vrm-verre-uni) fixed}
     html[data-vrm-boot][data-theme="dark"]{background:var(--vrm-verre-uni-nuit)}
     html[data-vrm-boot][data-theme="dark"] body{background:var(--vrm-verre-fond-nuit) var(--vrm-verre-uni-nuit) fixed}
-    #vrm-demarrage{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:var(--vrm-verre-uni);color:var(--vrm-boot-encre);opacity:1;transition:opacity .18s cubic-bezier(.22,1,.36,1);font:15px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;--vrm-boot-p:.12}
+    #vrm-demarrage{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:var(--vrm-verre-uni);color:var(--vrm-boot-encre);opacity:1;font:15px/1.4 -apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;--vrm-boot-p:.12}
     html[data-theme="dark"] #vrm-demarrage{background:var(--vrm-verre-uni-nuit)}
     #vrm-demarrage[data-sortie]{opacity:0;pointer-events:none}
     #vrm-demarrage .vrm-boot-centre{display:flex;flex-direction:column;align-items:center;gap:26px;margin-top:-6vh}
     /* (11 déc., interface-oublies — reprise partielle de #1864, commits 4d8f2ea2da et 33a7225d62) LE MOT VRM EN VECTEUR à la
        place de l'image (un `data:` PNG de ~8 Ko) : net à toute taille, à l'encre du thème (blanc sur le noir v4, noir en clair),
        tracé = src/marque/vrmMot.js (fabriqué par scripts/vrm-mot.py depuis public/vrm-wordmark-v3.png ; audit-chargement-barre A1/A2). */
-    #vrm-demarrage .vrm-boot-logo{display:block;width:156px;height:38.32px;fill:currentColor;color:var(--vrm-boot-encre);animation:vrmBootLogo .5s cubic-bezier(.22,1,.36,1) both}
+    #vrm-demarrage .vrm-boot-logo{display:block;width:156px;height:38.32px;fill:currentColor;color:var(--vrm-boot-encre);opacity:1;transform:none}
     /* LE POURCENTAGE, SANS UN OCTET DE JS : c'est la MÊME valeur que la barre (`--vrm-boot-p`, posée par src/demarrage.js aux
        VRAIS jalons : page lue 12, app lancée 30, app téléchargée 60, coque montée 82), écrite par un compteur CSS. Aucune
        minuterie : sans nouveau jalon, le chiffre ne bouge pas ; il ne recule jamais (demarrage.js) ; 100 n'est jamais écrit (à
@@ -559,14 +559,15 @@
        vaut 0 sans enregistrement) — jamais un « 0 % » qui mentirait. */
     @property --vrm-boot-pc{syntax:'<integer>';inherits:false;initial-value:0}
     @property --vrm-boot-ok{syntax:'<number>';inherits:true;initial-value:1}
-    #vrm-demarrage .vrm-boot-pc{--vrm-boot-pc:calc(var(--vrm-boot-p) * 100);counter-reset:vrm-boot-pc var(--vrm-boot-pc);margin-top:-14px;min-height:16px;font-size:13px;line-height:16px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--vrm-boot-encre-2);opacity:var(--vrm-boot-ok,0);transition:--vrm-boot-pc .6s cubic-bezier(.22,1,.36,1)}
+    #vrm-demarrage .vrm-boot-pc{--vrm-boot-pc:calc(var(--vrm-boot-p) * 100);counter-reset:vrm-boot-pc var(--vrm-boot-pc);margin-top:-14px;min-height:16px;font-size:13px;line-height:16px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--vrm-boot-encre-2);opacity:var(--vrm-boot-ok,0);}
     #vrm-demarrage .vrm-boot-pc::before{content:counter(vrm-boot-pc) "%"}
     html[lang|="fr"] #vrm-demarrage .vrm-boot-pc::before{content:counter(vrm-boot-pc) "\202F%"}
     #vrm-demarrage .vrm-boot-rail{position:relative;display:block;width:132px;height:3px;border-radius:99px;overflow:hidden;background:var(--vrm-boot-trait)}
-    #vrm-demarrage .vrm-boot-rail>span{position:absolute;top:0;bottom:0;left:0;width:calc(var(--vrm-boot-p) * 100%);border-radius:inherit;background:var(--vrm-boot-accent);transition:width .6s cubic-bezier(.22,1,.36,1);overflow:hidden}
-    #vrm-demarrage .vrm-boot-rail>span::after{content:"";position:absolute;top:0;bottom:0;left:0;width:48px;background:rgb(255 255 255 / .35);animation:vrmBootReflet 1.6s ease-in-out infinite}
+    #vrm-demarrage .vrm-boot-rail>span{position:absolute;top:0;bottom:0;left:0;width:calc(var(--vrm-boot-p) * 100%);border-radius:inherit;background:var(--vrm-boot-accent);overflow:hidden}
+    #vrm-demarrage .vrm-boot-rail>span::after{content:"";position:absolute;top:0;bottom:0;left:0;width:48px;background:rgb(255 255 255 / .35);}
     #vrm-demarrage .vrm-boot-mot{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-    #vrm-demarrage .vrm-boot-lent{position:absolute;left:16px;right:16px;bottom:calc(36px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:14px;margin:0 auto;max-width:360px;text-align:center;opacity:0;visibility:hidden;animation:vrmBootLent .4s ease 8s forwards}
+    #vrm-demarrage .vrm-boot-lent{position:absolute;left:16px;right:16px;bottom:calc(36px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:14px;margin:0 auto;max-width:360px;text-align:center;opacity:0;visibility:hidden}
+    #vrm-demarrage[data-boot-lent] .vrm-boot-lent{opacity:1;visibility:visible}
     #vrm-demarrage .vrm-boot-lent p{margin:0;color:var(--vrm-boot-encre-2);font-size:15px;line-height:1.45}
     #vrm-demarrage .vrm-boot-lent a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:12px;background:var(--vrm-boot-teinte);border:0;color:var(--vrm-boot-accent);font-weight:600;font-size:15px;text-decoration:none}
     #vrm-demarrage .vrm-boot-lent a:active{filter:brightness(.92)}
@@ -590,8 +591,8 @@
     html[data-vrm-boot-forme] #vrm-demarrage > .vrm-boot-lent{display:none}
     .vrm-boot-sq{--bs-os:rgb(60 60 67 / .06);--bs-reflet:rgb(60 60 67 / .025);--bs-carte:#F3F3F3;--bs-bord:#D6D6D6;--bs-lat:#F5F5F5;--bs-barre:rgb(255 255 255 / .94);--bs-encre:#16181D;position:absolute;inset:0;overflow:hidden}
     html[data-theme="dark"] .vrm-boot-sq{--bs-os:rgb(235 235 245 / .06);--bs-reflet:rgb(235 235 245 / .025);--bs-carte:#2E3339;--bs-bord:#474E56;--bs-lat:#2E3339;--bs-barre:rgb(34 38 43 / .94);--bs-encre:#F4F4F5}
-    .vrm-boot-sq i{display:block;flex:0 0 auto;border-radius:6px;background-color:var(--bs-os);background-image:linear-gradient(90deg,transparent 0%,var(--bs-reflet) 50%,transparent 100%);background-size:220% 100%;background-repeat:no-repeat;animation:vrmBootOs 1.8s cubic-bezier(.4,0,.2,1) infinite}
-    @keyframes vrmBootOs{from{background-position:120% 0}to{background-position:-120% 0}}
+    .vrm-boot-sq i{display:block;flex:0 0 auto;border-radius:6px;background-color:var(--bs-os);background-image:linear-gradient(90deg,transparent 0%,var(--bs-reflet) 50%,transparent 100%);background-size:220% 100%;background-repeat:no-repeat;}
+    
     .vrm-boot-sq .bs-ecran{position:absolute;inset:0 0 auto 0;padding-top:env(safe-area-inset-top,0px)}
     .vrm-boot-sq .bs-haut{display:flex;justify-content:flex-end;align-items:center;height:52px;padding:0 8px;box-sizing:border-box}
     .vrm-boot-sq .bs-haut i{width:36px;height:36px;margin:4px;border-radius:50%}
@@ -693,22 +694,21 @@
       .vrm-boot-sq .bs-faits{grid-template-columns:repeat(3,minmax(0,1fr))}
       .vrm-boot-sq .bs-carte{border-radius:12px}
     }
-    @media (prefers-reduced-motion: reduce){ .vrm-boot-sq i{animation:none;background-image:none} }
-    @keyframes vrmBootReflet{from{transform:translateX(-48px)}to{transform:translateX(140px)}}
-    @keyframes vrmBootLogo{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-    @keyframes vrmBootLent{to{opacity:1;visibility:visible}}
+    @media (prefers-reduced-motion: reduce){ .vrm-boot-sq i{background-image:none} }
+    
+    
+    
     /* Réduire les animations : la progression garde ses jalons mais ne glisse plus, aucun reflet,
        aucun fondu (la sortie est immédiate, src/demarrage.js) ; le mot « Ouverture de VRM… » est
        dit en clair. La phrase « lente » garde son délai de 8 s (la règle globale ramène tous les
        délais à 0 : l'identifiant passe devant). */
     @media (prefers-reduced-motion: reduce){
-      #vrm-demarrage{transition:none!important}
-      #vrm-demarrage .vrm-boot-logo{animation:none!important}
-      #vrm-demarrage .vrm-boot-rail>span{transition:none!important}
-      #vrm-demarrage .vrm-boot-pc{transition:none!important}
+      #vrm-demarrage{}
+      #vrm-demarrage .vrm-boot-logo{}
+      #vrm-demarrage .vrm-boot-rail>span{}
+      #vrm-demarrage .vrm-boot-pc{}
       #vrm-demarrage .vrm-boot-rail>span::after{display:none}
       #vrm-demarrage .vrm-boot-mot{position:static;width:auto;height:auto;clip:auto;color:var(--vrm-boot-encre-2)}
-      #vrm-demarrage .vrm-boot-lent{animation:vrmBootLent .001ms linear 8s forwards!important}
     }
   </style>
 </head>
@@ -724,5 +724,7 @@
      de l'app : sinon la page s'affiche à 100 % puis saute de taille sous les
      yeux de l'utilisateur à chaque ouverture. -->
 <script src="/demarrage-densite.js"></script>
+<!-- (13 déc., plus aucune animation) La phrase « lente » et « Recharger » au-delà de 8 s : une minuterie, plus une animation. -->
+<script src="/demarrage-lent.js"></script>
 <script type="module" src="/src/main.jsx"></script></body>
 </html>

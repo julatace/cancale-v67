@@ -143,7 +143,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
   const aActions = tousGestes.length > 0 || !!blocs.vendueAilleurs;
 
   const surDefile = () => { const el = defile.current; if (!el || !el.clientWidth) return; const i = Math.round(el.scrollLeft / el.clientWidth); if (i !== vue) setVue(i); };
-  const allerPhoto = (i) => { const el = defile.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' }); };
+  const allerPhoto = (i) => { const el = defile.current; if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'auto' }); };
 
   const galerie = (
     <div className="nf-galerie" data-nf-sans={photos.length ? undefined : '1'} data-fiche-heros={contexteBarre || 'numero'} data-fiche-photo-vedette={photos.length ? '1' : '0'}>

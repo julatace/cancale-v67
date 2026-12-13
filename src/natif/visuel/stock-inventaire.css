@@ -34,5 +34,5 @@
   .vrm-s2d-case:not(.is-vide):not(.is-glisse):active { transform: scale(.96); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vrm-s2d-case, .vrm-s2d-case > img { transition: none !important; animation: none !important; }
+  .vrm-s2d-case, .vrm-s2d-case > img {   }
 }

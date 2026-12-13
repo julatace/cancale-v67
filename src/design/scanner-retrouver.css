@@ -76,7 +76,7 @@
   border-radius: 999px; border: 1px solid var(--rtv-rond-bord); background: var(--rtv-rond); color: var(--rtv-rond-texte);
   font-size: 13px; font-weight: 600; letter-spacing: -0.1px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
   -webkit-backdrop-filter: saturate(140%) blur(14px); backdrop-filter: saturate(140%) blur(14px);
-  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .12s ease; }
+   }
 .vrm-rtv-rond .vrm-rtv-pil { width: 34px; padding: 0; }
 .vrm-rtv-pil svg { flex: none; }
 .vrm-rtv-rond:active .vrm-rtv-pil, .vrm-rtv-touche.is-verre:active .vrm-rtv-pil { transform: scale(.94); }
@@ -90,26 +90,26 @@
    src/ScannerRetrouver.jsx `fenetreDe` — la MÊME boîte que la zone découpée pour la lecture. Dehors, le voile (son
    ombre) ; dedans, la caméra nette ; quatre coins ; une ligne discrète qui balaie. */
 .vrm-rtv-viseur { position: absolute; z-index: 1; left: 28px; top: 40%; width: calc(100% - 56px); height: 160px; pointer-events: none; border-radius: 20px;
-  box-shadow: 0 0 0 200vmax rgb(0 0 0 / .46); transition: transform .25s cubic-bezier(.2, .9, .3, 1.2), top .28s cubic-bezier(.2, .9, .3, 1.05), box-shadow .3s ease, background-color .3s ease; }
-.vrm-rtv-viseur > i { position: absolute; width: 30px; height: 30px; border: 3.5px solid var(--rtv-clair); transition: border-color .2s ease; }
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / .46);  }
+.vrm-rtv-viseur > i { position: absolute; width: 30px; height: 30px; border: 3.5px solid var(--rtv-clair);  }
 .vrm-rtv-viseur > i:nth-child(1) { left: -2px; top: -2px; border-right: 0; border-bottom: 0; border-top-left-radius: 20px; }
 .vrm-rtv-viseur > i:nth-child(2) { right: -2px; top: -2px; border-left: 0; border-bottom: 0; border-top-right-radius: 20px; }
 .vrm-rtv-viseur > i:nth-child(3) { left: -2px; bottom: -2px; border-right: 0; border-top: 0; border-bottom-left-radius: 20px; }
 .vrm-rtv-viseur > i:nth-child(4) { right: -2px; bottom: -2px; border-left: 0; border-top: 0; border-bottom-right-radius: 20px; }
-.vrm-rtv-ligne { position: absolute; inset: 14px 10%; will-change: transform; animation: vrm-rtv-balaye 2.2s ease-in-out infinite alternate; }
+.vrm-rtv-ligne { position: absolute; inset: 14px 10%; will-change: transform;  }
 .vrm-rtv-ligne::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1.5px; border-radius: 2px;
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / .7), transparent); box-shadow: 0 0 8px rgb(255 255 255 / .35); }
 /* Le balayage se fait en transform (composité : aucune mise en page à chaque image, la lecture garde le processeur). */
-@keyframes vrm-rtv-balaye { from { transform: translateY(0); } to { transform: translateY(calc(100% - 2px)); } }
+
 .vrm-rtv-viseur.is-trouve { transform: scale(.97); }
-.vrm-rtv-viseur.is-trouve .vrm-rtv-ligne { animation: none; opacity: 0; }
+.vrm-rtv-viseur.is-trouve .vrm-rtv-ligne {  opacity: 0; }
 /* UN CODE TROUVÉ : la fenêtre s'allume à l'accent (650 ms), en même temps que la vibration courte. */
 .vrm-rtv-viseur.is-flash { background-color: rgb(201 214 227 / .26); box-shadow: 0 0 0 200vmax rgb(0 0 0 / .58), inset 0 0 0 2px var(--rtv-accent), 0 0 28px rgb(201 214 227 / .55); }
 .vrm-rtv-viseur.is-flash > i { border-color: var(--rtv-accent); }
-.vrm-rtv-viseur.is-flash .vrm-rtv-ligne { animation: none; opacity: 0; }
+.vrm-rtv-viseur.is-flash .vrm-rtv-ligne {  opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .vrm-rtv-ligne { animation: none; transform: translateY(50%); }
-  .vrm-rtv-viseur, .vrm-rtv-pil, .vrm-rtv-plein, .vrm-rtv-feuille { transition: none !important; animation: none !important; }
+  .vrm-rtv-ligne {  transform: translateY(50%); }
+  .vrm-rtv-viseur, .vrm-rtv-pil, .vrm-rtv-plein, .vrm-rtv-feuille {   }
 }
 
 /* L'aide sous la fenêtre : quelques mots, petits (sa hauteur posée par src/ScannerRetrouver.jsx, sous la fenêtre). */
@@ -125,7 +125,7 @@
 .vrm-rtv-bas { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; padding: 0 calc(env(safe-area-inset-right, 0px) + 12px) calc(env(safe-area-inset-bottom, 0px) + 18px) calc(env(safe-area-inset-left, 0px) + 12px); display: flex; justify-content: center; }
 .vrm-rtv-outils { width: min(100%, 520px); display: flex; align-items: center; justify-content: center; gap: 4px; }
 .vrm-rtv-touche { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 18px; border-radius: 999px; cursor: pointer;
-  font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--rtv-filet); background: var(--rtv-porcelaine-2); color: var(--rtv-encre); transition: transform .12s ease; }
+  font: inherit; font-size: 15px; font-weight: 600; border: 1px solid var(--rtv-filet); background: var(--rtv-porcelaine-2); color: var(--rtv-encre);  }
 .vrm-rtv-touche:active { transform: scale(.97); }
 .vrm-rtv-saisie { flex: 1 1 auto; min-width: 0; display: flex; gap: 8px; padding: 6px; border-radius: 999px; border: 1px solid var(--rtv-verre-bord);
   background: var(--rtv-verre); -webkit-backdrop-filter: saturate(160%) blur(18px); backdrop-filter: saturate(160%) blur(18px); }
@@ -139,11 +139,11 @@
 
 .vrm-rtv-feuille { width: min(100%, 480px); max-height: calc(100dvh - 120px); overflow: auto; border-radius: 26px; padding: 18px 18px 8px;
   background: var(--rtv-porcelaine); color: var(--rtv-encre); box-shadow: 0 1px 0 rgb(255 255 255 / .6) inset, 0 18px 50px rgb(0 0 0 / .38);
-  animation: vrm-rtv-monte .28s cubic-bezier(.2, .9, .3, 1.05) both; }
-@keyframes vrm-rtv-monte { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  transform: none; opacity: 1; }
+
 .vrm-rtv-feuille.is-attente { display: flex; align-items: center; gap: 12px; padding: 16px 18px; }
-.vrm-rtv-roue { width: 20px; height: 20px; flex: none; border-radius: 999px; border: 2.5px solid var(--rtv-filet); border-top-color: var(--rtv-encre); animation: vrm-rtv-tourne .8s linear infinite; }
-@keyframes vrm-rtv-tourne { to { transform: rotate(360deg); } }
+.vrm-rtv-roue { width: 20px; height: 20px; flex: none; border-radius: 999px; border: 2.5px solid var(--rtv-filet); border-top-color: var(--rtv-encre);  }
+
 
 /* La fiche. */
 .vrm-rtv-fiche-tete { display: flex; gap: 14px; align-items: flex-start; }
@@ -175,7 +175,7 @@
 .vrm-rtv-lu { margin: 12px 0 0; font-size: 13px; color: var(--rtv-gris); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .vrm-rtv-mono { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: .02em; }
 .vrm-rtv-plein { margin-top: 14px; width: 100%; min-height: 52px; border: 0; border-radius: 16px; cursor: pointer; font: inherit; font-size: 17px; font-weight: 650;
-  background: #1C1C20; color: #FFFFFF; box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 6px 16px rgb(28 28 32 / .25); transition: transform .12s ease; }
+  background: #1C1C20; color: #FFFFFF; box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 6px 16px rgb(28 28 32 / .25);  }
 :root[data-theme="dark"] .vrm-rtv-plein { background: #F1F2F4; color: #1C1C20; }
 .vrm-rtv-plein:active { transform: scale(.98); }
 .vrm-rtv-lien { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 2px; border: 0; background: none; cursor: pointer;
@@ -230,7 +230,7 @@ html[data-scan-retrouver] body .vrm-app-shell { visibility: hidden !important; }
 
 /* (17 nov., lot scan-instantane) Un code LU : le viseur le dit à l'instant (avant même la fiche), sans attendre. */
 .vrm-rtv-viseur.is-lu > i { border-color: rgb(188 196 207); }
-.vrm-rtv-viseur.is-lu .vrm-rtv-ligne { animation: none; opacity: 0; }
+.vrm-rtv-viseur.is-lu .vrm-rtv-ligne {  opacity: 0; }
 /* Le zoom « 2× / 1× » : un rond du même jeu que la lampe, le chiffre au lieu d'une icône. */
 .vrm-rtv-zoom { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 
@@ -252,13 +252,13 @@ html[data-scan-retrouver] body .vrm-app-shell { visibility: hidden !important; }
 .vrm-rtv-lu-bandeau { position: relative; z-index: 2; align-self: center; margin: 4px 16px 0; max-width: calc(100% - 32px);
   display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 14px; border-radius: 999px;
   background: var(--rtv-porcelaine); color: var(--rtv-encre); box-shadow: 0 6px 18px rgb(0 0 0 / .28);
-  font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; animation: vrm-rtv-lu-entre .14s ease-out; }
+  font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;  }
 .vrm-rtv-lu-bandeau small { font-size: 13px; font-weight: 600; color: var(--rtv-gris); white-space: nowrap; }
-@keyframes vrm-rtv-lu-entre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .vrm-rtv-lu-bandeau { animation: none; } .vrm-rtv-auto-fil > span { transition: none !important; } }
+
+@media (prefers-reduced-motion: reduce) { .vrm-rtv-lu-bandeau {  } .vrm-rtv-auto-fil > span {  } }
 .vrm-rtv-auto { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 .vrm-rtv-auto-fil { flex: 1 1 auto; height: 3px; border-radius: 3px; background: var(--rtv-porcelaine-2); overflow: hidden; }
-.vrm-rtv-auto-fil > span { display: block; height: 100%; width: 0; background: var(--rtv-ambre); transition: width 1s linear; }
+.vrm-rtv-auto-fil > span { display: block; height: 100%; width: 0; background: var(--rtv-ambre);  }
 .vrm-rtv-auto.is-parti .vrm-rtv-auto-fil > span { width: 100%; }
 .vrm-rtv-auto .vrm-rtv-lien { flex: none; }
 .vrm-rtv-indice-chercher { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; min-height: 44px; padding: 0 16px;

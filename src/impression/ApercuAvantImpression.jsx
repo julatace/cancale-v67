@@ -206,7 +206,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
     const k = Math.max(0, Math.min(plages.length - 1, i));
     setActif(k);
     const it = el.children[k]; const x = it ? it.offsetLeft - el.children[0].offsetLeft : k * el.clientWidth;
-    try { el.scrollTo({ left: x, behavior: reduit() ? 'auto' : 'smooth' }); } catch (_) { el.scrollLeft = x; }
+    try { el.scrollTo({ left: x, behavior: reduit() ? 'auto' : 'auto' }); } catch (_) { el.scrollLeft = x; }
   };
   const surDefile = () => {
     const el = piste.current; if (!el || !el.children.length) return;

@@ -84,7 +84,7 @@ export function PaireAvantHote({ rendre }) {
     row.setAttribute('data-sb-avant', '1'); row.classList.add('sb-avant');
     if (liste) { liste.setAttribute('data-sb-recul', '1'); liste.classList.add('sb-recul'); }
     const reduit = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } })();
-    const raf = requestAnimationFrame(() => { try { row.scrollIntoView({ block: 'nearest', behavior: reduit ? 'auto' : 'smooth' }); } catch (_) {} });
+    const raf = requestAnimationFrame(() => { try { row.scrollIntoView({ block: 'nearest', behavior: reduit ? 'auto' : 'auto' }); } catch (_) {} });
     return () => { cancelAnimationFrame(raf); row.removeAttribute('data-sb-avant'); row.classList.remove('sb-avant'); if (liste) { liste.removeAttribute('data-sb-recul'); liste.classList.remove('sb-recul'); } };
   }, [cle, row]);
   // Échap referme la carte (la fiche, ouverte par-dessus, garde son propre Échap).

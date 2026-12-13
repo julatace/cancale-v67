@@ -141,7 +141,7 @@ function Scene({ photos, index, lien = '', titre = '', sous = '', article = '', 
         onClick={(e) => { if (e.target === e.currentTarget && z === 1 && !glisse && !aBouge.current && !surLaPhoto(e)) fermer(); }}
         style={{ position: 'absolute', inset: 0, touchAction: 'none', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: z > 1 ? 'grab' : 'zoom-in', userSelect: 'none', WebkitUserSelect: 'none' }}>
         <div key={i} className="vrm-visionneuse-photo" style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
-          transform: `translate3d(${pos.x + glisse}px, ${pos.y}px, 0) scale(${z})`, transition: geste.current ? 'none' : 'transform .22s cubic-bezier(.2,.8,.2,1)' }}>
+          transform: `translate3d(${pos.x + glisse}px, ${pos.y}px, 0) scale(${z})`, }}>
           {/* (23 nov., photos-nettes) `mieux` : la plus grande taille CONNUE du même fichier (src/photoTaille.js), préchargée
               à côté ; la petite reste à l'écran jusqu'à ce qu'elle soit chargée (chargement progressif). */}
           {Photo ? <Photo src={src} mieux={pleineTaille(src)} alt="" draggable={false} data-visionneuse-img="" style={PLEIN} repli={null}/>

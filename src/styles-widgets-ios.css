@@ -132,7 +132,7 @@ html body, .vrm-app-shell, :root:root body .vrm-app-shell .vrm-main { background
   padding: 14px 16px 16px !important; margin: 0 !important;
   background: var(--w-carte) !important; color: var(--w-encre) !important;
   border: 0 !important; border-radius: var(--w-r) !important; box-shadow: none !important;
-  transition: transform 160ms cubic-bezier(.23,1,.32,1) !important; -webkit-tap-highlight-color: transparent;
+   -webkit-tap-highlight-color: transparent;
 }
 :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > .vrm-fu-case > span {
   order: -1 !important; font: 600 13px/1.25 var(--vrm-police) !important; letter-spacing: 0 !important; color: var(--w-gris) !important; margin: 0 !important;
@@ -154,7 +154,7 @@ html body, .vrm-app-shell, :root:root body .vrm-app-shell .vrm-main { background
   background: var(--w-gris-2) !important; -webkit-mask: var(--w-chevron) center / contain no-repeat; mask: var(--w-chevron) center / contain no-repeat;
 }
 :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > button.vrm-fu-case:active { transform: scale(.97) !important; }
-@media (prefers-reduced-motion: reduce) { :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > .vrm-fu-case { transition: none !important; } :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > button.vrm-fu-case:active { transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > .vrm-fu-case {  } :root:root body .vrm-main :is(.vrm-fu-carte, .vrm-fu-tete, .vrm-compta-carte) .vrm-fu-cases > button.vrm-fu-case:active { transform: none !important; } }
 /* Ma journée au téléphone : trois widgets carrés sur UNE ligne (pas de bento sur deux rangées) —
    la règle de Julien du 27 oct. : la première carte de « Ensuite » reste entière au-dessus de la
    barre du bas, sans défiler, sur un téléphone de 844 px (banc journee-premium). */
@@ -217,7 +217,7 @@ html body, .vrm-app-shell, :root:root body .vrm-app-shell .vrm-main { background
   content: '' !important; display: block !important; width: 7px !important; height: 12px !important; margin-left: auto !important;
   background: var(--w-gris-2) !important; -webkit-mask: var(--w-chevron) center / contain no-repeat; mask: var(--w-chevron) center / contain no-repeat;
 }
-:root:root body .vrm-main :is(.vrm-toutes-ligne, .vrm-inbox-row, .vrm-day-task-list > .vrm-day-task) { transition: background-color 120ms ease !important; -webkit-tap-highlight-color: transparent; }
+:root:root body .vrm-main :is(.vrm-toutes-ligne, .vrm-inbox-row, .vrm-day-task-list > .vrm-day-task) {  -webkit-tap-highlight-color: transparent; }
 :root:root body .vrm-main :is(.vrm-toutes-ligne, .vrm-inbox-row, .vrm-day-task-list > .vrm-day-task):active { background-color: var(--w-remplir) !important; }
 @media (hover: hover) and (pointer: fine) {
   :root:root body .vrm-main :is(.vrm-toutes-ligne, .vrm-inbox-row, .vrm-day-task-list > .vrm-day-task):hover { background-color: color-mix(in srgb, var(--w-carte) 92%, #7F7F86) !important; }

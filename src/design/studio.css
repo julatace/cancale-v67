@@ -206,9 +206,9 @@ html[data-theme="light"] body, html[data-theme="dark"] body { background: var(--
   -webkit-appearance: none; appearance: none; border: 0; margin: 0; cursor: pointer; position: relative;
   font-family: var(--sb-police-texte); font-feature-settings: var(--sb-chiffres); text-decoration: none;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none;
-  transition: transform var(--sb-e-retour), box-shadow var(--sb-e-retour), background-color var(--sb-e-retour), opacity var(--sb-e-retour);
+  
 }
-.sb-btn-plein:active, .sb-touche:active, .sb-rond:active { transition-duration: 90ms; }
+.sb-btn-plein:active, .sb-touche:active, .sb-rond:active {  }
 .sb-btn-plein:focus-visible, .sb-touche:focus-visible, .sb-rond:focus-visible, .sb-lien:focus-visible { outline: 2px solid var(--sb-diode); outline-offset: 2px; }
 .sb-btn-plein svg, .sb-touche svg, .sb-rond svg, .sb-lien svg { flex: none; }
 .sb-btn-plein svg *, .sb-touche svg *, .sb-rond svg *, .sb-lien svg * { vector-effect: non-scaling-stroke; }
@@ -273,10 +273,10 @@ html[data-theme="light"] body, html[data-theme="dark"] body { background: var(--
 .sb-segment > :is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"], .is-actif)::after {
   display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--sb-diode);
   box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--sb-diode) 14%, transparent), 0 0 5px color-mix(in oklab, var(--sb-diode) 55%, transparent);
-  animation: sb-diode 120ms ease-out both;
+  opacity: 1; transform: none;
 }
 .sb-diode { display: inline-block; flex: none; }
-@keyframes sb-diode { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+
 
 /* ══ 5. LES COMPOSANTS ═══════════════════════════════════════════════════════ */
 /* La plaque N° — gravée dans la matière. « N° » plus petit, gris. */
@@ -302,7 +302,7 @@ html[data-theme="light"] body, html[data-theme="dark"] body { background: var(--
   position: relative; display: block; min-width: 0; padding: 14px 14px 14px 16px; text-align: left; color: var(--sb-encre);
   background: var(--sb-porcelaine-degrade); border: 0; border-radius: var(--sb-r-tuile); box-shadow: none;
   font-family: var(--sb-police-texte); -webkit-tap-highlight-color: transparent;
-  transition: transform var(--sb-e-avant), box-shadow var(--sb-e-avant), background-color var(--sb-e-retour);
+  
 }
 button.sb-tuile, a.sb-tuile { cursor: pointer; width: 100%; }
 .sb-tuile:is([aria-pressed="true"], .is-actif) { background: var(--sb-creux); box-shadow: var(--sb-enfonce); }
@@ -317,7 +317,7 @@ button.sb-tuile, a.sb-tuile { cursor: pointer; width: 100%; }
 .sb-rangee {
   display: grid; grid-template-columns: 50px 44px minmax(0, 1fr) auto; column-gap: 12px; align-items: center;
   width: 100%; min-height: 64px; padding: 0 20px 0 16px; border: 0; background: none; text-align: left; color: var(--sb-encre);
-  font-family: var(--sb-police-texte); content-visibility: auto; contain-intrinsic-size: auto 64px; transition: opacity 240ms;
+  font-family: var(--sb-police-texte); content-visibility: auto; contain-intrinsic-size: auto 64px; 
   -webkit-tap-highlight-color: transparent;
 }
 button.sb-rangee { cursor: pointer; }
@@ -334,7 +334,7 @@ button.sb-rangee { cursor: pointer; }
 
 /* Le premier plan : la paire ouverte (ou la tuile dépliée) monte, les autres reculent. */
 .sb-avant { position: relative; z-index: 3; background: var(--sb-porcelaine-degrade); border-radius: var(--sb-r-tuile); box-shadow: var(--sb-ombre-avant);
-  content-visibility: visible; transition: transform var(--sb-e-avant), box-shadow var(--sb-e-avant); }
+  content-visibility: visible;  }
 
 /* La bande de chiffres : sur le fond, sans carte. */
 .sb-bande { display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap; row-gap: 6px; white-space: nowrap; }
@@ -345,7 +345,7 @@ button.sb-rangee { cursor: pointer; }
 /* Le segment : un plateau de touches ; la choisie est enfoncée avec sa diode. */
 .sb-segment { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: var(--sb-r-plateau); background: var(--sb-porcelaine-degrade); box-shadow: none; }
 .sb-segment > * { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 12px; background: transparent;
-  color: var(--sb-encre-2); font: 600 14px/1 var(--sb-police-texte); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--sb-e-retour), box-shadow var(--sb-e-retour); }
+  color: var(--sb-encre-2); font: 600 14px/1 var(--sb-police-texte); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;  }
 .sb-segment > :is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"], .is-actif) { background: var(--sb-creux); box-shadow: var(--sb-enfonce); color: var(--sb-encre); }
 .sb-segment > :is([aria-pressed="true"], [aria-current="page"], [aria-selected="true"], .is-actif)::after { content: ""; position: absolute; top: 6px; right: 8px; }
 @media (pointer: coarse) { .sb-segment > * { min-height: 44px; } }
@@ -371,14 +371,14 @@ button.sb-rangee { cursor: pointer; }
 :root[data-theme="dark"] .sb-barre { box-shadow: var(--sb-verre-bord), 0 18px 34px -14px rgb(0 0 0 / .9); }
 /* Le disque : un rond de 60 monté au-dessus de la barre ; « + » tourne en « × » quand l'éventail est ouvert. */
 .sb-disque { position: relative; z-index: 2; align-self: flex-start; margin: -16px auto 0; box-shadow: none, 0 10px 22px -10px rgb(var(--sb-o) / .55); }
-.sb-disque > svg { transition: transform 260ms var(--sb-courbe); }
+.sb-disque > svg {  }
 .sb-disque[aria-expanded="true"] > svg { transform: rotate(45deg); }
 .sb-disque[aria-expanded="true"]::after { top: 6px; right: auto; left: 50%; margin-left: -2.5px; }
 /* L'éventail : un voile éclairé par le bas, quatre gestes en arc au-dessus du disque. */
 .sb-voile {
   position: fixed; inset: 0; z-index: 9400; -webkit-tap-highlight-color: transparent;
   background: radial-gradient(70% 55% at 50% 92%, rgb(255 255 255 / .55), transparent 70%), color-mix(in oklab, var(--sb-aplat) 82%, transparent);
-  animation: sb-fondu 220ms ease-out both;
+  opacity: 1;
 }
 :root[data-theme="dark"] .sb-voile { background: radial-gradient(70% 55% at 50% 92%, rgb(244 244 245 / .16), transparent 70%), color-mix(in oklab, var(--sb-aplat) 84%, transparent); }
 .sb-eventail { position: fixed; inset: 0; z-index: 9401; pointer-events: none; }
@@ -387,25 +387,25 @@ button.sb-rangee { cursor: pointer; }
   position: absolute; width: 100px; margin-left: -50px; display: flex; flex-direction: column; align-items: center; gap: 10px;
   font: 600 13px/1.15 var(--sb-police-texte); color: var(--sb-encre); text-align: center; border: 0; background: none; padding: 0; cursor: pointer;
   -webkit-tap-highlight-color: transparent; touch-action: none;
-  animation: sb-lame 300ms var(--sb-courbe) both; animation-delay: calc(var(--i, 0) * 30ms);
+  opacity: 1; transform: none; 
 }
 .sb-lame > :is(.sb-rond, .sb-btn-plein) { pointer-events: none; }
 .sb-lame.is-vise > .sb-rond { background: var(--sb-creux); box-shadow: var(--sb-enfonce); transform: translateY(1px); }
 .sb-lame.is-vise > .sb-btn-plein { transform: translateY(1.5px) scale(.985); }
 .sb-lame-mot { display: block; max-width: 100px; text-wrap: balance; }
 .sb-lame-mot small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; color: var(--sb-encre-2); }
-.sb-astuce { position: fixed; left: 16px; right: 16px; z-index: 9401; text-align: center; font: 500 13px/1.3 var(--sb-police-texte); color: var(--sb-encre-2); pointer-events: none; animation: sb-fondu 300ms ease-out both; }
-@keyframes sb-lame { from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 40px)) scale(.6); } to { opacity: 1; transform: none; } }
-@keyframes sb-fondu { from { opacity: 0; } to { opacity: 1; } }
+.sb-astuce { position: fixed; left: 16px; right: 16px; z-index: 9401; text-align: center; font: 500 13px/1.3 var(--sb-police-texte); color: var(--sb-encre-2); pointer-events: none; opacity: 1; }
+
+
 /* L'écran recule sous le voile (0,94, flou léger) pendant que l'éventail est ouvert. */
 /* (Le flou de la maquette n'est pas repris : sous un voile à 82 %, il ne se voit plus, et flouter tout l'écran
    coûte cher à un téléphone qui porte 1 000 paires. Le recul seul, sur le compositeur.) */
-html[data-sb-eventail] body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) { transform: scale(.94); transform-origin: 50% 30%; transition: transform 360ms var(--sb-courbe); }
-body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) { transition: transform 360ms var(--sb-courbe); }
+html[data-sb-eventail] body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) { transform: scale(.94); transform-origin: 50% 30%;  }
+body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) {  }
 /* L'ondulation : un anneau de lumière part de la pastille touchée (560 ms) ; le contenu glisse de 12 px en fondu. */
-@keyframes sb-onde { to { transform: scale(1); opacity: 0; } }
-.vrm-main[data-sb-entree] { animation: sb-entree 320ms var(--sb-courbe) both; }
-@keyframes sb-entree { from { transform: translateX(12px); } to { transform: none; } }   /* (26 nov.) sans opacité : l'écran est lisible dès sa première image */
+
+.vrm-main[data-sb-entree] { transform: none; }
+   /* (26 nov.) sans opacité : l'écran est lisible dès sa première image */
 
 /* ══ 7. LA COQUE ET LES FORMES D'HIER RAMENÉES AU STUDIO ══════════════════════ */
 @layer vrm-premium {
@@ -430,7 +430,7 @@ body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) { transition: transform 36
    discret → le lien ; icône seule → le rond. Un seul plein par écran : c'est l'écran qui le décide (contrat). */
 :root:root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b {
   border-radius: var(--sb-r-touche) !important; font-family: var(--sb-police-texte) !important; font-weight: 600 !important; letter-spacing: 0 !important;
-  transition: transform var(--sb-e-retour), box-shadow var(--sb-e-retour), background-color var(--sb-e-retour), opacity var(--sb-e-retour) !important;
+  
 }
 :root:root:root body :is(.vrm-app-shell, .vrm-fs) .vrm-b.vrm-b-primaire {
   background-color: var(--sb-encre) !important; background-image: var(--sb-plein-fond) !important; color: var(--sb-plein-encre) !important; box-shadow: none !important;
@@ -557,13 +557,13 @@ body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) { transition: transform 36
 
 /* ══ 8. MOUVEMENT RÉDUIT : des fondus seulement (ni glissé, ni flou, ni ondulation) ══ */
 @media (prefers-reduced-motion: reduce) {
-  .sb-btn-plein, .sb-touche, .sb-rond, .sb-lien, .sb-tuile, .sb-avant, .sb-segment > *, .sb-disque > svg { transition: opacity 150ms ease, background-color 150ms ease !important; transform: none !important; }
+  .sb-btn-plein, .sb-touche, .sb-rond, .sb-lien, .sb-tuile, .sb-avant, .sb-segment > *, .sb-disque > svg {  transform: none !important; }
   .sb-btn-plein:active, .sb-touche:active, .sb-rond:active { transform: none !important; }
-  .sb-lame { animation: sb-fondu 180ms ease-out both !important; animation-delay: 0ms !important; }
-  .vrm-main[data-sb-entree] { animation: none !important; }   /* (26 nov.) l'écran : ni mouvement ni fondu sous AA */
+  .sb-lame { opacity: 1;  }
+  .vrm-main[data-sb-entree] {  }   /* (26 nov.) l'écran : ni mouvement ni fondu sous AA */
   html[data-sb-eventail] body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) { transform: none !important; }
-  body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) { transition: none !important; }
-  .sb-diode, [class*="sb-"]::after { animation: none !important; }
+  body .vrm-app-shell > :is(.vrm-main, .vrm-app-header) {  }
+  .sb-diode, [class*="sb-"]::after {  }
 }
 
 /* (15 nov., rouges-connus) La barre du bas flotte AU-DESSUS du contenu (64 px à 20 px du bas, le disque monté de 16) :

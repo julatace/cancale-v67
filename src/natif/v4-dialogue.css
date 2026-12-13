@@ -30,12 +30,12 @@
   @media (min-width: 1024px) {
     :root:root body .n-feuille.n-v4d { left: 50% !important; right: auto !important; top: 50% !important; bottom: auto !important; width: min(440px, calc(100vw - 48px)) !important;
       max-height: calc(100dvh - 64px) !important; border-radius: 28px !important; transform: translate3d(-50%, -46%, 0) scale(.98); opacity: 0;
-      transition: transform var(--n-duree-lente, .3s) var(--n-courbe, ease), opacity .2s ease; }
+       }
     :root:root body .n-feuille-couche[data-n-etat="ouverte"] .n-feuille.n-v4d { transform: translate3d(-50%, -50%, 0); opacity: 1; }
     :root:root body .n-feuille.n-v4d .n-feuille-poignee-trait { display: none; }
     :root:root body .n-feuille.n-v4d .n-feuille-corps { padding-bottom: 24px; }
   }
-  @media (prefers-reduced-motion: reduce) { :root:root body .n-feuille.n-v4d { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { :root:root body .n-feuille.n-v4d {  } }
   /* (11 déc., lot factures-pro-11dec) « Envoyer la facture à l'acheteur ? » : la liste des ventes du pop-up (une case 44 px par vente
      quand il y en a plusieurs ; l'article, le montant, le compte et la date, le canal ; « Voir la facture »). */
   .n-fd-liste { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; max-height: 46dvh; overflow-y: auto; }

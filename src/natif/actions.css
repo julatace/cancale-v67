@@ -12,7 +12,7 @@
   .n-pourquoi { margin: 0; padding: 0 14px 10px; }
   .n-pourquoi > summary { display: inline-flex; align-items: center; min-height: var(--n-cible); list-style: none; cursor: pointer; font: var(--n-t-second-fort); color: var(--n-encre-2); }
   .n-pourquoi > summary::-webkit-details-marker { display: none; }
-  .n-pourquoi > summary::after { content: '›'; margin-inline-start: 4px; transition: transform 150ms ease-out; }
+  .n-pourquoi > summary::after { content: '›'; margin-inline-start: 4px;  }
   .n-pourquoi[open] > summary::after { transform: rotate(90deg); }
   .n-pourquoi-texte { font: var(--n-t-second); color: var(--n-encre-2); padding-bottom: 4px; }
 }

@@ -26,7 +26,7 @@
   font: 600 13px/1.15 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: -.08px;
   text-align: center; text-decoration: none; cursor: pointer; overflow: hidden; white-space: nowrap;
   background: var(--d-remplir-fort, #e5e5ea); color: var(--d-encre, #1d1d1f);
-  transition: flex-basis 220ms cubic-bezier(.25, 1, .5, 1), opacity 160ms ease;
+  
 }
 .vrm-lg-action[data-lg-principale] { flex: 1 0 68px; background: var(--d-accent, #16181D); color: #fff; }
 .vrm-lg-icone { display: inline-flex; line-height: 0; }
@@ -44,12 +44,12 @@
 .vrm-lg-menu:focus-visible { outline: 2px solid var(--d-accent, #16181D); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-lg-action { transition: none; }
+  .vrm-lg-action {  }
 }
 
 /* (11 nov., intégration colis) Au repos, le tiroir ne se montre PAS : là où la ligne est en retrait de son parent
    (À retirer : la ligne s'arrête 16 px avant le bord de la carte), le parent ne le coupait qu'à son propre bord et
    un liseré bleu de l'action principale dépassait à droite de chaque ligne (capture du banc colis-retirer-propre).
    Il redevient visible dès que la ligne bouge (glisser, indice, ouverte) ; il se cache APRÈS le retour (0,35 s). */
-[data-lg] > .vrm-lg-tiroir { visibility: hidden; transition: visibility 0s linear .35s; }
-[data-lg]:is([data-lg-actif], [data-lg-ouvert], [data-lg-indice]) > .vrm-lg-tiroir { visibility: visible; transition-delay: 0s; }
+[data-lg] > .vrm-lg-tiroir { visibility: hidden;  }
+[data-lg]:is([data-lg-actif], [data-lg-ouvert], [data-lg-indice]) > .vrm-lg-tiroir { visibility: visible;  }

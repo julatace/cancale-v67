@@ -31,7 +31,7 @@
 }
 :root:root body .vrm-serie-case.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo input:focus-visible { outline: 2px solid var(--vrm-accent-texte, #16181D); outline-offset: 1px; }   /* (12 nov.) le bleu de TEXTE : ≥ 3:1 aussi en sombre (accessibilite-clavier K2) */
 /* Sélection fermée : invisible (au doigt, pas rendue du tout — plus bas). */
-:root:root body .vrm-serie-case.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo[data-serie-actif="0"] { opacity: 0; transition: opacity .12s ease; }
+:root:root body .vrm-serie-case.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo[data-serie-actif="0"] { opacity: 0;  }
 @media (hover: hover) and (pointer: fine) {
   :root:root body [data-serie-ligne]:hover .vrm-serie-case.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo, :root:root body .vrm-serie-case.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo.vrm-serie-case-photo:focus-within { opacity: 1; }
 }
