@@ -236,6 +236,39 @@ async function controles({ bg, appTexte }) {
     dit(deposees(f).length === 1 && f.j.vinted.filter((v) => v.methode === 'PUT').length === 0 && d.etat === 'attente' && f.prix[A1] === 59, 'R7 45 actions déjà faites cette heure ⇒ la baisse ATTEND (réserve de 5 tenue), rien n’est modifié', { etat: d.etat });
   });
 
+  // ══ A : L'APERÇU (13 déc., apercu-annuler — « voir avant d'allumer ») : la MÊME boucle que le moteur, lecture seule ══
+  const apercu = async (f, o = {}) => (typeof f.ctx.apercuBaisseVinted === 'function' ? f.ctx.apercuBaisseVinted(Object.assign({ uid: UID, pct: 5, jours: 14 }, o)) : { absent: true });
+  await essaie('A1', async () => {
+    // Même base que R2 ; la règle ÉTEINTE (il regarde avant d'allumer) : l'aperçu dit 59 → 56 € dès maintenant…
+    const f = monter({ src, ...baseR({ main: { vinted_baisse_regle: regle({ actif: false }) } }) });
+    const a = await apercu(f);
+    const l = ((a && a.lignes) || []).find((x) => x.id === A1) || {};
+    const rien = !Object.keys(f.table).length && f.j.vinted.length === 0;
+    // …puis il allume : le moteur range EXACTEMENT ce que l'aperçu montrait.
+    const g = monter({ src, ...baseR() });
+    await tickR(g);
+    const d = (deposees(g)[0] || {}).data || {};
+    dit(a && a.ok === true && l.due === true && l.prixC === 5900 && l.vouluC === 5600 && rien && d.args && d.args.id === A1 && Math.round(d.args.prix * 100) === l.vouluC && Math.round(d.args.prixAvant * 100) === l.prixC,
+      'A1 l’aperçu (règle éteinte) dit 59 → 56 € dès maintenant, sans rien ranger ni toucher Vinted ; allumée, le moteur range exactement cette baisse', { a, d });
+  });
+  await essaie('A2', async () => {
+    const f = monter({ src, main: { vinted_baisse_regle: regle({ actif: false }), vinted_annonce_numeros: { [A1]: fiche('12', { min: '50' }), [A2]: fiche('30', { min: '80' }), [A3]: fiche('7') } },
+      items: [Object.assign(item(A1, 60), misEnLigne(3)), item(A2, 80), item(A3, 70)] });
+    const a = await apercu(f);
+    const L = Object.fromEntries(((a && a.lignes) || []).map((x) => [x.id, x]));
+    const l1 = L[A1] || {}, l2 = L[A2] || {}, l3 = L[A3] || {};
+    const jours = l1.quand ? Math.round((l1.quand - Date.now()) / J) : null;
+    dit(a && a.ok && l1.due === false && l1.vouluC === 5700 && jours === 11 && l2.non === 'au-plancher' && l3.non === 'sans-plancher' && !Object.keys(f.table).length,
+      'A2 aperçu exact : N°12 60 → 57 € dans 11 jours (mise en ligne il y a 3 j, règle 14 j) ; N°30 « plancher atteint » ; N°7 « ni prix mini ni achat » ; rien rangé', { l1, l2, l3, jours });
+  });
+  await essaie('A3', async () => {
+    const f = monter({ src, ...baseR(), dressingAge: 30 * H });
+    const a = await apercu(f);
+    const g = monter({ src, ...baseR() });
+    const b = await apercu(g, { pct: 2 });
+    dit(a && a.ok === false && a.manque === 'dressing-ancien' && b && b.ok === false && b.manque === 'regle', 'A3 « pas su » dit ce qui manque (annonces lues il y a plus de 24 h ; réglage hors des paliers) — jamais une liste vide', { a, b });
+  });
+
   // ══ M : VENDUE AILLEURS ⇒ MASQUÉE ══
   const baseM = (o = {}) => ({ main: { vinted_masquer_ailleurs: liste([{ id: A1, uid: UID, num: '134', site: 'Leboncoin' }]) }, items: [item(A1, 59), item(A2, 80)], ...o });
   await essaie('M1', async () => {
@@ -311,6 +344,9 @@ const MUT = {
   'geste pas appris': ["if (!masquerAppris(wr)) { await noterAppris(false);", "if (false) { await noterAppris(false);", 'bg'],
   'supprimer au lieu de masquer': ["`/api/v2/items/${id}/is_hidden`, { is_hidden: voulu }", "`/api/v2/items/${id}/delete`, null", 'bg'],
   'masquée sans relecture': ["  await noterMasquee(id, Object.assign(base, { etat: 'envoye' }));\n  return { lu: true, envoye: id, voulu };", "  await noterMasquee(id, Object.assign(base, { etat: 'masquee' }));\n  await noterJournal(uid, 'masquee', { a: id });\n  return { lu: true, envoye: id, voulu };", 'bg'],
+  'aperçu ≠ moteur (date)': ["tot = true; quand = Number(depuis) + regle.jours * 864e5;", "tot = true; quand = Number(depuis) + (regle.jours + 1) * 864e5;"],
+  'aperçu ≠ moteur (plancher)': ["      due = baisseDue({ prixC, depuis, regle, plancher, maintenant: quand });", "      due = baisseDue({ prixC, depuis, regle: { pct: regle.pct + 1, jours: regle.jours }, plancher, maintenant: quand });"],
+  'moteur hors de la boucle partagée': ["  const dues = lignes.filter((l) => l.due && l.vouluC).map(", "  const dues = lignes.filter((l) => l.vouluC).map(", 'bg'],
   'plafond ignoré': ["const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu, sorte: 'masquer'", "const stop = null && await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, recu, sorte: 'masquer'", 'bg'],
 };
 
@@ -338,12 +374,12 @@ const MUT = {
     const refAvant = process.env.VRM_REF_PUBLIEE || 'origin/main';
     const av = git(`${refAvant}:vinted-sync-extension/background.js`);
     if (av == null) console.log(`— ${refAvant} illisible ici : preuve sur le code d’avant non jouée (dit, pas conclu)`);
-    else if (/function regleBaisseTick/.test(av)) console.log(`— ${refAvant} porte déjà \`regleBaisseTick\` : preuve d’avant sans objet`);
+    else if (/function apercuBaisseVinted/.test(av)) console.log(`— ${refAvant} porte déjà \`apercuBaisseVinted\` : preuve d’avant sans objet`);
     else {
       const f = ecrire(av);
       const r = await controles({ bg: f }); try { fs.unlinkSync(f); } catch (_) {}
       const rouges = r.filter((x) => !x.ok).map((x) => x.m.split(' ')[0]);
-      const attendus = ['P1', 'R2', 'M1', 'M6'];
+      const attendus = ['P1', 'A1', 'A2', 'A3'];   // (13 déc.) l'aperçu : absent du code d'avant
       const manque = attendus.filter((k) => !rouges.includes(k));
       console.log(`${manque.length ? '❌' : '✅'} §6.1 sur le code de ${refAvant} : ${rouges.length} rouge(s) — ${rouges.join(' ')}${manque.length ? ' ; attendus aussi : ' + manque.join(' ') : ''}`);
       if (manque.length) ko++;

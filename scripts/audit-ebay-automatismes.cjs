@@ -225,6 +225,25 @@ const tousLesCorps = [];
     const r4 = await app({ action: 'autoregler', reglages: { baisse: { pct: 33 } } });
     dit(r4.code === 200 && etatAuto().comptes.principal.reglages.baisse.pct === 5, 'une valeur hors des choix (33 %) ⇒ le défaut, jamais elle', JSON.stringify(etatAuto().comptes.principal.reglages.baisse));
   });
+  // (13 déc., apercu-annuler) L'APERÇU AVANT D'ALLUMER : la route `autolire` + `apercu`, le juge du passage (`jugerBaisseEbay`),
+  // en lecture seule ; puis, allumé, le passage fait EXACTEMENT ce que l'aperçu montrait.
+  await essaie('C0. E1 aperçu = passage', async () => {
+    remettreBase(); remettreEbay();
+    const r = await app({ action: 'autolire', apercu: { pct: 10, jours: 14 } });
+    const L = Object.fromEntries((Array.isArray(r.j.apercu) ? r.j.apercu : []).map((x) => [x.itemId, x]));
+    const ecrit = r.journal.filter((x) => ['ReviseInventoryStatus', 'RespondToBestOffer', 'RelistFixedPriceItem', 'EndFixedPriceItem', 'ReviseFixedPriceItem', 'AddFixedPriceItem'].includes(x.appel));
+    dit(r.code === 200 && (L['120000000001'] || {}).vouluC === 9000 && (L['120000000001'] || {}).due === true && (L['120000000002'] || {}).vouluC === 8000
+      && (L['120000000003'] || {}).non === 'sans-identite' && (L['120000000004'] || {}).non === 'sans-plancher' && !ecrit.length && !donnee(mod.ID_AUTO),
+      'aperçu (éteint) : 100 → 90 € et 85 → 80 € dès maintenant ; sans SKU, sans plancher : « rien » et pourquoi ; rien écrit chez eBay ni en base', JSON.stringify(r.j.apercu || r.j));
+    const r2 = await app({ action: 'autolire', apercu: { pct: 10, jours: 30 } });
+    const l2 = (r2.j.apercu || []).find((x) => x.itemId === '120000000001') || {};
+    dit(l2.due === false && l2.vouluC === 9000 && Math.round((l2.quand - T0) / JOUR) === 10, 'réglé à 30 j : la même baisse, dans 10 jours (publiée il y a 20 j), jamais maintenant', JSON.stringify(l2));
+    await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
+    const p = await passer(T0);
+    const rev = Object.fromEntries(p.journal.filter((x) => x.appel === 'ReviseInventoryStatus').map((x) => [balise(x.corps, 'ItemID'), Math.round(Number(balise(x.corps, 'StartPrice')) * 100)]));
+    const prevues = Object.values(L).filter((x) => x.due && x.vouluC);
+    dit(prevues.length === Object.keys(rev).length && prevues.every((x) => rev[x.itemId] === x.vouluC), 'allumé : le passage baisse EXACTEMENT les annonces et les prix de l’aperçu', JSON.stringify({ rev, prevues }));
+  });
   await essaie('C. E1 baisse par règle', async () => {
     remettreBase(); remettreEbay();
     await allumer({ baisse: { actif: true, pct: 10, jours: 14 } });
