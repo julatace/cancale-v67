@@ -104,7 +104,7 @@ const baseQuatre = () => { const b = base(); b.main[0].data.vrm_plateformes_affi
           await pret(o.pg); await o.pg.waitForTimeout(900);
           const r = await c.juge(o.pg);
           ok(r.ok, `[${tag}] n° ${c.n} · ${c.nom} : ${url} ⇒ ${r.vu}`);
-          if (theme === THEMES[0] || !r.ok) await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-${String(i).padStart(2, '0')}-n${c.n}.png`) });
+          await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-${String(i).padStart(2, '0')}-n${c.n}.png`) });
           ok(!o.erreurs.length, `[${tag}] n° ${c.n} · ${c.nom} : aucune erreur de page${o.erreurs.length ? ' (' + o.erreurs[0] + ')' : ''}`);
         } finally { await o.ctx.close(); }
       }
@@ -123,12 +123,12 @@ const baseQuatre = () => { const b = base(); b.main[0].data.vrm_plateformes_affi
           ok(tab === 'ventes', `[${tag}] n° 8 · Quoi de neuf « Ventes et achats relus à nouveau » : « Voir » mène à « ${tab == null ? 'introuvable' : tab} » (attendu : ventes)`);
           if (tab != null) {
             await a.scrollIntoViewIfNeeded().catch(() => {});
-            if (theme === THEMES[0]) await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-qdn-avant.png`) });
+            await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-qdn-avant.png`) });
             await a.click().catch(() => {});
             await o.pg.waitForTimeout(1800);
             const r = await placeTache('ventes')(o.pg);
             ok(r.ok, `[${tag}] n° 8 · Quoi de neuf → Voir ⇒ ${r.vu}`);
-            if (theme === THEMES[0] || !r.ok) await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-qdn-apres.png`) });
+            await o.pg.screenshot({ path: path.join(SHOTS, `liens-${tag}-qdn-apres.png`) });
           }
           ok(!o.erreurs.length, `[${tag}] n° 8 · Quoi de neuf : aucune erreur de page${o.erreurs.length ? ' (' + o.erreurs[0] + ')' : ''}`);
         } finally { await o.ctx.close(); }

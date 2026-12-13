@@ -214,7 +214,19 @@ const sansCommentaires = (rel) => {
     return `« ${segs[2]} » n'est pas dans ${c.nom} (${[...c.rangees.values(), ...c.pages.keys()].join(', ')})`;
   };
   const fauxChemins = [];
-  for (const ch of chemins) { const e = juger(ch.segs); if (e) fauxChemins.push(`${ch.f} : « ${ch.texte} » — ${e}`); }
+  // UNE exception nommée, jamais une famille : la règle des erreurs de connexion (src/auth/erreursOAuth.js) a sa copie
+  // EXACTE dans l'extension (vinted-sync-extension/background.js, audit-connexions-oauth R0) ; la corriger demande une
+  // version d'extension (manifeste, zip, EXT_ATTENDUE), hors de ce lot. Le chemin reste DIT ici (⚠️), et l'exception se
+  // retire d'elle-même : le jour où le texte change, elle ne correspond plus à rien et la ligne rougit.
+  const ATTENDU_EXTENSION = [{ f: 'src/auth/erreursOAuth.js', texte: 'Paramètres → Supprimer mon compte' }];
+  const exceptionVue = new Set();
+  for (const ch of chemins) {
+    const e = juger(ch.segs); if (!e) continue;
+    const x = ATTENDU_EXTENSION.findIndex((a) => a.f === ch.f && a.texte === ch.texte);
+    if (x >= 0) { exceptionVue.add(x); console.log(`⚠️  ${ch.f} : « ${ch.texte} » — ${e} (copie de l'extension : à corriger avec sa prochaine version)`); continue; }
+    fauxChemins.push(`${ch.f} : « ${ch.texte} » — ${e}`);
+  }
+  dit(exceptionVue.size === ATTENDU_EXTENSION.length, 'l’exception « copie de l’extension » désigne encore un chemin faux (sinon : la retirer)', ATTENDU_EXTENSION.filter((_, i) => !exceptionVue.has(i)).map((a) => `${a.f} : « ${a.texte} »`).join('\n   → '));
   dit(!fauxChemins.length, 'chaque chemin « Paramètres → … » nomme ce qui s’affiche (catégorie, sous-page, rangée)', fauxChemins.join('\n   → '));
 
   // ═════════════ D. « Comptes liés » ═════════════

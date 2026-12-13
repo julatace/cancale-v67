@@ -194,7 +194,12 @@ if (process.argv.includes('--mutations')) {
   dit(/addEventListener\('vrm:sante-aller'/.test(APP) && /DEMANDE_SAISIE_PRIX\.on=true/.test(APP) && /allerTrancherRef\.current=allerTrancher/.test(APP), '8 · la coque ouvre les gestes par le chemin d’À trancher');
   const iE = APP.indexOf("addEventListener('vrm:sante-aller'"), iC = APP.indexOf('function AppCoeur()'), iR = APP.indexOf('if (MULTI_USER && !authState.ready) return', iC);
   dit(iE > iC && iE < iR, '8 · l’effet de la coque est posé AVANT ses retours anticipés (règle des hooks)');
-  dit(/section==='sante'/.test(APP), '8 · lien direct ?tab=settings&section=sante');
+  // (13 déc., fix-liens-13dec) Les sections de Paramètres passent par UNE règle (`rangeeDeSection`, src/parametres/categories.js) :
+  // `sante` est lu dans le lien (goto) puis ouvert si la liste des liens profonds le connaît — ou, comme avant, par sa ligne.
+  const CATS = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src', 'parametres', 'categories.js'), 'utf8'));
+  const parRegle = /t==='settings'&&section&&[^\n]*rangeeDeSection\(section\)[^\n]*DEMANDE_REGLAGE_SOUS\.id=rg/.test(APP)
+    && /LIENS_PROFONDS\s*=\s*\[[^\]]*'sante'/.test(CATS) && /export const rangeeDeSection/.test(CATS);
+  dit(/section==='sante'/.test(APP) || parRegle, '8 · lien direct ?tab=settings&section=sante');
 
   console.log(ko ? `\n${ko} contrôle(s) en échec` : '\nTout est vert.');
   process.exit(ko ? 1 : 0);
