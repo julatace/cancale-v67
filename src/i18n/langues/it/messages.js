@@ -163,4 +163,6 @@ export default {
   "messages.favoris": { one: "{n} preferito", other: "{n} preferiti" },
   "messages.annoncesReleveesVente": { one: " su {n} annuncio letto ({adsN} in vendita)", other: " su {n} annunci letti ({adsN} in vendita)" },
   "messages.annoncesVente": { one: " — {n} annuncio in vendita", other: " — {n} annunci in vendita" },
+  "messages.lbcBoite.dernier": "Ultimo messaggio",
+  "messages.lbcBoite.ouvrir": "Aprila una volta: VRM legge tutto.",
 };

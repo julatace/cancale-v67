@@ -1165,11 +1165,19 @@
     //    Leboncoin la propose (il la devine du titre) et l'utilisateur choisit.
     const cat = normCat(ad.category);
     if (!cat) return false;
+    // (13 déc., lbc-categories) « Famille > Jeux & Jouets » : un nom que deux rubriques portent arrive avec SA
+    // rubrique. On compare alors le libellé ENTIER (« Famille > Jeux & Jouets » ≠ « Loisirs > Jeux & Jouets ») ;
+    // sans rubrique, le dernier segment exact, comme avant. On tape la feuille seule dans la recherche.
+    const parts = cat.split('>').map((x) => x.trim()).filter(Boolean);
+    const feuille = parts.length ? parts[parts.length - 1] : cat;
+    const rubrique = parts.slice(0, -1).join(' > ');
+    const plein = (t) => normCat(t).split('>').map((x) => x.trim()).filter(Boolean).join(' > ');
+    const colle = (t) => dernierSegment(t) === feuille && (!rubrique || plein(t) === rubrique + ' > ' + feuille);
     const radios = Array.from(document.querySelectorAll('input[type="radio"],[role="radio"]')).filter((el) => !el.disabled && !DANS_ENTETE(el));
     for (const rb of radios) {
       let lab = (libelleDe(rb) || '');
       if (!lab) { const c = rb.closest('label,li,div,button'); if (c) { try { lab = (c.innerText || ''); } catch (_) {} } }
-      if (dernierSegment(lab) === cat) {
+      if (colle(lab)) {
         if (rb.checked || rb.getAttribute('aria-checked') === 'true') return false;
         try { rb.click(); } catch (_) {}
         return true;
@@ -1180,12 +1188,12 @@
     const champs = Array.from(document.querySelectorAll('input[type="text"],input[type="search"],input:not([type])')).filter((el) => !el.disabled && !DANS_ENTETE(el) && /cat[ée]gorie/i.test(((libelleDe(el) || '') + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.name || ''))));
     const ch = champs[0];
     if (!ch) return false;
-    const opts = Array.from(document.querySelectorAll('[role="option"],[role="listbox"] li,[role="menuitem"]')).filter((o) => !DANS_ENTETE(o) && dernierSegment(o.innerText || o.textContent) === cat);
+    const opts = Array.from(document.querySelectorAll('[role="option"],[role="listbox"] li,[role="menuitem"]')).filter((o) => !DANS_ENTETE(o) && colle(o.innerText || o.textContent));
     if (opts.length === 1) { try { opts[0].click(); } catch (_) {} return true; }
     if (opts.length > 1) return false;          // deux options au même nom : on ne tranche pas
-    if (normCat(ch.value) !== cat && Date.now() - _catRecherche > 20000) {
+    if (normCat(ch.value) !== feuille && Date.now() - _catRecherche > 20000) {
       _catRecherche = Date.now();
-      try { ch.focus(); setField(ch, String(ad.category)); } catch (_) {}
+      try { ch.focus(); setField(ch, String(ad.category).split('>').pop().trim()); } catch (_) {}
     }
     return false;
   }

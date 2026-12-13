@@ -24,6 +24,30 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
   },
+  'lbc-boite-entiere': {
+    en: ['Leboncoin: all your conversations', 'Even the ones never opened, with unread shown.'],
+    es: ['Leboncoin: todas tus conversaciones', 'Incluso las nunca abiertas, con los no leídos.'],
+    it: ['Leboncoin: tutte le tue conversazioni', 'Anche quelle mai aperte, con i non letti.'],
+    de: ['Leboncoin: alle deine Unterhaltungen', 'Auch nie geöffnete, mit Ungelesenen.'],
+  },
+  'lbc-categories-chemin': {
+    en: ['Leboncoin: the right category, everywhere', 'Toys, home, tech: section included.'],
+    es: ['Leboncoin: la categoría correcta, siempre', 'Juguetes, hogar, tecnología: con su sección.'],
+    it: ['Leboncoin: la categoria giusta, ovunque', 'Giochi, casa, tecnologia: sezione compresa.'],
+    de: ['Leboncoin: überall die richtige Kategorie', 'Spielzeug, Haushalt, Technik: mit Rubrik.'],
+  },
+  'sans-filigrane-numero': {
+    en: ['Posted without watermark: VRM suggests a No.', 'Say yes, or pick your own.'],
+    es: ['Publicado sin marca: VRM propone un N.º', 'Dices que sí, o eliges el tuyo.'],
+    it: ['Pubblicato senza filigrana: VRM propone un N.', 'Dici di sì, o scegli il tuo.'],
+    de: ['Ohne Wasserzeichen veröffentlicht: VRM schlägt eine Nr. vor', 'Sag ja oder wähle deine eigene.'],
+  },
+  'tuto-boite-voix': {
+    en: ['Link your mailbox: a tutorial with voice', 'One minute, animated and read aloud, for your mail app.'],
+    es: ['Conecta tu buzón: un tutorial con voz', 'Un minuto, animado y leído en voz alta, para tu correo.'],
+    it: ['Collega la tua casella: un tutorial con voce', 'Un minuto, animato e letto ad alta voce, per la tua posta.'],
+    de: ['Postfach verbinden: eine Anleitung mit Stimme', 'Eine Minute, animiert und vorgelesen, für dein Mailprogramm.'],
+  },
   'une-verite': {
     en: ['One “My accounts”, one number', '“Add an account” everywhere; “All good?” counts what needs fixing.'],
     es: ['Un solo «Mis cuentas», un solo número', '«Añadir una cuenta» en todas partes; «¿Todo bien?» cuenta lo que hay que arreglar.'],

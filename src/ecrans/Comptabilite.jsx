@@ -105,6 +105,8 @@ import { Numero } from '../composants/Numero.jsx';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { GardeEcran } from '../composants/GardeEcran.jsx';
 import { L, Lbas, VERBES, PAS_SU } from '../libelles.js';
+import { CLE_SANS_FILIGRANE, decisionSansFiligrane, verifierNumeroChoisi, reponseOui } from '../sansFiligrane.js';
+import FeuilleSansFiligrane from '../FeuilleSansFiligrane.jsx';
 import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, majEmpreintesFiches, majAttente as majAttenteRepub, CLE_PHOTOS_VRM, CLE_EMPREINTES_FICHES, CLE_REPUB_REPONSES, CLE_REPUB_ATTENTE } from '../republieTelephone.js';
 import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, listeNumeros, demandesNumero } from '../numerosNouvelles.js';
 import { ChiffreConseil } from '../Conseils.jsx';
@@ -16059,6 +16061,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   }, [cloudReady, cleAnnoncesEmpreintes]);
   // Les propositions « N°42 republiée ? » (Ma journée) et le signal d'une réponse (relance la numérotation).
   const [propositionsRepub, setPropositionsRepub] = useState([]);
+  // (13 déc., src/sansFiligrane.js) « Publiée sans le filigrane VRM · N° 281 ? » : les annonces en attente de SA réponse.
+  const [sansFiligrane, setSansFiligrane] = useState([]);
+  const [sfTick, setSfTick] = useState(0);
+  const [sfOuverte, setSfOuverte] = useState(false);
   const [reponsesRepubTick, setReponsesRepubTick] = useState(0);
 
   // ── Numérotation AUTOMATIQUE des annonces en ligne ─────────────────────────
@@ -16171,6 +16177,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return decisionEnAttente({ identite, candidats, reponse: eaReponses[cibleAnnonceEA(it.id)], ouvertes: libres, porteAilleurs: porte, cle: cleNum, lire });
     };
     const eaAttente = [], eaReconnues = [];
+    // (13 déc., src/sansFiligrane.js) SES réponses à « Publiée sans le filigrane VRM · N° 281 ? ».
+    const sfReponses = typeof CLE_SANS_FILIGRANE !== 'undefined' ? lireObjet(CLE_SANS_FILIGRANE) : {};
+    const sansFiligraneAttente = [];
     // (15 nov., src/numerosNouvelles.js) <numerotation-passage> — `scripts/audit-numeros-nouvelles.cjs`
     // EXÉCUTE ce bloc tel quel (de cette balise à la balise fermante) : ne pas renommer ses variables.
     const nouveauxNum = [];
@@ -16229,6 +16238,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const ecritsEnDouble = ecritOn ? clesLuesEnDouble(items.map((it) => lectureEcriteVinted(it))) : new Set();
     // (15 nov., src/numerosNouvelles.js) LE N° NEUF, dernier recours : « VRM numérote » et la lecture COMPLÈTE
     // du compte de l'annonce (règle <enligne-regle>, `complets[uid]`). Une lecture partielle ⇒ aucun N° neuf.
+    // (13 déc., src/sansFiligrane.js) Une annonce lue SANS filigrane (toutes ses photos, prouvé par l'extension), qui aurait reçu
+    // un N° NEUF : plus rien de posé sans le dire. SON « Oui » (au N° proposé ou au sien) le pose s'il est encore libre ;
+    // pris entre-temps ⇒ redemandé avec un autre N° (la feuille le dit). Rend { action: 'neuf' | 'demander' | 'poser', numero }.
+    const sansFiligraneDe = typeof decisionSansFiligrane !== 'function' ? null : (it) => {
+      if (!(eaMarquesSans && eaMarquesSans.has(String(it.id)))) return { action: 'neuf' };
+      const pris = (k) => takenK.has(k) || (/^\d+$/.test(k) && taken.has(Number(k))) || nextUsed.has(entreePool(k)) || Object.values(nextNum).some((e) => e && cleNum(e.numero) === k);
+      const d = decisionSansFiligrane({ sans: true, reponse: sfReponses[String(it.id)], pris, reprenable: (k) => !!numeroReprenable(k), cle: cleNum });
+      if (d.action === 'demander') sansFiligraneAttente.push({ id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), propose: prochainLibre(new Set(taken), new Set(takenK), prefNum), refuse: d.refuse || '' });
+      if (d.action === 'poser') { takenK.add(cleNum(d.numero)); if (/^\d+$/.test(String(d.numero))) taken.add(Number(d.numero)); }
+      return d;
+    };
     const neufPermis = (it) => numeroNeufPermis({ mode: ecritOn ? 'moi' : 'vrm', complet: lectureCompleteAnnonce(it, listings) });
     for (const it of sorted) {
       const cur = nextNum[it.id];
@@ -16311,6 +16331,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           continue;
         }
       }
+      // (13 déc., src/sansFiligrane.js) <sans-filigrane> PUBLIÉE SANS LE FILIGRANE VRM : VRM le DIT et PROPOSE un N° (`sansFiligraneDe`).
+      let choisiSF = false;
+      if (neuf && typeof sansFiligraneDe === 'function') {
+        const dsf = sansFiligraneDe(it);
+        if (dsf.action === 'demander') continue;
+        if (dsf.action === 'poser') { num = dsf.numero; choisiSF = true; }
+      }
+      // </sans-filigrane>
       if (!num) num = prochainLibre(taken, takenK, prefNum);
       nextNum[it.id] = { ...(cur || {}), numero: String(num), title: it.title, photo: it.photo || null, photoK: pk || (cur && cur.photoK) || null, price: it.price ?? null, size: it.size ?? (cur && cur.size) ?? null, accountId: it._acc?.vinted_user_id, numberedAt: (cur && cur.numberedAt) || new Date().toISOString(), auto: true };
       if (eaDec && eaDec.action === 'relier' && cleNum(num) === cleNum(eaDec.numero)) { const at = new Date().toISOString(); nextNum[it.id] = { ...nextNum[it.id], auto: false, enAttente: { fiche: String(eaDec.fiche.id), par: eaDec.par, at },
@@ -16318,7 +16346,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // même carton, jamais renuméroté (`doublonsAReattribuer` épargne une annonce et sa recréation).
         ...(eaDec.fiche.reprise && eaDec.fiche.reprise.itemId ? { recreeDe: String(eaDec.fiche.reprise.itemId) } : {}) }; eaReconnues.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', numero: String(num), par: eaDec.par, titre: it.title || '', at }); }
       // Un N° NEUF est « à écrire sur son carton » jusqu'à « C'est écrit » ; l'appareil qui l'a donné le dit.
-      if (neuf) { nextNum[it.id] = marquerNouveau(nextNum[it.id]); nouveauxNum.push({ id: String(it.id), numero: String(num), title: it.title || '', uid: String(it._acc?.vinted_user_id ?? '') }); }
+      if (choisiSF) nextNum[it.id] = { ...nextNum[it.id], auto: false, manuelAt: new Date().toISOString(), sansFiligrane: true };
+      if (neuf && !choisiSF) { nextNum[it.id] = marquerNouveau(nextNum[it.id]); nouveauxNum.push({ id: String(it.id), numero: String(num), title: it.title || '', uid: String(it._acc?.vinted_user_id ?? '') }); }
       { const ep = entreePool(num); if (ep != null) nextUsed.add(ep); }
       if (pk && !byPhoto[pk] && !byPhotoDup.has(pk)) byPhoto[pk] = String(num);
       changed = true;
@@ -16344,6 +16373,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     { const att = majAttenteRepub(attenteRep, { attendent: republieAttente, numerotees: items.filter((x) => String((nextNum[x.id] || {}).numero || '').trim()).map((x) => String(x.id)) });
       if (att) save(CLE_REPUB_ATTENTE, att);
       setPropositionsRepub((p) => (JSON.stringify(p) === JSON.stringify(republiePropositions) ? p : republiePropositions)); }
+    // (13 déc., src/sansFiligrane.js) Les annonces publiées sans filigrane qui attendent SA réponse.
+    if (typeof setSansFiligrane === 'function') setSansFiligrane((p) => (JSON.stringify(p) === JSON.stringify(sansFiligraneAttente) ? p : sansFiligraneAttente));
     // (6 nov., finitions) Une paire remise en vente dont le carton porte un N° d'ARCHIVE (B…) :
     // sa nouvelle annonce a un N° neuf ⇒ « nouveaux numéros à écrire sur tes cartons »
     // (src/repriseNumero.js `archivesAEcrire` ; la liste est `reattribueAEcrire`, inchangée).
@@ -16372,7 +16403,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // arrivent souvent APRÈS les annonces. Sans elle, une annonce déjà rendue
   // garderait le numéro neuf qu'on vient justement d'éviter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques, eaMarquesSans]);
+  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques, eaMarquesSans, sfTick]);
   // (15 nov., src/republieTelephone.js) LA MÉMOIRE DES EMPREINTES DES FICHES NUMÉROTÉES : l'extension efface
   // celle d'une annonce supprimée ; VRM la garde (60 jours) pour reconnaître sa republication.
   useEffect(() => {
@@ -16439,6 +16470,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const avant = reps[String(pr.id)];
     const apres = { choix: 'non', anciens: (pr.candidats || []).map((c) => String(c.id)).filter(Boolean), at: now };
     gesteVrm(tr('acc.numero.autre.apres'), [{ k: CLE_REPUB_REPONSES, type: 'cle', id: String(pr.id), apres, avant }], {}, () => setReponsesRepubTick((n) => n + 1), 'numero.autre');
+  };
+  // (13 déc., src/sansFiligrane.js) SON N° pour une annonce publiée sans filigrane : libre (pool, fiches, ventes, garage,
+  // réservations, autres sites), jamais une archive ; pris ⇒ dit, et le prochain libre proposé. Sa réponse est rangée
+  // (synchronisée) ; la numérotation la pose au passage suivant, si le N° est encore libre.
+  const verifierSansFiligrane = (brut) => {
+    const t = new Set(takenNums), k = new Set(takenCles); ajouterNumerosHorsEcran(t, k);
+    return verifierNumeroChoisi(brut, { pris: (c) => k.has(c) || (/^\d+$/.test(c) && t.has(Number(c))), reprenable: (c) => !!numeroReprenable(c), cle: cleNum, suivant: prochainLibre(new Set(t), new Set(k), prefNum), format: NUM_OK });
+  };
+  const repondreSansFiligrane = (id, numero) => {
+    if (refusHorsLigne('numero')) return;
+    saveTout(CLE_SANS_FILIGRANE, { ...lireObjet(CLE_SANS_FILIGRANE), [String(id)]: reponseOui(numero) });   // tout de suite : la numérotation relancée la relit
+    toast(tr('sf.fait', { numero }));
+    setSfTick((n) => n + 1);
   };
   const ouvrirPropositionsRepub = () => ouvrirRepubliee({
     propositions: propositionsRepub.map((pr) => ({ ...pr, candidats: (pr.candidats || []).map((c) => ({ ...c, enLigne: (listings.items || []).some((x) => String(x.id) === String(c.id)) })) })),
@@ -24684,6 +24728,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (src/completer/, `ouvrirCompleter`). Les compteurs par sorte : src/completer/porte.js.
         // (15 nov., src/republieTelephone.js) « N°42 republiée ? » : une nouvelle annonce a la même photo qu'une
         // annonce numérotée qui vient de disparaître (republiée dans l'app Vinted ?). Rien n'est relié sans SON clic.
+        // (13 déc., src/sansFiligrane.js) « Publiée sans le filigrane VRM · N° 281 ? » : SON oui (ou son N°) pose le N°.
+        if (sansFiligrane.length) {
+          const court = sansFiligrane.length === 1 ? tr('sf.job.un') : tr('sf.job.plusieurs', { n: sansFiligrane.length });
+          jobs.push({ id: 'sans-filigrane', n: sansFiligrane.length, icon: 'pencil', color: C.text, court, detail: tr('sf.job.detail'), title: court, photos: sansFiligrane.map((p) => p.photo || null), tab: null, prio: 0.24, action: tr('sf.job.action'), avant: () => setSfOuverte(true) });
+        }
         if (modeNum === 'vrm' && propositionsRepub.length) {
           const c0 = (propositionsRepub[0].candidats || [])[0] || {};
           const court = propositionsRepub.length === 1 ? tr('rt.job.un', { numero: String(c0.numero || '') }) : tr('rt.job.plusieurs', { n: propositionsRepub.length });
@@ -34774,6 +34823,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             onMemePaire={(g)=>setFusionDeux(g.annonces.map((a)=>String(a.id)))} onRelire={()=>{ try { loadListings(true); } catch (_) {} toast(tr('deuxComptes.relu')); }}/>
         </SheetShell>
       )}
+      {sfOuverte && sansFiligrane.length ? (
+        <FeuilleSansFiligrane ouverte onFermer={() => setSfOuverte(false)} liste={sansFiligrane} verifier={verifierSansFiligrane} onRepondre={repondreSansFiligrane}
+          Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy"/>}/>
+      ) : null}
       {fusionDeux && (
         // « C'est la même paire » : la fusion EXISTANTE (src/fusionFiches.js), aperçu puis SON clic — elle devient une identité.
         <FeuilleFusionLazy idFiche={fusionDeux[0]} autreInitial={fusionDeux[1]} fiches={load('vinted_annonce_numeros', {}) || {}} registre={MAG_FUSIONS.lire()}

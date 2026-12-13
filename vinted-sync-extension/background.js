@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.642.0';
+const CODE_VERSION = '5.643.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -6076,6 +6076,14 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
             const compteOnglet = await compteOngletLbc(sender.tab.id);
             if (!compteOnglet || String(msg.moi || '').toLowerCase() !== String(compteOnglet).toLowerCase()) { sendResponse({ ok: false, code: 'onglet' }); return; }
             sendResponse(await surAvatarSiteVu('leboncoin', String(msg.uuid || '').toLowerCase(), msg.url, String(compteOnglet).toLowerCase())); return;
+          }
+          // 5.643 (13 déc.) : la LISTE de ses conversations Leboncoin, vue par SA page, au nom du compte de CET onglet seulement.
+          if (msg.action === 'lbcBoite') {
+            const tabUrl = (sender && sender.tab && sender.tab.url) || '';
+            if ((sender && sender.frameId > 0) || !/^https:\/\/(?:[a-z0-9-]+\.)*leboncoin\.fr\//i.test(tabUrl)) { sendResponse({ ok: false }); return; }
+            const compteOnglet = await compteOngletLbc(sender.tab.id);
+            if (!compteOnglet || String(msg.moi || '').toLowerCase() !== String(compteOnglet).toLowerCase()) { sendResponse({ ok: false, code: 'onglet' }); return; }
+            sendResponse(await storeLbcBoite(compteOnglet, msg.convs)); return;
           }
           if (msg.action === 'lbcProfil' || msg.action === 'lbcAvis' || msg.action === 'lbcConvTx') {
             const tabUrl = (sender && sender.tab && sender.tab.url) || '';
@@ -37033,7 +37041,12 @@ function appliquerAnnonceLbc(ad, saisie) {
 // Ne passent que : une catégorie du vocabulaire Leboncoin (libellés de son fdata), et
 // six critères nommés, en texte court. lbc.js ne clique qu'une option au libellé
 // EXACT (rien d'exact ⇒ rien, et le bandeau le dit). Rien d'envoyé ⇒ la règle d'avant.
-const LBC_CATEGORIES_FICHE = ['Vêtements', 'Chaussures', 'Accessoires & Bagagerie', 'Montres & Bijoux', 'Vêtements bébé', 'Vêtements enfants', 'Chaussures enfants', 'Montres & bijoux enfants', 'Accessoires & bagagerie enfants', 'Livres', 'Loisirs créatifs', 'Sport & Plein air'];
+const LBC_CATEGORIES_FICHE = ['Vêtements', 'Chaussures', 'Accessoires & Bagagerie', 'Montres & Bijoux', 'Vêtements bébé', 'Vêtements enfants', 'Chaussures enfants', 'Montres & bijoux enfants', 'Accessoires & bagagerie enfants', 'Livres', 'Loisirs créatifs', 'Sport & Plein air',
+  // (13 déc., lbc-categories) les autres univers (`LBC_PAR_CHEMIN`, libellés de la fdata v7) ; un nom porté par deux rubriques s'écrit « Rubrique > Catégorie ».
+  'Famille > Jeux & Jouets', 'Loisirs > Jeux & Jouets', 'Équipement bébé', 'Mobilier enfant', 'Papeterie & Fournitures scolaires', 'Maison & Jardin > Électroménager',
+  'Arts de la table', 'Linge de maison', 'Décoration', 'Bricolage', 'Jardin & Plantes', 'Accessoires animaux', 'CD - Musique', 'DVD - Films', 'Consoles', 'Jeux vidéo',
+  'Ordinateurs', 'Accessoires informatique', 'Téléphones & Objets connectés', 'Accessoires téléphone & Objets connectés', 'Photo, audio & vidéo', 'Tablettes & Liseuses',
+  'Collection', 'Instruments de musique'];
 function criteresFicheLbc(saisie) {
   const s = saisie && typeof saisie === 'object' ? saisie : {};
   const out = { ok: true, categorie: '', criteres: null };
@@ -49431,6 +49444,9 @@ function familleArticle(o) {
   else if (/^sacs?\b/.test(deux)) famille = 'sacs';
   else if (/bijou/.test(deux)) famille = 'bijoux';
   else if (/accessoire/.test(deux)) famille = 'accessoires';
+  // (13 déc.) Vinted range aussi « Chapeaux et casquettes », « Montres » et une racine « Accessoires de mode » (sans genre).
+  else if (/montre/.test(deux)) famille = 'bijoux';
+  else if (/chapeau|casquette/.test(deux) || /^accessoires de mode$/.test(seg[0] || '')) famille = 'accessoires';
   if (famille) source = 'vinted';
   const essai = (txt) => {
     for (const [s, f, re] of SOUS_FAMILLES) if ((!famille || famille === f || (famille === 'accessoires' && f === 'bijoux') || (famille === 'sacs' && f === 'accessoires')) && re.test(txt)) return [s, f];
@@ -49452,7 +49468,59 @@ function familleArticle(o) {
 // sous-catégorie (mesuré dans `lbc_catalogue`, fdata du 22 oct.).
 const LBC_CAT_ADULTE = { chaussures: 'Chaussures', vetements: 'Vêtements', sacs: 'Accessoires & Bagagerie', accessoires: 'Accessoires & Bagagerie', bijoux: 'Montres & Bijoux' };
 const LBC_CAT_ENFANT = { chaussures: 'Chaussures enfants', vetements: 'Vêtements enfants', sacs: 'Accessoires & bagagerie enfants', accessoires: 'Accessoires & bagagerie enfants', bijoux: 'Montres & bijoux enfants' };
+// (13 déc., lbc-categories) Julien : « on doit pouvoir passer d'une plateforme à l'autre tranquillement […] entre les
+// catégories ». LES AUTRES UNIVERS DE VINTED (maison, électronique, livres, sport, jeux, bébé…) → LA catégorie de
+// Leboncoin, par le CHEMIN Vinted de l'annonce (son `catalog_id`), jamais par le titre. Libellés EXACTS des deux sites :
+// `vinted_catalogue` (12 déc.) et `lbc_catalogue` fdata v7 (23 nov.). Le chemin le plus long gagne (3 niveaux, puis 2).
+// Un nom que deux rubriques portent (« Jeux & Jouets », « Électroménager ») s'écrit « Rubrique > Catégorie » : le dépôt
+// clique ce libellé ENTIER, jamais l'autre. '' = connu, mais sans équivalent sûr (beauté, vélos…) ⇒ rien n'est deviné,
+// il choisit sur Leboncoin.
+const LBC_PAR_CHEMIN = {
+  'enfants > jeux et jouets': 'Famille > Jeux & Jouets', 'enfants > jeux et jouets > loisirs créatifs': 'Loisirs créatifs',
+  'enfants > poussettes, porte-bébé et sièges auto': 'Équipement bébé', 'enfants > meubles et décoration': 'Mobilier enfant',
+  'enfants > bain et change': 'Équipement bébé', 'enfants > sécurité bébé et enfant': 'Équipement bébé',
+  'enfants > allaitement et alimentation': 'Équipement bébé', 'enfants > sommeil et literie': 'Équipement bébé',
+  'enfants > santé et grossesse': '', 'enfants > fournitures scolaires': 'Papeterie & Fournitures scolaires',
+  'enfants > autres articles pour bébé et enfant': '',
+  'maison > petits appareils de cuisine': 'Maison & Jardin > Électroménager', 'maison > cuisson et pâtisserie': 'Arts de la table',
+  'maison > outils de cuisine': 'Arts de la table', 'maison > arts de la table': 'Arts de la table', 'maison > entretien de la maison': '',
+  'maison > textiles': 'Linge de maison', 'maison > décoration': 'Décoration', 'maison > fournitures de bureau': 'Papeterie & Fournitures scolaires',
+  'maison > célébrations et fêtes': 'Décoration', 'maison > outils et bricolage': 'Bricolage', 'maison > extérieur et jardin': 'Jardin & Plantes',
+  'maison > animaux': 'Accessoires animaux',
+  'livres et médias > livres': 'Livres', 'livres et médias > magazines': 'Livres', 'livres et médias > musique': 'CD - Musique', 'livres et médias > vidéo': 'DVD - Films',
+  'électronique > jeux vidéo et consoles': '', 'électronique > jeux vidéo et consoles > consoles': 'Consoles', 'électronique > jeux vidéo et consoles > jeux': 'Jeux vidéo',
+  'électronique > ordinateurs et accessoires': 'Accessoires informatique', 'électronique > ordinateurs et accessoires > ordinateurs portables': 'Ordinateurs',
+  'électronique > ordinateurs et accessoires > ordinateurs de bureau': 'Ordinateurs',
+  'électronique > téléphones portables et équipements de communication': '',
+  'électronique > téléphones portables et équipements de communication > téléphones portables': 'Téléphones & Objets connectés',
+  'électronique > téléphones portables et équipements de communication > pièces de rechange et accessoires pour téléphones portables': 'Accessoires téléphone & Objets connectés',
+  'électronique > audio, casques et hi-fi': 'Photo, audio & vidéo', 'électronique > appareils photo et accessoires': 'Photo, audio & vidéo',
+  'électronique > tablettes, liseuses et accessoires': 'Tablettes & Liseuses', 'électronique > tv et home cinema': 'Photo, audio & vidéo',
+  'électronique > produits de beauté et de soins personnels': '', 'électronique > objets connectés': 'Téléphones & Objets connectés',
+  'électronique > autres appareils et accessoires': '',
+  'sport > cyclisme': '', 'sport > fitness, course à pied et yoga': 'Sport & Plein air', 'sport > sports de plein air': 'Sport & Plein air',
+  'sport > sports nautiques': 'Sport & Plein air', "sport > sports d'équipe": 'Sport & Plein air', 'sport > sports de raquette': 'Sport & Plein air',
+  'sport > golf': 'Sport & Plein air', 'sport > équitation': 'Sport & Plein air', 'sport > skateboards et trottinettes': 'Sport & Plein air',
+  'sport > boxe et arts martiaux': 'Sport & Plein air', 'sport > sports et jeux de loisir': 'Sport & Plein air', "sport > sports d'hiver": 'Sport & Plein air',
+  'loisirs et collections > cartes à collectionner': 'Collection', 'loisirs et collections > souvenirs': 'Collection',
+  'loisirs et collections > pièces de monnaie et billets': 'Collection', 'loisirs et collections > timbres': 'Collection',
+  'loisirs et collections > cartes postales': 'Collection', 'loisirs et collections > rangements pour objets de collection': 'Collection',
+  'loisirs et collections > jeux de société': 'Loisirs > Jeux & Jouets', 'loisirs et collections > puzzles': 'Loisirs > Jeux & Jouets',
+  'loisirs et collections > jeux de plateau et jeux miniatures': 'Loisirs > Jeux & Jouets', 'loisirs et collections > accessoires de jeux': 'Loisirs > Jeux & Jouets',
+  'loisirs et collections > instruments de musique et équipement': 'Instruments de musique', 'loisirs et collections > loisirs créatifs': 'Loisirs créatifs',
+  'femmes > beauté': '', 'hommes > soins': '',
+};
+// Rend le libellé Leboncoin ('' = sans équivalent sûr), ou null si ce chemin n'est pas dans la table (la règle de la mode décide).
+function categorieLbcParChemin(chemin) {
+  const seg = String(chemin || '').toLowerCase().split('>').map((s) => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  for (let n = Math.min(seg.length, 3); n >= 2; n--) {
+    const k = seg.slice(0, n).join(' > ');
+    if (Object.prototype.hasOwnProperty.call(LBC_PAR_CHEMIN, k)) return LBC_PAR_CHEMIN[k];
+  }
+  return null;
+}
 function categorieLbcDe(titre, description, taille, chemin, marque) {
+  { const pc = categorieLbcParChemin(chemin); if (pc !== null) return pc; }
   const t = (String(titre || '') + ' ' + String(description || '')).toLowerCase();
   if (!chemin && /(manuel|livre|bouquin|roman|\bbd\b|scolaire|cahier)/.test(String(titre || '').toLowerCase())) return 'Livres';
   const f = familleArticle({ chemin, titre, description, taille, marque });
@@ -58516,6 +58584,7 @@ async function veilleUnSite(site, source) {
   if (!(await pariteEcrire({ [PARITE_VEILLE]: etat }))) return { saute: 'stockage' };
   const r = site === 'leboncoin' ? await lbcLecture(compte, 'conversations', '', SRV_PLAFOND_LECTURES) : await vcLecture(compte, 'messages', SRV_PLAFOND_LECTURES);
   if (!r.ok) { if (r.code === 'forme') await apprentiForme(site, 'conversations', r.forme || []); return { lu: false, code: r.code }; }
+  if (site === 'leboncoin') await storeLbcBoite(String(compte), r.convs).catch(() => null);   // 5.643 : la boîte entière, rangée
   const ch = veilleNeuves(e.base, r.convs, site, t);
   const lot = ch.neuves.slice(0, SRV_FILS_PAR_TOUR);
   // Au-delà de 3, les autres restent neuves pour le passage suivant (leur date n'avance pas).
@@ -58603,6 +58672,45 @@ async function vacancesLbcTickUn() {
 
 // ── 6. LE MESSAGE APRÈS LA VENTE (Leboncoin) ──
 // La conversation où la PAGE a vu un numéro de transaction (`lbcconvtx`, compte de l'onglet) — ce navigateur seulement.
+// 5.643 (13 déc., Julien : « les messages … tout capter bien sur Le Bon Coin ») — LA BOÎTE Leboncoin : chaque conversation
+// de la LISTE (pas seulement celles ouvertes, `lbc_fil_*`), rangée dans `lbc_boite.conversations[conv]` = { compte, date,
+// apercu, nonLu, titre, annonce }. Des champs de la liste, jamais un nom ni une photo (Leboncoin ne dit pas qui a mis en
+// favori : VRM n'écrit à personne). Une liste plus courte n'efface RIEN ; une conversation plus ancienne que celle rangée ne
+// l'écrase pas ; rien de neuf ⇒ aucune écriture. 300 au plus (les plus anciennes partent).
+const LBC_BOITE_MAX = 300;
+function fusionBoiteLbc(avant, compte, convs) {
+  const c = Object.assign({}, avant && typeof avant === 'object' && !Array.isArray(avant) ? avant : {});
+  let change = false;
+  for (const x of (Array.isArray(convs) ? convs : []).slice(0, 60)) {
+    if (!x || typeof x !== 'object' || !/^[\w-]{3,64}$/.test(String(x.conv || ''))) continue;
+    const at = Number(x.at); if (!(Number.isFinite(at) && at > 0)) continue;
+    const e = { compte: String(compte), date: new Date(at).toISOString(), apercu: typeof x.apercu === 'string' ? x.apercu.slice(0, 300) : '',
+      nonLu: x.nonLu === true ? true : x.nonLu === false ? false : null, titre: typeof x.titre === 'string' ? x.titre.slice(0, 90) : '',
+      annonce: /^\d{5,15}$/.test(String(x.item || '')) ? String(x.item) : '' };
+    const v = c[x.conv];
+    if (v && typeof v === 'object') {
+      if (v.compte && String(v.compte) !== e.compte) continue;              // une conversation d'un AUTRE compte n'est jamais réécrite
+      if ((Date.parse(v.date || '') || 0) > at) continue;                    // plus ancienne que ce qui est rangé
+      if (JSON.stringify(v) === JSON.stringify(e)) continue;
+    }
+    c[x.conv] = e; change = true;
+  }
+  if (!change) return null;
+  const ks = Object.keys(c); if (ks.length > LBC_BOITE_MAX) for (const k of ks.sort((a, b) => (Date.parse(c[a].date || '') || 0) - (Date.parse(c[b].date || '') || 0)).slice(0, ks.length - LBC_BOITE_MAX)) delete c[k];
+  return c;
+}
+async function storeLbcBoite(compte, convs) {
+  if (!compte || !Array.isArray(convs) || !convs.length) return { ok: false };
+  if (await lbcSansSessionVrm()) return { ok: false, sansSession: true };
+  let neuf = false;
+  const w = await modifierLigneCas('lbc_boite', (d0) => {
+    const c = fusionBoiteLbc(d0 && d0.conversations, compte, convs);
+    if (!c) return undefined;
+    neuf = true; return { v: CODE_VERSION, conversations: c };
+  });
+  if (w === true && neuf) notifierApp({ type: 'maj', quoi: 'lbc' }).catch(() => {});
+  return { ok: w === true || w === false, neuf };
+}
 async function surConvTxLbc(msg, compteOnglet) {
   const conv = String(msg.conv || '');
   if (!/^[\w-]{3,64}$/.test(conv) || !compteOnglet || String(msg.moi || '').toLowerCase() !== String(compteOnglet).toLowerCase()) return { ok: false };
