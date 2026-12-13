@@ -216,6 +216,41 @@ export function surCompte(ref, f) {
 // ── LE PASSAGE D'UN COMPTE ─────────────────────────────────────────────────
 // `k` : { client, marche, reglages, planchers, maj, mk, reglesOffre, journalOffres, noterEtat(f), noterOffreJournal(f),
 //         maintenant, horloge, finA }. Rend le bilan (des NOMBRES et des raisons, jamais un montant ni un acheteur).
+// ── 13 déc. (apercu-annuler) LE JUGE DE LA BAISSE eBAY (E1), pour UNE annonce en ligne, AVANT toute relecture chez eBay ──
+// Utilisé par le passage (`passageCompte`) ET par l'aperçu (`lire` avec `apercu`) : une seule règle, jamais une copie.
+// Rend { num, prixC, plancher, vouluC } (due maintenant) · { num, saute } (sautée, dite au journal) · { num, rien } (rien à
+// faire : autre devise, geste en cours, pas encore le jour, plancher atteint…). `rien` porte le code de `baisseDue`.
+export function jugerBaisseEbay({ a, mk, pd, planchers, maj, devise, baisses, regle, reglesOffre, maintenant }) {
+  const num = numDeAnnonce(a, mk);
+  if (!num) return { num: '', saute: 'sans-identite' };
+  if (pd) return { num, saute: 'plancher-' + pd };
+  const pl = plancherEbay(planchers, num, maj);
+  if (!pl) return { num, saute: 'sans-plancher' };
+  if (a.devise && a.devise !== devise) return { num, rien: 'devise' };
+  const prixC = centimes(a.prix);
+  const der = obj(baisses && baisses[a.itemId]);
+  if (der && der.etat === 'en-cours') return { num, prixC, plancher: pl, rien: 'en-cours' };   // un geste pas fini n'est jamais refait seul
+  const depuis = Math.max(Date.parse(a.debut || '') || 0, der ? Number(der.at) || 0 : 0);
+  const d = baisseDue({ prixC, depuis, regle, plancher: pl, maintenant });
+  if (!d.vouluC) return { num, prixC, plancher: pl, depuis, rien: d.non || 'autre' };
+  if (obj(reglesOffre && reglesOffre[a.itemId]) && (reglesOffre[a.itemId].accepte != null || reglesOffre[a.itemId].refuse != null)) return { num, prixC, plancher: pl, saute: 'regle-offre' };
+  return { num, prixC, plancher: pl, depuis, vouluC: d.vouluC };
+}
+// L'APERÇU d'une annonce (lecture seule) : le juge À MAINTENANT ; « pas encore le jour » ⇒ le juge À LA DATE où elle le
+// sera (depuis + jours), même règle. Rend { itemId, num, prixC, vouluC, quand, due } ou { itemId, num, prixC, non, plancherC }.
+export function apercuBaisseEbay(x) {
+  const t = x.maintenant;
+  let j = jugerBaisseEbay(x), quand = t, tot = false;
+  if (j.rien === 'trop-tot') {
+    if (!(Number(j.depuis) > 0)) return { itemId: x.a.itemId, num: j.num, prixC: j.prixC ?? null, non: 'sans-date' };
+    tot = true; quand = Number(j.depuis) + x.regle.jours * 864e5;
+    j = jugerBaisseEbay({ ...x, maintenant: quand });
+  }
+  const pc = j.plancher ? j.plancher.c : null;
+  if (j.vouluC) return { itemId: x.a.itemId, num: j.num, prixC: j.prixC, vouluC: j.vouluC, quand, due: !tot, plancherC: pc };
+  return { itemId: x.a.itemId, num: j.num, prixC: j.prixC ?? null, non: j.saute || j.rien || 'autre', plancherC: pc };
+}
+
 export async function passageCompte(k) {
   const t = k.maintenant;
   const R = reglagesCompte(k.reglages);
@@ -267,19 +302,12 @@ export async function passageCompte(k) {
     const regle = regleBaisseDe(regleBaissePour(R), 'ebay');
     for (const a of actives) {
       if (!peut('baisse')) break;
-      const num = identite(a);
-      if (!num) { await saute('baisse', a.itemId, '', 'sans-identite'); continue; }
-      if (pd) { await saute('baisse', a.itemId, num, 'plancher-' + pd); continue; }
-      const pl = plancherDe(num);
-      if (!pl) { await saute('baisse', a.itemId, num, 'sans-plancher'); continue; }
-      if (a.devise && a.devise !== devise) continue;
-      const prixC = centimes(a.prix);
-      const der = obj(k.etat.baisses[a.itemId]);
-      if (der && der.etat === 'en-cours') continue;                       // un geste pas fini n'est jamais refait seul
-      const depuis = Math.max(Date.parse(a.debut || '') || 0, der ? Number(der.at) || 0 : 0);
-      const d = baisseDue({ prixC, depuis, regle, plancher: pl, maintenant: t });
-      if (!d.vouluC) continue;
-      if (obj(k.reglesOffre && k.reglesOffre[a.itemId]) && (k.reglesOffre[a.itemId].accepte != null || k.reglesOffre[a.itemId].refuse != null)) { await saute('baisse', a.itemId, num, 'regle-offre'); continue; }
+      // 13 déc. (apercu-annuler) : LE JUGE est `jugerBaisseEbay` — le même que l'aperçu (`lire` avec `apercu`).
+      const j = jugerBaisseEbay({ a, mk: k.mk, pd, planchers: k.planchers, maj: k.maj, devise, baisses: k.etat.baisses, regle, reglesOffre: k.reglesOffre, maintenant: t });
+      const num = j.num;
+      if (j.saute) { await saute('baisse', a.itemId, num, j.saute); continue; }
+      if (!j.vouluC) continue;
+      const pl = j.plancher, prixC = j.prixC, d = { vouluC: j.vouluC };
       tente('baisse');
       const lu = await relire(a.itemId);
       if (!lu || lu.itemId !== a.itemId) { await saute('baisse', a.itemId, num, 'pas-relue'); continue; }
@@ -648,19 +676,37 @@ export function creerAutomatismesEbay(d) {
     const pd = lv.planchers === undefined ? 'pas-su' : planchersDit(lv.planchers);
     const maj = majorationDe(lv.majoration, ref);
     const enEuros = d.marche().devise === 'EUR';
-    let annonces = null, raisonAnnonces = null;
-    if (b.annonces === true) {
+    let annonces = null, raisonAnnonces = null, annoncesBrutes = null;
+    if (b.annonces === true || obj(b.apercu)) {
       const c = await clientDe(ctx);
       if (!c.client) raisonAnnonces = c.ko.reason || 'jeton';
       else {
         const ls = await c.client.trading('GetMyeBaySelling', '<ActiveList><Include>true</Include><Pagination><EntriesPerPage>200</EntriesPerPage><PageNumber>1</PageNumber></Pagination></ActiveList>');
         const l = ls.ok ? annoncesDe(ls.xml, 'ActiveList') : null;
         if (!l) raisonAnnonces = 'pas-lu';
-        else annonces = l.map((a) => { const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk); const pl = num && !pd && enEuros ? plancherEbay(lv.planchers, num, maj) : null;
+        else annoncesBrutes = l, annonces = l.map((a) => { const num = lv.mk === undefined ? '' : numDeAnnonce(a, lv.mk); const pl = num && !pd && enEuros ? plancherEbay(lv.planchers, num, maj) : null;
           return { itemId: a.itemId, titre: a.titre, prixC: centimes(a.prix), devise: a.devise || '', num, plancherC: pl ? pl.c : null, observateurs: a.observateurs, photo: a.photo, debut: a.debut, url: lienAnnonce(d.marche(), a.itemId) }; });
       }
     }
-    return { status: 200, body: { ok: true, ...vue(e, ref), planchers: { etat: pd || 'ok', at: lv.planchers && Number(lv.planchers.at) ? Number(lv.planchers.at) : null, n: lv.planchers && obj(lv.planchers.parNum) ? Object.keys(lv.planchers.parNum).length : 0 }, majoration: maj, enEuros, annonces, raisonAnnonces } };
+    // 13 déc. (apercu-annuler — Julien : « voir avant d'allumer ») L'APERÇU de la baisse par règle avec les réglages
+    // qu'il REGARDE (`b.apercu` : { pct, jours }), allumée ou pas : le juge du passage, sur ses annonces lues ci-dessus.
+    // Lecture seule : rien n'est noté ni envoyé. Sans annonces lues ⇒ `apercu: null` + la raison (jamais une liste vide).
+    let apercu = null, raisonApercu = null;
+    if (obj(b.apercu)) {
+      const regle = regleBaisseDe(regleBaissePour({ baisse: { actif: true, pct: Number(b.apercu.pct), jours: Number(b.apercu.jours) } }), 'ebay');
+      if (!regle) raisonApercu = 'regle';
+      else if (!annonces) raisonApercu = raisonAnnonces || 'pas-lu';
+      else if (lv.mk === undefined) raisonApercu = 'numerotation';
+      else if (!enEuros) raisonApercu = 'devise';
+      else {
+        const c0 = e.comptes[ref], t = Date.now();
+        const ro = await d.lireDonnee('ebay_offres' + (ctx.compte.suffixe || ''), ctx.owner);
+        if (ro === undefined) raisonApercu = 'offres';
+        else apercu = annoncesBrutes.map((a) => apercuBaisseEbay({ a, mk: lv.mk, pd, planchers: lv.planchers, maj, devise: d.marche().devise, baisses: (c0 && obj(c0.baisses)) || {}, regle,
+          reglesOffre: obj(ro) && obj(ro.items) ? ro.items : {}, maintenant: t }));
+      }
+    }
+    return { status: 200, body: { ok: true, ...vue(e, ref), apercu, raisonApercu, planchers: { etat: pd || 'ok', at: lv.planchers && Number(lv.planchers.at) ? Number(lv.planchers.at) : null, n: lv.planchers && obj(lv.planchers.parNum) ? Object.keys(lv.planchers.parNum).length : 0 }, majoration: maj, enEuros, annonces, raisonAnnonces } };
   }
 
   // RÉGLER : SON geste. Allumer un moteur exige `confirme: true` (vérifié ICI, pas seulement à l'écran).
