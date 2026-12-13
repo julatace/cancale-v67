@@ -674,15 +674,17 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 /* (8 déc., V13 — coordinateur : « Argent 390 sombre, 140 000 px² de l'ancienne ardoise bleutée ») Au téléphone, la nuit, les jetons de
    surface d'AVANT (#2E3339, #383E45 : l'ardoise bleutée) sont rendus dans les gris de la v3 pour tout ce que porte l'écran — une carte,
    une rangée, un bouton dessinés sur `--n-carte` ou `--p-carte` prennent la surface v3 sans règle par écran. Banc onglets-v3 V13. */
+/* ⚠️ 13 déc. (Julien : « gris comme sur les relier… ne fait plus le noir ») : ces jetons passent à l'ardoise de « Relier »
+   (#2E3339 / #383E45 / #474E56) — remplace les gris neutres du V13. */
 @media (max-width: 759px) {
   :root[data-theme="dark"] body .vrm-main, :root[data-theme="dark"] body .n-onglets, :root[data-theme="dark"] body .n-feuille {
-    --n-carte: #232327 !important; --n-carte-2: #2C2C2F !important; --n-bord: #343437 !important; --n-trait: #2E2E31 !important;
-    --p-carte: #232327 !important; --p-case: #2C2C2F !important; --fu-carte: #232327 !important; --fu-case: #2C2C2F !important;
-    --g-champ-fond: #2C2C2F !important; --n-curseur: #3A3A3E !important; --c3-capsule: rgb(35 35 39 / .94) !important;
-    --pr-surface: #232327 !important; --v2-carte: #232327 !important; }
-  /* Les gestes rapides d'une rangée d'Annonces (glissée vers la gauche) : les deux pans sur les plaques grises de la v3, plus l'ardoise. */
-  :root[data-theme="dark"] body .vrm-main .n-ar-rapide { background: #3A3A3E !important; color: var(--n-v3-sur-plaque) !important; }   /* gris neutres (B − R < 6, V13) */
-  :root[data-theme="dark"] body .vrm-main .n-ar-rapide + .n-ar-rapide { background: #2E2E31 !important; }
+    --n-carte: #2E3339 !important; --n-carte-2: #383E45 !important; --n-bord: #474E56 !important; --n-trait: #383E45 !important;
+    --p-carte: #2E3339 !important; --p-case: #383E45 !important; --fu-carte: #2E3339 !important; --fu-case: #383E45 !important;
+    --g-champ-fond: #383E45 !important; --n-curseur: #474E56 !important; --c3-capsule: rgb(46 51 57 / .94) !important;
+    --pr-surface: #2E3339 !important; --v2-carte: #2E3339 !important; }
+  /* Les gestes rapides d'une rangée d'Annonces (glissée vers la gauche) : les deux pans sur les plaques grises de la v3, l'ardoise de « Relier » (13 déc.). */
+  :root[data-theme="dark"] body .vrm-main .n-ar-rapide { background: #474E56 !important; color: var(--n-v3-sur-plaque) !important; }   /* gris ardoise de « Relier » (13 déc.) */
+  :root[data-theme="dark"] body .vrm-main .n-ar-rapide + .n-ar-rapide { background: #383E45 !important; }
 }
 }
 
