@@ -24,6 +24,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin, anche senza Vinted', 'La copia viene dal tuo annuncio Leboncoin, riletto prima di eliminare.'],
     de: ['Auf Leboncoin neu einstellen, auch ohne Vinted', 'Die Kopie kommt aus deiner Leboncoin-Anzeige, vor dem Löschen neu gelesen.'],
   },
+  'sans-filigrane-numero': {
+    en: ['Posted without watermark: VRM suggests a No.', 'Say yes, or pick your own.'],
+    es: ['Publicado sin marca: VRM propone un N.º', 'Dices que sí, o eliges el tuyo.'],
+    it: ['Pubblicato senza filigrana: VRM propone un N.', 'Dici di sì, o scegli il tuo.'],
+    de: ['Ohne Wasserzeichen veröffentlicht: VRM schlägt eine Nr. vor', 'Sag ja oder wähle deine eigene.'],
+  },
   'tuto-boite-voix': {
     en: ['Link your mailbox: a tutorial with voice', 'One minute, animated and read aloud, for your mail app.'],
     es: ['Conecta tu buzón: un tutorial con voz', 'Un minuto, animado y leído en voz alta, para tu correo.'],

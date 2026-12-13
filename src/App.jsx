@@ -4495,7 +4495,7 @@ const SYNC_KEYS = [
   // (15 nov., src/republieTelephone.js) Republiée dans l'app Vinted : le registre des photos FABRIQUÉES par VRM
   // ({ [empreinte]: { n, src, uid, at } }, jamais l'image), les empreintes gardées des fiches numérotées, SES
   // réponses « Non, c'est une autre paire » et la première fois qu'une annonce a attendu (borne de 24 h).
-  'vrm_photos_vrm', 'vrm_empreintes_fiches', 'vrm_republie_reponses', 'vrm_republie_attente',
+  'vrm_photos_vrm', 'vrm_empreintes_fiches', 'vrm_republie_reponses', 'vrm_republie_attente', 'vrm_sans_filigrane_reponses',
   // (29 nov., src/enAttente.js) SES réponses « C'est celle-ci ? » d'un article en attente, et « Marquer mes photos ».
   'vrm_en_attente_reponses', 'vrm_marquer_photos', 'vrm_cle_marque',
   // (6 nov.) LES réglages de Republier (photos, prix, titre, lettre) : les mêmes pour

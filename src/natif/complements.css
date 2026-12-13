@@ -317,4 +317,22 @@
 @layer vrm-natif {
   .n-grille-menu-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .n-grille-menu-tete .n-grille-menu-action { min-height: 44px; margin: -12px 0; }
+
+  /* (13 déc., sans-filigrane, src/FeuilleSansFiligrane.jsx) « Publiée sans le filigrane VRM · N° 281 ? » : l'article, la phrase, le N° proposé. */
+  .n-sf { display: grid; gap: 14px; }
+  .n-sf-compte { margin: 0; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-sf-article { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 12px; }
+  .n-sf-photo { display: block; width: 64px; height: 80px; border-radius: 10px; overflow: hidden; background: var(--n-carte-2); }
+  .n-sf-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .n-sf-titre { font: var(--n-t-corps-fort); color: var(--n-encre); overflow-wrap: anywhere; }
+  .n-sf-dit { display: grid; gap: 2px; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--n-carte-2); font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-sf-dit b { font: var(--n-t-corps-fort); color: var(--n-encre); }
+  .n-sf-propose { margin: 0; font: var(--n-t-corps); color: var(--n-encre-2); text-align: center; }
+  .n-sf-propose b { display: block; margin-top: 4px; font: 700 34px/1.1 var(--n-police); color: var(--n-encre); font-variant-numeric: tabular-nums; }
+  .n-sf-refus { margin: 0; font: var(--n-t-corps-fort); color: var(--n-encre); text-align: center; }
+  .n-sf-refus-bloc { display: grid; gap: 10px; }
+  .n-sf-champ { display: grid; gap: 6px; font: var(--n-t-second); color: var(--n-encre-2); }
+  .n-sf-champ input { min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--n-trait); background: var(--n-carte-2); color: var(--n-encre); font: 700 22px/1 var(--n-police); font-variant-numeric: tabular-nums; }
+  .n-sf-champ input:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-sf-champ input[aria-invalid="true"] { border-color: var(--n-encre); }
 }
