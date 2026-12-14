@@ -5897,6 +5897,11 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
     : verse.valeur === 0 ? 'rien de versé' : `${auMoins(verse)}${montant(verse.valeur)} versé${verse.valeur >= 2 ? 's' : ''}`;
   const faitColis = J.colis.valeur == null ? (J.colis.raison === 'nonNotes' ? 'envois pas notés' : J.colis.raison === 'encours' ? 'colis : lecture…' : 'colis pas sus')
     : J.colis.valeur === 0 ? 'aucun colis envoyé' : `${auMoins(J.colis)}${J.colis.valeur.toLocaleString('fr-FR')} colis envoyé${J.colis.valeur > 1 ? 's' : ''}`;
+  // (13 déc., chargement-journee) Un fait EN LECTURE se dessine en squelette (la brique pâle de `data-chiffre-attente="valeur"`
+  // sur sa case) : son texte « ventes : lecture… » est posé dans une note INVISIBLE (`data-chiffre-attente="note"`, opacité 0,
+  // place gardée, rendue au bout de 15 s avec le « — »). Avant, le texte restait peint sous la brique : 1,1:1 lu sur les pixels
+  // de la capture (banc stabilite-iphone S10, clair et sombre) — ni lisible ni caché.
+  const noteAttente = (oui, texte) => (oui ? <span data-chiffre-attente="note">{texte}</span> : texte);
   const vSel = J.vendu.valeur;
   const photos = typeof photosEntre === 'function' ? photosEntre(P.debut, P.fin) : [];
   const nPile = J.ventes.valeur != null ? J.ventes.valeur : photos.length;
@@ -5942,11 +5947,11 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
             <p className="vrm-jv2-faits">
               {/* (15 nov., refonte-journee) « vendu aujourd'hui · 1 vente » : le chiffre dit de QUAND il parle (la maquette). */}
               {!semaine && vSel != null && vSel > 0 ? <span className="vrm-jv2-quoi" data-jv2-quoi="">{(sel === 0 ? tr('journee.venduAuj') : sel === 1 ? tr('journee.venduHier') : tr('journee.venduLe', { quand: dateJourFr(jSel.d) })) + ' · '}</span> : null}
-              <span data-journal-case="ventes" data-valeur={J.ventes.valeur == null ? '' : String(J.ventes.valeur)} data-partiel={J.ventes.partiel ? '1' : undefined} {...(attrsAttente(J.ventes.valeur == null && J.ventes.raison === 'encours', 'valeur') || {})}>{faitVentes}</span>
+              <span data-journal-case="ventes" data-valeur={J.ventes.valeur == null ? '' : String(J.ventes.valeur)} data-partiel={J.ventes.partiel ? '1' : undefined} {...(attrsAttente(J.ventes.valeur == null && J.ventes.raison === 'encours', 'valeur') || {})}>{noteAttente(J.ventes.valeur == null && J.ventes.raison === 'encours', faitVentes)}</span>
               {' '}
-              <span data-jv2-verse={verse.valeur == null ? '' : String(Math.round(verse.valeur * 100))} data-partiel={verse.partiel ? '1' : undefined} {...(attrsAttente(verse.valeur == null && verse.raison === 'encours', 'valeur') || {})} title={verse.partiel && verse.manque && verse.manque.length ? tr('journee.moinsSans', { x: String(verse.manque.join(', ')) }) : tr('journee.argentVerseSites')}>{faitVerse}</span>
+              <span data-jv2-verse={verse.valeur == null ? '' : String(Math.round(verse.valeur * 100))} data-partiel={verse.partiel ? '1' : undefined} {...(attrsAttente(verse.valeur == null && verse.raison === 'encours', 'valeur') || {})} title={verse.partiel && verse.manque && verse.manque.length ? tr('journee.moinsSans', { x: String(verse.manque.join(', ')) }) : tr('journee.argentVerseSites')}>{noteAttente(verse.valeur == null && verse.raison === 'encours', faitVerse)}</span>
               {' '}
-              <span data-journal-case="colis" data-valeur={J.colis.valeur == null ? '' : String(J.colis.valeur)} data-partiel={J.colis.partiel ? '1' : undefined} {...(attrsAttente(J.colis.valeur == null && J.colis.raison === 'encours', 'valeur') || {})} title={J.colis.partiel && J.colis.manque && J.colis.manque.length ? tr('journee.moinsSans', { x: String(J.colis.manque.join(', ')) }) : tr('journee.colisAsNotes')}>{faitColis}</span>
+              <span data-journal-case="colis" data-valeur={J.colis.valeur == null ? '' : String(J.colis.valeur)} data-partiel={J.colis.partiel ? '1' : undefined} {...(attrsAttente(J.colis.valeur == null && J.colis.raison === 'encours', 'valeur') || {})} title={J.colis.partiel && J.colis.manque && J.colis.manque.length ? tr('journee.moinsSans', { x: String(J.colis.manque.join(', ')) }) : tr('journee.colisAsNotes')}>{noteAttente(J.colis.valeur == null && J.colis.raison === 'encours', faitColis)}</span>
             </p>
           </div>
           {photos.length && Photo
