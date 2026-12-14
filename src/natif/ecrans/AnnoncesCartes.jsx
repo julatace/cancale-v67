@@ -214,12 +214,16 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               <span className="n-ar-titre">{a.titre ? titreTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 {a.numero ? (a.doublon ? <Plaque numero={a.numero} doublon/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
-                <span className="n-ar-v4-lieu" data-ad-raison={grise && selection.raison ? '' : undefined}>{grise && selection.raison ? selection.raison : trace ? texteTrace(trace)
-                  : [a.sites.map((x) => nomSite(x)).join(' + '), a.depuis != null ? (Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)) : ''].filter(Boolean).join(' · ')}</span>
+                {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
+                    d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
+                {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
+                  : <>{a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>)}
+                    {a.depuis != null ? <span className="n-ar-v4-lieu" data-ad-stat="jours">{Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)}</span> : null}</>}
               </span>
             </span>
-            <span className="n-ar-v4-droite">{prix}<span className="n-ar-v4-fav" data-ad-stat="favoris" aria-label={a.favoris != null ? tr('egalite.favoris', { n: a.favoris }) : undefined}>
-              {a.favoris != null ? <><svg className="n-v4a-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><span aria-hidden="true">{a.favoris}</span></> : null}</span></span>
+            <span className="n-ar-v4-droite">{prix}<span className="n-ar-v4-fav" data-ad-stat="favoris" aria-label={a.favoris > 0 ? tr('egalite.favoris', { n: a.favoris }) : undefined}>
+              {/* (14 déc.) « ♡ 0 » sur chaque rangée était du bruit : le cœur ne se montre que s'il y a des favoris */}
+              {a.favoris > 0 ? <><svg className="n-v4a-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><span aria-hidden="true">{a.favoris}</span></> : null}</span></span>
           </> : <span className="n-ar-texte">
             <span className="n-ar-haut">
               <span className="n-ar-titre">{a.titre || tr('egalite.sansTitre')}</span>

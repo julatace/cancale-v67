@@ -287,7 +287,7 @@
      ses 76 px (2 × 20 + 3 + 20 = 63) ;
    · la rangée est une GRILLE de deux lignes : le prix sur la ligne du titre, le cœur sur la ligne N° · site · âge — prix et cœur
      au même bord droit sur chaque rangée, la ligne d'infos à la même hauteur que le cœur, quelle que soit la longueur du titre ;
-   · une pilule lue a sa largeur naturelle (le nombre sans case vide) ; la case de 3 chiffres n'est tenue que pendant la lecture. */
+   · chaque pilule porte son nombre ; sa case tient 2 chiffres (plus de case de 3 chiffres vide qui élargissait « Brouillons »). */
 @layer vrm-v3 {
 @media (max-width: 1023px) {
   :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps { display: grid !important; grid-template-columns: 64px minmax(0, 1fr) auto !important; grid-template-rows: auto auto !important;
@@ -302,7 +302,9 @@
   /* un seul pas entre les blocs du haut : titre → champ 24, champ → pilules 16, pilules → « Récentes » 24 (avant 28 · 22 · 32) */
   :root:root body [data-ad-v4] .n-page-recherche { padding: 20px 22px 12px !important; }
   :root:root body [data-ad-v4] [data-ad-v4-pilules] { padding-bottom: 24px !important; }
-  /* une pilule LUE : le nombre à sa largeur (« Brouillons 0 », « Toutes 74 ») — la case réservée reste celle de la lecture */
-  :root:root body [data-ad-v4] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix .n-segmente-n:not(.n-segmente-n-place) { min-width: 0 !important; }
+  :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-logo-site { flex: none !important; }
+  /* la case du nombre : 2 chiffres (le nombre plus long l'élargit) ; pendant la lecture, les chiffres vus la dernière fois (--n-seg-ch) */
+  :root:root body [data-ad-v4] [data-eg-tete-v3] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix .n-segmente-n { min-width: 2ch !important; text-align: left !important; }
+  :root:root body [data-ad-v4] [data-eg-tete-v3] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix .n-segmente-n.n-segmente-n-place { min-width: calc(var(--n-seg-ch, 2) * 1ch) !important; }
 }
 }

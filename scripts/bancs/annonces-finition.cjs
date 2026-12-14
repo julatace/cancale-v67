@@ -16,7 +16,7 @@
 //    B3 · le clavier est vraiment là (la zone visible `visualViewport` perd 320 px) et le champ a le focus : la barre se cache
 //         (sinon iOS la pose au milieu de l'écran) ; le clavier baissé, le focus gardé : elle REVIENT ;
 //    P1 · Annonces : « En ligne », « Brouillons », « Toutes » portent chacune LEUR nombre (`data-eg-segment-n` = le nombre peint) ;
-//    P2 · une pilule lue n'a pas de case vide : la boîte du nombre = la largeur de son texte (± 1 px) ;
+//    P2 · une pilule lue n'a pas de case vide : la boîte du nombre dépasse son texte d'un chiffre au plus (« 0 » dans une case de 2) ;
 //    L1 · un titre long se lit sur DEUX lignes (pas une ligne coupée) et les rangées gardent toutes la même hauteur ;
 //    L2 · prix et cœur au même bord droit sur toutes les rangées ; le prix sur la ligne du titre, le cœur au milieu de la ligne
 //         N° · site · âge.
@@ -91,7 +91,7 @@ const barreLa = (x) => x.rendue && !x.hidden && x.display !== 'none' && x.visibi
           for (const p of pil) {
             const ok = !p.absente && p.attr != null && /^\d+$/.test(p.peint) && p.peint === String(p.attr);
             dire(ok, `P1 ${nom} : pilule « ${p.k} » porte son nombre (attribut ${p.attr ?? '—'}, peint « ${p.peint ?? ''} »)`);
-            dire(!p.absente && p.texte > 0 && p.boite - p.texte <= 1, `P2 ${nom} : pilule « ${p.k} » sans case vide (boîte ${Math.round(p.boite || 0)} px, texte ${Math.round(p.texte || 0)} px)`);
+            dire(!p.absente && p.texte > 0 && p.boite - p.texte <= p.texte / Math.max(1, p.peint.length) + 1, `P2 ${nom} : pilule « ${p.k} » sans case vide (boîte ${Math.round(p.boite || 0)} px, texte ${Math.round(p.texte || 0)} px)`);
           }
           // L1 / L2 — les rangées
           let rg = await o.pg.evaluate(() => {
@@ -149,7 +149,7 @@ const barreLa = (x) => x.rendue && !x.hidden && x.display !== 'none' && x.visibi
     if (SHOTS) {   // l'ordinateur : Annonces à 1512 (regardée, pas jugée)
       for (const sombre of [true, false]) {
         const o = await P.ouvrir(nav, { W: 1512, sombre, b: base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1, ls: { vrm_design_v2: '1' } });
-        await o.pg.goto(`http://localhost:${P.PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForTimeout(1200);
+        await o.pg.goto(`http://localhost:${P.PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg); await o.pg.waitForSelector('[data-eg-article]', { timeout: 20000 }).catch(() => {}); await o.pg.waitForTimeout(1500);
         await o.pg.screenshot({ path: path.join(SHOTS, `annonces-1512-${sombre ? 'sombre' : 'clair'}.png`) }); await o.ctx.close().catch(() => {});
       }
     }

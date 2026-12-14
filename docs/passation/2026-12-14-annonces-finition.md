@@ -1,0 +1,44 @@
+# 14 déc. 2026 — Annonces : la barre du bas et la finition (branche `claude/annonces-finition-barre`)
+
+## La demande
+Capture iPhone de Julien (Annonces, sombre) : « Ici ça peut être amélioré le design et pareil pas de barre en bas pour
+les onglets ». Puis, transmis par le coordinateur : « laisse bien les logos… tu laisses tout ça. Mais c'est plus ces choses
+inutiles, tu les enlèves. Ou alors tu simplifies, mais vraiment visuellement pour que ce soit clair, net, précis. Parce que
+ça fait un peu brouillon. »
+
+## 1. Pourquoi la barre du bas manquait
+`BottomBar` (src/App.jsx) cache la barre (`hidden`) dès qu'un champ à clavier a le focus (`kbOpen`, 19 oct. : sinon iOS la
+pose au-dessus du clavier). Sur sa capture, le champ « N°, modèle, taille » a le focus (le double contour) **sans clavier** :
+clavier baissé d'un glissement, app revenue du fond, ou focus RENDU au champ par une page poussée qui se ferme
+(`PagePoussee` remet le focus sur l'élément d'avant). Le focus restait, la barre restait cachée — plus aucun onglet.
+Le banc à 390 px sans focus voyait la barre partout : ce n'était pas une condition d'écran, c'était le focus.
+
+**Correction** : la barre ne se cache que si le clavier est vraiment là — un champ à clavier a le focus ET
+`visualViewport.height` a perdu plus de 120 px sur la hauteur sans clavier (relevée quand aucun champ n'a le focus ;
+remise à zéro à la rotation). Clavier baissé avec le focus gardé ⇒ la barre revient. Sans `visualViewport` : la règle
+d'avant.
+
+## 2. La finition d'Annonces (style v4 existant, `src/natif/v4-annonces.css`, aucun nouveau jeton)
+- **Pilules** : « En ligne », « Brouillons », « Toutes » portent chacune leur nombre (`compterArticles` compte maintenant
+  « toutes », la même règle que la liste). Un nombre n'est SU que sur une liste lue : non vide, ou vide depuis 4 s
+  (`zeroSur`) — jamais un « 0 » pendant le chargement (le banc onglets-v3 l'a montré : « Toutes 0 » 1 s avant la vraie
+  liste). La case du nombre fait 2 chiffres (avant 3, vide sur « Brouillons » ⇒ la pilule démesurée) ; pendant la lecture
+  elle tient le nombre de chiffres vu la dernière fois sur cet appareil (`vrm_annonces_pilules_ch`, commodité d'affichage)
+  pour que rien ne bouge à l'arrivée du nombre.
+- **Rangée** (76 px gardés) : grille de deux lignes — titre sur 2 lignes au plus (« Adidas Handball Spezial… » se lit),
+  prix sur la ligne du titre, cœur sur la ligne d'infos ; prix et cœur au même bord droit.
+- **Moins de bruit** (sa 2e remarque) : le site est SON logo (nom au lecteur d'écran) au lieu du mot « Vinted » ; le cœur
+  ne se montre que s'il y a des favoris (« ♡ 0 » sur chaque rangée était du bruit). N°, photo, logos, nombres gardés.
+- **Espacements** : titre → champ 24, champ → pilules 16, pilules → « Récentes » 24 (avant 28 · 22 · 32).
+- Le double contour du champ au focus n'est PAS traité ici (autre branche, `claude/champ-recherche-un-contour`) ;
+  la rangée des sites cliquable non plus (`claude/onglets-sites-partout`).
+
+## 3. Preuve
+`scripts/bancs/annonces-finition.cjs` (vrai `dist/`, base inventée, 390 tactile, sombre et clair) : B1 barre sur
+Aujourd'hui, Annonces, Ventes, Achats, Argent, Messages, Stock ; B2 champ pris sans clavier ⇒ barre là ; B3 clavier
+simulé (`visualViewport` −320) ⇒ cachée, clavier baissé ⇒ revenue ; P1/P2 pilules ; L1/L2 rangées.
+Sur `origin/main` : **18 rouges** (B2, B3 retour, P1, P2, L1, L2). Sur la branche : vert.
+Captures : `annonces-390-sombre.png`, `annonces-390-clair.png`, `-focus`, `annonces-1512-*` (non versionnées).
+
+## Geste de Julien
+Aucun.

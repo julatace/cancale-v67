@@ -590,13 +590,24 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     ? <Bouton variante="teinte" onClick={onPublier} attrs={{ 'data-eg-vide-nouveau': '' }}>{tr('egalite.publier')}</Bouton> : null);
   const PILULES_V4 = ['enligne', 'apublier', 'toutes'];
   // (14 déc., capture iPhone de Julien : « Brouillons » démesuré, sans nombre ; « Toutes » sans nombre) Chaque pilule porte SON
-  // nombre — celui de la liste qu'elle ouvre (`compterArticles`, « toutes » compris) — dès que la liste est lue ; « 0 » seulement
-  // quand c'est vrai (liste lue, comptes faits), jamais avant. Pas su ⇒ aucun nombre, et la case de 3 chiffres n'est tenue que
-  // PENDANT la lecture (le nombre qui arrive ne pousse rien) : une fois lu, chaque pilule a sa largeur naturelle — plus de case
-  // vide qui élargissait « Brouillons ».
-  const nCompte = (e) => (Array.isArray(articles) && comptes && comptes[filtre.site] && Number.isFinite(comptes[filtre.site][e]) ? comptes[filtre.site][e] : undefined);
+  // nombre — celui de la liste qu'elle ouvre (`compterArticles`, « toutes » compris). Il n'est SU que sur une liste lue : non vide,
+  // ou vide depuis 4 s (`zeroSur` — une liste vide au premier rendu n'est pas encore « lu vide », la vraie arrive 80 ms après) ;
+  // avant, aucun nombre (jamais un « 0 » faux). La case du nombre fait 2 chiffres (« 71 », « 0 » + un demi-blanc), plus si le
+  // nombre est plus long ; PENDANT la lecture elle tient le nombre de chiffres vu la dernière fois sur cet appareil
+  // (`vrm_annonces_pilules_ch`, une commodité d'affichage) : le nombre qui arrive ne pousse rien, et plus de case de 3 chiffres vide
+  // qui élargissait « Brouillons ».
+  const listeSue = Array.isArray(articles) && (articles.length > 0 || zeroSur);
+  const nCompte = (e) => (listeSue && comptes && comptes[filtre.site] && Number.isFinite(comptes[filtre.site][e]) ? comptes[filtre.site][e] : undefined);
   const segN = (e) => { const k = nCompte(e); return k != null ? String(k) : undefined; };
-  const pilV4 = (e, libelle) => { const k = nCompte(e); return { cle: e, libelle, n: k != null ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e) } }; };
+  // (pas de hook ici : l'ordinateur sort plus haut — l'ordre des hooks ne doit pas dépendre de la largeur)
+  let vusTxt = null; try { vusTxt = localStorage.getItem('vrm_annonces_pilules_ch'); } catch (_) {}
+  const chiffresVus = (() => { try { const o = JSON.parse(vusTxt || 'null'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } })();
+  if (listeSue && PILULES_V4.every((e) => nCompte(e) != null)) {
+    const o = {}; for (const e of PILULES_V4) o[e] = String(nombreI18n(nCompte(e))).replace(/\D/g, '').length;
+    const j = JSON.stringify(o); if (j !== vusTxt) { try { localStorage.setItem('vrm_annonces_pilules_ch', j); } catch (_) {} }
+  }
+  const pilV4 = (e, libelle) => { const k = nCompte(e); const ch = Math.max(2, Math.min(5, Number(chiffresVus[e]) || 2));
+    return { cle: e, libelle, n: k != null ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e), style: { '--n-seg-ch': ch } } }; };
   const optionsV4 = [
     pilV4('enligne', tr('egalite.etat.enligne')),
     pilV4('apublier', tr('v4a.brouillons')),
