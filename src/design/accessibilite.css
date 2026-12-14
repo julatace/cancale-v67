@@ -48,6 +48,18 @@
   /* (8 déc., lot relier-colonnes) La recherche de « Relier achats et ventes » : l'anneau est le cadre de SON champ (`.vrm-rg-cherche:focus-within`,
      contour à l'encre), jamais une seconde boîte autour de la zone de saisie — le « double cadre » de la capture de Julien. */
   :root:root .vrm-rg .vrm-rg-cherche > input:focus-visible { outline: none !important; box-shadow: none !important; }
+  /* (14 déc., capture iPhone de Julien : Annonces, sombre, « N°, modèle, taille » focalisé) Les deux champs de recherche
+     (`ChampRecherche` natif : `.n-recherche` > `.n-recherche-champ` ; d'hier : `.vrm-champ-recherche` > `.vrm-champ-recherche-saisie` ;
+     `BarreOutils` : `.vrm-ui-outils-champ` > input)
+     portent leur anneau sur la PILULE entière, loupe comprise (`:focus-within`, natif.css / styles-composants.css). Un <input> est
+     `:focus-visible` même au toucher : l'anneau ci-dessus en dessinait un SECOND, décalé, autour de la seule zone de saisie.
+     Banc : scripts/bancs/champ-recherche-un-contour.cjs. */
+  :root:root :is(.n-recherche > .n-recherche-champ, .vrm-champ-recherche > .vrm-champ-recherche-saisie, .vrm-ui-outils-champ > input):focus-visible { outline: none !important; box-shadow: none !important; }
+  /* Le champ d'hier et la barre d'outils des listes (`BarreOutils`, Messages : `.vrm-ui-outils-champ`) n'ont, selon l'écran,
+     qu'un filet presque fondu (Messages sombre : blanc à 8 %) : l'anneau neutre passe sur LEUR pilule, posé dedans (aucun
+     parent ne le coupe), au bord exact. Le champ natif garde le sien (natif.css). */
+  :root:root :is(.vrm-champ-recherche:has(> .vrm-champ-recherche-saisie:focus-visible), .vrm-ui-outils-champ:has(> input:focus-visible)) { outline: 2px solid #1C1C20 !important; outline-offset: -2px !important; }
+  :root:root[data-theme="dark"] :is(.vrm-champ-recherche:has(> .vrm-champ-recherche-saisie:focus-visible), .vrm-ui-outils-champ:has(> input:focus-visible)) { outline-color: #FFFFFF !important; }
 
   /* ── 2. RIEN À L'ENCRE SOMBRE POSÉ SUR LE BLEU (1.4.3) ───────────────────────
      Achats → Meilleures sources : « 3 ventes sans achat relié » (1,57:1) et « Comment c'est
