@@ -68,6 +68,46 @@ const ok = (c, l) => { console.log(`${c ? '✅' : '❌'} ${l}`); if (!c) ko++; }
   const app = ['src/natif/ecrans/AujourdhuiV4Plus.jsx', 'src/natif/ecrans/Aujourdhui.jsx'].map((f) => fs.readFileSync(path.join(RACINE, f), 'utf8'));
   ok(app.every((t) => /indicateursPeriodes\(/.test(t) && /<IndicateursPeriodes/.test(t)), 'B4 posé au téléphone (AujourdhuiV4Plus) ET à l\'ordinateur (Aujourdhui)');
 
+  // ── C. (14 déc., vérification indépendante des bâtons) LE BÉNÉFICE BRUT : une population (finalisées + en cours), cases ET bâtons.
+  // Le propriétaire est simulé avec SA forme (src/design/carteChiffres.js, id 'brut' : valeur/n/nCout des finalisées, `vendus` =
+  // finalisées + en cours) ; statsPeriodes, pointFenetre, indicateursPeriodes et seriesBatons sont les VRAIS.
+  {
+    const Mo = await import(pathToFileURL(path.join(RACINE, 'src/aujourdhui/modele.js')).href);
+    const brut = (fin, tout) => ({ valeur: fin.brut, partiel: fin.nCout < fin.n, n: fin.n, nCout: fin.nCout, couverture: fin.nCout < fin.n ? `${fin.nCout} sur ${fin.n}` : '',
+      vendus: { n: tout.n, nCout: tout.nCout, enCours: tout.n - fin.n, brut: tout.brut, partiel: tout.nCout < tout.n, net: null } });
+    const proprio = (tab) => (id, p) => (tab[p] && tab[p][id]) || { valeur: null };
+    // B1 · un compte pas relu (ventes « au moins ») : chaque vente LUE a son prix d'achat (1/1) ⇒ bénéfice quand même « en partie lu », bâton hachuré.
+    const s1 = Mo.statsPeriodes({ valeur: proprio({ jour: { vendu: { valeur: 40, partiel: true }, ventes: { valeur: 1, partiel: true }, brut: brut({ n: 0, nCout: 0, brut: 0 }, { n: 1, nCout: 1, brut: 25 }) } }), periodes: ['jour'] });
+    const i1 = indicateursPeriodes({ stats: { jour: s1.jour }, parPeriode: null, maintenant: T });
+    ok(i1.jour.benefice && i1.jour.benefice.valeur === 25 && !!(i1.jour.benefice.sur || i1.jour.benefice.auMoins), 'C1 (B1) ventes « au moins », 1/1 prix connu ⇒ bénéfice 25 dit « en partie lu »');
+    const pt1 = Mo.pointFenetre(proprio({ w: { vendu: { valeur: 40, partiel: true }, ventes: { valeur: 1, partiel: true }, brut: brut({ n: 1, nCout: 1, brut: 25 }, { n: 1, nCout: 1, brut: 25 }) } }), 'w');
+    ok(pt1.b === 25 && pt1.bp === true, 'C2 (B1) le bâton d\'une fenêtre aux ventes « au moins » : hachuré (bp)');
+    // B2 · le mois contient le jour : jour = 1 vente en cours (+25) ; mois = 2 finalisées (1 sans prix, −5) + la même en cours.
+    const s2 = Mo.statsPeriodes({ valeur: proprio({
+      jour: { vendu: { valeur: 40 }, ventes: { valeur: 1 }, brut: brut({ n: 0, nCout: 0, brut: 0 }, { n: 1, nCout: 1, brut: 25 }) },
+      mois: { vendu: { valeur: 90 }, ventes: { valeur: 3 }, brut: brut({ n: 2, nCout: 1, brut: -5 }, { n: 3, nCout: 2, brut: 20 }) } }), periodes: ['jour', 'mois'] });
+    const i2 = indicateursPeriodes({ stats: s2, parPeriode: null, maintenant: T });
+    ok(i2.jour.benefice.valeur === 25 && i2.mois.benefice.valeur === 20 && i2.mois.benefice.sur && i2.mois.benefice.sur.k === 2 && i2.mois.benefice.sur.n === 3,
+      `C3 (B2) le mois contient le jour (jour 25, mois −5 + 25 = 20, « 2/3 » prix connus sur TOUTES les ventes) — ${JSON.stringify([i2.jour.benefice, i2.mois.benefice])}`);
+    // B3 · une semaine passée dont une vente est encore en cours : 20 finalisée + 15 en cours = 35, complet.
+    const pt3 = Mo.pointFenetre(proprio({ w: { vendu: { valeur: 50 }, ventes: { valeur: 2 }, brut: brut({ n: 1, nCout: 1, brut: 20 }, { n: 2, nCout: 2, brut: 35 }) } }), 'w');
+    ok(pt3.b === 35 && pt3.bp === false, `C4 (B3) semaine passée avec une vente en cours : bénéfice 35, complet — ${JSON.stringify(pt3)}`);
+    // La même règle pour la case et le bâton (une seule copie : beneficeBrutFenetre).
+    const pt2 = Mo.pointFenetre(proprio({ w: { vendu: { valeur: 90 }, ventes: { valeur: 3 }, brut: brut({ n: 2, nCout: 1, brut: -5 }, { n: 3, nCout: 2, brut: 20 }) } }), 'w');
+    ok(pt2.b === s2.mois.brut.valeur && pt2.bp === s2.mois.brut.partiel, 'C5 la case et le bâton d\'une même fenêtre disent le même bénéfice');
+    // Ventes pas toutes comptées (rien publié pour une vente faite) ⇒ pas su, jamais 0 ; 0 vente lue ⇒ un vrai 0.
+    const pt4 = Mo.pointFenetre(proprio({ w: { vendu: { valeur: 30 }, ventes: { valeur: 1 }, brut: brut({ n: 0, nCout: 0, brut: 0 }, { n: 0, nCout: 0, brut: 0 }) } }), 'w');
+    const pt5 = Mo.pointFenetre(proprio({ w: { vendu: { valeur: 0 }, ventes: { valeur: 0 }, brut: brut({ n: 0, nCout: 0, brut: 0 }, { n: 0, nCout: 0, brut: 0 }) } }), 'w');
+    ok(pt4.b === null && pt5.b === 0, 'C6 une vente pas comptée ⇒ « — » (null) ; aucune vente ⇒ 0');
+    // seriesBatons : squelette tant que ce n'est pas lu ; bénéfice > CA ⇒ hachuré.
+    const iL = indicateursPeriodes({ stats: { jour: { vendu: { valeur: null }, ventes: { valeur: null } } }, parPeriode: undefined, maintenant: T, enLecture: true });
+    const jours7 = Array.from({ length: 7 }, (_, k) => ({ de: T - (6 - k) * 86400000, v: null, b: null }));
+    ok(M.seriesBatons({ ind: iL, courbe: { jours: jours7, passees: { semaine: [], mois: [] } }, enLecture: true }).jour === undefined, 'C7 en lecture : les bâtons en squelette (jamais « 7 barres pas sues »)');
+    const iB = indicateursPeriodes({ stats: { jour: { vendu: { valeur: 50 }, ventes: { valeur: 1 }, brut: { valeur: 80, couverture: '' } } }, parPeriode: null, maintenant: T });
+    const sB = M.seriesBatons({ ind: iB, courbe: { jours: jours7.map((j) => ({ ...j, v: 10, b: 30 })) } });
+    ok(sB.jour[6].bp === true && sB.jour[0].bp === true && sB.jour[6].b === 80, 'C8 bénéfice > CA : coupé à la barre ET dit « en partie lu »');
+  }
+
   console.log(`\n${ko ? '❌' : '✅'} audit-indicateurs-journee : ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error('❌', e); process.exit(1); });

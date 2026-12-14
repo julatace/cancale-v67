@@ -25,13 +25,16 @@ export function indicateursPeriodes({ stats = null, parPeriode, ecoulement = nul
   const out = {};
   for (const p of PERIODES_INDICATEURS) {
     const S = stats && stats[p] ? stats[p] : null;
-    const att = (v) => (S || !enLecture ? v : undefined);   // en lecture : la case en squelette, jamais « — » trop tôt
+    // en lecture : la case en squelette, jamais « — » trop tôt — (14 déc.) même quand les stats existent déjà mais que la valeur n'est
+    // pas encore lue (le graphique disait « 7 barres pas sues » pendant le chargement).
+    const att = (v) => (!enLecture ? v : undefined);
     const V = S && S.vendu, N = S && S.ventes, Pn = S && S.panier, Br = S && (S.brut || S.benefice);
     const ca = lu(V) ? { valeur: V.valeur, auMoins: !!V.partiel } : att(null);
     const ventes = lu(N) ? { valeur: N.valeur, auMoins: !!N.partiel } : att(null);
     const panier = Pn && Pn.valeur != null ? { valeur: Pn.valeur } : att(null);
     const mC = lu(Br) ? /^(\d+)\/(\d+)$/.exec(String(Br.couverture || '')) : null;
-    const benefice = lu(Br) ? { valeur: Br.valeur, sur: mC ? kn(+mC[1], +mC[2]) : null } : att(null);
+    // (14 déc.) « au moins » quand les ventes de la période ne sont pas toutes lues (B1), même si chaque vente lue a son prix d'achat.
+    const benefice = lu(Br) ? { valeur: Br.valeur, sur: mC ? kn(+mC[1], +mC[2]) : null, auMoins: !!Br.auMoins } : att(null);
     // Le relevé : `undefined` = pas encore lu, `null` = pas lu (raison ailleurs), sinon la période.
     const R = parPeriode === undefined ? undefined : parPeriode && parPeriode[p] ? parPeriode[p] : null;
     const rel = (f) => (R === undefined ? undefined : R ? f(R) : null);
@@ -69,14 +72,18 @@ export function seriesBatons({ ind, courbe, enLecture = false }) {
     const ca = ind && ind[p] ? ind[p].ca : undefined;
     const passees = !courbe ? null : p === 'jour' ? (Array.isArray(courbe.jours) && courbe.jours.length >= BATONS.jour ? courbe.jours.slice(-BATONS.jour, -1) : null)
       : courbe.passees && Array.isArray(courbe.passees[p]) ? courbe.passees[p].slice(-(BATONS[p] - 1)) : null;
-    if (ca === undefined || (!passees && enLecture)) { out[p] = undefined; continue; }
+    // (14 déc.) Pendant la lecture, le squelette tant que la case ET chaque bâton ne sont pas lus : jamais « — » trop tôt.
+    if (ca === undefined || (enLecture && (!ca || !passees || passees.some((x) => x.v == null)))) { out[p] = undefined; continue; }
     if (!passees || passees.length !== BATONS[p] - 1) { out[p] = null; continue; }
     const der = new Date(passees[passees.length - 1].de);
     if (p === 'mois') der.setMonth(der.getMonth() + 1); else der.setDate(der.getDate() + (p === 'semaine' ? 7 : 1));
     const be = ind[p].benefice;
     const courant = { de: der.getTime(), v: ca ? ca.valeur : null, partiel: !!(ca && ca.auMoins), b: be && be.valeur != null ? be.valeur : null, bp: !!(be && (be.sur || be.auMoins)), courant: true };
-    out[p] = [...passees.map((x) => ({ de: x.de, v: x.v == null ? null : x.v, partiel: x.v != null && !!x.partiel,
-      b: x.v != null && x.b != null && Number.isFinite(Number(x.b)) ? Number(x.b) : null, bp: !!x.bp, courant: false })), courant];
+    // Un bénéfice plus grand que le CA (deux sources : la publication des bénéfices, la liste des ventes) : la part est coupée à la
+    // barre, et le bâton se dit « en partie lu » — jamais muet.
+    const borne = (b) => ({ ...b, bp: b.b != null && (b.bp || (b.v != null && b.b > b.v)) });
+    out[p] = [...passees.map((x) => borne({ de: x.de, v: x.v == null ? null : x.v, partiel: x.v != null && !!x.partiel,
+      b: x.v != null && x.b != null && Number.isFinite(Number(x.b)) ? Number(x.b) : null, bp: !!x.bp, courant: false })), borne(courant)];
   }
   return out;
 }

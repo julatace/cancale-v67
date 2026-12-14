@@ -595,6 +595,7 @@
 /* « en partie lu » : la part concernée hachurée (la ligne sous le graphique le nomme). */
 :root:root body .n-v4-ind-col-zone > i.is-partiel { background: repeating-linear-gradient(135deg, var(--n-v4-ind-ca) 0 3px, transparent 3px 6px) !important; }
 :root:root body .n-v4-ind-col-zone > i > b.is-partiel { background: repeating-linear-gradient(135deg, var(--n-v3-encre) 0 3px, color-mix(in srgb, var(--n-v3-encre) 45%, transparent) 3px 6px) !important; }
+:root:root body .n-v4-ind-col-zone > s.n-v4-ind-neg { position: absolute !important; left: 50% !important; bottom: -4px !important; transform: translateX(-50%) !important; display: block !important; width: 100% !important; max-width: 30px !important; height: 2px !important; border-radius: 1px !important; background: var(--n-v3-encre) !important; text-decoration: none !important; }
 :root:root body .n-v4-ind-col-zone > em { font: 400 12px/16px var(--n-police) !important; font-style: normal !important; color: var(--n-v3-faible) !important; padding-bottom: 2px !important; }
 :root:root body .n-v4-ind-col-l { display: block !important; height: 15px !important; font: 400 11px/15px var(--n-police) !important; color: var(--n-v3-faible) !important; text-align: center !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important; }
 :root:root body .n-v4-ind-col.on .n-v4-ind-col-l { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
