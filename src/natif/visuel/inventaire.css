@@ -202,4 +202,7 @@ html:root:root body .n-fsc-sec .n-fsc-defile .n-logo-site { opacity: .9; }
 html:root:root body .n-fsc-sec > .n-fsc-b { padding: 0 9px !important; }
 /* « Tous » sans son nombre : c'est la somme des sites montrés juste à côté (dit dans `aria-label`, jamais deux fois à l'écran, §7). */
 html:root:root body .n-fsc-sec .n-fsc-n-toutes { display: none !important; }
+/* Un site PAS LU : son logo et « — » (« pas lu » dans `aria-label` et `title`), au dessin des autres sites au repos (sans fond). */
+html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { padding: 0 6px !important; gap: 4px !important; font-size: 14px !important; background: transparent !important; }
+html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu .n-fsc-nom { display: none !important; }
 }

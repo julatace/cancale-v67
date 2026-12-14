@@ -123,7 +123,11 @@ async function principal() {
         if (tel) { const t = await o.pg.evaluate((e) => { const d = [...document.querySelectorAll(`[data-fsc="${e}"] .n-fsc-defile`)].find((x) => x.getClientRects().length); return d ? { sw: d.scrollWidth, cw: d.clientWidth } : null; }, e);
           dit(!!t && t.sw <= t.cw + 1, `S10 ${ou} : la rangée tient à ${W} px (${t ? t.sw + ' ≤ ' + t.cw : 'absente'})`, t); }
         for (const s of apres.sites) {
-          const r = await rangee(o.pg, e); const p = r && r.sites.find((x) => x.cle === s.cle);
+          // Un écran posé : la rangée à la même place deux fois de suite (3 s au plus). Au téléphone, Achats d'un autre site que Vinted
+          // rend la tête d'Achats d'avant (déjà sur main, hors de ce chantier : dit dans la passation) — le doigt touche l'écran posé.
+          let r = await rangee(o.pg, e);
+          for (let i = 0; i < 10; i++) { await o.pg.waitForTimeout(300); const r2 = await rangee(o.pg, e); const pos = (x) => x ? x.sites.map((y) => y.cle + y.x + ',' + y.y).join('|') : ''; if (pos(r2) === pos(r)) break; r = r2; }
+          const p = r && r.sites.find((x) => x.cle === s.cle);
           if (!p) { dit(false, `S2 ${ou} · ${s.cle} : pilule disparue`); continue; }
           const dessus = await o.pg.evaluate(([x, y, c, e]) => { const el = document.elementFromPoint(x, y); const b = el && el.closest('button[data-fsc-site]'); return b && b.closest(`[data-fsc="${e}"]`) ? b.getAttribute('data-fsc-site') : (el ? el.tagName + '.' + String(el.className).slice(0, 40) : 'rien'); }, [p.x, p.y, s.cle, e]);
           // Au téléphone, une pilule hors de l'écran (la rangée défile de côté) : ramenée par le défilement de la rangée, comme le doigt.
