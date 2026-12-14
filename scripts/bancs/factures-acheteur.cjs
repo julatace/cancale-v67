@@ -208,6 +208,22 @@ const mesure = (pg) => pg.evaluate(() => {
         const ap = await s.locator('[data-fp-conv-apercu] pre').innerText().catch(() => '');
         dit(/^Coucou Camille, ta facture FA-2026-0042 \(45,00 €\) : https:\/\/vrm\.center\/f\/exemple$/.test(ap) && ecrits.some((x) => /Coucou \{prenom\}/.test(x)), 'M2 un texte valide : aperçu rempli (exemple inventé) et enregistré', { ap, n: ecrits.length });
         await pg.screenshot({ path: path.join(SHOTS, `fa-texte-${nom}.png`) });
+        // (14 déc., lot factures-simples) E : « L'e-mail des factures » — une variable inconnue dite et JAMAIS enregistrée ;
+        // SON objet et SON texte remplis dans l'aperçu, et enregistrés.
+        { const e = pg.locator('[data-fp-email-reglage]');
+          if (await e.count()) {
+            await e.scrollIntoViewIfNeeded();
+            const n0 = ecrits.length;
+            await e.locator('[data-fp-champ="sujet"] input').fill('Facture {nom}'); await pg.waitForTimeout(1500);
+            dit(await e.locator('[data-fm-refus="sujet"]').count() === 1 && !ecrits.slice(n0).some((x) => /\{nom\}/.test(x)), 'E1 objet avec une variable inconnue : dit, JAMAIS enregistré');
+            await e.locator('[data-fp-champ="sujet"] input').fill('Ta facture {numéro}');
+            await e.locator('[data-fp-champ="message"] textarea').fill('Merci {prénom} ! Ta facture de {montant} est jointe.'); await pg.waitForTimeout(1800);
+            const sj = await e.locator('[data-fm-apercu-sujet]').innerText().catch(() => '');
+            const tx = await e.locator('[data-fm-apercu-texte]').innerText().catch(() => '');
+            dit(/^Ta facture FA-\d{4}-\d+/.test(sj) && /^Merci Camille ! Ta facture de [\d,]+\s€ est jointe\.$/.test(tx) && ecrits.slice(n0).some((x) => /Ta facture \{numéro\}/.test(x)), 'E2 SON objet et SON texte : aperçu rempli, enregistrés', { sj, tx });
+            await e.screenshot({ path: path.join(SHOTS, `fa-email-${nom}.png`) });
+          } else dit(false, 'E0 « L’e-mail des factures » est rendu');
+        }
         await ta.fill(''); const de = s.locator('[data-fp-langue="de"]'); await de.click({ timeout: 4000 }).catch(() => de.evaluate((x) => x.click())); await pg.waitForTimeout(800);
         const ap2 = await s.locator('[data-fp-conv-apercu] pre').innerText().catch(() => '');
         dit(/^Hallo Camille, hier ist die Rechnung FA-2026-0042/.test(ap2), 'M3 vide = le texte proposé, dans la langue choisie (5 langues)', ap2);
