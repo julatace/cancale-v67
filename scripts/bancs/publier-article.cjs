@@ -45,7 +45,7 @@ const MUTATIONS = {   // [fichier, [[avant, après], …]] — chaque remplaceme
   'toucher-muet': ['src/atelier/Publier.jsx', [["setDit(pt && pt === choisis.filter((x) => !av[x]).length ? tr('atvp.ditEnregistre') : pt ? tr('atvp.ditEnvoyePlusTard', { n: pt }) : tr('atvp.ditEnvoye'));", '']]],
   'plus-tard-dit-envoye': ['src/atelier/publier.js', [["code: v.plusTard ? 'plustard' : str(t.raison) ? 'attend' : 'file' }", "code: str(t.raison) ? 'attend' : 'file' }"]]],
   'annuler-sans-ecrire': ['src/atelier/Publier.jsx', [["if (t) { const r = await annulerFileAussi(M, [faCle(site, fiche.numero, cle)]);", 'if (false) { const r = await annulerFileAussi(M, [faCle(site, fiche.numero, cle)]);']]],
-  'sans-lien-voir': ['src/atelier/publier.js', [["if (site === 'vinted') { const id = str(t.id) || str(idVinted);", "if (site === 'vinted') { return ''; const id = str(t.id) || str(idVinted);"]]],
+  'sans-lien-voir': ['src/atelier/publier.js', [["  const t = tache || {};\n  if (site === 'ebay') {", "  const t = tache || {}; return '';\n  if (site === 'ebay') {"]]],
   'fiche-incomplete': ['src/atelier/Atelier.jsx', [["{ligne('matiere', tr('atv.champ.matiere'), { facultatif: true })}", '']]],
   'entree-absente': ['src/enAttente/EnAttente.jsx', [["onClick={() => ouvrirPublier(f, 'publier')} attrs={{ 'data-ea-publier': f.numero }}", "onClick={poste} attrs={{ 'data-ea-publier': f.numero }}"]]],
   'precis-tu': ['src/atelier/Publier.jsx', [["{precis ? <small className=\"atvp-raison atvp-precis\" data-atvp-precis=\"\">{precis}</small> : null}", '']]],
