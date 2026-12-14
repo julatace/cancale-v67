@@ -156,7 +156,13 @@ export function jugerCaptures({ lignes, reponses, diags, maintenant = Date.now()
   // 3. Les problèmes.
   const problemes = [];
   for (const [type, t] of Object.entries(types)) if (t.etat === 'panne') problemes.push({ cle: `type:${type}`, sorte: 'type', type, depuis: t.dernier, comptes: t.comptes });
-  for (const a of adresses.slice(0, ADRESSES_MAX)) problemes.push({ cle: `adresse:${a.cle}`, sorte: 'adresse', adresse: a.cle, st: a.st, comptes: a.comptes, navigateurs: a.navigateurs, types: a.types });
+  // (14 déc., Julien : « pourquoi je reçois ça ») Une adresse morte n'est un PROBLÈME que si une donnée manque :
+  // l'un des types qu'elle sert n'est pas « ok ». Ventes et achats lus par un autre chemin (my_orders retiré le
+  // 23 nov.) ⇒ rien à dire ; une adresse qui ne sert aucun type suivi ⇒ rien à dire. Elle reste dans `adresses`
+  // (Paramètres → Tout va bien ?), elle ne sonne plus.
+  // Le type est « ok » mais n'a rien reçu DEPUIS la dernière erreur de l'adresse ⇒ l'alerte précoce reste (avant les 24 h).
+  const manque = (a) => (a.types || []).some((t) => !types[t] || types[t].etat !== 'ok' || !(ms(types[t].dernier) > ms(a.dernier)));
+  for (const a of adresses.slice(0, ADRESSES_MAX)) if (manque(a)) problemes.push({ cle: `adresse:${a.cle}`, sorte: 'adresse', adresse: a.cle, st: a.st, comptes: a.comptes, navigateurs: a.navigateurs, types: a.types });
   return { at: iso(maintenant), actifs: actifs.length, types, adresses: adresses.slice(0, ADRESSES_MAX), problemes, diag: Object.fromEntries(Object.entries(diagTypes).map(([k, s]) => [k, s.size])) };
 }
 
