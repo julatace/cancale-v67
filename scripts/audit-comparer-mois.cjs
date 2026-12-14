@@ -61,7 +61,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   const N = await charger(lire('src/beneficeNoms.js'), 'noms');
   const NOMS = ['BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'jourClef', 'beneficeDesJours',
     'ymCourant', 'debutPeriode', 'decalerPeriode', 'MOIS_COMPTA', 'libellePeriodeCa', 'echeancesAbonnement', 'chargeAbonnement', 'comptaChargesMois', 'comptaChargesAnnee',
-    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficeParSite', 'beneficePeriode', 'bilanLignes', 'beneficeDuMoisPub'];
+    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficeParSite', 'beneficePeriode', 'bilanLignes', 'joursAuVersement', 'beneficeDuMoisPub'];
   const ctx = { Date, Math, Number, String, Object, Array, JSON, isFinite, parseFloat, isNaN, tauxUrssaf: () => 12.4, urssafConcerne: () => true, console,
     moisCouvertParPublication: N.moisCouvertParPublication, finDuMois: N.finDuMois };
   vm.createContext(ctx);
@@ -86,7 +86,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
     const jours = {};
     const vend = (t, eur, achat) => { const k = ctx.jourClef(new Date(t)); const acc = jours[k] ? null : ctx.beneficeVide(); const a = acc || ctx.beneficeVide(); if (jours[k]) { ctx.cumulerBenefice(a, jours[k]); } ctx.ajouterVenteBenefice(a, eur, achat, 0); jours[k] = ctx.jourBeneficeEnTableau(a); };
     vend(T(2026, 10, 1), 60, 20); vend(T(2026, 10, 3), 40, 10); vend(T(2026, 9, 2), 50, 20); vend(T(2026, 9, 4), 30, 10); vend(T(2026, 9, 20), 200, 100);
-    const pub = { v: 2, jours };
+    const pub = { v: 4, jours, versees: jours };   // (14 déc.) v4 : versées le jour de la vente, ici
     const compta = { depenses: [{ date: '2026-10-10', montant: 15 }, { date: '2026-11-02', montant: 5 }], fixes: [], packs: [], abonnements: [] };
     const RG = { bilanLignes: ctx.bilanLignes };
     const recuDe = (b) => K.recuPublieEntre(ligneU, b, MAINT);
