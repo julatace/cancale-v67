@@ -70,7 +70,12 @@ const monde = () => {
     window: { dispatchEvent() {} }, Event: function Event() {},
   };
   vm.createContext(ctx);
-  vm.runInContext(jn + '\n' + [fonction('lireLigneNotifs'), fonction('ecrireLuNotifs')].join('\n')
+  // (14 déc., budget-ventes) `ecrireLuNotifs` charge src/journalNotifs.js à son appel (`await import(…)`) : le module est
+  // déjà posé à plat dans ce contexte (`jn`), l'import rend ses déclarations. L'import doit être là (sinon le banc s'arrête).
+  const ecrire = fonction('ecrireLuNotifs');
+  const IMPORT_JN = "await import('./journalNotifs.js')";
+  if (!ecrire.includes(IMPORT_JN) && !/fusionnerLus\(/.test(ecrire)) throw new Error('ecrireLuNotifs ne lit plus fusionnerLus');
+  vm.runInContext(jn + '\nconst __moduleJn = { fusionnerLus };\n' + [fonction('lireLigneNotifs'), ecrire.split(IMPORT_JN).join('__moduleJn')].join('\n')
     + '\nthis.ecrireLuNotifs = ecrireLuNotifs; this.marquerLues = marquerLues; this.toutLu = toutLu; this.estLue = estLue;', ctx);
   return { ctx, etat, barriere };
 };

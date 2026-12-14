@@ -126,7 +126,8 @@ export { createElement } from 'react';
   dit(la.join(',') === 'enligne,brouillon,masquee,averifier,masquee,verification', 'S5 annonce Vinted : `etatAnnonceVinted` ; lue il y a plus de 24 h ⇒ à vérifier (<enligne-regle>), masquée reste masquée', la.join(','));
   dit(RF.statutArticleRelier('aconfirmer') === 'averifier' && RF.statutArticleRelier('pause') === 'pause' && RF.statutArticleRelier('attente') === 'attente' && RF.statutArticleRelier('nimporte') === 'averifier', 'S6 article des autres sites : son `etat` ; « à confirmer » et l’inconnu ⇒ à vérifier');
   const ecr = sans(lire('src/ecrans/Comptabilite.jsx'));
-  dit(/statutAchatDe=\{\(a\)=>statutAchatRelier\(chezMoiDe\(a\)\)\}/.test(ecr), 'S7 l’écran branche le statut d’achat sur `chezMoiDe` (la règle publiée avec ses preuves)');
+  // (14 déc., budget-ventes) La règle arrive avec la feuille (`chargerRelier`) ; la feuille ne se monte qu'une fois elle là.
+  dit(/statutAchatDe=\{\(a\)=>\(_relier \? _relier\.statutAchatRelier\(chezMoiDe\(a\)\) : 'averifier'\)\}/.test(ecr) && /\{glisserOuvert && reglesRelier \? <RelierGlisser /.test(ecr), 'S7 l’écran branche le statut d’achat sur `chezMoiDe` (la règle publiée avec ses preuves)');
   dit(/statutVenteRelier\(venteStage\(x\.o\), aExpedier\(x\.o\)\)/.test(ecr) && /statutAnnonceVinted\(etatAnnonceVinted\(x\.item \|\| \{\}\)\)/.test(ecr) && /statutAnnonceVinted\(etatAnnonceVinted\(x\.item \|\| \{\}\), \{ aConfirmer: true \}\)/.test(ecr) && /statutArticleRelier\(a\.etat\)/.test(ecr),
     'S8 l’écran branche ventes (`venteStage` + `aExpedier`), annonces (`etatAnnonceVinted`, à confirmer) et autres sites (`etat`)');
 

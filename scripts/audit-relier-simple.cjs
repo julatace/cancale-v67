@@ -94,7 +94,8 @@ async function juger(M, { bavard = true } = {}) {
   dit(/<FeuilleRelier[^>]*sens="achat"[\s\S]{0,1600}onRelier=\{\(el\)=>relierAchat\(el\.a\)\}/.test(A), 'R6 depuis un article : `relierAchat` (l’écriture d’avant, pilule « Annuler »)');
   dit(/<FeuilleRelier[^>]*sens="article"[\s\S]{0,1600}onRelier=\{\(el\)=>relierDepuisArticle\(el\.x\)\}/.test(A), 'R6 depuis un achat : `relierDepuisArticle`');
   dit(/const delierPickerGeste = \(\) => \{[\s\S]{0,600}gesteVrm\(tr\('rsf\.delie'\)/.test(A) && /const delierDepuisGeste = \(el\) => \{[\s\S]{0,600}gesteVrm\(tr\('rsf\.delie'\)/.test(A), 'R6 « Délier » est un geste annulable');
-  dit(/const ok = confirmerLiaison\(a, cible\._saleTx/.test(A), 'R6 `relierAchat` passe toujours par `confirmerLiaison` (geste annulable, bénéfice, reçu)');
+  dit(/const ok = await confirmerLiaison\(a, cible\._saleTx/.test(A),   // (14 déc., budget-ventes) `confirmerLiaison` est async : attendue
+  'R6 `relierAchat` passe toujours par `confirmerLiaison` (geste annulable, bénéfice, reçu)');
   const total = ko + k2;
   console.log(`\n${ok + v2} ✅ · ${total} ❌`);
   process.exit(total ? 1 : 0);
