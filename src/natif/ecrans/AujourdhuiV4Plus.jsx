@@ -12,7 +12,7 @@ const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Mat
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
 export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null,
-  montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null }) {
+  montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null, onSaisirPrix = null }) {
   const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? (chiffres.stats || {}) : null;
   const M = SM && SM.mois ? SM.mois.vendu : null;
   const B = SM && SM.semaine ? SM.semaine.benefice : null;
@@ -24,6 +24,14 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
     const L = comptes.semaine.filter((r) => r && r.site === site && r.n != null);
     return { site, cle, n: L.length ? L.reduce((t, r) => t + r.n, 0) : 0 };
   }).filter((s) => s.n > 0) : [];
+  // (14 déc., finition — « pas de doublons ») « Par site » n'apprend quelque chose qu'à partir de DEUX sites : un seul site redit
+  // « N ventes » écrit en grand en haut de la page (la même règle que la carte « Par site » de l'ordinateur, ParSite).
+  const parSiteVu = parSite.length > 1 ? parSite : [];
+  // (14 déc., finition) Un bénéfice de la semaine pas su parce que des prix d'achat manquent : « — » reste la valeur (§5), la case
+  // dit combien manquent et OUVRE la saisie en série (« le chiffre faux est la porte ») — la même règle que les tuiles de l'ordinateur.
+  const Br = SM && SM.semaine ? SM.semaine.brut : null;
+  const nPrix = B && B.valeur == null && Br && Number.isFinite(Br.prixManquants) && Br.prixManquants > 0 ? Br.prixManquants : 0;
+  const porteB = nPrix > 0 && typeof onSaisirPrix === 'function';
   const versVentesSite = (cle) => { try { choisirPlateformeDe('ventes', cle); } catch (_) {} if (onVentes) onVentes(); };
   const enLigne = stats2 && stats2.stock ? stats2.stock.enLigne : undefined;
   const ic = (nom) => <span className="n-v4-r-ic"><Icon name={nom} size={18}/></span>;
@@ -39,13 +47,14 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
     <>
       {/* Ce mois (vers l'objectif posé) · Bénéfice de la semaine (sa couverture) : les chiffres de « Tes chiffres ». */}
       <DuoCases attrs={{ className: 'n-v4-duo n-v4-duo-plus', 'data-v4-plus': '' }} cases={[
-        { cle: 'mois', valeur: valCh(M), libelle: tr('v4.aj.ceMois'), barre: barreObj == null ? undefined : barreObj, onClick: onNav ? () => onNav('compta') : undefined,
+        { cle: 'mois', valeur: valCh(M), libelle: tr('v4.aj.ceMois'), sous: porteB ? '' : undefined, barre: barreObj == null ? undefined : barreObj, onClick: onNav ? () => onNav('compta') : undefined,
           attrs: { 'data-v4-mois': M && M.valeur != null ? cents(M.valeur) : '', 'data-v4-objectif': barreObj == null ? '' : String(barreObj), 'aria-label': tr('v4.aj.ceMois') + (barreObj == null ? '' : ' · ' + tr('v4.aj.objectif', { pct: nombre(barreObj) })) } },
-        { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice'), onClick: onNav ? () => onNav('compta') : undefined,
-          attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '' } },
+        { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice'),
+          sous: porteB ? tr('jour.prixManquantsN', { n: nPrix }) : undefined, onClick: porteB ? onSaisirPrix : onNav ? () => onNav('compta') : undefined,
+          attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '', 'data-v4-porte': porteB ? 'prix' : undefined, 'data-v4-prix-manquants': porteB ? String(nPrix) : undefined } },
       ]}/>
-      {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
-        sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
+      {parSiteVu.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteVu.map((s) => s.cle + ':' + s.n).join(',') }}
+        sites={parSiteVu.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
     </>
   );

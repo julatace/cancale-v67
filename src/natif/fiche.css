@@ -295,3 +295,11 @@
   .gp-pourquoi { margin: -4px var(--n-marge) 12px; }
   .gp-pourquoi .n-pourquoi-texte p { margin: 0 0 6px; font: var(--n-t-second); color: var(--n-encre-2); }
 }
+
+/* (14 déc., finition — « clair, net, précis ») À l'ordinateur, un groupe natif posé dans la colonne de droite (« Modèle » : référence,
+   pointure, étiquettes) s'aligne sur les sections de la fiche : même bord gauche et droit que « Informations » et « Sur les sites »,
+   titre et pied au même retrait (16) que `.nf-section-titre`. Hors couche exprès : la règle des écrans à pilules (premium-ecrans.css,
+   hors couche elle aussi) pose le retrait de l'en-tête à 8. */
+html .n-fiche[data-fiche-paire] .nf[data-nf-ordi] .nf-infos > .n-groupe { margin-left: 0; margin-right: 0; }
+html .n-fiche[data-fiche-paire] .nf[data-nf-ordi] .nf-infos > .n-groupe > .n-groupe-tete { padding-left: 16px; padding-right: 16px; }
+html .n-fiche[data-fiche-paire] .nf[data-nf-ordi] .nf-infos > .n-groupe > .n-groupe-pied { margin-left: 16px; margin-right: 16px; }

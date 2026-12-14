@@ -23,7 +23,6 @@ import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
-import { AvatarCompte } from '../CompteV4.jsx';
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
@@ -327,6 +326,9 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const sousT = [marque, tailleT, age].filter(Boolean).join(' · ');
     const achatF = fait('achat');
     const achatV = achatF ? valeurDe(achatF) : null;
+    // (14 déc., finition) Le prix d'achat qu'IL n'a pas encore saisi : « — » reste la valeur (pas su), la case dit son geste dessous
+    // (« Ajouter », §5 « le chiffre faux est la porte ») ; la case Prix garde la même hauteur (ligne réservée).
+    const achatAPoser = !!(achatF && !suDe(achatF, achatV) && porteDe(achatF) === 'achat');
     const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
     const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
     const partager = lienPartage ? () => { try { if (typeof navigator.share === 'function') navigator.share({ title: titreBrut, url: lienPartage }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(lienPartage).catch(() => {}); } catch (_) { /* rien */ } } : null;
@@ -359,14 +361,16 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
           </div>
           {blocs.alerte || null}
           <DuoCases attrs={{ 'data-fd-v4-cases': '' }} cases={[
-            { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
-            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : achatLigne, onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
+            { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, sous: achatAPoser ? '' : undefined, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
+            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : achatLigne, sous: achatAPoser ? T.ajouter : undefined, onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? { ...(attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) || {}), 'data-v4-porte': achatAPoser ? 'achat' : undefined } : null },
           ]}/>
           {rangees.length ? <GroupeV4 attrs={{ 'data-fd-sites': rangees.length, 'data-fiche-sites': rangees.length }}>
             {rangees.map((s, i) => {
               const publier = s.publier && publierSur;
-              const lead = s.compte ? <AvatarCompte compte={{ login: s.compte, site: s.site }} taille={30}/> : <LettreSite site={s.site}/>;
-              return <RangV4 key={s.site + i} av={lead} t={s.compte ? T.site(s.site) + ' · ' + s.compte : T.site(s.site)}
+              // (14 déc., finition — Julien : « garde les logos ») Le LOGO du site en tête de la rangée (le même que le tableau de
+              // l'ordinateur) ; le titre ne redit plus le nom du site quand le compte est connu (le logo le dit, le lecteur d'écran aussi).
+              const lead = <span className="n-v4f-logo" role="img" aria-label={T.site(s.site)}>{rendre.logo(s.site) || <LettreSite site={s.site}/>}</span>;
+              return <RangV4 key={s.site + i} av={lead} t={s.compte || T.site(s.site)}
                 val={publier ? <span className="n-v4f-publier">{T.publier}</span> : T.etatSite(s)}
                 onClick={publier ? () => publierSur(s.site) : s.lien ? () => { try { window.open(s.lien, '_blank', 'noopener'); } catch (_) { /* rien */ } } : null}
                 attrs={{ 'data-fiche-site': s.site, 'data-fiche-site-etat': s.etat, ...(publier ? { 'data-fiche-publier-sur': s.site } : {}), ...(s.lien ? { 'data-fiche-site-lien': '' } : {}) }}/>;

@@ -334,7 +334,9 @@ const ICONE_CM = { messages: 'chat', bordereaux: 'printer', retraits: 'pin', off
 // (11 déc., lot ebay-apres-vente) La seconde ligne d'une rangée eBay : la date LUE chez eBay (« Avant le 14 déc. »), sinon
 // « Délai non lu » ; « Vendues ailleurs » pour une annonce encore achetable. Rien n'est calculé ici.
 const dateCourteCM = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
-const sousCM = (l) => (l.cle === 'retraits' ? (l.ferme ? tr('cm.ferme', { h: l.ferme }) : '\u00a0')
+// (14 déc., finition) Sans heure de fermeture, la rangée « Retirer les colis » n'a plus de seconde ligne vide (une espace insécable
+// la faisait plus haute que ses voisines, son titre remonté au-dessus de son nombre) : la liste arrive d'un coup, rien ne bouge.
+const sousCM = (l) => (l.cle === 'retraits' ? (l.ferme ? tr('cm.ferme', { h: l.ferme }) : '')
   : l.cle === 'ebayRepondre' ? (l.quand ? tr('cm.avant', { date: dateCourteCM(l.quand) }) : tr('cm.delaiNonLu'))
   : l.cle === 'ebayEncore' ? tr('cm.vendueAilleurs') : '');
 // (8 déc., captures iPhone de Julien : « ça bouge quand ça charge ») Pendant la lecture, la liste ne se remplit plus ligne par
@@ -915,7 +917,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           <LignesEbayTelephone ceMatin={ceMatin} Icon={Icon}/>
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
           <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet}
-            montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits}/></React.Suspense>
+            montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits} onSaisirPrix={onSaisirPrix}/></React.Suspense>
         </div>
         {depotQr && qrSeul ? <GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null}
       </Page>
@@ -994,7 +996,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               rangée, dans le flux, à sa place : plus de `dock` (la rangée posée en `position: fixed` couvrait le contenu). */}
           <ActionsRondes libelle={tr('pil.a.libelle')} elements={[
             // (1er déc., lot debutant-1) Le plein est LE geste du jour, en tête ; ce rond n'est plus plein et n'en reporte plus le repère.
-            { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein ? plein.n : 0, plein: false, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-imprimer-rond': String(plein.n) } : { 'data-v2-imprimer-rien': '' } },
+            // (14 déc., finition — « pas de doublons ») Le nombre de bordereaux est déjà écrit dans LE plein « Imprimer N bordereaux » en
+            // tête et dans « Ce matin » : le disque ne le redit pas quand le plein est là (sans plein, il le porte, comme avant).
+            { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein && geste !== true ? plein.n : 0, plein: false, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-imprimer-rond': String(plein.n) } : { 'data-v2-imprimer-rien': '' } },
             onScanner ? { cle: 'scanner', libelle: tr('pil.a.scanner'), icone: <Icon name="scan" size={22}/>, onClick: onScanner, attrs: { 'data-v2-scanner': '' } } : null,
             // (23 nov., maquettes de Julien) Relier (la feuille d'Achats) ; sans lui, Statistiques comme avant.
             // ⚠️ (1er déc., rafale-plus — Julien : « Je n'aime pas trop le bouton + pour publier. Enlève-le de Ma journée. Fusionne

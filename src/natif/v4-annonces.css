@@ -175,7 +175,12 @@
   :root:root body .n-v4f .n-v4f-sous { margin: 6px 0 0 !important; height: 20px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
   :root:root body .n-v4f .n-v4f-plaque { flex: 0 0 auto !important; }
   :root:root body .n-v4f .n-v4f-plaque .n-plaque:not([data-n-doublon]) { min-width: 74px !important; height: 58px !important; padding: 0 16px !important; border: 0 !important; border-radius: 16px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; font: 700 30px/58px var(--n-police) !important; box-shadow: none !important; }
-  :root:root body .n-v4f .n-v4f-plaque .n-plaque > :not(:last-child) { display: none !important; }
+  /* (14 déc., finition — « clair, net, précis ») La plaque dit « N° » : un « 3 » seul dans un carré gris se lisait comme un bouton.
+     Le préfixe en petit, gris, sur la ligne de base du nombre ; le tout centré dans la plaque. */
+  :root:root body .n-v4f .n-v4f-plaque .n-plaque:not([data-n-doublon]) { display: inline-flex !important; align-items: baseline !important; justify-content: center !important; gap: 3px !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .n-v4f .n-v4f-plaque .n-plaque > .n-plaque-prefixe { display: inline !important; font: 600 15px/1 var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; }
+  /* (14 déc., finition) Le logo du site en tête d'une rangée « Sur les sites » : la même case de 30 que les autres rangées v4. */
+  :root:root body .n-v4f .n-v4f-logo { box-sizing: border-box !important; display: grid !important; place-items: center !important; flex: none !important; width: 30px !important; height: 30px !important; border-radius: 9px !important; background: var(--n-v3-surface-2) !important; overflow: hidden !important; }
   :root:root body .n-v4f .n-v4-duo { margin: 0 0 28px !important; }
   :root:root body .n-v4f .n-v4f-publier { color: var(--n-v3-encre) !important; }
   /* (10 déc., bugs iPhone) Le bloc « Actions » d'une fiche ouverte depuis Achats (`data-fiche-actions`) : quand sa ligne est vide
