@@ -198,7 +198,8 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
       dit(annul === '41,45,48,49,55', '« Annuler » sur chaque sortie seule, rien sur les autres' + T, annul);
       const jour = await pg.$eval('[data-stock-sortis-jour]', (e) => Number(e.getAttribute('data-stock-sortis-jour'))).catch(() => -1);
       const piedJ = await pg.$eval('[data-stock-sortis-meubles]', (e) => e.innerText).catch(() => '');
-      dit(jour === 5 && /5 paires sorties seules aujourd/.test(piedJ), 'une ligne discrète : « 5 paires sorties seules aujourd’hui »' + T, String(jour));
+      // (14 déc., intégration) « article(s) », jamais « paire » (audit-article-pas-paire) : la phrase dit le NOMBRE du journal, pas un mot.
+      dit(jour === 5 && /\b5 articles sortis seuls aujourd/.test(piedJ), 'une ligne discrète : « 5 articles sortis seuls aujourd’hui »' + T, String(jour) + ' · ' + piedJ);
       const h = vu ? await pg.$eval('[data-stock-remettre-meuble="53"]', (e) => e.getBoundingClientRect().height).catch(() => 0) : 0;
       dit(h >= 44, '« Remettre » (N°53, vente annulée) fait au moins 44 px' + T, String(h));
       if (h) await pg.click('[data-stock-remettre-meuble="53"]');
