@@ -2101,6 +2101,7 @@ import { BoutonTraduire } from './TraduireLocal.jsx';   // (22 nov., intégratio
 import { publierPlanchersEbay as publierPlanchersEbayDe } from './ebay/publierPlanchers.js';   // (28 nov., lot ebay-automatismes)
 import { pairesAuGarage } from './pairesGarage.js';   // (1er déc., audit fiabilité des données) « pas su » n'est jamais 0
 import './retrait/lien.js';   // (9 déc., retirer-partout-auto) le lien de la notification « à retirer » capté tôt
+import { REQ_ANNULEES, indexAnnulees, annulerParEmail } from '../api/_lib/annulation-email-regle.js';   // (13 déc., annulation-email) « l'acheteur a annulé », lu dans l'e-mail
 import { statutFr, commandesStatutFr } from './statutVinted.js';   // (11 déc., urgence ventes) le statut Vinted lu dans n'importe quelle langue
 import { useCoherence } from './coherence/useCoherence.js';   // (11 déc., lot coherence-donnees) la garde avant l'affichage
 import { FAMILLES as FAMILLES_COHERENCE } from './coherence/invariants.js';
@@ -3939,17 +3940,45 @@ function ligneCommandes(r) {
   const data = {};
   if (r.cap != null) data.capturedAt = r.cap;
   if (r.supprime != null) data.supprime = r.supprime;
-  if (r.payload != null) data.payload = (typeof payloadStatutFr === 'function' ? payloadStatutFr(r.payload) : r.payload);
+  if (r.payload != null) data.payload = (typeof payloadStatutFr === 'function' ? payloadStatutFr(r.payload, r.cap, r.id) : r.payload);
   return { id: r.id, updated_at: r.updated_at, cap: r.cap, data };
 }
 // (11 déc., urgence ventes) Les commandes lues : leur statut ramené au français (src/statutVinted.js) — la nouvelle liste
 // de Vinted l'écrit parfois en anglais (« Order completed successfully », « Not sent. Buyer refunded. ») et chaque règle de
 // texte de VRM (finalisée, remboursée, à poster, au relais) lit le français. Le texte lu reste sur `statut_lu`.
-function payloadStatutFr(p) {
+// (13 déc., annulation-email) + la vente ANNULÉE constatée par e-mail (`vente_annulee_email_{tx}`, api/_lib/annulation-email-regle.js),
+// seulement sur une liste de VENTES (`id`), seulement si cette liste a été relue AVANT l'e-mail (`cap`) : l'état le plus frais gagne.
+function payloadStatutFr(p, cap, id) {
   if (!p || typeof p !== 'object' || !Array.isArray(p.my_orders)) return p;
-  const l = commandesStatutFr(p.my_orders);
+  let l = commandesStatutFr(p.my_orders);
+  const uidVentes = (/^harvest_(\d+)_orders_sold$/.exec(String(id || '')) || [])[1];
+  if (uidVentes) l = annulerParEmail(l, _annuleesEmail, cap, uidVentes);
   return l === p.my_orders ? p : { ...p, my_orders: l };
 }
+// ── (13 déc., annulation-email) LES VENTES ANNULÉES PAR E-MAIL ──────────────────
+// Julien : « l'acheteur a annulé, je veux que ça soit mis à jour avant de capter sur Vinted ». Le serveur range une ligne
+// légère par vente annulée (api/email-inbound.js, bloc 0a-ter) ; l'app la lit ICI, une fois par 60 s et par vendeur, en
+// scalaires (`REQ_ANNULEES` : trois champs de `meta`, toutes les pages par `lireTout`), AVANT de bâtir les commandes
+// (`ligneCommandes`) : toutes les règles (vendue, à expédier, bordereaux, Colis, compta) voient la vente revenue sans
+// changer. Lecture ratée ⇒ `null` (pas su) : aucune commande n'est touchée (la liste Vinted reste ce qu'elle dit).
+let _annuleesEmail = null;
+let _annuleesEmailP = null, _annuleesEmailCle = '';
+function annuleesEmailPretes() {
+  try {
+    const vendeur = () => (AUTH && AUTH.user && AUTH.user.id) || (MULTI_USER ? '' : 'installation');
+    const qui = vendeur();
+    if (!qui) return Promise.resolve(null);
+    const cle = String(qui) + ':' + Math.floor(Date.now() / 60000);
+    if (_annuleesEmailP && _annuleesEmailCle === cle) return _annuleesEmailP;
+    _annuleesEmailCle = cle;
+    _annuleesEmailP = lireTout(REQ_ANNULEES, { strict: true })
+      .then((r) => { if (vendeur() === qui) _annuleesEmail = indexAnnulees(r); return _annuleesEmail; })
+      .catch(() => { _annuleesEmail = null; return null; });
+    return _annuleesEmailP;
+  } catch (_) { return Promise.resolve(null); }
+}
+// Un n° de transaction annulé par e-mail (pour les ventes vues par e-mail, sans liste relue).
+const annuleeParEmailTx = (tx) => !!(tx != null && _annuleesEmail instanceof Map && _annuleesEmail.has(String(tx)));
 function idsCommandes(uids) { return (uids || []).flatMap((u) => [`harvest_${u}_orders_sold`, `harvest_${u}_orders_purchased`]); }
 // ── (20 nov., lectures-legeres) LES COMMANDES PAR LA ROUTE LÉGÈRE ──────────────
 // Mesuré au profil de Julien (4G 1,6 Mbit/s) : la lecture à froid des commandes de tous
@@ -4258,7 +4287,7 @@ const prechargerDemarrage = () => {
           return r.ok ? r.rows : null;
         })()
       : lireCommandesLegeres(memo ? idsCommandes(memo) : null))
-      .then((rows) => (Array.isArray(rows) ? rows.map(ligneCommandes) : null)).catch(() => null);
+      .then(async (rows) => { if (!Array.isArray(rows)) return null; await annuleesEmailPretes(); return rows.map(ligneCommandes); }).catch(() => null);
     // (20 nov., lectures-legeres) Les dressings attendent ces commandes (voir `poserPorteDressings`).
     poserPorteDressings(); famille.then(ouvrirPorteDressings, ouvrirPorteDressings);
     // (30 nov., vitesse-5) LES TÊTES D'AUJOURD'HUI PARTENT AVEC LES COMMANDES. Derrière sa copie, l'écran vrai attend ses
@@ -9250,7 +9279,8 @@ function useVentesEmailFraiches(ventes, ko, comptes, ecarte, cleEcarte) {
   }, [Array.isArray(ventes)]);
   const cleKo = (Array.isArray(ko) ? ko : []).map(String).sort().join(',');
   const cleComptesV = (comptes || []).map((a) => String((a && a.vinted_user_id) || '')).join(',');
-  return useMemo(() => ventesEmailFraiches({ mails, comptes, ecarte, ventes, ko, lectures: lecturesVentesVinted(comptes) }),
+  // (13 déc., annulation-email) Une vente vue par e-mail que l'e-mail d'annulation a défaite (même n°) n'entre pas.
+  return useMemo(() => ventesEmailFraiches({ mails: Array.isArray(mails) ? mails.filter((m) => !annuleeParEmailTx(m && m.tx)) : mails, comptes, ecarte, ventes, ko, lectures: lecturesVentesVinted(comptes) }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mails, ventes, cleKo, cleComptesV, cleEcarte]);
 }
@@ -9866,14 +9896,14 @@ const fetchHarvestOrders = async (uid, side, opts = {}) => {
     // Même principe : une moisson datée s'affiche au lieu de disparaître.
     const maxAge = opts.maxAgeMs != null ? opts.maxAgeMs : 0;
     if (maxAge > 0 && !isNaN(ts) && (Date.now() - ts) > maxAge) return null;
-    return (typeof payloadStatutFr === 'function' ? payloadStatutFr(r.data?.payload) : r.data?.payload) || null;
+    return (typeof payloadStatutFr === 'function' ? payloadStatutFr(r.data?.payload, r.data?.capturedAt, r.id) : r.data?.payload) || null;
   }
   return null;
 };
 
 const fetchHarvestOrdersBrut = async (uid) => {
   // (20 nov., lectures-legeres) Ses deux lignes par la route légère ; indisponible ⇒ la lecture d'avant.
-  if (/^\d{1,20}$/.test(String(uid))) { const r = await lireCommandesRoute(idsCommandes([uid])); if (Array.isArray(r)) return r.map(ligneCommandes); }
+  if (/^\d{1,20}$/.test(String(uid))) { const [r] = await Promise.all([lireCommandesRoute(idsCommandes([uid])), annuleesEmailPretes()]); if (Array.isArray(r)) return r.map(ligneCommandes); }
   try {
     // (6 nov.) Ses ventes et ses achats seulement, projetés (voir `SEL_COMMANDES`).
     const res = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.harvest_${uid}_orders_*d&select=${SEL_COMMANDES}`, {
@@ -9881,6 +9911,7 @@ const fetchHarvestOrdersBrut = async (uid) => {
     });
     if (!res.ok) return null;
     const rows = await res.json();
+    if (Array.isArray(rows)) await annuleesEmailPretes();
     return Array.isArray(rows) ? rows.map(ligneCommandes) : null;   // le tri ventes/achats se fait au-dessus
   } catch (_) { return null; }
 };
@@ -27364,7 +27395,13 @@ const lirePreuvesVenteVinted = async (opts = {}) => {
     if (rows === null) return null;
     if (bords === null) return null;
     const comptes = Array.isArray(opts.comptes) ? [...new Set(opts.comptes.map(String).filter((u) => /^\d+$/.test(u)))] : null;
-    const ordres = (uids) => lireTout(`id=in.(${uids.map((u) => `harvest_${u}_orders_sold`).join(',')})&select=id,v:data->payload->my_orders`, { strict: true });
+    // (13 déc., annulation-email) + la date de lecture de la liste : une vente annulée par e-mail APRÈS elle est revenue.
+    const ordres = async (uids) => {
+      // `typeof` : ce lecteur est aussi exécuté SEUL par audit-preuve-vente (sans les annulations : rien ne change).
+      const avecAnnul = typeof annuleesEmailPretes === 'function' && typeof annulerParEmail === 'function';
+      const [l] = await Promise.all([lireTout(`id=in.(${uids.map((u) => `harvest_${u}_orders_sold`).join(',')})&select=id,cap:data->>capturedAt,v:data->payload->my_orders`, { strict: true }), avecAnnul ? annuleesEmailPretes() : null]);
+      return Array.isArray(l) && avecAnnul ? l.map((r) => { const u = (/^harvest_(\d+)_orders_sold$/.exec(String((r && r.id) || '')) || [])[1]; return r && Array.isArray(r.v) && u ? { ...r, v: annulerParEmail(r.v, _annuleesEmail, r.cap, u) } : r; }) : l;
+    };
     // Les ventes dont une PREUVE dépend (bordereau à juger, transaction à un état
     // non terminal) : leur panne vaut « pas su » — jamais une demi-preuve.
     const juger = comptesAJuger(bords, preuvesParTransaction(rows).items, rows);
