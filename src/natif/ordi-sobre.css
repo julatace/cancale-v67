@@ -267,3 +267,11 @@
   html:root:root:root:root:root body [data-arg-heros] .n-v4-gros:has(> .n-v4-inconnu:only-child) { height: 40px !important; align-items: center !important; }
   html:root:root:root:root:root body [data-arg-heros] .n-v4-gros > .n-v4-inconnu:only-child { line-height: 40px !important; }
 }
+
+/* 17 · LA CELLULE « LIAISON » D'ANNONCES (14 déc.) : dans la colonne de 1 180, la proposition prend sa forme de tableau (`cellule`) ;
+   ses boutons « Autre… » et « Que sur ce site » dessinent 36 px — leur zone de toucher va à 44 (4 px invisibles dessus et dessous).
+   Banc : liaison-sites R1 « cibles ≥ 44 px ». */
+@layer vrm-v3 {
+  html:root:root:root body .n-eg-prop[data-eg-prop-forme="cellule"] :is([data-eg-autre], [data-eg-propre]) { position: relative !important; }
+  html:root:root:root body .n-eg-prop[data-eg-prop-forme="cellule"] :is([data-eg-autre], [data-eg-propre])::before { content: "" !important; position: absolute !important; top: -4px !important; bottom: -4px !important; left: 0 !important; right: 0 !important; }
+}
