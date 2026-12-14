@@ -51,3 +51,6 @@ audits urssaf, traduction, quoi-de-neuf, cloture-annee, cloture-simple, argent-p
   `src/natif/v4-argent.css`), plus de grand « — » seul ni de vide de 64 px ; jamais 0.
 - Déclarer · « Seuils et DAC7 · Pas su » : plus de « — » seul sous le titre (la pastille le dit), `chiffre: null`
   (`src/ClotureVue.jsx`).
+- Bancs après la revue : compta-claire 100/0, chiffres-coherents 25/0 ; argent-graphiques 16 rouges = les 16 de `main`
+  (G4 « 0,00 € »/« 205,00 € » redits par « Ce qui sort » et « À venir », mesurés sur un arbre `main` : pas de ce lot) ;
+  argent-par-site : P3 suit le changement voulu (reçu fondu ⇒ la marque `data-arg-recu-fondu`), restent les P4 de `main`.
