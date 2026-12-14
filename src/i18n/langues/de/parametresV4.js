@@ -41,6 +41,7 @@ export default {
   "v4.pm.np.calmeOff": "Ruhezeiten aus",
   "v4.pm.np.mails": "Per E-Mail",
   "v4.pm.np.envoyees": "Gesendete Benachrichtigungen",
+  "v4.pm.np.envoyeesDesc": "Bereits gesendete Benachrichtigungen, die neueste zuerst.",
   "v4.pm.l.ebay-recherches": "eBay-Suchen",
   "v4.pm.l.imprimante": "Drucker",
   "v4.pm.l.etiquetage": "Beschriftung",

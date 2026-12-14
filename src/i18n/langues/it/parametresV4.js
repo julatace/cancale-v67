@@ -41,6 +41,7 @@ export default {
   "v4.pm.np.calmeOff": "Ore silenziose disattivate",
   "v4.pm.np.mails": "Via e-mail",
   "v4.pm.np.envoyees": "Notifiche inviate",
+  "v4.pm.np.envoyeesDesc": "Le notifiche già inviate, dalla più recente alla più vecchia.",
   "v4.pm.l.ebay-recherches": "Ricerche eBay",
   "v4.pm.l.imprimante": "Stampante",
   "v4.pm.l.etiquetage": "Etichettatura",

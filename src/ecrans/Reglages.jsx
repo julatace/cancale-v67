@@ -2575,7 +2575,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
           <CarteMails/></> },
       // (11 nov.) « Me le rappeler » : les rappels qu'il a posés sur un article, une vente, un achat (api/_lib/rappels-perso.js).
       // (14 déc., simplifier-reglages) « Notifications envoyées » : une rangée avec chevron, comme Rappels et Agenda (plus un bouton seul).
-      { id:'centre-notifs', type:'nav', ic:'clocheListe', lib:tr('v4.pm.np.envoyees'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} }, data:{ 'data-np-voir-centre':'' } },
+      { id:'centre-notifs', type:'nav', ic:'clocheListe', lib:tr('v4.pm.np.envoyees'), desc:tr('v4.pm.np.envoyeesDesc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} }, data:{ 'data-np-voir-centre':'' } },
       { id:'rappels', type:'panneau', ic:'clock', lib:tr('reglages.rappels.lib'), desc:tr('reglages.rappels.desc'), data:{ 'data-reglage-rappels':'' }, el:<RappelsSetting/> },
       // Alertes locales (l'ancien bouton 🔔 du haut) : bandeau + notification
       // quand l'app est OUVERTE (ventes comptabilisées, factures reçues).
