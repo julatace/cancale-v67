@@ -403,4 +403,5 @@ export default {
   "la.inv.lot": "Lot · reliés : {k} sur {n} — choisis l’article suivant",
   "la.inv.lotSans": "Lot · {k} relié(s) : choisis l’article suivant",
   "tableau.pilule.tous": "Tous",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
+  "av.arriveA": "Arrive à {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
 };

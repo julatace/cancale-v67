@@ -78,6 +78,24 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Pubblicato senza filigrana: VRM propone un N.', 'Dici di sì, o scegli il tuo.'],
     de: ['Ohne Wasserzeichen veröffentlicht: VRM schlägt eine Nr. vor', 'Sag ja oder wähle deine eigene.'],
   },
+  'achats-liste-ordi': {
+    en: ['Purchases on computer: a clean list', 'One row per purchase, nothing sticks at the top.'],
+    es: ['Compras en el ordenador: una lista limpia', 'Una fila por compra, nada se queda pegado arriba.'],
+    it: ['Acquisti al computer: un elenco pulito', 'Una riga per acquisto, niente resta fisso in alto.'],
+    de: ['Käufe am Computer: eine klare Liste', 'Eine Zeile pro Kauf, oben klebt nichts mehr.'],
+  },
+  'tampon-n-inconnu': {
+    en: ['Label without a No.: “No. ?” and the title', 'The missing number shows on the parcel.'],
+    es: ['Etiqueta sin N.º: «N.º ?» y el título', 'El número que falta se ve en el paquete.'],
+    it: ['Etichetta senza N.: «N. ?» e il titolo', 'Il numero mancante si vede sul pacco.'],
+    de: ['Etikett ohne Nr.: „Nr. ?“ und der Titel', 'Die fehlende Nummer steht auf dem Paket.'],
+  },
+  'ligne-transport': {
+    en: ['The carrier under every parcel', 'And the pickup point where your purchase arrives.'],
+    es: ['El transportista bajo cada paquete', 'Y el punto de recogida donde llega tu compra.'],
+    it: ['Il corriere sotto ogni pacco', 'E il punto di ritiro dove arriva il tuo acquisto.'],
+    de: ['Der Versanddienst unter jedem Paket', 'Und die Abholstelle, an der dein Kauf ankommt.'],
+  },
   'tuto-boite-voix': {
     en: ['Link your mailbox: a tutorial with voice', 'One minute, animated and read aloud, for your mail app.'],
     es: ['Conecta tu buzón: un tutorial con voz', 'Un minuto, animado y leído en voz alta, para tu correo.'],

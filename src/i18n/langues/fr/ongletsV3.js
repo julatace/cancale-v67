@@ -124,6 +124,7 @@ export default {
   "a3.rienAnnule": "Aucun achat annulé.",
   "a3.autresAnnules": "Autres annulés · {n}",
   "a3.retours": "Retours et litiges",
+  "a3.retoursCourt": "Retours",
   "a3.aRenvoyer": "À renvoyer · {n}",
   "a3.litiges": "Litiges · {n}",
   "a3.autresRetours": "Autres retours · {n}",

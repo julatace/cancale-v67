@@ -403,4 +403,5 @@ export default {
   "la.inv.lot": "Bundle · linked: {k} of {n} — pick the next item",
   "la.inv.lotSans": "Bundle · {k} linked: pick the next item",
   "tableau.pilule.tous": "All",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
+  "av.arriveA": "Arriving at {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
 };

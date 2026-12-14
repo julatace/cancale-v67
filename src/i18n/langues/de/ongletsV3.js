@@ -124,6 +124,7 @@ export default {
   "a3.rienAnnule": "Kein stornierter Kauf.",
   "a3.autresAnnules": "Weitere stornierte · {n}",
   "a3.retours": "Rücksendungen und Streitfälle",
+  "a3.retoursCourt": "Retouren",
   "a3.aRenvoyer": "Zurückzusenden · {n}",
   "a3.litiges": "Streitfälle · {n}",
   "a3.autresRetours": "Weitere Rücksendungen · {n}",
