@@ -28,6 +28,8 @@ export default {
   "prixPartout.etat.devise": "Annuncio in {devise}: cambialo su {site}",
   "prixPartout.etat.refuse": "Rifiutato",
   "prixPartout.etat.incertain": "Non sicuro",
+  "prixPartout.etat.coupee": "Interrotta prima di partire: nulla è cambiato",
+  "prixPartout.etat.coupeeIncertain": "Interrotta a metà: controlla il prezzo",
   "prixPartout.etat.change": "Niente è partito: su {site} il prezzo ora è {prix}",
   "prixPartout.etat.changeSans": "Niente è partito: il prezzo è cambiato su {site}",
   "prixPartout.etat.perimee": "Non partita in 24 h: nulla è cambiato",

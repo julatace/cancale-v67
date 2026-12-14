@@ -19095,7 +19095,9 @@ async function plancherPourGarde(site, id, num) {
   if (site === 'leboncoin') {
     const l = (m.vrm_lbc_liens || {})[sid];
     const n = String(num || '') || (l == null ? '' : typeof l === 'object' ? String(l.numero || l.num || '') : String(l));
-    return deNum(n);
+    // (14 déc.) + les faits de l'annonce (`vrm_articles_sites['Leboncoin:{id}']`), le plus haut des planchers sus.
+    const p = plancherAnnonceLbc(sid, n, m, parNum);
+    return p && p.doublon ? undefined : p;
   }
   if (site === 'vestiaire') {
     // 5.529 : les deux identités PRINCIPALES d'une annonce Vestiaire (api/_lib/vestiaire-regle.js §5) sont son lien de
@@ -38084,6 +38086,9 @@ const RAISON_REFUS_PRIX_ATT = {
   'remplacee': 'remplacée par un prix plus récent pour la même annonce — rien n\'est parti',
   'reports': 'toujours pas possible après plusieurs essais — rien n\'est parti',
   'regle-changee': 'la règle de baisse a été éteinte ou changée depuis — rien n\'est parti',
+  'coupee': 'coupée avant de partir (navigateur fermé ou extension relancée) : le prix relu n\'a pas changé',
+  'coupee-ecart': 'coupée pendant le geste (navigateur fermé ou extension relancée) : le prix relu n\'est ni l\'ancien ni le nouveau',
+  'coupee-pas-relue': 'coupée pendant le geste (navigateur fermé ou extension relancée) et prix pas relu depuis : vérifie-le',
 };
 async function lirePrixAttVus() {
   try { return (await chrome.storage.local.get(PRIX_ATT_VUS))[PRIX_ATT_VUS] || {}; } catch (_) { return null; }
@@ -38107,6 +38112,89 @@ async function finirPrixAtt(id, moi, d, etat, res, cond) {
   if (etat === 'attente') delete v2[id]; else v2[id] = { at: (v2[id] && v2[id].at) || Date.now(), ecrit: true };
   await ecrirePrixAttVus(v2);
   return ok;
+}
+// (14 déc., ext-fix-baisse) UNE PRISE COUPÉE. La prise (`attente → pris`) est notée AVANT d'agir ; si le service worker
+// est tué ou Chrome fermé pendant le geste, aucune issue n'est jamais écrite — et la ligne restait « pris » À VIE : les
+// règles de baisse (3 sites) et le cycle de vie sautaient l'annonce pour toujours, sans rien dire. Une prise sans issue
+// depuis `PRIX_ATT_COUPEE_MS` est TRANCHÉE ici par le prix RANGÉ (dressing, « Mes annonces », relu APRÈS la prise) —
+// AUCUNE requête vers le site, l'écriture n'est JAMAIS rejouée : prix voulu ⇒ fait ; prix d'avant ⇒ refusée (`coupee`,
+// rien n'a changé) ; autre prix ⇒ incertaine ; rien relu depuis 24 h ⇒ incertaine (« vérifie-le »). Rien relu depuis la
+// prise (moins de 24 h) ⇒ elle attend une lecture. Une issue PRÉPARÉE ici (`vus[id].d`) est l'affaire de `viderPrixAttIssues`.
+const PRIX_ATT_COUPEE_MS = 30 * 60000;
+const PRIX_ATT_PRIS_BLOQUE_MS = 6 * 3600000;    // défense : un « pris » de plus de 6 h ne bloque plus une nouvelle baisse
+// Une ligne `attente`/`pris` (projetée : etat, prisLe, demandeLe) bloque-t-elle encore une NOUVELLE baisse de l'annonce ?
+function cmdPrixBloque(c, t) {
+  if (!c) return false;
+  if (c.etat === 'attente') return true;
+  if (c.etat !== 'pris') return false;
+  const p = Number(c.prisLe) || Number(c.demandeLe) || 0;
+  return !(p > 0 && t - p > PRIX_ATT_PRIS_BLOQUE_MS);
+}
+// (14 déc.) « Depuis quand » une règle compte-t-elle ses jours ? Seules les baisses qui ont PEUT-ÊTRE changé le prix
+// (faite, incertaine, refusée parce que le prix avait changé, prise jamais tranchée) relancent le compteur ; une baisse
+// JAMAIS partie (périmée, annulée, remplacée, refusée, coupée avant de partir) ne le relance pas — elle ne bloque qu'un
+// nouvel essai pendant 24 h (avant : `max(demandeLe)` de toutes, l'annonce attendait `jours` jours sans avoir bougé).
+function derniereBaissePrix(lies) {
+  let derniere = 0, essai = 0;
+  for (const c of lies || []) {
+    if (!c) continue;
+    const dem = Number(c.demandeLe) || 0;
+    const aPuChanger = c.etat === 'fait' || c.etat === 'incertain' || c.etat === 'pris' || c.etat === 'attente' || (c.etat === 'refuse' && c.code === 'prix-change');
+    if (aPuChanger) derniere = Math.max(derniere, dem); else essai = Math.max(essai, dem);
+  }
+  return { derniere, reessaiApres: essai ? essai + 864e5 : 0 };
+}
+// Le prix RANGÉ d'une annonce (centimes), lu APRÈS `apres` (ms) — aucune requête vers le site. null = pas relu depuis.
+async function prixRangeApres(c, apres) {
+  try {
+    const id = String((c.msg && (c.msg.id || c.msg.produit)) || '');
+    if (c.site === 'vinted') {
+      const dr = await dressingLu(c.uid);
+      if (!dr || !Array.isArray(dr.items) || !(Date.parse(String(dr.capturedAt || '')) > apres)) return null;
+      const it = dr.items.find((x) => x && String(x.id) === id);
+      if (!it) return null;
+      const pc = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
+      return Number.isInteger(pc) ? pc : null;
+    }
+    const table = c.site === 'leboncoin' ? 'lbc_listings' : 'vc_listings';
+    const rows = await sbGet(`app_data?id=eq.${table}&select=a:data->items->"${id}"`);
+    const a = rows && rows[0] && rows[0].a;
+    if (!a || typeof a !== 'object') return null;
+    const vu = c.site === 'leboncoin' ? Date.parse(String(a.seenAt || '')) : (typeof a.vuAt === 'number' ? a.vuAt : Date.parse(String(a.vuAt || '')));
+    if (!(vu > apres)) return null;
+    const pc = c.site === 'leboncoin' ? centimesPoses(Array.isArray(a.price) ? a.price[0] : a.price) : centsPrixVc(a.prix);
+    return Number.isInteger(pc) ? pc : null;
+  } catch (_) { return null; }
+}
+async function reprendrePrisCoupes(moi, vus) {
+  const rows = await sbGet(`app_data?id=like.cmd_prix_*&meta->>etat=eq.pris&select=id,owner,data&order=id.asc&limit=${PRIX_ATT_LOT}`);
+  if (!Array.isArray(rows)) { noterDiag('prix_attente_pris_lecture_ratee'); return []; }
+  const t = Date.now(), out = [];
+  for (const row of rows) {
+    const id = String((row && row.id) || '');
+    const d = (row && row.data && typeof row.data === 'object') ? row.data : {};
+    if (!PRIX_ATT_RE_ID.test(id) || String(row.owner || '') !== moi || String(d.pour || '') !== moi || d.etat !== 'pris') continue;
+    if (vus && vus[id] && vus[id].d) continue;                       // issue préparée ici : `viderPrixAttIssues` la rejoue
+    const pris = Number(d.prisLe) || Number(d.demandeLe) || 0;
+    if (!(pris > 0) || t - pris < PRIX_ATT_COUPEE_MS) continue;       // peut-être encore en vol (ici ou ailleurs)
+    const c = prixAttCommande(Object.assign({}, d, { etat: 'attente' }));
+    let etat, code, prixVu = null;
+    if (c.refus) { etat = 'incertain'; code = 'coupee-pas-relue'; }
+    else {
+      const lu = await prixRangeApres(c, pris);
+      if (lu === c.vouluC) { etat = 'fait'; code = 'coupee-relue'; }
+      else if (lu === c.avantC) { etat = 'refuse'; code = 'coupee'; }
+      else if (lu != null) { etat = 'incertain'; code = 'coupee-ecart'; }
+      else if (t - pris > PRIX_ATT_MS) { etat = 'incertain'; code = 'coupee-pas-relue'; }
+      else { out.push('coupee-attend-lecture'); continue; }
+      prixVu = lu == null ? null : lu / 100;
+    }
+    await finirPrixAtt(id, moi, d, etat, { code, raison: RAISON_REFUS_PRIX_ATT[code] || '', prixVu }, 'pris');
+    noterDiag('prix_attente_coupee_' + etat);
+    out.push(etat + ':' + code);
+    try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'prix', uid: (c && c.uid) || '' })).catch(() => {}); } catch (_) {}
+  }
+  return out;
 }
 async function viderPrixAttIssues(moi) {
   const vus = await lirePrixAttVus();
@@ -38164,13 +38252,14 @@ async function prixAttenteTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
   await viderPrixAttIssues(moi);
+  const coupees = await reprendrePrisCoupes(moi, await lirePrixAttVus());
   const rows = await sbGet(`app_data?id=like.cmd_prix_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc&limit=${PRIX_ATT_LOT}`);
   if (!Array.isArray(rows)) { noterDiag('prix_attente_lecture_ratee'); return { lu: false }; }
-  if (!rows.length) return { lu: true, n: 0, issues: [] };
+  if (!rows.length) return { lu: true, n: 0, issues: coupees };
   const vus = await lirePrixAttVus();
   if (vus === null) return { lu: true, saute: 'stockage' };
   const t = Date.now();
-  const issues = [], parCle = new Map();
+  const issues = coupees.slice(), parCle = new Map();
   // 1. LE TRI — aucune requête vers un site : étrangères, déjà prises, mal formées, périmées, remplacées.
   for (const row of rows) {
     const id = String((row && row.id) || '');
@@ -39735,9 +39824,19 @@ function masquerAppris(rows) {
 const REGLE_BAISSE_CLE = 'vinted_baisse_regle';
 const MASQ_LISTE_CLE = 'vinted_masquer_ailleurs';
 const MASQ_REGISTRE = 'vinted_masquees_vrm';
+// (14 déc., ext-fix-baisse) Les annonces Vinted de CE compte dont la paire est VENDUE (prouvée) sur un autre site, d'après la
+// liste « vendue ailleurs » publiée par l'app (`vinted_masquer_ailleurs`) : aucune baisse automatique ne les touche plus
+// (avant : baissées tant que le masquage, geste appris, n'était pas passé). Liste absente ou périmée ⇒ rien ne change.
+function idsVenduesAilleurs(liste, uid, t) {
+  const out = new Set();
+  if (masquerListeDit(liste, t) !== null) return out;
+  for (const e of liste.items) if (e && typeof e === 'object' && String(e.uid) === String(uid) && /^\d{4,15}$/.test(String(e.id))) out.add(String(e.id));
+  return out;
+}
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
 const REGLE_PAR_JOUR = 12;
+const REGLE_BILAN = 'vrmRegleBaisseBilan';     // { [uid]: { at, dues, raisons } } — le dernier passage de la règle Vinted
 // (4 déc.) Les commandes `cmd_prix_*` d'UN site qui comptent pour la règle de baisse : toutes celles demandées depuis
 // `jours` jours (+ 1 j pour le compte « 12 par jour »), plus toutes celles encore en attente / prises, quel que soit leur
 // âge. Avant : les 400 plus récentes de TOUS les sites et comptes (jamais purgées) — une baisse sortie de cette fenêtre
@@ -39745,7 +39844,7 @@ const REGLE_PAR_JOUR = 12;
 // (`sbGetTout`) ; une lecture ratée ⇒ null (rien n'est déposé).
 async function cmdsPrixRegle(site, jours, t) {
   const depuis = Math.floor(t - (Math.max(1, Number(jours) || REGLE_JOURS[1]) + 1) * 864e5);
-  const base = `app_data?id=like.cmd_prix_*&meta->>cle=like.${site}:*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle`;
+  const base = `app_data?id=like.cmd_prix_*&meta->>cle=like.${site}:*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle,prisLe:meta->>prisLe,code:meta->>code`;
   const recentes = await sbGetTout(`${base}&meta->>demandeLe=gte.${depuis}&order=id.desc`);
   if (!Array.isArray(recentes)) return null;
   const ouvertes = await sbGetTout(`${base}&meta->>etat=in.(attente,pris)&order=id.desc`);
@@ -39800,25 +39899,28 @@ async function regleBaisseTickUn() {
   if (await prudenceDe(uid)) return { saute: 'prudence' };
   { const arret = await porteDiscretion(uid, 'baisse_prix', { sansPrendre: true }); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
   if (!(await poserProchain(REGLE_PROCHAIN, uid, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
-  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']);
+  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num', MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
   const fiches = m.vinted_annonce_numeros && typeof m.vinted_annonce_numeros === 'object' ? m.vinted_annonce_numeros : {};
+  const vendueAilleurs = idsVenduesAilleurs(m[MASQ_LISTE_CLE], uid, t);
   const dr = await dressingLu(uid);
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));
   if (!Array.isArray(dr.items) || !Number.isFinite(cap) || t - cap > DRESSING_AGE_MAX_MS) return { saute: 'dressing' };
-  const mod = await sbGet(`app_data?id=eq.vrm_vinted_modele&select=data`);
-  if (mod === null) return { lu: false };
-  const modeles = (mod && mod[0] && mod[0].data) || {};
+  // (14 déc.) Le format appris ne sert qu'au chemin par le FORMULAIRE (`vrmModifChemin: 'interface'`, la réserve) : par défaut
+  //    (5.569, les requêtes de la page) `baisserPrixVinted` relit l'annonce et n'en a pas besoin — l'exiger ici sautait, sans
+  //    rien dire, toute annonce jamais modifiée à la main. Lu seulement pour les annonces DUES, projeté (jamais `select=data`).
+  const chemin = await cheminModif();
   const cmds = await cmdsPrixRegle('vinted', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   const jour = cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === uid && t - Number(c.demandeLe || 0) < 864e5).length;
   if (jour >= REGLE_PAR_JOUR) return { saute: 'jour' };
-  const dues = [];
+  const dues = [], dues0 = [];
   const raisons = {};
   for (const it of dr.items) {
     if (!it || !ouverteSurVinted(it) || !/^\d{4,15}$/.test(String(it.id))) continue;
     const id = String(it.id), cle = 'vinted:' + id;
+    if (vendueAilleurs.has(id)) { raisons.vendueAilleurs = (raisons.vendueAilleurs || 0) + 1; continue; }
     const fiche = fiches[id];
     if (!fiche || typeof fiche !== 'object') { raisons.sansFiche = (raisons.sansFiche || 0) + 1; continue; }
     if (fiche.accountId != null && String(fiche.accountId) !== uid) continue;
@@ -39826,14 +39928,26 @@ async function regleBaisseTickUn() {
     if (devise !== 'EUR') continue;
     const prixC = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
     const lies = cmds.filter((c) => c && c.cle === cle);
-    if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) continue;      // une baisse attend déjà : jamais deux
-    const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
+    if (lies.some((c) => cmdPrixBloque(c, t))) continue;      // une baisse attend déjà : jamais deux
+    const dl = derniereBaissePrix(lies);
+    if (dl.reessaiApres > t) { raisons.reessai = (raisons.reessai || 0) + 1; continue; }
+    const derniere = dl.derniere;
     const mise = miseEnLigneMs(it);
     const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m.vinted_buyprice_by_num), maintenant: t });
     if (due.non) { raisons[due.non] = (raisons[due.non] || 0) + 1; continue; }
-    if (!(modeles[id] && modeles[id].corps)) { raisons.sansFormat = (raisons.sansFormat || 0) + 1; continue; }
-    dues.push({ id, cle, prixC, vouluC: due.vouluC, num: String(fiche.numero || '').slice(0, 12) });
+    dues0.push({ id, cle, prixC, vouluC: due.vouluC, num: String(fiche.numero || '').slice(0, 12) });
   }
+  if (chemin === 'interface') {
+    for (let i = 0; i < dues0.length; i += 40) {
+      const part = dues0.slice(i, i + 40);
+      const mo = await sbGet(`app_data?id=eq.vrm_vinted_modele&select=${part.map((x, k) => `c${k}:data->"${x.id}"->>corps`).join(',')}`);
+      if (mo === null) return { lu: false };
+      const r0 = (mo && mo[0]) || {};
+      part.forEach((x, k) => { if (r0['c' + k]) dues.push(x); else raisons.sansFormat = (raisons.sansFormat || 0) + 1; });
+    }
+  } else dues.push(...dues0);
+  // Ce qui a été sauté et pourquoi, par compte (le panneau et l'app le lisent : jamais une règle muette).
+  try { const b = (await chrome.storage.local.get(REGLE_BILAN))[REGLE_BILAN] || {}; b[uid] = { at: t, dues: dues.length, raisons }; await chrome.storage.local.set({ [REGLE_BILAN]: b }); } catch (_) {}
   if (!dues.length) return { lu: true, n: 0, raisons };
   const x = dues[tirerEntre(0, dues.length - 1)];
   const alea = Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[tirerEntre(0, 35)]).join('');
@@ -39858,6 +39972,40 @@ async function regleBaisseTickUn() {
 // Vestiaire : depuis la 5.410 (20 nov.), la date de mise en ligne est LUE (`listingDate`) ou, à défaut, BORNÉE par la
 // 1re lecture (« au moins ») — voir `regleBaisseVcTick` plus bas. Jamais une date inventée.
 const REGLE_PROCHAIN_LBC = 'vrmRegleBaisseProchainLbc';
+// (14 déc., ext-fix-baisse) LE N° D'UNE ANNONCE LEBONCOIN POUR LA RÈGLE — la lecture de l'app (`numeroLbcIdentite`, src/App.jsx) :
+// le lien posé à la main d'abord ; sinon la référence VRM (`customRef`), la référence rangée (`ref`) et le N° de la paire que
+// VRM a publiée (`lbc_publiees`), chacune traduite par la remise à zéro (`numeroLbcLu`, migration 013) ; UNE seule identité,
+// sinon rien. JAMAIS le titre. (Avant : le lien posé à la main seul — une annonce publiée par VRM ou portant « VRM-n° »
+// n'était jamais baissée, sans rien dire.) Le N° écrit dans la description (réglage `vrm_numero_ecrit`) n'est pas lu ici.
+function numeroAnnonceLbc(id, ad, liens, mk, publiees) {
+  const l = liens ? liens[id] : null;
+  const ln = l == null ? '' : typeof l === 'object' ? String(l.numero || l.num || '') : String(l);
+  if (ln.trim()) return cleNum(ln);
+  if (!ad || typeof ad !== 'object') return '';
+  const a = Object.assign({}, ad, { id });
+  const ks = new Set();
+  for (const r of [refVRMDe(ad.customRef), ad.ref ? cleNum(ad.ref) : '']) { const k = cleNum(r); if (k) ks.add(numeroLbcLu(k, a, mk)); }
+  const p = publiees && typeof publiees === 'object' ? publiees[id] : null;
+  const pn = p && typeof p === 'object' && p.numero != null ? cleNum(p.numero) : '';
+  if (pn) ks.add(pn);
+  ks.delete('');
+  return ks.size === 1 ? [...ks][0] : '';
+}
+// Le plancher d'une annonce Leboncoin (centimes), calqué sur `plancherAnnonceVc` : les faits de l'annonce
+// (`vrm_articles_sites['Leboncoin:{id}']`) et la fiche du N° (deux fiches ⇒ `doublon`, rien n'est deviné) ; le PLUS HAUT.
+function plancherAnnonceLbc(id, num, m, parNum) {
+  const cands = [];
+  const faits = m && m.vrm_articles_sites && typeof m.vrm_articles_sites === 'object' ? m.vrm_articles_sites['Leboncoin:' + id] : null;
+  if (faits && typeof faits === 'object') { const p = plancherBaisse({ min: faits.min, buyPrice: faits.buyPrice, numero: num }, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+  if (num) {
+    const f = parNum.get(cleNum(num));
+    if (f === null) return { c: null, doublon: true };
+    if (f) { const p = plancherBaisse(f, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+    else if (!faits) { const p = plancherBaisse({ numero: num }, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+  }
+  if (!cands.length) return null;
+  return cands.reduce((a, b) => (b.c > a.c ? b : a));
+}
 let _regleLbcEnVol = null;
 function regleBaisseLbcTick(source) {
   if (_regleLbcEnVol) return _regleLbcEnVol;
@@ -39874,15 +40022,20 @@ async function regleBaisseLbcTickUn() {
   const p = await prochainPasse(REGLE_PROCHAIN_LBC, compte, t);
   if (p === null) return { saute: 'stockage' };
   if (p > t) return { saute: 'espace' };
-  const m0 = await lireMain([REGLE_BAISSE_CLE, 'vrm_lbc_liens', 'vinted_annonce_numeros', 'vinted_buyprice_by_num']);
+  const m0 = await lireMain([REGLE_BAISSE_CLE, 'vrm_lbc_liens', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_numerotation', 'vrm_articles_sites']);
   if (m0 === null) return { lu: false };
   const regle = regleBaisseDe(m0[REGLE_BAISSE_CLE], cleRegle);
   if (!regle) return { saute: 'eteinte' };
   if (await pauseLbcMsg()) return { saute: 'pause' };
   if (await secuRobotDit('leboncoin', compte)) return { saute: 'securite' };   // le geste lui-même passe `secuGeste` dans `baisserPrixLbc`
+  // (14 déc.) Comme la file des baisses (`prixAttPeutPartir`) : sans onglet leboncoin.fr ouvert, la commande déposée attendrait
+  //    puis périmerait — rien n'est déposé (avant : déposée, périmée 24 h plus tard).
+  if (!(await prixAttPeutPartir({ site: 'leboncoin' }))) return { saute: 'onglet' };
   if (!(await poserProchain(REGLE_PROCHAIN_LBC, compte, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
-  const la = await sbGet('app_data?id=eq.lbc_listings&select=it:data->items');
-  if (!Array.isArray(la)) return { lu: false };
+  const la0 = await sbGet('app_data?id=in.(lbc_listings,lbc_publiees)&select=id,it:data->items,publiees:data->publiees');
+  if (!Array.isArray(la0)) return { lu: false };
+  const la = la0.filter((r) => r && r.id === 'lbc_listings');
+  const publiees = ((la0.find((r) => r && r.id === 'lbc_publiees') || {}).publiees) || {};
   const cmds = await cmdsPrixRegle('leboncoin', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   if (cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === cleRegle && t - Number(c.demandeLe || 0) < 864e5).length >= REGLE_PAR_JOUR) return { saute: 'jour' };
@@ -39894,16 +40047,18 @@ async function regleBaisseLbcTickUn() {
   for (const it of Object.values((la[0] && la[0].it) || {})) {
     if (!it || typeof it !== 'object' || it.status !== 'active' || cleCompteCapte(it.account || '') !== compte) continue;
     const id = String(it.id || ''); if (!/^\d{6,12}$/.test(id)) continue;
-    const l = liens[id]; const num = l == null ? '' : typeof l === 'object' ? String(l.numero || l.num || '') : String(l);
+    const num = numeroAnnonceLbc(id, it, liens, m0.vrm_numerotation, publiees);
     if (!num) { raisons.sansLien = (raisons.sansLien || 0) + 1; continue; }
-    const fiche = parNum.get(cleNum(num));
-    if (!fiche) { raisons.sansFiche = (raisons.sansFiche || 0) + 1; continue; }
+    const pl = plancherAnnonceLbc(id, num, m0, parNum);
+    if (pl && pl.doublon) { raisons.numeroDouble = (raisons.numeroDouble || 0) + 1; continue; }
     const prixC = centimesPoses(Array.isArray(it.price) ? it.price[0] : it.price);
     const cle = 'leboncoin:' + id, lies = cmds.filter((c) => c && c.cle === cle);
-    if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) continue;
-    const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
+    if (lies.some((c) => cmdPrixBloque(c, t))) continue;
+    const dl = derniereBaissePrix(lies);
+    if (dl.reessaiApres > t) { raisons.reessai = (raisons.reessai || 0) + 1; continue; }
+    const derniere = dl.derniere;
     const mise = Date.parse(String(it.publieeLe || '')) || 0;
-    const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m0.vinted_buyprice_by_num), maintenant: t });
+    const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: pl, maintenant: t });
     if (due.non) { raisons[due.non] = (raisons[due.non] || 0) + 1; continue; }
     dues.push({ id, cle, prixC, vouluC: due.vouluC, num: String(num).slice(0, 12) });
   }
@@ -40031,6 +40186,7 @@ async function regleBaisseVcTickUn() {
   for (const k of Object.keys(cs)) { const mm = /^vc:(\d{1,20})$/.exec(k); if (!mm) continue; const r = regleBaisseDe(m0[REGLE_BAISSE_CLE], k); if (r) regles[mm[1]] = r; }
   if (!Object.keys(regles).length) return { saute: 'eteinte' };                 // ÉTEINTE par défaut : rien
   if (await pauseVc()) return { saute: 'pause' };
+  if (!(await prixAttPeutPartir({ site: 'vestiaire' }))) return { saute: 'onglet' };   // (14 déc.) comme Leboncoin : sans onglet, rien n'est déposé
   let rec = null; try { rec = (await chrome.storage.local.get(VC_RECETTE_PRIX))[VC_RECETTE_PRIX] || null; } catch (_) { return { saute: 'stockage' }; }
   if (!(rec && rec.recette && rec.recette.rejouable === true)) return { saute: 'sansRecette' };   // la baisse ne saurait pas partir : rien n'est déposé
   const la = await sbGet('app_data?id=eq.vc_listings&select=it:data->items,liens:data->liens');
@@ -40059,10 +40215,12 @@ async function regleBaisseVcTickUn() {
       const prixC = centsPrixVc(it.prix);
       if (prixC == null) { compte('prix'); continue; }
       const cle = 'vestiaire:' + id, lies = cmds.filter((c) => c && c.cle === cle);
-      if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) continue;
+      if (lies.some((c) => cmdPrixBloque(c, t))) continue;
       const dep = depuisAnnonceVc(it);
       if (!dep) { compte('sansDate'); continue; }
-      const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
+      const dl = derniereBaissePrix(lies);
+    if (dl.reessaiApres > t) { raisons.reessai = (raisons.reessai || 0) + 1; continue; }
+    const derniere = dl.derniere;
       const pl = plancherAnnonceVc(id, it, m0, liensListe, parNum);
       if (pl && pl.doublon) { compte('numeroDouble'); continue; }
       const due = baisseDue({ prixC, depuis: Math.max(dep.t, derniere), regle, plancher: pl, maintenant: t });
@@ -57667,11 +57825,32 @@ async function cycleVieTickUn() {
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));
   if (!Array.isArray(dr.items) || !Number.isFinite(cap) || t - cap > DRESSING_AGE_MAX_MS) return { saute: 'dressing' };
-  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']);
+  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num', MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
   const fiches = m.vinted_annonce_numeros || {};
+  const vendueAilleurs = idsVenduesAilleurs(m[MASQ_LISTE_CLE], uid, t);   // (14 déc.) vendue ailleurs ⇒ ni baissée ni republiée par le cycle
   let st; try { st = await chrome.storage.local.get([CYCLE_ETAT, CYCLE_JOUR]); } catch (_) { return { saute: 'stockage' }; }
   const etats = st[CYCLE_ETAT] || {}, jr0 = st[CYCLE_JOUR] || {};
+  // (14 déc., ext-fix-baisse) Une étape « baisse » n'est FAITE que si sa commande a pu changer le prix (faite, incertaine) ;
+  //    périmée, annulée, remplacée ou refusée ⇒ l'étape revient au créneau suivant (avant : marquée faite dès le dépôt,
+  //    une baisse jamais partie était perdue en silence). En attente / prise ⇒ elle attend. Lecture ratée ⇒ rien ne change.
+  {
+    const enAttente = Object.entries(etats).filter(([, e]) => e && e.attend && PRIX_ATT_RE_ID.test(String(e.attend.id || '')));
+    if (enAttente.length) {
+      const lus = await sbGet(`app_data?id=in.(${enAttente.map(([, e]) => e.attend.id).join(',')})&select=id,etat:meta->>etat`);
+      if (Array.isArray(lus)) {
+        const parId = new Map(lus.map((r) => [String(r && r.id), String((r && r.etat) || '')]));
+        for (const [cle, e] of enAttente) {
+          const et = parId.get(String(e.attend.id));
+          if (et === 'attente' || et === 'pris') continue;
+          const e2 = Object.assign({}, e, { faits: Array.isArray(e.faits) ? e.faits.slice() : [] });
+          if (et === 'fait' || et === 'incertain') { if (!e2.faits.includes(e.attend.i)) e2.faits.push(e.attend.i); }
+          delete e2.attend;
+          etats[cle] = e2;
+        }
+      }
+    }
+  }
   // 12 déc. (extension-robuste) : le jour du quota est celui de PARIS, comme le créneau (`jourHeureParis`) — en UTC, le
   //    quota d'hier courait encore de minuit à 1 h (2 h l'été) et un créneau de nuit comptait sur la veille.
   const jourCle = secuParis(t).jour;
@@ -57680,6 +57859,7 @@ async function cycleVieTickUn() {
   const precieuxCycle = !!(await precieuxBloque(uid, 'repub-serie'));   // 5.438 : les baisses du cycle restent ; les republications, non
   for (const it of dr.items) {
     if (!it || !ouverteSurVinted(it) || !/^\d{4,15}$/.test(String(it.id))) continue;
+    if (vendueAilleurs.has(String(it.id))) continue;
     const fiche = fiches[String(it.id)];
     if (fiche && fiche.accountId != null && String(fiche.accountId) !== uid) continue;
     const devise = it.price && typeof it.price === 'object' ? String(it.price.currency_code || 'EUR') : 'EUR';
@@ -57697,15 +57877,21 @@ async function cycleVieTickUn() {
   if (!pretes.length) return { lu: true, rien: true, jour: jr };
   if (!(await poserProchain(BLEAM_PROCHAIN, uid + ':cy', t + tirerEntre(20 * 60000, 50 * 60000)))) return { saute: 'stockage' };
   const x = pretes[tirerEntre(0, pretes.length - 1)];
-  const noterFait = async () => { const s2 = (await chrome.storage.local.get([CYCLE_ETAT, CYCLE_JOUR])) || {}; const e2 = s2[CYCLE_ETAT] || {}, j2 = s2[CYCLE_JOUR] || {};
-    const e = Object.assign({}, e2[x.cle] || x.r.etat); e.faits = [...new Set([...(e.faits || []), x.r.i].filter((y) => y !== 'ensuite'))]; if (x.r.i === 'ensuite') e.debut = Date.now(); e2[x.cle] = e;
+  // `attendId` (une baisse) : l'étape ATTEND l'issue de SA commande (lue au passage suivant) ; le quota du jour est pris au dépôt.
+  const noterFait = async (attendId) => { const s2 = (await chrome.storage.local.get([CYCLE_ETAT, CYCLE_JOUR])) || {}; const e2 = s2[CYCLE_ETAT] || {}, j2 = s2[CYCLE_JOUR] || {};
+    const e = Object.assign({}, e2[x.cle] || x.r.etat);
+    if (attendId) e.attend = { id: attendId, i: x.r.i };
+    else { e.faits = [...new Set([...(e.faits || []), x.r.i].filter((y) => y !== 'ensuite'))]; if (x.r.i === 'ensuite') e.debut = Date.now(); }
+    e2[x.cle] = e;
     const jj = j2[uid] && j2[uid].j === jr.j ? j2[uid] : jr; jj[x.r.action === 'baisse' ? 'prix' : 'repub'] = (jj[x.r.action === 'baisse' ? 'prix' : 'repub'] || 0) + 1; j2[uid] = jj;
     await chrome.storage.local.set({ [CYCLE_ETAT]: e2, [CYCLE_JOUR]: j2 }); };
   if (x.r.action === 'baisse') {
     // La baisse : la MÊME commande que la baisse par règle (`cmd_prix_*`, exécutée par `prixAttenteTick` dans les plafonds).
-    const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat&order=id.desc&limit=400`);
+    // (14 déc.) Les seules commandes OUVERTES de CETTE annonce (avant : les 400 plus récentes de tous les sites) ; un « pris »
+    //    de plus de 6 h (prise coupée) ne bloque plus (`cmdPrixBloque`).
+    const cmds = await sbGetTout(`app_data?id=like.cmd_prix_*&meta->>cle=eq.vinted:${x.it.id}&meta->>etat=in.(attente,pris)&select=id,cle:meta->>cle,etat:meta->>etat,prisLe:meta->>prisLe,demandeLe:meta->>demandeLe&order=id.desc`);
     if (!Array.isArray(cmds)) return { lu: false };
-    if (cmds.some((c) => c && c.cle === 'vinted:' + x.it.id && (c.etat === 'attente' || c.etat === 'pris'))) return { lu: true, attend: 'baisse-deja' };
+    if (cmds.some((c) => c && c.cle === 'vinted:' + x.it.id && cmdPrixBloque(c, t))) return { lu: true, attend: 'baisse-deja' };
     const prixC = centimesPoses(x.it.price && typeof x.it.price === 'object' ? x.it.price.amount : x.it.price);
     const alea = Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[tirerEntre(0, 35)]).join('');
     const data = { v: 1, site: 'vinted', args: { uid, id: String(x.it.id), prix: x.r.vouluC / 100, prixAvant: prixC / 100 }, confirme: true, pour: moi, demandeLe: t, expire: t + PRIX_ATT_MS,
@@ -57714,7 +57900,7 @@ async function cycleVieTickUn() {
     if (prixAttCommande(data).refus) return { lu: true, saute: 'forme' };
     const ok = await supabaseUpsert('app_data', [{ id: 'cmd_prix_' + t.toString(36) + alea, data }], 'id');
     if (ok === false) return { lu: true, depose: null };
-    await noterFait();
+    await noterFait('cmd_prix_' + t.toString(36) + alea);
     return { lu: true, action: 'baisse', id: String(x.it.id), prix: x.r.vouluC / 100 };
   }
   const r = await executerCommande({ cmd: 'recreerVinted', uid, id: String(x.it.id), confirme: true, total: 1, modifAuto: true, ...(x.fiche && x.fiche.numero ? { num: String(x.fiche.numero) } : {}), ...(x.pl ? { plancher: x.pl.c / 100 } : {}) }).catch(() => null);
