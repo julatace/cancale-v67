@@ -92,7 +92,7 @@ import { semaineVendeur, calculerSemaine, ID_CHOIX as ID_CHOIX_SEMAINE_MAIL, ID_
 import { passageClientsPartis } from './_lib/clients-partis.js';
 import { passageSuppressionsPrevues } from './_lib/suppression-differee.js';   // (13 nov., lot 51) « Supprimer mon compte » : 30 jours de grâce
 // (8 nov.) Le bilan du mois par e-mail, pour qui l'a ACTIVÉ (api/_lib/bilan-mois.js).
-import { bilanMoisVendeur, partBilan, ID_CHOIX as ID_CHOIX_BILAN_MOIS, ID_ENVOIS as ID_ENVOIS_BILAN_MOIS, MAIN_RESUME as MAIN_RESUME_MOIS } from './_lib/bilan-mois.js';
+import { bilanMoisVendeur, partBilan, prendrePartBilan, rendrePartBilan, ID_CHOIX as ID_CHOIX_BILAN_MOIS, ID_ENVOIS as ID_ENVOIS_BILAN_MOIS, MAIN_RESUME as MAIN_RESUME_MOIS } from './_lib/bilan-mois.js';
 // (15 nov., lot argent-plus) Le bilan de fin de mois en NOTIFICATION, et les seuils de l'année (80 % puis 100 %).
 import { passeBilanMoisPush, passeSeuilsPush, ID_BILAN_PUSH, ID_SEUILS, MAIN_ARGENT } from './_lib/argent-passes.js';
 import { envoyerSmtp } from './_lib/smtp.js';
@@ -158,6 +158,8 @@ import { requeteVentesEmailSites, ventesEmailSites, pourVendu, colisEmailAEnvoye
 // (7 nov.) Les e-mails de l'essai passent AVANT les vendeurs : après 60 s, aucun
 // ne COMMENCE (le reste part le lendemain ; les vendeurs gardent leur temps).
 const RELANCES_JUSQUA_MS = 60000;
+// (14 déc., défaut 67) Le temps des clients partis dans le passage du matin (après : demain, l'ordre tourne).
+const CLIENTS_PARTIS_MS = 40000;
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 // ⚠️ CLÉ DE SERVICE QUAND ELLE EXISTE. Ces routes tournent sur le serveur, sans
@@ -2489,7 +2491,9 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (8 nov.) La part du plafond d'e-mails laissée au bilan du mois : 300 par jour
     // pour tout VRM (Brevo gratuit, `VRM_EMAILS_PAR_JOUR`), moins les e-mails de
     // l'essai déjà partis, 150 au plus (api/_lib/bilan-mois.js `partBilan`).
-    const compteurBilan = { reste: !soir && !reveil ? partBilan({ dejaEnvoyes: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) + ((inscritsMails && inscritsMails.envoyes) || 0) }) : 0 };
+    // (14 déc., défaut 66) …TENUE EN BASE pour la journée (`prendrePartBilan`) : une relance ne repart plus à 150.
+    const partPrise = !soir && !reveil ? await partDuPassage({ maintenant: debutCron, autres: ((relances && relances.envoyes) || 0) + ((cycleMails && cycleMails.envoyes) || 0) + ((inscritsMails && inscritsMails.envoyes) || 0) }) : { jour: null, part: 0 };
+    const compteurBilan = { reste: partPrise.part };
     // (8 nov.) L'identité de l'éditeur au pied du bilan (public/legal/editeur.js), lue une fois.
     if (compteurBilan.reste > 0) { try { await lireMentions(); } catch (_) {} }
     // (6 nov., filet 4) La veille des plantages.
@@ -2521,12 +2525,14 @@ async function passageDuCron(req, res, moment, bailEtat) {
     // (9 nov.) Les clients partis (api/_lib/clients-partis.js) : avis à 11 mois après
     // la fin de l'abonnement, suppression à 12 (la fonction de « Supprimer mon compte »),
     // bornés par passage ; une lecture ratée ne fait rien (dit dans la réponse).
-    let clientsPartis = null;
-    if (globales && !soir && !reveil) { try { clientsPartis = await passageClientsPartis({ maintenant: debutCron }); } catch (e) { clientsPartis = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    // (14 déc., défaut 67) Les suppressions DEMANDÉES passent AVANT les clients partis (une demande RGPD ne
+    // dépend plus de leur durée), et les clients partis ont un temps compté (`CLIENTS_PARTIS_MS`).
     // (13 nov., lot 51) Les suppressions DEMANDÉES il y a 30 jours (api/_lib/suppression-differee.js) :
     // relues une à une (une annulation gagne), la même fonction d'effacement, bornées par passage.
     let suppressionsPrevues = null;
     if (globales && !soir && !reveil) { try { suppressionsPrevues = await passageSuppressionsPrevues({ maintenant: debutCron }); } catch (e) { suppressionsPrevues = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
+    let clientsPartis = null;
+    if (globales && !soir && !reveil) { try { clientsPartis = await passageClientsPartis({ maintenant: debutCron, jusqua: Date.now() + CLIENTS_PARTIS_MS }); } catch (e) { clientsPartis = { fait: false, erreur: String((e && e.message) || e).slice(0, 200) }; } }
     // (11 nov., lot agent2-veille) Le contrôle de nuit de l'INSTALLATION (lecture seule) : e-mails en
     // quarantaine sans vendeur, abonnements Stripe incohérents — rangé chez le propriétaire seul.
     let controleInst = null;
@@ -2571,6 +2577,8 @@ async function passageDuCron(req, res, moment, bailEtat) {
       lireCurseur: lireNeutre, ecrireCurseur: ecrireNeutre, retirerCurseur: retirerNeutre,
     });
     const { bilans, echecs } = lot;
+    // (14 déc., défaut 66) La part pas utilisée est rendue au jour (les passages suivants la reprennent).
+    if (partPrise.part > 0 && compteurBilan.reste > 0) { try { await rendrePartDuPassage(partPrise, compteurBilan.reste); } catch (_) {} }
     res.status(echecs ? 500 : 200).json({ ok: !echecs, ...(bailEtat === 'pas-su' ? { bail: 'pas-su' } : {}), ...(soir ? { moment: 'soir', ...(horaire ? { passage: 'heure' } : {}) } : reveil ? { moment: 'reveil' } : {}), vendeurs: owners.length, echecs,
       lot: { traites: lot.traites, dejaFaits: lot.dejaFaits, restants: lot.restants, prioritaires: lot.prioritaires, budgetAtteint: lot.budgetAtteint, reportes: lot.reportes, curseur: lot.curseur },
       bilans, ...(sondes ? { sondes } : {}), ...(sondeCaptures ? { sondeCaptures: { fait: !!sondeCaptures.fait, problemes: sondeCaptures.problemes || 0, envoye: !!sondeCaptures.envoye, ...(sondeCaptures.raison ? { raison: sondeCaptures.raison } : {}) } } : {}), ...(sauvegarde ? { sauvegarde } : {}), ...(relances ? { relances } : {}), ...(rappelsPrelevement ? { rappelsPrelevement } : {}), ...(cycleMails ? { cycleMails } : {}), ...(inscritsMails ? { inscritsMails } : {}), ...(veille ? { veille } : {}), ...(alertesPlantages ? { alertesPlantages } : {}), ...(purgeErreurs ? { purgeErreurs } : {}), ...(pilotage ? { pilotage } : {}), ...(purgeHtml ? { purgeHtml } : {}), ...(lenteurs ? { lenteurs } : {}), ...(purgeMesures ? { purgeMesures } : {}), ...(clientsPartis ? { clientsPartis } : {}), ...(suppressionsPrevues ? { suppressionsPrevues } : {}), ...(controleInst ? { controleInstallation: controleInst } : {}) });
@@ -2582,6 +2590,15 @@ async function passageDuCron(req, res, moment, bailEtat) {
   }
 }
 
+// (14 déc., défaut 66) La part du bilan PRISE sur le plafond du JOUR (ligne neutre `vrm_emails_jour`), et rendue.
+async function partDuPassage({ maintenant = Date.now(), autres = 0 } = {}) {
+  return prendrePartBilan({ modifier: modifierNeutre, maintenant, autres });
+}
+async function rendrePartDuPassage(prise, reste) {
+  if (!prise || !(prise.part > 0)) return true;
+  return rendrePartBilan({ modifier: modifierNeutre, jour: prise.jour, n: Math.min(Math.max(0, Number(reste) || 0), prise.part) });
+}
+
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { reserverMoisOuSemaine, semaineEssai, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { partDuPassage, rendrePartDuPassage, reserverMoisOuSemaine, semaineEssai, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)

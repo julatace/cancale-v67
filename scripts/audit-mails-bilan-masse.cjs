@@ -25,7 +25,7 @@ const { spawnSync, execSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const ICI = path.join(__dirname, '..');
 const R = process.env.AUDIT_RACINE || ICI;
-const DEPART = process.env.AUDIT_DEPART || 'd1d6cff2b';   // origin/main au départ du lot
+const DEPART = process.env.AUDIT_DEPART || '21baf23ce';   // origin/main au 14 déc. (avant : d1d6cff2b, le départ du lot le 7 déc.)
 
 const MUTATIONS = {
   'garde vide morte': ['api/_lib/bilan-mois.js', "  if (aucuneSourceDeVente(d)) return 'aucun compte lié';", "  if (false) return 'aucun compte lié';"],
@@ -44,6 +44,12 @@ const MUTATIONS = {
   'retrait sans relecture': ['api/_lib/bilan-mois.js', "  const r = retirerPublie(main.vrm_colis_retirer, maintenant, dateParis(maintenant), sorti, leve);", "  const r = retirerPublie(main.vrm_colis_retirer, maintenant, dateParis(maintenant));"],
   'retrait toujours sûr': ['api/_lib/bilan-mois.js', "  return { etat: partiel ? 'partiel' : 'su', n: r.n,", "  return { etat: 'su', n: r.n,"],
   'essai sans relecture': ['api/ship-reminders.js', "        sem: { lundi, dimanche, debut, fin }, maintenant: Date.now(), relecture });", "        sem: { lundi, dimanche, debut, fin }, maintenant: Date.now() });"],
+  'part par appel': ['api/ship-reminders.js', "  return prendrePartBilan({ modifier: modifierNeutre, maintenant, autres });", "  return { jour: null, part: partBilan({ dejaEnvoyes: autres }) };"],
+  'part jamais rendue': ['api/_lib/bilan-mois.js', "  if (!k || !jour) return true;\n  try {", "  if (true) return true;\n  try {"],
+  'partis sans temps': ['api/_lib/clients-partis.js', "    if (horloge() >= jusqua) { ign('temps du passage'); continue; }", ""],
+  'partis ordre fixe': ['api/_lib/clients-partis.js', "  const ordre = ordreDuJour([...parOwner.keys()], 'partis|' + jourPassage).flatMap((o) => parOwner.get(o) || []);", "  const ordre = finis;"],
+  'cycle ordre fixe': ['api/_lib/cycle-mails.js', "  for (const a of ordreCycle(lignes, maintenant)) {", "  for (const a of lignes) {"],
+  'cycle sans priorité': ['api/_lib/cycle-mails.js', "  return [...tri(tous.filter(echeance)), ...tri(tous.filter((a) => !echeance(a)))];", "  return tri(tous);"],
   'cron sans CAS': ['api/ship-reminders.js', "  return r.reserve ? true : r.raison === 'deja' ? false : null;", "  return (await ecrireDedup(id, { [champ]: { [cle]: entree } })) ? true : null;"],
 };
 
@@ -101,6 +107,7 @@ const acces = new Map();                      // owner → true | false (vrm_acc
 const langues = new Map();                    // owner → langue (user_metadata)
 const comptesVinted = new Map();              // owner → [{ vinted_user_id, login }]
 let panne = null;                             // (url, opts) => Response | undefined
+const abos = [];                              // la table `abonnements` (défaut 67)
 const rep = (c, s = 200) => new Response(typeof c === 'string' ? c : JSON.stringify(c), { status: s, headers: { 'content-type': 'application/json' } });
 const chemin = (obj, ch) => { let v = obj; for (const seg of ch.split(/->>|->/)) v = v == null ? undefined : v[seg]; return v; };
 const metaDe = (d) => { const m = {}; if (d && typeof d === 'object') for (const [k, v] of Object.entries(d)) { if (v == null || typeof v === 'object') continue; const s = String(v); if (s.length <= 600) m[k] = s; } return m; };
@@ -155,6 +162,12 @@ global.fetch = async (url, opts = {}) => {
   const mu = /^\/auth\/v1\/admin\/users\/(.+)$/.exec(u.pathname);
   if (mu) { const id = decodeURIComponent(mu[1]); return rep({ id, email: 'vendeur@exemple.invalid', email_confirmed_at: '2026-01-01T00:00:00Z', created_at: '2026-01-01T00:00:00Z', user_metadata: { langue: langues.get(id) || 'fr' } }); }
   if (u.pathname === '/rest/v1/vinted_accounts') { const o = (u.searchParams.get('owner') || '').replace(/^eq\./, ''); return rep(comptesVinted.get(o) || []); }
+  if (u.pathname === '/rest/v1/abonnements') {
+    const apres = (u.searchParams.get('owner') || '').replace(/^gt\./, '');
+    const st = (u.searchParams.get('statut') || '').replace(/^in\.\(|\)$/g, '').split(',').filter(Boolean);
+    const out = abos.filter((a) => (!apres || a.owner > apres) && (!st.length || st.includes(a.statut))).sort((a, b) => (a.owner < b.owner ? -1 : 1));
+    return rep(out.slice(0, Number(u.searchParams.get('limit')) || 1000));
+  }
   if (u.pathname !== '/rest/v1/app_data') return rep([]);
   const prefer = String((opts.headers && (opts.headers.Prefer || opts.headers.prefer)) || '');
   if (m === 'POST') {
@@ -471,6 +484,91 @@ const passageMois = (M, o = {}) => {
     let sEssai = null;
     try { sEssai = typeof f === 'function' ? await f(O, Date.parse('2026-11-30T00:00:00+01:00'), Date.parse('2026-12-07T00:00:00+01:00')) : null; } finally { Date.now = vraiNow; }
     dit(!!(sEssai && sEssai.aRetirer && sEssai.aRetirer.n === 0), 'R2 … le cron (« pendant ton absence ») relit aussi la photo', JSON.stringify(sEssai && sEssai.aRetirer));
+  });
+
+  // ══ Q — LE PLAFOND DU JOUR TENU EN BASE (défaut 66) ═════════════════════════════════════════════════════════════
+  const NEUTRE = '00000000-0000-0000-0000-000000000000';
+  const LUNQ = Date.parse('2026-12-07T05:07:00+01:00');
+  await essaie('Q1 relances du lundi', async () => {
+    base.delete(`${NEUTRE}|vrm_emails_jour`);
+    const f = SR._banc && SR._banc.partDuPassage;
+    dit(typeof f === 'function', 'Q1 [66] la part du bilan se PREND sur le jour (`_banc.partDuPassage`)');
+    if (typeof f !== 'function') return;
+    // 7 relances GitHub (autres = 0) + le cron global (40 e-mails de l'essai/cycle/inscrits), chacune utilise TOUTE sa part.
+    const parts = [];
+    for (let i = 0; i < 8; i++) parts.push((await f({ maintenant: LUNQ + i * 30 * 60000, autres: i === 1 ? 40 : 0 })).part);
+    const total = parts.reduce((a, b) => a + b, 0);
+    dit(total <= 150 && total + 40 <= 300 && parts[0] === 150, 'Q1 [66] huit appels le même lundi (7 relances + le cron) ⇒ 150 bilans au plus pour la JOURNÉE (avant : 150 par appel)', parts);
+  });
+  await essaie('Q2 rendue, lue, demain', async () => {
+    base.delete(`${NEUTRE}|vrm_emails_jour`);
+    const f = SR._banc && SR._banc.partDuPassage, g = SR._banc && SR._banc.rendrePartDuPassage;
+    if (typeof f !== 'function' || typeof g !== 'function') { dit(false, 'Q2 [66] la part non utilisée se rend (`_banc.rendrePartDuPassage`)'); return; }
+    const p1 = await f({ maintenant: LUNQ, autres: 200 });
+    dit(p1.part === 100, 'Q2 [66] 200 e-mails de l’essai déjà partis ⇒ 100 bilans au plus (300 au total)', p1);
+    await g(p1, 90);                                  // 10 envoyés, 90 rendus
+    const p2 = await f({ maintenant: LUNQ + H, autres: 0 });
+    dit(p2.part === 90, 'Q2 … 10 envoyés, le reste RENDU ⇒ le passage suivant reprend 90', p2);
+    const p3 = await f({ maintenant: LUNQ + J, autres: 0 });
+    dit(p3.part === 150, 'Q2 … le lendemain (Paris), le compteur repart', p3);
+    panne = (url) => (/vrm_emails_jour/.test(decodeURIComponent(url)) ? rep('<html>522</html>', 522) : undefined);
+    let p4; try { p4 = await f({ maintenant: LUNQ + 2 * J, autres: 0 }); } finally { panne = null; }
+    dit(p4 && p4.part === 0, 'Q2 … compteur illisible ⇒ « pas su » ⇒ aucun bilan ce passage (jamais 150 par défaut)', p4);
+  });
+
+  // ══ P — LES CLIENTS PARTIS, BORNÉS EN TEMPS, DANS UN ORDRE QUI TOURNE (défaut 67) ════════════════════════════════
+  const CP = await importer('api/_lib/clients-partis.js');
+  const uu = (i) => `${(0x10000000 + i * 1234567).toString(16).padStart(8, '0').slice(-8)}-1111-4222-8333-${String(i).padStart(12, '0')}`;
+  abos.length = 0;
+  for (let i = 0; i < 500; i++) abos.push({ owner: uu(i), statut: 'canceled', client_stripe: 'cus_' + i, abonnement_stripe: 'sub_' + i, mode_test: false });
+  const passagePartis = async (jourMs, budget) => {
+    let t = 0; const vus = [];
+    const stripe = async (m, chemin, q) => {
+      t += 100;                                       // une lecture Stripe = 100 ms
+      if (q && q.customer) return { ok: true, data: { data: [] } };
+      const i = Number(String(chemin).replace(/^subscriptions\/sub_/, ''));
+      vus.push(i);
+      return { ok: true, data: { id: 'sub_' + i, customer: 'cus_' + i, status: 'canceled', ended_at: Math.floor((jourMs - 40 * J) / 1000) } };
+    };
+    const r = await CP.passageClientsPartis({ maintenant: jourMs, env: { SUPABASE_SERVICE_KEY: 'banc' }, stripe, envoyer: async () => ({ issue: 'envoye' }), adresse: async () => ({ etat: 'ok', email: 'x@exemple.invalid', langue: 'fr' }), jusqua: 10000, horloge: () => t });
+    return { r, vus, t };
+  };
+  await essaie('P1 temps compté', async () => {
+    const { r, vus } = await passagePartis(LUNQ);
+    dit(r && r.fait === true && vus.length <= 60 && (r.ignores || {})['temps du passage'] > 0, 'P1 [67] 500 abonnements finis, 10 s de temps ⇒ le passage s’arrête au temps (avant : 1 000 lectures Stripe, coupé par Vercel)', { vus: vus.length, ignores: r && r.ignores });
+  });
+  await essaie('P2 ordre qui tourne', async () => {
+    const a = await passagePartis(LUNQ), b = await passagePartis(LUNQ + J);
+    const communs = a.vus.filter((i) => b.vus.includes(i)).length;
+    dit(a.vus.length > 0 && b.vus.length > 0 && communs < a.vus.length / 2, 'P2 [67] deux matins de suite ⇒ pas les mêmes lignes examinées (la coupe ne tombe plus au même endroit)', { lundi: a.vus.slice(0, 6), mardi: b.vus.slice(0, 6), communs });
+  });
+
+  // ══ C — LE CYCLE DE PAIEMENT : LES ÉCHÉANCES D'ABORD, PUIS UN ORDRE QUI TOURNE (défaut 68) ═════════════════════
+  const CY = await importer('api/_lib/cycle-mails.js');
+  await essaie('C1 essais de demain en « f… »', async () => {
+    const lignesC = [];
+    for (let i = 0; i < 1000; i++) lignesC.push({ owner: uu(i).replace(/^./, String(i % 10)), statut: 'active', plan: 'solo', fin_periode: iso(LUNQ + 20 * J), annule_fin_periode: false, mode_test: false, abonnement_stripe: 'sub_a' + i, client_stripe: 'cus_a' + i });
+    for (let i = 0; i < 20; i++) lignesC.push({ owner: 'f' + uu(i + 2000).slice(1), statut: 'trialing', plan: 'solo', fin_periode: iso(LUNQ + 30 * H), annule_fin_periode: false, mode_test: false, abonnement_stripe: 'sub_f' + i, client_stripe: 'cus_f' + i });
+    lignesC.sort((x, y) => (x.owner < y.owner ? -1 : 1));
+    let t = 0; const j1 = [];
+    const stripe = async (m, chemin) => {
+      t += 100;
+      const id = String(chemin).replace(/^subscriptions\//, '');
+      const essai = id.startsWith('sub_f');
+      return { ok: true, data: essai
+        ? { id, customer: 'cus_' + id.slice(4), status: 'trialing', trial_start: Math.floor((LUNQ - 6 * J) / 1000), trial_end: Math.floor((LUNQ + 30 * H) / 1000), cancel_at_period_end: false }
+        : { id, customer: 'cus_' + id.slice(4), status: 'active', current_period_end: Math.floor((LUNQ + 20 * J) / 1000), cancel_at_period_end: false, default_payment_method: null } };
+    };
+    const deps = { cfg: { pret: true, modeTest: false }, service: 'banc', lireEnvois: async () => ({}), lireChoix: async () => ({}), adresse: async () => ({ etat: 'ok', email: 'x@exemple.invalid', langue: 'fr' }),
+      reserver: async () => ({ reserve: true }), conclure: async () => true, envoyer: async (m) => { j1.push(m); return { issue: 'envoye' }; } };
+    const r = await CY.passageCycle({ maintenant: LUNQ, deps, stripe, pret: true, lister: async () => lignesC, proprio: new Set(), jusqua: 10000, horloge: () => t });
+    const essaisVus = Object.values((r && r.issues && (r.issues['essai-j1'] || null)) || {}).reduce((a, b) => a + b, 0);
+    dit(essaisVus === 20, 'C1 [68] 1 000 abonnés à jour, 20 essais qui finissent demain (uuid « f… »), 10 s ⇒ les 20 « ton essai finit demain » sont examinés (avant : 0, coupé au temps)', { essaisJ1: essaisVus, envois: j1.length, ignores: r && r.ignores });
+  });
+  await essaie('C2 ordre qui tourne', async () => {
+    const tri = (jour) => CY.ordreCycle(abos.map((a) => ({ ...a, statut: 'active' })), jour).slice(0, 50).map((a) => a.owner);
+    const a = typeof CY.ordreCycle === 'function' ? tri(LUNQ) : [], b = typeof CY.ordreCycle === 'function' ? tri(LUNQ + J) : [];
+    dit(a.length === 50 && a.filter((o) => b.includes(o)).length < 25, 'C2 [68] sans échéance, deux matins de suite ⇒ pas les mêmes premières lignes (carte qui expire des uuid hauts)', { lundi: a.slice(0, 3), mardi: b.slice(0, 3) });
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-mails-bilan-masse : ${okN} vert(s), ${ko} rouge(s)`);

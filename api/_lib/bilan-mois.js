@@ -129,6 +129,38 @@ export function partBilan({ env = process.env, dejaEnvoyes = 0 } = {}) {
   return Math.max(0, Math.min(PART_MAX_BILAN, plafond - Math.max(0, Number(dejaEnvoyes) || 0)));
 }
 
+// (14 déc., fix-mails-bilan-masse, défaut 66) LE PLAFOND DU JOUR, TENU EN BASE. La part était recalculée à
+// CHAQUE appel de la route : chaque relance GitHub (`?relance=1`, sept par matin) repartait à 150, et un lundi
+// « Ta semaine » envoyait ~1 200 e-mails sur le compte Brevo à 300 par jour (celui des codes d'inscription).
+// Une ligne neutre `vrm_emails_jour` (comparer-et-échanger, `modifier` = api/_lib/neutre-cas.js) : `jour` (Paris),
+// `autres` (e-mails de l'essai, du cycle, des inscrits déjà partis ce jour), `bilan` (parts déjà PRISES ce jour).
+// Un passage PREND sa part avant d'envoyer et REND ce qu'il n'a pas utilisé ; coupé avant de rendre, la part
+// reste prise (moins d'e-mails, jamais plus). Ligne illisible ⇒ « pas su » ⇒ 0 (réessai au passage suivant).
+export const ID_EMAILS_JOUR = 'vrm_emails_jour';
+export async function prendrePartBilan({ modifier, maintenant = Date.now(), autres = 0, env = process.env } = {}) {
+  const jour = dateParis(maintenant);
+  const plus = Math.max(0, Number(autres) || 0);
+  let r = null;
+  try {
+    r = await modifier(ID_EMAILS_JOUR, (d) => {
+      const x = d && d.jour === jour ? d : { jour, autres: 0, bilan: 0 };
+      const autresJour = Math.max(0, Number(x.autres) || 0) + plus;
+      const deja = Math.max(0, Number(x.bilan) || 0);
+      const part = Math.max(0, Math.min(PART_MAX_BILAN - deja, partBilan({ env, dejaEnvoyes: autresJour + deja })));
+      return { data: { jour, autres: autresJour, bilan: deja + part }, valeur: part };
+    });
+  } catch (_) { r = null; }
+  return r && Number.isInteger(r.valeur) && r.valeur > 0 ? { jour, part: r.valeur } : { jour, part: 0 };
+}
+export async function rendrePartBilan({ modifier, jour, n } = {}) {
+  const k = Math.max(0, Math.floor(Number(n) || 0));
+  if (!k || !jour) return true;
+  try {
+    const r = await modifier(ID_EMAILS_JOUR, (d) => (d && d.jour === jour ? { data: { ...d, bilan: Math.max(0, (Number(d.bilan) || 0) - k) }, valeur: true } : { valeur: false }));
+    return !!(r && r.valeur);
+  } catch (_) { return false; }
+}
+
 // ── LE BÉNÉFICE BRUT DU MOIS (la publication de Ventes, la règle de l'app) ──
 // Trois états : 'su' (tous les prix d'achat connus) · 'partiel' (« au moins »,
 // le manque nommé) · 'pas-su' (« — », la raison). Jamais un 0 inventé.
