@@ -59,6 +59,7 @@ export default {
   "v4g.beneficeParMois": "Gewinn pro Monat",
   "v4g.avantDep": "Gewinn vor deinen Ausgaben",
   "v4g.memeQueVendu": "wie verkauft",
+  "v4g.memeQueFinalisees": "wie die abgeschlossenen Verkäufe",
   "v4g.choixMois": "Monat wählen",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Nach Konto",

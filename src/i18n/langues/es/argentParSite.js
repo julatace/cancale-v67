@@ -59,6 +59,7 @@ export default {
   "v4g.beneficeParMois": "Beneficio por mes",
   "v4g.avantDep": "beneficio antes de tus gastos",
   "v4g.memeQueVendu": "igual que lo vendido",
+  "v4g.memeQueFinalisees": "igual que las ventas finalizadas",
   "v4g.choixMois": "Elegir el mes",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Por cuenta",

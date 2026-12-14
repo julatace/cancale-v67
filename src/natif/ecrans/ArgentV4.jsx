@@ -80,7 +80,10 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const VD = V && V.vendu ? V.vendu : null;
   const venduRef = VD ? (VD.valeur == null ? null : VD.valeur) : G && G.total != null ? G.total : null;
   const memeQueVendu = !!(R && R.valeur != null && venduRef != null && Math.round(R.valeur * 100) === Math.round(venduRef * 100));
-  const recuTexte = (x) => (memeQueVendu ? tr('v4g.memeQueVendu') : montant(x));
+  // (14 déc., intégration) Avec la rangée « Vendu en … », le graphique titre « Ventes finalisées en … » et écrit SON total : un reçu qui
+  // tombe sur ce total le dit au lieu de redire le nombre (un nombre une fois par écran, §7 ; banc compta-finitions U).
+  const memeQueFinal = !memeQueVendu && !!(VD && R && R.valeur != null && G && G.total != null && Math.round(R.valeur * 100) === Math.round(G.total * 100));
+  const recuTexte = (x) => (memeQueVendu ? tr('v4g.memeQueVendu') : memeQueFinal ? tr('v4g.memeQueFinalisees') : montant(x));
   const recuLigne = R ? [{ cle: 'recu', libelle: R.libelle, valeur: R.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : R.valeur == null ? null : recuTexte(R.valeur),
     attrs: { 'data-arg-panneau': 'recu', 'data-arg-recu': R.valeur == null ? '' : String(Math.round(R.valeur * 100)), 'data-arg-partiel': R.partiel ? '1' : undefined,
       'data-arg-vs': R.vs && R.vs.pct != null ? String(R.vs.pct) : '', 'data-arg-vs-raison': R.vs ? R.vs.raison || '' : 'absent' } }] : [];

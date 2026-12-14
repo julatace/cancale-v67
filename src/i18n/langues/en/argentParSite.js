@@ -59,6 +59,7 @@ export default {
   "v4g.beneficeParMois": "Profit by month",
   "v4g.avantDep": "profit before your expenses",
   "v4g.memeQueVendu": "same as sold",
+  "v4g.memeQueFinalisees": "same as completed sales",
   "v4g.choixMois": "Choose the month",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "By account",
