@@ -14,6 +14,11 @@
 const MODALE = '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]';
 const COQUE = '.vrm-app-shell';
 const MARQUE = 'data-vrm-fond-inerte';
+// (14 déc., fix-ci-integration) Une feuille ou une page EN SORTIE (`data-n-etat="sortie"`, natif.css : `pointer-events: none`) n'est
+// plus une fenêtre ouverte. Un geste qui la ferme ET change d'écran (« Menu » de la feuille « ⋯ » de Ventes) gèle l'écran de
+// dessous avant que son démontage ne tourne (Feuille.jsx, 28 nov.) : la couche restait « sortie » dans le portail, et la coque
+// entière (le Menu compris) restait inerte — plus aucun toucher (banc iphone-reprise B3, B5, B6).
+const SORTIE = '[data-n-etat="sortie"]';
 
 const visible = (el) => {
   if (!el.getClientRects().length) return false;
@@ -35,7 +40,7 @@ export function evaluerFondInerte() {
   try { coques = [...document.querySelectorAll(COQUE)]; } catch (_) { return false; }
   if (!coques.length) return false;
   let modales = [];
-  try { modales = [...document.querySelectorAll(MODALE)].filter((m) => !m.closest('[inert]') && visible(m)); } catch (_) { modales = []; }
+  try { modales = [...document.querySelectorAll(MODALE)].filter((m) => !m.closest('[inert]') && !m.closest(SORTIE) && visible(m)); } catch (_) { modales = []; }
   let pose = false, rendue = null;
   for (const coque of coques) {
     const dedans = modales.some((m) => coque.contains(m));
