@@ -444,6 +444,12 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   React.useEffect(() => { if (pretLu) return undefined; const t = setTimeout(() => setDelai(true), 10000); return () => clearTimeout(t); }, [pretLu]);
   if (pretLu || delai) dejaPret.current = true;
   const pret = dejaPret.current;
+  // (14 déc., finition #19 + onglets-v3 V1) LA FORME DU PORTE-MONNAIE AU TÉLÉPHONE SE DÉCIDE UNE FOIS, À L'ARRIVÉE (comme
+  // `PhotosBloquees`, #27) : « pas su » déjà connu à la première image (aucun porte-monnaie lu, `null`) ⇒ UNE rangée « — » ; en
+  // lecture (`undefined`) ou lu ⇒ les deux cases, qui gardent leur place pour la visite (elles disent « — » si rien n'est lu). La
+  // rangée remplaçait les cases à l'arrivée des chiffres : tout ce qui était dessous remontait de 89 px (V1, layout-shift).
+  const pmForme = React.useRef(null);
+  if (pmForme.current == null) pmForme.current = porteMonnaie === null ? 'rangee' : 'cases';
   // (1er déc., lot debutant-1) Le geste du jour : true (des bordereaux prêts : le plein en tête) · 'place' (on lit : sa place tenue) · null.
   // (24 nov., livrable-2) Les places tenues (porte-monnaie, « Par site ») restent 3 s de plus après `pret` : leurs données
   // arrivent au rendu suivant — sans ce délai, la place disparaissait une seconde puis revenait (deux sauts au lieu d'aucun).
@@ -918,7 +924,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           </BoutonBlanc>}
           {/* (14 déc., audit visuel #19) Lu et PAS SU (aucun porte-monnaie relevé) : UNE rangée « Porte-monnaie Vinted — » qui ouvre le
               porte-monnaie sur Vinted, plus deux grandes cases vides. En lecture, les deux cases gardent leur place (rien ne bouge). */}
-          {pret && !pm ? <ListeChiffres attrs={{ 'data-v2-bloc': 'portemonnaie', 'data-pm-replie': '', 'data-pm-attente': '', 'data-pm-dispo': '' }} lignes={[{ cle: 'pm', valeur: null,
+          {pmForme.current === 'rangee' && !pm ? <ListeChiffres attrs={{ 'data-v2-bloc': 'portemonnaie', 'data-pm-replie': '', 'data-pm-attente': '', 'data-pm-dispo': '' }} lignes={[{ cle: 'pm', valeur: null,
             libelle: <><span className="n-v4-r-ic"><Icon name="wallet" size={18}/></span>{tr('pm.titre')}</>,
             onClick: () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } }, attrs: { 'aria-label': tr('pm.titre') + ' · — · ' + tr('pm.ouvrir') } }]}/>
           : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
