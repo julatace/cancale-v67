@@ -17562,7 +17562,7 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       if (r && r.ok) {
         faites += 1;
         await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { a: o.item, x: o.tx, p: o.prix, auto: true, v: r.variante });
-        if (quoi === 'accept') logActivity(`✅ Offre de ${o.prix.toFixed(2)} € acceptée automatiquement (ton mini : ${min} €)`);
+        if (quoi === 'accept') logActivity(`✅ Offre de ${o.prix.toFixed(2)} € acceptée automatiquement (${palier && palier.accepter ? `plancher ${palier.plancher} €, marge flexible ${reglagesPaliersExt(Object.assign({}, reg.paliers, { actif: true })).flexible} €` : `ton mini : ${min} €`})`);   // (14 déc.) « rester flexible » : son plancher et sa marge, jamais « undefined »
         else logActivity(`↩️ Offre de ${o.prix.toFixed(2)} € refusée automatiquement (ton seuil : ${refuse} €)${r.variante ? ` + ton message (version ${r.variante})` : (reg.msgRefus && r.messagePasParti ? " — ton message n'est pas parti" : '')}`);
         notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
       } else { break; }                                 // garde-fou atteint ou refus de Vinted : on arrête le lot (pas de refus en série)
