@@ -2463,7 +2463,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
   return (
     <Natif.Page titre={tr('ecran.stockvinted')} className="vrm-vieux" attrs={{'data-vieux-ecran':'stockvinted'}}
       recherche={stockVinted.length>0?<Natif.ChampRecherche valeur={search} onChange={setSearch} placeholder={tr('stock.rechercherNumero')} micro={false} attrs={{inputMode:'numeric','data-stockv-recherche':''}}/>:null}>
-      <Natif.Groupe titre={tr('vieux.sv.ajouter')} pied={tr('vieux.sv.ancienne')} attrs={{'data-stockv-ajout':''}}>
+      <Natif.Groupe titre={tr('vieux.sv.ajouter')} className="vrm-vieux-form" pied={tr('vieux.sv.ancienne')} attrs={{'data-stockv-ajout':''}}>
         <div className="vrm-vieux-ajout">
           <Natif.Champ libelle={tr('vieux.numero')} valeur={input} onChange={setInput} inputMode="numeric" placeholder="1908"
             attrs={{ref:champNumRef,onKeyDown:(e)=>{ if(e.key==='Enter') addOne(); },'data-stockv-num':''}}/>

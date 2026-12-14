@@ -472,7 +472,7 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
       recherche={<Natif.ChampRecherche valeur={search} onChange={(t)=>{setSearch(t);setPage(null);}} placeholder={tr('stock.rechercherNumero')} micro={false} attrs={{inputMode:'numeric','data-catalogue-recherche':''}}/>}>
       <Natif.Segmente libelle={tr('vieux.cat.filtrer')} valeur={filter} onChange={(f)=>{setFilter(f);setPage(null);}}
         options={[{cle:'all',libelle:tr('compta.tous'),n:parStatut.all},{cle:'stock',libelle:tr('nav.garage'),n:parStatut.stock},{cle:'vendu',libelle:tr('compta.vendus'),n:parStatut.vendu}]}/>
-      <Natif.Groupe titre={tr('vieux.cat.ajouter')} attrs={{'data-catalogue-ajout':''}}>
+      <Natif.Groupe titre={tr('vieux.cat.ajouter')} className="vrm-vieux-form" attrs={{'data-catalogue-ajout':''}}>
         <div className="vrm-vieux-ajout">
           <div className="vrm-vieux-ajout-num">
             <Natif.Champ libelle={tr('vieux.numero')} valeur={newRow.id} onChange={(v)=>setNewRow(n=>({...n,id:v}))} inputMode="numeric" attrs={{onKeyDown:(e)=>{if(e.key==='Enter')addRow();},'data-catalogue-num':''}}/>
