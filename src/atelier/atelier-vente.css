@@ -128,6 +128,8 @@
   .atv-puce { flex: none; min-height: 44px; min-width: 44px; border: 0; background: transparent; color: var(--n-encre); font: 500 13px/1 var(--n-police); padding: 0 12px; cursor: pointer; position: relative; display: grid; place-items: center; isolation: isolate; }
   .atv-puce::before { content: ""; position: absolute; inset: 8px 0; border-radius: 14px; background: var(--n-carte-2); z-index: -1; }
   .atv-puce.is-statique { min-height: 36px; }
+  .atv-puce.is-choisie { color: var(--n-fond); font-weight: 600; }
+  .atv-puce.is-choisie::before { background: var(--n-encre); }   /* (14 déc.) la taille du colis choisie */
   .atv-mini-bande { display: flex; gap: 6px; margin-bottom: 14px; }
   .atv-mini-bande .atv-vig { width: 32px; height: 32px; border-radius: 8px; }
   .atv-fiche-cols { display: grid; grid-template-columns: minmax(260px, 420px) 1fr; gap: 24px; align-items: start; }
@@ -224,6 +226,12 @@
   @keyframes atvp-tourne { to { transform: rotate(360deg); } }
   .atvp-geste { flex: none; min-height: 44px; padding: 0 20px; border-radius: 22px; border: 0; background: var(--n-encre); color: var(--n-fond); font: 600 15px/1 var(--n-police); cursor: pointer; }
   .atvp-geste:disabled { opacity: .45; cursor: default; }
+  /* (14 déc., publier-article) « Voir » (un lien) a l'allure du geste ; « Annuler » est discret (contour) ; la raison précise d'un refus. */
+  a.atvp-geste { display: flex; align-items: center; text-decoration: none; }
+  .atvp-geste.is-discret { background: transparent; color: var(--n-encre); box-shadow: inset 0 0 0 1.5px var(--n-bord); }
+  .atvp-site .atvp-precis { color: var(--n-encre); overflow-wrap: anywhere; }
+  .atvp-eteinte { margin-top: 12px; }
+  .atvp-dit-haut { margin: 0 0 4px; font-weight: 600; }
   .atvp-lien { display: block; min-height: 44px; margin: 4px auto 0; padding: 0 12px; border: 0; background: transparent; color: var(--n-encre-2); font: 600 14px/44px var(--n-police); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .atvp-pied-ordi { display: flex; justify-content: flex-end; margin-top: 22px; }
   .atvp-cherche { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 12px; border: 0; background: var(--n-carte-2); color: var(--n-encre); padding: 0 14px; font: 15px var(--n-police); margin: 8px 0; }

@@ -22,7 +22,7 @@ import { Glyphe } from '../natif/icones.jsx';
 import { Plaque } from '../natif/Plaque.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { ETATS_DEPOT } from '../depot/regles.js';
+import { ETATS_DEPOT, COLIS_DEPOT, couleursDe } from '../depot/regles.js';
 import { motsNavigateur } from '../navigateurExtension.js';
 import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, retirerPhoto, fusionner, accepter, aRevoir } from './paquets.js';
 import PublierAtelier from './Publier.jsx';
@@ -38,6 +38,10 @@ const CLE_IA_VUE = 'vrm_atelier_ia_vue';      // le guidage de l'IA déjà montr
 const COULEURS = ['Blanc', 'Noir', 'Gris', 'Beige', 'Bleu', 'Rouge', 'Vert', 'Rose', 'Marron', 'Multicolore'];
 const MARQUES_BASE = ['Nike', 'Adidas', 'New Balance', 'Asics', 'Jordan', 'Puma', 'Salomon'];
 const TAILLES_BASE = ['42', '43', '41', '44', '40', '45', '39', '38', '46'];
+// (14 déc., publier-article) Ce que Vinted demande aussi : la catégorie (le chemin de SES fiches d'abord), la matière. Des PROPOSITIONS :
+// la catégorie exacte de chaque site se choisit dans l'arbre servi par CE site (« Catégorie à choisir · Choisir »), jamais devinée.
+const CATEGORIES_BASE = ['Hommes › Chaussures › Baskets', 'Femmes › Chaussures › Baskets', 'Hommes › Chaussures › Bottes', 'Femmes › Chaussures › Bottes', 'Enfants › Chaussures'];
+const MATIERES_BASE = ['Cuir', 'Daim', 'Toile', 'Synthétique', 'Mesh', 'Nubuck', 'Caoutchouc'];
 const ETAPES_UNE = ['photos', 'marquage', 'marquees', 'fiche', 'fin'];
 
 const vuesDuVendeur = () => { let r = null; try { r = JSON.parse(localStorage.getItem(CLE_JE_VENDS) || 'null'); } catch (_) { r = null; } return vuesPour({ vend: vendReel(), categories: lireReglageJeVends(r).categories }); };
@@ -205,18 +209,24 @@ function puces(M, champ, saisi) {
   if (champ === 'modele') return filtre(freq(fiches.map((f) => f.modele || '')));
   if (champ === 'taille') return filtre([...freq(fiches.map((f) => f.taille)), ...TAILLES_BASE]);
   if (champ === 'etat') return filtre(ETATS_DEPOT.slice());
-  if (champ === 'couleur') return filtre(COULEURS);
+  if (champ === 'couleur' || champ === 'couleur2') return filtre(COULEURS);
+  if (champ === 'categorie') return filtre([...freq(fiches.map((f) => f.categorie)), ...CATEGORIES_BASE]);
+  if (champ === 'matiere') return filtre([...freq(fiches.map((f) => (Array.isArray(f.matieres) ? f.matieres[0] : ''))), ...MATIERES_BASE]);
   return [];
 }
+const titreRegle = (v) => (v.modele && v.marque && !v.modele.toLowerCase().startsWith(v.marque.toLowerCase()) ? v.marque + ' ' + v.modele : v.modele || v.marque || '').trim();
 const descriptionRegle = (v) => {
   const t = [v.marque, v.modele].filter(Boolean).join(' ');
   if (!t) return '';
-  return [t + (v.couleur ? ' ' + v.couleur.toLowerCase() : '') + (v.taille ? ', ' + tr('atv.desc.taille', { t: v.taille }) : '') + (v.etat ? ', ' + v.etat.toLowerCase() : '') + '.', tr('atv.desc.envoi')].join(' ');
+  return [t + (v.couleur ? ' ' + v.couleur.toLowerCase() : '') + (v.matiere ? ', ' + v.matiere.toLowerCase() : '') + (v.taille ? ', ' + tr('atv.desc.taille', { t: v.taille }) : '') + (v.etat ? ', ' + v.etat.toLowerCase() : '') + '.', tr('atv.desc.envoi')].join(' ');
 };
 
 function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   const f0 = fiche || {};
-  const [v, setV] = React.useState(() => ({ marque: f0.marque || '', modele: f0.modele || '', taille: f0.taille || '', etat: f0.etat || '', couleur: (Array.isArray(f0.couleurs) && f0.couleurs[0]) || '', description: f0.description || '' }));
+  // (14 déc., publier-article) La fiche COMPLÈTE, comme le formulaire de Vinted : titre, description, catégorie, marque, taille,
+  // état, couleurs (deux au plus), matière, taille du colis. Un titre vide se bâtit (marque + modèle) ; rien n'est deviné ailleurs.
+  const [v, setV] = React.useState(() => ({ titre: f0.titre || '', marque: f0.marque || '', modele: f0.modele || '', taille: f0.taille || '', etat: f0.etat || '', couleur: couleursDe(f0)[0] || '', couleur2: couleursDe(f0)[1] || '',
+    categorie: f0.categorie || '', matiere: (Array.isArray(f0.matieres) && f0.matieres[0]) || '', colis: f0.colis || '', description: f0.description || '' }));
   const [incertains, setIncertains] = React.useState(() => new Set());
   const [ia, setIa] = React.useState({ etat: 'inconnu', image: false, guide: false, travail: false, dit: '' });
   const [texte, setTexte] = React.useState('');
@@ -252,8 +262,10 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   const iaLa = ordinateur && ia.etat !== 'absente' && ia.etat !== 'inconnu';
   const enregistrer = () => {
     const desc = String(v.description || '').trim() || descriptionRegle(v);
-    const titre = (v.modele && v.marque && !v.modele.toLowerCase().startsWith(v.marque.toLowerCase()) ? v.marque + ' ' + v.modele : v.modele || v.marque || '').trim();
-    const champs = { titre, modele: v.modele.trim(), marque: v.marque.trim(), taille: v.taille.trim(), etat: v.etat, couleurs: v.couleur ? [v.couleur] : [], description: desc };
+    const titre = String(v.titre || '').trim() || titreRegle(v);
+    const couleurs = [v.couleur, v.couleur2].map((c) => String(c || '').trim()).filter((c, i, l) => c && l.indexOf(c) === i).slice(0, 2);
+    const champs = { titre, modele: v.modele.trim(), marque: v.marque.trim(), taille: v.taille.trim(), etat: v.etat, couleurs, description: desc,
+      categorie: String(v.categorie || '').trim(), matieres: v.matiere.trim() ? [v.matiere.trim()] : [], ...(Object.prototype.hasOwnProperty.call(COLIS_DEPOT, v.colis) ? { colis: v.colis } : {}) };
     const ok = f0.id && typeof M.modifierArticleEnAttente === 'function' ? M.modifierArticleEnAttente(f0.id, champs) : false;
     if (!ok) { setDit(tr('atv.fiche.pasEnregistree')); return; }
     onFini({ ...f0, ...champs });
@@ -267,7 +279,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
         <div className="atv-champ-val">
           {opts.long
             ? <textarea id={'atv-' + k} rows={4} value={v[k]} placeholder={descriptionRegle(v) || tr('atv.ph.description')} onChange={(e) => poser(k, e.target.value)}/>
-            : <input id={'atv-' + k} value={v[k]} placeholder={tr('atv.choisir')} onChange={(e) => poser(k, e.target.value)} inputMode={k === 'taille' ? 'decimal' : undefined} autoComplete="off"/>}
+            : <input id={'atv-' + k} value={v[k]} placeholder={k === 'titre' ? titreRegle(v) || tr('atv.choisir') : opts.facultatif ? tr('atv.facultatif') : tr('atv.choisir')} onChange={(e) => poser(k, e.target.value)} inputMode={k === 'taille' ? 'decimal' : undefined} autoComplete="off" data-atv-saisie={k}/>}
           {inc ? <span className="atv-verifier" data-atv-a-verifier="">{tr('atv.aVerifier')}</span> : null}
           {sugg.length > 0 ? (
             <div className="atv-puces" role="group" aria-label={libelle}>
@@ -301,9 +313,19 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
             <div className="atv-carte atv-champs">
               {ligne('marque', tr('atv.champ.marque'))}
               {ligne('modele', tr('atv.champ.modele'))}
+              {ligne('titre', tr('atv.champ.titre'), { puces: false })}
+              {ligne('categorie', tr('atv.champ.categorie'))}
               {ligne('taille', tr('atv.champ.taille'))}
               {ligne('etat', tr('atv.champ.etat'))}
               {ligne('couleur', tr('atv.champ.couleur'))}
+              {ligne('couleur2', tr('atv.champ.couleur2'), { facultatif: true })}
+              {ligne('matiere', tr('atv.champ.matiere'), { facultatif: true })}
+              <div className="atv-champ" data-atv-champ="colis">
+                <span className="atv-champ-lib" id="atv-colis-lib">{tr('atv.champ.colis')}</span>
+                <div className="atv-champ-val"><div className="atv-puces" role="radiogroup" aria-labelledby="atv-colis-lib">
+                  {Object.keys(COLIS_DEPOT).map((c) => <button key={c} type="button" role="radio" aria-checked={v.colis === c} className={'atv-puce' + (v.colis === c ? ' is-choisie' : '')} onClick={() => poser('colis', c)} data-atv-colis={c}>{tr('atvp.colis.' + c)}</button>)}
+                </div></div>
+              </div>
               {ligne('description', tr('atv.champ.description'), { long: true, puces: false })}
             </div>
             {dit ? <p className="atv-dit" role="status">{dit}</p> : null}
@@ -429,6 +451,18 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     if (!ouverte || !depart || !depart.ficheId || !M) return;
     const f = (M.load('vrm_fiches_neuves', {}) || {})[depart.ficheId];
     if (f && (depart.vue === 'publication' || depart.vue === 'ou-vendre')) { setCree({ fiche: f, numero: f.numero, finales: [], marquees: !!f.marquees, photosOk: true }); setEtape(depart.vue === 'publication' ? 'publication' : 'fin'); return; }   // (9 déc.) la reprise d'une publication
+    // (14 déc., publier-article) « Publier » d'un article pas encore posté : la fiche COMPLÈTE (ses photos du dossier), puis « Où vendre ».
+    if (f && depart.vue === 'publier') {
+      setCree({ fiche: f, numero: f.numero, finales: [], marquees: !!f.marquees, photosOk: true });
+      setFicheOuverte({ fiche: f, photo: '', retour: 'fin' }); setEtape('fiche');
+      import('../studioPhoto.js').then((m) => m.lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero))).then((x) => {
+        const finales = x && Array.isArray(x.photos) ? x.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : [];
+        if (!finales.length) return;
+        setCree((c) => (c && c.fiche && c.fiche.id === f.id ? { ...c, finales } : c));
+        setFicheOuverte((o) => (o && o.fiche && o.fiche.id === f.id ? { ...o, fiche: { ...o.fiche, vignettes: finales }, photo: finales[0] } : o));
+      }, () => {});
+      return;
+    }
     if (f) { setFicheOuverte({ fiche: f, photo: '', retour: 'fermer' }); setEtape('fiche'); }
   }, [ouverte, depart, M]);
 
