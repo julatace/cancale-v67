@@ -15,3 +15,12 @@ La version de l'extension n'est PAS montée (l'intégration le fera une seule fo
   un `pris` de plus de 6 h ne bloque plus (règles Vinted/Leboncoin/Vestiaire, cycle de vie ; `prisLe` projeté).
   L'app dit « Coupée avant de partir : rien n'a changé » / « Coupée en route : vérifie le prix » (5 langues, `PrixPartout.jsx`).
 - **Preuve** : A1–A9 ; rouges sur origin/main : A1 A2 A3 A5 A7 ; 7/7 mutations.
+
+## B. La règle Vinted exigeait un « format appris » que le chemin par défaut n'utilise plus (haute)
+- **Avant** : `regleBaisseTickUn` sautait toute annonce sans `vrm_vinted_modele[id].corps` (lu en `select=data` à chaque
+  passage, §4.4), alors que `baisserPrixVinted` n'en a besoin que sur le formulaire (`vrmModifChemin: 'interface'`) ;
+  par défaut (requêtes de la page, 5.569) il relit l'annonce. Les `raisons` étaient jetées : rien n'était dit.
+- **Après** : `cheminModif()` ; format exigé seulement en `interface`, lu projeté pour les seules annonces dues
+  (`c{k}:data->"{id}"->>corps`, par 40). Le bilan du passage (`vrmRegleBaisseBilan[uid]` : dues, raisons) est rangé
+  pour le panneau/l'app (l'affichage de ce bilan n'est pas fait ici).
+- **Preuve** : B1–B3 ; rouges sur origin/main ; mutations « format exigé partout », « jamais exigé », « bilan pas rangé ».

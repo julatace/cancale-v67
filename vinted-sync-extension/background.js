@@ -39508,6 +39508,7 @@ const MASQ_REGISTRE = 'vinted_masquees_vrm';
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
 const REGLE_PAR_JOUR = 12;
+const REGLE_BILAN = 'vrmRegleBaisseBilan';     // { [uid]: { at, dues, raisons } } — le dernier passage de la règle Vinted
 // (4 déc.) Les commandes `cmd_prix_*` d'UN site qui comptent pour la règle de baisse : toutes celles demandées depuis
 // `jours` jours (+ 1 j pour le compte « 12 par jour »), plus toutes celles encore en attente / prises, quel que soit leur
 // âge. Avant : les 400 plus récentes de TOUS les sites et comptes (jamais purgées) — une baisse sortie de cette fenêtre
@@ -39577,14 +39578,15 @@ async function regleBaisseTickUn() {
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));
   if (!Array.isArray(dr.items) || !Number.isFinite(cap) || t - cap > DRESSING_AGE_MAX_MS) return { saute: 'dressing' };
-  const mod = await sbGet(`app_data?id=eq.vrm_vinted_modele&select=data`);
-  if (mod === null) return { lu: false };
-  const modeles = (mod && mod[0] && mod[0].data) || {};
+  // (14 déc.) Le format appris ne sert qu'au chemin par le FORMULAIRE (`vrmModifChemin: 'interface'`, la réserve) : par défaut
+  //    (5.569, les requêtes de la page) `baisserPrixVinted` relit l'annonce et n'en a pas besoin — l'exiger ici sautait, sans
+  //    rien dire, toute annonce jamais modifiée à la main. Lu seulement pour les annonces DUES, projeté (jamais `select=data`).
+  const chemin = await cheminModif();
   const cmds = await cmdsPrixRegle('vinted', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   const jour = cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === uid && t - Number(c.demandeLe || 0) < 864e5).length;
   if (jour >= REGLE_PAR_JOUR) return { saute: 'jour' };
-  const dues = [];
+  const dues = [], dues0 = [];
   const raisons = {};
   for (const it of dr.items) {
     if (!it || !ouverteSurVinted(it) || !/^\d{4,15}$/.test(String(it.id))) continue;
@@ -39601,9 +39603,19 @@ async function regleBaisseTickUn() {
     const mise = miseEnLigneMs(it);
     const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m.vinted_buyprice_by_num), maintenant: t });
     if (due.non) { raisons[due.non] = (raisons[due.non] || 0) + 1; continue; }
-    if (!(modeles[id] && modeles[id].corps)) { raisons.sansFormat = (raisons.sansFormat || 0) + 1; continue; }
-    dues.push({ id, cle, prixC, vouluC: due.vouluC, num: String(fiche.numero || '').slice(0, 12) });
+    dues0.push({ id, cle, prixC, vouluC: due.vouluC, num: String(fiche.numero || '').slice(0, 12) });
   }
+  if (chemin === 'interface') {
+    for (let i = 0; i < dues0.length; i += 40) {
+      const part = dues0.slice(i, i + 40);
+      const mo = await sbGet(`app_data?id=eq.vrm_vinted_modele&select=${part.map((x, k) => `c${k}:data->"${x.id}"->>corps`).join(',')}`);
+      if (mo === null) return { lu: false };
+      const r0 = (mo && mo[0]) || {};
+      part.forEach((x, k) => { if (r0['c' + k]) dues.push(x); else raisons.sansFormat = (raisons.sansFormat || 0) + 1; });
+    }
+  } else dues.push(...dues0);
+  // Ce qui a été sauté et pourquoi, par compte (le panneau et l'app le lisent : jamais une règle muette).
+  try { const b = (await chrome.storage.local.get(REGLE_BILAN))[REGLE_BILAN] || {}; b[uid] = { at: t, dues: dues.length, raisons }; await chrome.storage.local.set({ [REGLE_BILAN]: b }); } catch (_) {}
   if (!dues.length) return { lu: true, n: 0, raisons };
   const x = dues[tirerEntre(0, dues.length - 1)];
   const alea = Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[tirerEntre(0, 35)]).join('');

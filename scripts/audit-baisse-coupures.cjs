@@ -10,6 +10,9 @@
 //   A  une baisse « prise » puis coupée (worker tué, Chrome fermé) restait « pris » À VIE : l'annonce n'était plus
 //      jamais baissée. ⇒ tranchée par le prix RANGÉ relu après la prise, sans JAMAIS rejouer l'écriture ; un « pris »
 //      de plus de 6 h ne bloque plus une nouvelle baisse ;
+//   B  la règle Vinted exigeait un « format appris » que le chemin par défaut (requêtes de la page, 5.569) n'utilise plus :
+//      la plupart des annonces étaient sautées sans rien dire. ⇒ exigé seulement pour le formulaire, lu projeté ; le
+//      bilan du passage (dues, raisons) rangé par compte ;
 //   (les autres constats s'ajoutent plus bas, une lettre chacun)
 //  Aucune donnée réelle : tout est inventé (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -178,10 +181,32 @@ async function controles({ bg }) {
     const dl = f.table.cmd_prix_mpris0002abcdefgh.data, dv = f.table.cmd_prix_mpris0003abcdefgh.data;
     dit(dl.etat === 'refuse' && dl.code === 'coupee' && dv.etat === 'fait' && f.j.vinted.length === 0, 'A9 Leboncoin et Vestiaire : la même reprise par « Mes annonces » rangée (Leboncoin au prix d’avant ⇒ coupée ; Vestiaire au prix voulu ⇒ fait)', [dl.etat, dl.code, dv.etat, dv.code]);
   });
+  // ══ B : LA RÈGLE VINTED N'EXIGE LE FORMAT APPRIS QUE POUR LE FORMULAIRE ══
+  const baseB = (o = {}) => ({ src, main: { vinted_baisse_regle: regle(), vinted_annonce_numeros: { [A1]: fiche('134', { min: '50' }) } }, items: [item(A1, 59)], modeles: o.modeles || [], store: o.store || {} });
+  await essaie('B1', async () => {
+    const f = monter(baseB({ store: { __modifRequetes: true } }));
+    const r = await tickR(f);
+    const d = (deposees(f)[0] || {}).data || {};
+    dit(deposees(f).length === 1 && d.args && d.args.prix === 56 && f.j.vinted.length === 0, 'B1 chemin par défaut (requêtes de la page), annonce JAMAIS modifiée à la main (aucun format appris) ⇒ la baisse est rangée', r);
+    const b = ((f.store.vrmRegleBaisseBilan || {})[UID]) || null;
+    dit(!!b && b.dues === 1, 'B2 le bilan du passage est rangé pour le compte (`vrmRegleBaisseBilan` : dues, raisons)', b);
+  });
+  await essaie('B3', async () => {
+    const f = monter(baseB({ store: { vrmModifChemin: 'interface' } }));
+    const r = await tickR(f);
+    const b = ((f.store.vrmRegleBaisseBilan || {})[UID]) || {};
+    const g = monter(baseB({ store: { vrmModifChemin: 'interface' }, modeles: [A1] }));
+    await tickR(g);
+    dit(deposees(f).length === 0 && r.raisons && r.raisons.sansFormat === 1 && b.raisons && b.raisons.sansFormat === 1 && deposees(g).length === 1,
+      'B3 chemin par le FORMULAIRE (réserve) : sans format appris ⇒ rien, et c’est DIT (sansFormat au bilan) ; format appris ⇒ rangée', { r, b });
+  });
   return res;
 }
 
 const MUT = {
+  'format exigé partout': ["  if (chemin === 'interface') {\n    for (let i = 0; i < dues0.length; i += 40) {", "  if (true) {\n    for (let i = 0; i < dues0.length; i += 40) {"],
+  'format jamais exigé': ["part.forEach((x, k) => { if (r0['c' + k]) dues.push(x);", "part.forEach((x, k) => { if (true) dues.push(x);"],
+  'bilan pas rangé': ['b[uid] = { at: t, dues: dues.length, raisons }; await chrome.storage.local.set({ [REGLE_BILAN]: b });', 'void b;'],
   'pris jamais repris': ['  const coupees = await reprendrePrisCoupes(moi, await lirePrixAttVus());', '  const coupees = [];'],
   'écriture rejouée au lieu de relire': ["      const lu = await prixRangeApres(c, pris);", "      const lu = await prixRangeApres(c, pris); try { await prixAttExecuter(c, d.num, true, d); } catch (_) {}"],
   'relu avant la prise': ["if (!dr || !Array.isArray(dr.items) || !(Date.parse(String(dr.capturedAt || '')) > apres)) return null;", "if (!dr || !Array.isArray(dr.items)) return null;"],
@@ -217,7 +242,7 @@ const MUT = {
       const f = ecrire(av);
       const r = await controles({ bg: f }); try { fs.unlinkSync(f); } catch (_) {}
       const rouges = r.filter((x) => !x.ok).map((x) => x.m.split(' ')[0]);
-      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7'];
+      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7', 'B1', 'B2', 'B3'];
       const manque = attendus.filter((k) => !rouges.includes(k));
       console.log(`${manque.length ? '❌' : '✅'} §6.1 sur le code de ${refAvant} : ${rouges.length} rouge(s) — ${rouges.join(' ')}${manque.length ? ' ; attendus aussi : ' + manque.join(' ') : ''}`);
       if (manque.length) ko++;
