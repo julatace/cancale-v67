@@ -70,15 +70,20 @@ export function frisePhrases(ev) {
 // phrase par geste, rien de recalculé. `null`/absent ⇒ rien à dire (une extension plus ancienne ne compare pas).
 //   etat : 'conforme' · 'differente' · 'refusee' (Vinted a refusé son geste : rien à copier) · 'autre-chemin' · 'pas-observe'
 const GESTES = ['publication', 'favori'];
+// Les clés écrites en entier (audit-traduction : aucune clé fabriquée).
+const NOM_GESTE = { publication: () => tr('obs.rc.geste.publication'), favori: () => tr('obs.rc.geste.favori') };
+const NOM_ETAT = { conforme: () => tr('obs.rc.etat.conforme'), differente: () => tr('obs.rc.etat.differente'), refusee: () => tr('obs.rc.etat.refusee'), 'autre-chemin': () => tr('obs.rc.etat.autre-chemin'), 'pas-observe': () => tr('obs.rc.etat.pas-observe') };
+const NOM_ETAPE = { demande: () => tr('obs.rc.etape.demande'), offre: () => tr('obs.rc.etape.offre'), message: () => tr('obs.rc.etape.message'), photo: () => tr('obs.rc.etape.photo'), brouillon: () => tr('obs.rc.etape.brouillon'), mise_en_ligne: () => tr('obs.rc.etape.mise_en_ligne'), directe: () => tr('obs.rc.etape.directe') };
+const etapeDite = (e) => (NOM_ETAPE[e] ? NOM_ETAPE[e]() : String(e || ''));
 export function champsDifferents(etapes) {
   const out = [];
   for (const e of Array.isArray(etapes) ? etapes : []) {
     if (!e || e.etat !== 'differente') continue;
-    for (const k of e.manquants || []) out.push(tr('obs.rc.manque', { champ: k, etape: tr('obs.rc.etape.' + e.etape) }));
-    for (const k of e.enTrop || []) out.push(tr('obs.rc.enTrop', { champ: k, etape: tr('obs.rc.etape.' + e.etape) }));
+    for (const k of e.manquants || []) out.push(tr('obs.rc.manque', { champ: k, etape: etapeDite(e.etape) }));
+    for (const k of e.enTrop || []) out.push(tr('obs.rc.enTrop', { champ: k, etape: etapeDite(e.etape) }));
     for (const t of e.types || []) out.push(tr('obs.rc.type', { champ: t.champ, vinted: t.vinted, vrm: t.vrm }));
     const a = e.annonce;
-    if (a && !a.pasVu) { for (const k of a.manquants || []) out.push(tr('obs.rc.manque', { champ: k, etape: tr('obs.rc.etape.' + e.etape) })); for (const k of a.enTrop || []) out.push(tr('obs.rc.enTrop', { champ: k, etape: tr('obs.rc.etape.' + e.etape) })); }
+    if (a && !a.pasVu) { for (const k of a.manquants || []) out.push(tr('obs.rc.manque', { champ: k, etape: etapeDite(e.etape) })); for (const k of a.enTrop || []) out.push(tr('obs.rc.enTrop', { champ: k, etape: etapeDite(e.etape) })); }
   }
   return out;
 }
@@ -88,9 +93,9 @@ export function phrasesConformite(conf) {
   for (const g of conf.gestes) {
     if (!g || !GESTES.includes(g.geste)) continue;
     const etat = ['conforme', 'differente', 'refusee', 'autre-chemin', 'pas-observe'].includes(g.etat) ? g.etat : 'pas-observe';
-    const vues = (g.etapes || []).filter((e) => e && (e.etat === 'conforme' || e.etat === 'differente')).map((e) => tr('obs.rc.etape.' + e.etape));
+    const vues = (g.etapes || []).filter((e) => e && (e.etat === 'conforme' || e.etat === 'differente')).map((e) => etapeDite(e.etape));
     const pasVu = (g.etapes || []).some((e) => e && e.annonce && e.annonce.pasVu);
-    out.push({ geste: g.geste, etat, titre: tr('obs.rc.geste.' + g.geste) + ' · ' + tr('obs.rc.etat.' + etat),
+    out.push({ geste: g.geste, etat, titre: NOM_GESTE[g.geste]() + ' · ' + NOM_ETAT[etat](),
       detail: etat === 'differente' ? champsDifferents(g.etapes) : [],
       sous: [vues.length ? tr('obs.rc.vues', { l: vues.join(', ') }) : '', pasVu ? tr('obs.rc.annoncePasVue') : ''].filter(Boolean).join(' · ') });
   }
