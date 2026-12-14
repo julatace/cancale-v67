@@ -133,6 +133,12 @@ async function principal() {
           await o.pg.waitForTimeout(900);
           const r3 = await rangee(o.pg, e);
           dit(r3 && r3.choix === s.cle, `S2 ${ou} · ${s.cle} : choisi (data-fp-choix = ${r3 && r3.choix})`);
+          // S9 · (14 déc., revue des captures) le fondu de droite ne couvre jamais la pilule choisie.
+          const fondu = await o.pg.evaluate(([e, c]) => { const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length); const d = r && r.querySelector('.n-fsc-defile'); const b = r && r.querySelector(`button[data-fsc-site="${c}"]`);
+            if (!d || !b) return null; if (r.getAttribute('data-fsc-deborde') !== 'milieu') return { ok: true, sans: true };
+            const m = getComputedStyle(d).maskImage || getComputedStyle(d).webkitMaskImage || ''; const debut = parseFloat(getComputedStyle(d).getPropertyValue('--n-fsc-fondu')); const rd = d.getBoundingClientRect(), rb = b.getBoundingClientRect();
+            const debutPx = Number.isFinite(debut) ? debut : rd.width - 28; return { ok: rb.right - rd.left <= debutPx + 0.6, fin: Math.round(rb.right - rd.left), debut: debutPx, m: m.slice(0, 60) }; }, [e, s.cle]);
+          dit(!!fondu && fondu.ok, `S9 ${ou} · ${s.cle} : le fondu ne couvre pas la pilule choisie`, fondu);
           const L = await lignes(o.pg);
           const autres = L.sites.filter((x) => x.length && !x.includes(s.cle));
           dit(L.n > 0 && !autres.length, `S3 ${ou} · ${s.cle} : la liste ne montre que ${s.cle} (${L.n} lignes visibles)`, { n: L.n, autres: autres.slice(0, 5) });

@@ -239,9 +239,12 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const serre = true; const setSerre = () => {};
   const [deborde, setDeborde] = React.useState('');   // '' · 'milieu' (encore à droite) · 'fin'
   const largeurPleine = React.useRef(0);
+  // La pilule CHOISIE n'est jamais sous le fondu de droite. À l'ouverture (un choix retenu, hors de vue) la rangée défile jusqu'à
+  // elle — une fois, rien n'est sous le doigt ; après un toucher, rien ne bouge : c'est le fondu qui s'efface (`mesurer`).
+  const ouverturePosee = React.useRef(false);
   React.useLayoutEffect(() => {
-    const d = refDefile.current; if (!d) return;
-    // La pilule CHOISIE n'est jamais sous le fondu de droite : la rangée défile jusqu'à elle (28 px de fondu, 4 de marge).
+    const d = refDefile.current; if (!d || ouverturePosee.current || !sites.length) return;
+    ouverturePosee.current = true;
     const choisie = d.querySelector('[aria-pressed="true"]');
     if (choisie && d.scrollWidth > d.clientWidth + 1) {
       const rd = d.getBoundingClientRect(), rc = choisie.getBoundingClientRect();
@@ -255,6 +258,11 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
       const trop = d.scrollWidth > d.clientWidth + 1;
       if (!serre && trop) { largeurPleine.current = d.scrollWidth; setSerre(true); return; }
       if (serre && largeurPleine.current && d.clientWidth >= largeurPleine.current) { setSerre(false); return; }
+      // Le fondu (28 px à droite) ne couvre jamais la pilule choisie : il commence APRÈS elle (`--n-fsc-fondu`), rien ne bouge.
+      const ch = d.querySelector('[aria-pressed="true"]');
+      const rd = d.getBoundingClientRect();
+      const finChoisie = ch ? ch.getBoundingClientRect().right - rd.left : 0;
+      d.style.setProperty('--n-fsc-fondu', Math.round(Math.min(rd.width, Math.max(rd.width - 28, finChoisie))) + 'px');
       setDeborde(trop ? (d.scrollLeft + d.clientWidth >= d.scrollWidth - 2 ? 'fin' : 'milieu') : '');
     };
     mesurer();
