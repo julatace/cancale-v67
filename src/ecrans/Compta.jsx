@@ -2144,7 +2144,7 @@ const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
     ventilationDe: (tx) => { const r = index.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : null; },
     exclu: (o) => compteEcarteChoix(o && o._uid, hAcc, panelOff || {}), montantHors: prixAchatHorsNombre, sourceHors: libelleSourceAchat,
     gros: lireRegistre(load(CLE_FOURNISSEURS, null)), cleNum,
-    // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Comptes liés) n'entre pas
+    // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Plateformes → Mes comptes) n'entre pas
     // (son choix seul : l'offre Solo borne les comptes VENDEURS, jamais les achats).
     autres: (achats && achats._autres && achats._autres.achats) || [], autresManque: achats && achats._autres ? achats._autres.manque : [],
     excluAutre: excluAutreDe(load(CLE_COMPTES_EXCLUS, {}), null),

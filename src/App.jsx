@@ -1126,7 +1126,8 @@ import { instantaneEcran } from "./signalementContexte.js";
 import { lecturesRecentes } from "./lecturesRecentes.js";
 import { AideEcran as AideEcranBase, CentreAide as CentreAideBase } from "./composants/AideEcran.jsx";
 import { REGLAGES_AIDE } from "./aideEcrans.js";   // (10 déc., main-vert) la liste seule : src/aideFiches.js arrive avec la feuille du « ? »
-import { LIENS_PROFONDS as LIENS_REGLAGES } from "./parametres/categories.js";   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
+import { LIENS_PROFONDS as LIENS_REGLAGES, rangeeDeSection } from "./parametres/categories.js";
+import { ecranActuel, vueDuSite } from "./liensEcrans.js";   // (13 déc., fix-liens-13dec) jamais un lien vers un écran d'avant ; `site=` ⇒ la vue du site   // (15 nov.) chaque réglage nommé a son lien `?tab=settings&reglage=X`
 import { InfoPop as InfoPopBase, PuceProposition as PucePropositionBase } from "./composants/InfoPop.jsx";   // (9 nov., lot AI) une ligne courte + sa pop-up
 import { NoteSatisfaction } from "./composants/NoteSatisfaction.jsx";   // (9 nov.) « VRM t'aide-t-il ? » en bas de Ma journée
 import { ID_SATISFACTION } from "./satisfaction.js";
@@ -4710,7 +4711,7 @@ const SYNC_KEYS = [
   // Son rythme de programmation eBay (par jour, plage, jours, écart, ordre,
   // préréglages de départ) : le sien, sur tous ses appareils (5 octobre).
   'vrm_ebay_rythme',
-  // (11 nov., ebay-complet) Les réglages de publication eBay par défaut (Paramètres → Comptes eBay ;
+  // (11 nov., ebay-complet) Les réglages de publication eBay par défaut (Paramètres → Plateformes → Comptes eBay ;
   // src/ebay/parametres.js `defautsDepuis` relit chaque valeur) et « 1re publication » déjà guidée.
   'vrm_ebay_publication_defaut','vrm_ebay_guide_vu','vrm_ebay_livraison',   // (11 déc., lot ebay-publier) la livraison par défaut de chaque compte eBay (src/ebay/livraisonEbay.js), lue aussi par le serveur
   'vrm_ebay_depart',          // (9 déc., ebay-connexion-belle) l'accompagnement après la 1re connexion eBay (src/ebay/connexionBelle.js)
@@ -4790,7 +4791,7 @@ const SYNC_KEYS = [
   // resté au défaut (`useBeneficeJournee`).
   'vrm_journee_benefice',
   // (3 nov.) Les comptes Leboncoin, Vestiaire et eBay écartés des totaux par SON
-  // choix (Paramètres → Comptes liés) — api/_lib/comptes-exclus.js.
+  // choix (Paramètres → Plateformes → Mes comptes) — api/_lib/comptes-exclus.js.
   'vrm_comptes_exclus',
   'vrm_annonces_retirees',
   // (26 octobre) Les messages retirés POUR DE BON d'un compte (même famille que
@@ -10886,7 +10887,7 @@ const ventesDeclarables = ({ vinted: vintedListe, lbc, ebay, vestiaire, masquee,
     if (!v || v.isSeller !== true || !v.txId) continue;
     if (lbcAnnulee(v) || !lbcFinalisee(v)) continue;
     // (3 nov.) Un compte Leboncoin, Vestiaire ou eBay écarté par SON choix
-    // (Paramètres → Comptes liés, `excluAutre`, api/_lib/comptes-exclus.js) :
+    // (Paramètres → Plateformes → Mes comptes, `excluAutre`, api/_lib/comptes-exclus.js) :
     // comme un compte Vinted exclu, sa vente n'entre dans AUCUN total.
     if (excluAutre && excluAutre('leboncoin', v)) { exclues += 1; continue; }
     const eur = v.price != null ? Number(v.price) / 100 : NaN;
@@ -16797,7 +16798,7 @@ const rangementDuNum = (num) => { if (!num) return null; try { const o = ouDansM
 // site : Ventes · eBay « Commandes · À traiter · Offres », Annonces · eBay
 // « Annonces · Promotion », Colis « Vinted et eBay · Leboncoin », Compte eBay
 // dans Paramètres) ; les raccourcis par plateforme sont retirés le 8 novembre : le choix des sites
-// se fait dans les tâches et dans Paramètres → Mes plateformes.
+// se fait dans les tâches et dans Paramètres → Plateformes → Sites affichés.
 // §4.11 : rien ne disparaît — chaque écran d'hier a son chemin (récit :
 // docs/passation/historique-interface-stock.md, « Navigation par tâche »), et
 // les anciens identifiants (`plat_vinted`, `cat_ventes`, `leboncoin`…) mènent au
@@ -20666,7 +20667,7 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   //    connecte par l'ancien message) — sa fenêtre n'a que email et mot de passe.
   else if (code === 'vrm') { const voie = voieConnexionExt(); geste = <span data-etat-geste={voie === 'retard' ? 'maj-ou-mdp' : voie === 'serveur' ? 'mdp' : voie === 'page' ? 'page' : 'liaison'}>{__sessExtEnVol ? 'Un instant…'
     : voie === 'retard'
-      ? <>Cette extension ({vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM : mets-la à jour en {EXT_ATTENDUE} (Paramètres → État des connexions) — ou clique l'icône VRM {NAV.hautDe} et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>).</>
+      ? <>Cette extension ({vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM : mets-la à jour en {EXT_ATTENDUE} (Paramètres → Aide → Tout va bien ? → État des connexions) — ou clique l'icône VRM {NAV.hautDe} et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>).</>
       : voie === 'serveur'
         ? (fenetreAncienne()
           ? <>Le serveur n'a pas pu préparer sa connexion{__sessExtErreur.message ? ` (${__sessExtErreur.message})` : ''} : fais un clic droit sur l'icône VRM {NAV.hautDe} (« Connexion à VRM ») et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>).</>
@@ -20681,7 +20682,7 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   // passe VRM dans sa fenêtre — ou la mettre à jour.
   else if (code === 'autre-vrm') { const voie = voieConnexionExt(); geste = __sessExtEnVol ? <span>Un instant…</span>
     : voie === 'retard'
-      ? <span data-etat-geste="deconnecter">Cette extension ({vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM. <Bouton variante="discret" data-etat-geste-deconnecter="1"  onClick={() => { deconnecterExtensionAncienne(); }}>Déconnecter l'extension {NAV.de}</Bouton>, puis clique l'icône VRM {NAV.hautDe} et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>) — ou mets-la à jour en {EXT_ATTENDUE} (Paramètres → État des connexions).</span>
+      ? <span data-etat-geste="deconnecter">Cette extension ({vmrExtVersion() || 'version ?'}) ne sait pas recevoir la connexion de VRM. <Bouton variante="discret" data-etat-geste-deconnecter="1"  onClick={() => { deconnecterExtensionAncienne(); }}>Déconnecter l'extension {NAV.de}</Bouton>, puis clique l'icône VRM {NAV.hautDe} et connecte-toi avec ton mot de passe VRM (<b>{monMail || 'ton e-mail VRM'}</b>) — ou mets-la à jour en {EXT_ATTENDUE} (Paramètres → Aide → Tout va bien ? → État des connexions).</span>
       : voie === 'serveur'
         ? <span data-etat-geste="attendre-serveur">Le serveur n'a pas pu préparer sa connexion{__sessExtErreur.message ? ` (${__sessExtErreur.message})` : ''} : je réessaie dans {minutesAvantReessai()} min, cette page ouverte.</span>
         : <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton>; }
@@ -20998,7 +20999,7 @@ function GuideDemarrageApp(props) {
   // (14 nov., n° 135) Sans Vinted : le parcours de SES plateformes (étapes prouvées, un
   // geste chacune) ; la liste « Relie tes comptes » ne reste que pour les sites qui restent
   // une fois ce parcours fini (eBay à côté de Leboncoin, par exemple).
-  const relierListe = sansVinted && aRelier.length > 0 ? <section className="vrm-choix-plateformes" data-guide-sites="" aria-label={tr('td.relierMesPlateformes')}><h2 style={{fontSize:17,margin:'0 0 8px'}}>Relie tes comptes</h2><p className="vrm-cp-note">Tes plateformes sont prêtes. Voici comment faire arriver tes données.</p><ul style={{fontSize:13,lineHeight:1.6,paddingLeft:18}}>{aRelier.map(id => <li key={id}><b>{nomPlateforme(id)}</b> : {id === 'ebay' ? 'Paramètres → Comptes eBay → Relier un compte.' : `ouvre ton compte sur ${id === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans le navigateur avec l’extension VRM.`}</li>)}</ul><Bouton variante="secondaire" onClick={()=>props.onNav?.('settings')}>Ouvrir les paramètres</Bouton></section> : null;
+  const relierListe = sansVinted && aRelier.length > 0 ? <section className="vrm-choix-plateformes" data-guide-sites="" aria-label={tr('td.relierMesPlateformes')}><h2 style={{fontSize:17,margin:'0 0 8px'}}>Relie tes comptes</h2><p className="vrm-cp-note">Tes plateformes sont prêtes. Voici comment faire arriver tes données.</p><ul style={{fontSize:13,lineHeight:1.6,paddingLeft:18}}>{aRelier.map(id => <li key={id}><b>{nomPlateforme(id)}</b> : {id === 'ebay' ? 'Paramètres → Plateformes → Comptes eBay → Relier un compte.' : `ouvre ton compte sur ${id === 'leboncoin' ? 'leboncoin.fr' : 'vestiairecollective.com'} dans le navigateur avec l’extension VRM.`}</li>)}</ul><Bouton variante="secondaire" onClick={()=>props.onNav?.('settings')}>Ouvrir les paramètres</Bouton></section> : null;
   return <><LangueDetecteeCarte save={save}/><AlerteDejaRelie lire={lireLitigesVinted} comptes={props.comptes} contact={contactEmail()} onChangerCompte={changerCompteVrm} ou="journee"/>
     <CarteParcoursApp comptes={props.comptes} plein={!!props.plein} sinon={relierListe}/></>;
 }
@@ -21013,7 +21014,7 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
   const nComptes = Array.isArray(comptes) ? comptes.length : null;
   // (23 nov., lot demarrage-guide) Un compte Leboncoin, Vestiaire ou eBay relié compte aussi (lu par le chemin de
-  // Paramètres → Mes comptes, seulement pour un compte NOUVEAU : jamais pour le propriétaire) ; l'accompagnement ouvert.
+  // Paramètres → Plateformes → Mes comptes, seulement pour un compte NOUVEAU : jamais pour le propriétaire) ; l'accompagnement ouvert.
   const nouveauCompte = proprio === false && String((AUTH.user && AUTH.user.created_at) || '').slice(0, 10) >= DEBUT_BIEN_DEMARRER;
   const [autresLus] = useComptesAutresSites(nouveauCompte);
   const listes = [autresLus.leboncoin, autresLus.vestiaire, autresLus.ebay];
@@ -21103,7 +21104,7 @@ export { PlateformesSetting };
 // d'interprété ici, src/configurationDepart.js pré-sélectionne), la ligne
 // `push_prefs` LUE (trois états), et l'écriture : `save` rend son issue locale
 // (`quand(ok)`), la ligne des notifications est réécrite entière, comme dans
-// Réglages → Notifications. Un refus n'avance pas l'étape.
+// Paramètres → Notifications. Un refus n'avance pas l'étape.
 // (12 nov., revue de robustesse, point 18) Seul ce que Ma configuration a changé
 // (de `avant`, la ligne qu'elle a lue, à `next`) est posé sur la ligne RELUE, par
 // comparer-et-échanger (src/ligneCas.js) : un réglage fait ailleurs entre-temps reste.
@@ -21409,7 +21410,7 @@ function ParcoursArriveeApp({ comptes, retenu = false, onNav, onOuvert }) {
   const fermer = () => ecrireParcoursIci({ ouvert: false });
   const gestes = {
     vinted: { libelle: 'Ouvrir vinted.fr', href: 'https://www.vinted.fr' },
-    // (14 nov., n° 135) Les autres plateformes : leur site, ou (eBay) Paramètres → Comptes eBay.
+    // (14 nov., n° 135) Les autres plateformes : leur site, ou (eBay) Paramètres → Plateformes → Comptes eBay.
     leboncoin: { libelle: tr('nouveaux.parcours.lbc.geste'), href: LIENS_SITE_PARCOURS.leboncoin },
     vestiaire: { libelle: tr('nouveaux.parcours.vc.geste'), href: LIENS_SITE_PARCOURS.vestiaire },
     ebay: { libelle: tr('nouveaux.parcours.ebay.geste'), onClick: () => { fermer(); allerComptesEbay(); } },
@@ -22386,7 +22387,7 @@ function ebayTitre(base, taille, max) {
 // texte blanc, gris iOS (#8E8E93), bleu eBay des boutons (#0071E3). Cartes PLATES
 // (pas d'ombre, pas de bordure) — c'est le contraste gris/noir qui détache.
 // Tous les espaces suivent le thème choisi, y compris eBay.
-// (1er nov.) Le compte eBay vit dans Paramètres → Comptes eBay depuis le 31 oct. :
+// (1er nov.) Le compte eBay vit dans Paramètres → Plateformes → Comptes eBay depuis le 31 oct. :
 // un écran sans `setTab` y mène par le chemin des liens (`vrm:aller`).
 const allerComptesEbay = () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=plat_ebay&section=compte' })); } catch (_) {} };
 const EBAY_SKIN = Object.defineProperties({}, Object.fromEntries(
@@ -24190,7 +24191,7 @@ function VestiaireMesure() {
   return (
     <div data-vc-mesure="jamais" style={style}>
       {cap === 'ok' ? <>Pour que VRM apprenne à le lire : ouvre <b>Vestiaire Co</b> {NAV.dans}, connecté, et passe sur ventes, articles et paiements.</>
-        : cap === 'retard' ? <>Pour que VRM apprenne à lire Vestiaire, l'extension doit passer en <b>{EXT_CAPACITES.vestiaire}</b> : celle installée ne sait pas encore l'observer. Mets-la à jour depuis <b>Paramètres → État des connexions</b>.</>
+        : cap === 'retard' ? <>Pour que VRM apprenne à lire Vestiaire, l'extension doit passer en <b>{EXT_CAPACITES.vestiaire}</b> : celle installée ne sait pas encore l'observer. Mets-la à jour depuis <b>Paramètres → Aide → Tout va bien ? → État des connexions</b>.</>
         : <>Pas encore de passage sur Vestiaire</>}
     </div>
   );
@@ -31929,7 +31930,10 @@ function useQuoiDeNeuf() {
   // autre appareil, son statut) ⇒ rien : jamais un compte faux qui change sous ses yeux ni une carte qui clignote.
   const pret = p.uid === (AUTH.user?.id || '') && !!p.uid && isCloudReady();
   // (7 déc., revue n° 46) La carte et la feuille : 7 jours, 10 au plus (`nouveautesCarte`) ; Paramètres garde tout.
-  return { aVoir: pret ? nouveautesCarte(nouveautesAVoir(ctx, vues)) : [], tout: pret ? nouveautesDuCompte(ctx) : [], vues: lireVuesNouveautes(vues), marquer };
+  // (13 déc., fix-liens-13dec) « Voir » d'une nouveauté mène à l'écran d'AUJOURD'HUI : une nouveauté écrite vers un écran d'avant
+  // (`sales`, `catalog`) ouvrait l'ancien tableau saisi à la main (src/liensEcrans.js, scripts/audit-liens-ecrans.cjs).
+  const actuel = (l) => l.map((n) => (n && ecranActuel(n.tab) !== n.tab ? { ...n, tab: ecranActuel(n.tab) } : n));
+  return { aVoir: pret ? actuel(nouveautesCarte(nouveautesAVoir(ctx, vues))) : [], tout: pret ? actuel(nouveautesDuCompte(ctx)) : [], vues: lireVuesNouveautes(vues), marquer };
 }
 // ⟦→ ecrans/Comptabilite.jsx #263⟧
 export function QuoiDeNeufParametres({ onNav }) {
@@ -32431,7 +32435,7 @@ function AppCoeur() {
     // ramène l'écran d'origine, sans rien empiler non plus, jusqu'à ce que cet écran soit posé (`retourScanRef`).
     { const rs=retourScanRef.current; if(rs){ if(rs.fin && tab!=='ventes') retourScanRef.current=null; h.depuisRetour=false; return; } }
     if(h.depuisRetour){ h.depuisRetour=false; return; }
-    // (24 nov., robot chaque-bouton, 2ᵉ passe) « Relier eBay » (Ventes · eBay) mène à Paramètres → Comptes eBay : la page
+    // (24 nov., robot chaque-bouton, 2ᵉ passe) « Relier eBay » (Ventes · eBay) mène à Paramètres → Plateformes → Comptes eBay : la page
     // poussée a SON entrée, puis la section revenait à « reglages » en EMPILANT une entrée AU-DESSUS d'elle — le retour
     // retombait sur la page, qui ré-empilait : un piège, plus moyen de revenir à Ventes. Ce retour à la section n'est pas
     // un geste : rien n'est empilé (le minuteur d'un écran pas encore posé, lui, reste).
@@ -32652,35 +32656,34 @@ function AppCoeur() {
       // (vendu entre-temps…) et propose « Fait » / « Reporter » ; l'écran de l'élément s'ouvre par sa cible.
       { const rp=p.get('rappel'); if(rp&&/^[A-Za-z0-9_-]{6,40}$/.test(rp)){ DEMANDE_RAPPEL.id=rp; try{ window.dispatchEvent(new Event('vrm:rappel-ouvrir')); }catch(_){} } }
       if(t==='journee'&&p.get('section')==='rappels') setTimeout(()=>{ try{ const el=document.getElementById('vrm-rappels-jour'); if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); }catch(_){} },400);
-      if(t==='settings'&&p.get('section')==='rappels'){ DEMANDE_REGLAGE_SOUS.id='rappels'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       if(p.get('cloche')==='1'){ try{ sessionStorage.setItem('vrm_ouvrir_cloche','1'); }catch(_){} try{ window.dispatchEvent(new Event('vrm:centre-notifs')); }catch(_){} }
       // (11 nov., ebay-complet) LE RETOUR DE LA CONNEXION eBAY (`/?ebay=connecte|refus|erreur…`,
       // sans onglet) : il n'ouvrait rien — Comptes eBay n'était pas monté, l'adresse
       // se perdait au premier changement d'écran, et ce qui a été constaté n'était
-      // jamais dit. Gardé ici, puis Paramètres → Comptes eBay s'ouvre et le dit.
+      // jamais dit. Gardé ici, puis Paramètres → Plateformes → Comptes eBay s'ouvre et le dit.
       { const eb=p.get('ebay'); if(!t&&/^(connecte|refus|erreur)$/.test(eb||'')){ DEMANDE_RETOUR_EBAY.v={ statut: eb, raison: String(p.get('raison')||'').slice(0,200), compte: String(p.get('compte')||'').slice(0,64), nouveau: p.get('nouveau')==='1' }; subVoulue.current='compte'; setTab('plat_ebay'); window.history.replaceState(window.history.state,'',window.location.pathname); } }
       if(t&&TABS_OK.includes(t)){ const site=p.get('site'), section=p.get('section'), vue=p.get('vue');
+      // (13 déc., fix-liens-13dec) `?tab=ventes&site=ebay` : depuis le 20 nov. la tâche ne garde plus le site d'un lien (Ventes de
+      // TOUS les sites s'ouvrait). Un site qui a sa vue (Leboncoin, eBay, Vestiaire) ⇒ la vue du site, comme son onglet (src/liensEcrans.js).
+      { const vs=vueDuSite(t, site); if(vs){ t=vs.tab; subVoulue.current=vs.sub; } }
       // (11 nov., lot DJ3) Un ancien lien de Colis qui dit « à retirer » (`sub`, `onglet`, `section`) mène à Achats (src/colisPlace.js).
       if(['cat_bord','cat_expedition','colis'].includes(t)&&[p.get('sub'),p.get('onglet'),section].includes('retirer')) subVoulue.current='retirer';
-      if(site&&estTacheSite(t)&&siteDeTache(t,site)===site) subVoulue.current=site; else if(section&&/^[a-z]{2,12}$/.test(section)&&(t.startsWith('plat_')||t==='compta'||t==='dashboard')) subVoulue.current=section;
+      if(t.startsWith('plat_')&&site&&!section) {} else if(site&&estTacheSite(t)&&siteDeTache(t,site)===site) subVoulue.current=site; else if(section&&/^[a-z]{2,12}$/.test(section)&&(t.startsWith('plat_')||t==='compta'||t==='dashboard')) subVoulue.current=section;
       if(t==='settings'&&section==='signalements') DEMANDE_SIGNALEMENTS.on=true;
       // (10 nov., lot BC) La notification du bilan porte le lundi de SA semaine.
       if(t==='semaine'){ const l=p.get('lundi'); DEMANDE_SEMAINE.lundi=l&&/^\d{4}-\d{2}-\d{2}$/.test(l)?l:null; try{ window.dispatchEvent(new Event('vrm:semaine')); }catch(_){} }
       // (10 nov., lot H) « Nouvel appareil » : Appareils connectés, CETTE session en évidence.
+      // (13 déc., fix-liens-13dec) UNE règle pour toutes les sections de Paramètres (`rangeeDeSection`, src/parametres/categories.js) :
+      // rappels, importer, demandesaide, supprimer, toutvabien, sante, santecomptes, discretion, notifications avaient chacune leur
+      // ligne ici, et `securite` / `pilotage` (les « Voir » du contrôle de nuit) aucune ⇒ Paramètres à la racine. `appareils`
+      // (la session en évidence) et `signalements` (sa propre demande) gardent la leur.
+      if(t==='settings'&&section&&section!=='appareils'&&section!=='signalements'){ const rg=rangeeDeSection(section); if(rg){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       if(t==='settings'&&section==='appareils'){ DEMANDE_APPAREIL.session=sessionValide(p.get('session')); DEMANDE_REGLAGE_SOUS.id='appareils'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
-      if(t==='settings'&&section==='importer'){ DEMANDE_REGLAGE_SOUS.id='importer'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       // (13 nov., lot 55) La notification d'une demande d'aide : Réglages → Aide → « Demandes d'aide » (propriétaire).
-      if(t==='settings'&&section==='demandesaide'){ DEMANDE_REGLAGE_SOUS.id='demandes-aide'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
       // (11 nov., lot centre-aide) « M'y emmener » d'une fiche d'aide : le panneau de Réglages nommé (liste fermée, src/aideFiches.js).
       { const rg=p.get('reglage'); if(t==='settings'&&rg&&(REGLAGES_AIDE.includes(rg)||LIENS_REGLAGES.includes(rg))){ DEMANDE_REGLAGE_SOUS.id=rg; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} } }
       // (11 nov., lot suppression-oauth) Retour de « Me reconnecter avec … » : Supprimer mon compte.
-      if(t==='settings'&&section==='supprimer'){ DEMANDE_REGLAGE_SOUS.id='fermer'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
-      if(t==='settings'&&section==='toutvabien'){ DEMANDE_REGLAGE_SOUS.id='toutvabien'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
-      if(t==='settings'&&section==='sante'){ DEMANDE_REGLAGE_SOUS.id='sante'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
-      if(t==='settings'&&(section==='santecomptes'||section==='discretion')){ DEMANDE_REGLAGE_SOUS.id=section;   // (12 nov., 5.370) « Discrétion » aussi
-      try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
-      // (8 nov.) « Gérer mes e-mails » au pied des e-mails de VRM (api/_lib/mail-gabarit.js) : Réglages → Notifications.
-      if(t==='settings'&&section==='notifications'){ DEMANDE_REGLAGE_SOUS.id='push'; try{ window.dispatchEvent(new Event('vrm:reglage-sous')); }catch(_){} }
+      // (8 nov.) « Gérer mes e-mails » au pied des e-mails de VRM (api/_lib/mail-gabarit.js) : Paramètres → Notifications.
       if(vue==='achats'){ demanderVue('achats'); } else if(vue==='retraits'){ demanderVue('retraits'); } else if(vue==='favoris') demanderVue('favoris'); else if(vue==='republier') demanderVue('republier'); else if(vue==='arepublier') demanderVue('arepublier');   /* (28 nov.) la notification « s'essoufflent » */
       // (9 nov., lot AL) Favoris & offres et Republier sont des vues de Vinted : sans `site`, le filtre retenu (Leboncoin…) ne les cache pas.
       if(!site&&((vue==='favoris'&&t==='messages')||(vue==='republier'&&t==='annonces'))) subVoulue.current='vinted';
@@ -32707,7 +32710,7 @@ function AppCoeur() {
     // (31 oct.) Un écran qui n'a pas `setTab` (le journal des emails) y mène par
     // un événement — seulement vers un onglet connu.
     // (1er nov.) Ou vers un chemin `?tab=…&section=…` (le même que les liens et
-    // les notifications) : « Paramètres → Comptes eBay » depuis Annonces · eBay.
+    // les notifications) : « Paramètres → Plateformes → Comptes eBay » depuis Annonces · eBay.
     const onAller=(e)=>{ const t=e&&e.detail; if(typeof t==='string'&&t.startsWith('?')) { goto(t); return; } if(typeof t==='string'&&TABS_OK.includes(t)) setTab(t); };
     window.addEventListener('vrm:aller',onAller);
     return ()=>{ window.removeEventListener('vrm:aller',onAller); if(navigator.serviceWorker) navigator.serviceWorker.removeEventListener('message',onMsg); };
@@ -34879,7 +34882,7 @@ function AppCoeur() {
 
   // (11 déc., lot coherence-donnees) LA GARDE DE COHÉRENCE : ce que la coque vient de calculer (Ma journée, widget, colis,
   // N°) est CONFRONTÉ avant d'être pris pour vrai (src/coherence/invariants.js). Le résultat va dans le journal de
-  // l'appareil ; la ligne « à vérifier » de chaque écran et Réglages → Sécurité des données le lisent. Rien n'est écrit en base.
+  // l'appareil ; la ligne « à vérifier » de chaque écran et Paramètres → Données → Sécurité des données le lisent. Rien n'est écrit en base.
   useCoherence({
     stats: liveStatsVus, ventes: Array.isArray(ventesCoque) ? ventesCoque : null, classer: classifyOrderStatus,
     colisPub: load('vrm_colis_aposter', null), colisAffiche: aExpedierPourCarte(load('vrm_colis_aposter', null)).n,
@@ -37489,7 +37492,7 @@ export { faitsExtensionApp, brancherExtensionApp, ouvrirPageExtension, relireEta
 export { avecRafaleEtiquettes };   // (22 nov., défaut « Argent bloqué ») la composition d'un lot : un signal d'étiquette à la fin   // (19 nov., demande H) la page « Extension »
 // 
 export { lireLitigesVinted, changerCompteVrm };
-// // (11 nov., lot thermique) l'aperçu de Paramètres → Impression des bordereaux
+// // (11 nov., lot thermique) l'aperçu de Paramètres → Ventes et colis → Imprimante
 export { InfoPop };
 export { relireTransporteursSiVieux };
 export { oublierReglageMontage };   // (11 nov., intégration) la lecture gardée au montage, oubliée par une écriture directe

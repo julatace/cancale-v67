@@ -16,7 +16,8 @@ export default function ChoixPlateformes({ valeur, relies = {}, pret, onChoix, i
     <div className="vrm-cp-grille">{PLATEFORMES.map(p => <button type="button" key={p.id} aria-pressed={choix.includes(p.id) || relies[p.id] === true} data-choix-plateforme={p.id} onClick={() => basculer(p.id)} disabled={!pret || occupe || relies[p.id] === true} title={relies[p.id] === true ? 'Un compte est déjà relié : cette plateforme reste accessible.' : undefined}>
       <span className="vrm-cp-logo" aria-hidden="true" style={{'--vrm-cp-logo':`url("${p.logo}")`}}/><span><b>{p.nom}</b><small>{relies[p.id] === true ? 'Compte relié' : choix.includes(p.id) ? 'Affichée' : 'Masquée'}</small></span><span className="vrm-cp-coche" aria-hidden="true">{choix.includes(p.id) || relies[p.id] === true ? '✓' : '+'}</span>
     </button>)}</div>
-    <p className="vrm-cp-note">Tu pourras en ajouter dans Paramètres → Affichage → Mes plateformes. Connecter un compte avec l’extension l’affiche aussi automatiquement. Masquer une plateforme ne supprime aucune donnée et ne change aucun total.</p>
+    {/* (13 déc., fix-liens-13dec) Le chemin vers cette page ne se dit qu'au démarrage : dans Paramètres, on y EST déjà. */}
+    <p className="vrm-cp-note" data-cp-note={initial ? 'demarrage' : 'reglages'}>{initial ? tr('cp.note.ou') + ' ' : ''}{tr('cp.note.reste')}</p>
     {erreur ? <p role="alert">{erreur}</p> : null}
     <BoutonBase variante="primaire" disabled={!pret || occupe} aria-busy={occupe || undefined} onClick={async () => {
       if (enCours.current) return;

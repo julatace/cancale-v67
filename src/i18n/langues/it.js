@@ -1463,7 +1463,7 @@ export default {
   "suivi.arreter.non": "Continua",
   "suivi.arreter.oui": "Ferma",
   "suivi.fermer": "Chiudi",
-  "suivi.garde": "Il dettaglio resta in Impostazioni → Sicurezza dei dati → «Registro: cosa ha fatto VRM».",
+  "suivi.garde": "Il dettaglio resta in Impostazioni → Dati → «Registro: cosa ha fatto VRM».",
   "suivi.passes.titre": "Lavori seguiti su questo dispositivo",
   "suivi.reprise.sansEcran": "Riapri la schermata del lavoro per riprendere.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1844,7 +1844,7 @@ export default {
   "ebay.err.incertain": "Non so se l'annuncio è partito.",
   "ebay.err.incertain.geste": "Rileggi i tuoi annunci eBay prima di riprovare.",
   "ebay.err.jeton": "L'accesso di questo account eBay è scaduto.",
-  "ebay.err.jeton.geste": "Impostazioni → Le mie piattaforme → Account eBay, poi «Ricollega».",
+  "ebay.err.jeton.geste": "Impostazioni → Piattaforme → Account eBay, poi «Ricollega».",
   "ebay.err.droit": "Questo account non ha dato questo permesso a VRM.",
   "ebay.err.droit.geste": "Ricollegalo: eBay richiederà l'accesso.",
   "ebay.err.deja": "Questo articolo è già in vendita o programmato su eBay.",

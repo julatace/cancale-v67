@@ -165,7 +165,7 @@ async function verifier(racine, { muet = false } = {}) {
   const ps = A[0].puces.map((p) => p.t).join(' ');
   dit(/Stock/.test(ps) && /Republier/.test(ps) && /plateformes/.test(ps) && /Prix à baisser/.test(ps) && /débute|peu/.test(A[0].pourQui) && /beaucoup|plusieurs comptes/.test(A[1].pourQui), 'A3 Simple dit ce que la règle cache (Stock, Republier, plateformes, « Prix à baisser »)', ps);
   const etA = G.ETAPES_CONFIGURATION.find((e) => e.cle === 'affichage');
-  dit(!/Simple ou complet|à tout moment/.test(etA.titre + etA.sous) && G.CHEMIN_REGLAGE_AFFICHAGE === 'Paramètres → Affichage', 'A4 plus de « Simple ou complet ? Tu pourras changer à tout moment » ; le chemin dit « Paramètres »', etA);
+  dit(!/Simple ou complet|à tout moment/.test(etA.titre + etA.sous) && G.CHEMIN_REGLAGE_AFFICHAGE === 'Paramètres → Apparence → Affichage', 'A4 plus de « Simple ou complet ? Tu pourras changer à tout moment » ; le chemin dit « Paramètres »', etA);
   dit(/\{CHEMIN_REGLAGE_AFFICHAGE\}/.test(lire('src/ConfigurationDepart.jsx')) && /Tu pourras changer dans \{CHEMIN_REGLAGE_AFFICHAGE\}/.test(lire('src/ConfigurationDepart.jsx')), 'A5 l’écran dit « Tu pourras changer dans Paramètres → Affichage »');
 
   // ── S : le relevé statique ──

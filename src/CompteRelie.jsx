@@ -18,7 +18,7 @@
 //     « En cours » sinon, le geste si rien ne vient), puis trois choix (nom
 //     court, dans les totaux, la règle des N° rappelée — rien n'est renuméroté)
 //     et « Voir ses ventes ».
-//   · Rattrapable : Paramètres → Comptes liés → « Revoir l'accueil »
+//   · Rattrapable : Paramètres → Plateformes → Mes comptes → « Revoir l'accueil »
 //     (évènement `vrm:comptes-relies-revoir`).
 // Mouvement réduit : aucune animation (la feuille est là, la coche est pleine).
 // ═══════════════════════════════════════════════════════════════════════════
@@ -265,7 +265,7 @@ function ChoixCompte({ c, nb }) {
       <label className="vrm-cr-ligne-choix">
         <span className="vrm-cr-ligne-texte">
           <span className="vrm-cr-champ-lib">Dans tes totaux et ton bilan</span>
-          <span className="vrm-cr-aide">{inclus ? 'Ses ventes comptent dans ton chiffre.' : vinted ? 'Écarté : ses annonces et ses ventes sortent des écrans. Réversible dans Comptes liés.' : 'Écarté : ses ventes ne comptent pas.'}</span>
+          <span className="vrm-cr-aide">{inclus ? 'Ses ventes comptent dans ton chiffre.' : vinted ? 'Écarté : ses annonces et ses ventes sortent des écrans. Réversible dans Mes comptes.' : 'Écarté : ses ventes ne comptent pas.'}</span>
         </span>
         <span className="vrm-cr-switch">
           <input type="checkbox" role="switch" checked={inclus} onChange={basculer} aria-label={`${c.nom || 'Ce compte'} dans tes totaux`} data-cr-inclus={inclus ? '1' : '0'}/>

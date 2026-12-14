@@ -21,7 +21,7 @@ export default {
   "gve.aucun": "Nessuna e-mail {site} ricevuta per ora",
   "gve.aucunCourt": "Nessuna e-mail ricevuta per ora",
   "gve.adresse": "Il tuo indirizzo VRM",
-  "gve.sansAdresse": "Apri Impostazioni → Il mio indirizzo VRM per crearlo.",
+  "gve.sansAdresse": "Crealo in Impostazioni → Piattaforme → Il mio indirizzo VRM.",
   "gve.boite": "La tua posta",
   "gve.etapes": "I passaggi",
   "gve.etape": "Passo {n}",

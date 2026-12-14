@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// « SÉCURITÉ DES COMPTES » — Paramètres → Mes comptes (11 nov., lot securite-vinted)
+// « SÉCURITÉ DES COMPTES » — Paramètres → Plateformes → Mes comptes (11 nov., lot securite-vinted)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien : « améliore la sécurité des comptes Vinted pour faire comme Vintex, pour
 // ne pas se faire bannir » (+ Vestiaire). Règle : src/securiteComptes.js — la MÊME

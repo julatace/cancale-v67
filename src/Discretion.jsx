@@ -8,7 +8,7 @@
 //   · `ToutArreter` : l'interrupteur « Tout arrêter » (tous les comptes, tous les gestes
 //     automatiques) — l'app range `vinted_discretion.tout`, et le dit tout de suite à
 //     l'extension de ce navigateur (`toutArreter`) ; la carte du logo pose le même.
-//   · `PanneauDiscretion` (Paramètres → Mes comptes → « Discrétion ») : Tout arrêter, le
+//   · `PanneauDiscretion` (Paramètres → Plateformes → Mes comptes → « Discrétion ») : Tout arrêter, le
 //     plafond par jour (200 par défaut), la limite par sorte (15/h favoris, 15/h offres),
 //     et par compte : le jour, l'arrêt en cours, le carnet des 7 jours.
 // Lecture : les lignes `actions_compte_*` projetées (src/JaugeActions.jsx). Règles :

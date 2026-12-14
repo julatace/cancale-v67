@@ -297,7 +297,7 @@ export default {
   "eauto.raison.agent-sans-titre": "title not read",
   "eauto.raison.agent-prix-pas-lu": "price not read",
   "eauto.raison.agent-sans-numero": "the Vinted listing has no number",
-  "eauto.raison.parametres": "eBay listing settings to check (Settings › eBay)",
+  "eauto.raison.parametres": "eBay listing settings to check (Settings › Platforms › eBay accounts)",
   "eauto.raison.verification-sans-reponse": "eBay did not answer the check: new try at the next run",
   "eauto.raison.marche-hors-fr": "only for an eBay.fr account",
   "eauto.raison.annonces-pas-sues": "Vinted listings not read",

@@ -236,7 +236,7 @@ export default {
   "compta.detailCompteCompte": "(the account-by-account detail is in Money → Declare → Registers). If you buy to resell, it’s a business: choose “Micro-entrepreneur” or “Company” (Money → Declare).",
   "compta.regimeMargeVrm": "Margin scheme: VRM calculates VAT on your margin in the accounting report (Money → Declare → For my accountant). Your contributions aren’t calculated on your turnover: VRM doesn’t estimate them — your accountant handles them.",
   "compta.societeImpotsCotisations": "As a company, your taxes and contributions aren’t calculated on your turnover: VRM doesn’t estimate them and sends no URSSAF reminder. Your turnover and profit stay on this screen, for your accountant.",
-  "compta.tvaDiteChoisis": "Your VAT isn’t set: choose it in Settings → Appearance and language → My setup.",
+  "compta.tvaDiteChoisis": "Your VAT isn’t set: choose it in Settings → Help → Replay the guides → My setup.",
   "compta.livreRegistreExport": "Book, register and export: just below.",
   "compta.dac7": "DAC7",
   "compta.30VentesPlus": "30 sales or more than €2,000",

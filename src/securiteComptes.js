@@ -299,7 +299,7 @@ function secuHeure(ms) {
   const h = Math.floor(m / 60), mm = Math.floor(m % 60);
   return `${h} h ${String(mm).padStart(2, '0')}`;
 }
-// LA PHRASE d'un compte (Paramètres → Mes comptes, carte de l'extension) : une
+// LA PHRASE d'un compte (Paramètres → Plateformes → Mes comptes, carte de l'extension) : une
 // seule, la plus importante. { niveau, cle, v } ; le texte vient de SECU_PHRASES
 // (le même que src/i18n/langues/fr.js, `securite.phrase.<cle>`).
 function secuPhrase(o) {
