@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (14 déc., barre-laterale) docs/passation/2026-12-14-barre-laterale.md : la colonne de l'ordinateur regroupée, le menu du compte.
   { id: 'barre-laterale-nette', date: '2026-12-14', titre: 'Ordinateur : la colonne de gauche, plus nette', phrase: 'Comptes, aide et outils nommés dans le menu de ton compte.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.
+  { id: 'stock-messages-favoris-nets', date: '2026-12-14', titre: 'Stock, Messages et Favoris plus nets', phrase: 'Moins de texte : une seule barre de gestes sur Favoris.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.
   { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatismes de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.

@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Computer: la colonna di sinistra, più chiara', 'Account, aiuto e strumenti con il loro nome nel menu del tuo account.'],
     de: ['Computer: die linke Spalte, klarer', 'Konten, Hilfe und Werkzeuge mit Namen im Menü deines Kontos.'],
   },
+  'stock-messages-favoris-nets': {
+    en: ['Stock, Messages and Favourites, cleaner', 'Less text: one single row of actions on Favourites.'],
+    es: ['Stock, Mensajes y Favoritos más claros', 'Menos texto: una sola barra de acciones en Favoritos.'],
+    it: ['Stock, Messaggi e Preferiti più chiari', 'Meno testo: una sola barra di azioni sui Preferiti.'],
+    de: ['Lager, Nachrichten und Favoriten klarer', 'Weniger Text: eine einzige Aktionsleiste bei Favoriten.'],
+  },
   'ext-automatismes-fiables': {
     en: ['More reliable extension automations', 'Favourites, offers, price drops, reposting: nothing stuck anymore.'],
     es: ['Automatismos de la extensión más fiables', 'Favoritos, ofertas, rebajas, republicación: nada bloqueado.'],
