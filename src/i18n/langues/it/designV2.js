@@ -101,6 +101,7 @@ export default {
   "retraits.v.copierAria": "Copia il codice {code}",
   "retraits.v.codePasLu": "codice non ancora letto",
   "retraits.v.sansCodeNumero": "Nessun codice: mostra il n. {n} e un documento d’identità",
+  "retraits.v.sansCodeNumeroCourt": "Nessun codice · n. {n} + documento d’identità",
   "retraits.v.transpInconnu": "Corriere non indicato",
   "retraits.v.limitePasLue": "scadenza non letta",
   "retraits.v.adressePasLue": "indirizzo non letto",

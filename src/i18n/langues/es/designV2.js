@@ -101,6 +101,7 @@ export default {
   "retraits.v.copierAria": "Copiar el código {code}",
   "retraits.v.codePasLu": "código aún no leído",
   "retraits.v.sansCodeNumero": "Sin código: muestra el n.º {n} y tu documento de identidad",
+  "retraits.v.sansCodeNumeroCourt": "Sin código · n.º {n} + documento de identidad",
   "retraits.v.transpInconnu": "Transportista no indicado",
   "retraits.v.limitePasLue": "plazo no leído",
   "retraits.v.adressePasLue": "dirección no leída",

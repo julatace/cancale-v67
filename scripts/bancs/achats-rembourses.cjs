@@ -138,7 +138,8 @@ async function monter(nav, W, th, b, vue) {
         const txDe = (li) => li.getAttribute('data-rp-tx') || li.getAttribute('data-rp-colis') || '';
         const parTxt = (re) => colis.filter((li) => re.test(li.innerText));
         const carte = (re) => { const l = parTxt(re)[0]; if (!l) return null; return { attrs: Object.fromEntries([...l.attributes].map((a) => [a.name, a.value])), txt: l.innerText.replace(/\s+/g, ' ').slice(0, 220),
-          verif: !!l.closest('[data-rp-verif], [data-rp-section="verif"], [data-retraits-verif]') }; };
+          verif: !!l.closest('[data-rp-verif], [data-rp-section="verif"], [data-retraits-verif]'),
+          numeroEntier: (() => { const n = l.querySelector('[data-rp-numero]'); if (!n) return null; const sous = n.parentElement; return sous.scrollWidth <= sous.clientWidth + 1 && n.textContent.includes(n.getAttribute('data-rp-numero')); })() }; };
         const repartis = [...document.querySelectorAll('[data-reparti-tx]')].filter(vis).map((e) => e.getAttribute('data-reparti-tx'));
         const rv = [...document.querySelectorAll('[data-rv-tx]')].filter(vis).map((e) => e.getAttribute('data-rv-tx'));
         const anc = document.querySelector('[data-retours-anciens]');
@@ -169,6 +170,7 @@ async function monter(nav, W, th, b, vue) {
         const c = R[k];
         dit(!!c && !c.verif && (c.attrs['data-rp-compte'] == null || c.attrs['data-rp-compte'] === '1'), `R4 ${k} : une carte « à retirer » comme les autres (${c ? c.txt : 'absente'})`, c || R.tousTxt);
         dit(!!c && /vannes|phone cash|tabavap/i.test(c.txt), `R4 ${k} : le point relais nommé`, c);
+        dit(!!c && /Nike P600|Spezials/.test(c.txt) && c.numeroEntier === true, `R4 ${k} : le titre en clair et le n° de retrait entier, jamais coupé`, c);
       }
       // R5 — le colis renvoyé (prouvé) et la date passée : plus de code, plus à retirer.
       dit(!R.codeRen && !R.texteCodeRen, `R5 le code ${CODE_REN} du colis renvoyé n'est plus montré`, R.ren);
