@@ -205,4 +205,6 @@ html:root:root body .n-fsc-sec .n-fsc-n-toutes { display: none !important; }
 /* Un site PAS LU : son logo et « — » (« pas lu » dans `aria-label` et `title`), au dessin des autres sites au repos (sans fond). */
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { padding: 0 6px !important; gap: 4px !important; font-size: 14px !important; background: transparent !important; }
 html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu .n-fsc-nom { display: none !important; }
+html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { box-shadow: none !important; border-color: transparent !important; outline: 0 !important; }
+html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule::before, html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu::before { border-color: transparent !important; box-shadow: none !important; }
 }
