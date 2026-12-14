@@ -487,6 +487,9 @@ export const MR_LIBELLES = [
   [/^colis livre\b/, 'livre'],
   // (12 nov., capture de Julien, colis 80380675) « Sollicitation Client pour replace colis » : le destinataire (ou
   // Vinted) a demandé à REPLACER le colis vers un autre point — il roule, son point change. Jamais « disponible ».
+  // (14 déc., Julien : un colis dont la date est passée et qui repart chez l'expéditeur ne montre plus son code) Mesuré en base :
+  // « Colis en cours de retour vers l'expéditeur » (46730745, 81594409) restait « inconnu » ⇒ code affiché, compté « à retirer ».
+  [/^colis (?:en cours de )?retour(?:ne)? (?:vers |a )l'expediteur\b/, 'retour'],
   [/\bsollicitation client\b|\breplace(?:ment)? (?:du |de |le )?colis\b|\bchangement de point (?:relais|de (?:retrait|livraison))\b/, 'replace'],
 ];
 export const classeMr = (lib) => { const t = normLibelle(lib); for (const [re, c] of MR_LIBELLES) { const m = re.exec(t); if (m) return { c, jours: m[1] ? Number(m[1]) : null }; } return null; };
@@ -535,6 +538,7 @@ export function lireReponseMondialRelay(statut, ctype, corps, { suivi = '', cp =
   const dernier = evs[evs.length - 1] || null;
   const base = { evenements, cpRendu, libelle: propre(dernier ? dernier.libelle : '', 160), etatAt: dernier ? dernier.at : isoParisVersUtc(etapes[String(k)] && etapes[String(k)].Evenement.Date) };
   if (dernier && !classeMr(dernier.libelle)) return rendu('ok', { ...base, etat: 'inconnu' });
+  if (dernier && classeMr(dernier.libelle).c === 'retour') return rendu('ok', { ...base, etat: 'retour_expediteur' });
   if (dernier && classeMr(dernier.libelle).c === 'replace') return rendu('ok', { ...base, etat: 'en_route', detail: 'changement_point' });
   const dateEtape = (x) => isoParisVersUtc(etapes[String(x)] && etapes[String(x)].Evenement && etapes[String(x)].Evenement.Date);
   if (k >= 5) {
@@ -754,7 +758,10 @@ export function ligneTranspDeMeta(x) {
   const suivi = normaliserSuivi(x.suivi) || m[2];
   if (suivi !== m[2] || (x.carrier && x.carrier !== m[1])) return null;   // une ligne qui contredit son identifiant ne compte pas
   const bool = (v) => v === true || v === 'true';
-  const etat = ETATS.includes(x.etat) ? x.etat : null;
+  // (14 déc.) Une ligne rangée « inconnu » AVANT que ce libellé soit appris (Mondial Relay « Colis en cours de retour vers
+  // l'expéditeur ») se relit par LA règle des libellés : le retour est PROUVÉ par le transporteur. Rien d'autre ne change.
+  const etat0 = ETATS.includes(x.etat) ? x.etat : null;
+  const etat = etat0 === 'inconnu' && m[1] === 'mondialrelay' && (classeMr(x.libelle) || {}).c === 'retour' ? 'retour_expediteur' : etat0;
   return {
     id: x.id, suivi, carrier: m[1], etat, detail: x.detail || null, etatAt: x.etatAt || null, libelle: String(x.libelle || ''),
     lieuNom: String(x.lieuNom || ''), lieuVille: String(x.lieuVille || ''), lieuCp: String(x.lieuCp || ''),

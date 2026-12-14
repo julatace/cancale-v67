@@ -131,7 +131,12 @@ async function main() {
     const Pa = T.troisCases({ tuiles: [tuile(an)], colis: [{ cle: 'z', tx: '9900099', compte: true }], annulesTx: new Set(['9900099']), retoursTx: new Set(['9900099']) });
     dit(Pa.n.annules === 1 && Pa.n.retours === 0 && !Pa.retirer.length, 'R9 annulé arrivé au point relais, colis reparti (bloc « retour ») ⇒ Annulés : SA ligne prime', Pa.n);
     const tv = { cle: 'vinted-reparti', site: 'vinted', cat: 'autre', ligne: { cle: 'x', statut: 'rembourse', etape: { nonRetire: true } } };
-    dit(T.caseDeTuile(tv) === 'retours', 'R9 un retour REMBOURSÉ reste dans Retours et litiges', T.caseDeTuile(tv));
+    dit(T.caseDeTuile(tv) === 'retours', 'R9 un colis reparti, remboursement pas prouvé (nonRetire true), reste dans Retours et litiges', T.caseDeTuile(tv));
+    // (14 déc., Julien : « si c'est marqué remboursé tu les classes dans achat annulé ») remboursé PROUVÉ ⇒ plus un retour.
+    const tr2 = { cle: 'vinted-reparti', site: 'vinted', cat: 'autre', ligne: { cle: 'x', statut: 'rembourse', etape: { nonRetire: 'rembourse' } } };
+    dit(T.caseDeTuile(tr2) !== 'retours', 'R9 un reparti REMBOURSÉ (prouvé) quitte Retours et litiges', T.caseDeTuile(tr2));
+    const tr3 = { cle: 'vinted-reparti', site: 'vinted', cat: 'autre', ligne: { cle: 'x', statut: 'retour', etape: { nonRetire: 'retourne' } } };
+    dit(T.caseDeTuile(tr3) === 'retours', 'R9 un reparti pas encore remboursé reste dans Retours et litiges', T.caseDeTuile(tr3));
     dit(T.caseDeTuile({ cle: 'vestiaire:9', site: 'vestiaire', etat3: 'retours' }) === 'retours', 'R9 un autre site peut publier « retours »');
   }
   // ── R5 ──
@@ -182,7 +187,7 @@ async function main() {
     const AS = sans(lire('src/achats/AchatsSite.jsx'));
     dit(/\? 'retours' : annule \? 'annules' : recu \? 'finalises' : 'cours'/.test(AS) && /etat3: enRetour\(v\.etat\) \? 'retours' : annuleVc\(v\) \? 'annules' : recuVc\(v\) \? 'finalises' : 'cours'/.test(AS) && /MOTIFS_RETOUR\.includes\(motifDuMot\(mot\)\)/.test(AS), 'B4 Leboncoin et Vestiaire publient SA case (retour ⇒ Retours et litiges, par la règle des motifs ; reçu ⇒ Finalisés ; annulé ⇒ Annulés)');
     dit(/CASES_ACHATS = Object\.freeze\(\['cours', 'finalises', 'annules', 'retours'\]\)/.test(sans(lire('src/achats/caseAchats.js'))) && /vue === 'retours' \? contenuRetours/.test(sans(V3)), 'B6 quatre cases dessinées, « Retours et litiges » a SON contenu');
-    dit(/retoursTx: txRetours/.test(sans(VI)) && /txRetours=\{baseKO \? null : new Set\(\[\.\.\.\(annulesRetoursD \? annulesRetoursD\.lignes\.filter\(\(l\) => l\.sorte === 'retour'\)/.test(sans(C)) && /txRetourAchat/.test(sans(C).split('txRetours={')[1] || ''), 'B7 Achats donne les retours PAR SON N° (bloc « retour » + retours demandés) à la vitrine');
+    dit(/retoursTx: txRetours/.test(sans(VI)) && /txRetours=\{baseKO \? null : new Set\(\[\.\.\.\(annulesRetoursD \? annulesRetoursD\.lignes\.filter\(\(l\) => l\.sorte === 'retour' && l\.etat !== 'rembourse'\s*\)/.test(sans(C)) && /txRetourAchat/.test(sans(C).split('txRetours={')[1] || ''), 'B7 Achats donne les retours PAR SON N° (bloc « retour » pas remboursé + retours demandés) à la vitrine');
     dit(/&& !\(achatAnnule\(o\) && pickupUnion\.txRepartis\.get\(String\(o\.transaction_id\)\) === 'vinted' && !statutRetourneExpediteur\(String\(o\.status \|\| ''\)\)\) \? pickupUnion\.txRepartis\.get/.test(sans(C)), 'B8 un colis « reparti » que seule l’annulation dit n’est pas un retour : l’achat reste Annulé');
     const AP = sans(lire('src/App.jsx')), OI = sans(lire('src/OuvertureInstantanee.jsx'));
     dit(/copieAutreCase = copieDAutreCase\(copieBrute, tab\)/.test(AP) && /copieIci = copieAutreCase \? null : copieBrute/.test(AP) && /if \(copieDAutreCase\(copie, d\.ecran\)\)/.test(OI), 'B5 une copie d’Achats prise sur une AUTRE case n’est jamais peinte (ni avant React, ni dans la coque)');

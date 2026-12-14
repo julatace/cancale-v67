@@ -166,13 +166,16 @@ export async function rendrePartBilan({ modifier, jour, n } = {}) {
 // le manque nommé) · 'pas-su' (« — », la raison). Jamais un 0 inventé.
 export function beneficeDuMois(pub, mois) {
   // (7 déc., fix-mails-bilan-masse) + `code` : sans lui, l'e-mail dans une autre langue disait « — » sans le geste (§2.7).
-  if (!pub || typeof pub !== 'object' || !pub.jours || typeof pub.jours !== 'object') return { etat: 'pas-su', raison: 'pas encore calculé : ouvre l’écran Ventes une fois', code: 'raisonJamais' };
+  // (14 déc., argent-recu-encaissement) Les ventes FINALISÉES du mois = celles dont l'argent est VERSÉ ce mois (`versees`, au jour
+  // du versement — la règle du bénéfice d'Argent, App.jsx `joursAuVersement`), jamais celles VENDUES ce mois. Publication sans
+  // `versees` (d'avant, ou dates de versement illisibles) ⇒ « pas su » et le geste, jamais le jour de la vente à la place.
+  if (!pub || typeof pub !== 'object' || !pub.versees || typeof pub.versees !== 'object' || Array.isArray(pub.versees)) return { etat: 'pas-su', raison: 'pas encore calculé : ouvre l’écran Ventes une fois', code: 'raisonJamais' };
   const [y, m] = mois.ym.split('-').map(Number);
   // Les clés publiées sont des jours de PARIS (AAAA-MM-JJ, src/ventesJours.js). (30 nov., lot benefices-jours) Les bornes
   // sont des dates de CALENDRIER construites dans le fuseau du processus : `jourClef` (composants locaux) rend le 1er de
   // chaque mois quel que soit ce fuseau. Avant : minuit UTC, juste seulement si le serveur tourne en UTC — sous un autre
   // fuseau (un banc, un autre hébergeur à l'ouest de Greenwich), novembre devenait « du 31 octobre au 30 novembre ».
-  const r = beneficeDesJours(pub.jours, new Date(y, m - 1, 1), new Date(y, m, 1));
+  const r = beneficeDesJours(pub.versees, new Date(y, m - 1, 1), new Date(y, m, 1));
   const vieux = !(Number(pub.at) >= mois.fin);
   // (17 nov.) + `code` : la même raison, pour l'e-mail dans une autre langue (mail-textes.js).
   if (!r.n) return { etat: 'pas-su', raison: vieux ? 'pas recalculé depuis la fin du mois : ouvre l’écran Ventes' : 'aucune vente finalisée ce mois-ci', code: vieux ? 'raisonVieux' : 'raisonAucune' };
