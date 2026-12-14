@@ -21493,6 +21493,14 @@ async function reprendreRepub(msg) {
       noterDiag('reprise_ancienne_partie');
       await majVersBrouillon(uid, id, { supprime: true, supprimeLe: new Date().toISOString(), ...(draftId ? { etat: 'a-publier' } : {}) });
     } else if (ra && ra.ok) {
+      // ⚠️ 14 déc. : un brouillon PARTI sans réponse lue (`envoi: brouillon`, le fond tué pendant l'envoi) n'est pas « rien » :
+      //    il est peut-être dans ses brouillons Vinted. Jamais « intacte » : il le regarde avant de relancer (30 min bloquées).
+      if (!draftId && vb.envoi === 'brouillon') {
+        noterDiag('reprise_brouillon_peut_etre');
+        await poserVerrouRecreer(id); await poserVerrouRecreer('r' + id);
+        await majVersBrouillon(uid, id, { etat: 'fait', cause: 'sans-id', peutExister: true, envoi: null });
+        return { accepte: true, etape: 'incertain', code: 'incertaine', raison: "Vinted n'a pas répondu clairement au brouillon : il est PEUT-ÊTRE dans tes brouillons Vinted. Rien n'a été supprimé — ton annonce est toujours en ligne. Regarde tes brouillons avant de réessayer." };
+      }
       if (!draftId) {
         await leverVerrouRecreer(id);
         await majVersBrouillon(uid, id, { etat: 'fait', cause: 'intacte' });
@@ -21809,7 +21817,8 @@ async function recreerVinted(msg) {
   }
   // Une recréation dont l'issue est INCONNUE (création partie sans réponse) bloque
   // la suivante de la MÊME annonce : la relancer créerait une seconde copie.
-  const verrou = await lireVerrouRecreer(id);
+  // 14 déc. : le verrou du brouillon (`'r' + id`, posé avant son envoi) bloque aussi — un brouillon parti sans réponse lue.
+  const verrou = (await lireVerrouRecreer(id)) || (await lireVerrouRecreer('r' + id));
   // ⚠️ 1er nov. (audit X6) — LE VERROU EST AUSSI EN BASE, sur la ligne de l'annonce
   // (`coffre_{uid}_{id}.versBrouillon`, relue juste au-dessus, base muette ⇒ refus) :
   // une republication en cours ou à l'issue incertaine dans un AUTRE Chrome du même
@@ -23113,7 +23122,7 @@ async function recreerParRequetes(c) {
     versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), etapes: { coffre: run } } } }], 'id'));
   if (okCoffre !== true) { noterDiag('repub_req_coffre_rate'); return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" }); }
   await preuveModif(id, 'coffre');
-  const intacte = (cause) => majVersBrouillon(uid, id, { etat: 'fait', cause, intacte: true });
+  const intacte = (cause) => majVersBrouillon(uid, id, { etat: 'fait', cause, intacte: true, envoi: null });
   const arretAvant = async (rr, cause) => { await intacte(cause); return fin(rr.sansPage ? { accepte: false, code: 'onglet-vinted', raison: rr.raison || raisonSansPage(rr) } : rr.robot || rr.captcha ? { accepte: false, code: 'verification', raison: `${PHRASE_CAPTCHA} Rien n'a été créé ni supprimé, ton annonce est intacte.` } : { accepte: false, code: 'vinted-pause', raison: `${rr.raison || 'Vinted demande de ralentir'} — rien n'a été créé ni supprimé, ton annonce est intacte.` }); };
   // 2. Les attributs de la catégorie (comme la page « Vendre »).
   etapeRepub(id, 'lecture');
@@ -23148,6 +23157,10 @@ async function recreerParRequetes(c) {
   if (recette) FIDELE_DE.set(corpsBV, { copies: recette.copies, ecartes: recette.ecartes, differents: ecartsRecette(recette, brouillonV) });
   etapeRepub(id, 'brouillon');
   await pauseRepubPage('brouillon', uid);
+  // ⚠️ 14 déc. (audit des automatismes) : « parti » écrit AVANT le brouillon (coffre + ce navigateur), comme le formulaire —
+  //    sans lui, un fond tué pendant l'envoi laissait « enregistre » sans trace : « Reprendre » disait « intacte » et une
+  //    relance faisait un second brouillon. Pas écrit ⇒ le brouillon ne part pas.
+  if (!(await noterEnvoi(uid, id, 'brouillon'))) { await intacte('envoi-pas-note'); return fin({ accepte: false, code: 'coffre-ecriture', raison: "VRM n'a pas pu noter l'étape avant le brouillon — rien n'a été créé ni supprimé, ton annonce est intacte." }); }
   await poserVerrouRecreer('r' + id);
   const rb = await vintedPageRepub(acc, '/api/v2/item_upload/drafts', corpsBV, { timeoutMs: 60000 });
   if (pasParti(rb) || (rb && rb.rienParti)) { await leverVerrouRecreer('r' + id); return arretAvant(rb, 'brouillon-pas-parti'); }
@@ -23170,7 +23183,7 @@ async function recreerParRequetes(c) {
   const draftId = idDeBrouillon(rb.json);
   if (!draftId) {
     noterDiag('repub_req_brouillon_sans_id');
-    await majVersBrouillon(uid, id, { etat: 'fait', cause: 'sans-id', peutExister: true });
+    await majVersBrouillon(uid, id, { etat: 'fait', cause: 'sans-id', peutExister: true, envoi: null });
     return fin({ accepte: true, etape: 'echec', raison: "le brouillon est rangé sur Vinted, mais VRM n'a pas pu lire son identifiant — VRM s'arrête là : rien n'a été supprimé, ton annonce est toujours en ligne (supprime le brouillon en trop dans tes brouillons Vinted)." });
   }
   const corpsCV = corpsCompletion(brouillonV, draftId, temp);
@@ -23182,10 +23195,15 @@ async function recreerParRequetes(c) {
   if (!dupliquer) {
     etapeRepub(id, 'suppression');
     await pauseRepubPage('suppression', uid);
+    // 14 déc. : « parti » écrit AVANT la suppression ; pas écrit ⇒ rien n'est supprimé, le brouillon attend (« Reprendre »).
+    if (!(await noterEnvoi(uid, id, 'suppression'))) {
+      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'envoi-pas-note', envoi: null });
+      return fin({ accepte: true, etape: 'echec', refaire: true, draftId, raison: "VRM n'a pas pu noter l'étape avant la suppression : l'ancienne annonce n'a PAS été supprimée ; le brouillon attend (« Reprendre »)." });
+    }
     const rd = await vintedPageRepub(acc, `/api/v2/items/${id}/delete`, null, { timeoutMs: 60000 });
     if (pasParti(rd) || (rd && rd.rienParti)) {
       noterDiag('repub_req_suppression_pas_partie');
-      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'suppression-pas-partie' });
+      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'suppression-pas-partie', envoi: null });
       return fin({ accepte: true, etape: 'echec', refaire: true, draftId, raison: `${rd && rd.sansPage ? raisonSansPage(rd) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — l'ancienne annonce n'a PAS été supprimée, elle est toujours en ligne ; le brouillon attend (« Reprendre »).` });
     }
     envoyes++;
@@ -23199,7 +23217,7 @@ async function recreerParRequetes(c) {
     if (!rd.ok) {
       noterDiag(`repub_req_suppression_refusee_${rd.status}`);
       await poserFreinRepub(uid, rd);
-      await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: `suppression-refusee-${rd.status}` });
+      await majVersBrouillon(uid, id, { etat: 'fait', draftId, supprime: false, cause: `suppression-refusee-${rd.status}`, envoi: null });
       return fin({ accepte: true, etape: 'echec', draftId, raison: `Vinted a refusé de retirer l'annonce (${rd.status}) — elle est toujours en ligne. Le brouillon rangé sur Vinted est en trop : supprime-le dans tes brouillons Vinted.` });
     }
     await noterRepubJour(uid);

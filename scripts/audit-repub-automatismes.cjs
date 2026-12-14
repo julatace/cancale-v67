@@ -37,6 +37,9 @@ const MUTATIONS = {
   'c4-autre-compte-pas-passager': ["const CODES_MISE_EN_LIGNE_PASSAGERS = ['vinted-pause', 'vinted-absent', 'vinted-autre', 'tour'];", "const CODES_MISE_EN_LIGNE_PASSAGERS = ['vinted-pause', 'vinted-absent', 'tour'];"],
   'c5-atelier-ignore': ['try { await atelierApresMiseEnLigne(job, r); } catch (_) {}', ''],
   'c5-sans-dernier': ['if (/^\\d{4,15}$/.test(nouvelId)) a.dernier = {', 'if (false) a.dernier = {'],
+  'c6-brouillon-pas-note': ["if (!(await noterEnvoi(uid, id, 'brouillon'))) { await intacte('envoi-pas-note'); return fin({", "if (false) { await intacte('envoi-pas-note'); return fin({"],
+  'c6-reprise-intacte': ["if (!draftId && vb.envoi === 'brouillon') {", 'if (false) {'],
+  'c6-suppression-pas-notee': ["if (!(await noterEnvoi(uid, id, 'suppression'))) {\n      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'envoi-pas-note', envoi: null });", "if (false) {\n      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'envoi-pas-note', envoi: null });"],
   'c5-refus-continue': ["a.etat = 'arretee'; a.finLe = t; a.arret = { id, code, raison: a.paires[id].raison };", ''],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -235,6 +238,45 @@ process.on('unhandledRejection', (e) => { dit(false, 'C0 exception', e && e.stac
   { const { a, r2, lancees } = await atelierDeux({ vinted: (e) => (e.methode === 'POST' && /completion$/.test(e.chemin) ? { status: 422, body: { code: 99, message: 'refus' } } : undefined) });
     const p1 = (a.paires || {})['9101'] || {};
     dit(p1.etape === 'arret' && a.etat === 'arretee' && lancees.join() === '9101' && (!r2 || r2.etat !== 'cours'), 'C5 mise en ligne refusée ⇒ la paire est arrêtée et la SÉRIE s’arrête', JSON.stringify({ p1, etat: a.etat, lancees, r2 })); }
+
+  console.log('C6 · « parti » noté avant le brouillon (chemin par défaut)');
+  { let pendre = true;
+    const f = monter({ vinted: (e) => (pendre && e.methode === 'POST' && /\/item_upload\/drafts$/.test(e.chemin) ? new Promise(() => {}) : undefined) });
+    republier(f);   // jamais résolue : le service worker « meurt » pendant le POST du brouillon
+    for (let k = 0; k < 400 && !f.j.vinted.some((v) => /drafts$/.test(v.chemin)); k++) await new Promise((r) => setTimeout(r, 25));
+    await new Promise((r) => setTimeout(r, 50));
+    const vb = (f.lignes.coffre_111_9101 || {}).versBrouillon || {};
+    dit(f.j.vinted.some((v) => /drafts$/.test(v.chemin)) && vb.envoi === 'brouillon', 'C6 pendant le POST du brouillon, le coffre dit « brouillon parti » (envoi noté AVANT)', JSON.stringify({ etat: vb.etat, envoi: vb.envoi }));
+    // 40 min plus tard, un fond neuf (mêmes base et stockage ; les verrous de 30 min sont passés).
+    pendre = false;
+    const vieux = new Date(Date.now() - 40 * 60000).toISOString();
+    const lig = f.lignes; if (lig.coffre_111_9101 && lig.coffre_111_9101.versBrouillon) { lig.coffre_111_9101.versBrouillon.majAt = vieux; lig.coffre_111_9101.versBrouillon.at = vieux; }
+    const st = JSON.parse(JSON.stringify(f.store)); delete st.vrmRecreerEnCours;
+    const g = monter({ lignes: lig, store: st });
+    let rp = null; try { rp = await g.ctx.reprendreRepub({ uid: '111', id: '9101', confirme: true }); } catch (e) { rp = { erreur: String(e) }; }
+    dit(rp && rp.etape !== 'intacte' && !/rien n'a été supprimé : relance/.test(String(rp.raison || '')), 'C6 « Reprendre » après la coupure ne dit PAS « intacte » (le brouillon est peut-être chez Vinted)', JSON.stringify(rp).slice(0, 240));
+    const st2 = JSON.parse(JSON.stringify(f.store)); delete st2.vrmRecreerEnCours;
+    // La relance juge l'état laissé par la coupure (pas celui qu'un « Reprendre » vient d'écrire).
+    const lig3 = JSON.parse(JSON.stringify(lig)); lig3.coffre_111_9101.versBrouillon = { ...vb, majAt: vieux, at: vieux };
+    const h = monter({ lignes: lig3, store: st2 });
+    const rr = await republier(h);
+    dit(!h.j.vinted.some((v) => /drafts$/.test(v.chemin)) && rr && rr.accepte === false, 'C6 une relance après la coupure ne refait PAS de brouillon (0 POST)', `${h.j.vinted.filter((v) => /drafts$/.test(v.chemin)).length} POST ; ${JSON.stringify(rr).slice(0, 200)}`); }
+  { const f = monter({ vinted: (e) => (e.methode === 'POST' && /\/items\/9101\/delete$/.test(e.chemin) ? new Promise(() => {}) : undefined) });
+    republier(f);
+    for (let k = 0; k < 400 && !f.j.vinted.some((v) => /delete$/.test(v.chemin)); k++) await new Promise((r) => setTimeout(r, 25));
+    await new Promise((r) => setTimeout(r, 50));
+    const vb = (f.lignes.coffre_111_9101 || {}).versBrouillon || {};
+    const ev = f.ctx.etatRepub(vb);
+    dit(vb.envoi === 'suppression' && ev.enVol === 'suppression' && ev.bloque === true, 'C6 pendant la suppression, le coffre dit « suppression partie » (en vol, rien ne repart)', JSON.stringify({ envoi: vb.envoi, ev })); }
+  { const f = monter(); f.lignes.coffre_111_9101.versBrouillon = undefined;
+    const st = f.store; st.vrmRecreerEnCours = { r9101: Date.now() - 60000 };
+    const rr = await republier(f);
+    dit(!f.j.vinted.some((v) => /drafts$/.test(v.chemin)) && rr && rr.accepte === false && rr.code === 'recreer-incertaine', 'C6 le verrou du brouillon (« r » + id, posé il y a 1 min) bloque aussi une relance', JSON.stringify(rr).slice(0, 200)); }
+  { const f = monter({ vinted: (e) => (e.methode === 'POST' && /\/item_upload\/drafts$/.test(e.chemin) ? { status: 422, body: { code: 99, message: 'refus' } } : undefined) });
+    await republier(f);
+    const vb = (f.lignes.coffre_111_9101 || {}).versBrouillon || {};
+    const ev = f.ctx.etatRepub(vb);
+    dit(!vb.envoi && ev.bloque === false, 'C6 brouillon REFUSÉ (réponse lue) ⇒ plus « en vol », rien de bloqué', JSON.stringify({ envoi: vb.envoi, ev })); }
 
   } catch (e) { dit(false, 'C0 exception (le banc rapporte)', e && e.stack); }
   console.log(ko ? `\n❌ automatismes de la republication : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ automatismes de la republication : ${ok} contrôles`);
