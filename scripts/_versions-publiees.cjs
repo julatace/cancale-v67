@@ -42,6 +42,8 @@ const INSTALLEES_HORS_MAIN = [
 // dans la 5.436.0 (avec `claude/a-distance`), la seule servie ; aucun zip 5.435 installé chez lui.
 // (22 nov., train de l'extension) 5.437.0 (`claude/ext-5437`) n'a JAMAIS été servie seule : son contenu entre dans la
 // 5.438.0 (`claude/ext-5438`), la seule servie ; aucun zip 5.437 installé chez lui.
+// (14 déc.) 5.647.0 de `claude/extension-favoris-vc` (l'observateur des recettes) n'a JAMAIS été servie : `main` a servi la
+// 5.647.0 de #2071 (automatismes) ; ce chantier passe en 5.648.0. Aucun zip 5.647 de cette branche installé chez lui.
 
 function git(depot, args, entree) {
   const r = spawnSync('git', ['-C', depot, ...args], { encoding: 'latin1', input: entree, maxBuffer: 1 << 30 });

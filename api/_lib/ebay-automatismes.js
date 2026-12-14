@@ -61,6 +61,12 @@ export const TEMPS_COMPTE_MS = 45000;
 const DELAI_LECTURE_MS = 10000, DELAI_ECRITURE_MS = 25000;
 const SAUTE_REDIT_MS = 24 * 3600000;              // un même « sauté » n'est redit qu'une fois par jour
 const SAUTES_MAX = 40;
+// (14 déc., ext-fix-baisse) Un geste noté « en-cours » puis COUPÉ (instance tuée à 60 s, note finale ratée, exception) restait
+// « en-cours » à vie : l'annonce n'était plus jamais touchée, sans rien dire. Au-delà de 30 min, il est TRANCHÉ par une
+// relecture — jamais rejoué dans le même passage ; avant, il est dit « en-cours » (sauté). Et un geste ne COMMENCE que s'il
+// reste le temps d'une écriture et de sa relecture avant la fin du passage (la route manuelle donne 40 s sous un plafond de 60 s).
+export const EN_COURS_COUPE_MS = 30 * 60000;
+const GESTE_RESERVE_MS = 15000;
 const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
 
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -275,7 +281,16 @@ export async function passageCompte(k) {
       if (a.devise && a.devise !== devise) continue;
       const prixC = centimes(a.prix);
       const der = obj(k.etat.baisses[a.itemId]);
-      if (der && der.etat === 'en-cours') continue;                       // un geste pas fini n'est jamais refait seul
+      if (der && der.etat === 'en-cours') {                               // un geste pas fini n'est jamais refait seul
+        if (!(t - (Number(der.at) || 0) > EN_COURS_COUPE_MS)) { await saute('baisse', a.itemId, num, 'en-cours'); continue; }
+        // Coupé : la vérité chez eBay (GetItem), jamais une nouvelle Revise dans ce passage.
+        const lu = await relire(a.itemId);
+        const luC = lu && lu.itemId === a.itemId ? centimes(lu.prix) : null;
+        const etat = luC != null && luC === der.a ? 'fait' : luC != null && luC === der.de ? 'refuse' : 'incertain';
+        const raison = etat === 'fait' ? 'coupee-relue' : etat === 'refuse' ? 'coupee' : luC == null ? 'coupee-pas-relue' : 'coupee-ecart';
+        if (!(await noter((c, j) => { c.baisses[a.itemId] = { at: Number(der.at) || t, etat, de: der.de, a: der.a }; j({ at: t, moteur: 'baisse', itemId: a.itemId, num, avantC: der.de, apresC: der.a, plancherC: pl.c, etat, raison }); }))) break;
+        continue;
+      }
       const depuis = Math.max(Date.parse(a.debut || '') || 0, der ? Number(der.at) || 0 : 0);
       const d = baisseDue({ prixC, depuis, regle, plancher: pl, maintenant: t });
       if (!d.vouluC) continue;
@@ -287,6 +302,7 @@ export async function passageCompte(k) {
       if (centimes(lu.prix) !== prixC) { await saute('baisse', a.itemId, num, 'prix-change'); continue; }
       const g = gardePrixRegle({ prixC: d.vouluC, actuelC: prixC, plancher: pl, mode: 'auto' });
       if (!g.ok || d.vouluC < pl.c) { await saute('baisse', a.itemId, num, 'garde'); continue; }
+      if (k.finA - (k.horloge ? k.horloge() : Date.now()) < GESTE_RESERVE_MS) break;   // plus le temps d'un geste entier
       if (!(await noter((c) => { c.baisses[a.itemId] = { at: t, etat: 'en-cours', de: prixC, a: d.vouluC }; }))) break;
       const w = await k.client.trading('ReviseInventoryStatus', `<InventoryStatus><ItemID>${a.itemId}</ItemID><StartPrice>${montantXml(d.vouluC)}</StartPrice></InventoryStatus>`, true);
       let etat, raison = '';
@@ -320,6 +336,8 @@ export async function passageCompte(k) {
       if (!peut('offres')) break;
       if (t - Number(vus[id]) < R.offres.heures * 3600000) continue;
       const der = obj(k.etat.offres[id]);
+      // Coupée (30 min « en-cours ») : partie ou non, on ne le sait pas — « incertaine », la période la borne comme une offre partie.
+      if (der && der.etat === 'en-cours' && t - (Number(der.at) || 0) > EN_COURS_COUPE_MS) { if (!(await noter((c) => { c.offres[id] = { ...der, etat: 'incertain' }; }))) break; continue; }
       if (der && (der.etat === 'en-cours' || t - Number(der.at) < R.offres.periode * 864e5)) continue;
       // Son clic (action `offre`) : une offre en cours, ou partie dans la période, bloque aussi.
       if (k.journalOffres === undefined) { await saute('offres', id, '', 'journal-pas-su'); break; }
@@ -373,6 +391,8 @@ export async function passageCompte(k) {
       if (k.exclus.has(cleAcheteur(o.buyer))) { await saute('paliers', o.itemId, num, 'exclu'); continue; }
       const cle = o.itemId + '|' + String(o.buyer || '').slice(0, 64);
       const neg = obj(k.etat.paliers[cle]) || { joues: [], offres: [] };
+      // Coupée (30 min « en-cours ») : « incertaine » — CETTE offre reste répondue (son id est noté), la suivante de l'acheteur reprend.
+      if (neg.etat === 'en-cours' && t - (Number(neg.at) || 0) > EN_COURS_COUPE_MS) { if (!(await noter((c) => { c.paliers[cle] = { ...neg, etat: 'incertain' }; }))) break; continue; }
       if ((neg.offres || []).includes(o.id) || neg.etat === 'en-cours') continue;   // déjà répondu à CETTE offre
       const r = palierSuivant({ prix: prixC / 100, mini: pl.c / 100, achat: null, offre: offreC / 100, joues: neg.joues || [], reglages: reg });
       // Rien à proposer, ou « accepter » : VRM n'accepte jamais (c'est eBay, à SON seuil) — on laisse l'offre à son toucher.
@@ -462,6 +482,8 @@ export async function passageCompte(k) {
       if (!peut('seuil')) break;
       vus.add(a.itemId);
       const notre = obj(seuilsAvant[a.itemId]);
+      // Coupé (30 min « en-cours ») : « incertain » — le passage suivant relit chez eBay le seuil réellement posé (`jugerSeuil`).
+      if (notre && notre.etat === 'en-cours' && t - (Number(notre.at) || 0) > EN_COURS_COUPE_MS) { if (!(await noter((c) => { c.seuils[a.itemId] = { ...notre, etat: 'incertain' }; }))) break; continue; }
       if (notre && notre.etat === 'en-cours') continue;                    // un geste pas fini n'est jamais refait seul
       const num = identite(a);
       const nousC = notre && Number.isInteger(notre.c) && ['fait', 'incertain'].includes(notre.etat) ? notre.c : null;
