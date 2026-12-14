@@ -60,12 +60,36 @@ const LIRE = () => {
     robot: (ile.querySelector('[data-n-ile-robot]') || { getAttribute: () => '' }).getAttribute('data-n-ile-robot'), titre: (ile.querySelector('[data-n-ile-titre]') || {}).textContent || '',
     corps: (ile.querySelector('[data-n-ile-corps]') || {}).textContent || '', haut: Math.round(r.top), l: Math.round(r.width), h: Math.round(r.height), cx: Math.round(r.left + r.width / 2),
     lignes: [...ile.querySelectorAll('[data-reconnu-ligne]')].map((x) => ({ sorte: x.getAttribute('data-reconnu-ligne'), n: x.getAttribute('data-reconnu-numero'), txt: x.textContent.replace(/\s+/g, ' ').trim() })),
-    gestes: [...ile.querySelectorAll('.n-ile-action')].map((b) => { const q = b.getBoundingClientRect(); return { t: b.textContent.trim(), w: Math.round(q.width), h: Math.round(q.height) }; }),
+    gestes: [...ile.querySelectorAll('.n-ile-action, .n-ile-geste')].map((b) => { const q = b.getBoundingClientRect(); return { t: b.textContent.trim(), w: Math.round(q.width), h: Math.round(q.height) }; }),
     z: Number(getComputedStyle(ile.closest('.n-ile-zone')).zIndex),
     // Le centre de SA zone : l'écran au téléphone ; à l'ordinateur, la zone de contenu (à droite de la barre latérale, règle du 12 déc.).
     zcx: (() => { const z = ile.closest('.n-ile-zone').getBoundingClientRect(); return Math.round(z.left + z.width / 2); })() };
 };
 const journal = () => document.documentElement.getAttribute('data-reconnu-journal') || '';
+
+// I7 (14 déc., « finitions ») : les gestes sont de vrais boutons (aucun soulignement, ≥ 44 px, un seul plein), la marge du bas
+// = celle du haut (± 2 px), l'en-tête et le corps sur la même colonne de gauche.
+const FINITIONS = () => {
+  const i = document.querySelector('.n-ile'); const r = i.getBoundingClientRect();
+  const gestes = [...i.querySelectorAll('[data-reconnu-ligne] button:not(.n-ile-ligne-toucher)')];
+  const souligne = gestes.filter((b) => [b, ...b.querySelectorAll('*')].some((x) => /underline/.test(getComputedStyle(x).textDecorationLine))).map((b) => b.textContent.trim());
+  const bas = gestes.length ? Math.max(...gestes.map((b) => b.getBoundingClientRect().bottom)) : r.bottom;
+  const t = i.querySelector('.n-ile-toucher').getBoundingClientRect();
+  const rondT = i.querySelector('.n-ile-toucher .n-ile-rond').getBoundingClientRect(), rondL = i.querySelector('[data-reconnu-ligne] .n-ile-rond').getBoundingClientRect();
+  const colT = i.querySelector('.n-ile-toucher .n-ile-col').getBoundingClientRect(), colL = i.querySelector('[data-reconnu-ligne] .n-ile-col').getBoundingClientRect();
+  return { souligne, hauteurs: gestes.map((b) => Math.round(b.getBoundingClientRect().height)), pleins: i.querySelectorAll('[data-n-ile-geste="plein"]').length,
+    formes: gestes.map((b) => b.getAttribute('data-n-ile-geste')), haut: Math.round(t.top - r.top), basMarge: Math.round(r.bottom - bas),
+
+    gauche: [Math.round(rondT.left - r.left), Math.round(rondL.left - r.left)], texte: [Math.round(colT.left - r.left), Math.round(colL.left - r.left)] };
+};
+const PILULE = () => {
+  const i = document.querySelector('.n-ile'); const r = i.getBoundingClientRect();
+  const a = i.querySelector('.n-ile-toucher .n-ile-rond').getBoundingClientRect();
+  // les GLYPHES du titre (la boîte du titre s'étire sur la colonne : elle ne dit pas où le texte s'arrête)
+  const rg = document.createRange(); rg.selectNodeContents(i.querySelector('.n-ile-toucher [data-n-ile-titre]')); const t = rg.getBoundingClientRect();
+  return { axeRond: Math.round((a.top + a.bottom) / 2 - r.top), axeTexte: Math.round((t.top + t.bottom) / 2 - r.top), milieu: Math.round(r.height / 2),
+    g: Math.round(a.left - r.left), d: Math.round(r.right - t.right) };
+};
 
 async function passe(nav, { largeur, hauteur, tactile, theme, reduit = false }) {
   const ctx = await nav.newContext({ viewport: { width: largeur, height: hauteur }, hasTouch: tactile, isMobile: tactile, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: reduit ? 'reduce' : 'no-preference' });
@@ -101,6 +125,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme, reduit = false }) 
   await page.waitForTimeout(reduit ? 200 : 1300);
   const pil = await page.evaluate(LIRE);
   await page.screenshot({ path: path.join(SHOTS, `${nom}-4-pilule.png`) });
+  const pc = await page.evaluate(PILULE);
+  dit(Math.abs(pc.axeRond - pc.milieu) <= 1 && Math.abs(pc.axeTexte - pc.milieu) <= 1 && Math.abs(pc.g - pc.d) <= 3,
+    `${nom} I7 pilule : le robot et le texte sur l’axe du milieu, même marge à gauche et à droite`, pc);
   const apresEcran = await page.evaluate(() => Math.round(document.querySelector('[data-banc-ligne="1"]').getBoundingClientRect().top));
   dit(pil && pil.n === '1' && pil.numero === '231' && /231/.test(pil.titre) && pil.robot === 'relie' && apresEcran === avantEcran && pil.z >= 20000,
     `${nom} I2 l’île « N° 231 reconnu », le robot a lu puis sourit (relie), au-dessus de tout, rien de poussé`, { mi, pil, avantEcran, apresEcran });
@@ -113,6 +140,11 @@ async function passe(nav, { largeur, hauteur, tactile, theme, reduit = false }) 
   await page.waitForTimeout(reduit ? 150 : 500);
   const dep = await page.evaluate(LIRE);
   await page.screenshot({ path: path.join(SHOTS, `${nom}-5-depliee.png`) });
+  const fi = await page.evaluate(FINITIONS);
+  dit(!fi.souligne.length && fi.hauteurs.length === 3 && fi.hauteurs.every((h) => h >= 44) && fi.pleins === 1 && fi.formes.join() === 'touche,touche,plein',
+    `${nom} I7 de vrais boutons : deux touches, UN plein, ≥ 44 px, aucun soulignement`, fi);
+  dit(Math.abs(fi.basMarge - fi.haut) <= 2, `${nom} I7 la marge du bas (${fi.basMarge}) = celle du haut (${fi.haut}), aucun vide`, fi);
+  dit(fi.gauche[0] === fi.gauche[1] && fi.texte[0] === fi.texte[1], `${nom} I7 en-tête et corps sur la même colonne (rond, texte)`, fi);
   const l0 = dep.lignes[0] || {};
   dit(dep.lignes.length === 1 && l0.sorte === 'republiee' && /Republiée sur Marc/.test(l0.txt) && /N° 231 gardé/.test(l0.txt) && /Lucie → Marc/.test(l0.txt),
     `${nom} I3 dépliée : « Republiée sur Marc · N° 231 gardé · Lucie → Marc »`, dep.lignes);
@@ -138,6 +170,14 @@ async function passe(nav, { largeur, hauteur, tactile, theme, reduit = false }) 
   await page.waitForTimeout(reduit ? 150 : 450);
   const dep3 = await page.evaluate(LIRE);
   await page.screenshot({ path: path.join(SHOTS, `${nom}-6-trois-depliee.png`) });
+  // I7 : chaque ligne aligne ses gestes (deux touches côte à côte, une touche seule sur toute la largeur), UN plein pour l'île.
+  const g3 = await page.evaluate(() => [...document.querySelectorAll('.n-ile [data-reconnu-ligne]')].map((li) => {
+    const r = li.querySelector('.n-ile-ligne-gestes').getBoundingClientRect();
+    return [...li.querySelectorAll('[data-n-ile-geste]')].map((b) => { const q = b.getBoundingClientRect(); return { f: b.getAttribute('data-n-ile-geste'), plein: Math.abs(q.width - r.width) <= 1, haut: Math.round(q.top) }; });
+  }));
+  const okLigne = (l) => { const t = l.filter((x) => x.f === 'touche'); return t.length === 2 ? (!t[0].plein && !t[1].plein && t[0].haut === t[1].haut) : t.every((x) => x.plein); };
+  dit(g3.length === 3 && g3.every(okLigne) && g3.flat().filter((x) => x.f === 'plein').length === 1 && g3[2].some((x) => x.f === 'plein' && x.plein),
+    `${nom} I7 trois lignes : deux touches côte à côte, une seule sur toute la largeur, UN plein (sous la dernière)`, g3);
   dit(dep3.lignes.map((x) => x.sorte).join() === 'republiee,publiee,conflit' && /Même article en ligne deux fois/.test(dep3.lignes[2].txt), `${nom} I4 dépliée : republiée, publiée, conflit (« Même article en ligne deux fois »)`, dep3.lignes);
   // I5 — « Pas le même article » sur la 1re ligne.
   await page.click('[data-reconnu-ligne="republiee"] [data-reconnu-pas-meme]');

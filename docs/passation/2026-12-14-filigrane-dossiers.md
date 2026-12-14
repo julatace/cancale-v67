@@ -85,3 +85,16 @@ plus), puis reçoit un N° neuf que le filet reprend dès que la marque est lue 
 Preuves : `audit-reconnu-filigrane` (29 verts, 13 rouges sur l'arbre d'avant, 7/7 mutations), banc `reconnu-ile` (390 sombre/clair,
 1512, mouvement réduit ; captures `/tmp/banc-reconnu-ile`), banc `atelier-articles` (R4).
 Geste de Julien : aucun.
+
+### Finitions de l'île (14 déc., retouche avant de la montrer)
+Les gestes de l'île dépliée étaient des liens soulignés, « Voir le dossier » seul sur une ligne, un vide sous le dernier.
+- `montrerIle` : une action peut porter `forme: 'plein' | 'touche'` ⇒ un vrai bouton (rayon plein, 44 px, aucun soulignement),
+  grille de 2 colonnes alignée sur la colonne de gauche ; une touche seule et le plein prennent toute la largeur. UN plein par
+  île (« Compris », sous la dernière ligne). Classes de l'île (`.n-ile-geste`), pas `.sb-touche`/`.sb-btn-plein` : leurs règles
+  globales en !important (studio.css, ui.css) imposent rayon et couleurs du studio et cassent l'île claire/sombre.
+- `data-n-ile-boutons` : marge 16 tout autour, l'en-tête et les lignes sur la même colonne (rond 40, texte à 56).
+- Dépliée, la hauteur suit le contenu (ResizeObserver) ; l'île du robot épouse son texte (minimum 120 au lieu de 232 : un texte
+  court laissait 51 px à droite contre 18 à gauche).
+- Mouvement réduit : la règle du groupe déplié (plus précise) gardait le ressort ⇒ la hauteur dépassait ; corrigé (fondu).
+Banc `reconnu-ile` I7 : aucun soulignement, ≥ 44 px, un plein, marge du bas = marge du haut ± 2, même colonne, pilule centrée
+(glyphes du titre) ; 16 rouges sur le code d'avant, mutation « minimum 232 » ⇒ 4 rouges ; 84 verts après.

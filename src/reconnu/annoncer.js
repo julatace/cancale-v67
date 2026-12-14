@@ -74,16 +74,18 @@ export function montrerReconnus(evts, M = null) {
   const premier = l[0];
   const conflit = l.some((e) => e.sorte === 'conflit');
   const fin = conflit ? 'souci' : l.some((e) => e.sorte === 'republiee') ? 'relie' : 'bien';
-  const detail = l.map((e) => {
+  const detail = l.map((e, i) => {
     const t = textesEvenement(e);
     return {
       cle: e.id, photo: e.photo || '', icone: 'tag', t0: t.t0, t1: t.t1, t2: t.t2,
       attrs: { 'data-reconnu-ligne': e.sorte, 'data-reconnu-numero': e.numero, 'data-reconnu-item': e.item },
       ouvrir: () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }),
+      // (14 déc.) De vrais boutons : deux touches (le dossier, le refus), puis le plein « Compris » sur toute la largeur.
       actions: [
-        { libelle: tr('rec.compris'), icone: 'check', faire: () => noter('compris'), attrs: { 'data-reconnu-compris': '' } },
-        ...(e.sorte === 'conflit' ? [] : [{ libelle: tr('rec.pasMeme'), icone: 'close', faire: () => { pasLaMemePaire(e, M); }, attrs: { 'data-reconnu-pas-meme': '' } }]),
-        { libelle: tr('rec.voir'), icone: 'chevron', faire: () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }), attrs: { 'data-reconnu-voir': '' } },
+        { forme: 'touche', libelle: tr('rec.voir'), faire: () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }), attrs: { 'data-reconnu-voir': '' } },
+        ...(e.sorte === 'conflit' ? [] : [{ forme: 'touche', libelle: tr('rec.pasMeme'), faire: () => { pasLaMemePaire(e, M); }, attrs: { 'data-reconnu-pas-meme': '' } }]),
+        // UN seul plein par île (§7) : « Compris » vaut pour tout ce qu'elle dit, sous la dernière ligne.
+        ...(i === l.length - 1 ? [{ forme: 'plein', libelle: tr('rec.compris'), faire: () => noter('compris'), attrs: { 'data-reconnu-compris': '' } }] : []),
       ],
     };
   });
