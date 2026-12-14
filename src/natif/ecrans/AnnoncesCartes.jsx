@@ -211,7 +211,8 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               étiquette d'état sur la rangée (Julien : « enlève les textes de merde ») ; la raison d'une case grisée reste (sélection). */}
           {v4 ? <>
             <span className="n-ar-texte">
-              <span className="n-ar-titre">{a.titre ? titreTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
+              {/* (14 déc.) titre sur 2 lignes : « · 42 » reste collé au modèle (jamais en tête de ligne — banc nouveau-vendeur) */}
+              <span className="n-ar-titre">{a.titre ? titreTaille(a.titre, a.taille).replace(/ · (?=[^·]*$)/, '\u00a0·\u00a0') : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 {a.numero ? (a.doublon ? <Plaque numero={a.numero} doublon/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
