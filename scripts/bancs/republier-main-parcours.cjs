@@ -165,12 +165,19 @@ const ouvrir = async (pg, id) => {
     await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
     await pg.waitForSelector('[data-tt-barre-sel]', { timeout: 8000 }).catch(() => {});
     // (14 déc., republier-main-cote) « Republier » ouvre le CHOIX ; « À la main » y mène.
+    await pg.waitForSelector('[data-tt-action-directe="recreer"]', { timeout: 8000 }).catch(() => {});   // la barre de la sélection se monte
     if (!(await pg.$('[data-tt-action-directe="recreer"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="recreer"]', { timeout: 6000 }).catch(() => {}); }
     await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]');
     await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }).catch(() => {});
     await clic(pg, '[data-choix-republier-option="main"]');
   } else if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
+    // (14 déc.) Le toucher a pu tomber sur la rangée (la fiche s'ouvre) : on repart de la liste, une fois.
+    if (!(await pg.waitForSelector('[data-ad-geste="action:recreer"]', { timeout: 4000 }).catch(() => null))) {
+      await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector(g, { timeout: 30000 }).catch(() => {});
+      await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000); await pg.waitForTimeout(1200);
+      await decouvrirGestes(pg, g); await pg.$eval(g, (x) => x.click()).catch(() => {});
+    }
     if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
     // (14 déc., republier-main-cote) « Republier » ouvre le CHOIX ; « À la main » y mène.
     const r = { waitFor: (o) => pg.waitForSelector('[data-ad-geste="action:recreer"]', o), click: async (o) => { await pg.click('[data-ad-geste="action:recreer"]', o); await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }); await clic(pg, '[data-choix-republier-option="main"]'); } };
@@ -237,7 +244,8 @@ const ouvrir = async (pg, id) => {
         const g0 = await pg.evaluate((f) => ({ garde: !!document.querySelector(`${f} [data-rgm-photos-dabord]`), supp: !!document.querySelector(`${f} [data-rgm-supprimer]`), moi: !!document.querySelector(`${f} [data-rgm-moi]`) }), F);
         // (14 déc., republier-main-cote) Les photos partent SEULES dans la galerie une fois prêtes : déjà enregistrées, la garde
         // n'a plus lieu d'être (l'ordre est tenu) ; pas encore, elle doit être là.
-        const dejaEnr = await pg.evaluate(() => { try { return !!(JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).photosAt; } catch (_) { return false; } });
+        // L'écran a pu montrer « enregistrées » une image avant que le suivi les écrive : on relit le suivi (≤ 3 s).
+        const dejaEnr = !!(await attendre(pg, () => { try { return (JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).photosAt ? 1 : null; } catch (_) { return null; } }, g0.garde ? 300 : 3000));
         dit(dejaEnr ? !g0.garde : (g0.garde && !g0.supp && !g0.moi), `P3 ${T} avant d’enregistrer les photos : AUCUN bouton de suppression, « Enregistrer les photos d’abord » (ou déjà enregistrées seules)`, { ...g0, dejaEnr });
         await pg.screenshot({ path: cap('4-garde-ordre') });
         if (!dejaEnr) { await clic(pg, `${F} [data-rgm-photos-dabord]`); await pg.waitForTimeout(300); }
@@ -296,6 +304,7 @@ const ouvrir = async (pg, id) => {
           for (const [k, n] of NOMBRES.entries()) {
             const id = 9301 + k; await pg.evaluate(() => { window.__partages = []; });
             const FQ = await ouvrir(pg, id);
+            const dlQ = !tel && n === 20 ? pg.waitForEvent('download', { timeout: 260000 }).catch(() => null) : null;
             if (!FQ) { dit(false, `Q ${T} ${n} photo(s) : la feuille s’ouvre`, errs.slice(-2)); await pg.screenshot({ path: cap(`q-${n}-erreur`) }).catch(() => {}); continue; }
             const finQ = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? { etat: p.getAttribute('data-rgm-prep'), v: p.getAttribute('data-rgm-verifiees'), compte: (p.querySelector('.rgm-prep-compte') || {}).textContent, tuiles: p.querySelectorAll('[data-rgm-tuile]').length } : null; }, 240000, FQ);
             dit(finQ && finQ.etat === 'pret' && finQ.v === `${n}/${n}` && finQ.tuiles === n && finQ.compte === `${n}/${n} photo${n > 1 ? 's' : ''}`, `Q ${T} ${n} photo(s) : toutes réglées, marquées et VÉRIFIÉES (« ${n}/${n} photo${n > 1 ? 's' : ''} »)`, finQ);
@@ -304,21 +313,20 @@ const ouvrir = async (pg, id) => {
             await pg.waitForTimeout(700);
             await pg.screenshot({ path: cap(`q-${n}-photos`), fullPage: false });
             if (tel) {
-              await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(500);
-              const s1 = await pg.evaluate(() => JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'));
-              if (n > 10) {
-                const lib = await pg.evaluate((f) => (document.querySelector(`${f} [data-main-telecharger]`) || {}).textContent || '', FQ);
-                dit(!(s1[String(id)] && s1[String(id)].photosAt) && /11 à /.test(lib), `Q ${T} ${n} photos : un 1er partage de 10, « enregistrées » pas encore (bouton « … 11 à ${n} »)`, { lib, photosAt: s1[String(id)] && s1[String(id)].photosAt });
-                await pg.screenshot({ path: cap(`q-${n}-photos-lot2`) });
-                await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(500);
-              }
-              const parts = await pg.evaluate(() => window.__partages);
+              // (14 déc., « pas que de 1 à 10 ») TOUTES en UN partage : envoyées seules une fois la pose jouée, sinon un toucher.
+              let parts = await attendre(pg, () => ((window.__partages || []).length ? window.__partages : null), 3000);
+              const lib = await pg.evaluate((f) => (document.querySelector(`${f} [data-main-telecharger]`) || {}).textContent || '', FQ);
+              if (!parts || !parts.length) { await clic(pg, `${FQ} [data-main-telecharger]`); await pg.waitForTimeout(600); parts = await pg.evaluate(() => window.__partages); }
               const noms = parts.flatMap((p) => p.noms);
               const attendus = Array.from({ length: n }, (_, i) => `VRM-${131 + k}-${String(i + 1).padStart(2, '0')}.jpg`);
               const s2 = await attendre(pg, (i) => { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')[i]; return r && r.photosAt ? r : null; }, 5000, String(id));
-              dit(JSON.stringify(noms) === JSON.stringify(attendus) && parts.every((p) => p.noms.length <= 10) && parts.length === Math.ceil(n / 10) && !!s2, `Q ${T} ${n} photo(s) : ${Math.ceil(n / 10)} partage(s) de 10 au plus, TOUTES dans l’ordre (couverture en 1re), puis « enregistrées »`, { parts: parts.map((p) => p.noms.length), premier: noms[0], dernier: noms[noms.length - 1], ok: !!s2 });
+              const lots = await pg.$eval(FQ, (x) => / à 10\b/.test(x.innerText)).catch(() => true);
+              dit(JSON.stringify(noms) === JSON.stringify(attendus) && parts.length === 1 && !!s2 && !lots, `Q ${T} ${n} photo(s) : UN partage de TOUTES, dans l’ordre (couverture en 1re), puis « enregistrées » (jamais « 1 à 10 »)`, { parts: parts.map((p) => p.noms.length), premier: noms[0], dernier: noms[noms.length - 1], ok: !!s2, lib });
+              await pg.screenshot({ path: cap(`q-${n}-photos-galerie`) });
             } else if (n === 20) {
-              const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), clic(pg, `${FQ} [data-main-telecharger]`)]);
+              // L'ordinateur : le zip part SEUL une fois la pose jouée (`dlQ`, attendu dès l'ouverture), sinon au toucher.
+              let dl = await dlQ;
+              if (!dl) { [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 15000 }).catch(() => null), clic(pg, `${FQ} [data-main-telecharger]`)]); }
               const nom = dl ? dl.suggestedFilename() : '';
               dit(/^VRM-134-photos\.zip$/.test(nom), `Q ${T} 20 photos à l’ordinateur : UN zip`, nom);
             }
