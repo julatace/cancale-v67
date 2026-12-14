@@ -1,6 +1,7 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
 import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './de/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_langues13dec from './de/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './de/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './de/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './de/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
@@ -2804,6 +2805,7 @@ export default {
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
+  ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
 };

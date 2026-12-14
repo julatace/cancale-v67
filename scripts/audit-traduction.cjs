@@ -39,6 +39,10 @@ const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 // `*` = tout le fichier. Ajouter ici chaque écran migré (méthode : docs/passation/2026-11-11-traduction.md).
 // (20 nov.) BaissePrixVestiaire, FavorisEtapes, FavorisSansVente retirés : leurs gestes se font dans l'extension (audit-actions-app).
 const MIGRES = [
+  // (13 déc., constat 32 — mesuré en anglais à 390 px : Notifications, le compte relié, Sites affichés, Communauté restaient en
+  // français) Ces écrans passent ENTIÈREMENT par tr() ; une phrase qui y revient en dur rougit F1.
+  ['src/CompteRelie.jsx', ['*']], ['src/ChoixPlateformes.jsx', ['*']], ['src/communaute/Communaute.jsx', ['*']],
+  ['src/ecrans/Reglages.jsx', ['BilanMoisSetting', 'SemaineMailSetting', 'MailEssaiSetting', 'PushPrefsSetting', 'LigneFamilleNotif', 'PushSetting', 'NumerosSetting', 'NumeroEcritSetting']],
   ['src/Accueil.jsx', ['*']],
   ['src/ebay/Accompagnement.jsx', ['*']],   // (9 déc., ebay-accompagnement) assistant, aperçu acheteur, bulles d'aide
   ['src/atelier/Atelier.jsx', ['*']],   // (9 déc., atelier-vente) l'atelier de mise en vente

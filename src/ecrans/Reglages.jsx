@@ -48,7 +48,7 @@ import { ChampRecherche } from '../composants/ChampRecherche.jsx';
 import { EtatPanne } from '../composants/EtatPanne.jsx';
 import { L, PAS_SU } from '../libelles.js';
 import { useReglageConseils } from '../Conseils.jsx';
-import { PHRASES_ECRAN } from '../phrasesEcran.js';
+import { PHRASES_ECRAN, phraseEcranLangue } from '../phrasesEcran.js';
 import { APPARENCES, LIBELLES_APPARENCE, PHRASES_APPARENCE } from '../apparence.js';
 import { TAILLES_TEXTE, lireTailleTexte, ecrireTailleTexte, facteurTaille } from '../tailleTexte.js';   // (15 nov.) Taille du texte
 import { echelleTexte } from '../grandTexte.js';
@@ -1803,15 +1803,15 @@ function MailEssaiSetting() {
     try {
       const x = await fetch('/api/compte?mode=mail-essai', { method: 'POST', headers: { ...enTeteSession(), 'Content-Type': 'application/json' }, body: '{}' });
       const j = await x.json().catch(() => null);
-      if (j && j.ok) setEtat({ ok: 'envoye', texte: `Envoyé à ${j.a}. Regarde ta boîte de réception dans une minute.` });
-      else setEtat({ ok: j && j.issue === 'incertain' ? 'incertain' : 'refuse', texte: (j && j.message) || 'Rien n’est parti : le serveur n’a pas répondu. Réessaie dans un instant.' });
-    } catch (_) { setEtat({ ok: 'refuse', texte: 'Rien n’est parti : pas de réseau. Réessaie quand tu as du réseau.' }); }
+      if (j && j.ok) setEtat({ ok: 'envoye', texte: tr('l13.np.mailEnvoye', { a: j.a }) });
+      else setEtat({ ok: j && j.issue === 'incertain' ? 'incertain' : 'refuse', texte: (j && j.message) || tr('l13.np.mailSansReponse') });
+    } catch (_) { setEtat({ ok: 'refuse', texte: tr('l13.np.mailSansReseau') }); }
   };
   return (
     <div data-mail-essai={etat && etat !== 'envoi' ? etat.ok : etat === 'envoi' ? 'envoi' : 'pret'} style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
       <div className="vrm-np-ligne">
-        <span className="vrm-np-lib">Voir un e-mail de VRM<small>Arrive sur l’adresse de ton compte (3 par heure).</small></span>
-        <Bouton variante="secondaire" className="vrm-b-petit" disabled={etat === 'envoi'} onClick={envoyer}>{etat === 'envoi' ? 'Envoi…' : 'M’envoyer un e-mail d’essai'}</Bouton>
+        <span className="vrm-np-lib">{tr('l13.np.mailTitre')}<small>{tr('l13.np.mailSous')}</small></span>
+        <Bouton variante="secondaire" className="vrm-b-petit" disabled={etat === 'envoi'} onClick={envoyer}>{etat === 'envoi' ? tr('l13.np.envoi') : tr('l13.np.mailEssai')}</Bouton>
       </div>
       {etat && etat !== 'envoi' ? <div className="vrm-np-relance" role="status" style={{paddingTop:6}}>{etat.texte}</div> : null}
     </div>
@@ -1855,7 +1855,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
   // (5 nov.) Une seule écriture pour tous les réglages de la ligne (types,
   // heures calmes, regroupement) : la ligne LUE, modifiée, réécrite entière.
   // `quoi` : ce que la ligne nomme si l'écriture est refusée.
-  const ecrirePrefs = async (next, quoi = 'Le réglage') => {
+  const ecrirePrefs = async (next, quoi = tr('l13.np.leReglage')) => {
     if (busy || pasLu || !prefs) return; setBusy(true);
     const avant = prefs;
     setPrefs(next);
@@ -1874,7 +1874,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
     if (!ok) { setPrefs(avant); toast(tr('td.pasEnregistreReseau', { quoi })); }
     setBusy(false);
   };
-  const bascule = (c) => ecrirePrefs({ ...(prefs || {}), familles: { ...((prefs && prefs.familles) || {}), [c.id]: !actif(c) } }, `« ${c.titre} »`);
+  const bascule = (c) => ecrirePrefs({ ...(prefs || {}), familles: { ...((prefs && prefs.familles) || {}), [c.id]: !actif(c) } }, `« ${trFam('notifFam.titre.' + c.id, c.titre)} »`);
   const calme = reglageCalme(prefs || {});
   // (11 nov.) La ligne `calme` lue est gardée entière (jours calmes, congés) : un réglage n'efface pas l'autre.
   const poserCalme = (patch) => ecrirePrefs({ ...(prefs || {}), calme: { ...((prefs && prefs.calme) || {}), ...calme, ...patch } });
@@ -1896,15 +1896,15 @@ function PushPrefsSetting({ comptes, onMuets }) {
     <details style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px'}} onToggle={(e) => setOuvert(e.currentTarget.open)}>
       <summary style={{cursor:'pointer',listStyle:'none',display:'flex',alignItems:'center',gap:8,minHeight:'var(--d-h-ctrl)'}}>
         <div style={{flex:1,minWidth:0}}>
-          <div style={{fontSize:13,fontWeight:600,color:C.text}}>Ce que tu reçois sur ton téléphone</div>
+          <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('l13.np.recois')}</div>
           <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>
-            {enCours ? 'Chargement…'
+            {enCours ? tr('l13.np.chargement')
               : pasLu ? <span style={{display:'inline-block',fontSize:11,fontWeight:600,color:C.muted,background:C.bg,border:`1px solid ${C.border}`,borderRadius:999,padding:'2px 9px'}}>{REGLAGE_PAS_LU}</span>
-              : `${n} sur ${PUSH_FAMILLES.length} activée${n>1?'s':''}.`}
+              : tr('l13.np.nSur', { n, total: PUSH_FAMILLES.length })}
             {/* §7 (revue du 11 oct.) : déplié, le bloc dessous dit tout — le résumé se tait. */}
             {muets && muets.length > 0 && !ouvert && (
               <div style={{color:C.warn,fontWeight:600,marginTop:3}} data-resume-muets={muets.length}>
-                ⚠ {muets.length} compte{muets.length>1?'s':''} sans e-mail&nbsp;: ni {muets.length>1?'leurs':'ses'} ventes ni {muets.length>1?'leurs':'ses'} messages ne sonneront.
+                {tr('l13.np.muets', { n: muets.length })}
               </div>
             )}
           </div>
@@ -1961,41 +1961,41 @@ function PushPrefsSetting({ comptes, onMuets }) {
         d'envoyer (api/_lib/notif-textes.js) — pas un filtre d'affichage. */}
     <div data-np-reglages="" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
       <div className="vrm-np-ligne" data-np-calme={calme.actif?'on':'off'} style={{borderTop:0}}>
-        <span className="vrm-np-lib">Heures calmes<small>La nuit : double vente et urgences (avant 10 h). Récap au réveil.</small></span>
-        <Interrupteur on={calme.actif} onClick={()=>poserCalme({ actif: !calme.actif })} disabled={!prefs||busy} label={`Heures calmes : ${calme.actif?'activées':'désactivées'}`}/>
+        <span className="vrm-np-lib">{tr('l13.np.calme')}<small>{tr('l13.np.calmeSous')}</small></span>
+        <Interrupteur on={calme.actif} onClick={()=>poserCalme({ actif: !calme.actif })} disabled={!prefs||busy} label={tr('l13.np.calmeEtat', { etat: tr(calme.actif ? 'l13.np.activees' : 'l13.np.desactivees') })}/>
       </div>
       {calme.actif && (
         <div className="vrm-np-heures" data-np-heures={`${calme.debut}-${calme.fin}`}>
-          <label>De <input type="time" value={calme.debut} disabled={!prefs||busy} aria-label={tr('td.debutHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ debut: e.target.value }); }}/></label>
-          <label>à <input type="time" value={calme.fin} disabled={!prefs||busy} aria-label={tr('td.finHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ fin: e.target.value }); }}/></label>
+          <label>{tr('l13.np.de')} <input type="time" value={calme.debut} disabled={!prefs||busy} aria-label={tr('td.debutHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ debut: e.target.value }); }}/></label>
+          <label>{tr('l13.np.a')} <input type="time" value={calme.fin} disabled={!prefs||busy} aria-label={tr('td.finHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ fin: e.target.value }); }}/></label>
         </div>
       )}
       {calme.actif && (
         <div className="vrm-np-ligne" data-np-calme-dv={calme.sauf.includes('doublevente')?'on':'off'}>
-          <span className="vrm-np-lib">La double vente sonne quand même</span>
+          <span className="vrm-np-lib">{tr('l13.np.dvQuandMeme')}</span>
           <Interrupteur on={calme.sauf.includes('doublevente')} onClick={()=>poserCalme({ sauf: calme.sauf.includes('doublevente') ? calme.sauf.filter((x)=>x!=='doublevente') : [...calme.sauf, 'doublevente'] })} disabled={!prefs||busy} label={tr('td.doubleVenteSonnePendant')}/>
         </div>
       )}
       {/* (11 nov., lot `notifs-groupees`) Les JOURS calmes (api/_lib/notif-textes.js, `jourCalme`) :
           seul l'urgent sonne ; le reste part groupé au premier matin non calme. */}
       <div className="vrm-np-ligne" data-np-weekend={weekend?'on':'off'}>
-        <span className="vrm-np-lib">Week-end calme<small>Samedi et dimanche : seul l’urgent sonne.</small></span>
-        <Interrupteur on={weekend} onClick={()=>poserCalme({ jours: weekend ? jc.jours.filter((x)=>x!=='sam'&&x!=='dim') : [...new Set([...jc.jours,'sam','dim'])] })} disabled={!prefs||busy} label={`Week-end calme : ${weekend?'activé':'désactivé'}`}/>
+        <span className="vrm-np-lib">{tr('l13.np.weekend')}<small>{tr('l13.np.weekendSous')}</small></span>
+        <Interrupteur on={weekend} onClick={()=>poserCalme({ jours: weekend ? jc.jours.filter((x)=>x!=='sam'&&x!=='dim') : [...new Set([...jc.jours,'sam','dim'])] })} disabled={!prefs||busy} label={tr('l13.np.weekendEtat', { etat: tr(weekend ? 'l13.np.active' : 'l13.np.desactive') })}/>
       </div>
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-jours={jc.jours.join(',') || 'aucun'} data-np-jour-calme={aujourdhuiCalme?'oui':'non'}>
-        <span className="vrm-np-lib">Jours calmes<small>{aujourdhuiCalme ? 'Aujourd’hui est calme : le reste arrivera groupé.' : 'Seul l’urgent sonne. Le reste arrive groupé ensuite.'}</small></span>
+        <span className="vrm-np-lib">{tr('l13.np.jours')}<small>{aujourdhuiCalme ? tr('l13.np.aujourdhuiCalme') : tr('l13.np.seulUrgent')}</small></span>
         <div className="vrm-np-jours" role="group" aria-label={tr('td.joursCalmes')}>
           {JOURS_SEMAINE.map((j)=>(
-            <button key={j.id} type="button" className="vrm-np-jour" aria-pressed={jc.jours.includes(j.id)} aria-label={j.nom} title={j.nom} data-np-jour={j.id} disabled={!prefs||busy} onClick={()=>basculerJour(j.id)}>{j.court}</button>
+            <button key={j.id} type="button" className="vrm-np-jour" aria-pressed={jc.jours.includes(j.id)} aria-label={tr('l13.np.j.' + j.id)} title={tr('l13.np.j.' + j.id)} data-np-jour={j.id} disabled={!prefs||busy} onClick={()=>basculerJour(j.id)}>{tr('l13.np.jc.' + j.id)}</button>
           ))}
         </div>
       </div>
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-conges={jc.conges ? `${jc.conges.du}_${jc.conges.au}` : 'aucun'}>
-        <span className="vrm-np-lib">Congés<small>Du … au … inclus : seul l’urgent sonne.</small></span>
+        <span className="vrm-np-lib">{tr('l13.np.conges')}<small>{tr('l13.np.congesSous')}</small></span>
         <div className="vrm-np-heures">
-          <label>Du <input type="date" value={congesBrut.du || ''} disabled={!prefs||busy} aria-label={tr('td.debutConges')} data-np-conges-du="" onChange={(e)=>poserConges({ du: e.target.value || '' })}/></label>
-          <label>au <input type="date" value={congesBrut.au || ''} min={congesBrut.du || undefined} disabled={!prefs||busy} aria-label={tr('td.finConges')} data-np-conges-au="" onChange={(e)=>poserConges({ au: e.target.value || '' })}/></label>
-          {(congesBrut.du || congesBrut.au) ? <Bouton variante="secondaire" data-np-conges-effacer="" disabled={!prefs||busy} onClick={()=>poserCalme({ conges: null })}>Effacer</Bouton> : null}
+          <label>{tr('l13.np.du')} <input type="date" value={congesBrut.du || ''} disabled={!prefs||busy} aria-label={tr('td.debutConges')} data-np-conges-du="" onChange={(e)=>poserConges({ du: e.target.value || '' })}/></label>
+          <label>{tr('l13.np.au')} <input type="date" value={congesBrut.au || ''} min={congesBrut.du || undefined} disabled={!prefs||busy} aria-label={tr('td.finConges')} data-np-conges-au="" onChange={(e)=>poserConges({ au: e.target.value || '' })}/></label>
+          {(congesBrut.du || congesBrut.au) ? <Bouton variante="secondaire" data-np-conges-effacer="" disabled={!prefs||busy} onClick={()=>poserCalme({ conges: null })}>{tr('l13.np.effacer')}</Bouton> : null}
         </div>
       </div>
       {/* (11 nov., décision C8 — Julien : « tranche ») L'heure du résumé du soir : le défaut
@@ -2014,14 +2014,14 @@ function PushPrefsSetting({ comptes, onMuets }) {
             options={[{ v: '', l: tr('reglages.push.soirAuto'), titre: tr('reglages.push.soirAutoTitre'), data: { 'data-np-soir-opt': '' } }, ...HEURES_SOIR.map((h)=>({ v: String(h), l: `${h} h`, data: { 'data-np-soir-opt': String(h) } })), { v: 'off', l: tr('reglages.push.soirEteint'), data: { 'data-np-soir-opt': 'off' } }]}/>
         </div>
       </div>
-      {soirCalme ? <div className="vrm-np-relance" data-np-soir-calme="">Pendant tes heures calmes : il ne sonnera pas.</div> : null}
+      {soirCalme ? <div className="vrm-np-relance" data-np-soir-calme="">{tr('l13.np.soirCalme')}</div> : null}
       {/* (11 nov., lot avis-negatif) Le seuil d'un « avis négatif » : 1★ à 4★, défaut 3★ (src/avisNegatif.js).
           Rangé dans `push_prefs.avisSeuil` ; le serveur le lit avant de décider (api/_lib/avis-negatif.js). */}
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-avis-seuil={String(reglageSeuilAvis(prefs || {}))}>
-        <span className="vrm-np-lib">Avis négatif<small>Prévenu quand un avis Vinted arrive à ce nombre d’étoiles ou moins.</small></span>
+        <span className="vrm-np-lib">{tr('l13.np.avis')}<small>{tr('l13.np.avisSous')}</small></span>
         <div className="vrm-np-choix" data-np-avis-choix="">
           <Segmente forme="pilules" label={tr('td.seuilAvisNegatif')} plein value={String(reglageSeuilAvis(prefs || {}))} disabled={!prefs||busy}
-            onChange={(x)=>{ const v = Number(x); const suite = { ...(prefs || {}) }; if (v === SEUIL_AVIS_DEFAUT) delete suite.avisSeuil; else suite.avisSeuil = v; ecrirePrefs(suite, 'Le seuil des avis'); }}
+            onChange={(x)=>{ const v = Number(x); const suite = { ...(prefs || {}) }; if (v === SEUIL_AVIS_DEFAUT) delete suite.avisSeuil; else suite.avisSeuil = v; ecrirePrefs(suite, tr('l13.np.seuilAvis')); }}
             options={SEUILS_AVIS.map((n)=>({ v: String(n), l: `${n}★`, data: { 'data-np-avis-opt': String(n) } }))}/>
         </div>
       </div>
@@ -2035,13 +2035,13 @@ function PushPrefsSetting({ comptes, onMuets }) {
       {/* (11 nov., lot `notifs-groupees`) La fenêtre du résumé (api/_lib/notif-groupe.js) :
           la première sonne, les suivantes partent ensemble. L'urgent passe tout de suite. */}
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-regrouper={regroupe?'on':'off'} data-np-fenetre={fenetre}>
-        <span className="vrm-np-lib">Regrouper<small>{regroupe ? `Une notification, puis un résumé toutes les ${fenetre >= 60 ? 'heures' : `${fenetre} min`}. L’urgent sonne tout de suite.` : 'Chaque notification sonne seule.'}</small></span>
+        <span className="vrm-np-lib">{tr('l13.np.regrouper')}<small>{regroupe ? (fenetre >= 60 ? tr('l13.np.regroupeHeure') : tr('l13.np.regroupeMin', { min: fenetre })) : tr('l13.np.seule')}</small></span>
         <Segmente forme="pilules" label={tr('lotachat.regrouper')} plein value={regroupe ? String(fenetre || FENETRES_GROUPE[0]) : 'non'} disabled={!prefs||busy}
-          onChange={(v)=>ecrirePrefs(v==='non' ? { ...(prefs || {}), regrouper: false } : { ...(prefs || {}), regrouper: true, groupe: { ...((prefs && prefs.groupe) || {}), fenetre: Number(v) } }, 'Le regroupement')}
-          options={[{ v: 'non', l: 'Non' }, ...FENETRES_GROUPE.map((f) => ({ v: String(f), l: f >= 60 ? '1 h' : `${f} min` }))].map((o) => ({ ...o, data: { 'data-np-fenetre-choix': o.v } }))}/>
+          onChange={(v)=>ecrirePrefs(v==='non' ? { ...(prefs || {}), regrouper: false } : { ...(prefs || {}), regrouper: true, groupe: { ...((prefs && prefs.groupe) || {}), fenetre: Number(v) } }, tr('l13.np.leRegroupement'))}
+          options={[{ v: 'non', l: tr('l13.np.non') }, ...FENETRES_GROUPE.map((f) => ({ v: String(f), l: f >= 60 ? '1 h' : `${f} min` }))].map((o) => ({ ...o, data: { 'data-np-fenetre-choix': o.v } }))}/>
       </div>
       <div className="vrm-np-ligne">
-        <Bouton variante="secondaire" data-np-voir-centre="" onClick={()=>{ try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} }}>Voir les notifications envoyées</Bouton>
+        <Bouton variante="secondaire" data-np-voir-centre="" onClick={()=>{ try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} }}>{tr('l13.np.voirEnvoyees')}</Bouton>
       </div>
     </div>
     </>
@@ -2055,18 +2055,18 @@ function PushPrefsSetting({ comptes, onMuets }) {
 // que ces groupes ne connaissent pas (ajoutée plus tard) va dans « Autres » :
 // jamais cachée.
 const GROUPES_NOTIF = [
-  { id: 'argent', titre: 'Ventes, argent et rappels', ids: ['ventes', 'doublevente', 'rappels'] },
-  { id: 'colis', titre: 'Colis', ids: ['poster', 'arrives', 'colisdanger', 'envois'] },
-  { id: 'echanges', titre: 'Échanges avec les acheteurs', ids: ['offres', 'messages'] },
+  { id: 'argent', titre: 'Ventes, argent et rappels', titreCle: 'l13.np.g.argent', ids: ['ventes', 'doublevente', 'rappels'] },
+  { id: 'colis', titre: 'Colis', titreCle: 'l13.np.g.colis', ids: ['poster', 'arrives', 'colisdanger', 'envois'] },
+  { id: 'echanges', titre: 'Échanges avec les acheteurs', titreCle: 'l13.np.g.echanges', ids: ['offres', 'messages'] },
   { id: 'comptes', titre: 'Comptes, pannes et avis', titreCle: 'notifFam.groupe.comptes', ids: ['pannes', 'comptes', 'avis'] },   // (7 déc.) + « Pannes et arrêts »
-  { id: 'achats', titre: 'Achats', ids: ['alertesebay'] },
-  { id: 'communaute', titre: 'Communauté', ids: ['communaute'] },
+  { id: 'achats', titre: 'Achats', titreCle: 'l13.np.g.achats', ids: ['alertesebay'] },
+  { id: 'communaute', titre: 'Communauté', titreCle: 'l13.np.g.communaute', ids: ['communaute'] },
 ];
 function groupesFamillesNotif(familles) {
   const vus = new Set();
   const out = GROUPES_NOTIF.map(g => { const f = g.ids.map(id => familles.find(x => x.id === id)).filter(Boolean); f.forEach(x => vus.add(x.id)); return { ...g, familles: f }; }).filter(g => g.familles.length);
   const reste = familles.filter(x => !vus.has(x.id));
-  if (reste.length) out.push({ id: 'autres', titre: 'Autres', familles: reste });
+  if (reste.length) out.push({ id: 'autres', titre: 'Autres', titreCle: 'l13.np.g.autres', familles: reste });
   return out;
 }
 // (7 déc., lot notifs-serveur) Le nom et la phrase d'une famille dans la langue choisie (src/i18n/langues/{langue}/notifFamilles.js) ;
@@ -2080,10 +2080,10 @@ function LigneFamilleNotif({ c, on, disabled, onBascule }) {
   // Le rappel URSSAF n'existe que pour un micro-entrepreneur (le serveur le même :
   // api/_lib/rappel-urssaf.js) — la ligne le dit, selon SON statut.
   const noteRappels = c.id !== 'rappels' || pf.etat === 'encours' ? null
-    : pf.urssaf ? `Dont ta déclaration URSSAF, ${pf.rythme === 'mensuel' ? 'chaque mois' : pf.rythme === 'trimestriel' ? 'chaque trimestre' : 'à ton rythme'}.`
-    : pf.etat === 'particulier' ? 'Aucun rappel URSSAF : tu vends en particulier.'
-    : pf.etat === 'societe' || pf.etat === 'marge' ? 'Aucun rappel URSSAF : ta société ne déclare pas en micro-entreprise.'
-    : 'Aucun rappel URSSAF tant que ton statut n’est pas choisi.';
+    : pf.urssaf ? tr(pf.rythme === 'mensuel' ? 'l13.np.urssafMois' : pf.rythme === 'trimestriel' ? 'l13.np.urssafTrim' : 'l13.np.urssafRythme')
+    : pf.etat === 'particulier' ? tr('l13.np.urssafParticulier')
+    : pf.etat === 'societe' || pf.etat === 'marge' ? tr('l13.np.urssafSociete')
+    : tr('l13.np.urssafStatut');
   const [vue, setVue] = useState(false);
   const idAp = React.useId();
   return (
@@ -2095,23 +2095,23 @@ function LigneFamilleNotif({ c, on, disabled, onBascule }) {
           {ap ? <span className="vrm-notif-famille-quoi">{quoiFam}</span> : null}
           {noteRappels ? <span className="vrm-notif-famille-quoi" data-rappels-urssaf={pf.urssaf ? 'oui' : 'non'}>{noteRappels}</span> : null}
         </span>
-        <Interrupteur on={on} onClick={onBascule} disabled={disabled} label={`${titreFam} : ${on?'activé':'désactivé'}`}/>
+        <Interrupteur on={on} onClick={onBascule} disabled={disabled} label={tr('l13.np.famEtat', { nom: titreFam, etat: tr(on ? 'l13.np.active' : 'l13.np.desactive') })}/>
       </div>
       {ap && ap.exemples.length ? <>
         <button type="button" className="vrm-notif-apercu-bouton" aria-expanded={vue} aria-controls={idAp} data-apercu-ouvrir={c.id} onClick={()=>setVue(v=>!v)}>
-          {vue ? 'Masquer l’aperçu' : `Aperçu · ${ap.exemples.length} notification${ap.exemples.length>1?'s':''}`}
+          {vue ? tr('l13.np.masquerApercu') : tr('l13.np.apercuN', { n: ap.exemples.length })}
         </button>
         {vue ? <div className="vrm-notif-apercu" id={idAp} data-apercu-famille={c.id} data-apercu-coupee={on?undefined:'1'}>
-          {!on ? <p className="vrm-notif-apercu-coupee">Coupée : rien de cette famille ne sonne.</p> : null}
+          {!on ? <p className="vrm-notif-apercu-coupee">{tr('l13.np.coupee')}</p> : null}
           {ap.exemples.map((e, i) => { const v = embellirNotif(e); return (
             <div key={i} className="vrm-notif-bulle" data-apercu-notif={i} data-apercu-exemple={e.exemple?'1':undefined}>
-              <div className="vrm-notif-bulle-tete"><img src="/vrm-icon-v5-192.png" alt="" width="18" height="18"/><span>VRM</span><span className="vrm-notif-bulle-quand">maintenant</span></div>
+              <div className="vrm-notif-bulle-tete"><img src="/vrm-icon-v5-192.png" alt="" width="18" height="18"/><span>VRM</span><span className="vrm-notif-bulle-quand">{tr('l13.np.maintenant')}</span></div>
               <b className="vrm-notif-bulle-titre">{v.title}</b>
               <span className="vrm-notif-bulle-corps">{v.body}</span>
-              <span className="vrm-notif-bulle-mene" data-apercu-mene="">Toucher ouvre : {e.mene}</span>
+              <span className="vrm-notif-bulle-mene" data-apercu-mene="">{tr('l13.np.toucherOuvre', { ou: e.mene })}</span>
             </div>
           ); })}
-          <p className="vrm-notif-apercu-note">Exemples inventés ; les vraies portent ton article, ton compte et ton code.</p>
+          <p className="vrm-notif-apercu-note">{tr('l13.np.exemplesInventes')}</p>
         </div> : null}
       </> : null}
     </div>
@@ -3134,7 +3134,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         <h2 className="vrm-set-h1 vrm-set-sous-h vrm-pm-cat-titre ux-pm-titre" data-ux-pm-titre="">{titreCat(catOuverte.id)}</h2></>
       ) : (<>
         {/* (14 nov., refonte visible — AJOUT 3.8) Le titre et son « ? ». Puis la RECHERCHE, en haut, comme les Réglages d'iOS. */}
-        <div className="vrm-set-tete"><h2 className="vrm-set-h1" style={{color:C.text}} aria-hidden="true" data-titre-visuel="">{tr('ecran.settings')}</h2>{PHRASES_ECRAN.settings ? <span className="vrm-pf-set-aide" data-phrase-ecran="settings" title={PHRASES_ECRAN.settings}><AideEcran cle="settings"/></span> : null}<StatutSauvegardeReglages/></div>
+        <div className="vrm-set-tete"><h2 className="vrm-set-h1" style={{color:C.text}} aria-hidden="true" data-titre-visuel="">{tr('ecran.settings')}</h2>{PHRASES_ECRAN.settings ? <span className="vrm-pf-set-aide" data-phrase-ecran="settings" title={phraseEcranLangue('settings', null, langueCourante(), tr)}><AideEcran cle="settings"/></span> : null}<StatutSauvegardeReglages/></div>
         <ChampRecherche valeur={rechercheReglage} onChange={setRechercheReglage} placeholder={designV2 ? tr('v2.pm.chercher') : tr('parametres.recherche.placeholder')} label={tr('reglages.recherche.label')} micro voix="brut" className="vrm-set-recherche" data-recherche-reglages=""/>
         <ReglagesPasLus/>
       </>)}
@@ -4766,11 +4766,11 @@ function VerifCoupeesSetting() {
   const rallumer = (code) => { const r = rallumerAlerte(brut, code); save(CLE_VERIF_COUPEES, r); setBrut(r); toast(code ? tr('td.alerteRallumee') : tr('td.alertesRallumees')); };
   return (
     <div data-verif-coupees={codes.length} style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
-      <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>Alertes coupées avant de publier</div>
+      <div style={{ fontSize: 13, fontWeight: 600, color: C.text }}>{tr('l13.nu.alertesCoupees')}</div>
       {codes.map((c) => (
         <div key={c} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 }}>
           <span style={{ fontSize: 13, color: C.muted }}>{NOMS_ALERTES[c]}</span>
-          <button type="button" className="vrm-lien-action" data-verif-rallumer={c} onClick={() => rallumer(c)} style={{ minHeight: 44 }}>Rallumer</button>
+          <button type="button" className="vrm-lien-action" data-verif-rallumer={c} onClick={() => rallumer(c)} style={{ minHeight: 44 }}>{tr('l13.nu.rallumer')}</button>
         </div>
       ))}
     </div>
@@ -4818,7 +4818,7 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
   const lectureEssai = essai.trim() ? (() => {
     const d = r.ou.includes('description') ? lireNumeroTexte(essai, 'description') : null;
     const t = r.ou.includes('titre') && !essai.includes('\n') ? lireNumeroTexte(essai, 'titre') : null;
-    return d && d.etat !== 'rien' ? { ...d, ou: 'à la fin' } : t && t.etat !== 'rien' ? { ...t, ou: 'dans le titre' } : (d || t || { etat: 'rien', raison: 'aucun N° écrit' });
+    return d && d.etat !== 'rien' ? { ...d, ou: tr('l13.nu.ouFin') } : t && t.etat !== 'rien' ? { ...t, ou: tr('l13.nu.ouDansTitre') } : (d || t || { etat: 'rien', raison: 'aucun N° écrit' });
   })() : null;
   // Vinted : l'aperçu publié par l'écran Annonces (mis à jour en direct).
   const [, maj] = React.useReducer((x) => x + 1, 0);
@@ -4863,16 +4863,16 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
     if (!stop) setAutres(out);
   })(); return () => { stop = true; }; }, []);
   const sites = [
-    ['vinted', 'Vinted', vinted, [['description', 'la fin de la description'], ['titre', 'le titre']]],
-    ['leboncoin', 'Leboncoin', autres === undefined ? undefined : autres.leboncoin, [['ref', 'la référence pro'], ['description', 'la fin de la description'], ['titre', 'le titre']]],
-    ['vestiaire', 'Vestiaire Collective', autres === undefined ? undefined : autres.vestiaire, [['titre', 'le titre']]],
-    ['ebay', 'eBay', autres === undefined ? undefined : autres.ebay, [['ref', 'le SKU'], ['titre', 'le titre']]],
+    ['vinted', 'Vinted', vinted, [['description', tr('l13.nu.lieu.finDesc')], ['titre', tr('l13.nu.lieu.titre')]]],
+    ['leboncoin', 'Leboncoin', autres === undefined ? undefined : autres.leboncoin, [['ref', tr('l13.nu.lieu.refPro')], ['description', tr('l13.nu.lieu.finDesc')], ['titre', tr('l13.nu.lieu.titre')]]],
+    ['vestiaire', 'Vestiaire Collective', autres === undefined ? undefined : autres.vestiaire, [['titre', tr('l13.nu.lieu.titre')]]],
+    ['ebay', 'eBay', autres === undefined ? undefined : autres.ebay, [['ref', tr('l13.nu.lieu.sku')], ['titre', tr('l13.nu.lieu.titre')]]],
   ].map(([cle, nom, a, ou]) => {
     // (9 nov.) Ce que VRM lit sur ce site, selon les endroits cochés.
     const lus = ou.filter(([k]) => r.ou.includes(k)).map(([, t]) => t);
-    return [cle, nom, a, lus.length ? lus.join(', ') : 'rien ici (aucun endroit coché ne s’applique à ce site)'];
+    return [cle, nom, a, lus.length ? lus.join(', ') : tr('l13.nu.rienIci')];
   });
-  const nomsDe = (a, etat) => (a ? a.lignes.filter((l) => l.etat === etat).map((l) => l.titre || 'Annonce') : []);
+  const nomsDe = (a, etat) => (a ? a.lignes.filter((l) => l.etat === etat).map((l) => l.titre || tr('l13.nu.annonce')) : []);
   const liste = (noms) => noms.slice(0, 3).join(' · ') + (noms.length > 3 ? '…' : '');
   const ligneSite = ([cle, nom, a, ou]) => {
     const z = resumeApercu(a);
@@ -4882,24 +4882,24 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
         style={{padding:'10px 0',borderTop:`1px solid ${C.border}`}}>
         <div style={{display:'flex',alignItems:'baseline',gap:8,flexWrap:'wrap'}}>
           <b style={{fontSize:13,color:C.text}}>{nom}</b>
-          <span style={{fontSize:12,color:C.muted}}>VRM lit {ou}</span>
+          <span style={{fontSize:12,color:C.muted}}>{tr('l13.nu.vrmLit', { ou })}</span>
         </div>
-        {a === undefined && <div role="status" style={{fontSize:13,color:C.muted,marginTop:4}}>Lecture…</div>}
+        {a === undefined && <div role="status" style={{fontSize:13,color:C.muted,marginTop:4}}>{tr('l13.nu.lecture')}</div>}
         {a === null && (cle === 'vinted'
-          ? <div data-numero-ecrit-passu="vinted" style={{fontSize:13,color:C.muted,marginTop:4,lineHeight:1.5}}>Pas encore lu : ouvre tes annonces une fois, VRM les lira. {onAnnonces && <button type="button" className="vrm-lien-action" data-numero-ecrit-ouvrir-annonces="" onClick={onAnnonces} style={{display:'flex',alignItems:'center',minHeight:44,margin:0,padding:0,border:0,background:'transparent',font:'inherit',fontWeight:600,cursor:'pointer'}}>Ouvrir mes annonces</button>}</div>
-          : <div data-numero-ecrit-passu={cle} style={{fontSize:13,color:C.muted,marginTop:4}}>— tes annonces n’ont pas pu être lues.</div>)}
-        {z && z.total === 0 && <div style={{fontSize:13,color:C.muted,marginTop:4}}>Aucune annonce en ligne lue.</div>}
+          ? <div data-numero-ecrit-passu="vinted" style={{fontSize:13,color:C.muted,marginTop:4,lineHeight:1.5}}>{tr('l13.nu.pasEncoreLu')} {onAnnonces && <button type="button" className="vrm-lien-action" data-numero-ecrit-ouvrir-annonces="" onClick={onAnnonces} style={{display:'flex',alignItems:'center',minHeight:44,margin:0,padding:0,border:0,background:'transparent',font:'inherit',fontWeight:600,cursor:'pointer'}}>{tr('l13.nu.ouvrirAnnonces')}</button>}</div>
+          : <div data-numero-ecrit-passu={cle} style={{fontSize:13,color:C.muted,marginTop:4}}>{tr('l13.nu.pasLues')}</div>)}
+        {z && z.total === 0 && <div style={{fontSize:13,color:C.muted,marginTop:4}}>{tr('l13.nu.aucuneLue')}</div>}
         {z && z.total > 0 && (
           <div style={{fontSize:13,color:C.text,marginTop:4,lineHeight:1.6,fontVariantNumeric:'tabular-nums'}}>
-            <span data-ne-n="lus"><b>{z.lus}</b> N° lu{z.lus>1?'s':''}</span>{' · '}
-            <span data-ne-n="rien"><b>{z.rien}</b> sans N° écrit</span>
-            {z.ambigus > 0 && <>{' · '}<span data-ne-n="ambigus" style={{color:C.warn}}><b>{z.ambigus}</b> ambigu{z.ambigus>1?'s':''}</span></>}
-            {z.contredits > 0 && <>{' · '}<span data-ne-n="contredits" style={{color:C.warn}}><b>{z.contredits}</b> à vérifier</span></>}
-            {z.autres > 0 && <>{' · '}<span data-ne-n="autres"><b>{z.autres}</b> pas pris</span></>}
-            <span style={{color:C.muted}}> sur {z.total}</span>
-            {a.doublons.length > 0 && <div data-numero-ecrit-doublons={a.doublons.length} style={{color:C.doublon,fontWeight:600}}>{a.doublons.map((d) => `N°${d.cle}`).join(', ')} : sur deux annonces en ligne.</div>}
-            {amb.length > 0 && <div style={{fontSize:12,color:C.muted}}>Deux numéros : {liste(amb)}</div>}
-            {con.length > 0 && <div style={{fontSize:12,color:C.muted}}>N° écrit ≠ N° de VRM : {liste(con)}</div>}
+            <span data-ne-n="lus"><b>{z.lus}</b> {tr('l13.nu.nLus', { n: z.lus })}</span>{' · '}
+            <span data-ne-n="rien"><b>{z.rien}</b> {tr('l13.nu.sansEcrit')}</span>
+            {z.ambigus > 0 && <>{' · '}<span data-ne-n="ambigus" style={{color:C.warn}}><b>{z.ambigus}</b> {tr('l13.nu.ambigus', { n: z.ambigus })}</span></>}
+            {z.contredits > 0 && <>{' · '}<span data-ne-n="contredits" style={{color:C.warn}}><b>{z.contredits}</b> {tr('l13.nu.aVerifier')}</span></>}
+            {z.autres > 0 && <>{' · '}<span data-ne-n="autres"><b>{z.autres}</b> {tr('l13.nu.pasPris')}</span></>}
+            <span style={{color:C.muted}}> {tr('l13.nu.sur', { n: z.total })}</span>
+            {a.doublons.length > 0 && <div data-numero-ecrit-doublons={a.doublons.length} style={{color:C.doublon,fontWeight:600}}>{tr('l13.nu.doublons', { nums: a.doublons.map((d) => `N°${d.cle}`).join(', ') })}</div>}
+            {amb.length > 0 && <div style={{fontSize:12,color:C.muted}}>{tr('l13.nu.deuxNumeros', { liste: liste(amb) })}</div>}
+            {con.length > 0 && <div style={{fontSize:12,color:C.muted}}>{tr('l13.nu.ecritDiff', { liste: liste(con) })}</div>}
           </div>
         )}
       </div>
@@ -4926,13 +4926,13 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
         ))}
       </div>
       {r.actif && <fieldset data-numero-ou={r.ou.join(',')} style={{border:'none',margin:'12px 0 0',padding:0}}>
-        <legend style={{fontSize:13,fontWeight:700,color:C.text,padding:0,marginBottom:4}}>Où est ton numéro ?</legend>
+        <legend style={{fontSize:13,fontWeight:700,color:C.text,padding:0,marginBottom:4}}>{tr('l13.nu.ouEst')}</legend>
         {OU_NUMERO.map((k) => (
           <label key={k} data-numero-ou-case={k} style={{display:'flex',alignItems:'center',gap:10,minHeight:44,cursor:'pointer',borderTop:`1px solid ${C.border}`}}>
             <input type="checkbox" checked={r.ou.includes(k)} onChange={() => cocher(k)} style={{width:20,height:20,accentColor:C.accent,flexShrink:0}}/>
             <span style={{flex:1,minWidth:0}}>
-              <span style={{display:'block',fontSize:15,color:C.text}}>{NOM_OU[k]}</span>
-              <span style={{display:'block',fontSize:12,color:C.muted,lineHeight:1.45}}>{k === 'description' ? '« N° 123 » sur la dernière ligne. Vinted, Leboncoin.' : k === 'titre' ? 'Une seule fois, n’importe où dans le titre. Vinted, Leboncoin, Vestiaire, eBay.' : 'eBay : le SKU · Leboncoin pro : la référence.'}</span>
+              <span style={{display:'block',fontSize:15,color:C.text}}>{tr('l13.nu.ou.' + k)}</span>
+              <span style={{display:'block',fontSize:12,color:C.muted,lineHeight:1.45}}>{tr('l13.nu.ouSous.' + k)}</span>
             </span>
           </label>
         ))}
@@ -4940,19 +4940,19 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
       <div className="vrm-numeros-replis">
         <PourquoiNatif libelle={tr('nd.demo')} attrs={{ 'data-numeros-demo': '' }}>
           <div data-numero-ecrit-exemple="" style={{marginTop:12,padding:'12px 14px',borderRadius:12,background:C.bg,border:`1px solid ${C.border}`,fontSize:13,color:C.text,lineHeight:1.55}}>
-            <div style={{fontWeight:700}}>Termine ta description par :</div>
+            <div style={{fontWeight:700}}>{tr('l13.nu.terminePar')}</div>
             <div style={{fontFamily:'ui-monospace, SFMono-Regular, Menlo, monospace',fontSize:15,marginTop:6}}>N° 123</div>
-            <div style={{color:C.muted,marginTop:6}}>Ou une seule fois dans le titre. <Pourquoi label={tr('td.formesAcceptees')}>« N° 123 », « N°123 », « No 123 », « Réf 123 », « Ref. 123 », « #202024 », ou avec ta lettre : « N° B125 ». Un nombre seul (« 42 ») n’est jamais lu : c’est peut-être une taille. Deux numéros différents dans la même annonce : VRM ne choisit pas.</Pourquoi></div>
+            <div style={{color:C.muted,marginTop:6}}>{tr('l13.nu.ouTitre')} <Pourquoi label={tr('td.formesAcceptees')}>{tr('l13.nu.formes')}</Pourquoi></div>
           </div>
           <div data-numero-essai={lectureEssai ? lectureEssai.etat : 'vide'} style={{marginTop:12}}>
-            <label htmlFor="vrm-numero-essai" style={{display:'block',fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>Essaie : colle une description</label>
+            <label htmlFor="vrm-numero-essai" style={{display:'block',fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>{tr('l13.nu.essaie')}</label>
             <textarea id="vrm-numero-essai" value={essai} onChange={(e) => setEssai(e.target.value)} rows={3} placeholder={exemples.essaiNumero}
               style={{width:'100%',boxSizing:'border-box',fontSize:15,lineHeight:1.4,padding:'8px 10px',borderRadius:10,border:`1px solid ${C.border}`,background:C.bg,color:C.text,resize:'vertical',fontFamily:'inherit'}}/>
             {lectureEssai && <div role="status" data-numero-essai-cle={lectureEssai.etat === 'lu' ? lectureEssai.cle : ''} style={{fontSize:13,marginTop:6,lineHeight:1.5,color:lectureEssai.etat === 'lu' ? C.text : C.muted}}>
-              {lectureEssai.etat === 'lu' ? <>VRM lit <b>N°{lectureEssai.cle}</b> ({lectureEssai.ou}, « {lectureEssai.brut} »).</>
-                : lectureEssai.etat === 'ambigu' ? <>Deux numéros ({lectureEssai.cles.join(' et ')}) : VRM ne choisit pas. Garde-en un seul.</>
-                : lectureEssai.ailleurs ? <>Un N° est écrit, mais pas à la fin : mets « N° {lectureEssai.ailleurs} » sur la dernière ligne.</>
-                : <>Aucun numéro lu. Un nombre seul (« 42 ») n’est jamais pris : écris « N° 125 ».</>}
+              {lectureEssai.etat === 'lu' ? tr('l13.nu.essaiLu', { cle: lectureEssai.cle, ou: lectureEssai.ou, brut: lectureEssai.brut })
+                : lectureEssai.etat === 'ambigu' ? tr('l13.nu.essaiAmbigu', { cles: lectureEssai.cles.join(' ' + tr('l13.nu.et') + ' ') })
+                : lectureEssai.ailleurs ? tr('l13.nu.essaiAilleurs', { n: lectureEssai.ailleurs })
+                : tr('l13.nu.essaiRien')}
             </div>}
           </div>
         </PourquoiNatif>
@@ -4961,15 +4961,15 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
           <p data-numeros-regle="jamais" style={{margin:'8px 0 0',lineHeight:1.5}}>{tr('nd.regle.jamais')}</p>
           <p data-numeros-regle="doublon" style={{margin:'6px 0 0',lineHeight:1.5}}>{tr('nd.regle.doublon')}</p>
           <GuideReglage titre={tr('td.t.numeroterDansTesAnnonces')} etapes={[
-            ['Écris le numéro là où tu ranges l’article', 'Sur le carton, l’étagère ou le bac, comme d’habitude.'],
-            ['Écris-le à la fin de la description', '« N° 123 » sur la dernière ligne (ou SKU eBay, référence Leboncoin pro).'],
-            ['Ouvre tes annonces dans VRM', `Il lit le numéro et le range avec ${motsVendeur().le}. Si un numéro ne colle pas, il te demande.`],
+            [tr('l13.nu.g1t'), tr('l13.nu.g1d')],
+            [tr('l13.nu.g2t'), tr('l13.nu.g2d')],
+            [tr('l13.nu.g3t'), tr('l13.nu.g3d')],
           ]}/>
           <div data-numero-ecrit-apercu="" style={{marginTop:12}}>
-            <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:2}}>Ce que VRM lit dans tes annonces</div>
-            <div style={{fontSize:12,color:C.muted,marginBottom:4}}>{r.actif ? 'Un numéro qui ne colle pas reste tel quel : tu choisis dans Annonces.' : 'Un aperçu, avant d’allumer. Rien n’est changé.'}</div>
+            <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:2}}>{tr('l13.nu.ceQueLit')}</div>
+            <div style={{fontSize:12,color:C.muted,marginBottom:4}}>{tr(r.actif ? 'l13.nu.colleActif' : 'l13.nu.apercuAvant')}</div>
             {sites.map(ligneSite)}
-            {r.actif && zv && zv.contredits + zv.ambigus > 0 && onAnnonces && <div style={{marginTop:8}}><Bouton variante="secondaire" data-numero-ecrit-verifier="" onClick={onAnnonces}>Vérifier dans Annonces</Bouton></div>}
+            {r.actif && zv && zv.contredits + zv.ambigus > 0 && onAnnonces && <div style={{marginTop:8}}><Bouton variante="secondaire" data-numero-ecrit-verifier="" onClick={onAnnonces}>{tr('l13.nu.verifierAnnonces')}</Bouton></div>}
           </div>
           {pourquoi}
         </PourquoiNatif>
@@ -5014,7 +5014,7 @@ function NumerosSetting({ nu = false, onStock, onAnnonces }) {
     setP(n);
     // La copie locale tout de suite (`save` écrit 500 ms plus tard) : les champs
     // N° et la numérotation automatique la lisent dès le prochain rendu.
-    if (ecrireCopieLocale('vrm_num_prefixe', n)) setErreurLocal(''); else {setErreurLocal('Le format n’a pas pu être appliqué sur cet appareil. Aucun numéro existant n’est modifié.');setP(prefixeNumeros());setMode(prefixeNumeros()?'lettre':'chiffres');return;}
+    if (ecrireCopieLocale('vrm_num_prefixe', n)) setErreurLocal(''); else {setErreurLocal(tr('l13.nu.erreurLocal'));setP(prefixeNumeros());setMode(prefixeNumeros()?'lettre':'chiffres');return;}
     save('vrm_num_prefixe', n);
     try { window.dispatchEvent(new Event('vrm-prefixe')); } catch (_) {}
   };
@@ -5031,53 +5031,53 @@ function NumerosSetting({ nu = false, onStock, onAnnonces }) {
   // les numéros tapés à la main et le chemin vers l'emplacement sous « Pourquoi ? ». Rien n'est retiré, rien ne change.
   return (
     <div data-numeros-reglage={mode} style={nu ? {} : {padding:'13px 16px',borderRadius:12,border:`1px solid ${C.border}`,background:C.card,marginBottom:8}}>
-      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>Tes numéros de rangement</div>}
+      {!nu && <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('l13.nu.tesNumeros')}</div>}
       <NumeroEcritSetting onAnnonces={onAnnonces} pourquoi={<>
           <div style={{fontSize:12,color:C.muted,marginTop:8,lineHeight:1.5}}>
-            Un numéro tapé à la main peut prendre n'importe quelle forme.{' '}
-            <Pourquoi label={tr('td.numerosTapesMain')}>Exemples : 125, {lettreEx}125, {lettreEx2}40. « {lettreEx.toLowerCase()}125 » et « {lettreEx}125 » sont le même numéro.</Pourquoi>
-            {arch && <> Les anciens numéros (<b>{arch}…</b>) ne se redonnent pas.</>}
+            {tr('l13.nu.tapeMain')}{' '}
+            <Pourquoi label={tr('td.numerosTapesMain')}>{tr('l13.nu.exemples', { a: lettreEx, b: lettreEx2, min: lettreEx.toLowerCase() })}</Pourquoi>
+            {arch && <> {tr('l13.nu.anciens', { arch })}</>}
           </div>
           <GuideReglage titre={tr('td.t.duNumeroAL')} etapes={[
-            ['Choisis un format', 'Chiffres seuls, ou lettres puis chiffres (exemples, pas le prochain).'],
-            ['Identifie ton article', 'Écris son N° VRM là où il est rangé.'],
-            ['Indique où il est rangé', 'Stock 3D : choisis son N°, puis sa place libre.']
+            [tr('l13.nu.f1t'), tr('l13.nu.f1d')],
+            [tr('l13.nu.f2t'), tr('l13.nu.f2d')],
+            [tr('l13.nu.f3t'), tr('l13.nu.f3d')]
           ]}/>
       </>} plus={<>
           <div style={{fontSize:13,color:C.muted,marginTop:0,lineHeight:1.5}}>
-            Le format des <b>prochains</b> numéros. Ceux déjà donnés ne changent pas.
+            {tr('l13.nu.formatProchains')}
           </div>
           {erreurLocal&&<p role="alert" style={{fontSize:12,color:C.warn}}>{erreurLocal}</p>}
           <Segmente forme="pilules" label={tr('td.formatProchainsNumeros')} value={mode} onChange={choix} style={{marginTop:10}}
-            options={[{ v:'chiffres', l:'Chiffres · 1, 2, 3…' }, { v:'lettre', l:`Avec une lettre · ${ex}1, ${ex}2…` }]}/>
+            options={[{ v:'chiffres', l:tr('l13.nu.optChiffres') }, { v:'lettre', l:tr('l13.nu.optLettre', { ex }) }]}/>
           {/* (30 oct.) Le format ENREGISTRÉ, en une ligne (une carte à quatre cases
               redisait le choix du dessus). Il peut différer du choix tant qu'aucune
               lettre n'est tapée : c'est lui qui fait foi. */}
           <div data-numeros-applique={enregistree || 'chiffres'} style={{fontSize:13,color:C.muted,marginTop:10}}>
-            Format enregistré : <b style={{color:C.text,fontVariantNumeric:'tabular-nums'}}>{enregistree?`${enregistree} + chiffres (ex. ${enregistree}125)`:'chiffres seuls (ex. 125)'}</b>
+            {tr('l13.nu.formatEnregistre')} <b style={{color:C.text,fontVariantNumeric:'tabular-nums'}}>{enregistree?tr('l13.nu.formatLettre', { p: enregistree }):tr('l13.nu.formatChiffres')}</b>
           </div>
           {mode === 'lettre' && (
             <label style={{display:'flex',alignItems:'center',gap:8,marginTop:10,fontSize:13,color:C.text}}>
-              Lettre(s) de ta série
+              {tr('l13.nu.lettresSerie')}
               <input value={p} onChange={(e) => poser(e.target.value)} placeholder={defaut} autoCapitalize="characters" aria-label={tr('td.lettresSerie')}
                 style={{width:70,padding:'8px 10px',borderRadius:12,border:`1px solid ${C.border}`,background:C.bg,color:C.text,fontSize:15,fontFamily:'inherit',textTransform:'none'}}/>
             </label>
           )}
           {mode === 'lettre' && !refusee && !enregistree && (
             <div data-numeros-lettre-a-taper style={{fontSize:12,color:C.muted,marginTop:8,lineHeight:1.5}}>
-              Tape la lettre de ta série. Sans lettre : <b>chiffres</b> (1, 2, 3…).
+              {tr('l13.nu.tapeLettre')}
             </div>
           )}
           {mode === 'lettre' && arch && refusee && (
             <div data-numeros-lettre-archive style={{fontSize:12,color:C.text,marginTop:8,lineHeight:1.5}}>
-              « {refusee} » est la lettre de tes <b>anciens</b> numéros : pas enregistrée. Choisis une autre lettre.{' '}
-              <Pourquoi>« {refusee} » est la lettre de tes anciens numéros ({arch}1, {arch}2…) : elle n'est pas enregistrée. Tes prochains numéros restent {enregistree ? <>en {enregistree} ({enregistree}1, {enregistree}2…)</> : <>en chiffres (1, 2, 3…)</>}.</Pourquoi>
+              {tr('l13.nu.archive', { l: refusee })}{' '}
+              <Pourquoi>{tr('l13.nu.archivePourquoi', { l: refusee, arch, suite: enregistree ? tr('l13.nu.suiteLettre', { p: enregistree }) : tr('l13.nu.suiteChiffres') })}</Pourquoi>
             </div>
           )}
         <NumeroSurVinted/>
         <VerifCoupeesSetting/>
       </>}/>
-      {onStock&&<div className="vrm-settings-next" style={{borderColor:C.border}}><b>Ensuite : indiquer l’emplacement</b><p style={{color:C.muted}}>Choisis la place de l’article dans le stock.</p><Bouton variante="secondaire" onClick={onStock}>Ouvrir mon stock</Bouton></div>}
+      {onStock&&<div className="vrm-settings-next" style={{borderColor:C.border}}><b>{tr('l13.nu.ensuite')}</b><p style={{color:C.muted}}>{tr('l13.nu.choisisPlace')}</p><Bouton variante="secondaire" onClick={onStock}>{tr('l13.nu.ouvrirStock')}</Bouton></div>}
     </div>
   );
 }
@@ -5616,7 +5616,7 @@ function PushSetting() {
           sub = Notification.permission === 'granted'
             ? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC_KEY) })
             : null;
-          if (sub) setMsg('Abonnement renouvelé sur cet appareil (la clé du serveur avait changé).');
+          if (sub) setMsg(tr('l13.ps.renouvele'));
         } catch (_) { sub = null; }
       }
       const on = sub && Notification.permission === 'granted';
@@ -5643,7 +5643,7 @@ function PushSetting() {
     setState('busy'); setMsg(null);
     try {
       const perm = await Notification.requestPermission();
-      if (perm !== 'granted') { setState('off'); setMsg('Permission refusée. Autorise les notifications dans les réglages du site.'); return; }
+      if (perm !== 'granted') { setState('off'); setMsg(tr('l13.ps.permRefusee')); return; }
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(VAPID_PUBLIC_KEY) });
       const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'subscribe', sub: sub.toJSON() }) });
@@ -5653,9 +5653,9 @@ function PushSetting() {
       //    affiche SA phrase quand elle est là.
       if (!r.ok) {
         const j = await r.json().catch(() => null);
-        throw new Error((j && j.message) || "Le serveur n'a pas pu enregistrer cet appareil. Réessaie dans quelques minutes.");
+        throw new Error((j && j.message) || tr('l13.ps.serveurKo'));
       }
-      setState('on'); setMsg('✅ Activé sur cet appareil.');
+      setState('on'); setMsg(tr('l13.ps.active'));
     } catch (e) { setState('off'); setMsg((e && e.message) || String(e)); }
   };
 
@@ -5668,7 +5668,7 @@ function PushSetting() {
         await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'unsubscribe', endpoint: sub.endpoint }) }).catch(()=>{});
         await sub.unsubscribe();
       }
-      setState('off'); setMsg('Notifications coupées sur cet appareil.');
+      setState('off'); setMsg(tr('l13.ps.coupees'));
     } catch (_) { setState('off'); }
   };
 
@@ -5681,29 +5681,29 @@ function PushSetting() {
       // reçu le test » ne dit pas si c'est l'appareil ou la clé du serveur qui
       // manque — et c'est justement la question quand plus rien n'arrive.
       setMsg(j.sent > 0
-        ? `✅ Test envoyé à ${j.sent} appareil${j.sent>1?'s':''} — la notif doit apparaître.`
+        ? tr('l13.ps.testEnvoye', { n: j.sent })
         : j.coupe === 'abonnement'
-        ? "Abonnement inactif : notifications en pause jusqu'à sa reprise."
+        ? tr('l13.ps.aboInactif')
         : (j.erreur === 'VAPID_PRIVATE_KEY absente'
-            ? (proprio ? '⚠ Aucune notification ne part : pose VAPID_PRIVATE_KEY sur Vercel.' : 'Les notifications ne sont pas encore activées sur VRM : aucune ne peut partir pour l\'instant. Tu n\'as rien à faire.')
-            : (j.total === 0 ? '⚠ Aucun appareil abonné. Active les notifications sur cet appareil d\'abord.'
+            ? (proprio ? tr('l13.ps.poseCle') : tr('l13.ps.pasActivees'))
+            : (j.total === 0 ? tr('l13.ps.aucunAbonne')
             // ⚠️ Un abonnement scellé sur une ANCIENNE clé publique est mort pour
             // toujours (mesuré : 403 côté Chrome, VapidPkHashMismatch côté Apple).
             // Le serveur vient de le purger ; il faut rouvrir l'app sur chaque
             // appareil pour qu'il se réabonne sur la clé courante. Sans ce
             // message, on lisait « 2 abonnés, 0 joint » sans savoir quoi faire.
-               : j.perimes ? `⚠ ${j.perimes} appareil(s) sur une ancienne clé, retiré(s) : rouvre l\'app dessus, puis reteste.`
-                             : `⚠ ${j.total} appareil(s) abonné(s), 0 joint. Réactive les notifications sur cet appareil.`)));
-    } catch (e) { setMsg('Erreur test : ' + (e?.message || e)); }
+               : j.perimes ? tr('l13.ps.perimes', { n: j.perimes })
+                             : tr('l13.ps.zeroJoint', { n: j.total }))));
+    } catch (e) { setMsg(tr('l13.ps.erreurTest', { e: String(e?.message || e) })); }
   };
 
   return (
     <div style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'12px 14px'}}>
-      <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>Notifications téléphone</div>
+      <div style={{fontSize:13,fontWeight:600,color:C.text,marginBottom:4}}>{tr('l13.ps.titre')}</div>
       <div style={{fontSize:12,color:C.muted,marginBottom:10,lineHeight:1.4}}>
-        Vente, bordereau, argent reçu : notifié en temps réel, même app fermée.
+        {tr('l13.ps.sous')}
         {/* (5 nov.) Sur un iPhone dans Safari, le guide illustré le dit (une phrase, une fois — §7). */}
-        {state==='unsupported' && !guideIphone && ' — Non disponible ici : ajoute VRM à l\'écran d\'accueil (Partager), puis ouvre l\'icône.'}
+        {state==='unsupported' && !guideIphone && ' ' + tr('l13.ps.nonDispo')}
       </div>
       {guideIphone && <GuideIphone onFermer={fermerGuideIphone}/>}
       {/* ⚠️ « Je ne reçois plus rien » a DEUX causes qui font le même silence :
@@ -5713,16 +5713,16 @@ function PushSetting() {
         <div data-push-serveur="pas-pret" style={{display:'flex',gap:8,alignItems:'flex-start',padding:'9px 11px',borderRadius:12,border:`1px solid ${C.warn}55`,background:`${C.warn}12`,marginBottom:10}}>
           <Icon name="alert" size={16} style={{color:C.warn,flexShrink:0,marginTop:1}}/>
           <div style={{fontSize:12,color:C.text,lineHeight:1.45,minWidth:0}}>
-            {proprio ? <><b>Le serveur ne peut envoyer aucune notification</b> : sa clé manque. Activer ici ne changerait rien.</>
-              : <span data-push-vendeur=""><b>Les notifications ne sont pas encore activées sur VRM.</b> Activer ici ne changerait rien pour l'instant ; tu n'as rien à faire.</span>}
+            {proprio ? <><b>{tr('l13.ps.serveurSansCle')}</b>{tr('l13.ps.cleManque')}</>
+              : <span data-push-vendeur=""><b>{tr('l13.ps.pasActiveesVrm')}</b> {tr('l13.ps.rienAFaire')}</span>}
             {/* ⚠️ UNE ALERTE QUI NE DIT PAS QUOI FAIRE NE SERT À RIEN. Julien n'est
                 pas développeur : la marche à suivre doit être exacte, dans l'ordre,
                 avec le nom du réglage à taper. */}
-            {proprio && <details className="vrm-repli" style={{marginTop:7}}><summary>Ce qu'il faut faire, une seule fois</summary>
-              <div>1. Ouvrir <a href="https://vercel.com/dashboard" target="_blank" rel="noreferrer" style={{color:C.accentTexte,fontWeight:600}}>Vercel → projet de l'installation → Settings → Environment Variables</a></div>
-              <div>2. Ajouter la variable <code style={{fontSize:11}}>VAPID_PRIVATE_KEY</code> avec la clé privée que je t'ai donnée</div>
-              <div>3. Redéployer (Deployments → ⋯ → Redeploy)</div>
-              <div style={{marginTop:4,color:C.muted}}>Jamais dans le code : le dépôt est public.</div>
+            {proprio && <details className="vrm-repli" style={{marginTop:7}}><summary>{tr('l13.ps.uneFois')}</summary>
+              <div>{tr('l13.ps.etape1')} <a href="https://vercel.com/dashboard" target="_blank" rel="noreferrer" style={{color:C.accentTexte,fontWeight:600}}>{tr('l13.ps.lienVercel')}</a></div>
+              <div>{tr('l13.ps.etape2')} <code style={{fontSize:11}}>{'VAPID_PRIVATE_KEY'}</code> {tr('l13.ps.etape2b')}</div>
+              <div>{tr('l13.ps.etape3')}</div>
+              <div style={{marginTop:4,color:C.muted}}>{tr('l13.ps.jamaisCode')}</div>
             </details>}
           </div>
         </div>
@@ -5732,19 +5732,19 @@ function PushSetting() {
           {/* (1er nov.) Sans nombre lu, la ligne disait « · appareil abonné » — lu comme
               « CET appareil est abonné », juste au-dessus d'« Activer sur cet appareil ».
               Le nombre est celui de TOUS ses appareils : on le dit. */}
-          Serveur prêt à envoyer{Number.isFinite(Number(srv.devices)) && srv.devices !== null && srv.devices !== undefined
-            ? <> · <b data-push-appareils={Number(srv.devices)} style={{color:C.text}}>{Number(srv.devices)}</b> appareil{Number(srv.devices)>1?'s':''} abonné{Number(srv.devices)>1?'s':''} en tout</> : null}.
+          {tr('l13.ps.serveurPret')}{Number.isFinite(Number(srv.devices)) && srv.devices !== null && srv.devices !== undefined
+            ? <> · <b data-push-appareils={Number(srv.devices)} style={{color:C.text}}>{Number(srv.devices)}</b> {tr('l13.ps.appareilsAbonnes', { n: Number(srv.devices) })}</> : null}.
         </div>
       )}
       {state!=='unsupported' && (
         <div className="vrm-b-rangee" style={{justifyContent:'flex-start'}}>
           {state!=='on' ? (
             <Bouton variante="primaire" icone="bell2" onClick={enable} disabled={state==='busy'||state==='checking'}>
-              {state==='busy'?'…':'Activer sur cet appareil'}
+              {state==='busy'?'…':tr('l13.ps.activer')}
             </Bouton>
           ) : (<>
-            <Bouton variante="secondaire" onClick={test}>Envoyer un essai</Bouton>
-            <Bouton variante="discret" onClick={disable}>Désactiver</Bouton>
+            <Bouton variante="secondaire" onClick={test}>{tr('l13.ps.essai')}</Bouton>
+            <Bouton variante="discret" onClick={disable}>{tr('l13.ps.desactiver')}</Bouton>
           </>)}
         </div>
       )}
