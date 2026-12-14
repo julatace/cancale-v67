@@ -282,9 +282,17 @@ export function DeclarerV4({ D, montant }) {
 
 // ── 15 · FACTURES. `F` : { lignes (undefined lecture · null pas su · [{ id, numero, acheteur, jour, mois, ttc, avoir }]),
 // ouvrir(id), maFacture(), abonnement(), autres: [{ cle, titre, onClick }] }.
+// (14 déc., lot factures-simples — Julien : « Il faut qu'on puisse voir lesquels ont déjà été envoyés ») chaque ligne porte
+// `envoyee` (« Envoyée le 12 déc. à 14:32 », la trace du serveur d'envoi, '' sinon : aucun état) et `rang` ; la page se
+// range : À envoyer · Envoyées · Toutes (avec leur nombre). Par défaut « À envoyer » s'il y en a, sinon « Toutes ».
 export function FacturesV4({ F, montant }) {
   const loc = locale();
-  const L = F ? F.lignes : undefined;
+  const L0 = F ? F.lignes : undefined;
+  const [rangChoisi, setRang] = React.useState('');
+  const nA = Array.isArray(L0) ? L0.filter((l) => l.rang === 'a-envoyer').length : 0;
+  const nE = Array.isArray(L0) ? L0.filter((l) => l.rang === 'envoyee').length : 0;
+  const rang = rangChoisi || (nA ? 'a-envoyer' : 'toutes');
+  const L = !Array.isArray(L0) ? L0 : rang === 'a-envoyer' ? L0.filter((l) => l.rang === 'a-envoyer') : rang === 'envoyees' ? L0.filter((l) => l.rang === 'envoyee') : L0;
   const groupes = React.useMemo(() => {
     if (!Array.isArray(L)) return [];
     const out = []; const par = new Map();
@@ -298,6 +306,15 @@ export function FacturesV4({ F, montant }) {
         <Segmente forme="pilules" libelle={tr('compta.factures')} valeur="emises" onChange={(k) => { if (k === 'abonnement' && F && F.abonnement) F.abonnement(); }}
           options={[{ cle: 'emises', libelle: tr('v4a.fac.emises'), n: Array.isArray(L) && L.length ? L.length : null, place: true, attrs: { 'data-fac-v4': 'emises' } }, { cle: 'abonnement', libelle: tr('v4a.fac.abonnement'), attrs: { 'data-fac-v4': 'abonnement' } }]}/>
       </div>
+      {Array.isArray(L0) && L0.length ? <div className="n-v3-pilules" data-fac-v4-rangs={rang}>
+        <Segmente forme="pilules" libelle={tr('fa.rang')} valeur={rang} onChange={(k) => setRang(k)}
+          options={[{ cle: 'a-envoyer', libelle: tr('fa.filtre.a-envoyer'), n: nA || null, place: true, attrs: { 'data-fac-v4-rang': 'a-envoyer' } },
+            { cle: 'envoyees', libelle: tr('fa.filtre.envoyees'), n: nE || null, place: true, attrs: { 'data-fac-v4-rang': 'envoyees' } },
+            { cle: 'toutes', libelle: tr('fa.filtre.toutes'), attrs: { 'data-fac-v4-rang': 'toutes' } }]}/>
+      </div> : null}
+      {Array.isArray(L) && Array.isArray(L0) && L0.length && !L.length ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-rang-vide': rang }}>
+        <LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr(rang === 'a-envoyer' ? 'fa.rang.videAEnvoyer' : 'fa.rang.videEnvoyees')}/>
+      </ListeGroupee> : null}
       {L === undefined ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-lecture': '' }}>
         {[0, 1].map((k) => <LigneListe key={k} icone={<IconeV3 nom="doc" taille={18}/>} titre={<span className="n-v4-os n-v4a-os-titre" aria-hidden="true"/>} sous={<span className="n-v4-os n-v4a-os-sous" aria-hidden="true"/>}/>)}
       </ListeGroupee> : null}
@@ -306,9 +323,9 @@ export function FacturesV4({ F, montant }) {
         <React.Fragment key={g.cle}>
           <Lab>{nomMois(g.cle)}</Lab>
           <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-mois': g.cle }}>
-            {g.lignes.map((l) => <LigneListe key={l.id} icone={<IconeV3 nom="doc" taille={18}/>} titre={l.numero} sous={[l.acheteur, l.jour].filter(Boolean).join(' · ')}
+            {g.lignes.map((l) => <LigneListe key={l.id} icone={<IconeV3 nom="doc" taille={18}/>} titre={l.numero} sous={<>{[l.acheteur, l.jour].filter(Boolean).join(' · ')}{l.envoyee ? <span className="n-v4a-envoyee" data-fac-v4-envoyee="">{l.envoyee}</span> : null}</>}
               valeur={l.ttc == null ? '—' : (l.avoir ? '−' : '') + montant(Math.abs(l.ttc) / 100)} fin="chevron" onClick={F && F.ouvrir ? () => F.ouvrir(l.id) : null}
-              attrs={{ 'data-fac-v4-ligne': l.numero }}/>)}
+              attrs={{ 'data-fac-v4-ligne': l.numero, 'data-fac-v4-etat': l.rang || '' }}/>)}
           </ListeGroupee>
         </React.Fragment>
       ))}
