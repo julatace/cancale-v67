@@ -3,7 +3,7 @@
 // inside a CAS decision: a retry must never repeat a Vinted request.
 export class RefusFavoris extends Error { constructor(message,status=409){super(message);this.status=status;} }
 import {RAISONS_FAVORIS,bilanFavoris,ETAPE_ACCUSE,CAUSE_ACCUSE,refusLocal,REFUS_LOCAUX_MAX,MOTS_REFUS,phraseRaisonFile,sautSuspect} from '../../src/favorisProgression.js';
-import {AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
+import {AUTO_FREINS,AUTO_PAUSE_MS,AUTO_ESSAIS,AUTO_ATTENTES,AUTO_AVANT_ECRITURE,DEMANDES_AUTO,RAISONS_DEMANDE,dansPlageAuto,ecartAutoMs} from '../../src/favorisAuto.js';
 const entier=v=>typeof v==='string'&&/^[1-9]\d{0,19}$/.test(v);
 const clone=v=>structuredClone(v);
 // Tirage du temps avant le message suivant, entre le minimum et le maximum
@@ -261,7 +261,9 @@ export function terminerFile(d,{owner,jeton,resultat,maintenant,raison,ecrits=nu
     const nom=String(j.nom||'').slice(0,80);
     // (2 nov., 13 h) Jamais de boucle : un refus avant toute écriture est retenté au
     // plus AUTO_ESSAIS fois en tout ; ensuite le favori est laissé de côté, dit.
-    const reprise=resultat==='refuse'&&j.ecrits===0&&AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS;
+    // (14 déc.) Un refus PASSAGER (onglet, compte, session, autorisation, plafond), rien d'écrit, est toujours repris : il n'use
+    // aucun essai (le favori reste borné par ses 72 h).
+    const reprise=resultat==='refuse'&&j.ecrits===0&&(AUTO_ATTENTES.includes(j.raison)||AUTO_AVANT_ECRITURE.includes(j.raison)&&(Number(j.essais)||1)<AUTO_ESSAIS);
     const epuise=resultat==='refuse'&&j.ecrits===0&&AUTO_AVANT_ECRITURE.includes(j.raison)&&!reprise;
     g.auto.journal=[{at:fin,notificationId:j.notificationId,itemId:j.itemId,...(nom?{nom}:{}),etat:resultat,raison:resultat==='envoye'?'envoye':epuise?'essais_epuises':(raison||resultat),...(reprise?{reprise:true}:{})},...(g.auto.journal||[])].slice(0,200);
     // Un refus qu'un geste de Julien réglerait : VRM le lui DEMANDE (une fois).

@@ -43,6 +43,14 @@ export const AUTO_ECART_MS = [3 * 60000, 12 * 60000];
 export const AUTO_FREINS = ['pause_vinted', 'vinted_frein', 'vinted_robot'];
 // Refus survenus AVANT toute écriture chez Vinted : ce favori peut être retenté
 // (rien n'est parti). Tout autre résultat compte pour « déjà contacté », à vie.
+// (14 déc., audit des automatismes) Les refus d'un envoi AUTOMATIQUE qui ne tiennent pas au favori (onglet, compte, session,
+// autorisation, plafond de l'extension) : rien n'est parti chez Vinted, ils n'usent AUCUN essai — le favori reste borné par
+// ses 72 h (`AUTO_FAVORI_MAX_MS`). Avant : deux refus passagers (autorisation expirée pendant une veille, puis session) et ce
+// favori n'était plus jamais écrit. Un refus propre à l'article (vendu, annonce indisponible) use toujours un essai.
+export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree'];
+// (14 déc.) La cloche lue il y a plus de 2 h (archive ET capture) : « rien lu » n'est pas « rien » — l'agent ne dit plus
+// « en attente d'un nouveau favori » mais `capture_ancienne` (l'extension la relit elle-même toutes les 15 à 40 min).
+export const AUTO_CAPTURE_MAX_MS = 2 * 3600000;
 export const AUTO_AVANT_ECRITURE = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'article_vendu', 'annonce_indisponible'];
 export const JOURS_AUTO = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [7, 'Dim']];
 
@@ -188,6 +196,7 @@ export const DEMANDES_AUTO = {
   dressing_partiel: 'Ouvre ton dressing sur vinted.fr et fais-le défiler jusqu’au bout : VRM n’en a lu qu’une partie.',
   boite_ancienne: 'Ouvre ta messagerie sur vinted.fr avec ce compte : VRM vérifie que personne n’est déjà en conversation avec toi.',
   capture: 'Ouvre la cloche de Vinted avec ce compte : VRM n’a pas encore vu ses favoris.',
+  capture_ancienne: 'La cloche de Vinted n’a pas été relue depuis plus de 2 h sur ce compte : laisse un onglet vinted.fr ouvert sur ce compte (l’extension la relit seule), ou ouvre la cloche.',
   reglages: 'Enregistre ton message : Envoyer un message aux favoris → 2. Message → Enregistrer sans envoyer.',
   a_verifier: 'Un message est « à vérifier » : regarde la conversation sur Vinted, puis « J’ai vérifié » dans la file des favoris. Le mode auto attend.',
   // (12 nov., sécurité des comptes) src/messageSur.js : un numéro, PayPal, « hors Vinted »…
