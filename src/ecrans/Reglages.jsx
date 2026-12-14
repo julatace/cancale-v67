@@ -4911,7 +4911,7 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
             {z.contredits > 0 && <>{' · '}<span data-ne-n="contredits" style={{color:C.warn}}><b>{z.contredits}</b> {tr('l13.nu.aVerifier')}</span></>}
             {z.autres > 0 && <>{' · '}<span data-ne-n="autres"><b>{z.autres}</b> {tr('l13.nu.pasPris')}</span></>}
             <span style={{color:C.muted}}> {tr('l13.nu.sur', { n: z.total })}</span>
-            {a.doublons.length > 0 && <div data-numero-ecrit-doublons={a.doublons.length} style={{color:C.doublon,fontWeight:600}}>{tr('l13.nu.doublons', { nums: a.doublons.map((d) => `N°${d.cle}`).join(', ') })}</div>}
+            {a.doublons.length > 0 && <div data-numero-ecrit-doublons={a.doublons.length} data-num-etat="doublon" style={{color:C.doublon,fontWeight:600}}>{tr('l13.nu.doublons', { nums: a.doublons.map((d) => `N°${d.cle}`).join(', ') })}</div>}
             {amb.length > 0 && <div style={{fontSize:12,color:C.muted}}>{tr('l13.nu.deuxNumeros', { liste: liste(amb) })}</div>}
             {con.length > 0 && <div style={{fontSize:12,color:C.muted}}>{tr('l13.nu.ecritDiff', { liste: liste(con) })}</div>}
           </div>
