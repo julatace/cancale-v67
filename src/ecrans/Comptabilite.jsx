@@ -642,7 +642,8 @@ import LigneAnnonceV2 from "../designV2/LigneAnnonce.jsx";
 import { SqueletteRangees as SqueletteRangeesV2, QuandLu as QuandLuV2 } from "../designV2/Signature.jsx";   // (16 nov.) le même `tr`, pour les fonctions dont un paramètre s'appelle déjà `tr` (le transporteur)
 import { offresVestiaire, offresJourneeVc, euros as eurosOffre, resteAvant as resteAvantOffre } from '../offresVestiaire.js';
 // ⟦← App.jsx #114⟧
-import { achatsAutresPourRelier, siteDeAchat } from "../achatsAutresRelier.js";
+import { achatsAutresPourRelier, siteDeAchat, EBAY_ANNULE } from "../achatsAutresRelier.js";
+import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, ligneStatsAchat, depuisPublication } from '../achats/statsAchats.js';   // (13 déc., lot stats-achats) la publication des Statistiques d'achats
 import { numerosVendusSites, stockVendusPublie } from "../stockVendus.js";
 const NOM_SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };   // (1er déc., tout-compter-2) le site d'un achat dans « Relier un achat »   // (1er déc., tout-compter-2) halo « vendue » sur chaque site
 // ⟦← App.jsx #115⟧   // (11 nov., lot vinted-pro)
@@ -9190,8 +9191,57 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const r0 = load('vrm_achats_releve', null);
       if (!(r0 && JSON.stringify(r0.l) === JSON.stringify(l300))) save('vrm_achats_releve', { v: 1, l: l300, at: Date.now() });
     } catch (_) {}
+    // (13 déc., lot stats-achats — Julien : « des statistiques sur mes achats ») LA SOURCE des Statistiques d'achats
+    // (src/achats/statsAchats.js) : les MÊMES achats que « Dépensé » ci-dessus, achat par achat, avec le site, le compte, le
+    // coût net (`coutAchatNet`, null = prix pas lu), la devise, la marque (lue sur l'achat, sinon le NOM écrit dans SON titre :
+    // la règle du filtre « Marque », `extractBrand`) et l'annulation (gardée pour être DITE, écartée des chiffres).
+    // Rangée sur CET appareil, de CE compte VRM (`owner`), 24 mois ; mêmes gardes : un site pas lu ⇒ rien n'est publié.
+    try {
+      const owner = AUTH.user?.id || ''; if (!owner) return;
+      const depuis = depuisPublication(Date.now()), L = [];
+      const mettre = (x) => { const r = x.t >= depuis ? ligneStatsAchat(x) : null; if (r) L.push(r); };
+      const exclus = excluAutreDeAchats(load(CLE_COMPTES_EXCLUS_PEL, {}), null);
+      for (const o of buysBase) {
+        if (!o) continue;
+        const p = o.price && typeof o.price === 'object' ? o.price : null;
+        const dev = p && p.currency_code ? String(p.currency_code).toUpperCase() : 'EUR';
+        const brut = p ? Number(String(p.amount ?? p.value ?? '').replace(',', '.')) : NaN;
+        mettre({ t: Date.parse(o.date || ''), site: 'vinted', compte: (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '',
+          eur: dev !== 'EUR' ? (Number.isFinite(brut) && brut > 0 ? brut : null) : coutAchatNet(o, montantCommandeLu), devise: dev,
+          marque: String(o.brand_title || (typeof o.brand === 'string' ? o.brand : '') || extractBrand(String(o.title || '')) || ''), annule: achatAnnule(o) });
+      }
+      for (const o of ((lbcVentes && lbcVentes.achats) || [])) {
+        if (!o || o.isSeller !== false || (exclus && exclus('leboncoin', o))) continue;
+        const c = Number(o.prixListe);
+        mettre({ t: Date.parse(o.dateVente || ''), site: 'leboncoin', compte: o.accountName || '', eur: Number.isInteger(c) && c > 0 ? c / 100 : null,
+          marque: extractBrand(String(o.title || '')) || '', annule: !!lbcAnnulee(o) });
+      }
+      for (const a of (Array.isArray(ebayAchats) ? ebayAchats : [])) {
+        if (!a || (exclus && exclus('ebay', a))) continue;
+        const c = Number(a.centimes), dev = String(a.devise || '').toUpperCase();
+        mettre({ t: Date.parse(a.date || ''), site: 'ebay', compte: a._pseudo || '', eur: Number.isInteger(c) && c > 0 ? c / 100 : null, devise: dev || 'EUR',
+          marque: extractBrand(String(a.titre || '')) || '', annule: EBAY_ANNULE.test(String(a.annulation || '')) });
+      }
+      const vcA = (vcEtat || vcBrut) && (vcEtat || vcBrut).achats;
+      for (const [id, a] of Object.entries(vcA && typeof vcA === 'object' && !Array.isArray(vcA) ? vcA : {})) {
+        if (!a || typeof a !== 'object' || !id) continue;
+        mettre({ t: Date.parse(a.date || ''), site: 'vestiaire', compte: '', eur: null, marque: extractBrand(String(a.nom || '')) || '', annule: /annul/i.test(String(a.etat || '')) });
+      }
+      for (const b of horsVisibles(load('vinted_offvinted_buys', []) || [], load(CLE_HORS_MASQUES, []) || [])) {
+        if (!b) continue;
+        const d = String(b.date || '');
+        mettre({ t: /^\d{4}-\d{2}-\d{2}$/.test(d) ? Date.parse(d + 'T12:00:00') : Date.parse(d), site: 'hors', eur: prixAchatHorsNombre(b),
+          marque: String(b.brand || '') || extractBrand(String(b.title || '')) || '' });
+      }
+      L.sort((a, b) => b[0] - a[0]);
+      const s0 = load(CLE_STATS_ACHATS, null);
+      if (!(s0 && s0.owner === owner && JSON.stringify(s0.L) === JSON.stringify(L))) {
+        save(CLE_STATS_ACHATS, { v: 1, owner, depuis, L, at: Date.now() });
+        try { window.dispatchEvent(new Event(EVT_STATS_ACHATS)); } catch (_) {}
+      }
+    } catch (_) {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes, ebayAchats]);
+  }, [buys.items, buys.error, buys.failedUids, buysBase, lbcLu, lbcVentes, ebayAchats, vcEtat, vcBrut]);
   // (29 oct.) Combien de reçus reçus par email se relient à un achat AFFICHÉ, par
   // son n° de transaction (la même règle que la ligne, §11). `null` tant que les
   // reçus ou les achats ne sont pas lus — jamais un « 0 » inventé.

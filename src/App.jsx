@@ -6,6 +6,7 @@ import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
+import { EVT_OUVRIR_STATS_ACHATS } from './achats/statsAchats.js';   // (13 déc., lot stats-achats) le signal qui ouvre la feuille
 // ⟦→ ecrans/ReglagesPanneaux.jsx #1⟧
 import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes.jsx, gardé à sa place (son écran est chargé à la demande)
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : ConfigurationDepart (était importé en statique)
@@ -1768,6 +1769,8 @@ import './natif/natif.css'; // (8 nov.) style de ./RelanceFavorisCarte.jsx, gard
 import './styles-vendre-plus.css'; // (8 nov.) style de ./RelanceFavorisCarte.jsx, gardé à sa place (son écran est chargé à la demande)   // (12 nov.) le conseil de baisse, mesuré   // (10 nov., lot L) les prix lus dans le dressing
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : CalculetteAchat (était importé en statique)   // (10 nov., lot L) la calculette d'achat (Achats, ⌘K)
 const CalculetteAchat = aLaDemandeFeuille(() => import('./CalculetteAchat.jsx'));
+// (13 déc., lot stats-achats) Statistiques d'achats, à la demande (src/natif/ecrans/StatsAchats.jsx).
+const StatsAchatsFeuille = aLaDemandeFeuille(() => import('./natif/ecrans/StatsAchats.jsx').then((m) => ({ default: m.StatsAchatsFeuille })));
 // (28 nov., lot sneakers-cote) La feuille « Sneakers » (cote VRM, valeur du stock, entonnoir, étiquettes, en masse) : à la demande.
 const FeuilleSneakers = aLaDemandeFeuille(() => import('./sneakers/FeuilleSneakers.jsx'));
 // ⟦→ ecrans/Comptabilite.jsx #84⟧
@@ -28992,6 +28995,8 @@ function useSourcesCarte(liveStats) {
 // (9 déc., onglets-au-choix) Les outils du choix de la barre (src/ongletsChoix.js) : le chemin des réglages synchronisés.
 const OUTILS_ONGLETS = { load, save, onCloudReady, cle: CLE_ONGLETS };
 const OUTILS_AUJOURDHUI = { load, save, onCloudReady, lireTout, entete: () => enTeteSession(), uid: () => AUTH.user?.id || '', extras: lireExtrasRepartition, enLigne: dateMiseEnLigneMs, vue: demanderVue, aVenir: ouvrirArgentAVenir, cle: CLE_CARTES_AUJOURDHUI };
+// (13 déc., lot stats-achats) Ce que lit la marge par marque des Statistiques d'achats (le relevé des ventes et ses annonces).
+const OUTILS_STATS_ACHATS = { lireReleveVentes, lireExtrasRepartition, dateMiseEnLigneMs };
 // ⟦→ ecrans/Comptabilite.jsx #249⟧
 // (21 nov., lot journee-stats) STATISTIQUES · PILOTAGE ET FINANCES — la question au propriétaire (`valeurChiffre` sur les
 // sources de la carte des chiffres : les MÊMES que Ma journée et Argent), les ventes de la coque et les outils de lecture ;
@@ -33040,6 +33045,9 @@ function AppCoeur() {
   // (10 nov., lot L) LA CALCULETTE D'ACHAT : ouverte par Achats (`vrm:calculette`) ou ⌘K ; elle n'écrit rien.
   const [calcOuverte,setCalcOuverte]=useState(false);
   useEffect(()=>{const ouvrir=()=>setCalcOuverte(true);window.addEventListener('vrm:calculette',ouvrir);return()=>window.removeEventListener('vrm:calculette',ouvrir);},[]);
+  // (13 déc., lot stats-achats) Statistiques d'achats (Achats → « ⋯ », Argent → Statistiques) : une feuille, une source (src/achats/statsAchats.js).
+  const [statsAchatsOuverte,setStatsAchatsOuverte]=useState(false);
+  useEffect(()=>{const ouvrir=()=>setStatsAchatsOuverte(true);window.addEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);return()=>window.removeEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);},[]);
   // (28 nov., lot sneakers-cote) « Sneakers » : `vrm:sneakers` (detail : la vue — valeur · entonnoir · tags · masse).
   const [snkOuverte,setSnkOuverte]=useState(null);
   useEffect(()=>{const ouvrir=(e)=>{ if (vendReel() !== 'sneakers') return; setSnkOuverte(e&&typeof e.detail==='string'&&e.detail?e.detail:'valeur'); };   /* (28 nov., main-vert) la feuille Sneakers : un vendeur de Sneakers seulement */window.addEventListener('vrm:sneakers',ouvrir);return()=>window.removeEventListener('vrm:sneakers',ouvrir);},[]);
@@ -35997,6 +36005,8 @@ function AppCoeur() {
                         {vitrineAchatsCoque ? null : relierA}
                         {/* (8 déc., Achats v3) « Points relais » (délais, % retirés) : la barre à part n'est plus posée sur Achats, elle s'ouvre d'ici. */}
                         {vitrineAchatsCoque ? gesteA('points', 'pin', tr('pr.titre'), () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }, { 'data-av3-points-ouvrir': '' }) : null}
+                        {/* (13 déc., lot stats-achats) « Statistiques d'achats » : la feuille montée plus bas (`statsAchatsOuverte`), la même qu'Argent → Statistiques. */}
+                        {gesteA('stats', 'chart', tr('sa.titre'), () => { try { window.dispatchEvent(new Event(EVT_OUVRIR_STATS_ACHATS)); } catch (_) {} }, { 'data-sa-ouvrir': 'achats' })}
                       </Natif.Groupe>
                       {/* ⚠️ (9 déc., maquette v4 49 VALIDÉE) Au téléphone : Ajouter · Retrouver · Arrivée · Points relais, puis Calculette · Relier achats
                           et ventes · Compte ; le reste des outils suit, dans des groupes à part (rien ne disparaît). */}
@@ -36978,6 +36988,7 @@ function AppCoeur() {
             ouvrirNumero={(n)=>{ setRpOuvert(false); try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(n)})); }catch(_){} }}
             ouvrirAnnonces={()=>{ setRpOuvert(false); setTab('cat_annonces'); }} onClose={()=>setRpOuvert(false)}/>
         </React.Suspense>}
+        {statsAchatsOuverte && <GardeEcran nom="stats-achats" feuille onFermer={()=>setStatsAchatsOuverte(false)}><StatsAchatsFeuille Feuille={SheetShell} onClose={()=>setStatsAchatsOuverte(false)} owner={AUTH.user?.id||''} outils={OUTILS_STATS_ACHATS}/></GardeEcran>}
         {calcOuverte && <GardeEcran nom="calculette" feuille onFermer={()=>setCalcOuverte(false)}><CalculetteAchat Feuille={SheetShell} onClose={()=>setCalcOuverte(false)} contexte={ctxCalculette} emballages={load(CLE_EMBALLAGES, null)} load={load}/></GardeEcran>}
         {snkOuverte && <GardeEcran nom="sneakers" feuille onFermer={()=>setSnkOuverte(null)}><FeuilleSneakers ouverte vue={snkOuverte} onFermer={()=>setSnkOuverte(null)} load={load} save={save}
           confirmer={({n})=>askConfirm({ title: tr('snk.masse.appliquer',{n}), desc: tr('snk.masse.notePrix'), ok: tr('snk.masse.appliquer',{n}) })}/></GardeEcran>}

@@ -1,0 +1,171 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  STATISTIQUES D'ACHATS (13 déc. 2026, lot stats-achats) — module PUR (exécuté par scripts/audit-stats-achats.cjs, avec mutations).
+//  Julien : « je veux bien voir combien est-ce que je dépense par jour. Genre faire des statistiques sur ça, faire des évolutions.
+//  Pareil, je dépense combien par marque. Vraiment faire des dépenses un peu de tout. Des statistiques sur mes achats. »
+//
+//  LA SOURCE (une seule, §11) : la publication `vrm_achats_stats` (CET appareil, de CE compte VRM), écrite par l'écran Achats
+//  (src/ecrans/Comptabilite.jsx, dans l'effet qui publie déjà `vrm_achats_jours` — la règle de « Dépensé ») : une ligne par achat,
+//    [t (ms, date de l'achat), site, compte, centimes | null, devise, marque, annulé (0 | 1)]
+//  · site    : 'vinted' · 'leboncoin' · 'ebay' · 'vestiaire' · 'hors' (hors plateforme) ;
+//  · centimes: le coût NET qui compte (src/coutAchatNet.js : remboursé partiel ⇒ le reste) ; null = prix pas lu (jamais 0) ;
+//  · devise  : 'EUR', ou le code d'une AUTRE devise (l'achat est écarté et DIT, jamais converti), '' pas lue ;
+//  · marque  : la marque LUE sur l'achat (`brand_title` / `brand`), sinon le NOM de marque écrit dans SON titre (la règle du
+//              filtre « Marque » d'Achats, `extractBrand` : une liste de marques connues, jamais une ressemblance entre deux
+//              articles) ; '' = pas lue ⇒ « Autres / pas lue », jamais devinée ;
+//  · annulé  : la règle de « Dépensé » (`achatAnnule` : annulé, remboursé, refusé ; Leboncoin `lbcAnnulee` ; eBay annulation lue) —
+//              l'achat est ÉCARTÉ des chiffres et compté à part.
+//
+//  LES CHIFFRES (CLAUDE.md §5 « Les chiffres ») :
+//  · un prix inconnu ne compte pas pour 0 : le total est « au moins X € » et « N achats sans prix » est NOMMÉ ;
+//  · « pas su » = null (« — » à l'écran) : aucun achat au prix lu dans la période ⇒ total null ; un jour sans achat vaut 0 (un fait) ;
+//  · l'évolution ne se dit que sur deux périodes COMPLÈTES : prix tous lus des deux côtés, période d'avant couverte par la
+//    publication (`depuis`) et non vide — sinon null avec SA raison.
+// ════════════════════════════════════════════════════════════════════════════
+
+export const CLE_STATS_ACHATS = 'vrm_achats_stats';
+export const EVT_STATS_ACHATS = 'vrm:stats-achats';
+export const EVT_OUVRIR_STATS_ACHATS = 'vrm:stats-achats-ouvrir';
+export const PERIODES_ACHATS = Object.freeze(['j7', 'j30', 'm12']);
+export const SITES_ACHATS = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestiaire', 'hors']);
+// La publication remonte 24 mois : l'évolution de « 12 mois » compare aux 12 mois d'avant.
+export const MOIS_PUBLIES = 24;
+
+const str = (v) => String(v == null ? '' : v).trim();
+const pad = (n) => String(n).padStart(2, '0');
+const jourCle = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const moisCle = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1);
+const debutJour = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+
+// La borne basse de la publication : le 1er du mois, `MOIS_PUBLIES - 1` mois avant celui-ci (heure locale).
+export function depuisPublication(maintenant = Date.now()) {
+  const d = new Date(maintenant); d.setHours(0, 0, 0, 0); d.setDate(1); d.setMonth(d.getMonth() - (MOIS_PUBLIES - 1));
+  return d.getTime();
+}
+
+// UNE ligne publiée (l'écran Achats l'écrit ; tout ce qui n'a pas la forme est refusé : null).
+// `eur` : le coût en euros (nombre) ou null ; `devise` : 'EUR' par défaut quand un prix est là.
+export function ligneStatsAchat({ t, site, compte = '', eur = null, devise = 'EUR', marque = '', annule = false } = {}) {
+  const ts = Number(t);
+  if (!Number.isFinite(ts) || ts <= 0 || !SITES_ACHATS.includes(site)) return null;
+  const e = eur == null || eur === '' ? null : Number(eur);
+  const c = e != null && Number.isFinite(e) && e >= 0 ? Math.round(e * 100) : null;
+  const dev = str(devise).toUpperCase();
+  return [ts, site, str(compte).slice(0, 80), c, dev, str(marque).slice(0, 60), annule ? 1 : 0];
+}
+
+// La ligne relue (forme publiée → objet). Une ligne abîmée ⇒ null (ignorée, comptée dans `abimees`).
+export function lireLigne(r) {
+  if (!Array.isArray(r)) return null;
+  const [t, site, compte, c, devise, marque, annule] = r;
+  if (!Number.isFinite(Number(t)) || Number(t) <= 0 || !SITES_ACHATS.includes(site)) return null;
+  const cent = c == null || c === '' || !Number.isFinite(Number(c)) || Number(c) < 0 ? null : Math.round(Number(c));
+  return { t: Number(t), site, compte: str(compte), cent, devise: str(devise).toUpperCase(), marque: str(marque), annule: !!annule };
+}
+
+// LES BORNES d'une période (heure locale) : { de, a (exclu), pas: 'jour' | 'mois', cases: [{ cle, de, a }], jours, avant: { de, a } }.
+export function bornesPeriode(periode, maintenant = Date.now()) {
+  const p = PERIODES_ACHATS.includes(periode) ? periode : 'j30';
+  if (p === 'm12') {
+    const d0 = new Date(maintenant); d0.setHours(0, 0, 0, 0); d0.setDate(1);
+    const cases = [];
+    for (let k = 11; k >= 0; k--) {
+      const a = new Date(d0); a.setMonth(a.getMonth() - k);
+      const b = new Date(a); b.setMonth(b.getMonth() + 1);
+      cases.push({ cle: moisCle(a), de: a.getTime(), a: b.getTime() });
+    }
+    const de = cases[0].de, a = cases[cases.length - 1].a;
+    const av = new Date(de); av.setMonth(av.getMonth() - 12);
+    // Les jours COMPTÉS pour la moyenne : du 1er du premier mois jusqu'à la fin d'aujourd'hui (le mois en cours n'est pas fini).
+    const finJour = debutJour(maintenant) + 864e5;
+    return { periode: p, de, a, pas: 'mois', cases, jours: Math.round((finJour - de) / 864e5), avant: { de: av.getTime(), a: de } };
+  }
+  const n = p === 'j7' ? 7 : 30;
+  const fin = new Date(debutJour(maintenant)); fin.setDate(fin.getDate() + 1);
+  const cases = [];
+  for (let k = n; k >= 1; k--) {
+    const a = new Date(fin); a.setDate(a.getDate() - k);
+    const b = new Date(a); b.setDate(b.getDate() + 1);
+    cases.push({ cle: jourCle(a), de: a.getTime(), a: b.getTime() });
+  }
+  const de = cases[0].de;
+  const av = new Date(de); av.setDate(av.getDate() - n);
+  return { periode: p, de, a: fin.getTime(), pas: 'jour', cases, jours: n, avant: { de: av.getTime(), a: de } };
+}
+
+// Le total d'une liste d'achats comptés : { n, nPrix, sansPrix, cent }.
+function somme(L) {
+  let nPrix = 0, cent = 0;
+  for (const l of L) if (l.cent != null) { nPrix++; cent += l.cent; }
+  return { n: L.length, nPrix, sansPrix: L.length - nPrix, cent };
+}
+// Les groupes (marque, site, compte) : { k, eur, n, sansPrix }, triés par dépense puis nombre.
+function grouper(L, cle) {
+  const par = new Map();
+  for (const l of L) {
+    const k = cle(l);
+    const g = par.get(k) || { k, cent: 0, n: 0, sansPrix: 0, nom: '' };
+    g.n++; if (l.cent == null) g.sansPrix++; else g.cent += l.cent;
+    if (!g.nom && l.marque) g.nom = l.marque;
+    par.set(k, g);
+  }
+  return [...par.values()].map((g) => ({ k: g.k, nom: g.nom, eur: g.cent / 100, n: g.n, sansPrix: g.sansPrix }))
+    .sort((a, b) => b.eur - a.eur || b.n - a.n || (a.k < b.k ? -1 : a.k > b.k ? 1 : 0));
+}
+
+// LES STATISTIQUES. `pub` : la publication ({ L, depuis }) ou null (pas lue ⇒ null : « pas su », jamais une page de zéros).
+export function statsAchats(pub, { periode = 'j30', maintenant = Date.now() } = {}) {
+  if (!pub || !Array.isArray(pub.L)) return null;
+  const B = bornesPeriode(periode, maintenant);
+  const lues = pub.L.map(lireLigne);
+  const abimees = lues.filter((l) => !l).length;
+  const dans = (l, de, a) => l && l.t >= de && l.t < a;
+  const per = lues.filter((l) => dans(l, B.de, B.a));
+  const annules = per.filter((l) => l.annule).length;
+  const vivants = per.filter((l) => !l.annule);
+  // Une AUTRE devise (lue, pas l'euro) : écartée, comptée à part, jamais convertie.
+  const autreDevise = vivants.filter((l) => l.devise && l.devise !== 'EUR' && l.cent != null).length;
+  const comptes = vivants.filter((l) => !(l.devise && l.devise !== 'EUR' && l.cent != null));
+  const S = somme(comptes);
+  const total = S.nPrix ? S.cent / 100 : (S.n ? null : 0);
+  // La période d'avant : mêmes règles.
+  const avantL = lues.filter((l) => dans(l, B.avant.de, B.avant.a) && !l.annule && !(l.devise && l.devise !== 'EUR' && l.cent != null));
+  const A = somme(avantL);
+  const depuis = Number(pub.depuis);
+  let evolution = null, raisonEvolution = '';
+  if (!Number.isFinite(depuis) || depuis > B.avant.de) raisonEvolution = 'avantPasLu';
+  else if (S.sansPrix || A.sansPrix) raisonEvolution = 'prixManquants';
+  else if (!A.n || A.cent <= 0) raisonEvolution = 'rienAvant';
+  else evolution = Math.round(((S.cent - A.cent) / A.cent) * 100);
+  // La courbe : une case par jour (7 j, 30 j) ou par mois (12 mois). Une case sans achat = 0 ; une case dont AUCUN achat n'a
+  // de prix lu = null (pas su) ; sinon la somme lue (au moins).
+  const serie = B.cases.map((c) => {
+    const x = comptes.filter((l) => l.t >= c.de && l.t < c.a);
+    const s = somme(x);
+    return { cle: c.cle, de: c.de, v: !s.n ? 0 : s.nPrix ? s.cent / 100 : null, n: s.n, sansPrix: s.sansPrix };
+  });
+  const parMarqueTout = grouper(comptes, (l) => l.marque.toLocaleLowerCase('fr'));
+  const sansMarque = parMarqueTout.find((g) => g.k === '') || null;
+  const parMarque = parMarqueTout.filter((g) => g.k !== '');
+  const parSite = grouper(comptes, (l) => l.site);
+  const comptesDistincts = new Set(comptes.filter((l) => l.compte).map((l) => l.site + '\u0001' + l.compte));
+  const parCompte = comptesDistincts.size > 1 ? grouper(comptes, (l) => (l.compte ? l.site + '\u0001' + l.compte : '')).map((g) => ({ ...g, site: g.k.split('\u0001')[0] || '', compte: g.k.split('\u0001')[1] || '' })) : null;
+  const top = parMarque.length && parMarque[0].eur > 0 ? parMarque[0] : null;
+  return {
+    periode: B.periode, de: B.de, a: B.a, pas: B.pas, jours: B.jours,
+    n: S.n, nPrix: S.nPrix, sansPrix: S.sansPrix, autreDevise, annules, abimees,
+    total, auMoins: S.sansPrix > 0 && S.nPrix > 0,
+    parJour: total == null ? null : Math.round((total / B.jours) * 100) / 100,
+    moyenAchat: S.nPrix ? Math.round(S.cent / S.nPrix) / 100 : null,
+    evolution, raisonEvolution, totalAvant: A.nPrix ? A.cent / 100 : (A.n ? null : 0),
+    serie, parMarque, sansMarque, parSite, parCompte, topMarque: top,
+  };
+}
+
+// La publication relue sur CET appareil, de CE compte VRM. null = pas su (rien publié, autre compte, forme abîmée).
+export function lirePubStatsAchats(owner, stockage = (typeof localStorage !== 'undefined' ? localStorage : null)) {
+  if (!owner || !stockage) return null;
+  try {
+    const v = JSON.parse(stockage.getItem(CLE_STATS_ACHATS) || 'null');
+    return v && Array.isArray(v.L) && v.owner === owner ? v : null;
+  } catch (_) { return null; }
+}

@@ -480,6 +480,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **13 déc. · Statistiques d'achats (stats-achats-13dec)** : SA demande (« combien je dépense par jour, par marque ») : Achats ⋯ et Argent → Statistiques, une source `vrm_achats_stats` (annulés écartés, prix manquant ⇒ « au moins », marque lue ou « pas lue »). `2026-12-13-stats-achats.md`. Geste : aucun.
 - **13 déc. · Ma journée : indicateurs jour · semaine · mois (stats-journee-13dec)** : CA, ventes, panier, bénéfice, délai, marge, top marque ; au mois CA/jour, ventes/jour, écoulement — chacun de son propriétaire, « — » si pas su. `2026-12-13-stats-journee.md`. Geste : aucun.
 - **13 déc. · « L'acheteur a annulé » lu dans l'e-mail (annulation-email-13dec)** : SA décision fait l'exception à « Commande mise à jour sans action » : annulation CONSTATÉE, reliée par la conversation du lien (jamais le titre) ⇒ `vente_annulee_email_{tx}` ; l'app la voit revenue (stock, hors à expédier et CA) sauf liste relue après. `2026-12-13-annulation-email.md`. Geste : aucun.
 - **13 déc. · Sortir de Paramètres ramène à l'accueil (sortir-parametres-13dec)** : la croix du Menu ne ramène plus dans Paramètres (boucle de sa vidéo), le prénom partout, « Enregistrement… » seulement après SON geste. `2026-12-13-sortir-parametres.md`. Geste : aucun.
