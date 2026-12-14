@@ -239,18 +239,18 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const serre = true; const setSerre = () => {};
   const [deborde, setDeborde] = React.useState('');   // '' · 'milieu' (encore à droite) · 'fin'
   const largeurPleine = React.useRef(0);
-  // La pilule CHOISIE n'est jamais sous le fondu de droite. À l'ouverture (un choix retenu, hors de vue) la rangée défile jusqu'à
-  // elle — une fois, rien n'est sous le doigt ; après un toucher, rien ne bouge : c'est le fondu qui s'efface (`mesurer`).
+  // La pilule CHOISIE est toujours entière et jamais sous le fondu de droite. À l'ouverture (un choix retenu, hors de vue) la
+  // rangée défile jusqu'à elle, fondu compris (rien n'est sous le doigt). Après un toucher, seulement ce qui dépasse du bord
+  // (quelques px : le doigt reste sur la même pilule) ; le fondu, lui, commence après elle (`mesurer`).
   const ouverturePosee = React.useRef(false);
   React.useLayoutEffect(() => {
-    const d = refDefile.current; if (!d || ouverturePosee.current || !sites.length) return;
-    ouverturePosee.current = true;
+    const d = refDefile.current; if (!d || !sites.length) return;
+    const ouverture = !ouverturePosee.current; ouverturePosee.current = true;
     const choisie = d.querySelector('[aria-pressed="true"]');
-    if (choisie && d.scrollWidth > d.clientWidth + 1) {
-      const rd = d.getBoundingClientRect(), rc = choisie.getBoundingClientRect();
-      if (rc.right > rd.right - 32) d.scrollLeft += rc.right - (rd.right - 32);
-      else if (rc.left < rd.left) d.scrollLeft -= rd.left - rc.left;
-    }
+    if (!choisie || d.scrollWidth <= d.clientWidth + 1) return;
+    const rd = d.getBoundingClientRect(), rc = choisie.getBoundingClientRect(), marge = ouverture ? 32 : 2;
+    if (rc.right > rd.right - marge) d.scrollLeft += rc.right - (rd.right - marge);
+    else if (rc.left < rd.left) d.scrollLeft -= rd.left - rc.left;
   }, [choixSites.join(','), sites.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useLayoutEffect(() => {
     const d = refDefile.current; if (!d) return undefined;
@@ -266,10 +266,12 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
       setDeborde(trop ? (d.scrollLeft + d.clientWidth >= d.scrollWidth - 2 ? 'fin' : 'milieu') : '');
     };
     mesurer();
+    // La pilule choisie s'épaissit (600) une image plus tard : le fondu se relit à l'image suivante.
+    const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame(mesurer) : 0;
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
     if (ro) { ro.observe(d); for (const c of d.children) ro.observe(c); }
     d.addEventListener('scroll', mesurer, { passive: true });
-    return () => { if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
+    return () => { if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
   });
   return (
     <>

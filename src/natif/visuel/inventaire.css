@@ -190,9 +190,12 @@
    nombre seulement, sans contour au repos, plus serrée ; la pilule CHOISIE reste pleine d'encre (la règle v3 de l'actif,
    onglets-v3 V7) ; « Comptes » garde son dessin. Les 44 px au doigt (téléphone) ne changent pas : seul le dessin s'allège. */
 html:root:root body .n-fsc-sec .n-fsc-defile { gap: 2px !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { padding: 0 9px !important; gap: 5px !important; }
-html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) { box-shadow: none !important; color: var(--n-encre-2, var(--n-v3-pilule-texte)) !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { padding: 0 10px !important; gap: 5px !important; font-size: 14px !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) { background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, var(--n-v3-pilule-texte)) !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-n { font-size: 13px !important; min-width: 0 !important; }
+html:root:root body .n-fsc-sec .n-logo-site[data-site="ebay"] { width: 34px !important; -webkit-mask-size: 34px 34px !important; mask-size: 34px 34px !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif)::before { border-color: transparent !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile .n-ad-puce-n { font-size: 12px !important; }
 html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-site, html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-toutes { min-width: 0 !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile .n-logo-site { opacity: .9; }
+html:root:root body .n-fsc-sec > .n-fsc-b { padding: 0 11px !important; }
