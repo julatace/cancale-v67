@@ -531,6 +531,7 @@ function actionsNouveau() {
     { cle: 'photos', principal: true, libelle: tr('nv.photos'), sous: tr('nv.photosSous'), icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirAtelierVente({ appareil: true }), attrs: { 'data-preparer-photos': '', 'data-atv-ouvrir': '' } },
     { cle: 'galerie', fichiers: true, libelle: tr('nv.galerie'), court: tr('nv.court.galerie'), sous: tr('nv.galerieSous'), icone: <Icon name="image" size={24}/>, onChoisir: (l) => ouvrirAtelierVente({ fichiers: l }) },
     { cle: 'publier', libelle: tr('nv.publier'), sous: tr('nv.publierSous'), icone: <Icon name="shop" size={24}/>, onChoisir: () => ouvrirAtelierVente({ publier: true }), attrs: { 'data-v2-publier': '', 'data-stu-publier': '' } },   // (11 déc., studio-photo) il CHOISIT un dossier ; « Sur un autre site » reste dans cette liste
+    { cle: 'articles', libelle: tr('nv.articles'), sous: tr('nv.articlesSous'), icone: <Icon name="grid" size={24}/>, onChoisir: () => ouvrirAtelierVente({ articles: true }), attrs: { 'data-ata-ouvrir': '' } },   // (14 déc., filigrane-dossiers) les dossiers du studio, par article : où chacun est publié
     { cle: 'scanner', libelle: tr('nv.scanner'), sous: tr('nv.scannerSous'), icone: <Icon name="scan" size={24}/>, onChoisir: () => ouvrirRetrouver('plus') },
     { cle: 'relier', libelle: tr('nv.relier'), sous: tr('nv.relierSous'), icone: <Icon name="link" size={24}/>, onChoisir: relierDepuisPlus },
   ];
@@ -4587,6 +4588,9 @@ const SYNC_KEYS = [
   'vrm_photos_vrm', 'vrm_empreintes_fiches', 'vrm_republie_reponses', 'vrm_republie_attente', 'vrm_sans_filigrane_reponses',
   // (29 nov., src/enAttente.js) SES réponses « C'est celle-ci ? » d'un article en attente, et « Marquer mes photos ».
   'vrm_en_attente_reponses', 'vrm_marquer_photos', 'vrm_cle_marque',
+  // (14 déc., src/reconnu/regle.js) « Reconnu par VRM » : l'historique (une reconnaissance dite UNE fois, sur tous ses appareils),
+  // SES « Ce n'est pas la même paire » (la marque ne relie plus cette annonce à ce dossier) et la courte explication vue une fois.
+  'vrm_reconnu_historique', 'vrm_reconnu_refus', 'vrm_filigrane_explique',
   // (6 nov.) LES réglages de Republier (photos, prix, titre, lettre) : les mêmes pour
   // l'atelier et « Republier à la main », sur tous ses appareils (src/republierReglages.js).
   'vrm_republier_reglages',
@@ -17433,6 +17437,10 @@ async function dupliquerNumero(rn, extra, remplace = null) {
 // (11 déc., lot studio-photo-11dec — Julien : « les DEUX modes restent, au choix ») `numeroSaisi` : « Je numérote moi-même » — le N°
 // qu'IL tape dans le studio, à l'enregistrement du dossier ; refusé (dit) s'il est déjà servi (pool, fiches, ventes, réservés relus :
 // un N° n'est JAMAIS réattribué) ou s'il est de l'archive « B ». Sans lui, « VRM numérote » : `prochainLibre`, du plus haut.
+// ⚠️ (14 déc., filigrane-dossiers) Chaque relecture d'une clé passe par `chargerPublie` (la valeur EN ATTENTE de `save`, sinon
+// le stockage) : `save` n'écrit qu'au bout de 500 ms. Avant, la relecture « la fiche est-elle là ? » après la marque lisait le
+// stockage d'AVANT : 4 photos marquées en moins de 500 ms (un iPhone récent) ⇒ fiche introuvable ⇒ jamais « marquées » ⇒
+// « Filigrane 0/4 » et « Sans marque » alors que les 4 photos portaient la marque (banc scripts/bancs/atelier-filigrane-reel.cjs).
 async function creerArticleEnAttente(champs) {
   const saisi0 = String((champs && champs.numeroSaisi) == null ? '' : champs.numeroSaisi).trim();
   if (numeroEcritActif() && !saisi0) return { ok: false, raison: 'moi' };
@@ -17448,7 +17456,7 @@ async function creerArticleEnAttente(champs) {
   if (saisi0 && avant.has(cleNum(saisi0))) return { ok: false, raison: 'pris' };
   const numero = saisi0 || String(prochainLibre(new Set(ns.int), new Set(ns.cles), prefixeNumeros()));
   if (!numero || avant.has(cleNum(numero))) return { ok: false, raison: 'numeros' };
-  const pool = (load('vinted_used_numeros', []) || []).slice();
+  const pool = (chargerPublie('vinted_used_numeros', []) || []).slice();
   const ep = entreePool(numero);
   if (ep != null && !pool.some((x) => cleNum(x) === cleNum(ep))) pool.push(ep);
   save('vinted_used_numeros', pool.sort(triPool));
@@ -17473,13 +17481,13 @@ async function creerArticleEnAttente(champs) {
   if (marquer && photos.length && typeof c.photosDe === 'function') {
     try { const { nouvelId } = await import('./enAttente/filigraneCle.js');
       // (1er déc., republier-main) Un espace d'identifiants COMMUN aux dossiers et aux republications à la main (`vrm_repub_main`) : jamais deux fois le même.
-      const pris = new Set([...Object.values(load('vrm_fiches_neuves', {}) || {}), ...Object.values(load('vrm_repub_main', {}) || {})].map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
+      const pris = new Set([...Object.values(chargerPublie('vrm_fiches_neuves', {}) || {}), ...Object.values(chargerPublie('vrm_repub_main', {}) || {})].map((x) => Number(x && x.marqueId)).filter(Number.isFinite));
       const mid = nouvelId(pris); if (mid) fiche.marqueId = mid; } catch (_) {}
   }
-  save('vrm_fiches_neuves', { ...(load('vrm_fiches_neuves', {}) || {}), [id]: fiche });
+  save('vrm_fiches_neuves', { ...(chargerPublie('vrm_fiches_neuves', {}) || {}), [id]: fiche });
   // Le prix d'achat qu'IL a tapé (§2.5 : une saisie, jamais devinée), sur SON N° — seulement s'il n'y en a aucun.
   const pa = Number(str(c.prixAchat).replace(',', '.'));
-  if (Number.isFinite(pa) && pa > 0) { const couts = load('vinted_buyprice_by_num', {}) || {}; if (couts[numero] == null || str(couts[numero]) === '') save('vinted_buyprice_by_num', { ...couts, [numero]: String(Math.round(pa * 100) / 100).replace('.', ',') }); }
+  if (Number.isFinite(pa) && pa > 0) { const couts = chargerPublie('vinted_buyprice_by_num', {}) || {}; if (couts[numero] == null || str(couts[numero]) === '') save('vinted_buyprice_by_num', { ...couts, [numero]: String(Math.round(pa * 100) / 100).replace('.', ',') }); }
   emettreClesRelues(['vinted_used_numeros', 'vrm_fiches_neuves', 'vinted_buyprice_by_num']);
   let photosOk = !photos.length;
   // « Marquer mes photos » : la marque porte l'id de CETTE fiche — posée après la réservation (`photosDe`).
@@ -17499,13 +17507,13 @@ async function creerArticleEnAttente(champs) {
       if (Array.isArray(m) && m.length === photos.length) finales = m; } catch (_) { finales = photos; }
   }
   // Marquée pour de vrai (toutes les photos) : la fiche le dit — seule une fiche marquée peut être reconnue par sa marque.
-  if (finales !== photos) { const t2 = load('vrm_fiches_neuves', {}) || {}; if (t2[id]) { fiche.marquees = true; save('vrm_fiches_neuves', { ...t2, [id]: { ...t2[id], marquees: true } }); } }
+  if (finales !== photos) { const t2 = chargerPublie('vrm_fiches_neuves', {}) || {}; if (t2[id]) { fiche.marquees = true; save('vrm_fiches_neuves', { ...t2, [id]: { ...t2[id], marquees: true } }); } }
   // (11 déc., lot studio-photo-11dec) LE REGISTRE : chaque photo produite, inscrite sur SA fiche (id de la photo, SHA-256 des octets
   // exacts, empreinte perceptuelle) — src/atelier/reconnaissance.js. Le N° et l'identifiant du filigrane sont ceux de la fiche ;
   // d'où vient le N° (`numeroPar` : 'vrm' | 'moi') et quand (`creeAt`) se lisent sur elle.
   if (c.atelier === 'article' || c.atelier === 'vrac') {
     try { const { registrePhotos } = await import('./enAttente/photos.js'); const reg = await registrePhotos(finales, ids);
-      const t3 = load('vrm_fiches_neuves', {}) || {}; if (t3[id]) { fiche.registre = reg; fiche.numeroPar = saisi0 ? 'moi' : 'vrm'; save('vrm_fiches_neuves', { ...t3, [id]: { ...t3[id], registre: reg, numeroPar: fiche.numeroPar } }); emettreClesRelues(['vrm_fiches_neuves']); } } catch (_) {}
+      const t3 = chargerPublie('vrm_fiches_neuves', {}) || {}; if (t3[id]) { fiche.registre = reg; fiche.numeroPar = saisi0 ? 'moi' : 'vrm'; save('vrm_fiches_neuves', { ...t3, [id]: { ...t3[id], registre: reg, numeroPar: fiche.numeroPar } }); emettreClesRelues(['vrm_fiches_neuves']); } } catch (_) {}
   }
   if (photos.length) {
     try { const { ajouterPhotosDossier } = await import('./studioPhoto.js');
@@ -17531,7 +17539,7 @@ function cleMarqueVendeur() {
 }
 // Un champ de SA fiche en attente (« J'ai posté », le lien collé, la description…) : par SON id, champ par champ.
 function modifierArticleEnAttente(id, champs) {
-  const t = load('vrm_fiches_neuves', {}) || {};
+  const t = chargerPublie('vrm_fiches_neuves', {}) || {};   // (14 déc.) la valeur en attente de `save` : deux gestes de suite ne s'effacent plus
   if (!t[id]) return false;
   const f = { ...t[id] };
   for (const [k, v] of Object.entries(champs || {})) { if (v === undefined) delete f[k]; else f[k] = v; }

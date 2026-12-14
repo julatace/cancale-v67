@@ -3561,3 +3561,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 (Déplacée de CLAUDE.md §9 le 14 déc., intégration)
 - **13 déc. · Bordereau sans N° ⇒ « N° ? » + le titre (tampon-n-inconnu)** : SA décision remplace le 5 déc. (« l'état, jamais le titre ») ; `texteDuCartouche`, `audit-tampon-sans-num`. Geste : aucun.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · E-mails et notifications des bilans (fix-mails-bilan-masse)** : part des bilans prise sur le plafond Brevo du JOUR, tenu en base (`vrm_emails_jour`), dimanche Leboncoin seul + langue, colis à retirer relus comme le widget, clients partis/cycle bornés · `historique-securite-base-serveur.md` · geste : aucun.
