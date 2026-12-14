@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'comptes-par-mails': {
+    en: ['Your accounts seen in your emails', 'Connect them with the extension, Kops or VTools, in one tap.'],
+    es: ['Tus cuentas vistas en tus correos', 'Conéctalas con la extensión, Kops o VTools, de un toque.'],
+    it: ['I tuoi account visti nelle email', 'Collegali con l’estensione, Kops o VTools, con un tocco.'],
+    de: ['Deine Konten aus deinen E-Mails', 'Verbinde sie mit der Erweiterung, Kops oder VTools, mit einem Tipp.'],
+  },
   'stats-baton': {
     en: ['Your numbers as bar charts', 'Day, week or month: revenue, average order and profit.'],
     es: ['Tus cifras en barras', 'Día, semana o mes: ventas, ticket medio y beneficio.'],

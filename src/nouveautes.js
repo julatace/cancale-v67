@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., comptes-par-mails) Mes comptes : les comptes Vinted vus seulement dans ses mails, à connecter (extension, Kops, VTools).
+  { id: 'comptes-par-mails', date: '2026-12-14', titre: 'Tes comptes vus dans tes mails', phrase: 'Connecte-les avec l’extension, Kops ou VTools, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cpm-groupe]' },
   // (14 déc., stats-baton) Ma journée : Jour · Semaine · Mois, CA, panier, bénéfice, et les bâtons CA + bénéfice.
   { id: 'stats-baton', date: '2026-12-14', titre: 'Tes chiffres en bâtons', phrase: 'Jour, semaine ou mois : CA, panier moyen et bénéfice.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-ind]' },
   // (13 déc., sortir-parametres) docs/passation/2026-12-13-sortir-parametres.md : la croix du Menu ne ramène plus dans Paramètres.

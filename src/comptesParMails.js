@@ -160,3 +160,12 @@ export function connectesDepuis({ lignes, decisions } = {}) {
   }
   return out;
 }
+
+// Les adresses que les e-mails reconnaissent comme UN de ses comptes (un seul uid, aucun « ambigu ») — pour dire « Connecté »
+// sur la rangée qui vient de quitter la liste. Pas su ⇒ aucune.
+export function adressesReconnues(lignes) {
+  const out = new Set();
+  if (!Array.isArray(lignes)) return out;
+  for (const e of parAdresse(lignes).values()) if (e.uids.size === 1 && !e.ambigu) out.add(e.adresse);
+  return out;
+}
