@@ -30,6 +30,14 @@ const MUTATIONS = {
   'c2-prix-du-coffre': ['const prixBase = isFinite(prixLu) && prixLu > 0 ? prixLu : Number(sauve && sauve.price);', 'const prixBase = Number(sauve && sauve.price);'],
   'c2-titre-du-coffre': ["const titreBase = titreLu || (sauve && sauve.title) || '';", "const titreBase = (sauve && sauve.title) || '';"],
   'c2-baisse-sans-coffre': ['try { await prixCoffreRelu(uid, id, pr); } catch (_) {}', ''],
+  'c3-rafale': ['if (t - d < ecart) { cur[j.id] = { ...j, du: d + ecart, espaceDe: d };', 'if (false) { cur[j.id] = { ...j, du: d + ecart, espaceDe: d };'],
+  'c3-dernier-oublie': ['if (r && !r.file && !(r.refaire === true && r.passager === true)) await noterDerniereMiseEnLigne(job.uid);', ''],
+  'c3-place-pas-redatee': ['if (job.placeRendue === true || (Number(job.tRes) > 0 && Date.now() - Number(job.tRes) > REDATER_PLACE_MS)) {', 'if (job.placeRendue === true) {'],
+  'c4-job-efface': ['if (r && r.refaire === true && r.passager === true) {\n          const t = Date.now()', 'if (false) {\n          const t = Date.now()'],
+  'c4-autre-compte-pas-passager': ["const CODES_MISE_EN_LIGNE_PASSAGERS = ['vinted-pause', 'vinted-absent', 'vinted-autre', 'tour'];", "const CODES_MISE_EN_LIGNE_PASSAGERS = ['vinted-pause', 'vinted-absent', 'tour'];"],
+  'c5-atelier-ignore': ['try { await atelierApresMiseEnLigne(job, r); } catch (_) {}', ''],
+  'c5-sans-dernier': ['if (/^\\d{4,15}$/.test(nouvelId)) a.dernier = {', 'if (false) a.dernier = {'],
+  'c5-refus-continue': ["a.etat = 'arretee'; a.finLe = t; a.arret = { id, code, raison: a.paires[id].raison };", ''],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
 if (process.argv.includes('--prouve')) {
@@ -89,7 +97,8 @@ async function republier(f, extra = {}) {
 }
 const prixBrouillon = (f) => { const c = corpsDe(f, /item_upload\/drafts$/); return c && c.draft ? String(c.draft.price) : null; };
 
-(async () => {
+process.on('unhandledRejection', (e) => { dit(false, 'C0 exception', e && e.stack); });
+(async () => { try {
   console.log('C1 · le plancher ne remonte jamais un prix qu’il n’a pas touché');
   { const f = monter({ annonces: { 9101: { coffre: 50, enLigne: 50 } } }); const r = await republier(f, { plancher: 55 });
     dit(prixBrouillon(f) === '50', 'C1 annonce à 50 €, plancher 55 €, sans « Modifier le prix » ⇒ le brouillon part à 50 €', `${prixBrouillon(f)} ${JSON.stringify(r).slice(0, 200)}`); }
@@ -131,6 +140,103 @@ const prixBrouillon = (f) => { const c = corpsDe(f, /item_upload\/drafts$/); ret
     const cf = g.lignes[`coffre_111_${ID}`] || {};
     dit(r && r.etape === 'fait' && Number(cf.price) === 54 && Array.isArray(cf.photos) && cf.photos.length === 2, 'C2 baisse relue (60 € ⇒ 54 €) ⇒ le prix du coffre devient 54 €, le reste du coffre gardé', JSON.stringify({ r: r && r.etape, price: cf.price, photos: cf.photos })); }
 
+  // Une republication planifiée (requêtes), puis des copies de son job pour d'autres annonces du même compte.
+  async function jobsDus(f, ids, extra = {}) {
+    await republier(f);
+    const att = f.store.vrmRepubAttente || {}; const j0 = att['9101'];
+    if (!j0) return false;
+    for (const id of ids) { att[id] = { ...j0, id, draftId: String(88100 + Number(id) % 100), du: Date.now() - 1000, ...extra }; lignesCoffre(f, id); }
+    att['9101'] = { ...j0, du: Date.now() - 2000, ...extra };
+    return true;
+  }
+  function lignesCoffre(f, id) { if (!f.lignes[`coffre_111_${id}`]) f.lignes[`coffre_111_${id}`] = { ...f.lignes.coffre_111_9101, id }; }
+  const completions = (f) => f.j.vinted.filter((v) => v.methode === 'POST' && /completion$/.test(v.chemin));
+
+  console.log('C3 · pas de rafale après une veille');
+  { const f = monter(); const okJ = await jobsDus(f, ['9102', '9103', '9104', '9105']);
+    f.j.vinted.length = 0;
+    await f.ctx.miseEnLigneTick();
+    const att = f.store.vrmRepubAttente || {}; const dern = Number(((f.store.vrmRepubDernierEnLigne || {})['111']) || 0);
+    const restes = Object.values(att).map((j) => Number(j.du)).sort((a, b) => a - b);
+    dit(okJ && completions(f).length === 1, 'C3 5 mises en ligne dues pour le même compte ⇒ UNE seule part sur cette passe', `${completions(f).length} completion(s)`);
+    dit(restes.length === 4 && dern > 0 && restes.every((d) => d - dern >= 60000 && d - dern <= 180000 + 1000), 'C3 les 4 autres reportées entre 60 et 180 s après la dernière (au hasard)', JSON.stringify(restes.map((d) => Math.round((d - dern) / 1000))));
+    // Le report échu : la suivante part, une seule, et la suivante encore est espacée de la nouvelle dernière.
+    for (const j of Object.values(att)) j.du = Math.min(j.du, Date.now() - 1);
+    f.store.vrmRepubDernierEnLigne = { 111: Date.now() - 200000 };
+    f.j.vinted.length = 0; await f.ctx.miseEnLigneTick();
+    dit(completions(f).length === 1 && Object.keys(f.store.vrmRepubAttente || {}).length === 3, 'C3 passe suivante (écart passé) ⇒ une de plus, pas toutes', `${completions(f).length} ; reste ${Object.keys(f.store.vrmRepubAttente || {}).length}`); }
+  { const f = monter({ annonces: { 9101: { coffre: 60, enLigne: 60 }, 9201: { coffre: 60, enLigne: 60 } } }); await republier(f);
+    const att = f.store.vrmRepubAttente || {}; const j0 = att['9101'];
+    att['9201'] = { ...j0, id: '9201', uid: '222', draftId: '88201', du: Date.now() - 1000 }; j0.du = Date.now() - 2000;
+    f.store.vrmRepubDernierEnLigne = { 111: Date.now() - 10000 };
+    f.j.vinted.length = 0; const vus = [];
+    const gs = f.ctx.finRepubBrouillon; f.ctx.finRepubBrouillon = async (acc, job) => { vus.push(job.uid); return { accepte: true, etape: 'fait', nouvelId: '1' }; };
+    await f.ctx.miseEnLigneTick(); f.ctx.finRepubBrouillon = gs;
+    dit(!vus.includes('111') && Number((f.store.vrmRepubAttente['9101'] || {}).du) > Date.now() + 30000, 'C3 la mise en ligne du compte qui vient de publier est reportée (les autres comptes ne la débloquent pas)', JSON.stringify({ vus, du: (f.store.vrmRepubAttente['9101'] || {}).du })); }
+  { const f = monter(); await republier(f);
+    const att = f.store.vrmRepubAttente; const j0 = att['9101']; const vieux = Date.now() - 40 * 60000;
+    f.store.vrmActions = { 111: [vieux, vieux, vieux] }; j0.tRes = vieux; j0.du = Date.now() - 1;
+    await f.ctx.miseEnLigneTick();
+    const l = (f.store.vrmActions || {})['111'] || [];
+    dit(completions(f).length === 1 && l.filter((x) => x === vieux).length === 2 && l.some((x) => Date.now() - x < 60000), 'C3 place réservée il y a 40 min ⇒ redatée au moment de la mise en ligne (l’heure glissante dit le geste réel)', JSON.stringify(l.map((x) => Math.round((Date.now() - x) / 60000)))); }
+  { const f = monter(); await republier(f);
+    const att = f.store.vrmRepubAttente; const j0 = att['9101']; const vieux = Date.now() - 40 * 60000;
+    const pleins = Array.from({ length: 50 }, (_, k) => Date.now() - (k + 1) * 30000);
+    f.store.vrmActions = { 111: [vieux, ...pleins] }; j0.tRes = vieux; j0.du = Date.now() - 1;
+    f.j.vinted.length = 0; await f.ctx.miseEnLigneTick();
+    const j1 = (f.store.vrmRepubAttente || {})['9101'];
+    dit(completions(f).length === 0 && j1 && Number(j1.du) > Date.now() && j1.placeRendue === true, 'C3 heure pleine au moment de la mise en ligne ⇒ elle attend sa place (gardée, jamais abandonnée)', JSON.stringify({ n: completions(f).length, j1: j1 && { du: j1.du - Date.now(), pr: j1.placeRendue } })); }
+
+  console.log('C4 · un empêchement passager garde la mise en ligne');
+  { const f = monter(); await republier(f);
+    const att = f.store.vrmRepubAttente; att['9101'].du = Date.now() - 1;
+    const cc = f.ctx.compteConnecte; f.ctx.compteConnecte = async () => '222';
+    f.j.vinted.length = 0; await f.ctx.miseEnLigneTick();
+    const j1 = (f.store.vrmRepubAttente || {})['9101'];
+    dit(completions(f).length === 0 && j1 && !j1.enCoursLe && Number(j1.du) > Date.now() + 60000 && j1.essais === 1, 'C4 onglet sur un autre compte à l’heure dite ⇒ le job reste, reporté (2 à 5 min)', JSON.stringify(j1 && { du: Math.round((j1.du - Date.now()) / 1000), essais: j1.essais }));
+    const fin0 = (f.store.vrmRepubFins || {})['9101'];
+    dit(!fin0, 'C4 aucune « fin » publiée pendant le report', JSON.stringify(fin0));
+    f.ctx.compteConnecte = cc; if (j1) j1.du = Date.now() - 1; f.store.vrmRepubDernierEnLigne = {};
+    await f.ctx.miseEnLigneTick(); await f.ctx.miseEnLigneTick();
+    const fin = (f.store.vrmRepubFins || {})['9101'];
+    dit(completions(f).length === 1 && fin && fin.etape === 'fait' && !(f.store.vrmRepubAttente || {})['9101'], 'C4 revenu sur le bon compte ⇒ la mise en ligne part UNE fois, « fait »', JSON.stringify({ n: completions(f).length, fin: fin && fin.etape })); }
+  { const f = monter(); await republier(f);
+    const att = f.store.vrmRepubAttente; att['9101'] = { ...att['9101'], du: Date.now() - 1, essais: 48, premierEmpeche: Date.now() - 3600000 };
+    const cc = f.ctx.compteConnecte; f.ctx.compteConnecte = async () => '222';
+    await f.ctx.miseEnLigneTick(); f.ctx.compteConnecte = cc;
+    const fin = (f.store.vrmRepubFins || {})['9101'];
+    dit(!(f.store.vrmRepubAttente || {})['9101'] && fin && fin.refaire === true, 'C4 au-delà de 48 essais ⇒ le job s’arrête et c’est dit (« à reprendre »)', JSON.stringify(fin).slice(0, 200)); }
+  { const f = monter(); await republier(f);
+    const att = f.store.vrmRepubAttente; att['9101'].du = Date.now() - 1;
+    f.store.vrmPauseVinted = undefined;
+    f.ctx.lireFreinRepub = async () => ({ jusqua: Date.now() + 3600000, code: 422 });
+    await f.ctx.miseEnLigneTick();
+    dit(!(f.store.vrmRepubAttente || {})['9101'], 'C4 le frein de refus reste un ARRÊT (pas de report)', JSON.stringify(Object.keys(f.store.vrmRepubAttente || {}))); }
+
+  console.log('C5 · l’atelier suit la mise en ligne planifiée');
+  async function atelierDeux(o = {}) {
+    const f = monter({ annonces: { 9101: { coffre: 60, enLigne: 60 }, 9102: { coffre: 61, enLigne: 61 } }, vinted: o.vinted });
+    const C = f.ctx; const lancees = [];
+    f.store.vrmAtelierRepub = { v: 1, etat: 'cours', uid: '111', ids: ['9101', '9102'], i: 0, paires: {}, espacement: { mode: 'fixe', min: 2, max: 2 }, prochain: 0, lanceLe: Date.now(), photo: {}, options: {} };
+    C.executerCommande = async (m) => { lancees.push(m.id); return C.recreerVinted(m); };
+    C.filePausee = async () => false; C.preuvesDuBilan = async () => ({});
+    let etatLu = 'masquee'; C.lireVerifAnnonce = async () => etatLu;
+    await C.atelierRepubTick(Date.now());
+    const att = f.store.vrmRepubAttente || {}; for (const j of Object.values(att)) j.du = Date.now() - 1;
+    await C.miseEnLigneTick();
+    const a = f.store.vrmAtelierRepub; a.prochain = 0;
+    const r2 = await C.atelierRepubTick(Date.now() + 3 * 60000);
+    return { f, a: f.store.vrmAtelierRepub, r2, lancees, setLu: (v) => { etatLu = v; } };
+  }
+  { const { a, r2, lancees } = await atelierDeux();
+    const p1 = (a.paires || {})['9101'] || {};
+    dit(p1.etape === 'fait' && /^\d+$/.test(String(p1.nouvelId || '')), 'C5 mise en ligne « fait » ⇒ la paire passe de « Mise en ligne prévue » à « faite » (avec la nouvelle annonce)', JSON.stringify(p1));
+    dit(r2 && r2.etat === 'pause-verif' && lancees.join() === '9101', 'C5 la nouvelle annonce relue « en vérification » ⇒ la paire suivante ne part pas (pause 5.437)', JSON.stringify({ r2: r2 && r2.etat, lancees })); }
+  { const { a, r2, lancees } = await atelierDeux({ vinted: (e) => (e.methode === 'POST' && /completion$/.test(e.chemin) ? { status: 422, body: { code: 99, message: 'refus' } } : undefined) });
+    const p1 = (a.paires || {})['9101'] || {};
+    dit(p1.etape === 'arret' && a.etat === 'arretee' && lancees.join() === '9101' && (!r2 || r2.etat !== 'cours'), 'C5 mise en ligne refusée ⇒ la paire est arrêtée et la SÉRIE s’arrête', JSON.stringify({ p1, etat: a.etat, lancees, r2 })); }
+
+  } catch (e) { dit(false, 'C0 exception (le banc rapporte)', e && e.stack); }
   console.log(ko ? `\n❌ automatismes de la republication : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ automatismes de la republication : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);
 })();

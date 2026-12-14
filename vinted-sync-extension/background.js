@@ -24647,6 +24647,48 @@ const ALARME_MISE_EN_LIGNE = 'vrm-mise-en-ligne';
 // relu chez Vinted qu'après ce délai (la requête de la page a pu aboutir après la mort du
 // service worker : on attend qu'elle ait fini, au plus 60 s, avant de regarder).
 const REPRISE_RELIRE_MS = 2 * 60000;
+// ⚠️ 14 déc. (audit des automatismes) — TROIS DÉFAUTS DE LA MISE EN LIGNE PLANIFIÉE :
+//  · la RAFALE : après une veille, toutes les mises en ligne dues partaient d'affilée (quelques secondes entre elles, forme
+//    d'un robot). Une mise en ligne par compte, puis la suivante 60 à 180 s après au hasard (`PAUSES_REPUB.enLigne`) ; le
+//    moment de la dernière est gardé dans `chrome.storage.local` (il survit au service worker). Une place réservée il y a
+//    plus de 15 min est REDATÉE (rendue, reprise maintenant) : l'heure glissante dit les gestes réels ; l'heure pleine ⇒
+//    la mise en ligne attend sa place (jamais abandonnée : l'ancienne est déjà supprimée).
+//  · l'EMPÊCHEMENT PASSAGER (autre compte dans l'onglet, onglet absent, pause 403/429, tour d'un autre navigateur, rien
+//    parti) effaçait le job : l'annonce restait invisible jusqu'à SON « Reprendre ». Le job est GARDÉ et reporté (2 à 5 min,
+//    de plus en plus espacé) ; au-delà de 24 h ou de 48 essais seulement, il s'arrête et le dit une fois.
+//  · l'ATELIER ne suivait pas la mise en ligne : la paire restait « Mise en ligne prévue », la pause « en vérification »
+//    (5.437) ne jouait jamais avec « Publier automatiquement », et un refus n'arrêtait pas la série (`atelierApresMiseEnLigne`).
+const DERNIERE_MISE_EN_LIGNE = 'vrmRepubDernierEnLigne';
+const REDATER_PLACE_MS = 15 * 60000;
+const CODES_MISE_EN_LIGNE_PASSAGERS = ['vinted-pause', 'vinted-absent', 'vinted-autre', 'tour'];
+const REPORT_MISE_EN_LIGNE_MAX_MS = 24 * 3600000, REPORT_MISE_EN_LIGNE_MAX = 48;
+async function noterDerniereMiseEnLigne(uid) {
+  try { const m = (await chrome.storage.local.get(DERNIERE_MISE_EN_LIGNE))[DERNIERE_MISE_EN_LIGNE] || {}; const lim = Date.now() - 864e5; for (const k of Object.keys(m)) if (!(Number(m[k]) > lim)) delete m[k]; m[String(uid)] = Date.now(); await chrome.storage.local.set({ [DERNIERE_MISE_EN_LIGNE]: m }); } catch (_) {}
+}
+// L'atelier apprend l'issue de SA mise en ligne planifiée (la paire « planifiee » de CE compte) ; écrit hors du tick de
+// l'atelier (`_atelierEnVol` tenu le temps de l'écriture).
+async function atelierApresMiseEnLigne(job, r) {
+  for (let k = 0; _atelierEnVol && k < 600; k++) await wait(500);
+  if (_atelierEnVol) { noterDiag('atelier_suivi_mise_en_ligne_occupe'); return; }
+  _atelierEnVol = true;
+  try {
+    const a = await atelierEtat();
+    const id = String(job.id);
+    if (!a || String(a.uid) !== String(job.uid) || !a.paires || !a.paires[id] || a.paires[id].etape !== 'planifiee') return;
+    const t = Date.now();
+    if (r && r.etape === 'fait') {
+      const nouvelId = r.nouvelId ? String(r.nouvelId) : '';
+      a.paires[id] = { ...a.paires[id], etape: 'fait', at: t, nouvelId, raison: '' };
+      if (/^\d{4,15}$/.test(nouvelId)) a.dernier = { id, nouvelId, titre: String(r.nouveauTitre || job.titre || '').slice(0, 80), at: t };   // 5.437 : relue avant la suivante
+    } else {
+      const code = String((r && r.code) || (r && r.etape) || 'sans-reponse').slice(0, 40);
+      a.paires[id] = { ...a.paires[id], etape: 'arret', at: t, code, raison: String((r && (r.raison || r.error)) || 'sans réponse').slice(0, 200), derniere: 'supprimee', cachee: true, ...(r && r.nouvelId ? { nouvelId: String(r.nouvelId) } : {}) };
+      a.etat = 'arretee'; a.finLe = t; a.arret = { id, code, raison: a.paires[id].raison };
+    }
+    await chrome.storage.local.set({ [ATELIER_CLE]: a });
+    if (a.etat === 'finie' && a.ids.every((x) => a.paires[x] && a.paires[x].etape === 'fait')) sansRejet(publierRetour(reussiteRetour('republier', { n: a.ids.length, heure: t }), { origine: 'clic', uid: a.uid, cible: id }), 'retour');
+  } catch (_) {} finally { _atelierEnVol = false; }
+}
 let _miseEnLigneTimer = null, _miseEnLigneEnCours = null;
 try { setTimeout(() => { try { armerMiseEnLigne(); } catch (_) {} }, 0); } catch (_) {}
 // (29 oct., revue) Deux écrivains (la planification, faite dans la file Vinted, et le
@@ -24706,6 +24748,7 @@ function miseEnLigneTick() {
       try { const f = (await chrome.storage.local.get('vrmRepubFins')).vrmRepubFins || {}; const lim = Date.now() - 864e5; for (const k of Object.keys(f)) if (!(f[k] && f[k].at > lim)) delete f[k]; f[job.id] = { ...(r || {}), at: Date.now() }; await chrome.storage.local.set({ vrmRepubFins: f }); } catch (_) {}
       try { notifierApp({ type: 'maj', quoi: 'repub', id: String(job.id), etape: 'fin', fin: r || null }); } catch (_) {}
       try { await finAttentePublication(job, r); } catch (_) {}
+      try { await atelierApresMiseEnLigne(job, r); } catch (_) {}   // 14 déc. : l'atelier suit SA mise en ligne
       // (5.337) La mise en ligne planifiée qui a abouti : la republication est FAITE.
       if (r && r.etape === 'fait') await noterJournal(job.uid, 'republiee', { a: job.id, b: r.nouvelId, vers: r.nouveau });
     };
@@ -24761,11 +24804,22 @@ function miseEnLigneTick() {
         if (await filePausee()) break;   // 5.433 : la file est en pause — la mise en ligne attend SON « Reprendre »
         // Marqué « en cours » AVANT d'agir (et pas effacé) : jamais deux mises en ligne du
         // même brouillon, et une coupure laisse une trace.
-        const job = await modifierAttente((cur) => {
-          const dus = Object.values(cur).filter((j) => j && !j.enCoursLe && Number(j.du) <= Date.now()).sort((x, y) => x.du - y.du);
-          if (!dus.length) return null;
-          cur[dus[0].id] = { ...dus[0], enCoursLe: Date.now(), phase: 'lecture' };
-          return dus[0];
+        // 14 déc. : jamais deux mises en ligne du même compte à moins de 60–180 s (au hasard) : celle qui arrive trop tôt est
+        //    reportée à « la dernière + l'écart », les autres comptes passent.
+        const job = await modifierAttente(async (cur) => {
+          const t = Date.now();
+          let dern = {}; try { dern = (await chrome.storage.local.get(DERNIERE_MISE_EN_LIGNE))[DERNIERE_MISE_EN_LIGNE] || {}; } catch (_) { dern = {}; }
+          const dus = Object.values(cur).filter((j) => j && !j.enCoursLe && Number(j.du) <= t).sort((x, y) => x.du - y.du);
+          for (const j of dus) {
+            const d = Number(dern[String(j.uid)]) || 0;
+            if (d > 0 && Number(j.espaceDe) !== d) {
+              const ecart = tirerEntre(PAUSES_REPUB.enLigne[0], PAUSES_REPUB.enLigne[1]);
+              if (t - d < ecart) { cur[j.id] = { ...j, du: d + ecart, espaceDe: d }; noterDiag('republier_mise_en_ligne_espacee'); continue; }
+            }
+            cur[j.id] = { ...j, enCoursLe: t, phase: 'lecture' };
+            return j;
+          }
+          return null;
         });
         if (!job) break;
         let r;
@@ -24774,6 +24828,20 @@ function miseEnLigneTick() {
           const acc = accts.find((x) => String(x.vinted_user_id) === String(job.uid));
           if (!acc) { if (job.tRes) await rendreActions(String(job.uid), job.tRes, 1); await leverVerrouRecreer(job.id); await majVersBrouillon(job.uid, job.id, { etat: 'a-publier', draftId: job.draftId }); r = { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId: job.draftId, raison: "l'ancienne annonce est supprimée et le brouillon est rangé, mais le compte n'est plus dans ce Chrome — « Brouillons → en ligne » le met en ligne." }; }
           else {
+            // 14 déc. : la place réservée il y a longtemps (ou rendue par un report) est reprise MAINTENANT ; l'heure pleine ⇒ la
+            //    mise en ligne attend sa place (jamais abandonnée).
+            if (job.placeRendue === true || (Number(job.tRes) > 0 && Date.now() - Number(job.tRes) > REDATER_PLACE_MS)) {
+              if (job.placeRendue !== true && Number(job.tRes) > 0) await rendreActions(String(job.uid), job.tRes, 1);
+              const c = await compterAction(String(job.uid), ACTIONS_MAX_HEURE);
+              if (!(c && c.ok)) {
+                const du = Date.now() + Math.max(60000, Number(c && c.resteMs) || 60000);
+                await modifierAttente((cur) => { if (cur[job.id]) cur[job.id] = { ...cur[job.id], enCoursLe: null, phase: null, tRes: null, placeRendue: true, du }; });
+                noterDiag('republier_mise_en_ligne_plafond_reportee');
+                continue;
+              }
+              job.tRes = c.at; job.placeRendue = false;
+              await modifierAttente((cur) => { if (cur[job.id]) cur[job.id] = { ...cur[job.id], tRes: c.at, placeRendue: false }; });
+            }
             _repubSuivi = String(job.id);
             r = await dansFile({ sorte: 'publier', site: 'vinted', uid: String(job.uid), itemId: String(job.id || '') }, () => avecVinted(() => finRepubBrouillon(acc, job)));
             // Refusée par la file (pause posée entre-temps) : rien n'est parti, la mise en ligne reste en attente.
@@ -24781,6 +24849,26 @@ function miseEnLigneTick() {
           }
         } catch (e) { r = { accepte: true, etape: 'incertain', draftId: job.draftId, raison: "la mise en ligne planifiée s'est interrompue — regarde ton dressing (sinon : Actions → Brouillons → en ligne)." }; }
         finally { _repubSuivi = ''; }
+        // 14 déc. : un empêchement PASSAGER (rien n'est parti) garde le job, reporté ; la place a été rendue (`placeRendue`).
+        if (r && r.refaire === true && r.passager === true) {
+          const t = Date.now(), premier = Number(job.premierEmpeche) || t, essais = (Number(job.essais) || 0) + 1;
+          if (t - premier < REPORT_MISE_EN_LIGNE_MAX_MS && essais <= REPORT_MISE_EN_LIGNE_MAX) {
+            const du = t + tirerEntre(120000, 300000) * Math.min(essais, 6);
+            let garde = false;
+            try { await modifierAttente((cur) => { cur[job.id] = { ...job, enCoursLe: null, phase: null, essais, premierEmpeche: premier, tRes: null, placeRendue: true, du }; }); garde = true; } catch (_) { garde = false; }
+            if (garde) {
+              noterDiag('republier_mise_en_ligne_reportee');
+              try { await majVersBrouillon(job.uid, job.id, { du }); } catch (_) {}
+              etapeRepub(job.id, 'attente', { jusqua: du });
+              try { notifierApp({ type: 'maj', quoi: 'repub', id: String(job.id), pause: 'enLigne', ms: du - t, jusqua: du }); } catch (_) {}
+              continue;
+            }
+          } else {
+            noterDiag('republier_mise_en_ligne_report_fini');
+            sansRejet((async () => { const c0 = await constatRepublication(job.uid, job.id); await publierRetour(echecRassurant('republier', Object.assign({ code: String(r.code || 'onglet') }, c0)), { origine: 'clic', uid: job.uid, cible: job.id, titre: job.num ? 'N°' + job.num : '' }); })(), 'retour');
+          }
+        }
+        if (r && !r.file && !(r.refaire === true && r.passager === true)) await noterDerniereMiseEnLigne(job.uid);
         try { await modifierAttente((cur) => { delete cur[job.id]; }); } catch (_) {}
         await finir(job, r);
       }
@@ -24842,7 +24930,7 @@ async function finRepubBrouillon(acc, job) {
     if (await lireVerrouRecreer('b' + draftId)) { await rendre1(); await majVersBrouillon(uid, id, { etat: 'mise-en-ligne-incertaine', draftId }); return { accepte: true, etape: 'incertain', draftId, raison: "une autre mise en ligne de ce brouillon est partie sans réponse claire — VRM n'en renvoie pas une seconde. Regarde ton dressing." }; }
     const stopC = (await gardeStricte(uid, acc, { lecture: true })) || (await secuGeste('vinted', uid, 'mise_en_ligne', 'suite'));   // (5.366) « Tout arrêter » / vérification : le brouillon attend
     { const fr = await lireFreinRepub(uid); if (fr) { await rendre1(); await leverVerrouRecreer(id); await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, cause: 'frein' }); noterDiag('frein_repub_tenu'); return { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, raison: `l'ancienne annonce est supprimée et le brouillon est rangé, mais il n'a PAS été mis en ligne : ${phraseFreinRepub(fr)} « Brouillons → en ligne » le mettra en ligne ensuite, sans en créer un autre.` }; } }
-    if (stopC) { await rendre1(); await leverVerrouRecreer(id); await majVersBrouillon(uid, id, { etat: 'a-publier', draftId }); return { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, raison: `l'ancienne annonce est supprimée et le brouillon est rangé, mais il n'a pas été mis en ligne (${stopC.error}) — « Brouillons → en ligne » le met en ligne, sans en créer un autre.` }; }
+    if (stopC) { await rendre1(); await leverVerrouRecreer(id); await majVersBrouillon(uid, id, { etat: 'a-publier', draftId }); return { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, code: String(stopC.code || ''), passager: CODES_MISE_EN_LIGNE_PASSAGERS.includes(String(stopC.code || '')), raison: `l'ancienne annonce est supprimée et le brouillon est rangé, mais il n'a pas été mis en ligne (${stopC.error}) — « Brouillons → en ligne » le met en ligne, sans en créer un autre.` }; }
     const rlB = await vintedPage(acc, 'GET', `/api/v2/item_upload/items/${draftId}`, null, { timeoutMs: 30000 });
     if (corpsCV && corpsCV.draft) {
       const lu = appliquerBrouillonLu(corpsCV.draft, rlB, draftId);
@@ -24874,7 +24962,7 @@ async function finRepubBrouillon(acc, job) {
     if (pasParti(rcV)) {
       await rendre1(); await leverVerrouRecreer(id); await leverVerrouRecreer('b' + draftId);
       await majVersBrouillon(uid, id, { etat: 'a-publier', draftId });
-      return { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, raison: `l'ancienne annonce est supprimée et le brouillon est rangé, mais il n'a pas été mis en ligne : ${rcV.sansPage ? raisonSansPage(rcV) : (rcV.raison || 'Vinted demande de ralentir')} — « Brouillons → en ligne » le met en ligne, sans en créer un autre.` };
+      return { refaire: true, accepte: true, etape: 'brouillon-a-refaire', draftId, code: rcV.sansPage ? 'onglet-vinted' : 'vinted-pause', passager: true, raison: `l'ancienne annonce est supprimée et le brouillon est rangé, mais il n'a pas été mis en ligne : ${rcV.sansPage ? raisonSansPage(rcV) : (rcV.raison || 'Vinted demande de ralentir')} — « Brouillons → en ligne » le met en ligne, sans en créer un autre.` };
     }
     if (!rcV || rcV.status === 0 || rcV.status >= 500) {
       noterDiag(`republier_mise_en_ligne_incertaine_${(rcV && rcV.status) || 0}`);
