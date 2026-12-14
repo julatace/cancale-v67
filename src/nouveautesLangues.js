@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Computer: la colonna di sinistra, più chiara', 'Account, aiuto e strumenti con il loro nome nel menu del tuo account.'],
     de: ['Computer: die linke Spalte, klarer', 'Konten, Hilfe und Werkzeuge mit Namen im Menü deines Kontos.'],
   },
+  'orion-annonces-toutes': {
+    en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
+    es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],
+    it: ['iPhone: tutti i tuoi annunci letti', 'Scorri il tuo guardaroba su Orion: arriva tutto.'],
+    de: ['iPhone: alle deine Anzeigen gelesen', 'Scrolle deinen Kleiderschrank in Orion: alles kommt an.'],
+  },
+  'finition-vieux-ecrans': {
+    en: ['Clearer Catalogue and Vinted Stock', 'A clean list, one sheet per item, nothing cut off.'],
+    es: ['Catálogo y Stock Vinted más claros', 'Una lista limpia, una ficha por artículo, nada cortado.'],
+    it: ['Catalogo e Stock Vinted più chiari', 'Un elenco pulito, una scheda per articolo, niente tagliato.'],
+    de: ['Katalog und Vinted-Bestand klarer', 'Eine klare Liste, ein Blatt pro Artikel, nichts abgeschnitten.'],
+  },
   'stock-messages-favoris-nets': {
     en: ['Stock, Messages and Favourites, cleaner', 'Less text: one single row of actions on Favourites.'],
     es: ['Stock, Mensajes y Favoritos más claros', 'Menos texto: una sola barra de acciones en Favoritos.'],

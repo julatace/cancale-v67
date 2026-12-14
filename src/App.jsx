@@ -2137,7 +2137,7 @@ const BUILD_ID = (() => {
 // et RIEN ne le lui disait — l'app affichait juste un numéro, qui ne veut rien
 // dire pour quelqu'un qui n'est pas développeur. Une version en retard ne
 // « bugue » pas : elle ne capte simplement pas ce que l'app attend, en silence.
-const EXT_ATTENDUE = '5.647.0';
+const EXT_ATTENDUE = '5.648.0';
 
 // ══════════════════════════════════════════════════════════════════════════════
 // OÙ VA CETTE ANNONCE, EN PLUS DE VINTED ?
@@ -13188,7 +13188,7 @@ function PhotosBloquees() {
   //    pourquoi le style en ligne ne pose AUCUN padding à droite (il gagnerait
   //    sur la classe).
   return (
-    <div className="vrm-sous-ile" style={{ paddingTop: 12, paddingLeft: 16, paddingBottom: 4 }}>
+    <div className="vrm-sous-ile vrm-photos-bloquees" style={{ paddingTop: 12, paddingLeft: 16, paddingBottom: 4 }}>
       <div data-photos-bloquees={d.cause} data-photos-geste={codeGeste} data-photos-perdues={d.morts}
         style={{ display: 'flex', gap: 10, alignItems: 'flex-start', border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5, color: C.text }}>
         <span style={{ flexShrink: 0, marginTop: 1, color: C.muted }}><Icon name="image" size={18}/></span>
@@ -16484,6 +16484,8 @@ const ICON_PATHS = {
   chrono: <><circle cx="12" cy="14" r="7"/><path d="M12 14v-3.5M10 3h4M12 3v4"/></>,
   sync: <><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>,
   bell2: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></>,
+  // (14 déc., simplifier-reglages) « Notifications envoyées » : une cloche et la liste de ce qui est parti.
+  clocheListe: <><path d="M4 9a5 5 0 0 1 10 0c0 5.5 2 7 2 7H2s2-1.5 2-7"/><path d="M7.6 19.5a1.6 1.6 0 0 0 2.8 0"/><path d="M18 8h4"/><path d="M18 12h4"/><path d="M18 16h3"/></>,
   trash: <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></>,
   close: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
   chevron: <><path d="m9 18 6-6-6-6"/></>,
@@ -18648,7 +18650,7 @@ const CONTEXTE_COQUE_NATIVE = Object.freeze({ titreRendu: true, voletDetail: nul
 const CONTEXTE_COQUE_TITRE_ORDI = Object.freeze({ titreRendu: true, voletDetail: null, titreOrdi: true });
 // (1er déc., lot debutant-1) Les écrans en `<Page titre=…>` dont la coque dessine le grand titre au téléphone : à l'ordinateur
 // (pas de tête native), leur Page pose le h1 elle-même.
-const ECRANS_TITRE_PAGE_ORDI = new Set(['extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions']);   // (11 déc.) + « Mes comptes » : il s'ouvrait sans titre, l'île sur le 1er interrupteur
+const ECRANS_TITRE_PAGE_ORDI = new Set(['extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions', 'catalog', 'stockvinted']);   // (14 déc.) + Catalogue et Stock Vinted (natifs)   // (11 déc.) + « Mes comptes » : il s'ouvrait sans titre, l'île sur le 1er interrupteur
 // (21 nov., onglets-menu — audit du 20 nov. §1.3 « deux recherches sur le même écran ») Les écrans qui portent LEUR recherche :
 // la coque n'y pose pas sa loupe (une seule recherche à l'écran).
 // (11 déc.) La rangée d'Argent dès 760 px, la même sur chaque page d'Argent (voir ArgentNav).
@@ -20641,17 +20643,9 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
       .catch(() => { if (!stop) setEtatsComptes(null); });
     return () => { stop = true; }; }, [ouvert]);
   const boite = React.useRef(null);
-  const panneauEtat = React.useRef(null);   // sur téléphone, le panneau vit dans document.body
-  React.useEffect(() => {
-    if (!ouvert) return undefined;
-    // (22 nov., audit-boutons) Une feuille ouverte DEPUIS le panneau (« Ce qui manque », un ⓘ) est posée par-dessus : la toucher ou
-    // la fermer (×, voile, Échap) ne ferme pas le panneau dessous — on revient où l'on était.
-    const surFeuille = (t) => !!(t && t.closest && t.closest('[data-feuille-cadre], .n-feuille-couche, .n-voile'));
-    const dehors = (ev) => { if (surFeuille(ev.target)) return; if (boite.current && !boite.current.contains(ev.target) && !(panneauEtat.current && panneauEtat.current.contains(ev.target))) setOuvert(false); };
-    const echap = (ev) => { if (ev.key === 'Escape' && !document.querySelector('[data-feuille-cadre], .n-feuille-couche')) setOuvert(false); };
-    document.addEventListener('mousedown', dehors); document.addEventListener('touchstart', dehors); document.addEventListener('keydown', echap);
-    return () => { document.removeEventListener('mousedown', dehors); document.removeEventListener('touchstart', dehors); document.removeEventListener('keydown', echap); };
-  }, [ouvert]);
+  const panneauEtat = React.useRef(null);
+  // (14 déc., finition-vieux-ecrans) Le panneau est une FEUILLE (src/natif/Feuille.jsx) : voile, croix, Échap, glissé, geste
+  // « retour » (FermeAuRetour) et focus rendu à l'ouvreur sont les siens — plus d'écouteurs « toucher dehors » ni d'Échap ici.
   const st = etatActionsExt(sansSouris);
   const code = st.glob ? st.glob.code : 'ok';
   const e = __vmrEtat && __vmrEtat.ok ? __vmrEtat : null;
@@ -20722,8 +20716,8 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   else if (code === 'telephone' && rl.niveau === 'retard') geste = <span data-etat-geste="maj-ordinateur">Sur ton ordinateur : installe la {EXT_ATTENDUE}, puis ⟳ dans les extensions.</span>;
   // (29 oct.) Une ligne : le geste, sans la liste de ce qu'il débloque (le titre
   // « Lecture seule » et la ligne « Extension » le disent déjà, §7).
-  else if (code === 'telephone') geste = <span data-etat-geste="telephone">{mobileIci() === 'ios' && boutiqueOrion() ? 'Pour agir, ouvre VRM sur ton ordinateur ou dans Orion (l’extension y vit).' : 'Pour agir, ouvre VRM sur ton ordinateur.'}{rl.niveau === 'absent' ? <>{' '}<Pourquoi label={tr('td.ici')}>Avec l’extension à jour sur ton ordinateur, tes demandes partiront aussi d’ici : elle les exécute pour toi.</Pourquoi></> : null}</span>;
-  else if (code === 'absente' || code === 'retard') geste = <Bouton variante="primaire" data-etat-geste="maj"  onClick={() => { setOuvert(false); onNav && onNav('settings'); }}>{code === 'absente' ? "Installer l'extension (Réglages)" : `Mettre à jour en ${EXT_ATTENDUE} (Réglages)`}</Bouton>;
+  else if (code === 'telephone') geste = <span data-etat-geste="telephone">{mobileIci() === 'ios' && boutiqueOrion() ? 'Pour agir, ouvre VRM sur ton ordinateur ou dans Orion (l’extension y vit).' : 'Pour agir, ouvre VRM sur ton ordinateur.'}{rl.niveau === 'absent' ? <>{' '}<PourquoiFeuille label={tr('td.ici')}>Avec l’extension à jour sur ton ordinateur, tes demandes partiront aussi d’ici : elle les exécute pour toi.</PourquoiFeuille></> : null}</span>;
+  else if (code === 'absente' || code === 'retard') geste = <Bouton variante="primaire" data-etat-geste="maj"  onClick={() => { setOuvert(false); onNav && onNav('settings'); }}>{code === 'absente' ? tr('etat.installer') : tr('etat.mettreAJour', { v: EXT_ATTENDUE })}</Bouton>;
   else if (code === 'muette') geste = <Bouton variante="primaire" data-etat-geste="recharger"  onClick={() => { try { window.location.reload(); } catch (_) {} }}>Recharger la page</Bouton>;
   // Code périmé : le geste se fait DANS CHROME (une page web ne peut pas ouvrir
   // chrome://extensions) — on le dit tel quel, puis on recharge la page.
@@ -20771,7 +20765,6 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   else if (code === 'vinted') geste = <a data-etat-geste="vinted" href="https://www.vinted.fr" target="_blank" rel="noreferrer" className="vrm-b vrm-b-primaire">Ouvrir vinted.fr et me connecter</a>;
   // 'pause' : aucun geste — la phrase du panneau dit que ça repart seul.
 
-  const poserPanneau = ordi ? (x) => x : (x) => createPortal(x, document.body);
   // (29 oct., « Action c'est plutôt pas mal, tu peux faire mieux ») Les trois
   // maillons (extension · compte VRM · compte Vinted) en CHAÎNE : un rond par
   // maillon, reliés par un trait — on voit d'un coup d'œil lequel casse. Mêmes
@@ -20843,15 +20836,6 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
   })();
   React.useEffect(() => { publierEtatActions({ ton, point, nom: nomPastille }); }, [ton, point, nomPastille]);
   React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:etat-actions-ouvrir', f); return () => window.removeEventListener('vrm:etat-actions-ouvrir', f); }, []);
-  // (12 déc., lot accessibilite) Ouvert depuis un autre bouton (« État des actions ») : le focus ENTRE dans le panneau, et revient
-  // à ce bouton quand le panneau se ferme (Échap, « Fermer ») — mesuré avant : focus resté dehors, rendu à <body> après Échap.
-  // Fermé par un toucher ailleurs, le focus reste là où il est allé.
-  React.useEffect(() => {
-    if (!ouvert || typeof document === 'undefined') return undefined;
-    const avant = document.activeElement;
-    const t = setTimeout(() => { const p = panneauEtat.current; if (p && !p.contains(document.activeElement)) { if (!p.hasAttribute('tabindex')) p.setAttribute('tabindex', '-1'); try { p.focus({ preventScroll: true }); } catch (_) {} } }, 0);
-    return () => { clearTimeout(t); setTimeout(() => { const ici = document.activeElement; if ((!ici || ici === document.body) && avant && avant !== document.body && avant.isConnected && typeof avant.focus === 'function') { try { avant.focus({ preventScroll: true }); } catch (_) {} } }, 0); };
-  }, [ouvert]);
   return (
     <div ref={boite} className="vrm-hdr-etat" style={{ position: 'relative', flexShrink: 0 }}>
       <button type="button" className="vrm-etat-pastille" aria-label={nomPastille} data-etat-relais={st.relais ? 'vivant' : (rl.niveau !== 'hors' ? rl.niveau : undefined)} data-etat-actions={st.niveau} data-etat-code={code} data-etat-ici={st.glob && st.glob.ici ? '1' : undefined} data-etat-ailleurs={st.glob && st.glob.ailleurs ? (st.glob.ailleurs.ver || '1') : undefined} data-etat-ton={ton} data-etat-exception={st.exception ? 'publication' : undefined} onClick={() => { setOuvert(false); if (onNav) onNav('extension'); else ouvrirPageExtension(); }}
@@ -20877,17 +20861,12 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
           l'en-tête (sticky, z-index 50), il restait SOUS la barre du bas (60) en
           paysage et sur iPad. Il tient dans l'écran et défile. Sur ordinateur il
           reste accroché à l'île (pas de barre du bas). */}
-      {ouvert && poserPanneau(
-        <div ref={panneauEtat} className={`vrm-etat-panneau${ordi ? ' ordi' : ''}`} data-etat-panneau={st.niveau} data-etat-ton={ton} role="dialog" aria-label={tr('td.vrmPeutFaireDepuis')}
-          // (22 nov., style-clarte) Compacte : 440 px accrochée à la pastille, ou une feuille de 520 px au plus (jamais toute la
-          // largeur d'un écran de 2 000 px, capture de Julien) ; au téléphone, la largeur de l'écran moins 12 px de chaque côté.
-          style={{ '--etat-ton': couleurTon, position: ordi ? 'absolute' : 'fixed', right: ordi ? 0 : 12, left: ordi || (typeof window !== 'undefined' && window.innerWidth >= 600) ? 'auto' : 12, top: ordi ? 'calc(100% + 10px)' : 'calc(64px + env(safe-area-inset-top))',
-            ...(ordi ? {} : { maxHeight: 'calc(100dvh - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom))', overflowY: 'auto', overscrollBehavior: 'contain' }),
-            width: ordi ? 440 : (typeof window !== 'undefined' && window.innerWidth >= 600 ? 520 : undefined), maxWidth: 'calc(var(--vrm-vw100, 100vw) - 24px)', zIndex: 80, background: C.card, color: C.text, border: `1px solid ${C.border}`,
-            borderRadius: 14, padding: '14px 16px', fontSize: 13, lineHeight: 1.45, textAlign: 'left', whiteSpace: 'normal',
-            boxShadow: '0 1px 2px rgba(0,0,0,.10),0 16px 40px rgba(0,0,0,.18)' }}>
+      {/* (14 déc., finition-vieux-ecrans — audit visuel #1) Une vraie FEUILLE (voile, portail, Z_CONFIRMATION, FermeAuRetour) :
+          l'ancien panneau flottait sans voile par-dessus Aujourd'hui et le chevauchait. Même contenu, même source. */}
+      <Natif.Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={tr('menu.etat')} detente="auto" z={Z_CONFIRMATION} attrs={{ 'data-etat-feuille': '' }}>
+        <div ref={panneauEtat} className="vrm-etat-panneau" data-etat-panneau={st.niveau} data-etat-ton={ton} aria-label={tr('td.vrmPeutFaireDepuis')}
+          style={{ '--etat-ton': couleurTon }}>
           <div className="vrm-etat-tete" data-etat-tete>
-            {!ordi ? <button type="button" className="vrm-etat-fermer" data-etat-fermer="" aria-label={tr('fd.fermer')} onClick={() => setOuvert(false)}><Icon name="close" size={15}/></button> : null}
             <span className="vrm-etat-icone" aria-hidden="true"><Icon name={st.niveau === 'ok' || verdictExt.cle === 'ajour' ? 'check' : st.niveau === 'verif' ? 'sync' : 'eye'} size={17}/></span>
             <div className="vrm-etat-titre" data-etat-verdict={verdictExt.cle}>
               {st.niveau === 'ok' ? (st.relais ? 'Tu peux agir sur Vinted d’ici, via ton ordinateur' : 'Tu peux agir sur Vinted depuis VRM') : st.niveau === 'verif' ? "Je vérifie l'extension…" : verdictExt.texte}
@@ -20899,21 +20878,21 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
           {st.niveau === 'ok' && st.relais ? (
             <div data-etat-relais-texte="" className="vrm-etat-texte" style={{ color: C.muted }}>
               Tes demandes partent à ton ordinateur, qui agit au nom de <b style={{ color: C.text }}>{loginVinted}</b>.{' '}
-              <Pourquoi label={tr('parrain.etapes.titre')}>L'extension de ton ordinateur l'exécute en ~30 s, mêmes garde-fous.</Pourquoi>
+              <PourquoiFeuille label={tr('parrain.etapes.titre')}>L'extension de ton ordinateur l'exécute en ~30 s, mêmes garde-fous.</PourquoiFeuille>
             </div>
           ) : st.niveau === 'ok' ? (
             <div className="vrm-etat-texte" style={{ color: C.muted }}>
               {/* On ne promet que ce que l'extension INSTALLÉE sait faire (revue
                   du 5 octobre) : chaque geste suit sa capacité. */}
               {['Bordereaux', extSait('messagerie') === 'ok' ? 'réponses et offres' : null].filter(Boolean).join(', ')} : au nom de <b style={{ color: C.text }}>{loginVinted}</b>.{' '}
-              <Pourquoi label={tr('td.autreCompte')}>C'est le compte Vinted ouvert {NAV.dans}. Pour un autre de tes comptes : connecte-toi avec lui sur vinted.fr {NAV.dans}, ou ouvre VRM dans le navigateur (le profil) où il est connecté.{!st.exception && extSait('publication') === 'ok' ? ' Publier sur Leboncoin passe aussi par l’extension.' : ''}</Pourquoi>
+              <PourquoiFeuille label={tr('td.autreCompte')}>C'est le compte Vinted ouvert {NAV.dans}. Pour un autre de tes comptes : connecte-toi avec lui sur vinted.fr {NAV.dans}, ou ouvre VRM dans le navigateur (le profil) où il est connecté.{!st.exception && extSait('publication') === 'ok' ? ' Publier sur Leboncoin passe aussi par l’extension.' : ''}</PourquoiFeuille>
               {st.exception ? <span data-etat-exception-texte="publication"><br/><b style={{ color: C.text }}>Sauf publier sur Leboncoin</b> : {st.exception.texte}</span> : null}
             </div>
           ) : (
             <div className="vrm-etat-texte" style={{ color: C.muted }}>
               Tes ventes, colis à retirer, codes et bordereaux déjà reçus restent là.
               {code === 'pause' || code === 'plusieurs' ? <> {st.glob.texte}</>
-                : <>{' '}<Pourquoi label={tr('compta.manque')}>Générer un bordereau ou répondre demande l'extension allumée, connectée à ton compte VRM, avec un compte Vinted ouvert {NAV.dansNu} ; publier sur Leboncoin demande {extSait('publication') === 'retard' ? 'une extension à jour' : "l'extension allumée"}.</Pourquoi></>}
+                : <>{' '}<PourquoiFeuille label={tr('compta.manque')}>Générer un bordereau ou répondre demande l'extension allumée, connectée à ton compte VRM, avec un compte Vinted ouvert {NAV.dansNu} ; publier sur Leboncoin demande {extSait('publication') === 'retard' ? 'une extension à jour' : "l'extension allumée"}.</PourquoiFeuille></>}
             </div>
           )}
           {/* (22 nov., style-clarte) LE geste qui débloque, juste sous la phrase d'état : la première chose à faire, pas la dernière lue. */}
@@ -20971,14 +20950,16 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
               //    trois choses écrites en dur que la 5.161 savait déjà faire. On
               //    ne nomme que ce qui manque VRAIMENT à la version vue
               //    (`capacitesManquantes`, tirée d'EXT_CAPACITES, §11).
-              : (() => { const retard = !vmrExtPresent() && extEnRetard(d.v); const manque = retard ? capacitesManquantes(d.v) : []; return (
-                <>{tr('ec.pied.lu')} <b style={{ color: C.text }}>{d.at ? ilYaCourt(d.at) : tr('ec.pied.sansDate')}</b>{d.v ? ` · ${tr('ec.pied.version', { v: d.v })}` : ''}. {tr('ec.pied.quand')}
+              // (14 déc., finition-vieux-ecrans — « il y a 4 min » écrit 8 fois) Quand la date vient des comptes ET que leur liste est
+              // montrée juste au-dessus, c'est la même date : elle n'est pas redite ici (seule la version, et le « quand »).
+              : (() => { const retard = !vmrExtPresent() && extEnRetard(d.v); const manque = retard ? capacitesManquantes(d.v) : []; const dejaDite = capsMax > 0 && !encoursComptes && Array.isArray(lignesComptes) && lignesComptes.length > 0; return (
+                <>{dejaDite ? null : <>{tr('ec.pied.lu')} <b style={{ color: C.text }}>{d.at ? ilYaCourt(d.at) : tr('ec.pied.sansDate')}</b>{d.v ? ` · ${tr('ec.pied.version', { v: d.v })}` : ''}. </>}{dejaDite && d.v ? `${tr('ec.pied.version', { v: d.v }).replace(/^./, (x) => x.toLocaleUpperCase())}. ` : ''}{tr('ec.pied.quand')}
                 {retard ? <> <span data-ext-a-jour={EXT_ATTENDUE} style={{ color: C.warn, fontWeight: 600 }}>{tr('rt.cap.maj', { v: EXT_ATTENDUE })}</span>
-                  <Pourquoi>{tr('rt.cap.ou')}{manque.length ? ' ' + tr('rt.cap.manque', { liste: listeDansLaLangue(manque) }) : ''}</Pourquoi></> : null}</>
+                  <PourquoiFeuille>{tr('rt.cap.ou')}{manque.length ? ' ' + tr('rt.cap.manque', { liste: listeDansLaLangue(manque) }) : ''}</PourquoiFeuille></> : null}</>
               ); })()}
           </div>); })()}
         </div>
-      )}
+      </Natif.Feuille>
     </div>
   );
 }
@@ -21662,14 +21643,16 @@ function FraicheurDonnees({ jours, compte, comptes = null, siAJour = true }) {
 // paragraphe) Le « ⓘ » SUIT le texte (en ligne, styles-ios.css) et ouvre une FEUILLE
 // (SheetShell) : le texte se lit posé, jamais déplié au milieu d'une liste. Le texte
 // reste dans le <details> (caché) : `open` dit qu'il est montré, `textContent` le porte.
-function Pourquoi({ children, label = 'Pourquoi ?', ecrit = false, titre = '' }) {
+// (14 déc., finition-vieux-ecrans) Dans une feuille posée à Z_CONFIRMATION (État des actions), le « ⓘ » s'ouvre AU-DESSUS d'elle.
+function PourquoiFeuille(props) { return <Pourquoi {...props} z={Z_CONFIRMATION + 1}/>; }
+function Pourquoi({ children, label = 'Pourquoi ?', ecrit = false, titre = '', z = 12000 }) {
   const [ouvert, setOuvert] = useState(false);
   const ouvrir = (e) => { e.preventDefault(); e.stopPropagation(); setOuvert(true); };
   const tete = titre || (label && !/^pourquoi ?\??$/i.test(label) ? label : 'En savoir plus');
   return <details className={'vrm-pourquoi' + (ecrit ? ' vrm-pourquoi-ecrit' : '')} data-pourquoi open={ouvert}>
     {ecrit ? <summary onClick={ouvrir}>ⓘ {label}</summary> : <summary aria-label={label} title={label} onClick={ouvrir}>ⓘ</summary>}
     <div className="vrm-pourquoi-texte">{children}</div>
-    {ouvert && <SheetShell onClose={() => setOuvert(false)} titre={tete} z={12000} data-pourquoi-feuille=""><div className="vrm-feuille-info">{children}</div></SheetShell>}
+    {ouvert && <SheetShell onClose={() => setOuvert(false)} titre={tete} z={z} data-pourquoi-feuille=""><div className="vrm-feuille-info">{children}</div></SheetShell>}
   </details>;
 }
 // (17 oct.) LES VENTES, MÊME QUAND IL N'Y EN A PAS ENCORE — Julien : « même s'il
@@ -37320,7 +37303,9 @@ function AppCoeur() {
             ne répondait pas. `baseKO` distingue « aucun compte » de « je n'ai
             pas pu lire », et l'écran le DIT au lieu de repartir de zéro. */}
         {/* (3 nov., critique #2/#9) Un grand titre sur CHAQUE écran : la barre du haut ne le dit plus. */}
-        {(tab==='communaute'||(tab==='emails'&&!designV2App))&&<header className="vrm-market-heading vrm-tache-tete" data-espace="autres" data-titre-ecran-grand=""><h1>{titreCourant}</h1><PhraseEcran cle={tab}/></header>}
+        {/* (14 déc., finition-vieux-ecrans — audit visuel #30) Au téléphone, la coque pose déjà le titre « Communauté » : cet en-tête n'y
+            montrait plus qu'un « ? » seul sur sa ligne. Le « ? » passe à côté du titre de la première section (prop `aide`). */}
+        {((tab==='communaute'&&ordi)||(tab==='emails'&&!designV2App))&&<header className="vrm-market-heading vrm-tache-tete" data-espace="autres" data-titre-ecran-grand=""><h1>{titreCourant}</h1><PhraseEcran cle={tab}/></header>}
         {/* (17 nov., nouveau design) E-mails : le grand titre et la cloche sur une ligne (la tête de Messages).
             (22 nov., bugs-totale) Le « ? » À CÔTÉ du titre (comme Paramètres) : sous le titre, il flottait seul sur sa ligne. */}
         {tab==='emails'&&designV2App&&<header className="v2-tete-tache" data-mail-tete-v2="" data-espace="autres" data-titre-ecran-grand=""><div className="v2-titre-ligne" data-v2-mail-titre=""><span className="v2-titre-aide"><h1>{titreCourant}</h1><span className="v2-aide"><PhraseEcran cle={tab}/></span></span></div></header>}
@@ -37411,7 +37396,7 @@ function AppCoeur() {
         {/* (9 déc., onglets-au-choix) L'onglet « eBay » de la barre au choix : l'espace eBay s'il existe (branche claude/espace-ebay),
             sinon il retombe sur Ventes · eBay (l'ancien chemin plat_ebay) — jamais un écran blanc (src/onglets/EspaceEbayChoix.jsx). */}
         {tab==='espace_ebay'&&<GardeEcran nom="espace_ebay"><EspaceEbayChoix repli={repliEspaceEbay} attente={<Squelette ecran="ventes"/>} setTab={setTab} onNav={setTab} headers={enTeteSession} ordi={ordi}/></GardeEcran>}
-        {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour}/></Suspense></GardeEcran></div>}
+        {tab==='communaute'&&<div data-espace="autres" style={{display:'contents'}}><GardeEcran nom="communaute"><Suspense fallback={<Squelette ecran="communaute"/>}><Communaute sombre={C===THEMES.dark} headers={enTeteSession} prenom={String(load('vrm_prenom','')||'').trim()} FermeAuRetour={FermeAuRetour} aide={ordi?null:<PhraseEcran cle="communaute"/>}/></Suspense></GardeEcran></div>}
         {/* (5 nov.) E-mails : les liens « Voir dans VRM » passent par `vrm:aller` (un chemin `?tab=…&cible=…`, src/cibleNotif.js). */}
         {/* (5 nov., chantier G, revue 2.24) UN seul écran « E-mails » : son onglet « Relier ma boîte » porte
             l'ancien sous-écran de Paramètres (`EmailsSetting` : aperçu, journal, adresses, à rattacher) sous
@@ -37507,7 +37492,10 @@ function AppCoeur() {
       <div className="n-place-bas" data-place-bas="" ref={poserPlaceBas}/>
       {/* (9 déc., maquettes v4 23 et 25–45 validées) Le Menu, Paramètres et ses pages n'ont pas la barre du bas (pages poussées :
           le rond de retour, puis la croix du Menu, ramènent aux onglets). */}
-      {ordi || ['menu', 'settings', 'vintedaccounts', 'connexions', 'organisation', 'masques'].includes(tab) ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
+      {/* ⚠️ (14 déc., simplifier-reglages — revue visuelle : « la barre manque sur Paramètres et Mes comptes, les autres pages poussées
+          la gardent ») Paramètres, ses pages et Mes comptes GARDENT la barre du bas, comme Messages, E-mails, Stock ou Brancher VRM.
+          Seul le Menu (fermé par sa croix) reste sans barre. */}
+      {ordi || tab === 'menu' ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
       <HotePreparerPhotos/>
       <HoteAtelierVente/>
       <HoteNouveau/>
