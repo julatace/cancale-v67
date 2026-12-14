@@ -40,7 +40,8 @@ const MARQUES_BASE = ['Nike', 'Adidas', 'New Balance', 'Asics', 'Jordan', 'Puma'
 const TAILLES_BASE = ['42', '43', '41', '44', '40', '45', '39', '38', '46'];
 // (14 déc., publier-article) Ce que Vinted demande aussi : la catégorie (le chemin de SES fiches d'abord), la matière. Des PROPOSITIONS :
 // la catégorie exacte de chaque site se choisit dans l'arbre servi par CE site (« Catégorie à choisir · Choisir »), jamais devinée.
-const CATEGORIES_BASE = ['Hommes › Chaussures › Baskets', 'Femmes › Chaussures › Baskets', 'Hommes › Chaussures › Bottes', 'Femmes › Chaussures › Bottes', 'Enfants › Chaussures'];
+// VRM sert tous les vendeurs : hors Sneakers, aucune proposition de chaussure — SES chemins seulement, puis l'arbre de chaque site.
+const categoriesBase = () => (vendReel() === 'sneakers' ? ['Hommes › Chaussures › Baskets', 'Femmes › Chaussures › Baskets', 'Hommes › Chaussures › Bottes', 'Femmes › Chaussures › Bottes', 'Enfants › Chaussures'] : []);
 const MATIERES_BASE = ['Cuir', 'Daim', 'Toile', 'Synthétique', 'Mesh', 'Nubuck', 'Caoutchouc'];
 const ETAPES_UNE = ['photos', 'marquage', 'marquees', 'fiche', 'fin'];
 
@@ -210,7 +211,7 @@ function puces(M, champ, saisi) {
   if (champ === 'taille') return filtre([...freq(fiches.map((f) => f.taille)), ...TAILLES_BASE]);
   if (champ === 'etat') return filtre(ETATS_DEPOT.slice());
   if (champ === 'couleur' || champ === 'couleur2') return filtre(COULEURS);
-  if (champ === 'categorie') return filtre([...freq(fiches.map((f) => f.categorie)), ...CATEGORIES_BASE]);
+  if (champ === 'categorie') return filtre([...freq(fiches.map((f) => f.categorie)), ...categoriesBase()]);
   if (champ === 'matiere') return filtre([...freq(fiches.map((f) => (Array.isArray(f.matieres) ? f.matieres[0] : ''))), ...MATIERES_BASE]);
   return [];
 }
