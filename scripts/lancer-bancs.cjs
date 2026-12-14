@@ -59,6 +59,7 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'achats-filtres',   // (5 déc., A2) Achats : la rangée Plateformes · Comptes en haut (choix multiples ; vitrine, listes et morceaux suivent sites et comptes)
   'achats-vue',   // (6 déc.) Achats : « Photos · Liste » en haut — on passe d'un affichage à l'autre et on revient, au téléphone comme à l'ordinateur
   'telephone-moins-texte',   // (7 déc.) au téléphone : aucun bloc > 8 mots, aucun libellé sur 3 lignes, aucune phrase d'interface répétée, plafond de mots par écran
+  'reglages-13dec',   // (13 déc.) Réglages · extension · comptes · langues : « Qui numérote ? » sans choix, le même nombre de comptes, Kops pas au téléphone, Classement titré, anglais sans français, adresse pas lue, ordinateur allumé → le compte
   'vestiaire-fiche-compte',   // (12 déc., lot vestiaire) un vendeur Vestiaire : pseudo du compte, fiche en ligne (on_sale) et « à corriger », case Messages
   'barre-onglets'];   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;

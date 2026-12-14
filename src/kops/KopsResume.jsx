@@ -46,8 +46,9 @@ export function KopsResume({ resume, lecteur, Icon, sansExtension = appareilSans
           attrs={{ 'data-kops-lecteur': lecteur.lit ? lecteur.qui : 'personne', 'data-kops-secours': lecteur.secours ? 'oui' : 'non' }}/>) : null}
       {resume && resume.maj ? <Rangee titre={tr('kops.maj', { quand: dateLoc(resume.maj, { day: 'numeric', month: 'long' }) + ' ' + heureLoc(resume.maj) })} attrs={{ 'data-kops-maj': '' }}/> : null}
       {/* (8 déc., « juste capter tout le site ») la petite « VRM Kops » : un COPIEUR (vrm-kops-copieur/), un zip, un dossier. */}
-      <Rangee icone={Icon ? <Icon name="save" size={20}/> : null} titre={tr('kops.petite.installer')} sousTitre={tr('kops.petite.pourquoi')} fin="chevron"
-        onClick={() => { try { window.open('/VRM-Kops.zip', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-petite': '' }}/>
+      {/* (13 déc., constat 28) un appareil sans extension possible : pas d'« Installer » (geste impossible), ici non plus. */}
+      {sansExtension ? null : <Rangee icone={Icon ? <Icon name="save" size={20}/> : null} titre={tr('kops.petite.installer')} sousTitre={tr('kops.petite.pourquoi')} fin="chevron"
+        onClick={() => { try { window.open('/VRM-Kops.zip', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-petite': '' }}/>}
       <Rangee icone={Icon ? <Icon name="link" size={20}/> : null} titre={tr('kops.ouvrir')} fin="chevron"
         onClick={() => { try { window.open('https://kops.gg/purchases', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-ouvrir': '' }}/>
       <Pourquoi attrs={{ 'data-kops-pourquoi': '' }}><p>{tr('kops.pourquoi1')}</p><p>{tr('kops.pourquoi2')}</p><p>{tr('kops.pourquoi3')}</p></Pourquoi>
