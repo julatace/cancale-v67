@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'republier-retouche-direct': {
+    en: ['Live retouching, every photo', 'The big preview follows your finger; all go to your gallery.'],
+    es: ['Retoque en directo, todas las fotos', 'La vista grande sigue tu dedo; todo va a tu galería.'],
+    it: ['Ritocco dal vivo, tutte le foto', 'L’anteprima grande segue il dito; tutto va nella galleria.'],
+    de: ['Live-Bearbeitung, alle Fotos', 'Die große Vorschau folgt deinem Finger; alles in die Galerie.'],
+  },
   'republier-choix-main': {
     en: ['Relist: with the extension or by hand', 'One button, then your choice; watermarked photos in your gallery.'],
     es: ['Republicar: con la extensión o a mano', 'Un botón y eliges; fotos con marca de agua en tu galería.'],

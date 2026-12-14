@@ -57,3 +57,35 @@ Seulement « Republier à la main » avec la marque posée. Une fois la pose jou
 - Banc `scripts/bancs/republier-choix.cjs` (390 tactile, 1512, clair et sombre) : le choix, la voie éteinte qui ne lance
   rien, la pose sur les 6 photos produites, le zip seul à l'ordinateur, le partage (ou « un toucher ») au téléphone.
 - Banc `republier-main-parcours.cjs` : entre désormais par « Republier » ⇒ « À la main ».
+
+## Suite du même jour : la capture de Julien (iPhone, sombre) et ses demandes
+
+Julien : la vignette « Après » vide, deux « Pourquoi ? », « Enregistrer les photos 1 à 10 » ; puis « ça m'a directement
+proposé la republication à la main et pas avec l'extension », « enregistrer que de 1 à 10 et pas toutes les photos »,
+« le filigrane baisse la qualité », « on doit pouvoir faire et voir en temps réel », « le curseur doit bouger centimètre
+par centimètre, pas d'un coup. Pour tous les paramètres. Et fais ça plus beau ».
+
+- **« Après » vide** : ce n'était ni CORS ni Safari. La photo « Après » portait la classe `vrm-rg-pres-couv`
+  (src/republier-guide.css : `width: 72px`) : une vignette de 72 px en haut de sa colonne, sortie de l'écran au défilement,
+  sa légende seule visible. Remplacé par UN grand aperçu (4/5, ≤ 360 px) qui montre l'après ; le MAINTENIR montre l'avant.
+  Fond blanc, comme la toile exportée (une photo tournée n'a jamais de coins noirs).
+- **Temps réel, curseurs fins** (`CurseursPresentation`) : la valeur vive suit le doigt (pointeur capturé, toucher n'importe
+  où sur la piste) et redessine l'aperçu à chaque image (rAF, filtre CSS) ; le réglage ne s'écrit qu'au RELÂCHÉ (`change`
+  natif, fin du glisser, clavier) — avant, chaque pas relançait la préparation des 20 photos (le saut). Redresser au
+  dixième de degré (`CURSEURS_PHOTO` rot pas 0,1) ; luminosité, contraste, couleurs au 1 %, zoom au 0,01.
+- **Un seul « Pourquoi ? »** : le texte « Mêmes réglages que Republier » va dans celui de l'étape Photos.
+- **Toutes les photos** : UN partage de toutes (« Enregistrer les 14 photos ») ; par 10 seulement si CE téléphone refuse
+  (`canShare` sur toutes = non, ou partage refusé) — alors `lotMax` et la phrase « Ton téléphone en prend 10 à la fois ».
+- **Qualité** : résolution d'origine (jamais la taille d'affichage), `imageSmoothingQuality = 'high'`, JPEG 0,95
+  (`QUALITE_JPEG`, relecture ratée ⇒ 0,98), une seule compression depuis l'original. Limite connue : les adresses de photo
+  Vinted lues sont souvent `f800` (signées : la taille ne se change pas sans casser la signature) ; un objet photo prend
+  déjà `full_size_url` d'abord (src/republierGuide.js).
+- **Le choix toujours** : la prod (main) n'avait pas encore ce chantier, d'où « à la main » direct. Ici, en plus des chemins
+  ci-dessus, « Republier » de « Photos entre comptes » (deux feuilles) passait encore par `setRepubMainOuvert` : il ouvre le
+  choix. Restent directs, exprès : ⌘K « Republier N°x à la main » (il le dit), « Remettre en vente » d'une vente annulée ou
+  d'un retour (l'annonce est fermée : l'extension n'a rien à recréer), la file « une par une » d'un kit.
+
+Preuves ajoutées : `audit-republier-choix` (36 contrôles : G7 toutes, Q1 qualité, T1 temps réel, T2 grand aperçu, T3 dixième,
+T4 un « Pourquoi ? », R13 photos entre comptes ; 13 mutations rougissent) ; banc `scripts/bancs/republier-retouche.cjs`
+(390 sombre avec et sans CORS, 390 clair, 1512 clair et sombre ; rouge sur origin/main : aperçu de 72 px, deux « Pourquoi ? »,
+« 1 à 10 ») ; `republier-main-parcours` suit (un partage de toutes, ouverture qui reprend si le toucher ouvre la fiche).

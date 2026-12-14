@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., republier-main-cote, capture de Julien) La retouche en direct, le grand aperçu, toutes les photos d'un coup.
+  { id: 'republier-retouche-direct', date: '2026-12-14', titre: 'Retouche en direct, toutes les photos', phrase: 'Le grand aperçu suit ton doigt ; tout part dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (14 déc., republier-main-cote) UN bouton « Republier » partout, puis le choix ; le filigrane qui se pose ; la galerie.
   { id: 'republier-choix-main', date: '2026-12-14', titre: 'Republier : avec l’extension ou à la main', phrase: 'Un bouton, puis ton choix ; photos filigranées dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (14 déc., finition-vieux-ecrans) État des actions en feuille, alertes à une source, Catalogue et Stock Vinted au style natif.
