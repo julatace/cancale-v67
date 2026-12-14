@@ -208,6 +208,15 @@ async function main() {
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} window.scrollTo(0, 0); });
         await pg.mouse.click(2, 2).catch(() => {});                       // le haut de la page, hors de tout contrôle
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} });
+        // (14 déc., intégration) Une fenêtre modale ouverte (les bulles d'aide de l'onglet eBay, premier passage) rend la coque INERTE
+        // (src/natif/fondInerte.js) : la colonne n'est plus atteignable — c'est voulu. Le geste du clavier pour en sortir est Échap ;
+        // une fenêtre modale qu'Échap ne ferme pas enferme l'utilisateur du clavier : rouge.
+        const modaleOuverte = () => pg.evaluate(() => [...document.querySelectorAll('[role="dialog"][aria-modal="true"],[role="alertdialog"][aria-modal="true"]')].some((m) => m.getClientRects().length && !m.closest('[data-n-etat="sortie"]')));
+        if (await modaleOuverte()) {
+          await pg.keyboard.press('Escape'); await pg.waitForTimeout(500);
+          if (await modaleOuverte()) { rates.push(cible + ' (fenêtre modale qu’Échap ne ferme pas)'); continue; }
+          await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} window.scrollTo(0, 0); });
+        }
         let trouve = false;
         for (let i = 0; i < 80 && !trouve; i++) {
           await pg.keyboard.press('Tab');

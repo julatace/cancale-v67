@@ -164,7 +164,7 @@ export default {
   "stp.sortis.annuler": "Annuler",
   "stp.sortis.annulerN": "Annuler la sortie du N°{num}",
   "stp.sortis.annulee": "N°{num} remis à sa place : il ne sortira plus tout seul.",
-  "stp.sortis.duJour": {"one": "{n} paire sortie seule aujourd'hui", "other": "{n} paires sorties seules aujourd'hui"},
+  "stp.sortis.duJour": {"one": "{n} article sorti seul aujourd'hui", "other": "{n} articles sortis seuls aujourd'hui"},
   "stock.sortieSeule.preuve.email": "colis déposé (e-mail du transporteur)",
   "stock.sortieSeule.preuve.transporteur": "pris en charge par le transporteur",
   "stock.sortieSeule.preuve.vinted": "parti selon Vinted",

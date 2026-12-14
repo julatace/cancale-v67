@@ -26302,7 +26302,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           return (<>
             {/* (20 nov.) LE sélecteur de plateforme en tête d'Aujourd'hui : les chiffres suivent le site choisi. */}
             <AujourdhuiAvecChiffresV2 liveStats={liveStats} onNav={onNav} titre={tr('nav.journee.court')} Photo={PhotoVinted} Icon={Icon}
-              bas={!baseKO ? <><React.Suspense fallback={null}><SuggestionComptesMailsParesseuse onNav={onNav}/></React.Suspense><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}
+              bas={!baseKO ? <><QuestionAvisApp/><CarteParrainageApp onNav={onNav} masquable/></> : null}
               suggestion={!baseKO ? <React.Suspense fallback={null}><SuggestionComptesMailsParesseuse onNav={onNav}/></React.Suspense> : null}
               // (22 nov., choix n° 33 et 35) « N offres sans réponse › » et « Même photo sur deux annonces › » : les règles ci-dessus ;
               // le toucher ouvre Messages · Offres, ou Annonces sur « Photo en double ». Rien n'est dit tant que ce n'est pas lu.

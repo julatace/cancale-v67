@@ -164,7 +164,7 @@ export default {
   "stp.sortis.annuler": "Rückgängig",
   "stp.sortis.annulerN": "Austragen von Nr.{num} rückgängig machen",
   "stp.sortis.annulee": "Nr.{num} wieder an ihrem Platz: sie wird nicht mehr automatisch ausgetragen.",
-  "stp.sortis.duJour": {"one": "{n} Paar heute automatisch ausgetragen", "other": "{n} Paare heute automatisch ausgetragen"},
+  "stp.sortis.duJour": {"one": "{n} Artikel heute automatisch ausgetragen", "other": "{n} Artikel heute automatisch ausgetragen"},
   "stock.sortieSeule.preuve.email": "Paket abgegeben (E-Mail des Versanddienstes)",
   "stock.sortieSeule.preuve.transporteur": "vom Versanddienst übernommen",
   "stock.sortieSeule.preuve.vinted": "laut Vinted versendet",

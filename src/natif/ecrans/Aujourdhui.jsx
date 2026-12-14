@@ -1054,7 +1054,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             jamais avant — sinon les cartes arrivées ensuite les poussaient hors de la fenêtre (banc couches-chargement : CLS 0,05). */}
         {/* (1er déc., lot parrainage-visible) `bas` : la carte « Invite un vendeur », posée AVEC les cartes (`pret`) et sous elles —
             arrivée après sa lecture, elle ne pousse rien. */}
-        {pret && bas ? <Colonne pleine attrs={{ 'data-tb': 'bas' }}>{bas}</Colonne> : null}
+        {/* (14 déc., comptes-par-mails) À l'ordinateur, la suggestion « un compte vu dans tes mails » vient par SA prop (`suggestion`,
+            comme au téléphone), en tête de la même colonne que `bas` (l'avis, puis le parrainage), posée avec les cartes : rien ne saute. */}
+        {pret && bas ? <Colonne pleine attrs={{ 'data-tb': 'bas' }}>{suggestion}{bas}</Colonne> : null}
         {pret && (onNav || (cartes && cartes.poser)) ? <Colonne attrs={{ 'data-tb': 'fin' }}>
         {onNav ? <Groupe><Rangee icone={<Icon name="chart" size={22}/>} titre={tr('v2.af.toutesStats')} fin="chevron" onClick={() => onNav('dashboard')} attrs={{ 'data-v2-vers-stats': '' }}/></Groupe> : null}
         {cartes && cartes.poser ? <div className="n-ecran-outils">

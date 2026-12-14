@@ -164,7 +164,7 @@ export default {
   "stp.sortis.annuler": "Undo",
   "stp.sortis.annulerN": "Undo the removal of No.{num}",
   "stp.sortis.annulee": "No.{num} put back in its place: it won't be removed automatically again.",
-  "stp.sortis.duJour": {"one": "{n} pair removed automatically today", "other": "{n} pairs removed automatically today"},
+  "stp.sortis.duJour": {"one": "{n} item removed automatically today", "other": "{n} items removed automatically today"},
   "stock.sortieSeule.preuve.email": "parcel dropped off (carrier email)",
   "stock.sortieSeule.preuve.transporteur": "picked up by the carrier",
   "stock.sortieSeule.preuve.vinted": "shipped according to Vinted",

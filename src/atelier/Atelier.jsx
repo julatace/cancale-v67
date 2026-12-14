@@ -24,11 +24,12 @@ import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { ETATS_DEPOT } from '../depot/regles.js';
 import { motsNavigateur } from '../navigateurExtension.js';
+import { lazySur } from '../chargementSur.js';
 import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, retirerPhoto, fusionner, accepter, aRevoir } from './paquets.js';
 import PublierAtelier from './Publier.jsx';
 // (11 déc., studio-photo-11dec) LE STUDIO : le viseur, l'enregistrement du dossier, la gravure du filigrane, le choix d'un dossier.
 import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
-const MesArticles = React.lazy(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
+const MesArticles = lazySur(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
 import { garderPrises, lirePrises, effacerPrises } from './reprise.js';
 import { vuesPour } from '../photosGuidees.js';
 import { CLE_JE_VENDS, lireReglageJeVends, vendReel } from '../profilVendeur.js';
