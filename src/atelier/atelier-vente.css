@@ -463,3 +463,5 @@
   .ata-site.is-fort { color: var(--n-encre); font-weight: 600; }
   .ata-aucun { text-align: center; padding: 24px 0; }
 }
+/* (14 déc., filigrane-dossiers) La ligne « Filigrane » faite : le petit robot à la place de la coche, sans pastille. */
+@layer vrm-natif { .stu-etape-ic[data-stu-robot] { background: transparent !important; overflow: visible; } }

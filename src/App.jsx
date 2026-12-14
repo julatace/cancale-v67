@@ -4588,6 +4588,9 @@ const SYNC_KEYS = [
   'vrm_photos_vrm', 'vrm_empreintes_fiches', 'vrm_republie_reponses', 'vrm_republie_attente', 'vrm_sans_filigrane_reponses',
   // (29 nov., src/enAttente.js) SES réponses « C'est celle-ci ? » d'un article en attente, et « Marquer mes photos ».
   'vrm_en_attente_reponses', 'vrm_marquer_photos', 'vrm_cle_marque',
+  // (14 déc., src/reconnu/regle.js) « Reconnu par VRM » : l'historique (une reconnaissance dite UNE fois, sur tous ses appareils),
+  // SES « Ce n'est pas la même paire » (la marque ne relie plus cette annonce à ce dossier) et la courte explication vue une fois.
+  'vrm_reconnu_historique', 'vrm_reconnu_refus', 'vrm_filigrane_explique',
   // (6 nov.) LES réglages de Republier (photos, prix, titre, lettre) : les mêmes pour
   // l'atelier et « Republier à la main », sur tous ses appareils (src/republierReglages.js).
   'vrm_republier_reglages',

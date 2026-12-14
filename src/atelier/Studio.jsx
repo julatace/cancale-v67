@@ -22,6 +22,7 @@
 //   · `ChoixDossier` : la liste des dossiers enregistrés, pour « Publier ».
 // ══════════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import Robot from '../robot/Robot.jsx';   // (14 déc., filigrane-dossiers) la marque posée : le robot la tamponne
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Glyphe } from '../natif/icones.jsx';
@@ -188,7 +189,8 @@ export function Parcours({ numero = '', par = 'vrm', faites = 0, total = 0, quan
   const fait = (k) => (k === 1 ? !!numero : k === 2 ? total > 0 && faites >= total : false);
   const ligne = (k, ic, titre, sous, attr, plus = null) => (
     <li className={'stu-etape' + (fait(k) ? ' is-fait' : '')} data-stu-etape={attr} {...(plus || {})}>
-      <span className="stu-etape-ic" aria-hidden="true"><Glyphe nom={fait(k) ? 'check' : ic} taille={14}/></span>
+      {/* (14 déc., filigrane-dossiers) La marque posée : le petit robot la tamponne (une fois, 380 ms ; mouvement réduit : immobile). */}
+      <span className="stu-etape-ic" aria-hidden="true" data-stu-robot={k === 2 && fait(k) ? 'pose' : undefined}>{k === 2 && fait(k) ? <Robot attitude="pose" taille={20}/> : <Glyphe nom={fait(k) ? 'check' : ic} taille={14}/>}</span>
       <span className="stu-etape-txt"><b>{titre}</b><small>{sous}</small></span>
     </li>);
   return (

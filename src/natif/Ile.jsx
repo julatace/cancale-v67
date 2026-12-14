@@ -35,6 +35,8 @@ import { useLangue } from '../i18n/react.js';
 import { Glyphe } from './icones.jsx';
 import { abonnerIle, retirerIle, noterMontree, poserRessortIle } from './ile.js';
 import { annoncerDansModale } from './annonce.js';
+// (14 déc., filigrane-dossiers) Le petit robot, SEULEMENT pour « Reconnu par VRM » (`robot: ['lit', 'relie']`, src/reconnu/annoncer.js).
+import Robot from '../robot/Robot.jsx';
 const RE_PHOTO_DUO = /^(https:\/\/[^\s"'<>]{8,600}|\/exemple\/[a-z0-9-]{3,80}\.webp|data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]{20,})$/i;
 import './ile.css';
 
@@ -47,7 +49,28 @@ const COUVRANT = '[role="dialog"][aria-modal="true"], [data-n-poussee]:not([data
 const couvert = () => { try { return !!document.querySelector(COUVRANT); } catch (_) { return false; } };
 const reduit = () => { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; } };
 
+// (14 déc., filigrane-dossiers) `robot` : la suite d'attitudes du robot (['lit', 'bien'] : il lit la marque, puis sourit) — la
+// première ~900 ms, la dernière ensuite ; mouvement réduit ⇒ la dernière tout de suite. Rien d'autre ne change dans l'île.
+function RondRobot({ suite }) {
+  const l = (Array.isArray(suite) ? suite : [suite]).filter(Boolean);
+  const [i, setI] = React.useState(() => (reduit() ? Math.max(0, l.length - 1) : 0));
+  React.useEffect(() => {
+    if (i >= l.length - 1) return undefined;
+    const t = setTimeout(() => setI((x) => x + 1), 900);
+    return () => clearTimeout(t);
+  }, [i, l.length]);
+  return (
+    <span className="n-ile-rond n-ile-rond-robot" data-n-ile-rond="robot" data-n-ile-robot={l[i] || ''} aria-hidden="true">
+      <Robot attitude={l[i] || 'bien'} taille={30} className="sur-sombre"/>
+    </span>
+  );
+}
+
 function Rond({ e }) {
+  if (e && e.robot) return <RondRobot suite={e.robot}/>;
+  return <RondImage e={e}/>;
+}
+function RondImage({ e }) {
   const [photo, setPhoto] = React.useState(() => (RE_PHOTO.test(String(e.photo || '')) ? String(e.photo) : ''));
   const [rate, setRate] = React.useState(false);
   React.useEffect(() => {

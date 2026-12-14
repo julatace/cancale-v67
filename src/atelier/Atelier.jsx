@@ -429,7 +429,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   React.useEffect(() => { if (ouverte && depart && depart.articles) setEtape('articles'); }, [ouverte, depart]);
   // « Remplir » d'une fiche déjà créée.
   React.useEffect(() => {
-    if (!ouverte || !depart || !depart.ficheId || !M) return;
+    if (!ouverte || !depart || !depart.ficheId || !M || depart.articles) return;   // (14 déc.) « Voir le dossier » : Mes articles, la rangée amenée en vue
     const f = (M.load('vrm_fiches_neuves', {}) || {})[depart.ficheId];
     if (f && (depart.vue === 'publication' || depart.vue === 'ou-vendre')) { setCree({ fiche: f, numero: f.numero, finales: [], marquees: !!f.marquees, photosOk: true }); setEtape(depart.vue === 'publication' ? 'publication' : 'fin'); return; }   // (9 déc.) la reprise d'une publication
     if (f) { setFicheOuverte({ fiche: f, photo: '', retour: 'fermer' }); setEtape('fiche'); }
@@ -645,7 +645,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
         <div className="atv-defile">
           <Tete onFermer={fermer}/>
           <Titre titre={tr('ata.titre')} sous={tr('ata.sous')}/>
-          <React.Suspense fallback={null}><MesArticles M={M} onOuvrir={ouvrirArticle}/></React.Suspense>
+          <React.Suspense fallback={null}><MesArticles M={M} onOuvrir={ouvrirArticle} enVue={(depart && depart.articles && depart.ficheId) || ''}/></React.Suspense>
         </div>
       </div>);
   } else if (etape === 'galerie') {

@@ -146,3 +146,7 @@
   .n-feuille.n-feuille-ile .n-feuille-pied { border-top: 0; }
   @media (min-width: 1024px) { .n-feuille.n-feuille-ile { left: 50%; right: auto; bottom: auto; border-radius: 34px; } }
   @media (prefers-reduced-motion: reduce) { .n-feuille.n-feuille-ile { --n-ressort: linear; --n-feuille-duree: .2s; } }
+/* (14 déc., filigrane-dossiers) Le petit robot de « Reconnu par VRM » dans le rond de l'île (src/reconnu/annoncer.js) : aucun fond,
+   le robot entier (son antenne dépasse), la même place que la photo — rien ne saute. */
+.n-ile .n-ile-rond.n-ile-rond-robot { background: transparent; overflow: visible; }
+.n-ile-ligne .n-ile-rond.n-ile-rond-robot { width: 32px; height: 32px; }

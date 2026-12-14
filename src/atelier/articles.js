@@ -95,3 +95,17 @@ export function marqueProuvee(fiche, lus) {
   const l = Array.isArray(lus) ? lus : [];
   return l.length > 0 && l.every((x) => x && x.etat === 'lu' && Number(x.id) === id);
 }
+
+// (14 déc., filigrane-dossiers — « Reconnu par VRM ») LE PARCOURS D'UN DOSSIER SUR VINTED : chaque annonce qui a porté SON N°
+// (par identité, `vinted_annonce_numeros`), la plus récente d'abord. La plus récente est « en ligne » si le N° est présent chez
+// lui, « partie » s'il ne l'est plus, « pas su » sans la liste ; les plus anciennes sont « remplacées » (supprimées puis
+// republiées, sur ce compte ou un autre). Rend [{ id, uid, at, role: 'en-ligne' | 'partie' | 'publie' | 'remplacee' }].
+export function parcoursVinted(fiche, { annonces = {}, physiques = null, cle = cleDefaut } = {}) {
+  const k = cle(fiche && fiche.numero); if (!k) return [];
+  const l = Object.entries(annonces && typeof annonces === 'object' ? annonces : {})
+    .filter(([, e]) => e && cle(e.numero) === k)
+    .map(([id, e]) => ({ id: String(id), uid: str(e.accountId), at: str(e.numberedAt) }))
+    .sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id));
+  const present = physiques instanceof Set ? physiques.has(k) : null;
+  return l.map((x, i) => ({ ...x, role: i > 0 ? 'remplacee' : present === true ? 'en-ligne' : present === false ? 'partie' : 'publie' }));
+}
