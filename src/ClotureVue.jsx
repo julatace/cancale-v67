@@ -141,7 +141,9 @@ export function contenu(e, K) {
       if (e.etat === 'passu') return { ...vide, chiffre: '—', sous: raison(e.raison === 'partiel' ? 'seuils-partiel' : e.raison === 'seuils-annee' ? 'seuils-annee' : e.raison), pourquoi: pq };
       if (e.etat === 'alerte') return { ...vide, chiffre: tr('clo.seuilsAlerte'), sous: morceaux[0] || '', pourquoi: pq };
       if (!morceaux.length) return { ...vide, chiffre: tr('clo.seuilsAucun'), sous: '', pourquoi: pq };
-      const chiffre = micro.length === 2 ? tr('clo.seuilsMicroOk') : micro.length ? micro[0] : tr('clo.seuilsMicroPasSu');
+      // Pas de micro (statut sans seuil micro) : la phrase DAC7 seule, jamais « Sous les seuils ».
+      if (!micro.length) return { ...vide, chiffre: dac[0], sous: dac[1] || '', pourquoi: pq };
+      const chiffre = micro.length === 2 ? tr('clo.seuilsMicroOk') : micro[0];
       return { ...vide, chiffre, sous: dac[0] || (micro.length === 2 ? micro[0] : ''), pourquoi: pq };
     }
     case 'export': return { ...vide, sous: tr('clo.exportSous', { annee }), pourquoi: [tr('clo.exportPourquoi')] };

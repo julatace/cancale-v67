@@ -2,7 +2,6 @@
 export default {
   // (14 déc., chiffres-coherents) Seuils de la micro-entreprise (TVA, plafond) ≠ seuil de déclaration DAC7 de la plateforme.
   "clo.seuilsMicroOk": "Sous les seuils TVA et micro",
-  "clo.seuilsMicroPasSu": "TVA et micro : pas encore calculés",
   "clo.dac7Transmis": "DAC7 : {site} transmet tes ventes au fisc",
   "clo.dac7Pourquoi": "DAC7 n’est pas un seuil d’impôt : au-delà de 30 ventes ou 2 000 € dans l’année sur une plateforme, elle envoie le relevé de tes ventes à l’administration fiscale. Ça ne change ni ton régime ni ta TVA.",
   "clo.titre": "Clôturer {annee}",

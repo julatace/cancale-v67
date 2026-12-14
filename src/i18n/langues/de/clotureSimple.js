@@ -2,7 +2,6 @@
 export default {
   // (14 déc., chiffres-coherents) Seuils de la micro-entreprise (TVA, plafond) ≠ seuil de déclaration DAC7 de la plateforme.
   "clo.seuilsMicroOk": "Unter den MwSt.- und Micro-Schwellen",
-  "clo.seuilsMicroPasSu": "MwSt. und Micro: noch nicht berechnet",
   "clo.dac7Transmis": "DAC7: {site} meldet deine Verkäufe dem Finanzamt",
   "clo.dac7Pourquoi": "DAC7 ist keine Steuerschwelle: Ab 30 Verkäufen oder 2 000 € im Jahr auf einer Plattform meldet sie deine Verkäufe dem Finanzamt. Das ändert weder deine Besteuerung noch deine MwSt.",
   "clo.titre": "{annee} abschließen",

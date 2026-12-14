@@ -89,6 +89,9 @@
 :root:root body .vrm-lit button.vrm-lit-bi-plus { min-height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--lit-gris) !important; font: 650 15px/1 var(--vrm-police, system-ui, sans-serif) !important; cursor: pointer; }
 /* (14 déc., chiffres-coherents) Les modèles repliés quand aucun n’a de retour ni de litige : un résumé de 44 px, gris, comme « + N modèles ». */
 :root:root body .vrm-lit summary.vrm-lit-bi-plus { display: flex; align-items: center; min-height: 44px; padding: 0 2px; color: var(--lit-gris); font: 650 15px/1.2 var(--vrm-police, system-ui, sans-serif); cursor: pointer; }
+:root:root body .vrm-lit summary.vrm-lit-bi-plus::-webkit-details-marker { display: none; }
+:root:root body .vrm-lit summary.vrm-lit-bi-plus::after { content: "›"; display: inline-block; margin-left: 6px; transition: transform .15s; }
+:root:root body .vrm-lit .vrm-lit-bi-repli[open] > summary::after { transform: rotate(90deg); }
 :root:root body .vrm-lit .vrm-lit-bi-repli[open] > summary { margin-bottom: 8px; }
 }
 
