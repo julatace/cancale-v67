@@ -2486,7 +2486,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
           <Natif.Rangee titre={tr('vieux.sv.stockVide')} lignes={2} sousTitre={trj('stock.aucunNumeroEncore', { stockVintedN: stockVinted.length })} sousLignes={2}/>
         </Natif.Groupe>
       )}
-      {!garageVide && enLignePasGarage.length>0 && (
+      {!garageVide && (enLignePasGarage.length>0) && (
         <Natif.Groupe titre={trj('stock.ligneMaisAbsent', { enLignePasGarageN: enLignePasGarage.length })} pied={tr('stock.cesAnnoncesSont')} attrs={{'data-stockv-ecart':'en-ligne'}}>
           <div className="vrm-vieux-puces">
             {enLignePasGarage.slice(0,ecartsMax).map(n=><span key={n} className="vrm-vieux-puce" data-ton="ambre">{n}</span>)}
