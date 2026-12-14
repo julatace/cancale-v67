@@ -31552,6 +31552,44 @@ function aussiFileTick(source) {
 async function faEcrire(cle, fn) {
   return modifierLigneCas(FA_ID, (d) => { const L = faLigne(d); const j = L.jobs[cle]; if (!j) return undefined; const n = fn(Object.assign({}, j)); if (!n) return undefined; L.jobs[cle] = n; return Object.assign({}, d || {}, { v: 1, jobs: L.jobs, at: Date.now() }); });
 }
+// 14 déc. (audit des automatismes, « tâche coupée pendant le dépôt ») — UNE TÂCHE PARTAGÉE RESTÉE « EN COURS ».
+// La ligne `vrm_aussi_file` passe « en cours » AVANT le dépôt ; seule la MÊME exécution du worker y écrivait l'issue. Worker
+// tué, Chrome fermé ⇒ elle restait « en cours » à vie : l'app disait « en cours » et refusait toute nouvelle demande pour ce
+// site et ce N° (`faDemande` ⇒ « deja »). Ici, à chaque passage (jamais pendant un dépôt de CE worker : `_aussiEnVol`) :
+//   · le dépôt LOCAL de cette tâche (`file`, pris après sa mise « en cours ») est fini ⇒ SON issue (arrêté avant Publier, pas su…) ;
+//   · le lot Vinted de cette tâche (`aussi`) est fini ⇒ l'issue de SA fiche (`faDepotIssue`) ;
+//   · rien d'ici ne la mène et elle a plus de `FA_PERDUE_MS` (plus long qu'un dépôt entier) ⇒ « pas su » : regarde tes annonces.
+// Écriture conditionnelle (toujours « en cours », même `maj`) ; une lecture ratée n'écrit rien ; un clic n'est JAMAIS rejoué.
+const FA_PERDUE_MS = AUSSI_PAGES_MAX * AUSSI_ORDRE_MS + 10 * 60000;
+async function faClorePerdues(ligne, maintenant = Date.now()) {
+  if (_aussiEnVol) return 0;
+  const enCours = Object.entries(faLigne(ligne).jobs).filter(([, j]) => j.etat === 'en-cours');
+  if (!enCours.length) return 0;
+  const loc = await aussiLire(AUSSI_JOBS);
+  if (loc === null) return 0;
+  const dep = await depotEtat();
+  let n = 0;
+  for (const [cle, j] of enCours) {
+    const maj = Number(j.maj || j.at || 0);
+    const miens = Object.entries(loc).filter(([, x]) => x && x.file === cle && Number(x.at || 0) >= maj).sort((a, b) => Number(b[1].at || 0) - Number(a[1].at || 0));
+    let issue = null;
+    if (miens.length) {
+      const [id, x] = miens[0];
+      if (_aussiIci.has(id) || x.etat !== 'fini') continue;   // mené ici, ou pas encore fini
+      const a = (x.articles || [])[0];
+      issue = a && a.sites && a.sites[j.site] ? a.sites[j.site] : { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde tes annonces sur le site' };
+    } else if (j.site === 'vinted' && dep && dep.aussi === cle && Number(dep.lanceLe || 0) >= maj) {
+      if (dep.etat === 'cours') continue;                      // le dépôt reprend ici : il finira
+      issue = faDepotIssue(dep.fiches ? dep.fiches[(dep.ids || [])[0]] : null);
+    } else if (maintenant - maj > FA_PERDUE_MS) {
+      issue = { etat: 'pas-su', code: 'perdue', raison: 'Chrome a arrêté l’extension pendant cette publication : regarde tes annonces sur le site — VRM ne reclique jamais' };
+    } else continue;
+    const ok = await faEcrire(cle, (y) => (y.etat === 'en-cours' && Number(y.maj || y.at || 0) === maj ? faApres(y, issue, Date.now()) : null)).catch(() => null);
+    if (ok === true) { n++; try { logActivity(`File « publier aussi » : N°${j.numero} — la publication coupée sur ${GARDES_APP.NOM_SITE_AUSSI[j.site] || j.site} est close (${faApres(j, issue, 0).etat})`); } catch (_) {} }
+  }
+  if (n) noterDiag('aussi_file_close');
+  return n;
+}
 async function aussiFileTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
@@ -31559,9 +31597,13 @@ async function aussiFileTickUn() {
   const rows = await sbGet(`app_data?id=eq.${FA_ID}&select=jobs:data->jobs`);
   if (rows === null) return { lu: false };
   const ligne = { jobs: rows[0] && rows[0].jobs };
-  const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
-  if (!attente.length) return { rien: true };
+  // 14 déc. (audit des automatismes, « tâche coupée ») : un dépôt orphelin est fini et dit AVANT de regarder s'il reste du
+  // travail, et sa tâche partagée « en cours » reçoit son issue (sinon elle restait « en cours » à vie et bloquait ce site).
   await aussiInterrompus();
+  const closes = await faClorePerdues(ligne);
+  if (closes) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} }
+  const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
+  if (!attente.length) return closes ? { closes } : { rien: true };
   const jobs0 = await aussiLire(AUSSI_JOBS);
   if (jobs0 === null) return { saute: 'stockage' };
   if (Object.values(jobs0).some((j) => j && j.etat === 'en-cours' && Date.now() - Number(j.maj || j.at || 0) < 15 * 60000)) return { saute: 'en-cours' };
@@ -38176,7 +38218,6 @@ function prixAttIssue(site, r, vouluC) {
 // </prix-attente-regle>
 const PRIX_ATT_VUS = 'vrmPrixAttVus';          // { [id]: { at, d?, cond?, ecrit? } }
 const PRIX_ATT_SUIVANT = 'vrmPrixAttSuivant';  // pas avant (ms) : l'espace entre deux baisses en attente
-const PRIX_ATT_LOT = 30;
 const RAISON_REFUS_PRIX_ATT = {
   'arguments': 'commande incomplète — rien n\'est parti',
   'non-autorise': 'site inconnu — rien n\'est parti',
@@ -38267,7 +38308,8 @@ async function prixRangeApres(c, apres) {
   } catch (_) { return null; }
 }
 async function reprendrePrisCoupes(moi, vus) {
-  const rows = await sbGet(`app_data?id=like.cmd_prix_*&meta->>etat=eq.pris&select=id,owner,data&order=id.asc&limit=${PRIX_ATT_LOT}`);
+  // 14 déc. (fusion des automatismes) : lue en entier, comme la file « en attente » (`sbGetTout`, plus de lot de 30).
+  const rows = await sbGetTout('app_data?id=like.cmd_prix_*&meta->>etat=eq.pris&select=id,owner,data&order=id.asc');
   if (!Array.isArray(rows)) { noterDiag('prix_attente_pris_lecture_ratee'); return []; }
   const t = Date.now(), out = [];
   for (const row of rows) {
@@ -38353,7 +38395,10 @@ async function prixAttenteTickUn() {
   if (!moi) return { saute: 'session' };
   await viderPrixAttIssues(moi);
   const coupees = await reprendrePrisCoupes(moi, await lirePrixAttVus());
-  const rows = await sbGet(`app_data?id=like.cmd_prix_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc&limit=${PRIX_ATT_LOT}`);
+  // 14 déc. (audit des automatismes) : TOUTE la file « en attente » (pages `Range`), plus seulement les 30 plus anciennes — sinon
+  //    30 commandes qui attendent un autre compte ou un site fermé cachaient jusqu'à 24 h une commande jouable ici. Le rythme
+  //    ne change pas : une commande au plus par passage, espacée (plus bas). Une commande est petite (aucun PDF, aucune photo).
+  const rows = await sbGetTout('app_data?id=like.cmd_prix_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc');
   if (!Array.isArray(rows)) { noterDiag('prix_attente_lecture_ratee'); return { lu: false }; }
   if (!rows.length) return { lu: true, n: 0, issues: coupees };
   const vus = await lirePrixAttVus();
@@ -38726,7 +38771,6 @@ const DIST_RETENUES = 'vrmDistRetenues';        // [{ id, code }] — ce qui ret
 const DIST_PRES = 'vrmDistPresence';            // { at, sig, owner }
 const DIST_PRES_MS = 60000;
 const DIST_PRES_MIN_MS = 10000;
-const DIST_LOT = 30;
 const RAISON_REFUS_DIST = {
   'forme': 'commande illisible — rien n\'est parti',
   'non-autorise': 'ce geste ne se fait pas à distance — rien n\'est parti',
@@ -39119,7 +39163,9 @@ async function distanceTickUn(source) {
   if (!moi) return { saute: 'session' };
   try { distCanalOuvrir(moi); } catch (_) {}
   await viderDistIssues(moi);
-  const rows = await sbGet(`app_data?id=like.cmd_dist_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc&limit=${DIST_LOT}`);
+  // 14 déc. (audit des automatismes) : TOUTE la file « en attente » (pages `Range`), plus seulement les 30 plus anciennes (voir
+  //    `prixAttenteTickUn`) ; toujours une commande au plus par passage.
+  const rows = await sbGetTout('app_data?id=like.cmd_dist_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc');
   if (!Array.isArray(rows)) { noterDiag('distance_lecture_ratee'); await publierPresence(moi, false).catch(() => {}); return { lu: false }; }
   const vus = await lireDistVus();
   if (vus === null) return { lu: true, saute: 'stockage' };
@@ -39175,9 +39221,12 @@ async function distanceTickUn(source) {
   // LA PRISE : conditionnelle — annulée ou prise par un autre de SES ordinateurs entre-temps ⇒ elle ne part pas d'ici.
   let appareil = ''; try { appareil = (await idAppareil()) || ''; } catch (_) {}
   const dPris = Object.assign({}, x.d, { etat: 'pris', prisLe: Date.now(), appareil });
+  // 14 déc. (audit des automatismes) : une prise ratée ou un stockage en panne ⇒ aucun geste ne part, et le tour d'écriture pris
+  //    plus haut est RENDU tout de suite (les autres profils n'attendent plus 60 s pour rien).
+  const rendreTour = async () => { if (!pilote) await tourRendre().catch(() => false); };
   const pris = await relaisEcrire(x.id, moi, dPris, 'attente');
-  if (pris !== true) { issues.push(pris === null ? 'pas-su' : 'annulee'); return { lu: true, n: rows.length, issues, retenues }; }
-  { const v = (await lireDistVus()) || {}; v[x.id] = { at: Date.now() }; if (!(await ecrireDistVus(v))) { issues.push('stockage'); return { lu: true, n: rows.length, issues }; } }   // AVANT d'agir
+  if (pris !== true) { issues.push(pris === null ? 'pas-su' : 'annulee'); await rendreTour(); return { lu: true, n: rows.length, issues, retenues }; }
+  { const v = (await lireDistVus()) || {}; v[x.id] = { at: Date.now() }; if (!(await ecrireDistVus(v))) { issues.push('stockage'); await rendreTour(); return { lu: true, n: rows.length, issues }; } }   // AVANT d'agir
   _distEnCours = x.id;
   await publierPresence(moi, true, ouverts).catch(() => {});
   noterDiag('distance_' + x.c.site + '_' + x.c.geste);
@@ -39499,10 +39548,29 @@ function phraseTour(t) {
     : `VRM n'a pas pu savoir si un autre compte de cet ordinateur agit (le serveur ne répond pas) — rien n'est parti, la suite dans ${min} min`;
 }
 // ── L'onglet épinglé ──
+// 14 déc. (audit des automatismes) — VRM TRAVAILLE-T-IL DANS CET ONGLET ? '' : libre ; sinon la raison (ou 'pas-su' : une
+// lecture ratée ne vaut jamais « libre »). La veille ne recharge jamais un onglet où une action de la file, l'écran d'action,
+// un dépôt, une republication ou l'onglet de travail occupé travaille.
+async function serveurTravailIci(onglet, maintenant = Date.now()) {
+  if (_fileCourante) return 'file';
+  const f = await lireFileBrute();
+  if (f === null) return 'pas-su';
+  if (f.entrees.some((e) => e && e.etat === 'cours')) return 'file';
+  const a = await lireActionEnCours();
+  if (a && actionVivante(a, maintenant)) return 'action';
+  const d = await depotEtat(); if (d && d.etat === 'cours') return 'depot';
+  const at = await atelierEtat(); if (at && at.etat === 'cours') return 'atelier';
+  let m; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { return 'pas-su'; }
+  if (m && m.tabId === onglet && Number(m.occupe) > 0 && maintenant - Number(m.occupe) < TRAVAIL_OCCUPE_MS) return 'travail';
+  return '';
+}
 async function serveurOnglet() {
   let tabs = []; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://vinted.fr/*'] }); } catch (_) { tabs = []; }
   const etat = (await serveurLire(SRV_ETAT)) || {};
-  let t = (tabs || []).find((x) => x && x.id === etat.onglet) || (tabs || []).find((x) => x && x.pinned) || (tabs || [])[0] || null;
+  // 14 déc. : l'onglet de travail (épinglé lui aussi) n'est pris pour la veille que s'il n'y a pas d'autre onglet épinglé.
+  let travail = null; try { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; travail = m && m.tabId != null ? m.tabId : null; } catch (_) { travail = null; }
+  const epingles = (tabs || []).filter((x) => x && x.pinned);
+  let t = (tabs || []).find((x) => x && x.id === etat.onglet) || epingles.find((x) => x.id !== travail) || epingles[0] || (tabs || [])[0] || null;
   if (!t) {
     try { t = await chrome.tabs.create({ url: 'https://www.vinted.fr/inbox', pinned: true, active: false }); noterDiag('serveur_onglet_rouvert'); } catch (_) { return { ok: false, code: 'onglet' }; }
   } else {
@@ -39619,8 +39687,12 @@ async function serveurTickUn(source) {
   if (!r || !r.ok || !r.json || !Array.isArray(r.json.conversations)) {
     const st = Number(r && r.status) || 0;
     const echecs = (Number(etat.echecs) || 0) + 1;
-    await serveurNoterEtat({ code: st === 429 || st === 403 ? 'pause' : 'lecture', echecs: echecs >= 3 ? 0 : echecs });
-    if (echecs >= 3) { try { if (etat.onglet) await chrome.tabs.reload(etat.onglet); noterDiag('serveur_onglet_recharge'); } catch (_) {} }
+    // 14 déc. (audit des automatismes) : au 3ᵉ échec, l'onglet retenu n'est rechargé que si RIEN de VRM n'y travaille (file,
+    //    écran d'action, dépôt, republication, onglet de travail occupé) — sinon `echecs` reste à 3 et le rechargement attend.
+    const occupe = echecs >= 3 && etat.onglet ? await serveurTravailIci(etat.onglet).catch(() => 'pas-su') : '';
+    await serveurNoterEtat({ code: st === 429 || st === 403 ? 'pause' : 'lecture', echecs: echecs >= 3 ? (occupe ? 3 : 0) : echecs });
+    if (echecs >= 3 && occupe) noterDiag('serveur_recharge_retenue_' + occupe);
+    else if (echecs >= 3) { try { if (etat.onglet) await chrome.tabs.reload(etat.onglet); noterDiag('serveur_onglet_recharge'); } catch (_) {} }
     await publierPresence(moi, true).catch(() => {});
     return { lu: false, status: st };
   }
