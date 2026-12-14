@@ -54,14 +54,14 @@ export function beneficeDeLaSemaine(pub, sem) {
 
 // ── LE CALCUL (pur) ─────────────────────────────────────────────────────────
 // d : les lectures du bilan (`lireDonneesBilan`) ; colis : { n, auMoins } (la règle de Colis) ou null ; main : projeté.
-export function calculerSemaine({ d, pub, main, colis = null, sem, maintenant = Date.now() }) {
+export function calculerSemaine({ d, pub, main, colis = null, sem, maintenant = Date.now(), relecture = null }) {
   const b = calculerBilan({ ...d, debut: sem.debut, fin: sem.fin, seuilCapture: sem.fin, maintenant });
   return {
     lundi: sem.lundi, dimanche: sem.dimanche,
     vendu: b.vendu,
     benefice: beneficeDeLaSemaine(pub, sem),
     aEnvoyer: colis && Number.isInteger(colis.n) ? { etat: colis.auMoins ? 'partiel' : 'su', n: colis.n } : { etat: 'pas-su' },
-    aRetirer: colisDuResume(main, maintenant),
+    aRetirer: colisDuResume(main, maintenant, relecture),   // (7 déc.) relue comme le widget
   };
 }
 // Rien à dire : aucune vente lue (ni partielle) ET aucun colis, à envoyer comme à retirer.
@@ -86,7 +86,7 @@ export function lignesSemaine(s, langue = 'fr') {
     [T('sem.benefice'), be.etat === 'pas-su' ? '—' : eur(be.brut),
       be.etat === 'partiel' ? tmN(L, 'sem.couverture', be.nCout, { k: be.nCout, n: be.n }) : be.etat === 'su' ? T('sem.formule') : noteBenefice(be, v, L)],
     [T('sem.aEnvoyer'), val(s.aEnvoyer, { n: s.aEnvoyer.n, txt: String(s.aEnvoyer.n) }), ''],
-    [T('sem.aRetirer'), s.aRetirer && s.aRetirer.etat === 'su' ? String(s.aRetirer.n) : '—', ''],
+    [T('sem.aRetirer'), val(s.aRetirer, { n: s.aRetirer && s.aRetirer.n, txt: String(s.aRetirer && s.aRetirer.n) }), ''],
   ];
 }
 // (7 déc., e-mail du 7 déc. : « — » sans un mot dessous) UN « — » OU UN « AU MOINS » DIT TOUJOURS POURQUOI, sur sa rangée :
@@ -164,7 +164,7 @@ export const lienSemaine = (owner, service) => { const t = jetonSemaine(owner, s
 // `leverRetenu`) ; absentes (un appelant d'avant) ⇒ rien n'est noté, le garde-fou retient quand même.
 // (7 déc., fix-mails-bilan-masse) `acces()` (l'abonnement : false ⇒ rien, pas su ne coupe pas) et `reserver(lundi, entree)`
 // (comparer-et-échanger) : les mêmes que le bilan du mois (api/_lib/bilan-mois.js).
-export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false }) {
+export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, relireRetraits = async () => null, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false }) {
   const sem = semainePassee(maintenant);
   if (sem.jour > JOUR_MAX) {
     // (7 déc.) Après le rattrapage du mardi, seul un e-mail RETENU par le garde-fou repart (dès qu'il est cohérent).
@@ -189,7 +189,8 @@ export async function semaineVendeur({ owner, maintenant = Date.now(), lireChoix
   const d = await lireDonnees();
   if (aucuneSourceDeVente(d)) return 'aucun compte lié';
   const [pub, main, co] = await Promise.all([lirePub().catch(() => undefined), lireMain().catch(() => undefined), colis().catch(() => null)]);
-  const s = calculerSemaine({ d, pub: pub || null, main, colis: co, sem, maintenant });
+  let relecture = null; try { relecture = main ? await relireRetraits(main) : null; } catch (_) { relecture = null; }
+  const s = calculerSemaine({ d, pub: pub || null, main, colis: co, sem, maintenant, relecture });
   // (7 déc.) LE GARDE-FOU : des ventes « — » à côté de colis à envoyer ou d'e-mails de vente ⇒ rien ne part, la semaine
   // n'est PAS réservée (elle repart au passage suivant), l'écart est noté pour le contrôle de nuit.
   const inc = incoherenceVentes({ vendu: s.vendu, colis: s.aEnvoyer && s.aEnvoyer.etat !== 'pas-su' ? s.aEnvoyer.n : null });

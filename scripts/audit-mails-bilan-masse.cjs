@@ -8,7 +8,12 @@
 //      la ligne URSSAF reste en rattrapage (4 au 7) ; la raison du bénéfice dans les 5 langues ; deux passages qui se
 //      chevauchent ⇒ un seul e-mail ;
 //   S  « Ta semaine » par e-mail (`semaineVendeur`) : accès coupé ⇒ rien ; deux passages ⇒ un seul e-mail ;
-//   W  le branchement dans le cron (api/ship-reminders.js) : la porte d'accès et la réservation comparer-et-échanger.
+//   W  le branchement dans le cron (api/ship-reminders.js) : la porte d'accès et la réservation comparer-et-échanger ;
+//   N  la notification du dimanche (`bilanDeLaSemaine`, le vrai cron, faux Web Push) : un vendeur Leboncoin seul la reçoit ;
+//      la ligne des colis à envoyer reste dans le corps RENDU (≤ 90) ; la langue du compte ; appareils illisibles ⇒ le
+//      mémo est rendu et le lundi rattrape ;
+//   R  « colis à retirer » des e-mails : la photo de l'app RELUE comme le widget (un colis retiré depuis sort du compte) ;
+//      une photo non relue de plus de 24 h ⇒ « au moins », jamais sûre.
 //   node scripts/audit-mails-bilan-masse.cjs            → le contrôle
 //   node scripts/audit-mails-bilan-masse.cjs --prouve   → ROUGE sur origin/main d'avant le lot (git archive), puis chaque
 //                                                          mutation doit rougir
@@ -32,6 +37,13 @@ const MUTATIONS = {
   'note toujours': ['api/_lib/bilan-mois.js', "be.etat === 'partiel' && Number.isInteger(be.n) && Number.isInteger(be.nCout) && be.nCout < be.n)", "be.etat === 'partiel')"],
   'réservation simple': ['api/_lib/bilan-mois.js', '  const res = reserver ? await reserver(mois.ym, enCours)', '  const res = false ? null'],
   'cron sans accès': ['api/ship-reminders.js', "    reserver: (ym, entree) => reserverMoisOuSemaine(ID_ENVOIS_BILAN_MOIS, 'mois', ym, entree),\n    // (7 déc.) « Qui ne paie plus ne reçoit plus rien » (4 oct.) : la porte de `sendPushToAll`, avant toute lecture.\n    acces: () => accesVendeur(owner),", "    reserver: (ym, entree) => reserverMoisOuSemaine(ID_ENVOIS_BILAN_MOIS, 'mois', ym, entree),"],
+  'notif Vinted seul': ['api/ship-reminders.js', "  if (aucuneSourceDeVente(d)) return 'aucun compte lié';\n  const b = calculerBilan({", "  if (Array.isArray(d.comptes) && !d.comptes.length) return 'aucun compte Vinted lié';\n  const b = calculerBilan({"],
+  'notif sans rédaction': ['api/ship-reminders.js', ", redaction: redactionSemaine(b, sem) });", " });"],
+  'notif colis en dernier': ['api/_lib/argent-notif.js', "  const corps = assembler(parts, max);\n  if (!corps) return null;\n  return { title: s.titre(a, b)", "  const corps = assembler([...parts.slice(1), parts[0]], max);\n  if (!corps) return null;\n  return { title: s.titre(a, b)"],
+  'mémo jamais rendu': ['api/ship-reminders.js', "  if (envoi && envoi.erreur === 'base-injoignable') {", "  if (false) {"],
+  'retrait sans relecture': ['api/_lib/bilan-mois.js', "  const r = retirerPublie(main.vrm_colis_retirer, maintenant, dateParis(maintenant), sorti, leve);", "  const r = retirerPublie(main.vrm_colis_retirer, maintenant, dateParis(maintenant));"],
+  'retrait toujours sûr': ['api/_lib/bilan-mois.js', "  return { etat: partiel ? 'partiel' : 'su', n: r.n,", "  return { etat: 'su', n: r.n,"],
+  'essai sans relecture': ['api/ship-reminders.js', "        sem: { lundi, dimanche, debut, fin }, maintenant: Date.now(), relecture });", "        sem: { lundi, dimanche, debut, fin }, maintenant: Date.now() });"],
   'cron sans CAS': ['api/ship-reminders.js', "  return r.reserve ? true : r.raison === 'deja' ? false : null;", "  return (await ecrireDedup(id, { [champ]: { [cle]: entree } })) ? true : null;"],
 };
 
@@ -76,6 +88,12 @@ process.env.SUPABASE_URL = 'https://base-de-banc.invalid';
 process.env.SUPABASE_SERVICE_KEY = 'banc-cle-service';
 process.env.CRON_SECRET = 'cle-banc-cron';
 delete process.env.RELANCES_SMTP_HOTE;
+// Un faux Web Push : on capture ce qui partirait, rien ne part (la manière de scripts/bancs/bilan-semaine.cjs).
+process.env.VAPID_PRIVATE_KEY = 'YmFuYy1jbGUtcHJpdmVlLWZhY3RpY2UtMzItb2N0ZXQ';
+const webpush = require(path.join(R, 'node_modules', 'web-push'));
+const pushes = [];
+webpush.setVapidDetails = () => {};
+webpush.sendNotification = async (sub, body) => { pushes.push({ endpoint: sub.endpoint, ...JSON.parse(body) }); return { statusCode: 201 }; };
 
 // ── UNE FAUSSE BASE POSTGREST À ÉTAT (projections, filtres, upsert, INSERT 409, PATCH conditionnel) ──
 const base = new Map();                       // `${owner}|${id}` → data
@@ -93,7 +111,7 @@ const valeur = (l, k) => {
   return undefined;
 };
 const teste = (x, op) => {
-  const i = op.indexOf('.'); const o = op.slice(0, i), v = decodeURIComponent(op.slice(i + 1));
+  const i = op.indexOf('.'); const o = op.slice(0, i), v = op.slice(i + 1);
   if (o === 'eq') return x === v;
   if (o === 'neq') return x !== v;
   if (o === 'gte') return x != null && String(x) >= v;
@@ -332,6 +350,127 @@ const passageMois = (M, o = {}) => {
     dit(!!(memo && memo.mois && memo.mois['2026-11'] && memo.mois['2026-11'].issue === 'en-cours'), 'W2 … le mois est noté « en cours »', JSON.stringify(memo));
     const encore = await contexteVendeur.run({ owner: O }, () => f('bilan_mois_envois', 'mois', '2026-11', { at: iso(PREMIER_DEC), issue: 'en-cours' }));
     dit(encore === false, 'W2 … un passage suivant voit « déjà »', encore);
+  });
+
+  // ══ N — LA NOTIFICATION DU DIMANCHE (le vrai `bilanDeLaSemaine`, faux Web Push) ═══════════════════════════════
+  const DIM = Date.parse('2026-12-06T19:10:00+01:00');            // dimanche soir, 19 h 10 à Paris
+  const LUN = Date.parse('2026-12-07T06:10:00+01:00');            // le rattrapage du lundi matin
+  const MARDI = Date.parse('2026-12-01T15:00:00+01:00');
+  const sub = (o) => ({ subs: [{ endpoint: `https://fcm.googleapis.com/fcm/send/banc-${o}`, keys: { p256dh: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM', auth: 'tBHItJI5svbpez7KI4CCXg' } }] });
+  const poserVendeur = (o) => {
+    base.set(`${o}|main`, { vinted_pickup_done: {}, vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vrm_colis_collected: [], vinted_accounts_hidden: [],
+      vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {}, vrm_comptes_exclus: {}, vrm_roles_comptes: {}, vrm_ventes_importees: [], vrm_cycle_decisions: {} });
+    base.set(`${o}|panel_accounts_off`, {});
+    base.set(`${o}|lbc_ventes`, { ventes: {} });
+    base.set(`${o}|vc_ventes`, { ventes: {} });
+    base.set(`${o}|vc_listings`, { liens: {} });
+    base.set(`${o}|push_subs`, sub(o));
+  };
+  const aPoster = (tx, ts, eur = 60) => ({ ...commande(tx, ts, eur), status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action' });
+  const ligneVentes = (uid, cap, orders) => ({ type: 'orders_sold', uid, domain: 'www.vinted.fr', capturedAt: iso(cap), payload: { my_orders: orders }, nItems: orders.length,
+    resume: { at: iso(cap), txns: orders.filter((x) => x.transaction_user_status === 'needs_action').map((x) => String(x.transaction_id)) } });
+  if (process.env.BANC_VOIR) process.on('exit', () => console.log(JSON.stringify(pushes.map((x) => [x.title, x.body]), null, 1)));
+  const pushesDe = (o) => pushes.filter((x) => String(x.endpoint).endsWith(o) && /^bilan/.test(String(x.tag || '')));
+  const enCtx = (o, f) => contexteVendeur.run({ owner: o }, f);
+
+  await essaie('N1 Leboncoin seul', async () => {
+    const L = '55555555-5555-4555-8555-555555555555';
+    poserVendeur(L);
+    base.set(`${L}|lbc_ventes`, { ventes: { L1: { txId: 'L1', isSeller: true, price: 4500, dateVente: iso(MARDI), stepStatus: 'done', at: iso(MARDI + H) }, L2: { txId: 'L2', isSeller: true, price: 6000, dateVente: iso(MARDI + J), stepStatus: 'done', at: iso(MARDI + J + H) } } });
+    const r = await enCtx(L, () => SR._banc.bilanDeLaSemaine(DIM, true));
+    const p = pushesDe(L);
+    dit(p.length === 1 && /2/.test(String(p[0] && p[0].body)), 'N1 [5] un vendeur Leboncoin seul (2 ventes, aucun compte Vinted) reçoit SON bilan du dimanche', JSON.stringify(r) + ' ' + JSON.stringify(p.map((x) => x.body)));
+    dit(!p.length || !/Vinted/i.test(p[0].title + ' ' + p[0].body), 'N1 … sans nommer Vinted', p[0] && p[0].body);
+    const vide = '66666666-6666-4666-8666-666666666666';
+    poserVendeur(vide);
+    const r2 = await enCtx(vide, () => SR._banc.bilanDeLaSemaine(DIM, true));
+    dit(pushesDe(vide).length === 0 && r2 === 'aucun compte lié', 'N1 … un compte sans rien de relié ne reçoit rien', JSON.stringify(r2));
+  });
+
+  await essaie('N2 colis gardés', async () => {
+    const V = '77777777-7777-4777-8777-777777777777';
+    poserVendeur(V);
+    comptesVinted.set(V, [{ vinted_user_id: '9301', login: 'compte_invente_un' }, { vinted_user_id: '9302', login: 'compte_invente_deux_au_nom_long' }]);
+    const sem0 = BS.semaineCourante(DIM);
+    const ventes = [1, 2, 3, 4].map((i) => aPoster(String(8300000 + i), sem0.debut + i * 20 * H, 60 + i));
+    base.set(`${V}|harvest_9301_orders_sold`, ligneVentes('9301', DIM - 30 * H, ventes));   // lu samedi : partiel
+    const r = await enCtx(V, () => SR._banc.bilanDeLaSemaine(DIM, true));
+    const p = pushesDe(V);
+    const corps = String(p[0] && p[0].body || '');
+    dit(p.length === 1 && /4 colis/.test(corps) && corps.length <= 90, 'N2 [4] comptes pas relus + 4 colis : la ligne « 4 colis à envoyer » reste dans le corps RENDU (≤ 90)', JSON.stringify(r) + ' ' + JSON.stringify(corps));
+    dit(!/compte_invente/.test(corps), 'N2 … les comptes pas relus ne mangent plus le corps (l’écran « Ma semaine » les nomme)', corps);
+  });
+
+  await essaie('N3 langue du compte', async () => {
+    const D = '88888888-8888-4888-8888-888888888888';
+    poserVendeur(D);
+    langues.set(D, 'de');
+    comptesVinted.set(D, [{ vinted_user_id: '9401', login: 'konto_erfunden' }]);
+    const sem0 = BS.semaineCourante(DIM);
+    base.set(`${D}|harvest_9401_orders_sold`, ligneVentes('9401', DIM - H, [commande(8400001, sem0.debut + 30 * H, 50), aPoster('8400002', sem0.debut + 50 * H, 70)]));
+    await enCtx(D, () => SR._banc.bilanDeLaSemaine(DIM, true));
+    const p = pushesDe(D);
+    const tout = String(p[0] && (p[0].title + ' | ' + p[0].body) || '');
+    dit(p.length === 1 && /Woche/.test(tout) && /Paket/.test(tout) && !/Ta semaine|Vendu|colis/.test(tout), 'N3 [6] un compte en allemand reçoit le bilan de la semaine en allemand', tout);
+  });
+
+  await essaie('N4 appareils illisibles', async () => {
+    const P = '99999999-9999-4999-8999-999999999999';
+    poserVendeur(P);
+    comptesVinted.set(P, [{ vinted_user_id: '9501', login: 'compte_invente_p' }]);
+    const sem0 = BS.semaineCourante(DIM);
+    base.set(`${P}|harvest_9501_orders_sold`, ligneVentes('9501', DIM - H, [commande(8500001, sem0.debut + 30 * H, 50)]));
+    // La base flanche APRÈS le mémo : la lecture des appareils répond 522.
+    panne = (u) => (/id=eq\.push_subs/.test(decodeURIComponent(u)) && new RegExp(P).test(u) && base.get(`${P}|bilan_semaine_dedup`) ? new Response('<html>522</html>', { status: 522 }) : undefined);
+    let r1;
+    try { r1 = await enCtx(P, () => SR._banc.bilanDeLaSemaine(DIM, true)); } finally { panne = null; }
+    const memo = base.get(`${P}|bilan_semaine_dedup`);
+    dit(pushesDe(P).length === 0 && !(memo && memo.semaine === sem0.lundi), 'N4 [7] dimanche, appareils illisibles : rien de remis ⇒ le mémo de la semaine est RENDU', JSON.stringify(r1) + ' mémo=' + JSON.stringify(memo));
+    const r2 = await enCtx(P, () => SR._banc.bilanDeLaSemaine(LUN, false));
+    dit(pushesDe(P).length === 1, 'N4 … la base revenue, le lundi RATTRAPE (une fois)', JSON.stringify(r2));
+    await enCtx(P, () => SR._banc.bilanDeLaSemaine(LUN + 2 * H, false));
+    dit(pushesDe(P).length === 1, 'N4 … et jamais deux fois', pushesDe(P).length);
+  });
+
+  await essaie('N5 corps long', async () => {
+    const NR = await importer('api/_lib/notif-redaction.js');
+    const NB = await importer('api/_lib/notif-belle.js');
+    const d = { sorte: 'bilanSemaine', lundi: '2026-11-30', dimanche: '2026-12-06', colis: { n: 7, auMoins: false }, vendu: { n: 12, eur: 1845.5, auMoins: true }, recu: { eur: 1610.2, auMoins: true }, dorment: { n: 23, auMoins: true } };
+    for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+      const r = NR.rediger(d, { langue: l });
+      const e = r && NB.embellir({ title: r.title, body: r.body }, 'bilan');
+      dit(!!e && /\b7\b/.test(e.body) && e.body.length <= 90 && e.title.length <= 40, `N5 [4/6] « ${l} » : corps trop long pour tout dire ⇒ « 7 colis » reste en tête (≤ 90), titre ≤ 40`, JSON.stringify(e));
+    }
+  });
+
+  // ══ R — LES COLIS À RETIRER DES E-MAILS (élément 14) ════════════════════════════════════════════════════════
+  const LUN7 = Date.parse('2026-12-07T06:10:00+01:00');
+  const ARR = Date.parse('2026-12-01T09:00:00+01:00'), PHOTO = Date.parse('2026-12-01T20:00:00+01:00'), RETRAIT = Date.parse('2026-12-03T15:00:00+01:00');
+  const photo = { at: PHOTO, colis: [['2026-12-12', ARR, 'mondialrelay', 'e:12345678', 1], ['2026-12-12', ARR, 'mondialrelay', 'e:XW123456789TS', 1]], aVerifier: 0 };
+  await essaie('R1 photo non relue', async () => {
+    const c = M.colisDuResume({ vrm_colis_retirer: photo }, LUN7);
+    dit(c && c.etat !== 'su', 'R1 [14] photo de l’app vieille de 6 jours, non relue ⇒ jamais « sûre » (au moins)', JSON.stringify(c));
+    const s0 = { vendu: { etat: 'su', n: 1, eur: 50 }, benefice: { etat: 'pas-su' }, aEnvoyer: { etat: 'su', n: 0 }, aRetirer: c };
+    const l = SM.lignesSemaine(s0, 'fr').find((x) => /retirer/i.test(x[0]));
+    dit(!!l && /au moins/i.test(l[1]) && !SM.chiffresSurs(s0), 'R1 … l’e-mail dit « au moins 2 », et « pendant ton absence » ne le prend pas pour sûr', JSON.stringify(l));
+  });
+  await essaie('R2 relue comme le widget', async () => {
+    const O = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    poserVendeur(O);
+    base.set(`${O}|main`, { ...base.get(`${O}|main`), vrm_colis_retirer: photo, vrm_colis_collected: [], vinted_pickup_done: {} });
+    for (const n of ['12345678', 'XW123456789TS']) base.set(`${O}|email_track_mondialrelay_${n}`, { status: 'delivered', suivi: n, carrier: 'mondialrelay', subject: 'Votre colis a été retiré', statusLabel: 'Colis retiré', receivedAt: iso(RETRAIT), emailAt: iso(RETRAIT), sens: 'entrant' });
+    const W = await import(pathToFileURL(path.join(R, 'api/widget.js')).href);
+    dit(typeof W.relectureRetraits === 'function', 'R2 [14] la relecture du widget est partagée (`relectureRetraits`)');
+    if (typeof W.relectureRetraits !== 'function') return;
+    const rel = await enCtx(O, () => W.relectureRetraits(base.get(`${O}|main`)));
+    const c = M.colisDuResume(base.get(`${O}|main`), LUN7, rel);
+    dit(c && c.etat === 'su' && c.n === 0, 'R2 … les 2 colis retirés le 3 (e-mails rangés) ⇒ « Colis à retirer : 0 », le chiffre du widget', JSON.stringify(c));
+    const f = SR._banc && SR._banc.semaineEssai;
+    // semaineEssai lit l'heure (Date.now) : on la fige au lundi 7 déc. pour que la photo y soit encore « à retirer ».
+    const vraiNow = Date.now; Date.now = () => LUN7;
+    let sEssai = null;
+    try { sEssai = typeof f === 'function' ? await f(O, Date.parse('2026-11-30T00:00:00+01:00'), Date.parse('2026-12-07T00:00:00+01:00')) : null; } finally { Date.now = vraiNow; }
+    dit(!!(sEssai && sEssai.aRetirer && sEssai.aRetirer.n === 0), 'R2 … le cron (« pendant ton absence ») relit aussi la photo', JSON.stringify(sEssai && sEssai.aRetirer));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} audit-mails-bilan-masse : ${okN} vert(s), ${ko} rouge(s)`);

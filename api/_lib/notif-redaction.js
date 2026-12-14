@@ -26,7 +26,7 @@
 // Pur : aucune lecture, aucune écriture, aucun module Node — l'app l'importe.
 // ────────────────────────────────────────────────────────────────────────────
 
-import { redigerBilanMois, redigerSeuil } from './argent-notif.js';   // (15 nov., lot argent-plus)
+import { redigerBilanMois, redigerSeuil, redigerBilanSemaine } from './argent-notif.js';   // (15 nov., lot argent-plus) · (7 déc.) + la semaine
 
 export const TITRE_MAX = 40;
 export const CORPS_MAX = 90;
@@ -527,6 +527,8 @@ const SORTES = {
   // (15 nov., lot argent-plus) Le bilan de fin de mois et un seuil de l'année (api/_lib/argent-notif.js) :
   // les données viennent des règles (src/bilanFinMois.js, src/alertesSeuils.js), les mots d'ici.
   bilanMois: (d, T, ctx) => redigerBilanMois(d, { langue: ctx.langue, max: CORPS_MAX }),
+  // (7 déc., fix-mails-bilan-masse) La notification du dimanche : le geste (colis à envoyer) d'abord, 5 langues.
+  bilanSemaine: (d, T, ctx) => redigerBilanSemaine(d, { langue: ctx.langue, max: CORPS_MAX }),
   seuil: (d, T, ctx) => redigerSeuil(d, { langue: ctx.langue }),
   // Un compte relié pour la première fois. `comptes` : [{ plateforme, nom }] — le
   // nom est SON pseudo (le compte du vendeur, jamais un acheteur) ; sans nom, la

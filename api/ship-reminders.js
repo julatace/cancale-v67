@@ -44,7 +44,7 @@ import { passeSuiviEnvoi } from './_lib/suivi-envoi.js';   // (24 nov., lot suiv
 import { ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';
 import { modifierCas } from './_lib/suivi-vinted.js';
 import { nomTransporteur } from './_lib/transporteurs.js';
-import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes } from './_lib/bilan-semaine.js';
+import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes, aucuneSourceDeVente } from './_lib/bilan-semaine.js';
 import { notificationUrssaf, rappelVeilleUrssaf, MAIN_URSSAF } from './_lib/rappel-urssaf.js';
 import { rappelVeilleFiscal, MAIN_FISCAL } from './_lib/rappel-fiscal.js';   // (16 nov., confiance-clients) CFE, impôt : la veille
 // « À expédier » : la règle du widget (elle-même jugée identique à celle de
@@ -79,6 +79,7 @@ import { commandeDuColisRegle, achatsDesLignes, indexDesLiens, txParCodeDe, titr
 import { passageTransporteurs, MAX_CRON, BUDGET_CRON_MS, MAX_DEPARTS_CRON } from './_lib/transporteurs-lecture.js';
 import { passageSauvegarde, stockageSupabase, sourceCle } from './_lib/sauvegarde-quotidienne.js';   // (12 nov., agent2-fiabilite-prod)
 import { accesVendeur } from './_lib/abonnement.js';
+import { relectureRetraits } from './widget.js';   // (7 déc., fix-mails-bilan-masse) la photo « à retirer » relue comme le widget
 import { passageRelances, configurationRelances, adresseDuCompte } from './_lib/relances-essai.js';
 import { passageRappelsPrelevement } from './_lib/rappel-prelevement.js';
 // (1er déc., lot mails-cycle) Le cycle des e-mails d'abonnement (essai J-3/J-1, essai fini, impayé, carte) et « Ta semaine ».
@@ -483,6 +484,18 @@ function ventesEmailColis(d) {
     panelBordsDone: pr.panelBordsDone || {}, lignesEmail: pr.lignesEmail || null, departs: d.departs, entrants: pr.entrants || null, etiquettes: pr.etiquettes || null, finalisees: pr.finalisees || null });
 }
 
+// (7 déc., fix-mails-bilan-masse) Les DONNÉES de la notification du bilan (la sorte `bilanSemaine`, api/_lib/argent-notif.js) :
+// des états et des nombres, jamais un nom de compte ni un identifiant. Un « Vendu » partiel NUL ⇒ « ventes pas toutes lues ».
+function redactionSemaine(b, sem) {
+  const v = b.vendu, r = b.recu, c = b.colis, dm = b.dorment;
+  return {
+    sorte: 'bilanSemaine', lundi: sem.lundi, dimanche: sem.dimanche,
+    colis: c && (c.etat === 'su' || c.etat === 'partiel') && Number.isInteger(c.n) ? { n: c.n, auMoins: c.etat === 'partiel' } : null,
+    vendu: v.etat === 'pas-su' || (v.etat === 'partiel' && !(v.n > 0)) ? { pasLu: true } : { n: v.n, eur: v.eur, auMoins: v.etat === 'partiel' },
+    recu: r.etat === 'pas-su' ? null : { eur: r.eur, auMoins: r.etat === 'partiel' },
+    dorment: dm && dm.etat === 'su' ? { n: dm.n, auMoins: !!dm.auMoins } : null,
+  };
+}
 // `soir` : le bilan du DIMANCHE SOIR (26 oct.). Il porte la semaine EN COURS
 // mais sa clé de dédoublonnage est le lundi de cette semaine — exactement celle
 // que le bilan du lundi matin utilisera le lendemain : un seul bilan part, le
@@ -495,7 +508,9 @@ async function bilanDeLaSemaine(maintenant = Date.now(), soir = false) {
   if (deja && deja.semaine === sem.lundi) return 'déjà envoyé';
   if (!(await pushCategorieActive('bilan'))) return 'désactivé par le vendeur';
   const d = await lireDonneesBilan();
-  if (Array.isArray(d.comptes) && !d.comptes.length) return 'aucun compte Vinted lié';
+  // (7 déc., fix-mails-bilan-masse) La règle des e-mails : s'arrêter seulement si AUCUNE source ne porte une vente. Avant :
+  // « aucun compte Vinted lié » ⇒ un vendeur Leboncoin, eBay ou Vestiaire seul ne recevait jamais son bilan (§2.11).
+  if (aucuneSourceDeVente(d)) return 'aucun compte lié';
   const b = calculerBilan({
     ...d, colis: colisAExpedier(d), colisAuMoins: colisManque(txsAExpedier(d)).length > 0, colisManque: colisManque(txsAExpedier(d)),
     dorment: d.main ? d.main.vrm_paires_dorment : null,
@@ -507,9 +522,21 @@ async function bilanDeLaSemaine(maintenant = Date.now(), soir = false) {
   const inc = incoherenceVentes({ vendu: b.vendu, colis: Number.isFinite(b.colis && b.colis.n) ? b.colis.n : null });
   if (inc) { await noterRetenu({ lire: getRow, ecrire: ecrireDedup, quoi: 'semaine-notif', periode: sem.lundi, inc, maintenant }); return raisonRetenue(inc); }
   // Le mémo AVANT l'envoi, et CONFIRMÉ : un bilan par semaine, jamais deux.
-  if (!(await ecrireDedup('bilan_semaine_dedup', { semaine: sem.lundi, at: new Date(maintenant).toISOString() }))) return 'mémo non écrit — rien envoyé';
+  // (7 déc., fix-mails-bilan-masse) RÉSERVÉ par comparer-et-échanger (`reserverDedup`, la règle des mémos d'envoi du 11 nov.).
+  const notreAt = new Date(maintenant).toISOString();
+  const res = await reserverDedup('bilan_semaine_dedup', (x) => !!(x && x.semaine === sem.lundi), (x) => ({ ...(x || {}), semaine: sem.lundi, at: notreAt, avant: (x && x.semaine) || null }));
+  if (!res.reserve) return res.raison === 'deja' ? 'déjà envoyé' : 'mémo non écrit — rien envoyé';
   const t = texteBilan(b, sem, motsServeur(d.main && d.main[MAIN_MOTS], proprietaireCourant()));   // (11 nov.) « paire » / « article »
-  const envoi = await sendPushToAll({ cat: 'bilan', title: t.titre, body: t.corps, tag: 'bilan-' + sem.lundi, url: DESTINATIONS.semaine({ lundi: sem.lundi }) });   // (10 nov., lot BC) l'écran « Ma semaine », sur CETTE semaine
+  // (7 déc., fix-mails-bilan-masse) Le texte REFAIT par la règle de rédaction (`bilanSemaine`, notif-redaction.js) dans la
+  // langue du compte, le geste d'abord : le texte français ci-dessus n'est plus qu'un repli.
+  const envoi = await sendPushToAll({ cat: 'bilan', title: t.titre, body: t.corps, tag: 'bilan-' + sem.lundi, url: DESTINATIONS.semaine({ lundi: sem.lundi }), redaction: redactionSemaine(b, sem) });   // (10 nov., lot BC) l'écran « Ma semaine », sur CETTE semaine
+  // (7 déc., fix-mails-bilan-masse) Rien de remis NI rangé (appareils illisibles : base muette) ⇒ le mémo est RENDU (sous
+  // condition : seulement s'il est encore le nôtre), pour que le lundi rattrape. L'idempotence du jour de `sendPushToAll`
+  // protège d'un doublon.
+  if (envoi && envoi.erreur === 'base-injoignable') {
+    await modifierCas('bilan_semaine_dedup', (x) => (x && x.semaine === sem.lundi && x.at === notreAt ? { ...x, semaine: x.avant || null, at: notreAt, rendu: true } : undefined));
+    return { semaine: sem.lundi, vendu: b.vendu.etat, recu: b.recu.etat, colis: b.colis.n, envoi: 'base-injoignable — mémo rendu, réessai' };
+  }
   await leverRetenu({ lire: getRow, ecrire: ecrireDedup, quoi: 'semaine-notif' });
   // Le bilan rendu ne porte AUCUN montant (la réponse d'un cron se lit dans un
   // tableau de bord) : seulement les états, et le nombre de colis.
@@ -942,6 +969,7 @@ async function bilanDuMoisVendeur(maintenant = Date.now(), lireDonnees = lireDon
     lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
     // (22 nov., résumé du mois) Les colis à retirer publiés par l'app et les réglages URSSAF : `main` PROJETÉ (§4.4).
     lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
+    relireRetraits: (m) => relectureRetraits(m),   // (7 déc.) la photo « à retirer » relue comme le widget
     // (7 déc.) Les colis à envoyer (la règle du widget et de Colis) : une preuve d'activité pour le garde-fou.
     colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n } : null; },
     ...retenueBilan(maintenant),
@@ -992,8 +1020,9 @@ async function semaineEssai(owner, debut, fin) {
       const n = colisAExpedier(d);
       const lundi = new Date(debut).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
       const dimanche = new Date(fin).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+      let relecture = null; try { relecture = main ? await relectureRetraits(main) : null; } catch (_) { relecture = null; }   // (7 déc.) comme le widget
       return calculerSemaine({ d, pub: (m && m.vrm_benefice_jours) || null, main, colis: Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null,
-        sem: { lundi, dimanche, debut, fin }, maintenant: Date.now() });
+        sem: { lundi, dimanche, debut, fin }, maintenant: Date.now(), relecture });
     });
   } catch (_) { return null; }
 }
@@ -1014,6 +1043,7 @@ async function semaineMailVendeur(maintenant = Date.now(), lireDonnees = lireDon
     lireDonnees,
     lirePub: async () => { const m = await getRowProjete('main', ['vrm_benefice_jours']); return m === undefined ? undefined : (m && m.vrm_benefice_jours) || null; },
     lireMain: () => getRowProjete('main', MAIN_RESUME_MOIS),
+    relireRetraits: (m) => relectureRetraits(m),   // (7 déc.) la photo « à retirer » relue comme le widget
     // Les colis à envoyer : la règle du widget et de Colis (la même que la notification du bilan).
     colis: async () => { const d = await lireDonnees(); const n = colisAExpedier(d); return Number.isInteger(n) ? { n, auMoins: colisManque(txsAExpedier(d)).length > 0 } : null; },
     ...retenueBilan(maintenant),
@@ -2475,4 +2505,4 @@ async function passageDuCron(req, res, moment, bailEtat) {
 
 // (8 nov., « à envoyer » prouvé) Pour le banc seulement (scripts/audit-a-envoyer-preuves.cjs) : la
 // composition « à expédier » du soir, du bilan et du matin, exécutée sur une fausse base.
-export const _banc = { reserverMoisOuSemaine, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)
+export const _banc = { reserverMoisOuSemaine, semaineEssai, txsAExpedier, lireDonneesColis, lireDonneesBilan, bilanDuMoisVendeur, purgeBordereauxDuVendeur, sondeDesCaptures, gardeFraicheur, colisAExpedier, colisManque, bilanDeLaSemaine };   // (7 déc.) + la composition des colis et la notification du bilan (audit-bilan-ventes-email)   // (12 nov.) + le bilan du mois (M79, audit-revue-fin)

@@ -73,7 +73,7 @@ import { incoherenceVentes, raisonRetenue } from './bilan-coherence.js';
 import { notificationUrssaf, MAIN_URSSAF } from './rappel-urssaf.js';
 import { retirerPublie } from './retrait-colis.js';
 // Les clés de `main` que le résumé lit (projetées, jamais `select=data`, §4.4).
-export const MAIN_RESUME = [...MAIN_URSSAF, 'vrm_colis_retirer'];
+export const MAIN_RESUME = [...MAIN_URSSAF, 'vrm_colis_retirer', 'vrm_colis_collected', 'vinted_pickup_done'];   // (7 déc.) + ce qui relit la photo
 // (13 nov., lot 53) La règle du temps gagné (page d'accueil) : un module pur, la MÊME.
 import { GESTES as GESTES_TEMPS } from '../../src/accueil/tempsGagne.js';
 
@@ -156,11 +156,20 @@ export function beneficeDuMois(pub, mois) {
 // `null` si illisible) ; `pub` = `vrm_benefice_jours` (ou null).
 // (22 nov.) LES COLIS NON RETIRÉS, la publication de l'app relue par la règle du widget : { etat: 'su', n, aVerifier, at }
 // · { etat: 'pas-su' } (jamais publiée, illisible). `main` undefined = pas su.
-export function colisDuResume(main, maintenant = Date.now()) {
+// (7 déc., fix-mails-bilan-masse) `relecture` : { sorti, leve } — la relecture de la photo par les lignes du serveur, la
+// MÊME que le widget (api/widget.js `relectureRetraits`) : un colis retiré ou reparti depuis la photo sort du compte.
+// Un colis de la photo que rien n'a pu relire (`nonRelus`), ou une photo d'avant-hier non relue (plus de 24 h) ⇒ « au
+// moins » (partiel), jamais présenté comme sûr (§5).
+export const RETRAIT_FRAIS_MS = 24 * 3600 * 1000;
+export function colisDuResume(main, maintenant = Date.now(), relecture = null) {
   if (!main || typeof main !== 'object') return { etat: 'pas-su' };
-  const r = retirerPublie(main.vrm_colis_retirer, maintenant, dateParis(maintenant));
+  const sorti = relecture && typeof relecture.sorti === 'function' ? relecture.sorti : null;
+  const leve = relecture && typeof relecture.leve === 'function' ? relecture.leve : null;
+  const r = retirerPublie(main.vrm_colis_retirer, maintenant, dateParis(maintenant), sorti, leve);
   if (!r) return { etat: 'pas-su' };
-  return { etat: 'su', n: r.n, aVerifier: r.aVerifier + (r.enVerification || 0), at: Number.isFinite(r.at) ? r.at : null };
+  const at = Number.isFinite(r.at) ? r.at : null;
+  const partiel = sorti ? r.nonRelus > 0 : !(at != null && maintenant - at < RETRAIT_FRAIS_MS);
+  return { etat: partiel ? 'partiel' : 'su', n: r.n, aVerifier: r.aVerifier + (r.enVerification || 0), at };
 }
 // (22 nov.) LE MONTANT À DÉCLARER À L'URSSAF : la notification du 1er (`notificationUrssaf`), la MÊME règle et le
 // même montant. null ⇒ la ligne n'existe pas (pas micro-entrepreneur, rien à déclarer ce mois-ci) ;
@@ -179,7 +188,7 @@ export function urssafDuResume(main, maintenant = Date.now()) {
   if (n.montant == null || !Number.isFinite(Number(n.montant))) return { etat: 'pas-su', code: 'montant', label: n.label || '', dueIso: n.dueIso || '' };
   return { etat: n.partiel ? 'partiel' : 'su', eur: Number(n.montant), label: n.label || '', dueIso: n.dueIso || '' };
 }
-export function calculerBilanMois({ d, pub, mois, main = null, maintenant = Date.now() }) {
+export function calculerBilanMois({ d, pub, mois, main = null, maintenant = Date.now(), relecture = null }) {
   const b = calculerBilan({ ...d, debut: mois.debut, fin: mois.fin, seuilCapture: mois.fin, maintenant });
   const benefice = beneficeDuMois(pub, mois);
   // La plus belle vente : la plus haute du mois (par la règle VENDU), et son
@@ -197,7 +206,7 @@ export function calculerBilanMois({ d, pub, mois, main = null, maintenant = Date
     meilleure = { eur: best.eur, plateforme: best.plateforme, titre };
   }
   return { mois: mois.ym, libelle: mois.libelle, vendu: b.vendu, recu: b.recu, benefice, meilleure, temps: tempsGagneMesure(b.vendu),
-    colis: colisDuResume(main, maintenant), urssaf: urssafDuResume(main, maintenant) };
+    colis: colisDuResume(main, maintenant, relecture), urssaf: urssafDuResume(main, maintenant) };
 }
 // Un compte Vinted lu PENDANT le mois écoulé mais pas après sa fin (`comptesPasRelus`, la lecture de `calculerBilan`).
 export const lectureAvantLaFin = (b, mois) => !!(b && b.vendu && Array.isArray(b.vendu.comptesPasRelus)
@@ -244,8 +253,8 @@ export function texteBilanMois(b, { lien = '', parDefaut = false, langue = 'fr' 
   ];
   // (22 nov.) Les colis non retirés (la publication de l'app) et le montant à déclarer à l'URSSAF (la notification du 1er).
   const co = b.colis;
-  if (co) chiffres.push([T('bilan.colis'), co.etat === 'su' ? String(co.n) : '—',
-    co.etat !== 'su' ? T('bilan.colisPasSu') : [Number.isFinite(co.at) ? T('bilan.colisReleve', { jour: dateMail(co.at, L) }) : '', co.aVerifier > 0 ? tmN(L, 'bilan.colisAVerifier', co.aVerifier) : ''].filter(Boolean).join(' · ')]);
+  if (co) chiffres.push([T('bilan.colis'), co.etat === 'su' ? String(co.n) : co.etat === 'partiel' && co.n > 0 ? T('bilan.auMoins', { x: String(co.n) }) : '—',
+    co.etat === 'pas-su' ? T('bilan.colisPasSu') : [Number.isFinite(co.at) ? T('bilan.colisReleve', { jour: dateMail(co.at, L) }) : '', co.aVerifier > 0 ? tmN(L, 'bilan.colisAVerifier', co.aVerifier) : ''].filter(Boolean).join(' · ')]);
   const ur = b.urssaf;
   if (ur) {
     const echeance = ur.dueIso && /^\d{4}-\d{2}-\d{2}$/.test(ur.dueIso) ? dateMail(Date.parse(ur.dueIso + 'T12:00:00Z'), L) : '';
@@ -316,7 +325,7 @@ export const lienBilan = (owner, service) => { const t = jetonBilan(owner, servi
 // ne reçoit plus rien », 4 oct., la règle de `sendPushToAll`) ; null (pas su) ne coupe pas (la même porte que `sendPushToAll`).
 // `reserver(ym, entree)` : la réservation du mois par comparer-et-échanger (true · false déjà pris · null pas su) ; absente
 // (un banc d'avant) ⇒ l'écriture simple d'avant.
-export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false }) {
+export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, relireRetraits = async () => null, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false }) {
   const mois = moisPasse(maintenant);
   if (mois.jour > JOUR_MAX) {
     // (7 déc.) Après le 7, seul un bilan RETENU par le garde-fou repart (dès qu'il est cohérent), jusqu'à la fin du mois.
@@ -346,7 +355,8 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
   if (aucuneSourceDeVente(d)) return 'aucun compte lié';
   const pub = await lirePub();
   let main; try { main = await lireMain(); } catch (_) { main = undefined; }
-  const b = calculerBilanMois({ d, pub: pub === undefined ? null : pub, mois, main, maintenant });
+  let relecture = null; try { relecture = main ? await relireRetraits(main) : null; } catch (_) { relecture = null; }
+  const b = calculerBilanMois({ d, pub: pub === undefined ? null : pub, mois, main, maintenant, relecture });
   if (!bilanMoisAEnvoyer(b)) return 'données illisibles — réessai demain';
   // (7 déc., fix-mails-bilan-masse) Une lecture d'AVANT LA FIN DU MOIS (le 30 à 23 h) rendait tout « au moins » le 1er à
   // 6 h, et le mail partait ainsi pour le mois. Pendant la fenêtre, on attend qu'elle soit relue ; le partiel ne part
