@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il computer, sobrio come l’iPhone', 'Una colonna al centro, gli stessi pulsanti del telefono.'],
     de: ['Der Computer, so schlicht wie das iPhone', 'Eine zentrierte Spalte, dieselben Tasten wie am Handy.'],
   },
+  'orion-annonces-toutes': {
+    en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
+    es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],
+    it: ['iPhone: tutti i tuoi annunci letti', 'Scorri il tuo guardaroba su Orion: arriva tutto.'],
+    de: ['iPhone: alle deine Anzeigen gelesen', 'Scrolle deinen Kleiderschrank in Orion: alles kommt an.'],
+  },
   'finition-vieux-ecrans': {
     en: ['Clearer Catalogue and Vinted Stock', 'A clean list, one sheet per item, nothing cut off.'],
     es: ['Catálogo y Stock Vinted más claros', 'Una lista limpia, una ficha por artículo, nada cortado.'],
