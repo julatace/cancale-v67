@@ -1117,7 +1117,7 @@ import { CLE_NOTIFS_DEMANDE } from "./clesDemarrage.js";
 import { lireImportDepart } from "./importDepart.js";
 import { CLE_PARCOURS, etatParcours, preuveCompte as preuveCompteParcours, preuveExtension as preuveExtensionParcours, preuveVinted, lireParcours as lirePositionParcours, ecritureParcours, etapeAMontrer, suivanteApres, carteParcours, routeParcours, preuveSite as preuveSiteParcours, preuveEbay as preuveEbayParcours, lignesDuSite as lignesDuSiteParcours, REQUETE_SITES_PARCOURS, LIENS_SITE as LIENS_SITE_PARCOURS } from "./parcoursArrivee.js";
 import { etatGuide, preuveCompte, preuveExtension, preuveListe, preuveNombre, compterNumeros, compterVentes, CLE_PLUS_TARD, CHOIX_NUMEROTATION, choixNumerotation, numerotationAChoisir, reglageDuChoix, reporteeActive, verifierInstallation } from "./guideDemarrage.js";
-import { PHRASES_ECRAN, phraseEcranPour } from "./phrasesEcran.js";
+import { PHRASES_ECRAN, phraseEcranPour, phraseEcranLangue } from "./phrasesEcran.js";
 import { AIDE_ECRANS } from "./aideEcrans.js";
 // ⟦→ ecrans/Reglages.jsx #12⟧
 import { noterPlantage, viderPlantages, ecouterViolationsCspDans, derniersPlantages, erreursRecentes } from "./plantages.js";
@@ -18055,7 +18055,7 @@ function CibleNotif({ tab, sub }) {
 // le texte de la phrase ne change pas) ; sans phrase, il reste seul.
 function PhraseEcran({ cle, className = '' }) {
   const p = useProfilVendeur();   // (11 nov., lot DJ2) « paires » seulement pour Sneakers
-  const t = cle && phraseEcranPour(cle, p.vend || vendActuel());
+  const t = cle && phraseEcranLangue(cle, p.vend || vendActuel(), langueCourante(), tr);   // (13 déc., constat 32) traduite hors du français
   const aide = cle && AIDE_ECRANS[cle] ? <AideEcran cle={cle}/> : null;
   // (15 nov., Julien : « j'aime pas trop les écritures… enlève les écritures ») Plus d'aide « première fois »
   // sous la phrase de l'écran (« Compris » · « Ne plus afficher ces aides ») : le « ? » suffit.

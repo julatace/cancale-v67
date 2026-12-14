@@ -6,6 +6,7 @@
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_langues13dec from './fr/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './fr/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
@@ -2809,6 +2810,7 @@ export default {
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
+  ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
 };

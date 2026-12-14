@@ -32,7 +32,7 @@ export default {
   "v4.pm.l.mes-plateformes": "Siti visualizzati",
   "v4.pm.l.adresses": "La mia casella",
   "v4.pm.l.connexionsext": "Connessioni",
-  "v4.pm.l.capte": "Cosa legge l’estensione",
+  "v4.pm.l.capte": "Mostrare cosa legge l’estensione",
   "v4.pm.l.automatisations-ext": "Dell’estensione",
   "v4.pm.l.ebay-automatismes": "eBay",
   "v4.pm.l.ebay-recherches": "Ricerche eBay",

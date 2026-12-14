@@ -25,7 +25,9 @@ import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
 import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, save, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
-import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
+import { KopsResume } from '../kops/KopsResume.jsx';
+import { publierNombreComptes } from './comptesTotal.js';
+import { servirDemandeCompte } from './demandeCompte.js';   // (13 déc., constat 35) « ouvre CE compte » depuis Mode ordinateur allumé   // (13 déc., constat 30) le total de « Mes comptes », un seul propriétaire   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
 import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.578 `outilsuivi`) le suivi de connexion de Kops et VTools
 import { OUTILS } from '../outilSuivi.js';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
@@ -590,6 +592,18 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   }, []);
   const toutes = listeComptes({ vus: { vinted: vusVinted, leboncoin: listeDe('leboncoin'), vestiaire: listeDe('vestiaire'), ebay: listeDe('ebay') }, ajoutes: [...(Array.isArray(ajoutes) ? ajoutes : []), ...(Array.isArray(comptesTiers) ? comptesTiers : [])], masques });
   const nComptes = compteursComptes(toutes);
+  // (13 déc., constat 30) LE NOMBRE de la liste « Mes comptes » (vue `comptes`), quelle que soit la vue : la liste garde un
+  // compte Vinted retiré des chiffres (interrupteur éteint) ; « À distance » le cache — il est quand même UNE rangée de la liste.
+  const nListe = toutes.length + (comptesV4 || !Array.isArray(comptesVinted) ? 0 : comptesVinted.filter((a) => {
+    const u = a && a.vinted_user_id != null ? String(a.vinted_user_id) : null;
+    return u && !garderVinted(u) && masquesTot.has(u) && !toutes.some((r) => r.site === 'vinted' && r.id === u);
+  }).length);
+  // Publié seulement quand TOUTES les sources sont lues (pas su ⇒ rien de publié, jamais un total partiel).
+  const toutLu = Array.isArray(comptesVinted) && autres !== undefined && autres != null && ['leboncoin', 'vestiaire', 'ebay'].every((k) => Array.isArray(autres[k])) && Array.isArray(ajoutes) && Array.isArray(comptesTiers);
+  React.useEffect(() => { if (toutLu && AUTH.user) publierNombreComptes(AUTH.user.id, nListe); }, [toutLu, nListe]);
+  // (13 déc., constat 35) Un compte demandé par un autre écran (le chevron d'un compte du Mode ordinateur allumé) : sa page
+  // s'ouvre dès que la liste Vinted est lue ; absent de la liste ⇒ rien, l'écran reste sur sa liste.
+  React.useEffect(() => { const c = servirDemandeCompte(comptes, Array.isArray(comptesVinted)); if (c) setOuvert(c); }, [comptesVinted]);
   // (11 déc., ext. 5.619 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire) La source se décide sur
   // les deux listes LUES (`vinted_accounts` et les lignes de l'outil), jamais devinée ; pas su ⇒ aucune étiquette.
   const sourcesKs = sourcesComptes(Array.isArray(comptesVinted) ? comptesVinted : null, Array.isArray(comptesTiers) ? comptesTiers : null);
@@ -761,8 +775,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       {/* (2 déc., lot ajout-compte) Des onglets d'état avec leurs compteurs (chaque compte compté UNE fois), puis une rangée
           par compte : vu par l'extension (son étiquette de « Brancher VRM ») ou ajouté à la main (« Pas encore connecté »). */}
       {comptesV4 ? groupesComptesV4() : onNav ? <Groupe attrs={{ 'data-adist-groupe': 'vers-comptes' }}>
-        <Rangee icone={<Icon name="users" size={22}/>} titre={tr('v4.pm.l.mes-comptes')} valeur={comptesVinted === undefined ? '' : String(toutes.length)} fin="chevron"
-          onClick={() => { try { onNav('vintedaccounts'); } catch (_) {} }} attrs={{ 'data-adist-vers-comptes': String(toutes.length) }}/>
+        <Rangee icone={<Icon name="users" size={22}/>} titre={tr('v4.pm.l.mes-comptes')} valeur={comptesVinted === undefined ? '' : String(nListe)} fin="chevron"
+          onClick={() => { try { onNav('vintedaccounts'); } catch (_) {} }} attrs={{ 'data-adist-vers-comptes': String(nListe) }}/>
       </Groupe> : <>
       <div className="n-adist-segment n-aj-onglets" data-aj-onglets="">
         <Segmente forme="pilules" libelle={tr('aj.seg.libelle')} valeur={segComptes} onChange={setSegComptes}

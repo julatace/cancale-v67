@@ -23,6 +23,7 @@
 // Mouvement réduit : aucune animation (la feuille est là, la coche est pleine).
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
+import { tr } from './i18n/index.js';   // (13 déc., constat 32) la feuille du compte relié, traduite
 import {
   LIGNE_COMPTES_RELIES, NOM_PLATEFORME_RELIEE, NOUVEAU_VENDEUR_MS, MAX_FEUILLE,
   comptesPresents, fusionnerComptes, aAccueillir, derniersRelies, marquer, normaliserMemoire, vuDepuis,
@@ -228,15 +229,24 @@ const Coche = ({ className = '' }) => (
   <svg className={'vrm-cr-coche ' + className} viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></svg>
 );
 
-function Etape({ e, i }) {
+// (13 déc., constat 32) Les étapes viennent de src/compteRelie.js (règle, en français) ; leurs TEXTES se disent par tr()
+// selon l'étape et son état, jamais en recopiant la phrase de la règle.
+function texteEtape(e) {
+  if (e.etat === 'lu') return e.n != null && ['annonces', 'ventes', 'achats'].includes(e.id) ? tr('l13.cr.n.' + e.id, { n: e.n }) : tr('l13.cr.lu');
+  return e.etat === 'pas-su' ? tr('l13.cr.pasSu') : tr('l13.cr.enCours');
+}
+const TITRES_ETAPE = new Set(['annonces', 'ventes', 'achats', 'portemonnaie', 'lecture']);
+function Etape({ e, i, plateforme }) {
+  const titre = TITRES_ETAPE.has(e.id) ? tr('l13.cr.e.' + e.id) : e.titre;
+  const geste = !e.geste ? '' : e.id === 'lecture' ? (['leboncoin', 'vestiaire', 'ebay'].includes(plateforme) ? tr('l13.cr.g.' + plateforme) : e.geste) : TITRES_ETAPE.has(e.id) ? tr('l13.cr.g.' + e.id) : e.geste;
   return (
     <li className="vrm-cr-etape" data-cr-etape={e.id} data-cr-etat={e.etat} data-cr-n={e.n == null ? '' : String(e.n)} style={{ '--i': i }}>
       <span className="vrm-cr-indic" aria-hidden="true">{e.etat === 'lu' ? <Coche/> : null}</span>
       <span className="vrm-cr-etape-texte">
-        <span className="vrm-cr-etape-titre">{e.titre}</span>
-        {e.geste ? <span className="vrm-cr-geste" data-cr-geste="">{e.geste}</span> : null}
+        <span className="vrm-cr-etape-titre">{titre}</span>
+        {geste ? <span className="vrm-cr-geste" data-cr-geste="">{geste}</span> : null}
       </span>
-      <span className="vrm-cr-etape-valeur">{e.texte}</span>
+      <span className="vrm-cr-etape-valeur">{texteEtape(e)}</span>
     </li>
   );
 }
@@ -257,25 +267,25 @@ function ChoixCompte({ c, nb }) {
     <div className="vrm-cr-choix" data-cr-choix={c.cle}>
       {vinted && (
         <label className="vrm-cr-champ">
-          <span className="vrm-cr-champ-lib">Nom court</span>
-          <input className="vrm-cr-saisie" defaultValue={labels[c.id] || ''} placeholder={c.nom || `n° ${c.id}`} aria-label={`Nom court de ${c.nom || 'ce compte'}`} data-cr-nom=""
+          <span className="vrm-cr-champ-lib">{tr('l13.cr.nomCourt')}</span>
+          <input className="vrm-cr-saisie" defaultValue={labels[c.id] || ''} placeholder={c.nom || `n° ${c.id}`} aria-label={tr('l13.cr.nomCourtDe', { nom: c.nom || tr('l13.cr.ceCompte') })} data-cr-nom=""
             onBlur={(ev) => { const v = ev.target.value.trim().slice(0, 40); const u = { ...labelsVinted(), [c.id]: v }; if (!v) delete u[c.id]; setLabels(u); save('vinted_account_labels', u); }}/>
         </label>
       )}
       <label className="vrm-cr-ligne-choix">
         <span className="vrm-cr-ligne-texte">
-          <span className="vrm-cr-champ-lib">Dans tes totaux et ton bilan</span>
-          <span className="vrm-cr-aide">{inclus ? 'Ses ventes comptent dans ton chiffre.' : vinted ? 'Écarté : ses annonces et ses ventes sortent des écrans. Réversible dans Mes comptes.' : 'Écarté : ses ventes ne comptent pas.'}</span>
+          <span className="vrm-cr-champ-lib">{tr('l13.cr.totaux')}</span>
+          <span className="vrm-cr-aide">{inclus ? tr('l13.cr.compte') : vinted ? tr('l13.cr.ecarteVinted') : tr('l13.cr.ecarte')}</span>
         </span>
         <span className="vrm-cr-switch">
-          <input type="checkbox" role="switch" checked={inclus} onChange={basculer} aria-label={`${c.nom || 'Ce compte'} dans tes totaux`} data-cr-inclus={inclus ? '1' : '0'}/>
+          <input type="checkbox" role="switch" checked={inclus} onChange={basculer} aria-label={tr('l13.cr.totauxDe', { nom: c.nom || tr('l13.cr.ceCompteM') })} data-cr-inclus={inclus ? '1' : '0'}/>
           <span aria-hidden="true"/>
         </span>
       </label>
       {vinted && (
         <p className="vrm-cr-regle" data-cr-numeros={ecrit ? 'toi' : 'suite'}>
-          <span className="vrm-cr-champ-lib">Numéros</span>
-          {ecrit ? 'Tu numérotes toi-même : VRM ne pose aucun N° sur ses annonces.' : `Ses annonces sans N° en reçoivent un, à la suite. Aucun N° déjà écrit là où tes articles sont rangés ne change${nb > 1 ? ', sur aucun compte' : ''}.`}
+          <span className="vrm-cr-champ-lib">{tr('l13.cr.numeros')}</span>
+          {ecrit ? tr('l13.cr.numToi') : tr(nb > 1 ? 'l13.cr.numSuitePlusieurs' : 'l13.cr.numSuite')}
         </p>
       )}
     </div>
@@ -293,8 +303,8 @@ function CarteCompte({ c, etapes, photo, seul, nb }) {
           <span className="vrm-cr-carte-plat">{NOM_PLATEFORME_RELIEE[c.plateforme]}</span>
         </div>
       )}
-      <div className="vrm-cr-sous-titre">{fini ? 'Première lecture faite' : 'Première lecture'}</div>
-      <ol className="vrm-cr-etapes">{etapes.map((e, i) => <Etape key={e.id} e={e} i={i}/>)}</ol>
+      <div className="vrm-cr-sous-titre">{fini ? tr('l13.cr.premiereFaite') : tr('l13.cr.premiere')}</div>
+      <ol className="vrm-cr-etapes">{etapes.map((e, i) => <Etape key={e.id} e={e} i={i} plateforme={c.plateforme}/>)}</ol>
       <ChoixCompte c={c} nb={nb}/>
     </section>
   );
@@ -327,8 +337,8 @@ function FeuilleComptesRelies({ comptes, memo, autres, relireAutres, revoir, onF
   const c0 = comptes[0];
   const nom0 = c0.nom || nomCompteLie(c0);
   const photo = (c) => (c.plateforme === 'vinted' && lu && lu.photos ? lu.photos[c.id] || '' : '');
-  const titre = seul ? `${nom0} est relié à VRM` : `${comptes.length} comptes reliés à VRM`;
-  const sous = seul ? `Compte ${NOM_PLATEFORME_RELIEE[c0.plateforme]} · ${fini ? 'tout est lu.' : 'VRM fait sa première lecture.'}` : (fini ? 'Tout est lu.' : 'VRM fait leur première lecture.');
+  const titre = seul ? tr('l13.cr.titreUn', { nom: nom0 }) : tr('l13.cr.titrePlusieurs', { n: comptes.length });
+  const sous = seul ? tr(fini ? 'l13.cr.sousUnFini' : 'l13.cr.sousUn', { site: NOM_PLATEFORME_RELIEE[c0.plateforme] }) : tr(fini ? 'l13.cr.sousFini' : 'l13.cr.sous');
   const voir = () => { onFermer(); if (onNav) onNav(comptes.some((c) => c.plateforme === 'vinted') ? 'ventes' : 'vintedaccounts'); };
   return (
     <SheetShell onClose={onFermer} maxWidth={480} z={8600} data-compte-relie-feuille={comptes.length} data-cr-revoir={revoir ? '1' : '0'} data-cr-mouvement={reduit ? 'reduit' : 'plein'}>
@@ -343,8 +353,8 @@ function FeuilleComptesRelies({ comptes, memo, autres, relireAutres, revoir, onF
         </div>
         {tout.map(({ c, etapes }) => <CarteCompte key={c.cle} c={c} etapes={etapes} photo={photo(c)} seul={seul} nb={comptes.length}/>)}
         <div className="vrm-cr-pied">
-          <Bouton variante="primaire" plein onClick={voir} data-cr-voir="">{comptes.some((c) => c.plateforme === 'vinted') ? (seul ? 'Voir ses ventes' : 'Voir les ventes') : 'Voir les comptes'}</Bouton>
-          <Bouton variante="discret" onClick={onFermer} data-cr-fermer="">Fermer</Bouton>
+          <Bouton variante="primaire" plein onClick={voir} data-cr-voir="">{comptes.some((c) => c.plateforme === 'vinted') ? (seul ? tr('l13.cr.voirSes') : tr('l13.cr.voirLes')) : tr('l13.cr.voirComptes')}</Bouton>
+          <Bouton variante="discret" onClick={onFermer} data-cr-fermer="">{tr('l13.cr.fermer')}</Bouton>
         </div>
       </div>
     </SheetShell>
