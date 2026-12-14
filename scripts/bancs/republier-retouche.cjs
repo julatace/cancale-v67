@@ -271,6 +271,13 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
         dit(!(await deborde(pg)), `W7 ${T} rien ne déborde`);
         const gris = await pg.evaluate((G) => [...document.querySelectorAll('[data-repub-main] *')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => getComputedStyle(x).backgroundColor).filter((c) => G.includes(c)), GRIS_INTERDITS);
         dit(!gris.length, `W7 ${T} aucun gris bleuté interdit`, gris.slice(0, 3));
+        // W8 le pied : « Retour », « Passer » et le geste ne se chevauchent jamais (étape Supprimer, les trois présents).
+        await pg.$eval(`${F} [data-main-aller="supprimer"]`, (x) => x.click()).catch(() => {}); await pg.waitForTimeout(500);
+        const pied = await pg.evaluate((f) => { const p = document.querySelector(`${f} [data-rg-pied]`); if (!p) return null;
+          const r = [...p.children].filter((x) => x.getBoundingClientRect().width > 0).map((x) => { const b = x.getBoundingClientRect(); return { g: Math.round(b.left), d: Math.round(b.right), t: (x.textContent || '').trim().slice(0, 24), lib: x.querySelector('.n-bouton-libelle') ? x.querySelector('.n-bouton-libelle').scrollWidth > x.querySelector('.n-bouton-libelle').clientWidth + 1 : false }; });
+          const chev = r.some((a, i) => r.some((b, j) => j > i && a.d > b.g + 0.5 && b.d > a.g + 0.5)); return { r, chev, pr: Math.round(p.getBoundingClientRect().right) }; }, F);
+        await pg.screenshot({ path: cap('5-pied') });
+        dit(pied && pied.r.length >= 2 && !pied.chev && pied.r.every((x) => x.d <= pied.pr), `W8 ${T} le pied : rien ne se chevauche ni ne sort`, pied);
         // W6 14 photos au téléphone : TOUTES en un partage.
         if (tel && cors) {
           await clic(pg, `${F} button[aria-label="Fermer"]`); await pg.waitForTimeout(400);
