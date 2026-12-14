@@ -481,6 +481,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **14 déc. · Barre latérale de l'ordinateur** : onglets · Gestion · Outils (« Dans l'extension » retiré) ; la carte du compte ouvre un MENU (Mes comptes, Brancher VRM, Paramètres, Communauté, Aide + Scanner, Montants, Présentation nommés) ; un rythme, réduite avec bulles · `docs/passation/2026-12-14-barre-laterale.md` · geste : aucun.
+- **14 déc. · Achats remboursés** : remboursé prouvé (`achatRembourse`) ⇒ Annulés, une seule place ; colis Irlande sans code : carte « n° + pièce d'identité » ; MR « en cours de retour » = retour prouvé. `docs/passation/2026-12-14-achats-rembourses.md`. Geste : aucun.
 - **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (argent-recu-encaissement)** : barres, bénéfice du mois, case « Ventes finalisées » et bilan e-mail au jour du VERSEMENT (`versees`, `joursAuVersement`), plus au jour de la vente ; sans date ⇒ à dater. `docs/passation/2026-12-14-argent-recu.md`. Geste : ouvrir Ventes une fois.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
