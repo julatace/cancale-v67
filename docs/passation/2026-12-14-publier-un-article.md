@@ -84,3 +84,7 @@ boutons, icônes, atelier-publier (7/7), agir-si-connecte, identité, article-pa
 - Tous les audits relancés localement (`node scripts/lancer-audits.cjs`) : 1 241 audits, 1 240 verts. Seul rouge : `audit-facturx`
   (code 2, « NON VÉRIFIÉ » : les validateurs XSD, schématron et veraPDF ne sont pas installés dans le conteneur ; la CI les installe).
   Banc `publier-article` rejoué : 168 verts.
+- Après un 2e merge d'`origin/main` (ext. 5.648.0 d'orion-annonces ; conflits gardés des deux côtés, CLAUDE.md 59 926 octets) :
+  `lancer-audits` 1 242 audits, 1 240 verts ; `controle-prod-quotidien` était rouge seulement parce que `dist/` datait d'avant le
+  merge (servait 5.647.0) — vert (39/0) après reconstruction ; reste `audit-facturx` (validateurs absents du conteneur). Banc
+  `publier-article` 168 verts.
