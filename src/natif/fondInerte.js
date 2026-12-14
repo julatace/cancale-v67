@@ -19,6 +19,10 @@ const MARQUE = 'data-vrm-fond-inerte';
 // dessous avant que son démontage ne tourne (Feuille.jsx, 28 nov.) : la couche restait « sortie » dans le portail, et la coque
 // entière (le Menu compris) restait inerte — plus aucun toucher (banc iphone-reprise B3, B5, B6).
 const SORTIE = '[data-n-etat="sortie"]';
+// (14 déc., fix-ci-integration) Une fenêtre ouverte DANS la coque APRÈS qu'on l'a rendue inerte (le studio photo, ouvert de la
+// feuille « Photos » d'une fiche, est une `ModaleAccessible` rendue dans la coque) compte toujours : sinon notre propre `inert`
+// la cachait au calcul, la coque restait inerte et le studio, affiché par-dessus, ne répondait plus (banc studio-photo).
+// Seul l'inert posé par QUELQU'UN D'AUTRE éteint une fenêtre.
 
 const visible = (el) => {
   if (!el.getClientRects().length) return false;
@@ -40,7 +44,7 @@ export function evaluerFondInerte() {
   try { coques = [...document.querySelectorAll(COQUE)]; } catch (_) { return false; }
   if (!coques.length) return false;
   let modales = [];
-  try { modales = [...document.querySelectorAll(MODALE)].filter((m) => !m.closest('[inert]') && !m.closest(SORTIE) && visible(m)); } catch (_) { modales = []; }
+  try { modales = [...document.querySelectorAll(MODALE)].filter((m) => !m.closest(`[inert]:not([${MARQUE}])`) && !m.closest(SORTIE) && visible(m)); } catch (_) { modales = []; }
   let pose = false, rendue = null;
   for (const coque of coques) {
     const dedans = modales.some((m) => coque.contains(m));
