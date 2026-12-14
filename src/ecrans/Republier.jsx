@@ -1533,7 +1533,7 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
             </li>); })}
       </ol>
       {!encours ? (etat === 'pret'
-        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{tr(`rgm.prep.recap${ph.fichiers.length === 1 ? 'Une' : ''}${numero ? 'Num' : ''}`, { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
+        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{tr(ph.fichiers.length === 1 ? (numero ? 'rgm.prep.recapUneNum' : 'rgm.prep.recapUne') : (numero ? 'rgm.prep.recapNum' : 'rgm.prep.recap'), { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
         : <div className="rgm-recap-ko" data-rgm-recap-ko={echecs}>
             <p className="rg2-ligne rg2-fort">{echecs ? tr('rgm.prep.echecs', { n: echecs }) : tr('rg.photos.rate', { n: ph.rate })}</p>
             {onRefaire ? <Bouton variante="secondaire" icone="sync" data-rgm-refaire="" onClick={onRefaire}>{tr('rgm.prep.refaire')}</Bouton> : null}

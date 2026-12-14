@@ -164,12 +164,16 @@ const ouvrir = async (pg, id) => {
     // Ordinateur (tableau de travail) : cocher la ligne, puis « Republier à la main » (action directe, ou « Plus d'actions »).
     await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
     await pg.waitForSelector('[data-tt-barre-sel]', { timeout: 8000 }).catch(() => {});
-    if (!(await pg.$('[data-tt-action-directe="main"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="main"]', { timeout: 6000 }).catch(() => {}); }
-    await clic(pg, '[data-tt-action-directe="main"], [data-tt-action="main"]');
+    // (14 déc., republier-main-cote) « Republier » ouvre le CHOIX ; « À la main » y mène.
+    if (!(await pg.$('[data-tt-action-directe="recreer"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="recreer"]', { timeout: 6000 }).catch(() => {}); }
+    await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]');
+    await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }).catch(() => {});
+    await clic(pg, '[data-choix-republier-option="main"]');
   } else if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
     if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
-    const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last();
+    // (14 déc., republier-main-cote) « Republier » ouvre le CHOIX ; « À la main » y mène.
+    const r = { waitFor: (o) => pg.waitForSelector('[data-ad-geste="action:recreer"]', o), click: async (o) => { await pg.click('[data-ad-geste="action:recreer"]', o); await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }); await clic(pg, '[data-choix-republier-option="main"]'); } };
     if (process.env.DEBUG_RM) pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});
     await r.waitFor({ timeout: 8000 }).catch(() => {}); await r.click({ timeout: 5000 }).catch(async () => { if (process.env.DEBUG_RM) console.log('    menu : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.map((x) => x.textContent.trim().slice(0, 40))))); });
   } else if (await pg.$('[data-tt-ouvre="action"]')) {
@@ -231,14 +235,17 @@ const ouvrir = async (pg, id) => {
         // P3 l'ORDRE : à l'étape Supprimer avant d'enregistrer, aucun bouton de suppression.
         await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
         const g0 = await pg.evaluate((f) => ({ garde: !!document.querySelector(`${f} [data-rgm-photos-dabord]`), supp: !!document.querySelector(`${f} [data-rgm-supprimer]`), moi: !!document.querySelector(`${f} [data-rgm-moi]`) }), F);
-        dit(g0.garde && !g0.supp && !g0.moi, `P3 ${T} avant d’enregistrer les photos : AUCUN bouton de suppression, « Enregistrer les photos d’abord »`, g0);
+        // (14 déc., republier-main-cote) Les photos partent SEULES dans la galerie une fois prêtes : déjà enregistrées, la garde
+        // n'a plus lieu d'être (l'ordre est tenu) ; pas encore, elle doit être là.
+        const dejaEnr = await pg.evaluate(() => { try { return !!(JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210'] || {}).photosAt; } catch (_) { return false; } });
+        dit(dejaEnr ? !g0.garde : (g0.garde && !g0.supp && !g0.moi), `P3 ${T} avant d’enregistrer les photos : AUCUN bouton de suppression, « Enregistrer les photos d’abord » (ou déjà enregistrées seules)`, { ...g0, dejaEnr });
         await pg.screenshot({ path: cap('4-garde-ordre') });
-        await clic(pg, `${F} [data-rgm-photos-dabord]`); await pg.waitForTimeout(300);
+        if (!dejaEnr) { await clic(pg, `${F} [data-rgm-photos-dabord]`); await pg.waitForTimeout(300); }
         // P4 enregistrer.
         await clic(pg, `${F} [data-main-telecharger]`);
         const enr = await attendre(pg, (f) => { try { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')['9210']; return r && r.photosAt ? r : null; } catch (_) { return null; } }, 10000, F);
         const parts = await pg.evaluate(() => window.__partages);
-        dit(enr && enr.marquees === true && Number(enr.marqueId) > 0 && enr.dest === '222' && (tel ? parts.length === 1 && parts[0].noms.length === 6 && parts[0].types.every((t) => t === 'image/jpeg') : true), `P4 ${T} « Enregistrer les 6 photos » : ${tel ? 'partage de 6 JPEG, ' : ''}le suivi retient photosAt, la marque, le compte de destination`, { enr, parts });
+        dit(enr && enr.marquees === true && Number(enr.marqueId) > 0 && enr.dest === '222' && (tel ? parts.length >= 1 && parts[0].noms.length === 6 && parts[0].types.every((t) => t === 'image/jpeg') : true), `P4 ${T} « Enregistrer les 6 photos » : ${tel ? 'partage de 6 JPEG, ' : ''}le suivi retient photosAt, la marque, le compte de destination`, { enr, parts });
         if (enr) etat.marqueId = Number(enr.marqueId);
         await pg.waitForTimeout(400);
         await pg.screenshot({ path: cap('5-enregistrees') });
