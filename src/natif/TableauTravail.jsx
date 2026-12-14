@@ -378,7 +378,9 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
   const majDansNombre = !!(ordinateur && compte === null);
   const majBloc = (
     <>
-      <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>
+      {/* (14 déc., simplifier 2) Rien lu (`lignes === null`) : l'état vide le DIT déjà (« Favoris pas lus. ») — la fraîcheur se tait, une
+          seule phrase ; « Colonnes » se tait aussi (aucun tableau à régler). Le ⟳ reste. */}
+      {lignes === null ? null : <span className="n-tt-maj" data-copie-vide="" data-tt-maj={majLe === undefined ? 'lecture' : majLe == null ? 'passu' : 'lu'}>{depuisMaj(majLe, maintenant)}</span>}
       {onRafraichir ? <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" data-tt-rafraichir="" aria-label={tr('tableau.rafraichir')} title={tr('tableau.rafraichir')}
         disabled={rafraichit} aria-busy={rafraichit ? 'true' : undefined} onClick={() => onRafraichir()}>{ic('sync', 18)}</button> : null}
     </>
@@ -481,7 +483,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
         <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'liste'} aria-label={tr('tableau.vueListe')} title={tr('tableau.vueListe')} data-tt-vue="liste" onClick={() => setVue('liste')}>{ic('menu', 18)}</button>
         <button type="button" data-n-famille="rond" className="n-tt-bouton n-tt-bouton-icone" aria-pressed={vue === 'grille'} aria-label={tr('tableau.vueGrille')} title={tr('tableau.vueGrille')} data-tt-vue="grille" onClick={() => setVue('grille')}>{ic('grid', 18)}</button>
       </span> : null}
-      {ordinateur && vue === 'liste' && colonnes.length ? outil('colonnes', tr('tableau.colonnes'), corpsColonnes, { icone: ic('gabarit', 16), droite: true }) : null}
+      {ordinateur && vue === 'liste' && colonnes.length && lignes !== null ? outil('colonnes', tr('tableau.colonnes'), corpsColonnes, { icone: ic('gabarit', 16), droite: true }) : null}
     </div>
   );
 
@@ -650,7 +652,8 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
           {tete}
           {avantOutils}
           {outils}
-          {ordinateur && statutsPilules && statuts.length ? (
+          {/* (14 déc., simplifier 2) Les pilules ne se posent que s'il y a un CHOIX : « Tous 0 » seule ne filtre rien. */}
+          {ordinateur && statutsPilules && statuts.some((x) => (comptes[x.cle] || 0) > 0 || statutsSel.has(x.cle)) ? (
             <div className="n-tt-pilules" role="group" aria-label={tr('tableau.statut')} data-tt-pilules="">
               {statuts.filter((x) => (comptes[x.cle] || 0) > 0 || statutsSel.has(x.cle)).map((x) => (
                 <Puce key={x.cle} className="n-tt-pilule" presse={statutsSel.size === 1 && statutsSel.has(x.cle)} onClick={() => setStatutsSel(new Set(statutsSel.size === 1 && statutsSel.has(x.cle) ? [] : [x.cle]))}
@@ -661,7 +664,7 @@ export function TableauTravail({ id, titre = '', compte = '', onCompte = null, m
             </div>) : null}
           {apresOutils}
           {/* (21 nov.) À l'ordinateur, « N articles » · liste ⇄ grille · « Colonnes » font partie de la tête collante : rien ne passe dessous. */}
-          {ordinateur && (majDansNombre || Array.isArray(lignes) || (lignes === undefined && vue === 'grille' && carteGrille && carteCorps)) ? nombre : null}
+          {ordinateur && !(lignes === null && actionPasSu) && (majDansNombre || Array.isArray(lignes) || (lignes === undefined && vue === 'grille' && carteGrille && carteCorps)) ? nombre : null}
         </div>
         {haut}
         {!ordinateur && Array.isArray(lignes) ? nombre : null}

@@ -1658,7 +1658,7 @@ async function exporterMesDonnees() {
 // Au propriétaire : l'envoi est-il configuré (et sinon, ce qui manque sur
 // Vercel). Au vendeur EN ESSAI : les reçoit-il (un interrupteur). À un abonné
 // qui paie : rien (il n'en reçoit jamais).
-function RelancesEssaiSetting() {
+function RelancesEssaiSetting({ signaler } = {}) {
   const [r, setR] = useState(undefined);
   const [busy, setBusy] = useState(false);
   const lire = React.useCallback(async () => {
@@ -1669,8 +1669,14 @@ function RelancesEssaiSetting() {
     } catch (_) { setR(null); }
   }, []);
   useEffect(() => { lire(); }, [lire]);
+  // (14 déc., simplifier-reglages) Dans la carte « Par e-mail », « pas su » est dit UNE fois pour la carte (`signaler`) :
+  // la rangée garde son nom, sans « — » à droite.
+  const passu = r === null || (!!r && r.abonne === null);
+  useEffect(() => { if (signaler && r !== undefined) signaler('relances', passu); }, [signaler, r, passu]);
   if (r === undefined) return null;
-  if (r === null) return <div data-relances-essai="passu" className="vrm-np-relance" style={{marginTop:12}}>{tr('mcy.conseils.passu')}</div>;
+  if (r === null) return signaler
+    ? <div data-relances-essai="passu"><div className="vrm-np-ligne"><span className="vrm-np-lib">{tr('mcy.conseils.titre')}</span></div></div>
+    : <div data-relances-essai="passu" className="vrm-np-relance" style={{marginTop:12}}>{tr('mcy.conseils.passu')}</div>;
   // (7 déc., fix-mails-cycle) L'interrupteur à TOUT compte : il coupe aussi l'inscription (ins-*), l'essai fini et le retour,
   // pas seulement l'essai. Avant : rendu null hors essai, l'inscrit ou l'ex-essai ne trouvait aucun réglage.
   const basculer = async () => {
@@ -1694,7 +1700,7 @@ function RelancesEssaiSetting() {
       ) : null}
       <div className="vrm-np-ligne" data-relances-abonne={r.abonne === null ? 'passu' : r.abonne ? 'on' : 'off'}>
         <span className="vrm-np-lib">{tr('mcy.conseils.lib')}<small>{!r.configure ? tr('mcy.conseils.nonConfigure') : tr('mcy.conseils.liste')}</small></span>
-        {r.abonne === null ? <span className="vrm-np-relance">—</span>
+        {r.abonne === null ? (signaler ? null : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.abonne} onClick={basculer} disabled={busy} label={tr(r.abonne ? 'mcy.conseils.on' : 'mcy.conseils.off')}/>}
       </div>
     </div>
@@ -1710,7 +1716,7 @@ function RelancesEssaiSetting() {
 // serveur le dit (`?mode=bilan-mois`, `choixEffectif`), jamais deviné ici. Trois
 // états : allumé · éteint · « — » (pas su : aucun interrupteur qui mentirait).
 // Envoi pas configuré (RELANCES_SMTP_*) ⇒ la ligne le dit : aucun bilan ne part.
-function BilanMoisSetting() {
+function BilanMoisSetting({ signaler } = {}) {
   const [r, setR] = useState(undefined);
   const [busy, setBusy] = useState(false);
   useEffect(() => { let mort = false;
@@ -1723,6 +1729,8 @@ function BilanMoisSetting() {
     })();
     return () => { mort = true; };
   }, []);
+  const passuB = r === null || (!!r && r.actif === null);
+  useEffect(() => { if (signaler && r !== undefined) signaler('mois', passuB); }, [signaler, r, passuB]);
   if (r === undefined) return null;
   const basculer = async () => {
     if (busy || !r || r.actif === null) return; setBusy(true);
@@ -1740,10 +1748,10 @@ function BilanMoisSetting() {
       <div className="vrm-np-ligne">
         {/* (22 nov., choix n° 36) « Résumé du mois par e-mail » : + colis non retirés, montant URSSAF, lien vers Argent ;
             allumé par défaut SEULEMENT si l'envoi est configuré (le serveur le dit, `choixEffectif`). Pas configuré ⇒ la ligne le dit. */}
-        <span className="vrm-np-lib">{tr('reglages.bilanMois.titre')}<small>{!r ? tr('reglages.bilanMois.pasSu')
+        <span className="vrm-np-lib">{tr('reglages.bilanMois.titre')}{signaler && etat === 'passu' ? null : <small>{!r ? tr('reglages.bilanMois.pasSu')
           : !r.configure ? tr('reglages.bilanMois.nonConfigure')
-          : [tr('reglages.bilanMois.sous'), dernier ? tr('reglages.bilanMois.dernier', { mois: dernier }) : ''].filter(Boolean).join(' ')}</small></span>
-        {etat === 'passu' ? <span className="vrm-np-relance">—</span>
+          : [tr('reglages.bilanMois.sous'), dernier ? tr('reglages.bilanMois.dernier', { mois: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
+        {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanMois.on' : 'reglages.bilanMois.off')}/>}
       </div>
     </div>
@@ -1753,7 +1761,7 @@ function BilanMoisSetting() {
 // (1er déc., lot mails-cycle) « TA SEMAINE » PAR E-MAIL (api/_lib/bilan-semaine-mail.js) : le lundi matin, ventes,
 // vendu, bénéfice (avec sa couverture), colis à envoyer et à retirer. La même forme et les mêmes trois états que le
 // résumé du mois : allumé · éteint · « — » ; le défaut est dit par le serveur (`choixEffectif`), jamais deviné ici.
-function SemaineMailSetting() {
+function SemaineMailSetting({ signaler } = {}) {
   const [r, setR] = useState(undefined);
   const [busy, setBusy] = useState(false);
   useEffect(() => { let mort = false;
@@ -1766,6 +1774,8 @@ function SemaineMailSetting() {
     })();
     return () => { mort = true; };
   }, []);
+  const passuS = r === null || (!!r && r.actif === null);
+  useEffect(() => { if (signaler && r !== undefined) signaler('semaine', passuS); }, [signaler, r, passuS]);
   if (r === undefined) return null;
   const basculer = async () => {
     if (busy || !r || r.actif === null) return; setBusy(true);
@@ -1781,10 +1791,10 @@ function SemaineMailSetting() {
   return (
     <div data-semaine-mail={etat} data-semaine-mail-configure={r ? (r.configure ? 'oui' : 'non') : 'passu'} style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
       <div className="vrm-np-ligne">
-        <span className="vrm-np-lib">{tr('reglages.bilanSemaine.titre')}<small>{!r ? tr('reglages.bilanSemaine.pasSu')
+        <span className="vrm-np-lib">{tr('reglages.bilanSemaine.titre')}{signaler && etat === 'passu' ? null : <small>{!r ? tr('reglages.bilanSemaine.pasSu')
           : !r.configure ? tr('reglages.bilanSemaine.nonConfigure')
-          : [tr('reglages.bilanSemaine.sous'), dernier ? tr('reglages.bilanSemaine.dernier', { semaine: dernier }) : ''].filter(Boolean).join(' ')}</small></span>
-        {etat === 'passu' ? <span className="vrm-np-relance">—</span>
+          : [tr('reglages.bilanSemaine.sous'), dernier ? tr('reglages.bilanSemaine.dernier', { semaine: dernier }) : ''].filter(Boolean).join(' ')}</small>}</span>
+        {etat === 'passu' ? (signaler ? null : <span className="vrm-np-relance">—</span>)
           : <Interrupteur on={!!r.actif} onClick={basculer} disabled={busy} label={tr(r.actif ? 'reglages.bilanSemaine.on' : 'reglages.bilanSemaine.off')}/>}
       </div>
     </div>
@@ -1814,6 +1824,35 @@ function MailEssaiSetting() {
       </div>
       {etat && etat !== 'envoi' ? <div className="vrm-np-relance" role="status" style={{paddingTop:6}}>{etat.texte}</div> : null}
     </div>
+  );
+}
+
+// (14 déc., simplifier-reglages) Les quatre réglages des e-mails dans UNE carte. « Pas su » (une lecture du serveur ratée) est dit
+// UNE fois, sous le titre, au lieu d'une phrase et d'un « — » par rangée ; chaque rangée garde son nom et ses `data-*`.
+function CarteMails() {
+  const [passu, setPassu] = useState({});
+  const signaler = React.useCallback((cle, v) => setPassu((p) => (p[cle] === v ? p : { ...p, [cle]: v })), []);
+  const unPassu = Object.values(passu).some(Boolean);
+  return (
+    <section className="vrm-np-mails" data-np-mails="" data-np-mails-passu={unPassu ? '1' : '0'}>
+      <h4 className="vrm-np-titre">{tr('v4.pm.np.mails')}</h4>
+      {unPassu ? <div className="vrm-np-relance vrm-np-mails-passu">{tr('reglages.bilanMois.pasSu')}</div> : null}
+      <div className="vrm-np-mails-corps" style={{color:C.text}}><BilanMoisSetting signaler={signaler}/><SemaineMailSetting signaler={signaler}/><RelancesEssaiSetting signaler={signaler}/><MailEssaiSetting/></div>
+    </section>
+  );
+}
+
+// (14 déc., simplifier-reglages — revue visuelle #6) Une heure et une date DITES en français (« 22:00 », « 20/12/2026 ») quelle que
+// soit la langue du navigateur : le champ natif (son sélecteur, sa valeur ISO, ses `data-*`) reste dessous, invisible, et c'est lui
+// qu'on touche ; seul l'affichage est le nôtre. Vide ⇒ « jj/mm/aaaa » / « --:-- ».
+function ChampFr({ type, value, onClick, ...reste }) {
+  const v = String(value || '');
+  const affiche = type === 'time' ? (v ? v.slice(0, 5) : '--:--') : (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('/') : 'jj/mm/aaaa');
+  return (
+    <span className="vrm-np-champ-fr" data-vide={v ? undefined : '1'} data-np-champ-fr={type}>
+      <span className="vrm-np-champ-fr-texte" aria-hidden="true">{affiche}</span>
+      <input type={type} value={v} lang="fr-FR" {...reste} onClick={(e) => { try { if (e.currentTarget.showPicker) e.currentTarget.showPicker(); } catch (_) {} if (onClick) onClick(e); }}/>
+    </span>
   );
 }
 
@@ -1958,15 +1997,24 @@ function PushPrefsSetting({ comptes, onMuets }) {
     </details>
     {/* (5 nov.) Heures calmes et regroupement : lus par le serveur juste avant
         d'envoyer (api/_lib/notif-textes.js) — pas un filtre d'affichage. */}
-    <div data-np-reglages="" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
-      <div className="vrm-np-ligne" data-np-calme={calme.actif?'on':'off'} style={{borderTop:0}}>
+    {/* (14 déc., simplifier-reglages — Julien : « pas trop d'écriture ») Heures calmes, jours calmes, congés, résumé du soir, avis,
+        regroupement : les MÊMES réglages, repliés sous UNE rangée qui dit leur état (comme « Ce que tu reçois » au-dessus). */}
+    <details data-np-reglages="" className="vrm-np-repli" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px',marginTop:12,color:C.text}}>
+      <summary style={{cursor:'pointer',listStyle:'none',display:'flex',alignItems:'center',gap:8,minHeight:'var(--d-h-ctrl)'}} data-np-reglages-resume="">
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('v4.pm.np.calme')}</div>
+          <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>{enCours ? '…' : pasLu ? REGLAGE_PAS_LU : calme.actif ? tr('v4.pm.np.calmeOn', { debut: calme.debut, fin: calme.fin }) : tr('v4.pm.np.calmeOff')}</div>
+        </div>
+        <span style={{color:C.muted,fontSize:13,flexShrink:0}} aria-hidden="true">▾</span>
+      </summary>
+      <div className="vrm-np-ligne" data-np-calme={calme.actif?'on':'off'}>
         <span className="vrm-np-lib">Heures calmes<small>La nuit : double vente et urgences (avant 10 h). Récap au réveil.</small></span>
         <Interrupteur on={calme.actif} onClick={()=>poserCalme({ actif: !calme.actif })} disabled={!prefs||busy} label={`Heures calmes : ${calme.actif?'activées':'désactivées'}`}/>
       </div>
       {calme.actif && (
         <div className="vrm-np-heures" data-np-heures={`${calme.debut}-${calme.fin}`}>
-          <label>De <input type="time" value={calme.debut} disabled={!prefs||busy} aria-label={tr('td.debutHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ debut: e.target.value }); }}/></label>
-          <label>à <input type="time" value={calme.fin} disabled={!prefs||busy} aria-label={tr('td.finHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ fin: e.target.value }); }}/></label>
+          <label>De <ChampFr type="time" value={calme.debut} disabled={!prefs||busy} aria-label={tr('td.debutHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ debut: e.target.value }); }}/></label>
+          <label>à <ChampFr type="time" value={calme.fin} disabled={!prefs||busy} aria-label={tr('td.finHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ fin: e.target.value }); }}/></label>
         </div>
       )}
       {calme.actif && (
@@ -1992,8 +2040,8 @@ function PushPrefsSetting({ comptes, onMuets }) {
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-conges={jc.conges ? `${jc.conges.du}_${jc.conges.au}` : 'aucun'}>
         <span className="vrm-np-lib">Congés<small>Du … au … inclus : seul l’urgent sonne.</small></span>
         <div className="vrm-np-heures">
-          <label>Du <input type="date" value={congesBrut.du || ''} disabled={!prefs||busy} aria-label={tr('td.debutConges')} data-np-conges-du="" onChange={(e)=>poserConges({ du: e.target.value || '' })}/></label>
-          <label>au <input type="date" value={congesBrut.au || ''} min={congesBrut.du || undefined} disabled={!prefs||busy} aria-label={tr('td.finConges')} data-np-conges-au="" onChange={(e)=>poserConges({ au: e.target.value || '' })}/></label>
+          <label>Du <ChampFr type="date" value={congesBrut.du || ''} disabled={!prefs||busy} aria-label={tr('td.debutConges')} data-np-conges-du="" onChange={(e)=>poserConges({ du: e.target.value || '' })}/></label>
+          <label>au <ChampFr type="date" value={congesBrut.au || ''} min={congesBrut.du || undefined} disabled={!prefs||busy} aria-label={tr('td.finConges')} data-np-conges-au="" onChange={(e)=>poserConges({ au: e.target.value || '' })}/></label>
           {(congesBrut.du || congesBrut.au) ? <Bouton variante="secondaire" data-np-conges-effacer="" disabled={!prefs||busy} onClick={()=>poserCalme({ conges: null })}>Effacer</Bouton> : null}
         </div>
       </div>
@@ -2039,10 +2087,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
           onChange={(v)=>ecrirePrefs(v==='non' ? { ...(prefs || {}), regrouper: false } : { ...(prefs || {}), regrouper: true, groupe: { ...((prefs && prefs.groupe) || {}), fenetre: Number(v) } }, 'Le regroupement')}
           options={[{ v: 'non', l: 'Non' }, ...FENETRES_GROUPE.map((f) => ({ v: String(f), l: f >= 60 ? '1 h' : `${f} min` }))].map((o) => ({ ...o, data: { 'data-np-fenetre-choix': o.v } }))}/>
       </div>
-      <div className="vrm-np-ligne">
-        <Bouton variante="secondaire" data-np-voir-centre="" onClick={()=>{ try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} }}>Voir les notifications envoyées</Bouton>
-      </div>
-    </div>
+    </details>
     </>
   );
 }
@@ -2527,8 +2572,12 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'notifications', titre:tr('reglages.groupe.notifications'), items:[
       { id:'push', type:'panneau', ic:'bell2', lib:tr('reglages.push.lib'), titreInterne:true,
         desc: nMuetsPush > 0 ? <span style={{color:C.warn,fontWeight:600}}>{tr('reglages.push.muets', { n: nMuetsPush })}</span> : tr('reglages.push.desc'),
-        el:<><PushSetting/><div style={{height:12}}/><PushPrefsSetting comptes={comptes} onMuets={setNMuetsPush}/><BilanMoisSetting/><SemaineMailSetting/><RelancesEssaiSetting/><MailEssaiSetting/></> },
+        el:<><PushSetting/><div style={{height:12}}/><PushPrefsSetting comptes={comptes} onMuets={setNMuetsPush}/>
+          {/* (14 déc., simplifier-reglages) Les quatre réglages des e-mails dans UNE carte (plus quatre cadres empilés). */}
+          <CarteMails/></> },
       // (11 nov.) « Me le rappeler » : les rappels qu'il a posés sur un article, une vente, un achat (api/_lib/rappels-perso.js).
+      // (14 déc., simplifier-reglages) « Notifications envoyées » : une rangée avec chevron, comme Rappels et Agenda (plus un bouton seul).
+      { id:'centre-notifs', type:'nav', ic:'clocheListe', lib:tr('v4.pm.np.envoyees'), desc:tr('v4.pm.np.envoyeesDesc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} }, data:{ 'data-np-voir-centre':'' } },
       { id:'rappels', type:'panneau', ic:'clock', lib:tr('reglages.rappels.lib'), desc:tr('reglages.rappels.desc'), data:{ 'data-reglage-rappels':'' }, el:<RappelsSetting/> },
       // Alertes locales (l'ancien bouton 🔔 du haut) : bandeau + notification
       // quand l'app est OUVERTE (ventes comptabilisées, factures reçues).

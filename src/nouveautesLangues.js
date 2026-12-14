@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'finition-vieux-ecrans': {
+    en: ['Clearer Catalogue and Vinted Stock', 'A clean list, one sheet per item, nothing cut off.'],
+    es: ['Catálogo y Stock Vinted más claros', 'Una lista limpia, una ficha por artículo, nada cortado.'],
+    it: ['Catalogo e Stock Vinted più chiari', 'Un elenco pulito, una scheda per articolo, niente tagliato.'],
+    de: ['Katalog und Vinted-Bestand klarer', 'Eine klare Liste, ein Blatt pro Artikel, nichts abgeschnitten.'],
+  },
+  'stock-messages-favoris-nets': {
+    en: ['Stock, Messages and Favourites, cleaner', 'Less text: one single row of actions on Favourites.'],
+    es: ['Stock, Mensajes y Favoritos más claros', 'Menos texto: una sola barra de acciones en Favoritos.'],
+    it: ['Stock, Messaggi e Preferiti più chiari', 'Meno testo: una sola barra di azioni sui Preferiti.'],
+    de: ['Lager, Nachrichten und Favoriten klarer', 'Weniger Text: eine einzige Aktionsleiste bei Favoriten.'],
+  },
   'ext-automatismes-fiables': {
     en: ['More reliable extension automations', 'Favourites, offers, price drops, reposting: nothing stuck anymore.'],
     es: ['Automatismos de la extensión más fiables', 'Favoritos, ofertas, rebajas, republicación: nada bloqueado.'],

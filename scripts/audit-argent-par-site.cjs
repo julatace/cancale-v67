@@ -236,7 +236,7 @@ const dit = (c, nom, det = '') => { if (c) { ok++; console.log('  ✅ ' + nom); 
   dit(/fraisInconnus: BA\.fraisInconnus \|\| 0, parSite: BA\.parSite \|\| \[\]/.test(COMPTA), 'Année reçoit les sites de SA règle (`BA.parSite`)');
   dit(/parSite: BA\.parSite \|\| \[\], parCompte: BA\.parCompte \|\| null/.test(COMPTA) && /parSite: Bn\.parSite \|\| \[\], parCompte: Bn\.parCompte \|\| null/.test(COMPTA), 'Mois et Année reçoivent les comptes de LEUR règle (`parCompte`)');
   dit(/JSON\.stringify\(avant\.comptes \|\| null\) === JSON\.stringify\(pubJ\.comptes \|\| null\)/.test(VENTES) && /comptes: pubJ\.comptes,/.test(VENTES), 'la publication se refait quand les comptes changent (et les porte)');
-  dit(/Number\(avant\.v\) === 3/.test(VENTES) && /save\('vrm_benefice_jours', \{ v: 3,/.test(VENTES), 'la publication passe en v: 3 et se refait une fois (les euros par site arrivent)');
+  dit(/Number\(avant\.v\) === 4/.test(VENTES) && /save\('vrm_benefice_jours', \{ v: 4,/.test(VENTES), 'la publication passe en v: 4 et se refait une fois (les euros par site, puis `versees` au 14 déc.)');
   const anneeV4 = (V4.match(/export function AnneeV4[\s\S]*?\n}\n/) || [''])[0];
   dit(anneeV4 && !/tr\('v4\.benefice'/.test(anneeV4), 'Année : le bénéfice n’est plus écrit deux fois (sous le reçu ET dans la liste)');
   // (10 déc. après-midi) « Par site » vient avec la vue d'Argent (chargé à part, il arrivait après et poussait « Ce qui sort ») :

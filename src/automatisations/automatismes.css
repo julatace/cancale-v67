@@ -1,0 +1,5 @@
+/* (14 déc., simplifier-reglages — revue visuelle #29) « Automatismes » : la colonne d'une liste (720 au plus à l'ordinateur),
+   le geste à la taille de son texte, sous le groupe, aligné sur la gouttière. */
+.n-auto-colonne { max-width: 720px; }
+.n-auto-geste { padding: 4px var(--n-marge, 16px) 24px; }
+.n-auto-geste .vrm-ext-geste { align-items: flex-start; }
