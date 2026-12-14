@@ -37,7 +37,7 @@ export const PAGES_V4 = {
     { titre: 'v4.pm.g.annonces', items: ['modeles'] },
   ],
   argent: [{ items: ['regime', 'objectif-mois', 'prixachat', 'masques'] }],
-  notifications: [{ items: ['push', 'alertes', 'decisions', 'rappels', 'agenda'] }],
+  notifications: [{ items: ['push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda'] }],
   apparence: [
     { items: ['langue', 'taille-texte', 'zoom'] },
     { titre: 'v4.pm.g.ecrans', items: ['affichage-mode', 'onglets-barre', 'ma-journee', 'atelier'] },

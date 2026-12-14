@@ -50,6 +50,9 @@
 /* Les e-mails dans UNE carte : chaque réglage y devient une rangée (plus de cadre par réglage). */
 .vrm-np-mails { margin-top: 20px; }
 .vrm-np-mails > .vrm-np-titre { margin: 0 4px 6px; }
+/* « Pas su » dit une fois pour la carte, sous son titre, sur la même verticale. */
+.vrm-np-mails > .vrm-np-titre:has(+ .vrm-np-mails-passu) { margin-bottom: 2px; }
+.vrm-np-mails > .vrm-np-mails-passu { margin: 0 4px 8px; font-size: 12px; }
 .vrm-np-mails-corps { border-radius: 12px; padding: 0 14px; }
 .vrm-np-mails-corps > div { border: 0 none !important; background: transparent !important; border-radius: 0 !important; margin: 0 !important; padding: 0 !important; }
 .vrm-np-mails-corps > * + * { box-shadow: inset 0 1px 0 var(--n-trait, var(--fu-filet, rgba(128,128,128,.25))) !important; }

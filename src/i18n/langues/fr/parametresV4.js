@@ -40,6 +40,7 @@ export default {
   "v4.pm.np.calmeOn": "Calme de {debut} à {fin}",
   "v4.pm.np.calmeOff": "Heures calmes éteintes",
   "v4.pm.np.mails": "Par e-mail",
+  "v4.pm.np.envoyees": "Notifications envoyées",
   "v4.pm.l.ebay-recherches": "Recherches eBay",
   "v4.pm.l.imprimante": "Imprimante",
   "v4.pm.l.etiquetage": "Étiquetage",
