@@ -143,6 +143,12 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
 // de l'article ; toucher la rangée ouvre sa fiche). Deux formes à comparer : 'a' = le prix à droite, en haut (et « mini »
 // dessous) ; 'b' = le prix en gras DANS la méta, le titre a toute la largeur. L'état n'est dit (étiquette douce) que s'il n'est pas
 // « en ligne » et pas déjà dit par l'en-tête du compte (« Compte bloqué »).
+// « Modèle long · 42 » : le dernier mot, « · » et la taille ne se séparent pas (une boîte `nowrap`), le texte est inchangé.
+function titreColle(t) {
+  const i = t.lastIndexOf(' · '); if (i < 0) return t;
+  const j = t.lastIndexOf(' ', i - 1);
+  return <>{t.slice(0, j + 1)}<span style={{ whiteSpace: 'nowrap' }}>{t.slice(j + 1)}</span></>;
+}
 export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false }) {
   // (8 déc., maquette v3) `plusAuGlisse` : la maquette de Julien n'a pas de « ⋯ » sur la rangée — les gestes de l'article passent
   // dans le glissement (« Plus », à côté de Baisser et Republier) et par un appui long ; la feuille des gestes est la même.
@@ -211,8 +217,9 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               étiquette d'état sur la rangée (Julien : « enlève les textes de merde ») ; la raison d'une case grisée reste (sélection). */}
           {v4 ? <>
             <span className="n-ar-texte">
-              {/* (14 déc.) titre sur 2 lignes : « · 42 » reste collé au modèle (jamais en tête de ligne — banc nouveau-vendeur) */}
-              <span className="n-ar-titre">{a.titre ? titreTaille(a.titre, a.taille).replace(/ · (?=[^·]*$)/, '\u00a0·\u00a0') : tr('egalite.sansTitre')}</span>
+              {/* (14 déc.) titre sur 2 lignes : « · 42 » reste collé au dernier mot du modèle (jamais en tête de ligne — banc
+                  nouveau-vendeur), par une boîte insécable ; le TEXTE reste le même, espaces ordinaires (banc studio-photo) */}
+              <span className="n-ar-titre">{a.titre ? titreColle(titreTaille(a.titre, a.taille)) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 {a.numero ? (a.doublon ? <Plaque numero={a.numero} doublon/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
                 {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
