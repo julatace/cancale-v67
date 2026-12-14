@@ -55,3 +55,9 @@ Aucun.
   pas su reproduire la puce par ce chemin (rapporté, pas jugé).
 - Banc : O1 (plaque sans trait) et O2 (dossier vide ≤ 420 px) ajoutés à `annonces-finition.cjs` — rouges sur origin/main
   (« inset 3px », 760 px), verts ici.
+
+## 5. Retours de la CI
+- **accessibilite E1** (Annonces 390 sombre) : le nombre d'une pilule non choisie était au gris faible (2,7:1). Il passe au gris
+  des infos `--n-v3-gris` (5,5:1 la nuit, 5,3:1 le jour).
+- **nouveau-vendeur** (« aucune ligne qui commence par « · » — · 42 ») : le titre passant sur 2 lignes, « Modèle · 42 » se
+  coupait avant « · 42 ». La taille reste collée au modèle (espaces insécables autour du dernier « · », `AnnoncesCartes.jsx`).
