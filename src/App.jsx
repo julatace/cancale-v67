@@ -1094,7 +1094,12 @@ import { CLE_VISITE } from "./visiteBulles.js";
 // (6 nov.) L'ACCOMPAGNEMENT : une bulle, au plus, sur le vrai bouton d'un geste utile,
 // quand un chiffre que l'écran affiche déjà le justifie (src/accompagnement.js).
 import Conseils, { ChiffreConseil, useReglageConseils } from "./Conseils.jsx";
-import { LIGNE_ACCOMPAGNEMENT, accompagner } from "./accompagnement.js";
+import { LIGNE_ACCOMPAGNEMENT, accompagner, abonnerGestes as abonnerGestesAcc } from "./accompagnement.js";
+// (14 déc., reprise-apres-rechargement) La feuille ouverte et l'action en cours reviennent après un rechargement (src/reprise/).
+import { poserRepriseDeps } from "./reprise/feuilles.js";
+import { useFeuilleReprise, useReprendreFeuille } from "./reprise/useReprise.js";
+import { ecouterActions } from "./reprise/actions.js";
+import RepriseActions from "./reprise/RepriseActions.jsx";
 // (14 nov., lot accompagnement) Les quatre moments d'un geste : avant, pendant, après, échec (src/ui/Accompagne.jsx).
 import { AccAvant, AccApres, AccEchec, AccPendant, AccHote, AccVide } from "./ui/Accompagne.jsx";
 import { estIphoneSafari, estInstallee } from "./guideIphone.js";
@@ -5501,6 +5506,10 @@ let _cloudReady = false;
 let _cloudReadyListeners = [];
 const markCloudReady = () => { if (_cloudReady) return; _cloudReady = true; try { globalThis.__vrmNuagePret = true; } catch (_) {} setTimeout(nuageCharge, 0); _cloudReadyListeners.forEach(fn => { try { fn(); } catch (_) {} }); _cloudReadyListeners = []; };
 const onCloudReady = (fn) => { if (_cloudReady) { try { fn(); } catch (_) {} return () => {}; } _cloudReadyListeners.push(fn); return () => { _cloudReadyListeners = _cloudReadyListeners.filter(f => f !== fn); }; };
+// (14 déc., reprise-apres-rechargement) Le registre des feuilles et des actions reprises (src/reprise/) : le vendeur courant,
+// l'attente du nuage (§5 : rien ne se rouvre avant), le lien reçu au chargement (`?tab=` gagne : rien n'est repris).
+poserRepriseDeps({ owner: () => AUTH.user?.id || readSession()?.user?.id || '', pret: (f) => onCloudReady(f), lien: (() => { try { return typeof window !== 'undefined' && lienRecu(window.location.search); } catch (_) { return false; } })() });
+ecouterActions(abonnerGestesAcc);
 const isCloudReady = () => _cloudReady;
 // (21 nov., lot rentabilite) LE FORFAIT D'EMBALLAGE (src/beneficePaire.js `poserForfaitEmballage`) : relu au démarrage,
 // à l'arrivée du nuage et à chaque écriture — la règle du bénéfice le compte pour chaque vente sans emballage saisi.
@@ -33003,6 +33012,12 @@ function AppCoeur() {
   useEffect(()=>{const ouvrir=e=>{const n=e&&e.detail; if(typeof n!=='string'||!n.trim()||n.length>64)return; setPrixNum(n.trim());};window.addEventListener('vrm:prix-partout',ouvrir);return()=>window.removeEventListener('vrm:prix-partout',ouvrir);},[]);
   // (5 nov.) « PUBLIER AILLEURS » : { num (null = choisir l'article), site (mis en avant) }.
   const [pubAil,setPubAil]=useState(null);
+  // (14 déc., reprise-apres-rechargement) La fiche d'un article et « Publier ailleurs » reviennent après un rechargement
+  // (src/reprise/) : notées par leur N° (et le site), rouvertes une fois, après le nuage. Rien n'est rejoué.
+  useFeuilleReprise('fiche', ficheNum ? { num: String(ficheNum) } : null);
+  useReprendreFeuille('fiche', true, (p) => { setFicheNum(String(p.num)); return true; });
+  useFeuilleReprise('publier', pubAil && pubAil.num ? { num: String(pubAil.num), site: pubAil.site || '' } : null);
+  useReprendreFeuille('publier', true, (p) => { setPubAil({ num: String(p.num), site: p.site || null }); return true; });
   // (4 déc., chantier A2) La vitrine d'Achats (src/achats/vitrineRetraits.js) : la section « À retirer » se tait derrière elle.
   const [vitrineAchatsCoque,setVitrineAchatsCoque]=useState(vueAchatsVitrine);
   useEffect(()=>{const f=()=>setVitrineAchatsCoque(vueAchatsVitrine());window.addEventListener('vrm:achats-vue',f);return()=>window.removeEventListener('vrm:achats-vue',f);},[]);
@@ -37434,6 +37449,8 @@ function AppCoeur() {
         silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       {/* Les chiffres que la COQUE publie pour les conseils (la même règle que leurs bandeaux). */}
       <RetoursExtension/>
+      {/* (14 déc., reprise-apres-rechargement) L'action qui tournait avant un rechargement, son état RELU, dans l'île. */}
+      <RepriseActions/>
       {ordi ? <ChiffreConseilExtension/> : <ChiffreConseil cle="coque.iphone" valeur={estIphoneSafari() ? (estInstallee() ? 'installee' : 'a-installer') : 'autre'}/>}
       <MemoireDefilement ecran={cleDefilement(tab, platSub, tab.startsWith('plat_')||estTacheSite(tab)||tab==='compta')}/>
       {/* Une seule navigation à la fois : latérale sur ordinateur, en bas sur

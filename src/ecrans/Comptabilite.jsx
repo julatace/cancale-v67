@@ -801,6 +801,7 @@ const couleursDuTitre = memoParTexte((t) => extractColors(t));
 import { relierFusion } from '../natif/relier-anim.js';
 import { useTelephoneV4, useVuePousseeV4, AvecCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) Messages et Favoris au dessin v4 (maquettes 19, 21)
 import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
+import { useFeuilleReprise, useReprendreFeuille } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
 // ⟦← App.jsx #39⟧
@@ -999,6 +1000,10 @@ function FichesNeuves({ annonces = null }) {
   // (15 nov.) « Publier à la main » guidé : la fiche ouverte (gardée même quand elle sort de la liste,
   // pour dire « C'est publié »).
   const [mainF, setMainF] = React.useState(null);
+  // (14 déc., reprise-apres-rechargement) « Publier à la main » revient après un rechargement, par l'identifiant de SA fiche ;
+  // une fiche retirée ou disparue ⇒ elle ne revient pas, une phrase le dit (src/reprise/).
+  useFeuilleReprise('publier-main', mainF && mainF.id ? { id: String(mainF.id) } : null);
+  useReprendreFeuille('publier-main', true, (p) => { const f = (load('vrm_fiches_neuves', {}) || {})[p.id]; if (f && typeof f === 'object' && !f.retireeAt) { setMainF({ ...f, id: p.id }); return true; } return false; });
   // (21 nov., ext. 5.429) « Préparer » : la fiche ouverte dans la feuille de préparation (src/depot/PreparerFiche.jsx) ;
   // les fiches déjà DÉPOSÉES par l'extension (`vinted_brouillon_*`, la fiche par SON identifiant — projection scalaire).
   const [prep, setPrep] = React.useState(null);
@@ -13177,6 +13182,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   React.useEffect(() => { if (Array.isArray(listings.items) && !listings.error) poserLecturesEcrit(annBase.map((it) => it.numEcritDesc).filter(Boolean)); }, [annBase]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les republications à la main pas encore finies (dites au-dessus de la liste).
   const suivisMainVisibles = useMemo(() => Object.entries(repubMainEff || {}).map(([anc, s]) => ({ ancienId: anc, ...s, _etat: etatSuiviMain(s, { numeros, cle: cleNum }) })).filter((s) => s._etat !== 'fait'), [repubMainEff, numeros]);
+  // (14 déc., reprise-apres-rechargement — Julien : « là ça s'est rechargé, j'ai tout perdu ») « Republier à la main » revient
+  // après un rechargement : notée par l'identité de l'annonce (SON id, SON compte), rouverte une fois quand les annonces sont
+  // lues — l'annonce en ligne, sinon SON suivi (l'ancienne déjà supprimée). Ni l'une ni l'autre sur une lecture complète de ce
+  // compte (vendue, partie) ou compte retiré ⇒ la feuille ne revient pas, une phrase le dit. Lecture pas finie ⇒ on attend.
+  // Rien n'est rejoué : rouvrir la feuille ne lance aucun geste (src/reprise/).
+  useFeuilleReprise('repub-main', repubMainOuvert ? { uid: String(repubMainOuvert.uid || ''), id: String(repubMainOuvert.ancienId || repubMainOuvert.id || '') } : null);
+  useReprendreFeuille('repub-main', Array.isArray(listings.items) && !listings.loading, (p) => {
+    const a = annSelectionnables.find((x) => String(x.uid) === p.uid && String(x.id) === p.id);
+    if (a) { setRepubMainFile(null); setRepubMainOuvert(a); return true; }
+    const s = repubMainEff && repubMainEff[p.id];
+    if (s && String(s.uid || '') === p.uid) { setRepubMainFile(null); setRepubMainOuvert({ ancienId: p.id, ...s }); return true; }
+    const compte = (accounts || []).some((x) => x && String(x.vinted_user_id) === p.uid);
+    if (!compte) return false;
+    if (listings.error || (listings.ko || []).map(String).includes(p.uid) || !(listings.complets && listings.complets[p.uid])) return null;
+    return false;
+  });
   // Comptes bloqués actuellement présents (pour le bandeau d'alerte).
   const blockedList = useMemo(() => accounts.filter(a => blockedAccts.has(String(a.vinted_user_id))), [accounts, blockedAccts]);
 

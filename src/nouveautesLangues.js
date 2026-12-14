@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reprise-rechargement': {
+    en: ['After a reload, everything comes back', 'Same screen, same sheet, the running action in the island.'],
+    es: ['Tras recargar, todo vuelve', 'Misma pantalla, misma hoja, la acción en curso en la isla.'],
+    it: ['Dopo un ricaricamento, torna tutto', 'Stessa schermata, stessa scheda, l’azione in corso nell’isola.'],
+    de: ['Nach dem Neuladen ist alles wieder da', 'Gleicher Bildschirm, gleiches Blatt, die laufende Aktion in der Insel.'],
+  },
   'orion-annonces-toutes': {
     en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
     es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],
