@@ -4484,6 +4484,7 @@ const SYNC_KEYS = [
   // (6 nov.) Les adresses de réception qu'IL a marquées « compte acheteur » (E-mails →
   // Relier ma boîte) : { [adresse]: { at } } — elles ne se signalent plus « sans compte ».
   'vrm_adresses_acheteur',
+  'vrm_comptes_mails',   // (14 déc., lot comptes-par-mails) SES choix sur les comptes vus dans ses mails (src/comptesParMails.js)
   // (29 oct.) L'agent eBay qui demande : ses réglages, le résumé lu par Ma journée
   // et la notification du matin, ce qu'il a publié aujourd'hui (et « pas maintenant »).
   'vrm_agent_ebay_regles','vrm_agent_ebay_resume','vrm_agent_ebay_jour','vrm_agent_ebay_incertains',
