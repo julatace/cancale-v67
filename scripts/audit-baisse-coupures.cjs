@@ -17,6 +17,9 @@
 //   D  une baisse jamais partie (périmée, annulée, coupée) relançait le compteur de jours ; Leboncoin et Vestiaire
 //      déposaient sans onglet ouvert (la commande périmait 24 h plus tard). ⇒ seules les baisses qui ont pu changer le
 //      prix comptent, les autres bloquent 24 h ; pas d'onglet du site ⇒ rien n'est déposé ;
+//   E  la règle Leboncoin n'acceptait que le lien posé à la main : une annonce publiée par VRM ou portant « VRM-n° »
+//      n'était jamais baissée. ⇒ les identités de l'app (`numeroLbcIdentite`), une seule sinon rien, jamais le titre ;
+//      le prix mini de l'annonce (`vrm_articles_sites`) compte, dans la règle et la garde du prix ;
 //   (les autres constats s'ajoutent plus bas, une lettre chacun)
 //  Aucune donnée réelle : tout est inventé (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -255,10 +258,47 @@ async function controles({ bg }) {
     const g = monterVc(true); await g.ctx.regleBaisseVcTick('banc');
     dit(deposees(f).length === 0 && r.saute === 'onglet' && deposees(g).length === 1, 'D5 Vestiaire : la même porte (sans onglet ⇒ rien ; onglet ouvert ⇒ déposée)', r);
   });
+  // ══ E : RÈGLE LEBONCOIN — TOUTES LES IDENTITÉS DE L'APP, JAMAIS LE TITRE ══
+  const LE = '3123456711';
+  const monterE = ({ ad = {}, main = {}, publiees = null } = {}) => monter({ src,
+    main: Object.assign({ vinted_baisse_regle: regle({ pct: 10, jours: 7 }, 'lbc:moi'), vinted_annonce_numeros: { 4242: { numero: '42', accountId: UID, min: 60 } }, vinted_buyprice_by_num: {} }, main),
+    lignes: Object.assign({ lbc_listings: { items: { [LE]: Object.assign({ id: LE, subject: 'Paire', price: [100], status: 'active', account: 'lbc-account:moi', publieeLe: iso(Date.now() - 20 * J) }, ad) } } },
+      publiees ? { lbc_publiees: { publiees } } : {}),
+    store: { vrmLbcCompte: { v: 2, id: 'lbc-account:moi', name: 'Sophie' } },
+    onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }, { id: 8, url: 'https://www.leboncoin.fr/compte/', status: 'complete' }] });
+  const tickL = (f) => f.ctx.regleBaisseLbcTick('banc');
+  const prixDepose = (f) => { const d = deposees(f)[0]; return d ? d.data.prix : null; };
+  await essaie('E1', async () => {
+    const f = monterE({ publiees: { [LE]: { numero: '42' } } }); const r = await tickL(f);
+    const g = monterE({ ad: { customRef: 'VRM-42' } }); await tickL(g);
+    dit(prixDepose(f) === 90 && prixDepose(g) === 90 && (deposees(f)[0] || {}).data.num === '42', 'E1 annonce PUBLIÉE par VRM (`lbc_publiees`) ou portant « VRM-42 », sans lien posé à la main ⇒ baissée (100 → 90, plancher de la fiche N°42)', r);
+  });
+  await essaie('E2', async () => {
+    const f = monterE({ ad: { customRef: 'VRM-42' }, publiees: { [LE]: { numero: '43' } }, main: { vinted_annonce_numeros: { 4242: { numero: '42', min: 60 }, 4343: { numero: '43', min: 60 } } } }); const r = await tickL(f);
+    const g = monterE({ ad: { subject: 'Air Max n°42' } }); const rg = await tickL(g);
+    dit(deposees(f).length === 0 && deposees(g).length === 0 && r.raisons && r.raisons.sansLien === 1 && rg.raisons && rg.raisons.sansLien === 1, 'E2 deux identités différentes (VRM-42 et publiée 43) ⇒ rien ; le « n°42 » du TITRE seul ⇒ rien (jamais par le titre)', [r, rg]);
+  });
+  await essaie('E3', async () => {
+    const f = monterE({ ad: { customRef: 'VRM-42' }, main: { vrm_numerotation: { archive: 'B', lbcAnnonces: { [LE]: { 42: 'B42' } } }, vinted_annonce_numeros: { 4242: { numero: '42', min: 60 }, 4343: { numero: 'B42', min: 95 } } } });
+    await tickL(f);
+    dit(prixDepose(f) === 95 && (deposees(f)[0] || {}).data.num === 'B42', 'E3 « VRM-42 » d’une annonce d’avant la remise à zéro désigne la B42 (plancher 95), jamais la nouvelle 42', (deposees(f)[0] || {}).data);
+  });
+  await essaie('E4', async () => {
+    const f = monterE({ ad: { customRef: 'VRM-42' }, main: { vrm_articles_sites: { ['Leboncoin:' + LE]: { min: '95' } } } }); await tickL(f);
+    const g = monterE({ ad: { customRef: 'VRM-42' }, main: { vinted_annonce_numeros: { 4242: { numero: '42', min: 60 }, 4243: { numero: '42', min: 70 } } } }); const rg = await tickL(g);
+    const plg = await f.ctx.plancherPourGarde('leboncoin', LE, '42');
+    dit(prixDepose(f) === 95 && deposees(g).length === 0 && rg.raisons && rg.raisons.numeroDouble === 1 && plg && plg.c === 9500,
+      'E4 le prix mini de l’ANNONCE (95 €) l’emporte s’il est plus haut (règle ET garde du prix) ; un N° porté par deux fiches ⇒ rien n’est deviné', { p: prixDepose(f), rg, plg });
+  });
   return res;
 }
 
 const MUT = {
+  'lien seul (avant)': ["  if (!ad || typeof ad !== 'object') return '';\n  const a = Object.assign({}, ad, { id });", "  if (true) return '';\n  const a = Object.assign({}, ad, { id });"],
+  'plusieurs identités ⇒ la première': ["  return ks.size === 1 ? [...ks][0] : '';\n}\n// Le plancher d'une annonce Leboncoin", "  return ks.size >= 1 ? [...ks][0] : '';\n}\n// Le plancher d'une annonce Leboncoin"],
+  'remise à zéro ignorée': ["if (k) ks.add(numeroLbcLu(k, a, mk)); }", "if (k) ks.add(k); }"],
+  'faits de l’annonce ignorés': ["m.vrm_articles_sites['Leboncoin:' + id] : null;", "null : null;"],
+  'doublon deviné': ["    if (f === null) return { c: null, doublon: true };\n    if (f) { const p = plancherBaisse(f, m.vinted_buyprice_by_num); if (p) cands.push(p); }\n    else if (!faits) { const p = plancherBaisse({ numero: num }", "    if (f) { const p = plancherBaisse(f, m.vinted_buyprice_by_num); if (p) cands.push(p); }\n    else if (!faits) { const p = plancherBaisse({ numero: num }"],
   'toute commande relance le compteur': ["    const aPuChanger = c.etat === 'fait'", "    const aPuChanger = true || c.etat === 'fait'"],
   'jamais d’attente de 24 h': ["  return { derniere, reessaiApres: essai ? essai + 864e5 : 0 };", "  return { derniere, reessaiApres: 0 };"],
   'prix-change ne compte pas': ["(c.etat === 'refuse' && c.code === 'prix-change')", "false"],
@@ -302,7 +342,7 @@ const MUT = {
       const f = ecrire(av);
       const r = await controles({ bg: f }); try { fs.unlinkSync(f); } catch (_) {}
       const rouges = r.filter((x) => !x.ok).map((x) => x.m.split(' ')[0]);
-      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7', 'B1', 'B2', 'B3', 'D1', 'D2', 'D4', 'D5'];
+      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7', 'B1', 'B2', 'B3', 'D1', 'D2', 'D4', 'D5', 'E1', 'E3', 'E4'];
       const manque = attendus.filter((k) => !rouges.includes(k));
       console.log(`${manque.length ? '❌' : '✅'} §6.1 sur le code de ${refAvant} : ${rouges.length} rouge(s) — ${rouges.join(' ')}${manque.length ? ' ; attendus aussi : ' + manque.join(' ') : ''}`);
       if (manque.length) ko++;

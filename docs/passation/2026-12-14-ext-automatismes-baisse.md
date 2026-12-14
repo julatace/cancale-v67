@@ -47,3 +47,17 @@ La version de l'extension n'est PAS montée (l'intégration le fera une seule fo
   avant de déposer, sinon `{ saute: 'onglet' }`. Audits adaptés (ils ouvrent maintenant l'onglet du site, la RÈGLE a
   changé, pas son orthographe) : `audit-lbc-vc-interesses` (monterRegle), `audit-panneau-carte` (I), `audit-registres-ext` (B-lbc, B-vc).
 - **Preuve** : D1–D5 ; rouges sur origin/main : D1 D2 D4 D5 ; 5 mutations.
+
+## E. Règle Leboncoin : seul le lien posé à la main servait d'identité (moyenne)
+- **Avant** : `regleBaisseLbcTickUn` lisait `vrm_lbc_liens` seul (sinon `sansLien`) et exigeait une fiche (`sansFiche`) ;
+  une annonce publiée par VRM ou portant « VRM-n° » ne baissait jamais. `plancherPourGarde('leboncoin')` ignorait
+  `vrm_articles_sites`.
+- **Après** : `numeroAnnonceLbc` — la lecture de `numeroLbcIdentite` (app) : lien d'abord ; sinon `customRef` (VRM-n°),
+  `ref`, le N° de la paire publiée par VRM (`lbc_publiees`), traduits par la remise à zéro (`numeroLbcLu`, la règle 013
+  déjà recopiée dans l'extension) ; une seule identité, sinon rien ; jamais le titre. `plancherAnnonceLbc` (calqué sur
+  `plancherAnnonceVc`) : faits de l'annonce + fiche du N° (deux fiches ⇒ rien), le plus haut ; utilisé par la règle et
+  par `plancherPourGarde('leboncoin')`.
+- **Écart à la correction proposée** : pas de bloc `<lbc-identite-regle>` refabriqué par `--recopie` — l'extension a déjà
+  les briques identiques (`refVRMDe`, `cleNum`, `numeroLbcLu`) ; et le « N° écrit » dans la description (réglage
+  `vrm_numero_ecrit`, `lireNumeroEcrit` de l'app) n'est PAS lu par la règle (une identité de moins que l'app, jamais une de trop).
+- **Preuve** : E1–E4 ; rouges sur origin/main : E1 E3 E4 ; 5 mutations.

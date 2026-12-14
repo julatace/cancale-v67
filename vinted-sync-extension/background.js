@@ -19010,7 +19010,9 @@ async function plancherPourGarde(site, id, num) {
   if (site === 'leboncoin') {
     const l = (m.vrm_lbc_liens || {})[sid];
     const n = String(num || '') || (l == null ? '' : typeof l === 'object' ? String(l.numero || l.num || '') : String(l));
-    return deNum(n);
+    // (14 déc.) + les faits de l'annonce (`vrm_articles_sites['Leboncoin:{id}']`), le plus haut des planchers sus.
+    const p = plancherAnnonceLbc(sid, n, m, parNum);
+    return p && p.doublon ? undefined : p;
   }
   if (site === 'vestiaire') {
     // 5.529 : les deux identités PRINCIPALES d'une annonce Vestiaire (api/_lib/vestiaire-regle.js §5) sont son lien de
@@ -39656,6 +39658,40 @@ async function regleBaisseTickUn() {
 // Vestiaire : depuis la 5.410 (20 nov.), la date de mise en ligne est LUE (`listingDate`) ou, à défaut, BORNÉE par la
 // 1re lecture (« au moins ») — voir `regleBaisseVcTick` plus bas. Jamais une date inventée.
 const REGLE_PROCHAIN_LBC = 'vrmRegleBaisseProchainLbc';
+// (14 déc., ext-fix-baisse) LE N° D'UNE ANNONCE LEBONCOIN POUR LA RÈGLE — la lecture de l'app (`numeroLbcIdentite`, src/App.jsx) :
+// le lien posé à la main d'abord ; sinon la référence VRM (`customRef`), la référence rangée (`ref`) et le N° de la paire que
+// VRM a publiée (`lbc_publiees`), chacune traduite par la remise à zéro (`numeroLbcLu`, migration 013) ; UNE seule identité,
+// sinon rien. JAMAIS le titre. (Avant : le lien posé à la main seul — une annonce publiée par VRM ou portant « VRM-n° »
+// n'était jamais baissée, sans rien dire.) Le N° écrit dans la description (réglage `vrm_numero_ecrit`) n'est pas lu ici.
+function numeroAnnonceLbc(id, ad, liens, mk, publiees) {
+  const l = liens ? liens[id] : null;
+  const ln = l == null ? '' : typeof l === 'object' ? String(l.numero || l.num || '') : String(l);
+  if (ln.trim()) return cleNum(ln);
+  if (!ad || typeof ad !== 'object') return '';
+  const a = Object.assign({}, ad, { id });
+  const ks = new Set();
+  for (const r of [refVRMDe(ad.customRef), ad.ref ? cleNum(ad.ref) : '']) { const k = cleNum(r); if (k) ks.add(numeroLbcLu(k, a, mk)); }
+  const p = publiees && typeof publiees === 'object' ? publiees[id] : null;
+  const pn = p && typeof p === 'object' && p.numero != null ? cleNum(p.numero) : '';
+  if (pn) ks.add(pn);
+  ks.delete('');
+  return ks.size === 1 ? [...ks][0] : '';
+}
+// Le plancher d'une annonce Leboncoin (centimes), calqué sur `plancherAnnonceVc` : les faits de l'annonce
+// (`vrm_articles_sites['Leboncoin:{id}']`) et la fiche du N° (deux fiches ⇒ `doublon`, rien n'est deviné) ; le PLUS HAUT.
+function plancherAnnonceLbc(id, num, m, parNum) {
+  const cands = [];
+  const faits = m && m.vrm_articles_sites && typeof m.vrm_articles_sites === 'object' ? m.vrm_articles_sites['Leboncoin:' + id] : null;
+  if (faits && typeof faits === 'object') { const p = plancherBaisse({ min: faits.min, buyPrice: faits.buyPrice, numero: num }, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+  if (num) {
+    const f = parNum.get(cleNum(num));
+    if (f === null) return { c: null, doublon: true };
+    if (f) { const p = plancherBaisse(f, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+    else if (!faits) { const p = plancherBaisse({ numero: num }, m.vinted_buyprice_by_num); if (p) cands.push(p); }
+  }
+  if (!cands.length) return null;
+  return cands.reduce((a, b) => (b.c > a.c ? b : a));
+}
 let _regleLbcEnVol = null;
 function regleBaisseLbcTick(source) {
   if (_regleLbcEnVol) return _regleLbcEnVol;
@@ -39672,7 +39708,7 @@ async function regleBaisseLbcTickUn() {
   const p = await prochainPasse(REGLE_PROCHAIN_LBC, compte, t);
   if (p === null) return { saute: 'stockage' };
   if (p > t) return { saute: 'espace' };
-  const m0 = await lireMain([REGLE_BAISSE_CLE, 'vrm_lbc_liens', 'vinted_annonce_numeros', 'vinted_buyprice_by_num']);
+  const m0 = await lireMain([REGLE_BAISSE_CLE, 'vrm_lbc_liens', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_numerotation', 'vrm_articles_sites']);
   if (m0 === null) return { lu: false };
   const regle = regleBaisseDe(m0[REGLE_BAISSE_CLE], cleRegle);
   if (!regle) return { saute: 'eteinte' };
@@ -39682,8 +39718,10 @@ async function regleBaisseLbcTickUn() {
   //    puis périmerait — rien n'est déposé (avant : déposée, périmée 24 h plus tard).
   if (!(await prixAttPeutPartir({ site: 'leboncoin' }))) return { saute: 'onglet' };
   if (!(await poserProchain(REGLE_PROCHAIN_LBC, compte, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
-  const la = await sbGet('app_data?id=eq.lbc_listings&select=it:data->items');
-  if (!Array.isArray(la)) return { lu: false };
+  const la0 = await sbGet('app_data?id=in.(lbc_listings,lbc_publiees)&select=id,it:data->items,publiees:data->publiees');
+  if (!Array.isArray(la0)) return { lu: false };
+  const la = la0.filter((r) => r && r.id === 'lbc_listings');
+  const publiees = ((la0.find((r) => r && r.id === 'lbc_publiees') || {}).publiees) || {};
   const cmds = await cmdsPrixRegle('leboncoin', regle.jours, t);
   if (!Array.isArray(cmds)) return { lu: false };
   if (cmds.filter((c) => c && c.source === 'regle' && String(c.uidRegle || '') === cleRegle && t - Number(c.demandeLe || 0) < 864e5).length >= REGLE_PAR_JOUR) return { saute: 'jour' };
@@ -39695,10 +39733,10 @@ async function regleBaisseLbcTickUn() {
   for (const it of Object.values((la[0] && la[0].it) || {})) {
     if (!it || typeof it !== 'object' || it.status !== 'active' || cleCompteCapte(it.account || '') !== compte) continue;
     const id = String(it.id || ''); if (!/^\d{6,12}$/.test(id)) continue;
-    const l = liens[id]; const num = l == null ? '' : typeof l === 'object' ? String(l.numero || l.num || '') : String(l);
+    const num = numeroAnnonceLbc(id, it, liens, m0.vrm_numerotation, publiees);
     if (!num) { raisons.sansLien = (raisons.sansLien || 0) + 1; continue; }
-    const fiche = parNum.get(cleNum(num));
-    if (!fiche) { raisons.sansFiche = (raisons.sansFiche || 0) + 1; continue; }
+    const pl = plancherAnnonceLbc(id, num, m0, parNum);
+    if (pl && pl.doublon) { raisons.numeroDouble = (raisons.numeroDouble || 0) + 1; continue; }
     const prixC = centimesPoses(Array.isArray(it.price) ? it.price[0] : it.price);
     const cle = 'leboncoin:' + id, lies = cmds.filter((c) => c && c.cle === cle);
     if (lies.some((c) => cmdPrixBloque(c, t))) continue;
@@ -39706,7 +39744,7 @@ async function regleBaisseLbcTickUn() {
     if (dl.reessaiApres > t) { raisons.reessai = (raisons.reessai || 0) + 1; continue; }
     const derniere = dl.derniere;
     const mise = Date.parse(String(it.publieeLe || '')) || 0;
-    const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m0.vinted_buyprice_by_num), maintenant: t });
+    const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: pl, maintenant: t });
     if (due.non) { raisons[due.non] = (raisons[due.non] || 0) + 1; continue; }
     dues.push({ id, cle, prixC, vouluC: due.vouluC, num: String(num).slice(0, 12) });
   }
