@@ -48,3 +48,24 @@ choix retenu ignoré puis rendu) ; l'interrupteur de Paramètres. Rouge sur le b
 - `onglets-v3.cjs` (Ventes, Annonces, Achats ; 390 clair/sombre, 1512 sombre) : 0 défaut. V12 traverse désormais un bouton
   (« Imprimer N bordereaux », blanc en sombre par dessin) : il n'est pas le fond de la page — la rangée ajoutée l'avait
   amené sous le point de mesure. La rangée du téléphone prend 6 px de plus que ses 16 (gouttière v4 de 22, V10).
+
+## Revue des captures (coordinateur, même jour) — ce qui a changé
+
+- **Rangée secondaire** (`.n-fsc-sec`, dans la couche `vrm-v3` : un `!important` hors couche y perdait) : logo + nombre pour
+  CHAQUE site (eBay n'est plus dit deux fois, le nom reste dans `aria-label`/`title`), sans fond au repos, plus serrée ;
+  la pilule choisie reste pleine d'encre (V7). « Tous » sans nombre (la somme est à côté ; dite dans `aria-label`).
+- **Tient à 390** avec Tous + 4 sites + Comptes (S10 : `scrollWidth ≤ clientWidth`, 288 ≤ 288 sur Annonces 1 025/19/24/24).
+- **Le fondu ne couvre jamais la pilule choisie** : il commence après elle (`--n-fsc-fondu`) ; à l'ouverture la rangée défile
+  jusqu'à elle ; après un toucher, seulement ce qui dépasse du bord (le doigt reste sur sa pilule). S9 au banc.
+- **Site pas lu** : logo et « — » (« pas lu » dans `aria-label`/`title`) au lieu de « eBay — pas lu » blanc de 131 px.
+- **Achats** : les pilules attendent que Vinted ait dit son nombre (0 compris, ou « pas lu » ; 4 s au plus) — sa pilule
+  arrivait EN TÊTE après Leboncoin/Vestiaire et tout glissait sous le doigt (S4 1512 `leboncoin→vinted`).
+- Ordinateur (Ventes, Colis, Achats) : sites à gauche (légers), Comptes à droite, puis les pilules d'état — une tête.
+
+## Défaut d'AVANT ce chantier, vu en chemin (pas corrigé ici)
+
+**Achats au téléphone** : choisir un autre site que Vinted remplace la vitrine Vinted (sa rangée à y = 88) par la section
+Achats d'avant, avec sa propre tête « Achats ? 🔍 📦 ⋯ » au-dessus de la rangée (y = 140) : la rangée descend de 54 px et
+le titre « Achats » est écrit deux fois. Mesuré pareil sur `main` (y 86 → 140). Un second toucher au même endroit tombe
+sur « ? » (feuille d'aide). Le banc décoche donc là où la pilule EST ; S4 Achats 390 reste parfois rouge quand la vitrine
+arrive après les pilules (machine chargée). À reprendre : une seule tête et une seule rangée pour Achats au téléphone.
