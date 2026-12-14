@@ -69,7 +69,9 @@ async function auditer(src) {
   // (15 nov., parcours guidé) Les photos de la feuille vivent dans `SectionPhotos` (partagée avec « Publier à la main »).
   const photosMain = tranche(app, 'function SectionPhotos(', '\nfunction RepublierALaMain(');
   dit(vue && kit && hook && main, 'B0 la vue, le kit, les photos et la feuille pas à pas sont dans l’app', `${vue.length}/${kit.length}/${hook.length}/${main.length}`);
-  dit(/data-republier-conseil="main"/.test(vue) && /<Bouton variante="primaire" icone="shield" data-republier-main-lancer/.test(vue) && /<Bouton variante="secondaire" data-republier-lancer/.test(vue), 'B1 vue Republier : « À la main » conseillé, bouton principal ; « Par VRM » en second');
+  // (14 déc., republier-main-cote — Julien : « quand tu appuies sur publier, tu choisis avec l'extension ou à la main ») UN bouton
+  // « Republier » ; le choix (src/agir/ChoixRepublier.jsx) propose ensuite l'extension ou la main.
+  dit(/data-republier-conseil="main"/.test(vue) && /<Bouton variante="primaire" icone="sync" data-republier-choix=/.test(vue) && !/data-republier-main-lancer|data-republier-lancer/.test(vue) && /onChoisirRepublier\(aRepublier\)/.test(vue), 'B1 vue Republier : « À la main » conseillé ; UN bouton « Republier » qui ouvre le choix (extension / à la main)');
   dit(/const annK = annonceRepubliee\(/.test(kit) && /ann: annK/.test(kit) && !/lotAppliquePrix\(|lotAppliqueTitre\(|brightness\(|\.rotate\(/.test(kit), 'B2 le kit écrit chaque texte par LA règle de l’atelier (aucune copie)');
   dit(/usePhotosReglees\(photos, regs\.photo, p\.numero(?:, \{ source: \{[^}]*\} \})?\)/.test(kit) && /usePhotosReglees\((?:photos|choisies), regs\.photo, paire\.numero[,)]/.test(main) && /dessinerPhotoReglee\(ctx, img, w, h, r\)/.test(hook) && /navigator\.share\(\{ files/.test(hook), 'B3 les photos du kit et du pas à pas : LE même dessin, menu de partage avec fichiers');
   // (23 nov., Julien : « Une seule ? Touche son bouton sur la photo » — confus, et ce bouton chevauchait la vignette) Une
@@ -80,7 +82,7 @@ async function auditer(src) {
   dit(/data-kit-copier-num/.test(kit) && /data-kit-copier-desc/.test(kit) && /copier\('tout', texteKit\(kit\)\)/.test(kit) && /description: x\.lue === true \? x\.ann\.description : ''/.test(kit), 'B5 N° et description à copier, une à une ou toutes (une description pas lue n’est pas copiée)');
   dit(!/vmrCmd|executerCommande|method:\s*'(POST|PUT|DELETE|PATCH)'/.test(kit + hook), 'B6 rien ne part chez Vinted depuis le kit (c’est lui qui publie)');
   dit(/select=title:data->>title,desc:data->>desc,price:data->>price,photos:data->photos/.test(kit) && !/select=data[&`]/.test(kit), 'B7 la fiche se lit en projection (jamais select=data)');
-  dit(/\.find\(x=>x\.k==='main'\);\s*if \(!r \|\| !r\.ok\) \{ toast/.test(app) && /<PreparerALaMain paires=\{kitMain\}/.test(app) && /setRepubMainFile\(l\.length>1 \? \{ liste:l, i:0 \} : null\); setRepubMainOuvert\(l\[0\]\)/.test(app), 'B8 « À la main » : la règle de la tuile ; « Pas à pas » ouvre la feuille en cinq étapes sur la même liste');
+  dit(/mn = acts\.find\(x=>x\.k==='main'\)/.test(app) && /main=\{mn \? \{ ok: mn\.ok, raison: mn\.raison \} : null\}/.test(app) && /<PreparerALaMain paires=\{kitMain\}/.test(app) && /setRepubMainFile\(l\.length>1 \? \{ liste:l, i:0 \} : null\); setRepubMainOuvert\(l\[0\]\)/.test(app), 'B8 « À la main » : la règle de la tuile ; « Pas à pas » ouvre la feuille en cinq étapes sur la même liste');
   dit(/if \(p\.numero && !repubMain\[String\(p\.id\)\]\) poserRepubMain\(String\(p\.id\),/.test(app), 'B9 le N° suit la paire par SON identité (suivi posé sur l’id, le lien reste son clic)');
   return out;
 }

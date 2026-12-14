@@ -162,14 +162,12 @@ async function audit(sources, bavard) {
   // (25 nov., décision de Julien du 24 nov. — CLAUDE.md §3) « Republier N » part DEPUIS VRM par la porte (les annonces cochées, SON
   // compte, UNE confirmation) ; refusé ⇒ le panneau (atelier Republier) sur ces annonces. Seulement dans ce geste : aucun effet,
   // aucun minuteur.
-  const i8 = egSans.indexOf('const republierPrio = ({ ids, compte }) => {'), j8 = i8 < 0 ? -1 : egSans.indexOf('})(); };', i8);
-  const corps8 = i8 < 0 || j8 < 0 ? '' : egSans.slice(i8, j8 + 8);
-  const r8 = await require('./_porte-agir.cjs').regle({ code: corps8,
-    porte: /const a = ACTIONS_EXTENSION\.republier;[\s\S]*const r = await republierDansApp\(\(ids \|\| \[\]\)\.map\(\(id\) => \(\{ compte: String\(compte \|\| ''\), id: String\(id\) \}\)\), confirmerRepub\);/,
-    repli: /if \(!r\.annule\) ouvrirPanneau\(\{ site: 'vinted', compte: compte \? String\(compte\) : '\*', page: a\.page, ids, action: a\.action \}\);/ });
-  const ouvertures = (egSans.match(/ouvrirPanneau\(\{ site: 'vinted', compte: compte \? String\(compte\) : '\*', page: a\.page, ids, action: a\.action \}\)/g) || []).length;
-  dit(r8.ok && ouvertures === 1 && !/useEffect\([^;]*(?:ouvrirPanneau|republierDansApp)/.test(egSans) && !/setTimeout\([^;]*republierPrio/.test(egSans) && /onRepublier=\{republierPrio\}/.test(egSans),
-    'R8 (24 nov.) « Republier N » : DEPUIS VRM par la porte, sinon le panneau sur ces annonces — seulement dans ce geste, aucun effet, aucun minuteur', r8.detail || ouvertures);
+  // (14 déc., republier-main-cote — Julien : « quand tu appuies sur publier, tu choisis avec l'extension ou à la main ») « Republier N »
+  // ouvre LE CHOIX sur ces annonces (src/agir/ChoixRepublier.jsx : l'extension par la porte, sinon éteinte avec sa raison ; ou à la
+  // main). Seulement dans ce geste : aucun effet, aucun minuteur, aucun envoi direct.
+  const choix8 = /const republierPrio = \(\{ ids, compte \}\) => demanderActionAnnonces\('republier', \(ids \|\| \[\]\)\.map\(\(id\) => \(\{ uid: String\(compte \|\| ''\), id: String\(id\) \}\)\)\);/.test(egSans);
+  dit(choix8 && !/republierDansApp\(/.test(egSans) && !/useEffect\([^;]*(?:ouvrirPanneau|republierDansApp|demanderActionAnnonces)/.test(egSans) && !/setTimeout\([^;]*republierPrio/.test(egSans) && /onRepublier=\{republierPrio\}/.test(egSans),
+    'R8 (14 déc.) « Republier N » : LE CHOIX (extension par la porte / à la main) sur ces annonces — seulement dans ce geste, aucun effet, aucun minuteur', choix8);
   const OP = await import(pathToFileURL(F('ouvrirPanneau.js')).href); const AE = await import(pathToFileURL(F('actionsExtension.js')).href);
   const url = OP.lienPanneau({ site: 'vinted', page: AE.ACTIONS_EXTENSION.republier.page, ids: s2.ids, action: AE.ACTIONS_EXTENSION.republier.action });
   dit(url === 'https://www.vinted.fr/?vrm=panneau&page=republier&ids=2,3&action=republier', 'R8 l\'URL : l\'atelier Republier du panneau, les annonces cochées', url);

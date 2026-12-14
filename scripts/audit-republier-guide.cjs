@@ -209,7 +209,8 @@ async function auditer(src) {
   const ecran = ecranSans;
   const iM = ecran.indexOf('function RepublierALaMain'), jM = ecran.indexOf('\nfunction CarteKit');
   const main = iM >= 0 ? ecran.slice(iM, jM < 0 ? undefined : jM) : '';
-  dit(/onALaMain=\{\(choisies\)=>\{[\s\S]{0,900}?setRepubMainOuvert\(choisies\[0\]\)/.test(app) && !/onALaMain=\{\(choisies\)=>\{[\s\S]{0,900}?setKitMain\(choisies/.test(app), 'D1 « À la main » ouvre la feuille guidée tout de suite (le kit reste à un toucher dedans)');
+  // (14 déc., republier-main-cote) « À la main » est l'option du CHOIX : elle rappelle `lancerActionSel('main')`, qui ouvre la feuille guidée.
+  dit(/onMain=\{\(\)=>\{ setChoixRepub\(null\); lancerActionSel\('main', ch\); \}\}/.test(app) && /if \(k==='main'\) \{ const a=choisies\[0\]; if \(a\) \{[^\n]*?setRepubMainOuvert\(a\); \} return; \}/.test(app) && !/if \(k==='main'\) \{[^\n]*setKitMain\(/.test(app), 'D1 « À la main » ouvre la feuille guidée tout de suite (le kit reste à un toucher dedans)');
   dit(/navigator\.share\(\{ files/.test(main) && /usePhotosReglees\(choisies, regs\.photo, paire\.numero, \{ auto: fiche !== undefined && detail !== undefined(?:, source: \{[^}]*\})?(?:, marque: [^}]*?)? \}\)/.test(main) && /if \(auto && photos\.length && !ph(?: && !annulee)?\) preparer\(\);/.test(main), 'D2 les photos préparées d’avance, puis UN toucher ouvre le partage de fichiers dans le geste');
   dit(/const lecturePh = photosDeLAnnonce\(\{ coffre: f\.photos, detail, liste: paire\.photos, couverture: paire\.photo/.test(main) && /id=eq\.vinted_item_details&select=ph:data->/.test(main) && !/select=data[&`]/.test(main)
     && /const choisies = photosChoisies\(photos, exclues\)/.test(main) && !/paire\.photo \? \[paire\.photo\]/.test(main) && /photos: \(Array\.isArray\(it\.photosDetail\)/.test(app),
