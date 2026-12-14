@@ -16,6 +16,7 @@
 //    I10 · 7 / 8 / 6 bâtons ; le dernier = le CA de la case, sa part bénéfice = le bénéfice de la case (pas su ⇒ rien, jamais 0) ;
 //          un bâton pas su n'a pas de bénéfice ; la part bénéfice n'est jamais plus haute que la barre ;
 //    I11 · changer de période ne change aucune hauteur ;
+//    I12 · la pastille choisie reste DANS le rail, retraits égaux haut / bas / bord (±0,5 px), pour Jour, Semaine et Mois ;
 //    I7 · rien ne bouge : chaque case est posée pendant la lecture (squelette) et garde son rectangle une fois lue.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
@@ -100,11 +101,29 @@ const relever = () => {
       dire(!!caS && caS.etat !== 'lecture' && refC != null && Math.round(Number(caS.v) * 100) === refC,
         `${tag} · I2 CA de la semaine = le grand chiffre du téléphone (${caS && caS.v} € · ${refC} c)`);
       // Toutes les périodes, toutes les cases : au téléphone, chaque période choisie à son tour (un toucher).
-      const vues = [];
+      const vues = []; const pastilles = [];
       for (const p of (tel ? ['jour', 'semaine', 'mois'] : [null])) {
         if (p) { await o.pg.click(`[data-v4-ind-p="${p}"]`); await o.pg.waitForTimeout(250); }
         vues.push(...(await o.pg.evaluate(relever)).blocs);
+        // I12 · la pastille choisie DANS le rail, retraits égaux sur les quatre côtés (±0,5 px) — Julien : « ça dépasse »
+        if (p) pastilles.push(await o.pg.evaluate((q) => {
+          const rail = document.querySelector('.n-v4-ind-seg'), b = document.querySelector(`[data-v4-ind-p="${q}"]`);
+          if (!rail || !b) return { q, ok: false, d: 'absent' };
+          const r = rail.getBoundingClientRect(), c = b.getBoundingClientRect();
+          const cs = getComputedStyle(b);
+          // la peinture : la boîte de bordure moins une bordure transparente (background-clip: padding-box)
+          const bt = cs.backgroundClip === 'padding-box' ? parseFloat(cs.borderTopWidth) : 0, bb = cs.backgroundClip === 'padding-box' ? parseFloat(cs.borderBottomWidth) : 0;
+          const bl = cs.backgroundClip === 'padding-box' ? parseFloat(cs.borderLeftWidth) : 0, br = cs.backgroundClip === 'padding-box' ? parseFloat(cs.borderRightWidth) : 0;
+          const haut = c.top + bt - r.top, bas = r.bottom - (c.bottom - bb);
+          const g = c.left + bl - r.left, d = r.right - (c.right - br);
+          const L = [...rail.querySelectorAll('[data-v4-ind-p]')];
+          const k = L.indexOf(b);
+          const marges = [haut, bas, ...(k === 0 ? [g] : []), ...(k === L.length - 1 ? [d] : [])];
+          const ok = b.getAttribute('aria-checked') === 'true' && marges.every((m) => m >= 0) && Math.max(...marges) - Math.min(...marges) <= 0.5 && haut >= 2;
+          return { q, ok, d: `h ${haut.toFixed(1)} b ${bas.toFixed(1)} g ${g.toFixed(1)} d ${d.toFixed(1)} rail ${r.height.toFixed(0)}` };
+        }, p));
       }
+      if (tel) dire(pastilles.length === 3 && pastilles.every((x) => x.ok), `${tag} · I12 pastille dans le rail, retraits égaux (${pastilles.map((x) => x.q + ': ' + x.d).join(' ; ')})`);
       const toutes = vues.flatMap((b) => b.cases);
       dire(toutes.every((c) => c.etat !== 'lecture') && toutes.every((c) => (c.etat === 'passu') === (c.texte === '—')),
         `${tag} · I2 lues partout ; « — » si et seulement si pas su (${toutes.filter((c) => c.etat === 'passu').map((c) => c.cle).join(',') || 'aucune'})`);
