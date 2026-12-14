@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., ordi-sobre) l'ordinateur au langage du téléphone : colonne centrée, boutons du téléphone, Argent en tuiles.
+  { id: 'ordi-sobre', date: '2026-12-14', titre: 'L’ordinateur, aussi sobre que l’iPhone', phrase: 'Une colonne au centre, les mêmes boutons que le téléphone.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., stats-baton) Ma journée : Jour · Semaine · Mois, CA, panier, bénéfice, et les bâtons CA + bénéfice.
   { id: 'stats-baton', date: '2026-12-14', titre: 'Tes chiffres en bâtons', phrase: 'Jour, semaine ou mois : CA, panier moyen et bénéfice.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-ind]' },
   // (13 déc., sortir-parametres) docs/passation/2026-12-13-sortir-parametres.md : la croix du Menu ne ramène plus dans Paramètres.

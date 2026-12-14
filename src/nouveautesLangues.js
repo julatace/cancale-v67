@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ordi-sobre': {
+    en: ['The computer, as clean as the iPhone', 'One centred column, the same buttons as the phone.'],
+    es: ['El ordenador, tan sobrio como el iPhone', 'Una columna centrada, los mismos botones que el móvil.'],
+    it: ['Il computer, sobrio come l’iPhone', 'Una colonna al centro, gli stessi pulsanti del telefono.'],
+    de: ['Der Computer, so schlicht wie das iPhone', 'Eine zentrierte Spalte, dieselben Tasten wie am Handy.'],
+  },
   'stats-baton': {
     en: ['Your numbers as bar charts', 'Day, week or month: revenue, average order and profit.'],
     es: ['Tus cifras en barras', 'Día, semana o mes: ventas, ticket medio y beneficio.'],

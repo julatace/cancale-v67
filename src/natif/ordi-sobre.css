@@ -197,7 +197,7 @@
   html:root:root:root:root body .n-laterale .n-laterale-entree { font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; border-radius: 14px !important; letter-spacing: 0 !important; }
   html:root:root:root:root body .n-laterale .n-laterale-entree:is([aria-current="page"], .is-actif) { background: var(--n-v3-surface) !important; font-weight: 600 !important; }
   html:root:root:root:root body .n-laterale .n-laterale-titre { font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }
-  html:root:root:root:root:root:root:root body .n-laterale .n-laterale-plus.n-laterale-plus { box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 15px !important;
+  html:root:root:root:root:root:root:root body .n-laterale .n-laterale-plus.n-laterale-plus { box-sizing: border-box !important; flex: none !important; min-width: max-content !important; height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 12px !important;
     border: solid transparent !important; border-width: 4px 0 !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important;
     color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; letter-spacing: 0 !important; }
 }
@@ -208,4 +208,14 @@
 @layer vrm-v3 {
   html:root:root:root body .os-cr :is(.os-cr-axes, .vrm-cr-liste, .vrm-cr-vide) { margin-inline: 16px !important; }
   html:root:root:root body .n-feuille[data-v4st-liste] .n-feuille-corps > .sr-ecran { box-sizing: border-box !important; padding-inline: 16px !important; }
+}
+
+/* 13 · DANS LA COLONNE CENTRÉE (14 déc.) : la partie d'Argent prend toute la colonne (elle rétrécissait à son contenu, 523 px, sous un
+   titre aligné ailleurs) ; Achats sans rien à droite = la liste sur toute la colonne (plus 500 px et un vide de 360). */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root body .vrm-main .vrm-finance-page > .vrm-argent-partie { flex: 1 1 auto !important; align-self: stretch !important; width: 100% !important; max-width: none !important; margin-inline: 0 !important; }
+  html:root:root:root:root body .vrm-main .av3-colonnes.av3-sans-droite { grid-template-columns: minmax(0, 1fr) !important; }
+  html:root:root:root:root body .vrm-main .av3-colonnes.av3-sans-droite > .av3-droite { display: none !important; }
+}
 }
