@@ -1519,3 +1519,50 @@ Julien : « en théorie c'est impossible, vérifie ». La chaîne entière est m
 - **Non mesuré** : sa vraie base (lecture seule non faite ici) ; une liste `vrm_num_doublons` publiée par
   un autre écran reste lue telle quelle par le Stock tant que Ventes/Aujourd'hui ne l'a pas republiée
   (« pas su » ⇒ la dernière valeur) — un rouge peut donc survivre jusqu'à la prochaine lecture complète.
+
+### 14 déc. — Aucun article sans N°, partout (numeros-partout)
+Julien : « Le suivi des numéros, on ne doit pas retrouver une annonce sans numéro, ce n'est pas possible. Même si on
+publie… qu'on change d'extension, c'est totalement nouveau. Mais il faut quand même attribuer un numéro, même si
+l'article est déjà vendu. » C'est la règle (a) de §5 appliquée là où elle ne l'était pas. Rien ne change dans la façon
+de donner un N° (`prochainLibre`, après le plus haut, jamais un trou, jamais un N° servi, jamais « B… », pool
+append-only) ; les identités passent toujours d'abord. Module `src/numeroPartout.js`.
+
+**Mesuré (lecture seule, 14 déc., comptes seulement).** Compte de Julien : 378 annonces Vinted lues, 1 en ligne sans N°
+(mise en ligne le 12 déc., « republiée ? » : en attente de la comparaison des photos depuis le matin) ; 92 fermées
+sans fiche (leurs ventes portent le N°) ; 2 602 ventes lues, 1 976 sans N° — toutes d'avant la coupure du 9 oct. sauf
+**1** (faite après la coupure, plus vieille que les 60 jours : la fenêtre la laissait sans N°) ; **Leboncoin : 188 des
+192 annonces actives sans lien ni référence** (« à relier » : un vendeur qui a Vinted n'avait aucun N° neuf seul) ;
+eBay 3 annonces (2 SKU VRM-) ; Vestiaire 5 annonces, toutes numérotées. Autres vendeurs : 10 annonces en ligne sans N°
+(5 masquées par Vinted sur un compte qui n'a pas rouvert VRM depuis le 24 oct. ; 5 lues le 3 déc. sans réouverture
+de l'app — le N° se donne à l'ouverture, aucune règle ne les retenait).
+
+**Les chemins qui laissaient un article sans N°, et ce qui change :**
+- Vinted, annonce d'avant la coupure ou sans date (`annonceNumerotable`) ⇒ un N° NEUF (jamais son ancien « B… »).
+- Vinted, une QUESTION sans fin (photo de deux fiches, « C'est celle-ci ? » d'un article en attente, filigrane pas lu,
+  « Publiée sans le filigrane ? », « republiée ? », « tes cartons portent-ils déjà leurs N° ? », dressing partiel) ⇒
+  la question garde **24 h depuis la mise en ligne** (date de Vinted), pas plus ; sans date, pas d'attente. Ensuite le
+  N° neuf ; la question disparaît (elle n'est posée que pour une annonce sans N°). Une réponse donnée AVANT reste
+  appliquée (chemin d'avant). Le cas mesuré « republiée ? » est inchangé dans ses 24 h.
+- Ventes Vinted : une vente sans identité reçoit un N° si elle attend l'envoi, a moins de 60 jours, **ou est faite après
+  la coupure** (`venteNumerotable`) ; l'historique d'avant la coupure reste en « B… » (aucune inflation de 1 976 N°) ;
+  annulée ⇒ jamais. « C'est celle-ci ? » d'une vente : 24 h au plus (date de la vente).
+- Leboncoin / eBay (`annoncesSitesANumeroter`) : en ligne, « à confirmer », en pause OU VENDUE ⇒ un N° ; retirée sans
+  vente ou « pas su » ⇒ rien. **« À relier » reçoit SON N° tout de suite** (« c'est totalement nouveau ») : il est rangé
+  comme le N° auto d'un site (`vrm_articles_sites[…].numero.auto`), que `numeroPropre`/`annonceLue` lisent comme le N° du
+  SITE — l'annonce reste dans la file « à relier » de la liaison ; relier lui donne le N° de l'article (la question
+  « lequel est sur le carton ? » existe déjà), le sien reste servi, jamais redonné. Jamais de lien deviné.
+- Vestiaire (`produitsANumeroter`) : toute vente non annulée, plus seulement « à expédier ».
+- Inchangé : « Je numérote moi-même » (son choix, aucun N° neuf) ; hors ligne (le serveur seul) ; une annonce retirée.
+- Extension : elle ne donne AUCUN N° à une annonce lue (elle n'écrit jamais `main`) ; le N° réservé à côté de
+  « Publier » suit déjà « après le plus haut ». Rien à changer, pas de nouvelle version.
+- Aucune migration SQL : les annonces existantes reçoivent leur N° à la prochaine ouverture de VRM, par le chemin
+  d'attribution existant (mêmes gardes : version relue, nuage chargé, lectures complètes).
+
+**Preuves.** `scripts/audit-numeros-partout.cjs` (35 contrôles, base inventée : 50 annonces au même titre, chaque cause,
+chaque site, republiée, sosie, liaison) — **15 rouges sur `origin/main`** (arbre `git archive`, l'audit et
+`_numerotation-vm.cjs` copiés dedans), **11 mutations sur 11** attrapées (`--mutation=toutes`). Mis à jour pour la
+nouvelle règle (leurs anciens contrôles disaient l'inverse) : `audit-parite-sites` (97 verts, mutations `aRelier`,
+`pasEnLigne`, `retiree` réancrées ; la mutation `limite` avait déjà une ancre périmée sur `main`),
+`audit-republie-telephone` (+ « passé 24 h ⇒ N°61 neuf »), `audit-numerotation-lecteurs`, `audit-identite` (borne 7000).
+`_numerotation-vm.cjs` : `x.maintenant` (par défaut une heure après la plus récente mise en ligne servie) et `x.ctx`.
+**Non mesuré** : le rendu sur sa vraie base (aucun écran ne change : le N° apparaît là où il apparaissait déjà).

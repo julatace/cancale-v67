@@ -183,6 +183,7 @@ const charge = () => {
   ctx.__lire = () => MARQUEUR;
   const src = 'const load = (k, d) => (k === "vrm_numerotation" ? (__lire() == null ? d : JSON.parse(JSON.stringify(__lire()))) : d);\n'
     + '/* (9 déc.) les LOTS eBay (src/ebay/lotDetails.js) sont jugés par audit-ebay-lot-boite-defauts : ici, aucun SKU ne vaut un lot */ const numerosDeSkuLot = () => null;\n'
+    + '/* (14 déc., numeros-partout) la règle de src/numeroPartout.js, lue telle quelle */ ' + require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'numeroPartout.js'), 'utf8').match(/export const annonceNumerotablePartout = [^\n]*/)[0].replace('export ', '') + '\n'
     + 'const CLE_NUMERO_ECRIT = "vrm_numero_ecrit"; const lireReglageNumeroEcrit = (o) => ({ actif: !!(o && o.actif === true) }); const lireNumeroEcrit = () => ({ etat: "rien" }); const lireNumeroTexte = () => ({ etat: "rien" });\n'
     + NOMS.map((n) => extraire(APP, n)).join('\n')
     + '\n;this.R = { ' + NOMS.join(', ') + ' };';
@@ -231,9 +232,11 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     MARQUEUR = MK;
     const apres = Math.floor((TMS + 3600e3) / 1000), avant = Math.floor((TMS - 3600e3) / 1000);
     dit(R.annonceNumerotable({ id: 1, createdTs: apres }, {}) === true, 'mise en ligne après la coupure (secondes Vinted) ⇒ numéro neuf');
-    dit(R.annonceNumerotable({ id: 2, createdTs: avant }, {}) === false, 'mise en ligne AVANT la coupure ⇒ pas de numéro tout seul');
+    // (14 déc., numeros-partout — Julien : « on ne doit pas retrouver une annonce sans numéro ») : la coupure ne retient plus
+    // aucune annonce ; elle reçoit un N° NEUF (jamais son ancien « B… » : `numeroReprenable`, plus bas).
+    dit(R.annonceNumerotable({ id: 2, createdTs: avant }, {}) === true, 'mise en ligne AVANT la coupure ⇒ un N° neuf quand même (14 déc.)');
     dit(R.annonceNumerotable({ id: 3, createdTs: TMS + 1 }, {}) === true, 'date en millisecondes comprise aussi');
-    dit(R.annonceNumerotable({ id: 4, createdTs: null }, {}) === false, 'sans date lisible ⇒ pas de numéro tout seul (elle reste « sans N° »)');
+    dit(R.annonceNumerotable({ id: 4, createdTs: null }, {}) === true, 'sans date lisible ⇒ un N° quand même (14 déc. : aucune annonce « sans N° »)');
     dit(R.annonceNumerotable({ id: 5, createdTs: null }, { 5: { ts: TMS + 60e3 } }) === true, 'la date « Ajouté il y a… » captée sur la page sert de repli (même source que la migration)');
     dit(R.dateMiseEnLigneMs({ id: 6, createdTs: apres }, { 6: { ts: 1 } }) === apres * 1000, 'la date Vinted passe AVANT la date captée (même ordre que la migration)');
   });
@@ -382,7 +385,7 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     const corps = (debut, fin) => { const i = A.indexOf(debut); const j = i >= 0 ? A.indexOf(fin, i) : -1; return i >= 0 && j > i ? A.slice(i, j) : ''; };
     const auto = corps("if (!cloudReady) return; // ⛔ pas de numérotation avant que le cloud soit chargé", "const openConversation = async (conv) =>");
     dit(/if \(!numerotationPermise\(\)\) return;/.test(auto), 'la numérotation automatique attend une version de la numérotation RELUE (écran périmé ⇒ rien)');
-    dit(/if \(!annonceNumerotable\(it, listingDates\)\) continue;/.test(auto), 'elle ne numérote que les annonces mises en ligne après la coupure');
+    dit(/if \(!annonceNumerotable\(it, listingDates\)\) continue;/.test(auto), 'la règle de la coupure est appelée (14 déc. : elle ne retient plus rien, src/numeroPartout.js)');
     dit(/for \(const k in numeros\) \{\s*const e = numeros\[k\];[^}]*?\n\s*\/\/[^\n]*\n\s*if \(!numeroReprenable\(e\.numero\)\) continue;/.test(auto), 'sa réutilisation par PHOTO écarte les fiches d\'archive');
     dit(/let num = numeroReprenable\(numVentesParIdentite\.parItem/.test(auto) && /numeroReprenable\(pk && numVentesParIdentite\.parPhoto\[pk\]\)/.test(auto), 'sa réutilisation par VENTE écarte les numéros d\'archive');
     dit(/sort\(\(a, b\) => \(dateMiseEnLigneMs\(a, listingDates\)/.test(auto), 'elle numérote dans l\'ORDRE DE MISE EN LIGNE (1, 2, 3… comme il reposte)');
