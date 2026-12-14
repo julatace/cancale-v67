@@ -46,3 +46,26 @@ puis coupée » est corrigé par un autre lot.
   après ; mutation « 30 premières seulement » (retour à `limit=30`) rouge dans les deux. Le faux PostgREST d'audit-a-distance
   applique désormais `limit` comme le vrai (avant, il l'ignorait : la mutation n'aurait rien vu). Les mutations
   « introuvables » de ces deux audits (2 et 4) le sont déjà sur origin/main, inchangées.
+
+## 4. À distance : le tour d'écriture pris avant la prise n'était pas rendu si elle échouait (basse)
+
+- **Avant** : `distanceTickUn` prend le tour (`discretion_partagee.ecriture`, 60 s) avant la prise conditionnelle ; la prise
+  annulée / sans réponse et le stockage local en panne sortaient sans `tourRendre()` : les autres profils attendaient
+  jusqu'à 60 s pour rien (pas de risque de compte : le tour expire seul).
+- **Après** : ces deux sorties rendent le tour (`rendreTour`, même condition `!pilote` que le rendu de fin de geste ; aucun
+  geste n'est parti, le rendre est sans risque).
+- **Preuve** : `scripts/audit-distance-tour-rendu.cjs` (vrai background.js, commande fabriquée par `src/aDistance.js`) —
+  8 verts ; sur origin/main 3 rouges (`--src`) ; `--prouve` : 2 mutations, 2 rouges.
+
+## Audits lancés (verts)
+
+Nouveaux : `audit-aussi-file-coupee`, `audit-veille-recharge-travail`, `audit-distance-tour-rendu` (pris par
+`scripts/lancer-audits.cjs`, qui lance tous les `scripts/audit-*.cjs` en CI). Existants : `audit-file-aussi`,
+`audit-ext-aussi-interrompu`, `audit-publier-aussi`, `audit-atelier-publier`, `audit-coherence`, `audit-favoris-sas`,
+`audit-ordinateur-serveur`, `audit-onglet-travail-tenu`, `audit-prix-attente`, `audit-a-distance`, `audit-messages-distance`,
+`audit-verrou-partage`, `audit-discretion`, `audit-favoris-marche`, `audit-actions-app`, `audit-agir-si-connecte`,
+`audit-bleam-suite`, `audit-extension-porte-app`, `audit-favoris-depuis-vrm`, `audit-garde-prix`, `audit-panneau-sans-vrm`,
+`audit-registres-ext`, `audit-regles-auto`, `audit-sneakers`, banc `atelier-publier`. `audit-serveur-7dec`,
+`audit-serveur-robuste`, `audit-robustesse-serveur` et `audit-ordinateur-serveur-route` tombent dans ce worktree sur
+`jpeg-js` absent du `node_modules` partagé (rien à voir avec l'extension) ; verts dans un arbre où le paquet se résout,
+avec le background.js de cette branche.

@@ -38728,9 +38728,12 @@ async function distanceTickUn(source) {
   // LA PRISE : conditionnelle — annulée ou prise par un autre de SES ordinateurs entre-temps ⇒ elle ne part pas d'ici.
   let appareil = ''; try { appareil = (await idAppareil()) || ''; } catch (_) {}
   const dPris = Object.assign({}, x.d, { etat: 'pris', prisLe: Date.now(), appareil });
+  // 14 déc. (audit des automatismes) : une prise ratée ou un stockage en panne ⇒ aucun geste ne part, et le tour d'écriture pris
+  //    plus haut est RENDU tout de suite (les autres profils n'attendent plus 60 s pour rien).
+  const rendreTour = async () => { if (!pilote) await tourRendre().catch(() => false); };
   const pris = await relaisEcrire(x.id, moi, dPris, 'attente');
-  if (pris !== true) { issues.push(pris === null ? 'pas-su' : 'annulee'); return { lu: true, n: rows.length, issues, retenues }; }
-  { const v = (await lireDistVus()) || {}; v[x.id] = { at: Date.now() }; if (!(await ecrireDistVus(v))) { issues.push('stockage'); return { lu: true, n: rows.length, issues }; } }   // AVANT d'agir
+  if (pris !== true) { issues.push(pris === null ? 'pas-su' : 'annulee'); await rendreTour(); return { lu: true, n: rows.length, issues, retenues }; }
+  { const v = (await lireDistVus()) || {}; v[x.id] = { at: Date.now() }; if (!(await ecrireDistVus(v))) { issues.push('stockage'); await rendreTour(); return { lu: true, n: rows.length, issues }; } }   // AVANT d'agir
   _distEnCours = x.id;
   await publierPresence(moi, true, ouverts).catch(() => {});
   noterDiag('distance_' + x.c.site + '_' + x.c.geste);
