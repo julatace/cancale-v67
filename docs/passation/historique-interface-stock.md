@@ -4580,3 +4580,72 @@ Ventes (src/Squelette.jsx) revient à sa forme sans réserve (titre de section �
 ≤ l'espacement normal entre deux groupes du même écran (28 px), L3 un incident « ventes » fait toujours parler la ligne (44 px,
 la date). Sur origin/main : 4 rouges (56 px contre 28, à 390 sombre et clair) ; MUTATION=1 (la réserve remise dans la page) : rouge.
 onglets-v3 (ventes) et rien-ne-bouge (ventes) rejoués.
+
+## 14 déc. — Stock : une paire vendue ET expédiée sort toute seule (N° 213, branche `claude/stock-sortie-auto-14dec`)
+
+**La demande.** Julien, Stock à l'ordinateur, feuille « Aller chercher » ouverte sur le N° 213 (vendue, colis déjà parti) :
+« VRM doit voir que j'ai expédié le colis et que l'article n'est plus dans le stock, elle doit l'enlever toute seule si ce
+n'est pas fait par nous ».
+
+**Ce qui existait.** La sortie automatique (27 oct. `sortirPartisDuStock`, 5 nov. cases `vrm_slots`, 16 nov. `partieDuStock`)
+tourne dans l'effet de l'écran Ventes (`Comptabilite`, monté aussi par Aujourd'hui et Colis), quand ventes, annonces et
+nuage sont lus. « Aller chercher » liste `vrm_stock_vendus` ∩ `vrm_slots` : une paire vendue, partie mais pas sortie y reste.
+
+**Pourquoi elle ne sortait pas (lu dans le code ; la base n'a pas pu être lue depuis cette session).**
+1. *La vente se bloquait elle-même.* Garde « N° encore porté » (`porteursNum`) : une vente dont le statut de la LISTE dit
+   encore « à expédier » (`needsBordereau`, ex. « Bordereau envoyé au vendeur » non rafraîchi) EST un porteur. C'est
+   précisément le cas où la preuve du transporteur (`partisVinted` : e-mail de dépôt, prise en charge) devait la sortir :
+   `continue` systématique, la preuve du 16 nov. ne servait jamais.
+2. *« Colis fait » masquait la preuve.* `raisonDepartVente` rend la première raison ; « Colis fait » coché ⇒ 'colis-fait'
+   (refusé pour le stock, 27 oct.) et l'e-mail de dépôt de SON n° n'était jamais regardé.
+3. *Le statut.* « Le colis est prêt à être retiré au point relais » (chez l'acheteur), « en route », le champ machine
+   `transaction_user_status` (completed, waiting) : partis partout ailleurs, pas dans `COLIS_PARTI_VINTED` ; et le relais
+   faisait en plus de la vente un porteur (`needsBordereau` vrai).
+4. Les preuves par n° de transaction ajoutées après le 16 nov. ('email-tx', 'finalisee', 'recue') n'étaient pas admises.
+
+**La règle livrée.** `src/sortieExpedition.js` (pur) : `candidatsVinted` (vente prouvée, pas annulée/retour/non réclamée,
+N° de SA fiche — jamais le titre ; un porteur qui EST cette vente ou SON annonce lue avant la vente — « à confirmer »,
+masquée — ne bloque plus ; toute autre annonce/vente au même N°, ou SON annonce lue en ligne fraîchement, bloque),
+`statutDitParti`, `preuvesDepartStock` (la même preuve rejouée sans « Colis fait », « expédié à la main », « panneau »),
+`sortiesSeulesDuJour`. `PREUVES_DEPART_STOCK` + 'email-tx', 'finalisee', 'recue'. Journal `vrm_stock_sortis` : `auto: true`,
+`depotAt`. Stock : la ligne « Sortie seule · colis déposé (e-mail du transporteur) · 12 déc. » et « Annuler »
+(`annulerSortieSeule` : SA case, même vendue, puis `vrm_stock_garder` ⇒ plus jamais sortie seule) ; pied du groupe
+« N paires sorties seules aujourd'hui » (aucune carte). Le N° n'est jamais touché ; la case se libère (pile tassée,
+règle du 15 nov.). Leboncoin, eBay, Vestiaire : la règle du 27 oct./1er nov. inchangée, marquée `auto`.
+
+**Preuves.** `scripts/audit-sortie-seule.cjs` (50 paires au même titre, annulée, pas su, retour, double exécution,
+relais, autres porteurs, Annuler, câblage) et `--prouve` (10 mutations, dont l'ancien comportement : vente qui se bloque,
+« Colis fait » qui masque, l'écran sur `partisVinted`). `audit-sortie-expedition` E6 suivi. Banc `stock-partis` : N°55
+au point relais sort, « Annuler » le rend et le garde, « 5 paires sorties seules aujourd'hui ».
+
+**Incertain.** Sans lecture de la base, la cause exacte pour le N° 213 n'est pas mesurée (1, 2 ou 3) ; la sortie ne joue
+qu'à l'ouverture d'un écran qui monte `Comptabilite` (Aujourd'hui, Ventes, Colis) avec toutes les lectures de comptes
+réussies (`listings.incomplet` ⇒ rien, voulu).
+
+## Déplacé de CLAUDE.md §9 le 14 déc. 2026 (tel quel)
+- **13 déc. · Pop-up en île, aux couleurs du thème (ile-retour-13dec)** : SA décision (« c'est des pop-up comme ça. Parfait ») : la capsule fine d'avant le 12 déc. revient pour TOUTES les notifications (une file, `src/natif/ile.js`), fond = carte du thème, texte = son encre ; remplace la carte d'iPhone du 12 déc. `2026-12-13-ile-retour.md`. Geste : aucun.
+
+## 14 déc. 2026 · L'ordinateur, simple et sobre comme l'iPhone (branche `claude/ordi-sobre-14dec`)
+Julien, photo d'Argent → Statistiques sur son MacBook : « ça pue la merde » ; « regarde les finitions de merde des boutons, je veux
+que ce soit pareil que l'iPhone ». Trois tours, validés par lui. Tout est dans `src/natif/ordi-sobre.css` (importé en dernier par
+`src/natif/index.js`), sections numérotées ; aucun chiffre ni aucune règle métier ne change.
+- **Boutons** : à 1512 chaque famille (bouton blanc, pilule, segmenté, case chiffrée, rangée v4, rond) a le dessin du téléphone
+  (hauteur peinte, rayon, police, fond, encre). Les retouches d'ordinateur de `v4-ordinateur.css` qui les redessinaient sont retirées ;
+  `--n-encre` de l'ordinateur sombre = celle du téléphone (#F1F4F2). Le segmenté : la pastille DANS son rail (`background-color` +
+  `background-clip: padding-box` — le raccourci `background:` remettait le clip à zéro).
+- **Colonne centrée** (§9) : ≥ 1024 px, le contenu de chaque écran principal dans une colonne de 880 px au CENTRE de la zone,
+  1 180 pour Messages, Ventes et Annonces (tableaux) ; Aujourd'hui garde ses deux colonnes de 1 180. Les ronds de la tête suivent
+  le bord droit de la colonne. Le contenu vit sous `.vrm-ecrans-gardes > .vrm-ecran-vivant > *` (deux `display: contents`).
+- **Argent** : Bénéfice et Vendu/Reçu en deux tuiles égales ; bénéfice inconnu = « — », sa raison sous « Pourquoi ? » ; un graphique
+  sans donnée = UNE ligne (« Ouvre Ventes une fois » écrit une seule fois à l'écran, décision du coordinateur) ; le « ⋯ » sur l'axe
+  des pilules.
+- **Ventes, Annonces** : chaque rangée de filtres sur une ligne, « Comptes » après les sites ; article 40 % (`max-width: 0`, s'abrège
+  plutôt que de pousser le tableau à 1 280 volet ouvert), rangées de 64, l'↕ d'une colonne de nombres AVANT son nom.
+- **L'île** (`src/natif/Ile.jsx`, `libre`) : reste en haut au centre (décision du 13 déc.) mais ne couvre jamais les lettres du grand
+  titre — elle s'arrête 16 px avant, ou passe sous le titre s'il ne lui laisse pas sa largeur minimale.
+- **Barre latérale** : « Nouveau » = la pilule, une entrée = le texte d'une rangée, l'active sur la surface d'une carte, titres de
+  groupe au style `Lab`. Feuille « Tout le stock » (390) : rien de collé à une barre absente, gouttière de 16.
+- **Preuves** : banc `scripts/bancs/ordi-sobre.cjs` (P parité, S rail, F feuille, C colonne, O une phrase, W filtres, H en-têtes,
+  X « ⋯ », I île, L, T, E), chaque partie rouge sur le code d'avant ; `PARTIES=` pour n'en lancer qu'une.
+- ⚠️ `largeur-ordi` (23 nov., « aucun vide à gauche ») date d'avant la colonne centrée : ses rouges sur L1/L2 contredisent cette
+  décision (voir le banc lui-même).

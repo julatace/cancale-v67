@@ -20,6 +20,8 @@
 //  Aucune donnée réelle : tout est inventé (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm');
+// (14 déc., ext-fix-baisse) les règles Leboncoin / Vestiaire ne déposent plus sans onglet du site ouvert : le banc les ouvre.
+const ONGLETS_SITES = [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }, { id: 8, url: 'https://www.leboncoin.fr/', status: 'complete' }, { id: 9, url: 'https://www.vestiairecollective.com/', status: 'complete' }];
 const { faireFond, projette } = require('./_fond-vm.cjs');
 const RACINE = path.join(__dirname, '..');
 const arg = (n) => { const i = process.argv.indexOf(n); return i > 0 ? path.resolve(process.argv[i + 1]) : null; };
@@ -173,7 +175,7 @@ async function controles({ bg = BG, form = FORM } = {}) {
         main: { vrm_securite_comptes: SECU, vinted_baisse_regle: { v: 1, comptes: { ['lbc:' + LBC]: { actif: true, pct: 10, jours: 30 } } }, vrm_lbc_liens: { [ID]: '42' }, vinted_annonce_numeros: { 9101: { numero: '42', min: '20' } } },
         lbc_listings: { items: { [ID]: { id: ID, status: 'active', account: 'lbc-account:' + LBC, price: [59], publieeLe: iso(Date.now() - 60 * J) } } },
       }, cmds);
-      return servirCmds(faireFond({ src: bg, lignes, store: st }));
+      return servirCmds(faireFond({ src: bg, lignes, store: st, onglets: ONGLETS_SITES }));
     };
     const t0 = Date.now() - 10 * J;
     const cmds = { [idCmd(t0, 'l1')]: baisseFaite(CLE, 'lbc:' + LBC, t0, 'leboncoin') }; bruit(cmds, t0);
@@ -195,7 +197,7 @@ async function controles({ bg = BG, form = FORM } = {}) {
         main: { vrm_securite_comptes: SECU, vinted_baisse_regle: { v: 1, comptes: { ['vc:' + CPT]: { actif: true, pct: 10, jours: 30 } } }, vrm_articles_sites: { ['Vestiaire:' + ART]: { min: '100' } } },
         vc_listings: { items: { [ART]: { compte: CPT, statut: 'published', prix: { valeur: 249, devise: 'EUR', cle: 'product.price.cents' }, misEnLigne: iso(Date.now() - 60 * J) } }, liens: {} },
       }, cmds);
-      return servirCmds(faireFond({ src: bg, lignes, store: st }));
+      return servirCmds(faireFond({ src: bg, lignes, store: st, onglets: ONGLETS_SITES }));
     };
     const t0 = Date.now() - 10 * J;
     const cmds = { [idCmd(t0, 'v1')]: baisseFaite(CLE, 'vc:' + CPT, t0, 'vestiaire') }; bruit(cmds, t0);

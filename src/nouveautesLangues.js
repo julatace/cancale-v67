@@ -12,11 +12,47 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il computer, sobrio come l’iPhone', 'Una colonna al centro, gli stessi pulsanti del telefono.'],
     de: ['Der Computer, so schlicht wie das iPhone', 'Eine zentrierte Spalte, dieselben Tasten wie am Handy.'],
   },
+  'stock-messages-favoris-nets': {
+    en: ['Stock, Messages and Favourites, cleaner', 'Less text: one single row of actions on Favourites.'],
+    es: ['Stock, Mensajes y Favoritos más claros', 'Menos texto: una sola barra de acciones en Favoritos.'],
+    it: ['Stock, Messaggi e Preferiti più chiari', 'Meno testo: una sola barra di azioni sui Preferiti.'],
+    de: ['Lager, Nachrichten und Favoriten klarer', 'Weniger Text: eine einzige Aktionsleiste bei Favoriten.'],
+  },
+  'ext-automatismes-fiables': {
+    en: ['More reliable extension automations', 'Favourites, offers, price drops, reposting: nothing stuck anymore.'],
+    es: ['Automatismos de la extensión más fiables', 'Favoritos, ofertas, rebajas, republicación: nada bloqueado.'],
+    it: ['Automatismi dell’estensione più affidabili', 'Preferiti, offerte, ribassi, ripubblicazione: niente più bloccato.'],
+    de: ['Zuverlässigere Automatiken der Erweiterung', 'Favoriten, Angebote, Preissenkungen, Neueinstellen: nichts hängt mehr.'],
+  },
+  'comptes-par-mails': {
+    en: ['Your accounts seen in your emails', 'Connect them with the extension, Kops or VTools, in one tap.'],
+    es: ['Tus cuentas vistas en tus correos', 'Conéctalas con la extensión, Kops o VTools, de un toque.'],
+    it: ['I tuoi account visti nelle email', 'Collegali con l’estensione, Kops o VTools, con un tocco.'],
+    de: ['Deine Konten aus deinen E-Mails', 'Verbinde sie mit der Erweiterung, Kops oder VTools, mit einem Tipp.'],
+  },
+  'stock-sortie-auto': {
+    en: ['Stock empties itself when the parcel leaves', 'Shipped and proven: the slot frees itself. You can undo.'],
+    es: ['El stock se vacía cuando sale el paquete', 'Enviado y probado: el hueco se libera solo. Puedes deshacer.'],
+    it: ['Lo stock si svuota quando parte il pacco', 'Spedito e provato: il posto si libera da solo. Puoi annullare.'],
+    de: ['Der Bestand leert sich beim Versand', 'Versendet und belegt: der Platz wird frei. Rückgängig möglich.'],
+  },
   'stats-baton': {
     en: ['Your numbers as bar charts', 'Day, week or month: revenue, average order and profit.'],
     es: ['Tus cifras en barras', 'Día, semana o mes: ventas, ticket medio y beneficio.'],
     it: ['I tuoi numeri a barre', 'Giorno, settimana o mese: fatturato, scontrino medio e utile.'],
     de: ['Deine Zahlen als Balken', 'Tag, Woche oder Monat: Umsatz, Durchschnittsbon und Gewinn.'],
+  },
+  'reconnu-par-vrm': {
+    en: ['Relisted elsewhere: VRM keeps the number', 'The watermark recognises the item on any account, and says so.'],
+    es: ['Republicado en otro lado: VRM guarda el número', 'La marca reconoce el artículo en cualquier cuenta, y lo dice.'],
+    it: ['Ripubblicato altrove: VRM tiene il numero', 'La filigrana riconosce l’articolo su ogni account, e lo dice.'],
+    de: ['Woanders neu eingestellt: VRM behält die Nummer', 'Die Markierung erkennt den Artikel auf jedem Konto und sagt es.'],
+  },
+  'mes-articles-dossiers': {
+    en: ['My items: where each folder is listed', 'In the “+”: photo, price, sites and status. The watermark tells the truth.'],
+    es: ['Mis artículos: dónde está cada carpeta', 'En el «+»: foto, precio, sitios y estado. La marca de agua dice la verdad.'],
+    it: ['I miei articoli: dove è ogni cartella', 'Nel «+»: foto, prezzo, siti e stato. La filigrana dice il vero.'],
+    de: ['Meine Artikel: wo jeder Ordner steht', 'Im „+“: Foto, Preis, Seiten und Status. Das Wasserzeichen stimmt.'],
   },
   'sortir-parametres': {
     en: ['Leaving Settings takes you home', 'One name everywhere, no more “Saving…” for nothing.'],

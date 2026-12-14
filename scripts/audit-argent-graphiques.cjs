@@ -67,14 +67,18 @@ async function auditer(racine) {
   // src/natif/ecrans/IndicateursJournee.jsx) : la règle se juge sur les deux fichiers.
   const aujP = sansCommentaires(lire('src/natif/ecrans/AujourdhuiV4Plus.jsx')) + '\n' + sansCommentaires(lire('src/natif/ecrans/IndicateursJournee.jsx'));
   dit(aujP.length > 0 && !/≥|\\u2265|&ge;/.test(aujP), 'Aujourd’hui (Ce mois, Bénéfice) : aucun « ≥ » devant un montant');
-  dit(/(partielSans\(M\)|x && x\.auMoins) \? ' · ' \+ tr\('v4ns\.partielCourt'\)/.test(aujP), 'Aujourd’hui : un mois partiel sans couverture dit son manque dans le libellé');
+  // (14 déc., stats-baton) Les cases jour · semaine · mois disent le manque SOUS le montant (`sous` : « en partie lu ») et dans leur
+  // titre (k/n) ; la règle (le manque nommé à côté du montant) se juge sur les deux écritures.
+  dit(/(partielSans\(M\)|x && x\.auMoins) \? ' · ' \+ tr\('v4ns\.partielCourt'\)/.test(aujP) || /const sous = \(cle, x\) => \(x && \(x\.auMoins \|\| x\.sur\) \? tr\('v4ns\.partielCourt'\)/.test(aujP) && /\{sous\(cle, x\)\}/.test(aujP), 'Aujourd’hui : un mois partiel sans couverture dit son manque dans le libellé');
   const compta = lire('src/ecrans/Compta.jsx');
   const vues = (/const vues = \(\(\) => \{[\s\S]*?\n {2}\}\)\(\);/.exec(compta) || [''])[0];
   dit(vues.length > 0, 'Compta : la vue v4 est fabriquée à un seul endroit (`vues`)');
   dit(!/≥|au moins|journee\.moins|rv\.auMoins/.test(sansCommentaires(vues)), 'Compta : la vue v4 n’écrit ni « ≥ » ni « au moins »', (sansCommentaires(vues).match(/≥|au moins|journee\.moins|rv\.auMoins/) || [''])[0]);
   dit(/herosBenefice\(/.test(vues) && /onPrix: versSaisiePrix/.test(vues), 'Compta : le bénéfice en tête par `herosBenefice`, son manque ouvre la saisie des prix');
   dit(/total: BS \? BS\.ca : null/.test(vues) && /total: BA2 \? BA2\.ca : null/.test(vues), 'Compta : le total écrit du graphique = `B.ca` de la règle (Mois et Année)');
-  dit(/serieJours\(pubG\.jours, ymSel, auj\)/.test(vues) && /serieMois\(pubG\.jours, yNow, auj\)/.test(vues), 'Compta : les barres viennent de la MÊME publication (`vrm_benefice_jours`)');
+  // (14 déc., argent-recu-encaissement) Les barres « Ventes finalisées en {mois} » : la MÊME publication, au jour du VERSEMENT
+  // (`versees` par `joursAuVersement`), jamais au jour de la vente (`pubG.jours`).
+  dit(/const pubV = joursAuVersement\(pubG\)/.test(compta) && /serieJours\(pubV\.jours, ymSel, auj\)/.test(vues) && /serieMois\(pubV\.jours, yNow, auj\)/.test(vues) && !/serie(Jours|Mois)\(pubG\.jours/.test(vues), 'Compta : les barres viennent de la MÊME publication, au jour du VERSEMENT (`versees`)');
   dit(/v4ns\.prixConnus/.test(vues) && /v4ns\.fraisPasLus/.test(vues), 'Compta : Achats et Frais partiels disent leur couverture (« prix connu k/n », « N frais pas lus »)');
   const v4 = sansCommentaires(lire('src/natif/ecrans/ArgentV4.jsx'));
   dit(/const manque = lu && H && H\.manque > 0 \? tr\('jour\.prixManquantsN', \{ n: H\.manque \}\)/.test(v4) && /data-arg-couverture=\{manque\}/.test(v4), 'Vue : la ligne courte « N prix manquants » sous le bénéfice (data-arg-couverture)');

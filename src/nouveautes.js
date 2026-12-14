@@ -54,8 +54,20 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (14 déc., ordi-sobre) l'ordinateur au langage du téléphone : colonne centrée, boutons du téléphone, Argent en tuiles.
   { id: 'ordi-sobre', date: '2026-12-14', titre: 'L’ordinateur, aussi sobre que l’iPhone', phrase: 'Une colonne au centre, les mêmes boutons que le téléphone.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.
+  { id: 'stock-messages-favoris-nets', date: '2026-12-14', titre: 'Stock, Messages et Favoris plus nets', phrase: 'Moins de texte : une seule barre de gestes sur Favoris.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.
+  { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatismes de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (14 déc., comptes-par-mails) Mes comptes : les comptes Vinted vus seulement dans ses mails, à connecter (extension, Kops, VTools).
+  { id: 'comptes-par-mails', date: '2026-12-14', titre: 'Tes comptes vus dans tes mails', phrase: 'Connecte-les avec l’extension, Kops ou VTools, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cpm-groupe]' },
+  // (14 déc., stock-sortie-auto — N° 213) Vendue ET expédiée prouvée par identité : la case se libère seule (src/sortieExpedition.js).
+  { id: 'stock-sortie-auto', date: '2026-12-14', titre: 'Le Stock se vide quand le colis part', phrase: 'Expédiée et prouvée : la case se libère seule. Annuler possible.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-sortis-jour]' },
   // (14 déc., stats-baton) Ma journée : Jour · Semaine · Mois, CA, panier, bénéfice, et les bâtons CA + bénéfice.
   { id: 'stats-baton', date: '2026-12-14', titre: 'Tes chiffres en bâtons', phrase: 'Jour, semaine ou mois : CA, panier moyen et bénéfice.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-ind]' },
+  // (14 déc., filigrane-dossiers) Julien : « un dossier où on peut voir les articles qu'on a publiés » ; et le filigrane dit vrai.
+  // (14 déc., filigrane-dossiers) docs/passation/2026-12-14-filigrane-dossiers.md : la marque suit l'article d'un compte à l'autre.
+  { id: 'reconnu-par-vrm', date: '2026-12-14', titre: 'Republiée ailleurs : VRM garde le N°', phrase: 'Le filigrane reconnaît l’article sur tout compte, et le dit.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'mes-articles-dossiers', date: '2026-12-14', titre: 'Mes articles : où chaque dossier est publié', phrase: 'Dans le « + » : photo, prix, sites et état. Le filigrane dit vrai.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (13 déc., sortir-parametres) docs/passation/2026-12-13-sortir-parametres.md : la croix du Menu ne ramène plus dans Paramètres.
   { id: 'sortir-parametres', date: '2026-12-13', titre: 'Sortir de Paramètres ramène à l’accueil', phrase: 'Un seul nom partout, plus d’« Enregistrement… » pour rien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (13 déc., stats-achats) docs/passation/2026-12-13-stats-achats.md : Achats → « ⋯ » et Argent → Statistiques.

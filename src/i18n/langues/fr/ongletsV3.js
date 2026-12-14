@@ -145,7 +145,7 @@ export default {
   "av3.ar.tAnnules": "Remboursements",
   "av3.ar.tRetours": "Repartis chez le vendeur",
   "av3.ar.pAnnules": "Les achats annulés ou remboursés, sans retour. Vinted rembourse une commande annulée.",
-  "av3.ar.pRetours": "Les colis pas retirés ou renvoyés, repartis chez le vendeur. Ils sont remboursés à leur retour (e-mail « … a été remboursé »). Un retour remboursé reste ici.",
+  "av3.ar.pRetours": "Les colis pas retirés ou renvoyés, repartis chez le vendeur. Ils sont remboursés à leur retour (e-mail « … a été remboursé »). Remboursé, il passe dans « Annulés ».",
   "a3.aRelier": "{n} à relier à une vente",
   "a3.aRetirer": "À retirer · {n}",
   "vpr.ligne": "{nom} · ventes lues le {date}",

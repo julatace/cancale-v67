@@ -1,6 +1,6 @@
 // fr · Argent « Par site » (10 déc., lot argent-benefice). La source : fr/argentParSite.js. Mêmes clés, mêmes {variables}.
 export default {
-  "v4ps.base": "Ventes finalisées, au jour de la vente",
+  "v4ps.base": "Ventes finalisées, au jour du versement",
   "v4ps.titre": "Par site",
   "v4ps.titreDe": "Par site · {p}",
   "v4ps.ailleurs": "Ailleurs",
@@ -59,6 +59,7 @@ export default {
   "v4g.beneficeParMois": "Bénéfice par mois",
   "v4g.avantDep": "bénéfice avant tes dépenses",
   "v4g.memeQueVendu": "comme le vendu",
+  "v4g.memeQueFinalisees": "= les finalisées",
   "v4g.choixMois": "Choisir le mois",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Par compte",

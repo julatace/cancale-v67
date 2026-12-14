@@ -414,3 +414,9 @@
   /* les mois d'une année ouverte : en retrait, plus calmes que l'année */
   :root:root body .vrm-ca-par-annee .vrm-ca-par-annee-mois .n-v3-ligne-titre { padding-left: 16px !important; font-weight: 400 !important; }
 }
+/* (14 déc., lot factures-simples) Factures : « Envoyée le … à … » sous l'acheteur et la date, une ligne à elle, à l'encre
+   (un état, pas un geste : aucune couleur) ; la rangée à envoyer / envoyées garde les pilules v3. */
+@layer vrm-v3 {
+  :root:root body .n-v4a-envoyee { display: block !important; margin-top: 2px !important; color: var(--n-v3-encre) !important; font-weight: 500 !important; }
+  :root:root body .vrm-fa-envoyee { color: var(--n-v3-encre, var(--vrm-ink)); font-weight: 500; }
+}

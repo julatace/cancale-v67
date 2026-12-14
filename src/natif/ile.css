@@ -146,3 +146,40 @@
   .n-feuille.n-feuille-ile .n-feuille-pied { border-top: 0; }
   @media (min-width: 1024px) { .n-feuille.n-feuille-ile { left: 50%; right: auto; bottom: auto; border-radius: 34px; } }
   @media (prefers-reduced-motion: reduce) { .n-feuille.n-feuille-ile { --n-ressort: linear; --n-feuille-duree: .2s; } }
+/* (14 déc., filigrane-dossiers) Le petit robot de « Reconnu par VRM » dans le rond de l'île (src/reconnu/annoncer.js) : aucun fond,
+   le robot entier (son antenne dépasse), la même place que la photo — rien ne saute. */
+.n-ile .n-ile-rond.n-ile-rond-robot { background: transparent; overflow: visible; }
+.n-ile-ligne .n-ile-rond.n-ile-rond-robot { width: 32px; height: 32px; }
+/* (14 déc., Julien : « finitions ») L'île qui demande une RÉPONSE (`data-n-ile-boutons`, « Reconnu par VRM ») : la même marge
+   tout autour (16), l'en-tête et chaque ligne sur la même colonne (rond 40, texte à 56), et ses gestes en VRAIS boutons de l'app
+   (le plein, des touches : 44 px, rayon plein, aucun soulignement) sur une grille de 2 colonnes alignée sur la colonne de gauche ;
+   le plein en dernier, sur toute la largeur. Les couleurs restent celles de l'île (le thème choisi). */
+.n-ile[data-n-ile-boutons] .n-ile-contenu { padding: 16px; }
+.n-ile[data-n-ile-boutons] .n-ile-toucher { gap: 16px; }
+.n-ile[data-n-ile-boutons] .n-ile-detail { margin-top: 12px; }
+.n-ile[data-n-ile-boutons] .n-ile-ligne { padding: 12px 0 0; border-top-color: var(--n-separateur, color-mix(in srgb, var(--ile-encre) 12%, transparent)); }
+.n-ile[data-n-ile-boutons] .n-ile-ligne + .n-ile-ligne { margin-top: 12px; }
+.n-ile[data-n-ile-boutons] .n-ile-ligne .n-ile-rond { width: 40px; height: 40px; }
+.n-ile[data-n-ile-boutons] .n-ile-ligne-toucher { gap: 16px; }
+.n-ile .n-ile-ligne-gestes[data-n-ile-gestes="boutons"] { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding: 0; }
+.n-ile .n-ile-geste { all: unset; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 0; width: 100%; height: 44px; min-height: 44px; padding: 0 12px; border-radius: 22px; cursor: pointer; touch-action: manipulation;
+  font: 600 14px/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter VRM", Inter, system-ui, sans-serif; letter-spacing: -.005em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none;
+  transition: transform 140ms var(--n-ile-doux), background-color 140ms ease; }
+.n-ile .n-ile-geste > span { overflow: hidden; text-overflow: ellipsis; }
+.n-ile .n-ile-geste[data-n-ile-geste="touche"] { background: color-mix(in srgb, var(--ile-encre) 10%, transparent); color: var(--ile-encre); }
+.n-ile .n-ile-geste[data-n-ile-geste="touche"] svg { color: color-mix(in srgb, var(--ile-encre) 70%, transparent); }
+.n-ile .n-ile-geste[data-n-ile-geste="plein"] { grid-column: 1 / -1; background: var(--ile-encre); color: var(--ile-fond); }
+/* Une touche seule prend toute la largeur ; deux touches, deux colonnes ; le plein, toute la largeur. */
+.n-ile .n-ile-ligne-gestes[data-n-ile-touches="1"] > .n-ile-geste[data-n-ile-geste="touche"] { grid-column: 1 / -1; }
+.n-ile .n-ile-geste:active { transform: scale(.97); }
+.n-ile .n-ile-geste[data-n-ile-geste="touche"]:active { background: color-mix(in srgb, var(--ile-encre) 16%, transparent); }
+.n-ile .n-ile-geste:focus-visible { outline: 2px solid var(--ile-encre); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .n-ile .n-ile-geste[data-n-ile-geste="touche"]:hover { background: color-mix(in srgb, var(--ile-encre) 14%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .n-ile .n-ile-geste { transition: background-color 140ms ease; } .n-ile .n-ile-geste:active { transform: none; } }
+/* (14 déc.) Mouvement réduit : dépliée, l'île ne passe plus par le ressort (la règle du groupe, plus précise, gagnait sur celle
+   du mouvement réduit : la hauteur dépassait puis revenait). Elle prend sa taille, d'un fondu. */
+@media (prefers-reduced-motion: reduce) {
+  .n-ile[data-n-ile-groupe][data-n-ile-phase="ouvert"], .n-ile[data-n-ile-deplie][data-n-ile-phase="ouvert"] { transition: opacity .2s linear; }
+}

@@ -50,6 +50,9 @@ import './aDistance.css';
 // (2 déc., lot ajout-compte) « Ajouter un compte » : la règle (src/comptesAjoutes.js) et sa forme (./AjoutCompte.jsx).
 import { listeComptes, compteurs as compteursComptes, propositions as propositionsCompte, horsOffre as horsOffreCompte } from '../comptesAjoutes.js';
 import { useComptesAjoutes, FeuilleAjout, FeuilleConnecter, EtiquetteAjout, Coche, useGlisse, IllustrationVide } from './AjoutCompte.jsx';
+// (14 déc., lot comptes-par-mails) « Vus dans tes mails · Pas encore connecté » : la règle (src/comptesParMails.js) et sa forme.
+import { useComptesMails, GroupeVusParMails, FeuilleCompteMail, servirDemandeCompteMail } from '../comptesMails/ComptesMails.jsx';
+import { connectesDepuis } from '../comptesParMails.js';
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
@@ -592,6 +595,11 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   }, []);
   const toutes = listeComptes({ vus: { vinted: vusVinted, leboncoin: listeDe('leboncoin'), vestiaire: listeDe('vestiaire'), ebay: listeDe('ebay') }, ajoutes: [...(Array.isArray(ajoutes) ? ajoutes : []), ...(Array.isArray(comptesTiers) ? comptesTiers : [])], masques });
   const nComptes = compteursComptes(toutes);
+  // (14 déc., lot comptes-par-mails) LES COMPTES VUS SEULEMENT DANS SES MAILS (l'adresse fait l'identité ; le pseudo n'est qu'un
+  // nom : un nom égal à un compte de cette liste est DIT « à vérifier », jamais relié). Lu sur « Mes comptes » seulement.
+  const mails = useComptesMails({ connus: toutes.filter((r) => r.site === 'vinted' && r.nom).map((r) => ({ id: r.id, nom: r.nom })), actif: comptesV4 });
+  const [compteMail, setCompteMail] = React.useState(null);
+  React.useEffect(() => { if (!Array.isArray(mails.liste)) return; const a = servirDemandeCompteMail(); const c = a ? mails.liste.find((x) => x.adresse === a) : null; if (c) setCompteMail(c); }, [Array.isArray(mails.liste)]);   // eslint-disable-line react-hooks/exhaustive-deps
   // (13 déc., constat 30) LE NOMBRE de la liste « Mes comptes » (vue `comptes`), quelle que soit la vue : la liste garde un
   // compte Vinted retiré des chiffres (interrupteur éteint) ; « À distance » le cache — il est quand même UNE rangée de la liste.
   const nListe = toutes.length + (comptesV4 || !Array.isArray(comptesVinted) ? 0 : comptesVinted.filter((a) => {
@@ -647,6 +655,39 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     const t = setTimeout(() => setFetes((f) => { const n = new Set(f); for (const k of nouvelles) n.delete(k); return n; }), 1600);
     return () => clearTimeout(t);
   }, [signature]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (14 déc., lot comptes-par-mails) Un compte ajouté DEPUIS ses mails (« à confirmer », par son pseudo) que les e-mails de SON adresse
+  // reconnaissent désormais comme l'un de ses comptes (un seul identifiant, reconnu par l'adresse ou le salut exact de la règle du
+  // serveur) : l'identifiant est posé, la rangée passe « Connecté » et la coche se dessine. L'adresse a relié — jamais le pseudo.
+  const confirmesMail = React.useRef(new Set());
+  React.useEffect(() => {
+    if (!Array.isArray(ajoutes) || !Array.isArray(mails.lignes)) return;
+    for (const x of connectesDepuis({ lignes: mails.lignes, decisions: mails.decisions })) {
+      if (confirmesMail.current.has(x.cle) || !ajoutes.some((e) => e.id == null && `${e.site}:p:${String(e.pseudo).toLowerCase()}` === x.cle)) continue;
+      confirmesMail.current.add(x.cle);
+      gestesAjout.confirmer(x.cle, 'vinted', x.uid).then((r) => {
+        if (r !== 'ok') return;
+        const k = 'vinted:id:' + x.uid;
+        setFetes((f) => new Set([...f, k]));
+        setTimeout(() => setFetes((f) => { const n = new Set(f); n.delete(k); return n; }), 1600);
+      });
+    }
+  }, [ajoutes, mails.lignes, mails.decisions]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // SES choix sur un compte vu dans ses mails. Le site s'ouvre DANS son toucher (avant toute attente : jamais bloqué).
+  const choixMail = async (c, quoi, extra) => {
+    const dire = (k, v) => setToastAjout({ id: Date.now(), message: tr(k, v) });
+    if (quoi === 'plustard' || quoi === 'pasmoi') { mails.gestes.decider(c.adresse, quoi); setCompteMail(null); dire(quoi === 'pasmoi' ? 'cpm.toast.pasmoi' : 'cpm.toast.range'); return; }
+    if (quoi === 'relier') { const v = (Array.isArray(comptesVinted) ? comptesVinted : []).find((a) => String(a.vinted_user_id) === String(extra)); const ok = mails.gestes.relier(c.adresse, extra); setCompteMail(null); dire(ok ? 'cpm.toast.relie' : 'aj.deja', { compte: (v && v.login) || extra }); return; }
+    if ((quoi === 'kops' || quoi === 'vtools') && extra) { try { window.open(extra, '_blank', 'noopener'); } catch (_) {} }
+    const cle = 'vinted:p:' + String(c.nom).toLowerCase();
+    const r = await gestesAjout.ajouter({ ok: true, site: 'vinted', id: null, pseudo: c.nom, lien: null, aConfirmer: true });
+    if (r === 'base') { dire('aj.base'); return; }
+    mails.gestes.decider(c.adresse, 'ajoute', { cle });
+    setCompteMail(null);
+    setSegComptes('tous');
+    dire('cpm.toast.ajoute');
+    // « Connecter avec l'extension » : le parcours existant (l'animation en trois temps, « Ouvrir Vinted ») sur la rangée ajoutée.
+    if (quoi === 'extension') setTimeout(() => setAConnecter({ cle, site: 'vinted', id: null, nom: c.nom, statut: 'attente', etat: null, ajoute: true, aConfirmer: true, lien: null, at: Date.now() }), 320);
+  };
   const ORDRE_STATUT = { connecte: 0, attente: 1, averifier: 2 };
   const visibles = toutes
     .filter((r) => segComptes === 'tous' || r.statut === segComptes || (segComptes === 'attente' && fetes.has(r.cle)))
@@ -753,6 +794,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         {/* (12 déc., une-verite) La légende des étiquettes, sous « Pourquoi ? », comme dans l'ancienne liste d'« À distance ». */}
         {vinted.length ? <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(vinted)}</Pourquoi> : null}
       </Groupe>}
+      <GroupeVusParMails liste={mails.liste} lignes={mails.lignes} onOuvrir={setCompteMail}/>
       {achatOutil.length ? <Groupe titre={tr('kseul.groupe', { outil: outils.map(nomOutil).join(' · ') })} attrs={{ 'data-v4-comptes': 'achat-outil' }}>
         {achatOutil.map(ligneCompteV4)}
         {pourquoiKopsSeul(achatOutil)}
@@ -868,6 +910,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         pied={<Bouton variante="plein" onClick={() => { const a = aAnnuler; setAAnnuler(null); annuler(a.id); }} attrs={{ 'data-adist-annuler': '' }}>{tr('adist.annulerGeste')}</Bouton>}>
         {aAnnuler ? <Groupe><Rangee titre={phraseEtat(aAnnuler, ordis, maintenant).texte} lignes={2}/></Groupe> : null}
       </Feuille>
+      <FeuilleCompteMail compte={compteMail} comptesVinted={Array.isArray(comptesVinted) ? comptesVinted : []} emails={mails.emails} onFermer={() => setCompteMail(null)} onChoix={choixMail}/>
       <FeuilleAjout ouverte={ajoutOuvert} onFermer={() => setAjoutOuvert(false)} onAjouter={ajouterCompteIci}/>
       <FeuilleConnecter compte={aConnecter} propositions={propositionsCompte(aConnecter, toutes)} horsOffre={aConnecter ? horsOffreDe(aConnecter) : false}
         onFermer={() => setAConnecter(null)} onRetirer={retirerCompteIci} onConfirmer={confirmerCompteIci}/>

@@ -3558,3 +3558,27 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 (Déplacée de CLAUDE.md §9 le 14 déc., intégration)
 - **13 déc. · Ventes et Achats comme Kops (ligne-transport)** : sous chaque vente SON transporteur (logo + nom, JAMAIS le point relais — sa décision), sous chaque achat en route le transporteur et SON point d'arrivée (suivi de SA transaction) ; statuts sur une ligne ; ext. 5.645 : le point de « Détails » (nouvelle adresse de Vinted) lu, l'adresse APPRISE de sa page. `2026-12-13-ligne-transport.md`. Geste : installer l'extension.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **13 déc. · Bordereau sans N° ⇒ « N° ? » + le titre (tampon-n-inconnu)** : SA décision remplace le 5 déc. (« l'état, jamais le titre ») ; `texteDuCartouche`, `audit-tampon-sans-num`. Geste : aucun.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · E-mails et notifications des bilans (fix-mails-bilan-masse)** : part des bilans prise sur le plafond Brevo du JOUR, tenu en base (`vrm_emails_jour`), dimanche Leboncoin seul + langue, colis à retirer relus comme le widget, clients partis/cycle bornés · `historique-securite-base-serveur.md` · geste : aucun.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · Extension sobre (ext. 5.646.0) + intégration des lots du 13 déc. (`claude/integration-14dec`)** : panneau sobre, aucun garde-fou touché ; indicateurs d'Aujourd'hui sans « ≥ » (manque nommé, bénéfice semaine ⇒ Ma semaine). `2026-12-14-extension-sobre.md`. Geste : installer l'extension.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · Filigrane « 0/4 » réparé, « Mes articles », île « Reconnu » (filigrane-dossiers-14dec)** : `creerArticleEnAttente` relit par `chargerPublie` (plus de fiche perdue avant 500 ms), dossiers marqués relus une fois ; « + » → Mes articles (photo, prix, sites, état) · `2026-12-14-filigrane-dossiers.md` · geste : aucun.
+- **14 déc. · Stock : vendue ET expédiée (prouvée par identité) ⇒ sortie seule (N° 213)** : la vente ne se bloque plus elle-même, « Colis fait » ne masque plus le dépôt, relais/en route lus ; « Annuler » ; `audit-sortie-seule`. `historique-interface-stock.md`. Geste : aucun.
+
+(Raccourcies dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Automatismes de l'extension réparés, ext. 5.647.0 (ext-automatismes-14dec)** : sept lots fusionnés en une version — favoris (cloche relue par l'agent `agentcloche`, famine, refus passagers, « à vérifier » relus), republication (prix, coffre, planifiées), offres (gardes au geste, relectures), baisses coupées, cadence, coupures, captures en CAS · `docs/passation/2026-12-14-ext-automatismes-*.md` · geste : installer 5.647.0.
+- **14 déc. · Comptes vus seulement dans ses mails (comptes-par-mails-14dec)** : `api/_lib/compte-mail-vu.js` (dans `email-inbound`, 12 fonctions), Mes comptes « à connecter » (extension, Kops, VTools, plus tard, pas à moi), une suggestion en bas d'Aujourd'hui au téléphone si la liste des comptes est LUE · `src/comptesParMails.js`, banc et audit `comptes-par-mails` · geste : aucun.
+
+(Raccourcie dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Factures simples** : « Envoyée le … à … » seulement depuis la trace du serveur d'envoi (`traceEnvoi`), pilules À envoyer · Envoyées · Toutes ; facture PDF/aperçu CARRÉE noir sur blanc, une police, toutes les mentions ; e-mail court par défaut + SON objet/texte ({prénom} {numéro} {montant}, refus d'une variable inconnue) dans Ma facture. `docs/passation/2026-12-14-factures.md`. Geste : aucun.
+
+(Raccourcies dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Achats remboursés** : remboursé prouvé (`achatRembourse`) ⇒ Annulés, une seule place ; colis Irlande sans code : carte « n° + pièce d'identité » ; MR « en cours de retour » = retour prouvé. `docs/passation/2026-12-14-achats-rembourses.md`. Geste : aucun.
+- **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (argent-recu-encaissement)** : barres, bénéfice du mois, case « Ventes finalisées » et bilan e-mail au jour du VERSEMENT (`versees`, `joursAuVersement`), plus au jour de la vente ; sans date ⇒ à dater. `docs/passation/2026-12-14-argent-recu.md`. Geste : ouvrir Ventes une fois.

@@ -72,8 +72,9 @@ function Batons({ p, serie, eur }) {
           // Le bénéfice DANS la barre du CA, depuis la base : sa part du CA (0 s'il est négatif — le chiffre le dit, la barre ne ment pas),
           // rien du tout s'il n'est pas su (la barre n'a que le CA).
           const hb = v != null && v > 0 && b.b != null ? Math.max(0, Math.min(100, Math.round((Math.max(0, Number(b.b)) / v) * 100))) : null;
+          // (14 déc., intégration) un bâton porte SA période (`de`), jamais son rang (audit-stockage-sur) ; une case en attente, sa place.
           return (
-            <div key={k} className={cl} data-v4-ind-col={k} data-v4-ind-etat-col={!b ? 'lecture' : v == null ? 'passu' : v === 0 ? 'zero' : 'lu'} data-v4-ind-neg={neg ? '1' : undefined}>
+            <div key={b && b.de != null ? 'de-' + b.de : 'attente-' + k} className={cl} data-v4-ind-col={k} data-v4-ind-etat-col={!b ? 'lecture' : v == null ? 'passu' : v === 0 ? 'zero' : 'lu'} data-v4-ind-neg={neg ? '1' : undefined}>
               <span className="n-v4-ind-col-zone">
                 {b && v != null && v > 0 ? <i className={b.partiel ? 'is-partiel' : undefined} style={{ height: h + '%' }}>{hb != null ? <b className={b.bp ? 'is-partiel' : undefined} style={{ height: hb + '%' }}/> : null}</i> : b && v == null ? <em aria-hidden="true">—</em> : null}
                 {/* (14 déc.) Un bénéfice NÉGATIF ne ressemble plus à « pas su » : un trait d'encre de 2 px SOUS la ligne de base. */}
