@@ -147,8 +147,10 @@ jobs:
           # (12 déc., leboncoin-suite) + lbc-interface (part 1, ~170 s, `--prouve` rouge sous chaque règle réaffaiblie), lbc-demarrage et lbc-identite-privee (part 3, ~35 s) : capteur et relais dans les deux ordres, identité privée par session ; chacun rougit sous mutation (passation 2026-12-12-leboncoin-suite).
           # (12 déc., accessibilite) + accessibilite-contrat : les fenêtres au clavier (nom, focus piégé, Échap, focus rendu), le résultat dit DANS une feuille,
           # les gestes principaux au clavier seul (G/H/I, part 3) et le mouvement réduit (J, part 1).
+          # (13 déc., stats-journee) + journee-indicateurs (part 1, ~4 min) : jour · semaine · mois (CA, ventes, panier, bénéfice, délai,
+          # marge, top marque ; au mois CA et ventes par jour, écoulement), « — » si pas su, rien ne bouge (390 et 1512, clair et sombre).
           - part: 1
-            lot: accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface
+            lot: journee-indicateurs accessibilite-contrat@BANC_SEUL=J studio-photo cloture-portes facture-numero budget-vitesse@ECRANS=journee,ventes,annonces,achats budget-vitesse@ECRANS=garage,messages,compta,emails accessibilite@BANC_LARGEUR=390 defilement-navigation imprimer-compte-exact annonces-actions barre-achats journee-coherence retraits-suivi ecran-pret-une-fois declare-urssaf dac7-comptes urssaf export-donnees aujourdhui-portes-27nov statut-fiscal vestiaire-messages-comptes pannes-balayage@MODES=p500,p503 lbc-interface
           - part: 2
           # (12 déc., panneau-simple) + panneau-simple et panneau-reglages-conserves (part 3) : le panneau de l'extension (5 onglets, un plein,
           # aucun gris sans raison, connexion une surface) et les réglages des automatisations repris (docs/passation/2026-12-12-panneau-simple.md).

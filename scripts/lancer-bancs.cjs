@@ -107,6 +107,7 @@ const DUREES_CI = {
 Object.assign(DUREES_CI, {
   'annulation-email': 120,   // (13 déc., annulation-email) 390 sombre × 3 variantes
   'sans-filigrane': 300,   // (13 déc., sans-filigrane) 4 combinaisons × 2 parcours
+  'journee-indicateurs': 240,   // (13 déc., stats-journee) 4 vues, la lecture tenue
   'lbc-boite': 120,   // (13 déc., lbc-boite) 4 combinaisons + boîte illisible + « Tous »
   'tuto-boite': 300,   // (13 déc., tuto-boite) 4 combinaisons + sans voix, iCloud, mouvement réduit
   'liens-ecrans': 240,   // (13 déc., fix-liens-13dec) 4 combinaisons × 13 liens + Quoi de neuf (~3 min ici)

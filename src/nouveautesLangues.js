@@ -42,6 +42,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vendita annullata: aggiornata dall’e-mail', 'Niente acquisizione da Vinted: l’articolo torna in stock.'],
     de: ['Stornierter Verkauf: aktuell ab der E-Mail', 'Kein Vinted-Abgleich nötig: der Artikel ist wieder im Bestand.'],
   },
+  'journee-indicateurs': {
+    en: ['Your numbers: day, week, month', 'Revenue, average basket, time to sell, top brand.'],
+    es: ['Tus cifras: día, semana, mes', 'Ventas, ticket medio, plazo de venta, marca top.'],
+    it: ['I tuoi numeri: giorno, settimana, mese', 'Fatturato, scontrino medio, tempo di vendita, marca top.'],
+    de: ['Deine Zahlen: Tag, Woche, Monat', 'Umsatz, Ø Warenkorb, Verkaufsdauer, Top-Marke.'],
+  },
   'lbc-boite-entiere': {
     en: ['Leboncoin: all your conversations', 'Even the ones never opened, with unread shown.'],
     es: ['Leboncoin: todas tus conversaciones', 'Incluso las nunca abiertas, con los no leídos.'],
