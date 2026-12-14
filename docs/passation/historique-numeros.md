@@ -1566,3 +1566,52 @@ nouvelle règle (leurs anciens contrôles disaient l'inverse) : `audit-parite-si
 `audit-republie-telephone` (+ « passé 24 h ⇒ N°61 neuf »), `audit-numerotation-lecteurs`, `audit-identite` (borne 7000).
 `_numerotation-vm.cjs` : `x.maintenant` (par défaut une heure après la plus récente mise en ligne servie) et `x.ctx`.
 **Non mesuré** : le rendu sur sa vraie base (aucun écran ne change : le N° apparaît là où il apparaissait déjà).
+
+### 14 déc. (suite, même PR #2088) — Tampon « <titre> · N° ? », ventes vues par e-mail, Leboncoin sur la lecture complète
+Julien, 14 déc. : « c'est marqué en attente Vinted sur les bordereaux pour lesquels l'extension n'a pas encore attribué
+de numéro […] je veux que ce soit le titre de l'annonce Vinted qui soit marqué avec un numéro, point d'interrogation
+après […] attente Vinted ça veut rien dire » — et : « je veux également qu'un numéro soit attribué, peu importe si
+l'article a été vendu alors qu'on n'avait pas attribué de numéro ». Et Leboncoin : il a 8 annonces, VRM en comptait 188.
+
+**1. Le tampon sans N° sûr** (`src/impression/tampons.js` `etiquetteSansNum` / `titreCourt`, `sansNumTampon(site, titre)`
+d'App.jsx, les quatre chemins d'impression — A4, thermique, placement, l'aide de l'Équipe) : « <titre de CETTE vente> ·
+N° ? » sur TOUS les sites, plus « Attente Vinted » ni « Sans N° ». Le titre est celui de la vente / du bordereau imprimé
+lui-même (une aide pour trouver l'article, jamais une identité ni un rapprochement, §5) ; coupé à un mot à 30 caractères
+avec « … » pour que « N° ? » tienne toujours dans le cadre ; pas de titre ⇒ « N° ? ». Aperçu avant impression : la note
+montre ce que le tampon écrit, la vignette dit « N° ? » ; Ventes : la puce « N° ? » à côté du titre. Le « Pourquoi ? »
+réécrit en 5 langues (`tampons.apx.sansNumPourquoi`, `attenteVintedNote`, `sansNumNote`, nouvelles clés `titreNumQ`,
+`numQ`). La règle du 5 déc. (« jamais le titre SEUL ») reste vraie : le titre ne paraît jamais sans « N° ? » ni sans N°.
+
+**2. Ventes vues par e-mail** : la passe des ventes (Comptabilite, `<vente-email-numero>`) prend aussi `ventesListe`
+(liste Vinted + ventes vues par e-mail pas encore relues). Clé = le n° de transaction lu dans l'e-mail (la ligne Vinted
+qui la remplace porte le même : le N° la suit). Sans n° (`_sansTx`) ⇒ rien. Sans photo (l'identité 2 impossible : son
+article a peut-être déjà son N°) ou avec un N° de marque lu ⇒ elle attend la lecture de Vinted. Toute vente non annulée
+d'après la coupure reçoit un N° (`venteNumerotable`, inchangé), jamais un trou, jamais « B… ».
+
+**3. Leboncoin — MESURÉ (lecture seule, comptes seulement).** `lbc_listings` (Julien) : 194 annonces, 192 « active » ;
+126 sans compte (vues en naviguant), 49 d'autres vendeurs, 19 de son compte ; dernière lecture complète de « Mes
+annonces » : 23 nov., 9 identifiants (`lectures[compte].ids`) ; 10 de ses annonces marquées `plusVueAt` (dont 3 vendues
+prouvées). **Les « 188 » = les 192 « active » moins les 4 qui portent une référence** : un compte BRUT du statut capté,
+jamais revu depuis septembre — pas ce que la règle de l'écran (`etatEnLigneLbc`) montrait (9 « à confirmer »). Mais
+#2088 numérotait les « à confirmer » et les « à relier » sans regarder la lecture : la réplique (mêmes comptes, aucun
+identifiant réel) jugée par les modules de #2088 donne **11 N° neufs** (8 vues sans référence + 3 vendues) ; après :
+**0 N° neuf, 11 « à relier »** qui attendent SON toucher. Les 8 vues sans référence = ses 8 annonces.
+LA RÈGLE (`vueDansLectureLbc`, src/enLigneLbc.js, la même idée que `<enligne-regle>`) : présence dans la dernière lecture
+COMPLÈTE de SON compte, en trois états — true (dans ses `ids`, ou revue par une capture après) · false (absente d'une
+lecture qui porte ses `ids`) · null (pas su : aucun compte, jamais lue en entier, lecture sans `ids`). Absente ⇒ plus en
+ligne (hors totaux, jamais supprimée, plus proposée « à relier » dans la liaison ni dans la fiche « en attente », aucun N°
+neuf) ; « à confirmer » ⇒ un N° neuf seulement si `vue === true` ; une pause posée par VRM (hors de la liste publique)
+garde son droit au N°. `annoncesLeboncoin` porte `vue` (`vueDe`). L'extension pose déjà `plusVueAt` et `lectures.ids`
+(5.335) : rien à changer chez elle, aucune version neuve.
+**« À relier » : la numérotation immédiate de #2088 est RETIRÉE** — un vendeur qui a aussi Vinted attend sa liaison
+(jamais un 2ᵉ N° pour un article qui a déjà son carton) ; sans Vinted, ou « elle n'est que sur ce site » ⇒ son N°.
+**eBay (mesuré)** : une ligne `ebay_listings`, 3 annonces, relue le 14 déc. (la ligne est REMPLACÉE à chaque lecture : aucun
+cumul périmé) ; 2 portent un SKU VRM- ; la 3ᵉ, « à relier », n'est plus numérotée seule.
+
+**Preuves.** `audit-numeros-partout` 50 verts — Z6 sert la VRAIE forme (carte `items` { id, status, seenAt, account,
+plusVueAt }, `lectures` à clé préfixée, `lbc_ventes`), inventée aux proportions mesurées ; Z7 les ventes e-mail ; **24
+rouges sur `origin/main`** (git archive) ; **22 mutations sur 22** (dont `lectureIgnoree`, `absenteNumerotee`,
+`aRelierNumerote`, `vueNonPortee`, `liaisonAbsente`, `venteEmail*`). `audit-tampon-sans-num` 14 verts, **7 rouges sur
+`origin/main`**, 10/10 mutations ; `audit-parite-sites` remis à la règle « à relier attend » (97 verts ; sa mutation
+`limite` a une ancre périmée déjà sur `main`) ; banc `apercu-bordereaux` (C, D) à 390 px : vignette « N° ? », note et
+tampon IMPRIMÉ « Salomon XT-6 noire gomme… · N° ? », capture regardée.
