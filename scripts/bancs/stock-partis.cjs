@@ -165,6 +165,13 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
       dit(JSON.stringify((main.vinted_sale_overrides || OV)['9001']) === JSON.stringify({ numero: '41' }), 'la vente garde son numéro (41)' + T);
       // Le Stock 2D, dans la vue qui S'OUVRE (aucun clic de vue) : « Sortis car partis » est là.
       await pg.goto(`http://localhost:${PORT}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+      // (14 déc.) Au téléphone (9 déc., Stock visuel v4) « Sortis car partis » vit derrière « ⋯ » → « Tout le stock ».
+      if (vp.width < 600) {
+        await pg.waitForSelector('[data-sm-v4]', { timeout: 30000 }).catch(() => {});
+        await pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'garage' }, cancelable: true })); } catch (_) {} });
+        await pg.waitForSelector('[data-v4st-vers-liste]', { timeout: 15000 }).catch(() => {});
+        await pg.locator('[data-v4st-vers-liste]').first().click().catch(() => {});
+      }
       const vu = await pg.waitForSelector('[data-stock-sortis-meubles]', { timeout: 30000 }).then(() => true).catch(() => false);
       const vue = await pg.$eval('[data-sr-vue]', (e) => e.getAttribute('data-sr-vue')).catch(() => '?');
       const liste = vu ? await pg.$$eval('[data-stock-sorti-meuble]', (els) => els.map((e) => e.getAttribute('data-stock-sorti-meuble')).sort().join(',')) : '';
