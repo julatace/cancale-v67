@@ -59,7 +59,7 @@
 //    message libère le mois (demain) ; un envoi « incertain » ne se refait pas.
 // ⚠️ La réponse du cron ne porte AUCUN montant ni adresse : des états seulement.
 import crypto from 'node:crypto';
-import { calculerBilan, minuitParis, dateParis } from './bilan-semaine.js';
+import { calculerBilan, minuitParis, dateParis, aucuneSourceDeVente } from './bilan-semaine.js';
 import { beneficeDesJours } from './benefice-regle.js';
 import { gabaritMail as gabaritEmail } from './mail-gabarit.js';
 import { tm, tmN, langueMail, eurosFr, eurosMail, dateMail, moisMail } from './mail-textes.js';
@@ -73,7 +73,7 @@ import { incoherenceVentes, raisonRetenue } from './bilan-coherence.js';
 import { notificationUrssaf, MAIN_URSSAF } from './rappel-urssaf.js';
 import { retirerPublie } from './retrait-colis.js';
 // Les clés de `main` que le résumé lit (projetées, jamais `select=data`, §4.4).
-export const MAIN_RESUME = [...MAIN_URSSAF, 'vrm_colis_retirer'];
+export const MAIN_RESUME = [...MAIN_URSSAF, 'vrm_colis_retirer', 'vrm_colis_collected', 'vinted_pickup_done'];   // (7 déc.) + ce qui relit la photo
 // (13 nov., lot 53) La règle du temps gagné (page d'accueil) : un module pur, la MÊME.
 import { GESTES as GESTES_TEMPS } from '../../src/accueil/tempsGagne.js';
 
@@ -129,11 +129,44 @@ export function partBilan({ env = process.env, dejaEnvoyes = 0 } = {}) {
   return Math.max(0, Math.min(PART_MAX_BILAN, plafond - Math.max(0, Number(dejaEnvoyes) || 0)));
 }
 
+// (14 déc., fix-mails-bilan-masse, défaut 66) LE PLAFOND DU JOUR, TENU EN BASE. La part était recalculée à
+// CHAQUE appel de la route : chaque relance GitHub (`?relance=1`, sept par matin) repartait à 150, et un lundi
+// « Ta semaine » envoyait ~1 200 e-mails sur le compte Brevo à 300 par jour (celui des codes d'inscription).
+// Une ligne neutre `vrm_emails_jour` (comparer-et-échanger, `modifier` = api/_lib/neutre-cas.js) : `jour` (Paris),
+// `autres` (e-mails de l'essai, du cycle, des inscrits déjà partis ce jour), `bilan` (parts déjà PRISES ce jour).
+// Un passage PREND sa part avant d'envoyer et REND ce qu'il n'a pas utilisé ; coupé avant de rendre, la part
+// reste prise (moins d'e-mails, jamais plus). Ligne illisible ⇒ « pas su » ⇒ 0 (réessai au passage suivant).
+export const ID_EMAILS_JOUR = 'vrm_emails_jour';
+export async function prendrePartBilan({ modifier, maintenant = Date.now(), autres = 0, env = process.env } = {}) {
+  const jour = dateParis(maintenant);
+  const plus = Math.max(0, Number(autres) || 0);
+  let r = null;
+  try {
+    r = await modifier(ID_EMAILS_JOUR, (d) => {
+      const x = d && d.jour === jour ? d : { jour, autres: 0, bilan: 0 };
+      const autresJour = Math.max(0, Number(x.autres) || 0) + plus;
+      const deja = Math.max(0, Number(x.bilan) || 0);
+      const part = Math.max(0, Math.min(PART_MAX_BILAN - deja, partBilan({ env, dejaEnvoyes: autresJour + deja })));
+      return { data: { jour, autres: autresJour, bilan: deja + part }, valeur: part };
+    });
+  } catch (_) { r = null; }
+  return r && Number.isInteger(r.valeur) && r.valeur > 0 ? { jour, part: r.valeur } : { jour, part: 0 };
+}
+export async function rendrePartBilan({ modifier, jour, n } = {}) {
+  const k = Math.max(0, Math.floor(Number(n) || 0));
+  if (!k || !jour) return true;
+  try {
+    const r = await modifier(ID_EMAILS_JOUR, (d) => (d && d.jour === jour ? { data: { ...d, bilan: Math.max(0, (Number(d.bilan) || 0) - k) }, valeur: true } : { valeur: false }));
+    return !!(r && r.valeur);
+  } catch (_) { return false; }
+}
+
 // ── LE BÉNÉFICE BRUT DU MOIS (la publication de Ventes, la règle de l'app) ──
 // Trois états : 'su' (tous les prix d'achat connus) · 'partiel' (« au moins »,
 // le manque nommé) · 'pas-su' (« — », la raison). Jamais un 0 inventé.
 export function beneficeDuMois(pub, mois) {
-  if (!pub || typeof pub !== 'object' || !pub.jours || typeof pub.jours !== 'object') return { etat: 'pas-su', raison: 'pas encore calculé : ouvre l’écran Ventes une fois' };
+  // (7 déc., fix-mails-bilan-masse) + `code` : sans lui, l'e-mail dans une autre langue disait « — » sans le geste (§2.7).
+  if (!pub || typeof pub !== 'object' || !pub.jours || typeof pub.jours !== 'object') return { etat: 'pas-su', raison: 'pas encore calculé : ouvre l’écran Ventes une fois', code: 'raisonJamais' };
   const [y, m] = mois.ym.split('-').map(Number);
   // Les clés publiées sont des jours de PARIS (AAAA-MM-JJ, src/ventesJours.js). (30 nov., lot benefices-jours) Les bornes
   // sont des dates de CALENDRIER construites dans le fuseau du processus : `jourClef` (composants locaux) rend le 1er de
@@ -155,18 +188,30 @@ export function beneficeDuMois(pub, mois) {
 // `null` si illisible) ; `pub` = `vrm_benefice_jours` (ou null).
 // (22 nov.) LES COLIS NON RETIRÉS, la publication de l'app relue par la règle du widget : { etat: 'su', n, aVerifier, at }
 // · { etat: 'pas-su' } (jamais publiée, illisible). `main` undefined = pas su.
-export function colisDuResume(main, maintenant = Date.now()) {
+// (7 déc., fix-mails-bilan-masse) `relecture` : { sorti, leve } — la relecture de la photo par les lignes du serveur, la
+// MÊME que le widget (api/widget.js `relectureRetraits`) : un colis retiré ou reparti depuis la photo sort du compte.
+// Un colis de la photo que rien n'a pu relire (`nonRelus`), ou une photo d'avant-hier non relue (plus de 24 h) ⇒ « au
+// moins » (partiel), jamais présenté comme sûr (§5).
+export const RETRAIT_FRAIS_MS = 24 * 3600 * 1000;
+export function colisDuResume(main, maintenant = Date.now(), relecture = null) {
   if (!main || typeof main !== 'object') return { etat: 'pas-su' };
-  const r = retirerPublie(main.vrm_colis_retirer, maintenant, dateParis(maintenant));
+  const sorti = relecture && typeof relecture.sorti === 'function' ? relecture.sorti : null;
+  const leve = relecture && typeof relecture.leve === 'function' ? relecture.leve : null;
+  const r = retirerPublie(main.vrm_colis_retirer, maintenant, dateParis(maintenant), sorti, leve);
   if (!r) return { etat: 'pas-su' };
-  return { etat: 'su', n: r.n, aVerifier: r.aVerifier + (r.enVerification || 0), at: Number.isFinite(r.at) ? r.at : null };
+  const at = Number.isFinite(r.at) ? r.at : null;
+  const partiel = sorti ? r.nonRelus > 0 : !(at != null && maintenant - at < RETRAIT_FRAIS_MS);
+  return { etat: partiel ? 'partiel' : 'su', n: r.n, aVerifier: r.aVerifier + (r.enVerification || 0), at };
 }
 // (22 nov.) LE MONTANT À DÉCLARER À L'URSSAF : la notification du 1er (`notificationUrssaf`), la MÊME règle et le
 // même montant. null ⇒ la ligne n'existe pas (pas micro-entrepreneur, rien à déclarer ce mois-ci) ;
 // { etat: 'declare' } (période notée « déclarée ») · { etat: 'pas-su', code } · { etat: 'su'|'partiel', eur, label, dueIso }.
+// (7 déc., fix-mails-bilan-masse) La règle est demandée AU 1ER DU MOIS (le jour du bilan) : `rappelUrssaf` ne répond que
+// du 1er au 3 (ou 7 jours avant l'échéance) — un bilan parti en rattrapage le 4, 5, 6 ou 7 perdait la ligne sans un mot,
+// alors que la période échue n'était notée « déclarée » nulle part. Le registre et le montant restent ceux d'aujourd'hui.
 export function urssafDuResume(main, maintenant = Date.now()) {
   if (main === undefined) return { etat: 'pas-su', code: 'reglages' };
-  const n = notificationUrssaf({ today: dateParis(maintenant), main: main === null ? null : main });
+  const n = notificationUrssaf({ today: dateParis(maintenant).slice(0, 8) + '01', main: main === null ? null : main });
   if (!n.envoyer) {
     if (/déjà notée/.test(String(n.raison || ''))) return { etat: 'declare' };
     if (/illisibles/.test(String(n.raison || ''))) return { etat: 'pas-su', code: 'reglages' };
@@ -175,7 +220,7 @@ export function urssafDuResume(main, maintenant = Date.now()) {
   if (n.montant == null || !Number.isFinite(Number(n.montant))) return { etat: 'pas-su', code: 'montant', label: n.label || '', dueIso: n.dueIso || '' };
   return { etat: n.partiel ? 'partiel' : 'su', eur: Number(n.montant), label: n.label || '', dueIso: n.dueIso || '' };
 }
-export function calculerBilanMois({ d, pub, mois, main = null, maintenant = Date.now() }) {
+export function calculerBilanMois({ d, pub, mois, main = null, maintenant = Date.now(), relecture = null }) {
   const b = calculerBilan({ ...d, debut: mois.debut, fin: mois.fin, seuilCapture: mois.fin, maintenant });
   const benefice = beneficeDuMois(pub, mois);
   // La plus belle vente : la plus haute du mois (par la règle VENDU), et son
@@ -193,8 +238,11 @@ export function calculerBilanMois({ d, pub, mois, main = null, maintenant = Date
     meilleure = { eur: best.eur, plateforme: best.plateforme, titre };
   }
   return { mois: mois.ym, libelle: mois.libelle, vendu: b.vendu, recu: b.recu, benefice, meilleure, temps: tempsGagneMesure(b.vendu),
-    colis: colisDuResume(main, maintenant), urssaf: urssafDuResume(main, maintenant) };
+    colis: colisDuResume(main, maintenant, relecture), urssaf: urssafDuResume(main, maintenant) };
 }
+// Un compte Vinted lu PENDANT le mois écoulé mais pas après sa fin (`comptesPasRelus`, la lecture de `calculerBilan`).
+export const lectureAvantLaFin = (b, mois) => !!(b && b.vendu && Array.isArray(b.vendu.comptesPasRelus)
+  && b.vendu.comptesPasRelus.some((c) => c && Number.isFinite(c.cap) && c.cap >= mois.debut && c.cap < mois.fin));
 export const bilanMoisAEnvoyer = (b) => !!b && (b.vendu.etat !== 'pas-su' || b.recu.etat !== 'pas-su');
 
 // ── LE TEXTE ────────────────────────────────────────────────────────────────
@@ -237,8 +285,8 @@ export function texteBilanMois(b, { lien = '', parDefaut = false, langue = 'fr' 
   ];
   // (22 nov.) Les colis non retirés (la publication de l'app) et le montant à déclarer à l'URSSAF (la notification du 1er).
   const co = b.colis;
-  if (co) chiffres.push([T('bilan.colis'), co.etat === 'su' ? String(co.n) : '—',
-    co.etat !== 'su' ? T('bilan.colisPasSu') : [Number.isFinite(co.at) ? T('bilan.colisReleve', { jour: dateMail(co.at, L) }) : '', co.aVerifier > 0 ? tmN(L, 'bilan.colisAVerifier', co.aVerifier) : ''].filter(Boolean).join(' · ')]);
+  if (co) chiffres.push([T('bilan.colis'), co.etat === 'su' ? String(co.n) : co.etat === 'partiel' && co.n > 0 ? T('bilan.auMoins', { x: String(co.n) }) : '—',
+    co.etat === 'pas-su' ? T('bilan.colisPasSu') : [Number.isFinite(co.at) ? T('bilan.colisReleve', { jour: dateMail(co.at, L) }) : '', co.aVerifier > 0 ? tmN(L, 'bilan.colisAVerifier', co.aVerifier) : ''].filter(Boolean).join(' · ')]);
   const ur = b.urssaf;
   if (ur) {
     const echeance = ur.dueIso && /^\d{4}-\d{2}-\d{2}$/.test(ur.dueIso) ? dateMail(Date.parse(ur.dueIso + 'T12:00:00Z'), L) : '';
@@ -252,7 +300,8 @@ export function texteBilanMois(b, { lien = '', parDefaut = false, langue = 'fr' 
   const manque = [...new Set([...(v.etat === 'partiel' ? v.manque : []), ...(r.etat === 'partiel' ? r.manque : [])])];
   const suite = [];
   if (manque.length) suite.push(fr ? T('bilan.manque', { liste: liste(manque) }) : T('bilan.manqueGenerique'));
-  if (be.etat === 'partiel') suite.push(T('bilan.partielNote'));
+  // (7 déc.) « Sur les prix d'achat notés » seulement quand des prix MANQUENT (un bénéfice « calculé le 30 » n'en manque aucun).
+  if (be.etat === 'partiel' && Number.isInteger(be.n) && Number.isInteger(be.nCout) && be.nCout < be.n) suite.push(T('bilan.partielNote'));
   suite.push(T('bilan.regles'));
   // Le mois : « d’octobre 2026 » en français ; ailleurs, le nom du mois dans la langue.
   const dm = fr ? deMois(b.libelle) : (moisMail(b.mois, L) || String(b.libelle || ''));
@@ -304,7 +353,11 @@ export const lienBilan = (owner, service) => { const t = jetonBilan(owner, servi
 //   config                      → `configurationRelances()` (le canal existant)
 //   lireMain()                  → (22 nov.) `main` projeté sur MAIN_RESUME · null · undefined (pas su ⇒ « — »)
 // (7 déc.) `colis()` : { n } colis à envoyer (la règle de Colis) ou null ; `retenir`/`lever` : la note du garde-fou.
-export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, lireDonnees, lirePub, lireMain = async () => undefined, colis = async () => null, adresse, envoyer, compteur, config, service, retenir = async () => false, lever = async () => false }) {
+// (7 déc., fix-mails-bilan-masse) `acces()` : l'abonnement du vendeur (`accesVendeur`) — false ⇒ rien (« qui ne paie plus
+// ne reçoit plus rien », 4 oct., la règle de `sendPushToAll`) ; null (pas su) ne coupe pas (la même porte que `sendPushToAll`).
+// `reserver(ym, entree)` : la réservation du mois par comparer-et-échanger (true · false déjà pris · null pas su) ; absente
+// (un banc d'avant) ⇒ l'écriture simple d'avant.
+export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireChoix, lireEnvois, ecrireEnvois, reserver = null, lireDonnees, lirePub, lireMain = async () => undefined, relireRetraits = async () => null, colis = async () => null, adresse, envoyer, compteur, config, service, acces = async () => true, retenir = async () => false, lever = async () => false }) {
   const mois = moisPasse(maintenant);
   if (mois.jour > JOUR_MAX) {
     // (7 déc.) Après le 7, seul un bilan RETENU par le garde-fou repart (dès qu'il est cohérent), jusqu'à la fin du mois.
@@ -313,6 +366,8 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
     const x = e0 && e0.mois && e0.mois[mois.ym];
     if (!(x && x.issue === 'retenu')) return null;                 // hors de la fenêtre : on ne lit RIEN d'autre
   }
+  let ac; try { ac = await acces(); } catch (_) { ac = null; }
+  if (ac === false) return 'abonnement';
   const choix = await lireChoix();
   if (choix === undefined) return 'réglage illisible — rien';
   // (22 nov.) Jamais choisi ⇒ le défaut : allumé SEULEMENT si l'envoi est configuré. Éteint ⇒ aucune vente n'est lue.
@@ -329,11 +384,16 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
   if (deja && ['envoye', 'incertain', 'en-cours'].includes(deja.issue)) return 'déjà envoyé';
   if (!compteur || compteur.reste <= 0) return 'plafond du jour — demain';
   const d = await lireDonnees();
-  if (d && Array.isArray(d.comptes) && !d.comptes.length && !Array.isArray(d.lbc) && !Array.isArray(d.ebay)) return 'aucun compte lié';
+  if (aucuneSourceDeVente(d)) return 'aucun compte lié';
   const pub = await lirePub();
   let main; try { main = await lireMain(); } catch (_) { main = undefined; }
-  const b = calculerBilanMois({ d, pub: pub === undefined ? null : pub, mois, main, maintenant });
+  let relecture = null; try { relecture = main ? await relireRetraits(main) : null; } catch (_) { relecture = null; }
+  const b = calculerBilanMois({ d, pub: pub === undefined ? null : pub, mois, main, maintenant, relecture });
   if (!bilanMoisAEnvoyer(b)) return 'données illisibles — réessai demain';
+  // (7 déc., fix-mails-bilan-masse) Une lecture d'AVANT LA FIN DU MOIS (le 30 à 23 h) rendait tout « au moins » le 1er à
+  // 6 h, et le mail partait ainsi pour le mois. Pendant la fenêtre, on attend qu'elle soit relue ; le partiel ne part
+  // qu'au dernier jour (`JOUR_MAX`). Seulement un compte lu PENDANT le mois écoulé (un compte délaissé ne retarde rien).
+  if (mois.jour < JOUR_MAX && lectureAvantLaFin(b, mois)) return 'lecture d’avant la fin du mois — réessai demain';
   // (7 déc.) LE GARDE-FOU : ventes « — » à côté de colis à envoyer ou d'e-mails de vente du mois ⇒ rien ne part, le mois
   // n'est PAS réservé (il repart au passage suivant), l'écart est noté pour le contrôle de nuit.
   let co = null; try { co = await colis(); } catch (_) { co = null; }
@@ -353,7 +413,11 @@ export async function bilanMoisVendeur({ owner, maintenant = Date.now(), lireCho
   if (compteur.reste <= 0) return 'plafond du jour — demain';
   compteur.reste -= 1;
   const base = { ...((envois && envois.mois) || {}) };
-  if (!(await ecrireEnvois({ mois: { ...base, [mois.ym]: { at: new Date(maintenant).toISOString(), issue: 'en-cours' } } }))) { compteur.reste += 1; return 'réservation non confirmée — rien'; }
+  const enCours = { at: new Date(maintenant).toISOString(), issue: 'en-cours' };
+  // (7 déc., fix-mails-bilan-masse) RÉSERVÉ par comparer-et-échanger : deux passages qui se chevauchent (bail « pas su »,
+  // relance) lisaient tous deux le mémo vide et envoyaient tous deux.
+  const res = reserver ? await reserver(mois.ym, enCours) : await ecrireEnvois({ mois: { ...base, [mois.ym]: enCours } });
+  if (res !== true) { compteur.reste += 1; return res === false ? 'déjà envoyé' : 'réservation non confirmée — rien'; }
   let r;
   try {
     r = await envoyer({ a: adr.email, sujet: t.sujet, texte: t.texte, html: t.html,
