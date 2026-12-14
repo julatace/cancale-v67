@@ -3551,3 +3551,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 (Déplacée de CLAUDE.md §9 le 14 déc.)
 - **13 déc. · Leboncoin : boîte entière, catégories par chemin (ext. 5.643.0, lbc-boite-categories-13dec)** : toute la liste de la messagerie dans Messages (plus seulement les fils ouverts), plus jamais en `lbcraw` ; chemin Vinted → catégorie Leboncoin mesurée, rubrique tenue au dépôt. `2026-12-13-lbc-boite-categories.md`. Geste : installer l'extension.
+
+## Déplacé de CLAUDE.md §9 le 14 déc. (tel quel)
+- **13 déc. · « L'acheteur a annulé » lu dans l'e-mail (annulation-email-13dec)** : SA décision fait l'exception à « Commande mise à jour sans action » : annulation CONSTATÉE, reliée par la conversation du lien (jamais le titre) ⇒ `vente_annulee_email_{tx}` ; l'app la voit revenue (stock, hors à expédier et CA) sauf liste relue après. `2026-12-13-annulation-email.md`. Geste : aucun.

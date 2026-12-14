@@ -4580,3 +4580,6 @@ Ventes (src/Squelette.jsx) revient à sa forme sans réserve (titre de section �
 ≤ l'espacement normal entre deux groupes du même écran (28 px), L3 un incident « ventes » fait toujours parler la ligne (44 px,
 la date). Sur origin/main : 4 rouges (56 px contre 28, à 390 sombre et clair) ; MUTATION=1 (la réserve remise dans la page) : rouge.
 onglets-v3 (ventes) et rien-ne-bouge (ventes) rejoués.
+
+## Déplacé de CLAUDE.md §9 le 14 déc. (tel quel)
+- **13 déc. · Pop-up en île, aux couleurs du thème (ile-retour-13dec)** : SA décision (« c'est des pop-up comme ça. Parfait ») : la capsule fine d'avant le 12 déc. revient pour TOUTES les notifications (une file, `src/natif/ile.js`), fond = carte du thème, texte = son encre ; remplace la carte d'iPhone du 12 déc. `2026-12-13-ile-retour.md`. Geste : aucun.

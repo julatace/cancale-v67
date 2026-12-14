@@ -63,3 +63,36 @@ export function frisePhrases(ev) {
   }
   return out;
 }
+
+// ═══ (14 déc., ext. 5.647.0, `obsrecettes`) LA RECETTE DE VRM COMPARÉE À CE QUE VINTED A ACCEPTÉ ═══════════════════════
+// L'extension compare (background.js `comparerRecettes`) la FORME des requêtes que la page Vinted envoie quand Julien publie
+// ou écrit à un favori LUI-MÊME, à la recette de VRM ; la ligne d'observation porte le verdict (`conformite`). Ici : une
+// phrase par geste, rien de recalculé. `null`/absent ⇒ rien à dire (une extension plus ancienne ne compare pas).
+//   etat : 'conforme' · 'differente' · 'refusee' (Vinted a refusé son geste : rien à copier) · 'autre-chemin' · 'pas-observe'
+const GESTES = ['publication', 'favori'];
+export function champsDifferents(etapes) {
+  const out = [];
+  for (const e of Array.isArray(etapes) ? etapes : []) {
+    if (!e || e.etat !== 'differente') continue;
+    for (const k of e.manquants || []) out.push(tr('obs.rc.manque', { champ: k, etape: tr('obs.rc.etape.' + e.etape) }));
+    for (const k of e.enTrop || []) out.push(tr('obs.rc.enTrop', { champ: k, etape: tr('obs.rc.etape.' + e.etape) }));
+    for (const t of e.types || []) out.push(tr('obs.rc.type', { champ: t.champ, vinted: t.vinted, vrm: t.vrm }));
+    const a = e.annonce;
+    if (a && !a.pasVu) { for (const k of a.manquants || []) out.push(tr('obs.rc.manque', { champ: k, etape: tr('obs.rc.etape.' + e.etape) })); for (const k of a.enTrop || []) out.push(tr('obs.rc.enTrop', { champ: k, etape: tr('obs.rc.etape.' + e.etape) })); }
+  }
+  return out;
+}
+export function phrasesConformite(conf) {
+  if (!conf || typeof conf !== 'object' || !Array.isArray(conf.gestes)) return [];
+  const out = [];
+  for (const g of conf.gestes) {
+    if (!g || !GESTES.includes(g.geste)) continue;
+    const etat = ['conforme', 'differente', 'refusee', 'autre-chemin', 'pas-observe'].includes(g.etat) ? g.etat : 'pas-observe';
+    const vues = (g.etapes || []).filter((e) => e && (e.etat === 'conforme' || e.etat === 'differente')).map((e) => tr('obs.rc.etape.' + e.etape));
+    const pasVu = (g.etapes || []).some((e) => e && e.annonce && e.annonce.pasVu);
+    out.push({ geste: g.geste, etat, titre: tr('obs.rc.geste.' + g.geste) + ' · ' + tr('obs.rc.etat.' + etat),
+      detail: etat === 'differente' ? champsDifferents(g.etapes) : [],
+      sous: [vues.length ? tr('obs.rc.vues', { l: vues.join(', ') }) : '', pasVu ? tr('obs.rc.annoncePasVue') : ''].filter(Boolean).join(' · ') });
+  }
+  return out;
+}
