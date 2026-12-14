@@ -222,7 +222,9 @@ async function controles() {
       lignes: [{ designation: 'Paire 42', quantite: 1, unite: 7490, total: 7490 }], paiement: 'Facture acquittée — payée le 10/11/2026 via Vinted.', regime: 'franchise', taux: null, totaux: { ht: 7490, tva: null, ttc: 7490 }, ...o });
     const txt = (h) => h.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
     const fa = RG.emailFacture({}, f());
-    dit(/Total payé/.test(txt(fa.html)) && /Payée le 10\/11\/2026/.test(txt(fa.html)) && !/à payer/i.test(txt(fa.html)), 'M31 facture : « Total payé », « Payée le … », jamais « à payer »', txt(fa.html).slice(0, 300));
+    // (14 déc., lot factures-simples — « le mail des factures est vraiment dégueulasse ») L'e-mail court : le n° et le
+    // montant sont DANS le texte (plus d'encadré « Total payé ») ; jamais « à payer » (la facture est déjà payée).
+    dit(/Voici votre facture FA-2026-0007 de 74,90/.test(txt(fa.html).replace(/\u00a0| /g, ' ')) && !/à payer/i.test(txt(fa.html)), 'M31 facture : le n° et le montant dans le texte, jamais « à payer »', txt(fa.html).slice(0, 300));
     const av = RG.emailFacture({}, f({ type: 'avoir', numero: 'AV-2026-0002', origine: 'FA-2026-0007', paiement: '', totaux: { ht: -7490, tva: null, ttc: -7490 } }));
     dit(/l’avoir AV-2026-0002, qui annule la facture FA-2026-0007/.test(av.texte) && !/la facture AV-/.test(av.texte), 'M30 avoir : son propre texte (annule la facture d’origine)', av.texte.slice(0, 200));
     dit(/Montant remboursé/.test(txt(av.html)) && !/-74/.test(txt(av.html)), 'M30 avoir : « Montant remboursé », en positif', txt(av.html).slice(0, 300));
@@ -244,7 +246,7 @@ const MUTATIONS = [
   ['M28 abonnement ignoré', 'api/_lib/factures-auto.js', '  if (ouvert !== true && ouvert !== false) return { fait: false, raison: \'pas-su\' };\n  if (ouvert === false) {', '  if (false) {'],
   ['M29 relier Vinted', 'api/_lib/mail-textes.js', "'relier.compte': \"Ton compte de vente : installe l’extension, ouvre le site où tu vends.\",", "'relier.compte': \"Ton compte Vinted : installe l’extension, ouvre Vinted.\","],
   ['M30 avoir comme facture', 'src/facturePro/regle.js', "  const baseFr = avoir ? MESSAGE_DEFAUT_AVOIR_L.fr : MESSAGE_DEFAUT;", '  const baseFr = MESSAGE_DEFAUT;'],
-  ['M31 total à payer', 'src/facturePro/regle.js', "    : [[en('Total payé'), montant],", '    : [[total[0], montant],'],
+  ['M31 total à payer', 'src/facturePro/regle.js', "export const MESSAGE_DEFAUT = 'Bonjour {prenom},\\nVoici votre facture {numero} de {montant}, en pièce jointe.", "export const MESSAGE_DEFAUT = 'Bonjour {prenom},\\nTotal à payer : {montant}."],
   ['M26 volet fermé', 'src/ecrans/Connexion.jsx', '<details className="vrm-cx-aide-confirmation" open>', '<details className="vrm-cx-aide-confirmation">'],
 ];
 

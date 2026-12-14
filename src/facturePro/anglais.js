@@ -104,7 +104,8 @@ export const paiementAnglais = (c) => (!c || !c.anglais ? '' : c.type === 'avoir
 // ── L'E-MAIL ────────────────────────────────────────────────────────────────
 // Le message par défaut, anglais puis français (le vendeur qui a écrit SON
 // message le garde tel quel : on ne le traduit pas).
-export const MESSAGE_DEFAUT_EN = 'Hello {acheteur},\n\nPlease find attached invoice {numero} for your purchase "{article}".\n\nThank you for your trust,\n{boutique}';
+// (14 déc. — Julien : « le mail des factures […] est vraiment dégueulasse ») Court : le bonjour, UNE phrase, la signature.
+export const MESSAGE_DEFAUT_EN = 'Hello {prenom},\nHere is your invoice {numero} for {montant}, attached.\n\nThank you,\n{boutique}';
 // (11 nov., lot DJ1) L'ancien pied « This invoice is sent to you by VRM on behalf of … » est RETIRÉ
 // (Julien : « je veux pas de ce message ») : l'e-mail ne porte que le texte du vendeur.
 
