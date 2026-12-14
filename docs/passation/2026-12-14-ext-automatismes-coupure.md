@@ -19,3 +19,16 @@ puis coupée » est corrigé par un autre lot.
   lot fini.
 - **Preuve** : `scripts/audit-aussi-file-coupee.cjs` (vrai background.js) — 12 verts ; sur origin/main 5 rouges
   (`--src`) ; `--prouve` : 4 mutations, 4 rouges.
+
+## 2. Mode ordinateur allumé : le 3ᵉ échec de lecture rechargeait l'onglet où VRM travaillait (moyenne)
+
+- **Avant** : `serveurTick`, au 3ᵉ échec de lecture de la boîte, faisait `chrome.tabs.reload(etat.onglet)` sans regarder
+  le travail en cours (seul le sas des favoris était gardé). L'onglet de travail est épinglé et souvent adopté : souvent le
+  même. L'étape du formulaire cassait (« à vérifier »).
+- **Après** : `serveurTravailIci(onglet)` dit si une action de la file tourne (`_fileCourante`, entrée « cours »), si
+  l'écran d'action est vivant (`actionVivante`), si un dépôt ou une republication est « cours », si l'onglet de travail est
+  occupé sur CET onglet ; une lecture ratée = « pas su » = pas de rechargement. Tant que c'est occupé, `echecs` reste à 3
+  et rien n'est rechargé ; libre ⇒ rechargé comme avant. `serveurOnglet` ne prend l'onglet de travail que s'il n'y a pas
+  d'autre onglet épinglé.
+- **Preuve** : `scripts/audit-veille-recharge-travail.cjs` — 8 verts ; sur origin/main 7 rouges (`AUDIT_BG`) ;
+  `--prouve` : 4 mutations, 4 rouges.

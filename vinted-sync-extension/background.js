@@ -39049,10 +39049,29 @@ function phraseTour(t) {
     : `VRM n'a pas pu savoir si un autre compte de cet ordinateur agit (le serveur ne répond pas) — rien n'est parti, la suite dans ${min} min`;
 }
 // ── L'onglet épinglé ──
+// 14 déc. (audit des automatismes) — VRM TRAVAILLE-T-IL DANS CET ONGLET ? '' : libre ; sinon la raison (ou 'pas-su' : une
+// lecture ratée ne vaut jamais « libre »). La veille ne recharge jamais un onglet où une action de la file, l'écran d'action,
+// un dépôt, une republication ou l'onglet de travail occupé travaille.
+async function serveurTravailIci(onglet, maintenant = Date.now()) {
+  if (_fileCourante) return 'file';
+  const f = await lireFileBrute();
+  if (f === null) return 'pas-su';
+  if (f.entrees.some((e) => e && e.etat === 'cours')) return 'file';
+  const a = await lireActionEnCours();
+  if (a && actionVivante(a, maintenant)) return 'action';
+  const d = await depotEtat(); if (d && d.etat === 'cours') return 'depot';
+  const at = await atelierEtat(); if (at && at.etat === 'cours') return 'atelier';
+  let m; try { m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; } catch (_) { return 'pas-su'; }
+  if (m && m.tabId === onglet && Number(m.occupe) > 0 && maintenant - Number(m.occupe) < TRAVAIL_OCCUPE_MS) return 'travail';
+  return '';
+}
 async function serveurOnglet() {
   let tabs = []; try { tabs = await chrome.tabs.query({ url: ['https://*.vinted.fr/*', 'https://vinted.fr/*'] }); } catch (_) { tabs = []; }
   const etat = (await serveurLire(SRV_ETAT)) || {};
-  let t = (tabs || []).find((x) => x && x.id === etat.onglet) || (tabs || []).find((x) => x && x.pinned) || (tabs || [])[0] || null;
+  // 14 déc. : l'onglet de travail (épinglé lui aussi) n'est pris pour la veille que s'il n'y a pas d'autre onglet épinglé.
+  let travail = null; try { const m = (await chrome.storage.local.get(ONGLET_TRAVAIL))[ONGLET_TRAVAIL]; travail = m && m.tabId != null ? m.tabId : null; } catch (_) { travail = null; }
+  const epingles = (tabs || []).filter((x) => x && x.pinned);
+  let t = (tabs || []).find((x) => x && x.id === etat.onglet) || epingles.find((x) => x.id !== travail) || epingles[0] || (tabs || [])[0] || null;
   if (!t) {
     try { t = await chrome.tabs.create({ url: 'https://www.vinted.fr/inbox', pinned: true, active: false }); noterDiag('serveur_onglet_rouvert'); } catch (_) { return { ok: false, code: 'onglet' }; }
   } else {
@@ -39169,8 +39188,12 @@ async function serveurTickUn(source) {
   if (!r || !r.ok || !r.json || !Array.isArray(r.json.conversations)) {
     const st = Number(r && r.status) || 0;
     const echecs = (Number(etat.echecs) || 0) + 1;
-    await serveurNoterEtat({ code: st === 429 || st === 403 ? 'pause' : 'lecture', echecs: echecs >= 3 ? 0 : echecs });
-    if (echecs >= 3) { try { if (etat.onglet) await chrome.tabs.reload(etat.onglet); noterDiag('serveur_onglet_recharge'); } catch (_) {} }
+    // 14 déc. (audit des automatismes) : au 3ᵉ échec, l'onglet retenu n'est rechargé que si RIEN de VRM n'y travaille (file,
+    //    écran d'action, dépôt, republication, onglet de travail occupé) — sinon `echecs` reste à 3 et le rechargement attend.
+    const occupe = echecs >= 3 && etat.onglet ? await serveurTravailIci(etat.onglet).catch(() => 'pas-su') : '';
+    await serveurNoterEtat({ code: st === 429 || st === 403 ? 'pause' : 'lecture', echecs: echecs >= 3 ? (occupe ? 3 : 0) : echecs });
+    if (echecs >= 3 && occupe) noterDiag('serveur_recharge_retenue_' + occupe);
+    else if (echecs >= 3) { try { if (etat.onglet) await chrome.tabs.reload(etat.onglet); noterDiag('serveur_onglet_recharge'); } catch (_) {} }
     await publierPresence(moi, true).catch(() => {});
     return { lu: false, status: st };
   }
