@@ -479,6 +479,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **14 déc. · Factures simples : « Envoyée le … » lu de la trace d'envoi, pilules À envoyer · Envoyées · Toutes** · `historique-divers.md` · geste : aucun.
 - **14 déc. · Extension 5.648.0 = 5.647 (automatismes) + 5.646 (panneau sobre)** · `2026-12-14-ext-automatismes-*.md`, `2026-12-14-extension-sobre.md` · geste : installer 5.648.0.
 - **14 déc. · Automatismes de l'extension réparés (favoris, republication, offres, baisses, cadence, coupures, captures)** · `2026-12-14-ext-automatismes-*.md`, `historique-divers.md` · geste : aucun.
 - **14 déc. · Comptes vus seulement dans ses mails : « à connecter » dans Mes comptes** · `historique-divers.md`, `src/comptesParMails.js` · geste : aucun.

@@ -4621,3 +4621,6 @@ au point relais sort, « Annuler » le rend et le garde, « 5 paires sorties seu
 **Incertain.** Sans lecture de la base, la cause exacte pour le N° 213 n'est pas mesurée (1, 2 ou 3) ; la sortie ne joue
 qu'à l'ouverture d'un écran qui monte `Comptabilite` (Aujourd'hui, Ventes, Colis) avec toutes les lectures de comptes
 réussies (`listings.incomplet` ⇒ rien, voulu).
+
+## Déplacé de CLAUDE.md §9 le 14 déc. 2026 (tel quel)
+- **13 déc. · Pop-up en île, aux couleurs du thème (ile-retour-13dec)** : SA décision (« c'est des pop-up comme ça. Parfait ») : la capsule fine d'avant le 12 déc. revient pour TOUTES les notifications (une file, `src/natif/ile.js`), fond = carte du thème, texte = son encre ; remplace la carte d'iPhone du 12 déc. `2026-12-13-ile-retour.md`. Geste : aucun.
