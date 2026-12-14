@@ -85,7 +85,9 @@ function Batons({ p, serie, eur }) {
 function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
   const val = (cle, x) => (x === undefined ? undefined : x == null ? null : eur(x.valeur));
   // Jamais « ≥ » devant un chiffre (décision de Julien du 10 déc.) : le chiffre, et le manque NOMMÉ dessous (« en partie lu »).
-  const sous = (cle, x) => (x && (x.auMoins || x.sur) ? tr('v4ns.partielCourt') + (x.sur ? ' · ' + x.sur.k + '/' + x.sur.n : '') : ' ');
+  // (« en partie lu · 9/39 » était coupé à 390 px : la couverture k/n passe dans le titre de la case, lue au survol et par VoiceOver.)
+  const sous = (cle, x) => (x && (x.auMoins || x.sur) ? tr('v4ns.partielCourt') : '\u00a0');
+  const titreCase = (cle, x) => (x && x.sur ? tr('v4.ind.' + cle) + ' · ' + tr('v4ns.partielCourt') + ' · ' + x.sur.k + '/' + x.sur.n : undefined);
   const cles = CLES.filter((cle) => !(cote && cle === 'ca'));
   return (
     <section className="n-v4-ind-bloc" data-v4-ind-periode={p} aria-label={tr(TITRE_IND[p])}>
@@ -99,7 +101,7 @@ function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
             <Tag key={cle} type={Tag === 'button' ? 'button' : undefined} className={'n-v4-ind-c' + (cle === 'ca' ? ' is-grand' : '')}
               // (14 déc., fix-chiffres n° 17) Le bénéfice de la SEMAINE ouvre Ma semaine (la même semaine, la même règle), jamais le mois d'Argent.
               onClick={Tag === 'button' ? () => onNav(p === 'semaine' ? 'semaine' : 'compta') : undefined}
-              data-v4-partiel={x && (x.auMoins || x.sur) ? '1' : undefined}
+              data-v4-partiel={x && (x.auMoins || x.sur) ? '1' : undefined} title={titreCase(cle, x)}
               data-v4-ind-cle={cle} data-v4-ind-v={x && x.valeur != null ? String(x.valeur) : ''} data-v4-ind-etat={etatDe(x)}>
               <span className="n-v4-ind-l">{tr('v4.ind.' + cle)}</span>
               <span className="n-v4-ind-v">{v === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : v == null ? '—' : v}</span>
