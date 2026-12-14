@@ -10,11 +10,12 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { PREFIXE_ACTIONS, SELECT_ACTIONS, jaugeDuCompte, texteJauge } from './jaugeActions.js';
-import { lireTout } from './App.jsx';
+import { lireTout, aLaDemandeDiscret } from './App.jsx';
 import { relireSiVisible } from './rythmeLectures.js';
 import './styles-jauge-journal.css';
 // (12 nov., ext. 5.370) « 112/200 aujourd’hui » et l'alerte « Vinted demande une vérification ».
-import { AlerteVerification } from './Discretion.jsx';
+// (14 déc., budget-ventes) src/Discretion.jsx (et son style) : chargé quand Vinted demande une vérification, plus avec la jauge.
+const AlerteVerification = aLaDemandeDiscret(() => import('./Discretion.jsx').then((m) => ({ default: m.AlerteVerification })));
 
 // (13 nov., intégration 5.372) Plusieurs cartes de Ma journée lisent la même jauge (Discrétion,
 // « Tout va bien ? », la jauge) : une lecture EN COURS ou de moins de 3 s est partagée (budget-vitesse :

@@ -548,7 +548,8 @@ import { prixAPoser, opsPrixRecu, texteRepris } from "../prixAchatRecu.js";
 // ⟦→ ecrans/Compta.jsx #7⟧
 import { livreDesRecettes, registreDesAchats, csvRegistre, pdfRegistre, nomFichierRegistre, achatAnnule } from "../registres.js";
 import { achatsHorsRelier, publierHorsRelier, achatHorsRelier } from "../achatsHorsRelier.js";
-import { opsRelierGlisse, texteApresLiaison } from "../relierGlisser.js";
+// (14 déc., budget-ventes) src/relierGlisser.js et src/relierFiltres.js : chargés quand une liaison commence (`chargerRelier`),
+// plus au démarrage de Ventes.
 // (14 déc., budget-ventes) src/operations/atelier.js : chargé par ses deux effets (Ma journée, Achats), plus au démarrage de Ventes.
 // ⟦← App.jsx #90⟧
 import { repartirGrosLot, numerosDuLot, verifierNumerosTapes, planGrosLot, morceauxGrosLot, centimesTapes as centimesLotTapes, PREFIXE_PHOTO_LOT } from "../grosLot.js";
@@ -623,10 +624,10 @@ import MarqueSite from "../plateformes/Marque.jsx";
 import { etapesTrajet } from "../retraitTrajet.js";   // (20 nov.) la barre du trajet d'un colis à retirer, étapes LUES seulement
 // (14 déc., budget-ventes) src/statsTransporteurs.js : chargé par les deux publications ci-dessous (effets), plus au démarrage —
 // `chargerStatsTransporteurs`. Rien ne se calcule avant qu'il soit là (la publication d'avant reste).
-import ArgentARevenir from '../natif/ecrans/ArgentARevenir.jsx';
+// (14 déc., budget-ventes) ArgentARevenir.jsx : plus importé ici (rien ne le rendait ; Compta.jsx garde sa tuile).
 import AnnulesRetours from '../natif/ecrans/AnnulesRetours.jsx';   // (8 déc., Achats v3)
 import { annulesEtRetours } from '../annulesRetours.js';
-import PointsRelais, { usePubAchats } from '../natif/ecrans/PointsRelais.jsx';
+// (14 déc., budget-ventes) PointsRelais.jsx (et stats.css) : chargé quand Achats → « Points relais » s'ouvre — `PointsRelaisOuvert`.
 import { transporteurAchat } from '../transporteurAchat.js';   // (1er déc., achats-suivi-complet) le transporteur de CHAQUE achat
 import { suiviRetourAchat, achatRembourse, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
 import { colisDuPoint } from "../retraitsVue.js";   // (20 nov.) rétention : comptés + « à vérifier » qui ont encore un code ou un QR
@@ -782,7 +783,7 @@ const PreparerFiche = aLaDemande(() => import('../depot/PreparerFiche.jsx'));   
 import { poserOutilsAchat } from '../publier/outilsAchat.js';
 import { heritageAvant, liensAvecFiches, champsLien, ficheAvecSaisie } from '../publier/avantPublier.js';
 // (1er déc., lot relier-filtres) Les statuts de « Relier achats et ventes », TRADUITS des règles existantes (jamais réécrites).
-import { statutAchatRelier, statutVenteRelier, statutAnnonceVinted, statutArticleRelier } from '../relierFiltres.js';
+// (14 déc., budget-ventes) src/relierFiltres.js : voir `chargerRelier`.
 import { poserPrixMiniLigne, cleMarqueVendeur } from '../App.jsx';
 import { pagesEnPng } from '../App.jsx';   // (9 déc., lot thermique-imprimante) images vers l'app de l'imprimante
 import { lireAchatsImportes, ecrireAchatsImportes } from '../App.jsx';   // (3 déc., lot import-achats-csv)
@@ -811,7 +812,13 @@ const AchatsOutils = aLaDemande(() => import('../AchatsOutils.jsx'));
 // (11 nov.) « Tes meilleures sources » dans Achats (src/MeilleuresSources.jsx, la même carte qu'Argent).
 const MeilleuresSources = aLaDemande(() => import('../MeilleuresSources.jsx'));
 // (16 nov., lot relier-glisser) « Relier en glissant » : achats d'un côté, annonces / ventes sans achat de l'autre.
-const RelierGlisser = aLaDemande(() => import('../RelierGlisser.jsx'), true);
+// (14 déc., budget-ventes) Les règles de la liaison (`opsRelierGlisse`, `texteApresLiaison`, les statuts des filtres) arrivent
+// avec la feuille ou au geste « Relier » (toujours après un `await`), plus au démarrage de Ventes. La feuille ne se monte
+// qu'une fois elles là (ses cibles les lisent) ; si elles ne viennent pas, la feuille tombe sur le filet de son morceau.
+let _relier = null;
+const chargerRelier = () => (_relier ? Promise.resolve(_relier)
+  : Promise.all([import('../relierGlisser.js'), import('../relierFiltres.js')]).then(([g, f]) => (_relier = { ...g, ...f })));
+const RelierGlisser = aLaDemande(() => chargerRelier().then(() => import('../RelierGlisser.jsx')), true);
 // (19 nov., lot completer-infos) L'atelier « Compléter » : UNE porte pour ce qui manque à un article (src/completer/).
 const Completer = aLaDemande(() => import('../completer/Completer.jsx'), true);
 // ⟦← App.jsx #40⟧
@@ -6846,11 +6853,15 @@ function placeAlertesHaut() {
   const h = Number(lireAlertesHaut()[String(largeurAlertes())]) || 0;
   return h > 0 ? <section className="sj-alertes" aria-hidden="true" data-sj-alertes-place={h} style={{ height: h }}/> : null;
 }
+// (14 déc., budget-ventes) Le corps de « Points relais » (sa publication lue, ses statistiques, stats.css) arrive à l'ouverture de la
+// section, plus au démarrage de Ventes : `usePubAchats` ne fait que LIRE l'appareil, il ne sert qu'à la section ouverte.
+const PointsRelaisOuvert = aLaDemandeDiscret(() => import('../natif/ecrans/PointsRelais.jsx').then((m) => ({
+  default: function PointsRelaisCorps({ owner }) { const L = m.usePubAchats(owner); return <m.default lignes={L} enTete={false}/>; },
+})));
 // (1er déc., lot achats-suivi-complet) Achats → « Points relais » : repliée par défaut (un geste l'ouvre, gardé sur cet appareil),
 // la publication des achats lue ici (src/natif/ecrans/PointsRelais.jsx) — la même que Statistiques → Transporteurs.
 function PointsRelaisAchats({ v3 = false } = {}) {
   const [ouvert, setOuvert] = useState(() => { try { return localStorage.getItem('vrm_pr_ouvert') === '1'; } catch (_) { return false; } });
-  const L = usePubAchats(AUTH.user?.id || null);
   const basculer = () => setOuvert((v) => { const n = !v; try { localStorage.setItem('vrm_pr_ouvert', n ? '1' : '0'); } catch (_) {} return n; });
   // (8 déc., onglets v3) « Points relais › » de la liste du bas d'Achats (téléphone) : la section s'ouvre et se met en vue.
   React.useEffect(() => {
@@ -6863,7 +6874,7 @@ function PointsRelaisAchats({ v3 = false } = {}) {
       <button type="button" className="vrm-achats-pr-bouton" aria-expanded={ouvert} onClick={basculer} data-achats-pr-bouton="">
         <Icon name="pin" size={18}/><span>{tr('pr.titre')}</span><Icon name="chevron" size={16} style={{ transform: ouvert ? 'rotate(90deg)' : 'none' }}/>
       </button>
-      {ouvert ? <PointsRelais lignes={L} enTete={false}/> : null}
+      {ouvert ? <PointsRelaisOuvert owner={AUTH.user?.id || null}/> : null}
     </div>
   );
 }
@@ -8437,6 +8448,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [pickerFor, setPickerFor] = useState(null);
   // (16 nov., lot relier-glisser) Le mode « Relier en glissant » (src/RelierGlisser.jsx).
   const [glisserOuvert, setGlisserOuvert] = useState(false);   // false · { achat?, cible? } (le choix posé à l'ouverture)
+  // (14 déc., budget-ventes) null · 'ok' (règles de la liaison chargées) · 'ko' (pas venues : la feuille montre son filet).
+  const [reglesRelier, setReglesRelier] = useState(() => (_relier ? 'ok' : null));
+  useEffect(() => { if (!glisserOuvert || reglesRelier === 'ok') return undefined; let vivant = true;
+    chargerRelier().then(() => { if (vivant) setReglesRelier('ok'); }, () => { if (vivant) setReglesRelier('ko'); });
+    return () => { vivant = false; }; }, [glisserOuvert]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Recherche dans le sélecteur d'achat : avec ~700 achats, si la suggestion
   // n'est pas la bonne il n'y avait que le défilement.
   const [pickerQ, setPickerQ] = useState('');
@@ -18571,8 +18587,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // en bas, au-dessus de la barre, jamais sur la liste — dit le RÉSULTAT (« Achat relié · Bénéfice +22,57 € », la règle de
   // la ligne de vente : `beneficeLigneVente`) et offre « Reçu » (le reçu de CET achat, par son n° : `ouvrirRecuRelie`).
   // `cible` : { genre: 'annonce'|'vente', id, tx, idf, item?, o?, num } ; `w` : l'écriture de « Relier ».
-  const confirmerLiaison = (a, cible, w, autres = []) => {
+  const confirmerLiaison = async (a, cible, w, autres = []) => {
     if (!a || !cible || !w) return false;
+    let R; try { R = await chargerRelier(); } catch (_) { return false; }   // (14 déc., budget-ventes) pas venues : l'écriture simple
+    const { opsRelierGlisse, texteApresLiaison } = R;
     const fiches = load('vinted_annonce_numeros', {}) || {}, ventes = load('vinted_sale_overrides', {}) || {};
     const it = cible.item || null;
     const ficheNeuve = cible.genre === 'annonce' && it && !fiches[String(cible.id)] ? { title: it.title || '', photo: it.photo || null, photoK: photoKey(it.photo) || null, price: it.price ?? null, size: it.size ?? null, accountId: it._acc?.vinted_user_id } : null;
@@ -18618,7 +18636,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const w = await ecritureRelierAchat(a); if (!w) return;
     // (16 nov.) Un geste annulable qui dit le bénéfice et offre le reçu (`confirmerLiaison`) ; « Déplacer ici » dans le même geste.
     const o = cible._saleTx ? (sales.items || []).find((x) => String(x.transaction_id) === String(cible._saleTx)) || null : null;
-    const ok = confirmerLiaison(a, cible._saleTx ? { genre: 'vente', tx: String(cible._saleTx), o } : { genre: 'annonce', id: String(cible.id), item: cible }, w, autres);
+    const ok = await confirmerLiaison(a, cible._saleTx ? { genre: 'vente', tx: String(cible._saleTx), o } : { genre: 'annonce', id: String(cible.id), item: cible }, w, autres);
     if (!ok) { for (const x of autres) { if (x.ou === 'vente') setSaleOverride(x.cle, x.patch); else { lienVoulu('vinted_annonce_numeros', x.cle); } if (x.ou !== 'vente') setNumeros((prev) => { const u = { ...prev, [x.cle]: { ...(prev[x.cle] || {}), ...x.patch } }; save('vinted_annonce_numeros', u); return u; }); }
       if (cible._saleTx) setSaleOverride(cible._saleTx, w); else updatePair(cible, w); }
     // (21 nov., lot relier-code) En SÉRIE : la vente (ou l'annonce) suivante tout de suite ; le geste reste annulable (sa pilule).
@@ -18701,7 +18719,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (6 nov., vague 2 · point 4) « Relier » depuis la file « Sans achat relié » : SON tap, sur CETTE annonce.
   const relierAchatAnnonce = async (it, a) => {
     const w = await ecritureRelierAchat(a); if (!w) return;
-    if (!confirmerLiaison(a, { genre: 'annonce', id: String(it.id), item: it }, w)) updatePair(it, w);
+    if (!(await confirmerLiaison(a, { genre: 'annonce', id: String(it.id), item: it }, w))) updatePair(it, w);
     return true;
   };
   // (15 nov., liaison) La même écriture, sans l'accompagnement à chaque paire : « Valider les N très probables ».
@@ -18797,7 +18815,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const relierAchatVente = async (l, a, opts = {}) => {
     const w = await ecritureRelierAchat(a); if (!w) return;
     const o = l.o;
-    if (opts.silencieux || !confirmerLiaison(a, { genre: 'vente', tx: String(o.transaction_id), idf: l.idf || null, o }, w)) {
+    if (opts.silencieux || !(await confirmerLiaison(a, { genre: 'vente', tx: String(o.transaction_id), idf: l.idf || null, o }, w))) {
       if (l.idf) updatePair({ id: l.idf, title: o.title, photo: orderPhoto(o), price: o.price && o.price.amount, _acc: o._acc }, w);
       else setSaleOverride(String(o.transaction_id), w);
     }
@@ -19042,7 +19060,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [glisserOuvert, liensAchats, faitsSitesTic, reliesSitesIci, eaGlisserTic, numeros, saleOv]);
   const ciblesGlisser = useMemo(() => {
-    if (!glisserOuvert) return [];
+    if (!glisserOuvert || !_relier) return [];
+    const { statutAnnonceVinted, statutVenteRelier, statutArticleRelier } = _relier;
     const jour = (t) => { const d = typeof t === 'number' ? t : Date.parse(t || ''); return Number.isFinite(d) ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : ''; };
     const prixTxt = (v) => { const n = Number(v && typeof v === 'object' ? v.amount : v); return Number.isFinite(n) && n > 0 ? `${n.toFixed(2).replace('.', ',')}\u00a0€` : ''; };
     // (1er déc., lot relier-filtres) Le COMPTE (identifiant + nom) et le STATUT de chaque ligne, par les règles de l'app ;
@@ -19102,7 +19121,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       } }
     return out;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [glisserOuvert, fileAchat, fileVendus, fileVendusTous, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA]);
+  }, [glisserOuvert, reglesRelier, fileAchat, fileVendus, fileVendusTous, fileAchatHorsLigne, articlesSitesGlisser, reliesSitesIci, numeros, saleOv, eaGlisserTic, regleEA]);
   const relierGlisse = async (a, cible) => {
     if (!a || !cible) return false;
     if (cible.article) return relierGlisseSite(a, cible);
@@ -33397,8 +33416,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             </div>
           </div>))}</div>
       </Natif.Feuille> : null}
-      {glisserOuvert ? <RelierGlisser key={'rg:' + (glisserOuvert.achat || '') + ':' + (glisserOuvert.n || 0)} C={C} achats={fillBuyAchats.loading && !fillBuyAchats.items ? undefined : (fillBuyAchats.items || (accounts.length ? undefined : []))} liens={liensGlisser}
-          recuDe={(a)=>chezMoiDe(a).chez} statutAchatDe={(a)=>statutAchatRelier(chezMoiDe(a))}
+      {glisserOuvert && reglesRelier ? <RelierGlisser key={'rg:' + (glisserOuvert.achat || '') + ':' + (glisserOuvert.n || 0)} C={C} achats={fillBuyAchats.loading && !fillBuyAchats.items ? undefined : (fillBuyAchats.items || (accounts.length ? undefined : []))} liens={liensGlisser}
+          recuDe={(a)=>chezMoiDe(a).chez} statutAchatDe={(a)=>(_relier ? _relier.statutAchatRelier(chezMoiDe(a)) : 'averifier')}
           compteCleDe={(a)=>(a && a._acc && a._acc.vinted_user_id != null ? { cle: 'vinted:' + String(a._acc.vinted_user_id), libelle: accNameOf(a._acc) || '' } : null)}
           tresProbables={liaison && liaison.parAchat ? liaison.parAchat : null} cibles={ciblesGlisser} prixDe={prixPayeAchat} compteDe={(a)=>accNameOf(a && a._acc)||''}
           photoDe={(a)=>orderPhoto(a)||''} tailleDe={(a)=>{ const t=tailleDuTitre(String((a&&a.title)||'')); return t ? t.replace('.', ',') : ''; }}
