@@ -44,6 +44,10 @@ const barre = (pg) => pg.evaluate(() => {
     libelles: tabs.map((x) => { const l = x.querySelector('.n-onglet-libelle'); if (!l) return null; const r = document.createRange(); r.selectNodeContents(l);
       return { t: l.textContent, px: parseFloat(getComputedStyle(l).fontSize), entier: r.getBoundingClientRect().width <= l.getBoundingClientRect().width + 1 }; }) };
 });
+// (14 déc., intégration) Le choix de la barre est un RÉGLAGE SYNCHRONISÉ (`vrm_onglets_barre`, SYNC_KEYS) : il vit dans `main` du
+// nuage ET sur l'appareil. Posé sur l'appareil SEUL, la relecture du nuage (déclenchée par la sonde des nouveautés, `vrm:neuf`) le
+// retirait à un moment qui dépend de la vitesse de la machine — N2/N3 rouges au hasard (CLAUDE.md §6.3 : servir la vraie forme).
+const avecChoix = (b, choix) => { const x = typeof structuredClone === 'function' ? structuredClone(b) : JSON.parse(JSON.stringify(b)); x.main[0].data.vrm_onglets_barre = JSON.parse(choix); return x; };
 const toucher = async (pg, sel) => { const l = pg.locator(sel).first(); await l.scrollIntoViewIfNeeded({ timeout: 8000 }).catch(() => {}); await l.tap({ timeout: 15000 }); };
 
 async function telephone(nav, b, sombre, erreursTout) {
@@ -129,7 +133,7 @@ async function sites(nav, b, erreursTout) {
   // (13 déc., Julien : « on peut mettre Vinted dans l'onglet et il y a que les ventes, c'est débile ») un onglet de site ouvre SON
   // espace (src/ecrans/EspaceSite.jsx) : le grand titre du site, puis ses rubriques ; chacune ouvre l'écran filtré sur le site.
   const choix = JSON.stringify({ v: 1, barre: ['journee', 'leboncoin', 'vinted', 'ebay'], rev: 1, at: 1 });
-  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: false, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
+  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: false, b: avecChoix(b, choix), url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
   await pret(pg);
   const k = await barre(pg);
   dit(k && k.ordre.join(',') === 'journee,leboncoin,vinted,ebay,__plus', 'K8 390 : la barre porte les espaces Leboncoin, Vinted et eBay (+ Plus)', k && k.ordre);
@@ -171,7 +175,7 @@ const h1Vus = (pg, txt) => pg.evaluate((t) => [...document.querySelectorAll('.vr
 async function navigation(nav, b, sombre, erreursTout) {
   const t = `390 ${sombre ? 'sombre' : 'clair'}`, th = sombre ? 'sombre' : 'clair';
   { const choix = JSON.stringify({ v: 1, barre: ['journee', 'garage', 'ventes', 'achats'], rev: 1, at: 1 });
-    const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
+    const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b: avecChoix(b, choix), url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
     await pret(pg);
     await toucher(pg, '[data-n-onglet="garage"]').catch(() => {}); await attendreEcran(pg, 'garage'); await pg.waitForTimeout(1200);
     const n1 = { ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif, ...(await tete(pg)) };
@@ -188,7 +192,7 @@ async function navigation(nav, b, sombre, erreursTout) {
     dit(n2b.ecran === 'menu' && /Menu/.test(n2b.lib || ''), `N2 ${t} : Messages ouvert depuis Plus — le rond dit « Menu » et y ramène (n° 5)`, n2b);
     erreursTout.push(...erreurs); await ctx.close(); }
   { const choix = JSON.stringify({ v: 1, barre: ['journee', 'messages', 'emails', 'vestiaire'], rev: 1, at: 1 });
-    const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
+    const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b: avecChoix(b, choix), url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
     await pret(pg);
     await toucher(pg, '[data-n-onglet="messages"]').catch(() => {}); await attendreEcran(pg, 'messages'); await pg.waitForTimeout(1200);
     const m = { actif: (await barre(pg) || {}).actif, ...(await tete(pg)) };
@@ -226,7 +230,7 @@ async function navigation(nav, b, sombre, erreursTout) {
 async function ordiSites(nav, b, sombre, erreursTout) {
   const t = `1512 ${sombre ? 'sombre' : 'clair'}`;
   const choix = JSON.stringify({ v: 1, barre: ['journee', 'leboncoin', 'vestiaire', 'ventes'], rev: 1, at: 1 });
-  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
+  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre, b: avecChoix(b, choix), url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
   await pret(pg);
   const actifs = () => pg.evaluate(() => [...document.querySelectorAll('[data-n-laterale] [aria-current="page"]')].map((x) => x.getAttribute('data-n-entree')));
   for (const [site, rub, ecran] of [['leboncoin', 'ventes', 'ventes'], ['vestiaire', 'annonces', 'annonces']]) {
@@ -250,7 +254,7 @@ async function ordinateur(nav, b, sombre, erreursTout) {
     dit(r.tete && r.tete.join(',') === 'journee,annonces,ventes,achats,compta', `K9 ${t} : rien posé ⇒ la colonne dans l’ordre d’aujourd’hui`, r);
     erreursTout.push(...erreurs); await ctx.close(); }
   const choix = JSON.stringify({ v: 1, barre: ['journee', 'garage', 'paires', 'ventes'], rev: 1, at: 1 });
-  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
+  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre, b: avecChoix(b, choix), url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
   await pret(pg);
   const r = await tete(pg);
   dit(r.tete && r.tete.join(',') === 'journee,garage,annonces,ventes,achats,compta' && r.garage === 1, `K9 ${t} : SON ordre en tête de la colonne, Achats et Argent à la suite, Stock une fois`, r);
