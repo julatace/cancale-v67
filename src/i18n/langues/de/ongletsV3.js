@@ -121,7 +121,7 @@ export default {
   "av3.ar.tAnnules": "Erstattungen",
   "av3.ar.tRetours": "Zurück zum Verkäufer",
   "av3.ar.pAnnules": "Stornierte oder erstattete Käufe ohne Rücksendung. Vinted erstattet eine stornierte Bestellung.",
-  "av3.ar.pRetours": "Nicht abgeholte oder zurückgeschickte Pakete auf dem Weg zum Verkäufer. Sie werden bei Ankunft erstattet (E-Mail „… wurde erstattet“). Eine erstattete Rücksendung bleibt hier.",
+  "av3.ar.pRetours": "Nicht abgeholte oder zurückgeschickte Pakete auf dem Weg zum Verkäufer. Sie werden bei Ankunft erstattet (E-Mail „… wurde erstattet“). Erstattet ⇒ unter „Storniert“.",
   "a3.aRelier": "{n} mit einem Verkauf zu verknüpfen",
   "a3.aRetirer": "Abzuholen · {n}",
   "vpr.ligne": "{nom} · Verkäufe gelesen am {date}",

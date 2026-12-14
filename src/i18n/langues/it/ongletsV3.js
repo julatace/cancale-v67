@@ -121,7 +121,7 @@ export default {
   "av3.ar.tAnnules": "Rimborsi",
   "av3.ar.tRetours": "Di ritorno al venditore",
   "av3.ar.pAnnules": "Gli acquisti annullati o rimborsati, senza reso. Vinted rimborsa un ordine annullato.",
-  "av3.ar.pRetours": "I pacchi non ritirati o rispediti, di ritorno al venditore. Sono rimborsati al loro arrivo (e-mail «… è stato rimborsato»). Un reso rimborsato resta qui.",
+  "av3.ar.pRetours": "I pacchi non ritirati o rispediti, di ritorno al venditore. Sono rimborsati al loro arrivo (e-mail «… è stato rimborsato»). Rimborsato ⇒ passa in «Annullati».",
   "a3.aRelier": "{n} da collegare a una vendita",
   "a3.aRetirer": "Da ritirare · {n}",
   "vpr.ligne": "{nom} · vendite lette il {date}",
