@@ -1014,10 +1014,16 @@
       if (!/notif/i.test(location.pathname)) return { ok: false, code: 'identite', chemin: location.pathname };
       const max = Math.min(Math.max(Number(d && d.maxMs) || 120000, 5000), 180000), tFin = Date.now() + max;
       const derniere = () => notifsLuesPage().some((p) => p.tot != null && p.page >= p.tot);
+      // (14 déc., l'agent des favoris relit la cloche SEUL) Lecture BORNÉE : arrêt à la première page reçue qui porte une
+      //    notification déjà archivée (`connus` : tout ce qui est plus récent est au-dessus), ou à la page `maxPages`.
+      const connus = new Set(Array.isArray(d && d.connus) ? d.connus.slice(0, 200).map(String) : []);
+      const maxPages = Number(d && d.maxPages) > 0 ? Math.min(Math.floor(Number(d.maxPages)), 50) : 0;
+      const assez = () => { if (!connus.size && !maxPages) return false; const ps = notifsLuesPage(); return ps.some((p) => (connus.size && p.l.some((x) => connus.has(x.id))) || (maxPages && p.page >= maxPages)); };
       let compte = lignesNotif(), hauteur = 0, sansRien = 0, fin = 'temps';
       for (;;) {
         if (captcha()) return vuCaptcha();
         if (derniere()) { fin = 'fin'; break; }
+        if (assez()) { fin = 'connu'; break; }
         if (sansRien >= 3) { fin = 'bout'; break; }
         if (Date.now() > tFin) { fin = 'temps'; break; }
         const b = blocDefilant();
@@ -1028,7 +1034,7 @@
         const t0 = Date.now(); let neuf = false;
         while (Date.now() - t0 < 4000) {
           if (captcha()) return vuCaptcha();
-          if (derniere()) { neuf = true; break; }
+          if (derniere() || assez()) { neuf = true; break; }
           const n = lignesNotif(), h2 = document.documentElement.scrollHeight + (b ? b.scrollHeight : 0);
           if (n > compte || (hauteur && h2 > hauteur)) { neuf = true; compte = Math.max(compte, n); hauteur = h2; break; }
           hauteur = hauteur || h2;
