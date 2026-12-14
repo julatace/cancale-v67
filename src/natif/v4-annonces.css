@@ -305,6 +305,9 @@
   :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta .n-logo-site { flex: none !important; }
   /* la case du nombre : 2 chiffres (le nombre plus long l'élargit) ; pendant la lecture, les chiffres vus la dernière fois (--n-seg-ch) */
   :root:root body [data-ad-v4] [data-eg-tete-v3] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix .n-segmente-n { min-width: 2ch !important; text-align: left !important; }
+  /* le nombre d'une pilule non choisie : le gris des infos (--n-v3-gris, ≥ 4,5:1 sur la pilule), pas le gris faible (2,7:1 la nuit —
+     banc accessibilite E1 : « Brouillons 0 » est maintenant écrit) */
+  :root:root body [data-ad-v4] [data-eg-tete-v3] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix:not([aria-checked="true"]) .n-segmente-n { color: var(--n-v3-gris) !important; }
   :root:root body [data-ad-v4] [data-eg-tete-v3] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix .n-segmente-n.n-segmente-n-place { min-width: calc(var(--n-seg-ch, 2) * 1ch) !important; }
 }
 }
