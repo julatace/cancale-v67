@@ -23,6 +23,7 @@ import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
+import { SansPhoto } from '../SansPhoto.jsx';   // (14 déc., audit visuel #25) la vignette « sans photo » commune
 import { tr } from '../../i18n/index.js';
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
@@ -165,7 +166,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
       <div className="nf-defile" ref={defile} onScroll={surDefile} data-fiche-heros-photo={photos.length ? '1' : '0'} data-fd-photo-agrandir={photos.length}>
         {photos.length ? photos.map((s, i) => (
           <button key={s + i} type="button" className="nf-photo" data-n-famille="rangee" onClick={() => setGrand(i)} aria-label={photos.length > 1 ? T.photoN(i + 1, photos.length) : T.agrandir}>{rendre.photo(s)}</button>
-        )) : <span className="nf-photo nf-photo-vide"><Glyphe nom="image" taille={48}/></span>}
+        )) : <span className="nf-photo nf-photo-vide"><SansPhoto/></span>}
       </div>
       {A ? <span className="nf-plaque" data-fiche-grand-num=""><Plaque numero={A.num} doublon={A.double} grand/></span>
         : sansNumero ? <span className="nf-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}

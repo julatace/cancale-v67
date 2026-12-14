@@ -49,8 +49,8 @@ doublons, les boîtes dans les boîtes ; pas de nouvelle palette. Captures avant
 - **#27 · bandeau tardif** (`PhotosBloquees`, App.jsx) : il ne s'affiche que si sa phrase est décidée à l'arrivée sur l'écran ;
   décidé plus tard, il attend la prochaine ouverture (il poussait tout de 63 px).
 - **#25 · trois vignettes « sans photo »** : UNE (`src/natif/SansPhoto.jsx`, carré surface 2 + silhouette, carton pour qui ne
-  vend pas de sneakers) dans `VignetteV4`, `Vignette` (Rangee.jsx, sans icône propre), Achats, annulés/retours et les cartes
-  d'annonces. Les anciennes classes restent posées (bancs) ; `data-n-sans-photo` partout.
+  vend pas de sneakers) dans `VignetteV4`, `Vignette` (Rangee.jsx, sans icône propre), Achats, annulés/retours, les cartes
+  d'annonces, la photo vide de la fiche (`nf-photo-vide`), `EnteteArticle` et `Vignettes` (« Dernières ventes »). Les anciennes classes restent posées (bancs) ; `data-n-sans-photo` partout.
 
 ## Vu et laissé
 - « Reçu · déc. » du graphique de l'ordinateur passe parfois de « 1 284 € » à « — » d'une ouverture à l'autre sur la base de

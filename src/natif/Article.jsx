@@ -9,11 +9,11 @@
 import React from 'react';
 import './article.css';
 import { cx } from './outils.js';
-import { Glyphe } from './icones.jsx';
+import { SansPhoto } from './SansPhoto.jsx';   // (14 déc., audit visuel #25) la vignette « sans photo » commune
 
 export function EnteteArticle({ photo = null, nPhotos = 0, onPhoto = null, libellePhoto = '', plaque = null, titre = '', etat = '', ton = 'neutre', suite = null,
   className = '', attrs = null, attrsPhoto = null, attrsTitre = null, attrsEtat = null }) {
-  const image = photo || <Glyphe nom="image" taille={40}/>;
+  const image = photo || <SansPhoto/>;
   return (
     <div className={cx('n-article', className)} {...(attrs || {})}>
       {photo && onPhoto
