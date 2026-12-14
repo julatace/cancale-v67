@@ -39,3 +39,12 @@ choix retenu ignoré puis rendu) ; l'interrupteur de Paramètres. Rouge sur le b
 
 - Argent n'a pas de rangée de sites (il a « Comptes » et la répartition par site) : pas touché.
 - Le réglage est par appareil (comme le choix par écran), pas synchronisé au compte.
+
+## Résultats
+
+- `onglets-sites.cjs` sur cette branche : 390 (clair + sombre) 107 verts / 0 rouge ; 1512 (clair + sombre) 143 verts (le seul rouge
+  d'un passage, Colis S4 sous une île de notification, est jugé depuis au critère du doigt : vert).
+- Sur le build de `main` : 22 rouges (S1 téléphone, S4 Ventes ordinateur `leboncoin→vinted`, S6, S7, S8).
+- `onglets-v3.cjs` (Ventes, Annonces, Achats ; 390 clair/sombre, 1512 sombre) : 0 défaut. V12 traverse désormais un bouton
+  (« Imprimer N bordereaux », blanc en sombre par dessin) : il n'est pas le fond de la page — la rangée ajoutée l'avait
+  amené sous le point de mesure. La rangée du téléphone prend 6 px de plus que ses 16 (gouttière v4 de 22, V10).
