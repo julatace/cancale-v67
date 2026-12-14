@@ -2483,7 +2483,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
       {/* Incohérences — ⚠️ rien à comparer tant que le Stock est vide : on le DIT, une fois. */}
       {garageVide && stockVinted.length>0 && (
         <Natif.Groupe attrs={{'data-stockv-stock-vide':''}}>
-          <Natif.Rangee titre={tr('vieux.sv.stockVide')} sousTitre={trj('stock.aucunNumeroEncore', { stockVintedN: stockVinted.length })} sousLignes={2}/>
+          <Natif.Rangee titre={tr('vieux.sv.stockVide')} lignes={2} sousTitre={trj('stock.aucunNumeroEncore', { stockVintedN: stockVinted.length })} sousLignes={2}/>
         </Natif.Groupe>
       )}
       {!garageVide && enLignePasGarage.length>0 && (
