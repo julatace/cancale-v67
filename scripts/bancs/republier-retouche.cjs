@@ -184,9 +184,12 @@ const ouvrirMain = async (pg, id) => {
   } else {
     await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
     await pg.waitForSelector('[data-tt-barre-sel]', { timeout: 8000 }).catch(() => {});
-    if (await pg.$('[data-tt-action-directe="recreer"]')) {
-      await clic(pg, '[data-tt-action-directe="recreer"]');
-      if (await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000)) await clic(pg, '[data-choix-republier-option="main"]');
+    if (await pg.waitForSelector('[data-tt-action-directe="recreer"]', { timeout: 8000 }).catch(() => null)) {
+      for (let essai = 0; essai < 3 && !(await pg.$('[data-choix-republier]')); essai++) {   // la barre glisse encore : on retouche
+        await pg.waitForTimeout(essai ? 600 : 250); await clic(pg, '[data-tt-action-directe="recreer"]');
+        await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000);
+      }
+      if (await pg.$('[data-choix-republier]')) await clic(pg, '[data-choix-republier-option="main"]');
     }
     if (!(await pg.$(`[data-repub-main="${id}"]`))) {   // le code d'avant : « Republier à la main » direct
       if (!(await pg.$('[data-tt-action-directe="main"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="main"]', { timeout: 6000 }).catch(() => {}); }
