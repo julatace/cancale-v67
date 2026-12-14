@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (14 déc., publier-article) docs/passation/2026-12-14-publier-un-article.md : « Publier » d'un article pas encore posté, extension éteinte ⇒ enregistré.
   { id: 'publier-un-article', date: '2026-12-14', titre: 'Publier un article, même extension éteinte', phrase: 'Publier, la plateforme, la fiche : enregistré si l’extension dort.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension', 'ebay'], cible: '[data-ea-publier]' },
+  // (14 déc., orion-annonces) docs/passation/historique-vinted-extension.md « Orion lit toutes les annonces » : extension 5.648.0.
+  { id: 'orion-annonces-toutes', date: '2026-12-14', titre: 'iPhone : toutes tes annonces lues', phrase: 'Fais défiler ton dressing sur Orion : tout arrive.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (14 déc., finition-vieux-ecrans) État des actions en feuille, alertes à une source, Catalogue et Stock Vinted au style natif.
   { id: 'finition-vieux-ecrans', date: '2026-12-14', titre: 'Catalogue et Stock Vinted plus clairs', phrase: 'Une liste nette, une fiche par article, rien de coupé.', tab: 'catalog', pour: 'tous', mode: 'complet', sites: ['tous'] },
   // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.
