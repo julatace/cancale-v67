@@ -406,3 +406,11 @@
   /* La nuit, la feuille a la couleur d'une carte : les listes et les cases prennent la surface d'au-dessus pour se détacher. */
   :root[data-theme="dark"]:root body .n-sa .n-v3-liste, :root[data-theme="dark"]:root body .n-sa .n-v4-case { background: var(--n-v3-surface-2) !important; }
 }
+/* (13 déc., compta-estimation) « Tes ventes par année » : le statut de l'année (« 12 ventes datées sur 67 · lecture en cours »)
+   se lit EN ENTIER, sur deux lignes au téléphone — coupé, il ne disait plus où en est la lecture. */
+@layer vrm-v3 {
+  :root:root body .vrm-ca-par-annee .n-v3-ligne-sous { white-space: normal !important; display: block !important; overflow: visible !important; font-size: 13px !important; line-height: 17px !important; }
+  :root:root body .vrm-ca-par-annee .n-v3-ligne-valeur { flex: 0 0 auto !important; }
+  /* les mois d'une année ouverte : en retrait, plus calmes que l'année */
+  :root:root body .vrm-ca-par-annee .vrm-ca-par-annee-mois .n-v3-ligne-titre { padding-left: 16px !important; font-weight: 400 !important; }
+}

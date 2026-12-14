@@ -4,6 +4,8 @@ import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
 import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';
+import { CaParAnnee } from '../composants/CaParAnnee.jsx';
+import { estimeSurMois } from '../estimationVersement.js';   // (13 déc.) l'estimation de la période, À CÔTÉ du montant à déclarer   // (13 déc.) ventes par année, estimation au mois de la vente
 import { useEtatDates, lectureDatesEnCours, comptesADater } from '../datesEtat.js';   // (12 déc.) « lecture en cours »   // (15 nov., 5.390) « Dates de versement : l’extension les récupère », aucun geste
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { CLE_FOURNISSEURS, lireRegistre } from '../fournisseurs.js';
@@ -4612,6 +4614,9 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
     // « pas su » (passu) sans compte lu ⇒ « — », jamais 0 (§5 : rien lu ne vaut pas rien).
     aDater: P.etat === 'lu' ? (Number(P.aDater) || 0) : P.etat === 'passu' && ligne && ligne.aDater ? Number(P.aDater) || 0 : null, plafond, declares, ouvrirDetail,
     lectureEnCours: lectureDatesEnCours(etatDates, comptesADater(ligne && ligne.aDater)),
+    // (13 déc., lot compta-estimation) Les ventes Vinted pas encore datées VENDUES pendant la période : estimées, dites À CÔTÉ
+    // du montant, JAMAIS dedans (ni dans le registre) — src/estimationVersement.js `estimeSurMois`.
+    est: P.etat === 'lu' || P.etat === 'passu' ? estimeSurMois(ligne, mois) : null,
     // (12 déc., revue d'Argent) Pourquoi rien n'est calculé, et LE geste qui le règle (le statut et le rythme se choisissent dans la
     // feuille « Déclaration » ; le chiffre d'affaires vient de la ligne publiée par Ventes).
     cause: P.etat === 'statut' ? { cle: 'statut', texte: tr('v4a.dec.causeStatut'), geste: tr('v4a.dec.gesteStatut'), onClick: ouvrirDetail }
@@ -4689,6 +4694,11 @@ function PrevisionUrssafCarte({ onNav }) {
         sousTitre={trj('compta.estimationVrmComparer', { tauxTxt: tauxTxt })}
         valeur={P.apayer == null ? '—' : (P.partiel ? tr('journee.moins') + ' ' : '') + fmt(P.apayer)}
         attrs={{ 'data-urssaf-ligne': 'cotis', 'data-eur': P.apayer == null ? '' : String(P.apayer) }}/>
+      {/* (13 déc., lot compta-estimation) L'estimation des ventes pas encore datées de la période : À CÔTÉ, jamais dans le
+          montant ci-dessus ni dans « J'ai déclaré » (src/estimationVersement.js `estimeSurMois`). */}
+      {(() => { const E = estimeSurMois(ligne, P.mois); return E && E.c > 0 ? (
+        <NRangee titre={<>{tr('cest.urssafEstime')} <SourceChiffre id="estime">{tr('cest.urssafPourquoi')}</SourceChiffre></>} valeur={tr('cest.plusEstimes', { m: fmt(E.c / 100) })}
+          attrs={{ 'data-urssaf-estime-c': String(E.c), 'data-urssaf-estime-n': String(E.n) }}/>) : null; })()}
       <div data-urssaf-etape="2">
         {manque ? (
           P.aDater > 0 && P.ca != null && !P.partiel
@@ -5553,6 +5563,9 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           depenses={<DepensesMois etat={nuagePret ? 'lu' : 'encours'} moisLong={new Date().toLocaleDateString(localeCourante(), { month: 'long' })} chargesMois={{ total: chargesMois }}
           lignes={depensesDuMois(data, moisCle)} montant={fmt} onEnregistrer={enregistrerRapide} onRetirer={(id) => retirer('depenses', id)} onPhoto={(f) => compressImage(f, 1100, 0.7)} ouvrirDemande={demandeRapide}
           jamais={nuagePret && comptaVide(data)} onAucune={() => repondreSansDepenses(data, maj)}/>}/> : null}
+        {/* (13 déc., lot compta-estimation — décision de Julien) Chaque année : son reçu, la part ESTIMÉE (ventes finalisées pas encore
+            datées, placées au mois de leur vente) et où en est la lecture des dates (src/composants/CaParAnnee.jsx). */}
+        {videCompte ? null : <CaParAnnee/>}
         {(() => { const anciens = (<>
         {/* Les quatre réponses : vendu, reçu, bénéfice, à déclarer. Toucher = le détail. */}
         <ArgentQuestions liveStats={liveStats} onNav={onNav} allerVue={allerVue} />

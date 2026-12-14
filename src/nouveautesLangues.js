@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Uscire da Impostazioni riporta alla home', 'Un solo nome ovunque, niente più «Salvataggio…» a vuoto.'],
     de: ['Einstellungen verlassen führt zum Start', 'Ein Name überall, kein „Speichern…“ ohne Grund.'],
   },
+  'compta-par-annee-estimation': {
+    en: ['Every year, even not dated yet', 'Not dated yet: estimated in the sale month.'],
+    es: ['Cada año, aunque aún sin fecha', 'Aún sin fecha: estimadas en el mes de venta.'],
+    it: ['Ogni anno, anche non ancora datato', 'Non ancora datate: stimate nel mese di vendita.'],
+    de: ['Jedes Jahr, auch noch ohne Datum', 'Noch ohne Datum: im Verkaufsmonat geschätzt.'],
+  },
   'republier-brouillon-attente': {
     en: ['Relist: the posting time is shown', 'Draft ready: the screen stays and shows the time.'],
     es: ['Republicar: se dice la hora de publicación', 'Borrador listo: la pantalla se queda y dice la hora.'],

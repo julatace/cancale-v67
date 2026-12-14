@@ -45,6 +45,7 @@ const MIGRES = [
   ['src/ecrans/Reglages.jsx', ['BilanMoisSetting', 'SemaineMailSetting', 'MailEssaiSetting', 'PushPrefsSetting', 'LigneFamilleNotif', 'PushSetting', 'NumerosSetting', 'NumeroEcritSetting']],
   ['src/Accueil.jsx', ['*']],
   ['src/natif/ecrans/StatsAchats.jsx', ['*']],   // (13 déc., stats-achats) Statistiques d'achats
+  ['src/composants/CaParAnnee.jsx', ['*']],   // (13 déc., compta-estimation) ventes par année, estimation au mois de la vente
   ['src/ebay/Accompagnement.jsx', ['*']],   // (9 déc., ebay-accompagnement) assistant, aperçu acheteur, bulles d'aide
   ['src/atelier/Atelier.jsx', ['*']],   // (9 déc., atelier-vente) l'atelier de mise en vente
   // (7 déc., revue textes/boutons) écrans qui échappaient à l'audit : leurs textes passent par tr() (clés `rt.*`, revueTextes.js)
