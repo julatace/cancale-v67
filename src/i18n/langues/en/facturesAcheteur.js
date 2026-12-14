@@ -265,5 +265,22 @@ export default {
   "fd.reglage.emailPartage": "{a} also receives the sales of {autre}: VRM does not guess, it reads the account in each email.",
   "fd.reglage.repli": "While {quoi} is missing, nothing is sent automatically: VRM asks you.",
   "fd.reglage.repliCourt": "Details incomplete: VRM asks before sending",
-  "fd.reglage.aucun": "No Pro account seen yet."
+  "fd.reglage.aucun": "No Pro account seen yet.",
+  // (14 déc., lot factures-simples) l’état « envoyée le … à … » et le rangement à envoyer / envoyées
+  "fa.etat.envoyeeA": "Sent on {date} at {heure}",
+  "fa.rang": "Sort invoices",
+  "fa.rang.videAEnvoyer": "No invoice to send.",
+  "fa.rang.videEnvoyees": "No invoice sent yet.",
+  "fm.titre": "Invoice e-mail",
+  "fm.intro": "What the buyer receives with the invoice. Empty = the suggested text.",
+  "fm.objet": "Subject",
+  "fm.texte": "Text",
+  "fm.pasEnregistre": "Not saved.",
+  "fm.variables": "Add a variable",
+  "fm.defaut": "Restore the suggested text",
+  "fm.apercu": "E-mail preview",
+  "fm.de": "From",
+  "fm.pj": "Attachment: {nom}",
+  "fm.modeleRefuse": "Your saved text is not valid: the suggested text is sent instead.",
+  "fm.apercuAbsent": "The preview appears once your details are complete."
 };
