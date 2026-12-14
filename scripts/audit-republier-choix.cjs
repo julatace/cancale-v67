@@ -91,6 +91,7 @@ function juger() {
     && /addEventListener\('change'/.test(cur) && /setPointerCapture/.test(cur),
     'T1 temps réel : l\'aperçu suit le doigt (rAF), le réglage s\'écrit au relâché (pas à chaque pas)');
   dit(!/vrm-rg-pres-couv/.test(cur) && /className="rg2-ap-calque"/.test(cur) && /\.rg2-avant-apres \{[^}]*aspect-ratio: 4 \/ 5/.test(CSS), 'T2 le GRAND aperçu « Après » (plus la vignette de 72 px qui le vidait)');
+  dit(/className="rg2-avant-apres"[^>]*data-sans-visionneuse=""/.test(cur), 'T2b maintenir l’aperçu n’ouvre pas la visionneuse (data-sans-visionneuse)');
   const RR = lire('republierReglages.js'); const pasRot = /\{ cle: 'rot',[^}]*pas: ([0-9.]+) \}/.exec(RR);
   dit(!!pasRot && Number(pasRot[1]) <= 0.1, 'T3 redresser au dixième de degré', pasRot ? pasRot[1] : '');
   const repli = tranche(RP, 'const reglagePhotos = photos.length > 0 ? (', ') : null;');

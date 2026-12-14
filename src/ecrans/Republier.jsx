@@ -1161,11 +1161,12 @@ function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', 
   });
   const regNeutre = photoNeutre(photoVue);
   const css = (r) => ({ width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(r) });
-  // Maintenir = comparer : un toucher sur l'aperçu n'ouvre jamais la visionneuse de photo (`onClickCapture`).
-  const montrerAvant = { onClickCapture: (e) => { e.preventDefault(); e.stopPropagation(); }, onPointerDown: () => setAvant(true), onPointerUp: () => setAvant(false), onPointerLeave: () => setAvant(false), onPointerCancel: () => setAvant(false), onContextMenu: (e) => e.preventDefault() };
+  // Maintenir = comparer : un toucher sur l'aperçu n'ouvre jamais la visionneuse de photo
+  // (elle écoute en capture sur le document : seul `data-sans-visionneuse` l'écarte).
+  const montrerAvant = { onPointerDown: () => setAvant(true), onPointerUp: () => setAvant(false), onPointerLeave: () => setAvant(false), onPointerCancel: () => setAvant(false), onContextMenu: (e) => e.preventDefault() };
   return (
     <div className="rg2-retouche" data-rg-presentation="">
-      <div className="rg2-avant-apres" data-rg-avant-apres="" data-rg-vue={avant ? 'avant' : 'apres'} {...montrerAvant}>
+      <div className="rg2-avant-apres" data-rg-avant-apres="" data-sans-visionneuse="" data-rg-vue={avant ? 'avant' : 'apres'} {...montrerAvant}>
         {couverture ? <>
           <span className="rg2-ap-calque" aria-hidden={avant ? 'true' : undefined}><PhotoVinted src={couverture} alt={tr('rg2.apres')} style={css(photoVue)}/></span>
           <span className="rg2-ap-calque rg2-ap-avant" aria-hidden={avant ? undefined : 'true'}><PhotoVinted src={couverture} alt={tr('rg2.avant')} style={css(PHOTO_NEUTRE)}/></span>
