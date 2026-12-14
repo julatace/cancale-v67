@@ -208,6 +208,8 @@ export default {
   "stu.filigrane": "Marca de agua",
   "stu.filigraneN": "{n}/{t} fotos",
   "stu.filigraneSous": "En cada foto, invisible",
+  "stu.filigraneEteint": "Desactivada en Ajustes",
+  "stu.filigraneRate": "No aplicada a estas fotos",
   "stu.reconnu": "Reconocido en el anuncio",
   "stu.reconnuSous": "Marca · anuncio · huella",
   "stu.enregistrerTitre": "Guardar la carpeta",

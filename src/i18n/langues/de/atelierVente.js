@@ -208,6 +208,8 @@ export default {
   "stu.filigrane": "Wasserzeichen",
   "stu.filigraneN": "{n}/{t} Fotos",
   "stu.filigraneSous": "Auf jedem Foto, unsichtbar",
+  "stu.filigraneEteint": "In den Einstellungen aus",
+  "stu.filigraneRate": "Auf diesen Fotos nicht gesetzt",
   "stu.reconnu": "Am Inserat erkannt",
   "stu.reconnuSous": "Wasserzeichen · Inserat · Abdruck",
   "stu.enregistrerTitre": "Ordner speichern",

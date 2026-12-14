@@ -51,7 +51,8 @@ const M = {
   load: (k, d) => (store[k] === undefined || store[k] === null ? d : store[k]), save: (k, v) => { store[k] = v; }, emettreClesRelues: () => {},
   cleNum: (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^0+(?=\d)/, ''),
   lireComptesVintedEA: async () => [{ uid: '9100001', nom: 'atelier.nord' }],
-  creerArticleEnAttente: async (c) => {
+  // (14 déc.) `window.__creerReel` (banc atelier-filigrane-reel) : le VRAI `creerArticleEnAttente` d'App.jsx, sur CE magasin.
+  creerArticleEnAttente: async (c) => { if (window.__creerReel) return window.__creerReel(c, store);
     window.__creations.push({ n: (c.photos || []).length, at: Date.now(), atelier: c.atelier || '', numeroSaisi: c.numeroSaisi || '', note: c.description || '' });
     // (11 déc., studio) « Je numérote » : SON N° tapé (refusé s'il est déjà servi), sinon le plus haut servi + 1 (prochainLibre).
     const saisi = String(c.numeroSaisi || '').trim();

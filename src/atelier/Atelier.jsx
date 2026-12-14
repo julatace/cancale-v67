@@ -467,7 +467,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     const finales = Array.isArray(r.finales) && r.finales.length ? r.finales : prets.map((p) => p.img);
     const marquees = !!(r.fiche && r.fiche.marquees);
     setMarque({ fait: marquees ? finales.length : 0, total: finales.length, numero: r.numero });
-    setCree({ fiche: r.fiche, numero: r.numero, finales, marquees, photosOk: r.photosOk !== false });
+    setCree({ fiche: r.fiche, numero: r.numero, finales, marquees, marquer, photosOk: r.photosOk !== false });
     effacerPrises();
     // Sans filigrane (SON réglage « Marquer mes photos » éteint) : aucune gravure à montrer — jamais une animation d'une marque absente.
     if (!marquees) setEtape('marquees');
@@ -603,7 +603,8 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
                 {cree && cree.marquees ? <span className="stu-mini-plaque" aria-hidden="true">{cree.numero}</span> : null}
               </span>))}
           </div>
-          <Parcours numero={cree ? cree.numero : ''} par={cree && cree.fiche && cree.fiche.numeroPar === 'moi' ? 'moi' : (cree && cree.fiche && cree.fiche.numeroPar) || 'vrm'} faites={cree && cree.marquees ? imgs.length : 0} total={imgs.length} quand={quand}/>
+          <Parcours numero={cree ? cree.numero : ''} par={cree && cree.fiche && cree.fiche.numeroPar === 'moi' ? 'moi' : (cree && cree.fiche && cree.fiche.numeroPar) || 'vrm'} faites={cree && cree.marquees ? imgs.length : 0} total={imgs.length} quand={quand}
+            filigrane={!cree || cree.marquees || !imgs.length ? '' : cree.marquer === false ? 'eteint' : 'rate'}/>
           {cree && !cree.marquees ? <p className="atv-dit" role="status" data-atv-sans-marque="">{tr('atv.sansMarque')}</p> : null}
           {cree && cree.photosOk === false ? <p className="atv-dit" role="status" data-stu-photos-pas-ecrites="">{tr('stu.photosPasEcrites')}</p> : null}
           {sortie === 'rate' ? <p className="atv-dit" role="status">{tr('ea.photosPasSorties')}</p> : null}

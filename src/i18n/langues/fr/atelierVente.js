@@ -208,6 +208,8 @@ export default {
   "stu.filigrane": "Filigrane",
   "stu.filigraneN": "{n}/{t} photos",
   "stu.filigraneSous": "Sur chaque photo, invisible",
+  "stu.filigraneEteint": "Éteint dans Réglages",
+  "stu.filigraneRate": "Pas posé sur ces photos",
   "stu.reconnu": "Reconnu sur l’annonce",
   "stu.reconnuSous": "Filigrane · annonce · empreinte",
   "stu.enregistrerTitre": "Enregistrer le dossier",

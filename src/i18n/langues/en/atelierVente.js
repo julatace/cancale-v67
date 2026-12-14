@@ -208,6 +208,8 @@ export default {
   "stu.filigrane": "Watermark",
   "stu.filigraneN": "{n}/{t} photos",
   "stu.filigraneSous": "On every photo, invisible",
+  "stu.filigraneEteint": "Off in Settings",
+  "stu.filigraneRate": "Not applied to these photos",
   "stu.reconnu": "Recognised on the listing",
   "stu.reconnuSous": "Watermark · listing · fingerprint",
   "stu.enregistrerTitre": "Save the folder",
