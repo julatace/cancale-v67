@@ -237,7 +237,10 @@ const lireEcran = (pg) => pg.evaluate(() => {
       }
     }
     console.log(`[${mode} · ${taille}] ${n} écrans en ${Math.round((Date.now() - t0) / 1000)} s · ${reqs.length} requêtes`);
-    await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
+    // (14 déc.) La page FERMÉE d'abord : entre `unrouteAll` et `ctx.close`, une lecture de fond de l'app (appareils de
+    // l'extension) tombait sur la garde du contexte ⇒ « garde réseau » rouge au hasard (CI de #2083). Rien n'est sorti : la garde
+    // l'a refusée ; fermée, la page n'en lance plus.
+    await pg.close().catch(() => {}); await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
   }
 
   // ── B. RETOUR : la base revient, l'app aussi (sans recharger) ─────────────
@@ -275,7 +278,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
     // garde chaque fiche, chaque numéro du pool, chaque note de vente qu'elle portait avant.
     if (process.env.DEBUG_MAIN) console.log('ÉCRITURES main', JSON.stringify(etat.main.ecritures.map((e) => [e.meth, e.resultat])), await pg.evaluate(() => JSON.stringify({ pret: globalThis.__vrmNuagePret, gestes: localStorage.getItem('vrm_gestes_hl'), file: Object.keys((JSON.parse(localStorage.getItem('vrm_file_envoi') || '{}').cles) || {}) })), reqs.filter((r) => r.mode === 'ok').map((r) => r.m + ' ' + r.u.slice(0, 70)).join('\n')); juger_main(etat.main.main, graine, base);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `retour-${taille}-apres.png`) });
-    await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
+    await pg.close().catch(() => {}); await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
   }
 
   // ── C. HORS LIGNE en cours d'usage, puis retour ───────────────────────────
@@ -305,7 +308,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
     if (!revenu) noter({ ...base, ecran: 'journee', sorte: 'réseau rendu, l’app reste « hors ligne »', detail: '30 s' }); else ok('hors ligne : revenu');
     await attendre(4000);
     juger_main(etat.main.main, graine, { ...base, ecran: 'journee' });
-    await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
+    await pg.close().catch(() => {}); await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
   }
 
   await b.close(); srv.close();
