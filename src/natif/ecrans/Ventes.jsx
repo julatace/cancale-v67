@@ -908,9 +908,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       <>
         <Page titre={tr('vn.titre')} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-v3': '', 'data-vn-v4': '' }}
           recherche={cherche ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
-          {/* (14 déc., Julien : « on ne peut pas cliquer sur les onglets ») La rangée des sites en haut de la page, comme sous « Toutes »
+          {/* (14 déc.) 6 px de plus que la rangée (16) : la gouttière v4 de 22. (Julien : « on ne peut pas cliquer sur les onglets ») La rangée des sites en haut de la page, comme sous « Toutes »
               et à l'ordinateur (elle n'était que dans « ⋯ ») : elle filtre la liste, les nombres et le plein. */}
-          {barre ? <div className="n-fsc-colle" data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
+          {barre ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
           <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">

@@ -314,7 +314,8 @@ function juger({ W, sombre, onglet }) {
   out.theme = [];
   for (const [x, y] of [[innerWidth * 0.6, innerHeight - 24], [innerWidth - 24, innerHeight / 2], [12, innerHeight / 2]]) {
     let fond = null;
-    for (const e of document.elementsFromPoint(x, y)) { const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
+    // (14 déc.) Un BOUTON plein largeur (« Imprimer N bordereaux », blanc en sombre par dessin) n'est pas le fond de la page : on le traverse.
+    for (const e of document.elementsFromPoint(x, y)) { if (e.closest && e.closest('button, a, [role="button"]')) continue; const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
     if (!fond) fond = rgba(getComputedStyle(document.body).backgroundColor) || rgba(getComputedStyle(document.documentElement).backgroundColor);
     const L = fond ? lum(fond) : null;
     if (L == null || (sombre ? L > 0.2 : L < 0.5)) out.theme.push(`fond (${Math.round(x)},${Math.round(y)}) ${fond ? `rgb(${Math.round(fond.r)},${Math.round(fond.g)},${Math.round(fond.b)})` : 'aucun'} en ${sombre ? 'sombre' : 'clair'}`);
