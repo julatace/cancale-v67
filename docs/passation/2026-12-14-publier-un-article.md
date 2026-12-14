@@ -66,3 +66,10 @@ Résultats : 168 verts, 0 rouge. `--prouve` : 8/8 mutations vues (plus-tard refu
 ## Geste de Julien
 
 Aucun : essayer « En attente » → un article → **Publier** (extension allumée, puis éteinte).
+
+## Reprise (14 déc., soir) — après le merge d'`origin/main`
+
+Conflits réglés en gardant les deux côtés (CLAUDE.md §9, `historique-divers.md`, `nouveautes.js`, `nouveautesLangues.js` —
+une accolade manquante réparée). Rejoué sur l'arbre fusionné : `vite build` OK ; banc `publier-article` 168 verts, 0 rouge,
+`--prouve` 8/8 ; bancs `atelier-publier` 144 verts, `en-attente` 140 verts ; audits traduction, quoi-de-neuf, file-aussi (7/7),
+boutons, icônes, atelier-publier (7/7), agir-si-connecte, identité, article-pas-paire, style-vintex : verts. CLAUDE.md 59 897 octets.
