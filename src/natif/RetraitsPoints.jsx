@@ -156,6 +156,10 @@ function Contenu({ x, c, rg, photo, aides, prix, neuf, Icon = null }) {
 // visuel du colis à retirer », « enlève Copier ») UN BILLET par colis, compact : la paire (vignette 48, titre complet, N°) ; la zone
 // du CODE sur blanc (code groupé en chasse fixe à gauche, QR à droite, une petite icône « plein écran » dans son coin) — toucher la
 // zone = plein écran pour le guichet (`enGrand`, le geste d'avant) ; la frise compacte au pied. Aucun « Copier ».
+// (14 déc.) Sans code : « code pas encore lu », SAUF un colis international (son n° S10, `numeroRetrait`, posé par l'écran) — il
+// n'a pas de code, son n° et une pièce d'identité suffisent au comptoir (« Colis international (Irlande) », Phone Cash, Taba'Vap).
+const sansCodeTexte = (x) => (x && x.numeroRetrait ? tr('retraits.v.sansCodeNumero', { n: x.numeroRetrait }) : tr('retraits.v.codePasLu'));
+
 function LigneColis({ x, aides, Photo, Icon, nouveaux, guichet = null, avecLimite = false, loc = 'fr-FR' }) {
   const neuf = !!(nouveaux && estNouveau(nouveaux.etat, x.cle || x.id));
   const conflit = x.codesDesaccord && x.codesDesaccord.length > 1;
@@ -197,7 +201,7 @@ function LigneColis({ x, aides, Photo, Icon, nouveaux, guichet = null, avecLimit
           {code ? (voir
             ? <div role="button" tabIndex={0} className={'n-rp-code n-rp-code-btn' + (long ? ' is-long' : '')} onClick={seul} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); seul(e); } }} data-v2-en-grand="" aria-label={tr('v2.passe.afficherCode') + ' · ' + code}>{texteCode}</div>
             : <span className={'n-rp-code' + (long ? ' is-long' : '')}>{texteCode}</span>)
-            : <span className="n-rp-sans-code" data-rp-sans-code={conflit ? 'conflit' : 'pas-lu'}>{tr(conflit ? 'v2.passe.codesEnConflit' : 'retraits.v.codePasLu')}</span>}
+            : <span className="n-rp-sans-code" data-rp-sans-code={conflit ? 'conflit' : x.numeroRetrait ? 'numero' : 'pas-lu'}>{conflit ? tr('v2.passe.codesEnConflit') : sansCodeTexte(x)}</span>}
         </div>
         {qr ? <button type="button" className="n-rp-qr" onClick={voir ? seul : undefined} data-rp-qr="" aria-label={tr('retraits.v.qrEnGrand') + ' · ' + aides.titre(x)}><img src={qr} alt="" loading="lazy" decoding="async" onError={() => setQrKo(qr)} data-rp-qr-img=""/></button> : null}
       </div>
@@ -242,7 +246,7 @@ function LigneLongue({ x, p, aides, Photo, Icon, Logo = null, nouveaux, guichet 
         {mention ? <span className="n-rp-etiquette n-rp-longue-mention" data-n-ton="ambre" data-rp-verif-mention={mention}>{tr(MENTION[mention] || MENTION.autre)}</span> : null}
       </span>
       {code ? <button type="button" className="n-rp-longue-code" data-rp-longue-code="" onClick={voir || undefined} aria-label={tr('retraits.g.montrer1') + ' · ' + code}>{grouperCode(code).map((m, i) => <code key={i + ':' + m}>{m}</code>)}</button>
-        : <span className="n-rp-longue-sans-code" data-rp-sans-code={conflit ? 'conflit' : 'pas-lu'}>{tr(conflit ? 'v2.passe.codesEnConflit' : 'retraits.v.codePasLu')}</span>}
+        : <span className="n-rp-longue-sans-code" data-rp-sans-code={conflit ? 'conflit' : x.numeroRetrait ? 'numero' : 'pas-lu'}>{conflit ? tr('v2.passe.codesEnConflit') : sansCodeTexte(x)}</span>}
       {qr && !qrKo ? <button type="button" className="n-rp-longue-qr" data-rp-qr="" onClick={voir || undefined} aria-label={tr('retraits.v.qrEnGrand') + ' · ' + titre}><img src={qr} alt="" loading="lazy" decoding="async" onError={() => setQrKo(true)}/></button>
         : <span className="n-rp-longue-qr-vide" aria-hidden="true" data-rp-qr-absent={qr ? 'ko' : 'aucun'}/>}
       {aides.retirer ? <button type="button" className="sb-touche n-rp-longue-retire" data-rp-longue-retire="" aria-label={tr('retraits.g.retire') + ' · ' + titre} onClick={() => { try { aides.retirer(x); } catch (_) {} }}>{Icon ? <Icon name="check" size={16}/> : null}<span>{tr('retraits.g.retire')}</span></button> : null}
@@ -461,7 +465,7 @@ function TuilePoint({ p, aides, Photo, Icon, Logo, onOuvrir }) {
       <div className="n-rp-tuile-codes">
         {montres.map((x) => { const conflit = x.codesDesaccord && x.codesDesaccord.length > 1; const code = conflit ? '' : (x.code || '');
           return code ? <code key={x.cle || x.id} className={'n-rp-tuile-code' + (code.length > 7 ? ' is-long' : '')} data-rp-tuile-code={code}>{grouperCode(code).join(' ')}</code>
-            : <span key={x.cle || x.id} className="n-rp-tuile-sans-code" data-rp-tuile-code="">{tr(conflit ? 'v2.passe.codesEnConflit' : 'retraits.v.codePasLu')}</span>; })}
+            : <span key={x.cle || x.id} className="n-rp-tuile-sans-code" data-rp-tuile-code="">{conflit ? tr('v2.passe.codesEnConflit') : sansCodeTexte(x)}</span>; })}
         {colis.length > 2 ? <span className="n-rp-tuile-plus" data-rp-tuile-plus={String(colis.length - 2)}>{tr('retraits.tu.plus', { n: colis.length - 2 })}</span> : null}
       </div>
       <BarreGarde b={b} depasse={!comptes.length && mentions.has('depasse')}/>
@@ -576,7 +580,7 @@ function BandeColis({ x, aides, Photo, Icon, onOuvrir, onQr, loc }) {
           {identite && c.nb ? <span className="n-rp-bd-lot">{tr('retraits.bd.lot', { n: c.nb })}</span> : null}
         </span>
         <span className="n-rp-bd-col">
-          {code ? <CodeAjuste code={code}/> : <span className="n-rp-bd-sans-code" data-bd-code="">{tr(conflit ? 'v2.passe.codesEnConflit' : 'retraits.v.codePasLu')}</span>}
+          {code ? <CodeAjuste code={code}/> : <span className="n-rp-bd-sans-code" data-bd-code="">{conflit ? tr('v2.passe.codesEnConflit') : sansCodeTexte(x)}</span>}
           <span className={'n-rp-bd-titre' + (identite ? '' : ' is-pas-relie')} data-bd-titre="">{sous}</span>
         </span>
         {qr ? <span className="n-rp-bd-qr-place" aria-hidden="true"/> : null}

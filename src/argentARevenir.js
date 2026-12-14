@@ -35,12 +35,19 @@ const jour = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v)) ? str(v) : null);
 // Rend null (pas reparti) ou { tx, etat: 'retourne' | 'partiel' | 'rembourse', preuve, payeC, rembourse: { c, at, estime },
 // retourAt, attenduC } — montants en CENTIMES (null = pas su).
 // prouve : la preuve d'un départ déjà trouvée par identité par la règle des retraits de l'app ('transporteur' | 'email' | 'vinted' | '').
+// (14 déc., Julien : « si c'est marqué remboursé tu les classes dans achat annulé ») UN ACHAT REMBOURSÉ, UNE RÈGLE : prouvé par la
+// règle du coût (`_rembourse` : l'e-mail « … a été remboursée » au même n°, la transaction annulée lue) ou par LA règle d'un achat
+// annulé (`achatAnnule` : « Remboursement validé », « Canceled. Refund processed. », le champ machine `failed`). Lue par
+// `suiviRetourAchat` ET par « Argent à vérifier » (src/ecrans/Comptabilite.jsx) : un remboursé n'est plus « à vérifier », il est
+// dans les Annulés. Jamais deviné : rien de lu ⇒ false (il reste « à vérifier »).
+export const achatRembourse = (o) => !!(o && (o._rembourse || achatAnnule(o)));
+
 export function suiviRetourAchat(o, { txn = null, transporteur = null, emailRetour = false, remb = null, paye = null, prouve = '' } = {}) {
   if (!o || o.transaction_id == null) return null;
   // Remboursé : prouvé par la règle du coût (`_rembourse`) OU par le statut Vinted lui-même (« Remboursement validé », annulée).
   // (10 déc.) LA règle d'un achat annulé (src/registres.js `achatAnnule`) : Vinted en anglais (« Canceled. Refund processed. ») et le
   // champ machine `failed` (mesurés : 774 sur 774 annulés ou remboursés) — un achat annulé est remboursé, jamais « à revenir ».
-  const remboursement = o._rembourse || achatAnnule(o) ? 'rembourse' : null;
+  const remboursement = achatRembourse(o) ? 'rembourse' : null;
   const e = etatColisNonRetire({ statut: str(o._statutLu || o.status), etat: txn, transporteur, emailRetour: emailRetour === true, remboursement, prouve });
   if (!e || (e.etat !== 'retourne' && e.etat !== 'rembourse')) return null;
   const payeC = cents(paye);

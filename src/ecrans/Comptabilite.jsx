@@ -627,7 +627,7 @@ import AnnulesRetours from '../natif/ecrans/AnnulesRetours.jsx';   // (8 déc., 
 import { annulesEtRetours } from '../annulesRetours.js';
 import PointsRelais, { usePubAchats } from '../natif/ecrans/PointsRelais.jsx';
 import { transporteurAchat } from '../transporteurAchat.js';   // (1er déc., achats-suivi-complet) le transporteur de CHAQUE achat
-import { suiviRetourAchat, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
+import { suiviRetourAchat, achatRembourse, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
 import { colisDuPoint } from "../retraitsVue.js";   // (20 nov.) rétention : comptés + « à vérifier » qui ont encore un code ou un QR
 import { prevoirRetraits } from "../relaisPrevision.js";   // (21 nov., ext. 5.411) « Demain : 3 colis chez Relais X »
 import { horairesDuPoint, texteHoraires, etatOuverture, phraseOuverture, horairesDuJour } from "../../api/_lib/horaires-relais.js";
@@ -9783,7 +9783,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return (tb || 0) - (ta || 0);
     });
     const horsDelai = aVerifier.filter(x => x.kind === 'email' && x.e.etat === 'delai_depasse').map(x => x.t);
-    const sansCodeList = extra.filter(o => { const r = relaisDe(o); return !(r && codeRetrait(r.code)); });
+    // (14 déc., Julien : les colis Phone Cash et Taba'Vap, « Colis international (Irlande) », « ne sont pas affichés comme les
+    // autres ») UN COLIS INTERNATIONAL N'A PAS DE CODE : son n° postal S10 d'un autre pays (CP…IE, `colisInternational`) est ce
+    // qu'on montre au comptoir, avec une pièce d'identité. Quand Vinted le dit au point relais (SON statut, déjà la condition
+    // d'`extra`) ET que sa conversation nomme le point (`relaisDe`, par SON n° de transaction), il reste « à retirer » comme
+    // les autres, son n° à la place du code. Sans lieu lu ou sans n° S10 étranger : la règle du 14 nov. (« à vérifier »).
+    const sansCodeIntl = (o) => { const r = relaisDe(o); if (!(r && cleanLieu(r.lieu).nom)) return false; return suivisAchat(o, indexSuivisAchats).some((su) => !!colisInternational(su)); };
+    const sansCodeList = extra.filter(o => { const r = relaisDe(o); return !(r && codeRetrait(r.code)) && !sansCodeIntl(o); });
     // (14 nov., Julien : « je ne veux pas que tu affiches des colis sans code, surtout quand c'est des erreurs »)
     // AUCUN COLIS SANS CODE DANS « À RETIRER ». Un achat Vinted sans code lu dans sa conversation, un e-mail sans
     // code ni QR : ni comptés (Ma journée, widget, cloche), ni présentés « à retirer » — ils passent dans « À
@@ -21275,8 +21281,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const o of (pickupUnion.extra || [])) {
       const r = relaisDe(o); const lu = lieuDeVinted(o, r); const scV = sourcesCarte({ o }); const code = codeDesSources(scV, r ? codeRetrait(r.code) : ''); const eV = etatColisVinted(o, maintenant, tpmC); const ej = eV.jours;
       const suV = suivisAchat(o, indexSuivisAchats)[0] || ''; const eSV = entreeSuiviAchat(o); const trInconnu = !!suV && !((r && r.transporteur) || (eSV && eSV.transporteur) || transporteurDeForme(suV) || colisInternational(suV));
-      L.push({ cle: 'r:v:' + o.transaction_id, groupe: 'retirer', site: 'vinted', nom: nomAvecTaille(o.title || 'Achat', o), photo: photoAchat(o), num: '', trInconnu,
-        etat: [lu.lieuNom || 'au point relais', dernierJour(ej) || (code || 'code pas encore lu')].filter(Boolean).join(' · '), ambre: Number.isFinite(ej) && ej <= 1, ouvrir: true,
+      // (14 déc.) Un colis international sans code : SON n° S10 (lu dans SA ligne de suivi) est ce qu'il montre au comptoir.
+      const numeroRetrait = !code && suV && colisInternational(suV) ? normaliserSuivi(suV) : '';
+      L.push({ cle: 'r:v:' + o.transaction_id, groupe: 'retirer', site: 'vinted', nom: nomAvecTaille(o.title || 'Achat', o), photo: photoAchat(o), num: '', trInconnu, numeroRetrait,
+        etat: [lu.lieuNom || 'au point relais', dernierJour(ej) || (code || (numeroRetrait ? 'n° ' + numeroRetrait : 'code pas encore lu'))].filter(Boolean).join(' · '), ambre: Number.isFinite(ej) && ej <= 1, ouvrir: true,
         ...lu, limiteAt: (eV && eV.limiteAt) || '', sorte: sorteRetrait({ lieu: r && r.lieu, nom: lu.lieuNom, consigne: r && r.consigne, libelleTransp: libelleTranspDe(suV) }), transporteur: (r && r.transporteur) || '', transp: transporteurColis((r && r.transporteur) || (eSV && eSV.transporteur) || '', suV), code, qr: !!(r && r.qr) && !code, jours: Number.isFinite(ej) ? ej : null, tri: urgenceTri(eV), arrivee: eV.arriveeSure != null ? eV.arriveeSure : null, ...(lu.lieuNom ? {} : { sansLieu: r && r.lieu ? { raison: 'La conversation Vinted ne nomme pas clairement le point.', geste: 'Ouvre la conversation du colis : le point y est écrit.' } : sansLieuVinted(o) }) , ...champsSources(scV), contenu: contenuCarte({ o }), limite: limiteCarte({ o }), qrDispo: qrCarte({ o }), trajet: trajetCarte({ o }), src: { o } });
     }
     for (const x of [...(pickupUnion.aVerifier || []), ...(pickupUnion.enDouble || [])]) {
@@ -27785,7 +27793,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (15 nov., refonte-journee) Les retours sans nouvelles (date limite passée de plus de 7 jours, aucun fait) : « À vérifier ». */}
         {!modeRetraits && <RetoursAVerifier perimes={retoursClasses.perimes} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>}
         {/* (1er déc., achats-suivi-complet) Le retour d'un colis pas retiré, puis l'argent qui revient : chaque étape sur sa preuve. */}
-        {!modeRetraits && !baseKO && !vitrineAchats ? <div className="vrm-achats-rv" data-achats-rv=""><ArgentARevenir suivis={retoursArgent} lienDe={lienConv}/></div> : null}
+        {/* (14 déc., Julien : « tu mets deux fois la même chose dans les achats ») la carte « Argent à revenir » n'est plus montée ici : ces achats sont déjà sous « Argent à vérifier » ; son total reste publié pour Argent. */}
         {/* (1er déc., achats-suivi-complet) Achats → Points relais : par point (identité), %, délais, pas retirés. Replié, à un geste. */}
         {!modeRetraits && !baseKO && !achatsVidePur ? <PointsRelaisAchats v3={vitrineAchats}/> : null}
         {/* ⚠️ SUR « À RETIRER », CES TROIS COMMANDES N'AGISSENT SUR RIEN.
@@ -28747,10 +28755,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const db = b.o ? new Date(b.o.date||0).getTime() : Date.parse((b.t&&b.t.receivedAt)||0);
             return (db||0) - (da||0);
           });
+          // (14 déc., Julien : « si c'est marqué remboursé tu les classes dans achat annulé » ; « tu mets deux fois la même chose »)
+          // Un achat REMBOURSÉ prouvé (`achatRembourse`, la règle de src/argentARevenir.js) n'est plus « à vérifier » : il est dans
+          // les Annulés, une seule place. Pas su ⇒ il reste ici.
+          for (let i = rendus.length - 1; i >= 0; i--) if (rendus[i].o && achatRembourse(rendus[i].o)) rendus.splice(i, 1);
           if (!rendus.length) return null;
           // (11 nov., lot DJ3) Sur Achats, « Argent à vérifier » est dit une fois : sous « À retirer » (ses outils).
           if (modeListeAchats) return null;
-          const rembourseR = (r) => !!(r && r.o && r.o._rembourse);
+          const rembourseR = (r) => !!(r && r.o && achatRembourse(r.o));
           const avecMontant = rendus.filter(r => r.o && !rembourseR(r) && montantCommande(r.o) > 0);
           const tot = avecMontant.reduce((t,r) => t + montantCommande(r.o), 0);
           const auMoins = avecMontant.length < rendus.filter(r => !rembourseR(r)).length;
@@ -29094,7 +29106,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} onListe={() => poserVueAchats('tableau')}
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
-                txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour').map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}
+                txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour' && l.etat !== 'rembourse' /* (14 déc., Julien) remboursé ⇒ Annulés */).map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}
                 argent={(o) => <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''}/>}/>;
             }
             return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}
