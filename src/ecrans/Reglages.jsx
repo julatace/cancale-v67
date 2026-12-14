@@ -2119,6 +2119,12 @@ function LigneFamilleNotif({ c, on, disabled, onBascule }) {
 }
 // ⟦← App.jsx #36⟧
 
+// (13 déc.) Le dernier GESTE de la personne fait SUR l'écran des réglages (toucher, touche, changement) — écouté une fois pour toute
+// l'app, pas par le statut (qui se remonte au téléphone quand le thème change). Le toucher qui OUVRE Paramètres (sur la carte du Menu)
+// a lieu sur un autre écran : il ne compte pas.
+const _gesteReglages={at:0};
+if(typeof window!=='undefined'){ try{ const g=()=>{ const m=document.querySelector('.vrm-main'); if(m&&m.getAttribute('data-ecran')==='settings') _gesteReglages.at=Date.now(); };
+  for(const t of ['pointerdown','keydown','change']) window.addEventListener(t,g,true); }catch(_){} }
 function StatutSauvegardeReglages() {
   // (21 nov., ux-reglages — « Enregistrement… » restait affiché en permanence, audit design n° 33) « Enregistrement… »
   // n'est dit QUE pendant une écriture RÉELLE (l'envoi au nuage en vol : `_syncInfo.etat === 'saving'`), puis
@@ -2127,8 +2133,14 @@ function StatutSauvegardeReglages() {
   const [,maj]=React.useReducer(n=>n+1,0);
   const [vientDe,setVientDe]=React.useState(0);   // l'heure de la dernière écriture CONFIRMÉE vue d'ici
   const avant=React.useRef(_syncInfo.etat);
+  // (13 déc., vidéo de Julien : à CHAQUE ouverture de Paramètres, « Enregistrement… » apparaissait sans qu'il ait rien touché et
+  // poussait tout l'écran de 40 px vers le bas) Une écriture de fond (un autre écran, l'extension, une lecture) n'est pas SON
+  // réglage : « Enregistrement… » / « Enregistré » ne se disent que pour une écriture partie dans les 4 s d'un GESTE de sa part
+  // (toucher, touche, changement) sur cet écran. Un raté se dit toujours (plus bas). Banc : reglages-sans-saut.
+  const sienne=React.useRef(false);
   React.useEffect(()=>{
-    const f=()=>{ const e=_syncInfo.etat; if(avant.current==='saving'&&e==='synced') setVientDe(Date.now()); avant.current=e; maj(); };
+    const f=(ev)=>{ if(ev&&ev.type==='vrm:reglage-attente'&&Date.now()-_gesteReglages.at<4000) sienne.current=true;
+      const e=_syncInfo.etat; if(avant.current==='saving'&&e==='synced'&&sienne.current){ setVientDe(Date.now()); sienne.current=false; } avant.current=e; maj(); };
     const stop=onSyncChange(f);
     window.addEventListener('vrm:reglage-attente',f);window.addEventListener('vrm:save',f);
     return ()=>{stop();window.removeEventListener('vrm:reglage-attente',f);window.removeEventListener('vrm:save',f);};
@@ -2139,7 +2151,7 @@ function StatutSauvegardeReglages() {
     const stockage0=[..._failedLocalSaves.values()].some(v=>v.owner===AUTH.user?.id);
     const echec0=stockage0||(attente0&&['error','refus'].includes(_syncInfo.etat));
     if(!echec0&&!lectureSeuleActive()){
-      if(attente0&&_syncInfo.etat==='saving') return <div className="vrm-settings-status" role="status" data-statut-reglages="encours" style={{color:C.muted}}><span className="vrm-settings-status-pt" aria-hidden="true"/><span>{tr('uxr.sauve.encours')}</span></div>;
+      if(attente0&&_syncInfo.etat==='saving'&&sienne.current) return <div className="vrm-settings-status" role="status" data-statut-reglages="encours" style={{color:C.muted}}><span className="vrm-settings-status-pt" aria-hidden="true"/><span>{tr('uxr.sauve.encours')}</span></div>;
       if(vientDe&&!attente0) return <div className="vrm-settings-status" role="status" data-statut-reglages="enregistre" style={{color:C.muted}}><span>{tr('uxr.sauve.fait')}</span></div>;
       return null;
     }
