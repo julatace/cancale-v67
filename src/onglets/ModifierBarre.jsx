@@ -9,7 +9,7 @@
 import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, ListeOrdonnee } from '../natif/index.js';
-import { barreDe, horsBarre, defautDe, ID_PLUS, useOngletsChoix } from '../ongletsChoix.js';
+import { horsBarre, defautDe, ID_PLUS, useOngletsChoix } from '../ongletsChoix.js';
 import { peutRetirer, ajouterA } from './edition.js';
 import '../natif/complements.css';
 import './ModifierBarre.css';
@@ -24,7 +24,8 @@ export function ModifierBarre({ ouvert, onFermer, outils, entreeOnglet, Icone })
   };
   const { ids } = choix.barre;
   const autres = horsBarre(ids);
-  const apercu = barreDe({ barre: ids });
+  // (13 déc., revue navigation n° 1) L'aperçu EST la barre (celle du bas, avec SON contexte : eBay relié), jamais un recalcul à part.
+  const apercu = choix.barre;
   const element = (id) => { const e = entree(id) || {}; return { cle: id, nom: e.nom || id, icone: e.icone || null }; };
   const retirer = (id) => { if (peutRetirer(ids, id)) choix.poser(ids.filter((x) => x !== id)); };
   const ajouter = (id) => choix.poser(ajouterA(ids, id));

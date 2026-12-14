@@ -17,6 +17,7 @@ require('./_porte-banc.cjs');
 //  Ordinateur 1512, clair ET sombre :
 //    K9  rien posé : la tête de la colonne dans l'ordre d'aujourd'hui ; avec le choix : Aujourd'hui · Stock · Annonces · Ventes,
 //        puis Achats · Argent (rien de perdu), Stock une seule fois dans la colonne.
+//  N1–N6 (13 déc., revue navigation) : voir `navigation` et `ordiSites` plus bas.
 //  Échoue sur le code d'avant (`BANC_DIST=<dist d'avant>`) : K2, K3, K5–K9.
 //  `SHOTS=dossier` garde les captures ; `VIDEO=dossier` filme le geste « Modifier » (390 clair) ; `DSF=2` captures nettes.
 // ════════════════════════════════════════════════════════════════════════════
@@ -125,15 +126,27 @@ async function telephone(nav, b, sombre, erreursTout) {
 }
 
 async function sites(nav, b, erreursTout) {
-  const choix = JSON.stringify({ v: 1, barre: ['journee', 'leboncoin', 'ventes', 'ebay'], rev: 1, at: 1 });
+  // (13 déc., Julien : « on peut mettre Vinted dans l'onglet et il y a que les ventes, c'est débile ») un onglet de site ouvre SON
+  // espace (src/ecrans/EspaceSite.jsx) : le grand titre du site, puis ses rubriques ; chacune ouvre l'écran filtré sur le site.
+  const choix = JSON.stringify({ v: 1, barre: ['journee', 'leboncoin', 'vinted', 'ebay'], rev: 1, at: 1 });
   const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: false, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
   await pret(pg);
   const k = await barre(pg);
-  dit(k && k.ordre.join(',') === 'journee,leboncoin,ventes,ebay,__plus', 'K8 390 : la barre porte les espaces Leboncoin et eBay (+ Plus)', k && k.ordre);
-  await toucher(pg, '[data-n-onglet="leboncoin"]').catch(() => {}); await attendreEcran(pg, 'ventes'); await pg.waitForTimeout(900);
-  const l = { ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif };
-  dit(l.ecran === 'ventes' && l.actif === 'leboncoin', 'K8 390 : Leboncoin ouvre Ventes filtrée sur Leboncoin, son onglet s’allume', l);
+  dit(k && k.ordre.join(',') === 'journee,leboncoin,vinted,ebay,__plus', 'K8 390 : la barre porte les espaces Leboncoin, Vinted et eBay (+ Plus)', k && k.ordre);
+  const espace = (pg) => pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), rubriques: [...document.querySelectorAll('[data-espace-site-rubrique]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-espace-site-rubrique')).join(','), titre: ((document.querySelector('.vrm-main h1') || {}).textContent || '').trim() }));
+  await toucher(pg, '[data-n-onglet="vinted"]').catch(() => {}); await attendreEcran(pg, 'espace_vinted'); await pg.waitForTimeout(900);
+  const v = { ...(await espace(pg)), actif: (await barre(pg) || {}).actif };
+  dit(v.ecran === 'espace_vinted' && v.rubriques === 'annonces,ventes,achats,messages,favoris,republier' && v.titre === 'Vinted' && v.actif === 'vinted', 'K8 390 : Vinted ouvre SON espace (Annonces · Ventes · Achats · Messages · Favoris · Republier), son onglet s’allume', v);
+  await pg.screenshot({ path: path.join(SHOTS, '390-clair-6-vinted.png') });
+  await toucher(pg, '[data-espace-site-rubrique="annonces"]').catch(() => {}); await attendreEcran(pg, 'annonces'); await pg.waitForTimeout(900);
+  const va = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), site: (document.querySelector('[data-tache-site][aria-pressed="true"], [data-tache-site].is-actif, [data-tache-site][aria-checked="true"]') || { getAttribute: () => null }).getAttribute('data-tache-site') }));
+  dit(va.ecran === 'annonces', 'K8 390 : Vinted · Annonces ouvre Annonces', va);
+  await toucher(pg, '[data-n-onglet="leboncoin"]').catch(() => {}); await attendreEcran(pg, 'espace_leboncoin'); await pg.waitForTimeout(900);
+  const l = { ...(await espace(pg)), actif: (await barre(pg) || {}).actif };
+  dit(l.ecran === 'espace_leboncoin' && l.rubriques === 'annonces,ventes,messages' && l.actif === 'leboncoin', 'K8 390 : Leboncoin ouvre SON espace, son onglet s’allume', l);
   await pg.screenshot({ path: path.join(SHOTS, '390-clair-6-leboncoin.png') });
+  await toucher(pg, '[data-espace-site-rubrique="ventes"]').catch(() => {}); await attendreEcran(pg, 'ventes'); await pg.waitForTimeout(900);
+  dit((await ecranVu(pg)) === 'ventes', 'K8 390 : Leboncoin · Ventes ouvre Ventes', await ecranVu(pg));
   await toucher(pg, '[data-n-onglet="ebay"]').catch(() => {});
   await pg.waitForTimeout(3500);
   const e = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), texte: (document.querySelector('.vrm-main').innerText || '').trim().length }));
@@ -141,6 +154,90 @@ async function sites(nav, b, erreursTout) {
   await pg.screenshot({ path: path.join(SHOTS, '390-clair-7-ebay.png') });
   erreursTout.push(...erreurs);
   await ctx.close();
+}
+
+// ── (13 déc., revue navigation n° 2-7, 12, 14, 23) Les places de SA barre, les espaces de site et leurs rubriques, au téléphone ──
+//   N1 Stock dans SA barre : allumé, son titre « Stock », AUCUN rond de retour dans la tête (n° 3) ;
+//   N2 « Plus » = le Menu AVEC la barre, « Plus » allumé, pas de croix (n° 3, 4 ; K6) ; Messages depuis Plus : le rond ramène au Menu (n° 5) ;
+//   N3 Messages et E-mails dans SA barre : allumés, aucun rond de retour, E-mails garde son titre (n° 4) ;
+//   N4 Vestiaire : SON espace, puis la rubrique Annonces — l'onglet Vestiaire reste allumé (pas « Plus », n° 2, 23), UN seul titre
+//      « Annonces », pas de « ‹ Annonces » en double de « Tous les sites » (n° 7) ; « Tous les sites » montre tous les sites (n° 6) ;
+//      retoucher Vestiaire ramène à son espace (n° 14) ;
+//   N5 `?tab=plat_leboncoin&section=colis` : Ventes · Leboncoin, pas tous les sites (n° 12).
+const tete = (pg) => pg.evaluate(() => { const t = document.querySelector('[data-n-tete]'); const vis = (x) => !!x && x.getClientRects().length > 0;
+  return { retours: t ? [...t.querySelectorAll('[data-v3-retour], [data-n-retour-menu], .n-barre-retour')].filter(vis).length : -1, croix: vis(document.querySelector('[data-n-menu-fermer]')),
+    titres: [...document.querySelectorAll('h1, h2, [class*="titre"]')].filter((x) => vis(x) && x.getBoundingClientRect().top < 260 && !x.querySelector('h1, h2, [class*="titre"]')).map((x) => x.textContent.trim()).filter(Boolean) }; });
+const h1Vus = (pg, txt) => pg.evaluate((t) => [...document.querySelectorAll('.vrm-main h1, [data-n-tete] h1, .n-grand-titre, [data-n-tete] [class*="titre"]')].filter((x) => x.getClientRects().length && !x.querySelector('h1, [class*="titre"]') && x.textContent.trim() === t).length, txt);
+async function navigation(nav, b, sombre, erreursTout) {
+  const t = `390 ${sombre ? 'sombre' : 'clair'}`, th = sombre ? 'sombre' : 'clair';
+  { const choix = JSON.stringify({ v: 1, barre: ['journee', 'garage', 'ventes', 'achats'], rev: 1, at: 1 });
+    const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
+    await pret(pg);
+    await toucher(pg, '[data-n-onglet="garage"]').catch(() => {}); await attendreEcran(pg, 'garage'); await pg.waitForTimeout(1200);
+    const n1 = { ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif, ...(await tete(pg)) };
+    dit(n1.ecran === 'garage' && n1.actif === 'garage' && n1.retours === 0 && n1.titres.filter((x) => x === 'Stock').length === 1, `N1 ${t} : Stock dans SA barre — allumé, titre « Stock », aucun rond de retour (n° 3)`, n1);
+    await pg.screenshot({ path: path.join(SHOTS, `390-${th}-n1-stock.png`) });
+    await toucher(pg, '[data-n-onglet="__plus"]').catch(() => {}); await attendreEcran(pg, 'menu'); await pg.waitForTimeout(1000);
+    const n2 = { actif: (await barre(pg) || {}).actif, ...(await tete(pg)) };
+    dit(n2.actif === '__plus' && !n2.croix, `N2 ${t} : « Plus » ouvre le Menu AVEC la barre, « Plus » allumé, pas de croix`, n2);
+    await pg.screenshot({ path: path.join(SHOTS, `390-${th}-n2-plus.png`) });
+    await toucher(pg, '[data-n-menu-groupe="plus"] [data-nav-entree="messages"]').catch(() => {}); await attendreEcran(pg, 'messages'); await pg.waitForTimeout(1200);
+    const lib = await pg.evaluate(() => { const r = document.querySelector('[data-n-tete] [data-v4-retour="messages"]'); return r ? r.getAttribute('aria-label') : null; });
+    await toucher(pg, '[data-n-tete] [data-v4-retour="messages"]').catch(() => {}); await pg.waitForTimeout(1500);
+    const n2b = { lib, ecran: await ecranVu(pg) };
+    dit(n2b.ecran === 'menu' && /Menu/.test(n2b.lib || ''), `N2 ${t} : Messages ouvert depuis Plus — le rond dit « Menu » et y ramène (n° 5)`, n2b);
+    erreursTout.push(...erreurs); await ctx.close(); }
+  { const choix = JSON.stringify({ v: 1, barre: ['journee', 'messages', 'emails', 'vestiaire'], rev: 1, at: 1 });
+    const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
+    await pret(pg);
+    await toucher(pg, '[data-n-onglet="messages"]').catch(() => {}); await attendreEcran(pg, 'messages'); await pg.waitForTimeout(1200);
+    const m = { actif: (await barre(pg) || {}).actif, ...(await tete(pg)) };
+    dit(m.actif === 'messages' && m.retours === 0, `N3 ${t} : Messages dans SA barre — allumé, aucun rond de retour (n° 4)`, m);
+    await toucher(pg, '[data-n-onglet="emails"]').catch(() => {}); await attendreEcran(pg, 'emails'); await pg.waitForTimeout(1500);
+    const e = { actif: (await barre(pg) || {}).actif, ...(await tete(pg)) };
+    dit(e.actif === 'emails' && e.retours === 0 && e.titres.includes('E-mails'), `N3 ${t} : E-mails dans SA barre — allumé, aucun rond de retour, SON titre (n° 4)`, e);
+    await pg.screenshot({ path: path.join(SHOTS, `390-${th}-n3-emails.png`) });
+    await toucher(pg, '[data-n-onglet="vestiaire"]').catch(() => {}); await attendreEcran(pg, 'espace_vestiaire'); await pg.waitForTimeout(1000);
+    await toucher(pg, '[data-espace-site-rubrique="annonces"]').catch(() => {}); await attendreEcran(pg, 'annonces'); await pg.waitForTimeout(2200);
+    const a = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const sec = [...document.querySelectorAll('section[data-tache="annonces"]')].find(vis);
+      return { site: sec ? sec.getAttribute('data-tache-site') : null, bandeau: vis(document.querySelector('[data-tache-vue-site]')), egRetour: vis(document.querySelector('[data-eg-retour]')) }; });
+    const n4 = { ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif, ...a, annonces: await h1Vus(pg, 'Annonces') };
+    dit(n4.ecran === 'annonces' && n4.actif === 'vestiaire' && n4.site === 'vestiaire', `N4 ${t} : Vestiaire · Annonces — l’onglet Vestiaire reste allumé, pas « Plus » (n° 2, 23)`, n4);
+    dit(n4.annonces === 1 && n4.bandeau && !n4.egRetour, `N4 ${t} : UN titre « Annonces », « Tous les sites » sans « ‹ Annonces » en double (n° 7)`, n4);
+    await pg.screenshot({ path: path.join(SHOTS, `390-${th}-n4-vestiaire-annonces.png`) });
+    await toucher(pg, '[data-tache-vue-site-tous]').catch(() => {}); await pg.waitForTimeout(1500);
+    const n6 = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const sec = [...document.querySelectorAll('section[data-tache="annonces"]')].find(vis); return { site: sec ? sec.getAttribute('data-tache-site') : null, bandeau: vis(document.querySelector('[data-tache-vue-site]')), ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }; });
+    dit(n6.ecran === 'annonces' && n6.site !== 'vestiaire' && !n6.bandeau, `N4 ${t} : « Tous les sites » montre Annonces de tous les sites (n° 6)`, n6);
+    await toucher(pg, '[data-n-onglet="vestiaire"]').catch(() => {}); await attendreEcran(pg, 'espace_vestiaire'); await pg.waitForTimeout(800);
+    await toucher(pg, '[data-espace-site-rubrique="ventes"]').catch(() => {}); await attendreEcran(pg, 'ventes'); await pg.waitForTimeout(1200);
+    const v1 = (await barre(pg) || {}).actif;
+    await toucher(pg, '[data-n-onglet="vestiaire"]').catch(() => {}); await attendreEcran(pg, 'espace_vestiaire'); await pg.waitForTimeout(800);
+    const n14 = { surVentes: v1, ecran: await ecranVu(pg), actif: (await barre(pg) || {}).actif };
+    dit(n14.surVentes === 'vestiaire' && n14.ecran === 'espace_vestiaire' && n14.actif === 'vestiaire', `N4 ${t} : Vestiaire · Ventes reste sous Vestiaire ; retoucher Vestiaire ramène à son espace (n° 14)`, n14);
+    erreursTout.push(...erreurs); await ctx.close(); }
+  { const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre, b, url: '/?tab=plat_leboncoin&section=colis', dsf: DSF });
+    await pret(pg); await pg.waitForTimeout(1200);
+    const n5 = await pg.evaluate(() => { const vis = (x) => !!x && x.getClientRects().length > 0; const sec = [...document.querySelectorAll('section[data-tache]')].find(vis); return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), tache: sec ? sec.getAttribute('data-tache') : null, site: sec ? sec.getAttribute('data-tache-site') : null }; });
+    dit(n5.ecran === 'ventes' && n5.site === 'leboncoin', `N5 ${t} : le lien Colis de Leboncoin ouvre Ventes · Leboncoin (n° 12)`, n5);
+    erreursTout.push(...erreurs); await ctx.close(); }
+}
+
+// N6 (n° 13) À l'ordinateur : l'entrée d'un site cliquée dans la colonne reste allumée sur ses rubriques (pas Ventes ni Annonces).
+async function ordiSites(nav, b, sombre, erreursTout) {
+  const t = `1512 ${sombre ? 'sombre' : 'clair'}`;
+  const choix = JSON.stringify({ v: 1, barre: ['journee', 'leboncoin', 'vestiaire', 'ventes'], rev: 1, at: 1 });
+  const { ctx, pg, erreurs } = await ouvrir(nav, { W: 1512, sombre, b, url: '/?tab=journee', dsf: DSF, ls: { vrm_onglets_barre: choix } });
+  await pret(pg);
+  const actifs = () => pg.evaluate(() => [...document.querySelectorAll('[data-n-laterale] [aria-current="page"]')].map((x) => x.getAttribute('data-n-entree')));
+  for (const [site, rub, ecran] of [['leboncoin', 'ventes', 'ventes'], ['vestiaire', 'annonces', 'annonces']]) {
+    await pg.locator(`[data-n-laterale] [data-n-entree="espace_${site}"]`).first().click({ timeout: 10000 }).catch(() => {}); await attendreEcran(pg, 'espace_' + site); await pg.waitForTimeout(800);
+    const a0 = await actifs();
+    await pg.locator(`[data-espace-site-rubrique="${rub}"]`).first().click({ timeout: 10000 }).catch(() => {}); await attendreEcran(pg, ecran); await pg.waitForTimeout(1500);
+    const r = { espace: a0, rubrique: await actifs(), ecran: await ecranVu(pg) };
+    dit(r.ecran === ecran && r.espace.join() === 'espace_' + site && r.rubrique.join() === 'espace_' + site, `N6 ${t} : ${site} puis sa rubrique ${rub} — l’entrée ${site} reste la seule allumée (n° 13)`, r);
+    if (site === 'vestiaire') await pg.screenshot({ path: path.join(SHOTS, `1512-${sombre ? 'sombre' : 'clair'}-n6-vestiaire.png`) });
+  }
+  erreursTout.push(...erreurs); await ctx.close();
 }
 
 async function ordinateur(nav, b, sombre, erreursTout) {
@@ -169,7 +266,8 @@ async function ordinateur(nav, b, sombre, erreursTout) {
   try {
     for (const sombre of [false, true]) { console.log(`\nTéléphone 390 · ${sombre ? 'sombre' : 'clair'}`); await telephone(nav, b, sombre, erreurs); }
     console.log('\nTéléphone 390 · espaces de site'); await sites(nav, b, erreurs);
-    for (const sombre of [false, true]) { console.log(`\nOrdinateur 1512 · ${sombre ? 'sombre' : 'clair'}`); await ordinateur(nav, b, sombre, erreurs); }
+    for (const sombre of [false, true]) { console.log(`\nTéléphone 390 · navigation · ${sombre ? 'sombre' : 'clair'}`); await navigation(nav, b, sombre, erreurs); }
+    for (const sombre of [false, true]) { console.log(`\nOrdinateur 1512 · ${sombre ? 'sombre' : 'clair'}`); await ordinateur(nav, b, sombre, erreurs); await ordiSites(nav, b, sombre, erreurs); }
   } catch (e) { ko++; console.log('  ❌ le banc s’est arrêté : ' + String(e && e.stack || e).slice(0, 1200)); }
   dit(!erreurs.length, 'aucune erreur de page', erreurs.slice(0, 5));
   await nav.close(); srv.close();
