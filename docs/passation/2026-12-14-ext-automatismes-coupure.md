@@ -1,0 +1,21 @@
+# 14 déc. — Automatismes de l'extension : ce qui reste coincé après une coupure
+
+Constats confirmés de l'audit des automatismes (lot « coupure »), corrigés sur `claude/ext-fix-coupure-14dec`.
+La version de l'extension n'est PAS montée ici (une intégration le fera une fois). Le constat « baisse de prix prise
+puis coupée » est corrigé par un autre lot.
+
+## 1. « Publier aussi sur… » : tâche coupée pendant le dépôt, « en cours » à vie (haute)
+
+- **Avant** : la ligne `vrm_aussi_file` passait « en cours » avant le dépôt ; seule la même exécution du worker écrivait
+  l'issue. Worker tué, Chrome fermé ⇒ « en cours » pour toujours : l'app le disait, `faDemande` refusait toute nouvelle
+  demande pour ce site et ce N°. `aussiInterrompus` ne réparait que le stockage local, et seulement s'il restait une
+  autre tâche en attente (appelé après `return { rien: true }`).
+- **Après** : `aussiInterrompus` tourne avant ce test, puis `faClorePerdues` (background.js) donne son issue à chaque
+  tâche « en cours » qu'aucun dépôt de ce worker ne mène : l'issue du dépôt local de CETTE tâche (`file`, pris après sa
+  mise en cours : « arrêtée avant Publier » ou « pas su » si la publication était notée), l'issue de SA fiche pour un lot
+  Vinted (`aussi`, `faDepotIssue`), sinon, après `FA_PERDUE_MS` (12 pages × 4 min + 10 min, plus long qu'un dépôt entier,
+  pour ne pas couper un autre Chrome), « pas su ». Écriture conditionnelle (toujours « en cours », même `maj`), une
+  lecture ratée n'écrit rien, aucun clic rejoué. Le volet `depotTick` proposé n'est pas nécessaire : le balayage lit le
+  lot fini.
+- **Preuve** : `scripts/audit-aussi-file-coupee.cjs` (vrai background.js) — 12 verts ; sur origin/main 5 rouges
+  (`--src`) ; `--prouve` : 4 mutations, 4 rouges.

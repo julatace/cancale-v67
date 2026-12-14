@@ -31206,6 +31206,44 @@ function aussiFileTick(source) {
 async function faEcrire(cle, fn) {
   return modifierLigneCas(FA_ID, (d) => { const L = faLigne(d); const j = L.jobs[cle]; if (!j) return undefined; const n = fn(Object.assign({}, j)); if (!n) return undefined; L.jobs[cle] = n; return Object.assign({}, d || {}, { v: 1, jobs: L.jobs, at: Date.now() }); });
 }
+// 14 déc. (audit des automatismes, « tâche coupée pendant le dépôt ») — UNE TÂCHE PARTAGÉE RESTÉE « EN COURS ».
+// La ligne `vrm_aussi_file` passe « en cours » AVANT le dépôt ; seule la MÊME exécution du worker y écrivait l'issue. Worker
+// tué, Chrome fermé ⇒ elle restait « en cours » à vie : l'app disait « en cours » et refusait toute nouvelle demande pour ce
+// site et ce N° (`faDemande` ⇒ « deja »). Ici, à chaque passage (jamais pendant un dépôt de CE worker : `_aussiEnVol`) :
+//   · le dépôt LOCAL de cette tâche (`file`, pris après sa mise « en cours ») est fini ⇒ SON issue (arrêté avant Publier, pas su…) ;
+//   · le lot Vinted de cette tâche (`aussi`) est fini ⇒ l'issue de SA fiche (`faDepotIssue`) ;
+//   · rien d'ici ne la mène et elle a plus de `FA_PERDUE_MS` (plus long qu'un dépôt entier) ⇒ « pas su » : regarde tes annonces.
+// Écriture conditionnelle (toujours « en cours », même `maj`) ; une lecture ratée n'écrit rien ; un clic n'est JAMAIS rejoué.
+const FA_PERDUE_MS = AUSSI_PAGES_MAX * AUSSI_ORDRE_MS + 10 * 60000;
+async function faClorePerdues(ligne, maintenant = Date.now()) {
+  if (_aussiEnVol) return 0;
+  const enCours = Object.entries(faLigne(ligne).jobs).filter(([, j]) => j.etat === 'en-cours');
+  if (!enCours.length) return 0;
+  const loc = await aussiLire(AUSSI_JOBS);
+  if (loc === null) return 0;
+  const dep = await depotEtat();
+  let n = 0;
+  for (const [cle, j] of enCours) {
+    const maj = Number(j.maj || j.at || 0);
+    const miens = Object.entries(loc).filter(([, x]) => x && x.file === cle && Number(x.at || 0) >= maj).sort((a, b) => Number(b[1].at || 0) - Number(a[1].at || 0));
+    let issue = null;
+    if (miens.length) {
+      const [id, x] = miens[0];
+      if (_aussiIci.has(id) || x.etat !== 'fini') continue;   // mené ici, ou pas encore fini
+      const a = (x.articles || [])[0];
+      issue = a && a.sites && a.sites[j.site] ? a.sites[j.site] : { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde tes annonces sur le site' };
+    } else if (j.site === 'vinted' && dep && dep.aussi === cle && Number(dep.lanceLe || 0) >= maj) {
+      if (dep.etat === 'cours') continue;                      // le dépôt reprend ici : il finira
+      issue = faDepotIssue(dep.fiches ? dep.fiches[(dep.ids || [])[0]] : null);
+    } else if (maintenant - maj > FA_PERDUE_MS) {
+      issue = { etat: 'pas-su', code: 'perdue', raison: 'Chrome a arrêté l’extension pendant cette publication : regarde tes annonces sur le site — VRM ne reclique jamais' };
+    } else continue;
+    const ok = await faEcrire(cle, (y) => (y.etat === 'en-cours' && Number(y.maj || y.at || 0) === maj ? faApres(y, issue, Date.now()) : null)).catch(() => null);
+    if (ok === true) { n++; try { logActivity(`File « publier aussi » : N°${j.numero} — la publication coupée sur ${GARDES_APP.NOM_SITE_AUSSI[j.site] || j.site} est close (${faApres(j, issue, 0).etat})`); } catch (_) {} }
+  }
+  if (n) noterDiag('aussi_file_close');
+  return n;
+}
 async function aussiFileTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
@@ -31213,9 +31251,13 @@ async function aussiFileTickUn() {
   const rows = await sbGet(`app_data?id=eq.${FA_ID}&select=jobs:data->jobs`);
   if (rows === null) return { lu: false };
   const ligne = { jobs: rows[0] && rows[0].jobs };
-  const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
-  if (!attente.length) return { rien: true };
+  // 14 déc. (audit des automatismes, « tâche coupée ») : un dépôt orphelin est fini et dit AVANT de regarder s'il reste du
+  // travail, et sa tâche partagée « en cours » reçoit son issue (sinon elle restait « en cours » à vie et bloquait ce site).
   await aussiInterrompus();
+  const closes = await faClorePerdues(ligne);
+  if (closes) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} }
+  const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
+  if (!attente.length) return closes ? { closes } : { rien: true };
   const jobs0 = await aussiLire(AUSSI_JOBS);
   if (jobs0 === null) return { saute: 'stockage' };
   if (Object.values(jobs0).some((j) => j && j.etat === 'en-cours' && Date.now() - Number(j.maj || j.at || 0) < 15 * 60000)) return { saute: 'en-cours' };
