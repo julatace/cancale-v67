@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.
+  { id: 'stock-messages-favoris-nets', date: '2026-12-14', titre: 'Stock, Messages et Favoris plus nets', phrase: 'Moins de texte : une seule barre de gestes sur Favoris.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.
   { id: 'chiffres-coherents', date: '2026-12-14', titre: 'Argent : chaque chiffre dit sa période', phrase: 'Prix manquants datés, seuils micro et DAC7 séparés, Factures stable.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatismes de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },

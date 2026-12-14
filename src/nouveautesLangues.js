@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Soldi: ogni cifra dice il suo periodo', 'Prezzi mancanti datati, soglie micro e DAC7 separate, Fatture stabile.'],
     de: ['Geld: jede Zahl nennt ihren Zeitraum', 'Fehlende Preise datiert, Micro- und DAC7-Schwellen getrennt, Rechnungen ruhig.'],
   },
+  'stock-messages-favoris-nets': {
+    en: ['Stock, Messages and Favourites, cleaner', 'Less text: one single row of actions on Favourites.'],
+    es: ['Stock, Mensajes y Favoritos más claros', 'Menos texto: una sola barra de acciones en Favoritos.'],
+    it: ['Stock, Messaggi e Preferiti più chiari', 'Meno testo: una sola barra di azioni sui Preferiti.'],
+    de: ['Lager, Nachrichten und Favoriten klarer', 'Weniger Text: eine einzige Aktionsleiste bei Favoriten.'],
+  },
   'ext-automatismes-fiables': {
     en: ['More reliable extension automations', 'Favourites, offers, price drops, reposting: nothing stuck anymore.'],
     es: ['Automatismos de la extensión más fiables', 'Favoritos, ofertas, rebajas, republicación: nada bloqueado.'],
