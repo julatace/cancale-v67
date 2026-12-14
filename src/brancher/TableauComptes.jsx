@@ -103,7 +103,7 @@ function Carte({ l, maintenant, onGeste, telephone }) {
             </span>
           </span>
           <span className="n-tc-etiq" data-tc-etiq={l.ton}>{tr('edc.ton.' + l.ton)}</span>
-          <svg className="n-tc-chev" width="8" height="13" viewBox="0 0 8 13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m1.5 1.5 5 5-5 5"/></svg>
+          <svg className="n-tc-chev" width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 1.5 5 5-5 5"/></svg>
         </summary>
         <div className="n-tc-detail">
           <dl className="n-tc-faits">

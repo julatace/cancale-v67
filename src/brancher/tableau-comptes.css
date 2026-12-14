@@ -33,6 +33,7 @@
   .n-tc-ligne { min-width: 0; font-size: 13px; line-height: 18px; color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .n-tc-ligne [data-tc-fort="1"] { color: var(--n-encre); font-weight: 700; }
   .n-tc-ligne b { font-weight: 600; color: var(--n-encre); }
+  /* Carré de 13 : tourné d’un quart (repli ouvert), il reste dans sa carte. */
   .n-tc-chev { flex: 0 0 auto; color: var(--n-encre-3); transition: transform .2s cubic-bezier(.32,.72,0,1); }
   .n-tc-repli[open] .n-tc-chev { transform: rotate(90deg); }
   @media (prefers-reduced-motion: reduce) { .n-tc-chev { transition: none; } }
