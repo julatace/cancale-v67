@@ -204,7 +204,9 @@ function sousLaBarre() {
 // S11 : jamais deux textes l'un sur l'autre (« 2 87⁠1062 € » : deux montants peints au même endroit) ; S12 : un
 // squelette de chargement n'est jamais une plaque BLANCHE opaque posée sur le fond bleu (le verre, translucide).
 function superpositions() {
-  const out = { textes: [], blancs: [] };
+  // (13 déc.) `coupes` posé d'entrée : au-delà de 8 chevauchements la boucle S11 s'arrête, S12 et S13 se jugent quand même
+  // (avant : `return out` sans `coupes` ⇒ « Cannot read properties of undefined (reading 'length') », écran et sous-onglets non jugés).
+  const out = { textes: [], blancs: [], coupes: [] };
   const vis = (el) => { const c = getComputedStyle(el); return c.visibility !== 'hidden' && c.display !== 'none' && parseFloat(c.opacity) > 0.05; };
   const boites = [];
   for (const el of document.querySelectorAll('.vrm-main *')) {
@@ -238,7 +240,7 @@ function superpositions() {
     }
     if (boites.length > 900) break;
   }
-  for (let i = 0; i < boites.length; i++) for (let j = i + 1; j < boites.length; j++) {
+  paires: for (let i = 0; i < boites.length; i++) for (let j = i + 1; j < boites.length; j++) {
     const a = boites[i], b = boites[j];
     if (a.el === b.el || a.el.contains(b.el) || b.el.contains(a.el)) continue;
     const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left), h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
@@ -249,10 +251,9 @@ function superpositions() {
     const cx = Math.max(a.r.left, b.r.left) + w / 2, cy = Math.max(a.r.top, b.r.top) + h / 2;
     const hit = document.elementFromPoint(cx, cy); if (!hit || !(a.el.contains(hit) || b.el.contains(hit) || hit.contains(a.el) || hit.contains(b.el))) continue;
     out.textes.push(`« ${a.t} » × « ${b.t} » (${Math.round(w)}×${Math.round(h)} px)`);
-    if (out.textes.length > 8) return out;
+    if (out.textes.length > 8) break paires;
   }
   // S13 — la rangée de chiffres : aucun libellé ni montant coupé (« Bén… », « 2 8… ») ni sorti de sa case
-  out.coupes = [];
   for (const c of document.querySelectorAll('.vrm-main .vrm-fu-cases > .vrm-fu-case')) {
     if (!vis(c)) continue; const rc = c.getBoundingClientRect(); if (rc.width < 4) continue;
     for (const x of c.querySelectorAll('*')) {
