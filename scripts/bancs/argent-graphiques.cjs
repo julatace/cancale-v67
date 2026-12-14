@@ -143,7 +143,7 @@ const lireVue = (pg) => pg.evaluate((RACINE) => {
   const barres = G ? [...G.querySelectorAll('.n-v4a-gr-plot .n-v4a-gr-barres > span')] : [];
   return {
     mode: R.getAttribute('data-arg-v4-vue'), periode: R.getAttribute('data-arg-v4-periode'),
-    heros: H ? { texte: net(H.innerText).replace(/\n/g, ' | '), cents: H.getAttribute('data-arg-heros-cents'), notion: H.getAttribute('data-benef-notion'), marge: H.getAttribute('data-arg-marge'),
+    heros: H ? { texte: net(H.innerText).replace(/\n/g, ' | '), raison: net((H.querySelector('[data-arg-raison]') || {}).textContent || ''), cents: H.getAttribute('data-arg-heros-cents'), notion: H.getAttribute('data-benef-notion'), marge: H.getAttribute('data-arg-marge'),
       couv: (H.querySelector('[data-arg-couverture]') || { getAttribute: () => null }).getAttribute('data-arg-couverture'), porte: !!H.querySelector('button[data-v2-porte="prix"]') } : null,
     graphe: G ? { mode: G.getAttribute('data-arg-graphe'), total: G.getAttribute('data-arg-graphe-total'), somme: G.getAttribute('data-arg-graphe-somme'), ecrit, ecritCents: centsDe(ecrit),
       n: barres.length, pleines: barres.filter((b) => b.classList.contains('is-plein') && (b.querySelector('i') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height > 0.5).length,
@@ -337,7 +337,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
     // 0 vente ce mois : l'état vide dit quoi (et non un graphique vide muet) ; le bénéfice « — » avec sa raison ; « 0 € » vendu est VRAI.
     await casExtreme('zero vente', MAIN0, vider, async (V) => {
       dit(V && V.graphe && V.graphe.vide && /Aucune vente finalisée/.test(V.graphe.vide) && V.graphe.pleines === 0, '0 vente : le graphique dit « Aucune vente finalisée en … »', V && V.graphe && V.graphe.vide);
-      dit(V && V.heros && V.heros.cents === '' && /aucune vente/.test(V.heros.texte), '0 vente : le bénéfice « — » avec sa raison, jamais 0 inventé', V && V.heros && V.heros.texte);
+      dit(V && V.heros && V.heros.cents === '' && /aucune vente/i.test(V.heros.texte + ' ' + V.heros.raison), '0 vente : le bénéfice « — » avec sa raison (sous « Pourquoi ? » depuis le 14 déc.), jamais 0 inventé', V && V.heros && V.heros.texte);
     });
     // Une seule plateforme : pas de « Par site » (il redirait le total).
     await casExtreme('un site', MAIN0, () => { for (const r of rows) { if (r.id === 'ebay_orders') r.data = { ...r.data, orders: [], total: 0 }; if (r.id === 'lbc_ventes') r.data = { ventes: {} }; } }, async (V) => {
