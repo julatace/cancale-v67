@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stats-baton': {
+    en: ['Your numbers as bar charts', 'Day, week or month: revenue, average order and profit.'],
+    es: ['Tus cifras en barras', 'Día, semana o mes: ventas, ticket medio y beneficio.'],
+    it: ['I tuoi numeri a barre', 'Giorno, settimana o mese: fatturato, scontrino medio e utile.'],
+    de: ['Deine Zahlen als Balken', 'Tag, Woche oder Monat: Umsatz, Durchschnittsbon und Gewinn.'],
+  },
   'sortir-parametres': {
     en: ['Leaving Settings takes you home', 'One name everywhere, no more “Saving…” for nothing.'],
     es: ['Salir de Ajustes vuelve al inicio', 'Un solo nombre, sin «Guardando…» porque sí.'],

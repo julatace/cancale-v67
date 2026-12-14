@@ -51,3 +51,32 @@ export function indicateursPeriodes({ stats = null, parPeriode, ecoulement = nul
   }
   return out;
 }
+
+// (14 déc., Julien : « c'est un peu trop bloc et pas esthétique … fais plutôt graphique en bâton ») LES BÂTONS DU CA, par période :
+//   jour     les 7 derniers jours   — `courbe.jours` (courbe30 : `valeur('vendu', { de, a })` jour par jour)
+//   semaine  les 8 dernières semaines — `courbe.passees.semaine` (src/aujourdhui/Branche.jsx, chaque semaine CLOSE demandée au propriétaire)
+//   mois     les 6 derniers mois     — `courbe.passees.mois` (idem, mois du calendrier)
+// Le DERNIER bâton (la période en cours) est le CA de la case (`ind[p].ca`) : la même source, jamais deux chiffres pour un.
+// Trois états (§5) : `undefined` en lecture (bâtons en attente, place tenue) · `null` pas su (aucun bâton dessiné, dit) · la série.
+// Un bâton pas su (`v: null`) reste absent et nommé, jamais une barre à 0 ; un bâton « au moins » porte `partiel`.
+// (14 déc., Julien : « tu fais une barre pour le chiffre d'affaires et le bénéfice, tu confonds les deux avec deux couleurs comme si
+// c'était superposé ») Chaque bâton porte AUSSI le bénéfice brut `b` de sa fenêtre (`pointFenetre`, la règle de la courbe des jours :
+// ventes pas toutes comptées ⇒ null, jamais 0) et `bp` quand des prix d'achat manquent ; le dernier, le bénéfice de la case.
+export const BATONS = { jour: 7, semaine: 8, mois: 6 };
+export function seriesBatons({ ind, courbe, enLecture = false }) {
+  const out = {};
+  for (const p of PERIODES_INDICATEURS) {
+    const ca = ind && ind[p] ? ind[p].ca : undefined;
+    const passees = !courbe ? null : p === 'jour' ? (Array.isArray(courbe.jours) && courbe.jours.length >= BATONS.jour ? courbe.jours.slice(-BATONS.jour, -1) : null)
+      : courbe.passees && Array.isArray(courbe.passees[p]) ? courbe.passees[p].slice(-(BATONS[p] - 1)) : null;
+    if (ca === undefined || (!passees && enLecture)) { out[p] = undefined; continue; }
+    if (!passees || passees.length !== BATONS[p] - 1) { out[p] = null; continue; }
+    const der = new Date(passees[passees.length - 1].de);
+    if (p === 'mois') der.setMonth(der.getMonth() + 1); else der.setDate(der.getDate() + (p === 'semaine' ? 7 : 1));
+    const be = ind[p].benefice;
+    const courant = { de: der.getTime(), v: ca ? ca.valeur : null, partiel: !!(ca && ca.auMoins), b: be && be.valeur != null ? be.valeur : null, bp: !!(be && (be.sur || be.auMoins)), courant: true };
+    out[p] = [...passees.map((x) => ({ de: x.de, v: x.v == null ? null : x.v, partiel: x.v != null && !!x.partiel,
+      b: x.v != null && x.b != null && Number.isFinite(Number(x.b)) ? Number(x.b) : null, bp: !!x.bp, courant: false })), courant];
+  }
+  return out;
+}

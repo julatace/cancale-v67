@@ -1,68 +1,156 @@
 import React from 'react';
-import { tr, nombre } from '../../i18n/index.js';
-import { Lab } from '../v4.jsx';
+import { tr, nombre, localeCourante, date as dateLoc } from '../../i18n/index.js';
+import { Lab, useToucheGraphe } from '../v4.jsx';
+import { BATONS } from '../../aujourdhui/indicateurs.js';
 
-// (13 déc., Julien : « une ligne journée, semaine, mois … le chiffre d'affaires, le panier moyen … les délais de vente, le top
-// marque … sans texte, juste des informations claires, nettes et précises ») LES INDICATEURS : une grille par période, un
-// chiffre et son nom par case, rien d'autre. Les valeurs : src/aujourdhui/indicateurs.js (chacune de son propriétaire).
-// Toutes les cases sont posées dès la lecture (squelette), « — » quand ce n'est pas su : rien ne bouge à l'arrivée.
-const ORDRE_IND = {
-  jour: ['ca', 'ventes', 'panier', 'benefice', 'delai', 'marge', 'marque'],
-  semaine: ['ca', 'ventes', 'panier', 'benefice', 'delai', 'marge', 'marque'],
-  mois: ['ca', 'ventes', 'panier', 'caJour', 'ventesJour', 'ecoulement', 'benefice', 'delai', 'marge', 'marque'],
-};
-// (13 déc.) À l'ordinateur (`cote`), « Chiffres » (juste dessous) dit déjà le CA et le nombre de ventes : ils ne s'écrivent pas deux fois.
-const SANS_DOUBLON = new Set(['ca', 'ventes']);
+// (13 déc., Julien : « une ligne journée, semaine, mois … le chiffre d'affaires, le panier moyen … ») LES INDICATEURS DE MA JOURNÉE.
+// (14 déc., Julien : « j'ai demandé stat de la journée, panier moyen, CA, bénef, et pareil pour le mois et la semaine », puis, devant
+// la grille de cases : « c'est un peu trop bloc et pas esthétique, fais mieux, fais plutôt graphique en bâton », « dans ce style sobre »)
+// UN sélecteur Jour · Semaine · Mois (un toucher, retenu sur l'appareil), les TROIS chiffres de la période en une ligne (CA en grand,
+// panier moyen, bénéfice), et dessous les BÂTONS du CA des périodes précédentes, la période en cours à l'encre (le seul accent).
+// Aucun nombre n'est calculé ici : les valeurs viennent de src/aujourdhui/indicateurs.js (`indicateursPeriodes`, chacune de son
+// propriétaire) et les bâtons de `seriesBatons` (le vendu de chaque jour / semaine / mois DEMANDÉ au propriétaire ; le dernier bâton
+// est le CA de la case). Trois états (§5) : `undefined` en lecture (squelette), `null` pas su (« — », bâton absent nommé), la valeur.
+// TAILLES FIXES (src/natif/v4.css) : le sélecteur, la ligne des chiffres et le graphique ont leur hauteur dès la première image,
+// lus ou pas, quelle que soit la période : rien ne bouge.
+// À l'ordinateur (`cote`) : les trois périodes côte à côte, sans sélecteur ; le CA ne s'y écrit pas en chiffre (« Chiffres », juste
+// dessous, le dit déjà — le même nombre jamais deux fois), ses bâtons restent.
+const PERIODES = ['jour', 'semaine', 'mois'];
+const CLES = ['ca', 'panier', 'benefice'];
+const CLE_CHOIX = 'vrm_v4_ind_periode';
 const TITRE_IND = { jour: 'v4.ind.jour', semaine: 'v4.ind.semaine', mois: 'v4.aj.ceMois' };
-export default function IndicateursPeriodes({ ind, montant, barreMois = null, onNav = null, cote = false }) {
-  // (14 déc., fusion avec fix-chiffres n° 21 — décision de Julien du 10 déc. : « fais pas le inférieur ou égal ») Jamais « ≥ » devant
-  // un chiffre : le chiffre, et le manque NOMMÉ dans le libellé de la case (« · en partie lu »), comme le porte-monnaie et Argent.
-  const plus = () => '';
-  const partielNomme = (x) => (x && x.auMoins ? ' · ' + tr('v4ns.partielCourt') : '');
-  // Un montant à l'euro près dès 100 € (« 1 355 € », jamais « 1 355,00… » coupé) ; les centimes sous 100 € (« 35,66 € »).
-  const eur = (v) => (Math.abs(v) >= 100 ? montant(Math.round(v)).replace(/[,.]00(?=\D*$)/, '') : montant(v));
-  const sur = (x) => (x && x.sur ? ' · ' + x.sur.k + '/' + x.sur.n : '');
-  const val = (cle, x) => {
-    if (x === undefined) return undefined;
-    if (x == null) return null;
-    if (cle === 'ca' || cle === 'panier' || cle === 'caJour' || cle === 'benefice') return plus(x) + eur(x.valeur);
-    if (cle === 'ventes' || cle === 'ventesJour') return plus(x) + nombre(x.valeur);
-    if (cle === 'delai') return tr('v4.ind.j', { n: nombre(x.valeur) });
-    if (cle === 'marge' || cle === 'ecoulement') return nombre(x.valeur) + ' %';
-    return String(x.valeur);
+const etatDe = (x) => (x === undefined ? 'lecture' : x == null ? 'passu' : x.auMoins || x.sur ? 'partiel' : 'lu');
+const lireChoix = () => { try { const v = localStorage.getItem(CLE_CHOIX); return PERIODES.includes(v) ? v : 'jour'; } catch (_) { return 'jour'; } };
+
+function Batons({ p, serie, eur }) {
+  const L = Array.isArray(serie) ? serie : [];
+  const n = BATONS[p];
+  const vals = L.map((b) => (b.v != null && Number.isFinite(Number(b.v)) ? Number(b.v) : null));
+  const max = Math.max(0, ...vals.filter((v) => v != null));
+  const { i: ti, attrs: tAttrs } = useToucheGraphe(L.length, true);
+  const lettre = (b) => {
+    try {
+      if (p === 'jour') return new Date(b.de).toLocaleDateString(localeCourante(), { weekday: 'narrow' }).toLocaleUpperCase(localeCourante());
+      if (p === 'semaine') return new Date(b.de).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'numeric' });
+      return new Date(b.de).toLocaleDateString(localeCourante(), { month: 'short' }).replace(/\.$/, '');
+    } catch (_) { return ''; }
   };
-  const lib = (cle, x) => tr('v4.ind.' + cle) + (cle === 'marque' && x && x.n ? ' · ' + tr('v4.ventes', { n: x.n }) : sur(x) + partielNomme(x));
+  const quand = (b) => (p === 'jour' ? dateLoc(b.de, { weekday: 'short', day: 'numeric' })
+    : p === 'semaine' ? tr('v4.ind.semaineDu', { date: dateLoc(b.de, { day: 'numeric', month: 'short' }) })
+      : dateLoc(b.de, { month: 'long', year: 'numeric' }));
+  const tb = ti != null ? L[ti] : null;
+  const passu = L.filter((b) => b.v == null).length;
+  const partiels = L.filter((b) => b.partiel || (b.b != null && b.bp)).length;
+  // La ligne sous le graphique (hauteur fixe) : au toucher, le CA, le bénéfice et la date du bâton ; sinon ce qui manque, NOMMÉ.
+  const ecrit = (v) => (v == null ? '—' : eur(v));
+  const ligne = serie === undefined ? '' : serie === null ? tr('v4.ind.passu')
+    : tb ? [tr('v4.ind.ca') + ' ' + ecrit(tb.v) + (tb.partiel ? ' (' + tr('v4ns.partielCourt') + ')' : ''),
+      tr('v4.ind.benefice') + ' ' + ecrit(tb.b) + (tb.b != null && tb.bp ? ' (' + tr('v4ns.partielCourt') + ')' : ''), quand(tb)].join(' · ')
+      : [partiels ? tr('v4.ind.hachure') : '', passu ? tr('v4.ind.vides', { n: passu }) : ''].filter(Boolean).join(' · ');
+  const titre = tr('v4.ind.batons.' + p);
   return (
-    <div className={'n-v4-ind-tout' + (cote ? ' n-v4-ind-cote' : '')} data-v4-ind="">
-      {['jour', 'semaine', 'mois'].map((p) => {
-        const P = ind[p] || {};
-        return (
-          <section key={p} className="n-v4-ind-bloc" data-v4-ind-periode={p} aria-label={tr(TITRE_IND[p])}
-            data-v4-ind-cache={cote ? JSON.stringify([...SANS_DOUBLON].map((cle) => { const x = P[cle]; return { cle, v: x && x.valeur != null ? String(x.valeur) : '', etat: x === undefined ? 'lecture' : x == null ? 'passu' : x.auMoins || x.sur ? 'partiel' : 'lu' }; })) : undefined}>
-            <Lab>{tr(TITRE_IND[p])}</Lab>
-            <div className="n-v4-ind">
-              {ORDRE_IND[p].filter((cle) => !(cote && SANS_DOUBLON.has(cle))).map((cle) => {
-                const x = P[cle];
-                const v = val(cle, x);
-                const barre = p === 'mois' && cle === 'ca' && Number.isFinite(barreMois) ? barreMois : null;
-                const Tag = onNav && (cle === 'benefice' || cle === 'marge') ? 'button' : 'div';
-                return (
-                  <Tag key={cle} type={Tag === 'button' ? 'button' : undefined} className="n-v4-ind-c"
-                    // (14 déc., fix-chiffres n° 17) Le bénéfice de la SEMAINE ouvre Ma semaine (la même semaine, la même règle), jamais le mois d'Argent.
-                    onClick={Tag === 'button' ? () => onNav(p === 'semaine' && cle === 'benefice' ? 'semaine' : 'compta') : undefined}
-                    data-v4-partiel={x && x.auMoins ? '1' : undefined}
-                    data-v4-ind-cle={cle} data-v4-ind-v={x && x.valeur != null ? String(x.valeur) : ''} data-v4-ind-etat={x === undefined ? 'lecture' : x == null ? 'passu' : x.auMoins || x.sur ? 'partiel' : 'lu'}>
-                    <span className="n-v4-ind-v">{v === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : v == null ? '—' : v}</span>
-                    <span className="n-v4-ind-l">{lib(cle, x)}</span>
-                    {barre != null ? <span className="n-v4-case-barre" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, barre)) + '%' }}/></span> : null}
-                  </Tag>
-                );
-              })}
+    <div className="n-v4-ind-graphe">
+      <div className="n-v4-ind-tete">
+        <span className="n-v4-ind-titre">{titre}</span>
+        <span className="n-v4-ind-cles" aria-hidden="true"><span><i className="is-ca"/>{tr('v4.ind.ca')}</span><span><i className="is-benef"/>{tr('v4.ind.benefice')}</span></span>
+      </div>
+      <div className={'n-v4-ind-batons' + (tb ? ' is-touche' : '')} role="img" aria-label={titre + (ligne ? ' · ' + ligne : '')} {...(serie ? tAttrs : {})}
+        data-v4-ind-batons={serie === undefined ? 'lecture' : serie === null ? 'passu' : vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
+        data-v4-ind-benefs={serie ? L.map((b, k) => (vals[k] == null || b.b == null ? '' : String(Math.round(Number(b.b) * 100)))).join(',') : ''}
+        data-v4-ind-batons-partiels={L.map((b, k) => (b.partiel || (b.b != null && b.bp) ? k : null)).filter((k) => k != null).join(',')}
+        style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
+        {Array.from({ length: n }, (_, k) => {
+          const b = L[k];
+          const v = b ? vals[k] : null;
+          const cl = ['n-v4-ind-col', b && b.courant && 'on', b && v == null && 'is-passu', k === ti && 'touche', !b && 'is-attente'].filter(Boolean).join(' ');
+          const h = v == null ? 0 : max > 0 ? Math.max(3, Math.round((v / max) * 100)) : 3;
+          // Le bénéfice DANS la barre du CA, depuis la base : sa part du CA (0 s'il est négatif — le chiffre le dit, la barre ne ment pas),
+          // rien du tout s'il n'est pas su (la barre n'a que le CA).
+          const hb = v != null && v > 0 && b.b != null ? Math.max(0, Math.min(100, Math.round((Math.max(0, Number(b.b)) / v) * 100))) : null;
+          return (
+            <div key={k} className={cl} data-v4-ind-col={k}>
+              <span className="n-v4-ind-col-zone">
+                {b && v != null ? <i className={b.partiel ? 'is-partiel' : undefined} style={{ height: h + '%' }}>{hb != null ? <b className={b.bp ? 'is-partiel' : undefined} style={{ height: hb + '%' }}/> : null}</i> : b ? <em aria-hidden="true">—</em> : null}
+              </span>
+              <span className="n-v4-ind-col-l">{b ? lettre(b) : '\u00a0'}</span>
             </div>
-          </section>
-        );
-      })}
+          );
+        })}
+      </div>
+      <p className="n-v4-ind-legende" data-v4-ind-legende="">{ligne || '\u00a0'}</p>
     </div>
   );
 }
 
+function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
+  const val = (cle, x) => (x === undefined ? undefined : x == null ? null : eur(x.valeur));
+  // Jamais « ≥ » devant un chiffre (décision de Julien du 10 déc.) : le chiffre, et le manque NOMMÉ dessous (« en partie lu »).
+  const sous = (cle, x) => (x && (x.auMoins || x.sur) ? tr('v4ns.partielCourt') + (x.sur ? ' · ' + x.sur.k + '/' + x.sur.n : '') : ' ');
+  const cles = CLES.filter((cle) => !(cote && cle === 'ca'));
+  return (
+    <section className="n-v4-ind-bloc" data-v4-ind-periode={p} aria-label={tr(TITRE_IND[p])}>
+      <div className={'n-v4-ind' + (cote ? ' n-v4-ind-deux' : '')}>
+        {cles.map((cle) => {
+          const x = P[cle];
+          const v = val(cle, x);
+          const barre = p === 'mois' && cle === 'ca' && Number.isFinite(barreMois) ? barreMois : null;
+          const Tag = onNav && cle === 'benefice' ? 'button' : 'div';
+          return (
+            <Tag key={cle} type={Tag === 'button' ? 'button' : undefined} className={'n-v4-ind-c' + (cle === 'ca' ? ' is-grand' : '')}
+              // (14 déc., fix-chiffres n° 17) Le bénéfice de la SEMAINE ouvre Ma semaine (la même semaine, la même règle), jamais le mois d'Argent.
+              onClick={Tag === 'button' ? () => onNav(p === 'semaine' ? 'semaine' : 'compta') : undefined}
+              data-v4-partiel={x && (x.auMoins || x.sur) ? '1' : undefined}
+              data-v4-ind-cle={cle} data-v4-ind-v={x && x.valeur != null ? String(x.valeur) : ''} data-v4-ind-etat={etatDe(x)}>
+              <span className="n-v4-ind-l">{tr('v4.ind.' + cle)}</span>
+              <span className="n-v4-ind-v">{v === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : v == null ? '—' : v}</span>
+              <span className="n-v4-ind-s">{sous(cle, x)}</span>
+              {barre != null ? <span className="n-v4-case-barre" aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, barre)) + '%' }}/></span> : null}
+            </Tag>
+          );
+        })}
+      </div>
+      <Batons p={p} serie={serie} eur={eur}/>
+    </section>
+  );
+}
+
+export default function IndicateursPeriodes({ ind, series = null, montant, barreMois = null, onNav = null, cote = false }) {
+  const [p, setP] = React.useState(lireChoix);
+  const choisir = (q) => { setP(q); try { localStorage.setItem(CLE_CHOIX, q); } catch (_) {} };
+  const S = series || {};
+  // Un montant à l'euro près dès 100 € (« 1 355 € », jamais « 1 355,00… » coupé) ; les centimes sous 100 € (« 35,66 € »).
+  const eur = (v) => (Math.abs(v) >= 100 ? montant(Math.round(v)).replace(/[,.]00(?=\D*$)/, '') : montant(v));
+  // Toutes les valeurs des trois périodes (et les ventes, jamais affichées), pour le banc : il juge la règle sur elles, quelle que
+  // soit la période choisie (CA semaine = le grand chiffre, panier = CA ÷ ventes, « — » pour pas su).
+  const valeurs = JSON.stringify(Object.fromEntries(PERIODES.map((q) => [q, Object.fromEntries(['ca', 'ventes', 'panier', 'benefice'].map((cle) => {
+    const x = (ind[q] || {})[cle]; return [cle, { v: x && x.valeur != null ? String(x.valeur) : '', etat: etatDe(x) }];
+  }))])));
+  if (cote) {
+    return (
+      <div className="n-v4-ind-tout n-v4-ind-cote" data-v4-ind="" data-v4-ind-valeurs={valeurs}>
+        {PERIODES.map((q) => (
+          <div key={q} className="n-v4-ind-col-periode">
+            <Lab>{tr(TITRE_IND[q])}</Lab>
+            <BlocPeriode p={q} P={ind[q] || {}} serie={S[q]} eur={eur} barreMois={barreMois} onNav={onNav} cote/>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const clavier = (e) => {
+    const k = PERIODES.indexOf(p); let j = -1;
+    if (e.key === 'ArrowRight') j = (k + 1) % 3; else if (e.key === 'ArrowLeft') j = (k + 2) % 3;
+    if (j >= 0) { e.preventDefault(); choisir(PERIODES[j]); const b = e.currentTarget.querySelectorAll('[role="radio"]')[j]; if (b) b.focus(); }
+  };
+  return (
+    <div className="n-v4-ind-tout" data-v4-ind="" data-v4-ind-choix={p} data-v4-ind-valeurs={valeurs}>
+      <div className="n-v4-ind-seg" role="radiogroup" aria-label={tr('v4.ind.periode')} onKeyDown={clavier}>
+        {PERIODES.map((q) => (
+          <button key={q} type="button" role="radio" aria-checked={q === p ? 'true' : 'false'} tabIndex={q === p ? 0 : -1}
+            className="n-v4-ind-seg-c" data-v4-ind-p={q} onClick={() => choisir(q)}>{tr('v4.ind.p.' + q)}</button>
+        ))}
+      </div>
+      <BlocPeriode key={p} p={p} P={ind[p] || {}} serie={S[p]} eur={eur} barreMois={barreMois} onNav={onNav}/>
+    </div>
+  );
+}

@@ -35,7 +35,7 @@ import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
 import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4 } from '../v4.jsx';
 import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour · semaine · mois, à l'ordinateur aussi
-import { indicateursPeriodes } from '../../aujourdhui/indicateurs.js';
+import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
 import { demanderRepliArgent } from '../../argentRepli.js';   // (13 déc., n° 15) le porte-monnaie d'Argent s'ouvre depuis ses cases
@@ -923,7 +923,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           <LignesEbayTelephone ceMatin={ceMatin} Icon={Icon}/>
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
           <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet}
-            montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits}/></React.Suspense>
+            montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits} courbe={courbe}/></React.Suspense>
         </div>
         {depotQr && qrSeul ? <GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null}
       </Page>
@@ -1032,8 +1032,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         {/* (13 déc., Julien : « une ligne journée, semaine, mois … sans texte ») À l'ordinateur, les trois périodes côte à côte, posées
             AVEC les cartes (`pret`) : leur arrivée ne pousse rien (cases de hauteur fixe, « — » quand ce n'est pas su). */}
         {pret && chiffres ? <Colonne pleine attrs={{ 'data-tb': 'indicateurs' }}>
-          <IndicateursPeriodes ind={indicateursPeriodes({ stats: chiffres.stats || null, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, enLecture: chiffres.etat === 'encours' })}
-            montant={montant} barreMois={objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null} onNav={onNav} cote/>
+          {(() => { const indO = indicateursPeriodes({ stats: chiffres.stats || null, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, enLecture: chiffres.etat === 'encours' });
+            return <IndicateursPeriodes ind={indO} series={seriesBatons({ ind: indO, courbe, enLecture: chiffres.etat === 'encours' })}
+            montant={montant} barreMois={objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null} onNav={onNav} cote/>; })()}
         </Colonne> : null}
         {montrees.filter((k) => k !== 'courbe' && !(aPilotage && k === 'colis')).map((k) => (
           // (23 nov.) Sans graphique, Colis (deux cases) prend la rangée entière : sinon « Dernières ventes », arrivée après la lecture,

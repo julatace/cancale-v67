@@ -211,9 +211,10 @@ export function trenteJours(maintenant = Date.now(), n = 30) {
   }
   return out;
 }
-export function courbe30({ valeur, maintenant = Date.now(), jours = 30 }) {
-  return trenteJours(maintenant, jours).map((j) => {
-    const p = { de: j.de, a: j.a, label: '' };
+// (14 déc., bâtons de Ma journée) Le point d'UNE fenêtre { de, a } — sorti de courbe30 pour servir AUSSI aux semaines et aux mois
+// passés (src/aujourdhui/Branche.jsx `courbe.passees`) : la même règle de couverture du bénéfice, une seule copie.
+export function pointFenetre(valeur, p) {
+  {
     const V = valeur('vendu', p) || {}, N = valeur('ventes', p) || {};
     // (22 nov., style-clarte — le graphique d'Aujourd'hui) Le bénéfice brut du jour, DEMANDÉ au même propriétaire que la
     // tuile (`valeur('brut', …)` = `chiffreBrut` sur `vrm_benefice_jours`), avec SA règle de statsPeriodes : moins de ventes
@@ -223,8 +224,11 @@ export function courbe30({ valeur, maintenant = Date.now(), jours = 30 }) {
     // (7 déc., jour-ventes) Ventes « au moins » ou pas sues : rien ne prouve que les comptées les couvrent ⇒ 0 compté = pas su.
     const pasCouv = Number.isFinite(B.n) && (nV != null ? nV > B.n : (B.n === 0 || (N.valeur != null && N.valeur > B.n)));
     const b = B.valeur == null ? null : (pasCouv ? null : B.valeur);
-    return { ...j, v: V.valeur == null ? null : V.valeur, partiel: !!V.partiel, n: N.valeur == null ? null : N.valeur, b, bp: b != null && !!B.partiel };
-  });
+    return { v: V.valeur == null ? null : V.valeur, partiel: !!V.partiel, n: N.valeur == null ? null : N.valeur, b, bp: b != null && !!B.partiel };
+  }
+}
+export function courbe30({ valeur, maintenant = Date.now(), jours = 30 }) {
+  return trenteJours(maintenant, jours).map((j) => ({ ...j, ...pointFenetre(valeur, { de: j.de, a: j.a, label: '' }) }));
 }
 
 // (7 déc., jour-ventes) LES JOURS DU MOIS du graphique « Mois » : du 1er à aujourd'hui, TOUS (le 31 d'un mois de 31 jours, les

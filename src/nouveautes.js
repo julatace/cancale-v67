@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., stats-baton) Ma journée : Jour · Semaine · Mois, CA, panier, bénéfice, et les bâtons CA + bénéfice.
+  { id: 'stats-baton', date: '2026-12-14', titre: 'Tes chiffres en bâtons', phrase: 'Jour, semaine ou mois : CA, panier moyen et bénéfice.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-ind]' },
   // (13 déc., sortir-parametres) docs/passation/2026-12-13-sortir-parametres.md : la croix du Menu ne ramène plus dans Paramètres.
   { id: 'sortir-parametres', date: '2026-12-13', titre: 'Sortir de Paramètres ramène à l’accueil', phrase: 'Un seul nom partout, plus d’« Enregistrement… » pour rien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (13 déc., stats-achats) docs/passation/2026-12-13-stats-achats.md : Achats → « ⋯ » et Argent → Statistiques.
