@@ -879,3 +879,6 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
 /* (14 déc., finition) « · 27 dates limites à vérifier » dans l'en-tête d'À envoyer : son nombre change pendant la lecture (26 → 27) ;
    en bloc insécable aux chiffres de même chasse, il ne fait plus bouger le texte autour (onglets-v3 V1, layout-shift 0,0001). */
 @layer vrm-v3 { :root:root body .n-vn-a-verifier-n { display: inline-block !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; } }
+/* … et posé au bord DROIT de l'en-tête : le nombre d'« À envoyer · 30 » qui arrive (« — » → 30) le décalait de 4 px ; à droite, il ne
+   dépend plus que de lui-même. Le « · » qui les séparait reste pour le lecteur d'écran seulement. */
+@layer vrm-v3 { :root:root body [data-vn-v4-section="envoyer"] .n-v4-lab:has(.n-vn-a-verifier-n) { display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 12px !important; font-variant-numeric: tabular-nums !important; } }

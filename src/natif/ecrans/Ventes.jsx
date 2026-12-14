@@ -44,7 +44,7 @@ import { DonneesDu, useIncidentsFraicheur } from '../../DonneesDu.jsx';
 import { dateDonneesDu } from '../../fraicheurIncidents.js';
 import { jourParis } from '../../dateParis.js';
 import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la feuille doit s'ouvrir HORS LIGNE au dépôt (un morceau à charger pourrait manquer)   // (9 déc., envois sans impression) le QR de dépôt, en grand   // (1er déc., garde-fraicheur) « données du 23 nov. » quand la lecture des ventes est cassée
-import { BoutonBlanc, Lab, useGlisseAction, titreTaille, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
+import { BoutonBlanc, Lab, useGlisseAction, titreTailleColle, GrandChiffre } from '../v4.jsx';   // (9 déc.) la maquette v4 au téléphone
 import { rondSelection, motChoix } from '../../ventes/choixBordereaux.js';   // (11 déc.) le rond de sélection d'« À envoyer » au téléphone
 import { chargerCssArgentV4 } from '../cssArgentV4.js';   // (9 déc.) la feuille v4 à la demande (budget de vitesse)
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo   // (9 déc., v4 07/08) la fiche d'une vente et la feuille « ⋯ » au téléphone
@@ -100,7 +100,7 @@ const echeanceCourte = (e) => (!e ? '' : e.code !== 'date' ? e.texte : e.sorte =
 // l'achat se fait au balayage (seulement quand il manque), dans la fiche et dans le tableau de l'ordinateur.
 // (9 déc., maquette v4 06) « Modèle · taille » : la taille LUE (r.taille) sortie du titre (« … taille 40 ») et posée après « · ».
 // Sans taille lue, le titre tel quel (rien de deviné).
-const titreV4 = (r) => titreTaille(r && r.titre, r && r.taille);   // (9 déc.) « Modèle · taille », la pièce partagée (src/natif/v4.jsx)
+const titreV4 = (r) => titreTailleColle(r && r.titre, r && r.taille);   // (9 déc.) « Modèle · taille », la pièce partagée (src/natif/v4.jsx)
 const tailleSeule = (r) => morceauxMarqueTaille({ titre: r.titre, taille: r.taille }, (t) => tr('vv.taille', { t }))[0] || '';
 const transporteurDe = (r) => (r && r.transporteurCle ? { cle: r.transporteurCle, nom: r.transporteur || '', logo: logoTr(r, 18) } : null);
 const prixRangee = (r) => (r.prix ? <span className="n-vr-prix" data-vt-prix="">{r.prix}</span> : null);
@@ -920,7 +920,7 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
           </div> : null}
           {surEnvoyer || surRoute ? <LigneEtatVentes rangs={surEnvoyer && E.rangs.length ? rangs : null}/> : null}
           {surEnvoyer && nEmailSites ? emailSites.noeud : null}
-          {surEnvoyer && E.rangs.length ? <div className="n-v4-col" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString() : '—' })}{aVerifierEnTete ? <>{' · '}<span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{tr('vt.limitesAVerifier', { n: nAVerifierTel })}</span></> : null}</Lab></div> : null}
+          {surEnvoyer && E.rangs.length ? <div className="n-v4-col" data-vn-v4-section="envoyer" data-vq-envoyer-n={nEnvP != null ? String(nEnvP) : ''}><Lab>{tr('vq.aEnvoyer', { n: nEnvP != null ? nEnvP.toLocaleString() : '—' })}{aVerifierEnTete ? <><span className="n-lu-seul">{' · '}</span><span className="n-vn-a-verifier-n" data-vn-a-verifier-n={String(nAVerifierTel)}>{tr('vt.limitesAVerifier', { n: nAVerifierTel })}</span></> : null}</Lab></div> : null}
           {surEnvoyer ? <>
             {!E.lu && !E.rangs.length ? <Attente forme="rangees" n={5} vignette={50} titre/>
               : E.erreur && !E.rangs.length ? <Vide icone={<Icon name="cloudOff" size={40}/>} phrase={tr('v2v.erreur')}
