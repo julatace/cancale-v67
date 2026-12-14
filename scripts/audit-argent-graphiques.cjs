@@ -67,7 +67,9 @@ async function auditer(racine) {
   // src/natif/ecrans/IndicateursJournee.jsx) : la règle se juge sur les deux fichiers.
   const aujP = sansCommentaires(lire('src/natif/ecrans/AujourdhuiV4Plus.jsx')) + '\n' + sansCommentaires(lire('src/natif/ecrans/IndicateursJournee.jsx'));
   dit(aujP.length > 0 && !/≥|\\u2265|&ge;/.test(aujP), 'Aujourd’hui (Ce mois, Bénéfice) : aucun « ≥ » devant un montant');
-  dit(/(partielSans\(M\)|x && x\.auMoins) \? ' · ' \+ tr\('v4ns\.partielCourt'\)/.test(aujP), 'Aujourd’hui : un mois partiel sans couverture dit son manque dans le libellé');
+  // (14 déc., stats-baton) Les cases jour · semaine · mois disent le manque SOUS le montant (`sous` : « en partie lu ») et dans leur
+  // titre (k/n) ; la règle (le manque nommé à côté du montant) se juge sur les deux écritures.
+  dit(/(partielSans\(M\)|x && x\.auMoins) \? ' · ' \+ tr\('v4ns\.partielCourt'\)/.test(aujP) || /const sous = \(cle, x\) => \(x && \(x\.auMoins \|\| x\.sur\) \? tr\('v4ns\.partielCourt'\)/.test(aujP) && /\{sous\(cle, x\)\}/.test(aujP), 'Aujourd’hui : un mois partiel sans couverture dit son manque dans le libellé');
   const compta = lire('src/ecrans/Compta.jsx');
   const vues = (/const vues = \(\(\) => \{[\s\S]*?\n {2}\}\)\(\);/.exec(compta) || [''])[0];
   dit(vues.length > 0, 'Compta : la vue v4 est fabriquée à un seul endroit (`vues`)');
