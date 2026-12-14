@@ -194,7 +194,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
     const seuls = String(process.env.BANC_MODES || '').split(',').filter(Boolean).map(Number);
     const publier = async (pg) => {
       await aller(pg, 'cat_ventes');
-      await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) === 3 && p.annulees && typeof p.annulees === 'object'; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
+      await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) >= 3 && p.annulees && typeof p.annulees === 'object'; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
     };
     for (const [iT, T] of MODES.entries()) {
       if (seuls.length && !seuls.includes(iT)) continue;

@@ -123,7 +123,8 @@ async function controler(lib, { taire = false } = {}) {
     ajoute('2026-10-01T10:00:00Z', 80, achats[101]); ajoute('2026-10-14T10:00:00Z', 215.5, achats[102]); ajoute('2026-10-31T10:00:00Z', 60, achats[201]); ajoute('2026-10-10T10:00:00Z', 45, achats.L1);
     ajoute('2026-09-30T10:00:00Z', 40, 10); ajoute('2026-11-01T10:00:00Z', 33, 3);
     const tab = {}; for (const [k, b] of Object.entries(jours)) tab[k] = ctx.BENEF_CHAMPS.map((c) => b[c] || 0);
-    return { v: 2, jours: tab, at };
+    // (14 déc., argent-recu-encaissement) Le bilan lit `versees` (au jour du versement) : les dates inventées ci-dessus servent de jours de versement.
+    return { v: 4, jours: tab, versees: tab, at };
   };
   const T = Date.parse('2026-11-01T06:00:00+01:00');          // le cron du 1er novembre
   const mois = M.moisPasse ? M.moisPasse(T) : null;
