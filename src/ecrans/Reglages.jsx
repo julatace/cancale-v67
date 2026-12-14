@@ -76,6 +76,8 @@ import { CLE_MODELES } from '../modelesDescription.js';
 import { MesModeles } from '../ModelesDescription.jsx';
 import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 nov., lot stock-etiquetage) la méthode d'étiquetage
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
+import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)
+import { lireNombreComptes, EVT_COMPTES_TOTAL } from '../aDistance/comptesTotal.js';   // (13 déc., constat 30)
 import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroEcrit as lireNumeroEcritRegle, lireNumeroTexte, apercuNumeroEcrit, basculerOu, OU_NUMERO, NOM_OU } from '../numeroEcrit.js';
 // (9 nov.) Les sources cochées (« Où est ton numéro ? ») passent à chaque lecture.
 const lireNumeroEcritReglages = (o) => lireNumeroEcritRegle({ ou: lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null)).ou, ...o });
@@ -2384,6 +2386,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       {(ouvre || it.type === 'nav') && chevron}
     </>);
     if (it.type === 'switch') return <div key={it.id} className="vrm-set-ligne" data-reglage-id={it.id}>{corps}</div>;
+    if (it.type === 'info') return <div key={it.id} className="vrm-set-ligne" data-reglage-id={it.id} data-reglage-info="" {...(it.data || {})}>{corps}</div>;
     return (
       <button key={it.id} type="button" className="vrm-set-ligne" data-reglage-id={it.id}
         onClick={ouvre ? () => ouvrirSous(it.id) : it.onClick}
@@ -2502,7 +2505,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (28 nov., lot ebay-automatismes) eBay › Automatismes : chacun éteint par défaut, réglé par compte eBay.
       // (4 déc., A4) Les automatismes de l'extension (Vinted, Leboncoin, Vestiaire) : UNE rangée de la catégorie « Automatismes et
       // offres », qui ouvre le panneau de l'extension (décision du 20 nov.) — avant, une rangée à part sous la liste.
-      { id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:tr('auto.ext.desc'), val:tr('actionsExt.autoActives', { n: automatisationsActives(load) }), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } },
+      // (13 déc., constat 29) Sur un appareil qui ne peut pas recevoir d'extension (iPhone, Android, tactile) et où aucune ne
+      // répond : la rangée DIT où ça se règle, sans chevron ni geste (avant : un chevron qui n'ouvrait qu'un bandeau).
+      (!vmrExtPresent() && appareilSansExtension())
+        ? { id:'automatisations-ext', type:'info', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:<span data-auto-sur-ordi="">{tr('actionsExt.autoSurOrdi')}</span>, val:tr('actionsExt.autoActives', { n: automatisationsActives(load) }), data:{ 'data-auto-actives': String(automatisationsActives(load)), 'data-auto-ici': 'non' } }
+        : { id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:tr('auto.ext.desc'), val:tr('actionsExt.autoActives', { n: automatisationsActives(load) }), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } },
       ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), val: ((a) => (a === true ? tr('v4.pm.v.actifs') : a === false ? tr('v4.pm.v.eteints') : null))(load('vrm_ebay_auto_actif', null)), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
       // (9 déc., lot ebay-reglages-vente) Retours, acheteurs à risque, enchères, vente à l'étranger : src/ebay/ReglagesVenteEbay.jsx.
       ebayCompte && { id:'ebay-vente', type:'nav', ic:'trier', lib:tr('evente.titre'), desc:tr('evente.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-vente')); } catch (_) {} }, data:{ 'data-reglage-ebay-vente':'' } },
@@ -2883,7 +2890,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // ── LE RANGEMENT RENDU (15 nov.) ─────────────────────────────────────────
   // La valeur dite à droite d'une catégorie : celle d'UNE de ses rangées, telle qu'elle est déjà
   // dite sur sa ligne (`VALEUR_DE_CATEGORIE`), ou un compte de comptes / la dernière sauvegarde.
-  const nComptes = (comptes || []).length;
+  // (13 déc., constat 30) Le nombre de comptes = celui de la liste « Mes comptes » que la rangée ouvre (publié par elle,
+  // src/aDistance/comptesTotal.js) ; jamais publié ⇒ rien (avant : la table Vinted seule, un autre nombre que la liste).
+  const [, majComptesTotal] = React.useReducer((x) => x + 1, 0);
+  React.useEffect(() => { window.addEventListener(EVT_COMPTES_TOTAL, majComptesTotal); return () => window.removeEventListener(EVT_COMPTES_TOTAL, majComptesTotal); }, []);
+  const nComptes = lireNombreComptes(AUTH.user && AUTH.user.id) || 0;
   const valeurCat = (c) => {
     if (c.id === 'plateformes') return nComptes ? tr('parametres.val.comptes', { n: nComptes }) : null;
     if (c.id === 'donnees') return derniereSauvegarde.t ? tr('parametres.val.sauvegarde', { quand: derniereSauvegarde.days === 0 ? tr('commun.aujourdhui') : derniereSauvegarde.days === 1 ? tr('commun.hier') : tr('commun.ilYaJours', { n: derniereSauvegarde.days }) }) : tr('parametres.val.jamaisSauve');
@@ -3096,7 +3107,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       {AcctSheet()}
       {signaler && <SignalerProblemeFeuille onClose={()=>setSignaler(false)}/>}
       {support && <EcrireSupportFeuille depuis="reglages" onClose={()=>setSupport(false)}/>}
-      {feuilleVentesEmail && <FeuilleGuideVentesEmail ouverte onFermer={()=>setFeuilleVentesEmail(false)}/>}
+      {feuilleVentesEmail && <FeuilleGuideVentesEmail ouverte onFermer={()=>setFeuilleVentesEmail(false)} onAdresseVrm={()=>{ setFeuilleVentesEmail(false); setFeuilleAdresseVrm(true); }}/>}
       {feuilleAdresseVrm && <FeuilleAdresseVrm headers={sbAuth} FermeAuRetour={FermeAuRetour} proprio={proprioInst===true} onBoite={()=>setTab('emails')} onFermer={()=>setFeuilleAdresseVrm(false)}/>}
       {/* (22 nov., bugs-totale) Au téléphone, une catégorie ou un panneau ouvert est une page POUSSÉE : le geste retour de
           l'iPhone la referme (avant : il quittait Paramètres pour le Menu, la catégorie perdue). UNE entrée tant qu'une page
@@ -4769,26 +4780,38 @@ function VerifCoupeesSetting() {
 function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
   const exemples = useExemplesVendeur();
   const lire = () => lireReglageNumeroEcrit(load(CLE_NUMERO_ECRIT, null));
+  // (13 déc., constat 24) « Qui numérote ? » a UNE règle : `methodeDe(...).qui` (src/etiquetage/methode.js), la même que
+  // la page Étiquetage. Jamais choisi ⇒ `null` ⇒ AUCUN des deux choix n'est coché (avant : « VRM » coché ici,
+  // « À choisir » dans Étiquetage, pour la même clé).
+  const quiDe = () => methodeDe({ numeroEcrit: load(CLE_NUMERO_ECRIT, null) }).qui;
   const [r, setR] = React.useState(lire);
+  const [qui, setQui] = React.useState(quiDe);
   const touche = React.useRef(false);
-  React.useEffect(() => onCloudReady(() => { if (!touche.current) setR(lire()); }), []);
-  const basculer = () => {
-    touche.current = true;
-    const n = { ...r, actif: !r.actif, depuis: new Date().toISOString() };
-    setR(n); save(CLE_NUMERO_ECRIT, n);
+  React.useEffect(() => onCloudReady(() => { if (!touche.current) { setR(lire()); setQui(quiDe()); } }), []);
+  // Écrit le réglage en GARDANT les champs déjà enregistrés (`choisi` compris).
+  const ecrireNe = (n) => {
+    const avant = load(CLE_NUMERO_ECRIT, null);
+    const brut = { ...(avant && typeof avant === 'object' ? avant : {}), ...n };
+    setR(n); save(CLE_NUMERO_ECRIT, brut); setQui(methodeDe({ numeroEcrit: brut }).qui);
     try { window.dispatchEvent(new Event('vrm-numero-ecrit')); } catch (_) {}
-    toast(n.actif ? tr('nn.reglage.toast.moi') : tr('nn.reglage.toast.vrm'));
   };
   // (15 nov., src/numerosNouvelles.js) « QUI NUMÉROTE ? VRM · MOI » : le même réglage synchronisé
   // (`vrm_numero_ecrit`), en deux choix ; toucher le choix déjà pris ne change rien.
-  const choisir = (moi) => { if (moi !== !!r.actif) basculer(); };
+  const choisir = (moi) => {
+    const cle = moi ? 'moi' : 'vrm';
+    if (qui === cle) return;
+    touche.current = true;
+    const at = new Date().toISOString();
+    const avant = load(CLE_NUMERO_ECRIT, null);
+    ecrireNe({ ...r, actif: moi, depuis: !!r.actif !== moi || !r.depuis ? at : r.depuis, choisi: (avant && typeof avant.choisi === 'string' && avant.choisi) || at });
+    toast(moi ? tr('nn.reglage.toast.moi') : tr('nn.reglage.toast.vrm'));
+  };
   // (9 nov.) « Où est ton numéro ? » : plusieurs cochables, jamais zéro (`basculerOu`).
   const cocher = (cle) => {
     touche.current = true;
     const n = basculerOu(r, cle);
     if (n.ou.length === r.ou.length && n.ou.every((k, i) => k === r.ou[i])) { toast(tr('td.gardeMoinsEndroitSinon')); return; }
-    setR(n); save(CLE_NUMERO_ECRIT, n);
-    try { window.dispatchEvent(new Event('vrm-numero-ecrit')); } catch (_) {}
+    ecrireNe(n);
   };
   // L'essai : il colle sa description (ou son titre), VRM dit ce qu'il lit. Rien n'est enregistré.
   const [essai, setEssai] = React.useState('');
@@ -4891,9 +4914,9 @@ function NumeroEcritSetting({ onAnnonces, pourquoi = null, plus = null }) {
     <section data-numero-ecrit={r.actif ? 'actif' : 'eteint'} aria-label={tr('nn.reglage.titre')} style={{marginBottom:8}}>
       <SchemaNumero/>
       <div style={{fontSize:15,fontWeight:700,color:C.text}} id="vrm-qui-numerote-t">{tr('nn.reglage.titre')}</div>
-      <div role="radiogroup" aria-labelledby="vrm-qui-numerote-t" data-qui-numerote={r.actif ? 'moi' : 'vrm'} data-numero-ecrit-bascule={r.actif ? 'on' : 'off'} className="n-qn-options">
+      <div role="radiogroup" aria-labelledby="vrm-qui-numerote-t" data-qui-numerote={qui || 'aucun'} data-numero-ecrit-bascule={r.actif ? 'on' : 'off'} className="n-qn-options">
         {[['vrm', false], ['moi', true]].map(([cle, moi]) => (
-          <button key={cle} type="button" role="radio" aria-checked={!!r.actif === moi} className="n-qn-option" data-qui-numerote-choix={cle} onClick={() => choisir(moi)}>
+          <button key={cle} type="button" role="radio" aria-checked={qui === cle} className="n-qn-option" data-qui-numerote-choix={cle} onClick={() => choisir(moi)}>
             <span className="n-qn-rond" aria-hidden="true"/>
             <span style={{minWidth:0}}>
               <span className="n-qn-titre">{tr(`nd.choix.${cle}`)}</span>
