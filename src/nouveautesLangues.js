@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ecrans-nets-telephone': {
+    en: ['Sharper screens on your phone', 'Nothing cut at the edge or repeated.'],
+    es: ['Pantallas más nítidas en el móvil', 'Nada cortado en el borde ni repetido.'],
+    it: ['Schermi più nitidi sul telefono', 'Niente tagliato sul bordo né ripetuto.'],
+    de: ['Klarere Bildschirme auf dem Handy', 'Nichts mehr am Rand abgeschnitten oder doppelt.'],
+  },
   'sortir-parametres': {
     en: ['Leaving Settings takes you home', 'One name everywhere, no more “Saving…” for nothing.'],
     es: ['Salir de Ajustes vuelve al inicio', 'Un solo nombre, sin «Guardando…» porque sí.'],

@@ -12,6 +12,7 @@ import React from 'react';
 import { tr, monnaie, date as dateLoc } from '../i18n/index.js';
 import { useLangue } from '../i18n/react.js';
 import { GroupeIos } from '../composants/Ios.jsx';
+import { Groupe, Rangee } from '../natif/index.js';
 import './partenaires.css';
 
 const eur = (c) => (Number.isFinite(c) ? monnaie(c / 100, 'EUR') : '—');
@@ -269,8 +270,11 @@ export default function Partenaires({ enTete, toast = () => {} }) {
   };
   const titre = tr('partenaires.titre');
   if (L === undefined) return null;
-  if (L === null) return <GroupeIos titre={titre} data-partenaires="pas-su"><div className="vrm-pt-vide"><b>{tr('partenaires.pasLu')}</b><span>{tr('partenaires.pasLuDetail')}</span></div></GroupeIos>;
-  if (!L.installe) return <GroupeIos titre={titre} data-partenaires="pas-installe"><div className="vrm-pt-vide"><b>{tr('partenaires.pasInstalle')}</b><span>{tr('partenaires.pasInstalleDetail')}</span></div></GroupeIos>;
+  // (14 déc., fix-design — captures : « Partenaires pas lus » encadré, 16 px plus à gauche que « Parrainage pas lu » dessous) Pas lu /
+  // pas installé : la MÊME forme que les groupes voisins de l'onglet Abonnement (src/parrainage/EcranParrainage.jsx) — un groupe natif,
+  // une rangée, « — » à droite (§5 : pas su ≠ rien).
+  if (L === null) return <Groupe titre={titre} attrs={{ 'data-partenaires': 'pas-su' }}><Rangee titre={tr('partenaires.pasLu')} sousTitre={tr('partenaires.pasLuDetail')} sousLignes={2} valeur="—"/></Groupe>;
+  if (!L.installe) return <Groupe titre={titre} attrs={{ 'data-partenaires': 'pas-installe' }}><Rangee titre={tr('partenaires.pasInstalle')} sousTitre={tr('partenaires.pasInstalleDetail')} sousLignes={2} valeur="—"/></Groupe>;
   const liste = Array.isArray(L.partenaires) ? L.partenaires : [];
   const pied = L.commissionCentimes == null ? tr('partenaires.piedFerme') : tr('partenaires.pied', { m: eur(L.commissionCentimes), j: L.delaiJours });
   return (

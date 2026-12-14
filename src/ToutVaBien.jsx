@@ -205,9 +205,11 @@ export function ToutVaBien({ onComptes }) {
           {pointsVus.map((pt, i) => {
             const t = textesPoint(pt);
             const g = gestePoint(pt, { inst, liensSite: LIENS_SITE_TVB, lienPaquet: (x) => gestesMiseAJour({ paquet: x.paquet }, EXT_ATTENDUE).lien || '', allerControle: allerControleTvb });
-            return <Rangee key={pt.cle} titre={t.titre} sousTitre={t.sous} sousLignes={2} valeur={g ? t.geste : ''} ton={pt.ton === 'geste' ? 'ambre' : 'neutre'}
+            // (14 déc., fix-design — captures : « Chrome · Mac : l'e… », « 3 choses à corriger dans tes d… », sous-lignes en gras) Le titre
+            // se lit sur deux lignes au plus ; la sous-ligne reste au poids normal (le geste est déjà dit à droite, « Installer la 5.646 »).
+            return <Rangee key={pt.cle} titre={t.titre} lignes={2} sousTitre={t.sous} sousLignes={2} valeur={g ? t.geste : ''} ton="neutre"
               onClick={g ? () => faire(g) : null} className={pt.ton === 'rouge' ? 'vrm-tvb-point vrm-tvb-point-doublon' : 'vrm-tvb-point'}
-              attrs={{ 'data-tvb-point': pt.cle, 'data-tvb-rang': i, 'data-tvb-type': pt.type, 'data-tvb-geste-code': g ? g.code : '', ...(pt.type === 'fraicheur' ? { 'data-tvb-fraicheur': pt.incident.site } : {}) }}/>;
+              attrs={{ 'data-tvb-point': pt.cle, 'data-tvb-ton': pt.ton || '', 'data-tvb-rang': i, 'data-tvb-type': pt.type, 'data-tvb-geste-code': g ? g.code : '', ...(pt.type === 'fraicheur' ? { 'data-tvb-fraicheur': pt.incident.site } : {}) }}/>;
           })}
         </Groupe>
       ) : null}

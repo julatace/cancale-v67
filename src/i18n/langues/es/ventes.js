@@ -206,7 +206,7 @@ export default {
   "ventes.retoursModele": "Devoluciones por modelo",
   "ventes.ventesOntPu": "— No se pudieron leer tus ventas.",
   "ventes.aucuneVenteLue": "Ninguna venta leída.",
-  "ventes.modeles": "+ {x} modelos",
+  "ventes.modeles": {"one": "+ {n} modelo", "other": "+ {n} modelos"},
   "ventes.ventesRembourseesCause": { one: "{n} venta reembolsada: causa no leída (anulación o devolución), no contada.", other: "{n} ventas reembolsadas: causa no leída (anulación o devolución), no contadas." },
   "ventes.lu3": "No leído: {x}.",
   "ventes.ventesOntPu2": "— No se pudieron leer tus ventas: no se pierde nada, es la lectura la que falló.",

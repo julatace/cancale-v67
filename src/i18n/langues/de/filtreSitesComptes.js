@@ -24,6 +24,7 @@ export default {
   "vq.terminees": "Abgeschlossen",
   "vq.annulees": "Storniert",
   "vq.retours": "Rücksendungen und Streitfälle",
+  "vq.retoursCourt": "Retouren",
   "vq.enRoute": "Unterwegs · {n}",
   "vq.autresCours": "Weitere laufende · {n}",
   "vq.sansTitre": "Verkauf ohne Titel",

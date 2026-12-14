@@ -206,7 +206,7 @@ export default {
   "ventes.retoursModele": "Resi per modello",
   "ventes.ventesOntPu": "— Non è stato possibile leggere le vendite.",
   "ventes.aucuneVenteLue": "Nessuna vendita letta.",
-  "ventes.modeles": "+ {x} modelli",
+  "ventes.modeles": {"one": "+ {n} modello", "other": "+ {n} modelli"},
   "ventes.ventesRembourseesCause": { one: "{n} vendita rimborsata: causa non letta (annullamento o reso), non contata.", other: "{n} vendite rimborsate: causa non letta (annullamento o reso), non contate." },
   "ventes.lu3": "Non letto: {x}.",
   "ventes.ventesOntPu2": "— Non è stato possibile leggere le vendite: non si perde niente, è la lettura che è fallita.",

@@ -51,8 +51,11 @@ export function CaParAnnee({ ligne: ligneProp }) {
   const estTotal = annees.reduce((t, E) => t + E.estC, 0);
   return (
     <div className="vrm-ca-par-annee" data-ca-par-annee={String(annees.length)} data-cest-estime-c={String(estTotal)} data-cest-lecture={enCours ? 'encours' : 'non'}>
-      <Lab>{tr('cest.titre')}</Lab>
-      <ListeGroupee className="n-v4a-liste">
+      {/* (14 déc., fix-design — captures : le titre plus à gauche que la carte, la carte en retrait, un ⓘ seul dessous) La carte
+          prend la marge des autres cartes d'Argent (plus la classe des listes d'Annonces, `n-v4a-liste`) ; « Pourquoi ? » se pose
+          à côté du titre, sur sa ligne. */}
+      <div className="vrm-ca-par-annee-tete"><Lab>{tr('cest.titre')}</Lab><span className="vrm-ca-par-annee-pourquoi"><Pourquoi label={tr('cest.pourquoi')}>{tr('cest.pourquoiTexte')}</Pourquoi></span></div>
+      <ListeGroupee className="vrm-ca-liste">
         {annees.map((E) => {
           const ouvre = ouverte === E.annee;
           const texte = E.partiel && !(E.totalC > 0) ? '—' : `${E.partiel ? tr('cest.auMoins') + ' ' : ''}${eurC(E.totalC)}`;
@@ -77,7 +80,6 @@ export function CaParAnnee({ ligne: ligneProp }) {
           );
         })}
       </ListeGroupee>
-      <div className="vrm-ca-par-annee-pourquoi" style={{ padding: '6px 4px 0' }}><Pourquoi label={tr('cest.pourquoi')}>{tr('cest.pourquoiTexte')}</Pourquoi></div>
     </div>
   );
 }

@@ -83,6 +83,8 @@
 :root:root body .vrm-lit .vrm-lit-bi-ligne { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 44px; border-bottom: 1px solid var(--w-filet, rgba(60,60,67,.18)); }
 :root:root body .vrm-lit .vrm-lit-bi-ligne:last-of-type { border-bottom: 0; }
 :root:root body .vrm-lit .vrm-lit-bi-nom { font: 600 15px/1.25 var(--vrm-police, system-ui, sans-serif); color: var(--lit-encre); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* (14 déc., fix-design — captures : « Retours 0 % · Litiges… » coupé) Le taux sous le modèle se lit EN ENTIER, sur deux lignes au besoin. */
+:root:root body .vrm-lit .vrm-lit-bi-nom > .vrm-ap-sous { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 :root:root body .vrm-lit .vrm-lit-bi-barre { display: block; height: 8px; border-radius: 4px; background: var(--lit-tuile); overflow: hidden; }
 :root:root body .vrm-lit .vrm-lit-bi-barre > span { display: block; height: 100%; border-radius: 4px; background: var(--lit-gris); }
 :root:root body .vrm-lit .vrm-lit-bi-val { font: 700 14px/1.2 var(--vrm-police, system-ui, sans-serif); color: var(--lit-encre); font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -9,12 +9,22 @@ import React from 'react';
 import { vendReel } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { C, Card, LignePanne, ScreenHead, Icon } from '../App.jsx';
 import { tr } from '../i18n/index.js';
+import { montant } from '../format.js';
 import { Groupe, Rangee, Carte, Pourquoi, Anneau } from '../natif/index.js';
 import { ChampRecherche } from '../composants/ChampRecherche.jsx';   // (2 déc.) la recherche de Factures, la même forme   // (28 nov., lot sneakers-cote) l'entrée de la feuille « Sneakers »
 import '../natif/ecrans/stats.css';   // (1er déc., lot argent-simple) le chiffre et sa ligne (.n-pm-*)
 
-const eur2 = (n) => n.toFixed(n % 1 ? 2 : 0).replace('.', ',');
-const nomModele = (m) => String(m || '').replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+// (14 déc., fix-design — captures : « ≈ 21061 € ») Le montant par le formateur de l'app (`montant`, src/format.js) : les milliers
+// groupés (« 21 061 »), les centimes seulement s'ils existent ; l'unité reste posée par l'écran (« &nbsp;€ »).
+const eur2 = (n) => montant(n, { centimes: 'auto' }).replace(/\u00a0€$/, '');
+// (14 déc., fix-design — captures : « Xt 6 », « Gel Kayano ») Le modèle est une CLÉ de regroupement (minuscules, sans tiret :
+// `extractModel`) ; il s'écrit comme la marque l'écrit (« XT-6 », « Gel-Kayano »), jamais « mis en majuscules » mot à mot.
+// Un modèle absent de la table garde l'ancienne écriture (chaque mot commence par une majuscule).
+const NOMS_MODELES = {
+  'xt 6': 'XT-6', 'p 6000': 'P-6000', 'p6000': 'P-6000', 'sl 72': 'SL 72', 'gel kayano': 'Gel-Kayano', 'gel nimbus': 'Gel-Nimbus', 'gel lyte': 'Gel-Lyte',
+  'gel resolution': 'Gel-Resolution', 'fuelcell': 'FuelCell', 'zoom fly': 'Zoom Fly', 'mexico 66': 'Mexico 66', 'old skool': 'Old Skool',
+};
+const nomModele = (m) => { const k = String(m || '').trim().toLowerCase(); return NOMS_MODELES[k] || k.replace(/(^|\s)\S/g, (c) => c.toUpperCase()); };
 // La fourchette n'est dite que si elle en est une (« de 102 à 102 € » ne s'affiche jamais).
 const plage = (gr) => (gr.min !== gr.max ? tr('ars.pm.plage', { min: eur2(gr.min), max: eur2(gr.max) }) : '');
 

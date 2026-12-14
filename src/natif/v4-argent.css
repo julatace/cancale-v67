@@ -413,4 +413,12 @@
   :root:root body .vrm-ca-par-annee .n-v3-ligne-valeur { flex: 0 0 auto !important; }
   /* les mois d'une année ouverte : en retrait, plus calmes que l'année */
   :root:root body .vrm-ca-par-annee .vrm-ca-par-annee-mois .n-v3-ligne-titre { padding-left: 16px !important; font-weight: 400 !important; }
+  /* (14 déc., fix-design — captures d'Argent › Année au téléphone) Alignée sur les autres cartes d'Argent : le titre et la carte au
+     même bord (au téléphone, la marge de 6 px des replis « Gains et versements »), la carte pleine largeur, 18 px dedans comme
+     `.n-v4-rep` ; le montant à l'ENCRE (il était gris pâle, comme une phrase secondaire) ; l'ⓘ sur la ligne du titre. */
+  :root:root body .vrm-ca-par-annee .n-v3-liste.vrm-ca-liste { margin: 0 !important; padding: 0 18px !important; border-radius: 22px !important; }
+  :root:root body .vrm-ca-par-annee .vrm-cest-valeur > b { color: var(--n-v3-encre) !important; }
+  :root:root body .vrm-ca-par-annee .vrm-ca-par-annee-tete { display: flex !important; align-items: center !important; gap: 6px !important; }
+  :root:root body .vrm-ca-par-annee .vrm-ca-par-annee-tete > .n-v4-lab { flex: 0 1 auto !important; min-width: 0 !important; }
+  @media (max-width: 759px) { :root:root body .vrm-argent .vrm-ca-par-annee { margin: 0 6px !important; } }
 }

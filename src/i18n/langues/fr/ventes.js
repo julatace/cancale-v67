@@ -206,7 +206,7 @@ export default {
   "ventes.retoursModele": "Retours par modèle",
   "ventes.ventesOntPu": "— Tes ventes n’ont pas pu être lues.",
   "ventes.aucuneVenteLue": "Aucune vente lue.",
-  "ventes.modeles": "+ {x} modèles",
+  "ventes.modeles": {"one": "+ {n} modèle", "other": "+ {n} modèles"},
   "ventes.ventesRembourseesCause": { one: "{n} vente remboursée : cause pas lue (annulation ou retour), pas comptée.", other: "{n} ventes remboursées : cause pas lue (annulation ou retour), pas comptées." },
   "ventes.lu3": "Pas lu : {x}.",
   "ventes.ventesOntPu2": "— Tes ventes n’ont pas pu être lues : rien n’est perdu, c’est la lecture qui a échoué.",

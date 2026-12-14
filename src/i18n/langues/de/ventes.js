@@ -206,7 +206,7 @@ export default {
   "ventes.retoursModele": "Rücksendungen nach Modell",
   "ventes.ventesOntPu": "— Deine Verkäufe konnten nicht gelesen werden.",
   "ventes.aucuneVenteLue": "Kein Verkauf gelesen.",
-  "ventes.modeles": "+ {x} Modelle",
+  "ventes.modeles": {"one": "+ {n} Modell", "other": "+ {n} Modelle"},
   "ventes.ventesRembourseesCause": { one: "{n} erstatteter Verkauf: Grund nicht gelesen (Storno oder Rücksendung), nicht gezählt.", other: "{n} erstattete Verkäufe: Grund nicht gelesen (Storno oder Rücksendung), nicht gezählt." },
   "ventes.lu3": "Nicht gelesen: {x}.",
   "ventes.ventesOntPu2": "— Deine Verkäufe konnten nicht gelesen werden: Nichts verloren, das Lesen ist fehlgeschlagen.",

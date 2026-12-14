@@ -176,7 +176,7 @@ export function ouvrirFiltreSitesComptes(ecran, quoi) { try { window.dispatchEve
 
 const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !== cle) : [...liste, cle]);
 
-export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false }) {
+export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false, cacheSiVide = false }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
   // (un menu à cases). Elle défile de côté si elle déborde ; l'écran la pose tout en haut, collée au défilement.
@@ -200,6 +200,10 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // de 20 px. Un vendeur sans achat voit sa rangée au bout des 20 s (aucun site ne se lit chez lui).
   React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), ecran === 'achats' ? 20000 : 4000); return () => clearTimeout(t); }, [ecran]);
   const attente = !attenteFinie && (nT == null || !sites.length) && !sites.some((o) => !o.pasLu);
+  // (14 déc., fix-design — captures : Ventes › Annulées disait « Tous 0 » au-dessus de « Toutes · 95 ») `cacheSiVide` : la liste
+  // montrée est VIDE (0 lu, aucun site, aucun choix posé) — rien à filtrer : la rangée garde sa place (rien ne bouge d'un onglet
+  // à l'autre) mais ne se montre pas. Un choix posé la laisse visible (on doit pouvoir le retirer).
+  const videRien = cacheSiVide && nT === 0 && !sites.length && !choixSites.length && !choixComptes.length;
   // (11 déc., vestiaire-finitions — coordinateur : « la pilule “Vestiai” coupée ») Quand la rangée des sites déborde, chaque site
   // se dit par son LOGO et son nombre (le nom reste dans `aria-label`), « Tous les sites » se dit court ; si elle déborde encore,
   // un fondu à droite dit qu'elle défile (jamais une pilule tranchée net). Le mode serré garde la largeur qui l'a déclenché : il
@@ -226,7 +230,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     <>
       <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
         data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
-        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-attente={attente ? '' : undefined}
+        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-attente={attente ? '' : undefined} data-fsc-vide={videRien ? '' : undefined} aria-hidden={videRien ? 'true' : undefined} inert={videRien ? '' : undefined}
         data-fsc-serre={serre ? '' : undefined} data-fsc-deborde={deborde || undefined}>
         {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
         <div ref={refDefile} className="n-ad-puces n-fsc-defile">

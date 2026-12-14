@@ -1,7 +1,8 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { BoutonExtension, FeuilleExtension } from '../BoutonExtension.jsx';
-import { ComposerReponse, remplirReponse } from '../agir/Agir.jsx';   // (24 nov.) répondre depuis VRM si l'extension a CE compte   // (20 nov., décision de Julien) « … dans l'extension »
+import { ComposerReponse, remplirReponse, PasConnectee } from '../agir/Agir.jsx';
+import { usePeutAgir } from '../agir/porte.js';   // (14 déc., fix-design) la raison partagée de « Publier dans l'extension », dite UNE fois   // (24 nov.) répondre depuis VRM si l'extension a CE compte   // (20 nov., décision de Julien) « … dans l'extension »
 import DansFiche from '../DansFiche.jsx';
 import { attrsFicheLigne } from '../ficheLigne.js';
 import { attrsAvantSite, clicAvantSite, PaireAvantSiteHote } from '../paires/PaireAvantSite.jsx';   // (16 nov.) la rangée touchée monte à sa place
@@ -611,12 +612,17 @@ function PublierVestiaire({ comptes }) {
   };
   const btn = (accent) => ({ display: 'inline-flex', alignItems: 'center', minHeight: 36, borderRadius: 12, fontFamily: 'inherit', fontWeight: 600, fontSize: 13, padding: '7px 11px', cursor: 'pointer',
     border: `1px solid ${accent && !glob ? C.accent : C.border}`, background: accent && !glob ? `${C.accent}14` : 'transparent', color: accent && !glob ? C.accent : C.muted });
+  // (14 déc., fix-design — captures de tous les écrans) La raison qui éteint « Publier dans l'extension » est la MÊME pour chaque
+  // article (l'extension et le compte Vestiaire de CE navigateur) : dite UNE fois, en tête de la liste (§7 : une même phrase sur
+  // chaque ligne est UNE phrase) ; chaque rangée garde son bouton éteint et son état à elle.
+  const porteVc = usePeutAgir('vestiaire', '*', 'publier', 'panneau');
   let corps;
   if (enLigne === undefined || publiees === undefined) corps = <div data-vc-publier="charge" style={{ fontSize: 13, color: C.muted }}>Lecture de tes articles en ligne…</div>;
   else if (enLigne === null) corps = <div data-vc-publier="pas-su" style={{ fontSize: 13, color: C.muted }}>Je n'ai pas pu lire tes annonces Vinted — rien n'est perdu, réessaie dans un moment.</div>;
   else if (!liste.length) corps = <div data-vc-publier="vide" style={{ fontSize: 13, color: C.muted }}>{paires.length ? 'Tout est publié' : 'Aucun article numéroté'}</div>;
   else corps = (
     <div data-vc-publier="lu" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {porteVc.ok ? null : <div data-vc-raison-liste={porteVc.raison || ''}><PasConnectee verdict={porteVc}/></div>}
       {publiees === null && <div style={{ fontSize: 12, color: C.muted }}>Déjà publiées ? Pas lu : l'extension revérifie au clic.</div>}
       {visibles.map((p) => {
         const job = jobs['vc:' + p.id] || null;
@@ -657,7 +663,7 @@ function PublierVestiaire({ comptes }) {
             </div>
             <div style={{ display: 'flex', gap: 6 }}>
               {/* (20 nov., décision de Julien) La publication Vestiaire se fait dans le panneau de l'extension, depuis CETTE annonce Vinted. */}
-              <BoutonExtension className="vrm-ao-second" action="publier" site="vestiaire" ids={[String(p.id)]} attrs={{ 'data-vc-preparer': p.id }}/>
+              <BoutonExtension className="vrm-ao-second" action="publier" site="vestiaire" ids={[String(p.id)]} attrs={{ 'data-vc-preparer': p.id }} sansRaison/>
               <button type="button" data-vc-marquer={p.id} onClick={() => marquer(p)} style={btn(false)}>Déjà publiée</button>
             </div>
           </div>

@@ -610,13 +610,15 @@
 
 /* (13 déc., Julien : « des boutons plus petits pour que tout rentre sur le tel ») Achats au téléphone : les QUATRE cases (En cours ·
    Finalisés · Annulés · Retours) tiennent sur la largeur — quatre colonnes égales, le nombre au-dessus du nom, 48 px de haut
-   (≥ 44 au doigt) ; plus rien de coupé au bord, plus rien à faire glisser. */
+   (≥ 44 au doigt) ; plus rien de coupé au bord, plus rien à faire glisser.
+   (14 déc., fix-design) VENTES aussi (`.vq-cases-tel`) : la ligne qui défilait coupait « Annulées » au bord et cachait « En cours »
+   à gauche une fois « Retours » choisi — les quatre tiennent, la choisie n'est jamais hors de l'écran (banc ventes-quatre-cases Q1). */
 @layer vrm-v3 { @media (max-width: 759px) {
-  :root:root body .av3-tel .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; overflow: visible !important; margin: 0 16px 20px !important; padding: 0 !important; }
-  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { width: auto !important; min-width: 0 !important; height: 48px !important; padding: 0 4px !important; border-radius: 16px !important; justify-content: center !important; }
-  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-corps { flex-direction: column-reverse !important; align-items: center !important; justify-content: center !important; gap: 1px !important; width: 100% !important; }
-  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-libelle { font: 500 12px/15px var(--n-police) !important; max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
-  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-valeur { height: auto !important; min-width: 0 !important; padding: 0 !important; background: none !important; font: 700 16px/20px var(--n-police) !important; color: inherit !important; }
+  :root:root body .av3-tel .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne, :root:root body .vq-cases-tel .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; overflow: visible !important; margin: 0 16px 20px !important; padding: 0 !important; }
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile, :root:root body .vq-cases-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { width: auto !important; min-width: 0 !important; height: 48px !important; padding: 0 4px !important; border-radius: 16px !important; justify-content: center !important; }
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-corps, :root:root body .vq-cases-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-corps { flex-direction: column-reverse !important; align-items: center !important; justify-content: center !important; gap: 1px !important; width: 100% !important; }
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-libelle, :root:root body .vq-cases-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-libelle { font: 500 12px/15px var(--n-police) !important; max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-valeur, :root:root body .vq-cases-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-valeur { height: auto !important; min-width: 0 !important; padding: 0 !important; background: none !important; font: 700 16px/20px var(--n-police) !important; color: inherit !important; }
 } }
 /* (13 déc.) À retirer : le logo du transporteur devant « Mondial Relay · 17 déc. » (AchatsV3.jsx `RangeeCode`). */
 .av3-sous-logo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }

@@ -144,6 +144,7 @@
   .n-fsc { display: flex; align-items: center; gap: 8px; padding: 0 var(--n-marge); margin: 2px 0 6px; }
   .n-fsc > .n-fsc-defile { flex: 1 1 auto; padding: 0; margin: 0; }
   .n-fsc > .n-fsc-b { flex: none; }
+  .n-fsc[data-fsc-vide] > * { visibility: hidden; }   /* (14 déc., fix-design) liste vide, rien à filtrer : la place gardée, rien de montré */
   /* (11 déc., vestiaire-finitions) La rangée qui déborde (FiltrePlateformes.jsx) : le site par son logo et son nombre, « Tous » court ;
      encore trop longue ⇒ un fondu à droite (elle défile), jamais une pilule tranchée net. */
   .n-fsc .n-fsc-court { display: none; }

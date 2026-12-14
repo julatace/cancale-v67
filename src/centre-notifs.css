@@ -42,3 +42,9 @@
   min-height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--fu-filet); box-sizing: border-box;
   background: var(--fu-carte, #fff); color: var(--fu-encre, #1d1d1f); font: 600 15px/1 var(--vrm-police);
 }
+/* (14 déc., fix-design — captures : « Résumé du soir » Auto · 18 h … 22 h · Éteint dépassait à droite de la carte, la dernière
+   pilule tranchée) Un choix de réglage sur toute la largeur va à la LIGNE plutôt que de déborder : chaque pilule entière, 44 au
+   doigt. Dans la couche vrm-v3 (celle des pilules : un !important de couche l'emporte sur un !important hors couche). */
+@layer vrm-v3 {
+  :root body .vrm-np-ligne.vrm-np-ligne-col .n-segmente[data-v3-forme="pilules"] { flex-wrap: wrap !important; overflow: visible !important; row-gap: 0 !important; max-width: 100% !important; min-width: 0 !important; }
+}

@@ -11,6 +11,7 @@
 //    Q3 chaque case montre autant de ventes que son nombre ; la somme des quatre = « Toutes » ;
 //    Q4 la vente annulée est dans Annulées (et nulle part ailleurs), la vente en retour dans Retours et litiges ;
 //    Q5 SON dernier choix (Retours et litiges) est repris au rechargement, dès la première image ;
+//    Q1b (14 déc.) après chaque choix, les quatre cases restent entières dans l'écran (rien coupé au bord, rien caché à gauche) ;
 //    Q6 aucune erreur JS, aucune clé de traduction brute (vq.*, vv.*), chaque rangée d'une liste porte le logo de son site.
 //  SHOTS=<dossier> : garde les captures (regarde-les).  BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -58,7 +59,7 @@ function base(cas) {
       await pg.waitForFunction(() => window.__vrmVq && window.__vrmVq.toutes != null && window.__vrmVq.coursMontre != null, null, { timeout: 30000 }).catch(() => {});
       await pg.waitForTimeout(2000);
       const cases = () => pg.evaluate(() => [...document.querySelectorAll('[data-vq-case]')].filter((x) => x.getClientRects().length).map((x) => { const r = x.getBoundingClientRect(); const l = x.querySelector('.n-v3-tuile-libelle, .n-segmente-libelle') || x;
-        return { c: x.getAttribute('data-vq-case'), n: x.getAttribute('data-colis-onglet-n'), h: Math.round(r.height), droite: r.right <= window.innerWidth + 1, t: (l.textContent || '').trim(), coupe: l.scrollWidth > l.clientWidth + 1 }; }));
+        return { c: x.getAttribute('data-vq-case'), n: x.getAttribute('data-colis-onglet-n'), h: Math.round(r.height), droite: r.right <= window.innerWidth + 1, gauche: r.left >= -1, t: (l.textContent || '').trim(), coupe: l.scrollWidth > l.clientWidth + 1 }; }));
       const c0 = await cases();
       J.dit(nom, 'Q1 quatre cases : En cours · Terminées · Annulées · Retours et litiges', c0.map((x) => x.c).join() === ORDRE.join(), JSON.stringify(c0));
       J.dit(nom, 'Q1 le nom entier de chaque case, rien ne déborde, ≥ 44 px au doigt (≥ 32 à la souris)', c0.every((x) => !x.coupe && x.t && x.droite && x.h >= (tel ? 44 : 32)), JSON.stringify(c0));
@@ -91,6 +92,10 @@ function base(cas) {
         await choisir(c);
         const L = await liste();
         listes[c] = L;
+        // (14 déc., fix-design — captures : « Annulées » coupée au bord, « En cours » cachée à gauche une fois « Retours » choisi)
+        // Q1b après CHAQUE choix : les quatre cases entières DANS l'écran (ni coupées à droite, ni poussées hors de vue à gauche).
+        const cx = await cases();
+        J.dit(nom, `Q1b ${c} choisie : les quatre cases dans l'écran, aucune coupée ni cachée`, cx.length === 4 && cx.every((x) => !x.coupe && x.droite && x.gauche), JSON.stringify(cx.map((x) => ({ c: x.c, d: x.droite, g: x.gauche, coupe: x.coupe }))));
         const nC = nCase(c);
         J.dit(nom, `Q3 ${c} : la liste de la case, autant de ventes que son nombre`, !!L && L.cas === c && L.n === (Number.isFinite(nC) ? nC : 0), JSON.stringify({ L: L && { cas: L.cas, n: L.n }, nC }));
         if (L && L.logos.length) J.dit(nom, `Q6 ${c} : chaque rangée porte le logo de son site`, L.logos.every(Boolean), JSON.stringify(L.logos.slice(0, 5)));

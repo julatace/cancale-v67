@@ -52,6 +52,9 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., fix-design) Captures de tous les écrans : Ventes (quatre cases sur la largeur), Argent › Année, Retours, Tout va bien ?,
+  // Prix du marché (milliers groupés, « XT-6 »), Résumé du soir, État des actions (voile), Vestiaire (la raison dite une fois).
+  { id: 'ecrans-nets-telephone', date: '2026-12-14', titre: 'Écrans plus nets sur téléphone', phrase: 'Plus rien de coupé au bord ni répété.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (13 déc., sortir-parametres) docs/passation/2026-12-13-sortir-parametres.md : la croix du Menu ne ramène plus dans Paramètres.
   { id: 'sortir-parametres', date: '2026-12-13', titre: 'Sortir de Paramètres ramène à l’accueil', phrase: 'Un seul nom partout, plus d’« Enregistrement… » pour rien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (13 déc., stats-achats) docs/passation/2026-12-13-stats-achats.md : Achats → « ⋯ » et Argent → Statistiques.

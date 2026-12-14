@@ -24,6 +24,7 @@ export default {
   "vq.terminees": "Completed",
   "vq.annulees": "Cancelled",
   "vq.retours": "Returns and disputes",
+  "vq.retoursCourt": "Returns",
   "vq.enRoute": "On the way · {n}",
   "vq.autresCours": "Other in progress · {n}",
   "vq.sansTitre": "Untitled sale",

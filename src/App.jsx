@@ -20852,6 +20852,11 @@ function EtatActions({ onNav, ordi, sombre, comptes }) {
           l'en-tête (sticky, z-index 50), il restait SOUS la barre du bas (60) en
           paysage et sur iPad. Il tient dans l'écran et défile. Sur ordinateur il
           reste accroché à l'île (pas de barre du bas). */}
+      {/* (14 déc., fix-design — captures : au téléphone le panneau couvrait l'en-tête, et le bas du bouton « Imprimer N bordereaux »
+          dépassait dessous, net, comme posé PAR-DESSUS) Au téléphone, un VOILE sous le panneau : la page derrière s'assombrit, on voit
+          que le panneau est au-dessus ; un toucher sur le voile ferme (le même `dehors` : le voile n'est ni la pastille ni le panneau). */}
+      {ouvert && !ordi ? createPortal(<div className="vrm-etat-voile" data-etat-voile="" aria-hidden="true"
+        style={{ position: 'fixed', inset: 0, zIndex: 79, background: 'rgba(0,0,0,.42)' }}/>, document.body) : null}
       {ouvert && poserPanneau(
         <div ref={panneauEtat} className={`vrm-etat-panneau${ordi ? ' ordi' : ''}`} data-etat-panneau={st.niveau} data-etat-ton={ton} role="dialog" aria-label={tr('td.vrmPeutFaireDepuis')}
           // (22 nov., style-clarte) Compacte : 440 px accrochée à la pastille, ou une feuille de 520 px au plus (jamais toute la

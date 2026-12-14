@@ -156,7 +156,7 @@ function RetoursParModele({ bi }) {
             </div>
           ))}
           {lignes.length > MAX ? (
-            <button type="button" className="vrm-lit-bi-plus" data-retours-tout={lignes.length - MAX} onClick={() => setTout((x) => !x)}>{tout ? tr('stock.moins') : tr('ventes.modeles', { x: String(lignes.length - MAX) })}</button>
+            <button type="button" className="vrm-lit-bi-plus" data-retours-tout={lignes.length - MAX} onClick={() => setTout((x) => !x)}>{tout ? tr('stock.moins') : tr('ventes.modeles', { n: lignes.length - MAX })}</button>
           ) : null}
         </div>
       ) : null}

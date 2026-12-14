@@ -206,7 +206,7 @@ export default {
   "ventes.retoursModele": "Returns by model",
   "ventes.ventesOntPu": "— Your sales couldn’t be read.",
   "ventes.aucuneVenteLue": "No sale read.",
-  "ventes.modeles": "+ {x} models",
+  "ventes.modeles": {"one": "+ {n} model", "other": "+ {n} models"},
   "ventes.ventesRembourseesCause": { one: "{n} refunded sale: cause not read (cancellation or return), not counted.", other: "{n} refunded sales: cause not read (cancellation or return), not counted." },
   "ventes.lu3": "Not read: {x}.",
   "ventes.ventesOntPu2": "— Your sales couldn’t be read: nothing is lost, it’s the reading that failed.",
