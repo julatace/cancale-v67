@@ -13,19 +13,42 @@
 .vfp-pilule svg { flex: none; width: 14px; height: 14px; }
 .vfp-compteur { background: var(--n-encre, #16181d); color: var(--n-sur-plein, #fff); }
 .vfp-rebours { font-size: 14px; letter-spacing: .2px; }
-.vfp-pilule-ambre, .vfp-raison { background: var(--n-ambre-fond, rgba(127,127,127,.12)); color: var(--n-ambre, inherit); box-shadow: inset 0 0 0 1px var(--n-ambre-bord, transparent); }
+/* (14 déc., simplifier 2) La raison d'un geste éteint : UNE pastille neutre, contour fin (aucun orange : src/CLAUDE.md). */
+.vfp-pilule-ambre, .vfp-raison { background: transparent; color: var(--n-encre, inherit); box-shadow: inset 0 0 0 1px var(--n-bord, rgba(127,127,127,.35)); }
 .vfp-roue { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: vfp-tour .8s linear infinite; }
 @keyframes vfp-tour { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .vfp-roue { animation: none; } }
-.vfp-gestes { display: flex; flex-direction: column; gap: 6px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); padding: 8px 0 0; }
-.vfp-gestes > .vfp-raison { align-self: flex-start; margin: 0 14px; }
+/* (14 déc., simplifier) Les gestes POSÉS sur la page, en une rangée à leur largeur : plus la carte qui les entourait ni trois boutons
+   étirés sur toute la largeur de l'ordinateur. La raison d'un geste éteint vit dans la ligne d'état, au-dessus. */
+.vfp-gestes { display: flex; flex-direction: column; gap: 6px; }
+.vfp-gestes > .vfp-raison { align-self: flex-start; }
+@media (min-width: 760px) {
+  .vfp .vfp-actions.n-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 0; }
+  .vfp .vfp-actions.n-actions > * { flex: none; width: auto; min-width: 0; }
+}
 /* (7 déc., revue n° 53) Un geste REFUSÉ au moment du toucher : la raison et le geste, sous les boutons, sans couleur (le texte suffit). */
-.vfp-refus { display: flex; align-items: flex-start; gap: 8px; margin: 0 14px 10px; font-size: 14px; line-height: 1.35; color: var(--n-encre, inherit); }
+.vfp-refus { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 14px; line-height: 1.35; color: var(--n-encre, inherit); }
 .vfp-refus > svg { flex: none; margin-top: 2px; }
-.vfp-actions.n-actions { padding: 4px 10px 10px; }
-/* Un geste éteint SE VOIT éteint : gris, sans relief, curseur interdit (« Envoyer » n'est le plein que s'il peut partir). */
+.vfp-actions.n-actions { padding: 0; }
+/* Un geste éteint SE VOIT éteint, mais FINI (14 déc., simplifier 2) : même forme, contour fin, texte lisible (gris de l'app), aucun
+   fond gris sur gris ; curseur par défaut. « Envoyer » n'est le plein que s'il peut partir. La raison est dite UNE fois, en tête. */
 .vfp .vfp-actions .n-bouton[aria-disabled="true"], .vfp .vfp-actions .n-bouton[data-fp-permis="non"] {
-  background: var(--n-carte-2, rgba(127,127,127,.14)) !important; color: var(--n-encre-3, rgba(127,127,127,.9)) !important; box-shadow: none !important; opacity: .7; cursor: not-allowed; }
+  background: transparent !important; color: var(--n-encre-2, inherit) !important; box-shadow: inset 0 0 0 1px var(--n-bord, rgba(127,127,127,.35)) !important; opacity: 1 !important; cursor: default; }
+/* (14 déc., simplifier 2) À l'ordinateur : la rangée des comptes porte, à droite, l'état de l'envoi et la raison ; les gestes vivent au
+   bout de la barre d'outils du tableau (une seule ligne). */
+.vfp-ordi { gap: 4px; }
+.vfp-ligne-comptes { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 var(--n-marge, 16px); min-width: 0; }
+.vfp-ligne-comptes .vfp-comptes { flex: 0 1 auto; min-width: 0; }
+.vfp-ligne-comptes .vfp-tete { flex: 0 1 auto; justify-content: flex-end; min-height: 0; }
+.vfp-espace { flex: 1 1 auto; }
+.vfp-ordi .n-tt-outils .vfp-actions.n-actions { margin-left: auto; }
+/* Dans la barre d'outils, les gestes sont au trait (sans fond) : celui qui PEUT partir est à l'encre, celui qui ne le peut pas au gris
+   de l'app — lisible, la même forme, jamais estompé ; la raison est la pastille de la rangée des comptes. */
+:root:root body .vfp-ordi .vfp-actions .n-bouton:not([data-n-variante="plein"]) { color: var(--n-v3-encre, var(--n-encre)) !important; }
+:root:root body .vfp-ordi .vfp-actions .n-bouton[aria-disabled="true"] { color: var(--n-v3-gris, var(--n-encre-2)) !important; opacity: 1 !important; cursor: default !important; }
+/* « À l'instant » colle à son ⟳ (sa place réservée reste : rien ne bouge quand le texte change), jamais flottant au milieu. */
+.vfp-ordi .n-tt-maj-bloc > .n-tt-maj { text-align: right; }
+.vfp-sous-tete { display: flex; flex-direction: column; gap: 10px; padding: 0 var(--n-marge, 16px) 12px; }
 .vfp-liste { list-style: none; margin: 0; padding: 0; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); overflow: hidden; }
 .vfp-rangee + .vfp-rangee { border-top: 1px solid var(--n-bord, rgba(127,127,127,.18)); }
 .vfp-rangee-in { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 12px; min-width: 0; }
@@ -94,5 +117,14 @@ label.vfp-rangee-in { cursor: pointer; }
   :root:root body .vfp-v4-val small { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne.is-choisie .n-v3-vignette { box-shadow: 0 0 0 2px var(--n-v3-encre) !important; border-radius: 14px !important; }
   :root:root body .vfp.vfp-v4 .n-v3-ligne-sous { display: flex !important; align-items: center !important; }
+  /* (14 déc., simplifier 2) « Envoyer » éteint : la même forme, FINIE — contour fin, texte lisible, aucun gris sur gris ; sa raison dessous. */
+  :root:root body .vfp.vfp-v4 .n-v4-plein.is-eteint { opacity: 1 !important; background: transparent !important; color: var(--n-v3-gris) !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; }
+  :root:root body .vfp.vfp-v4 .n-v4-plein.is-eteint:has(+ .vfp-v4-raison) { margin-bottom: 8px !important; }
+  :root:root body .vfp-v4-raison { margin: 0 0 30px !important; text-align: center !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
 }
 }
+
+/* (14 déc., simplifier 2) « Mode automatique des favoris » : une rangée NETTE — son icône, son nom à l'encre (jamais gris sur gris) ;
+   éteinte, elle ne se touche pas (aucun chevron) et la raison est celle de la tête, dite une fois. */
+:root:root body [data-favoris-reglages] .n-rangee-corps[aria-disabled="true"] .n-rangee-titre { color: var(--n-encre) !important; opacity: 1 !important; }
+:root:root body [data-favoris-reglages] .n-rangee-corps[aria-disabled="true"] { opacity: 1 !important; }
