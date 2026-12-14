@@ -15720,7 +15720,7 @@ function surAlarme(a) {
   else if (String(a.name || '').startsWith(ATELIER_PROG_ALARME)) lance('atelierprog', () => atelierProgDepart(String(a.name).slice(ATELIER_PROG_ALARME.length)));   // 5.422 : la republication qu'IL a programmée
   else if (a.name === 'vrm-relais') { lance('relais', () => relaisTick('alarme')); lance('commandesboite', () => commandesBoiteTick('alarme')); lance('favoriscarte', () => tickFavorisCarte()); lance('favorisaverifier', () => verifierFavorisAVerifier()); lance('pilotefavoris', () => piloteFavorisTick()); lance('atelierprog', () => atelierProgTick()); lance('atelierrepub', () => atelierRepubTick()); lance('depot', () => depotTick()); lance('veillerepub', () => veilleRepubTick()); lance('prixattente', () => prixAttenteTick('alarme')); lance('distance', () => distanceTick('alarme')); lance('serveur', () => serveurTick('alarme')); lance('aussifile', () => aussiFileTick('alarme')); lance('offresautosites', () => offresAutoSitesTick('alarme')); lance('veillesites', () => veilleSitesTick('alarme')); lance('notelbc', () => noteLbcTick()); lance('santesites', () => santeSitesTick()); lance('vacanceslbc', () => vacancesLbcTick()); lance('apresventelbc', () => apresVenteLbcTick()); lance('reglebaisse', () => regleBaisseTick('alarme')); lance('reglebaisselbc', () => regleBaisseLbcTick('alarme')); lance('reglebaissevc', () => regleBaisseVcTick('alarme')); lance('masquerailleurs', () => masquerAilleursTick('alarme')); lance('retirerpartout', () => retirerPartoutTick('alarme')); lance('apresvente', () => apresVenteTick('alarme')); lance('relancesauto', () => relancesAutoTick()); lance('relanceslot', () => relancesLotTick()); lance('cyclevie', () => cycleVieTick('alarme')); lance('sauvegardeauto', () => sauvegardeAutoTick()); lance('pushcapte', () => pushCapteTick()); lance('eveil', () => eveilTick()); }   // 5.410.4 : après-vente, cycle de vie, sauvegarde (éteints par défaut)   // 5.409 : les baisses de prix en attente   // 5.376 : les favoris lancés depuis la carte
   else if (a.name === 'vrm-lbc') lance('lbc', () => relireLbcEnFond());
-  else if (a.name === 'vrm-offres') { lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
+  else if (a.name === 'vrm-offres') { lance('battement', () => noterBattement()); lance('offres', () => offresTick()); lance('baisses', () => baissesTick()); lance('favoriattente', () => reprendreMessagesFavoris()); lance('vcaimes', () => reprendreOffresAimesVc()); lance('lbcinteresses', () => reprendreInteressesLbc()); lance('photosvrm', () => rangerPhotosVrm()); }   // 5.372 : un message au favori qui attendait après l'offre   // 5.370 : les baisses programmées
   // 5.290 : le statut des colis chez le transporteur (voir `transpTick`).
   else if (a.name === 'vrm-transp') lance('transp', () => transpTick('alarme'));
   // 5.341 : les dates de versement, onglet Vinted ouvert (voir `tickVersements`).
@@ -24503,9 +24503,13 @@ async function lotFavorisAuto(uid) {
     if (change) await chrome.storage.local.set({ [LOTS_AUTO_PREVUS]: pv });
     if (!due) return 0;
     const cle = lrCleLot(due.g.receiver, due.g.items);
-    try { const m = (await chrome.storage.local.get(LOTS_AUTO_FAITS))[LOTS_AUTO_FAITS] || {}; const u = m[String(uid)] = m[String(uid)] || {}; if (u[cle]) return 0; u[cle] = Date.now(); const ks = Object.keys(u); if (ks.length > 2000) delete u[ks[0]]; await chrome.storage.local.set({ [LOTS_AUTO_FAITS]: m }); } catch (_) { return 0; }
+    const marqueAuto = Date.now();
+    try { const m = (await chrome.storage.local.get(LOTS_AUTO_FAITS))[LOTS_AUTO_FAITS] || {}; const u = m[String(uid)] = m[String(uid)] || {}; if (u[cle]) return 0; u[cle] = marqueAuto; const ks = Object.keys(u); if (ks.length > 2000) delete u[ks[0]]; await chrome.storage.local.set({ [LOTS_AUTO_FAITS]: m }); } catch (_) { return 0; }
     delete pv[due.k]; await chrome.storage.local.set({ [LOTS_AUTO_PREVUS]: pv });
-    const r = await dansFile({ sorte: 'lot', site: 'vinted', uid: String(uid) }, () => envoyerLotFavori({ uid: String(uid) }, { items: due.g.items.map((x) => x.itemId), prix: due.g.offre.prix / 100, source: 'auto' }, due.g.receiver));
+    const r = await dansFile({ sorte: 'lot', site: 'vinted', uid: String(uid) }, () => envoyerLotFavoriSuivi({ uid: String(uid) }, { items: due.g.items.map((x) => x.itemId), prix: due.g.offre.prix / 100, source: 'auto' }, due.g.receiver));
+    // 14 déc. (constat 1) : refusé AVANT toute écriture (garde, plafond, discrétion, sécurité, file, ouverture `rienParti`)
+    //    ⇒ la mémoire « fait » de CE lot est retirée (il reviendra, avec un nouveau délai) ; sinon elle reste (jamais deux).
+    if (r && r.ok !== true && r.rienParti === true) { try { const m = (await chrome.storage.local.get(LOTS_AUTO_FAITS))[LOTS_AUTO_FAITS] || {}; const u = m[String(uid)]; if (u && u[cle] === marqueAuto) { delete u[cle]; await chrome.storage.local.set({ [LOTS_AUTO_FAITS]: m }); } } catch (_) {} }
     noterDiag('lot_auto_' + (r && r.ok ? 'ok' : String((r && r.code) || 'ko').slice(0, 20)));
     return r && r.ok ? 1 : 0;
   } catch (_) { return 0; }
@@ -25635,9 +25639,13 @@ async function secuGeste(pf, compte, sorte, mode, opts = {}) {
       continue;                                // relu après l'attente (« Tout arrêter » a pu tomber entre-temps)
     }
     // La place est prise : notée AVANT le geste (comme le plafond horaire), jamais après.
+    // 14 déc. (constat 3) : `opts.recu.secu` reçoit l'entrée posée (son heure exacte, la sorte, le `dernier` d'avant) pour
+    //    que l'appelant la RETIRE (`secuRendre`) quand une porte ou un plafond d'après refuse le geste.
+    let pose = null;
     const ok = await secuSerie(async () => {
       const s2 = await secuLire(); if (s2 === null) return false;
       const c2 = secuCompteDe(s2, cle), t = Date.now(), jour = secuParis(t).jour;
+      pose = { pf, compte: String(compte), t, sorte, avant: Number(c2.dernier) || 0 };
       c2.gestes = c2.gestes.filter((g) => g && t - Number(g.t) < 25 * 3600000).concat([{ t, s: SECU_SORTES.includes(sorte) ? sorte : 'autre', m: mode }]).slice(-600);
       c2.dernier = t;
       const j = c2.jours[jour] = c2.jours[jour] && typeof c2.jours[jour] === 'object' ? c2.jours[jour] : { n: 0, t: {} };
@@ -25646,10 +25654,41 @@ async function secuGeste(pf, compte, sorte, mode, opts = {}) {
       return secuEcrire(s2);
     });
     if (!ok) return mode === 'clic' ? null : { ok: false, code: 'stockage', secu: 'stockage', error: RAISON_STOCKAGE };
+    if (opts.recu && typeof opts.recu === 'object') opts.recu.secu = pose;
     secuPublier(false).catch(() => {});
     return null;
   }
   return { ok: false, code: 'secu-espace', secu: 'espace', error: secuTexte(SECU_REFUS, 'espace', secuMots(pf, { jusqua: Date.now() + 60000 })) };
+}
+// 14 déc. (audit des automatismes, constat 3) : RETIRE l'entrée posée par `secuGeste` (rendue dans `opts.recu.secu`) quand
+//    le geste est refusé ensuite (porte de discrétion, plafond de l'heure / du jour, tour partagé, stockage) : sinon chaque
+//    refus laissait un geste fantôme (rodage, plafond du jour, espacement `dernier`, « N gestes aujourd'hui »). Son entrée
+//    seule (son heure exacte), une fois ; aucun réglage ne change.
+async function secuRendre(r) {
+  if (!r || typeof r !== 'object' || !Number(r.t)) return false;
+  const cle = secuCle(r.pf, r.compte); if (!cle) return false;
+  const t = Number(r.t), sorte = String(r.sorte || ''), avant = Number(r.avant) || 0;
+  r.t = 0;
+  const ok = await secuSerie(async () => {
+    const s = await secuLire(); if (s === null) return false;
+    const c = secuCompteDe(s, cle);
+    const i = c.gestes.findIndex((g) => g && Number(g.t) === t);
+    if (i < 0) return true;
+    c.gestes.splice(i, 1);
+    const j = c.jours[secuParis(t).jour];
+    if (j && typeof j === 'object') {
+      j.n = Math.max(0, (Number(j.n) || 0) - 1);
+      if (j.t && typeof j.t === 'object' && Number(j.t[sorte]) > 0) j.t[sorte] = Number(j.t[sorte]) - 1;
+    }
+    if (Number(c.dernier) === t) {
+      let prec = avant;
+      for (const g of c.gestes) { const x = Number(g && g.t) || 0; if (x < t && x > prec) prec = x; }
+      if (prec > 0) c.dernier = prec; else delete c.dernier;
+    }
+    return secuEcrire(s);
+  });
+  if (ok) secuPublier(false).catch(() => {});
+  return !!ok;
 }
 // Une réponse d'un site, regardée APRÈS le geste : contrôle anti-robot ⇒ ARRÊT de ce
 // compte (aucune nouvelle tentative) ; refus 403/429 ou restriction ⇒ PRUDENCE.
@@ -26291,6 +26330,43 @@ function noterOuvertureVinted(uid) {
     return m[u];
   });
 }
+// 14 déc. (audit des automatismes, constat 4) — LE BATTEMENT DU FOND. Noté par le tick d'une minute (`vrm-offres`) :
+//    un trou de plus de 30 min entre deux battements (ordinateur en veille, Chrome fermé) est un RÉVEIL ; `reveil` = la fin
+//    de l'absence (dernier battement + 30 min), la même valeur que celle déduite par la porte avant le premier tick.
+const BATTEMENT_CLE = 'vrmBattement';
+function noterBattement() {
+  return surDiscretion(async () => {
+    const t = Date.now();
+    let b = null; try { b = (await chrome.storage.local.get(BATTEMENT_CLE))[BATTEMENT_CLE]; } catch (_) { return; }
+    const avant = b && Number(b.at) > 0 ? Number(b.at) : 0;
+    const nb = { at: t, reveil: b && Number(b.reveil) > 0 ? Number(b.reveil) : 0 };
+    if (avant && t - avant > OUVERTURE_ABSENCE_MS) nb.reveil = avant + OUVERTURE_ABSENCE_MS;
+    try { await chrome.storage.local.set({ [BATTEMENT_CLE]: nb }); } catch (_) {}
+  }).catch(() => {});
+}
+// Le moment du dernier réveil (ms) que ce compte n'a pas encore « vu » (aucune ouverture de Vinted ni attente tirée depuis),
+//    ou 0. Aucun battement jamais noté ⇒ 0 (rien d'inventé : la règle d'ouverture habituelle seule).
+async function reveilNonVu(u, ouv, t) {
+  let b = null; try { b = (await chrome.storage.local.get(BATTEMENT_CLE))[BATTEMENT_CLE]; } catch (_) { return 0; }
+  if (!b || !(Number(b.at) > 0)) return 0;
+  let w = Number(b.reveil) || 0;
+  if (t - Number(b.at) > OUVERTURE_ABSENCE_MS) w = Math.max(w, Number(b.at) + OUVERTURE_ABSENCE_MS);
+  if (!w || t - w > 864e5) return 0;
+  const vu = ouv ? Math.max(Number(ouv.depuis) || 0, Number(ouv.vu) || 0) : 0;
+  return vu >= w ? 0 : w;
+}
+// Au réveil : l'attente « après l'ouverture » tirée comme une ouverture (même forme que `noterOuvertureVinted`), une fois.
+function ouvertureAuReveil(u, w) {
+  return surDiscretion(async () => {
+    const t = Date.now();
+    const m = await lireLocal('vrmOuverture');
+    const o = m[u];
+    if (o && Math.max(Number(o.depuis) || 0, Number(o.vu) || 0) >= w) return o;
+    m[u] = { depuis: t, attente: tirerEntre(OUVERTURE_MIN_MS, OUVERTURE_MAX_MS), vu: t };
+    try { await chrome.storage.local.set({ vrmOuverture: bornerRegistre(Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, at: v.vu }])), 864e5, 100) }); } catch (_) {}
+    return m[u];
+  });
+}
 // 3. La période en cours du compte (active / calme), tirée au hasard quand elle finit.
 async function phaseRythme(uid, t) {
   return surDiscretion(async () => {
@@ -26464,7 +26540,10 @@ async function porteDiscretion(uid, sorte, opts = {}) {
   //    partir ») : l'attente après l'ouverture (2 à 6 min) retient les gestes AUTOMATIQUES ; un envoi qu'IL vient de
   //    lancer de son toucher (`manuel`) n'attend pas — il est devant l'écran, c'est son geste. Le reste de la porte
   //    (Tout arrêter, vérification, 15/h, autre compte, même série ailleurs) tient pour lui aussi.
-  const ouv = opts.manuel ? null : (await lireLocal('vrmOuverture'))[u];
+  let ouv = opts.manuel ? null : (await lireLocal('vrmOuverture'))[u];
+  // 14 déc. (constat 4) : réveil de veille, onglet Vinted resté ouvert (aucune page rechargée) ⇒ l'attente « après
+  //    l'ouverture » est tirée aussi pour un geste AUTOMATIQUE de Vinted. Son toucher (`manuel`) et les bordereaux : inchangés.
+  if (!opts.manuel && siteDiscretion(u) === 'vinted') { const w = await reveilNonVu(u, ouv, t); if (w) ouv = await ouvertureAuReveil(u, w); }
   if (ouv && Number(ouv.depuis) + Number(ouv.attente || 0) > t) { const ms = Number(ouv.depuis) + Number(ouv.attente) - t; return att(ms, 'ouverture', `${siteDiscretion(u) === 'vc' ? 'Vestiaire' : siteDiscretion(u) === 'lbc' ? 'Leboncoin' : 'Vinted'} vient d’être ouvert : VRM attend ${minutes(ms)} min avant d’agir seul.`); }
   const v = await lireLocal(cleVerrouCompte(u));
   if (v.uid && String(v.uid) !== u && Number(v.jusqua) > t) { const ms = Number(v.jusqua) - t; return att(ms, 'autre-compte', `Un autre compte vient d’agir dans ce navigateur : VRM attend ${minutes(ms)} min.`); }
@@ -26767,14 +26846,18 @@ async function gardeStricte(uid, acc, opts = {}) {
   // (5.366) La sécurité du compte AVANT le plafond horaire : repos, prudence, « Tout
   // arrêter », plafonds du jour et par type, pas de rafale (src/securiteComptes.js).
   // Le plafond de 50/h et la réserve de 5 ne bougent pas : ils restent juste en dessous.
-  const secuC = await secuGeste('vinted', uid, opts.secu ? opts.secu.sorte : 'autre', opts.secu ? opts.secu.mode : 'clic', { sansAttendre: !!(opts.secu && opts.secu.sansAttendre) });
+  const secuR = {};
+  const secuC = await secuGeste('vinted', uid, opts.secu ? opts.secu.sorte : 'autre', opts.secu ? opts.secu.mode : 'clic', { sansAttendre: !!(opts.secu && opts.secu.sansAttendre), recu: secuR });
   if (secuC) return secuC;
   const reserve = Math.max(0, Number(opts.reserve) || 0);
   const nA = Math.max(1, Math.floor(Number(opts.actions) || 1));
   // 5.370 (discrétion) : un geste AUTOMATIQUE d'une série (`sorte`) passe d'abord la porte
   //    (vérification, ouverture, autre compte, même série ailleurs, rythme).
-  if (opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, manuel: !!opts.manuel }); if (p) return p; }
+  // 14 déc. (constat 3) : tout refus d'après `secuGeste` RETIRE son entrée (`secuRendre`) — jamais un geste fantôme.
+  if (opts.sorte) { const p = await porteDiscretion(uid, opts.sorte, { rythme: !!opts.rythme, manuel: !!opts.manuel }); if (p) { await secuRendre(secuR.secu); return p; } }
   const c = await compterAction(String(uid), ACTIONS_MAX_HEURE - reserve, nA);
+  if (!c.ok) await secuRendre(secuR.secu);
+  else if (opts.recu && typeof opts.recu === 'object') opts.recu.secu = secuR.secu || null;
   // `recu` : l'horodatage EXACT des places prises, pour les rendre (X8).
   if (c.ok && opts.recu && typeof opts.recu === 'object') opts.recu.at = c.at || null;
   if (c.ok && opts.sorte) await noterGesteAuto(uid, opts.sorte);
@@ -27473,7 +27556,15 @@ async function lotDejaEnvoye(uid, recipientId) {
   try { const m = (await chrome.storage.local.get(LOT_ENVOYE))[LOT_ENVOYE] || {}; const t = m[String(uid)] && m[String(uid)][String(recipientId)]; return Number(t) > 0 && Date.now() - Number(t) < 30 * 864e5; } catch (_) { return false; }
 }
 async function noterLotEnvoye(uid, recipientId) {
-  try { const m = (await chrome.storage.local.get(LOT_ENVOYE))[LOT_ENVOYE] || {}; const u = m[String(uid)] = m[String(uid)] || {}; u[String(recipientId)] = Date.now(); const cles = Object.keys(u); if (cles.length > 2000) delete u[cles[0]]; await chrome.storage.local.set({ [LOT_ENVOYE]: m }); } catch (_) {}
+  const t = Date.now();
+  try { const m = (await chrome.storage.local.get(LOT_ENVOYE))[LOT_ENVOYE] || {}; const u = m[String(uid)] = m[String(uid)] || {}; u[String(recipientId)] = t; const cles = Object.keys(u); if (cles.length > 2000) delete u[cles[0]]; await chrome.storage.local.set({ [LOT_ENVOYE]: m }); } catch (_) {}
+  return t;
+}
+// 14 déc. (constat 1) : la marque posée par CE lot (son horodatage exact) retirée quand rien n'est parti ; une marque
+//    posée par un autre envoi (horodatage différent) n'est jamais touchée.
+async function effacerLotEnvoye(uid, recipientId, t) {
+  if (!t) return;
+  try { const m = (await chrome.storage.local.get(LOT_ENVOYE))[LOT_ENVOYE] || {}; const u = m[String(uid)]; if (!u || Number(u[String(recipientId)]) !== Number(t)) return; delete u[String(recipientId)]; await chrome.storage.local.set({ [LOT_ENVOYE]: m }); } catch (_) {}
 }
 // Le plancher d'une offre aux favoris (centimes) : prix mini de l'annonce, sinon achat + 10 % (`plancherBaisse`,
 // la même règle que la baisse par règle) ; lecture ratée ou rien de posé ⇒ null ⇒ PAS D'OFFRE.
@@ -28057,7 +28148,9 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    des noms de code, jamais une valeur ni un texte. Un refus sans statut ni raison n'est PAS « Vinted a refusé » : `garde`.
   let etapeNom='autorisation';
   const causeDe=(resultat,status,raison,cause)=>cause||(['envoye','ignore'].includes(resultat)?'':frein?'frein':Number(status)>=400&&Number(status)<600?'http_'+Number(status):raison==='vinted_refus'?'garde':'');
-  const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?'vinted_refus':'',cause='')=>({ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{})}});
+  // 14 déc. (constat 2) : `finRes` = l'issue du dernier accusé fabriqué (celui qui part au serveur), lue dans le `finally`.
+  let finRes='';
+  const rep=(resultat,status=0,raison=resultat==='incertain'?'reponse_inconnue':resultat==='refuse'?'vinted_refus':'',cause='')=>(finRes=resultat,{ok:['envoye','ignore'].includes(resultat),status,json:{resultat,raison:frein&&!['envoye','ignore'].includes(resultat)?frein:raison,etape:etapeNom,...(causeDe(resultat,status,raison,cause)?{cause:causeDe(resultat,status,raison,cause)}:{}),ecrits,...(apresMs>0&&ecrits===0?{apresMs}:{}),...(resultat==='envoye'&&Number.isInteger(variante)?{variante}:{})}});
   if(typeof body?.jeton!=='string'||!/^[0-9a-f-]{36}$/.test(body.jeton))return rep('refuse',400);
   const jeton=body.jeton;
   const session=await authToken();if(!session?.access_token)return rep('refuse',401,'session_extension');
@@ -28122,7 +28215,8 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   const nA=offre?3:2;
   // 5.410.4 : SES filtres des favoris (par article, même acheteur réécrit trop tôt) tenus aussi AU GESTE (mode auto compris).
   {const RBf=await bleamCompte(uid).catch(()=>null);if(RBf&&RBf.favoris&&RBf.favoris.actif){const rf=favoriFiltre({item:body.itemId,acheteur:body.recipientId},Object.assign({},RBf.favoris,{noteMin:0,apresMin:0,periodeJours:0}),await contactsFavoris(String(uid)),Date.now());if(rf){noterDiag('favori_filtre_'+rf);return rep('ignore',0,'filtre_'+rf);}}}
-  const recu={};
+  // 14 déc. (constat 2) : `depuis` = l'heure juste avant la garde, pour retirer la « favori » notée (15 / h) si rien ne part.
+  const recu={depuis:Date.now()};
   const arretPlafond=await gardeStricte(uid,acc,{reserve:RESERVE_GESTES,actions:nA,recu,sorte:'favori',manuel,secu:{sorte:'favori',mode:body&&body.auto===true?'auto':'serie'}});
   if(arretPlafond){const at=attenteDeRefus(arretPlafond);if(at>0)apresMs=at;}
   if(arretPlafond)return rep('refuse',0,['plafond','plafond-bordereaux','plafond-jour','discretion',...SECU_ATTENTES].includes(arretPlafond.code)?'quota_extension':arretPlafond.code==='verification'?'vinted_robot':arretPlafond.code==='vinted-pause'?'pause_vinted':arretPlafond.code==='vinted-autre'?'compte_vinted_different':arretPlafond.code==='vinted-absent'?'compte_vinted_absent':'vinted_refus');
@@ -28130,6 +28224,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // Chaque réponse de Vinted passe par `freinFavoriAuto` : 429/403, captcha ou
   // « activité automatisée » ⇒ la raison dite au serveur (pause 24 h du mode auto).
   const partie=x=>{const f=freinFavoriAuto(x);if(f&&!frein)frein=f;return !(x&&(x.sansPage||x.pause));};
+  let repriseMoitie=false;   // 14 déc. : déclarée hors du `try`, le `finally` la lit (constat 2)
   try{
   // 5.410.3 (`favorisbleam`, « tout comme Bleam ») : la conversation s'ouvre comme chez l'outil observé (`seller_enters_notification`).
   const cbF=await reglagesCommeBleam();
@@ -28137,7 +28232,7 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   //    (5.455, « comme Vintex ») est RETIRÉ, la lecture de la cloche par `fetch` aussi. Tout passe par la PAGE de Vinted dans
   //    l'onglet de travail. Le registre de ce navigateur (`vrmFavorisFaits`, 5.455.4 : jamais deux fois) reste : lu AVANT
   //    d'ouvrir quoi que ce soit, écrit au geste (l'offre faite, le message AVANT de toucher « Envoyer »).
-  let repriseMoitie=false;
+  repriseMoitie=false;
   if((await cheminFavoris())==='requetes'){
     // ══ 5.455.4 (Julien, 27 nov. : « tu vas tout reprendre comme Vintex », « je ne veux pas d'erreur ») — LE CHEMIN DE VINTEX ══
     //  Réécrit court, dans l'ordre observé chez Vintex (Observateur, 26 nov.), depuis l'onglet vinted.fr (`vintedPageFavori`) :
@@ -28723,7 +28818,12 @@ async function executerMessageFavori(uid,acc,body,opts={}){
   // La forme du refus (clés, code — jamais le texte) est notée pour la passe suivante.
   if(!r.ok&&[400,422].includes(r.status)&&!frein){await noterVersionRefusee(uid,version.modele||version.texte);noterDiag('favori_message_refuse_'+r.status);try{Promise.resolve(echantillonRate('favori_refus_forme',String(r.status),JSON.stringify(formeJson(r.json)).slice(0,600))).catch(()=>{});}catch(_){}return rep('refuse',r.status,'texte_refuse');}
   return rep(!r.ok&&r.status>=400&&r.status<500?'refuse':'incertain',r.status);
-  }finally{const reste=nA-ecrits;if(reste>0&&tRes)await rendreActions(String(uid),tRes,reste);if(attente){await poserAttenteFavori(attente,null);_favorisAttenteIci.delete(attente);}}
+  }finally{const reste=nA-ecrits;if(reste>0&&tRes)await rendreActions(String(uid),tRes,reste);
+    // 14 déc. (constat 2) : RIEN n'est parti (sauté : déjà contacté, autorisation expirée, registre illisible, garde) ⇒ la « favori »
+    //    notée par la garde est rendue aussi (sinon 15 sautés = la limite de 15 / h brûlée). Jamais sur une reprise (offre d'avant),
+    //    ni « incertain » / « envoyé », ni dès qu'une écriture est partie.
+    if(ecrits===0&&tRes&&!repriseMoitie&&(finRes==='refuse'||finRes==='ignore'))await rendreSorte(String(uid),'favori',recu.depuis);
+    if(attente){await poserAttenteFavori(attente,null);_favorisAttenteIci.delete(attente);}}
 }
 // ══ 5.376 (Julien, 14 nov., midi) : LES MESSAGES AUX FAVORIS LANCÉS DEPUIS LA CARTE DU LOGO ══
 // « On peut lancer les messages aux favoris directement quand on est sur le compte,
@@ -40336,7 +40436,13 @@ async function rendreGarde(uid, recu) {
   const at = recu.at, sorte = String(recu.sorte || ''), depuis = Number(recu.depuis) || 0, u = String(uid || '');
   recu.at = null;
   await rendreActions(u, at, 1);
-  if (!SORTES_LIMITEES.includes(sorte) || !cleDiscretionOk(u)) return;
+  await rendreSorte(u, sorte, depuis);
+}
+// 14 déc. (audit des automatismes, constats 1 et 2) : la sorte notée par UN geste qui n'est pas parti (« favori », « offre » :
+//    15 / h) retirée — l'entrée la plus récente ≥ `depuis` (l'heure prise juste avant la garde). Sans `depuis` : rien.
+async function rendreSorte(uid, sorte0, depuis0) {
+  const sorte = String(sorte0 || ''), depuis = Number(depuis0) || 0, u = String(uid || '');
+  if (!depuis || !SORTES_LIMITEES.includes(sorte) || !cleDiscretionOk(u)) return;
   await surDiscretion(async () => {
     const so = await lireLocal('vrmSortes');
     const e = so[u] && typeof so[u] === 'object' ? so[u] : null;
@@ -44880,10 +44986,32 @@ async function lotsFavorisCarte(msg, sender) {
   const vol = o.uid + '|' + receiver;
   if (_lotsEnVol.has(vol)) return { ok: false, code: 'en-cours', raison: 'Ce lot est déjà en cours d’envoi : rien n’est reparti.' };
   _lotsEnVol.add(vol);
-  try { return await dansFile({ sorte: 'lot', site: 'vinted', uid: o.uid, manuel: true }, () => envoyerLotFavori(o, msg, receiver)); } finally { _lotsEnVol.delete(vol); }
+  try { return await dansFile({ sorte: 'lot', site: 'vinted', uid: o.uid, manuel: true }, () => envoyerLotFavoriSuivi(o, msg, receiver)); } finally { _lotsEnVol.delete(vol); }
 }
 const _lotsEnVol = new Set();
-async function envoyerLotFavori(o, msg, receiver) {
+// 14 déc. (audit des automatismes, constat 1) : le lot réserve ses DEUX places d'un coup (ouverture + message) par
+//    `gardeStricte` ; ce qui n'est pas parti est RENDU (places, « favori » de l'heure) et la marque « déjà proposé »
+//    (`vrmLotEnvoye`) est EFFACÉE quand rien n'est parti (ouverture `rienParti`) — elle reste posée avant l'ouverture
+//    (un worker tué en vol ne repropose jamais ce lot). `suivi.ecrits` est compté PESSIMISTE : posé avant chaque
+//    écriture, retiré seulement sur un `rienParti` explicite ; une exception en vol garde tout (jamais deux).
+//    Un refus d'avant toute écriture porte `rienParti` (le lot automatique peut alors revenir, `lotFavorisAuto`).
+async function envoyerLotFavoriSuivi(o, msg, receiver) {
+  const suivi = { ecrits: 0, recu: {}, marque: 0, rienParti: false };
+  let r;
+  try { r = await envoyerLotFavori(o, msg, receiver, suivi); }
+  finally {
+    const uid = String((o && o.uid) || '');
+    if (r !== undefined && suivi.recu.at) {
+      const reste = 2 - suivi.ecrits;
+      if (reste > 0) await rendreActions(uid, suivi.recu.at, reste);
+      if (suivi.ecrits === 0) { await rendreSorte(uid, 'favori', suivi.recu.depuis); await secuRendre(suivi.recu.secu); }
+    }
+    if (r !== undefined && suivi.ecrits === 0 && suivi.marque) await effacerLotEnvoye(uid, receiver, suivi.marque);
+  }
+  if (r && r.ok !== true && suivi.rienParti && suivi.ecrits === 0) r.rienParti = true;
+  return r;
+}
+async function envoyerLotFavori(o, msg, receiver, suivi = { ecrits: 0, recu: {}, marque: 0, rienParti: false }) {
   // Tout est RECALCULÉ ici (jamais le prix ni la liste du panneau) : la liste vue doit être celle d'aujourd'hui.
   const L = await lotsFavorisDe(o.uid);
   if (!L.ok) return L;
@@ -44908,17 +45036,24 @@ async function envoyerLotFavori(o, msg, receiver) {
   if (!acc) return { ok: false, code: 'compte', raison: 'Compte introuvable : rien n’est parti.' };
   // 5.438 : le lot proposé SEUL (`source: 'auto'`) passe par le rythme et la sécurité des gestes automatiques.
   const auto = msg && msg.source === 'auto';
-  const stop = await garde(o.uid, acc, auto ? { sorte: 'favori', rythme: true } : { sorte: 'favori' }); if (stop) return Object.assign({ ok: false }, stop);
-  { const sc = await secuGeste('vinted', o.uid, 'favori', auto ? 'auto' : 'clic'); if (sc) return Object.assign({ ok: false }, sc); }
-  // Noté AVANT de partir : un worker tué en vol ne repropose jamais ce lot (jamais deux).
-  await noterLotEnvoye(o.uid, receiver);
+  // 14 déc. (constat 1) : UNE réservation des DEUX places (ouverture + message) sous la réserve des gestes sur clic,
+  //    la sécurité du compte et la porte de discrétion dans la même garde ; SON toucher (`manuel`) n'attend pas
+  //    l'ouverture de Vinted (5.419), le lot automatique suit le rythme. Avant : une place par `garde`, la 2ᵉ prise
+  //    APRÈS l'ouverture (45ᵉ place ⇒ conversation ouverte, message jamais parti, lot marqué « déjà proposé »).
+  const recu = suivi.recu; recu.depuis = Date.now();
+  const stop = await gardeStricte(o.uid, acc, { reserve: RESERVE_GESTES, actions: 2, recu, sorte: 'favori', manuel: !auto, rythme: auto, secu: { sorte: 'favori', mode: auto ? 'auto' : 'clic' } });
+  if (stop) { suivi.rienParti = true; return Object.assign({ ok: false }, stop, { raison: stop.raison || stop.error }); }
+  // Noté AVANT de partir : un worker tué en vol ne repropose jamais ce lot (jamais deux). Effacé si rien n'est parti.
+  suivi.marque = await noterLotEnvoye(o.uid, receiver);
   const premier = g.items[0];
   const lien = (g.liens.find((x) => x[0] === premier.itemId) || [])[1] || '';
+  suivi.ecrits = 1;
   const ouv = await interfaceVinted(acc, 'favoriOuvrir', { lien, itemId: premier.itemId, receiverId: receiver });
+  if (ouv && ouv.rienParti === true) { suivi.ecrits = 0; suivi.rienParti = true; }
   if (!ouv || !ouv.ok || !ouv.conv) { noterDiag('lot_ouverture_' + (ouv && (ouv.rienParti ? 'rien' : ouv.incertain ? 'incertain' : ouv.status)) ); return { ok: false, code: ouv && ouv.incertain ? 'incertain' : 'ouverture', raison: ouv && ouv.incertain ? 'La conversation ne s’est peut-être pas ouverte : regarde sur Vinted (rien ne sera renvoyé).' : 'La conversation n’a pas pu s’ouvrir : rien n’est parti.' }; }
-  const c2 = await compterAction(o.uid, ACTIONS_MAX_HEURE - RESERVE_GESTES);
-  if (!c2.ok) return { ok: false, code: 'plafond', raison: 'Plafond d’actions de l’heure atteint : la conversation est ouverte, le message n’est pas parti.' };
+  suivi.ecrits = 2;
   const r = await interfaceVinted(acc, 'message', { conv: ouv.conv, texte });
+  if (r && r.rienParti === true) suivi.ecrits = 1;
   const etat = etatGesteVinted(r);
   noterDiag('lot_message_' + etat);
   logActivity(etat === 'confirme' ? `🧺 Lot de ${g.items.length} proposé à ${rrEuros(g.offre.prix / 100)} (son toucher).` : `🧺 Lot de ${g.items.length} : message ${etat === 'incertain' ? 'pas confirmé' : 'refusé'}.`);
@@ -52071,9 +52206,11 @@ async function deroulerAimesVc() {
       // ⚠️ 5.520 : une attente qui finit seule (15/h, une autre action, la même série ailleurs) ATTEND, puis repart.
       if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(p.attendreMs); f.suivi.raison = String(p.error || '').slice(0, 300); await poserFileAimesVc(f); continue; }
       if (p) { await finir('arret', p.error); break; }
-      const sg = await secuGeste('vestiaire', ot.compte, 'favori', 'serie');
+      const secuV = {};   // 14 déc. (constat 3) : l'entrée de sécurité posée, retirée si le plafond refuse ensuite
+      const sg = await secuGeste('vestiaire', ot.compte, 'favori', 'serie', { recu: secuV });
       if (sg) { await finir('arret', sg.error || 'sécurité du compte'); break; }
       const cpt = await compterAction('vc:' + ot.compte, ACTIONS_MAX_HEURE - RESERVE_GESTES);
+      if (!cpt.ok) await secuRendre(secuV.secu);
       if (!cpt.ok && cpt.code !== 'stockage' && cpt.code !== 'tout-arrete' && cpt.code !== 'verification' && Number(cpt.resteMs) > 0 && Number(cpt.resteMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(cpt.resteMs) + 1000; f.suivi.raison = `déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci : la suite part seule dans ${Math.max(1, Math.ceil(Number(cpt.resteMs) / 60000))} min`; await poserFileAimesVc(f); continue; }
       if (f.suivi.raison && !f.suivi.fin) f.suivi.raison = '';
       if (!cpt.ok) { await finir('arret', cpt.code === 'stockage' ? RAISON_STOCKAGE : `déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci`); break; }
@@ -52467,17 +52604,20 @@ async function deroulerVcFav() {
       //    ATTEND le vrai temps (dit sur l'envoi), puis repart ; seuls « Tout arrêter » et la vérification l'arrêtent.
       if (p && Number(p.attendreMs) > 0 && Number(p.attendreMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(p.attendreMs); f.suivi.enCours = ''; f.suivi.raison = String(p.error || '').slice(0, 300); await poser(); continue; }
       if (p) { await finir('arret', p.error); break; }
-      const sg = await secuGeste('vestiaire', compte, 'favori', 'serie');
+      const secuV = {};   // 14 déc. (constat 3) : l'entrée de sécurité posée, retirée si le plafond refuse ensuite
+      const sg = await secuGeste('vestiaire', compte, 'favori', 'serie', { recu: secuV });
       if (sg) { await finir('arret', sg.error || 'sécurité du compte'); break; }
       const nAct = offre ? 2 : 1;
       const cpt = await compterAction('vc:' + compte, ACTIONS_MAX_HEURE - RESERVE_GESTES, nAct);
+      if (!cpt.ok) await secuRendre(secuV.secu);
       // 5.520 : « la suite attend » est désormais VRAI — la série attend que l'heure libère une place, puis repart seule.
       if (!cpt.ok && cpt.code !== 'stockage' && cpt.code !== 'tout-arrete' && cpt.code !== 'verification' && Number(cpt.resteMs) > 0 && Number(cpt.resteMs) <= 2 * 3600000) { f.prochain = Date.now() + Number(cpt.resteMs) + 1000; f.suivi.enCours = ''; f.suivi.raison = `Déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci : la suite part seule dans ${Math.max(1, Math.ceil(Number(cpt.resteMs) / 60000))} min.`; await poser(); continue; }
       if (!cpt.ok) { await finir('arret', cpt.code === 'stockage' ? RAISON_STOCKAGE : `Déjà ${ACTIONS_MAX_HEURE - RESERVE_GESTES} actions sur ce compte Vestiaire cette heure-ci : la suite attend.`); break; }
       if (f.suivi.raison && !f.suivi.fin) { f.suivi.raison = ''; }
       const depuis = Number(cpt.at) || (Date.now() - 5);
+      const depuisSorte = Date.now();   // 14 déc. (constat 2) : la « favori » de CE message, rendue s'il est sauté sans rien écrire
       await noterGesteAuto('vc:' + compte, 'favori');
-      if (!(await noterFaitVcFav(cle, { etat: 'envoi' }))) { await rendreActions('vc:' + compte, depuis, nAct); await finir('arret', RAISON_STOCKAGE); break; }
+      if (!(await noterFaitVcFav(cle, { etat: 'envoi' }))) { await rendreActions('vc:' + compte, depuis, nAct); await rendreSorte('vc:' + compte, 'favori', depuisSorte); await secuRendre(secuV.secu); await finir('arret', RAISON_STOCKAGE); break; }
       const s = await tirerSansRepeter(VCF_ECART, ...(VCF_ECART_S[f.rythme] || VCF_ECART_S.normal));
       try { if (Array.isArray(globalThis.__vrmPausesVues)) globalThis.__vrmPausesVues.push(['vcfav:ecart', s * 1000]); } catch (_) {}
       let rep = null;
@@ -52503,6 +52643,9 @@ async function deroulerVcFav() {
         if (rep.message === true) { n++; f.suivi.faits++; await noterJournal('vc:' + compte, 'favori', {}); }
         await avancer(rep.message === true ? 'envoye' : 'arret', r, false, rep.message === true ? '' : 'refus'); await finir('arret', r); break;
       }
+      // 14 déc. (constat 2) : sauté par Vestiaire SANS rien écrire (déjà écrit, conversation bloquée, offre annoncée pas partie)
+      //    ⇒ la « favori » de l'heure notée avant l'envoi est rendue (comme les places) ; jamais dès qu'une écriture est partie.
+      if (utilisees === 0 && (rep.saute === 'deja' || rep.saute === 'bloque' || (rep.etape === 'offre' && rep.saute && !offreFaite))) await rendreSorte('vc:' + compte, 'favori', depuisSorte);
       if (rep.saute === 'deja') { await noterFaitVcFav(cle, { etat: 'deja' }); await avancer('deja', 'Tu lui as déjà écrit sur Vestiaire : rien n’est reparti.', true); continue; }
       if (rep.saute === 'bloque') { await noterFaitVcFav(cle, { etat: 'bloque' }); await avancer('bloque', 'Conversation bloquée sur Vestiaire : rien n’est parti.', true); continue; }
       if (rep.etape === 'fini' && rep.message === true) {
