@@ -177,6 +177,8 @@ const vintedGo = (o = {}) => ({ messageId: `<vgo-${++n}@banc>`, from: 'Vinted Go
   let etatLib = {}, suiviLib = {};
   try { etatLib = await import('file://' + path.join(R, 'api/_lib/etat-colis-email.js')); } catch (_) {}
   try { suiviLib = await import('file://' + path.join(R, 'api/_lib/suivi-colis.js')); } catch (_) {}
+  let livreLib = {};
+  try { livreLib = await import('file://' + path.join(R, 'api/_lib/livre-au-point.js')); } catch (_) {}
   const envoyer = async (body, e = {}) => { etat = e; const res = faireRes(); await route.default({ method: 'POST', query: {}, headers: { 'x-vrm-email-key': 'cle-banc-livre' }, body }, res); return res; };
   const pistes = () => [...base.keys()].filter((x) => x.startsWith(J + '|email_track_')).map((x) => ({ id: x.split('|')[1], d: base.get(x) }));
   const gardes = () => [...base.keys()].filter((x) => /\|email_(?:inconnu|reception)_/.test(x));
@@ -258,6 +260,8 @@ const vintedGo = (o = {}) => ({ messageId: `<vgo-${++n}@banc>`, from: 'Vinted Go
     base = new Map();
     await envoyer(json({ deuxCodes: true }));
     let p = unePiste();
+    const deux = livreLib.codeApresUtilise ? livreLib.codeApresUtilise(TEXTE({ deuxCodes: true })) : null;
+    dit(deux === '' && livreLib.codeApresUtilise(TEXTE()) === CODE, 'N3a la règle partagée (livre-au-point.js) : deux codes ⇒ "" ; un code ⇒ lui', JSON.stringify(deux));
     dit(p && p.d.status === 'available' && !p.d.code, 'N3 deux codes différents : AUCUN code (on ne choisit pas), le colis reste à retirer', JSON.stringify(p && { s: p.d.status, c: p.d.code }));
     base = new Map();
     await envoyer(json({ sansSuivi: true }));
