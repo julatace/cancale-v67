@@ -99,6 +99,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const [mini, setMini] = React.useState(() => (fiche && fiche.min ? String(fiche.min).replace('.', ',') : ''));
   const [confirmeC, setConfirmeC] = React.useState(null);
   const [dit, setDit] = React.useState('');
+  // (14 déc.) Ce qu'un toucher a fait se dit en tête, puis s'efface (6 s) : le suivi de chaque site prend le relais, jamais un mot périmé.
+  React.useEffect(() => { if (!dit || vue !== 'publication') return undefined; const t = setTimeout(() => setDit(''), 6000); return () => clearTimeout(t); }, [dit, vue]);
   const [envoi, setEnvoi] = React.useState(false);
   const [taches, setTaches] = React.useState(undefined);
   const [vus, setVus] = React.useState({});
@@ -344,7 +346,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       {choisis.map((s) => { const e = etats[s]; const gs = geste(s); const t = tacheDe(s);
         // La ligne sous le compte : ce qui se passe (« Enregistré · part à l'allumage », « Publication en cours… », « En ligne »), puis,
         // pour un refus, la raison PRÉCISE rendue par l'extension (sa phrase, telle quelle) — et UN geste à droite.
-        const sous = e.etat === 'geste' || e.etat === 'arret' || gs ? phrase(s) : e.etat === 'file' ? tr(e.code === 'plustard' ? 'atvp.e.plusTardSous' : 'atvp.e.envoyeSous', { site: NOMS[s] }) : '';
+        const sous = e.etat === 'file' ? (e.code === 'plustard' ? tr('atvp.e.plusTardSous') : gs ? phrase(s) : tr('atvp.e.envoyeSous', { site: NOMS[s] })) : e.etat === 'geste' || e.etat === 'arret' || gs ? phrase(s) : '';
         const precis = (e.etat === 'arret' || (e.etat === 'geste' && e.geste === 'verifier')) && t && String(t.raison || '').trim() ? String(t.raison).trim().slice(0, 160) : '';
         return (
           <div key={s} className="atvp-ligne" data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''}>
@@ -383,8 +385,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
               <h2 className="atv-titre" data-atv-titre="">{tr('atvp.ouVendre')}</h2>
               <p className="atv-sous">{titreArticle}</p>
               {tuiles}
-              {listeChoix}
               {eteinte}
+              {listeChoix}
               {dit ? <p className="atv-dit" role="status" data-atvp-dit="">{dit}</p> : null}
               <p className="atv-note atv-note-gauche">{tr('atvp.note2')}</p>
               {onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}

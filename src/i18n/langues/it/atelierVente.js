@@ -251,7 +251,7 @@ export default {
   "atvp.e.envoye": "Inviato all’estensione",
   "atvp.e.envoyeSous": "Pubblica nella scheda {site}",
   "atvp.e.enCours": "Pubblicazione in corso…",
-  "atvp.plusTardCourt": "Estensione spenta · parte più tardi",
+  "atvp.plusTardCourt": "Estensione spenta · più tardi",
   "atvp.enregistrerPlusTard": "Salva per dopo",
   "atvp.envoi": "Invio…",
   "atvp.eteinte": "L’estensione non è accesa",
@@ -268,6 +268,4 @@ export default {
   "atv.champ.matiere": "Materiale",
   "atv.champ.colis": "Dimensione del pacco",
   "atv.facultatif": "Facoltativo",
-  "ea.publier": "Pubblica",
-  "ea.publierPasOuvert": "La pubblicazione non si apre. Riprova.",
 };

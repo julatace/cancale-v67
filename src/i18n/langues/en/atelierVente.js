@@ -251,7 +251,7 @@ export default {
   "atvp.e.envoye": "Sent to the extension",
   "atvp.e.envoyeSous": "It publishes in the {site} tab",
   "atvp.e.enCours": "Publishing…",
-  "atvp.plusTardCourt": "Extension off · goes out later",
+  "atvp.plusTardCourt": "Extension off · later",
   "atvp.enregistrerPlusTard": "Save for later",
   "atvp.envoi": "Sending…",
   "atvp.eteinte": "The extension is not on",
@@ -268,6 +268,4 @@ export default {
   "atv.champ.matiere": "Material",
   "atv.champ.colis": "Parcel size",
   "atv.facultatif": "Optional",
-  "ea.publier": "Publish",
-  "ea.publierPasOuvert": "Publishing did not open. Try again.",
 };

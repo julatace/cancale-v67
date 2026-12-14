@@ -185,6 +185,7 @@
   .atv-guide .atv-sous { margin: 0; font-size: 13px; }
   .atv-guide .atv-lab { margin: 6px 0 0; }
   .atv-guide .atv-puces { flex-wrap: wrap; }
+  .atv-puces.is-ligne { flex-wrap: wrap; overflow: visible; }   /* (14 déc.) la taille du colis : trois choix toujours visibles */
   .atv-guide-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--n-carte-2); display: grid; place-items: center; }
   .atv-liste-guide { background: var(--n-carte-2); margin: 4px 0 8px; }
 

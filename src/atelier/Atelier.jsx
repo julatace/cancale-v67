@@ -322,7 +322,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
               {ligne('matiere', tr('atv.champ.matiere'), { facultatif: true })}
               <div className="atv-champ" data-atv-champ="colis">
                 <span className="atv-champ-lib" id="atv-colis-lib">{tr('atv.champ.colis')}</span>
-                <div className="atv-champ-val"><div className="atv-puces" role="radiogroup" aria-labelledby="atv-colis-lib">
+                <div className="atv-champ-val"><div className="atv-puces is-ligne" role="radiogroup" aria-labelledby="atv-colis-lib">
                   {Object.keys(COLIS_DEPOT).map((c) => <button key={c} type="button" role="radio" aria-checked={v.colis === c} className={'atv-puce' + (v.colis === c ? ' is-choisie' : '')} onClick={() => poser('colis', c)} data-atv-colis={c}>{tr('atvp.colis.' + c)}</button>)}
                 </div></div>
               </div>

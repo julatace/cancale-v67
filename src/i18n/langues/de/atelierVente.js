@@ -251,7 +251,7 @@ export default {
   "atvp.e.envoye": "An die Erweiterung gesendet",
   "atvp.e.envoyeSous": "Sie veröffentlicht im {site}-Tab",
   "atvp.e.enCours": "Wird veröffentlicht…",
-  "atvp.plusTardCourt": "Erweiterung aus · geht später raus",
+  "atvp.plusTardCourt": "Erweiterung aus · später",
   "atvp.enregistrerPlusTard": "Für später speichern",
   "atvp.envoi": "Wird gesendet…",
   "atvp.eteinte": "Die Erweiterung ist nicht an",
@@ -268,6 +268,4 @@ export default {
   "atv.champ.matiere": "Material",
   "atv.champ.colis": "Paketgröße",
   "atv.facultatif": "Optional",
-  "ea.publier": "Veröffentlichen",
-  "ea.publierPasOuvert": "Veröffentlichen öffnet nicht. Versuch es nochmal.",
 };

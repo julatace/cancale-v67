@@ -251,7 +251,7 @@ export default {
   "atvp.e.envoye": "Enviado a la extensión",
   "atvp.e.envoyeSous": "Publica en la pestaña de {site}",
   "atvp.e.enCours": "Publicando…",
-  "atvp.plusTardCourt": "Extensión apagada · sale más tarde",
+  "atvp.plusTardCourt": "Extensión apagada · más tarde",
   "atvp.enregistrerPlusTard": "Guardar para más tarde",
   "atvp.envoi": "Enviando…",
   "atvp.eteinte": "La extensión no está encendida",
@@ -268,6 +268,4 @@ export default {
   "atv.champ.matiere": "Material",
   "atv.champ.colis": "Tamaño del paquete",
   "atv.facultatif": "Opcional",
-  "ea.publier": "Publicar",
-  "ea.publierPasOuvert": "La publicación no se abre. Inténtalo de nuevo.",
 };

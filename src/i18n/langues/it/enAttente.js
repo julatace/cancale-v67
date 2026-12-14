@@ -350,4 +350,6 @@ export default {
   "pg.vue.contenu": "Contenuto",
   "pg.vue.coins": "Angoli",
   "pg.vue.plus": "Extra",
+  "ea.publier": "Pubblica",
+  "ea.publierPasOuvert": "La pubblicazione non si apre. Riprova.",
 };
