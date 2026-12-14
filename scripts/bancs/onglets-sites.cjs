@@ -65,15 +65,17 @@ const rangee = (pg, e) => pg.evaluate((e) => {
   const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]'));
   if (!r) return null;
   const q = (b) => b.getBoundingClientRect();
-  return { choix: r.getAttribute('data-fp-choix'), toutes: !!r.querySelector('[data-fsc-choix="toutes"]'),
+  const nT = (String(r.getAttribute('data-fsc-options') || '').match(/(?:^|\|)toutes:(\d+)/) || [])[1];
+  return { choix: r.getAttribute('data-fp-choix'), toutes: !!r.querySelector('[data-fsc-choix="toutes"]'), nToutes: nT == null ? null : Number(nT),
     sites: [...r.querySelectorAll('button[data-fsc-site]')].map((b) => ({ cle: b.getAttribute('data-fsc-site'), n: Number(b.getAttribute('data-fsc-n')), x: Math.round(q(b).x + q(b).width / 2), y: Math.round(q(b).y + q(b).height / 2) })) };
 }, e);
 // Les lignes visibles de la liste (hors rangée) et les logos de site qu'elles portent.
 const lignes = (pg) => pg.evaluate(() => {
   const vis = (e) => { if (!e.getClientRects().length || e.closest('[hidden],[inert],[aria-hidden="true"]')) return false; const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
-  const SEL = '[data-tt-ligne],[data-eg-article],[data-vn-rang],[data-vn-route],[data-toutes-vente],[data-av-tuile-site],.n-ar,.n-v4a-liste .n-v3-ligne,[data-ad-v4-article]';
+  const SEL = '[data-achats-morceau]:not([data-achats-morceau-vitrine="1"]),[data-tt-ligne],[data-eg-article],[data-vn-rang],[data-vn-route],[data-toutes-vente],[data-av-tuile-site],.n-ar,.n-v4a-liste .n-v3-ligne,[data-ad-v4-article]';
   const L = [...document.querySelectorAll(SEL)].filter(vis).filter((e) => !e.parentElement.closest(SEL) && !e.closest('[data-fsc]'));
   const sites = L.map((e) => { const s = new Set([...e.querySelectorAll('.n-logo-site[data-site],[data-vt-logo-site]')].map((x) => x.getAttribute('data-site') || x.getAttribute('data-vt-logo-site'))); if (e.getAttribute('data-av-tuile-site')) s.add(e.getAttribute('data-av-tuile-site'));
+    if (e.getAttribute('data-achats-morceau')) { s.clear(); s.add(e.getAttribute('data-achats-morceau')); }   // Achats : un morceau par site
     // Annonces : un ARTICLE porte les sites de SES annonces (`data-eg-sites`, ses pastilles) — un article sur deux sites reste lié.
     for (const x of String(e.getAttribute('data-eg-sites') || '').split(',').filter(Boolean)) s.add(x); return [...s]; });
   return { n: L.length, sites };
@@ -100,15 +102,16 @@ async function principal() {
       const W = Number(fen), tel = W < 600;
       const o = await P.ouvrir(nav, { W, sombre: th === 'sombre', b: base(['leboncoin', 'ebay', 'vestiaire']), url: '/?tab=journee', api: B.apiVolume });
       await o.pg.evaluate(() => { try { localStorage.removeItem('vrm_filtre_plateformes'); localStorage.removeItem('vrm_onglets_rangement'); } catch (_) {} });
-      const pris = {};
+      const pris = {}, totaux = {};
       for (const ecran of ECRANS) {
         if (ecran === 'colis' && tel) continue;   // au téléphone, Colis = Ventes · À envoyer
         const ou = `${fen} ${th} ${ecran}`, e = CLE[ecran];
         await aller(o, ecran);
         const { avant, apres } = await arrivee(o, e);
         if (!dit(!!(apres && apres.sites.length >= 2), `S1 ${ou} : la rangée des sites est là (${apres ? apres.sites.map((s) => s.cle + ' ' + s.n).join(', ') : 'absente'})`, apres)) continue;
-        const pos = (r) => r.sites.map((s) => s.cle + '@' + s.x + ',' + s.y).join(' ');
-        dit(pos(avant) === pos(apres), `S4 ${ou} : les pilules ne glissent pas après leur arrivée`, { avant: pos(avant), apres: pos(apres) });
+        // Le critère du doigt : à l'endroit où chaque pilule est APPARUE, c'est toujours ELLE qui reçoit le toucher 4 s plus tard.
+        const sous = await o.pg.evaluate(([pts, e]) => pts.map((p) => { const el = document.elementFromPoint(p.x, p.y); const b = el && el.closest('button[data-fsc-site]'); return p.cle + '→' + (b && b.closest(`[data-fsc="${e}"]`) ? b.getAttribute('data-fsc-site') : '?'); }), [avant.sites, e]);
+        dit(sous.every((x) => { const [a, b] = x.split('→'); return a === b; }), `S4 ${ou} : rien ne glisse sous le doigt après l'arrivée des pilules (${sous.join(' ')})`, sous);
         await o.pg.waitForTimeout(1500);
         if (apres.choix !== 'toutes') { const t = await o.pg.locator(`[data-fsc="${e}"] [data-fsc-choix="toutes"]`).filter({ visible: true }).first(); if (await t.count()) await t.click(); await o.pg.waitForTimeout(800); }
         const L0 = await lignes(o.pg);
@@ -138,6 +141,7 @@ async function principal() {
           await o.pg.waitForTimeout(700);
         }
         pris[e] = pris[e] || apres.sites[1].cle;
+        const rT = await rangee(o.pg, e); totaux[ecran] = rT && rT.nToutes;
       }
       // S5 : le choix est retenu PAR ÉCRAN.
       if (th === THEMES[0]) {
@@ -161,11 +165,16 @@ async function principal() {
         dit(ls === 'ensemble', `S8 ${fen} : l'interrupteur pose « Tout ensemble » (${ls})`);
         if (ls !== 'ensemble') await o.pg.evaluate(() => { try { localStorage.setItem('vrm_onglets_rangement', 'ensemble'); } catch (_) {} });
         for (const ecran of ['annonces', 'ventes']) {
-          await aller(o, ecran); await o.pg.waitForTimeout(5000);
+          await aller(o, ecran);
+          // On attend un ÉTAT (§6.5) : la rangée porte son total et la liste a des lignes (20 s au plus).
+          await o.pg.waitForFunction((e) => { const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length); return r && /toutes:\d/.test(r.getAttribute('data-fsc-options') || '') && document.querySelector('[data-tt-ligne],[data-eg-article],[data-vn-rang]'); }, CLE[ecran], { timeout: 20000 }).catch(() => {});
+          await o.pg.waitForTimeout(800);
           const r = await rangee(o.pg, CLE[ecran]); const L = await lignes(o.pg);
           const s = new Set(L.sites.flat());
           dit(!!r && r.sites.length === 0 && (!r.choix || r.choix === 'toutes'), `S7 ${fen} ${ecran} : « Tout ensemble » — aucune pilule de site (${r ? r.sites.length : 'pas de rangée'})`, r);
-          dit(s.size >= 2, `S7 ${fen} ${ecran} : tous les sites montrés, logos sur les lignes (${[...s].join(', ')})`);
+          // Tout montré : le total de la rangée = celui de « Tous les sites » rangé par site (la liste n'est pas filtrée par le choix retenu).
+          dit(r && totaux[ecran] != null && r.nToutes === totaux[ecran], `S7 ${fen} ${ecran} : tout est montré (${r && r.nToutes} = « Tous les sites » ${totaux[ecran]}, choix retenu leboncoin ignoré)`);
+          dit(s.size >= 1 && L.n > 0, `S7 ${fen} ${ecran} : les lignes gardent leur pastille de site (${[...s].join(', ')})`);
           await o.pg.screenshot({ path: path.join(SORTIE, `ensemble-${ecran}-${fen}-${th}.png`) }).catch(() => {});
         }
         await o.pg.evaluate(() => { try { localStorage.setItem('vrm_onglets_rangement', 'site'); } catch (_) {} });
