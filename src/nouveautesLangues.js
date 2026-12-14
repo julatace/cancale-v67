@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'chiffres-coherents': {
+    en: ['Money: every figure states its period', 'Missing prices dated, micro and DAC7 thresholds apart, Invoices steady.'],
+    es: ['Dinero: cada cifra dice su período', 'Precios que faltan fechados, umbrales micro y DAC7 separados, Facturas estable.'],
+    it: ['Soldi: ogni cifra dice il suo periodo', 'Prezzi mancanti datati, soglie micro e DAC7 separate, Fatture stabile.'],
+    de: ['Geld: jede Zahl nennt ihren Zeitraum', 'Fehlende Preise datiert, Micro- und DAC7-Schwellen getrennt, Rechnungen ruhig.'],
+  },
   'ext-automatismes-fiables': {
     en: ['More reliable extension automations', 'Favourites, offers, price drops, reposting: nothing stuck anymore.'],
     es: ['Automatismos de la extensión más fiables', 'Favoritos, ofertas, rebajas, republicación: nada bloqueado.'],
