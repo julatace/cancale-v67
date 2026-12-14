@@ -219,3 +219,11 @@
   html:root:root:root:root body .vrm-main .av3-colonnes.av3-sans-droite > .av3-droite { display: none !important; }
 }
 }
+
+/* 14 · LE BOUTON BLANC À L'ORDINATEUR (14 déc.) : au téléphone il prend la largeur de l'écran ; dans la colonne de 880, un bouton
+   blanc de 880 px criait (« + Ajouter un compte », Mes comptes). Le même plafond qu'Aujourd'hui : 380 px, à gauche. */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root body .vrm-main :is(.n-v4-plein, .n-v3-pilule.n-v3-grand) { max-width: 380px !important; }
+}
+}
