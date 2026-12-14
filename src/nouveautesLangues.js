@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'republier-choix-main': {
+    en: ['Relist: with the extension or by hand', 'One button, then your choice; watermarked photos in your gallery.'],
+    es: ['Republicar: con la extensión o a mano', 'Un botón y eliges; fotos con marca de agua en tu galería.'],
+    it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
+    de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
+  },
   'finition-vieux-ecrans': {
     en: ['Clearer Catalogue and Vinted Stock', 'A clean list, one sheet per item, nothing cut off.'],
     es: ['Catálogo y Stock Vinted más claros', 'Una lista limpia, una ficha por artículo, nada cortado.'],

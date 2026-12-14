@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_republier_main_cote from './de/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
 import ecran_agent_favoris_14dec from './de/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
 import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_decisions from './de/decisions.js';   // (11 déc.) « VRM a décidé »
@@ -2808,4 +2809,5 @@ export default {
   ...ecran_textesEnDur,
   ...ecran_une_verite,
   ...ecran_agent_favoris_14dec,
+  ...ecran_republier_main_cote,
 };

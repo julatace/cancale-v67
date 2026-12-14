@@ -1090,6 +1090,9 @@ function SectionPhotos({ photos, choisies = null, onBasculer = null, onDeplacer 
     {ph && ph.envoi === 'telecharge' && envoyees > 0 ? <AccApres geste="republier.main" ensuite={null} texte={trN('rg2.photos.telechargees', envoyees)}/> : null}
     {ph && envoyees > 0 && pretes ? <div className="rg2-rangee"><Bouton variante="discret" icone="restore" data-rg-reenregistrer="" onClick={enregistrer}>{tr('rg2.photos.encore')}</Bouton></div> : null}
     {ph && !ph.encours && ph.rate ? <AccEchec geste="republier.main" lu={{ code: 'pasSu', texte: tr('rg.photos.rate', { n: ph.rate }) }} gesteTexte={tr('rg.photos.rateGeste')}/> : null}
+    {ph && ph.auto === 'envoi' && !envoyees ? <p className="rg2-ligne" role="status" data-rgm-galerie="envoi">{tr('rgm.galerie.envoi')}</p> : null}
+    {ph && ph.auto === 'toucher' && !envoyees ? <p className="rg2-ligne rg2-fort" role="status" data-rgm-galerie="toucher">{tr('rgm.galerie.toucher')}</p> : null}
+    {ph && ph.auto === 'ferme' && !envoyees ? <p className="rg2-ligne" role="status" data-rgm-galerie="ferme">{tr('rgm.galerie.ferme')}</p> : null}
     {ph && ph.erreur ? <AccEchec geste="republier.main" lu={{ code: 'inconnu', texte: tr('rg.photos.refusPartage') }} gesteTexte={tr('rg.photos.refusGeste')}/> : null}
     {nPh ? <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr(photoNeutre(regsPhoto || PHOTO_NEUTRE) ? 'rg2.photos.pourquoiNeutre' : 'rg2.photos.pourquoi')} {tr(partageRepublierPossible() ? 'rg2.photos.pourquoiPartage' : 'rg.photos.noms', { nom: nomPhotoReglee('', 0) })}</Pourquoi> : null}
   </>);
@@ -1230,7 +1233,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const placeN = (PLACES_ETIQUETTE.find((x) => x.v === etq.place) || PLACES_ETIQUETTE[0]);
   // ── Les photos : le MÊME dessin que l'atelier (`dessinerPhotoReglee`), préparées dès que la fiche est lue.
   const nPh = choisies.length;
-  const { ph, pretes, enregistrer, libelle: libellePhotos, sansMarque, annuler: annulerPrep, relancer: relancerPrep, annulee: prepAnnulee } = usePhotosReglees(choisies, regs.photo, paire.numero, { auto: fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid }, marque: mode === 'republier' ? (filigrane || 'manque') : null });
+  const { ph, pretes, enregistrer, libelle: libellePhotos, sansMarque, annuler: annulerPrep, relancer: relancerPrep, annulee: prepAnnulee } = usePhotosReglees(choisies, regs.photo, paire.numero, { auto: fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid }, marque: mode === 'republier' ? (filigrane || 'manque') : null, autoEnvoi: mode === 'republier' && !!filigrane && filigrane !== 'manque' });
   // Ses photos ENREGISTRÉES (partage réussi ou téléchargées) : le suivi le retient — c'est la clé de l'étape « Supprimer ».
   const enregistreRef = React.useRef(false);
   useEffect(() => {
@@ -1477,6 +1480,14 @@ const empreinteToile = (cv) => {
 // RELUE sur le JPEG produit (`relireMarque`), jamais une coche décorative. Un anneau et « 3/6 », la durée réelle ; à la fin le
 // récapitulatif ; une relecture ratée est SIGNALÉE (« Refaire » ou retirer la photo) et l'enregistrement reste bloqué.
 // Animations : opacity / transform seulement, coupées en mouvement réduit (src/republier-feuille.css).
+// (14 déc., republier-main-cote) La durée de la pose du filigrane : un pas entre deux photos (≤ 140 ms, plus court quand il y
+// en a beaucoup, jamais plus de ~0,7 s de décalage en tout) + 560 ms pour une photo. Le même chiffre règle l'envoi dans la
+// galerie (il part quand l'animation est finie) ; mouvement réduit : rien à attendre.
+const POSE_MS = 560;
+export function animPose(n) {
+  const k = Math.max(1, Number(n) || 1); const pas = Math.round(Math.min(140, 700 / k));
+  return { pas, total: pas * (k - 1) + POSE_MS };
+}
 const ETAPE_PREP_ICONE = { attente: '', reglage: 'image', filigrane: 'lock', verification: 'search', verifie: 'check', pret: 'check', echec: 'alert', rate: 'alert' };
 function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer, annulee, onRelancer }) {
   const [maintenant, setMaintenant] = useState(() => Date.now());
@@ -1491,6 +1502,8 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
   const duree = Math.max(0, Math.round(((ph.tFin || maintenant) - (ph.t0 || maintenant)) / 1000));
   const R = 22, L = 2 * Math.PI * R, part = n ? finies / n : 0;
   const etat = encours ? 'encours' : echecs || ph.rate ? 'probleme' : 'pret';
+  const revele = etat === 'pret' && verif > 0;
+  const anim = animPose(n);
   return (
     <div className="rgm-prep" data-rgm-prep={etat} data-rgm-nb={n} data-rgm-prep-n={`${finies}/${n}`} data-rgm-verifiees={`${verif}/${n}`} aria-live="polite">
       <div className="rgm-prep-tete">
@@ -1504,18 +1517,23 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
         </div>
         {encours && onAnnuler ? <Bouton variante="discret" data-rgm-prep-annuler="" onClick={onAnnuler}>{tr('rgm.prep.annuler')}</Bouton> : null}
       </div>
-      <ol className="rgm-prep-grille">
+      {/* (14 déc., republier-main-cote — Julien : « à chaque fois l'animation où le filigrane s'applique sur les nouvelles
+          photos ») LA POSE DU FILIGRANE, jouée à CHAQUE préparation finie : sur chaque VRAIE photo produite (le JPEG relu,
+          `apercus`), photo par photo, un trait de lumière descend et découvre la photo filigranée, puis le sceau « Filigrane »
+          se pose. Transform / opacity / clip-path seulement ; ~1,3 s au total (`animPose`) ; mouvement réduit : le sceau en fondu. */}
+      <ol className="rgm-prep-grille" data-rgm-revele={revele ? '1' : undefined} data-rgm-anim-ms={revele ? anim.total : undefined} style={{ '--rgm-pas': anim.pas + 'ms' }}>
         {photos.map((u, i) => { const e = ph.etapes[i] || 'attente'; const ap = ph.apercus && ph.apercus[i];
           return (
             <li key={u + i} className="rgm-tuile" data-rgm-tuile={e} style={{ '--i': i }}>
               <span className="rgm-tuile-img"><PhotoVinted src={u} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
-                {ap ? <img className="rgm-tuile-apres" src={ap} alt="" decoding="async"/> : null}</span>
+                {ap ? <img className="rgm-tuile-apres" src={ap} alt="" decoding="async" data-rgm-photo-produite=""/> : null}
+                {revele && ap && e === 'verifie' ? <><span className="rgm-scan" aria-hidden="true"/><span className="rgm-sceau" data-rgm-sceau={i}><Icon name="lock" size={11}/>{tr('rgm.anim.sceau')}</span></> : null}</span>
               <span className="rgm-tuile-etat">{ETAPE_PREP_ICONE[e] ? <Icon name={ETAPE_PREP_ICONE[e]} size={12}/> : null}{tr(`rgm.prep.e.${e}`)}</span>
               {e === 'echec' && onRetirer ? <button type="button" className="rgm-tuile-retirer" data-rgm-retirer={i} onClick={() => onRetirer(u)}>{tr('rgm.prep.retirer')}</button> : null}
             </li>); })}
       </ol>
       {!encours ? (etat === 'pret'
-        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{tr(`rgm.prep.recap${ph.fichiers.length === 1 ? 'Une' : ''}${numero ? 'Num' : ''}`, { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
+        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{tr(`rgm.prep.recap${ph.fichiers.length === 1 ? 'Une' : ''}${numero ? 'Num' : ''}`, { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
         : <div className="rgm-recap-ko" data-rgm-recap-ko={echecs}>
             <p className="rg2-ligne rg2-fort">{echecs ? tr('rgm.prep.echecs', { n: echecs }) : tr('rg.photos.rate', { n: ph.rate })}</p>
             {onRefaire ? <Bouton variante="secondaire" icone="sync" data-rgm-refaire="" onClick={onRefaire}>{tr('rgm.prep.refaire')}</Bouton> : null}
@@ -1563,7 +1581,7 @@ async function relireMarque(blob, cle) {
     return x && x.etat === 'lu' ? Number(x.id) : null;
   } catch (_) { return null; }
 }
-function usePhotosReglees(photos, reglage, numero, { auto = false, source = null, marque = null } = {}) {
+function usePhotosReglees(photos, reglage, numero, { auto = false, source = null, marque = null, autoEnvoi = false } = {}) {
   const [ph, setPh] = useState(null);   // { fichiers, parIndice, unes, fait, rate, total, encours, envoi, envoyees, erreur, pour }
   const marqueOk = !!(marque && typeof marque === 'object' && marque.cle && marque.id);
   const clePhoto = JSON.stringify(reglage || PHOTO_NEUTRE) + '|' + (marqueOk ? 'k' + marque.id : marque === 'manque' ? 'manque' : '') + '|' + photos.join('|');
@@ -1660,6 +1678,7 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
   // SUCCESSIFS (« Enregistrer 1 à 10 », puis « 11 à 14 »), chacun dans SON toucher, dans l'ordre ; « enregistrées » seulement
   // quand TOUTES sont passées (c'est ce qui ouvre l'étape « Supprimer »). Rien n'est perdu : le compte reprend où il s'est arrêté.
   const enregistrer = async () => {
+    autoFait.current = true; setPh((p) => (p && (p.auto === 'toucher' || p.auto === 'ferme') ? { ...p, auto: null } : p));
     if (pretes) {
       if (peutPartagerFichiers(ph.fichiers.slice(0, 1))) {
         const n = ph.fichiers.length, debut = (ph.envoyees || 0) >= n ? 0 : (ph.envoyees || 0);
@@ -1685,6 +1704,38 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
     if (m === 'refus') { setPh((p) => (p ? { ...p, erreur: true } : p)); return; }
     if (m) setPh((p) => (p ? { ...p, unes: new Set(p.unes).add(i) } : p));
   };
+  // (14 déc., republier-main-cote — Julien : « une fois que les photos sont prêtes, ça va directement dans la galerie de
+  // l'utilisateur ») `autoEnvoi` : dès qu'elles sont prêtes (et l'animation du filigrane jouée), VRM les ENVOIE seul, une fois
+  // par feuille : à l'ordinateur (pas de partage de fichiers) ⇒ le téléchargement (un zip au-delà de 4) ; au téléphone ⇒ la
+  // feuille de partage (« Enregistrer N images » ⇒ Photos), SI le navigateur l'autorise encore sans nouveau toucher
+  // (`navigator.userActivation.isActive`). Sinon il le DIT (`auto: 'toucher'`) et le bouton « Enregistrer » reste LE geste.
+  // Chaque issue se dit en une phrase : envoyées (partage / téléchargées), partage fermé (`ferme`), toucher demandé, refus.
+  const autoFait = React.useRef(false);
+  const envoyerAuto = async () => {
+    if (!pretes || autoFait.current) return; autoFait.current = true;
+    const pour = ph.pour, fichiers = ph.fichiers;
+    const poser = (x) => setPh((p) => (p && p.pour === pour ? { ...p, ...x } : p));
+    if (!peutPartagerFichiers(fichiers.slice(0, 1))) {
+      poser({ auto: 'envoi' });
+      await telechargerTout(fichiers);
+      poser({ envoi: 'telecharge', enregistre: 'telecharge', envoyees: fichiers.length, erreur: false, auto: 'telecharge' });
+      return;
+    }
+    let actif = false; try { actif = !!(navigator.userActivation && navigator.userActivation.isActive); } catch (_) { actif = false; }
+    if (!actif) { poser({ auto: 'toucher' }); return; }
+    const lot = fichiers.slice(0, LOT_PARTAGE);
+    try {
+      poser({ auto: 'envoi' });
+      await navigator.share({ files: lot, title: fichiers.length > LOT_PARTAGE ? `${titre} · 1–${lot.length}` : titre });
+      poser({ envoi: 'partage', envoyees: lot.length, enregistre: lot.length >= fichiers.length ? 'partage' : null, erreur: false, auto: 'partage' });
+    } catch (e) { poser({ auto: e && e.name === 'AbortError' ? 'ferme' : 'toucher' }); }
+  };
+  useEffect(() => {
+    if (!autoEnvoi || !pretes || autoFait.current || (ph && ph.envoyees)) return undefined;
+    let reduit = false; try { reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
+    const t = setTimeout(() => { envoyerAuto(); }, reduit ? 0 : animPose(ph.total || ph.fichiers.length).total + 120);
+    return () => clearTimeout(t);
+  }, [autoEnvoi, pretes, ph && ph.pour]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nPh = photos.length;
   const nPretes = pretes ? ph.fichiers.length : 0;
   const parLots = pretes && nPretes > LOT_PARTAGE && peutPartagerFichiers(ph.fichiers.slice(0, 1));

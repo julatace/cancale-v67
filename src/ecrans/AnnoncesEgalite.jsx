@@ -86,8 +86,10 @@ import { lireSupprimes } from '../comptesSupprimes.js';   // (21 nov.) un compte
 
 const JOUR = 24 * 3600 * 1000;
 const ACTIONS = [
-  { cle: 'recreer', libelle: 'egalite.action.republier', icone: 'sync', etats: ['enligne'], robot: true, courante: true },
-  { cle: 'main', libelle: 'egalite.action.main', icone: 'pencil', etats: ['enligne', 'masquee', 'brouillon'] },
+  // (14 déc., republier-main-cote — Julien : « quand tu appuies sur publier, tu choisis avec l'extension ou à la main ») UN geste
+  // « Republier » : il ouvre le CHOIX (src/agir/ChoixRepublier.jsx, monté par l'écran Annonces Vinted caché) ; « à la main » n'est
+  // plus une action à part. Pas de porte ici (la voie « à la main » ne demande pas l'extension) : le choix juge chaque voie.
+  { cle: 'recreer', libelle: 'egalite.action.republier', icone: 'sync', etats: ['enligne'], courante: true, choix: true },
   { cle: 'versBrouillon', libelle: 'egalite.action.versBrouillon', icone: 'archive', etats: ['enligne'], robot: true },
   { cle: 'enLigne', libelle: 'egalite.action.enLigne', icone: 'play', etats: ['brouillon'], robot: true },
   { cle: 'baisser', libelle: 'egalite.action.baisser', icone: 'tag', etats: ['enligne'], courante: true },
@@ -571,10 +573,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   };
   const plusVueDe = (a) => { if (!releves || !a) return null; let m = null; for (const x of a.annonces) { const j = plusVueAnnonce(x); if (j != null && (m == null || j > m)) m = j; } return m; };
   // « Republier » d'une annonce plus vue : la feuille Avant | Après de CETTE paire dans le panneau (5.429, `republier-direct`).
-  const republierUne = (x) => { const A = ACTIONS_EXTENSION.republierMaintenant; const compte = String(x.compte || x.uid || ''); (async () => {   // (24 nov., lot agir-tout) depuis VRM, sinon le panneau gardé
-    const r = await republierDansApp([{ compte, id: String(x.id) }], confirmerRepub);
-    if (r.ok) { dire(tr('agir.envoi.ici')); return; }
-    if (!r.annule) ouvrirPanneau({ site: 'vinted', compte: compte || '*', page: A.page, ids: [String(x.id)], action: A.action }); })(); };
+  // (14 déc., republier-main-cote) le CHOIX (extension / à la main), comme partout.
+  const republierUne = (x) => demanderActionAnnonces('republier', [{ uid: String(x.compte || x.uid || ''), id: String(x.id) }]);
   const plusVuesHorsPrio = React.useMemo(() => {
     if (!modele || !releves || !prio) return [];
     const dans = new Set(prio.liste.map((l) => 'vinted#' + l.annonce.id));
@@ -623,13 +623,11 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // SON toucher sur « Republier N » : l'atelier Republier du PANNEAU de l'extension, sur vinted.fr, ces annonces cochées. Rien ne part d'ici.
   // (24 nov., lot agir-tout) « Republier N » DEPUIS VRM (la file, UNE confirmation, au nom du compte de la sélection) ;
   // la porte dit non ⇒ le panneau (gardé lui aussi, il dit pourquoi).
-  const confirmerRepub = (n) => askConfirm({ title: n > 1 ? tr('agir.republier') + ' · ' + n : tr('agir.republier'), desc: tr('agir.republier.confirmer'), ok: tr('agir.republier.oui') });
-  const republierPrio = ({ ids, compte }) => { const a = ACTIONS_EXTENSION.republier; (async () => {
-    const r = await republierDansApp((ids || []).map((id) => ({ compte: String(compte || ''), id: String(id) })), confirmerRepub);
-    if (r.ok) { dire(tr('agir.envoi.ici') + (r.n > 1 ? ' · ' + r.n : '')); return; }
-    if (!r.annule) ouvrirPanneau({ site: 'vinted', compte: compte ? String(compte) : '*', page: a.page, ids, action: a.action }); })(); };
+  // (14 déc., republier-main-cote) « Republier N » / « Republier » d'une ligne : le CHOIX (extension / à la main), par identité.
+  const republierPrio = ({ ids, compte }) => demanderActionAnnonces('republier', (ids || []).map((id) => ({ uid: String(compte || ''), id: String(id) })));
   // (1er déc., agir-connecte-partout) Republier, sur CE compte : par la file (VRM) ou par le panneau — sinon éteint d'avance.
-  const porteRepub = (compte) => { const j = jugerCibles([{ site: 'vinted', compte: String(compte == null ? '' : compte) }], 'republier'); return j.ok ? null : refusPorte(j.verdict); };
+  // (14 déc., republier-main-cote) Plus éteint d'avance : « à la main » ne demande pas l'extension ; le CHOIX dit si elle peut agir.
+  const porteRepub = () => null;
   const priorite = {
     n: prio ? prio.liste.length : undefined,
     plein: prio && lignesPrio.length ? <PleinRepublier lignes={lignesPrio} coches={selPrio.coches} onRepublier={republierPrio} porte={porteRepub}/> : null,
@@ -678,6 +676,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     juger: (sel) => {
       if (!sel.length) return { ok: false, raison: tr('egalite.selection.aucune') };
       // (25 nov., e2e-extension-vert) Un geste du panneau, et l'extension d'ici ne sait pas ouvrir le panneau : fermé, dit.
+      if (A.choix) return { ok: true };   // (14 déc.) « Republier » : le choix dit si l'extension peut agir
       if (PANNEAU_DE_SELECTION[A.cle] && panneauEnRetard()) return { ok: false, raison: panneauEnRetard() };
       if (A.robot) { const c = new Set(sel.map((a) => (vintedDe(a) || {}).compte)); if (c.size > 1) return { ok: false, raison: tr('egalite.action.vintedSeul') }; }
       // (25 nov., décision du 24 nov. — CLAUDE.md §3) Aucun compte de la sélection n'est connecté (ni par la file, ni par le
@@ -741,7 +740,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     if (k === 'partout') { const nums = choisis.map((a) => a.numero).filter(Boolean); if (nums.length) { try { window.dispatchEvent(new CustomEvent('vrm:publier-partout', { detail: { nums } })); } catch (_) {} } return; }
     const sel = choisis.map(vintedDe).filter((v) => v && !v.verif).map((v) => ({ uid: v.compte, id: v.id }));
     if (!sel.length) { toast(tr('egalite.action.vintedSeul')); return; }
-    demanderActionAnnonces(k, sel);
+    // (14 déc., republier-main-cote) « Republier » (et l'ancien « à la main ») : le CHOIX extension / à la main.
+    demanderActionAnnonces(k === 'recreer' || k === 'main' ? 'republier' : k, sel);
   };
   // (19 nov. soir) Le TABLEAU de l'ordinateur : les articles au site et au compte choisis, chacun avec SON état (`statutTableau`) ;
   // « Dorment » = la règle du segment (`filtrerArticles` etat 'dorment'), au même site et au même compte.
@@ -795,11 +795,10 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     lireTout('id=like.courbes_annonces_*&select=' + sel.select, { strict: true }).then((rows) => { if (!mort) setCourbesPlan(Array.isArray(rows) ? { rows, alias: sel.alias } : null); }, () => { if (!mort) setCourbesPlan(null); });
     return () => { mort = true; };
   }, [planOuvert, sigCourbes]);
-  const jugerPlan = (site, compte, geste, par) => agirMaintenant(site, compte, geste, par);
-  const republierPlan = (l) => { (async () => {
-    const r = await republierDansApp([{ compte: l.compte, id: l.id, num: l.numero || '' }], confirmerRepub);
-    if (r.ok) { dire(tr('agir.envoi.ici')); return; }
-    if (!r.annule) dire(texteRaison(r.verdict) || tr('agir.envoi.base')); })(); };
+  // (14 déc., republier-main-cote) « Republier » n'est plus éteint d'avance : le CHOIX dit si l'extension peut agir (« à la main » sinon).
+  const jugerPlan = (site, compte, geste, par) => (geste === 'republier' ? { ok: true } : agirMaintenant(site, compte, geste, par));
+  // (14 déc., republier-main-cote) le CHOIX (extension / à la main), comme partout.
+  const republierPlan = (l) => { setPlanOuvert(false); demanderActionAnnonces('republier', [{ uid: String(l.compte || ''), id: String(l.id) }]); };
   const baisserPlan = (l, versC) => { if (!(versC > 0) || !(l.prixC > versC) || !l.plancher) return; (async () => {
     const m = fmt(versC / 100);
     const oui = await askConfirm({ title: tr('pdo.baisse.titre', { m }), desc: tr('pdo.baisse.desc', { avant: fmt(l.prixC / 100), apres: m, plancher: fmt(l.plancher.c / 100) }) + (l.aConfirmer ? ' ' + tr('pdo.baisse.garde') : ''), ok: tr('pdo.baisse.oui') });

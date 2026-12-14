@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., republier-main-cote) UN bouton « Republier » partout, puis le choix ; le filigrane qui se pose ; la galerie.
+  { id: 'republier-choix-main', date: '2026-12-14', titre: 'Republier : avec l’extension ou à la main', phrase: 'Un bouton, puis ton choix ; photos filigranées dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (14 déc., finition-vieux-ecrans) État des actions en feuille, alertes à une source, Catalogue et Stock Vinted au style natif.
   { id: 'finition-vieux-ecrans', date: '2026-12-14', titre: 'Catalogue et Stock Vinted plus clairs', phrase: 'Une liste nette, une fiche par article, rien de coupé.', tab: 'catalog', pour: 'tous', mode: 'complet', sites: ['tous'] },
   // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.

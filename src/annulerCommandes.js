@@ -174,7 +174,7 @@ export function destinationAction(a) {
     case 'ouvrir-num': return a.num ? { feuille: 'fiche', num: a.num } : null;
     case 'baisser-prix': return a.num ? { feuille: 'prix', num: a.num } : null;
     case 'stock-num': return a.num ? { tab: 'garage', stock: a.num } : null;
-    case 'republier-num': return a.num ? { tab: 'annonces', feuille: 'repub-main', num: a.num } : null;
+    case 'republier-num': return a.num ? { tab: 'annonces', feuille: 'repub-main', num: a.num, choix: !!a.choix } : null;   // (14 déc.) `choix` : depuis la fiche ⇒ le choix extension / à la main
     case 'partout-num': return a.num ? { feuille: 'partout', num: a.num } : null;
     case 'vente-main': return { feuille: 'vente-main' };
     case 'vente-main-num': return a.num ? { feuille: 'vente-main', num: a.num } : null;

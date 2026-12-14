@@ -168,7 +168,27 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 @keyframes rgm-entre { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes rgm-fondu { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rgm-souffle { 0%, 100% { opacity: 1; } 50% { opacity: .7; } }
+/* (14 déc., republier-main-cote) LA POSE DU FILIGRANE, à chaque préparation finie (`data-rgm-revele`) : sur chaque photo
+   produite, le trait de lumière descend (translateY) et DÉCOUVRE la photo filigranée (clip-path, du haut vers le bas), puis le
+   sceau « Filigrane » se pose (opacity + scale .92 → 1, sans rebond). Une photo après l'autre (`--rgm-pas`, réglé par
+   `animPose`). Le sceau est neutre (encre translucide, texte blanc) : posé sur une photo, jamais une couleur d'accent. */
+.rg2-feuille .rgm-prep-grille[data-rgm-revele] .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-apres {
+  animation: rgm-decouvre 520ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms)); }
+.rg2-feuille .rgm-scan { position: absolute; left: 0; right: 0; top: 0; height: 36%; pointer-events: none;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0) 0%, rgb(255 255 255 / .28) 78%, rgb(255 255 255 / .95) 100%);
+  transform: translateY(-100%); opacity: 0; will-change: transform, opacity;
+  animation: rgm-balaye 520ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms)); }
+.rg2-feuille .rgm-sceau { position: absolute; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 3px; max-width: calc(100% - 12px);
+  padding: 2px 7px 2px 5px; border-radius: 999px; background: rgb(0 0 0 / .62); color: #fff; font: 600 11px/16px system-ui;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  animation: rgm-sceau 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms) + 400ms); }
+@keyframes rgm-decouvre { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rgm-balaye { 0% { transform: translateY(-100%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(180%); opacity: 0; } }
+@keyframes rgm-sceau { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
+  .rg2-feuille .rgm-scan { display: none; }
+  .rg2-feuille .rgm-prep-grille[data-rgm-revele] .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-apres { animation: none !important; }
+  .rg2-feuille .rgm-sceau { animation: rgm-fondu 200ms ease-out both !important; animation-delay: 0ms !important; }
   .rg2-feuille .rgm-tuile, .rg2-feuille .rgm-tuile-apres, .rg2-feuille .rgm-tuile-img { animation: none !important; }
   .rg2-feuille .rgm-anneau-plein { transition: none; }
 }
