@@ -766,12 +766,11 @@ function Etagere({ s, statut }) {
 
 // La rangée de statuts : un nombre par statut (les mêmes lignes que la liste), un toucher filtre l'étagère et la liste.
 // (13 déc., chiffres incohérents n° 22 — §7 : le même nombre ne s'écrit jamais deux fois sur un écran) Un statut qui rend TOUT
-// (« En ligne 214 » à côté de « Tout 214 ») ou rien (0) ne filtre rien : il se tait, sauf s'il est le filtre choisi. Rien d'autre
-// à choisir que « Tout » ⇒ la rangée entière se tait.
-export const statutsUtiles = (n, statut) => STATUTS.filter((k) => k === 'tout' || k === statut || (n[k] > 0 && n[k] !== n.tout));
+// (« En ligne 214 » à côté de « Tout 214 ») ne filtre rien : il se tait, sauf s'il est le filtre choisi. « Tout » reste (le total de
+// l'écran, la référence des filtres de site) ; un statut à 0 reste (un fait : « Vendu, à expédier 0 » se lit, jamais un redit).
+export const statutsUtiles = (n, statut) => STATUTS.filter((k) => k === 'tout' || k === statut || !(n[k] > 0 && n[k] === n.tout));
 function Statuts({ n, statut, setStatut }) {
   const montres = statutsUtiles(n, statut);
-  if (montres.length < 2) return null;
   return (
     <div className="et-statuts-c"><div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
       {montres.map((k) => (
@@ -851,7 +850,7 @@ export default function StockV2({ s }) {
   const litStock = s.nombres.enLigne == null && !!s.nombres.attente;   // (8 déc., cases-fixes) les annonces se lisent encore
   const nStatuts = compterStatuts(s.lignes);
   // (13 déc., chiffres incohérents n° 22 — §7) Un nombre déjà écrit par un statut MONTRÉ ne se redit pas dans le titre « À ranger ».
-  const redit = (n) => n > 0 && s.lignes.length > 0 && statutsUtiles(nStatuts, statut).length >= 2 && statutsUtiles(nStatuts, statut).some((k) => nStatuts[k] === n);
+  const redit = (n) => n > 0 && s.lignes.length > 0 && statutsUtiles(nStatuts, statut).some((k) => nStatuts[k] === n);
   const vueVue = vue === 'etagere' && !s.meubles.length ? 'meubles' : vue;
   // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
   const motStatut = (l) => (l.statut === 'aposter' || l.statut === 'vendue' ? tr('et.statut.' + l.statut) : '');
