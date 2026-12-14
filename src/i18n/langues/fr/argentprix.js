@@ -10,7 +10,7 @@ export default {
 
   // (14 déc., chiffres-coherents) Un tableau tout à zéro ne dit rien : une phrase, les modèles repliés.
   "ap.ret.aucun": "Aucun retour ni litige prouvé sur ces ventes",
-  "ap.ret.voirModeles": {"one": "Voir le modèle", "other": "Voir les {n} modèles"},
+  "ap.ret.voirModeles": {"one": "Voir {n} modèle", "other": "Voir les {n} modèles"},
   "ap.ret.titre": "Retours et litiges par modèle",
   "ap.ret.couverture": {"one": "Sur {n} vente prouvée · {s} sans modèle sûr", "other": "Sur {n} ventes prouvées · {s} sans modèle sûr"},
   "ap.ret.taux": "Retours {r} · Litiges {l}",
