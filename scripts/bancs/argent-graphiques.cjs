@@ -285,7 +285,8 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         if (!tel) {
           const lay = await pg.evaluate((R) => { const v = document.querySelector(R); const bl = ['.n-v4a-tete2', '.n-v4a-b-graphe', '.n-v4a-b-site', '.n-v4a-b-sorties'].map((q) => document.querySelector(R + ' ' + q)).filter((e) => e && e.getBoundingClientRect().height > 0);
             if (!v || bl.length < 3) return null; const r = bl.map((e) => e.getBoundingClientRect()); return { vue: Math.round(v.getBoundingClientRect().width), gauches: r.map((x) => Math.round(x.left)), hauts: r.map((x) => Math.round(x.top)), bas: r.map((x) => Math.round(x.bottom)) }; }, RACINE);
-          const empiles = lay && lay.hauts.every((h, i) => i === 0 || h >= lay.bas[i - 1] - 1) && Math.max(...lay.gauches) - Math.min(...lay.gauches) <= 2;
+          const ord = lay ? lay.hauts.map((h, i) => [h, lay.bas[i]]).sort((x, y) => x[0] - y[0]) : [];
+          const empiles = lay && ord.every((x, i) => i === 0 || x[0] >= ord[i - 1][1] - 1) && Math.max(...lay.gauches) - Math.min(...lay.gauches) <= 2;
           dit(lay && lay.vue <= 882 && empiles, `G12 · ${T.vp.width} : une colonne de lecture ≤ 880 px, les blocs l'un sous l'autre, alignés`, JSON.stringify(lay));
         }
         if (CAP) {

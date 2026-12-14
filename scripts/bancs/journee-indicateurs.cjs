@@ -88,7 +88,7 @@ const relever = () => {
       const tag = vue;
       // (14 déc., ordi-sobre — Julien : « pareil que l'iPhone ») à l'ordinateur, Aujourd'hui prend la composition du téléphone
       // (deux colonnes) : sans le bloc « Chiffres » de l'ancienne page, les indicateurs ont la forme du téléphone et la même règle.
-      const tel = W < 760 || !(await o.pg.$('[data-v2-bloc="chiffres"]'));
+      const tel = W < 760 || !!(await o.pg.$('.n-v4-journee'));
       // I1
       dire(tel ? (R.seg === 'jour,semaine,mois' && R.blocs.length === 1 && R.blocs[0].cases.map((c) => c.cle).join(',') === ORDRE)
         : (R.blocs.map((b) => b.p).join(',') === 'jour,semaine,mois' && R.blocs.every((b) => b.cases.map((c) => c.cle).join(',') === 'panier,benefice')),
