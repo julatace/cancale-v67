@@ -30,8 +30,8 @@ import './facture-tva.css';
 import { biL, trad, langueDe, tradDe, paiementDe, morceauxDetails, langueFacture, NOM_LANGUE, LANGUES_FACTURE, marqueDuTitre, couleurDuTitre } from './facturePro/langues.js';   // (1er déc.) la langue par la destination, le détail de l'article
 import { SheetShell } from './composants/SheetShell.jsx';
 import {
-  REGIMES_TVA, FORMES, COULEURS, TAUX_TVA, estSociete, verifierSiret, manquantsVendeur, manquantsVente,
-  contenuFacture, contenuApercu, estTrou, euros, emailValide, LOGO_MAX, MESSAGE_DEFAUT, nomFichier, jourParis,
+  REGIMES_TVA, FORMES, TAUX_TVA, estSociete, verifierSiret, manquantsVendeur, manquantsVente,
+  contenuFacture, contenuApercu, estTrou, euros, emailValide, LOGO_MAX, nomFichier, jourParis,
   adresseVintedLisible, numeroFacture, anneeParis, emailFacture, MENTIONS_OBLIGATOIRES, mentionsManquantes, refusMarge,
 } from './facturePro/regle.js';
 import { preuveAcheteur, phraseRefus, FENETRE_APRES_S, transactionsLues, SELECT_TXN_PREUVE, SELECT_CONV_PREUVE } from './facturePro/rattachement.js';
@@ -44,6 +44,7 @@ import { EnvoiConversation, useVuesLiens, phraseEtat } from './facturePro/EnvoiC
 import { MessageConvReglage, AttenteVentesVinted } from './facturePro/ReglagesConversation.jsx';   // (29 nov., lot factures-acheteur-2)
 import { modeEnvoiCompte, avecModeCompte, remisesAPlusTard, ID_DEMANDES } from './facturePro/modeEnvoi.js';   // (11 déc., lot factures-pro-11dec)
 import ReglageEnvoiComptes from './facturePro/ReglageEnvoiComptes.jsx';
+import ReglageEmail from './facturePro/ReglageEmail.jsx';   // (14 déc., lot factures-simples) l'e-mail des factures, à lui
 import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
 
 // (11 déc., budget-stable) La fiche de facturation partagée (lecture, état, régime de TVA) vit dans ./facturePro/fiche.js :
@@ -408,7 +409,6 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
       {aide ? <small>{aide}</small> : null}
     </label>
   );
-  const exempleMail = apercu && !manque.length ? emailFacture(cfg, apercu, { via: cfg.envoiPar === 'boite' ? 'boite' : 'vrm' }) : null;
   return (
     <div className="vrm-fp-ma-facture" data-fp-fiche={manque.length ? 'incomplete' : 'prete'}>
       <div className="vrm-fp-fiche">
@@ -502,12 +502,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
             </label>
             {cfg.logo ? <BoutonBase variante="discret"  onClick={() => upd('logo', '')}>Retirer</BoutonBase> : null}
           </div>
-          <div className="vrm-fp-champ" data-fp-champ="couleur">
-            <span>Couleur</span>
-            <div className="vrm-fp-couleurs" role="radiogroup" aria-label={tr('td.couleurFacture')}>
-              {COULEURS.map((c) => <button key={c} type="button" role="radio" aria-checked={(cfg.couleur || COULEURS[0]) === c} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => upd('couleur', c)}/>)}
-            </div>
-          </div>
+          {/* (14 déc., lot factures-simples) Plus de choix de couleur : la facture est noire sur blanc (« plus carré, plus simple »). */}
           {champ({ k: 'mentionPaiement', label: 'Mentions de paiement (facultatif)', placeholder: 'Paiement reçu par Vinted.', large: true, aide: 'Ajouté après « Facture acquittée — payée le … via Vinted ».' })}
           <label className="vrm-fp-champ is-large" data-fp-champ="note"><span>Texte en bas de la facture (facultatif)</span>
             <textarea rows={2} value={cfg.note || ''} placeholder={tr('td.merciVotreAchat')} onChange={(e) => upd('note', e.target.value)}/></label>
@@ -525,13 +520,8 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
 
         <EnvoiFacture deps={deps} cfg={cfg} upd={upd} updPlusieurs={updPlusieurs} etat={etat}/>
 
-        <section className="vrm-fp-section">
-          <h3>Le message de l'e-mail</h3>
-          <label className="vrm-fp-champ is-large" data-fp-champ="message"><span>Message à l'acheteur</span>
-            <textarea rows={5} value={cfg.message || ''} placeholder={MESSAGE_DEFAUT} onChange={(e) => upd('message', e.target.value)}/>
-            <small>{'{acheteur}, {numero}, {article} et {boutique} sont remplacés. Vide = le texte proposé.'}</small></label>
-          {exempleMail ? <div className="vrm-fp-mail" data-fp-exemple-mail=""><small>Objet</small><b>{exempleMail.sujet}</b><small>De</small><span>{exempleMail.nomExpediteur}</span><small>Message</small><pre>{exempleMail.texte}</pre></div> : null}
-        </section>
+        {/* (14 déc., lot factures-simples) L'e-mail des factures : SON objet, SON texte, des variables simples, l'aperçu. */}
+        <ReglageEmail cfg={cfg} upd={upd} updPlusieurs={updPlusieurs} apercu={apercu && !manque.length ? apercu : null} via={cfg.envoiPar === 'boite' ? 'boite' : 'vrm'}/>
         {/* (29 nov., lot factures-acheteur-2) Le message dans la conversation (et eBay) : réglable, 5 langues ; l'envoi automatique aussi là. */}
         <MessageConvReglage deps={deps} cfg={cfg} upd={upd} updPlusieurs={updPlusieurs}/>
         {statut ? <p className="vrm-fp-statut" role="status">{statut}</p> : null}
