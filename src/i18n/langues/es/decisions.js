@@ -47,7 +47,7 @@ export default {
   "dec.annuler": "Deshacer",
   "dec.annule.ok": "Se ha pedido volver a mostrarlo",
   "dec.annule.ko": "No se ha vuelto a mostrar",
-  "dec.reglage.lib": "Decirme lo que decide VRM",
+  "dec.reglage.lib": "Decisiones de VRM",
   "dec.reglage.desc": "Paquetes enviados, anuncios retirados, N.º cambiados: una vez.",
   "dec.journal.colis": "Paquete enviado · quitado de Por enviar",
   "dec.journal.colisVerifier": "Paquete quizá enviado · a comprobar",

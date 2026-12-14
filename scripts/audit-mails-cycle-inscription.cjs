@@ -153,7 +153,9 @@ async function controles() {
     dit(/<html lang="es"/.test(String(r2.corps || '')), 'M19 lien illisible ⇒ la langue du navigateur (espagnol)', String(r2.corps || '').slice(0, 120));
     routes = [];
     const reg = sansCommentaires(fs.readFileSync(path.join(RACINE, 'src/ecrans/Reglages.jsx'), 'utf8'));
-    const carte = (reg.split('function RelancesEssaiSetting()')[1] || '').split('\nfunction ')[0];
+    // (14 déc., simplifier-reglages) La fonction reçoit `{ signaler }` (la carte « Par e-mail » dit « pas su » une fois) : on la trouve
+    // quels que soient ses paramètres ; la règle jugée est la même.
+    const carte = (reg.split(/function RelancesEssaiSetting\([^)]*\)/)[1] || '').split('\nfunction ')[0];
     dit(!!carte && !/!r\.proprietaire && !r\.essai\) return null/.test(carte) && /tr\('mcy\.conseils\.lib'\)/.test(carte) && !/Trois au plus/.test(carte), 'M19 Réglages : l’interrupteur pour tout compte, par tr(), sans « Trois au plus »');
   });
 

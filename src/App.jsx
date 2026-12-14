@@ -13188,7 +13188,7 @@ function PhotosBloquees() {
   //    pourquoi le style en ligne ne pose AUCUN padding à droite (il gagnerait
   //    sur la classe).
   return (
-    <div className="vrm-sous-ile" style={{ paddingTop: 12, paddingLeft: 16, paddingBottom: 4 }}>
+    <div className="vrm-sous-ile vrm-photos-bloquees" style={{ paddingTop: 12, paddingLeft: 16, paddingBottom: 4 }}>
       <div data-photos-bloquees={d.cause} data-photos-geste={codeGeste} data-photos-perdues={d.morts}
         style={{ display: 'flex', gap: 10, alignItems: 'flex-start', border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5, color: C.text }}>
         <span style={{ flexShrink: 0, marginTop: 1, color: C.muted }}><Icon name="image" size={18}/></span>
@@ -16484,6 +16484,8 @@ const ICON_PATHS = {
   chrono: <><circle cx="12" cy="14" r="7"/><path d="M12 14v-3.5M10 3h4M12 3v4"/></>,
   sync: <><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>,
   bell2: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></>,
+  // (14 déc., simplifier-reglages) « Notifications envoyées » : une cloche et la liste de ce qui est parti.
+  clocheListe: <><path d="M4 9a5 5 0 0 1 10 0c0 5.5 2 7 2 7H2s2-1.5 2-7"/><path d="M7.6 19.5a1.6 1.6 0 0 0 2.8 0"/><path d="M18 8h4"/><path d="M18 12h4"/><path d="M18 16h3"/></>,
   trash: <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></>,
   close: <><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>,
   chevron: <><path d="m9 18 6-6-6-6"/></>,
@@ -37459,7 +37461,10 @@ function AppCoeur() {
       <div className="n-place-bas" data-place-bas="" ref={poserPlaceBas}/>
       {/* (9 déc., maquettes v4 23 et 25–45 validées) Le Menu, Paramètres et ses pages n'ont pas la barre du bas (pages poussées :
           le rond de retour, puis la croix du Menu, ramènent aux onglets). */}
-      {ordi || ['menu', 'settings', 'vintedaccounts', 'connexions', 'organisation', 'masques'].includes(tab) ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
+      {/* ⚠️ (14 déc., simplifier-reglages — revue visuelle : « la barre manque sur Paramètres et Mes comptes, les autres pages poussées
+          la gardent ») Paramètres, ses pages et Mes comptes GARDENT la barre du bas, comme Messages, E-mails, Stock ou Brancher VRM.
+          Seul le Menu (fermé par sa croix) reste sans barre. */}
+      {ordi || tab === 'menu' ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
       <HotePreparerPhotos/>
       <HoteAtelierVente/>
       <HoteNouveau/>
