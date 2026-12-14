@@ -35,3 +35,13 @@ Branche `claude/achats-rembourses-14dec`. Banc : `scripts/bancs/achats-rembourse
 ## Restes
 - `scripts/bancs/colis-non-retire.cjs` N4 attend encore « Remboursé » dans « Argent à vérifier » (banc périmé, non lancé ici).
 - Pas de mutation séparée (le build d'avant fait le rouge, point par point).
+
+## Suite (même jour)
+- Carte sans code (Liste) à la forme des autres : titre en 1re ligne, « Pas de code · n° … + pièce d'identité » en 2e, le n° jamais coupé.
+- Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves… clair, net, précis » ⇒ « Transporteur pas dit » (une boîte,
+  aucune information) et le « 1 » d'un point à un seul colis ne s'écrivent plus ; logo + nom d'un transporteur CONNU gardés.
+  Pas de logo inventé pour les colis Irlande (transporteur « PRO-CARRIER », réseau du point jamais lu).
+- Le double « … » à 390 existait déjà avant (build d'avant regardé) : pas touché.
+- Bancs suivis à la décision : `colis-non-retire` (N4 : remboursé ⇒ « Annulés », plus dans « Argent à vérifier »),
+  `statut-colis` (C5 : colis irlandais sans code ⇒ « à retirer », Tabavap 4 colis, total 10).
+- `retrait-tri-point` : 10 rouges (vitrine T3, tableau 390) identiques sur le build d'avant — pas introduits ici.
