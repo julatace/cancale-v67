@@ -27,6 +27,10 @@ const MUTATIONS = {
   gardeGesteMoteur: ['      if (refusDeGardeOffre(r)) {\n        pv[o.oid] = Object.assign(', '      if (false) {\n        pv[o.oid] = Object.assign('],
   gardeGesteAgent: ["    if (du.sorte === 'offre' && refusDeGardeOffre(r)) {", "    if (false) {"],
   gardeCodes: ["const CODES_GARDE_RIEN_PARTI = /^(tour|trop-d-actions|", "const CODES_GARDE_RIEN_PARTI = /^(trop-d-actions|"],
+  // C : la relecture ratée redevient « break » sans recul ; la relecture hors budget.
+  relectureRecul: ["        const essais = (Number(pv[o.oid] && pv[o.oid].essais) || 0) + 1;", "        break; const essais = (Number(pv[o.oid] && pv[o.oid].essais) || 0) + 1;"],
+  relectureBudget: ["  if (uidL) { const cl = await compterLecture(uidL);", "  if (false) { const cl = await compterLecture(uidL);"],
+  relectureAbandon: ["        if (essais > 4) {\n          st[o.oid] = Date.now();", "        if (essais > 400) {\n          st[o.oid] = Date.now();"],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -56,7 +60,7 @@ const chemin = (x) => String(x.chemin || x.url || x.path || '');
 const methode = (x) => String(x.methode || x.method || '').toUpperCase();
 
 // Le monde : un compte 111, une annonce 4242 à 100 € (mini 85), une offre de 70 € (paliers ⇒ contre-offre à 93 €).
-function monde({ paliers = true, actif = false, garde, items, store = {}, plus = {}, nums, vinted, stubs = true } = {}) {
+function monde({ paliers = true, actif = false, garde, items, store = {}, plus = {}, nums, vinted, stubs = true, relire = false } = {}) {
   const lignes = {
     main: { vinted_offres_auto: actif, vinted_offres_garde: garde !== undefined ? garde : { v: 1, at: T0, complet: true, items: [] },
       vinted_offres_paliers: Object.assign({ actif: paliers, paliers: [50, 80, 100], messages: [] }, plus),
@@ -68,7 +72,7 @@ function monde({ paliers = true, actif = false, garde, items, store = {}, plus =
   let offres = [{ conv: '9001', prix: 70, tx: '777', oid: '901', item: '4242', pseudo: 'acheteuse', article: 'Paire' }];
   f.ctx.offresEnAttente = async () => offres.map((o) => Object.assign({ acheteur: '555', noteBrute: { rep: '0.96', rc: '40', cap: new Date().toISOString() } }, o));
   if (stubs) {
-    f.ctx.relireOffre = async () => ({ etat: 'attend' });
+    if (!relire) f.ctx.relireOffre = async () => ({ etat: 'attend' });   // `relire` : le VRAI relireOffre (section C)
     f.ctx.secuGeste = async () => null;
     f.ctx.porteDiscretion = async () => null;
     f.ctx.prolongerVerrouStock = async () => true;
@@ -155,6 +159,43 @@ const ecritures = (f) => f.j.vinted.filter((x) => methode(x) !== 'GET');
       if (geste === 'contre') { const jt = (F.store.vrmContreOffres || {})['8888']; dit(!jt || !(jt.i || []).includes(0), 'B · Agent VRM, contre-offre : le palier est rendu', JSON.stringify(jt)); }
     }
   } catch (e) { dit(false, 'B — exception', e && e.stack); }
+
+  // ── C — une relecture qui échoue (404) : reculée, comptée en lecture, et elle ne bloque plus les autres offres ──
+  try {
+    const convFil = (conv, oid, tx, prix, item) => ({ id: conv, opposite_user: { id: 555 }, transaction: { item_id: item }, messages: [{ entity_type: 'offer_request_message', created_at_ts: Math.floor(Date.now() / 1000), entity: { user_id: 555, current: true, status: 10, status_title: '', price: { amount: String(prix) }, transaction_id: tx, offer_request_id: oid } }] });
+    const nums = { 4242: { numero: '12', accountId: '111', min: 60 }, 4343: { numero: '13', accountId: '111', min: 60 } };
+    const items = [{ id: 4242, title: 'Paire', price: { amount: '100.0' } }, { id: 4343, title: 'Paire 2', price: { amount: '100.0' } }];
+    const fil = (store = {}) => {
+      const f = monde({ actif: true, paliers: false, nums, items, store, relire: true,
+        vinted: (e) => {
+          if (e.methode === 'GET' && /\/conversations\/9001$/.test(e.chemin)) return { status: 404, body: {} };
+          if (e.methode === 'GET' && /\/conversations\/9002$/.test(e.chemin)) return { status: 200, body: { conversation: convFil('9002', 902, 778, 70, 4343) } };
+          return { status: 200, body: { code: 0 } };
+        } });
+      f.poser([{ conv: '9001', prix: 70, tx: '777', oid: '901', item: '4242' }, { conv: '9002', prix: 70, tx: '778', oid: '902', item: '4343' }]);
+      return f;
+    };
+    const f = fil();
+    const gets = () => f.j.vinted.filter((x) => methode(x) === 'GET' && /\/conversations\/9001$/.test(chemin(x))).length;
+    await deux(f);
+    for (let i = 0; i < 30; i++) await f.ctx.autoAccepterOffresUnPassage('111', 'v');   // 30 passages (l'alarme de chaque minute)
+    const acc902 = f.j.vinted.filter((x) => methode(x) !== 'GET' && /902/.test(chemin(x) + JSON.stringify(x.corps || ''))).length + (((f.store.vrmOffresFaites || {})['902']) ? 1 : 0);
+    dit(gets() <= 2, `C · relecture 404 : au plus 2 relectures sur 30 passages (avant : une par passage)`, `GET=${gets()}`);
+    dit(!!(f.store.vrmOffresFaites || {})['902'] && acc902 >= 1, 'C · la SECONDE offre du compte est traitée malgré la première illisible', JSON.stringify({ faites: f.store.vrmOffresFaites, ecr: ecritures(f).map(chemin) }));
+    const pv1 = (f.store.vrmOffresPrevues || {})['901'];
+    dit(pv1 && pv1.essais === 1 && pv1.at >= Date.now() + 4 * 60000, 'C · l’offre illisible est reculée (5 à 15 min), un essai compté', JSON.stringify(pv1));
+    // 4 échecs de plus (l'heure prévue avancée chaque fois) ⇒ close, dite une fois.
+    for (let i = 0; i < 6; i++) { const p = f.store.vrmOffresPrevues || {}; if (p['901']) p['901'].at = Date.now() - 1000; await f.ctx.autoAccepterOffresUnPassage('111', 'v'); }
+    const dits = f.journalTxt.filter((x) => /illisible chez Vinted/.test(x));
+    dit(!!(f.store.vrmOffresFaites || {})['901'] && !(f.store.vrmOffresPrevues || {})['901'] && dits.length === 1 && gets() === 5, 'C · au 5e échec : close dans le mémo, plus relue, dite UNE fois (« à toi »)', JSON.stringify({ gets: gets(), dits, pv: (f.store.vrmOffresPrevues || {})['901'] }));
+    // Budget de lecture épuisé : aucune requête.
+    const plein = Array.from({ length: 20 }, (_, i) => Date.now() - (i + 1) * 60000);
+    const b = fil({ vrmLectures: { 111: plein } });
+    await deux(b);
+    const getsB = b.j.vinted.filter((x) => methode(x) === 'GET' && /\/conversations\//.test(chemin(x))).length;
+    dit(getsB === 0 && ecritures(b).length === 0, 'C · budget de lecture épuisé (20/h) ⇒ la relecture ne part pas, aucun geste', `GET=${getsB}`);
+    dit(((b.store.vrmOffresPrevues || {})['901'] || {}).at > Date.now() + 4 * 60000, 'C · budget épuisé : l’offre reculée de quelques minutes (pas rejouée chaque minute)', JSON.stringify(b.store.vrmOffresPrevues));
+  } catch (e) { dit(false, 'C — exception', e && e.stack); }
 
   console.log(`\n${ko ? '❌' : '✅'} audit-moteur-offres-gardes : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

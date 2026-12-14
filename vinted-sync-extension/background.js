@@ -17041,6 +17041,10 @@ function offreToujoursEnAttente(conversation, o) {
 }
 async function relireOffre(acc, o) {
   if (!o || !/^[\w-]{1,40}$/.test(String(o.conv || ''))) return { etat: 'pas-su' };
+  // (14 déc., audit des automatismes) La relecture est une LECTURE chez Vinted : elle prend sa place dans le budget de
+  //    lecture du compte (20/h, tous Chrome confondus). Budget épuisé (ou stockage muet) ⇒ « pas su » SANS requête.
+  const uidL = String((acc && acc.vinted_user_id) || (o && o.uid) || '');
+  if (uidL) { const cl = await compterLecture(uidL); if (!cl || !cl.ok) { noterDiag('offre_auto_relecture_budget'); return { etat: 'pas-su', budget: true }; } }
   const r = await vintedPage(acc, 'GET', `/api/v2/conversations/${o.conv}`, null, { timeoutMs: 12000 });
   if (!r || r.sansPage || r.pause || !r.ok) return { etat: 'pas-su', r };
   const e = offreToujoursEnAttente(r.json && r.json.conversation, o);
@@ -17439,7 +17443,28 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         noterDiag('offre_auto_plus_en_attente');
         continue;
       }
-      if (fil.etat !== 'attend') { noterDiag('offre_auto_relecture_' + (fil.r && fil.r.sansPage ? 'sans_onglet' : fil.r && fil.r.robot ? 'robot' : fil.r && fil.r.pause ? 'pause' : 'ratee')); break; }
+      if (fil.etat !== 'attend') {
+        noterDiag('offre_auto_relecture_' + (fil.budget ? 'budget' : fil.r && fil.r.sansPage ? 'sans_onglet' : fil.r && fil.r.robot ? 'robot' : fil.r && fil.r.pause ? 'pause' : 'ratee'));
+        // Pas d'onglet, pause de Vinted, vérification : rien n'est parti, on arrête le passage (comme avant).
+        if (fil.r && (fil.r.sansPage || fil.r.pause || fil.r.robot)) break;
+        // (14 déc., audit des automatismes) Budget de lecture épuisé : aucune requête n'est partie — l'offre est reculée
+        //    de 5 à 10 min (pas d'essai compté) et le passage s'arrête (les autres offres attendent le même budget).
+        if (fil.budget) { pv[o.oid] = Object.assign({}, pv[o.oid], { at: Date.now() + tirerEntre(5 * 60000, 10 * 60000) }); pvChange = true; break; }
+        // Une lecture RATÉE (404, 5xx, forme inattendue) : avant, rejouée chaque minute pendant 48 h et elle bloquait les
+        //    autres offres du compte. Désormais reculée (5 à 15 min, puis le double à chaque échec) ; au 5e échec l'offre est
+        //    close dans le mémo et c'est dit UNE fois : elle est à lui. Les autres offres du compte passent.
+        const essais = (Number(pv[o.oid] && pv[o.oid].essais) || 0) + 1;
+        if (essais > 4) {
+          st[o.oid] = Date.now(); delete pv[o.oid]; pvChange = true;
+          await chrome.storage.local.set({ vrmOffresFaites: st, vrmOffresPrevues: pv });
+          noterDiag('offre_auto_relecture_abandon');
+          logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € illisible chez Vinted après ${essais} essais : VRM n'y touche plus, c'est à toi de la trancher`);
+          continue;
+        }
+        pv[o.oid] = Object.assign({}, pv[o.oid], { essais, at: Date.now() + tirerEntre(5 * 60000, 15 * 60000) * 2 ** (essais - 1) });
+        pvChange = true;
+        continue;
+      }
       // (5.366) Sécurité du compte : repos de nuit, « si tu es là », prudence, Tout arrêter,
       // plafonds, pas de rafale. Refus ⇒ l'offre reste prévue (rien n'est noté « faite »).
       if (await secuGeste('vinted', uid, 'offre', 'auto')) break;
