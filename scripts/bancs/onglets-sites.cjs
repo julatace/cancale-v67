@@ -119,6 +119,9 @@ async function principal() {
         if (apres.choix !== 'toutes') { const t = await o.pg.locator(`[data-fsc="${e}"] [data-fsc-choix="toutes"]`).filter({ visible: true }).first(); if (await t.count()) await t.click(); await o.pg.waitForTimeout(800); }
         const L0 = await lignes(o.pg);
         await o.pg.screenshot({ path: path.join(SORTIE, `${ecran}-${fen}-${th}-toutes.png`) }).catch(() => {});
+        // S10 (revue du 14 déc.) : au téléphone, « Tous » + les sites tiennent dans la largeur, logos et nombres, sans défiler de côté.
+        if (tel) { const t = await o.pg.evaluate((e) => { const d = [...document.querySelectorAll(`[data-fsc="${e}"] .n-fsc-defile`)].find((x) => x.getClientRects().length); return d ? { sw: d.scrollWidth, cw: d.clientWidth } : null; }, e);
+          dit(!!t && t.sw <= t.cw + 1, `S10 ${ou} : la rangée tient à ${W} px (${t ? t.sw + ' ≤ ' + t.cw : 'absente'})`, t); }
         for (const s of apres.sites) {
           const r = await rangee(o.pg, e); const p = r && r.sites.find((x) => x.cle === s.cle);
           if (!p) { dit(false, `S2 ${ou} · ${s.cle} : pilule disparue`); continue; }

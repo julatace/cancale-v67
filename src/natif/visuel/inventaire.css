@@ -191,7 +191,7 @@
    onglets-v3 V7) ; « Comptes » garde son dessin. Les 44 px au doigt (téléphone) ne changent pas : seul le dessin s'allège. */
 /* Dans la couche vrm-v3 (celle du dessin des pilules) : un !important hors couche y perd toujours ; ici la spécificité tranche. */
 @layer vrm-v3 {
-html:root:root body .n-fsc-sec .n-fsc-defile { gap: 2px !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile { gap: 0 !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { padding: 0 6px !important; gap: 4px !important; font-size: 14px !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) { background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, var(--n-v3-pilule-texte)) !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-n { font-size: 13px !important; min-width: 0 !important; }
