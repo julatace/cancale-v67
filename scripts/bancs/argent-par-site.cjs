@@ -197,7 +197,7 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
         const { ctx, pg, errs } = await page(b, T, { main: { ...MAIN0, vinted_dark: !!T.sombre } });
         // L'écran Ventes publie (le vrai chemin), puis Argent.
         await aller(pg, 'cat_ventes');
-        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) === 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
+        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) >= 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
         const pub = await pg.evaluate(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p ? { v: p.v, jours: Object.fromEntries(Object.entries(p.jours).map(([k, t]) => [k, t.length])), comptes: p.comptes ? Object.fromEntries(Object.entries(p.comptes).map(([m, o]) => [m, Object.keys(o)])) : null } : null; } catch (_) { return null; } });
         console.log('   publication', JSON.stringify(pub));
         dit(!!pub && Number(pub.v) === 3, 'la publication de Ventes passe en v: 3', JSON.stringify(pub));
@@ -337,7 +337,7 @@ const doublons = (L) => { const vus = new Map(); for (const x of L) if (x !== '0
       try {
         const { ctx, pg, errs } = await page(b, T, { main: { ...main, vinted_dark: true } });
         await aller(pg, 'cat_ventes');
-        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) === 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
+        await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) >= 3 && Object.keys(p.jours || {}).length > 0; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
         await aller(pg, 'compta');
         await pg.waitForSelector('[data-arg-v4] [data-arg-par-site]', { state: 'attached', timeout: 30000 }).catch(() => {});
         await pg.waitForTimeout(1200);
