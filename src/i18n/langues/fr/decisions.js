@@ -47,7 +47,7 @@ export default {
   "dec.annuler": "Annuler",
   "dec.annule.ok": "Remise en vue demandée",
   "dec.annule.ko": "Pas remise en vue",
-  "dec.reglage.lib": "Me dire ce que VRM décide",
+  "dec.reglage.lib": "Décisions de VRM",
   "dec.reglage.desc": "Colis partis, annonces retirées, N° changés : une fois.",
   "dec.journal.colis": "Colis parti · retiré de À envoyer",
   "dec.journal.colisVerifier": "Colis peut-être parti · à vérifier",

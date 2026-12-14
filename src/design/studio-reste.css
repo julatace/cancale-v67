@@ -252,8 +252,9 @@
 :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) :is(.vrm-champ-recherche, .vrm-ui-outils-champ) input { background: transparent !important; color: var(--sb-encre) !important; font: 500 16px/1.2 var(--sb-police-texte) !important; }   /* (22 nov., bugs-totale) 16 px : en dessous, Safari zoome la page au toucher du champ */
 :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) :is(.vrm-champ-recherche, .vrm-ui-outils-champ) input::placeholder { color: var(--sb-encre-2) !important; opacity: 1 !important; }
 
-/* Champs de saisie : creux. */
-:root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"]) :is(input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], input:not([type]), select, textarea):not(.vrm-champ-recherche-saisie):not([data-msg-recherche]) {
+/* Champs de saisie : creux. (14 déc., finition-vieux-ecrans) Sauf la saisie d'un champ natif de Catalogue / Stock Vinted :
+   sa ligne porte déjà le fond, un second creux DEDANS faisait un champ dans le champ. */
+:root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"]) :is(input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], input:not([type]), select, textarea):not(.vrm-champ-recherche-saisie):not([data-msg-recherche]):not(.vrm-vieux .n-champ-saisie) {
   background: var(--sb-creux) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; color: var(--sb-encre) !important;
 }
 

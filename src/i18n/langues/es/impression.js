@@ -89,4 +89,8 @@ export default {
   "impr.lim.aujourdhui": "hoy",
   "impr.lim.demain": "mañana",
   "impr.lim.dans": "en {n} d",
+  // (14 déc., finition-vieux-ecrans) la description d'un papier SANS son nom (déjà écrit au-dessus)
+  "impr.papier.dit.normale": "Una hoja A4 por etiqueta, con tu N° sellado.",
+  "impr.papier.dit.planche4": "Cuatro etiquetas por hoja A4, a cortar por las líneas de puntos.",
+  "impr.papier.dit.thermique": "Una etiqueta 10×15 por envío, lista para pegar."
 };

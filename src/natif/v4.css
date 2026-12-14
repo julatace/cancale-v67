@@ -457,6 +457,11 @@
      34/700 SOUS la barre, gouttière 22) ; le titre que l'écran posait lui-même (ScreenHead, le même mot) est caché — le « ? » et les
      boutons de sa ligne restent. Un en-tête vide ne garde aucune hauteur. ═══ */
   :root:root body [data-v4-page] + .n-v3-titre-ligne { padding: 4px 22px 20px !important; }
+  /* (14 déc., simplifier-reglages — revue visuelle #22) Sur ces pages poussées, le titre est à 22 mais les cartes (`Page`, `Groupe`,
+     tout ce qui lit `--n-marge`) étaient à 16 : la gouttière v4 de 22 pour tout ce qui les compose. */
+  :root:root body .vrm-main:is([data-ecran="extension"], [data-ecran="automatisations"], [data-ecran="emails"], [data-ecran="semaine"], [data-ecran="litiges"], [data-ecran="adistance"], [data-ecran="communaute"], [data-ecran="vintedaccounts"], [data-ecran="connexions"]) { --n-marge: 22px; }
+  /* Ma semaine et Retours posent leur propre marge de 16 (`.vrm-ms`, `.vrm-lit`) : la même gouttière de 22. */
+  :root:root body .vrm-main[data-ecran="semaine"] .vrm-ms, :root:root body .vrm-main[data-ecran="litiges"] .vrm-lit { padding-left: 22px !important; padding-right: 22px !important; }
   :root:root body [data-v4-page] + .n-v3-titre-ligne > h1.n-v3-titre-dessous { font: 700 34px/41px var(--n-police) !important; letter-spacing: -.85px !important; color: var(--n-v3-encre) !important; }
   :root:root body .vrm-main .vrm-screen-head-doublon .vrm-display, :root:root body .vrm-main .vrm-screen-head-doublon .vrm-screen-repere { display: none !important; }
   :root:root body .vrm-main header.vrm-tache-tete[data-titre-ecran-grand] > h1 { display: none !important; }   /* Communauté : la tête générique d'App, le même mot */
