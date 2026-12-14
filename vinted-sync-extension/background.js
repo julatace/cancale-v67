@@ -21780,12 +21780,20 @@ async function recreerVinted(msg) {
   // 5.571 (`repubrequetes`) : « Modifier le titre » de l'atelier (`titreOp`) appliqué au titre de l'annonce ; un titre donné gagne.
   const titre = String(msg.titre != null ? msg.titre : titreAtelier((sauve && sauve.title) || '', msg.titreOp && typeof msg.titreOp === 'object' ? msg.titreOp : null)).replace(/\s+/g, ' ').trim();
   if (!titre || titre.length > 100) return { accepte: false, code: 'titre', raison: 'titre vide ou trop long (100 caractères au plus)' };
-  let prix = Number(msg.prix != null ? msg.prix : (sauve && sauve.price));
+  const prix0 = Number(msg.prix != null ? msg.prix : (sauve && sauve.price));
+  let prix = prix0;
   // 5.571 : « Modifier le prix » de l'atelier (−/+ N %) sur le prix de l'annonce, jamais sous le plancher (plus bas), arrondi au centime.
-  if (msg.prix == null && msg.prixOp && Number.isFinite(Number(msg.prixOp.pct)) && Math.abs(Number(msg.prixOp.pct)) <= 50 && isFinite(prix) && prix > 0) prix = prix * (1 + Number(msg.prixOp.pct) / 100);
+  // ⚠️ 14 déc. (audit des automatismes) : le plancher ne joue QUE sur SA baisse (« Modifier le prix » posé, −N %) : il arrête la
+  //    baisse au plancher, jamais au-dessus du prix de départ. Sans option, le prix part EXACTEMENT tel qu'il est (avant : une
+  //    annonce sous son prix mini était remontée au plancher sans qu'il l'ait demandé, ni rien dit). Un prix donné (`msg.prix`)
+  //    garde son plancher, comme avant.
+  const pctOp = msg.prix == null && msg.prixOp && Number.isFinite(Number(msg.prixOp.pct)) && Math.abs(Number(msg.prixOp.pct)) <= 50 ? Number(msg.prixOp.pct) : null;
   if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
-  const pl = Number(msg.plancher); if (msg.plancher != null && isFinite(pl) && prix < pl) prix = pl;
+  const pl = Number(msg.plancher), plOk = msg.plancher != null && isFinite(pl) && pl > 0;
+  if (pctOp != null) { prix = prix0 * (1 + pctOp / 100); if (pctOp < 0 && plOk && prix < pl) prix = Math.min(prix0, pl); }
+  else if (msg.prix != null && plOk && prix < pl) prix = pl;
   prix = Math.round(prix * 100) / 100;
+  if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
   // 5.432 (`gardeprix`) : une republication qui CHANGE le prix (prix demandé ≠ prix du coffre) passe par la garde.
   { const avantR = Math.round(Number(sauve && sauve.price) * 100);
     if (Math.round(prix * 100) !== avantR) {
