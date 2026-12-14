@@ -101,6 +101,11 @@ function faireCtx({ lignes = {}, ecriture = () => 201, cloisonne = false, sessio
       // 5.326 : la route de l'envoi léger des commandes ABSENTE (un vrm.center d'avant) ⇒
       // l'extension garde la voie d'avant — c'est elle que ce banc juge (audit-ventes-envoi-leger : l'autre).
       if (/^https:\/\/vrm\.center\/api\//.test(u0)) return rep(404, '{"erreur":"mode inconnu"}');
+      // (14 déc.) La FORME de PostgREST pour un comparer-et-échanger (`modifierLigneCas`, que `noterRetrait` emploie
+      // depuis le 14 déc.) : `Prefer: resolution=ignore-duplicates,return=representation` ne touche pas une ligne déjà là
+      // et nomme ce qu'il a créé ; un PATCH conditionnel (`data->>rev=eq.N` / `is.null`) ne réécrit que si la ligne passe
+      // le filtre. Avant, ce banc rendait un corps VIDE à tout POST : il servait une forme que PostgREST ne rend pas (§6.3).
+      const prefer = String((opts.headers && (opts.headers.Prefer || opts.headers.prefer)) || '');
       if ((opts.method || 'GET') === 'POST') {
         let rows = []; try { rows = JSON.parse(opts.body || '[]'); } catch (_) {}
         const ids = rows.map((r) => r.id);
@@ -108,8 +113,23 @@ function faireCtx({ lignes = {}, ecriture = () => 201, cloisonne = false, sessio
         j.posts.push({ ids, auth, body: opts.body });
         const st = ecriture(ids, j.posts.length);
         if (st === 'jette') throw new Error('réseau coupé');
-        if (st < 400) for (const r of rows) lignes[r.id] = JSON.parse(JSON.stringify(r.data));
-        return rep(st, '');
+        const pris = /ignore-duplicates/.test(prefer) ? rows.filter((r) => lignes[r.id] === undefined) : rows;
+        if (st < 400) for (const r of pris) lignes[r.id] = JSON.parse(JSON.stringify(r.data));
+        return rep(st, st < 400 && /return=representation/.test(prefer) ? JSON.stringify(pris.map((r) => ({ id: r.id }))) : '');
+      }
+      if ((opts.method || 'GET') === 'PATCH') {
+        const u = decodeURIComponent(u0);
+        const id = (/[?&]id=eq\.([^&]+)/.exec(u) || [])[1];
+        const auth = (opts.headers && (opts.headers.Authorization || opts.headers.authorization)) || '';
+        j.posts.push({ ids: id ? [id] : [], auth, body: opts.body });
+        const st = ecriture(id ? [id] : [], j.posts.length);
+        if (st === 'jette') throw new Error('réseau coupé');
+        if (st >= 400) return rep(st, '');
+        const rev = (lignes[id] && lignes[id].rev != null) ? String(lignes[id].rev) : null;
+        const cond = (/data->>rev=(eq\.[^&]+|is\.null)/.exec(u) || [])[1];
+        const passe = id && lignes[id] !== undefined && (!cond || (cond === 'is.null' ? rev == null : rev === cond.slice(3)));
+        if (passe) { let corps = {}; try { corps = JSON.parse(opts.body || '{}'); } catch (_) {} if (corps.data !== undefined) lignes[id] = JSON.parse(JSON.stringify(corps.data)); }
+        return rep(200, JSON.stringify(passe ? [{ id }] : []));
       }
       const u = decodeURIComponent(metaVersData(u0));
       if (/app_data\?select=owner&limit=1/.test(u)) return cloisonne ? rep(200, '[]') : rep(400, '{"message":"column app_data.owner does not exist"}');
