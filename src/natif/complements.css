@@ -360,4 +360,6 @@
   button.vrm-vieux-puce { min-height: 44px; cursor: pointer; font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   button.vrm-vieux-puce:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .vrm-vieux-puce-x { color: var(--n-encre-2); font-size: 17px; line-height: 1; }
+  /* Un vieux réglage global d'<input> peignait un second fond gris DANS la ligne du champ : la ligne seule porte le fond. */
+  .vrm-vieux .n-champ-saisie { background: transparent !important; box-shadow: none !important; }
 }
