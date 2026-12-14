@@ -279,7 +279,7 @@ const MR = (n) => String(40000000 + n);
     const ap = Ap.apercuFamille('envois');
     dit(!!ap && ap.exemples.length === 2 && /Tabac du Centre/.test(ap.exemples[0].body), 'T4 l’aperçu de Paramètres sort de la VRAIE fabrique');
     const reg = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Reglages.jsx'), 'utf8');
-    dit(/ids: \[[^\]]*'envois'[^\]]*\]/.test(reg.match(/\{ id: 'colis', titre: 'Colis', ids: \[[^\]]*\] \}/) ? reg.match(/\{ id: 'colis', titre: 'Colis', ids: \[[^\]]*\] \}/)[0] : ''), 'T4 rangée dans le groupe « Colis » de Paramètres → Notifications');
+    dit(/ids: \[[^\]]*'envois'[^\]]*\]/.test(reg.match(/\{ id: 'colis', titre: 'Colis',(?: titreCle: '[^']*',)? ids: \[[^\]]*\] \}/) ? reg.match(/\{ id: 'colis', titre: 'Colis',(?: titreCle: '[^']*',)? ids: \[[^\]]*\] \}/)[0] : ''), 'T4 rangée dans le groupe « Colis » de Paramètres → Notifications');
     const B = await importer('api/_lib/notif-belle.js');
     dit(B.ICONE_FAMILLE.envois && B.GESTE_FAMILLE.envois, 'T5 icône et geste de la cloche');
   });

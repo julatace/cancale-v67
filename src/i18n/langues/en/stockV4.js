@@ -12,6 +12,7 @@ export default {
   "v4st.crochetX": "{m} · hook {n}",
   "v4st.caseX": "{m} · slot {n}",
   "v4st.aRanger": "To put away",
+  "v4st.aucunRange": "None put away",
   "v4st.vide.titre": "No shelf yet",
   "v4st.vide.ligne": "Create one to store your items.",
   "v4st.vide.creer": "Create a shelf",

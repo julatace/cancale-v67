@@ -26,7 +26,7 @@ export default {
   "tsc.compta.oui": "Für deine Buchhaltung, ohne deine Summen.",
   "tsc.compta.non": "Gemeldete Verkäufe sind dann nicht mehr belegbar.",
   "tsc.extension": "Die Erweiterung erfasst es nicht mehr.",
-  "tsc.pourquoi": "Das Konto wird vor dem Löschen ausgeschlossen: Die Erweiterung erfasst es nicht mehr, auch wenn es im Browser noch offen ist. Zurückholen: Verknüpfte Konten → „Alles wieder anzeigen“. Was die Erweiterung in den letzten 5 Minuten neu geschrieben hat, wird beim nächsten Start gelöscht. Auf Vinted wird nichts gelöscht.",
+  "tsc.pourquoi": "Das Konto wird vor dem Löschen ausgeschlossen: Die Erweiterung erfasst es nicht mehr, auch wenn es im Browser noch offen ist. Zurückholen: Meine Konten → „Alles wieder anzeigen“. Was die Erweiterung in den letzten 5 Minuten neu geschrieben hat, wird beim nächsten Start gelöscht. Auf Vinted wird nichts gelöscht.",
   "tsc.rallume": "Dieses Konto ist im Erweiterungsfenster wieder eingeschaltet. Blende es dort zuerst aus (✕).",
   "tsc.rallumePasSu": "Unklar, ob die Erweiterung es wieder erfassen würde. Erneut versuchen.",
   "tsc.copie": "Zuerst eine Kopie laden",
