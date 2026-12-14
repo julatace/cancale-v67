@@ -2733,3 +2733,15 @@ rouges sur `origin/main` du 14 déc. (21baf23ce) avant correction. Preuve : `nod
   d'abord, puis un ordre qui change chaque jour (`ordreCycle`).
 - **Pas fait** : la même rotation pour `relances-essai.js` et `rappel-prelevement.js` (même forme, plus douce : ils
   filtrent déjà les lignes dues) — à faire avec son propre banc.
+
+## 14 déc. 2026 — Sonde des captures : plus d'alerte « Une adresse de Vinted a changé » quand rien ne manque
+
+Julien a reçu (deux fois, 19:00) « Vinted a changé une adresse : /api/v2/my_orders répond 404 sur 6 comptes » et a demandé
+« pourquoi je reçois ça ». Cause : `my_orders` est retiré par Vinted depuis le 23 nov. ; ventes et achats sont lus par un
+autre chemin et arrivent (aucun type en panne). La règle « adresse morte » sonnait quand même.
+Règle (`api/_lib/sonde-captures.js`, `manque`) : une adresse en 404/410 n'est un PROBLÈME que si l'un des types qu'elle
+sert n'est pas « ok » OU n'a rien reçu depuis sa dernière erreur (l'alerte précoce d'avant 24 h reste). Une adresse qui
+ne sert aucun type suivi ne sonne plus. Elle reste visible dans Paramètres → Tout va bien ?.
+Preuve : `scripts/audit-sonde-captures.cjs` 29 OK ; sur l'ancien code S8 et S10 rouges avec le texte exact reçu par
+Julien ; S8b/S10b (plus rien reçu ⇒ sonne) ; mutation `rien-ne-manque` ajoutée, 10/10 rouges.
+Non traité : la cause du double envoi (deux e-mails identiques à 19:00) n'est pas mesurée.

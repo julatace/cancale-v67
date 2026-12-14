@@ -89,6 +89,7 @@ import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
 import { memeMomentMoisAvant } from '../argentComparaison.js';   // (5 déc.) le même moment du mois d'avant
 import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton, Feuille as NFeuille } from '../natif/index.js';
+import * as Natif from '../natif/index.js';   // (14 déc., finition-vieux-ecrans) le Catalogue aux composants natifs
 import { Reforme } from '../facturx/FacturesRecuesCarte.jsx';   // (2 déc., lot argent-v2) « En savoir plus » de la feuille Facturation électronique
 import '../natif/ecrans/argent.css';   // (20 nov., lot argent-natif) Mois au style natif §2 bis
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : déclarer, ventes sans prix d'achat   // (17 nov., phase 2) Argent · Mois
@@ -390,8 +391,12 @@ function phraseNonCompteesPar(par) {
 // ⟦← App.jsx #19⟧
 
 /* ── Catalogue ───────────────────────────────────────── */
+// (14 déc., finition-vieux-ecrans — audit visuel #3) L'écran d'avant le design, cassé à 390 (double titre, champ coupé,
+// « Chercher » et sa consigne écrasés, boutons gris faits main, tableau à 5 colonnes), refait aux composants natifs :
+// la recherche du natif (le N° filtre en direct), un segmenté Tous / Stock / Vendus, « Ajouter » en tête (N° · +1 · prix),
+// une liste groupée (N° · prix · statut · ajouté le), chaque article modifié dans SA feuille (N°, prix, date, statut,
+// supprimer). Mêmes fonctions, mêmes données (`vinted_catalog`), même export.
 function Catalog({catalog,setCatalog,onDeleteId}) {
-  const [searchInput,setSearchInput]=useState('');
   const [search,setSearch]=useState('');
   const [filter,setFilter]=useState('all');
   const [newRow,setNewRow]=useState({id:'',buyPrice:''});
@@ -399,190 +404,122 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
   const priceInputRef=React.useRef(null);
   const [page,setPage]=useState(null); // null = dernière page
   const [showAll,setShowAll]=useState(false);
+  const [fiche,setFiche]=useState(null); // l'article ouvert : { id, num, prix, date, status }
   const PER_PAGE=50;
-  
-  // Recherche : sur Entrée ou bouton
-  const triggerSearch=()=>{setSearch(searchInput);setPage(null);};
-  const clearSearch=()=>{setSearchInput('');setSearch('');setPage(null);};
+  const lirePrix=(v)=>Number(String(v==null?'':v).trim().replace(',','.'));
 
-  const update=(id,field,val)=>{
-    const u=catalog.map(p=>p.id===id?{...p,[field]:field==='buyPrice'?+val:val}:p);
-    setCatalog(u); save('vinted_catalog',u);
-  };
-  const remove=async (id)=>{
-    if(!await askConfirm(tr('compta.supprimer', { id: String(id) }))) return;
+  const remove=(id)=>{
     const u=catalog.filter(p=>p.id!==id);
     setCatalog(u); save('vinted_catalog',u);
     if(onDeleteId) onDeleteId(id);
   };
-  const toggleStatus=(id)=>{
-    const u=catalog.map(p=>p.id===id?{...p,status:p.status==='stock'?'vendu':'stock'}:p);
-    setCatalog(u); save('vinted_catalog',u);
-  };
   const addRow=()=>{
     const id=newRow.id.trim();
-    const prixLu=Number(String(newRow.buyPrice||'').trim().replace(',','.'));
-    if(!id||!newRow.buyPrice||!Number.isFinite(prixLu)) return;
+    const prixLu=lirePrix(newRow.buyPrice);
+    if(!id||!String(newRow.buyPrice||'').trim()||!Number.isFinite(prixLu)) return;
     if(catalog.find(p=>p.id===id)){toast(tr('compta.numeroDejaExistant'));return;}
     const u=[...catalog,{id,buyPrice:prixLu,status:'stock',addedAt:tod()}];
     setCatalog(u); save('vinted_catalog',u);
     setLastAddedId(id);
     // Pré-remplit automatiquement le numéro suivant (ex: après 50 → 51 prêt pour le prix)
-    let nextId='';
-    if(/^\d+$/.test(id)) nextId=String(parseInt(id,10)+1);
-    setNewRow({id:nextId,buyPrice:''});
-    setPage(null); // reste sur la dernière page (où se trouve la ligne d'ajout)
-    // Place le curseur sur le champ prix pour enchaîner directement
+    setNewRow({id:/^\d+$/.test(id)?String(parseInt(id,10)+1):'',buyPrice:''});
+    setPage(null);
     setTimeout(()=>{ if(priceInputRef.current) priceInputRef.current.focus(); },50);
   };
-
-  // Bouton +1 : pré-remplit le champ N° avec (dernier n° ajouté + 1).
-  // Si rien n'a encore été ajouté dans cette session, part du plus grand n° du catalogue.
+  // « +1 » : le N° qui suit le dernier ajouté (sinon le plus grand du catalogue).
   const fillNextId=()=>{
     let base;
-    if(lastAddedId!==null && /^\d+$/.test(lastAddedId)){
-      base=parseInt(lastAddedId,10);
-    } else {
-      const nums=catalog.map(p=>parseInt(p.id,10)).filter(n=>!isNaN(n));
-      base=nums.length?Math.max(...nums):0;
-    }
+    if(lastAddedId!==null && /^\d+$/.test(lastAddedId)) base=parseInt(lastAddedId,10);
+    else { const nums=catalog.map(p=>parseInt(p.id,10)).filter(n=>!isNaN(n)); base=nums.length?Math.max(...nums):0; }
     setNewRow(r=>({...r,id:String(base+1)}));
-    // Place le curseur sur le champ prix pour enchaîner rapidement
     setTimeout(()=>{ if(priceInputRef.current) priceInputRef.current.focus(); },50);
   };
+  const ouvrirFiche=(p)=>setFiche({id:p.id,num:String(p.id),prix:String(p.buyPrice==null?'':p.buyPrice).replace('.',','),date:p.addedAt||'',status:p.status==='vendu'?'vendu':'stock'});
+  const enregistrerFiche=()=>{
+    if(!fiche) return;
+    const num=String(fiche.num||'').trim();
+    const prix=lirePrix(fiche.prix);
+    if(!num||!Number.isFinite(prix)) return;
+    if(num!==fiche.id&&catalog.find(p=>p.id===num)){toast(tr('compta.numeroDejaExistant'));return;}
+    const u=catalog.map(p=>p.id===fiche.id?{...p,id:num,buyPrice:prix,addedAt:String(fiche.date||'').trim(),status:fiche.status}:p);
+    setCatalog(u); save('vinted_catalog',u);
+    setFiche(null);
+  };
+  const exporter=()=>{
+    if(fullList.length===0){toast(tr('compta.aucunArticleExporter'));return;}
+    const headers=['N° Article','Prix Achat (€)','Statut','Date ajout'];
+    const rows=fullList.map(p=>[p.id||'',String(p.buyPrice||'').replace('.',','),p.status||'',p.addedAt||'']);
+    const csv='﻿'+[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=`catalogue-${jourParis()}.csv`;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
+  const parStatut=useMemo(()=>({all:catalog.length,stock:catalog.filter(p=>p.status==='stock').length,vendu:catalog.filter(p=>p.status==='vendu').length}),[catalog]);
   const fullList=useMemo(()=>catalog
     .filter(p=>p.id.toString().includes(search.trim())&&(filter==='all'||p.status===filter))
     .sort((a,b)=>+a.id-+b.id),[catalog,search,filter]);
   const totalPages=Math.max(1,Math.ceil(fullList.length/PER_PAGE));
   const currentPage=page===null?totalPages-1:Math.min(page,totalPages-1);
   const list=showAll?fullList:fullList.slice(currentPage*PER_PAGE,(currentPage+1)*PER_PAGE);
-
-  const oldStockCount=useMemo(()=>{
-    const now=new Date();
-    return catalog.filter(p=>{
-      if(p.status!=='stock') return false;
-      const parts=(p.addedAt||'').split('/');
-      if(parts.length!==3) return false;
-      const d=new Date(+parts[2],+parts[1]-1,+parts[0]);
-      return (now-d)/86400000>30;
-    }).length;
-  },[catalog]);
+  const joursDepuis=(addedAt)=>{ const parts=String(addedAt||'').split('/'); if(parts.length!==3) return null; const d=new Date(+parts[2],+parts[1]-1,+parts[0]); const j=Math.floor((new Date()-d)/86400000); return Number.isFinite(j)?j:null; };
+  const oldStockCount=useMemo(()=>catalog.filter(p=>{ if(p.status!=='stock') return false; const j=joursDepuis(p.addedAt); return j!==null&&j>30; }).length,[catalog]);
+  const manqueAjout=!String(newRow.id||'').trim()||!String(newRow.buyPrice||'').trim()||!Number.isFinite(lirePrix(newRow.buyPrice));
+  const ficheOk=fiche&&String(fiche.num||'').trim()&&Number.isFinite(lirePrix(fiche.prix));
 
   return (
-    <div style={{padding:16,display:'flex',flexDirection:'column',gap:14}}>
-      <ScreenHead icon="box" title={tr('compta.catalogue', { catalogN: String(catalog.length) })}
-        desc="Les articles de l'ancienne application. Ils comptent toujours dans les statistiques."
-        right={<Btn small onClick={()=>{
-          if(fullList.length===0){toast(tr('compta.aucunArticleExporter'));return;}
-          const headers=['N° Article','Prix Achat (€)','Statut','Date ajout'];
-          const rows=fullList.map(p=>[p.id||'',String(p.buyPrice||'').replace('.',','),p.status||'',p.addedAt||'']);
-          const csv='\ufeff'+[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
-          const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-          const url=URL.createObjectURL(blob);
-          const a=document.createElement('a');
-          a.href=url;
-          a.download=`catalogue-${jourParis()}.csv`;
-          document.body.appendChild(a);a.click();document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }} color={C.blue} style={{display:'inline-flex',alignItems:'center',gap:5}}><Icon name="save" size={13}/>{tr('compta.exporterExcel')}</Btn>}/>
-      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-        <div style={{display:'flex',gap:6,alignItems:'center',flex:1,minWidth:200}}>
-          <Input value={searchInput}
-            onChange={e=>setSearchInput(e.target.value)}
-            onKeyDown={e=>{if(e.key==='Enter')triggerSearch();}}
-            placeholder={tr('compta.numeroPuisEntree')}
-            style={{flex:1,minWidth:120}}/>
-          <Btn small onClick={triggerSearch} color={C.accent} disabled={!searchInput.trim()&&!search} title={!searchInput.trim()&&!search?tr('compta.tapeAbordDate'):undefined} style={{flexShrink:0,whiteSpace:'nowrap'}}>{tr('compta.chercher')}</Btn>
-          {search&&<Btn small onClick={clearSearch} color={C.border} aria-label={tr('natif.recherche.effacer')}>✕</Btn>}
+    <Natif.Page titre={tr('ecran.catalog')} className="vrm-vieux" attrs={{'data-vieux-ecran':'catalog'}}
+      recherche={<Natif.ChampRecherche valeur={search} onChange={(t)=>{setSearch(t);setPage(null);}} placeholder={tr('stock.rechercherNumero')} micro={false} attrs={{inputMode:'numeric','data-catalogue-recherche':''}}/>}>
+      <Natif.Segmente libelle={tr('vieux.cat.filtrer')} valeur={filter} onChange={(f)=>{setFilter(f);setPage(null);}}
+        options={[{cle:'all',libelle:tr('compta.tous'),n:parStatut.all},{cle:'stock',libelle:tr('nav.garage'),n:parStatut.stock},{cle:'vendu',libelle:tr('compta.vendus'),n:parStatut.vendu}]}/>
+      <Natif.Groupe titre={tr('vieux.cat.ajouter')} className="vrm-vieux-form" attrs={{'data-catalogue-ajout':''}}>
+        <div className="vrm-vieux-ajout">
+          <div className="vrm-vieux-ajout-num">
+            <Natif.Champ libelle={tr('vieux.numero')} valeur={newRow.id} onChange={(v)=>setNewRow(n=>({...n,id:v}))} inputMode="numeric" attrs={{onKeyDown:(e)=>{if(e.key==='Enter')addRow();},'data-catalogue-num':''}}/>
+            <Natif.Bouton variante="teinte" onClick={fillNextId} attrs={{title:tr('compta.numeroSuivantDernier'),'aria-label':tr('compta.numeroSuivantDernier'),'data-catalogue-suivant':''}}>+1</Natif.Bouton>
+          </div>
+          <Natif.Champ libelle={tr('vieux.prixAchat')} valeur={newRow.buyPrice} onChange={(v)=>setNewRow(n=>({...n,buyPrice:v.replace(/[^0-9.,]/g,'')}))} inputMode="decimal" suffixe="€"
+            attrs={{ref:priceInputRef,onKeyDown:(e)=>{if(e.key==='Enter')addRow();},'data-catalogue-prix':''}}/>
+          <Natif.Bouton variante="teinte" large onClick={addRow} indisponible={manqueAjout} raison={manqueAjout?tr('compta.ajouterManque'):''} attrs={{'data-catalogue-ajouter':''}}>{tr('stock.ajouter')}</Natif.Bouton>
         </div>
-        {['all','stock','vendu'].map(f=>(
-          <Btn key={f} small onClick={()=>setFilter(f)} aria-pressed={filter===f} color={C.border} style={{color:filter===f?C.text:C.muted,fontWeight:filter===f?700:500,boxShadow:filter===f?`inset 0 0 0 2px ${C.accent}`:'none'}}>
-            {f==='all'?tr('compta.tous'):f==='stock'?tr('nav.garage'):tr('compta.vendus')}
-          </Btn>
-        ))}
-      </div>
-      {oldStockCount>0&&(
-        <div style={{background:C.card2||C.surface,border:`1px solid ${C.border}`,borderRadius:12,padding:'8px 14px',fontSize:12,color:C.muted,fontWeight:400}}>{trj('compta.articlesStockDepuis', { n: oldStockCount })}</div>
+      </Natif.Groupe>
+      {catalog.length===0&&!search ? <Natif.Vide phrase={tr('compta.aucunArticle')}/> : (
+        <Natif.Groupe titre={tr('vieux.cat.n',{n:fullList.length})} pied={oldStockCount>0?trj('compta.articlesStockDepuis',{n:oldStockCount}):''} niveau={0}
+          action={fullList.length?<Natif.Bouton variante="texte" onClick={exporter} attrs={{'data-catalogue-exporter':''}}>{tr('compta.exporterExcel')}</Natif.Bouton>:null}
+          attrs={{'data-catalogue-liste':String(list.length)}}>
+          {list.length===0?<Natif.Rangee titre={tr('stock.aucunResultat')}/>:list.map(p=>{ const j=p.status==='stock'?joursDepuis(p.addedAt):null; return (
+            <Natif.Rangee key={p.id} titre={tr('vieux.cat.numero',{n:p.id})}
+              sousTitre={[p.status==='stock'?tr('nav.garage'):tr('stats.vendu2'),p.addedAt?tr('vieux.cat.ajoute',{d:p.addedAt}):'',j!==null&&j>30?tr('vieux.cat.jours',{n:j}):''].filter(Boolean).join(' · ')}
+              valeur={Number.isFinite(+p.buyPrice)?montant(+p.buyPrice):'—'} fin="chevron" onClick={()=>ouvrirFiche(p)} attrs={{'data-catalogue-article':p.id}}/>
+          ); })}
+        </Natif.Groupe>
       )}
-      <Card style={{padding:0,overflow:'hidden'}}>
-        <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
-          <thead style={{background:C.surface}}><tr>
-            {['N°','Prix achat','Statut','Ajouté',''].map(h=>(
-              <th key={h} style={{textAlign:'left',padding:'10px 12px',color:C.muted,fontWeight:600,fontSize:11,textTransform:'none'}}>{h}</th>
-            ))}
-          </tr></thead>
-          <tbody>
-            {list.length===0&&<tr><td colSpan={5} style={{padding:20,textAlign:'center',color:C.muted}}>{tr('compta.aucunArticle')}</td></tr>}
-            {list.map(p=>(
-              <tr key={p.id} style={{borderTop:`1px solid ${C.border}`,background:(()=>{if(p.status==='vendu') return 'transparent';const parts=(p.addedAt||'').split('/');if(parts.length===3){const d=new Date(+parts[2],+parts[1]-1,+parts[0]);const days=Math.floor((new Date()-d)/86400000);}return 'transparent';})()}}>
-                <td style={{padding:'2px 12px',fontWeight:600,color:C.accentTexte,fontSize:15,minWidth:60}}>
-                  <Cell value={p.id} onChange={v=>update(p.id,'id',v)} mono/>
-                </td>
-                <td style={{padding:'2px 12px',minWidth:80}}>
-                  <Cell value={String(p.buyPrice)} onChange={v=>update(p.id,'buyPrice',v)} align="right"/>
-                </td>
-                <td style={{padding:'2px 12px'}}>
-                  <span onClick={()=>toggleStatus(p.id)} style={{cursor:'pointer'}}>
-                    <Badge color={p.status==='stock'?C.accent:C.muted}>{p.status==='stock'?tr('nav.garage'):tr('stats.vendu2')}</Badge>
-                  </span>
-                </td>
-                <td style={{padding:'2px 12px',color:C.muted,fontSize:11,minWidth:80}}>
-                  <Cell value={p.addedAt||'—'} onChange={v=>update(p.id,'addedAt',v)}/>
-                  {p.status==='stock'&&(()=>{const parts=(p.addedAt||'').split('/');if(parts.length!==3) return null;const d=new Date(+parts[2],+parts[1]-1,+parts[0]);const days=Math.floor((new Date()-d)/86400000);if(days>30) return <span style={{fontSize:11,color:C.muted,fontWeight:400,marginLeft:3}}>{days}j</span>;return null;})()}
-                </td>
-                <td style={{padding:'2px 12px'}}>
-                  <Btn small danger onClick={()=>remove(p.id)} aria-label={tr('bd.supprimerLigne')}>✕</Btn>
-                </td>
-              </tr>
-            ))}
-            {/* Ligne d'ajout en bas (dernière page uniquement) */}
-            {(showAll||currentPage===totalPages-1)&&<tr style={{borderTop:`2px solid ${C.accent}44`,background:'#00e5a008'}}>
-              <td style={{padding:'6px 8px'}}>
-                <div style={{display:'flex',gap:4,alignItems:'center'}}>
-                  <input value={newRow.id} onChange={e=>setNewRow(n=>({...n,id:e.target.value}))}
-                    placeholder="N°" onKeyDown={e=>{if(e.key==='Enter')addRow();}}
-                    style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:'4px 8px',fontSize:12,width:60,fontFamily:'monospace',outline:'none'}}
-                    onFocus={e=>e.target.style.borderColor=C.accent} onBlur={e=>e.target.style.borderColor=C.border}
-                  />
-                  <button type="button" onClick={fillNextId} title={tr('compta.numeroSuivantDernier')}
-                    style={{background:`${C.accent}22`,border:`1px solid ${C.accent}66`,borderRadius:6,color:C.accentTexte,padding:'4px 6px',fontSize:15,fontWeight:600,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>
-                    +1
-                  </button>
-                </div>
-              </td>
-              <td style={{padding:'6px 8px'}}>
-                {/* (23 nov., robot chaque-bouton) « 12,50 » devenait « 1250 » (champ numérique) : un texte décimal, la virgule lue comme un point. */}
-                <input ref={priceInputRef} value={newRow.buyPrice} onChange={e=>setNewRow(n=>({...n,buyPrice:e.target.value.replace(/[^0-9.,]/g,'')}))}
-                  type="text" inputMode="decimal" aria-label={tr('compta.prixAchat')} placeholder={tr('compta.prixAchat')} onKeyDown={e=>{if(e.key==='Enter')addRow();}}
-                  style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:'4px 8px',fontSize:12,width:100,outline:'none',fontFamily:'inherit'}}
-                  onFocus={e=>e.target.style.borderColor=C.accent} onBlur={e=>e.target.style.borderColor=C.border}
-                />
-              </td>
-              <td colSpan={2} style={{padding:'6px 8px',color:C.muted,fontSize:11}}>{tr('compta.entreeBoutonAjouter')}</td>
-              <td style={{padding:'6px 8px'}}>
-                {(()=>{ const manque=!String(newRow.id||'').trim()||!String(newRow.buyPrice||'').trim()||!Number.isFinite(Number(String(newRow.buyPrice||'').trim().replace(',','.')));
-                  return <Btn small onClick={addRow} color={C.accent} disabled={manque} title={manque?tr('compta.ajouterManque'):undefined}>{tr('journee.ajouter')}</Btn>; })()}
-              </td>
-            </tr>}
-          </tbody>
-        </table>
-      </Card>
-      {/* Pagination Catalogue */}
-      {!showAll&&<div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:8,fontSize:12,padding:'4px 0',flexWrap:'wrap'}}>
-        {/* (23 nov., robot chaque-bouton) Aux bornes, « Précédent » / « Suivant » sont désactivés et disent pourquoi (avant : actifs, sans effet). */}
-        <Btn small onClick={()=>setPage(p=>Math.max(0,(p===null?totalPages-1:p)-1))} color={C.border} disabled={currentPage<=0} title={currentPage<=0?tr('compta.premierePage'):undefined}>{tr('compta.precedent')}</Btn>
-        <span style={{color:C.muted,minWidth:120,textAlign:'center'}}>
-          {tr('compta.page')} <b style={{color:C.text}}>{currentPage+1}</b> / {totalPages} <span style={{color:C.muted,fontSize:11}}>{trj('compta.resultats', { fullListN: fullList.length })}</span>
-        </span>
-        <Btn small onClick={()=>setPage(p=>Math.min(totalPages-1,(p===null?totalPages-1:p)+1))} color={C.border} disabled={currentPage>=totalPages-1} title={currentPage>=totalPages-1?tr('compta.dernierePage'):undefined}>{tr('compta.suivant')}</Btn>
-        <Btn small onClick={()=>setShowAll(true)} color={C.border} style={{marginLeft:8}}>{tr('compta.voirTout')}</Btn>
+      {!showAll&&totalPages>1&&<div className="vrm-vieux-pages" data-catalogue-pages="">
+        <Natif.Bouton variante="texte" onClick={()=>setPage(p=>Math.max(0,(p===null?totalPages-1:p)-1))} indisponible={currentPage<=0}>{tr('vieux.precedent')}</Natif.Bouton>
+        <span className="vrm-vieux-page">{tr('vieux.page',{n:currentPage+1,total:totalPages})}</span>
+        <Natif.Bouton variante="texte" onClick={()=>setPage(p=>Math.min(totalPages-1,(p===null?totalPages-1:p)+1))} indisponible={currentPage>=totalPages-1}>{tr('vieux.suivant')}</Natif.Bouton>
+        <Natif.Bouton variante="texte" onClick={()=>setShowAll(true)}>{tr('compta.voirTout')}</Natif.Bouton>
       </div>}
-      {showAll&&<div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:8,fontSize:12,padding:'4px 0'}}>
-        <span style={{color:C.muted}}>{trj('compta.affichageCompletArticles', { fullListN: fullList.length })}</span>
-        <Btn small onClick={()=>setShowAll(false)} color={C.border}>{tr('compta.revenirPagination')}</Btn>
-      </div>}
-    </div>
+      {showAll&&totalPages>1&&<div className="vrm-vieux-pages"><Natif.Bouton variante="texte" onClick={()=>setShowAll(false)}>{tr('compta.revenirPagination')}</Natif.Bouton></div>}
+      <Natif.Feuille ouverte={!!fiche} onFermer={()=>setFiche(null)} titre={fiche?tr('vieux.cat.numero',{n:fiche.id}):''} attrs={{'data-catalogue-fiche':fiche?fiche.id:''}}
+        pied={<Natif.Bouton variante="plein" onClick={enregistrerFiche} indisponible={!ficheOk} attrs={{'data-catalogue-enregistrer':''}}>{tr('vieux.enregistrer')}</Natif.Bouton>}>
+        {fiche?<>
+          <div className="vrm-vieux-fiche">
+            <Natif.Champ libelle={tr('vieux.numero')} valeur={fiche.num} onChange={(v)=>setFiche(f=>({...f,num:v}))} inputMode="numeric"/>
+            <Natif.Champ libelle={tr('vieux.prixAchat')} valeur={fiche.prix} onChange={(v)=>setFiche(f=>({...f,prix:v.replace(/[^0-9.,]/g,'')}))} inputMode="decimal" suffixe="€"/>
+            <Natif.Champ libelle={tr('vieux.cat.date')} valeur={fiche.date} onChange={(v)=>setFiche(f=>({...f,date:v}))} placeholder="31/12/2025"/>
+          </div>
+          <Natif.Segmente libelle={tr('vieux.cat.statut')} valeur={fiche.status} onChange={(s)=>setFiche(f=>({...f,status:s}))}
+            options={[{cle:'stock',libelle:tr('nav.garage')},{cle:'vendu',libelle:tr('stats.vendu2')}]}/>
+          <div className="vrm-vieux-pages">
+            <Natif.Bouton variante="destructif" confirmation={tr('vieux.supprimerPourDeBon')} onClick={()=>{ const id=fiche.id; setFiche(null); remove(id); }} attrs={{'data-catalogue-supprimer':''}}>{tr('vieux.supprimer')}</Natif.Bouton>
+          </div>
+        </>:null}
+      </Natif.Feuille>
+    </Natif.Page>
   );
 }
 

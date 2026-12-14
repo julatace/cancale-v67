@@ -70,6 +70,7 @@ import { motsVendeur, vendReel } from '../profilVendeur.js';   // (11 déc.) les
 import { jourParis } from '../dateParis.js';   // (11 nov.) jour à l'heure de Paris
 import { planSynchroInventaire, relierProposition } from "../inventaireSynchro.js";   // (11 nov.) synchro par identité
 import { trj } from '../i18n/react.js';
+import * as Natif from '../natif/index.js';   // (14 déc., finition-vieux-ecrans) Stock Vinted aux composants natifs
 import { BandeChiffres, LigneAFaire, BoutonIcone } from '../ui/index.js';
 import { changementNumeroPresent } from '../numerosNouvelles.js';   // (11 déc.) le N° changé, une information passive dans la fiche
 
@@ -2493,136 +2494,72 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
     return arr.filter(n=>n.toLowerCase().includes(q));
   },[stockVinted,search]);
 
+  // (14 déc., finition-vieux-ecrans — audit visuel #4) L'écran d'avant le design (double titre, « Coller en masse » violet,
+  // « Ajouter » carré, ⓘ seul sur sa ligne, phrase d'explication permanente) refait aux composants natifs : un titre (la
+  // coque), « Ajouter » (champ + bouton) puis « Coller plusieurs N° » replié, les écarts avec le Stock en groupes, la
+  // recherche du natif, les N° en pastilles (toucher une pastille la retire, comme le × d'avant). Mêmes fonctions, même donnée (`vinted_stock_vinted`).
   return (
-    <div style={{padding:16}}>
-      <ScreenHead icon="tag" title={tr('stock.stockVinted', { stockVintedN: String(stockVinted.length) })}
-        desc="L'ancienne liste des numéros en ligne."
-        right={<button type="button" onClick={()=>setShowBulk(s=>!s)} style={{background:C.purple,color:'#fff',border:'none',borderRadius:12,padding:'7px 12px',fontWeight:400,fontSize:12,cursor:'pointer'}}>
-          {showBulk?tr('creerVinted.fermer'):tr('stock.collerMasse')}
-        </button>}/>
-
-      <p style={{fontSize:13,color:C.muted,margin:'0 0 14px',lineHeight:1.5}}>
-        L'<b>{tr('stock.ancienne')}</b> {tr('stock.listeTenueMain')}<b>{tr('reglages.groupe.annonces-reglages')}</b> {tr('stock.prisRelaisAjoute')}
-      </p>
-      <div style={{fontSize:13,color:C.muted,margin:'-8px 0 14px'}}><Pourquoi label={tr('stock.commentBouge')}>{tr('stock.quandFactureArrive')}</Pourquoi></div>
-
-      {/* Saisie à l'unité */}
-      <div style={{display:'flex',gap:8,marginBottom:12}}>
-        <input
-          value={input}
-          onChange={e=>setInput(e.target.value)}
-          ref={champNumRef}
-          onKeyDown={e=>{ if(e.key==='Enter') addOne(); }}
-          placeholder={tr('stock.annonceEx1908')}
-          inputMode="numeric"
-          style={{flex:1,minWidth:0,boxSizing:'border-box',padding:'10px 12px',border:`1px solid ${C.border||'#ccc'}`,borderRadius:12,fontSize:15}}
-        />
-        <button type="button" onClick={addOne} style={{flexShrink:0,background:C.accent,color:C.onAccent,border:'none',borderRadius:12,padding:'10px 16px',fontWeight:600,fontSize:15,cursor:'pointer'}}>
-          {tr('stock.ajouter')}
-        </button>
-      </div>
-
-      {/* Collage en masse (optionnel) */}
-      {showBulk&&(
-        <div style={{marginBottom:14,padding:12,background:C.card2||'rgba(0,0,0,0.04)',borderRadius:12}}>
-          <div style={{fontSize:12,color:C.muted,marginBottom:6}}>{tr('stock.collePlusieursNumeros')}</div>
-          <textarea
-            value={bulk}
-            onChange={e=>setBulk(e.target.value)}
-            rows={4}
-            placeholder="1908 1925 898 ..."
-            style={{width:'100%',padding:10,border:`1px solid ${C.border||'#ccc'}`,borderRadius:12,fontSize:13,boxSizing:'border-box',resize:'vertical'}}
-          />
-          <button type="button" onClick={addBulk} style={{marginTop:8,background:C.accent,color:C.onAccent,border:'none',borderRadius:12,padding:'9px 16px',fontWeight:400,fontSize:13,cursor:'pointer'}}>
-            {tr('stock.ajouterTout')}
-          </button>
+    <Natif.Page titre={tr('ecran.stockvinted')} className="vrm-vieux" attrs={{'data-vieux-ecran':'stockvinted'}}
+      recherche={stockVinted.length>0?<Natif.ChampRecherche valeur={search} onChange={setSearch} placeholder={tr('stock.rechercherNumero')} micro={false} attrs={{inputMode:'numeric','data-stockv-recherche':''}}/>:null}>
+      <Natif.Groupe titre={tr('vieux.sv.ajouter')} className="vrm-vieux-form" pied={tr('vieux.sv.ancienne')} attrs={{'data-stockv-ajout':''}}>
+        <div className="vrm-vieux-ajout">
+          <Natif.Champ libelle={tr('vieux.numero')} valeur={input} onChange={setInput} inputMode="numeric" placeholder="1908"
+            attrs={{ref:champNumRef,onKeyDown:(e)=>{ if(e.key==='Enter') addOne(); },'data-stockv-num':''}}/>
+          <Natif.Bouton variante="teinte" large onClick={addOne} attrs={{'data-stockv-ajouter':''}}>{tr('stock.ajouter')}</Natif.Bouton>
+          {showBulk ? <>
+            <label className="n-champ vrm-vieux-masse">
+              <span className="n-champ-libelle">{tr('vieux.sv.masse')}</span>
+              <textarea className="vrm-vieux-zone" value={bulk} onChange={e=>setBulk(e.target.value)} rows={4} placeholder="1908 1925 898" data-stockv-masse=""/>
+            </label>
+            <Natif.Bouton variante="teinte" large onClick={addBulk} attrs={{'data-stockv-masse-ajouter':''}}>{tr('stock.ajouterTout')}</Natif.Bouton>
+            <Natif.Bouton variante="texte" onClick={()=>{ setShowBulk(false); setBulk(''); }}>{tr('creerVinted.fermer')}</Natif.Bouton>
+          </> : <Natif.Bouton variante="texte" onClick={()=>setShowBulk(true)} attrs={{'data-stockv-coller':''}}>{tr('vieux.sv.collerPlusieurs')}</Natif.Bouton>}
         </div>
-      )}
+      </Natif.Groupe>
+      <Natif.Pourquoi libelle={tr('stock.commentBouge')} attrs={{'data-stockv-pourquoi':''}}>{tr('stock.quandFactureArrive')}</Natif.Pourquoi>
 
-      {/* Incohérences */}
-      {/* ⚠️ Rien a comparer tant que le garage est vide : on le DIT, une fois. */}
+      {/* Incohérences — ⚠️ rien à comparer tant que le Stock est vide : on le DIT, une fois. */}
       {garageVide && stockVinted.length>0 && (
-        <div style={{marginBottom:16,padding:'10px 12px',border:`1px solid ${C.border}`,borderRadius:12,background:C.card,fontSize:13,color:C.muted,lineHeight:1.5}}>
-          {tr('stock.rangeArticlesDans')} <b style={{color:C.text}}>{tr('nav.garage')}</b> {tr('stock.ecartsApparaitrontIci')} <Pourquoi>{trj('stock.aucunNumeroEncore', { stockVintedN: stockVinted.length })}</Pourquoi>
-        </div>
+        <Natif.Groupe attrs={{'data-stockv-stock-vide':''}}>
+          <Natif.Rangee titre={tr('vieux.sv.stockVide')} lignes={2} sousTitre={trj('stock.aucunNumeroEncore', { stockVintedN: stockVinted.length })} sousLignes={2}/>
+        </Natif.Groupe>
       )}
-      {!garageVide && (enLignePasGarage.length>0||garagePasEnLigne.length>0)&&(
-        <div style={{marginBottom:16}}>
-          <h3 style={{fontSize:15,fontWeight:600,margin:'0 0 8px',color:C.warn,display:'flex',alignItems:'center',gap:6}}><Icon name="alert" size={15}/>{tr('stock.incoherencesAvecStock')}</h3>
-
-          {enLignePasGarage.length>0&&(
-            <div style={{marginBottom:10,padding:10,background:'var(--n-ambre-fond)',borderRadius:12}}>
-              <div style={{fontSize:13,fontWeight:400,marginBottom:4}}>{trj('stock.ligneMaisAbsent', { enLignePasGarageN: enLignePasGarage.length })}</div>
-              <div className="vrm-aide" style={{fontSize:12,color:C.muted,marginBottom:6}}>{tr('stock.cesAnnoncesSont')}</div>
-              <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
-                {enLignePasGarage.slice(0,ecartsMax).map(n=>(
-                  <span key={n} style={{background:C.warn,color:C.onWarn||'#fff',borderRadius:6,padding:'3px 8px',fontSize:12,fontWeight:400}}>{n}</span>
-                ))}
-              </div>
-              {enLignePasGarage.length>ecartsMax && (
-                <button type="button" onClick={()=>setEcartsMax(m=>m+200)}
-                  style={{marginTop:8,border:`1px solid ${C.border}`,background:'transparent',color:C.text,borderRadius:12,padding:'5px 11px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{trj('stock.voirPlusAffiches', { ecartsMax: ecartsMax, enLignePasGarageN: enLignePasGarage.length })}</button>
-              )}
-            </div>
-          )}
-
-          {garagePasEnLigne.length>0&&(
-            <div style={{padding:10,background:'rgba(0,119,130,0.08)',borderRadius:12}}>
-              <div style={{fontSize:13,fontWeight:400,marginBottom:4}}>{trj('stock.stockMaisLigne', { garagePasEnLigneN: garagePasEnLigne.length })}</div>
-              <div className="vrm-aide" style={{fontSize:12,color:C.muted,marginBottom:6}}>{tr('stock.dansStockVinted')}</div>
-              <div style={{display:'flex',flexWrap:'wrap',gap:6}}>
-                {garagePasEnLigne.map(n=>(
-                  <span key={n} style={{background:C.accent,color:C.onAccent,borderRadius:6,padding:'3px 8px',fontSize:12,fontWeight:400}}>{n}</span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+      {!garageVide && (enLignePasGarage.length>0) && (
+        <Natif.Groupe titre={trj('stock.ligneMaisAbsent', { enLignePasGarageN: enLignePasGarage.length })} pied={tr('stock.cesAnnoncesSont')} attrs={{'data-stockv-ecart':'en-ligne'}}>
+          <div className="vrm-vieux-puces">
+            {enLignePasGarage.slice(0,ecartsMax).map(n=><span key={n} className="vrm-vieux-puce" data-ton="ambre">{n}</span>)}
+          </div>
+          {enLignePasGarage.length>ecartsMax && <Natif.Bouton variante="texte" onClick={()=>setEcartsMax(m=>m+200)}>{trj('stock.voirPlusAffiches', { ecartsMax: ecartsMax, enLignePasGarageN: enLignePasGarage.length })}</Natif.Bouton>}
+        </Natif.Groupe>
       )}
-
-      {/* Recherche */}
-      {stockVinted.length>0&&(
-        <input
-          value={search}
-          onChange={e=>setSearch(e.target.value)}
-          placeholder={tr('stock.rechercherNumero')}
-          style={{width:'100%',padding:'9px 12px',border:`1px solid ${C.border||'#ccc'}`,borderRadius:12,fontSize:13,boxSizing:'border-box',marginBottom:12}}
-        />
+      {!garageVide && garagePasEnLigne.length>0 && (
+        <Natif.Groupe titre={trj('stock.stockMaisLigne', { garagePasEnLigneN: garagePasEnLigne.length })} pied={tr('stock.dansStockVinted')} attrs={{'data-stockv-ecart':'stock'}}>
+          <div className="vrm-vieux-puces">
+            {garagePasEnLigne.map(n=><span key={n} className="vrm-vieux-puce">{n}</span>)}
+          </div>
+        </Natif.Groupe>
       )}
 
       {/* Liste des numéros en ligne */}
-      {liste.length===0?(
-        <div style={{textAlign:'center',color:C.muted,fontSize:13,padding:'30px 0'}}>
-          {stockVinted.length===0?tr('stock.aucunNumeroMoment'):tr('stock.aucunResultat')}
-        </div>
-      ):(
-        <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
-          {liste.slice(0,listeMax).map(n=>{
-            // ⚠️ Le contour ambre ne veut dire quelque chose que si le garage
-            // sert : sinon il est sur les 1815 pastilles a la fois, donc sur
-            // aucune. Une alerte qui vise tout ne vise rien.
-            const absentGarage=!garageVide && !garageNums.has(n);
-            return (
-              <span key={n} style={{
-                display:'inline-flex',alignItems:'center',gap:6,
-                background:absentGarage?'var(--n-ambre-fond)':(C.card2||'rgba(0,0,0,0.05)'),
-                border:absentGarage?`1px solid ${C.warn}`:'1px solid transparent',
-                borderRadius:12,padding:'5px 8px 5px 10px',fontSize:13,fontWeight:400
-              }}>
-                {n}
-                <button type="button" onClick={()=>removeOne(n)} title={tr('achats.retirer')} style={{background:'none',border:'none',color:C.danger,cursor:'pointer',fontSize:15,lineHeight:1,padding:0,fontWeight:700}}>×</button>
-              </span>
-            );
-          })}
-        </div>
+      {liste.length===0 ? <Natif.Vide phrase={stockVinted.length===0?tr('vieux.sv.aucun'):tr('stock.aucunResultat')}/> : (
+        <Natif.Groupe titre={tr('vieux.sv.n',{n:liste.length})} niveau={0} attrs={{'data-stockv-liste':String(Math.min(liste.length,listeMax))}}>
+          <div className="vrm-vieux-puces">
+            {liste.slice(0,listeMax).map(n=>{
+              // ⚠️ Le contour ambre ne veut dire quelque chose que si le Stock sert : sinon il est sur toutes les pastilles à la
+              // fois, donc sur aucune. Une alerte qui vise tout ne vise rien.
+              const absentGarage=!garageVide && !garageNums.has(n);
+              return (
+                <button key={n} type="button" className="vrm-vieux-puce vrm-vieux-puce-retirer" data-ton={absentGarage?'ambre':undefined} data-stockv-num-ligne={n}
+                  aria-label={tr('vieux.sv.retirer',{n})} title={tr('vieux.sv.retirer',{n})} onClick={()=>removeOne(n)}>
+                  {n}<span aria-hidden="true" className="vrm-vieux-puce-x">×</span>
+                </button>
+              );
+            })}
+          </div>
+          {liste.length>listeMax && <Natif.Bouton variante="texte" onClick={()=>setListeMax(m=>m+200)}>{trj('stock.voirPlusAffiches2', { listeMax: listeMax, listeN: liste.length })}</Natif.Bouton>}
+        </Natif.Groupe>
       )}
-      {liste.length>listeMax && (
-        <div style={{marginTop:10}}>
-          <button type="button" onClick={()=>setListeMax(m=>m+200)}
-            style={{border:`1px solid ${C.border}`,background:'transparent',color:C.text,borderRadius:12,padding:'6px 12px',fontSize:12,fontWeight:600,cursor:'pointer',fontFamily:'inherit'}}>{trj('stock.voirPlusAffiches2', { listeMax: listeMax, listeN: liste.length })}</button>
-        </div>
-      )}
-    </div>
+    </Natif.Page>
   );
 }
 // ⟦← App.jsx #10⟧

@@ -34,7 +34,7 @@ colors:
   sombre-fond: "#22262B"
   sombre-laterale: "#2E3339"
   sombre-carte: "#2E3339"
-  sombre-carte-2: "#383E45"
+  sombre-carte-2: "#202024"
   sombre-bord: "#474E56"
   sombre-bord-controle: "#8C958F"
   sombre-trait: "#3B4148"
@@ -112,7 +112,7 @@ Deux apparences. **Sans choix posé, VRM s'ouvre en SOMBRE** (`APPARENCE_PAR_DEF
 | fond de page | `--n-fond` | `#FFFFFF` | `#22262B` |
 | barre latérale | `--n-laterale` | `#F5F5F5` | `#2E3339` |
 | carte, groupe, bouton | `--n-carte` | `#F3F3F3` | `#2E3339` |
-| bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#383E45` |
+| bande de groupe, champ dans une feuille, rail d'un segmenté | `--n-carte-2` | `#E9E9E9` | `#202024` (14 déc. : plus l’ardoise bleutée #383E45, interdite) |
 | contour d'une carte (décoratif) | `--n-bord` | `#D6D6D6` | `#474E56` |
 | limite d'un contrôle (≥ 3:1) | `--n-bord-controle` | `#8A8A8A` | `#8C958F` |
 | filet entre deux rangées | `--n-trait` | `#E2E2E2` | `#3B4148` |
