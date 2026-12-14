@@ -383,3 +383,16 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
 /* (4 déc., audit-site-3) Un renvoi (« Voir » de la clôture, « dater dans… ») amène la carte EN HAUT de l'écran : son titre
    ne passe plus sous la barre du haut (iPhone : 50 px de barre). Banc cloture-portes. */
 .vrm-argent :is(.vrm-repli, [data-statut-carte], .vrm-compta-q) { scroll-margin-top: 72px; }
+/* (14 déc., chiffres-coherents — audit visuel #27, CLS Factures 0,28 téléphone / 0,61 ordinateur) RIEN NE SAUTE PENDANT LA LECTURE
+   DE FACTURES. Mesuré au banc : la partie « Factures » d'Argent (seuil de TVA, facturation électronique) se posait avant la liste,
+   puis descendait de 537 px quand la liste arrivait (5 briques d'attente de 232 px), remontait de 248 px, puis redescendait de 217 px
+   quand « Envoyer les factures aux acheteurs » arrivait au-dessus de l'état vide ; au téléphone, « Ma facture » et « Factures
+   reçues » remontaient de 150 px quand les deux rangées d'attente partaient. Tant qu'une pièce est en lecture (une brique
+   `.vrm-skeleton`, `[data-fp-lecture]` posé par « À envoyer », `[data-fac-v4-lecture]`), ce qui viendrait DESSOUS n'est pas posé :
+   il apparaît d'un bloc quand tout est lu (une apparition n'est pas un saut). Une seule brique d'attente reste visible. */
+:root:root body .v2-fac .v2-titre-ligne > .vrm-skeleton { display: none !important; }
+:root:root body .v2-fac:has(.vrm-skeleton, [data-fp-lecture]) > :not(header, .v2-fac-outils, .vrm-skeleton) { display: none !important; }
+:root:root body .v2-fac > .vrm-skeleton ~ .vrm-skeleton { display: none !important; }
+:root:root body .n-v4-col:has(> [data-fac-v4-lecture]) > :is([data-fac-v4-fiche], [data-fac-v4-autres]) { display: none !important; }
+:root:root body .vrm-attente-pret:has(> .v2-fac :is(.vrm-skeleton, [data-fp-lecture], [data-fac-v4-lecture])) > .vrm-finance-page,
+:root:root body .vrm-attente-pret:not(:has(> .v2-fac)) > .vrm-finance-page:has(> .vrm-argent-partie[data-argent-vue="factures"]:not([hidden])) { display: none !important; }

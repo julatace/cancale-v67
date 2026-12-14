@@ -1302,7 +1302,11 @@ export function FacturesAEnvoyer({ deps }) {
   const liste = React.useMemo(() => listeVentesPro(d, commandesParTx, deps), [d, commandesParTx, deps]);
   const adresses = useAdressesFacture(deps);
   const demandes = useDemandesFacture(deps);
-  if (d === undefined || cfg === undefined) return null;
+  // (14 déc., chiffres-coherents) En lecture : un témoin caché, pour que la page Factures ne pose rien dessous avant lui (argent-v2.css)
+  // — 3 s au plus : une lecture qui traîne ne cache jamais le reste de la page.
+  const [patience, setPatience] = React.useState(false);
+  React.useEffect(() => { const t = setTimeout(() => setPatience(true), 3000); return () => clearTimeout(t); }, []);
+  if (d === undefined || cfg === undefined) return patience ? null : <span hidden data-fp-lecture=""/>;
   if (d === null) return <p className="vrm-fp-muet">Tes ventes Pro n'ont pas pu être lues — réessaie dans un instant.</p>;
   // (11 déc., lot factures-pro-11dec) Le réglage par compte, à côté de chaque compte Pro, en tête de la page.
   const reglage = <ReglageEnvoiComptes cfg={cfg} d={d} adresses={adresses} manque={champsManquantsFacture(cfg)} ecrire={(uid, mode) => ecrireChampsFiche(deps, (frais) => ({ envoiComptes: avecModeCompte(frais, 'vinted', uid, mode) }))}/>;

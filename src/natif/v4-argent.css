@@ -293,7 +293,9 @@
 }
 @layer vrm-v3 {
 @media (max-width: 759px) {
-  :root:root body .n-arg-v4 > .n-v4a-barre { padding: 34px 22px 14px !important; margin: 0 !important; }
+  /* (14 déc., chiffres-coherents — audit visuel #20) 60 px mesurés entre le titre « Argent » et les pilules (Déclarer : 26) : le même
+     écart que Déclarer et Factures, sans les 34 px du haut. */
+  :root:root body .n-arg-v4 > .n-v4a-barre { padding: 0 22px 14px !important; margin: 0 !important; }
   :root:root body .n-arg-v4 > .n-v4a-barre > [data-arg-pilules="v4"] { padding: 0 !important; margin: 0 !important; }
   /* Une colonne, dans l'ordre : bénéfice, reçu, graphique, par site, ce qui sort, à venir, annulées. */
   :root:root body .n-v4a-haut { display: flex !important; flex-direction: column !important; }
