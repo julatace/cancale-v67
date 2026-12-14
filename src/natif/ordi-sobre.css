@@ -241,9 +241,15 @@
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-vt-segment-seul .n-segmente { flex: 0 1 auto !important; }
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-fsc > .n-fsc-defile { flex: 0 1 auto !important; }
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-outils { flex-wrap: nowrap !important; }
-  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-th-article { width: 40% !important; }
+  /* l'article : 40 % au plus, jamais une largeur imposée par son titre (`max-width: 0` : 180 px au moins, il s’abrège en « … » plutôt que de pousser le
+     tableau hors de l'écran — 1 280 px, volet d'une vente ouvert ; banc ventes-largeur) */
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table :is(.n-tt-th-article, .n-tt-td-article) { width: 40% !important; min-width: 180px !important; max-width: 0 !important; }
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-article { max-width: none !important; }
+}
+@container tt (min-width: 1100px) {
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table :is(.n-tt-th, .n-tt-td):not(.n-tt-th-case, .n-tt-td-case, .n-tt-th-menu, .n-tt-td-menu) { padding-inline: 16px !important; }
+}
+@media (min-width: 1024px) {
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-td { height: 64px !important; }
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-td-article .n-vignette { flex: 0 0 44px !important; width: 44px !important; height: 44px !important; }
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-th[data-tt-num="1"] .n-tt-tri { flex-direction: row-reverse !important; }
