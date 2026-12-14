@@ -52,7 +52,16 @@ jamais un trou ni un ancien N°) ; la file publie CE N° (clé `site:N°`), rien
 
 ## 3. Preuves
 
-Voir le récit de fin de lot plus bas (banc `scripts/bancs/publier-article.cjs`, audits).
+Banc `scripts/bancs/publier-article.cjs` (fixtures inventées, le vrai `background.js` dans une VM pour la file) :
+
+- E · En attente : un article pas posté porte « Publier » (un toucher ouvre l'atelier sur SA fiche) ; un article lancé porte « Suivre ».
+- A · extension connectée : fiche complète (titre, catégorie, matière, deux couleurs, colis) enregistrée → « Publier sur 1 site » → « Envoyé à l'extension » → l'extension prend la tâche → « En ligne » + lien « Voir » vers l'annonce.
+- B · extension éteinte : le compte reste choisissable (« Extension éteinte · plus tard »), carte « L'extension n'est pas allumée », bouton « Enregistrer pour plus tard » → tâche en attente dans `vrm_aussi_file` → l'extension se connecte → publiée seule → « En ligne ».
+- C · refus : la raison précise de l'extension est montrée telle quelle, avec « Remettre ».
+- D · annuler : une tâche en attente s'annule (écriture CAS), une tâche commencée répond « trop tard ».
+- Visuel : cibles ≥ 44 px, aucun débordement à 390, aucune teinte orange ou violette, aucune clé de traduction brute ; 390 sombre, 390 clair, 1512 sombre.
+
+Résultats : 168 verts, 0 rouge. `--prouve` : 8/8 mutations vues (plus-tard refusé, toucher muet, « enregistré » dit « envoyé », annuler sans écrire, lien « Voir » absent, fiche incomplète, entrée absente, refus rendu vague). Sur `origin/main` (avant le lot) : 21 verts, 18 rouges. Banc `atelier-publier` 144 verts, banc `en-attente` 140 verts ; audits traduction, quoi-de-neuf, file-aussi (bloc partagé inchangé, 7/7), boutons, icônes, atelier-publier (7/7), agir-si-connecte, identité, article-pas-paire : verts ; `npm run build` OK. Aucun changement dans `vinted-sync-extension/` (la file existante suffit).
 
 ## Geste de Julien
 
