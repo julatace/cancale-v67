@@ -169,8 +169,8 @@
    de la colonne. Banc : ordi-sobre C. */
 @layer vrm-v3 {
 @media (min-width: 1024px) {
-  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"]) { --os-col: 880px; }
-  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="messages"] { --os-col: 1180px; }
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"]) { --os-col: 880px; }
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="messages"], [data-ecran="ventes"], [data-ecran="annonces"]) { --os-col: 1180px; }   /* les tableaux (§15) et la conversation */
   html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"], [data-ecran="messages"]) > :not(.vrm-barre-haut):not(.vrm-fraicheur-hote):not(.vrm-ecrans-gardes),
   html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"], [data-ecran="messages"]) > .vrm-ecrans-gardes > .vrm-ecran-vivant > * {
     box-sizing: border-box !important; width: auto !important; max-width: var(--os-col) !important; margin-inline: auto !important; }
@@ -226,4 +226,38 @@
 @media (min-width: 1024px) {
   html:root:root:root:root body .vrm-main :is(.n-v4-plein, .n-v3-pilule.n-v3-grand) { max-width: 380px !important; }
 }
+}
+
+/* 15 · LES TABLEAUX DE VENTES ET D'ANNONCES (14 déc., 3e tour du coordinateur) — dans 1 180 px (§9) :
+   · chaque rangée de filtres sur UNE ligne : les sites, puis les états (« Retours et litiges » n'est plus coupé : la bande de 560 px
+     tombe), « Comptes · Tous » juste après les sites, sur leur ligne ;
+   · le tableau : l'article prend 40 %, les autres colonnes se partagent le reste (plus de « Achat N° Prix Statut » serrés à droite
+     d'un grand vide) ; une rangée de 64 px et 16 px de chaque côté, comme une rangée du téléphone ; vignette de 44 ;
+   · une colonne de nombres (alignée à droite) pose son ↕ AVANT son nom : le nom finit au bord des nombres.
+   Banc : ordi-sobre W (une ligne par groupe, rien de coupé), H (en-tête au droit de sa colonne, ± 4 px). */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-vt-segment { max-width: none !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-vt-segment-seul .n-segmente { flex: 0 1 auto !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-fsc > .n-fsc-defile { flex: 0 1 auto !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-outils { flex-wrap: nowrap !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-th-article { width: 40% !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-article { max-width: none !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table :is(.n-tt-th, .n-tt-td):not(.n-tt-th-case, .n-tt-td-case, .n-tt-th-menu, .n-tt-td-menu) { padding-inline: 16px !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-td { height: 64px !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-td-article .n-vignette { flex: 0 0 44px !important; width: 44px !important; height: 44px !important; }
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-th[data-tt-num="1"] .n-tt-tri { flex-direction: row-reverse !important; }
+}
+}
+
+/* 16 · ARGENT, LA LIGNE DES PILULES ET SON « ⋯ » SUR LE MÊME AXE (14 déc.) : la rangée portait 10 px de marge basse (et la bande -6 px)
+   ⇒ le « ⋯ » tombait 10 px sous le centre des pilules. Banc : ordi-sobre X (± 2 px). Et un bénéfice inconnu (« — ») ne garde plus la
+   hauteur d'un grand nombre de 64 px : sa tuile (et sa voisine, même hauteur) se resserre sur ce qu'elle dit. */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root:root body .vrm-main .n-v4a-barre > .n-v3-pilules { padding-bottom: 0 !important; align-self: center !important; }
+  html:root:root:root:root:root body .vrm-main .n-v4a-barre > .n-v3-pilules > .n-segmente { margin-block: 0 !important; padding-bottom: 0 !important; }
+}
+  html:root:root:root:root:root body [data-arg-heros] .n-v4-gros:has(> .n-v4-inconnu:only-child) { height: 40px !important; align-items: center !important; }
+  html:root:root:root:root:root body [data-arg-heros] .n-v4-gros > .n-v4-inconnu:only-child { line-height: 40px !important; }
 }

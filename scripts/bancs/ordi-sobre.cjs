@@ -11,6 +11,14 @@ require('./_porte-banc.cjs');
 //      diffère de celui de dessous), la pastille n'est pas blanche criarde la nuit (luminance < 0,35).
 //   L. LA LARGEUR DE LECTURE (Argent → Statistiques, 1512) : aucune rangée de liste plus large que 900 px.
 //   T. LE TEXTE : au plus UNE phrase visible de plus de 8 mots par bloc (carte) d'Argent → Statistiques.
+//   C. LA COLONNE (1512) : le contenu de chaque écran principal est au CENTRE de la zone (± 8 px), 880 px au plus (1 180 pour
+//      Messages, Ventes et Annonces) ; O. Argent écrit « Ouvre Ventes une fois » au plus une fois.
+//   W. LES FILTRES de Ventes et d'Annonces (1512) : chaque groupe de pilules tient sur UNE ligne, aucune pilule coupée (ni hors de
+//      sa bande, ni bande qui défile) ; « Comptes » sur la ligne des sites (centre ± 2 px), juste après eux (≤ 24 px).
+//   H. L'EN-TÊTE d'un tableau (Ventes, Annonces) : le nom de chaque colonne au droit de ses cellules (± 4 px : bord gauche pour une
+//      colonne à gauche, bord droit pour une colonne de nombres) ; rangées de 64 px.
+//   X. ARGENT : le « ⋯ » sur l'axe de la ligne des pilules (centre ± 2 px).
+//   I. L'ÎLE ne couvre jamais les lettres du grand titre (titre long : elle passe dessous) ; titre court : elle reste en haut.
 // Données INVENTÉES (base de volume + un relevé de ventes inventé). Sombre (le défaut) et clair.
 // Lancer : npx vite build && BANC_DESIGN_V2=defaut BANC_PORT=47xx node scripts/bancs/ordi-sobre.cjs   (SHOTS=<dossier> : captures)
 // ═══════════════════════════════════════════════════════════════════════════
@@ -130,12 +138,13 @@ const MESURE_TEXTE = () => {
   const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
   const ouvre = async (W, sombre, url) => { const o = await P.ouvrir(nav, { W, sombre, b, url, ls }); await P.pret(o.pg); await o.pg.waitForTimeout(3500); return o; };
   const vues = (process.env.THEMES || 'sombre,clair').split(',');
+  const part = (k) => !process.env.PARTIES || process.env.PARTIES.split(',').includes(k);   // PARTIES=P,F,C,W,X,S : une partie seulement
   try {
     for (const th of vues) {
       const sombre = th === 'sombre';
       console.log(`── ${th}`);
       // P. La parité des boutons
-      for (const [nom, url] of [['Aujourd’hui', '/?tab=journee'], ['Argent', '/?tab=compta'], ['Achats', '/?tab=achats']].filter(([n]) => !process.env.ECRANS_P || process.env.ECRANS_P.split(',').includes(n))) {
+      if (part('P')) for (const [nom, url] of [['Aujourd’hui', '/?tab=journee'], ['Argent', '/?tab=compta'], ['Achats', '/?tab=achats']].filter(([n]) => !process.env.ECRANS_P || process.env.ECRANS_P.split(',').includes(n))) {
         const mes = {};
         for (const W of [390, 1512]) { const o = await ouvre(W, sombre, url); mes[W] = await o.pg.evaluate(MESURE_BOUTONS); await o.ctx.close(); }
         const communs = Object.keys(mes[390]).filter((k) => mes[1512][k]);
@@ -151,7 +160,7 @@ const MESURE_TEXTE = () => {
         dit(communs.length > 0 && !ecarts.length, `P ${th} ${nom} : à 1512 chaque bouton a le dessin du téléphone (${communs.join(', ')})`, ecarts);
       }
       // F. Une feuille au téléphone : rien n'y colle à une hauteur faite pour la barre de la PAGE (Stock → ⋯ → Tout le stock)
-      {
+      if (part('F')) {
         const o = await ouvre(390, sombre, '/?tab=garage');
         await o.pg.mouse.click(349, 42);
         const r = await o.pg.waitForSelector('[data-v4st-vers-liste]', { timeout: 8000 }).catch(() => null);
@@ -170,7 +179,7 @@ const MESURE_TEXTE = () => {
       }
       // C. La colonne de lecture CENTRÉE dans la zone principale (± 8 px), au plus 1 180 px (880 pour les écrans de lecture)
       // O. Argent : « Ouvre Ventes une fois » écrit au plus UNE fois à l'écran (décision du coordinateur, 14 déc.)
-      for (const [nom, url, max] of [['Argent', '/?tab=compta', 882], ['Annonces', '/?tab=annonces', 882], ['Ventes', '/?tab=ventes', 882], ['Achats', '/?tab=achats', 882],
+      if (part('C')) for (const [nom, url, max] of [['Argent', '/?tab=compta', 882], ['Annonces', '/?tab=annonces', 1182], ['Ventes', '/?tab=ventes', 1182], ['Achats', '/?tab=achats', 882],
         ['Stock', '/?tab=garage', 882], ['Réglages', '/?tab=settings', 882], ['Mes comptes', '/?tab=vintedaccounts', 882], ['Messages', '/?tab=messages', 1182]]) {
         const o = await ouvre(1512, sombre, url);
         const c = await o.pg.evaluate(() => {
@@ -188,7 +197,97 @@ const MESURE_TEXTE = () => {
         if (nom === 'Argent') dit(c && c.ouvre <= 1, `O ${th} Argent : « Ouvre Ventes une fois » écrit au plus une fois`, c && c.ouvre);
         await o.ctx.close();
       }
+      // W, H : les filtres et l'en-tête des tableaux de Ventes et d'Annonces
+      if (part('W')) for (const [nom, url] of [['Ventes', '/?tab=ventes'], ['Annonces', '/?tab=annonces']]) {
+        const o = await ouvre(1512, sombre, url);
+        if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `ordi-sobre-${nom.toLowerCase()}-${th}.png`) });
+        const w = await o.pg.evaluate(() => {
+          const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && getComputedStyle(e).visibility !== 'hidden'; };
+          const m = document.querySelector('.vrm-main');
+          const groupes = [...m.querySelectorAll('.n-fsc-defile, .n-segmente, .n-tt-outils')].filter((g) => vis(g) && !g.closest('table, .n-feuille, [role=dialog]'));
+          const res = groupes.map((g) => {
+            const gr = g.getBoundingClientRect();
+            const kids = [...g.children].filter(vis).filter((c) => !c.matches('.n-segmente-curseur'));
+            const cy = (c) => { const r = c.getBoundingClientRect(); return (r.top + r.bottom) / 2; }; const tops = kids.length ? [0, ...kids.filter((c) => Math.abs(cy(c) - cy(kids[0])) > 12)] : [];
+            const coupees = kids.filter((c) => { const r = c.getBoundingClientRect(); return r.right > gr.right + 1 || r.left < gr.left - 1; }).map((c) => (c.innerText || '').trim().slice(0, 24));
+            return { g: String(g.className).slice(0, 40), lignes: tops.length, coupees, defile: g.scrollWidth > g.clientWidth + 1, n: kids.length };
+          });
+          const fsc = m.querySelector('.n-fsc'); let comptes = null;
+          if (fsc) {
+            const b = fsc.querySelector(':scope > .n-fsc-b'); const pil = [...fsc.querySelectorAll('.n-fsc-defile > *')].filter(vis);
+            if (b && pil.length) { const rb = b.getBoundingClientRect(), r0 = pil[0].getBoundingClientRect(), rz = pil[pil.length - 1].getBoundingClientRect();
+              comptes = { dy: Math.round(((rb.top + rb.bottom) / 2 - (r0.top + r0.bottom) / 2) * 10) / 10, ecart: Math.round(rb.left - rz.right) }; }
+          }
+          return { res, comptes };
+        });
+        const mauvais = w.res.filter((x) => x.lignes > 1 || x.coupees.length || x.defile);
+        dit(w.res.length >= 2 && !mauvais.length, `W ${th} ${nom} : chaque groupe de pilules sur UNE ligne, aucune coupée (${w.res.length} groupes)`, mauvais.length ? mauvais : w.res);
+        dit(!!w.comptes && Math.abs(w.comptes.dy) <= 2 && w.comptes.ecart <= 24, `W ${th} ${nom} : « Comptes » sur la ligne des sites, juste après eux`, w.comptes);
+        const h = await o.pg.evaluate(() => {
+          const t = document.querySelector('.vrm-main table.n-tt-table'); if (!t) return null;
+          const tr = [...t.querySelectorAll('tbody tr')].find((x) => x.querySelectorAll('td').length > 4); if (!tr) return null;
+          const ths = [...t.querySelector('thead tr').children];
+          const contenu = (td) => {
+            const rs = [];
+            const w = document.createTreeWalker(td, NodeFilter.SHOW_TEXT); let n;
+            while ((n = w.nextNode())) { if (!n.textContent.trim()) continue; const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width > 0) rs.push(r); }
+            for (const e of td.querySelectorAll('*')) { const cs = getComputedStyle(e), r = e.getBoundingClientRect(); if (r.width < 2 || cs.visibility === 'hidden') continue;
+              const fond = cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent'; const bord = ['Left', 'Right'].some((k) => parseFloat(cs['border' + k + 'Width']) > 0 && cs['border' + k + 'Style'] !== 'none');
+              if (fond || bord || e.matches('img, svg, input')) rs.push(r); }
+            if (!rs.length) return null;
+            return { l: Math.min(...rs.map((r) => r.left)), r: Math.max(...rs.map((r) => r.right)) };
+          };
+          const out = [];
+          ths.forEach((th, i) => {
+            const lab = th.querySelector('.n-tt-tri > span:first-child'); const td = tr.children[i];
+            if (!lab || !td || th.getBoundingClientRect().width < 2) return;
+            const c = contenu(td); if (!c) return;
+            const lr = lab.getBoundingClientRect(); const droite = getComputedStyle(th).textAlign === 'right';
+            out.push({ col: lab.textContent.trim(), droite, ecart: Math.round(droite ? lr.right - c.r : lr.left - c.l) });
+          });
+          return { cols: out, haut: Math.round(tr.getBoundingClientRect().height) };
+        });
+        const decales = h ? h.cols.filter((c) => Math.abs(c.ecart) > 4) : null;
+        dit(!!h && h.cols.length >= 4 && !decales.length, `H ${th} ${nom} : chaque nom de colonne au droit de ses cellules (± 4 px, ${h ? h.cols.length : 0} colonnes)`, decales && decales.length ? decales : h);
+        dit(!!h && Math.abs(h.haut - 64) <= 1, `H ${th} ${nom} : une rangée de 64 px, comme au téléphone`, h && h.haut);
+        // I. L'île et le grand titre : un titre LONG (posé par le banc), une île longue ⇒ jamais sur ses lettres.
+        if (nom === 'Annonces') {
+          const ile = async (titre) => {
+            await o.pg.evaluate((t) => { const h1 = document.querySelector('.vrm-main h1'); if (h1 && t) h1.firstChild ? (h1.firstChild.textContent = t) : (h1.textContent = t); }, titre);
+            await o.pg.evaluate((k) => window.dispatchEvent(new CustomEvent('vrm:evenement', { detail: { title: 'Nouveau message de vendeur_test', body: 'Bonjour, la paire est-elle toujours disponible en taille 42 ?', tag: 'banc-ile-' + k, galerie: true } })), titre ? 'long' : 'court');
+            await o.pg.waitForFunction(() => { const e = document.querySelector('.n-ile[data-n-pop][data-n-ile-phase="ouvert"]'); return e && e.getBoundingClientRect().width > 150; }, null, { timeout: 20000 }).catch(() => null);
+            await o.pg.waitForTimeout(900);
+            return o.pg.evaluate(() => {
+              const e = document.querySelector('.n-ile[data-n-pop]'); const h1 = document.querySelector('.vrm-main h1'); if (!e || !h1) return null;
+              const a = e.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(h1); const t = rg.getBoundingClientRect();
+              const couvre = a.left < t.right && a.right > t.left && a.top < t.bottom && a.bottom > t.top;
+              return { ile: [Math.round(a.left), Math.round(a.top), Math.round(a.width), Math.round(a.height)], titre: [Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)], couvre };
+            });
+          };
+          const court = await ile('');
+          dit(!!court && !court.couvre && court.ile[1] < 40, `I ${th} : titre court, l’île reste en haut sans toucher le titre`, court);
+          await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:evenements-vider'))); await o.pg.waitForTimeout(1200);
+          const long = await ile('Annonces de tous mes comptes en ligne');
+          if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, `ordi-sobre-ile-${th}.png`) });
+          dit(!!long && !long.couvre, `I ${th} : titre long, l’île ne couvre jamais ses lettres`, long);
+        }
+        await o.ctx.close();
+      }
+      // X. Argent : le « ⋯ » sur l'axe de la ligne des pilules
+      if (part('X')) {
+        const o = await ouvre(1512, sombre, '/?tab=compta');
+        const x = await o.pg.evaluate(() => {
+          const b = document.querySelector('.n-v4a-barre > .n-bouton-icone-seule, .n-v4a-barre .n-bouton-icone-seule'); const ch = [...document.querySelectorAll('.n-v4a-barre .n-segmente-choix')].filter((c) => c.getBoundingClientRect().width > 4);
+          if (!b || !ch.length) return null;
+          const rb = b.getBoundingClientRect(); const cy = ch.map((c) => { const r = c.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+          const ly = cy.reduce((a, v) => a + v, 0) / cy.length;
+          return { plus: Math.round((rb.top + rb.bottom) / 2 * 10) / 10, pilules: Math.round(ly * 10) / 10, ecart: Math.round(((rb.top + rb.bottom) / 2 - ly) * 10) / 10 };
+        });
+        dit(!!x && Math.abs(x.ecart) <= 2, `X ${th} Argent : le « ⋯ » sur l’axe des pilules (± 2 px)`, x);
+        await o.ctx.close();
+      }
       // S, L, T : Argent → Statistiques à 1512
+      if (!part('S')) continue;
       const o = await ouvre(1512, sombre, '/?tab=dashboard');
       await o.pg.evaluate(() => { const e = document.querySelector('[data-stats-carte="sv-rapporte"]'); if (e) e.scrollIntoView({ block: 'start' }); });
       await o.pg.waitForTimeout(900);
