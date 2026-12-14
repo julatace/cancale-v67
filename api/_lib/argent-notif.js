@@ -69,3 +69,49 @@ export function redigerSeuil(d, { langue: lg = 'fr' } = {}) {
   if (!x) return null;
   return { title: x.titre, body: x.court, ligne: x.ou };
 }
+
+// (7 déc., fix-mails-bilan-masse) LE BILAN DE LA SEMAINE (la notification du dimanche soir, rattrapage lundi → mercredi) :
+// les DONNÉES viennent de `calculerBilan` (api/_lib/bilan-semaine.js), les mots d'ici, dans la langue du compte.
+// Avant, le texte français de `texteBilan` (4 phrases) passait tel quel : coupé à 90 caractères, il perdait « À expédier »
+// — le seul geste — derrière « Vendu : au moins … — sans shop_x (lu samedi), … », et un compte allemand le lisait en
+// français. L'ORDRE est celui de l'importance : le geste d'abord (les colis à envoyer), puis vendu, reçu, qui dorment ;
+// on garde les morceaux ENTIERS qui tiennent, jamais un morceau coupé. Les comptes pas relus ne sont pas nommés ici
+// (l'écran « Ma semaine » les nomme) : « ventes pas toutes lues » le dit. Aucun site nommé (un vendeur sans Vinted).
+//   d = { lundi, dimanche (AAAA-MM-JJ), colis: { n, auMoins } | null, vendu: { n, eur, auMoins } | { pasLu: true } | null,
+//         recu: { eur, auMoins } | null, dorment: { n, auMoins } | null }
+const TS = {
+  fr: { titre: (a, b) => `Ta semaine du ${a} au ${b}`, colis: (n, am) => `${am ? 'au moins ' : ''}${n} colis à envoyer`, rienColis: 'rien à envoyer',
+    vendu: (n, e, am) => `vendu ${am ? 'au moins ' : ''}${e} (${n} vente${n > 1 ? 's' : ''})`, aucune: 'aucune vente', pasLu: 'ventes pas toutes lues' },
+  en: { titre: (a, b) => `Your week, ${a} – ${b}`, colis: (n, am) => `${am ? 'at least ' : ''}${n} parcel${n > 1 ? 's' : ''} to send`, rienColis: 'nothing to send',
+    vendu: (n, e, am) => `sold ${am ? 'at least ' : ''}${e} (${n} sale${n > 1 ? 's' : ''})`, aucune: 'no sale', pasLu: 'sales not all read' },
+  es: { titre: (a, b) => `Tu semana del ${a} al ${b}`, colis: (n, am) => `${am ? 'al menos ' : ''}${n} paquete${n > 1 ? 's' : ''} por enviar`, rienColis: 'nada que enviar',
+    vendu: (n, e, am) => `vendido ${am ? 'al menos ' : ''}${e} (${n} venta${n > 1 ? 's' : ''})`, aucune: 'ninguna venta', pasLu: 'ventas no leídas del todo' },
+  it: { titre: (a, b) => `La tua settimana ${a} – ${b}`, colis: (n, am) => `${am ? 'almeno ' : ''}${n} pacc${n > 1 ? 'hi' : 'o'} da spedire`, rienColis: 'niente da spedire',
+    vendu: (n, e, am) => `venduto ${am ? 'almeno ' : ''}${e} (${n} vendit${n > 1 ? 'e' : 'a'})`, aucune: 'nessuna vendita', pasLu: 'vendite non tutte lette' },
+  de: { titre: (a, b) => `Deine Woche ${a} – ${b}`, colis: (n, am) => `${am ? 'mindestens ' : ''}${n} Paket${n > 1 ? 'e' : ''} zu versenden`, rienColis: 'nichts zu versenden',
+    vendu: (n, e, am) => `verkauft ${am ? 'mindestens ' : ''}${e} (${n} Verk${n > 1 ? 'äufe' : 'auf'})`, aucune: 'kein Verkauf', pasLu: 'Verkäufe nicht alle gelesen' },
+};
+const jourCourtNotif = (ymd, l) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || ''))) return '';
+  try { return new Date(`${ymd}T12:00:00Z`).toLocaleDateString(LOC[l], { timeZone: 'Europe/Paris', day: 'numeric', month: 'short' }); } catch (_) { return ymd; }
+};
+export function redigerBilanSemaine(d, { langue: lg = 'fr', max = 90 } = {}) {
+  const l = langue(lg), t = T[l], s = TS[l];
+  if (!d || typeof d !== 'object') return null;
+  const a = jourCourtNotif(d.lundi, l), b = jourCourtNotif(d.dimanche, l);
+  if (!a || !b) return null;
+  const e = (x) => eurosNotif(x, l);
+  const n = (x) => (Number.isInteger(Number(x)) && Number(x) >= 0 ? Number(x) : null);
+  const c = d.colis && n(d.colis.n) != null ? d.colis : null;
+  const v = d.vendu;
+  const parts = [
+    c ? (c.n > 0 ? s.colis(c.n, !!c.auMoins) : (c.auMoins ? '' : s.rienColis)) : '',
+    v && v.pasLu ? s.pasLu : v && n(v.n) != null ? (v.n > 0 ? s.vendu(v.n, e(v.eur), !!v.auMoins) : s.aucune) : '',
+    // « Au moins 0 € » ne se dit jamais (§5) : un reçu partiel nul n'est pas écrit.
+    d.recu && Number.isFinite(Number(d.recu.eur)) && !(d.recu.auMoins && !(Number(d.recu.eur) > 0)) ? t.recu(e(d.recu.eur), !!d.recu.auMoins) : '',
+    d.dorment && n(d.dorment.n) > 0 ? t.dorment(d.dorment.n, !!d.dorment.auMoins) : '',
+  ];
+  const corps = assembler(parts, max);
+  if (!corps) return null;
+  return { title: s.titre(a, b), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: assembler(parts.slice(0, 2), max - 20) };
+}
