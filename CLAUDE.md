@@ -480,9 +480,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **14 déc. · Reprise après rechargement (reprise-apres-rechargement)** : rechargé ⇒ même écran ET feuille ouverte (Republier/Publier à la main à SON étape, fiche, Publier ailleurs ; `src/reprise/`, identités seules, 30 min) ; l'action en cours revient dans l'île, état RELU dans la file, rien rejoué · `docs/passation/2026-12-14-reprise-apres-rechargement.md` · geste : aucun.
 - **14 déc. · Orion lit toutes les annonces, ext. 5.648.0 (orion-annonces)** : pages du dressing assemblées jusqu'au total de Vinted (`<dressing-pages>`), relais attendu, rien de partiel rangé · `historique-vinted-extension.md` · geste : installer 5.648.0 sur Orion, faire défiler son dressing.
 - **14 déc. · Fausse alerte « adresse de Vinted » coupée (sonde-fausse-alerte)** : une adresse en 404 ne sonne que si une donnée manque · `historique-securite-base-serveur.md` · geste : aucun.
-- **14 déc. · Achats remboursés** : remboursé prouvé (`achatRembourse`) ⇒ Annulés, une seule place ; colis Irlande sans code : carte « n° + pièce d'identité » ; MR « en cours de retour » = retour prouvé. `docs/passation/2026-12-14-achats-rembourses.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
