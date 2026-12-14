@@ -148,7 +148,6 @@ export default {
   "l13.cp.compteRelie": "Account linked",
   "l13.cp.affichee": "Shown",
   "l13.cp.masquee": "Hidden",
-  "l13.cp.note": "You can add more in Settings → Display → My platforms. Connecting an account with the extension also shows it automatically. Hiding a platform deletes no data and changes no total.",
   "l13.cp.auMoinsUne": "Choose at least one platform to continue.",
   "l13.cp.pasEnregistre": "Your choice couldn't be saved. Your selection is kept; try again.",
   "l13.cp.enregistrement": "Saving…",

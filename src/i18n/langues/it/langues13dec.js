@@ -148,7 +148,6 @@ export default {
   "l13.cp.compteRelie": "Account collegato",
   "l13.cp.affichee": "Visibile",
   "l13.cp.masquee": "Nascosta",
-  "l13.cp.note": "Potrai aggiungerne in Impostazioni → Visualizzazione → Le mie piattaforme. Collegare un account con l’estensione la mostra anche automaticamente. Nascondere una piattaforma non elimina alcun dato e non cambia alcun totale.",
   "l13.cp.auMoinsUne": "Scegli almeno una piattaforma per continuare.",
   "l13.cp.pasEnregistre": "Non è stato possibile salvare la scelta. La selezione è conservata; riprova.",
   "l13.cp.enregistrement": "Salvataggio…",

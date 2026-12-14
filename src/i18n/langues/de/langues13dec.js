@@ -148,7 +148,6 @@ export default {
   "l13.cp.compteRelie": "Konto verbunden",
   "l13.cp.affichee": "Angezeigt",
   "l13.cp.masquee": "Ausgeblendet",
-  "l13.cp.note": "Weitere fügst du unter Einstellungen → Anzeige → Meine Plattformen hinzu. Ein mit der Erweiterung verbundenes Konto wird auch automatisch angezeigt. Ausblenden löscht keine Daten und ändert keine Summe.",
   "l13.cp.auMoinsUne": "Wähle mindestens eine Plattform, um fortzufahren.",
   "l13.cp.pasEnregistre": "Die Auswahl konnte nicht gespeichert werden. Deine Auswahl bleibt erhalten; versuche es erneut.",
   "l13.cp.enregistrement": "Speichern…",

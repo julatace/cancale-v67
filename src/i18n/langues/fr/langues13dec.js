@@ -148,7 +148,6 @@ export default {
   "l13.cp.compteRelie": "Compte relié",
   "l13.cp.affichee": "Affichée",
   "l13.cp.masquee": "Masquée",
-  "l13.cp.note": "Tu pourras en ajouter dans Paramètres → Affichage → Mes plateformes. Connecter un compte avec l’extension l’affiche aussi automatiquement. Masquer une plateforme ne supprime aucune donnée et ne change aucun total.",
   "l13.cp.auMoinsUne": "Choisis au moins une plateforme pour continuer.",
   "l13.cp.pasEnregistre": "Le choix n’a pas pu être enregistré. Tes sélections sont conservées ; réessaie.",
   "l13.cp.enregistrement": "Enregistrement…",

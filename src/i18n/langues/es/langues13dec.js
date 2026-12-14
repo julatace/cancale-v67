@@ -148,7 +148,6 @@ export default {
   "l13.cp.compteRelie": "Cuenta vinculada",
   "l13.cp.affichee": "Visible",
   "l13.cp.masquee": "Oculta",
-  "l13.cp.note": "Podrás añadir más en Ajustes → Visualización → Mis plataformas. Conectar una cuenta con la extensión también la muestra automáticamente. Ocultar una plataforma no borra ningún dato ni cambia ningún total.",
   "l13.cp.auMoinsUne": "Elige al menos una plataforma para continuar.",
   "l13.cp.pasEnregistre": "No se pudo guardar la elección. Tu selección se conserva; inténtalo de nuevo.",
   "l13.cp.enregistrement": "Guardando…",
