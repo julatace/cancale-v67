@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Soldi: ogni cifra dice il suo periodo', 'Prezzi mancanti datati, soglie micro e DAC7 separate, Fatture stabile.'],
     de: ['Geld: jede Zahl nennt ihren Zeitraum', 'Fehlende Preise datiert, Micro- und DAC7-Schwellen getrennt, Rechnungen ruhig.'],
   },
+  'orion-annonces-toutes': {
+    en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
+    es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],
+    it: ['iPhone: tutti i tuoi annunci letti', 'Scorri il tuo guardaroba su Orion: arriva tutto.'],
+    de: ['iPhone: alle deine Anzeigen gelesen', 'Scrolle deinen Kleiderschrank in Orion: alles kommt an.'],
+  },
   'finition-vieux-ecrans': {
     en: ['Clearer Catalogue and Vinted Stock', 'A clean list, one sheet per item, nothing cut off.'],
     es: ['Catálogo y Stock Vinted más claros', 'Una lista limpia, una ficha por artículo, nada cortado.'],
