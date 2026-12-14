@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ext-automatismes-fiables': {
+    en: ['More reliable extension automations', 'Favourites, offers, price drops, reposting: nothing stuck anymore.'],
+    es: ['Automatismos de la extensión más fiables', 'Favoritos, ofertas, rebajas, republicación: nada bloqueado.'],
+    it: ['Automatismi dell’estensione più affidabili', 'Preferiti, offerte, ribassi, ripubblicazione: niente più bloccato.'],
+    de: ['Zuverlässigere Automatiken der Erweiterung', 'Favoriten, Angebote, Preissenkungen, Neueinstellen: nichts hängt mehr.'],
+  },
   'republier-brouillon-attente': {
     en: ['Relist: the posting time is shown', 'Draft ready: the screen stays and shows the time.'],
     es: ['Republicar: se dice la hora de publicación', 'Borrador listo: la pantalla se queda y dice la hora.'],

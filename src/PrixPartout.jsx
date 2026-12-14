@@ -69,12 +69,15 @@ function phrase(e, s, compteDe) {
   if (e.etat === 'refuse') {
     if (e.code === 'prix-change') return { ton: 'geste', texte: e.prixRelu != null ? tr('prixPartout.etat.change', { site, prix: eur(e.prixRelu) }) : tr('prixPartout.etat.changeSans', { site }), lien: true };
     if (e.code === 'perimee' || e.code === 'expiree') return { ton: 'geste', texte: tr('prixPartout.etat.perimee') };
+    // (14 déc.) Une prise COUPÉE (navigateur fermé, extension relancée) tranchée par le prix relu : rien n'a changé.
+    if (e.code === 'coupee') return { ton: 'geste', texte: tr('prixPartout.etat.coupee') };
     if (e.code === 'base') return { ton: 'geste', texte: tr('prixPartout.etat.base') };
     if (e.code === 'pas-appris' || e.code === 'pas-rejouable') return { ton: 'geste', texte: tr('prixPartout.etat.recette', { site }), lien: true };
     // L'extension n'a pas (ou plus) le corps que Vinted a accepté pour cette annonce : une phrase, pas son mode d'emploi.
     if (e.code === 'modele-absent' || e.code === 'modele-ancien' || e.code === 'coffre-absent') return { ton: 'geste', texte: tr('prixPartout.etat.format', { site }), lien: true };
     return { ton: 'geste', texte: tr('prixPartout.etat.refuse'), raison: e.raison || null, lien: true };
   }
+  if (e.etat === 'incertain' && /^coupee/.test(String(e.code || ''))) return { ton: 'geste', texte: tr('prixPartout.etat.coupeeIncertain'), lien: true };
   if (e.etat === 'incertain') return { ton: 'geste', texte: tr('prixPartout.etat.incertain'), raison: e.raison || null, lien: true };
   return null;
 }
