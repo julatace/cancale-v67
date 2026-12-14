@@ -124,15 +124,25 @@ export function contenu(e, K) {
       return { ...vide, chiffre, sous: tr('clo.revCase', { cases: (e.cases || []).join(', ') }), source };
     }
     case 'seuils': {
-      const morceaux = [];
-      if (e.tva) morceaux.push(tr('clo.seuilTva', { etat: tr(ETAT_SEUIL[e.tva] || 'clo.rPasSu') }));
-      if (e.plafond) morceaux.push(tr('clo.seuilMicro', { etat: tr(ETAT_SEUIL[e.plafond] || 'clo.rPasSu') }));
-      for (const d of e.dac7 || []) morceaux.push(tr('clo.seuilDac7', { site: d.plateforme, etat: tr(d.etat === 'passu' ? 'clo.ePasLu' : VERDICT[d.verdict] || 'clo.rPasSu') }));
+      // (14 déc., chiffres-coherents — audit visuel #7 : « Sous les seuils » juste au-dessus de « DAC7 Vinted : seuil atteint ») DEUX
+      // notions, jamais mêlées : les seuils de la MICRO-ENTREPRISE (TVA, plafond de CA : ceux qui changent ton régime) et le seuil
+      // de DÉCLARATION DAC7 de chaque plateforme (30 ventes ou 2 000 € : la plateforme transmet tes ventes au fisc, rien ne change
+      // pour toi). « Sous les seuils » ne se dit que des seuils de la micro, et seulement s'ils sont calculés.
+      const micro = [];
+      if (e.tva) micro.push(tr('clo.seuilTva', { etat: tr(ETAT_SEUIL[e.tva] || 'clo.rPasSu') }));
+      if (e.plafond) micro.push(tr('clo.seuilMicro', { etat: tr(ETAT_SEUIL[e.plafond] || 'clo.rPasSu') }));
+      const dac = [];
+      for (const d of e.dac7 || []) dac.push(d.etat !== 'passu' && d.verdict === 'atteint' ? tr('clo.dac7Transmis', { site: d.plateforme })
+        : tr('clo.seuilDac7', { site: d.plateforme, etat: tr(d.etat === 'passu' ? 'clo.ePasLu' : VERDICT[d.verdict] || 'clo.rPasSu') }));
+      const morceaux = [...micro, ...dac];
       const pq = [...morceaux];
+      if (dac.length) pq.push(tr('clo.dac7Pourquoi'));
       if (e.seuils) pq.push(tr('clo.seuilsLus', { verifie: e.seuils.verifie, tva: eur(e.seuils.tvaBase), majore: eur(e.seuils.tvaMajore), micro: eur(e.seuils.plafondVente) }));
       if (e.etat === 'passu') return { ...vide, chiffre: '—', sous: raison(e.raison === 'partiel' ? 'seuils-partiel' : e.raison === 'seuils-annee' ? 'seuils-annee' : e.raison), pourquoi: pq };
-      const chiffre = e.etat === 'alerte' ? tr('clo.seuilsAlerte') : morceaux.length ? tr('clo.seuilsOk') : tr('clo.seuilsAucun');
-      return { ...vide, chiffre, sous: morceaux[0] || '', pourquoi: pq };
+      if (e.etat === 'alerte') return { ...vide, chiffre: tr('clo.seuilsAlerte'), sous: morceaux[0] || '', pourquoi: pq };
+      if (!morceaux.length) return { ...vide, chiffre: tr('clo.seuilsAucun'), sous: '', pourquoi: pq };
+      const chiffre = micro.length === 2 ? tr('clo.seuilsMicroOk') : micro.length ? micro[0] : tr('clo.seuilsMicroPasSu');
+      return { ...vide, chiffre, sous: dac[0] || (micro.length === 2 ? micro[0] : ''), pourquoi: pq };
     }
     case 'export': return { ...vide, sous: tr('clo.exportSous', { annee }), pourquoi: [tr('clo.exportPourquoi')] };
     default: return vide;

@@ -75,9 +75,11 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const G = V ? V.graphe : undefined;
   // (10 déc., revue) Le reçu tombe sur le MÊME nombre que le vendu (tout versé) : deux notions, un seul nombre écrit — la rangée le dit.
   const memeQueVendu = !!(R && R.valeur != null && G && G.total != null && Math.round(R.valeur * 100) === Math.round(G.total * 100));
-  const recuTexte = (x) => (memeQueVendu ? tr('v4g.memeQueVendu') : montant(x));
+  // (14 déc., chiffres-coherents — audit visuel #20) Un montant ne se remplace jamais par une phrase : « Reçu en décembre · comme le
+  // vendu » se lisait comme une valeur. Le reçu écrit SON montant (daté au versement) ; l'égalité reste lisible au banc.
+  const recuTexte = (x) => montant(x);
   const recuLigne = R ? [{ cle: 'recu', libelle: R.libelle, valeur: R.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : R.valeur == null ? null : recuTexte(R.valeur),
-    attrs: { 'data-arg-panneau': 'recu', 'data-arg-recu': R.valeur == null ? '' : String(Math.round(R.valeur * 100)), 'data-arg-partiel': R.partiel ? '1' : undefined,
+    attrs: { 'data-arg-panneau': 'recu', 'data-arg-recu': R.valeur == null ? '' : String(Math.round(R.valeur * 100)), 'data-arg-recu-egal-vendu': memeQueVendu ? '1' : undefined, 'data-arg-partiel': R.partiel ? '1' : undefined,
       'data-arg-vs': R.vs && R.vs.pct != null ? String(R.vs.pct) : '', 'data-arg-vs-raison': R.vs ? R.vs.raison || '' : 'absent' } }] : [];
   if (R && R.valeur != null && (R.couverture || (R.vs && R.vs.texte))) {
     const l = R.couverture || '';
