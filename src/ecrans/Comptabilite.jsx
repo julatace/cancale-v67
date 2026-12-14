@@ -24357,7 +24357,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (15 nov., finition) La ligne de Ma journée coupait « Le plus urgent : date estimée… » : elle porte SA
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
             // l'infobulle et le nom du bouton (`plein`). Même source, aucun mot inventé.
-            const courtL = presses.length===1 ? '1 colis' : `${presses.length} colis pressés`;
+            // (14 déc., audit #23) « 63 colis pressés · Date limite inconnue » se contredisait : sans date LUE, ils sont « à vérifier », pas pressés.
+            const courtL = presses.length===1 ? '1 colis' : verif && !luSansDepot && !fraisV ? `${presses.length} colis à vérifier` : `${presses.length} colis pressés`;
             const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('journee.limiteInconnueCourt') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
               title: titreL, sub: subL, court: courtL, detail: quandC ? quandC.charAt(0).toUpperCase() + quandC.slice(1) : '', plein: `${titreL} — ${subL}`,
@@ -32340,7 +32341,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     joignable derrière ⓘ — « vérifie la vraie limite sur Vinted » ne s'écrit plus sur chaque carte. */}
                 <span className="vrm-urgence-pourquoi" data-urgence-pourquoi=""><Pourquoi label={tr('listes.urgence.pourquoi')} titre={tr('listes.urgence.titre')}>{parts.join(' · ')} — {ouSontLesPresses(u)}</Pourquoi></span>
               </div>
-              <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>{parts.join(' · ')} — {ouSontLesPresses(u)}</div>
+              {/* (14 déc., « pas trop d'écriture ») La phrase longue n'est plus écrite sous le nombre : elle est derrière « Pourquoi ? » juste au-dessus. */}
             </div></VersAFaire>
           );
         })()}
