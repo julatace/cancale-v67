@@ -689,9 +689,16 @@ const aDesRetraits = () => {
 // même place). Une liste qui arrive APRÈS l'image (vente prouvée pendant la visite) ne s'insère pas au-dessus de l'écran montré :
 // la rangée flotte au-dessus de la barre d'onglets (`data-rpg-place="flottante"`) jusqu'à la prochaine ouverture.
 const H_RETRAITS = 72;
+// (13 déc., Julien : « le pop-up doit être en haut et noir ») Arrivée après l'image, la rangée n'est plus posée en bas sur l'écran :
+// elle descend EN HAUT comme un pop-up (la place de l'île), opaque, puis s'efface seule après 10 s — elle revient en tête, à sa
+// place réservée, à la prochaine ouverture. Rien ne recouvre l'écran en permanence.
+const DUREE_RETRAITS_POPUP = 10000;
 function CarteRetraits(props) {
   const [reservee] = React.useState(aDesRetraits);
-  if (!reservee && !aDesRetraits()) return null;
+  const [effacee, setEffacee] = React.useState(false);
+  const flottante = !reservee && aDesRetraits();
+  React.useEffect(() => { if (!flottante || effacee) return undefined; const t = setTimeout(() => setEffacee(true), DUREE_RETRAITS_POPUP); return () => clearTimeout(t); }, [flottante, effacee]);
+  if (!reservee && (!flottante || effacee)) return null;
   const attente = <section className="rpg-carte rpg-carte-rangee" aria-hidden="true" data-rpg-carte=""><div className="rpg-carte-l rpg-carte-attente" style={{ height: H_RETRAITS, borderRadius: 22, background: 'var(--n-carte)', flex: '0 0 100%' }}/></section>;
   return <div className="rpg-place" data-rpg-place={reservee ? 'reservee' : 'flottante'} style={reservee ? { height: H_RETRAITS, marginBottom: 12, overflow: 'hidden' } : undefined}>
     <Suspense fallback={attente}><CarteRetraitsParesseuse {...props} rangee/></Suspense>

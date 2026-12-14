@@ -178,6 +178,26 @@ async function parcours(nav, ICI, vue, { avecExt, video }) {
       await pg2.screenshot({ path: path.join(SORTIE, 'tel-reduit-feuille.png') });
       await ctx2.close().catch(() => {});
     }
+    // R7 (13 déc., Julien : « le pop-up doit être en haut et noir ») une vente prouvée PENDANT la visite (la liste arrive après la
+    // 1re image) : la rangée descend EN HAUT comme un pop-up, opaque, au-dessus du contenu, puis s'efface seule (10 s).
+    for (const vue of ['tel-sombre', 'tel']) {
+      const base = B.fabriquer(); semer(base, { avecExt: false });
+      const { pg, ctx } = await B.ouvrir(nav, vue, base);
+      await pg.addInitScript(() => { try { const S = Storage.prototype, poser = S.setItem; S.setItem = function (k, v) { if (k === 'vrm_retirer_partout' && !String(v).includes('"banc":true')) return; return poser.call(this, k, v); }; localStorage.removeItem('vrm_retirer_partout'); } catch (_) {} });
+      await B.demarrer(pg, ICI, 'journee');
+      await pg.waitForTimeout(1500);
+      await pg.evaluate((l) => { localStorage.setItem('vrm_retirer_partout', JSON.stringify(l)); try { window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_retirer_partout' } })); window.dispatchEvent(new Event('storage')); } catch (_) {} }, liste());
+      await pg.waitForSelector('.rpg-place[data-rpg-place="flottante"] [data-rpg-carte-num="17"]', { timeout: 15000 }).catch(() => {});
+      await pg.waitForTimeout(700);
+      const m = await pg.evaluate(() => { const p = document.querySelector('.rpg-place[data-rpg-place="flottante"]'); if (!p) return null; const b = p.getBoundingClientRect(); const s = getComputedStyle(p); const fond = s.backgroundColor; const a = /rgba?\(([^)]+)\)/.exec(fond); const alpha = a ? (a[1].split(',')[3] == null ? 1 : Number(a[1].split(',')[3])) : 0;
+        const x = b.left + b.width / 2, y = b.top + b.height / 2, dessus = document.elementFromPoint(x, y); return { top: Math.round(b.top), bas: Math.round(b.bottom), h: innerHeight, alpha, fond, dessus: !!(dessus && p.contains(dessus)) }; });
+      J.dit(vue, 'R7 arrivée pendant la visite : pop-up EN HAUT, opaque, au-dessus du contenu', !!m && m.top < 80 && m.alpha === 1 && m.dessus, JSON.stringify(m));
+      await pg.screenshot({ path: path.join(SORTIE, `${vue}-popup-haut.png`) });
+      await pg.waitForTimeout(10500);
+      const reste = await pg.evaluate(() => !!document.querySelector('.rpg-place[data-rpg-place="flottante"]'));
+      J.dit(vue, 'R7 le pop-up s\'efface seul (rien ne recouvre l\'écran en permanence)', !reste, String(reste));
+      await ctx.close().catch(() => {});
+    }
   } finally { await nav.close().catch(() => {}); srv.close(); }
   const ko = J.fin(SORTIE);
   console.log('captures : ' + SORTIE);
