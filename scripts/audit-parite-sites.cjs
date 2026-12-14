@@ -41,9 +41,11 @@ const MUTATIONS = {
   conflit: ['articles/modele.js', "else if (choix[c] !== 'fiche') questions.push(", "else if (false) questions.push("],
   perte: ['articles/modele.js', "if (!rempli(a)) { patch[c] = b; continue; }", "if (!rempli(a)) { continue; }"],
   identiteFait: ['articles/modele.js', "export const cleSite = (site, id) => `${NOM_SITE[site] || site}:${String(id)}`;", "export const cleSite = (site, id) => `${NOM_SITE[site] || site}:x`;"],
-  aRelier: ['articles/numerosSites.js', "if (a.propre || aVinted === false) {", "if (a.propre || aVinted !== null) {"],
+  // (14 déc., numeros-partout) « à relier » reçoit SON N° ; la mutation remet l'attente sans N° d'avant.
+  aRelier: ['articles/numerosSites.js', "    ids.push({ site: a.site, id: String(a.id), aRelier: !a.propre && aVinted !== false });", "    if (a.propre || aVinted === false) ids.push({ site: a.site, id: String(a.id) }); else attendent.push({ site: a.site, id: String(a.id), raison: 'a-relier' });"],
   moi: ['articles/numerosSites.js', "if (mode !== 'vrm') {", "if (false) {"],
-  pasEnLigne: ['articles/numerosSites.js', "if (a.etat !== 'enligne') {", "if (false) {"],
+  pasEnLigne: ['articles/numerosSites.js', "if (!ETATS_NUMEROTES.includes(a.etat)) {", "if (a.etat !== 'enligne') {"],
+  retiree: ['articles/numerosSites.js', "if (!ETATS_NUMEROTES.includes(a.etat)) {", "if (false) {"],
   dejaNumerotee: ['articles/numerosSites.js', "if (cle(a.numero || '') || String(a.vintedId || '').trim()) continue;", ""],
   servi: ['articles/numerosSites.js', "if (!cle(n) || servis.has(cle(n))) return", "if (!cle(n)) return"],
   pasSuNumero: ['articles/numerosSites.js', "if (!L.leboncoin || !L.ebay || !F || typeof prochainLibre", "if (typeof prochainLibre"],
@@ -220,6 +222,8 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
     dit(ref.ids.length === 0, 'une annonce qui porte DÉJÀ son N° chez son site (référence VRM, SKU VRM-34) n’en reçoit pas un second', ref);
     const vendue = N.annoncesSitesANumeroter({ annonces: lire(base(), { lbc: { 1: adLbc(1, { status: 'vendue' }) } }), aVinted: false, cle: cleNum });
     dit(vendue.ids.length === 1 && vendue.attendent.length === 0, 'vendue ⇒ un N° quand même (14 déc. : « même si l’article est déjà vendu »)');
+    const retiree = N.annoncesSitesANumeroter({ annonces: lire(base(), { lbc: { 1: adLbc(1, { status: 'deleted' }) } }), aVinted: false, cle: cleNum });
+    dit(retiree.ids.length === 0 && retiree.attendent.length === 0, 'retirée sans vente ⇒ aucun N° (elle n’occupe aucune place)', retiree);
 
     // P6 : l'annonce Leboncoin 2002 (N°58, ses faits) est reliée APRÈS à l'annonce Vinted 9001 (N°12, fiche vide).
     lu = lire(B, source);

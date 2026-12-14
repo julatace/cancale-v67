@@ -82,6 +82,7 @@ function passageAvec(L, x) {
       cibleAnnonceEA: EA.cibleAnnonce, CLE_FICHES_EA: EA.CLE_FICHES, CLE_REPONSES_EA: EA.CLE_REPONSES, eaMarques: x.eaMarques || null,
       originesRepriseEA: ER ? ER.originesReprise : () => ({}) } : {}),
     ...A,
+    ...(x.ctx || {}),   // (14 déc.) ce qu'un audit sert en plus (la règle vraie de la coupure, le filigrane…)
   };
   vm.createContext(ctx);
   const code = `(() => { with (this) { ${L.corps}
