@@ -17372,18 +17372,22 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       // (5.308) Jamais une acceptation sur une paire vendue ailleurs, ni sur une
       // garde absente, incomplète ou périmée : l'offre attend, rien n'est envoyé,
       // et c'est dit une fois par offre (journal + diag). Le refus reste permis.
-      if (quoi === 'accept') {
+      // (14 déc., audit des automatismes, critique) : la CONTRE-OFFRE aussi — l'acheteur peut l'accepter et payer, elle
+      //    engage la paire comme une acceptation (l'Agent VRM la bloquait déjà, 5.529). Clé « dit une fois » à part.
+      if (quoi === 'accept' || quoi === 'contre') {
         const raison = offreGardeDit(reg.garde, o.item, Date.now());
         if (raison) {
           const dits = (await chrome.storage.local.get('vrmOffresGardeDit')).vrmOffresGardeDit || {};
-          if (!dits[o.oid]) {
-            dits[o.oid] = Date.now();
+          const cleG = (quoi === 'contre' ? 'c:' : '') + o.oid;
+          if (!dits[cleG]) {
+            dits[cleG] = Date.now();
             for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
             await chrome.storage.local.set({ vrmOffresGardeDit: dits });
-            noterDiag('offre_auto_garde_' + raison);
+            noterDiag('offre_auto_' + (quoi === 'contre' ? 'contre_' : '') + 'garde_' + raison);
+            const geste = quoi === 'contre' ? 'contre-offre NON envoyée' : 'NON acceptée';
             logActivity(raison === 'vendue-ailleurs'
-              ? `⛔ Offre de ${o.prix.toFixed(2)} € NON acceptée : ${motsExt().ce} est vendu${motsExt().e} ailleurs (retire l'annonce Vinted)`
-              : `⏸ Offre de ${o.prix.toFixed(2)} € pas acceptée : ouvre VRM pour qu'il vérifie qu'elle n'est vendue nulle part ailleurs`);
+              ? `⛔ Offre de ${o.prix.toFixed(2)} € ${geste} : ${motsExt().ce} est vendu${motsExt().e} ailleurs (retire l'annonce Vinted)`
+              : `⏸ Offre de ${o.prix.toFixed(2)} € ${quoi === 'contre' ? 'contre-offre pas envoyée' : 'pas acceptée'} : ouvre VRM pour qu'il vérifie qu'elle n'est vendue nulle part ailleurs`);
           }
           continue;
         }
@@ -17401,17 +17405,17 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       //    fermée, supprimée — dernier dressing capté de ce compte, suppressions vues) : jamais
       //    une acceptation (elle vendrait une paire qui n'est plus là). Dit une fois par offre ;
       //    l'offre reste en attente (rien n'est noté « faite » : c'est à lui de décider).
-      if (quoi === 'accept') {
+      if (quoi === 'accept' || quoi === 'contre') {   // (14 déc.) la contre-offre aussi : elle peut vendre la paire
         const ind = await annonceIndisponibleLue(uid, o.item);
         if (ind) {
           const dits = (await chrome.storage.local.get('vrmOffresGardeDit')).vrmOffresGardeDit || {};
-          const cle = 'ind:' + o.oid;
+          const cle = 'ind:' + (quoi === 'contre' ? 'c:' : '') + o.oid;
           if (!dits[cle]) {
             dits[cle] = Date.now();
             for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
             await chrome.storage.local.set({ vrmOffresGardeDit: dits });
             noterDiag('offre_auto_annonce_' + ind);
-            logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € NON acceptée : l'annonce est ${ind === 'vendue' ? 'vendue' : ind === 'reservee' ? 'réservée' : ind === 'masquee' ? 'masquée' : ind === 'supprimee' ? 'supprimée' : 'fermée'} à la dernière lecture de ton dressing`);
+            logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € ${quoi === 'contre' ? 'contre-offre NON envoyée' : 'NON acceptée'} : l'annonce est ${ind === 'vendue' ? 'vendue' : ind === 'reservee' ? 'réservée' : ind === 'masquee' ? 'masquée' : ind === 'supprimee' ? 'supprimée' : 'fermée'} à la dernière lecture de ton dressing`);
           }
           continue;
         }
