@@ -13,6 +13,10 @@
 //   B  la règle Vinted exigeait un « format appris » que le chemin par défaut (requêtes de la page, 5.569) n'utilise plus :
 //      la plupart des annonces étaient sautées sans rien dire. ⇒ exigé seulement pour le formulaire, lu projeté ; le
 //      bilan du passage (dues, raisons) rangé par compte ;
+//   C  (eBay : scripts/audit-ebay-automatismes.cjs, C3) ;
+//   D  une baisse jamais partie (périmée, annulée, coupée) relançait le compteur de jours ; Leboncoin et Vestiaire
+//      déposaient sans onglet ouvert (la commande périmait 24 h plus tard). ⇒ seules les baisses qui ont pu changer le
+//      prix comptent, les autres bloquent 24 h ; pas d'onglet du site ⇒ rien n'est déposé ;
 //   (les autres constats s'ajoutent plus bas, une lettre chacun)
 //  Aucune donnée réelle : tout est inventé (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -200,10 +204,66 @@ async function controles({ bg }) {
     dit(deposees(f).length === 0 && r.raisons && r.raisons.sansFormat === 1 && b.raisons && b.raisons.sansFormat === 1 && deposees(g).length === 1,
       'B3 chemin par le FORMULAIRE (réserve) : sans format appris ⇒ rien, et c’est DIT (sansFormat au bilan) ; format appris ⇒ rangée', { r, b });
   });
+  // ══ D : UNE BAISSE JAMAIS PARTIE NE RELANCE PLUS LE COMPTEUR ; LEBONCOIN / VESTIAIRE NE DÉPOSENT PAS SANS ONGLET ══
+  const ID_D = 'cmd_prix_mdddd0001abcdefgh';
+  const baseD = (cmd) => ({ src, main: { vinted_baisse_regle: regle(), vinted_annonce_numeros: { [A1]: fiche('134', { min: '50' }) } }, items: [item(A1, 59)], modeles: [A1], cmds: cmd ? { [ID_D]: cmd } : {} });
+  const fin = (etat, demandeLe, o = {}) => cmdVinted(Object.assign({ etat, demandeLe, expire: demandeLe + J, finiLe: demandeLe + H, prisLe: undefined }, o));
+  const deposeesD = (f) => Object.values(f.table).filter((r) => r.data.etat === 'attente' && r.id !== ID_D);
+  await essaie('D1', async () => {
+    const f = monter(baseD(fin('expiree', Date.now() - 30 * H, { code: 'expiree' })));
+    const r = await tickR(f);
+    dit(deposeesD(f).length === 1, 'D1 une baisse PÉRIMÉE hier (jamais partie) ne relance pas les 14 j : l’annonce est due aujourd’hui ⇒ rangée', r);
+  });
+  await essaie('D2', async () => {
+    const f = monter(baseD(fin('annulee', Date.now() - 2 * H, { code: 'regle-changee' })));
+    const r = await tickR(f);
+    const g = monter(baseD(fin('refuse', Date.now() - 2 * H, { code: 'coupee' })));
+    await tickR(g);
+    dit(deposeesD(f).length === 0 && deposeesD(g).length === 0 && r.raisons && r.raisons.reessai === 1, 'D2 annulée ou coupée il y a 2 h ⇒ pas de nouvel essai avant 24 h (et c’est dit : `reessai`)', r);
+  });
+  await essaie('D3', async () => {
+    const f = monter(baseD(fin('fait', Date.now() - 3 * J)));
+    const r = await tickR(f);
+    const g = monter(baseD(fin('refuse', Date.now() - 3 * J, { code: 'prix-change' })));
+    const rg = await tickR(g);
+    const h = monter(baseD(fin('incertain', Date.now() - 3 * J, { code: 'ecart' })));
+    await tickR(h);
+    dit(deposeesD(f).length === 0 && deposeesD(g).length === 0 && deposeesD(h).length === 0 && r.raisons && r.raisons['trop-tot'] === 1 && rg.raisons && rg.raisons['trop-tot'] === 1,
+      'D3 faite, incertaine, ou refusée parce que le prix avait changé il y a 3 j ⇒ les 14 j courent depuis elle (trop tôt)', [r, rg]);
+  });
+  const LBC = '3123456700';
+  const monterLbc = (avecOnglet) => monter({ src, main: { vinted_baisse_regle: regle({ pct: 10, jours: 7 }, 'lbc:moi'), vrm_lbc_liens: { [LBC]: '12' }, vinted_annonce_numeros: { 4242: { numero: '12', accountId: UID, min: 60 } }, vinted_buyprice_by_num: {} },
+    lignes: { lbc_listings: { items: { [LBC]: { id: LBC, subject: 'Paire', price: [100], status: 'active', account: 'lbc-account:moi', publieeLe: iso(Date.now() - 20 * J) } } } },
+    store: { vrmLbcCompte: { v: 2, id: 'lbc-account:moi', name: 'Sophie' } },
+    onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }].concat(avecOnglet ? [{ id: 8, url: 'https://www.leboncoin.fr/compte/', status: 'complete' }] : []) });
+  await essaie('D4', async () => {
+    const f = monterLbc(false);
+    const r = await f.ctx.regleBaisseLbcTick('banc');
+    const g = monterLbc(true);
+    const rg = await g.ctx.regleBaisseLbcTick('banc');
+    const dg = (deposees(g)[0] || {}).data || {};
+    dit(deposees(f).length === 0 && r.saute === 'onglet' && deposees(g).length === 1 && dg.site === 'leboncoin' && dg.prix === 90,
+      'D4 Leboncoin : aucun onglet leboncoin.fr ouvert ⇒ rien n’est déposé (elle périmerait) ; onglet ouvert ⇒ déposée (100 → 90)', [r, rg]);
+  });
+  await essaie('D5', async () => {
+    const VC = '4410001';
+    const monterVc = (avecOnglet) => monter({ src, main: { vinted_baisse_regle: regle({ pct: 10, jours: 7 }, 'vc:77665544'), vrm_articles_sites: { ['Vestiaire:' + VC]: { min: '100' } } },
+      lignes: { vc_listings: { items: { [VC]: { compte: '77665544', statut: 'published', prix: { valeur: 249, devise: 'EUR', cle: 'product.price.cents' }, misEnLigne: iso(Date.now() - 20 * J) } }, liens: {} } },
+      store: { vrmVcRecettePrix: { recette: { methode: 'PATCH', hote: 'apiv2.vestiairecollective.com', rejouable: true, modele: '/products/{produit}', fixes: [[['price', 'cents'], '{prixCents}', 'number']], entetes: [] }, at: iso(Date.now()) } },
+      onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }].concat(avecOnglet ? [{ id: 9, url: 'https://www.vestiairecollective.com/', status: 'complete' }] : []) });
+    const f = monterVc(false); const r = await f.ctx.regleBaisseVcTick('banc');
+    const g = monterVc(true); await g.ctx.regleBaisseVcTick('banc');
+    dit(deposees(f).length === 0 && r.saute === 'onglet' && deposees(g).length === 1, 'D5 Vestiaire : la même porte (sans onglet ⇒ rien ; onglet ouvert ⇒ déposée)', r);
+  });
   return res;
 }
 
 const MUT = {
+  'toute commande relance le compteur': ["    const aPuChanger = c.etat === 'fait'", "    const aPuChanger = true || c.etat === 'fait'"],
+  'jamais d’attente de 24 h': ["  return { derniere, reessaiApres: essai ? essai + 864e5 : 0 };", "  return { derniere, reessaiApres: 0 };"],
+  'prix-change ne compte pas': ["(c.etat === 'refuse' && c.code === 'prix-change')", "false"],
+  'Leboncoin sans onglet': ["  if (!(await prixAttPeutPartir({ site: 'leboncoin' }))) return { saute: 'onglet' };\n", ''],
+  'Vestiaire sans onglet': ["  if (!(await prixAttPeutPartir({ site: 'vestiaire' }))) return { saute: 'onglet' };", ''],
   'format exigé partout': ["  if (chemin === 'interface') {\n    for (let i = 0; i < dues0.length; i += 40) {", "  if (true) {\n    for (let i = 0; i < dues0.length; i += 40) {"],
   'format jamais exigé': ["part.forEach((x, k) => { if (r0['c' + k]) dues.push(x);", "part.forEach((x, k) => { if (true) dues.push(x);"],
   'bilan pas rangé': ['b[uid] = { at: t, dues: dues.length, raisons }; await chrome.storage.local.set({ [REGLE_BILAN]: b });', 'void b;'],
@@ -242,7 +302,7 @@ const MUT = {
       const f = ecrire(av);
       const r = await controles({ bg: f }); try { fs.unlinkSync(f); } catch (_) {}
       const rouges = r.filter((x) => !x.ok).map((x) => x.m.split(' ')[0]);
-      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7', 'B1', 'B2', 'B3'];
+      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7', 'B1', 'B2', 'B3', 'D1', 'D2', 'D4', 'D5'];
       const manque = attendus.filter((k) => !rouges.includes(k));
       console.log(`${manque.length ? '❌' : '✅'} §6.1 sur le code de ${refAvant} : ${rouges.length} rouge(s) — ${rouges.join(' ')}${manque.length ? ' ; attendus aussi : ' + manque.join(' ') : ''}`);
       if (manque.length) ko++;

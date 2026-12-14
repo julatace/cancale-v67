@@ -37825,6 +37825,20 @@ function cmdPrixBloque(c, t) {
   const p = Number(c.prisLe) || Number(c.demandeLe) || 0;
   return !(p > 0 && t - p > PRIX_ATT_PRIS_BLOQUE_MS);
 }
+// (14 déc.) « Depuis quand » une règle compte-t-elle ses jours ? Seules les baisses qui ont PEUT-ÊTRE changé le prix
+// (faite, incertaine, refusée parce que le prix avait changé, prise jamais tranchée) relancent le compteur ; une baisse
+// JAMAIS partie (périmée, annulée, remplacée, refusée, coupée avant de partir) ne le relance pas — elle ne bloque qu'un
+// nouvel essai pendant 24 h (avant : `max(demandeLe)` de toutes, l'annonce attendait `jours` jours sans avoir bougé).
+function derniereBaissePrix(lies) {
+  let derniere = 0, essai = 0;
+  for (const c of lies || []) {
+    if (!c) continue;
+    const dem = Number(c.demandeLe) || 0;
+    const aPuChanger = c.etat === 'fait' || c.etat === 'incertain' || c.etat === 'pris' || c.etat === 'attente' || (c.etat === 'refuse' && c.code === 'prix-change');
+    if (aPuChanger) derniere = Math.max(derniere, dem); else essai = Math.max(essai, dem);
+  }
+  return { derniere, reessaiApres: essai ? essai + 864e5 : 0 };
+}
 // Le prix RANGÉ d'une annonce (centimes), lu APRÈS `apres` (ms) — aucune requête vers le site. null = pas relu depuis.
 async function prixRangeApres(c, apres) {
   try {
@@ -39599,7 +39613,9 @@ async function regleBaisseTickUn() {
     const prixC = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
     const lies = cmds.filter((c) => c && c.cle === cle);
     if (lies.some((c) => cmdPrixBloque(c, t))) continue;      // une baisse attend déjà : jamais deux
-    const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
+    const dl = derniereBaissePrix(lies);
+    if (dl.reessaiApres > t) { raisons.reessai = (raisons.reessai || 0) + 1; continue; }
+    const derniere = dl.derniere;
     const mise = miseEnLigneMs(it);
     const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m.vinted_buyprice_by_num), maintenant: t });
     if (due.non) { raisons[due.non] = (raisons[due.non] || 0) + 1; continue; }
@@ -39662,6 +39678,9 @@ async function regleBaisseLbcTickUn() {
   if (!regle) return { saute: 'eteinte' };
   if (await pauseLbcMsg()) return { saute: 'pause' };
   if (await secuRobotDit('leboncoin', compte)) return { saute: 'securite' };   // le geste lui-même passe `secuGeste` dans `baisserPrixLbc`
+  // (14 déc.) Comme la file des baisses (`prixAttPeutPartir`) : sans onglet leboncoin.fr ouvert, la commande déposée attendrait
+  //    puis périmerait — rien n'est déposé (avant : déposée, périmée 24 h plus tard).
+  if (!(await prixAttPeutPartir({ site: 'leboncoin' }))) return { saute: 'onglet' };
   if (!(await poserProchain(REGLE_PROCHAIN_LBC, compte, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
   const la = await sbGet('app_data?id=eq.lbc_listings&select=it:data->items');
   if (!Array.isArray(la)) return { lu: false };
@@ -39683,7 +39702,9 @@ async function regleBaisseLbcTickUn() {
     const prixC = centimesPoses(Array.isArray(it.price) ? it.price[0] : it.price);
     const cle = 'leboncoin:' + id, lies = cmds.filter((c) => c && c.cle === cle);
     if (lies.some((c) => cmdPrixBloque(c, t))) continue;
-    const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
+    const dl = derniereBaissePrix(lies);
+    if (dl.reessaiApres > t) { raisons.reessai = (raisons.reessai || 0) + 1; continue; }
+    const derniere = dl.derniere;
     const mise = Date.parse(String(it.publieeLe || '')) || 0;
     const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m0.vinted_buyprice_by_num), maintenant: t });
     if (due.non) { raisons[due.non] = (raisons[due.non] || 0) + 1; continue; }
@@ -39813,6 +39834,7 @@ async function regleBaisseVcTickUn() {
   for (const k of Object.keys(cs)) { const mm = /^vc:(\d{1,20})$/.exec(k); if (!mm) continue; const r = regleBaisseDe(m0[REGLE_BAISSE_CLE], k); if (r) regles[mm[1]] = r; }
   if (!Object.keys(regles).length) return { saute: 'eteinte' };                 // ÉTEINTE par défaut : rien
   if (await pauseVc()) return { saute: 'pause' };
+  if (!(await prixAttPeutPartir({ site: 'vestiaire' }))) return { saute: 'onglet' };   // (14 déc.) comme Leboncoin : sans onglet, rien n'est déposé
   let rec = null; try { rec = (await chrome.storage.local.get(VC_RECETTE_PRIX))[VC_RECETTE_PRIX] || null; } catch (_) { return { saute: 'stockage' }; }
   if (!(rec && rec.recette && rec.recette.rejouable === true)) return { saute: 'sansRecette' };   // la baisse ne saurait pas partir : rien n'est déposé
   const la = await sbGet('app_data?id=eq.vc_listings&select=it:data->items,liens:data->liens');
@@ -39844,7 +39866,9 @@ async function regleBaisseVcTickUn() {
       if (lies.some((c) => cmdPrixBloque(c, t))) continue;
       const dep = depuisAnnonceVc(it);
       if (!dep) { compte('sansDate'); continue; }
-      const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
+      const dl = derniereBaissePrix(lies);
+    if (dl.reessaiApres > t) { raisons.reessai = (raisons.reessai || 0) + 1; continue; }
+    const derniere = dl.derniere;
       const pl = plancherAnnonceVc(id, it, m0, liensListe, parNum);
       if (pl && pl.doublon) { compte('numeroDouble'); continue; }
       const due = baisseDue({ prixC, depuis: Math.max(dep.t, derniere), regle, plancher: pl, maintenant: t });

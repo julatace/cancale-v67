@@ -37,3 +37,13 @@ La version de l'extension n'est PAS montée (l'intégration le fera une seule fo
   vente de l'ancienne annonce (jamais deux remises en vente) ; à trancher avec Julien. Raisons traduites (5 langues, `eauto.raison.*`).
 - **Preuve** : `scripts/audit-ebay-automatismes.cjs` C3 (3 contrôles) — rouges sur origin/main (3 ❌), verts après (67 ✅),
   mutations `--mutation=encours`, `encoursrelu`, `encoursmuet` rouges.
+
+## D. Une baisse jamais partie relançait le compteur ; Leboncoin et Vestiaire déposaient sans onglet (moyenne)
+- **Avant** : `derniere = max(demandeLe)` de TOUTES les commandes liées (périmée, annulée, refusée comprises) dans les
+  3 règles ; `regleBaisseLbcTickUn` / `regleBaisseVcTickUn` déposaient sans onglet du site ouvert, la commande attendait
+  (`prixAttPeutPartir`) puis périmait 24 h plus tard — et repoussait la baisse suivante de `jours` jours.
+- **Après** : `derniereBaissePrix` — seules fait, incertaine, prise, en attente et refusée `prix-change` comptent ; les
+  autres bloquent un nouvel essai 24 h (`raisons.reessai`, dit). Leboncoin et Vestiaire : `prixAttPeutPartir({ site })`
+  avant de déposer, sinon `{ saute: 'onglet' }`. Audits adaptés (ils ouvrent maintenant l'onglet du site, la RÈGLE a
+  changé, pas son orthographe) : `audit-lbc-vc-interesses` (monterRegle), `audit-panneau-carte` (I), `audit-registres-ext` (B-lbc, B-vc).
+- **Preuve** : D1–D5 ; rouges sur origin/main : D1 D2 D4 D5 ; 5 mutations.
