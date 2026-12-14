@@ -33,10 +33,10 @@ function Historique({ liste, vig, cle, onVoir, onComment }) {
       <div className="atv-groupe-tete" style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '4px 4px 6px' }}>
         <Robot attitude="bien" taille={22}/>
         <h3 id="rc-histo-t" className="atv-sous" style={{ margin: 0, fontWeight: 600, flex: 1 }}>{tr('rec.histoTitre')}</h3>
-        <button type="button" className="sb-lien" style={{ minHeight: 44 }} onClick={() => setPourquoi((v) => !v)} aria-expanded={pourquoi ? 'true' : 'false'} data-rc-pourquoi="">{tr('natif.pourquoi')}</button>
+        <button type="button" className="atv-lien" onClick={() => setPourquoi((v) => !v)} aria-expanded={pourquoi ? 'true' : 'false'} data-rc-pourquoi="">{tr('rec.pourquoi')}</button>
       </div>
       {pourquoi ? <p className="atv-sous" style={{ margin: '0 4px 8px' }} data-rc-pourquoi-texte="">{tr('rec.histoPourquoi')}{' '}
-        <button type="button" className="sb-lien" onClick={onComment} data-rc-revoir="">{tr('rec.comment')}</button></p> : null}
+        <button type="button" className="atv-lien rc-revoir" onClick={onComment} data-rc-revoir="">{tr('rec.comment')}</button></p> : null}
       <div className="atv-carte rc-histo">
         {liste.slice(0, 6).map((e) => {
           const t = textesEvenement(e); const u = e.photo || vig[cle(e.numero)] || '';

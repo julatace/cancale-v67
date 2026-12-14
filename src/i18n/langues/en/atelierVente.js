@@ -287,6 +287,7 @@ export default {
   "rec.histoTitre": "Recognised by VRM",
   "rec.histoPourquoi": "VRM puts an invisible mark on studio photos. When the extension reads a listing, on any account, it finds that mark: the listing gets its folder's number, even relisted elsewhere. An unreadable mark guesses nothing: the listing gets a new number.",
   "rec.comment": "How does it work?",
+  "rec.pourquoi": "Why?",
   "rec.enLigne": "live",
   "rec.remplacee": "replaced",
   "rec.parcours": "On Vinted",

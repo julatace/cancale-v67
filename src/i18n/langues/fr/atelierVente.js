@@ -287,6 +287,7 @@ export default {
   "rec.histoTitre": "Reconnu par VRM",
   "rec.histoPourquoi": "VRM pose une marque invisible sur les photos du studio. Quand l'extension lit une annonce, sur n'importe quel compte, elle retrouve cette marque : l'annonce reçoit le N° de son dossier, même republiée ailleurs. Une marque illisible ne devine rien : l'annonce reçoit un N° neuf.",
   "rec.comment": "Comment ça marche ?",
+  "rec.pourquoi": "Pourquoi ?",
   "rec.enLigne": "en ligne",
   "rec.remplacee": "remplacée",
   "rec.parcours": "Sur Vinted",

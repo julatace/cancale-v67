@@ -287,6 +287,7 @@ export default {
   "rec.histoTitre": "Von VRM erkannt",
   "rec.histoPourquoi": "VRM setzt eine unsichtbare Markierung auf die Studiofotos. Liest die Erweiterung eine Anzeige, auf jedem Konto, findet sie diese Markierung: Die Anzeige erhält die Nummer ihres Ordners, auch wenn sie anderswo neu eingestellt wird. Eine unlesbare Markierung rät nichts: Die Anzeige erhält eine neue Nummer.",
   "rec.comment": "Wie funktioniert das?",
+  "rec.pourquoi": "Warum?",
   "rec.enLigne": "online",
   "rec.remplacee": "ersetzt",
   "rec.parcours": "Auf Vinted",

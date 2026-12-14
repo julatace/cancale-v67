@@ -287,6 +287,7 @@ export default {
   "rec.histoTitre": "Reconocido por VRM",
   "rec.histoPourquoi": "VRM pone una marca invisible en las fotos del estudio. Cuando la extensión lee un anuncio, en cualquier cuenta, encuentra esa marca: el anuncio recibe el número de su carpeta, aunque se republique en otro sitio. Una marca ilegible no adivina nada: el anuncio recibe un número nuevo.",
   "rec.comment": "¿Cómo funciona?",
+  "rec.pourquoi": "¿Por qué?",
   "rec.enLigne": "en línea",
   "rec.remplacee": "sustituido",
   "rec.parcours": "En Vinted",

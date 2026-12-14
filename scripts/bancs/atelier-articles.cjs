@@ -59,7 +59,10 @@ const SEMER = () => {
     f232: { id: 'f232', numero: '232', origine: 'en-attente', titre: t, prix: 89, creeAt: '2026-12-14T10:20:00Z', marquees: true },
     f233: { id: 'f233', numero: '233', origine: 'en-attente', titre: 'Carhartt veste Detroit', prix: 120, creeAt: '2026-12-13T09:00:00Z', lienVc: { productId: 'V9', at: '2026-12-13T10:00:00Z' } },
   };
-  s.vinted_annonce_numeros = { 7001: { numero: '231' }, 7002: { titre: t } };
+  // (14 déc., « Reconnu par VRM ») le 231 a d'abord été publié sur Lucie (7000), supprimé, puis republié sur Marc (7001) : reconnu par la marque.
+  s.vinted_annonce_numeros = { 7000: { numero: '231', accountId: '111', numberedAt: '2026-12-13T10:00:00Z' }, 7001: { numero: '231', accountId: '222', numberedAt: '2026-12-14T10:00:00Z', enAttente: { fiche: 'f231', par: 'marque' } }, 7002: { titre: t } };
+  s.vinted_account_labels = { 111: 'Lucie', 222: 'Marc' };
+  s.vrm_reconnu_historique = [{ id: 'annonce:7001:231', sorte: 'republiee', numero: '231', item: '7001', de: '111', vers: '222', deNom: 'Lucie', versNom: 'Marc', fiche: 'f231', photo: null, titre: t, at: '2026-12-14T10:00:00Z' }];
   s.vinted_sale_overrides = { tx9: { numero: '228' } };
   s.vinted_nums_physiques = { nums: ['231', '17'], at: '2026-12-14T09:00:00Z' };
   window.__sitesEA = { leboncoin: { ids: new Set(['L5']), titres: {} }, vestiaire: { ids: new Set(), titres: {} }, ebay: new Set(), ebayIds: new Set(), empreintes: {}, marques: {} };
@@ -88,6 +91,25 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   const p231 = r1.rangs.find((x) => x.n === '231'), p228 = r1.rangs.find((x) => x.n === '228');
   dit(r1.filtre === 'publies' && r1.rangs.map((x) => x.n).join() === '231,228' && p231 && p231.etat === 'en-ligne' && p231.sites === 'vinted,leboncoin' && p228 && p228.etat === 'vendu',
     `${nom} R1 « Publiés » : 231 en ligne (Vinted + Leboncoin), 228 vendu ; jamais le 232 au même titre`, r1);
+  const rc = await page.evaluate(() => ({ histo: (document.querySelector('[data-rc-histo]') || { getAttribute: () => null }).getAttribute('data-rc-histo'),
+    ligne: ((document.querySelector('[data-rc-ligne]') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+    parcours: (document.querySelector('[data-ata-article="231"] [data-rc-parcours]') || { getAttribute: () => null }).getAttribute('data-rc-parcours'),
+    txt: ((document.querySelector('[data-ata-article="231"] [data-rc-parcours]') || {}).textContent || '') }));
+  dit(rc.histo === '1' && /Republiée sur Marc/.test(rc.ligne) && /N° 231 gardé/.test(rc.ligne) && rc.parcours === 'en-ligne,remplacee' && /Marc · en ligne/.test(rc.txt) && /Lucie · remplacée/.test(rc.txt),
+    `${nom} R4 « Reconnu par VRM » : l’historique, et le 231 « Marc · en ligne », « Lucie · remplacée »`, rc);
+  // R5 (lu sur la capture du 14 déc. : une clé brute « natif.pourquoi », un titre encre sur encre) : tout texte du bloc est
+  // traduit (aucune clé « a.b »), et lisible (la couleur du texte n'est pas celle du fond de la carte).
+  const r5 = await page.evaluate(() => {
+    const s = document.querySelector('[data-rc-histo]'); if (!s) return { manque: true };
+    const cles = [...s.querySelectorAll('button, h3, b, span')].map((e) => (e.childElementCount ? '' : e.textContent.trim())).filter((t) => /^[a-z]+\.[a-zA-Z.]+$/.test(t));
+    const fondDe = (e) => { for (let x = e; x; x = x.parentElement) { const b = getComputedStyle(x).backgroundColor; if (b && !/rgba\(0, 0, 0, 0\)|transparent/.test(b)) return b; } return 'rgb(255, 255, 255)'; };
+    const illisibles = [...s.querySelectorAll('[data-rc-ligne] b, [data-rc-pourquoi]')].filter((e) => getComputedStyle(e).color === fondDe(e) || (() => {
+      const n = (c) => (c.match(/\d+(\.\d+)?/g) || []).slice(0, 3).map(Number); const a = n(getComputedStyle(e).color), b = n(fondDe(e));
+      const L = (v) => v.map((c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((t, c, i) => t + c * [0.2126, 0.7152, 0.0722][i], 0);
+      const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) < 4.5; })()).map((e) => e.textContent.trim());
+    return { cles, illisibles };
+  });
+  dit(r5 && !r5.manque && !r5.cles.length && !r5.illisibles.length, `${nom} R5 « Reconnu par VRM » : aucun texte en clé brute, tout lisible (contraste ≥ 4,5)`, r5);
   await page.screenshot({ path: path.join(SHOTS, `${nom}-1-publies.png`) });
   const c = await page.evaluate(CIBLES); dit(!c.length, `${nom} cibles ≥ 44`, c);
   const d = await page.evaluate(() => document.scrollingElement.scrollWidth - innerWidth); dit(d <= 0, `${nom} aucun débordement`, d);

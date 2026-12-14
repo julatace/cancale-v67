@@ -40,7 +40,7 @@ export function Explication({ onFin, auto = true }) {
     return () => clearTimeout(t);
   }, [i, auto]);
   const bouton = React.useRef(null);
-  React.useEffect(() => { try { bouton.current && bouton.current.focus({ preventScroll: true }); } catch (_) {} }, []);
+  React.useEffect(() => { try { bouton.current && bouton.current.focus({ preventScroll: true, focusVisible: false }); } catch (_) {} }, []);
   React.useEffect(() => {
     const k = (e) => { if (e.key === 'Escape') onFin(); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);

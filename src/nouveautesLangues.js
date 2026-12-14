@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reconnu-par-vrm': {
+    en: ['Relisted elsewhere: VRM keeps the number', 'The watermark recognises the item on any account, and says so.'],
+    es: ['Republicado en otro lado: VRM guarda el número', 'La marca reconoce el artículo en cualquier cuenta, y lo dice.'],
+    it: ['Ripubblicato altrove: VRM tiene il numero', 'La filigrana riconosce l’articolo su ogni account, e lo dice.'],
+    de: ['Woanders neu eingestellt: VRM behält die Nummer', 'Die Markierung erkennt den Artikel auf jedem Konto und sagt es.'],
+  },
   'mes-articles-dossiers': {
     en: ['My items: where each folder is listed', 'In the “+”: photo, price, sites and status. The watermark tells the truth.'],
     es: ['Mis artículos: dónde está cada carpeta', 'En el «+»: foto, precio, sitios y estado. La marca de agua dice la verdad.'],

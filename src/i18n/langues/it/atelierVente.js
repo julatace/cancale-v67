@@ -287,6 +287,7 @@ export default {
   "rec.histoTitre": "Riconosciuto da VRM",
   "rec.histoPourquoi": "VRM mette un segno invisibile sulle foto dello studio. Quando l'estensione legge un annuncio, su qualsiasi account, ritrova quel segno: l'annuncio riceve il numero della sua cartella, anche se ripubblicato altrove. Un segno illeggibile non indovina nulla: l'annuncio riceve un numero nuovo.",
   "rec.comment": "Come funziona?",
+  "rec.pourquoi": "Perché?",
   "rec.enLigne": "online",
   "rec.remplacee": "sostituito",
   "rec.parcours": "Su Vinted",

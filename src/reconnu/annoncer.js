@@ -22,7 +22,8 @@ import { classerReconnue, ajouterHistorique, idEvenement, CLE_HISTORIQUE, CLE_RE
 
 const str = (v) => String(v == null ? '' : v).trim();
 const noter = (mot) => { try { const h = document.documentElement; h.setAttribute('data-reconnu-journal', (h.getAttribute('data-reconnu-journal') || '') + mot + ';'); } catch (_) {} };
-const appM = () => import('../App.jsx');
+// `M` : le module de l'app (load, save) — passé par le banc ; sinon l'app elle-même, chargée à la demande.
+const appM = (M) => (M && typeof M.load === 'function' ? Promise.resolve(M) : import('../App.jsx'));
 
 // Les événements à dire, construits par la numérotation : reconnues PAR LA MARQUE (annonces) et conflits.
 export function evenementsDe({ reconnues = [], conflits = [], numeros = {}, presents = new Set(), fiches = {}, nomCompte = () => '', cle, at = new Date().toISOString() } = {}) {
@@ -56,8 +57,8 @@ export function textesEvenement(e) {
 }
 
 // SON « Ce n'est pas la même paire » : écrit le refus (synchronisé) et marque l'événement « défait » dans l'historique.
-export async function pasLaMemePaire(e) {
-  const M = await appM();
+export async function pasLaMemePaire(e, M0 = null) {
+  const M = await appM(M0);
   const refus = M.load(CLE_REFUS, {}) || {};
   M.save(CLE_REFUS, { ...refus, [str(e.item)]: { fiche: str(e.fiche), numero: str(e.numero), at: new Date().toISOString() } });
   const h = M.load(CLE_HISTORIQUE, []) || [];
@@ -67,7 +68,7 @@ export async function pasLaMemePaire(e) {
 }
 
 // L'île : repliée (le robot, « N° 231 reconnu », « +2 »), dépliée (une ligne par paire et ses gestes).
-export function montrerReconnus(evts) {
+export function montrerReconnus(evts, M = null) {
   const l = (Array.isArray(evts) ? evts : []).filter(Boolean);
   if (!l.length) return null;
   const premier = l[0];
@@ -81,7 +82,7 @@ export function montrerReconnus(evts) {
       ouvrir: () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }),
       actions: [
         { libelle: tr('rec.compris'), icone: 'check', faire: () => noter('compris'), attrs: { 'data-reconnu-compris': '' } },
-        ...(e.sorte === 'conflit' ? [] : [{ libelle: tr('rec.pasMeme'), icone: 'close', faire: () => { pasLaMemePaire(e); }, attrs: { 'data-reconnu-pas-meme': '' } }]),
+        ...(e.sorte === 'conflit' ? [] : [{ libelle: tr('rec.pasMeme'), icone: 'close', faire: () => { pasLaMemePaire(e, M); }, attrs: { 'data-reconnu-pas-meme': '' } }]),
         { libelle: tr('rec.voir'), icone: 'chevron', faire: () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }), attrs: { 'data-reconnu-voir': '' } },
       ],
     };
@@ -103,8 +104,8 @@ export function expliquerUneFois(M) {
 }
 
 // L'entrée de la numérotation. `alerte(titre, corps)` : la notification de l'appareil (app en arrière-plan).
-export async function annoncerReconnus({ reconnues, conflits, numeros, presents, nomCompte, alerte = null, cle } = {}) {
-  const M = await appM();
+export async function annoncerReconnus({ reconnues, conflits, numeros, presents, nomCompte, alerte = null, cle, M: M0 = null } = {}) {
+  const M = await appM(M0);
   const fiches = M.load('vrm_fiches_neuves', {}) || {};
   const evts = evenementsDe({ reconnues, conflits, numeros, presents, fiches, nomCompte, cle });
   if (!evts.length) return [];
@@ -119,7 +120,7 @@ export async function annoncerReconnus({ reconnues, conflits, numeros, presents,
     return neufs;
   }
   await expliquerUneFois(M);
-  montrerReconnus(neufs);
+  montrerReconnus(neufs, M);
   return neufs;
 }
 export { majIle };

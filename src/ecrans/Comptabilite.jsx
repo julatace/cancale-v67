@@ -16252,6 +16252,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const reconnuRefus = lireObjet(CLE_REFUS_RC);
     const eaDejaVus = new Set(Object.values(nextNum).map((e) => e && cleNum(e.numero)).filter(Boolean));
     const eaConflits = [];
+    const conflitRC = (it, d) => ({ id: String(it.id), uid: String(it._acc?.vinted_user_id ?? ''), numero: d.fiche ? String(d.fiche.numero) : '', fiche: d.fiche ? String(d.fiche.id) : '', titre: it.title || '', photo: it.photo || null });
     const decisionAnnonceEA = (it, fiches, presents) => {
       if (!eaOuvertes.length) return { action: 'aucune' };
       const uid = String(it._acc?.vinted_user_id ?? '');
@@ -16423,9 +16424,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!num) num = numeroReprenable(pk && byPhoto[pk]); // réutilisation par PHOTO (jamais un numéro d'archive)
       if (!num && pk && byPhotoDup.has(pk) && !(eaDec && eaDec.action === 'attendre')) continue;   // (4 déc.) photo ambiguë : rien
       if (!num && eaDec && eaDec.action === 'lire') continue;   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question
-      // (14 déc., filigrane-dossiers) La MARQUE d'un dossier dont le N° est déjà sur une AUTRE annonce présente (deux annonces
-      // actives de la même paire) : ni le N° du dossier (deux paires sous un N°), ni un N° neuf (la même paire sous deux N°) — DIT.
-      if (!num && eaDec && eaDec.conflit && eaDec.porte) { if (typeof eaConflits !== 'undefined') eaConflits.push({ id: String(it.id), uid: String(it._acc?.vinted_user_id ?? ''), numero: eaDec.fiche ? String(eaDec.fiche.numero) : '', fiche: eaDec.fiche ? String(eaDec.fiche.id) : '', titre: it.title || '', photo: it.photo || null }); continue; }
+      // (14 déc.) Marque d'un dossier déjà sur une AUTRE annonce présente : ni son N°, ni un neuf — un conflit DIT (src/reconnu/).
+      if (!num && eaDec && eaDec.conflit && eaDec.porte) { if (typeof eaConflits !== 'undefined') eaConflits.push(conflitRC(it, eaDec)); continue; }
       if (!num && eaDec && eaDec.action === 'attendre') { eaAttente.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), marque: it.brand || '', candidats: eaDec.candidats }); continue; }
       // </en-attente-annonce>
       // Prochain numéro = le premier JAMAIS UTILISÉ. `taken` contient tous les
