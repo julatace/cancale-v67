@@ -19233,6 +19233,23 @@ function modeleEncoreJuste(corpsModele, lue) {
   if (m.photos && lue.photos && m.photos !== lue.photos) return { ok: false, quoi: 'les photos' };
   return { ok: true };
 }
+// ⚠️ 14 déc. (audit des automatismes) : le prix RELU après une baisse réécrit celui du coffre (le filet et la matière d'une
+//    republication) — avant, seule une capture du dressing le rafraîchissait. Lu-fusionné-réécrit dans la chaîne du coffre ;
+//    une lecture ratée n'écrit rien ; un coffre absent n'est pas créé.
+function prixCoffreRelu(uid, id, prix) {
+  const p = Number(String(prix == null ? '' : prix).replace(',', '.'));
+  if (!(p > 0 && p < 100000)) return Promise.resolve(false);
+  return unCoffreALaFois(async () => {
+    let rows; try { rows = await sbGet(`app_data?id=eq.coffre_${uid}_${id}&select=data`); } catch (_) { rows = null; }
+    if (rows === null) { noterDiag('coffre_prix_lecture_ratee'); return false; }
+    const cur = rows && rows[0] && rows[0].data;
+    if (!cur || typeof cur !== 'object') return false;
+    if (Math.round(Number(cur.price) * 100) === Math.round(p * 100)) return true;
+    const ok = await supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...cur, price: Math.round(p * 100) / 100, prixReluAt: new Date().toISOString() } }], 'id');
+    if (ok !== true) noterDiag('coffre_prix_ecriture_ratee');
+    return ok === true;
+  });
+}
 async function baisserPrixVinted(msg) {
   const uid = String(msg.uid || ''), id = String(msg.id || '');
   if (!/^\d+$/.test(uid) || !/^\d{4,15}$/.test(id)) return { accepte: false, code: 'invalide', raison: 'annonce incomplète' };
@@ -19298,6 +19315,7 @@ async function baisserPrixVinted(msg) {
         noterDiag('baisse_ok'); noterDiag('baisse_par_requetes');
         await preuveModif(id, 'verifie', { prixRelu: pr });
         logActivity(`💶 Prix baissé sur Vinted (annonce …${id.slice(-4)}) : ${lue.prix} → ${pr} €, relu`);
+        try { await prixCoffreRelu(uid, id, pr); } catch (_) {}
         return { accepte: true, etape: 'fait', ancien: lue.prix, voulu: voulu / 100, prixVu: pr, nouveau: pr };
       }
     }
@@ -19331,6 +19349,7 @@ async function baisserPrixVinted(msg) {
     noterDiag('baisse_ok');
     await preuveModif(id, 'verifie', { prixRelu: relue.prix });   // 5.423 : le prix RELU est le nouveau
     logActivity(`💶 Prix baissé sur Vinted (annonce …${id.slice(-4)}) : ${lue.prix} → ${relue.prix} €, relu`);
+    try { await prixCoffreRelu(uid, id, relue.prix); } catch (_) {}
     return { accepte: true, etape: 'fait', ancien: lue.prix, voulu: voulu / 100, prixVu: relue.prix, nouveau: relue.prix };
   });
 }
@@ -21777,29 +21796,6 @@ async function recreerVinted(msg) {
   // 2. La recette de CETTE annonce.
   const modele = await lireModeleRepub(id);
   if (modele === null) return { accepte: false, code: 'modele-lecture', raison: "je n'ai pas pu lire le format — réessaie dans un moment" };
-  // 5.571 (`repubrequetes`) : « Modifier le titre » de l'atelier (`titreOp`) appliqué au titre de l'annonce ; un titre donné gagne.
-  const titre = String(msg.titre != null ? msg.titre : titreAtelier((sauve && sauve.title) || '', msg.titreOp && typeof msg.titreOp === 'object' ? msg.titreOp : null)).replace(/\s+/g, ' ').trim();
-  if (!titre || titre.length > 100) return { accepte: false, code: 'titre', raison: 'titre vide ou trop long (100 caractères au plus)' };
-  const prix0 = Number(msg.prix != null ? msg.prix : (sauve && sauve.price));
-  let prix = prix0;
-  // 5.571 : « Modifier le prix » de l'atelier (−/+ N %) sur le prix de l'annonce, jamais sous le plancher (plus bas), arrondi au centime.
-  // ⚠️ 14 déc. (audit des automatismes) : le plancher ne joue QUE sur SA baisse (« Modifier le prix » posé, −N %) : il arrête la
-  //    baisse au plancher, jamais au-dessus du prix de départ. Sans option, le prix part EXACTEMENT tel qu'il est (avant : une
-  //    annonce sous son prix mini était remontée au plancher sans qu'il l'ait demandé, ni rien dit). Un prix donné (`msg.prix`)
-  //    garde son plancher, comme avant.
-  const pctOp = msg.prix == null && msg.prixOp && Number.isFinite(Number(msg.prixOp.pct)) && Math.abs(Number(msg.prixOp.pct)) <= 50 ? Number(msg.prixOp.pct) : null;
-  if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
-  const pl = Number(msg.plancher), plOk = msg.plancher != null && isFinite(pl) && pl > 0;
-  if (pctOp != null) { prix = prix0 * (1 + pctOp / 100); if (pctOp < 0 && plOk && prix < pl) prix = Math.min(prix0, pl); }
-  else if (msg.prix != null && plOk && prix < pl) prix = pl;
-  prix = Math.round(prix * 100) / 100;
-  if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
-  // 5.432 (`gardeprix`) : une republication qui CHANGE le prix (prix demandé ≠ prix du coffre) passe par la garde.
-  { const avantR = Math.round(Number(sauve && sauve.price) * 100);
-    if (Math.round(prix * 100) !== avantR) {
-      const gpC = await gardePrixEcriture({ sorte: 'prix', site: 'vinted', uid, id, num: msg.num, prixC: Math.round(prix * 100), actuelC: avantR > 0 ? avantR : null, mode: msg.auto === true || msg.modifAuto === true ? 'auto' : 'main', confirmeC: msg.gardeConfirmeC });
-      if (!gpC.ok) return { accepte: false, code: gpC.code, garde: gpC.garde, raison: gpC.raison };
-    } }
   // (28 oct., Air Max 1 Athletic Dept., Zoom Fly 5) Vinted refuse un brouillon dont la
   // description fait moins de 5 caractères — et c'était APRÈS la suppression. Sans
   // description connue, on la LIT chez Vinted (l'annonce est encore en ligne) ;
@@ -21853,6 +21849,42 @@ async function recreerVinted(msg) {
   // sa description vivante gagne sur une copie rangée plus ancienne (la lettre de l'atelier reste posée en bas).
   const recette = appris && appris.recette && appris.recette.recette ? appris.recette : null;
   { const dV = motPourMot(appris && appris.description); if (dV.length >= DESCRIPTION_MIN && dV !== descBase) { descBase = dV; description = descBase; noterDiag('recreer_description_vivante'); } }
+  // ⚠️ 14 déc. (audit des automatismes) : TITRE ET PRIX DE BASE = CEUX DE L'ANNONCE EN LIGNE, lus juste au-dessus (sa page
+  //    « Modifier »). Le coffre n'est rafraîchi qu'à une capture du dressing : une baisse faite depuis (règle, cmd_prix) était
+  //    défaite sans rien dire, et la garde comparait au même prix ancien. Le coffre ne sert que si la lecture n'a rien donné
+  //    (c'est noté). « Modifier le titre / le prix » et le plancher s'appliquent ensuite sur cette base.
+  const lueRecette = recette && recette.recette ? recette.recette : null;
+  const prixLu = lueRecette && lueRecette.price != null ? Number(String(lueRecette.price).replace(',', '.')) : NaN;
+  const titreLu = lueRecette && typeof lueRecette.title === 'string' ? lueRecette.title.replace(/\s+/g, ' ').trim() : '';
+  const prixBase = isFinite(prixLu) && prixLu > 0 ? prixLu : Number(sauve && sauve.price);
+  const titreBase = titreLu || (sauve && sauve.title) || '';
+  if (msg.prix == null && !(isFinite(prixLu) && prixLu > 0)) noterDiag('repub_prix_du_coffre');
+  if (msg.titre == null && !titreLu) noterDiag('repub_titre_du_coffre');
+  const baseLue = { titreBase: titreBase || null, prixBase: Number(prixBase) > 0 ? Math.round(Number(prixBase) * 100) / 100 : null };   // le coffre réécrit avec l'annonce TELLE QU'ELLE ÉTAIT
+  // 5.571 (`repubrequetes`) : « Modifier le titre » de l'atelier (`titreOp`) appliqué au titre de l'annonce ; un titre donné gagne.
+  const titre = String(msg.titre != null ? msg.titre : titreAtelier(titreBase, msg.titreOp && typeof msg.titreOp === 'object' ? msg.titreOp : null)).replace(/\s+/g, ' ').trim();
+  if (!titre || titre.length > 100) return { accepte: false, code: 'titre', raison: 'titre vide ou trop long (100 caractères au plus)' };
+  const prix0 = Number(msg.prix != null ? msg.prix : prixBase);
+  let prix = prix0;
+  // 5.571 : « Modifier le prix » de l'atelier (−/+ N %) sur le prix de l'annonce, jamais sous le plancher (plus bas), arrondi au centime.
+  // ⚠️ 14 déc. (audit des automatismes) : le plancher ne joue QUE sur SA baisse (« Modifier le prix » posé, −N %) : il arrête la
+  //    baisse au plancher, jamais au-dessus du prix de départ. Sans option, le prix part EXACTEMENT tel qu'il est (avant : une
+  //    annonce sous son prix mini était remontée au plancher sans qu'il l'ait demandé, ni rien dit). Un prix donné (`msg.prix`)
+  //    garde son plancher, comme avant.
+  const pctOp = msg.prix == null && msg.prixOp && Number.isFinite(Number(msg.prixOp.pct)) && Math.abs(Number(msg.prixOp.pct)) <= 50 ? Number(msg.prixOp.pct) : null;
+  if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
+  const pl = Number(msg.plancher), plOk = msg.plancher != null && isFinite(pl) && pl > 0;
+  if (pctOp != null) { prix = prix0 * (1 + pctOp / 100); if (pctOp < 0 && plOk && prix < pl) prix = Math.min(prix0, pl); }
+  else if (msg.prix != null && plOk && prix < pl) prix = pl;
+  prix = Math.round(prix * 100) / 100;
+  if (!(isFinite(prix) && prix > 0 && prix < 100000)) return { accepte: false, code: 'prix', raison: 'prix illisible' };
+  // 5.432 (`gardeprix`) : une republication qui CHANGE le prix (prix demandé ≠ prix de l'annonce) passe par la garde.
+  //    14 déc. : comparé au prix EN LIGNE lu (sinon celui du coffre), jamais à une copie plus ancienne.
+  { const avantR = Math.round(Number(prixBase) * 100);
+    if (Math.round(prix * 100) !== avantR) {
+      const gpC = await gardePrixEcriture({ sorte: 'prix', site: 'vinted', uid, id, num: msg.num, prixC: Math.round(prix * 100), actuelC: avantR > 0 ? avantR : null, mode: msg.auto === true || msg.modifAuto === true ? 'auto' : 'main', confirmeC: msg.gardeConfirmeC });
+      if (!gpC.ok) return { accepte: false, code: gpC.code, garde: gpC.garde, raison: gpC.raison };
+    } }
   let essai = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x' });
   // (28 oct., « j'ai modifié, corrige et fais ça bien ») La recette manque : on la
   // LIT chez Vinted, comme le fait sa page « Modifier » (une lecture, aucun geste).
@@ -21963,7 +21995,7 @@ async function recreerVinted(msg) {
     // ⚠️ 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : par les REQUÊTES DE LA PAGE, par défaut ;
     //    le formulaire seulement s'il l'a choisi (Paramètres du panneau, `vrmRepubChemin`) ou si l'appel le demande.
     if (msg.methode !== 'formulaire' && (await cheminRepub()) === 'requetes') {
-      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, titre, prix, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}) });
+      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}) });
       envoyes += Number(rq.envoyes) || 0;
       if (rq.confie) confie = true;
       return rq.r;
@@ -21972,7 +22004,7 @@ async function recreerVinted(msg) {
       const essaiF = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x', partiel: !!manqueRecette });
       if (essaiF.item && corrige) for (const k of Object.keys(corrige)) if (corrige[k] != null) essaiF.item[k] = corrige[k];
       const dupliquer = msg.dupliquer === true;   // 5.410.4 « Stock auto » : l'annonce VENDUE reste, rien n'est supprimé
-      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, item: essaiF.item, titre, prix, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}) });
+      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, item: essaiF.item, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}) });
       envoyes += Number(rf.envoyes) || 0;
       return rf.r;
     }
@@ -23077,7 +23109,7 @@ async function recreerParRequetes(c) {
   const brouillonV0 = { ...built.item, id: null }; delete brouillonV0.push_up;
   const cloud = msg.sauverCloud !== false;
   const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid,
-    ...(cloud ? { title: (sauve && sauve.title) || titre, price: (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run } : {}),
+    ...(cloud ? { title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run } : {}),
     versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), etapes: { coffre: run } } } }], 'id'));
   if (okCoffre !== true) { noterDiag('repub_req_coffre_rate'); return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" }); }
   await preuveModif(id, 'coffre');
@@ -23231,7 +23263,7 @@ async function recreerParFormulaire(c) {
   const run = new Date().toISOString();
   await journalRepubLocal(uid, id, { run, ...(c.dejaSupprimee ? { supprime: true } : {}) });
   const supAvant = (sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee) || '';
-  const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid, title: (sauve && sauve.title) || titre, price: (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run, versBrouillon: { corps: JSON.stringify({ draft: brouillonV, feedback_id: null, parcel: null }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'formulaire', suivi: 2, num: num ? num.slice(0, 12) : undefined, ...(c.dupliquee ? { dupliquee: true } : {}), ...(c.dejaSupprimee ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(c.dejaSupprimee && supAvant ? { supprimee: supAvant } : {}) } } } }], 'id'));
+  const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid, title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run, versBrouillon: { corps: JSON.stringify({ draft: brouillonV, feedback_id: null, parcel: null }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'formulaire', suivi: 2, num: num ? num.slice(0, 12) : undefined, ...(c.dupliquee ? { dupliquee: true } : {}), ...(c.dejaSupprimee ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(c.dejaSupprimee && supAvant ? { supprimee: supAvant } : {}) } } } }], 'id'));
   if (okCoffre !== true) return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" });
   await preuveModif(id, 'coffre');   // 5.423 : l'écriture du coffre est vérifiée (`okCoffre`)
   const marquer = (etat, extra) => majVersBrouillon(uid, id, { etat, ...(extra || {}) });

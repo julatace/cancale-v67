@@ -27,6 +27,9 @@ let BG = process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extensi
 const MUTATIONS = {
   'c1-plancher-sans-option': ['else if (msg.prix != null && plOk && prix < pl) prix = pl;', 'else if (plOk && prix < pl) prix = pl;'],
   'c1-plancher-au-dessus': ['if (pctOp < 0 && plOk && prix < pl) prix = Math.min(prix0, pl);', 'if (pctOp < 0 && plOk && prix < pl) prix = pl;'],
+  'c2-prix-du-coffre': ['const prixBase = isFinite(prixLu) && prixLu > 0 ? prixLu : Number(sauve && sauve.price);', 'const prixBase = Number(sauve && sauve.price);'],
+  'c2-titre-du-coffre': ["const titreBase = titreLu || (sauve && sauve.title) || '';", "const titreBase = (sauve && sauve.title) || '';"],
+  'c2-baisse-sans-coffre': ['try { await prixCoffreRelu(uid, id, pr); } catch (_) {}', ''],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
 if (process.argv.includes('--prouve')) {
@@ -98,6 +101,35 @@ const prixBrouillon = (f) => { const c = corpsDe(f, /item_upload\/drafts$/); ret
     dit(prixBrouillon(f) === '45', 'C1 −10 % sur 50 € au-dessus du plancher ⇒ 45 €', prixBrouillon(f)); }
   { const f = monter({ annonces: { 9101: { coffre: 50, enLigne: 50 } } }); await republier(f, { prix: 40, plancher: 45 });
     dit(prixBrouillon(f) === '45', 'C1 un prix donné garde son plancher, comme avant (40 € demandé, plancher 45 € ⇒ 45 €)', prixBrouillon(f)); }
+
+  console.log('C2 · la base est l’annonce EN LIGNE, pas un coffre plus ancien');
+  { const f = monter({ annonces: { 9101: { coffre: 80, enLigne: 72 } } }); const r = await republier(f);
+    dit(prixBrouillon(f) === '72', 'C2 coffre à 80 €, en ligne à 72 € (baisse récente), sans option ⇒ le brouillon part à 72 €', `${prixBrouillon(f)} ${JSON.stringify(r).slice(0, 200)}`);
+    const cf = f.lignes.coffre_111_9101 || {};
+    dit(Number(cf.price) === 72, 'C2 le coffre réécrit avant les gestes porte le prix EN LIGNE (72 €), pas l’ancien', JSON.stringify({ price: cf.price })); }
+  { const f = monter({ annonces: { 9101: { coffre: 80, enLigne: 72 } } }); await republier(f, { prixOp: { pct: -10 }, plancher: 50 });
+    dit(prixBrouillon(f) === '64.8', 'C2 « −10 % » s’applique au prix EN LIGNE (72 € ⇒ 64,80 €)', prixBrouillon(f)); }
+  { const f = monter({ annonces: { 9101: { coffre: 60, enLigne: 60, titreCoffre: 'Nike Air Max 1 ancienne', titreEnLigne: 'Nike Air Max 1 corrigée' } } }); await republier(f);
+    const c = corpsDe(f, /item_upload\/drafts$/);
+    dit(c && c.draft && c.draft.title === 'Nike Air Max 1 corrigée', 'C2 le titre de base est celui de l’annonce en ligne', c && c.draft && c.draft.title); }
+  { const f = monter({ annonces: { 9101: { coffre: 80, enLigne: 72 } }, vinted: (e) => (e.methode === 'GET' && /\/item_upload\/items\/9101$/.test(e.chemin) ? { status: 200, body: { item: { id: 9101, weird: 1 } } } : undefined) });
+    await republier(f);
+    dit(f.j.diags.some((d) => /repub_prix_du_coffre/.test(String(d))) || !f.j.vinted.some((v) => /drafts$/.test(v.chemin)), 'C2 lecture sans recette ⇒ le coffre sert de base et c’est noté (ou rien ne part)', JSON.stringify(f.j.diags.slice(-8))); }
+  { // La baisse relue réécrit le prix du coffre (chemin par défaut : les requêtes de la page).
+    const ID = '91010001', CH = `/api/v2/item_upload/items/${ID}`;
+    const et = { price: '60.0' };
+    const g = faireFond({ src: BG, connecte: '111', comptes: [{ vinted_user_id: '111', domain: 'www.vinted.fr', access_token: 'jeton' }],
+      lignes: { [`coffre_111_${ID}`]: { id: ID, title: 'Nike', price: 60, photos: ['a', 'b'] } }, store: { __modifRequetes: true },
+      vinted: (e) => {
+        if (e.methode === 'GET' && e.chemin === CH) return { status: 200, body: { item: { id: Number(ID), title: 'Nike Air Max 1 blanche', description: 'Très bon état, boîte d’origine.', price: { amount: et.price, currency_code: 'EUR' }, currency: 'EUR', brand: 'Nike', brand_id: 53, catalog_id: 1242, color_ids: [1], item_attributes: [{ code: 'size', ids: [206] }, { code: 'status', ids: [2] }], package_size_id: 3, shipment_prices: { domestic: null, international: null }, ai_photo: false, temp_uuid: 'tu-1', photos: [{ id: 501, orientation: 0, url: 'https://images1.vinted.net/x.jpg' }] } } };
+        if (e.methode === 'POST' && e.chemin === '/api/v2/item_upload/attributes') return { status: 200, body: { attributes: [{ code: 'size', configuration: { options: [{ id: 206, title: '42' }] } }, { code: 'status', configuration: { options: [{ id: 2, title: 'Très bon état' }] } }] } };
+        if (e.methode === 'PUT' && e.chemin === CH) { try { et.price = JSON.parse(e.corps).item.price; } catch (_) {} return { status: 200, body: { item: { id: Number(ID) } } }; }
+        return { status: 404, body: {} };
+      } });
+    g.ctx.document = { cookie: 'anon_id=anon-banc', querySelector: (q) => (q === 'meta[name="csrf-token"]' ? { getAttribute: () => JETON } : null), scripts: [] };
+    let r = null; try { r = await g.ctx.baisserPrixVinted({ cmd: 'baisserPrixVinted', uid: '111', id: ID, prix: 54, prixAvant: 60, confirme: true }); } catch (e) { r = { erreur: String(e) }; }
+    const cf = g.lignes[`coffre_111_${ID}`] || {};
+    dit(r && r.etape === 'fait' && Number(cf.price) === 54 && Array.isArray(cf.photos) && cf.photos.length === 2, 'C2 baisse relue (60 € ⇒ 54 €) ⇒ le prix du coffre devient 54 €, le reste du coffre gardé', JSON.stringify({ r: r && r.etape, price: cf.price, photos: cf.photos })); }
 
   console.log(ko ? `\n❌ automatismes de la republication : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ automatismes de la republication : ${ok} contrôles`);
   process.exit(ko ? 1 : 0);
