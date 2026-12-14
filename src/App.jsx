@@ -16967,6 +16967,13 @@ function titreEcran(tab) {
 // (9 nov., lot AL) Les entrées « Republier » et « Favoris & offres » ne sont plus des
 // onglets : un ancien chemin vers elles (lien `?tab=`, `vrm:aller`, `setTab`) ouvre l'écran
 // qui les porte, sur la bonne vue — [onglet, vue demandée] (`setTab`).
+// (14 déc., simplifier 2) Le titre de Messages suit le segment montré (Comptabilite.jsx publie `vrm:msg-zone`) : « Favoris » quand
+// Favoris est choisi, sinon « Messages » — le titre et l'état actif disent la même chose.
+function TitreMessages({ titre = '' }) {
+  const [zone, setZone] = React.useState(() => { try { return window.__vrmMsgZone || ''; } catch (_) { return ''; } });
+  React.useEffect(() => { const f = (e) => setZone((e && e.detail && e.detail.zone) || ''); window.addEventListener('vrm:msg-zone', f); return () => window.removeEventListener('vrm:msg-zone', f); }, []);
+  return <h1 data-msg-titre-zone={zone || 'conversations'}>{zone === 'favoris' ? tr('menu.favorisCourt') : titre}</h1>;
+}
 const VUES_DEPLACEES = { republier: ['cat_annonces', 'republier'], favoris: ['cat_msg', 'favoris'] };
 const ONGLETS_LIENS=['menu','espace_ebay','extension','connexions','adistance','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces'];
 const ONGLETS_DEPLACES = {
@@ -19233,8 +19240,10 @@ function BottomBar({tab,setTab,sites,badges}) {
   const [siteTouche,setSiteTouche]=React.useState(null);   // { id, tab } : l'espace de site touché, et la tâche où il mène
   const siteAllume=siteTouche&&siteTouche.tab===groupeMontre?siteTouche.id:'';
   React.useEffect(()=>{ if(siteTouche&&siteTouche.tab!==groupeMontre&&!vise) setSiteTouche(null); },[groupeMontre,siteTouche,vise]);
-  // (9 déc., v4 stock) Sur le Stock, la barre allume « Annonces » ; sinon SA barre (src/ongletsChoix.js `ongletAllume`).
-  const allume=tabMontre==='garage'?ID_PAIRES:ongletAllume(barreChoisie, groupeMontre, siteAllume);
+  // ⚠️ (14 déc., simplifier 2 — coordinateur : « la barre allume Annonces alors qu'on est sur Stock ») SA barre seule
+  // (src/ongletsChoix.js `ongletAllume`) : le Stock ne s'ouvre pas depuis Annonces (Menu → Outils → Stock) ; il allume SON onglet s'il
+  // est dans la barre, sinon AUCUN (« Plus » s'il y en a un). Avant : « Annonces » allumé sur le Stock (9 déc., maquettes 17a-18).
+  const allume=ongletAllume(barreChoisie, groupeMontre, siteAllume);
   const nb=(id)=>badgesBarre&&typeof badgesBarre[id]==='number'&&badgesBarre[id]>0?badgesBarre[id]:0;
   const ongletsNatifs=ORDRE_NATIF.map(id=>entreeOnglet(id)).filter(Boolean).map(t=>{
     const cle=t.onglet||t.id;
@@ -35984,7 +35993,7 @@ function AppCoeur() {
             ? <div className="v2-titre-ligne"><h1>{TITRES_TACHE[t]}</h1><BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} attrs={{ 'data-v2-principal': 'publier' }}
                 onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}>{tr('v2.ann.publierCourt')}</BoutonV2></div>
             /* (8 déc., v3) Au téléphone, le titre de Messages est DANS la barre du haut (la tête v3) : la ligne de titre d'avant se tait. */
-            : designV2App && t === 'messages' ? <div className="v2-titre-ligne" data-v2-msg-titre="" data-msg-titre-v3={ordi ? undefined : ''}><h1>{TITRES_TACHE[t]}</h1></div>
+            : designV2App && t === 'messages' ? <div className="v2-titre-ligne" data-v2-msg-titre="" data-msg-titre-v3={ordi ? undefined : ''}><TitreMessages titre={TITRES_TACHE[t]}/></div>
             : designV2App && t === 'ventes' && v2VentesColis && !baseKO
             /* (19 nov., Ventes « comme avant ») LA PLACE de la ligne du titre, remplie par l'écran des colis (Comptabilite, par
                portail) : au téléphone la recherche de la liste (le scanner dedans), à l'ordinateur le plein « Imprimer les N
