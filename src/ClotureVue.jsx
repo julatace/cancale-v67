@@ -138,6 +138,8 @@ export function contenu(e, K) {
       const pq = [...morceaux];
       if (dac.length) pq.push(tr('clo.dac7Pourquoi'));
       if (e.seuils) pq.push(tr('clo.seuilsLus', { verifie: e.seuils.verifie, tva: eur(e.seuils.tvaBase), majore: eur(e.seuils.tvaMajore), micro: eur(e.seuils.plafondVente) }));
+      // Statut pas choisi : la micro n'est pas calculée (dit une fois en tête : « Choisis ton statut… ») ; le DAC7, lui, est lu et dit.
+      if (e.etat === 'passu' && e.raison === 'statut' && dac.length) return { ...vide, chiffre: '—', sous: dac[0], pourquoi: pq };
       if (e.etat === 'passu') return { ...vide, chiffre: '—', sous: raison(e.raison === 'partiel' ? 'seuils-partiel' : e.raison === 'seuils-annee' ? 'seuils-annee' : e.raison), pourquoi: pq };
       if (e.etat === 'alerte') return { ...vide, chiffre: tr('clo.seuilsAlerte'), sous: morceaux[0] || '', pourquoi: pq };
       if (!morceaux.length) return { ...vide, chiffre: tr('clo.seuilsAucun'), sous: '', pourquoi: pq };
