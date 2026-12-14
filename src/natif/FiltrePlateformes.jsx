@@ -232,10 +232,23 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   // se dit par son LOGO et son nombre (le nom reste dans `aria-label`), « Tous les sites » se dit court ; si elle déborde encore,
   // un fondu à droite dit qu'elle défile (jamais une pilule tranchée net). Le mode serré garde la largeur qui l'a déclenché : il
   // ne se défait que si cette largeur revient (pas d'aller-retour sous le doigt).
+  // (14 déc., revue des captures : « clair, net, précis ») La rangée des sites est SECONDAIRE : toujours le LOGO et le nombre (le nom
+  // dans `aria-label` et `title` — le logo d'eBay est déjà le mot « ebay », « eBay 2 » le disait deux fois), « Tous » court. Le
+  // mode serré n'est plus un repli : c'est la forme de la rangée (`n-fsc-sec`, src/natif/visuel/inventaire.css).
   const refDefile = React.useRef(null);
-  const [serre, setSerre] = React.useState(false);
+  const serre = true; const setSerre = () => {};
   const [deborde, setDeborde] = React.useState('');   // '' · 'milieu' (encore à droite) · 'fin'
   const largeurPleine = React.useRef(0);
+  React.useLayoutEffect(() => {
+    const d = refDefile.current; if (!d) return;
+    // La pilule CHOISIE n'est jamais sous le fondu de droite : la rangée défile jusqu'à elle (28 px de fondu, 4 de marge).
+    const choisie = d.querySelector('[aria-pressed="true"]');
+    if (choisie && d.scrollWidth > d.clientWidth + 1) {
+      const rd = d.getBoundingClientRect(), rc = choisie.getBoundingClientRect();
+      if (rc.right > rd.right - 32) d.scrollLeft += rc.right - (rd.right - 32);
+      else if (rc.left < rd.left) d.scrollLeft -= rd.left - rc.left;
+    }
+  }, [choixSites.join(','), sites.length]);   // eslint-disable-line react-hooks/exhaustive-deps
   React.useLayoutEffect(() => {
     const d = refDefile.current; if (!d) return undefined;
     const mesurer = () => {
@@ -252,7 +265,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   });
   return (
     <>
-      <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
+      <div ref={ref} className={'n-fsc n-fsc-sec' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
         data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
         data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-attente={attente ? '' : undefined}
         data-fsc-serre={serre ? '' : undefined} data-fsc-deborde={deborde || undefined}>
@@ -277,7 +290,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           const on = choixSites.includes(o.cle) || (unSeul && !choixSites.length);
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
-              attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n }}>
+              attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n, title: nomPlateforme(o.cle) }}>
               <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n n-fsc-n-site">{o.n}</span></span>
             </Puce>
           );
