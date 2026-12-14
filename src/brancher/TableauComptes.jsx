@@ -34,11 +34,11 @@ export function useDiagPause(actif = true) {
   return v;
 }
 
-function Jauge({ cle, v, raisonPasSu }) {
+function Jauge({ cle, v, raisonPasSu, raisonDite = false }) {
   if (v === undefined) return <div className="n-tc-jauge" data-tc-jauge={cle} data-tc-jauge-etat="lecture"><span className="n-tc-jauge-nom">{tr('edc.j.' + cle)}</span><span className="n-tc-jauge-val">…</span></div>;
   if (!v) return (
     <div className="n-tc-jauge" data-tc-jauge={cle} data-tc-jauge-etat="passu">
-      <span className="n-tc-jauge-nom">{tr('edc.j.' + cle)}</span><span className="n-tc-jauge-val n-tc-passu">{tr(raisonPasSu)}</span>
+      <span className="n-tc-jauge-nom">{tr('edc.j.' + cle)}</span><span className="n-tc-jauge-val n-tc-passu" title={raisonDite ? tr(raisonPasSu) : undefined}>{raisonDite ? '—' : tr(raisonPasSu)}</span>
     </div>
   );
   const pct = v.max ? Math.max(0, Math.min(100, Math.round((v.n / v.max) * 100))) : 0;
@@ -75,34 +75,55 @@ function texteStatut(st) {
   return tr('edc.st.' + st.code);
 }
 
+// (14 déc., simplifier-reglages — Julien : « clair, net, précis ; ça fait un peu brouillon ») UNE rangée par compte dans UNE
+// carte : logo, nom, une ligne (branché où · lu quand · le frein de Vinted s'il y en a un), l'étiquette. Le reste (statut,
+// chaque fait, les trois jauges et leurs « — · raison ») se déplie en touchant la rangée : rien n'est retiré. Ce qui demande un
+// geste reste toujours visible : la bande « Restreint / Suspendu » et le bouton verbe.
 function Carte({ l, maintenant, onGeste, telephone }) {
   const passuExt = telephone ? 'edc.j.passuExt' : 'edc.j.passu';
   const grave = !!(l.statut && (l.statut.code === 'restreint' || l.statut.code === 'suspendu'));
+  const freinDit = l.frein && !['sansObjet', 'aucun', 'passu', 'lecture'].includes(l.frein.code);
+  const resume = [
+    l.lu.at ? `${tr('edc.f.lu')} ${texteLu(l.lu, maintenant)}` : texteLu(l.lu, maintenant),
+    l.connexion.code !== 'passu' && l.connexion.code !== 'lecture' ? texteConnexion(l.connexion) : null,
+  ].filter(Boolean).join(' · ');
   return (
     <li className="n-tc-carte" data-tc-ligne={l.cle} data-tc-site={l.site} data-tc-ton={l.ton} data-tc-connexion={l.connexion.code}
       data-tc-lu={l.lu.at ? String(l.lu.at) : l.lu.lecture ? 'lecture' : (l.lu.su ? 'jamais' : 'passu')} data-tc-lu-vieux={l.lu.vieux ? '1' : '0'}
       data-tc-frein={l.frein.code} data-tc-frein-jusqua={l.frein.jusqua ? String(l.frein.jusqua) : ''} data-tc-geste={l.geste || ''}
       data-tc-statut={l.statut === undefined ? (l.site === 'vinted' ? 'lecture' : '') : l.statut ? l.statut.code : ''} data-tc-statut-jusqua={l.statut && l.statut.jusqua ? String(l.statut.jusqua) : ''}>
-      <div className="n-tc-carte-tete">
-        <LogoSite site={l.site} taille={20} nom={NOMS_SITES[l.site]}/>
-        <span className="n-tc-nom">{l.nom || l.id}</span>
-        <span className="n-tc-etiq" data-tc-etiq={l.ton}>{tr('edc.ton.' + l.ton)}</span>
-      </div>
-      {grave ? <p className="n-tc-statut-bande" role="status" data-tc-statut-bande={l.statut.code}>{texteStatut(l.statut)}</p> : null}
-      <dl className="n-tc-faits">
-        {l.site === 'vinted' && !grave ? <div data-tc-fait="statut"><dt>{tr('edc.f.statut')}</dt><dd data-tc-passu={!l.statut || l.statut.code === 'passu' ? '1' : undefined}>{texteStatut(l.statut)}</dd></div> : null}
-        <div data-tc-fait="connexion"><dt>{tr('edc.f.connexion')}</dt><dd data-tc-passu={l.connexion.code === 'passu' ? '1' : undefined}>{texteConnexion(l.connexion)}</dd></div>
-        <div data-tc-fait="lu"><dt>{tr('edc.f.lu')}</dt><dd data-tc-fort={l.lu.vieux ? '1' : undefined}>{texteLu(l.lu, maintenant)}</dd></div>
-        {l.frein.code !== 'sansObjet' ? <div data-tc-fait="frein"><dt>{tr('edc.f.frein')}</dt>
-          <dd data-tc-fort={['captcha', 'moderation', 'deconnecte'].includes(l.frein.code) ? '1' : undefined}>{texteFrein(l.frein)}</dd></div> : null}
-      </dl>
-      {l.envois ? (
-        <div className="n-tc-jauges">
-          <Jauge cle="heure" v={l.envois.heure} raisonPasSu="edc.j.passu"/>
-          <Jauge cle="jour" v={l.envois.jour} raisonPasSu="edc.j.passu"/>
-          <Jauge cle="favoris" v={l.envois.favoris} raisonPasSu={passuExt}/>
+      <details className="n-tc-repli">
+        <summary className="n-tc-carte-tete">
+          <LogoSite site={l.site} taille={28} nom={NOMS_SITES[l.site]}/>
+          <span className="n-tc-ident">
+            <span className="n-tc-nom">{l.nom || l.id}</span>
+            {/* Un seul nœud de texte : coupé par « … » sans jamais dépasser de la carte. */}
+            <span className="n-tc-ligne" data-tc-resume-ligne="" data-tc-fort={l.lu.vieux || (freinDit && ['captcha', 'moderation', 'deconnecte'].includes(l.frein.code)) ? '1' : undefined}>
+              {freinDit ? `${resume} · ${texteFrein(l.frein)}` : resume}
+            </span>
+          </span>
+          <span className="n-tc-etiq" data-tc-etiq={l.ton}>{tr('edc.ton.' + l.ton)}</span>
+          <svg className="n-tc-chev" width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m4 1.5 5 5-5 5"/></svg>
+        </summary>
+        <div className="n-tc-detail">
+          <dl className="n-tc-faits">
+            {l.site === 'vinted' && !grave ? <div data-tc-fait="statut"><dt>{tr('edc.f.statut')}</dt><dd data-tc-passu={!l.statut || l.statut.code === 'passu' ? '1' : undefined}>{texteStatut(l.statut)}</dd></div> : null}
+            <div data-tc-fait="connexion"><dt>{tr('edc.f.connexion')}</dt><dd data-tc-passu={l.connexion.code === 'passu' ? '1' : undefined}>{texteConnexion(l.connexion)}</dd></div>
+            <div data-tc-fait="lu"><dt>{tr('edc.f.lu')}</dt><dd data-tc-fort={l.lu.vieux ? '1' : undefined}>{texteLu(l.lu, maintenant)}</dd></div>
+            {l.frein.code !== 'sansObjet' ? <div data-tc-fait="frein"><dt>{tr('edc.f.frein')}</dt>
+              <dd data-tc-fort={['captcha', 'moderation', 'deconnecte'].includes(l.frein.code) ? '1' : undefined}>{texteFrein(l.frein)}</dd></div> : null}
+          </dl>
+          {/* Les envois face aux plafonds (« — » et sa raison quand ils ne sont pas sus) : la même raison n'est écrite qu'une fois. */}
+          {l.envois ? ((hPassu) => (
+            <div className="n-tc-jauges">
+              <Jauge cle="heure" v={l.envois.heure} raisonPasSu="edc.j.passu"/>
+              <Jauge cle="jour" v={l.envois.jour} raisonPasSu="edc.j.passu" raisonDite={hPassu}/>
+              <Jauge cle="favoris" v={l.envois.favoris} raisonPasSu={passuExt} raisonDite={passuExt === 'edc.j.passu' && hPassu}/>
+            </div>
+          ))(l.envois.heure !== undefined && !l.envois.heure) : null}
         </div>
-      ) : null}
+      </details>
+      {grave ? <p className="n-tc-statut-bande" role="status" data-tc-statut-bande={l.statut.code}>{texteStatut(l.statut)}</p> : null}
       {l.geste ? <div className="n-tc-geste"><Bouton onClick={() => onGeste && onGeste(l.geste, l)} attrs={{ 'data-tc-bouton': l.geste }}>{tr('edc.b.' + l.geste)}</Bouton></div> : null}
     </li>
   );
@@ -143,9 +164,9 @@ export default function TableauComptes({ br, onGeste }) {
         {t.lignes.map((l) => <Carte key={l.cle} l={l} maintenant={maintenant} onGeste={onGeste} telephone={!(br.faits && br.faits.ext && br.faits.ext.present)}/>)}
         {t.sitesPasSu.map((s) => (
           <li key={'passu:' + s} className="n-tc-carte" data-tc-ligne={'passu:' + s} data-tc-site={s} data-tc-ton="passu">
-            <div className="n-tc-carte-tete"><LogoSite site={s} taille={20} nom={NOMS_SITES[s]}/><span className="n-tc-nom">{NOMS_SITES[s]}</span>
+            <div className="n-tc-carte-tete"><LogoSite site={s} taille={28} nom={NOMS_SITES[s]}/>
+              <span className="n-tc-ident"><span className="n-tc-nom">{NOMS_SITES[s]}</span><span className="n-tc-ligne n-tc-passu n-tc-site-passu">{tr('edc.site.pasSu')}</span></span>
               <span className="n-tc-etiq" data-tc-etiq="passu">{tr('edc.ton.passu')}</span></div>
-            <p className="n-tc-passu n-tc-site-passu">{tr('edc.site.pasSu')}</p>
           </li>
         ))}
       </ul>
