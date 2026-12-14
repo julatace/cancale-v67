@@ -342,6 +342,7 @@ import {poserLecteurFiche} from './profil/AvatarPersonnel.jsx';
 import { SqueletteChargement } from "./Chargement.jsx";
 import { AttenteEcran, useEssentiel, useAttenteComplete, useEcranMontre, useLectureEcran } from './AttenteEcran.jsx';
 import { PlaceGardee } from './natif/PlaceGardee.jsx';   // (25 nov., chargement propre) la place d'un bloc qui arrive tard
+import { SansPhoto } from './natif/SansPhoto.jsx';   // (14 déc., audit visuel #25) la vignette « sans photo » commune (photo Vinted perdue)
 // (9 nov.) Ma journée tout de suite : les derniers chiffres rendus sur CET appareil (src/journeeInstantanee.js).
 import { JourneeInstantanee } from './JourneeInstantanee.jsx';
 import { capturerJournee, ecrireInstantane, effacerInstantanes, lireInstantane } from './journeeInstantanee.js';
@@ -13060,7 +13061,7 @@ function PhotoVintedBase({ src, repli, onError, onLoad, style, loading, ...reste
   const styleCadre = { ...(tailleAttr(wCadre) !== undefined ? { width: tailleAttr(wCadre) } : {}), ...(tailleAttr(hCadre) !== undefined ? { height: tailleAttr(hCadre) } : {}), ...(style || {}) };
   return (
     <span ref={el} aria-hidden="true" {...dataCadre} className={classeCadre} data-photo-vinted={mort ? 'perdue' : 'attente'} title={mort?tr('ventes.photoIndisponible'):tr('commun.chargementPhoto')} style={cadrePhoto(styleCadre)}>
-      {repli !== undefined ? repli : <Icon name="image" size={taillePicto(styleCadre)} style={{ color: C.muted, opacity: .55 }}/>}
+      {repli !== undefined ? repli : mort ? <SansPhoto/> : <Icon name="image" size={taillePicto(styleCadre)} style={{ color: C.muted, opacity: .55 }}/>}
     </span>
   );
 }
