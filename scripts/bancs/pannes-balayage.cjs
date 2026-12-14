@@ -130,6 +130,16 @@ async function brancherBase(pg, etat, reqs) {
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
 }
+// (14 déc., fix-ci-budget) FERMER SANS RIEN LAISSER SORTIR. `unrouteAll` PUIS `close` RELÂCHAIT vers le réseau chaque requête
+// que le banc TENAIT encore (mode « lent » : une lecture servie au bout de 10 s) — mesuré par une reproduction minimale : la
+// requête tenue au moment du `unrouteAll` part vers la vraie adresse. CI de la PR #2061 : `ext_appareil_*` et `ebay_orders*`
+// vers la base de production, net::ERR_NAME_NOT_RESOLVED ⇒ « garde réseau » rouge. Aucun code de l'app en cause : la page
+// est FERMÉE d'abord, routes encore posées (ses requêtes meurent avec elle, l'envoi de sortie est refusé par la garde), puis
+// le contexte. (Passer d'abord par about:blank y rejouait les scripts d'initialisation : localStorage refusé, erreur JS notée.)
+async function fermer(pg, ctx) {
+  await pg.close({ runBeforeUnload: false }).catch(() => {});
+  await ctx.close().catch(() => {});
+}
 async function ouvrir(pg, ecran) {
   await pg.goto(`http://localhost:${PORT}/?tab=${ecran}`, { waitUntil: 'commit' }).catch(() => {});
   const f = Date.now() + 120000;
@@ -237,7 +247,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
       }
     }
     console.log(`[${mode} · ${taille}] ${n} écrans en ${Math.round((Date.now() - t0) / 1000)} s · ${reqs.length} requêtes`);
-    await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
+    await fermer(pg, ctx);
   }
 
   // ── B. RETOUR : la base revient, l'app aussi (sans recharger) ─────────────
@@ -275,7 +285,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
     // garde chaque fiche, chaque numéro du pool, chaque note de vente qu'elle portait avant.
     if (process.env.DEBUG_MAIN) console.log('ÉCRITURES main', JSON.stringify(etat.main.ecritures.map((e) => [e.meth, e.resultat])), await pg.evaluate(() => JSON.stringify({ pret: globalThis.__vrmNuagePret, gestes: localStorage.getItem('vrm_gestes_hl'), file: Object.keys((JSON.parse(localStorage.getItem('vrm_file_envoi') || '{}').cles) || {}) })), reqs.filter((r) => r.mode === 'ok').map((r) => r.m + ' ' + r.u.slice(0, 70)).join('\n')); juger_main(etat.main.main, graine, base);
     if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `retour-${taille}-apres.png`) });
-    await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
+    await fermer(pg, ctx);
   }
 
   // ── C. HORS LIGNE en cours d'usage, puis retour ───────────────────────────
@@ -305,7 +315,7 @@ const lireEcran = (pg) => pg.evaluate(() => {
     if (!revenu) noter({ ...base, ecran: 'journee', sorte: 'réseau rendu, l’app reste « hors ligne »', detail: '30 s' }); else ok('hors ligne : revenu');
     await attendre(4000);
     juger_main(etat.main.main, graine, { ...base, ecran: 'journee' });
-    await pg.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {}); await ctx.close();
+    await fermer(pg, ctx);
   }
 
   await b.close(); srv.close();

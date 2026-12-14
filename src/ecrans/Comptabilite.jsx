@@ -210,9 +210,12 @@ import { noterLigne } from '../gestesHorsLigne.js';
 import { ecrireOps } from '../gesteAnnulable.js';
 import { champsAvant } from '../annulerCommandes.js';
 import { AFaireHote, VersAFaire, AFaireLigne } from '../ui/AFaire.jsx';
-import { analyserPhrase, estPhrase, filtrerPhrase, ailleurs as phraseAilleurs } from '../recherchePhrase.js';
+// (14 déc., fix-ci-budget) La recherche en phrase (src/recherchePhrase.js) et ses capsules : chargées à la PREMIÈRE lettre tapée
+// dans la recherche d'Annonces, plus dans l'ouverture d'Aujourd'hui (≈ 8 Ko compressés que Ma journée ne montre jamais).
+let M_PHRASE = null;
+const chargerPhrase = () => import('../recherchePhrase.js').then((m) => { M_PHRASE = m; return m; });
 import { CLE_EPINGLES, MAX_EPINGLES, epinglesPropres, basculerEpingles, epinglesPresentes, cleEpingle } from '../epingles.js';
-import { CapsulesPhrase } from '../ui/CapsulesPhrase.jsx';
+const CapsulesPhrase = aLaDemandeDiscret(() => import('../ui/CapsulesPhrase.jsx').then((m) => ({ default: m.CapsulesPhrase })));
 import { useDesignV2, designV2Actif } from '../designV2/reglage.js';
 import { BoutonV2, SegmentV2, BoutonIconeV2, RangeeTouchable as RangeeTouchableV2 } from '../designV2/BoutonV2.jsx';
 import { groupesParCompte as groupesParCompteV2 } from '../designV2/messagesV2.js';
@@ -527,7 +530,6 @@ import RelanceFavorisCarte from "../RelanceFavorisCarte.jsx";
 // ⟦← App.jsx #85⟧
 import { venteDuCode, enregistrerResolveur, prendreDemande as prendreDemandeDouchette, codeCourt, DEMANDE_DOUCHETTE, lignesAutresSites } from "../douchette.js";
 import { beneficesParColis } from "../tempsColis.js";
-import { listeInventaire, publierInventaireAnnuel } from "../inventaireAnnuel.js";   // (10 nov., lot W) l'inventaire de fin d'année
 import { BarreCoutVente, PointCout, SaisieEmballage } from "../CascadeVente.jsx";
 import ForfaitEmballage, { LigneCoutReel as LigneCoutReelBase } from "../ForfaitEmballage.jsx";   // (21 nov., lot rentabilite)
 const LigneCoutReel = (p) => <LigneCoutReelBase Point={PointCout} {...p}/>;
@@ -729,7 +731,6 @@ import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.j
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite, publierComptesAchats } from '../achats/nombresAchatsSites.js';
 import { useChoixAchats, voitCompte } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
-import { publicationRetours, CLE_PUB_RETOURS, EVT_PUB_RETOURS } from '../retoursParCompte.js';   // (29 nov., lot parcours-recherche) retours et litiges par compte
 import { poseEgale, useMemoStable as useMemo } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
 
@@ -11020,7 +11021,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // avec elle sous `vrm_inventaire_annuel` ; le Stock les lit. Annonces pas lues ⇒ rien publié.
   useEffect(() => {
     if (!valeurDuStock || !AUTH.user?.id) return;
-    publierInventaireAnnuel(listeInventaire(annoncesPresentes, { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner: AUTH.user.id, partiel: !!listings.incomplet });
+    // (13 déc., fix-ci-budget) la règle (src/inventaireAnnuel.js) chargée ici, à la demande : plus dans l'ouverture d'Aujourd'hui.
+    const owner = AUTH.user.id, partiel = !!listings.incomplet;
+    import('../inventaireAnnuel.js').then(({ listeInventaire, publierInventaireAnnuel }) => {
+      if (!AUTH.user || AUTH.user.id !== owner) return;
+      publierInventaireAnnuel(listeInventaire(annoncesPresentes, { ficheDe: (it) => fusionEntreeVente(numeros[it.id] || {}, null, buyByNum), numeroDe: (it) => (numeros[it.id] || {}).numero, compteDe: (it) => (it._acc && (it._acc.login || it._acc.username)) || '', cle: cleNum }), { owner, partiel });
+    }).catch(() => {});
   }, [valeurDuStock, listings.incomplet]); // eslint-disable-line react-hooks/exhaustive-deps
   // (6 nov., vague 3) LA MÊME PAIRE EN LIGNE DEUX FOIS SUR VINTED (src/enLigneDeuxFois.js) :
   // deux annonces EN LIGNE (la règle <enligne-regle>, jamais « à confirmer » ni masquées)
@@ -12933,7 +12939,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // (14 nov., chantier 92) LA RECHERCHE EN PHRASE : « nike 42 pas vendue depuis 2 mois » ⇒ des filtres
   // (src/recherchePhrase.js) montrés en capsules sous la recherche ; « 128 » seul reste la recherche par N°.
   const annMarques = useMemo(() => [...new Set(annBase.map((it) => String(it.brand || '').trim()).filter(Boolean))].slice(0, 400), [annBase]);
-  const annPhrase = useMemo(() => { const a = analyserPhrase(annSearch, { marques: annMarques }); return estPhrase(a) ? a : null; }, [annSearch, annMarques]);
+  // Le module arrive à la première lettre ; d'ici là (quelques millisecondes), la recherche simple répond.
+  const [phraseM, setPhraseM] = useState(() => M_PHRASE);
+  useEffect(() => { if (phraseM || !String(annSearch || '').trim()) return undefined; let vivant = true; chargerPhrase().then((m) => { if (vivant) setPhraseM(m); }).catch(() => {}); return () => { vivant = false; }; }, [annSearch, phraseM]);
+  const annPhrase = useMemo(() => { if (!phraseM) return null; const a = phraseM.analyserPhrase(annSearch, { marques: annMarques }); return phraseM.estPhrase(a) ? a : null; }, [annSearch, annMarques, phraseM]);
   const annPhraseInfo = useRef(null);
   // (14 nov., chantier 94) Les épingles de son compte VRM (lues du nuage, src/epingles.js).
   const epinglesVal = React.useSyncExternalStore(abonnerEpingles, lireEpinglesVue);
@@ -12947,7 +12956,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     annPhraseInfo.current = null;
     if (annPhrase) {
       // Les accesseurs de l'annonce : la valeur LUE, `null` si pas lue (écartée et comptée, jamais devinée).
-      const res = filtrerPhrase(arr, annPhrase.filtres, { quoi: 'annonce', etats: ['en-ligne'], acces: {
+      const res = phraseM.filtrerPhrase(arr, annPhrase.filtres, { quoi: 'annonce', etats: ['en-ligne'], acces: {
         titre: (it) => it.title || '', marque: (it) => (it.brand == null ? null : it.brand), taille: (it) => (it.size == null || it.size === '' ? null : it.size),
         numero: (it) => (numeros[it.id] && numeros[it.id].numero) || '',
         prix: (it) => { const p = it.price; const v = Number(String(p && typeof p === 'object' ? p.amount : p ?? '').replace(',', '.')); return p == null || p === '' || !isFinite(v) ? null : v; },
@@ -13662,8 +13671,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // `publicationRetours`, aucune règle neuve) ; Statistiques les compte par compte et par période. Seulement quand la valeur
   // CHANGE ; jamais pendant la lecture (`encours`) ; une lecture ratée garde la publication d'avant (« rien lu » ≠ « rien »).
   const pubRetoursRef = useRef('');
+  const pubRetoursTour = useRef(0);
   useEffect(() => {
     if (!instancePrincipale || curSub === 'achats') return;
+    // (13 déc., fix-ci-budget) la règle (src/retoursParCompte.js) chargée ici, à la demande : plus dans l'ouverture d'Aujourd'hui.
+    // Seule la DERNIÈRE demande publie (un passage plus ancien, arrivé après, n'écrase rien).
+    const tour = ++pubRetoursTour.current;
+    import('../retoursParCompte.js').then(({ publicationRetours, CLE_PUB_RETOURS, EVT_PUB_RETOURS }) => { if (tour !== pubRetoursTour.current) return;
     try {
       const owner = AUTH.user?.id; if (!owner) return;
       const compteDe = (l) => { const c = l && l.compte; if (c && typeof c === 'object' && c.vinted_user_id != null) return { cle: 'vinted:' + c.vinted_user_id, nom: accNameOf(c) };
@@ -13681,6 +13695,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       save(CLE_PUB_RETOURS, { owner, at: Date.now(), ...pub });
       try { window.dispatchEvent(new CustomEvent(EVT_PUB_RETOURS)); } catch (_) {}
     } catch (_) { /* une publication ratée n'écrit rien */ }
+    }).catch(() => {});
   }, [instancePrincipale, curSub, retoursSuivis, litigesSuivis, accounts]);
   // (16 nov., lot achats-retour) Julien : « j'ai demandé un retour, donc j'ai fait un litige : ne me la propose pas ».
   // Les achats HORS RELIER (src/achatsHorsRelier.js) : retour (bordereau, avis par conversation), remboursement
@@ -29613,7 +29628,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             « vendue »… n'ont pas de sens ici : dits « pas ici », et la loupe y cherche. */}
         {annPhrase && !['selection','republier','brouillons'].includes(annSort) && <CapsulesPhrase analyse={annPhrase} q={annSearch} onQ={setAnnSearch}
           resultat={{ ...(annPhraseInfo.current || {}), n: annShown.length }} total={annBase.length + annAConfirmer.length}
-          ailleursVers={phraseAilleurs(annPhrase, { quoi: 'annonce', etats: ['en-ligne'] })}
+          ailleursVers={phraseM.ailleurs(annPhrase, { quoi: 'annonce', etats: ['en-ligne'] })}
           onAilleurs={() => { try { window.dispatchEvent(new CustomEvent('vrm:fiche-article', { detail: annSearch.trim().slice(0, 64) })); } catch (_) {} }}/>}
         {(annSearch.trim() || annSort!=='oldest') && !annPhrase && annSort!=='selection' && annSort!=='republier' && annSort!=='brouillons' && annSort!=='sansachat' && annSort!=='acompleter' && <div className="vrm-filter-recap" role="status" data-ann-filtre="">
           <span>{(()=>{ const k = annSort==='masquees' ? annMasquees.length : annShown.length; return `${k} annonce${k>1?'s':''} affichée${k>1?'s':''}`; })()}</span>
