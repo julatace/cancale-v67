@@ -62,9 +62,13 @@ const dit = (ok, quoi, d) => { if (ok) verts++; else rouges++; console.log((ok ?
 
 // La rangée MONTRÉE d'un écran : ses pilules (clé, centre, nombre).
 const rangee = (pg, e) => pg.evaluate((e) => {
-  const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length && !x.closest('[hidden],[inert]'));
-  if (!r) return null;
+  // La rangée MONTRÉE : visible, et celle qui reçoit le doigt (Achats au téléphone garde la rangée de sa vitrine montée sous la
+  // tête d'Achats quand Vinted n'est pas coché — l'autre rangée, au-dessus, est celle qu'on touche).
   const q = (b) => b.getBoundingClientRect();
+  const vis = [...document.querySelectorAll(`[data-fsc="${e}"]`)].filter((x) => x.getClientRects().length && !x.closest('[hidden],[inert]'));
+  const touche = (x) => { const b = x.querySelector('button[data-fsc-site], [data-fsc-choix]') || x; const k = q(b); if (k.bottom < 0 || k.top > innerHeight) return false; const el = document.elementFromPoint(Math.max(1, Math.min(innerWidth - 1, k.x + k.width / 2)), k.y + k.height / 2); return !!el && x.contains(el); };
+  const r = vis.find(touche) || vis[0];
+  if (!r) return null;
   const nT = (String(r.getAttribute('data-fsc-options') || '').match(/(?:^|\|)toutes:(\d+)/) || [])[1];
   return { choix: r.getAttribute('data-fp-choix'), toutes: !!r.querySelector('[data-fsc-choix="toutes"]'), nToutes: nT == null ? null : Number(nT),
     sites: [...r.querySelectorAll('button[data-fsc-site]')].map((b) => ({ cle: b.getAttribute('data-fsc-site'), n: Number(b.getAttribute('data-fsc-n')), x: Math.round(q(b).x + q(b).width / 2), y: Math.round(q(b).y + q(b).height / 2) })) };
@@ -126,7 +130,7 @@ async function principal() {
           // Un écran posé : la rangée à la même place deux fois de suite (3 s au plus). Au téléphone, Achats d'un autre site que Vinted
           // rend la tête d'Achats d'avant (déjà sur main, hors de ce chantier : dit dans la passation) — le doigt touche l'écran posé.
           let r = await rangee(o.pg, e);
-          for (let i = 0; i < 10; i++) { await o.pg.waitForTimeout(300); const r2 = await rangee(o.pg, e); const pos = (x) => x ? x.sites.map((y) => y.cle + y.x + ',' + y.y).join('|') : ''; if (pos(r2) === pos(r)) break; r = r2; }
+          for (let i = 0, pareil = 0; i < 20 && pareil < 4; i++) { await o.pg.waitForTimeout(300); const r2 = await rangee(o.pg, e); const pos = (x) => x ? x.sites.map((y) => y.cle + y.x + ',' + y.y).join('|') : ''; pareil = pos(r2) === pos(r) ? pareil + 1 : 0; r = r2; }
           const p = r && r.sites.find((x) => x.cle === s.cle);
           if (!p) { dit(false, `S2 ${ou} · ${s.cle} : pilule disparue`); continue; }
           const dessus = await o.pg.evaluate(([x, y, c, e]) => { const el = document.elementFromPoint(x, y); const b = el && el.closest('button[data-fsc-site]'); return b && b.closest(`[data-fsc="${e}"]`) ? b.getAttribute('data-fsc-site') : (el ? el.tagName + '.' + String(el.className).slice(0, 40) : 'rien'); }, [p.x, p.y, s.cle, e]);
@@ -134,7 +138,7 @@ async function principal() {
           if (dessus !== s.cle) { await o.pg.locator(`[data-fsc="${e}"] button[data-fsc-site="${s.cle}"]`).filter({ visible: true }).first().scrollIntoViewIfNeeded().catch(() => {}); }
           const r2 = await rangee(o.pg, e); const p2 = r2.sites.find((x) => x.cle === s.cle);
           const dessus2 = await o.pg.evaluate(([x, y, e]) => { const el = document.elementFromPoint(x, y); const b = el && el.closest('button[data-fsc-site]'); return b && b.closest(`[data-fsc="${e}"]`) ? b.getAttribute('data-fsc-site') : (el ? el.tagName + '.' + String(el.className).slice(0, 40) : 'rien'); }, [p2.x, p2.y, e]);
-          dit(dessus2 === s.cle, `S2 ${ou} · ${s.cle} : la pilule reçoit le toucher à son centre`, dessus2);
+          if (!dit(dessus2 === s.cle, `S2 ${ou} · ${s.cle} : la pilule reçoit le toucher à son centre`, { dessus, dessus2, p, p2 })) await o.pg.screenshot({ path: path.join(SORTIE, `echec-S2-${ecran}-${fen}-${th}-${s.cle}.png`) }).catch(() => {});
           if (tel) await o.pg.touchscreen.tap(p2.x, p2.y); else await o.pg.mouse.click(p2.x, p2.y);
           await o.pg.waitForFunction(([e, c]) => { const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length); return r && r.getAttribute('data-fp-choix') === c; }, [e, s.cle], { timeout: 6000 }).catch(() => {});
           await o.pg.waitForTimeout(900);
@@ -153,7 +157,10 @@ async function principal() {
           if (L0.sites.some((x) => x.length && !x.includes(s.cle))) dit(JSON.stringify(L) !== JSON.stringify(L0), `S3 ${ou} · ${s.cle} : la liste a changé`);
           await o.pg.screenshot({ path: path.join(SORTIE, `${ecran}-${fen}-${th}-${s.cle}.png`) }).catch(() => {});
           // décocher (choix multiples) : retour à « toutes »
-          if (tel) await o.pg.touchscreen.tap(p2.x, p2.y); else await o.pg.mouse.click(p2.x, p2.y);
+          // … là où la pilule EST maintenant (Achats au téléphone : la rangée descend sous la tête d'Achats quand Vinted n'est pas
+          // coché — défaut d'avant ce chantier, dit dans la passation ; à l'ancienne place on touchait « ? »).
+          { const r4 = await rangee(o.pg, e); const p4 = (r4 && r4.sites.find((x) => x.cle === s.cle)) || p2;
+            if (tel) await o.pg.touchscreen.tap(p4.x, p4.y); else await o.pg.mouse.click(p4.x, p4.y); }
           await o.pg.waitForTimeout(700);
         }
         pris[e] = pris[e] || apres.sites[1].cle;
