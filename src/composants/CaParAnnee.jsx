@@ -4,6 +4,7 @@
 // est la lecture (« 12 ventes datées sur 67 · lecture en cours »). Un toucher sur l'année montre ses mois, l'estimation
 // placée au mois de la VENTE. La règle et les chiffres : src/estimationVersement.js (un propriétaire, §11), sur la ligne
 // publiée par Ventes (`vinted_urssaf_mois`). Le montant « à déclarer » et le registre URSSAF n'en lisent RIEN (§5).
+// Seules les ventes VINTED sont estimées (leur date se lit une à une) ; une autre plateforme à dater ⇒ « au moins ».
 // Rien de publié ⇒ rien ici (les autres cartes disent déjà « Ouvre Ventes une fois ») ; « pas su » ⇒ « — ».
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
@@ -33,7 +34,7 @@ export function CaParAnnee({ ligne: ligneProp }) {
   const enCours = lectureDatesEnCours(etatDates, comptesADater(ligne && ligne.aDater));
   const avecDelai = extSait('versementsauto') === 'ok';
   const [ouverte, setOuverte] = React.useState(null);
-  const annees = React.useMemo(() => anneesPubliees(ligne).map((y) => estimationAnnee(ligne, y)).filter((E) => E && (E.totalC !== 0 || E.estN > 0 || (E.dateesN || 0) > 0)), [ligne]);
+  const annees = React.useMemo(() => anneesPubliees(ligne).map((y) => estimationAnnee(ligne, y)).filter((E) => E && (E.totalC !== 0 || E.estN > 0 || E.autresN > 0 || (E.dateesN || 0) > 0)), [ligne]);
   if (!ligne || !annees.length) return null;
   const loc = localeCourante();
   const nomMois = (ym) => { try { const [y, m] = ym.split('-').map(Number); const t = new Date(y, m - 1, 1).toLocaleDateString(loc, { month: 'long' }); return t.charAt(0).toLocaleUpperCase(loc) + t.slice(1); } catch (_) { return ym; } };
@@ -44,7 +45,7 @@ export function CaParAnnee({ ligne: ligneProp }) {
       {annees.map((E) => {
         const ouvre = ouverte === E.annee;
         const valeur = E.partiel && !(E.totalC > 0) ? '—' : `${E.partiel ? tr('cest.auMoins') + ' ' : ''}${eurC(E.totalC)}`;
-        const moisVus = E.mois.filter((m) => m.dateC != null || m.estN > 0);
+        const moisVus = E.mois.filter((m) => m.dateC != null || (m.estN || 0) > 0);
         return (
           <React.Fragment key={E.annee}>
             <NRangee titre={String(E.annee)} sousTitre={statutAnnee(E, enCours, avecDelai)} sousLignes={2}
@@ -52,12 +53,12 @@ export function CaParAnnee({ ligne: ligneProp }) {
               fin={moisVus.length ? 'chevron' : null} onClick={moisVus.length ? () => setOuverte(ouvre ? null : E.annee) : null}
               attrs={{ 'data-cest-annee': String(E.annee), 'data-cest-date-c': String(E.dateC), 'data-cest-est-c': String(E.estC), 'data-cest-est-n': String(E.estN),
                 'data-cest-datees': E.dateesN == null ? '' : String(E.dateesN), 'data-cest-total-n': E.totalN == null ? '' : String(E.totalN), 'data-cest-total-c': String(E.totalC),
-                'data-cest-partiel': E.partiel ? '1' : '', ...(moisVus.length ? { 'aria-expanded': ouvre ? 'true' : 'false' } : {}) }}/>
+                'data-cest-partiel': E.partiel ? '1' : '', 'data-cest-autres-n': String(E.autresN), ...(moisVus.length ? { 'aria-expanded': ouvre ? 'true' : 'false' } : {}) }}/>
             {ouvre ? moisVus.map((m) => (
               <NRangee key={m.ym} className="vrm-ca-par-annee-mois" titre={nomMois(m.ym)}
-                valeur={m.estC == null ? '—' : eurC((m.dateC || 0) + m.estC)}
-                detailValeur={m.estN > 0 ? (m.estC ? tr('cest.dontEstimes', { m: eurC(m.estC) }) : tr('cest.estimation')) : ''}
-                attrs={{ 'data-cest-mois': m.ym, 'data-cest-mois-date-c': m.dateC == null ? '' : String(m.dateC), 'data-cest-mois-est-c': m.estC == null ? '' : String(m.estC), 'data-cest-mois-est-n': String(m.estN) }}/>
+                valeur={(m.estN || 0) > 0 && m.estC == null ? '—' : eurC((m.dateC || 0) + (m.estC || 0))}
+                detailValeur={(m.estN || 0) > 0 ? (m.estC ? tr('cest.dontEstimes', { m: eurC(m.estC) }) : tr('cest.estimation')) : ''}
+                attrs={{ 'data-cest-mois': m.ym, 'data-cest-mois-date-c': m.dateC == null ? '' : String(m.dateC), 'data-cest-mois-est-c': m.estC == null ? '' : String(m.estC), 'data-cest-mois-est-n': m.estN == null ? '' : String(m.estN) }}/>
             )) : null}
           </React.Fragment>
         );

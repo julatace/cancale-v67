@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'compta-par-annee-estimation': {
-    en: ['Every year, even not dated yet', 'Sales without a payout date count, marked estimate.'],
-    es: ['Cada año, aunque aún sin fecha', 'Las ventas sin fecha de pago cuentan, marcadas estimación.'],
-    it: ['Ogni anno, anche non ancora datato', 'Le vendite senza data di pagamento contano, segnate stima.'],
-    de: ['Jedes Jahr, auch noch ohne Datum', 'Verkäufe ohne Auszahlungsdatum zählen, als Schätzung markiert.'],
+    en: ['Every year, even not dated yet', 'Not dated yet: estimated in the sale month.'],
+    es: ['Cada año, aunque aún sin fecha', 'Aún sin fecha: estimadas en el mes de venta.'],
+    it: ['Ogni anno, anche non ancora datato', 'Non ancora datate: stimate nel mese di vendita.'],
+    de: ['Jedes Jahr, auch noch ohne Datum', 'Noch ohne Datum: im Verkaufsmonat geschätzt.'],
   },
   'republier-brouillon-attente': {
     en: ['Relist: the posting time is shown', 'Draft ready: the screen stays and shows the time.'],

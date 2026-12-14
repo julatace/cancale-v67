@@ -55,7 +55,7 @@ export const NOUVEAUTES = Object.freeze([
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
   // (13 déc., compta-estimation) docs/passation/2026-12-13-compta-estimation.md : chaque année, la lecture des dates et l'estimation.
-  { id: 'compta-par-annee-estimation', date: '2026-12-13', titre: 'Chaque année, même pas encore datée', phrase: 'Les ventes sans date de versement comptent, marquées estimation.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ca-par-annee]' },
+  { id: 'compta-par-annee-estimation', date: '2026-12-13', titre: 'Chaque année, même pas encore datée', phrase: 'Pas encore datées : estimées au mois de vente.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ca-par-annee]' },
   // (13 déc., annulation-email) docs/passation/2026-12-13-annulation-email.md : l'e-mail « La transaction a été annulée » met la vente à jour.
   { id: 'annulation-email', date: '2026-12-13', titre: 'Vente annulée : à jour dès l’e-mail', phrase: 'Plus besoin de capter Vinted : l’article revient en stock.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ile-retour', date: '2026-12-13', titre: 'Les pop-up en île reviennent', phrase: 'Fines, arrondies, aux couleurs de ton thème.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
