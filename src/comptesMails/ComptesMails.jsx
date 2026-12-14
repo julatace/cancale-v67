@@ -20,7 +20,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton, Feuille, Toast } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
-import { Icon, load, save, lireTout, onCloudReady } from '../App.jsx';
+import { Icon, load, save, lireTout, onCloudReady, fetchVintedAccounts } from '../App.jsx';
 import { OUTILS } from '../outilSuivi.js';
 import { CLE_ADRESSES_ACHETEUR, relierAdresse, comptesSansAdresse } from '../adressesSansCompte.js';
 import { CLE_COMPTES_MAILS, SELECT_RECEPTIONS_MAILS, comptesVusParMails, suggestionDuJour, decider, marquerVu, adressesReconnues } from '../comptesParMails.js';
@@ -51,11 +51,23 @@ const lireCarte = (k) => { try { const v = load(k, {}); return v && typeof v ===
 export function useComptesMails({ connus = [], actif = true } = {}) {
   const [lignes, setLignes] = React.useState(undefined);
   const [cartes, setCartes] = React.useState(() => ({ emails: lireCarte('vinted_account_emails'), acheteurs: lireCarte(CLE_ADRESSES_ACHETEUR), decisions: lireCarte(CLE_COMPTES_MAILS) }));
+  // (banc 390-reduit, appareil neuf) Avant que le nuage soit lu, les décisions (« vu », « pas à moi ») et le registre de CET appareil
+  // peuvent être vides : `nuage` dit quand les trois cartes sont celles du compte VRM — la suggestion attend ce moment.
+  const [nuage, setNuage] = React.useState(false);
   const relire = React.useCallback((force) => lireReceptionsMarquees(force).then((l) => setLignes(l)), []);
   React.useEffect(() => { if (actif) relire(false); }, [relire, actif]);
+  // Un e-mail rangé pendant que l'écran est ouvert (la veille temps réel relaie chaque ligne changée, `vrm:ligne`) : relu, 2 s au
+  // plus souvent — un compte que l'extension vient de faire reconnaître quitte la liste sous ses yeux (la diode s'allume).
+  React.useEffect(() => {
+    if (!actif) return undefined;
+    let t = 0;
+    const f = (e) => { const id = String((e && e.detail && e.detail.id) || ''); if (!id.startsWith('email_reception_') || t) return; t = setTimeout(() => { t = 0; relire(true); }, 2000); };
+    window.addEventListener('vrm:ligne', f);
+    return () => { clearTimeout(t); window.removeEventListener('vrm:ligne', f); };
+  }, [relire, actif]);
   React.useEffect(() => {
     const maj = () => setCartes({ emails: lireCarte('vinted_account_emails'), acheteurs: lireCarte(CLE_ADRESSES_ACHETEUR), decisions: lireCarte(CLE_COMPTES_MAILS) });
-    const off = onCloudReady(maj);
+    const off = onCloudReady(() => { maj(); setNuage(true); });
     const f = (e) => { const k = e && e.detail && e.detail.k; if (k === 'vinted_account_emails' || k === CLE_ADRESSES_ACHETEUR || k === CLE_COMPTES_MAILS) maj(); };
     window.addEventListener('vrm:save', f);
     return () => { try { off && off(); } catch (_) {} window.removeEventListener('vrm:save', f); };
@@ -69,7 +81,7 @@ export function useComptesMails({ connus = [], actif = true } = {}) {
     relier: (adresse, uid) => { const n = relierAdresse(lireCarte('vinted_account_emails'), uid, adresse); if (!n) return false; save('vinted_account_emails', n); setCartes((c) => ({ ...c, emails: n })); return true; },
     relire,
   };
-  return { liste, lignes, decisions: cartes.decisions, emails: cartes.emails, gestes };
+  return { liste, lignes, decisions: cartes.decisions, emails: cartes.emails, gestes, nuage };
 }
 
 // ── LA DIODE : un point gris qui s'allume en vert (le compte vient d'être reconnu) ────────────────────────────────────
@@ -184,12 +196,19 @@ export function FeuilleCompteMail({ compte: c, comptesVinted = [], emails = {}, 
 
 // ── SUR AUJOURD'HUI : UNE suggestion, une fois par compte, qui se replie pour de bon ─────────────────────────────────────
 export function SuggestionComptesMails({ onNav }) {
-  const connus = React.useMemo(() => { try { const l = load('vinted_accounts', []); return (Array.isArray(l) ? l : []).map((a) => ({ id: String(a && a.vinted_user_id), nom: String((a && a.login) || '') })); } catch (_) { return []; } }, []);
-  const { liste, gestes } = useComptesMails({ connus });
+  // Les comptes connus sont LUS (pas la copie de l'appareil : sur un appareil neuf elle est vide, un pseudo identique ne serait
+  // pas vu comme « même nom » et pourrait être proposé — jamais). Lecture ratée (`null`) ⇒ « pas su » ⇒ aucune suggestion.
+  const [connus, setConnus] = React.useState(undefined);
+  React.useEffect(() => {
+    let vivant = true;
+    Promise.resolve().then(() => fetchVintedAccounts()).then((l) => { if (vivant) setConnus(Array.isArray(l) ? l.map((a) => ({ id: String(a && a.vinted_user_id), nom: String((a && a.login) || '') })) : null); }, () => { if (vivant) setConnus(null); });
+    return () => { vivant = false; };
+  }, []);
+  const { liste, gestes, nuage } = useComptesMails({ connus: connus || [] });
   const [montree, setMontree] = React.useState(null);   // figée à la 1re image : écrire `vu` ne la fait pas disparaître
   const [ferme, setFerme] = React.useState(false);
   const [parti, setParti] = React.useState(false);
-  React.useEffect(() => { if (!montree && Array.isArray(liste)) { const s = suggestionDuJour(liste); if (s) setMontree(s); } }, [liste, montree]);
+  React.useEffect(() => { if (!montree && nuage && Array.isArray(connus) && Array.isArray(liste)) { const s = suggestionDuJour(liste); if (s) setMontree(s); } }, [liste, montree, nuage, connus]);
   // Montrée ⇒ « vue » (une seule fois par compte), après une seconde à l'écran.
   React.useEffect(() => { if (!montree) return undefined; const t = setTimeout(() => gestes.vu(montree.adresse), 1200); return () => clearTimeout(t); }, [montree]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!montree || parti) return null;
