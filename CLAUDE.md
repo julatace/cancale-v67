@@ -481,7 +481,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **14 déc. · Onglets par site** : la rangée « Tous les sites · Vinted · Leboncoin · eBay · Vestiaire » est en haut d'Annonces et Ventes au téléphone (elle n'était que dans une feuille) ; Ventes ordinateur n'insère plus Vinted devant les pilules après coup (un clic sur eBay choisissait Vestiaire) ; un seul site ⇒ sa pilule seule ; Paramètres → « Ranger les onglets par site » / Tout ensemble (cet appareil, choix par écran gardé, pastilles de site intactes). `docs/passation/2026-12-14-onglets-sites.md`. Geste : aucun.
-- **14 déc. · Automatismes de l'extension réparés, ext. 5.647.0 (ext-automatismes-14dec)** : sept lots fusionnés en une version — favoris (cloche relue par l'agent `agentcloche`, famine, refus passagers, « à vérifier » relus), republication (prix, coffre, planifiées), offres (gardes au geste, relectures), baisses coupées, cadence, coupures, captures en CAS · `docs/passation/2026-12-14-ext-automatismes-*.md` · geste : installer 5.647.0.
+- **14 déc. · Factures simples** : « Envoyée le … à … » seulement depuis la trace du serveur d'envoi (`traceEnvoi`), pilules À envoyer · Envoyées · Toutes ; facture PDF/aperçu CARRÉE noir sur blanc, une police, toutes les mentions ; e-mail court par défaut + SON objet/texte ({prénom} {numéro} {montant}, refus d'une variable inconnue) dans Ma facture. `docs/passation/2026-12-14-factures.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
