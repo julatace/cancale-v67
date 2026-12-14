@@ -1,0 +1,85 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   L'ORDINATEUR, SIMPLE ET SOBRE COMME LE TÉLÉPHONE (14 déc. — Julien, photo d'Argent → Statistiques sur son MacBook :
+   « ça pue la merde » ; le design de l'ordinateur ne respecte pas celui de l'iPhone, « simple et sobre »).
+   Importé EN DERNIER par src/natif/index.js, dans la couche `vrm-v3` (la première nommée : ses `!important` passent avant
+   toutes les autres couches, index.html). Banc : scripts/bancs/ordi-sobre.cjs. Récit : docs/passation/2026-12-14-ordi-sobre.md.
+
+   1 · LE SEGMENTÉ — UN SEUL DESSIN, PARTOUT (src/natif/Segmente.jsx forme 'capsule', `Capsule` de src/natif/v3.jsx, et
+       `SegmenteBase` / `Segmente` d'App.jsx qui passent par lui). Le dessin du sélecteur Jour · Semaine · Mois de Ma journée
+       corrigé le même jour (v4.css, `.n-v4-ind-seg`) : un RAIL gris discret, la pastille DANS le rail (3 px de retrait sur les
+       quatre côtés, coins concentriques), choisie à peine plus claire, texte à l'encre — jamais la pastille blanche criarde.
+       La case fait 44 px au doigt (bancs « 44 px ») : 6 px de bord TRANSPARENT dessus et dessous, le fond peint dans les 32 du
+       milieu (`background-clip: padding-box`) — la partie peinte reste dans le rail.
+       Au téléphone le rail prend la largeur ; à l'ordinateur il prend celle de ses libellés (cases égales), jamais 1 500 px.
+       Les pilules de navigation et de filtre (forme 'pilules', `RangeePilules`) gardent la maquette v4 validée.
+   2 · LA LARGEUR DE LECTURE À L'ORDINATEUR : une liste se lit sur 880 px au plus, le chiffre près de son libellé.
+   ════════════════════════════════════════════════════════════════════════════ */
+@layer vrm-v3 {
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles), html:root:root:root body .n-v3-capsule {
+    --os-rail: color-mix(in srgb, var(--n-v3-encre) 7%, var(--n-v3-surface));
+    --os-pastille: color-mix(in srgb, var(--n-v3-encre) 15%, var(--n-v3-surface));
+    position: relative !important; display: grid !important; grid-template-columns: none !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important;
+    align-items: center !important; justify-content: stretch !important; gap: 0 !important; box-sizing: border-box !important;
+    width: 100% !important; max-width: 100% !important; height: 38px !important; min-height: 0 !important; padding: 3px !important; overflow: visible !important;
+    border: 0 !important; border-radius: 19px !important; background: var(--os-rail) !important; box-shadow: none !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix, html:root:root:root body .n-v3-capsule > .n-v3-capsule-choix {
+    appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important;
+    display: flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important;
+    height: 44px !important; min-height: 44px !important; max-height: 44px !important; min-width: 0 !important; margin: -6px 0 !important; padding: 0 12px !important;
+    border: solid transparent !important; border-width: 6px 0 !important; border-radius: 16px / 22px !important;   /* peint : 16 px partout (22 − 6 en hauteur) */ background: transparent !important; background-clip: padding-box !important;
+    box-shadow: none !important; transform: none !important; top: auto !important;
+    color: var(--n-v3-gris) !important; font: 500 14px/32px var(--n-police) !important; letter-spacing: 0 !important; white-space: nowrap !important; overflow: visible !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix::after, html:root:root:root body .n-v3-capsule > .n-v3-capsule-choix::after {
+    content: none !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix[aria-checked="true"], html:root:root:root body .n-v3-capsule > .n-v3-capsule-choix[aria-checked="true"] {
+    background: var(--os-pastille) !important; color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix :is(.n-segmente-libelle, .n-segmente-n),
+  html:root:root:root body .n-v3-capsule > .n-v3-capsule-choix :is(.n-v3-capsule-libelle, .n-v3-pilule-n) { color: inherit !important; font-size: inherit !important; overflow: visible !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix .n-segmente-n,
+  html:root:root:root body .n-v3-capsule > .n-v3-capsule-choix .n-v3-pilule-n { font-weight: 400 !important; opacity: .75 !important; }
+  html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix:focus-visible, html:root:root:root body .n-v3-capsule > .n-v3-capsule-choix:focus-visible {
+    outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
+  /* Quatre choix ou plus au téléphone : 13 px et moins d'air, le libellé entier tient jusqu'à 375 px. */
+  @media (max-width: 759px) {
+    html:root:root:root body :is(.n-segmente[data-v3-forme="capsule"][data-n-seg-n]:not(.vrm-cp-regles) > .n-segmente-choix, .n-v3-capsule[data-n-capsule="4"] > .n-v3-capsule-choix, .n-v3-capsule[data-n-capsule="5"] > .n-v3-capsule-choix) {
+      padding: 0 4px !important; font-size: 13px !important; }
+  }
+  /* À l'ordinateur : la largeur de ses libellés (cases égales, 96 px au moins), jamais une pastille de 400 px. */
+  @media (min-width: 760px) {
+    html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles), html:root:root:root body .n-v3-capsule {
+      width: fit-content !important; grid-auto-columns: minmax(96px, 1fr) !important; }
+    html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix, html:root:root:root body .n-v3-capsule > .n-v3-capsule-choix { padding: 0 16px !important; }
+  }
+
+  /* 2 · Argent → Statistiques à l'ordinateur : une colonne de lecture de 880 px (les cartes à deux colonnes y gardent leurs deux colonnes). */
+  @media (min-width: 1024px) {
+    html:root:root:root body .vrm-stats-vitrine { box-sizing: border-box !important; width: 100% !important; max-width: 880px !important; margin-inline: 0 auto !important; }
+  }
+}
+
+/* 3 · « Ce qui rapporte le plus » (src/design/CeQuiRapporte.jsx) au langage du téléphone : le rang discret, le nom, UNE ligne grise,
+   une barre fine (le brut à l'échelle du premier, encre douce : aucun accent), le montant à droite ; le détail au toucher. */
+@layer vrm-v3 {
+  html:root:root body .os-cr .os-cr-axes { margin: 2px 0 6px !important; }
+  html:root:root body .os-cr .vrm-cr-liste { list-style: none !important; margin: 0 !important; padding: 0 !important; }
+  html:root:root body .os-cr .vrm-cr-item { border-top: 1px solid var(--n-v3-filet, var(--n-bord)) !important; }
+  html:root:root body .os-cr .vrm-cr-item:first-child { border-top: 0 !important; }
+  html:root:root body .os-cr .os-cr-ligne { all: unset; box-sizing: border-box !important; width: 100% !important; min-height: 60px !important; padding: 10px 0 !important;
+    display: grid !important; grid-template-columns: 22px minmax(0, 1fr) auto !important; column-gap: 12px !important; align-items: center !important; cursor: pointer !important; }
+  html:root:root body .os-cr .os-cr-ligne:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; border-radius: 12px !important; }
+  html:root:root body .os-cr .vrm-cr-rang { color: var(--n-v3-gris) !important; font: 500 13px/18px var(--n-police) !important; font-variant-numeric: tabular-nums !important; text-align: center !important; }
+  html:root:root body .os-cr .vrm-cr-centre { display: flex !important; flex-direction: column !important; gap: 3px !important; min-width: 0 !important; }
+  html:root:root body .os-cr .vrm-cr-nom { color: var(--n-v3-encre) !important; font: 500 15px/20px var(--n-police) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  html:root:root body .os-cr .os-cr-sous { color: var(--n-v3-gris) !important; font: 400 13px/18px var(--n-police) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  html:root:root body .os-cr .os-cr-barre { display: block !important; height: 4px !important; margin-top: 4px !important; border-radius: 2px !important; background: color-mix(in srgb, var(--n-v3-encre) 8%, transparent) !important; overflow: hidden !important; }
+  html:root:root body .os-cr .os-cr-barre > span { display: block !important; height: 100% !important; border-radius: 2px !important; background: color-mix(in srgb, var(--n-v3-encre) 45%, transparent) !important; }
+  html:root:root body .os-cr .vrm-cr-droite { display: flex !important; flex-direction: column !important; align-items: flex-end !important; gap: 2px !important; text-align: right !important; }
+  html:root:root body .os-cr .vrm-cr-brut { color: var(--n-v3-encre) !important; font: 600 15px/20px var(--n-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+  html:root:root body .os-cr .vrm-cr-couv { color: var(--n-v3-gris) !important; font: 400 12px/16px var(--n-police) !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root body .os-cr .os-cr-detail { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 8px 16px !important; margin: 0 0 12px 34px !important; padding: 0 !important; }
+  html:root:root body .os-cr .os-cr-detail > div { margin: 0 !important; }
+  html:root:root body .os-cr .os-cr-detail dt { color: var(--n-v3-gris) !important; font: 400 12px/16px var(--n-police) !important; margin: 0 !important; }
+  html:root:root body .os-cr .os-cr-detail dd { color: var(--n-v3-encre) !important; font: 500 14px/20px var(--n-police) !important; margin: 0 !important; font-variant-numeric: tabular-nums !important; }
+  html:root:root body .os-cr .vrm-cr-articles { list-style: none !important; margin: 0 0 12px 34px !important; padding: 0 !important; }
+  html:root:root body .os-cr .vrm-cr-plus { list-style: none !important; padding: 6px 0 4px !important; }
+}
