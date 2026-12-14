@@ -4373,6 +4373,108 @@ async function lirePageFavoris(uid,acc,body){
   const d=s.data;return {ok:true,status:200,json:{complete:!!d.sync?.complete,pagesLues:d.sync?.pagesLues,totalPages:d.sync?.totalPages,limite:d.limite,arret:d.limite?'capacite':''}};
 }
 
+// <dressing-pages>
+// ══ 5.648 (14 déc., Orion) — LE DRESSING QUE LA PAGE CHARGE PAGE PAR PAGE, ASSEMBLÉ ══════════════════════════════════
+// Julien : « L'extension sur Orion lit mal les annonces, c'est une catastrophe. Il en manque. » MESURÉ (lecture seule) :
+// le compte lu par son iPhone (Orion) avait sa liste d'annonces figée au 5 déc. (90 articles) alors que la lecture publique
+// du 14 en voyait 59 en ligne, dont 17 ABSENTES de VRM. Sur le téléphone, la page de Vinted charge le dressing par pages
+// (`per_page=20`, défilement) : chaque page captée en passant était REFUSÉE (« plus pauvre » que la liste rangée, §4.2) —
+// à juste titre une par une, mais aucune n'arrivait jamais. Et la lecture active passe par le relais de la page, qui se
+// tait quand iOS gèle l'onglet (onglet derrière) : `lus 0`, ni profil ni dressing, sans un mot.
+// ⇒ Les pages d'UNE MÊME lecture (même total, même nombre de pages, même taille, même ordre, aucun autre filtre) sont
+//   gardées dans `chrome.storage.local` (§4.9 : le fond d'Orion meurt à tout moment), 10 min au plus. Quand TOUTES les
+//   pages 1…N sont là, sans un identifiant en double, chacune avec exactement le nombre d'articles attendu, et que
+//   l'union atteint le total annoncé par Vinted, la liste est COMPLÈTE et fait foi (comme `dressingCompletFaitFoi`).
+//   Sinon rien n'est écrit (une lecture partielle ne cache jamais une annonce : la liste rangée reste).
+//   · une page relue avec d'autres articles, un total qui change, un doublon ⇒ la liste a bougé : on repart de zéro ;
+//   · un filtre inconnu dans l'adresse (statut, recherche…) ⇒ jamais assemblé (le total d'une liste filtrée n'est pas
+//     celui du dressing) ;
+//   · rangé seulement si le compte de l'onglet est toujours celui du début (relu juste avant d'écrire, comme la capture).
+const DRESSING_PAGES_STORE = 'vrmDressingPages';
+const DRESSING_PAGES_MS = 10 * 60000;
+const DRESSING_PAGES_MAX_TOTAL = 3000, DRESSING_PAGES_MAX_PAGES = 60;
+const DRESSING_PARAMS_PERMIS = new Set(['page', 'per_page', 'order']);
+// La page lue : son numéro, sa taille, le total et sa signature — `null` si elle ne peut pas entrer dans un assemblage.
+function pageDeDressing(parsed, sourceUrl, domain) {
+  if (!parsed || !Array.isArray(parsed.items) || !sourceUrl) return null;
+  let u = null; try { u = new URL(String(sourceUrl), `https://${domain || 'www.vinted.fr'}`); } catch (_) { return null; }
+  for (const k of u.searchParams.keys()) if (!DRESSING_PARAMS_PERMIS.has(k)) return null;
+  const pg = parsed.pagination || {};
+  const ent = (v) => { const n = Number(v); return Number.isInteger(n) && n >= 0 ? n : null; };
+  const total = ent(pg.total_entries);
+  const per = ent(pg.per_page) || ent(u.searchParams.get('per_page'));
+  const n = ent(pg.current_page) || ent(u.searchParams.get('page')) || null;
+  if (total == null || !per || !n || total > DRESSING_PAGES_MAX_TOTAL) return null;
+  const tp = ent(pg.total_pages) || Math.max(1, Math.ceil(total / per));
+  if (tp > DRESSING_PAGES_MAX_PAGES || n > tp) return null;
+  const attendu = n < tp ? per : total - per * (tp - 1);
+  const ids = parsed.items.map((it) => (it && it.id != null ? String(it.id) : ''));
+  if (ids.some((x) => !/^\d{1,20}$/.test(x))) return null;
+  return { n, per, tp, total, attendu, ids, sig: `${total}|${tp}|${per}|${u.searchParams.get('order') || ''}` };
+}
+// La règle, pure (banc : `audit-orion-annonces`) : rend le nouvel état et, si la lecture est complète, les articles dans
+// l'ordre des pages. `items` = les articles allégés de CETTE page (même ordre que `page.ids`).
+function assemblerPagesDressing(etat, page, items, maintenant) {
+  if (!page || !Array.isArray(items) || items.length !== page.ids.length) return { etat, complet: null, raison: 'forme' };
+  if (page.ids.length !== page.attendu) return { etat, complet: null, raison: 'page-incomplete' };
+  let e = etat && typeof etat === 'object' && etat.sig === page.sig && maintenant - Number(etat.at0 || 0) <= DRESSING_PAGES_MS ? etat : null;
+  let raison = e ? 'ajoute' : 'nouvelle';
+  if (e && e.pages && e.pages[page.n] && e.pages[page.n].ids.join(',') !== page.ids.join(',')) { e = null; raison = 'mouvant'; }
+  e = e ? { sig: e.sig, at0: e.at0, pages: Object.assign({}, e.pages) } : { sig: page.sig, at0: maintenant, pages: {} };
+  e.pages[page.n] = { at: maintenant, ids: page.ids.slice(), items };
+  for (let k = 1; k <= page.tp; k++) if (!e.pages[k]) return { etat: e, complet: null, raison };
+  const vus = new Set(), tous = [];
+  for (let k = 1; k <= page.tp; k++) {
+    const p = e.pages[k];
+    for (let i = 0; i < p.ids.length; i++) { if (vus.has(p.ids[i])) return { etat: null, complet: null, raison: 'doublon' }; vus.add(p.ids[i]); tous.push(p.items[i]); }
+  }
+  if (tous.length !== page.total) return { etat: null, complet: null, raison: 'total' };
+  return { etat: null, complet: tous, raison: 'complet' };
+}
+// Le fond : lit l'état rangé de CE compte, applique la règle, réécrit. Stockage illisible ⇒ rien (« pas su »).
+let _dressingPagesChaine = Promise.resolve();
+function assemblerDressingPage(uid, alleges, brut, sourceUrl, domain) {
+  const run = async () => {
+    const page = pageDeDressing(brut, sourceUrl, domain);
+    if (!page || page.tp < 2) return null;
+    let tout;
+    try { tout = (await chrome.storage.local.get(DRESSING_PAGES_STORE))[DRESSING_PAGES_STORE] || {}; } catch (_) { noterDiag('lecture_dressing_pages_stockage'); return null; }
+    if (!tout || typeof tout !== 'object') tout = {};
+    const t = Date.now();
+    const r = assemblerPagesDressing(tout[String(uid)], page, (alleges && Array.isArray(alleges.items)) ? alleges.items : [], t);
+    noterDiag(`lecture_dressing_pages_${r.raison}`);
+    const suivant = {};
+    for (const k of Object.keys(tout)) if (k !== String(uid) && tout[k] && t - Number(tout[k].at0 || 0) <= DRESSING_PAGES_MS) suivant[k] = tout[k];
+    if (r.etat) suivant[String(uid)] = r.etat;
+    try { await chrome.storage.local.set({ [DRESSING_PAGES_STORE]: suivant }); } catch (_) { return null; }
+    if (!r.complet) return null;
+    const pg = Object.assign({}, (alleges && alleges.pagination) || {}, { current_page: 1, per_page: page.per, total_pages: page.tp, total_entries: page.total });
+    return { code: alleges && alleges.code, pagination: pg, items: r.complet };
+  };
+  const p = _dressingPagesChaine.then(run, run);
+  _dressingPagesChaine = p.then(() => {}, () => {});
+  return p;
+}
+// Le relais de la page (Orion, navigateur sans monde MAIN) : la série n'est sûre que si la page RÉPOND (iOS gèle l'onglet
+// passé derrière : chaque requête attendait 25 s pour rien, et la lecture rendait « rien lu »). `true` prête · `false` muette
+// (rien ne part chez Vinted) · `null` pas su (une page d'une version sans réponse : comme avant).
+const relaisDeLaPage = () => !(CAP.scripting && !CAP_MAIN_REFUSE);
+async function relaisPret(tabId) {
+  if (!CAP.tabsMsg || tabId == null) return null;
+  for (let essai = 0; essai < 6; essai++) {
+    const r = await new Promise((res) => {
+      let fini = false; const fin = (v) => { if (!fini) { fini = true; res(v); } };
+      setTimeout(() => fin({ muet: true }), 3000);
+      try { chrome.tabs.sendMessage(tabId, { vrm: 'canalEtat' }, (o) => { const err = chrome.runtime && chrome.runtime.lastError; fin(err ? { muet: true } : (o === undefined ? { inconnu: true } : o)); }); } catch (_) { fin({ muet: true }); }
+    });
+    if (r && r.inconnu) return null;
+    if (r && !r.muet && r.canal === true && r.visible !== false) return true;
+    await wait(1500);
+  }
+  return false;
+}
+// </dressing-pages>
+
 async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,sourceMethod=null,httpStatus=null) {
   const scopeNotif=['notifications','conversation'].includes(type)?await authToken():null;
   if(['notifications','conversation'].includes(type)&&!scopeNotif?.user_id)return;
@@ -4464,6 +4566,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   parsed = alleger(type, parsed);
   const lusCapte = parsed;   // 5.377 : la RÉPONSE lue (jamais la liste fusionnée) — « L'extension a capté »
   let fenetreCmd = null;   // 5.323 : l'empreinte de la fenêtre de commandes fusionnée (notée une fois rangée)
+  let dressingAssemble = null;   // 5.648 (<dressing-pages>) : la liste complète assemblée page par page
 
   // ⚠️⚠️ ON NE REMPLACE JAMAIS UN DRESSING PAR UN PLUS PAUVRE.
   // C'est LE défaut qui vidait les annonces. Mesuré en base le 15 août :
@@ -4511,10 +4614,20 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
     if (c === null || c === 'forme' || c === 'inchange') return;   // pas su / forme inconnue (dits) · déjà rangée
     parsed = c.payload;
     fenetreCmd = c.emp;
+  } else if (type === 'listings' && (dressingAssemble = await assemblerDressingPage(uid, parsed, brut, sourceUrl, domain))) {
+    // 5.648 (<dressing-pages>) : la DERNIÈRE page qui manquait d'une lecture page par page (Orion, défilement) — la liste
+    //   assemblée atteint le total annoncé par Vinted : elle fait foi (lecture complète), comme `dressingCompletFaitFoi`.
+    parsed = dressingAssemble;
   } else if (CLE_LISTE[type]) {
     const riche = await listePlusRiche(rowId, parsed, CLE_LISTE[type]);
     if (riche === null) return;                   // compteur illisible : pas su, on n'écrase rien (déjà noté)
-    if (!riche) { noterDiag(`ignore_partiel_${type}`); return; }
+    if (!riche) {
+      noterDiag(`ignore_partiel_${type}`);
+      // 5.648 : une page PARTIELLE de SON dressing vient d'arriver par le relais (Orion) — la page répond en ce moment :
+      //   c'est le moment de la relire en entier (`retourSurVinted` : 3 min, budget de lecture, file Vinted, compte de l'onglet).
+      if (type === 'listings' && relaisDeLaPage() && Number.isInteger(tabId)) { noterDiag('lecture_dressing_relecture_demandee'); sansRejet(retourSurVinted({ tab: { id: tabId, url: `https://${domain}/` }, frameId: 0 }), 'relire_dressing'); }
+      return;
+    }
   }
   // ⚠️ MÊME PIÈGE QUE LE DRESSING, SUR LE PORTE-MONNAIE. Le motif « billing » de
   // `inject.js` attrape aussi des réponses de tarification : l'une d'elles
@@ -4570,6 +4683,7 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   // `supprimeeApres`) et rajeunit « annonces lues il y a… » : l'app relit.
   if (ecrit !== false && type === 'listings') notifierApp({ type: 'maj', quoi: 'annonces', uid: String(uid) });
   if (ecrit !== false && type === 'listings') oublierInfosPage(uid);   // 5.440.4 : le panneau relit le dressing qu'on vient de ranger
+  if (ecrit !== false && dressingAssemble) { noterDiag('lecture_dressing_pages_range'); await noterCaptureComplete(uid); }   // 5.648 : une lecture COMPLÈTE rangée
   if (ecrit !== false && (type === 'inbox' || type === 'conversation')) notifierApp({ type: 'maj', quoi: 'messages', uid: String(uid), ...(type === 'conversation' ? {conv:String(id)} : {}) });
 
   // Apprentissage passif des codes de statut d'offre (voir noterStatutsOffres).
@@ -15037,6 +15151,13 @@ async function pageActiveFetch() {
   const activeUid0 = await activeUidForDomain(domain);
   // 5.165 : aucun compte connecté dans ce Chrome ⇒ rien à ranger, rien ne part.
   if (!activeUid0) return false;
+  // 5.648 (<dressing-pages>) : par le relais de la page (Orion), la série ne part que si la page RÉPOND et se voit — iOS
+  //   gèle l'onglet passé derrière (mesuré le 14 déc. : `lus 0`, ni profil ni dressing). Muette ⇒ rien ne part chez Vinted.
+  if (relaisDeLaPage()) {
+    const pret = await relaisPret(tab.id);
+    noterDiag(`lecture_relais_${pret === true ? 'pret' : pret === false ? 'muet' : 'passu'}`);
+    if (pret === false) return false;
+  }
   let knownPid = null;
   try { knownPid = await lastProfileId(activeUid0); } catch (_) {}
   // 5.370 : ce que CE Chrome sait déjà des ventes et des achats de ce compte (null = tout relire).
@@ -15097,12 +15218,13 @@ async function pageActiveFetch() {
         // 5.165 : VRAI seulement si la boucle s'arrête d'elle-même (page vide ou
         // dernière page annoncée) — jamais sur un échec ni au plafond.
         let listingsComplet = false;
+        let dressingEchec = null;             // 5.648 : la page du dressing qui n'a pas été lue, et ce que Vinted (ou le relais) a rendu
         if (pid) {
           const MAX_PAGES = 10;               // garde-fou
           for (let pg = 1; pg <= MAX_PAGES; pg++) {
             const r = await get('/api/v2/wardrobe/' + pid + '/items?page=' + pg + '&per_page=100');
             const lot = r && Array.isArray(r.items) ? r.items : null;
-            if (!lot) break;
+            if (!lot) { dressingEchec = { page: pg, statut: dernierStatut }; break; }
             if (!listings) listings = r; else listings.items = listings.items.concat(lot);
             const tp = r.pagination && r.pagination.total_pages;
             if (!lot.length || (tp && pg >= tp)) { listingsComplet = true; break; }
@@ -15257,10 +15379,13 @@ async function pageActiveFetch() {
         //    (toujours UN appel, le même que la page) — le relevé du mois en cours
         //    (`storeReleve`), et le solde s'il le porte.
         const wallet = await get('/api/v2/wallet/invoices/current');
-        return { who: who || null, listings: listings || null, listingsComplet, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, wallet: wallet || null, frein, fin, nouv, casse: casse.slice(0, 4) };
+        return { who: who || null, listings: listings || null, listingsComplet, dressingEchec, pid: pid || null, sold: sold || null, bought: bought || null, inbox: inbox || null, wallet: wallet || null, frein, fin, nouv, casse: casse.slice(0, 4) };
       }, [csrf, knownPid, incPage]);
     const o = res && res[0] && res[0].result;
     if (o && Array.isArray(o.casse)) for (const c of o.casse) if (Array.isArray(c)) noterCasseCommandes(c[0], c[1]);   // 5.502 (#1601)
+    // 5.648 : le dressing pas lu se COMPTE (par navigateur, publié dans `ext_appareil_{id}`) — `0` = la page n'a rien rendu (relais muet).
+    if (o && o.dressingEchec) noterDiag(`lecture_dressing_echec_${Number(o.dressingEchec.statut) || 0}${relaisDeLaPage() ? '_relais' : ''}`);
+    if (o && !o.who) noterDiag(`lecture_profil_echec${relaisDeLaPage() ? '_relais' : ''}`);
     // Le statut que la file regarde : le frein reçu dans la page, sinon « lu ».
     return { status: (o && o.frein) || (o ? 200 : 0), ok: !!o, out: o || null };
    } catch (_) { return { status: 0, ok: false, out: null }; }
