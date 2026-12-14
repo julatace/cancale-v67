@@ -89,4 +89,8 @@ export default {
   "impr.lim.aujourdhui": "aujourd’hui",
   "impr.lim.demain": "demain",
   "impr.lim.dans": "dans {n} j",
+  // (14 déc., finition-vieux-ecrans) la description d'un papier SANS son nom (déjà écrit au-dessus)
+  "impr.papier.dit.normale": "Une feuille A4 par bordereau, ton N° tamponné dessus.",
+  "impr.papier.dit.planche4": "Quatre bordereaux par feuille A4, à découper sur les pointillés.",
+  "impr.papier.dit.thermique": "Une étiquette 10×15 par bordereau, prête à coller."
 };

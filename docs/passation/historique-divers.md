@@ -3555,8 +3555,13 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 (Déplacée de CLAUDE.md §9 le 14 déc., ext-automatismes)
 - **13 déc. · « L'acheteur a annulé » lu dans l'e-mail (annulation-email-13dec)** : SA décision fait l'exception à « Commande mise à jour sans action » : annulation CONSTATÉE, reliée par la conversation du lien (jamais le titre) ⇒ `vente_annulee_email_{tx}` ; l'app la voit revenue (stock, hors à expédier et CA) sauf liste relue après. `2026-12-13-annulation-email.md`. Geste : aucun.
 - **13 déc. · Pop-up en île, aux couleurs du thème (ile-retour-13dec)** : SA décision (« c'est des pop-up comme ça. Parfait ») : la capsule fine d'avant le 12 déc. revient pour TOUTES les notifications (une file, `src/natif/ile.js`), fond = carte du thème, texte = son encre ; remplace la carte d'iPhone du 12 déc. `2026-12-13-ile-retour.md`. Geste : aucun.
+(Déplacée de CLAUDE.md §9 le 14 déc., argent-recu-encaissement)
 
 
 ## Déplacé de CLAUDE.md §9 le 14 déc. 2026 (tel quel)
 - **14 déc. · E-mails et notifications des bilans (fix-mails-bilan-masse)** : part des bilans prise sur le plafond Brevo du JOUR, tenu en base (`vrm_emails_jour`), dimanche Leboncoin seul + langue, colis à retirer relus comme le widget, clients partis/cycle bornés · `historique-securite-base-serveur.md` · geste : aucun.
+(Déplacée de CLAUDE.md §9 le 14 déc., train)
 - **14 déc. · Automatismes de l'extension réparés, ext. 5.647.0 (ext-automatismes-14dec)** : sept lots fusionnés en une version — favoris (cloche relue par l'agent `agentcloche`, famine, refus passagers, « à vérifier » relus), republication (prix, coffre, planifiées), offres (gardes au geste, relectures), baisses coupées, cadence, coupures, captures en CAS · `docs/passation/2026-12-14-ext-automatismes-*.md` · geste : installer 5.647.0.
+
+- **14 déc. · Factures simples** : « Envoyée le … à … » seulement depuis la trace du serveur d'envoi (`traceEnvoi`), pilules À envoyer · Envoyées · Toutes ; facture PDF/aperçu CARRÉE noir sur blanc, une police, toutes les mentions ; e-mail court par défaut + SON objet/texte ({prénom} {numéro} {montant}, refus d'une variable inconnue) dans Ma facture. `docs/passation/2026-12-14-factures.md`. Geste : aucun.
+- **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (argent-recu-encaissement)** : barres, bénéfice du mois, case « Ventes finalisées » et bilan e-mail au jour du VERSEMENT (`versees`, `joursAuVersement`), plus au jour de la vente ; sans date ⇒ à dater. `docs/passation/2026-12-14-argent-recu.md`. Geste : ouvrir Ventes une fois.

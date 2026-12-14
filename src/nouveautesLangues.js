@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Soldi: ogni cifra dice il suo periodo', 'Prezzi mancanti datati, soglie micro e DAC7 separate, Fatture stabile.'],
     de: ['Geld: jede Zahl nennt ihren Zeitraum', 'Fehlende Preise datiert, Micro- und DAC7-Schwellen getrennt, Rechnungen ruhig.'],
   },
+  'finition-vieux-ecrans': {
+    en: ['Clearer Catalogue and Vinted Stock', 'A clean list, one sheet per item, nothing cut off.'],
+    es: ['Catálogo y Stock Vinted más claros', 'Una lista limpia, una ficha por artículo, nada cortado.'],
+    it: ['Catalogo e Stock Vinted più chiari', 'Un elenco pulito, una scheda per articolo, niente tagliato.'],
+    de: ['Katalog und Vinted-Bestand klarer', 'Eine klare Liste, ein Blatt pro Artikel, nichts abgeschnitten.'],
+  },
   'stock-messages-favoris-nets': {
     en: ['Stock, Messages and Favourites, cleaner', 'Less text: one single row of actions on Favourites.'],
     es: ['Stock, Mensajes y Favoritos más claros', 'Menos texto: una sola barra de acciones en Favoritos.'],

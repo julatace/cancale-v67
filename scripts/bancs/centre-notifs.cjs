@@ -211,6 +211,8 @@ const mesurer = (pg, mobile, racineSel) => pg.evaluate(([mobile, racineSel]) => 
           const sous = pg.locator('[data-sous-ouvrir="push"]');
           if (await sous.count()) { await sous.first().click(); await pg.waitForTimeout(800); }
           await pg.locator('[data-famille-notif]').first().waitFor({ state: 'attached', timeout: 6000 }).catch(() => {});
+          // (14 déc., simplifier-reglages) « Heures calmes et rythme » est replié sous UNE rangée : le banc l'ouvre, comme le doigt.
+          await pg.evaluate(() => { for (const d of document.querySelectorAll('details[data-np-reglages]')) d.open = true; }).catch(() => {});
           const types = await pg.locator('[data-famille-notif]').evaluateAll((l) => l.map((e) => e.getAttribute('data-famille-notif')));
           // (16 nov., intégration vague B) La règle, pas un nombre figé : les familles réglables sont celles du serveur
           // (api/_lib/notif-textes.js `FAMILLES` : 11 depuis moderation, avis et alertesebay), « Nouveau compte relié » comprise.

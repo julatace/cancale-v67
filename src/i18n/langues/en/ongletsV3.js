@@ -119,7 +119,7 @@ export default {
   "av3.ar.tAnnules": "Refunds",
   "av3.ar.tRetours": "Going back to the seller",
   "av3.ar.pAnnules": "Purchases cancelled or refunded, with no return. Vinted refunds a cancelled order.",
-  "av3.ar.pRetours": "Parcels not collected or sent back, on their way to the seller. They are refunded when they arrive (email “… has been refunded”). A refunded return stays here.",
+  "av3.ar.pRetours": "Parcels not collected or sent back, on their way to the seller. They are refunded when they arrive (email “… has been refunded”). Once refunded, it moves to “Cancelled”.",
   "a3.aRelier": "{n} to link to a sale",
   "a3.aRetirer": "To pick up · {n}",
   "vpr.ligne": "{nom} · sales read on {date}",
