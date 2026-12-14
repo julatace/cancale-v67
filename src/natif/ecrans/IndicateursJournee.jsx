@@ -48,13 +48,16 @@ function Batons({ p, serie, eur }) {
       tr('v4.ind.benefice') + ' ' + ecrit(tb.b) + (tb.b != null && tb.bp ? ' (' + tr('v4ns.partielCourt') + ')' : ''), quand(tb)].join(' · ')
       : [partiels ? tr('v4.ind.hachure') : '', passu ? tr('v4.ind.vides', { n: passu }) : ''].filter(Boolean).join(' · ');
   const titre = tr('v4.ind.batons.' + p);
+  // VoiceOver : les bâtons au bénéfice négatif, nommés (le trait sous la ligne de base ne se lit pas).
+  const negs = L.filter((b) => b.v != null && b.b != null && Number(b.b) < 0);
+  const ditNeg = negs.length ? tr('v4.ind.negatif') + ' : ' + negs.map((b) => quand(b)).join(', ') : '';
   return (
     <div className="n-v4-ind-graphe">
       <div className="n-v4-ind-tete">
         <span className="n-v4-ind-titre">{titre}</span>
         <span className="n-v4-ind-cles" aria-hidden="true"><span><i className="is-ca"/>{tr('v4.ind.ca')}</span><span><i className="is-benef"/>{tr('v4.ind.benefice')}</span></span>
       </div>
-      <div className={'n-v4-ind-batons' + (tb ? ' is-touche' : '')} role="img" aria-label={titre + (ligne ? ' · ' + ligne : '')} {...(serie ? tAttrs : {})}
+      <div className={'n-v4-ind-batons' + (tb ? ' is-touche' : '')} role="img" aria-label={titre + (ligne ? ' · ' + ligne : '') + (ditNeg ? ' · ' + ditNeg : '')} {...(serie ? tAttrs : {})}
         data-v4-ind-batons={serie === undefined ? 'lecture' : serie === null ? 'passu' : vals.map((v) => (v == null ? '' : String(Math.round(v * 100)))).join(',')}
         data-v4-ind-benefs={serie ? L.map((b, k) => (vals[k] == null || b.b == null ? '' : String(Math.round(Number(b.b) * 100)))).join(',') : ''}
         data-v4-ind-batons-partiels={L.map((b, k) => (b.partiel || (b.b != null && b.bp) ? k : null)).filter((k) => k != null).join(',')}
@@ -63,14 +66,18 @@ function Batons({ p, serie, eur }) {
           const b = L[k];
           const v = b ? vals[k] : null;
           const cl = ['n-v4-ind-col', b && b.courant && 'on', b && v == null && 'is-passu', k === ti && 'touche', !b && 'is-attente'].filter(Boolean).join(' ');
-          const h = v == null ? 0 : max > 0 ? Math.max(3, Math.round((v / max) * 100)) : 3;
+          // (14 déc.) Un vrai 0 € n'a PAS de barre (la ligne de base seule), une petite vente garde 3 % : les deux ne se confondent plus.
+          const h = v == null || v <= 0 ? 0 : max > 0 ? Math.max(3, Math.round((v / max) * 100)) : 3;
+          const neg = !!b && v != null && b.b != null && Number(b.b) < 0;
           // Le bénéfice DANS la barre du CA, depuis la base : sa part du CA (0 s'il est négatif — le chiffre le dit, la barre ne ment pas),
           // rien du tout s'il n'est pas su (la barre n'a que le CA).
           const hb = v != null && v > 0 && b.b != null ? Math.max(0, Math.min(100, Math.round((Math.max(0, Number(b.b)) / v) * 100))) : null;
           return (
-            <div key={k} className={cl} data-v4-ind-col={k}>
+            <div key={k} className={cl} data-v4-ind-col={k} data-v4-ind-etat-col={!b ? 'lecture' : v == null ? 'passu' : v === 0 ? 'zero' : 'lu'} data-v4-ind-neg={neg ? '1' : undefined}>
               <span className="n-v4-ind-col-zone">
-                {b && v != null ? <i className={b.partiel ? 'is-partiel' : undefined} style={{ height: h + '%' }}>{hb != null ? <b className={b.bp ? 'is-partiel' : undefined} style={{ height: hb + '%' }}/> : null}</i> : b ? <em aria-hidden="true">—</em> : null}
+                {b && v != null && v > 0 ? <i className={b.partiel ? 'is-partiel' : undefined} style={{ height: h + '%' }}>{hb != null ? <b className={b.bp ? 'is-partiel' : undefined} style={{ height: hb + '%' }}/> : null}</i> : b && v == null ? <em aria-hidden="true">—</em> : null}
+                {/* (14 déc.) Un bénéfice NÉGATIF ne ressemble plus à « pas su » : un trait d'encre de 2 px SOUS la ligne de base. */}
+                {neg ? <s className="n-v4-ind-neg" aria-hidden="true"/> : null}
               </span>
               <span className="n-v4-ind-col-l">{b ? lettre(b) : '\u00a0'}</span>
             </div>

@@ -48,6 +48,8 @@ const relever = () => {
       benefs: g ? g.getAttribute('data-v4-ind-benefs') : null,
       cols: g ? g.querySelectorAll('[data-v4-ind-col]').length : 0,
       // la part bénéfice ne dépasse jamais la barre du CA, et n'existe pas sans CA (mesuré au rendu)
+      // (14 déc.) un vrai 0 € : aucune barre ; pas su : aucune barre et le « — » ; un bâton lu > 0 : sa barre
+      colsEtat: g ? [...g.querySelectorAll('[data-v4-ind-col]')].map((c) => ({ e: c.getAttribute('data-v4-ind-etat-col'), i: !!c.querySelector('.n-v4-ind-col-zone > i'), em: !!c.querySelector('.n-v4-ind-col-zone > em'), neg: c.getAttribute('data-v4-ind-neg') === '1', s: !!c.querySelector('.n-v4-ind-neg') })) : [],
       deborde: g ? [...g.querySelectorAll('[data-v4-ind-col]')].filter((c) => { const i = c.querySelector('i'), bb = c.querySelector('i > b'); return bb && (!i || bb.getBoundingClientRect().height > i.getBoundingClientRect().height + 0.5); }).length : 0,
       graphe: rect(g), bloc: rect(b),
     };
@@ -153,6 +155,12 @@ const relever = () => {
         det.push(`${b.p}:${b.batons}|${b.benefs}`); i10 = i10 && ok;
       }
       dire(i10, `${tag} · I10 bâtons CA + bénéfice (${det.join(' ; ')})`);
+      const cols = vues.flatMap((b) => b.colsEtat);
+      dire(cols.length && cols.every((c) => (c.e === 'zero' ? !c.i && !c.em : c.e === 'passu' ? !c.i && c.em : c.e === 'lu' ? c.i && !c.em : false) && c.neg === c.s),
+        `${tag} · I13 0 € sans barre, pas su « — » sans barre, bénéfice négatif = son trait (${['zero', 'passu', 'lu'].map((e) => e + ':' + cols.filter((c) => c.e === e).length).join(' ')}, négatifs ${cols.filter((c) => c.neg).length})`);
+      const bAvant = avant.blocs.map((b) => b.batons);
+      dire(avant.blocs.every((b) => { const f = R.blocs.find((x) => x.p === b.p); return b.batons === 'lecture' || (f && f.batons === b.batons); }),
+        `${tag} · I14 pendant la lecture, les bâtons en squelette ou déjà justes, jamais « pas su » trop tôt (${bAvant.map((x) => String(x).slice(0, 20)).join(' | ')})`);
       // I11 · changer de période ne déplace rien (hauteurs fixes)
       const tailles = new Set(vues.map((b) => b.bloc && b.bloc.h + ':' + (b.graphe && b.graphe.h)));
       dire(tailles.size === 1, `${tag} · I11 même rectangle pour chaque période (${[...tailles].join(' / ')})`);
