@@ -89,4 +89,8 @@ export default {
   "impr.lim.aujourdhui": "heute",
   "impr.lim.demain": "morgen",
   "impr.lim.dans": "in {n} T.",
+  // (14 déc., finition-vieux-ecrans) la description d'un papier SANS son nom (déjà écrit au-dessus)
+  "impr.papier.dit.normale": "Ein A4-Blatt pro Etikett, mit deiner N° gestempelt.",
+  "impr.papier.dit.planche4": "Vier Etiketten pro A4-Blatt, an den Punkten schneiden.",
+  "impr.papier.dit.thermique": "Ein 10×15-Etikett pro Paket, zum Aufkleben."
 };

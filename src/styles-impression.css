@@ -79,3 +79,12 @@
 .vrm-thimp-question { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: var(--d-t-15, 15px); font-weight: 600; color: var(--d-encre, var(--vrm-ink, #1D1D1F)); }
 .vrm-thimp-touche { min-height: 44px; min-width: 64px; }
 :root[data-theme="dark"] .vrm-thimp-carte { background: var(--d-case, #2C2C2E); border-color: rgba(255,255,255,.10); }
+
+/* (14 déc., finition-vieux-ecrans — audit visuel #30) Le choix du papier : la case radio était un point de 8 px presque invisible
+   en haut à droite. Un rond de 22 (contour 2 px à l'encre douce), centré à droite ; choisi = rempli d'encre avec son point. */
+.vrm-impr-papier { padding-right: 56px; align-content: center; }
+.vrm-impr-papier .vrm-impr-radio { top: 50%; right: 16px; width: 22px; height: 22px; margin-top: -11px; box-sizing: border-box; border-radius: 50%;
+  background: transparent; box-shadow: inset 0 0 0 2px var(--n-encre-2, #62676F); }
+.vrm-impr-papier[aria-checked="true"] .vrm-impr-radio { background: var(--n-encre, #16181D); box-shadow: inset 0 0 0 2px var(--n-encre, #16181D), inset 0 0 0 6px var(--n-carte, #FFFFFF); }
+[data-impr-papier-feuille] :is(h2, .vrm-sheet-titre, [data-sheet-titre]) { font-weight: 700; }
+

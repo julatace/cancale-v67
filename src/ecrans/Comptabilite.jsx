@@ -118,7 +118,7 @@ import * as photosVinted from '../photosVinted.js';
 import { MINERAL } from '../themeMineral.js';
 import { motsInsecables } from '../motsInsecables.jsx';
 import { colisEbay, delaiEnvoiEbay, texteDelaiEbay } from '../../api/_lib/ebay-a-expedier.js';
-import { etatAnnonceVcBrut, stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
+import { etatAnnonceVcBrut, stockVestiaire, retraitsVestiaire, etapeMotVc, vcVenteAnnulee, vcArgentVerse, numVcVente, montantRecuVc, dateVenteVc, dateVersementVc, colisVcAPoster, colisVcPartisLus, aExpedierVc, expeditionVc } from '../../api/_lib/vestiaire-regle.js';
 import { acheteurVenteVc } from '../vestiaire/acheteurVc.js';   // (11 déc., vestiaire-egalite) l'acheteur d'une vente Vestiaire PAR SON IDENTIFIANT
 import { txsEnvoiRecents, lireEnvoisVinted, detailVenteFrais } from '../expedieesVinted.js';
 import { txVintedParties, mrSansCodePostal, jourCourtParis as jourCourtParisDepart, carrierDepart } from '../../api/_lib/depart-colis.js';
@@ -627,7 +627,7 @@ import AnnulesRetours from '../natif/ecrans/AnnulesRetours.jsx';   // (8 déc., 
 import { annulesEtRetours } from '../annulesRetours.js';
 import PointsRelais, { usePubAchats } from '../natif/ecrans/PointsRelais.jsx';
 import { transporteurAchat } from '../transporteurAchat.js';   // (1er déc., achats-suivi-complet) le transporteur de CHAQUE achat
-import { suiviRetourAchat, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
+import { suiviRetourAchat, achatRembourse, argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../argentARevenir.js';
 import { colisDuPoint } from "../retraitsVue.js";   // (20 nov.) rétention : comptés + « à vérifier » qui ont encore un code ou un QR
 import { prevoirRetraits } from "../relaisPrevision.js";   // (21 nov., ext. 5.411) « Demain : 3 colis chez Relais X »
 import { horairesDuPoint, texteHoraires, etatOuverture, phraseOuverture, horairesDuJour } from "../../api/_lib/horaires-relais.js";
@@ -1993,6 +1993,9 @@ const jourBeneficeEnTableau = (b) => { const t = BENEF_CHAMPS.map((k) => b[k] ||
 // et le même prix d'achat : la publication du bénéfice les range dans `encours` (src/ventesJours.js). Avant, une vente
 // Leboncoin ou Vestiaire du jour était dans « Vendu » (`ventesFaites`) mais dans aucun bénéfice du jour (« 3 ventes,
 // bénéfice sur 2 »). eBay (payée = vendue) et vendu ailleurs sont déjà dans la liste ordinaire : rien en cours.
+// (14 déc., argent-recu-encaissement) `tsVers` : le jour où l'argent de la vente est REÇU (la règle de `ventesDeclarables` :
+// Leboncoin au jour de la vente, eBay au versement sinon à la commande, Vestiaire au versement — absent ⇒ NaN, dans aucun
+// jour —, vendu ailleurs au jour saisi). `ts` (jour de la VENTE) ne change pas.
 const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, numEbayLigne, excluAutre, frais = null, main, drapeaux = null, enCours = false } = {}) => {
   const out = [], vus = new Set();
   if (enCours) {
@@ -2030,7 +2033,7 @@ const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, nu
     if (!isFinite(eur) || vus.has('lbc:' + v.txId)) continue;
     vus.add('lbc:' + v.txId);
     const nL = numLbc(v);
-    out.push({ plateforme: 'Leboncoin', id: 'lbc:' + v.txId, ts: Date.parse(v.dateVente || ''), eur, achat: achatDuNum(nL), frais: fraisDuNum(nL, 'Leboncoin'), num: nL ? String(nL) : '', dr: drDuNum(nL) });
+    out.push({ plateforme: 'Leboncoin', id: 'lbc:' + v.txId, ts: Date.parse(v.dateVente || ''), tsVers: Date.parse(v.dateVente || ''), eur, achat: achatDuNum(nL), frais: fraisDuNum(nL, 'Leboncoin'), num: nL ? String(nL) : '', dr: drDuNum(nL) });
   }
   for (const o of (ebay || [])) {
     if (!o || !o.orderId || String(o.orderPaymentStatus || '').toUpperCase() !== 'PAID' || !commandeEbayEngagee(o)) continue;
@@ -2046,7 +2049,7 @@ const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, nu
     // (`ficheDeLaRegle` : JAMAIS le port, §2.8) — boost, emballage saisi ou forfait, autres ; avant : 0, alors que la fiche
     // de l'article les retirait (deux bénéfices pour la même vente).
     let fr = 0; for (const li of lignes) fr += fraisDuNum(numEbayLigne(o, li), 'eBay');
-    out.push({ plateforme: 'eBay', id: 'ebay:' + o.orderId, ts: Date.parse(o.creationDate || ''), eur, achat: a == null ? null : Math.round(a * 100) / 100, frais: Math.round(fr * 100) / 100, num: nE.join(' + '), dr: lignes.length === 1 ? drDuNum(numEbayLigne(o, lignes[0])) : '' });
+    out.push({ plateforme: 'eBay', id: 'ebay:' + o.orderId, ts: Date.parse(o.creationDate || ''), tsVers: /^\d{4}-\d{2}-\d{2}$/.test(String(o._versementEbay || '')) ? Date.parse(o._versementEbay + 'T12:00:00Z') : Date.parse(o.creationDate || ''), eur, achat: a == null ? null : Math.round(a * 100) / 100, frais: Math.round(fr * 100) / 100, num: nE.join(' + '), dr: lignes.length === 1 ? drDuNum(numEbayLigne(o, lignes[0])) : '' });
   }
   // (1er nov., audit A2) VESTIAIRE : une vente terminée ou versée, au montant
   // REÇU sûr (commission déjà retirée : frais = 0), reliée à SA paire par
@@ -2059,7 +2062,7 @@ const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, nu
     const eur = montantRecuVc(v).eur;
     if (eur == null) continue;
     vus.add('vestiaire:' + v.id);
-    out.push({ plateforme: 'Vestiaire', id: 'vestiaire:' + v.id, ts: dateVenteVc(v) || NaN, eur, achat: achatDuNum(v.num), frais: fraisDuNum(v.num, 'Vestiaire'), num: v.num ? String(v.num) : '', dr: drDuNum(v.num) });
+    out.push({ plateforme: 'Vestiaire', id: 'vestiaire:' + v.id, ts: dateVenteVc(v) || NaN, tsVers: dateVersementVc(v) || NaN, eur, achat: achatDuNum(v.num), frais: fraisDuNum(v.num, 'Vestiaire'), num: v.num ? String(v.num) : '', dr: drDuNum(v.num) });
   }
   // (11 nov., saisie rapide) VENDU AILLEURS (main propre, entre amis, autre site) :
   // le montant SAISI, reliée à SA paire par son N° (src/venteAilleurs.js `ventesMainPropre`).
@@ -2067,7 +2070,7 @@ const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, nu
     if (!m || !m.id || vus.has('main:' + m.id)) continue;
     const eur = Number(m.eur); if (!isFinite(eur) || eur <= 0) continue;
     vus.add('main:' + m.id);
-    out.push({ plateforme: 'Ailleurs', id: 'main:' + m.id, ts: Number(m.ts) || NaN, eur, achat: achatDuNum(m.num), frais: 0, num: m.num ? String(m.num) : '' });
+    out.push({ plateforme: 'Ailleurs', id: 'main:' + m.id, ts: Number(m.ts) || NaN, tsVers: Number(m.ts) || NaN, eur, achat: achatDuNum(m.num), frais: 0, num: m.num ? String(m.num) : '' });
   }
   return out;
 };
@@ -9784,7 +9787,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return (tb || 0) - (ta || 0);
     });
     const horsDelai = aVerifier.filter(x => x.kind === 'email' && x.e.etat === 'delai_depasse').map(x => x.t);
-    const sansCodeList = extra.filter(o => { const r = relaisDe(o); return !(r && codeRetrait(r.code)); });
+    // (14 déc., Julien : les colis Phone Cash et Taba'Vap, « Colis international (Irlande) », « ne sont pas affichés comme les
+    // autres ») UN COLIS INTERNATIONAL N'A PAS DE CODE : son n° postal S10 d'un autre pays (CP…IE, `colisInternational`) est ce
+    // qu'on montre au comptoir, avec une pièce d'identité. Quand Vinted le dit au point relais (SON statut, déjà la condition
+    // d'`extra`) ET que sa conversation nomme le point (`relaisDe`, par SON n° de transaction), il reste « à retirer » comme
+    // les autres, son n° à la place du code. Sans lieu lu ou sans n° S10 étranger : la règle du 14 nov. (« à vérifier »).
+    const sansCodeIntl = (o) => { const r = relaisDe(o); if (!(r && cleanLieu(r.lieu).nom)) return false; return suivisAchat(o, indexSuivisAchats).some((su) => !!colisInternational(su)); };
+    const sansCodeList = extra.filter(o => { const r = relaisDe(o); return !(r && codeRetrait(r.code)) && !sansCodeIntl(o); });
     // (14 nov., Julien : « je ne veux pas que tu affiches des colis sans code, surtout quand c'est des erreurs »)
     // AUCUN COLIS SANS CODE DANS « À RETIRER ». Un achat Vinted sans code lu dans sa conversation, un e-mail sans
     // code ni QR : ni comptés (Ma journée, widget, cloche), ni présentés « à retirer » — ils passent dans « À
@@ -17092,14 +17101,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         achat: (o) => achatDe(entreeVenteLot(o, effEntry(o))),   // (11 nov.) un lot : UNE vente, le prix d'achat du LOT
         frais: (o) => chargesVente(entreeVenteLot(o, effEntry(o))),
         compte: (o) => (o._acc && (o._acc.login || o._acc.vinted_user_id)) || '',   // (11 déc., confiance-argent) le bénéfice par compte d'Argent : la clé du relevé
+        // (14 déc., argent-recu-encaissement) Les MÊMES ventes finalisées, rangées au jour de leur VERSEMENT (`versees`) :
+        // « Ventes finalisées en décembre » et le bénéfice du mois d'Argent. Dates de versement illisibles (`null`) ⇒ rien
+        // de daté (pas de `versees` publié : « pas su », jamais la date de vente à la place).
+        versement: versements && typeof versements === 'object' ? (o) => (o && o.transaction_id != null ? (versements[String(o.transaction_id)] || '') : '') : null,
         ajouter: ajouterVenteBenefice, vide: beneficeVide, enTableau: jourBeneficeEnTableau });
+      // (14 déc.) Les dates de versement encore EN LECTURE : on attend (sinon `versees` disparaîtrait un instant de la ligne).
+      if (versements === undefined) return;
       const charge = pubJ.jours, chargeEnCours = pubJ.encours;
       const avant = chargerPublie('vrm_benefice_jours', null);   // (13 nov.) une publication en attente compte
       // (1er nov.) + Vestiaire (montant reçu sûr) ; les ventes Vestiaire au montant
       // pas sûr sont hors du bénéfice et publiées en NOMBRE (`horsVestiaire`) :
       // la case Bénéfice le dit (« sans N vente Vestiaire »), jamais tues.
       const horsVestiaire = ventesVc === null ? null : vcHorsBenefice(ventesVc, excluAutre);
-      if (!(avant && Number(avant.v) === 3 && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire && JSON.stringify(avant.annulees || null) === JSON.stringify(pubJ.annulees) && JSON.stringify(avant.comptes || null) === JSON.stringify(pubJ.comptes || null))) save('vrm_benefice_jours', { v: 3, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, annulees: pubJ.annulees, comptes: pubJ.comptes, horsVestiaire, at: Date.now() });   // (11 déc.) + `comptes` : par mois, une case par compte (Argent · Par compte)   // (10 déc.) + `annulees` : les ventes Vinted annulées ou retournées, par mois, À PART (jamais dans le CA)
+      // (14 déc.) v4 : + `versees` / `comptesVersees` / `versesADater` (au jour du VERSEMENT ; absents = dates de versement pas sues).
+      const memeVers = !!avant && JSON.stringify(avant.versees || null) === JSON.stringify(pubJ.versees || null) && JSON.stringify(avant.comptesVersees || null) === JSON.stringify(pubJ.comptesVersees || null) && (avant.versesADater ?? null) === (pubJ.versesADater ?? null);
+      if (!(avant && Number(avant.v) === 4 && memeVers && JSON.stringify(avant.jours) === JSON.stringify(charge) && JSON.stringify(avant.encours || null) === JSON.stringify(chargeEnCours) && avant.horsVestiaire === horsVestiaire && JSON.stringify(avant.annulees || null) === JSON.stringify(pubJ.annulees) && JSON.stringify(avant.comptes || null) === JSON.stringify(pubJ.comptes || null))) save('vrm_benefice_jours', { v: 4, plateformes: ['Vinted', 'Leboncoin', 'eBay', 'Vestiaire'], jours: charge, encours: chargeEnCours, annulees: pubJ.annulees, comptes: pubJ.comptes, ...(pubJ.versees ? { versees: pubJ.versees, comptesVersees: pubJ.comptesVersees || null, versesADater: pubJ.versesADater } : {}), horsVestiaire, at: Date.now() });   // (11 déc.) + `comptes` : par mois, une case par compte (Argent · Par compte)   // (10 déc.) + `annulees` : les ventes Vinted annulées ou retournées, par mois, À PART (jamais dans le CA)
       // (31 oct.) LE RELEVÉ VENTE PAR VENTE, pour les marges par marque, modèle,
       // taille, plateforme et compte de Statistiques : les MÊMES ventes et le
       // même prix d'achat que les jours ci-dessus (finalisées, hors masquées,
@@ -21276,8 +21293,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const o of (pickupUnion.extra || [])) {
       const r = relaisDe(o); const lu = lieuDeVinted(o, r); const scV = sourcesCarte({ o }); const code = codeDesSources(scV, r ? codeRetrait(r.code) : ''); const eV = etatColisVinted(o, maintenant, tpmC); const ej = eV.jours;
       const suV = suivisAchat(o, indexSuivisAchats)[0] || ''; const eSV = entreeSuiviAchat(o); const trInconnu = !!suV && !((r && r.transporteur) || (eSV && eSV.transporteur) || transporteurDeForme(suV) || colisInternational(suV));
-      L.push({ cle: 'r:v:' + o.transaction_id, groupe: 'retirer', site: 'vinted', nom: nomAvecTaille(o.title || 'Achat', o), photo: photoAchat(o), num: '', trInconnu,
-        etat: [lu.lieuNom || 'au point relais', dernierJour(ej) || (code || 'code pas encore lu')].filter(Boolean).join(' · '), ambre: Number.isFinite(ej) && ej <= 1, ouvrir: true,
+      // (14 déc.) Un colis international sans code : SON n° S10 (lu dans SA ligne de suivi) est ce qu'il montre au comptoir.
+      const numeroRetrait = !code && suV && colisInternational(suV) ? normaliserSuivi(suV) : '';
+      L.push({ cle: 'r:v:' + o.transaction_id, groupe: 'retirer', site: 'vinted', nom: nomAvecTaille(o.title || 'Achat', o), photo: photoAchat(o), num: '', trInconnu, numeroRetrait,
+        etat: [lu.lieuNom || 'au point relais', dernierJour(ej) || (code || (numeroRetrait ? 'n° ' + numeroRetrait : 'code pas encore lu'))].filter(Boolean).join(' · '), ambre: Number.isFinite(ej) && ej <= 1, ouvrir: true,
         ...lu, limiteAt: (eV && eV.limiteAt) || '', sorte: sorteRetrait({ lieu: r && r.lieu, nom: lu.lieuNom, consigne: r && r.consigne, libelleTransp: libelleTranspDe(suV) }), transporteur: (r && r.transporteur) || '', transp: transporteurColis((r && r.transporteur) || (eSV && eSV.transporteur) || '', suV), code, qr: !!(r && r.qr) && !code, jours: Number.isFinite(ej) ? ej : null, tri: urgenceTri(eV), arrivee: eV.arriveeSure != null ? eV.arriveeSure : null, ...(lu.lieuNom ? {} : { sansLieu: r && r.lieu ? { raison: 'La conversation Vinted ne nomme pas clairement le point.', geste: 'Ouvre la conversation du colis : le point y est écrit.' } : sansLieuVinted(o) }) , ...champsSources(scV), contenu: contenuCarte({ o }), limite: limiteCarte({ o }), qrDispo: qrCarte({ o }), trajet: trajetCarte({ o }), src: { o } });
     }
     for (const x of [...(pickupUnion.aVerifier || []), ...(pickupUnion.enDouble || [])]) {
@@ -27791,7 +27810,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         {/* (15 nov., refonte-journee) Les retours sans nouvelles (date limite passée de plus de 7 jours, aucun fait) : « À vérifier ». */}
         {!modeRetraits && <RetoursAVerifier perimes={retoursClasses.perimes} onRegle={marquerRetourRegle} Photo={PhotoVinted}/>}
         {/* (1er déc., achats-suivi-complet) Le retour d'un colis pas retiré, puis l'argent qui revient : chaque étape sur sa preuve. */}
-        {!modeRetraits && !baseKO && !vitrineAchats ? <div className="vrm-achats-rv" data-achats-rv=""><ArgentARevenir suivis={retoursArgent} lienDe={lienConv}/></div> : null}
+        {/* (14 déc., Julien : « tu mets deux fois la même chose dans les achats ») la carte « Argent à revenir » n'est plus montée ici : ces achats sont déjà sous « Argent à vérifier » ; son total reste publié pour Argent. */}
         {/* (1er déc., achats-suivi-complet) Achats → Points relais : par point (identité), %, délais, pas retirés. Replié, à un geste. */}
         {!modeRetraits && !baseKO && !achatsVidePur ? <PointsRelaisAchats v3={vitrineAchats}/> : null}
         {/* ⚠️ SUR « À RETIRER », CES TROIS COMMANDES N'AGISSENT SUR RIEN.
@@ -28753,10 +28772,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             const db = b.o ? new Date(b.o.date||0).getTime() : Date.parse((b.t&&b.t.receivedAt)||0);
             return (db||0) - (da||0);
           });
+          // (14 déc., Julien : « si c'est marqué remboursé tu les classes dans achat annulé » ; « tu mets deux fois la même chose »)
+          // Un achat REMBOURSÉ prouvé (`achatRembourse`, la règle de src/argentARevenir.js) n'est plus « à vérifier » : il est dans
+          // les Annulés, une seule place. Pas su ⇒ il reste ici.
+          for (let i = rendus.length - 1; i >= 0; i--) if (rendus[i].o && achatRembourse(rendus[i].o)) rendus.splice(i, 1);
           if (!rendus.length) return null;
           // (11 nov., lot DJ3) Sur Achats, « Argent à vérifier » est dit une fois : sous « À retirer » (ses outils).
           if (modeListeAchats) return null;
-          const rembourseR = (r) => !!(r && r.o && r.o._rembourse);
+          const rembourseR = (r) => !!(r && r.o && achatRembourse(r.o));
           const avecMontant = rendus.filter(r => r.o && !rembourseR(r) && montantCommande(r.o) > 0);
           const tot = avecMontant.reduce((t,r) => t + montantCommande(r.o), 0);
           const auMoins = avecMontant.length < rendus.filter(r => !rembourseR(r)).length;
@@ -29100,7 +29123,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 onAjouter={() => { try { window.dispatchEvent(new Event('vrm:v2-ajouter-achat')); } catch (_) {} }} onListe={() => poserVueAchats('tableau')}
                 onPoints={baseKO || achatsVidePur ? null : () => { try { window.dispatchEvent(new Event('vrm:points-relais-ouvrir')); } catch (_) {} }}
                 txHors={annulesRetoursD && !baseKO ? new Set(annulesRetoursD.lignes.map((l) => l.tx)) : null}
-                txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour').map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}
+                txRetours={baseKO ? null : new Set([...(annulesRetoursD ? annulesRetoursD.lignes.filter((l) => l.sorte === 'retour' && l.etat !== 'rembourse' /* (14 déc., Julien) remboursé ⇒ Annulés */).map((l) => String(l.tx)) : []), ...(txRetourAchat ? [...txRetourAchat].map(String) : [])])}
                 argent={(o) => <AnnulesRetours d={baseKO ? undefined : annulesRetoursD} lienDe={lienConv} photoDe={orderPhoto} Photo={(src) => <PhotoVinted src={src} alt="" loading="lazy" decoding="async"/>} ordi={!!(o && o.ordi)} garder={(o && o.garder) || null} sansNombre={!!(o && o.sansNombre)} caseA={(o && o.caseA) || ''}/>}/>;
             }
             return <>{/* (6 déc.) « Revenir aux photos » : le choix « Photos · Liste » en haut d'Achats (src/achats/VueAchats.jsx) */}<AchatsTableau lignes={lignesA} filtres={filtresA} menusPlus={menusA} actions={actionsA} onAction={agirA} total={Array.isArray(lignesP) ? lignesP.length : null} compte={filtreAchatsT.compte} majLe={statutsLusLe} haut={hautA}

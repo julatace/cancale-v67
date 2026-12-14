@@ -104,6 +104,9 @@ async function contexte(nav, sc, { mobile, sombre }) {
 const lireTableau = (pg) => pg.evaluate(() => {
   const r = document.querySelector('[data-tableau-comptes]');
   if (!r) return null;
+  // (14 déc., simplifier-reglages) Une rangée par compte : le détail (statut, faits, jauges et leurs « — · raison ») se déplie en
+  // touchant la rangée. Le banc le DÉPLIE comme le doigt, puis juge la même règle sur ce qui est montré (rien n'est relâché).
+  for (const d of r.querySelectorAll('details.n-tc-repli')) d.open = true;
   const de = document.documentElement;
   const vis = (x) => { const b = x.getBoundingClientRect(); return b.width > 0 && b.height > 0; };
   const cibles = [...r.querySelectorAll('button, a[href], summary, [role="button"]')].filter(vis).map((x) => ({ h: Math.round(x.getBoundingClientRect().height), t: (x.innerText || '').trim().slice(0, 30) }));
