@@ -1161,7 +1161,8 @@ function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', 
   });
   const regNeutre = photoNeutre(photoVue);
   const css = (r) => ({ width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(r) });
-  const montrerAvant = { onPointerDown: () => setAvant(true), onPointerUp: () => setAvant(false), onPointerLeave: () => setAvant(false), onPointerCancel: () => setAvant(false), onContextMenu: (e) => e.preventDefault() };
+  // Maintenir = comparer : un toucher sur l'aperçu n'ouvre jamais la visionneuse de photo (`onClickCapture`).
+  const montrerAvant = { onClickCapture: (e) => { e.preventDefault(); e.stopPropagation(); }, onPointerDown: () => setAvant(true), onPointerUp: () => setAvant(false), onPointerLeave: () => setAvant(false), onPointerCancel: () => setAvant(false), onContextMenu: (e) => e.preventDefault() };
   return (
     <div className="rg2-retouche" data-rg-presentation="">
       <div className="rg2-avant-apres" data-rg-avant-apres="" data-rg-vue={avant ? 'avant' : 'apres'} {...montrerAvant}>

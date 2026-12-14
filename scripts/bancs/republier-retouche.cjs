@@ -262,7 +262,8 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
         let vue = null;
         if (zAp) { await pg.waitForTimeout(200); await pg.mouse.move(zAp.x, zAp.y); await pg.mouse.down(); await pg.waitForTimeout(250); vue = await pg.$eval(`${F} [data-rg-avant-apres]`, (x) => x.getAttribute('data-rg-vue')).catch(() => null); await pg.screenshot({ path: cap('3-avant') }); await pg.mouse.up(); }
         const vue2 = await pg.$eval(`${F} [data-rg-avant-apres]`, (x) => x.getAttribute('data-rg-vue')).catch(() => null);
-        dit(vue === 'avant' && vue2 === 'apres', `W4 ${T} maintenir l'aperçu montre l'avant, relâcher revient à l'après`, { vue, vue2 });
+        const visionneuse = await pg.evaluate(() => /^\s*1\/6\s*$/m.test(document.body.innerText) || !!document.querySelector('[data-visionneuse], .vrm-visionneuse, [data-photo-plein]'));
+        dit(vue === 'avant' && vue2 === 'apres' && !visionneuse, `W4 ${T} maintenir l'aperçu montre l'avant, relâcher revient à l'après (sans ouvrir la visionneuse)`, { vue, vue2, visionneuse });
         // W5 la qualité : les JPEG produits, à la résolution de l'original.
         await prepFinie(pg, F);
         const dims = await pg.evaluate(async (f) => { const l = [...document.querySelectorAll(`${f} [data-rgm-photo-produite]`)].filter((x) => /^blob:/.test(x.src)); const out = [];
