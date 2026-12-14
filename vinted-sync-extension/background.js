@@ -21404,6 +21404,16 @@ async function refaireBrouillon(msg) {
     //    le brouillon », relu contre ce qui est enregistré), sans supprimer (l'ancienne est déjà partie, ou il ne voulait
     //    qu'un brouillon) ; mis en ligne seulement si l'ancienne est retirée À COUP SÛR (`enLigneApres`).
     const titreR = String(d.title).replace(/\s+/g, ' ').trim();
+    // ⚠️ 14 déc. (audit des automatismes) : le chemin CHOISI est suivi — par les requêtes de la page (le défaut, « comme
+    //    Vintex ») quand la paire a été faite ainsi ou que c'est son réglage ; le formulaire seulement si c'est le chemin
+    //    choisi. Mêmes gardes (place réservée, frein, file), aucune suppression ; la mise en ligne par le job planifié.
+    if (vb.methode === 'requetes' || (await cheminRepub()) === 'requetes') {
+      const photosQ = Array.isArray(sauve.photos) ? sauve.photos : urls;
+      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second: [], reglages: reglagesPhotoSurs(vb.reglages), titre: titreR, prix: prixD, description: String(d.description || ''), descBase: sauve && sauve.desc, sauve, photosC: photosQ, versB: !enLigneApres, recette: null, tRes: Number(recuR.at) || Date.now(), modeleCorps: JSON.stringify({ item: d }), codes: null, vivant: null, sansSuppression: true, dejaSupprimee: enLigneApres });
+      { const pris = (Number(rq.envoyes) || 0) + (rq.confie ? 1 : 0); const rendre = nGestesR - Math.max(0, Math.min(nGestesR, pris)); if (rendre > 0 && recuR.at) await rendreActions(uid, recuR.at, rendre); }
+      const rq0 = rq.r || { accepte: true, etape: 'echec', raison: "Vinted n'a pas répondu — rien n'a été créé" };
+      return rq0.etape === 'echec' ? { ...rq0, refaire: true } : rq0;
+    }
     const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second: [], reglages: reglagesPhotoSurs(vb.reglages), item: d, titre: titreR, prix: prixD, description: String(d.description || ''), descBase: sauve && sauve.desc, sauve, photosC: Array.isArray(sauve.photos) ? sauve.photos : urls, versB: !enLigneApres, sansSuppression: true, dejaSupprimee: enLigneApres });
     { const rendre = nGestesR - Math.max(0, Math.min(nGestesR, Number(rf.envoyes) || 0)); if (rendre > 0 && recuR.at) await rendreActions(uid, recuR.at, rendre); }
     const rr = rf.r || { accepte: true, etape: 'echec', raison: "le formulaire n'a pas répondu — rien n'a été créé" };
@@ -23106,6 +23116,9 @@ async function recreerParRequetes(c) {
   const fin = (r) => ({ r, envoyes, confie });
   const num = msg && msg.num ? String(msg.num) : '';
   const dupliquer = c.dupliquee === true;
+  // 14 déc. : « Reprendre » qui refait un brouillon perdu (`refaireBrouillon`) passe aussi par ici : aucune suppression
+  //    (`sansSuppression`), et l'ancienne déjà supprimée le reste (`dejaSupprimee`, déjà comptée dans le quota du jour).
+  const sansSupp = dupliquer || c.sansSuppression === true, dejaSupp = c.dejaSupprimee === true;
   const temp = uuidRecreer();
   // Le corps : les champs LUS sur l'annonce en ligne (1.), titre et prix de l'atelier ; les photos posées après l'envoi.
   const built = itemPourRecreer({ modeleCorps: c.modeleCorps, codes: c.codes, vivant: c.vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp, partiel: !!c.partiel });
@@ -23119,7 +23132,7 @@ async function recreerParRequetes(c) {
   const cloud = msg.sauverCloud !== false;
   const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid,
     ...(cloud ? { title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run } : {}),
-    versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), etapes: { coffre: run } } } }], 'id'));
+    versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), ...(dejaSupp ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(dejaSupp && sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee ? { supprimee: sauve.versBrouillon.etapes.supprimee } : {}) } } } }], 'id'));
   if (okCoffre !== true) { noterDiag('repub_req_coffre_rate'); return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" }); }
   await preuveModif(id, 'coffre');
   const intacte = (cause) => majVersBrouillon(uid, id, { etat: 'fait', cause, intacte: true, envoi: null });
@@ -23192,7 +23205,7 @@ async function recreerParRequetes(c) {
   await preuveModif(id, 'brouillon', { draftId });
   // 5. L'ancienne SUPPRIMÉE, juste après (Vintex : +0,26 s) — jamais avant un brouillon prouvé. Dupliquer : rien n'est supprimé.
   let suppIncertaine = false;
-  if (!dupliquer) {
+  if (!sansSupp) {
     etapeRepub(id, 'suppression');
     await pauseRepubPage('suppression', uid);
     // 14 déc. : « parti » écrit AVANT la suppression ; pas écrit ⇒ rien n'est supprimé, le brouillon attend (« Reprendre »).
@@ -23223,8 +23236,8 @@ async function recreerParRequetes(c) {
     await noterRepubJour(uid);
     await preuveModif(id, 'supprimee');
     try { await noterSuppressionCompte(uid, id, new Date().toISOString()); } catch (_) {}
-  } else await noterRepubJour(uid);
-  await majVersBrouillon(uid, id, { etat: versB ? 'fait' : 'brouillon-range', draftId, supprime: !dupliquer, supprimeLe: dupliquer ? null : new Date().toISOString() });
+  } else if (!dejaSupp) await noterRepubJour(uid);
+  await majVersBrouillon(uid, id, { etat: versB ? 'fait' : 'brouillon-range', draftId, ...(dejaSupp ? { supprime: true } : { supprime: !sansSupp, supprimeLe: sansSupp ? null : new Date().toISOString() }) });
   // « Publier automatiquement » éteint : le brouillon reste (comme Vintex).
   if (versB) { noterDiag('repub_req_brouillon_ok'); return fin({ accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, nouveauTitre: titre }); }
   // 6.–7. La mise en ligne PLANIFIÉE à SON délai (tiré au hasard autour), faite par l'extension ; l'atelier enchaîne.

@@ -40,6 +40,8 @@ const MUTATIONS = {
   'c6-brouillon-pas-note': ["if (!(await noterEnvoi(uid, id, 'brouillon'))) { await intacte('envoi-pas-note'); return fin({", "if (false) { await intacte('envoi-pas-note'); return fin({"],
   'c6-reprise-intacte': ["if (!draftId && vb.envoi === 'brouillon') {", 'if (false) {'],
   'c6-suppression-pas-notee': ["if (!(await noterEnvoi(uid, id, 'suppression'))) {\n      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'envoi-pas-note', envoi: null });", "if (false) {\n      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: false, cause: 'envoi-pas-note', envoi: null });"],
+  'c7-toujours-formulaire': ["if (vb.methode === 'requetes' || (await cheminRepub()) === 'requetes') {\n      const photosQ", "if (false) {\n      const photosQ"],
+  'c7-supprime-quand-meme': ['  if (!sansSupp) {', '  if (!dupliquer) {'],
   'c5-refus-continue': ["a.etat = 'arretee'; a.finLe = t; a.arret = { id, code, raison: a.paires[id].raison };", ''],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -277,6 +279,27 @@ process.on('unhandledRejection', (e) => { dit(false, 'C0 exception', e && e.stac
     const vb = (f.lignes.coffre_111_9101 || {}).versBrouillon || {};
     const ev = f.ctx.etatRepub(vb);
     dit(!vb.envoi && ev.bloque === false, 'C6 brouillon REFUSÉ (réponse lue) ⇒ plus « en vol », rien de bloqué', JSON.stringify({ envoi: vb.envoi, ev })); }
+
+  console.log('C7 · « Reprendre » refait un brouillon perdu par le chemin choisi');
+  async function refaire(o = {}) {
+    const f = monter(o.chemin ? { chemin: o.chemin } : {});
+    const vieux = new Date(Date.now() - 3 * 3600000).toISOString();
+    const d = { ...modeleDe(9101, 60).item, id: null, assigned_photos: [{ id: 1, orientation: 0 }] };
+    f.lignes.coffre_111_9101.versBrouillon = { corps: JSON.stringify({ draft: d, parcel: null }), at: vieux, majAt: vieux, titre: d.title, prix: 60, publier: true, etat: 'a-refaire', uid: '111', methode: o.methode || 'requetes', supprime: true, supprimeLe: vieux, etapes: { coffre: vieux, supprimee: vieux } };
+    const onglets0 = (f.j.etapesPage || []).length;
+    let r = null; try { r = await f.ctx.refaireBrouillon({ uid: '111', id: '9101', confirme: true }); } catch (e) { r = { erreur: String(e && e.stack || e) }; }
+    return { f, r, onglets0 };
+  }
+  { const { f, r } = await refaire();
+    const brou = f.j.vinted.filter((v) => v.methode === 'POST' && /item_upload\/drafts$/.test(v.chemin));
+    const job = (f.store.vrmRepubAttente || {})['9101'];
+    const vb = (f.lignes.coffre_111_9101 || {}).versBrouillon || {};
+    dit(brou.length === 1 && brou.every((v) => v.origine === 'page') && !(f.j.etapesPage || []).length, 'C7 vb « requêtes », ancienne supprimée, brouillon perdu ⇒ « Reprendre » refait le brouillon par la requête de la page, aucun formulaire', `${brou.length} POST ; formulaire ${(f.j.etapesPage || []).length} ; ${JSON.stringify(r).slice(0, 200)}`);
+    dit(!f.j.vinted.some((v) => /delete$/.test(v.chemin)), 'C7 aucune suppression (l’ancienne est déjà partie)', f.j.vinted.map((v) => v.chemin).join(' '));
+    dit(job && job.chemin === 'requetes' && r && r.etape === 'attente', 'C7 la mise en ligne passe par le job planifié (chemin « requêtes »)', JSON.stringify(job && { chemin: job.chemin }));
+    dit(vb.supprime === true && f.ctx.etatRepub(vb).cachee === true, 'C7 l’ancienne reste notée supprimée (la paire est toujours « à remettre en ligne »)', JSON.stringify({ supprime: vb.supprime, etat: vb.etat })); }
+  { const { f } = await refaire({ chemin: 'formulaire', methode: 'formulaire' });
+    dit(!f.j.vinted.some((v) => v.methode === 'POST' && /item_upload\/drafts$/.test(v.chemin) && v.origine === 'page' && !(f.j.etapesPage || []).length), 'C7 chemin « formulaire » choisi (et paire faite au formulaire) ⇒ le formulaire, comme avant', `${(f.j.etapesPage || []).length}`); }
 
   } catch (e) { dit(false, 'C0 exception (le banc rapporte)', e && e.stack); }
   console.log(ko ? `\n❌ automatismes de la republication : ${ko} rouge(s), ${ok} vert(s)` : `\n✅ automatismes de la republication : ${ok} contrôles`);
