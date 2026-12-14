@@ -44,9 +44,13 @@ function clavierFactice() {
 }
 function base() {
   const b = P.base();
-  // le titre le plus récent du premier compte devient long (données inventées)
-  const l = b.rows.find((r) => /^harvest_\d+_listings$/.test(r.id));
-  if (l) l.data.payload.items[0].title = LONG;
+  // le titre le plus récent de chaque compte devient long (données inventées ; les trois ont la même date : l'un d'eux est en tête)
+  for (const l of b.rows.filter((r) => /^harvest_\d+_listings$/.test(r.id))) {
+    const it = l.data.payload.items[0]; it.title = LONG;
+    // la lecture « en ligne » (`harvest_{uid}_enligne`) porte sa copie de l'annonce : le même titre
+    const e = b.rows.find((r) => r.id === l.id.replace(/_listings$/, '_enligne'));
+    for (const x of (e && e.data && e.data.items) || []) if (x && x.id === it.id) x.title = LONG;
+  }
   return b;
 }
 function barre() {
@@ -90,20 +94,25 @@ const barreLa = (x) => x.rendue && !x.hidden && x.display !== 'none' && x.visibi
             dire(!p.absente && p.texte > 0 && p.boite - p.texte <= 1, `P2 ${nom} : pilule « ${p.k} » sans case vide (boîte ${Math.round(p.boite || 0)} px, texte ${Math.round(p.texte || 0)} px)`);
           }
           // L1 / L2 — les rangées
-          const rg = await o.pg.evaluate(() => {
+          let rg = await o.pg.evaluate(() => {
             const vis = (e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < innerHeight - 90; };
-            const rows = [...document.querySelectorAll('[data-ad-v4] .n-v4a-liste .n-ar')].filter(vis);
+            const rows = [...document.querySelectorAll('[data-ad-v4] .n-v4a-liste .n-ar')].filter((e) => e.getBoundingClientRect().height > 0);
             return rows.map((r) => {
               const t = r.querySelector('.n-ar-titre'), p = r.querySelector('.n-ar-prix'), f = r.querySelector('.n-ar-v4-fav'), m = r.querySelector('.n-ar-meta');
               const R = (e) => e.getBoundingClientRect();
               const fs = f && f.firstElementChild ? R(f) : null;
-              return { titre: t.textContent, th: R(t).height, tt: R(t).top, lh: parseFloat(getComputedStyle(t).lineHeight) || 20, rh: R(r).height,
+              return { vu: vis(r), titre: t.textContent, th: R(t).height, tt: R(t).top, lh: parseFloat(getComputedStyle(t).lineHeight) || 20, rh: R(r).height,
                 pd: R(p).right, pt: R(p).top, fd: fs ? fs.right : null, fc: fs ? fs.top + fs.height / 2 : null, mc: m ? R(m).top + R(m).height / 2 : null };
             });
           });
+          if (!rg.some((x) => x.titre.startsWith('Adidas Handball'))) {   // la rangée du titre long : amenée à l'écran
+            await o.pg.evaluate(() => { const t = [...document.querySelectorAll('[data-ad-v4] .n-v4a-liste .n-ar-titre')].find((e) => e.textContent.startsWith('Adidas Handball')); if (t) t.scrollIntoView({ block: 'center' }); });
+          }
+          if (process.env.DEBUG) console.log(rg.map((x) => x.titre));
           const long = rg.find((x) => x.titre.startsWith('Adidas Handball'));
           dire(!!long && long.th >= long.lh * 2 - 1, `L1 ${nom} : le titre long se lit sur deux lignes (${long ? Math.round(long.th) + ' px, ligne ' + long.lh : 'rangée introuvable'})`);
-          const hauteurs = [...new Set(rg.map((x) => Math.round(x.rh)))];
+          const lu = rg; rg = rg.filter((x) => x.vu);
+          const hauteurs = [...new Set(lu.map((x) => Math.round(x.rh)))];
           dire(rg.length > 3 && hauteurs.length === 1, `L1 ${nom} : toutes les rangées à la même hauteur (${hauteurs.join(', ')} px)`);
           const pd = rg.map((x) => x.pd), fd = rg.filter((x) => x.fd != null).map((x) => x.fd);
           const etale = (a) => (a.length ? Math.max(...a) - Math.min(...a) : 0);
