@@ -37781,6 +37781,9 @@ const RAISON_REFUS_PRIX_ATT = {
   'remplacee': 'remplacée par un prix plus récent pour la même annonce — rien n\'est parti',
   'reports': 'toujours pas possible après plusieurs essais — rien n\'est parti',
   'regle-changee': 'la règle de baisse a été éteinte ou changée depuis — rien n\'est parti',
+  'coupee': 'coupée avant de partir (navigateur fermé ou extension relancée) : le prix relu n\'a pas changé',
+  'coupee-ecart': 'coupée pendant le geste (navigateur fermé ou extension relancée) : le prix relu n\'est ni l\'ancien ni le nouveau',
+  'coupee-pas-relue': 'coupée pendant le geste (navigateur fermé ou extension relancée) et prix pas relu depuis : vérifie-le',
 };
 async function lirePrixAttVus() {
   try { return (await chrome.storage.local.get(PRIX_ATT_VUS))[PRIX_ATT_VUS] || {}; } catch (_) { return null; }
@@ -37804,6 +37807,75 @@ async function finirPrixAtt(id, moi, d, etat, res, cond) {
   if (etat === 'attente') delete v2[id]; else v2[id] = { at: (v2[id] && v2[id].at) || Date.now(), ecrit: true };
   await ecrirePrixAttVus(v2);
   return ok;
+}
+// (14 déc., ext-fix-baisse) UNE PRISE COUPÉE. La prise (`attente → pris`) est notée AVANT d'agir ; si le service worker
+// est tué ou Chrome fermé pendant le geste, aucune issue n'est jamais écrite — et la ligne restait « pris » À VIE : les
+// règles de baisse (3 sites) et le cycle de vie sautaient l'annonce pour toujours, sans rien dire. Une prise sans issue
+// depuis `PRIX_ATT_COUPEE_MS` est TRANCHÉE ici par le prix RANGÉ (dressing, « Mes annonces », relu APRÈS la prise) —
+// AUCUNE requête vers le site, l'écriture n'est JAMAIS rejouée : prix voulu ⇒ fait ; prix d'avant ⇒ refusée (`coupee`,
+// rien n'a changé) ; autre prix ⇒ incertaine ; rien relu depuis 24 h ⇒ incertaine (« vérifie-le »). Rien relu depuis la
+// prise (moins de 24 h) ⇒ elle attend une lecture. Une issue PRÉPARÉE ici (`vus[id].d`) est l'affaire de `viderPrixAttIssues`.
+const PRIX_ATT_COUPEE_MS = 30 * 60000;
+const PRIX_ATT_PRIS_BLOQUE_MS = 6 * 3600000;    // défense : un « pris » de plus de 6 h ne bloque plus une nouvelle baisse
+// Une ligne `attente`/`pris` (projetée : etat, prisLe, demandeLe) bloque-t-elle encore une NOUVELLE baisse de l'annonce ?
+function cmdPrixBloque(c, t) {
+  if (!c) return false;
+  if (c.etat === 'attente') return true;
+  if (c.etat !== 'pris') return false;
+  const p = Number(c.prisLe) || Number(c.demandeLe) || 0;
+  return !(p > 0 && t - p > PRIX_ATT_PRIS_BLOQUE_MS);
+}
+// Le prix RANGÉ d'une annonce (centimes), lu APRÈS `apres` (ms) — aucune requête vers le site. null = pas relu depuis.
+async function prixRangeApres(c, apres) {
+  try {
+    const id = String((c.msg && (c.msg.id || c.msg.produit)) || '');
+    if (c.site === 'vinted') {
+      const dr = await dressingLu(c.uid);
+      if (!dr || !Array.isArray(dr.items) || !(Date.parse(String(dr.capturedAt || '')) > apres)) return null;
+      const it = dr.items.find((x) => x && String(x.id) === id);
+      if (!it) return null;
+      const pc = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
+      return Number.isInteger(pc) ? pc : null;
+    }
+    const table = c.site === 'leboncoin' ? 'lbc_listings' : 'vc_listings';
+    const rows = await sbGet(`app_data?id=eq.${table}&select=a:data->items->"${id}"`);
+    const a = rows && rows[0] && rows[0].a;
+    if (!a || typeof a !== 'object') return null;
+    const vu = c.site === 'leboncoin' ? Date.parse(String(a.seenAt || '')) : (typeof a.vuAt === 'number' ? a.vuAt : Date.parse(String(a.vuAt || '')));
+    if (!(vu > apres)) return null;
+    const pc = c.site === 'leboncoin' ? centimesPoses(Array.isArray(a.price) ? a.price[0] : a.price) : centsPrixVc(a.prix);
+    return Number.isInteger(pc) ? pc : null;
+  } catch (_) { return null; }
+}
+async function reprendrePrisCoupes(moi, vus) {
+  const rows = await sbGet(`app_data?id=like.cmd_prix_*&meta->>etat=eq.pris&select=id,owner,data&order=id.asc&limit=${PRIX_ATT_LOT}`);
+  if (!Array.isArray(rows)) { noterDiag('prix_attente_pris_lecture_ratee'); return []; }
+  const t = Date.now(), out = [];
+  for (const row of rows) {
+    const id = String((row && row.id) || '');
+    const d = (row && row.data && typeof row.data === 'object') ? row.data : {};
+    if (!PRIX_ATT_RE_ID.test(id) || String(row.owner || '') !== moi || String(d.pour || '') !== moi || d.etat !== 'pris') continue;
+    if (vus && vus[id] && vus[id].d) continue;                       // issue préparée ici : `viderPrixAttIssues` la rejoue
+    const pris = Number(d.prisLe) || Number(d.demandeLe) || 0;
+    if (!(pris > 0) || t - pris < PRIX_ATT_COUPEE_MS) continue;       // peut-être encore en vol (ici ou ailleurs)
+    const c = prixAttCommande(Object.assign({}, d, { etat: 'attente' }));
+    let etat, code, prixVu = null;
+    if (c.refus) { etat = 'incertain'; code = 'coupee-pas-relue'; }
+    else {
+      const lu = await prixRangeApres(c, pris);
+      if (lu === c.vouluC) { etat = 'fait'; code = 'coupee-relue'; }
+      else if (lu === c.avantC) { etat = 'refuse'; code = 'coupee'; }
+      else if (lu != null) { etat = 'incertain'; code = 'coupee-ecart'; }
+      else if (t - pris > PRIX_ATT_MS) { etat = 'incertain'; code = 'coupee-pas-relue'; }
+      else { out.push('coupee-attend-lecture'); continue; }
+      prixVu = lu == null ? null : lu / 100;
+    }
+    await finirPrixAtt(id, moi, d, etat, { code, raison: RAISON_REFUS_PRIX_ATT[code] || '', prixVu }, 'pris');
+    noterDiag('prix_attente_coupee_' + etat);
+    out.push(etat + ':' + code);
+    try { Promise.resolve(notifierApp({ type: 'maj', quoi: 'prix', uid: (c && c.uid) || '' })).catch(() => {}); } catch (_) {}
+  }
+  return out;
 }
 async function viderPrixAttIssues(moi) {
   const vus = await lirePrixAttVus();
@@ -37861,13 +37933,14 @@ async function prixAttenteTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
   await viderPrixAttIssues(moi);
+  const coupees = await reprendrePrisCoupes(moi, await lirePrixAttVus());
   const rows = await sbGet(`app_data?id=like.cmd_prix_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc&limit=${PRIX_ATT_LOT}`);
   if (!Array.isArray(rows)) { noterDiag('prix_attente_lecture_ratee'); return { lu: false }; }
-  if (!rows.length) return { lu: true, n: 0, issues: [] };
+  if (!rows.length) return { lu: true, n: 0, issues: coupees };
   const vus = await lirePrixAttVus();
   if (vus === null) return { lu: true, saute: 'stockage' };
   const t = Date.now();
-  const issues = [], parCle = new Map();
+  const issues = coupees.slice(), parCle = new Map();
   // 1. LE TRI — aucune requête vers un site : étrangères, déjà prises, mal formées, périmées, remplacées.
   for (const row of rows) {
     const id = String((row && row.id) || '');
@@ -39442,7 +39515,7 @@ const REGLE_PAR_JOUR = 12;
 // (`sbGetTout`) ; une lecture ratée ⇒ null (rien n'est déposé).
 async function cmdsPrixRegle(site, jours, t) {
   const depuis = Math.floor(t - (Math.max(1, Number(jours) || REGLE_JOURS[1]) + 1) * 864e5);
-  const base = `app_data?id=like.cmd_prix_*&meta->>cle=like.${site}:*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle`;
+  const base = `app_data?id=like.cmd_prix_*&meta->>cle=like.${site}:*&select=id,cle:meta->>cle,etat:meta->>etat,demandeLe:meta->>demandeLe,source:meta->>source,uidRegle:meta->>uidRegle,prisLe:meta->>prisLe,code:meta->>code`;
   const recentes = await sbGetTout(`${base}&meta->>demandeLe=gte.${depuis}&order=id.desc`);
   if (!Array.isArray(recentes)) return null;
   const ouvertes = await sbGetTout(`${base}&meta->>etat=in.(attente,pris)&order=id.desc`);
@@ -39523,7 +39596,7 @@ async function regleBaisseTickUn() {
     if (devise !== 'EUR') continue;
     const prixC = centimesPoses(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
     const lies = cmds.filter((c) => c && c.cle === cle);
-    if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) continue;      // une baisse attend déjà : jamais deux
+    if (lies.some((c) => cmdPrixBloque(c, t))) continue;      // une baisse attend déjà : jamais deux
     const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
     const mise = miseEnLigneMs(it);
     const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m.vinted_buyprice_by_num), maintenant: t });
@@ -39597,7 +39670,7 @@ async function regleBaisseLbcTickUn() {
     if (!fiche) { raisons.sansFiche = (raisons.sansFiche || 0) + 1; continue; }
     const prixC = centimesPoses(Array.isArray(it.price) ? it.price[0] : it.price);
     const cle = 'leboncoin:' + id, lies = cmds.filter((c) => c && c.cle === cle);
-    if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) continue;
+    if (lies.some((c) => cmdPrixBloque(c, t))) continue;
     const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
     const mise = Date.parse(String(it.publieeLe || '')) || 0;
     const due = baisseDue({ prixC, depuis: Math.max(mise, derniere), regle, plancher: plancherBaisse(fiche, m0.vinted_buyprice_by_num), maintenant: t });
@@ -39756,7 +39829,7 @@ async function regleBaisseVcTickUn() {
       const prixC = centsPrixVc(it.prix);
       if (prixC == null) { compte('prix'); continue; }
       const cle = 'vestiaire:' + id, lies = cmds.filter((c) => c && c.cle === cle);
-      if (lies.some((c) => c.etat === 'attente' || c.etat === 'pris')) continue;
+      if (lies.some((c) => cmdPrixBloque(c, t))) continue;
       const dep = depuisAnnonceVc(it);
       if (!dep) { compte('sansDate'); continue; }
       const derniere = lies.reduce((x, c) => Math.max(x, Number(c.demandeLe) || 0), 0);
@@ -57352,9 +57425,11 @@ async function cycleVieTickUn() {
     await chrome.storage.local.set({ [CYCLE_ETAT]: e2, [CYCLE_JOUR]: j2 }); };
   if (x.r.action === 'baisse') {
     // La baisse : la MÊME commande que la baisse par règle (`cmd_prix_*`, exécutée par `prixAttenteTick` dans les plafonds).
-    const cmds = await sbGet(`app_data?id=like.cmd_prix_*&select=id,cle:meta->>cle,etat:meta->>etat&order=id.desc&limit=400`);
+    // (14 déc.) Les seules commandes OUVERTES de CETTE annonce (avant : les 400 plus récentes de tous les sites) ; un « pris »
+    //    de plus de 6 h (prise coupée) ne bloque plus (`cmdPrixBloque`).
+    const cmds = await sbGetTout(`app_data?id=like.cmd_prix_*&meta->>cle=eq.vinted:${x.it.id}&meta->>etat=in.(attente,pris)&select=id,cle:meta->>cle,etat:meta->>etat,prisLe:meta->>prisLe,demandeLe:meta->>demandeLe&order=id.desc`);
     if (!Array.isArray(cmds)) return { lu: false };
-    if (cmds.some((c) => c && c.cle === 'vinted:' + x.it.id && (c.etat === 'attente' || c.etat === 'pris'))) return { lu: true, attend: 'baisse-deja' };
+    if (cmds.some((c) => c && c.cle === 'vinted:' + x.it.id && cmdPrixBloque(c, t))) return { lu: true, attend: 'baisse-deja' };
     const prixC = centimesPoses(x.it.price && typeof x.it.price === 'object' ? x.it.price.amount : x.it.price);
     const alea = Array.from({ length: 8 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[tirerEntre(0, 35)]).join('');
     const data = { v: 1, site: 'vinted', args: { uid, id: String(x.it.id), prix: x.r.vouluC / 100, prixAvant: prixC / 100 }, confirme: true, pour: moi, demandeLe: t, expire: t + PRIX_ATT_MS,

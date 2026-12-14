@@ -1,0 +1,228 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  AUDIT — LES BAISSES AUTOMATIQUES QUI SE TAISAIENT (14 déc., ext-fix-baisse) — EXÉCUTÉ
+//    node scripts/audit-baisse-coupures.cjs            les contrôles
+//    node scripts/audit-baisse-coupures.cjs --prouve   + chaque mutation doit rougir, + le code d'origin/main (§6.1)
+//    node scripts/audit-baisse-coupures.cjs --src f    le background.js d'un autre arbre
+//
+//  Le VRAI `background.js` dans un vm (scripts/_fond-vm.cjs), une base à état qui garde le PROPRIÉTAIRE des lignes
+//  `cmd_prix_*` (projection, `meta->>etat=eq.`/`in.()`, `meta->>cle=eq.`, écriture conditionnelle), un faux Vinted qui
+//  compte chaque requête. Les constats (audit des automatismes du 14 déc.) :
+//   A  une baisse « prise » puis coupée (worker tué, Chrome fermé) restait « pris » À VIE : l'annonce n'était plus
+//      jamais baissée. ⇒ tranchée par le prix RANGÉ relu après la prise, sans JAMAIS rejouer l'écriture ; un « pris »
+//      de plus de 6 h ne bloque plus une nouvelle baisse ;
+//   (les autres constats s'ajoutent plus bas, une lettre chacun)
+//  Aucune donnée réelle : tout est inventé (dépôt public).
+// ════════════════════════════════════════════════════════════════════════════
+const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
+const RACINE = path.join(__dirname, '..');
+const { faireFond, cheminSource } = require('./_fond-vm.cjs');
+const BG = cheminSource();
+const H = 3600000, J = 864e5, M = 60000;
+const MOI = '0b0b0b0b-0000-4000-8000-00000000000a';
+const UID = '111', UID2 = '222';
+const A1 = '91020001', A2 = '91020002', A3 = '91020003';
+const iso = (t) => new Date(t).toISOString();
+const lueAnnonce = (id, prix) => ({ item: { id: Number(id), title: 'Nike P-6000', description: 'Très bon état', price: { amount: String(prix), currency_code: 'EUR' }, photos: [{ id: 501 }] } });
+const corpsAnnonce = (id, prix) => ({ item: { id: Number(id), title: 'Nike P-6000', description: 'Très bon état', price: { amount: String(prix), currency_code: 'EUR' }, catalog_id: 1234, assigned_photos: [{ id: 501, orientation: 0 }] } });
+const misEnLigne = (joursAvant) => ({ photo: { url: 'https://images1.vinted.net/t/x.jpeg', high_resolution: { id: 'hr', timestamp: Math.floor((Date.now() - joursAvant * J) / 1000) } } });
+const item = (id, prix, o = {}) => Object.assign({ id: Number(id), title: 'x', price: { amount: String(prix), currency_code: 'EUR' }, is_closed: false, is_hidden: false, is_draft: false }, misEnLigne(20), o);
+const SECU = { plateformes: { vinted: { repos: { actif: false } }, leboncoin: { repos: { actif: false } }, vestiaire: { repos: { actif: false } } } };
+const regle = (o = {}, cle = UID) => ({ v: 1, comptes: { [cle]: Object.assign({ actif: true, pct: 5, jours: 14 }, o) } });
+const fiche = (num, o = {}) => Object.assign({ numero: num, accountId: UID }, o);
+
+// Le fond, une base, un Vinted. `main` : les clés de la ligne main ; `items` : le dressing de UID ; `cmds` : lignes cmd_prix_*.
+function monter({ src, main = {}, items = [], dressingAge = 10 * M, connecte = UID, store = {}, modeles = [], lignes: plus = {}, cmds = {}, onglets } = {}) {
+  const st = store;
+  st.vrmSession = { access_token: 'jeton.vrm.banc', refresh_token: 'rt', expires_at: Date.now() + H, user_id: MOI, email: 'banc@exemple.fr' };
+  st.vrmCloisonne = true;
+  const lignes = Object.assign({
+    main: Object.assign({ vrm_securite_comptes: SECU }, main),
+    [`harvest_${UID}_listings`]: { capturedAt: iso(Date.now() - dressingAge), payload: { items } },
+    vrm_vinted_modele: Object.fromEntries(modeles.map((id) => [id, { corps: JSON.stringify(corpsAnnonce(id, 59)), at: iso(Date.now()), uid: UID }])),
+  }, plus);
+  for (const id of [A1, A2, A3]) lignes[`coffre_${UID}_${id}`] = { id, photos: ['a'] };
+  const prix = Object.fromEntries(items.map((x) => [String(x.id), Number(x.price.amount)]));
+  const vinted = (e) => {
+    const m = /^\/api\/v2\/item_upload\/items\/(\d+)$/.exec(e.chemin);
+    if (m) {
+      if (prix[m[1]] === undefined) return { status: 404, body: {} };
+      if (e.methode === 'GET') return { status: 200, body: lueAnnonce(m[1], prix[m[1]]) };
+      if (e.methode === 'PUT') { try { prix[m[1]] = Number(JSON.parse(e.corps).item.price.amount); } catch (_) {} return { status: 200, body: {} }; }
+    }
+    return { status: 404, body: {} };
+  };
+  const comptes = [{ vinted_user_id: UID, login: 'compte_un', domain: 'www.vinted.fr', access_token: 'j1' }, { vinted_user_id: UID2, login: 'compte_deux', domain: 'www.vinted.fr', access_token: 'j2' }];
+  const f = faireFond({ src, lignes, store: st, vinted, connecte, comptes, ...(onglets ? { onglets } : {}) });
+  f.ctx.activeAccountId = async () => connecte;
+  f.ctx.activeUidForDomain = async () => connecte;
+  const table = {};
+  for (const [id, data] of Object.entries(cmds)) table[id] = { id, owner: MOI, data: JSON.parse(JSON.stringify(data)) };
+  const orig = f.ctx.fetch;
+  const repJ = (status, body) => ({ ok: status >= 200 && status < 400, status, headers: { get: () => 'application/json' }, json: async () => body, text: async () => JSON.stringify(body) });
+  const ecritures = [];
+  f.ctx.fetch = async (url, opts = {}) => {
+    const u = decodeURIComponent(String(url));
+    const meth = (opts.method || 'GET').toUpperCase();
+    if (/\/rest\/v1\/app_data/.test(u) && meth === 'POST') {
+      let rows = []; try { rows = JSON.parse(opts.body || '[]'); } catch (_) {}
+      const cs = (Array.isArray(rows) ? rows : []).filter((r) => r && /^cmd_prix_/.test(String(r.id)));
+      if (cs.length) { for (const r of cs) { table[r.id] = { id: r.id, owner: r.owner || MOI, data: JSON.parse(JSON.stringify(r.data)) }; ecritures.push({ id: r.id, etat: r.data.etat }); } return repJ(201, ''); }
+    }
+    if (/\/rest\/v1\/app_data\?/.test(u) && /cmd_prix_/.test(u)) {
+      const eq = /[?&]id=eq\.([^&]+)/.exec(u), like = /[?&]id=like\.cmd_prix_/.test(u);
+      if (meth === 'GET') {
+        let rows = like ? Object.values(table) : (eq && table[eq[1]] ? [table[eq[1]]] : []);
+        const fe = /meta->>etat=eq\.([a-z-]+)/.exec(u), fin = /meta->>etat=in\.\(([^)]*)\)/.exec(u), fc = /meta->>cle=eq\.([^&]+)/.exec(u), fl = /meta->>cle=like\.([a-z]+):\*/.exec(u), fd = /meta->>demandeLe=gte\.(\d+)/.exec(u);
+        if (fe) rows = rows.filter((r) => r.data.etat === fe[1]);
+        if (fin) { const ks = fin[1].split(','); rows = rows.filter((r) => ks.includes(r.data.etat)); }
+        if (fc) rows = rows.filter((r) => r.data.cle === fc[1]);
+        if (fl) rows = rows.filter((r) => String(r.data.cle || '').startsWith(fl[1] + ':'));
+        if (fd) rows = rows.filter((r) => String(r.data.demandeLe) >= fd[1]);
+        rows.sort((a, b) => a.id.localeCompare(b.id));
+        const sel = (/[?&]select=([^&]+)/.exec(u) || [])[1] || '';
+        return repJ(200, rows.map((r) => {
+          if (/^id,owner,data$/.test(sel)) return { id: r.id, owner: r.owner, data: JSON.parse(JSON.stringify(r.data)) };
+          const o = {};
+          for (const ch of sel.split(',')) { const mm = /^(?:(\w+):)?(?:meta->>|data->>)?(\w+)$/.exec(ch); if (!mm) continue; const k = mm[2]; o[mm[1] || k] = k === 'id' ? r.id : (r.data[k] == null ? null : String(r.data[k])); }
+          return o;
+        }));
+      }
+      if (meth === 'PATCH') {
+        const own = (/[?&]owner=eq\.([^&]+)/.exec(u) || [])[1], cond = (/meta->>etat=eq\.([^&]+)/.exec(u) || [])[1];
+        const r = eq && table[eq[1]];
+        let corps = {}; try { corps = JSON.parse(opts.body || '{}'); } catch (_) {}
+        if (!r || (own && r.owner !== own) || (cond && r.data.etat !== cond)) return repJ(200, []);
+        r.data = corps.data; ecritures.push({ id: r.id, etat: r.data.etat }); return repJ(200, [{ id: r.id }]);
+      }
+    }
+    return orig(url, opts);
+  };
+  return Object.assign(f, { table, prix, lignes, ecritures });
+}
+// Une ligne cmd_prix_* Vinted (59 → 56) dans l'état voulu.
+const cmdVinted = (o = {}) => Object.assign({ v: 1, site: 'vinted', args: { uid: UID, id: A1, prix: 56, prixAvant: 59 }, confirme: true, pour: MOI, demandeLe: Date.now() - H - 5 * M, expire: Date.now() - H - 5 * M + J,
+  etat: 'pris', prisLe: Date.now() - H, reports: 0, cle: 'vinted:' + A1, prix: 56, prixAvant: 59, num: '134', source: 'regle', uidRegle: UID, regle: { pct: 5, jours: 14 } }, o);
+const ID_PRIS = 'cmd_prix_mpris0001abcdefgh';
+const deposees = (f) => Object.values(f.table).filter((r) => r.data.etat === 'attente' && r.id !== ID_PRIS);
+const ecrituresSite = (f) => f.j.vinted.filter((v) => v.methode !== 'GET');
+
+async function controles({ bg }) {
+  const res = [];
+  const dit = (ok, m, d) => res.push({ ok: !!ok, m, d: d == null ? '' : (typeof d === 'string' ? d : JSON.stringify(d)) });
+  const essaie = async (m, fn) => { try { await fn(); } catch (e) { dit(false, m + ' — a levé', String(e && e.stack).slice(0, 300)); } };
+  const src = bg;
+  const tickP = async (f) => f.ctx.prixAttenteTick('banc');
+  const tickR = async (f) => f.ctx.regleBaisseTick('banc');
+
+  // ══ A : LA PRISE COUPÉE ══
+  const baseA = (o = {}) => ({ src, main: { vinted_baisse_regle: regle(), vinted_annonce_numeros: { [A1]: fiche('134', { min: '50' }) } }, items: o.items || [item(A1, 59)], dressingAge: o.dressingAge == null ? 10 * M : o.dressingAge,
+    modeles: [A1], cmds: { [ID_PRIS]: cmdVinted(o.cmd || {}) }, store: Object.assign({ vrmPrixAttVus: { [ID_PRIS]: { at: Date.now() - H } } }, o.store || {}) });
+  await essaie('A1', async () => {
+    const f = monter(baseA());
+    const r = await tickP(f);
+    const d = f.table[ID_PRIS].data;
+    dit(d.etat === 'refuse' && d.code === 'coupee' && d.prixVu === 59 && f.j.vinted.length === 0,
+      'A1 prise coupée il y a 1 h, dressing relu APRÈS la prise au prix d’avant (59) ⇒ refusée « coupée, rien n’a changé », AUCUNE requête Vinted', { r, etat: d.etat, code: d.code, req: f.j.vinted.length });
+  });
+  await essaie('A2', async () => {
+    const f = monter(baseA({ items: [item(A1, 56)] }));
+    await tickP(f);
+    const d = f.table[ID_PRIS].data;
+    dit(d.etat === 'fait' && d.prixVu === 56 && ecrituresSite(f).length === 0, 'A2 … dressing relu au prix VOULU (56) ⇒ « fait » (relu), aucune écriture vers Vinted', { etat: d.etat, code: d.code });
+  });
+  await essaie('A3', async () => {
+    const f = monter(baseA({ items: [item(A1, 52)] }));
+    await tickP(f);
+    const d = f.table[ID_PRIS].data;
+    dit(d.etat === 'incertain' && d.prixVu === 52 && ecrituresSite(f).length === 0, 'A3 … ni l’ancien ni le nouveau prix (52) ⇒ « incertain », rien rejoué', { etat: d.etat, code: d.code });
+  });
+  await essaie('A4', async () => {
+    const f = monter(baseA({ dressingAge: 2 * H }));
+    await tickP(f);
+    const f2 = monter(baseA({ cmd: { prisLe: Date.now() - 10 * M }, dressingAge: M }));
+    await tickP(f2);
+    dit(f.table[ID_PRIS].data.etat === 'pris' && f2.table[ID_PRIS].data.etat === 'pris' && f.j.vinted.length === 0 && f2.j.vinted.length === 0,
+      'A4 dressing pas relu depuis la prise, ou prise de 10 min (peut-être encore en vol) ⇒ la ligne attend, rien n’est tranché ni envoyé', [f.table[ID_PRIS].data.etat, f2.table[ID_PRIS].data.etat]);
+  });
+  await essaie('A5', async () => {
+    const f = monter(baseA({ dressingAge: 30 * H, cmd: { prisLe: Date.now() - 25 * H, demandeLe: Date.now() - 26 * H } }));
+    await tickP(f);
+    const d = f.table[ID_PRIS].data;
+    dit(d.etat === 'incertain' && /coupee/.test(d.code) && f.j.vinted.length === 0, 'A5 prise coupée depuis 25 h, jamais relue ⇒ « incertain » (vérifie-le), jamais un « pris » à vie', { etat: d.etat, code: d.code });
+  });
+  await essaie('A6', async () => {
+    const autre = monter(Object.assign(baseA(), { cmds: {} }));
+    autre.table[ID_PRIS] = { id: ID_PRIS, owner: 'ffffffff-0000-4000-8000-00000000000f', data: cmdVinted({ pour: 'ffffffff-0000-4000-8000-00000000000f' }) };
+    const ra = await tickP(autre);
+    const v = ((autre.store.vrmPrixAttVus || {})[ID_PRIS]) || {};
+    dit(autre.table[ID_PRIS].data.etat === 'pris' && !v.d && autre.j.vinted.length === 0 && !JSON.stringify((ra && ra.issues) || []).includes('coupee'), 'A6 la ligne prise d’un AUTRE vendeur n’est jamais touchée (aucune issue préparée, rien lu chez Vinted)', v);
+  });
+  await essaie('A7', async () => {
+    // La défense : une prise de 20 jours (ni tranchée ni tranchable) ne bloque plus la règle.
+    const f = monter(Object.assign(baseA({ cmd: { prisLe: Date.now() - 20 * J, demandeLe: Date.now() - 20 * J } }), { modeles: [A1] }));
+    const r = await tickR(f);
+    const d = (deposees(f)[0] || {}).data || {};
+    dit(deposees(f).length === 1 && d.args && d.args.prix === 56, 'A7 un « pris » de plus de 6 h ne bloque plus : la règle range une nouvelle baisse (le prix d’avant est relu au geste, jamais deux baisses)', r);
+    const g = monter(Object.assign(baseA({ cmd: { prisLe: Date.now() - H, demandeLe: Date.now() - 20 * J } }), { modeles: [A1] }));
+    await tickR(g);
+    dit(deposees(g).length === 0, 'A8 … un « pris » d’1 h bloque toujours (jamais deux baisses en même temps)');
+  });
+  await essaie('A9', async () => {
+    const LBC = '3123456789', VC = '45678901';
+    const cl = cmdVinted({ site: 'leboncoin', args: { id: LBC, prix: 56, prixAvant: 59 }, cle: 'leboncoin:' + LBC, uidRegle: 'lbc:x' });
+    const cv = cmdVinted({ site: 'vestiaire', args: { id: VC, prix: 56, prixAvant: 59 }, cle: 'vestiaire:' + VC, uidRegle: 'vc:x' });
+    const f = monter({ src, cmds: { cmd_prix_mpris0002abcdefgh: cl, cmd_prix_mpris0003abcdefgh: cv }, lignes: {
+      lbc_listings: { items: { [LBC]: { id: LBC, price: [59], status: 'active', seenAt: iso(Date.now() - 5 * M) } } },
+      vc_listings: { items: { [VC]: { prix: { valeur: 56, devise: 'EUR', cle: 'product.price.cents' }, statut: 'published', vuAt: iso(Date.now() - 5 * M) } }, liens: {} } } });
+    await tickP(f);
+    const dl = f.table.cmd_prix_mpris0002abcdefgh.data, dv = f.table.cmd_prix_mpris0003abcdefgh.data;
+    dit(dl.etat === 'refuse' && dl.code === 'coupee' && dv.etat === 'fait' && f.j.vinted.length === 0, 'A9 Leboncoin et Vestiaire : la même reprise par « Mes annonces » rangée (Leboncoin au prix d’avant ⇒ coupée ; Vestiaire au prix voulu ⇒ fait)', [dl.etat, dl.code, dv.etat, dv.code]);
+  });
+  return res;
+}
+
+const MUT = {
+  'pris jamais repris': ['  const coupees = await reprendrePrisCoupes(moi, await lirePrixAttVus());', '  const coupees = [];'],
+  'écriture rejouée au lieu de relire': ["      const lu = await prixRangeApres(c, pris);", "      const lu = await prixRangeApres(c, pris); try { await prixAttExecuter(c, d.num, true, d); } catch (_) {}"],
+  'relu avant la prise': ["if (!dr || !Array.isArray(dr.items) || !(Date.parse(String(dr.capturedAt || '')) > apres)) return null;", "if (!dr || !Array.isArray(dr.items)) return null;"],
+  'tranchée trop tôt': ['if (!(pris > 0) || t - pris < PRIX_ATT_COUPEE_MS) continue;', 'if (!(pris > 0)) continue;'],
+  'autre vendeur': ["if (!PRIX_ATT_RE_ID.test(id) || String(row.owner || '') !== moi || String(d.pour || '') !== moi || d.etat !== 'pris') continue;", "if (!PRIX_ATT_RE_ID.test(id) || d.etat !== 'pris') continue;"],
+  'pris bloque à vie': ['  return !(p > 0 && t - p > PRIX_ATT_PRIS_BLOQUE_MS);', '  return true;'],
+  'pris ne bloque jamais': ['  return !(p > 0 && t - p > PRIX_ATT_PRIS_BLOQUE_MS);', '  return false;'],
+};
+
+(async () => {
+  const ecrire = (txt) => { const f = path.join(os.tmpdir(), `bg-coupures-${process.pid}-${Math.random().toString(36).slice(2)}.js`); fs.writeFileSync(f, txt); return f; };
+  const base = await controles({ bg: BG });
+  let ko = 0;
+  for (const c of base) { if (!c.ok) ko++; console.log((c.ok ? '✅ ' : '❌ ') + c.m + (c.ok || !c.d ? '' : '  → ' + c.d)); }
+  if (process.argv.includes('--prouve')) {
+    console.log('\n── preuve : mutations (chacune doit faire rougir au moins un contrôle) ──');
+    const bgSrc = fs.readFileSync(BG, 'utf8');
+    let tenues = 0;
+    for (const [nom, [de, vers]] of Object.entries(MUT)) {
+      if (!bgSrc.includes(de)) { console.log(`❌ mutation ${nom} : le texte visé est introuvable`); ko++; continue; }
+      const f = ecrire(bgSrc.split(de).join(vers));
+      const rouges = (await controles({ bg: f })).filter((x) => !x.ok);
+      try { fs.unlinkSync(f); } catch (_) {}
+      if (rouges.length) tenues++; else ko++;
+      console.log(`${rouges.length ? '✅' : '❌'} mutation ${nom} : ${rouges.length} rouge(s)${rouges.length ? ' — ' + rouges[0].m.slice(0, 90) : ''}`);
+    }
+    console.log(`${tenues}/${Object.keys(MUT).length} mutations tenues`);
+    const refAvant = process.env.VRM_REF_AVANT || 'origin/main';
+    let av = null; try { av = cp.execFileSync('git', ['show', `${refAvant}:vinted-sync-extension/background.js`], { cwd: RACINE, maxBuffer: 128 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (_) { av = null; }
+    if (av == null) console.log(`— ${refAvant} illisible ici : preuve sur le code d’avant non jouée (dit, pas conclu)`);
+    else if (av.includes('function reprendrePrisCoupes')) console.log(`— ${refAvant} porte déjà la correction : preuve d’avant sans objet`);
+    else {
+      const f = ecrire(av);
+      const r = await controles({ bg: f }); try { fs.unlinkSync(f); } catch (_) {}
+      const rouges = r.filter((x) => !x.ok).map((x) => x.m.split(' ')[0]);
+      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7'];
+      const manque = attendus.filter((k) => !rouges.includes(k));
+      console.log(`${manque.length ? '❌' : '✅'} §6.1 sur le code de ${refAvant} : ${rouges.length} rouge(s) — ${rouges.join(' ')}${manque.length ? ' ; attendus aussi : ' + manque.join(' ') : ''}`);
+      if (manque.length) ko++;
+    }
+  }
+  console.log(ko ? `\n❌ audit-baisse-coupures : ${ko} rouge(s)` : `\n✅ audit-baisse-coupures : ${base.length} contrôles`);
+  process.exit(ko ? 1 : 0);
+})();
