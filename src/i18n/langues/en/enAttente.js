@@ -275,6 +275,8 @@ export default {
   "nv.publierSous": "A saved folder",
   "nv.scanner": "Scan",
   "nv.scannerSous": "A parcel, a code",
+  "nv.articles": "My items",
+  "nv.articlesSous": "Where each folder is listed",
   "nv.relier": "Link",
   "nv.relierSous": "Purchases and sales",
   "nv.galerie": "From my photos",

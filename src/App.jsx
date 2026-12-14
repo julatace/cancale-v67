@@ -531,6 +531,7 @@ function actionsNouveau() {
     { cle: 'photos', principal: true, libelle: tr('nv.photos'), sous: tr('nv.photosSous'), icone: <Icon name="camera" size={28}/>, onChoisir: () => ouvrirAtelierVente({ appareil: true }), attrs: { 'data-preparer-photos': '', 'data-atv-ouvrir': '' } },
     { cle: 'galerie', fichiers: true, libelle: tr('nv.galerie'), court: tr('nv.court.galerie'), sous: tr('nv.galerieSous'), icone: <Icon name="image" size={24}/>, onChoisir: (l) => ouvrirAtelierVente({ fichiers: l }) },
     { cle: 'publier', libelle: tr('nv.publier'), sous: tr('nv.publierSous'), icone: <Icon name="shop" size={24}/>, onChoisir: () => ouvrirAtelierVente({ publier: true }), attrs: { 'data-v2-publier': '', 'data-stu-publier': '' } },   // (11 déc., studio-photo) il CHOISIT un dossier ; « Sur un autre site » reste dans cette liste
+    { cle: 'articles', libelle: tr('nv.articles'), sous: tr('nv.articlesSous'), icone: <Icon name="grid" size={24}/>, onChoisir: () => ouvrirAtelierVente({ articles: true }), attrs: { 'data-ata-ouvrir': '' } },   // (14 déc., filigrane-dossiers) les dossiers du studio, par article : où chacun est publié
     { cle: 'scanner', libelle: tr('nv.scanner'), sous: tr('nv.scannerSous'), icone: <Icon name="scan" size={24}/>, onChoisir: () => ouvrirRetrouver('plus') },
     { cle: 'relier', libelle: tr('nv.relier'), sous: tr('nv.relierSous'), icone: <Icon name="link" size={24}/>, onChoisir: relierDepuisPlus },
   ];

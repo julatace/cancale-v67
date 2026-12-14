@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'mes-articles-dossiers': {
+    en: ['My items: where each folder is listed', 'In the “+”: photo, price, sites and status. The watermark tells the truth.'],
+    es: ['Mis artículos: dónde está cada carpeta', 'En el «+»: foto, precio, sitios y estado. La marca de agua dice la verdad.'],
+    it: ['I miei articoli: dove è ogni cartella', 'Nel «+»: foto, prezzo, siti e stato. La filigrana dice il vero.'],
+    de: ['Meine Artikel: wo jeder Ordner steht', 'Im „+“: Foto, Preis, Seiten und Status. Das Wasserzeichen stimmt.'],
+  },
   'sortir-parametres': {
     en: ['Leaving Settings takes you home', 'One name everywhere, no more “Saving…” for nothing.'],
     es: ['Salir de Ajustes vuelve al inicio', 'Un solo nombre, sin «Guardando…» porque sí.'],

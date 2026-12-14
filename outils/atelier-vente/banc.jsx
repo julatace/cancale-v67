@@ -77,6 +77,9 @@ const M = {
     window.__finales = finales;
     return { ok: true, numero, id, fiche, photosOk: true, finales };
   },
+  // (14 déc.) « Mes articles » : la lecture des autres sites et les vignettes posées par le banc (`window.__sitesEA`, `window.__vignettes`).
+  lireSitesEA: async () => (window.__sitesEA === undefined ? null : window.__sitesEA),
+  lireVignettesArticles: async () => window.__vignettes || {},
   modifierArticleEnAttente: (id, ch) => { const t = store.vrm_fiches_neuves; if (!t[id]) return false; window.__modifs.push({ id, ...ch }); store.vrm_fiches_neuves = { ...t, [id]: { ...t[id], ...ch } }; return true; },
 };
 window.__store = store;

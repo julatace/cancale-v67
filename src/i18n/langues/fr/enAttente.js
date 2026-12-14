@@ -275,6 +275,8 @@ export default {
   "nv.publierSous": "Un dossier enregistré",
   "nv.scanner": "Scanner",
   "nv.scannerSous": "Un colis, un code",
+  "nv.articles": "Mes articles",
+  "nv.articlesSous": "Où chaque dossier est publié",
   "nv.relier": "Relier",
   "nv.relierSous": "Achats et ventes",
   "nv.galerie": "Depuis mes photos",

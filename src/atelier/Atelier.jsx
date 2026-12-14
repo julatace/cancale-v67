@@ -28,6 +28,7 @@ import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, r
 import PublierAtelier from './Publier.jsx';
 // (11 déc., studio-photo-11dec) LE STUDIO : le viseur, l'enregistrement du dossier, la gravure du filigrane, le choix d'un dossier.
 import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
+const MesArticles = React.lazy(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
 import { garderPrises, lirePrises, effacerPrises } from './reprise.js';
 import { vuesPour } from '../photosGuidees.js';
 import { CLE_JE_VENDS, lireReglageJeVends, vendReel } from '../profilVendeur.js';
@@ -416,7 +417,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   React.useEffect(() => { if (ouverte && depart && depart.appareil && cameraPossible()) setViseur(true); }, [ouverte, depart]);
   // La REPRISE : les photos d'une séance interrompue (app fermée) reviennent dans le studio, telles quelles.
   React.useEffect(() => {
-    if (!ouverte || (depart && (depart.fichiers || depart.ficheId || depart.publier))) return undefined;
+    if (!ouverte || (depart && (depart.fichiers || depart.ficheId || depart.publier || depart.articles))) return undefined;
     let vivant = true;
     lirePrises().then((l) => { if (vivant && Array.isArray(l) && l.length && !refPhotos.current.length) { setRepris(l.length); ajouter(l.map((x) => x.blob), { unArticle: true }); } }, () => {});
     return () => { vivant = false; };
@@ -424,6 +425,8 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   React.useEffect(() => { if (ouverte && etape === 'photos') garderPrises(photos.map((p) => ({ cle: p.cle, blob: p.source }))); }, [photos, etape, ouverte]);
   // « Publier » (le « + ») : il CHOISIT un dossier enregistré ; la fiche se remplit là, et seulement là.
   React.useEffect(() => { if (ouverte && depart && depart.publier) setEtape('dossiers'); }, [ouverte, depart]);
+  // (14 déc., filigrane-dossiers) « Mes articles » (le « + ») : les dossiers du studio, par article, et où chacun est publié.
+  React.useEffect(() => { if (ouverte && depart && depart.articles) setEtape('articles'); }, [ouverte, depart]);
   // « Remplir » d'une fiche déjà créée.
   React.useEffect(() => {
     if (!ouverte || !depart || !depart.ficheId || !M) return;
@@ -629,6 +632,20 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           <Titre titre={tr('stu.publierTitre')} sous={tr('stu.publierSous')}/>
           <ChoixDossier M={M} onChoisir={choisir} onAutreSite={() => { fermer(); setTimeout(() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }, 0); }}/>
           {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
+        </div>
+      </div>);
+  } else if (etape === 'articles') {
+    const ouvrirArticle = async (f) => {
+      let finales = [];
+      try { const { lireStudioTout } = await import('../studioPhoto.js'); const x = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); finales = x && Array.isArray(x.photos) ? x.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : []; } catch (_) { finales = []; }
+      setCree({ fiche: f, numero: f.numero, finales, marquees: !!f.marquees, photosOk: true }); setEtape('publication');
+    };
+    corps = (
+      <div className="atv-ecran stu-ecran" data-atv-ecran="articles">
+        <div className="atv-defile">
+          <Tete onFermer={fermer}/>
+          <Titre titre={tr('ata.titre')} sous={tr('ata.sous')}/>
+          <React.Suspense fallback={null}><MesArticles M={M} onOuvrir={ouvrirArticle}/></React.Suspense>
         </div>
       </div>);
   } else if (etape === 'galerie') {

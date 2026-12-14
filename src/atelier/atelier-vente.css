@@ -450,3 +450,16 @@
 /* (11 déc.) Le guide de la vue DANS le cadre aux quatre coins. Hors couche, exprès : `.pg-cadre` (en-attente.css) n'est dans
    aucune couche et gagnerait sur toute règle de `@layer vrm-natif` (il posait le guide en haut, à 76 px, petit). */
 .stu-cadre > .pg-cadre { left: 8%; top: 8%; width: 84%; height: 84%; }
+/* (14 déc., filigrane-dossiers) « Mes articles » : le filtre à trois, une rangée par dossier, une pastille par site. */
+@layer vrm-natif {
+  .ata-filtres { grid-template-columns: repeat(3, 1fr); margin: 4px 0 14px; }
+  .ata-liste { grid-template-columns: minmax(0, 1fr); }
+  .ata-ligne { align-items: flex-start; padding: 12px 0; min-width: 0; }
+  .ata-ligne > .atv-vig { margin-top: 2px; }
+  .ata-ligne > svg { align-self: center; color: var(--n-encre-2); flex: none; }
+  .ata-ligne .atv-num { margin-right: 8px; }
+  .ata-sites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .ata-site { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 2px 8px 2px 6px; border-radius: 999px; background: var(--n-carte-2); color: var(--n-encre-2); font: 500 12px/1.2 var(--n-police); white-space: nowrap; }
+  .ata-site.is-fort { color: var(--n-encre); font-weight: 600; }
+  .ata-aucun { text-align: center; padding: 24px 0; }
+}
