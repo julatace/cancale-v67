@@ -60,6 +60,8 @@ export default {
   "v4.vide.compte.titre": "Vincula tu primera cuenta",
   "v4.vide.compte.ligne": "Tus ventas y tu dinero llegarán aquí.",
   "v4.vendu.semaineMoins": "Vendido esta semana · no todo leído",
+  "v4.vendu.7j": "Vendido · últimos 7 días",
+  "v4.vendu.7jMoins": "Vendido · últimos 7 días · no todo leído",
   "v4.pm.sur": "{n}/{m} cuentas",
   "v4.ventes": {"one": "{n} venta", "other": "{n} ventas"},
   "v4.imprimer": "Imprimir etiquetas",

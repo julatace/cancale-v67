@@ -60,6 +60,8 @@ export default {
   "v4.vide.compte.titre": "Collega il tuo primo account",
   "v4.vide.compte.ligne": "Vendite e incassi arriveranno qui.",
   "v4.vendu.semaineMoins": "Venduto questa settimana · non tutto letto",
+  "v4.vendu.7j": "Venduto · ultimi 7 giorni",
+  "v4.vendu.7jMoins": "Venduto · ultimi 7 giorni · non tutto letto",
   "v4.pm.sur": "{n}/{m} account",
   "v4.ventes": {"one": "{n} vendita", "other": "{n} vendite"},
   "v4.imprimer": "Stampa le etichette",

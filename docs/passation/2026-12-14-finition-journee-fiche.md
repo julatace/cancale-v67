@@ -25,8 +25,8 @@ doublons, les boîtes dans les boîtes ; pas de nouvelle palette. Captures avant
 
 **Fiche, téléphone** (`Fiche.jsx`, `v4-annonces.css`, `v4.css`)
 - La plaque dit « N° 3 » (préfixe petit et gris, centré) : un « 3 » seul dans un carré gris se lisait comme un bouton.
-- Case PAS SUE (Prix ou Achat, « — ») : plus une grande case vide, UNE rangée sous la case sue (qui prend la largeur,
-  `data-v4-seul`) ; le prix d'achat à saisir dit « Ajouter » et ouvre la saisie (`data-fd-v4-replies`, `data-v4-porte="achat"`).
+- Case PAS SUE (Prix ou Achat, « — ») : plus une grande case vide, UNE rangée sous la case sue (qui prend TOUTE la largeur,
+  `data-v4-seul`, règle DANS la couche `vrm-v3` : hors couche, une `!important` perd contre une `!important` en couche) ; le prix d'achat à saisir dit « Ajouter » et ouvre la saisie (`data-fd-v4-replies`, `data-v4-porte="achat"`).
 - « Sur les sites » : le LOGO du site en tête de rangée (le même que le tableau de l'ordinateur), le titre = le compte
   (avant : initiale du compte + lettre grise du site + « Vinted · compte », le site dit deux fois).
 - `.n-v4-case-s` (ligne sous une case) est maintenant stylée dans `v4.css` (elle ne l'était que dans l'espace eBay).
@@ -36,10 +36,12 @@ doublons, les boîtes dans les boîtes ; pas de nouvelle palette. Captures avant
   16 px, son titre de 8).
 
 ## Audit visuel du coordinateur (`audit-visuel/RAPPORT.md`), traité dans la même PR
-- **#8 · un même chiffre, deux libellés** : la Une du téléphone (« Vendu cette semaine · 3 ventes ») et l'ordinateur
-  (« vendus aujourd'hui ») montraient 75,00 € sous deux noms. `uneDuJour` prend une `periode` (défaut `jour`) ; Aujourd'hui
-  l'appelle sur la SEMAINE, la Une lit `stats.semaine`, dit « Vendu cette semaine · N ventes » et ouvre la semaine.
-  `audit-une-frise` U7 (et sa mutation) le tient ; `une-frise` et la fixture `outils/natif-aujourdhui` suivent.
+- **#8 · un même chiffre, deux nombres** (2e passe, demandée par le coordinateur) : sur la même base, le téléphone disait
+  « Vendu cette semaine 567 € · 13 ventes » (`stats.semaine`, semaine calendaire) et l'ordinateur « Vendu 7 j 979 € · 30 ventes »
+  (`courbe.fenetres[7]`), sous les MÊMES sept jours dessinés. Désormais le grand chiffre du téléphone, le « 7 j » de l'ordinateur et la
+  Une lisent tous `courbe.fenetres[7]` sous « Vendu · 7 derniers jours » (`v4.vendu.7j`, 5 langues) ; `uneDuJour({ periode: '7j',
+  fenetre })` (fenêtre absente ⇒ « — », jamais la semaine calendaire). `audit-une-frise` U7 : la Une lit la fenêtre, et le téléphone
+  et l'ordinateur lisent la même source sous le même libellé (2 mutations). Fixture `outils/natif-aujourdhui` : `FEN7`.
 - **#14 · fiche, ordinateur** : « Histoire » ne montre plus les identifiants techniques (« annonce 7000000002 · lu dans le
   dressing » ⇒ « ton annonce · lu dans le dressing ») : `sourceLisible` (Fiche.jsx), l'identifiant reste dans l'infobulle
   (`fd.src.*`, 5 langues). « Ouvrir Vinted » coupé : le bord de la fenêtre de capture, entier au défilement.

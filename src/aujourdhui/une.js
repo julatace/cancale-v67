@@ -19,18 +19,23 @@ export const SORTES_UNE = Object.freeze(['poster', 'retirer', 'retour', 'vendu']
 // Rend { sorte, n?, quand?, etat?, valeur?, partiel?, raison?, ouvrir? }.
 // `periode` (14 déc., audit visuel #8 — « une notion, un libellé, une source ») : 'semaine' sur Aujourd'hui, la MÊME notion que le
 // grand chiffre du téléphone (« Vendu cette semaine », `chiffres.stats.semaine`) ; 'jour' par défaut (la règle d'avant).
-export function uneDuJour({ alerte = null, chiffres = null, lecture = false, periode = 'jour' } = {}) {
-  const P = periode === 'semaine' ? 'semaine' : 'jour';
+export function uneDuJour({ alerte = null, chiffres = null, lecture = false, periode = 'jour', fenetre = null } = {}) {
+  // (14 déc., audit visuel #8, 2e passe) '7j' : les 7 DERNIERS JOURS, lus dans `fenetre` = `courbe.fenetres[7]` — LA source du grand
+  // chiffre du téléphone, du « 7 j » de l'ordinateur et de la courbe des sept jours. Un seul nombre, un seul libellé, partout.
+  const P = periode === '7j' ? '7j' : periode === 'semaine' ? 'semaine' : 'jour';
   const a = alerte && typeof alerte === 'object' ? alerte : null;
   const n = a ? Number(a.n) : NaN;
   if (a && ['poster', 'retirer', 'retour'].includes(a.id) && Number.isInteger(n) && n > 0) {
     return { sorte: a.id, n, quand: a.id === 'poster' && typeof a.quand === 'string' ? a.quand.trim() : '', ouvrir: typeof a.faire === 'function' ? a.faire : null };
   }
   const c = chiffres && typeof chiffres === 'object' ? chiffres : null;
-  const ouvrir = c && typeof c.ouvrirPeriode === 'function' ? () => c.ouvrirPeriode(P) : null;
+  const ouvrir = c && typeof c.ouvrirPeriode === 'function' ? () => c.ouvrirPeriode(P === '7j' ? 'semaine' : P) : null;
   if (!c || c.etat === 'encours' || (lecture && c.etat !== 'lu' && c.etat !== 'passu')) return { sorte: 'vendu', periode: P, etat: 'encours', valeur: null, partiel: false, raison: '', ouvrir: null };
-  const v = c.etat === 'lu' && c.stats && c.stats[P] ? c.stats[P].vendu : null;
-  const nv = c.etat === 'lu' && c.stats && c.stats[P] && c.stats[P].ventes && Number.isFinite(c.stats[P].ventes.valeur) ? c.stats[P].ventes.valeur : null;
+  const F = fenetre && typeof fenetre === 'object' ? fenetre : null;
+  const v = P === '7j' ? (F ? { valeur: F.vendu, partiel: !!F.partiel, note: F.raison || '' } : null)
+    : c.etat === 'lu' && c.stats && c.stats[P] ? c.stats[P].vendu : null;
+  const nv = P === '7j' ? (F && Number.isFinite(F.ventes) && !F.ventesPartiel ? F.ventes : null)
+    : c.etat === 'lu' && c.stats && c.stats[P] && c.stats[P].ventes && Number.isFinite(c.stats[P].ventes.valeur) ? c.stats[P].ventes.valeur : null;
   if (!v || v.valeur == null || !Number.isFinite(Number(v.valeur))) {
     return { sorte: 'vendu', periode: P, etat: 'passu', valeur: null, partiel: false, raison: String((v && v.note) || c.raison || ''), ouvrir };
   }

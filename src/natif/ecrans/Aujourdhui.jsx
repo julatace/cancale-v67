@@ -227,7 +227,8 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
   const ventesFen = W && W.ventes != null ? tr('pil.ventesFen', { n: W.ventes }) : '';
   const [hn, hu] = W && W.vendu != null ? coupe((W.partiel ? tr('journee.moins') + ' ' : '') + montant(W.vendu)) : [null, ''];
   // (25 nov., moins de texte) « Vendu » seul : la fenêtre est dite par le segmenté juste à côté (7 j · 30 j · Mois).
-  const titreH = tr('pil.h.titreJours', { n: f });
+  // (14 déc., audit visuel #8) « 7 j » : le MÊME libellé que le grand chiffre du téléphone et que la Une (« Vendu · 7 derniers jours »).
+  const titreH = f === 7 ? tr('v4.vendu.7j') : tr('pil.h.titreJours', { n: f });
   const sousFen = !W ? (!chiffres || chiffres.etat === 'encours' ? tr('v2.jour.lecture') : tr('v2.jour.pasSu'))
     : W.vendu == null ? (W.raison || tr('v2.jour.pasSu'))
     // (25 nov., moins de texte) L'écart en court (« +12 % ») ; la phrase entière (« … vs les 7 jours d'avant ») au lecteur d'écran
@@ -322,12 +323,12 @@ export function Une({ une, montant = (x) => String(x) }) {
   const u = une || { sorte: 'vendu', etat: 'encours' };
   const presse = u.sorte !== 'vendu';
   const [chiffre, unite] = presse ? [nombre(u.n), ''] : u.etat === 'lu' ? coupe(montant(u.valeur)) : [null, ''];
-  // (14 déc., audit visuel #8) La semaine : les MÊMES mots que le grand chiffre du téléphone (« Vendu cette semaine · 13 ventes »,
-  // « … · pas tout lu ») ; le jour garde ses mots d'avant.
-  const sem = u.periode === 'semaine';
+  // (14 déc., audit visuel #8) Les 7 derniers jours : les MÊMES mots que le grand chiffre du téléphone et que le « 7 j » de l'ordinateur
+  // (« Vendu · 7 derniers jours · 30 ventes », « … · pas tout lu ») ; le jour garde ses mots d'avant.
+  const sem = u.periode === '7j';
   const ligne = presse ? tr(u.sorte === 'poster' && u.quand ? 'une.posterQuand' : 'une.' + u.sorte, { n: u.n, quand: u.quand || '' })
     : u.etat === 'encours' ? tr('v2.jour.lecture')
-    : sem ? (u.etat === 'passu' ? tr('v4.vendu.semaine') + ' · ' + tr('v2.jour.pasSu') : [tr(u.partiel ? 'v4.vendu.semaineMoins' : 'v4.vendu.semaine'), u.ventes != null ? tr('v4.ventes', { n: u.ventes }) : ''].filter(Boolean).join(' · '))
+    : sem ? (u.etat === 'passu' ? tr('v4.vendu.7j') + ' · ' + tr('v2.jour.pasSu') : [tr(u.partiel ? 'v4.vendu.7jMoins' : 'v4.vendu.7j'), u.ventes != null ? tr('v4.ventes', { n: u.ventes }) : ''].filter(Boolean).join(' · '))
     : u.etat === 'passu' ? tr('une.vendu.passu')
     : u.partiel ? tr('une.vendu.auMoins') : u.valeur === 0 ? tr('une.vendu.rien') : tr('une.vendu.lu');
   const attrs = { 'data-une': u.sorte, 'data-une-etat': presse ? 'presse' : u.etat, 'data-une-n': presse ? String(u.n) : '', 'data-une-cents': !presse && u.etat === 'lu' ? cents(u.valeur) : '',
@@ -458,7 +459,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // (1er déc., lot une) LA UNE : ce qui presse (l'alerte du jour) sinon le vendu du jour. Quand elle porte l'alerte, l'alerte n'est
   // plus redite dans Colis ni « Retour » (le même nombre ne s'écrit jamais deux fois, §7) ; quand elle porte le vendu du jour,
   // « Tes chiffres » s'ouvre sur le mois (le jour reste à un toucher).
-  const une = uneDuJour({ alerte, chiffres, lecture: !pret, periode: 'semaine' });
+  const une = uneDuJour({ alerte, chiffres, lecture: !pret, periode: '7j', fenetre: courbe && courbe.fenetres ? courbe.fenetres[7] : null });   // (14 déc., #8) la fenêtre des 7 derniers jours, LA source de la courbe et du « 7 j »
   const alerteBlocs = une.sorte === 'vendu' ? alerte : null;
   // (8 déc., maquette v3) Au téléphone, « Jour » d'abord, et il ne change jamais seul (la bascule vers « Mois » à l'arrivée des chiffres
   // était un saut au chargement) ; à l'ordinateur, la règle d'avant.
@@ -867,14 +868,17 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   }
   if (!ordinateur) {
     const v4 = lignesV.slice(0, 4);
-    const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats && chiffres.stats.semaine);
-    const S = lu ? chiffres.stats.semaine : null;
-    const V = S ? S.vendu : null;
-    const [nV, uV] = V && V.valeur != null ? coupe(montant(V.valeur)) : [null, ''];
-    const valeurV = chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
-    const nbV = S && S.ventes && S.ventes.valeur != null ? S.ventes.valeur : null;
+    // (14 déc., audit visuel #8) LE grand chiffre = les 7 DERNIERS JOURS (`courbe.fenetres[7]`), la MÊME source que la courbe juste
+    // dessous et que le « 7 j » de l'ordinateur (avant : `stats.semaine`, la semaine calendaire — 567 € ici, 979 € là, pour les mêmes
+    // sept jours dessinés). Pas encore lue ⇒ l'os ; lue sans valeur ⇒ « — » (§5).
+    const W7 = courbe && courbe.fenetres ? courbe.fenetres[7] || null : null;
+    const V = W7 && W7.vendu != null ? { valeur: W7.vendu, partiel: !!W7.partiel } : null;
+    const [nV, uV] = V ? coupe(montant(V.valeur)) : [null, ''];
+    const valeurV = !W7 && (!pret || !chiffres || chiffres.etat === 'encours') ? undefined : nV;
+    const nbV = W7 && W7.ventes != null && !W7.ventesPartiel ? W7.ventes : null;
     const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
-    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0 } : null;
+    const S = W7;
+    const ecart = W7 && W7.ecart != null ? { texte: signe(W7.ecart), bon: W7.ecart > 0 } : null;
     const joursC = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
     const pm = porteMonnaie || null;
     const pmPartiel = !!pm && pm.m != null && pm.n < pm.m;
@@ -898,9 +902,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               prouvée encore en ligne ailleurs : SA carte, en tête, seulement tant qu'il y a quelque chose à retirer (connue dès la
               première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}
           {retrait}
-          <GrandChiffre libelle={V && V.partiel ? tr('v4.vendu.semaineMoins') : tr('v4.vendu.semaine')} valeur={valeurV} unite={uV}
+          <GrandChiffre libelle={V && V.partiel ? tr('v4.vendu.7jMoins') : tr('v4.vendu.7j')} valeur={valeurV} unite={uV}
             sous={nbV != null ? tr('v4.ventes', { n: nbV }) : ''} ecart={ecart}
-            attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
+            attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': '7j', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
           <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}

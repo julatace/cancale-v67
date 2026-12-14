@@ -60,6 +60,8 @@ export default {
   "v4.vide.compte.titre": "Relie ton premier compte",
   "v4.vide.compte.ligne": "Tes ventes et ton argent arriveront ici.",
   "v4.vendu.semaineMoins": "Vendu cette semaine · pas tout lu",
+  "v4.vendu.7j": "Vendu · 7 derniers jours",
+  "v4.vendu.7jMoins": "Vendu · 7 derniers jours · pas tout lu",
   "v4.pm.sur": "{n}/{m} comptes",
   "v4.ventes": {"one": "{n} vente", "other": "{n} ventes"},
   "v4.imprimer": "Imprimer les bordereaux",
