@@ -67,10 +67,16 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const marge = lu && H && H.marge != null ? tr('v4ps.marge', { p: (() => { try { return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 0 }).format(H.marge); } catch (_) { return Math.round(H.marge * 100) + ' %'; } })() }) : '';
   const manque = lu && H && H.manque > 0 ? tr('jour.prixManquantsN', { n: H.manque }) : '';
   const raison = lu && H && hv == null && !manque ? tr('v4g.raison.' + (H.raison || 'rien')) : '';
-  const sous = !lu ? '' : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
-    {manque ? (H.onPrix ? <button type="button" className="n-v4a-manque" onClick={H.onPrix} data-arg-couverture={manque} data-v2-porte="prix" data-v2-prix-manquants={String(H.manque)}><span className="n-v4a-manque-pil">{manque}<span className="n-v4a-manque-chev" aria-hidden="true">›</span></span></button>
-      : <span data-arg-couverture={manque}>{manque}</span>) : null}
-    {raison ? <span data-arg-raison={H.raison || 'rien'}>{raison}</span> : null}</>;
+  const pilManque = manque ? (H.onPrix ? <button type="button" className="n-v4a-manque" onClick={H.onPrix} data-arg-couverture={manque} data-v2-porte="prix" data-v2-prix-manquants={String(H.manque)}><span className="n-v4a-manque-pil">{manque}<span className="n-v4a-manque-chev" aria-hidden="true">›</span></span></button>
+      : <span data-arg-couverture={manque}>{manque}</span>) : null;
+  // (14 déc., chiffres-coherents) Bénéfice PAS SU avec des prix manquants : « — [42 prix manquants ›] » sur la ligne du grand
+  // chiffre (jamais un grand « — » seul ni 0). La boîte garde la géométrie de l'attente (titre, ligne de 64, ligne de 28) : rien
+  // ne bouge quand la lecture arrive (onglets-v3 V1, layout-shift = 0).
+  const raisonEl = raison ? <span className="n-v4a-heros-raison" data-arg-raison={H.raison || 'rien'}>{raison}</span> : null;
+  const pilEnHaut = lu && hv == null && !!(pilManque || raisonEl);
+  const sous = !lu ? '' : pilEnHaut ? marge : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
+    {pilManque}
+    {raisonEl}</>;
   const R = V ? V.recu : null;
   const G = V ? V.graphe : undefined;
   // (10 déc., revue) Le reçu tombe sur le MÊME nombre que le vendu (tout versé) : deux notions, un seul nombre écrit — la rangée le dit.
@@ -114,7 +120,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
             <GrandChiffre libelle={!V ? '' : tr(H && H.notion === 'brut' ? 'v4g.brutEn' : 'v4g.beneficeEn', { p: V.periode })}
-              valeur={!lu ? undefined : hv == null ? null : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + nb(Math.abs(hv))} unite="€" sous={sous}
+              valeur={!lu ? undefined : hv == null ? (pilEnHaut ? <><span className="n-v4-inconnu" data-v4-inconnu="">—</span>{pilManque}{raisonEl}</> : null) : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + nb(Math.abs(hv))} unite={hv == null ? '' : '€'} sous={sous}
               attrs={{ 'data-arg-heros': 'benefice', 'data-arg-heros-inconnu': lu && hv == null ? '' : undefined, 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
             {recuLigne.length && !recuFondu ? <ListeChiffres lignes={recuLigne} attrs={{ 'data-arg-recu-liste': '' }}/> : null}
           </div>

@@ -47,7 +47,7 @@ audits urssaf, traduction, quoi-de-neuf, cloture-annee, cloture-simple, argent-p
   LE chiffre et l'écart au mois d'avant (« +5 % vs nov. au 14 ») passe sur sa ligne (`suite` de `ArgentGraphe.jsx`). Les
   repères des bancs (`data-arg-panneau="recu"`, montant, écart) restent sur une marque cachée (`data-arg-recu-fondu`).
   Reçu ≠ vendu : la rangée revient, avec son montant. Libellés fr de #2072 (`v4g.memeQueVendu`, `v4ps.base`) non touchés.
-- Bénéfice pas su : une ligne compacte « Bénéfice en décembre — [42 prix manquants ›] » (`data-arg-heros-inconnu`,
+- Bénéfice pas su : « — [42 prix manquants ›] » (ou « — la raison ») sur la ligne du grand chiffre, la boîte garde la géométrie de l’attente (onglets-v3 V1 : rien ne bouge) (`data-arg-heros-inconnu`,
   `src/natif/v4-argent.css`), plus de grand « — » seul ni de vide de 64 px ; jamais 0.
 - Déclarer · « Seuils et DAC7 · Pas su » : plus de « — » seul sous le titre (la pastille le dit), `chiffre: null`
   (`src/ClotureVue.jsx`).

@@ -215,12 +215,12 @@
   :root:root body .n-v4a-vue [data-arg-heros] { margin: 0 0 22px !important; }
   :root:root body .n-v4a-vue [data-arg-heros] .n-v4-gros small { margin-left: 10px !important; font: 600 40px/1 var(--n-police) !important; letter-spacing: -.5px !important; color: var(--n-v3-encre) !important; }
   :root:root body .n-v4a-vue .n-v4-sous { overflow: visible !important; display: flex !important; align-items: center !important; gap: 10px !important; height: 28px !important; }   /* la pilule (28) tient dans la ligne */
-  /* (14 déc., chiffres-coherents — revue du coordinateur) Bénéfice PAS SU : une ligne compacte « Bénéfice en décembre  —  [42 prix
-     manquants ›] » (le tiret à la taille du texte, jamais 0), au lieu d'un grand « — » seul et d'un vide de 64 px. */
-  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] { display: flex !important; flex-wrap: wrap !important; align-items: center !important; column-gap: 10px !important; row-gap: 4px !important; min-height: 44px !important; }
-  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] > .n-v4-lab { margin: 0 !important; }
-  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros { height: 28px !important; align-items: center !important; }
-  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4-inconnu { font: 600 17px/28px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* (14 déc., chiffres-coherents — revue du coordinateur) Bénéfice PAS SU : « —  [42 prix manquants ›] » sur la ligne du grand
+     chiffre (jamais 0, jamais un grand « — » seul). La boîte garde la géométrie de l'attente (titre, 64, 28) : rien ne bouge à la
+     lecture (onglets-v3 V1, layout-shift = 0). */
+  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros { align-items: center !important; gap: 14px !important; }
+  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4a-manque { margin: 0 !important; }
+  :root:root body .n-v4a-vue [data-arg-heros][data-arg-heros-inconnu] .n-v4-gros .n-v4a-heros-raison { min-width: 0 !important; font: 400 15px/20px var(--n-police) !important; letter-spacing: 0 !important; color: var(--n-v3-gris) !important; white-space: normal !important; }
   /* « 2 prix manquants » : une petite pilule calme et son chevron, la porte de la saisie (44 px au doigt par une zone élargie). */
   :root:root body .n-v4a-manque { position: relative !important; display: inline-flex !important; align-items: center !important; height: 44px !important; min-height: 44px !important; margin: -11px 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; cursor: pointer !important; }
   :root:root body .n-v4a-manque-pil { display: inline-flex !important; align-items: center !important; gap: 4px !important; height: 28px !important; padding: 0 10px 0 12px !important; border-radius: 14px !important; background: var(--n-v3-surface-2) !important; font: 500 13px/28px var(--n-police) !important; color: var(--n-v3-gris-2) !important; white-space: nowrap !important; }
