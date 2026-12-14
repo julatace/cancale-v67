@@ -42,3 +42,16 @@ Captures : `annonces-390-sombre.png`, `annonces-390-clair.png`, `-focus`, `annon
 
 ## Geste de Julien
 Aucun.
+
+## 4. Audit visuel du 14 déc. (ordinateur) — #15 et #16
+- **#15 la plaque N° du tableau** (« [N° 366 ») : `src/natif/finitions.css` posait sur chaque plaque hors Ma journée / Stock un
+  trait d'encre de 3 px à gauche (`box-shadow: inset 3px 0 0`), qui dans des coins de 4 px se lisait comme un crochet blanc,
+  un bord cassé (Annonces, Ventes). Retiré : la plaque garde son fond, sans le trait.
+- **#16 « En attente de publication »** : le dossier s'ouvrait toujours en feuille « pleine » (760 px à l'ordinateur), même vide.
+  Vide ⇒ la feuille prend la hauteur de son contenu (333 px : le vide + « Nouvel article ») ; pleine dès qu'il y a une fiche
+  (`src/enAttente/EnAttente.jsx`, `data-ea-vide`). La puce « Affiché avec · Filtre : Republier » restée après `?tab=republier` :
+  ce filtre d'avant (`annonces-tri` = « republier ») n'est appliqué par aucun écran natif d'Annonces — le bandeau disait un filtre
+  que la liste ne faisait pas. L'écran le remet au tri par défaut (`estFiltreAnnoncesAvant`, src/repriseSynchro.js). Le banc n'a
+  pas su reproduire la puce par ce chemin (rapporté, pas jugé).
+- Banc : O1 (plaque sans trait) et O2 (dossier vide ≤ 420 px) ajoutés à `annonces-finition.cjs` — rouges sur origin/main
+  (« inset 3px », 760 px), verts ici.

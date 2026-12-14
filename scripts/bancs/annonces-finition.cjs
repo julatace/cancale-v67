@@ -20,6 +20,7 @@
 //    L1 · un titre long se lit sur DEUX lignes (pas une ligne coupée) et les rangées gardent toutes la même hauteur ;
 //    L2 · prix et cœur au même bord droit sur toutes les rangées ; le prix sur la ligne du titre, le cœur au milieu de la ligne
 //         N° · site · âge.
+//    O1 · (ordinateur) la plaque N° du tableau sans trait d'encre à gauche ; O2 · le dossier « En attente » vide à sa hauteur.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -81,6 +82,8 @@ const barreLa = (x) => x.rendue && !x.hidden && x.display !== 'none' && x.visibi
         if (SHOTS && ecran === 'annonces') { fs.mkdirSync(SHOTS, { recursive: true }); await o.pg.screenshot({ path: path.join(SHOTS, `annonces-390-${theme}.png`) }); }
 
         if (ecran === 'annonces') {
+          await o.pg.waitForSelector('[data-ad-v4] .n-v4a-liste .n-ar', { timeout: 30000 }).catch(() => {});   // la liste lue (machine chargée)
+          await o.pg.waitForTimeout(600);
           // P1 / P2 — les pilules
           const pil = await o.pg.evaluate(() => ['enligne', 'apublier', 'toutes'].map((k) => {
             const b = document.querySelector(`[data-ad-v4-pilules] [data-eg-segment="${k}"]`); if (!b) return { k, absente: true };
@@ -145,6 +148,21 @@ const barreLa = (x) => x.rendue && !x.hidden && x.display !== 'none' && x.visibi
         if (o.erreurs.length) dire(false, `${nom} : erreurs JS ${o.erreurs.slice(0, 2).join(' | ')}`);
         await o.ctx.close().catch(() => {});
       }
+    }
+    // O1 / O2 — l'ordinateur (audit visuel du 14 déc. #15, #16) : la plaque N° du tableau sans trait d'encre à gauche (le « [ » blanc),
+    // et le dossier « En attente de publication » VIDE à la hauteur de son contenu (pas une fenêtre de 600 px vide).
+    {
+      const o = await P.ouvrir(nav, { W: 1512, sombre: true, b: base(), url: '/manifest.webmanifest', api: B.apiVolume, dsf: 1, ls: { vrm_design_v2: '1' } });
+      await o.pg.goto(`http://localhost:${P.PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
+      await o.pg.waitForSelector('.n-plaque', { timeout: 20000 }).catch(() => {}); await o.pg.waitForTimeout(800);
+      const ombre = await o.pg.evaluate(() => { const e = document.querySelector('.n-tt .n-plaque, .n-plaque'); return e ? getComputedStyle(e).boxShadow : null; });
+      dire(ombre === 'none', `O1 ordi : plaque N° sans trait d'encre à gauche (box-shadow ${ombre})`);
+      await o.pg.evaluate(() => { const t = [...document.querySelectorAll('button,[role=button],a')].find((e) => /En attente de publication/.test(e.textContent) && e.getBoundingClientRect().height < 80); if (t) t.click(); });
+      await o.pg.waitForTimeout(1500);
+      const f = await o.pg.evaluate(() => { const e = document.querySelector('[data-ea-feuille]'); if (!e) return null; const b = (e.closest('[role=dialog]') || e).getBoundingClientRect(); return { h: Math.round(b.height), articles: document.querySelectorAll('[data-ea-fiche]').length }; });
+      dire(!!f && (f.articles > 0 || f.h <= 420), `O2 ordi : dossier « En attente » vide à sa hauteur (${f ? f.h + ' px, ' + f.articles + ' fiche(s)' : 'non ouvert'})`);
+      if (SHOTS) await o.pg.screenshot({ path: path.join(SHOTS, 'annonces-1512-sombre-en-attente.png') });
+      await o.ctx.close().catch(() => {});
     }
     if (SHOTS) {   // l'ordinateur : Annonces à 1512 (regardée, pas jugée)
       for (const sombre of [true, false]) {
