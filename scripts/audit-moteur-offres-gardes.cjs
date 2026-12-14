@@ -23,6 +23,10 @@ const MUTATIONS = {
   // A : la garde « vendue ailleurs » redevient réservée à l'acceptation.
   contreGarde: ["      if (quoi === 'accept' || quoi === 'contre') {\n        const raison = offreGardeDit(", "      if (quoi === 'accept') {\n        const raison = offreGardeDit("],
   contreIndispo: ["if (quoi === 'accept' || quoi === 'contre') {   // (14 déc.) la contre-offre aussi", "if (quoi === 'accept') {   // (14 déc.) la contre-offre aussi"],
+  // B : la garde refusée au geste redevient « traitée » (moteur), « refusé » (agent).
+  gardeGesteMoteur: ['      if (refusDeGardeOffre(r)) {\n        pv[o.oid] = Object.assign(', '      if (false) {\n        pv[o.oid] = Object.assign('],
+  gardeGesteAgent: ["    if (du.sorte === 'offre' && refusDeGardeOffre(r)) {", "    if (false) {"],
+  gardeCodes: ["const CODES_GARDE_RIEN_PARTI = /^(tour|trop-d-actions|", "const CODES_GARDE_RIEN_PARTI = /^(trop-d-actions|"],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -101,6 +105,56 @@ const ecritures = (f) => f.j.vinted.filter((x) => methode(x) !== 'GET');
     const pv = (v.store.vrmOffresPrevues || {})['901'], fa = (v.store.vrmOffresFaites || {})['901'];
     dit(!fa, 'A · l’offre n’est pas notée « faite » (elle reste à lui)', JSON.stringify({ pv, fa }));
   } catch (e) { dit(false, 'A — exception', e && e.stack); }
+
+  // ── B — une garde qui refuse AU GESTE (tour d'écriture, plafond de l'heure) : rien n'est parti, l'offre reste prévue ──
+  try {
+    for (const [nom, nums, refus] of [['acceptation', { 4242: { numero: '12', accountId: '111', min: 60 } }, false], ['refus', { 4242: { numero: '12', accountId: '111', refuse: 80 } }, true]]) {
+      for (const code of ['tour', 'trop-d-actions']) {
+        const f = monde({ actif: true, paliers: false, nums });
+        f.ctx.compterAction = async () => (code === 'tour' ? { ok: false, code: 'tour', resteMs: 600000, tour: {} } : { ok: false, code: 'plafond' });
+        const t = Date.now();
+        await deux(f);
+        const fa = (f.store.vrmOffresFaites || {})['901'], pv = (f.store.vrmOffresPrevues || {})['901'];
+        dit(ecritures(f).length === 0, `B · ${nom}, garde « ${code} » au geste : rien n’est parti chez Vinted (témoin)`, JSON.stringify(ecritures(f)));
+        dit(!fa && pv && pv.at > t, `B · ${nom}, garde « ${code} » au geste : l’offre reste PRÉVUE (reculée), jamais notée « traitée »`, JSON.stringify({ fa, pv }));
+        if (code === 'tour') dit(pv && pv.at >= t + 600000 - 5000, `B · ${nom} : reculée d’au moins l’attente dite par la garde (10 min)`, JSON.stringify(pv));
+        if (refus) {
+          // La garde levée, l'offre part au passage suivant.
+          f.ctx.compterAction = async () => ({ ok: true, at: Date.now() });
+          const p2 = f.store.vrmOffresPrevues || {}; for (const k in p2) p2[k].at = Date.now() - 1000;
+          await f.ctx.autoAccepterOffresUnPassage('111', 'v');
+          dit(ecritures(f).length === 1, `B · ${nom} : la garde levée, l’offre part au passage suivant (une seule fois)`, JSON.stringify(ecritures(f)));
+        }
+      }
+    }
+    // L'Agent VRM : un geste dû refusé par la garde n'est ni « refusé » ni clos.
+    const UID = '111';
+    const entree = (geste) => ({ id: 'o:77', at: Date.now() - 20 * 60000, sorte: 'offre', conv: '4242', tx: '8888', oid: '77', item: '5555', offre: 80, geste, raison: 'test', prix: geste === 'contre' ? 95 : null, palier: geste === 'contre' ? 0 : null, essai: false, etat: 'prevu', du: Date.now() - 1000 });
+    for (const [geste, code] of [['accepter', 'tour'], ['refuser', 'trop-d-actions'], ['contre', 'tour']]) {
+      const F = faireFond({ src: BG, lignes: {}, connecte: UID, store: { vrmAgentJournal: { [UID]: [entree(geste)] } } });
+      const c = F.ctx, logs = [];
+      c.secuRobotDit = async () => null; c.pauseCompteBloqueDit = async () => null; c.pauseVinted = async () => null;
+      c.compteConnecte = async () => UID; c.porteDiscretion = async () => null; c.secuGeste = async () => null; c.facteurPrudence = async () => 1;
+      c.prendreVerrouStock = async () => 'v'; c.prolongerVerrouStock = async () => true; c.lacherVerrouStock = async () => true;
+      c.bleamCompte = async () => ({ agent: { actif: true, negocier: false, repondre: false, allumeAt: 0 } });
+      c.precieuxBloque = async () => false; c.agentArrete = async () => null; c.agentArreter = async () => true;
+      c.garde = async () => null; c.lireFreinRepub = async () => false; c.donneesInfosPage = async () => null;
+      c.relireOffre = async () => ({ etat: 'attend' });
+      c.offreAutoReglages = async () => ({ garde: { v: 1, at: Date.now(), complet: true, items: [] }, refusVersions: [], msgRefus: '' });
+      c.annonceIndisponibleLue = async () => '';
+      const refusGarde = { ok: false, code, attendreMs: 600000, error: 'garde' };
+      c.repondreOffre = async () => refusGarde;
+      c.contreOffreAuto = async () => refusGarde;
+      c.logActivity = (t) => logs.push(String(t));
+      const t = Date.now();
+      await c.agentTick(UID);
+      const j = (F.store.vrmAgentJournal[UID] || []).find((e) => e.id === 'o:77') || {};
+      const fa = (F.store.vrmOffresFaites || {})['77'];
+      dit(j.etat === 'prevu' && Number(j.du) >= t + 5 * 60000 - 5000 && !fa, `B · Agent VRM, ${geste} refusé par la garde « ${code} » au geste ⇒ redevient PRÉVU (plus tard), pas « faite »`, JSON.stringify({ etat: j.etat, du: j.du && j.du - t, fa }));
+      dit(!logs.some((x) => /refusé\./.test(x)), `B · Agent VRM, ${geste} : jamais « — refusé. » au journal (rien n’a été refusé chez Vinted)`, JSON.stringify(logs));
+      if (geste === 'contre') { const jt = (F.store.vrmContreOffres || {})['8888']; dit(!jt || !(jt.i || []).includes(0), 'B · Agent VRM, contre-offre : le palier est rendu', JSON.stringify(jt)); }
+    }
+  } catch (e) { dit(false, 'B — exception', e && e.stack); }
 
   console.log(`\n${ko ? '❌' : '✅'} audit-moteur-offres-gardes : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);

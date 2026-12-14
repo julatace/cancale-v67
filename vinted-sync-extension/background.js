@@ -17178,6 +17178,15 @@ async function noteAcheteurCarte(msg, sender) {
 // vraies requêtes (`{ reply: { body, … } }`, docs/automatisation-vinted.md §3).
 // Une seule fabrique pour tous les envois (5.361, haute 21).
 function corpsReponseVinted(texte) { return { reply: { body: String(texte == null ? '' : texte), photo_temp_uuids: null, is_personal_data_sharing_check_skipped: false } }; }
+// (14 déc., audit des automatismes) Un retour qui dit « une GARDE a refusé AVANT le geste, rien n'est parti chez Vinted »
+//    (tour d'écriture d'un autre navigateur, plafond de l'heure, discrétion, vérification, pause, autre compte, stockage,
+//    abonnement, « pas su », sécurité du compte). L'offre n'est PAS traitée : elle reste prévue, reculée. La garde du PRIX
+//    (`garde-prix`) n'en est pas une : en automatique elle ne passera jamais, l'offre est à LUI (5.565).
+const CODES_GARDE_RIEN_PARTI = /^(tour|trop-d-actions|discretion|verification|tout-arrete|vinted-pause|vinted-absent|autre-compte|stockage|abonnement|pas-su|compte-bloque)$|^secu-/;
+function refusDeGardeOffre(r) {
+  if (!r || r.ok !== false || r.incertain || r.code === 'garde-prix') return false;
+  return r.rienParti === true || CODES_GARDE_RIEN_PARTI.test(String(r.code || ''));
+}
 async function repondreOffre({ uid, tx, oid, quoi, prix, conv, msg, pseudo = '', article = '', relue = false, item = '' }) {
   if (!uid || !tx || !oid) return { ok: false, error: 'offre incomplète' };
   const accts = await getStoredAccounts({ ouNull: true });
@@ -17478,6 +17487,15 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           await chrome.storage.local.set({ vrmOffresOngletDit: dits });
           logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € pas encore traitée : VRM répond depuis l'onglet vinted.fr, ouvre-le dans Chrome`);
         }
+        break;
+      }
+      // (14 déc., audit des automatismes) Une GARDE a refusé au moment du geste (tour d'écriture, plafond de l'heure,
+      //    discrétion…) : rien n'est parti chez Vinted. Avant, l'offre était notée « traitée » pour 7 jours, sans un mot.
+      //    Elle reste PRÉVUE, reculée de l'attente dite par la garde (au moins un nouveau délai au hasard) ; on arrête le lot.
+      if (refusDeGardeOffre(r)) {
+        pv[o.oid] = Object.assign({}, pv[o.oid] || { uid: String(uid), quoi }, { at: Date.now() + Math.max(Number(r.attendreMs) || 0, delaiOffreMs()) });
+        pvChange = true;
+        noterDiag('offre_auto_garde_au_geste_' + String(r.code || 'rien_parti').slice(0, 24));
         break;
       }
       st[o.oid] = Date.now(); delete pv[o.oid]; pvChange = true;
@@ -45291,6 +45309,21 @@ async function agentTick(uid) {
       const c2 = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
       if (!c2.ok) { await agentNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + 15 * 60000 }); return 0; }
       r = await interfaceVinted(acc, 'message', { conv: du.conv, texte: du.texte });
+    }
+    // (14 déc., audit des automatismes) Une GARDE a refusé au geste (tour, plafond, discrétion…) : rien n'est parti chez
+    //    Vinted. Avant : « 🤖 … — refusé. » au journal et l'offre close. Elle redevient PRÉVUE (au moins 5 min plus tard),
+    //    « faite » retiré, et le palier d'une contre-offre rendu.
+    if (du.sorte === 'offre' && refusDeGardeOffre(r)) {
+      const fa = (await chrome.storage.local.get('vrmOffresFaites')).vrmOffresFaites || {};
+      if (fa[du.oid]) { delete fa[du.oid]; await chrome.storage.local.set({ vrmOffresFaites: fa }); }
+      if (du.geste === 'contre') {
+        const jt = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
+        if (jt[String(du.tx)]) { jt[String(du.tx)].i = (jt[String(du.tx)].i || []).filter((x) => x !== du.palier); await chrome.storage.local.set({ vrmContreOffres: jt }); }
+      }
+      await agentNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + Math.max(Number(r.attendreMs) || 0, 5 * 60000) });
+      noterDiag('agent_garde_au_geste_' + String(r.code || 'rien_parti').slice(0, 24));
+      { const f2 = freinArret(r); if (f2) await agentArreter(uid, f2); }
+      return 0;
     }
     const eg = r && r.ok === true && !r.data ? 'confirme' : etatGesteVinted(r);
     const etat = eg === 'confirme' ? 'fait' : eg === 'incertain' || (r && r.incertain) ? 'incertain' : 'refuse';
