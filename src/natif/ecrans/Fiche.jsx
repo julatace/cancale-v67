@@ -24,7 +24,6 @@ import '../fiche.css';
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
 import { SansPhoto } from '../SansPhoto.jsx';   // (14 déc., audit visuel #25) la vignette « sans photo » commune
-import { tr } from '../../i18n/index.js';
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
@@ -47,20 +46,6 @@ function Champ({ libelle, depart, onValider, onFin }) {
   return <input className="nf-champ" data-fd-fait-champ="" autoFocus inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={libelle} value={v} placeholder="€"
     onChange={(e) => setV(e.target.value)} onFocus={(e) => { try { e.target.select(); } catch (_) {} }} onBlur={() => finir(true)}
     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); finir(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finir(false); } }}/>;
-}
-
-// (14 déc., finition — audit visuel #14) LA SOURCE D'UNE LIGNE DE LA FRISE, LISIBLE. La preuve garde ses identifiants (« annonce
-// 7000000002 », « fiche 7100000002 », « transaction 23000000002 ») : ils restent dans la bulle (title) et dans `data-fiche-hist-ids`,
-// l'écran dit la source en mots (« ton annonce », « ta fiche VRM »). Rien n'est retiré de l'identité (§5) : seulement de la vue.
-const ID_PREUVE = /^(fiche|annonce|transaction|commande)\s+[\w-]*\d{5,}[\w-]*$/i;
-const MOT_SOURCE = { fiche: 'fd.src.fiche', annonce: 'fd.src.annonce', transaction: 'fd.src.transaction', commande: 'fd.src.transaction' };
-export function sourceLisible(reste) {
-  const morceaux = String(reste || '').split(' · ').map((x) => x.trim()).filter(Boolean);
-  const ids = morceaux.filter((x) => ID_PREUVE.test(x));
-  if (!ids.length) return { texte: String(reste || ''), ids: '' };
-  const mots = morceaux.filter((x) => !ID_PREUVE.test(x));
-  const texte = mots.length ? mots.join(' · ') : [...new Set(ids.map((x) => tr(MOT_SOURCE[x.split(/\s+/)[0].toLowerCase()])))].join(' · ');
-  return { texte, ids: ids.join(' · ') };
 }
 
 // Les marques reconnues en tête d'un titre (affichage seulement, jamais une identité, §5).
@@ -189,7 +174,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {etapes.map((l, i) => <li key={l.cle} className="nf-etape" data-fiche-hist-etape={l.quoi || l.cle} data-fiche-hist-date={l.at || ''} data-fiche-hist-sue={l.sue === false ? '0' : '1'} data-fiche-hist-ordre={String(i)}>
                 <span className="nf-etape-date" data-nf-sans-date={l.sue === false ? '1' : undefined}>{l.sue === false ? T.datePasSue : (l.date || '')}</span>
                 <span className="nf-etape-point" aria-hidden="true"/>
-                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? (() => { const src = sourceLisible(l.reste); return <span className="nf-etape-detail" data-fiche-hist-source="" data-fiche-hist-ids={src.ids || undefined} title={src.ids ? tr('fd.src.ids', { ids: src.ids }) : undefined}>{src.texte}</span>; })() : null}</span>
+                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail" data-fiche-hist-source="" data-fiche-hist-ids={l.resteIds || undefined} title={l.resteBulle || undefined}>{l.resteTexte != null ? l.resteTexte : l.reste}</span> : null}</span>
               </li>)}
             </ol> : <p className="nf-vide" data-fd-frise-vide="">{histoire.lecture ? T.lecture : T.friseVide}</p>}
             {histoire.pasSu ? <p className="nf-frise-passu" data-fd-frise-passu="">{histoire.pasSu}</p> : null}
