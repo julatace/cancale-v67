@@ -27,7 +27,11 @@ const visible = (el) => {
 let dernierDansCoque = null;
 function rendreFocus(coque) {
   const ici = document.activeElement;
-  if (ici && ici !== document.body && ici !== document.documentElement) return;   // quelqu'un a déjà posé le focus
+  // (14 déc., intégration) Le focus resté dans une fenêtre EN SORTIE (`data-n-etat="sortie"`, hors de la coque) est un focus perdu :
+  // la fenêtre a lu « d'où je viens » APRÈS que la coque soit devenue inerte (<body>), et sa croix garde le focus jusqu'au démontage
+  // (banc accessibilite-contrat G : « Nouveau », « ⋯ » de Ventes). On le rend comme s'il était sur <body>.
+  const enSortie = !!(ici && ici.closest && !coque.contains(ici) && ici.closest('[data-n-etat="sortie"]'));
+  if (ici && ici !== document.body && ici !== document.documentElement && !enSortie) return;   // quelqu'un a déjà posé le focus
   const a = dernierDansCoque;
   if (!a || !a.isConnected || !coque.contains(a) || typeof a.focus !== 'function' || !a.getClientRects().length || a.closest('[inert]')) return;
   try { a.focus({ preventScroll: true }); } catch (_) {}
