@@ -4342,14 +4342,18 @@ async function capterLectureFavori(uid,domain,id,payload,url,tabId,owner,method,
 //  ouverte dans l'onglet de travail (compte de l'onglet, file Vinted, une chose à la fois) et chargée jusqu'à sa dernière page ;
 //  chaque page que Vinted rend à la PAGE est rangée par la capture passive (`storeHarvest` ⇒ `archiveNotifications`). Budget de
 //  LECTURE (un passage = une lecture), pause de Vinted, vérification anti-robot et compte de l'onglet : les gardes de toute lecture.
-async function lireClocheParPage(uid) {
+// (14 déc.) `opts.borne` : la lecture de l'AGENT des favoris (`clocheAgentSiDue`) — 45 s au plus, arrêt à la première page qui
+//    porte une notification déjà archivée (`opts.connus`) ou à la 5ᵉ page ; mêmes gardes (budget de LECTURE, compte de l'onglet,
+//    file Vinted, vérification anti-robot, pause de Vinted).
+async function lireClocheParPage(uid, opts = {}) {
   const acc = (await getStoredAccounts()).find((a) => String(a.vinted_user_id) === String(uid));
   if (!acc) return { ok: false, code: 'compte', raison: 'Ce compte Vinted n’est pas encore relié à VRM.' };
   const stop = await gardeLecture(String(uid), acc, 'enligne').catch(() => ({ error: 'La lecture n’a pas pu être autorisée.' }));
   if (stop) return { ok: false, code: 'budget', raison: (stop.error || 'Lecture en pause.') + ' Rien n’est lu pour l’instant.' };
   if (await gardeStricte(String(uid), acc, { lecture: true })) return { ok: false, code: 'compte', raison: 'Le compte Vinted de l’onglet a changé : rien n’est lu.' };
   const page = pageNotificationsSure(await pageNotifsConnue());
-  const r = await lirePageVinted(acc, 'lireNotifs', { page, recharger: true });
+  const borne = !!(opts && opts.borne);
+  const r = await lirePageVinted(acc, 'lireNotifs', Object.assign({ page, recharger: true }, borne ? { maxMs: 45000, maxPages: 5, connus: (Array.isArray(opts.connus) ? opts.connus : []).slice(0, 60).map(String) } : {}));
   noterDiag('lirecloche_' + (r && r.ok ? String(r.fin || 'ok') : r && r.pause ? 'pause' : 'rate'));
   if (!r || !r.ok) return { ok: false, code: r && r.pause ? 'pause' : 'page', raison: (r && r.raison) || 'La page des notifications de Vinted ne s’est pas lue : réessaie dans un moment.' };
   await wait(1500);   // la dernière page reçue finit d'être rangée (capture passive)
@@ -31888,11 +31892,36 @@ async function eveilTick(maintenant = Date.now()) {
   try { await chrome.storage.local.set({ [EVEIL_CLE]: st }); } catch (_) {}
   return { garde: _eveilPose, liste, voulu };
 }
+// ══ (14 déc., audit des automatismes) L'AGENT RELIT LA CLOCHE LUI-MÊME ══════════════════════════════════════════════════════
+//  Avant : seule une cloche ouverte (à la main, ou « Lire tous mes favoris ») remplissait l'archive des favoris. Un favori
+//  arrivé pendant une coupure, ou sur un compte dont la cloche n'est jamais rouverte, n'était JAMAIS vu : le serveur disait
+//  « veille » (« rien lu » pris pour « rien »), puis le favori tombait en « trop ancien » à 72 h. Maintenant, agent allumé et
+//  toutes ses gardes passées : toutes les 15 à 40 min tirées au hasard, et au réveil (plus de 10 min sans tour), une lecture
+//  BORNÉE de la page des notifications (`lireClocheParPage(uid, { borne })` : budget de LECTURE, compte de l'onglet, file
+//  Vinted, vérification anti-robot), arrêtée à la première notification déjà archivée. Une cloche lue depuis moins de 15 min
+//  (sa capture passive) n'est pas relue. L'archive est lue projetée (date + 20 premiers identifiants), jamais `select=data`.
+const PILOTE_CLOCHE_MS = [15 * 60000, 40 * 60000], PILOTE_REVEIL_MS = 10 * 60000;
+async function clocheAgentSiDue(uid, st, maintenant, dernierAt) {
+  st.cloche = st.cloche && typeof st.cloche === 'object' ? st.cloche : {};
+  const c = st.cloche[uid] && typeof st.cloche[uid] === 'object' ? st.cloche[uid] : {};
+  const reveil = dernierAt > 0 && maintenant - dernierAt > PILOTE_REVEIL_MS;
+  if (!reveil && Number(c.prochain) > maintenant) return { etat: 'pas_due' };
+  const tirage = () => maintenant + PILOTE_CLOCHE_MS[0] + Math.floor(Math.random() * (PILOTE_CLOCHE_MS[1] - PILOTE_CLOCHE_MS[0]));
+  const sel = ['cap:data->>capturedAt'].concat(Array.from({ length: 20 }, (_, i) => `i${i}:data->payload->notifications->${i}->>id`)).join(',');
+  let rows = null; try { rows = await sbGet(`app_data?id=eq.harvest_${uid}_favoris_archive&select=${sel}`); } catch (_) { rows = null; }
+  const a = Array.isArray(rows) && rows[0] ? rows[0] : null, cap = Date.parse((a && a.cap) || '');
+  if (!reveil && Number.isFinite(cap) && maintenant - cap >= 0 && maintenant - cap < PILOTE_CLOCHE_MS[0]) { st.cloche[uid] = { at: Number(c.at) || 0, prochain: tirage(), r: 'fraiche' }; return { etat: 'fraiche' }; }
+  const connus = a ? Array.from({ length: 20 }, (_, i) => a['i' + i]).filter((x) => typeof x === 'string' && x) : [];
+  let r = null; try { r = await lireClocheParPage(uid, { borne: true, connus }); } catch (_) { r = null; }
+  st.cloche[uid] = { at: maintenant, prochain: tirage(), r: r && r.ok ? String(r.fin || 'ok').slice(0, 20) : String((r && r.code) || 'rate').slice(0, 20) };
+  return { etat: 'lue', ok: !!(r && r.ok) };
+}
 async function piloteFavorisTick(maintenant = Date.now()) {
   if (_piloteEnVol) return { etat: 'en-vol' };
   _piloteEnVol = true;
   try {
     let st = {}; try { st = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return { etat: 'stockage' }; }
+    const dernierAt = Number(st.dernier && st.dernier.at) || 0;   // (14 déc.) le tour d'avant : un réveil se voit à l'écart
     if (Number(st.prochain) > maintenant) return { etat: 'attente' };
     st.prochain = maintenant + PILOTE_ECART_MS[0] + Math.floor(Math.random() * (PILOTE_ECART_MS[1] - PILOTE_ECART_MS[0]));
     const fin = async (etat, extra) => { st.dernier = Object.assign({ etat, at: maintenant }, extra || {}); try { await chrome.storage.local.set({ [PILOTE_FAV]: st }); } catch (_) {} return st.dernier; };
@@ -31916,6 +31945,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     const av = await attenteAvantFavori(uid, 3);
     if (av && av.stop) return fin(av.stop, { uid });     // captcha ('verification'), Tout arrêter, stockage : ARRÊT
     if (av && av.ms > 0) return fin('garde', { uid, quoi: av.quoi });
+    await clocheAgentSiDue(uid, st, maintenant, dernierAt);   // (14 déc.) la cloche relue par l'agent, bornée, dans ses gardes
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
     // 5.459.1 : l'heure que le SERVEUR donne (espacement 20–60 s, plafond de l'heure, pause de 24 h après un frein) devient le
@@ -32168,7 +32198,9 @@ async function tickFavorisCarte() {
       if (g.json.carte) st.file = g.json.carte;
       { const jb = jobsDuLot(g.json.vue, st.sel); if (jb) st.jobs = jb; }
       if (!g.json.vue.active) {
-        st.actif = false; st.attente = null; st.prochain = null;
+        // (14 déc., audit des automatismes) `enCours` aussi : un worker tué pendant le DERNIER favori le laissait posé pour
+        //    toujours, et la relecture « à vérifier » (`verifierFavorisAVerifier`) ne partait plus jamais.
+        st.actif = false; st.attente = null; st.prochain = null; st.enCours = null;
         // 5.440.1 : la raison gardée ENTIÈRE (avant : coupée à 240 signes, « … puis touche « ») et son CODE (traduit par la fenêtre) ;
         //    « Sélection traitée » (`traitee`) est une fin, pas une interruption.
         { const v = g.json.vue, code = /^(local_saute|locaux_suite|traitee)$/.test(String(v.raisonCode || '')) ? String(v.raisonCode) : '';
@@ -32469,19 +32501,49 @@ async function relireFavoriParRequetes(acc, uid, e) {
   return issueRelectureFavori(c, uid, String(e.t || ''), String(e.idm || ''));
 }
 let _aVerifierEnVol = false;
+// (14 déc., audit des automatismes) Un `enCours` n'est tenu que pendant une série ACTIVE, et pas plus longtemps qu'un geste :
+//    au-delà, c'est un worker tué en plein envoi (la série est finie chez VRM) — il ne bloque plus la relecture.
+const FAVORI_ENCOURS_MAX_MS = 15 * 60000;
+// (14 déc.) LES ENVOIS DE L'AGENT « À VÉRIFIER » : ils portent `lot: 'auto'` et ne sont dans aucune sélection de carte — la
+//    relecture seule ne les voyait jamais. Lus dans la vue de l'agent du compte de l'onglet (au plus toutes les 5 min, une
+//    lecture de VRM, aucune requête à Vinted), seulement si l'agent a tourné ici pour ce compte.
+const AVERIFIER_AUTO = 'vrmFavorisAVerifierAuto', AVERIFIER_AUTO_MS = 5 * 60000;
+async function jobsAutoAVerifier(uid) {
+  let pil = {}; try { pil = (await chrome.storage.local.get(PILOTE_FAV))[PILOTE_FAV] || {}; } catch (_) { return []; }
+  let m = {}; try { m = (await chrome.storage.local.get(AVERIFIER_AUTO))[AVERIFIER_AUTO] || {}; } catch (_) { m = {}; }
+  const c = m[uid] && typeof m[uid] === 'object' ? m[uid] : null, gardes = c && Array.isArray(c.jobs) ? c.jobs : [];
+  const r = pil.relu && pil.relu[uid];
+  if (!r || (r.actif !== true && !gardes.length)) return gardes;
+  if (c && Date.now() - Number(c.at) < AVERIFIER_AUTO_MS) return gardes;
+  let g = null; try { g = await apiFavorisCarte(uid, null); } catch (_) { g = null; }
+  if (!g || !g.ok || !g.json || !g.json.vue || !Array.isArray(g.json.vue.jobs)) return gardes;   // pas su : ce qui était connu
+  const jobs = g.json.vue.jobs.filter((j) => j && j.auto === true && j.etat === 'incertain' && j.notificationId).slice(-50).map((j) => [String(j.notificationId).slice(0, 160), 'incertain', String(j.raison || '').slice(0, 40), 0, 0]);
+  m[uid] = { at: Date.now(), jobs };
+  try { await chrome.storage.local.set({ [AVERIFIER_AUTO]: m }); } catch (_) {}
+  return jobs;
+}
+async function oublierAutoAVerifier(uid, nid) {
+  try { const m = (await chrome.storage.local.get(AVERIFIER_AUTO))[AVERIFIER_AUTO] || {}; if (m[uid] && Array.isArray(m[uid].jobs)) { m[uid].jobs = m[uid].jobs.filter((j) => j[0] !== nid); await chrome.storage.local.set({ [AVERIFIER_AUTO]: m }); } } catch (_) {}
+}
 async function verifierFavorisAVerifier() {
   if (_aVerifierEnVol || _favorisCarteEnVol) return null;
   _aVerifierEnVol = true;
   try {
-    const st = await lireEtatFavorisCarte();
-    if (!st || !/^\d{1,20}$/.test(String(st.uid || '')) || st.enCours || st.robot) return null;
-    const jobs = (Array.isArray(st.jobs) ? st.jobs : []).filter((j) => Array.isArray(j) && j[1] === 'incertain' && typeof j[0] === 'string');
-    if (!jobs.length) return null;
+    const carte = await lireEtatFavorisCarte();
+    const carteOk = !!(carte && /^\d{1,20}$/.test(String(carte.uid || '')));
+    if (carteOk && (carte.robot || (carte.enCours && carte.actif && Date.now() - Number(carte.enCours) < FAVORI_ENCOURS_MAX_MS))) return null;
     if (await pauseVinted().catch(() => null)) return null;
     if (await sasFavorisActif().catch(() => false)) return null;   // 5.557 : relu APRÈS la série, jamais entre deux favoris
     if ((await toutArreteDepuis(null)) > 0) return null;
-    const actif = await compteConnecte(st.dom || 'www.vinted.fr');
-    if (!actif || String(actif) !== String(st.uid)) return null;
+    // Le compte de l'onglet : la série de la carte n'est relue que sur SON compte ; sans carte, celui de l'onglet (l'agent).
+    const dom = carteOk ? (carte.dom || 'www.vinted.fr') : 'www.vinted.fr';
+    const actif = await compteConnecte(dom);
+    if (!actif || !/^\d{1,20}$/.test(String(actif))) return null;
+    const st = { uid: String(actif), dom };
+    const deCarte = carteOk && String(carte.uid) === st.uid ? (Array.isArray(carte.jobs) ? carte.jobs : []).filter((j) => Array.isArray(j) && j[1] === 'incertain' && typeof j[0] === 'string') : [];
+    const vus = new Set(deCarte.map((j) => j[0]));
+    const jobs = deCarte.concat((await jobsAutoAVerifier(st.uid)).filter((j) => Array.isArray(j) && typeof j[0] === 'string' && !vus.has(j[0])));
+    if (!jobs.length) return null;
     const faits = await faitsFavoris(st.uid);
     let memo = {}; try { memo = (await chrome.storage.local.get(AVERIFIER_MEMO))[AVERIFIER_MEMO] || {}; } catch (_) { memo = {}; }
     const maintenant = Date.now();
@@ -32532,13 +32594,14 @@ async function verifierFavorisAVerifier() {
     }
     const r = await apiFavorisCarte(String(st.uid), 'trancher', { notificationId: nid, parti, preuve: 'page' });
     if (!r.ok) { await poserMemo(avant); noterDiag('favori_a_verifier_serveur'); return { nid, verdict: null, pourquoi: 'serveur' }; }   // VRM pas joint : relu plus tard, pas compté
+    await oublierAutoAVerifier(st.uid, nid);
     if (parti) await noterFaitFavori(st.uid, nid, { m: Date.now(), vuPage: Date.now(), verif: null, verifFin: null });
     else {
       await noterFaitFavori(st.uid, nid, { verif: null, verifFin: null, pasParti: Date.now() });
       if (/^[1-9]\d{0,19}$/.test(String(e.item || '')) && /^[1-9]\d{0,19}$/.test(String(e.qui || ''))) await effacerRegistreFavori(st.uid, e.item, e.qui, 'm');
     }
     noterDiag(parti ? 'favori_a_verifier_parti' : 'favori_a_verifier_pas_parti');
-    try { const g = await apiFavorisCarte(String(st.uid), null); const st2 = (await lireEtatFavorisCarte()) || st; if (g.ok && g.json && g.json.vue) { const jb = jobsDuLot(g.json.vue, st2.sel); if (jb) st2.jobs = jb; if (g.json.carte) st2.file = g.json.carte; await poserEtatFavorisCarte(st2); } } catch (_) {}
+    if (deCarte.some((x) => x[0] === nid)) try { const g = await apiFavorisCarte(String(st.uid), null); const st2 = (await lireEtatFavorisCarte()) || carte; if (g.ok && g.json && g.json.vue) { const jb = jobsDuLot(g.json.vue, st2.sel); if (jb) st2.jobs = jb; if (g.json.carte) st2.file = g.json.carte; await poserEtatFavorisCarte(st2); } } catch (_) {}
     logActivity(parti ? '💬 Favori « à vérifier » : le message est bien dans la conversation (vu par la page).' : '💬 Favori « à vérifier » : aucun message de toi dans la conversation (vu par la page) — pas parti.');
     return { nid, verdict: parti ? 'parti' : 'pas_parti' };
   } catch (_) { return null; } finally { _aVerifierEnVol = false; }
@@ -52051,7 +52114,15 @@ async function deroulerAimesVc() {
       f = await lireFileAimesVc();
       if (!f || !Array.isArray(f.reste) || !f.suivi || !/^\d{3,15}$/.test(String(f.produit || '')) || !/^\d{1,20}$/.test(String(f.compte || ''))) { if (f) await poserFileAimesVc(null); f = null; break; }
       if (!f.reste.length) { await finir('fini', ''); break; }
-      if (Date.now() > Number(f.prochain) + FAVORI_ATTENTE_TROP_TARD_MS) { await finir('arret', "l'extension s'était arrêtée trop longtemps — la suite n'est pas partie"); break; }
+      // (14 déc.) Une coupure pendant l'écart n'arrête plus la série si rien n'était en vol (aucune offre de CET article marquée
+      //    `envoi` depuis le début de la série) : un écart neuf tiré au hasard, mêmes bornes, mêmes gardes ensuite.
+      if (Date.now() > Number(f.prochain) + FAVORI_ATTENTE_TROP_TARD_MS) {
+        let fa = null; try { fa = (await chrome.storage.local.get(VC_AIMES_FAITS))[VC_AIMES_FAITS] || {}; } catch (_) { fa = null; }
+        if (!fa) { await finir('arret', RAISON_STOCKAGE); break; }
+        const debut = Date.parse(String(f.suivi.at || '')) || 0;
+        if (Object.entries(fa).some(([k0, v]) => k0.startsWith(String(f.produit) + '|') && v && v.etat === 'envoi' && (Date.parse(String(v.at || '')) || 0) >= debut)) { await finir('arret', "l'extension s'était arrêtée trop longtemps — la suite n'est pas partie"); break; }
+        f.prochain = Date.now() + (await tirerSansRepeter(VC_AIMES_ECART_DERNIER, VC_AIMES_ECART_S[0], VC_AIMES_ECART_S[1])) * 1000; await poserFileAimesVc(f); continue;
+      }
       const compte = String(f.compte), produit = String(f.produit), prix = Number(f.cents), k = String(f.reste[0]);
       // L'écart tiré au hasard, tenu en revérifiant tout (onglet, compte, Tout arrêter, pause, anti-robot).
       const att = await tenirAttenteAimeVc(compte, f.prochain);
@@ -52422,7 +52493,20 @@ async function deroulerVcFav() {
       f = await lireFileVcFav();
       if (!f || !Array.isArray(f.reste) || !f.suivi || f.suivi.fin || !/^\d{3,15}$/.test(String(f.compte || ''))) { f = null; break; }
       if (!f.reste.length) { await finir('fini', ''); break; }
-      if (Date.now() > Number(f.prochain) + FAVORI_ATTENTE_TROP_TARD_MS) { await finir('arret', "L'extension s'était arrêtée trop longtemps : la suite n'est pas partie."); break; }
+      // (14 déc., audit des automatismes) Une coupure (veille, Chrome fermé) pendant l'écart ou l'attente du plafond n'arrête plus
+      //    la série : rien n'était en vol ⇒ un écart NEUF tiré au hasard (mêmes bornes), puis la suite repart sous les mêmes gardes
+      //    (tenirAttenteVcFav, porteDiscretion, secuGeste, compterAction). La borne « trop tard » ne garde son arrêt que si un envoi
+      //    était EN VOL (`VCF_FAITS[tête].etat === 'envoi'`, écrit juste avant l'envoi) : cette personne passe « à vérifier ».
+      if (Date.now() > Number(f.prochain) + FAVORI_ATTENTE_TROP_TARD_MS) {
+        const tete = String(f.reste[0]), lv = await vcfLocal([VCF_FAITS]);
+        if (!lv) { await finir('arret', RAISON_STOCKAGE); break; }
+        if (((lv[VCF_FAITS] || {})[tete] || {}).etat === 'envoi') {
+          await noterFaitVcFav(tete, { etat: 'incertain', raison: 'arrêt pendant l’envoi' });
+          ligne(tete, 'incertain', 'Arrêté pendant l’envoi : regarde la conversation avant de recommencer.'); f.reste = f.reste.slice(1);
+          await finir('arret', "L'extension s'était arrêtée trop longtemps : la suite n'est pas partie."); break;
+        }
+        f.prochain = Date.now() + (await tirerSansRepeter(VCF_ECART, ...(VCF_ECART_S[f.rythme] || VCF_ECART_S.normal))) * 1000; f.suivi.enCours = ''; await poser(); continue;
+      }
       const compte = String(f.compte), cle = String(f.reste[0]);
       const [acheteur, produit] = cle.split('-');
       const att = await tenirAttenteVcFav(compte, f.prochain);
@@ -52432,6 +52516,9 @@ async function deroulerVcFav() {
       // Une fois : déjà contacté (ce Chrome) ⇒ rien.
       const lf = await vcfLocal([VCF_FAITS, VC_AIMES_ECRITS, VCF_PSEUDOS]);
       if (!lf) { await finir('arret', RAISON_STOCKAGE); break; }
+      // (14 déc.) Un envoi EN VOL quand le worker est mort (`envoi` écrit avant l'envoi, jamais remplacé) n'est pas « Déjà contacté »
+      //    (un fait non prouvé) : il passe « à vérifier », rien n'est renvoyé.
+      if (((lf[VCF_FAITS] || {})[cle] || {}).etat === 'envoi') { await noterFaitVcFav(cle, { etat: 'incertain', raison: 'arrêt pendant l’envoi' }); await avancer('incertain', 'Arrêté pendant l’envoi : regarde la conversation avant de recommencer.'); continue; }
       if ((lf[VCF_FAITS] || {})[cle] || (lf[VC_AIMES_ECRITS] || {})[produit + '|' + acheteur]) { await avancer('deja', 'Déjà contacté : rien n’est reparti.', true); continue; }
       const [items, exclus] = await Promise.all([annoncesVcFav(), exclusVcFav()]);
       if (items === null || exclus === null) { await finir('arret', 'La base VRM n’a pas répondu (article ou liste d’exclusion) : rien n’est parti.'); break; }
@@ -53439,7 +53526,15 @@ async function deroulerInteressesLbc() {
       f = await lireFileInteressesLbc();
       if (!f || !Array.isArray(f.reste) || !f.suivi || !/^\d{6,12}$/.test(String(f.annonce || '')) || !/^[0-9a-z_-]{1,64}$/i.test(String(f.compte || ''))) { f = null; break; }
       if (!f.reste.length) { if (!f.suivi.fin) await finir('fini', ''); break; }
-      if (Date.now() > Number(f.prochain) + FAVORI_ATTENTE_TROP_TARD_MS) { await finir('arret', "l'extension s'était arrêtée trop longtemps — la suite n'est pas partie"); break; }
+      // (14 déc.) Une coupure pendant l'écart n'arrête plus la série si rien n'était en vol (aucun message de CETTE annonce
+      //    marqué `envoi` depuis le début de la série) : un écart neuf tiré au hasard, mêmes bornes, mêmes gardes ensuite.
+      if (Date.now() > Number(f.prochain) + FAVORI_ATTENTE_TROP_TARD_MS) {
+        let fa = null; try { fa = (await chrome.storage.local.get(LBC_INTERESSES_FAITS))[LBC_INTERESSES_FAITS] || {}; } catch (_) { fa = null; }
+        if (!fa) { await finir('arret', RAISON_STOCKAGE); break; }
+        const debut = Date.parse(String(f.suivi.at || '')) || 0;
+        if (Object.entries(fa).some(([k0, v]) => k0.startsWith(String(f.annonce) + '|') && v && v.etat === 'envoi' && (Date.parse(String(v.at || '')) || 0) >= debut)) { await finir('arret', "l'extension s'était arrêtée trop longtemps — la suite n'est pas partie"); break; }
+        f.prochain = Date.now() + (await tirerSansRepeter(LBC_INTERESSES_ECART_DERNIER, INTERESSES_ECART_S[0], INTERESSES_ECART_S[1])) * 1000; await poserFileInteressesLbc(f); continue;
+      }
       const compte = String(f.compte), annonce = String(f.annonce), conv = String(f.reste[0]);
       const att = await tenirAttenteLbc(compte, f.prochain);
       if (!att.ok) { await finir('arret', att.raison); break; }
