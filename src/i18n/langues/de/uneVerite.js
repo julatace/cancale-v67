@@ -8,6 +8,7 @@ export default {
   "auto.e.off": "Aus",
   "auto.e.vide": "Keine Automatik eingeschaltet",
   "auto.e.videDetail": "Sie werden in der Erweiterung eingestellt.",
+  "auto.e.passu": "—: von der Erweiterung noch nicht gelesen.",
   "cn.panne.quoi": "Deine Mitteilungen",
   "cn.panne.raison": "Nicht geladen, versuch es erneut.",
   "cn.aucuneType": "Keine dieser Art.",

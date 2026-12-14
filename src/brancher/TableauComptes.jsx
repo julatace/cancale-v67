@@ -34,11 +34,11 @@ export function useDiagPause(actif = true) {
   return v;
 }
 
-function Jauge({ cle, v, raisonPasSu }) {
+function Jauge({ cle, v, raisonPasSu, raisonDite = false }) {
   if (v === undefined) return <div className="n-tc-jauge" data-tc-jauge={cle} data-tc-jauge-etat="lecture"><span className="n-tc-jauge-nom">{tr('edc.j.' + cle)}</span><span className="n-tc-jauge-val">…</span></div>;
   if (!v) return (
     <div className="n-tc-jauge" data-tc-jauge={cle} data-tc-jauge-etat="passu">
-      <span className="n-tc-jauge-nom">{tr('edc.j.' + cle)}</span><span className="n-tc-jauge-val n-tc-passu">{tr(raisonPasSu)}</span>
+      <span className="n-tc-jauge-nom">{tr('edc.j.' + cle)}</span><span className="n-tc-jauge-val n-tc-passu" title={raisonDite ? tr(raisonPasSu) : undefined}>{raisonDite ? '—' : tr(raisonPasSu)}</span>
     </div>
   );
   const pct = v.max ? Math.max(0, Math.min(100, Math.round((v.n / v.max) * 100))) : 0;
@@ -97,9 +97,9 @@ function Carte({ l, maintenant, onGeste, telephone }) {
           <LogoSite site={l.site} taille={28} nom={NOMS_SITES[l.site]}/>
           <span className="n-tc-ident">
             <span className="n-tc-nom">{l.nom || l.id}</span>
-            <span className="n-tc-ligne" data-tc-resume-ligne="">
-              <span data-tc-fort={l.lu.vieux ? '1' : undefined}>{resume}</span>
-              {freinDit ? <b data-tc-fort={['captcha', 'moderation', 'deconnecte'].includes(l.frein.code) ? '1' : undefined}> · {texteFrein(l.frein)}</b> : null}
+            {/* Un seul nœud de texte : coupé par « … » sans jamais dépasser de la carte. */}
+            <span className="n-tc-ligne" data-tc-resume-ligne="" data-tc-fort={l.lu.vieux || (freinDit && ['captcha', 'moderation', 'deconnecte'].includes(l.frein.code)) ? '1' : undefined}>
+              {freinDit ? `${resume} · ${texteFrein(l.frein)}` : resume}
             </span>
           </span>
           <span className="n-tc-etiq" data-tc-etiq={l.ton}>{tr('edc.ton.' + l.ton)}</span>
@@ -113,13 +113,14 @@ function Carte({ l, maintenant, onGeste, telephone }) {
             {l.frein.code !== 'sansObjet' ? <div data-tc-fait="frein"><dt>{tr('edc.f.frein')}</dt>
               <dd data-tc-fort={['captcha', 'moderation', 'deconnecte'].includes(l.frein.code) ? '1' : undefined}>{texteFrein(l.frein)}</dd></div> : null}
           </dl>
-          {l.envois ? (
+          {/* Les envois face aux plafonds (« — » et sa raison quand ils ne sont pas sus) : la même raison n'est écrite qu'une fois. */}
+          {l.envois ? ((hPassu) => (
             <div className="n-tc-jauges">
               <Jauge cle="heure" v={l.envois.heure} raisonPasSu="edc.j.passu"/>
-              <Jauge cle="jour" v={l.envois.jour} raisonPasSu="edc.j.passu"/>
-              <Jauge cle="favoris" v={l.envois.favoris} raisonPasSu={passuExt}/>
+              <Jauge cle="jour" v={l.envois.jour} raisonPasSu="edc.j.passu" raisonDite={hPassu}/>
+              <Jauge cle="favoris" v={l.envois.favoris} raisonPasSu={passuExt} raisonDite={passuExt === 'edc.j.passu' && hPassu}/>
             </div>
-          ) : null}
+          ))(l.envois.heure !== undefined && !l.envois.heure) : null}
         </div>
       </details>
       {grave ? <p className="n-tc-statut-bande" role="status" data-tc-statut-bande={l.statut.code}>{texteStatut(l.statut)}</p> : null}

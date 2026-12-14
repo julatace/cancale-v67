@@ -1816,6 +1816,20 @@ function MailEssaiSetting() {
   );
 }
 
+// (14 déc., simplifier-reglages — revue visuelle #6) Une heure et une date DITES en français (« 22:00 », « 20/12/2026 ») quelle que
+// soit la langue du navigateur : le champ natif (son sélecteur, sa valeur ISO, ses `data-*`) reste dessous, invisible, et c'est lui
+// qu'on touche ; seul l'affichage est le nôtre. Vide ⇒ « jj/mm/aaaa » / « --:-- ».
+function ChampFr({ type, value, onClick, ...reste }) {
+  const v = String(value || '');
+  const affiche = type === 'time' ? (v ? v.slice(0, 5) : '--:--') : (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v.split('-').reverse().join('/') : 'jj/mm/aaaa');
+  return (
+    <span className="vrm-np-champ-fr" data-vide={v ? undefined : '1'} data-np-champ-fr={type}>
+      <span className="vrm-np-champ-fr-texte" aria-hidden="true">{affiche}</span>
+      <input type={type} value={v} lang="fr-FR" {...reste} onClick={(e) => { try { if (e.currentTarget.showPicker) e.currentTarget.showPicker(); } catch (_) {} if (onClick) onClick(e); }}/>
+    </span>
+  );
+}
+
 // (3 nov., 5 nov.) Sept types, un interrupteur chacun (api/_lib/notif-textes.js, la
 // règle que le serveur applique avant d'envoyer). Les anciennes catégories
 // fines restent lues comme réglage d'avant tant qu'une famille n'est pas posée.
@@ -1973,8 +1987,8 @@ function PushPrefsSetting({ comptes, onMuets }) {
       </div>
       {calme.actif && (
         <div className="vrm-np-heures" data-np-heures={`${calme.debut}-${calme.fin}`}>
-          <label>De <input type="time" value={calme.debut} disabled={!prefs||busy} aria-label={tr('td.debutHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ debut: e.target.value }); }}/></label>
-          <label>à <input type="time" value={calme.fin} disabled={!prefs||busy} aria-label={tr('td.finHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ fin: e.target.value }); }}/></label>
+          <label>De <ChampFr type="time" value={calme.debut} disabled={!prefs||busy} aria-label={tr('td.debutHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ debut: e.target.value }); }}/></label>
+          <label>à <ChampFr type="time" value={calme.fin} disabled={!prefs||busy} aria-label={tr('td.finHeuresCalmes')} onChange={(e)=>{ if (heureValide(e.target.value)) poserCalme({ fin: e.target.value }); }}/></label>
         </div>
       )}
       {calme.actif && (
@@ -2000,8 +2014,8 @@ function PushPrefsSetting({ comptes, onMuets }) {
       <div className="vrm-np-ligne vrm-np-ligne-col" data-np-conges={jc.conges ? `${jc.conges.du}_${jc.conges.au}` : 'aucun'}>
         <span className="vrm-np-lib">Congés<small>Du … au … inclus : seul l’urgent sonne.</small></span>
         <div className="vrm-np-heures">
-          <label>Du <input type="date" value={congesBrut.du || ''} disabled={!prefs||busy} aria-label={tr('td.debutConges')} data-np-conges-du="" onChange={(e)=>poserConges({ du: e.target.value || '' })}/></label>
-          <label>au <input type="date" value={congesBrut.au || ''} min={congesBrut.du || undefined} disabled={!prefs||busy} aria-label={tr('td.finConges')} data-np-conges-au="" onChange={(e)=>poserConges({ au: e.target.value || '' })}/></label>
+          <label>Du <ChampFr type="date" value={congesBrut.du || ''} disabled={!prefs||busy} aria-label={tr('td.debutConges')} data-np-conges-du="" onChange={(e)=>poserConges({ du: e.target.value || '' })}/></label>
+          <label>au <ChampFr type="date" value={congesBrut.au || ''} min={congesBrut.du || undefined} disabled={!prefs||busy} aria-label={tr('td.finConges')} data-np-conges-au="" onChange={(e)=>poserConges({ au: e.target.value || '' })}/></label>
           {(congesBrut.du || congesBrut.au) ? <Bouton variante="secondaire" data-np-conges-effacer="" disabled={!prefs||busy} onClick={()=>poserCalme({ conges: null })}>Effacer</Bouton> : null}
         </div>
       </div>

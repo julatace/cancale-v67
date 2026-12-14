@@ -13188,7 +13188,7 @@ function PhotosBloquees() {
   //    pourquoi le style en ligne ne pose AUCUN padding à droite (il gagnerait
   //    sur la classe).
   return (
-    <div className="vrm-sous-ile" style={{ paddingTop: 12, paddingLeft: 16, paddingBottom: 4 }}>
+    <div className="vrm-sous-ile vrm-photos-bloquees" style={{ paddingTop: 12, paddingLeft: 16, paddingBottom: 4 }}>
       <div data-photos-bloquees={d.cause} data-photos-geste={codeGeste} data-photos-perdues={d.morts}
         style={{ display: 'flex', gap: 10, alignItems: 'flex-start', border: `1px solid ${C.border}`, background: C.card, borderRadius: 12, padding: '11px 13px', fontSize: 13, lineHeight: 1.5, color: C.text }}>
         <span style={{ flexShrink: 0, marginTop: 1, color: C.muted }}><Icon name="image" size={18}/></span>
@@ -37441,7 +37441,10 @@ function AppCoeur() {
       <div className="n-place-bas" data-place-bas="" ref={poserPlaceBas}/>
       {/* (9 déc., maquettes v4 23 et 25–45 validées) Le Menu, Paramètres et ses pages n'ont pas la barre du bas (pages poussées :
           le rond de retour, puis la croix du Menu, ramènent aux onglets). */}
-      {ordi || ['menu', 'settings', 'vintedaccounts', 'connexions', 'organisation', 'masques'].includes(tab) ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
+      {/* ⚠️ (14 déc., simplifier-reglages — revue visuelle : « la barre manque sur Paramètres et Mes comptes, les autres pages poussées
+          la gardent ») Paramètres, ses pages et Mes comptes GARDENT la barre du bas, comme Messages, E-mails, Stock ou Brancher VRM.
+          Seul le Menu (fermé par sa croix) reste sans barre. */}
+      {ordi || tab === 'menu' ? null : <BottomBar tab={tab} setTab={setTab} sites={sitesPresents} badges={badgesStables}/>}
       <HotePreparerPhotos/>
       <HoteAtelierVente/>
       <HoteNouveau/>

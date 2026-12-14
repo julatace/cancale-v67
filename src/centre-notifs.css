@@ -57,3 +57,13 @@
 .vrm-np-mails-corps > div > .vrm-np-titre { margin: 10px 0 0; color: var(--fu-encre, inherit); font-size: 13px; }
 .vrm-np-mails-corps > .vrm-np-relance { padding: 12px 0 !important; }
 .vrm-np-mails-corps > div > .vrm-np-relance[role="status"] { padding-bottom: 10px; }
+/* (14 déc., revue visuelle #6) L'heure et la date dites en français : le champ natif invisible par-dessus (il ouvre le sélecteur). */
+.vrm-np-champ-fr { position: relative; display: flex; align-items: center; min-height: 44px; min-width: 92px; padding: 0 12px; box-sizing: border-box;
+  border-radius: 12px; border: 1px solid var(--n-bord, rgba(128,128,128,.3)); background: var(--n-carte, transparent); color: var(--n-encre, inherit);
+  font: 600 15px/1 var(--vrm-police); font-variant-numeric: tabular-nums; }
+.vrm-np-champ-fr[data-vide] .vrm-np-champ-fr-texte { color: var(--n-encre-2, inherit); font-weight: 400; }
+.vrm-np-champ-fr > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 16px; }
+.vrm-np-champ-fr:focus-within { outline: 2px solid var(--n-encre, currentColor); outline-offset: 2px; }
+/* (14 déc., revue visuelle #6) Les choix en pilules (résumé du soir, avis, regrouper) passent à la ligne au lieu de sortir de la carte. */
+:root:root body .vrm-np-ligne-col .n-segmente[data-v3-forme="pilules"] { flex-wrap: wrap !important; overflow: visible !important; margin: 0 !important; padding: 0 !important; row-gap: 0 !important; max-width: 100% !important; }
+.vrm-np-ligne-col > .vrm-np-choix { min-width: 0; max-width: 100%; }
