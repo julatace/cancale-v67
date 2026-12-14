@@ -142,7 +142,6 @@ function bloqueEnvoi(cfg, etat) {
 // ── L'APERÇU (le même instantané que le PDF) ────────────────────────────────
 // La facture d'EXEMPLE de « Ma facture » : un acheteur et un article inventés.
 const EXEMPLE = { acheteur: { nom: 'Camille Exemple', adresse: '8 rue des Exemples\n75011 Paris', email: 'camille@exemple.fr' }, designation: 'Nike Air Max 90 — taille 42 (exemple)', centimes: 12950, venteLe: new Date(Date.now() - 2 * 86400000).toISOString(), reference: '0000000000', plateforme: 'Vinted' };
-const initiales = (nom) => String(nom || '').replace(/\b(EI|SARL|SAS|SASU|EURL|SA)\b/g, '').split(/\s+/).filter((m) => /\p{L}/u.test(m)).slice(0, 2).map((m) => m.match(/\p{L}/u)[0].toUpperCase()).join('') || '·';
 const L = (x, k) => (estTrou(x) ? <span key={k} className="vrm-fp-a-trou" data-fp-trou={x.trou}>{x.t}</span> : <span key={k}>{x}</span>);
 export function ApercuFacture({ contenu, provisoire = false, numeroLibelle = '', sensible = false }) {
   if (!contenu) return null;
@@ -154,26 +153,27 @@ export function ApercuFacture({ contenu, provisoire = false, numeroLibelle = '',
   // En-tête de colonne bilingue : le français, puis la traduction dessous (comme le PDF).
   const BH = (fr) => (en && trad(fr, lg) ? <>{fr}<br/><span className="vrm-fp-a-en">{trad(fr, lg)}</span></> : fr);
   return (
-    <div className="vrm-fp-apercu" data-fp-apercu={c.numero} data-fp-trous={trous} data-fp-langue={en ? `fr-${lg}` : 'fr'} style={{ '--fp-accent': c.couleur }}>
-      {/* (1er déc.) Le même dessin que le PDF : bandeau de SA couleur, bloc de marque (logo, sinon ses initiales). */}
-      <div className="vrm-fp-a-bandeau" aria-hidden="true"/>
+    <div className="vrm-fp-apercu" data-fp-apercu={c.numero} data-fp-trous={trous} data-fp-langue={en ? `fr-${lg}` : 'fr'} data-fp-dessin="carre">
+      {/* (14 déc. — Julien : « beaucoup plus carré, beaucoup plus simple ») Le même dessin que le PDF : noir sur blanc, une
+          police, une grille — titre et n° à gauche, les dates en tableau à droite ; vendeur | client ; le tableau entre deux
+          filets ; « PAYÉE » dans un cadre droit ; toutes les mentions. Plus de bandeau, d'initiales ni de cases colorées. */}
       <div className="vrm-fp-a-tete">
-        {c.logo ? <img src={c.logo} alt="" className="vrm-fp-a-logo"/> : <span className="vrm-fp-a-marque"><span className="vrm-fp-a-ini" aria-hidden="true">{initiales(c.vendeur.nom)}</span><b>{estTrou(c.vendeur.nom) ? '' : c.vendeur.nom}</b></span>}
         <div className="vrm-fp-a-titre">
+          {c.logo ? <img src={c.logo} alt="" className="vrm-fp-a-logo"/> : null}
           <b>{B(c.type === 'avoir' ? 'AVOIR' : 'FACTURE')}</b>
           <span className="vrm-fp-a-num" data-fp-a-numero="">{c.numeroTrou ? L(c.numeroTrou, 'n') : provisoire ? (numeroLibelle || 'N° donné à l’émission') : `N° ${c.numero}`}</span>
-          <span>{B('Émise le')} {c.emiseJour}</span>
           {c.origine ? <span>{B('Annule la facture')} {c.origine}</span> : null}
         </div>
+        <dl className="vrm-fp-a-dates">
+          <div><dt>{BH("Date d'émission")}</dt><dd>{c.emiseJour}</dd></div>
+          <div><dt>{BH('Date de la vente')}</dt><dd>{c.venteJour}</dd></div>
+          {c.reference ? <div><dt>{BH('Référence')}</dt><dd>{c.reference}</dd></div> : null}
+          <div><dt>{BH('Nature')}</dt><dd>{en && trad(c.nature, lg) ? `${c.nature} / ${trad(c.nature, lg)}` : c.nature}</dd></div>
+        </dl>
       </div>
       <div className="vrm-fp-a-parties">
-        <div data-fp-a-vendeur=""><small>{B('Vendeur')}</small><b>{estTrou(c.vendeur.nom) ? L(c.vendeur.nom, 'nom') : c.vendeur.nom}</b>{[...c.vendeur.adresse, ...c.vendeur.legal, c.vendeur.email, c.vendeur.telephone].filter((x) => estTrou(x) || x).map((l, i) => L(l, i))}</div>
-        <div data-fp-a-acheteur="" {...S}><small>{B('Facturé à')}</small><b>{c.acheteur.nom}</b>{[...c.acheteur.adresse, c.acheteur.email].filter(Boolean).map((l, i) => <span key={i}>{l}</span>)}</div>
-      </div>
-      <div className="vrm-fp-a-infos vrm-fp-a-cases">
-        <span><small>{B('Date de la vente')}</small><b>{c.venteJour}</b></span>
-        {c.reference ? <span><small>{B('Référence')}</small><b>{c.reference}</b></span> : null}
-        <span><small>{B('Nature')}</small><b>{en && trad(c.nature, lg) ? `${c.nature} / ${trad(c.nature, lg)}` : c.nature}</b></span>
+        <div data-fp-a-vendeur=""><small>{B('VENDEUR')}</small><b>{estTrou(c.vendeur.nom) ? L(c.vendeur.nom, 'nom') : c.vendeur.nom}</b>{[...c.vendeur.adresse, ...c.vendeur.legal, c.vendeur.email, c.vendeur.telephone].filter((x) => estTrou(x) || x).map((l, i) => L(l, i))}</div>
+        <div data-fp-a-acheteur="" {...S}><small>{B(c.type === 'avoir' ? 'CLIENT' : 'FACTURÉ À')}</small><b>{c.acheteur.nom}</b>{[...c.acheteur.adresse, c.acheteur.email].filter(Boolean).map((l, i) => <span key={i}>{l}</span>)}</div>
       </div>
       {/* (12 nov.) Largeurs posées par la facture elle-même : Qté, Prix, Total en largeur fixe,
           « Désignation » prend le reste — jamais une lettre par ligne, quel que soit l'écran. */}
@@ -186,10 +186,13 @@ export function ApercuFacture({ contenu, provisoire = false, numeroLibelle = '',
           : c.regime === 'franchise' ? <><div><dt>{B('Total HT')}</dt><dd>{euros(T.ht)}</dd></div><div><dt>{B('TVA')}</dt><dd>{B('non applicable')}</dd></div><div className="is-fort"><dt>{B(c.type === 'avoir' ? 'Montant à rembourser' : 'Net à payer')}</dt><dd>{euros(T.ttc)}</dd></div></>
           : <div className="is-fort"><dt>{B(c.type === 'avoir' ? 'Montant à rembourser' : 'Total à payer')}</dt><dd>{euros(T.ttc)}</dd></div>}
       </dl></div>
-      <p className="vrm-fp-a-paye">{c.paiement}</p>
-      {en ? <p className="vrm-fp-a-paye" data-fp-a-paye-en="">{paiementDe(c)}</p> : null}
-      {c.mentions.map((m, i) => (estTrou(m) ? <p key={i} className="vrm-fp-a-mention">{L(m, 'm')}</p> : <p key={i} className="vrm-fp-a-mention">{m}{tc && tc.mentions && tc.mentions[i] ? <><br/><span data-fp-a-mention-en="">{tc.mentions[i]}</span></> : null}</p>))}
-      {c.note ? <p className="vrm-fp-a-note">{c.note}</p> : null}
+      <div className="vrm-fp-a-mentions">
+        <p className="vrm-fp-a-paye">{c.paiement}</p>
+        {en ? <p data-fp-a-paye-en="">{paiementDe(c)}</p> : null}
+        {c.mentions.map((m, i) => (estTrou(m) ? <p key={i} className="vrm-fp-a-mention">{L(m, 'm')}</p> : <p key={i} className="vrm-fp-a-mention">{m}{tc && tc.mentions && tc.mentions[i] ? <><br/><span data-fp-a-mention-en="">{tc.mentions[i]}</span></> : null}</p>))}
+        {c.note ? <p className="vrm-fp-a-note">{c.note}</p> : null}
+      </div>
+      <p className="vrm-fp-a-pied">{[estTrou(c.vendeur.nom) ? '' : c.vendeur.nom, ...c.vendeur.legal.filter((x) => !estTrou(x))].filter(Boolean).join(' · ')}</p>
     </div>
   );
 }

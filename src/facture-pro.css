@@ -288,19 +288,39 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
 .vrm-fb-registre > li + li { border-top: 1px solid var(--vrm-line); }
 .vrm-fp-a-des { display: block; font-weight: 600; }
 .vrm-fp-a-details { display: block; margin-top: 2px; font-size: 0.86em; color: #6E6E73; }
-/* L'aperçu à l'écran suit le dessin du PDF (bandeau, marque, cases, tampon « payée »). Papier blanc : couleurs fixes. */
-.vrm-fp-apercu { position: relative; overflow: hidden; }
-.vrm-fp-a-bandeau { position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--fp-accent); }
-.vrm-fp-a-marque { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.vrm-fp-a-marque b { font-size: 13px; overflow-wrap: anywhere; }
-.vrm-fp-a-ini { flex: none; width: 34px; height: 34px; border-radius: 9px; background: var(--fp-accent); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; }
-.vrm-fp-a-cases { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
-.vrm-fp-a-cases > span { display: grid; gap: 2px; padding: 6px 8px; border-radius: 7px; background: color-mix(in srgb, var(--fp-accent) 7%, #fff); }
-.vrm-fp-a-cases small { font-size: 10px; color: #6E6E73; }
-.vrm-fp-a-cases b { font-size: 11.5px; color: #1d1d1f; }
+/* (14 déc. — Julien : « beaucoup plus carré, beaucoup plus simple ») L'aperçu suit le dessin CARRÉ du PDF : papier blanc,
+   encre noire, une police, des filets droits (aucun arrondi, aucune couleur, aucun fond). Couleurs fixes : c'est du papier,
+   quelle que soit l'apparence de l'app. */
+.vrm-fp-apercu { position: relative; overflow: hidden; color: #000; border-radius: 0; gap: 14px; font-family: Helvetica, Arial, sans-serif; }
+.vrm-fp-apercu small, .vrm-fp-apercu b, .vrm-fp-apercu span, .vrm-fp-apercu dt, .vrm-fp-apercu dd, .vrm-fp-apercu th, .vrm-fp-apercu td, .vrm-fp-apercu p { color: #000; font-family: inherit; }
+.vrm-fp-a-tete { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 16px; align-items: start; }
+.vrm-fp-a-titre { justify-items: start; text-align: left; gap: 4px; }
+.vrm-fp-a-titre b { font-size: 20px; line-height: 1.1; letter-spacing: 0; font-weight: 700; }
+.vrm-fp-a-titre .vrm-fp-a-num { color: #000; font-weight: 700; font-size: 12px; }
+.vrm-fp-a-titre span:not(.vrm-fp-a-num) { color: #000; }
+.vrm-fp-a-logo { max-height: 40px; max-width: 100%; margin-bottom: 6px; }
+.vrm-fp-a-dates { margin: 0; border-top: 1px solid #000; display: grid; }
+.vrm-fp-a-dates > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 0; border-bottom: 0.5px solid #bfbfbf; }
+.vrm-fp-a-dates dt { margin: 0; font-size: 10.5px; font-weight: 400; min-width: 0; }
+.vrm-fp-a-dates dd { margin: 0; font-size: 10.5px; font-weight: 700; text-align: right; min-width: 0; }
+.vrm-fp-a-dates .vrm-fp-a-en { font-weight: 400; }
+.vrm-fp-a-parties { border-top: 1px solid #000; padding-top: 8px; gap: 16px; }
+.vrm-fp-a-parties small { font-size: 10px; font-weight: 700; color: #000; letter-spacing: 0; }
+.vrm-fp-a-parties b { font-size: 12.5px; }
+html body .vrm-fp-apercu .vrm-fp-a-table th { background: transparent; color: #000; border-top: 1px solid #000; border-bottom: 0.75px solid #000; padding: 5px 0 5px 6px; font-weight: 700; }
+html body .vrm-fp-apercu .vrm-fp-a-table th:first-child, html body .vrm-fp-apercu .vrm-fp-a-table td:first-child { padding-left: 0; }
+html body .vrm-fp-apercu .vrm-fp-a-table td { border-bottom: 0.5px solid #bfbfbf; padding: 7px 0 7px 6px; color: #000; }
+html body .vrm-fp-apercu .vrm-fp-a-table tr:last-child td { border-bottom: 1px solid #000; }
+.vrm-fp-a-details { color: #000; font-weight: 400; }
 .vrm-fp-a-bas { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.vrm-fp-a-tampon { flex: none; border: 1.5px solid var(--fp-accent); color: var(--fp-accent); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: 11px; letter-spacing: .03em; }
+.vrm-fp-a-tampon { flex: none; border: 1px solid #000; color: #000; border-radius: 0; padding: 4px 10px; font-weight: 700; font-size: 11px; letter-spacing: .04em; }
 .vrm-fp-a-bas .vrm-fp-a-totaux { margin-left: 0; }
+.vrm-fp-a-totaux > div { padding: 2px 0; }
+.vrm-fp-a-totaux .is-fort { font-weight: 700; font-size: 13.5px; border-top: 1px solid #000; padding-top: 6px; margin-top: 2px; }
+.vrm-fp-a-mentions { display: grid; gap: 6px; }
+.vrm-fp-a-mentions p { margin: 0; }
+.vrm-fp-a-note { color: #000; }
+.vrm-fp-a-pied { margin: 10px 0 0; padding-top: 6px; border-top: 0.5px solid #000; font-size: 9.5px; text-align: center; color: #000; }
 
 /* (5 déc., Argent lisible) « À envoyer » rangé par état : une ligne d'explication, puis un groupe par état (titre + nombre, sa
    phrase, au plus UN geste), les rangées dedans. Les groupes « en attente » vivent dans la liste des raisons : leur fond gris
