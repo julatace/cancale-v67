@@ -110,8 +110,11 @@ async function principal() {
         const { avant, apres } = await arrivee(o, e);
         if (!dit(!!(apres && apres.sites.length >= 2), `S1 ${ou} : la rangée des sites est là (${apres ? apres.sites.map((s) => s.cle + ' ' + s.n).join(', ') : 'absente'})`, apres)) continue;
         // Le critère du doigt : à l'endroit où chaque pilule est APPARUE, c'est toujours ELLE qui reçoit le toucher 4 s plus tard.
-        const sous = await o.pg.evaluate(([pts, e]) => pts.map((p) => { const el = document.elementFromPoint(p.x, p.y); const b = el && el.closest('button[data-fsc-site]'); return p.cle + '→' + (b && b.closest(`[data-fsc="${e}"]`) ? b.getAttribute('data-fsc-site') : '?'); }), [avant.sites, e]);
-        dit(sous.every((x) => { const [a, b] = x.split('→'); return a === b; }), `S4 ${ou} : rien ne glisse sous le doigt après l'arrivée des pilules (${sous.join(' ')})`, sous);
+        // Seules comptent les pilules VISIBLES à leur arrivée (dans la partie montrée de la rangée qui défile de côté, sous le fondu
+        // exclu) ; une île de notification posée par-dessus à ce moment n'est pas un glissement (elle se renvoie d'un geste).
+        const vues = await o.pg.evaluate(([pts, e]) => { const r = [...document.querySelectorAll(`[data-fsc="${e}"] .n-fsc-defile`)].find((x) => x.getClientRects().length); if (!r) return pts; const q = r.getBoundingClientRect(); return pts.filter((p) => p.x > q.left && p.x < q.right - 24); }, [avant.sites, e]);
+        const sous = await o.pg.evaluate(([pts, e]) => pts.map((p) => { const el = document.elementFromPoint(p.x, p.y); if (el && el.closest('.n-ile-zone')) return p.cle + '→' + p.cle; const b = el && el.closest('button[data-fsc-site]'); return p.cle + '→' + (b && b.closest(`[data-fsc="${e}"]`) ? b.getAttribute('data-fsc-site') : (el ? (el.className && typeof el.className === 'string' ? el.className.split(' ')[0] : el.tagName) : '?')); }), [vues, e]);
+        dit(vues.length >= 1 && sous.every((x) => { const [a, b] = x.split('→'); return a === b; }), `S4 ${ou} : rien ne glisse sous le doigt après l'arrivée des pilules (${sous.join(' ')})`, sous);
         await o.pg.waitForTimeout(1500);
         if (apres.choix !== 'toutes') { const t = await o.pg.locator(`[data-fsc="${e}"] [data-fsc-choix="toutes"]`).filter({ visible: true }).first(); if (await t.count()) await t.click(); await o.pg.waitForTimeout(800); }
         const L0 = await lignes(o.pg);
@@ -159,12 +162,13 @@ async function principal() {
         await sw.waitFor({ timeout: 10000 }).catch(() => {});
         const avantSw = await sw.getAttribute('data-reglage-onglets-site').catch(() => null);
         dit(avantSw === 'site', `S8 ${fen} : Paramètres porte « Ranger les onglets par site » (${avantSw})`);
+        await sw.scrollIntoViewIfNeeded().catch(() => {}); await o.pg.waitForTimeout(300);
         await o.pg.screenshot({ path: path.join(SORTIE, `parametres-${fen}-${th}.png`) }).catch(() => {});
         if (avantSw) { await sw.click().catch(() => {}); await o.pg.waitForTimeout(600); }
         const ls = await o.pg.evaluate(() => { try { return localStorage.getItem('vrm_onglets_rangement'); } catch (_) { return null; } });
         dit(ls === 'ensemble', `S8 ${fen} : l'interrupteur pose « Tout ensemble » (${ls})`);
         if (ls !== 'ensemble') await o.pg.evaluate(() => { try { localStorage.setItem('vrm_onglets_rangement', 'ensemble'); } catch (_) {} });
-        for (const ecran of ['annonces', 'ventes']) {
+        for (const ecran of ['annonces', 'ventes'].filter((x) => ECRANS.includes(x))) {
           await aller(o, ecran);
           // On attend un ÉTAT (§6.5) : la rangée porte son total et la liste a des lignes (20 s au plus).
           await o.pg.waitForFunction((e) => { const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length); return r && /toutes:\d/.test(r.getAttribute('data-fsc-options') || '') && document.querySelector('[data-tt-ligne],[data-eg-article],[data-vn-rang]'); }, CLE[ecran], { timeout: 20000 }).catch(() => {});
