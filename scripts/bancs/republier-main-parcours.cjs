@@ -160,6 +160,10 @@ const ouvrir = async (pg, id) => {
   await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
   await pg.waitForTimeout(800);
   const coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
+  // (14 déc.) Le tableau se dessine APRÈS la barre (« Choisir une action ») : on attend la rangée de CET article (ou ses gestes).
+  await pg.waitForSelector(`${g}, ${coche}`, { timeout: 20000 }).catch(() => {});
+  if (process.env.DEBUG_RM) await pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});
+  if (process.env.DEBUG_RM) console.log('    ouvrir ' + id + ' : ' + JSON.stringify({ g: !!(await pg.$(g)), coche: !!(await pg.$(coche)), choix: !!(await pg.$('[data-choix-republier]')), ouvre: !!(await pg.$('[data-tt-ouvre="action"]')), lignes: await pg.$$eval('[data-tt-ligne]', (l) => l.map((x) => x.getAttribute('data-tt-ligne')).slice(0, 12)) }));
   if (!(await pg.$(g)) && await pg.$(coche)) {
     // Ordinateur (tableau de travail) : cocher la ligne, puis « Republier à la main » (action directe, ou « Plus d'actions »).
     await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
@@ -170,8 +174,10 @@ const ouvrir = async (pg, id) => {
     // La barre de la sélection glisse en place : un toucher peut tomber à côté ⇒ on retouche une fois (jamais deux choix).
     for (let essai = 0; essai < 3 && !(await pg.$('[data-choix-republier]')); essai++) {
       await pg.waitForTimeout(essai ? 600 : 250);
+      const t0 = Date.now();
       await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]');
-      await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 4000 }).catch(() => {});
+      await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: process.env.DEBUG_RM ? 32000 : 4000 }).catch(() => {});
+      if (process.env.DEBUG_RM) console.log(`    choix ${id} essai ${essai} : ${(await pg.$('[data-choix-republier]')) ? 'vu' : 'rien'} en ${Date.now() - t0} ms`);
     }
     await clic(pg, '[data-choix-republier-option="main"]');
   } else if (await pg.$(g)) {
@@ -309,7 +315,7 @@ const ouvrir = async (pg, id) => {
             const id = 9301 + k; await pg.evaluate(() => { window.__partages = []; });
             const FQ = await ouvrir(pg, id);
             const dlQ = !tel && n === 20 ? pg.waitForEvent('download', { timeout: 260000 }).catch(() => null) : null;
-            if (!FQ) { dit(false, `Q ${T} ${n} photo(s) : la feuille s’ouvre`, errs.slice(-2)); await pg.screenshot({ path: cap(`q-${n}-erreur`) }).catch(() => {}); continue; }
+            if (!FQ) { if (process.env.DEBUG_RM) console.log('    toasts : ' + JSON.stringify(await pg.evaluate(() => window.__toasts || []))); dit(false, `Q ${T} ${n} photo(s) : la feuille s’ouvre`, errs.slice(-2)); await pg.screenshot({ path: cap(`q-${n}-erreur`) }).catch(() => {}); continue; }
             const finQ = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') !== 'encours' ? { etat: p.getAttribute('data-rgm-prep'), v: p.getAttribute('data-rgm-verifiees'), compte: (p.querySelector('.rgm-prep-compte') || {}).textContent, tuiles: p.querySelectorAll('[data-rgm-tuile]').length } : null; }, 240000, FQ);
             dit(finQ && finQ.etat === 'pret' && finQ.v === `${n}/${n}` && finQ.tuiles === n && finQ.compte === `${n}/${n} photo${n > 1 ? 's' : ''}`, `Q ${T} ${n} photo(s) : toutes réglées, marquées et VÉRIFIÉES (« ${n}/${n} photo${n > 1 ? 's' : ''} »)`, finQ);
             const geom = await pg.evaluate((f) => { const g = document.querySelector(`${f} .rgm-prep-grille`); const fe = document.querySelector(f); const r = g && g.getBoundingClientRect(); const tu = [...g.querySelectorAll('.rgm-tuile')].map((t) => t.getBoundingClientRect()); return { dehors: tu.filter((t) => t.right > r.right + 0.5 || t.left < r.left - 0.5).length, larg: Math.round(Math.min(...tu.map((t) => t.width))), deb: document.documentElement.scrollWidth > innerWidth + 1, feuille: fe ? fe.scrollWidth > fe.clientWidth + 1 : null }; }, FQ);

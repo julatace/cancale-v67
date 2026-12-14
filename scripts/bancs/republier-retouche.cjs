@@ -154,6 +154,8 @@ const ouvrirChoix = async (pg, id) => {
   await pg.waitForSelector(`${g}, ${coche}, [data-eg-actions]`, { timeout: 30000 });
   await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
   await pg.waitForTimeout(800);
+  await pg.waitForSelector(`${g}, ${coche}`, { timeout: 20000 }).catch(() => {});   // la liste fraîche remplace la copie gardée
+  if (process.env.DEBUG_RM) console.log('    ouvrir ' + id + ' : ' + JSON.stringify({ g: !!(await pg.$(g)), coche: !!(await pg.$(coche)), gestes: await pg.$$eval('[data-ad-gestes]', (l) => l.map((x) => x.getAttribute('data-ad-gestes'))), texte: (await pg.evaluate(() => document.body.innerText)).slice(0, 200) }));
   if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
     await pg.waitForSelector('[data-ad-geste="action:recreer"]', { timeout: 8000 }).catch(() => {});
@@ -184,6 +186,7 @@ const ouvrirMain = async (pg, id) => {
       await pg.waitForSelector('[data-ad-geste="action:recreer"]', { timeout: 4000 }).catch(() => null);
     }
     await pg.waitForTimeout(300);
+    if (process.env.DEBUG_RM) console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.evaluate((g) => ({ ouvert: [...document.querySelectorAll('[data-ad-rangee]')].filter((x) => x.getAttribute('data-ad-ouvert') === '1').length, gestes: [...document.querySelectorAll('[data-ad-geste]')].map((x) => x.getAttribute('data-ad-geste') + (x.getBoundingClientRect().height ? '' : '(caché)')), url: location.href, feuilles: [...document.querySelectorAll('[role=dialog]')].map((x) => (x.getAttribute('aria-label') || x.textContent).slice(0, 40)) }), g)));
     if (await pg.$('[data-ad-geste="action:recreer"]')) await clic(pg, '[data-ad-geste="action:recreer"]');
     const vu = await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000);
     if (vu) await clic(pg, '[data-choix-republier-option="main"]');
