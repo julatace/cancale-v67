@@ -1,6 +1,6 @@
 // es · Argent « Par site » (10 déc., lot argent-benefice). La source : fr/argentParSite.js. Mêmes clés, mêmes {variables}.
 export default {
-  "v4ps.base": "Ventas finalizadas, por fecha de venta",
+  "v4ps.base": "Ventas finalizadas, por fecha de pago",
   "v4ps.titre": "Por sitio",
   "v4ps.titreDe": "Por sitio · {p}",
   "v4ps.ailleurs": "Otros",
@@ -59,7 +59,7 @@ export default {
   "v4g.beneficeParMois": "Beneficio por mes",
   "v4g.avantDep": "beneficio antes de tus gastos",
   "v4g.memeQueVendu": "igual que lo vendido",
-  "v4g.memeQueFinalisees": "igual que las ventas finalizadas",
+  "v4g.memeQueFinalisees": "= finalizadas",
   "v4g.choixMois": "Elegir el mes",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Por cuenta",

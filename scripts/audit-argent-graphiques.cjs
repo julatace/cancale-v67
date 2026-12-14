@@ -76,7 +76,9 @@ async function auditer(racine) {
   dit(!/≥|au moins|journee\.moins|rv\.auMoins/.test(sansCommentaires(vues)), 'Compta : la vue v4 n’écrit ni « ≥ » ni « au moins »', (sansCommentaires(vues).match(/≥|au moins|journee\.moins|rv\.auMoins/) || [''])[0]);
   dit(/herosBenefice\(/.test(vues) && /onPrix: versSaisiePrix/.test(vues), 'Compta : le bénéfice en tête par `herosBenefice`, son manque ouvre la saisie des prix');
   dit(/total: BS \? BS\.ca : null/.test(vues) && /total: BA2 \? BA2\.ca : null/.test(vues), 'Compta : le total écrit du graphique = `B.ca` de la règle (Mois et Année)');
-  dit(/serieJours\(pubG\.jours, ymSel, auj\)/.test(vues) && /serieMois\(pubG\.jours, yNow, auj\)/.test(vues), 'Compta : les barres viennent de la MÊME publication (`vrm_benefice_jours`)');
+  // (14 déc., argent-recu-encaissement) Les barres « Ventes finalisées en {mois} » : la MÊME publication, au jour du VERSEMENT
+  // (`versees` par `joursAuVersement`), jamais au jour de la vente (`pubG.jours`).
+  dit(/const pubV = joursAuVersement\(pubG\)/.test(compta) && /serieJours\(pubV\.jours, ymSel, auj\)/.test(vues) && /serieMois\(pubV\.jours, yNow, auj\)/.test(vues) && !/serie(Jours|Mois)\(pubG\.jours/.test(vues), 'Compta : les barres viennent de la MÊME publication, au jour du VERSEMENT (`versees`)');
   dit(/v4ns\.prixConnus/.test(vues) && /v4ns\.fraisPasLus/.test(vues), 'Compta : Achats et Frais partiels disent leur couverture (« prix connu k/n », « N frais pas lus »)');
   const v4 = sansCommentaires(lire('src/natif/ecrans/ArgentV4.jsx'));
   dit(/const manque = lu && H && H\.manque > 0 \? tr\('jour\.prixManquantsN', \{ n: H\.manque \}\)/.test(v4) && /data-arg-couverture=\{manque\}/.test(v4), 'Vue : la ligne courte « N prix manquants » sous le bénéfice (data-arg-couverture)');

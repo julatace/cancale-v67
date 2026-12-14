@@ -145,7 +145,7 @@ export default {
   "av3.ar.tAnnules": "Reembolsos",
   "av3.ar.tRetours": "De vuelta al vendedor",
   "av3.ar.pAnnules": "Las compras canceladas o reembolsadas, sin devolución. Vinted reembolsa un pedido cancelado.",
-  "av3.ar.pRetours": "Los paquetes no recogidos o devueltos, de vuelta al vendedor. Se reembolsan a su llegada (correo «… ha sido reembolsado»). Una devolución reembolsada se queda aquí.",
+  "av3.ar.pRetours": "Los paquetes no recogidos o devueltos, de vuelta al vendedor. Se reembolsan a su llegada (correo «… ha sido reembolsado»). Reembolsada ⇒ pasa a «Cancelados».",
   "a3.aRelier": "{n} por vincular a una venta",
   "a3.aRetirer": "Por recoger · {n}",
   "vpr.ligne": "{nom} · ventas leídas el {date}",

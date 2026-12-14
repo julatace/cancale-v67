@@ -100,6 +100,8 @@ export default {
   "retraits.v.copie": "Copied",
   "retraits.v.copierAria": "Copy code {code}",
   "retraits.v.codePasLu": "code not read yet",
+  "retraits.v.sansCodeNumero": "No code: show number {n} and your ID",
+  "retraits.v.sansCodeNumeroCourt": "No code · no. {n} + ID",
   "retraits.v.transpInconnu": "Carrier not given",
   "retraits.v.limitePasLue": "deadline not read",
   "retraits.v.adressePasLue": "address not read",

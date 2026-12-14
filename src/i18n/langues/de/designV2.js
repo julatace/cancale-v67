@@ -100,6 +100,8 @@ export default {
   "retraits.v.copie": "Kopiert",
   "retraits.v.copierAria": "Code {code} kopieren",
   "retraits.v.codePasLu": "Code noch nicht gelesen",
+  "retraits.v.sansCodeNumero": "Kein Code: Nummer {n} und Ausweis vorzeigen",
+  "retraits.v.sansCodeNumeroCourt": "Kein Code · Nr. {n} + Ausweis",
   "retraits.v.transpInconnu": "Versanddienst nicht genannt",
   "retraits.v.limitePasLue": "Frist nicht gelesen",
   "retraits.v.adressePasLue": "Adresse nicht gelesen",
