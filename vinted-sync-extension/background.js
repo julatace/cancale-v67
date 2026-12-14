@@ -39521,6 +39521,15 @@ function masquerAppris(rows) {
 const REGLE_BAISSE_CLE = 'vinted_baisse_regle';
 const MASQ_LISTE_CLE = 'vinted_masquer_ailleurs';
 const MASQ_REGISTRE = 'vinted_masquees_vrm';
+// (14 déc., ext-fix-baisse) Les annonces Vinted de CE compte dont la paire est VENDUE (prouvée) sur un autre site, d'après la
+// liste « vendue ailleurs » publiée par l'app (`vinted_masquer_ailleurs`) : aucune baisse automatique ne les touche plus
+// (avant : baissées tant que le masquage, geste appris, n'était pas passé). Liste absente ou périmée ⇒ rien ne change.
+function idsVenduesAilleurs(liste, uid, t) {
+  const out = new Set();
+  if (masquerListeDit(liste, t) !== null) return out;
+  for (const e of liste.items) if (e && typeof e === 'object' && String(e.uid) === String(uid) && /^\d{4,15}$/.test(String(e.id))) out.add(String(e.id));
+  return out;
+}
 const REGLE_PROCHAIN = 'vrmRegleBaisseProchain';
 const MASQ_PROCHAIN = 'vrmMasquerProchain';
 const REGLE_PAR_JOUR = 12;
@@ -39587,9 +39596,10 @@ async function regleBaisseTickUn() {
   if (await prudenceDe(uid)) return { saute: 'prudence' };
   { const arret = await porteDiscretion(uid, 'baisse_prix', { sansPrendre: true }); if (arret && (arret.code === 'tout-arrete' || arret.code === 'verification')) return { saute: arret.code }; }
   if (!(await poserProchain(REGLE_PROCHAIN, uid, t + tirerEntre(25 * 60000, 55 * 60000)))) return { saute: 'stockage' };
-  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']);
+  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num', MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
   const fiches = m.vinted_annonce_numeros && typeof m.vinted_annonce_numeros === 'object' ? m.vinted_annonce_numeros : {};
+  const vendueAilleurs = idsVenduesAilleurs(m[MASQ_LISTE_CLE], uid, t);
   const dr = await dressingLu(uid);
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));
@@ -39607,6 +39617,7 @@ async function regleBaisseTickUn() {
   for (const it of dr.items) {
     if (!it || !ouverteSurVinted(it) || !/^\d{4,15}$/.test(String(it.id))) continue;
     const id = String(it.id), cle = 'vinted:' + id;
+    if (vendueAilleurs.has(id)) { raisons.vendueAilleurs = (raisons.vendueAilleurs || 0) + 1; continue; }
     const fiche = fiches[id];
     if (!fiche || typeof fiche !== 'object') { raisons.sansFiche = (raisons.sansFiche || 0) + 1; continue; }
     if (fiche.accountId != null && String(fiche.accountId) !== uid) continue;
@@ -57463,9 +57474,10 @@ async function cycleVieTickUn() {
   if (dr === null) return { lu: false };
   const cap = Date.parse(String(dr.capturedAt || ''));
   if (!Array.isArray(dr.items) || !Number.isFinite(cap) || t - cap > DRESSING_AGE_MAX_MS) return { saute: 'dressing' };
-  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num']);
+  const m = await lireMain(['vinted_annonce_numeros', 'vinted_buyprice_by_num', MASQ_LISTE_CLE]);
   if (m === null) return { lu: false };
   const fiches = m.vinted_annonce_numeros || {};
+  const vendueAilleurs = idsVenduesAilleurs(m[MASQ_LISTE_CLE], uid, t);   // (14 déc.) vendue ailleurs ⇒ ni baissée ni republiée par le cycle
   let st; try { st = await chrome.storage.local.get([CYCLE_ETAT, CYCLE_JOUR]); } catch (_) { return { saute: 'stockage' }; }
   const etats = st[CYCLE_ETAT] || {}, jr0 = st[CYCLE_JOUR] || {};
   // (14 déc., ext-fix-baisse) Une étape « baisse » n'est FAITE que si sa commande a pu changer le prix (faite, incertaine) ;
@@ -57496,6 +57508,7 @@ async function cycleVieTickUn() {
   const precieuxCycle = !!(await precieuxBloque(uid, 'repub-serie'));   // 5.438 : les baisses du cycle restent ; les republications, non
   for (const it of dr.items) {
     if (!it || !ouverteSurVinted(it) || !/^\d{4,15}$/.test(String(it.id))) continue;
+    if (vendueAilleurs.has(String(it.id))) continue;
     const fiche = fiches[String(it.id)];
     if (fiche && fiche.accountId != null && String(fiche.accountId) !== uid) continue;
     const devise = it.price && typeof it.price === 'object' ? String(it.price.currency_code || 'EUR') : 'EUR';

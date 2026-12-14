@@ -22,7 +22,8 @@
 //      le prix mini de l'annonce (`vrm_articles_sites`) compte, dans la règle et la garde du prix ;
 //   F  cycle de vie : l'étape « baisse » était marquée faite dès le dépôt ⇒ une baisse jamais partie était perdue.
 //      ⇒ elle attend l'issue de SA commande : faite / incertaine ⇒ faite ; périmée, annulée, refusée ⇒ elle revient ;
-//   (les autres constats s'ajoutent plus bas, une lettre chacun)
+//   G  une annonce Vinted dont la paire est vendue (prouvée) ailleurs continuait d'être baissée tant qu'elle n'était
+//      pas masquée. ⇒ la liste « vendue ailleurs » fraîche de l'app l'écarte de la règle et du cycle de vie.
 //  Aucune donnée réelle : tout est inventé (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
@@ -322,10 +323,29 @@ async function controles({ bg }) {
     const e = (f.store.vrmCycleEtat || {})[UID + ':n134'] || {};
     dit(cmdsCy(f).length === 1 && (e.faits || []).includes(0) && !e.attend, 'F3 … la commande est FAITE ⇒ l’étape est faite, aucune autre baisse déposée', e);
   });
+  // ══ G : VENDUE AILLEURS (PROUVÉE) ⇒ PLUS JAMAIS BAISSÉE PAR LA RÈGLE NI PAR LE CYCLE ══
+  const listeMasq = (items, at = Date.now() - M) => ({ v: 1, at, complet: true, items });
+  const monterG = (liste) => monter({ src, main: { vinted_baisse_regle: regle(), vinted_annonce_numeros: { [A1]: fiche('134', { min: '50' }) }, vinted_masquer_ailleurs: liste }, items: [item(A1, 59)], modeles: [A1] });
+  await essaie('G1', async () => {
+    const f = monterG(listeMasq([{ id: A1, uid: UID, num: '134', site: 'Leboncoin' }])); const r = await tickR(f);
+    const g = monterG(listeMasq([{ id: A1, uid: UID }], Date.now() - 50 * H)); await tickR(g);
+    const h = monterG(listeMasq([{ id: A1, uid: UID2 }])); await tickR(h);
+    dit(deposees(f).length === 0 && r.raisons && r.raisons.vendueAilleurs === 1 && deposees(g).length === 1 && deposees(h).length === 1,
+      'G1 vendue (prouvée) sur Leboncoin, liste fraîche ⇒ aucune baisse, et c’est dit ; liste périmée (50 h) ou d’un autre compte ⇒ rien ne change', r);
+  });
+  await essaie('G2', async () => {
+    const f = monter({ src, main: { vinted_bleam: bleamCy, vinted_annonce_numeros: { [A1]: fiche('134', { min: '50' }) }, vinted_buyprice_by_num: {}, vinted_masquer_ailleurs: listeMasq([{ id: A1, uid: UID }]) }, items: [item(A1, 100)], modeles: [A1] });
+    await tickC(f);
+    dit(cmdsCy(f).length === 0, 'G2 cycle de vie : la même liste ⇒ aucune baisse déposée');
+  });
   return res;
 }
 
 const MUT = {
+  'vendue ailleurs ignorée (règle)': ["    if (vendueAilleurs.has(id)) { raisons.vendueAilleurs = (raisons.vendueAilleurs || 0) + 1; continue; }\n", ''],
+  'vendue ailleurs ignorée (cycle)': ["    if (vendueAilleurs.has(String(it.id))) continue;\n", ''],
+  'liste périmée prise': ["  if (masquerListeDit(liste, t) !== null) return out;", "  if (!liste || !Array.isArray(liste.items)) return out;"],
+  'autre compte pris': ["if (e && typeof e === 'object' && String(e.uid) === String(uid) && /", "if (e && typeof e === 'object' && /"],
   'étape faite au dépôt': ["    if (attendId) e.attend = { id: attendId, i: x.r.i };\n    else {", "    {"],
   'issue jamais relue': ["    const enAttente = Object.entries(etats).filter(([, e]) => e && e.attend && PRIX_ATT_RE_ID.test(String(e.attend.id || '')));", "    const enAttente = [];"],
   'fait jamais compté': ["if (et === 'fait' || et === 'incertain') { if (!e2.faits.includes(e.attend.i)) e2.faits.push(e.attend.i); }", "void 0;"],
@@ -377,7 +397,7 @@ const MUT = {
       const f = ecrire(av);
       const r = await controles({ bg: f }); try { fs.unlinkSync(f); } catch (_) {}
       const rouges = r.filter((x) => !x.ok).map((x) => x.m.split(' ')[0]);
-      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7', 'B1', 'B2', 'B3', 'D1', 'D2', 'D4', 'D5', 'E1', 'E3', 'E4', 'F1', 'F2'];
+      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7', 'B1', 'B2', 'B3', 'D1', 'D2', 'D4', 'D5', 'E1', 'E3', 'E4', 'F1', 'F2', 'G1', 'G2'];
       const manque = attendus.filter((k) => !rouges.includes(k));
       console.log(`${manque.length ? '❌' : '✅'} §6.1 sur le code de ${refAvant} : ${rouges.length} rouge(s) — ${rouges.join(' ')}${manque.length ? ' ; attendus aussi : ' + manque.join(' ') : ''}`);
       if (manque.length) ko++;

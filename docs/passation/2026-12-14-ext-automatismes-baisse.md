@@ -70,3 +70,22 @@ La version de l'extension n'est PAS montée (l'intégration le fera une seule fo
   annulée, remplacée, refusée, absente) ⇒ l'étape revient. Lecture ratée ⇒ rien ne change. La recherche des commandes
   ouvertes est filtrée par `meta->>cle=eq.vinted:{id}` et `in.(attente,pris)` (toutes les pages), avec `cmdPrixBloque`.
 - **Preuve** : F1–F3 ; rouges sur origin/main : F1 F2 ; 3 mutations.
+
+## G. Une annonce Vinted vendue ailleurs restait baissée tant qu'elle n'était pas masquée (basse)
+- **Avant** : `regleBaisseTickUn` et `cycleVieTickUn` ne lisaient pas `vinted_masquer_ailleurs` ; le masquage dépend
+  d'un geste appris.
+- **Après** : `idsVenduesAilleurs(liste, uid, t)` — liste fraîche (`masquerListeDit === null`), ids de CE compte ⇒ sautés
+  (`raisons.vendueAilleurs` pour la règle ; ni baisse ni republication par le cycle). Liste absente / périmée ⇒ rien ne change.
+  Leboncoin / Vestiaire : NON fait (la liste « vendue ailleurs » de l'app ne porte que des annonces Vinted).
+- **Preuve** : G1–G2 ; rouges sur origin/main ; 4 mutations.
+
+## Audits lancés (verts après chaque lot)
+audit-baisse-coupures (`--prouve` : 26 contrôles, 27/27 mutations, 20 rouges sur origin/main), audit-ebay-automatismes
+(67, + mutations encours*), audit-prix-attente, audit-regles-auto (2 mutations « introuvables » déjà sur origin/main, sans
+rapport), audit-bleam-suite, audit-lbc-vc-interesses*, audit-panneau-carte*, audit-registres-ext* (*adaptés : onglet du site
+ouvert), audit-garde-prix, audit-coherence, audit-traduction, audit-crons-supabase, audit-ebay-relance-presence,
+audit-ebay-route, audit-offres-auto, audit-passages-tournants, audit-serveur-7dec, audit-vinted-vers-ebay,
+audit-fonctions-api, audit-chiffres, audit-gardes-ext-5529, audit-notifs-extension-5565, audit-numerotation-lecteurs,
+audit-retrait-preuves, audit-retrait, audit-sneakers, audit-vestiaire-egalite, audit-identite, audit-ext-5438,
+audit-extension-porte-app. Le nouvel audit est pris par `scripts/lancer-audits.cjs` (tous les `scripts/audit-*.cjs`).
+Version de l'extension NON montée (intégration).
