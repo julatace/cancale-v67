@@ -114,7 +114,7 @@ if (process.argv.includes('--mutation')) {
     ['ecrans/Republier.jsx', 'export const QUALITE_JPEG = 0.95;', 'export const QUALITE_JPEG = 0.8;'],
     ['ecrans/Republier.jsx', 'onChange={(ev) => poserVif(c.cle, Number(ev.target.value))}', 'onChange={(ev) => { const n = Number(ev.target.value); poserRegs((x) => ({ photo: { ...x.photo, [c.cle]: n } })); }}'],
     ['republierReglages.js', "{ cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.1 }", "{ cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.5 }"],
-    ['ecrans/Comptabilite.jsx', 'setPhotosComptesOuvert(false); setChoixRepub([a]); }}', 'setPhotosComptesOuvert(false); setRepubMainOuvert(a); }}'],
+    ['ecrans/Comptabilite.jsx', 'setPhotosComptesOuvert(false); setChoixRepub([a]); }}', 'setPhotosComptesOuvert(false); setRepubMainOuvert(a); }}'],    ['ecrans/Republier.jsx', 'data-rg-avant-apres="" data-sans-visionneuse=""', 'data-rg-avant-apres=""'],
   ];
   let rouges = 0;
   for (const [f, de, vers] of MUT) {
