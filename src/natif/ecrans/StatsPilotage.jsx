@@ -156,7 +156,7 @@ export default function StatsPilotage({ apercu = undefined, chiffreMois = undefi
               detail={!Br ? raison('ventes') : Br.valeur == null ? (Br.note || '') : Br.couverture ? tr('v2.stats.surVentes', { c: Br.couverture }) : ''} onModifier={onNav ? () => onNav('compta') : null}
               attrs={{ 'data-ps-brut': Br ? cents(Br.valeur) : '', 'data-ps-brut-couv': Br ? Br.couverture || '' : '', 'data-benef-notion': 'brut' }}/> : null}
             {montrer(Mg && Mg.pct != null, 'releve') ? <Fait libelle={tr('v2.st.marge.pct')} valeur={Mg && Mg.pct != null ? nombre(Mg.pct) + ' %' : null}
-              detail={R === undefined ? tr('v2.jour.lecture') : !R ? tr('v2.st.raison.releve') : Mg && Mg.pct != null ? detailMarge(Mg, C) : tr('v2.st.raison.achats')} attrs={{ 'data-ps-marge': Mg && Mg.pct != null ? String(Mg.pct) : '' }}/> : null}
+              detail={R === undefined ? tr('v2.jour.lecture') : !R ? tr('v2.st.raison.releve') : Mg && Mg.pct != null ? detailMarge(Mg, C) : tr('v2.st.raison.achats')} attrs={{ 'data-ps-marge': Mg && Mg.pct != null ? String(Mg.pct) : '', 'data-ps-marge-n': Mg && Mg.pct != null ? String(Mg.n) : undefined }}/> : null}
             {montrer(Vt && Vt.mediane != null, 'releve') ? <Fait libelle={tr('v2.st.vitesse.delai')} valeur={Vt && Vt.mediane != null ? tr('v2.st.jours', { n: Math.round(Vt.mediane), j: nombre(Math.round(Vt.mediane)) }) : null}
               detail={R === undefined ? tr('v2.jour.lecture') : !R ? tr('v2.st.raison.releve') : Vt && Vt.mediane != null ? tr('v2.st.mediane', { k: nombre(Vt.nDelai), n: nombre(Vt.n) }) : tr('v2.st.raison.dates')} attrs={{ 'data-ps-delai': Vt && Vt.mediane != null ? String(Vt.mediane) : '' }}/> : null}
           </Faits>

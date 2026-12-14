@@ -60,7 +60,8 @@ const LOT = ['nouveau-vendeur', 'navigation-tache', 'ventes-e2', 'colis-retirer-
   'achats-vue',   // (6 déc.) Achats : « Photos · Liste » en haut — on passe d'un affichage à l'autre et on revient, au téléphone comme à l'ordinateur
   'telephone-moins-texte',   // (7 déc.) au téléphone : aucun bloc > 8 mots, aucun libellé sur 3 lignes, aucune phrase d'interface répétée, plafond de mots par écran
   'vestiaire-fiche-compte',   // (12 déc., lot vestiaire) un vendeur Vestiaire : pseudo du compte, fiche en ligne (on_sale) et « à corriger », case Messages
-  'barre-onglets'];   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
+  'barre-onglets',   // (17 nov.) les cinq styles de la barre d'onglets : onglet allumé, cibles, coupes, place gardée, contraste, réglage   // (17 nov.) nouveau design : chargement immobile (CLS ≤ 0,02) et l'AIR (marges, rangées, sections)
+  'chiffres-une-source'];   // (13 déc., chiffres incohérents n° 15–22) un nom = un montant, une tuile ouvre l'écran de son chiffre, Stock = aExpedier, aucun nombre redit
 const noms = process.argv.slice(2).length ? process.argv.slice(2) : LOT;
 const BASE = Number(process.env.BANCS_PORT_BASE) || 10000;
 const TIMEOUT_MS = (Number(process.env.BANCS_TIMEOUT_S) || 1200) * 1000;
@@ -97,6 +98,7 @@ const DUREES_CI = {
   'compta-finitions': 240,
   'vestiaire-messages-comptes': 90,   // (11 déc., vc-messages-banc) mesuré ici, seul
   'vestiaire-fiche-compte': 200,   // (12 déc., lot vestiaire) mesuré ici, seul : ~3 min (2 thèmes × 5 ouvertures)
+  'chiffres-une-source': 240,   // (13 déc.) estimé ici, seul : 4 vues × 3 visites
   'sans-feuille-seule': 420, 'cloture-portes': 150, 'messages-etat-frais': 200, 'facture-numero': 60, 'attente-levee': 90, 'espace-demo': 150,   // (4 déc., audit-site-3) mesurés ici, seuls   // (28 nov.) mesuré ici, seul : ~4 min (4 modes × Ventes, Aujourd'hui, Argent, rapport, rechargement)
 };
 // (12 déc., ci-sante) Médianes mesurées en CI le 12 déc. (5 runs Chromium, 3 bancs à la fois ; un banc en morceaux : la SOMME de

@@ -64,7 +64,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
           modèle `statsFenetre` (les mêmes que « Finances »). Pas su ⇒ « — » et sa raison ; la marge dit sa couverture (« k sur n »). */}
       {(() => {
         const C = M ? M.chiffres : null, Mg = M && M.releve ? M.releve.marge : null;
-        const tuile = (k, lib, v, detail, attr) => <Fait libelle={lib} valeur={v} detail={detail} attrs={{ 'data-sa-tuile': k, 'data-sa-tuile-v': attr, 'data-sa-fenetre': f }}/>;
+        const tuile = (k, lib, v, detail, attr, plus = null) => <Fait libelle={lib} valeur={v} detail={detail} attrs={{ 'data-sa-tuile': k, 'data-sa-tuile-v': attr, 'data-sa-fenetre': f, ...(plus || {}) }}/>;
         return (
           <Colonne pleine>
             <Carte attrs={{ 'data-sa-bloc': 'bref', 'aria-busy': lecture ? 'true' : undefined }}>
@@ -74,7 +74,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
                 {tuile('panier', tr('v2.stats.panier'), C && C.panier.valeur != null ? montant(C.panier.valeur) : null,
                   !C ? '' : C.panier.valeur != null ? '' : C.panier.note === 'aucune' ? tr('v2.stats.aucune') : C.panier.note === 'partiel' ? tr('v2.stats.pasTout') : (C.panier.note || ''), C ? cents(C.panier.valeur) : '')}
                 {tuile('marge', tr('v2.st.marge.pct'), Mg && Mg.pct != null ? nombre(Mg.pct) + ' %' : null,
-                  Mg && Mg.pct != null ? detailMarge(Mg, C) : tr('v2.st.raison.achats'), Mg && Mg.pct != null ? String(Mg.pct) : '')}
+                  Mg && Mg.pct != null ? detailMarge(Mg, C) : tr('v2.st.raison.achats'), Mg && Mg.pct != null ? String(Mg.pct) : '', { 'data-sa-marge-n': Mg && Mg.pct != null ? String(Mg.n) : undefined })}
               </Faits>
             </Carte>
           </Colonne>

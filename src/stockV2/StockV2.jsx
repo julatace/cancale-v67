@@ -850,6 +850,8 @@ export default function StockV2({ s }) {
   const chercheVide = !s.q.trim();
   const litStock = s.nombres.enLigne == null && !!s.nombres.attente;   // (8 déc., cases-fixes) les annonces se lisent encore
   const nStatuts = compterStatuts(s.lignes);
+  // (13 déc., chiffres incohérents n° 22 — §7) Un nombre déjà écrit par un statut MONTRÉ ne se redit pas dans le titre « À ranger ».
+  const redit = (n) => n > 0 && s.lignes.length > 0 && statutsUtiles(nStatuts, statut).length >= 2 && statutsUtiles(nStatuts, statut).some((k) => nStatuts[k] === n);
   const vueVue = vue === 'etagere' && !s.meubles.length ? 'meubles' : vue;
   // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
   const motStatut = (l) => (l.statut === 'aposter' || l.statut === 'vendue' ? tr('et.statut.' + l.statut) : '');
@@ -995,7 +997,7 @@ export default function StockV2({ s }) {
         {s.nombres.enLigne == null && s.nombres.attente ? <div data-stock-actuelles={s.nombres.etat} aria-busy="true" aria-label={tr('stock.jeLisAnnonces')}><Attente forme="rangees" n={A_RANGER_MONTRES} vignette={56} titre/></div> : null}
         {s.nombres.enLigne == null && !s.nombres.attente ? <p className="sm-sans" data-stock-actuelles={s.nombres.etat}>{tr('sr.pasLu')}</p> : null}
         {nonRangees.length ? (
-          <Groupe titre={tr('sm.aRanger', { n: nombre(nonRangees.length) })} action={imprimer} attrs={{ 'data-sr-groupe': 'aranger', 'data-sm-a-ranger': nonRangees.length }}>
+          <Groupe titre={redit(nonRangees.length) ? tr('v4st.aRanger') : tr('sm.aRanger', { n: nombre(nonRangees.length) })} action={imprimer} attrs={{ 'data-sr-groupe': 'aranger', 'data-sm-a-ranger': nonRangees.length }}>
             {aRangerVus.map(ligneARanger)}
             {aRangerVus.map(dansFiche)}
           </Groupe>) : null}
@@ -1069,7 +1071,7 @@ export default function StockV2({ s }) {
         {/* LE geste de l'écran, compact sur la ligne du titre (comme Annonces) : visible au premier écran, même à 375 px
             en « Très grand », sans repousser la liste ; il reste posé pendant la séance (rien ne bouge sous la feuille). */}
         {nPlein ? <Bouton variante="teinte" icone={<Icon name="box" size={18}/>} attrs={{ 'data-sr-lancer': nPlein, 'aria-label': tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) }}
-          onClick={() => lancer(aRangerCles)}>{tr('sr.lancerCourt', { n: nPlein })}</Bouton> : null}
+          onClick={() => lancer(aRangerCles)}>{chercheVide && !litStock && nonRangees.length === nPlein ? tr('sm.ranger') : tr('sr.lancerCourt', { n: nPlein })}</Bouton> : null}
         <BoutonIcone libelle={tr('stp.aide.ouvrir')} icone={<Icon name="help" size={22}/>} onClick={() => setAide(true)} attrs={{ 'data-stp-aide-ouvrir': '' }}/>
         <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
         </span>
