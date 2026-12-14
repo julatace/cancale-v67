@@ -17512,6 +17512,13 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           logActivity(`↗️ Offre de ${o.prix.toFixed(2)} € : contre-offre à ${palier.prix} € (${palier.tours ? 'tour ' + (palier.i + 1) + '/' + palier.tours : 'palier ' + (palier.i + 1)}, plancher ${palier.plancher} €)${Array.isArray(palier.raisons) ? ' — ' + phraseRaisonsPalier(palier.raisons) : ''}`);
           continue;
         }
+        // (14 déc., audit des automatismes) Contre-offre INCERTAINE (la page n'a pas répondu clairement) : elle est peut-être
+        //    partie. Le palier reste noté (jamais rejoué à une nouvelle offre de l'acheteur) et l'offre reste close ; c'est dit.
+        if (rc && rc.incertain) {
+          noterDiag('offre_auto_contre_incertain');
+          logActivity(`⚠️ Contre-offre à ${palier.prix} € peut-être partie : regarde la conversation sur Vinted (rien ne sera renvoyé)`);
+          continue;
+        }
         // Rien n'est parti : le palier est rendu (il pourra être joué), l'offre reste prévue.
         const jt2 = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
         if (jt2[String(o.tx)]) { jt2[String(o.tx)].i = (jt2[String(o.tx)].i || []).filter((x) => x !== palier.i); await chrome.storage.local.set({ vrmContreOffres: jt2 }); }

@@ -36,6 +36,10 @@ const MUTATIONS = {
   porteAuGeste: ["      if (porteAttente) { noterDiag('offre_auto_porte_' + porteAttente.quoi); break; }", ""],
   minuteur: ["if (u0) { await agentTick(u0); await programmerOffresSiTemps(u0); } return; }", "if (u0) await agentTick(u0); return; }"],
   minuteurEspace: ["  if (prochain > t && prochain - t < 10 * 60000) return 0;", ""],
+  // E : la contre-offre incertaine rend de nouveau son palier.
+  incertain: ["        if (rc && rc.incertain) {\n          noterDiag('offre_auto_contre_incertain');", "        if (false) {\n          noterDiag('offre_auto_contre_incertain');"],
+  // F : le journal reprend « ton mini » pour une acceptation « rester flexible ».
+  journalFlexible: ["(${palier && palier.accepter ? `plancher", "(${false ? `plancher"],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -239,6 +243,40 @@ const ecritures = (f) => f.j.vinted.filter((x) => methode(x) !== 'GET');
       dit(passages === 1 && prog >= t + 2 * 60000 - 2000 && prog <= t + 4 * 60000 + 1000, 'D · le minuteur ne relance pas le moteur avant 2 à 4 min (au hasard)', JSON.stringify({ passages, dans: prog - t }));
     }
   } catch (e) { dit(false, 'D — exception', e && e.stack); }
+
+  // ── E — une contre-offre « incertaine » : le palier reste noté, l'offre reste close, c'est dit ──
+  try {
+    const f = monde();
+    const vraiIV = f.ctx.interfaceVinted;
+    f.ctx.interfaceVinted = async (acc, quoi, x) => (quoi === 'offre' ? { ok: false, status: 0, incertain: true } : vraiIV(acc, quoi, x));
+    await deux(f);
+    const jt = (f.store.vrmContreOffres || {})['777'];
+    dit(jt && (jt.i || []).includes(0), 'E · contre-offre incertaine : le palier 1 reste noté (jamais rejoué)', JSON.stringify(jt));
+    dit(!!(f.store.vrmOffresFaites || {})['901'] && !(f.store.vrmOffresPrevues || {})['901'], 'E · l’offre reste close (pas reprogrammée)', JSON.stringify({ fa: f.store.vrmOffresFaites, pv: f.store.vrmOffresPrevues }));
+    dit(f.journalTxt.some((x) => /peut-être partie/.test(x)), 'E · c’est dit au journal (« peut-être partie : regarde la conversation »)', JSON.stringify(f.journalTxt));
+    // Une nouvelle offre de l'acheteur reçoit le palier SUIVANT (88 €), jamais le même (93 €).
+    f.ctx.interfaceVinted = vraiIV;
+    f.poser([{ conv: '9001', prix: 75, tx: '777', oid: '902', item: '4242', pseudo: 'acheteuse', article: 'Paire' }]);
+    await deux(f);
+    const px = contreOffres(f).map((x) => { try { const b = typeof x.corps === 'string' ? JSON.parse(x.corps) : (x.corps || {}); return Number(b.offer && b.offer.price); } catch (_) { return NaN; } });
+    dit(px.length === 1 && px[0] === 88, 'E · la nouvelle offre de l’acheteur reçoit le palier suivant (88 €), pas le même (93 €)', JSON.stringify(px));
+  } catch (e) { dit(false, 'E — exception', e && e.stack); }
+
+  // ── F — le journal d'une acceptation « rester flexible » sans prix mini : jamais « undefined » ──
+  try {
+    const f = monde({ nums: { 4242: { numero: '12', accountId: '111' } }, plus: { remiseMax: 15, flexible: { actif: true, ecart: 2 } } });
+    f.poser([{ conv: '9001', prix: 92, tx: '777', oid: '909', item: '4242', pseudo: 'acheteuse', article: 'Paire' }]);
+    await deux(f);
+    const acc = f.j.vinted.filter((r) => /offer_requests\/909\/accept$/.test(chemin(r)));
+    const l = f.journalTxt.filter((x) => /acceptée automatiquement/.test(x));
+    dit(acc.length === 1, 'F · témoin : 92 € pour un palier à 93 € (sans prix mini, marge 15 %) ⇒ acceptée', JSON.stringify(f.j.vinted.slice(-3)));
+    dit(l.length === 1 && !/undefined/.test(l[0]) && /plancher 85 €/.test(l[0]) && /marge flexible 2 €/.test(l[0]), 'F · le journal dit le plancher (85 €) et la marge flexible (2 €), jamais « undefined »', JSON.stringify(l));
+    const g = monde({ plus: { flexible: { actif: true, ecart: 2 } } });   // mini 85 posé : l'offre de 92 € n'est pas « au-dessus de ton mini » par la règle ordinaire (éteinte)
+    g.poser([{ conv: '9001', prix: 92, tx: '777', oid: '909', item: '4242', pseudo: 'acheteuse', article: 'Paire' }]);
+    await deux(g);
+    const lg = g.journalTxt.filter((x) => /acceptée automatiquement/.test(x));
+    dit(lg.length === 1 && !/ton mini/.test(lg[0]) && /plancher 85 €/.test(lg[0]), 'F · avec un mini : la phrase dit le plancher de la marge, pas « ton mini »', JSON.stringify(lg));
+  } catch (e) { dit(false, 'F — exception', e && e.stack); }
 
   console.log(`\n${ko ? '❌' : '✅'} audit-moteur-offres-gardes : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
