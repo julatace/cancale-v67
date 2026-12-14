@@ -276,15 +276,18 @@ function ListeParPoint({ points, n, aides, Photo, Icon, Logo, nouveaux, loc, ouv
             <h3 className="n-rp-tri-point-tete">
               <span className="n-rp-tri-point-nom">{nom}</span>
               {ville ? <span className="n-rp-tri-ville">{ville}</span> : null}
-              <span className="n-rp-tri-n" aria-label={tr('retraits.v.nColis', { n: g.colis.length })}>{g.colis.length}</span>
+              {/* (14 déc.) « 1 » à côté d'un point qui n'a qu'un colis répète la rangée : dit seulement à partir de 2. */}
+              {g.colis.length > 1 ? <span className="n-rp-tri-n" aria-label={tr('retraits.v.nColis', { n: g.colis.length })}>{g.colis.length}</span> : null}
             </h3>
             {g.transporteurs.map((t) => { const nomT = t.transp ? (nomTransporteur(t.transp) || t.transp) : tr('retraits.tri.transpInconnu');
               return (
                 <div key={t.transp || 'aucun'} className="n-rp-tri-transp" data-rp-tri-transp={t.transp || 'aucun'}>
-                  <h4 className="n-rp-tri-transp-tete">
-                    <span className="n-rp-tri-logo" aria-hidden="true">{t.transp && Logo ? <Logo cle={t.transp} taille={20}/> : (Icon ? <Icon name="box" size={14}/> : null)}</span>
+                  {/* (14 déc., Julien : « laisse bien les logos… mais ces choses inutiles, tu les enlèves… clair, net, précis ») Le logo et
+                      le nom du transporteur restent quand il est CONNU ; « Transporteur pas dit » (une boîte, aucune information) ne s'écrit plus. */}
+                  {t.transp ? <h4 className="n-rp-tri-transp-tete">
+                    <span className="n-rp-tri-logo" aria-hidden="true">{Logo ? <Logo cle={t.transp} taille={20}/> : (Icon ? <Icon name="box" size={14}/> : null)}</span>
                     <span>{nomT}</span>
-                  </h4>
+                  </h4> : null}
                   <ul className="n-rp-longue">
                     {t.colis.map((x) => <LigneLongue key={x.cle || x.id} x={x} p={p} aides={aides} Photo={Photo} Icon={Icon} Logo={Logo} transp={t.transp} nouveaux={nouveaux} loc={loc} nomT={t.transp ? nomT : ''} enGroupe guichet={ouvrirGuichet ? (c) => ouvrirGuichet(p, c) : null}/>)}
                   </ul>
