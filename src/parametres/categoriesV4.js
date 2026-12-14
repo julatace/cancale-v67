@@ -38,7 +38,7 @@ export const PAGES_V4 = {
   notifications: [{ items: ['push', 'alertes', 'rappels', 'agenda'] }],
   apparence: [
     { items: ['langue', 'taille-texte', 'zoom'] },
-    { titre: 'v4.pm.g.ecrans', items: ['affichage-mode', 'ma-journee', 'atelier'] },
+    { titre: 'v4.pm.g.ecrans', items: ['onglets-par-site', 'affichage-mode', 'ma-journee', 'atelier'] },
     { items: ['@quand-filmes', '@raccourcis'] },
   ],
   'securite-donnees': [
