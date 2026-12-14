@@ -155,7 +155,9 @@ function monde() {
     // I. La baisse par règle sur Leboncoin.
     const li = (regleOn, lien) => faireFond({ src: BG, connecte: '111', lignes: {
       main: { vinted_baisse_regle: { v: 1, comptes: regleOn ? { 'lbc:moi': { actif: true, pct: 10, jours: 7 } } : {} }, vrm_lbc_liens: lien ? { 2222222: '12' } : {}, vinted_annonce_numeros: { 4242: { numero: '12', accountId: '111', min: 60 } }, vinted_buyprice_by_num: {} },
-      lbc_listings: { items: { x: { id: '2222222', subject: 'Paire', price: [100], status: 'active', account: 'lbc-account:moi', publieeLe: iso(T0 - 20 * 864e5) } } } }, store: { vrmLbcCompte: { v: 2, id: 'lbc-account:moi', name: 'Sophie' } } });
+      lbc_listings: { items: { x: { id: '2222222', subject: 'Paire', price: [100], status: 'active', account: 'lbc-account:moi', publieeLe: iso(T0 - 20 * 864e5) } } } }, store: { vrmLbcCompte: { v: 2, id: 'lbc-account:moi', name: 'Sophie' } },
+      // (14 déc., ext-fix-baisse) la règle ne dépose plus sans onglet leboncoin.fr ouvert (la commande y périmait) : le banc en ouvre un.
+      onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }, { id: 8, url: 'https://www.leboncoin.fr/', status: 'complete' }] });
     const liS = (on, lien) => { const f = li(on, lien); f.ctx.relaisSessionOwner = async () => 'owner-banc'; return f; };
     const cmdsDe = (f) => Object.keys(f.lignes).filter((k) => /^cmd_prix_/.test(k)).map((k) => f.lignes[k]);
     const i0 = liS(false, true); const ri0 = await i0.ctx.regleBaisseLbcTick('audit');

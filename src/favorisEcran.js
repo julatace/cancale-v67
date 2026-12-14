@@ -17,6 +17,7 @@
 //     le texte de la notification ni par ressemblance (§5).
 import {ageFavori} from './favorisVinted.js';
 import { motsNavigateur } from './navigateurExtension.js';
+import { tr } from './i18n/index.js';
 // (5 nov.) Le navigateur d'ICI, nommé seulement s'il est su (jamais « Chrome » sur Orion).
 const NAV = motsNavigateur();
 
@@ -56,6 +57,8 @@ const MODE={
   dressing_partiel:{texte:'Rien ne part : VRM n’a vu qu’une partie de ton dressing.',geste:'Ouvre ton dressing sur vinted.fr et fais-le défiler jusqu’au bout.'},
   boite_ancienne:{texte:'Rien ne part : tes conversations Vinted n’ont pas été relues depuis 24 h.',geste:'Ouvre ta messagerie sur vinted.fr avec ce compte.'},
   capture:{texte:'Rien ne part : VRM n’a pas encore vu les favoris de ce compte.',geste:'Ouvre la cloche de Vinted avec ce compte.'},
+  // (14 déc.) La cloche pas relue depuis plus de 2 h : « rien lu » n'est pas « rien » (état et demande `capture_ancienne` du serveur).
+  get capture_ancienne(){return {texte:tr('favoris.auto.captureAncienne.texte'),geste:tr('favoris.auto.captureAncienne.geste')};},
   destinataire_non_prouve:{texte:'Rien ne part : VRM ne sait pas encore à qui écrire.',geste:'Touche « Ouvrir » sur un favori plus bas : VRM apprend à qui écrire.'},
   reglages:{texte:'Rien ne part : aucun message enregistré.',geste:'Écris ton message ci-dessous, puis Enregistrer.'},
   message_risque:{texte:'Rien ne part : ton message contient un mot que Vinted bannit.',geste:'Retire le numéro, le lien ou le moyen de paiement, puis Enregistrer.'},
