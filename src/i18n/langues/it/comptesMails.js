@@ -38,7 +38,7 @@ export default {
   "cpm.toast.range": "Messo da parte",
   "cpm.toast.pasmoi": "Non verrà più proposto",
   "cpm.toast.relie": "Indirizzo collegato a {compte}",
-  "cpm.jour.titre": "Un account Vinted visto nelle tue email",
+  "cpm.jour.titre": "Nuovo account nelle tue email",
   "cpm.jour.sous": "{nom} · non ancora collegato",
   "cpm.jour.voir": "Vedi",
   "cpm.jour.fermer": "Non proporlo più qui"

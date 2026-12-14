@@ -43,15 +43,15 @@
 
   /* La suggestion d'Aujourd'hui : une carte sobre, une ligne, « Voir » et la croix ; elle apparaît (fondu + 8 px), 260 ms */
   .n-cpm-sugg { position: relative; display: flex; align-items: stretch; background: var(--n-carte); border: 1px solid var(--n-bord); border-radius: var(--n-r-carte, 14px);
-    box-shadow: var(--n-ombre-carte, none); margin: 0 0 12px; animation: nCpmEntre 260ms 120ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+    box-shadow: var(--n-ombre-carte, none); margin: 16px 0 12px; animation: nCpmEntre 260ms 120ms cubic-bezier(0.23, 1, 0.32, 1) both; }
   @keyframes nCpmEntre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   .n-cpm-sugg-corps { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 4px 10px 14px; border: 0; background: none;
     color: inherit; text-align: left; font: inherit; cursor: pointer; border-radius: inherit; -webkit-tap-highlight-color: transparent; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
   .n-cpm-sugg-corps:active { transform: scale(.985); }
   .n-cpm-sugg-corps:focus-visible, .n-cpm-sugg-fermer:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
   .n-cpm-sugg-textes { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .n-cpm-sugg-titre { color: var(--n-encre); font: var(--n-t-corps-fort, 600 15px/22px system-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .n-cpm-sugg-sous { color: var(--n-encre-2); font: var(--n-t-second, 400 13px/18px system-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .n-cpm-sugg-titre { color: var(--n-encre); font: var(--n-t-corps-fort, 600 15px/22px system-ui); overflow-wrap: anywhere; }
+  .n-cpm-sugg-sous { color: var(--n-encre-2); font: var(--n-t-second, 400 13px/18px system-ui); overflow-wrap: anywhere; }
   .n-cpm-sugg-voir { flex: none; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--n-bord); color: var(--n-encre); font: var(--n-t-second-fort, 600 13px/18px system-ui); }
   .n-cpm-sugg-fermer { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; border: 0; background: none; color: var(--n-encre-2); cursor: pointer;
     border-radius: 0 var(--n-r-carte, 14px) var(--n-r-carte, 14px) 0; -webkit-tap-highlight-color: transparent; }

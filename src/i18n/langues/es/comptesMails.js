@@ -38,7 +38,7 @@ export default {
   "cpm.toast.range": "Guardada para más tarde",
   "cpm.toast.pasmoi": "No se volverá a proponer",
   "cpm.toast.relie": "Dirección unida a {compte}",
-  "cpm.jour.titre": "Una cuenta de Vinted vista en tus correos",
+  "cpm.jour.titre": "Cuenta nueva en tus correos",
   "cpm.jour.sous": "{nom} · aún sin conectar",
   "cpm.jour.voir": "Ver",
   "cpm.jour.fermer": "No proponerla más aquí"

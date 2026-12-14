@@ -38,7 +38,7 @@ export default {
   "cpm.toast.range": "Saved for later",
   "cpm.toast.pasmoi": "It won’t be suggested again",
   "cpm.toast.relie": "Address linked to {compte}",
-  "cpm.jour.titre": "A Vinted account seen in your emails",
+  "cpm.jour.titre": "New account in your emails",
   "cpm.jour.sous": "{nom} · not connected yet",
   "cpm.jour.voir": "View",
   "cpm.jour.fermer": "Don’t suggest it here again"

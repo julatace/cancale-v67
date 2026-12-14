@@ -121,20 +121,20 @@ const ecrituresDe = (id) => M.st.ecritures.filter((e) => e.id === id).length;
       dit(!!bA && bA.length === 1 && bA[0].statut === 'connecte' && e.v4.length === 1, `${passe} : boutique_a reste UNE rangée « Connecté » ; rien n’y est relié par le pseudo`, JSON.stringify(e && e.v4));
 
       // ── 2. La feuille : achat ⇒ Kops et VTools ; vente ⇒ pas d'outil d'achat ─────────────────────────────────────────────
-      await pg.locator(`[data-cpm-compte="${AD.achat}"]`).first().click();
+      await pg.locator(`[data-cpm-compte="${AD.achat}"]`).first().click({ timeout: 8000 }).catch(() => {});   // absent (code d’avant) : le banc rapporte, il ne meurt pas
       const fa = await attendreQue(pg, (p) => p.evaluate(() => { const f = document.querySelector('[data-cpm-feuille]'); return f && f.getAttribute('data-cpm-feuille') ? { a: f.getAttribute('data-cpm-feuille'), choix: [...document.querySelectorAll('[data-cpm-choix]')].map((x) => x.getAttribute('data-cpm-choix')) } : null; }).catch(() => null), (x) => !!x);
       await attendre(450);
       await photo(pg, `cpm-feuille-achat-${passe}`);
       dit(!!fa && fa.a === AD.achat && ['extension', 'kops', 'vtools', 'ajouter', 'deja', 'plustard', 'pasmoi'].every((k) => fa.choix.includes(k)), `${passe} : compte d’achat ⇒ extension, Kops, VTools, Ajouter, « déjà un de mes comptes », Plus tard, Pas à moi`, JSON.stringify(fa));
       // « Ajouter à Mes comptes » en un toucher : l'entrée est écrite (vrm_comptes_ajoutes), la rangée passe dans Mes comptes.
       const avantAj = ecrituresDe('vrm_comptes_ajoutes');
-      await pg.locator('[data-cpm-choix="ajouter"]').first().click();
+      await pg.locator('[data-cpm-choix="ajouter"]').first().click({ timeout: 8000 }).catch(() => {});   // absent (code d’avant) : le banc rapporte, il ne meurt pas
       const ap = await attendreQue(pg, lire, (x) => x.v4.some((v) => v.cle === 'vinted:p:lea_achats') && !x.rangs.some((v) => v.a === AD.achat), 15000);
       dit(!!ap && ecrituresDe('vrm_comptes_ajoutes') > avantAj && ap.v4.find((v) => v.cle === 'vinted:p:lea_achats').statut === 'attente' && !ap.rangs.some((v) => v.a === AD.achat),
         `${passe} : « Ajouter à Mes comptes » ⇒ un toucher, l’entrée écrite, la rangée « Pas encore connecté » dans Mes comptes, plus dans « Vus dans tes mails »`, JSON.stringify(ap && ap.v4));
       await attendre(400);
       if (premiere) {
-        await pg.locator(`[data-cpm-compte="${AD.vente}"]`).first().click();
+        await pg.locator(`[data-cpm-compte="${AD.vente}"]`).first().click({ timeout: 8000 }).catch(() => {});   // absent (code d’avant) : le banc rapporte, il ne meurt pas
         const fv = await attendreQue(pg, (p) => p.evaluate(() => { const f = document.querySelector('[data-cpm-feuille]'); return f && f.getAttribute('data-cpm-feuille') ? { a: f.getAttribute('data-cpm-feuille'), choix: [...document.querySelectorAll('[data-cpm-choix]')].map((x) => x.getAttribute('data-cpm-choix')) } : null; }).catch(() => null), (x) => x && x.a.startsWith('vente'));
         dit(!!fv && fv.choix.includes('extension') && !fv.choix.includes('kops') && !fv.choix.includes('vtools'), `${passe} : compte de vente ⇒ « Connecter avec l’extension », ni Kops ni VTools`, JSON.stringify(fv));
         await pg.keyboard.press('Escape').catch(() => {}); await attendre(500);
@@ -163,8 +163,9 @@ const ecrituresDe = (id) => M.st.ecritures.filter((e) => e.id === id).length;
           hTop: h ? Math.round(h.getBoundingClientRect().top + scrollY) : null, anim: s ? getComputedStyle(s).animationName : '' };
       }).catch(() => null);
       const jA = await attendreQue(pg, lireJ, (x) => x.s, 40000);
-      await attendre(80);
-      await photo(pg, `cpm-aujourdhui-entree-${passe}`);
+      await pg.evaluate(() => { const s = document.querySelector('[data-cpm-suggestion]'); if (s) s.scrollIntoView({ block: 'center', behavior: 'instant' }); }).catch(() => {});
+      await photo(pg, `cpm-aujourdhui-entree-${passe}`);   // en cours d'apparition (fondu + glissement)
+      await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }).catch(() => {});   // remis en haut pour la mesure
       dit(!!jA && jA.s === AD.vente && jA.n === 1 && jA.dansBas, `${passe} : Aujourd’hui propose UNE suggestion (le compte le plus récent), posée EN BAS`, JSON.stringify(jA));
       dit(!!jA && jA.s !== AD.jumeau, `${passe} : jamais le compte au même nom qu’un compte déjà vu`);
       await attendre(1600);
@@ -173,9 +174,8 @@ const ecrituresDe = (id) => M.st.ecritures.filter((e) => e.id === id).length;
       dit(!!jA && jA.anim && jA.anim !== 'none', `${passe} : apparition animée (fondu + glissement)`, jA && jA.anim);
       await pg.locator('[data-cpm-suggestion]').first().scrollIntoViewIfNeeded().catch(() => {});
       await photo(pg, `cpm-aujourdhui-${passe}`);
-      await pg.locator('[data-cpm-sugg-fermer]').first().click();
-      await attendre(120);
-      await photo(pg, `cpm-aujourdhui-repli-${passe}`);
+      await pg.locator('[data-cpm-sugg-fermer]').first().click({ timeout: 8000 }).catch(() => {});   // absent (code d’avant) : le banc rapporte, il ne meurt pas
+      await photo(pg, `cpm-aujourdhui-repli-${passe}`);   // en cours de repli
       const jC = await attendreQue(pg, lireJ, (x) => !x.s, 4000);
       dit(!!jC && !jC.s, `${passe} : la croix la replie et la retire`);
       await pg.reload({ waitUntil: 'domcontentloaded' });

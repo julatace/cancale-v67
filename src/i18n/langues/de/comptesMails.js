@@ -38,7 +38,7 @@ export default {
   "cpm.toast.range": "Für später zurückgelegt",
   "cpm.toast.pasmoi": "Es wird nicht mehr vorgeschlagen",
   "cpm.toast.relie": "Adresse mit {compte} verknüpft",
-  "cpm.jour.titre": "Ein Vinted-Konto in deinen E-Mails",
+  "cpm.jour.titre": "Neues Konto in deinen E-Mails",
   "cpm.jour.sous": "{nom} · noch nicht verbunden",
   "cpm.jour.voir": "Ansehen",
   "cpm.jour.fermer": "Hier nicht mehr vorschlagen"
