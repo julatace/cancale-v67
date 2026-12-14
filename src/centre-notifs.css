@@ -57,6 +57,14 @@
 .vrm-np-mails-corps > div > .vrm-np-titre { margin: 10px 0 0; color: var(--fu-encre, inherit); font-size: 13px; }
 .vrm-np-mails-corps > .vrm-np-relance { padding: 12px 0 !important; }
 .vrm-np-mails-corps > div > .vrm-np-relance[role="status"] { padding-bottom: 10px; }
+/* Les cadres de chaque réglage (style en ligne « border + radius 12 ») sont peints par la couche vrm-premium, dont le !important
+   passe devant tout !important hors couche : la carte et ses rangées se règlent DANS cette couche (déjà déclarée plus tôt,
+   l'ordre des couches ne bouge pas), avec un sélecteur plus fort. La carte = la carte des autres réglages (--d-carte). */
+@layer vrm-premium {
+  :root:root body .vrm-main .vrm-np-mails.vrm-np-mails .vrm-np-mails-corps.vrm-np-mails-corps { background: var(--d-carte, var(--n-carte)) !important; border-radius: var(--d-r-carte, 12px) !important; box-shadow: var(--d-ombre-carte, none) !important; border: 0 none !important; }
+  :root:root body .vrm-main .vrm-np-mails.vrm-np-mails .vrm-np-mails-corps.vrm-np-mails-corps > div[style][style] { background: transparent !important; border: 0 none !important; border-radius: 0 !important; box-shadow: none !important; }
+  :root:root body .vrm-main .vrm-np-mails.vrm-np-mails .vrm-np-mails-corps.vrm-np-mails-corps > * + :is(div[style][style], *) { box-shadow: inset 0 1px 0 var(--n-trait, rgba(128,128,128,.25)) !important; }
+}
 /* (14 déc., revue visuelle #6) L'heure et la date dites en français : le champ natif invisible par-dessus (il ouvre le sélecteur). */
 .vrm-np-champ-fr { position: relative; display: flex; align-items: center; min-height: 44px; min-width: 92px; padding: 0 12px; box-sizing: border-box;
   border-radius: 12px; border: 1px solid var(--n-bord, rgba(128,128,128,.3)); background: var(--n-carte, transparent); color: var(--n-encre, inherit);
