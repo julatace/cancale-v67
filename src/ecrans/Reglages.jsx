@@ -2519,9 +2519,11 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // offres », qui ouvre le panneau de l'extension (décision du 20 nov.) — avant, une rangée à part sous la liste.
       // (13 déc., constat 29) Sur un appareil qui ne peut pas recevoir d'extension (iPhone, Android, tactile) et où aucune ne
       // répond : la rangée DIT où ça se règle, sans chevron ni geste (avant : un chevron qui n'ouvrait qu'un bandeau).
-      (!vmrExtPresent() && appareilSansExtension())
-        ? { id:'automatisations-ext', type:'info', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:<span data-auto-sur-ordi="">{tr('actionsExt.autoSurOrdi')}</span>, val:tr('actionsExt.autoActives', { n: automatisationsActives(load) }), data:{ 'data-auto-actives': String(automatisationsActives(load)), 'data-auto-ici': 'non' } }
-        : { id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:tr('auto.ext.desc'), val:tr('actionsExt.autoActives', { n: automatisationsActives(load) }), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } },
+      // (14 déc., intégration) UNE rangée, UNE icône : la rangée « nav » ; sur un appareil sans extension, la même devient « info »
+      // (phrase et attributs de constat 29, sans geste).
+      ((r) => ((!vmrExtPresent() && appareilSansExtension())
+        ? { id:r.id, type:'info', ic:r.ic, lib:r.lib, val:r.val, desc:<span data-auto-sur-ordi="">{tr('actionsExt.autoSurOrdi')}</span>, data:{ 'data-auto-actives': String(automatisationsActives(load)), 'data-auto-ici': 'non' } }
+        : r))({ id:'automatisations-ext', type:'nav', ic:'automatique', lib:tr('actionsExt.autoRangee'), desc:tr('auto.ext.desc'), val:tr('actionsExt.autoActives', { n: automatisationsActives(load) }), onClick:()=>ouvrirPanneau({ site: 'vinted', page: 'automatisations' }), data:{ 'data-auto-ouvrir':'', 'data-vrm-panneau':'automatisations', 'data-auto-actives': String(automatisationsActives(load)) } }),
       ebayCompte && { id:'ebay-automatismes', type:'nav', ic:'eclair', lib:tr('eauto.titre'), desc:tr('eauto.reglages.desc'), val: ((a) => (a === true ? tr('v4.pm.v.actifs') : a === false ? tr('v4.pm.v.eteints') : null))(load('vrm_ebay_auto_actif', null)), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-automatismes')); } catch (_) {} }, data:{ 'data-reglage-ebay-automatismes':'' } },
       // (9 déc., lot ebay-reglages-vente) Retours, acheteurs à risque, enchères, vente à l'étranger : src/ebay/ReglagesVenteEbay.jsx.
       ebayCompte && { id:'ebay-vente', type:'nav', ic:'trier', lib:tr('evente.titre'), desc:tr('evente.reglages.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:ebay-vente')); } catch (_) {} }, data:{ 'data-reglage-ebay-vente':'' } },
