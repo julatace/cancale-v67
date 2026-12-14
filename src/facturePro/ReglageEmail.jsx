@@ -10,6 +10,7 @@
 import React from 'react';
 import { emailFacture, refusModeleMail, phraseRefusModele, SUJET_MAX, MESSAGE_MAX, MESSAGE_DEFAUT, nomFichier } from './regle.js';
 import { BoutonBase } from '../composants/Bouton.jsx';
+import { tr } from '../i18n/index.js';
 
 const VARS = ['{prénom}', '{numéro}', '{montant}'];
 
@@ -45,28 +46,28 @@ export default function ReglageEmail({ cfg, upd, updPlusieurs, apercu, via = 'vr
   const sujetDefaut = apercu ? emailFacture({ ...cfg, sujet: '', message: '' }, apercu, { via }).sujet : '';
   return (
     <section className="vrm-fp-section vrm-fm" data-fp-email-reglage="" data-fp-email-perso={perso ? '1' : '0'}>
-      <h3>L’e-mail des factures</h3>
-      <p className="vrm-fp-muet">Ce que l’acheteur reçoit avec sa facture. Vide = le texte proposé.</p>
+      <h3>{tr('fm.titre')}</h3>
+      <p className="vrm-fp-muet">{tr('fm.intro')}</p>
       <label className="vrm-fp-champ is-large" data-fp-champ="sujet" data-fp-refus={refus.sujet ? refus.sujet.code : undefined}>
-        <span>Objet</span>
+        <span>{tr('fm.objet')}</span>
         <input ref={refs.sujet} type="text" value={brouillon.sujet} maxLength={SUJET_MAX + 50} placeholder={sujetDefaut} onFocus={() => setActif('sujet')} onChange={(e) => changer('sujet', e.target.value)} aria-invalid={refus.sujet ? 'true' : undefined}/>
-        {refus.sujet ? <small className="vrm-fm-refus" role="alert" data-fm-refus="sujet">{phraseRefusModele(refus.sujet)} Pas enregistré.</small> : null}
+        {refus.sujet ? <small className="vrm-fm-refus" role="alert" data-fm-refus="sujet">{phraseRefusModele(refus.sujet)} {tr('fm.pasEnregistre')}</small> : null}
       </label>
       <label className="vrm-fp-champ is-large" data-fp-champ="message" data-fp-refus={refus.message ? refus.message.code : undefined}>
-        <span>Texte</span>
+        <span>{tr('fm.texte')}</span>
         <textarea ref={refs.message} rows={5} value={brouillon.message} placeholder={MESSAGE_DEFAUT.replace('{prenom}', '{prénom}').replace('{numero}', '{numéro}')} onFocus={() => setActif('message')} onChange={(e) => changer('message', e.target.value)} aria-invalid={refus.message ? 'true' : undefined}/>
-        {refus.message ? <small className="vrm-fm-refus" role="alert" data-fm-refus="message">{phraseRefusModele(refus.message)} Pas enregistré.</small> : null}
+        {refus.message ? <small className="vrm-fm-refus" role="alert" data-fm-refus="message">{phraseRefusModele(refus.message)} {tr('fm.pasEnregistre')}</small> : null}
       </label>
-      <div className="vrm-fm-vars" role="group" aria-label="Ajouter une variable">
+      <div className="vrm-fm-vars" role="group" aria-label={tr('fm.variables')}>
         {VARS.map((v) => <button key={v} type="button" className="vrm-fm-var" data-fm-var={v} onMouseDown={(e) => e.preventDefault()} onClick={() => inserer(v)}>{v}</button>)}
-        {perso ? <BoutonBase variante="discret" taille="petit" onClick={remettre} data-fm-defaut="">Remettre le texte proposé</BoutonBase> : null}
+        {perso ? <BoutonBase variante="discret" taille="petit" onClick={remettre} data-fm-defaut="">{tr('fm.defaut')}</BoutonBase> : null}
       </div>
-      {mail ? <div className="vrm-fm-apercu" data-fp-exemple-mail="" aria-label="Aperçu de l’e-mail">
-        <div className="vrm-fm-tete"><small>Objet</small><b data-fm-apercu-sujet="">{mail.sujet}</b><small>De</small><span>{mail.nomExpediteur}</span></div>
+      {mail ? <div className="vrm-fm-apercu" data-fp-exemple-mail="" aria-label={tr('fm.apercu')}>
+        <div className="vrm-fm-tete"><small>{tr('fm.objet')}</small><b data-fm-apercu-sujet="">{mail.sujet}</b><small>{tr('fm.de')}</small><span>{mail.nomExpediteur}</span></div>
         <pre data-fm-apercu-texte="">{mail.texte}</pre>
-        <span className="vrm-fm-pj">Pièce jointe : {nomFichier(apercu)}</span>
-        {mail.modeleRefuse ? <small className="vrm-fm-refus" data-fm-modele-refuse="">Ton texte enregistré n’est pas valable : c’est le texte proposé qui part.</small> : null}
-      </div> : <p className="vrm-fp-muet" data-fm-apercu-absent="">L’aperçu paraît quand ta fiche est complète.</p>}
+        <span className="vrm-fm-pj">{tr('fm.pj', { nom: nomFichier(apercu) })}</span>
+        {mail.modeleRefuse ? <small className="vrm-fm-refus" data-fm-modele-refuse="">{tr('fm.modeleRefuse')}</small> : null}
+      </div> : <p className="vrm-fp-muet" data-fm-apercu-absent="">{tr('fm.apercuAbsent')}</p>}
     </section>
   );
 }

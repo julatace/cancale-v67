@@ -270,5 +270,17 @@ export default {
   "fa.etat.envoyeeA": "Sent on {date} at {heure}",
   "fa.rang": "Sort invoices",
   "fa.rang.videAEnvoyer": "No invoice to send.",
-  "fa.rang.videEnvoyees": "No invoice sent yet."
+  "fa.rang.videEnvoyees": "No invoice sent yet.",
+  "fm.titre": "Invoice e-mail",
+  "fm.intro": "What the buyer receives with the invoice. Empty = the suggested text.",
+  "fm.objet": "Subject",
+  "fm.texte": "Text",
+  "fm.pasEnregistre": "Not saved.",
+  "fm.variables": "Add a variable",
+  "fm.defaut": "Restore the suggested text",
+  "fm.apercu": "E-mail preview",
+  "fm.de": "From",
+  "fm.pj": "Attachment: {nom}",
+  "fm.modeleRefuse": "Your saved text is not valid: the suggested text is sent instead.",
+  "fm.apercuAbsent": "The preview appears once your details are complete."
 };

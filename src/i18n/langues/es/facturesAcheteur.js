@@ -270,5 +270,17 @@ export default {
   "fa.etat.envoyeeA": "Enviada el {date} a las {heure}",
   "fa.rang": "Ordenar las facturas",
   "fa.rang.videAEnvoyer": "Ninguna factura por enviar.",
-  "fa.rang.videEnvoyees": "Ninguna factura enviada por ahora."
+  "fa.rang.videEnvoyees": "Ninguna factura enviada por ahora.",
+  "fm.titre": "El e-mail de las facturas",
+  "fm.intro": "Lo que recibe el comprador con su factura. Vacío = el texto propuesto.",
+  "fm.objet": "Asunto",
+  "fm.texte": "Texto",
+  "fm.pasEnregistre": "No guardado.",
+  "fm.variables": "Añadir una variable",
+  "fm.defaut": "Volver al texto propuesto",
+  "fm.apercu": "Vista previa del e-mail",
+  "fm.de": "De",
+  "fm.pj": "Adjunto: {nom}",
+  "fm.modeleRefuse": "Tu texto guardado no es válido: se envía el texto propuesto.",
+  "fm.apercuAbsent": "La vista previa aparece cuando tu ficha está completa."
 };
