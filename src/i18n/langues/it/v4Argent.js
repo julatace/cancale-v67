@@ -16,7 +16,7 @@ export default {
   "v4a.dec.gesteVentes": "Apri Vendite",
   "v4a.dec.detail": "Dichiarazione",
   "v4a.fac.emises": "Emesse",
-  "v4a.fac.aucune": "Nessuna fattura emessa per ora",
+  "v4a.fac.aucune": "Nessuna fattura emessa",
   "v4a.fac.autres": "Altre fatture",
   "v4a.fac.abonnement": "Abbonamento",
   "v4a.fac.pasLues": "non lette",
