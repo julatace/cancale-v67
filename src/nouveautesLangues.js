@@ -49,7 +49,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     de: ['Stornierter Verkauf: aktuell ab der E-Mail', 'Kein Vinted-Abgleich nötig: der Artikel ist wieder im Bestand.'],
   },
   'journee-indicateurs': {
-    en: ['Your numbers: day, week, month', 'Revenue, average basket, time to sell, top brand.'],
+    en: ['Your numbers: day, week, month', 'Revenue, average order, time to sell, top brand.'],
     es: ['Tus cifras: día, semana, mes', 'Ventas, ticket medio, plazo de venta, marca top.'],
     it: ['I tuoi numeri: giorno, settimana, mese', 'Fatturato, scontrino medio, tempo di vendita, marca top.'],
     de: ['Deine Zahlen: Tag, Woche, Monat', 'Umsatz, Ø Warenkorb, Verkaufsdauer, Top-Marke.'],

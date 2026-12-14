@@ -102,7 +102,7 @@ export default {
   "v4.ind.semaine": "This week",
   "v4.ind.ca": "Revenue",
   "v4.ind.ventes": "Sales",
-  "v4.ind.panier": "Average basket",
+  "v4.ind.panier": "Average order",
   "v4.ind.caJour": "Revenue / day",
   "v4.ind.ventesJour": "Sales / day",
   "v4.ind.ecoulement": "Sold 30 d",
