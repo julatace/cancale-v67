@@ -214,6 +214,10 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
    (aucun ne rétrécit sous son libellé), « Retour » devient la flèche seule (son nom reste dit), le geste prend le reste. */
 .rg2-feuille .rg2-pied > :not(:last-child) { flex: none; margin: 0; width: auto; max-width: none; overflow: visible; }
 .rg2-feuille .rg2-pied > :not(:last-child) + :not(:last-child) { margin-left: 0; }
+/* Le bloc d'un `Bouton` est `display: contents` : les vrais éléments du pied sont les BOUTONS. Chacun garde sa largeur
+   (jamais rétréci sous son libellé), seul le geste plein (le dernier) prend le reste ; l'écart (gap) les sépare. */
+.rg2-feuille .rg2-pied .n-bouton { flex: none; min-width: 44px; }
+.rg2-feuille .rg2-pied > :last-child > .n-bouton, .rg2-feuille .rg2-pied > .n-bouton:last-child { flex: 1 1 0; min-width: 0; }
 @media (max-width: 520px) {
   .rg2-feuille .rg2-pied [data-main-retour] { min-width: 44px; padding-inline: 10px; }
   .rg2-feuille .rg2-pied [data-main-retour] .n-bouton-libelle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
