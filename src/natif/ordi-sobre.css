@@ -97,7 +97,7 @@
     html:root:root:root body .n-v4-journee > .n-v4-j-droite { display: block !important; grid-column: 2 !important; padding-top: 6px !important; }
     html:root:root:root body .n-v4-journee > .n-v4-j-droite > .n-v4-duo { margin-top: 0 !important; }
     html:root:root:root body .n-v4-journee > .n-v4-j-gauche > .n-v4-plein { max-width: 380px !important; }
-    html:root:root:root body .n-v4-journee > .n-tb-tete { box-sizing: border-box !important; width: 100% !important; margin: 0 0 12px !important; padding: 0 !important; }
+    html:root:root:root:root:root:root body .vrm-main .n-v4-journee > .n-tb-tete { box-sizing: border-box !important; width: 100% !important; margin: 0 0 12px !important; padding: 0 !important; }
     html:root:root:root body .n-v4-journee > .n-tb-tete .n-tb-gauche { padding: 0 !important; margin: 0 !important; }
     html:root:root:root body .n-v4-journee .n-v4-ind-seg { max-width: 420px !important; }   /* le rail Jour · Semaine · Mois : la largeur de ses mots, pas 1 100 px */
   }
@@ -132,5 +132,24 @@
     box-shadow: none !important; color: var(--n-v3-icone) !important; }
   html:root:root:root:root:root:root body .vrm-app-shell :is(.n-bouton-icone-seule.n-tb-rond, .n-bouton-icone-seule[aria-label]:not(.n-tt-bouton-icone), .n-v3-pilule.n-v3-rond)::before { content: none !important; }
   html:root:root:root:root:root:root body .vrm-app-shell :is(.n-bouton-icone-seule.n-tb-rond, .n-bouton-icone-seule[aria-label]:not(.n-tt-bouton-icone)) svg { width: 18px !important; height: 18px !important; }
+}
+}
+
+/* 7 · ARGENT À L'ORDINATEUR (14 déc. — photo de Julien : trois blocs pas sur la même grille, un graphique vide de 260 px).
+   La vue du téléphone, en UNE colonne de lecture de 880 px alignée sur le titre : le bénéfice et le reçu côte à côte, le
+   graphique, par site, ce qui sort, à venir, annulées — l'ordre du téléphone. Un graphique sans vente (jamais publié, ou 0 vente)
+   se replie à 120 px : sa phrase reste (banc argent-graphiques), le vide ne prend plus la moitié de l'écran. */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root body .vrm-main .vrm-argent-partie { max-width: 880px !important; margin-inline: 0 auto !important; }
+  html:root:root:root body .n-v4a-haut { display: block !important; }
+  html:root:root:root body .n-v4a-haut > :is(.n-v4a-haut-g, .n-v4a-haut-d) { display: contents !important; }
+  html:root:root:root body .n-v4a-tete2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0 24px !important; align-items: end !important; margin: 0 0 28px !important; }
+  html:root:root:root body .n-v4a-tete2 > [data-arg-heros] { margin: 0 !important; }
+  html:root:root:root body .n-v4a-tete2 > [data-arg-recu-liste] { margin: 0 0 6px !important; }
+  html:root:root:root body .n-v4a-haut :is(.n-v4a-b-site, .n-v4a-b-sorties, .n-v4a-b-avenir, .n-v4a-b-annulees) { margin-top: 28px !important; }
+  html:root:root:root body .n-v4a-haut .n-v4a-b-site .n-v4a-par-site { margin-top: 0 !important; }
+  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-zone { height: 120px !important; }
+  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-plot { height: 96px !important; }
 }
 }
