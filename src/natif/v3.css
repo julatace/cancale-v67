@@ -876,3 +876,6 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-valeur { grid-column: 3 !important; grid-row: 1 !important; align-self: start !important; }
   :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-sous { grid-column: 2 / span 2 !important; grid-row: 2 !important; align-self: start !important; min-width: 0 !important; margin-top: 0 !important; }
 }
+/* (14 déc., finition) « · 27 dates limites à vérifier » dans l'en-tête d'À envoyer : son nombre change pendant la lecture (26 → 27) ;
+   en bloc insécable aux chiffres de même chasse, il ne fait plus bouger le texte autour (onglets-v3 V1, layout-shift 0,0001). */
+@layer vrm-v3 { :root:root body .n-vn-a-verifier-n { display: inline-block !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; } }
