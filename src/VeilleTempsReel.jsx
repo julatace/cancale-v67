@@ -134,6 +134,9 @@ function PastilleNeuf() {
       // (12 déc., une-verite) Au téléphone, l'île du haut couvrait le TITRE de l'écran (Ventes, Annonces) pour dire une heure : elle s'y
       // tait (les données se rafraîchissent quand même, sans bruit). À l'ordinateur elle reste, dans la zone de contenu.
       try { if (window.matchMedia && window.matchMedia('(max-width: 743px)').matches) return; } catch (_) {}
+      // (14 déc., simplifier 2 — « un seul état discret, jamais les deux ») Une ligne d'état de lecture se voit (« Favoris en cours de
+      // lecture · Pourquoi ») : « Mis à jour à 13:36 » la contredirait à côté. L'île se tait ; les données se rafraîchissent quand même.
+      try { if ([...document.querySelectorAll('[data-etat-lecture]')].some((e) => e.getClientRects().length)) return; } catch (_) {}
       montrerIle({ cle: 'temps-reel-neuf', sorte: 'info', compact: true, icone: 'check', t1: trj('coque.misAJour', { h }), duree: AFFICHAGE_MS - 200, attrs: { 'data-temps-reel-neuf': String(x) } });
     });
     return () => { off(); };

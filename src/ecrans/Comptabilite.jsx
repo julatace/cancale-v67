@@ -4509,8 +4509,9 @@ function FavorisDansExtension({ nomCompte = '', uid = '', comptes = [], v4 = fal
   </div>;
   return <div data-favoris-panneau="">
     <PiloteFavoris comptes={comptes} uidInitial={uid}/>
+    {/* (14 déc., simplifier 2) Une rangée nette : son icône, son nom lisible ; la raison d'un geste éteint est dite UNE fois, en tête. */}
     <Natif.Groupe attrs={{ 'data-favoris-reglages': '' }}>
-      <RangeeExtension action="automatisations" ids={['favoris']} libelle={tr('actionsExt.favoris.auto')}/>
+      <RangeeExtension action="automatisations" ids={['favoris']} libelle={tr('actionsExt.favoris.auto')} icone={<Icon name="eclair" size={20}/>} sansRaison/>
     </Natif.Groupe>
   </div>;
 }
@@ -23422,6 +23423,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [plusGroupeV2,setPlusGroupeV2]=React.useState({});   // (17 nov., nouveau design) la suite de CHAQUE compte   // (17 nov., nouveau design) la feuille « ⋯ » de Messages
   // (11 nov., lot DJ8) Favoris & offres : deux vues, « Favoris » et « Offres auto ».
   const [zoneFav,setZoneFav]=useVueSession('favoris-zone','favoris');
+  // (14 déc., simplifier 2 — coordinateur : « le titre dit Messages alors qu'on est sur Favoris ») Le titre de la ligne du haut (App.jsx)
+  // suit le segment montré : Favoris choisi ⇒ « Favoris ». Un événement, aucun état partagé de plus ; Messages quitté ⇒ « Messages ».
+  const titreFavoris = only==='messages' && zoneMessages==='favoris' && zoneFav!=='offres';
+  React.useEffect(() => { try { window.__vrmMsgZone = titreFavoris ? 'favoris' : ''; window.dispatchEvent(new CustomEvent('vrm:msg-zone', { detail: { zone: window.__vrmMsgZone } })); } catch (_) {}
+    return () => { try { window.__vrmMsgZone = ''; window.dispatchEvent(new CustomEvent('vrm:msg-zone', { detail: { zone: '' } })); } catch (_) {} }; }, [titreFavoris]);
   const lireGardeOffres=React.useCallback(()=>load('vinted_offres_garde', null),[]);
   // (31 oct., navigation par tâche) Les entrées « Republier », « Favoris &
   // offres », « Retraits » et « Achats » ouvrent CET écran sur la bonne vue : la
