@@ -14834,9 +14834,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // CE numéro. Sinon la vente reste « à identifier » et TU mets ton vrai numéro de
     // boîte. En plus, on NETTOIE les vieux numéros auto-inventés (autoAssigned) qui
     // ne correspondent à rien → ils libèrent la séquence.
-    for (const o of sales.items) {
+    // (14 déc., numeros-partout — Julien : « qu'un numéro soit attribué, peu importe si l'article a été vendu alors qu'on n'avait
+    // pas attribué de numéro ») <vente-email-numero> Aussi les ventes VUES PAR E-MAIL pas encore relues sur Vinted (`ventesListe`) :
+    // leur clé est le n° de transaction LU dans l'e-mail (la ligne Vinted qui la remplace porte le même — le N° la suit). Une vente
+    // e-mail SANS n° (`_sansTx`) n'a aucune identité : rien n'est deviné. </vente-email-numero>
+    for (const o of (Array.isArray(ventesListe) ? ventesListe : sales.items)) {
+      if (!o) continue;
       const st = classifyOrderStatus(o.status);
-      const tid = o.transaction_id != null ? String(o.transaction_id) : null;
+      const tid = o.transaction_id != null && !o._sansTx ? String(o.transaction_id) : null;
       if (!tid) continue;
       const cur = ovNext[tid];
       // Numéro SAISI À LA MAIN (pas autoAssigned) : on n'y touche jamais.
@@ -14856,7 +14861,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (!cur || cleNum(cur.numero) !== cleNum(reuse)) { ovNext[tid] = { ...(cur||{}), numero: reuse, autoAssigned: false }; changed = true; }
       // (14 déc., numeros-partout — « même si l'article est déjà vendu ») + toute vente faite APRÈS la coupure, même hors des
       // 60 jours (vue déjà vendue, publiée par un autre outil) ; l'historique d'avant la coupure reste en « B… ».
-      } else if (venteNumerotable({ aEnvoyer: needsBordereau(o.status), recente: venteRecente(o), apresCoupure: venteApresCoupure(o), annulee: isHidden(o) || classifyOrderStatus(o.status) === 'cancelled' })) {
+      // Une vente e-mail ne reçoit un N° neuf que si SA photo a pu être cherchée (identité 2 : le fichier exact, `identiteAnnonce`) et
+      // qu'aucun N° de marque n'y est lu : sans photo, l'article a peut-être déjà son N° — on attend la lecture de Vinted.
+      } else if (!(o._venteEmail && (!orderPhoto(o) || o._numeroMarque)) && venteNumerotable({ aEnvoyer: needsBordereau(o.status), recente: venteRecente(o), apresCoupure: venteApresCoupure(o), annulee: isHidden(o) || classifyOrderStatus(o.status) === 'cancelled' })) {
         // ⚠️ LE CAS QUI MANQUAIT — « je me retrouve avec des paires qui n'ont pas
         // de numéro alors que c'est censé être automatique ».
         // La numérotation auto ne tourne que sur `annBase`, c'est-à-dire les
@@ -14936,7 +14943,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, numeros, autoNum, cloudReady, verNumTick, eaTick, eaMarques, eaMarquesSans, listings.vendus]);
+  }, [sales.items, ventesListe, numeros, autoNum, cloudReady, verNumTick, eaTick, eaMarques, eaMarquesSans, listings.vendus]);
 
   // ⚠️⚠️ ICI VIVAIENT TROIS MIGRATIONS « UNE SEULE FOIS » SUR LES NUMÉROS
   //    (nettoyage du pool, compactage des numéros auto > 42, purge des numéros

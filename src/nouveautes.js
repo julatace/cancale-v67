@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., numeros-partout) Sans N° sûr, le tampon écrit « <titre de la vente> · N° ? » (plus « Attente Vinted »).
+  { id: 'tampon-titre-num', date: '2026-12-14', titre: 'Sans N°, le tampon écrit le titre', phrase: 'Le titre de la vente, puis « N° ? » : plus « Attente Vinted ».', tab: 'sales', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-impr-apercu-etiquette]' },
   // (14 déc., finition-vieux-ecrans) État des actions en feuille, alertes à une source, Catalogue et Stock Vinted au style natif.
   { id: 'finition-vieux-ecrans', date: '2026-12-14', titre: 'Catalogue et Stock Vinted plus clairs', phrase: 'Une liste nette, une fiche par article, rien de coupé.', tab: 'catalog', pour: 'tous', mode: 'complet', sites: ['tous'] },
   // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.

@@ -24,6 +24,8 @@ export async function lireSitesArticle(M) {
       const ids = new Set(), titres = {};
       for (const ad of Object.values(ls.items)) {
         if (!ad || ad.id == null || !M.annonceLbcEnVente(ad, new Set())) continue;
+        // (14 déc.) Absente de la dernière lecture complète de son compte ⇒ plus en ligne (src/enLigneLbc.js).
+        if (typeof M.vueDansLectureLbc === 'function' && M.vueDansLectureLbc(ad, ls.lectures || {}) === false) continue;
         const id = String(ad.id);
         if (!siens.has(M.idCompteLbcApp(ad.account || ad.lbcUser || '')) && !str(liens[id])) continue;
         ids.add(id); titres[id] = str(ad.subject || ad.title || ad.titre);

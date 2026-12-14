@@ -18,9 +18,11 @@
 //     parcours de liaison la règle (« c'est celle-ci » ⇒ le N° de la paire ; « elle n'est pas sur
 //     Vinted » ⇒ `propre`, et son N° lui est donné ici, tout seul). Un vendeur SANS Vinted : tout
 //     de suite, sans rien demander.
-//  ⚠️ (14 déc., numeros-partout) EN LIGNE, « à confirmer » OU VENDUE (l'app la juge avec la règle du site) ;
-//     retirée ou pas su (`bloque`) ⇒ rien. Et « à relier » reçoit SON N° (src/numeroPartout.js) — remplace ce
-//     qui suit sur « elle ne reçoit donc PAS un N° neuf toute seule ».
+//  ⚠️ (14 déc., numeros-partout) EN LIGNE, EN PAUSE, VENDUE, ou « à confirmer » PRÉSENTE dans la dernière lecture
+//     complète de son compte (Leboncoin : `vue === true`, src/enLigneLbc.js `vueDansLectureLbc`) ; absente de cette
+//     lecture, jamais lue en entier (« pas su » ≠ « oui »), retirée ou `bloque` ⇒ AUCUN N° neuf. « À relier »
+//     (vendeur qui a aussi Vinted, sans identité) ATTEND sa liaison, sans N° (relecture du 14 déc. : la numérotation
+//     immédiate des « à relier » est retirée — 188 annonces Leboncoin périmées l'auraient reçue).
 //  ⚠️ « Je numérote moi-même » ⇒ aucun N° neuf (son N° se lit dans son annonce).
 //  Où vit le N° : Leboncoin ⇒ `vrm_lbc_liens[id]` (l'identité que toute l'app lit déjà) ;
 //  eBay ⇒ `vrm_ebay_liens[id] = { numero, propre: true, at }` (lu par `numEbayLu` avant le SKU).
@@ -50,14 +52,19 @@ export function annoncesSitesANumeroter({ annonces, mode = 'vrm', aVinted = null
     const k = a.site + '#' + String(a.id);
     if (vus.has(k)) continue; vus.add(k);
     if (cle(a.numero || '') || String(a.vintedId || '').trim()) continue;      // elle a déjà son identité
-    // (14 déc., numeros-partout — Julien : « même si l'article est déjà vendu ») EN LIGNE, « À CONFIRMER » OU VENDUE : un N°.
-    // Seule une annonce retirée (elle n'occupe aucune place, jamais vendue) ou « pas su » (`bloque`) n'en reçoit pas.
+    // (14 déc., numeros-partout — Julien : « même si l'article est déjà vendu ») EN LIGNE, EN PAUSE, VENDUE : un N°.
+    // Une annonce retirée (elle n'occupe aucune place, jamais vendue) ou « pas su » (`bloque`) n'en reçoit pas.
     if (!ETATS_NUMEROTES.includes(a.etat)) { if (a.etat !== 'retiree') attendent.push({ site: a.site, id: String(a.id), raison: 'pas-en-ligne' }); continue; }
+    // (14 déc.) LA LECTURE COMPLÈTE DE SON COMPTE FAIT FOI : absente ⇒ plus en ligne ; « à confirmer » sans présence PROUVÉE
+    // (Leboncoin : jamais lue en entier, lecture sans identifiants) ⇒ pas su ⇒ aucun N° neuf.
+    // (une pause posée par VRM n'est pas dans la liste publique : elle reste chez lui, son N° vient.)
+    if (a.vue === false && (a.etat === 'enligne' || a.etat === 'aconfirmer')) { attendent.push({ site: a.site, id: String(a.id), raison: 'pas-en-ligne' }); continue; }
+    if (a.etat === 'aconfirmer' && a.site === 'leboncoin' && a.vue !== true) { attendent.push({ site: a.site, id: String(a.id), raison: 'pas-su' }); continue; }
     if (mode !== 'vrm') { attendent.push({ site: a.site, id: String(a.id), raison: 'moi' }); continue; }
-    // (14 déc.) « À RELIER » N'EST PLUS UNE ATTENTE SANS N° : sans identité, c'est un article NOUVEAU (« c'est totalement
-    // nouveau, mais il faut quand même attribuer un numéro ») — il reçoit SON N° tout de suite. Il reste proposé « à relier »
-    // (`numeroPropre` lit ce N° auto : src/liaisonSites.js) ; relié, il prend le N° de l'article, le sien reste servi.
-    ids.push({ site: a.site, id: String(a.id), aRelier: !a.propre && aVinted !== false });
+    // « À RELIER » : un vendeur qui a AUSSI Vinted, une annonce sans identité ⇒ elle attend SA liaison (son clic), sans N°
+    // neuf — jamais un 2ᵉ N° pour un article qui a déjà son carton. Sans Vinted (ou « elle n'est que sur ce site ») ⇒ son N°.
+    if (a.propre || aVinted === false) { ids.push({ site: a.site, id: String(a.id) }); continue; }
+    attendent.push({ site: a.site, id: String(a.id), raison: aVinted === true ? 'a-relier' : 'pas-su' });
   }
   return { ids, attendent };
 }

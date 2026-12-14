@@ -16,13 +16,21 @@
 //       d'identité garde 24 h, pas plus ;
 //   Z2  les ventes Vinted : une vente vue déjà vendue après la coupure (hors des 60 jours) reçoit un
 //       N° ; l'historique d'avant la coupure et une vente annulée, non ; la règle est branchée ;
-//   Z3  Leboncoin et eBay : en ligne, « à confirmer », vendue, « à relier » (vendeur qui a Vinted)
-//       ⇒ un N° ; retirée ⇒ aucun ; la même paire reliée par IDENTITÉ (référence VRM-34, SKU VRM-34)
-//       garde le N° 34 (un seul) ; un sosie au même titre sans identité ⇒ SON N° ; la numérotée
-//       « à relier » reste proposée à la liaison (`annonceLue` : son N° comme N° du site) ;
+//   Z3  Leboncoin et eBay (vendeur SANS Vinted) : en ligne, « à confirmer » vue dans la lecture, vendue ⇒ un N° ;
+//       retirée ⇒ aucun ; la même paire reliée par IDENTITÉ (référence VRM-34, SKU VRM-34) garde le N° 34 (un seul) ;
+//       un sosie au même titre sans identité ⇒ SON N° ; (relecture du 14 déc.) vendeur qui a AUSSI Vinted : « à relier »
+//       ATTEND sa liaison, aucun N° neuf ;
 //   Z4  Vestiaire : une vente déjà partie (pas « à expédier ») dont l'annonce n'a jamais été lue
 //       reçoit le N° de son produit ; une vente annulée, non ;
 //   Z5  tous les N° donnés (Z1, Z3, Z4 enchaînés sur le même pool) : distincts, après le plus haut.
+//   Z6  (14 déc., Julien : « j'ai 8 annonces » ; VRM en comptait 188 « à relier ») LEBONCOIN SERVI À LA VRAIE FORME
+//       (`lbc_listings` : carte `items` { id, status, seenAt, account?, plusVueAt? }, `lectures[compte] = { at, total, n,
+//       ids }`, `lbc_ventes`), INVENTÉE aux proportions mesurées (194 annonces dont 192 « active », 9 dans la dernière
+//       lecture complète, 126 sans compte, 49 d'autres vendeurs) : une annonce ABSENTE de la dernière lecture complète de
+//       SON compte n'est pas en ligne (marquée ou non `plusVueAt`), « jamais lue en entier » = pas su ; aucune n'est
+//       numérotée ni proposée à relier, aucune n'est supprimée ; seules celles VUES (et les vendues) reçoivent un N° ;
+//   Z7  ventes vues par E-MAIL (n° de transaction lu dans l'e-mail) : la passe des ventes les prend (`ventesListe`),
+//       par SON n° ; sans n° (`_sansTx`) ⇒ rien ; sans photo ou avec un N° de marque ⇒ attend la lecture de Vinted.
 //  `--mutation=<nom>|toutes` : chaque règle réaffaiblie doit rougir. ⚠️ Ne meurt pas : il rapporte.
 //  `--racine=<dossier>` : l'arbre jugé (une copie mutée ; ou copier ce fichier et
 //  scripts/_numerotation-vm.cjs dans un `git archive` du code d'avant, §6.1).
@@ -42,8 +50,17 @@ const MUTATIONS = {
   pasDeDelai: ['src/numeroPartout.js', 'return maintenant - t >= delai;', 'return true;'],
   venteHistorique: ['src/numeroPartout.js', 'return !!(aEnvoyer || recente || apresCoupure);', 'return !!(aEnvoyer || recente);'],
   venteBranchee: ['src/ecrans/Comptabilite.jsx', 'apresCoupure: venteApresCoupure(o),', 'apresCoupure: false,'],
-  aRelier: ['src/articles/numerosSites.js', '    ids.push({ site: a.site, id: String(a.id), aRelier: !a.propre && aVinted !== false });', "    if (a.propre || aVinted === false) ids.push({ site: a.site, id: String(a.id) }); else attendent.push({ site: a.site, id: String(a.id), raison: 'a-relier' });"],
+  aRelierNumerote: ['src/articles/numerosSites.js', "    attendent.push({ site: a.site, id: String(a.id), raison: aVinted === true ? 'a-relier' : 'pas-su' });", '    ids.push({ site: a.site, id: String(a.id) });'],
   siteVendue: ['src/articles/numerosSites.js', "export const ETATS_NUMEROTES = ['enligne', 'aconfirmer', 'pause', 'vendue'];", "export const ETATS_NUMEROTES = ['enligne'];"],
+  lectureIgnoree: ['src/enLigneLbc.js', '  return L.ids.has(String(ad.id));', '  return true;'],
+  aconfirmerPasSu: ['src/articles/numerosSites.js', "    if (a.etat === 'aconfirmer' && a.site === 'leboncoin' && a.vue !== true) { attendent.push({ site: a.site, id: String(a.id), raison: 'pas-su' }); continue; }", ''],
+  absenteNumerotee: ['src/articles/numerosSites.js', "    if (a.vue === false && (a.etat === 'enligne' || a.etat === 'aconfirmer')) { attendent.push({ site: a.site, id: String(a.id), raison: 'pas-en-ligne' }); continue; }", ''],
+  vueNonPortee: ['src/articles/sources.js', "      vue: typeof vueDe === 'function' ? (vueDe(ad) === true ? true : vueDe(ad) === false ? false : null) : null });", '      vue: true });'],
+  liaisonAbsente: ['src/App.jsx', '        if (vueDansLectureLbc(ad, ls.lectures || {}) === false) continue;\n', ''],
+  numerotationSansLecture: ['src/App.jsx', "        vueDe: (ad) => vueDansLectureLbc(ad, ls.lectures || {}) });", ' });'],
+  venteEmail: ['src/ecrans/Comptabilite.jsx', 'for (const o of (Array.isArray(ventesListe) ? ventesListe : sales.items)) {', 'for (const o of sales.items) {'],
+  venteEmailSansTx: ['src/ecrans/Comptabilite.jsx', 'const tid = o.transaction_id != null && !o._sansTx ? String(o.transaction_id) : null;', 'const tid = o.transaction_id != null ? String(o.transaction_id) : null;'],
+  venteEmailSansPhoto: ['src/ecrans/Comptabilite.jsx', "} else if (!(o._venteEmail && (!orderPhoto(o) || o._numeroMarque)) && venteNumerotable(", '} else if (venteNumerotable('],
   vcPartie: ['src/numerosVestiaire.js', '    if (!objet(v) || venteAnnulee(v)) continue;', '    if (!objet(v) || v.aExpedier !== true || venteAnnulee(v)) continue;'],
   identiteSite: ['src/articles/numerosSites.js', "if (cle(a.numero || '') || String(a.vintedId || '').trim()) continue;", ''],
   trou: ['src/App.jsx', 'for (const x of prisInt) { const n = Number(x); if (Number.isFinite(n) && n >= c) c = n + 1; }', 'while (prisInt.has(c)) c++;'],
@@ -168,27 +185,30 @@ const fin = () => { console.log(ko ? `\n❌ Numéros partout : ${ko} rouge(s), $
   const plusHautAvantSites = Math.max(...prisSites);
   const A = (site, id, o = {}) => ({ site, id: String(id), titre: 'Adidas Samba OG 43', etat: 'enligne', numero: '', vintedId: '', propre: false, depuis: MAINT - 5 * J, ...o });
   const annSites = [
-    A('leboncoin', 3001), A('leboncoin', 3002, { etat: 'vendue' }), A('leboncoin', 3003, { etat: 'aconfirmer' }), A('leboncoin', 3004, { etat: 'retiree' }),
+    A('leboncoin', 3001), A('leboncoin', 3002, { etat: 'vendue' }), A('leboncoin', 3003, { etat: 'aconfirmer', vue: true }), A('leboncoin', 3004, { etat: 'retiree' }),
+    A('leboncoin', 3006, { etat: 'aconfirmer', vue: null }), A('leboncoin', 3007, { etat: 'aconfirmer', vue: false }),
+    A('leboncoin', 3008, { etat: 'enligne', vue: false }), A('leboncoin', 3009, { etat: 'pause', vue: false }),
     A('leboncoin', 3005, { numero: '34' }), A('ebay', 4001, { numero: '34' }), A('ebay', 4002), A('ebay', 4003, { etat: 'vendue' }),
   ];
   let z3 = null;
   if (N) {
-    const sel = N.annoncesSitesANumeroter({ annonces: annSites, mode: 'vrm', aVinted: true, cle: cleNum });
+    const sel = N.annoncesSitesANumeroter({ annonces: annSites, mode: 'vrm', aVinted: false, cle: cleNum });
     z3 = N.attribuerNumerosSites({ ids: sel.ids, pris: prisSites, prisCles: prisSitesK, prochainLibre, cle: cleNum, cartes: { lbc: {}, ebay: {}, faits: {} }, maintenant: new Date(MAINT).toISOString() });
     const n = (site, id) => ((z3.nouveaux || []).find((x) => x.site === site && x.id === String(id)) || {}).numero || '';
-    dit(!!n('leboncoin', 3001), 'Leboncoin en ligne, vendeur qui a AUSSI Vinted, sans identité (« à relier ») ⇒ SON N°', sel);
+    dit(!!n('leboncoin', 3001), 'Leboncoin en ligne, vendeur SANS Vinted, sans identité ⇒ SON N°', sel);
     dit(!!n('leboncoin', 3002) && !!n('ebay', 4003), 'Leboncoin et eBay VENDUES ⇒ un N° chacune');
-    dit(!!n('leboncoin', 3003), 'Leboncoin « à confirmer » ⇒ un N°');
+    dit(!!n('leboncoin', 3003), 'Leboncoin « à confirmer » VUE dans la dernière lecture complète ⇒ un N°');
+    dit(!n('leboncoin', 3008) && !!n('leboncoin', 3009), 'Leboncoin dite en ligne mais ABSENTE de la lecture complète ⇒ aucun N° ; en pause (posée par VRM, hors de la liste publique) ⇒ son N°');
+    dit(!n('leboncoin', 3006) && !n('leboncoin', 3007), 'Leboncoin « à confirmer » jamais lue en entier (pas su) ou ABSENTE de la lecture ⇒ aucun N°', sel.attendent.filter((x) => ['3006', '3007'].includes(x.id)));
     dit(!n('leboncoin', 3004), 'Leboncoin retirée sans vente ⇒ aucun N° (aucune place)');
     dit(!n('leboncoin', 3005) && !n('ebay', 4001), 'la même paire reliée par IDENTITÉ (référence VRM-34, SKU VRM-34) garde le N°34 : un seul N° pour l’article');
     dit(!!n('ebay', 4002) && n('ebay', 4002) !== '34', 'un sosie au même titre sur eBay, sans identité ⇒ SON N°, jamais 34', n('ebay', 4002));
     const neufsS = (z3.nouveaux || []).map((x) => String(x.numero));
     dit(neufsS.every((x) => /^\d+$/.test(x) && Number(x) > plusHautAvantSites) && new Set(neufsS).size === neufsS.length, 'les N° des sites : après le plus haut (Vinted compris), aucun deux fois', neufsS);
-    if (LS && LS.annonceLue) {
-      const faits = {}; for (const op of z3.ops || []) if (op.k === 'vrm_articles_sites') faits[op.id] = op.apres;
-      const lu = LS.annonceLue({ plateforme: 'Leboncoin', id: '3001', relie: true, numero: n('leboncoin', 3001) }, {}, cleNum, faits);
-      dit(lu && lu.relie === false && cleNum(lu.numeroSite || '') === cleNum(n('leboncoin', 3001)), '… la numérotée « à relier » reste proposée à la liaison (son N° = le N° du site, jamais un lien deviné)', lu);
-    }
+    // (relecture du 14 déc.) Vendeur qui a AUSSI Vinted : chaque annonce sans identité ATTEND sa liaison, sans N° neuf.
+    const selV = N.annoncesSitesANumeroter({ annonces: annSites, mode: 'vrm', aVinted: true, cle: cleNum });
+    const sansIdentite = annSites.filter((a) => !a.numero && !['retiree'].includes(a.etat) && a.vue !== false && !(a.etat === 'aconfirmer' && a.vue !== true));
+    dit(selV.ids.length === 0 && sansIdentite.every((a) => selV.attendent.some((x) => x.id === a.id && x.raison === 'a-relier')), 'vendeur qui a AUSSI Vinted : « à relier » attend sa liaison, AUCUN N° neuf (numérotation immédiate retirée)', selV);
   }
 
   // ── Z4 · Vestiaire ───────────────────────────────────────────────────────
@@ -201,6 +221,59 @@ const fin = () => { console.log(ko ? `\n❌ Numéros partout : ${ko} rouge(s), $
     const pris = new Set(prisSites), prisK = new Set(prisSitesK);
     z4 = V.attribuerNumerosVc({ ids, auto: {}, pris, prisCles: prisK, pref: '', prochainLibre, cleNum });
   }
+
+  // ── Z6 · Leboncoin, la VRAIE forme (inventée, proportions mesurées le 14 déc.) ───────────────────────────
+  const ELL = await imp('src/enLigneLbc.js');
+  const SRCS = await imp('src/articles/sources.js');
+  const blocLbc = (/\/\/ <lbc-en-vente-regle>[\s\S]*?\/\/ <\/lbc-en-vente-regle>/.exec(APP) || [''])[0];
+  const ligneALui = (/\nfunction annonceLbcALui\(ad, prouves\) \{[\s\S]*?\n\}/.exec(APP) || [''])[0];
+  const ligneProuves = (/\nfunction comptesLbcProuves\(ventes, items\) \{[\s\S]*?\n\}/.exec(APP) || [''])[0];
+  let R6 = null;
+  try { R6 = vm.runInNewContext(blocLbc + ligneALui + ligneProuves + ';({ annonceLbcEnVente, annoncesLbcVendues, annonceLbcALui, comptesLbcProuves })', {}); } catch (e) { R6 = null; }
+  dit(!!(R6 && ELL && ELL.etatEnLigneLbc && SRCS && SRCS.annoncesLeboncoin && N), 'Z6 les règles Leboncoin de l’app se chargent (`<lbc-en-vente-regle>`, `annonceLbcALui`, src/enLigneLbc.js)');
+  if (R6 && ELL && SRCS && N) {
+    const SIEN = '0000aaaa-1111-4222-8333-444455556666', LU_AT = '2026-11-23T12:51:53.144Z';
+    const items = {}; let k = 3300000000;
+    const pose = (o) => { const id = String(k++); items[id] = { id, status: 'active', seenAt: '2026-09-13T06:27:56.229Z', ...o }; return id; };
+    for (let i = 0; i < 124; i++) pose({});                                                   // vues en naviguant, aucun compte
+    pose({ status: 'deleted' }); pose({ status: 'inactive' });
+    for (let i = 0; i < 48; i++) pose({ account: `9${String(i).padStart(7, '0')}-aaaa-4bbb-8ccc-dddddddddddd`, seenAt: '2026-09-19T22:20:04.881Z' });   // d'autres vendeurs
+    const vues = Array.from({ length: 9 }, () => pose({ account: SIEN, seenAt: '2026-11-23T12:51:52.803Z' }));
+    const marquees = Array.from({ length: 5 }, () => pose({ account: SIEN, seenAt: '2026-09-20T16:08:20.773Z', plusVueAt: '2026-11-09T04:57:32.181Z' }));
+    const vendues = Array.from({ length: 3 }, () => pose({ account: SIEN, seenAt: '2026-09-20T16:08:20.773Z', plusVueAt: '2026-11-09T04:57:32.181Z' }));
+    const absentes = Array.from({ length: 3 }, () => pose({ account: SIEN, seenAt: '2026-10-28T22:47:52.634Z' }));   // absentes de la lecture, SANS marque
+    const lectures = { ['lbc-account:' + SIEN]: { at: LU_AT, total: 9, n: 9, ids: vues.slice() } };   // la clé préfixée (la source privée) : UN compte
+    const ventes = {}; vendues.forEach((id, i) => { ventes['v' + i] = { isSeller: true, itemId: id, stepStatus: 'validation', stepLabel: 'Paiement effectué' }; });
+    ventes.achat = { isSeller: false, itemId: '2694168314', stepStatus: 'done' };
+    const actives = Object.values(items).filter((x) => x.status === 'active').length;
+    const vd = R6.annoncesLbcVendues(ventes), prouves = R6.comptesLbcProuves(ventes, items);
+    const MAINT6 = MAINT;
+    const etatDe = (ad) => { if (!R6.annonceLbcEnVente(ad, vd)) return vd.has(String(ad.id)) ? 'vendue' : 'retiree';
+      const e = ELL.etatEnLigneLbc(ad, { enVente: (x) => R6.annonceLbcEnVente(x, vd), lectures, maintenant: MAINT6 }); return e.etat === 'enligne' ? 'active' : e.etat === 'aconfirmer' ? 'aconfirmer' : 'retiree'; };
+    const vueDe = typeof ELL.vueDansLectureLbc === 'function' ? (ad) => ELL.vueDansLectureLbc(ad, lectures) : undefined;
+    const lbc = SRCS.annoncesLeboncoin(items, { aLui: (ad) => R6.annonceLbcALui(ad, prouves), etatDe, numeroDe: () => '', vueDe });
+    const bilan = ELL.bilanEnLigneLbc(Object.values(items).filter((ad) => R6.annonceLbcALui(ad, prouves)), { enVente: (ad) => R6.annonceLbcEnVente(ad, vd), lectures, maintenant: MAINT6 });
+    const enCompte = bilan.enLigne.length + bilan.aConfirmer.length;
+    dit(Object.keys(items).length === 194 && actives === 192, 'Z6 la forme servie : 194 annonces, 192 « active »', { n: Object.keys(items).length, actives });
+    dit(enCompte === 9 && bilan.aConfirmer.every((ad) => vues.includes(String(ad.id))), `Z6 en ligne ou à confirmer : les 9 de la dernière lecture, rien d'autre (${enCompte})`, { enLigne: bilan.enLigne.length, aConfirmer: bilan.aConfirmer.length });
+    const parId = new Map(lbc.map((a) => [a.id, a]));
+    dit(absentes.every((id) => parId.get(id) && parId.get(id).vue === false && parId.get(id).etat !== 'enligne'), 'Z6 absente de la dernière lecture complète de SON compte (même sans marque `plusVueAt`) ⇒ `vue: false`, pas en ligne', absentes.map((id) => parId.get(id) && { etat: parId.get(id).etat, vue: parId.get(id).vue }));
+    dit(vues.every((id) => parId.get(id) && parId.get(id).vue === true && parId.get(id).etat === 'aconfirmer'), 'Z6 les 9 vues : « à confirmer » (lecture de plus de 24 h), présence PROUVÉE (`vue: true`)');
+    dit(Object.keys(items).length === 194, 'Z6 rien n’est supprimé (les 194 restent dans la carte)');
+    const selSans = N.annoncesSitesANumeroter({ annonces: lbc, mode: 'vrm', aVinted: false, cle: cleNum });
+    const numerotees = new Set(selSans.ids.map((x) => x.id));
+    dit(numerotees.size === 12 && vues.every((id) => numerotees.has(id)) && vendues.every((id) => numerotees.has(id)), `Z6 vendeur SANS Vinted : un N° pour les 9 vues et les 3 vendues, aucune autre (${numerotees.size})`, [...numerotees].filter((id) => !vues.includes(id) && !vendues.includes(id)).length + ' en trop');
+    dit(![...absentes, ...marquees].some((id) => numerotees.has(id)), 'Z6 absente / marquée « plus vue » ⇒ jamais un N° neuf');
+    const selAvec = N.annoncesSitesANumeroter({ annonces: lbc, mode: 'vrm', aVinted: true, cle: cleNum });
+    dit(selAvec.ids.length === 0 && selAvec.attendent.filter((x) => x.raison === 'a-relier').length === 12, `Z6 vendeur qui a AUSSI Vinted : 12 « à relier » (pas 188), aucune numérotée (${selAvec.attendent.filter((x) => x.raison === 'a-relier').length})`, { ids: selAvec.ids.length });
+    // La liaison et la fiche « en attente » ne proposent plus une annonce absente de la lecture (même règle).
+    dit(/if \(vueDansLectureLbc\(ad, ls\.lectures \|\| \{\}\) === false\) continue;/.test(CODE) && /vueDe: \(ad\) => vueDansLectureLbc\(ad, ls\.lectures \|\| \{\}\) \}\);/.test(CODE), 'Z6 l’app : la liaison saute l’annonce absente ; la numérotation des sites lit la présence (`vueDe`)');
+  }
+
+  // ── Z7 · ventes vues par e-mail ──────────────────────────────────────────
+  dit(/for \(const o of \(Array\.isArray\(ventesListe\) \? ventesListe : sales\.items\)\) \{/.test(CODE) && /\}, \[sales\.items, ventesListe, numeros,/.test(CODE), 'Z7 la passe des ventes prend aussi les ventes vues par e-mail (`ventesListe`), relancée quand elles arrivent');
+  dit(/const tid = o\.transaction_id != null && !o\._sansTx \? String\(o\.transaction_id\) : null;\s*if \(!tid\) continue;/.test(CODE), 'Z7 sa clé : le n° de transaction (Vinted ou lu dans l’e-mail) ; sans n° (`_sansTx`) ⇒ rien n’est deviné');
+  dit(/\} else if \(!\(o\._venteEmail && \(!orderPhoto\(o\) \|\| o\._numeroMarque\)\) && venteNumerotable\(/.test(CODE), 'Z7 une vente e-mail sans photo (identité 2 impossible) ou avec un N° de marque attend la lecture de Vinted');
 
   // ── Z5 · tous les N° donnés ──────────────────────────────────────────────
   const tous = [...items.map((it) => numB(it.id)).filter((n) => n && n !== '12'), ...((z3 && z3.nouveaux) || []).map((x) => String(x.numero)), ...((z4 && z4.nouveaux) || []).map((x) => String(x.numero))];
