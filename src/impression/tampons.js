@@ -185,7 +185,7 @@ export const placesDeForme = (reg, cle) => { const f = reg && reg.formes && reg.
 // devinée) ; pas répétée si le titre la porte déjà.
 // (5 déc., Julien : « reconnaissance par le numéro d'identifiant de l'annonce, jamais par le titre, j'ai plusieurs fois le même
 // article ») SANS N° PROUVÉ, le cartouche n'écrit JAMAIS le titre seul — un titre seul se lit comme une paire reconnue par son
-// titre. Il écrit l'ÉTAT (`sansNum` : « Attente Vinted » pour une vente Vinted, « Sans N° » ailleurs), donné par l'appelant ;
+// titre. Il écrit `sansNum` donné par l'appelant — depuis le 14 déc. « <titre> · N° ? » (`etiquetteSansNum`, plus bas) ;
 // sans `sansNum`, rien du titre non plus. Le titre ne paraît qu'À CÔTÉ d'un N° (et seulement si sa case est cochée).
 export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sansNum = '' } = {}) {
   const n = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim(), tl = String(taille == null ? '' : taille).trim();
@@ -200,6 +200,25 @@ export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sans
     if (!dejaLa) titreOut = tt ? `${tt} · T ${tl}` : `T ${tl}`;
   }
   return { numero: cc.num ? n : '', titre: titreOut };
+}
+
+// (14 déc., Julien : « attente Vinted ça veut rien dire […] je veux que ce soit le titre de l'annonce Vinted qui soit marqué avec
+// un numéro, point d'interrogation après ») SANS N° PROUVÉ, ce que le tampon écrit à la place du N° : « <titre> · N° ? », sur tous
+// les sites. Le titre est celui de CETTE vente / de CE bordereau (donné par l'appelant), une AIDE pour trouver l'article :
+// jamais une identité, jamais un rapprochement (§5) — le « N° ? » dit que le N° n'est pas su. Pas de titre ⇒ « N° ? » seul.
+// Le titre est coupé à un mot (`MAX_TITRE_SANS_NUM` caractères, « … ») pour que « N° ? » tienne toujours dans le cadre.
+export const MAX_TITRE_SANS_NUM = 30;
+export function titreCourt(titre, max = MAX_TITRE_SANS_NUM) {
+  const t = String(titre == null ? '' : titre).replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const coupe = t.slice(0, max - 1);
+  const mot = coupe.lastIndexOf(' ');
+  return (mot >= Math.floor(max / 2) ? coupe.slice(0, mot) : coupe).replace(/[\s·,;:\-–—]+$/, '') + '…';
+}
+// `avec(titre)` : le libellé traduit « {titre} · N° ? » ; `seul` : « N° ? ».
+export function etiquetteSansNum(titre, { avec, seul, max = MAX_TITRE_SANS_NUM } = {}) {
+  const t = titreCourt(titre, max);
+  return t && typeof avec === 'function' ? avec(t) : String(seul == null ? '' : seul);
 }
 
 // ── ÉCRIRE LE RÉGLAGE (l'onglet) : chaque geste rend un NOUVEAU réglage ─────────

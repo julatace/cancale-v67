@@ -1156,7 +1156,7 @@ import { lignesFraicheur, quandRelu } from './fraicheurComptes.js';
 import { FRAICHEUR_ACHATS_J, fraicheurPubliee, suivreFraicheur } from './fraicheur.js';   // (9 nov., lot AG) le seuil des achats vit avec la ligne de fraîcheur unique
 import { ventesEmailFraiches, avecVentesEmail, requeteVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail } from './venteEmailFraiche.js';
 // ⟦→ ecrans/Impression.js #1⟧
-import { CLE_TAMPONS, TAILLES_TAMPON, avecChoix, reglageTampons, aEcrire, resoudreTampon, placesDeForme, avecPlace, familleDe, texteDuCartouche, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from './impression/tampons.js';
+import { CLE_TAMPONS, TAILLES_TAMPON, avecChoix, reglageTampons, aEcrire, resoudreTampon, placesDeForme, avecPlace, familleDe, texteDuCartouche, etiquetteSansNum, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from './impression/tampons.js';
 // ⟦→ ecrans/Comptabilite.jsx #56⟧   // (14 nov.) « Imprimer » en un toucher
 import { lignesRetoursLot, motsTamponRetour, estRetour } from './impression/retoursLot.js';
 // ⟦→ ecrans/Comptabilite.jsx #57⟧
@@ -15125,8 +15125,10 @@ const imprimanteChoisie = () => imprMode(load('vrm_imprimante', 'normale'));
 // pour la page 1 de `doc` (aperçu ou position mémorisée de sa forme), sinon null.
 // `impression` (facultatif) : { reg, taille, photo, emplacement } — sans `reg`, le réglage
 // synchronisé (`vrm_impression`) ; c'est lui qui dit ce que le tampon écrit (A4 et thermique).
-// (5 déc.) Sans N° prouvé, ce que le cartouche écrit à la place du titre : l'ÉTAT (src/impression/tampons.js `texteDuCartouche`).
-const sansNumTampon = (site) => (site === 'vinted' ? tr('vl.attenteVinted') : tr('tampons.apx.sansNum'));
+// (5 déc.) Sans N° prouvé, ce que le cartouche écrit à la place du N° (src/impression/tampons.js `texteDuCartouche`).
+// (14 déc., Julien : « attente Vinted ça veut rien dire ») « <titre de CETTE vente> · N° ? », tous les sites ; sans titre « N° ? ».
+// Le titre vient du bordereau / de la vente imprimée elle-même : une aide, jamais une identité (`etiquetteSansNum`).
+const sansNumTampon = (site, titre = '') => etiquetteSansNum(titre, { avec: (t) => tr('tampons.apx.titreNumQ', { titre: t }), seul: tr('tampons.apx.numQ') });
 // ⟦→ ecrans/Impression.js #11⟧
 // ⟦→ ecrans/Reglages.jsx #25⟧
 // ⟦→ ecrans/Reglages.jsx #26⟧
@@ -15153,7 +15155,7 @@ const choisirTampon = ({ PL, src, numero, titre, apercu = true, deja = {}, therm
     const forme = formeTampon(famille, doc.getPages()[0], !!info.isole);
     if (forme.cle in deja) return deja[forme.cle];
     let choix = positionTampon(forme.cle);
-    const ts = resoudreTampon(reglageTamponsChoisi(), { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre, sansNum: sansNumTampon(site) });
+    const ts = resoudreTampon(reglageTamponsChoisi(), { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre, sansNum: sansNumTampon(site, titre) });
     const n = String(ct.numero == null ? '' : ct.numero).trim(), t = String(ct.titre == null ? '' : ct.titre).trim();
     if ((n || t) && (apercu === 'force' || (apercu && !choix)) && _placeurTampon) {
       libererOngletPdf();

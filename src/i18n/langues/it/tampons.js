@@ -130,8 +130,10 @@ export default {
   "tampons.apx.sansNum": "Senza N°",
   "tampons.apx.streamFlou": "Modalità stream: anteprima sfocata.",
   "tampons.apx.streamMontrer": "Mostra",
-  "tampons.apx.attenteVintedNote": "Il n. arriverà con la lettura di Vinted.",
-  "tampons.apx.sansNumNote": "Senza n.: collega l’annuncio.",
-  "tampons.apx.sansNumPourquoi": "Il timbro dice «In attesa di Vinted» o «Senza n.», mai il solo titolo: un articolo si riconosce dall’ID del suo annuncio, mai dal titolo.",
+  "tampons.apx.attenteVintedNote": "Il n. viene assegnato appena VRM legge questa vendita.",
+  "tampons.apx.sansNumNote": "N. non ancora sicuro: collega l’annuncio.",
+  "tampons.apx.sansNumPourquoi": "Senza un n. sicuro, il timbro scrive il titolo dell’annuncio di questa vendita seguito da «N° ?». Il titolo ti aiuta a trovare l’articolo; non lo identifica: un articolo si riconosce dall’ID del suo annuncio, mai dal titolo.",
+  "tampons.apx.titreNumQ": "{titre} · N° ?",
+  "tampons.apx.numQ": "N° ?",
   "tampons.apx.relier": "Collega",
 };

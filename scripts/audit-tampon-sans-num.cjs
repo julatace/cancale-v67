@@ -8,6 +8,10 @@
 //   S3 chaque ligne du lot d'un AUTRE site porte l'identité de SON annonce (`annonceId`) — jamais déduite du titre ;
 //   S4 l'aperçu : « Relier » seulement HORS Vinted (décision du 2 déc.), par `ouvrirLiaison` sur `annonceId` ;
 //   S5 les quatre chemins d'impression passent l'état (`sansNum`) à `texteDuCartouche`.
+//   S6 (14 déc., Julien : « attente Vinted ça veut rien dire […] le titre de l'annonce Vinted […] avec un numéro, point
+//      d'interrogation après ») l'état écrit est « <titre de CETTE vente> · N° ? » sur tous les sites (titre coupé à un mot,
+//      « N° ? » toujours entier) ; sans titre « N° ? » ; plus jamais « Attente Vinted » sur un tampon ni dans l'aperçu ;
+//      chaque chemin passe le titre du bordereau imprimé LUI-MÊME (jamais un titre cherché ailleurs).
 //   node scripts/audit-tampon-sans-num.cjs [--prouve]
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os');
@@ -25,7 +29,12 @@ const MUTATIONS = [
   ['src/impression/tampons.js', "titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true }", "titre: String(sansNum == null ? '' : sansNum).trim(), sansNum: true }", 'S1b état imprimé case N° éteinte'],
   ['src/lotSelection.js', "      annonceId: String((x.x && x.x.itemId) || o.itemId || '') };", "      annonceId: '' };", 'S3 Leboncoin sans identité'],
   ['src/impression/ApercuAvantImpression.jsx', "{!attenteVinted(itCourant) && NOM_SITE_APX[itCourant.site] ? (", "{NOM_SITE_APX[itCourant.site] || itCourant.site === 'vinted' ? (", 'S4 « Relier » sur Vinted'],
-  ['src/ecrans/Impression.js', "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site) });", "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });", 'S5 chemin A4 sans état'],
+  ['src/ecrans/Impression.js', "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title) });", "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });", 'S5 chemin A4 sans état'],
+  ['src/App.jsx', "const sansNumTampon = (site, titre = '') => etiquetteSansNum(titre, { avec: (t) => tr('tampons.apx.titreNumQ', { titre: t }), seul: tr('tampons.apx.numQ') });", "const sansNumTampon = (site) => (site === 'vinted' ? tr('vl.attenteVinted') : tr('tampons.apx.sansNum'));", 'S6 « Attente Vinted » remis'],
+  ['src/impression/tampons.js', "  if (t.length <= max) return t;", "  return t;", 'S6 titre jamais coupé'],
+  ['src/ecrans/Impression.js', "sansNum: sansNumTampon(imp && imp.site, titre) })", "sansNum: sansNumTampon(imp && imp.site) })", 'S6 chemin thermique sans le titre'],
+  ['src/impression/ApercuAvantImpression.jsx', "<b data-impr-apercu-etiquette=\"\">{etiquetteDe(itCourant)}</b>", "<b>{tr('vl.attenteVinted')}</b>", 'S6 l’aperçu redit « Attente Vinted »'],
+  ['src/i18n/langues/fr/tampons.js', '"tampons.apx.titreNumQ": "{titre} · N° ?",', '"tampons.apx.titreNumQ": "{titre}",', 'S6 le « N° ? » retiré du libellé'],
 ];
 
 let ok = 0, ko = 0;
@@ -52,13 +61,34 @@ async function principal() {
   const app = sans(require('./_source-app.cjs').sourceAppCode(SRC)), eq = sans(lire('src/ecrans/Equipe.jsx'));
   const appels = [...app.matchAll(/texteDuCartouche\([^;]*\);/g)].map((m) => m[0]).concat([...eq.matchAll(/texteDuCartouche\([^;]*\);/g)].map((m) => m[0]));
   dit(appels.length >= 4 && appels.every((x) => /sansNum:/.test(x)), `S5 chaque chemin d’impression passe l’état à texteDuCartouche (${appels.filter((x) => /sansNum:/.test(x)).length}/${appels.length})`, appels.filter((x) => !/sansNum:/.test(x)));
+
+  // ── S6 (14 déc.) « <titre> · N° ? » ──
+  const fr = lire('src/i18n/langues/fr/tampons.js');
+  const lib = (k) => { const m = fr.match(new RegExp(`"tampons\\.apx\\.${k}": "([^"]*)"`)); return m ? m[1] : null; };
+  const avecL = lib('titreNumQ'), seulL = lib('numQ');
+  dit(avecL === '{titre} · N° ?' && seulL === 'N° ?', 'S6 les libellés : « {titre} · N° ? » et « N° ? »', { avecL, seulL });
+  const opt = { avec: (t) => String(avecL || '').replace('{titre}', t), seul: seulL };
+  const long = 'Adidas Handball Spezial marron gomme neuve boîte 38';
+  const e1 = typeof T.etiquetteSansNum === 'function' ? T.etiquetteSansNum(long, opt) : '';
+  const e2 = typeof T.etiquetteSansNum === 'function' ? T.etiquetteSansNum('Nike Dunk Low', opt) : '';
+  const e3 = typeof T.etiquetteSansNum === 'function' ? T.etiquetteSansNum('   ', opt) : '';
+  dit(/^Adidas Handball Spezial.*… · N° \?$/.test(e1) && e1.length <= (T.MAX_TITRE_SANS_NUM || 0) + 7 && !/marron gomme neuve boîte 38/.test(e1), 'S6 un long titre est coupé à un mot, « N° ? » reste entier', e1);
+  dit(e2 === 'Nike Dunk Low · N° ?' && e3 === 'N° ?', 'S6 titre court entier ; sans titre « N° ? » seul', { e2, e3 });
+  const ct = T.texteDuCartouche(tout, { numero: '', titre: long, taille: '38', sansNum: e1 });
+  dit(ct.numero === '' && ct.titre === e1, 'S6 le cartouche sans N° écrit « <titre> · N° ? »', ct);
+  const appS = [...app.matchAll(/sansNumTampon\(([^)]*)\)/g)].map((m) => m[1]).filter((x) => !/^site, titre = ''$/.test(x));
+  dit(appS.length >= 3 && appS.every((x) => /,\s*(titre|title)\s*$/.test(x)), `S6 chaque chemin passe le titre du bordereau imprimé (${appS.length})`, appS);
+  dit(/const sansNumTampon = \(site, titre = ''\) => etiquetteSansNum\(titre, \{ avec: \(t\) => tr\('tampons\.apx\.titreNumQ', \{ titre: t \}\), seul: tr\('tampons\.apx\.numQ'\) \}\);/.test(app)
+    && !/tr\('vl\.attenteVinted'\)/.test(app), 'S6 l’app : « <titre> · N° ? » sur tous les sites, plus « Attente Vinted »');
+  dit(/sansNum: etiquetteSansNum\(titre, \{ avec: \(t\) => trEq\('tampons\.apx\.titreNumQ'/.test(eq), 'S6 l’aide (Équipe) : le même tampon');
+  dit(!/tr\('vl\.attenteVinted'\)/.test(ap) && /data-impr-apercu-etiquette="">\{etiquetteDe\(itCourant\)\}/.test(ap), 'S6 l’aperçu montre ce que le tampon écrit, plus « Attente Vinted »');
 }
 
 function prouver() {
   let r = 0;
   for (const [f, de, vers, nom] of MUTATIONS) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsn-'));
-    for (const g of ['src/impression/tampons.js', 'src/lotSelection.js', 'src/impression/ApercuAvantImpression.jsx', 'src/App.jsx', 'src/ecrans/Equipe.jsx']) { fs.mkdirSync(path.dirname(path.join(tmp, g)), { recursive: true }); fs.copyFileSync(path.join(R, g), path.join(tmp, g)); }
+    for (const g of ['src/impression/tampons.js', 'src/lotSelection.js', 'src/impression/ApercuAvantImpression.jsx', 'src/App.jsx', 'src/ecrans/Equipe.jsx', 'src/i18n/langues/fr/tampons.js']) { fs.mkdirSync(path.dirname(path.join(tmp, g)), { recursive: true }); fs.copyFileSync(path.join(R, g), path.join(tmp, g)); }
     fs.cpSync(path.join(R, 'src/ecrans'), path.join(tmp, 'src/ecrans'), { recursive: true });   // (11 déc.) l'app recollée lit ses écrans
     const p = path.join(tmp, f), s = fs.readFileSync(p, 'utf8');
     if (!s.includes(de)) { console.log(`❌ mutation introuvable : ${nom}`); continue; }
