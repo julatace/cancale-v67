@@ -69,3 +69,8 @@ Achats d'avant, avec sa propre tête « Achats ? 🔍 📦 ⋯ » au-dessus de l
 le titre « Achats » est écrit deux fois. Mesuré pareil sur `main` (y 86 → 140). Un second toucher au même endroit tombe
 sur « ? » (feuille d'aide). Le banc décoche donc là où la pilule EST ; S4 Achats 390 reste parfois rouge quand la vitrine
 arrive après les pilules (machine chargée). À reprendre : une seule tête et une seule rangée pour Achats au téléphone.
+
+## Résultats après la revue (build final de la branche)
+
+- `onglets-sites.cjs` : 390 clair+sombre **135 verts / 0 rouge** ; 1512 clair+sombre **173 verts / 0 rouge**.
+- `onglets-v3` (annonces, ventes, achats ; 4 vues) : 13 écrans, 0 défaut. `maquette-v3` (journée) : 3 rouges, les mêmes sur `main`.
