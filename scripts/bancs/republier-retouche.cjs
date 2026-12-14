@@ -176,7 +176,14 @@ const ouvrirMain = async (pg, id) => {
   await pg.waitForTimeout(800);
   if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
-    await pg.waitForTimeout(500);
+    // Le toucher a pu tomber sur la rangée (le glissement se referme) : on repart de la liste, une fois (comme le banc parcours).
+    if (!(await pg.waitForSelector('[data-ad-geste="action:recreer"]', { timeout: 4000 }).catch(() => null))) {
+      await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector(g, { timeout: 30000 }).catch(() => {});
+      await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000); await pg.waitForTimeout(1200);
+      await decouvrirGestes(pg, g); await pg.$eval(g, (x) => x.click()).catch(() => {});
+      await pg.waitForSelector('[data-ad-geste="action:recreer"]', { timeout: 4000 }).catch(() => null);
+    }
+    await pg.waitForTimeout(300);
     if (await pg.$('[data-ad-geste="action:recreer"]')) await clic(pg, '[data-ad-geste="action:recreer"]');
     const vu = await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000);
     if (vu) await clic(pg, '[data-choix-republier-option="main"]');
@@ -281,7 +288,7 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
           await clic(pg, `${F} button[aria-label="Fermer"]`); await pg.waitForTimeout(400);
           await pg.evaluate(() => { window.__partages = []; });
           FQ = await ouvrirMain(pg, 9303);
-          if (!FQ) dit(false, `W6 ${T} la feuille des 14 photos s'ouvre`);
+          if (!FQ) { await pg.screenshot({ path: cap('w6-echec') }); dit(false, `W6 ${T} la feuille des 14 photos s'ouvre`, await pg.evaluate(() => ({ choix: !!document.querySelector('[data-choix-republier]'), feuilles: [...document.querySelectorAll('[data-repub-main]')].map((x) => x.getAttribute('data-repub-main')), barre: !!document.querySelector('[data-tt-barre-sel]'), gestes: [...document.querySelectorAll('[data-ad-gestes]')].map((x) => x.getAttribute('data-ad-gestes')).slice(0, 20) }))); }
           else {
             await prepFinie(pg, FQ, 240000);
             await pg.waitForTimeout(2200);
