@@ -43,7 +43,8 @@ const A = {
   // 1 & 2 : deux repartis REMBOURSÉS (e-mail), un reparti en attente.
   remb1: { tx: TX + 1, conv: 'conv-rb000001', titre: 'Nike Dunk banc remb 42', prix: '31.0', status: NR, tus: 'failed', j: 9 },
   remb2: { tx: TX + 2, conv: 'conv-rb000002', titre: 'Puma Suede banc remb 43', prix: '22.0', status: NR, tus: 'failed', j: 12 },
-  attente: { tx: TX + 3, conv: 'conv-rb000003', titre: 'Asics Gel banc attente 41', prix: '24.0', status: NR, tus: 'failed', j: 10 },
+  // L'attente : « non réclamée » lu, mais ni e-mail de remboursement ni champ machine `failed` (rien ne prouve le remboursement).
+  attente: { tx: TX + 3, conv: 'conv-rb000003', titre: 'Asics Gel banc attente 41', prix: '24.0', status: NR, tus: 'waiting', j: 10 },
   // 3 : les colis « Colis international (Irlande) » — transporteur PRO-CARRIER, pas de code lu (formes mesurées).
   irl1: { tx: TX + 4, conv: 'conv-rb000004', titre: 'Nike P600 banc', prix: '21.85', status: RELAIS, tus: 'needs_action', j: 6 },
   irl2: { tx: TX + 5, conv: 'conv-rb000005', titre: 'Black Adidas Spezials banc', prix: '22.9', status: RELAIS, tus: 'needs_action', j: 5 },
@@ -178,11 +179,16 @@ async function monter(nav, W, th, b, vue) {
       await pg.screenshot({ path: path.join(SHOTS, `liste-page-${W}-${th}.png`), fullPage: true });
       if (W >= 1000) {
         // R2 — le remboursé « Annulé » dans le tableau.
+        for (let i = 0; i < 6; i++) { await pg.evaluate(() => { for (const e of [document.scrollingElement, ...document.querySelectorAll('.vrm-main, main, [data-defile]')]) if (e) e.scrollTop = e.scrollHeight; }); await pg.waitForTimeout(700); }
+        await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-tt-pilule], [data-tt-statuts] button, [data-tt-filtre-choix], button')].find((e) => /^\s*Annul/i.test(e.textContent || '') && e.getClientRects().length); if (b) b.click(); });
+        await pg.waitForTimeout(800);
+        for (let i = 0; i < 8 && await pg.evaluate(() => { const b = document.querySelector('[data-tt-voir-plus]'); if (b) b.click(); return !!b; }); i++) await pg.waitForTimeout(500);
         await pg.evaluate(() => { const b = document.querySelector('[data-achats-onglet="annules"]'); if (b) b.click(); });
         await pg.waitForTimeout(1500);
         const T = await pg.evaluate((txs) => {
           const o = {};
-          for (const [k, t] of Object.entries(txs)) { const r = [...document.querySelectorAll(`.vrm-buy-row[data-achat-tx="${t}"]`)].find((e) => e.getClientRects().length); o[k] = r ? r.innerText.replace(/\s+/g, ' ').trim().slice(0, 140) : null; }
+          for (const [k, t] of Object.entries(txs)) { const r = [...document.querySelectorAll(`.vrm-buy-row[data-achat-tx="${t}"], [data-tt-ligne*="${t}"]`)].find((e) => e.getClientRects().length); o[k] = r ? (r.getAttribute('data-tt-statut-ligne') || '') + ' · ' + r.innerText.replace(/\s+/g, ' ').trim().slice(0, 140) : null; }
+          o._onglets = [...document.querySelectorAll('[data-achats-onglet]')].map((e) => e.getAttribute('data-achats-onglet') + ':' + e.getAttribute('aria-pressed')); o._rangs = [...document.querySelectorAll('[data-tt-ligne]')].map((e) => e.getAttribute('data-tt-ligne') + '=' + e.getAttribute('data-tt-statut-ligne')).filter((x) => x.startsWith('9963')); o._n = document.querySelectorAll('[data-tt-ligne]').length; o._statuts = [...document.querySelectorAll('[data-tt-pilule]')].map((e) => e.getAttribute('data-tt-pilule') + ':' + e.getAttribute('aria-pressed') + ':' + e.textContent.trim().slice(0,30)); o._plus = !!document.querySelector('[data-tt-voir-plus]');
           return o;
         }, { remb1: tx('remb1'), remb2: tx('remb2') });
         dit(T.remb1 && /Annul|Rembours/i.test(T.remb1), `R2 remb1 dans « Annulés » (« ${T.remb1} »)`, T);
