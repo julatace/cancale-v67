@@ -29,7 +29,7 @@
 //         la ferme et le focus REVIENT.
 //     BANC_MUTATION=contraste|focus|cibles|noms|fiche sabote après l'ouverture : E doit sortir ROUGE.
 //  Le zoom 200 % et le clavier seul : `accessibilite-clavier.cjs`.
-//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_ECRANS=a,b, BANC_SEUL=A|C|E, BANC_DUMP=1, BANC_MUTATION.
+//  BANC_PORT, BANC_DIST, BANC_CAPTURES, BANC_LARGEUR=390|1512, BANC_ECRANS=a,b, BANC_SEUL=A|C|E, BANC_DUMP=1, BANC_MUTATION. (mutations E : contraste, focus, cibles, noms, pilule, double)
 // ════════════════════════════════════════════════════════════════════════════
 const A = require('./_a11y.cjs');
 const M = require('./_a11y-mesure.cjs');
@@ -148,6 +148,10 @@ async function main() {
         contraste: '@layer vrm-a11y{.vrm-main [data-ann-resume],.vrm-main [data-ann-resume] *,.vrm-achats-sources :is(.vrm-ms-hors,.vrm-ms-calcul>summary){color:#3F5468!important}}',
         focus: '@layer vrm-a11y{:focus-visible,:focus{outline:none!important;box-shadow:none!important}}',
         cibles: '@layer vrm-a11y{button.vrm-cible-44::before{content:none!important}}',
+        // (14 déc.) Un champ de recherche : la pilule sans anneau ⇒ E4 rouge ; l'anneau remis AUSSI sur la zone de saisie (deux contours) ⇒ E4 rouge.
+        // Couche `vrm-v3` : la première nommée, son `!important` a le dernier mot (celui de Réglages y vit).
+        pilule: '@layer vrm-v3{:root:root:root:root body :is(.n-recherche,.vrm-champ-recherche,.vrm-ui-outils-champ):is(*,:focus-within){outline:none!important;box-shadow:none!important}}',
+        double: '@layer vrm-v3{:root:root:root:root body :is(.n-recherche>.n-recherche-champ,.vrm-champ-recherche>.vrm-champ-recherche-saisie,.vrm-ui-outils-champ>input):focus-visible{outline:2px solid #1C1C20!important;outline-offset:1px!important}}',
       }[MUT];
       if (css) await pg.addStyleTag({ content: css });
       if (MUT === 'noms') await pg.evaluate(() => { for (const b of document.querySelectorAll('.vrm-toutes-ligne')) { b.removeAttribute('aria-label'); b.style.contentVisibility = 'hidden'; } });
@@ -181,7 +185,7 @@ async function main() {
             const inv = vus.filter((x) => !x.evitement && (x.w < 2 || x.h < 2));
             dit(inv.length === 0, `${T} E4 ${nom} · aucun arrêt invisible`, inv.slice(0, 3).map((x) => `${x.w}×${x.h} ${x.tag}.${x.cls.slice(0, 40)}`).join(' | '));
             const sans = vus.filter((x) => !x.contour);
-            dit(sans.length === 0, `${T} E4 ${nom} · un contour à chaque arrêt`, `${sans.length} : ` + sans.slice(0, 4).map((x) => `${x.tag}.${x.cls.slice(0, 30)} « ${x.nom} »`).join(' | '));
+            dit(sans.length === 0, `${T} E4 ${nom} · un contour à chaque arrêt`, `${sans.length} : ` + sans.slice(0, 4).map((x) => `${x.tag}.${x.cls.slice(0, 30)} « ${x.nom} »${x.pil ? (x.pil.propre && x.pil.anneauPil ? " (deux contours : zone de saisie ET pilule)" : " (ni zone de saisie ni pilule)") : ""}`).join(' | '));
           }
           if (tab === 'settings') { const h1 = await pg.evaluate(() => document.querySelectorAll('main h1').length); dit(h1 >= 1, `${T} E ${nom} · un h1`, `${h1}`); }
           await ctx.close();

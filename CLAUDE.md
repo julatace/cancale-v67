@@ -481,7 +481,7 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **14 déc. · Annonces : barre du bas et finition (annonces-finition-barre)** : la barre d'onglets ne se cache plus que si le clavier est VRAIMENT là (`visualViewport` −120 px) — un champ qui garde le focus sans clavier la cachait pour de bon ; pilules « En ligne · Brouillons · Toutes » avec leur nombre (su seulement sur liste lue), case de 2 chiffres ; titre sur 2 lignes, prix sur la ligne du titre, logo du site au lieu de son nom, cœur seulement s'il y a des favoris. `docs/passation/2026-12-14-annonces-finition.md`. Geste : aucun.
-- **14 déc. · Automatismes de l'extension réparés, ext. 5.647.0 (ext-automatismes-14dec)** : sept lots fusionnés en une version — favoris (cloche relue par l'agent `agentcloche`, famine, refus passagers, « à vérifier » relus), republication (prix, coffre, planifiées), offres (gardes au geste, relectures), baisses coupées, cadence, coupures, captures en CAS · `docs/passation/2026-12-14-ext-automatismes-*.md` · geste : installer 5.647.0.
+- **14 déc. · Factures simples** : « Envoyée le … à … » seulement depuis la trace du serveur d'envoi (`traceEnvoi`), pilules À envoyer · Envoyées · Toutes ; facture PDF/aperçu CARRÉE noir sur blanc, une police, toutes les mentions ; e-mail court par défaut + SON objet/texte ({prénom} {numéro} {montant}, refus d'une variable inconnue) dans Ma facture. `docs/passation/2026-12-14-factures.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
