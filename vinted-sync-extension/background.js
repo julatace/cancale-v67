@@ -16728,13 +16728,28 @@ async function offresTick() {
     const now = Date.now();
     const dues = Object.values(pv).filter((x) => x && x.at <= now && x.at > now - 2 * 86400000);
     // 5.421 : les gestes DUS de l'agent VRM passent aussi par ce minuteur (délai au hasard écoulé ; éteint ⇒ rien).
-    if (!dues.length) { const u0 = await activeUidForDomain(await domaineVintedOuvert()); if (u0) await agentTick(u0); return; }
+    if (!dues.length) { const u0 = await activeUidForDomain(await domaineVintedOuvert()); if (u0) { await agentTick(u0); await programmerOffresSiTemps(u0); } return; }
     const uid = await activeUidForDomain(await domaineVintedOuvert());
     if (!uid) return;
     await agentTick(uid);
-    if (!dues.some((x) => String(x.uid) === String(uid))) return;
+    if (!dues.some((x) => String(x.uid) === String(uid))) { await programmerOffresSiTemps(uid); return; }
     await autoAccepterOffres(uid);
   } catch (_) {}
+}
+// (14 déc., audit des automatismes) Une offre n'était PROGRAMMÉE que pendant une visite (un chargement de page complet) :
+//    en mode ordinateur allumé (la veille range les conversations sans recharger Vinted), ou si le vendeur restait sur la
+//    même page, aucune n'était jamais programmée. Quand rien n'est dû, le minuteur lance AU PLUS toutes les 2 à 4 min (au
+//    hasard, horodatage dans chrome.storage.local) un passage du moteur pour le compte de l'onglet : il lit seulement NOTRE
+//    base (offres captées) et programme ; aucun geste tant qu'aucune échéance n'est arrivée. Stockage muet ⇒ rien.
+const OFFRES_PROG_CLE = 'vrmOffresProgAt';
+async function programmerOffresSiTemps(uid) {
+  if (!uid) return 0;
+  let prochain = 0;
+  try { prochain = Number(((await chrome.storage.local.get(OFFRES_PROG_CLE))[OFFRES_PROG_CLE] || {}).at) || 0; } catch (_) { return 0; }
+  const t = Date.now();
+  if (prochain > t && prochain - t < 10 * 60000) return 0;
+  try { await chrome.storage.local.set({ [OFFRES_PROG_CLE]: { at: t + tirerEntre(2 * 60000, 4 * 60000) } }); } catch (_) { return 0; }
+  return autoAccepterOffres(uid);
 }
 function espaceAcceptMs() { return ESPACE_ACCEPT_MIN_MS + Math.floor(Math.random() * (ESPACE_ACCEPT_MAX_MS - ESPACE_ACCEPT_MIN_MS + 1)); }
 // Trois états : objet lu · `null` pas su (⇒ éteint) · éteint par défaut. L'app
@@ -17310,6 +17325,7 @@ async function autoAccepterOffres(uid) {
   try { return await autoAccepterOffresUnPassage(uid, verrou); }
   finally { await lacherVerrouStock(OFFRES_VERROU, verrou); }
 }
+const PORTES_ATTENTE_OFFRES = ['ouverture', 'calme', 'sorte', 'file-pause'];
 async function autoAccepterOffresUnPassage(uid, verrou) {
   try {
     const reg = await offreAutoReglages();
@@ -17319,7 +17335,15 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
     const acc = accts.find((a) => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
     if (await precieuxBloque(uid, 'offre-auto')) return 0;   // 5.438 : « compte précieux » ⇒ aucune acceptation (ni refus) automatique
-    if (await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true })) return 0;   // compte de l'onglet, pause (5.362 : la place est prise au geste seulement)
+    // compte de l'onglet, pause (5.362 : la place est prise au geste seulement).
+    // (14 déc., audit des automatismes) Une porte de DISCRÉTION qui dit seulement « attends » (Vinted vient d'être ouvert,
+    //    moment calme, 15 réponses cette heure, file en pause) n'arrête plus le passage AVANT la programmation : l'offre est
+    //    quand même PROGRAMMÉE (local, aucune requête chez Vinted, aucune lecture de profil), et le refus est appliqué juste
+    //    avant le geste. Avant, la visite tombait dans l'attente d'ouverture et l'offre n'était jamais programmée.
+    //    Les arrêts durs (abonnement, vérification, compte bloqué, pause de Vinted, autre compte, Tout arrêter) arrêtent tout.
+    const porte0 = await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true });
+    const porteAttente = porte0 && porte0.code === 'discretion' && PORTES_ATTENTE_OFFRES.includes(porte0.quoi) && Number(porte0.attendreMs) > 0 ? porte0 : null;
+    if (porte0 && !porteAttente) return 0;
     // (5.342) Vinted a freiné CE compte (refus, « restreint ») : aucun geste automatique.
     if (await lireFreinRepub(uid)) { noterDiag('offre_auto_frein'); return 0; }
     const fPrud = await facteurPrudence(uid);           // 5.357 : délais doublés en prudence
@@ -17365,8 +17389,8 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       //    fois ; compte sans évaluation ⇒ selon SON réglage (oui par défaut, signalé) ; note PAS LUE ⇒ rien ne part (l'offre
       //    attend, rien n'est noté « faite »), la lecture est retentée au passage suivant. Le refus reste permis.
       if (quoi === 'accept' || quoi === 'contre') {
-        const nd = await noteDecisionAuto(uid, acc, o.acheteur, o.noteBrute, { lireProfil: lecturesNote < 2 });
-        if (!nd.note && o.acheteur) lecturesNote++;
+        const nd = await noteDecisionAuto(uid, acc, o.acheteur, o.noteBrute, { lireProfil: !porteAttente && lecturesNote < 2 });   // porte fermée : aucune lecture chez Vinted
+        if (!nd.note && o.acheteur && !porteAttente) lecturesNote++;
         if (!naPermetAuto(nd.decision)) {
           const dits = (await chrome.storage.local.get('vrmOffresGardeDit')).vrmOffresGardeDit || {};
           const cle = 'note:' + nd.decision + ':' + o.oid;
@@ -17408,6 +17432,9 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       // Délai aléatoire depuis la PREMIÈRE fois où VRM voit l'offre.
       if (!pv[o.oid]) { pv[o.oid] = { at: Date.now() + (palier && reg.paliers.delais ? tirerEntre(reg.paliers.delais.min * 60000, reg.paliers.delais.max * 60000) : delaiOffreMs()) * (await facteurPrudence(uid)), uid: String(uid), quoi }; pvChange = true; await chrome.storage.local.set({ vrmOffresPrevues: pv }); noterDiag('offre_auto_prevue'); continue; }
       if (pv[o.oid].at > Date.now()) continue;
+      // (14 déc.) La porte de discrétion de l'entrée (attente d'ouverture, calme…) : rien ne part, ni relecture ni geste ;
+      //    l'offre reste prévue, reprise au prochain passage (minuteur de chaque minute).
+      if (porteAttente) { noterDiag('offre_auto_porte_' + porteAttente.quoi); break; }
       if (faites > 0) await new Promise((r) => setTimeout(r, espaceAcceptMs() * fPrud));   // étalement aléatoire entre deux gestes
       await prolongerVerrouStock(OFFRES_VERROU, verrou, OFFRES_VERROU_MS);
       // 5.356 : le mémo RELU juste avant le geste (jamais l'instantané du début).

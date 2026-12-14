@@ -31,6 +31,11 @@ const MUTATIONS = {
   relectureRecul: ["        const essais = (Number(pv[o.oid] && pv[o.oid].essais) || 0) + 1;", "        break; const essais = (Number(pv[o.oid] && pv[o.oid].essais) || 0) + 1;"],
   relectureBudget: ["  if (uidL) { const cl = await compterLecture(uidL);", "  if (false) { const cl = await compterLecture(uidL);"],
   relectureAbandon: ["        if (essais > 4) {\n          st[o.oid] = Date.now();", "        if (essais > 400) {\n          st[o.oid] = Date.now();"],
+  // D : la porte d'attente arrête de nouveau AVANT la programmation ; le minuteur ne programme plus ; ni n'espace.
+  porteAvant: ["    if (porte0 && !porteAttente) return 0;", "    if (porte0) return 0;"],
+  porteAuGeste: ["      if (porteAttente) { noterDiag('offre_auto_porte_' + porteAttente.quoi); break; }", ""],
+  minuteur: ["if (u0) { await agentTick(u0); await programmerOffresSiTemps(u0); } return; }", "if (u0) await agentTick(u0); return; }"],
+  minuteurEspace: ["  if (prochain > t && prochain - t < 10 * 60000) return 0;", ""],
 };
 if (args.includes('--prouve')) {
   let rates = 0;
@@ -196,6 +201,44 @@ const ecritures = (f) => f.j.vinted.filter((x) => methode(x) !== 'GET');
     dit(getsB === 0 && ecritures(b).length === 0, 'C · budget de lecture épuisé (20/h) ⇒ la relecture ne part pas, aucun geste', `GET=${getsB}`);
     dit(((b.store.vrmOffresPrevues || {})['901'] || {}).at > Date.now() + 4 * 60000, 'C · budget épuisé : l’offre reculée de quelques minutes (pas rejouée chaque minute)', JSON.stringify(b.store.vrmOffresPrevues));
   } catch (e) { dit(false, 'C — exception', e && e.stack); }
+
+  // ── D — l'offre est programmée même pendant l'attente d'ouverture / le moment calme, et sans visite ──
+  try {
+    const nums = { 4242: { numero: '12', accountId: '111', min: 60 } };
+    for (const quoi of ['ouverture', 'calme']) {
+      const f = monde({ actif: true, paliers: false, nums, relire: true,
+        vinted: (e) => (e.methode === 'GET' && /\/conversations\/9001$/.test(e.chemin) ? { status: 200, body: { conversation: { id: '9001', opposite_user: { id: 555 }, transaction: { item_id: 4242 }, messages: [{ entity_type: 'offer_request_message', created_at_ts: Math.floor(Date.now() / 1000), entity: { user_id: 555, current: true, status: 10, status_title: '', price: { amount: '70' }, transaction_id: 777, offer_request_id: 901 } }] } } } : { status: 200, body: { code: 0 } }) });
+      let fermee = true;
+      f.ctx.porteDiscretion = async () => (fermee ? { ok: false, code: 'discretion', quoi, attendreMs: 240000, jusqua: Date.now() + 240000, error: 'attends' } : null);
+      await f.ctx.autoAccepterOffresUnPassage('111', 'v');
+      const pv = (f.store.vrmOffresPrevues || {})['901'];
+      dit(!!pv && f.j.vinted.length === 0, `D · porte « ${quoi} » à la visite : l’offre est quand même PROGRAMMÉE, et aucune requête chez Vinted`, JSON.stringify({ pv, vinted: f.j.vinted }));
+      if (pv) pv.at = Date.now() - 1000;
+      await f.ctx.autoAccepterOffresUnPassage('111', 'v');
+      dit(f.j.vinted.length === 0 && !(f.store.vrmOffresFaites || {})['901'], `D · porte « ${quoi} » encore fermée à l’échéance : ni relecture ni geste, l’offre reste prévue`, JSON.stringify(f.j.vinted));
+      fermee = false;
+      await f.ctx.autoAccepterOffresUnPassage('111', 'v');
+      dit(ecritures(f).length === 1 && !!(f.store.vrmOffresFaites || {})['901'], `D · porte « ${quoi} » rouverte : le geste part, une fois`, JSON.stringify(ecritures(f)));
+    }
+    // Les arrêts durs arrêtent toujours tout (aucune programmation) : Tout arrêter.
+    { const f = monde({ actif: true, paliers: false, nums });
+      f.ctx.porteDiscretion = async () => ({ ok: false, code: 'tout-arrete', depuis: Date.now(), attendreMs: 0, error: 'arrêt' });
+      await f.ctx.autoAccepterOffresUnPassage('111', 'v');
+      dit(!(f.store.vrmOffresPrevues || {})['901'] && f.j.vinted.length === 0, 'D · témoin : « Tout arrêter » à l’entrée ⇒ rien n’est programmé, rien ne part', JSON.stringify(f.store.vrmOffresPrevues)); }
+    // Mode ordinateur allumé : aucune visite, seul le minuteur de chaque minute (offresTick) tourne.
+    { const f = monde({ actif: true, paliers: false, nums });
+      let passages = 0; const vrai = f.ctx.autoAccepterOffres;
+      f.ctx.autoAccepterOffres = async (u) => { passages++; return vrai(u); };
+      f.ctx.agentTick = async () => 0;
+      f.ctx.delaiOffreMs = () => 10 * 60000;   // l'échéance dans 10 min : rien de DÛ aux minutes suivantes
+      await f.ctx.offresTick();
+      const pv = (f.store.vrmOffresPrevues || {})['901'];
+      dit(!!pv && passages === 1 && f.j.vinted.length === 0, 'D · sans visite : le minuteur PROGRAMME l’offre (moteur lancé, aucune requête)', JSON.stringify({ passages, pv }));
+      await f.ctx.offresTick(); await f.ctx.offresTick();
+      const prog = (f.store.vrmOffresProgAt || {}).at, t = Date.now();
+      dit(passages === 1 && prog >= t + 2 * 60000 - 2000 && prog <= t + 4 * 60000 + 1000, 'D · le minuteur ne relance pas le moteur avant 2 à 4 min (au hasard)', JSON.stringify({ passages, dans: prog - t }));
+    }
+  } catch (e) { dit(false, 'D — exception', e && e.stack); }
 
   console.log(`\n${ko ? '❌' : '✅'} audit-moteur-offres-gardes : ${ok} vert(s), ${ko} rouge(s)`);
   process.exit(ko ? 1 : 0);
