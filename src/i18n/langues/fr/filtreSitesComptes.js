@@ -33,4 +33,7 @@ export default {
   "fsc.annulees.entree": "Commandes annulées",
   "fsc.annulees.vide": "Aucune commande annulée",
   "fsc.annulees.titre": "Commandes annulées",
+  "fsc.rangement.lib": "Ranger les onglets par site",
+  "fsc.rangement.site": "Tous les sites · Vinted · Leboncoin · eBay · Vestiaire en haut de chaque onglet",
+  "fsc.rangement.ensemble": "Tout ensemble : chaque onglet montre tous tes sites, la pastille du site sur chaque carte",
 };

@@ -1,3 +1,4 @@
+import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
@@ -2288,6 +2289,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   const etroit = useEtroitReglages();
   const streamOn = useStream();
   const presentationOn = usePresentation();
+  const rangementOnglets = useRangement();   // (14 déc.) Ranger les onglets par site · Tout ensemble
   const [nMuetsPush, setNMuetsPush] = React.useState(null);
   const capte = useReglageCapte();   // (14 nov., ext. 5.377)
   // (11 déc., lot decisions-expliquees) « Me dire ce que VRM décide » : allumé par défaut, seul SON « éteint » est rangé (SYNC_KEYS).
@@ -2597,6 +2599,9 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (11 nov., lot traduction) La langue de VRM (src/i18n/) : Français · English · Español · Italiano · Deutsch.
       { id:'langue', type:'panneau', nu:true, ic:'langue', lib:tr('reglages.langue.lib'), desc:tr('reglages.langue.desc'), val: NOMS_LANGUES[langueCourante()] || '', data:{ 'data-reglage-langue': langueCourante() }, el:<LangueSetting/> },
       { id:'je-vends', type:'panneau', nu:true, ic:'bag', lib:tr('reglages.je-vends.lib'), desc:tr('reglages.je-vends.desc'), val: (() => { const n = nomsCategories(profilV.categories || [], lireReglageJeVends(load(CLE_JE_VENDS, null)).autre); return n.length ? (n.length > 2 ? `${n.slice(0, 2).join(', ')}…` : n.join(', ')) : (profilV.vend === 'sneakers' ? 'Sneakers' : 'Autre'); })(), data:{ 'data-reglage-vends': profilV.vend || 'autre' }, el:<JeVendsSetting/> },
+      // (14 déc., Julien : « l'utilisateur choisit de trier les onglets par app ou non ») Ranger par site (la rangée des sites en haut
+      // de chaque onglet, choix retenu par écran) · Tout ensemble (aucune rangée, tout montré). Aucune donnée touchée (src/filtrePlateforme.js).
+      { id:'onglets-par-site', type:'switch', ic:'filter', lib:tr('fsc.rangement.lib'), desc:tr(rangementOnglets === 'site' ? 'fsc.rangement.site' : 'fsc.rangement.ensemble'), on: rangementOnglets === 'site', onClick:()=>poserRangement(rangementOnglets === 'site' ? 'ensemble' : 'site'), data:{ 'data-reglage-onglets-site': rangementOnglets } },
       { id:'sombre', type:'switch', ic:'moon', lib:tr('reglages.sombre.lib'), desc: apparence === 'auto' || apparence === 'soir' ? `${LIBELLES_APPARENCE[apparence]} : ${PHRASES_APPARENCE[apparence].replace(/\.$/, '').toLowerCase()}.` : tr('reglages.sombre.desc'), on:!!dark, onClick:toggleDark, data:{ 'data-reglage-sombre': dark ? 'on' : 'off' } },
       // (8 nov., « beauté ») L'apparence : Clair · Sombre · Automatique (le système) · Le soir (19 h–7 h).
       // L'interrupteur ci-dessus reste le choix explicite (il quitte Automatique / Le soir).

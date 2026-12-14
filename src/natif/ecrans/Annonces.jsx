@@ -652,6 +652,9 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const pageV4 = (
     <Page titre={tr('egalite.titre')} plein={plein} attrs={{ 'data-eg-ecran': '', 'data-ad-v4': '', 'data-eg-site': filtre.site, 'data-eg-etat': filtre.etat, 'data-eg-selection': A ? A.cle : undefined, 'data-eg-vue': 'liste', 'data-ad-vue': vueG ? 'grille' : 'liste' }}
       recherche={<div className="n-eg-recherche"><ChampRecherche valeur={recherche} onChange={onRecherche} placeholder={tr('v4a.chercher')} libelle={tr('egalite.chercherNom')} micro={false} attrs={{ 'data-ad-v4-champ': '' }}/></div>}>
+      {/* (14 déc., Julien : « on ne peut pas cliquer sur les onglets […] Vinted, Leboncoin, eBay, Vestiaire ») La rangée des sites, la
+          MÊME qu'à l'ordinateur (BarreSitesComptes, choix retenu par écran) : au téléphone elle n'était que dans la feuille Filtres. */}
+      {barreSites && !A ? <div className="n-fsc-colle" data-fsc-haut="">{barreSites}</div> : null}
       {teteV4}
       {!enPrio ? parMailHaut : null}
       {filtre.etat === 'apublier' && enAttente && !A ? enAttente : null}

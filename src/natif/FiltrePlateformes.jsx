@@ -12,7 +12,7 @@ import { tr } from '../i18n/index.js';
 import { Puce } from './Puce.jsx';
 import { LogoSite } from './LogoSite.jsx';
 import { nomPlateforme } from '../plateformes.js';
-import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte, lireChoixComptes, ecrireChoixComptes, sitesDuChoix, choixDesSites } from '../filtrePlateforme.js';
+import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte, lireChoixComptes, ecrireChoixComptes, sitesDuChoix, choixDesSites, lireRangement, ecrireRangement } from '../filtrePlateforme.js';
 import { Feuille } from './Feuille.jsx';
 import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
@@ -29,8 +29,29 @@ const touches = new Set();
 export function poserSynchroFiltrePlateforme(s) { synchro = s && typeof s.lire === 'function' ? s : null; }
 const choixRetenu = (ecran) => { try { const v = synchro ? synchro.lire(ecran) : null; return v === TOUTES || (typeof v === 'string' && v) ? v : null; } catch (_) { return null; } };
 
+// (14 déc.) LE RANGEMENT DES ONGLETS (Paramètres : « Ranger par site » · « Tout ensemble », src/filtrePlateforme.js) : lu par
+// chaque rangée et chaque écran ; changé ⇒ tous les écrans montés le suivent tout de suite (événement), rien d'autre ne change.
+const EVT_R = 'vrm:rangement-sites';
+export function poserRangement(v) {
+  if (!ecrireRangement(v)) return false;
+  try { window.dispatchEvent(new CustomEvent(EVT_R, { detail: { v } })); } catch (_) { /* rien : relu au prochain montage */ }
+  return true;
+}
+export function useRangement() {
+  const [v, setV] = React.useState(lireRangement);
+  React.useEffect(() => {
+    const f = () => setV(lireRangement());
+    window.addEventListener(EVT_R, f); window.addEventListener('storage', f);
+    return () => { window.removeEventListener(EVT_R, f); window.removeEventListener('storage', f); };
+  }, []);
+  return v;
+}
+
 export function useFiltrePlateforme(ecran) {
-  const [choix, setChoix] = React.useState(() => choixRetenu(ecran) || lireChoixPlateforme(ecran));
+  const rangement = useRangement();
+  const [choixR, setChoix] = React.useState(() => choixRetenu(ecran) || lireChoixPlateforme(ecran));
+  // « Tout ensemble » : chaque liste montre tout ; le choix retenu reste rangé (il revient avec « Ranger par site »).
+  const choix = rangement === 'ensemble' ? TOUTES : choixR;
   React.useEffect(() => {
     const f = (e) => { const d = e && e.detail; if (d && d.ecran === ecran) setChoix(d.choix); };
     window.addEventListener(EVT, f);
@@ -84,7 +105,8 @@ const nom = (cle) => (cle === TOUTES ? tr('fp.toutes') : nomPlateforme(cle));
 
 // La rangée du téléphone. `options` : optionsPlateformes(…) ; vide ⇒ rien (moins de deux sites : rien à filtrer).
 export function FiltrePlateformes({ ecran, options, valeur, onChange, className = '' }) {
-  if (!Array.isArray(options) || options.length < 3) return null;
+  const rangement = useRangement();
+  if (rangement === 'ensemble' || !Array.isArray(options) || options.length < 3) return null;
   return (
     <div className={'n-ad-puces n-fp' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fp.libelle')} data-fp={ecran} data-fp-choix={valeur}>
       {options.map((o) => {
@@ -120,6 +142,7 @@ export function FiltrePlateformes({ ecran, options, valeur, onChange, className 
 // Une entrée de ce menu : son nom et son logo (le nombre, l'écran le pose de SA règle).
 export const optionTableau = (cle) => ({ cle, libelle: nom(cle), icone: cle === TOUTES ? null : <LogoSite site={cle} taille={16}/> });
 export function filtreTableau(options, valeur, onChange) {
+  if (lireRangement() === 'ensemble') return null;
   if (!Array.isArray(options) || options.filter((o) => !o.pasLu).length < 3) return null;
   return { cle: 'site', libelle: tr('tableau.col.site'), valeur, onChange,
     // (3 déc.) Une entrée « — pas lu » n'est pas un choix : elle reste hors du menu (la rangée du téléphone la dit).
@@ -187,9 +210,14 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     window.addEventListener(EVT_O, f);
     return () => window.removeEventListener(EVT_O, f);
   }, [ecran]);
+  // (14 déc.) « Tout ensemble » (Paramètres) : pas de sites dans la rangée, « Comptes » seul reste (le filtre des comptes n'est pas un
+  // rangement par site). Un vendeur d'UN seul site (Vinted seul) : sa pilule seule, jamais « Tous » qui redirait le même nombre.
+  const rangement = useRangement();
+  const ensemble = rangement === 'ensemble';
+  if (ensemble) { sites = []; choixSites = []; }
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
-  const unSeul = seulSansToutes && sites.length === 1 && !sites[0].pasLu;
+  const unSeul = sites.length === 1 && !sites[0].pasLu && (seulSansToutes || !choixSites.length || choixSites[0] === sites[0].cle);
   // (8 déc., onglets v3 — « rien ne bouge ») Achats : tant que les nombres ne sont pas lus, la rangée garde sa place mais ne se montre pas
   // (« Toutes » puis la pilule seule, le nombre qui arrive : « Comptes » glissait de côté).
   // Aucun site encore lu (« Toutes 0 » puis la pilule du site : 37 px de glissement) compte aussi comme l'attente ; au plus 4 s
@@ -229,9 +257,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-attente={attente ? '' : undefined}
         data-fsc-serre={serre ? '' : undefined} data-fsc-deborde={deborde || undefined}>
         {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
-        <div ref={refDefile} className="n-ad-puces n-fsc-defile">
+        <div ref={refDefile} className="n-ad-puces n-fsc-defile" data-fsc-rangement={rangement}>
         {/* (8 déc., Achats v3 — coordinateur) Un SEUL site lu : sa pilule seule (allumée), « Toutes » ne double pas le même nombre. */}
-        {unSeul ? null : <>
+        {unSeul || ensemble ? null : <>
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
           attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': (serre ? tr('fsc.toutesCourt') : tr('fsc.toutes')) + (nT == null ? '' : ' · ' + nT) }}>
           {/* (8 déc., cases-fixes-2) Le nombre de « Toutes » a sa place dès la première image (3 chiffres, `n-fsc-n-toutes`) : il
