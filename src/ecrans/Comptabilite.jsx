@@ -3670,7 +3670,7 @@ function ActionsSelectionFeuille({ choisies, actions, onLancer, onClose }) {
   // « Republier à la main » n'est pas une cinquième tuile : un lien discret dessous.
   // (14 déc., republier-main-cote) « Republier » n'est plus une tuile (l'extension) ni un lien (à la main) : UNE rangée qui ouvre
   // le CHOIX (src/agir/ChoixRepublier.jsx) ; elle s'allume si l'une des deux voies le permet, le choix dit le reste.
-  const tuiles = ACTIONS_TUILES.filter((k) => k !== 'recreer').map((k) => actions.find((x) => x.k === k)).filter(Boolean);
+  const tuiles = ACTIONS_TUILES.map((k) => (k === 'recreer' ? null : actions.find((x) => x.k === k))).filter(Boolean);
   const main = actions.find((x) => x.k === 'main');
   const recreer = actions.find((x) => x.k === 'recreer');
   const repubOk = !!((main && main.ok) || (recreer && recreer.ok));
