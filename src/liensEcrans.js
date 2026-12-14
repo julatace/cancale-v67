@@ -15,7 +15,10 @@ export const ecranActuel = (tab) => (typeof tab === 'string' && Object.prototype
 export const LIEN_RELIER_EBAY = '?tab=settings&reglage=ebay';
 
 // Les tâches qu'un site range, et les sites qui ont leur VUE (l'onglet du site, `plat_<site>`, src/navigationTache.js).
-const TACHES = ['ventes', 'annonces', 'messages', 'achats'];
+// (14 déc., intégration) Sans Messages : la liste unifiée garde déjà le site d'un lien (`?tab=messages&site=leboncoin` = ses
+// conversations Leboncoin, la note des autres sites — `estTacheSite`), et c'est elle que touchent la notification captée
+// (src/capteNotif/regle.js) et les offres Vestiaire. La rediriger vers l'ancienne liste du site perdait la liste unifiée (banc lbc-boite).
+const TACHES = ['ventes', 'annonces', 'achats'];
 const SITES_VUE = ['leboncoin', 'ebay', 'vestiaire'];
 // `?tab=ventes&site=leboncoin` ⇒ la vue du site (comme l'onglet Leboncoin), sa section = la tâche. `null` : rien à changer
 // (Vinted et « toutes » restent la tâche de tous les sites).

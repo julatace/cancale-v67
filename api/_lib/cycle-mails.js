@@ -48,6 +48,7 @@ import { reserverMemo, modifierLigneCas } from './cas.js';
 import { stripeApi as stripeReel, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
+import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordre tourne chaque jour
 
 export const ID_REGISTRE = 'cycle_mails';
 export const JOURS_APERCU = 14;                 // la base ferme l'accès 14 jours après le 1er échec (api/compte.js)
@@ -438,6 +439,26 @@ async function listerAbonnements() {
   }
   return out;
 }
+// (14 déc., fix-mails-bilan-masse, défaut 68) L'ORDRE DU PASSAGE. Il lisait Stripe ligne par ligne dans l'ordre
+// `owner.asc` et s'arrêtait au temps après une centaine de lignes : toujours les mêmes premières lignes, et un essai
+// qui finit demain (fenêtre d'UN jour) avec un uuid « f… » ne recevait jamais son J-1. D'abord les lignes dont la
+// base dit déjà qu'une échéance approche (essai qui finit dans les 4 jours, impayé, abonnement fini depuis moins de
+// 15 jours) ; puis toutes les autres dans un ordre qui change chaque jour (carte qui expire). Stripe décide toujours.
+export function ordreCycle(lignes, maintenant = Date.now()) {
+  const jour = new Date(maintenant).toISOString().slice(0, 10);
+  const echeance = (a) => {
+    const fin = Date.parse((a && a.fin_periode) || '');
+    if (a && (a.statut === 'past_due' || a.statut === 'unpaid')) return true;
+    if (!Number.isFinite(fin)) return false;
+    if (a.statut === 'trialing') return fin >= maintenant - JOUR && fin <= maintenant + 4 * JOUR;
+    if (!VIVANTS.has(a.statut)) return fin >= maintenant - 15 * JOUR && fin <= maintenant + JOUR;
+    return false;
+  };
+  const tous = (Array.isArray(lignes) ? lignes : []).filter(Boolean);
+  const cle = (a) => String(a.owner || '').toLowerCase();
+  const tri = (liste) => { const par = new Map(); for (const a of liste) { if (!par.has(cle(a))) par.set(cle(a), []); par.get(cle(a)).push(a); } return ordreDuJour([...par.keys()], 'cycle|' + jour).flatMap((o) => par.get(o) || []); };
+  return [...tri(tous.filter(echeance)), ...tri(tous.filter((a) => !echeance(a)))];
+}
 export async function passageCycle({ maintenant = Date.now(), env = process.env, deps = depsReelles(env), stripe = stripeReel, pret = stripePret(), lister = listerAbonnements, proprio, chiffres = async () => null, semaineDe = async () => null, jusqua = Infinity, horloge = Date.now } = {}) {
   if (!deps.cfg.pret) return { pret: false, manque: deps.cfg.manque, envoyes: 0 };
   if (!pret) return { pret: false, manque: ['STRIPE_SECRET_KEY'], envoyes: 0 };
@@ -447,7 +468,7 @@ export async function passageCycle({ maintenant = Date.now(), env = process.env,
   if (!lignes) return { pret: true, envoyes: 0, arret: 'abonnements illisibles' };
   const ignores = {}; const ign = (r) => { ignores[r] = (ignores[r] || 0) + 1; };
   const issues = {}; let envoyes = 0;
-  for (const a of lignes) {
+  for (const a of ordreCycle(lignes, maintenant)) {
     if (envoyes >= MAX_PAR_PASSAGE) { ign('plafond'); continue; }
     if (horloge() >= jusqua) { ign('temps'); continue; }
     const owner = String((a && a.owner) || '').toLowerCase();

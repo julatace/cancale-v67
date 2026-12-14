@@ -169,6 +169,9 @@ function juger({ W, sombre, onglet }) {
     for (const el of main.querySelectorAll('.n-v3-liste, .n-v3-tuiles, .n-v3-heros, .n-v3-alerte, .n-v3-capsule, .n-groupe-carte, .n-carte, section, article')) {
       if (out.gouttiere.length > 12) break;
       if (!vis(el) || defileCote(el)) continue;
+      // (14 déc., intégration) une bande qui défile ELLE-MÊME de côté (les statuts de Ventes sur une ligne, 13 déc.) va d'un bord à l'autre
+      // exprès (une case coupée l'est AU bord) ; sa première case est à la gouttière par son padding — comme V10, ce qui défile de côté est à part.
+      { const cx = getComputedStyle(el); if (/(auto|scroll)/.test(cx.overflowX) && el.scrollWidth > el.clientWidth + 1) continue; }
       const r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 20) continue;
       const cs = getComputedStyle(el); if (!peint(cs) && !borde(cs) && !el.matches('.n-v3-tuiles')) continue;
       let dans = false; for (let q = el.parentElement; q && q !== main; q = q.parentElement) { const c2 = getComputedStyle(q); if ((peint(c2) || borde(c2)) && q.getBoundingClientRect().width < innerWidth - 1) { dans = true; break; } } if (dans) continue;
@@ -279,7 +282,7 @@ function juger({ W, sombre, onglet }) {
       if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), G4, 0.6); }
     const cap = [...main.querySelectorAll('.n-v3-capsule')].find(vis);
     if (cap) { ecart('capsule : haut', cap.getBoundingClientRect().height, 40, 0.6); const c = cap.querySelector('[aria-checked="true"]'); if (c) ecart('capsule : choix', c.getBoundingClientRect().height, 32, 0.6); }
-    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles:not(.vq-une-ligne) .n-v3-tuile, .n-cases4:not(.vq-une-ligne) .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-cases4.vq-une-ligne .n-v3-tuile', 22, 'pilule de statut (13 déc., une ligne)'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
+    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles:not(.vq-une-ligne) .n-v3-tuile, .n-cases4:not(.vq-une-ligne) .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-cases4.vq-une-ligne:not(.av3-tuiles) .n-v3-tuile', 22, 'pilule de statut (13 déc., une ligne)'], ['.av3-tel .av3-tuiles.vq-une-ligne .n-v3-tuile', 16, 'case d’Achats au téléphone (13 déc., Julien : « des boutons plus petits pour que tout rentre »)'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
       const e = [...main.querySelectorAll(sel)].find(vis); if (!e) continue;
       ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1);
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
