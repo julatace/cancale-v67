@@ -42,6 +42,10 @@
 .vfp-ligne-comptes .vfp-tete { flex: 0 1 auto; justify-content: flex-end; min-height: 0; }
 .vfp-espace { flex: 1 1 auto; }
 .vfp-ordi .n-tt-outils .vfp-actions.n-actions { margin-left: auto; }
+/* Dans la barre d'outils, les gestes sont au trait (sans fond) : celui qui PEUT partir est à l'encre, celui qui ne le peut pas au gris
+   de l'app — lisible, la même forme, jamais estompé ; la raison est la pastille de la rangée des comptes. */
+:root:root body .vfp-ordi .vfp-actions .n-bouton:not([data-n-variante="plein"]) { color: var(--n-v3-encre, var(--n-encre)) !important; }
+:root:root body .vfp-ordi .vfp-actions .n-bouton[aria-disabled="true"] { color: var(--n-v3-gris, var(--n-encre-2)) !important; opacity: 1 !important; cursor: default !important; }
 .vfp-sous-tete { display: flex; flex-direction: column; gap: 10px; padding: 0 var(--n-marge, 16px) 12px; }
 .vfp-liste { list-style: none; margin: 0; padding: 0; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); overflow: hidden; }
 .vfp-rangee + .vfp-rangee { border-top: 1px solid var(--n-bord, rgba(127,127,127,.18)); }

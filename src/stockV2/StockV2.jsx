@@ -948,6 +948,8 @@ export default function StockV2({ s }) {
       {/* (11 déc., décision de Julien) Plus de « À écrire sur tes cartons » ici : le N° s'affiche sur l'article, c'est tout. */}
       {/* (5 déc., ligne-plateforme-partout) La rangée Plateformes · Comptes de Ventes, Annonces et Messages (`BarreSitesComptes`, posée
           par src/ecrans/Stock.jsx), juste sous le titre : remplace le menu « Toutes · Tous » d'avant (un site, un compte Vinted). */}
+      {/* (14 déc., simplifier 2) La rangée des sites dit déjà le nombre d'articles (« Vinted 1 024 ») : « Articles » ne le redit pas
+          (sauf « au moins », la couverture). */}
       {s.barreSC || null}
       <ARegler onglet="stock" Icon={Icon}/>
 
@@ -1022,7 +1024,7 @@ export default function StockV2({ s }) {
         <div className="sm-bloc" data-sr-segment={vue}>
           <Segmente libelle={tr('sr.seg.label')} valeur={vueVue} onChange={(v) => { setVue(v); setZoom(null); }}
             options={[...(s.meubles.length ? [{ cle: 'etagere', libelle: tr('et.vue.etagere') }] : []), { cle: 'meubles', libelle: tr('sm.seg.meubles'), n: s.meubles.length ? nombre(s.meubles.length) : null },
-              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null && (s.nombres.auMoins || !statutsVus) ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
+              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null && (s.nombres.auMoins || (!statutsVus && !s.barreSC)) ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
         </div>
         {vueVue === 'etagere' ? <Etagere s={s} statut={statut}/> : vueVue === 'meubles' ? <Meubles s={s} ouvrirInstallation={() => setInstallation(true)} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise} ouvrirAssistant={() => setAssistant(true)}/> : <>
           {pucesPointure}
