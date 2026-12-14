@@ -42,3 +42,18 @@
   min-height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--fu-filet); box-sizing: border-box;
   background: var(--fu-carte, #fff); color: var(--fu-encre, #1d1d1f); font: 600 15px/1 var(--vrm-police);
 }
+
+/* (14 déc., simplifier-reglages) « Heures calmes et rythme » replié : le résumé dit l'état, la première ligne n'a pas de filet. */
+.vrm-np-repli > summary::-webkit-details-marker { display: none; }
+.vrm-np-repli > summary + .vrm-np-ligne { margin-top: 6px; }
+.vrm-np-voir { margin-top: 12px; }
+/* Les e-mails dans UNE carte : chaque réglage y devient une rangée (plus de cadre par réglage). */
+.vrm-np-mails { margin-top: 20px; }
+.vrm-np-mails > .vrm-np-titre { margin: 0 4px 6px; }
+.vrm-np-mails-corps { border-radius: 12px; padding: 0 14px; }
+.vrm-np-mails-corps > div { border: 0 !important; background: transparent !important; border-radius: 0 !important; margin: 0 !important; padding: 0 !important; }
+.vrm-np-mails-corps > div + div { border-top: 1px solid var(--fu-filet) !important; }
+.vrm-np-mails-corps .vrm-np-ligne { border-top: 0; }
+.vrm-np-mails-corps > div > .vrm-np-titre { margin: 10px 0 0; color: var(--fu-encre, inherit); font-size: 13px; }
+.vrm-np-mails-corps > .vrm-np-relance { padding: 12px 0 !important; }
+.vrm-np-mails-corps > div > .vrm-np-relance[role="status"] { padding-bottom: 10px; }

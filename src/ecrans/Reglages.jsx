@@ -1957,8 +1957,17 @@ function PushPrefsSetting({ comptes, onMuets }) {
     </details>
     {/* (5 nov.) Heures calmes et regroupement : lus par le serveur juste avant
         d'envoyer (api/_lib/notif-textes.js) — pas un filtre d'affichage. */}
-    <div data-np-reglages="" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'4px 14px 10px',marginTop:12,color:C.text}}>
-      <div className="vrm-np-ligne" data-np-calme={calme.actif?'on':'off'} style={{borderTop:0}}>
+    {/* (14 déc., simplifier-reglages — Julien : « pas trop d'écriture ») Heures calmes, jours calmes, congés, résumé du soir, avis,
+        regroupement : les MÊMES réglages, repliés sous UNE rangée qui dit leur état (comme « Ce que tu reçois » au-dessus). */}
+    <details data-np-reglages="" className="vrm-np-repli" style={{border:`1px solid ${C.border}`,background:C.card,borderRadius:12,padding:'10px 14px',marginTop:12,color:C.text}}>
+      <summary style={{cursor:'pointer',listStyle:'none',display:'flex',alignItems:'center',gap:8,minHeight:'var(--d-h-ctrl)'}} data-np-reglages-resume="">
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('v4.pm.np.calme')}</div>
+          <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>{enCours ? '…' : pasLu ? REGLAGE_PAS_LU : calme.actif ? tr('v4.pm.np.calmeOn', { debut: calme.debut, fin: calme.fin }) : tr('v4.pm.np.calmeOff')}</div>
+        </div>
+        <span style={{color:C.muted,fontSize:13,flexShrink:0}} aria-hidden="true">▾</span>
+      </summary>
+      <div className="vrm-np-ligne" data-np-calme={calme.actif?'on':'off'}>
         <span className="vrm-np-lib">Heures calmes<small>La nuit : double vente et urgences (avant 10 h). Récap au réveil.</small></span>
         <Interrupteur on={calme.actif} onClick={()=>poserCalme({ actif: !calme.actif })} disabled={!prefs||busy} label={`Heures calmes : ${calme.actif?'activées':'désactivées'}`}/>
       </div>
@@ -2038,9 +2047,9 @@ function PushPrefsSetting({ comptes, onMuets }) {
           onChange={(v)=>ecrirePrefs(v==='non' ? { ...(prefs || {}), regrouper: false } : { ...(prefs || {}), regrouper: true, groupe: { ...((prefs && prefs.groupe) || {}), fenetre: Number(v) } }, 'Le regroupement')}
           options={[{ v: 'non', l: 'Non' }, ...FENETRES_GROUPE.map((f) => ({ v: String(f), l: f >= 60 ? '1 h' : `${f} min` }))].map((o) => ({ ...o, data: { 'data-np-fenetre-choix': o.v } }))}/>
       </div>
-      <div className="vrm-np-ligne">
-        <Bouton variante="secondaire" data-np-voir-centre="" onClick={()=>{ try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} }}>Voir les notifications envoyées</Bouton>
-      </div>
+    </details>
+    <div className="vrm-np-voir">
+      <Bouton variante="secondaire" data-np-voir-centre="" onClick={()=>{ try { window.dispatchEvent(new Event('vrm:centre-notifs')); } catch (_) {} }}>Voir les notifications envoyées</Bouton>
     </div>
     </>
   );
@@ -2525,7 +2534,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     { id:'notifications', titre:tr('reglages.groupe.notifications'), items:[
       { id:'push', type:'panneau', ic:'bell2', lib:tr('reglages.push.lib'), titreInterne:true,
         desc: nMuetsPush > 0 ? <span style={{color:C.warn,fontWeight:600}}>{tr('reglages.push.muets', { n: nMuetsPush })}</span> : tr('reglages.push.desc'),
-        el:<><PushSetting/><div style={{height:12}}/><PushPrefsSetting comptes={comptes} onMuets={setNMuetsPush}/><BilanMoisSetting/><SemaineMailSetting/><RelancesEssaiSetting/><MailEssaiSetting/></> },
+        el:<><PushSetting/><div style={{height:12}}/><PushPrefsSetting comptes={comptes} onMuets={setNMuetsPush}/>
+          {/* (14 déc., simplifier-reglages) Les quatre réglages des e-mails dans UNE carte (plus quatre cadres empilés). */}
+          <section className="vrm-np-mails" data-np-mails=""><h4 className="vrm-np-titre">{tr('v4.pm.np.mails')}</h4>
+            <div className="vrm-np-mails-corps" style={{border:`1px solid ${C.border}`,background:C.card,color:C.text}}><BilanMoisSetting/><SemaineMailSetting/><RelancesEssaiSetting/><MailEssaiSetting/></div></section></> },
       // (11 nov.) « Me le rappeler » : les rappels qu'il a posés sur un article, une vente, un achat (api/_lib/rappels-perso.js).
       { id:'rappels', type:'panneau', ic:'clock', lib:tr('reglages.rappels.lib'), desc:tr('reglages.rappels.desc'), data:{ 'data-reglage-rappels':'' }, el:<RappelsSetting/> },
       // Alertes locales (l'ancien bouton 🔔 du haut) : bandeau + notification
