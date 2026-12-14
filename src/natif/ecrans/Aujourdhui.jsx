@@ -871,6 +871,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     // (14 déc., audit visuel #8) LE grand chiffre = les 7 DERNIERS JOURS (`courbe.fenetres[7]`), la MÊME source que la courbe juste
     // dessous et que le « 7 j » de l'ordinateur (avant : `stats.semaine`, la semaine calendaire — 567 € ici, 979 € là, pour les mêmes
     // sept jours dessinés). Pas encore lue ⇒ l'os ; lue sans valeur ⇒ « — » (§5).
+    const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats);   // pour « Ce mois » et le bénéfice (AujourdhuiV4Plus)
     const W7 = courbe && courbe.fenetres ? courbe.fenetres[7] || null : null;
     const V = W7 && W7.vendu != null ? { valeur: W7.vendu, partiel: !!W7.partiel } : null;
     const [nV, uV] = V ? coupe(montant(V.valeur)) : [null, ''];

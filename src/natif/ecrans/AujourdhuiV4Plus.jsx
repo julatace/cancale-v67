@@ -53,10 +53,14 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
       attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '' } },
   ];
   const connues = cases.filter((c) => c.valeur !== null);
-  const repliees = cases.filter((c) => c.valeur === null).map((c) => {
+  // (14 déc., finition) Le bénéfice pas su reste « — » sur SA rangée ; les prix d'achat qui manquent sont LEUR rangée (« Prix d'achat
+  // manquants · 13 », la porte de la saisie) — une seule rangée qui disait les deux se coupait sur deux lignes à 390.
+  const repliees = cases.filter((c) => c.valeur === null).flatMap((c) => {
     const porte = c.cle === 'benefice' && porteB;
-    return { cle: c.cle, libelle: <>{ic(c.cle === 'mois' ? 'euro' : 'chart')}{c.libelle}</>, valeur: porte ? tr('jour.prixManquantsN', { n: nPrix }) : null, onClick: porte ? onSaisirPrix : c.onClick,
-      attrs: { ...c.attrs, 'aria-label': undefined, 'data-v4-replie': c.cle, 'data-v4-porte': porte ? 'prix' : undefined, 'data-v4-prix-manquants': porte ? String(nPrix) : undefined } };
+    const r = { cle: c.cle, libelle: <>{ic(c.cle === 'mois' ? 'euro' : 'chart')}{c.libelle}</>, valeur: null, onClick: c.onClick,
+      attrs: { ...c.attrs, 'aria-label': undefined, 'data-v4-replie': c.cle } };
+    return porte ? [r, { cle: 'prix', libelle: <>{ic('tag')}{tr('rc.titre.achat')}</>, valeur: nombre(nPrix), onClick: onSaisirPrix,
+      attrs: { 'data-v4-porte': 'prix', 'data-v4-prix-manquants': String(nPrix), 'aria-label': tr('jour.prixManquantsN', { n: nPrix }) } }] : [r];
   });
   const lignes = [...repliees, ...infos];
   return (

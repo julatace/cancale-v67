@@ -54,6 +54,10 @@ doublons, les boîtes dans les boîtes ; pas de nouvelle palette. Captures avant
   vend pas de sneakers) dans `VignetteV4`, `Vignette` (Rangee.jsx, sans icône propre), Achats, annulés/retours, les cartes
   d'annonces, la photo vide de la fiche (`nf-photo-vide`), `EnteteArticle`, `Vignettes` (« Dernières ventes ») et la photo Vinted PERDUE (`PhotoVinted`, App.jsx — celle des rangées de Ventes ; l'attente garde son pictogramme). Les anciennes classes restent posées (bancs) ; `data-n-sans-photo` partout.
 
+- Téléphone, bénéfice pas su : sa rangée dit « — », et les prix d'achat qui manquent ont LEUR rangée (« Prix d'achat manquants · 13 »,
+  `data-v4-porte="prix"`, ouvre la saisie) — une seule rangée qui disait les deux se coupait sur deux lignes à 390.
+- Fiche, téléphone : la case sue seule prend toute la largeur (la règle `data-v4-seul` était hors couche et perdait).
+
 ## Vu et laissé
 - « Reçu · déc. » du graphique de l'ordinateur passe parfois de « 1 284 € » à « — » d'une ouverture à l'autre sur la base de
   démonstration, AVANT comme APRÈS ce lot (mesuré 2 × 2) : ordre d'arrivée des publications, pas ce lot.
