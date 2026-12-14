@@ -214,7 +214,8 @@ const ECRANS = [
   { lien: 'annonces', barre: 'paires', rail: 'annonces' },
   // (21 nov., onglets-menu) Stock a quitté « Paires » : sa tuile vit dans le Menu ⇒ AUCUN onglet de la barre allumé (src/navPaires.js).
   // (10 déc., Stock v4 — maquettes 17a-18 validées par Julien, c4be97ed5) au téléphone, le Stock allume Annonces (App.jsx `allume`).
-  { lien: 'garage', barre: 'paires', rail: 'garage' },
+  // (14 déc., simplifier 2 — coordinateur : « la barre allume Annonces alors qu'on est sur Stock ») AUCUN onglet allumé (le Stock n'est pas dans la barre).
+  { lien: 'garage', barre: '', rail: 'garage' },
   { lien: 'achats', barre: 'achats', rail: 'achats' },
   { lien: 'ventes', barre: 'ventes', rail: 'ventes' },
   { lien: 'compta', barre: 'compta', rail: 'compta' },

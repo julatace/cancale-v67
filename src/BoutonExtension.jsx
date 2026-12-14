@@ -66,14 +66,16 @@ export function BoutonExtension({ action, site = 'vinted', compte = '*', ids = [
   );
 }
 
-export function RangeeExtension({ action, site = 'vinted', compte = '*', ids = [], libelle = '', sousTitre = '', onOuvert = null, attrs = null }) {
+// (14 déc., simplifier 2) `icone` : l'icône de la rangée ; `sansRaison` : l'écran dit déjà, UNE fois, pourquoi le geste est éteint
+// (Favoris : la pastille « Extension pas connectée » en tête) — la rangée ne la répète pas.
+export function RangeeExtension({ action, site = 'vinted', compte = '*', ids = [], libelle = '', sousTitre = '', onOuvert = null, attrs = null, icone = null, sansRaison = false }) {
   const c = cibleDe(action, site, ids);
   const url = lienPanneau(c);
   const v = usePeutAgir(c.site, compte, gesteDe(action), 'panneau');
   const porte = { 'data-agir': v.ok ? 'ok' : 'lecture', 'data-agir-site': c.site, 'data-agir-geste': gesteDe(action), 'data-agir-raison': v.ok ? undefined : v.raison };
-  const phrase = v.ok ? '' : texteCourt(v);   // (1er déc.) la ligne courte, la même partout
+  const phrase = v.ok || sansRaison ? '' : texteCourt(v);   // (1er déc.) la ligne courte, la même partout
   return (
-    <Rangee titre={libelle || tr(c.cle, { site: NOMS_SITES[c.site] })} sousTitre={sousTitre} indisponible={!v.ok} raison={phrase} sousLignes={2} fin={v.ok ? 'chevron' : undefined}
+    <Rangee titre={libelle || tr(c.cle, { site: NOMS_SITES[c.site] })} icone={icone} sousTitre={sousTitre} indisponible={!v.ok} raison={phrase} sousLignes={2} fin={v.ok ? 'chevron' : undefined}
       onClick={v.ok ? () => { if (!ouvrirPanneau({ ...c, compte })) return; if (onOuvert) { try { onOuvert(url); } catch (_) {} } } : undefined} attrs={{ ...attrsDe(action, c, url, attrs), ...porte, ...(v.ok ? {} : { 'aria-disabled': 'true' }) }}/>
   );
 }
