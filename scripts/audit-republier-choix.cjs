@@ -74,9 +74,28 @@ function juger() {
   const auto = tranche(RP, 'const envoyerAuto = async () => {', '\n  useEffect(');
   dit(/if \(!peutPartagerFichiers\(fichiers\.slice\(0, 1\)\)\) \{[\s\S]*?await telechargerTout\(fichiers\)/.test(auto), 'G2 ordinateur : téléchargées sans toucher de plus');
   dit(/navigator\.userActivation && navigator\.userActivation\.isActive/.test(auto) && /await navigator\.share\(\{ files: lot/.test(auto), 'G3 téléphone : la feuille de partage (Photos) quand le navigateur l\'autorise');
-  dit(/poser\(\{ auto: 'toucher' \}\)/.test(auto) && /'ferme' : 'toucher'/.test(auto), 'G4 refusé sans toucher / partage fermé : l\'issue est notée');
+  dit(/poser\(\{ auto: 'toucher' \}\)/.test(auto) && /\{ auto: 'ferme' \}/.test(auto) && /: \{ auto: 'toucher' \}\); \}/.test(auto), 'G4 refusé sans toucher / partage fermé : l\'issue est notée');
   dit(/data-rgm-galerie="toucher">\{tr\('rgm\.galerie\.toucher'\)\}/.test(RP) && /data-rgm-galerie="ferme">\{tr\('rgm\.galerie\.ferme'\)\}/.test(RP), 'G5 chaque issue se dit en une phrase');
   dit(/animPose\(ph\.total \|\| ph\.fichiers\.length\)\.total/.test(RP), 'G6 l\'envoi part une fois la pose du filigrane jouée');
+  // ── (14 déc., capture de Julien) TOUTES les photos, la qualité, le temps réel, un seul « Pourquoi ? » ─────────────────
+  const taille = tranche(RP, 'const tailleLot = (ph) => {', '\n};');
+  dit(/return f\.length <= LOT_PARTAGE \|\| peutPartagerFichiers\(f\) \? Math\.max\(1, f\.length\) : LOT_PARTAGE;/.test(taille) && /const lot = fichiers\.slice\(0, tailleLot\(ph\)\)/.test(auto)
+    && /const lot = ph\.fichiers\.slice\(debut, debut \+ taille\)/.test(RP) && /lotMax: LOT_PARTAGE, auto: 'lots'/.test(RP) && /data-rgm-galerie="lots"/.test(RP),
+    'G7 TOUTES les photos en un partage (« Enregistrer les N photos ») ; par 10 seulement si le téléphone refuse, et c\'est dit');
+  const QJ = /export const QUALITE_JPEG = ([0-9.]+);/.exec(RP);
+  dit(!!QJ && Number(QJ[1]) >= 0.92 && /cv\.toBlob\(ok, 'image\/jpeg', QUALITE_JPEG\)/.test(RP) && /ctx\.imageSmoothingQuality = 'high'/.test(RP) && /cv\.width = w; cv\.height = h;/.test(RP) && /const w = img\.naturalWidth, h = img\.naturalHeight;/.test(RP),
+    'Q1 qualité : pleine résolution d\'origine, lissage haute qualité, JPEG ≥ 0,92', QJ ? QJ[1] : '');
+  const cur = tranche(RP, 'function CurseursPresentation(', '\nfunction RepublierALaMain(');
+  const surInput = tranche(cur, '<input id={id}', '/>');
+  dit(/requestAnimationFrame\(/.test(cur) && /onChange=\{\(ev\) => poserVif\(c\.cle, Number\(ev\.target\.value\)\)\}/.test(surInput) && !/poserRegs/.test(surInput)
+    && /addEventListener\('change'/.test(cur) && /setPointerCapture/.test(cur),
+    'T1 temps réel : l\'aperçu suit le doigt (rAF), le réglage s\'écrit au relâché (pas à chaque pas)');
+  dit(!/vrm-rg-pres-couv/.test(cur) && /className="rg2-ap-calque"/.test(cur) && /\.rg2-avant-apres \{[^}]*aspect-ratio: 4 \/ 5/.test(CSS), 'T2 le GRAND aperçu « Après » (plus la vignette de 72 px qui le vidait)');
+  const RR = lire('republierReglages.js'); const pasRot = /\{ cle: 'rot',[^}]*pas: ([0-9.]+) \}/.exec(RR);
+  dit(!!pasRot && Number(pasRot[1]) <= 0.1, 'T3 redresser au dixième de degré', pasRot ? pasRot[1] : '');
+  const repli = tranche(RP, 'const reglagePhotos = photos.length > 0 ? (', ') : null;');
+  dit(repli && !/<Pourquoi/.test(repli) && /pourquoiReglages=\{/.test(RP), 'T4 un seul « Pourquoi ? » à l\'étape Photos');
+  dit(!/onRepublier=\{[^\n]*setRepubMainOuvert\(/.test(CPT) && (CPT.match(/setChoixRepub\(\[a\]\); \}\}/g) || []).length >= 2, 'R13 photos entre comptes : « Republier » ouvre le choix (aucun onRepublier vers « à la main » direct)');
 }
 
 if (process.argv.includes('--mutation')) {
@@ -90,6 +109,11 @@ if (process.argv.includes('--mutation')) {
     ['ecrans/Republier.jsx', "const revele = etat === 'pret' && verif > 0;", 'const revele = false;'],
     ['ecrans/Republier.jsx', "autoEnvoi: mode === 'republier' && !!filigrane && filigrane !== 'manque'", 'autoEnvoi: false'],
     ['republier-feuille.css', '  .rg2-feuille .rgm-scan { display: none; }\n', ''],
+    ['ecrans/Republier.jsx', 'return f.length <= LOT_PARTAGE || peutPartagerFichiers(f) ? Math.max(1, f.length) : LOT_PARTAGE;', 'return LOT_PARTAGE;'],
+    ['ecrans/Republier.jsx', 'export const QUALITE_JPEG = 0.95;', 'export const QUALITE_JPEG = 0.8;'],
+    ['ecrans/Republier.jsx', 'onChange={(ev) => poserVif(c.cle, Number(ev.target.value))}', 'onChange={(ev) => { const n = Number(ev.target.value); poserRegs((x) => ({ photo: { ...x.photo, [c.cle]: n } })); }}'],
+    ['republierReglages.js', "{ cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.1 }", "{ cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.5 }"],
+    ['ecrans/Comptabilite.jsx', 'setPhotosComptesOuvert(false); setChoixRepub([a]); }}', 'setPhotosComptesOuvert(false); setRepubMainOuvert(a); }}'],
   ];
   let rouges = 0;
   for (const [f, de, vers] of MUT) {

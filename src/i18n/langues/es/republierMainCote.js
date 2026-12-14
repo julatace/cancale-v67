@@ -16,4 +16,6 @@ export default {
   "rgm.galerie.toucher": "Tu teléfono pide un toque: «Guardar».",
   "rgm.galerie.ferme": "Compartir cerrado: no se guardó nada.",
   "rgm.anim.annonce.un": "Marca de agua puesta en la foto.",
+  "rgm.ap.maintiens": "Mantén pulsado para ver el original",
+  "rgm.galerie.lots": "Tu teléfono acepta 10 a la vez: toca de nuevo «Guardar».",
 };

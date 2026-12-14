@@ -16,4 +16,6 @@ export default {
   "rgm.galerie.toucher": "Il telefono chiede un tocco: «Salva».",
   "rgm.galerie.ferme": "Condivisione chiusa: niente salvato.",
   "rgm.anim.annonce.un": "Filigrana applicata alla foto.",
+  "rgm.ap.maintiens": "Tieni premuto per vedere l’originale",
+  "rgm.galerie.lots": "Il telefono ne accetta 10 alla volta: tocca di nuovo «Salva».",
 };

@@ -16,4 +16,6 @@ export default {
   "rgm.galerie.toucher": "Your phone needs a tap: “Save”.",
   "rgm.galerie.ferme": "Share closed: nothing saved.",
   "rgm.anim.annonce.un": "Watermark applied to the photo.",
+  "rgm.ap.maintiens": "Hold to see the original",
+  "rgm.galerie.lots": "Your phone takes 10 at a time: tap “Save” again.",
 };

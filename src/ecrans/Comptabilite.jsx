@@ -25989,7 +25989,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   {feuillePhotosJ ? (
                     <SheetShell titre={tr('photosComptes.titre')} sousTitre={tr('photosComptes.sousTitre')} onClose={() => setFeuillePhotosJ(false)} maxWidth={620} data-feuille-photos-comptes="">
                       <PhotosEntreComptesDetail res={photosComptes} PhotoVinted={PhotoVinted} extension={extSait('empreintes')} versionExt={EXT_CAPACITES.empreintes.replace(/\.0$/, '')}
-                        onRepublier={(c) => { const a = annSelectionnables.find((x) => String(x.uid) === String(c.compte) && String(x.id) === String(c.id)); if (!a) return; setFeuillePhotosJ(false); setRepubMainFile(null); setRepubMainOuvert(a); }}/>
+                        onRepublier={(c) => { const a = annSelectionnables.find((x) => String(x.uid) === String(c.compte) && String(x.id) === String(c.id)); if (!a) return; setFeuillePhotosJ(false); setChoixRepub([a]); }}   /* (14 déc.) « Republier » ⇒ le choix *//>
                     </SheetShell>
                   ) : null}
                   {feuillePasEnLigne ? (
@@ -34873,7 +34873,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // l'annonce la plus récente du groupe (il reprend des photos ; VRM garde le N°). Rien ne part seul.
         <SheetShell titre={tr('photosComptes.titre')} sousTitre={tr('photosComptes.sousTitre')} onClose={()=>setPhotosComptesOuvert(false)} maxWidth={620} data-feuille-photos-comptes="">
           <PhotosEntreComptesDetail res={photosComptes} PhotoVinted={PhotoVinted} extension={extSait('empreintes')} versionExt={EXT_CAPACITES.empreintes.replace(/\.0$/,'')}
-            onRepublier={(c)=>{ const a = annSelectionnables.find((x)=>String(x.uid)===String(c.compte) && String(x.id)===String(c.id)); if (!a) return; setPhotosComptesOuvert(false); setRepubMainFile(null); setRepubMainOuvert(a); }}/>
+            onRepublier={(c)=>{ const a = annSelectionnables.find((x)=>String(x.uid)===String(c.compte) && String(x.id)===String(c.id)); if (!a) return; setPhotosComptesOuvert(false); setChoixRepub([a]); }}   /* (14 déc.) « Republier » ⇒ le choix *//>
         </SheetShell>
       )}
       {miniSel && (

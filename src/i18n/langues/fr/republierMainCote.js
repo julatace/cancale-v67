@@ -16,4 +16,6 @@ export default {
   "rgm.galerie.toucher": "Ton téléphone demande un toucher : « Enregistrer ».",
   "rgm.galerie.ferme": "Partage fermé : rien n’est enregistré.",
   "rgm.anim.annonce.un": "Filigrane posé sur la photo.",
+  "rgm.ap.maintiens": "Maintiens pour voir l’avant",
+  "rgm.galerie.lots": "Ton téléphone en prend 10 à la fois : touche encore « Enregistrer ».",
 };

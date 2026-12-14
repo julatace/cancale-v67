@@ -16,4 +16,6 @@ export default {
   "rgm.galerie.toucher": "Dein Telefon braucht ein Tippen: „Sichern“.",
   "rgm.galerie.ferme": "Teilen geschlossen: nichts gesichert.",
   "rgm.anim.annonce.un": "Wasserzeichen auf das Foto gesetzt.",
+  "rgm.ap.maintiens": "Gedrückt halten für das Original",
+  "rgm.galerie.lots": "Dein Handy nimmt 10 auf einmal: tippe erneut auf „Speichern“.",
 };

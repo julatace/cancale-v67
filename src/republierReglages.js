@@ -43,7 +43,7 @@ export const PHOTO_NEUTRE = Object.freeze({ rot: 0, bright: 1, contrast: 1, sat:
 // l'extension (`reglagesPhotoSurs` : ±15°, lumière et contraste 0,5–1,5, saturation
 // 0–2, zoom 1–2) — une valeur que l'extension ramènerait ne s'affiche jamais.
 export const CURSEURS_PHOTO = Object.freeze([
-  { cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.5 },
+  { cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.1 },   // (14 déc.) au dixième de degré : « pas d'un coup »
   { cle: 'bright', l: 'Luminosité', min: 0.5, max: 1.5, pas: 0.01 },
   { cle: 'contrast', l: 'Contraste', min: 0.5, max: 1.5, pas: 0.01 },
   { cle: 'sat', l: 'Saturation', min: 0, max: 2, pas: 0.01 },
