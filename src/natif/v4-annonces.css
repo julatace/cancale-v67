@@ -281,3 +281,28 @@
 @layer vrm-v3 {
   @media (max-width: 759px) { :root:root body [data-ad-v4] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix { padding: 0 13px !important; } }
 }
+
+/* (14 déc., annonces-finition — capture iPhone de Julien : « ici ça peut être amélioré le design ») Dans le style v4 existant :
+   · le TITRE se lit : deux lignes au plus (« Adidas Handball Spezial · 42 », plus « Adidas Handball Spezi… ») ; la rangée garde
+     ses 76 px (2 × 20 + 3 + 20 = 63) ;
+   · la rangée est une GRILLE de deux lignes : le prix sur la ligne du titre, le cœur sur la ligne N° · site · âge — prix et cœur
+     au même bord droit sur chaque rangée, la ligne d'infos à la même hauteur que le cœur, quelle que soit la longueur du titre ;
+   · une pilule lue a sa largeur naturelle (le nombre sans case vide) ; la case de 3 chiffres n'est tenue que pendant la lecture. */
+@layer vrm-v3 {
+@media (max-width: 1023px) {
+  :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps { display: grid !important; grid-template-columns: 64px minmax(0, 1fr) auto !important; grid-template-rows: auto auto !important;
+    grid-template-areas: "photo titre prix" "photo meta fav" !important; align-content: center !important; align-items: center !important; column-gap: 0 !important; row-gap: 3px !important; padding: 0 !important; text-align: left !important; }
+  :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps > :is(.n-ar-texte, .n-ar-v4-droite) { display: contents !important; }
+  :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-corps > .n-ar-photo { grid-area: photo !important; align-self: center !important; justify-self: start !important; }
+  :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-titre { grid-area: titre !important; align-self: start !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; line-clamp: 2 !important;
+    white-space: normal !important; overflow: hidden !important; text-overflow: ellipsis !important; overflow-wrap: anywhere !important; max-height: 40px !important; min-width: 0 !important; }
+  :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-meta { grid-area: meta !important; margin-top: 0 !important; min-width: 0 !important; }
+  :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-v4-droite .n-ar-prix { grid-area: prix !important; align-self: start !important; justify-self: end !important; margin-left: 10px !important; }
+  :root:root body [data-ad-v4]:not([data-ad-v4-sel]) .n-v4a-liste .n-ar-v4-fav { grid-area: fav !important; justify-self: end !important; align-self: center !important; margin: 0 0 0 10px !important; height: 20px !important; }
+  /* un seul pas entre les blocs du haut : titre → champ 24, champ → pilules 16, pilules → « Récentes » 24 (avant 28 · 22 · 32) */
+  :root:root body [data-ad-v4] .n-page-recherche { padding: 20px 22px 12px !important; }
+  :root:root body [data-ad-v4] [data-ad-v4-pilules] { padding-bottom: 24px !important; }
+  /* une pilule LUE : le nombre à sa largeur (« Brouillons 0 », « Toutes 74 ») — la case réservée reste celle de la lecture */
+  :root:root body [data-ad-v4] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix .n-segmente-n:not(.n-segmente-n-place) { min-width: 0 !important; }
+}
+}

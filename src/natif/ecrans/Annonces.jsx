@@ -589,12 +589,18 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   const videGeste = videAction || (filtre.etat === 'apublier' && onPublier && !A
     ? <Bouton variante="teinte" onClick={onPublier} attrs={{ 'data-eg-vide-nouveau': '' }}>{tr('egalite.publier')}</Bouton> : null);
   const PILULES_V4 = ['enligne', 'apublier', 'toutes'];
-  const nCompte = (e) => (Array.isArray(articles) && comptes && comptes[filtre.site] && comptes[filtre.site][e] > 0 ? comptes[filtre.site][e] : (Array.isArray(articles) ? 0 : undefined));
+  // (14 déc., capture iPhone de Julien : « Brouillons » démesuré, sans nombre ; « Toutes » sans nombre) Chaque pilule porte SON
+  // nombre — celui de la liste qu'elle ouvre (`compterArticles`, « toutes » compris) — dès que la liste est lue ; « 0 » seulement
+  // quand c'est vrai (liste lue, comptes faits), jamais avant. Pas su ⇒ aucun nombre, et la case de 3 chiffres n'est tenue que
+  // PENDANT la lecture (le nombre qui arrive ne pousse rien) : une fois lu, chaque pilule a sa largeur naturelle — plus de case
+  // vide qui élargissait « Brouillons ».
+  const nCompte = (e) => (Array.isArray(articles) && comptes && comptes[filtre.site] && Number.isFinite(comptes[filtre.site][e]) ? comptes[filtre.site][e] : undefined);
   const segN = (e) => { const k = nCompte(e); return k != null ? String(k) : undefined; };
+  const pilV4 = (e, libelle) => { const k = nCompte(e); return { cle: e, libelle, n: k != null ? nombreI18n(k) : undefined, place: k == null, attrs: { 'data-eg-segment': e, 'data-eg-segment-n': segN(e) } }; };
   const optionsV4 = [
-    { cle: 'enligne', libelle: tr('egalite.etat.enligne'), n: nCompte('enligne'), place: true, attrs: { 'data-eg-segment': 'enligne', 'data-eg-segment-n': segN('enligne') } },
-    { cle: 'apublier', libelle: tr('v4a.brouillons'), n: nCompte('apublier'), place: true, attrs: { 'data-eg-segment': 'apublier', 'data-eg-segment-n': segN('apublier') } },
-    { cle: 'toutes', libelle: tr('v4a.toutes'), attrs: { 'data-eg-segment': 'toutes' } },
+    pilV4('enligne', tr('egalite.etat.enligne')),
+    pilV4('apublier', tr('v4a.brouillons')),
+    pilV4('toutes', tr('v4a.toutes')),
     // L'état choisi dans Filtres qui n'est pas une des trois : SA pilule, posée seulement quand on l'a choisi.
     ...(PILULES_V4.includes(filtre.etat) ? [] : [{ cle: filtre.etat, libelle: filtre.etat === 'photodouble' ? tr('v4a.photoDouble') : tr('egalite.etat.' + filtre.etat), attrs: { 'data-eg-segment': filtre.etat } }]),
   ];
