@@ -55,7 +55,7 @@ export default {
   "v4g.pasPublie": "Öffne Verkäufe einmal: Das Diagramm wird dort berechnet.",
   "v4g.beneficeParMois": "Gewinn pro Monat",
   "v4g.avantDep": "Gewinn vor deinen Ausgaben",
-  "v4g.memeQueVendu": "wie abgeschlossene Verkäufe",
+  "v4g.memeQueVendu": "= abgeschlossen",
   "v4g.choixMois": "Monat wählen",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Nach Konto",

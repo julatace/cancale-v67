@@ -55,7 +55,7 @@ export default {
   "v4g.pasPublie": "Open Sales once: the chart is calculated there.",
   "v4g.beneficeParMois": "Profit by month",
   "v4g.avantDep": "profit before your expenses",
-  "v4g.memeQueVendu": "same as completed sales",
+  "v4g.memeQueVendu": "= completed",
   "v4g.choixMois": "Choose the month",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "By account",

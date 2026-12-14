@@ -55,7 +55,7 @@ export default {
   "v4g.pasPublie": "Ouvre Ventes une fois : le graphique s’y calcule.",
   "v4g.beneficeParMois": "Bénéfice par mois",
   "v4g.avantDep": "bénéfice avant tes dépenses",
-  "v4g.memeQueVendu": "comme les ventes finalisées",
+  "v4g.memeQueVendu": "= les finalisées",
   "v4g.choixMois": "Choisir le mois",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Par compte",

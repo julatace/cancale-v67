@@ -55,7 +55,7 @@ export default {
   "v4g.pasPublie": "Apri Vendite una volta: il grafico si calcola lì.",
   "v4g.beneficeParMois": "Utile per mese",
   "v4g.avantDep": "utile prima delle tue spese",
-  "v4g.memeQueVendu": "come le vendite concluse",
+  "v4g.memeQueVendu": "= concluse",
   "v4g.choixMois": "Scegli il mese",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Per account",
