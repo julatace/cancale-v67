@@ -282,3 +282,11 @@ form.vrm-cm-discord-moi { display: block !important; }
 :root .vrm-communaute .vrm-cm-ligne-boutons > :is([data-cm-groupe-entrer], [data-cm-groupe-creer]) { width: 100%; background: var(--n-carte-2, #E3E5E9) !important; color: var(--n-encre, #0E0F12) !important; border-radius: 12px !important; }
 :root .vrm-communaute .vrm-cm-moi { display: grid; gap: 4px; }
 :root .vrm-communaute .vrm-cm-moi > .vrm-cm-lien { justify-self: start; padding: 0 !important; color: var(--n-encre-2, #1F2226) !important; font-weight: 500 !important; }
+
+/* (14 déc., finition-vieux-ecrans — audit visuel #30) Le titre de section et son « ? » sur UNE ligne ; le contenu aligné sur le titre
+   de l'écran à l'ordinateur (plus centré à 354 px quand le titre est à 288). */
+.vrm-cm-entete[data-cm-aide] { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vrm-cm-aide { flex: 0 0 auto; display: flex; align-items: center; }
+.vrm-cm-aide .vrm-phrase-ecran { margin: 0; min-height: 0; }
+@media (min-width: 1024px) { .vrm-communaute:not(.vrm-cm-portail) { margin: 0; } }
+

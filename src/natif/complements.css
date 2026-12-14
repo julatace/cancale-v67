@@ -339,4 +339,25 @@
   .n-sf-champ input { min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--n-trait); background: var(--n-carte-2); color: var(--n-encre); font: 700 22px/1 var(--n-police); font-variant-numeric: tabular-nums; }
   .n-sf-champ input:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
   .n-sf-champ input[aria-invalid="true"] { border-color: var(--n-encre); }
+
+  /* (14 déc., finition-vieux-ecrans — audit visuel #3 et #4) Catalogue et Stock Vinted aux composants natifs : le formulaire
+     « Ajouter » dans son groupe (champs pleine largeur, « +1 » collé au N°), les N° en pastilles, la pagination en texte. */
+  .vrm-vieux-ajout { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; }
+  .vrm-vieux-ajout .n-champ, .vrm-vieux-fiche .n-champ { margin: 0; }
+  .vrm-vieux-ajout-num { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+  .vrm-vieux-ajout > .n-bouton, .vrm-vieux-ajout > * > .n-bouton { align-self: stretch; }
+  .vrm-vieux-ajout > [data-n-variante="texte"], .vrm-vieux-ajout > * > [data-n-variante="texte"] { align-self: flex-start; }
+  .vrm-vieux-zone { box-sizing: border-box; width: 100%; min-height: 96px; padding: 10px 12px; border: 0; border-radius: var(--n-r-bouton); resize: vertical;
+    background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord-controle, transparent); color: var(--n-encre); font: var(--n-t-corps); }
+  .vrm-vieux-zone:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .vrm-vieux-fiche { display: flex; flex-direction: column; gap: 12px; padding: 4px var(--n-marge) 16px; }
+  .vrm-vieux-pages { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; margin: 0 var(--n-marge) 16px; }
+  .vrm-vieux-page { font: var(--n-t-second); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .vrm-vieux-puces { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
+  .vrm-vieux-puce { box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px;
+    background: var(--n-carte-2); color: var(--n-encre); font: var(--n-t-second-fort, 600 13px/18px system-ui); font-variant-numeric: tabular-nums; }
+  .vrm-vieux-puce[data-ton="ambre"] { background: var(--n-ambre-fond); color: var(--n-ambre); box-shadow: inset 0 0 0 1px var(--n-ambre-bord); }
+  button.vrm-vieux-puce { min-height: 44px; cursor: pointer; font-family: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  button.vrm-vieux-puce:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .vrm-vieux-puce-x { color: var(--n-encre-2); font-size: 17px; line-height: 1; }
 }

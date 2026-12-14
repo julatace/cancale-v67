@@ -31,9 +31,11 @@ export function ChoixPapier({ Feuille, valeur = null, puisImprimer = false, onCh
         {FORMATS_IMPRESSION.map((f) => (
           <button key={f} type="button" role="radio" aria-checked={valeur === f ? 'true' : 'false'} className="vrm-impr-papier" data-impr-papier-choix={f} data-actif={valeur === f ? '1' : undefined}
             onClick={() => onChoisir(f)}>
+            {/* (14 déc., finition-vieux-ecrans — audit visuel #30) Le nom ne se redit plus dans la description (« Classique · A4 » /
+                « Classique : une feuille A4… ») ; la case radio est un vrai rond de 22, à droite, centré. */}
             <span className="vrm-impr-papier-nom">{nomFormatImpression(f)}</span>
-            <span className="vrm-impr-papier-dit">{tr(`cp.guide.imprimante.${f}`)}</span>
-            <span className="vrm-impr-diode" aria-hidden="true"/>
+            <span className="vrm-impr-papier-dit">{tr(`impr.papier.dit.${f}`)}</span>
+            <span className="vrm-impr-diode vrm-impr-radio" aria-hidden="true"/>
           </button>
         ))}
       </div>
