@@ -35,7 +35,8 @@ import { methodeDe, CLE_ETIQUETAGE, ecrituresMethode } from '../etiquetage/metho
 import { appliquerPlan as appliquerPlanRangement } from '../rangement/plan.js';   // (28 nov., agent-rangement) l'assistant de rangement : le plan VALIDÉ, recalculé avant d'écrire   // (19 nov., lot stock-etiquetage) la méthode choisie, LUE (jamais écrite ici)
 import { imprimerEtiquettes } from '../etiquetage/impression.js';
 import { attrCible } from '../cibleNotif.js';
-import { remettreCase, peutRemettre, resteAuStock, etatCase } from '../stockSortie.js';
+import { remettreCase, peutRemettre, resteAuStock, etatCase, annulerSortieSeule } from '../stockSortie.js';
+import { sortiesSeulesDuJour } from '../sortieExpedition.js';   // (14 déc., N° 213) « 3 paires sorties seules aujourd'hui »
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
 import { fichesAPoster, statutEtagere } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
 import { publicationColisFraiche } from '../design/carteChiffres.js';   // (13 déc., n° 18) « Vendu, à expédier » = la publication de Ventes
@@ -1586,6 +1587,19 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     else { setPlace(k); toast(tr('stock.toucheCasePoses', { num: String(x.num), raison: String(r.raison) })); }
     return true;
   };
+  // (14 déc., N° 213 — Julien : « elle doit l'enlever toute seule ») « ANNULER » une sortie SEULE (`auto`, posée par la sortie
+  // automatique), sur SON clic, si VRM s'est trompé : même pour un vendu (il dit qu'il est chez lui). `garder` d'abord : elle ne
+  // sortira plus jamais toute seule ; SA case si elle a de la place, sinon elle attend dans « À ranger » (dit).
+  const annulerSortie = (x) => {
+    if (!x || x.auto !== true) return false;
+    const k = cleNum(x.cle || x.num);
+    const g = { ...(load('vrm_stock_garder', {}) || {}) }; g[k] = Date.now(); saveTout('vrm_stock_garder', g);
+    const nj = { ...(journal || {}) }; delete nj[x.cle]; saveTout('vrm_stock_sortis', nj); setJournal(nj);
+    const r = annulerSortieSeule({ slots, meubles, sorti: x, cle: cleNum });
+    if (r.remise) { if (r.slots !== slots) ecrireSlots(r.slots); toast(tr('stp.sortis.annulee', { num: String(x.num) }), 'ok'); }
+    else toast(tr('stp.sortis.aRanger', { num: String(x.num) }));
+    return true;
+  };
   const blocSortis = sortisMeubles.length ? (
     <div className="vrm-s2d-sortis" data-stock-sortis-meubles={sortisMeubles.length}>
       <div className="vrm-s2d-sortis-titre">{trj('stock.casesLibereesToutes', { sortisMeublesN: sortisMeubles.length })}</div>
@@ -1792,8 +1806,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     // (4 déc., sortis-remettre) « Sortis car partis » : le journal des 14 derniers jours, dans TOUTES les vues du Stock 2D.
     // `peut` : « Remettre » seulement hors des vendus (une vente annulée en sort) ; `remettre` rend vrai si le geste est fait.
     // Ceux qu'on PEUT remettre d'abord (le geste), puis les vendus (l'information) ; chaque groupe du plus récent au plus ancien.
-    sortis: sortisMeubles.map((x) => ({ ...x, peut: peutRemettre(x, { vendus, cle: cleNum }), jour: jourCourt(x.at) })).sort((a, b) => (b.peut ? 1 : 0) - (a.peut ? 1 : 0) || b.at - a.at),
+    // (14 déc.) `annulable` : une sortie SEULE d'un vendu (« Annuler » si VRM s'est trompé) ; `jourDepot` : le jour de la preuve.
+    sortis: sortisMeubles.map((x) => ({ ...x, peut: peutRemettre(x, { vendus, cle: cleNum }), annulable: x.auto === true, jour: jourCourt(x.at), jourDepot: jourCourt(x.depotAt || x.at) })).sort((a, b) => (b.peut ? 1 : 0) - (a.peut ? 1 : 0) || b.at - a.at),
+    sortisDuJour: sortiesSeulesDuJour(journal),
     remettreSorti: remettre,
+    annulerSortie,
     sortirVendue: (k) => { const o = ficheParCle[k]; if (o && estVendu(o)) { sortirAnnulable(o); return true; } return false; },
     toucherArticle: (mid, i, k) => {
       const o = ficheParCle[k];

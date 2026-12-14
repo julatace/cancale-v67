@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'stock-sortie-auto': {
+    en: ['Stock empties itself when the parcel leaves', 'Shipped and proven: the slot frees itself. You can undo.'],
+    es: ['El stock se vacía cuando sale el paquete', 'Enviado y probado: el hueco se libera solo. Puedes deshacer.'],
+    it: ['Lo stock si svuota quando parte il pacco', 'Spedito e provato: il posto si libera da solo. Puoi annullare.'],
+    de: ['Der Bestand leert sich beim Versand', 'Versendet und belegt: der Platz wird frei. Rückgängig möglich.'],
+  },
   'stats-baton': {
     en: ['Your numbers as bar charts', 'Day, week or month: revenue, average order and profit.'],
     es: ['Tus cifras en barras', 'Día, semana o mes: ventas, ticket medio y beneficio.'],
