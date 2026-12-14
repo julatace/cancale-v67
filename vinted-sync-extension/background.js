@@ -37813,7 +37813,6 @@ function prixAttIssue(site, r, vouluC) {
 // </prix-attente-regle>
 const PRIX_ATT_VUS = 'vrmPrixAttVus';          // { [id]: { at, d?, cond?, ecrit? } }
 const PRIX_ATT_SUIVANT = 'vrmPrixAttSuivant';  // pas avant (ms) : l'espace entre deux baisses en attente
-const PRIX_ATT_LOT = 30;
 const RAISON_REFUS_PRIX_ATT = {
   'arguments': 'commande incomplète — rien n\'est parti',
   'non-autorise': 'site inconnu — rien n\'est parti',
@@ -37903,7 +37902,10 @@ async function prixAttenteTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
   await viderPrixAttIssues(moi);
-  const rows = await sbGet(`app_data?id=like.cmd_prix_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc&limit=${PRIX_ATT_LOT}`);
+  // 14 déc. (audit des automatismes) : TOUTE la file « en attente » (pages `Range`), plus seulement les 30 plus anciennes — sinon
+  //    30 commandes qui attendent un autre compte ou un site fermé cachaient jusqu'à 24 h une commande jouable ici. Le rythme
+  //    ne change pas : une commande au plus par passage, espacée (plus bas). Une commande est petite (aucun PDF, aucune photo).
+  const rows = await sbGetTout('app_data?id=like.cmd_prix_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc');
   if (!Array.isArray(rows)) { noterDiag('prix_attente_lecture_ratee'); return { lu: false }; }
   if (!rows.length) return { lu: true, n: 0, issues: [] };
   const vus = await lirePrixAttVus();
@@ -38276,7 +38278,6 @@ const DIST_RETENUES = 'vrmDistRetenues';        // [{ id, code }] — ce qui ret
 const DIST_PRES = 'vrmDistPresence';            // { at, sig, owner }
 const DIST_PRES_MS = 60000;
 const DIST_PRES_MIN_MS = 10000;
-const DIST_LOT = 30;
 const RAISON_REFUS_DIST = {
   'forme': 'commande illisible — rien n\'est parti',
   'non-autorise': 'ce geste ne se fait pas à distance — rien n\'est parti',
@@ -38669,7 +38670,9 @@ async function distanceTickUn(source) {
   if (!moi) return { saute: 'session' };
   try { distCanalOuvrir(moi); } catch (_) {}
   await viderDistIssues(moi);
-  const rows = await sbGet(`app_data?id=like.cmd_dist_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc&limit=${DIST_LOT}`);
+  // 14 déc. (audit des automatismes) : TOUTE la file « en attente » (pages `Range`), plus seulement les 30 plus anciennes (voir
+  //    `prixAttenteTickUn`) ; toujours une commande au plus par passage.
+  const rows = await sbGetTout('app_data?id=like.cmd_dist_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc');
   if (!Array.isArray(rows)) { noterDiag('distance_lecture_ratee'); await publierPresence(moi, false).catch(() => {}); return { lu: false }; }
   const vus = await lireDistVus();
   if (vus === null) return { lu: true, saute: 'stockage' };

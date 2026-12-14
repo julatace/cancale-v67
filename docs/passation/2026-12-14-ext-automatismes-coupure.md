@@ -32,3 +32,17 @@ puis coupée » est corrigé par un autre lot.
   d'autre onglet épinglé.
 - **Preuve** : `scripts/audit-veille-recharge-travail.cjs` — 8 verts ; sur origin/main 7 rouges (`AUDIT_BG`) ;
   `--prouve` : 4 mutations, 4 rouges.
+
+## 3. Files `cmd_prix` et `cmd_dist` lues sur les 30 premières lignes seulement (moyenne)
+
+- **Avant** : `prixAttenteTickUn` et `distanceTickUn` lisaient `order=id.asc&limit=30` : 30 commandes plus anciennes qui
+  attendaient un autre compte ou un site fermé cachaient une commande jouable ici jusqu'à leur expiration (24 h) ; la
+  règle de baisse sautait l'annonce (une baisse « attente » existait) et elle pouvait finir « expirée » sans avoir été lue.
+- **Après** : les deux lectures passent par `sbGetTout` (pages `Range`, ordre `id.asc` gardé) : toute la file « attente »
+  est triée. Le rythme ne change pas (une commande au plus par passage, espacée). `PRIX_ATT_LOT` et `DIST_LOT` retirés.
+  Une commande est une petite ligne (aucun PDF) ; la variante « projection légère puis `data` » n'a pas été nécessaire.
+- **Preuve** : un cas P dans `scripts/audit-prix-attente.cjs` (80 contrôles) et dans `scripts/audit-a-distance.cjs`
+  (74) : 35 commandes plus anciennes pour un autre compte, la 36ᵉ jouable part. Rouge sur origin/main (`--src`), vert
+  après ; mutation « 30 premières seulement » (retour à `limit=30`) rouge dans les deux. Le faux PostgREST d'audit-a-distance
+  applique désormais `limit` comme le vrai (avant, il l'ignorait : la mutation n'aurait rien vu). Les mutations
+  « introuvables » de ces deux audits (2 et 4) le sont déjà sur origin/main, inchangées.
