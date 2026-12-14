@@ -17,12 +17,18 @@
 .vfp-roue { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: vfp-tour .8s linear infinite; }
 @keyframes vfp-tour { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .vfp-roue { animation: none; } }
-.vfp-gestes { display: flex; flex-direction: column; gap: 6px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); padding: 8px 0 0; }
-.vfp-gestes > .vfp-raison { align-self: flex-start; margin: 0 14px; }
+/* (14 déc., simplifier) Les gestes POSÉS sur la page, en une rangée à leur largeur : plus la carte qui les entourait ni trois boutons
+   étirés sur toute la largeur de l'ordinateur. La raison d'un geste éteint vit dans la ligne d'état, au-dessus. */
+.vfp-gestes { display: flex; flex-direction: column; gap: 6px; }
+.vfp-gestes > .vfp-raison { align-self: flex-start; }
+@media (min-width: 760px) {
+  .vfp .vfp-actions.n-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; padding: 0; }
+  .vfp .vfp-actions.n-actions > * { flex: none; width: auto; min-width: 0; }
+}
 /* (7 déc., revue n° 53) Un geste REFUSÉ au moment du toucher : la raison et le geste, sous les boutons, sans couleur (le texte suffit). */
-.vfp-refus { display: flex; align-items: flex-start; gap: 8px; margin: 0 14px 10px; font-size: 14px; line-height: 1.35; color: var(--n-encre, inherit); }
+.vfp-refus { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 14px; line-height: 1.35; color: var(--n-encre, inherit); }
 .vfp-refus > svg { flex: none; margin-top: 2px; }
-.vfp-actions.n-actions { padding: 4px 10px 10px; }
+.vfp-actions.n-actions { padding: 0; }
 /* Un geste éteint SE VOIT éteint : gris, sans relief, curseur interdit (« Envoyer » n'est le plein que s'il peut partir). */
 .vfp .vfp-actions .n-bouton[aria-disabled="true"], .vfp .vfp-actions .n-bouton[data-fp-permis="non"] {
   background: var(--n-carte-2, rgba(127,127,127,.14)) !important; color: var(--n-encre-3, rgba(127,127,127,.9)) !important; box-shadow: none !important; opacity: .7; cursor: not-allowed; }

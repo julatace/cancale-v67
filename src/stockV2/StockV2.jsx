@@ -765,10 +765,20 @@ function Etagere({ s, statut }) {
 }
 
 // La rangée de statuts : un nombre par statut (les mêmes lignes que la liste), un toucher filtre l'étagère et la liste.
+// (14 déc., simplifier — Julien : « vraiment tout le nécessaire ») Un filtre à 0 n'est pas posé (sauf celui qu'il a choisi) ; quand
+// tout le stock est sous UN statut, « Tout » et lui disent le même nombre : la rangée ne filtre rien, elle se tait. Rien n'est perdu :
+// le statut de chaque article reste sur sa ligne, et un filtre choisi reste visible tant qu'il est choisi.
+export function statutsMontres(n, statut) {
+  const autres = STATUTS.filter((k) => k !== 'tout' && (Number(n[k]) > 0 || statut === k));
+  if (statut === 'tout' && autres.length <= 1 && autres.every((k) => Number(n[k]) === Number(n.tout))) return [];
+  return ['tout', ...autres];
+}
 function Statuts({ n, statut, setStatut }) {
+  const montres = statutsMontres(n, statut);
+  if (!montres.length) return null;
   return (
     <div className="et-statuts-c"><div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
-      {STATUTS.map((k) => (
+      {montres.map((k) => (
         <Puce key={k} tuile className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
           <span className="et-statut-n">{nombre(n[k])}</span><span className="et-statut-l" data-ton={k}>{tr('et.statut.' + k)}</span>
         </Puce>))}
@@ -844,6 +854,8 @@ export default function StockV2({ s }) {
   const chercheVide = !s.q.trim();
   const litStock = s.nombres.enLigne == null && !!s.nombres.attente;   // (8 déc., cases-fixes) les annonces se lisent encore
   const nStatuts = compterStatuts(s.lignes);
+  // (14 déc., simplifier) Les tuiles de statut disent déjà le total : le segment « Articles » ne le redit pas.
+  const statutsVus = !!(s.lignes.length && statutsMontres(nStatuts, statut).length);
   const vueVue = vue === 'etagere' && !s.meubles.length ? 'meubles' : vue;
   // Le mot du statut sur une rangée (« À poster », « Vendu, à expédier ») — « En ligne » est l'état normal : rien.
   const motStatut = (l) => (l.statut === 'aposter' || l.statut === 'vendue' ? tr('et.statut.' + l.statut) : '');
@@ -988,8 +1000,9 @@ export default function StockV2({ s }) {
             ne sautent pas (mesuré au banc stock-rangement : CLS 0,31 quand la liste arrivait sur une ligne de texte). */}
         {s.nombres.enLigne == null && s.nombres.attente ? <div data-stock-actuelles={s.nombres.etat} aria-busy="true" aria-label={tr('stock.jeLisAnnonces')}><Attente forme="rangees" n={A_RANGER_MONTRES} vignette={56} titre/></div> : null}
         {s.nombres.enLigne == null && !s.nombres.attente ? <p className="sm-sans" data-stock-actuelles={s.nombres.etat}>{tr('sr.pasLu')}</p> : null}
+        {/* (14 déc., simplifier) Le nombre est déjà sur « Ranger N » en haut : le titre ne le redit pas quand c'est le même. */}
         {nonRangees.length ? (
-          <Groupe titre={tr('sm.aRanger', { n: nombre(nonRangees.length) })} action={imprimer} attrs={{ 'data-sr-groupe': 'aranger', 'data-sm-a-ranger': nonRangees.length }}>
+          <Groupe titre={nonRangees.length === nPlein ? tr('v4st.aRanger') : tr('sm.aRanger', { n: nombre(nonRangees.length) })} action={imprimer} attrs={{ 'data-sr-groupe': 'aranger', 'data-sm-a-ranger': nonRangees.length }}>
             {aRangerVus.map(ligneARanger)}
             {aRangerVus.map(dansFiche)}
           </Groupe>) : null}
@@ -1009,7 +1022,7 @@ export default function StockV2({ s }) {
         <div className="sm-bloc" data-sr-segment={vue}>
           <Segmente libelle={tr('sr.seg.label')} valeur={vueVue} onChange={(v) => { setVue(v); setZoom(null); }}
             options={[...(s.meubles.length ? [{ cle: 'etagere', libelle: tr('et.vue.etagere') }] : []), { cle: 'meubles', libelle: tr('sm.seg.meubles'), n: s.meubles.length ? nombre(s.meubles.length) : null },
-              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
+              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null && (s.nombres.auMoins || !statutsVus) ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
         </div>
         {vueVue === 'etagere' ? <Etagere s={s} statut={statut}/> : vueVue === 'meubles' ? <Meubles s={s} ouvrirInstallation={() => setInstallation(true)} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise} ouvrirAssistant={() => setAssistant(true)}/> : <>
           {pucesPointure}

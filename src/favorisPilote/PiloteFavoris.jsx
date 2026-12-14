@@ -184,7 +184,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
         <DuoCases cases={[{ cle: 'semaine', valeur: nSemaine, libelle: tr('v4.fav.semaine'), attrs: { 'data-fp-v4-case': 'semaine' } }, { cle: 'ecrits', valeur: nEcrits, libelle: tr('v4.fav.ecrits'), attrs: { 'data-fp-v4-case': 'ecrits' } }]}/>
         <BoutonBlanc icone={<Icon name="send" size={19}/>} onClick={peutEcrire ? () => lancer(cibles, 'fp.confirmer.envoyer') : null}
           attrs={{ 'data-fp-geste': 'envoyer', 'data-fp-permis': peutEcrire ? 'oui' : 'non', 'data-fp-v4-ecrire': String(cibles.length) }}>{cibles.length ? tr('v4.fav.ecrire', { n: cibles.length }) : tr('fp.envoyer')}</BoutonBlanc>
-        <Lab>{tr('v4.fav.aEcrire')}</Lab>
+        {/* (14 déc., simplifier) Le titre « À écrire » ne se pose que sur une liste (ou pendant sa lecture) : jamais sur du vide. */}
+        {vus.length || p.lecture ? <Lab>{tr('v4.fav.aEcrire')}</Lab> : null}
         {p.lecture && !vus.length ? <ListeGroupee attrs={{ 'data-fp-v4-squelette': '', 'aria-hidden': 'true' }}>{[0, 1, 2].map((i) => <LigneListe key={i} image={<VignetteV4/>} titre={<span className="n-v4-os n-v4-os-sous"/>} sous={<span className="n-v4-os n-v4-os-sous"/>}/>)}</ListeGroupee>
           : vus.length ? <ListeGroupee attrs={{ 'data-fp-liste': '' }}>{vus.map((l) => {
             const num = (nums[l.itemId] && nums[l.itemId].numero) || '';
@@ -232,21 +233,22 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
           ))}
         </div>
       ) : null}
+      {/* (14 déc., simplifier — Julien : « clair, net, précis ») UNE barre : l'état de l'envoi (seulement s'il y en a un, ou au
+          téléphone le compteur vide), la raison d'un geste éteint, les gestes, puis « Messages » (ses modèles) au même dessin.
+          À l'ordinateur, « 0 à contacter » n'est plus posé : le tableau dessous dit déjà le nombre de favoris. */}
       <div className="vfp-tete" role="status" aria-live="polite">
-        <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
+        {p.total || !ordinateur ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span> : null}
         {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
         {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
         {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
         {suivi && suivi.etat === 'refuse' ? <span className="vfp-pilule vfp-pilule-ambre" data-fp-commande="refuse">{tr('fp.commande.refuse')}</span> : null}
+        {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
       </div>
       <div className="vfp-gestes" data-fp-gestes="">
-        {p.porte ? <span className="vfp-pilule vfp-raison" data-fp-raison={p.porte}><Icon name="alert" size={14}/>{tr('fp.raison.' + p.porte)}</span> : null}
-        <Actions elements={actions} className="vfp-actions"/>
+        <Actions elements={[...actions, { cle: 'modeles', icone: <Icon name="chat" size={18}/>, libelle: tr('fpm.ouvrir'), onClick: () => setModelesOuverts((o) => !o),
+          attrs: { 'data-fpm-ouvrir': '', 'aria-expanded': modelesOuverts ? 'true' : 'false' } }]} className="vfp-actions"/>
         {refus ? <p className="vfp-refus" role="alert" data-fp-refus={refus.raison || 'non'} data-fp-refus-geste={refus.quoi}><Icon name="alert" size={14}/><span>{tr('popups.fp.refus.' + (['envoyer', 'pause', 'reprendre', 'arreter'].includes(refus.quoi) ? refus.quoi : 'envoyer'))} {issueTexte(refus)}</span></p> : null}
       </div>
-      <button type="button" className="vfp-compte vfm-ouvrir" aria-expanded={modelesOuverts} aria-pressed={modelesOuverts} data-fpm-ouvrir="" onClick={() => setModelesOuverts((o) => !o)}>
-        <Icon name="chat" size={16}/>{tr('fpm.ouvrir')}
-      </button>
       {modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
         <ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>
       </React.Suspense> : null}
