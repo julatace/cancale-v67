@@ -128,10 +128,16 @@ export function titreTaille(titre, taille) {
   const base = ti.replace(new RegExp('\\s*[-,·]?\\s*' + TAILLE_ECRITE + '\\s*:?\\s*' + e + '(?![0-9a-z])', 'ig'), '').trim();
   return majuscule(base ? base + ' · ' + t : (ti ? ti + ' · ' + t : t));
 }
-// (14 déc., finition Ventes) Le titre AFFICHÉ sur deux lignes : la taille reste collée au dernier mot du modèle (« xt-6 · 40 »), espaces
-// insécables autour du dernier « · » — jamais une ligne qui commence par « · » (banc nouveau-vendeur). La même règle qu'Annonces (#2078).
-// Pour l'écran seulement : une comparaison ou une recherche lit `titreTaille`.
-export const titreTailleColle = (titre, taille) => titreTaille(titre, taille).replace(/ · (?=[^·]*$)/, '\u00a0·\u00a0');
+// (14 déc., finition Ventes) Le titre AFFICHÉ sur deux lignes : le dernier mot du modèle et la taille forment UN bloc insécable
+// (« xt-6 · 40 ») — jamais une ligne qui commence par « · » (banc nouveau-vendeur), ni « xt- » / « 6 · 40 » coupé au trait d'union.
+// Même intention qu'Annonces (#2078, espaces insécables), poussée jusqu'au dernier mot. Pour l'écran seulement : une comparaison
+// ou une recherche lit `titreTaille` (une chaîne).
+export function titreTailleColle(titre, taille) {
+  const t = titreTaille(titre, taille);
+  const m = /^(.*?)(\S+ · [^·]+)$/.exec(t);
+  if (!m) return t;
+  return <>{m[1]}<span className="n-titre-fin" style={{ whiteSpace: 'nowrap' }}>{m[2]}</span></>;
+}
 
 // LE BOUTON BLANC : le seul plein de l'écran (54, rayon plein). Sans geste (rien à faire, ou en lecture) il reste à SA place,
 // désactivé — jamais un bouton qui part et fait remonter l'écran.
