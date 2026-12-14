@@ -33,7 +33,7 @@ import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er d
 import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la feuille doit s'ouvrir HORS LIGNE au dépôt (un morceau à charger pourrait manquer)   // (9 déc., envois sans impression) le QR de dépôt, en grand
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
-import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4 } from '../v4.jsx';
+import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4, ListeChiffres } from '../v4.jsx';
 import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
 // (11 déc., urgence ventes) « Ventes de … lues le … · ouvre Mes ventes » sous « Dernières ventes » : chargée seulement s'il y a à dire.
@@ -283,6 +283,14 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
 function PorteMonnaie({ pm, montant, Icon, enLecture = false, v3 = false }) {
   const partiel = !!pm && pm.m != null && pm.n < pm.m;
   const val = (v) => (v == null ? null : (partiel ? tr('journee.moins') + ' ' : '') + montant(v));
+  // (14 déc., audit visuel #19) Lu et PAS SU (aucun porte-monnaie relevé) : une seule rangée « Ouvre ton porte-monnaie Vinted · — »
+  // sous le titre, plus deux grandes cases « — » et un bouton à part. En lecture, la carte garde sa forme (rien ne bouge).
+  if (!pm && !enLecture && !v3) {
+    return <Groupe titre={tr('pm.titre')} attrs={{ 'data-v2-bloc': 'portemonnaie', 'data-pm-replie': '', 'data-pm-attente': '', 'data-pm-dispo': '' }}>
+      <Rangee icone={<Icon name="wallet" size={22}/>} titre={tr('pm.ouvrir')} valeur="—" fin="chevron" attrs={{ 'data-pm-ouvrir': '' }}
+        onClick={() => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } }}/>
+    </Groupe>;
+  }
   const lu = !pm ? '' : [pm.jours == null ? '' : pm.jours === 0 ? tr('pm.luAuj') : tr('pm.luIlYa', { n: pm.jours }), partiel ? tr('pm.comptes', { n: pm.n, m: pm.m }) : ''].filter(Boolean).join(' · ');
   return (
     <Carte titre={tr('pm.titre')} attrs={enLecture ? { 'data-v2-bloc-attente': 'portemonnaie', 'aria-busy': 'true' } : { 'data-v2-bloc': 'portemonnaie', 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '', 'data-pm-lus': pm ? String(pm.n) : '0' } }>
@@ -314,8 +322,13 @@ export function Une({ une, montant = (x) => String(x) }) {
   const u = une || { sorte: 'vendu', etat: 'encours' };
   const presse = u.sorte !== 'vendu';
   const [chiffre, unite] = presse ? [nombre(u.n), ''] : u.etat === 'lu' ? coupe(montant(u.valeur)) : [null, ''];
+  // (14 déc., audit visuel #8) La semaine : les MÊMES mots que le grand chiffre du téléphone (« Vendu cette semaine · 13 ventes »,
+  // « … · pas tout lu ») ; le jour garde ses mots d'avant.
+  const sem = u.periode === 'semaine';
   const ligne = presse ? tr(u.sorte === 'poster' && u.quand ? 'une.posterQuand' : 'une.' + u.sorte, { n: u.n, quand: u.quand || '' })
-    : u.etat === 'encours' ? tr('v2.jour.lecture') : u.etat === 'passu' ? tr('une.vendu.passu')
+    : u.etat === 'encours' ? tr('v2.jour.lecture')
+    : sem ? (u.etat === 'passu' ? tr('v4.vendu.semaine') + ' · ' + tr('v2.jour.pasSu') : [tr(u.partiel ? 'v4.vendu.semaineMoins' : 'v4.vendu.semaine'), u.ventes != null ? tr('v4.ventes', { n: u.ventes }) : ''].filter(Boolean).join(' · '))
+    : u.etat === 'passu' ? tr('une.vendu.passu')
     : u.partiel ? tr('une.vendu.auMoins') : u.valeur === 0 ? tr('une.vendu.rien') : tr('une.vendu.lu');
   const attrs = { 'data-une': u.sorte, 'data-une-etat': presse ? 'presse' : u.etat, 'data-une-n': presse ? String(u.n) : '', 'data-une-cents': !presse && u.etat === 'lu' ? cents(u.valeur) : '',
     'data-une-partiel': !presse && u.partiel ? '1' : undefined, 'data-v2-alerte': presse ? u.sorte : undefined, 'aria-busy': u.etat === 'encours' ? 'true' : undefined };
@@ -445,7 +458,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // (1er déc., lot une) LA UNE : ce qui presse (l'alerte du jour) sinon le vendu du jour. Quand elle porte l'alerte, l'alerte n'est
   // plus redite dans Colis ni « Retour » (le même nombre ne s'écrit jamais deux fois, §7) ; quand elle porte le vendu du jour,
   // « Tes chiffres » s'ouvre sur le mois (le jour reste à un toucher).
-  const une = uneDuJour({ alerte, chiffres, lecture: !pret });
+  const une = uneDuJour({ alerte, chiffres, lecture: !pret, periode: 'semaine' });
   const alerteBlocs = une.sorte === 'vendu' ? alerte : null;
   // (8 déc., maquette v3) Au téléphone, « Jour » d'abord, et il ne change jamais seul (la bascule vers « Mois » à l'arrivée des chiffres
   // était un saut au chargement) ; à l'ordinateur, la règle d'avant.
@@ -898,10 +911,15 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             attrs={{ 'data-v2-geste-jour': peutImprimer ? 'imprimer' : rienSu ? 'rien' : versBordereaux ? 'passu' : 'lecture', 'data-v2-principal': peutImprimer ? String(plein.n) : undefined, 'data-v2-principal-exact': peutImprimer ? (plein.exact === false ? '0' : '1') : undefined }}>
             {peutImprimer ? tr('v2.imprimer', { n: plein.n }) : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>}
-          <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
+          {/* (14 déc., audit visuel #19) Lu et PAS SU (aucun porte-monnaie relevé) : UNE rangée « Porte-monnaie Vinted — » qui ouvre le
+              porte-monnaie sur Vinted, plus deux grandes cases vides. En lecture, les deux cases gardent leur place (rien ne bouge). */}
+          {pret && !pm ? <ListeChiffres attrs={{ 'data-v2-bloc': 'portemonnaie', 'data-pm-replie': '', 'data-pm-attente': '', 'data-pm-dispo': '' }} lignes={[{ cle: 'pm', valeur: null,
+            libelle: <><span className="n-v4-r-ic"><Icon name="wallet" size={18}/></span>{tr('pm.titre')}</>,
+            onClick: () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } }, attrs: { 'aria-label': tr('pm.titre') + ' · — · ' + tr('pm.ouvrir') } }]}/>
+          : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
             { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined } },
             { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined } },
-          ]}/>
+          ]}/>}
           <Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
             {v4.map((l, k) => (

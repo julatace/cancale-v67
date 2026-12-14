@@ -23,6 +23,7 @@ import { poserZoneMessages, retirerZoneMessages } from '../zoneMessages.js';
 import '../fiche.css';
 import { GroupeV4, RangV4, FeuilleV4, LettreSite, IcoV4, useCssAnnoncesV4 } from './AnnoncesV4.jsx';   // (10 déc.) sa feuille v4 à l'ouverture (budget de vitesse)
 import { DuoCases, titreTaille, VignetteV4 } from '../v4.jsx';
+import { tr } from '../../i18n/index.js';
 import BoutonRelie from '../BoutonRelie.jsx';   // (1er déc.) « Relié » en vert
 import '../encre-tableaux.css';
 import Puce from '../Puce.jsx';   // (29 nov., idees-29) les puces de marge de la calculette du prix mini
@@ -45,6 +46,20 @@ function Champ({ libelle, depart, onValider, onFin }) {
   return <input className="nf-champ" data-fd-fait-champ="" autoFocus inputMode="decimal" enterKeyHint="done" autoComplete="off" aria-label={libelle} value={v} placeholder="€"
     onChange={(e) => setV(e.target.value)} onFocus={(e) => { try { e.target.select(); } catch (_) {} }} onBlur={() => finir(true)}
     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); finir(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finir(false); } }}/>;
+}
+
+// (14 déc., finition — audit visuel #14) LA SOURCE D'UNE LIGNE DE LA FRISE, LISIBLE. La preuve garde ses identifiants (« annonce
+// 7000000002 », « fiche 7100000002 », « transaction 23000000002 ») : ils restent dans la bulle (title) et dans `data-fiche-hist-ids`,
+// l'écran dit la source en mots (« ton annonce », « ta fiche VRM »). Rien n'est retiré de l'identité (§5) : seulement de la vue.
+const ID_PREUVE = /^(fiche|annonce|transaction|commande)\s+[\w-]*\d{5,}[\w-]*$/i;
+const MOT_SOURCE = { fiche: 'fd.src.fiche', annonce: 'fd.src.annonce', transaction: 'fd.src.transaction', commande: 'fd.src.transaction' };
+export function sourceLisible(reste) {
+  const morceaux = String(reste || '').split(' · ').map((x) => x.trim()).filter(Boolean);
+  const ids = morceaux.filter((x) => ID_PREUVE.test(x));
+  if (!ids.length) return { texte: String(reste || ''), ids: '' };
+  const mots = morceaux.filter((x) => !ID_PREUVE.test(x));
+  const texte = mots.length ? mots.join(' · ') : [...new Set(ids.map((x) => tr(MOT_SOURCE[x.split(/\s+/)[0].toLowerCase()])))].join(' · ');
+  return { texte, ids: ids.join(' · ') };
 }
 
 // Les marques reconnues en tête d'un titre (affichage seulement, jamais une identité, §5).
@@ -173,7 +188,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {etapes.map((l, i) => <li key={l.cle} className="nf-etape" data-fiche-hist-etape={l.quoi || l.cle} data-fiche-hist-date={l.at || ''} data-fiche-hist-sue={l.sue === false ? '0' : '1'} data-fiche-hist-ordre={String(i)}>
                 <span className="nf-etape-date" data-nf-sans-date={l.sue === false ? '1' : undefined}>{l.sue === false ? T.datePasSue : (l.date || '')}</span>
                 <span className="nf-etape-point" aria-hidden="true"/>
-                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? <span className="nf-etape-detail" data-fiche-hist-source="">{l.reste}</span> : null}</span>
+                <span className="nf-etape-texte"><span className="nf-etape-titre">{l.titre}{l.montant ? <b className="nf-etape-montant">{' · ' + l.montant}</b> : null}</span>{l.reste ? (() => { const src = sourceLisible(l.reste); return <span className="nf-etape-detail" data-fiche-hist-source="" data-fiche-hist-ids={src.ids || undefined} title={src.ids ? tr('fd.src.ids', { ids: src.ids }) : undefined}>{src.texte}</span>; })() : null}</span>
               </li>)}
             </ol> : <p className="nf-vide" data-fd-frise-vide="">{histoire.lecture ? T.lecture : T.friseVide}</p>}
             {histoire.pasSu ? <p className="nf-frise-passu" data-fd-frise-passu="">{histoire.pasSu}</p> : null}
@@ -326,8 +341,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
     const sousT = [marque, tailleT, age].filter(Boolean).join(' · ');
     const achatF = fait('achat');
     const achatV = achatF ? valeurDe(achatF) : null;
-    // (14 déc., finition) Le prix d'achat qu'IL n'a pas encore saisi : « — » reste la valeur (pas su), la case dit son geste dessous
-    // (« Ajouter », §5 « le chiffre faux est la porte ») ; la case Prix garde la même hauteur (ligne réservée).
+    // (14 déc., finition) Le prix d'achat qu'IL n'a pas encore saisi : sa rangée dit son geste (« Ajouter », §5 « le chiffre faux est la porte »).
     const achatAPoser = !!(achatF && !suDe(achatF, achatV) && porteDe(achatF) === 'achat');
     const rangees = A && !A.double && Array.isArray(A.rangeesSites) ? A.rangeesSites : [];
     const lienPartage = (rangees.find((r) => r.lien) || {}).lien || '';
@@ -360,10 +374,24 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               : sansNumero ? <span className="n-v4f-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}
           </div>
           {blocs.alerte || null}
-          <DuoCases attrs={{ 'data-fd-v4-cases': '' }} cases={[
-            { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, sous: achatAPoser ? '' : undefined, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
-            { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : achatLigne, sous: achatAPoser ? T.ajouter : undefined, onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? { ...(attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) || {}), 'data-v4-porte': achatAPoser ? 'achat' : undefined } : null },
-          ]}/>
+          {(() => {
+            // (14 déc., audit visuel #19) Une case PAS SUE (« — », jamais 0) ne garde pas une grande case vide : elle devient UNE rangée
+            // sous la case sue, avec son geste (« Ajouter » pour le prix d'achat qu'il saisit lui-même) ; la case sue prend la largeur.
+            const cases = [
+              { cle: 'prix', libelle: T.casePrix, valeur: prixF ? (suDe(prixF, prixV) ? prixV : null) : prixLigne, onClick: prixF && prixPorte ? () => toucherFait(prixF) : null, attrs: prixF ? attrsFait(prixF, suDe(prixF, prixV), prixPorte) : null },
+              { cle: 'achat', libelle: T.caseAchat, valeur: achatF ? (suDe(achatF, achatV) ? achatV : null) : achatLigne, onClick: achatF && porteDe(achatF) ? () => { if (porteDe(achatF) === 'achat') setEdition('achat'); ouvrirV4('infos'); } : null, attrs: achatF ? attrsFait(achatF, suDe(achatF, achatV), porteDe(achatF)) : null },
+            ];
+            const connues = cases.filter((c) => c.valeur != null);
+            const repliees = cases.filter((c) => c.valeur == null);
+            return <>
+              {connues.length ? <DuoCases attrs={{ 'data-fd-v4-cases': '', 'data-v4-seul': connues.length === 1 ? '' : undefined }} cases={connues}/> : null}
+              {repliees.length ? <GroupeV4 attrs={{ 'data-fd-v4-replies': repliees.map((c) => c.cle).join(',') }}>
+                {repliees.map((c) => <RangV4 key={c.cle} ic={c.cle === 'achat' ? 'tag' : 'prix'} t={c.libelle}
+                  val={c.cle === 'achat' && achatAPoser ? <span className="n-v4f-publier">{T.ajouter}</span> : '—'} onClick={c.onClick}
+                  attrs={{ ...(c.attrs || {}), 'data-v4-replie': c.cle, 'data-v4-porte': c.cle === 'achat' && achatAPoser ? 'achat' : undefined }}/>)}
+              </GroupeV4> : null}
+            </>;
+          })()}
           {rangees.length ? <GroupeV4 attrs={{ 'data-fd-sites': rangees.length, 'data-fiche-sites': rangees.length }}>
             {rangees.map((s, i) => {
               const publier = s.publier && publierSur;

@@ -43,6 +43,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { cx, mouvementReduit } from './outils.js';
 import { Glyphe } from './icones.jsx';
+import { SansPhoto } from './SansPhoto.jsx';   // (14 déc., audit visuel #25) la vignette « sans photo » commune
 
 // `image` (ajout du 19 nov.) : un nœud qui dessine la photo lui-même (l'app passe sa <PhotoVinted> : sans référent,
 // relais de l'extension quand l'adresse Vinted a expiré) ; il remplit le cadre, la photo absente reste l'icône.
@@ -71,9 +72,11 @@ export function Vignette({ src = '', alt = '', taille = 56, icone = null, image:
     return <img ref={refImg} className={cx('n-vignette', className)} data-n-taille={t} data-n-photo={chargee || 'attente'} src={src} alt={alt} width={t} height={t} loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable="false"
       onLoad={() => setChargee((c) => c || 'la')} onError={() => setRate(true)}/>;
   }
+  // (14 déc., audit visuel #25) Sans photo et sans icône propre : LA vignette commune (`SansPhoto`), la même qu'Annonces et Achats.
+  if (!icone) return <SansPhoto taille={t} className={cx('n-vignette-vide', className)} attrs={{ 'data-n-taille': t, ...(alt ? { role: 'img', 'aria-label': alt } : {}) }}/>;
   return (
     <span className={cx('n-vignette', 'n-vignette-vide', className)} data-n-taille={t} data-n-sans-photo="" role={alt ? 'img' : undefined} aria-label={alt || undefined}>
-      {icone || <Glyphe nom="image" taille={t >= 56 ? 24 : 20}/>}
+      {icone}
     </span>
   );
 }

@@ -108,6 +108,8 @@
 :root:root body .n-v4-vig-plein { width: 100% !important; height: 100% !important; }
 :root:root body .n-v4-vig > img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: 0 !important; }
 :root:root body .n-v4-silhouette { width: 80% !important; height: auto !important; fill: var(--n-v3-faible) !important; }
+/* (14 déc., audit visuel #25) La vignette « sans photo » commune (`SansPhoto`) posée dans la photo pleine d'une carte d'annonce : elle la couvre, sans coin. */
+:root:root body .n-ad-sans-photo.n-v4-vig { position: absolute !important; inset: 0 !important; border-radius: 0 !important; }
 @media (max-width: 759px) {
   :root:root body .n-v3-liste .n-v3-vignette { width: 50px !important; height: 50px !important; flex: none !important; border-radius: 14px !important; overflow: hidden !important; background: var(--n-v3-surface-2) !important; }
   :root:root body .n-v3-liste .n-v3-vignette img { width: 100% !important; height: 100% !important; object-fit: cover !important; }
@@ -547,3 +549,6 @@
   :root:root body .n-vt-rang[data-vn-rang] :is(.n-v4-sous-reste, .n-v4-choix-mot) { flex: 0 1 auto !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: pre !important; }
   :root:root body .n-vt-rang[data-vn-rang] .n-v4-ech { flex: none !important; white-space: nowrap !important; }
 }
+
+/* (14 déc., audit visuel #19) Une rangée de cases dont l'autre case, PAS SUE, s'est repliée en ligne : la case sue prend la largeur. */
+:root:root body .n-v4-duo[data-v4-seul] { grid-template-columns: minmax(0, 1fr) !important; }

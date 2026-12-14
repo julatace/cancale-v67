@@ -17,20 +17,24 @@ export const SORTES_UNE = Object.freeze(['poster', 'retirer', 'retour', 'vendu']
 // `chiffres` : { etat: 'encours'|'passu'|'lu', raison?, stats: { jour: { vendu: { valeur, partiel, note } } } } | null.
 // `lecture` : l'écran lit encore ses sources (rien ne presse tant qu'on ne sait pas : on montre le vendu en lecture).
 // Rend { sorte, n?, quand?, etat?, valeur?, partiel?, raison?, ouvrir? }.
-export function uneDuJour({ alerte = null, chiffres = null, lecture = false } = {}) {
+// `periode` (14 déc., audit visuel #8 — « une notion, un libellé, une source ») : 'semaine' sur Aujourd'hui, la MÊME notion que le
+// grand chiffre du téléphone (« Vendu cette semaine », `chiffres.stats.semaine`) ; 'jour' par défaut (la règle d'avant).
+export function uneDuJour({ alerte = null, chiffres = null, lecture = false, periode = 'jour' } = {}) {
+  const P = periode === 'semaine' ? 'semaine' : 'jour';
   const a = alerte && typeof alerte === 'object' ? alerte : null;
   const n = a ? Number(a.n) : NaN;
   if (a && ['poster', 'retirer', 'retour'].includes(a.id) && Number.isInteger(n) && n > 0) {
     return { sorte: a.id, n, quand: a.id === 'poster' && typeof a.quand === 'string' ? a.quand.trim() : '', ouvrir: typeof a.faire === 'function' ? a.faire : null };
   }
   const c = chiffres && typeof chiffres === 'object' ? chiffres : null;
-  const ouvrir = c && typeof c.ouvrirPeriode === 'function' ? () => c.ouvrirPeriode('jour') : null;
-  if (!c || c.etat === 'encours' || (lecture && c.etat !== 'lu' && c.etat !== 'passu')) return { sorte: 'vendu', etat: 'encours', valeur: null, partiel: false, raison: '', ouvrir: null };
-  const v = c.etat === 'lu' && c.stats && c.stats.jour ? c.stats.jour.vendu : null;
+  const ouvrir = c && typeof c.ouvrirPeriode === 'function' ? () => c.ouvrirPeriode(P) : null;
+  if (!c || c.etat === 'encours' || (lecture && c.etat !== 'lu' && c.etat !== 'passu')) return { sorte: 'vendu', periode: P, etat: 'encours', valeur: null, partiel: false, raison: '', ouvrir: null };
+  const v = c.etat === 'lu' && c.stats && c.stats[P] ? c.stats[P].vendu : null;
+  const nv = c.etat === 'lu' && c.stats && c.stats[P] && c.stats[P].ventes && Number.isFinite(c.stats[P].ventes.valeur) ? c.stats[P].ventes.valeur : null;
   if (!v || v.valeur == null || !Number.isFinite(Number(v.valeur))) {
-    return { sorte: 'vendu', etat: 'passu', valeur: null, partiel: false, raison: String((v && v.note) || c.raison || ''), ouvrir };
+    return { sorte: 'vendu', periode: P, etat: 'passu', valeur: null, partiel: false, raison: String((v && v.note) || c.raison || ''), ouvrir };
   }
   // « Au moins 0 € » ne se dit jamais (§5) : un partiel à 0 est « pas su ».
-  if (v.partiel && Number(v.valeur) === 0) return { sorte: 'vendu', etat: 'passu', valeur: null, partiel: false, raison: String(v.note || ''), ouvrir };
-  return { sorte: 'vendu', etat: 'lu', valeur: Number(v.valeur), partiel: !!v.partiel, raison: '', ouvrir };
+  if (v.partiel && Number(v.valeur) === 0) return { sorte: 'vendu', periode: P, etat: 'passu', valeur: null, partiel: false, raison: String(v.note || ''), ouvrir };
+  return { sorte: 'vendu', periode: P, etat: 'lu', valeur: Number(v.valeur), partiel: !!v.partiel, ventes: nv, raison: '', ouvrir };
 }

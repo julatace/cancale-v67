@@ -13149,8 +13149,12 @@ function PhotosBloquees() {
   // contraire (elles s'affichent : `extension`, `liens`) ; trop peu de photos ici (`isolees`) ne la fait pas taire.
   const ds = photosVinted.decision({ session: true });
   const deja = React.useRef(null);
-  if (deja.current === null) deja.current = !!((dIci && dIci.parle) || (ds && ds.parle));
   const dite = dIci && dIci.parle ? dIci : (dIci && (dIci.pourquoi === 'isolees' || dIci.pourquoi === 'mesure') && ds && ds.parle ? ds : null);
+  // (14 déc., audit visuel #27) Le droit de parler se décide sur la PHRASE qu'on dirait à l'arrivée (`dite`), plus sur « la session
+  // a conclu » : quand les photos encore montées à l'arrivée (celles de l'écran quitté) la faisaient taire, la phrase tombait 2 à 5 s
+  // plus tard, une fois les photos d'ici mesurées, et poussait Aujourd'hui de 63 px (ordinateur). Pas dite à l'arrivée ⇒ elle
+  // attend le prochain passage sur Aujourd'hui ou Extension (comme une décision prise après l'arrivée, 30 nov.).
+  if (deja.current === null) deja.current = !!dite;
   if (!dite || !deja.current) return null;
   const d = dite;
   const extPresente = d.ext === 'presente';

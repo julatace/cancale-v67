@@ -43,19 +43,29 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
     offresSR && offresSR.n > 0 ? ligne('offres', 'tag', 'v4.aj.offres', offresSR.n, offresSR.ouvrir) : null,
     ligne('enligne', 'heart', 'v4.aj.enLigne', enLigne == null ? null : enLigne, onNav ? () => onNav('cat_annonces') : null),
   ].filter(Boolean);
+  // (14 déc., audit visuel #19 — « pas de grande case pour un tiret ») Une case PAS SUE (« — », jamais 0) ne garde pas une grande
+  // case vide : elle se replie en UNE rangée en tête de la liste, avec son geste (« N prix manquants » ouvre la saisie en série ;
+  // sinon Argent). En lecture (`undefined`), la case garde sa place (rien ne bouge) ; sue, elle reste une case.
+  const cases = [
+    { cle: 'mois', valeur: valCh(M), libelle: tr('v4.aj.ceMois'), barre: barreObj == null ? undefined : barreObj, onClick: onNav ? () => onNav('compta') : undefined,
+      attrs: { 'data-v4-mois': M && M.valeur != null ? cents(M.valeur) : '', 'data-v4-objectif': barreObj == null ? '' : String(barreObj), 'aria-label': tr('v4.aj.ceMois') + (barreObj == null ? '' : ' · ' + tr('v4.aj.objectif', { pct: nombre(barreObj) })) } },
+    { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice'), onClick: onNav ? () => onNav('compta') : undefined,
+      attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '' } },
+  ];
+  const connues = cases.filter((c) => c.valeur !== null);
+  const repliees = cases.filter((c) => c.valeur === null).map((c) => {
+    const porte = c.cle === 'benefice' && porteB;
+    return { cle: c.cle, libelle: <>{ic(c.cle === 'mois' ? 'euro' : 'chart')}{c.libelle}</>, valeur: porte ? tr('jour.prixManquantsN', { n: nPrix }) : null, onClick: porte ? onSaisirPrix : c.onClick,
+      attrs: { ...c.attrs, 'aria-label': undefined, 'data-v4-replie': c.cle, 'data-v4-porte': porte ? 'prix' : undefined, 'data-v4-prix-manquants': porte ? String(nPrix) : undefined } };
+  });
+  const lignes = [...repliees, ...infos];
   return (
     <>
       {/* Ce mois (vers l'objectif posé) · Bénéfice de la semaine (sa couverture) : les chiffres de « Tes chiffres ». */}
-      <DuoCases attrs={{ className: 'n-v4-duo n-v4-duo-plus', 'data-v4-plus': '' }} cases={[
-        { cle: 'mois', valeur: valCh(M), libelle: tr('v4.aj.ceMois'), sous: porteB ? '' : undefined, barre: barreObj == null ? undefined : barreObj, onClick: onNav ? () => onNav('compta') : undefined,
-          attrs: { 'data-v4-mois': M && M.valeur != null ? cents(M.valeur) : '', 'data-v4-objectif': barreObj == null ? '' : String(barreObj), 'aria-label': tr('v4.aj.ceMois') + (barreObj == null ? '' : ' · ' + tr('v4.aj.objectif', { pct: nombre(barreObj) })) } },
-        { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice'),
-          sous: porteB ? tr('jour.prixManquantsN', { n: nPrix }) : undefined, onClick: porteB ? onSaisirPrix : onNav ? () => onNav('compta') : undefined,
-          attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '', 'data-v4-porte': porteB ? 'prix' : undefined, 'data-v4-prix-manquants': porteB ? String(nPrix) : undefined } },
-      ]}/>
+      {connues.length ? <DuoCases attrs={{ className: 'n-v4-duo n-v4-duo-plus', 'data-v4-plus': '', 'data-v4-seul': connues.length === 1 ? '' : undefined }} cases={connues}/> : null}
       {parSiteVu.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteVu.map((s) => s.cle + ':' + s.n).join(',') }}
         sites={parSiteVu.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
-      {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
+      {lignes.length ? <ListeChiffres lignes={lignes} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(','), 'data-v4-replies': repliees.map((x) => x.cle).join(',') || undefined }}/> : null}
     </>
   );
 }

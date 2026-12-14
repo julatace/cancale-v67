@@ -43,6 +43,7 @@ const MUTATIONS = [
   ['src/aujourdhui/une.js', "if (v.partiel && Number(v.valeur) === 0) return", "if (false) return", 'U4 : « au moins 0 € »'],
   ['src/aujourdhui/une.js', "if (!v || v.valeur == null || !Number.isFinite(Number(v.valeur))) {", "if (!v) {", 'U5 : un vendu pas su écrit 0'],
   ['src/aujourdhui/une.js', "if (!c || c.etat === 'encours'", "if (!c", 'U6 : une lecture prise pour un chiffre'],
+  ['src/aujourdhui/une.js', "c.stats && c.stats[P] ? c.stats[P].vendu", "c.stats && c.stats.jour ? c.stats.jour.vendu", 'U7 : la Une de la semaine lit le jour'],
   ['src/paireHistoire/friseFiche.js', "(date(b) - date(a)) || (rang(b.quoi) - rang(a.quoi))", "(date(a) - date(b)) || (rang(a.quoi) - rang(b.quoi))", 'F1 : le plus ancien en haut'],
   ['src/paireHistoire/friseFiche.js', "(date(b) - date(a)) || (rang(b.quoi) - rang(a.quoi))", "(date(b) - date(a))", 'F2 : à date égale, l’ordre du cycle perdu'],
   ['src/paireHistoire/friseFiche.js', "...sans.map((e) => ({ ...e, at: null, sue: false }))", "...sans.map((e) => ({ ...e, at: new Date().toISOString(), sue: true }))", 'F3 : une date inventée'],
@@ -104,6 +105,9 @@ function regles(UNE, MOD, FR, LT) {
   const lu = MOD.alerteDuJour({ aPoster: [{ at: auj, limite: 'email', daysLeft: 0 }, { at: auj + 1, limite: 'email', daysLeft: 0 }, { at: auj, limite: 'email', daysLeft: 4 }] });
   const uLu = uneDuJour({ alerte: lu ? { id: lu.id, n: lu.n, quand: 'aujourd’hui' } : null, chiffres: ch({ valeur: 40, partiel: false }) });
   dit(uLu.sorte === 'poster' && uLu.n === 2, 'U3 · deux limites LUES aujourd’hui (la troisième dans 4 j) : la Une dit 2', uLu);
+  // (14 déc., audit visuel #8) `periode: 'semaine'` : la Une lit le vendu de la SEMAINE (la notion du téléphone), jamais celui du jour.
+  const uS = uneDuJour({ periode: 'semaine', chiffres: { etat: 'lu', stats: { jour: { vendu: { valeur: 40, partiel: false } }, semaine: { vendu: { valeur: 497, partiel: false }, ventes: { valeur: 10 } } }, ouvrirPeriode: (x) => x } });
+  dit(uS.sorte === 'vendu' && uS.valeur === 497 && uS.periode === 'semaine' && uS.ventes === 10 && uS.ouvrir && uS.ouvrir() === 'semaine', 'U7 · la Une de la semaine dit 497 € (pas les 40 € du jour) et ouvre la semaine', uS);
   const p1 = uneDuJour({ chiffres: ch({ valeur: 85, partiel: true }) });
   dit(p1.etat === 'lu' && p1.valeur === 85 && p1.partiel === true, 'U4 · un vendu partiel est « au moins 85 € »', p1);
   const p0 = uneDuJour({ chiffres: ch({ valeur: 0, partiel: true, note: 'prix pas lus' }) });
@@ -178,7 +182,7 @@ function branchements() {
   const sansCom = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
   const AJ = sansCom(lire('src/natif/ecrans/Aujourdhui.jsx'));
   const iUne = AJ.indexOf('<Une une={une}'), iCM = AJ.indexOf('<CeMatin ceMatin=');
-  dit(/uneDuJour\(\{ alerte, chiffres, lecture: !pret \}\)/.test(AJ) && iUne > 0 && iCM > iUne, 'B · Aujourd’hui calcule la Une par LA règle et la rend avant « Ce matin »');
+  dit(/uneDuJour\(\{ alerte, chiffres, lecture: !pret(, periode: 'semaine')? \}\)/.test(AJ) && iUne > 0 && iCM > iUne, 'B · Aujourd’hui calcule la Une par LA règle et la rend avant « Ce matin »');
   dit(/const alerteBlocs = une\.sorte === 'vendu' \? alerte : null;/.test(AJ) && !/alerteEnv \? alerte\.txt/.test(AJ) && !/retour: !!alerte &&/.test(AJ), 'B · quand la Une porte l’alerte, Colis et « Retour » ne la redisent pas (le même nombre une fois)');
   const CO = sansCom(lire('src/ecrans/Comptabilite.jsx'));
   dit(/id: 'poster', n: A\.n, quand:/.test(CO) && /id: 'retirer', n: A\.n/.test(CO) && /id: 'retour', n: A\.n/.test(CO), 'B · l’alerte de l’écran porte LE nombre d’`alerteDuJour` (jamais recompté)');

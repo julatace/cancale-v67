@@ -25,7 +25,7 @@ import { CASES_ACHATS, CASE_DEFAUT, lireCaseAchats, ecrireCaseAchats, sorteRetou
 import { mentionVerif } from '../../retraitsVue.js';
 import { nomPlateforme } from '../../plateformes.js';
 import './achats-v3.css';
-import { Lab, useGlisseAction, SilhouetteV4, titreTaille } from '../v4.jsx';
+import { Lab, useGlisseAction, SansPhoto as SansPhotoCommune, titreTaille } from '../v4.jsx';
 import { Attente } from '../Attente.jsx';   // (9 déc.) la maquette v4 au téléphone
 
 const PAR_PAGE = 30;
@@ -34,7 +34,7 @@ const jourMs = (ms) => (ms ? jourCourt(ms) : '');
 // Le code lu « 482913 » s'écrit « 482 913 » (lisible au comptoir) ; un autre format reste tel quel.
 const codeLisible = (c) => String(c || '').replace(/^(\d{3})(\d{3})$/, '$1 $2');
 
-const SansPhoto = () => <span className="av3-sans-photo" aria-hidden="true"><SilhouetteV4/></span>;   // (9 déc., v4) la silhouette des maquettes
+const SansPhoto = () => <SansPhotoCommune className="av3-sans-photo"/>;   // (14 déc., audit visuel #25) LA vignette « sans photo » commune
 
 // Une rangée d'achat (En route, À relier) : photo, titre · taille, icône + point (ou transporteur) · date, prix.
 function RangeeAchat({ t, Photo, onToucher, v4 = false }) {

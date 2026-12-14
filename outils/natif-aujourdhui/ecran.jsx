@@ -85,7 +85,8 @@ const CAS = {
 };
 // (1er déc., lot une) LA UNE dans ses autres états : rien ne presse (le vendu du jour), vendu partiel, vendu pas su, retrait qui presse.
 CAS.calme = { ...CAS.capture, alerte: null };
-CAS.partiel = { ...CAS.capture, alerte: null, chiffres: { ...CAS.capture.chiffres, stats: { ...CAS.capture.chiffres.stats, jour: st(102, 2, 38, { vp: true, ecart: 85 }) } } };
+// (14 déc., audit visuel #8) La Une dit la SEMAINE (la notion du grand chiffre du téléphone) : le partiel est celui de la semaine.
+CAS.partiel = { ...CAS.capture, alerte: null, chiffres: { ...CAS.capture.chiffres, stats: { ...CAS.capture.chiffres.stats, semaine: st(497, 10, 141, { vp: true, bp: '8/10', ecart: -12 }) } } };
 CAS.passu = { ...CAS.capture, alerte: null, chiffres: { ...CAS.capture.chiffres, etat: 'passu', raison: 'ventes pas lues', stats: null } };
 CAS.retirer = { ...CAS.capture, alerte: { id: 'retirer', n: 4, txt: '4 colis à retirer aujourd’hui ou demain', faire: () => {} } };
 const GROUPES = [

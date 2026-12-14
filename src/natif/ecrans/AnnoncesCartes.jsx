@@ -7,7 +7,7 @@
 // l'écran avec la règle du segment « Dorment » (`dortDe`) — jamais un conseil inventé : pas de donnée ⇒ pas d'étiquette.
 // Aucun geste de plateforme ici : le « ⋯ » ouvre la feuille des gestes EXISTANTS de l'écran (les mêmes que « Actions »).
 import React from 'react';
-import { titreTaille, VignetteV4 } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
+import { titreTaille, VignetteV4, SansPhoto } from '../v4.jsx';   // (9 déc.) « Modèle · taille »
 import { tr } from '../../i18n/index.js';
 import { Plaque } from '../Plaque.jsx';
 import { LogoSite } from '../LogoSite.jsx';
@@ -61,7 +61,7 @@ function PhotoCadre({ a, Photo, taille = 28 }) {
   const [rate, setRate] = React.useState(false);
   return a.photo && !rate
     ? (Photo ? Photo(a.photo) : <img src={a.photo} alt="" width="300" height="300" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable="false" onError={() => setRate(true)}/>)
-    : <span className="n-ad-sans-photo" aria-hidden="true"><Glyphe nom="image" taille={taille}/></span>;
+    : <SansPhoto className="n-ad-sans-photo"/>;   // (14 déc., audit visuel #25) la vignette « sans photo » commune
 }
 const BoutonPlus = ({ a, onGestes, className }) => (
   <button type="button" className={className} data-n-famille="rond" data-ad-gestes={a.cle} aria-label={tr('egalite.d.gestes', { titre: a.titre || '' })}
