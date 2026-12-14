@@ -24,3 +24,16 @@ La version de l'extension n'est PAS montée (l'intégration le fera une seule fo
   (`c{k}:data->"{id}"->>corps`, par 40). Le bilan du passage (`vrmRegleBaisseBilan[uid]` : dues, raisons) est rangé
   pour le panneau/l'app (l'affichage de ce bilan n'est pas fait ici).
 - **Preuve** : B1–B3 ; rouges sur origin/main ; mutations « format exigé partout », « jamais exigé », « bilan pas rangé ».
+
+## C. eBay : une baisse notée « en-cours » puis coupée bloquait l'annonce à vie (haute)
+- **Avant** (`api/_lib/ebay-automatismes.js`) : la note `en-cours` est posée avant `ReviseInventoryStatus` ; instance tuée
+  (route manuelle : 40 s de budget sous un plafond de 60 s), note finale ratée ou exception ⇒ `continue` à chaque passage,
+  rien de dit. Même motif pour offres, paliers, seuils.
+- **Après** : baisse — au-delà de `EN_COURS_COUPE_MS` (30 min), `GetItem` tranche : prix voulu ⇒ `fait` (`coupee-relue`),
+  prix d'avant ⇒ `refuse` (`coupee`), sinon `incertain` ; jamais de Revise dans ce passage ; avant 30 min ⇒ sauté et DIT
+  (`en-cours`). Un geste ne commence que s'il reste 15 s avant `finA` (écriture + relecture). Offres, paliers, seuils :
+  un `en-cours` de plus de 30 min devient `incertain` (la période borne l'offre ; l'offre déjà répondue reste notée ; le seuil
+  réellement posé est relu au passage suivant par `jugerSeuil`). Relances : NON touché — tout état bloque déjà la remise en
+  vente de l'ancienne annonce (jamais deux remises en vente) ; à trancher avec Julien. Raisons traduites (5 langues, `eauto.raison.*`).
+- **Preuve** : `scripts/audit-ebay-automatismes.cjs` C3 (3 contrôles) — rouges sur origin/main (3 ❌), verts après (67 ✅),
+  mutations `--mutation=encours`, `encoursrelu`, `encoursmuet` rouges.
