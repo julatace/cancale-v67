@@ -84,8 +84,8 @@ function Carte({ l, maintenant, onGeste, telephone }) {
   const grave = !!(l.statut && (l.statut.code === 'restreint' || l.statut.code === 'suspendu'));
   const freinDit = l.frein && !['sansObjet', 'aucun', 'passu', 'lecture'].includes(l.frein.code);
   const resume = [
-    l.connexion.code !== 'passu' && l.connexion.code !== 'lecture' ? texteConnexion(l.connexion) : null,
     l.lu.at ? `${tr('edc.f.lu')} ${texteLu(l.lu, maintenant)}` : texteLu(l.lu, maintenant),
+    l.connexion.code !== 'passu' && l.connexion.code !== 'lecture' ? texteConnexion(l.connexion) : null,
   ].filter(Boolean).join(' · ');
   return (
     <li className="n-tc-carte" data-tc-ligne={l.cle} data-tc-site={l.site} data-tc-ton={l.ton} data-tc-connexion={l.connexion.code}
