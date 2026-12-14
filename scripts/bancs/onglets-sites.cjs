@@ -181,7 +181,8 @@ async function principal() {
           await aller(o, ecran);
           // On attend un ÉTAT (§6.5) : la rangée porte son total et la liste a des lignes (20 s au plus).
           await o.pg.waitForFunction((e) => { const r = [...document.querySelectorAll(`[data-fsc="${e}"]`)].find((x) => x.getClientRects().length); return r && /toutes:\d/.test(r.getAttribute('data-fsc-options') || '') && document.querySelector('[data-tt-ligne],[data-eg-article],[data-vn-rang]'); }, CLE[ecran], { timeout: 20000 }).catch(() => {});
-          await o.pg.waitForTimeout(800);
+          // Puis le total STABLE (les sites arrivent l'un après l'autre sur une machine chargée) : 2 s sans changer, 20 s au plus.
+          { let av = null, stable = 0; for (let i = 0; i < 80 && stable < 8; i++) { await o.pg.waitForTimeout(250); const x = await rangee(o.pg, CLE[ecran]); const n = x && x.nToutes; if (n != null && n === av) stable++; else stable = 0; av = n; } }
           const r = await rangee(o.pg, CLE[ecran]); const L = await lignes(o.pg);
           const s = new Set(L.sites.flat());
           dit(!!r && r.sites.length === 0 && (!r.choix || r.choix === 'toutes'), `S7 ${fen} ${ecran} : « Tout ensemble » — aucune pilule de site (${r ? r.sites.length : 'pas de rangée'})`, r);
