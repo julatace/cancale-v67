@@ -287,7 +287,7 @@ function branchements() {
   const dit = (c, m, d) => { if (c) ok++; else ko++; console.log(`${c ? '✅' : '❌'} ${m}${!c && d ? ' — ' + d : ''}`); };
   console.log('\n── 7. Le branchement : cron, route, Réglages, canal');
   const cron = lire('api/ship-reminders.js') || '';
-  dit(/bilanMoisVendeur\(/.test(cron) && /partBilan\(/.test(cron) && /relances && relances\.envoyes/.test(cron), 'le cron du matin appelle le bilan par vendeur, avec la part du jour après les e-mails de l’essai');
+  dit(/bilanMoisVendeur\(/.test(cron) && /(?:partBilan|prendrePartBilan)\(/.test(cron) && /relances && relances\.envoyes/.test(cron), 'le cron du matin appelle le bilan par vendeur, avec la part du jour après les e-mails de l’essai');
   // (15 nov., lot argent-plus) les MÊMES lectures, faites une fois pour l'e-mail et la notification (`lireDonneesUneFois`).
   dit((/lireDonnees:\s*lireDonneesBilan/.test(cron) || (/lireDonnees = lireDonneesBilan\)/.test(cron) && /memoBilan = lireDonneesBilan\(\)/.test(cron) && /bilanDuMoisVendeur\(Date\.now\(\), lireDonneesUneFois\)/.test(cron))) && /'vrm_benefice_jours'/.test(cron), '… avec les lectures du bilan de la semaine (projetées) et la publication du bénéfice');
   dit(/configurationRelances\(\)/.test(cron) && /RELANCES_SMTP_HOTE/.test(cron), '… par le canal existant (RELANCES_SMTP_*)');

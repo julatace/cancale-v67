@@ -172,9 +172,11 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
       const b = pushes.filter((p) => /^bilan-(?!mois-)/.test(p.tag || '') && p.endpoint.endsWith('/' + L + '1'));
       const e = attendu(o);
       const corps = String((b[0] && b[0].body) || '').replace(/\s+/g, ' ');
-      const vendu = `Vendu : ${e.n} vente${e.n > 1 ? 's' : ''} · ${euros(e.eur)}.`;
-      dit(b.length === 1 && corps.startsWith(vendu + ' '), `${L} — « ${vendu} », sans réserve`, corps || `${b.length} bilan(s)`);
-      dit(corps.includes(` Reçu : ${euros(e.eur)}. `), `${L} — « Reçu : ${euros(e.eur)}. » (CA déclaré, au jour du versement)`, corps);
+      // (14 déc., fix-mails-bilan-masse) la notification du dimanche est rédigée par `redigerBilanSemaine` (colis en tête,
+      // puis « vendu X € (N ventes) · reçu Y € ») : la RÈGLE jugée ne change pas (montant et nombre sans « au moins »).
+      const vendu = `vendu ${euros(e.eur)} (${e.n} vente${e.n > 1 ? 's' : ''})`;
+      dit(b.length === 1 && corps.split(' · ').includes(vendu), `${L} — « ${vendu} », sans réserve`, corps || `${b.length} bilan(s)`);
+      dit(corps.split(' · ').includes(`reçu ${euros(e.eur)}`), `${L} — « Reçu : ${euros(e.eur)}. » (CA déclaré, au jour du versement)`, corps);
       dit(!/au moins|perso/.test(corps), `${L} — le compte personnel n’est ni compté ni réclamé (« au moins … sans perso »)`, corps);
     }
     const lMain = lus.filter((u) => /\/rest\/v1\/app_data\?.*id=eq\.main/.test(u) && /owner=eq\./.test(u) && /vrm_roles_comptes/.test(u));
