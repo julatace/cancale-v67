@@ -323,7 +323,7 @@ function Personnes({ cells, moi, cc, onCoucou, onFerme, FermeAuRetour }) {
 }
 
 // ── L'ÉCRAN ──────────────────────────────────────────────────────────────────
-export default function Communaute({ headers, sombre = false, prenom = '', FermeAuRetour }) {
+export default function Communaute({ headers, sombre = false, prenom = '', FermeAuRetour, aide = null }) {
   const api = useApi(headers);
   const [etat, setEtat] = useState('charge');          // charge · pas-su · non-installe · abonnement · lu
   const [msgEtat, setMsgEtat] = useState('');
@@ -417,7 +417,8 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   // Les feuilles et le toast vivent sur <body> : l'écran est dans une coque
   // zoomée / empilée, où un `position:fixed` resterait sous la barre du bas.
   const portail = (x) => createPortal(<div className="vrm-communaute vrm-cm-portail" data-dark={sombre ? 'true' : 'false'}>{x}</div>, document.body);
-  const entete = <header className="vrm-cm-entete"><div><h2>{vue === 'groupes' ? 'Groupes d’accompagnement' : 'La carte des revendeurs'}</h2></div></header>;
+  // (14 déc., finition-vieux-ecrans) `aide` : le « ? » de l'écran, posé À CÔTÉ de ce titre au téléphone (jamais seul sur sa ligne).
+  const entete = <header className="vrm-cm-entete" data-cm-aide={aide ? '' : undefined}><div><h2>{vue === 'groupes' ? 'Groupes d’accompagnement' : 'La carte des revendeurs'}</h2></div>{aide ? <div className="vrm-cm-aide">{aide}</div> : null}</header>;
 
   if (etat === 'charge') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="charge">{entete}<p role="status" className="vrm-cm-note">Lecture de la carte…</p></section>;
   if (etat !== 'lu') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat={etat}>{entete}
