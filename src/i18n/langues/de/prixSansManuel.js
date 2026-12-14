@@ -28,6 +28,8 @@ export default {
   "prixPartout.etat.devise": "Angebot in {devise}: auf {site} ändern",
   "prixPartout.etat.refuse": "Abgelehnt",
   "prixPartout.etat.incertain": "Unsicher",
+  "prixPartout.etat.coupee": "Vor dem Senden abgebrochen: nichts geändert",
+  "prixPartout.etat.coupeeIncertain": "Unterwegs abgebrochen: Preis prüfen",
   "prixPartout.etat.change": "Nichts gesendet: auf {site} ist der Preis jetzt {prix}",
   "prixPartout.etat.changeSans": "Nichts gesendet: der Preis hat sich auf {site} geändert",
   "prixPartout.etat.perimee": "Nicht in 24 Std. gesendet: nichts geändert",
