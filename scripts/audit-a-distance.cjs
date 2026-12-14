@@ -128,6 +128,8 @@ function monterExt({ src, lignesCmd = [], session = true, connecte = UID, lbcOng
         let rows = like ? Object.values(table) : (eq && table[eq[1]] ? [table[eq[1]]] : []);
         if (/meta->>etat=eq\.attente/.test(u)) rows = rows.filter((r) => r.data.etat === 'attente');
         rows.sort((a, b) => a.id.localeCompare(b.id));
+        // (14 déc.) comme PostgREST : `limit` est appliqué (la file entière se lit par pages `Range`).
+        const lim = /[?&]limit=(\d+)/.exec(u); if (lim) rows = rows.slice(0, Number(lim[1]));
         return rep(200, rows.map((r) => ({ id: r.id, owner: r.owner, data: JSON.parse(JSON.stringify(r.data)) })));
       }
       if (m === 'PATCH') {
@@ -332,6 +334,15 @@ async function controles({ bg, appTexte, notif = path.join(RACINE, 'api', '_lib'
     const d = g.table[c.id].data;
     dit(d.etat === 'attente' && d.reports === 1 && d.pasAvant > Date.now() && d.attend === 'plafond', 'I3 « plafond » ⇒ REMISE en attente (bornée), jamais un refus', d);
   });
+  // (14 déc., audit des automatismes) TOUTE la file est lue, plus seulement les 30 plus anciennes.
+  await essaie('P', async () => {
+    const autres = Array.from({ length: 35 }, (_, i) => ligne(cmd({ geste: 'prix', site: 'vinted', compte: UID2, args: { id: String(92000000 + i), prix: 79, prixAvant: 85 }, avant: 85, maintenant: Date.now() - 3 * H + i * 1000 })));
+    const l = prixL();
+    const f = monterExt({ src: bg, lignesCmd: [...autres, l] });
+    await tick(f);
+    dit(f.gestes.length === 1 && f.gestes[0].quoi === 'prix' && f.table[l.id].data.etat === 'fait' && autres.every((a) => f.table[a.id].data.etat === 'attente'),
+      'P1 35 commandes plus anciennes attendent un AUTRE compte ⇒ la 36ᵉ, jouable ici, part (une fois) ; les autres attendent', { gestes: f.gestes.length, etat: f.table[l.id].data.etat });
+  });
   await essaie('J', async () => {
     const l = ligne(cmd({ geste: 'repondre', site: 'leboncoin', compte: 'lbc1', args: { conv: 'conv-abc', texte: 'Bonjour' } }));
     const f = monterExt({ src: bg, lignesCmd: [l], lbcOnglets: ['lbc1', 'lbc2'] });
@@ -505,6 +516,7 @@ const MUT = {
   'ext : refus en rafale': ['bg', "_distCanal.etat = 'refuse'; _distCanal.pasAvant = Date.now() + DIST_RECO_MAX_MS;", "_distCanal.etat = 'ferme';"],
   'ext : diffusion de tous': ['bg', "if (!r || String(r.owner || '') !== moi || !ADIST_RE_ID.test(String(r.id || ''))) return;\n      distanceTick('temps-reel')", "if (!r) return;\n      distanceTick('temps-reel')"],
   'ext : autre vendeur': ['bg', "if (String(row.owner || '') !== moi || String(d.pour || '') !== moi) { noterDiag('distance_autre_vendeur');", "if (false) { noterDiag('distance_autre_vendeur');"],
+  'ext : 30 premières seulement': ['bg', "sbGetTout('app_data?id=like.cmd_dist_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc')", "sbGet('app_data?id=like.cmd_dist_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc&limit=30')"],
   'ext : rejouée': ['bg', "    if (vus[id]) { issues.push('deja'); continue; }                       // prise par ce navigateur", "    if (false) { issues.push('deja'); continue; }"],
   'ext : prise sans condition': ['bg', "const pris = await relaisEcrire(x.id, moi, dPris, 'attente');", 'const pris = await relaisEcrire(x.id, moi, dPris, null);'],
   'ext : périmée exécutée': ['bg', "if (!dem || !fin || t > fin || dem > t + 120000) { await finirDist(", "if (!dem || !fin) { await finirDist("],
