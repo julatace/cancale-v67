@@ -89,4 +89,8 @@ export default {
   "impr.lim.aujourdhui": "oggi",
   "impr.lim.demain": "domani",
   "impr.lim.dans": "tra {n} g",
+  // (14 déc., finition-vieux-ecrans) la description d'un papier SANS son nom (déjà écrit au-dessus)
+  "impr.papier.dit.normale": "Un foglio A4 per etichetta, con il tuo N° timbrato.",
+  "impr.papier.dit.planche4": "Quattro etichette per foglio A4, da tagliare lungo i puntini.",
+  "impr.papier.dit.thermique": "Un’etichetta 10×15 per spedizione, pronta da incollare."
 };
