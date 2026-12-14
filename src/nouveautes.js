@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.
+  { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatismes de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (14 déc., comptes-par-mails) Mes comptes : les comptes Vinted vus seulement dans ses mails, à connecter (extension, Kops, VTools).
   { id: 'comptes-par-mails', date: '2026-12-14', titre: 'Tes comptes vus dans tes mails', phrase: 'Connecte-les avec l’extension, Kops ou VTools, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cpm-groupe]' },
   // (14 déc., stock-sortie-auto — N° 213) Vendue ET expédiée prouvée par identité : la case se libère seule (src/sortieExpedition.js).

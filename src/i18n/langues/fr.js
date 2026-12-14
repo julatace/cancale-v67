@@ -6,6 +6,7 @@
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_comptes_mails from './fr/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './fr/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
+import ecran_agent_favoris_14dec from './fr/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_stats_achats from './fr/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
@@ -2819,4 +2820,5 @@ export default {
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
+  ...ecran_agent_favoris_14dec,
 };

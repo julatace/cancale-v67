@@ -1,6 +1,7 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
 import ecran_comptes_mails from './es/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './es/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
+import ecran_agent_favoris_14dec from './es/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
 import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_stats_achats from './es/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
@@ -2814,4 +2815,5 @@ export default {
   ...ecran_stats_achats,
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
+  ...ecran_agent_favoris_14dec,
 };

@@ -451,6 +451,14 @@ async function controles({ bg, sources = {} }) {
     const d = f.table[r.id].data;
     dit(f.j.vinted.length === 0 && d.etat === 'refuse' && /arret/.test(d.code || ''), 'N1 « Tout arrêter » ⇒ refusée et dite, 0 requête — un arrêt n’est jamais une attente', { etat: d.etat, code: d.code });
   });
+  // ══ P (14 déc., audit des automatismes) : TOUTE la file est lue, plus seulement les 30 plus anciennes ══
+  await essaie('P', async () => {
+    const autres = Array.from({ length: 35 }, (_, i) => ligneCmd({ uid: UID2, id: String(92000000 + i), il_y_a: 3 * H - i * 1000 }));
+    const r = ligneCmd({ il_y_a: 5000 });
+    const f = monterExt({ src: bg, lignesCmd: [...autres, r] }); await tick(f);
+    dit(f.table[r.id].data.etat === 'fait' && puts(f).length === 1 && autres.every((a) => f.table[a.id].data.etat === 'attente'),
+      'P1 35 baisses plus anciennes attendent un AUTRE compte ⇒ la 36ᵉ, jouable ici, part (une fois) ; les autres attendent, intactes', { etat: f.table[r.id].data.etat, puts: puts(f).length });
+  });
 
   // ══ O : LA FEUILLE ET LES TEXTES ══
   { const jsx = sansCommentaires(sources['src/PrixPartout.jsx'] != null ? sources['src/PrixPartout.jsx'] : lire('src/PrixPartout.jsx'));
@@ -482,6 +490,7 @@ const MUT = {
   'ext : la plus ancienne gagne': ['bg', "const vieux = (Number(deja.d.demandeLe) || 0) <= dem ? deja : { id, d, c };", 'const vieux = { id, d, c };'],
   'ext : arrêt = attente': ['bg', "  if (PRIX_ATT_ARRETS.test(c)) return false;\n", '', 'les-deux'],
   'ext : prix changé ignoré': ['bg', "if (centimesBaisse(lue.prix) !== avant) {", 'if (false) {'],
+  'ext : 30 premières seulement': ['bg', "sbGetTout('app_data?id=like.cmd_prix_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc')", "sbGet('app_data?id=like.cmd_prix_*&meta->>etat=eq.attente&select=id,owner,data&order=id.asc&limit=30')"],
   'ext : sans le rythme': ['bg', "baisserPrixVinted(Object.assign({}, msg, { programme: true }))", 'baisserPrixVinted(Object.assign({}, msg, { programme: false }))'],
   // ── la règle de l'app ──
   'app : Vinted proposé (l’ancien état)': ['src/prixPartout.js', "    if (s.mode === 'ext' && s.prix != null && cible > s.prix) {", "    if (s.mode === 'ext' && s.site === 'vinted') { dire(s.cle, { etat: 'propose', raison: null, prix: cible, avant: s.prix }); continue; }\n    if (s.mode === 'ext' && s.prix != null && cible > s.prix) {"],

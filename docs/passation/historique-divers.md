@@ -3567,3 +3567,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 (Déplacée de CLAUDE.md §9 le 14 déc., intégration)
 - **14 déc. · Extension sobre (ext. 5.646.0) + intégration des lots du 13 déc. (`claude/integration-14dec`)** : panneau sobre, aucun garde-fou touché ; indicateurs d'Aujourd'hui sans « ≥ » (manque nommé, bénéfice semaine ⇒ Ma semaine). `2026-12-14-extension-sobre.md`. Geste : installer l'extension.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · Filigrane « 0/4 » réparé, « Mes articles », île « Reconnu » (filigrane-dossiers-14dec)** : `creerArticleEnAttente` relit par `chargerPublie` (plus de fiche perdue avant 500 ms), dossiers marqués relus une fois ; « + » → Mes articles (photo, prix, sites, état) · `2026-12-14-filigrane-dossiers.md` · geste : aucun.
+- **14 déc. · Stock : vendue ET expédiée (prouvée par identité) ⇒ sortie seule (N° 213)** : la vente ne se bloque plus elle-même, « Colis fait » ne masque plus le dépôt, relais/en route lus ; « Annuler » ; `audit-sortie-seule`. `historique-interface-stock.md`. Geste : aucun.

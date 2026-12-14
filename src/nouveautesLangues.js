@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'ext-automatismes-fiables': {
+    en: ['More reliable extension automations', 'Favourites, offers, price drops, reposting: nothing stuck anymore.'],
+    es: ['Automatismos de la extensión más fiables', 'Favoritos, ofertas, rebajas, republicación: nada bloqueado.'],
+    it: ['Automatismi dell’estensione più affidabili', 'Preferiti, offerte, ribassi, ripubblicazione: niente più bloccato.'],
+    de: ['Zuverlässigere Automatiken der Erweiterung', 'Favoriten, Angebote, Preissenkungen, Neueinstellen: nichts hängt mehr.'],
+  },
   'comptes-par-mails': {
     en: ['Your accounts seen in your emails', 'Connect them with the extension, Kops or VTools, in one tap.'],
     es: ['Tus cuentas vistas en tus correos', 'Conéctalas con la extensión, Kops o VTools, de un toque.'],
