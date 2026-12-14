@@ -216,8 +216,26 @@ function superpositions() {
     for (let a = el; a && a !== document.body; a = a.parentElement) { const c = getComputedStyle(a); op *= parseFloat(c.opacity || '1'); const ra = a.getBoundingClientRect();
       if (c.clip === 'rect(0px, 0px, 0px, 0px)' || /inset\(50%\)/.test(c.clipPath) || (c.position === 'absolute' && ra.width <= 1 && ra.height <= 1)) { cache = true; break; } }
     if (op < 0.2 || cache) continue;   // texte réservé au lecteur d'écran (caché exprès), ou transparent : pas vu
+    // (13 déc.) Ce qui est PEINT, pas ce qui est posé : un titre ellipsé (`overflow:hidden; text-overflow:ellipsis`) garde
+    // tout son texte dans la mise en page — la boîte du Range court sous le prix voisin — mais rien n'est peint hors de la
+    // boîte qui le coupe. La boîte d'un texte est donc rognée par chaque ancêtre qui coupe (overflow ≠ visible), comme le
+    // fait le navigateur. Un texte qui DÉBORDE vraiment (aucun ancêtre ne le coupe) garde sa boîte entière et reste jugé.
+    let clip = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
+    for (let a = el; a && a !== document.body; a = a.parentElement) {
+      const c = getComputedStyle(a); if (c.display === 'contents') continue;
+      const ox = c.overflowX !== 'visible', oy = c.overflowY !== 'visible', fixe = c.position === 'fixed';
+      if (!ox && !oy) { if (fixe) break; continue; }   // une boîte fixe n'est pas coupée par ses ancêtres
+      const ra = a.getBoundingClientRect(), bl = parseFloat(c.borderLeftWidth) || 0, bt = parseFloat(c.borderTopWidth) || 0;
+      if (ox) { clip.left = Math.max(clip.left, ra.left + bl); clip.right = Math.min(clip.right, ra.left + bl + a.clientWidth); }
+      if (oy) { clip.top = Math.max(clip.top, ra.top + bt); clip.bottom = Math.min(clip.bottom, ra.top + bt + a.clientHeight); }
+      if (fixe) break;
+    }
     const g = document.createRange(); g.selectNodeContents(tn);
-    for (const r of g.getClientRects()) if (r.width > 3 && r.height > 3 && r.bottom > 0 && r.top < innerHeight) boites.push({ el, r, t: tn.nodeValue.trim().slice(0, 18) });
+    for (const r0 of g.getClientRects()) {
+      const l = Math.max(r0.left, clip.left), t = Math.max(r0.top, clip.top), rr = Math.min(r0.right, clip.right), bb = Math.min(r0.bottom, clip.bottom);
+      const r = { left: l, top: t, right: rr, bottom: bb, width: rr - l, height: bb - t };
+      if (r.width > 3 && r.height > 3 && r.bottom > 0 && r.top < innerHeight) boites.push({ el, r, t: tn.nodeValue.trim().slice(0, 18) });
+    }
     if (boites.length > 900) break;
   }
   for (let i = 0; i < boites.length; i++) for (let j = i + 1; j < boites.length; j++) {
