@@ -87,7 +87,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
 
   const NOMS = ['bilanLignes', 'resumeVendu', 'BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'jourClef', 'beneficeDesJours',
     'ymCourant', 'debutPeriode', 'decalerPeriode', 'MOIS_COMPTA', 'libellePeriodeCa', 'caParPeriodes', 'echeancesAbonnement', 'chargeAbonnement', 'comptaChargesMois', 'comptaChargesAnnee',
-    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficeParSite', 'beneficePeriode', 'beneficeDe'];
+    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficeParSite', 'beneficePeriode', 'joursAuVersement', 'beneficeDe'];
   // ⚠️ (1er déc., bancs-mois) Le jeu est daté du 18 novembre (MAINT, plus bas), mais `beneficeDe` de l'app lit l'HEURE
   // (`beneficePeriode` sans `maintenant`) : le 1er décembre, « le bénéfice du mois » de l'audit était celui de DÉCEMBRE
   // (rien ⇒ « — ») — rouge « bénéfice de novembre ». Les règles de l'app tournent ici à l'heure du jeu.
@@ -129,7 +129,9 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
   const jours = {};
   const ajoute = (ts, eur, achat, frais, p) => { const k = ctx.jourClef(new Date(ts)); ctx.ajouterVenteBenefice(jours[k] || (jours[k] = ctx.beneficeVide()), eur, achat, frais, p); };
   ajoute(T(10, 16), 32.9, 12, 1, 'Vinted'); ajoute(T(10, 3), 55, 20, 0, 'Leboncoin'); ajoute(T(10, 12), 80.25, 30, 0, 'eBay'); ajoute(T(9, 20), 44, 10, 0, 'Vinted'); ajoute(T(10, 18), 45.5, 15, 0.5, 'Vinted');
-  const PUB = { v: 2, jours: Object.fromEntries(Object.keys(jours).sort().map((k) => [k, ctx.jourBeneficeEnTableau(jours[k])])) };
+  // (14 déc., argent-recu-encaissement) v4 : `versees` (au jour du versement) — ici les ventes inventées sont versées le jour de la vente.
+  const JT = Object.fromEntries(Object.keys(jours).sort().map((k) => [k, ctx.jourBeneficeEnTableau(jours[k])]));
+  const PUB = { v: 4, jours: JT, versees: JT };
   const LIGNE_U = { at: MAINT - 3600000, mois: [{ ym: '2026-11', ca: 168.15, n: 3, par: { Vinted: { ca: 32.9, n: 1 }, Leboncoin: { ca: 55, n: 1 }, eBay: { ca: 80.25, n: 1 } } }, { ym: '2026-10', ca: 44, n: 1, par: { Vinted: { ca: 44, n: 1 } } }],
     recu: { '2026-11': 133.15, '2026-10': 44 }, sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'lu', Vestiaire: 'lu' }, nonComptees: { n: 0, par: {} } };
   const COMPTA = { depenses: [{ id: 'd1', date: '2026-11-04', montant: 5 }], fixes: [], packs: [], abonnements: [] };
