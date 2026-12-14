@@ -167,8 +167,12 @@ const ouvrir = async (pg, id) => {
     // (14 déc., republier-main-cote) « Republier » ouvre le CHOIX ; « À la main » y mène.
     await pg.waitForSelector('[data-tt-action-directe="recreer"]', { timeout: 8000 }).catch(() => {});   // la barre de la sélection se monte
     if (!(await pg.$('[data-tt-action-directe="recreer"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="recreer"]', { timeout: 6000 }).catch(() => {}); }
-    await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]');
-    await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }).catch(() => {});
+    // La barre de la sélection glisse en place : un toucher peut tomber à côté ⇒ on retouche une fois (jamais deux choix).
+    for (let essai = 0; essai < 3 && !(await pg.$('[data-choix-republier]')); essai++) {
+      await pg.waitForTimeout(essai ? 600 : 250);
+      await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]');
+      await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 4000 }).catch(() => {});
+    }
     await clic(pg, '[data-choix-republier-option="main"]');
   } else if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
