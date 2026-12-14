@@ -419,7 +419,7 @@ export default {
   "v2.stats.benefice": "Profit",
   "v2.stats.beneficeBrut": "Gross profit",
   "v2.stats.ventes": "Sales",
-  "v2.stats.panier": "Average sale",
+  "v2.stats.panier": "Average sale price",
   "v2.stats.auMoinsSur": "at least · costs {c}",
   "v2.stats.aucune": "no sales",
   "v2.stats.pasTout": "not all read",
@@ -428,6 +428,8 @@ export default {
   "retraits.p.consigne": "locker",
   "retraits.p.comptoir": "counter",
   "retraits.p.pointRelais": "Pickup point",
+  "retraits.tri.pointInconnu": "Unknown pickup point",
+  "retraits.tri.transpInconnu": "Carrier not stated",
   "retraits.p.echAuj": "last day today",
   "retraits.p.echDemain": "last day tomorrow",
   "retraits.p.echAvant": "by {date}",
@@ -534,4 +536,5 @@ export default {
   "retraits.bd.autres": "Other points",
   "retraits.bd.aria": "{titre} · {mots} · open the details",
   "retraits.bd.lot": "×{n}",
+  "v2.obj.fixerCourt": "Set a goal"
 };

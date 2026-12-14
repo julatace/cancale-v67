@@ -43,7 +43,7 @@ const FEUILLES = [
   // Ventes natif : toucher le TITRE d'une vente ouvre SA fiche (téléphone : page poussée, role=dialog ; ordinateur : la fiche
   // dans le volet de Ventes aside[data-vn-detail]). Le titre, pas la ligne : la ligne porte aussi la case et le champ « Payé ».
   { id: 'vente', nom: 'fiche d’une vente', url: '?tab=ventes', ctx: '[role="dialog"][data-n-poussee], aside[data-vn-detail], [role="dialog"]',
-    ouvrir: async (pg) => { const sel = '.vrm-main [data-vn-liste] .n-rangee-titre, .vrm-main tr[data-tt-ligne] .n-tt-article-titre, .vrm-main [data-toutes-vente] .n-rangee-titre'; await pg.waitForSelector(sel, { timeout: 15000 }).catch(() => {}); await pg.locator(sel).filter({ visible: true }).first().click(); },
+    ouvrir: async (pg) => { const sel = '.vrm-main [data-vn-liste] .n-rangee-titre, .vrm-main [data-vn-liste] .n-v3-ligne-titre, .vrm-main tr[data-tt-ligne] .n-tt-article-titre, .vrm-main [data-toutes-vente] .n-rangee-titre'; await pg.waitForSelector(sel, { timeout: 15000 }).catch(() => {}); await pg.locator(sel).filter({ visible: true }).first().click(); },
     // ordinateur : la vente s'ouvre dans le VOLET de Ventes (`aside[data-vn-detail]`, src/natif/ecrans/Ventes.jsx).
     pret: (pg) => pg.evaluate(() => !!document.querySelector('[data-n-poussee][role="dialog"], aside[data-vn-detail]')) },
   { id: 'achat', nom: 'Nouvel achat', url: '?tab=achats&achat=1', ctx: 'main', ouvrir: async () => {},

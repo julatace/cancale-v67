@@ -53,6 +53,8 @@ export default {
   "ebpub.retrait.annonces-pas-su.geste": "Open eBay in VRM: it will re-read, then remove.",
   "ebpub.retrait.numerotation-pas-sue": "No. {n}: numbering not re-read.",
   "ebpub.retrait.numerotation-pas-sue.geste": "Open VRM: it will retry the removal.",
+  "ebpub.retrait.lot-pas-su": "No. {n}: eBay stock not adjusted.",
+  "ebpub.retrait.lot-pas-su.geste": "Lower the quantity on eBay.",
   // (4 déc., F3 bordereau-ebay) Le bordereau eBay récupéré par l'extension (src/etiquetteEbay.js).
   "eb9.bouton": "Get the label",
   "eb9.muette": "The extension is not responding: nothing was sent.",

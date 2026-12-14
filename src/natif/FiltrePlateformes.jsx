@@ -38,14 +38,16 @@ export function useFiltrePlateforme(ecran) {
     const off = synchro && typeof synchro.ecouter === 'function' ? synchro.ecouter(adopter) : null;
     return () => { window.removeEventListener(EVT, f); if (typeof off === 'function') off(); };
   }, [ecran]);
-  const choisir = React.useCallback((c) => {
-    setChoix(c);
-    touches.add(ecran);
-    ecrireChoixPlateforme(ecran, c);
-    try { if (synchro && typeof synchro.noter === 'function') synchro.noter(ecran, c); } catch (_) { /* rien : le choix reste posé sur cet appareil */ }
-    try { window.dispatchEvent(new CustomEvent(EVT, { detail: { ecran, choix: c } })); } catch (_) { /* rien : le choix reste posé ici */ }
-  }, [ecran]);
+  const choisir = React.useCallback((c) => { setChoix(c); choisirPlateformeDe(ecran, c); }, [ecran]);
   return [choix, choisir];
+}
+// (9 déc., Aujourd'hui v4 « Par site ») Le même choix, posé d'AILLEURS (le toucher d'un site sur Aujourd'hui ouvre Ventes filtré) :
+// retenu comme un choix fait sur l'écran, et l'écran monté le suit par l'événement.
+export function choisirPlateformeDe(ecran, c) {
+  touches.add(ecran);
+  ecrireChoixPlateforme(ecran, c);
+  try { if (synchro && typeof synchro.noter === 'function') synchro.noter(ecran, c); } catch (_) { /* rien : le choix reste posé sur cet appareil */ }
+  try { window.dispatchEvent(new CustomEvent(EVT, { detail: { ecran, choix: c } })); } catch (_) { /* rien : le choix reste posé ici */ }
 }
 
 // (27 nov.) Le choix du filtre « Compte » d'un écran, retenu PAR VENDEUR (`vendeur` : l'identifiant de sa session VRM) sur
@@ -174,7 +176,7 @@ export function ouvrirFiltreSitesComptes(ecran, quoi) { try { window.dispatchEve
 
 const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !== cle) : [...liste, cle]);
 
-export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '' }) {
+export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
   // (un menu à cases). Elle défile de côté si elle déborde ; l'écran la pose tout en haut, collée au défilement.
@@ -187,28 +189,68 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   }, [ecran]);
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
+  const unSeul = seulSansToutes && sites.length === 1 && !sites[0].pasLu;
+  // (8 déc., onglets v3 — « rien ne bouge ») Achats : tant que les nombres ne sont pas lus, la rangée garde sa place mais ne se montre pas
+  // (« Toutes » puis la pilule seule, le nombre qui arrive : « Comptes » glissait de côté).
+  // Aucun site encore lu (« Toutes 0 » puis la pilule du site : 37 px de glissement) compte aussi comme l'attente ; au plus 4 s
+  // (un vendeur sans achat voit sa rangée : la montrer n'est pas un décalage, elle était déjà à sa place).
+  const [attenteFinie, setAttenteFinie] = React.useState(false);
+  // (8 déc. soir, CI « rien ne bouge ») Achats : 20 s au plus (4 avant ; les autres écrans gardent 4 s) : sur une machine lente la lecture arrive vers 15 s, la rangée se
+  // montrait à 4 s (« Toutes 0 », le total vaut 0 avant la lecture) puis « Vinted 240 » prenait sa place et « Comptes » glissait
+  // de 20 px. Un vendeur sans achat voit sa rangée au bout des 20 s (aucun site ne se lit chez lui).
+  React.useEffect(() => { const t = setTimeout(() => setAttenteFinie(true), ecran === 'achats' ? 20000 : 4000); return () => clearTimeout(t); }, [ecran]);
+  const attente = !attenteFinie && (nT == null || !sites.length) && !sites.some((o) => !o.pasLu);
+  // (11 déc., vestiaire-finitions — coordinateur : « la pilule “Vestiai” coupée ») Quand la rangée des sites déborde, chaque site
+  // se dit par son LOGO et son nombre (le nom reste dans `aria-label`), « Tous les sites » se dit court ; si elle déborde encore,
+  // un fondu à droite dit qu'elle défile (jamais une pilule tranchée net). Le mode serré garde la largeur qui l'a déclenché : il
+  // ne se défait que si cette largeur revient (pas d'aller-retour sous le doigt).
+  const refDefile = React.useRef(null);
+  const [serre, setSerre] = React.useState(false);
+  const [deborde, setDeborde] = React.useState('');   // '' · 'milieu' (encore à droite) · 'fin'
+  const largeurPleine = React.useRef(0);
+  React.useLayoutEffect(() => {
+    const d = refDefile.current; if (!d) return undefined;
+    const mesurer = () => {
+      const trop = d.scrollWidth > d.clientWidth + 1;
+      if (!serre && trop) { largeurPleine.current = d.scrollWidth; setSerre(true); return; }
+      if (serre && largeurPleine.current && d.clientWidth >= largeurPleine.current) { setSerre(false); return; }
+      setDeborde(trop ? (d.scrollLeft + d.clientWidth >= d.scrollWidth - 2 ? 'fin' : 'milieu') : '');
+    };
+    mesurer();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
+    if (ro) { ro.observe(d); for (const c of d.children) ro.observe(c); }
+    d.addEventListener('scroll', mesurer, { passive: true });
+    return () => { if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
+  });
   return (
     <>
       <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
         data-fsc-options={['toutes:' + (nT == null ? '' : nT), ...sites.map((o) => o.cle + ':' + (o.pasLu ? '—' : o.n))].join('|')}
-        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')}>
+        data-fsc-sites={choixSites.join(',')} data-fsc-comptes={choixComptes.join(',')} data-fsc-attente={attente ? '' : undefined}
+        data-fsc-serre={serre ? '' : undefined} data-fsc-deborde={deborde || undefined}>
         {/* Les sites défilent de côté ; « Comptes » reste FIXE à droite (jamais caché derrière un défilement). */}
-        <div className="n-ad-puces n-fsc-defile">
+        <div ref={refDefile} className="n-ad-puces n-fsc-defile">
+        {/* (8 déc., Achats v3 — coordinateur) Un SEUL site lu : sa pilule seule (allumée), « Toutes » ne double pas le même nombre. */}
+        {unSeul ? null : <>
         <Puce className="n-ad-puce" presse={!choixSites.length} onClick={() => { if (choixSites.length) onSites([]); }}
-          attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': nT == null ? tr('fsc.toutes') : tr('fsc.toutes') + ' · ' + nT }}>
-          <span className="n-ad-puce-pilule">{tr('fsc.toutes')}{nT != null ? <>{' '}<span className="n-ad-puce-n">{nT}</span></> : null}</span>
+          attrs={{ 'data-fsc-choix': 'toutes', 'data-fp-site': 'toutes', 'data-fsc-n': nT == null ? undefined : String(nT), 'data-fp-n': nT == null ? undefined : String(nT), 'aria-label': (serre ? tr('fsc.toutesCourt') : tr('fsc.toutes')) + (nT == null ? '' : ' · ' + nT) }}>
+          {/* (8 déc., cases-fixes-2) Le nombre de « Toutes » a sa place dès la première image (3 chiffres, `n-fsc-n-toutes`) : il
+              arrivait avec la lecture et élargissait la puce de 24 px sous le doigt (banc cases-fixes, Annonces, Ventes, Achats). */}
+          {/* serrée : le nom accessible COMMENCE par le mot affiché (« Tous »), WCAG 2.5.3 — la barre dit déjà « sites » */}
+          <span className="n-ad-puce-pilule"><span className="n-fsc-nom">{tr('fsc.toutes')}</span><span className="n-fsc-court" aria-hidden="true">{tr('fsc.toutesCourt')}</span>{' '}<span className="n-ad-puce-n n-fsc-n-toutes" aria-hidden={nT == null ? 'true' : undefined}>{nT != null ? nT : '\u00a0'}</span></span>
         </Puce>
+        </>}
         {sites.map((o) => {
           if (o.pasLu) return (
             <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span></span>
             </span>
           );
-          const on = choixSites.includes(o.cle);
+          const on = choixSites.includes(o.cle) || (unSeul && !choixSites.length);
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
               attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n }}>
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/>{nomPlateforme(o.cle)}{' '}<span className="n-ad-puce-n">{o.n}</span></span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n n-fsc-n-site">{o.n}</span></span>
             </Puce>
           );
         })}
@@ -218,7 +260,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           <span className="n-ad-puce-pilule">
             <svg className="n-fsc-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.3"/></svg>
             <span className="n-fsc-l">{tr('fsc.comptes')}</span>{' '}<span className="n-fsc-v">{valComptes}</span>
-            <svg className="n-fsc-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+            <svg className="n-fsc-chevron n-contour-menu" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
           </span>
         </Puce>
       </div>

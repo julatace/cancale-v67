@@ -4,7 +4,7 @@
 // pleine. Pas su : « — » et la raison. Pas (encore) arrivée : grisée — jamais
 // inventée. Aucune couleur (§7) sauf le rouge de deux paires sous ce N° (§5).
 import React from 'react';
-import { motsVendeur, vendCourant } from './profilVendeur.js';
+import { motsVendeur, vendReel } from './profilVendeur.js';
 import {HistoriqueModifications} from './OutilsParcours.jsx';
 import './styles-fiche-paire.css';
 import './styles-annonces-outils.css';
@@ -15,7 +15,8 @@ import { tr } from './i18n/index.js';
 import MarquePlateforme from './plateformes/Marque.jsx';   // (15 nov., verre 2) la ligne par site
 import { BeneficeArticleDetail } from './BeneficeArticle.jsx';   // (15 nov., lot argent-plus) le bénéfice réel, frais du site inclus
 import { poserSlot } from './ficheLigne.js';
-import LigneDeTemps, { OngletsFiche, useVueFiche } from './paireHistoire/LigneDeTemps.jsx';   // (14 nov., idée 154) « Dans l'ordre »
+import LigneDeTemps, { OngletsFiche, useVueFiche, useLigneDeTemps, lignesFrise } from './paireHistoire/LigneDeTemps.jsx';
+import { friseFiche } from './paireHistoire/friseFiche.js';   // (1er déc., lot frise) la fiche EST sa frise : tout ce qui est prouvé, le plus récent en haut   // (14 nov., idée 154) « Dans l'ordre »
 // (15 nov., direction D « fiche produit ») la règle de rangement (pure) et sa matière.
 import { articleFiche, RARES } from './ficheProduit.js';
 import { demanderOuEst } from './ouEstLaPaire.js';   // (1er déc., lot ou-est-la-paire)
@@ -176,6 +177,9 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   const [edition, setEdition] = React.useState(null);     // le fait en cours de saisie sur place ('achat' | 'mini')
   const [margeIci, setMargeIci] = React.useState(null);    // (29 nov., idees-29) SA marge choisie ici (rangée aussi par `calculMini.setMarge`)
   const numCle = p ? p.num : '';
+  // (1er déc., lot frise) LA FRISE : la MÊME lecture que « Dans l'ordre » (`useLigneDeTemps` → `ligneDeTemps`), rangée par
+  // `friseFiche` — le plus récent en haut, « date pas sue » pour ce qui est prouvé sans date. Aucune règle ici.
+  const { lt: ltFiche } = useLigneDeTemps(p, extraTemps || {});
   React.useEffect(() => { setEdition(null); }, [numCle]);
   React.useEffect(() => { if (Icon && !iconePosee()) poserIcone(Icon); }, [Icon]);
   if (typeof document === 'undefined') return null;
@@ -259,8 +263,11 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   // L'HISTOIRE : ses étapes en mots (l'achat relié dit son vendeur, sa date, son prix).
   // (19 nov.) Le montant (sinon la date) à droite de l'étape, le reste dessous : une étape sans autre détail tient sur une ligne.
   // (19 nov. soir) La frise : la date à gauche, le titre et son montant, le reste dessous.
-  const lignesHist = A ? A.histoire.map((l) => ({ cle: l.cle, ambre: l.ton === 'am', titre: l.libre || tr(l.titre), date: l.at != null ? dateFd(l.at) : '', montant: l.montant != null ? eur(l.montant) : '',
-    reste: [l.vendeur ? tr('fd.h.vendeur', { nom: l.vendeur }) : '', l.compte || '', l.sites && l.sites.length ? l.sites.map((x) => NOM_SITE_FD[x] || x).join(', ') : '', l.detail ? tr(l.detail, { n: l.n }) : ''].filter(Boolean).join(' · ') })) : [];
+  // (1er déc., lot frise) Chaque ligne : sa date LUE (sinon « date pas sue »), ce qui s'est passé, son montant, sa SOURCE (la preuve
+  // par identité : transaction, annonce, suivi, clic, studio…). La case du Stock complète « Rangée » (le fait « place » de CE N°).
+  const placeFait = A ? (A.faits.find((f) => f.cle === 'place') || null) : null;
+  const frise = A && !A.double ? friseFiche(ltFiche, { place: placeFait && placeFait.texte ? placeFait.texte : '' }) : null;
+  const { lignes: lignesHist, pasSu: pasSuFrise } = lignesFrise(frise, dateFd);
   // « Tout voir » : le détail d'avant, posé tel quel sous l'histoire ouverte — rien n'est supprimé, rien n'est derrière « ⋯ ».
   const toutVoir = p ? (<>
     {!double && r && r.detail && !faits.some((c) => c.cle === 'si-vendue') ? <BeneficeArticleDetail detail b={r.detail} seulement={r.detail.plateforme === 'eBay' ? ['vente', 'site', 'saisis'] : ['site', 'saisis']}/> : null}
@@ -313,7 +320,8 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   const T = {
     plus: tr('fd.plus.titre'), sites: tr('fd.sites.titre'), gestes: tr('fd.gestes.titre'), histoire: tr('fd.seg.histoire'), toutVoir: tr('verre2.fiche.toutVoir'), replier: tr('fd.h.replier'),
     recu: tr('fd.argent.recu'), delier: tr('fd.argent.delier'), achatPropose: tr('fd.relier.propose'), autreAchat: tr('fd.relier.autre'), aucunSite: tr('fd.sites.aucun'), auPlus: tr('fd.argent.auPlus'), auMoins: tr('fd.f.auMoins'),
-    pourquoi: tr('fd.pourquoi'),   // (24 nov.) « Pourquoi ? » sous une ligne d'état « pas su »
+    pourquoi: tr('fd.pourquoi'),
+    lecture: tr('fiche.lecture'), datePasSue: tr('lt.datePasSue'), friseVide: tr('fd.frise.vide'), friseDouble: tr(motsVendeur().noms === 'paires' ? 'lt.double' : 'lt.double.art'),   // (24 nov.) « Pourquoi ? » sous une ligne d'état « pas su »
     agrandir: tr('fd.photo.agrandir'), voirPhotos: (n) => tr('fd.photo.voirN', { n }), sansTitre: tr('fiche.sansTitre'), titre: motsInsecables(titre),
     etat: (e) => tr(e.court, e.vars), libelle: (k) => tr(k), raison: (k) => tr(k), site: (s) => NOM_SITE_FD[s] || s, pasLus: (s) => tr('fd.sites.pasLus', { sites: s }),
     // (21 nov., fiche-sites) L'état de CHAQUE site (src/ficheSites.js) : la date de vente est dans sa colonne, l'état ne la redit pas.
@@ -322,6 +330,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
       : s.etat === 'pas-publiee' ? tr('fd.sites.pasPubliee') : '—'),
     raisonSite: (s) => (s.raison === 'lecture' ? tr('fd.sites.raisonLecture') : tr('fd.sites.raisonPasLu')),
     dateSite: (s) => (s.dateSorte === 'vente' ? tr('fd.sites.dateVente', { date: dateFd(s.date) }) : tr('fd.sites.dateMise', { date: dateFd(s.date) })),
+    partager: tr('v4a.partager'), casePrix: tr('v4a.prix'), caseAchat: tr('v4a.achat'),   // (9 déc., maquette v4 05)
     publier: tr('fd.sites.publier'), publierSur: (site) => tr('fd.sites.publierSur', { site: NOM_SITE_FD[site] || site }),
     euros: eur, signe, date: dateFd, jours: (n) => tr('fd.f.jours', { n }),
     // (19 nov. soir) la fiche produit : « Ajouter » d'une valeur qui manque, les pastilles, le tableau, les colonnes des sites.
@@ -339,7 +348,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   return (
     <Fiche article={A} numero={String(nomFiche)} sans={!p && depuis ? depuis : null} titreBarre={nomFiche ? `N° ${nomFiche}` : tr('fiche.heros')} libelleRetour={ctxHeros} onRetour={onRetour || onFermer}
       contexteBarre={ctx} publierSur={p && onPublierSur ? (site) => onPublierSur(p.num, site) : null} textes={T} rendre={rendre} portes={portes} edition={edition} setEdition={setEdition} calculMini={calculVue} plein={plein} proposition={proposition} ligneAction={ligneAction}
-      gestes={gestes} rares={rares} histoire={p ? { lignes: lignesHist } : null} achatRelie={achatRelie}
+      gestes={gestes} rares={rares} histoire={p ? { lignes: lignesHist, lecture: !ltFiche, pasSu: pasSuFrise, double: !!(A && A.double) } : null} achatRelie={achatRelie}
       sansNumero={!p && depuis ? (ligneRes && ligneRes.etat === 'lot' ? tr('fiche.lotN', { n: String(ligneRes.nums.length) }) : tr('fiche.sansNum')) : ''}
       suiteEtat={<>{neuve ? <span data-fiche-neuve="">{tr('fpx.photosAPrendre')}</span> : null}{p && p.ancienNumero ? <span>{tr('fpx.ancienNumero')}</span> : null}</>}
       attrs={{ 'data-fiche-paire': nomFiche, 'data-fiche-contexte-ouvert': ctx || undefined, 'data-fiche-ligne-cle': depuis ? depuis.cle : undefined, 'data-fiche-identite': depuis ? (ligneRes ? ligneRes.etat + ':' + (ligneRes.par || '') : '') : 'numero',
@@ -366,7 +375,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         // (28 nov., lot sneakers-cote) « Modèle » : la référence (proposée depuis le titre, posée par SON toucher), la pointure,
         // les étiquettes. Jamais une identité (§5) ; pas de cote ici (§3 : la fiche montre une annonce en ligne).
         // (28 nov., main-vert) Sneakers seulement (Julien, 11 nov. : « arrête de faire allusion à des chaussures ») : référence, pointure, cote.
-        modele: vendCourant() === 'sneakers' && p && !double && p.num ? <BlocFicheSneakers num={p.num} titre={titre} taille={taille} load={chargerCle} save={ecrireCle}/> : null,
+        modele: vendReel() === 'sneakers' && p && !double && p.num ? <BlocFicheSneakers num={p.num} titre={titre} taille={taille} load={chargerCle} save={ecrireCle}/> : null,
         courbe: (() => { const v = lignesSites.find((x) => x && x.site === 'vinted' && x.etat === 'en-ligne' && /^\d{4,15}$/.test(String(x.id || ''))); return v ? <CourbeAnnonce id={String(v.id)} lire={lireCourbe}/> : null; })(),
         // (4 déc., lot parite-app) Leboncoin et Vestiaire EN LIGNE : à la place de la courbe, ce qui a été relevé (jamais inventé).
         courbeAutre: (() => { const l = lignesSites.filter((x) => x && (x.site === 'leboncoin' || x.site === 'vestiaire') && x.etat === 'en-ligne' && x.id != null && String(x.id).trim() !== '').slice(0, 2);

@@ -232,6 +232,21 @@ async function principal() {
     const ap = (await f.ctx.chrome.storage.local.get('vrmFavorisApercu')).vrmFavorisApercu;
     dit(ap && ap[UID] && ap[UID].total === 3 && ap[UID].etat === 'pret', 'la carte garde « 3 favoris à qui écrire » (pour l’afficher sans attendre)', JSON.stringify(ap));
   });
+  // (8 déc., ext. 5.582 `modelestirage`) SES modèles (`vrm_reglages_auto` → `vinted_bleam.comptes[uid].favMessages`) passent AVANT
+  // la ligne d'avant `vrm_favoris_reglages_{uid}` dans le texte de la carte (la VRAIE route) ; l'offre reste celle de ses réglages.
+  await essai('B1m', async () => {
+    const f = monter();
+    f.b.poser('vrm_reglages_auto', { v: 1, rev: 3, cles: { vinted_bleam: { comptes: { [UID]: { favMessages: { un: [{ id: 'a1', texte: 'Salut {prénom}, {article} pour {prix} ?' }, { id: 'm2', texte: 'Toujours là, {prénom} ?' }] } } } } } });
+    const r = await carte(f, 'apercu');
+    const a = r && r.apercu, n1 = a && a.liste && a.liste.find((x) => x.id === 'n1');
+    dit(n1 && n1.texte === 'Salut camille_b, Nike Air Max 90 blanches 42 pour 45 € ?', 'B1m le texte de la carte vient de SES modèles (vrm_reglages_auto), pas de la ligne d’avant', n1 && n1.texte);
+    dit(n1 && n1.offre === 45, 'B1m l’offre reste celle de ses réglages (−10 %)', JSON.stringify(n1));
+    const g = monter();
+    g.b.poser('vrm_reglages_auto', { v: 1, rev: 1, cles: { vinted_bleam: { comptes: { [AUTRE]: { favMessages: { un: [{ id: 'a1', texte: 'Autre compte {prénom}' }] } } } } } });
+    const r2 = await carte(g, 'apercu');
+    const m1 = r2 && r2.apercu && r2.apercu.liste && r2.apercu.liste.find((x) => x.id === 'n1');
+    dit(m1 && m1.texte === 'Bonjour camille_b, Nike Air Max 90 blanches 42 est à 45 € pour toi !', 'B1m sans modèle pour CE compte : la ligne d’avant (jamais les modèles d’un autre compte)', m1 && m1.texte);
+  });
   await essai('B2', async () => {
     const f = monter();
     const a = (await carte(f, 'apercu')).apercu;

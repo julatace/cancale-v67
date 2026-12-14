@@ -236,17 +236,20 @@ function constante(app, nom) {
     dit(/'vrm_numero_ecrit'/.test(sk) || /CLE_NUMERO_ECRIT/.test(sk), 'le choix « qui numérote » est synchronisé (SYNC_KEYS)');
     dit(/if \(nouveauxNum\.length\) direNouveauxNumeros\(nouveauxNum\);/.test(APP) && /function direNouveauxNumeros\([^)]*\)\s*\{[\s\S]{0,1100}(?:toast|accompagner|poserToastNumeros)\([\s\S]{0,900}alerteLocale\(/.test(APP), 'les N° neufs sont DITS : bandeau + notification (app en arrière-plan)');
     dit(/versExtension\(ext, \{ type: 'numerotes'/.test(APP), '… et envoyés à la carte de l’extension');
-    dit(/id: 'numeros-nouveaux'[\s\S]{0,400}avant: ouvrirAEcrire/.test(APP) && /if \(modeNum === 'vrm' && nouveauxAEcrire\.length\)/.test(APP), 'Ma journée : « N nouveaux articles numérotés · N°… » ouvre « à écrire sur tes cartons »');
+    // (11 déc., décision de Julien : « les numéros existent toujours bien sûr mais pas la suggestion de les écrire ») plus de tâche « à écrire ».
+    dit(!/id: 'numeros-nouveaux'/.test(APP) && !/ouvrirAEcrire/.test(APP), 'Ma journée : plus de tâche « nouveaux N° à écrire » (décision du 11 déc. ; scripts/audit-numeros-sans-suggestion.cjs)');
     // (19 nov., décision de Julien : « pratique, pas chiant » — l'app ne harcèle plus) « N articles sans numéro » n'est plus une carte ni une boucle de feuilles : la question « Son N° ? » de l'atelier « Compléter ».
     dit(!/id: 'numeros-a-donner'/.test(APP) && /sansNumero: modeNum === 'moi' \? numerosADemander\.map\(\(it\) => String\(it\.id\)\) : \[\]/.test(APP), 'Ma journée : plus de carte « N articles sans numéro » — l’atelier « Compléter » les demande (19 nov.), seulement en « je numérote moi-même »');
     dit(!/demanderNumerosManquants/.test(APP) && /const numeroCompleter = async \(art, v\) => \{[^\n]*await poserNumero\(it, v, ''\);/.test(APP), 'la question « Son N° ? » écrit par `poserNumero` (doublon, ancien N°, N° servi : les gardes de la carte)');
-    dit(/<NouveauxNumerosHost\/>/.test(APP) && /data-nn-ecrit=/.test(APP), 'la feuille « Nouveaux N° à écrire » est montée, « C’est écrit » par ligne');
+    dit(!/<NouveauxNumerosHost\/>/.test(APP) && !/data-nn-ecrit=/.test(APP), 'plus de feuille « Nouveaux N° à écrire » ni de « C’est écrit » (11 déc.)');
     const regl = sansCommentaires(lire('src/ecrans/Reglages.jsx'));
     dit(/role="radiogroup"[\s\S]{0,300}data-qui-numerote=/.test(regl) && /data-qui-numerote-choix=\{cle\}/.test(regl) && /nn\.reglage\.(vrm|moi)\.phrase|nn\.reglage\.moi\.phrase/.test(regl), 'Réglages : « Qui numérote ? VRM · Moi », et la phrase de ce que fait le choix');
     // Le texte brut (un « /* » dans une chaîne de background.js fausse le retrait des commentaires).
     const bg = lire('vinted-sync-extension/background.js'), bd = lire('vinted-sync-extension/vrm-badge.js');
     dit(/if \(msg\.type === 'numerotes'\) \{ sendResponse\(await annoncerNumerotes\(msg\)\); return; \}/.test(bg) && /CAPTE_SORTES = \[[^\]]*'numerotes'/.test(bg) && /CAPTE_EVENEMENT = new Set\(\[[^\]]*'numerotes'/.test(bg), 'extension : le canal adressé dit les N° donnés, un lot « numérotés » par compte');
-    dit(/'VRM a numéroté'/.test(bd) && /nomsNumerotes/.test(bd), 'la carte : « VRM a numéroté · 3 paires numérotées » (le mot du profil)');
+    // 5.566 (#1849, défaut 58) : l'île parle en 5 langues — le titre et le mot du profil passent par les clés `cp_*` de vrm-ui.js.
+    const ui = lire('vinted-sync-extension/vrm-ui.js');
+    dit((/'VRM a numéroté'/.test(bd) && /nomsNumerotes/.test(bd)) || (/'cp_t_numerote'/.test(bd) && /cp_numerotes_art: \{/.test(ui) && /cp_t_numerote: \{ fr: 'VRM a numéroté'/.test(ui)), 'la carte : « VRM a numéroté · 3 paires numérotées » (le mot du profil)');
     // Le mot du profil : la variante « autre » ne parle jamais de paire (un sac, un manuel).
     let frT = null; try { frT = (await import('file://' + path.join(RACINE, 'src/i18n/langues/fr/numeros-nouvelles.js'))).default; } catch (_) {}
     const autres = frT ? Object.entries(frT).filter(([k]) => /\.autre$/.test(k)).map(([, v]) => JSON.stringify(v)) : [];

@@ -27,6 +27,11 @@
 //   R2  remplacé par VRM lui-même ⇒ la file continue (jamais « travail_ferme ») ;
 //   R3  déchargé par Chrome ⇒ rechargé, le MÊME onglet ;
 //   R4  tenu (`autoDiscardable: false`) pendant la série, rendu à Chrome à la fin ; fermé par LUI ⇒ la file s'arrête.
+//  5.568 (Julien, 7 déc. : « ça ouvre des onglets alors qu'il y en a déjà de disponibles ») : « Lancer » ADOPTE son onglet
+//  vinted.fr déjà ouvert (ici le n° 7, le seul) au lieu d'en ouvrir un épinglé : « aucun deuxième onglet » se lit désormais
+//  « aucun onglet créé » (T0–T4, T6, R1, R3) ; T5 rouvre UN onglet (le sien a disparu pendant un geste) ; remplacé par VRM
+//  (T4, R2), son onglet à lui n'est jamais fermé par VRM. Tout le reste (rechargé, ramené, suivi, rouvert une fois, arrêt
+//  dit quand il le ferme) vaut pour l'onglet adopté.
 //  `--racine <arbre>` juge un autre arbre (le code d'avant : rouge) ; `--prouve` joue chaque mutation (chacune rouge).
 //  Données inventées (le dépôt est public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -42,6 +47,10 @@ const MUTATIONS = {
   'sans-recharge': [`${EXT}/background.js`, "{ try { await chrome.tabs.reload(t.id); noterDiag('travail_recharge'); } catch (_) {} t = await attendreOnglet(t.id, null, 30000); }", '{ t = null; }'],
   // Jamais tenu contre l'économiseur de mémoire.
   'sans-tenir': [`${EXT}/background.js`, "  try { await chrome.tabs.update(tabId, { autoDiscardable: !tenir }); } catch (_) {}", ''],
+  // 5.568 : son SEUL onglet Vinted (le travail) disparu : « aucun onglet » au lieu de « rouvert une fois » / « fermé, c'est dit ».
+  'seul-onglet-muet': [`${EXT}/background.js`, "!t && (Number(mem.perduAt) > 0 || Number(mem.fermeAt) > 0)) pg = { sansPage: true };", "false) pg = { sansPage: true };"],
+  // 5.568 : on rouvre un onglet épinglé au lieu d'adopter le sien.
+  'sans-adoption': [`${EXT}/background.js`, "  { const ad = await adopterOngletTravail(acc, uid, opts); if (ad) return ad; }", ''],
   // Parti ailleurs : plus ramené.
   'sans-ramener': [`${EXT}/background.js`, "      if (t && !ongletDuDomaine(t, domaine)) { const ok = await naviguerTravail(", "      if (false) { const ok = await naviguerTravail("],
   // Le n° qui change n'est plus suivi.
@@ -90,7 +99,7 @@ function monter(o = {}) {
   const item = '101', qui = '201';
   const conv = { id: 301, opposite_user: { id: Number(qui), login: 'pseudo_banc' }, transaction: { id: 5001, item_id: Number(item) }, allow_reply: true, messages: [] };
   const lignes = { main: { vinted_annonce_numeros: { [item]: { numero: '41', min: '40' } } } };
-  const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, ongletsVrais: true, store: Object.assign({ __commeBleamDefaut: true, vrmFavorisChemin: 'interface' }, o.store || {}),
+  const f = faireFond({ src: BG, connecte: UID, comptes: [ACC], lignes, ongletsVrais: true, ...(o.onglets ? { onglets: o.onglets } : {}), store: Object.assign({ __commeBleamDefaut: true, vrmFavorisChemin: 'interface' }, o.store || {}),
     vinted: (e) => {
       if (e.methode === 'POST' && /\/api\/v2\/conversations$/.test(e.chemin)) return { status: 200, body: { conversation: conv, code: 0 } };
       if (e.methode === 'GET' && /\/api\/v2\/conversations\/\d+$/.test(e.chemin)) return { status: 200, body: { conversation: conv } };
@@ -134,38 +143,38 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
 (async () => {
   console.log('\nT0. Sans dérangement : envoyé une fois, l’onglet tenu');
   { const f = monter(); await commencer(f); const r = await jouer(f);
-    dit(r && r.json && r.json.resultat === 'envoye' && uneFois(f) && travailCrees(f) === 1, 'T0 envoyé : une offre, un message, un seul onglet de travail', court(f, r)); }
+    dit(r && r.json && r.json.resultat === 'envoye' && uneFois(f) && travailCrees(f) === 0 && travailId(f) === 7 && f.store.vrmOngletTravail.adopte === true, 'T0 envoyé : une offre, un message, SON onglet adopté, aucun onglet ouvert', court(f, r)); }
 
   console.log('\nT1. Déchargé par Chrome au milieu de l’envoi');
   { const f = monter({ deranger: async (f2, id) => { await f2.ctx.chrome.tabs.discard(id); return id; } });
     const id0 = await commencer(f); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'envoye' && uneFois(f), 'T1 l’envoi se termine : une offre et un message, une fois', court(f, r));
-    dit(travailCrees(f) === 1 && travailId(f) === id0 && (f.j.recharges || []).includes(id0), 'T1 le MÊME onglet est rechargé (aucun deuxième onglet de travail)', court(f, r));
+    dit(travailCrees(f) === 0 && travailId(f) === id0 && (f.j.recharges || []).includes(id0), 'T1 le MÊME onglet est rechargé (aucun onglet ouvert)', court(f, r));
     dit((f.j.tenus || []).some(([id, a]) => id === id0 && a === false), 'T1 l’onglet de travail est tenu contre l’économiseur de mémoire (`autoDiscardable: false`)', JSON.stringify(f.j.tenus || [])); }
 
   console.log('\nT2. Parti ailleurs (hors Vinted) au milieu de l’envoi');
   { const f = monter({ deranger: async (f2, id) => { const t = (await f2.ctx.chrome.tabs.query({})).find((x) => x.id === id); if (t) t.url = 'https://www.google.com/'; return id; } });
     const id0 = await commencer(f); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'envoye' && uneFois(f), 'T2 l’envoi se termine, une fois', court(f, r));
-    dit(travailCrees(f) === 1 && travailId(f) === id0, 'T2 ramené sur Vinted : aucun deuxième onglet de travail', court(f, r)); }
+    dit(travailCrees(f) === 0 && travailId(f) === id0 && f.j.diags.includes('travail_ramene'), 'T2 ramené sur Vinted : aucun onglet ouvert', court(f, r)); }
 
   console.log('\nT3. Renuméroté par Chrome (`onReplaced`) au milieu de l’envoi');
   { const f = monter({ deranger: async (f2, id) => { f2.j.renumeroter(id, 555); return 555; } });
     await commencer(f); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'envoye' && uneFois(f), 'T3 l’envoi se termine, une fois', court(f, r));
-    dit(travailCrees(f) === 1 && travailId(f) === 555 && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0), 'T3 le nouveau n° est suivi, jamais « fermé », aucun deuxième onglet', court(f, r)); }
+    dit(travailCrees(f) === 0 && travailId(f) === 555 && (f.store.vrmOngletTravail.anciens || []).includes(7) && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0), 'T3 le nouveau n° est suivi, jamais « fermé », aucun onglet ouvert', court(f, r)); }
 
   console.log('\nT4. Remplacé par VRM lui-même au milieu de l’envoi');
   { const f = monter({ deranger: async (f2, id) => { if (typeof f2.ctx.remplacerOngletTravail === 'function') await f2.ctx.remplacerOngletTravail(ACC, UID, {}); else await f2.ctx.chrome.tabs.remove(id); return id; } });
     const id0 = await commencer(f); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'envoye' && uneFois(f), 'T4 l’envoi se termine, une fois', court(f, r));
-    dit((f.j.fermes || []).includes(id0) && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0) && travailId(f) !== id0, 'T4 l’ancien fermé par VRM n’est jamais compté comme « fermé par lui »', court(f, r)); }
+    dit(!(f.j.fermes || []).includes(id0) && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0) && travailId(f) !== id0 && travailCrees(f) === 1, 'T4 remplacé par VRM : jamais « fermé par lui », SON onglet n’est jamais fermé par VRM', court(f, r)); }
 
   console.log('\nT5. Disparu PENDANT un geste de VRM');
   { const f = monter({ deranger: async (f2, id) => { await f2.ctx.chrome.tabs.remove(id); return id; } });
     const id0 = await commencer(f); const r = await jouer(f);
     dit(r && r.json && r.json.resultat === 'envoye' && uneFois(f), 'T5 rouvert une fois : l’envoi se termine, une offre et un message, une fois', court(f, r));
-    dit(travailCrees(f) === 2 && travailId(f) !== id0 && f.j.diags.includes('travail_rouvert'), 'T5 un seul onglet rouvert (le dit au diagnostic)', court(f, r)); }
+    dit(travailCrees(f) === 1 && travailId(f) !== id0 && f.j.diags.includes('travail_rouvert'), 'T5 un seul onglet rouvert (le dit au diagnostic)', court(f, r)); }
   { // une 2ᵉ perte dans la même série ⇒ arrêt, rien de plus
     let n = 0;
     const f = monter({ deranger: async (f2, id) => { await f2.ctx.chrome.tabs.remove(id); return id; } });
@@ -173,7 +182,7 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
     const exec1 = f.ctx.chrome.scripting.executeScript;
     f.ctx.chrome.scripting.executeScript = async (x) => { if (Array.isArray(x && x.files) && f.j.diags.includes('travail_rouvert') && f.j.diags.includes('interface_offre_ok') && n === 0) { n++; try { await f.ctx.chrome.tabs.remove(travailId(f)); } catch (_) {} } return exec1(x); };
     const r = await jouer(f);
-    dit(r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /\/replies$/).length === 0 && ecrit(f, /\/offers$/).length === 1 && travailCrees(f) === 2, 'T5 disparu une 2ᵉ fois (au message) ⇒ arrêt, aucun troisième onglet, rien deux fois', court(f, r)); }
+    dit(r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /\/replies$/).length === 0 && ecrit(f, /\/offers$/).length === 1 && travailCrees(f) === 1, 'T5 disparu une 2ᵉ fois (au message) ⇒ arrêt, aucun troisième onglet, rien deux fois', court(f, r)); }
 
   console.log('\nT6. Fermé par LUI, hors des gestes de VRM');
   { const f = monter(); const id0 = await commencer(f);
@@ -181,7 +190,7 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
     await f.j.fermerParLui(id0);
     for (let k = 0; k < 200 && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0); k++) await new Promise((ok2) => setTimeout(ok2, 5));
     const r = await jouer(f);
-    dit(r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /./).length === 0 && travailCrees(f) === 1, 'T6 rien ne part, aucun onglet rouvert en douce', court(f, r)); }
+    dit(r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /./).length === 0 && travailCrees(f) === 0, 'T6 rien ne part, aucun onglet rouvert en douce', court(f, r)); }
   { // la file de la carte s'arrête et le dit
     const f = monter(); const id0 = await commencer(f);
     f.store.vrmFavorisCarte = { v: 1, uid: UID, dom: 'www.vinted.fr', actif: true, debut: Date.now() - 1000, total: 1, sel: ['n-101'], jobs: [['n-101', 'attente', '', 1]], travail: id0 };
@@ -190,6 +199,14 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
     await f.ctx.tickFavorisCarte();
     const st = f.store.vrmFavorisCarte || {};
     dit(st.actif === false && st.fin && st.fin.raison === 'travail_ferme' && ecrit(f, /./).length === 0, 'T6 la file de la carte s’arrête (« travail_ferme »), rien ne part', JSON.stringify({ actif: st.actif, fin: st.fin })); }
+  { // 5.568 : deux onglets vinted.fr à lui ; l'adopté (celui qu'il ne regarde pas) fermé par LUI ⇒ arrêt dit, l'autre n'est pas pris en douce
+    const f = monter({ onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete', active: true, index: 0 }, { id: 9, url: 'https://www.vinted.fr/catalog', status: 'complete', active: false, index: 1 }] });
+    const id0 = await commencer(f);
+    await new Promise((ok2) => setTimeout(ok2, 5));
+    await f.j.fermerParLui(id0);
+    for (let k = 0; k < 200 && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0); k++) await new Promise((ok2) => setTimeout(ok2, 5));
+    const r = await jouer(f);
+    dit(id0 === 9 && r && r.json && r.json.resultat !== 'envoye' && ecrit(f, /./).length === 0 && travailCrees(f) === 0 && f.j.diags.includes('travail_ferme'), 'T6 deux onglets à lui : l’adopté fermé par lui ⇒ arrêt dit (« travail_ferme »), rien ne part, l’autre jamais pris en douce', court(f, r)); }
   { const b = fs.readFileSync(path.join(RACINE, EXT, 'vrm-badge.js'), 'utf8'), u = fs.readFileSync(path.join(RACINE, EXT, 'vrm-ui.js'), 'utf8');
     const ligne = (/\n {4}f6_fin_travail: \{ fr: '([^']*)'/.exec(u) || [])[1] || '';
     dit(/r === 'travail_ferme' \? TU\('c_reprendre'\)/.test(b) && /Tu as fermé/.test(ligne), 'T6 le panneau dit une ligne calme et « Reprendre »', ligne); }
@@ -205,7 +222,7 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
   { const f = monter({ store: DEF }); const id0 = await commencer(f); carte(f, id0);
     f.j.renumeroter(id0, 555); await new Promise((ok2) => setTimeout(ok2, 20));
     const ot = await f.ctx.ongletTravailVinted(ACC, UID, {});
-    dit(ot && ot.tabId === 555 && travailCrees(f) === 1, 'R1 le même onglet (nouveau n°) sert : aucun deuxième onglet de travail', JSON.stringify(ot) + ' ' + etatCarte(f));
+    dit(ot && ot.tabId === 555 && travailCrees(f) === 0 && f.j.diags.includes('travail_renumerote'), 'R1 le même onglet (nouveau n°) sert : aucun onglet ouvert', JSON.stringify(ot) + ' ' + etatCarte(f));
     await tick(f);
     dit(!arreteFerme(f) && !(Number((f.store.vrmOngletTravail || {}).fermeAt) > 0), 'R1 la file continue : jamais « fermé »', etatCarte(f)); }
 
@@ -213,13 +230,13 @@ async function commencer(f) { await f.ctx.ongletTravailVinted(ACC, UID, { serie:
   { const f = monter({ store: DEF }); const id0 = await commencer(f); carte(f, id0);
     if (typeof f.ctx.remplacerOngletTravail === 'function') await f.ctx.remplacerOngletTravail(ACC, UID, {}); else await f.ctx.chrome.tabs.remove(id0);
     await new Promise((ok2) => setTimeout(ok2, 20)); await tick(f);
-    dit(!arreteFerme(f) && (f.j.fermes || []).includes(id0), 'R2 l’ancien fermé par VRM : la file continue (jamais « travail_ferme »)', etatCarte(f)); }
+    dit(!arreteFerme(f) && !(f.j.fermes || []).includes(id0) && travailId(f) !== id0, 'R2 remplacé par VRM : la file continue (jamais « travail_ferme »), SON onglet jamais fermé', etatCarte(f)); }
 
   console.log('\nR3. Chemin par défaut : déchargé par Chrome');
   { const f = monter({ store: DEF }); const id0 = await commencer(f);
     await f.ctx.chrome.tabs.discard(id0);
     const ot = await f.ctx.ongletTravailVinted(ACC, UID, {});
-    dit(ot && ot.tabId === id0 && travailCrees(f) === 1 && (f.j.recharges || []).includes(id0), 'R3 rechargé : le MÊME onglet, aucun deuxième', JSON.stringify(ot) + ' ' + etatCarte(f)); }
+    dit(ot && ot.tabId === id0 && travailCrees(f) === 0 && (f.j.recharges || []).includes(id0), 'R3 rechargé : le MÊME onglet, aucun onglet ouvert', JSON.stringify(ot) + ' ' + etatCarte(f)); }
 
   console.log('\nR4. Chemin par défaut : tenu pendant la série, rendu à la fin ; fermé par LUI ⇒ arrêt');
   { const f = monter({ store: DEF }); const id0 = await commencer(f);

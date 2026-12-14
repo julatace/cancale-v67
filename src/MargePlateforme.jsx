@@ -17,7 +17,8 @@ const NOM = { Vinted: 'Vinted', Leboncoin: 'Leboncoin', eBay: 'eBay', Vestiaire:
 // liveStats : la coque (vendu) ; releve : les lignes du relevé DÉJÀ bornées à la
 // période (null = pas publié) ; de, a : la période ; onSaisirPrix : la porte de saisie.
 // (11 nov., C11) `lireLignesSites()` → Promise des lignes (id + premier élément), ou null (pas lu).
-export default function MargePlateforme({ sansCompte = false, liveStats, releve = null, de, a, onSaisirPrix = null, lireLignesSites = null }) {
+// (9 déc., ebay-seul) `sansVinted` : Vinted hors de SES plateformes ⇒ sa ligne se tait tant qu'elle n'a aucune vente.
+export default function MargePlateforme({ sansVinted = false, sansCompte = false, liveStats, releve = null, de, a, onSaisirPrix = null, lireLignesSites = null }) {
   const [lus, setLus] = React.useState(undefined);   // undefined en cours · null pas su · { plat: bool }
   React.useEffect(() => {
     if (typeof lireLignesSites !== 'function') { setLus(null); return undefined; }
@@ -30,7 +31,7 @@ export default function MargePlateforme({ sansCompte = false, liveStats, releve 
     vendu, manque: (liveStats && liveStats.venduManque) || [], nonComptees: (liveStats && liveStats.venduNonComptees) || [], releve, de, a,
   }), [vendu, liveStats, releve, de, a]);
   const montres = sitesMontres({ vendu, manque: (liveStats && liveStats.venduManque) || [], nonComptees: (liveStats && liveStats.venduNonComptees) || [], lus });
-  const lignes = R.plateformes.filter((p) => montres.has(p.plat));
+  const lignes = R.plateformes.filter((p) => montres.has(p.plat) && !(sansVinted && p.plat === 'Vinted' && !(p.n > 0)));
   const max = Math.max(0, ...R.plateformes.map((p) => (p.etat === 'lu' && p.mediane > 0 ? p.mediane : 0)));
   const sansAchat = R.plateformes.reduce((s, p) => s + (p.etat === 'lu' ? p.nSansAchat : 0), 0);
   return (

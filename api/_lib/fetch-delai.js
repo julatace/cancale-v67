@@ -69,6 +69,9 @@ export const DELAI_FILET_MS = 60000;
 // d'une étiquette achetée) n'est JAMAIS appelée — l'acheteur a payé le port à eBay, l'étiquette se prend dans eBay.
 // Refusé ICI, au seul `fetch` du serveur : aucune route, même écrite plus tard, ne peut passer (audit-ebay-livraison).
 export function fetchAvecDelai(url, options = {}, ms) {
+  // (7 déc., banc des milliers) Une ÉCRITURE faite pendant le passage d'un vendeur oublie les lectures mises en commun
+  // pour ce passage (`lectureCommune`, api/ship-reminders.js) : rien n'est relu d'avant une écriture.
+  { const m = String((options && options.method) || 'GET').toUpperCase(); if (m !== 'GET' && m !== 'HEAD') oublierLecturesCommunes(url, options); }
   if (estAchatEtiquette(url)) { const e = new Error('achat d’étiquette interdit (§2.8) : rien n’a été envoyé'); e.name = 'AchatEtiquetteInterdit'; return Promise.reject(e); }
   const opts = options && typeof options === 'object' ? options : {};
   const duree = plafond(Number(ms) > 0 ? Number(ms) : opts.signal ? DELAI_FILET_MS : delaiPour(url));
@@ -85,6 +88,80 @@ export function fetchAvecDelai(url, options = {}, ms) {
   if (opts.signal) signaux.push(opts.signal);
   const signal = signaux.length > 1 && typeof AbortSignal.any === 'function' ? AbortSignal.any(signaux) : ctrl.signal;
   return globalThis.fetch(url, { ...opts, signal });
+}
+
+// ── LECTURES MISES EN COMMUN PENDANT LE PASSAGE D'UN VENDEUR (7 déc., banc des milliers) ─────────────────────────
+// Mesuré (scripts/charge/banc-milliers.cjs, vendeur à 3 000 ventes) : le passage du matin relit la liste ENTIÈRE de
+// ses ventes (2,5 Mo) une fois par règle (bilan, purge des bordereaux, prix d'achat à demander…). Le contexte du
+// vendeur (`contexteVendeur`) peut porter `memoLectures` (une Map) : une lecture identique y est faite UNE fois pour le
+// passage ; chaque appelant reçoit SA copie (aucun ne peut modifier la liste d'un autre) ; une lecture ratée (`null`)
+// n'est jamais gardée ; une ÉCRITURE oublie toute lecture qui pourrait voir la ligne écrite (son id lu dans l'adresse
+// ou le corps ; id pas lu ⇒ TOUT est oublié) — rien n'est jamais relu d'avant une écriture qui le touche.
+// Le contexte est BRANCHÉ par la route qui l'a (ship-reminders) : ce module est aussi importé, par des règles
+// partagées, dans l'app (navigateur) — `owner.js` (node:async_hooks) n'y a pas sa place.
+let contexteMemo = null;
+export function brancherMemoLectures(contexte) { contexteMemo = contexte || null; }
+const RPC_LECTURE_SEULE = new Set(['vrm_acces_pour', 'vrm_acces']);
+const memoDuContexte = () => { const s = contexteMemo && contexteMemo.getStore && contexteMemo.getStore(); return s && s.memoLectures instanceof Map ? s.memoLectures : null; };
+// Les filtres `id` d'une adresse PostgREST : [{ eq: 'x' } | { in: ['x','y'] } | { like: RegExp }] ; `null` = pas lus.
+function filtresId(url) {
+  let q; try { q = new URL(String(url), 'http://x').searchParams; } catch (_) { return null; }
+  const out = [];
+  for (const v of q.getAll('id')) {
+    let m;
+    if ((m = /^eq\.(.+)$/s.exec(v))) out.push({ eq: m[1] });
+    else if ((m = /^in\.\((.*)\)$/s.exec(v))) out.push({ in: m[1].split(',').map((x) => x.replace(/^"|"$/g, '')) });
+    else if ((m = /^like\.(.+)$/s.exec(v))) {
+      let re = ''; const t = m[1];
+      for (let i = 0; i < t.length; i++) { const c = t[i]; if (c === '\\' && i + 1 < t.length) { re += t[++i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); continue; } re += c === '%' || c === '*' ? '.*' : c === '_' ? '.' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+      out.push({ like: new RegExp('^' + re + '$', 's') });
+    } else return null;   // un autre opérateur sur `id` : pas lu
+  }
+  return out;
+}
+const idPasse = (f, id) => (f.eq != null ? f.eq === id : f.in ? f.in.includes(id) : f.like.test(id));
+export function oublierLecturesCommunes(url, options) {
+  const m = memoDuContexte(); if (!m || !m.size) return;
+  // Hors de la base (eBay, notifications, transporteurs…) : aucune ligne n'est écrite. Une autre table que
+  // `app_data` : ses lectures seules sont oubliées.
+  const chemin = (/^https?:\/\/[^/]+(\/[^?#]*)/.exec(String(url)) || [])[1] || '';
+  const tbl = (/^\/rest\/v1\/([a-z_]+)$/.exec(chemin) || [])[1];
+  if (!/^https?:\/\//.test(String(url))) { m.clear(); return; }      // adresse pas lue : tout est oublié
+  if (!/^\/rest\/v1\//.test(chemin)) return;
+  // Une fonction de la base : celles qui ne font que LIRE (l'accès d'un vendeur) ne touchent rien ; celle qui retire le PDF
+  // d'UNE ligne nomme son id (`p_id`, migration 044) ; toute autre ⇒ tout est oublié.
+  const rpc = (/^\/rest\/v1\/rpc\/([a-z_]+)$/.exec(chemin) || [])[1];
+  if (rpc && RPC_LECTURE_SEULE.has(rpc)) return;
+  let idsRpc = null;
+  if (rpc === 'vrm_bordereau_retirer_pdf') { try { const j = JSON.parse(String(options && options.body)); if (j && typeof j.p_id === 'string') idsRpc = [j.p_id]; } catch (_) { idsRpc = null; } }
+  if (!tbl && !idsRpc) { m.clear(); return; }
+  if (tbl && tbl !== 'app_data') { for (const cle of [...m.keys()]) if (String(cle).replace(/^pag:/, '').startsWith(tbl)) m.delete(cle); return; }
+  // Les lignes écrites : `id` de l'adresse (PATCH, DELETE) ou du corps (POST).
+  let ids = idsRpc;
+  if (!ids) try {
+    const f = filtresId(url);
+    if (f && f.length && f.every((x) => x.eq != null || x.in)) ids = f.flatMap((x) => (x.eq != null ? [x.eq] : x.in));
+    else if (f && !f.length && options && typeof options.body === 'string') {
+      const j = JSON.parse(options.body); const l = Array.isArray(j) ? j : [j];
+      if (l.length && l.every((r) => r && typeof r.id === 'string')) ids = l.map((r) => r.id);
+    }
+  } catch (_) { ids = null; }
+  if (!ids) { m.clear(); return; }
+  for (const cle of [...m.keys()]) {
+    const f = filtresId(String(cle).replace(/^pag:/, ''));
+    if (!f || !f.length || ids.some((id) => f.every((x) => idPasse(x, id)))) m.delete(cle);
+  }
+}
+export async function lectureCommune(cle, lire) {
+  const m = memoDuContexte();
+  if (!m) return lire();
+  let p = m.get(cle);
+  if (!p) {
+    p = Promise.resolve().then(lire).then((r) => { if (r == null && m.get(cle) === p) m.delete(cle); return r; }, (e) => { if (m.get(cle) === p) m.delete(cle); throw e; });
+    m.set(cle, p);
+  }
+  const r = await p;
+  return r == null ? r : structuredClone(r);
 }
 
 export default fetchAvecDelai;

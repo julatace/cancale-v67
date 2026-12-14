@@ -124,14 +124,25 @@ export function memeColisParIdentite(a, b) {
 
 // Les groupes de lignes qui sont le MÊME colis (indices dans `items`) : chaque ligne rejoint le premier groupe dont
 // l'identité réunie la reconnaît sans contradiction, sinon ouvre le sien.
+// (10 déc., revue de logique) Une ligne qui porte DEUX identités (le code ET le n°) peut relier deux groupes déjà
+// ouverts (l'un par le code, l'autre par le n°) : ils sont alors réunis — un colis — si le groupe agrandi les reconnaît
+// sans contradiction (`memeColisParIdentite` : deux n° différents ou deux commandes ⇒ jamais). Avant, le second groupe
+// restait à part et le même colis était compté deux fois, selon l'ordre des lignes.
 export function grouperParIdentite(items, opts = {}) {
   const groupes = [];
   (items || []).forEach((t, i) => {
     const id = identitesColis(t, opts);
     const g = (id.codes.size || id.suivis.size || id.txs.size) ? groupes.find((x) => memeColisParIdentite(x.id, id)) : null;
-    if (g) { g.ids.push(i); g.id = unir(g.id, id); } else groupes.push({ ids: [i], id });
+    if (!g) { groupes.push({ ids: [i], id }); return; }
+    g.ids.push(i); g.id = unir(g.id, id);
+    for (let k = groupes.length - 1; k >= 0; k--) {
+      const autre = groupes[k];
+      if (autre === g || !memeColisParIdentite(autre.id, id) || !memeColisParIdentite(g.id, autre.id)) continue;
+      g.ids.push(...autre.ids); g.id = unir(g.id, autre.id);
+      groupes.splice(k, 1);
+    }
   });
-  return groupes.map((g) => g.ids);
+  return groupes.map((g) => g.ids.sort((a, b) => a - b));
 }
 
 // `liste` : les colis comptés « à retirer » ; `aVerifier` : `{ kind, t, e, o }`. Rend `{ liste, aVerifier, fusions }`

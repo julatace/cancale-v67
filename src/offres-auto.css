@@ -147,3 +147,11 @@ html body .vrm-pmm .vrm-pmm-champ input:focus, html body .vrm-pmm .vrm-pmm-champ
 }
 /* Rien de tapé : le pied reste à sa place (pas de barre flottante pour rien). */
 .vrm-pmm-pied[data-pmm-pied="0"] { position: static; box-shadow: none; margin: 4px 0 0; padding: 6px 0 0; border-radius: 0; background: transparent; border-top: .5px solid var(--w-filet, var(--vrm-line)); }
+/* (8 déc.) « Liste · Un par un » : les pilules v3 (contour, l'active à l'encre), 44 px au doigt ; la note « à confirmer ». */
+.vrm-pmm-modes { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 6px; }
+.vrm-pmm-pilule { appearance: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border-radius: var(--n-r-rond, 999px);
+  border: 1px solid var(--n-trait, var(--vrm-line)); background: transparent; color: var(--n-texte, inherit); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.vrm-pmm-pilule:focus-visible { outline: 2px solid var(--n-accent, currentColor); outline-offset: 2px; }
+.vrm-pmm-pilule[aria-pressed="true"] { background: var(--n-encre, currentColor); color: var(--n-fond, #fff); border-color: transparent; cursor: default; }
+.vrm-pmm-pilule-n { font-variant-numeric: tabular-nums; font-weight: 700; }
+.vrm-pmm-ac { margin: 0; padding: 0 0 6px; font-size: 13px; line-height: 1.35; color: var(--w-gris, var(--vrm-muted)); }

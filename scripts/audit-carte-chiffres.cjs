@@ -87,7 +87,7 @@ const proche = (a, b) => (a == null && b == null) || (a != null && b != null && 
 
   const NOMS = ['bilanLignes', 'resumeVendu', 'BENEF_CHAMPS', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'cumulerBenefice', 'resumeBenefice', 'jourClef', 'beneficeDesJours',
     'ymCourant', 'debutPeriode', 'decalerPeriode', 'MOIS_COMPTA', 'libellePeriodeCa', 'caParPeriodes', 'echeancesAbonnement', 'chargeAbonnement', 'comptaChargesMois', 'comptaChargesAnnee',
-    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficePeriode', 'beneficeDe'];
+    'caVintedDuMois', 'caBeneficeDuMois', 'aPayerUrssaf', 'depensesEtat', 'beneficeParSite', 'beneficePeriode', 'beneficeDe'];
   // ⚠️ (1er déc., bancs-mois) Le jeu est daté du 18 novembre (MAINT, plus bas), mais `beneficeDe` de l'app lit l'HEURE
   // (`beneficePeriode` sans `maintenant`) : le 1er décembre, « le bénéfice du mois » de l'audit était celui de DÉCEMBRE
   // (rien ⇒ « — ») — rouge « bénéfice de novembre ». Les règles de l'app tournent ici à l'heure du jeu.

@@ -64,10 +64,11 @@ export function RangeeTouchable({ onClick, children, className = '', attrs = {},
 // (20 nov., chantier « boutons natifs ») Le segmenté du design v2 = le Segmente NATIF (piste, curseur, ← →). Les attributs
 // d'hier restent posés (`data-v2-seg`, `aria-selected`) : les bancs du design v2 désignent le choix par eux.
 // (6 déc.) `sansSelected` : un segmenté NEUF ne pose pas `aria-selected` (interdit sur role=radio, axe « critical »).
-export function SegmentV2({ options = [], value, onChange, label, attrs = {}, sansSelected = false }) {
+// (8 déc., v3) `forme` : 'pilules' — la rangée de pilules de la v3 (Messages : Conversations · Favoris) ; 'capsule' par défaut.
+export function SegmentV2({ options = [], value, onChange, label, attrs = {}, sansSelected = false, forme = 'capsule' }) {
   return (
     <div className="v2-seg-hote" {...attrs}>
-      <Segmente libelle={label} valeur={value} onChange={(v) => onChange && onChange(v)}
+      <Segmente forme={forme} libelle={label} valeur={value} onChange={(v) => onChange && onChange(v)}
         options={options.map((o) => ({ cle: o.v, libelle: o.l, n: o.n != null && o.n !== '' ? o.n : null, attrs: { 'data-v2-seg': o.v, ...(sansSelected ? {} : { 'aria-selected': o.v === value ? 'true' : 'false' }), ...(o.data || {}) } }))}/>
     </div>
   );

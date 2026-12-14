@@ -312,7 +312,6 @@
 }
 
 /* Le mode exemple : le bandeau est une ligne d'information, son geste une teinte légère (pas un 2e bouton plein). */
-:root:root body .vrm-exemple-bandeau .vrm-pf-exemple-cta,
 :root:root body .vrm-app-shell .vrm-exemple-bandeau button.vrm-b.vrm-b-secondaire.vrm-pf-exemple-cta {
   background: var(--d-pastille-accent-fond, rgb(22 24 29 / .12)) !important; color: var(--d-pastille-accent, #16181D) !important; border: 0 !important; box-shadow: none !important;
 }

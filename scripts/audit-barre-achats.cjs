@@ -53,7 +53,13 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   const mB = /const BARRE_DU_BAS=\[([^\]]*)\]/.exec(app);
   const ids = mB ? mB[1].split(',').map((x) => x.trim().replace(/'/g, '')).map((x) => (x === 'ID_PAIRES' ? 'paires' : x)) : [];
   const mO = /const ORDRE_NATIF=\[([^\]]*)\]/.exec(app);
-  const ordre = mO ? mO[1].split(',').map((x) => x.trim().replace(/'/g, '')).map((x) => (x === 'ID_PAIRES' ? 'paires' : x)) : [];
+  let ordre = mO ? mO[1].split(',').map((x) => x.trim().replace(/'/g, '')).map((x) => (x === 'ID_PAIRES' ? 'paires' : x)) : [];
+  // (9 déc., onglets-au-choix) La barre suit SON choix (src/ongletsChoix.js) : rien posé ⇒ ONGLETS_DEFAUT, qui doit être cette barre.
+  if (!mO && /const ORDRE_NATIF=barreChoisie\.ids/.test(app)) {
+    const oc = (() => { try { return fs.readFileSync(path.join(R, 'src', 'ongletsChoix.js'), 'utf8'); } catch (_) { return ''; } })();
+    const mD = /export const ONGLETS_DEFAUT = Object\.freeze\(\[([^\]]*)\]\)|export const ONGLETS_DEFAUT = \[([^\]]*)\]/.exec(oc);
+    ordre = mD ? (mD[1] || mD[2]).split(',').map((x) => x.trim().replace(/'/g, '')).filter(Boolean) : [];
+  }
   dit(JSON.stringify(ids) === JSON.stringify(barre) && JSON.stringify(ordre) === JSON.stringify(barre), 'B1 la barre = Aujourd\'hui · Annonces · Ventes · Achats · Argent', JSON.stringify({ ids, ordre }));
   // (17 nov., Julien, trois fois : « Le + dégueulasse ») PLUS DE DISQUE dans la barre, réglage allumé ou éteint : cinq onglets.
   dit(!/<DisqueEventail\b/.test(app), 'B1 aucun disque « + » dans la barre (cinq onglets, rien entre eux)');

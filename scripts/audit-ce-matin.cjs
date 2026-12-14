@@ -78,7 +78,8 @@ if (PROUVE) prouver();
   }
   // ── Z · rien, pas su, lecture ──
   {
-    const zero = { messages: { n: 0 }, bordereaux: { n: 0 }, retraits: { n: 0 }, offres: { n: 0 }, verifications: { n: 0 } };
+    // (11 déc., lot ebay-apres-vente) deux sources eBay en fin de liste ; un vendeur sans eBay leur donne { n: 0 }.
+    const zero = { messages: { n: 0 }, bordereaux: { n: 0 }, retraits: { n: 0 }, offres: { n: 0 }, verifications: { n: 0 }, ebayRepondre: { n: 0 }, ebayEncore: { n: 0 } };
     const r0 = L(zero);
     dit(r0.etat === 'rien' && r0.lignes.length === 0, 'Z1 · tout à 0 ⇒ « Rien d’urgent », aucune ligne', r0);
     const r1 = L({ ...zero, offres: { n: 2, ouvrir: f } });
@@ -128,7 +129,7 @@ if (PROUVE) prouver();
     const co = sansCommentaires(lire('src/ecrans/Comptabilite.jsx'));
     const m = /ceMatin=\{baseKO \? null : \{([\s\S]*?)\n\s*\}\}/.exec(co);
     const corps = m ? m[1] : '';
-    dit(/messages: !xM \? undefined : lu\(xM\) \? \{ n: Number\(xM\.t\.n\) \|\| 0,/.test(corps) && /\{ n: nPrets,/.test(corps) && /\{ n: nR, ferme: fermeJ,/.test(corps)
+    dit(/messages: !xM \? undefined : lu\(xM\) \? \{ n: Number\(xM\.t\.n\) \|\| 0,/.test(corps) && /\{ n: (?:nPrets|nombreAImprimer\(nPrets, em\.nRetours\)),/.test(corps) && /\{ n: nR, ferme: fermeJ,/.test(corps)
       && /n: Number\(offresSR\.n\) \|\| 0/.test(corps) && /\{ n: verifCeMatin,/.test(corps), 'B3 · la coque passe les nombres de LEURS propriétaires (Messages, bordereaux prêts, À retirer, offres, santé)');
     dit(!/\.length|\.filter\(|reduce\(/.test(corps), 'B4 · aucun comptage neuf dans « Ce matin » (ni filter, ni length, ni reduce)');
     const rg = sansCommentaires(lire('src/fiabilite/regles.js'));

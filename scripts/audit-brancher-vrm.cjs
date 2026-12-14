@@ -275,7 +275,9 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   // ── N. La navigation ─────────────────────────────────────────────────────────
   const FAMILLE = ['extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions'];
   const montes = new Set([...app.matchAll(/\{tab==='([a-z_]+)'\s*&&\s*<GardeEcran/g)].map((m) => m[1]));
-  const nMontes = (app.match(/\{tab==='[a-z_]+'\s*&&/g) || []).length;
+  // (9 déc., v4) un bloc monté sur deux onglets s'écrit `{(tab==='journee'||(tab==='messages'&&…))&&` (les alertes en tête de
+  // Messages au téléphone) : c'est le MÊME bloc, compté une fois.
+  const nMontes = (app.match(/\{\(?tab==='[a-z_]+'(?:\|\|\(tab==='[a-z_]+'[^)\n]*\))?\)?\s*&&/g) || []).length;
   const absents = FAMILLE.filter((t) => !montes.has(t));
   dit(!absents.length, `N1 chaque route du sujet est MONTÉE (${FAMILLE.join(', ')})`, absents.join(', '));
   // Tous les appels de navigation de src/ qui visent une route du sujet.
@@ -290,7 +292,9 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   }
   const mortes = [...cibles.keys()].filter((c) => !montes.has(c));
   dit(cibles.size >= 3 && !mortes.length, `N2 aucun appel de navigation vers un écran du sujet qui ne serait pas monté (${[...cibles.keys()].join(', ')})`, mortes.map((c) => `${c} ← ${cibles.get(c)[0]}`).join(' ; '));
-  const menu = (/function groupesMenu\(/.exec(app) ? app.slice(app.indexOf('function groupesMenu(')).slice(0, 6000) : '');
+  // (10 déc., onglet eBay) 9 000 caractères : la tête de colonne réglée par la barre (onglets au choix) allonge le début de la fonction ;
+  // à 6 000, la fenêtre s'arrêtait AVANT les tuiles du sujet et le contrôle rendait rouge une liste vide.
+  const menu = (/function groupesMenu\(/.exec(app) ? app.slice(app.indexOf('function groupesMenu(')).slice(0, 9000) : '');
   const tuiles = [...menu.matchAll(/tuile\('([a-z_]+)'\)/g)].map((m) => m[1]).filter((t) => FAMILLE.includes(t));
   dit(tuiles.length >= 2 && tuiles.every((t) => montes.has(t)), `N3 les tuiles du Menu du sujet mènent à un écran monté (${tuiles.join(', ')})`);
   const liens = /\{ id:'liens', type:'nav'[^\n]*onClick:\(\)=>setTab\('([a-z_]+)'\)/.exec(reg);
@@ -299,6 +303,11 @@ const fin = () => { console.log(`\n${verts} verts, ${rouges} rouges.`); process.
   dit(/<EcranADistance\b/.test(vaRendre('vintedaccounts')) && /<EcranADistance\b/.test(vaRendre('adistance')), 'N5 l’ancienne route « Comptes liés » (vintedaccounts) rend le MÊME écran que « Mes comptes »');
   // (7 déc.) 43 → 42 : `{tab==='ventes'&&…<CaptureVentes/>` (l'enregistreur de l'instantané de Ventes, retiré) était compté ; ce n'était
   // pas un écran — les écrans montés (`montes`) sont inchangés.
-  dit(nMontes >= 42, `N6 le nombre d’écrans montés ne baisse pas (${nMontes} ≥ 42, compté sur origin/main le 7 déc.)`);
+  // (9 déc., v4) 44, justifié bloc par bloc (main compté avec la même règle : 43) : les 5 blocs d'alertes d'Aujourd'hui
+  // (moderation, forme, connexions, connexion-ebay, verification) s'écrivent `{(tab==='journee'||(tab==='messages'&&…))&&` — les
+  // MÊMES blocs, le même contenu, comptés une fois chacun ; + 1 : `messages:alertes` (`<LigneAlertes>` en tête de Messages au
+  // téléphone v4 ; `journee:alertes` reste pour l'ancien design). Rien de perdu ; retirer n'importe quel bloc ⇒ rouge.
+  // 45 : + 1 `messages:lecture` (l'ordinateur et la lecture ancienne, rendus par Aujourd'hui seul, rendus aussi pour Messages v4).
+  dit(nMontes >= 45, `N6 le nombre d’écrans montés ne baisse pas (${nMontes} ≥ 45 : 43 de main le 9 déc. + messages:alertes + messages:lecture de la v4)`);
   fin();
 })().catch((err) => { console.log('❌ l’audit s’exécute : ' + (err && err.stack || err)); process.exit(1); });

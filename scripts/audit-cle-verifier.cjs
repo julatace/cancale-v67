@@ -31,6 +31,7 @@ const DEBUT = '/* ⟦cle-verifier⟧ */', FIN = '/* ⟦/cle-verifier⟧ */';
 
 // Lus mais sans effet sur le résultat d'un rendu à l'autre — chacun avec sa raison.
 const EXEMPTS = {
+  _cloudReady: 'état de module d\'App.jsx, hors de portée de l\'écran (une référence à lui y lève « _cloudReady is not defined ») : sa VALEUR est dans la clé par `isCloudReady()` (EN_PLUS) — (8 déc.)',
   _expeditionsMemo: 'mémoire interne de `expeditions()`, elle-même rangée par sa propre clé',
   _listeEnvoyesMemo: 'mémoire d\'UN calcul synchrone de `listeEnvoyes()`, vidée à la microtâche suivante (comme liensColis.js:memo)',
   memosVersion: 'référence stable (useRef) : la mémoire de `memoVersion`, rangée par version',
@@ -39,6 +40,9 @@ const EXEMPTS = {
   vcLoc0: 'remplacé par ce qu\'il porte et que le calcul lit : `vcLoc0.departs` (la carte des départs) ; le reste vient du stockage (clés lues suivies : suivreStockage) et de `_vcMem` (versionMemoire)',
   _vcMem: 'copie en mémoire des clés Vestiaire : chaque changement passe par `signalerVc` ⇒ versionMemoire',
   TXN_ETATS: 'états des transactions : remplis par `noterEtatsTxn` ⇒ versionMemoire',
+  // (8 déc., fix-ventes-glisser) lu par `txnPartiPlusFrais` (la liste de SON compte relue après le détail) : vérifié plus bas,
+  // aucune écriture hors de `poserHarvestSeen` (qui appelle toucherMemoire).
+  _harvestSeen: 'heures de lecture des moissons : chaque écriture passe par `poserHarvestSeen` ⇒ versionMemoire',
   _departsCarte: 'lu par `departsCarte()` : `vcLoc0.departs` est cette même carte',
   // (28 nov., ebay-livraison) Atteints par `numLigneEbay` (App.jsx, le N° d'une commande eBay par son SKU) : des noms du MODULE
   // App.jsx, hors de portée de Comptabilite.jsx (les poser dans la clé fait tomber l'écran : audit-variables). Les N° eBay
@@ -65,8 +69,28 @@ const MODULES_ADMIS = {
   '../api/_lib/depart-colis.js:CP_PAS_DEPART': 'ensemble constant', '../api/_lib/depart-colis.js:VG_PAS_DEPART': 'ensemble constant',
   // (18 nov., train — #1258 design-v2-ventes ajoute src/friseTransporteur.js) deux `new Set([...])` jamais modifiés.
   'friseTransporteur.js:LIVRE_T': 'ensemble constant', 'friseTransporteur.js:LIVRE_E': 'ensemble constant',
+  // (10 déc., achats-trois-etats) `achatAnnule` (src/registres.js) est lu par la règle des colis au relais : son fichier porte un
+  // `new Set([...])` jamais modifié (aucun .add / .delete dans src ni api).
+  'registres.js:DATEE_AU_VERSEMENT': 'ensemble constant',
+  // (11 déc., train des oubliés — #1869 « vendu, payé, pas à envoyer ») `etapeVente` lit la vente « à vérifier » publiée par Colis
+  // (`douteEnvoiPublie`) et la dit par `tr()` (texte de la langue, `dateLangueCR`).
+  'departVente.js:_doutes': 'publiée par `publierDoutesEnvoi`, qui appelle toucherMemoire() (versionMemoire est dans la clé)',
+  'i18n/index.js:langue': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:dict': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:abonnes': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:appDansLaPage': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:resteArrive': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:resteDemande': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:enAttente': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:partielles': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:completions': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:regles': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:_formateurs': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:horsSneakers': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
+  'i18n/index.js:enAttenteTextes': 'textes de la langue : `langueCourante()` est dans la clé ; un texte encore en route se lit en français, la tranche de 10 s le refait',
 };
-const EN_PLUS = ['vcLoc0.departs', 'versionMemoire()', 'Math.floor(Date.now() / 10000)'];
+// (11 déc., train des oubliés — #1869) `etapeVente` (App.jsx) écrit « À vérifier » par `tr()` : la langue est dans la clé.
+const EN_PLUS = ['vcLoc0.departs', 'isCloudReady()', 'versionMemoire()', 'langueCourante()', 'Math.floor(Date.now() / 10000)'];
 
 function analyser(src) {
   const ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
@@ -196,6 +220,15 @@ if (process.argv.includes('--prouve')) {
 const r = verifier(src);
 if (!/stockageInchange\(m\.lu\)/.test(src) || !/suivreStockage\(commandesAVerifierCalc\)/.test(src)) r.rouges.push('le stockage lu par le calcul n\'est plus suivi (suivreStockage / stockageInchange)');
 for (const x of EN_PLUS) if (!(r.cle || []).includes(x)) r.rouges.push(`la clé ne porte pas « ${x} »`);
+// (8 déc.) `_harvestSeen` n'est exempté que parce que CHAQUE écriture fait monter versionMemoire : une écriture directe
+// (`_harvestSeen[k] = …`) hors de `poserHarvestSeen`, ou un `poserHarvestSeen` sans toucherMemoire, laisserait le calcul figé.
+{
+  const sansCom = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[^\n]*/g, '$1');
+  const pose = /const poserHarvestSeen = \(k, t\) => \{ if \(_harvestSeen\[k\] !== t\) \{ _harvestSeen\[k\] = t; toucherMemoire\(\); \} \};/;
+  if (!pose.test(sansCom)) r.rouges.push('`poserHarvestSeen` ne fait plus monter versionMemoire (toucherMemoire) : `_harvestSeen` ne peut plus être exempté');
+  const directes = (sansCom.replace(pose, '').match(/_harvestSeen\[[^\]]*\]\s*=(?!=)/g) || []);
+  if (directes.length) r.rouges.push(`${directes.length} écriture(s) directe(s) de \`_harvestSeen\` hors de \`poserHarvestSeen\` (versionMemoire ne monte pas)`);
+}
 if (r.rouges.length) { for (const x of r.rouges) console.log('  ❌ ' + x); console.log(`\naudit-cle-verifier : ${r.rouges.length} rouge(s) — \`node scripts/audit-cle-verifier.cjs --ecrire\` refait la liste`); process.exit(1); }
 console.log(`  ✅ la clé de « commandes à vérifier » porte les ${r.a.racines.length} entrées de l'écran et les ${r.a.modules.length} de module lues (${Object.keys(EXEMPTS).length} exemptées, raison dite) ; états de module des fichiers importés : ${r.a.etatsImportes.length}, tous admis avec leur raison`);
 console.log('\naudit-cle-verifier : vert');

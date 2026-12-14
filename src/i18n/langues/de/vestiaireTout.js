@@ -1,0 +1,22 @@
+// de · Le compte Vestiaire en entier (11 déc.) — src/vestiaire/CompteVestiaire.jsx.
+export default {
+  "vct.badge": "Abzeichen",
+  "vct.vendus": "Verkaufte Artikel",
+  "vct.conformite": "Konformität",
+  "vct.vacances": "Im Urlaub",
+  "vct.oui": "Ja",
+  "vct.non": "Nein",
+  "vct.toutVoir": "Alles sehen",
+  "vct.nonLus": "Ungelesene Nachrichten",
+  "vct.offres": "Erhaltene Angebote",
+  "vct.enCours": "Laufende Verkäufe",
+  "vct.annulees": "Stornierte Verkäufe",
+  "vct.achats": "Käufe",
+  "vct.achatsJamais": "Öffne „Meine Käufe“ auf Vestiaire",
+  "vct.passu": "Konto nicht gelesen. Erneut versuchen.",
+  "vct.aucun": "Kein Vestiaire-Konto",
+  "vct.aucunSous": "Öffne Vestiaire mit der Erweiterung",
+  "vct.retour": "Konten",
+  "vct.annonces": "Anzeigen",
+  "vct.ouvrirSite": "Auf Vestiaire öffnen",
+};

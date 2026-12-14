@@ -2820,3 +2820,170 @@ chemin d'envoi) ; `--prouve` : 4 mutations rouges. `audit-favoris-auto` et `audi
 lue (la base de production n'est pas joignable depuis cette session) ; avec la 5.561, la requête refusée est dans l'infobulle de la
 pause (« ⏸ Pause Vinted »).
 **Geste de Julien** : installer 5.561 dans CHAQUE profil Chrome (remplacer le dossier, ⟳).
+
+## 7 déc. 2026 — « Pause Vinted · 403 » au premier favori, onglets en trop : favoris COMME VINTEX (ext. 5.568.0)
+
+**Signalement** (Julien, 7 déc. 18:34) : « Messages aux favoris », 7 messages avec offre, « 0 sur 7 envoyés », carte « Pause Vinted ·
+Reprise 18:49 · 403 » (« la pause est pas normale ») ; « ça ouvre des onglets alors qu'il y en a déjà de disponibles ». Puis sa
+décision : « tu fais tout comme Vintex, tu ajoutes juste le délai aléatoire » (capture VRM Observateur 2.1.0 de Vintex, 17:45–17:48 UTC).
+
+**Mesuré dans la base (lecture seule)** : compte 3175765377, extension 5.565.0 installée vers 17:34:15 UTC ; place d'un favori
+réservée à 17:34:47.604, prudence posée 540 ms plus tard, depuis `vintedPageFavori`, puis la pause de 15 min. À ce moment la seule
+écriture possible était la PREMIÈRE : `POST api.vinted.fr/messaging/main/inquiries`, partie de la page. `securite_etat` : robot nul
+⇒ pas DataDome, un 403 de l'application Vinted. Le corps de la réponse n'était jamais gardé : la raison exacte (jeton, refus métier
+sur cet acheteur, restriction) **reste incertaine**. Le serveur VRM ne répond jamais 403 sur ce chemin (porte de version : 426/503).
+
+**Différences VRM ↔ Vintex relevées** (étape par étape) :
+- routes, hôtes, méthodes et clés des corps : déjà identiques (inquiries → GET conversation → GET transaction → offre → message) ;
+- **onglets** : VRM OUVRAIT un onglet épinglé sur /inbox même avec des onglets vinted.fr ouverts, et les requêtes partaient du
+  PREMIER onglet du domaine (pas forcément celui de travail) ; Vintex fait tout dans UN onglet déjà ouvert ;
+- **écarts** : VRM attendait 8–20 s entre l'offre et le message, et le temps d'écriture se plaçait entre les deux ; Vintex : ~0,8 s,
+  2–4 s, 0,3–0,6 s, message aussitôt après l'offre ; le temps d'écriture passe maintenant AVANT la demande ;
+- Vintex relit la boîte (GET inbox) et appelle `user_favourites/toggle` : **pas copié** (on ne sait pas ce que c'est) ;
+- noms des en-têtes : inconnus (Observateur 2.1) — l'Observateur 2.2.0 (PR #1839) les relève.
+
+**Fait (5.568.0)** :
+- `adopterOngletTravail` / `choisirOngletAdopte` : un onglet vinted.fr du domaine du compte (cookie revérifié par
+  `pageVintedPour`) devient l'onglet de travail — de préférence celui où il a touché (un geste qui navigue préfère un autre) ;
+  on n'en OUVRE un que s'il n'y en a aucun ; un adopté n'est jamais épinglé ni fermé par VRM ; pour le reste il est tenu comme
+  avant (`travailtenu` : déchargé ⇒ rechargé AVANT de chercher la page du compte, parti ⇒ ramené, perdu pendant un geste ⇒ rouvert
+  une fois même si c'était son seul onglet Vinted, fermé par lui ⇒ arrêt dit, « fermé » jugé avant « aucun onglet » dans la file) ;
+- `pageFavoriPour` : toutes les requêtes d'un favori partent de l'onglet de travail ;
+- `PAUSES_FAVORI` aux écarts de Vintex, toujours tirés au hasard ; le délai au hasard ENTRE deux personnes (20–60 s, son réglage)
+  et toutes les gardes (plafonds, sas, prudence, pause sur TOUT 403/429) inchangés ;
+- **diagnostic du refus** : `noterRefusVinted` (requeteVinted et `constaterFormulaire`) garde les 10 derniers refus 4xx de Vinted :
+  route, méthode, origine (page / fond / page-vue), onglet (travail / adopté / autre), source du jeton, présence de x-anon-id, NOMS
+  des en-têtes envoyés, type de réponse, clés, code court, message masqué (balises, e-mails, nombres, citations ; 120 car.) — jamais
+  un jeton, un uuid, un pseudo ni un texte ; journal « 🔎 403 POST api /messaging/main/inquiries · page · … » ; publié sur la ligne
+  `refus_vinted_{compte}_{navigateur}` (lue par Claude au prochain refus) ; compteur en minuscules.
+
+**Preuves** : `scripts/audit-favoris-un-onglet-vintex.cjs` (U1–U7d, vrai background.js : rouge sur main, 8 mutations rouges) ;
+`audit-onglet-travail-tenu` réécrit pour l'onglet adopté (« aucun onglet créé »), + T6 à deux onglets, 4 mutations de plus, toutes
+rouges ; `audit-comme-bleam` R8/F15/F16, `audit-favoris-sas` S9, `audit-favoris-discretion` D5a suivent la décision.
+
+**Geste de Julien** : installer 5.568.0 dans CHAQUE profil Chrome. Au prochain 403, rien à copier : la ligne `refus_vinted_*` est
+publiée seule (et la ligne « 🔎 403 … » est dans l'activité du panneau, à copier s'il le veut).
+
+
+## Ligne de CLAUDE.md §9 déplacée telle quelle le 8 déc. (taille du fichier)
+
+- **7 déc. · Favoris COMME VINTEX, ext. 5.568.0** (« tout comme Vintex, juste le délai aléatoire » ; remplace l'onglet épinglé et les 8–20 s) : SON onglet adopté, suite et écarts de Vintex, refus 403 noté · `historique-favoris-messages.md` · geste : installer 5.568.0.
+## 8 déc. 2026 — Plusieurs messages aux favoris, au hasard ; puces de variables ; aperçu réel (ext. 5.582.0, `modelestirage` ; branche `claude/messages-modeles`)
+### La demande (Julien, 8 déc.)
+« je veux que les messages soient mieux personnalisables » — deux choix : (1) plusieurs modèles (2 à 5), un tiré au hasard à chaque
+envoi, jamais le même deux fois de suite ; (2) sous la case, des boutons qui insèrent une variable au curseur (pseudo, article,
+taille, marque, prix, remise, prix de l'offre) et l'aperçu VRAI du message pour son premier favori.
+### Ce qui existait (mesuré avant de toucher)
+- Le moteur (5.417, `favorisperso2`, `choisirMessageFavori`, bloc `<favoris-perso-regle>`) tirait déjà au hasard parmi les versions
+  « 1 article » (`vinted_bleam.comptes[uid].favMessages.un`, ligne `vrm_reglages_auto`, 8 au plus), sans la dernière de l'acheteur
+  puis du compte. Le PANNEAU de l'extension avait l'éditeur (versions, puces, aperçu). L'APP n'avait AUCUN éditeur (Messages →
+  Favoris ne montre que le pilote ; `AutresVersions` était déclaré, jamais rendu).
+- **Défaut trouvé** : le chemin « neutre » (pseudo, marque ou taille pas sus — TOUJOURS le cas de la page de la demande, qui ne dit
+  pas le pseudo) tirait sans regarder la dernière version : sur 1000 envois à 3 modèles, **316 fois le même deux fois de suite**.
+  Et une marque inconnue retirait aussi le pseudo pourtant lu (« Bonjour, … » au lieu de « Bonjour marie_75, … »).
+### Ce qui est fait
+- **Moteur** (src/favorisPerso.js, recopié par `audit-favoris-perso --recopie`) : `fpTirerVersion`, UN tirage pour les deux chemins
+  (jamais la dernière de l'acheteur, puis du compte ; une seule possible ⇒ elle) ; `neutre` ne retire QUE la variable pas sue.
+- **`lotAvant`** (bloc `<reglages-auto-ligne>`, recopié) : une première écriture depuis l'app (aucune version « lot ») garde son message
+  lot de « comme Bleam » (rangé dans l'extension seule) — le moteur le prend tant qu'aucune version « lot » n'est écrite ; le panneau le
+  montre comme sa version « lot » (fpInit) et l'écrit à l'enregistrement.
+- **App** : Messages → Favoris → bouton « Messages » (`src/favorisPilote/ModelesFavoris.jsx`) — modèles numérotés (1 à 8), × pour
+  retirer, « + Message », 7 puces qui insèrent la variable AU CURSEUR (sélection remplacée, curseur gardé après), aperçu par la chaîne
+  de l'envoi sur le 1er favori de l'aperçu (marque et taille ajoutées à `apercu.tous` par IDENTITÉ d'annonce, `ficheDressing` dans
+  `api/_lib/favoris-carte.js`) ; « Enregistrer » éteint tant qu'un modèle est faux (mot qui fait bannir, variable inconnue, aucun modèle
+  sûr). Règle pure `src/favorisModeles.js` ; écriture `src/favorisModelesLigne.js` : la copie d'avant `vrm_favoris_reglages_{uid}`
+  (comme le panneau, son offre gardée) puis `favMessages` en comparer-échanger sur `rev` (lot, règles, réserve gardés).
+- **Migration À LA LECTURE** : sans modèle écrit, ses textes d'avant (message + variantes) sont les modèles 1, 2… (ids `a1`… : ses
+  statistiques et « jamais deux fois de suite » suivent) ; textes d'avant pas lus ⇒ « — », rien d'enregistrable.
+### Preuves
+- `scripts/audit-favoris-modeles.cjs` : la VRAIE règle de background.js, 1000 envois × 3 modèles (pseudo lu, sans pseudo, marque
+  inconnue, même acheteur, textes d'avant) : tous partent, jamais deux fois de suite ; 1 modèle part toujours ; règle de l'app.
+  **8 rouges sur origin/main** (316 répétitions) ; `--prouve` : 10 mutations rouges.
+- `scripts/bancs/favoris-modeles.cjs` (390 tactile clair et sombre, 1512) : migration, puce au curseur, sélection remplacée, aperçu
+  (42, 99 €), sans offre ⇒ « Ne part pas pour lui », marque retirée comme à l'envoi, enregistrement (ligne + copie).
+### Geste de Julien
+Installer 5.582.0 (le tirage « neutre » corrigé vit dans l'extension) ; Messages → Favoris → « Messages ».
+
+## 8 déc. — Ext. 5.583.0 : envoi automatique fiable, messagerie comme Vintex, l'écran qui bloque s'en va, Commandes fraîches
+
+Demandes de Julien (relayées) : « fais en sorte que l'envoi automatique soit mieux », « quand l'extension a fini elle doit
+enlever le message qui bloque », « tu dois tout bien faire même au niveau de la lecture des infos comme Vintex ».
+
+### Défauts MESURÉS (audits rouges sur 5.582, verts après, mutations rouges)
+- **429/403 sur le message d'un favori** : compté comme écrit, sans `aucunEnvoi` ⇒ le serveur le marquait « Pas parti »
+  pour toujours (jamais remis en file). Désormais refus certain, `aucunEnvoi` (si aucune offre n'est partie) ⇒ remis en file.
+- **Fenêtre de série** : seuls les 15 premiers favoris montrés après un « Envoyer » d'ajout ; un doublon écarté par le
+  serveur restait « En attente » ; aucun reste ni heure de fin. Corrigé (`lignesFavoris`, `ecartes`, `estimerFinSerie`).
+- **inquiries 200** (la conversation existait déjà) : 5.582 écrivait quand même si la conversation n'avait pas de message
+  de nous ; Vintex n'écrit rien. Désormais « déjà contacté » (`favori_req_inquiry_200_existante`), sauf conversation créée
+  par NOUS (`cree`, posé sur le 201) ou reprise. Audit V65.
+- **Commandes** : une vente finalisée dans SA transaction (450) restait « à envoyer » parce que la liste `my_orders` était
+  périmée (404 depuis le 23 nov. sur les profils en 5.541/5.549). `etatVenteFrais` : la transaction relue plus fraîche
+  gagne ; liste de plus de 24 h et pas finale ⇒ « à confirmer » ; un colis déposé n'est plus « à imprimer ».
+- **L'écran plein restait 3 min** après la dernière commande (seul un arrêt l'éteignait), et l'écran d'un service worker
+  mort restait jusqu'à 3 min. Désormais : la dernière commande d'une série (ou une commande seule) pose la fin ; un geste
+  « en cours » a un pouls de 20 s et s'éteint après 60 s de silence (fond et `vrm-action.js`, même règle) ; au démarrage
+  d'un worker, la commande d'un worker mort est finie (« interrompu »), la série des favoris perd seulement « en cours ».
+  La vérification (captcha) ne pose aucun voile bloquant (inchangé, vérifié par le banc).
+- Le « HUD » vu en superposition sur la capture était le témoin « son coupé » de macOS, pas VRM.
+
+### Messagerie : n'importe quelle conversation, la chaîne de Vintex
+Sur SON « Envoyer », depuis l'onglet vinted.fr, compte de l'onglet : lectures (budget « clic ») `messaging/main/inbox` →
+LA conversation (rendue par la session de l'onglet avec SON uuid = la preuve qu'elle est à ce compte) →
+`/api/v2/transactions/{id}` → `/api/v2/user_feedbacks/summary?user_id=` ; 5–7 s au hasard ; garde stricte (pause, vérification,
+50/h, réserve) ; UNE écriture `POST conversations/{uuid}/replies` `{content, is_personal_data_sharing_check_skipped:false,
+photo_temp_uuids:null}` par la page avec son jeton (liste blanche `ECRITURES_MESSAGE` : cette conversation seulement) ;
+« envoyé » seulement quand la conversation RELUE porte notre texte, sinon « à vérifier » (jamais renvoyé) ; 403/429 ⇒ pause.
+Panneau → Messagerie : la conversation que l'onglet MONTRE (`/inbox/{uuid}`) a son champ « Conversation ouverte ».
+La liste du panneau reste celle de `/api/v2/inbox` (identifiants numériques) et répond par l'ancien chemin : la boîte
+rangée ne porte AUCUN uuid (mesuré le 8 déc. : clés id, unread, updated_at, description, item_photos, opposite_user ; id
+numérique) et le lien numéro → uuid n'est pas prouvé — rien n'est deviné.
+
+### Lectures : VRM face à Vintex (observateur du 8 déc.) — écarts dits, rien deviné
+| donnée | Vintex lit | VRM lit | écart |
+|---|---|---|---|
+| qui suis-je | `/api/v2/users/current` | cookie de session + compte capté de l'onglet (`compteConnecte`) | à aligner (pas fait) |
+| boîte | `api.<d>/messaging/main/inbox` + `/api/v2/inbox?page&per_page` | `/api/v2/inbox` (capture) ; `messaging/main/inbox` lu avant un message (5.583) | pagination complète : pas faite |
+| conversation | `messaging/main/conversations/{uuid}` | idem (favoris, message 5.583) | — |
+| transaction | `/api/v2/transactions/{id}` | idem ; état machine (`status` 450 ⇒ finalisée) utilisé par Commandes (5.583) | — |
+| commandes | `my_orders`, `escrow-orders` (avec `status`) | `my_orders` (404 depuis le 23 nov. sur 5.541/5.549) + transaction | escrow-orders, envoi escrow, factures du porte-monnaie : formes PAS capturées ⇒ pas lues |
+| évaluations | `user_feedbacks/summary` | lu avant un message (5.583) | — |
+| dressing | `wardrobe` paginé | `wardrobe` paginé, `listePlusRiche` | — |
+| notifications | `inbox-notifications/v1/notifications` (+ unread_count) | la cloche par la page (`lirecloche`) | — |
+
+### Preuves
+- `scripts/audit-favoris-serie-20.cjs` (20 personnes, 429, onglet déchargé, étape pas prête, doublon, déjà contacté) — 20 verts, 6 rouges sur 5.582.
+- `scripts/audit-commandes-fiables.cjs` — 10 verts, rouge sur 5.582. `scripts/audit-panneau-revue-583.cjs` (9 défauts de la revue) — 15 verts, 14 rouges.
+- `scripts/audit-messagerie-vintex.cjs` M1–M7 (201 relu, jamais relu, 403, conversation d'un autre compte, porte, plafond) — 5 rouges sur 5.582, 7 mutations rouges.
+- `scripts/audit-ecran-fin-action.cjs` A1–A6 — 5 rouges sur 5.582, 5 mutations rouges ; `scripts/bancs/ecran-fin-action.cjs`
+  (vrai vrm-action.js, 1512 px sombre et clair) F1–F4 — F3 rouge sur 5.582.
+- `audit-favoris-requetes-vintex` V65 (inquiries 200).
+
+### Pas fait (dit)
+Design v3 (blocs de tâche compacts, historique 24 h, animations « ? »), pagination complète de la boîte et `users/current`,
+lecture `escrow-orders` / envoi / factures (formes à capturer d'abord), vérif « affichée seulement si l'arrêt est actuel » dans
+la carte Favoris, contrôles plausibles de la revue (égress d'`offresEnAttente`, `compteConnecte` dans 4 gestes, course de
+`atelierRepubTick`), audit-vc-accepter-offre sur une requête tenue.
+
+### Geste de Julien
+Installer 5.583.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome).
+
+### 8 déc. (suite) — « toutes les commandes doivent être logiques et parfaites » : le cycle d'une commande, UNE règle
+- Source : `src/commandeEtat.js` (bloc `<commande-etat-regle>`), recopié par `node scripts/recopie-commande-etat.cjs` dans
+  `vinted-sync-extension/background.js` et `api/_lib/commande-etat.js` ; `--verifie` (et l'audit) rouge si une copie diffère.
+- États : payée · bordereau à créer · bordereau prêt · déposée · en route · au point relais · livrée · finalisée ; à part :
+  annulée · retour · litige · à vérifier (forme jamais vue). Champs machine d'abord (`transaction_user_status`, 450, 440),
+  le texte ensuite. Lectures datées : la plus fraîche gagne, jamais en arrière (sauf annulation / retour / litige dits par
+  Vinted) ; annulation définitive ; retour/litige levés seulement par une finalisation.
+- Un filtre par état (sans bordereau · prêt · en route · terminées · **à vérifier**) ; tuile « à expédier » = filtres = lignes ;
+  « n sur N montrées » quand la liste lue est partielle ; une transaction en double dans la liste = une ligne.
+- Gestes par l'état SEUL : commander = « à créer », imprimer = « prêt », rien sur finalisée/annulée ; un geste refusé = bouton
+  éteint qui dit pourquoi (≤ 3 mots) ; `bordereauxCommanderCarte` refuse aussi hors « à créer ».
+- Tri : à faire d'abord (date limite LUE la plus proche, puis sans date), problèmes, en route, terminées ; puis la plus
+  récente. Date limite machine montrée à l'heure de Paris. Aucune date inventée.
+- Preuves : `scripts/audit-commande-etat.cjs` K1–K7 (50 verts ; rouge sur 5.582 ; 7 mutations rouges ; app = extension = api
+  sur toute la matrice) ; `scripts/bancs/commandes-etats.cjs` (vrai fond + vrai panneau, 12 états, 1512 px sombre et clair,
+  une capture par filtre) ; `audit-carte-listes` mis à la règle du tri (à faire d'abord).
+- **Pas fait** : les écrans Ventes et Achats de l'APP ne lisent pas encore `src/commandeEtat.js` (la règle y est, audité
+  identique, mais App.jsx garde ses états) ; aucune route `api/` ne l'appelle encore ; les champs `escrow-orders`,
+  envoi escrow et factures du porte-monnaie ne sont pas lus (formes jamais capturées) ; les achats ne passent pas par ce cycle.

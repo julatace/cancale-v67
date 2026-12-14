@@ -1,0 +1,4 @@
+/* (7 déc., telephone-moins-texte) Le point qui remplace une phrase répétée sur chaque ligne (src/natif/texteCommun.jsx) :
+   neutre = l'encre secondaire, « à faire » = l'encre (--n-ambre, plus d'orange depuis le 23 nov.). */
+.n-point-dit { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; margin: 0 2px; background: var(--n-encre-2, #6E6E73); }
+.n-point-dit[data-n-ton="ambre"] { background: var(--n-ambre, #16181D); }

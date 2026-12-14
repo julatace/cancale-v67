@@ -67,7 +67,7 @@ export const REQ = Object.freeze({
   bords: REQ_BORDS_PDF,
   labels: REQ_LABELS_PDF,
   vcLabels: 'app_data?id=like.vc_label_*&data->>b64=not.is.null&select=id,pid:meta->>productId,at:meta->>at',
-  ventes: 'app_data?id=like.harvest_%25_orders_sold&select=id,orders:data->payload->my_orders,cap:data->>capturedAt',
+  ventes: 'app_data?id=like.harvest_%25_orders_sold&select=id,orders:data->payload->my_orders,txns:data->resume->txns,cap:data->>capturedAt',
   txn: 'app_data?id=like.harvest_%25_txn_%25&select=id,tx:meta->>id,s:meta->>status,su:meta->>status_updated_at,ss:meta->>status_title,sst:meta->>ship_status_title,cap:meta->>capturedAt',
   releve: 'app_data?id=like.harvest_%25_releve_%25&select=id,l:data->lignes',
   versConv: 'app_data?id=like.harvest_%25_versement_%25&select=tx:data->>tx,at:data->>at,src:data->>source',

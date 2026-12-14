@@ -57,10 +57,15 @@ export default {
   "sg.benef.couv": "prezzo d’acquisto noto {k}/{n}",
   "sg.benef.aucun": "Nessun prezzo d’acquisto noto in questi mesi.",
   "sg.benef.note": "Vendite con prezzo d’acquisto noto, per mese del pagamento.",
+  "sg.benef.auPlus": {"one": "{v} vendita con costi non confermati: l’utile può essere più basso.", "other": "{v} vendite con costi non confermati: l’utile può essere più basso."},
   "sg.benef.completer": "Completa i prezzi d’acquisto",
   "sg.rythme.titre": "Ritmo del mese",
   "sg.rythme.memesJours": "{mois}, stessi giorni",
   "sg.rythme.avantPasSu": "{mois}: non noto",
   "sg.rythme.avantJour": "{mois}: {v}",
-  "sg.rythme.aria": "Venduto questo mese: {v}, {ecart} rispetto al mese prima nello stesso giorno"
+  "sg.rythme.aria": "Venduto questo mese: {v}, {ecart} rispetto al mese prima nello stesso giorno",
+  "arq.venduEnCourt": "A {mois}",
+  "arq.vsMoisCourt": "{pct} vs {mois}",
+  "arq.vsMoisMoinsCourt": "almeno {pct} vs {mois}",
+  "arq.v3.aRevenir": {"one": "Da rientrare · {n} pacco", "other": "Da rientrare · {n} pacchi"}
 };

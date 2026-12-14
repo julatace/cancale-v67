@@ -156,7 +156,7 @@ const PHRASES = [
   const fe = ft.slice(ft.indexOf('function FilEbay('), ft.indexOf('export function FilsTous'));
   dit(fe.indexOf("verifierMessageAvantEnvoi(body, 'ebay')") > 0 && fe.indexOf("verifierMessageAvantEnvoi(body, 'ebay')") < fe.indexOf("action: 'repondre'"), 'S2 la réponse eBay vérifie avant d’appeler la route');
   const vm = app.slice(app.indexOf('const verifierMessageAvantEnvoi'), app.indexOf('const askText'));
-  dit(/Envoyer quand même/.test(vm) && /kind: 'verif'/.test(vm), 'S3 la feuille dit « Envoyer quand même »');
+  dit(/rt\.verif\.envoyerQuandMeme/.test(vm) && /kind: 'verif'/.test(vm), 'S3 la feuille dit « Envoyer quand même »');
   // (20 nov.) Le message du refus automatique se règle dans l'extension : l'app ne le range plus (audit-actions-app E1).
   dit(!/save\('vinted_offre_refus_msg'/.test(app), 'S4 (20 nov.) l’app ne range plus le refus automatique (réglé dans l’extension)');
 

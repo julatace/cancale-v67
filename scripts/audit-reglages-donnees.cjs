@@ -224,10 +224,12 @@ console.log('G. « Tout réafficher » ne dit pas « réaffichés » quand la ba
     for (const rep of [401, 503, 'coupure']) {
       let j = null; try { j = await jouer(rep); } catch (e) { console.log('    (' + String(e && e.message).slice(0, 160) + ')'); }
       ok(!!j && !j.retires.length && !j.caches.length && !j.ecrits.includes('vinted_accounts_hidden') && !j.ecrits.includes('vinted_accounts_blocked'), `base ${rep} : rien n'est réaffiché`);
-      ok(!!j && !j.toasts.some((t) => /réaffich/i.test(t)) && j.toasts.some((t) => /toutAfficher\.echec/.test(t)), `base ${rep} : l'échec est dit, jamais « réaffichés »`);
+      ok(!!j && !j.toasts.some((t) => /réaffich|tousComptesSontReaffiches/i.test(t)) && j.toasts.some((t) => /toutAfficher\.echec/.test(t)), `base ${rep} : l'échec est dit, jamais « réaffichés »`);
     }
     let j = null; try { j = await jouer(204); } catch (e) { console.log('    (' + String(e && e.message).slice(0, 160) + ')'); }
-    ok(!!j && j.retires.length === 1 && j.caches.length === 1 && j.toasts.some((t) => /réaffich/i.test(t)), 'base 204 : tout est réaffiché, et dit');
+    // (12 déc., langues) le message vient de `tr('td.tousComptesSontReaffiches')` (le banc rend « tr:clé ») ; son français est relu.
+    const frRea = /"td\.tousComptesSontReaffiches":\s*"[^"]*réaffich/i.test(lire('src/i18n/langues/fr/textesEnDur.js') || '');
+    ok(!!j && j.retires.length === 1 && j.caches.length === 1 && j.toasts.some((t) => /réaffich|tr:td\.tousComptesSontReaffiches/i.test(t)) && frRea, 'base 204 : tout est réaffiché, et dit');
     ok(!!j && j.corps && j.corps.updated_at === 'T', 'l’écriture passe par withOwner (updated_at estampillé, §4.3)');
   }
 }

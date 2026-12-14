@@ -64,7 +64,10 @@ const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko
   dit(notifs.length === 3 && /correction : Jordan 4 41/.test(notifs[1].o.message) && /refusé : Jordan 4 41/.test(notifs[2].o.message), 'N4 « à corriger » puis « refusée » ⇒ une notification par changement', JSON.stringify(notifs.map((x) => x.o.message)));
   await lire({ A1: 'on_sale', B2: 'refused', C3: 'on_sale' });
   dit(notifs.length === 3, 'N5 une annonce lue pour la première fois ⇒ rien (jamais deviné)', notifs.length);
-  dit(/chrome\.notifications\.onClicked\.addListener\(\(id\) => \{ if \(\/\^vrm-vc-mod-\/\.test[^\n]*url: 'https:\/\/vrm\.center\/\?tab=plat_vestiaire'/.test(src), 'N6 un clic sur la notification ouvre Vestiaire dans VRM (vrm.center seulement)');
+  { const bloc = (src.match(/chrome\.notifications\.onClicked\.addListener\(\(id\) => \{[\s\S]*?\n?\}\); \} catch/) || [''])[0];
+    const ligne = (bloc.split('\n').find((l) => /\/\^vrm-vc-mod-\/\.test\(/.test(l)) || bloc.split(/;\s*(?=if \()/).find((l) => /\/\^vrm-vc-mod-\/\.test\(/.test(l)) || '');
+    const urls = ligne.match(/url:\s*'[^']*'/g) || [];
+    dit(!!bloc && urls.length === 1 && urls[0] === "url: 'https://vrm.center/?tab=plat_vestiaire'", 'N6 un clic sur la notification ouvre Vestiaire dans VRM (vrm.center seulement)'); }
   console.log(`\n${ko ? '❌' : '✅'} notification de modération Vestiaire : ${ok} bon(s), ${ko} défaut(s)`);
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

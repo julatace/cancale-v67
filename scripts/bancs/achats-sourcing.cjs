@@ -200,9 +200,12 @@ async function passe(b, nom, ctxOpts, sombre) {
   await pg.locator('[data-aso-annuler-repartition]').click();
   // (16 nov., parcours-vert) Attendre la confirmation, puis l'effacement lui-même (§6.5), plus deux délais fixes.
   await pg.waitForFunction(() => [...document.querySelectorAll('button')].filter((b) => /^Annuler la répartition$/.test(b.textContent.trim())).length >= 2, null, { timeout: 5000 }).catch(() => {});
-  await pg.locator('button', { hasText: /^Annuler la répartition$/ }).last().click().catch(() => {});
-  await pg.waitForFunction(() => { try { return !JSON.parse(localStorage.getItem('vrm_repartitions_lots') || '{}')['9100003']; } catch (_) { return false; } }, null, { timeout: 8000 }).catch(() => {});
-  await pg.waitForTimeout(150);
+  // (10 déc., pop-ups v4) Le bouton de LA CONFIRMATION (dialogue v4 `[data-v4d-principal]`, ou la feuille d'avant), jamais « le dernier
+  // bouton qui porte ce mot » : le dialogue vit dans le portail des feuilles, avant la feuille « Répartir » dans le DOM.
+  await pg.locator('[data-v4-dialogue] [data-v4d-principal], .vrm-confirmation button', { hasText: /^Annuler la répartition$/ }).last().click().catch(() => {});
+  // (10 déc.) Attendre l'état d'avant LUI-MÊME (le journal effacé ET les prix rendus), jamais un délai : la confirmation v4 est
+  // chargée à la demande, les prix arrivent un instant après le journal.
+  await pg.waitForFunction(() => { try { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}') || {}; return !JSON.parse(localStorage.getItem('vrm_repartitions_lots') || '{}')['9100003'] && !!f.pa3 && f.pa3.buyPrice === '' && !!f.pa4 && f.pa4.buyPrice === '12'; } catch (_) { return false; } }, null, { timeout: 8000 }).catch(() => {});
   const rendu = await pg.evaluate(() => { const f = JSON.parse(localStorage.getItem('vinted_annonce_numeros') || '{}'); const j = JSON.parse(localStorage.getItem('vrm_repartitions_lots') || '{}'); return { a: f.pa3 && f.pa3.buyPrice, b: f.pa4 && f.pa4.buyPrice, j: !!j['9100003'] }; });
   dit(rendu.a === '' && rendu.b === '12' && !rendu.j, `${nom} · « Annuler » rend l'état d'avant (N°3 vide, N°4 12 €)`, JSON.stringify(rendu));
   const deborde2 = await pg.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);

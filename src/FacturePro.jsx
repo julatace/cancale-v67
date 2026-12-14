@@ -42,56 +42,30 @@ import { comptesProFacture } from './vintedPro.js';   // (11 nov., lot vinted-pr
 import { AccAvant, AccPendant } from './ui/Accompagne.jsx';   // (14 nov.) ce qui va se passer, et ce qui ne se passera pas
 import { EnvoiConversation, useVuesLiens, phraseEtat } from './facturePro/EnvoiConversation.jsx';   // (29 nov., lot factures-acheteur)
 import { MessageConvReglage, AttenteVentesVinted } from './facturePro/ReglagesConversation.jsx';   // (29 nov., lot factures-acheteur-2)
+import { modeEnvoiCompte, avecModeCompte, remisesAPlusTard, ID_DEMANDES } from './facturePro/modeEnvoi.js';   // (11 déc., lot factures-pro-11dec)
+import ReglageEnvoiComptes from './facturePro/ReglageEnvoiComptes.jsx';
 import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
 
-const ID_CFG = 'vrm_pro_facture';
+// (11 déc., budget-stable) La fiche de facturation partagée (lecture, état, régime de TVA) vit dans ./facturePro/fiche.js :
+// Ma journée lit le régime sans charger ce fichier. Même code, même état (une seule lecture en vol).
+import { ID_CFG, VIDE, poserCfg, cfgFiche, ecouterCfg, oublierCfg, lireCfgPartagee, migrerAncienne, regimeTvaFiche } from './facturePro/fiche.js';
+export { regimeTvaFiche };
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 import { Rangee, Vignette, Plaque, Pastille, Pourquoi, BoutonIcone, Glyphe } from './natif/index.js';   // (30 nov., lot facture-acheteur-pro-bouton) les rangées natives de « À envoyer »
-const VIDE = { nom: '', forme: '', siret: '', adresse: '', codePostal: '', ville: '', tva_regime: '', tva_taux: '', tva: '', rcs: '', capital: '', email: '', telephone: '', prefixe: 'FA', couleur: COULEURS[0], logo: '', note: '', message: '', mentionPaiement: '', envoiPar: 'vrm', copie: true, envoiAuto: false, messageConv: '', messageConvLangue: '', convAuto: false };
+import { lazySur } from './chargementSur.js';
+// (9 déc., maquette v4 15) La page Factures du téléphone, À LA DEMANDE : ce fichier est sur le chemin de Ventes (le bouton « Facture »
+// d'une vente), la page d'Argent n'y entre pas (budget de vitesse de Ventes).
+const FacturesV4 = lazySur(() => import('./natif/ecrans/ArgentV4.jsx').then((m) => ({ default: m.FacturesV4 })));
 
-// ── Une seule lecture de la fiche pour tout l'écran (trois états) ────────────
-const _ecoutesCfg = new Set(); let _cfg; // undefined en cours · null pas su · objet
-function poserCfg(v) { _cfg = v; _ecoutesCfg.forEach((f) => { try { f(v); } catch (_) {} }); }
-// (11 nov., intégration) UNE lecture en vol pour toutes les cartes qui montent ensemble (Ma journée,
-// Argent, TVA sur marge : jusqu'à 5 lectures identiques au démarrage — budget-vitesse). Rien n'est
-// gardé après la réponse : un « pas su » (null) relit à la prochaine demande.
-let _cfgEnVol = null;
-function lireCfgPartagee(deps) {
-  if (_cfgEnVol) return _cfgEnVol;
-  const p = Promise.resolve().then(() => (deps.lireReglageMontage || deps.lireReglage)(ID_CFG)).finally(() => { if (_cfgEnVol === p) _cfgEnVol = null; });
-  _cfgEnVol = p; return p;
-}
-// (9 nov., soir) « Ma configuration » écrit aussi cette fiche (SIRET et ce que le registre
-// propose, sur son « C'est bon ») : elle annonce la ligne ENTIÈRE qu'elle vient d'écrire,
-// la lecture partagée la reprend (sinon « Ma facture » montrerait l'ancienne).
-if (typeof window !== 'undefined') {
-  try { window.addEventListener('vrm:fiche-facturation', (e) => { const d = e && e.detail; if (d && typeof d === 'object') poserCfg({ ...VIDE, ...migrerAncienne(d) }); }); } catch (_) {}
-}
 export function useFicheFacturation(deps) {
-  const [cfg, setCfg] = React.useState(_cfg);
+  const [cfg, setCfg] = React.useState(cfgFiche());
   React.useEffect(() => {
-    _ecoutesCfg.add(setCfg);
-    if (_cfg === undefined || _cfg === null) lireCfgPartagee(deps).then((d) => poserCfg(d === null ? null : { ...VIDE, ...migrerAncienne(d) })).catch(() => poserCfg(null));
-    return () => { _ecoutesCfg.delete(setCfg); };
+    ecouterCfg(setCfg);
+    if (cfgFiche() === undefined || cfgFiche() === null) lireCfgPartagee(deps).then((d) => poserCfg(d === null ? null : { ...VIDE, ...migrerAncienne(d) })).catch(() => poserCfg(null));
+    return () => { oublierCfg(setCfg); };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return cfg;
-}
-// (11 nov., lot tva-marge) Le régime de TVA de SA fiche, pour qui n'affiche pas l'écran (la
-// Comptabilité ne publie la TVA sur marge que pour « marge ») : '' = pas choisi, null = pas su.
-export async function regimeTvaFiche(deps) {
-  if (_cfg === undefined || _cfg === null) {
-    try { const d = await lireCfgPartagee(deps); if (d === null || d === undefined) return null; if (_cfg === undefined || _cfg === null) poserCfg({ ...VIDE, ...migrerAncienne(d) }); } catch (_) { return null; }
-  }
-  return _cfg ? String(_cfg.tva_regime || '') : null;
-}
-// La fiche d'avant (16 oct.) : `tauxTva` « 0 » = franchise. On ne DEVINE pas
-// le régime à partir de rien : un taux > 0 dit « TVA classique », « 0 » ne dit
-// rien de sûr (franchise ou marge) — il reste à choisir.
-function migrerAncienne(d) {
-  const x = { ...(d || {}) };
-  if (!x.tva_regime && x.tauxTva && Number(String(x.tauxTva).replace(',', '.')) > 0) { x.tva_regime = 'normal'; x.tva_taux = Number(String(x.tauxTva).replace(',', '.')); }
-  return x;
 }
 
 // ── L'état de l'envoi (serveur) : une lecture partagée, relue sur demande ────
@@ -112,6 +86,19 @@ export async function ecrireChampsFiche(deps, patch) {
   } catch (_) { return false; }
 }
 
+// (11 déc., lot factures-pro-11dec) L'adresse de réception de chaque compte Pro (`vrm_facture_adresses`, écrit par le serveur
+// sur un e-mail de vente authentique). undefined en cours · null pas su · objet.
+export function useAdressesFacture(deps) {
+  const [a, setA] = React.useState(undefined);
+  React.useEffect(() => { let m = false; Promise.resolve(deps.lireReglage('vrm_facture_adresses')).then((x) => { if (!m) setA(x === undefined ? null : x); }).catch(() => { if (!m) setA(null); }); return () => { m = true; }; }, [deps]);
+  return a;
+}
+// Le registre « déjà demandé » du pop-up (src/facturePro/DemandeFactures.jsx) : ce qui a été remis « à plus tard ».
+export function useDemandesFacture(deps) {
+  const [a, setA] = React.useState(undefined);
+  React.useEffect(() => { let m = false; Promise.resolve(deps.lireReglage(ID_DEMANDES)).then((x) => { if (!m) setA(x === undefined ? null : x); }).catch(() => { if (!m) setA(null); }); return () => { m = true; }; }, [deps]);
+  return a;
+}
 export function relireEtatEnvoi(deps) {
   if (_etatEnCours) return _etatEnCours;
   _etatEnCours = route(deps).then((r) => { _etat = r.code === 200 ? r.j : null; _etatEnCours = null; _ecoutesEtat.forEach((f) => { try { f(_etat); } catch (_) {} }); return _etat; });
@@ -435,7 +422,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           {/* (11 nov., lot DJ1) La recherche part à la VALIDATION : Entrée, sortie du champ, ou « Rechercher ». */}
           <label className="vrm-fp-champ" data-fp-champ="siret" data-fp-manque={champManque.has('siret') ? '1' : undefined}>
             <span>SIRET</span>
-            <input type="text" value={cfg.siret || ''} placeholder="14 chiffres" inputMode="numeric" autoComplete="off" enterKeyHint="search" data-fp-siret=""
+            <input type="text" value={cfg.siret || ''} placeholder={tr('td.14Chiffres')} inputMode="numeric" autoComplete="off" enterKeyHint="search" data-fp-siret=""
               onChange={(e) => upd('siret', e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); recherche.lancer(); } }}
               onBlur={() => recherche.lancerUneFois()}/>
@@ -444,7 +431,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           <CarteVerifEntreprise recherche={recherche} actuel={cfg} onModifier={allerAuChamp} onEcrire={(patch) => { updPlusieurs(patch); return true; }} data={{ 'data-fp-registre': '' }}/>
           <div className="vrm-fp-champ" data-fp-champ="forme" data-fp-manque={champManque.has('forme') ? '1' : undefined}>
             <span>Forme de l'entreprise</span>
-            <select value={cfg.forme || ''} onChange={(e) => { upd('forme', e.target.value); setFormeVue(e.target.value); }} aria-label="Forme de l'entreprise">
+            <select value={cfg.forme || ''} onChange={(e) => { upd('forme', e.target.value); setFormeVue(e.target.value); }} aria-label={tr('td.formeEntreprise')}>
               <option value="">Choisir…</option>
               {FORMES.map((f) => <option key={f.v} value={f.v}>{f.l}</option>)}
             </select>
@@ -466,7 +453,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
 
         <section className="vrm-fp-section" data-fp-champ="tva_regime" data-fp-manque={champManque.has('tva_regime') ? '1' : undefined}>
           <h3>TVA</h3>
-          <div className="vrm-fp-choix" role="radiogroup" aria-label="Régime de TVA">
+          <div className="vrm-fp-choix" role="radiogroup" aria-label={tr('td.regimeTva')}>
             {REGIMES_TVA.map((r) => (
               <button key={r.v} type="button" role="radio" aria-checked={cfg.tva_regime === r.v} data-fp-regime={r.v} onClick={() => upd('tva_regime', r.v)}>
                 <b>{r.l}</b><span>{r.d}</span>
@@ -476,7 +463,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           {!cfg.tva_regime ? <p className="vrm-fp-muet">Micro sous le seuil de TVA : en général « Franchise ». Un doute ? Ton comptable.</p> : null}
           {cfg.tva_regime === 'normal' ? <div className="vrm-fp-champ" data-fp-champ="tva_taux" data-fp-manque={champManque.has('tva_taux') ? '1' : undefined}>
             <span>Taux de TVA</span>
-            <select value={cfg.tva_taux || ''} onChange={(e) => upd('tva_taux', Number(e.target.value))} aria-label="Taux de TVA">
+            <select value={cfg.tva_taux || ''} onChange={(e) => upd('tva_taux', Number(e.target.value))} aria-label={tr('ebay.param.tva')}>
               <option value="">Choisir…</option>{TAUX_TVA.map((t) => <option key={t} value={t}>{String(t).replace('.', ',')}&nbsp;%</option>)}
             </select></div> : null}
           {cfg.tva_regime === 'normal' || cfg.tva_regime === 'marge' ? champ({ k: 'tva', label: 'N° de TVA intracommunautaire', placeholder: 'FR12345678901', majuscules: true }) : null}
@@ -500,7 +487,7 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
         <section className="vrm-fp-section">
           <h3>Ta facture</h3>
           <div className="vrm-fp-logo" data-fp-champ="logo">
-            {cfg.logo ? <img src={cfg.logo} alt="Ton logo"/> : <span className="vrm-fp-logo-vide">Pas de logo (facultatif)</span>}
+            {cfg.logo ? <img src={cfg.logo} alt={tr('td.logo')}/> : <span className="vrm-fp-logo-vide">Pas de logo (facultatif)</span>}
             <label className="vrm-b vrm-b-secondaire">
               <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={async (e) => {
                 const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -514,13 +501,13 @@ export function FicheFacturation({ deps, focus = null, surPrete = null }) {
           </div>
           <div className="vrm-fp-champ" data-fp-champ="couleur">
             <span>Couleur</span>
-            <div className="vrm-fp-couleurs" role="radiogroup" aria-label="Couleur de la facture">
+            <div className="vrm-fp-couleurs" role="radiogroup" aria-label={tr('td.couleurFacture')}>
               {COULEURS.map((c) => <button key={c} type="button" role="radio" aria-checked={(cfg.couleur || COULEURS[0]) === c} aria-label={`Couleur ${c}`} style={{ background: c }} onClick={() => upd('couleur', c)}/>)}
             </div>
           </div>
           {champ({ k: 'mentionPaiement', label: 'Mentions de paiement (facultatif)', placeholder: 'Paiement reçu par Vinted.', large: true, aide: 'Ajouté après « Facture acquittée — payée le … via Vinted ».' })}
           <label className="vrm-fp-champ is-large" data-fp-champ="note"><span>Texte en bas de la facture (facultatif)</span>
-            <textarea rows={2} value={cfg.note || ''} placeholder="Merci pour votre achat !" onChange={(e) => upd('note', e.target.value)}/></label>
+            <textarea rows={2} value={cfg.note || ''} placeholder={tr('td.merciVotreAchat')} onChange={(e) => upd('note', e.target.value)}/></label>
         </section>
 
         <section className="vrm-fp-section" data-fp-numerotation="">
@@ -574,13 +561,17 @@ const AIDE_MDP = {
 // (confirmé). Il pose `envoiAuto` ET `envoiAutoDepuis` ensemble : les ventes d'avant restent
 // dans « À envoyer ». La pause (fiche incomplète, serveur d'envoi absent…) est dite telle que le
 // serveur l'a écrite, avec le geste qui la lève.
+// (11 déc., lot factures-pro-11dec) La case dit le MODE GÉNÉRAL (src/facturePro/modeEnvoi.js) : automatique par défaut (décision de
+// Julien), « Me demander » seulement sur SON geste (`envoiAutoChoix: 'demander'`) ; chaque compte Pro se règle dessous.
 function EnvoiAuto({ deps, cfg, updPlusieurs, etat }) {
-  const on = autoAllume(cfg);
+  const on = modeEnvoiCompte(cfg, 'vinted', '').mode === 'auto';
+  const dFact = useFactures(deps);
+  const adresses = useAdressesFacture(deps);
   const j = etat && etat.auto;
   const basculer = async () => {
-    if (on) { updPlusieurs({ envoiAuto: false }); return; }
+    if (on) { updPlusieurs({ envoiAuto: false, envoiAutoChoix: 'demander' }); return; }
     if (!(await deps.askConfirm({ title: 'Envoyer les factures tout seul ?', desc: "Chaque nouvelle vente Pro dont l'acheteur est prouvé reçoit sa facture, sans ton clic. Jamais à une adresse devinée, jamais une vente annulée. Les ventes d'avant restent dans « À envoyer ».", ok: 'Activer' }))) return;
-    updPlusieurs({ envoiAuto: true, envoiAutoDepuis: new Date().toISOString() });
+    updPlusieurs({ envoiAuto: true, envoiAutoDepuis: new Date().toISOString(), envoiAutoChoix: 'auto' });
   };
   const ratees = j && Array.isArray(j.essais) ? j.essais.filter((e) => e.issue !== 'envoyee') : [];
   return (
@@ -589,7 +580,8 @@ function EnvoiAuto({ deps, cfg, updPlusieurs, etat }) {
       {on ? <p className="vrm-fp-muet">Depuis le {jourParis(cfg.envoiAutoDepuis)}{j && j.at ? ` · vérifié le ${jourParis(j.at)} à ${heureParis(j.at)}` : ' · pas encore passé'}.</p> : null}
       {on && j && j.pause ? <p className="vrm-fp-muet is-ambre" data-fp-auto-pause={j.pause.code}>{j.pause.texte}</p> : null}
       {on ? <AttenteVentesVinted etat={etat}/> : null}
-      {on && ratees.length ? <ul className="vrm-fp-journal" data-fp-auto-ratees={ratees.length}>{ratees.slice(0, 5).map((e) => <li key={e.tx} data-fp-journal-etat={e.issue}><b>Vente {e.tx}</b><span>{e.issue === 'pas-prouvee' ? 'pas envoyée' : e.issue === 'incertaine' ? 'envoi incertain' : 'pas envoyée'} · {e.raison}</span></li>)}</ul> : null}
+      {on && ratees.length ? <ul className="vrm-fp-journal" data-fp-auto-ratees={ratees.length}>{ratees.slice(0, 5).map((e) => <li key={e.tx} data-fp-journal-etat={e.issue} data-fp-journal-numero={e.numero || ''}><b>{e.avoir ? tr('fd.journal.avoir', { tx: String(e.tx).replace(/^av/, '') }) : `Vente ${e.tx}`}</b><span>{e.issue === 'pas-prouvee' ? 'pas envoyée' : e.issue === 'incertaine' ? 'envoi incertain' : 'pas envoyée'} · {e.numero ? tr('fd.echec.gardee', { numero: e.numero }) + ' · ' : ''}{e.raison}</span></li>)}</ul> : null}
+      <ReglageEnvoiComptes cfg={cfg} d={dFact} adresses={adresses} manque={champsManquantsFacture(cfg)} ecrire={async (uid, mode) => { updPlusieurs({ envoiComptes: avecModeCompte(cfg, 'vinted', uid, mode) }); }}/>
     </div>
   );
 }
@@ -601,7 +593,7 @@ function EnvoiFacture({ deps, cfg, upd, updPlusieurs, etat }) {
   return (
     <section className="vrm-fp-section" data-fp-champ="envoi" data-fp-envoi-par={par}>
       <h3>Envoi à l'acheteur</h3>
-      <div className="vrm-fp-choix" role="radiogroup" aria-label="Qui envoie la facture">
+      <div className="vrm-fp-choix" role="radiogroup" aria-label={tr('td.quiEnvoieFacture')}>
         <button type="button" role="radio" aria-checked={par === 'vrm'} data-fp-par="vrm" onClick={() => upd('envoiPar', 'vrm')}>
           <b>VRM l'envoie pour toi (conseillé)</b>
           <span>« {String(cfg.nom || 'Ta boutique').trim() || 'Ta boutique'} via VRM » ; réponses chez toi, copie pour toi.</span>
@@ -718,7 +710,7 @@ export function relireFactures(deps) {
   if (_enCours) return _enCours;
   _enCours = (async () => {
     const [ventes, profils, factures] = await Promise.all([
-      deps.lireTout('id=like.email_sale_*&data->>pro=eq.true&select=transaction:data->>transaction,nom:data->>nomComplet,adresse:data->>adresse,email:data->>email,account:data->>account,designation:data->>designation,prix:data->>prix,receivedAt:data->>receivedAt,uid:data->>uid,pseudo:data->>pseudo,photo:data->>photo', { strict: true }),
+      deps.lireTout('id=like.email_sale_*&data->>pro=eq.true&select=transaction:data->>transaction,nom:data->>nomComplet,adresse:data->>adresse,email:data->>email,account:data->>account,designation:data->>designation,prix:data->>prix,receivedAt:data->>receivedAt,uid:data->>uid,pseudo:data->>pseudo,photo:data->>photo,expediteur:data->>expediteur', { strict: true }),
       deps.lireTout('id=like.harvest_*_profile&select=id,uid:data->>uid,business:data->payload->user->business,business_account_id:data->payload->user->business_account_id,business_account:data->payload->user->business_account'),
       deps.lireTout(`id=like.email_invoice_*&select=${SELECT_FACTURES_PRO}`, { strict: true }),
     ]);
@@ -937,7 +929,7 @@ export function FactureCellule({ vente, deps, forme = 'cellule' }) {
     {forme === 'fiche' ? <span className="vrm-fa-fiche-t">{tr('fa.col')}</span> : null}
     {corps}
     {ouverte && emise ? <FeuilleFactureVente vente={venteF} preuve={null} facture={f} avoir={av} deps={deps} fermer={() => setOuverte(false)}/> : null}
-    {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
+    {fiche ? <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
   </span>;
 }
 
@@ -1060,7 +1052,7 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
   const emise = !!(facture && facture.emiseLe) || !!emiseIci;
   const numero = (emiseIci && emiseIci.numero) || (facture && facture.numero) || '';
 
-  if (fiche) return <Feuille titre="Ma facture" fermer={() => { setFiche(false); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={typeof fiche === 'string' ? fiche : null} surPrete={() => setFiche(false)}/></Feuille>;
+  if (fiche) return <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(false); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={typeof fiche === 'string' ? fiche : null} surPrete={() => setFiche(false)}/></Feuille>;
 
   const mv = cfg ? manquantsVendeur(cfg) : [];
   const mvt = donnees ? manquantsVente(donnees, { pourEnvoi: true }) : [];
@@ -1148,7 +1140,7 @@ function FeuilleFactureVente({ vente, preuve, facture, avoir, deps, fermer }) {
           {preuve && (preuve.code === 'vinted' || preuve.code === 'pseudo' || preuve.code === 'cote' || preuve.code === 'statut') ? <div className="vrm-fp-gestes" data-fp-debloquer={preuve.code}>
             <a className="vrm-fp-lien-geste" href={vente.conv ? `https://www.vinted.fr/inbox/${encodeURIComponent(vente.conv)}` : 'https://www.vinted.fr/my_orders/sold'} target="_blank" rel="noreferrer" data-fp-ouvrir-vinted={vente.conv ? 'conversation' : 'ventes'}>{tr(vente.conv ? 'fa.ouvrirConvVinted' : 'fa.ouvrirVentesVinted')}</a>
           </div> : null}
-          {cfg && cfg.envoiAuto === true ? <p className="vrm-fp-muet" data-fp-partira-seule="">{tr('fa.partiraSeule')}</p> : null}
+          {cfg && modeEnvoiCompte(cfg, 'vinted', '').mode === 'auto' ? <p className="vrm-fp-muet" data-fp-partira-seule="">{tr('fa.partiraSeule')}</p> : null}
         </>
         : <>
           {mv.length ? <div className="vrm-fp-etat is-manque" data-fp-etat={mv.length}><b>Ta fiche « Ma facture » n'est pas complète</b><span>Il manque {mv.map((m) => m.l).join(', ')}.</span>
@@ -1236,7 +1228,7 @@ const motEtat = (it) => (it.etat === 'a-envoyer' ? (it.emise ? `Facture ${it.num
 export async function envoyerFacturesSerie(deps, txs, ventes) {
   const voulues = [...new Set((txs || []).map(String))];
   const [d, etat] = await Promise.all([relireFactures(deps), relireEtatEnvoi(deps)]);
-  let cfg = _cfg;
+  let cfg = cfgFiche();
   if (cfg === undefined || cfg === null) { try { const x = await deps.lireReglage(ID_CFG); cfg = x === null ? null : { ...VIDE, ...migrerAncienne(x) }; poserCfg(cfg); } catch (_) { cfg = null; } }
   if (!d) return { faits: [], pasFaits: voulues.map((tx) => ({ cle: tx, raison: 'ventes Pro pas lues' })) };
   const commandesParTx = commandesDeCoque(ventes) || new Map();
@@ -1285,6 +1277,18 @@ export function SiVentePro({ deps, oui = null, non = null }) {
   const n = nVentesPro(d);
   return <>{n > 0 ? oui : non}<span hidden data-fac-ventes-pro={n == null ? '' : String(n)}/></>;
 }
+// (11 déc., lot factures-pro-11dec) LA MÊME LISTE pour le pop-up « Envoyer la facture à l'acheteur ? » (src/facturePro/DemandeFactures.jsx)
+// et « Factures à envoyer » : aucune règle de plus, celle de `listeAEnvoyer` sur les mêmes lectures.
+export function listeVentesPro(d, commandesParTx, deps, maintenant = Date.now()) {
+  if (!d) return null;
+  const enPlus = [];
+  if (commandesParTx) {
+    const limite = maintenant - JOURS_COMPTE_PRO * 86400000;
+    for (const [tx, cs] of commandesParTx) { const c = cs[0]; if (c && d.comptesPro.get(c.uid) === true && (Date.parse(c.date || '') || 0) >= limite) enPlus.push(tx); }
+  }
+  return listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, transactions: d.transactions || [], classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: enPlus });
+}
+export { route as routeFacture, commandesDeCoque, Feuille as FeuilleFP, FeuilleFactureVente, useFactures, useEtatEnvoi, bloqueEnvoi };
 export function FacturesAEnvoyer({ deps }) {
   const d = useFactures(deps);
   const cfg = useFicheFacturation(deps);
@@ -1295,18 +1299,15 @@ export function FacturesAEnvoyer({ deps }) {
   const [lot, setLot] = React.useState(null);
   const [msg, setMsg] = React.useState(null);
   const commandesParTx = React.useMemo(() => commandesDeCoque(coque.ventes), [coque.ventes]);
-  const liste = React.useMemo(() => {
-    if (!d) return null;
-    const enPlus = [];
-    if (commandesParTx) {
-      const limite = Date.now() - JOURS_COMPTE_PRO * 86400000;
-      for (const [tx, cs] of commandesParTx) { const c = cs[0]; if (c && d.comptesPro.get(c.uid) === true && (Date.parse(c.date || '') || 0) >= limite) enPlus.push(tx); }
-    }
-    return listeAEnvoyer({ ventesPro: d.ventesPro, factures: d.factures, avoirs: d.avoirs, commandesParTx, transactions: d.transactions || [], classer: deps.classifyOrderStatus || (() => 'pending'), adresseLisible: adresseVintedLisible, txsEnPlus: enPlus });
-  }, [d, commandesParTx, deps]);
+  const liste = React.useMemo(() => listeVentesPro(d, commandesParTx, deps), [d, commandesParTx, deps]);
+  const adresses = useAdressesFacture(deps);
+  const demandes = useDemandesFacture(deps);
   if (d === undefined || cfg === undefined) return null;
   if (d === null) return <p className="vrm-fp-muet">Tes ventes Pro n'ont pas pu être lues — réessaie dans un instant.</p>;
-  if (!liste || !liste.length) return null;
+  // (11 déc., lot factures-pro-11dec) Le réglage par compte, à côté de chaque compte Pro, en tête de la page.
+  const reglage = <ReglageEnvoiComptes cfg={cfg} d={d} adresses={adresses} manque={champsManquantsFacture(cfg)} ecrire={(uid, mode) => ecrireChampsFiche(deps, (frais) => ({ envoiComptes: avecModeCompte(frais, 'vinted', uid, mode) }))}/>;
+  if (!liste || !liste.length) return cfg ? <section className="vrm-fp-section vrm-fp-a-envoyer" data-fp-a-envoyer="0">{reglage}</section> : null;
+  const plusTard = demandes && typeof demandes === 'object' ? remisesAPlusTard(liste, demandes) : [];
   const mv = cfg ? manquantsVendeur(cfg) : [];
   const bloque = bloqueEnvoi(cfg, etat);
   // (16 nov.) Boîte pas connectée, envoi VRM possible : « Tout envoyer avec VRM » (son clic, ces factures).
@@ -1402,6 +1403,9 @@ export function FacturesAEnvoyer({ deps }) {
       <div className="vrm-fp-tete-ligne"><h3 data-fa-titre-acheteurs="">{tr('fa.titreAcheteurs')} <span className="vrm-fa-n">{liste.length}</span></h3></div>
       {/* Ce que c'est, en une ligne ; le détail sous « Pourquoi ? ». */}
       <p className="vrm-fa-explique" data-fa-explique="">{tr('fa.explique')} <Pourquoi>{tr('fa.explique.pourquoi')}</Pourquoi></p>
+      {reglage}
+      {/* (11 déc.) « Pas maintenant » du pop-up : la rangée, sans relance (§2.10). */}
+      {plusTard.length ? <p className="vrm-fa-explique" data-fd-plus-tard={plusTard.length}><b>{tr('fd.aEnvoyer')} · {plusTard.length}</b> — {tr('fd.plusTard')}</p> : null}
       {pretesL.length ? groupe('pretes', tr('fa.grp.pretes'), pretesL.length, prets.length ? '' : tr('fa.grp.pretesBloquees'), null, pretesL, geste, <>
         {/* Ce qui bloque TOUTES les prêtes (la fiche, l'envoi) : dit UNE fois, avec son geste. */}
         {nPrets > 0 && champs.length ? <div className="vrm-fa-raison" data-fp-manque-fiche={champs.length}>
@@ -1416,7 +1420,7 @@ export function FacturesAEnvoyer({ deps }) {
       {R.groupes.length ? <ul className="vrm-fa-raisons" data-fa-raisons={R.groupes.length}>
         {R.groupes.map((g) => { const code = GROUPES_DITS.has(g.code) ? g.code : 'autre';
           return <li key={g.code} data-fa-raison={g.code} data-n={g.n}>
-            {groupe('attente-' + g.code, tr('fa.grp.attente'), g.n, majusculeFa(tr('fa.groupe.' + code)), tr('fa.pourquoi.' + code) + (cfg && cfg.envoiAuto === true && g.code === 'vinted' ? ' ' + tr('fa.partiraSeule') : ''),
+            {groupe('attente-' + g.code, tr('fa.grp.attente'), g.n, majusculeFa(tr('fa.groupe.' + code)), tr('fa.pourquoi.' + code) + (cfg && modeEnvoiCompte(cfg, 'vinted', '').mode === 'auto' && g.code === 'vinted' ? ' ' + tr('fa.partiraSeule') : ''),
               liste.filter((x) => x.etat === 'pas-prouvee' && codeDe(x) === g.code))}
           </li>; })}
       </ul> : null}
@@ -1424,7 +1428,7 @@ export function FacturesAEnvoyer({ deps }) {
       {verifierL.length || autresL.length ? groupe('verifier', tr('fa.grp.verifier'), verifierL.length + autresL.length, tr('fa.grp.verifierPhrase'), null, [...verifierL, ...autresL]) : null}
       {msg ? <p className={`vrm-fp-retour-msg${msg.ko ? ' is-ko' : ''}`} role="status" data-fp-lot={msg.ko ? 'ko' : 'ok'}>{msg.t}</p> : null}
       {ouverte ? <FeuilleFactureVente vente={venteDe(ouverte)} preuve={ouverte.preuve || preuveDeLigne(ouverte)} facture={d.factures.get(ouverte.tx) || null} avoir={d.avoirs.get(ouverte.tx) || null} deps={deps} fermer={() => setOuverte(null)}/> : null}
-      {fiche ? <Feuille titre="Ma facture" fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
+      {fiche ? <Feuille titre={tr('fd.maFacture')} fermer={() => { setFiche(null); relireEtatEnvoi(deps); }} deps={deps} large data={{ 'data-fp-feuille-fiche': '' }}><FicheFacturation deps={deps} focus={fiche} surPrete={() => setFiche(null)}/></Feuille> : null}
     </section>
   );
 }
@@ -1461,6 +1465,30 @@ function telecharger(octets, nom, type) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 const libelleMois = (m) => { try { const t = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${m}-15T12:00:00Z`)); return t.charAt(0).toUpperCase() + t.slice(1); } catch (_) { return m; } };
+// (9 déc., maquette v4 15-argent-factures.png) LES FACTURES ÉMISES pour la page Factures du téléphone : le MÊME registre que la liste
+// d'hier (`lignesRegistre`, les pièces émises et numérotées), la plus récente d'abord. `undefined` en lecture · `null` pas lu · tableau.
+// `ouvrir(id)` : le PDF de la pièce, le même chemin que la liste d'hier (rien de recalculé, rien d'écrit).
+export function useFacturesEmisesV4(deps) {
+  const d = useFactures(deps);
+  const lignes = React.useMemo(() => {
+    if (d === undefined) return undefined;
+    if (d === null) return null;
+    const loc = localeCourante();
+    return lignesRegistre(d.toutes).slice().reverse().map((l) => {
+      const t = Date.parse(l.emiseLe);
+      const dt = Number.isFinite(t) ? new Date(t) : null;
+      return { id: l.id, numero: l.numero, acheteur: l.acheteur, avoir: !!l.avoir, ttc: l.ttc,
+        jour: dt ? dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : (l.emiseJour || ''),
+        mois: dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` : '' };
+    });
+  }, [d]);
+  const ouvrir = async (id) => {
+    const c = await lireContenu(deps, id);
+    if (!c) { deps.toast("Le PDF n'a pas pu être lu — réessaie."); return; }
+    ouvrirPdf(c, deps);
+  };
+  return { lignes, ouvrir };
+}
 export function ListeFacturesPro({ deps }) {
   const d = useFactures(deps);
   const etatEnvoi = useEtatEnvoi(deps);   // (29 nov., lot factures-acheteur-2) « En attente : tes ventes Vinted ne sont plus relues… »
@@ -1519,7 +1547,7 @@ export function ListeFacturesPro({ deps }) {
       <AttenteVentesVinted etat={etatEnvoi}/>
       <div className="vrm-fp-tete-ligne">
         <h3>Registre des factures</h3>
-        {tout.length ? <select className="vrm-fp-periode" aria-label="Période" value={p} onChange={(e) => { setPeriode(e.target.value); setMsg(null); }} data-fp-periode="">
+        {tout.length ? <select className="vrm-fp-periode" aria-label={tr('fc.periode')} value={p} onChange={(e) => { setPeriode(e.target.value); setMsg(null); }} data-fp-periode="">
           {per.mois.map((m) => <option key={m} value={m}>{libelleMois(m)}</option>)}
           {per.ans.map((a) => <option key={a} value={a}>Année {a}</option>)}
         </select> : null}
@@ -1569,4 +1597,10 @@ export function ListeFacturesPro({ deps }) {
       {envoyerTx ? <FeuilleFactureVente vente={venteDe(envoyerTx)} preuve={null} facture={d.factures.get(envoyerTx) || null} avoir={d.avoirs.get(envoyerTx) || null} deps={deps} fermer={() => setEnvoyerTx('')}/> : null}
     </section>
   );
+}
+
+// (9 déc., maquette v4 15) La page Factures du téléphone, avec SES factures émises (chargée à la demande avec ce fichier).
+export function FacturesV4Hote({ deps, F, montant }) {
+  const { lignes, ouvrir } = useFacturesEmisesV4(deps);
+  return <FacturesV4 F={{ ...F, lignes, ouvrir }} montant={montant}/>;
 }

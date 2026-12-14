@@ -7,13 +7,15 @@ require('./_porte-banc.cjs');
 //  `profil-avatar` : nom non masqué — le cas de Julien), garde réseau. 1512 × 950, 1280 × 800 et 1000 × 650 (sa fenêtre
 //  Safari), clair ET sombre :
 //    O1  le nom du vendeur s'écrit UNE fois dans la barre (la carte du compte, en pied) — jamais à côté du logo ;
-//    O2  l'entrée active est ENFONCÉE (ombre intérieure) + DIODE (un trait d'accent visible, ::before) et suit l'écran ;
-//    O3  chaque outil du pied (Montants, Présenter, Scanner…) porte son MOT visible, entier ;
+//    O2  l'entrée active se distingue (v4, validé le 10 déc. : un FOND de surface plein, différent des autres entrées ;
+//        l'ancienne règle « ombre intérieure + diode » est celle de la coque d'avant la v4) — seule, et suit l'écran ;
+//    O3  chaque outil du pied (Montants, Présenter, Scanner…) a un NOM accessible et une cible ≥ 44 px (v4 : le mot
+//        peut être réservé au lecteur d'écran, `.n-laterale-outil-mot` — v4-ordinateur.css) ;
 //    O4  toutes les entrées de navigation sont entières à l'écran sans défiler (1000 × 650 compris) ;
 //    O5  clavier : ↓ passe à l'entrée suivante ; chaque élément de la barre a un nom et un anneau de focus visible ;
 //        l'ordre du focus suit la lecture (marque → navigation → compte → outils) ;
 //    O6  aucun débordement horizontal ; la barre ne chevauche pas l'écran.
-//  Mutations (rouge attendu) : MUTATION=nom (le nom remis à côté du logo) ⇒ O1 ; MUTATION=diode ⇒ O2 ; MUTATION=mot ⇒ O3 ;
+//  Mutations (rouge attendu) : MUTATION=nom (le nom remis à côté du logo) ⇒ O1 ; MUTATION=diode (fond actif retiré) ⇒ O2 ; MUTATION=mot (outils à 30 px) ⇒ O3 ;
 //  MUTATION=hauteur (entrées à 40 px) ⇒ O4.
 //  `BANC_DIST=…` juge un autre build (rouge sur origin/main 8517f41) ; `SHOTS=dossier` garde les captures.
 // ════════════════════════════════════════════════════════════════════════════
@@ -27,11 +29,13 @@ const MUT = process.env.MUTATION || '';
 const NOM = 'Camille Exemple';
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } return c; };
-const CSS_MUT = {
-  diode: 'html body .n-laterale-entree[aria-current="page"]::before { content: none !important; } html body .n-laterale-entree[aria-current="page"] { box-shadow: none !important; }',
-  mot: 'html body .n-laterale-outil-mot { font-size: 0 !important; }',
-  hauteur: 'html body .n-laterale-entree { min-height: 40px !important; }',
-}[MUT] || '';
+// Mutations posées en style d'élément `!important` (seul moyen sûr de passer devant les `!important` en couche),
+// et reposées à chaque rendu.
+const MUT_STYLE = {
+  diode: ['[data-rail-natif] .n-laterale-entree[aria-current="page"]', { background: 'transparent' }],
+  mot: ['[data-rail-natif] [data-n-outils] button', { height: '30px', 'min-height': '30px' }],
+  hauteur: ['[data-rail-natif] .n-laterale-entree', { 'min-height': '40px' }],
+}[MUT] || null;
 const api = (u) => (/mode=profil-avatar/.test(u) ? { ok: true, nomMasque: false, image: '', hash: 'banc' } : null);
 
 async function cas(nav, b, W, H, sombre) {
@@ -41,11 +45,12 @@ async function cas(nav, b, W, H, sombre) {
   await pg.waitForSelector('[data-rail-natif]', { timeout: 40000 }).catch(() => {});
   await pg.waitForFunction((nom) => { const r = document.querySelector('[data-rail-natif]'); return r && r.textContent.includes(nom); }, NOM, { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(1500);
-  await pg.evaluate(([css, mut, nom]) => {
-    if (css) { const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); }
+  await pg.evaluate(([ms, mut, nom]) => {
+    if (ms) { const poser = () => { for (const e of document.querySelectorAll(ms[0])) for (const [k, v] of Object.entries(ms[1])) if (e.style.getPropertyValue(k) !== v) e.style.setProperty(k, v, 'important'); };
+      poser(); new MutationObserver(poser).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current'] }); }
     if (mut === 'nom') { const m = document.querySelector('[data-n-marque]'); if (m) { const x = document.createElement('span'); x.textContent = nom; m.appendChild(x); } }
     for (const x of document.querySelectorAll('.vrm-toast')) try { x.click(); } catch (_) {}
-  }, [CSS_MUT, MUT, NOM]);
+  }, [MUT_STYLE, MUT, NOM]);
   await pg.mouse.move(W - 5, H - 5);
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: path.join(SHOTS, `coque-ordi-${W}-${sombre ? 'sombre' : 'clair'}.png`) });
@@ -69,21 +74,22 @@ async function cas(nav, b, W, H, sombre) {
     if (id !== 'journee') { await pg.locator(`[data-rail-natif] [data-nav-entree="${id}"]`).first().click({ timeout: 20000 }).catch(() => {}); await pg.waitForTimeout(1200); await pg.mouse.move(W - 5, H - 5); }
     const o2 = await pg.evaluate(() => {
       const a = document.querySelector('[data-rail-natif] .n-laterale-entree[aria-current="page"]'); if (!a) return null;
-      const d = getComputedStyle(a, '::before'), cs = getComputedStyle(a);
-      const fond = d.backgroundColor; const transparent = !fond || /rgba\(0, 0, 0, 0\)|transparent/.test(fond);
-      return { cle: a.getAttribute('data-n-entree'), diode: d.content !== 'none' && !transparent && parseFloat(d.width) >= 2 && parseFloat(d.height) >= 10, enfonce: /inset/.test(cs.boxShadow), seul: document.querySelectorAll('[data-rail-natif] .n-laterale-entree[aria-current="page"]').length };
+      const fond = getComputedStyle(a).backgroundColor;
+      const autre = [...document.querySelectorAll('[data-rail-natif] .n-laterale-entree:not([aria-current="page"])')].find((x) => x.getClientRects().length);
+      const fondAutre = autre ? getComputedStyle(autre).backgroundColor : '';
+      const plein = !!fond && !/rgba\(0, 0, 0, 0\)|transparent/.test(fond);
+      return { cle: a.getAttribute('data-n-entree'), fond, fondAutre, distinct: plein && fond !== fondAutre, seul: document.querySelectorAll('[data-rail-natif] .n-laterale-entree[aria-current="page"]').length };
     });
-    dit(o2 && o2.cle === id && o2.diode && o2.enfonce && o2.seul === 1, `O2 ${t} : ${id} actif = enfoncé + diode, seul`, o2);
+    dit(o2 && o2.cle === id && o2.distinct && o2.seul === 1, `O2 ${t} : ${id} actif = fond plein distinct, seul`, o2);
   }
 
   // O3
   const o3 = await pg.evaluate(() => {
     const b = [...document.querySelectorAll('[data-rail-natif] [data-n-outils] button')].filter((e) => e.getClientRects().length);
-    return b.map((e) => { const m = e.querySelector('.n-laterale-outil-mot, .vrm-hbtn-stream-lib'); if (!m || !m.getClientRects().length) return { n: e.getAttribute('aria-label'), mot: null };
-      const r = document.createRange(); r.selectNodeContents(m); const tw = r.getBoundingClientRect().width, mw = m.getBoundingClientRect().width;
-      return { n: e.getAttribute('aria-label'), mot: m.textContent, entier: tw > 8 && tw <= mw + 1, h: Math.round(e.getBoundingClientRect().height) }; });
+    return b.map((e) => { const nom = (e.getAttribute('aria-label') || e.textContent || '').trim(); const r = e.getBoundingClientRect();
+      return { mot: nom, h: Math.round(r.height), w: Math.round(r.width) }; });
   });
-  dit(o3 && o3.length >= 2 && o3.every((x) => x.mot && x.entier && x.h >= 44), `O3 ${t} : chaque outil porte son mot, entier, cible ≥ 44 (${o3 && o3.map((x) => x.mot).join(' · ')})`, o3);
+  dit(o3 && o3.length >= 2 && o3.every((x) => x.mot && x.h >= 44 && x.w >= 44), `O3 ${t} : chaque outil a un nom, cible ≥ 44 (${o3 && o3.map((x) => x.mot).join(' · ')})`, o3);
 
   // O4
   const o4 = await pg.evaluate(() => {

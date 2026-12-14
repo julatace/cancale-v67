@@ -6,40 +6,23 @@ de louer l'outil — donc sans rien arrondir.
 
 ---
 
-## 1. ⚠️ Le point qui compte : le dépôt est PUBLIC et RLS est DÉSACTIVÉ
+## 1. L'état réel au 10 décembre 2026 (mesuré sur la base, lecture seule)
+
+> Ce paragraphe remplace celui de septembre (« RLS DÉSACTIVÉ »), qui n'est plus vrai.
+> Le détail, les preuves et les gestes : `docs/passation/2026-12-10-securite-milliers.md`.
 
 | | état |
 |---|---|
-| dépôt GitHub `julatace/cancale-v67` | **public** |
-| colonne `owner` sur `app_data` et `vinted_accounts` | **présente depuis le 30/09/2026** (étape 1), toutes les lignes attribuées au compte VRM du propriétaire |
-| RLS (Row Level Security) | `app_data` : activé mais règles « tout le monde » ; `vinted_accounts` : **désactivé** — fermeture = `supabase/migrations/002-fermeture.sql` (étape 2, conditions dedans) |
-| clé « anon » Supabase | dans le bundle **et** dans le dépôt |
+| dépôt GitHub `julatace/cancale-v67` | **public** (rien de secret dedans : vérifié par motifs ; la clé `anon` est faite pour être publique) |
+| RLS | **active sur toutes les tables** ; `app_data` et `vinted_accounts` : chaque vendeur ne lit et n'écrit que SES lignes (clé `(owner, id)`), la clé publique seule ne lit rien |
+| tables du serveur seul | 37 tables sans aucune politique : seule la clé de service y touche |
+| clé de service | uniquement dans les fonctions `api/` (Vercel) ; chaque lecture est cadrée par vendeur |
+| double vérification (TOTP) | renforcement côté base prévu : brouillon 059, NON appliqué (préalable : l'extension) |
+| jetons eBay | écrits et lus par le serveur seul (014 ; 058 appliquée le 10 déc.) |
+| liaison d'un compte Vinted | preuve exigée par la base (029, appliquée le 10 déc.) |
 
-Une clé anon dans une application web, **c'est normal** : un site ne peut rien
-cacher à celui qui l'ouvre. Ce qui rend cette clé inoffensive dans un produit
-correctement configuré, c'est **RLS** : la base refuse alors de servir les
-lignes qui n'appartiennent pas au demandeur.
-
-**Ici RLS est désactivé.** Donc cette clé n'est pas une clé publique : c'est un
-**accès complet en lecture ET en écriture** à toute la base — ventes, achats,
-noms d'acheteurs, codes de retrait, et surtout la table `vinted_accounts` qui
-contient les **jetons de session Vinted** des comptes reliés.
-
-> Ce n'est pas une hypothèse : toute la mise au point de ce projet a été faite
-> en lisant la vraie base avec cette seule clé, extraite du dépôt public.
-
-### Les deux gestes qui referment ça
-1. **Passer le dépôt en privé** — un clic, gratuit, réversible, aucun effet sur
-   le déploiement Vercel (l'intégration reste autorisée). C'est l'action la plus
-   rentable de toute cette page.
-2. **Appliquer la migration RLS** — `supabase/migrations/001-multi-utilisateurs.sql`,
-   à coller dans l'éditeur SQL Supabase. Mode d'emploi : `supabase/README.md`.
-   Après ça, la clé anon ne sert plus qu'à ouvrir une session ; les données sont
-   filtrées par Postgres, pas par le JavaScript.
-
-⚠️ **Ordre obligatoire** : migration SQL **d'abord**, `MULTI_USER = true`
-**ensuite**. Dans l'autre sens, l'écran de connexion s'affiche devant une base
-qui ne sait pas l'honorer — le vendeur se retrouve enfermé hors de son outil.
+Ce qui reste à faire avant d'ouvrir à des milliers de vendeurs est listé, dans l'ordre, au §4 de
+`docs/passation/2026-12-10-securite-milliers.md`.
 
 ---
 
@@ -66,8 +49,7 @@ dépôt, pas du bundle : n'importe quel visiteur peut encore les lire dans les
 outils de développement.
 
 ➡️ Les cacher donnerait un **faux sentiment de sécurité**. Ce qui les rend
-inoffensives, c'est RLS (§1). Tant que RLS n'est pas actif, le seul vrai rempart
-est que le dépôt soit privé — et même alors, quiconque ouvre l'app a la clé.
+inoffensives, c'est RLS (§1), active sur toutes les tables depuis octobre.
 
 ---
 
@@ -91,16 +73,8 @@ est que le dépôt soit privé — et même alors, quiconque ouvre l'app a la cl
 
 ---
 
-## 5. Avant de louer l'outil à quelqu'un d'autre
+## 5. Avant d'ouvrir l'outil à d'autres vendeurs
 
-| à faire | par qui |
-|---|---|
-| dépôt en privé | le propriétaire du dépôt |
-| migration RLS appliquée | le propriétaire de la base |
-| `VAPID_PRIVATE_KEY` posée sur Vercel | idem |
-| `SUPABASE_SERVICE_KEY` posée (les fonctions `api/` écrivent encore avec la clé publique — elles casseront dès que RLS sera actif) | idem |
-| `VRM_OWNER_UID` posée (sinon les emails partent en quarantaine une fois la base cloisonnée) | idem |
-| `MULTI_USER = true` — **après** la migration, jamais avant | dans le code |
-
-Tant que ces lignes ne sont pas cochées, l'application est un **outil personnel
-mono-vendeur**, et il ne faut pas la présenter autrement.
+Le tableau de septembre (RLS, clé de service, `MULTI_USER`) est fait. Ce qui reste, dans l'ordre
+(029 et 058 appliquées le 10 déc. ; réglages d'authentification Supabase, rotation des clés, pare-feu) :
+`docs/passation/2026-12-10-securite-milliers.md` §4.

@@ -26,5 +26,6 @@ export default {
   "lecture.pro.type.argent": "Portafoglio",
   "lecture.pro.type.favoris": "Preferiti",
   "lecture.alerte.titre": "Letture di Vinted",
-  "lecture.alerte.detail": "Una lettura muta ovunque, un indirizzo morto."
+  "lecture.alerte.detail": "Una lettura muta ovunque, un indirizzo morto.",
+  "lecture.ouvrir": "Apri Vinted"
 };

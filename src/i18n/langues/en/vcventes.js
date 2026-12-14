@@ -43,4 +43,6 @@ export default {
   "vcventes.res.auMoins": "at least",
   "vcventes.res.sur": "{n} of {total}",
   "vcventes.res.vers": "around {date}",
+  "vcventes.geste.confirmer": "Confirm the sale on Vestiaire",
+  "vcventes.bord.ouvrir": "Label: open the sale on Vestiaire",
 };

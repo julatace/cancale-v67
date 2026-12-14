@@ -138,6 +138,11 @@ export function identiteEnAttente({ itemId, lecture, codePhoto, ouvertes = [], e
     if (parRef.length === 1 && !enDouble.has(k)) trouves.push({ fiche: parRef[0], par: 'reference' });
   }
   if (!trouves.length) return null;
+  // (11 déc., studio-photo-11dec — Julien : « une photo porte le filigrane VRM : c'est cet article, à 100 % ») La MARQUE lue
+  // l'emporte sur une référence ou un lien qui dirait autre chose : VRM l'a posée lui-même sur CE dossier.
+  const parMarqueLue = trouves.find((t) => t.par === 'marque');
+  // Seule exception (§5, deux annonces présentes sous un N°) : le N° du dossier déjà porté par une AUTRE annonce présente.
+  if (parMarqueLue) return porteAilleurs(cle(parMarqueLue.fiche.numero)) ? { conflit: true, porte: true } : { fiche: parMarqueLue.fiche, numero: str(parMarqueLue.fiche.numero), par: 'marque' };
   const fiches = new Set(trouves.map((t) => String(t.fiche.id)));
   if (fiches.size > 1) return { conflit: true };
   // Une fiche liée par son LIEN à une AUTRE annonce n'est pas celle-ci, même si sa référence est lue ici.
@@ -199,7 +204,25 @@ export function candidatsEnAttente({ cible = {}, ouvertes = [], prises = new Set
 //   { action: 'relier', fiche, numero, par: 'lien'|'reference'|'marque'|'toucher' } — le N° de la fiche ;
 //   { action: 'attendre', candidats } — une proposition attend SON toucher : aucun N° neuf ;
 //   { action: 'aucune' } — la règle normale (identités habituelles, puis N° neuf).
-export function decisionEnAttente({ identite, candidats = [], reponse, ouvertes = [], porteAilleurs = () => false, cle = cleDefaut } = {}) {
+// ⚠️⚠️ (11 déc., lot studio-photo-11dec — Julien, définitif : « il ne doit exister AUCUN état doute ni à trancher ») :
+//   · une photo qui porte le filigrane VRM ⇒ CET article (l'identité `par: 'marque'`, plus haut) ;
+//   · aucune photo filigranée ET aucune identité ⇒ un NOUVEL article : `aucune` (la règle normale donne un N° neuf, ou garde
+//     celui qu'une identité prouvée porte déjà — repriseNumero, SKU, item_id : jamais un N° neuf « parce que pas de filigrane ») ;
+//   · `lire` : ses photos ne sont PAS ENCORE LUES alors qu'un dossier filigrané l'attend peut-être (`attendLecture`) — ce n'est
+//     pas un doute, c'est « pas su » : aucun N° posé à ce passage, aucune question ; lue sans filigrane ⇒ `aucune`.
+//   Plus jamais `attendre` (la question « C'est celle-ci ? ») : `candidats` n'est plus lu ici (gardé dans la signature : les
+//   appels existants le passent encore). Une réponse « oui » DÉJÀ donnée avant le 11 déc. reste honorée (son geste passé).
+export const LECTURE_MAX_MS = 72 * 3600e3;   // au-delà, une annonce jamais lue reçoit son N° neuf (dit dans la passation)
+export function attendLecture({ cible = {}, ouvertes = [], lecture, maintenant = Date.now() } = {}) {
+  if (lecture === 'sans') return false;                      // lue en entier, aucun filigrane : un nouvel article
+  const t = ms(cible.creeMs);
+  if (t == null || maintenant - t > LECTURE_MAX_MS) return false;
+  return (ouvertes || []).some((f) => estEnAttente(f) && f.marquees && !f.retireeAt && !(f.lien && str(f.lien.itemId))
+    && (!f.site || f.site === 'vinted') && (!f.compte || !cible.uid || String(f.compte) === String(cible.uid))
+    && (ms(f.creeAt) == null || t >= ms(f.creeAt) - AVANCE_POSTE_MS));
+}
+export function decisionEnAttente({ identite, candidats = [], reponse, ouvertes = [], porteAilleurs = () => false, cle = cleDefaut, lire = false } = {}) {
+  void candidats;
   if (identite && identite.conflit) return { action: 'aucune', conflit: true };
   if (identite && identite.fiche) return { action: 'relier', fiche: identite.fiche, numero: identite.numero, par: identite.par };
   if (reponse && reponse.choix === 'oui' && reponse.fiche) {
@@ -207,8 +230,7 @@ export function decisionEnAttente({ identite, candidats = [], reponse, ouvertes 
     if (f && !porteAilleurs(cle(f.numero))) return { action: 'relier', fiche: f, numero: str(f.numero), par: 'toucher' };
     return { action: 'aucune' };
   }
-  if (reponse && reponse.choix === 'non') return { action: 'aucune' };
-  if (candidats.length) return { action: 'attendre', candidats };
+  if (lire) return { action: 'lire' };
   return { action: 'aucune' };
 }
 
@@ -321,7 +343,9 @@ export function etatsSitesFiche(f, { vus = {}, aConfirmer = {}, cle = cleDefaut 
   out.leboncoin = lbc && dans(vus.leboncoin, lbc) ? 'en-ligne' : aConfirmer.leboncoin ? 'a-confirmer' : (lbc || (x.posteAt && x.site === 'leboncoin')) ? 'poste' : 'a-publier';
   const vc = x.lienVc && str(x.lienVc.productId);
   out.vestiaire = vc && dans(vus.vestiaire, vc) ? 'en-ligne' : aConfirmer.vestiaire ? 'a-confirmer' : (vc || (x.posteAt && x.site === 'vestiaire')) ? 'poste' : 'a-publier';
-  out.ebay = dans(vus.ebay, cle(x.numero)) ? 'en-ligne' : (x.ebay && str(x.ebay.brouillonId)) || (x.posteAt && x.site === 'ebay') ? 'poste' : 'a-publier';
+  // (9 déc., filigrane-v2) eBay : aussi l'annonce reconnue par SA marque (`ebayMarque.itemId`) quand elle est dans les annonces lues.
+  const ebm = x.ebayMarque && str(x.ebayMarque.itemId);
+  out.ebay = dans(vus.ebay, cle(x.numero)) || (ebm && dans(vus.ebayIds, ebm)) ? 'en-ligne' : ebm || (x.ebay && str(x.ebay.brouillonId)) || (x.posteAt && x.site === 'ebay') ? 'poste' : 'a-publier';
   return out;
 }
 
@@ -334,9 +358,11 @@ export function etatsSitesFiche(f, { vus = {}, aConfirmer = {}, cle = cleDefaut 
 // fiche pas déjà reliée sur ce site, annonce présente dans SES annonces lues (`presentes[site]` : Set, null = pas su ⇒ rien).
 // `marquesSites` : { leboncoin: {…} | null, vestiaire: {…} | null } ; `relies` : { leboncoin: { [adId]: N° }, vestiaire: { [id]: N° } }.
 // Rend [{ fiche, site, id }].
+// (9 déc., filigrane-v2) eBay aussi : `marquesSites.ebay` ({ [itemId]: code }), `presentes.ebay` (Set des itemId lus) ; la fiche
+// reliée porte `ebayMarque.itemId` (aucune carte de lien eBay : le SKU VRM-{N°} reste l'autre identité). Même règle.
 export function liaisonsParMarque({ fiches = [], marquesSites = {}, relies = {}, presentes = {}, cle = cleDefaut } = {}) {
   const out = [];
-  for (const site of ['leboncoin', 'vestiaire']) {
+  for (const site of ['leboncoin', 'vestiaire', 'ebay']) {
     const m = marquesSites[site], vus = presentes[site];
     if (!m || typeof m !== 'object' || !(vus instanceof Set)) continue;
     const parN = {};
@@ -349,6 +375,7 @@ export function liaisonsParMarque({ fiches = [], marquesSites = {}, relies = {},
       if (!f || !f.marquees || f.retireeAt || !str(f.numero)) continue;
       if (site === 'leboncoin' && f.lienLbc && str(f.lienLbc.adId)) continue;
       if (site === 'vestiaire' && f.lienVc && str(f.lienVc.productId)) continue;
+      if (site === 'ebay' && f.ebayMarque && str(f.ebayMarque.itemId)) continue;
       const k = cle(f.numero);
       // (1er déc., marque-cle-extension) L'identifiant de marque ne désigne CETTE fiche que s'il est le sien SEUL : deux fiches
       // ouvertes au même identifiant (deux appareils, une copie) ⇒ le code « k… » ne relie aucune des deux.

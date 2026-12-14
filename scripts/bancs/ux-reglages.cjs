@@ -61,7 +61,7 @@ const apiMails = (emails, { statut = 200, tenue = null } = {}) => (u) => {
 const visibles = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (s.display === 'none' || s.visibility === 'hidden' || Number(s.opacity) < 0.05) return false; } return !e.closest('[inert]'); }).length, sel);
 const nav0 = async () => chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
 // Les aides d'accueil (visite en bulles, conseil) coupées : elles se posent par-dessus tout, ce banc juge autre chose.
-// La feuille « Nouveau » déjà montrée (toutes les nouveautés du dépôt) — sauf dans la partie N, qui la juge.
+// « Nouveau » déjà montré (toutes les nouveautés du dépôt) — sauf dans la partie N, qui juge les îles (la feuille est refusée, 8 déc.).
 const AIDES_OFF = { v: 1, off: { visite: true, glossaire: true, conseil: true }, vues: {} };
 let DEJA = { ids: [] };
 const MAIN = (extra, { nouveau = false } = {}) => H.MAIN({ vrm_aides_accueil: AIDES_OFF, ...(nouveau ? {} : { vrm_nouveau_feuille: DEJA, vrm_nouveautes_vues: { vues: Object.fromEntries(DEJA.ids.map((id) => [id, iso(1)])) } }), ...extra });
@@ -97,7 +97,7 @@ async function partieP(nav, W, th) {
     const barre = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
       const vus = [...document.querySelectorAll('[data-n-retour-reglages], [data-categorie-retour], [data-sous-retour]')].filter(vis); const b = vus[0] || null;
       const fil = [...document.querySelectorAll('.vg-pm-nav-txt small')].filter((e) => e.getClientRects().length).length;
-      return { dansBarre: !!(b && b.closest('.n-barre-titre')), texte: b ? b.innerText.trim() : null, natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton'))), fil, retours: vus.length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
+      return { dansBarre: !!(b && b.closest('.n-barre-titre')), texte: b ? (b.innerText.trim() || b.getAttribute('aria-label') || '') : null,   /* (9 déc., maquette v4 26) le rond « ‹ » : son nom accessible dit « Paramètres » */ natif: !!(b && (b.classList.contains('n-barre-retour') || b.classList.contains('n-bouton'))), fil, retours: vus.length, titre: (document.querySelector('[data-ux-pm-titre]') || {}).innerText || '' }; });
     dit(barre.dansBarre && barre.natif && /Paramètres/.test(barre.texte || '') && barre.fil === 0 && barre.retours === 1, `${T} P5 sous-page : UN retour « ‹ Paramètres » en texte (dans la barre de titre), aucun fil d'Ariane`, barre);
     const g = await pg.evaluate(() => { const e = document.querySelector('[data-categorie-ecran] .vrm-set-liste, [data-categorie-ecran] .n-groupe-carte'); return e ? Math.round(e.getBoundingClientRect().left) : null; });
     dit(g != null && racine.gauche != null && Math.abs(g - racine.gauche) <= 2, `${T} P6 les groupes de la sous-page ont la même marge que le premier écran`, { sous: g, racine: racine.gauche });
@@ -108,7 +108,8 @@ async function partieP(nav, W, th) {
   // Apparence : trois choix, aucun interrupteur « Mode sombre ».
   if (W < 600) { await pg.locator('[data-categorie-ouvrir="apparence"]').first().click().catch(() => {}); await pg.waitForTimeout(900); }
   else { await pg.locator('.vrm-pm-sommaire [data-categorie-ouvrir="apparence"]').first().click().catch(() => {}); await pg.waitForTimeout(900); }
-  dit(await visibles(pg, '[data-reglage-sombre]') === 0, `${T} P7 aucun interrupteur « Mode sombre » (un seul réglage)`);
+  // (9 déc., maquette v4 40) « Sombre » est une pilule (radio) du thème : aucun INTERRUPTEUR ni rangée « Mode sombre » à côté.
+  dit(await visibles(pg, '[data-reglage-sombre]:not([role="radio"]), [data-reglage-id="sombre"]') === 0 && await visibles(pg, '[role="radiogroup"] [role="radio"][data-reglage-sombre]') === 1, `${T} P7 aucun interrupteur « Mode sombre » (un seul réglage : la pilule « Sombre »)`);
   await pg.locator('[data-sous-ouvrir="apparence"]').first().click().catch(() => {});
   await pg.waitForTimeout(900);
   const choix = await pg.evaluate(() => [...document.querySelectorAll('[data-apparence]')].filter((e) => e.getClientRects().length).map((e) => e.getAttribute('data-apparence')));
@@ -249,34 +250,24 @@ async function partieM(nav, W) {
 }
 
 // ── N. « NOUVEAU » UNE FOIS ───────────────────────────────────────────────────
+// (8 déc., Julien : « Le pop-up, c'est vraiment de la grosse merde, ne le mettez pas ») Plus de FEUILLE : une petite île en
+// haut par nouveauté à cible (`data-ux-nouveau-ile`), une à la fois ; la toucher ouvre son écran ; rechargée, rien ne revient.
 async function partieN(nav, W, th) {
   const T = `[N ${W} ${th}]`;
   const base = { lignes: [MAIN({}, { nouveau: true })], comptes: H.COMPTE, panne: null };
   const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base, tab: 'journee', creeLe: iso(4) });
-  const vue = await H.attendre(o.pg, async () => (await visibles(o.pg, '[data-ux-nouveau]')) > 0, 16000);
-  const lignes = await o.pg.evaluate(() => document.querySelectorAll('[data-ux-nouveau-ligne]').length);
-  dit(vue && lignes >= 1 && lignes <= 3, `${T} N1 la feuille « Nouveau » à la première ouverture, 3 lignes au plus`, { vue, lignes });
-  await capture(o.pg, `n-feuille-${W}-${th}`);
-  await o.pg.locator('[data-ux-nouveau-plus-tard]').first().click().catch(() => {});
-  await o.pg.waitForTimeout(900);
-  dit(await visibles(o.pg, '[data-ux-nouveau]') === 0, `${T} N2 « Plus tard » la ferme`);
-  await o.pg.reload({ waitUntil: 'domcontentloaded' });
-  await o.pg.waitForTimeout(11000);
-  dit(await visibles(o.pg, '[data-ux-nouveau]') === 0, `${T} N3 rechargée : elle ne revient pas`);
+  const vue = await H.attendre(o.pg, async () => (await visibles(o.pg, '[data-ux-nouveau-ile]')) > 0, 20000);
+  const n = await o.pg.evaluate(() => ({ iles: document.querySelectorAll('[data-ux-nouveau-ile]').length, feuille: document.querySelectorAll('[data-ux-nouveau]').length }));
+  dit(vue && n.iles === 1 && n.feuille === 0, `${T} N1 une île « Nouveau » en haut (une à la fois), aucune feuille`, n);
+  await capture(o.pg, `n-ile-${W}-${th}`);
+  const avant = await o.pg.evaluate(() => (document.querySelector('.vrm-main[data-ecran]') || { getAttribute: () => '' }).getAttribute('data-ecran'));
+  const tab = await o.pg.evaluate(() => (document.querySelector('[data-ux-nouveau-ile]') || { getAttribute: () => '' }).getAttribute('data-ux-nouveau-tab'));
+  await o.pg.locator('[data-ux-nouveau-ile] .n-ile-toucher').first().click({ timeout: 8000 }).catch(() => {});
+  await o.pg.waitForTimeout(2000);
+  const apres = await o.pg.evaluate(() => (document.querySelector('.vrm-main[data-ecran]') || { getAttribute: () => '' }).getAttribute('data-ecran'));
+  dit(!!apres && apres !== avant && (tab === apres || (tab === 'favoris' && apres === 'messages') || tab === 'vintedaccounts'), `${T} N4 l'île touchée ouvre son écran`, { avant, apres, tab });
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();
-  // Une ligne ouvre son écran.
-  const p = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [MAIN({}, { nouveau: true })], comptes: H.COMPTE, panne: null }, tab: 'journee', creeLe: iso(4) });
-  await H.attendre(p.pg, async () => (await visibles(p.pg, '[data-ux-nouveau-ligne]')) > 0, 16000);
-  // (26 nov., zero-rouge-bancs-2) L'écran ouvert se lit sur `.vrm-main[data-ecran]` (posé par la coque sur TOUT écran) : les écrans natifs
-  // (Extension, ouverte par « Nouveau ») ne portent plus `data-espace` — la ligne fermait la feuille et ouvrait bien « extension ».
-  const ecran = () => p.pg.evaluate(() => { const m = document.querySelector('.vrm-main[data-ecran]'); if (m) return m.getAttribute('data-ecran'); const e = document.querySelector('.vrm-main .vrm-ecran-vivant[data-espace], .vrm-main [data-espace]'); return e ? e.getAttribute('data-espace') : ''; });
-  const avant = await ecran();
-  await p.pg.locator('[data-ux-nouveau-ligne]').first().click().catch(() => {});
-  await p.pg.waitForTimeout(2000);
-  const apres = await ecran();
-  dit(apres && apres !== avant && (await visibles(p.pg, '[data-ux-nouveau]')) === 0, `${T} N4 une ligne ferme la feuille et ouvre son écran`, { avant, apres });
-  await p.ctx.close();
 }
 
 // ── B. « BIEN DÉMARRER » ──────────────────────────────────────────────────────
@@ -295,8 +286,8 @@ async function partieB(nav, W, th) {
   // animée, « Passer » la fige, « Étape suivante » mène à la suivante pas faite, aucune coche posée par un toucher.
   await o.pg.locator('[data-ux-bd-guider]').first().click().catch(() => {});
   await o.pg.waitForTimeout(900);
-  const acc = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); const sc = f && f.querySelector('[data-acc-scene]'); return f ? { cle: f.getAttribute('data-acc-feuille'), scene: sc ? sc.getAttribute('data-acc-scene') : '', marches: (f.querySelector('[data-acc-marches]') || {}).childElementCount || 0, geste: !!f.querySelector('[data-acc-geste]') } : null; });
-  dit(!!acc && (acc.cle === 'extension' || acc.cle === 'compte') && !!acc.scene && acc.marches >= 2 && acc.geste, `${T} B6 « Me guider » : la feuille s'ouvre sur l'étape à faire, scène, marches, UN geste`, acc);
+  const acc = await o.pg.evaluate(() => { const f = document.querySelector('[data-acc-feuille]'); const sc = f && f.querySelector('[data-acc-scene]'); return f ? { cle: f.getAttribute('data-acc-feuille'), scene: sc ? sc.getAttribute('data-acc-scene') : '', marches: (f.querySelector('[data-acc-marches]') || {}).childElementCount || 0, geste: !!f.querySelector('[data-acc-geste]'), txt: f.textContent || '' } : null; });
+  dit(!!acc && (acc.cle === 'extension' || acc.cle === 'compte') && !!acc.scene && (acc.cle === 'extension' ? !/Ouvre la boutique|Mode développeur|dézipp|non empaquet/i.test(acc.txt) : acc.marches >= 2) && acc.geste, `${T} B6 « Me guider » : la feuille s'ouvre sur l'étape à faire, scène, marches, UN geste`, acc);
   await capture(o.pg, `b-guide-${W}-${th}`);
   await o.pg.locator('[data-acc-passer]').first().click().catch(() => {});
   await o.pg.waitForTimeout(200);

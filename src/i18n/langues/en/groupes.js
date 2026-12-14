@@ -201,4 +201,5 @@ export default {
   "cmc.aucun": "No waves yet. Tap a pin to say hello.",
   "cmc.note": "One wave per person every 24 h. To talk, use Discord: VRM has no chat.",
   "cmc.sourdineNote": "Their waves will no longer reach you, and earlier ones disappear. They are not told.",
+  "cmc.pasSu": "Map not read. Nothing is lost, try again.",
 };

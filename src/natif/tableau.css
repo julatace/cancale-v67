@@ -2,6 +2,9 @@
    Barre de titre, barre d'outils, « N articles », tableau à filets fins, étiquettes douces, menus, barre de sélection.
    Jetons seulement : aucune couleur, aucune taille de texte en dur ; ni `!important`, ni `:has()`. */
 @layer vrm-natif {
+  /* (8 déc., onglets v3 — « rien ne bouge ») La colonne N° a sa largeur dès la lecture : la plaque (« N°145 ») arrive quand la
+     numérotation est sûre, et la colonne s'élargissait de 26 px sous les yeux (le reste du tableau glissait). */
+  .n-tt-th[data-tt-th="numero"] { width: 76px; min-width: 76px; }
   /* Le tableau ne pousse jamais la page : sa largeur est celle de l'écran (un tableau plus large défile DANS son cadre). */
   .n-tt { min-width: 0; contain: inline-size; container-type: inline-size; container-name: tt; }
   .n-tt .n-page-contenu { padding-top: 0; }
@@ -87,6 +90,18 @@
   /* « 54 articles » · liste ⇄ grille · Colonnes ▾ */
   .n-tt-nombre { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 var(--n-marge) 8px; }
   .n-tt-nombre-texte { font: var(--n-t-second); color: var(--n-encre-2); white-space: nowrap; }
+  /* (7 déc., tableaux-de-bord) La fraîcheur au bout de la ligne « N articles » (à l'ordinateur, sans pastille de compte). */
+  /* (7 déc., tableaux-de-bord) Le filtre Statut en pilules (`statutsPilules`) : l'active claire, les autres au filet. */
+  .n-tt-pilules { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 var(--n-marge) 12px; }
+  .n-tt-pilule { appearance: none; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 16px; border-radius: var(--n-r-rond); border: 1px solid var(--n-trait);
+    background: transparent; color: var(--n-encre); font: var(--n-t-second-fort); cursor: pointer; }
+  .n-tt-pilule:hover { background: var(--n-carte-2); }
+  .n-tt-pilule:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
+  .n-tt-pilule[aria-pressed="true"] { background: var(--n-encre); color: var(--n-fond); border-color: transparent; }
+  .n-tt-pilule-n { font: var(--n-t-second); opacity: .7; font-variant-numeric: tabular-nums; }
+  /* (8 déc.) Une boîte de largeur fixe, son texte à gauche : « Lecture en cours… » puis « À l’instant » ne déplacent plus rien (rien ne bouge au chargement). */
+  .n-tt-maj-bloc { display: inline-flex; align-items: center; gap: 8px; min-width: 12em; margin-right: 4px; }
+  .n-tt-maj-bloc > .n-tt-maj { flex: 1 1 auto; text-align: left; }
   .n-tt-vues { display: inline-flex; gap: 4px; padding: 2px; border-radius: var(--n-r-bouton); background: var(--n-carte-2); }
   .n-tt-vues .n-tt-bouton { border-color: transparent; background: transparent; }
   .n-tt-vues .n-tt-bouton[aria-pressed="true"] { background: var(--n-carte); color: var(--n-encre); }
@@ -119,7 +134,9 @@
   .n-tt-td { height: 68px; padding: 0 8px; box-sizing: border-box; vertical-align: middle; font: var(--n-t-second); color: var(--n-encre); white-space: nowrap; }
   .n-tt-td[data-tt-num="1"] { text-align: right; }
   .n-tt-td[data-tt-col="prix"] { font: var(--n-t-second-fort); }
-  .n-tt-cible-case { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; cursor: pointer; }
+  /* (11 déc., bugs-ordi) La cible de la case : 44 × 44 (32 avant), la case visible reste 18 ; la marge négative garde la place
+     d'avant dans la colonne (rien ne bouge). */
+  .n-tt-cible-case { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -6px; vertical-align: middle; cursor: pointer; }
   .n-tt-article { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 340px; }
   .n-tt-article .n-vignette { flex: 0 0 auto; }
   .n-tt-avatar { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: var(--n-r-rond);
@@ -221,6 +238,10 @@
   .n-vt-segment-seul { display: flex; align-items: center; gap: 12px; max-width: none; padding-top: 8px; }
   .n-vt-segment-seul .n-segmente { flex: 0 1 520px; }
   .n-vt-segment-tel { max-width: none; padding: 8px 0 4px; }
+  /* (11 déc., ventes-vide) « Au moins » sous les cases quand un site manque, le manque sous « Pourquoi ? ». */
+  .n-vt-segment > .vq-au-moins { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; margin: 2px 0 6px; font: var(--n-t-second-fort); color: var(--n-encre-2); }
+  .n-vt-segment > .vq-au-moins > .n-pourquoi { padding: 0; }
+  .n-vt-segment > .vq-au-moins > .n-pourquoi[open] { flex-basis: 100%; }
   .n-vt-limite { white-space: nowrap; color: var(--n-encre-2); }
   .n-vt-limite[data-vt-ambre="1"] { color: var(--n-ambre); font-weight: 600; }
   /* La barre d'outils de Ventes : « Imprimer N bordereaux » à la taille des outils (jamais une barre pleine largeur). */
@@ -337,14 +358,16 @@
 
 /* (28 nov., boutons-donnees) « À confirmer » dit UNE fois, en tête de la liste « À envoyer » (Ventes.jsx `NoteAConfirmer`). */
 @layer vrm-natif {
-  .n-vt-note-ac { margin: 0 0 10px; padding: 10px 12px; border-radius: var(--n-r-carte); background: var(--n-carte); color: var(--n-encre-2);
-    font: var(--n-t-legende); line-height: 1.4; box-shadow: inset 3px 0 0 var(--n-ambre); }
-  .n-vt-note-ac strong { color: var(--n-encre); font-weight: 600; }
 }
-@layer vrm-natif { .n-vt-note-ac { margin-left: var(--n-marge); margin-right: var(--n-marge); } }
+@layer vrm-natif { }
 
 /* (28 nov., boutons-donnees — banc accessibilite-constats F2/F4) Les finitions (src/natif/finitions.css) et les styles au choix
    (src/natif/styles-choix.css, hors couche) redessinent le champ de recherche et le choix du segmenté sans leur filet ≥ 3:1 :
    la LIMITE du contrôle est reposée par-dessus (même relief, filet `--n-bord-controle` / `--n-bord-choix`, WCAG 1.4.11). */
 :root:root .n-recherche.n-recherche { box-shadow: inset 0 1px 2px rgb(29 29 31 / .05), inset 0 0 0 1px var(--n-bord-controle); }
 :root:root .n-segmente .n-segmente-curseur.n-segmente-curseur { box-shadow: 0 1px 2px rgb(0 0 0 / .12), inset 0 0 0 1px var(--n-bord-choix); }
+
+/* (11 déc., vestiaire-finitions — coordinateur : « la rangée Filtres coincée sous les sites ») Sur Achats, la rangée des sites se
+   colle sous la barre ; l'en-tête de la liste (comptes, Filtres, outils) se colle SOUS elle (sa hauteur, `--n-fsc-h`), jamais
+   derrière — au téléphone comme à l'ordinateur (à 1512 px, « Tous les comptes · mis à jour » passait dessous au défilé). */
+html:root:root body .vrm-main[data-ecran="achats"] .n-tt-colle { top: calc(var(--n-h-barre) + var(--n-haut-sur) + var(--n-fsc-h, 50px)) !important; }

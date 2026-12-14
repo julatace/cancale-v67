@@ -346,6 +346,8 @@ const SENS = [
   // (30 nov.) Avant « catégorie » et « politique » : ces messages-là parlent aussi de catégorie ou de profil.
   ['doublon', /(duplicate|en double|annonces? identiques?)/i],
   ['colis', /(ShippingPackage|package (weight|dimension|depth|length|width)|poids du colis|dimensions? du colis)/i],
+  // (11 déc., lot ebay-publier) La livraison refusée (bloc, service, règle d'expédition) : avant « politique » et « catégorie ».
+  ['expedition', /(ShippingDetails|ShippingService|shipping (service|polic|profile)|SellerShippingProfile|ShippingProfile|fulfillment polic|r[èe]gle d.exp[ée]dition|mode de livraison)/i],
   ['titre', /(\btitle\b|\btitre\b)/i],
   ['caracteristique', /(item specific|ItemSpecifics|caract[ée]ristique|aspect)/i],
   ['categorie', /(categor|cat[ée]gorie)/i],
@@ -380,6 +382,8 @@ export function raisonConnexion(statut, raison) {
   if (statut === 'connecte') return 'connecte';
   if (statut === 'refus') return 'refus';
   const r = String(raison || '');
+  // (10 déc. soir) eBay ne s'est pas ouvert : la route de départ n'a pas répondu (réseau coupé, page hors ligne).
+  if (r === 'reseau') return 'reseau';
   if (/expir|autre navigateur/i.test(r)) return 'navigateur';
   if (/^aucun code/i.test(r)) return 'code';
   if (/cl[ée]s absentes/i.test(r)) return 'cles';

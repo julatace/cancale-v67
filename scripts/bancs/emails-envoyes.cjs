@@ -9,7 +9,9 @@
 // — français et bilingue —, essai de la boîte des factures, e-mail d'essai de
 // Réglages, avis avant suppression, compte supprimé), avec des données de
 // DÉMONSTRATION inventées (jamais la production, aucun envoi, aucune base), puis le
-// REND dans Chromium à 390 et 700 px, en clair et en sombre, et mesure dans la page :
+// REND dans Chromium à 390 et 700 px, dans une messagerie claire et une messagerie sombre (l'e-mail, lui, reste
+// EN CLAIR : 11 déc., « Mail que en blanc »), et mesure dans la page :
+//   B  la carte reste blanche, même dans une messagerie en mode sombre ;
 //   L  pas de débordement de côté (largeur du document ≤ largeur de l'écran) ;
 //      la carte fait 600 px au plus ;
 //   P  chaque texte VISIBLE est en 14 px ou plus (le préentête caché n'en est pas) ;
@@ -40,6 +42,7 @@ const RACINE = path.resolve(process.env.RACINE_BANC || ICI);
 const SHOTS = path.resolve(process.env.SHOTS || fs.mkdtempSync(path.join(os.tmpdir(), 'emails-envoyes-')));
 const LARGEURS = [390, 700];
 const THEMES = ['light', 'dark'];
+const SIGNE_URL = 'https://vrm.center/vrm-icon-v5-96.png';
 
 async function fabriquer(racine) {
   const imp = async (p) => { try { return await import(pathToFileURL(path.join(racine, p)).href); } catch (e) { return { __erreur: String(e && e.message || e) }; } };
@@ -72,10 +75,10 @@ async function fabriquer(racine) {
     'preuve-adresse': { m: essai(() => PA.emailConfirmation('demo.vendeur@exemple.test', 'https://vrm.center/?confirmer-adresse=demonstration')) },
     // Un lien reçu en http (une adresse mal recopiée) : il n'est JAMAIS posé.
     'bilan-lien-http': { m: essai(() => BM.texteBilanMois({ libelle: 'octobre 2026', vendu: { etat: 'su', n: 1, eur: 50 }, recu: { etat: 'su', eur: 50 }, benefice: { etat: 'su', brut: 20, n: 1, nCout: 1, manque: [] }, meilleure: null }, { lien: 'http://vrm.center/api/compte?mode=bilan-mois&d=demonstration' })) },
-    'facture': { m: essai(() => FR.emailFacture({}, facture(), { via: 'vrm' })), facture: { c: facture(), montant: '74,90 €', libelle: 'Net à payer', fichier: 'Facture-FA-2026-0007.pdf' } },
-    'facture-tva': { m: essai(() => FR.emailFacture({}, facture({ regime: 'normal', taux: 20, totaux: { ht: 6242, tva: 1248, ttc: 7490 } }), { via: 'boite' })), facture: { montant: '74,90 €', libelle: 'Total TTC', fichier: 'Facture-FA-2026-0007.pdf' } },
-    'avoir': { m: essai(() => FR.emailFacture({}, facture({ type: 'avoir', numero: 'AV-2026-0002', origine: 'FA-2026-0007', totaux: { ht: -7490, tva: null, ttc: -7490 } }), { via: 'vrm' })), facture: { montant: '-74,90 €', libelle: 'Montant à rembourser', fichier: 'Avoir-AV-2026-0002.pdf' } },
-    'facture-anglais': { m: essai(() => FR.emailFacture({}, facture({ anglais: { mentions: [], paiement: '' } }), { via: 'vrm' })), facture: { montant: '74,90 €', libelle: 'Net à payer', fichier: 'Facture-FA-2026-0007.pdf' } },
+    'facture': { m: essai(() => FR.emailFacture({}, facture(), { via: 'vrm' })), facture: { c: facture(), montant: '74,90 €', libelle: 'Total payé', fichier: 'Facture-FA-2026-0007.pdf' } },
+    'facture-tva': { m: essai(() => FR.emailFacture({}, facture({ regime: 'normal', taux: 20, totaux: { ht: 6242, tva: 1248, ttc: 7490 } }), { via: 'boite' })), facture: { montant: '74,90 €', libelle: 'Total payé', fichier: 'Facture-FA-2026-0007.pdf' } },
+    'avoir': { m: essai(() => FR.emailFacture({}, facture({ type: 'avoir', numero: 'AV-2026-0002', origine: 'FA-2026-0007', totaux: { ht: -7490, tva: null, ttc: -7490 } }), { via: 'vrm' })), facture: { montant: '74,90 €', libelle: 'Montant remboursé', fichier: 'Avoir-AV-2026-0002.pdf' } },
+    'facture-anglais': { m: essai(() => FR.emailFacture({}, facture({ anglais: { mentions: [], paiement: '' } }), { via: 'vrm' })), facture: { montant: '74,90 €', libelle: 'Total payé', fichier: 'Facture-FA-2026-0007.pdf' } },
     'boite-factures': { m: essai(() => ({ sujet: 'Essai d’envoi de tes factures', ...FP.mailBoiteEssai() })) },
     'mail-essai': { m: essai(() => ME.mailEssai()) },
     'avis-suppression': { m: essai(() => CP.mailAvis({ quand: '11/12/2026' })) },
@@ -96,16 +99,20 @@ const MESURE = () => {
     if (!t) continue;
     const el = n.parentElement; if (!el || !visible(el)) continue;
     const s = getComputedStyle(el); const px = parseFloat(s.fontSize);
-    if (px < 14) petits.push(`${px}px « ${t.slice(0, 40)} »`);
+    // (11 déc.) Le pied, sous la carte, est en 13 px (décision du 1er déc. : « pied ≤ 2 lignes en 13 px ») : 13 au moins.
+    // (11 déc. nuit) 13 px au pied (sous la carte ET dans la carte : `raison`) ; 12 px pour un sur-titre en CAPITALES espacées.
+    if (px < (el.closest('[data-vv="pied"],[data-vv="raison"]') ? 13 : getComputedStyle(el).textTransform === 'uppercase' ? 12 : 14)) petits.push(`${px}px « ${t.slice(0, 40)} »`);
     const c = lum(s.color), f = fondDe(el);
     if (c && f) { const a = L(c), b = L(f); const k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (k < 4.5) contrastes.push(`${k.toFixed(2)}:1 « ${t.slice(0, 40)} » (${s.color} sur rgb(${f.r},${f.g},${f.b}))`); }
   }
-  const carte = document.querySelector('.vrm-carte');
+  // (11 déc., lot emails-da-vrm) La carte de la forme commune : `data-vv="carte"` (l'ancienne classe .vrm-carte n'existe plus).
+  const carte = document.querySelector('[data-vv="carte"]');
   const corps = carte ? carte.innerText : '';
   return {
     largeurDoc: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
     largeurEcran: window.innerWidth,
     largeurCarte: carte ? Math.round(carte.getBoundingClientRect().width) : -1,
+    fondCarte: carte ? getComputedStyle(carte).backgroundColor : '',
     petits, contrastes,
     liens: [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')),
     images: [...document.querySelectorAll('img')].map((i) => ({ src: i.getAttribute('src') || '', alt: i.hasAttribute('alt') })),
@@ -114,9 +121,9 @@ const MESURE = () => {
     lang: document.documentElement.getAttribute('lang') || '',
     h1: [...document.querySelectorAll('h1')].map((h) => h.innerText.trim()),
     tablesSansRole: [...document.querySelectorAll('table')].filter((t) => t.getAttribute('role') !== 'presentation').length,
-    tete: (() => { const t = document.querySelector('.vrm-carte') && document.querySelector('.vrm-carte').closest('table'); const d = t && t.querySelector('tr td'); return d ? d.innerText.trim() : ''; })(),
+    tete: (() => { const d = document.querySelector('[data-vv="tete"]'); return d ? d.innerText.trim() : ''; })(),
     corps,
-    boutons: [...document.querySelectorAll('.vrm-carte a')].length,
+    boutons: [...document.querySelectorAll('[data-vv="carte"] a')].length,
   };
 };
 
@@ -133,7 +140,7 @@ async function banc(racine, { captures = true, dire = true } = {}) {
       if (!m || m.__erreur || typeof m.html !== 'string') { dit(false, `${nom} : l’e-mail se fabrique`, m && m.__erreur); continue; }
       // T — la version texte, et le même titre.
       const h1src = (m.html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '';
-      const titre = h1src.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
+      const titre = h1src.replace(/<[^>]+>/g, '').replace(/\u2011/g, '-').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').trim();
       dit(typeof m.texte === 'string' && m.texte.trim().length > 20, `${nom} T : version texte présente`);
       dit(!facture ? m.texte.startsWith(titre) : m.texte.trim().length > 20, `${nom} T : la version texte dit le même titre`, titre);
       // S — dans le SOURCE (aucun script, aucun on…, aucune feuille externe).
@@ -145,22 +152,26 @@ async function banc(racine, { captures = true, dire = true } = {}) {
         const page = await ctx.newPage();
         // Aucun réseau : une requête vers le dehors est NOTÉE (image distante = rouge).
         const dehors = [];
-        await page.route(/^https?:\/\//, (r) => { dehors.push(r.request().url()); r.abort(); });
+        // (11 déc. nuit) Sauf LE signe de VRM (sa seule image, vrm.center) : servi depuis public/, comme en production.
+        await page.route(/^https?:\/\//, (r) => (r.request().url() === SIGNE_URL ? r.fulfill({ path: path.join(ICI, 'public', 'vrm-icon-v5-96.png'), contentType: 'image/png' }) : (dehors.push(r.request().url()), r.abort())));
         await page.goto(pathToFileURL(fichier).href);
         const x = await page.evaluate(MESURE);
         const ou = `${nom} ${largeur}px ${theme === 'light' ? 'clair' : 'sombre'}`;
         dit(x.largeurDoc <= x.largeurEcran, `${ou} L : aucun débordement de côté`, `${x.largeurDoc} > ${x.largeurEcran}`);
         dit(x.largeurCarte > 0 && x.largeurCarte <= 600, `${ou} L : la carte fait 600 px au plus`, x.largeurCarte);
+        // B (11 déc., Julien : « Mail que en blanc ») : même dans une messagerie en mode sombre, la carte reste BLANCHE.
+        dit(x.fondCarte === 'rgb(255, 255, 255)', `${ou} B : la carte reste blanche (e-mails en clair seulement)`, x.fondCarte);
         dit(!x.petits.length, `${ou} P : tout texte visible ≥ 14 px`, x.petits.slice(0, 4));
         dit(!x.contrastes.length, `${ou} C : contraste ≥ 4,5:1 partout`, x.contrastes.slice(0, 4));
         dit(x.liens.every((h) => /^(https:|mailto:)/i.test(h)), `${ou} H : aucun lien http`, x.liens.filter((h) => !/^(https:|mailto:)/i.test(h)));
-        dit(!x.images.length && !x.fondsUrl && !dehors.length, `${ou} I : aucune image distante (aucune requête au dehors)`, { images: x.images, dehors });
+        dit(x.images.every((i) => i.src === SIGNE_URL) && x.images.length <= 1 && (facture ? !x.images.length : x.images.length === 1) && !x.fondsUrl && !dehors.length, `${ou} I : aucune image hors le signe de VRM (aucune requête au dehors ; aucun signe sur la facture d’un vendeur)`, { images: x.images, dehors });
         dit(x.scripts === 0, `${ou} S : aucun script dans la page`);
         dit(/^[a-z]{2}$/.test(x.lang) && x.h1.length === 1 && x.tablesSansRole === 0 && x.images.every((i) => i.alt), `${ou} A : lang, une <h1>, tables de mise en page, alt`, { lang: x.lang, h1: x.h1.length, tables: x.tablesSansRole });
         if (facture) {
           dit(/Atelier Démo des Baskets Anciennes EI/.test(x.tete), `${ou} F : le nom de la boutique en tête`, x.tete);
           dit(!/\bVRM\b/.test(x.tete + x.corps), `${ou} F : aucun mot « VRM » dans l’e-mail du vendeur`, (x.tete + x.corps).match(/.{0,30}\bVRM\b.{0,30}/));
-          dit(x.corps.includes(facture.montant) && x.corps.includes(facture.libelle), `${ou} F : le montant et le libellé de la dernière ligne du PDF`, facture);
+          // (11 déc. nuit) le libellé du gros chiffre est en CAPITALES par la feuille (innerText les rend) : comparé sans la casse.
+          dit(x.corps.includes(facture.montant) && x.corps.toLocaleLowerCase('fr').includes(facture.libelle.toLocaleLowerCase('fr')), `${ou} F : le montant et le libellé de la dernière ligne du PDF`, facture);
           dit(x.corps.includes(facture.fichier), `${ou} F : la pièce jointe nommée`, facture.fichier);
           dit(x.boutons === 0, `${ou} F : aucun bouton ni lien dans le corps`, x.boutons);
         }
@@ -174,14 +185,15 @@ async function banc(racine, { captures = true, dire = true } = {}) {
 
 // ── Les mutations : chaque règle réaffaiblie DOIT faire rougir le banc ──────
 const MUTATIONS = [
-  ['pied revenu en 12 px', 'api/_lib/mail-gabarit.js', 'margin:0 0 10px;font-size:14px', 'margin:0 0 10px;font-size:12px'],
-  ['bouton bleu clair en sombre (3,6:1)', 'api/_lib/mail-gabarit.js', "+ `${s('hr.vrm-filet')}{border-top-color:#38383a!important}`;", "+ `${s('hr.vrm-filet')}{border-top-color:#38383a!important}${s('.vrm-bouton')}{background:#0a84ff!important}`;"],
-  ['logo VRM distant revenu', 'api/_lib/mail-gabarit.js', ": `<div class=\"vrm-doux\" style=\"font-size:14px;line-height:1.3;font-weight:700;color:${DOUX};letter-spacing:0.06em\">VRM</div>`;", ": `<img src=\"https://vrm.center/vrm-logo-v5-192.png\" width=\"32\" height=\"32\" alt=\"VRM\">`;"],
+  ['pied revenu en 12 px', 'api/_lib/mail-gabarit.js', 'margin:0 0 4px;font-family:${P};font-size:13px', 'margin:0 0 4px;font-family:${P};font-size:11px'],
+  ['bouton bleu clair (3,6:1)', 'api/_lib/mail-verre.js', "plein: '#16181D', pleinMot: '#FFFFFF'", "plein: '#0a84ff', pleinMot: '#FFFFFF'"],
+  ['variante sombre remise (carte noire la nuit)', 'api/_lib/mail-verre.js', "+ `body{margin:0;padding:0;-webkit-text-size-adjust:100%}`", "+ `body{margin:0;padding:0;-webkit-text-size-adjust:100%}@media (prefers-color-scheme:dark){.vv-carte{background-color:#17171A!important}}`"],
+  ['logo VRM distant revenu (autre que l’icône servie)', 'api/_lib/mail-verre.js', 'color:${VERRE.encre}">VRM</span></td>`', 'color:${VERRE.encre}"><img src="https://vrm.center/vrm-logo-v5-192.png" width="32" height="32" alt="VRM"></span></td>`'],
   ['lien http accepté', 'api/_lib/mail-gabarit.js', "/^https:\\/\\/[^\\s\"'<>]+$/i", "/^https?:\\/\\/[^\\s\"'<>]+$/i"],
   ['« via VRM » dans la facture', 'src/facturePro/regle.js', "    marque: { nom },\n  });", "    marque: { nom },\n  });\n  html = html.replace('</h1>', '</h1><p style=\"font-size:16px\">Envoyée via VRM</p>');"],
-  ['montant retiré de la facture', 'src/facturePro/regle.js', '      ...(total ? [total] : []),', ''],
-  ['gris doux trop pâle', 'api/_lib/mail-gabarit.js', "DOUX = '#636366'", "DOUX = '#a1a1a6'"],
-  ['carte large et rigide', 'api/_lib/mail-gabarit.js', 'style="width:100%;max-width:${LARGEUR}px"', 'style="width:640px"'],
+  ['montant retiré de la facture', 'src/facturePro/regle.js', '      ...lignesMontant,', ''],
+  ['gris doux trop pâle', 'api/_lib/mail-verre.js', "gris: '#6B6B73', phrase", "gris: '#A2A2AA', phrase"],
+  ['carte large et rigide', 'api/_lib/mail-verre.js', 'style="width:100%;max-width:${L}px"', 'style="width:640px"'],
 ];
 
 (async () => {

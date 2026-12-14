@@ -9,6 +9,10 @@
 /* L'écran pendant qu'il attend ses données essentielles : MONTÉ (ses lectures
    partent), mais invisible et sans hauteur — le squelette tient sa place. */
 .vrm-attente { position: relative; }
+/* (8 déc., cases-fixes-2) Ses marges restent DEDANS : la marge haute du premier bloc de l'écran (la ligne d'état d'une
+   lecture, 10 px) traversait l'attente et la faisait descendre de 10 px quand l'écran vrai prenait la place du squelette
+   ou de la copie (Messages, banc cases-fixes). Rien ne bouge à l'écran : le contenu est au même endroit. */
+.vrm-attente { display: flow-root; }
 .vrm-attente-cache { position: absolute; left: 0; right: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
 /* Il arrive d'UN bloc, en fondu (opacité seule : un transform décalerait les
    feuilles en position fixe). `backwards`, jamais `both` (index.html). */

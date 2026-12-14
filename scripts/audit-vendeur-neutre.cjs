@@ -259,7 +259,8 @@ const confirmation = (source, code, { auth = AUTH_GOOGLE, langue = 'fr', codeCor
     // Le script : il transmet l'en-tête et ne classe que sur l'accusé.
     const gs = fs.readFileSync(path.join(RACINE, 'scripts', 'gmail-forwarder.gs'), 'utf8');
     const fn = (/function confirmationTransfertVRM\(\)\{[\s\S]*?\n\}/.exec(gs) || [''])[0];
-    dit(/Authentication-Results/.test(fn) && /accuseValideVRM\(/.test(fn) && fn.indexOf('accuseValideVRM(') < fn.indexOf('classerMessageVRM('), 'C. le script Gmail transmet la signature et ne classe le message qu’après l’accusé de VRM', fn ? fn.slice(0, 120) : 'fonction absente');
+    // (7 déc.) La signature = celle de GMAIL (le premier en-tête du brut, `authentificationGmailVRM`, audit-emails-passage-en-cours P3).
+    dit(/authentification:authentificationGmailVRM\(msg\)/.test(fn) && /function authentificationGmailVRM\(msg\)\{[\s\S]*?authentication-results/i.test(gs) && /accuseValideVRM\(/.test(fn) && fn.indexOf('accuseValideVRM(') < fn.indexOf('classerMessageVRM('), 'C. le script Gmail transmet la signature et ne classe le message qu’après l’accusé de VRM', fn ? fn.slice(0, 120) : 'fonction absente');
   });
 
   // ── D. Factures Pro : la file d'envoi n'existe que pour le propriétaire ──

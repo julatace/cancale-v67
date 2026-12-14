@@ -19,7 +19,7 @@ import { aimanter, chevauche } from './tampons.js';
 
 const MMP = 72 / 25.4;
 
-export default function SceneTampons({ octets, pose, page, largeur, dessiner, onPoser, onRefus, onDessine = null, libres = {}, libelles = {}, occupe = false, compact = false }) {
+export default function SceneTampons({ octets, pose, page, largeur, dessiner, onPoser, onRefus, onDessine = null, libres = {}, libelles = {}, occupe = false, compact = false, flouStream = true }) {
   const cv = React.useRef(null), scene = React.useRef(null);
   // `dessins` : combien de fois la page a été dessinée — les tampons restent visibles pendant qu'un geste la refait
   // (pas d'éclair) ; `pret` (data-pret) ne dit « 1 » qu'une fois le dernier dessin fini.
@@ -152,7 +152,8 @@ export default function SceneTampons({ octets, pose, page, largeur, dessiner, on
     <div ref={scene} className="vrm-tampon-scene vrm-tampons-scene" data-tampons-scene="" data-pret={pret ? '1' : '0'} data-ppt={ppt.toFixed(4)} data-cle={p ? p.cle : ''}
       data-page={p ? (page != null ? page : p.page) : ''} style={{ width: largeur }}
       onPointerDown={bas} onPointerMove={bouge} onPointerUp={haut} onPointerCancel={haut}>
-      <canvas ref={cv} className="vrm-tampon-page" aria-hidden="true" data-stream-image="bordereau"/>
+      {/* (12 déc., lot apercu-net) `flouStream={false}` : le mode stream laisse CE bordereau net (il a touché « Montrer »). */}
+      <canvas ref={cv} className="vrm-tampon-page" aria-hidden="true" data-stream-image={flouStream ? 'bordereau' : undefined}/>
       {p && dessins > 0 && zonesDe(actif || 'n').map((z) => (
         <i key={`${z.quoi || 'code'}:${Math.round(z.x)}:${Math.round(z.y)}:${Math.round(z.w)}:${Math.round(z.h)}`} data-tampon-interdit={z.quoi || 'code'} className={'vrm-tampons-interdit' + (actif ? ' vrm-tampons-interdit-vu' : '')}
           style={{ left: Math.max(0, z.x) * ppt, top: Math.max(0, z.y) * ppt, width: Math.max(0, Math.min(p.W, z.x + z.w) - Math.max(0, z.x)) * ppt, height: Math.max(0, Math.min(p.H, z.y + z.h) - Math.max(0, z.y)) * ppt }}/>

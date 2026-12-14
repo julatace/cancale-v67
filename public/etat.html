@@ -13,8 +13,10 @@
      /api/sante et /etat-version.json. Aucune donnée d'un vendeur. -->
 <script src="/etat.js"></script>
 <style>
-:root{--fond:#F2F2F7;--carte:#FFFFFF;--encre:#1D1D1F;--gris:#6E6E73;--filet:#E5E5EA;--bleu:#16181D;--lien:#16181D;--ambre:#3D4B5B;--ambre-doux:#EDEDED;color-scheme:light}
-:root[data-theme="dark"]{--fond:#000000;--carte:#1C1C1E;--encre:#F5F5F7;--gris:#98989D;--filet:#38383A;--bleu:#16181D;--lien:#F4F4F5;--ambre:#F1F4F2;--ambre-doux:#2E2412;color-scheme:dark}
+/* (11 déc.) palette v4 : page #F1F3F6 / #0B0B0D, cartes blanches / #17171A ;
+   « fonctionne » = vert sapin, « en panne » = ardoise sur fond gris (ni orange ni ambre). */
+:root{--fond:#F1F3F6;--carte:#FFFFFF;--encre:#16181D;--gris:#5F6670;--filet:#E3E6EB;--vert:#0F6B4C;--lien:#16181D;--panne:#3D4B5B;--panne-doux:#E7EAEE;color-scheme:light}
+:root[data-theme="dark"]{--fond:#0B0B0D;--carte:#17171A;--encre:#F4F4F5;--gris:#A1A1AA;--filet:#2A2A2F;--vert:#3FD49A;--lien:#F4F4F5;--panne:#D5DCE4;--panne-doux:#24272D;color-scheme:dark}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--fond);color:var(--encre);font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
@@ -24,8 +26,8 @@ main{max-width:640px;margin:0 auto;padding:max(32px,env(safe-area-inset-top)) ma
 .tete span{font-size:15px;font-weight:600;letter-spacing:-.01em}
 h1{font-size:34px;line-height:1.12;font-weight:700;letter-spacing:-.025em;margin:0 0 8px;display:flex;align-items:flex-start;gap:14px}
 h1 .point{flex:0 0 auto;width:14px;height:14px;border-radius:50%;margin-top:.42em;background:var(--gris)}
-[data-etat-global="ok"] h1 .point{background:var(--bleu)}
-[data-etat-global="panne"] h1 .point{background:var(--ambre)}
+[data-etat-global="ok"] h1 .point{background:var(--vert)}
+[data-etat-global="panne"] h1 .point{background:var(--panne)}
 .phrase{color:var(--gris);margin:0 0 28px;font-size:15px}
 [data-etat-global="panne"] .phrase,[data-etat-global="inconnu"] .phrase{color:var(--encre)}
 ul{list-style:none;margin:0;padding:0;background:var(--carte);border-radius:14px;overflow:hidden}
@@ -34,29 +36,31 @@ li:first-child{border-top:0}
 li b{font-weight:500}
 li small{display:block;color:var(--gris);font-size:13px;line-height:1.35;margin-top:2px}
 .mot{flex:0 0 auto;font-size:15px;color:var(--gris);font-variant-numeric:tabular-nums;text-align:right}
-li[data-etat="panne"] .mot{color:var(--ambre);font-weight:600}
-li[data-etat="panne"]{background:var(--ambre-doux)}
+li[data-etat="ok"] .mot{color:var(--vert)}
+li[data-etat="panne"] .mot{color:var(--panne);font-weight:600}
+li[data-etat="panne"]{background:var(--panne-doux)}
 .pied{margin:16px 4px 0;color:var(--gris);font-size:13px;line-height:1.5}
 .pied time{font-variant-numeric:tabular-nums}
 .liens{margin:28px 4px 0;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 20px}
 .liens a{color:var(--lien);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
 .liens a:hover{text-decoration:underline}
+.liens a:focus-visible{outline:2px solid var(--encre);outline-offset:2px;border-radius:4px}
 @media (max-width:420px){h1{font-size:28px}}
 </style>
 </head>
 <body>
 <main data-etat-global="chargement" aria-live="polite">
   <div class="tete"><img src="/logo-vrm-96.png" alt="" width="36" height="36"><span>VRM</span></div>
-  <h1><span class="point" aria-hidden="true"></span><span id="titre">Vérification…</span></h1>
-  <p class="phrase" id="phrase">On demande à VRM s’il va bien.</p>
+  <h1><span class="point" aria-hidden="true"></span><span id="titre" data-t="verif">Vérification…</span></h1>
+  <p class="phrase" id="phrase" data-t="demande">On demande à VRM s’il va bien.</p>
   <ul>
-    <li data-etat-morceau="base" data-etat="inconnu"><span><b>Base de données</b><small>Tes annonces, ventes et réglages</small></span><span class="mot">…</span></li>
-    <li data-etat-morceau="emails" data-etat="inconnu"><span><b>Réception des e-mails</b><small>Ventes, bordereaux, codes de retrait</small></span><span class="mot">…</span></li>
-    <li data-etat-morceau="notifications" data-etat="inconnu"><span><b>Notifications</b><small>Sur ton téléphone</small></span><span class="mot">…</span></li>
-    <li data-etat-morceau="extension" data-etat="inconnu"><span><b>Extension</b><small>Version à installer</small></span><span class="mot">…</span></li>
+    <li data-etat-morceau="base" data-etat="inconnu"><span><b data-t="base">Base de données</b><small data-t="baseSous">Tes annonces, ventes et réglages</small></span><span class="mot">…</span></li>
+    <li data-etat-morceau="emails" data-etat="inconnu"><span><b data-t="emails">Réception des e-mails</b><small data-t="emailsSous">Ventes, bordereaux, codes de retrait</small></span><span class="mot">…</span></li>
+    <li data-etat-morceau="notifications" data-etat="inconnu"><span><b data-t="notifs">Notifications</b><small data-t="notifsSous">Sur ton téléphone</small></span><span class="mot">…</span></li>
+    <li data-etat-morceau="extension" data-etat="inconnu"><span><b data-t="ext">Extension</b><small data-t="extSous">Version à installer</small></span><span class="mot">…</span></li>
   </ul>
-  <p class="pied">Dernière vérification : <time id="heure">—</time><span id="essai"></span> · revérifié chaque minute tant que la page est ouverte.</p>
-  <div class="liens"><a href="/">Ouvrir VRM</a><a href="/confiance">Ce que VRM fait — et ne fait jamais</a><a href="/legal/mentions-legales.html">Mentions légales</a></div>
+  <p class="pied"><span data-t="derniere">Dernière vérification : </span><time id="heure">—</time><span id="essai"></span><span data-t="chaque"> · revérifié chaque minute tant que la page est ouverte.</span></p>
+  <div class="liens"><a href="/" data-t="ouvrir">Ouvrir VRM</a><a href="/confiance" data-t="confiance">Ce que VRM fait — et ne fait jamais</a><a href="/legal/mentions-legales.html" data-t="mentions">Mentions légales</a></div>
 </main>
 </body>
 </html>

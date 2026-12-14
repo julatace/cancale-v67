@@ -1,0 +1,136 @@
+/* src/ebay/connexion-ebay.css — LA CONNEXION eBAY, BELLE (9 déc., lot ebay-connexion-belle).
+   Importé SEULEMENT par src/ebay/ConnexionEbayBelle.jsx, lui-même chargé à la demande : ce dessin n'entre pas dans
+   le CSS de démarrage (avant, rangé dans src/sites/site-soigne.css, il pesait 16 Ko sur chaque écran : budget-vitesse).
+   La couche `vrm-v3` est déjà déclarée par le CSS de démarrage : l'ordre des couches ne change pas. */
+
+/* ════════════════════════════════════════════════════════════════════════════
+   (9 déc., lot ebay-connexion-belle) LA CONNEXION eBAY, BELLE — src/ebay/ConnexionEbayBelle.jsx.
+   Le dessin v4 (src/natif/v4.css, maquette « Mes comptes » 30) : listes rayon 22 sans bordure, tuiles d'icône 38 rayon 12,
+   avatar rond 44 (initiales), UN bouton blanc ; encre et gris seulement, le vert pour la coche « fait ». Ni orange ni ambre.
+   Même couche et même précision que la v4 (`vrm-v3`, `:root:root body`). Mouvement : 240–560 ms, courbe
+   cubic-bezier(.32,.72,0,1), décalage 12 ms par rangée (≤ 120 ms en tout) ; mouvement réduit ⇒ aucun.
+   ════════════════════════════════════════════════════════════════════════════ */
+@layer vrm-v3 {
+  :root:root body .ecx { display: block !important; color: var(--n-v3-encre) !important; text-align: left !important; }
+  :root:root body .ecx-accueil { width: 100% !important; max-width: 640px !important; margin: 0 !important; box-sizing: border-box !important; padding: 4px 0 8px !important; }
+  :root:root body .ecx-heros { display: flex !important; flex-direction: column !important; align-items: flex-start !important; margin: 4px 0 30px !important; }
+  :root:root body .ecx-logo { display: grid !important; place-items: center !important; width: 76px !important; height: 76px !important; margin: 0 0 22px !important; border-radius: 22px !important;
+    background: var(--n-v3-surface) !important; animation: ecx-pose 520ms cubic-bezier(.32, .72, 0, 1) both !important; }
+  :root:root body .ecx-logo .n-logo-site { width: 58px !important; height: 58px !important; }
+  :root:root body .ecx-titre { margin: 0 !important; font: 700 34px/40px var(--n-police) !important; letter-spacing: -.03em !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-phrase { margin: 8px 0 0 !important; font: 400 15px/22px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .ecx-note { margin: 12px 0 0 !important; font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+
+  /* Les listes (rayon 22, filet entre les rangées) */
+  :root:root body .ecx-liste { list-style: none !important; margin: 0 0 28px !important; padding: 0 16px !important; border: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; box-shadow: none !important; }
+  :root:root body .ecx-promesse { display: flex !important; align-items: center !important; gap: 14px !important; min-height: 60px !important; margin: 0 !important; padding: 0 !important;
+    animation: ecx-monte 280ms cubic-bezier(.32, .72, 0, 1) both !important; animation-delay: calc(var(--ecx-i, 0) * 12ms) !important; }
+  :root:root body .ecx-promesse + .ecx-promesse, :root:root body .ecx-compte + .ecx-compte { border-top: 1px solid var(--n-v3-trait) !important; }
+  :root:root body .ecx-tuile-ic { position: relative !important; display: grid !important; place-items: center !important; flex: none !important; width: 38px !important; height: 38px !important;
+    border-radius: 12px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; overflow: hidden !important; }
+  :root:root body .ecx-promesse.is-jamais .ecx-tuile-ic { color: var(--n-v3-gris) !important; }
+  :root:root body .ecx-barre { position: absolute !important; left: 6px !important; right: 6px !important; top: 50% !important; height: 2px !important; margin-top: -1px !important; border-radius: 1px !important;
+    background: currentColor !important; transform: rotate(-45deg) !important; box-shadow: 0 0 0 2px var(--n-v3-surface-2) !important; }
+  :root:root body .ecx-promesse-txt { font: 400 16px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-ic { display: block !important; flex: none !important; }
+  :root:root body .ecx .n-pourquoi { margin: -12px 0 0 !important; }
+  :root:root body .ecx-geste { margin: 26px 0 0 !important; }
+  :root:root body .ecx-geste .n-v4-plein { margin: 0 !important; }
+  :root:root body .ecx-roue { display: inline-block !important; width: 18px !important; height: 18px !important; border-radius: 50% !important; border: 2px solid currentColor !important; border-right-color: transparent !important;
+    animation: ecx-tourne 700ms linear infinite !important; box-sizing: border-box !important; }
+
+  /* Les comptes */
+  :root:root body .ecx-liste-comptes { padding: 0 16px !important; }
+  :root:root body .ecx-compte { display: flex !important; align-items: center !important; gap: 10px !important; margin: 0 !important; padding: 0 !important;
+    animation: ecx-monte 280ms cubic-bezier(.32, .72, 0, 1) both !important; animation-delay: calc(var(--ecx-i, 0) * 12ms) !important; }
+  :root:root body .ecx-compte-corps { appearance: none !important; -webkit-appearance: none !important; flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; gap: 14px !important;
+    min-height: 72px !important; margin: 0 !important; padding: 12px 0 !important; border: 0 !important; background: none !important; color: inherit !important; font: inherit !important; text-align: left !important;
+    cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; border-radius: 0 !important; box-shadow: none !important; }
+  :root:root body .ecx-compte-corps:active { opacity: .7 !important; }
+  :root:root body .ecx-compte-corps:focus-visible, :root:root body .ecx-lien:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; border-radius: 12px !important; }
+  :root:root body .ecx-av { position: relative !important; display: grid !important; place-items: center !important; flex: none !important; width: var(--ecx-av, 44px) !important; height: var(--ecx-av, 44px) !important;
+    border-radius: 50% !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-av > b { font: 600 calc(var(--ecx-av, 44px) * .36)/1 var(--n-police) !important; letter-spacing: .01em !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-av-site { position: absolute !important; right: -4px !important; bottom: -4px !important; display: grid !important; place-items: center !important; width: 22px !important; height: 22px !important;
+    border-radius: 50% !important; background: var(--n-v3-surface) !important; box-shadow: 0 0 0 2px var(--n-v3-surface) !important; }
+  :root:root body .ecx-av-site .n-logo-site { width: 18px !important; height: 18px !important; }
+  :root:root body .ecx-av-plus { border-radius: 12px !important; width: 44px !important; height: 44px !important; }
+  :root:root body .ecx-compte-textes { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
+  :root:root body .ecx-compte-nom { display: flex !important; align-items: center !important; gap: 8px !important; min-width: 0 !important; font: 400 16px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-compte-pseudo { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root:root body .ecx-etiq { flex: none !important; height: 22px !important; padding: 0 9px !important; border-radius: 11px !important; background: var(--n-v3-surface-2) !important;
+    font: 600 12px/22px var(--n-police) !important; color: var(--n-v3-encre) !important; white-space: nowrap !important; }
+  :root:root body .ecx-compte-sous { font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .ecx-compte-alerte { font: 600 13px/19px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-gt { flex: none !important; font: 400 22px/1 var(--n-police) !important; color: var(--n-v3-gt) !important; }
+  :root:root body .ecx-valeur { flex: none !important; font: 400 15px/22px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .ecx-touche { flex: none !important; min-height: 44px !important; }
+  /* Téléphone : « Reconnecter » passe SOUS le texte de la rangée (aligné sur lui), le texte garde toute la largeur. */
+  @media (max-width: 600px) {
+    :root:root body .ecx-compte.is-agir { flex-wrap: wrap !important; row-gap: 0 !important; }
+    :root:root body .ecx-compte.is-agir > .ecx-compte-corps { flex-basis: 100% !important; padding-bottom: 6px !important; }
+    :root:root body .ecx-compte.is-agir > .ecx-touche { margin: 0 0 12px 58px !important; }
+  }
+
+  /* Les feuilles : retour, compte, accompagnement */
+  :root:root body :is(.ecx-retour, .ecx-fiche, .ecx-guide) { display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; padding: 4px 22px 8px !important; box-sizing: border-box !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-sceau { display: grid !important; place-items: center !important; width: 76px !important; height: 76px !important; margin: 6px 0 18px !important; animation: ecx-pop 460ms cubic-bezier(.32, .72, 0, 1) both !important; }
+  :root:root body .ecx-sceau.is-ok svg { color: var(--n-v3-vert) !important; stroke: currentColor !important; }
+  :root:root body .ecx-sceau-rond { stroke: currentColor !important; stroke-dasharray: 208 !important; stroke-dashoffset: 0 !important; opacity: .45 !important; animation: ecx-trace-rond 560ms cubic-bezier(.32, .72, 0, 1) both !important; }
+  :root:root body .ecx-sceau-coche { stroke: currentColor !important; stroke-dasharray: 44 !important; stroke-dashoffset: 0 !important; animation: ecx-trace-coche 380ms 260ms cubic-bezier(.32, .72, 0, 1) both !important; }
+  :root:root body .ecx-sceau.is-ko { border-radius: 50% !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-retour-titre { margin: 0 !important; font: 700 22px/28px var(--n-police) !important; letter-spacing: -.02em !important; color: var(--n-v3-encre) !important; overflow-wrap: anywhere !important; }
+  :root:root body :is(.ecx-retour, .ecx-fiche, .ecx-guide) .ecx-phrase { margin-top: 6px !important; }
+  :root:root body .ecx-rep { width: 100% !important; box-sizing: border-box !important; margin: 22px 0 0 !important; padding: 0 16px !important; border-radius: 18px !important; background: var(--n-v3-surface-2) !important; text-align: left !important; }
+  :root:root body .ecx-r { display: flex !important; justify-content: space-between !important; align-items: center !important; gap: 12px !important; min-height: 50px !important; font: 400 15px/21px var(--n-police) !important; }
+  :root:root body .ecx-r + .ecx-r { border-top: 1px solid var(--n-v3-trait) !important; }
+  :root:root body .ecx-r > span { flex: none !important; color: var(--n-v3-gris) !important; }
+  :root:root body .ecx-r > b { min-width: 0 !important; font-weight: 600 !important; color: var(--n-v3-encre) !important; text-align: right !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .ecx-r-long { overflow-wrap: anywhere !important; padding: 8px 0 !important; }
+  :root:root body .ecx-r > .ecx-r-gauche { display: flex !important; align-items: center !important; gap: 10px !important; min-width: 0 !important; flex: 1 1 auto !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-r-gauche .ecx-av-site { display: none !important; }
+  :root:root body .ecx-rep .ecx-av { background: var(--n-v3-surface) !important; }
+  :root:root body .ecx-os { width: 72px !important; height: 14px !important; border-radius: 7px !important; }
+  :root:root body :is(.ecx-retour, .ecx-fiche, .ecx-guide) .n-pourquoi { align-self: stretch !important; margin: 14px 0 0 !important; text-align: left !important; }
+  :root:root body .ecx-geste-feuille { width: 100% !important; display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 6px !important; margin-top: 24px !important; }
+  :root:root body .ecx-lien { appearance: none !important; min-height: 44px !important; padding: 0 12px !important; border: 0 !important; background: none !important; color: var(--n-v3-gris) !important;
+    font: 500 15px/20px var(--n-police) !important; cursor: pointer !important; box-shadow: none !important; }
+  :root:root body .ecx-lien[disabled] { opacity: .5 !important; cursor: default !important; }
+  /* Un lien sous le bouton (« Plus tard », « Fermer », « Déconnecter ») : centré, comme les feuilles d'iOS. */
+  :root:root body :is(.ecx-geste-feuille, .ecx-actions) > .ecx-lien { align-self: center !important; justify-self: center !important; text-align: center !important; }
+  :root:root body .ecx-liens { display: flex !important; justify-content: space-between !important; align-items: center !important; width: 100% !important; }
+  :root:root body .ecx-fiche .ecx-av { margin: 6px 0 16px !important; animation: ecx-pop 420ms cubic-bezier(.32, .72, 0, 1) both !important; }
+  :root:root body .ecx-actions { width: 100% !important; display: grid !important; gap: 10px !important; margin-top: 22px !important; }
+  :root:root body .ecx-actions .sb-touche { width: 100% !important; min-height: 48px !important; justify-content: center !important; background: var(--n-v3-surface-2) !important; border: 1px solid var(--n-v3-trait) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-actions .sb-touche[aria-pressed="true"] { opacity: .6 !important; }
+
+  /* L'accompagnement */
+  :root:root body .ecx-progres { display: flex !important; gap: 6px !important; width: 100% !important; margin: 0 0 24px !important; }
+  :root:root body .ecx-progres > i { flex: 1 1 0 !important; height: 4px !important; border-radius: 2px !important; background: var(--n-v3-barre-trace) !important; transition: background-color 320ms ease !important; }
+  :root:root body .ecx-progres > i.is-passe, :root:root body .ecx-progres > i.is-ici { background: var(--n-v3-encre) !important; }
+  :root:root body .ecx-pas { width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; animation: ecx-glisse 340ms cubic-bezier(.32, .72, 0, 1) both !important; }
+  :root:root body .ecx-pas.is-retour { animation-name: ecx-glisse-retour !important; }
+  :root:root body .ecx-pas-ic { display: grid !important; place-items: center !important; width: 68px !important; height: 68px !important; margin: 0 0 18px !important; border-radius: 22px !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .ecx-pas-ic.is-fini { border-radius: 50% !important; color: var(--n-v3-vert) !important; animation: ecx-pop 460ms cubic-bezier(.32, .72, 0, 1) both !important; }
+  :root:root body .ecx-pas .n-v4-duo { width: 100% !important; margin: 22px 0 0 !important; }
+  :root:root body .ecx-pas .n-v4-case { background: var(--n-v3-surface-2) !important; }
+  :root:root body .ecx-recap { list-style: none !important; width: 100% !important; box-sizing: border-box !important; margin: 22px 0 0 !important; padding: 0 16px !important; border-radius: 18px !important; background: var(--n-v3-surface-2) !important; text-align: left !important; }
+  :root:root body .ecx-recap-l { display: flex !important; align-items: center !important; gap: 12px !important; min-height: 50px !important; font: 400 15px/21px var(--n-police) !important; }
+  :root:root body .ecx-recap-l + .ecx-recap-l { border-top: 1px solid var(--n-v3-trait) !important; }
+  :root:root body .ecx-recap-l > span:nth-child(2) { flex: 1 1 auto !important; }
+  :root:root body .ecx-recap-l > b { font-weight: 400 !important; color: var(--n-v3-gris) !important; }
+  :root:root body .ecx-recap-ic { display: grid !important; place-items: center !important; flex: none !important; width: 24px !important; height: 24px !important; border-radius: 50% !important; box-shadow: inset 0 0 0 1.5px var(--n-v3-barre-trace) !important; }
+  :root:root body .ecx-recap-l.is-fait .ecx-recap-ic { background: var(--n-v3-vert) !important; box-shadow: none !important; color: var(--n-v3-fond) !important; }
+
+  @keyframes ecx-monte { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes ecx-pose { from { opacity: 0; transform: scale(.86) translateY(6px); } }
+  @keyframes ecx-pop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.04); } 100% { transform: scale(1); } }
+  @keyframes ecx-trace-rond { from { stroke-dashoffset: 208; } }
+  @keyframes ecx-trace-coche { from { stroke-dashoffset: 44; } }
+  @keyframes ecx-glisse { from { opacity: 0; transform: translateX(28px); } }
+  @keyframes ecx-glisse-retour { from { opacity: 0; transform: translateX(-28px); } }
+  @keyframes ecx-tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    :root:root body :is(.ecx, .ecx-retour, .ecx-fiche, .ecx-guide), :root:root body :is(.ecx, .ecx-retour, .ecx-fiche, .ecx-guide) * { animation: none !important; transition: none !important; }
+  }
+}

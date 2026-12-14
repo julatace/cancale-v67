@@ -16,7 +16,9 @@ import { tr, monnaie, date as dateTr, heure as heureTr } from '../i18n/index.js'
 import { appelerEbay } from '../ebayRequetes.js';
 import { Groupe, Rangee, Bouton } from '../natif/index.js';
 
-const quand = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? dateTr(Number(t), { day: 'numeric', month: 'short' }) + ' · ' + heureTr(Number(t)) : '—');
+// (11 déc.) Aujourd'hui : l'heure seule ; un autre jour : la date et l'heure.
+const memeJour = (t) => { const a = new Date(Number(t)), b = new Date(); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
+const quand = (t) => (Number.isFinite(Number(t)) && Number(t) > 0 ? (memeJour(t) ? heureTr(Number(t)) : dateTr(Number(t), { day: 'numeric', month: 'short' }) + ' · ' + heureTr(Number(t))) : '—');
 
 // L'état à montrer, à partir de la lecture (PUR, exécuté par le banc) :
 //   'lecture' · 'panne' · 'indispo' (clé de signature absente sur le serveur) · 'inconnu' (eBay pas lu) · 'actif' · 'eteint'
@@ -27,6 +29,20 @@ export function etatDirect(l) {
   if (l.actif === true) return 'actif';
   if (l.actif === false) return 'eteint';
   return 'inconnu';
+}
+
+// Ce qu'une vente notifiée a fait partir des autres sites, relue chez eBay puis par IDENTITÉ (PUR, exécuté par le
+// banc). Pas de `retrait` ⇒ rien dit (pas encore relue : « pas su » ≠ « rien ») ; `rien` ⇒ vente pas prouvée.
+export function retraitTexte(r) {
+  if (!r || typeof r !== 'object') return '';
+  if (r.rien) return tr('edirect.retrait.pasprouvee');
+  const m = Number(r.masquer) || 0, x = Number(r.retirer) || 0;
+  if (!m && !x) return tr('edirect.retrait.aucun');
+  const p = [];
+  // (11 déc., ebay-incroyable) Plus de « (1) » : le nombre seulement quand il y en a plusieurs.
+  if (m) p.push(m > 1 ? tr('edirect.retrait.vintedN', { n: m }) : tr('edirect.retrait.vinted'));
+  if (x) p.push(x > 1 ? tr('edirect.retrait.lbcN', { n: x }) : tr('edirect.retrait.lbc'));
+  return p.join(', ');
 }
 
 export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusieurs = false, headers }) {
@@ -65,10 +81,13 @@ export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusie
     eteint: lu && lu.partiel ? tr('edirect.partiel') : tr('edirect.eteint'),
   }[etat];
   const reglable = etat === 'actif' || etat === 'eteint';
+  // (11 déc., coordinateur — « absolument tout parfait ») pas servi par le serveur (clé de signature absente) : AUCUN groupe,
+  // jamais un interrupteur qui ne fait rien. Une marque cachée reste pour les bancs.
+  if (etat === 'indispo') return <span hidden data-edirect="indispo" data-edirect-compte={compte}/>;
   return (
     <div className="edirect" data-edirect={etat} data-edirect-compte={compte}>
-      <Groupe titre={titre} pied={tr('edirect.pied')}>
-        <Rangee titre={tr('edirect.lib')} sousTitre={sous} sousLignes={2}
+      <Groupe titre={titre}>
+        <Rangee titre={tr('edirect.lib')} sousTitre={sous}
           indisponible={!reglable || envoi} raison={!reglable ? sous : envoi ? tr('edirect.envoi') : ''}
           interrupteur={{ actif: etat === 'actif', onChange: (v) => regler(!!v), attrs: { 'data-edirect-interrupteur': etat === 'actif' ? '1' : '0' } }}
           attrs={{ 'data-edirect-rangee': '' }}/>
@@ -76,8 +95,9 @@ export default function EnDirectEbay({ compte = 'principal', pseudo = '', plusie
           ? <Rangee titre={tr('edirect.derniere')} valeur={lu.recuLe ? quand(lu.recuLe) : tr('edirect.aucune')} attrs={{ 'data-edirect-recu': lu.recuLe ? '1' : '0' }}/>
           : null}
         {etat === 'actif' && derniers.map((e) => (
-          <Rangee key={(e.sorte || '') + ':' + (e.id || e.at)} titre={e.titre || tr('edirect.sans.titre')} sousTitre={tr('edirect.sorte.' + (['vente', 'offre', 'message'].includes(e.sorte) ? e.sorte : 'message')) + ' · ' + quand(e.at)}
-            valeur={e.eur != null ? monnaie(e.eur, 'EUR') : null} attrs={{ 'data-edirect-evenement': e.sorte || '' }}/>
+          <Rangee key={(e.sorte || '') + ':' + (e.id || e.at)} titre={e.titre || tr('edirect.sans.titre')} sousTitre={tr('edirect.sorte.' + (['vente', 'offre', 'message'].includes(e.sorte) ? e.sorte : 'message')) + ' · ' + quand(e.at) + (e.sorte === 'vente' && retraitTexte(e.retrait) ? ' · ' + retraitTexte(e.retrait) : '')}
+            sousLignes={2}
+            valeur={e.eur != null ? monnaie(e.eur, 'EUR') : null} attrs={{ 'data-edirect-evenement': e.sorte || '', 'data-edirect-retrait': e.retrait ? (e.retrait.rien ? 'rien' : String((Number(e.retrait.masquer) || 0) + (Number(e.retrait.retirer) || 0))) : '' }}/>
         ))}
       </Groupe>
       {message ? <p className="vrm-aide" role="status" data-edirect-message="" style={{ margin: '0 16px 8px', fontSize: 13 }}>{message}</p> : null}

@@ -196,22 +196,6 @@
 /* L'interrupteur : le BOUTON est la zone au doigt (transparente, 44 px — la
    compensation du zoom téléphone la porte à 55), la PISTE est le dessin. Un
    bouton dessiné en pilule était déformé en rond par cette compensation. */
-.vrm-offres-auto-switch {
-  flex-shrink: 0; position: relative; width: 54px; height: 44px; min-height: 44px; padding: 0 !important; margin: 0 !important;
-  border: 0 !important; border-radius: 12px; background: transparent !important; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center;
-}
-.vrm-offres-auto-piste {
-  position: relative; display: block; width: 46px; height: 28px; border-radius: 999px; background: var(--vrm-line);
-  transition: background-color .18s ease;
-}
-.vrm-offres-auto-piste > span {
-  position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s cubic-bezier(.23, 1, .32, 1);
-}
-.vrm-offres-auto-switch[aria-checked="true"] .vrm-offres-auto-piste { background: var(--vrm-accent); }
-.vrm-offres-auto-switch[aria-checked="true"] .vrm-offres-auto-piste > span { transform: translateX(18px); }
-.vrm-offres-auto-switch:focus-visible { outline: 2px solid var(--vrm-accent); outline-offset: 1px; }
 .vrm-offres-auto-detail { border-top: 1px solid var(--vrm-line); padding: 10px 14px 12px; font-size: 13px; line-height: 1.5; color: var(--vrm-muted); }
 .vrm-offres-auto-detail p { margin: 0; }
 .vrm-offres-auto-detail b { color: var(--vrm-ink); font-weight: 600; }
@@ -226,9 +210,6 @@
 .vrm-offres-auto-ext { border-top: 1px solid var(--vrm-line); padding: 8px 14px 10px; font-size: 12px; line-height: 1.4; }
 @media (max-width: 767px) {
   .vrm-offres-auto-refus textarea { font-size: 17px; } /* iOS ne zoome pas */
-}
-@media (prefers-reduced-motion: reduce) {
-  .vrm-offres-auto-piste, .vrm-offres-auto-piste > span { transition: none !important; }
 }
 /* (11 nov., lot DJ8) Le lien vers l'écran complet des offres auto (Messages → Favoris & offres). */
 .vrm-offres-auto .vrm-offres-auto-regler { align-self: flex-start; min-height: 44px; margin: 0 0 4px 12px; text-align: left; }

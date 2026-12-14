@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Segui il pacco",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Vendite",
+  "vn.perime": "Vendite non rilette dal {date}",
+  "vn.perime.n": "Vendite di {n} account non rilette dal {date}",
+  "vn.perime.titre": "Le tue vendite non sono aggiornate",
+  "vn.perime.pourquoi": "Apri le tue vendite su Vinted con l’estensione attiva: VRM le rilegge e questa riga sparisce.",
   "vn.detail": "Vendita",
   "vn.numAttente": "N° in attesa",
   "vn.b.depose": "Consegnato",
@@ -112,6 +116,8 @@ export default {
   "vn.g.jaiLePdf": "Ho il PDF dell’etichetta",
   "vn.g.relier": "Scegli la vendita di questa etichetta",
   "vn.g.poserNum": "Imposta il N°",
+  "vn.numAPoser": "N° da impostare",   // (7 déc.) une vente à envoyer sans N° : le geste
+  "vn.numAPoserPourquoi": "Vinted non ha ancora dato l’annuncio di questa vendita: VRM non sa quale articolo parte. Imposta il suo N° (quello della scatola) prima di spedire: scegli la vendita dell’etichetta o scrivi il N°. Mai indovinato dal titolo.",
   "vn.g.fiche": "La scheda dell’articolo",
   "vn.g.masquer": "Nascondi questo pacco",
   "vn.g.lien.etiquette-ebay": "Etichetta eBay",
@@ -152,5 +158,15 @@ export default {
   "vn.o.stockN": "Dove sono questi articoli in magazzino",
   "vn.o.bordsFaits": {"one": "{n} etichetta già trattata", "other": "{n} etichette già trattate"},
   "vn.o.voir": "Vederle",
-  "vn.o.masquer": "Nascondi"
+  "vn.o.masquer": "Nascondi",
+  // (8 déc., ventes-moins-texte) les raccourcis du téléphone ; « à vérifier » dit une fois (le point sur la rangée)
+  "vn.acces.court": "Da risolvere",
+  "vt.sansCourt": {"one": "{n} senza etichetta", "other": "{n} senza etichetta"},
+  "vn.aVerifier.point": "Scadenza da verificare",
+  "vn.aVerifier.n": {"one": "{n} da verificare", "other": "{n} da verificare"},
+  "vn.aVerifier.pourquoi": "Il punto: scadenza non letta. VRM la stima alla vendita + 7 giorni, e quel giorno è passato. Non è un ritardo: guarda la data vera sul sito.",
+  // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
+  "bc.imprime": "stampata",
+  "bc.sans.attente": "In attesa",
+  "bc.sans.ebay": "Su eBay",
 };

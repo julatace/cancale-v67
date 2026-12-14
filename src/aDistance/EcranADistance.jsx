@@ -17,13 +17,17 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, heure as heureLoc, date as dateLoc, dateRelative, monnaie } from '../i18n/index.js';
-import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee } from '../natif/index.js';
+import { Page, Groupe, Rangee, Vignette, Bouton, Attente, Segmente, Feuille, Toast, PagePoussee, Champ, LogoSite, poserIcone, iconePosee, AvatarCompte } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
+import { Pilule } from '../natif/v3.jsx';   // (8 déc., v3) « Ajouter un compte » : le grand bouton de la v3, à la même place (le bas de l'écran)
 import { useBrancher } from '../brancher/useBrancher.js';   // (1er déc., brancher-vrm) l'état de chaque compte : la règle de « Brancher VRM »
 import { Etiquette } from '../brancher/Brancher.jsx';
 import '../extension/extension.css';
 import { lazySur } from '../chargementSur.js';
-import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout } from '../App.jsx';
+import { Icon, SUPABASE_URL, sbAuth, withOwner, SB_CONFLICT, AUTH, CLOISONNE, load, save, lireCapturesDetail, useComptesAutresSites, aExpedier, lirePdfLigne, lireTout, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, lireSuiviTiers, lireAchatsTiersRelies } from '../App.jsx';
+import { KopsResume } from '../kops/KopsResume.jsx';   // (7 déc., ext. 5.577) « Kops : N comptes, N achats lus, N à relier »
+import { SuiviOutil } from '../kops/SuiviOutil.jsx';   // (7 déc., ext. 5.578 `outilsuivi`) le suivi de connexion de Kops et VTools
+import { OUTILS } from '../outilSuivi.js';
 import { NOTE_SELECT, notesDesLignes, phraseNote } from '../noteCompteLue.js';
 import { MIROIR_N, selectAnnoncesVinted, annoncesVintedDe, selectVentesVinted, ventesVintedDe, annoncesLbcDe, annoncesVcDe, filsLbcDe, filsVcDe, filAutreDe, prixVoulu } from './miroir.js';
 import { nomCompteLie } from '../comptesLies.js';
@@ -47,9 +51,12 @@ import { useComptesAjoutes, FeuilleAjout, FeuilleConnecter, EtiquetteAjout, Coch
 import { reglePlanCourante } from '../abonnement/planVentes.js';
 import { venteHorsPlan, venteAutreHorsPlan } from '../../api/_lib/plan-regle.js';
 import { CLE_ROLES_COMPTES, roleCompte } from '../rolesComptes.js';
+import { sourcesComptes, kopsSeul, infosOutil, etiquetteOutil, lignesOutilPosees } from '../comptesKopsSeul.js';   // (11 déc., ext. 5.619) « Kops · achats »
+import { CLE_COMPTES_EXCLUS, estExclu, basculerExclu } from '../../api/_lib/comptes-exclus.js';   // (9 déc., v4 30) « dans les totaux » des autres sites
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
+const CompteVestiaireLazy = lazySur(() => import('../vestiaire/CompteVestiaire.jsx'));   // (11 déc.) chargé à l'ouverture d'un compte Vestiaire
 const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
 const VIEUX_MS = 48 * 3600000;
 const nomOrdi = (p) => (p ? [NOMS_NAV[p.nav] || 'Chrome', NOMS_SYS[p.sys] || ''].filter(Boolean).join(' · ') : '');
@@ -275,7 +282,7 @@ function Fil({ compte, conv, envoyer, demanderAccepter, maintenant, gestes = [],
     <>
       {ici.length ? (
         <Groupe titre={tr('adist.groupe.file')} attrs={{ 'data-adist-fil-gestes': '' }}>
-          {ici.map((c) => { const ph = phraseEtat(c, ordis, maintenant); return <Rangee key={c.id} titre={tr('adist.g.' + c.geste)} sousTitre={ph.texte} sousLignes={2} ton={ph.ton} valeur={heureLoc(c.finiLe || c.prisLe || c.demandeLe)} attrs={{ 'data-adist-fil-geste': c.id, 'data-adist-etat': c.etat }}/>; })}
+          {ici.map((c) => { const ph = phraseEtat(c, ordis, maintenant); return <Rangee key={c.id} titre={tr('adist.g.' + c.geste)} sousTitre={ph.texte} sousLignes={2} ton={ph.ton} valeur={heureLoc(c.finiLe || c.prisLe || c.demandeLe)} attrs={{ 'data-adist-fil-geste': c.id, 'data-adist-etat': c.etat, 'data-adist-geste': c.geste }}/>; })}
         </Groupe>
       ) : null}
       <Groupe titre={f.qui || ''} pied={f.capte ? tr('adist.fil.lu', { age: ilYa(f.capte, maintenant) }) : ''} attrs={{ 'data-adist-fil': conv }}>
@@ -384,7 +391,7 @@ function ReglagesCompte({ compte, comptesVinted, setComptesVinted, baseKO, autre
   );
 }
 
-function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRetour, gestes, calmer, dire, notes, reglages = null }) {
+function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRetour, gestes, calmer, dire, notes, reglages = null, onNav = null, totaux = null }) {
   const [conv, setConv] = React.useState(null);
   const [vue, setVue] = React.useState('messages');
   const [pages, setPages] = React.useState(1);
@@ -405,19 +412,22 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
   const nV = (g) => (ventes && Array.isArray(ventes.ventes) ? ventes.ventes.filter((x) => x.groupe === g).length : undefined);
   return (
     <>
-      <PagePoussee ouverte={!!compte && !conv} titre={compte ? compte.nom || compte.id : ''} libelleRetour={tr('adist.titre')} onRetour={onRetour} attrs={{ 'data-adist-page-compte': compte ? `${compte.site}:${compte.id}` : '' }}>
+      <PagePoussee ouverte={!!compte && !conv} titre={compte ? (compte.site === 'vestiaire' ? NOMS_SITES.vestiaire : compte.nom || compte.id) : ''} libelleRetour={tr('vct.retour')} onRetour={onRetour} attrs={{ 'data-adist-page-compte': compte ? `${compte.site}:${compte.id}` : '' }}>
         {compte ? (
           <>
             {compte.site === 'vinted' ? <GroupeNote note={notes === undefined ? undefined : notes ? notes[compte.id] || null : null} maintenant={maintenant}/> : null}
-            {reglages ? reglages(compte) : null}
-            {ebay ? null : <>
+            {/* (11 déc., vestiaire-tout) Le compte Vestiaire en entier : pseudo, photo, infos, puis messages, offres, ventes, achats. */}
+            {compte.site === 'vestiaire' ? <React.Suspense fallback={null}><CompteVestiaireLazy id={compte.id} onNav={onNav} totaux={totaux ? { actif: totaux.actif(compte.site, compte.id), basculer: () => totaux.basculer(compte.site, compte.id) } : null}/></React.Suspense> : null}
+            {/* (11 déc.) Vestiaire : la carte du compte porte ses réglages et « Tout voir » (un seul chemin par information). */}
+            {reglages && compte.site !== 'vestiaire' ? reglages(compte) : null}
+            {ebay || compte.site === 'vestiaire' ? null : <>
             <Groupe titre={tr('adist.groupe.actions')}>
               {/* (1er déc.) « pas ouvert sur un ordinateur allumé » ne se dit que si un ordinateur répond (sinon il contredirait « Branché »). */}
               {ordis.niveau === 'allume' ? <Rangee titre={NOMS_SITES[compte.site]} sousTitre={p && p.ouvert ? tr('adist.compte.ouvertSur', { nom: nomOrdi(p.p) }) : tr('adist.compte.pasOuvert')}/> : null}
               {['vinted', 'leboncoin'].includes(compte.site) ? <Rangee titre={tr('adist.relire')} sousTitre={compte.lu ? tr('adist.compte.lu', { age: ilYa(compte.lu, maintenant) }) : tr('adist.compte.jamaisLu')} fin="chevron"
                 onClick={() => envoyer({ geste: 'relire', site: compte.site, compte: compte.id, args: {} })} attrs={{ 'data-adist-relire': `${compte.site}:${compte.id}` }}/> : null}
             </Groupe>
-            <div className="n-adist-segment"><Segmente libelle={compte.nom || compte.id} valeur={vue} onChange={setVue} options={vues.map((k) => ({ cle: k, libelle: tr('adist.vue.' + k), attrs: { 'data-adist-vue': k } }))}/></div>
+            <div className="n-adist-segment"><Segmente forme="pilules" libelle={compte.nom || compte.id} valeur={vue} onChange={setVue} options={vues.map((k) => ({ cle: k, libelle: tr('adist.vue.' + k), attrs: { 'data-adist-vue': k } }))}/></div>
             {vue === 'messages' ? (
               <Groupe pied={lu(boite)} attrs={{ 'data-adist-boite': compte.id }}>
                 {boite === undefined ? <Attente forme="rangees" n={4}/> : boite === null ? <Rangee titre="—" sousTitre={tr('adist.messages.passu')}/>
@@ -439,7 +449,7 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
               </Groupe>
             ) : (
               <>
-                <div className="n-adist-segment"><Segmente libelle={tr('adist.vue.ventes')} valeur={groupeV} onChange={setGroupeV}
+                <div className="n-adist-segment"><Segmente forme="pilules" libelle={tr('adist.vue.ventes')} valeur={groupeV} onChange={setGroupeV}
                   options={['envoyer', 'route', 'terminees'].map((k) => ({ cle: k, libelle: tr('adist.ventes.' + k), n: nV(k) || undefined, attrs: { 'data-adist-ventes-seg': k } }))}/></div>
                 <Groupe pied={lu(ventes)} attrs={{ 'data-adist-ventes': compte.id }}>
                   {ventes === undefined ? <Attente forme="rangees" n={4}/> : ventes === null ? <Rangee titre="—" sousTitre={tr('adist.miroir.passu')}/>
@@ -465,7 +475,18 @@ function PageCompte({ compte, ordis, maintenant, envoyer, demanderAccepter, onRe
 }
 
 // `comptesVinted` : la table `vinted_accounts` du vendeur (undefined = on lit) ; `ecarte(uid)` : un compte retiré de ses totaux.
-export default function EcranADistance({ comptesVinted, ecarte = () => false, onNav = null, setComptesVinted = null, baseKO = false }) {
+export default function EcranADistance({ comptesVinted, ecarte = () => false, onNav = null, setComptesVinted = null, baseKO = false, vue = '' }) {
+  // (9 déc., maquette v4 30 « Mes comptes ») Ouvert depuis Paramètres : les comptes seuls, en deux listes groupées (Vinted · dans
+  // les totaux ; Autres sites), un rond de taille fixe + le pseudo, l'interrupteur « dans les totaux ». L'onglet « À distance »
+  // (`vue` vide) garde tout le reste : ordinateurs, file, suivi des outils — rien ne disparaît.
+  const comptesV4 = vue === 'comptes';
+  const [masquesTot, setMasquesTot] = React.useState(() => new Set((load('vinted_accounts_hidden', []) || []).map(String)));
+  const [exclusTot, setExclusTot] = React.useState(() => { const v = load(CLE_COMPTES_EXCLUS, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; });
+  const dansTotaux = (site, id) => (site === 'vinted' ? !masquesTot.has(String(id)) : !estExclu(exclusTot, site, id));
+  const basculerTotaux = (site, id) => {
+    if (site === 'vinted') { setMasquesTot((prev) => { const n = new Set(prev); const k = String(id); if (n.has(k)) n.delete(k); else n.add(k); save('vinted_accounts_hidden', [...n]); return n; }); return; }
+    setExclusTot((prev) => { const n = basculerExclu(prev, site, id); save(CLE_COMPTES_EXCLUS, n); return n; });
+  };
   if (!iconePosee()) poserIcone(Icon);
   const maintenant = useMaintenant();
   const rt = useTempsReel();
@@ -509,8 +530,11 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   // Les comptes, toutes plateformes (un compte retiré n'est pas montré).
   const colis = load('vrm_colis_aposter', null);
   const parCompte = colis && colis.parCompte && typeof colis.parCompte === 'object' ? colis.parCompte : null;
+  // (12 déc., une-verite — mesuré au banc) Sur « Mes comptes », un compte retiré de SES chiffres par son interrupteur reste dans la
+  // liste, interrupteur éteint (il disparaissait : impossible de le remettre d'ici). Ailleurs, un compte écarté n'est pas montré.
+  const garderVinted = (u) => !ecarte(u) || (comptesV4 && masquesTot.has(u));
   const comptes = [
-    ...(Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && !ecarte(String(a.vinted_user_id)))
+    ...(Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && garderVinted(String(a.vinted_user_id)))
       .map((a) => ({ site: 'vinted', id: String(a.vinted_user_id), nom: String(a.login || ''), lu: Math.max(lus ? Number(lus[String(a.vinted_user_id)]) || 0 : 0, Number((br.etat.comptes.find((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id)) || {}).lu) || 0) || null, luSu: !!lus || br.etat.comptes.some((k) => k.site === 'vinted' && k.id === String(a.vinted_user_id) && k.lu),
         aEnvoyer: parCompte ? Number(parCompte[String(a.vinted_user_id)] || 0) : null })),
     ...(Array.isArray(autres && autres.leboncoin) ? autres.leboncoin : []).map((c) => ({ site: 'leboncoin', id: String(c.id), nom: nomCompteLie(c), lu: Number(c.lu) || Date.parse(c.lu) || null, luSu: true, aEnvoyer: null })),
@@ -524,7 +548,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
   const [ajoutes, gestesAjout] = useComptesAjoutes(() => ({ url: SUPABASE_URL, entetes: () => sbAuth(), avecOwner: (r) => withOwner(r), owner: (AUTH.user && AUTH.user.id) || '', cloisonne: CLOISONNE }));
   const etatExt = br.faits && br.faits.ext ? br.faits.ext.etat : null;
   const extMoi = !!(etatExt && etatExt.vrm && etatExt.vrm.connecte === true && AUTH.user && String(etatExt.vrm.user_id || '') === String(AUTH.user.id));
-  const masques = new Set((Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && ecarte(String(a.vinted_user_id))).map((a) => 'vinted:' + String(a.vinted_user_id)));
+  const masques = new Set((Array.isArray(comptesVinted) ? comptesVinted : []).filter((a) => a && a.vinted_user_id != null && !garderVinted(String(a.vinted_user_id))).map((a) => 'vinted:' + String(a.vinted_user_id)));
   const vusDe = (site) => comptes.filter((c) => c.site === site).map((c) => ({ id: c.id, nom: c.nom, etat: etatDe(c.site, c.id) }));
   const vusVinted = (() => {
     if (comptesVinted === undefined) return undefined;
@@ -535,8 +559,59 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     return l;
   })();
   const listeDe = (cle) => (autres === undefined || autres == null ? undefined : (autres[cle] === undefined ? undefined : Array.isArray(autres[cle]) ? vusDe(cle) : null));
-  const toutes = listeComptes({ vus: { vinted: vusVinted, leboncoin: listeDe('leboncoin'), vestiaire: listeDe('vestiaire'), ebay: listeDe('ebay') }, ajoutes: Array.isArray(ajoutes) ? ajoutes : [], masques });
+  // (7 déc., ext. 5.577 `kopscapte`) Les comptes lus sur l'outil de ses comptes d'achat (« via Kops ») : des comptes
+  // d'ACHAT ; même identifiant qu'un compte connecté ⇒ la même rangée (jamais deux). `undefined` on lit · `null` pas su.
+  const [comptesTiers, setComptesTiers] = React.useState(undefined);
+  const [resumeKops, setResumeKops] = React.useState(undefined);
+  const [lecteurKops, setLecteurKops] = React.useState(undefined);   // (7 déc.) la grande ou la petite, et le secours
+  const [lignesTiersLues, setLignesTiersLues] = React.useState(undefined);   // (11 déc.) achats et date de lecture d'un compte « Kops seul »
+  React.useEffect(() => {
+    let vivant = true;
+    lireLecteurKops().then((x) => { if (vivant) setLecteurKops(x); }, () => { if (vivant) setLecteurKops(null); });
+    lireComptesTiers().then((c) => { if (vivant) setComptesTiers(Array.isArray(c) ? c : null); }, () => { if (vivant) setComptesTiers(null); });
+    lireLignesTiers().then((l) => { if (vivant) { setLignesTiersLues(l == null ? null : l); setResumeKops(resumeTiers(l)); setResumesOutils(l == null ? null : { t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); } }, () => { if (vivant) { setResumeKops(null); setResumesOutils(null); } });
+    return () => { vivant = false; };
+  }, []);
+  // (7 déc., ext. 5.578 `outilsuivi`) Le SUIVI de connexion de chaque outil : la ligne de l'extension, relue toutes les 4 s
+  // tant que l'écran est ouvert (une petite ligne projetée) ; les e-mails reliés, relus avec les achats (60 s).
+  const [resumesOutils, setResumesOutils] = React.useState(undefined);
+  const [suiviOutils, setSuiviOutils] = React.useState(undefined);
+  const [liensOutils, setLiensOutils] = React.useState(undefined);
+  React.useEffect(() => {
+    let vivant = true, t = 0;
+    const tour = () => {
+      lireSuiviTiers().then((s) => { if (vivant) setSuiviOutils(s); }, () => { if (vivant) setSuiviOutils(null); });
+      lireLignesTiers({ frais: true }).then((l) => { if (vivant && l != null) setLignesTiersLues(l); if (vivant && l != null) setResumesOutils({ t3: resumeTiers(l, 'kops'), t2: resumeTiers(l, 'vtools') }); }, () => {});
+      t = setTimeout(tour, document.hidden ? 15000 : 4000);
+    };
+    tour();
+    lireAchatsTiersRelies().then((r) => { if (vivant) setLiensOutils(r ? r.liens : null); }, () => { if (vivant) setLiensOutils(null); });
+    return () => { vivant = false; clearTimeout(t); };
+  }, []);
+  const toutes = listeComptes({ vus: { vinted: vusVinted, leboncoin: listeDe('leboncoin'), vestiaire: listeDe('vestiaire'), ebay: listeDe('ebay') }, ajoutes: [...(Array.isArray(ajoutes) ? ajoutes : []), ...(Array.isArray(comptesTiers) ? comptesTiers : [])], masques });
   const nComptes = compteursComptes(toutes);
+  // (11 déc., ext. 5.619 `kopsbilan` — Julien : un compte connu SEULEMENT par Kops doit le dire) La source se décide sur
+  // les deux listes LUES (`vinted_accounts` et les lignes de l'outil), jamais devinée ; pas su ⇒ aucune étiquette.
+  const sourcesKs = sourcesComptes(Array.isArray(comptesVinted) ? comptesVinted : null, Array.isArray(comptesTiers) ? comptesTiers : null);
+  const kopsSeulDe = (r) => (r && r.site === 'vinted' && r.via && r.statut === 'attente' ? kopsSeul(sourcesKs, { id: r.id, nom: r.nom }) : null);
+  // (11 déc., Julien : « Kops peut aussi avoir des ventes ») L'étiquette dit ce qui a été CAPTÉ pour ce compte (les achats
+  // rangés : lignes lues de l'outil + achats importés de son fichier) ; rien de capté, ou pas lu ⇒ aucune étiquette.
+  const lignesOutil = () => { const l = Array.isArray(lignesTiersLues) ? lignesTiersLues : null; const p = lignesOutilPosees(); const imp = Array.isArray(p) ? p.filter((x) => x && x.id === '_achats_tiers_t3') : [];
+    return l ? [...l, ...imp] : (Array.isArray(p) ? p : null); };
+  const infosKs = (r, ks) => infosOutil(lignesOutil(), { id: r.id, nom: r.nom, via: ks });
+  const etiqKopsSeul = (r, ks) => (etiquetteOutil(infosKs(r, ks)) ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops-seul" data-kops-seul-etiq="achats" data-kops-seul={ks}>{tr(ks === 'vtools' ? 'kseul.etiqVtools' : 'kseul.etiq')}</span> : null);
+  const nomOutil = (ks) => (ks === 'vtools' ? 'VTools' : 'Kops');
+  const outilsDe = (l) => [...new Set(l.map((r) => kopsSeulDe(r)).filter(Boolean))];
+  // Le « Pourquoi ? » suit les données : une phrase par (outil, ce qui est capté) présents à l'écran.
+  const raisonsKs = (l) => [...new Set(l.map((r) => { const ks = kopsSeulDe(r); return ks ? ks + '|' + (etiquetteOutil(infosKs(r, ks)) || '') : ''; }).filter(Boolean))]
+    .map((k) => { const [ks, quoi] = k.split('|'); return <p key={k} data-kops-seul-pourquoi="" data-kops-seul-quoi={quoi || 'rien'}>{tr(quoi ? 'kseul.pourquoi' : 'kseul.pourquoiRien', { outil: nomOutil(ks) })}</p>; });
+  const pourquoiKopsSeul = (l) => { const p = raisonsKs(l); return p.length ? <Pourquoi attrs={{ 'data-kops-seul-pourquoi': '' }}>{p}</Pourquoi> : null; };
+  // La rangée dit ce qui est UTILE (revue du 11 déc.) : le nombre d'achats rangés pour CE compte et quand l'outil l'a lu ;
+  // pas lu ⇒ rien (jamais un 0 inventé).
+  const sousKopsSeul = (r, ks) => {
+    const x = infosKs(r, ks);
+    return x ? [x.n > 0 ? tr('kseul.achats', { n: x.n }) : '', x.lu ? tr('adist.miroir.lu', { age: ilYa(x.lu, maintenant) }) : ''].filter(Boolean).join(' · ') : '';
+  };
   const roles = load(CLE_ROLES_COMPTES, null);
   const horsOffreDe = (r) => horsOffreCompte(r, { venteHorsPlan, venteAutreHorsPlan, regle: reglePlanCourante(), role: (uid) => roleCompte(roles, uid) });
   const [segComptes, setSegComptes] = React.useState('tous');
@@ -613,17 +688,84 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       attrs={{ 'data-adist-ordi': p.id, 'data-adist-allume': p.allume ? '1' : '0' }}/>;
   };
 
+  // (9 déc., maquette v4 30) Les comptes en deux listes : Vinted (dans les totaux) et les autres sites. Le rond (taille fixe,
+  // `data-compte-rond`) porte la photo de profil de la pièce commune (AvatarCompte, src/natif/CompteV4.jsx ; sans photo : l'initiale).
+  const ligneCompteV4 = (r) => {
+    const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
+    const nom = (c && (c.nom || c.id)) || r.nom || r.id || '—';
+    const achats = r.site === 'vinted' && roleCompte(load(CLE_ROLES_COMPTES, {}), r.id) === 'achats';
+    const sous = r.statut !== 'connecte' ? null : achats ? tr('v4.comptes.achats') : r.site === 'vinted' ? (c && c.luSu && c.lu ? tr('adist.miroir.lu', { age: ilYa(c.lu, maintenant) }) : '') : (NOMS_SITES[r.site] || 'eBay');
+    const rond = <span className="n-v4-compte-rond" data-compte-rond="" data-site={r.site}><AvatarCompte compte={{ uid: r.id, login: nom, site: r.site }} taille={28}/></span>;
+    const ouvrir = () => (c ? setOuvert(c) : r.statut === 'connecte' ? setOuvert({ site: r.site, id: r.id, nom: r.nom, lu: null, luSu: false, aEnvoyer: null }) : setAConnecter(r));
+    // (12 déc., une-verite) La liste unique garde ce que l'ancienne liste d'« À distance » savait : la coche quand l'extension
+    // voit un compte ajouté (`fetes`, `data-aj-fete`).
+    const fete = fetes.has(r.cle);
+    // … et ce que ses rangées disaient d'un compte vu : ouvert sur un ordinateur, relu il y a longtemps, son état de « Brancher
+    // VRM » (« À ouvrir », « À reprendre », « Délié » : DIT sous le nom), sa note de santé.
+    const pOrdi = c ? ordinateurPour(ordis.allumes, c.site, c.id) : null;
+    const vieux = !!(c && c.luSu && (!c.lu || maintenant - c.lu > VIEUX_MS));
+    const nt = c && c.site === 'vinted' && notes ? notes[c.id] : null;
+    const eBr = c ? etatDe(c.site, c.id) : null;
+    const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-fete': fete ? '1' : '0', 'data-adist-compte': `${r.site}:${r.id}`, 'data-v4-compte-rangee': '',
+      ...(c ? { 'data-adist-etat-compte': eBr || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': pOrdi && pOrdi.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' } : {}) };
+    const sousE = r.statut === 'connecte' && ['aouvrir', 'verif', 'delie'].includes(eBr) ? <Etiquette etat={eBr}/> : null;
+    const coche = fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null;
+    const ks = kopsSeulDe(r);
+    if (ks) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousKopsSeul(r, ks)} valeur={etiqKopsSeul(r, ks)} fin="chevron" onClick={ouvrir} attrs={{ ...aj, 'data-kops-seul': ks }}/>;
+    if (r.statut !== 'connecte' || achats || coche) return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} valeur={coche || (r.statut !== 'connecte' ? <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/> : null)} fin="chevron" onClick={ouvrir} attrs={aj}/>;
+    // (12 déc., décision de Julien) Un toucher de la rangée OUVRE le compte ; l'interrupteur à droite, seul, le compte ou non
+    // « dans mes chiffres » (un toucher de la rangée ne le change jamais). « Ouvrir » reste aussi derrière le balayage.
+    return <Rangee key={r.cle} icone={rond} titre={nom} sousTitre={sousE || sous || ''} onClick={ouvrir} actions={[{ cle: 'ouvrir', libelle: tr('v4.comptes.ouvrir'), onClick: ouvrir }]}
+      interrupteur={{ actif: dansTotaux(r.site, r.id), onChange: () => basculerTotaux(r.site, r.id), libelle: tr('uv.comptes.totaux', { nom }), attrs: { 'data-compte-totaux': `${r.site}:${r.id}` } }} attrs={aj}/>;
+  };
+  const groupesComptesV4 = () => {
+    if (comptesVinted === undefined) return <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-v4-comptes': 'vinted' }}><Attente forme="rangees" n={3}/></Groupe>;
+    const tousVinted = toutes.filter((r) => r.site === 'vinted'), autresS = toutes.filter((r) => r.site !== 'vinted');
+    // (11 déc., revue) Un compte d'achat vu SEULEMENT par Kops n'est pas un compte de vente : son propre groupe, hors
+    // « Vinted · dans les totaux » (il n'est pas dans `vinted_accounts`, donc dans aucun total ; aucun interrupteur).
+    const achatOutil = tousVinted.filter((r) => kopsSeulDe(r)), vinted = tousVinted.filter((r) => !kopsSeulDe(r));
+    const outils = outilsDe(achatOutil);
+    // (10 déc., VRM eBay seul — banc ebay-seul E1) Aucun compte Vinted, des comptes d'autres sites, tout LU : pas de groupe « Vinted ·
+    // dans les totaux » vide (on ne parle pas de Vinted à un vendeur eBay seul) ; « + Relier un compte » reste en haut.
+    const sansVinted = !vinted.length && autresS.length > 0 && !achatOutil.length && ajoutes !== null;
+    return <>
+      {sansVinted ? null : <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
+        {vinted.length ? vinted.map(ligneCompteV4) : !toutes.length && ajoutes !== null ? (
+          <div className="n-aj-vide" data-adist-comptes-vide="" data-aj-vide="">
+            <IllustrationVide/>
+            <p className="n-aj-vide-titre">{tr('aj.vide.titre')}</p>
+          </div>) : <Rangee titre={tr('aj.vide.titre')}/>}
+        {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
+        {/* (12 déc., une-verite) La légende des étiquettes, sous « Pourquoi ? », comme dans l'ancienne liste d'« À distance ». */}
+        {vinted.length ? <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(vinted)}</Pourquoi> : null}
+      </Groupe>}
+      {achatOutil.length ? <Groupe titre={tr('kseul.groupe', { outil: outils.map(nomOutil).join(' · ') })} attrs={{ 'data-v4-comptes': 'achat-outil' }}>
+        {achatOutil.map(ligneCompteV4)}
+        {pourquoiKopsSeul(achatOutil)}
+      </Groupe> : null}
+      {autresS.length ? <Groupe titre={tr('v4.comptes.autres')} attrs={{ 'data-v4-comptes': 'autres' }}>{autresS.map(ligneCompteV4)}</Groupe> : null}
+    </>;
+  };
   const liste = g[seg] || [];
   const nomCompte = (c) => { const x = comptes.find((k) => k.site === c.site && k.id === c.compte); return (x && x.nom) || c.compte; };
   return (
-    <Page titre={tr('adist.titre')} plein={<Bouton variante="plein" icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Bouton>}
-      attrs={{ 'data-ecran-adistance': '', 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
+    // ⚠️ (12 déc., une-verite — revue extérieure : trois écrans « Mes comptes ») UN écran « Mes comptes » (`vue="comptes"`,
+    // ?tab=vintedaccounts) liste les comptes et porte LE bouton « Ajouter un compte » (un seul verbe partout). L'écran
+    // « À distance » (?tab=adistance) garde ce qui lui est propre (ordinateurs, gestes à distance, outils) et mène à la
+    // liste par UNE rangée : plus deux listes des mêmes comptes. Banc scripts/bancs/une-verite.cjs (A).
+    <Page titre={comptesV4 ? tr('v4.pm.l.mes-comptes') : tr('adist.titre')} plein={comptesV4 ? <Pilule grand icone={<Icon name="plus" size={18}/>} onClick={() => setAjoutOuvert(true)} attrs={{ 'data-aj-ajouter': '' }}>{tr('aj.ajouter')}</Pilule> : null}
+      attrs={{ 'data-ecran-adistance': '', 'data-ecran-comptes': comptesV4 ? 'liste' : 'distance',
+        ...(comptesV4 && comptesVinted !== undefined ? { 'data-aj-tous': String(nComptes.tous), 'data-aj-connectes': String(nComptes.connecte), 'data-aj-attente': String(nComptes.attente), 'data-aj-averifier': String(nComptes.averifier) } : {}), 'data-adist-ordis': ordis.niveau, 'data-adist-rt': rt || 'absent' }}>
       {/* (1er déc., brancher-vrm ; 2 déc. « je ne veux plus de texte ») Une rangée par compte : logo, nom, une étiquette ;
           la phrase commune et la légende sont sous « Pourquoi ? » du groupe. */}
       {/* (2 déc., lot ajout-compte) Des onglets d'état avec leurs compteurs (chaque compte compté UNE fois), puis une rangée
           par compte : vu par l'extension (son étiquette de « Brancher VRM ») ou ajouté à la main (« Pas encore connecté »). */}
+      {comptesV4 ? groupesComptesV4() : onNav ? <Groupe attrs={{ 'data-adist-groupe': 'vers-comptes' }}>
+        <Rangee icone={<Icon name="users" size={22}/>} titre={tr('v4.pm.l.mes-comptes')} valeur={comptesVinted === undefined ? '' : String(toutes.length)} fin="chevron"
+          onClick={() => { try { onNav('vintedaccounts'); } catch (_) {} }} attrs={{ 'data-adist-vers-comptes': String(toutes.length) }}/>
+      </Groupe> : <>
       <div className="n-adist-segment n-aj-onglets" data-aj-onglets="">
-        <Segmente libelle={tr('aj.seg.libelle')} valeur={segComptes} onChange={setSegComptes}
+        <Segmente forme="pilules" libelle={tr('aj.seg.libelle')} valeur={segComptes} onChange={setSegComptes}
           options={['tous', 'connecte', 'attente', 'averifier'].map((k) => ({ cle: k, libelle: tr('aj.seg.' + k), n: comptesVinted === undefined ? undefined : nComptes[k], attrs: { 'data-aj-seg': k, 'data-aj-n': String(nComptes[k]) } }))}/>
       </div>
       <Groupe titre={tr('adist.groupe.comptes')} attrs={{ 'data-adist-groupe': 'comptes', 'data-aj-tous': String(nComptes.tous), 'data-aj-connectes': String(nComptes.connecte), 'data-aj-attente': String(nComptes.attente), 'data-aj-averifier': String(nComptes.averifier) }}>
@@ -641,8 +783,9 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               {fete ? <Coche joue taille={22} attrs={{ 'data-aj-coche': r.cle }}/> : null}
               {r.statut === 'connecte' && r.etat && !fete ? <Etiquette etat={r.etat}/> : <EtiquetteAjout statut={r.statut} aConfirmer={r.aConfirmer}/>}
               {hors ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="horsoffre">{tr('aj.e.horsoffre')}</span> : null}
+              {kopsSeulDe(r) ? etiqKopsSeul(r, kopsSeulDe(r)) : r.via === 'kops' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="kops">{tr('kops.pastille')}</span> : null}{!kopsSeulDe(r) && r.via === 'vtools' ? <span className="n-br-etiq" data-br-etiq="neutre" data-aj-etiq="vtools">{tr('vtools.pastille')}</span> : null}
             </span>;
-            const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
+            const aj = { 'data-aj-cle': r.cle, 'data-aj-statut': r.statut, 'data-aj-via': r.via || undefined, 'data-aj-ajoute': r.ajoute ? '1' : '0', 'data-aj-fete': fete ? '1' : '0', 'data-aj-hors-offre': hors ? '1' : '0' };
             const c = r.statut !== 'attente' ? comptes.find((k) => k.site === r.site && k.id === r.id) : null;
             if (!c) {
               return <Rangee key={r.cle} icone={<LogoSite site={r.site} taille={22} nom={NOMS_SITES[r.site] || 'eBay'}/>} titre={r.nom || r.id || '—'} valeur={etiq} fin="chevron"
@@ -658,9 +801,13 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
               attrs={{ ...aj, 'data-adist-compte': `${c.site}:${c.id}`, 'data-adist-etat-compte': e || '', 'data-adist-vieux': vieux ? '1' : '0', 'data-adist-ouvert': p && p.ouvert ? '1' : '0', 'data-adist-note-rangee': nt ? String(nt.n) : '' }}/>;
           })}
         {ajoutes === null ? <Rangee titre="—" sousTitre={tr('aj.passu')} attrs={{ 'data-aj-passu': '' }}/> : null}
-        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p></Pourquoi>
+        <Pourquoi attrs={{ 'data-adist-legende': '' }}><p>{tr('br.comptes.entete')}</p><p>{tr('br.comptes.legende')}</p><p>{tr('aj.pourquoi.etats')}</p>{raisonsKs(visibles)}</Pourquoi>
       </Groupe>
 
+      </>}
+      {comptesV4 ? null : <>
+      {OUTILS.map((o) => <SuiviOutil key={o.code} outil={o} suivi={suiviOutils} resume={resumesOutils ? resumesOutils[o.code] : resumesOutils} liens={liensOutils} Icon={Icon} maintenant={maintenant}/>)}
+      <KopsResume resume={resumeKops && Array.isArray(comptesTiers) ? { ...resumeKops, comptes: Math.max(resumeKops.comptes, comptesTiers.filter((e) => e.via === 'kops').length) } : resumeKops} lecteur={lecteurKops} Icon={Icon}/>
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>
         {ordis.niveau === 'lecture' ? <Rangee titre={tr('adist.ordi.lecture')}/>
           : ordis.niveau === 'passu' ? <Rangee titre="—" sousTitre={tr('adist.ordi.passu')}/>
@@ -678,7 +825,7 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
       <Groupe titre={tr('adist.groupe.file')} attrs={{ 'data-adist-groupe': 'file' }}>
         <div className="n-adist-segment">
-          <Segmente libelle={tr('adist.groupe.file')} valeur={seg} onChange={setSeg} options={['attente', 'cours', 'fait', 'refuse'].map((k) => ({ cle: k, libelle: tr('adist.file.' + k), n: g[k].length || undefined, attrs: { 'data-adist-seg': k } }))}/>
+          <Segmente forme="pilules" libelle={tr('adist.groupe.file')} valeur={seg} onChange={setSeg} options={['attente', 'cours', 'fait', 'refuse'].map((k) => ({ cle: k, libelle: tr('adist.file.' + k), n: g[k].length || undefined, attrs: { 'data-adist-seg': k } }))}/>
         </div>
         {file === undefined ? <Attente forme="rangees" n={2}/> : !liste.length ? <Rangee titre={tr('adist.file.vide')} attrs={{ 'data-adist-file-vide': seg }}/>
           : liste.slice(0, 40).map((c) => {
@@ -692,11 +839,12 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
         {/* (2 déc., « je ne veux plus de texte ») la règle des 24 h : sous « Pourquoi ? », plus en phrase sous le groupe. */}
         <Pourquoi attrs={{ 'data-adist-file-pourquoi': '' }}><p>{tr('adist.file.pied')}</p></Pourquoi>
       </Groupe>
+      </>}
 
 
       {/* En bas : ce qui vaut pour tous les comptes (masqués, déjà reliés ailleurs, l'accueil des comptes reliés). */}
-      {setComptesVinted && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><ReglagesVinted mode="global" accounts={comptesVinted} setAccounts={setComptesVinted} baseKO={!!baseKO}/></React.Suspense> : null}
-      <PageCompte reglages={(c) => <ReglagesCompte compte={c} comptesVinted={comptesVinted} setComptesVinted={setComptesVinted} baseKO={baseKO} autres={autres} relireAutres={relireAutres} onRetour={() => setOuvert(null)}/>} notes={notes} gestes={Array.isArray(file) ? file : []} compte={ouvert} ordis={ordis} maintenant={maintenant} envoyer={envoyer} demanderAccepter={(a) => { setToast(null); setAAccepter(a); }} calmer={() => setToast(null)} onRetour={() => setOuvert(null)} dire={(m) => setToast({ id: Date.now(), message: m })}/>
+      {!comptesV4 && setComptesVinted && Array.isArray(comptesVinted) ? <React.Suspense fallback={null}><ReglagesVinted mode="global" accounts={comptesVinted} setAccounts={setComptesVinted} baseKO={!!baseKO}/></React.Suspense> : null}
+      <PageCompte totaux={{ actif: dansTotaux, basculer: basculerTotaux }} onNav={onNav ? (t, quoi) => { setOuvert(null); onNav(t, quoi); } : null} reglages={(c) => <ReglagesCompte compte={c} comptesVinted={comptesVinted} setComptesVinted={setComptesVinted} baseKO={baseKO} autres={autres} relireAutres={relireAutres} onRetour={() => setOuvert(null)}/>} notes={notes} gestes={Array.isArray(file) ? file : []} compte={ouvert} ordis={ordis} maintenant={maintenant} envoyer={envoyer} demanderAccepter={(a) => { setToast(null); setAAccepter(a); }} calmer={() => setToast(null)} onRetour={() => setOuvert(null)} dire={(m) => setToast({ id: Date.now(), message: m })}/>
 
       <Feuille ouverte={!!aAccepter} onFermer={() => setAAccepter(null)} titre={aAccepter ? tr('adist.offre.confirmeTitre', { prix: eur(aAccepter.prix) }) : ''}
         pied={<Bouton variante="plein" onClick={() => { const a = aAccepter; setAAccepter(null); envoyer({ geste: 'accepter', site: 'vinted', compte: ouvert && ouvert.id, args: { tx: a.tx, oid: a.oid, conv: a.conv, ...(a.prix != null ? { prix: a.prix } : {}) }, confirme: true }); }} attrs={{ 'data-adist-accepter-confirmer': '' }}>{tr('adist.offre.confirmer')}</Bouton>}>

@@ -388,6 +388,7 @@ async function controles({ bg, appTexte, notif = path.join(RACINE, 'api', '_lib'
     delete f.table[l3.id];
     // COUPURE : retentée après 40 ms, puis 80 ms (le délai DOUBLE), jamais en rafale.
     const der = () => f.sockets[f.sockets.length - 1];
+    const joindre = async (statut = 'ok') => { const ws = der(); const vu = await attendreQue(() => ws.envoyes.some((m) => m.event === 'phx_join'), 5000); ws.repondre(statut); return vu; };
     const couperEtAttendre = async () => { const n = f.sockets.length; der().couper(); await attendreQue(() => f.sockets.length > n, 2000); return f.sockets.length > n; };
     f.delais.length = 0;
     const r1 = await couperEtAttendre(); const d1 = f.delais.filter((x) => x >= 20);
@@ -395,7 +396,9 @@ async function controles({ bg, appTexte, notif = path.join(RACINE, 'api', '_lib'
     const r2 = await couperEtAttendre(); const d2 = f.delais.filter((x) => x >= 20);
     dit(r1 && r2 && d1.includes(40) && d2.includes(80) && !d2.includes(40), `N5 prise coupée ⇒ retentée, le délai DOUBLE (${d1.join(',')} puis ${d2.join(',')} ms)`, { d1, d2 });
     // Jointe ⇒ le délai repart à zéro.
-    der().repondre('ok'); await dormir(30);
+    // §6.5 : la réponse « jointe » attend la VRAIE demande de jonction de cette prise (envoyée à son ouverture, après le jeton) ;
+    // répondre avant, c'est ne rien répondre — et le délai ne repart pas à zéro sur une machine chargée.
+    await joindre();
     f.delais.length = 0;
     const r3 = await couperEtAttendre(); const d3 = f.delais.filter((x) => x >= 20);
     dit(r3 && d3.includes(40) && !d3.includes(160), `N6 une prise jointe remet le délai à zéro (${d3.join(',')} ms)`, d3);
@@ -408,9 +411,9 @@ async function controles({ bg, appTexte, notif = path.join(RACINE, 'api', '_lib'
     dit((f.j.globales.online || []).length >= 1 && f.sockets.length === n0 + 1, 'N7 « online » (réseau revenu) ⇒ la prise est rouverte TOUT DE SUITE, sans attendre le délai', { ecoute: (f.j.globales.online || []).length, n: f.sockets.length - n0 });
     // Refusée (migration absente) ⇒ pas de rafale : une tentative toutes les 5 min.
     f.ctx.__VRM_DIST_RECO_MS = 40;   // un délai court : une reprise en rafale se verrait
-    const avantR = f.sockets.length; der().repondre('error'); await dormir(250);
+    const joint8 = await joindre('error'); const avantR = f.sockets.length; await dormir(250);
     await tick(f); await dormir(50);
-    dit(f.sockets.length === avantR, 'N8 jonction refusée ⇒ aucune nouvelle prise au passage suivant (5 min)', f.sockets.length - avantR);
+    dit(joint8 && f.sockets.length === avantR, 'N8 jonction refusée ⇒ aucune nouvelle prise au passage suivant (5 min)', f.sockets.length - avantR);
   });
   await essaie('N9', async () => {
     // LE WORKER TUÉ : un nouveau background.js, le MÊME stockage, la MÊME base ⇒ l'alarme (un passage) rouvre la prise et rattrape la

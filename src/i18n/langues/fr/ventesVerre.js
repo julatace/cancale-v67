@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Suivre le colis",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Ventes",
+  "vn.perime": "Ventes pas relues depuis le {date}",
+  "vn.perime.n": "Ventes de {n} comptes pas relues depuis le {date}",
+  "vn.perime.titre": "Tes ventes ne sont pas à jour",
+  "vn.perime.pourquoi": "Ouvre tes ventes sur Vinted, avec l’extension allumée : VRM les relit et cette ligne s’en va.",
   "vn.detail": "Vente",
   "vn.numAttente": "N° en attente",
   "vn.b.depose": "Déposé",
@@ -112,6 +116,8 @@ export default {
   "vn.g.jaiLePdf": "J’ai le PDF du bordereau",
   "vn.g.relier": "Choisir la vente de ce bordereau",
   "vn.g.poserNum": "Poser le N°",
+  "vn.numAPoser": "N° à poser",   // (7 déc.) une vente à envoyer sans N° : le geste
+  "vn.numAPoserPourquoi": "Vinted n’a pas encore donné l’annonce de cette vente : VRM ne sait pas quel article part. Pose son N° (celui de son carton) avant d’envoyer — choisis la vente du bordereau, ou écris le N°. Jamais deviné par le titre.",
   "vn.g.fiche": "La fiche de l’article",
   "vn.g.masquer": "Masquer ce colis",
   "vn.g.lien.etiquette-ebay": "Bordereau eBay",
@@ -152,5 +158,15 @@ export default {
   "vn.o.stockN": "Où sont ces articles dans le stock",
   "vn.o.bordsFaits": {"one": "{n} bordereau déjà traité", "other": "{n} bordereaux déjà traités"},
   "vn.o.voir": "Les voir",
-  "vn.o.masquer": "Masquer"
+  "vn.o.masquer": "Masquer",
+  // (8 déc., ventes-moins-texte) les raccourcis du téléphone ; « à vérifier » dit une fois (le point sur la rangée)
+  "vn.acces.court": "À régler",
+  "vt.sansCourt": {"one": "{n} sans bordereau", "other": "{n} sans bordereau"},
+  "vn.aVerifier.point": "Date limite à vérifier",
+  "vn.aVerifier.n": {"one": "{n} à vérifier", "other": "{n} à vérifier"},
+  "vn.aVerifier.pourquoi": "Le point : date limite pas lue. VRM l'estime à la vente + 7 jours, et ce jour est passé. Ce n'est pas un retard : regarde la vraie date sur le site.",
+  // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
+  "bc.imprime": "imprimé",
+  "bc.sans.attente": "En attente",
+  "bc.sans.ebay": "Sur eBay",
 };

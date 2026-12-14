@@ -8,6 +8,8 @@
 //   3. Ventes (390 tactile et 1512) montre la vente neuve (« Banc Nouvelle Liste 7101 ») ET l'ancienne
 //      (« Banc Ancienne 7001 », rangée avant le 23 nov.) ; aucune erreur, rien ne déborde.
 // Rouge sur le code d'avant (`BANC_FOND=chemin/vers/background.js` d'origin/main) : la vente neuve n'est jamais lue.
+// (7 déc.) Rouge aussi sans le modèle appris (`BANC_SANS_MODELE=1`) : depuis la 5.533 la moisson ne rejoue que la requête que SA page a
+// envoyée — le banc d'avant n'en donnait aucune et restait rouge sur main.
 // Lancer : construire dist/, puis node scripts/bancs/commandes-nouvelle-liste.cjs   (BANC_PORT 9071, SHOTS=dossier)
 const path = require('path');
 let chromium;
@@ -55,6 +57,10 @@ async function ligneEcriteParLeFond() {
       return { status: 404, body: {} };
     } });
   f.ctx.domaineVintedOuvert = async () => 'www.vinted.fr';
+  // (7 déc.) Depuis la 5.533, AUCUNE requête devinée : la moisson ne rejoue que ce que SA page « Mes commandes » a
+  // envoyé (modèle appris par la capture passive, `apprendreParametresNouvelleListe`). La page l'envoie ici une fois.
+  // Sans ce modèle (le banc d'avant), rien ne part — c'est la règle, et le banc était rouge sur main pour ça.
+  if (!process.env.BANC_SANS_MODELE) await f.ctx.apprendreParametresNouvelleListe('https://www.vinted.fr/escrow-orders/api/v2/current-user/escrow-orders?page=1&per_page=20&type=sold');
   await f.ctx.runActiveUnPassage();
   return f.lignes[`harvest_${UID}_orders_sold`];
 }

@@ -172,7 +172,11 @@ async function o1a3() {
   dit(!!b && b.aToi === false && b.dernier.par === 'vendeur' && !!c && c.aToi === false && c.acceptee === true && c.fermee === true, 'O1 · ta propre offre (en attente de l’acheteur) et une offre acceptée ne sont pas « à toi »', JSON.stringify([b && b.aToi, c && [c.aToi, c.acceptee]]));
   dit(!!c && c.evenements.map((e) => e.action + '/' + e.par).join() === 'offer/acheteur,accept/vendeur', 'O1 · les gestes, du plus ancien au plus récent', JSON.stringify(c && c.evenements));
   // (La capture BRUTE de la 5.315 — `vcbrut`, voulue par Julien — garde la réponse entière ; elle n'est pas jugée ici.)
-  dit(fuite(l.filter((x) => x.kind !== 'vcbrut')).length === 0, 'O1 · jamais l’acheteur : ni nom, ni pseudo, ni avatar, ni identifiant', fuite(l.filter((x) => x.kind !== 'vcbrut')).join(','));
+  // (12 déc., #1996 vestiaire-egalite, 5.619) L'annuaire des personnes `vcpersonnes` (id ⇒ photo, pseudo), voulu pour la photo
+  // de profil de l'acheteur dans Messages, est le SEUL message autorisé à nommer une personne ; les offres n'en portent toujours aucune.
+  const horsAnnuaire = l.filter((x) => x.kind !== 'vcbrut' && x.kind !== 'vcpersonnes');
+  dit(fuite(horsAnnuaire).length === 0, 'O1 · jamais l’acheteur : ni nom, ni pseudo, ni avatar, ni identifiant (hors annuaire des personnes)', fuite(horsAnnuaire).join(','));
+  dit(fuite(de(l, 'vcoffres')).length === 0 && de(l, 'vcoffres').length === 1, 'O1 · les fiches d’offres elles-mêmes ne portent aucun acheteur', fuite(de(l, 'vcoffres')).join(','));
   capt.liste = l;
   // O2 : forme inconnue, rôle acheteur.
   const inc = await p.appel('GET', `${API}/negotiations${Q}&role=seller&x=1`, { data: [{ id: '1', type: 'autre' }] });
@@ -249,8 +253,10 @@ async function o4o5() {
   const ln = S.fond.lignes.vc_offres;
   const o = ln && ln.offres && ln.offres['n' + N1];
   dit(!!o && o.aToi === true && o.compte === MOI && o.offre === 20000 && !!ln.offres['n' + N2] && !!ln.offres['n' + N3], 'O4 · `vc_offres` rangé (clés `n{id}`), le compte = celui de la page ET de l’onglet', JSON.stringify(ln && Object.keys(ln.offres)));
-  const sansBrut = Object.fromEntries(Object.entries(S.fond.lignes).filter(([k]) => !/^vc_brut_/.test(k)));
-  dit(fuite(sansBrut).length === 0 && !!sansBrut.vc_offres, 'O4 · aucun acheteur dans ce que le fond écrit (hors capture brute 5.315)', fuite(sansBrut).join(','));
+  // (12 déc., #1996) `vc_personnes` est l'annuaire voulu (photo de profil de l'acheteur) : seul hors du jugement, avec la capture brute.
+  const sansBrut = Object.fromEntries(Object.entries(S.fond.lignes).filter(([k]) => !/^vc_brut_/.test(k) && k !== 'vc_personnes'));
+  dit(fuite(sansBrut).length === 0 && !!sansBrut.vc_offres, 'O4 · aucun acheteur dans ce que le fond écrit (hors capture brute 5.315 et annuaire vc_personnes)', fuite(sansBrut).join(','));
+  dit(fuite({ vc_offres: S.fond.lignes.vc_offres }).length === 0, 'O4 · `vc_offres` lui-même ne nomme jamais l’acheteur', fuite({ vc_offres: S.fond.lignes.vc_offres }).join(','));
   // (30 nov., 5.467) La COMMANDE « accepter » ne rejoue jamais la requête : elle va à la page (ici, sans conversation connue, rien).
   if (typeof S.fond.ctx.repondreOffreVcInterface === 'function') {
     const avant = S.ch.appels.length;

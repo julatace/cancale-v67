@@ -97,6 +97,18 @@ const S = {
 const JA = 'JetonA0123456789abcdefghijKLMNOPQ';
 const JB = 'JetonB0123456789abcdefghijKLMNOPQ';
 const NOW = Date.parse('2026-11-10T09:00:00Z');
+// (9 déc.) HORLOGE FIGÉE : les SMS de ce jeu sont datés du 9-12 nov. et la route juge une date
+// « plausible » sur 30 jours (`dateSms`) ; sans horloge figée, l'audit vieillissait (rouge dès le 10 déc.,
+// la date du SMS remplacée par l'heure du jour). `Date.now()` et `new Date()` rendent NOW pendant tout
+// l'audit — aucune règle n'est touchée, seul « maintenant » est fixé.
+(function figerHorloge(ms) {
+  const D = Date;
+  class DateFigee extends D {
+    constructor(...a) { if (a.length) super(...a); else super(ms); }
+    static now() { return ms; }
+  }
+  global.Date = DateFigee;
+})(NOW);
 
 async function suite(widgetDefault, { quiet = false } = {}) {
   let ko = 0;
@@ -110,7 +122,6 @@ async function suite(widgetDefault, { quiet = false } = {}) {
     return res;
   };
   const L = (id, o = 'A') => base.lignes.get(`${o}|${id}`);
-  process.env.__now = String(NOW);
 
   // M. MONDIAL RELAY
   let r = await appel(S.mrArrive, { expediteur: 'MRELAY', date: '2026-11-09T10:00:00+01:00' });

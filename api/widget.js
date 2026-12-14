@@ -8,12 +8,12 @@ import { colisEbay, resumeColisEbay, lireCommandesEbayServeur } from './_lib/eba
 import { resumeColisSites } from './_lib/colis-sites.js';
 import { numerosVcAvecLiens } from './_lib/vestiaire-regle.js';
 import { SELECT_DEPART_META, departsParSuivi, txVintedParties } from './_lib/depart-colis.js';
-import { ventesPartiesParPreuve, lirePreuvesDepart } from './_lib/depart-vente.js';
+import { ventesPartiesParPreuve, lirePreuvesDepart, douteEnvoi, luVintedDe } from './_lib/depart-vente.js';
 import { avecRelus, REQ_RELUS } from './_lib/transporteur-anciens.js';
 import { colisVentesEmailServeur, reqVentesEmail, txsDeCommandes } from './_lib/colis-ventes-email.js';
 // La date limite d'envoi (avec son heure) : UNE règle, celle de l'app, du rappel
 // du matin et du rappel du soir (§11, 22 octobre).
-import { bordsParTransaction, compterEcheances, lireDateLimite } from './_lib/limite-envoi.js';
+import { bordsParTransaction, compterEcheances, lireDateLimite, limiteExpedition } from './_lib/limite-envoi.js';
 import { retirerPublie, etatRetrait } from './_lib/retrait-colis.js';
 // (6 nov.) Les SMS de Mondial Relay (POST ?mode=sms, jeton `vrm_sms_token`) : api/_lib/sms-mondialrelay.js.
 import { routeSms } from './_lib/sms-mondialrelay.js';
@@ -33,7 +33,9 @@ import { comptesHorsTotaux } from '../src/rolesComptes.js';   // (21 nov.) compt
 import { fetchAvecDelai } from './_lib/fetch-delai.js';
 import { moisPhotoWidget, moisVenteEmail } from './_lib/mois-widget.js';   // (30 nov., lot benefices-jours) le mois de PARIS   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
-import { enLigneWidget } from './_lib/enligne-widget.js';   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
+import { commandesStatutFr } from '../src/statutVinted.js';   // (11 déc., urgence ventes) statut Vinted dans n'importe quelle langue
+import { enLigneWidget } from './_lib/enligne-widget.js';
+import { requeteVentesEmailSites, ventesEmailSites, colisEmailAEnvoyer } from './_lib/ventes-email-sites.js';   // (10 déc.) ventes des autres sites par e-mail   // (1er déc.) « en ligne » : jamais un nombre de plus de 2 jours sans le dire
 // api/widget.js
 // ────────────────────────────────────────────────────────────────────────────
 // DONNÉES DU WIDGET écran d'accueil (app Scriptable sur iPhone).
@@ -204,8 +206,15 @@ async function ownerDuToken(req, res) {
 // veut que la date, le compte et le prix. `select=data` ramenait chaque e-mail
 // de vente ENTIER (corps, article…) à chaque rafraîchissement : projeté (§4.4).
 export const SELECT_VENTES_EMAIL = 'receivedAt:data->>receivedAt,uid:data->>uid,prix:data->>prix';
+// (7 déc., banc des milliers) Le widget ne compte que les ventes du MOIS (`moisVenteEmail(…) === ym`, plus bas) :
+// il relisait TOUT l'historique des e-mails de vente à chaque rafraîchissement (~70 o par vente ; 3 000 ventes ⇒
+// 214 Ko, 4 fois par heure, jour et nuit — mesuré par scripts/charge/banc-milliers.cjs). La lecture s'arrête au
+// début du mois de Paris moins 2 jours (marge de fuseau) ; une date qui n'a pas la forme ISO (aucun écrivain n'en
+// pose, mais rien n'est deviné) reste lue et jugée par la même règle qu'avant. Mêmes ventes comptées, au centime.
+export const bornePremierDuMois = (ym) => new Date(Date.parse(`${ym}-01T00:00:00Z`) - 2 * 86400000).toISOString().slice(0, 10);
+export const reqVentesEmailWidget = (ym) => `app_data?id=like.email_sale_*&or=(data->>receivedAt.gte.${bornePremierDuMois(ym)},data->>receivedAt.not.like.20__-__-__*)&select=${SELECT_VENTES_EMAIL}`;
 async function ventesEmails() {
-  const j = await fetchPaginated(scoped(`app_data?id=like.email_sale_*&select=${SELECT_VENTES_EMAIL}`));
+  const j = await fetchPaginated(scoped(reqVentesEmailWidget(parisDate(0).slice(0, 7))));
   return j ? j.filter((x) => x && typeof x === 'object') : null;
 }
 // ⚠️ ÉGRESS SUPABASE — NE JAMAIS faire `select=data` sur `email_bord_*` : chaque
@@ -249,13 +258,28 @@ async function lireDeparts() {
 async function colisAutresSites(fait, m, departs = null) {
   try {
     const [l, v, li] = await Promise.all([ligneProjetee('lbc_ventes', ['ventes']), ligneProjetee('vc_ventes', ['ventes']), ligneProjetee('vc_listings', ['liens'])]);
-    return resumeColisSites({
+    const r = resumeColisSites({
       lbc: l === undefined ? null : ((l && l.ventes && typeof l.ventes === 'object') ? l.ventes : {}),
       // (2 nov., soir) « Colis fait » Vestiaire et les N° donnés (main), la règle de Colis.
       vc: (v === undefined || li === undefined) ? null : { ventes: (v && v.ventes) || null, liens: (li && li.liens) || {}, auto: numerosVcAvecLiens((m && m.vrm_vc_numeros) || {}, m && m.vrm_vc_liens), fait: (m && m.vrm_vc_colis_done) || {}, departs },
       fait,
     });
+    // (10 déc.) Les ventes LUES (identités), pour ne jamais compter deux fois une vente aussi reçue par e-mail.
+    return { ...r, _lbc: l === undefined ? null : Object.values((l && l.ventes && typeof l.ventes === 'object') ? l.ventes : {}),
+      _vc: v === undefined ? null : Object.entries((v && v.ventes && typeof v.ventes === 'object') ? v.ventes : {}).map(([id, x]) => ({ id, productId: x && x.productId })) };
   } catch (_) { return { leboncoin: null, vestiaire: null }; }
+}
+// (10 déc., ventes-email-plateformes) LES COLIS LEBONCOIN / EBAY CONNUS PAR E-MAIL SEULEMENT (la règle de l'app,
+// api/_lib/ventes-email-sites.js) : une lecture projetée. eBay relié par l'API ⇒ l'API fait foi (eBay compté par `colisEbay`),
+// la vente e-mail eBay ne s'ajoute pas ; aucun compte eBay relié ⇒ elle compte. Illisible ⇒ null (rien ajouté, jamais 0 inventé).
+async function colisEmailDuVendeur(autres) {
+  try {
+    // eBay « relié » = au moins une ligne de commandes lue par l'API (`ebay_orders*`, les identifiants seuls).
+    const [lignes, cmd] = await Promise.all([fetchPaginated(scoped('app_data?' + requeteVentesEmailSites())), fetchPaginated(scoped('app_data?id=like.ebay_orders%25&select=id'))]);
+    if (!Array.isArray(lignes) || !Array.isArray(cmd)) return null;
+    const ebayRelie = cmd.length > 0;
+    return colisEmailAEnvoyer(ventesEmailSites({ lignes, vc: autres && autres._vc, lbc: autres && autres._lbc, ebay: ebayRelie ? null : [] }));
+  } catch (_) { return null; }
 }
 // (9 nov.) + ce qui a été RELU dans le texte de l'e-mail des anciens bordereaux
 // (transporteur, n° Mondial Relay — api/_lib/transporteur-anciens.js), seulement là
@@ -342,15 +366,16 @@ async function harvestOrders(kind, vivants) {
   try {
     const j = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_orders_${kind}&select=id,my_orders:data->payload->my_orders,cap:data->>capturedAt`));
     if (!j) return null;
-    const out = {}, lueParUid = {};
+    const out = {}, lueParUid = {}, capDe = {};
     for (const row of j) {
       if (ligneDunCompteRetire(vivants, row.id)) continue;
-      { const u = uidDeLigne(row.id); const c = Date.parse(row.cap || ''); if (u && Number.isFinite(c)) lueParUid[u] = Math.max(lueParUid[u] || 0, c); }
+      const c = Date.parse(row.cap || '');
+      { const u = uidDeLigne(row.id); if (u && Number.isFinite(c)) lueParUid[u] = Math.max(lueParUid[u] || 0, c); }
       // Projeté (§4.4) : seule la liste des commandes voyage, jamais la ligne entière.
-      const items = Array.isArray(row.my_orders) ? row.my_orders : [];
-      for (const o of items) if (o && o.transaction_id != null) out[o.transaction_id] = o; // dédoublonne par transaction
+      const items = Array.isArray(row.my_orders) ? commandesStatutFr(row.my_orders) : [];
+      for (const o of items) if (o && o.transaction_id != null) { out[o.transaction_id] = o; if (Number.isFinite(c)) capDe[String(o.transaction_id)] = c; } // dédoublonne par transaction
     }
-    const liste = Object.values(out); Object.defineProperty(liste, 'lueParUid', { value: lueParUid }); return liste;
+    const liste = Object.values(out); Object.defineProperty(liste, 'lueParUid', { value: lueParUid }); Object.defineProperty(liste, 'capDe', { value: capDe }); return liste;
   } catch (_) { return null; }
 }
 // (8 nov.) LES VENTES VUES PAR E-MAIL DONT LE BORDEREAU EST LÀ — la règle de Ma journée et de
@@ -366,6 +391,29 @@ async function lignePanneauComptes() {
     const j = await r.json();
     return Array.isArray(j) ? ((j[0] && j[0].data) || {}) : undefined;
   } catch (_) { return undefined; }
+}
+// (8 déc.) Les ventes « à vérifier » parmi celles à envoyer : la limite (`limiteExpedition`, la règle de Colis) et la lecture
+// Vinted la plus fraîche de CETTE vente — la liste de son compte (pas pour une vente connue par e-mail : elle n'y est pas) et
+// le détail de SA transaction (scalaires `meta->>`, §4.4, par son n°). Lecture des détails ratée ⇒ Set vide (« pas su » ne cache rien).
+async function ventesAVerifier({ shipTxns, ventesTx, bordsTx, capListe, venteEmail }) {
+  const out = new Set();
+  try {
+    const txs = [...shipTxns].map(String).filter((t) => /^\d{6,20}$/.test(t));
+    if (!txs.length) return out;
+    const caps = new Map();
+    for (let i = 0; i < txs.length; i += 40) {
+      const j = await fetchPaginated(scoped(`app_data?id=like.harvest_%25_txn_%25&meta->>id=in.(${txs.slice(i, i + 40).join(',')})&select=tx:meta->>id,cap:meta->>capturedAt`));
+      if (!Array.isArray(j)) return out;
+      for (const r of j) { const t = String((r && r.tx) || ''); const c = Date.parse((r && r.cap) || ''); if (t && Number.isFinite(c) && !(caps.get(t) >= c)) caps.set(t, c); }
+    }
+    const maintenant = Date.now();
+    const parEmail = (venteEmail && venteEmail.ventes) || {};
+    for (const t of txs) {
+      const d = douteEnvoi({ limite: limiteExpedition(ventesTx[t] || null, bordsTx[t] || null, maintenant), vintedLuAt: luVintedDe(parEmail[t] ? null : capListe[t], caps.get(t)), maintenant });
+      if (d) out.add(t);
+    }
+  } catch (_) { return new Set(); }
+  return out;
 }
 async function colisVentesEmailDuWidget({ txSold, sold, vivants, masques, bordsParTx, preuves, departs, shipDone, bordsShipped }) {
   const vide = { txs: [], ventes: {} };
@@ -845,6 +893,7 @@ export default async function handler(req, res) {
     const sold = txSold ? [] : await harvestOrders('sold', vivants);
     const autres = m ? await colisAutresSites(m.vrm_lbc_colis_done, m, departs) : { leboncoin: null, vestiaire: null };
     const lbcC = autres.leboncoin, vcC = autres.vestiaire;
+    const emailC = m ? await colisEmailDuVendeur(autres) : null;
     const purchased = txBuy ? [] : await harvestOrders('purchased', vivants);
 
     // ⚠️ AVANT TOUT LE RESTE : a-t-on seulement pu LIRE ? Un chiffre absent est
@@ -890,12 +939,14 @@ export default async function handler(req, res) {
     const bordsTx0 = bordsParTransaction(bords, (b) => !!cachees0[bKey0(b)]);
     const txsVinted = (txSold ? txSold : sold.filter(o => aExpedier(o)).map(o => String(o.transaction_id))).map(String).filter((t) => !ventesMasquees.has(t));
     const preuves = await lirePreuvesDepart((p) => fetchPaginated(scoped(p)), (x) => avecSuiviDuSujet(relireLigneMeta(x)));
-    const partisVinted = ventesPartiesParPreuve({ txs: txsVinted, bordsParTx: bordsTx0, shipDone, bordsShipped, panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null, finalisees: preuves.finalisees || null });
+    const partisVinted = ventesPartiesParPreuve({ txs: txsVinted, bordsParTx: bordsTx0, shipDone, bordsShipped, panelBordsDone: preuves.panelBordsDone || {}, lignesEmail: preuves.lignesEmail, departs, entrants: preuves.entrants, etiquettes: preuves.etiquettes || null, finalisees: preuves.finalisees || null,
+      // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » : relié par transaction, conversation, ou pseudo unique.
+      recuesLignes: preuves.recues || null, acheteurs: preuves.acheteurs || null,
+      convParTx: Object.fromEntries(sold.filter((o) => o && o.transaction_id != null && o.conversation_id != null).map((o) => [String(o.transaction_id), String(o.conversation_id)])) });
     const shipTxns = new Set(txsVinted.filter((t) => !partisVinted.has(t)));
     // (8 nov.) + les ventes vues par e-mail dont le bordereau est là (le nombre de Ma journée).
     const venteEmail = await colisVentesEmailDuWidget({ txSold, sold, vivants, masques: m.vinted_accounts_hidden, bordsParTx: bordsTx0, preuves, departs, shipDone, bordsShipped });
     for (const t of venteEmail.txs) shipTxns.add(String(t));
-    const shipTotal = shipTxns.size;
     const enRetour = await txEnRetourDuWidget(purchased, vivants);
     const pasEnRetour = (t) => !(enRetour && enRetour.has(String(t)));
     const pickupVinted = txBuy
@@ -953,6 +1004,12 @@ export default async function handler(req, res) {
         else for (const row of j) for (const o of (Array.isArray(row.my_orders) ? row.my_orders : [])) if (o && o.transaction_id != null && shipTxns.has(String(o.transaction_id))) ventesTx[String(o.transaction_id)] = o;
       }
     }
+    // (8 déc., « vendu, payé, pas à envoyer ») LA RÈGLE DE L'APP (api/_lib/depart-vente.js `douteEnvoi`) : une vente dont la
+    // limite d'envoi est passée et que Vinted n'a pas relue depuis (la liste de SON compte, le détail de SA transaction —
+    // le plus frais) n'est plus « à envoyer » : comptée à part (`aVerifier`). Lecture des détails ratée ⇒ rien ne sort.
+    const aVerifierTx = await ventesAVerifier({ shipTxns, ventesTx, bordsTx, capListe: (txSold ? txSold.capDe : sold.capDe) || {}, venteEmail });
+    for (const t of aVerifierTx) shipTxns.delete(t);
+    const shipTotal = shipTxns.size;
     const ech = compterEcheances({ txs: [...shipTxns], ventes: ventesTx, bords: bordsTx, maintenant: Date.now() });
     // ⚠️ (revue du 22 oct.) `overdue` ne compte qu'une limite LUE et dépassée ;
     // une date ESTIMÉE dépassée (vente + 7 j, pas d'email) va dans
@@ -1013,10 +1070,10 @@ export default async function handler(req, res) {
       // (1er nov., audit A4) + Leboncoin (aucune date limite : dans aucun jour)
       // et Vestiaire (sa date limite) — le nombre de Colis et de Ma journée.
       ship: {
-        total: shipTotal + (eb ? eb.total : 0) + (lbcC ? lbcC.total : 0) + (vcC ? vcC.total : 0),
+        total: shipTotal + (eb ? eb.total : 0) + (lbcC ? lbcC.total : 0) + (vcC ? vcC.total : 0) + (emailC ? emailC.total : 0),
         overdue: shipOverdue + (eb ? eb.overdue : 0) + (vcC ? vcC.overdue : 0),
         today: shipToday + (eb ? eb.today : 0) + (vcC ? vcC.today : 0), tomorrow: shipTomorrow + (eb ? eb.tomorrow : 0) + (vcC ? vcC.tomorrow : 0),
-        vinted: shipTotal, ebay: eb, leboncoin: lbcC, vestiaire: vcC,
+        vinted: shipTotal, ebay: eb, leboncoin: lbcC, vestiaire: vcC, parEmail: emailC, aVerifier: aVerifierTx.size,   // (10 déc.) ventes Leboncoin / eBay connues par e-mail
         auMoins: !eb || !lbcC || !vcC, manque: [!eb && 'eBay', !lbcC && 'Leboncoin', !vcC && 'Vestiaire'].filter(Boolean),
         // (22 oct.) L'heure limite la plus proche, par jour (« avant 10 h »), et
         // les ventes Vinted dont la limite n'a pas pu être connue (ni email, ni

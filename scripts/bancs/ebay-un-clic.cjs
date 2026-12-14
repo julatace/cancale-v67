@@ -90,21 +90,23 @@ async function scenario(b, avecCategorie) {
   try { await pg.waitForSelector('[data-verif-publier]', { timeout: 5000 }); await pg.click('[data-verif-publier]'); } catch (_) {}
   const nom = avecCategorie ? 'A' : 'B';
   if (avecCategorie) {
-    const feuille = pg.locator('div[style*="z-index"]').filter({ hasText: 'Publier cet article sur eBay ?' }).last();
-    let vue = false; try { await feuille.waitFor({ timeout: 8000 }); vue = true; } catch (_) {}
-    dit(vue, 'A · une confirmation s\'ouvre (après la vérification à blanc d\'eBay)');
+    // (11 déc., lot ebay-publier) Le RÉCAPITULATIF remplace la confirmation de texte : il s'ouvre, eBay vérifie à
+    // blanc, son « Publier » s'allume ; la croix le ferme sans rien publier.
+    const feuille = pg.locator('[data-ebay-recap="pret"]');
+    let vue = false; try { await feuille.waitFor({ timeout: 12000 }); vue = true; } catch (_) {}
+    dit(vue, 'A · le récapitulatif s\'ouvre (après la vérification à blanc d\'eBay)');
     const txt = vue ? await feuille.innerText() : '';
-    dit(/Département : Homme/.test(txt) && /Couleur : Bleu/.test(txt) && /Type : Baskets/.test(txt) && /Pointure EU : 44/.test(txt) && /Marque : Nike/.test(txt), 'A · la confirmation montre les critères remplis par Vinted (genre d\'après la catégorie Vinted)', txt.replace(/\s+/g, ' ').slice(0, 260));
+    dit(/Département : Homme/.test(txt) && /Couleur : Bleu/.test(txt) && /Type : Baskets/.test(txt) && /Pointure EU : 44/.test(txt) && /Marque : Nike/.test(txt), 'A · le récapitulatif montre les critères remplis par Vinted (genre d\'après la catégorie Vinted)', txt.replace(/\s+/g, ' ').slice(0, 260));
     dit(/0,35/.test(txt), 'A · elle dit les frais annoncés par eBay');
     dit(envois.filter(x=>x.action==='pubverify').length === 1 && !envois.some(x=>x.action==='publish'), 'A · eBay a vérifié à blanc, rien n\'est publié avant « Oui »');
-    if (vue) await feuille.getByRole('button', { name: 'Annuler' }).click();
+    if (vue) await feuille.locator('.n-feuille-croix').first().click();
     await pg.waitForTimeout(600);
-    dit(!envois.some(x=>x.action==='publish'), 'A · « Annuler » : aucun publish');
+    dit(!envois.some(x=>x.action==='publish'), 'A · fermer le récapitulatif : aucun publish');
     // Après « Annuler », l'article reste choisi, critères remplis : le bouton
     // principal publie (avec sa propre confirmation).
     try { await pg.getByRole('button', { name: /Publier sur eBay/ }).last().click({ timeout: 5000 }); } catch (_) {}
     try { await pg.waitForSelector('[data-verif-publier]', { timeout: 5000 }); await pg.click('[data-verif-publier]'); } catch (_) {}
-    try { await pg.getByRole('button', { name: 'Oui, publier' }).last().click({ timeout: 8000 }); } catch (_) {}
+    try { await pg.click('[data-ebay-recap-publier="1"]', { timeout: 12000 }); } catch (_) {}
     await pg.waitForTimeout(1500);
     const pubs = envois.filter(x=>x.action==='publish');
     const it2 = pubs[0] && pubs[0].item || {};

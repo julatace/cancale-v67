@@ -1,3 +1,4 @@
+const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 //  BANC — « REPUBLIER À LA MAIN » SANS EXTENSION, LE PARCOURS ENTIER (1er déc. 2026, republier-main)
 //  Julien : « même quand l'extension n'est pas connectée », « d'un compte à l'autre », « absolument parfait » ; puis
@@ -166,7 +167,7 @@ const ouvrir = async (pg, id) => {
     if (!(await pg.$('[data-tt-action-directe="main"]'))) { await clic(pg, '[data-tt-action-bas]'); await pg.waitForSelector('[data-tt-action="main"]', { timeout: 6000 }).catch(() => {}); }
     await clic(pg, '[data-tt-action-directe="main"], [data-tt-action="main"]');
   } else if (await pg.$(g)) {
-    await clic(pg, g);
+    await decouvrirGestes(pg, g); await clic(pg, g);
     if (process.env.DEBUG_RM) { await pg.waitForTimeout(800); console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.$$eval('button.n-rangee-corps', (l) => l.filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim().slice(0, 30))))); }
     const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last();
     if (process.env.DEBUG_RM) pg.evaluate(() => { window.__toasts = []; const o = new MutationObserver(() => { for (const x of document.querySelectorAll('[role=status], [role=alert], .vrm-toast')) { const t = x.textContent.trim(); if (t && !window.__toasts.includes(t)) window.__toasts.push(t.slice(0, 160)); } }); o.observe(document.body, { subtree: true, childList: true, characterData: true }); }).catch(() => {});

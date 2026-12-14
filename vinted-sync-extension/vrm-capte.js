@@ -1,0 +1,659 @@
+// vrm-capte.js — 5.594 (10 déc., `captevol`) — LE PETIT ROBOT VRM ET LES BANDEAUX, SUR VINTED, LEBONCOIN ET VESTIAIRE
+//
+// Julien, 10 déc. : « Quand je connecte l'extension à Vestiaire Collective, ça me dit “l'extension est allumée sur Vestiaire
+// Collective et j'ai capté une vente” avec un petit pop-up. Et après on voit une animation qui envoie la vente vers le logo
+// de VRM. » Puis : « Je veux un petit agent, un petit robot qui parle et qui dit “oh voilà, bravo, j'ai capté ça” […] des
+// pop-up classe en noir qui arrivent et qui repartent comme ceux d'iPhone […] pour l'extension, mais pas pour l'application. »
+//
+// LA RÈGLE (qui parle, quand) :
+//   · LE ROBOT dit ce que l'extension a VU : bonjour à la première page d'un site (« Je suis allumé sur Vestiaire, compte X »),
+//     ce qu'elle a capté (« Bravo, 1 vente captée ! » + la fiche, qui vole jusqu'à lui ⇒ « C'est dans VRM. »), ce qu'elle
+//     garde faute de réseau (« Je la garde, je la renvoie dès que VRM répond. ») et ce qui reste à lire (« Il me reste tes
+//     ventes à lire » + « Ouvrir »). Une phrase à la fois, ~4 s à l'écran (tenue tant que la souris est dessus), une fois par
+//     événement, jamais par-dessus le site (hôte `pointer-events: none` : seuls la bulle et le robot se touchent).
+//   · LES BANDEAUX (noirs, arrondis, qui descendent du haut et repartent seuls après 3 s, deux au plus) disent ce que
+//     l'extension a FAIT : une action demandée par VRM finie ou refusée (avec sa raison).
+//   · « C'est dans VRM » ne se dit QUE pour un lot du fond (`capteLot`), qui n'existe qu'après une écriture que la base a
+//     ACCEPTÉE (`annoncerCapte`, 5.377) — jamais avant, jamais deviné.
+//   · Réglage « Le robot parle : oui · seulement les ventes · non » (`vrmRobot`, Paramètres du panneau). Coupé ⇒ il se tait
+//     (le point reste, discret) ; « Dire ce que l'extension capte » coupé (5.377) ⇒ aucun lot, il ne dit rien non plus.
+//   · `prefers-reduced-motion` ⇒ aucun vol, aucun clignement : des fondus.
+(() => {
+  'use strict';
+  if (window.top !== window || window.__vrmRobot) return;
+  window.__vrmRobot = true;
+  const vivant = () => { try { return !!(chrome && chrome.runtime && chrome.runtime.id); } catch (_) { return false; } };
+  if (!vivant()) return;
+
+  const MOTS = {
+    allume: { fr: 'Allumé sur {s} · {c}', en: 'On for {s} · {c}', es: 'Encendido en {s} · {c}', it: 'Acceso su {s} · {c}', de: 'Aktiv auf {s} · {c}' },
+    allume_sans: { fr: 'Allumé sur {s}.', en: 'On for {s}.', es: 'Encendido en {s}.', it: 'Acceso su {s}.', de: 'Aktiv auf {s}.' },
+    pas_relie: { fr: 'Pas relié à VRM.', en: 'Not linked to VRM.', es: 'Sin vincular a VRM.', it: 'Non collegato a VRM.', de: 'Nicht mit VRM verbunden.' },
+    // 5.619 (`robotrelie`) : « pas su » ⇒ il vérifie, jamais « Pas relié » ; le geste quand c'est PROUVÉ.
+    verif: { fr: 'Je vérifie le lien avec VRM…', en: 'Checking the link with VRM…', es: 'Compruebo el vínculo con VRM…', it: 'Verifico il collegamento con VRM…', de: 'Ich prüfe die Verbindung zu VRM…' },
+    connecter: { fr: 'Me connecter', en: 'Connect', es: 'Conectar', it: 'Collegati', de: 'Verbinden' },
+    // 5.619 : ce que l'extension a ENVOYÉ à VRM (écriture acceptée), court, avec le N° de la pastille quand il est prouvé.
+    vente_num: { fr: 'Vente lue · N° {num}', en: 'Sale read · No. {num}', es: 'Venta leída · N.º {num}', it: 'Vendita letta · N. {num}', de: 'Verkauf gelesen · Nr. {num}' },
+    ventes_lues: { fr: ['Vente lue', '{n} ventes lues'], en: ['Sale read', '{n} sales read'], es: ['Venta leída', '{n} ventas leídas'], it: ['Vendita letta', '{n} vendite lette'], de: ['Verkauf gelesen', '{n} Verkäufe gelesen'] },
+    bord_num: { fr: 'Bordereau envoyé à VRM · N° {num}', en: 'Label sent to VRM · No. {num}', es: 'Etiqueta enviada a VRM · N.º {num}', it: 'Etichetta inviata a VRM · N. {num}', de: 'Etikett an VRM gesendet · Nr. {num}' },
+    bords: { fr: ['Bordereau envoyé à VRM', '{n} bordereaux envoyés à VRM'], en: ['Label sent to VRM', '{n} labels sent to VRM'], es: ['Etiqueta enviada a VRM', '{n} etiquetas enviadas a VRM'], it: ['Etichetta inviata a VRM', '{n} etichette inviate a VRM'], de: ['Etikett an VRM gesendet', '{n} Etiketten an VRM gesendet'] },
+    bord_ko: { fr: 'Bordereau pas envoyé · réessaie', en: 'Label not sent · try again', es: 'Etiqueta no enviada · reinténtalo', it: 'Etichetta non inviata · riprova', de: 'Etikett nicht gesendet · erneut versuchen' },
+    bord_ko_num: { fr: 'Bordereau pas envoyé · N° {num} · réessaie', en: 'Label not sent · No. {num} · try again', es: 'Etiqueta no enviada · N.º {num} · reinténtalo', it: 'Etichetta non inviata · N. {num} · riprova', de: 'Etikett nicht gesendet · Nr. {num} · erneut versuchen' },
+    bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
+    bord_garde_num: { fr: 'Bordereau pas encore envoyé · N° {num} · je réessaie seul', en: 'Label not sent yet · No. {num} · retrying on my own', es: 'Etiqueta aún no enviada · N.º {num} · reintento solo', it: 'Etichetta non ancora inviata · N. {num} · riprovo da solo', de: 'Etikett noch nicht gesendet · Nr. {num} · ich versuche es selbst' },
+    k_comptes: { fr: ['Nouveau compte : {noms}', '{n} nouveaux comptes : {noms}'], en: ['New account: {noms}', '{n} new accounts: {noms}'], es: ['Cuenta nueva: {noms}', '{n} cuentas nuevas: {noms}'], it: ['Nuovo account: {noms}', '{n} nuovi account: {noms}'], de: ['Neues Konto: {noms}', '{n} neue Konten: {noms}'] },
+    k_comptes_n: { fr: ['1 nouveau compte', '{n} nouveaux comptes'], en: ['1 new account', '{n} new accounts'], es: ['1 cuenta nueva', '{n} cuentas nuevas'], it: ['1 nuovo account', '{n} nuovi account'], de: ['1 neues Konto', '{n} neue Konten'] },
+    k_ajoutes: { fr: ['1 achat ajouté', '{n} achats ajoutés'], en: ['1 purchase added', '{n} purchases added'], es: ['1 compra añadida', '{n} compras añadidas'], it: ['1 acquisto aggiunto', '{n} acquisti aggiunti'], de: ['1 Kauf hinzugefügt', '{n} Käufe hinzugefügt'] },
+    k_maj: { fr: ['1 mis à jour', '{n} mis à jour'], en: ['1 updated', '{n} updated'], es: ['1 actualizada', '{n} actualizadas'], it: ['1 aggiornato', '{n} aggiornati'], de: ['1 aktualisiert', '{n} aktualisiert'] },
+    k_sans_compte: { fr: 'Compte pas lu', en: 'Account not read', es: 'Cuenta no leída', it: 'Account non letto', de: 'Konto nicht gelesen' },
+    k_autres: { fr: ['+ 1 autre compte', '+ {n} autres comptes'], en: ['+ 1 more account', '+ {n} more accounts'], es: ['+ 1 cuenta más', '+ {n} cuentas más'], it: ['+ 1 altro account', '+ {n} altri account'], de: ['+ 1 weiteres Konto', '+ {n} weitere Konten'] },
+    k_total: { fr: 'En tout : {x}', en: 'In all: {x}', es: 'En total: {x}', it: 'In tutto: {x}', de: 'Insgesamt: {x}' },
+    k_complets: { fr: ['1 achat complété', '{n} achats complétés'], en: ['1 purchase completed', '{n} purchases completed'], es: ['1 compra completada', '{n} compras completadas'], it: ['1 acquisto completato', '{n} acquisti completati'], de: ['1 Kauf ergänzt', '{n} Käufe ergänzt'] },
+    k_prix: { fr: ['1 prix à vérifier', '{n} prix à vérifier'], en: ['1 price to check', '{n} prices to check'], es: ['1 precio por revisar', '{n} precios por revisar'], it: ['1 prezzo da verificare', '{n} prezzi da verificare'], de: ['1 Preis zu prüfen', '{n} Preise zu prüfen'] },
+    outil_garde: { fr: 'Pas encore dans VRM.', en: 'Not in VRM yet.', es: 'Aún no en VRM.', it: 'Non ancora in VRM.', de: 'Noch nicht in VRM.' },
+    sorte_ventes: { fr: 'Vente', en: 'Sale', es: 'Venta', it: 'Vendita', de: 'Verkauf' },
+    sorte_achats: { fr: 'Achat', en: 'Purchase', es: 'Compra', it: 'Acquisto', de: 'Kauf' },
+    bravo: { fr: 'Bravo, {x} !', en: 'Nice, {x}!', es: '¡Bien, {x}!', it: 'Ottimo, {x}!', de: 'Super, {x}!' },
+    envoie: { fr: 'Je l’envoie à VRM…', en: 'Sending it to VRM…', es: 'Lo envío a VRM…', it: 'Lo invio a VRM…', de: 'Ich sende es an VRM…' },
+    dans_vrm: { fr: 'C’est dans VRM.', en: 'It’s in VRM.', es: 'Ya está en VRM.', it: 'È in VRM.', de: 'Es ist in VRM.' },
+    garde: { fr: 'Gardé ici, renvoyé plus tard.', en: 'Kept here, resent later.', es: 'Guardado aquí, reenvío luego.', it: 'Tenuto qui, rinvio dopo.', de: 'Hier behalten, später gesendet.' },
+    reparti: { fr: 'Renvoyé : c’est dans VRM.', en: 'Resent: it’s in VRM.', es: 'Reenviado: está en VRM.', it: 'Rinviato: è in VRM.', de: 'Gesendet: in VRM.' },
+    reste: { fr: 'À lire : {f}.', en: 'To read: {f}.', es: 'Por leer: {f}.', it: 'Da leggere: {f}.', de: 'Zu lesen: {f}.' },
+    ouvrir: { fr: 'Ouvrir', en: 'Open', es: 'Abrir', it: 'Apri', de: 'Öffnen' },
+    fermer: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
+    robot: { fr: 'Le robot VRM', en: 'The VRM robot', es: 'El robot de VRM', it: 'Il robot VRM', de: 'Der VRM-Roboter' },
+    f_ventes: { fr: 'Ventes', en: 'Sales', es: 'Ventas', it: 'Vendite', de: 'Verkäufe' },
+    f_achats: { fr: 'Achats', en: 'Purchases', es: 'Compras', it: 'Acquisti', de: 'Käufe' },
+    f_messages: { fr: 'Messages', en: 'Messages', es: 'Mensajes', it: 'Messaggi', de: 'Nachrichten' },
+    f_annonces: { fr: 'Annonces', en: 'Listings', es: 'Anuncios', it: 'Annunci', de: 'Anzeigen' },
+    // Les sortes, au singulier et au pluriel (« 1 vente captée », « 3 ventes captées »).
+    ventes: { fr: ['{n} vente captée', '{n} ventes captées'], en: ['{n} sale picked up', '{n} sales picked up'], es: ['{n} venta captada', '{n} ventas captadas'], it: ['{n} vendita rilevata', '{n} vendite rilevate'], de: ['{n} Verkauf erfasst', '{n} Verkäufe erfasst'] },
+    achats: { fr: ['{n} achat capté', '{n} achats captés'], en: ['{n} purchase picked up', '{n} purchases picked up'], es: ['{n} compra captada', '{n} compras captadas'], it: ['{n} acquisto rilevato', '{n} acquisti rilevati'], de: ['{n} Kauf erfasst', '{n} Käufe erfasst'] },
+    messages: { fr: ['{n} nouveau message', '{n} nouveaux messages'], en: ['{n} new message', '{n} new messages'], es: ['{n} mensaje nuevo', '{n} mensajes nuevos'], it: ['{n} nuovo messaggio', '{n} nuovi messaggi'], de: ['{n} neue Nachricht', '{n} neue Nachrichten'] },
+    offres: { fr: ['{n} offre reçue', '{n} offres reçues'], en: ['{n} offer received', '{n} offers received'], es: ['{n} oferta recibida', '{n} ofertas recibidas'], it: ['{n} offerta ricevuta', '{n} offerte ricevute'], de: ['{n} Angebot erhalten', '{n} Angebote erhalten'] },
+    annonces: { fr: ['{n} annonce lue', '{n} annonces lues'], en: ['{n} listing read', '{n} listings read'], es: ['{n} anuncio leído', '{n} anuncios leídos'], it: ['{n} annuncio letto', '{n} annunci letti'], de: ['{n} Anzeige gelesen', '{n} Anzeigen gelesen'] },
+    bordereaux: { fr: ['{n} bordereau récupéré', '{n} bordereaux récupérés'], en: ['{n} label fetched', '{n} labels fetched'], es: ['{n} etiqueta obtenida', '{n} etiquetas obtenidas'], it: ['{n} etichetta recuperata', '{n} etichette recuperate'], de: ['{n} Etikett geholt', '{n} Etiketten geholt'] },
+    codes: { fr: ['{n} code de retrait', '{n} codes de retrait'], en: ['{n} pickup code', '{n} pickup codes'], es: ['{n} código de recogida', '{n} códigos de recogida'], it: ['{n} codice di ritiro', '{n} codici di ritiro'], de: ['{n} Abholcode', '{n} Abholcodes'] },
+    versements: { fr: ['{n} versement daté', '{n} versements datés'], en: ['{n} payout dated', '{n} payouts dated'], es: ['{n} pago fechado', '{n} pagos fechados'], it: ['{n} pagamento datato', '{n} pagamenti datati'], de: ['{n} Auszahlung datiert', '{n} Auszahlungen datiert'] },
+    numerotes: { fr: ['{n} numéro donné', '{n} numéros donnés'], en: ['{n} number given', '{n} numbers given'], es: ['{n} número asignado', '{n} números asignados'], it: ['{n} numero assegnato', '{n} numeri assegnati'], de: ['{n} Nummer vergeben', '{n} Nummern vergeben'] },
+    // 5.621 (`robotlu`) : CE QUE CHAQUE LECTURE A ÉCRIT dans VRM (les nombres de l'écriture ; « (+—) » = nouveaux pas sus).
+    lu: { fr: 'Lu, dans VRM : {x}', en: 'Read, in VRM: {x}', es: 'Leído, en VRM: {x}', it: 'Letto, in VRM: {x}', de: 'Gelesen, in VRM: {x}' },
+    lu_ventes: { fr: ['{n} vente', '{n} ventes'], en: ['{n} sale', '{n} sales'], es: ['{n} venta', '{n} ventas'], it: ['{n} vendita', '{n} vendite'], de: ['{n} Verkauf', '{n} Verkäufe'] },
+    lu_achats: { fr: ['{n} achat', '{n} achats'], en: ['{n} purchase', '{n} purchases'], es: ['{n} compra', '{n} compras'], it: ['{n} acquisto', '{n} acquisti'], de: ['{n} Kauf', '{n} Käufe'] },
+    lu_annonces: { fr: ['{n} annonce', '{n} annonces'], en: ['{n} listing', '{n} listings'], es: ['{n} anuncio', '{n} anuncios'], it: ['{n} annuncio', '{n} annunci'], de: ['{n} Anzeige', '{n} Anzeigen'] },
+    lu_messages: { fr: ['{n} message', '{n} messages'], en: ['{n} message', '{n} messages'], es: ['{n} mensaje', '{n} mensajes'], it: ['{n} messaggio', '{n} messaggi'], de: ['{n} Nachricht', '{n} Nachrichten'] },
+    lu_offres: { fr: ['{n} offre', '{n} offres'], en: ['{n} offer', '{n} offers'], es: ['{n} oferta', '{n} ofertas'], it: ['{n} offerta', '{n} offerte'], de: ['{n} Angebot', '{n} Angebote'] },
+    lu_aimes: { fr: ['{n} j’aime', '{n} j’aime'], en: ['{n} like', '{n} likes'], es: ['{n} me gusta', '{n} me gusta'], it: ['{n} mi piace', '{n} mi piace'], de: ['{n} Like', '{n} Likes'] },
+    lu_bordereaux: { fr: ['{n} bordereau', '{n} bordereaux'], en: ['{n} label', '{n} labels'], es: ['{n} etiqueta', '{n} etiquetas'], it: ['{n} etichetta', '{n} etichette'], de: ['{n} Etikett', '{n} Etiketten'] },
+    lu_codes: { fr: ['{n} code de retrait', '{n} codes de retrait'], en: ['{n} pickup code', '{n} pickup codes'], es: ['{n} código de recogida', '{n} códigos de recogida'], it: ['{n} codice di ritiro', '{n} codici di ritiro'], de: ['{n} Abholcode', '{n} Abholcodes'] },
+    lu_versements: { fr: ['{n} versement', '{n} versements'], en: ['{n} payout', '{n} payouts'], es: ['{n} pago', '{n} pagos'], it: ['{n} pagamento', '{n} pagamenti'], de: ['{n} Auszahlung', '{n} Auszahlungen'] },
+    lu_numerotes: { fr: ['{n} numéro', '{n} numéros'], en: ['{n} number', '{n} numbers'], es: ['{n} número', '{n} números'], it: ['{n} numero', '{n} numeri'], de: ['{n} Nummer', '{n} Nummern'] },
+    // Les bandeaux (ce que l'extension a FAIT).
+    // 5.613 : l'extension plus ancienne que celle servie (installée à la main) — « Mettre à jour » + le pas à pas en 3 lignes.
+    maj: { fr: 'Version {v} disponible.', en: 'Version {v} is out.', es: 'Versión {v} disponible.', it: 'Versione {v} disponibile.', de: 'Version {v} verfügbar.' },
+    maj_depassee: { fr: 'Je suis dépassé : mets-moi à jour.', en: 'I’m out of date: update me.', es: 'Estoy desfasado: actualízame.', it: 'Sono superato: aggiornami.', de: 'Ich bin veraltet: aktualisiere mich.' },
+    maj_b: { fr: 'Mettre à jour', en: 'Update', es: 'Actualizar', it: 'Aggiorna', de: 'Aktualisieren' },
+    maj_c1: { fr: '1. Ouvre le fichier : il se dézippe.', en: '1. Open the file: it unzips.', es: '1. Abre el archivo: se descomprime.', it: '1. Apri il file: si decomprime.', de: '1. Öffne die Datei: sie wird entpackt.' },
+    maj_c2: { fr: '2. Remplace l’ancien dossier VRM.', en: '2. Replace the old VRM folder.', es: '2. Sustituye la carpeta VRM antigua.', it: '2. Sostituisci la vecchia cartella VRM.', de: '2. Ersetze den alten VRM-Ordner.' },
+    maj_c3: { fr: '3. chrome://extensions → ⟳ sur VRM.', en: '3. chrome://extensions → ⟳ on VRM.', es: '3. chrome://extensions → ⟳ en VRM.', it: '3. chrome://extensions → ⟳ su VRM.', de: '3. chrome://extensions → ⟳ bei VRM.' },
+    maj_o1: { fr: '1. Touche « Mettre à jour ».', en: '1. Tap “Update”.', es: '1. Toca «Actualizar».', it: '1. Tocca «Aggiorna».', de: '1. Tippe auf „Aktualisieren“.' },
+    maj_o2: { fr: '2. Orion → Extensions → + → ce fichier.', en: '2. Orion → Extensions → + → this file.', es: '2. Orion → Extensiones → + → este archivo.', it: '2. Orion → Estensioni → + → questo file.', de: '2. Orion → Erweiterungen → + → diese Datei.' },
+    maj_o3: { fr: '3. Recharge cette page.', en: '3. Reload this page.', es: '3. Recarga esta página.', it: '3. Ricarica questa pagina.', de: '3. Lade diese Seite neu.' },
+    b_fait: { fr: 'Fait', en: 'Done', es: 'Hecho', it: 'Fatto', de: 'Erledigt' },
+    b_fait_l: { fr: 'Action de VRM faite.', en: 'VRM action done.', es: 'Acción de VRM hecha.', it: 'Azione VRM fatta.', de: 'VRM-Aktion erledigt.' },
+    b_pas_fait: { fr: 'Pas fait', en: 'Not done', es: 'No hecho', it: 'Non fatto', de: 'Nicht erledigt' },
+    b_pas_fait_l: { fr: 'Action de VRM pas partie.', en: 'VRM action not sent.', es: 'Acción de VRM no enviada.', it: 'Azione VRM non partita.', de: 'VRM-Aktion nicht gesendet.' },
+  };
+  const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay', kops: 'Kops', vtools: 'V-tools' };
+  // « Le robot parle » : tout · essentiel (ventes, achats, messages, et ce qu'il range sur Kops / V-tools — PAR DÉFAUT) · ventes · non.
+  const REGLAGES = ['tout', 'essentiel', 'ventes', 'non'];
+  const ESSENTIEL = new Set(['ventes', 'bordereaux', 'achats', 'messages']);   // 5.619 : les bordereaux envoyés à VRM aussi (Julien, 11 déc.)
+  const ORDRE = ['ventes', 'achats', 'messages', 'offres', 'codes', 'bordereaux', 'versements', 'annonces', 'numerotes'];
+  const langue = () => { try { const l = window.VRM_UI && window.VRM_UI.langue && window.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} const l = String(navigator.language || 'fr').slice(0, 2); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; };
+  const T = (k, v) => { const m = MOTS[k] || {}; let t = m[langue()] || m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
+  const euros = (x) => { try { return Number(x).toLocaleString(({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue()], { style: 'currency', currency: 'EUR', maximumFractionDigits: Number(x) % 1 ? 2 : 0 }); } catch (_) { return x + ' €'; } };
+  const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+  const envoyer = (action, extra) => new Promise((ok) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-capte', action }, extra || {}), (r) => { void chrome.runtime.lastError; ok(r || null); }); } catch (_) { ok(null); } });
+
+  // ── LE DESSIN (ombre fermée ; l'hôte ne prend aucun clic) ─────────────────────────────────────────────────────────────
+  const hote = document.createElement('vrm-robot');
+  hote.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483600;pointer-events:none;';
+  const ombre = hote.attachShadow({ mode: 'closed' });
+  const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)';
+  ombre.innerHTML = `<style>
+    :host{all:initial}
+    [hidden]{display:none!important}
+    *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+    .coin{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+    .bot{pointer-events:auto;position:relative;width:30px;height:30px;background:transparent;cursor:pointer;border:0;padding:0;transition:width 320ms ${EASE},height 320ms ${EASE};flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+    .bot::before{content:"";position:absolute;inset:-8px}
+    .tete{width:100%;height:100%;display:block;overflow:visible}
+    .coin[data-parle] .bot,.coin[data-reveil] .bot{width:48px;height:48px}
+    .yeux{transform-box:fill-box;transform-origin:50% 50%;transition:transform 260ms ${EASE},opacity 160ms ease}
+    .oeil{transform-box:fill-box;transform-origin:50% 50%;animation:cligne 5.2s 1.4s infinite}
+    @keyframes cligne{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+    .joie{opacity:0;transition:opacity 160ms ease}
+    .coin[data-humeur="regarde"] .yeux{transform:translate(2.5px,-1px)}
+    .coin[data-humeur="content"] .yeux{opacity:0}
+    .coin[data-humeur="content"] .joie{opacity:1}
+    .coin[data-humeur="souci"] .yeux{transform:scaleY(.45)}.coin[data-humeur="souci"] .oeil{animation:none}
+    .coin[data-humeur="doute"] .yeux{opacity:.38}.coin[data-humeur="doute"] .oeil{animation:none}
+    .antenne{transform-box:fill-box;transform-origin:50% 100%}
+    .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 150px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;transition:opacity 220ms ease,transform 260ms ${EASE};visibility:hidden}
+    .coin[data-parle] .bulle{opacity:1;transform:none;visibility:visible}
+    .dit{font-size:14px;line-height:1.4;font-weight:500;letter-spacing:-.005em;min-height:20px}
+    .fiches{position:relative;margin-top:10px;padding-bottom:0}
+    .fiches[data-pile="2"]{padding-bottom:6px}.fiches[data-pile="3"]{padding-bottom:12px}
+    .fiche{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:7px 10px 7px 7px;border-radius:16px;background:#17171A;box-shadow:0 0 0 1px rgba(255,255,255,.06)}
+    .fiche.dessous{position:absolute;left:0;right:0;top:0;bottom:0;z-index:2;transform:translateY(6px) scale(.96);opacity:.7}
+    .fiche.dessous>*{visibility:hidden}
+    .fiche.dessous+.fiche.dessous{z-index:1;transform:translateY(12px) scale(.92);opacity:.45}
+    .fiche img,.fiche .ph{width:46px;height:46px;border-radius:11px;object-fit:cover;background:#202024;flex:none}
+    .fiche .txt{display:flex;flex-direction:column;min-width:0;gap:1px}
+    .fiche .sur{display:flex;align-items:center;gap:5px;font-size:12px;color:#8E8E95;font-weight:500}
+    .fiche .sur svg{width:12px;height:12px;display:block}
+    .fiche .sur i{display:inline-grid;font-style:normal}
+    .fiche .sur i[data-site="vinted"]{color:#2FB4BE}.fiche .sur i[data-site="leboncoin"]{color:#FF7A3D}.fiche .sur i[data-site="vestiaire"]{color:#F5F5F7}
+    .fiche b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+    .fiche small{font-size:14px;color:#F5F5F7;font-weight:600;font-variant-numeric:tabular-nums}
+    .fiche .nb{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#F5F5F7;color:#000;font-size:12px;font-weight:700;display:grid;place-items:center}
+    .acts{display:flex;gap:8px;margin-top:10px}
+    .act{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    .act:active{transform:scale(.97)}
+    .ok{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#F5F5F7;color:#000;vertical-align:-3px}
+    .vol{position:fixed;left:0;top:0;pointer-events:none;z-index:2}
+    .bandeaux{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));pointer-events:none}
+    .bandeau{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;background:rgba(11,11,13,.94);color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 14px 36px rgba(0,0,0,.32);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);touch-action:pan-y;cursor:default}
+    .bandeau .ico{width:30px;height:30px;border-radius:9px;background:#202024;display:grid;place-items:center;flex:none;font-size:12px;font-weight:800;letter-spacing:-.03em}
+    .bandeau b{display:block;font-size:14px;font-weight:600}
+    .bandeau small{display:block;font-size:13px;color:#C9C9CF;line-height:1.35}
+    @media (prefers-reduced-motion: reduce){.bot,.bulle{transition:opacity 200ms ease}.coin[data-parle] .yeux i{animation:none}}
+  </style>
+  <div class="bandeaux" data-bandeaux></div>
+  <div class="coin" data-coin>
+    <button class="bot" type="button" data-bot aria-label="${T('robot')}"><svg class="tete" viewBox="0 0 44 44" aria-hidden="true">
+      <line x1="22" y1="7" x2="22" y2="2.6" stroke="#0B0B0D" stroke-width="2" stroke-linecap="round"/><circle class="antenne" cx="22" cy="2.4" r="2.2" fill="#0B0B0D" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
+      <rect class="crane" x="3" y="7" width="38" height="34" rx="14" fill="#0B0B0D" stroke="rgba(255,255,255,.16)" stroke-width="1"/>
+      <g class="yeux"><rect class="oeil" x="13.5" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/><rect class="oeil" x="25" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/></g>
+      <g class="joie" fill="none" stroke="#F5F5F7" stroke-width="2.4" stroke-linecap="round"><path d="M13 24.5q3-4.2 6 0"/><path d="M25 24.5q3-4.2 6 0"/><path d="M18.5 31q3.5 2.6 7 0"/></g>
+    </svg></button>
+    <div class="bulle" role="status" aria-live="polite" data-bulle><div class="dit" data-dit></div><div class="fiches" data-fiches hidden></div><div class="acts" data-acts hidden></div></div>
+  </div>`;
+  const coin = ombre.querySelector('[data-coin]'), bot = ombre.querySelector('[data-bot]'), bulle = ombre.querySelector('[data-bulle]');
+  const dit = ombre.querySelector('[data-dit]'), fiches = ombre.querySelector('[data-fiches]'), acts = ombre.querySelector('[data-acts]'), bandeaux = ombre.querySelector('[data-bandeaux]');
+  const poser = () => { if (!hote.isConnected) (document.body || document.documentElement).appendChild(hote); };
+  if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser, { once: true });
+
+  // ── PARLER : une phrase à la fois, tapée vite ; la file ne se mélange jamais ─────────────────────────────────────────────
+  // 5.621 (`robotlu`, Julien le 11 déc. : « que le robot annonce TOUT ce qu'il capte ») : sans choix posé, il dit TOUT ;
+  //   « Ventes, achats, messages », « Seulement les ventes » et « Non » restent ses choix dans Paramètres du panneau.
+  let file = Promise.resolve(), survol = false, reglage = 'tout';
+  bulle.addEventListener('pointerenter', () => { survol = true; });
+  bulle.addEventListener('pointerleave', () => { survol = false; });
+  const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  async function tenir(ms) { const fin = Date.now() + ms; while (Date.now() < fin || survol) await attendre(120); }
+  function taper(texte) {
+    coin.setAttribute('data-parle', '');
+    if (!reduit() && bot.animate) bot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    if (reduit()) { dit.textContent = texte; return attendre(10); }
+    return new Promise((ok) => {
+      const pas = Math.max(8, Math.min(18, 420 / Math.max(1, texte.length)));
+      let i = 0; dit.textContent = '';
+      const t = setInterval(() => { i += 2; dit.textContent = texte.slice(0, i); if (i >= texte.length) { clearInterval(t); ok(); } }, pas);
+    });
+  }
+  function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); }
+  function dire(etapes) {
+    if (reglage === 'non') return file;
+    file = file.then(async () => {
+      for (const e of etapes) {
+        if (e.fiches) poserFiches(e.fiches, e.site, e.total); else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
+        if (e.humeur) coin.setAttribute('data-humeur', e.humeur); else coin.removeAttribute('data-humeur');
+        if (e.actes) { acts.replaceChildren(...e.actes); acts.hidden = false; } else { acts.hidden = true; acts.replaceChildren(); }
+        await taper(e.texte, e.coche);
+        if (e.coche) { const s = document.createElement('span'); s.className = 'ok'; s.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; dit.prepend(s); }
+        if (e.vol) await voler();
+        await tenir(e.ms || 1600);
+      }
+      taire();
+      await attendre(360);
+    }).catch(() => { taire(); });
+    return file;
+  }
+  // La fiche RANGÉE (titre, prix, photo lus dans la base par le fond) : le logo du site, « Vente », puis la pile s'il y en a
+  //   plusieurs (deux cartes dessous, décalées) et leur nombre.
+  function poserFiches(l, site, total) {
+    fiches.replaceChildren();
+    const A = window.VRM_ACCUEIL;
+    const vues = l.slice(0, 3);
+    vues.forEach((f, i) => {
+      const d = document.createElement('div'); d.className = 'fiche' + (i ? ' dessous' : ''); d.setAttribute('data-fiche', f.id || '');
+      if (f.photo) { const im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = f.photo; d.appendChild(im); } else { const p = document.createElement('i'); p.className = 'ph'; d.appendChild(p); }
+      const s = document.createElement('span'); s.className = 'txt';
+      const sur = document.createElement('span'); sur.className = 'sur';
+      const lg = document.createElement('i'); lg.setAttribute('data-site', site || ''); if (A && A.LOGOS && A.LOGOS[site]) lg.innerHTML = A.LOGOS[site];
+      sur.append(lg, document.createTextNode([NOM_SITE[site] || '', T('sorte_' + (f.sorte || 'ventes'))].filter(Boolean).join(' · ')));
+      const b = document.createElement('b'); b.textContent = f.titre || ''; const m = document.createElement('small'); m.textContent = f.prix != null ? euros(f.prix) : '';
+      s.append(sur, b, m); d.appendChild(s);
+      if (!i && total > 1) { const nb = document.createElement('span'); nb.className = 'nb'; nb.textContent = String(total); d.appendChild(nb); }
+      fiches.appendChild(d);
+    });
+    // L'ordre du dessin : la première devant (les « dessous » sont posées après pour le z-index, et se cachent derrière).
+    fiches.setAttribute('data-pile', String(Math.min(3, vues.length)));
+    fiches.hidden = !vues.length;
+  }
+  // LE VOL : chaque fiche (ou la bulle entière s'il n'y en a pas) part vers le robot sur une courbe courte, rétrécit et s'efface ;
+  // le robot fait un petit bond à l'arrivée. 520 ms, une fois par groupe ; mouvement réduit ⇒ un fondu.
+  async function voler() {
+    const cibles = Array.from(fiches.querySelectorAll('.fiche'));
+    const depart = cibles.length ? cibles : [bulle];
+    const rb = bot.getBoundingClientRect();
+    if (reduit()) { for (const c of depart) { if (c.animate) c.animate([{ opacity: 1 }, { opacity: 0.3 }], { duration: 200, fill: 'forwards' }); } await attendre(220); return; }
+    const rects = depart.map((c) => c.getBoundingClientRect());
+    const clones = depart.map((c, i) => { const r = rects[i]; const clone = c.cloneNode(true); clone.classList.add('vol'); clone.classList.remove('dessous'); clone.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:${10 - i};`; ombre.appendChild(clone); return clone; });
+    // La bulle se resserre aussitôt sur sa phrase (jamais un grand vide pendant le vol).
+    if (cibles.length) { fiches.hidden = true; fiches.replaceChildren(); }
+    coin.setAttribute('data-humeur', 'regarde');
+    const vols = clones.map((clone, i) => {
+      const r = rects[i];
+      const dx = rb.left + rb.width / 2 - (r.left + r.width / 2), dy = rb.top + rb.height / 2 - (r.top + r.height / 2);
+      const a = clone.animate([
+        { transform: 'translate(0,0) scale(1)', opacity: 1, filter: 'blur(0px)' },
+        { transform: `translate(${dx * 0.4}px,${dy * 0.4 - 56}px) scale(.6)`, opacity: 1, filter: 'blur(1.2px)', offset: 0.45 },
+        { transform: `translate(${dx}px,${dy}px) scale(.1)`, opacity: 0, filter: 'blur(0px)' },
+      ], { duration: 560, delay: i * 70, easing: EASE, fill: 'forwards' });
+      return a.finished.then(() => clone.remove(), () => clone.remove());
+    });
+    await Promise.all(vols);
+    coin.setAttribute('data-humeur', 'content');
+    if (bot.animate) bot.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+  }
+  const LIENS_MAJ = ['https://vrm.center/VRM-extension.zip', 'https://vrm.center/VRM-Orion.xpi'];
+  const bouton = (texte, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'act'; b.textContent = texte; b.addEventListener('click', fn); return b; };
+
+  // ── LES BANDEAUX (ce que l'extension a FAIT) : du haut, ressort ; 3 s ; deux au plus ; glisser vers le haut ⇒ il part ─────
+  function bandeau(titre, ligne, icone) {
+    while (bandeaux.children.length >= 2) bandeaux.firstElementChild.remove();
+    const b = document.createElement('div'); b.className = 'bandeau'; b.setAttribute('role', 'status'); b.setAttribute('data-bandeau', '');
+    const i = document.createElement('span'); i.className = 'ico'; i.textContent = icone || 'VRM';
+    const t = document.createElement('span'); const bb = document.createElement('b'); bb.textContent = titre; const s = document.createElement('small'); s.textContent = ligne || ''; t.append(bb, s);
+    b.append(i, t); bandeaux.appendChild(b);
+    if (!reduit() && b.animate) b.animate([{ transform: 'translateY(-130%)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    let y0 = null, tenu = false;
+    const partir = () => { if (!b.isConnected) return; const a = !reduit() && b.animate ? b.animate([{ transform: getComputedStyle(b).transform === 'none' ? 'none' : getComputedStyle(b).transform, opacity: 1 }, { transform: 'translateY(-130%)', opacity: 0 }], { duration: 240, easing: 'ease-in', fill: 'forwards' }) : null; if (a) a.finished.then(() => b.remove(), () => b.remove()); else b.remove(); };
+    b.addEventListener('pointerenter', () => { tenu = true; }); b.addEventListener('pointerleave', () => { tenu = false; });
+    b.addEventListener('pointerdown', (e) => { y0 = e.clientY; try { b.setPointerCapture(e.pointerId); } catch (_) {} });
+    b.addEventListener('pointermove', (e) => { if (y0 == null) return; const d = Math.min(0, e.clientY - y0); b.style.transform = `translateY(${d}px)`; });
+    b.addEventListener('pointerup', (e) => { const d = y0 == null ? 0 : e.clientY - y0; y0 = null; if (d < -24) partir(); else b.style.transform = ''; });
+    const fin = Date.now() + 3200;
+    const t2 = setInterval(() => { if (!b.isConnected) { clearInterval(t2); return; } if (Date.now() > fin && !tenu) { clearInterval(t2); partir(); } }, 200);
+    return b;
+  }
+
+  // ── CE QUE DIT LE FOND ─────────────────────────────────────────────────────────────────────────────────────────────────
+  let gardeAvant = null, lotDit = '', ici = null;
+  const phraseLot = (n) => ORDRE.filter((s) => Number(n[s]) > 0).slice(0, 2).map((s) => T(s, { n: Number(n[s]) }));
+  async function lireLot() {
+    if (document.visibilityState !== 'visible') return;
+    const r = await envoyer('capteLot');
+    if (!r || r.ok === false) return;
+    // Gardé ici (la base n'a pas pris l'écriture) puis reparti : dit une fois chacun.
+    if (Number.isFinite(r.garde)) {
+      // 5.619 : un BORDEREAU gardé a sa propre phrase (`vrmRobotDits`, avec son N°) : la phrase générale ne le redit pas.
+      if (r.garde > 0 && !(gardeAvant > 0) && reglage !== 'non') setTimeout(() => { try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const l = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; if (!l.some((d) => d && d.issue === 'garde' && ici && d.p === ici.site && Date.now() - Number(d.at || 0) < 120000)) dire([{ texte: T('garde'), ms: 2600 }]); }); } catch (_) { dire([{ texte: T('garde'), ms: 2600 }]); } }, 3000);
+      if (r.garde === 0 && gardeAvant > 0 && reglage !== 'non') dire([{ texte: T('reparti'), coche: true, ms: 1800 }]);
+      gardeAvant = r.garde;
+    }
+    const l = r.lot;
+    if (!l || !l.lot || l.lot === lotDit) return;
+    lotDit = l.lot;
+    envoyer('capteVu', { lot: l.lot });
+    const n = Object.assign({}, l.n || {});
+    if (reglage === 'ventes') for (const s of Object.keys(n)) { if (s !== 'ventes' && s !== 'bordereaux') delete n[s]; }
+    if (reglage === 'essentiel') for (const s of Object.keys(n)) { if (!ESSENTIEL.has(s)) delete n[s]; }
+    const fiches = Array.isArray(l.details) ? l.details : [];
+    const total = fiches.length ? Number((l.n || {})[fiches[0].sorte || 'ventes']) || fiches.length : 0;
+    // 5.619 (`robotrelie`) : ventes et bordereaux d'abord, en phrases courtes (« Vente lue · N° 234 », « Bordereau envoyé à
+    //   VRM · N° 234 », « 3 ventes lues ») — le N° est celui que le fond a lu par IDENTITÉ (`nums`), jamais deviné ; le reste
+    //   du lot (achats, messages…) garde sa phrase. Tout ce lot n'existe qu'après une écriture que la base a ACCEPTÉE.
+    const etapes = phrasesVentesBordereaux(n, l);
+    const autres = Object.assign({}, n); delete autres.ventes; delete autres.bordereaux;
+    const morceaux = phraseLot(autres);
+    if (!etapes.length && !morceaux.length) return;
+    if (morceaux.length) etapes.push(T('bravo', { x: morceaux.join(', ') }));
+    dire([
+      ...etapes.map((texte, i) => (i ? { texte, garderFiches: true, humeur: 'content', ms: 1600 } : { texte, fiches, site: l.p, total, humeur: 'content', ms: fiches.length ? 1800 : 1600 })),
+      { texte: T('envoie'), garderFiches: true, vol: true, humeur: 'regarde', ms: 200 },
+      { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 },
+    ]);
+  }
+  // « Vente lue · N° 234 » / « 3 ventes lues » ; « Bordereau envoyé à VRM · N° 234 » / « 2 bordereaux envoyés à VRM ».
+  function phrasesVentesBordereaux(n, l) {
+    const out = [];
+    const nums = l && l.nums && typeof l.nums === 'object' ? l.nums : {};
+    const numDe = (s) => { const ids = l && l.ids && Array.isArray(l.ids[s]) ? l.ids[s] : []; if (Number(n[s]) !== 1 || ids.length !== 1) return ''; const v = nums[String(ids[0])]; return /^[A-Za-z]{0,3}\d{1,7}$/.test(String(v || '')) ? String(v) : ''; };
+    if (Number(n.ventes) > 0) { const num = numDe('ventes'); out.push(num ? T('vente_num', { num }) : T('ventes_lues', { n: Number(n.ventes) })); }
+    if (Number(n.bordereaux) > 0) { const num = numDe('bordereaux'); out.push(num ? T('bord_num', { num }) : T('bords', { n: Number(n.bordereaux) })); }
+    return out;
+  }
+  // 5.619 (`robotrelie`) : LE LIEN AVEC VRM a trois états, ceux du fond (<robot-lien-regle>) : true · false (PROUVÉ : le
+  //   serveur a refusé la session, ou aucune session ici) · null (pas su). « Pas relié » ne se dit QUE sur false, avec le geste
+  //   « Me connecter » ; « pas su » ⇒ le robot redemande une fois après 5 s, puis se tait (ou « Je vérifie… » si on le touche).
+  const allumeTexte = (r) => { const s = NOM_SITE[r.site]; return r.nom ? T('allume', { s, c: r.nom }) : T('allume_sans', { s }); };
+  const ouvrirVrm = () => { try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} };
+  const etapeLien = (r, ms) => (r.relie === true ? { texte: allumeTexte(r), ms }
+    : r.relie === false ? { texte: T('pas_relie'), actes: [bouton(T('connecter'), ouvrirVrm)], ms: ms + 1800 }
+      : { texte: T('verif'), humeur: 'doute', ms });
+  async function bonjour(essai = 0) {
+    const r = await envoyer('capteIci', { essai });
+    // 5.608 : le compte de l'onglet pas encore su (la page le dit après son chargement) ⇒ redemander, sans consommer le bonjour.
+    if (r && r.ok && r.attendre === true && essai < 3) { setTimeout(() => bonjour(essai + 1), 2000); return; }
+    if (!r || !r.ok || !r.site) return;
+    ici = r;
+    lireDits(null);
+    lireLus(null);
+    gardeAvant = Number.isFinite(r.garde) ? r.garde : null;
+    if (r.coupe === true || !r.premier) return;
+    if (r.relie !== true && r.relie !== false) {
+      // Pas su (jeton à renouveler, fond réveillé à froid) : on redemande UNE fois ; toujours pas su ⇒ rien n'est dit.
+      await attendre(5000);
+      const r2 = await envoyer('capteLien');
+      if (r2 && r2.ok && (r2.relie === true || r2.relie === false)) { ici.relie = r2.relie; ici.lien = r2.lien; } else return;
+    }
+    coin.setAttribute('data-reveil', '');
+    const etapes = [etapeLien(ici, 2400)];
+    if (ici.relie === true) {
+      const a = await envoyer('accueilEtat');
+      const m = a && Array.isArray(a.reste) ? a.reste.find((x) => x.site === r.site && (x.etat === 'jamais' || x.etat === 'ancien')) : null;
+      if (m) etapes.push({ texte: T('reste', { f: T('f_' + m.famille) }), actes: [bouton(T('ouvrir'), () => { try { location.href = m.url; } catch (_) {} })], ms: 3800 });
+    }
+    // 5.613 : plus ancienne que la version servie, ou dite trop ancienne par la configuration distante ⇒ il le dit, avec
+    // « Mettre à jour » (le paquet SERVI seulement, jamais une adresse reçue) et 3 lignes. Venue d'une boutique ⇒ rien.
+    const mj = await envoyer('miseAJour');
+    const depassee = !!(mj && Array.isArray(mj.depassees) && mj.depassees.length);
+    if (mj && mj.ok && (mj.nouvelle === true || depassee) && mj.origine !== 'boutique' && LIENS_MAJ.includes(String(mj.lien || ''))) {
+      const o = mj.moteur === 'firefox' ? 'o' : 'c';
+      coin.setAttribute('data-maj', String(mj.servie || ''));
+      etapes.push({ texte: depassee ? T('maj_depassee') : T('maj', { v: String(mj.servie || '') }), actes: [bouton(T('maj_b'), () => { try { window.open(mj.lien, '_blank', 'noopener'); } catch (_) {} })], ms: 4200 });
+      for (const i of [1, 2, 3]) etapes.push({ texte: T('maj_' + o + i), ms: 2600 });
+    }
+    await dire(etapes);
+    coin.removeAttribute('data-reveil');
+  }
+  // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater).
+  bot.addEventListener('click', async () => {
+    if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
+    if (!(ici && ici.site)) return;
+    const r = await envoyer('capteLien');
+    if (r && r.ok) { ici.relie = r.relie; ici.lien = r.lien; } else ici.relie = null;
+    dire([etapeLien(ici, 2200)]);
+  });
+
+  // 5.619 (`robotrelie`, <robot-dits-regle> du fond) : un bordereau envoyé (eBay) ou PAS envoyé (la base ne l'a pas pris) —
+  //   dit une fois, dans l'onglet visible du même site et du même compte, s'il a moins de 2 min.
+  const DITS_VUS = new Set();
+  function lireDits(liste) {
+    const faire = (l) => {
+      if (document.visibilityState !== 'visible' || !Array.isArray(l) || !ici || !ici.site || reglage === 'non') return;
+      for (const d of l.slice(-3)) {
+        if (!d || !d.id || DITS_VUS.has(d.id) || d.quoi !== 'bordereau' || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < 120000)) continue;
+        if (d.p !== 'ebay' && String(d.compte || '') !== String(ici.compte || '')) continue;
+        DITS_VUS.add(d.id);
+        const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(d.num || '')) ? String(d.num) : '';
+        if (d.issue === 'ok') dire([{ texte: num ? T('bord_num', { num }) : T('bords', { n: 1 }), humeur: 'content', ms: 1600 }, { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]);
+        else if (d.issue === 'garde') dire([{ texte: num ? T('bord_garde_num', { num }) : T('bord_garde'), humeur: 'doute', ms: 3200 }]);
+        else if (d.issue === 'ko') dire([{ texte: num ? T('bord_ko_num', { num }) : T('bord_ko'), humeur: 'souci', ms: 3600 }]);
+      }
+    };
+    if (liste) { faire(liste); return; }
+    try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; faire(g && g.vrmRobotDits); }); } catch (_) {}
+  }
+  // 5.621 (`robotlu`, <robot-lu-regle> du fond) : CE QUE CHAQUE LECTURE A ÉCRIT — « Lu : 12 annonces (+2), 3 j’aime (+—) ».
+  //   Une entrée = une écriture ACCEPTÉE par la base (des nombres : `lus`, `nv` ; `nv: null` = nouveaux pas sus ⇒ « +— »).
+  //   Dite une fois, onglet visible, même site, même compte, moins de 2 min ; les entrées arrivées ensemble (1,2 s) font UNE
+  //   phrase ; la même lecture redite à l'identique sans rien de nouveau se tait 10 min (`LUS_REDIT`). Le réglage choisit
+  //   les sortes (« Seulement les ventes » : ventes et bordereaux ; « Ventes, achats, messages » : ces sortes et les bordereaux).
+  const LUS_VUS = new Set(), LUS_REDIT = new Map();
+  const LUS_ORDRE = ['ventes', 'achats', 'bordereaux', 'messages', 'offres', 'aimes', 'annonces', 'codes', 'versements', 'numerotes'];
+  const cleCompteLu = (c) => String(c == null ? '' : c).replace(/^lbc-account:/i, '');
+  let lusAttente = null;
+  function lireLus(liste) {
+    if (!Array.isArray(liste)) { try { chrome.storage.local.get('vrmRobotLus', (g) => { void chrome.runtime.lastError; lireLus(g && Array.isArray(g.vrmRobotLus) ? g.vrmRobotLus : []); }); } catch (_) {} return; }
+    if (document.visibilityState !== 'visible' || !ici || !ici.site || ici.outil || reglage === 'non') return;
+    for (const x of liste.slice(-20)) {
+      if (!x || !x.id || LUS_VUS.has(x.id) || x.p !== ici.site || cleCompteLu(x.c) !== cleCompteLu(ici.compte) || !(Date.now() - Number(x.at || 0) < 120000)) continue;
+      LUS_VUS.add(x.id);
+      if (!(Number.isSafeInteger(x.lus) && x.lus > 0) || !LUS_ORDRE.includes(x.s)) continue;
+      if (reglage === 'ventes' && x.s !== 'ventes' && x.s !== 'bordereaux') continue;
+      if (reglage === 'essentiel' && !ESSENTIEL.has(x.s)) continue;
+      const k = x.s + '|' + x.lus, avant = LUS_REDIT.get(x.s);
+      if (!(x.nv > 0) && avant && avant.k === k && Date.now() - avant.t < 600000) continue;   // la même lecture, rien de neuf : déjà dite
+      LUS_REDIT.set(x.s, { k, t: Date.now() });
+      lusAttente = lusAttente || {};
+      const a = lusAttente[x.s] || { lus: 0, nv: 0 };
+      a.lus += x.lus; a.nv = a.nv == null || x.nv == null ? null : a.nv + x.nv;
+      lusAttente[x.s] = a;
+    }
+    if (!lusAttente || lireLus.t) return;
+    lireLus.t = setTimeout(() => {
+      lireLus.t = null;
+      const g = lusAttente; lusAttente = null;
+      const morceaux = LUS_ORDRE.filter((s) => g && g[s]).map((s) => T('lu_' + s, { n: g[s].lus }) + (g[s].nv == null ? ' (+—)' : g[s].nv > 0 ? ` (+${g[s].nv})` : ''));
+      if (!morceaux.length) return;
+      coin.setAttribute('data-lu', LUS_ORDRE.filter((s) => g[s]).map((s) => `${s}:${g[s].lus}:${g[s].nv == null ? '-' : g[s].nv}`).join(','));
+      dire([{ texte: T('lu', { x: morceaux.join(', ') }), coche: true, humeur: 'content', ms: 3000 }]);
+    }, 1200);
+  }
+  // Le réglage, puis le bonjour ; les lots et les bandeaux suivent le stockage (aucune minuterie qui tourne pour rien).
+  const BANDEAUX_VUS = new Set();
+  function lireBandeaux(liste) {
+    if (document.visibilityState !== 'visible' || !Array.isArray(liste)) return;
+    for (const x of liste.slice(-2)) {
+      if (!x || !x.id || BANDEAUX_VUS.has(x.id) || !(Date.now() - Number(x.at || 0) < 30000)) continue;
+      BANDEAUX_VUS.add(x.id);
+      bandeau(x.ton === 'ok' ? T('b_fait') : T('b_pas_fait'), x.ligne || (x.ton === 'ok' ? T('b_fait_l') : T('b_pas_fait_l')), 'VRM');
+    }
+  }
+  try {
+    chrome.storage.local.get(['vrmRobot', 'vrmBandeaux'], (g) => {
+      void chrome.runtime.lastError;
+      reglage = g && REGLAGES.includes(g.vrmRobot) ? g.vrmRobot : 'tout';
+      for (const x of (g && Array.isArray(g.vrmBandeaux) ? g.vrmBandeaux : [])) if (x && x.id) BANDEAUX_VUS.add(x.id);   // déjà dits ailleurs : pas à l'arrivée
+      setTimeout(bonjour, 900);
+    });
+    chrome.storage.onChanged.addListener((ch, zone) => {
+      if (zone !== 'local') return;
+      if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') taire(); }
+      if (ch.vrmRobotLus) setTimeout(() => lireLus(ch.vrmRobotLus.newValue), 250);
+      if (ch.vrmCapteLots || ch.vrmFileCaptures) setTimeout(lireLot, 300);
+      if (ch.vrmBandeaux) lireBandeaux(ch.vrmBandeaux.newValue);
+      if (ch.vrmRobotDits) lireDits(ch.vrmRobotDits.newValue);
+    });
+  } catch (_) {}
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); } });
+  // 5.619 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
+  //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
+  //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un
+  //  nombre « pas su » (null) n'est jamais dit ; rien d'écrit ⇒ rien.
+  function phrasesOutil(b) {
+    const out = [];
+    const ent = (v) => (Number.isSafeInteger(v) && v > 0 ? v : 0);
+    const cn = ent(b.comptesNouveaux);
+    if (cn) {
+      const noms = (Array.isArray(b.nomsNouveaux) ? b.nomsNouveaux : []).filter(Boolean).slice(0, 3);
+      const reste = cn - noms.length;
+      out.push({ texte: noms.length ? T('k_comptes', { n: cn, noms: noms.join(', ') + (reste > 0 ? ' ' + T('k_autres', { n: reste }) : '') }) : T('k_comptes_n', { n: cn }), humeur: 'content', ms: 2400 });
+    }
+    const morceaux = (a, m) => [a ? T('k_ajoutes', { n: a }) : '', m ? T('k_maj', { n: m }) : ''].filter(Boolean).join(' · ');
+    const pc = Array.isArray(b.parCompte) ? b.parCompte.filter((x) => x && ent(x.nouveaux) + ent(x.maj) > 0) : [];
+    const MAX = 4;
+    for (const x of pc.slice(0, MAX)) out.push({ texte: (x.nom || T('k_sans_compte')) + ' · ' + morceaux(ent(x.nouveaux), ent(x.maj)), humeur: 'content', ms: 2200 });
+    if (pc.length > MAX) out.push({ texte: T('k_autres', { n: pc.length - MAX }), ms: 1600 });
+    const na = ent(b.nouveaux && b.nouveaux.achats), nm = ent(b.maj);
+    if ((na || nm) && (pc.length !== 1 || pc[0].nom === '')) out.push({ texte: pc.length ? T('k_total', { x: morceaux(na, nm) }) : morceaux(na, nm), humeur: 'content', ms: 2200 });
+    const cp = ent(b.complements); if (cp) out.push({ texte: T('k_complets', { n: cp }), humeur: 'content', ms: 2000 });
+    const px = (Array.isArray(b.anomalies) ? b.anomalies : []).find((a) => a && a.code === 'prix-non-pose');
+    if (px && out.length && ent(px.n)) out.push({ texte: T('k_prix', { n: ent(px.n) }), ms: 2000 });
+    return out;
+  };
+  // 5.594 : sur Kops / V-tools, le bilan d'une lecture (le fond l'envoie APRÈS l'écriture : « nouveaux » = ce que la base a pris).
+  try {
+    chrome.runtime.onMessage.addListener((m, s) => {
+      try {
+        if (!m || m.from !== 'vrm-bilan-fond' || m.action !== 'bilan' || !s || s.id !== chrome.runtime.id || s.tab) return;
+        const b = m.bilan || {};
+        if (!['t1', 't2', 't3'].includes(b.source) || reglage === 'non' || reglage === 'ventes') return;
+        const ratee = Array.isArray(b.anomalies) && b.anomalies.some((a) => a && (a.code === 'ecriture-ratee' || a.code === 'lecture-ratee'));
+        if (ratee) { dire([{ texte: T('outil_garde'), ms: 2600 }]); return; }
+        const etapes = phrasesOutil(b);
+        if (etapes.length) dire(etapes.concat([{ texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]));
+      } catch (_) {}
+    });
+  } catch (_) {}
+  // ══ 5.599 (`retourrassurant`, 11 déc. — Julien : « quand une action ne réussit pas […] un pop-up qui rassure »,
+  //    « quand une action réussit, on reçoit le pop-up ou une info », « mets le petit robot », puis, en voyant la feuille :
+  //    « Tu peux juste faire le robot qui parle ») — LE RETOUR D'UNE ACTION, DIT PAR LE ROBOT ════════════════════════════
+  //  Le robot (le MÊME dessin, `bot`), dans son coin, et UNE bulle de parole compacte à côté de lui ; aucun voile, rien de
+  //  couvert ni d'éteint sur le site (hôte `pointer-events: none` : seuls la bulle et ses boutons se touchent) :
+  //   · RÉUSSI : `role="status"`, il sourit (« Prix passé à 49 € »), la bulle part seule après 4 s (tenue sous la souris) ;
+  //   · ÉCHEC / PAS SU : `role="alert"`, ce qui n'a pas marché · l'état RÉEL d'après (prouvé par le fond, jamais un texte
+  //     fixe) · le geste court (« Réessayer », « Reprendre », « Ouvrir Vinted ») + une croix (44 px) ; elle RESTE ;
+  //   · plusieurs retours ⇒ UNE bulle qui dit le compte (« 3 retours ») et se déplie, jamais une pile ;
+  //   · Échap la ferme ; `prefers-reduced-motion` ⇒ des fondus.
+  //  Source : `vrmRetours` (le fond, <retour-action-regle>) ; un retour AUTOMATIQUE (`auto`, une règle) n'est jamais dit ici ;
+  //  un retour est dit UNE fois (`retourVu`) dans l'onglet visible, seulement s'il a moins de 2 min.
+  const hoteR = document.createElement('vrm-retour');
+  hoteR.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;';
+  const ombreR = hoteR.attachShadow({ mode: 'closed' });
+  ombreR.innerHTML = `<style>
+    :host{all:initial}
+    [hidden]{display:none!important}
+    *{box-sizing:border-box;font-family:Inter,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+    .coin{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:flex-end;gap:10px;pointer-events:none;max-width:calc(100vw - 32px)}
+    .tete{flex:none;width:48px;height:48px;display:block;overflow:visible;filter:drop-shadow(0 6px 14px rgba(0,0,0,.28))}
+    .bulle{pointer-events:auto;position:relative;width:min(340px,calc(100vw - 90px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:4px 4px 12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);transition:opacity 200ms ease,transform 200ms ease}
+    .coin[data-part] .bulle{opacity:0;transform:translateY(8px)}
+    .haut{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:-8px}
+    .coin[data-n="1"] .ligne[data-principale]{margin-top:-30px;padding-right:48px}
+    .coin:not([data-n="1"]) .haut{margin-bottom:4px}
+    .ligne{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-right:10px}
+    .ligne+.ligne{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
+    .ligne b{display:block;font-size:14px;line-height:1.35;font-weight:600}
+    .ligne small{display:block;font-size:13px;line-height:1.4;color:#C9C9CF}
+    button{font:inherit;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    button:active{transform:scale(.97)}
+    button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
+    .geste{position:relative;min-height:36px;margin-top:8px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600}
+    .geste::before{content:"";position:absolute;inset:-4px -2px}
+    .croix{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#F5F5F7}
+    .croix::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#202024}
+    .croix svg{position:relative;display:block;width:16px;height:16px}
+    .compte{display:flex;align-items:center;gap:4px;min-height:44px;padding:0;border:0;background:none;color:#C9C9CF;font-size:12px;font-weight:600}
+    .compte svg{width:12px;height:12px;display:block}
+    .yeux{transform-box:fill-box;transform-origin:50% 50%;transition:transform 260ms cubic-bezier(0.32,0.72,0,1),opacity 160ms ease}
+    .oeil{transform-box:fill-box;transform-origin:50% 50%;animation:cligne 5.2s 1.4s infinite}
+    @keyframes cligne{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+    .joie{opacity:0;transition:opacity 160ms ease}
+    [data-humeur="content"] .yeux{opacity:0}[data-humeur="content"] .joie{opacity:1}
+    [data-humeur="souci"] .yeux{transform:scaleY(.45)}[data-humeur="souci"] .oeil{animation:none}
+    [data-humeur="doute"] .yeux{opacity:.38}[data-humeur="doute"] .oeil{animation:none}
+    @media (prefers-reduced-motion: reduce){.oeil{animation:none}.yeux,.joie,button,.bulle{transition:none}button:active{transform:none}.coin[data-part] .bulle{transform:none}}
+  </style><div class="coin" data-retours hidden></div>`;
+  const coinR = ombreR.querySelector('[data-retours]');
+  const poserR = () => { if (!hoteR.isConnected || hoteR.nextSibling) (document.documentElement || document.body).appendChild(hoteR); };
+  const UI = () => window.VRM_UI || null;
+  const RETOURS_DITS = new Set();
+  let ITEMS = [], ouvertR = false, tenuR = false, minuteR = null;
+  const CROIX = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  // Le robot du coin se tait pendant qu'il parle d'un retour (un seul robot à l'écran).
+  const robotDuCoin = (montre) => { try { coin.hidden = !montre; } catch (_) {} };   // [hidden] : display none (sa bulle aussi)
+  function finirR(ids) {
+    const l = ids || ITEMS.map((y) => y.x.id);
+    ITEMS = ITEMS.filter((y) => !l.includes(y.x.id));
+    if (ITEMS.length) { rendreR(); return; }
+    clearInterval(minuteR); minuteR = null;
+    const fin = () => { coinR.hidden = true; coinR.removeAttribute('data-part'); coinR.textContent = ''; ouvertR = false; robotDuCoin(true); };
+    if (reduit()) { fin(); return; }
+    coinR.setAttribute('data-part', ''); setTimeout(fin, 220);
+  }
+  function ouvrirSite(x) {
+    const site = (x.vars && x.vars.site) || 'vinted';
+    const u = site === 'leboncoin' ? 'https://www.leboncoin.fr/compte/part/mes-annonces' : site === 'vestiaire' ? 'https://www.vestiairecollective.com/'
+      : /^\d{1,20}$/.test(String(x.uid || '')) ? 'https://' + (/(^|\.)vinted\.[a-z.]+$/i.test(location.hostname) ? location.hostname : 'www.vinted.fr') + '/member/' + x.uid : 'https://www.vinted.fr/';
+    try { if (new URL(u).hostname === location.hostname) location.href = u; else window.open(u, '_blank', 'noopener'); } catch (_) {}
+  }
+  function ligneR({ x, m }, principale) {
+    const l = document.createElement('div'); l.className = 'ligne';
+    l.setAttribute('data-retour', m.issue); if (m.etat) l.setAttribute('data-retour-etat', m.etat);
+    l.setAttribute('data-retour-action', x.action); l.setAttribute('data-retour-phrase', x.phrase);
+    if (principale) l.setAttribute('data-principale', '');
+    const l1 = document.createElement('b'); l1.textContent = m.quoi; l1.setAttribute('data-retour-quoi', ''); l.appendChild(l1);
+    if (m.phrase) { const l2 = document.createElement('small'); l2.textContent = m.phrase; l2.setAttribute('data-retour-rassure', ''); l.appendChild(l2); }
+    if (m.issue === 'echec' && m.geste) {
+      const g = document.createElement('button'); g.type = 'button'; g.className = 'geste'; g.textContent = m.geste; g.setAttribute('data-retour-geste', m.cleGeste);
+      g.addEventListener('click', () => {
+        g.disabled = true;
+        if (m.cleGeste === 'ouvrir') { envoyer('retourVu', { id: x.id }); ouvrirSite(x); finirR([x.id]); return; }
+        if (m.cleGeste === 'connecter') { envoyer('retourVu', { id: x.id }); try { window.open('https://vrm.center/?tab=extension', '_blank', 'noopener'); } catch (_) {} finirR([x.id]); return; }
+        envoyer('retourGeste', { id: x.id, geste: m.cleGeste }).then(() => finirR([x.id]));
+      });
+      l.appendChild(g);
+    }
+    return l;
+  }
+  function rendreR() {
+    const echec = ITEMS.some((y) => y.m.issue === 'echec');
+    const n = ITEMS.length, p = ITEMS[0];
+    coinR.textContent = ''; coinR.hidden = false; coinR.removeAttribute('data-part');
+    coinR.setAttribute('data-n', String(n)); coinR.setAttribute('data-retour-issue', echec ? 'echec' : 'ok');
+    const tete = document.createElement('span'); tete.className = 'tete'; tete.setAttribute('data-humeur', p.m.humeur); tete.setAttribute('aria-hidden', 'true'); tete.innerHTML = bot.innerHTML;
+    const b = document.createElement('div'); b.className = 'bulle'; b.setAttribute('data-retour-bulle', '');
+    b.setAttribute('role', echec ? 'alert' : 'status'); b.setAttribute('aria-live', echec ? 'assertive' : 'polite');
+    const haut = document.createElement('div'); haut.className = 'haut';
+    if (n > 1) {
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'compte'; c.setAttribute('data-retour-compte', ''); c.setAttribute('aria-expanded', ouvertR ? 'true' : 'false');
+      const ui = UI(); c.textContent = ui && ui.T ? ui.T('rt_n_retours', { n }) : n + '';
+      c.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${ouvertR ? 'M3 7.5l3-3 3 3' : 'M3 4.5l3 3 3-3'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+      c.addEventListener('click', () => { ouvertR = !ouvertR; rendreR(); try { coinR.querySelector('[data-retour-compte]').focus({ preventScroll: true }); } catch (_) {} });
+      haut.appendChild(c);
+    } else haut.appendChild(document.createElement('span'));
+    const f = document.createElement('button'); f.type = 'button'; f.className = 'croix'; f.innerHTML = CROIX; f.setAttribute('data-retour-fermer', '');
+    f.setAttribute('aria-label', p.m.fermer); f.title = p.m.fermer; f.addEventListener('click', () => finirR());
+    haut.appendChild(f); b.appendChild(haut);
+    b.appendChild(ligneR(p, true));
+    if (n > 1 && ouvertR) for (const y of ITEMS.slice(1)) b.appendChild(ligneR(y, false));
+    b.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); finirR(); } });
+    b.addEventListener('pointerenter', () => { tenuR = true; }); b.addEventListener('pointerleave', () => { tenuR = false; });
+    coinR.append(tete, b);
+    robotDuCoin(false);
+    clearInterval(minuteR); minuteR = null;
+    if (!echec) { const fin = Date.now() + 4000; minuteR = setInterval(() => { if (Date.now() > fin && !tenuR) finirR(); }, 200); }
+  }
+  function carteRetour(x) {
+    const ui = UI(); if (!ui || typeof ui.retour !== 'function') return null;
+    const m = ui.retour(x); if (!m || (m.issue !== 'echec' && m.issue !== 'ok')) return null;
+    poserR();
+    ITEMS = ITEMS.filter((y) => y.x.id !== x.id); ITEMS.push({ x, m });
+    // l'échec d'abord (il attend un geste), le plus récent d'abord dans chaque groupe
+    ITEMS.sort((a, b) => (a.m.issue === 'echec' ? 0 : 1) - (b.m.issue === 'echec' ? 0 : 1) || Number(b.x.at || 0) - Number(a.x.at || 0));
+    const neuf = coinR.hidden;
+    rendreR();
+    if (neuf && !reduit()) { const b = coinR.querySelector('.bulle'); if (b && b.animate) b.animate([{ transform: 'translateY(10px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }); }
+    return coinR;
+  }
+  function lireRetoursPage(liste) {
+    if (document.visibilityState !== 'visible' || !Array.isArray(liste)) return;
+    for (const x of liste.slice(-3)) {
+      if (!x || !x.id || x.vu || RETOURS_DITS.has(x.id) || x.origine === 'auto' || x.issue === 'cours' || !(Date.now() - Number(x.at || 0) < 120000)) continue;
+      RETOURS_DITS.add(x.id);
+      if (carteRetour(x)) envoyer('retourVu', { id: x.id });
+    }
+  }
+  try {
+    chrome.storage.local.get('vrmRetours', (g) => { void chrome.runtime.lastError; setTimeout(() => lireRetoursPage(g && g.vrmRetours), 700); });
+    chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmRetours) lireRetoursPage(ch.vrmRetours.newValue); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') chrome.storage.local.get('vrmRetours', (g) => { void chrome.runtime.lastError; lireRetoursPage(g && g.vrmRetours); }); });
+  } catch (_) {}
+  // Pour les bancs : le même chemin que le stockage.
+  window.addEventListener('vrm:robot-relire', () => { lireLot(); });
+})();

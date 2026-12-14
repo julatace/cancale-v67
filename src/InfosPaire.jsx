@@ -10,13 +10,13 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import React, { useState } from 'react';
 import { tr, langueCourante } from './i18n/index.js';
-import { motsVendeur } from './profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
+import { vendReel } from './profilVendeur.js';   // (11 déc.) les fonctions et exemples de Sneakers : ce qu'il vend VRAIMENT (le mot est « article » pour tous)   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import { Feuille } from './ui/Feuille.jsx';
 import { semelleCm, cmTexte } from './infosPaire.js';
 import './styles-aide-reponse.css';
 
 export function InfosPaireVue({ infos = null, onEditer = null, numero = '' }) {
-  const sn = motsVendeur().nom === 'paire';   // la semelle : Sneakers seulement
+  const sn = vendReel() === 'sneakers';   // la semelle : Sneakers seulement
   if (infos && infos.cachee) return <p className="vrm-plus-vide" data-infos-paire="cachee">{tr('plus.infos.cachees')}</p>;
   const morceaux = infos ? [infos.taille ? `${tr('plus.infos.taille')} : ${infos.taille}` : '', infos.defauts ? `${tr('plus.infos.defauts')} : ${infos.defauts}` : '', (sn ? infos.semelle != null : false) ? tr('plus.aide.puceSemelle', { cm: cmTexte(infos.semelle, langueCourante()) }) : ''].filter(Boolean) : [];
   if (!onEditer && !morceaux.length) return null;
@@ -38,7 +38,7 @@ export function InfosPaireFeuille({ valeur = null, numero = '', onEnregistrer, o
   const [taille, setTaille] = useState((valeur && valeur.taille) || '');
   const [defauts, setDefauts] = useState((valeur && valeur.defauts) || '');
   const [semelle, setSemelle] = useState(valeur && valeur.semelle != null ? cmTexte(valeur.semelle, langueCourante()) : '');
-  const sn = motsVendeur().nom === 'paire';   // la semelle : Sneakers seulement (gardée telle quelle sinon)
+  const sn = vendReel() === 'sneakers';   // la semelle : Sneakers seulement (gardée telle quelle sinon)
   const semelleKo = sn && String(semelle).trim() !== '' && semelleCm(semelle) == null;
   return (
     <Feuille titre={numero ? tr('plus.infos.titreNum', { n: numero }) : tr('plus.infos.titre')} onClose={onClose} data-infos-feuille="" className="vrm-ui-feuille vrm-plus-feuille">

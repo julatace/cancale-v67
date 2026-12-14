@@ -263,3 +263,15 @@ onChange={setSite} sites={['vinted', 'leboncoin']}/>` ; `useSiteCourant()` garde
 
 **La barre de titre** pose `data-n-fond` dès que le contenu passe dessous (fond flou + filet) et `data-n-reduit` au passage
 du grand titre ; les éléments sont relus à chaque image (jamais gardés du montage).
+
+## La pilule « Contour actif » (8 déc., `src/natif/Puce.jsx`, `src/natif/contour.css`)
+
+Toute pilule qu'on touche (filtre, choix, menu) passe par `Puce` ; une action secondaire d'`Actions` prend le même dessin.
+
+```jsx
+<Puce presse={on} icone={<Icon name="filter" size={16}/>} onClick={basculer}>Récents</Puce>
+<Puce menu attrs={{ 'aria-haspopup': 'dialog' }} onClick={ouvrir}>Comptes</Puce>
+```
+
+Rond 999 px · 34 px dessinés dans 44 px de toucher · filet `--n-bord` 1 px · fond transparent · 13 px normal · choisie
+pleine (`--n-pilule-actif`, `--n-sur-pilule-actif`, 600). La classe d'un écran ne règle que la mise en page. Banc `pilules-contour`.

@@ -6,10 +6,16 @@
 //  on ne fait plus les requêtes. » ⇒ une ÉCRITURE chez Vinted (méthode ≠ GET) ne part plus JAMAIS d'une
 //  requête fabriquée par VRM : elle part de la PAGE de vinted.fr, quand VRM clique et tape dans l'onglet de
 //  travail (`interfaceVinted`, `vrm-formulaire.js`). Les LECTURES (GET) restent permises.
+//  ⚠️ Exceptions par décision de Julien, chacune avec SA liste blanche et son audit : les favoris (5 déc., « fais comme
+//  Vintex » : `ECRITURES_FAVORI`, `audit-favoris-requetes-vintex`) et la MODIFICATION d'une annonce (7 déc., « tu fais
+//  tout comme Vintex, tu ajoutes juste le délai aléatoire » : `ECRITURES_MODIF` = POST item_upload/attributes et PUT
+//  item_upload/items/{id}, par `vintedPageModif`, `audit-modifier-annonce-vintex`). `vintedPage` reste en GET seul.
 //
 //   T1  statique : chaque appel `vintedPage(` / `vintedSend(` du fond porte la méthode littérale 'GET'
 //   T2  statique : aucun `fetch(` du fond vers Vinted (son domaine, une adresse relative de la page) avec une
 //       méthode ≠ GET ; aucun `XMLHttpRequest` fabriqué dans le fond ; plus de `vintedPagePhoto`
+//   T2b statique : les écritures par la PAGE (fetch POST dans l'onglet) n'existent que dans les deux portes à liste blanche
+//       `vintedPageFavori` (5.549) et `vintedPageRepub` (5.571, « comme Vintex ») ; tout le reste passe par les clics
 //   T3  statique : le script de page `vrm-formulaire.js` n'envoie RIEN lui-même (ni fetch, ni XHR, ni beacon) :
 //       il clique et tape, la page envoie
 //   T4  statique : aucun script de contenu Vinted (inject, content, bridge, vrm-*.js) n'envoie d'écriture
@@ -66,8 +72,24 @@ const BG = sansCommentaires(fs.readFileSync(SRC, 'utf8'));
     const meth = /\bmethod\s*:\s*([^,}\n]+)/.exec(a);
     if (meth && !/^\s*'GET'\s*$/.test(meth[1])) faux.push(`l.${ligneDe(BG, m.index)} : ${a.slice(0, 140)}`);
   }
-  const xhr = (BG.match(/new\s+XMLHttpRequest\s*\(/g) || []).length;
+  // 5.583 (sa demande du 8 déc. : « comme Vintex », XHR depuis la page) : un XMLHttpRequest seulement DANS la porte à liste blanche
+  //   `vintedPageFavori` (ses 3 écritures) ; ailleurs, aucun.
+  const zf = BG.search(/async function vintedPageFavori\s*\(/), zfFin = zf < 0 ? -1 : BG.indexOf('\n}\n', zf);
+  let xhr = 0; { const rx = /new\s+XMLHttpRequest\s*\(/g; let mx; while ((mx = rx.exec(BG))) if (!(mx.index > zf && mx.index < zfFin)) xhr++; }
   dit(!faux.length && !xhr && !/\bvintedPagePhoto\s*\(/.test(BG), 'T2 — aucun fetch du fond vers Vinted avec une méthode ≠ GET, aucun XMLHttpRequest fabriqué, plus de téléversement de photo par requête', JSON.stringify({ faux, xhr })); }
+// ── T2b (5.549 `favorisvintex`, 5.571 `repubrequetes` — Julien : « fais comme Vintex », 5 et 7 déc.) : les SEULES écritures
+//    fabriquées sont les requêtes de la PAGE (`fetch(adr, { method: 'POST', credentials: 'include'` dans l'onglet vinted.fr),
+//    et elles n'existent que dans les deux portes à liste blanche : `vintedPageFavori` (ECRITURES_FAVORI) et `vintedPageRepub`
+//    (ECRITURES_REPUB), chacune refusant d'abord toute adresse hors de sa liste.
+{ const re = /\bfetch\s*\(\s*adr\s*,\s*\{\s*method\s*:\s*'POST'|\.open\s*\(\s*'POST'\s*,\s*adr\b/g; /* 5.583 : l'écriture des favoris part en XMLHttpRequest */ let m; const hors = [];
+  const portes = [['vintedPageFavori', 'ecritureFavoriPermise'], ['vintedPageRepub', 'ecritureRepubPermise']];
+  const debut = (nom) => BG.search(new RegExp('async function ' + nom + '\\s*\\('));
+  const zones = portes.map(([nom, garde]) => { const k = debut(nom); if (k < 0) return null;
+    const o = BG.indexOf('{', BG.indexOf(')', k)); let p = 0, e = o; for (let i = o; i < BG.length; i++) { if (BG[i] === '{') p++; else if (BG[i] === '}') { p--; if (!p) { e = i; break; } } }
+    const tete = BG.slice(o, o + 300); return { nom, a: o, b: e, garde: new RegExp('if\\s*\\(\\s*!\\s*' + garde + '\\s*\\(').test(tete) }; });
+  while ((m = re.exec(BG))) { if (!zones.some((z) => z && m.index > z.a && m.index < z.b)) hors.push('l.' + ligneDe(BG, m.index)); }
+  const n = (BG.match(re) || []).length;
+  dit(!hors.length && zones.every((z) => z && z.garde) && n === 2, "T2b — les écritures par la page n'existent que dans vintedPageFavori et vintedPageRepub, chacune gardée d'abord par sa liste blanche", JSON.stringify({ hors, n, zones: zones.map((z) => z && [z.nom, z.garde]) })); }
 // ── T3
 { const F = sansCommentaires(fs.readFileSync(path.join(EXT, 'vrm-formulaire.js'), 'utf8'));
   // Le seul `fetch` / `open` / `send` permis : l'ÉCOUTE (le relais de la page, `f0.apply` / `o0.apply` / `s0.apply`).

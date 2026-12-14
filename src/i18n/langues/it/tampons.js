@@ -128,6 +128,8 @@ export default {
   "tampons.apx.manque": {"one": "Manca {n} etichetta", "other": "Mancano {n} etichette"},
   "tampons.apx.reessayer": "Riprova",
   "tampons.apx.sansNum": "Senza N°",
+  "tampons.apx.streamFlou": "Modalità stream: anteprima sfocata.",
+  "tampons.apx.streamMontrer": "Mostra",
   "tampons.apx.attenteVintedNote": "Il n. arriverà con la lettura di Vinted.",
   "tampons.apx.sansNumNote": "Senza n.: collega l’annuncio.",
   "tampons.apx.sansNumPourquoi": "Il timbro dice «In attesa di Vinted» o «Senza n.», mai il solo titolo: un articolo si riconosce dall’ID del suo annuncio, mai dal titolo.",

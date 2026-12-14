@@ -50,8 +50,7 @@ export const SOURCES = [
   // Publié par l'écran « Litiges en cours » (et Ma journée, Ventes), règle src/litigesEcran.js.
   { cle: 'litiges-en-cours', ecran: 'Litiges', quoi: (n) => `${n} ${pl(n, 'litige ou retour', 'litiges ou retours')} en cours`,
     pourquoi: 'réponds avant la date limite', geste: { libelle: 'Voir', tab: 'litiges' } },
-  { cle: 'numeros-a-ecrire', ecran: 'Ventes', quoi: (n) => `${n} ${pl(n, 'nouveau N°', 'nouveaux N°')} à écrire là où ${pl(n, 'l’article est rangé', 'les articles sont rangés')}`,
-    pourquoi: 'c’est encore l’ancien numéro qui y est écrit', geste: { libelle: 'Voir', tab: 'cat_bord', onglet: 'envoyer', cible: '[data-numeros-a-ecrire]' } },
+  // (11 déc., décision de Julien) « Nouveaux N° à écrire » RETIRÉ : plus aucune invitation à écrire un N° (le N° s'affiche sur l'article).
   { cle: 'numeros-a-verifier', ecran: 'Annonces', quoi: (n) => `${n} N° à vérifier là où ${pl(n, 'l’article est rangé', 'les articles sont rangés')}`,
     pourquoi: 'numéroté pendant une panne de synchro : il peut désigner un autre article', geste: { libelle: 'Vérifier', tab: 'cat_annonces', cible: '[data-numeros-a-verifier]' } },
   { cle: 'sms-vestiaire', ecran: 'Ventes', quoi: (n) => `${n} ${pl(n, 'vente Vestiaire reçue', 'ventes Vestiaire reçues')} par SMS, pas ${pl(n, 'reliée', 'reliées')}`,
@@ -82,7 +81,6 @@ export const NOMS = {
   'colis-postes': 'Colis cochés « posté » pas vus partir',
   'colis-retirer': 'Colis à retirer à vérifier',
   'litiges-en-cours': 'Litiges et retours en cours',
-  'numeros-a-ecrire': 'Nouveaux N° à écrire là où les articles sont rangés',
   'numeros-a-verifier': 'N° à vérifier là où les articles sont rangés',
   'sms-vestiaire': 'Ventes Vestiaire reçues par SMS',
   'sms-pickup': 'Colis Pickup reçus par SMS',
@@ -201,7 +199,6 @@ export const JOB_SOURCE = Object.freeze({
   'retrait-a-verifier': 'colis-retirer',
   'retrait-en-verification': 'colis-retirer',
   'litige': 'litiges-en-cours',
-  'numeros-nouveaux': 'numeros-a-ecrire',
   'achat-a-relier': 'achats-sans-prix',
   'completer': 'achats-sans-prix',   // (19 nov.) l'entrée unique de l'atelier « Compléter » dit déjà ce nombre
   'supprime-vinted': 'supprimes-vinted',
@@ -250,7 +247,7 @@ export const phraseJournee = (r) => (r && r.total > 0
 //  fait. Les doutes groupés par type (un titre court, un compte). Rien n'est décidé
 //  ici : les nombres et leurs règles sont ceux de `lignesATrancher`.
 export const TYPES = [
-  { type: 'numeros', titre: 'Numéros', cles: ['numeros-double', 'numeros-a-ecrire', 'numeros-a-verifier'] },
+  { type: 'numeros', titre: 'Numéros', cles: ['numeros-double', 'numeros-a-verifier'] },
   { type: 'colis', titre: 'Colis', cles: ['colis-postes', 'colis-retirer', 'sms-vestiaire', 'sms-pickup'] },
   { type: 'ventes', titre: 'Ventes', cles: ['litiges-en-cours'] },
   { type: 'paires', titre: 'Annonces', cles: ['supprimes-vinted', 'remise-en-ligne', 'achats-sans-prix'] },
@@ -263,7 +260,6 @@ export const QUESTIONS = {
   'colis-postes': { n: (n) => (n > 1 ? 'Colis cochés « posté », pas vus partir' : 'Colis coché « posté », pas vu partir') },
   'colis-retirer': { n: () => 'Colis à retirer : à vérifier' },
   'litiges-en-cours': { n: (n) => (n > 1 ? 'Litiges ou retours en cours' : 'Litige ou retour en cours'), x: () => 'Litige en cours : réponds à temps' },
-  'numeros-a-ecrire': { n: () => 'Nouveaux N° à écrire à leur place', x: () => `Écris ce N° là où est ${motsVendeur().le}` },
   'numeros-a-verifier': { n: () => 'N° à vérifier sur place', x: () => `Vérifie ce N° là où est ${motsVendeur().le}` },
   'sms-vestiaire': { n: (n) => (n > 1 ? 'Ventes Vestiaire reçues par SMS, à relier' : 'Vente Vestiaire reçue par SMS, à relier') },
   'sms-pickup': { n: () => 'Colis Pickup reçus par SMS, sans code' },

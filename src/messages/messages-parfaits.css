@@ -3,10 +3,12 @@
    de l'extension (une ligne, son point) ; le filtre Site + Compte ; l'aperçu du fil pendant sa lecture ; « Autre prix ».
    Jetons --n-* seulement ; ambre = un geste à faire ; aucun orange calculé, aucun violet. */
 
-/* L'avatar : 52 px dans la rangée, 36 px dans l'en-tête du fil — jamais une autre taille, rien ne bouge quand l'image arrive. */
-:root:root:root:root:root:root body .vrm-av { position: relative; flex: none; display: inline-grid; place-items: center; border-radius: 50%; overflow: hidden;
+/* L'avatar : 52 px dans la rangée, 36 px dans l'en-tête du fil — jamais une autre taille, rien ne bouge quand l'image arrive.
+   (8 déc.) Visé par SON attribut `data-avatar` (src/messages/AvatarPersonne.jsx), jamais par la seule classe `vrm-av` :
+   portée aussi par la feuille « Argent à venir », elle la rognait en ovale (rond à 50 %, grille centrée) — banc feuille-intacte. */
+:root:root:root:root:root:root body .vrm-av[data-avatar] { position: relative; flex: none; display: inline-grid; place-items: center; border-radius: 50%; overflow: hidden;
   background: var(--n-gris-fond, rgb(118 118 128 / .12)); color: var(--n-encre-2, #3C3C43); }
-:root:root:root:root:root:root body .vrm-av img, :root:root:root:root:root:root body .vrm-av [data-photo-vinted] { width: 100% !important; height: 100% !important; border-radius: 50% !important; object-fit: cover; }
+:root:root:root:root:root:root body .vrm-av[data-avatar] img, :root:root:root:root:root:root body .vrm-av[data-avatar] [data-photo-vinted] { width: 100% !important; height: 100% !important; border-radius: 50% !important; object-fit: cover; }
 :root:root:root:root:root:root body .vrm-av-ini { font: 600 calc(var(--av, 52px) * .4)/1 var(--n-police, system-ui); letter-spacing: 0; }
 :root:root:root:root:root:root body .vg-fil-avatar .vrm-av { --av: 52px; width: 52px; height: 52px; }
 :root:root:root:root:root:root body .vg-fil-avatar .vrm-av-ini { font-size: 21px; }
@@ -42,7 +44,6 @@
 
 /* Le filtre Site + Compte : la rangée de puces des autres onglets, le bouton « Compte » et « Relire eBay » dessous. */
 :root:root:root:root:root:root body .n-msg-filtres { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; min-width: 0; }
-:root:root:root:root:root:root body .n-msg-filtres-l { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* L'aperçu du fil pendant sa lecture : la forme des bulles, puis l'offre et le dernier message connus. */
 :root:root:root:root:root:root body .vrm-fil-apercu { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }

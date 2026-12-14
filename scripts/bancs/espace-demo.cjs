@@ -80,7 +80,10 @@ async function ouvrirParametres(nav, W, b, proprio) {
 const ouvrirRangee = async (pg) => {
   const cat = '[data-categorie-contient*=" demo "]';
   await attendre(pg, async () => (await visible(pg, '[data-reglage-demo]')) || (await visible(pg, cat)), 15000);
-  if (!(await visible(pg, '[data-reglage-demo]'))) { await cliquerVisible(pg, cat); await attendre(pg, () => visible(pg, '[data-reglage-demo]'), 8000); }
+  if (!(await visible(pg, '[data-reglage-demo]'))) { await cliquerVisible(pg, cat); await attendre(pg, async () => (await visible(pg, '[data-reglage-demo]')) || (await visible(pg, '[data-sous-ouvrir="aide-admin"]')), 8000); }
+  // (10 déc., Paramètres v4 — maquette validée par Julien) l'Espace démo est rangé dans la sous-page « Administration » d'Aide
+  // (src/parametres/categoriesV4.js `SOUS_PAGES_V4['aide-admin']`) : on l'ouvre quand elle est là, la même rangée y est jugée.
+  if (!(await visible(pg, '[data-reglage-demo]')) && (await visible(pg, '[data-sous-ouvrir="aide-admin"]'))) { await cliquerVisible(pg, '[data-sous-ouvrir="aide-admin"]'); await attendre(pg, () => visible(pg, '[data-reglage-demo]'), 8000); }
 };
 
 async function proprietaire(nav, W, b, demos) {
@@ -97,6 +100,11 @@ async function proprietaire(nav, W, b, demos) {
   dit(JSON.stringify(lignes) === JSON.stringify(demos), `${T} D1 une ligne « Rejouer » par élément (${demos.length})`, JSON.stringify(lignes));
   await capture(pg, `demo-${W}-00-page`);
   // Le témoin : ce que l'app écrit d'elle-même, sans la démo, pendant une durée comparable.
+  // (11 déc., chargement-rapide) Une lecture qu'un AUTRE écran montre attend l'écran ouvert, au plus 8 s + 1,5 s de repos
+  // (src/lecturesEcran.js PLAFOND_MS, REPOS_MS) ; ce qu'elle écrit ensuite d'elle-même (le marqueur « vu » du journal capté,
+  // `vrm_capte_vu`, sauvegarde différée) tombait APRÈS un témoin parti trop tôt sur la CI. Le témoin part donc une fois ce
+  // plafond passé depuis l'ouverture de la page (12 s) : il voit ce que l'app écrit seule, la démo est jugée pareil.
+  await pg.waitForFunction(() => performance.now() > 12000, null, { timeout: 30000 }).catch(() => {});
   await pg.evaluate(() => { window.__ecrituresLS = []; window.__posts = 0; });
   const t0 = o.ecrits.length; await pg.waitForTimeout(12000);
   const temoin = new Set(o.ecrits.slice(t0));

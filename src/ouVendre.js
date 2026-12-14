@@ -39,9 +39,11 @@ export const SEUIL_TAUX = 5;
 // pas pu être ouvertes depuis la session (réseau) : leur TITRE est cité, l'adresse non. Des sites tiers
 // disent que les frais eBay des particuliers ont été retirés le 1er sept. 2026 et que Vestiaire a changé
 // son barème en 2026 : c'est pourquoi VRM prend le taux de SES DERNIÈRES ventes, jamais un barème.
+// (9 déc., lot ebay-chiffres) `releve` : le jour où la page a été relevée (daté à l'écran). Le 9 déc., les pages d'aide eBay
+// et Vestiaire n'ont toujours pas pu être ouvertes depuis la session (réseau) : aucun barème non vérifié n'entre dans un calcul.
 export const SOURCES_FRAIS = Object.freeze({
-  vinted: Object.freeze([{ titre: 'Vinted · Liste des prix', url: 'https://www.vinted.fr/pricelist' }, { titre: 'Vinted · Protection acheteurs', url: 'https://www.vinted.fr/help/550' }]),
-  leboncoin: Object.freeze([{ titre: 'Leboncoin · Informations légales et CGU', url: 'https://www.leboncoin.fr/legal.htm' }]),
+  vinted: Object.freeze([{ titre: 'Vinted · Liste des prix', url: 'https://www.vinted.fr/pricelist', releve: '2026-11-15' }, { titre: 'Vinted · Protection acheteurs', url: 'https://www.vinted.fr/help/550', releve: '2026-11-15' }]),
+  leboncoin: Object.freeze([{ titre: 'Leboncoin · Informations légales et CGU', url: 'https://www.leboncoin.fr/legal.htm', releve: '2026-11-15' }]),
   ebay: Object.freeze([{ titre: 'eBay.fr · Aide · Frais pour les vendeurs particuliers', url: null }]),
   vestiaire: Object.freeze([{ titre: 'Vestiaire Collective · Aide · Vendeur : frais de vente', url: null }]),
 });

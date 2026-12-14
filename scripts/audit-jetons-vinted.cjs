@@ -95,7 +95,7 @@ const faireRes = () => { const r = { code: null, corps: null }; r.status = (n) =
   const code = extraire('const fetchVintedAccounts =', '// Retire un compte de');
   let urls = [], liste = null;
   try {
-    const c = vm.createContext({ AUTH: { user: { id: VENDEUR }, session: { access_token: 't' } }, SUPABASE_URL: 'https://base.test', encodeURIComponent, sbAuth: () => ({}), memoriserComptesLies: () => {}, horsLigneMaintenant: () => false, comptesCopieHorsLigne: () => [], garderComptesCopie: () => {},   /* (12 nov.) hors ligne (lot hors-ligne) : en ligne ici */ CLE_SUPPRIMES: 'k', localStorage: { setItem() {}, getItem() { return null; } },
+    const c = vm.createContext({ AUTH: { user: { id: VENDEUR }, session: { access_token: 't' } }, SUPABASE_URL: 'https://base.test', encodeURIComponent, sbAuth: () => ({}), memoriserComptesLies: () => {}, poserComptesDirects: () => {}, lireComptesTiers: async () => null, horsLigneMaintenant: () => false, comptesCopieHorsLigne: () => [], garderComptesCopie: () => {},   /* (12 nov.) hors ligne (lot hors-ligne) : en ligne ici */ CLE_SUPPRIMES: 'k', localStorage: { setItem() {}, getItem() { return null; } },
       fetch: async (u) => { urls.push(String(u)); return /vinted_accounts/.test(String(u)) ? Response.json([{ owner: VENDEUR, vinted_user_id: '42', login: 'moncompte', access_token: BASE_ACCES, refresh_token: BASE_REF, csrf_token: 'CSRF_SECRET', anon_id: 'ANON_SECRET' }]) : Response.json([]); } });
     vm.runInContext(code + ';globalThis.lire=fetchVintedAccounts;', c);
     liste = await c.lire();

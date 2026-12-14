@@ -244,7 +244,7 @@
     if (resa && resa.raison === 'ecrit') { if (deja) deja.remove(); return; }
     if (deja && b && deja.previousElementSibling === b) return;
     if (deja) deja.remove();
-    const texte = resa && resa.ok && resa.numero ? `N°${resa.numero} — écris-le sur le carton` : 'VRM n’a pas pu réserver de numéro : il sera donné dans VRM';
+    const texte = resa && resa.ok && resa.numero ? `N°${resa.numero} réservé` : 'VRM n’a pas pu réserver de numéro : il sera donné dans VRM';
     const e = pilule(texte, resa && resa.ok ? 'Ce numéro est réservé pour cette annonce : VRM le lui donnera après la publication.' : '');
     e.setAttribute('data-vrm-num-depot', resa && resa.ok ? String(resa.numero) : 'pas-su');
     e.style.whiteSpace = 'normal'; e.style.maxWidth = 'min(100%, 320px)'; e.style.lineHeight = '1.3';
@@ -380,11 +380,11 @@
       if (a.querySelector('img') || pa === 'absolute' || pa === 'fixed' || a.getBoundingClientRect().height > 80) {
         const c = carteDe(a);
         if (c !== a && c.querySelector('[data-vrm-num-pour="' + cle + '"]')) continue;   // déjà posée sur la carte
-        const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cette paire'}`);
+        const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`);
         e.setAttribute('data-vrm-num-pour', cle);
         epingler(e, a); c.appendChild(e);
       } else {
-        const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cette paire'}`);
+        const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`);
         e.style.setProperty('margin-left', '6px', 'important'); e.style.setProperty('vertical-align', 'middle', 'important');
         a.appendChild(e);
       }
@@ -399,7 +399,7 @@
     if (!n) { if (deja) deja.remove(); return; }
     if (deja && deja.getAttribute('data-vrm-num-page') === String(n)) return;
     if (deja) deja.remove();
-    const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cette paire'}`);
+    const e = pilule(`N°${n}`, `Numéro VRM de ${(globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).ce || 'cet article'}`);
     e.setAttribute('data-vrm-num-page', String(n));
     const h1 = document.querySelector('h1');
     if (h1 && !conv) { e.style.marginLeft = '8px'; e.style.verticalAlign = 'middle'; h1.appendChild(e); }

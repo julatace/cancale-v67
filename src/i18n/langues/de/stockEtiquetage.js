@@ -50,7 +50,7 @@ export default {
   "etq.enregistre": "Methode gespeichert. Keine Nummer wurde geändert.",
   "etq.qui.titre": "Wer nummeriert?",
   "etq.qui.vrm": "VRM nummeriert",
-  "etq.qui.vrm.sous": "Jeder neue Artikel bekommt eine Nummer; du schreibst sie dorthin, wo er liegt.",
+  "etq.qui.vrm.sous": "Jeder neue Artikel bekommt eine Nummer.",
   "etq.qui.moi": "Ich nummeriere selbst",
   "etq.qui.moi.sous": "Du schreibst die Nummer in die Anzeige; VRM liest sie und fragt nach der jedes neuen Artikels.",
   "etq.qui.ou": "Wo VRM deine Nummer liest",
@@ -90,5 +90,9 @@ export default {
   "cap.placeLibre": "Freier Platz im Fach Ebene {r}, Platz {c}",
   "cap.compte": "{n}/{t}",
   "cap.plus": "+{n}",
-  "cap.etAutres": "mit {nums}"
+  "cap.etAutres": "mit {nums}",
+  "port.compte": {"one": "{n} Artikel hängt · {t} Plätze", "other": "{n} Artikel hängen · {t} Plätze"},
+  "port.barre": "Stange {r} · {n} Artikel auf {t} Plätzen",
+  "port.ou": "Stange {r}, Platz {c}",
+  "port.libre": "Freier Bügel — Stange {r}, Platz {c}"
 };

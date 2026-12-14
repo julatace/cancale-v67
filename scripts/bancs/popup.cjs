@@ -39,7 +39,8 @@ async function rendre(nav, etat, { mode = '', q = '', geste = null, faux = {}, s
   const html = fs.readFileSync(path.join(EXT, 'popup.html'), 'utf8')
     .replace('<script src="popup.js"></script>', '')
     .replace('<script src="parcours-popup.js"></script>', '')
-    .replace('<script src="vrm-ui.js"></script>', '');
+    .replace('<script src="vrm-ui.js"></script>', '')
+    .replace('<script src="vrm-accueil.js"></script>', '');
   const erreurs = [];
   pg.on('pageerror', (e) => erreurs.push(String(e).slice(0, 160)));
   await pg.route('**/*', (r) => {
@@ -100,6 +101,7 @@ async function rendre(nav, etat, { mode = '', q = '', geste = null, faux = {}, s
     if (faux.orion) window.__vrmOrionCompat = true;
   }, { etat, faux });
   await pg.addScriptTag({ path: path.join(EXT, 'vrm-ui.js') });
+  if (fs.existsSync(path.join(EXT, 'vrm-accueil.js'))) await pg.addScriptTag({ path: path.join(EXT, 'vrm-accueil.js') });
   await pg.addScriptTag({ path: path.join(EXT, 'popup.js') });
   await pg.waitForTimeout(450);
   if (geste) { await geste(pg); await pg.waitForTimeout(450); }
@@ -110,7 +112,7 @@ async function rendre(nav, etat, { mode = '', q = '', geste = null, faux = {}, s
   return lu;
 }
 const lire = (pg) => pg.evaluate(() => {
-  const vis = (e) => !!(e && e.offsetParent) && !e.closest('[hidden]');
+  const vis = (e) => !!(e && e.offsetParent) && !e.closest('[hidden]') && !(e.closest('details:not([open])') && !e.closest('summary'));
   const boutons = [...document.querySelectorAll('button, a.lien')].filter(vis);
   const pleins = [...document.querySelectorAll('.plein')].filter(vis);
   const ph = document.querySelector('[data-etat-phrase]');
@@ -118,6 +120,10 @@ const lire = (pg) => pg.evaluate(() => {
     etat: document.body.getAttribute('data-connexion'),
     phrases: [...document.querySelectorAll('[data-etat-phrase]')].filter(vis).length,
     phrase: ph && vis(ph) ? ph.textContent.trim() : '',
+    // 5.594 (10 déc.) : la page de connexion dit à quoi sert l'extension (`data-cx-sert`) ; connectée, le lien avec VRM (`data-ac-lien`).
+    sert: (document.querySelector('[data-cx-sert]') || {}).textContent || '',
+    lien: (() => { const l = document.querySelector('[data-ac-lien]'); return l && vis(l) ? l.textContent.replace(/\s+/g, ' ').trim() : ''; })(),
+    replie: (() => { const d = document.querySelector('details.cx-autre'); return d ? (d.open ? 'ouvert' : 'replie') : ''; })(),
     pleins: pleins.length, plein: pleins[0] ? pleins[0].textContent.trim() : '', pleinAttr: pleins[0] ? [...pleins[0].attributes].map((a) => a.name).filter((n) => n.startsWith('data-')).join(',') : '',
     champs: [...document.querySelectorAll('input:not([type=hidden])')].filter(vis).map((i) => i.id),
     mailVal: (document.getElementById('mail') || {}).value || '',
@@ -143,7 +149,8 @@ const UN = { ok: true, etat: 'deconnecte', email: '', user_id: null };
 const CO = { ok: true, etat: 'connecte', email: 'vendeur@exemple.test', user_id: 'u1', vinted: { uid: '111', login: 'vendeur_a' } };
 const base = (r, nom) => {
   dit(!r.erreurs.length, `${nom} : sans erreur`, r.erreurs[0]);
-  dit(r.phrases === 1 && !!r.phrase, `${nom} : UNE phrase d’état`, r.texte);
+  // 5.594 : UNE phrase d'état — l'état (« session expirée »…), sinon la phrase « à quoi sert l'extension », sinon le lien avec VRM.
+  dit(r.phrases <= 1 && (!!r.phrase || !!r.sert || !!r.lien), `${nom} : UNE phrase d’état`, r.texte);
   dit(r.pleins === 1, `${nom} : UN bouton plein`, `${r.pleins} : ${r.plein}`);
   dit(!r.petites.length, `${nom} : toutes les cibles font 44 px au moins`, JSON.stringify(r.petites));
   dit(!r.deborde, `${nom} : rien ne déborde`);
@@ -158,9 +165,10 @@ const base = (r, nom) => {
         const r = await rendre(nav, UN, { scheme, mobile, capture: `popup-deconnecte-${scheme}${mobile ? '-390' : ''}` });
         const nom = `${scheme}${mobile ? ' 390 px tactile' : ''}`;
         base(r, nom);
-        // 21 nov. (Julien : « on peut faire les deux ») : les deux chemins, sans rien déplier.
-        dit(r.etat === 'deconnecte' && /data-me-connecter/.test(r.pleinAttr) && r.champs.join() === 'mail,pw', `${nom} : chemin 1 visible d’emblée — e-mail + mot de passe VRM, « Me connecter » est LE plein`, `${r.etat} ${r.pleinAttr} ${r.champs}`);
-        dit(!!r.relier && r.relier.contour && r.relier.sousLePlein && r.relier.h >= 44, `${nom} : chemin 2 visible d’emblée — « Relier par vrm.center » en contour, juste sous le plein`, JSON.stringify(r.relier));
+        // 10 déc. (Julien : « UN bouton “Se connecter avec VRM” », remplace « les deux chemins à égalité » du 21 nov.) : la phrase
+        //    qui dit à quoi sert l'extension, LE plein « Se connecter avec VRM » (la liaison par vrm.center), l'e-mail replié.
+        dit(r.etat === 'deconnecte' && /data-se-connecter/.test(r.pleinAttr) && r.plein === 'Se connecter avec VRM' && /Envoie tes ventes, achats et messages à VRM\./.test(r.sert), `${nom} : la phrase « à quoi sert l’extension » et LE plein « Se connecter avec VRM »`, `${r.etat} ${r.pleinAttr} ${r.plein} ${r.sert}`);
+        dit(r.replie === 'replie' && !r.champs.length, `${nom} : « Me connecter ici avec mon e-mail » replié dessous (rien de retiré)`, `${r.replie} ${r.champs}`);
         dit(!r.ouverts.length && !r.ferme, `${nom} : rien ne s’ouvre tout seul`, JSON.stringify(r.ouverts));
       }
       const v = await rendre(nav, Object.assign({}, UN, { voulue: true }));
@@ -191,7 +199,7 @@ const base = (r, nom) => {
       dit(actions(b).includes('annulerLiaison') && b.etat === 'deconnecte', '« Annuler » arrête l’attente', JSON.stringify(actions(b)));
       // Le service worker range la session : le stockage change, la fenêtre se relit seule.
       const c = await rendre(nav, { ok: true, etat: 'attente', attenteJusqua: H(14) }, { geste: async (pg) => { await pg.evaluate((co) => { window.__etat = co; window.__surStock({ vrmSession: { newValue: {} } }, 'local'); }, CO); } });
-      dit(c.etat === 'connecte', 'la session arrive (stockage) : la fenêtre passe à « connecté » sans geste', c.etat);
+      dit(c.etat === 'connecte', 'la session arrive (stockage) : la fenêtre passe à « connecté » sans geste', c.etat + ' ' + (c.erreurs || []).join(' | '));
     });
 
     console.log('\n── Connectée');
@@ -227,12 +235,12 @@ const base = (r, nom) => {
       dit(lent.etat === 'pause', '« en cours de renouvellement » plus de 12 s ⇒ dit comme une panne passagère (jamais « un instant » pour toujours)', lent.etat);
       const e = await rendre(nav, { ok: true, etat: 'expiree', email: 'vendeur@exemple.test' }, { capture: 'popup-expiree' });
       base(e, 'expirée');
-      dit(e.etat === 'expiree' && /data-me-connecter/.test(e.pleinAttr) && e.mailVal === 'vendeur@exemple.test' && !!e.relier, 'expirée : le compte pré-rempli, les deux chemins proposés', `${e.pleinAttr} ${e.mailVal} ${JSON.stringify(e.relier)}`);
+      dit(e.etat === 'expiree' && /data-se-connecter/.test(e.pleinAttr) && e.mailVal === 'vendeur@exemple.test' && /expiré/.test(e.phrase), 'expirée : dit, « Se connecter avec VRM », le compte pré-rempli dans le formulaire replié', `${e.pleinAttr} ${e.mailVal} ${e.phrase}`);
     });
 
     console.log('\n── Le recours ici : e-mail et mot de passe VRM, Google / Discord');
     await essaie('recours', async () => {
-      const ouvrir = async () => {};   // 21 nov. : le formulaire est là d’emblée
+      const ouvrir = async (pg) => { if (pg) { await pg.click('details.cx-autre > summary'); await pg.waitForTimeout(120); } };   // 10 déc. : le formulaire est replié sous LE bouton
       const r = await rendre(nav, UN, { faux: { fournisseurs: { ok: true, google: true, discord: false } }, geste: ouvrir, capture: 'popup-recours' });
       dit(!r.erreurs.length && r.champs.join() === 'mail,pw', 'deux champs : e-mail et mot de passe VRM', JSON.stringify(r.champs));
       dit(/pas Vinted/i.test(r.texte), 'la fenêtre dit QUEL mot de passe (VRM, pas Vinted)', r.texte.slice(0, 200));
@@ -257,7 +265,7 @@ const base = (r, nom) => {
       dit(tape.mailVal === 'vendeur@exemple.test', 'une relecture pendant la saisie ne redessine pas le formulaire (le texte tapé reste)', tape.mailVal);
       const att = await rendre(nav, { ok: true, etat: 'attente', attenteJusqua: H(14) }, { faux: { apres: UN }, geste: (pg) => pg.click('[data-autre-moyen]') });
       dit(actions(att).includes('annulerLiaison') && att.champs.join() === 'mail,pw', 'pendant l’attente, « Me connecter ici » arrête l’attente et montre le formulaire', JSON.stringify(actions(att)));
-      const ok1 = await rendre(nav, UN, { geste: async (pg) => { await pg.fill('#mail', 'vendeur@exemple.test'); await pg.fill('#pw', 'mot-de-passe-fictif'); await pg.evaluate((co) => { window.__etat = co; }, CO); await pg.click('#inBtn'); await pg.waitForTimeout(600); } });
+      const ok1 = await rendre(nav, UN, { geste: async (pg) => { await ouvrir(pg); await pg.fill('#mail', 'vendeur@exemple.test'); await pg.fill('#pw', 'mot-de-passe-fictif'); await pg.evaluate((co) => { window.__etat = co; }, CO); await pg.click('#inBtn'); await pg.waitForTimeout(600); } });
       dit(ok1.etat === 'connecte' && ok1.vrm === 'vendeur@exemple.test', 'chemin 1 joué jusqu’au bout : « Me connecter » ⇒ « Connecté à VRM », le compte nommé', `${ok1.etat} ${ok1.vrm}`);
       { const m = ok1.envoyes.find((x) => x.action === 'ouvrirPanneauAccueil'), i = actions(ok1).indexOf('authLogin');
         dit(!!m && m.tab === 4321 && actions(ok1).indexOf('ouvrirPanneauAccueil') > i && ok1.ferme, '5.453 « Me connecter » réussi ⇒ le panneau s’ouvre (onglet Vinted de départ) et la fenêtre se ferme', JSON.stringify(ok1.envoyes.slice(-3))); }
@@ -289,7 +297,7 @@ const base = (r, nom) => {
     await essaie('langue', async () => {
       const en = await rendre(nav, UN, { locale: 'en-US' });
       const fr = await rendre(nav, UN);
-      dit(en.plein && en.plein !== fr.plein && en.phrase !== fr.phrase, 'navigateur en anglais : la fenêtre parle anglais', `${en.plein} · ${en.phrase}`);
+      dit(en.plein && en.plein !== fr.plein && en.sert && en.sert !== fr.sert, 'navigateur en anglais : la fenêtre parle anglais', `${en.plein} · ${en.sert}`);
       const s = await rendre(nav, UN, { faux: { stock: { vrmApparence: 'sombre' } } });
       dit(s.theme === 'sombre' && s.fond !== fr.fond, 'la teinte choisie dans VRM (sombre) passe avant le système', `${s.theme} ${s.fond}`);
     });

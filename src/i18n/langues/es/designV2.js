@@ -419,7 +419,7 @@ export default {
   "v2.stats.benefice": "Beneficio",
   "v2.stats.beneficeBrut": "Beneficio bruto",
   "v2.stats.ventes": "Ventas",
-  "v2.stats.panier": "Venta media",
+  "v2.stats.panier": "Precio medio por venta",
   "v2.stats.auMoinsSur": "al menos · compras {c}",
   "v2.stats.aucune": "ninguna venta",
   "v2.stats.pasTout": "no todo leído",
@@ -428,6 +428,8 @@ export default {
   "retraits.p.consigne": "taquilla",
   "retraits.p.comptoir": "mostrador",
   "retraits.p.pointRelais": "Punto de recogida",
+  "retraits.tri.pointInconnu": "Punto de recogida desconocido",
+  "retraits.tri.transpInconnu": "Transportista no indicado",
   "retraits.p.echAuj": "último día hoy",
   "retraits.p.echDemain": "último día mañana",
   "retraits.p.echAvant": "antes del {date}",
@@ -534,4 +536,5 @@ export default {
   "retraits.bd.autres": "Otros puntos",
   "retraits.bd.aria": "{titre} · {mots} · abrir el detalle",
   "retraits.bd.lot": "×{n}",
+  "v2.obj.fixerCourt": "Fijar un objetivo"
 };

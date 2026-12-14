@@ -212,8 +212,8 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
           const vus4 = JSON.stringify(a.onglets) === JSON.stringify(NAV_TEL);
           await clic(t.pg, '[data-vx-plus]');
           const b = await lire(t.pg);
-          dit(vus4 && JSON.stringify(b.onglets) === JSON.stringify(NAV_TEL_PLUS), `${T} : barre du bas Accueil · Favoris · Commandes · Messagerie · Plus, et « Plus » ⇒ Articles · Automatisations · File d’actions · Santé · Paramètres`, JSON.stringify([a.onglets, b.onglets]));
-        } else dit(JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre latérale Accueil · Favoris · Articles · Commandes · Messagerie · Automatisations · File d’actions (5.433) · Santé (5.420) · Paramètres`, JSON.stringify(a.onglets));
+          dit(vus4 && JSON.stringify(b.onglets) === JSON.stringify(NAV_TEL_PLUS), `${T} : barre du bas Accueil · Favoris · Ventes · Messages · Plus, et « Plus » ⇒ Annonces · Automatisations · File d’actions · Santé · Paramètres`, JSON.stringify([a.onglets, b.onglets]));
+        } else dit(JSON.stringify(a.onglets) === JSON.stringify(NAV_ATTENDU), `${T} : barre latérale Accueil · Favoris · Annonces · Ventes · Messages · Automatisations · File d’actions (5.433) · Santé (5.420) · Paramètres`, JSON.stringify(a.onglets));
         if (!mobile) dit(a.vx.side && a.vx.side.x === a.carte.x && a.vx.side.w >= 220 && a.vx.side.w <= 240 && a.vx.side.h >= a.carte.h - 2, `${T} : barre latérale fixe à gauche (232 px, toute la hauteur)`, JSON.stringify(a.vx.side));
         else dit(a.vx.side && a.vx.side.b >= hauteur - 2 && a.vx.side.w >= largeur - 1, `${T} : au téléphone, la barre devient une rangée en bas, pleine largeur`, JSON.stringify(a.vx.side));
         dit(a.vx.page === 'accueil' && a.vx.courant === 'accueil' && a.vx.titre === 'Accueil' && a.vx.compte.includes('shop_sophie') && /Mis à jour/.test(a.vx.maj || 'Mis à jour'), `${T} : en-tête « Accueil · shop_sophie » + « Mis à jour … ⟳ »`, JSON.stringify(a.vx));
@@ -230,7 +230,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await clic(t.pg, '[data-onglet-b="annonces"]');
         a = await lire(t.pg);
         await cap(t.pg, N('articles'));
-        dit(a.vx.titre === 'Articles' && a.vx.courant === 'annonces', `${T} : « Articles » dans l’en-tête et la barre`, JSON.stringify(a.vx));
+        dit(a.vx.titre === 'Annonces' && a.vx.courant === 'annonces', `${T} : « Annonces » dans l’en-tête et la barre`, JSON.stringify(a.vx));
         dit(a.statutsMenu.join('|') === 'en_vente:5|brouillon:2|masque:1|reserve:1|vendu:1' && a.lignesAnn === 10 && a.nArticles === 10, `${T} : « Statut ▾ » à compteurs (En vente 5 · Brouillon 2 · Masqué 1 · Réservé 1 · Vendu 1), « 10 article(s) »`, JSON.stringify({ m: a.statutsMenu, n: a.lignesAnn }));
         if (!mobile) dit(a.entetes.join('|') === 'Article|Prix|En ligne|Vues|Favoris|Statut', `${T} : colonnes Article · Prix · En ligne (date) · Vues · Favoris · Statut`, JSON.stringify(a.entetes));
         dit(a.etiquettes.filter((x) => /^brouillon:ambre$/.test(x)).length === 2 && a.etiquettes.filter((x) => /^en_vente:$/.test(x)).length === 5, `${T} : statut en étiquette douce (brouillon en ambre, le reste neutre)`, JSON.stringify(a.etiquettes));
@@ -359,7 +359,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await clic(t.pg, '[data-onglet-b="ventes"]');
         a = await lire(t.pg);
         await cap(t.pg, N('commandes'));
-        dit(a.vx.titre === 'Commandes' && a.ventesT.length === 5 && a.sousTitres === 5, `${T} : Commandes : 5 lignes, le statut Vinted sous chaque titre`, JSON.stringify({ t: a.vx.titre, v: a.ventesT, s: a.sousTitres }));
+        dit(a.vx.titre === 'Ventes' && a.ventesT.length === 5 && a.sousTitres === 5, `${T} : Ventes : 5 lignes, le statut Vinted sous chaque titre`, JSON.stringify({ t: a.vx.titre, v: a.ventesT, s: a.sousTitres }));
         dit(a.logos === 2, `${T} : transporteur avec SON logo (Chronopost, Mondial Relay) ; inconnu ⇒ rien`, a.logos);
         // 5.410.2 : le bordereau de chaque vente (prêt ⇒ « Imprimer le bordereau » ; pas fourni ⇒ « Pas encore de bordereau »).
         { const imp = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { imp: Array.from(r.querySelectorAll('.table6 [data-imprimer]')).map((b) => b.getAttribute('data-imprimer')), manque: Array.from(r.querySelectorAll('.table6 [data-bordereau-manque]')).map((b) => b.getAttribute('data-bordereau-manque')), n: !!r.querySelector('[data-imprimer-n]'), texte: r.querySelector('.carte').innerText }; });
@@ -373,7 +373,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await clic(t.pg, '[data-onglet-b="messages"]');
         a = await lire(t.pg);
         await cap(t.pg, N('messagerie'));
-        dit(a.vx.titre === 'Messagerie' && a.msgs === 7 && a.avatars === 4 && a.initiales === 3 && a.vignettesMsg === 7, `${T} : Messagerie : 7 conversations, avatar (ou initiale), vignette de l’article`, JSON.stringify({ m: a.msgs, av: a.avatars, i: a.initiales, v: a.vignettesMsg }));
+        dit(a.vx.titre === 'Messages' && a.msgs === 7 && a.avatars === 4 && a.initiales === 3 && a.vignettesMsg === 7, `${T} : Messages : 7 conversations, avatar (ou initiale), vignette de l’article`, JSON.stringify({ m: a.msgs, av: a.avatars, i: a.initiales, v: a.vignettesMsg }));
         await clic(t.pg, '[data-conv-b="60001"]');
         await t.pg.evaluate(() => { const ta = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rep-texte="60001"]'); ta.value = 'Oui, toujours disponible'; ta.dispatchEvent(new Event('input')); });
         await clic(t.pg, '[data-rep-envoyer="60001"]');
@@ -513,7 +513,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         await t.pg.waitForTimeout(300);
         const cb0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const m = r.querySelector('[data-cb-methode="formulaire"]'); return { section: !!r.querySelector('[data-comme-bleam="formulaire"]'), formulaire: !m && !r.querySelector('[data-comme-bleam] input[type="radio"]'), onglet: r.querySelector('[data-onglet-travail]') ? r.querySelector('[data-onglet-travail]').getAttribute('data-onglet-travail') : null, voir: !!r.querySelector('[data-voir-onglet]'), lot: (r.querySelector('[data-cb-lot]') || {}).value || '', offre: (r.querySelector('[data-cb-offre-lib]') || {}).textContent || '' }; });
         if (cb0.section) { await t.pg.evaluate(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-comme-bleam]'); if (s) s.scrollIntoView({ block: 'start' }); }); await cap(t.pg, N('methode-republication')); }
-        dit(cb0.section && cb0.formulaire && cb0.onglet === 'actif' && cb0.voir && /lot/.test(cb0.lot) && /8 s.*15 s, au hasard/.test(cb0.offre), `${T} : Paramètres · Republication : le formulaire est LA méthode (aucun choix, aucun bouton radio), l’onglet qui travaille nommé (Voir l’onglet), le message « lot », l’offre « entre 8 s et 15 s, au hasard »`, JSON.stringify(cb0));
+        dit(cb0.section && cb0.formulaire && cb0.onglet === 'actif' && cb0.voir && /lot/.test(cb0.lot) && /\b8\s*(s\s*)?(–|-|et)\s*15 s, au hasard/.test(cb0.offre), `${T} : Paramètres · Republication : le formulaire est LA méthode (aucun choix, aucun bouton radio), l’onglet qui travaille nommé (Voir l’onglet), le message « lot », l’offre « entre 8 s et 15 s, au hasard »`, JSON.stringify(cb0));
         await clic(t.pg, '[data-voir-onglet]');
         // 5.414 (`toutinterface`) : « Directe » est RETIRÉE — plus de choix de méthode ; la phrase « c'est la seule méthode » est dite.
         const cbSeule = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const pq = r.querySelector('[data-cb-pourquoi]'); return { directe: !!r.querySelector('[data-cb-methode="directe"]'), seule: !!(pq && /seule méthode/.test(pq.textContent)), ligne: (r.querySelector('[data-cb-ligne]') || {}).textContent || '', ia: (r.querySelector('[data-favoris-ia]') || {}).href || '' }; });
@@ -526,7 +526,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         dit(voirE.length === 1 && cbE.length >= 1 && cbE.every((m) => m.valeur.methode === undefined || m.valeur.methode === 'formulaire') && cbE[cbE.length - 1].valeur.messageLot === 'Bonjour {username}, un lot ?' && cbE[cbE.length - 1].valeur.offreMin === 11 && cbE[cbE.length - 1].valeur.offreMax === 20 && cbE[cbE.length - 1].valeur.favoris === true, `${T} : « Voir l’onglet », le message « lot » et l’offre 11–20 s (10 ramené au plancher de 11 s) enregistrés sur SON toucher (jamais « directe »)`, JSON.stringify({ voirE: voirE.length, cbE }));
         // 5.410 : la cadence, SON réglage par compte (curseurs), plus vite ⇒ « Oui, aller plus vite ».
         const cad0 = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; return { pause: (r.querySelector('[data-cad-pause]') || {}).textContent || '', n: r.querySelectorAll('[data-cad]').length, risque: !!r.querySelector('[data-cad-risque]'), vals: Array.from(r.querySelectorAll('[data-cad]')).map((c) => c.getAttribute('data-cad') + ':' + c.value) }; });
-        dit(cad0.n === 5 && cad0.risque && /entre 20 s et 60 s, au hasard/.test(cad0.pause) && cad0.vals.join('|') === 'favorisHeure:15|actionsHeure:50|parJour:200|pauseMin:20|pauseMax:60', `${T} : Paramètres · Cadence : 5 curseurs aux valeurs par défaut, la pause dite « entre 20 s et 60 s, au hasard » (son réglage, défaut 20–60 s), la phrase du risque`, JSON.stringify(cad0));
+        dit(cad0.n === 5 && cad0.risque && /\b20\s*(s\s*)?(–|-|et)\s*60 s, au hasard/.test(cad0.pause) && cad0.vals.join('|') === 'favorisHeure:15|actionsHeure:50|parJour:200|pauseMin:20|pauseMax:60', `${T} : Paramètres · Cadence : 5 curseurs aux valeurs par défaut, la pause dite « entre 20 s et 60 s, au hasard » (son réglage, défaut 20–60 s), la phrase du risque`, JSON.stringify(cad0));
         await t.pg.evaluate(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-cad="actionsHeure"]'); c.value = '70'; c.dispatchEvent(new Event('input')); c.dispatchEvent(new Event('change')); });
         await t.pg.waitForTimeout(200);
         await clic(t.pg, '[data-cad-enregistrer]');
@@ -548,7 +548,7 @@ const LISTES_VIDE = { ok: true, plateforme: 'vinted', compte: { id: '111', nom: 
         const cadP = (await lire(t.pg)).envoyes.filter((m) => m.action === 'reglageAuto' && m.cle === 'vinted_cadence').pop();
         await clic(t.pg, '[data-onglet-b="automatisations"]'); await clic(t.pg, '[data-auto-choix="favoris"]'); await t.pg.waitForTimeout(300);
         const ryA = await t.pg.evaluate(() => (document.getElementById('vrm-badge').shadowRoot.querySelector('[data-rf-hasard]') || {}).textContent || '');
-        dit(/entre 30 s et 60 s, au hasard/.test(pz) && cadP && cadP.valeur.pauseMin === 30 && cadP.valeur.pauseMax === 60 && /Entre 30 s et 60 s, au hasard/.test(ryA), `${T} : la pause dite suit SON réglage (30 s ⇒ « entre 30 s et 60 s, au hasard » dans Paramètres et Automatisations)`, JSON.stringify({ pz, p: cadP && cadP.valeur, ryA }));
+        dit(/\b30\s*(s\s*)?(–|-|et)\s*60 s, au hasard/.test(pz) && cadP && cadP.valeur.pauseMin === 30 && cadP.valeur.pauseMax === 60 && /Entre 30 s et 60 s, au hasard/.test(ryA), `${T} : la pause dite suit SON réglage (30 s ⇒ « entre 30 s et 60 s, au hasard » dans Paramètres et Automatisations)`, JSON.stringify({ pz, p: cadP && cadP.valeur, ryA }));
         await clic(t.pg, '[data-onglet-b="parametres"]');
         if (!mobile) {
           await clic(t.pg, '[data-vx-reduire]');

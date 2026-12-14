@@ -30,6 +30,7 @@
 //  scripts/audit-meilleures-sources.cjs.
 // ════════════════════════════════════════════════════════════════════════════
 import { sourceSaisie, horsParNumero } from './sourceAchats.js';
+import { tr } from './i18n/index.js';
 import { motsVendeur } from './profilVendeur.js';
 
 const J = 86400000;
@@ -235,14 +236,13 @@ export function texteDelai(s) {
   if (!s || s.delaiMoyen == null) return '—';
   return `${jours(s.delaiMoyen)}${s.nDelai < s.revendus ? ` · sur ${s.nDelai}` : ''}`;
 }
-// « 18 pas encore revendus · depuis 41 jours en moyenne (le plus ancien : 94) »
+// « 18 pas revendus · 41 j en moyenne · max 94 j » (11 déc., bugs-ordi : traduit, 12 mots au plus ; 19 mots en dur avant,
+// « sans date d'achat » compris — ce nombre reste dans `s.sansDate`).
 export function texteAttente(s) {
-  if (!s || !s.pasRevendus) return 'tout est revendu';
-  let t = `${pl(s.pasRevendus, 'article')} pas encore revendu${s.pasRevendus > 1 ? 's' : ''}`;
-  if (s.attenteMoyenne != null) t += ` · depuis ${jours(s.attenteMoyenne)} en moyenne`;
-  if (s.plusVieux != null && s.plusVieux > (s.attenteMoyenne || 0)) t += ` (le plus ancien : ${jours(s.plusVieux)})`;
-  if (s.sansDate) t += ` · ${s.sansDate} sans date d’achat`;
-  return t;
+  if (!s || !s.pasRevendus) return tr('achats.ms.attente.tout');
+  if (s.attenteMoyenne == null) return tr('achats.ms.attente.sans', { n: s.pasRevendus });
+  const t = tr(s.pasRevendus > 1 ? 'achats.ms.attente.n' : 'achats.ms.attente.n1', { n: s.pasRevendus, j: Math.round(s.attenteMoyenne) });
+  return s.plusVieux != null && s.plusVieux > s.attenteMoyenne ? t + tr('achats.ms.attente.max', { k: Math.round(s.plusVieux) }) : t;
 }
 // La phrase du bas de la carte : ce qui n'est compté dans AUCUNE source.
 export function texteHorsSources(r) {

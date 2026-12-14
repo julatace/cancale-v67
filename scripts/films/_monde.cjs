@@ -192,7 +192,7 @@ function monde({ partis = [] } = {}) {
   // Un colis Mondial Relay hors Vinted (e-mail du transporteur), au même point.
   lignes.push({ id: 'email_track_mondialrelay_57203318', data: { carrier: 'mondialrelay', status: 'disponible', suivi: '57203318', code: '259036', lieu: 'Relais Exemple\n14 rue des Glycines\n99999 Villexemple', subject: 'Votre colis est disponible', receivedAt: ilYaH(26), arriveLe: ilYaH(26), dateLimite: iso(T0 + 6 * J) } });
   // Le porte-monnaie.
-  lignes.push({ id: `harvest_${U[0]}_billing`, data: { capturedAt: ilYaH(0.15), payload: { user_balance: { available_amount: { amount: '186.40' }, escrow_amount: { amount: '233.00' } } } } });
+  lignes.push({ id: `harvest_${U[0]}_billing`, data: { capturedAt: ilYaH(0.15), payload: { main: { amount: '186.40', currency_code: 'EUR' }, escrow: { amount: '233.00', currency_code: 'EUR' } } } });
   // Messages.
   const conv = (id, login, desc, unread, h) => ({ id, unread, updated_at: ilYaH(h), description: desc, opposite_user: { id: 6000 + id, login } });
   lignes.push({ id: `harvest_${U[0]}_inbox`, data: { capturedAt: ilYaH(0.15), payload: { conversations: [conv(501, 'mme.martin', 'Bonjour, vous feriez 70 € ?', true, 0.6), conv(502, 'acheteur_2', 'Super, bien reçues, merci !', false, 20)] } } });

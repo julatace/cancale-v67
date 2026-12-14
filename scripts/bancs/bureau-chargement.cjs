@@ -36,7 +36,8 @@ const TB = require('./tous-boutons.cjs');
           const col=await pg.evaluate(()=>['c1','c2','c3'].map(c=>{const r=document.querySelector(`[data-sj-col="${c}"]`)?.getBoundingClientRect();return r?{left:r.left,right:r.right,top:r.top}:null}));
           assert.ok(col.every(Boolean),`${width} : les trois colonnes de Ma journée sont rendues`);
           assert.ok(col[0].right<=col[1].left+1&&col[1].right<=col[2].left+1,`${width} : tâches à côté du résumé, sans chevauchement`);
-          assert.ok(Math.abs(col[1].top-col[0].top)<35&&Math.abs(col[2].top-col[0].top)<35&&col[0].top-(box.hero.top)<120&&col[0].top<475,`${width} : actions visibles en haut`);
+          if(!(col[0].top<475) && process.env.BANC_CAPTURES) await pg.screenshot({path:require('path').join(process.env.BANC_CAPTURES,`bureau-${width}-journee.png`)}).catch(()=>{});
+          assert.ok(Math.abs(col[1].top-col[0].top)<35&&Math.abs(col[2].top-col[0].top)<35&&col[0].top-(box.hero.top)<120&&col[0].top<475,`${width} : actions visibles en haut (${JSON.stringify({col,hero:box.hero})})`);
           if(box.tasks) assert.ok(box.tasks.left>=col[2].left-1,`${width} : « À faire » dans la colonne des gestes`);
         }
         if(tab==='messages' && width>=1024 && box.chat) {

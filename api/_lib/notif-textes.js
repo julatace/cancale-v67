@@ -54,6 +54,10 @@ export const FAMILLES = [
   // (24 nov., lot suivi-ventes) Le colis d'une VENTE, lu chez le transporteur : arrivé au point de l'acheteur,
   // puis retiré par lui — une fois par colis et par étape (api/_lib/suivi-envoi.js).
   { id: 'envois', titre: 'Suivi de tes envois', def: true },
+  // (7 déc., lot notifs-serveur) Une PANNE : Vinted demande une vérification, un compte déconnecté, un compte qui
+  // n'arrive plus, l'issue d'un geste à distance (catégorie `capture`). Elle était dans « Rappels » : couper les
+  // rappels du soir coupait aussi l'arrêt de l'extension, sans que l'écran le dise. Sa propre ligne, allumée.
+  { id: 'pannes', titre: 'Pannes et arrêts', def: true },
 ];
 
 // Catégorie (le mot que chaque route passe à `pushCategorieActive` et à
@@ -76,7 +80,7 @@ export const FAMILLE_DE = {
   // (api/_lib/comptes-a-relire.js) : un rappel, une fois par jour au plus.
   relecture: 'rappels',
   // (8 nov.) Un compte qui n'arrive plus alors que l'extension travaille (api/_lib/garde-capture.js) : une fois par panne.
-  capture: 'rappels',
+  capture: 'pannes',   // (7 déc.) sa propre famille : couper « Rappels » ne coupe plus une panne
   // (6 nov.) Leboncoin « Suppression de vos annonces » : ouvrir « Mes annonces »
   // (api/_lib/lbc-suppression.js), une fois par jour au plus.
   lbcsuppression: 'rappels',
@@ -213,29 +217,41 @@ export function echeancePressante(echeance, t = Date.now()) {
 
 // ── L'HEURE DU RÉSUMÉ DU SOIR (11 nov., décision C8 — Julien : « tranche ») ─────
 // Rangée dans `push_prefs` : `soirHeure: 18..22` (heure de PARIS ; ⚠️ pas `soir`, qui est
-// l'ancienne catégorie on/off encore lue). Absente ⇒ le
-// défaut d'avant, INCHANGÉ : le cron de Vercel de 18:00 UTC (19 h l'hiver, 20 h l'été).
+// l'ancienne catégorie on/off encore lue).
+// ⚠️ (9 déc., lot resume-soir-20h — demande validée par Julien : « une seule notification le soir
+// à 20 h, heure de Paris ») Absente ⇒ 20 h (heure de Paris), été comme hiver : le cron de Vercel
+// (18:00 UTC = 19 h l'hiver) attend 20 h ; le passage horaire (GitHub, 16–21 h UTC) et les relances
+// du soir la servent. Avant : le défaut suivait le cron (19 h l'hiver), puis 19 h (16 nov.).
 // Le serveur part quand l'heure de Paris a atteint SON heure (une fois par soir : le mémo
 // `soir_reminder_dedup`) ; une heure choisie est servie par le passage horaire
 // (`?moment=soir&passage=heure`, .github/workflows/resume-soir-heure.yml).
+// `soirActif: false` (Paramètres → Notifications, « Résumé du soir » · Éteint) coupe le résumé
+// seul ; absent ⇒ allumé, comme toute la famille « Rappels » (FAMILLES, `def: true`).
 export const HEURES_SOIR = Object.freeze([18, 19, 20, 21, 22]);
+export const HEURE_SOIR_DEFAUT = 20;
+export const resumeSoirActif = (prefs) => !(prefs && typeof prefs === 'object' && prefs.soirActif === false);
 export function reglageSoir(prefs) {
   const h = prefs ? prefs.soirHeure : null;
   return { heure: Number.isInteger(h) && HEURES_SOIR.includes(h) ? h : null };
 }
-// L'heure (Paris) du défaut, ce jour-là : celle de 18:00 UTC (19 ou 20).
-export function heureSoirDefaut(t = Date.now()) {
-  const d = new Date(t);
-  const m = minutesParis(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 18, 0, 0));
-  return m == null ? 19 : Math.floor(m / 60);
-}
-// Vrai si le résumé peut partir à `t` : pas d'heure choisie ⇒ oui (le cron d'avant décide) ;
-// une heure choisie ⇒ seulement une fois l'heure de Paris atteinte. Heure illisible ⇒ non.
+// L'heure (Paris) du défaut : 20 h (9 déc.). `t` gardé pour les appelants d'avant.
+export function heureSoirDefaut(t = Date.now()) { void t; return HEURE_SOIR_DEFAUT; }
+// Vrai si le résumé peut partir à `t` : une fois l'heure de Paris atteinte — SON heure, sinon
+// le défaut (20 h). Heure illisible ⇒ non.
 export function soirALHeure(prefs, t = Date.now()) {
-  const { heure } = reglageSoir(prefs);
-  if (heure == null) return true;
+  const heure = reglageSoir(prefs).heure ?? HEURE_SOIR_DEFAUT;
   const m = minutesParis(t);
   return m != null && m >= heure * 60;
+}
+// (12 déc., crons-supabase) LA FIN DU SOIR. Mesuré le 12 déc. : les crons GitHub glissaient de plusieurs heures
+// (le passage du soir est passé à 8 h 13 UTC). `soirALHeure` refuse le matin (avant SON heure) ; rien ne bornait la
+// nuit : un passage en retard à 23 h 50 ou à 1 h ferait sonner « Demain : … » en pleine nuit. Après 23 h 30 (heure
+// de Paris), le résumé du soir ne part plus ce jour-là (le jour suivant, minuit passé, il attend de nouveau SON
+// heure). Heure illisible ⇒ trop tard (rien ne part).
+export const SOIR_FIN_MIN = 23 * 60 + 30;
+export function soirTropTard(t = Date.now()) {
+  const m = minutesParis(t);
+  return m == null || m >= SOIR_FIN_MIN;
 }
 
 // Vrai si `t` tombe dans les heures calmes (une plage qui passe minuit compte,
@@ -380,4 +396,11 @@ export function texteArrivee({ article = '', transporteur = '', lieu = '', code 
     return { title: t, body: devant.length <= 90 ? devant : [...morceaux, a].join(' · ') };
   }
   return { title: `${sujet} t'attend`, body: corps };
+}
+
+// (12 nov., ext. 5.370 ; déplacé ici le 7 déc.) « Vinted demande une vérification » / « compte déconnecté » —
+// le texte français de repli (api/_lib/verification-vinted.js l'envoie, la sorte `verification` le traduit).
+export function texteVerification(nom, quoi = 'captcha') {
+  if (quoi === 'deconnecte') return { title: '🛑 Compte Vinted déconnecté', body: `${nom ? nom + ' : ' : ''}reconnecte-toi sur vinted.fr. VRM n’agit plus seul sur ce compte en attendant.` };
+  return { title: '🛑 Vinted demande une vérification', body: `${nom ? nom + ' : ' : ''}fais-la sur vinted.fr, puis touche Reprendre dans VRM. Rien ne part en attendant.` };
 }

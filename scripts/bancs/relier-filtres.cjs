@@ -104,15 +104,33 @@ createRoot(document.getElementById('racine')).render(React.createElement(Banc));
       await pg.waitForSelector('[data-relier-glisser]', { timeout: 15000 });
       await pg.waitForTimeout(400);
       const tag = `${W} ${th} ·`;
+      // (8 déc., lot relier-colonnes) Au téléphone, UNE pilule par colonne ouvre la feuille de CE côté : « Libres · Déjà reliés » /
+      // les types, Compte, Statut et le reste y vivent. `cote(c)` ouvre la feuille de ce côté (et ferme l'autre) ; à l'ordinateur, rien.
+      const cote = async (c) => { if (!tel) return;
+        const ouvert = await pg.evaluate(() => { const f = document.querySelector('[data-rf-feuille]'); return f ? f.getAttribute('data-rf-feuille') : ''; });
+        if (ouvert === c) return;
+        if (ouvert) await fermer();
+        await pg.locator(`[data-rg-pilule="${c}"]`).click(); await pg.waitForSelector(`[data-rf-feuille="${c}"]`, { timeout: 10000 }); await pg.waitForTimeout(100); };
+      async function fermer() { if (!tel) return; await pg.evaluate(() => { const b = document.querySelector('[data-rf-fermer]'); if (b) b.click(); });
+        await pg.waitForSelector('[data-rf-feuille]', { state: 'detached', timeout: 10000 }).catch(() => {}); await pg.waitForTimeout(100); }
       // 1. la rangée
-      const rangee = await pg.evaluate(() => [...document.querySelectorAll('[data-rf-rangee]')].filter((e) => e.getClientRects().length).map((e) => ({ cote: e.getAttribute('data-rf-rangee'), menus: [...e.querySelectorAll('[data-rf-menu]')].map((m) => m.getAttribute('data-rf-menu')), filtres: !!e.querySelector('[data-rf-filtres]'), h: Math.round(e.getBoundingClientRect().height), sw: e.scrollWidth, cw: e.clientWidth })));
+      if (tel) {
+        const pil = await pg.evaluate(() => [...document.querySelectorAll('[data-rg-pilule]')].map((e) => ({ cote: e.getAttribute('data-rg-pilule'), h: Math.round(e.getBoundingClientRect().height) })));
+        dit(pil.length === 2 && pil.map((x) => x.cote).join() === 'achats,cibles' && pil.every((x) => x.h >= 44), `${tag} 1 une pilule par colonne (achats, ventes), 44 px au doigt`, pil);
+        for (const c of ['achats', 'cibles']) { await cote(c);
+          const m = await pg.evaluate((c) => [...document.querySelectorAll(`[data-rf-feuille="${c}"] [data-rf-rangee="${c}"] [data-rf-menu]`)].map((x) => x.getAttribute('data-rf-menu')), c);
+          dit(m.includes('compte') && m.includes('statut'), `${tag} 1 la feuille ${c} : « Compte », « Statut »`, m); }
+        await fermer();
+      }
+      const rangee = tel ? [] : await pg.evaluate(() => [...document.querySelectorAll('[data-rf-rangee]')].filter((e) => e.getClientRects().length).map((e) => ({ cote: e.getAttribute('data-rf-rangee'), menus: [...e.querySelectorAll('[data-rf-menu]')].map((m) => m.getAttribute('data-rf-menu')), filtres: !!e.querySelector('[data-rf-filtres]'), h: Math.round(e.getBoundingClientRect().height), sw: e.scrollWidth, cw: e.clientWidth })));
       const attendu = ['achats', 'cibles'];   // (2 déc., lot relier-attente) au téléphone aussi, les deux listes côte à côte
-      dit(attendu.every((c) => rangee.some((r) => r.cote === c && r.menus.includes('compte') && r.menus.includes('statut') && r.filtres)), `${tag} 1 « Compte », « Statut », « Filtres » sur ${attendu.join(' et ')}`, rangee);
-      dit(rangee.every((r) => r.h <= (tel ? 48 : 36)), `${tag} 1 la rangée tient sur UNE ligne (${rangee.map((r) => r.h).join('/')} px)`, rangee);
+      if (!tel) dit(attendu.every((c) => rangee.some((r) => r.cote === c && r.menus.includes('compte') && r.menus.includes('statut') && r.filtres)), `${tag} 1 « Compte », « Statut », « Filtres » sur ${attendu.join(' et ')}`, rangee);
+      if (!tel) dit(rangee.every((r) => r.h <= (tel ? 48 : 36)), `${tag} 1 la rangée tient sur UNE ligne (${rangee.map((r) => r.h).join('/')} px)`, rangee);
       const deb = await pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       dit(deb <= 0, `${tag} 8 aucun débordement horizontal de la page (${deb} px)`);
       await pg.screenshot({ path: nom('1-ouvert') });
       // 2. compte à gauche
+      await cote('achats');
       const optA = await pg.evaluate(() => { const s = document.querySelector('[data-rf-select="achats:compte"]'); const o = s && [...s.options].find((x) => x.value === 'vinted:202'); return o ? Number(o.getAttribute('data-rf-n')) : null; });
       await pg.selectOption('[data-rf-select="achats:compte"]', 'vinted:202');
       await pg.waitForTimeout(200);
@@ -131,7 +149,7 @@ createRoot(document.getElementById('racine')).render(React.createElement(Banc));
       dit(g3.rows > 0 && g3.verts === g3.rows, `${tag} 3 « Relié » vert sur chaque achat déjà relié (${g3.verts}/${g3.rows})`, g3);
       await pg.screenshot({ path: nom('2-achats-filtres') });
       // 4. à droite
-      if (tel) { await pg.click('[data-rf-effacer="achats"]').catch(() => {}); await pg.click('[data-glisser-filtre-achats] [data-glisser-filtre="libres"]').catch(() => {}); await pg.waitForTimeout(300); }
+      if (tel) { await pg.click('[data-rf-effacer="achats"]').catch(() => {}); await pg.click('[data-glisser-filtre-achats] [data-glisser-filtre="libres"]').catch(() => {}); await pg.waitForTimeout(300); await cote('cibles'); }
       const types0 = await pg.evaluate(() => [...document.querySelectorAll('[data-rf-type]')].map((b) => [b.getAttribute('data-rf-type'), Number(b.getAttribute('data-rf-n'))]));
       dit(types0.map((x) => x[0]).join() === 'annonce,vente,attente' && types0.every((x) => x[1] > 0), `${tag} 4 « Afficher » : Annonces · Ventes · En attente, avec leurs compteurs`, types0);
       await pg.click('[data-rf-type="vente"]'); await pg.waitForTimeout(250);
@@ -151,7 +169,7 @@ createRoot(document.getElementById('racine')).render(React.createElement(Banc));
       const g5 = await pg.evaluate(() => { const rows = [...document.querySelectorAll('[data-glisser-cible]')]; return { n: Number(document.querySelector('[data-glisser-cibles-vues]').getAttribute('data-glisser-cibles-vues')), st: [...new Set(rows.map((r) => r.getAttribute('data-rf-statut')))] }; });
       dit(optV != null && g5.n === optV && g5.st.join() === 'averifier', `${tag} 4 « À vérifier » (pas su) : ${g5.n} (compteur ${optV}), seulement lui`, g5);
       // 5. la feuille Filtres
-      await pg.click('[data-rf-filtres="cibles"]'); await pg.waitForSelector('[data-rf-feuille="cibles"]', { timeout: 5000 });
+      if (tel) await cote('cibles'); else { await pg.click('[data-rf-filtres="cibles"]'); await pg.waitForSelector('[data-rf-feuille="cibles"]', { timeout: 5000 }); }
       const secs = await pg.evaluate(() => [...document.querySelectorAll('[data-rf-section]')].map((s) => s.getAttribute('data-rf-section')));
       dit(['marque', 'taille', 'couleur', 'etat', 'prix', 'periode'].every((k) => secs.includes(k)), `${tag} 5 la feuille : ${secs.join(', ')}`, secs);
       const coul = await pg.evaluate(() => { const b = document.querySelector('[data-rf-valeur^="couleur:"]'); return b ? { v: b.getAttribute('data-rf-valeur'), n: Number(b.getAttribute('data-rf-n')) } : null; });
@@ -165,11 +183,13 @@ createRoot(document.getElementById('racine')).render(React.createElement(Banc));
       await pg.screenshot({ path: nom('4-cibles-filtres') });
       // 6. mémoire puis effacer
       await pg.reload(); await pg.waitForSelector('[data-relier-glisser]'); await pg.waitForTimeout(400);
+      await cote('cibles');
       const garde = await pg.evaluate(() => ({ statut: (document.querySelector('[data-rf-rangee="cibles"] [data-rf-menu="statut"]') || { getAttribute: () => null }).getAttribute('data-glisser-facette-valeur'), badge: (document.querySelector('[data-rf-filtres="cibles"]') || { getAttribute: () => null }).getAttribute('data-rf-badge') }));
       dit(garde.statut === 'averifier' && garde.badge === '1', `${tag} 6 le choix est GARDÉ sur l’appareil après rechargement`, garde);
       await pg.click('[data-rf-effacer="cibles"]'); await pg.waitForTimeout(250);
       const g7 = await pg.evaluate(() => ({ n: Number(document.querySelector('[data-glisser-cibles-vues]').getAttribute('data-glisser-cibles-vues')), tot: Number(document.querySelector('[data-glisser-cibles]').getAttribute('data-glisser-cibles')), eff: !!document.querySelector('[data-rf-effacer="cibles"]') }));
       dit(g7.n === g7.tot && !g7.eff, `${tag} 6 « Effacer les filtres » ⇒ la liste entière (${g7.n}/${g7.tot}), le bouton disparaît`, g7);
+      await fermer();
       // 7. « Relié » de la cellule de vente
       await pg.evaluate(() => { const b = document.querySelector('[data-banc-relie]'); if (b) b.style.display = 'flex'; });
       const rel = await pg.evaluate(() => { const v = document.querySelector('[data-banc-relie] [data-relie="1"]'); const p = document.querySelector('[data-banc-passu]'); const cs = v ? getComputedStyle(v) : null;

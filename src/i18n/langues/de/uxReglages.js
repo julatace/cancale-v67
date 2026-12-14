@@ -15,13 +15,15 @@ export default {
   "uxr.vide.relier": "Konto verknüpfen",
   "uxr.vide.ventes": "Noch keine Verkäufe gelesen.",
   "uxr.vide.stock": "Noch kein Regal.",
-  "uxr.vide.stockDetail": "Ein Regal und seine Fächer: Jeder Artikel hat seinen Platz.",
+  "uxr.vide.stockDetail": "Jeder Artikel hat sein Fach.",
   "uxr.vide.stockGeste": "Mein erstes Regal anlegen",
   "uxr.vide.notifs": "Noch nichts.",
   "uxr.vide.notifsDetail": "Ein Verkauf, ein Angebot oder ein angekommenes Paket erscheint hier.",
   "uxr.nouveau.titre": "Neu",
   "uxr.nouveau.plusTard": "Später",
   "uxr.nouveau.voirTout": "Alle ansehen",
+  // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
+  "uxr.surb.nouveau": "Neu",
   "uxr.bd.titre": "Erste Schritte",
   "uxr.bd.rang": "{n}/{total}",
   "uxr.bd.masquer": "« Erste Schritte » ausblenden",
@@ -38,4 +40,6 @@ export default {
   "uxr.bd.pret": "Alles bereit",
   "uxr.acct.raisonEmail": "Gib zuerst die neue Adresse ein",
   "uxr.acct.raisonMdp": "Gib zuerst das neue Passwort ein",
+  "uxr.vide.stockCourt": "Noch kein Möbel",
+  "uxr.vide.stockGesteCourt": "Möbel anlegen"
 };

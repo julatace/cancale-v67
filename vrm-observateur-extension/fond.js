@@ -6,7 +6,8 @@ chrome.storage.local.get('obsSel').then((s) => {
   const sel = [...a].map((x) => x.toString(16).padStart(2, '0')).join('');
   OBS.poserSel(sel); chrome.storage.local.set({ obsSel: sel });
 });
-const MAX = 4000;
+// 2.2 : 10 000 entrées (une republication avec ses photos, ou une série de favoris, tient en entier).
+const MAX = 10000;
 let file = [];          // entrées en attente d'écriture (vidées toutes les 2 s)
 const enCours = new Map(); // requestId -> entrée (pour y poser le statut)
 let actif = null;
@@ -30,6 +31,17 @@ chrome.webRequest.onBeforeRequest.addListener((d) => {
   if (enCours.size > 500) enCours.delete(enCours.keys().next().value);
 }, { urls: ['<all_urls>'] }, ['requestBody']);
 
+// 2.2 : les NOMS des en-têtes envoyés (et ceux d'une réponse de refus) — la règle (`OBS.entetes`) ne garde aucune valeur.
+const optsEnv = ['requestHeaders']; try { if (chrome.webRequest.OnBeforeSendHeadersOptions && chrome.webRequest.OnBeforeSendHeadersOptions.EXTRA_HEADERS) optsEnv.push('extraHeaders'); } catch (_) {}
+chrome.webRequest.onSendHeaders.addListener((d) => {
+  const e = enCours.get(d.requestId);
+  if (e) e.en = OBS.entetes(d.requestHeaders);
+}, { urls: ['<all_urls>'] }, optsEnv);
+const optsRep = ['responseHeaders']; try { if (chrome.webRequest.OnHeadersReceivedOptions && chrome.webRequest.OnHeadersReceivedOptions.EXTRA_HEADERS) optsRep.push('extraHeaders'); } catch (_) {}
+chrome.webRequest.onHeadersReceived.addListener((d) => {
+  const e = enCours.get(d.requestId);
+  if (e && Number(d.statusCode) >= 400) e.enRep = OBS.entetesReponse(d.responseHeaders);
+}, { urls: ['<all_urls>'] }, optsRep);
 function fin(d, statut, erreur) {
   const e = enCours.get(d.requestId);
   if (!e) return;

@@ -1451,3 +1451,151 @@ V13 (serveur), `audit-preuve-vente` §1 ter + mutation `bordereau-sur-revenue`, 
 tous les `audit-favoris-*`, `audit-coherence`, `audit-extension-zip`, `audit-traduction`, `audit-quoi-de-neuf`, `npm run build`.
 
 **Geste de Julien** : installer 5.564.0 (remplacer le dossier, ⟳ dans CHAQUE Chrome).
+
+
+### Déplacé tel quel de CLAUDE.md §8 (7 déc., republier comme Vintex, pour rester sous 60 Ko)
+## Lignes du §8 de CLAUDE.md déplacées le 7 déc. (telles quelles)
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `adistance` · `sauvegardereglages` `lbcoffres` `retoursautres` | `distanceTick` · `sauvegardeReglagesCarte` · `lbc-inject.js:offreMsgLbc` · `retourLbcDe` | **5.436.0** (22 nov. ; 5.435 jamais servie seule) | « À distance » : l'app dépose `cmd_dist_{id}` (un geste, un compte, 24 h, une fois), SON ordinateur l'exécute par le chemin du clic (`2026-11-22-a-distance.md`) ; Paramètres du panneau : « Sauvegarder mes réglages » (fichier JSON daté, liste blanche, aucun secret ni personne) et « Restaurer » (avant/après, rien sans SON « Oui », un compte = le même uid ou SON choix) ; offre Leboncoin captée dans le fil (forme apprise) et notifiée une fois ; retours Leboncoin/Vestiaire/eBay par `api/_lib/retour-vente-suivi.js` — `2026-11-22-apres-finale-ext.md` |
+| `filevisible` `pauseapres` `reessai` `apprisclic` | `dansFile` · `fileGeste` · `peutReessayer` · `vrm-appris.js:apprendre` | **5.433.0** (21 nov.) | UNE file d'écriture (`vrmFile`) : panneau « File d'actions » (retirer, ↑↓ ce qui n'a pas commencé), « Pause après celle-ci » (panneau, écran plein, « En direct » de l'app) ; étape pas prête réessayée 2 fois (jamais un geste parti) ; bouton absent appris de SON clic, irréversible après « Oui » — `2026-11-21-ext-5433.md` |
+
+### Déplacé tel quel de CLAUDE.md §8 (8 déc., train de mise en ligne, pour rester sous 60 Ko)
+| `santenote` `precieux` `relancesansachat` `lotauto` `brouillonsauto` `demasquee` | `noteCompteDe` · `precieuxBloque` · `lrOffreSansAchat` · `lotFavorisAuto` · `brouillonsAutoTick` · `moderationCarte` | **5.438.0** (22 nov. ; contient la 5.437) | note de santé et cadence par palier, compte précieux, relance offre acceptée sans achat, lot seul, brouillons seuls, « à nouveau visible » — `2026-11-22-ext-5438.md` |
+| `prixminipublier` `negointelligente` `formulairerythme` `descriptioncoller` `favorisautobilan` `repubverification` `nuitaussi` | voir `EXT_CAPACITES` | **5.437.0** (22 nov.) | prix mini à la publication, négo intelligente, formulaire en ordre variable, pause « en vérification », nuit sans blocage — `2026-11-22-ext-5437.md` |
+| `vcmoderation` | `transitionModVc` | **5.439.0** (23 nov.) | Vestiaire : compteurs de modération (`users/me/products/count`, lus au passage) et « validée / refusée / à corriger » noté sur l'annonce ; mot d'une annonce en attente jamais vu — `2026-11-22-annulees-vc.md` |
+| `favorislienapp` `favoriscommande` | `lienFavoriProfond` · `identiteParCommande` | **5.440.1** (23 nov. nuit) | favoris : la notification au lien d'application (`vintedfr://messaging?item_id=&user_id=`) reconnue par ses DEUX identités ; conversation sans article ⇒ identité par SA commande (uuid, n°, acheteur, côté vendeur, article), forme inconnue notée (clés/types), sinon rien ne part |
+| `reperage` `clocheauto` `messagerieuuid` `fenetrefavoris` | `vrm-trouver.js:trouver` · `pageNotifsConnue` · `retenirRouteConv` · `lignesFavoris` | **5.440.0** (23 nov.) | favoris sans geste, messagerie uuid, fenêtre ligne par ligne |
+| `connexionpanneau` | `ouvrirPanneauConnexion` | **5.460.0** (29 nov.) | pas connecté : grand panneau flouté, connexion dedans ; mot de passe et code avec le jeton anti-robot de vrm.center |
+| `marquelue` | `marquesUnTour` | **5.469.0** (30 nov.) | marque invisible LUE (pixels dans le worker, `<filigrane-regle>`) sur les photos 1–3 du dressing (vendues comprises), Leboncoin, Vestiaire ⇒ `photo_marque_*` ; budget de LECTURE, jamais relue — `2026-11-29-en-attente.md` (PR 4) |
+| `fichevc` `supprimervinted` | `publierFicheCarte` · `supprimerVintedCarte` | **5.471.0** (30 nov.) | panneau : fiche « En attente » publiée sur Vestiaire (agent, ses questions, photos du studio) ; UNE annonce Vinted supprimée, SA confirmation « sans retour », jamais auto — `2026-11-29-en-attente.md` (PR 5) |
+| `verroupartage` | `prendreTourPartage` | **5.468.0** (30 nov.) | « un compte à la fois » et « la même série pas partout » tenus entre TOUS les navigateurs du même compte VRM (ligne `discretion_partagee`, comparer-échanger sur `rev`, site par site) ; gestes automatiques seulement, « pas su » ⇒ attend, tour de 10 min qui expire seul — `2026-11-30-ordi-tous-comptes.md` |
+| `lbcaccepteroffre` | `repondreOffreLbc` | **5.466.0** (30 nov.) | offre Leboncoin acceptée / refusée par la page (bouton appris), « fait » vu à l'écran |
+| `serveur` | `serveurTick` | **5.470.0** (30 nov. ; 5.457, 5.468 et 5.469 jamais servies pour elle) | « Mode ordinateur allumé » : un profil Chrome par compte, veille de la boîte 1 min 30–3 min au hasard (« veille rapide », lecture 40/h pour CE compte ; normale 4–7 min, 20/h), notification avec le TEXTE et le compte, l'e-mail d'après se tait, tour d'écriture entre profils (champ `ecriture` de `discretion_partagee`, la ligne de `verroupartage`), page « Ordinateur serveur » — `2026-11-28-ordinateur-serveur.md` |
+
+## 8 déc. · Ext. 5.579.0 — le panneau libre pendant une tâche, le nouveau en surbrillance, « Arrêter » ferme l'onglet de travail
+
+Julien, 8 déc. 07:49 (capture d'un onglet vinted.fr/inbox pendant une tâche : le voile « Cet onglet exécute vos tâches »
+floutait toute la page, la pastille VRM comprise) : « par contre ne bloque pas aussi l'extension, je veux aussi que dans
+l'extension les nouvelles infos qu'elle capte elle les mette en surbrillance ». Puis : « quand j'ai fait les messages aux
+favoris et que je mets arrêter, l'onglet ne part pas, je veux que ce soit le cas ».
+
+**`panneaulibre`** — le voile de l'onglet de travail (`marquerOngletTravail`, background.js) était à z-index 2147483647,
+au-dessus de la pastille / du grand panneau (`vrm-badge`, 2147483646) ; il retenait aussi les gestes faits DANS le panneau.
+Maintenant : voile à 2147483645 (sous le panneau et sous l'écran d'action `vrm-action`, au-dessus de Vinted) ; ses écouteurs
+laissent passer les gestes dont le chemin traverse `#vrm-badge`, `#vrm-action`, `#vrm-appris` ou `[data-vrm-hote]` ; le voile
+de rechargement de content.js (`vrm-action-gel`) aussi à 2147483645 ; le bouclier clavier/molette de l'écran plein
+(`vrm-action.js`) laisse le panneau (`dansPanneauVrm`). Vinted reste retenu (clics, clavier, molette). Les gestes du panneau
+passent par les mêmes chemins gardés qu'avant (file `vrmFile`, une requête à la fois, compte de l'onglet). L'icône de la
+barre ouvre vrm.center dans un onglet (aucun panneau latéral dans le manifeste) : le voile n'y touche pas.
+
+**`nouveauxpanneau`** — vrm-badge.js, `captes8` / `nouveaux8` / `majVu8` / `decorer8`. « Déjà vu » dans
+`chrome.storage.local.vrmPanneauVu` (par compte `plateforme:uid`, par liste, ≤ 1 500 ids). Identités : vente = n° de
+transaction (+ état), annonce = id (+ statut), conversation = id (+ heure du dernier message), offre = transaction:offre,
+favori = id de la notification. La première lecture d'une liste devient le déjà vu (rien de marqué) ; une lecture partielle
+n'efface rien ; une signature absente ne vaut pas un changement. Compteur sur l'onglet (« 3 »), puce « 3 nouveaux » dans
+la liste ouverte, rangées surlignées (fond teinté de l'accent + diode à gauche) le temps de CE regard ; la liste vue (panneau
+ouvert, onglet visible) est marquée vue. Clés `nv8_1`, `nv8_n` (5 langues, vrm-ui.js).
+
+**`arretferme`** — `fermerTravailApresArret`, appelé par `finirActionEnCours('arret')` (voile « Tout arrêter », panneau,
+écran plein, arrêt depuis l'app `distFavorisPilote`) : le mémo dit aussitôt « fermé par lui » (`arretParLui`, `fermeAt`,
+`perduAt` effacé ⇒ `travailtenu` ne rouvre ni ne recharge) ; la requête en vol n'est pas coupée (attente de
+`_favorisCarteEnVol` et de `occupe`, 5 min au plus) ; puis l'onglet OUVERT par VRM est fermé, un onglet À LUI (`adopte`)
+seulement déverrouillé (voile retiré, écouteurs inertes : `h.isConnected`). 3 min après son arrêt, aucun moteur
+n'ouvre d'onglet de travail (`ongletTravailVinted` ⇒ `travail-ferme`) ; SA série relancée (`serie: false`) en ouvre un.
+
+Preuve : `scripts/bancs/panneau-libre-nouveaux.cjs` (vraie extension ZIPPÉE dans Chromium, 36 contrôles) — rouge sur 5.578
+(16 rouges), mutations (z-index remis, crochet d'arrêt retiré, déjà vu non posé, surbrillance retirée) chacune rouge.
+| `aussifile` | `aussiFileTick` | **5.472.0** (1er déc. ; 5.469 et 5.471 jamais servies pour elle) | « Autres sites » d’un article En attente : une tâche par site et N° (`vrm_aussi_file`), publiée à l’ouverture du site, jamais deux |
+| `contreoffrepage` `lbccontreoffre` `vccontreoffre` | `contreOffreVintedMain` · `lbc-ecrire.js:contrer` · `vc-offre-ui.js:contrer` | **5.472.0** (1er déc.) | contre-offre d'un toucher par la page (Leboncoin, Vestiaire : geste APPRIS de SA contre-offre, sinon éteint) — `2026-11-30-contre-offres-page.md` |
+| `codepage` | `noterCodeRetraitPage` | **5.495.0** (2 déc.) | le code de retrait et le QR fourni que la PAGE reçoit en ouvrant SA commande (`parcel_collection_code`, forme mesurée), rangés pour un ACHAT du compte de l'onglet (`panel_colis_relais`) — `2026-12-02-achats-kops.md` |
+
+## 9 déc. — Ext. 5.586.0 : la photo de profil des comptes Leboncoin et Vestiaire (`avatarsites`)
+
+Julien : « la photo de profil de chaque compte partout dans l'app, avec le pseudo ». Vinted l'avait déjà
+(`harvest_{uid}_profile`, `payload.user.photo.thumbnails`). Pour les autres sites, rien n'était capté.
+
+**Mesuré en lecture seule (9 déc., projections, noms de clés seulement)** :
+- Leboncoin (`lbc_recon.schemas`, 23 nov.) : la page charge `api/profile-picture/v1/users/{uuid}/picture`
+  → `default, small_url, medium_url, large_url, extra_large_url` ; la carte `api/user-card/v2/{uuid}/infos`
+  porte `profile_picture.{is_default, default, medium_url…}` ; `users/me/linked_accounts` porte des
+  `profile_picture.*_url` nuls (non utilisés). Images de Leboncoin sous `img.leboncoin.fr`.
+- Vestiaire (`vc_brut_*`) : `users/profile/{id}` → `data.picture.path` = « /profil/… » ; la requête
+  `user.user` de `__NEXT_DATA__` porte le même `picture.path` ; le fil des notifications montre l'adresse
+  complète `https://images.vestiairecollective.com/profil/…`. « /profil/missing_avatar.gif » = pas de photo
+  (c'est le cas du compte mesuré : il aura l'initiale tant qu'il n'a pas posé de photo).
+- eBay : Trading `GetUser` (lu par `api/_lib/ebay.js`) ne porte aucune photo, et l'extension ne lit aucune
+  page du compte eBay ⇒ rien à capter sans requête nouvelle ; l'app montre l'initiale.
+
+**Ce qui est fait** : `lbc-inject.js` (`avatarLbcDe`, `posterAvatarLbc`) et `vc-inject.js` (`avatarVcDe`,
+`posterAvatarVc`, `noteAvatarVc`) lisent la photo sur les réponses que la page charge déjà (et sur la lecture
+de santé déjà faite), SEULEMENT pour le compte de ce document ; le relais transmet `lbcAvatar` / `vcAvatar` ;
+le fond (`surAvatarSiteVu`, `noterAvatarSite`, bloc `<avatar-site-regle>`) vérifie le compte de l'onglet
+(`compteOngletLbc`, `compteVcCapture`), le cadre principal et l'adresse (site, pas de photo par défaut), puis
+range par comparer-échanger dans la ligne dédiée **`profils_sites`** =
+`{ leboncoin: { [uuid]: { photo: { url, lueLe } } }, vestiaire: { [id]: { photo: { url, lueLe } } } }`.
+Une ligne à part (et pas `lbc_accounts` / `vc_session`) : `noterSessionVc` réécrit `vc_session` en entier et
+`storeLbcAccount` n'est pas en comparer-échanger — une photo y aurait été perdue ou aurait effacé un compte.
+Jamais du vide ni une photo par défaut sur une photo ; même adresse < 24 h ⇒ rien réécrit ; lecture ratée ⇒ rien.
+Aucune requête vers les sites, aucun budget d'écriture.
+
+**Preuve** : `scripts/audit-avatars-sites.cjs` (vrai `background.js` dans `_fond-vm.cjs`, lecteurs de page
+extraits) — 12 rouges sur le code d'avant (`--src`/`--ext`), rouge par mutation (garde du compte retirée ;
+garde de l'adresse retirée). Côté app (branche `claude/v4-avatars-sites`, intégrée avec le design v4) :
+`AvatarCompte` lit aussi `profils_sites` (clé `site:id`).
+### 7 déc. — Extension 5.566.0 : notifications et pastilles (revue, défauts 55 à 58)
+
+5.565.0 était déjà servie par `main` (train #1675) : ce lot sort en **5.566.0**.
+
+1. **« Offre bloquée » chaque fois pour la même contre-offre.** Un palier automatique sous le seuil de la garde du prix
+   (annonce 100 €, prix mini 55 €, seuil 40 %) était refusé, l'offre redevenait « prévue » (replanifiée 3 à 20 min plus
+   tard), la garde la refusait de nouveau et recréait la même notification, pendant des jours. Maintenant :
+   `gardePrixEcriture` (mode auto) ne dit la MÊME écriture refusée (site, annonce, sorte, prix, raisons) qu'une fois en
+   2 jours (registre `vrmGardeNotifDit` : journal, liste du panneau, notification) ; et le moteur des offres classe une
+   contre-offre refusée par la garde « à lui » (close dans `vrmOffresFaites`, plus prévue, diag
+   `offre_auto_garde_prix_a_toi`). Le palier lui-même n'est pas relevé (aucune décision de prix ajoutée).
+2. **Notifications en français, sans compte ni article, clic inerte.** « Offre / Baisse bloquée » et « Agent VRM arrêté »
+   passent par `NOTIF_FOND` + `tFond` (langue du navigateur, `langueFond`, 5 langues) ; le titre porte le site et le
+   login (`loginDe`), le message le N° (sinon le titre lu dans le dressing rangé, sinon « annonce {id} »), la raison, ce
+   qu'il peut régler (prix mini ou « Garde du prix ») ; l'agent dit la raison (vérification, ralentir, bloqué).
+   `gardePhrase` (français) reste celle du journal. Un clic sur `vrm-garde-*` / `vrm-agent-*` ouvre le panneau
+   (`ouvrirPanneauAccueil`, jamais un onglet qui charge).
+3. **Pastille « Vérification faite : VRM reprend » pendant une navigation ordinaire, qui ne partait plus.** La pastille
+   (vrm-badge.js, bloc 5.410.5) ne parle que si une action VRM tourne pour l'onglet : `__vrmActionActive` (vrm-action.js)
+   ou `vrmActionEnCours` actif, frais de moins de 3 min, compte de l'onglet. « Vérification faite » s'efface après 6 s.
+4. **Île « VRM a capté » en français.** Titres, noms, accords (« lues »), « Voir » et nombres passent par les clés `cp_*`
+   de vrm-ui.js (5 langues, `cp_numerotes_art` hors Sneakers) et la locale de la langue ; le français est inchangé.
+
+Preuves : `scripts/audit-notifs-extension-5565.cjs` (vrai background.js par `_fond-vm.cjs`, qui gagne `notifications`
+et `langue` à la demande ; vrais vrm-badge.js et vrm-ui.js pour l'île) : 20 verts ; sur `origin/main` 14 rouges ;
+`--prouve` 7/7 mutations. Banc Chromium `scripts/bancs/verif-sans-action.cjs` : 16 verts, 8 rouges sur le code d'avant,
+2/2 mutations. Geste de Julien : installer 5.566.0.
+
+## 11 déc. 2026 · URGENT ventes : statuts en toute langue, liste des ventes ancienne dite (ext. 5.611.0)
+
+Vu par Julien sur iPhone (Ventes) : « Dernières ventes » trompeuses, « À envoyer » passé de 4 à 2.
+- **4 → 2 : les données, pas un commit.** Deux colis ont reçu leur e-mail de dépôt du transporteur à 17 h 49–50 :
+  déposés ⇒ ils quittent « À envoyer » (règle inchangée). Aucun des merges du jour ne touche ces règles.
+- **Les listes de ventes arrivent désormais avec des statuts ANGLAIS** (« Order completed successfully… », « Canceled.
+  Refund processed. », « Not sent. Buyer refunded. »…). Les règles écrites sur le français les classaient mal (un
+  remboursement compté comme vente, « completed » pas vu finalisé). Corrigé à l'entrée : `src/statutVinted.js`
+  (`statutFr`, table FR/EN/ES/IT/DE/NL/PL/PT/CS/LT, le texte lu gardé sur `statut_lu`, rien deviné), même bloc
+  `<statut-vinted-regle>` dans `background.js` (`commandeDeLaNouvelleListe`), appliqué dans l'app (`payloadStatutFr`,
+  `classifyOrderStatus`, `aExpedier`, `needsBordereau`, `aGenererBordereau`), `api/widget.js`, `api/ship-reminders.js`.
+  Audit `audit-statuts-langues` (11 états × 5 langues, même sortie ; mutation rouge ; rouge sur le code d'avant).
+- **La liste des ventes du compte principal n'était plus relue depuis le 21 nov.** (diagnostics de l'extension :
+  `lecture_commandes_modele_absent_*` ; cause par compte pas prouvée). Ses ventes récentes n'étaient connues que par
+  e-mail. Désormais Ventes (téléphone, ordinateur) et « Dernières ventes » disent « Ventes de {compte} lues le {date} ·
+  ouvre Mes ventes » quand le retard est PROUVÉ (vente e-mail après la lecture, ou annonces relues > 1 h après) —
+  `src/ventes/ventesPasRelues.js`, `NoteVentesPasRelues.jsx`, audit `audit-ventes-pas-relues` (mutations rouges).
+- Geste de Julien : installer l'extension 5.611.0 ; sur l'ordinateur, ouvrir Vinted › Mes commandes › Ventes sur le
+  compte principal.
+
+### Déplacé tel quel de CLAUDE.md §8 (11 déc., vestiaire-egalite, pour rester sous 60 Ko)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `lirecloche` | `lireClocheParPage` | **5.490.0** (1er déc.) | Favoris → « Lire tous mes favoris » : la page des notifications lue jusqu'à sa dernière page, aucune requête de VRM — `2026-12-01-client-complet.md` |
+| `repubmain` `marquecle` `marqueaccord` | `supprimerVintedCoeur` · `cleMarqueVendeurLue` · `accordMarques` | **5.489.0** (2 déc. ; codées en 5.482–5.484, jamais servies) | suppression d'une republication à la main par la file, compte ouvert seulement ; marque à clé lue, accord de 3 photos |
+| `favorispage` | `lireConversationPage` | **5.476.0** (1er déc. ; remplace `favorisrequetes` et `favorislisteentiere`, retirées) | favoris PAR LA PAGE seulement : aucune requête de VRM ; cloche, conversation, prix lus par la page ; « envoyé » VU ; « à vérifier » relu par la page |
+| `vcfavmessages` | `envoyerVcFav` | **5.562.0** (7 déc.) | Vestiaire · J'aime : cloche lue par la page, message (Stream) et offre bornée minOffer/maxOffer aux personnes qui ont aimé, tableau du panneau, sur SON clic ; Leboncoin « Leur écrire » respecte `vrm_crm_exclus` — `2026-11-28-vestiaire-favoris.md` |

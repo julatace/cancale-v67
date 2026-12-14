@@ -14,7 +14,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const { pathToFileURL } = require('url');
 const R = path.join(__dirname, '..');
 const parser = require(path.join(R, 'node_modules', '@babel', 'parser'));
-const NOMS = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'commandeEbayEngagee', 'montantRecuEbay', 'ventesFaites', 'resumeVendu', 'bilanLignes'];
+const NOMS = ['classifyOrderStatus', 'tsCommande', 'montantCommande', 'montantCommandeLu', 'lbcAnnulee', 'commandeEbayEngagee', 'montantRecuEbay', 'STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesFaites', 'resumeVendu', 'bilanLignes'];
 function declarations(src) {
   const out = {}; const ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], errorRecovery: true });
   for (const n of ast.program.body) { const d0 = n.type === 'ExportNamedDeclaration' ? n.declaration : n; if (!d0) continue;

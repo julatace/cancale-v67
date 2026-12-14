@@ -28,16 +28,12 @@
    dans son puits de 44–48 px, mais la CIBLE au doigt couvre toute la hauteur du puits (un toucher sur le bord du
    puits tombait à côté). Un pseudo-élément transparent, rien de dessiné. */
 @media (pointer: coarse) {
-  body .vrm-paires-selecteur .vrm-seg-btn::before,
-  body [data-espace="paires"] .vrm-tache-filtres > .vrm-filtre-site > button::before,
   body [data-espace="paires"] .vrm-ann-workbar > .vrm-stock-views.vrm-filtres > button:not(.vrm-ann-afaire)::before,
   body [data-espace="paires"] .vrm-pf-collant .vrm-ui-filtre::before,
   body [data-espace="paires"] .vrm-tache-sous .vrm-seg-btn::before {
     content: "" !important; position: absolute !important; inset: -3px 0 !important; display: block !important; background: none !important; box-shadow: none !important; border: 0 !important; pointer-events: auto !important;
   }
-  body .vrm-paires-selecteur .vrm-seg-btn::before { inset: -4px 0 !important; }
   /* (la touche rognait son propre pseudo-élément : `overflow:hidden` posé pour rien, la touche a la largeur de son mot) */
-  body [data-espace="paires"] .vrm-tache-filtres > .vrm-filtre-site > button,
   body [data-espace="paires"] .vrm-ann-workbar > .vrm-stock-views.vrm-filtres > button:not(.vrm-ann-afaire),
   body [data-espace="paires"] .vrm-pf-collant .vrm-ui-filtre { overflow: visible !important; }
 }
@@ -70,7 +66,6 @@
 :root[data-theme="dark"] .sb-voile { background: radial-gradient(70% 55% at 50% 92%, rgb(244 244 245 / .16), transparent 70%), color-mix(in oklab, var(--sb-aplat) 92%, transparent) !important; }
 
 /* ── 6. E-MAILS : la rangée des rubriques sortait de 4 px à droite (la puce « code » a déjà SA colonne dans la rangée). */
-.vrm-boite-filtres > .vrm-boite-rubriques { margin-left: 0 !important; margin-right: 0 !important; }
 
 /* ── 7. PARAMÈTRES (téléphone) : la sous-ligne de chaque réglage, coupée au milieu d'un mot (« Chaque compte, sa
    dernière relecture et l'e… »), ne disait plus rien ; elle reste lue au lecteur d'écran et trouvée par la
@@ -88,7 +83,6 @@
    « Bordereau » redisait « Imprimer le bordereau » (le même geste, deux fois) et « Emballer » était un SECOND bouton
    plein ; il devient un lien, comme « Changer le prix ». Les quatre gestes du colis en deux colonnes (la fiche
    tient sur un écran). */
-.vrm-fp .vrm-fp-heros .vrm-fp-titre { align-self: stretch !important; text-align: left !important; }
 .vrm-fp-depuis-ligne .vrm-colis-actions { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
 .vrm-fp-depuis-ligne .vrm-colis-actions > * { margin: 0 !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
 .vrm-fp-depuis-ligne .vrm-colis-actions > :is(.vrm-rangee-bord, :only-child) { grid-column: 1 / -1 !important; }
@@ -112,7 +106,6 @@
 
 /* ── 12. ANNONCES · « N numéros à vérifier » : le « ⓘ Pourquoi vérifier » (cible de 44 px) mordait sur le titre du repli
    juste au-dessus — deux cibles au même endroit. Sa ligne prend la hauteur de sa cible. */
-[data-numeros-a-verifier] > summary + div { display: flex !important; align-items: center !important; flex-wrap: wrap !important; column-gap: 4px !important; min-height: 44px !important; margin: 0 !important; }
 
 /* ── 13. MA JOURNÉE · « Ma semaine › » : l'espace avant le chevron tombait (rangée flex). */
 .vrm-jv2-ma-semaine { column-gap: .3em !important; }
@@ -165,15 +158,54 @@
      elle reste au lecteur d'écran (la frise dit chaque étape) ; sans geste à droite, la frise prend la colonne vide ;
    · « N colis sans transporteur lu » : le nombre reste, ses raisons dans l'infobulle et au lecteur d'écran ;
    · « À envoyer » : l'échéance au bout de la rangée, alignée à droite d'une rangée à l'autre (elle flottait au milieu). */
+/* (11 déc., bugs-ordi) Le même masque coupait « Annonces » entre 760 et 1023 px (iPad 820) : la barre n'en a pas plus besoin là. */
+@media (min-width: 760px) and (max-width: 1023px) {
+  :root body .vrm-app-shell .vrm-main > .vrm-barre-haut { box-shadow: 0 10px 24px -22px rgb(var(--sb-o, 20 40 70) / .45) !important; }
+}
 @media (min-width: 1024px) {
   /* (29 nov., finitions-29) Plus le masque « 0 -32px 0 0 » au-dessus de la barre : à l'ordinateur, la barre est collée à top:0 de
      .vrm-main (rien à masquer au-dessus quand elle colle) et, en haut de page, elle est posée SOUS le grand titre natif — le
      masque peignait 32 px de fond par-dessus et COUPAIT le titre (« Annonces » rogné de moitié à 1512, banc titre-pas-coupe). */
   :root body .vrm-app-shell .vrm-main > .vrm-barre-haut { background: color-mix(in oklab, var(--sb-haut, #F1F2F4) 94%, transparent) !important; box-shadow: 0 10px 24px -22px rgb(var(--sb-o, 20 40 70) / .45) !important; }
   .vrm-colis-grille .vrm-colis-carte.vrm-colis-envoye:not(:has(> .vrm-colis-actions > *)) > .vrm-colis-frise { grid-column: 2 / -1 !important; }
-  .vrm-tache[data-espace="ventes"] .vrm-colis-grille .vrm-colis-carte[data-bord-card]:has(.sb-echeance) { position: relative !important; padding-right: 160px !important; }
   .vrm-tache[data-espace="ventes"] .vrm-colis-grille .vrm-colis-carte[data-bord-card] .sb-echeance { position: absolute !important; right: 24px !important; top: 50% !important; transform: translateY(-50%) !important; min-width: 0 !important; margin: 0 !important; text-align: right !important; justify-content: flex-end !important; }
 }
+/* (11 déc., décision de Julien : « haut d'écran = UN modèle : titre + île à droite, la cloche dans l'île, pas de barre séparée »)
+   Dans la coque de l'ordinateur, la barre du haut (la cloche, la loupe, ce qu'un écran y pose) ne prend plus de ligne : elle
+   flotte sur la ligne du titre, à droite, et la rangée du titre lui laisse sa place (56 px). Aujourd'hui pose sa cloche dans SON
+   île ; à l'ordinateur, Annonces et Ventes la montent déjà sur leur titre (src/natif/finitions.css) ; Menu, sans titre, garde sa
+   barre. iPad (744–1023, écrans du téléphone dans la coque de l'ordinateur) : la même règle, le même seuil que la coque
+   (MQ_ORDINATEUR, src/coque.js). Banc ordi-bugs-10dec H1. */
+@media (min-width: 1024px) {
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"])) > .vrm-barre-haut {
+    position: absolute !important; top: 26px !important; right: 28px !important; left: auto !important; bottom: auto !important; margin: 0 !important; padding: 0 !important;
+    width: max-content !important; max-width: 60% !important; min-height: 44px !important; height: auto !important;
+    background: transparent !important; box-shadow: none !important; border: 0 !important; z-index: 30 !important; pointer-events: none; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"])) > .vrm-barre-haut::before,
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"])) > .vrm-barre-haut::after { display: none !important; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"])) > .vrm-barre-haut > * { pointer-events: auto; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"], [data-ecran="messages"])) :is(.v2-titre-ligne, .sm-tete, .vrm-tete-row, .n-grand-titre) { padding-right: 56px !important; box-sizing: border-box !important; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="menu"], [data-ecran="messages"])) :is(.vrm-tache-tete, .v2-tete-tache) > .vrm-tache-retrouver { right: 72px !important; }
+}
+/* Sous 1 024 px la barre du haut n'existe QUE dans la coque de l'ordinateur (src/App.jsx : `ordi && …`), et la tête
+   d'Aujourd'hui « tablette » aussi : la largeur seule suffit, sans recopier la règle de la coque (audit-coque-tablette). */
+@media (max-width: 1023px) {
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"])) > .vrm-barre-haut {
+    position: absolute !important; top: 26px !important; right: 28px !important; left: auto !important; bottom: auto !important; margin: 0 !important; padding: 0 !important;
+    width: max-content !important; max-width: 60% !important; min-height: 44px !important; height: auto !important;
+    background: transparent !important; box-shadow: none !important; border: 0 !important; z-index: 30 !important; pointer-events: none; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"])) > .vrm-barre-haut::before,
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"])) > .vrm-barre-haut::after { display: none !important; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"])) > .vrm-barre-haut > * { pointer-events: auto; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"], [data-ecran="messages"])) :is(.v2-titre-ligne, .sm-tete, .vrm-tete-row, .n-grand-titre) { padding-right: 56px !important; box-sizing: border-box !important; }
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:not(:is([data-ecran="journee"], [data-ecran="menu"], [data-ecran="messages"])) :is(.vrm-tache-tete, .v2-tete-tache) > .vrm-tache-retrouver { right: 72px !important; }
+  /* Annonces et Ventes (écran du téléphone) : leur grand titre est plus bas — la cloche se pose sur SA ligne. */
+  :root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="annonces"], [data-ecran="ventes"]) > .vrm-barre-haut { top: 69px !important; }
+  /* Aujourd'hui : la tête de l'ordinateur sur une ligne (titre · relire · loupe · cloche) ; « Mis à jour » se tait faute de place. */
+  :root:root:root:root:root body .vrm-main .n-tb-tete[data-tb-tete-tablette] { flex-wrap: nowrap !important; align-items: center !important; padding: 0 0 12px !important; max-width: none !important; }
+  :root:root:root:root:root body .vrm-main .n-tb-tete[data-tb-tete-tablette] .n-tb-lu { display: none !important; }
+}
+
 .vrm-colis-envoye > .vrm-colis-frise .vrm-fu-legende { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
 .vrm-env-inc-raisons { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; }
 }

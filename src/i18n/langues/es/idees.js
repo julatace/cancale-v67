@@ -149,5 +149,9 @@ export default {
   "ia.vm.annulee.art": "Venta deshecha: no se cuenta nada, el artículo vuelve al stock.",
   "lt.quoi.rangee": "Guardada en el Stock",
   "lt.src.rangement": "su casilla del Stock",
-  "lt.pasSu.rangement": "la casilla del Stock"
+  "lt.pasSu.rangement": "la casilla del Stock",
+  // (1er déc., lot une / frise de la fiche)
+  "lt.datePasSue": "fecha desconocida",
+  "fd.frise.vide": "Nada probado por ahora.",
+  "fd.frise.pasLu": "Aún sin leer: {quoi}",
 };

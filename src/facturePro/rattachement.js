@@ -163,6 +163,12 @@ function destination(adresseBrute, transactions, t) {
 // précisément ce qui manque (jamais « ouvre Vinted » quand une donnée lue suffit).
 function preuveParTransaction({ t, mails, transactions, brouillon, adresseLisible }) {
   const lues = (Array.isArray(transactions) ? transactions : []).filter((x) => x && txt(x.transaction_id) === t);
+  // (11 déc., lot factures-pro-11dec) 3e chemin : RIEN de Vinted n'est lu (ni liste, ni transaction, ni conversation), mais
+  // l'E-MAIL DE VENTE PRO est AUTHENTIQUE — signé par Vinted (DKIM/DMARC « pass » de son domaine) ou relayé par le relais
+  // d'Apple signé (`expediteur`, rangé par api/email-inbound.js depuis le 11 déc.). Julien : « pouvoir envoyer la facture à
+  // l'acheteur sans avoir même vu la vente sur Vinted ». Ce que Vinted écrit lui-même : « envoie une facture séparée par e-mail
+  // en utilisant les coordonnées de l'acheteur ci-dessous ». Un e-mail non signé (ou d'avant le 11 déc.) n'y entre jamais.
+  if (!lues.length) { const p = preuveParEmailSigne({ t, mails, brouillon, adresseLisible }); if (p) return p; }
   if (!lues.length) return non('vinted', `Vinted n’a encore rien transmis de cette vente à VRM : ni ta liste de ventes, ni sa transaction, ni sa conversation (n° ${t}) ne sont lues`);
   const comptes = new Set(lues.map((x) => txt(x.uid)).filter(Boolean));
   if (comptes.size > 1) return non('ventes', 'deux comptes Vinted portent ce n° de transaction');
@@ -210,6 +216,42 @@ function preuveParTransaction({ t, mails, transactions, brouillon, adresseLisibl
     centimes: cMail, venteLe: new Date(tMail).toISOString(), designation: txt(mail.designation),
     acheteur: { nom, adresse, email: txt(mail.email) },
     ...destination(mail.adresse, lues, t),
+  };
+}
+
+// Le 3e chemin. null = ce chemin ne s'applique pas (aucun e-mail signé : on dit la raison d'avant) ; sinon la preuve ou SON refus.
+export const EXPEDITEURS_SURS = ['authentifie', 'relais'];
+export const emailSigne = (m) => !!(m && EXPEDITEURS_SURS.includes(txt(m.expediteur)));
+function preuveParEmailSigne({ t, mails, brouillon, adresseLisible }) {
+  const siens = (Array.isArray(mails) ? mails : []).filter((m) => m && txt(m.transaction) === t && (m.pro === true || m.pro === 'true' || m.pro === undefined));
+  if (!siens.length || !siens.some(emailSigne)) return null;
+  // Deux e-mails au même n° avec deux acheteurs : jamais choisi.
+  const acheteurs = new Map();
+  for (const m of siens) { const k = `${minuscules(m.email)}|${minuscules(m.nom != null ? m.nom : m.nomComplet)}`; if (!acheteurs.has(k)) acheteurs.set(k, m); }
+  if (acheteurs.size > 1) return non('mails', 'deux e-mails de vente portent ce n° avec des acheteurs différents');
+  const mail = siens.find(emailSigne);
+  // Le compte : un de SES comptes Vinted, reconnu dans l'e-mail (jamais une vente d'un inconnu transférée chez lui).
+  if (!txt(mail.uid)) return non('compte', 'l’e-mail de vente ne dit pas lequel de tes comptes Vinted a vendu');
+  const cMail = centimesDe(mail.prix);
+  if (cMail == null) return non('montant', 'le prix de l’e-mail de vente n’est pas lu');
+  const tMail = instant(mail.receivedAt);
+  if (tMail == null) return non('heure', 'l’heure d’arrivée de l’e-mail de vente n’est pas lue');
+  if (brouillon && typeof brouillon === 'object') {
+    if (txt(brouillon.transaction) && txt(brouillon.transaction) !== t) return non('brouillon', 'le brouillon de facture porte un autre n° de transaction');
+    if (txt(brouillon.buyerEmail) && minuscules(brouillon.buyerEmail) !== minuscules(mail.email)) return non('brouillon', 'le brouillon de facture porte une autre adresse e-mail d’acheteur');
+  }
+  const nom = txt(mail.nom != null ? mail.nom : mail.nomComplet);
+  const adresse = String(adresseLisible(String(mail.adresse || '')) || '').trim();
+  const manque = [];
+  if (!nom) manque.push('son nom');
+  if (!adresse) manque.push('son adresse');
+  if (!emailOk(mail.email)) manque.push('son adresse e-mail');
+  if (manque.length) return non('acheteur', `l’e-mail de vente ne donne pas ${manque.join(', ni ')}`);
+  return {
+    prouve: true, tx: t, uid: txt(mail.uid), ecartS: null, par: 'email-signe', pseudo: txt(mail.pseudo),
+    centimes: cMail, venteLe: new Date(tMail).toISOString(), designation: txt(mail.designation),
+    acheteur: { nom, adresse, email: txt(mail.email) },
+    ...destination(mail.adresse, [], t),
   };
 }
 

@@ -21,6 +21,7 @@
 //  Module PUR, exécuté par scripts/audit-achats-suivi-complet.cjs (avec mutations).
 // ════════════════════════════════════════════════════════════════════════════
 import { etatColisNonRetire } from '../api/_lib/colis-non-retire.js';
+import { achatAnnule } from './registres.js';
 
 const str = (v) => (v == null ? '' : String(v));
 const ms = (v) => { if (v == null || v === '') return null; if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? v : null; const t = Date.parse(String(v)); return Number.isFinite(t) && t > 0 ? t : null; };
@@ -37,7 +38,9 @@ const jour = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v)) ? str(v) : null);
 export function suiviRetourAchat(o, { txn = null, transporteur = null, emailRetour = false, remb = null, paye = null, prouve = '' } = {}) {
   if (!o || o.transaction_id == null) return null;
   // Remboursé : prouvé par la règle du coût (`_rembourse`) OU par le statut Vinted lui-même (« Remboursement validé », annulée).
-  const remboursement = o._rembourse || /annul|rembours|refus/i.test(str(o.status)) ? 'rembourse' : null;
+  // (10 déc.) LA règle d'un achat annulé (src/registres.js `achatAnnule`) : Vinted en anglais (« Canceled. Refund processed. ») et le
+  // champ machine `failed` (mesurés : 774 sur 774 annulés ou remboursés) — un achat annulé est remboursé, jamais « à revenir ».
+  const remboursement = o._rembourse || achatAnnule(o) ? 'rembourse' : null;
   const e = etatColisNonRetire({ statut: str(o._statutLu || o.status), etat: txn, transporteur, emailRetour: emailRetour === true, remboursement, prouve });
   if (!e || (e.etat !== 'retourne' && e.etat !== 'rembourse')) return null;
   const payeC = cents(paye);

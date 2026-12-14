@@ -20,29 +20,13 @@
   width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--fu-carte, #fff); color: inherit;
   font-size: 22px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;
 }
-.vrm-ao-prix { display: block; background: var(--fu-carte, #fff); border-radius: 20px; padding: 12px 16px; box-shadow: none; margin-bottom: 12px; }
-.vrm-ao-prix > span:first-child { display: block; font-size: 13px; color: var(--fu-gris, #6e6e73); font-weight: 600; }
-.vrm-ao-prix-champ { display: flex; align-items: baseline; gap: 6px; }
-.vrm-ao-prix-champ input {
-  flex: 1; min-width: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 38px; font-weight: 700;
-  letter-spacing: -.03em; font-variant-numeric: tabular-nums; padding: 4px 0; outline: none; min-height: 48px;
-}
-.vrm-ao-prix-champ b { font-size: 28px; font-weight: 700; color: var(--fu-gris, #6e6e73); }
-.vrm-ao-prix-champ input[aria-invalid="true"] { text-decoration: underline wavy var(--fu-ambre, var(--n-ambre)); }
 .vrm-ao-sites { list-style: none; margin: 0 0 12px; padding: 0; background: var(--fu-carte, #fff); border-radius: 20px; box-shadow: none; overflow: hidden; }
 .vrm-ao-site { display: flex; align-items: center; gap: 10px; padding: 0 12px 0 4px; min-height: 60px; }
 .vrm-ao-site + .vrm-ao-site { border-top: 1px solid var(--fu-filet, rgba(0,0,0,.06)); }
 .vrm-ao-site.is-passu { padding-left: 16px; color: var(--fu-gris, #6e6e73); }
-.vrm-ao-case { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 0; min-height: 44px; cursor: pointer; }
-.vrm-ao-case input { width: 22px; height: 22px; margin: 11px; accent-color: var(--fu-bleu, #16181D); flex: none; }
 .vrm-ao-site-nom { display: flex; flex-direction: column; min-width: 0; }
 .vrm-ao-site-nom b { font-size: 17px; font-weight: 700; }
 .vrm-ao-site-nom small { font-size: 13px; color: var(--fu-gris, #6e6e73); font-variant-numeric: tabular-nums; }
-.vrm-ao-etat { font-size: 13px; font-weight: 700; text-align: right; display: flex; flex-direction: column; align-items: flex-end; max-width: 46%; }
-.vrm-ao-etat small { font-weight: 400; color: var(--fu-gris, #6e6e73); font-size: 12px; line-height: 1.3; overflow-wrap: anywhere; }
-.vrm-ao-etat.is-fait { color: var(--fu-encre, #1d1d1f); }
-.vrm-ao-etat.is-refuse, .vrm-ao-etat.is-incertain, .vrm-ao-etat.is-a-faire { color: var(--fu-ambre-txt, var(--n-ambre)); }
-.vrm-ao-etat.is-envoi { color: var(--fu-gris, #6e6e73); }
 .vrm-ao-ouvrir {
   flex: none; min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 999px; background: var(--fu-case, #f2f2f7);
   color: inherit; font-size: 15px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
@@ -94,8 +78,6 @@
 .vrm-ao-neuve-txt small { font-size: 13px; color: var(--fu-gris, #6e6e73); }
 
 /* Actions et chronologie de la fiche d'un N°. */
-.vrm-fp-outils { display: flex; gap: 10px; margin: -4px 0 16px; }
-.vrm-fp-outils .vrm-ao-second { flex: 1 1 0; min-height: 48px; background: var(--vrm-surface, #F2F2F7); color: var(--vrm-ink, #000000); }
 .vrm-fp-evs { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .vrm-fp-ev { display: flex; gap: 10px; align-items: baseline; font-size: 15px; line-height: 1.35; min-width: 0; }
 .vrm-fp-ev time, .vrm-fp-ev .vrm-fp-ev-sansdate { flex: none; min-width: 52px; font-size: 13px; color: var(--vrm-muted, #48484A); font-variant-numeric: tabular-nums; }

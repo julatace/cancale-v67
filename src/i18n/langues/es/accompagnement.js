@@ -211,4 +211,11 @@ export default {
   "vide.colis.geste": "Ver mis ventas ›",
   "vide.comptes.pourquoi": "Instala la extensión y abre vinted.fr conectado: la cuenta se vincula sola.",
   "vide.comptes.geste": "Comprobar mi instalación ›",
+  "vide.ventesSites.pourquoi": "En cuanto un artículo se vende en uno de tus sitios, la venta aparece aquí con su paquete.",
+  "vide.achatsSites.titre": "Aún no hay compras",
+  "vide.achatsSites.pourquoi": "Tus compras en tus sitios llegan aquí; una compra en un mercadillo o una tienda se añade a mano («⋯»).",
+  "vide.ventesSites.publier": "Publicar un anuncio",
+  "vide.ventesSites.court": "Las ventas de todos tus sitios llegan aquí.",
+  "vide.ventesSites.publierPremiere": "Publicar mi primer anuncio",
+  "vide.ventesSites.relierSite": "Conectar un sitio",
 };

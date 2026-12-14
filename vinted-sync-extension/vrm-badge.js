@@ -475,6 +475,20 @@ function vrmVerifVisible(sel) {
   .ap-tout .lu { margin: 0; }
   .bulle { background: var(--plan); box-shadow: var(--plan-ombre); }
   .fav { border-top: 0; padding-top: 0; }
+  /* 5.602.0 : l'état d'en haut quand personne ne peut recevoir de message — AVANT la liste : une phrase, ses chiffres, UN geste. */
+  .fav-haut { background: var(--vu-plaque); color: var(--vu-encre); border: 1px solid var(--vu-filet); border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; display: grid; gap: 8px; }
+  .fav-haut-t { margin: 0; font: 700 15px/1.3 var(--vu-police); color: var(--vu-encre); }
+  .fav-haut-c { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--vu-muet); }
+  .fav-haut-c b { color: var(--vu-encre); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .fav-haut-pq { font-size: 13px; color: var(--vu-muet); }
+  .fav-haut-pq > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--vu-sur-2); }
+  .fav-haut-pq > summary:focus-visible { outline: 2px solid var(--vu-encre); outline-offset: 2px; border-radius: 6px; }
+  .fav-haut-pq p { margin: 4px 0 0; }
+  .fav-haut-g { display: grid; gap: 8px; }
+  .fav-haut-g .outils { margin: 0; }
+  .fav-haut-g .outils .vu-btn { width: 100%; min-height: 44px; }
+  .fav-haut-g [data-fav-lc-aide] { display: none; }   /* l'explication est sous « Pourquoi ? » : une phrase visible par bloc (§7) */
+  .fav-haut-b { width: 100%; min-height: 44px; }
   .fav .b { margin-top: 12px; }
   .plaque { box-shadow: inset 0 .5px 1px rgb(var(--o) / .26), inset 0 0 0 .5px rgb(var(--o) / .08), 0 .5px 0 rgb(255 255 255 / .6); }
   .autre { background: var(--plan); box-shadow: var(--plan-ombre); border-radius: 16px; padding: 10px 12px; }
@@ -753,6 +767,13 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .rang .px.quand { font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .carte[data-grand] .rang.nonlu .ti { font-weight: 700; }
   .pt5 { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--n-accent, #0F6B4C); margin-right: 6px; vertical-align: middle; }
+  /* 5.579 (nouveauxpanneau) : nouveau depuis son dernier regard — fond teinté de l'accent + diode ; le compteur de l'onglet. */
+  li[data-nouveau], li[data-nouveau] > :first-child, .offre6[data-nouveau] { background: color-mix(in srgb, var(--n-accent, var(--accent)) 10%, transparent) !important; }
+  li[data-nouveau] > :first-child, .offre6[data-nouveau] { box-shadow: inset 3px 0 0 var(--n-accent, var(--accent)) !important; }
+  .nv8n { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--n-accent, var(--accent)); color: var(--n-carte, var(--carte)); font: 700 11px/1 inherit; font-variant-numeric: tabular-nums; vertical-align: middle; flex: none; }
+  .nv8 { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 0 10px; padding: 3px 10px; border-radius: 10px; background: color-mix(in srgb, var(--n-accent, var(--accent)) 12%, transparent); color: var(--n-encre, var(--texte)); font: 600 12px/1.3 inherit; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .panneau > .nv8 { margin: 0 0 8px; }
+  .nv8::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--n-accent, var(--accent)); }
   .carte[data-grand] li[data-ouverte] > .rang { background: var(--n-neutre); }
   .fiche5 { padding: 4px 16px 16px; }
   .ph5 { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 8px 0; }
@@ -1087,6 +1108,13 @@ function vrmVerifVisible(sel) {
   .th6r .cels6 > [data-fav6-tri="acheteur"], .th6r .cels6 > [data-fav6-tri="etat"], .th6r .cels6 > [data-fav6-tri="date"] { justify-content: flex-start; }
   .cel6 .of6, .cel6 .rs6 { display: block; margin-top: 2px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); white-space: normal; }
   .cel6[data-col="etat"] { white-space: normal; }
+  /* 5.621 — J'aime Vestiaire : « Pseudo non lu » en gris ; « Pourquoi ? » replié (une phrase visible, le reste dessous). */
+  .vf6 .vf-gris { color: var(--n-encre-3, var(--vu-muet)); }
+  .vf6 .vf-pq { margin-top: 2px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .vf6 .vf-pq > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: var(--n-encre-2); list-style: none; }
+  .vf6 .vf-pq > summary::-webkit-details-marker { display: none; }
+  .vf6 .vf-pq > p { margin: 0 0 6px; white-space: normal; max-width: 46ch; }
+  .vf6 .fav6-envoi [data-vf-recharger] { min-height: 44px; }
   /* ══ 5.554 (Julien, 5 déc. : « fais quelque chose d'un peu mieux en termes de design ») — LA RANGÉE D'UN FAVORI CONTACTÉ ══
      Le prix porte l'offre faite (« 49 € → 26,60 € », la réduction en petite plaque), l'état une pastille à icône (✓ envoyé ·
      bulle « déjà contacté », contour seul : un fait calme), puis UNE ligne (« 09:57 · version 2 », l'heure à l'encre). Gris de
@@ -1101,6 +1129,7 @@ function vrmVerifVisible(sel) {
   .et6.et6i svg { flex: none; }
   .et6.et6i[data-statut="envoye"], .et6.et6i[data-statut="offre"] { background: var(--n-carte-2); color: var(--n-encre); box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); }
   .et6.et6i[data-statut="deja"] { background: transparent; color: var(--n-encre-2); font-weight: 500; box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); }
+  .et6.et6i.et6-coche { width: 26px; padding: 0; justify-content: center; box-shadow: none; background: color-mix(in srgb, var(--n-encre-2) 10%, transparent); opacity: .8; }
   .cel6 .ev6v6 { display: inline-flex; align-items: center; height: 22px; margin: 0 0 0 6px; padding: 0 8px; border-radius: 6px; vertical-align: middle; font: 500 12px/22px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); box-shadow: inset 0 0 0 1px var(--n-bord, var(--n-trait)); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cel6 .ev6l { display: block; margin: 5px 0 0 2px; font: 400 12px/16px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .cel6 .ev6l .ev6h { color: var(--n-encre); font-weight: 600; }
@@ -1141,6 +1170,13 @@ function vrmVerifVisible(sel) {
   .rl6-reg textarea { min-height: 88px; }
   .rl6-reg select { min-height: 44px; }
   .rl6-case span { display: flex; align-items: center; justify-content: flex-start; gap: 10px; min-height: 44px; }
+  .pp11 { margin-top: 14px; } .pp11 ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 10px; }
+  .pp11 li { padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2, rgba(127,127,127,.08)); }
+  .pp11-t { display: flex; align-items: center; gap: 10px; min-height: 44px; } .pp11-t .fl-mil { flex: 1; min-width: 0; display: grid; } .pp11-t small { color: var(--vu-muet); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pp11 .bulle { margin-top: 6px; } .pp11 textarea { width: 100%; margin-top: 8px; box-sizing: border-box; }
+  .pp11 li[data-fav-perso-modifie] .pp11-t .vu-lien { font-weight: 700; }
+  .env6-mode { margin: 6px 0 8px; }
+  .case5.fait6 input[type="checkbox"] { opacity: .45; filter: grayscale(1); cursor: not-allowed; pointer-events: none; }
   .rl6-case input[type="checkbox"] { width: 22px !important; height: 22px; min-height: 0; flex: 0 0 22px; margin: 0; padding: 0; }
   .rl6-case b { flex: 1; }
   .tc6-seg { margin: 0 0 8px; display: flex; flex-wrap: wrap; }
@@ -1268,6 +1304,8 @@ function vrmVerifVisible(sel) {
   .rg6 b { display: block; font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
   /* 22 nov. (audit, banc « tout toucher ») : les sept jours de la semaine faisaient 32 px de large — chacun 44 px, la rangée passe à la ligne s'il le faut. */
   .rg6.jours6 { flex-wrap: wrap; }
+  .rg6[data-tt-modes] { flex-wrap: wrap; gap: 8px; justify-content: flex-start; }   /* 5.578 : les trois modes (#1845) débordaient à 390 px — ils passent à la ligne */
+  .rg6[data-tt-modes] > span { flex: 1 1 100%; }
   .rg6.jours6 > .vue5 { grid-auto-columns: minmax(44px, 1fr); flex: 1 1 322px; max-width: 100%; }
   .rg6 small { display: block; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
   .rg6 .v6 { font-weight: 600; text-align: right; }
@@ -1285,6 +1323,31 @@ function vrmVerifVisible(sel) {
   .pied6 .vu-plein { flex: none !important; width: auto !important; min-width: 140px; min-height: 44px; padding: 0 22px; border-radius: 12px; }
   .pied6 .vu-lien { white-space: nowrap; }
   .acc6 { padding: 8px 0; max-width: 980px; }
+  /* 12 déc. — panneau simple : Paramètres en menu, une rangée d'automatisation = un nom + un interrupteur. */
+  .par6-r { appearance: none; -webkit-appearance: none; width: 100%; background: transparent; border: 0; border-top: .5px solid var(--n-trait); padding: 8px 0; text-align: left; cursor: pointer; gap: 12px; }
+  .par6-r > span { display: flex; flex-direction: column; min-width: 0; }
+  .par6-r b { font-weight: 500; }
+  .par6-r small { font: 400 12px/16px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .au6-haut { padding: 4px 12px 0; }
+  .par6-retour { min-height: 44px; display: inline-flex; align-items: center; }
+  .au6-li { display: flex; align-items: center; gap: 4px; border-bottom: .5px solid var(--n-trait); padding-right: 8px; }
+  .au6-li .au6-i { border-bottom: 0; flex: 1 1 auto; min-width: 0; }
+  .au6-v { color: var(--n-encre-2); padding: 0 12px; }
+  .ann6-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px; padding: 10px 12px; border-radius: 16px; background: var(--n-carte-2, var(--n-carte)); }
+  .ann6-n { margin-right: 6px; font-weight: 600; }
+  .ann6-g { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .ann6-b { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+  .ann6-pq { font-size: 11px; line-height: 14px; color: var(--n-encre-2); max-width: 160px; }
+  .ann6-plus { position: relative; }
+  .ann6-plus > summary { list-style: none; cursor: pointer; }
+  .ann6-plus > summary::-webkit-details-marker { display: none; }
+  .ann6-pl { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 14px; background: var(--n-carte); box-shadow: 0 8px 24px rgb(0 0 0 / .35); min-width: 220px; }
+  .ann6-pl .ann6-g, .ann6-pl .ann6-b { width: 100%; }
+  .acc6-geste { display: flex; padding: 4px 16px 0; }
+  .acc6-geste .vu-btn { width: auto !important; flex: none; padding: 0 22px; }
+  .q7s { margin: 0; }
+  .q7s > summary { list-style: none; cursor: pointer; }
+  .q7s > summary::-webkit-details-marker { display: none; }
   .au6-retour { display: none; align-items: center; gap: 4px; min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: var(--n-encre); font: 500 15px/20px -apple-system, Inter, system-ui, sans-serif; cursor: pointer; }
   .geste6 { margin: 12px 16px; padding: 12px 16px; border-radius: 12px; background: var(--n-carte); }
   /* 5.424 — Publier aussi sur… : la feuille avant / après et la frise */
@@ -1311,6 +1374,86 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .geste6 .vu-btn:not(.vu-plein) { background: var(--n-carte-2); color: var(--n-encre); box-shadow: none; }
   .carte[data-grand] .geste6 .rg6:last-child { border-bottom: 0; }
   .geste6 h3 { margin: 4px 0 8px; font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre); }
+  /* 5.621 (repubclair, Julien : « fais quelque chose de plus beau ») — l'atelier Republier : UNE carte centrée, l'article en
+     tête (vignette, N° gravé, nom, prix), une phrase d'état (point vert = prêt), le héros avant → ce qui sera publié, une rangée
+     de pilules, « Réglages » et « Pourquoi ? » repliés, Annuler en lien et UN bouton plein. Aucune couleur hors le vert. */
+  /* Le vert de « prêt / fait » : un point et une coche, rien d'autre (demande du 12 déc. : « seulement le vert pour prêt /
+     fait ») — un jeton LOCAL à l'atelier : le panneau v4 reste sans vert ailleurs (--n-vert y vaut l'encre). 3:1 sur blanc et sur #17171A. */
+  .geste6.rq9 { --rq9-ok: #24A148; }
+  .geste6.rq9, .carte[data-grand] .geste6.rq9, .carte[data-grand] .vx6 .geste6.rq9 { background: transparent; border: 0; box-shadow: none; padding: 0; margin: 16px; }
+  .rq9-carte { max-width: 720px; margin: 0 auto; padding: 28px; border-radius: 20px; background: var(--n-carte); border: 1px solid var(--n-trait); display: grid; gap: 20px; box-sizing: border-box; }
+  .rq9-sur { margin: 0; font: 600 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .rq9-tete { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .rq9-av { flex: none; width: 52px; height: 52px; border-radius: 14px; object-fit: cover; background: var(--n-carte-2); border: 1px solid var(--n-trait); }
+  .rq9-tt { display: grid; gap: 3px; min-width: 0; justify-items: start; }
+  .rq9-tt .plaque { margin-bottom: 2px; }
+  .rq9-tt > b, .rq9-h { font: 600 17px/22px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); overflow-wrap: anywhere; }
+  .rq9-tt > small { font: 400 14px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .rq9-etat { margin: -8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font: 500 15px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
+  .rq9-point { flex: none; width: 8px; height: 8px; border-radius: 4px; background: var(--n-encre-3); }
+  .rq9-point[data-k="ok"] { background: var(--rq9-ok); }
+  .rq9-point[data-k="cours"] { background: var(--n-encre-2); animation: rq9-pouls 1.2s ease-in-out infinite; }
+  @keyframes rq9-pouls { 50% { opacity: .3; } }
+  .rq9-heros { display: grid; grid-template-columns: minmax(0, 300px) 32px minmax(0, 300px); justify-content: center; align-items: center; gap: 8px; }
+  .rq9-heros.rq9-un { grid-template-columns: minmax(0, 300px); }
+  .rq9-f { margin: 0; display: grid; gap: 8px; }
+  .rq9-img { display: block; width: 100%; aspect-ratio: 1 / 1; height: auto; object-fit: contain; border-radius: 16px; background: var(--n-carte-2); border: 1px solid var(--n-gris-bord, var(--n-trait)); box-sizing: border-box; }
+  .rq9-f figcaption { text-align: center; font: 500 13px/18px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre-2); }
+  .rq9-f[data-apercu="pret"] figcaption { color: var(--n-encre); }
+  .rq9-fl { color: var(--n-encre-3); display: grid; place-items: center; } .rq9-fl svg { width: 24px; height: 24px; }
+  .rq9-liste { list-style: none; margin: 0; padding: 0; display: grid; }
+  .rq9-art { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--n-trait); }
+  .rq9-art .rq9-av { width: 44px; height: 44px; border-radius: 12px; } .rq9-art .rq9-tt { flex: 1; }
+  .rq9-ordre { display: flex; gap: 6px; } .rq9-note { margin: -12px 0 0; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .rq9-rapides { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  .rq9-grp { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .rq9-gl { font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); margin-right: 4px; }
+  .rq9-pil { min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--n-gris-bord, var(--n-trait)); background: transparent; color: var(--n-encre); font: 500 14px/20px var(--n-police, system-ui); cursor: pointer; width: auto; flex: none; }
+  .rq9-pil[aria-pressed="true"] { border-color: var(--n-encre-2); background: color-mix(in srgb, var(--n-encre) 12%, transparent); font-weight: 600; }
+  .rq9-pil:focus-visible, .rq9-lien:focus-visible, .rq9-plein:focus-visible, .rq9-d > summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+  .rq9-d { border-radius: 14px; background: var(--n-carte-2); padding: 0 16px; }
+  .rq9-d > summary { min-height: 48px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; cursor: pointer; list-style: none; font: 500 15px/20px var(--n-police, system-ui); color: var(--n-encre); }
+  .rq9-d > summary::-webkit-details-marker { display: none; }
+  .rq9-d > summary small { color: var(--n-encre-2); font: 400 13px/18px var(--n-police, system-ui); }
+  .rq9-d > summary::after { content: ''; margin-left: auto; width: 8px; height: 8px; border-right: 1.5px solid var(--n-encre-3); border-bottom: 1.5px solid var(--n-encre-3); transform: rotate(45deg); }
+  .rq9-d[open] > summary::after { transform: rotate(-135deg); }
+  .rq9-d[open] { padding-bottom: 12px; }
+  .rq9-d + .rq9-d { margin-top: -12px; }
+  .rq9-pied { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 4px; }
+  .rq9-lien { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--n-encre-2); font: 500 15px/20px var(--n-police, system-ui); cursor: pointer; width: auto; flex: none; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
+  .rq9-lien:hover { color: var(--n-encre); text-decoration-color: currentColor; }
+  .rq9-etat .rq9-lien { min-height: 32px; color: var(--n-encre); text-decoration-color: currentColor; }
+  .rq9-plein { min-height: 48px; padding: 0 28px; border-radius: 999px; border: 0; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: 600 16px/20px var(--n-police, system-ui); cursor: pointer; width: auto; flex: 0 1 auto; display: inline-grid; place-items: center; text-decoration: none; }
+  .rq9-plein:disabled { background: var(--n-carte-2); color: var(--n-encre-2); cursor: not-allowed; }
+  .rq9-afin { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); }
+  .rq9-afin small { font: inherit; color: inherit; }
+  .rq9-afin .rq9-lien { min-height: 32px; padding: 0; font: 500 13px/18px var(--n-police, system-ui); color: var(--n-encre); text-decoration-color: currentColor; }
+  .rq9-frise { list-style: none; margin: 0; padding: 0; display: grid; }
+  .rq9-frise li { position: relative; display: grid; grid-template-columns: 28px 1fr; gap: 14px; align-items: start; padding-bottom: 18px; }
+  .rq9-frise li:last-child { padding-bottom: 0; }
+  .rq9-frise li:not(:last-child)::after { content: ''; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--n-trait); }
+  .rq9-frise li[data-etat="faite"]:not(:last-child)::after { background: var(--rq9-ok); opacity: .5; }
+  .rq9-pt { width: 28px; height: 28px; border-radius: 14px; border: 2px solid var(--n-gris-bord, var(--n-trait)); box-sizing: border-box; display: grid; place-items: center; }
+  .rq9-pt svg { width: 16px; height: 16px; }
+  .rq9-frise li[data-etat="faite"] .rq9-pt { border-color: var(--rq9-ok); background: var(--rq9-ok); color: #FFFFFF; }
+  .rq9-frise li[data-etat="cours"] .rq9-pt { border-color: var(--n-encre); border-top-color: transparent; animation: rq9-tourne .9s linear infinite; }
+  @keyframes rq9-tourne { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .rq9-frise li[data-etat="cours"] .rq9-pt, .rq9-point[data-k="cours"] { animation: none; } }
+  .rq9-pl { display: grid; gap: 2px; padding-top: 3px; }
+  .rq9-pl b { font: 600 15px/20px var(--n-police, system-ui); color: var(--n-encre); }
+  .rq9-frise li[data-etat="attente"] .rq9-pl b { color: var(--n-encre-2); font-weight: 500; }
+  .rq9-pl small { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+  .rq9-suivi > .rq9-sur { max-width: 720px; margin: 0 auto 8px; }
+  .rq9-suivi > .rq9-pied { max-width: 720px; margin: 8px auto 0; }
+  .rq9-fini { justify-items: center; text-align: center; }
+  .rq9-fini-img { width: 160px; height: 160px; object-fit: cover; border-radius: 16px; border: 1px solid var(--n-gris-bord, var(--n-trait)); }
+  .rq9-ok { margin: 0; display: flex; align-items: center; gap: 8px; font: 600 17px/22px var(--n-police, system-ui); color: var(--n-encre); }
+  .rq9-fini .rq9-pied { width: 100%; }
+  .rq9-fini .rq9-tete .rq9-av { display: none; } .rq9-fini .rq9-tete { justify-content: center; } .rq9-fini .rq9-tt { justify-items: center; }
+  .rq9-sous { margin: 0; color: var(--n-encre-2); }
+  @media (max-width: 760px) { .geste6.rq9 { margin: 8px; } .rq9-carte { padding: 20px; gap: 18px; } .rq9-heros { grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); } .rq9-heros.rq9-un { grid-template-columns: minmax(0, 260px); } .rq9-plein { flex: 1 1 auto; } .rq9-gl { flex-basis: 100%; margin: 0 0 2px; } .rq9-pil { padding: 0 12px; } }
+  .afin7-mini { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px; color: var(--n-encre-2); font: 500 14px/20px -apple-system, Inter, system-ui, sans-serif; }
+  .afin7-mini .vu-btn { width: auto; flex: none; min-height: 44px; }
   /* 5.432 (gardeprix, prixpartout) : la confirmation du chiffre EN GRAND ; les autres sites sous la saisie. */
   .garde6 { display: block; border-left: 3px solid var(--vu-ambre); }
   .garde6 h3 { margin: 0 0 6px; }
@@ -1805,6 +1948,35 @@ function vrmVerifVisible(sel) {
     .carte[data-grand] .pied6 { padding: 10px 16px; }
   }
   /* ══ fin 5.427 ══ */
+  /* ══ 10 déc. soir — L'IPHONE (paquet Orion, data-tel10) : « comme d'hab », juste un dessin propre — noir v4, de l'espace,
+     un grand titre, les zones sûres, rien de serré. La page LIT ; les séries longues se font depuis l'ordinateur. ══ */
+  @media (max-width: 760px) {
+    .carte[data-grand] .vx6[data-tel10] .tete6 { padding: max(12px, env(safe-area-inset-top)) 6px 2px 20px; }
+    .carte[data-grand] .vx6[data-tel10] .tete6 h1 { font: 700 28px/34px var(--n-police); letter-spacing: -.5px; }
+    .carte[data-grand] .vx6[data-tel10] .corps6 { padding-bottom: 28px; }
+    .carte[data-grand] .vx6[data-tel10] .sec6 { padding: 18px 20px 4px; }
+    .carte[data-grand] .vx6[data-tel10] .acc6 > .ac { margin: 12px 20px 4px; }
+    .carte[data-grand] .vx6[data-tel10] .tuiles6 { gap: 12px; }
+    .carte[data-grand] .vx6[data-tel10] .tu6 { border-radius: 18px; padding: 14px 16px; }
+    .carte[data-grand] .vx6[data-tel10] .geste6 { margin: 12px 20px; padding: 16px; border-radius: 18px; }
+    .carte[data-grand] .vx6[data-tel10] .side6 { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  }
+  .tel10-ordi { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; margin: 12px 20px 4px; padding: 12px 12px 12px 16px; border-radius: 18px; background: var(--n-carte); font: 500 15px/20px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre); }
+  .tel10-b { display: inline-flex; align-items: center; min-height: 44px; border-radius: 999px; padding: 0 16px; white-space: nowrap; text-decoration: none; }
+  .geste6[data-tel10] .tel10-ordi { margin: 8px 0 4px; padding: 0; background: transparent; color: var(--n-encre-2); }
+  .carte[data-grand] .tel10-fav .n6 { padding: 18px 24px 8px !important; }
+  .tel10-fav > .note5 { margin: 12px 20px; }
+  .tel10-l { list-style: none; margin: 0 20px; padding: 0; background: var(--n-carte); border-radius: 18px; overflow: hidden; }
+  .tel10-r { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 68px; padding: 10px 14px; }
+  .tel10-r + .tel10-r { border-top: 1px solid var(--n-trait); }
+  .tel10-r .vig { width: 48px; height: 48px; border-radius: 10px; }
+  .tel10-m { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .tel10-m b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font: 500 15px/20px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre); }
+  .tel10-m small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/18px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre-2); }
+  .tel10-m .tel10-et { color: var(--n-encre); }
+  .tel10-m .tel10-et[data-ton="ambre"] { color: var(--vu-ambre, #FFB340); }
+  /* Articles au téléphone : aucun geste EN MASSE (republier, baisser, masquer… en série) — ni le choix d'action, ni les cases. */
+  .vx6[data-tel10] [data-ann-action], .vx6[data-tel10] .ann6-bas, .vx6[data-tel10] .case5:has(input[data-ann-sel]), .vx6[data-tel10] .case5:has(input[data-ann-tout]) { display: none !important; }
   /* ══ 5.460 — PAS CONNECTÉ : le grand panneau FLOUTÉ (inert), la connexion en feuille DEDANS ══
      (Julien, 27 nov. : « le gros panneau directement […] avec les données floutées […] Et on se connecte ici »). */
   .carte[data-hors-ligne] > .contenu { filter: blur(6px) saturate(.85); opacity: .92; pointer-events: none; user-select: none; -webkit-user-select: none; }
@@ -1820,6 +1992,14 @@ function vrmVerifVisible(sel) {
   .cx-tete span { font-size: 14px; line-height: 20px; color: var(--n-encre-2, #5F646C); }
   .cx-x { flex: none; width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--n-carte-2, #F2F2F7); color: var(--n-encre, #16181D); font-size: 22px; line-height: 1; cursor: pointer; }
   .cx-x:focus-visible { outline: 2px solid var(--n-encre, #16181D); outline-offset: 2px; }
+  /* 12 déc. (revue) : la carte prend la hauteur de son contenu ; les trois états (pas connecté · en attente · expirée) ont la
+     même forme et une ligne d'état de hauteur fixe ⇒ la carte ne bouge pas quand l'état change. */
+  .cx-choix { display: flex; flex-direction: column; gap: 12px; }
+  .cx-phrase { margin: 4px 0 0; font: 600 17px/22px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
+  .cx-etat3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; height: 20px; color: var(--n-encre-2); }
+  .cx-rond6 { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: cxTourne6 .9s linear infinite; }
+  @keyframes cxTourne6 { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .cx-rond6 { animation: none; } }
   .cx .cx-liens { display: flex; flex-wrap: wrap; gap: 0 16px; justify-content: center; margin-top: 4px; }
   .cx .verif { margin-top: 10px; }
   .cx .verif .etat { margin-top: 0; }
@@ -1865,6 +2045,16 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .fav6-table .un6:not(.vu-plein) { background: var(--n-carte) !important; color: var(--n-encre) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--n-trait), 0 1px 2px rgb(16 24 40/.06) !important; }
   .carte[data-grand] .fav6-table .un6:not(.vu-plein):hover { box-shadow: inset 0 0 0 1px var(--n-encre-2) !important; }
   .carte[data-grand] .fav6-table .un6 svg { flex: none; }
+  /* 12 déc. : le bloc des lots au style du tableau (vignette 48 px, bouton comme « Envoyer »), « Ventes ailleurs » aligné */
+  .carte[data-grand] .lot5 .un6 { display: inline-flex; align-items: center; justify-content: center; flex: none; width: auto; min-height: 44px; height: 44px; margin: 0; padding: 0 14px; border-radius: 10px; font: 600 14px/20px var(--n-police); white-space: nowrap; background: var(--n-carte) !important; color: var(--n-encre) !important; border: 0 !important; box-shadow: inset 0 0 0 1px var(--n-trait), 0 1px 2px rgb(16 24 40/.06) !important; }
+  .carte[data-grand] .lot5 .un6:hover { box-shadow: inset 0 0 0 1px var(--n-encre-2) !important; }
+  .carte[data-grand].carte .vx6 .corps6 .lot5 .rang button.vu-btn.un6, .carte[data-grand] .lot5 .rang button.vu-btn.un6 { background-color: var(--n-carte) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent) !important; color: var(--n-encre) !important; }
+  .carte[data-grand] .lot5 .rang .vig { width: 48px; height: 48px; flex: none; object-fit: cover; overflow: hidden; }
+  .carte[data-grand] .lot5-t .lot5-pq { margin: 0; flex: 1 1 auto; min-width: 0; }
+  .carte[data-grand] .lot5 .rang .mil { flex: 1 1 auto; min-width: 0; }
+  .carte[data-grand] .lot5 .rang span.vig { border-radius: 10px; background: var(--n-carte-2); }
+  .carte[data-grand] .fav6 > .pq5 { margin: 12px 16px 0; }
+  .carte span.vig > img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
   .carte[data-grand] .fav6 .ok6 { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 16px; background: var(--n-vert-fond); color: var(--n-vert); flex: none; }
   .carte[data-grand] .fav6-table .cel6[data-col="etat"] .et6 { white-space: nowrap; }
   .carte[data-grand] .fav6-table .cel6 .of6 { white-space: nowrap; }
@@ -1941,10 +2131,17 @@ function vrmVerifVisible(sel) {
     min-height: 44px; padding: 0 16px; border: 0 !important; border-radius: 12px; background-clip: border-box !important;
     background-color: var(--n-carte-2); box-shadow: none; color: var(--n-encre); font: 600 14px/20px var(--n-police);
     transition: transform 90ms ease-out, background-color 120ms ease-out; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-  .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-bord); }
+  .carte[data-grand] .vx6 .vu-btn:hover:not(:disabled), .carte[data-grand] .vx6 .imp6:hover:not(:disabled), .carte[data-grand] .vx6 .maj6:hover { background-color: var(--n-gris-bord, var(--n-trait)); }
   .carte[data-grand] .vx6 .vu-btn:active:not(:disabled), .carte[data-grand] .vx6 .imp6:active:not(:disabled), .carte[data-grand] .vx6 .maj6:active,
   .carte[data-grand] .vx6 .vu-seg button:active, .carte[data-grand] .vx6 .seg6 button:active, .carte[data-grand] .vx6 .sw7:active { transform: scale(.97); }
-  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-plein) !important; color: var(--n-sur-plein) !important; box-shadow: none !important; }
+  .rep10 { margin: 4px 16px 12px; padding: 16px 18px; border-radius: 22px; background: var(--n-carte); display: flex; flex-direction: column; gap: 6px; }
+  .rep10 b { font-size: 16px; font-weight: 600; color: var(--n-encre); }
+  .rep10 p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--n-encre); }
+  .rep10 .rep10-quoi { color: var(--n-encre-2); font-size: 13px; }
+  .carte[data-grand] .vx6 .seg6 button[data-robot] { min-width: 64px; min-height: 44px; }
+  .carte[data-grand] .rep10 .rep10-b, .rep10 .rep10-b { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--vu-plein, var(--n-encre)); color: var(--vu-plein-encre, var(--n-carte)); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .rep10 .rep10-b:active { transform: scale(.97); }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--vu-plein, var(--n-encre)) !important; color: var(--vu-plein-encre, var(--n-carte)) !important; box-shadow: none !important; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein { border-radius: 22px; padding: 0 20px; }
   .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { filter: none; background-color: var(--n-encre-2) !important; }
   .carte[data-grand] .vx6 .vu-btn:disabled, .carte[data-grand] .vx6 .imp6:disabled { opacity: .45; cursor: default; }
@@ -1956,10 +2153,10 @@ function vrmVerifVisible(sel) {
     background-color: var(--n-carte) !important; color: var(--n-encre) !important; box-shadow: 0 1px 2px rgb(0 0 0 / .25) !important; }
   /* L'interrupteur : la forme de l'app (51 × 31 dans une cible de 44). Allumé = l'encre ; éteint = le creux. */
   .carte[data-grand] .sw7 { -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 51px !important; height: 31px !important; margin: 6px 0; padding: 0; border: 0; border-radius: 16px;
-    background: var(--n-bord); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }
+    background: var(--n-gris-bord, var(--n-trait)); cursor: pointer; transition: background-color 160ms ease-out, transform 90ms ease-out; }
   .carte[data-grand] .sw7::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform 180ms cubic-bezier(.23, 1, .32, 1); }
-  .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--n-plein); }
-  .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--n-sur-plein); }
+  .carte[data-grand] .sw7:checked, .carte[data-grand] .sw7[aria-checked="true"] { background: var(--vu-plein, var(--n-encre)); }
+  .carte[data-grand] .sw7:checked::after, .carte[data-grand] .sw7[aria-checked="true"]::after { transform: translateX(20px); background: var(--vu-plein-encre, var(--n-carte)); }
   .carte[data-grand] .sw7.sw7-b { box-sizing: content-box; width: 51px !important; height: 31px !important; margin: 0; border: 7px solid transparent !important; background-clip: padding-box !important; border-radius: 23px; }
   .carte[data-grand] .sw7-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; }
   .carte[data-grand] .sw7-l > span { min-width: 0; display: flex; flex-direction: column; }
@@ -1971,6 +2168,9 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .pq7[open] > summary::after { transform: rotate(90deg); }
   .carte[data-grand] .pq7-c { padding: 0 0 8px; font: 400 13px/19px var(--n-police); color: var(--n-encre-2); }
   .carte[data-grand] .pq7-c p { margin: 0 0 6px; }
+  /* 5.574 (7 déc., Julien : « pour le téléphone trop de texte ») : au téléphone, la description coupée (« … ») d'une automatisation
+     dans la liste se tait (elle est entière en tête de sa page), la seconde ligne des messages aux favoris aussi (au survol, dans « Messages »). */
+  @media (max-width: 760px) { .carte[data-grand] .au6-i .me, .carte[data-grand] .ag6-t .ag6-msg, .carte[data-grand] .ag6-t small.ag6-msg, .carte[data-grand] [data-messages-nonlus] .lu-q { display: none !important; } .carte[data-grand] .au6-i .mil { flex: 1 1 auto; } }
   .carte[data-grand] .un7 { margin: 0 0 4px; }
   /* Une fourchette « au hasard » : la phrase en titre, deux curseurs nommés dessous. */
   .carte[data-grand] .cd7-l { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
@@ -2013,7 +2213,7 @@ function vrmVerifVisible(sel) {
   .carte[data-grand] .cpt7-r { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 4px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--n-encre); text-align: left; cursor: pointer; }
   .carte[data-grand] .cpt7-r:hover, .carte[data-grand] .cpt7-r[aria-selected="true"] { background: var(--n-carte-2); }
   .carte[data-grand] .cpt7-r > i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--n-encre); color: var(--n-fond); font: 700 12px/1 var(--n-police); font-style: normal; }
-  .carte[data-grand] .cpt7-r[data-ici="non"] > i { background: var(--n-bord); color: var(--n-encre); }
+  .carte[data-grand] .cpt7-r[data-ici="non"] > i { background: var(--n-gris-bord, var(--n-trait)); color: var(--n-encre); }
   .carte[data-grand] .cpt7-r > span { display: flex; flex-direction: column; min-width: 0; }
   .carte[data-grand] .cpt7-r b { font: 600 14px/18px var(--n-police); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .carte[data-grand] .cpt7-r small { font: 400 12px/16px var(--n-police); color: var(--n-encre-2); }
@@ -2057,9 +2257,9 @@ function vrmVerifVisible(sel) {
      la plaque N° en métal gravé, des étiquettes d'état en pilule, des cases nettes ; « Envoyer » d'une rangée au survol
      à l'ordinateur (la rangée porte son état ; le geste principal est « Envoyer à N » en bas). Couleurs : les jetons de l'app. */
   .carte[data-grand] .side6 { background: var(--n-laterale, var(--n-carte)) !important; }
-  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-perle-2, var(--n-plein)) !important; background-image: linear-gradient(180deg, var(--n-perle-1, var(--n-plein)), var(--n-perle-2, var(--n-plein))) !important;
-    color: var(--n-sur-perle, var(--n-sur-plein)) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 -1px 0 rgb(0 0 0 / .12), 0 6px 18px rgb(0 0 0 / .28) !important; border-radius: 999px; font-weight: 650; }
-  .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { background-image: linear-gradient(180deg, var(--n-perle-2, var(--n-plein)), var(--n-perle-2, var(--n-plein))) !important; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein, .carte[data-grand] .vx6 .vu-plein { background-color: var(--n-perle-2, var(--vu-plein, var(--n-encre))) !important; background-image: linear-gradient(180deg, var(--n-perle-1, var(--vu-plein, var(--n-encre))), var(--n-perle-2, var(--vu-plein, var(--n-encre)))) !important;
+    color: var(--n-sur-perle, var(--vu-plein-encre, var(--n-carte))) !important; box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), inset 0 -1px 0 rgb(0 0 0 / .12), 0 6px 18px rgb(0 0 0 / .28) !important; border-radius: 999px; font-weight: 650; }
+  .carte[data-grand] .vx6 .vu-btn.vu-plein:hover:not(:disabled) { background-image: linear-gradient(180deg, var(--n-perle-2, var(--vu-plein, var(--n-encre))), var(--n-perle-2, var(--vu-plein, var(--n-encre)))) !important; }
   .carte[data-grand] .par5 .vu-btn.vu-plein { background-image: none !important; box-shadow: none !important; }
   .carte[data-grand] .plaque { height: 22px; padding: 2px 7px 0; border-radius: 5px; clip-path: none; color: #1E2227 !important; background: linear-gradient(180deg, #E9ECEF 0%, #BAC1C8 55%, #A7AFB7 100%) !important;
     box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), inset 0 -1px 0 rgb(0 0 0 / .25), 0 1px 2px rgb(0 0 0 / .4) !important; text-shadow: 0 1px 0 rgb(255 255 255 / .55); font: 700 12px/20px var(--n-police); }
@@ -2103,6 +2303,14 @@ function vrmVerifVisible(sel) {
   const carte = ombre.querySelector('.carte');
   const contenu = carte.querySelector('.contenu');
   const connexion = carte.querySelector('.connexion');
+  // 5.594 (`accueiletat`) : les deux gestes de l'état en un coup d'œil (« Réessayer », « Se connecter avec VRM »).
+  contenu.addEventListener('click', (ev) => {
+    const b = ev.target && ev.target.closest ? ev.target.closest('[data-ac-reessayer], [data-ac-connecter]') : null;
+    if (!b) return;
+    b.disabled = true;
+    const action = b.hasAttribute('data-ac-reessayer') ? 'renouvelerMaintenant' : 'lierAvecVRM';
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action }, () => { void chrome.runtime.lastError; b.disabled = false; try { lireAccueil(true); } catch (_) {} }); } catch (_) { b.disabled = false; }
+  });
   const question = ombre.querySelector('.question');
 
   // ══ 5.332 : LE CADRE (dans l'iframe de l'extension) ══════════════════════
@@ -2312,7 +2520,7 @@ function vrmVerifVisible(sel) {
     if (e.capte && envoiRefuse(f, v) && !(site.choix === 'non' && e.plateforme === 'vinted')) return { etat: 'geste', texte: TU('r_envoi_refuse') };
     if (e.plateforme === 'leboncoin') {
       const n = e.aRetirer && Array.isArray(e.aRetirer.liste) ? e.aRetirer.liste.length : 0;
-      if (n) return { etat: 'geste', texte: (() => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'paire', noms: 'paires' }; return n > 1 ? TU('r_lbc_retirer_n', { n, noms: m.noms }) : TU('r_lbc_retirer_1', { nom: m.nom }); })() };
+      if (n) return { etat: 'geste', texte: (() => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'article', noms: 'articles' }; return n > 1 ? TU('r_lbc_retirer_n', { n, noms: m.noms }) : TU('r_lbc_retirer_1', { nom: m.nom }); })() };
       const l = e.lbc;
       if (l && l.compte && l.compte.ok === false) return { etat: 'geste', texte: TU('r_lbc_geste') };
       if (!site.id && !(l && l.compte && l.compte.ok === true)) return { etat: 'attente', texte: TU('r_lbc_pas_reconnu') };
@@ -2537,14 +2745,56 @@ function vrmVerifVisible(sel) {
   }
   const grand6 = () => !LISTES && carte.hasAttribute('data-grand');
   function favorisOngletHtml(e) {
+    if (tel10() && e && e.plateforme === 'vinted' && e.site && e.site.id) return favorisTelHtml(e);
     if (grand6() && e && e.plateforme === 'vinted' && e.site && e.site.id) return favorisGrandHtml(e);   // 5.410.7 : le tableau
     const corps = favorisOngletCorps(e);
     return LISTES || !corps ? corps : etapesFavHtml(etapeFav(e)) + corps;
+  }
+  // 10 déc. soir — LES FAVORIS SUR L'IPHONE : la liste LUE (photo, N°, titre, qui, quand, état), aucune case, aucun « Envoyer » :
+  //    l'envoi aux favoris est une série de 40 à 90 s par personne dans un onglet de travail, que iOS gèle dès qu'Orion passe en
+  //    arrière-plan. La ligne « depuis ton ordinateur » et la page de VRM qui met l'envoi en file pour l'ordinateur.
+  const TEL10_MAX = 60;
+  function favorisTelHtml(e) {
+    const a = avecListe(apercuFav) ? apercuFav : null;
+    const tete = ordiHtml10('https://vrm.center/?tab=favoris');
+    if (!a) return `<div class="fav6 tel10-fav" data-fav6="tel10-sans-liste">${tete}<p class="note5" role="status" data-tel10-fav-etat="${favLectureKo ? 'pas-lu' : 'charge'}">${esc(TU(favLectureKo ? 't10_pas_lu' : 't10_charge'))}</p></div>`;
+    const st = fileVue6(e);
+    const tous = favTous(a);
+    const montres = tous.slice(0, TEL10_MAX);
+    const ligne = (x) => { const et = etatFav6(x, st);
+      return `<li class="tel10-r" data-fav-qui="${esc(x.id)}" data-fav-etat6="${esc(et.k)}">${vignette(x.photo)}<span class="tel10-m"><b>${x.num ? plaque(x.num) + ' ' : ''}<span data-donnee>${esc(x.titre || TU('fl_article'))}</span></b><small><span data-donnee>${esc(x.pseudo || TU('fl_acheteur'))}</span>${x.date ? ' · ' + esc(depuis(Date.parse(x.date)) || '') : ''}</small>${et.k === 'nouveau' ? '' : `<small class="tel10-et" data-ton="${esc(et.ton || '')}">${esc(et.t)}</small>`}</span></li>`; };
+    const n = tous.length;
+    return `<div class="fav6 tel10-fav" data-fav6="tel10" data-tel10-fav="${n}">${tete}<div class="n6"><span data-fav6-n="${n}">${esc(n === 1 ? TU('t10_n1') : TU('t10_n', { n: n.toLocaleString('fr-FR') }))}</span></div>`
+      + (n ? `<ul class="tel10-l" data-fav-liste="${montres.length}">${montres.map(ligne).join('')}</ul>${n > montres.length ? `<p class="note5" data-tel10-autres="${n - montres.length}">${esc(TU('t10_autres', { n: (n - montres.length).toLocaleString('fr-FR') }))}</p>` : ''}`
+        : `<p class="note5" data-fav6-vide>${esc(TU('t10_vide'))}</p>`) + '</div>';
   }
   // 5.486 (`lirecloche`) : « Lire tous mes favoris » — la page des notifications lue par l'extension (SON toucher), puis la liste redemandée.
   let lcEnVol = false, lcMot = '';
   function lireClocheHtml() {
     return `<div class="outils" data-fav-lc${lcEnVol ? ' data-fav-lc-encours' : ''}><button class="vu-btn vu-sec" data-fav-lirecloche${lcEnVol ? ' disabled' : ''}>${esc(lcEnVol ? TU('lc_encours') : TU('lc_bouton'))}</button></div>${lcMot ? `<div class="val gris" role="status" data-fav-lc-mot>${esc(lcMot)}</div>` : lcEnVol ? '' : `<div class="val gris" data-fav-lc-aide>${esc(TU('lc_aide'))}</div>`}`;
+  }
+  // 5.602.0 : l'état d'en haut quand personne ne peut recevoir de message — UNE phrase (≤ 8 mots), les chiffres qui
+  //    l'expliquent (plus en vente · sans article · déjà écrit · attendent une preuve), UN bouton. Jamais une liste nue.
+  //    Les chiffres viennent de l'aperçu de VRM (`retires`, `nonProuves`, `totalLus`, les `lus`) : « pas su » ne s'écrit pas 0.
+  function chiffresFavHtml(a, lus, total) {
+    const nb = (v) => (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
+    const plus = nb(a.retires), preuve = nb(a.nonProuves);
+    const deja = Array.isArray(a.tous) ? a.tous.filter((x) => x && x.envoi === 'envoye').length : lus.filter((x) => x && x.etat === 'envoye').length;
+    const tous = Array.isArray(a.tous) ? a.tous.length : null;
+    const sans = plus != null && tous != null && nb(total) != null ? Math.max(0, total - plus - tous) : null;
+    const morceaux = [['vente', plus, 'fh_c_vente'], ['sans', sans, 'fh_c_sans'], ['deja', deja, 'fh_c_deja'], ['preuve', preuve, 'fh_c_preuve']]
+      .filter(([, n]) => n != null && n > 0)
+      .map(([k, n, cle]) => `<li data-fav-chiffre="${k}" data-n="${n}"><b>${n.toLocaleString('fr-FR')}</b> ${esc(TU(cle))}</li>`);
+    return morceaux.length ? `<ul class="fav-haut-c" data-fav-chiffres>${morceaux.join('')}</ul>` : '';
+  }
+  function etatHautFavHtml(a, lus, total) {
+    const bloc = (k, phrase, corps, bouton, pourquoi) => `<div class="fav-haut" data-fav-haut="${esc(k)}"><p class="fav-haut-t" role="status">${esc(phrase)}</p>${corps || ''}`
+      + `${pourquoi ? `<details class="fav-haut-pq" data-fav-haut-pq><summary>${esc(TU('fh_pourquoi'))}</summary><p>${esc(pourquoi)}</p></details>` : ''}<div class="fav-haut-g" data-fav-geste>${bouton}</div></div>`;
+    const btn = (attrs, cle) => `<button type="button" class="vu-btn vu-plein fav-haut-b" ${attrs}>${esc(TU(cle))}</button>`;
+    if (a.etat === 'bloque' && a.raison === 'reglages') return bloc('reglages', TU('fh_reglages_t'), '', btn('data-fav-ecrire data-onglet-b="automatisations"', 'fh_ecrire'), BLOCAGES_FAV.reglages);
+    if (a.etat === 'bloque' && a.raison === 'favoris_absents') return bloc('favoris_absents', TU('fh_absents_t'), '', `${lireClocheHtml()}${a.sansMessage ? btn('data-fav-ecrire data-onglet-b="automatisations"', 'fh_ecrire').replace('vu-plein', 'vu-sec') : ''}`, BLOCAGES_FAV.favoris_absents);
+    if (a.etat === 'bloque') return bloc(String(a.raison || 'autre'), TU('fh_bloque_t'), '', btn('data-fav-relire', 'fh_relire'), BLOCAGES_FAV[a.raison] || TU('fh_bloque_pq'));
+    return bloc('rien', TU('fh_rien_t'), chiffresFavHtml(a, lus, total), btn('data-fav-relire', 'fh_relire'), TU('fh_rien_pq'));
   }
   function favorisOngletCorps(e) {
     if (!e || e.plateforme !== 'vinted' || !e.site || !e.site.id) return '';
@@ -2564,14 +2814,13 @@ function vrmVerifVisible(sel) {
     if (a.etat === 'pret' && Array.isArray(a.liste) && a.liste.length) return pretFavHtml(a);
     if (a.etat === 'encours') return '<section class="fav" data-fav="encours-ailleurs"><div class="val" data-fav-apercu="encours">Des messages partent déjà sur ce compte (depuis VRM ou une autre carte). Attends la fin avant d’en lancer d’autres.</div></section>';
     const lus = triFav(a.lus), total = Number(a.totalLus) || lus.length;
+    // 5.602.0 (Julien, 11 déc. : « j'ai plus du tout les messages aux favoris ») : un compte dont TOUS les articles favoris sont
+    //    vendus ou retirés rendait 176 rangées lues, SANS case ni bouton, et la raison (« Personne à qui écrire… ») tout en bas,
+    //    sous la liste — invisible. Désormais la raison (une phrase), ses CHIFFRES et UN geste passent EN HAUT, avant la liste.
+    const haut = etatHautFavHtml(a, lus, total);
     const tete = lus.length ? `<div class="lu" data-fav-lus-n="${total}">${plurielFav(total, 'favori lu', 'favoris lus')} · du plus récent au plus ancien</div>` : '';
     const liste = lus.length ? `<ul class="rangs" data-fav-lus="${lus.length}" data-defil="fav-lus">${lus.map(ligneFavLu).join('')}</ul>${total > lus.length ? `<div class="val gris">Les ${lus.length} plus récents sur ${total.toLocaleString('fr-FR')}.</div>` : ''}` : '';
-    let geste;
-    if (a.etat === 'bloque' && a.raison === 'reglages') geste = gesteEcrire();
-    else if (a.etat === 'bloque' && a.raison === 'favoris_absents') geste = `<div class="val gris" data-fav-pas-su>${esc(BLOCAGES_FAV.favoris_absents)}</div>${lireClocheHtml()}${a.sansMessage ? gesteEcrire() : ''}`;
-    else if (a.etat === 'bloque') geste = `<div class="val gris">${esc(BLOCAGES_FAV[a.raison] || 'VRM ne peut pas préparer les messages pour l’instant.')}</div>`;
-    else geste = `<div class="val gris" data-fav-rien>Personne à qui écrire pour l’instant : chaque favori a déjà reçu un message, ou son article n’est plus en vente.</div>${a.nonProuves ? `<div class="val gris">${plurielFav(a.nonProuves, 'favori attend', 'favoris attendent')} : ouvre un de leurs favoris depuis la cloche de Vinted pour que VRM sache à qui écrire.</div>` : ''}`;
-    return `<section class="fav" data-fav="${esc(a.etat || '')}"${a.raison ? ` data-fav-raison="${esc(a.raison)}"` : ''}>${tete}${liste}${geste}${a.raison === 'favoris_absents' ? '' : lireClocheHtml()}</section>`;
+    return `<section class="fav" data-fav="${esc(a.etat || '')}"${a.raison ? ` data-fav-raison="${esc(a.raison)}"` : ''}>${haut}${tete}${liste}${a.raison === 'favoris_absents' ? '' : lireClocheHtml()}</section>`;
   }
   // Prêt : la liste à cocher (la rangée entière), le message, l'offre, UN bouton plein.
   function pretFavHtml(a) {
@@ -2616,7 +2865,22 @@ function vrmVerifVisible(sel) {
   // 5.554 (Julien, 5 déc. : « ne propose pas Envoyer à quelqu'un déjà contacté ») : un favori dont la conversation avec CET
   //    acheteur existe déjà n'est jamais envoyable — marqué par le fond par IDENTITÉ (`deja` : registre « jamais deux fois »,
   //    article + acheteur ; ou le saut « conversation déjà commencée » noté sur CE favori, `faits[id].deja`), jamais par le titre.
-  const dejaMarque6 = (x) => { const f = x && favFaits6 && favFaits6[x.id]; return !!x && (x.deja === true || typeof x.deja === 'string' || !!(f && Number(f.deja) > 0 && !(Number(f.m) > 0))); };
+  // ⚠️ 5.583 (Julien, 8 déc. : « mets-le d'office et grise la case ») : un favori déjà contacté, envoyé ou « à vérifier » —
+  //    marqué par le fond (`deja`), par CE qui a été fait sur lui (`faits` : message parti, réponse de l'acheteur, envoi dont
+  //    Vinted a rendu l'id) ou par la file (envoyé, en cours, incertain) — n'est JAMAIS cochable : case grisée, hors de
+  //    « Tout sélectionner », hors de « Pas encore contactés ». Par identité (n° de notification), jamais par le titre.
+  const JOB_FAIT6 = new Set(['envoye', 'reserve', 'incertain', 'attente']);
+  const dejaMarque6 = (x) => {
+    if (!x) return false;
+    const f = favFaits6 && favFaits6[x.id];
+    if (x.deja === true || typeof x.deja === 'string') return true;
+    if (f && (Number(f.m) > 0 || Number(f.deja) > 0 || Number(f.repondu) > 0)) return true;
+    if (f && f.envoi && typeof f.envoi === 'object' && f.envoi.idm && Number(f.envoi.at) > 0 && !(Number(f.refusAt) > Number(f.envoi.at)) && !(Number(f.pasParti) > Number(f.envoi.at))) return true;
+    if (x.envoi === 'envoye' || x.envoi === 'en_cours' || x.envoi === 'a_verifier') return true;
+    const st = favFile6;
+    if (st && Array.isArray(st.jobs) && st.jobs.some((j) => j && j[0] === x.id && JOB_FAIT6.has(String(j[1] || '')))) return true;
+    return false;
+  };
   const cochable6 = (x) => !!x && x.cochable === true && !dejaMarque6(x);
   const favCochables = (a) => favTous(a).filter(cochable6);
   const avecListe = (a) => !!(a && Array.isArray(a.tous) && a.tous.length && (a.etat === 'pret' || a.etat === 'rien'));
@@ -2680,7 +2944,7 @@ function vrmVerifVisible(sel) {
       <ul class="fl-liste" data-fav-liste="${vis.length}" data-fav-montres="${montres.length}" data-defil="fav">${vis.length ? montres.map(ligneFl).join('') : `<li class="fl-vide" data-fav-vide>${esc(TU('fl_vide'))}</li>`}${suite > 0 ? `<li class="fl-suite"><button class="vu-lien" data-fav-suite="${suite}">${esc(TU('fl_voir', { n: suite }))}</button></li>` : ''}</ul>
       ${total > tous.length ? `<div class="fl-note" data-fav-reste="${total - tous.length}">${esc(TU('fl_plus', { n: tous.length, total: total.toLocaleString('fr-FR') }))}</div>` : ''}
       ${(() => { const n = favCochables(a).filter((x) => 'mini' in x && x.mini == null).length; return n ? fixerMini(n) : ''; })()}
-      ${Number(a.retires) > 0 ? `<div class="fl-note" data-fav-caches="${Number(a.retires)}">${esc(TU('fl_caches', { n: Number(a.retires) }))}</div>` : ''}
+      ${Number(a.retires) > 0 ? `<div class="fl-note" data-fav-caches="${Number(a.retires)}">${esc(TU(Number(a.retires) === 1 ? 'fl_caches1' : 'fl_caches', { n: Number(a.retires) }))}</div>` : ''}
       ${a.ventesAilleurs === 'pas_su' ? ailleursHtml() : ''}
       ${favErreur ? `<div class="err" role="alert">${esc(favErreur)}</div>` : ''}
       ${pret ? `<div class="fl-pied"><div class="fl-note" data-fav-note${p.note ? '' : ' hidden'}>${esc(p.note)}</div>
@@ -2720,7 +2984,7 @@ function vrmVerifVisible(sel) {
   function envInit(a) {
     const of = (a && a.message && a.message.offre) || null;
     const t0 = of && of.mode === 'pct' && Number.isInteger(Number(of.valeur)) ? Number(of.valeur) : null;
-    favEnv = { taux: t0, taux0: t0, autreMode: of && of.mode !== 'pct' ? of.mode : null, arrondi: !!(of && of.arrondi), texte: null, edition: false, info: null, juge: null, etat: null, enVol: false, relire: false, etape: 1, idx: 0, version: '' };
+    favEnv = { taux: t0, taux0: t0, autreMode: of && of.mode !== 'pct' ? of.mode : null, arrondi: !!(of && of.arrondi), texte: null, edition: false, info: null, juge: null, etat: null, enVol: false, relire: false, etape: 1, idx: 0, version: '', mode: of && of.mode === 'prix' ? 'prix' : 'pct', prix: of && of.mode === 'prix' && Number(of.valeur) > 0 ? Number(of.valeur) : null, par: {}, ouvert: '' };
     // 5.420 : le dernier choix de chaque étape, PAR COMPTE (le taux, le message de cet envoi ou la version choisie, le rythme).
     const uid = String((listes && listes.compte && listes.compte.id) || '');
     if (/^\d{1,20}$/.test(uid)) { try { chrome.storage.local.get(ETAPES_CLE, (g) => { try { void chrome.runtime.lastError; } catch (_) {} const m = g && g[ETAPES_CLE] && g[ETAPES_CLE][uid]; if (!m || !favEnv) return; if (Number.isInteger(m.taux) && m.taux >= 1 && m.taux <= 90) favEnv.taux = m.taux; if (typeof m.texte === 'string' && m.texte.trim()) { favEnv.texte = m.texte.slice(0, 2000); favEnv.version = typeof m.version === 'string' ? m.version : ''; } if (['normal', 'prudent'].includes(m.rythme)) rythmeFav = m.rythme; rendre(); envDemander(apercuFav, true); }); } catch (_) {} }
@@ -2737,18 +3001,23 @@ function vrmVerifVisible(sel) {
     if (!/^\d{1,20}$/.test(uid)) return;
     try { chrome.storage.local.get(ETAPES_CLE, (g) => { try { void chrome.runtime.lastError; } catch (_) {} const m = (g && g[ETAPES_CLE]) || {}; m[uid] = Object.assign({}, m[uid] || {}, champs, { at: Date.now() }); try { chrome.storage.local.set({ [ETAPES_CLE]: m }); } catch (_) {} }); } catch (_) {}
   }
+  // 10 déc. (Julien : « choisir · message et offre · vérifier · envoyer ») : la barre dit SES quatre étapes ; le parcours garde
+  //    ses écrans (offre, puis message : deux écrans de l'étape « Message et offre »), rien n'envoie avant « Envoyer à N ».
+  const ETAPES_VUES = ['e10_choisir', 'e10_msgoffre', 'e10_verifier', 'e10_envoyer'];
+  const ETAPE_VUE = { 1: 1, 2: 2, 3: 2, 4: 3 };
   function barreEtapesHtml() {
-    const k = favEnv ? favEnv.etape : 1;
-    const noms = favEnv && favEnv.auto ? ETAPES_ENV.map((c) => (c === 'e10_lancer' ? 'e10_enregistrer' : c)) : ETAPES_ENV;
-    return `<ol class="et10" data-fav-etapes="${k}" aria-label="${esc(TU('e10_etapes'))}">${noms.map((c, i) => `<li data-fav-etape-pas="${i + 1}"${i + 1 === k ? ' aria-current="step"' : ''}${i + 1 < k ? ' data-fait' : ''}><i aria-hidden="true">${i + 1 < k ? '✓' : i + 1}</i><span>${esc(TU(c))}</span></li>`).join('')}</ol>`
-      + `<p class="et10-n" data-fav-etape-nom>${esc(TU('e10_pas', { n: k, t: TU(noms[k - 1]) }))}</p>`;
+    const k0 = favEnv ? favEnv.etape : 1, k = ETAPE_VUE[k0] || 1;
+    const noms = favEnv && favEnv.auto ? ETAPES_VUES.map((c) => (c === 'e10_envoyer' ? 'e10_enregistrer' : c)) : ETAPES_VUES;
+    const sous = k0 === 2 ? ' · ' + TU('e10_sous_offre') : k0 === 3 ? ' · ' + TU('e10_sous_message') : '';
+    return `<ol class="et10" data-fav-etapes="${k0}" aria-label="${esc(TU('e10_etapes'))}">${noms.map((c, i) => `<li data-fav-etape-pas="${i + 1}"${i + 1 === k ? ' aria-current="step"' : ''}${i + 1 < k ? ' data-fait' : ''}><i aria-hidden="true">${i + 1 < k ? '✓' : i + 1}</i><span>${esc(TU(c))}</span></li>`).join('')}</ol>`
+      + `<p class="et10-n" data-fav-etape-nom>${esc(TU('e10_pas', { n: k, t: TU(noms[k - 1]) + sous }))}</p>`;
   }
   // Ceux qui seront SAUTÉS (non cochables de la liste), comptés par raison — jamais cachés.
   function sautesHtml(a) {
     const st = null, par = new Map();
     for (const x of favTous(a)) { if (cochable6(x)) continue; const et = etatFav6(x, st); if (et.k === 'nouveau') continue; const r = et.raison || et.t; par.set(r, (par.get(r) || 0) + 1); }
     if (!par.size) return '';
-    return `<details class="et10-sautes" data-fav-sautes="${[...par.values()].reduce((s2, v) => s2 + v, 0)}"><summary>${esc(TU('e10_sautes', { n: [...par.values()].reduce((s2, v) => s2 + v, 0) }))}</summary><ul>${[...par.entries()].map(([r, n]) => `<li><b>${n}</b> ${esc(r)}</li>`).join('')}</ul></details>`;
+    return `<details class="et10-sautes" data-fav-sautes="${[...par.values()].reduce((s2, v) => s2 + v, 0)}"><summary>${esc((([nS]) => TU(nS === 1 ? 'e10_sautes1' : 'e10_sautes', { n: nS }))([[...par.values()].reduce((s2, v) => s2 + v, 0)]))}</summary><ul>${[...par.entries()].map(([r, n]) => `<li><b>${n}</b> ${esc(r)}</li>`).join('')}</ul></details>`;
   }
   function etapesEnvHtml(a) {
     const choisis = envoiFl(a).envoi, n = choisis.length, p = piedFl(a), m = a.message || {};
@@ -2756,7 +3025,7 @@ function vrmVerifVisible(sel) {
     let corps = '';
     if (k === 1) {
       corps = `<ul class="fl-r-l et10-sel" data-fav-etape-liste="${n}">${choisis.map((x) => `<li data-fav-recap-item="${esc(x.itemId)}" data-fav-qui="${esc(x.id)}">${photoFav(x.photo)}<span class="fl-mil"><span class="fl-ti">${x.num ? U.etiquette(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</span><span class="fl-me">${esc(x.pseudo || TU('fl_acheteur'))} · ${esc(eurosFav(x.prix))}</span></span><button type="button" class="vu-lien" data-fav-etape-retirer="${esc(x.id)}" aria-label="${esc(TU('e10_retirer_aria', { qui: x.pseudo || TU('fl_acheteur') }))}">${esc(TU('e10_retirer'))}</button></li>`).join('')}</ul>`
-        + `<p class="fl-note" data-fav-etape-compte>${esc(TU('e10_compte', { n, max: p.max }))}${p.reste > 0 ? ' · ' + esc(TU('fl_reste', { n: p.reste, max: p.max })) : ''}</p>` + sautesHtml(a);
+        + `<p class="fl-note" data-fav-etape-compte>${esc(TU(n === 1 ? 'e10_compte1' : 'e10_compte', { n, max: p.max }))}${p.reste > 0 ? ' · ' + esc(TU('fl_reste', { n: p.reste, max: p.max })) : ''}</p>` + sautesHtml(a);
     } else if (k === 2) {
       const sous = choisis.filter((x) => envLigneOffre(x).remontee).length;
       corps = envTauxHtml() + `<ul class="fl-r-l" data-fav-recap-annonces="${n}">${recapLignes(a)}</ul>` + (sous ? `<p class="fl-note ambre" data-fav-etape-remontees="${sous}">${esc(TU('e10_remontees', { n: sous }))}</p>` : '');
@@ -2765,9 +3034,10 @@ function vrmVerifVisible(sel) {
       const x = choisis[Math.min(favEnv.idx, n - 1)] || null;
       corps = `<div class="et10-qui" data-fav-etape-idx="${favEnv.idx}"><button type="button" class="rond6" data-fav-env-idx="-1"${favEnv.idx <= 0 ? ' disabled' : ''} aria-label="${esc(TU('e10_prec'))}">‹</button><span>${esc(TU('e10_favori_n', { i: favEnv.idx + 1, n, qui: (x && x.pseudo) || TU('fl_acheteur') }))}</span><button type="button" class="rond6" data-fav-env-idx="1"${favEnv.idx >= n - 1 ? ' disabled' : ''} aria-label="${esc(TU('e10_suiv'))}">›</button></div>`
         + envMessageHtml(a)
+        + envParPersonneHtml(choisis)
         + (vs.length > 1 && !favEnv.edition ? `<div class="et10-v" role="group" aria-label="${esc(TU('e10_versions'))}" data-fav-env-versions="${vs.length}"><span class="fl-lbl">${esc(TU('e10_versions'))}</span>${vs.map((v, i) => `<button type="button" class="pu6" data-fav-env-version="${esc(v.id)}" aria-pressed="${favEnv.version === v.id ? 'true' : 'false'}">${esc(TU('fp_message_n', { n: i + 1 }))}</button>`).join('')}${favEnv.version ? `<button type="button" class="vu-lien" data-fav-env-version="">${esc(TU('e10_version_auto'))}</button>` : ''}</div>` : '');
     } else {
-      const t = favEnv.taux == null ? TU('fr_sans_offre') : TU('e10_r_taux', { t: favEnv.taux });
+      const t = favEnv.mode === 'prix' && Number(favEnv.prix) >= 1 ? TU('e11_r_prix', { p: eurosFav(favEnv.prix) }) : favEnv.taux == null ? TU('fr_sans_offre') : TU('e10_r_taux', { t: favEnv.taux });
       // 5.459.1 : le fond n'a pas (encore) répondu ⇒ le texte que le SERVEUR a préparé pour le 1er favori choisi (jamais « — »
       //    quand un texte existe), comme la bulle de l'étape « Message ».
       const msgCourt = (() => { const mm = favEnv.info && favEnv.info.ok && favEnv.info.message && favEnv.info.message.ok ? favEnv.info.message.texte : (favEnv.texte != null ? favEnv.texte : ((choisis[0] && choisis[0].texte) || '')); return mm ? (mm.length > 90 ? mm.slice(0, 88) + '…' : mm) : '—'; })();
@@ -2796,7 +3066,7 @@ function vrmVerifVisible(sel) {
     }
     const pied = k < 4
       ? `<div class="et10-pied"><button type="button" class="vu-btn" data-fav-etape-retour>${esc(TU(k === 1 ? 'ra_annuler' : 'e10_retour'))}</button><button type="button" class="vu-btn vu-plein" data-fav-etape-suivant${suivantKo ? ' disabled' : ''}>${esc(TU(k === 2 ? 'e10_valider_taux' : k === 3 ? 'e10_valider_msg' : 'e10_suivant'))}</button></div>`
-      : `${favErreur ? `<div class="err" role="alert">${esc(favErreur)}</div>` : ''}<div class="et10-pied"><button type="button" class="vu-btn" data-fav-etape-retour>${esc(TU('e10_retour'))}</button><button class="vu-btn vu-plein" data-fav-lancer${favOccupe || !n || n > favMax(a) || p.attente || envBloque() ? ' disabled' : ''}>${esc(favOccupe ? TU('fr_envoi') : TU('e10_lancer_n', { n }))}</button></div>`;
+      : `${favErreur ? `<div class="err" role="alert">${esc(favErreur)}</div>` : ''}<div class="et10-pied"><button type="button" class="vu-btn" data-fav-etape-retour>${esc(TU('e10_retour'))}</button><button class="vu-btn vu-plein" data-fav-lancer${favOccupe || !n || n > favMax(a) || p.attente || envBloque() ? ' disabled' : ''}>${esc(favOccupe ? TU('fr_envoi') : TU('fr_confirmer'))}</button></div>`;
     return `<section class="fav fl-recap et10-f" data-fav="pret" data-fav-vue="recap" data-fav-n="${n}" data-fav-etape="${k}">${barreEtapesHtml()}<div class="et10-c">${corps}</div>${pied}</section>`;
   }
   function envAncien() {
@@ -2808,8 +3078,9 @@ function vrmVerifVisible(sel) {
     favEnvT = setTimeout(() => {
       if (!favEnv || !a) return;
       const n = ++favEnvN;
-      const items = envoiFl(a).envoi.map((x) => ({ itemId: String(x.itemId || ''), prix: x.prix, pseudo: x.pseudo || '', titre: x.titre || '' }));
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'envoi', taux: favEnv.taux, arrondi: favEnv.arrondi, items, ancien: envAncien(), texte: favEnv.texte, index: favEnv.idx || 0 }, (r) => {
+      const items = envoiFl(a).envoi.map((x) => ({ id: String(x.id || ''), itemId: String(x.itemId || ''), prix: x.prix, pseudo: x.pseudo || '', titre: x.titre || '' }));
+      const prixM = favEnv.mode === 'prix';
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'envoi', taux: prixM ? null : favEnv.taux, ...(prixM && Number(favEnv.prix) >= 1 ? { prixOffre: Number(favEnv.prix) } : {}), arrondi: favEnv.arrondi, items, ancien: envAncien(), texte: favEnv.texte, textes: favEnv.par || {}, index: favEnv.idx || 0 }, (r) => {
         void chrome.runtime.lastError; if (n !== favEnvN || !favEnv) return;
         favEnv.info = r && r.ok ? r : { ok: false, raison: (r && r.raison) || '' };
         favEnv.juge = r && r.ok ? r.juge : null;
@@ -2829,11 +3100,38 @@ function vrmVerifVisible(sel) {
   function envTauxHtml() {
     const t = favEnv ? favEnv.taux : null;
     const libre = t != null && !ENV_TAUX.includes(t) ? String(t) : '';
-    return `<div class="env6-taux" data-fav-env-taux="${t == null ? '' : t}"><div class="fl-lbl">${esc(TU('e9_taux'))}</div>`
+    const prixM = favEnv && favEnv.mode === 'prix';
+    // 5.583 (Julien, 8 déc.) : l'offre de CE lot, au % ou au PRIX ; jamais sous le prix mini (sinon achat + 10 %), dit par ligne.
+    const modeHtml = `<div class="vu-seg env6-mode" role="group" aria-label="${esc(TU('e11_offre_mode'))}" data-fav-env-mode="${prixM ? 'prix' : 'pct'}"><button type="button" data-fav-env-mode-b="pct" aria-pressed="${!prixM}">${esc(TU('e11_mode_pct'))}</button><button type="button" data-fav-env-mode-b="prix" aria-pressed="${prixM}">${esc(TU('e11_mode_prix'))}</button></div>`;
+    if (prixM) return `<div class="env6-taux" data-fav-env-taux="" data-fav-env-prix="${favEnv.prix == null ? '' : favEnv.prix}"><div class="fl-lbl">${esc(TU('e11_prix_titre'))}</div>${modeHtml}`
+      + `<label class="env6-libre"><span>${esc(TU('e11_prix'))}</span><input type="number" min="1" max="99999" step="0.5" inputmode="decimal" data-fav-env-prix-v value="${esc(favEnv.prix == null ? '' : String(favEnv.prix))}" aria-label="${esc(TU('e11_prix'))}"><b>€</b></label>`
+      + `<p class="fl-note" data-fav-env-note>${esc(TU('e9_plancher'))}</p></div>`;
+    return `<div class="env6-taux" data-fav-env-taux="${t == null ? '' : t}"><div class="fl-lbl">${esc(TU('e9_taux'))}</div>${modeHtml}`
       + `<div class="env6-l"><div class="vu-seg env6-seg" role="group" aria-label="${esc(TU('e9_taux'))}">${ENV_TAUX.map((k) => `<button type="button" data-fav-env-pct="${k}" aria-pressed="${t === k}">−${k} %</button>`).join('')}</div>`
       + `<label class="env6-libre"><span>${esc(TU('e9_autre'))}</span><input type="number" min="1" max="90" step="1" inputmode="numeric" data-fav-env-libre value="${esc(libre)}" aria-label="${esc(TU('e9_autre_aria'))}"><b>%</b></label></div>`
       + `<p class="fl-note" data-fav-env-note>${esc(t == null ? TU(favEnv && favEnv.autreMode ? 'e9_autre_mode' : 'e9_sans_taux') : TU('e9_plancher'))}</p></div>`;
   }
+  // ══ 5.583 (Julien, 8 déc. : « je veux qu'on puisse plus personnaliser les messages après qu'on a sélectionné ») ══════════
+  //    Sous le message du lot : CHAQUE personne choisie, l'aperçu EN DIRECT de ce qu'elle recevra (la même chaîne qu'à l'envoi,
+  //    par le fond : `favorisPerso · envoi` → `apercus`, variables et offre remplies), et « Modifier pour elle » : un texte à
+  //    elle seule (variables {prénom} {article} {prix} {prix_offre}…), jugé comme celui du lot. Rien ne part avant « Lancer ».
+  function envParPersonneHtml(choisis) {
+    if (!favEnv || !choisis.length) return '';
+    const ap = favEnv.info && favEnv.info.ok && Array.isArray(favEnv.info.apercus) ? favEnv.info.apercus : [];
+    const ligne = (x) => {
+      const p = ap.find((y) => y && y.id === x.id) || null, perso = Object.prototype.hasOwnProperty.call(favEnv.par, x.id), ouvert = favEnv.ouvert === x.id, qui = x.pseudo || TU('fl_acheteur');
+      const juge = p && p.juge ? (p.juge.erreur ? TU(FP_ERR[p.juge.erreur] || 'fp_err_variable') : p.juge.motifs && p.juge.motifs.length ? TU('fp_risque', { quoi: TU(FP_RISQUE[p.juge.motifs[0].code] || 'fp_r_lien'), mot: p.juge.motifs[0].mot }) : '') : '';
+      const bulle = p ? (p.ok ? `<div class="bulle" data-fav-perso-apercu="${esc(x.id)}">${esc(p.texte)}</div>` : `<p class="note5 ambre6" data-fav-perso-ko="${esc(x.id)}">${esc(TU('e9_msg_refuse'))}</p>`) : `<div class="bulle" data-fav-perso-apercu="${esc(x.id)}" data-fav-env-charge>${esc(TU('e9_charge'))}</div>`;
+      return `<li data-fav-perso="${esc(x.id)}"${perso ? ' data-fav-perso-modifie' : ''}><div class="pp11-t">${photoFav(x.photo)}<span class="fl-mil"><b>${esc(qui)}</b><small>${esc(x.titre || TU('fl_article'))}</small></span>`
+        + `<button type="button" class="vu-lien" data-fav-perso-ouvrir="${esc(x.id)}" aria-expanded="${ouvert}">${esc(TU(perso ? 'e11_modifie' : 'e11_modifier_pour', { qui }))}</button></div>${bulle}`
+        + (ouvert ? `<textarea data-fav-perso-texte="${esc(x.id)}" maxlength="2000" rows="3" aria-label="${esc(TU('e11_modifier_pour', { qui }))}">${esc(perso ? favEnv.par[x.id] : (favEnv.texte != null ? favEnv.texte : (favEnv.info && favEnv.info.modele) || ''))}</textarea>`
+          + `<p class="fp-al" role="alert" data-fav-perso-juge="${esc(x.id)}">${esc(juge)}</p>${perso ? `<button type="button" class="vu-lien" data-fav-perso-retirer="${esc(x.id)}">${esc(TU('e11_comme_lot'))}</button>` : ''}` : '')
+        + '</li>';
+    };
+    return `<div class="pp11" data-fav-perso-liste="${choisis.length}"><div class="fl-lbl">${esc(TU('e11_par_personne'))}</div><ul>${choisis.map(ligne).join('')}</ul><p class="fl-note">${esc(TU('e9_vars'))}</p></div>`;
+  }
+  // Un texte personnalisé refusé (variable inconnue, mot que Vinted refuse) ferme « Valider » et « Lancer ».
+  const envPersoBloque = () => !!(favEnv && Object.keys(favEnv.par || {}).some((id) => { const t = String(favEnv.par[id] || ''); if (!t.trim()) return true; const p = favEnv.info && Array.isArray(favEnv.info.apercus) ? favEnv.info.apercus.find((y) => y && y.id === id) : null; return !!(p && p.juge && (p.juge.erreur || (p.juge.motifs && p.juge.motifs.length))); }));
   function envMessageHtml(a) {
     const info = favEnv && favEnv.info, m = info && info.ok ? info.message : null, x0 = envoiFl(a).envoi[0] || null;
     const qui = x0 ? (x0.pseudo || TU('fl_acheteur')) : '';
@@ -2854,13 +3152,15 @@ function vrmVerifVisible(sel) {
       + '</div>';
   }
   // Les lignes des articles cochés : « 59 € → 53 € », la remontée au plancher dite (jamais sous le prix mini / achat + 10 %).
+  // 5.583 : l'offre du lot est un % (`taux`) OU un prix (`prix`) ; aucun des deux ⇒ pas d'offre.
+  const envAvecOffre = () => !!(favEnv && (favEnv.mode === 'prix' ? Number(favEnv.prix) >= 1 : favEnv.taux != null));
   function envLigneOffre(x) {
-    if (!favEnv || favEnv.taux == null) return { px: esc(eurosFav(x.prix)), note: '' };
+    if (!favEnv || !envAvecOffre()) return { px: esc(eurosFav(x.prix)), note: '' };
     const o = envOffre(x), info = favEnv.info;
     if (!o) {
       const muet = info && (!info.ok || !Array.isArray(info.offres) || !info.offres.length);
       // Fond muet : l'offre préparée par le serveur au taux réglé ; un autre taux ⇒ recalculée à l'envoi (dit).
-      if (muet && favEnv.taux === favEnv.taux0 && x.offre != null) return { px: `<s>${esc(eurosFav(x.prix))}</s> → ${esc(eurosFav(x.offre))}`, note: '', offre: x.offre };
+      if (muet && favEnv.mode !== 'prix' && favEnv.taux === favEnv.taux0 && x.offre != null) return { px: `<s>${esc(eurosFav(x.prix))}</s> → ${esc(eurosFav(x.offre))}`, note: '', offre: x.offre };
       return { px: esc(eurosFav(x.prix)), note: TU(muet ? 'e9_a_lenvoi' : 'e9_calcul') };
     }
     if (o.offre == null) return { px: esc(eurosFav(x.prix)), note: TU(o.raison === 'offre_sous_plancher' ? 'e9_sans_plancher' : 'e9_sans_prix'), sans: true };
@@ -2874,7 +3174,7 @@ function vrmVerifVisible(sel) {
       return `<li data-fav-recap-item="${esc(x.itemId)}"${L.offre != null ? ` data-fav-env-offre="${L.offre}"` : ''}${L.remontee ? ' data-fav-env-remontee' : ''}${L.sans ? ' data-fav-env-sans' : ''}>${photoFav(x.photo)}<span class="fl-mil"><span class="fl-ti">${x.num ? U.etiquette(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</span><span class="fl-me">${esc(k === 1 ? TU('fr_par1') : TU('fr_par', { n: k }))}${'mini' in x ? ' · ' + esc(x.mini == null ? TU('fl_mini_rien') : TU('fl_mini', { p: eurosFav(x.mini) })) : ''}</span>${L.note ? `<span class="fl-etat${L.remontee || L.sans ? ' ambre' : ''}" data-fav-env-note-l>${esc(L.note)}</span>` : ''}</span><span class="fl-px">${L.px}</span></li>`; }).join('');
   }
   // Rien ne part tant que le texte modifié serait refusé (ou vide).
-  const envBloque = () => !!(favEnv && favEnv.texte != null && (envJugeTexte() || !favEnv.texte.trim()));
+  const envBloque = () => !!(favEnv && ((favEnv.texte != null && (envJugeTexte() || !favEnv.texte.trim())) || envPersoBloque() || (favEnv.mode === 'prix' && !(Number(favEnv.prix) >= 1))));
   // Sur place (le curseur et le champ du taux gardent leur place) : les lignes, la bulle, le jugement, les boutons.
   function envMajSurPlace(a) {
     const f = carte.querySelector('.fav6-feuille[data-fav6-feuille="confirmer"]'); if (!f || !favEnv) return;
@@ -2887,6 +3187,8 @@ function vrmVerifVisible(sel) {
       const g = m.querySelector('[data-fav-env-garder]'); if (g) g.disabled = !!(favEnv.enVol || favEnv.texte == null || envJugeTexte());
       const t = m.querySelector('[data-fav-env-texte]'); if (t && !t.value && favEnv.texte == null && favEnv.info && favEnv.info.modele) t.value = favEnv.info.modele;
     }
+    const apL = favEnv.info && favEnv.info.ok && Array.isArray(favEnv.info.apercus) ? favEnv.info.apercus : [];
+    f.querySelectorAll('[data-fav-perso]').forEach((li) => { const id = li.getAttribute('data-fav-perso'), p = apL.find((y) => y && y.id === id); if (!p) return; const b = li.querySelector('[data-fav-perso-apercu]'); if (b && p.ok) { b.textContent = p.texte; b.removeAttribute('data-fav-env-charge'); } const j = li.querySelector('[data-fav-perso-juge]'); if (j) j.textContent = p.juge ? (p.juge.erreur ? TU(FP_ERR[p.juge.erreur] || 'fp_err_variable') : p.juge.motifs && p.juge.motifs.length ? TU('fp_risque', { quoi: TU(FP_RISQUE[p.juge.motifs[0].code] || 'fp_r_lien'), mot: p.juge.motifs[0].mot }) : '') : ''; });
     const lc = f.querySelector('[data-fav-lancer]'); if (lc) lc.disabled = !!(favOccupe || envBloque() || !envoiFl(a).envoi.length || piedFl(a).attente);
     const sv = f.querySelector('[data-fav-etape-suivant]'); if (sv && favEnv.etape === 3) sv.disabled = !!(envBloque() || (!favEnv.auto && !(favEnv.info && favEnv.info.ok)));   // 5.420 : « Valider le message » fermé tant qu'il serait refusé
     const ag = f.querySelector('[data-fav-auto-enregistrer]'); if (ag) ag.disabled = !!(favEnv.enVol || envBloque());
@@ -2904,6 +3206,13 @@ function vrmVerifVisible(sel) {
       const no = f.querySelector('[data-fav-env-note]'); if (no) no.textContent = TU('e9_plancher');
       envDemander(a, false);
     });
+    // 5.583 : % ou prix ; le prix du lot ; le texte de CHAQUE personne (aperçu relu par le fond pendant la frappe).
+    f.querySelectorAll('[data-fav-env-mode-b]').forEach((b) => b.addEventListener('click', () => { favEnv.mode = b.getAttribute('data-fav-env-mode-b') === 'prix' ? 'prix' : 'pct'; rendre(); envDemander(a, true); }));
+    const pv = f.querySelector('[data-fav-env-prix-v]');
+    if (pv) pv.addEventListener('input', () => { const v = Math.round(Number(String(pv.value).replace(',', '.')) * 100) / 100; favEnv.prix = isFinite(v) && v >= 1 && v <= 99999 ? v : null; const t = f.querySelector('.env6-taux'); if (t) t.setAttribute('data-fav-env-prix', favEnv.prix == null ? '' : String(favEnv.prix)); const sv = f.querySelector('[data-fav-etape-suivant]'); if (sv && favEnv.etape === 2) sv.disabled = favEnv.prix == null; envDemander(a, false); });
+    f.querySelectorAll('[data-fav-perso-ouvrir]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-fav-perso-ouvrir'); favEnv.ouvert = favEnv.ouvert === id ? '' : id; rendre(); const t = carte.querySelector(`[data-fav-perso-texte="${CSS.escape(id)}"]`); if (t) { try { t.focus({ preventScroll: true }); } catch (_) {} } }));
+    f.querySelectorAll('[data-fav-perso-texte]').forEach((t) => t.addEventListener('input', () => { const id = t.getAttribute('data-fav-perso-texte'); favEnv.par[id] = t.value.slice(0, 2000); const li = t.closest('[data-fav-perso]'); if (li) li.setAttribute('data-fav-perso-modifie', ''); const sv = f.querySelector('[data-fav-etape-suivant]'); if (sv && !t.value.trim()) sv.disabled = true; envDemander(a, false); }));
+    f.querySelectorAll('[data-fav-perso-retirer]').forEach((b) => b.addEventListener('click', () => { delete favEnv.par[b.getAttribute('data-fav-perso-retirer')]; favEnv.ouvert = ''; rendre(); envDemander(a, true); }));
     const mo = f.querySelector('[data-fav-env-modifier]'); if (mo) mo.addEventListener('click', () => { favEnv.edition = true; favEnv.etat = null; if (!listes || !listes.automatisations) chargerListes(true); rendre(); const t = carte.querySelector('[data-fav-env-texte]'); if (t) { try { t.focus({ preventScroll: true }); } catch (_) {} } });
     const tx = f.querySelector('[data-fav-env-texte]');
     if (tx) tx.addEventListener('input', () => { favEnv.texte = tx.value.slice(0, 2000); favEnv.etat = null; const ms = f.querySelector('.env6-msg'); if (ms) ms.setAttribute('data-fav-env-modifie', ''); const lc = f.querySelector('[data-fav-lancer]'); if (lc && envBloque()) lc.disabled = true; const sv = f.querySelector('[data-fav-etape-suivant]'); if (sv && envBloque()) sv.disabled = true; envDemander(a, false); });
@@ -2985,7 +3294,7 @@ function vrmVerifVisible(sel) {
     pas_vu_page: 'pas_vu_page', non_prouve: 'non_prouve', sans_acheteur: 'sans_acheteur', offre_prix: 'offre_prix', annule: 'annule', pas_envoye: 'pas', favori_trop_ancien: 'trop_ancien', trop_ancien: 'trop_ancien', vendue: 'vendu', conversation: 'deja', deja_contacte: 'deja', contacte_30j: 'deja' };
   const raison6 = (c) => mot6('f6_r_' + (RAISON_F6[c] || c || 'autre'), 'f6_r_autre');
   // La file qui compte pour les rangées : en cours, ou finie depuis moins de 6 h (la même borne que la ligne d'envoi).
-  const fileVue6 = (e) => { favAgent6 = (e && e.site && e.site.favoris && e.site.favoris.agent) || null; favFaits6 = (e && e.site && e.site.favoris && e.site.favoris.faits && typeof e.site.favoris.faits === 'object') ? e.site.favoris.faits : {}; const st = e && e.site && e.site.favoris ? e.site.favoris.file : null; return st && (st.actif || (st.fin && Date.now() - Number(st.fin.at || 0) < 6 * 3600000)) ? st : null; };
+  const fileVue6 = (e) => { favAgent6 = (e && e.site && e.site.favoris && e.site.favoris.agent) || null; favFaits6 = (e && e.site && e.site.favoris && e.site.favoris.faits && typeof e.site.favoris.faits === 'object') ? e.site.favoris.faits : {}; const st = e && e.site && e.site.favoris ? e.site.favoris.file : null; favFile6 = st && st.uid && listes && listes.compte && String(listes.compte.id || '') && String(st.uid) !== String(listes.compte.id) ? null : st; return st && (st.actif || (st.fin && Date.now() - Number(st.fin.at || 0) < 6 * 3600000)) ? st : null; };
   // ══ 5.455.7 (Julien, 27 nov. 23:00 : « l'extension ne doit pas refuser d'elle-même », il ne comprend pas « Ignoré / Refusé ») ══
   //  SIX états, pas un de plus : Pas encore contacté · En attente (compte à rebours, la raison) · Envoi en cours · Message envoyé
   //  (+ l'offre ; « déjà contacté avant » compte comme envoyé) · Vendu / réservé · une erreur PRÉCISE seulement quand VINTED a
@@ -2997,7 +3306,7 @@ function vrmVerifVisible(sel) {
   const R6_DEJA = new Set(['conversation_deja_contactee', 'conversation_existante', 'deja', 'deja_contacte', 'contacte_30j', 'conversation', 'confirme_vendeur']);
   const R6_VINTED = new Set(['vinted_robot', 'pause_vinted', 'vinted_frein', 'texte_refuse', 'offre_refusee', 'telephone_a_verifier', 'conversation_refusee', 'vinted_refus']);
   const R6_ATTENTE = new Set(['quota_extension', 'notification_pas_trouvee', 'fil_non_relu', 'autorisation_expiree', 'onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'tout_arrete', 'session_extension', 'extension_indisponible', 'element_introuvable', 'trop_tard', 'historique_non_verifie']);
-  let favFaits6 = {}, fileVue6Actif = false;
+  let favFaits6 = {}, fileVue6Actif = false, favFile6 = null;
   const heure6 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(langue6(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const langue6 = () => { try { return (chrome.i18n && chrome.i18n.getUILanguage && chrome.i18n.getUILanguage()) || 'fr-FR'; } catch (_) { return 'fr-FR'; } };
   function details6(id) {
@@ -3054,6 +3363,10 @@ function vrmVerifVisible(sel) {
       return etatRaison6(j[2], et);
     }
     if (f && Number(f.m) > 0) return { k: f.o ? 'offre' : 'envoye', t: TU('f6_e_envoye') };
+    if (x.deja === 'envoye') return { k: x.offreFaite ? 'offre' : 'envoye', t: TU('f6_e_envoye') };
+    if (x.deja === 'a_verifier' || x.envoi === 'a_verifier' || (f && f.envoi && typeof f.envoi === 'object' && f.envoi.idm && !(Number(f.refusAt) > Number(f.envoi.at)) && !(Number(f.pasParti) > Number(f.envoi.at)))) return { k: 'verifier', t: TU('f6_e_verifier'), ton: 'ambre' };
+    if (x.envoi === 'envoye') return { k: x.offreFaite ? 'offre' : 'envoye', t: TU('f6_e_envoye') };
+    if (x.envoi === 'en_cours') return { k: 'attente', t: TU('f6_e_attente') };
     if (dejaMarque6(x)) return etatRaison6('conversation_deja_contactee');
     if (cochable6(x) && x.pasEnvoye && !(f && Number(f.o) > 0)) return { k: 'nouveau', t: TU('f6_e_pas'), ton: 'ambre', raison: raison6(x.pasEnvoye), refus: true };
     if (cochable6(x)) return { k: 'nouveau', t: TU('f6_e_nouveau') };
@@ -3063,6 +3376,7 @@ function vrmVerifVisible(sel) {
     if (x.raisonFiltre) return { k: 'nouveau', t: TU('f6_e_nouveau'), raison: TU('f6_r_filtre') };
     return etatRaison6(x.raison || x.raisonEnvoi || '', x.envoi === 'pas_envoye' ? 'pas_envoye' : '');
   }
+  const CONTACTE6 = new Set(['deja', 'repondu', 'envoye', 'offre', 'verifier', 'encours', 'attente']);
   const GROUPE_F6 = { deja: 'envoyes', repondu: 'envoyes', nouveau: 'nouveaux', attente: 'envoyes', encours: 'envoyes', envoye: 'envoyes', offre: 'envoyes', vendu: 'ignores', verifier: 'ignores', vinted: 'ignores' };
   // L'offre prévue : seulement si une offre est réglée ; jamais sous le plancher (prix mini, sinon achat + 10 % — la règle
   // que le fond revérifie à l'envoi, `plancherFavori`) ; sans plancher, pas d'offre. Le plancher pas su ici est DIT.
@@ -3123,7 +3437,9 @@ function vrmVerifVisible(sel) {
     //    lui seul — le même chemin, les mêmes gardes ; rien ne part sans « Confirmer l'envoi ».
     // ⚠️ 5.554 (Julien : « même pas de texte explicatif ») : des DONNÉES seulement — « ✓ Envoyé · 09:57 » et la plaque « version 2 » ;
     //    « Déjà contacté » seul (« Conversation déjà commencée » en infobulle et pour le lecteur d'écran).
-    if (et.k === 'deja') return `<span class="et6 et6i" data-statut="deja" data-fav-raison6="deja" title="${esc(et.raison || TU('f6_r_deja_conv'))}" aria-label="${esc(et.t + ' · ' + (et.raison || TU('f6_r_deja_conv')))}">${IC6F.bulle}<span aria-hidden="true">${esc(et.t)}</span></span>${det}`;
+    // 5.583 (Julien, 8 déc. : « déjà contacté, mets plutôt une encoche ») : une coche GRISE discrète ; le mot au survol et au lecteur
+    //    d'écran. « Envoyé · 13:33 » reste la coche forte avec son mot.
+    if (et.k === 'deja') return `<span class="et6 et6i et6-coche" data-statut="deja" data-fav-raison6="deja" role="img" title="${esc(et.t)}" aria-label="${esc(et.t + ' · ' + (et.raison || TU('f6_r_deja_conv')))}">${IC6F.cocheP}</span>${det}`;
     if (et.k === 'envoye' || et.k === 'offre') {
       const f = favFaits6 && favFaits6[x.id], h = f && Number(f.m) > 0 ? heure6(f.m) : '';
       return `<span class="et6 et6i" data-statut="${esc(et.k)}">${IC6F.cocheP}<span>${esc(h ? TU('f6_e_envoye_h', { h }) : TU('f6_e_envoye'))}</span></span>${ligneEnvoi6(x)}${det}${detOffre}`;
@@ -3136,8 +3452,8 @@ function vrmVerifVisible(sel) {
   //    Les conditions sont celles d'avant (5.459.3) : seule la PLACE du bouton change.
   function actionF6(x, et) {
     const arret6 = !!(favRefus && favRefus.code === 'tout-arrete' && favRefus.ids.has(x.id));
-    if (et.k === 'nouveau' && cochable6(x) && arret6) return `<button type="button" class="vu-btn vu-plein un6" data-fav6-reprendre="${esc(x.id)}">${esc(TU('f6_reprendre_envoyer'))}</button>`;
-    if (et.k === 'nouveau' && cochable6(x)) return `<button type="button" class="vu-btn un6" data-fav6-un="${esc(x.id)}" aria-label="${esc(TU('f6_envoyer_un', { qui: x.pseudo || TU('fl_acheteur') }))}">${IC6F.envoyer}<span>${esc(TU('f6_envoyer'))}</span></button>`;
+    // 12 déc. (panneau simple) : plus de « Envoyer » sur chaque rangée — on coche, puis UN « Envoyer à N » en bas (le seul plein).
+    if (et.k === 'nouveau' && cochable6(x) && arret6) return `<button type="button" class="vu-btn vu-sec un6" data-fav6-reprendre="${esc(x.id)}">${esc(TU('f6_reprendre_envoyer'))}</button>`;
     if (et.k === 'envoye' || et.k === 'offre') return `<span class="ok6" data-fav6-fait aria-hidden="true">${IC6F.coche}</span>`;
     return '';
   }
@@ -3202,8 +3518,11 @@ function vrmVerifVisible(sel) {
     if (!r) return '';
     const on = r.on === true, ag = favAgent6 || {};
     const texte = (r.textes[0] || '').replace(/\s+/g, ' ').trim();
-    const desc = [texte ? TU('afv_message', { t: texte.length > 80 ? texte.slice(0, 78) + '…' : texte }) : '', r.taux != null ? TU('afv_offre', { t: r.taux }) : TU('fr_sans_offre'), TU('afv_plancher'), on && r.parHeure ? TU('e10_par_h', { n: r.parHeure }) : ''].filter(Boolean).join(' · ');
-    const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''}><span class="ag6-t"><b>${esc(TU('afv_titre'))}</b><small>${esc(desc)}</small></span><i class="ag6-i" aria-hidden="true"></i></button>`;
+    // 5.574 (7 déc., Julien : « pour le téléphone trop de texte ») : l'offre et le rythme d'abord ; le message et le plancher dans
+    // une seconde ligne que le téléphone replie (le message se lit dans « Messages » plus bas, le plancher reste dans « Pourquoi ? »).
+    const desc = [r.taux != null ? TU('afv_offre', { t: r.taux }) : TU('fr_sans_offre'), on && r.parHeure ? TU('e10_par_h', { n: r.parHeure }) : ''].filter(Boolean).join(' · ');
+    const desc2 = [texte ? TU('afv_message', { t: texte.length > 80 ? texte.slice(0, 78) + '…' : texte }) : '', TU('afv_plancher')].filter(Boolean).join(' · ');
+    const inter = `<button type="button" class="ag6-int" role="switch" aria-checked="${on}" data-ag-switch="${on ? 'on' : 'off'}"${agEnVol ? ' disabled' : ''} title="${esc(desc2)}"><span class="ag6-t"><b>${esc(TU('afv_titre'))}</b><small>${esc(desc)}</small><small class="ag6-msg">${esc(desc2)}</small></span><i class="ag6-i" aria-hidden="true"></i></button>`;
     const conf = !on && agConfirme ? `<div class="ag6-conf" data-ag-confirme role="alertdialog"><p>${esc(TU('afv_conf'))}</p><div class="ag6-b"><button type="button" class="vu-btn" data-ag-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-ag-oui${agEnVol ? ' disabled' : ''}>${esc(TU('afv_allumer'))}</button></div></div>` : '';
     let vivant = '';
     if (on) {
@@ -3356,10 +3675,11 @@ function vrmVerifVisible(sel) {
     const seg = (k, lib) => `<button type="button" data-fav6-filtre="${k}" aria-pressed="${favFiltre === k}"><span>${esc(TU(lib))}</span> <b data-n="${parGroupe[k]}">${parGroupe[k]}</b></button>`;
     const outils = `<div class="barre5 barre6 fav6-barre"><div class="vu-seg seg6" role="group" aria-label="${esc(TU('c_favoris'))}">${seg('tous', 'f6_seg_tous')}${seg('nouveaux', 'f6_seg_nouveaux')}${seg('envoyes', 'f6_seg_envoyes')}${seg('ignores', 'f6_seg_ignores')}</div>`
       + `<input type="search" class="cherche5" data-fav6-cherche placeholder="${esc(TU('f6_chercher'))}" aria-label="${esc(TU('f6_chercher'))}" value="${esc(favCherche)}">`
-      + `<button type="button" class="vu-btn vu-sec reg6" data-fav6-stats aria-haspopup="dialog" aria-label="${esc(TU('e10_stats'))}">${IC6F.stats}<span class="t6">${esc(TU('e10_stats'))}</span></button>`
       + `<button type="button" class="vu-btn vu-sec reg6" data-fav6-reglages aria-haspopup="dialog" aria-label="${esc(TU('f6_reglages'))}">${IC6F.reglages}<span class="t6">${esc(TU('f6_reglages'))}</span></button></div>`;
     const total = Number(a.totalTous) || tous.length;
-    const ligneN = `<div class="n6"><span data-fav6-n="${vus.length}">${esc(vus.length === 1 ? TU('f6_n1') : TU('f6_n', { n: vus.length.toLocaleString('fr-FR') }))}${total > tous.length ? ' · ' + esc(TU('fl_plus', { n: tous.length, total: total.toLocaleString('fr-FR') })) : ''}</span><span class="n6-d">${filtreAnnonce ? `<button type="button" class="vu-lien" data-fav6-annonce-tout>${esc(TU('fl_toutes'))}</button>` : ''}${cochablesVus.length ? `<button type="button" class="vu-lien tout6" data-fav-tout="${tout ? 'aucun' : 'tous'}">${esc(TU(tout ? 'fl_rien' : 'fl_tout'))}</button>` : ''}</span></div>`;
+    // 12 déc. : « 73 favoris » sous « Tous 73 » — le même nombre deux fois ; il ne s'écrit que s'il dit autre chose (recherche, article).
+    const nDit = !!(String(favCherche || '').trim() || filtreAnnonce || total > tous.length || vus.length !== Number(parGroupe[favFiltre]));
+    const ligneN = `<div class="n6"><span data-fav6-n="${vus.length}"${nDit ? '' : ' hidden'}>${esc(vus.length === 1 ? TU('f6_n1') : TU('f6_n', { n: vus.length.toLocaleString('fr-FR') }))}${total > tous.length ? ' · ' + esc(TU('fl_plus', { n: tous.length, total: total.toLocaleString('fr-FR') })) : ''}</span><span class="n6-d">${filtreAnnonce ? `<button type="button" class="vu-lien" data-fav6-annonce-tout>${esc(TU('fl_toutes'))}</button>` : ''}${cochablesVus.length ? `<button type="button" class="vu-lien tout6" data-fav-tout="${tout ? 'aucun' : 'tous'}">${esc(TU(tout ? 'fl_rien' : 'fl_tout'))}</button>` : ''}</span></div>`;
     // 5.465 (Julien : « trop de texte », CLAUDE.md §7 : une phrase visible par bloc, le reste sous « Pourquoi ? ») : UNE phrase
     //    (« Envoie un message à ceux qui aiment tes articles »), et sous « Pourquoi ? » tout ce qui était dit avant, mot pour mot :
     //    messages uniques, les protections, le dressing ancien, les favoris cachés. Le refus et l'erreur restent visibles.
@@ -3367,15 +3687,15 @@ function vrmVerifVisible(sel) {
       + `<p class="note5" data-fav6-uniques>${esc(TU('f6_uniques'))}</p>`
       // 5.455.6 : un dressing ancien ne bloque plus — il est DIT (VRM relit l'annonce et son prix au moment d'envoyer).
       + (/^dressing_/.test(String(a.avertissement || '')) ? `<p class="note5" data-fav6-avertissement="${esc(a.avertissement)}">${esc(TU('f6_avert_dressing'))}</p>` : '')
-      + (Number(a.retires) > 0 ? `<p class="note5" data-fav-caches="${Number(a.retires)}">${esc(TU('fl_caches', { n: Number(a.retires) }))}</p>` : '')
+      + (Number(a.retires) > 0 ? `<p class="note5" data-fav-caches="${Number(a.retires)}">${esc(TU(Number(a.retires) === 1 ? 'fl_caches1' : 'fl_caches', { n: Number(a.retires) }))}</p>` : '')
       // 5.455.7 (Julien, 27 nov. 23:10 : « sans crainte de se faire embêter ») : les protections actives, dites en clair (rien n'est
       //    réglé ici : ce sont celles de l'extension, inchangées).
       + `<b class="pq6-t">${esc(TU('f6_sur_t'))}</b><ul class="sur6" data-fav6-sur>${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<li>${esc(TU('f6_sur_' + i))}</li>`).join('')}</ul></div></details>`;
+    // 12 déc. : l'interrupteur « favoris automatiques » vit dans Paramètres › Automatisations (un seul endroit).
     const notes = [
-      autoFavLigneHtml(),
       a.ventesAilleurs === 'pas_su' ? ailleursHtml() : '',
       favErreur ? `<p class="note5 err6" role="alert" data-fav-erreur6>${esc(favErreur)}</p>` : '',
-      favArret6 ? `<p class="note5"><button type="button" class="vu-btn vu-plein" data-fav6-reprendre="">${esc(TU('f6_reprendre_gestes'))}</button></p>` : '',
+      favArret6 ? `<p class="note5"><button type="button" class="vu-btn vu-sec" data-fav6-reprendre="">${esc(TU('f6_reprendre_gestes'))}</button></p>` : '',
     ].join('');
     fileVue6Actif = !!actif;
     const g6 = COLS_F6.map((c) => W6F[c]).join(' ');
@@ -3383,7 +3703,11 @@ function vrmVerifVisible(sel) {
     const ligne = (x) => {
       const et = etats.get(x.id), on = !actif && cochable6(x) && !(favRefus && favRefus.ids.has(x.id)), coche = on && selFav.has(x.id), qui = x.pseudo || TU('fl_acheteur');
       return `<li data-fav-qui="${esc(x.id)}" data-fav-item="${esc(x.itemId)}" data-fav-etat6="${esc(et.k)}"${x.date ? ` data-fav-date="${esc(x.date)}"` : ''}${coche ? ' data-coche' : ''}${on ? '' : ' data-fav-off'}><div class="tr6" style="--n6:${COLS_F6.length};--g6:${g6}">`
-        + (on ? `<label class="case5"><input type="checkbox" data-fav-coche="${esc(x.id)}"${coche ? ' checked' : ''} aria-label="${esc(TU('fl_cocher', { qui }))}"></label>` : '<span class="case5" aria-hidden="true"></span>')
+        + (on ? `<label class="case5"><input type="checkbox" data-fav-coche="${esc(x.id)}"${coche ? ' checked' : ''} aria-label="${esc(TU('fl_cocher', { qui }))}"></label>`
+          // 5.583 (Julien : « mets-le d'office et grise la case ») : déjà contacté, envoyé, à vérifier ⇒ la case est là, cochée
+          //    d'office et grisée (jamais touchable, jamais comptée dans la sélection : elle ne porte pas `data-fav-coche`).
+          : CONTACTE6.has(et.k) ? `<label class="case5 fait6" title="${esc(et.t)}"><input type="checkbox" data-fav-fait6="${esc(x.id)}" data-etat="${esc(et.k)}" checked disabled tabindex="-1" aria-label="${esc(et.t + ' · ' + qui)}"></label>`
+          : '<span class="case5" aria-hidden="true"></span>')
         + `<span class="art6">${vignette(x.photo)}<span class="ti">${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || TU('fl_article'))}</span></span>`
         + `<span class="cels6">${COLS_F6.map((c) => `<span class="cel6" data-col="${c}"><i class="lc5">${esc(TU('f6_c_' + c))}</i>${celluleF6(x, c, a, st, et)}</span>`).join('')}</span><span class="act6">${actionF6(x, et)}</span></div></li>`;
     };
@@ -3415,9 +3739,12 @@ function vrmVerifVisible(sel) {
     const au = (listes && listes.automatisations) || {}, f = au.favoris || {}, fm = au.bleam && au.bleam.favMessages;
     const of = f.offre || null;
     const offre = { pct: of && of.mode === 'pct' && of.pct ? of.pct : '', arrondi: !!(of && of.arrondi), mode: of ? of.mode : null, valeur: of ? of.valeur : null };
-    if (fm && Array.isArray(fm.un) && fm.un.length) return { source: 'perso', un: fm.un.map((v) => ({ id: v.id, texte: v.texte })), lot: (fm.lot || []).map((v) => ({ id: v.id, texte: v.texte })), regles: (fm.regles || []).map(fpRegleLue), reserve: (Array.isArray(fm.reserve) ? fm.reserve : []).map((v) => ({ id: v.id, texte: v.texte, g: v.g })), offre };
     // Rien d'écrit ici : SES textes d'avant deviennent « Message 1, 2… » (mêmes n° : leurs statistiques suivent).
     const lotAvant = cbEtat && cbEtat.reglages && typeof cbEtat.reglages.messageLot === 'string' ? cbEtat.reglages.messageLot.trim() : '';
+    // 5.580 (`modelestirage`) : des messages écrits dans l'APP sans version « lot » (`lotAvant`) ⇒ son message lot de « comme Bleam »
+    //    est montré ici comme sa version « lot » (il part déjà) ; pas encore lu ⇒ la marque reste, rien n'est perdu à l'enregistrement.
+    if (fm && Array.isArray(fm.un) && fm.un.length) { const lot0 = (fm.lot || []).map((v) => ({ id: v.id, texte: v.texte })); const avant = fm.lotAvant === true && !lot0.length;
+      return { source: 'perso', un: fm.un.map((v) => ({ id: v.id, texte: v.texte })), lot: avant && lotAvant ? [{ id: 'lot', texte: lotAvant }] : lot0, lotAvant: avant && !lotAvant, regles: (fm.regles || []).map(fpRegleLue), reserve: (Array.isArray(fm.reserve) ? fm.reserve : []).map((v) => ({ id: v.id, texte: v.texte, g: v.g })), offre }; }
     return { source: 'ancien', un: (Array.isArray(f.textes) ? f.textes : []).map((t, i) => ({ id: 'a' + (i + 1), texte: String(t || '') })).filter((v) => v.texte.trim()), lot: lotAvant ? [{ id: 'lot', texte: lotAvant }] : [], regles: [], reserve: [], offre };
   }
   const fpListe = (cle) => (cle === 'un' ? fpBr.un : cle === 'lot' ? fpBr.lot : ((fpBr.regles.find((r) => 'r:' + r.id === cle) || {}).textes || []));
@@ -3528,7 +3855,7 @@ function vrmVerifVisible(sel) {
       + `<div class="rg6"><span><b>${esc(TU('fp_offre_pct'))}</b></span><span class="cd6-l"><input type="number" min="1" max="90" step="1" inputmode="numeric" data-fp-offre-pct value="${esc(fpNb(of.pct))}" aria-label="${esc(TU('fp_offre_pct'))}"> %</span></div>`
       + `<div class="rg6"><span><b>${esc(TU('fp_arrondi'))}</b></span><div class="vu-seg vue5" role="group">${[['non', 'fp_arrondi_non'], ['oui', 'fp_arrondi_oui']].map(([k, l]) => `<button type="button" data-fp-arrondi="${k}" aria-pressed="${(k === 'oui') === !!of.arrondi}">${esc(TU(l))}</button>`).join('')}</div></div>`
       + `<h3>${esc(TU('fp_t_delai'))}</h3><p class="fp-sous">${esc(TU('fp_delai_note'))}</p>${confF}`
-      + `<div class="rg6"><span><b>${esc(TU('ra_etat'))}</b></span><button type="button" class="vu-btn ra6" data-bm-bascule="favoris" aria-pressed="${bmOn}">${esc(TU(bmOn ? 'ra_eteindre' : 'ra_allumer'))}</button></div>`
+      /* 12 déc. : l'interrupteur des filtres est dans Paramètres › Messages aux favoris (un seul endroit) */ + (void bmOn, '')
       + bmNombre('favoris', 'apresMin', 'fp_delai', 0, 1440) + bmNombre('favoris', 'noteMin', 'bm_note_min', 0, 5) + bmNombre('favoris', 'parArticle', 'bm_par_article', 0, 50) + bmNombre('favoris', 'periodeJours', 'bm_periode', 0, 90) + bmNombre('favoris', 'reecrireJours', 'bm_reecrire', 0, 30)
       + `<div class="rg6"><span><b>${esc(TU('f5_rythme'))}</b><small>${esc(TU('f6_rythme_note'))}</small></span><div class="vu-seg vue5" role="group">${['normal', 'prudent'].map((k) => `<button type="button" data-rf-rythme="${k}" aria-pressed="${ry === k}">${esc(TU(k === 'prudent' ? 'fr_rythme_prudent' : 'fr_rythme_normal'))}</button>`).join('')}</div></div>`
       + `<h3>${esc(TU('fp_t_apercu'))}</h3><div data-fp-apercu>${fpApercuHtml(a)}</div>`
@@ -3573,7 +3900,7 @@ function vrmVerifVisible(sel) {
     const pct = Number(fpBr.offre.pct);
     const offre = Number.isInteger(pct) && pct >= 1 && pct <= 90 && (fpBr.offre.changee || fpBr.offre.mode === 'pct') ? { pct, arrondi: !!fpBr.offre.arrondi } : null;
     const rythme = raBrouillon.favoris && raBrouillon.favoris.rythme;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'enregistrer', reglage: { un: fpBr.un, lot: fpBr.lot, regles: fpBr.regles, reserve: fpBr.reserve || [] }, ...(offre ? { offre } : {}), ...(rythme ? { rythme } : {}) }, (r) => {
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'favorisPerso', quoi: 'enregistrer', reglage: { un: fpBr.un, lot: fpBr.lot, regles: fpBr.regles, reserve: fpBr.reserve || [], ...(fpBr.lotAvant === true ? { lotAvant: true } : {}) }, ...(offre ? { offre } : {}), ...(rythme ? { rythme } : {}) }, (r) => {
       void chrome.runtime.lastError; fpEnVol = false;
       fpEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) };
       if (r && r.ok) { if (raBrouillon.favoris) delete raBrouillon.favoris.rythme; chargerListes(true); apercuFavAt = 0; if (bmBrouillon.favoris) bmEnvoyer('favoris', bmVal('favoris').actif === true, false); }
@@ -3834,7 +4161,8 @@ function vrmVerifVisible(sel) {
       // 5.406 : la photo et le titre de chaque favori choisi (ce que l'aperçu montre), pour l'écran « action en cours ».
       const items = src.filter((x) => selFav.has(x.id)).map((x) => ({ itemId: String(x.itemId || ''), notificationId: String(x.id || ''), photo: x.photo || '', titre: x.titre || '' }));   // 5.440 : l'état de CHAQUE ligne sur la fenêtre de vinted.fr
       // 5.419 : le taux qu'il a choisi dans la feuille (gardé pour ce compte), le message modifié POUR CET ENVOI.
-      const env9 = grand6() && favEnv ? Object.assign({}, favEnv.taux != null && favEnv.taux !== favEnv.taux0 ? { taux: favEnv.taux, arrondi: favEnv.arrondi } : {}, favEnv.texte != null && favEnv.texte.trim() ? { texte: favEnv.texte.trim() } : {}, favEnv.relire ? { relire: true } : {}) : {};
+      const parP = grand6() && favEnv ? Object.fromEntries(Object.entries(favEnv.par || {}).filter(([id, t]) => selection.includes(id) && typeof t === 'string' && t.trim()).map(([id, t]) => [id, t.trim()])) : {};
+      const env9 = grand6() && favEnv ? Object.assign({}, favEnv.mode === 'prix' && Number(favEnv.prix) >= 1 ? { prixOffre: Number(favEnv.prix) } : favEnv.taux != null && favEnv.taux !== favEnv.taux0 ? { taux: favEnv.taux, arrondi: favEnv.arrondi } : {}, Object.keys(parP).length ? { textes: parP } : {}, favEnv.texte != null && favEnv.texte.trim() ? { texte: favEnv.texte.trim() } : {}, favEnv.relire ? { relire: true } : {}) : {};
       demander('lancer', { selection, reglages: a.reglages, confirme: true, items, ...env9, ...(rythmeDe(a.message) === 'perso' ? {} : { rythme: rythmeDe(a.message) }) }, (r) => {
         favOccupe = false;
         if (r && r.ok) {
@@ -3954,10 +4282,26 @@ function vrmVerifVisible(sel) {
   // Ventes […] Tu peux faire des Paramètres dans l'extension ») : cinq onglets ; « Messages » d'abord.
   // 5.473 (Julien, 1er déc. : « non enlève ») : la page « Notifications » est RETIRÉE du panneau (le journal capté et les
   // notifications du téléphone restent) ; un onglet rangé, un lien ou un état d'avant qui la nomme retombe sur Accueil.
-  const ONGLETS5 = ['accueil', 'messages', 'annonces', 'favoris', 'ventes', 'automatisations', 'sante', 'parametres'];
+  const ONGLETS5 = ['accueil', 'messages', 'annonces', 'favoris', 'ventes', 'automatisations', 'file', 'sante', 'parametres'];   // 5.574 : « File d’actions » (absente, son bouton ramenait à l’Accueil)
   let ficheOuverte = '';   // 'a:{id}' (une annonce) ou 'v:{tx}' (une vente) dépliée — une à la fois
   let menuCompteOuvert = false, ongletListe = 'accueil', porteeTous = false, listes = null, listesAt = 0, listesEnVol = false, listesErreur = '';
-  try { chrome.storage.local.get(['vrmCarteOnglet', 'vrmCartePortee'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} g = g || {}; if (ONGLETS5.includes(g.vrmCarteOnglet) && !hote.hasAttribute('data-lien-panneau')) ongletListe = g.vrmCarteOnglet; if (g.vrmCartePortee === 'tous') porteeTous = true; }); } catch (_) {}
+  // 12 déc. (Julien : « cinq onglets ») — PANNEAU SIMPLE : la barre a Accueil · Favoris · Annonces · Ventes · Messages (+ Paramètres en
+  //    bas). « Automatisations » vit DANS Paramètres (la page reste, ouverte depuis Paramètres) ; « File d'actions » devient la bande
+  //    du haut (seulement quand quelque chose tourne) et « Santé » une ligne de l'Accueil : un onglet rangé qui les nomme est
+  //    MIGRÉ (réécrit) vers sa nouvelle place — jamais une page vide.
+  const MIGRE_ONGLET6 = { file: 'accueil', sante: 'accueil' };
+  // Sur Leboncoin / Vestiaire, une page n'existe que si elle a quelque chose à montrer (jamais « liens ci-dessous » sur une page vide) :
+  //    Annonces / Ventes / Messages = une liste LUE et non vide de CE site ; Favoris = Vestiaire seulement (les « J'aime » ;
+  //    Leboncoin ne dit pas qui a mis en favori). Vinted : toutes les pages.
+  function pageMontree6(k, e) {
+    const site = e && e.plateforme;
+    if (!site || site === 'vinted' || LISTES || !['favoris', 'annonces', 'ventes', 'messages'].includes(k)) return true;
+    if (k === 'favoris') return site === 'vestiaire';
+    const l = listes && listes.plateforme === site ? listes[k] : null;
+    return !!(l && Array.isArray(l.liste) && l.liste.length);
+  }
+  const ongletMigre6 = (k) => (Object.prototype.hasOwnProperty.call(MIGRE_ONGLET6, k) ? MIGRE_ONGLET6[k] : k);
+  try { chrome.storage.local.get(['vrmCarteOnglet', 'vrmCartePortee'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} g = g || {}; const k = ongletMigre6(g.vrmCarteOnglet); if (k !== g.vrmCarteOnglet && ONGLETS5.includes(k)) { try { chrome.storage.local.set({ vrmCarteOnglet: k }); } catch (_) {} } if (ONGLETS5.includes(k) && !hote.hasAttribute('data-lien-panneau')) ongletListe = k; if (g.vrmCartePortee === 'tous') porteeTous = true; }); } catch (_) {}
   const eurosL = (n) => { const x = Number(n); if (!(x > 0)) return '—'; const c = Math.round(x * 100); return (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €'; };
   // 5.409 (captures « Commandes » de Vintex) : l'état en mots clairs — « Action requise : à expédier » en ambre, le reste neutre.
   // (4 déc.) LES MOTS D'UNE COMMANDE : ceux de l'app (`commande.statut.*`, la même règle) — un seul mot par statut, dans
@@ -3989,6 +4333,89 @@ function vrmVerifVisible(sel) {
       });
     } catch (_) { listesEnVol = false; }
   }
+  // ══ 5.579 (`nouveauxpanneau`, Julien, 8 déc. : « je veux aussi que dans l'extension les nouvelles infos qu'elle capte elle
+  //  les mette en surbrillance ») — CE QUI EST NOUVEAU DEPUIS SON DERNIER REGARD, EN SURBRILLANCE ═══════════════════════════
+  //  · « nouveau » se décide par IDENTITÉ, jamais par titre : vente = n° de transaction (+ son état : un état qui change est une
+  //    nouvelle), annonce = son id (+ son statut), conversation = son id (+ l'heure du dernier message), offre = transaction +
+  //    offre, favori = sa notification ;
+  //  · le « déjà vu » vit dans chrome.storage.local (`vrmPanneauVu`, par compte et par liste), jamais dans une variable seule ;
+  //  · la PREMIÈRE lecture d'une liste pour un compte ne marque rien (elle devient le « déjà vu ») ; une lecture partielle
+  //    n'efface rien (on n'oublie jamais un id vu) ; un champ absent (« pas su ») ne vaut pas un changement ;
+  //  · ouvrir la liste (la voir, onglet visible) la marque vue : ses nouvelles rangées restent surlignées le temps de CE regard,
+  //    le compteur de l'onglet s'éteint ; au prochain passage, plus rien.
+  const VU8 = 'vrmPanneauVu', VU8_MAX = 1500;
+  const ONGLET8 = { messages: ['messages', 'offres'], ventes: ['ventes'], annonces: ['annonces'], favoris: ['favoris'] };
+  const SEL8 = { ventes: ['.rangs [data-vente]', 'data-vente'], annonces: ['.rangs [data-annonce], .grille5 [data-annonce]', 'data-annonce'], messages: ['.rangs [data-conv]', 'data-conv'], offres: ['.offre6[data-offre]', 'data-offre'], favoris: ['li[data-fav-qui]', 'data-fav-qui'] };
+  let vu8;   // undefined : pas encore lu (rien n'est marqué tant qu'il n'est pas lu)
+  const montres8 = {};   // liste → ids montrés « nouveaux » pendant CE regard
+  try { chrome.storage.local.get(VU8, (g) => { try { void chrome.runtime.lastError; } catch (_) {} const v = g && g[VU8]; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) { vu8 = {}; }
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch[VU8]) return; const v = ch[VU8].newValue; vu8 = v && typeof v === 'object' ? v : {}; try { rendre(); } catch (_) {} }); } catch (_) {}
+  // Les rangées captées, par liste : { cle (compte), items: [[id, signature]] } — `null` quand la liste n'est pas lue.
+  function captes8() {
+    const out = {};
+    const cpt = listes && listes.compte && listes.compte.id ? `${listes.plateforme || 'vinted'}:${listes.compte.id}` : '';
+    const sig = (v) => (v == null ? '' : String(v));
+    if (cpt && listes.ventes && Array.isArray(listes.ventes.liste)) out.ventes = { cle: cpt, items: listes.ventes.liste.filter((x) => x && x.tx).map((x) => [String(x.tx), sig(x.etat)]) };
+    if (cpt && listes.annonces) { const l = Array.isArray(listes.annonces.toutes) ? listes.annonces.toutes : Array.isArray(listes.annonces.liste) ? listes.annonces.liste : null; if (l && !listes.annonces.aConfirmer) out.annonces = { cle: cpt, items: l.filter((x) => x && x.id).map((x) => [String(x.id), sig(x.statut)]) }; }
+    if (cpt && listes.messages && Array.isArray(listes.messages.liste)) out.messages = { cle: cpt, items: listes.messages.liste.filter((x) => x && x.conv).map((x) => [String(x.conv), sig(x.at)]) };
+    if (cpt && Array.isArray(listes.offres)) out.offres = { cle: cpt, items: listes.offres.filter((o) => o && o.tx != null && o.oid != null).map((o) => [o.tx + ':' + o.oid, '']) };
+    const site = etat && etat.site && etat.site.id ? 'vinted:' + etat.site.id : '';
+    if (site && apercuFav && Array.isArray(apercuFav.tous) && apercuFav.tous.length && (apercuFav.etat === 'pret' || apercuFav.etat === 'rien')) out.favoris = { cle: site, items: apercuFav.tous.filter((x) => x && x.id).map((x) => [String(x.id), '']) };
+    return out;
+  }
+  // Nouveau : jamais vu, ou sa signature LUE a changé (une signature absente ne change rien).
+  function nouveaux8(k, c) {
+    const n = new Set(); if (!vu8 || !c) return n;
+    const deja = vu8[c.cle] && vu8[c.cle][k]; if (!deja || typeof deja !== 'object') return n;   // première lecture : rien n'est nouveau
+    for (const [id, sg] of c.items) { if (!Object.prototype.hasOwnProperty.call(deja, id)) n.add(id); else if (sg && deja[id] && deja[id] !== sg) n.add(id); }
+    return n;
+  }
+  function pageVue8() {
+    if (!carte.classList.contains('on') && !LISTES) return '';
+    if (document.visibilityState && document.visibilityState !== 'visible') return '';
+    const p = carte.querySelector('[data-panneau]'); const k = p ? p.getAttribute('data-panneau') : '';
+    const vx = carte.querySelector('.vx6[data-page]'); const k2 = vx ? vx.getAttribute('data-page') : '';
+    return ONGLET8[k] ? k : ONGLET8[k2] ? k2 : '';
+  }
+  // Le nombre pour un onglet (0 pour celui qu'il regarde : ses rangées le disent).
+  function compte8(onglet) {
+    if (!ONGLET8[onglet] || onglet === ongletListe) return 0;
+    const c = captes8(); let n = 0;
+    for (const k of ONGLET8[onglet]) n += nouveaux8(k, c[k]).size;
+    return n;
+  }
+  const badge8 = (onglet) => { const n = compte8(onglet); return n > 0 ? ` <span class="nv8n" data-nouveaux="${n}" aria-label="${esc(n === 1 ? TU('nv8_1') : TU('nv8_n', { n }))}">${n > 99 ? '99+' : n}</span>` : ''; };
+  function vusRegard8() { const kinds = ONGLET8[ongletListe]; if (!kinds) return 0; let n = 0; for (const k of kinds) n += montres8[k] ? montres8[k].size : 0; return n; }
+  const puce8 = () => { const n = vusRegard8(); return n > 0 ? `<span class="nv8" data-nouveaux-vus="${n}">${esc(n === 1 ? TU('nv8_1') : TU('nv8_n', { n }))}</span>` : ''; };
+  // Après chaque rendu : la première lecture devient le « déjà vu » ; la liste regardée est marquée vue. Rend vrai si le
+  //    rendu doit être refait (le compteur, la puce).
+  function majVu8() {
+    if (!vu8 || !vivant()) return false;
+    const c = captes8(), vue = pageVue8(), regard = vue ? ONGLET8[vue] : [];
+    let ecrire = false, refaire = false;
+    const nv = JSON.parse(JSON.stringify(vu8));
+    for (const k of Object.keys(montres8)) if (!regard.includes(k)) { delete montres8[k]; refaire = true; }
+    for (const k of Object.keys(c)) {
+      const x = c[k]; if (!x.items.length) continue;   // une liste vide ne décide rien
+      const parCpt = nv[x.cle] && typeof nv[x.cle] === 'object' ? nv[x.cle] : (nv[x.cle] = {});
+      const deja = parCpt[k] && typeof parCpt[k] === 'object' ? parCpt[k] : null;
+      if (!deja) { parCpt[k] = Object.fromEntries(x.items); ecrire = true; continue; }
+      if (!regard.includes(k)) continue;
+      const neufs = nouveaux8(k, x);
+      if (neufs.size) { const m = montres8[k] || (montres8[k] = new Set()); for (const id of neufs) { if (!m.has(id)) { m.add(id); refaire = true; } } }
+      for (const [id, sg] of x.items) { if (!Object.prototype.hasOwnProperty.call(deja, id) || (sg && deja[id] !== sg)) { delete deja[id]; deja[id] = sg; ecrire = true; } }
+      const ids = Object.keys(deja); if (ids.length > VU8_MAX) { for (const id of ids.slice(0, ids.length - VU8_MAX)) delete deja[id]; ecrire = true; }
+    }
+    if (ecrire) { vu8 = nv; try { chrome.storage.local.set({ [VU8]: nv }); } catch (_) {} }
+    return refaire;
+  }
+  // Les rangées montrées « nouvelles » pendant ce regard : fond teinté de l'accent et diode (aucune couleur de plus).
+  function decorer8() {
+    for (const k of Object.keys(montres8)) {
+      const m = montres8[k]; if (!m || !m.size || !SEL8[k]) continue;
+      carte.querySelectorAll(SEL8[k][0]).forEach((el) => { if (!m.has(String(el.getAttribute(SEL8[k][1])))) return; const r = (el.closest && el.closest('li')) || el; r.setAttribute('data-nouveau', k); });
+    }
+  }
   // 5.545 : + les images de Vestiaire et de Leboncoin (avant : `vinted.net` seul — aucune photo sur ces deux sites).
   const vignette = (u) => (u && /^https:\/\/([\w-]+\.)*(vinted\.net|vestiairecollective\.com|leboncoin\.fr)\//.test(u) ? `<img class="vig" src="${esc(u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : '<span class="vig" aria-hidden="true"></span>');
   // 5.379 (capture de Julien : une case « — » au début de chaque vente) : la plaque N° ne
@@ -4017,6 +4444,8 @@ function vrmVerifVisible(sel) {
   //    d'abord SA confirmation « sans retour » (rien ne part) ; seul « Oui, supprimer de … » renvoie avec `sansRetour`.
   // 5.539 (`vcsupprime`) : Vestiaire aussi — le geste APPRIS de SA suppression à la main ; pas appris ⇒ « Supprimer » éteint, dit.
   function siteIci6() { const h = String(location.hostname || ''); return (listes && listes.plateforme) || (/leboncoin\.fr$/i.test(h) ? 'leboncoin' : /vestiairecollective\.com$/i.test(h) ? 'vestiaire' : 'vinted'); }
+  // 5.571 (`repubrequetes`) : les gestes Vinted, plus « Publier les brouillons » et « Sauvegarder dans le cloud » juste après « Republier ».
+  function avecGestesRepub6(l) { const i = l.indexOf('republier') + 1; return [...l.slice(0, i), 'publier_brouillons', 'cloud', ...l.slice(i)]; }
   function actionSupprimer6() { const pf = siteIci6(); return pf === 'leboncoin' ? 'supprimerLbcCarte' : pf === 'vestiaire' ? 'supprimerVcCarte' : 'supprimerVintedCarte'; }
   const texteSupprOk6 = () => TU(actionSupprimer6() === 'supprimerVintedCarte' ? 'a_supprime_ok_vinted' : actionSupprimer6() === 'supprimerVcCarte' ? 'a_supprime_ok_vc' : 'a_supprime_ok');
   let vcSuppr6 = null, vcSupprLu6 = false;
@@ -4144,10 +4573,31 @@ function vrmVerifVisible(sel) {
   //    avant départ lancé en même temps), puis « Republier maintenant » (SON 2e toucher) lance le MÊME chemin que l'atelier
   //    (`atelierLancer` : contrôle, ordre coffre → brouillon relu → suppression → mise en ligne, onglet de travail, plafonds,
   //    jamais deux en ligne). Espacement par défaut (au hasard 2 à 6 min) ; « Retour » montre les réglages de l'atelier.
+  // 5.571 (`repubrequetes`, Julien, 7 déc. : « tout comme Vintex ») : les options de l'atelier, les défauts de Vintex —
+  //    photos modifiées OUI (un réglage pour toutes), titre et prix NON, sauvegarde dans le cloud OUI, publier automatiquement
+  //    OUI après 15 min (tiré au hasard autour, jamais deux fois le même).
+  function photoDefaut6() { return { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1, flipH: false, flipV: false, crop: 'aucun', cadre: false }; }
+  function optDefaut6() { return { photos: true, titreOn: false, titreMode: 'prefixe', titreVal: '', titreChe: '', prixOn: false, prixPct: -10, cloud: true, publier: true, delai: 15 }; }
+  function optEnvoi6(o0) { const o = Object.assign(optDefaut6(), o0 || {}); return { photos: o.photos, titre: o.titreOn ? { mode: o.titreMode, valeur: o.titreVal, chercher: o.titreChe } : null, prix: o.prixOn ? { pct: Number(o.prixPct) } : null, cloud: o.cloud, publier: o.publier, delai: Number(o.delai) }; }
+  function optionsAtelierHtml6(g, op) {
+    const sansRapides = !!(op && op.sansRapides);   // 5.621 : retourner / recadrer vivent dans la rangée de pilules
+    const o = Object.assign(optDefaut6(), g.opt || {}), ph = g.photo;
+    const sw = (k, on, lib) => `<label class="rg6 sw7-l"><span><b>${esc(TU(lib))}</b></span><input type="checkbox" role="switch" class="sw7" data-atelier-opt="${k}"${on ? ' checked' : ''}></label>`;
+    const curseur = (k, min, max, pas, lib) => `<label class="champ6 cd6"><b>${esc(TU(lib))}</b><span class="cd6-l"><input type="range" min="${min}" max="${max}" step="${pas}" value="${ph[k]}" data-atelier-photo="${k}"><output>${esc(String(ph[k]))}</output></span></label>`;
+    const photos = o.photos ? `<div data-atelier-photos-reglages>
+        ${sansRapides ? '' : `<div class="rg6"><span><b>${esc(TU('rq_retourner'))}</b></span><div class="vu-seg vue5" role="group">${['flipH', 'flipV'].map((k) => `<button type="button" data-atelier-flip="${k}" aria-pressed="${ph[k] === true}">${esc(TU('rq_' + k))}</button>`).join('')}</div></div>
+        <div class="rg6"><span><b>${esc(TU('rq_recadrer'))}</b></span><div class="vu-seg vue5" role="group">${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => `<button type="button" data-atelier-crop="${k}" aria-pressed="${(ph.crop || 'aucun') === k}">${esc(k === 'aucun' ? TU('rq_aucun') : k)}</button>`).join('')}</div></div>`}
+        <label class="rg6 sw7-l"><span><b>${esc(TU('rq_cadre'))}</b></span><input type="checkbox" role="switch" class="sw7" data-atelier-cadre${ph.cadre ? ' checked' : ''}></label>
+        ${curseur('rot', -15, 15, 1, 'rq_incliner')}${curseur('bright', 0.5, 1.5, 0.05, 'g6_luminosite')}${curseur('contrast', 0.5, 1.5, 0.05, 'g6_contraste')}${curseur('sat', 0, 2, 0.05, 'g6_saturation')}${curseur('zoom', 1, 2, 0.05, 'g6_zoom')}</div>` : '';
+    const titre = o.titreOn ? `<div class="rg6" data-atelier-titre-mode="${esc(o.titreMode)}"><div class="vu-seg vue5" role="group">${['prefixe', 'suffixe', 'remplacer'].map((k) => `<button type="button" data-atelier-titre-choix="${k}" aria-pressed="${o.titreMode === k}">${esc(TU('rq_titre_' + k))}</button>`).join('')}</div></div>${o.titreMode === 'remplacer' ? `<label class="champ6"><b>${esc(TU('rq_chercher'))}</b><input type="text" maxlength="80" data-atelier-titre-che value="${esc(o.titreChe)}"></label>` : ''}<label class="champ6"><b>${esc(TU('rq_texte'))}</b><input type="text" maxlength="80" data-atelier-titre-val value="${esc(o.titreVal)}"></label>` : '';
+    const prix = o.prixOn ? `<label class="rg6"><span><b>${esc(TU('rq_prix_pct'))}</b></span><span class="outils"><input type="number" min="-50" max="50" step="1" class="prix6" data-atelier-prix-pct value="${esc(String(o.prixPct))}" aria-label="%"><span>%</span></span></label>` : '';
+    const pub = o.publier ? `<label class="rg6"><span><b>${esc(TU('rq_delai'))}</b><small>${esc(TU('rq_delai_note'))}</small></span><span class="outils"><input type="number" min="0" max="240" step="1" class="prix6" data-atelier-delai value="${esc(String(o.delai))}" aria-label="min"><span>min</span></span></label>` : `<p class="note5" data-atelier-brouillons>${esc(TU('rq_brouillons'))}</p>`;
+    return `<div data-atelier-options>${sw('photos', o.photos, 'rq_photos')}${photos}${sw('titreOn', o.titreOn, 'rq_titre')}${titre}${sw('prixOn', o.prixOn, 'rq_prix')}${prix}${sw('cloud', o.cloud, 'rq_cloud')}${sw('publier', o.publier, 'rq_publier')}${pub}</div>`;
+  }
   function republierDirect6(ids) {
     const l = [...new Set((ids || []).map(String).filter((x) => /^\d{4,15}$/.test(x)))].slice(0, 50);
     if (!l.length) return;
-    geste6 = { k: 'atelier', ids: l, mode: 'aleatoire', min: 2, max: 6, photo: { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 }, verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false, aa: true, direct: true };
+    geste6 = { k: 'atelier', ids: l, mode: 'aleatoire', min: 2, max: 6, photo: photoDefaut6(), opt: optDefaut6(), verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false, direct: true };
     geste6Etat = null; rendre(); atelierVerifier6(null, null);
   }
   // ══ 5.424 — « PUBLIER AUSSI SUR… » : la feuille avant / après (champ par champ, ✓ ou « à choisir »), puis la frise ══
@@ -4278,12 +4728,6 @@ function vrmVerifVisible(sel) {
       const un = L.some((l) => l.site) ? `<p class="note5" data-pp-un>${esc(TU('pp_un_a_la_fois'))}</p>` : '';
       return `<section class="geste6" data-geste="prix" data-aa-vue><h3>${esc(TU('m3_feuille'))}</h3>${etat}${hc}${gc}${U.MODIF ? U.MODIF.avantApresHtml(L) : ''}${un}<div class="pied6"><button type="button" class="vu-btn" data-aa-retour>${esc(TU('m3_retour'))}</button><button type="button" class="vu-btn vu-plein" data-prix-confirmer${geste6EnVol || !L.length || geste6.hausseConf || gc ? ' disabled' : ''}>${esc(TU('m3_lancer'))}</button></div></section>`;
     }
-    if (geste6.k === 'atelier' && geste6.aa) {
-      const g = geste6, lp = g.verif && g.verif.lancer;
-      const L = lignesAtelier6();
-      const lpN = lp && !lp.ok ? `<p class="note5" data-atelier-ferme>${esc(TU(lp.raison === 'a-corriger' ? 'g6_lancer_ferme' : 'g6_toutes_absentes', { n: lp.n || 0 }))}</p>` : '';
-      return `<section class="geste6" data-geste="atelier" data-aa-vue${g.direct ? ' data-repub-direct' : ''}><h3>${esc(g.direct ? TU(g.ids.length === 1 ? 'rd_titre_un' : 'rd_titre', { n: g.ids.length }) : TU('m3_feuille'))}</h3>${etat}<p class="note5">${esc(TU('g6_atelier_ordre'))}</p>${g.verifEnCours ? `<p class="note5" data-atelier-recap="cours">${esc(TU('g6_verif_cours'))}</p>` : ''}${U.MODIF ? U.MODIF.avantApresHtml(L) : ''}${lpN}<div class="pied6">${g.direct ? fermer : ''}<button type="button" class="vu-btn" data-aa-retour>${esc(TU(g.direct ? 'rd_reglages' : 'm3_retour'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-lancer${geste6EnVol || g.verifEnCours || !L.length || (lp && !lp.ok) ? ' disabled' : ''}>${esc(TU(g.direct ? 'rd_maintenant' : 'm3_lancer'))}</button></div></section>`;
-    }
     if (geste6.k === 'prix') {
       const lignes = geste6.ids.map((id) => { const x = de(id); const pl = plancher6(x); const v = geste6.prix[id] != null ? geste6.prix[id] : '';
         return `<div class="rg6" data-prix-ligne="${esc(id)}"><span><b>${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b><small>${esc(TU('g6_prix_vu', { p: Number(x.prix) > 0 ? euroTxt(x.prix) : '—' }))} · ${esc(pl ? TU(pl.de === 'mini' ? 'g6_plancher_mini' : 'g6_plancher_achat', { p: euroTxt(pl.v) }) : TU('g6_plancher_pas_su'))}</small></span><input type="text" inputmode="decimal" class="prix6" data-prix-nouveau="${esc(id)}" value="${esc(v)}" aria-label="${esc(TU('g6_nouveau_prix'))}" placeholder="${esc(TU('g6_nouveau_prix'))}">${ppSousLigne6(id)}</div>`; }).join('');
@@ -4294,23 +4738,7 @@ function vrmVerifVisible(sel) {
       const hc = geste6.hausseConf ? `<div class="conf5" role="alertdialog" data-prix-hausse="${geste6.hausseConf.length}">${geste6.hausseConf.map((h) => `<p>${esc(TU('g6_monter_q', { p: euroTxt(h.prix), avant: euroTxt(h.prixVu) }))}${h.num ? ' · N°' + esc(h.num) : ''}</p>`).join('')}<div class="outils"><button type="button" class="vu-btn vu-plein" data-prix-hausse-oui>${esc(TU('g6_monter_oui'))}</button><button type="button" class="vu-btn" data-prix-hausse-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
       return `<section class="geste6" data-geste="prix"><h3>${esc(TU('g6_prix_titre', { n: geste6.ids.length }))}</h3>${etat}${hc}<div class="outils">${[5, 10, 15, 20].map((p) => `<button type="button" class="vu-btn" data-prix-pct="${p}">−${p} %</button>`).join('')}</div>${lignes}${ppChoix}<div class="pied6">${fermer}<button type="button" class="vu-btn vu-plein" data-prix-confirmer${geste6EnVol ? ' disabled' : ''}>${esc(TU('m3_revoir'))}</button></div></section>`;
     }
-    if (geste6.k === 'atelier') {
-      const g = geste6, ph = g.photo;
-      const liste = g.ids.map((id, i) => { const x = de(id); const v = g.verif && g.verif.paires ? g.verif.paires[id] : null;
-        const detail = v ? `${etiquette5(v.etat, TU('g6_v_' + (['ok', 'corrige', 'a-corriger', 'absente'].includes(v.etat) ? v.etat.replace('-', '_') : 'pas_verifie')), v.etat === 'a-corriger' ? 'ambre' : '')}${(v.corrections || []).map((c) => `<small>${esc((c.nom || c.champ) + ' : ' + (c.raison || ''))}</small>`).join('')}${(v.manque || []).map((m) => `<small>${esc(TU('g6_manque', { m }))}</small>`).join('')}${v.raison && v.etat !== 'ok' ? `<small>${esc(v.raison)}</small>` : ''}${v.etat === 'a-corriger' && v.question && Array.isArray(v.question.options) ? `<label class="champ6"><b>${esc(TU('g6_choisir', { nom: v.question.nom || v.question.champ }))}</b><select data-atelier-question="${esc(id)}" data-champ="${esc(v.question.champ)}"><option value=""></option>${v.question.options.map((o) => `<option value="${esc(o[0])}">${esc(o[1])}</option>`).join('')}</select></label>` : v.etat === 'a-corriger' && v.question && v.question.geste ? `<small>${esc(v.question.geste)}</small>` : ''}${v.etat === 'a-corriger' || v.etat === 'absente' ? `<button type="button" class="vu-btn" data-atelier-retirer="${esc(id)}">${esc(TU('g6_retirer'))}</button>` : ''}` : '';
-        return `<li class="rg6" data-atelier-paire="${esc(id)}" data-verif="${esc(v ? v.etat : '')}"><span><b>${i + 1}. ${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || id)}</b>${detail}</span><span class="outils"><button type="button" class="rond6" data-atelier-haut="${i}" aria-label="${esc(TU('g6_monter'))}"${i ? '' : ' disabled'}>↑</button><button type="button" class="rond6" data-atelier-bas="${i}" aria-label="${esc(TU('g6_descendre'))}"${i < g.ids.length - 1 ? '' : ' disabled'}>↓</button></span></li>`; }).join('');
-      const curseur = (k, min, max, pas, lib) => `<label class="champ6 cd6"><b>${esc(TU(lib))}</b><span class="cd6-l"><input type="range" min="${min}" max="${max}" step="${pas}" value="${ph[k]}" data-atelier-photo="${k}"><output>${esc(String(ph[k]))}</output></span></label>`;
-      const rs = g.verif && g.verif.resume, lp = g.verif && g.verif.lancer;
-      const recap = g.verifEnCours ? `<p class="note5" data-atelier-recap="cours">${esc(TU('g6_verif_cours'))}</p>` : rs ? `<p class="note5" data-atelier-recap="${rs.aCorriger ? 'bloque' : 'ok'}"><b>${esc(TU('g6_verif_recap', { v: rs.verifiees, c: rs.corrige, a: rs.aCorriger }))}</b>${rs.absente ? ' · ' + esc(TU('g6_verif_absentes', { n: rs.absente })) : ''}${rs.pasVerifie ? ' · ' + esc(TU('g6_verif_pas', { n: rs.pasVerifie })) : ''}</p>` : '';
-      return `<section class="geste6" data-geste="atelier"><h3>${esc(TU('g6_atelier_titre', { n: g.ids.length }))}</h3><p class="note5">${esc(TU('g6_atelier_ordre'))}</p>${etat}${recap}<ol class="au6-l">${liste}</ol>
-        <div class="rg6"><span><b>${esc(TU('g6_espacement'))}</b></span><div class="vu-seg vue5" role="group">${['fixe', 'aleatoire'].map((k) => `<button type="button" data-atelier-mode="${k}" aria-pressed="${g.mode === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
-        <div class="rg6"><span><b>${esc(TU(g.mode === 'aleatoire' ? 'g6_entre' : 'g6_toutes'))}</b></span><span class="outils"><input type="number" min="1" max="120" class="prix6" data-atelier-min value="${g.min}" aria-label="min">${g.mode === 'aleatoire' ? `<input type="number" min="1" max="120" class="prix6" data-atelier-max value="${g.max}" aria-label="max">` : ''}<span>min</span></span></div>
-        ${curseur('bright', 0.5, 1.5, 0.05, 'g6_luminosite')}${curseur('contrast', 0.5, 1.5, 0.05, 'g6_contraste')}${curseur('sat', 0, 2, 0.05, 'g6_saturation')}${curseur('zoom', 1, 2, 0.05, 'g6_zoom')}${curseur('rot', -15, 15, 1, 'g6_rotation')}
-        <div class="rg6" data-atelier-quand="${esc(g.quand)}"><span><b>${esc(TU('g6_quand'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('g6_quand'))}">${['maintenant', 'programmer'].map((k) => `<button type="button" data-atelier-quand-choix="${k}" aria-pressed="${g.quand === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
-        ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}
-        ${g.progConf ? `<div class="conf5" role="alertdialog" data-atelier-prog-confirme="${esc(String(atDe6(g.at) || ''))}"><p class="prog6-q">${esc(phraseProg6(g.ids.length, atDe6(g.at), { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }))}</p><div class="pied6 prog6-pied"><button type="button" class="vu-btn" data-atelier-prog-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-prog-oui${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_confirmer'))}</button></div></div>` : ''}
-        ${g.progConf ? '' : `<div class="pied6">${fermer}<button type="button" class="vu-btn vu-plein" data-atelier-lancer${geste6EnVol || g.verifEnCours || (lp && !lp.ok) ? ' disabled' : ''}>${esc(TU(g.quand === 'programmer' ? 'g6_programmer_btn' : 'm3_revoir'))}</button></div>`}${lp && !lp.ok ? `<p class="note5" data-atelier-ferme>${esc(TU(lp.raison === 'a-corriger' ? 'g6_lancer_ferme' : 'g6_toutes_absentes', { n: lp.n || 0 }))}</p>` : ''}</section>`;
-    }
+    if (geste6.k === 'atelier') return atelierHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'aussi') return aussiHtml6(geste6, de, etat, fermer);
     if (geste6.k === 'publier') {
       const g = geste6, x = g.fiche ? { id: g.fiche, num: g.fiche, titre: '' } : de(g.id);
@@ -4328,6 +4756,11 @@ function vrmVerifVisible(sel) {
   // 5.410 (lot lbc-vc-interesses) — LEBONCOIN : les INTÉRESSÉS de chaque annonce (lecture : `interessesLbc`) et
   //    « Leur écrire » (SA série, récapitulatif CONFIRMÉ : `ecrireInteressesLbc`, un message à la fois, temps au hasard).
   let lbcInt = null, lbcIntEtat = null;
+  // 10 déc. (Julien : « pareil pour Leboncoin ») : « Leur écrire » suit les MÊMES quatre étapes que les favoris Vinted —
+  //    Choisir (l'annonce, les personnes) · Message · Vérifier (la confirmation) · Envoyer (la série en cours) — la même barre.
+  function barreQuatreHtml(k, noms) {
+    return `<ol class="et10" data-etapes4="${k}" aria-label="${esc(TU('e10_etapes'))}">${noms.map((c, i) => `<li data-etape4-pas="${i + 1}"${i + 1 === k ? ' aria-current="step"' : ''}${i + 1 < k ? ' data-fait' : ''}><i aria-hidden="true">${i + 1 < k ? '✓' : i + 1}</i><span>${esc(TU(c))}</span></li>`).join('')}</ol>`;
+  }
   function interessesLbcHtml() {
     if (!listes || listes.plateforme !== 'leboncoin') return '';
     if (!lbcInt) { lbcInt = { charge: true }; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'interessesLbc' }, (r) => { void chrome.runtime.lastError; lbcInt = { data: r && r.ok ? r : null, raison: r && !r.ok ? r.raison : '', coches: new Set(), textes: [''], annonce: '', etat: lbcIntEtat }; lbcIntEtat = null; rendre(); }); } catch (_) {} return ''; }
@@ -4336,6 +4769,8 @@ function vrmVerifVisible(sel) {
     if (!d) return lbcInt.raison ? `<section class="geste6" data-lbc-interesses="ko"><p class="note5">${esc(lbcInt.raison)}</p></section>` : '';
     const toutes = (listes.annonces && listes.annonces.toutes) || [];
     const titre = (id) => { const x = toutes.find((y) => String(y.id) === String(id)); return x ? x.titre : '#' + id; };
+    // 10 déc. soir — l'iPhone : les annonces et leurs intéressés, LUS ; l'écriture (une série) se fait depuis l'ordinateur.
+    if (tel10()) return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}" data-tel10><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${ordiHtml10('')}${(d.annonces || []).map((a) => `<div class="rg6" data-lbc-int-annonce="${esc(a.annonce)}"><span><b>${esc(titre(a.annonce))}</b><small>${esc(TU('li_n', { n: a.n, a: a.attendent }))}</small></span></div>`).join('') || `<p class="note5">${esc(TU('li_aucun'))}</p>`}</section>`;
     const etat = lbcInt.etat ? `<p class="note5" role="status" data-lbc-int-etat="${lbcInt.etat.ok ? 'ok' : 'ko'}">${esc(lbcInt.etat.texte)}</p>` : '';
     const serie = d.serie ? `<p class="note5" data-lbc-int-serie>${esc(TU('li_serie', { n: d.serie.reste || 0 }))}</p>` : '';
     const annonces = (d.annonces || []).map((a) => `<div class="rg6" data-lbc-int-annonce="${esc(a.annonce)}"><span><b>${esc(titre(a.annonce))}</b><small>${esc(TU('li_n', { n: a.n, a: a.attendent }))}</small></span><button type="button" class="vu-btn" data-lbc-int-voir="${esc(a.annonce)}" aria-pressed="${lbcInt.annonce === a.annonce}">${esc(TU('li_voir'))}</button></div>`).join('');
@@ -4349,7 +4784,9 @@ function vrmVerifVisible(sel) {
         + (lbcInt.conf ? `<div class="conf5" role="alertdialog" data-lbc-int-confirme="${n}"><p>${esc(TU('li_conf', { n, a: d.ecartS ? d.ecartS[0] : 40, b: d.ecartS ? d.ecartS[1] : 90, m: d.parToucher || 10 }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-lbc-int-oui>${esc(TU('li_oui'))}</button><button type="button" class="vu-btn" data-lbc-int-non>${esc(TU('ra_annuler'))}</button></div></div>`
           : `<div class="pied6"><span></span><button type="button" class="vu-btn vu-plein" data-lbc-int-ecrire${!n || !d.appris || d.serie || !lbcInt.textes.some((t) => t.trim()) ? ' disabled' : ''}>${esc(TU('li_ecrire', { n }))}</button></div>`);
     }
-    return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}"><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${etat}${serie}${annonces || `<p class="note5">${esc(TU('li_aucun'))}</p>`}${detail}</section>`;
+    const k4 = d.serie ? 4 : lbcInt.conf ? 3 : lbcInt.annonce && [...lbcInt.coches].length ? 2 : 1;
+    const barre = barreQuatreHtml(k4, ['e10_choisir', 'e10_message', 'e10_verifier', 'e10_envoyer']) + `<p class="note5" data-lbc-int-qui>${esc(TU('li_qui'))}</p>`;
+    return `<section class="geste6" data-lbc-interesses="${(d.annonces || []).length}"><h3>${esc(TU('li_titre', { n: (d.liste || []).length }))}</h3>${barre}${etat}${serie}${annonces || `<p class="note5">${esc(TU('li_aucun'))}</p>`}${detail}</section>`;
   }
   // 5.466 (`lbcaccepteroffre`, 30 nov., Julien : « fait pareil pour leboncoin ») — LEBONCOIN : les OFFRES qui attendent la
   //    réponse du compte de l'onglet (lecture : `offresLbc`) — le montant, −N % sous le prix de l'annonce, son prix mini ;
@@ -4535,6 +4972,10 @@ function vrmVerifVisible(sel) {
     } catch (_) {}
   }
   try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmActionEnCours) lireModif6(); }); } catch (_) {}
+  // 5.621 (`repubclair`) : la série de l'atelier avance (paire faite, arrêtée, finie) ⇒ les Annonces se relisent seules : après
+  //    « Republier », Julien VOIT la série avancer jusqu'à sa fin, sans toucher « Mis à jour ».
+  let atelierRelu6 = null;
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone !== 'local' || !ch.vrmAtelierRepub || ongletListe !== 'annonces') return; clearTimeout(atelierRelu6); atelierRelu6 = setTimeout(() => { if (vivant() && carte.classList.contains('on')) chargerListes(true); }, 300); }); } catch (_) {}
   setTimeout(lireModif6, 0);
   const tempsModif6 = (a) => { const m = a.modif, e = Math.max(0, Date.now() - Number(m.debut || Date.now())), est = Number(m.estimeMs) || 0, apres = Math.max(0, (Number(a.total) || 0) - (Number(a.fait) || 0) - 1);
     return est ? TU('m3_ecoule', { e: U.duree(e), r: U.duree(Math.max(0, est - e) + apres * est) }) : TU('m3_ecoule_seul', { e: U.duree(e) }); };
@@ -4567,12 +5008,13 @@ function vrmVerifVisible(sel) {
   function repubAFinirHtml() {
     const l0 = listes && Array.isArray(listes.repubAFinir) ? listes.repubAFinir : [];
     const dans = new Set(listes && listes.atelier && Array.isArray(listes.atelier.ids) ? listes.atelier.ids.map(String) : []);
-    const l = l0.filter((x) => x && !dans.has(String(x.id)));
+    const ouvert = geste6 && geste6.k === 'atelier' ? new Set(geste6.ids.map(String)) : null;   // 5.621 : l'atelier ouvert
+    const l = l0.filter((x) => x && !dans.has(String(x.id)) && !(ouvert && ouvert.has(String(x.id))));
     if (!l.length && !repubAFinirEtat) return '';
     const toutes = (listes.annonces && listes.annonces.toutes) || [];
     // UN bouton plein à l'écran : la paire arrêtée de l'atelier d'abord ; sinon la première d'ici (la cachée d'abord).
     const at = listes.atelier && listes.atelier.paires ? Object.values(listes.atelier.paires) : [];
-    const pleinIci = !at.some((p) => p && p.etape === 'arret');
+    const pleinIci = !at.some((p) => p && p.etape === 'arret') && !geste6;   // 5.621 : l'atelier ouvert garde SON bouton plein (un seul par écran)
     const lignes = l.map((x, i) => { const y = toutes.find((z) => String(z.id) === String(x.id)) || {}; const num = x.num || y.num || ''; const t = x.titre || y.titre || '#' + x.id;
       const etat = x.derniere && x.derniere !== 'coffre' ? TU('rs_arretee', { e: TU('rs_e_' + x.derniere) }) : TU('rs_arretee_avant');
       return `<div class="rg6" data-repub-afinir="${esc(x.id)}" data-derniere="${esc(x.derniere || '')}"${x.cachee ? ' data-cachee' : ''}><span><b>${num ? plaque(num) + ' ' : ''}${esc(t)}</b>${x.cachee ? `<small data-rs-cachee>${esc(TU('rs_cachee'))}</small>` : x.enVol ? `<small>${esc(TU('rs_en_vol'))}</small>` : ''}</span><span>${etiquette5('arret', etat, '')} <button type="button" class="vu-btn" data-repub-reprendre="${esc(x.id)}"${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_reprendre'))}</button></span></div>`; }).join('');
@@ -4582,6 +5024,13 @@ function vrmVerifVisible(sel) {
     const cachees = l.filter((x) => x.cachee).length, autres = l.length - cachees;
     const ordre = l.slice().sort((x, y) => (y.cachee ? 1 : 0) - (x.cachee ? 1 : 0)).map((x) => String(x.id));
     const phrase = [cachees ? TU(cachees === 1 ? 'rs7_hors_1' : 'rs7_hors_n', { n: cachees }) : '', autres ? TU(autres === 1 ? 'rs7_finir_1' : 'rs7_finir_n', { n: autres }) : ''].filter(Boolean).join(' · ');
+    // 5.621 (Julien : « on ne comprend rien ») : l'atelier ouvert garde l'écran — les autres articles à finir tiennent en UNE
+    //    petite ligne (un lien « Remettre en ligne »), jamais une carte qui rivalise avec « Republier ».
+    // …et de même pendant qu'une série de l'atelier se déroule ou vient de finir (sa frise garde l'écran).
+    const serie = !!(listes.atelier && Array.isArray(listes.atelier.ids) && listes.atelier.ids.length && (listes.atelier.etat === 'cours' || listes.atelier.etat === 'finie'));
+    // 12 déc. (revue) : l'atelier OUVERT cache la bande entière — le lien de SA carte suffit (un seul « Remettre en ligne »).
+    if (ouvert) return st;
+    if (serie) return l.length ? `<p class="afin7-mini" data-repub-afinir-liste="${l.length}" data-afin7-mini><span data-afin7-phrase>${esc(phrase)}</span><button type="button" class="vu-btn vu-sec" data-repub-tout="${esc(ordre.join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button></p>${st}` : st;
     return `<section class="geste6 afin7" data-repub-afinir-liste="${l.length}"><div class="afin7-l"><span class="afin7-t" data-afin7-phrase>${esc(phrase)}</span>${l.length ? `<button type="button" class="vu-btn${pleinIci ? ' vu-plein' : ''}" data-repub-tout="${esc(ordre.join(','))}"${geste6EnVol || repubToutEnVol ? ' disabled' : ''}>${esc(TU('rs7_remettre'))}</button>` : ''}</div>${st}${l.length ? `<details class="afin7-d" data-afin7-detail><summary>${esc(TU('rs7_voir'))}</summary><p class="note5">${esc(TU('rs_afinir_note'))}</p>${lignes}</details>` : ''}</section>`;
   }
   function atelierEtatHtml() {
@@ -4606,7 +5055,40 @@ function vrmVerifVisible(sel) {
     // 5.437 : la série en pause parce que Vinted vérifie une annonce (relue 5 → 10 → 20 → 30 min ; 24 h ⇒ SON geste).
     const vf = a.verif && a.etat === 'cours' ? a.verif : null;
     const vfH = vf ? `<div class="conf5" role="status" data-atelier-verif="${vf.aToi ? 'a-toi' : 'attente'}"><p>${esc(TU(vf.aToi ? 'rv_24h' : 'rv_pause', { t: vf.titre || vf.nouvelId }))}</p>${vf.aToi ? '' : `<p class="note5">${esc(TU('rv_relu', { h: (() => { try { return new Date(Number(vf.prochaine)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } })() }))}</p>`}${vf.aToi ? `<div class="outils"><a class="vu-btn vu-sec" href="https://www.vinted.fr/items/${esc(vf.nouvelId)}" target="_blank" rel="noopener">${esc(TU('rv_voir'))}</a><button type="button" class="vu-btn vu-plein" data-atelier-verif-reprendre>${esc(TU('rv_reprendre'))}</button></div>` : ''}</div>` : '';
-    return pr + `<section class="geste6" data-atelier-etat="${esc(a.etat)}"><h3>${esc(TU('g6_atelier_suivi', { i: Math.min(a.i, a.ids.length), n: a.ids.length }))}</h3>${vfH}${l}${a.etat === 'cours' ? `<div class="pied6"><span></span><button type="button" class="vu-btn" data-atelier-arreter>${esc(TU('g6_arreter'))}</button></div>` : ''}</section>`;
+    // 5.571 (`repubrequetes`) : « Tâches » comme Vintex — N/M terminée(s), et l'étape de la paire en cours (« Envoi de la photo 3/13… »).
+    const finies = a.ids.filter((id) => { const p = a.paires && a.paires[id]; return p && (p.etape === 'fait' || p.etape === 'planifiee'); }).length;
+    const rp = live && live.repub && live.repub.photos && Number(live.repub.photos.total) > 0 ? live.repub.photos : null;
+    const etapeTache = a.etat === 'cours' && rp && Number(rp.fait) < Number(rp.total) ? `<p class="note5" data-tache-etape="photo">${esc(TU('rq_photo_n', { i: Math.min(Number(rp.total), Number(rp.fait) + 1), n: Number(rp.total) }))}</p>` : '';
+    // 5.621 (`repubclair`, Julien : « fais quelque chose de plus beau ») : l'article EN COURS montre sa frise VERTICALE (coffre →
+    //    brouillon → suppression → en ligne, ✓ et l'heure de SA preuve, le délai au hasard de l'étape suivante dit) ; la série
+    //    FINIE, un état calme (« En ligne · il y a 1 min », « Voir sur Vinted »). Les autres articles gardent leur rangée.
+    const idCours = a.etat === 'cours' ? a.ids.find((id) => a.paires && a.paires[id] && a.paires[id].etape === 'cours') : null;
+    const toutFait = a.ids.length && a.ids.every((id) => a.paires && a.paires[id] && a.paires[id].etape === 'fait');
+    const heros = idCours ? suiviCoursHtml6(idCours, toutes, live, a) : toutFait && a.etat !== 'cours' ? suiviFiniHtml6(a, toutes) : '';
+    const lignes = heros && a.ids.length === 1 ? '' : l;
+    return pr + `<section class="geste6 rq9 rq9-suivi" data-atelier-etat="${esc(a.etat)}" data-taches="${finies}/${a.ids.length}"><p class="rq9-sur">${esc(TU('rq_taches', { f: finies, n: a.ids.length }))}</p>${etapeTache}${vfH}${heros}${lignes}${a.etat === 'cours' ? `<div class="rq9-pied"><button type="button" class="rq9-lien" data-atelier-arreter>${esc(TU('g6_arreter'))}</button><span></span></div>` : ''}</section>`;
+  }
+  const heureRq9 = (t) => { try { return new Date(Number(t)).toLocaleTimeString(U.langue ? U.langue() : 'fr', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const teteArticle6 = (x, sous) => `<div class="rq9-tete">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || '')}</b>${sous ? `<small>${sous}</small>` : ''}</span></div>`;
+  function suiviCoursHtml6(id, toutes, live, a) {
+    const x = toutes.find((y) => y.id === id) || {};
+    const enDirect = live && String(live.modif.id) === String(id);
+    const pr = (enDirect ? live.modif.preuves : a.paires[id] && a.paires[id].preuves) || {};
+    const du = enDirect && live.repub && Number(live.repub.du) > Date.now() ? Number(live.repub.du) : 0;
+    const ETAPES = ['coffre', 'brouillon', 'supprimee', 'enligne'];
+    const cours = ETAPES.find((k) => !(Number(pr[k]) > 0));
+    const pas = ETAPES.map((k) => { const fait = Number(pr[k]) > 0, enCours = k === cours;
+      const quand = fait ? heureRq9(pr[k]) : enCours && du ? TU('rq9_dans', { n: Math.max(1, Math.ceil((du - Date.now()) / 60000)) }) : enCours ? TU('rq9_en_cours') : '';
+      return `<li data-etape="${k}" data-etat="${fait ? 'faite' : enCours ? 'cours' : 'attente'}"><span class="rq9-pt" aria-hidden="true">${fait ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4L18 8"/></svg>' : ''}</span><span class="rq9-pl"><b>${esc(TU('m3_e_' + k))}</b>${quand ? `<small>${esc(quand)}</small>` : ''}</span></li>`; }).join('');
+    return `<div class="rq9-carte" data-rq9-cours="${esc(id)}">${teteArticle6(x, esc(TU('rq9_republication')))}<ol class="rq9-frise" aria-label="${esc(TU('r_etapes'))}">${pas}</ol></div>`;
+  }
+  function suiviFiniHtml6(a, toutes) {
+    const id = a.ids[a.ids.length - 1], x = toutes.find((y) => y.id === id) || {}, p = a.paires[id] || {};
+    const t = Number(p.preuves && p.preuves.enligne) || Number(a.finLe) || 0;
+    const ilya = t ? (Date.now() - t < 90000 ? TU('rq9_il_y_a_1') : TU('rq9_il_y_a', { n: Math.round((Date.now() - t) / 60000) })) : '';
+    const voir = /^\d{4,15}$/.test(String(p.nouvelId || '')) ? `<a class="rq9-plein" href="https://${domaineVinted6()}/items/${esc(p.nouvelId)}" target="_blank" rel="noopener" data-atelier-voir="${esc(p.nouvelId)}">${esc(TU('m3_voir'))}</a>` : '';
+    const photo = /^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-fini-img" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '';
+    return `<div class="rq9-carte rq9-fini" data-rq9-fini="${esc(id)}">${photo}<p class="rq9-ok"><span class="rq9-point" data-k="ok" aria-hidden="true"></span>${esc(TU('rq9_en_ligne'))}${ilya ? ' · ' + esc(ilya) : ''}</p>${teteArticle6(x, '')}${a.ids.length > 1 ? `<p class="rq9-sous">${esc(TU('rq9_n_en_ligne', { n: a.ids.length }))}</p>` : ''}<div class="rq9-pied"><span></span>${voir}</div></div>`;
   }
   // Les OFFRES en attente (Messagerie, Commandes) : accepter (vend la paire : confirmation, garde anti double-vente),
   // contre-offre (au-dessus de son offre, jamais sous ton plancher), refuser.
@@ -4626,16 +5108,156 @@ function vrmVerifVisible(sel) {
           : `<button type="button" class="vu-btn" data-offre-quoi="accept">${esc(TU('g6_accepter'))}</button><input type="text" inputmode="decimal" class="prix6" data-offre-contre-prix="${esc(k)}" value="${esc(offreContre[k] || '')}" placeholder="${esc(TU('g6_contre_prix'))}" aria-label="${esc(TU('g6_contre_prix'))}"><button type="button" class="vu-btn" data-offre-quoi="contre">${esc(TU('g6_contre'))}</button><button type="button" class="vu-btn" data-offre-quoi="reject">${esc(TU('g6_refuser'))}</button>`)
         + `</span></div>`; }).join('')}</section>`;
   }
+  // ══ 5.621 (`repubclair`, Julien, 12 déc. : « je veux republier un article le bouton marche pas … on ne comprend rien … on
+  //    n'a même pas le rendu de la photo modifiée ») — L'ATELIER REPUBLIER EN UN ÉCRAN, COMME VINTEX ══════════════════════
+  //  Un titre (« Republier N° 175 »), chaque article avec SA photo AVANT → APRÈS côte à côte (l'après = la photo TELLE
+  //  QU'ELLE PARTIRA : rendue par le fond avec la MÊME fonction que l'envoi, `atelierApercuPhoto` → `photoReglee`), les
+  //  réglages de Vintex groupés (+ l'espacement au hasard), UN bouton plein qui dit ce qui part, la raison sous lui quand
+  //  il est fermé. L'ordre, la légende, le récapitulatif détaillé : sous « Pourquoi ? ». La vérification finit TOUJOURS
+  //  (le fond en `ATELIER_VERIF_DELAI`, le panneau en `VERIF_PANNEAU_MS` s'il ne répond pas) : « pas vérifiée » ne
+  //  ferme rien (vérifiée au départ, comme avant). Plus de feuille « Voir l'avant / après » ni de « Réglages / Retour ».
+  const VERIF_PANNEAU_MS = 60000;
+  const photoNeutre6 = (ph) => { const r = Object.assign(photoDefaut6(), ph || {}); return Number(r.rot) === 0 && Number(r.bright) === 1 && Number(r.contrast) === 1 && Number(r.sat) === 1 && Number(r.zoom) === 1 && !r.flipH && !r.flipV && !r.cadre && (!r.crop || r.crop === 'aucun'); };
+  const photoEffective6 = (g) => (Object.assign(optDefaut6(), g.opt || {}).photos ? Object.assign(photoDefaut6(), g.photo || {}) : photoDefaut6());
+  const photoVinted6 = (u) => /^https:\/\/images\d*\.vinted\.net\/[^\s"'<>]{1,400}$/i.test(String(u || ''));
+  function titreAtelier6(g) {
+    if (g.ids.length !== 1) return TU('rq8_titre_n', { n: g.ids.length });
+    const x = deAnn6(g.ids[0]);
+    return x.num ? TU('rq8_titre_num', { n: x.num }) : TU('rq8_titre_un');
+  }
+  // Pourquoi le bouton est fermé : { k, texte } (une phrase, le geste dedans) ; null ⇒ ouvert.
+  function pourquoiFerme6(g, L, lp) {
+    if (geste6EnVol) return { k: 'envoi', texte: TU('rq8_envoi') };
+    if (g.verifEnCours) return { k: 'verif', texte: TU('rq8_verif_cours') };
+    if (g.verifRefus) return { k: 'refus', texte: g.verifRefus.code === 'compte' ? TU('rq8_compte', { c: (listes && listes.compte && listes.compte.nom) || '' }) : g.verifRefus.code === 'onglet' ? TU('rq8_onglet') : g.verifRefus.texte };
+    if (!L.length) return { k: 'absentes', texte: TU('g6_toutes_absentes') };
+    if (lp && !lp.ok) return { k: lp.raison === 'a-corriger' ? 'corriger' : 'absentes', texte: lp.raison === 'a-corriger' ? TU('rq8_corriger', { n: lp.n || 0 }) : TU('g6_toutes_absentes') };
+    return null;
+  }
+  function resumeReglages6(g) {
+    const o = Object.assign(optDefaut6(), g.opt || {});
+    return [g.mode === 'aleatoire' ? TU('rq8_r_alea', { a: g.min, b: g.max }) : TU('rq8_r_fixe', { a: g.min }), o.photos && !photoNeutre6(g.photo) ? TU('rq8_r_photos') : '', o.publier ? TU('rq8_r_delai', { n: o.delai }) : TU('rq8_r_brouillon')].filter(Boolean).join(' · ');
+  }
+  // L'APRÈS d'un article : la toile (rendu du fond), la photo d'origine (réglages neutres : rien n'est retouché), ou « — ».
+  function apercuHtml6(g, id, x) {
+    const eff = photoEffective6(g);
+    if (!photoVinted6(x.photo)) return `<figure class="rq8-f" data-aa-photo-apres data-apercu="pas-su"><span class="rq8-img" aria-hidden="true"></span><figcaption>${esc(TU('m3_apres'))} · —</figcaption></figure>`;
+    if (photoNeutre6(eff)) return `<figure class="rq8-f" data-aa-photo-apres data-apercu="origine"><img class="rq8-img" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async"><figcaption>${esc(TU('rq8_photo_origine'))}</figcaption></figure>`;
+    const a = g.apercu && g.apercu[id];
+    const etat = a && a.cle === cleApercu6(g, x) ? a.etat : 'cours';
+    return `<figure class="rq8-f" data-aa-photo-apres data-apercu="${esc(etat)}"><canvas class="rq8-img" data-rq8-apres="${esc(id)}" aria-label="${esc(TU('rq8_photo_modifiee'))}"></canvas><figcaption>${esc(etat === 'pret' ? TU('rq8_photo_modifiee') : etat === 'pas-su' ? TU('rq8_photo_pas_su') : TU('rq8_photo_cours'))}</figcaption></figure>`;
+  }
+  const cleApercu6 = (g, x) => String(x.photo || '') + '|' + JSON.stringify(photoEffective6(g));
+  // Demande au fond le rendu de chaque article visible (6 au plus) dont les réglages ont changé ; une réponse périmée est jetée.
+  function apercusDemander6() {
+    const g = geste6; if (!g || g.k !== 'atelier') return;
+    const eff = photoEffective6(g); if (photoNeutre6(eff)) return;
+    g.apercu = g.apercu || {};
+    for (const id of g.ids.slice(0, 6)) {
+      const x = deAnn6(id); if (!photoVinted6(x.photo)) continue;
+      const cle = cleApercu6(g, x);
+      if (g.apercu[id] && g.apercu[id].cle === cle) continue;
+      g.apercu[id] = { cle, etat: 'cours' };
+      try {
+        chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierApercuPhoto', url: x.photo, photo: eff, photos: true }, (r) => {
+          void chrome.runtime.lastError;
+          const a = g.apercu && g.apercu[id]; if (geste6 !== g || !a || a.cle !== cle) return;
+          if (!(r && r.ok && r.b64)) { g.apercu[id] = { cle, etat: 'pas-su' }; rendre(); return; }
+          let bin; try { const t = atob(r.b64); bin = new Uint8Array(t.length); for (let k = 0; k < t.length; k++) bin[k] = t.charCodeAt(k); } catch (_) { g.apercu[id] = { cle, etat: 'pas-su' }; rendre(); return; }
+          createImageBitmap(new Blob([bin], { type: r.type || 'image/jpeg' })).then((bm) => { const b = g.apercu && g.apercu[id]; if (!b || b.cle !== cle) return; g.apercu[id] = { cle, etat: 'pret', bm, b64: r.b64 }; rendre(); }, () => { g.apercu[id] = { cle, etat: 'pas-su' }; rendre(); });
+        });
+      } catch (_) { g.apercu[id] = { cle, etat: 'pas-su' }; }
+    }
+  }
+  // Dessine les rendus reçus dans leurs toiles (le DOM est refait à chaque rendu ; le rendu, lui, est gardé).
+  function apercusDessiner6(R) {
+    const g = geste6; if (!g || g.k !== 'atelier' || !g.apercu) return;
+    R.querySelectorAll('canvas[data-rq8-apres]').forEach((c) => { const a = g.apercu[c.getAttribute('data-rq8-apres')]; if (!a || a.etat !== 'pret' || !a.bm) return; c.width = a.bm.width; c.height = a.bm.height; try { c.getContext('2d').drawImage(a.bm, 0, 0); } catch (_) {} });
+  }
+  function atelierHtml6(g, de, etat, fermer) {
+    void fermer;
+    const V = (g.verif && g.verif.paires) || {}, rs = g.verif && g.verif.resume, lp = g.verif && g.verif.lancer;
+    const L = g.ids.filter((id) => !(V[id] && V[id].etat === 'absente'));
+    const ferme = pourquoiFerme6(g, L, lp);
+    const plusieurs = g.ids.length > 1;
+    const o = Object.assign(optDefaut6(), g.opt || {});
+    const euroA = (n) => (Number(n) > 0 ? (U.MODIF ? U.MODIF.euro(n) : String(n) + ' €') : '');
+    // Ce qu'il faut savoir d'un article (vérification, question, « pas finie ») : sous son nom, jamais une carte de plus.
+    const detailDe = (id) => { const v = V[id] || null;
+      const d = v ? `${v.etat === 'corrige' || v.etat === 'a-corriger' || v.etat === 'absente' ? etiquette5(v.etat, TU('g6_v_' + v.etat.replace('-', '_')), '') : ''}${(v.corrections || []).map((c) => `<small>${esc((c.nom || c.champ) + ' : ' + (c.raison || ''))}</small>`).join('')}${(v.manque || []).map((m) => `<small>${esc(TU('g6_manque', { m }))}</small>`).join('')}${v.etat === 'a-corriger' && v.question && Array.isArray(v.question.options) ? `<label class="champ6"><b>${esc(TU('g6_choisir', { nom: v.question.nom || v.question.champ }))}</b><select data-atelier-question="${esc(id)}" data-champ="${esc(v.question.champ)}"><option value=""></option>${v.question.options.map((q) => `<option value="${esc(q[0])}">${esc(q[1])}</option>`).join('')}</select></label>` : v.etat === 'a-corriger' && v.question && v.question.geste ? `<small>${esc(v.question.geste)}</small>` : ''}${v.etat === 'a-corriger' || v.etat === 'absente' ? `<button type="button" class="rq9-lien" data-atelier-retirer="${esc(id)}">${esc(TU('g6_retirer'))}</button>` : ''}` : '';
+      const af = (listes && Array.isArray(listes.repubAFinir) ? listes.repubAFinir : []).find((y) => y && String(y.id) === String(id));
+      const afinir = af ? `<span class="rq9-afin" data-rq8-afinir="${esc(id)}"><small>${esc(TU(af.cachee ? 'rq9_hors_ici' : 'rs7_finir_1'))}</small><button type="button" class="rq9-lien" data-repub-reprendre="${esc(id)}"${geste6EnVol ? ' disabled aria-describedby="rq8-pourquoi-ferme"' : ''}>${esc(TU('rs7_remettre'))}</button></span>` : '';
+      return d + afinir; };
+    // L'en-tête : la photo en vignette, le N° gravé, le nom, le prix ; une phrase d'état dessous (point vert = prêt).
+    const x0 = de(g.ids[0]);
+    const tete = plusieurs ? `<div class="rq9-tete"><span class="rq9-tt"><b class="rq9-h" data-rq8-titre>${esc(titreAtelier6(g))}</b></span></div>`
+      : `<div class="rq9-tete" data-atelier-paire="${esc(g.ids[0])}" data-verif="${esc(V[g.ids[0]] ? V[g.ids[0]].etat : '')}">${/^https:\/\//.test(String(x0.photo || '')) ? `<img class="rq9-av" src="${esc(x0.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x0.num ? plaque(x0.num) : ''}<b class="rq9-h" data-rq8-titre data-titre-long="${esc(titreAtelier6(g))}">${esc(x0.titre || titreAtelier6(g))}</b>${euroA(x0.prix) ? `<small>${esc(euroA(x0.prix))}</small>` : ''}${detailDe(g.ids[0])}</span></div>`;
+    const recapTxt = rs ? TU('g6_verif_recap', { v: rs.verifiees, c: rs.corrige, a: rs.aCorriger }) : '';
+    const etatVerif = ferme ? [ferme.k === 'verif' ? 'cours' : ferme.k === 'refus' ? 'refus' : ferme.k === 'corriger' ? 'bloque' : ferme.k, ferme.texte] : !rs ? ['', ''] : (rs.aCorriger || rs.corrige || rs.absente) ? ['ok', recapTxt] : rs.pasVerifie && rs.pasVerifie >= rs.total ? ['pas-su', TU('rq8_verif_pas_su')] : rs.pasVerifie ? ['partiel', TU('rq8_verif_partiel')] : ['ok', TU('rq9_pret')];
+    const revoir = etatVerif[0] === 'pas-su' || etatVerif[0] === 'refus' || etatVerif[0] === 'partiel';
+    // La phrase d'état EST la raison d'un bouton fermé (aria-describedby) : une seule ligne, le geste dedans.
+    const ligneVerif = etatVerif[0] ? `<p class="rq9-etat" role="status" id="rq8-pourquoi-ferme" data-atelier-recap="${esc(etatVerif[0])}" data-rq8-verif="${esc(etatVerif[0])}"${ferme ? ` data-lancer-pourquoi="${esc(ferme.k)}"` : ''}${ferme && (ferme.k === 'corriger' || ferme.k === 'absentes') ? ' data-atelier-ferme' : ''}><span class="rq9-point" data-k="${etatVerif[0] === 'ok' ? 'ok' : etatVerif[0] === 'cours' ? 'cours' : 'neutre'}" aria-hidden="true"></span><span>${esc(etatVerif[1])}</span>${revoir ? `<button type="button" class="rq9-lien" data-atelier-reverifier>${esc(TU('rq8_reverifier'))}</button>` : ''}</p>` : '';
+    // LE HÉROS : avant → ce qui sera publié, côte à côte ; rien ne change ⇒ UNE photo, « inchangée ».
+    const eff = photoEffective6(g), neutre = photoNeutre6(eff);
+    const imgAvant = /^https:\/\//.test(String(x0.photo || '')) ? `<img class="rq9-img" src="${esc(x0.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-img" aria-hidden="true"></span>';
+    let heros;
+    if (neutre || !photoVinted6(x0.photo)) heros = `<div class="rq9-heros rq9-un"><figure class="rq9-f" data-aa-photo-avant data-aa-photo-apres data-apercu="${photoVinted6(x0.photo) ? 'origine' : 'pas-su'}">${imgAvant}<figcaption>${esc(TU(photoVinted6(x0.photo) ? 'rq9_inchangee' : 'rq8_photo_pas_su'))}</figcaption></figure></div>`;
+    else { const a = g.apercu && g.apercu[g.ids[0]]; const et = a && a.cle === cleApercu6(g, x0) ? a.etat : 'cours';
+      heros = `<div class="rq9-heros"><figure class="rq9-f" data-aa-photo-avant>${imgAvant}<figcaption>${esc(TU('rq9_aujourdhui'))}</figcaption></figure><span class="rq9-fl" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6l6 6-6 6"/></svg></span><figure class="rq9-f" data-aa-photo-apres data-apercu="${esc(et)}"><canvas class="rq9-img" data-rq8-apres="${esc(g.ids[0])}" aria-label="${esc(TU('rq8_photo_modifiee'))}"></canvas><figcaption>${esc(et === 'pret' ? TU('rq9_publiee') : et === 'pas-su' ? TU('rq8_photo_pas_su') : TU('rq8_photo_cours'))}</figcaption></figure></div>`; }
+    // Plusieurs articles : une rangée chacun (vignette, N°, nom, ↑ ↓), le héros montre le réglage sur le premier.
+    const articles = plusieurs ? `<ol class="rq9-liste">${g.ids.map((id, i) => { const x = de(id); const v = V[id] || null;
+      return `<li class="rq9-art" data-atelier-paire="${esc(id)}" data-verif="${esc(v ? v.etat : '')}">${/^https:\/\//.test(String(x.photo || '')) ? `<img class="rq9-av" src="${esc(x.photo)}" alt="" referrerpolicy="no-referrer" decoding="async">` : '<span class="rq9-av" aria-hidden="true"></span>'}<span class="rq9-tt">${x.num ? plaque(x.num) : ''}<b>${esc(x.titre || id)}</b>${euroA(x.prix) ? `<small>${esc(euroA(x.prix))}</small>` : ''}${detailDe(id)}</span><span class="rq9-ordre"><button type="button" class="rond6" data-atelier-haut="${i}" aria-label="${esc(TU('g6_monter'))}"${i ? '' : ' disabled aria-describedby="rq9-ordre-note"'}>↑</button><button type="button" class="rond6" data-atelier-bas="${i}" aria-label="${esc(TU('g6_descendre'))}"${i < g.ids.length - 1 ? '' : ' disabled aria-describedby="rq9-ordre-note"'}>↓</button></span></li>`; }).join('')}</ol><p class="rq9-note" id="rq9-ordre-note">${esc(TU('rq9_ordre'))}</p>` : '';
+    // Les réglages rapides : UNE rangée de pilules (espacement ; photo : retourner, recadrer) ; le reste derrière « Réglages ».
+    const ph = Object.assign(photoDefaut6(), g.photo || {});
+    const pil = (attr, val, on, txt, lab) => `<button type="button" class="rq9-pil" ${attr}="${esc(val)}" aria-pressed="${on}"${lab ? ` aria-label="${esc(lab)}"` : ''}>${txt}</button>`;
+    const rapides = `<div class="rq9-rapides" data-rq9-rapides><div class="rq9-grp" role="group" aria-label="${esc(TU('g6_espacement'))}"><span class="rq9-gl">${esc(TU('g6_espacement'))}</span>${pil('data-atelier-mode', 'fixe', g.mode === 'fixe', esc(TU('rq8_r_fixe', { a: g.min })))}${pil('data-atelier-mode', 'aleatoire', g.mode === 'aleatoire', esc(TU('rq8_r_alea', { a: g.min, b: g.mode === 'aleatoire' ? g.max : g.min + 3 })))}</div>`
+      + (o.photos ? `<div class="rq9-grp" role="group" aria-label="${esc(TU('rq_retourner'))}"><span class="rq9-gl">${esc(TU('rq9_photo'))}</span>${pil('data-atelier-flip', 'flipH', ph.flipH === true, '⇆', TU('rq_flipH'))}${pil('data-atelier-flip', 'flipV', ph.flipV === true, '⇅', TU('rq_flipV'))}${['aucun', '1:1', '4:5', '3:4', '16:9'].map((k) => pil('data-atelier-crop', k, (ph.crop || 'aucun') === k, esc(k === 'aucun' ? TU('rq9_entiere') : k), k === 'aucun' ? '' : TU('rq_recadrer') + ' ' + k)).join('')}</div>` : '') + '</div>';
+    const quand = `<div class="rg6" data-atelier-quand="${esc(g.quand)}"><span><b>${esc(TU('g6_quand'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('g6_quand'))}">${['maintenant', 'programmer'].map((k) => `<button type="button" data-atelier-quand-choix="${k}" aria-pressed="${g.quand === k}">${esc(TU('g6_' + k))}</button>`).join('')}</div></div>
+        ${g.quand === 'programmer' ? `<label class="rg6" data-atelier-heure><span><b>${esc(TU('g6_prog_heure'))}</b><small>${esc(TU('g6_prog_ouvert'))}</small></span><input type="datetime-local" class="prix6 heure6" data-atelier-at value="${esc(g.at)}" min="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MIN))}" max="${esc(valeurLocale6(Date.now() + PROG_AVANCE_MAX))}" aria-label="${esc(TU('g6_prog_heure'))}"></label>` : ''}`;
+    const reglages = `<details class="rq9-d" data-rq8-reglages${g.reglagesOuverts ? ' open' : ''}><summary><b>${esc(TU('rq8_reglages'))}</b><small data-rq8-resume>${esc(resumeReglages6(g))}</small></summary>
+        <div class="rg6"><span><b>${esc(TU(g.mode === 'aleatoire' ? 'g6_entre' : 'g6_toutes'))}</b></span><span class="outils"><input type="number" min="1" max="120" class="prix6" data-atelier-min value="${g.min}" aria-label="min">${g.mode === 'aleatoire' ? `<input type="number" min="1" max="120" class="prix6" data-atelier-max value="${g.max}" aria-label="max">` : ''}<span>min</span></span></div>
+        ${optionsAtelierHtml6(g, { sansRapides: true })}${quand}</details>`;
+    const pourquoi = `<details class="rq9-d rq9-pq" data-rq8-pourquoi><summary><b>${esc(TU('rq8_pourquoi'))}</b></summary><p class="note5">${esc(TU('g6_atelier_ordre'))}</p><p class="note5">${esc(TU('rq8_pq_photos'))}</p>${rs ? `<p class="note5" data-rq8-recap-detail>${esc(recapTxt)}${rs.absente ? ' · ' + esc(TU('g6_verif_absentes', { n: rs.absente })) : ''}${rs.pasVerifie ? ' · ' + esc(TU('g6_verif_pas', { n: rs.pasVerifie })) : ''}</p>` : ''}${Object.values(V).filter((v) => v && v.etat === 'pas-verifie' && v.raison).slice(0, 2).map((v) => `<p class="note5">${esc(v.raison)}</p>`).join('')}</details>`;
+    const prog = g.progConf ? `<div class="conf5" role="alertdialog" data-atelier-prog-confirme="${esc(String(atDe6(g.at) || ''))}"><p class="prog6-q">${esc(phraseProg6(g.ids.length, atDe6(g.at), { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }))}</p><div class="pied6 prog6-pied"><button type="button" class="vu-btn" data-atelier-prog-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-atelier-prog-oui${geste6EnVol ? ' disabled' : ''}>${esc(TU('g6_confirmer'))}</button></div></div>` : '';
+    const libelle = g.quand === 'programmer' ? TU('g6_programmer_btn') : g.ids.length === 1 ? titreAtelier6(g) : TU('rq8_titre_n', { n: L.length || g.ids.length });
+    const pied = g.progConf ? '' : `<div class="rq9-pied"><button type="button" class="rq9-lien" data-geste-fermer>${esc(TU('ra_annuler'))}</button><button type="button" class="rq9-plein" data-atelier-lancer${ferme ? ` disabled aria-describedby="rq8-pourquoi-ferme"` : ''}>${esc(libelle)}</button></div>`;
+    return `<section class="geste6 rq8 rq9" data-geste="atelier" data-rq8${g.direct ? ' data-repub-direct' : ''}><div class="rq9-carte"><p class="rq9-sur">${esc(plusieurs ? TU('rq9_sur') : titreAtelier6(g))}</p>${tete}${ligneVerif}${etat}${heros}${articles}${rapides}${reglages}${pourquoi}${prog}${pied}</div></section>`;
+  }
   // Le contrôle avant de lancer (fond : `verifierRepub`) ; `ids` vides ⇒ seulement recalculer pour la file actuelle.
+  //    5.621 : il FINIT toujours — sans réponse du fond en `VERIF_PANNEAU_MS`, chaque article est « pas vérifié » (dit, vérifié
+  //    à son départ) ; un refus du fond (onglet, compte) ferme le bouton avec la raison et « Revérifier ».
   function atelierVerifier6(ids, reponses) {
     const g = geste6; if (!g || g.k !== 'atelier') return;
     const cibles = ids && ids.length ? ids : g.ids;
     if (!cibles.length) { g.verif = null; rendre(); return; }
-    g.verifEnCours = true; rendre();
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierVerifier', ids: cibles, tous: g.ids.slice(), ...(reponses ? { reponses } : {}) }, (r) => { void chrome.runtime.lastError; if (geste6 !== g) return; g.verifEnCours = false; if (r && r.ok) g.verif = { paires: r.paires, resume: r.resume, lancer: r.lancer }; else geste6Etat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) { g.verifEnCours = false; rendre(); }
+    const jeton = (g.verifJeton || 0) + 1; g.verifJeton = jeton;
+    g.verifEnCours = true; g.verifRefus = null; rendre();
+    const finir = (r) => {
+      if (geste6 !== g || g.verifJeton !== jeton || !g.verifEnCours) return;
+      clearTimeout(g.verifMinuteur); g.verifEnCours = false;
+      if (r && r.ok) g.verif = { paires: r.paires, resume: r.resume, lancer: r.lancer };
+      else if (r && (r.code === 'onglet' || r.code === 'compte')) g.verifRefus = { code: r.code, texte: r.raison || TU('ra_ko') };
+      else {
+        // Pas de réponse (ou une erreur) : « pas su », jamais « ok » — chaque article sera vérifié à son départ.
+        const P = Object.assign({}, (g.verif && g.verif.paires) || {});
+        for (const id of cibles) P[id] = { id, etat: 'pas-verifie', corrections: [], manque: [], raison: (r && r.raison) || TU('rq8_verif_muet') };
+        const tous = g.ids.map((id) => P[id]).filter(Boolean);
+        const pas = g.ids.filter((id) => !P[id] || P[id].etat === 'pas-verifie').length;
+        const ac = tous.filter((p) => p.etat === 'a-corriger').length, ab = tous.filter((p) => p.etat === 'absente').length, co = tous.filter((p) => p.etat === 'corrige').length;
+        g.verif = { paires: P, resume: { total: g.ids.length, verifiees: g.ids.length - pas, ok: tous.filter((p) => p.etat === 'ok').length, corrige: co, aCorriger: ac, absente: ab, pasVerifie: pas }, lancer: ac ? { ok: false, raison: 'a-corriger', n: ac } : ab && ab === g.ids.length ? { ok: false, raison: 'toutes-absentes' } : { ok: true } };
+      }
+      rendre();
+    };
+    clearTimeout(g.verifMinuteur);
+    g.verifMinuteur = setTimeout(() => finir(null), VERIF_PANNEAU_MS);
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'atelierVerifier', ids: cibles, tous: g.ids.slice(), ...(reponses ? { reponses } : {}) }, (r) => { void chrome.runtime.lastError; finir(r || null); }); } catch (_) { finir(null); }
   }
   function brancherGestes6(racine) {
     const R = racine;
+    try { apercusDessiner6(R); } catch (_) {}   // 5.621
+    try { if (geste6 && geste6.k === 'atelier') { clearTimeout(brancherGestes6.apercuT); brancherGestes6.apercuT = setTimeout(apercusDemander6, 200); } } catch (_) {}
+    { const rv = R.querySelector('[data-atelier-reverifier]'); if (rv) rv.addEventListener('click', () => { if (geste6 && geste6.k === 'atelier') atelierVerifier6(null, null); }); }
+    { const dr = R.querySelector('[data-rq8-reglages]'); if (dr) dr.addEventListener('toggle', () => { if (geste6 && geste6.k === 'atelier') geste6.reglagesOuverts = dr.open; }); }
     try { brancherLbcInt(R); } catch (_) {}
     try { brancherLbcOff(R); } catch (_) {}   // 5.466
     try { brancherVcOff(R); } catch (_) {}   // 5.474
@@ -4687,7 +5309,18 @@ function vrmVerifVisible(sel) {
     R.querySelectorAll('[data-atelier-mode]').forEach((b) => b.addEventListener('click', () => { geste6.mode = b.getAttribute('data-atelier-mode'); if (geste6.mode === 'aleatoire' && !(geste6.max > geste6.min)) geste6.max = geste6.min + 3; rendre(); }));
     const am = R.querySelector('[data-atelier-min]'); if (am) am.addEventListener('change', () => { geste6.min = Math.max(1, Math.min(120, Math.round(Number(am.value)) || 1)); rendre(); });
     const ax = R.querySelector('[data-atelier-max]'); if (ax) ax.addEventListener('change', () => { geste6.max = Math.max(1, Math.min(120, Math.round(Number(ax.value)) || 1)); rendre(); });
+    // 5.571 (`repubrequetes`) : les options de Vintex.
+    R.querySelectorAll('[data-atelier-opt]').forEach((c) => c.addEventListener('change', () => { if (!geste6) return; geste6.opt = Object.assign(optDefaut6(), geste6.opt || {}, { [c.getAttribute('data-atelier-opt')]: c.checked }); rendre(); }));
+    R.querySelectorAll('[data-atelier-flip]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-atelier-flip'); geste6.photo[k] = geste6.photo[k] !== true; rendre(); }));
+    R.querySelectorAll('[data-atelier-crop]').forEach((b) => b.addEventListener('click', () => { geste6.photo.crop = b.getAttribute('data-atelier-crop'); rendre(); }));
+    { const c = R.querySelector('[data-atelier-cadre]'); if (c) c.addEventListener('change', () => { geste6.photo.cadre = c.checked; rendre(); }); }
+    R.querySelectorAll('[data-atelier-titre-choix]').forEach((b) => b.addEventListener('click', () => { geste6.opt.titreMode = b.getAttribute('data-atelier-titre-choix'); rendre(); }));
+    { const c = R.querySelector('[data-atelier-titre-val]'); if (c) c.addEventListener('input', () => { geste6.opt.titreVal = c.value; }); }
+    { const c = R.querySelector('[data-atelier-titre-che]'); if (c) c.addEventListener('input', () => { geste6.opt.titreChe = c.value; }); }
+    { const c = R.querySelector('[data-atelier-prix-pct]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.prixPct = Number.isFinite(n) ? Math.max(-50, Math.min(50, n)) : -10; rendre(); }); }
+    { const c = R.querySelector('[data-atelier-delai]'); if (c) c.addEventListener('change', () => { const n = Math.round(Number(c.value)); geste6.opt.delai = Number.isFinite(n) ? Math.max(0, Math.min(240, n)) : 15; rendre(); }); }
     R.querySelectorAll('[data-atelier-photo]').forEach((c) => c.addEventListener('input', () => { geste6.photo[c.getAttribute('data-atelier-photo')] = Number(c.value); const o = c.parentNode.querySelector('output'); if (o) o.textContent = c.value; }));
+    R.querySelectorAll('[data-atelier-photo]').forEach((c) => c.addEventListener('change', () => { if (geste6) rendre(); }));   // 5.621 : l'aperçu suit le curseur relâché
     R.querySelectorAll('[data-atelier-question]').forEach((c) => c.addEventListener('change', () => { if (!c.value) return; const id = c.getAttribute('data-atelier-question'); atelierVerifier6([id], { [id]: { [c.getAttribute('data-champ')]: c.value } }); }));
     R.querySelectorAll('[data-atelier-retirer]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-atelier-retirer'); geste6.ids = geste6.ids.filter((x) => x !== id); atelierVerifier6([], null); }));
     R.querySelectorAll('[data-atelier-quand-choix]').forEach((b) => b.addEventListener('click', () => { geste6.quand = b.getAttribute('data-atelier-quand-choix'); geste6.progConf = false; geste6Etat = null; rendre(); }));
@@ -4695,7 +5328,7 @@ function vrmVerifVisible(sel) {
     const pNon = R.querySelector('[data-atelier-prog-non]'); if (pNon) pNon.addEventListener('click', () => { geste6.progConf = false; rendre(); });
     const pOui = R.querySelector('[data-atelier-prog-oui]'); if (pOui) pOui.addEventListener('click', () => {
       const g = geste6; const at = atDe6(g.at);
-      envoyer6({ action: 'atelierProgrammer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), at, confirme: true }, (r) => {
+      envoyer6({ action: 'atelierProgrammer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), options: optEnvoi6(g.opt), at, confirme: true }, (r) => {
         if (r && r.ok) { geste6 = null; geste6Etat = null; annSel.clear(); chargerListes(true); } else { g.progConf = false; geste6Etat = { ok: false, texte: r && r.code === 'precieux' ? TU('pr_b_repub') : (r && r.raison) || TU('ra_ko') }; } });
     });
     const pAn = R.querySelector('[data-atelier-prog-annuler]'); if (pAn) pAn.addEventListener('click', () => envoyer6({ action: 'atelierProgAnnuler' }, () => chargerListes(true)));
@@ -4706,8 +5339,8 @@ function vrmVerifVisible(sel) {
       const g = geste6;
       // « Programmer à … » : l'heure qu'IL a tapée, vérifiée ici (2 min à 7 jours), puis la phrase à confirmer.
       if (g.quand === 'programmer') { const at = atDe6(g.at); if (at == null || at < Date.now() + PROG_AVANCE_MIN || at > Date.now() + PROG_AVANCE_MAX) { geste6Etat = { ok: false, texte: TU('g6_prog_heure_ko') }; rendre(); return; } geste6Etat = null; g.progConf = true; rendre(); return; }
-      if (!g.aa) { g.aa = true; geste6Etat = null; rendre(); return; }   // 5.423 : d'abord la feuille Avant | Après (« Republier maintenant »)
-      envoyer6({ action: 'atelierLancer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), confirme: true }, (r) => {
+      if (pourquoiFerme6(g, g.ids.filter((id) => !(g.verif && g.verif.paires && g.verif.paires[id] && g.verif.paires[id].etat === 'absente')), g.verif && g.verif.lancer)) { rendre(); return; }   // 5.621 : fermé ⇒ la raison est dite, rien ne part
+      envoyer6({ action: 'atelierLancer', ids: g.ids.slice(), espacement: { mode: g.mode, min: g.min, max: g.mode === 'aleatoire' ? g.max : g.min }, photo: Object.assign({}, g.photo), options: optEnvoi6(g.opt), confirme: true }, (r) => {
         if (r && r.ok) { geste6 = null; geste6Etat = null; annSel.clear(); chargerListes(true); } else geste6Etat = { ok: false, texte: r && r.code === 'precieux' ? TU('pr_b_repub') : (r && r.raison) || TU('ra_ko') }; });   // 5.438 : « compte précieux » dit dans SA langue
     });
     R.querySelectorAll('[data-atelier-reprendre]').forEach((b) => b.addEventListener('click', () => { if (geste6EnVol) return; envoyer6({ action: 'atelierReprendre', id: b.getAttribute('data-atelier-reprendre'), confirme: true }, () => chargerListes(true)); }));
@@ -4801,6 +5434,45 @@ function vrmVerifVisible(sel) {
     if (!a || !(a.statuts ? a.statuts.a_confirmer > 0 : a.aConfirmer)) return '';
     return `<p class="note5 revue6" data-pas-revue="${a.relecture ? 'relecture' : 'geste'}">${esc(TU(a.relecture ? 's_relecture' : 's_ouvre_compte'))}</p>`;
   }
+  const IC_ANN6 = {
+    republier: '<path d="M4 12a8 8 0 0 1 13.7-5.6L20 9M20 4v5h-5M20 12a8 8 0 0 1-13.7 5.6L4 15M4 20v-5h5"/>',
+    baisser: '<path d="M4 5h7l9 9-6 6-9-9z"/><circle cx="8.5" cy="8.5" r="1.3"/>',
+    masquer: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="M4 4l16 16"/>',
+    afficher: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/>',
+    cloud: '<path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/>',
+    supprimer: '<path d="M5 7h14M9 7V4.5h6V7M7 7l1 13h8l1-13"/>',
+    plus: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+  };
+  const icoAnn6 = (k) => `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC_ANN6[k] || ''}</svg>`;
+  // Pourquoi un geste ne peut pas servir pour CETTE sélection (null = il peut) — les mêmes bornes que l'ancien menu.
+  function pasAnn6(k, nSel, site, vcApprisOk) {
+    if ((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) return TU('ann6_une');
+    if ((k === 'masquer' || k === 'afficher' || k === 'aussi' || k === 'republier_lbc' || k === 'publier_brouillons') && nSel > 10) return TU('ann6_dix');
+    if (k === 'favoris' && nSel !== 1) return TU('ann6_une');
+    if (k === 'supprimer' && site === 'vestiaire' && !vcApprisOk) return TU('ann6_pas_appris');
+    return null;
+  }
+  function barreAnn6(gestes, nSel, site, vcApprisOk, toutes) {
+    const sel = toutes.filter((x) => annSel.has(x.id));
+    // Masquer OU Afficher : « Afficher » quand toute la sélection est masquée, sinon « Masquer » (un seul bouton).
+    const tousMasques = sel.length > 0 && sel.every((x) => x.statut === 'masque');
+    const principaux = ['republier', 'republier_lbc', 'baisser', tousMasques ? 'afficher' : 'masquer', 'cloud', 'supprimer'].filter((k) => gestes.includes(k));
+    // Un geste ouvert (l'atelier de republication, une feuille) porte SON plein : la barre n'en pose alors aucun (un plein par écran).
+    const plein = typeof geste6 !== 'undefined' && geste6 ? '' : principaux.includes('republier') ? 'republier' : principaux.includes('republier_lbc') ? 'republier_lbc' : '';
+    const autres = gestes.filter((k) => !principaux.includes(k) && k !== (tousMasques ? 'masquer' : 'afficher'));
+    const lib = (k) => TU(k === 'republier' || k === 'republier_lbc' ? 'ann6_republier' : k === 'baisser' ? 'ann6_prix' : k === 'supprimer' ? 'ann6_supprimer' : k === 'cloud' ? 'ann6_cloud' : k === 'masquer' ? 'ann6_masquer' : k === 'afficher' ? 'ann6_afficher' : k === 'favoris' ? 'ann6_voir_favoris' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k);
+    const ico = (k) => icoAnn6(k === 'republier_lbc' ? 'republier' : k);
+    const bouton = (k, dansPlus) => {
+      const pas = pasAnn6(k, nSel, site, vcApprisOk);
+      const id = 'ann6-pq-' + k;
+      return `<span class="ann6-g${dansPlus ? ' ann6-gp' : ''}"><button type="button" class="vu-btn ${k === plein ? 'vu-plein' : 'vu-sec'} ann6-b" data-ann-geste="${k}"${annActionPre === k ? ' data-ann-pre' : ''}${pas ? ` disabled aria-describedby="${id}"` : ''}>${dansPlus ? '' : ico(k)}<span>${esc(lib(k))}</span></button>${pas ? `<small class="ann6-pq" id="${id}" data-ann-pourquoi="${k}">${esc(pas)}</small>` : ''}</span>`;
+    };
+    return `<div class="ann6-bas" data-ann-bas="${nSel}" role="group" aria-label="${esc(TU('a_choisir'))}"><b class="ann6-n" data-ann-sel-n="${nSel}" aria-live="polite">${esc(TU(nSel === 1 ? 'ann6_sel1' : 'ann6_sel', { n: nSel }))}</b>`
+      + principaux.map((k) => bouton(k, false)).join('')
+      + (autres.length ? `<details class="ann6-plus" data-ann-plus${annPlusOuvert ? ' open' : ''}><summary class="vu-btn vu-sec ann6-b">${icoAnn6('plus')}<span>${esc(TU('ann6_plus'))}</span></summary><div class="ann6-pl">${autres.map((k) => bouton(k, true)).join('')}</div></details>` : '')
+      + `<button type="button" class="vu-lien" data-ann-rien>${esc(TU('fl_rien'))}</button></div>`;
+  }
+  let annPlusOuvert = false;
   function annoncesGrandHtml(e) {
     const a = listes.annonces;
     const ici = ORIGINE_ICI || 'https://www.vinted.fr';
@@ -4808,6 +5480,8 @@ function vrmVerifVisible(sel) {
     const q = annCherche.trim().toLowerCase();
     const toutes = Array.isArray(a.toutes) ? a.toutes : a.liste.map((x) => Object.assign({ statut: a.aConfirmer ? 'a_confirmer' : 'en_vente' }, x));
     const choisis = annStatuts || new Set(STATUTS5);
+    const tronque6 = Number(a.nTous) > toutes.length;
+    const nIci6 = (k) => toutes.filter((x) => (x.statut || 'a_confirmer') === k).length;
     const vus = trier5(toutes.filter((x) => choisis.has(x.statut || 'a_confirmer') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)), annTri);
     for (const id of [...annSel]) if (!toutes.some((x) => x.id === id)) annSel.delete(id);
     const nSel = [...annSel].length;
@@ -4816,13 +5490,20 @@ function vrmVerifVisible(sel) {
     if (site === 'vestiaire') chargerVcSuppr6(false);
     if (site === 'leboncoin') chargerLbcRepub6(false);
     const vcApprisOk = !!(vcSuppr6 && vcSuppr6.appris === true);
-    const gestes = site === 'leboncoin' ? ['baisser', 'republier_lbc', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'supprimer', 'ouvrir'] : ['republier_direct', 'republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir'];   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
-    const actions = `<select class="act5" data-ann-action aria-label="${esc(TU('a_choisir'))}"${nSel ? '' : ' disabled'}><option value="">${esc(nSel ? TU('a_choisir_n', { n: nSel }) : TU('a_choisir'))}</option>`
-      + gestes.map((k) => `<option value="${k}"${((k === 'ouvrir' || k === 'supprimer' || k === 'publier') && nSel !== 1) || ((k === 'masquer' || k === 'afficher' || k === 'aussi' || k === 'republier_lbc') && nSel > 10) || (k === 'supprimer' && site === 'vestiaire' && !vcApprisOk) ? ' disabled' : ''}${annActionPre === k ? ' selected' : ''}>${esc(TU(k === 'supprimer' && site === 'vinted' ? 'ac_supprimer_vinted' : k === 'supprimer' && site === 'vestiaire' ? 'ac_supprimer_vc' : 'ac_' + k))}</option>`).join('') + '</select>';
+    const gestes = site === 'leboncoin' ? ['baisser', 'republier_lbc', 'supprimer', 'ouvrir'] : site === 'vestiaire' ? ['baisser', 'supprimer', 'ouvrir'] : avecGestesRepub6(['republier', 'baisser', 'aussi', 'masquer', 'afficher', 'favoris', 'supprimer', 'ouvrir']);   /* 5.571 : « Publier les brouillons » et « Sauvegarder dans le cloud » ajoutés après « Republier » */   // 5.470 : « Supprimer » UNE annonce Vinted (SA confirmation « sans retour »)
+    // 12 déc. (Julien : « les actions en boutons ») — plus de menu « Choisir une action » : une barre sous la sélection, des
+    //    boutons icône + verbe (Republier en plein, le seul ; Prix ; Masquer ou Afficher ; Cloud ; Supprimer) et « Plus » pour le
+    //    reste. Un bouton qui ne peut pas servir est éteint ET dit pourquoi à côté (jamais un gris muet). Les gestes eux-mêmes
+    //    (et leurs confirmations) sont ceux d'avant : `gesteAnn6(k)`.
+    const actions = nSel ? barreAnn6(gestes, nSel, site, vcApprisOk, toutes) : '';
     // Vestiaire : tant que le geste n'est pas appris, « Supprimer » est éteint et le geste à faire UNE fois est dit.
     const vcPasAppris = site === 'vestiaire' && vcSuppr6 && !vcApprisOk ? `<p class="note5" data-vc-suppr-pas-appris>${esc(TU('a_vc_suppr_pas_appris'))}</p>` : '';
-    const statutMenu = `<details class="cols5 statut6" data-ann-statut-menu${annStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${annStatuts ? ` · ${annStatuts.size}` : ''}</summary><div class="cols5-l">${STATUTS5.filter((k) => k !== 'a_confirmer' || (st && st.a_confirmer)).map((k) => `<label><input type="checkbox" data-ann-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k))}</span><b>${st ? Number(st[k] || 0).toLocaleString('fr-FR') : '—'}</b></label>`).join('')}</div></details>`;
-    const outils = `<div class="barre5 barre6">${actions}<input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}</div>`
+    // 5.571 : « Fermée » (5.564) comme « À confirmer » : montrée seulement quand une annonce l'est (jamais un « 0 » inutile).
+    const statutMenu = `<details class="cols5 statut6" data-ann-statut-menu${annStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${annStatuts ? ` · ${annStatuts.size}` : ''}</summary><div class="cols5-l">${STATUTS5.filter((k) => (k !== 'a_confirmer' && k !== 'ferme') || (st && st[k])).map((k) => `<label><input type="checkbox" data-ann-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(k === 'a_confirmer' ? 's_pas_revues' : 's_' + k))}</span><b data-ann-statut-n="${k}">${st ? (tronque6 && nIci6(k) !== Number(st[k] || 0) ? `${nIci6(k).toLocaleString('fr-FR')} / ${Number(st[k] || 0).toLocaleString('fr-FR')}` : Number(st[k] || 0).toLocaleString('fr-FR')) : '—'}</b></label>`).join('')}</div></details>`
+      // ⚠️ 5.583 (revue du panneau, défaut 6) : au-delà de 300 annonces, les lignes montrées ne sont pas toutes : « 300 sur 400 » est DIT
+      //    (et chaque compteur « n / total »), « Tout sélectionner » ne choisit que celles qui sont montrées.
+      + (tronque6 ? `<p class="note5" data-ann-sur="${toutes.length}" data-ann-tous="${Number(a.nTous)}">${esc(TU('ann_sur', { n: toutes.length.toLocaleString('fr-FR'), m: Number(a.nTous).toLocaleString('fr-FR') }))}</p>` : '');
+    const outils = `<div class="barre5 barre6"><input type="search" class="cherche5" data-ann-cherche placeholder="${esc(TU('a_chercher'))}" aria-label="${esc(TU('a_chercher'))}" value="${esc(annCherche)}">${statutMenu}</div>`
       + (st ? '' : `<div class="val gris" data-statuts-pas-su>${esc(TU('a_statuts_pas_su'))}</div>`) + noteRevue5(a);
     const ligneN = `<div class="n6"><span data-ann-n="${vus.length}">${esc(TU('a_n_articles', { n: vus.length }))}</span><span class="n6-d"><span class="vu-seg vue5" role="group" aria-label="${esc(TU('a_vue'))}"><button type="button" data-ann-vue="liste" aria-pressed="${annVue === 'liste'}" aria-label="${esc(TU('a_liste'))}">☰</button><button type="button" data-ann-vue="grille" aria-pressed="${annVue === 'grille'}" aria-label="${esc(TU('a_grille'))}">▦</button></span>`
       + `<details class="cols5" data-ann-cols${annColsOuvert ? ' open' : ''}><summary>${esc(TU('a_colonnes'))}</summary><div class="cols5-l">${COLS6.map((c) => `<label><input type="checkbox" data-ann-col="${c}"${annCols.has(c) ? ' checked' : ''}> ${esc(TU('c5_' + c))}</label>`).join('')}</div></details></span></div>`;
@@ -4830,12 +5511,12 @@ function vrmVerifVisible(sel) {
     //    « sans retour »), rendue par le fond lui-même ; « Oui, supprimer de Leboncoin » renvoie avec `sansRetour`.
     const cs = annConfirme && (annConfirme.k === 'supprimer' || annConfirme.k === 'republier_lbc') && annConfirme.conf ? annConfirme.conf : null;
     const conf = cs ? `<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}" data-irreversible><p><b>${esc(cs.titre)}</b></p>${(cs.lignes || []).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="note5">${esc(cs.reste || '')}</p><p><b>${esc(cs.sansRetour || '')}</b></p><div class="outils"><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(cs.ok)}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div></div>`
-      : annConfirme ? `${U.MODIF && (annConfirme.k === 'masquer' || annConfirme.k === 'afficher') ? `<div class="aa6" data-ann-aa>${U.MODIF.avantApresHtml(lignesMasquer6(annConfirme))}</div>` : ''}<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}"><span>${esc(TU(annConfirme.k === 'masquer' ? 'a_conf_masquer' : 'a_conf_afficher', { n: annConfirme.ids.length }))}</span><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(TU(annConfirme.k === 'masquer' ? 'ac_masquer' : 'ac_afficher'))}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div>` : '';   // 5.423 : l'avant / après de chaque annonce AVANT les boutons
+      : annConfirme ? `${U.MODIF && (annConfirme.k === 'masquer' || annConfirme.k === 'afficher') ? `<div class="aa6" data-ann-aa>${U.MODIF.avantApresHtml(lignesMasquer6(annConfirme))}</div>` : ''}<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}"><span>${esc(TU(annConfirme.k === 'masquer' ? 'a_conf_masquer' : annConfirme.k === 'publier_brouillons' ? 'a_conf_brouillons' : 'a_conf_afficher', { n: annConfirme.ids.length }))}</span><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(TU(annConfirme.k === 'masquer' ? 'ac_masquer' : annConfirme.k === 'publier_brouillons' ? 'ac_publier_brouillons' : 'ac_afficher'))}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div>` : '';   // 5.423 : l'avant / après de chaque annonce AVANT les boutons
     const res = annResultat ? `<div class="${annResultat.ok ? 'val' : 'err'}" role="status" data-ann-resultat="${annResultat.ok ? 'ok' : 'ko'}">${esc(annResultat.texte)}</div>` : '';
     const tout = vus.length && vus.every((x) => annSel.has(x.id));
     const depot = depotVue();
     if (depot && site === 'vinted') depot.charger(false);
-    const haut = (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + vcPasAppris + aussiIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
+    const haut = (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + actions + vcPasAppris + aussiIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
     if (!vus.length) return haut + `<div class="val gris vide6" data-annonces-filtre="0">${esc(TU('a_aucune'))}</div>`;
     if (annVue === 'grille') {
       return haut + `<label class="tout5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''}> ${esc(TU('a_tout'))}</label><ul class="grille5" data-annonces="${vus.length}" data-vue="grille">${vus.map((x) => `<li${annSel.has(x.id) ? ' data-coche' : ''}><label class="case5"><input type="checkbox" data-ann-sel="${esc(x.id)}"${annSel.has(x.id) ? ' checked' : ''} aria-label="${esc(x.titre || '')}"></label><button type="button" class="carte5" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig"></span>'}<span class="ti">${esc(x.titre || '')}</span><span class="me">${x.num ? plaque(x.num) : ''} ${esc(eurosL(x.prix))} · ${etiquette5(x.statut || '', TU('s_' + (x.statut || 'a_confirmer')))}</span></button></li>`).join('')}</ul>`
@@ -4867,11 +5548,15 @@ function vrmVerifVisible(sel) {
   const transpHtml6 = (x, taille) => (x.transporteurCle && U.logoTransp ? `<span class="tr-l6">${U.logoTransp(x.transporteurCle, taille || 18)}<span>${esc(x.transporteur || U.nomTransp(x.transporteurCle))}</span></span>` : x.transporteur ? `<span class="tr-l6"><span>${esc(x.transporteur)}</span></span>` : '<span class="gris6">—</span>')
     + (x.suivi ? `<small class="suivi6" data-suivi="${esc(x.suivi)}">${esc(x.suivi)}</small>` : '');
   // « 23/11/2026 10 h 00 » ⇒ « 23/11 · 10 h 00 » dans la colonne (l'en-tête dit « Date limite ») ; le texte lu entier en titre.
-  const limiteCourte6 = (t) => { const m = /^(\d{1,2})\/(\d{1,2})\/\d{4}\s*(.*)$/.exec(String(t || '').trim()); return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}${m[3] ? ' · ' + m[3] : ''}` : String(t || ''); };
+  const limiteCourte6 = (t) => { const m = /^(\d{1,2})\/(\d{1,2})\/\d{4}\s*(.*)$/.exec(String(t || '').trim()); if (!m && /^\d{4}-\d{2}-\d{2}T/.test(String(t || '')) && Number.isFinite(Date.parse(t))) { try { return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(t)).replace(' ', ' · '); } catch (_) {} }   // 5.583 : une date machine ⇒ l'heure de Paris
+    return m ? `${m[1].padStart(2, '0')}/${m[2].padStart(2, '0')}${m[3] ? ' · ' + m[3] : ''}` : String(t || ''); };
   const limiteHtml6 = (x, long) => (x.limite ? `<span class="lim6" data-limite title="${esc(x.limite)}">${esc(long ? TU('v_avant', { d: x.limite }) : limiteCourte6(x.limite))}</span>` : '<span class="gris6">—</span>');
   function boutonImp6(x, court) {
     if (imprimable(x)) return `<button type="button" class="imp6" data-imprimer="${esc(x.tx)}"${impEnVol ? ' disabled' : ''}${court ? ` aria-label="${esc(TU('imp_un'))}" title="${esc(TU('imp_un'))}"` : ''}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M7 8V3.5h10V8M7 17H4.5V9.5a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5V17H17"/><path d="M7 13.5h10v7H7z"/></svg><span>${esc(TU(court ? 'imp_court' : 'imp_un'))}</span></button>`;
     if (x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && x.bordereau === false) return `<span class="pas6" data-bordereau-manque="${esc(x.tx)}" title="${esc(TU('imp_pas_note'))}">${esc(TU('imp_pas'))}</span>`;
+    // 5.583 : le geste refusé par l'état (règle partagée) DIT pourquoi, en 1–3 mots, sur un bouton éteint.
+    // 12 déc. (panneau simple) : un ÉTAT s'écrit en texte, jamais en faux bouton éteint.
+    if (x && x.actions && typeof x.actions.pourquoi === 'string' && !x.actions.imprimer && !x.actions.commander) return `<span class="pas6 pq6" data-ven-pourquoi="${esc(x.actions.pourquoi)}">${esc(TU('cmd_pq_' + x.actions.pourquoi))}</span>`;
     return '<span class="gris6">—</span>';
   }
   function pdfDepuisB64(b64) { const bin = atob(String(b64 || '')); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: 'application/pdf' }); }
@@ -4970,7 +5655,7 @@ function vrmVerifVisible(sel) {
     const vn = racine.querySelector('[data-ven-confirme-non]'); if (vn) vn.addEventListener('click', () => { venConfirme = null; rendre(); });
     const vy = racine.querySelector('[data-ven-confirme-ok]'); if (vy) vy.addEventListener('click', () => { if (venConfirme && venConfirme.k === 'commander') commanderBordereaux(venConfirme.txs); });
   }
-  let venStatuts = null, venStatutOuvert = false, venTri = { col: 'date', sens: -1 }, venCherche = '';
+  let venStatuts = null, venStatutOuvert = false, venTri = { col: 'afaire', sens: 1 }, venCherche = '';   // 5.583 : par défaut, ce qui est à faire d'abord (l'ordre du fond)
   // ══ 5.419 (Julien, 21 nov. : « dans les Commandes, je veux pouvoir sélectionner les commandes et faire des choses
   //    dessus, par exemple sélectionner celles qui ne sont pas encore expédiées pour imprimer les bordereaux ») ════════
   //    · une case sur CHAQUE commande (identité : son n° de transaction), « tout sélectionner » sur le filtre montré ;
@@ -4980,13 +5665,14 @@ function vrmVerifVisible(sel) {
   //      à expédier sans bordereau, SON toucher confirmé, la commande d'après-vente `bordereau` — jamais eBay, §2.8),
   //      « Copier les n° de suivi », « Ouvrir sur Vinted ».
   let venFiltre = 'tous', venConfirme = null;
-  const FILTRES_V9 = ['tous', 'sans_bord', 'bord_pret', 'en_route', 'terminees'];
+  const FILTRES_V9 = ['tous', 'sans_bord', 'bord_pret', 'en_route', 'terminees', 'problemes'];
   // 5.545 : « à vérifier » (date limite passée, aucune preuve) reste dans les filtres « à expédier » — jamais caché ;
   //    « livrée » (prouvée par le transporteur) est rangée avec les terminées.
   const aEnvoyer9 = (x) => x.etat === 'a_expedier' || x.etat === 'a_verifier';
-  const filtreV9 = (x, k) => (k === 'tous' ? true : k === 'sans_bord' ? aEnvoyer9(x) && x.bordereau !== true : k === 'bord_pret' ? aEnvoyer9(x) && x.bordereau === true : k === 'en_route' ? x.etat === 'en_route' : k === 'terminees' ? x.etat === 'finalisee' || x.etat === 'annulee' || x.etat === 'livree' : true);
+  // 5.583 : une commande Vinted porte SON filtre (la règle partagée <commande-etat-regle>, posée par le fond) : un seul.
+  const filtreV9 = (x, k) => (k === 'tous' ? true : x && x.filtre ? x.filtre === k : k === 'problemes' ? false : k === 'sans_bord' ? aEnvoyer9(x) && x.bordereau !== true && !x.depose : k === 'bord_pret' ? aEnvoyer9(x) && x.bordereau === true && !x.depose : k === 'en_route' ? x.etat === 'en_route' : k === 'terminees' ? x.etat === 'finalisee' || x.etat === 'annulee' || x.etat === 'livree' : true);
   // « Commander le bordereau » : Vinted, à expédier, sans bordereau rangé (jamais un autre site : eBay, §2.8).
-  const commandable = (x) => !!(x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && x.bordereau === false && /^\d{1,20}$/.test(String(x.tx || '')));
+  const commandable = (x) => !!(x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && !x.depose && x.bordereau === false && /^\d{1,20}$/.test(String(x.tx || '')));
   function selVentes() { const l = (listes && listes.ventes && listes.ventes.liste) || []; return l.filter((x) => venSel.has(String(x.tx))); }
   function copierTexte(t) {
     const repli = () => { try { const z = document.createElement('textarea'); z.value = t; z.setAttribute('readonly', ''); z.style.cssText = 'position:fixed;left:-9999px;top:0'; document.body.appendChild(z); z.select(); const ok = document.execCommand('copy'); z.remove(); return ok; } catch (_) { return false; } };
@@ -5029,25 +5715,28 @@ function vrmVerifVisible(sel) {
     const etats = ['a_expedier', 'a_verifier', 'en_route', 'livree', 'finalisee', 'annulee', 'pas_su'];
     const compte = Object.fromEntries(etats.map((k) => [k, v.liste.filter((x) => (x.etat || 'pas_su') === k).length]));
     const choisis = venStatuts || new Set(etats);
-    const valeur = (x, c) => (c === 'prix' ? Number(x.prix) || 0 : c === 'date' ? Number(x.date) || 0 : c === 'transporteur' ? String(x.transporteur || '') : c === 'statut' ? String(x.etat || '') : String(x.titre || '').toLowerCase());
+    const valeur = (x, c) => (c === 'afaire' ? (Number.isFinite(Number(x.ordre)) ? Number(x.ordre) : 1e9) : c === 'prix' ? Number(x.prix) || 0 : c === 'date' ? Number(x.date) || 0 : c === 'transporteur' ? String(x.transporteur || '') : c === 'statut' ? String(x.etat || '') : String(x.titre || '').toLowerCase());
     const nF = Object.fromEntries(FILTRES_V9.map((k) => [k, v.liste.filter((x) => filtreV9(x, k)).length]));
     if (!FILTRES_V9.includes(venFiltre) && !(venFiltre === 'relancer' && listes.plateforme === 'vinted')) venFiltre = 'tous';
     // 5.425 : « À relancer » (Vinted) — le nombre de commandes à relancer, lu par le fond ; « — » tant qu'il n'est pas su.
     if (listes.plateforme === 'vinted' && !rlEnVol && (!rlEtat || rlPour !== (Number(listesAt) || 0))) chargerRelances();
     const nRl = rlNbOk();
     const segV = `<div class="vu-seg seg6 ven6-seg" role="group" aria-label="${esc(TU('v9_filtres'))}">${FILTRES_V9.map((k) => `<button type="button" data-ven-filtre="${k}" aria-pressed="${venFiltre === k}"><span>${esc(TU('v9_f_' + k))}</span> <b data-n="${nF[k]}">${nF[k]}</b></button>`).join('')}${listes.plateforme === 'vinted' ? `<button type="button" data-ven-filtre="relancer" aria-pressed="${venFiltre === 'relancer'}"><span>${esc(TU('rl_filtre'))}</span> <b data-n="${nRl == null ? '' : nRl}"${nRl ? ' data-ton="ambre"' : ''}>${nRl == null ? '—' : nRl}</b></button>` : ''}</div>`;
+    // 5.583 : la liste lue est plus courte que le total ⇒ « n sur N montrées », jamais un total qui se dit complet.
+    const surV = v.partiel ? `<p class="note5" data-ven-partiel="${v.liste.length}:${Number(v.total) || 0}">${esc(TU('ann_sur', { n: v.liste.length, m: Number(v.total) || 0 }))}</p>` : '';
     if (venFiltre === 'relancer') return segV + relancesAcheteursHtml();
     const vus = v.liste.filter((x) => filtreV9(x, venFiltre) && choisis.has(x.etat || 'pas_su') && (!q || String(x.titre).toLowerCase().includes(q) || String(x.num || '').toLowerCase() === q)).slice().sort((a2, b2) => { const va = valeur(a2, venTri.col), vb = valeur(b2, venTri.col); return (va > vb ? 1 : va < vb ? -1 : 0) * venTri.sens; });
     const menu = `<details class="cols5 statut6" data-ven-statut-menu${venStatutOuvert ? ' open' : ''}><summary>${esc(TU('a_statut'))}${venStatuts ? ` · ${venStatuts.size}` : ''}</summary><div class="cols5-l">${etats.map((k) => `<label><input type="checkbox" data-ven-statut="${k}"${choisis.has(k) ? ' checked' : ''}> <span>${esc(TU(ETAT_V6[k][0]))}</span><b>${compte[k]}</b></label>`).join('')}</div></details>`;
     const prets = v.liste.filter(imprimable);
     for (const t of [...venSel]) if (!v.liste.some((x) => String(x.tx) === t)) venSel.delete(t);
     const aImprimer = venSel.size ? [] : prets;   // 5.419 : une sélection ⇒ la barre du bas ; sinon « Imprimer les N » prêts, comme avant
-    const impN = aImprimer.length ? `<button type="button" class="vu-btn vu-sec impn6" data-imprimer-n="${esc(aImprimer.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(TU(aImprimer.length === 1 ? 'imp_un' : 'imp_n', { n: Math.min(10, aImprimer.length) }))}</button>` : '';
-    const outils = segV + `<div class="barre5 barre6">${impN}<input type="search" class="cherche5" data-ven-cherche placeholder="${esc(TU('v_chercher'))}" aria-label="${esc(TU('v_chercher'))}" value="${esc(venCherche)}">${menu}</div>`;
+    // 12 déc. : LE geste de la page (le seul plein) — « Imprimer les N bordereaux » prêts ; la sélection a le sien en bas.
+    const impN = aImprimer.length ? `<button type="button" class="vu-btn vu-plein impn6" data-imprimer-n="${esc(aImprimer.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(TU(aImprimer.length === 1 ? 'imp_un' : 'imp_n', { n: Math.min(10, aImprimer.length) }))}</button>` : '';
+    const outils = segV + surV + `<div class="barre5 barre6">${impN}<input type="search" class="cherche5" data-ven-cherche placeholder="${esc(TU('v_chercher'))}" aria-label="${esc(TU('v_chercher'))}" value="${esc(venCherche)}">${menu}</div>`;
     const ligneN = `<div class="n6"><span data-ven-n="${vus.length}">${esc(TU('v_n_commandes', { n: vus.length }))}</span></div>` + (impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : '');
     if (!vus.length) return outils + ligneN + `<div class="val gris vide6" data-ventes-filtre="0">${esc(TU('a_aucune'))}</div>` + barreVentesHtml(prets);
     const toutV = vus.every((x) => venSel.has(String(x.tx)));
-    const cellule = (x, c) => (c === 'prix' ? `<b>${esc(eurosL(x.prix))}</b>` : c === 'date' ? esc(jourCourt5(x.date)) : c === 'transporteur' ? transpHtml6(x) : c === 'limite' ? limiteHtml6(x) : c === 'bordereau' ? (x.depose ? `<span class="dep7" data-depose="${esc(x.tx)}">${esc(TU('dep7_court'))}</span>` : boutonImp6(x, true)) : x.depose ? etiquette5('depose', deposeTxt7(x), '') : etiquette5(x.etat || 'pas_su', TU(ETAT_V6[x.etat || 'pas_su'] ? ETAT_V6[x.etat || 'pas_su'][0] : 'v_pas_su'), (ETAT_V6[x.etat] || [])[1] || ''));
+    const cellule = (x, c) => (c === 'prix' ? `<b>${esc(eurosL(x.prix))}</b>` : c === 'date' ? esc(jourCourt5(x.date)) : c === 'transporteur' ? transpHtml6(x) : c === 'limite' ? limiteHtml6(x) : c === 'bordereau' ? (x.depose ? `<span class="dep7" data-depose="${esc(x.tx)}">${esc(TU('dep7_court'))}</span>` : boutonImp6(x, true)) : x.cmd ? etiquette5(x.cmd, TU('cmd_' + x.cmd), ['payee', 'bordereau_a_creer', 'bordereau_pret', 'litige', 'retour', 'a_verifier'].includes(x.cmd) ? 'ambre' : '') + `<span hidden data-ven-cmd="${esc(x.cmd)}"></span>` + (x.aConfirmer ? `<span class="v6-conf" data-ven-a-confirmer="${esc(x.aConfirmer)}" title="${esc(TU('v9_a_confirmer_r'))}">${esc(TU('v9_a_confirmer'))}</span>` : '') : x.depose ? etiquette5('depose', deposeTxt7(x), '') : etiquette5(x.etat || 'pas_su', TU(ETAT_V6[x.etat || 'pas_su'] ? ETAT_V6[x.etat || 'pas_su'][0] : 'v_pas_su'), (ETAT_V6[x.etat] || [])[1] || '') + (x.aConfirmer ? `<span class="v6-conf" data-ven-a-confirmer="${esc(x.aConfirmer)}" title="${esc(TU('v9_a_confirmer_r'))}" aria-label="${esc(TU('v9_a_confirmer') + ' · ' + TU('v9_a_confirmer_r'))}">${esc(TU('v9_a_confirmer'))}</span>` : ''));
     const enTete = `<div class="tr6 th6r" style="--n6:${COLS_V6.length};--g6:${COLS_V6.map((c) => W6V[c] || '96px').join(' ')}"><label class="case5"><input type="checkbox" data-ven-tout${toutV ? ' checked' : ''} aria-label="${esc(TU('v9_tout'))}" title="${esc(TU('v9_tout'))}"></label>${enTeteTri5('titre', TU('c5_article'), 'data-ven-tri')}<span class="cels6">${COLS_V6.map((c) => (c === 'limite' || c === 'bordereau' ? `<span class="th6 th6-fixe">${esc(TU('c6_' + c))}</span>` : enTeteTri5(c, TU('c6_' + c), 'data-ven-tri'))).join('')}</span><span></span></div>`;
     return outils + offresHtml() + ligneN + `<div class="table6" data-ventes="${vus.length}" data-tri="${venTri.col}:${venTri.sens}">${enTete}<ul class="rangs" data-defil="ventes">${vus.map((x) => `<li${ficheOuverte === 'v:' + x.tx ? ' data-ouverte' : ''}${venSel.has(String(x.tx)) ? ' data-coche' : ''}><div class="tr6" style="--n6:${COLS_V6.length};--g6:${COLS_V6.map((c) => W6V[c] || '96px').join(' ')}"><label class="case5"><input type="checkbox" data-ven-sel="${esc(x.tx)}"${venSel.has(String(x.tx)) ? ' checked' : ''} aria-label="${esc(TU('v9_choisir', { t: x.titre || x.tx }))}"></label><button type="button" class="art6" data-vente="${esc(x.tx)}" data-vente-etat="${esc(x.etat || 'pas_su')}"${x.bordereau != null ? ` data-bordereau="${x.bordereau ? 'pret' : 'manque'}"` : ''} data-fiche-b="v:${esc(x.tx)}">${vignette(x.photo)}<span class="ti">${x.num ? plaque(x.num) + ' ' : ''}${esc(x.titre || '')}<small class="st6">${esc(x.statutVinted || '')}</small></span></button><span class="cels6">${COLS_V6.map((c) => `<span class="cel6" data-col="${c}"><i class="lc5">${esc(TU('c6_' + c))}</i>${cellule(x, c)}</span>`).join('')}</span><button type="button" class="plus6" data-fiche-b="v:${esc(x.tx)}" aria-label="${esc(TU('a_plus'))}">⋯</button></div>${ficheOuverte === 'v:' + x.tx ? ficheVenteHtml(x, ici) : ''}</li>`).join('')}</ul></div>` + barreVentesHtml(prets);
   }
@@ -5207,16 +5896,21 @@ function vrmVerifVisible(sel) {
     const r = c.raison === 'offre' ? (c.prix ? TU('tc_r_offre', { p: eurosL(c.prix), h: c.heures != null ? c.heures : '—' }) : TU('tc_r_offre_sans')) : /^litige-/.test(c.raison || '') ? TU(c.raison === 'litige-mots' ? 'tc_r_litige_mots' : 'tc_r_litige') : TU(TC_RAISON[c.raison] || 'tc_r_rien');
     return `<small class="tc6-r" data-tc-groupe="${esc(c.groupe)}"${c.urgent ? ' data-urgent' : ''} data-tc-raison="${esc(c.raison || '')}">${c.urgent ? '<i class="tc6-pt" aria-hidden="true"></i>' : ''}${esc(r)}</small>`;
   }
-  function triHtml() {
-    if (!tcEtat || !tcEtat.par) return '';
-    const n = tcEtat.compte || {};
-    const tot = tcEtat.par.size;
-    const b = (k, lib, nb) => `<button type="button" data-tc-g="${k}" aria-pressed="${tcGroupe === k}"><span>${esc(lib)}</span> <b data-n="${nb}">${nb}</b></button>`;
-    return `<div class="vu-seg seg6 tc6-seg" role="group" aria-label="${esc(TU('tc_groupes'))}" data-tri-conv>${b('tout', TU('tc_tout'), tot)}${TC_GROUPES.filter((g) => g !== 'passu' || n.passu).map((g) => b(g, TU(TC_TITRE[g]), Number(n[g]) || 0)).join('')}</div>`;
+  // 12 déc. (Julien : « trois filtres ») — À répondre · Offres · Tout. « À répondre » = le groupe « à répondre » ET les litiges du
+  //    tri (règle du fond, inchangée) ; tri pas lu ⇒ les non lus (dit par le même mot, jamais deviné). « Offres » = le groupe
+  //    « offre en attente » du tri (Vinted ; tri pas lu ⇒ « — »). Le filtre « Non lus » à part est retiré (il doublait).
+  const MSG_FILTRES6 = { repondre: ['repondre', 'litige'], offre: ['offre'] };
+  function triHtml(triOn, m) {
+    if (!['repondre', 'offre', 'tout'].includes(tcGroupe)) tcGroupe = 'tout';
+    if (!triOn && tcGroupe === 'offre') tcGroupe = 'tout';
+    const lu = !!(triOn && tcEtat && tcEtat.par), n = lu ? tcEtat.compte || {} : {};
+    const nb = { repondre: lu ? MSG_FILTRES6.repondre.reduce((t, g) => t + (Number(n[g]) || 0), 0) : m.liste.filter((x) => x.nonlu).length, offre: lu ? Number(n.offre) || 0 : null, tout: m.liste.length };
+    const b = (k, lib) => `<button type="button" data-tc-g="${k}" data-msg-f="${k}" aria-pressed="${tcGroupe === k}"><span>${esc(lib)}</span> <b data-n="${nb[k] == null ? '' : nb[k]}">${nb[k] == null ? '—' : nb[k]}</b></button>`;
+    return `<div class="vu-seg seg6 tc6-seg" role="group" aria-label="${esc(TU('tc_groupes'))}" data-tri-conv>${b('repondre', TU('tc_g_repondre'))}${triOn ? b('offre', TU('msg6_offres')) : ''}${b('tout', TU('tc_tout'))}</div>`;
   }
   function triFiltrer(vus) {
-    if (!tcEtat || !tcEtat.par) return vus;
-    const l = tcGroupe === 'tout' ? vus.slice() : vus.filter((x) => { const c = tcEtat.par.get(String(x.conv)); return c && c.groupe === tcGroupe; });
+    if (!tcEtat || !tcEtat.par) return tcGroupe === 'repondre' ? vus.filter((x) => x.nonlu) : tcGroupe === 'offre' ? [] : vus;
+    const l = tcGroupe === 'tout' ? vus.slice() : vus.filter((x) => { const c = tcEtat.par.get(String(x.conv)); return c && (MSG_FILTRES6[tcGroupe] || [tcGroupe]).includes(c.groupe); });
     return l.sort((a, b) => { const ca = tcEtat.par.get(String(a.conv)), cb = tcEtat.par.get(String(b.conv)); return (ca ? ca.rangTri : 1e9) - (cb ? cb.rangTri : 1e9); });
   }
   function brancherAnnonces(racine) {
@@ -5252,6 +5946,21 @@ function vrmVerifVisible(sel) {
     const cok = racine.querySelector('[data-ann-confirme-ok]');
     if (cok) cok.addEventListener('click', () => {
       const c = annConfirme; if (!c || annEnVol) return;
+      // 5.571 : « Publier les brouillons » (Vinted, SA confirmation) — un brouillon après l'autre, par le chemin gardé de la mise en ligne.
+      if (c.k === 'publier_brouillons') {
+        annEnVol = true; rendre();
+        try {
+          chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'brouillonsCarte', ids: c.ids.slice(0, 10), confirme: true }, (r) => {
+            void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
+            const n = r && Array.isArray(r.faits) ? r.faits.filter((x) => x.ok).length : 0;
+            const ko1 = r && Array.isArray(r.faits) ? r.faits.find((x) => !x.ok) : null;
+            annResultat = r && r.ok && n ? { ok: true, texte: TU('a_brouillons_ok', { n }) + (ko1 && ko1.raison ? ' — ' + ko1.raison : '') } : { ok: false, texte: (ko1 && ko1.raison) || (r && r.raison) || TU('ra_ko') };
+            if (n) { annSel.clear(); chargerListes(true); }
+            rendre();
+          });
+        } catch (_) { annEnVol = false; annConfirme = null; annResultat = { ok: false, texte: TU('ra_ko') }; rendre(); }
+        return;
+      }
       if (c.k === 'republier_lbc') {
         annEnVol = true; rendre();
         try {
@@ -5284,21 +5993,36 @@ function vrmVerifVisible(sel) {
         chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'masquerCarte', ids: c.ids, voulu: c.k === 'masquer', confirme: true }, (r) => {
           void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
           const n = r && Array.isArray(r.faits) ? r.faits.filter((x) => x.ok).length : 0;
-          annResultat = r && r.ok ? { ok: true, texte: TU(c.k === 'masquer' ? 'a_masque_ok' : 'a_affiche_ok', { n }) } : { ok: false, texte: (r && r.raison) || TU('a_masque_ko', { n }) };
+          annResultat = r && r.ok ? { ok: true, texte: TU(c.k === 'masquer' ? 'a_masque_ok' : 'a_affiche_ok', { n }) } : { ok: false, texte: (r && r.raison) || TU(c.k === 'masquer' ? 'a_masque_ko' : 'a_affiche_ko', { n }) };
           if (n) { annSel.clear(); chargerListes(true); }
           rendre();
         });
-      } catch (_) { annEnVol = false; annConfirme = null; annResultat = { ok: false, texte: TU('a_masque_ko', { n: 0 }) }; rendre(); }
+      } catch (_) { annEnVol = false; annConfirme = null; annResultat = { ok: false, texte: TU(c.k === 'masquer' ? 'a_masque_ko' : 'a_affiche_ko', { n: 0 }) }; rendre(); }
     });
-    const act = racine.querySelector('[data-ann-action]');
-    if (act) act.addEventListener('change', () => {
-      const k = act.value; act.value = ''; annActionPre = '';
+    { const pl = racine.querySelector('[data-ann-plus]'); if (pl) pl.addEventListener('toggle', () => { annPlusOuvert = pl.open; }); }
+    { const rn = racine.querySelector('[data-ann-rien]'); if (rn) rn.addEventListener('click', () => { annSel.clear(); annConfirme = null; rendre(); }); }
+    racine.querySelectorAll('[data-ann-geste]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; annPlusOuvert = false; gesteAnn6(b.getAttribute('data-ann-geste')); }));
+    function gesteAnn6(k) {
+      annActionPre = '';
       const ids = [...annSel];
       if (!k || !ids.length) return;
       // Les gestes en série passent par leurs chemins GARDÉS : l'atelier Republier et la baisse de VRM (sur SON
       // clic là-bas), le parcours des favoris de la carte. Jamais de suppression en série.
       if (k === 'republier_direct') { republierDirect6(ids); return; }   // 5.429 : « Republier maintenant », sans passer par l'atelier
-      if (k === 'republier') { geste6 = { k: 'atelier', ids: ids.slice(0, 50), mode: 'aleatoire', min: 3, max: 8, photo: { rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 }, verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false }; geste6Etat = null; rendre(); atelierVerifier6(null, null); return; }
+      if (k === 'republier') { geste6 = { k: 'atelier', ids: ids.slice(0, 50), mode: 'aleatoire', min: 3, max: 8, photo: photoDefaut6(), opt: optDefaut6(), verif: null, verifEnCours: false, quand: 'maintenant', at: atDefaut6(), progConf: false }; geste6Etat = null; rendre(); atelierVerifier6(null, null); return; }
+      if (k === 'publier_brouillons' && ids.length <= 10) { annConfirme = { k, ids }; annResultat = null; rendre(); return; }
+      // 5.571 : « Sauvegarder dans le cloud » — rien ne part chez Vinted (le coffre VRM), donc aucune confirmation.
+      if (k === 'cloud') {
+        annEnVol = true; annResultat = null; rendre();
+        try {
+          chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'cloudCarte', ids: ids.slice(0, 50) }, (r) => {
+            void chrome.runtime.lastError; annEnVol = false;
+            annResultat = r && r.ok ? { ok: true, texte: TU('a_cloud_ok', { n: r.n || 0 }) + (r.manque ? ' — ' + TU('a_cloud_manque', { n: r.manque }) : '') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
+            rendre();
+          });
+        } catch (_) { annEnVol = false; annResultat = { ok: false, texte: TU('ra_ko') }; rendre(); }
+        return;
+      }
       if (k === 'baisser') { geste6 = { k: 'prix', ids: ids.slice(0, 20), prix: {} }; geste6Etat = null; rendre(); return; }
       if (k === 'aussi' && ids.length <= 10) { ouvrirAussi6(ids); return; }
       if (k === 'publier' && ids.length === 1) { geste6 = { k: 'publier', id: ids[0], site: 'leboncoin', questions: [], problemes: [], reponses: {} }; geste6Etat = null; rendre(); return; }
@@ -5309,7 +6033,7 @@ function vrmVerifVisible(sel) {
       if (k === 'supprimer' && ids.length === 1) { demanderSuppression6(ids); return; }
       if (k === 'republier_lbc' && ids.length <= 10) { demanderRepubLbc6(ids); return; }
       if (k === 'favoris') { ongletListe = 'favoris'; if (ids.length === 1) filtreAnnonce = ids[0]; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }
-    });
+    }
   }
   function annoncesHtml(e) {
     if (listesErreur) return `<div class="val gris" role="status">${esc(listesErreur)}</div>`;
@@ -5429,7 +6153,7 @@ function vrmVerifVisible(sel) {
       chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'repondreCarte', conv, texte, confirme: true }, (r) => {
         void chrome.runtime.lastError; repEnVol = false;
         if (r && r.ok) { brouillons.delete(conv); repConv[conv] = { ok: true, texte: listes && listes.plateforme === 'vestiaire' ? TU('vc_parti') : TU('m_parti') }; if (filsVc[conv]) delete filsVc[conv]; }
-        else repConv[conv] = { ok: false, texte: (r && r.raison) || TU('m_pas_parti'), url: r && r.code === 'ouvrir' && /^https:\/\/([\w-]+\.)*vestiairecollective\.com\/[\w/?=.%-]{1,150}$/.test(String(r.url || '')) && String(r.url).includes(conv) ? String(r.url) : '' };
+        else repConv[conv] = { ok: false, code: r && r.code, texte: (r && r.raison) || TU('m_pas_parti'), url: r && r.code === 'ouvrir' && /^https:\/\/([\w-]+\.)*vestiairecollective\.com\/[\w/?=.%-]{1,150}$/.test(String(r.url || '')) && String(r.url).includes(conv) ? String(r.url) : '' };
         rendre();
       });
     } catch (_) { repEnVol = false; repConv[conv] = { ok: false, texte: TU('m_pas_parti') }; rendre(); }
@@ -5492,6 +6216,17 @@ function vrmVerifVisible(sel) {
   }
   // 5.410 (comme Vintex) : l'avatar de l'acheteur (sa photo Vinted, sinon son initiale sur un rond neutre).
   const avatar6 = (x) => (x.avatar ? `<img class="av6" src="${esc(x.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="av6" aria-hidden="true">${esc(String(x.qui || '?').trim().charAt(0).toUpperCase() || '?')}</span>`);
+  // 5.583 : la conversation que l'onglet vinted.fr MONTRE (`/inbox/{uuid}`, n'importe laquelle) : écrire ici, sur SON toucher ;
+  //    l'envoi suit la chaîne de Vintex (`repondreMessagerie`) et n'est dit « envoyé » que relu dans la conversation.
+  function uuidOuvert() { try { const m = /^\/inbox\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(String(location.pathname || '')); return m && /(^|\.)vinted\.(fr|com|it|de)$/i.test(String(location.hostname || '')) ? m[1].toLowerCase() : ''; } catch (_) { return ''; } }
+  function convOuverteHtml() {
+    const u = LISTES || !listes || listes.plateforme !== 'vinted' ? '' : uuidOuvert();
+    if (!u) return '';
+    const e = repConv[u];
+    return `<div class="rep5" data-conv-uuid="${esc(u)}"><b>${esc(TU('m_conv_ouverte'))}</b><textarea data-rep-texte="${esc(u)}" rows="2" maxlength="1000" placeholder="${esc(TU('m_ecrire'))}" aria-label="${esc(TU('m_ecrire'))}">${esc(brouillons.get(u) || '')}</textarea>`
+      + (e ? `<div class="${e.ok ? 'val' : 'err'}" role="status" data-rep-etat="${e.ok ? 'ok' : e.code === 'a_verifier' || e.code === 'incertain' ? 'a_verifier' : 'refus'}">${esc(e.texte)}</div>` : '')
+      + `<div class="ge5"><button type="button" class="vu-btn vu-plein" data-rep-envoyer="${esc(u)}"${(brouillons.get(u) || '').trim() && !repEnVol ? '' : ' disabled'}>${esc(repEnVol ? TU('m_envoi') : TU('m_envoyer'))}</button></div></div>`;
+  }
   function messagesHtml() {
     if (listesErreur) return `<div class="val gris" role="status">${esc(listesErreur)}</div>`;
     if (!listes) return `<div class="val gris" role="status" data-listes-charge>${esc(TU('m_charge'))}</div>`;
@@ -5501,23 +6236,24 @@ function vrmVerifVisible(sel) {
     const ici = ORIGINE_ICI && !LISTES ? ORIGINE_ICI : 'https://www.vinted.fr';
     const nl = m.liste.filter((x) => x.nonlu).length;
     const q = msgCherche.trim().toLowerCase();
-    let vus = m.liste.filter((x) => (!msgNonLus || x.nonlu) && (!q || String(x.qui).toLowerCase().includes(q) || String(x.texte).toLowerCase().includes(q)));
+    void msgNonLus;
+    let vus = m.liste.filter((x) => (!q || String(x.qui).toLowerCase().includes(q) || String(x.texte).toLowerCase().includes(q)));
     // 5.425 : le tri des conversations (Vinted, grand panneau) — groupes, urgentes d'abord, la raison sur la rangée.
     const triOn = !LISTES && carte.hasAttribute('data-grand') && listes.plateforme === 'vinted';
     if (triOn && !tcEnVol && (!tcEtat || tcPour !== (Number(listesAt) || 0))) chargerTri();
-    if (triOn) vus = triFiltrer(vus);
+    if (triOn) vus = triFiltrer(vus); else if (tcGroupe === 'repondre') vus = vus.filter((x) => x.nonlu);
     const lu = depuis(m.lu);
     // 5.412 : sur Vestiaire, la conversation que la PAGE montre (`/chat?id=…`) est choisie d'office — c'est d'elle que part l'envoi.
     if (!convChoisie && !LISTES && listes.plateforme === 'vestiaire') { try { const q = new URLSearchParams(location.search).get('id') || ''; if (q && m.liste.some((x) => x.conv === q)) convChoisie = q; } catch (_) {} }
     const choisie = vus.find((x) => x.conv === convChoisie) || null;
-    const outils = LISTES ? '' : (triOn ? triHtml() : '') + `<div class="outils5"><input type="search" class="cherche5" data-msg-cherche placeholder="${esc(TU('m_chercher'))}" aria-label="${esc(TU('m_chercher'))}" value="${esc(msgCherche)}"><button type="button" class="filtre5" data-msg-nonlus aria-pressed="${msgNonLus ? 'true' : 'false'}">${esc(TU('m_filtre_nonlus', { n: nl }))}</button></div>`;
+    const outils = LISTES ? '' : triHtml(triOn, m) + `<div class="outils5"><input type="search" class="cherche5" data-msg-cherche placeholder="${esc(TU('m_chercher'))}" aria-label="${esc(TU('m_chercher'))}" value="${esc(msgCherche)}"></div>`;
     const liste = `<ul class="rangs" data-messages="${vus.length}" data-defil="messages">${vus.map((x) => LISTES
       ? `<li><a class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" href="${esc(ici + '/inbox/' + x.conv)}" target="_blank" rel="noopener">${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.qui || '—')}</span><span class="me">${esc(x.texte || '')}</span></span></a></li>`
       : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}><button type="button" class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="ti">${x.nonlu ? '<i class="pt5" aria-label="non lu"></i>' : ''}${esc(x.qui || '—')}</span><span class="me">${esc(x.at ? depuis(x.at) : '')}${x.texte ? ' · ' + esc(x.texte) : ''}</span>${triOn ? tcRaison(x.conv) : ''}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
-    const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? ' · ' + esc(TU('c_lu', { quand: lu })) : ''}</div>`;
+    const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? `<span class="lu-q"> · ${esc(TU('c_lu', { quand: lu }))}</span>` : ''}</div>`;   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
     const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? offresHtml(choisie.conv) + convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
-    return `${carte.hasAttribute('data-grand') && !LISTES ? offresHtml() + offresLbcHtml() + offresVcHtml() : ''}<div class="deux5"><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
+    return `${carte.hasAttribute('data-grand') && !LISTES ? offresHtml() + offresLbcHtml() + offresVcHtml() : ''}${convOuverteHtml()}<div class="deux5"><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
   }
   // ══ 5.409 — AUTOMATISATIONS (capture « Automatisations » de Vintex) : l'état LU de ses vrais réglages — messages
   //    aux favoris (versions tirées au hasard, rythme, mode automatique et ses délais), offres auto (prix mini posés),
@@ -5529,7 +6265,36 @@ function vrmVerifVisible(sel) {
   //    (négociation : l'aperçu « 100 → 93 → 88 → 85 »), en bas « Modifier dans VRM » et un plein « Démarrer ». Les
   //    réglages se changent dans VRM (l'extension n'écrit jamais la ligne `main`) ; « Démarrer » des favoris ouvre le
   //    parcours pas à pas de la carte (rien ne part sans SA confirmation).
+  // 12 déc. : l'enregistrement au fil de l'eau — un réglage touché part ~0,4 s après (un envoi à la fois : s'il y en a un en vol,
+  //    on attend qu'il revienne). Les boutons de choix qui l'appellent (jamais un interrupteur : il a sa confirmation).
+  const AUTO_CLICS_SAUVES6 = '[data-bm-choix],[data-bm-jour],[data-ra-pct],[data-ra-jours],[data-pp-flexible],[data-pp-pas],[data-pp-intel],[data-rf-rythme],[data-rr-reveler]';
+  let autoSauverFn6 = null, autoMinut6 = null;
+  function autoSauverBientot6() {
+    clearTimeout(autoMinut6);
+    const essai = () => { if (raEnVol || bmEnVol || rrModEnVol) { autoMinut6 = setTimeout(essai, 300); return; } if (autoSauverFn6) autoSauverFn6(); };
+    autoMinut6 = setTimeout(essai, 400);
+  }
   let autoChoisie = 'favoris', autoDetail = false;   // 5.410.1 : au téléphone, le détail est une page poussée
+  // ══ 12 déc. (Julien : « regroupe les automatisations en 4, comme Vintex ») — LES QUATRE GROUPES, dans Paramètres. Chaque
+  //    automatisation d'avant garde SA clé, SA valeur et SA confirmation ; seul son rangement change. Une rangée = UN interrupteur.
+  const AUTO_GROUPES6 = {
+    favoris: ['favoris', 'lot', 'favfiltres'],
+    offres: ['agent', 'offres', 'paliers', 'relance', 'reponses'],
+    baisse: ['baisse', 'cycle', 'brouillons', 'sauvegarde', 'dressing'],
+    apresvente: ['av-bordereau', 'av-msgVente', 'av-msgFinalise', 'av-msgRelais', 'av-msgEvaluation', 'av-eval5', 'stockauto', 'retirer'],
+  };
+  const AUTO_GROUPES_ORDRE6 = ['favoris', 'offres', 'baisse', 'apresvente'];
+  let autoGroupe = 'favoris';
+  const autoGroupesDe6 = (items) => AUTO_GROUPES_ORDRE6.filter((g) => items.some((x) => AUTO_GROUPES6[g].includes(x.id)));
+  // L'interrupteur d'une rangée : il porte l'attribut de l'ANCIEN bouton (`data-rf-auto`, `data-ra-bascule`, `data-bm-bascule`),
+  //    donc le même chemin d'écriture et la même confirmation. État pas lu ⇒ « — » (jamais un interrupteur deviné).
+  function autoSwitch6(x) {
+    if (x.id === 'reponses' || x.id === 'retirer') return '';
+    if (x.on == null) return `<span class="v6 au6-v" data-auto-pas-su>—</span>`;
+    const on = x.on === true;
+    const attr = x.id === 'favoris' ? 'data-rf-auto' : ['offres', 'paliers', 'baisse'].includes(x.id) ? `data-ra-bascule="${x.id}"` : `data-bm-bascule="${esc(x.bm || (BM_SECTIONS_DE[x.id] || [])[0] || '')}"`;
+    return `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(TU(x.titre))}" data-auto-sw="${x.id}" ${attr}></button>`;
+  }
   let raBrouillon = {}, raConfirme = null, raEtat = null, raEnVol = false;   // 5.410 : réglages écrits depuis le panneau
   const apercuPaliers6 = (pcts) => { const p = 100, f = 85, out = [p]; for (const pct of (pcts || []).slice().sort((a, b) => a - b)) { let v = Math.round(p - (p - f) * pct / 100); if (v < f) v = f; if (v < p && v < out[out.length - 1]) out.push(v); } return out; };
   // ══ 5.410.4 — « COMME BLEAM », LA SUITE : après-vente, stock auto, cycle de vie, filtres + analyse des favoris,
@@ -5547,9 +6312,11 @@ function vrmVerifVisible(sel) {
   const bmVal = (s) => Object.assign({}, bmLu(s) || {}, bmBrouillon[s] || {});
   const bmOnItem = (id) => { const b = listes && listes.automatisations && listes.automatisations.bleam; if (!b) return null; return BM_SECTIONS_DE[id].some((s) => b[s] && b[s].actif === true); };
   const lignes6 = (l) => (Array.isArray(l) ? l : []).join('\n');
+  // 12 déc. (panneau simple) : l'interrupteur d'une section est sur SA rangée (la liste de gauche) ; le détail garde les réglages,
+  //    enregistrés au fil de l'eau (plus de « Enregistrer » ni « Réinitialiser »). `titre` reste lu pour les textes (L3).
   function bmSectionHtml(s, corps, titre, note) {
-    const v = bmVal(s), on = v.actif === true;
-    return `<section class="sec6" data-bm-section="${s}"><h3>${esc(TU(titre))}</h3><div class="rg6"><span><b>${esc(TU('ra_etat'))}</b>${note ? `<small>${esc(TU(note))}</small>` : ''}</span><button type="button" class="vu-btn ra6" data-bm-bascule="${s}" aria-pressed="${on}">${esc(TU(on ? 'ra_eteindre' : 'ra_allumer'))}</button></div>${corps || ''}</section>`;
+    void titre;
+    return `<section class="sec6" data-bm-section="${s}">${note ? `<p class="note5">${esc(TU(note))}</p>` : ''}${corps || ''}</section>`;
   }
   const bmTexte = (s, k, lab, note) => `<label class="champ6"><b>${esc(TU(lab))}</b>${note ? `<small>${esc(TU(note))}</small>` : ''}<textarea data-bm-champ="${s}.${k}" data-bm-lignes maxlength="5000" rows="3">${esc(lignes6(bmVal(s)[k]))}</textarea></label>`;
   const bmNombre = (s, k, lab, min, max) => `<label class="champ6"><b>${esc(TU(lab))}</b><input type="number" min="${min}" max="${max}" step="1" data-bm-champ="${s}.${k}" value="${esc(bmVal(s)[k] != null ? bmVal(s)[k] : '')}"></label>`;
@@ -5563,13 +6330,15 @@ function vrmVerifVisible(sel) {
     else if (id === 'relance') corps = relanceDetailHtml();
     else if (id === 'lot') corps = lotAutoDetailHtml();
     else if (id === 'brouillons') corps = brouillonsDetailHtml();
-    else if (id === 'apresvente') {
-      corps = bmSectionHtml('bordereau', `<div class="rg6"><span><b>${esc(TU('bm_colissimo'))}</b><small>${esc(TU('bm_colissimo_note'))}</small></span>${bmSeg('bordereau', 'colissimo', [['relais', 'bm_relais'], ['boite', 'bm_boite']])}</div><p class="note5">${esc(TU('bm_ebay_jamais'))}</p>`, 'bm_s_bordereau', 'bm_bordereau_note')
-        + bmSectionHtml('msgVente', bmTexte('msgVente', 'textes', 'bm_versions', 'bm_versions_note'), 'bm_s_msgVente')
-        + bmSectionHtml('msgFinalise', bmTexte('msgFinalise', 'textes', 'bm_versions', 'bm_versions_note'), 'bm_s_msgFinalise')
-        + bmSectionHtml('msgRelais', bmTexte('msgRelais', 'textes', 'bm_versions', 'bm_versions_note') + bmNombre('msgRelais', 'heures', 'bm_heures', 1, 168), 'bm_s_msgRelais', 'bm_relais_note')
-        + bmSectionHtml('msgEvaluation', bmTexte('msgEvaluation', 'textes', 'bm_versions', 'bm_versions_note') + bmNombre('msgEvaluation', 'heures', 'bm_heures', 1, 168), 'bm_s_msgEvaluation', 'bm_litige_note')
-        + bmSectionHtml('eval5', bmTexte('eval5', 'textes', 'bm_versions', 'bm_versions_note') + `<p class="note5">${esc(TU('bm_eval_appris'))}</p>`, 'bm_s_eval5', 'bm_litige_note');
+    else if (id === 'apresvente' || /^av-/.test(id)) {
+      const seule = /^av-/.test(id) ? id.slice(3) : '';
+      const avS = (sec, h) => (!seule || seule === sec ? h : '');
+      corps = avS('bordereau', bmSectionHtml('bordereau', `<div class="rg6"><span><b>${esc(TU('bm_colissimo'))}</b><small>${esc(TU('bm_colissimo_note'))}</small></span>${bmSeg('bordereau', 'colissimo', [['relais', 'bm_relais'], ['boite', 'bm_boite']])}</div><p class="note5">${esc(TU('bm_ebay_jamais'))}</p>`, 'bm_s_bordereau', 'bm_bordereau_note'))
+        + avS('msgVente', bmSectionHtml('msgVente', bmTexte('msgVente', 'textes', 'bm_versions', 'bm_versions_note'), 'bm_s_msgVente'))
+        + avS('msgFinalise', bmSectionHtml('msgFinalise', bmTexte('msgFinalise', 'textes', 'bm_versions', 'bm_versions_note'), 'bm_s_msgFinalise'))
+        + avS('msgRelais', bmSectionHtml('msgRelais', bmTexte('msgRelais', 'textes', 'bm_versions', 'bm_versions_note') + bmNombre('msgRelais', 'heures', 'bm_heures', 1, 168), 'bm_s_msgRelais', 'bm_relais_note'))
+        + avS('msgEvaluation', bmSectionHtml('msgEvaluation', bmTexte('msgEvaluation', 'textes', 'bm_versions', 'bm_versions_note') + bmNombre('msgEvaluation', 'heures', 'bm_heures', 1, 168), 'bm_s_msgEvaluation', 'bm_litige_note'))
+        + avS('eval5', bmSectionHtml('eval5', bmTexte('eval5', 'textes', 'bm_versions', 'bm_versions_note') + `<p class="note5">${esc(TU('bm_eval_appris'))}</p>`, 'bm_s_eval5', 'bm_litige_note'));
     } else if (id === 'stockauto') {
       const st = bmVal('stockAuto').stock || {};
       const txt = bmBrouillon.stockAuto && bmBrouillon.stockAuto.stockTexte != null ? bmBrouillon.stockAuto.stockTexte : Object.entries(st).map(([k, n]) => `${k} = ${n}`).join('\n');
@@ -5599,7 +6368,16 @@ function vrmVerifVisible(sel) {
     } else if (id === 'dressing') {
       corps = bmSectionHtml('dressing', `<label class="champ6"><b>${esc(TU('bm_tri'))}</b><select class="act5" data-bm-champ="dressing.tri">${['recentes', 'anciennes', 'vues_plus', 'vues_moins', 'favoris', 'prix_bas', 'prix_haut', 'republiees'].map((k) => `<option value="${k}"${bmVal('dressing').tri === k ? ' selected' : ''}>${esc(TU(BM_TRI[k]))}</option>`).join('')}</select></label><div class="rg6"><span><b>${esc(TU('bm_filtre'))}</b></span>${bmSeg('dressing', 'filtre', [['toutes', 'bm_f_toutes'], ['sauvegardees', 'bm_f_sauve'], ['non', 'bm_f_non']])}</div><p class="note5">${esc(TU('bm_dressing_note'))}</p>`, 'bm_s_dressing');
     }
-    return conf + etat + corps + `<div class="pied6" data-bm-pied="${id}"><button type="button" class="vu-lien" data-bm-reinit>${esc(TU('ra_reinit'))}</button><button type="button" class="vu-btn vu-plein" data-bm-enregistrer${bmEnVol ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button></div>`;
+    return conf + etat + corps;
+  }
+  // 12 déc. : les sections d'un item (« av-bordereau » = la section `bordereau` seule de l'après-vente).
+  const sectionsDe6 = (id) => (/^av-/.test(String(id)) ? [String(id).slice(3)] : BM_SECTIONS_DE[id] || []);
+  // Enregistre au fil de l'eau les sections de l'item ouvert qui ont changé (la même écriture que l'ancien « Enregistrer »).
+  function bmSauver6(fin) {
+    const ss = Object.keys(bmBrouillon).filter((s) => sectionsDe6(autoChoisie).includes(s));
+    if (!ss.length) { if (fin) fin(); return; }
+    const suite = () => { const s = ss.shift(); if (s) bmEnvoyer(s, bmVal(s).actif === true, false, (r) => { if (r && r.ok) suite(); else if (fin) fin(); }); else if (fin) fin(); };
+    suite();
   }
   // La valeur d'une section telle qu'elle part (le fond la NORMALISE : bornes, textes, jamais un plafond).
   function bmValeurEnvoi(s, actif) {
@@ -5656,13 +6434,6 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-bm-bascule]').forEach((b) => b.addEventListener('click', () => { const s = b.getAttribute('data-bm-bascule'); const on = bmVal(s).actif === true; if (on) bmEnvoyer(s, false, false); else { bmConfirme = { section: s }; bmEtat = null; rendre(); } }));
     const oui = racine.querySelector('[data-bm-oui]'); if (oui) oui.addEventListener('click', () => { const c = bmConfirme; bmConfirme = null; if (c) bmEnvoyer(c.section, true, true); });
     const non = racine.querySelector('[data-bm-non]'); if (non) non.addEventListener('click', () => { bmConfirme = null; rendre(); });
-    const re = racine.querySelector('[data-bm-reinit]'); if (re) re.addEventListener('click', () => { bmBrouillon = {}; bmConfirme = null; bmEtat = null; rendre(); });
-    const en = racine.querySelector('[data-bm-enregistrer]'); if (en) en.addEventListener('click', () => {
-      const ss = Object.keys(bmBrouillon).filter((s) => (BM_SECTIONS_DE[autoChoisie] || []).includes(s));
-      if (!ss.length) { bmEtat = { ok: true, texte: TU('ra_rien') }; rendre(); return; }
-      const suite = () => { const s = ss.shift(); if (s) bmEnvoyer(s, bmVal(s).actif === true, false, (r) => { if (r && r.ok) suite(); }); };
-      suite();
-    });
     const an = racine.querySelector('[data-bm-analyser]'); if (an) an.addEventListener('click', () => { try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'analyseFavoris' }, (r) => { void chrome.runtime.lastError; bmAnalyse = r && r.ok ? r : { ko: true }; rendre(); }); } catch (_) { bmAnalyse = { ko: true }; rendre(); } });
   }
   // 5.410.4 — la négociation « comme Bleam » : tranches de prix, rester flexible, arrondi, bonus de lot, messages par
@@ -5834,10 +6605,16 @@ function vrmVerifVisible(sel) {
     const b = rrBrouillon || { modeles: Object.assign({}, lu.modeles), revelerMini: lu.revelerMini === true };
     return `<section class="sec6" data-rr-modeles-ed><h3>${esc(TU('rr_modeles_t'))}</h3><p class="note5">${esc(TU('rr_modeles_note'))}</p>`
       + RR_CATS.map((c) => `<label class="champ6"><b>${esc(TU(RR_LIB[c]))}</b><textarea data-rr-champ="${c}" rows="2" maxlength="5000" placeholder="${esc(TU('rr_defaut_ph'))}">${esc((b.modeles[c] || []).join('\n'))}</textarea></label>`).join('')
-      + `<div class="rg6"><span><b>${esc(TU('rr_reveler'))}</b><small>${esc(TU('rr_reveler_note'))}</small></span><button type="button" class="vu-btn ra6" data-rr-reveler aria-pressed="${b.revelerMini === true}">${esc(TU(b.revelerMini ? 'ra_eteindre' : 'ra_allumer'))}</button></div>`
+      + `<div class="rg6 sw7-l"><span><b>${esc(TU('rr_reveler'))}</b><small>${esc(TU('rr_reveler_note'))}</small></span><button type="button" class="sw7 sw7-b" role="switch" aria-checked="${b.revelerMini === true}" data-rr-reveler aria-pressed="${b.revelerMini === true}" aria-label="${esc(TU('rr_reveler'))}"></button></div>`
       + `<p class="note5" data-rr-ia="absente">${esc(TU('rr_ia_absente'))}</p></section>`
-      + (rrModEtat ? `<p class="note5" role="status" data-rr-mod-etat="${rrModEtat.ok ? 'ok' : 'ko'}">${esc(rrModEtat.texte)}</p>` : '')
-      + `<div class="pied6"><button type="button" class="vu-btn vu-plein" data-rr-enregistrer${rrModEnVol ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button></div>`;
+      + (rrModEtat ? `<p class="note5" role="status" data-rr-mod-etat="${rrModEtat.ok ? 'ok' : 'ko'}">${esc(rrModEtat.texte)}</p>` : '');
+  }
+  // 12 déc. : les modèles de réponses s'enregistrent au fil de l'eau (la même écriture que l'ancien « Enregistrer »).
+  function rrSauver6(fin) {
+    if (!rrBrouillon) { if (fin) fin(); return; }
+    const v = rrBrouillon;
+    rrModEnVol = true; rrModEtat = null; rendre();
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vrm_reponses_rapides', valeur: { modeles: v.modeles || {}, revelerMini: v.revelerMini === true } }, (r) => { void chrome.runtime.lastError; rrModEnVol = false; rrModEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { rrBrouillon = null; for (const k of Object.keys(rrParConv)) delete rrParConv[k]; chargerListes(true); } rendre(); if (fin) fin(); }); } catch (_) { rrModEnVol = false; rrModEtat = { ok: false, texte: TU('ra_ko') }; rendre(); if (fin) fin(); }
   }
   // ── LOTS AUX FAVORIS (au-dessus de la liste des favoris) ──
   let lotsData = null, lotConfirme = '', lotEtat = null, lotEnVol = false;
@@ -5853,14 +6630,16 @@ function vrmVerifVisible(sel) {
     const d = lotsData.data, l = d.lots || [];
     if (!l.length) return `<section class="lot5" data-lots="0"><small>${esc(TU('lot_aucun'))}</small></section>`;
     const tx = bmVal('lotFavoris').taux || d.taux || 10;
-    return `<section class="lot5" data-lots="${l.length}"><div class="lot5-t"><b>${esc(TU('lot_titre', { n: l.length }))}</b><div class="vu-seg vue5" role="group" aria-label="${esc(TU('lot_taux'))}">${[5, 10, 15, 20].map((t) => `<button type="button" data-lot-taux="${t}" aria-pressed="${tx === t}">−${t} %</button>`).join('')}</div></div>`
-      + `<p class="note5">${esc(TU(d.lotAppris ? 'lot_appris' : 'lot_pas_appris'))}</p><ul class="rangs">`
+    // 12 déc. (Julien, capture : « affichage de merde sur Vinted ») : la phrase longue passe sous « Pourquoi ? » ; la vignette est
+    //    l'image elle-même (`img.vig`, 48 px) — une image dans une boîte de 48 px sans taille débordait sous le texte en grand.
+    return `<section class="lot5" data-lots="${l.length}"><div class="lot5-t"><details class="pq6 lot5-pq" data-lot-pourquoi><summary><span><b>${esc(TU('lot_titre', { n: l.length }))}</b></span><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><div class="pq6-c"><p class="note5" data-lot-appris="${d.lotAppris ? 'oui' : 'non'}">${esc(TU(d.lotAppris ? 'lot_appris' : 'lot_pas_appris'))}</p></div></details><div class="vu-seg vue5" role="group" aria-label="${esc(TU('lot_taux'))}">${[5, 10, 15, 20].map((t) => `<button type="button" data-lot-taux="${t}" aria-pressed="${tx === t}">−${t} %</button>`).join('')}</div></div>`
+      + `<ul class="rangs">`
       + l.map((g) => {
         const o = g.offre || {}, ids = g.items.map((x) => x.itemId).join(',');
         const sous = o.ok ? TU(o.remontee ? 'lot_prix_remonte' : 'lot_prix', { prix: eur5(o.prix), somme: eur5(o.somme) }) : TU(o.raison === 'plancher_inconnu' ? 'lot_sans_plancher' : o.raison === 'plancher_au_prix' ? 'lot_plancher_prix' : 'lot_prix_pas_su');
         const conf = lotConfirme === g.receiver ? `<div class="conf5" role="alertdialog" data-lot-confirme="${esc(g.receiver)}"><p>${esc(TU('lot_confirme_q', { pseudo: g.pseudo || '—', n: g.items.length, prix: eur5(o.prix) }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-lot-oui="${esc(g.receiver)}" data-lot-items="${esc(ids)}" data-lot-prix="${o.prix || ''}"${lotEnVol ? ' disabled' : ''}>${esc(TU(lotEnVol ? 'm_envoi' : 'lot_oui'))}</button><button type="button" class="vu-btn" data-lot-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
-        return `<li data-lot="${esc(g.receiver)}" data-lot-n="${g.items.length}" data-lot-prix="${o.ok ? o.prix : ''}"><div class="rang"><span class="vig">${g.items[0] && g.items[0].photo ? `<img src="${esc(g.items[0].photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</span><span class="mil"><span class="ti">${esc(TU('lot_ligne', { n: g.items.length, pseudo: g.pseudo || '—' }))}</span><span class="me"${o.remontee ? ' data-ambre' : ''}>${esc(sous)}</span><span class="me">${esc(g.items.map((x) => x.titre || x.itemId).join(' · ').slice(0, 140))}</span></span>`
-          + (g.deja ? `<span class="et5" data-etat="on">${esc(TU('lot_deja'))}</span>` : o.ok ? `<button type="button" class="vu-btn vu-sec" data-lot-envoyer="${esc(g.receiver)}">${esc(TU('lot_envoyer'))}</button>` : '') + `</div>${conf}</li>`;
+        return `<li data-lot="${esc(g.receiver)}" data-lot-n="${g.items.length}" data-lot-prix="${o.ok ? o.prix : ''}"><div class="rang">${g.items[0] && g.items[0].photo ? `<img class="vig" src="${esc(g.items[0].photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig" aria-hidden="true"></span>'}<span class="mil"><span class="ti">${esc(TU('lot_ligne', { n: g.items.length, pseudo: g.pseudo || '—' }))}</span><span class="me"${o.remontee ? ' data-ambre' : ''}>${esc(sous)}</span><span class="me">${esc(g.items.map((x) => x.titre || x.itemId).join(' · ').slice(0, 140))}</span></span>`
+          + (g.deja ? `<span class="et5" data-etat="on">${esc(TU('lot_deja'))}</span>` : o.ok ? `<button type="button" class="vu-btn un6" data-lot-envoyer="${esc(g.receiver)}">${esc(TU('lot_envoyer'))}</button>` : '') + `</div>${conf}</li>`;
       }).join('') + `</ul>${lotEtat ? `<div class="${lotEtat.ok ? 'val' : 'err'}" role="status" data-lot-etat="${lotEtat.ok ? 'ok' : 'ko'}">${esc(lotEtat.texte)}</div>` : ''}</section>`;
   }
   // ── À RELANCER (offres refusées ou expirées) ──
@@ -5952,14 +6731,9 @@ function vrmVerifVisible(sel) {
   function brancher5421(racine) {
     racine.querySelectorAll('[data-rr-envoyer]').forEach((b) => b.addEventListener('click', () => rrEnvoyer(b.getAttribute('data-rr-conv'), Number(b.getAttribute('data-rr-envoyer')))));
     racine.querySelectorAll('[data-rr-modifier]').forEach((b) => b.addEventListener('click', () => { const conv = b.getAttribute('data-rr-conv'), s = rrParConv[conv]; const p = s && s.data && s.data.propositions[Number(b.getAttribute('data-rr-modifier'))]; if (p && p.texte) { brouillons.set(conv, p.texte); rendre(); const t = racine.querySelector(`[data-rep-texte="${conv}"]`); if (t) { try { t.focus(); } catch (_) {} } } }));
-    racine.querySelectorAll('[data-rr-modeles]').forEach((b) => b.addEventListener('click', () => { ongletListe = 'automatisations'; autoChoisie = 'reponses'; autoDetail = true; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
+    racine.querySelectorAll('[data-rr-modeles]').forEach((b) => b.addEventListener('click', () => { ongletListe = 'automatisations'; autoGroupe = 'offres'; autoChoisie = 'reponses'; autoDetail = true; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
     racine.querySelectorAll('[data-rr-champ]').forEach((c) => c.addEventListener('input', () => { const lu = rrLu() || { modeles: {}, revelerMini: false }; rrBrouillon = rrBrouillon || { modeles: Object.assign({}, lu.modeles), revelerMini: lu.revelerMini === true }; rrBrouillon.modeles[c.getAttribute('data-rr-champ')] = c.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 5); }));
     { const b = racine.querySelector('[data-rr-reveler]'); if (b) b.addEventListener('click', () => { const lu = rrLu() || { modeles: {}, revelerMini: false }; rrBrouillon = rrBrouillon || { modeles: Object.assign({}, lu.modeles), revelerMini: lu.revelerMini === true }; rrBrouillon.revelerMini = !rrBrouillon.revelerMini; rendre(); }); }
-    { const b = racine.querySelector('[data-rr-enregistrer]'); if (b) b.addEventListener('click', () => {
-      const lu = rrLu() || { modeles: {}, revelerMini: false }; const v = rrBrouillon || lu;
-      rrModEnVol = true; rrModEtat = null; rendre();
-      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'reglageAuto', cle: 'vrm_reponses_rapides', valeur: { modeles: v.modeles || {}, revelerMini: v.revelerMini === true } }, (r) => { void chrome.runtime.lastError; rrModEnVol = false; rrModEtat = { ok: !!(r && r.ok), texte: r && r.ok ? TU('ra_ok') : ((r && r.raison) || TU('ra_ko')) }; if (r && r.ok) { rrBrouillon = null; for (const k of Object.keys(rrParConv)) delete rrParConv[k]; chargerListes(true); } rendre(); }); } catch (_) { rrModEnVol = false; rrModEtat = { ok: false, texte: TU('ra_ko') }; rendre(); }
-    }); }
     racine.querySelectorAll('[data-lot-taux]').forEach((b) => b.addEventListener('click', () => { bmBrouillon.lotFavoris = { taux: Number(b.getAttribute('data-lot-taux')) }; bmEnvoyer('lotFavoris', bmVal('lotFavoris').actif === true, false, () => { lotsData = null; rendre(); }); }));
     racine.querySelectorAll('[data-lot-envoyer]').forEach((b) => b.addEventListener('click', () => { lotConfirme = b.getAttribute('data-lot-envoyer'); lotEtat = null; rendre(); }));
     racine.querySelectorAll('[data-lot-non]').forEach((b) => b.addEventListener('click', () => { lotConfirme = ''; rendre(); }));
@@ -6001,7 +6775,7 @@ function vrmVerifVisible(sel) {
     const conf = rpConfirme ? `<div class="conf5" role="alertdialog" data-rp-confirme="${esc(rpConfirme)}"><p>${esc(TU('rp_confirme', { site: NOM_SITE[rpConfirme] || rpConfirme }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-rp-oui>${esc(TU('ra_oui'))}</button><button type="button" class="vu-btn" data-rp-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
     const etat = rpEtat ? `<p class="note5" role="status" data-rp-etat-envoi="${rpEtat.ok ? 'ok' : 'ko'}">${esc(rpEtat.texte)}</p>` : '';
     const ligneSite = (site, note, droite) => `<div class="rg6" data-rp-reglage="${site}"><span><b>${esc(NOM_SITE[site])}</b><small>${esc(TU(note))}</small></span>${droite}</div>`;
-    const bascule = (site) => `<button type="button" class="vu-btn ra6" data-rp-bascule="${site}" aria-pressed="${rg[site] === true}"${rpEnVol ? ' disabled' : ''}>${esc(TU(rg[site] === true ? 'ra_eteindre' : 'ra_allumer'))}</button>`;
+    const bascule = (site) => `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${rg[site] === true}" data-rp-bascule="${site}" aria-pressed="${rg[site] === true}" aria-label="${esc(NOM_SITE[site])}"${rpEnVol ? ' aria-busy="true"' : ''}></button>`;
     return conf + etat + `<section class="sec6" data-rp-reglages>`
       + ligneSite('vinted', 'rp_vinted_note', pastilleEtat(true))
       + ligneSite('leboncoin', 'rp_lbc_note', bascule('leboncoin'))
@@ -6023,17 +6797,15 @@ function vrmVerifVisible(sel) {
   function brancherRetirer(racine) {
     racine.querySelectorAll('[data-rp-bascule]').forEach((b) => b.addEventListener('click', () => {
       const site = b.getAttribute('data-rp-bascule'); const on = b.getAttribute('aria-pressed') === 'true';
+      if (rpEnVol) return;
       if (on) rpEnvoyer(site, false, false); else { rpConfirme = site; rpEtat = null; rendre(); }
     }));
     const oui = racine.querySelector('[data-rp-oui]'); if (oui) oui.addEventListener('click', () => { const s0 = rpConfirme; rpConfirme = null; if (s0) rpEnvoyer(s0, true, true); });
     const non = racine.querySelector('[data-rp-non]'); if (non) non.addEventListener('click', () => { rpConfirme = null; rendre(); });
   }
-  function automatisationsHtml() {
-    if (!(raConfirme && raConfirme.auto === 'favoris')) autoRecap = null;
-    if (listesErreur) return `<div class="val gris" role="status">${esc(listesErreur)}</div>`;
-    if (!listes) return `<div class="val gris" role="status" data-listes-charge>${esc(TU('m_charge'))}</div>`;
-    const au = listes.automatisations;
-    if (!au) return `<div class="val gris" data-auto="pas_su">${esc(TU('au_pas_su_tout'))}</div>`;
+  // Les automatisations de CE compte, telles que lues (`on` : true / false / null = pas su). Vinted : toutes ; Leboncoin et
+  //    Vestiaire : la baisse par règle et « retirée partout ».
+  function autoItems6(au) {
     const f = au.favoris, o = au.offres, fa = f && f.auto, pa = au.paliers, ba = au.baisse;
     const items = [
       // 5.421 : l'Agent VRM en tête (éteint par défaut), puis SES réponses rapides et la relance des offres ratées.
@@ -6047,15 +6819,55 @@ function vrmVerifVisible(sel) {
       { id: 'offres', titre: 'au_offres', sous: 'au6_offres_sous', on: o ? o.actif : null },
       { id: 'paliers', titre: 'au_paliers', sous: 'au6_paliers_sous', on: pa ? pa.actif : null },
       { id: 'baisse', titre: 'au_baisse', sous: 'au6_baisse_sous', on: ba ? ba.actif : null },
-      // 5.410.4 : la suite « comme Bleam » (Vinted seulement, par compte).
-      ...BM_ITEMS.map((id) => ({ id, titre: 'bm_' + id, sous: 'bm_' + id + '_sous', on: bmOnItem(id) })),
+      // 5.410.4 : la suite « comme Bleam » (Vinted seulement, par compte). 12 déc. : l'après-vente = UNE rangée par message
+      //    (chacun son interrupteur, comme avant chacun sa section).
+      ...BM_ITEMS.filter((id) => id !== 'apresvente').map((id) => ({ id, titre: 'bm_' + id, sous: 'bm_' + id + '_sous', on: bmOnItem(id) })),
+      ...BM_SECTIONS_DE.apresvente.map((sec) => ({ id: 'av-' + sec, titre: BM_TITRE[sec], sous: '', on: au.bleam ? bmVal(sec).actif === true : null, bm: sec })),
       // 5.426 : une paire vendue est retirée partout (Vinted toujours allumé ⇒ « Activé »).
       { id: 'retirer', titre: 'rp_titre', sous: 'rp_sous', on: listes && listes.retraits ? true : null },
     ];
     // 5.410 : sur Leboncoin / Vestiaire, la baisse par règle de CE compte seulement.
-    if (au.site === 'leboncoin' || au.site === 'vestiaire') { items.splice(0, items.length, ...items.filter((x) => x.id === 'baisse' || x.id === 'retirer')); if (autoChoisie !== 'retirer') autoChoisie = 'baisse'; }
-    if (!items.some((x) => x.id === autoChoisie)) autoChoisie = 'favoris';
-    const gauche = `<ul class="au6-l" role="listbox" aria-label="${esc(TU('c_automatisations'))}">${items.map((x) => `<li><button type="button" class="au6-i" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span><span class="me">${esc(TU(x.sous))}</span></span>${pastilleEtat(x.on)}</button></li>`).join('')}</ul>`;
+    if (au.site === 'leboncoin' || au.site === 'vestiaire') items.splice(0, items.length, ...items.filter((x) => x.id === 'baisse' || x.id === 'retirer'));
+    return items;
+  }
+  // ══ 12 déc. — PARAMÈTRES EN MENU : des rangées, chacune ouvre SA page. Les quatre groupes d'automatisations en tête.
+  let parSous = '';
+  function parametresHtml6(e, blocs, apres) {
+    const titreDe = (x) => (x.titre ? esc(x.titre) : ((/<h3[^>]*>([\s\S]*?)<\/h3>/.exec(x.h) || [])[1] || '').replace(/<[^>]+>/g, '').trim());
+    if (parSous) {
+      for (const [, l] of blocs) { const x = l.find((y) => y.k === parSous && y.h); if (x) return `<div class="par5" data-parametres data-par-sous="${esc(x.k)}"><div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div>${x.h}</div>`; }
+      parSous = '';
+    }
+    const au = listes && listes.automatisations;
+    const items = au ? autoItems6(au) : [];
+    const groupes = au ? autoGroupesDe6(items) : (e && e.plateforme !== 'vinted' ? ['baisse', 'apresvente'] : AUTO_GROUPES_ORDRE6);
+    const resume = (g) => {
+      const l = items.filter((x) => AUTO_GROUPES6[g].includes(x.id) && x.on != null);
+      if (!l.length) return '—';
+      const n = l.filter((x) => x.on === true).length;
+      return n ? TU(n === 1 ? 'ag6_on_1' : 'ag6_on_n', { n }) : TU('ag6_off');
+    };
+    const rangee = (attr, titre, sous) => `<button type="button" class="rg5 par6-r" ${attr}><span><b>${titre}</b>${sous ? `<small>${esc(sous)}</small>` : ''}</span><i aria-hidden="true">›</i></button>`;
+    const autoH = `<section class="grp5" data-par-groupe="automatisations"><h3>${esc(TU('c_automatisations'))}</h3>${groupes.map((g) => rangee(`data-auto-groupe="${g}"`, esc(TU('ag6_' + g)), resume(g))).join('')}</section>`;
+    const autres = blocs.map(([k, l]) => { const r = l.filter((x) => x.h); return r.length ? `<section class="grp5" data-par-groupe="${k}"><h3>${esc(TU('par6_' + k))}</h3>${r.map((x) => rangee(`data-par-sous-b="${esc(x.k)}"`, titreDe(x), '')).join('')}</section>` : ''; }).join('');
+    return `<div class="par5" data-parametres data-par-menu>${autoH}${autres}${apres || ''}</div>`;
+  }
+  function automatisationsHtml() {
+    if (!(raConfirme && raConfirme.auto === 'favoris')) autoRecap = null;
+    if (listesErreur) return `<div class="val gris" role="status">${esc(listesErreur)}</div>`;
+    if (!listes) return `<div class="val gris" role="status" data-listes-charge>${esc(TU('m_charge'))}</div>`;
+    const au = listes.automatisations;
+    if (!au) return `<div class="val gris" data-auto="pas_su">${esc(TU('au_pas_su_tout'))}</div>`;
+    const f = au.favoris, o = au.offres, fa = f && f.auto, pa = au.paliers, ba = au.baisse;
+    const items = autoItems6(au);
+    // 12 déc. (Julien : « comme Vintex ») — QUATRE GROUPES, ouverts depuis Paramètres : la page montre le groupe choisi.
+    const tous = items.slice();
+    const groupes = autoGroupesDe6(tous);
+    if (!groupes.includes(autoGroupe)) autoGroupe = groupes[0] || 'favoris';
+    items.splice(0, items.length, ...tous.filter((x) => AUTO_GROUPES6[autoGroupe].includes(x.id)));
+    if (!items.some((x) => x.id === autoChoisie)) autoChoisie = items[0] ? items[0].id : 'favoris';
+    // Une rangée = un nom + UN interrupteur (enregistré tout de suite ; allumer demande toujours « Oui, allumer »).
+    const gauche = `<ul class="au6-l" role="listbox" aria-label="${esc(TU('ag6_' + autoGroupe))}">${items.map((x) => `<li class="au6-li" data-auto-rangee="${x.id}"><button type="button" class="au6-i" role="option" data-auto-choix="${x.id}" aria-selected="${autoChoisie === x.id}"><span class="mil"><span class="ti">${esc(TU(x.titre))}</span>${x.sous ? `<span class="me">${esc(TU(x.sous))}</span>` : ''}</span></button>${autoSwitch6(x)}</li>`).join('')}</ul>`;
     const ligne = (k, v, note) => `<div class="rg6"><span><b>${esc(TU(k))}</b>${note ? `<small>${esc(TU(note))}</small>` : ''}</span><span class="v6">${v == null || v === '' ? '—' : esc(v)}</span></div>`;
     const section = (k, corps) => `<section class="sec6"><h3>${esc(TU(k))}</h3>${corps}</section>`;
     let droite = '';
@@ -6066,7 +6878,7 @@ function vrmVerifVisible(sel) {
       droite = tete + `<div data-rr-detail>${rrModelesHtml()}</div>`;
     } else if (autoChoisie === 'retirer') {
       droite = tete + `<div data-rp-detail>${retirerDetailHtml()}</div>`;
-    } else if (BM_ITEMS.includes(autoChoisie) || ['agent', 'relance', 'lot', 'brouillons'].includes(autoChoisie)) {
+    } else if (BM_ITEMS.includes(autoChoisie) || /^av-/.test(autoChoisie) || ['agent', 'relance', 'lot', 'brouillons'].includes(autoChoisie)) {
       droite = tete + `<div data-bm-detail="${autoChoisie}">${bleamDetailHtml(autoChoisie)}</div>`;
     } else if (autoChoisie === 'favoris') {
       // 5.410 : les messages aux favoris se RÈGLENT ici (textes, rythme, mode auto) — leur ligne dédiée
@@ -6089,7 +6901,7 @@ function vrmVerifVisible(sel) {
       const taux = f && f.offre && f.offre.mode === 'pct' ? Number(f.offre.pct) : null;
       const val7 = (k, v, attr) => `<div class="rg6"${attr || ''}><span><b>${esc(TU(k))}</b></span><span class="v6">${v == null || v === '' ? '—' : esc(v)}</span></div>`;
       droite = tete + conf + etat
-        + `<section class="sec6 au7-on">${autoOn == null ? `<div class="rg6"><span><b>${esc(TU('rf_mode_auto'))}</b></span><span class="v6">—</span></div>` : `<div class="rg6 sw7-l"><span><b>${esc(TU('rf_mode_auto'))}</b><small>${esc(TU(autoOn ? 'au7_on' : 'au7_off'))}</small></span><button type="button" class="sw7 sw7-b" role="switch" aria-checked="${autoOn}" data-rf-auto aria-pressed="${autoOn}" aria-label="${esc(TU('rf_mode_auto'))}"></button></div>${autoOn ? bilanAutoFavHtml() : ''}`}</section>`
+        + (autoOn ? `<section class="sec6 au7-on">${bilanAutoFavHtml()}</section>` : '')
         + section('au7_reglages', `<div class="rg6" data-au7-rythme><span><b>${esc(TU('f5_rythme'))}</b><small data-rf-hasard>${esc(ry === 'prudent' ? TU('au7_rythme_prudent') : cadSue ? TU('au7_rythme_hasard', { a: pA, b: pB }) : '—')}</small></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('f5_rythme'))}">${['normal', 'prudent'].map((k) => `<button type="button" data-rf-rythme="${k}" aria-pressed="${ry === k}">${esc(TU(k === 'prudent' ? 'au7_prudent' : 'au7_normal'))}</button>`).join('')}</div></div>`
           + val7('au7_heure', fa && fa.parHeure ? TU('cd_par_heure', { n: fa.parHeure }) : null, ' data-au7-heure')
           + val7('au7_jour', fa && fa.parJour ? TU('cd_par_jour', { n: fa.parJour }) : null, ' data-au7-jour')
@@ -6097,14 +6909,14 @@ function vrmVerifVisible(sel) {
           + val7('au_horaires', fa && fa.heureDebut != null ? `${fa.heureDebut} h – ${fa.heureFin} h` : null))
         + `<details class="mess7" data-au7-messages><summary><b>${esc(TU('au6_messages'))}</b><span>${esc(TU('au7_versions', { n: tx.filter(Boolean).length }))}</span></summary>${tx.map((t, i) => `<label class="champ6"><b>${esc(TU('rf_version', { n: i + 1 }))}</b><textarea data-rf-texte="${i}" maxlength="2000" rows="2">${esc(t)}</textarea></label>`).join('')}</details>`
         + pq7(`<p>${esc(TU('rf_mode_auto_note'))}</p><p>${esc(TU('au6_messages_note'))}</p><p>${esc(TU('au7_hasard_pq'))}</p><p>${esc(TU('au_attente'))} : ${esc(fa && fa.attenteMin ? TU('au_minutes', { a: fa.attenteMin, b: fa.attenteMax || fa.attenteMin }) : '—')} · ${esc(TU('au6_attente_note'))}</p><p>${esc(TU('cd_fav_limite'))}</p><p>${esc(TU('e9_plancher'))}</p>`, ' data-au7-pourquoi')
-        + `<div class="pied6"><button type="button" class="vu-lien" data-ra-reinit>${esc(TU('ra_reinit'))}</button><span class="outils"><button type="button" class="vu-btn" data-auto-guide>${esc(TU('au6_demarrer'))}</button><button type="button" class="vu-btn vu-plein" data-rf-enregistrer${raEnVol ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button></span></div>`;
+        ;
     } else {
       // 5.410 (Julien, 20 nov. : les automatisations vivent dans l'extension) : offres auto, paliers et baisse par
       // règle se RÈGLENT ici, sur SON toucher ; allumer demande « Oui, allumer » ; écrit dans `vrm_reglages_auto`.
       const cleDe = { offres: 'vinted_offres_auto', paliers: 'vinted_offres_paliers', baisse: 'vinted_baisse_regle' }[autoChoisie];
       const on = autoChoisie === 'offres' ? (o ? o.actif === true : null) : autoChoisie === 'paliers' ? (pa ? pa.actif === true : null) : (ba ? ba.actif === true : null);
       const b0 = raBrouillon[autoChoisie] || {};
-      const bascule = on == null ? '' : `<div class="rg6"><span><b>${esc(TU('ra_etat'))}</b><small>${esc(TU('ra_confirme_note'))}</small></span><button type="button" class="vu-btn ra6" data-ra-bascule="${autoChoisie}" aria-pressed="${on}">${esc(TU(on ? 'ra_eteindre' : 'ra_allumer'))}</button></div>`;
+      void on;
       const conf = raConfirme && raConfirme.auto === autoChoisie ? `<div class="conf5" role="alertdialog" data-ra-confirme="${esc(raConfirme.cle)}"><p>${esc(autoChoisie === 'offres' ? TU('ra_confirme_offres') : TU('ra_confirme_q', { nom: TU(ch.titre) }))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-ra-oui>${esc(TU('ra_oui'))}</button><button type="button" class="vu-btn" data-ra-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
       const etat = raEtat && raEtat.auto === autoChoisie ? `<p class="note5" role="status" data-ra-etat="${raEtat.ok ? 'ok' : 'ko'}">${esc(raEtat.texte)}</p>` : '';
       let corpsR = '';
@@ -6127,12 +6939,12 @@ function vrmVerifVisible(sel) {
         const seg = (k, l, v, suf) => `<div class="vu-seg vue5" role="group" data-ra-seg="${k}">${l.map((x) => `<button type="button" data-ra-${k}="${x}" aria-pressed="${x === v}">${x}${suf}</button>`).join('')}</div>`;
         corpsR = section('au6_regle', `<div class="rg6"><span><b>${esc(TU('ra_pct'))}</b></span>${seg('pct', [5, 10, 15], pct, ' %')}</div><div class="rg6"><span><b>${esc(TU('ra_jours'))}</b></span>${seg('jours', [7, 14, 30], jours, ' j')}</div><p class="note5">${esc(TU('au_baisse_plancher'))}</p>${au.site === 'vestiaire' ? `<p class="note5" data-au-baisse-vc-date>${esc(TU('g6_vc_date'))}</p>` : ''}`);
       }
-      droite = tete + conf + etat + `<section class="sec6">${bascule}</section>` + corpsR
-        + `<div class="pied6" data-ra-pied="${esc(cleDe)}"><button type="button" class="vu-lien" data-ra-reinit>${esc(TU('ra_reinit'))}</button><button type="button" class="vu-btn vu-plein" data-ra-enregistrer${raEnVol ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button></div>`;
+      droite = tete + conf + etat + `<div data-ra-detail="${esc(cleDe)}">${corpsR}</div>`;
     }
     const vueAuto = items.length <= 1 || autoDetail ? 'detail' : 'liste';
+    droite = pourquoiUnique6(droite);
     droite = (items.length > 1 ? `<button type="button" class="au6-retour" data-auto-retour>‹ ${esc(TU('au6_retour'))}</button>` : '') + droite;
-    return `<div class="deux5 au6" data-automatisations data-auto-choisie="${autoChoisie}" data-auto-vue="${vueAuto}"><div class="gauche5">${gauche}</div><div class="volet5 au6-d">${droite}</div></div>`;
+    return `<div class="au6-haut"><button type="button" class="vu-lien par6-retour" data-par-retour>‹ ${esc(TU('c_parametres'))}</button></div><div class="deux5 au6" data-automatisations data-auto-groupe-page="${autoGroupe}" data-auto-choisie="${autoChoisie}" data-auto-vue="${vueAuto}"><div class="gauche5">${gauche}</div><div class="volet5 au6-d">${droite}</div></div>`;
   }
   // ══ 5.410 — LA CADENCE (Julien, 20 nov. « vas-y fais ») : SON réglage par compte, ici dans Paramètres. Défauts
   //    inchangés ; plus vite que le défaut ⇒ « Oui, aller plus vite ». Le reste (captcha, prudence, 403/429, un compte
@@ -6153,6 +6965,36 @@ function vrmVerifVisible(sel) {
   // 5.478 (Julien, 1er déc. : « enlève le texte inutile ») : le formulaire de Vinted est LA méthode (republication et
   //    favoris) — plus aucun choix, plus de bouton radio ; une ligne, les réglages, le reste sous « Pourquoi ? ».
   //    L'entrée « Messages écrits par l'IA » ouvre l'écran de la clé dans VRM : aucune clé n'est rangée ici.
+  // 12 déc. (revue du panneau simple, règle de Julien) : le détail d'une automatisation montre UNE ligne courte par bloc
+  //    (8 mots au plus) ; toute explication plus longue passe sous UN seul « Pourquoi ? » (celui de la page s'il existe, sinon
+  //    un nouveau, en bas). Rien n'est réécrit ni retiré : le même élément, déplacé tel quel. Une note sous un réglage y garde
+  //    le nom de son réglage. Jamais déplacés : un état (role=status), une confirmation (alertdialog), ce qui est déjà replié,
+  //    un texte qui porte une commande. Les réglages eux-mêmes ne changent pas.
+  function pourquoiUnique6(html) {
+    try {
+      const tp = document.createElement('template'); tp.innerHTML = html; const c = tp.content;
+      const mots = (t) => String(t || '').replace(/\s+/g, ' ').trim().split(' ').filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
+      const garde = '[role=status], [role=alertdialog], details, button, textarea, select, .au6-t';
+      const aDeplacer = Array.from(c.querySelectorAll('p, small, .note5')).filter((el) => mots(el.textContent) > 8 && !el.closest(garde)
+        && !el.querySelector('button, input, select, textarea, a, details, label') && !(el.parentElement && el.parentElement.closest('p, small, .note5')));
+      if (!aDeplacer.length) return html;
+      let pq = c.querySelector('details.pq7 > .pq7-c');
+      if (!pq) { const d = document.createElement('div'); d.innerHTML = pq7(''); pq = d.querySelector('.pq7-c'); c.appendChild(d.firstElementChild); }
+      for (const el of aDeplacer) {
+        let x = el;
+        if (el.tagName === 'SMALL') {
+          const nom = el.parentElement && el.parentElement.querySelector(':scope > b');
+          x = document.createElement('p'); x.className = 'note5';
+          if (nom && nom.textContent.trim()) { const b = document.createElement('b'); b.textContent = nom.textContent.trim(); x.appendChild(b); x.appendChild(document.createTextNode(' · ')); }
+          for (const a of Array.from(el.attributes)) if (/^data-/.test(a.name)) x.setAttribute(a.name, a.value);
+          x.appendChild(document.createTextNode(el.textContent.trim()));
+          el.remove();
+        }
+        pq.appendChild(x);
+      }
+      const t = document.createElement('div'); t.appendChild(c); return t.innerHTML;
+    } catch (_) { return html; }
+  }
   function pq7(corps, attr) { return `<details class="pq7"${attr || ''}><summary>${esc(TU('f6_pourquoi'))}</summary><div class="pq7-c">${corps}</div></details>`; }
   function inter7(attrs, on, lib, note) { return `<label class="rg6 sw7-l"><span><b>${esc(lib)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span><input type="checkbox" role="switch" class="sw7" ${attrs}${on ? ' checked' : ''}></label>`; }
   function commeBleamHtml() {
@@ -6163,6 +7005,7 @@ function vrmVerifVisible(sel) {
     const desc = g.description === 'taper' ? 'taper' : 'coller';
     return `<section class="grp5" data-comme-bleam="formulaire"><h3>${esc(TU('pr7_titre'))}</h3>
       <p class="note5 un7" data-cb-ligne>${esc(TU('pr7_ligne'))}</p>
+      <div class="rg6" data-cb-repub="${g.repub === 'formulaire' ? 'formulaire' : 'requetes'}"><span><b>${esc(TU('cb_repub'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('cb_repub'))}">${['requetes', 'formulaire'].map((k) => `<button type="button" data-cb-repub-choix="${k}" aria-pressed="${(g.repub === 'formulaire' ? 'formulaire' : 'requetes') === k}">${esc(TU('cb_repub_' + k))}</button>`).join('')}</div></div>
       <div class="rg6" data-cb-description="${desc}"><span><b>${esc(TU('cb_desc'))}</b></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('cb_desc'))}">${['coller', 'taper'].map((k) => `<button type="button" data-cb-desc="${k}" aria-pressed="${desc === k}">${esc(TU('cb_desc_' + k))}</button>`).join('')}</div></div>
       ${inter7('data-cb-eveil', g.eveil !== false, TU('cb_eveil'), '')}
       ${pq7(`<p>${esc(TU('cb_formulaire_note'))}</p><p>${esc(TU('cb_seule'))}</p><p>${esc(TU(desc === 'taper' ? 'cb_desc_taper_note' : 'cb_desc_coller_note'))}</p><p data-cb-ordre>${esc(TU('cb_ordre_note'))}</p><p>${esc(TU('cb_eveil_note'))}</p>${g.methodeAvant === 'directe' ? `<p data-cb-directe-ignoree>${esc(TU('cb_directe_ignoree'))}</p>` : ''}`, ' data-cb-pourquoi')}
@@ -6206,7 +7049,7 @@ function vrmVerifVisible(sel) {
     const cible = v === true ? false : true;
     const conf = vacConfirme != null ? `<div class="conf5" role="alertdialog" data-vac-confirme="${vacConfirme ? 'on' : 'off'}"><span>${esc(TU(vacConfirme ? 'va_q_on' : 'va_q_off'))}</span><div class="outils"><button type="button" class="vu-btn vu-plein" data-vac-oui${vacEnVol ? ' disabled' : ''}>${esc(TU(vacConfirme ? 'va_oui_on' : 'va_oui_off'))}</button><button type="button" class="vu-btn" data-vac-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
     return `<section class="grp5" data-vacances="${v === true ? 'on' : v === false ? 'off' : 'pas-su'}"><h3>${esc(TU('va_titre'))}</h3>
-      <div class="rg6"><span><b>${esc(TU('va_etat'))}</b><small>${esc(TU('va_note'))}</small></span><span class="v6" data-vac-etat>${esc(etat)}</span></div>
+      <div class="rg6"><span><b>${esc(TU('va_etat'))}</b></span><span class="v6" data-vac-etat>${esc(etat)}</span></div>${pq7(`<p>${esc(TU('va_note'))}</p>`, ' data-vac-pq')}
       ${conf}
       ${vacMsg ? `<p class="note5" role="status" data-vac-msg="${esc(vacMsg.code)}"${vacMsg.ton ? ` data-ton="${vacMsg.ton}"` : ''}>${esc(vacMsg.texte)}</p>` : ''}
       ${vacConfirme == null ? `<div class="outils"><button type="button" class="vu-btn" data-vac-poser="${cible ? 'on' : 'off'}"${vacEnVol || vacEtat == null ? ' disabled' : ''}>${esc(TU(cible ? 'va_mettre' : 'va_rouvrir'))}</button></div>` : ''}
@@ -6287,7 +7130,7 @@ function vrmVerifVisible(sel) {
     const autres = v && Array.isArray(v.autres) ? v.autres.filter((l) => l && l.code !== 'eteint' || (l && l.compte)) : [];
     const lignesAutres = autres.length ? `<ul class="rangs" data-os-autres="${autres.length}">${autres.slice(0, 8).map((l) => `<li class="rg6" data-os-autre="${esc(l.code)}"><span><b>${esc(TU('os_c_' + (['pret', 'deconnecte', 'captcha', 'pause', 'prudence', 'budget', 'off', 'eteint'].includes(l.code) ? l.code : 'eteint'), { nom: l.nom || l.compte || '—' }))}</b></span></li>`).join('')}</ul>` : '';
     const etapes = ['profil', 'extension', 'connecter', 'vinted', 'allumer', 'garder'];
-    return `<section class="grp5" data-serveur-panneau data-os-on="${on ? '1' : '0'}"><h3>${esc(TU('os_titre'))}</h3><p class="note5">${esc(TU('os_note'))}</p>
+    return `<section class="grp5" data-serveur-panneau data-os-on="${on ? '1' : '0'}"><h3>${esc(TU('os_titre'))}</h3>${pq7(`<p>${esc(TU('os_note'))}</p>`)}
       ${etat}
       <div class="outils"><button type="button" class="vu-btn" data-os-basculer="${on ? 'eteindre' : 'allumer'}"${srvEnVol ? ' disabled' : ''}>${esc(TU(on ? 'os_eteindre' : 'os_allumer'))}</button></div>
       ${on ? `<div class="rg6" data-os-rapide="${s0.rapide === false ? '0' : '1'}"><span><b>${esc(TU(s0.rapide === false ? 'os_rapide_off' : 'os_rapide_on'))}</b><small>${esc(TU(s0.rapide === false ? 'os_rapide_off_sous' : 'os_rapide_on_sous'))}</small></span></div>
@@ -6311,10 +7154,77 @@ function vrmVerifVisible(sel) {
     lireTiers(false);
     const v = ttVue, on = !!(v && v.on);
     const etat = !v ? '' : v.sait === false ? `<p class="note5" data-tt-etat="sait-pas">${esc(TU('tt_sait_pas'))}</p>`
-      : `<div class="rg6" data-tt-etat="${on ? 'on' : 'off'}" data-tt-pages="${on ? Number(v.pages) || 0 : ''}"><span><b>${esc(on ? (v.pages ? TU('tt_on_n', { n: v.pages }) : TU('tt_on_rien')) : TU('tt_off'))}</b>${on ? `<small data-tt-import="${esc(v.import || 'pas-su')}">${esc(TU('tt_import'))}</small>` : ''}</span>${v.sait === false ? '' : `<button type="button" class="vu-btn ra6" data-tt-basculer="${on ? 'eteindre' : 'allumer'}" aria-pressed="${on}"${ttEnVol ? ' disabled' : ''}>${esc(TU(on ? 'tt_eteindre' : 'tt_allumer'))}</button>`}</div>`;
-    return `<section class="grp5" data-tiers-panneau data-tt-on="${on ? '1' : '0'}"><h3>${esc(TU('tt_titre'))}</h3><p class="note5">${esc(TU('tt_note'))}</p>${etat}</section>`;
+      : `<div class="rg6" data-tt-etat="${on ? 'on' : 'off'}" data-tt-pages="${on ? Number(v.pages) || 0 : ''}"><span><b>${esc(on ? (v.pages ? TU('tt_on_n', { n: v.pages }) : TU('tt_on_rien')) : TU('tt_off'))}</b>${on ? `<small data-tt-import="${esc(v.import || 'rien')}" data-tt-achats="${Number(v.achats) || 0}" data-tt-comptes="${Number(v.comptes) || 0}">${esc(v.achats || v.comptes ? TU('tt_import_n', { a: Number(v.achats) || 0, c: Number(v.comptes) || 0 }) : TU('tt_import_rien'))}</small>` : ''}${on && v.sansIdentite ? `<small data-tt-sans-id="${Number(v.sansIdentite)}">${esc(TU('tt_sans_id', { n: Number(v.sansIdentite) }))}</small>` : ''}</span>${v.sait === false ? '' : `<button type="button" class="vu-btn ra6" data-tt-basculer="${on ? 'eteindre' : 'allumer'}" aria-pressed="${on}"${ttEnVol ? ' disabled' : ''}>${esc(TU(on ? 'tt_eteindre' : 'tt_allumer'))}</button>`}</div>`;
+    // 5.577 (parcours) : « Tout lire » (SON bouton), puis Pause / Reprendre / Arrêter.
+    const pc = v && v.parcours, pe = pc && pc.etat;
+    // 5.578 : le panneau ne nomme aucun outil (audit-achats-outil-tiers J) : UN « Tout lire » — le fond choisit l'outil de
+    // l'onglet, sinon celui lu le plus récemment (t3 ou t2) ; la pastille posée SUR l'outil lance celui-là.
+    const lancer = () => `<button type="button" class="vu-btn ra6" data-tt-pc="lancer">${esc(TU('tt_lire_tout'))}</button>`;
+    const parcours = !on ? '' : `<div class="rg6" data-tt-parcours="${esc(pe || 'aucun')}"><span><b>${esc(pe === 'marche' ? TU('tt_pc_marche', { e: (Number(pc.etape) || 0) + 1, n: Number(pc.nEtapes) || Number(pc.n) || 3, l: Number(pc.lus) || 0 }) : pe === 'pause' ? TU('tt_pc_pause') : pe === 'fini' ? TU('tt_pc_fini') : pe === 'arrete' ? TU('tt_pc_arrete') : TU('tt_lire_tout'))}</b><small>${esc(TU('tt_pc_note'))}</small></span>${pe === 'marche'
+      ? `<button type="button" class="vu-btn ra6" data-tt-pc="pause">${esc(TU('tt_pause'))}</button><button type="button" class="vu-btn ra6" data-tt-pc="arreter">${esc(TU('tt_arreter'))}</button>`
+      : pe === 'pause' || pe === 'arrete' ? `<button type="button" class="vu-btn ra6" data-tt-pc="reprendre">${esc(TU('tt_reprendre'))}</button>${lancer()}`
+      : lancer()}</div>`;
+    // 5.577 (7 déc., « ca doit etre automatique ») : le MODE — Automatique (par défaut) · Quand je l'ouvre · Éteint ; et
+    // « déconnecté de l'outil », dit ici tant que c'est vrai.
+    const mode = v && v.mode ? v.mode : 'auto';
+    const modes = !v || v.sait === false ? '' : `<div class="rg6" data-tt-modes="${esc(mode)}" role="group" aria-label="${esc(TU('tt_mode'))}"><span><b>${esc(TU('tt_mode'))}</b></span>${['auto', 'ouverture', 'eteint'].map((m) => `<button type="button" class="vu-btn ra6" data-tt-mode="${m}" aria-pressed="${m === mode}"${ttEnVol ? ' disabled' : ''}>${esc(TU('tt_mode_' + m))}</button>`).join('')}</div>`;
+    const deco = v && v.deco && on ? `<p class="note5" data-tt-deco="1">${esc(TU('tt_deco'))}</p>` : '';
+    return `<section class="grp5" data-tiers-panneau data-tt-on="${on ? '1' : '0'}"><h3>${esc(TU('tt_titre'))}</h3>${pq7(`<p>${esc(TU('tt_note'))}</p>`)}${etat}${modes}${deco}${parcours}${on ? suiviOutilsHtml(v) : ''}</section>`;
+  }
+  // 5.578 (`outilsuivi`) — le SUIVI de connexion de chaque outil, sur les vrais événements du fond (aucun minuteur) :
+  // autorisation · page lue · comptes trouvés · achats lus (commandes ouvertes / vues) · terminé ; l'erreur et SON geste.
+  function suiviOutilsHtml(v) {
+    const su = (v && v.suivi) || {}, O = su.outils || {};
+    // L'outil du parcours en cours, sinon celui lu le plus récemment : UN suivi, sans nom (l'app, elle, nomme chaque outil).
+    const frais = (o) => Math.max(Number(o && o.pageLue) || 0, Number(o && o.range) || 0, Number(o && o.parcours && o.parcours.debut) || 0);
+    const pcCode = v && v.parcours && /^t[23]$/.test(String(v.parcours.code || '')) && O[v.parcours.code] ? v.parcours.code : '';
+    const choisi = pcCode || Object.keys(O).filter((c) => /^t[123]$/.test(c)).sort((x, y) => frais(O[y]) - frais(O[x]))[0];
+    const lignes = (choisi ? [choisi] : []).map((c) => {
+      const o = O[c] || {}, p = o.parcours || {};
+      const pas = [
+        ['autorise', !!su.autorise, TU('tt_su_autorise')],
+        ['page', !!o.pageLue, TU('tt_su_page')],
+        ['comptes', (o.comptes || 0) > 0, TU('tt_su_comptes', { n: Number(o.comptes) || 0 })],
+        // (la même règle que l'app, src/outilSuivi.js) : « achats lus » n'est fait qu'une fois le parcours sorti des commandes.
+        ['achats', (o.achats || 0) > 0 && !(p.etat === 'marche' && p.id === 'achats'), p.vus ? TU('tt_su_achats_sur', { n: Number(p.lus) || 0, t: Number(p.vus) || 0 }) : TU('tt_su_achats', { n: Number(o.achats) || 0 })],
+        ['fini', p.etat === 'fini', TU('tt_su_fini')],
+      ];
+      const ici = (pas.find((x) => !x[1]) || [''])[0];
+      const err = o.erreur ? `<small data-tt-su-erreur="${esc(o.erreur)}">${esc(TU('tt_su_e_' + o.erreur))}</small>` : '';
+      return `<div data-tt-suivi="${c}" style="padding:8px 16px">${err}<ol style="list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px">${pas.map(([k, fait, t]) => `<li data-tt-su="${k}" data-tt-su-etat="${fait ? 'fait' : k === ici && p.etat === 'marche' ? 'ici' : 'attente'}" style="display:flex;gap:8px;align-items:center;opacity:${fait || k === ici ? 1 : .55}"><span aria-hidden="true" style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:9px;${fait ? 'background:#2E7D4F;color:#fff' : 'border:2px solid currentColor'};font-size:11px;${k === ici && p.etat === 'marche' ? 'animation:vrm-tt-pouls 1.2s ease-in-out infinite' : ''}">${fait ? '✓' : ''}</span><span>${esc(t)}</span></li>`).join('')}</ol></div>`;
+    }).join('');
+    return lignes ? `<style>@keyframes vrm-tt-pouls{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.8);opacity:.6}}@media (prefers-reduced-motion:reduce){[data-tt-su] span{animation:none!important}}</style>${lignes}` : '';
+  }
+  // 5.577 : le BANDEAU de la carte — l'outil a été ouvert dans ce navigateur, le droit n'est pas donné, le mode n'est pas
+  // « éteint » ⇒ « Autoriser VRM à lire… » (son toucher ouvre la page où Chrome demande). Rien d'autre.
+  function tiersBandeauHtml() {
+    lireTiers(false);
+    const v = ttVue;
+    if (!v || v.sait === false || v.permis !== false || v.mode === 'eteint' || !v.vuOutil) return '';
+    return `<div class="vu-bandeau" data-tt-bandeau="autoriser"><span>${esc(TU('tt_bandeau'))}</span><button type="button" class="vu-btn" data-tt-autoriser>${esc(TU('tt_p_autoriser'))}</button></div>`;
+  }
+  function brancherBandeauTiers(R) {
+    const b = R && R.querySelector('[data-tt-autoriser]');
+    if (!b) return;
+    b.addEventListener('click', () => {
+      b.disabled = true;
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi: 'allumer' }, () => { void chrome.runtime.lastError; ttLu = 0; lireTiers(true); }); } catch (_) {}
+    });
   }
   function brancherTiers(R) {
+    R.querySelectorAll('[data-tt-pc]').forEach((b) => b.addEventListener('click', () => {
+      const quoi = b.getAttribute('data-tt-pc');
+      if (!/^(lancer|pause|reprendre|arreter)$/.test(quoi)) return;
+      ttEnVol = true; rendre();
+      const code = /^t[23]$/.test(String(b.getAttribute('data-tt-code') || '')) ? b.getAttribute('data-tt-code') : undefined;   // 5.578 : l'outil
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiersParcours', quoi, code }, () => { void chrome.runtime.lastError; ttEnVol = false; lireTiers(true); }); } catch (_) { ttEnVol = false; rendre(); }
+    }));
+    R.querySelectorAll('[data-tt-mode]').forEach((b) => b.addEventListener('click', () => {
+      const mode = b.getAttribute('data-tt-mode');
+      if (!/^(auto|ouverture|eteint)$/.test(mode)) return;
+      ttEnVol = true; rendre();
+      try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'tiers', quoi: 'mode', mode }, (r) => { void chrome.runtime.lastError; ttEnVol = false; if (r && r.ok) ttVue = r; ttLu = Date.now(); rendre(); }); } catch (_) { ttEnVol = false; rendre(); }
+    }));
     R.querySelectorAll('[data-tt-basculer]').forEach((b) => b.addEventListener('click', () => {
       const quoi = b.getAttribute('data-tt-basculer') === 'eteindre' ? 'eteindre' : 'allumer';
       ttEnVol = true; rendre();
@@ -6340,7 +7250,7 @@ function vrmVerifVisible(sel) {
         ${(a.refus || []).length ? `<p class="note5" data-sr-refus="${a.refus.length}">${esc(TU('sr_refuses', { n: a.refus.length }))} ${esc(a.refus.slice(0, 3).map((x) => x.raison).join(' · '))}</p>` : ''}
         <div class="outils"><button type="button" class="vu-btn" data-sr-non>${esc(TU(lignes.length ? 'sr_non_btn' : 'c_fermer'))}</button>${lignes.length ? `<button type="button" class="vu-btn vu-plein" data-sr-oui${srEnVol ? ' disabled' : ''}>${esc(TU('sr_oui_btn'))}</button>` : ''}</div>
       </div>` : '';
-    return `<section class="grp5" data-sauvegarde-reglages><h3>${esc(TU('sr_titre'))}</h3><p class="note5">${esc(TU('sr_note'))}</p>
+    return `<section class="grp5" data-sauvegarde-reglages><h3>${esc(TU('sr_titre'))}</h3>${pq7(`<p>${esc(TU('sr_note'))}</p>`, ' data-sr-pq')}
       ${srEtat ? `<p class="note5" role="status" data-sr-etat="${srEtat.ok ? 'ok' : 'ko'}">${esc(srEtat.texte)}</p>` : ''}
       ${apercu}
       ${a ? '' : `<div class="outils"><button type="button" class="vu-btn" data-sr-sauver${srEnVol ? ' disabled' : ''}>${esc(TU('sr_sauver'))}</button><label class="vu-btn sr-fichier"><input type="file" accept="application/json,.json" data-sr-fichier hidden><span>${esc(TU('sr_restaurer'))}</span></label></div>`}
@@ -6458,7 +7368,7 @@ function vrmVerifVisible(sel) {
       ${curseur('actionsHeure', 10, 100, 1, c.actionsHeure, TU('cd_par_heure', { n: c.actionsHeure }))}
       ${curseur('parJour', 20, 1000, 10, jour, TU('cd_par_jour', { n: jour }))}
       <div class="champ6 cd6" data-cad-pause-hasard><b data-cad-pause>${esc(TU('cd_pause_hasard', { a: c.pauseMin, b: c.pauseMax }))}</b><span class="cd7-l"><label><small>${esc(TU('hz_tot'))}</small><input type="range" min="20" max="240" step="5" value="${c.pauseMin}" data-cad="pauseMin" aria-label="${esc(TU('cd_pause_min'))}"></label><label><small>${esc(TU('hz_tard'))}</small><input type="range" min="20" max="240" step="5" value="${c.pauseMax}" data-cad="pauseMax" aria-label="${esc(TU('cd_pause_max'))}"></label></span></div>
-      <p class="note5" data-cad-risque>${esc(TU('cd_risque'))}</p>
+      <p class="note5" data-cad-risque>${esc(TU('cd_risque_c'))}</p>${pq7(`<p>${esc(TU('cd_risque'))}</p>`)}
       ${cadConfirme ? `<div class="conf5" role="alertdialog" data-cad-confirme><p>${esc(TU('cd_confirme_q'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-cad-oui>${esc(TU('cd_oui'))}</button><button type="button" class="vu-btn" data-cad-non>${esc(TU('ra_annuler'))}</button></div></div>` : ''}
       ${cadEtat ? `<p class="note5" role="status" data-cad-etat="${cadEtat.ok ? 'ok' : 'ko'}">${esc(cadEtat.texte)}</p>` : ''}
       ${cadConfirme ? '' : `<div class="outils"><button type="button" class="vu-lien" data-cad-defaut>${esc(TU('cd_defaut'))}</button><button type="button" class="vu-btn vu-plein" data-cad-enregistrer${cadEnVol || !cadBrouillon ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button></div>`}
@@ -6484,7 +7394,7 @@ function vrmVerifVisible(sel) {
   // 5.413 (téléphone) : la barre du bas a CINQ onglets égaux (Accueil · Articles · Commandes · Messagerie · Plus) ; « Plus »
   // ouvre une feuille du bas avec les quatre autres pages. À l'ordinateur, rien ne change (la feuille est la barre latérale).
   let vxPlus = false;
-  const PLUS6 = ['annonces', 'automatisations', 'file', 'sante', 'parametres'];   // 5.478 : au téléphone, Favoris est dans la barre, Articles dans « Plus »
+  const PLUS6 = ['annonces', 'automatisations', 'parametres'];   // 12 déc. : « Automatisations » est une page de Paramètres   // 5.478 : au téléphone, Favoris est dans la barre, Articles dans « Plus »
   try { chrome.storage.local.get(['vrmPanneauReduit'], (g) => { try { void chrome.runtime.lastError; } catch (_) {} vxReduit = !!(g && g.vrmPanneauReduit === true); }); } catch (_) {}
   const ICO6 = {
     accueil: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
@@ -6499,9 +7409,21 @@ function vrmVerifVisible(sel) {
   };
   const ico6 = (k) => `<svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICO6[k] || ''}</svg>`;
   const PAGES6 = { accueil: 'v6_accueil', annonces: 'v6_articles', ventes: 'v6_commandes', messages: 'v6_messagerie', favoris: 'c_favoris', automatisations: 'c_automatisations', file: 'q7_titre', sante: 'sa_titre', parametres: 'c_parametres' };
+  // 10 déc. soir (Julien, sur ses captures : « l'extension iPhone doit donc être différente », « comme d'hab ») — L'IPHONE :
+  //    la barre garde ses noms d'origine (Commandes, Messagerie, Articles) ; la page LIT et MONTRE ; les séries longues (favoris,
+  //    republication, gestes en masse) sont laissées à l'ordinateur et dites (VRM_UI.telephone : la preuve est le paquet).
+  const tel10 = () => { try { return !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone()); } catch (_) { return false; } };
+  const PAGES_TEL10 = { annonces: 'v6t_articles', ventes: 'v6t_commandes', messages: 'v6t_messagerie' };
+  const nomPage6 = (k) => TU((tel10() && PAGES_TEL10[k]) || PAGES6[k]);
+  // La ligne « depuis l'ordinateur » : jamais un bouton d'envoi ici ; `lien` = la page de VRM qui met l'envoi en file pour
+  //    l'ordinateur (le relais `cmd_dist_*`, geste `favoris`) — seulement là où ce relais existe.
+  const ordiHtml10 = (lien) => `<div class="tel10-ordi" data-tel10-ordi><span>${esc(TU('t10_ordi'))}</span>${lien ? `<a class="vu-btn vu-sec tel10-b" href="${esc(lien)}" target="_blank" rel="noopener" data-tel10-vrm>${esc(TU('t10_ordi_b'))}</a>` : ''}</div>`;
   // L'heure de la dernière lecture de CE que la page montre (jamais une heure inventée ; « — » sinon).
   function luDeLaPage(e) {
     const l = listes || {};
+    // ⚠️ 5.583 (revue du panneau, défaut 4) : l'Accueil montre les annonces, les ventes ET les messages ⇒ la PLUS ANCIENNE de leurs
+    //    lectures (jamais « mis à jour à l'instant » parce que le panneau vient de se recharger : `listesAt` n'est pas une lecture).
+    if (ongletListe === 'accueil' || !ongletListe) { const lus = [l.annonces && l.annonces.lu, l.ventes && l.ventes.lu, l.messages && l.messages.lu].map(Number).filter((x) => x > 0); return lus.length ? Math.min(...lus) : 0; }
     const pick = ongletListe === 'annonces' ? l.annonces && l.annonces.lu : ongletListe === 'ventes' ? l.ventes && l.ventes.lu : ongletListe === 'messages' ? l.messages && l.messages.lu : null;
     return Number(pick) || Number(listesAt) || Number(e && e.flux && e.flux.okAt) || 0;
   }
@@ -6515,10 +7437,21 @@ function vrmVerifVisible(sel) {
   function lireSante(frais) {
     if (!frais && santeV !== undefined && Date.now() - santeAt < 30000) return;
     santeAt = Date.now(); if (santeV === undefined) santeV = null;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'santeCarte', frais: !!frais }, (r) => { void chrome.runtime.lastError; santeV = r && r.ok ? r : { ok: false }; if (['sante', 'accueil', 'parametres'].includes(ongletListe) || !ongletListe) rendre(); }); } catch (_) { santeV = { ok: false }; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'santeCarte', frais: !!frais }, (r) => { void chrome.runtime.lastError; santeV = r && r.ok ? r : { ok: false, vcFavDiag: (r && r.vcFavDiag) || null }; if (['sante', 'accueil', 'parametres'].includes(ongletListe) || !ongletListe) rendre(); }); } catch (_) { santeV = { ok: false }; }
   }
   const TON_SANTE = { bon: '', attention: 'ambre', pause: 'ambre', passu: '' };
-  function santeHtml() {
+  // 5.621 (12 déc.) : le DERNIER refus des messages aux j'aime Vestiaire (étape, adresse en modèle, code HTTP, code d'erreur du
+  //    serveur, motif, étapes faites) — de quoi savoir, au prochain essai de Julien, QUELLE requête Vestiaire refuse et pourquoi.
+  function vcFavDiagHtml() {
+    const d = santeV && santeV.vcFavDiag;
+    if (!d || typeof d !== 'object' || !d.at) return '';
+    const l = (k, v, a) => `<div class="rg6" data-vcf-diag-l="${k}"${a || ''}><span><b>${esc(TU('sa_vcf_' + k))}</b></span><span class="v6">${esc(v === '' || v == null ? '—' : String(v))}</span></div>`;
+    return `<section class="sec6" data-vcf-diag data-vcf-diag-etape="${esc(d.etape || '')}" data-vcf-diag-statut="${Number(d.statut) || 0}" data-vcf-diag-code="${esc(d.code || '')}"><h3>${esc(TU('sa_vcf_titre'))}</h3>`
+      + l('etape', d.etape) + l('adresse', d.chemin) + l('http', Number(d.statut) || '') + l('code', d.code) + l('motif', d.motif || d.erreur) + l('suite', d.etapes) + l('quand', Number(d.at) > 0 ? dateCourte5(Number(d.at)) + ' · v' + (d.v || '') : '')
+      + `<p class="note5">${esc(TU('sa_vcf_note'))}</p></section>`;
+  }
+  function santeHtml() { const c = santeHtml0(); const dg = vcFavDiagHtml(); return dg ? c.replace(/^(<div class="sa10"[^>]*>)/, `$1${dg}`) : c; }
+  function santeHtml0() {
     lireSante(false);
     if (santeV == null) return `<div class="sa10" data-sante="lecture"><p class="note5" role="status">${esc(TU('sa_lecture'))}</p></div>`;
     if (!santeV.ok) return `<div class="sa10" data-sante="pas-su"><p class="note5">— ${esc(TU('sa_pas_su'))}</p></div>`;
@@ -6583,7 +7516,8 @@ function vrmVerifVisible(sel) {
     const c = santeDuCompte6();
     if (!c) return '';
     const n = c.note, lu = !!(n && n.note != null);
-    return `<button type="button" class="rg6 sn6-b" data-onglet-b="sante" data-accueil-note="${lu ? n.note : ''}" data-accueil-phrase="${esc(c.phrase ? c.phrase.cle : 'passu')}"><span><b>${esc(TU('sn_titre'))} · ${lu ? `<span${n.pct < 100 ? ' data-ton="ambre" class="sn6-n"' : ''}>${esc(TU('sn_sur', { n: n.note }))}</span>` : '—'}</b><small>${esc(phraseNote6(c))}</small></span><span class="v6">${c.precieux ? etiquette5('precieux', TU('pr_on'), '') : ''}</span></button>`;
+    // 12 déc. : la santé du compte est UNE ligne de l'Accueil (la page « Santé » est retirée) ; son détail sous « Pourquoi ? ».
+    return `<div class="rg6 sn6-b" data-accueil-note="${lu ? n.note : ''}" data-accueil-phrase="${esc(c.phrase ? c.phrase.cle : 'passu')}"><span><b>${esc(TU('sn_titre'))} · ${lu ? `<span${n.pct < 100 ? ' data-ton="ambre" class="sn6-n"' : ''}>${esc(TU('sn_sur', { n: n.note }))}</span>` : '—'}</b><small>${esc(phraseNote6(c))}</small></span><span class="v6">${c.precieux ? etiquette5('precieux', TU('pr_on'), '') : ''}</span></div>${pq7(santeHtml(), ' data-accueil-sante-detail')}`;
   }
   // « Compte précieux » (Paramètres) : l'allumer protège (aucune question) ; l'éteindre demande SA confirmation.
   let prConfirme = false;
@@ -6593,7 +7527,7 @@ function vrmVerifVisible(sel) {
     const c = santeDuCompte6();
     const ph = c ? `<p class="note5" data-pr-cadence="${esc(c.phrase ? c.phrase.cle : 'passu')}">${esc(phraseNote6(c))}</p>` : '';
     const conf = prConfirme ? `<div class="conf5" role="alertdialog" data-pr-confirme><p>${esc(TU('pr_conf_q'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-pr-oui>${esc(TU('pr_oui'))}</button><button type="button" class="vu-btn" data-pr-non>${esc(TU('ra_annuler'))}</button></div></div>` : '';
-    return `<section class="grp5" data-precieux="${on ? 'oui' : 'non'}"><h3>${esc(TU('pr_titre'))}</h3><p class="note5" data-pr-note>${esc(TU('pr_note'))}</p><div class="rg6"><span><b>${esc(TU(on ? 'pr_on' : 'pr_non'))}</b></span><button type="button" class="vu-btn ra6" data-pr-bascule aria-pressed="${on}"${bmEnVol ? ' disabled' : ''}>${esc(TU(on ? 'pr_eteindre' : 'pr_allumer'))}</button></div>${conf}${ph}${bmEtat && !prConfirme && bmEtatPr ? `<p class="note5" role="status" data-pr-etat="${bmEtat.ok ? 'ok' : 'ko'}">${esc(bmEtat.texte)}</p>` : ''}</section>`;
+    return `<section class="grp5" data-precieux="${on ? 'oui' : 'non'}"><h3>${esc(TU('pr_titre'))}</h3>${pq7(`<p>${esc(TU('pr_note'))}</p>`, ' data-pr-note')}<div class="rg6"><span><b>${esc(TU(on ? 'pr_on' : 'pr_non'))}</b></span><button type="button" class="vu-btn ra6" data-pr-bascule aria-pressed="${on}"${bmEnVol ? ' disabled' : ''}>${esc(TU(on ? 'pr_eteindre' : 'pr_allumer'))}</button></div>${conf}${ph}${bmEtat && !prConfirme && bmEtatPr ? `<p class="note5" role="status" data-pr-etat="${bmEtat.ok ? 'ok' : 'ko'}">${esc(bmEtat.texte)}</p>` : ''}</section>`;
   }
   let bmEtatPr = false;
   // La ligne « bloqué : compte précieux » posée dans chaque automatisation qu'il bloque.
@@ -6629,12 +7563,13 @@ function vrmVerifVisible(sel) {
   // une action pas commencée (une action commencée ne bouge plus) ; « Pause après celle-ci » / « Reprendre ». Tout vient du
   // fond (`vrmFile`, lecture locale) ; rien ici n'agit chez une plateforme.
   let fileV, fileAt = 0, fileEtat = null, fileEnVol = false, apprisV, apprisConf = false, apprisEtat = null;
+  // 12 déc. : la bande est sur chaque page — un rendu seulement si la file a changé.
   function lireFile6(frais) {
     if (!frais && fileV !== undefined && Date.now() - fileAt < 4000) return;
     fileAt = Date.now(); if (fileV === undefined) fileV = null;
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'fileLire' }, (r) => { void chrome.runtime.lastError; fileV = r && r.ok && r.file ? r.file : { pasSu: true }; if (['file', 'accueil'].includes(ongletListe)) rendre(); }); } catch (_) { fileV = { pasSu: true }; }
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'fileLire' }, (r) => { void chrome.runtime.lastError; const avant = JSON.stringify(fileV === undefined ? null : fileV); fileV = r && r.ok && r.file ? r.file : { pasSu: true }; if (carte.hasAttribute('data-grand') && JSON.stringify(fileV) !== avant) rendre(); }); } catch (_) { fileV = { pasSu: true }; }
   }
-  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && (ch.vrmFile || ch.vrmAtelierRepub || ch.vrmAtelierProg) && ['file', 'accueil'].includes(ongletListe)) lireFile6(true); }); } catch (_) {}
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && (ch.vrmFile || ch.vrmAtelierRepub || ch.vrmAtelierProg) && carte.hasAttribute('data-grand')) lireFile6(true); }); } catch (_) {}
   function lireAppris6(frais) {
     if (!frais && apprisV !== undefined) return;
     apprisV = apprisV || null;
@@ -6683,16 +7618,19 @@ function vrmVerifVisible(sel) {
     </div>`;
     void premier;
   }
-  // L'accueil : une ligne quand la file n'est pas vide ou en pause (« Voir la file »).
-  function fileAccueilHtml() {
+  // 12 déc. (Julien : « la file = une bande qui n'apparaît que quand quelque chose tourne ») : en haut de chaque page, UNE ligne
+  //    (combien, ce qui passe) ; touchée, elle déplie la file entière (pause, reprendre, monter, descendre, retirer — inchangés).
+  let fileBandeOuverte = false;
+  function fileBandeHtml() {
     lireFile6(false);
     const f = fileV; if (!f || f.pasSu) return '';
     const n = Array.isArray(f.lignes) ? f.lignes.length : 0;
     if (!n && !f.pause) return '';
     const cours = (f.lignes || []).find((l) => l.etat === 'cours');
-    return `<section class="sec6" data-accueil-file="${n}"><h3>${esc(TU('q7_titre'))}</h3><button type="button" class="rg6 q7-acc" data-onglet-b="file"><span><b>${esc(TU(n === 1 ? 'q7_en_cours_n_1' : 'q7_en_cours_n', { n }))}</b><small>${esc(f.pause === 'oui' ? TU('q7_pause_oui') : f.pause === 'apres' ? TU('q7_pause_attente') : cours ? sorteQ7(cours.sorte) + ' · ' + TU('q7_e_cours') : TU('q7_e_attente'))}</small></span><span class="v6">${esc(TU('q7_voir'))} ›</span></button></section>`;
+    return `<section class="sec6 q7b" data-file-bande="${n}" data-accueil-file="${n}"><details class="q7s"${fileBandeOuverte ? ' open' : ''}><summary class="rg6 q7-acc"><span><b>${esc(TU(n === 1 ? 'q7_en_cours_n_1' : 'q7_en_cours_n', { n }))}</b><small>${esc(f.pause === 'oui' ? TU('q7_pause_oui') : f.pause === 'apres' ? TU('q7_pause_attente') : cours ? sorteQ7(cours.sorte) + ' · ' + TU('q7_e_cours') : TU('q7_e_attente'))}</small></span><span class="v6">${esc(TU('q7_voir'))} ›</span></summary>${fileHtml()}</details></section>`;
   }
   function brancherFile6(R) {
+    { const d = R.querySelector('[data-file-bande] details'); if (d) d.addEventListener('toggle', () => { fileBandeOuverte = d.open; }); }
     R.querySelectorAll('[data-q7-geste]').forEach((b) => b.addEventListener('click', () => {
       if (fileEnVol) return;
       const quoi = b.getAttribute('data-q7-geste'), id = b.getAttribute('data-q7-id') || '';
@@ -6717,7 +7655,7 @@ function vrmVerifVisible(sel) {
     lireAppris6(false);
     const a = apprisV;
     const n = a && !a.pasSu ? Number(a.n) || 0 : null;
-    return `<section class="grp5" data-appris="${n == null ? '' : n}"><h3>${esc(TU('ap7_titre'))}</h3><p class="note5">${esc(TU('ap7_note'))}</p>
+    return `<section class="grp5" data-appris="${n == null ? '' : n}"><h3>${esc(TU('ap7_titre'))}</h3>${pq7(`<p>${esc(TU('ap7_note'))}</p>`, ' data-appris-pq')}
       ${n == null ? `<p class="note5">—</p>` : n === 0 ? `<p class="note5" data-appris-aucun>${esc(TU('ap7_aucun'))}</p>` : `<p class="note5"><b>${esc(TU(n === 1 ? 'ap7_n_1' : 'ap7_n', { n }))}</b></p>${(a.liste || []).slice(0, 8).map((x) => `<div class="rg6" data-appris-el="${esc(x.nom)}"><span><b>${esc(x.libelle)}</b><small>${esc(NOM_SITE[x.site] || x.site)}${x.at ? ' · ' + esc(dateCourte5(x.at)) : ''}</small></span>${x.confirme ? `<span class="v6">${etiquette5('ok', TU('ap7_confirme'), '')}</span>` : ''}</div>`).join('')}`}
       ${apprisEtat ? `<p class="note5" role="status" data-appris-etat="${apprisEtat.ok ? 'ok' : 'ko'}">${esc(apprisEtat.texte)}</p>` : ''}
       ${n ? (apprisConf ? `<div class="conf5" role="alertdialog" data-appris-conf><p>${esc(TU('ap7_oublier_q'))}</p><div class="outils"><button type="button" class="vu-btn" data-appris-non>${esc(TU('ra_annuler'))}</button><button type="button" class="vu-btn vu-plein" data-appris-oui>${esc(TU('ap7_oublier'))}</button></div></div>` : `<div class="outils"><button type="button" class="lien" data-appris-oublier>${esc(TU('ap7_oublier'))}</button></div>`) : ''}
@@ -6746,44 +7684,110 @@ function vrmVerifVisible(sel) {
       return `<div class="rg6" data-moderation-item="${esc(m.a)}" data-moderation-raison="${esc(m.r ? (m.c || 'autre') : 'inconnue')}"><span><b>${esc(TU('md_masquee', { a: art }))}</b><small>${esc(raison)}</small><small>${esc(TU('md_que_faire', { c: conseil }))}${m.r ? '' : ' ' + esc(TU('md_prudence'))}</small></span><span class="v6 md6-g"><a class="vu-btn vu-sec" href="https://www.vinted.fr/items/${esc(m.a)}" target="_top" data-moderation-ouvrir="${esc(m.a)}">${esc(TU('md_ouvrir'))}</a><a class="vu-lien" href="https://www.vinted.fr/items/${esc(m.a)}/edit" target="_top" data-moderation-modifier="${esc(m.a)}">${esc(TU('md_modifier'))}</a><a class="vu-lien" href="https://www.vinted.fr/help" target="_blank" rel="noopener" data-moderation-contacter="${esc(m.a)}">${esc(TU('md_contacter'))}</a></span></div>`;
     }).join('')}</section>`;
   }
+  // ══ 5.594 (`accueiletat`) — L'ÉTAT EN UN COUP D'ŒIL, lu au fond (`accueilEtat`), dessiné par vrm-accueil.js ══════════
+  //  `accueilV` : undefined = jamais lu · null = le fond n'a pas répondu (« pas su », dit) · la réponse. `accueilAvant` : la
+  //  réponse déjà DESSINÉE (l'animation ne joue que pour un compteur qui MONTE, jamais au premier dessin).
+  let accueilV, accueilAvant = null, accueilLuAt = 0, accueilVuEnvoye = false, accueilMinut = null;
+  function lireAccueil(force) {
+    if (accueilV === 'lecture') return;
+    if (!force && accueilV !== undefined && Date.now() - accueilLuAt < 20000) return;
+    const garde = accueilV; accueilV = garde === undefined ? 'lecture' : garde;
+    accueilLuAt = Date.now();
+    try {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accueilEtat' }, (r) => {
+        void chrome.runtime.lastError;
+        accueilV = r && r.ok ? r : null;
+        if (!accueilVuEnvoye && r && r.ok) { accueilVuEnvoye = true; try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'accueilVu' }, () => { void chrome.runtime.lastError; }); } catch (_) {} }
+        if (ongletListe === 'accueil') rendre();
+      });
+    } catch (_) { accueilV = null; }
+  }
+  function accueilEtatHtml(e) {
+    const A = globalThis.VRM_ACCUEIL;
+    if (!A) return '';
+    lireAccueil(false);
+    const style = `<style>${A.CSS}.acc6>.ac{margin:4px 16px 8px}</style>`;
+    // 10 déc. soir : « Ici, je peux » — ce site, cet appareil (vrm-accueil.js, `peux`).
+    // 12 déc. (panneau simple) : à l'ordinateur tout se fait ici, la liste « Ici, je peux » ne disait rien — iPhone seulement.
+    const ici = e && tel10() && ['vinted', 'leboncoin', 'vestiaire'].includes(e.plateforme) ? { site: e.plateforme, telephone: true } : null;
+    if (accueilV === undefined || accueilV === 'lecture') {
+      if (accueilAvant) return style + A.html(accueilAvant, accueilAvant, ici);
+      return style + '<div class="ac" data-ac-accueil data-ac-charge aria-busy="true" style="min-height:420px"></div>';
+    }
+    const st = accueilV || { t: Date.now(), lien: null, sites: [], depuis: null, reste: null };
+    const h = style + A.html(st, accueilAvant || st, ici);
+    accueilAvant = st;
+    return h;
+  }
+  try {
+    chrome.storage.onChanged.addListener((ch, zone) => {
+      if (zone !== 'local' || !(ch.vrmCapteJournal || ch.vrmFlux || ch.vrmFileCaptures || ch.vrmSession || ch.vrmLbcCompte || ch.vrmVcCapte)) return;
+      clearTimeout(accueilMinut);
+      accueilMinut = setTimeout(() => { if (ongletListe === 'accueil' && carte.classList.contains('on')) lireAccueil(true); }, 400);
+    });
+  } catch (_) {}
+  // 5.594 (10 déc., revue : « un gros bouton Réparer sans explication, c'est l'ambiguïté que Julien refuse ») : une carte d'état
+  //    v4 — CE qui ne va pas (une phrase par cause, dite par le fond : `problemesAReparer`), ce que fait le bouton, puis le bouton.
+  //    Aucune cause ⇒ rien (le fond ne pose `aReparer` qu'avec une cause).
+  function reparerCarteHtml(causes) {
+    const c = (Array.isArray(causes) ? causes : []).filter((x) => ['session', 'file', 'canal'].includes(x));
+    if (!c.length) return '';
+    return `<section class="rep10" role="status" data-reparer-carte="${esc(c.join(' '))}"><b>${esc(TU('rp10_titre'))}</b>${c.map((x) => `<p data-cause="${x}">${esc(TU('rp10_' + x))}</p>`).join('')}<button class="rep10-b" type="button" data-reparer data-a-reparer="${esc(c.join(' '))}">${esc(TU('rp10_bouton'))}</button></section>`;
+  }
+  let robotReglage = 'tout';   // 5.621 (`robotlu`) : sans choix posé, le robot dit TOUT (Julien, 11 déc.) — la même règle que vrm-capte.js
+  try { chrome.storage.local.get('vrmRobot', (g) => { void chrome.runtime.lastError; if (g && ['tout', 'essentiel', 'ventes', 'non'].includes(g.vrmRobot)) robotReglage = g.vrmRobot; else robotReglage = 'tout'; }); } catch (_) {}
   function accueilHtml(e) {
     const l = listes || {};
     const site = (e && e.site) || {};
     const v = e && e.vrm;
     const auj = new Date(); auj.setHours(0, 0, 0, 0);
     const ventesJour = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => Number(x.date) >= auj.getTime() && x.etat !== 'annulee').length : null;
-    const aExpedier = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => x.etat === 'a_expedier' && !x.depose).length : null;
+    const aExpedier = l.ventes && l.ventes.comptes ? l.ventes.comptes.sans_bord + l.ventes.comptes.bord_pret : l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter((x) => x.etat === 'a_expedier' && !x.depose).length : null;   // 5.583 : tuile = filtres (règle partagée)
     const nonLus = l.messages && Array.isArray(l.messages.liste) ? l.messages.liste.filter((x) => x.nonlu).length : (l.messages && l.messages.nonlusSite != null ? l.messages.nonlusSite : null);
-    const enVente = l.annonces && l.annonces.statuts ? l.annonces.statuts.en_vente : (l.annonces ? l.annonces.total : null);
+    // ⚠️ 5.583 (revue du panneau, défaut 4) : un dressing lu il y a plus de 24 h (`aConfirmer`) ne dit PAS « 0 en vente » : « — ».
+    const enVente = l.annonces && l.annonces.aConfirmer ? null : l.annonces && l.annonces.statuts ? l.annonces.statuts.en_vente : (l.annonces ? l.annonces.total : null);
     const j = e && e.plateforme === 'vinted' ? site.jauge : null;
     const tuile = (k, n, page, ton) => `<button type="button" class="tu6" data-onglet-b="${page}" data-accueil="${k}"${ton ? ` data-ton="${ton}"` : ''}><span>${esc(TU(k))}</span><b>${n == null ? '—' : Number(n).toLocaleString('fr-FR')}</b></button>`;
     // 5.473 : deux freins de Vinted dans la même minute (la pause et la prudence de 24 h qu'un MÊME refus pose) = UN événement.
     const capte = l.notifications && Array.isArray(l.notifications.liste) ? l.notifications.liste.filter((x) => !l.notifications.vu || Number(x.t) > Number(l.notifications.vu))
       .filter((x, i, t) => !(x.s === 'refus' && t.slice(0, i).some((y) => y.s === 'refus' && Math.abs(Number(y.t) - Number(x.t)) < 120000))).slice(0, 5) : null;
     const nomCompte = (l.compte && l.compte.nom) || site.nom || '—';
-    return `<div class="acc6" data-accueil-page>${aussiIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
-      ${fileAccueilHtml()}
-      <section class="sec6"><h3>${esc(TU('v6_comptes'))}</h3>
-        <div class="rg6"><span><b>${esc(nomCompte)}</b><small>${esc(NOM_SITE[e.plateforme] || '')} · ${esc(TU('v6_compte_onglet'))}</small></span><span class="v6">${etiquette5('lie', TU(v && v.connecte ? 'v6_lie' : 'v6_pas_lie'), v && v.connecte ? '' : 'ambre')}</span></div>
-        <div class="rg6"><span><b>${esc((v && v.email) || '—')}</b><small>${esc(TU('v6_compte_vrm'))}</small></span><span class="v6">${esc(e && e.version ? 'VRM ' + e.version : '')}</span></div>
-        ${e && e.plateforme === 'vinted' ? noteAccueilHtml() : ''}
-      </section>
+    // 5.594 (`accueiletat`) : en tête, l'état en un coup d'œil (vrm-accueil.js, le MÊME dessin que la fenêtre de l'icône) —
+    //    le lien avec VRM, les sites de ce navigateur et leur compte, ce qui est arrivé depuis la dernière visite, ce qui reste
+    //    à capter. « Comptes détectés » (compte de l'onglet, e-mail VRM, numéro de version) y est remplacé ; la note de santé
+    //    descend sous « Aujourd'hui ». Le reste de l'Accueil est inchangé.
+    void nomCompte; void v;
+    // 10 déc. soir — L'ACCUEIL DE L'IPHONE : le lien avec VRM, « Ici, je peux », les sites, depuis la dernière visite, ce qui reste
+    //    à capter, puis les chiffres du jour et les retraits. Rien qui lance une série (republier, publier ailleurs, la file).
+    if (tel10()) return `<div class="acc6" data-accueil-page data-tel10-accueil>${accueilEtatHtml(e)}
       <section class="sec6"><h3>${esc(TU('v6_aujourdhui'))}</h3><div class="tuiles6">
         ${tuile('v6_ventes_jour', ventesJour, 'ventes')}${tuile('v6_a_expedier', aExpedier, 'ventes', aExpedier ? 'ambre' : '')}${tuile('v6_non_lus', nonLus, 'messages')}${tuile('v6_en_vente', enVente, 'annonces')}
-      </div>${j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : ''}</section>
+      </div></section>
+      ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
+    </div>`;
+    // 12 déc. (Julien : « l'Accueil simple ») — l'état (lien + sites), UN geste plein quand il y a des bordereaux prêts, la santé en
+    //    UNE ligne, puis ce qui est arrivé. Les tuiles qui répétaient la barre (ventes, à expédier, non lus, en vente) sont retirées :
+    //    leurs nombres sont sur la barre (pastilles) et dans leurs pages ; « Ici, je peux » reste sur l'iPhone seulement.
+    void tuile; void ventesJour; void aExpedier; void nonLus; void enVente;
+    const prets6 = l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.filter(imprimable) : [];
+    const geste6 = prets6.length ? `<section class="sec6 acc6-geste" data-accueil-geste="imprimer"><button type="button" class="vu-btn vu-plein" data-imprimer-n="${esc(prets6.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' aria-busy="true"' : ''}>${esc(TU(prets6.length === 1 ? 'imp_un' : 'v9_imp', { n: Math.min(10, prets6.length) }))}</button></section>` : '';
+    return `<div class="acc6" data-accueil-page>${aussiIciHtml6()}${e && e.plateforme === 'vinted' ? progVerifHtml() + moderationHtml() : ''}
+      ${geste6}
+      ${accueilEtatHtml(e)}
+      ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : ''}</section>` : ''}
       ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
       <section class="sec6"><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
         // 5.410.2 : une vente captée dit son livreur, son n° de suivi, sa date limite et s'imprime d'ici.
-        return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · ${esc(vt.titre || '')}</b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span><span class="v6">${boutonImp6(vt)}</span></div>`
+        return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · <span data-donnee>${esc(vt.titre || '')}</span></b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span><span class="v6">${boutonImp6(vt)}</span></div>`
           : x.s === 'refus' ? `<div class="rg6" data-accueil-capte="refus" data-refus="${esc(x.q || '')}"><span><b>${esc(TU(['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? 'nq_' + x.q : 'ns_refus'))}</b><small>${esc(depuis(x.t) || '')}${['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? ' · ' + esc(TU('nq_' + x.q + '_quoi')) : ''}</small></span></div>`
           : `<div class="rg6" data-accueil-capte="${esc(x.s)}"><span><b>${esc(TU('ns_' + x.s))}</b><small>${esc(depuis(x.t) || '')}</small></span></div>`; }).join('') : `<p class="note5">${esc(TU('v6_rien_capte'))}</p>`}</section>
     </div>`;
   }
   // 5.413 (`panneautelephone`) : la fin de la barre — au téléphone « Plus » + sa feuille du bas (les quatre autres pages) ;
   // à l'ordinateur la feuille se fond dans la barre latérale (display: contents) et « Plus » ne se montre pas.
-  function barreTelephone6(cle, nav) {
+  function barreTelephone6(cle, nav, e) {
     return `<button type="button" class="nav6 plusb6" data-vx-plus aria-expanded="${vxPlus ? 'true' : 'false'}" aria-current="${PLUS6.includes(cle) ? 'page' : 'false'}" title="${esc(TU('v6_plus'))}"><svg class="ico6" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg><span>${esc(TU('v6_plus'))}</span></button>
-        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${nav('annonces', 'tel7')}${nav('automatisations')}${nav('file')}${nav('sante')}
+        <div class="plus6g" data-vx-plus-feuille role="group" aria-label="${esc(TU('v6_plus_titre'))}"><b class="plus6t">${esc(TU('v6_plus_titre'))}</b>${pageMontree6('annonces', e) ? nav('annonces', 'tel7') : ''}
         <div class="bas6">${nav('parametres')}</div></div>
       </nav>${vxPlus ? '<div class="voile6" data-vx-plus-voile aria-hidden="true"></div>' : ''}`;
   }
@@ -6824,17 +7828,17 @@ function vrmVerifVisible(sel) {
   }
   function vxHtml(e, corps, extras) {
     const cle = PAGES6[ongletListe] ? ongletListe : 'accueil';
-    const nav = (k, cl) => `<button type="button" class="nav6${cl ? ' ' + cl : ''}" data-onglet-b="${k}" aria-current="${ongletListe === k ? 'page' : 'false'}" title="${esc(TU(PAGES6[k]))}">${ico6(k)}<span>${esc(TU(PAGES6[k]))}</span></button>`;
+    const nav = (k, cl) => `<button type="button" class="nav6${cl ? ' ' + cl : ''}" data-onglet-b="${k}" aria-current="${ongletListe === k || (k === 'parametres' && ongletListe === 'automatisations') ? 'page' : 'false'}" title="${esc(nomPage6(k))}">${ico6(k)}<span>${esc(nomPage6(k))}</span>${badge8(k)}</button>`;
     const nom = (listes && listes.compte && listes.compte.nom) || (e && e.site && e.site.nom) || '';
     const lu = luDeLaPage(e);
-    return `<div class="vx6"${vxReduit ? ' data-reduit' : ''}${vxPlus ? ' data-plus' : ''} data-vx data-page="${cle}">
+    return `<div class="vx6"${vxReduit ? ' data-reduit' : ''}${vxPlus ? ' data-plus' : ''}${tel10() ? ' data-tel10' : ''} data-vx data-page="${cle}">
       <nav class="side6" aria-label="VRM">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div>
         <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}
-        <div class="grp6">${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>${nav('favoris')}${nav('annonces', 'ordi7')}${nav('ventes')}${nav('messages')}${barreTelephone6(cle, nav)}
+        <div class="grp6">${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
-          <h1 data-vx-titre>${esc(TU(PAGES6[cle]))}</h1>${nom || compteVu ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
+          <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : nomPage6(cle))}</h1>${puce8()}${nom || compteVu ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}
           <span class="esp6"></span><button type="button" class="maj6" data-vx-maj data-lu="${lu || ''}"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>${esc(lu ? TU('v6_mis_a_jour', { quand: depuis(lu) || '' }) : TU('v6_mettre_a_jour'))}</span></button>
           <button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
         <div class="corps6" data-defil="corps6">${compteVu ? compteVuHtml(e) : (extras || '') + corps}</div>
@@ -6842,6 +7846,8 @@ function vrmVerifVisible(sel) {
     </div>`;
   }
   function listesHtml(e, parametres) {
+    ongletListe = ongletMigre6(ongletListe);   // 12 déc. : File et Santé ⇒ l'Accueil
+    if (!pageMontree6(ongletListe, e)) ongletListe = 'accueil';   // 12 déc. : Leboncoin / Vestiaire — une page sans données n'existe pas
     if (!ONGLETS5.includes(ongletListe)) ongletListe = 'accueil';   // 5.473 : une page retirée (Notifications) ⇒ Accueil
     if (ongletListe === 'accueil' && (LISTES || !carte.hasAttribute('data-grand'))) ongletListe = 'messages';
     const vinted = !e || e.plateforme === 'vinted';
@@ -6858,18 +7864,18 @@ function vrmVerifVisible(sel) {
     else if (!vinted && carte.hasAttribute('data-grand') && ongletListe === 'annonces' && listes && listes.plateforme === e.plateforme) panneau = annoncesHtml(e) + (listes.annonces && listes.annonces.sansCompte ? `<div class="val gris" data-sans-compte="${Number(listes.annonces.sansCompte)}">${esc(TU('a_sans_compte', { n: listes.annonces.sansCompte }))}</div>` : '');
     else if (!vinted && carte.hasAttribute('data-grand') && ongletListe === 'ventes' && listes && listes.plateforme === e.plateforme) panneau = ventesHtml(e);
     else if (!vinted && ongletListe === 'messages') panneau = carte.hasAttribute('data-grand') && listes && listes.plateforme === e.plateforme && listes.messages ? messagesHtml() : (!listes && carte.hasAttribute('data-grand') ? `<div class="val gris" role="status" data-listes-charge>${esc(TU('m_charge'))}</div>` : `<div class="val gris" data-liste-site="${esc(e.plateforme)}">${esc(TU('m_site', { site: nomSite }))}</div>`);
-    else if (!vinted) panneau = `<div class="val gris" data-liste-site="${esc(e.plateforme)}">Sur ${esc(nomSite)}, tes ${ongletListe === 'ventes' ? 'ventes' : 'annonces'} sont dans les pages du site (liens ci-dessous) : la carte ne les recopie pas encore.</div>`;
+    else if (!vinted) panneau = `<div class="val gris" data-liste-site="${esc(e.plateforme)}">${esc(TU('m_site', { site: nomSite }))}</div>`;
     else if (ongletListe === 'parametres') panneau = parametres || `<div class="val gris">${esc(TU('r_rien'))}</div>`;
     else if (ongletListe === 'sante') panneau = santeHtml();
     else if (ongletListe === 'automatisations') panneau = !vinted ? `<div class="val gris">${esc(TU('m_site', { site: nomSite }))}</div>` : automatisationsHtml();
     else if (ongletListe === 'messages') panneau = !vinted && !(carte.hasAttribute('data-grand') && listes && listes.plateforme === e.plateforme && listes.messages) ? `<div class="val gris" data-liste-site="${esc(e.plateforme)}">${esc(TU('m_site', { site: nomSite }))}</div>` : messagesHtml();
     else panneau = ongletListe === 'annonces' ? annoncesHtml(e) : ventesHtml(e);
-    const tab = (k, t) => `<button role="tab" data-onglet-b="${k}" aria-selected="${ongletListe === k ? 'true' : 'false'}"${ongletListe === k ? ' data-actif' : ''}>${t}</button>`;
+    const tab = (k, t) => `<button role="tab" data-onglet-b="${k}" aria-selected="${ongletListe === k ? 'true' : 'false'}"${ongletListe === k ? ' data-actif' : ''}>${t}${badge8(k)}</button>`;
     const nom = listes && listes.compte && listes.compte.nom ? listes.compte.nom : (e && e.site && e.site.nom) || '';
     return `<section class="listes listes5" data-listes data-onglet="${ongletListe}" data-portee="${porteeTous ? 'tous' : 'ce'}">
       ${vinted && LISTES ? `<div class="vu-seg seg-portee portee" role="group" aria-label="${esc(TU('c_tous'))}"><button data-portee-b="ce" aria-pressed="${porteeTous ? 'false' : 'true'}"${porteeTous ? '' : ' data-actif'}>${nom ? esc(nom) : esc(TU('c_ce_compte'))}</button><button data-portee-b="tous" aria-pressed="${porteeTous ? 'true' : 'false'}"${porteeTous ? ' data-actif' : ''}>${esc(TU('c_tous'))}</button></div>` : ''}
       <div class="vu-seg seg5" role="tablist" aria-label="${esc(TU('c_ce_compte'))}">${tab('messages', esc(TU('c_messages')))}${tab('annonces', esc(TU('c_annonces')))}${tab('favoris', esc(TU('c_favoris')))}${tab('ventes', esc(TU('c_ventes')))}${!LISTES && carte.hasAttribute('data-grand') ? tab('automatisations', esc(TU('c_automatisations'))) : ''}${LISTES ? '' : `<button role="tab" class="reg5" data-onglet-b="parametres" aria-label="${esc(TU('c_parametres'))}" title="${esc(TU('c_parametres'))}" aria-selected="${ongletListe === 'parametres' ? 'true' : 'false'}"${ongletListe === 'parametres' ? ' data-actif' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm8.6 4.9-1.7-.3a7 7 0 0 1-.6 1.5l1 1.4-1.4 1.4-1.4-1a7 7 0 0 1-1.5.6l-.3 1.7h-2l-.3-1.7a7 7 0 0 1-1.5-.6l-1.4 1-1.4-1.4 1-1.4a7 7 0 0 1-.6-1.5l-1.7-.3v-2l1.7-.3c.1-.5.3-1 .6-1.5l-1-1.4 1.4-1.4 1.4 1c.5-.3 1-.5 1.5-.6l.3-1.7h2l.3 1.7c.5.1 1 .3 1.5.6l1.4-1 1.4 1.4-1 1.4c.3.5.5 1 .6 1.5l1.7.3v2Z"/></svg><span class="lib5">${esc(TU('c_parametres'))}</span></button>`}</div>
-      <div class="panneau" role="tabpanel" data-panneau="${ongletListe}">${panneau}</div>
+      <div class="panneau" role="tabpanel" data-panneau="${ongletListe}">${carte.hasAttribute('data-grand') ? '' : puce8()}${panneau}</div>
       ${vinted && (ongletListe === 'annonces' || ongletListe === 'ventes') ? autresHtml() : ''}
     </section>`;
   }
@@ -6877,7 +7883,7 @@ function vrmVerifVisible(sel) {
     brancherImpression(racine);
     try { brancherGestes6(racine); } catch (_) {}
     racine.querySelectorAll('[data-onglet-b]').forEach((b) => b.addEventListener('click', () => {
-      ongletListe = b.getAttribute('data-onglet-b'); vxPlus = false; ranger({ vrmCarteOnglet: ongletListe });
+      ongletListe = b.getAttribute('data-onglet-b'); ongletListe = ongletMigre6(ongletListe); vxPlus = false; parSous = ''; if (!impEnVol) impEtat = null; ranger({ vrmCarteOnglet: ongletListe });   // 5.583 (revue, défaut 9) : la ligne d'état d'impression ne survit pas à un changement de page
       if (ongletListe !== 'favoris' || grand6()) chargerListes(false);
       if (LISTES) rendreListesSeules(); else rendre();
     }));
@@ -6904,10 +7910,16 @@ function vrmVerifVisible(sel) {
       const c = (Array.isArray(comptesV) ? comptesV : []).find((x) => x.site === site && String(x.id) === id) || { site, id, nom: b.querySelector('b') ? b.querySelector('b').textContent : id };
       comptesOuvert = false; compteVu = b.getAttribute('data-ici') === 'oui' ? null : c; rendre(); }));
     { const rt = racine.querySelector('[data-compte-retour]'); if (rt) rt.addEventListener('click', () => { compteVu = null; if (porteeTous) { porteeTous = false; chargerListes(true); } rendre(); }); }
+    // 12 déc. : toucher l'interrupteur d'une rangée ouvre aussi SON détail (sa confirmation s'y pose) — avant son propre écouteur.
+    racine.querySelectorAll('[data-auto-sw]').forEach((b) => b.addEventListener('click', () => { const id = b.getAttribute('data-auto-sw'); if (autoChoisie !== id) { autoChoisie = id; bmBrouillon = {}; bmEtat = null; } autoDetail = true; }));
+    racine.querySelectorAll('[data-par-retour]').forEach((b) => b.addEventListener('click', () => { ongletListe = 'parametres'; parSous = ''; ranger({ vrmCarteOnglet: ongletListe }); rendre(); }));
+    racine.querySelectorAll('[data-par-sous-b]').forEach((b) => b.addEventListener('click', () => { parSous = b.getAttribute('data-par-sous-b'); rendre(); }));
+    racine.querySelectorAll('[data-auto-groupe]').forEach((b) => b.addEventListener('click', () => { autoGroupe = b.getAttribute('data-auto-groupe'); autoChoisie = ''; autoDetail = false; bmBrouillon = {}; bmConfirme = null; bmEtat = null; raConfirme = null; raEtat = null; ongletListe = 'automatisations'; ranger({ vrmCarteOnglet: ongletListe }); chargerListes(false); rendre(); }));
     racine.querySelectorAll('[data-auto-choix]').forEach((b) => b.addEventListener('click', () => { autoChoisie = b.getAttribute('data-auto-choix'); autoDetail = true; bmBrouillon = {}; bmConfirme = null; bmEtat = null; rendre(); }));
     const auR = racine.querySelector('[data-auto-retour]'); if (auR) auR.addEventListener('click', () => { autoDetail = false; rendre(); });
     // 5.410.3 : la méthode de republication (un toucher l'écrit), la séquence des favoris, le message « lot », le délai de l'offre.
     racine.querySelectorAll('[data-cb-desc]').forEach((b) => b.addEventListener('click', () => poserCommeBleam({ description: b.getAttribute('data-cb-desc') })));   // 5.437
+    racine.querySelectorAll('[data-cb-repub-choix]').forEach((b) => b.addEventListener('click', () => poserCommeBleam({ repub: b.getAttribute('data-cb-repub-choix') })));   // 5.571 (`repubrequetes`)
     { const ev = racine.querySelector('[data-cb-eveil]'); if (ev) ev.addEventListener('change', () => poserCommeBleam({ eveil: !!ev.checked })); }   // 5.437
     racine.querySelectorAll('[data-cb-methode]').forEach((c) => c.addEventListener('change', () => { if (c.checked) poserCommeBleam({ methode: c.getAttribute('data-cb-methode') }); }));
     { const l = racine.querySelector('[data-cb-lot]'); if (l) l.addEventListener('input', () => { cbLot = l.value; cbMsg = null; }); }
@@ -7017,14 +8029,14 @@ function vrmVerifVisible(sel) {
     racine.querySelectorAll('[data-rf-texte]').forEach((c) => c.addEventListener('input', () => { const b = rfBr(); b.textes = Array.isArray(b.textes) ? b.textes : []; b.textes[Number(c.getAttribute('data-rf-texte'))] = c.value; }));
     racine.querySelectorAll('[data-rf-texte]').forEach((c) => c.addEventListener('change', () => rendre()));
     racine.querySelectorAll('[data-rf-rythme]').forEach((b) => b.addEventListener('click', () => { rfBr().rythme = b.getAttribute('data-rf-rythme'); rendre(); }));
-    const rfEn = racine.querySelector('[data-rf-enregistrer]'); if (rfEn) rfEn.addEventListener('click', () => {
-      const b = raBrouillon.favoris; if (!b) { raEtat = { auto: 'favoris', ok: true, texte: TU('ra_rien') }; rendre(); return; }
+    // 12 déc. : les réglages des favoris s'enregistrent au fil de l'eau (la même écriture que l'ancien « Enregistrer »).
+    const rfSauver6 = () => {
+      const b = raBrouillon.favoris; if (!b) return;
       const t = (Array.isArray(b.textes) ? b.textes : []).map((x) => String(x || '').trim()).filter(Boolean);
       rfEnvoyer('reglagesFavoris', { message: t[0] || '', variantes: t.slice(1, 5), ...(b.rythme ? { rythme: b.rythme } : {}) });
-    });
+    };
     const rfA = racine.querySelector('[data-rf-auto]'); if (rfA) rfA.addEventListener('click', () => { const on = rfA.getAttribute('aria-pressed') === 'true'; rfEnvoyer('favorisAuto', { actif: !on }); });
     const raOuiF = racine.querySelector('[data-ra-confirme="favoris-auto"] [data-ra-oui]'); if (raOuiF) raOuiF.addEventListener('click', (ev) => { ev.stopImmediatePropagation(); const c = raConfirme; raConfirme = null; if (c) rfEnvoyer('favorisAuto', Object.assign({}, c.valeur, { confirme: true })); }, true);
-    const raRe = racine.querySelector('[data-ra-reinit]'); if (raRe) raRe.addEventListener('click', () => { delete raBrouillon[autoChoisie]; raConfirme = null; raEtat = null; rendre(); });
     brancherBleam(racine);   // 5.410.4
     brancher5421(racine);   // 5.421 : réponses rapides, lots, relances, agent
     brancherFile6(racine);   // 5.433 : la file d'actions, la pause, ce que VRM a appris
@@ -7032,12 +8044,27 @@ function vrmVerifVisible(sel) {
     brancher5430(racine);   // 5.430 : traduction sur l'appareil, note des acheteurs
     brancher5438(racine);   // 5.438 : compte précieux
     racine.querySelectorAll('[data-pp-flexible],[data-pp-pas],[data-pp-intel]').forEach((b) => b.addEventListener('click', () => { const k = b.hasAttribute('data-pp-flexible') ? 'flexible' : b.hasAttribute('data-pp-intel') ? 'intel' : 'pas'; (raBrouillon[autoChoisie] = raBrouillon[autoChoisie] || {})[k] = b.getAttribute('data-pp-' + k); rendre(); }));
-    const raEn = racine.querySelector('[data-ra-enregistrer]'); if (raEn) raEn.addEventListener('click', () => {
-      const auto = autoChoisie, b0 = raBrouillon[auto] || {};
-      if (auto === 'offres') { if (b0.refus == null) { raEtat = { auto, ok: true, texte: TU('ra_rien') }; rendre(); return; } raEnvoyer(auto, 'vinted_offre_refus_msg', String(b0.refus), false); return; }
+    // 12 déc. : offres (message de refus), paliers et baisse s'enregistrent au fil de l'eau — l'état allumé/éteint ne change
+    //    JAMAIS ici (il reste celui lu : `raActif`), seul l'interrupteur le change (avec « Oui, allumer »).
+    const raSauver6 = () => {
+      const auto = autoChoisie, b0 = raBrouillon[auto];
+      if (!b0) return;
+      if (auto === 'offres') { if (b0.refus != null) raEnvoyer(auto, 'vinted_offre_refus_msg', String(b0.refus), false); return; }
       const v = raValeur(auto, raActif(auto)); raEnvoyer(auto, v.cle, v.valeur, false);
-    });
-    const gd = racine.querySelector('[data-auto-guide]'); if (gd) gd.addEventListener('click', () => { ongletListe = 'favoris'; ranger({ vrmCarteOnglet: ongletListe }); rendre(); chargerFavoris(e, false); });
+    };
+    const autoSauver6 = () => {
+      const a = autoChoisie;
+      if (a === 'favoris') return rfSauver6();
+      if (['offres', 'paliers', 'baisse'].includes(a)) return raSauver6();
+      if (a === 'reponses') return rrSauver6();
+      return bmSauver6();
+    };
+    autoSauverFn6 = autoSauver6;
+    const auD = racine.querySelector('[data-automatisations] .au6-d');
+    if (auD) {
+      auD.addEventListener('change', (ev) => { if (ev.target && ev.target.matches && ev.target.matches('textarea, input, select') && !ev.target.matches('[data-na-seuil]')) autoSauverBientot6(); });
+      auD.addEventListener('click', (ev) => { if (ev.target && ev.target.closest && ev.target.closest(AUTO_CLICS_SAUVES6)) autoSauverBientot6(); });
+    }
     racine.querySelectorAll('[data-rep-envoyer]').forEach((b) => b.addEventListener('click', () => envoyerReponse(b.getAttribute('data-rep-envoyer'))));
     racine.querySelectorAll('[data-rep-texte]').forEach((t) => t.addEventListener('input', () => { brouillons.set(t.getAttribute('data-rep-texte'), t.value); const b = carte.querySelector(`[data-rep-envoyer="${t.getAttribute('data-rep-texte')}"]`); if (b) b.disabled = !t.value.trim() || repEnVol; }));
     racine.querySelectorAll('[data-conv-b]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-conv-b'); convChoisie = convChoisie === k ? '' : k; rendre(); }));
@@ -7048,7 +8075,7 @@ function vrmVerifVisible(sel) {
       const k = b.getAttribute('data-fiche-b'); ficheOuverte = ficheOuverte === k ? '' : k;
       if (LISTES) rendreListesSeules(); else rendre();
     }));
-    if (!['favoris', 'parametres'].includes(ongletListe) || porteeTous || (ongletListe === 'favoris' && grand6())) chargerListes(false);
+    if (ongletListe !== 'favoris' || porteeTous || (ongletListe === 'favoris' && grand6())) chargerListes(false);
     // 5.379 : l'onglet Favoris montre la liste lue (aperçu demandé à VRM, gardé une minute).
     if (ongletListe === 'favoris' && !LISTES && e) chargerFavoris(e, false);
   }
@@ -7128,10 +8155,11 @@ function vrmVerifVisible(sel) {
   // 5.406 : un bandeau FIN (« Version 5.406 disponible · Mettre à jour ») ; les étapes ne
   // s'ouvrent qu'au toucher (« Comment ? »). Plus le bloc qui prenait la moitié de la carte.
   function majHtml(m) {
-    if (!m || m.nouvelle !== true || m.origine === 'boutique' || !LIENS_PAQUET.includes(String(m.lien || ''))) return '';
+    const depassee = !!(m && Array.isArray(m.depassees) && m.depassees.length);   // 5.613 : la configuration distante la dit trop ancienne
+    if (!m || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !LIENS_PAQUET.includes(String(m.lien || ''))) return '';
     const orion = m.moteur === 'firefox';
     const etapes = orion ? ['c_maj_orion1', 'c_maj_orion2', 'c_maj_orion3'] : ['c_maj_chrome1', 'c_maj_chrome2', 'c_maj_chrome3'];
-    return `<div class="maj5" data-maj="${esc(m.servie)}"><div class="vu-bandeau"><span>${esc(TU('c_maj', { v: m.servie }))}</span>`
+    return `<div class="maj5" data-maj="${esc(m.servie || '')}"${depassee ? ` data-maj-depassee="${esc(m.depassees.join(','))}"` : ''}><div class="vu-bandeau"><span>${esc(depassee ? TU('c_maj_depassee') : TU('c_maj', { v: m.servie }))}</span>`
       + `<a class="vu-btn" data-maj-telecharger href="${esc(m.lien)}" target="_blank" rel="noopener" download>${esc(TU('c_maj_b'))}</a></div>`
       + `<details data-maj-comment><summary>${esc(TU('c_maj_comment'))}</summary><ol data-maj-etapes="${etapes.length}">${etapes.map((x) => `<li>${esc(TU(x))}</li>`).join('')}</ol></details></div>`;
   }
@@ -7176,8 +8204,11 @@ function vrmVerifVisible(sel) {
   }
 
   function rendre() {
-    if (LISTES) { rendreListesSeules(); return; }
+    // 5.579 (`nouveauxpanneau`) : après le rendu, la liste regardée est marquée vue ; un compteur changé ⇒ un rendu de plus.
+    if (LISTES) { rendreListesSeules(); try { if (majVu8()) rendreListesSeules(); decorer8(); } catch (_) {} return; }
     rendreCarte();
+    try { if (majVu8()) rendreCarte(); decorer8(); } catch (_) {}
+    try { if (globalThis.VRM_ACCUEIL && ongletListe === 'accueil') globalThis.VRM_ACCUEIL.apres(contenu); } catch (_) {}
     if (CADRE) { if (!cadreDitPrete) { cadreDitPrete = true; direAuSite({ __vrmCarte: 'hauteur', h: Math.ceil(hote.getBoundingClientRect().height) + 6 }); direAuSite({ __vrmCarte: 'prete' }); } return; }
     rendreQuestion();
   }
@@ -7246,7 +8277,7 @@ function vrmVerifVisible(sel) {
         ${resumeHtml(resumeEtat(null))}
         ${lignePerime || `<div class="ligne"><div class="val gris">${pasSu ? SI_MUETTE : 'Vérification…'}</div></div>`}
         ${pasSu && !perime ? '<button class="b sec" data-reparer>Réparer</button>' : ''}${repHtml()}`);
-      brancherReparer();
+      brancherReparer(); brancherBandeauTiers(carte);
       const fermerV = carte.querySelector('[data-fermer-carte]');
       if (fermerV) fermerV.addEventListener('click', fermerCarte);
       poserFormulaire(formulaireDemande);
@@ -7346,7 +8377,7 @@ function vrmVerifVisible(sel) {
       const ici = String(location.pathname || '');
       const lignes = e.aRetirer.liste.slice(0, 6).map((r) => {
         const cette = r.lbcId && ici.includes(String(r.lbcId));
-        const nom = (r.numero ? 'N°' + r.numero + ' · ' : '') + (r.titre || (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).un || 'une paire');
+        const nom = (r.numero ? 'N°' + r.numero + ' · ' : '') + (r.titre || (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : {}).un || 'un article');
         return `<div class="val alerte" data-a-retirer="${esc(r.lbcId || r.numero || '')}">${cette ? '<b>C’est cette annonce</b> — ' : ''}${esc(nom)} — vendue sur Vinted, encore en ligne ici${r.lu ? ' (vu ' + esc(depuis(r.lu)) + ')' : ''}${r.url && !cette ? ` · <a href="${esc(r.url)}" target="_top">voir l’annonce</a>` : ''}</div>`;
       }).join('');
       const plus = e.aRetirer.liste.length > 6 ? `<div class="val gris">et ${e.aRetirer.liste.length - 6} autre(s) — la liste complète est dans VRM → Leboncoin → Annonces</div>` : '';
@@ -7450,37 +8481,34 @@ function vrmVerifVisible(sel) {
       ${v && v.connecte ? observationHtml(e) : ''}
       </details>`;
     const lienVrm = (q, k) => `<a class="rg5" href="https://vrm.center/${q}" target="_blank" rel="noopener" data-reglage-vrm="${esc(k)}"><span>${esc(TU(k))}</span><i aria-hidden="true">›</i></a>`;
-    const parametres5 = grand5 ? `<div class="par5" data-parametres>
-      ${vacancesHtml(e)}
-      ${commeBleamHtml()}
-      ${apprisHtml()}
-      ${cadenceHtml()}
-      ${precieuxHtml()}
-      ${gardePrixHtml()}
-      ${sauvegardeHtml()}
-      ${serveurHtml()}
-      ${tiersHtml()}
-      <section class="grp5"><h3>${esc(TU('r_logo'))}</h3><p class="note5">${esc(TU('r_logo_note'))}</p><div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
+    // 12 déc. (Julien : « Paramètres simple ») : un MENU de rangées — Automatisations (4 groupes), Ce compte, L'extension —, chaque
+    //    rangée ouvre SA page (« ‹ Paramètres » pour revenir). Les réglages eux-mêmes sont ceux d'avant, inchangés.
+    const parSec6 = (k, h, titre) => ({ k, h: String(h || '').trim(), titre });
+    const parAffichage6 = `<div data-par-affichage><section class="grp5"><h3>${esc(TU('r_logo'))}</h3>${pq7(`<p>${esc(TU('r_logo_note'))}</p>`)}<div class="outils">${`<button class="lien" data-mini-logo>${mini ? 'Agrandir le logo' : 'Réduire le logo'}</button>`}${`<button class="lien" data-replacer-logo>${esc(TU('r_remettre'))}</button>`}</div></section>
+      <section class="grp5" data-robot-reglage="${esc(robotReglage)}"><h3>${esc(TU('ro_titre'))}</h3>${pq7(`<p>${esc(TU('ro_note'))}</p>`)}<div class="seg6" role="group" aria-label="${esc(TU('ro_titre'))}">${['tout', 'essentiel', 'ventes', 'non'].map((v) => `<button type="button" class="vu-btn" data-robot="${v}" aria-pressed="${robotReglage === v ? 'true' : 'false'}">${esc(TU('ro_' + v))}</button>`).join('')}</div></section>
       <section class="grp5"><h3>${esc(TU('r_arrivee'))}</h3><div class="outils">${e.capteCoupe === true || e.capteCoupe === false ? `<button class="lien" data-capte-reglage="${e.capteCoupe ? 'allumer' : 'couper'}">${e.capteCoupe ? 'Dire ce que VRM capte' : 'Ne plus dire ce que VRM capte'}</button>` : ''}${moisMasque ? '<button class="lien" data-mois-afficher>Afficher le résumé du mois</button>' : ''}</div></section>
-      <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section>
-      ${connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : ''}
-      ${detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>')}
-    </div>` : '';
+      <section class="grp5"><h3>${esc(TU('r_vrm'))}</h3>${lienVrm('?tab=settings&section=notifications', 'r_notifs')}${lienVrm('?tab=settings', 'r_langue')}</section></div>`;
+    const parDetails6 = detailsHtml.replace('<div class="outils">' + outils + '</div>', '<div class="outils">' + [v && v.connecte && !changerCompte ? '<button class="lien" data-changer-vrm>Changer de compte VRM</button>' : '', v && v.connecte ? '<button class="lien" data-rapport>Envoyer un rapport</button>' : ''].join('') + '</div>');
+    const parametres5 = grand5 ? parametresHtml6(e, [
+      ['compte', [parSec6('vacances', vacancesHtml(e)), parSec6('cadence', cadenceHtml()), parSec6('precieux', `${precieuxHtml()}`), parSec6('gardeprix', gardePrixHtml())]],
+      ['extension', [parSec6('methode', commeBleamHtml()), parSec6('appris', apprisHtml()), parSec6('sauvegarde', sauvegardeHtml()), parSec6('serveur', serveurHtml()), parSec6('tiers', tiersHtml()), parSec6('affichage', parAffichage6, TU('par6_affichage')), parSec6('details', parDetails6, TU('c_details'))]],
+    ], connecte && e.toutArrete ? '<div class="outils"><button class="lien" data-tout-reprendre>Reprendre les gestes automatiques</button></div>' : '') : '';
     if (grand5) carte.setAttribute('data-grand', ''); else carte.removeAttribute('data-grand');
     const principal = connecte && e.plateforme === 'vinted' ? favorisFileHtml(e) : '';
     if (grand5) {
       // 5.410 : le panneau « comme Vintex ». Ce qui se passe maintenant (envoi en cours, version, réparation, lecture de
       // l'historique, alertes du site) reste AU-DESSUS de la page ; les listes sont la page.
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
-      const extras = [ongletListe === 'favoris' && e.plateforme === 'vinted' ? '' : principal, e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? `<button class="b sec" data-reparer data-a-reparer="${esc(e.aReparer.join(' '))}">Réparer</button>` : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
+      const extras = [(ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), tiersBandeauHtml(), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
+      const extrasFile6 = fileBandeHtml();   // 5.622 : la file d'actions, une bande en tête de page, seulement pendant qu'elle travaille
       const liste = listesHtml(e, parametres5);
-      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, extras));
+      poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras));
     } else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
       ${principal}
       ${sous5}
-      ${majHtml(e.maj)}
-      ${Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? `<button class="b sec" data-reparer data-a-reparer="${esc(e.aReparer.join(' '))}">Réparer</button>` : ''}${repHtml()}
+      ${majHtml(e.maj)}${tiersBandeauHtml()}
+      ${Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : ''}${repHtml()}
       ${progression}
       ${historique}
       ${lignePerime}
@@ -7495,7 +8523,7 @@ function vrmVerifVisible(sel) {
     if (hautCarte) carte.scrollTop = hautCarte;
     reposerDefil();
     if (grand5) garderPanneau();
-    brancherReparer();
+    brancherReparer(); brancherBandeauTiers(carte);
     brancherRapport();
     brancherObservation(carte);
     const det = carte.querySelector('[data-detail]');
@@ -7525,6 +8553,12 @@ function vrmVerifVisible(sel) {
           el.disabled = false;
         });
       } catch (_) { el.disabled = false; }
+    }));
+    // 5.594 (`captevol`) : « Le robot parle » — un réglage de CE navigateur (`vrmRobot`), lu par vrm-capte.js.
+    carte.querySelectorAll('[data-robot]').forEach((b) => b.addEventListener('click', () => {
+      const v = b.getAttribute('data-robot');
+      robotReglage = v;
+      try { chrome.storage.local.set({ vrmRobot: v }, () => { void chrome.runtime.lastError; rendre(); }); } catch (_) { rendre(); }
     }));
     const capteB = carte.querySelector('[data-capte-reglage]');
     if (capteB) capteB.addEventListener('click', () => {
@@ -7700,6 +8734,9 @@ function vrmVerifVisible(sel) {
   // 5.460 (Julien, 27 nov. : « je veux pouvoir bien se connecter avec l'adresse mail et le mot de passe ») : là où le mot
   //    de passe est permis (le cadre de l'extension), il est le PREMIER moyen ; la carte dessinée (Orion) garde le code.
   //    `modeCx` : 'mdp' · 'code' · 'creer' (créer un compte, par code) · 'saisie' (les cases du code).
+  // 12 déc. : la surface de connexion s'ouvre sur le CHOIX (phrase, état, « Se connecter avec VRM », lien e-mail) ; le formulaire
+  //    e-mail est derrière le lien. `cxAttente6` : la liaison par vrm.center est demandée (« En attente de VRM… »).
+  let cxVue6 = 'choix', cxAttente6 = false;
   let modeCx = MDP_PERMIS ? 'mdp' : 'code', mailSaisi = '', codeEnvoi = null, codeEtatDemande = false, minuteurRenvoi = null, erreurAuRetour = '';
   const MODE_DEPART = MDP_PERMIS ? 'mdp' : 'code';
   const LONG_CODE = 6;
@@ -7899,6 +8936,16 @@ function vrmVerifVisible(sel) {
       ${pied}
       ${fourn}
       <div class="cx-liens"><button type="button" class="lien" data-cx-deja>${esc(TU('cx_deja'))}</button></div>`;
+    } else if (cxVue6 === 'choix' && !changerCompte) {
+      // 12 déc. (Julien : « UNE surface de connexion ») — d'abord UNE phrase, UN état parmi trois, UN bouton (« Se connecter avec
+      //    VRM » : la liaison par vrm.center, aucun mot de passe tapé ici) et UN lien vers le formulaire e-mail (inchangé dessous).
+      const v0 = etat && etat.vrm;
+      const e3 = cxAttente6 ? 'attente' : v0 && v0.expiree ? 'expiree' : 'pas-connecte';
+      corps = `<div class="cx-choix" data-cx-choix><p class="cx-phrase" data-cx-phrase>${esc(TU('cx6_phrase'))}</p>
+      <p class="cx-etat3" role="status" aria-live="polite" data-cx-etat3="${e3}">${e3 === 'attente' ? '<span class="cx-rond6" aria-hidden="true"></span>' : ''}${esc(TU(e3 === 'attente' ? 'cx6_attente' : e3 === 'expiree' ? 'cx_expiree' : 'cx6_pas_connecte'))}</p>
+      <button type="button" class="b" data-principal data-cx-relier>${esc(TU('cx6_bouton'))}</button>
+      <button type="button" class="lien" data-cx-email>${esc(TU('cx6_email'))}</button>
+      ${pied}</div>`;
     } else {
       corps = `${mail}
       ${verif}
@@ -7909,6 +8956,7 @@ function vrmVerifVisible(sel) {
       ${MDP_PERMIS ? '<button type="button" class="b sec" data-basculer-mode>' + esc(TU('cx_mdp_b')) + '</button>' : ''}
       <div class="cx-liens"><button type="button" class="lien" data-cx-creer>${esc(TU('cx_creer_b'))}</button>${relier}</div>`;
     }
+    void 0;
     poserHtml(connexion, `${teteFeuille()}<form class="cx" data-connexion-carte data-mode="${modeCx}" novalidate autocomplete="off">${corps}</form>`);
     formulaireEl = connexion.querySelector('form');
     formulaireEl.addEventListener('submit', (ev) => {
@@ -7923,7 +8971,9 @@ function vrmVerifVisible(sel) {
     const dejaB = formulaireEl.querySelector('[data-cx-deja]');
     if (dejaB) dejaB.addEventListener('click', () => { modeCx = MODE_DEPART; poserFormulaire(true, true); focaliser(); });
     const relierB = formulaireEl.querySelector('[data-cx-relier]');
-    if (relierB) relierB.addEventListener('click', () => { relierB.disabled = true; demanderAuFond({ from: 'vrm-badge', action: 'lierAvecVRM' }, () => { relierB.disabled = false; }); });
+    if (relierB) relierB.addEventListener('click', () => { relierB.disabled = true; cxAttente6 = true; const e3 = formulaireEl.querySelector('[data-cx-etat3]'); if (e3) { e3.setAttribute('data-cx-etat3', 'attente'); e3.textContent = TU('cx6_attente'); } demanderAuFond({ from: 'vrm-badge', action: 'lierAvecVRM' }, () => { relierB.disabled = false; }); });
+    const emailB = formulaireEl.querySelector('[data-cx-email]');
+    if (emailB) emailB.addEventListener('click', () => { cxVue6 = 'formulaire'; poserFormulaire(true, true); focaliser(); });
     if (modeCx === 'saisie' || modeCx === 'mfa') brancherCases();
     const mfaAnnulerB = formulaireEl.querySelector('[data-mfa-annuler]');
     if (mfaAnnulerB) mfaAnnulerB.addEventListener('click', () => { mfaAnnulerB.disabled = true; demanderAuFond({ from: 'vrm-badge', action: 'authMfaAnnuler' }, () => { modeCx = MODE_DEPART; poserFormulaire(true, true); focaliser(); }); });
@@ -8194,7 +9244,7 @@ function vrmVerifVisible(sel) {
     if (CADRE || !carte.hasAttribute('data-hors-ligne')) return '';
     const v = etat && etat.vrm;
     let logo = ''; try { logo = chrome.runtime.getURL('logo-vrm-96.png'); } catch (_) {}
-    return `<div class="cx-tete" data-cx-tete><img src="${esc(logo)}" alt="" width="40" height="40"><div><b>${esc(TU('cx_titre'))}</b><span data-cx-ligne>${esc(TU(v && v.expiree ? 'cx_expiree' : 'cx_sous'))}</span></div>
+    return `<div class="cx-tete" data-cx-tete><img src="${esc(logo)}" alt="" width="40" height="40"><div><b>${esc(TU('cx_titre'))}</b>${cxVue6 === 'choix' && !changerCompte ? '' : `<span data-cx-ligne>${esc(TU(v && v.expiree ? 'cx_expiree' : 'cx_sous'))}</span>`}</div>
       <button type="button" class="cx-x" data-cx-fermer aria-label="${esc(TU('cx_fermer'))}" title="${esc(TU('cx_fermer'))}">×</button></div>`;
   }
   // Google / Discord : seulement pour un fournisseur que Supabase dit activé.
@@ -8651,32 +9701,29 @@ function vrmVerifVisible(sel) {
   //   · rien de nouveau, lecture ratée, réglage coupé ⇒ rien (jamais « 0 »).
   // Aucune requête : le stockage de l'extension seulement (Chrome, Edge, Firefox, Orion).
   const capteEl = ombre.querySelector('.capte');
-  const CAPTE_NOMS = {
-    ventes: ['nouvelle vente', 'nouvelles ventes', 'vente', 'ventes', 'f'], achats: ['nouvel achat', 'nouveaux achats', 'achat', 'achats', 'm'],
-    bordereaux: ['bordereau', 'bordereaux', 'bordereau', 'bordereaux', 'm'], codes: ['code de retrait', 'codes de retrait', 'code de retrait', 'codes de retrait', 'm'],
-    versements: ['date de versement', 'dates de versement', 'date de versement', 'dates de versement', 'f'], messages: ['message', 'messages', 'message', 'messages', 'm'],
-    offres: ['offre reçue', 'offres reçues', 'offre', 'offres', 'f'], annonces: ['nouvelle annonce', 'nouvelles annonces', 'annonce', 'annonces', 'f'],
-  };
-  // 5.379 : « VRM a numéroté · 3 paires » (ou « articles », le profil du vendeur, vrm-mots.js).
-  const nomsNumerotes = () => { const m = (globalThis.VRM_MOTS ? globalThis.VRM_MOTS.mots() : null) || { nom: 'paire', noms: 'paires', e: 'e' }; const e = m.e || ''; return [`${m.nom} numéroté${e}`, `${m.noms} numéroté${e}s`, `${m.nom} numéroté${e}`, `${m.noms} numéroté${e}s`, e ? 'f' : 'm']; };
+  // 5.565 (revue des pastilles) : les noms de l'île dans SA langue (vrm-ui.js, clés `cp_*` : « un|plusieurs|un (relié)|
+  //    plusieurs (relié)|genre ») ; « paire » / « article » selon son profil (`cp_numerotes_art`, vrm-mots.js).
+  const CAPTE_NOMS = { ventes: 'cp_ventes', achats: 'cp_achats', bordereaux: 'cp_bordereaux', codes: 'cp_codes', versements: 'cp_versements', messages: 'cp_messages', offres: 'cp_offres', annonces: 'cp_annonces', numerotes: 'cp_numerotes' };
+  const nomCapte = (s) => { const k = CAPTE_NOMS[s]; if (!k) return null; const v = String(TU(k)).split('|'); return v.length === 5 ? v : null; };
   const CAPTE_ORDRE = ['numerotes', 'ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces'];
   const CAPTE_DUREE = 3200;   // 5.519 : l’île reste le temps d’une ligne (~3 s, comme dans l’app), plus longtemps sous la souris
   let capteMontre = null, capteMinuteur = null, capteEssais = 0, capteDemande = false, capteSurvol = false;
-  const nbCapte = (n) => Number(n).toLocaleString('fr-FR');
+  const LOC_CAPTE = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
+  const nbCapte = (n) => { let l = 'fr'; try { l = U.langue ? U.langue() : 'fr'; } catch (_) { l = 'fr'; } return Number(n).toLocaleString(LOC_CAPTE[l] || 'fr-FR'); };
   function phrasesCapte(l) {
     const parts = [];
     let dernier = null;
     for (const s of CAPTE_ORDRE) {
       const n = Number((l.n || {})[s]) || 0;
-      const nom = s === 'numerotes' ? nomsNumerotes() : CAPTE_NOMS[s];
+      const nom = nomCapte(s);
       if (!(n > 0) || !nom) continue;     // jamais « 0 »
       parts.push({ s, n, t: `${nbCapte(n)} ${l.relie ? (n > 1 ? nom[3] : nom[2]) : (n > 1 ? nom[1] : nom[0])}` });
       dernier = { n, g: nom[4] };
     }
     if (!parts.length) return null;
-    if (l.relie && dernier) parts[parts.length - 1].t += ' ' + (dernier.g === 'f' ? (dernier.n > 1 ? 'lues' : 'lue') : (dernier.n > 1 ? 'lus' : 'lu'));
+    if (l.relie && dernier) { const lu = String(TU('cp_lu')).split('|'); parts[parts.length - 1].t += ' ' + (lu[(dernier.g === 'f' ? 2 : 0) + (dernier.n > 1 ? 1 : 0)] || lu[0] || ''); }
     // 5.379 : un lot qui ne porte QUE des N° donnés par VRM se dit « VRM a numéroté ».
-    const titre = l.relie ? 'Compte relié' : parts.every((p) => p.s === 'numerotes') ? 'VRM a numéroté' : 'VRM a capté';
+    const titre = TU(l.relie ? 'cp_t_relie' : parts.every((p) => p.s === 'numerotes') ? 'cp_t_numerote' : 'cp_t_capte');
     return { titre, ligne: parts.map((p) => p.t).join(' · '), parts };
   }
   const INTERACTIF = 'a[href],button,input,select,textarea,summary,label,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[onclick],[tabindex]:not([tabindex="-1"])';
@@ -8752,7 +9799,7 @@ function vrmVerifVisible(sel) {
     const html = U.ileHtml ? U.ileHtml({ t0: [ph.titre, l.nom || ''].filter(Boolean).join(' · '), t1: ph.ligne, icone: 'cloche' }) : esc(ph.ligne);
     poserHtml(capteEl, html);
     const t1 = capteEl.querySelector('.vrm-ile-t1'); if (t1) t1.setAttribute('data-capte-ligne', '');
-    capteEl.setAttribute('aria-label', [ph.titre, l.nom || '', ph.ligne].filter(Boolean).join(' · ') + (voir ? ' — Voir' : ''));
+    capteEl.setAttribute('aria-label', [ph.titre, l.nom || '', ph.ligne].filter(Boolean).join(' · ') + (voir ? ' — ' + TU('cp_voir') : ''));
     if (voir) capteEl.setAttribute('data-capte-voir', voir); else capteEl.removeAttribute('data-capte-voir');
     capteEl.setAttribute('data-capte-lot', String(l.lot || ''));
     capteEl.setAttribute('data-capte-relie', l.relie ? '1' : '0');
@@ -8761,6 +9808,7 @@ function vrmVerifVisible(sel) {
   }
   function demanderCapte() {
     if (CADRE || LISTES || !vivant() || capteDemande || document.visibilityState !== 'visible') return;
+    if (window.__vrmRobot) return;   // 5.594 (`captevol`) : le robot (vrm-capte.js) le dit sur les trois sites — jamais deux fois
     if (carte.classList.contains('on') || question.classList.contains('on')) return;   // jamais par-dessus la carte
     capteDemande = true;
     try {
@@ -8827,14 +9875,34 @@ function vrmVerifVisible(sel) {
       pastilleV.setAttribute('data-verif', e); pastilleV.setAttribute('aria-label', t + ' · ' + TU('a_ouvrir_vrm'));
       pastilleV.hidden = false; hote.setAttribute('data-verif-replie', e); placerV();
     };
+    // 5.565 (revue des pastilles) : la pastille ne parle QUE si une action VRM tourne pour CET onglet — l'écran d'action
+    //    (vrm-action.js, `__vrmActionActive`) ou l'état que le fond pose (`vrmActionEnCours` actif, rafraîchi depuis moins de
+    //    3 min, compte de l'onglet quand il est connu). Une vérification pendant sa navigation ordinaire ne concerne pas VRM :
+    //    ni repli, ni « VRM reprend ». Et « Vérification faite » s'efface seule après quelques secondes.
+    const FAITE_MS = 6000;
+    let actionV = null;
+    const lireActionV = () => { try { chrome.storage.local.get('vrmActionEnCours', (g) => { try { void chrome.runtime.lastError; } catch (_) {} actionV = g && g.vrmActionEnCours && g.vrmActionEnCours.v === 1 ? g.vrmActionEnCours : null; bientotV(); }); } catch (_) {} };
+    const actionEnCoursV = () => {
+      try { if (typeof globalThis.__vrmActionActive === 'function' && globalThis.__vrmActionActive()) return true; } catch (_) {}
+      const a = actionV;
+      if (!a || a.actif !== true || !(Date.now() - Number(a.maj || 0) < 3 * 60000)) return false;
+      const c = listes && listes.compte && listes.compte.id;
+      return !c || String(c) === String(a.uid);
+    };
     const regarderV = () => {
       minuteV = null;
-      const la = verifPresente();
-      if (la) { if (!ouvertMalgre && etatV !== 'page') poserV('page'); else if (etatV === 'page') poserV('page'); }
-      else if (etatV === 'page') poserV('faite');                 // disparue : on le DIT, on ne relance rien
+      const la = verifPresente(), act = actionEnCoursV();
+      if (la && act) { if (!ouvertMalgre && etatV !== 'page') poserV('page'); else if (etatV === 'page') poserV('page'); }
+      else if (la) { if (etatV) poserV(''); }                       // aucune action VRM : sa vérification, VRM se tait
+      else if (etatV === 'page') {
+        if (act) { poserV('faite'); setTimeout(() => { if (etatV === 'faite') poserV(''); }, FAITE_MS); }   // disparue : on le DIT, puis on s'efface
+        else poserV('');                                             // l'action est finie entre-temps : rien à reprendre, rien à dire
+      }
       else if (ouvertMalgre && !la) ouvertMalgre = false;          // une prochaine vérification repliera à nouveau
     };
     const bientotV = () => { if (!minuteV) minuteV = setTimeout(regarderV, 200); };
+    try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmActionEnCours) lireActionV(); }); } catch (_) {}
+    lireActionV();
     pastilleV.addEventListener('click', () => {
       ouvertMalgre = etatV === 'page';
       poserV('');

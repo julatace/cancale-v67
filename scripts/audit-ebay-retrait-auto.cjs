@@ -314,7 +314,7 @@ async function controles(APP, journal) {
       fetch: async () => ({ ok:false,status:409,json: async () => ({ ok: false, reason: 'sku-change', error: 'Le SKU de cette annonce a changé chez eBay.' }) }) }, dit);
     if (!F || !F.retirerEbayAuto) return;
     await F.retirerEbayAuto([{ annonce: annonce(22, avant), numero: '22' }], () => true);
-    dit(toasts.some((t) => /N°22/.test(t) && /pas été retirée/.test(t) && /SKU/.test(t) && /à retirer/.test(t)), 'un refus CERTAIN se dit aussi, avec sa raison (elle reste dans « à retirer »)', JSON.stringify(toasts));
+    dit(toasts.some((t) => /N°22/.test(t) && /pas été retirée?/.test(t) && /SKU/.test(t) && /à retirer/.test(t)), 'un refus CERTAIN se dit aussi, avec sa raison (elle reste dans « à retirer »)', JSON.stringify(toasts));
     // (8 octobre, vérification de la reprise) Un refus qui vient de VRM et pas
     // d'eBay — réglage éteint côté serveur, « rien n'a été envoyé à eBay » —
     // ne s'attribue pas à eBay : le message se contredisait (« eBay a refusé
@@ -350,7 +350,7 @@ async function controles(APP, journal) {
   const iEffet = sansCommentaires.lastIndexOf('let cancelled=false;', iCoque);
   const premierAwait = iEffet >= 0 ? sansCommentaires.indexOf('await ', iEffet) : -1;
   dit(iCoque > 0 && iEffet > 0 && iCoque < premierAwait, 'la coque note si le nuage était là AVANT toute lecture du passage (`nuageAuDepart`, avant le premier `await`)');
-  dit(/passageRetraitEbayAuto\(\{\s*nuageAuDepart,\s*continuer:\(\)=>!cancelled && load\('vrm_ebay_retrait_auto',false\)===true/.test(sansCommentaires),
+  dit(/passageRetraitEbayAuto\(\{\s*nuageAuDepart,\s*continuer:\(\)=>!cancelled && load\('vrm_ebay_retrait_auto',true\)!==false/.test(sansCommentaires),
     'la coque lance LE passage, avec l\'annulation du passage et l\'interrupteur relus avant chaque appel');
   dit(/lireAnnoncesVintedEnLigne\(vintedAccounts\)/.test(sansCommentaires) && /lireVentesVintedProuvees\(vintedAccounts\)/.test(sansCommentaires),
     'la coque lit les annonces en vente et la preuve sur TOUS ses comptes (écartés compris), comme l\'écran eBay');
@@ -388,7 +388,8 @@ const PROUVE = process.argv.includes('--prouve');
     ['un compte bloqué accepté', "if (confirmees.some((v) => v.compte && bloques.has(String(v.compte)))) { ecarte('compte-bloque'); continue; }", ''],
     ['comptes bloqués inconnus lus « aucun »', "const bloques = comptesBloques && typeof comptesBloques.has === 'function' ? comptesBloques : null;", 'const bloques = comptesBloques && typeof comptesBloques.has === \'function\' ? comptesBloques : new Set();'],
     ['un retrait incertain tu', 'const incertain = () => {', 'const incertain = () => { return;'],
-    ['un refus de VRM attribué à eBay', "toast(`N°${d.numero} n'a pas été retirée automatiquement${", "toast(`N°${d.numero} : eBay a refusé le retrait automatique, pas été retirée${"],
+    // (12 déc., langues-12dec : le texte passe par tr('td.eb.pasRetireAuto') ; la mutation fait dire « eBay a refusé » au message)
+    ['un refus de VRM attribué à eBay', "toast(tr('td.eb.pasRetireAuto', { num: d.numero, raison:", "toast(tr('td.eb.pasRetireAuto', { num: d.numero + ' : eBay a refusé le retrait automatique,', raison:"],
     ['la preuve sans la date de sa liste', 'cap: parListe ? f.cap : null, compte:', 'cap: null, compte:'],
   ];
   let nonPris = 0;

@@ -10,6 +10,7 @@
 //   terminer   texte du geste en haut à droite À LA PLACE de la croix (« Terminé » : une feuille de réglages, 19 nov.)
 //   pied       nœud collé en bas de la feuille : LE <Bouton variante="plein">…</Bouton> de la feuille
 //   className, attrs
+//   z          (10 déc.) le plan de la couche (une confirmation passe au-dessus de toute feuille : Z_CONFIRMATION)
 // Ce qu'elle fait seule : portail (un nœud gardé, rien n'est inséré sous <body> à l'ouverture), voile,
 // piège de focus (Tab reste dedans, le focus revient d'où il venait), `FermeAuRetour` de l'app
 // (src/ui/retour.jsx : le geste « retour » du téléphone ferme la feuille du dessus), zone sûre du bas,
@@ -25,13 +26,13 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { cx, focusables, mouvementReduit, portailNatif, useDernier } from './outils.js';
+import { cx, focusables, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
 import { Glyphe } from './icones.jsx';
 
 const DUREE_SORTIE = 300;
 const ORDRE = ['moitie', 'pleine'];
 
-export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto', detentes = null, action = null, terminer = '', pied = null, className = '', attrs = null, children }) {
+export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto', detentes = null, action = null, terminer = '', droite = null, pied = null, className = '', attrs = null, z = null, children }) {
   const idTitre = React.useId();
   const ref = React.useRef(null), refVoile = React.useRef(null), geste = React.useRef(null), avant = React.useRef(null);
   const refFermer = useDernier(onFermer);
@@ -45,13 +46,14 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
   React.useEffect(() => {
     if (ouverte) {
       setMonte(true); setEtat('entree');
-      const r = requestAnimationFrame(() => requestAnimationFrame(() => setEtat('ouverte')));
-      return () => cancelAnimationFrame(r);
+      return undefined;
     }
     setEtat('sortie');
     const t = setTimeout(() => setMonte(false), mouvementReduit() ? 0 : DUREE_SORTIE);
     return () => clearTimeout(t);
   }, [ouverte]);
+  // « entree » → « ouverte » : armé par l'état courant, jamais perdu (outils.js `useEntree`, banc feuille-intacte).
+  useEntree(ouverte, { etat, setEtat });
 
   // Le focus entre dans la feuille (sans faire défiler la page) et revient d'où il venait.
   React.useEffect(() => {
@@ -134,7 +136,7 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
   // couche restait « ouverte », vide, au-dessus de tout (z 19000), et prenait chaque toucher. Une feuille fermée ne prend plus rien.
   const cible = portailNatif(); if (!cible) return null;
   return createPortal(
-    <div className="n-feuille-couche" data-n-etat={ouverte ? etat : 'sortie'} data-n-feuille-couche="">
+    <div className="n-feuille-couche" data-n-etat={ouverte ? etat : 'sortie'} data-n-feuille-couche="" style={z ? { zIndex: z } : undefined}>
       {ouverte ? <FermeAuRetourUi fermer={fermer}/> : null}
       <div className="n-voile" ref={refVoile} onClick={fermer} aria-hidden="true"/>
       <div
@@ -158,7 +160,7 @@ export function Feuille({ ouverte = true, onFermer, titre = '', detente = 'auto'
             <div className="n-feuille-gauche" onPointerDown={(e) => e.stopPropagation()}>{action}</div>
             {titre ? <h2 className="n-feuille-titre" id={idTitre}>{titre}</h2> : <span/>}
             <div className="n-feuille-droite">
-              {terminer
+              {droite ? <span onPointerDown={(e) => e.stopPropagation()}>{droite}</span> : terminer
                 ? <button type="button" className="n-bouton n-feuille-terminer" data-n-variante="texte" onClick={fermer} onPointerDown={(e) => e.stopPropagation()}>{terminer}</button>
                 : <button type="button" className="n-feuille-croix" aria-label={tr('natif.fermer')} onClick={fermer} onPointerDown={(e) => e.stopPropagation()}>
                   <Glyphe nom="close" taille={16}/>

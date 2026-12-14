@@ -28,10 +28,10 @@ export function MiniFrise({ etapes }) {
 // Chaque morceau garde sa taille (jamais rogné) ; s'il manque de place, la ligne passe à la ligne entre deux morceaux.
 // `logo` : le logo du site, posé par l'écran (<LogoSite site={r.site}/>) ; sinon dessiné ici depuis `site`.
 // `etat.etiquette` : l'étiquette d'état dans son propre élément (une <Pastille>{mot}</Pastille>) ; sinon le mot seul.
-export function MetaVente({ site = '', nomSite = '', logo = null, num = '', numDouble = false, taille = '', etat = null, morceaux = [], transporteur = null }) {
+export function MetaVente({ site = '', nomSite = '', logo = null, num = '', numDouble = false, taille = '', etat = null, morceaux = [], transporteur = null, enAttente = false }) {
   const autres = (morceaux || []).filter(Boolean);
   return (
-    <span className="n-vr-meta" data-vr-meta="">
+    <span className="n-vr-meta" data-vr-meta="" data-vr-attente={enAttente ? '' : undefined} style={enAttente ? { visibility: 'hidden' } : undefined}>
       {logo || (site ? <LogoSite site={site} taille={16} nom={nomSite}/> : null)}
       {num ? <Plaque numero={num} doublon={numDouble}/> : null}
       {taille ? <span className="n-vr-morceau" data-vr-taille="">{taille}</span> : null}

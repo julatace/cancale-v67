@@ -10,12 +10,13 @@
   // que l'écran revienne — un voile bloquant est posé ICI, avant le premier dessin (document_start),
   // si l'écran plein était là il y a moins de 3 min (`vrm_action_gel`, posé par vrm-action.js) ;
   // vrm-action.js le retire dès qu'il a pris la place (ou si l'action est finie), 8 s au plus.
+  // 5.579 (`panneaulibre`) : posé SOUS le panneau VRM (2147483646) — seul Vinted est voilé.
   try {
     const g = Number(String(sessionStorage.getItem('vrm_action_gel') || '').split('|')[0]);
     if (g && Date.now() - g < 180000 && !document.getElementById('vrm-action-gel')) {
       const st = document.createElement('style');
       st.id = 'vrm-action-gel';
-      st.textContent = 'html{overflow:hidden!important}html::after{content:"";position:fixed;inset:0;z-index:2147483647;background:rgb(8 20 38/.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}';
+      st.textContent = 'html{overflow:hidden!important}html::after{content:"";position:fixed;inset:0;z-index:2147483645;background:rgb(8 20 38/.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}';
       const poser = () => (document.head || document.documentElement).appendChild(st);
       if (document.documentElement) poser();
       else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); poser(); } }).observe(document, { childList: true });
@@ -49,6 +50,7 @@
       canal = event.ports[0];
       canal.onmessage = (e) => { const m = e && e.data; if (!m || typeof m !== 'object') return; for (const f of recus) { try { f(m); } catch (_) {} } };
       obsVersPage();   // 5.440.3 : « Observer Vinted » déjà allumé quand la page arrive
+      try { cfgVersPage(); } catch (_) {}   // 5.613 : où apprendre la liste des commandes
     } catch (_) {}
   }, false);
   const canalSur = () => { try { return !globalThis.__vrmOrionCompat || globalThis.__vrmCanalInline === true; } catch (_) { return false; } };
@@ -66,6 +68,15 @@
   try {
     chrome.storage.local.get('vrmObservation', (x) => { void (chrome.runtime && chrome.runtime.lastError); obsEtat = (x && x.vrmObservation) || null; obsVersPage(); });
     chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch.vrmObservation) { obsEtat = ch.vrmObservation.newValue || null; obsVersPage(); } });
+  } catch (_) {}
+
+  // ── 5.613 (`configdistante`) : OÙ APPRENDRE la liste des commandes, posé par le FOND seul (`vrmConfigPage`, issu d'une
+  // configuration SIGNÉE et validée) ; remis à la page par le canal privé (une page ne peut ni le lire ni le poser).
+  let cfgPage = null;
+  function cfgVersPage() { versPage({ __tag: 'CANCALE_VINTED_CONFIG', commandes: cfgPage && Array.isArray(cfgPage.commandes) ? cfgPage.commandes.slice(0, 6) : [] }); }
+  try {
+    chrome.storage.local.get('vrmConfigPage', (x) => { void (chrome.runtime && chrome.runtime.lastError); cfgPage = (x && x.vrmConfigPage) || null; cfgVersPage(); });
+    chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch && ch.vrmConfigPage) { cfgPage = ch.vrmConfigPage.newValue || null; cfgVersPage(); } });
   } catch (_) {}
 
   // Injecte inject.js dans le MAIN world (via un <script> pointant sur la
@@ -91,7 +102,7 @@
   //   `domain` restent posés par NOUS : la page ne doit pas pouvoir les dicter.
   surCanal((d) => {
     if (!d || d.__tag !== TAG) return;
-    if (d.kind === 'injectReady') { obsVersPage(); return; }
+    if (d.kind === 'injectReady') { obsVersPage(); try { cfgVersPage(); } catch (_) {} return; }
     try {
       const m = {};
       for (const k of Object.keys(d)) {
@@ -291,7 +302,7 @@
    releverParcours({type:'page',route:parcoursRoute(location.href)||'autre'});
    parcoursTimer=setInterval(()=>{if(!parcoursActif)return;if(Date.now()>parcoursActif.fin){arreterParcoursPage();return;}if(location.href!==parcoursPage){parcoursPage=location.href;releverParcours({type:'page',route:parcoursRoute(location.href)||'autre'});}},400);
    try{parcoursObs=new PerformanceObserver(l=>{for(const r of l.getEntries()){if(!['fetch','xmlhttprequest'].includes(r.initiatorType))continue;const route=parcoursRoute(r.name);if(['api_notifications','api_conversations'].includes(route))releverParcours({type:'requete',route});}});parcoursObs.observe({type:'resource',buffered:false});}catch{}
-   const afficher=()=>{if(!parcoursActif||document.getElementById('vrm-parcours-local'))return;const box=document.createElement('aside');box.id='vrm-parcours-local';box.style.cssText='position:fixed;bottom:12px;left:12px;z-index:2147483647;background:#203b43;color:white;padding:10px 12px;border-radius:8px;font:13px system-ui;max-width:280px';const txt=document.createElement('span');txt.textContent='VRM · Parcours local en cours ';const stop=document.createElement('button');stop.textContent='Arrêter';stop.type='button';stop.style.cssText='margin-left:8px;padding:8px';stop.onclick=()=>{const nonce=parcoursActif?.nonce;arreterParcoursPage();parcoursSend({action:'stop',nonce});};box.append(txt,stop);document.body?.append(box);};
+   const afficher=()=>{if(!parcoursActif||document.getElementById('vrm-parcours-local'))return;const box=document.createElement('aside');box.id='vrm-parcours-local';box.style.cssText='position:fixed;bottom:12px;left:12px;z-index:2147483647;background:#17171A;color:#F5F5F7;padding:14px 16px;border-radius:22px;font:14px system-ui;max-width:280px';const txt=document.createElement('span');txt.textContent='VRM · Parcours local en cours ';const stop=document.createElement('button');stop.textContent='Arrêter';stop.type='button';stop.style.cssText='margin-left:8px;padding:8px';stop.onclick=()=>{const nonce=parcoursActif?.nonce;arreterParcoursPage();parcoursSend({action:'stop',nonce});};box.append(txt,stop);document.body?.append(box);};
    if(document.body)afficher();else document.addEventListener('DOMContentLoaded',afficher,{once:true});
    return true;
   }

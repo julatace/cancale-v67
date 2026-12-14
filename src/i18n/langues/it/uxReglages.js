@@ -15,13 +15,15 @@ export default {
   "uxr.vide.relier": "Collega un account",
   "uxr.vide.ventes": "Nessuna vendita letta per ora.",
   "uxr.vide.stock": "Nessun mobile per ora.",
-  "uxr.vide.stockDetail": "Un mobile e le sue caselle: ogni articolo ha il suo posto.",
+  "uxr.vide.stockDetail": "Ogni articolo ha la sua casella.",
   "uxr.vide.stockGeste": "Crea il mio primo mobile",
   "uxr.vide.notifs": "Niente per ora.",
   "uxr.vide.notifsDetail": "Una vendita, un’offerta o un pacco arrivato appariranno qui.",
   "uxr.nouveau.titre": "Novità",
   "uxr.nouveau.plusTard": "Più tardi",
   "uxr.nouveau.voirTout": "Vedi tutto",
+  // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
+  "uxr.surb.nouveau": "Nuovo",
   "uxr.bd.titre": "Per iniziare",
   "uxr.bd.rang": "{n}/{total}",
   "uxr.bd.masquer": "Nascondi « Per iniziare »",
@@ -38,4 +40,6 @@ export default {
   "uxr.bd.pret": "Tutto pronto",
   "uxr.acct.raisonEmail": "Scrivi prima il nuovo indirizzo",
   "uxr.acct.raisonMdp": "Scrivi prima la nuova password",
+  "uxr.vide.stockCourt": "Nessun mobile",
+  "uxr.vide.stockGesteCourt": "Crea un mobile"
 };

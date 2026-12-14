@@ -217,6 +217,15 @@ export default {
   "veille.versement.pourquoiN": "Vinted solo da esta fecha al abrir cada venta: la extensión las lee cuando vinted.fr está abierto en cada una de estas cuentas. Mientras tanto no están en ningún mes; ninguna se adivina.",
   "veille.versement.heures": { one: "Unas {n} h con vinted.fr abierto.", other: "Unas {n} h con vinted.fr abierto." },
   "veille.versement.geste": "Ver el detalle",
+  // (1er déc., lot une / frise de la fiche)
+  "une.poster": { one: "paquete urgente", other: "paquetes urgentes" },
+  "une.posterQuand": { one: "paquete · {quand}", other: "paquetes · {quand}" },
+  "une.retirer": { one: "paquete que recoger hoy o mañana", other: "paquetes que recoger hoy o mañana" },
+  "une.retour": { one: "devolución que entregar hoy o mañana", other: "devoluciones que entregar hoy o mañana" },
+  "une.vendu.lu": "vendido hoy",
+  "une.vendu.auMoins": "al menos · vendido hoy",
+  "une.vendu.rien": "nada vendido hoy",
+  "une.vendu.passu": "vendido hoy · aún sin leer",
   // (1er déc., lot retraits-hors-ligne) les codes gardés, chiffrés, « vus à hh:mm » (src/App.jsx `BlocCodesHorsLigne`).
   "hl.codes.titre": "Tus códigos de recogida",
   "hl.codes.vuA": "vistos a las {h}",

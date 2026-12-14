@@ -62,11 +62,15 @@ const ADIST_GESTES = {
   // SON geste sur l'envoi aux favoris EN COURS de CE compte — « pause », « reprendre » (SA pause, la même que la fenêtre de
   // vinted.fr), « arreter » (« Tout arrêter » de la fenêtre). Rien ne part chez Vinted par cette commande : elle pilote la file.
   favorisPilote: ['vinted'],
+  // 5.569 (`modifannonce`, 7 déc., Julien : « tu fais tout pareil » que Vintex) : SA modification d'UNE annonce Vinted (prix,
+  // titre, description, couleurs de la liste de Vinted), confirmée, faite EN PLACE par la séquence de la page (jamais une
+  // suppression, jamais une création) : `modifierAnnonceVinted` de l'extension, toutes ses gardes.
+  modifier: ['vinted'],
 };
 // Les gestes qui engagent l'argent ou ne se défont pas (§2.10 : la SEULE confirmation) :
 // accepter vend la paire ; republier supprime l'ancienne annonce.
 const ADIST_PILOTE = ['pause', 'reprendre', 'arreter'];   // 5.560 : les gestes de `favorisPilote`
-const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer'];   // 5.450 : écrire à des personnes ; supprimer (sans retour)
+const ADIST_CONFIRMER = ['accepter', 'republier', 'favoris', 'supprimer', 'modifier'];   // 5.450 : écrire à des personnes ; supprimer (sans retour) ; 5.569 : modifier une annonce
 // Les raisons où RIEN n'est parti et où le geste redeviendra possible tout seul (le bon compte
 // ouvert, une place dans l'heure, la fin d'une pause, la vérification faite) : il ATTEND.
 const ADIST_ATTENDRE = ['absent', 'autre-compte', 'deux-comptes', 'onglet', 'pause', 'verification', 'plafond', 'plafond-jour', 'quota-jour',
@@ -172,6 +176,24 @@ function adistCommande(d) {
     const id = String(a.id == null ? '' : a.id);
     if (!/^\d{4,15}$/.test(id)) return { refus: 'arguments' };
     return out({ id }, id);
+  }
+  // 5.569 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)
+  //    — le prix VU (`prixAvant`, obligatoire : changé chez Vinted ⇒ rien), et seulement ce qu'il change. Une hausse passe ici (SA confirmation exigée, la garde du prix de l'extension) ; clé = l'annonce ET le contenu.
+  if (geste === 'modifier') {
+    const id = String(a.id == null ? '' : a.id), av = adistCents(a.prixAvant), c = a.prix == null ? null : adistCents(a.prix);
+    const titre = a.titre == null ? null : typeof a.titre === 'string' ? a.titre.replace(/\s+/g, ' ').trim() : '';
+    const desc = a.description == null ? null : typeof a.description === 'string' ? a.description.replace(/\r\n?/g, '\n').trim() : '';
+    const coul = a.couleurs == null ? null : Array.isArray(a.couleurs) ? a.couleurs.map(Number) : [];
+    const cC = a.confirmeC == null ? null : Number(a.confirmeC), taille = a.taille == null ? null : Number(a.taille);
+    if (taille != null && !(Number.isSafeInteger(taille) && taille > 0 && taille < 100000000)) return { refus: 'arguments' };
+    if (!/^\d{4,15}$/.test(id) || !Number.isInteger(av) || av < 100 || av >= 10000000) return { refus: 'arguments' };
+    if (c != null && !(Number.isInteger(c) && c >= 100 && c < 10000000)) return { refus: 'arguments' };
+    if (titre === '' || (titre && titre.length > 100) || desc === '' || (desc && desc.length > 5000)) return { refus: 'arguments' };
+    if (coul && (!coul.length || coul.length > 2 || coul.some((x) => !(Number.isSafeInteger(x) && x > 0 && x < 1000000)))) return { refus: 'arguments' };
+    if (cC != null && !(Number.isInteger(cC) && cC >= 100 && cC < 10000000)) return { refus: 'arguments' };
+    if (c == null && titre == null && desc == null && coul == null && taille == null) return { refus: 'arguments' };
+    const args = Object.assign({ id, prixAvant: av / 100 }, c != null ? { prix: c / 100 } : {}, titre != null ? { titre } : {}, desc != null ? { description: desc } : {}, coul ? { couleurs: coul } : {}, taille != null ? { taille } : {}, cC != null ? { confirmeC: cC } : {});
+    return out(args, id + ':' + adistEmpreinte({ v: 1, args }).slice(0, 8));
   }
   if (geste === 'bordereau') {
     if (!adistNum(a.tx)) return { refus: 'arguments' };
@@ -309,10 +331,18 @@ export function vueCommandeDistance(l, maintenant = Date.now()) {
   else if (!['attente', 'pris', 'fait', 'refuse', 'incertain', 'annulee'].includes(brut)) etat = 'refuse';
   return { id: String(l.id), geste: String(l.geste || ''), site: String(l.site || ''), compte: String(l.compte || ''), etat, code: String(l.code || ''), raison: String(l.raison || ''),
     num: String(l.num || ''), avant: n(l.avant), apres: n(l.apres), demandeLe: dem, prisLe: n(l.prisLe), finiLe: n(l.finiLe), fin, par: String(l.appareil || ''),
-    attend: String(l.attend || ''), pdf: l.pdf === true || l.pdf === 'true', cle: String(l.cle || '') };
+    attend: String(l.attend || ''), pdf: l.pdf === true || l.pdf === 'true', cle: String(l.cle || ''), retour: retourDeCommande(l) };
+}
+// (11 déc., ext. 5.599 `retourrassurant`) Les champs à plat d'une commande (`retourIssue`, `retourPhrase`…) ⇒ le retour (null s'ils manquent : extension plus ancienne).
+export function retourDeCommande(l) {
+  if (!l || !l.retourIssue || !l.retourPhrase) return null;
+  let vars = {}; try { vars = JSON.parse(l.retourVars || '{}') || {}; } catch (_) { vars = {}; }
+  return { v: 1, issue: String(l.retourIssue), action: String(l.retourAction || ''), cause: String(l.retourCause || ''), etat: String(l.retourEtat || ''), phrase: String(l.retourPhrase), geste: String(l.retourGeste || 'aucun'), vars: vars && typeof vars === 'object' ? vars : {} };
 }
 export const SELECT_DISTANCE = 'id,etat:meta->>etat,geste:meta->>geste,site:meta->>site,compte:meta->>compte,num:meta->>num,avant:meta->>avant,apres:meta->>apres,'
-  + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle';
+  + 'demandeLe:meta->>demandeLe,expire:meta->>expire,prisLe:meta->>prisLe,finiLe:meta->>finiLe,code:meta->>code,raison:meta->>raison,appareil:meta->>appareil,attend:meta->>attend,pdf:meta->>pdf,cle:meta->>cle'
+  // (11 déc., ext. 5.599 `retourrassurant`) le retour de l'action, écrit À PLAT par l'extension (son état RELU après l'échec).
+  + ',retourIssue:meta->>retourIssue,retourAction:meta->>retourAction,retourCause:meta->>retourCause,retourEtat:meta->>retourEtat,retourPhrase:meta->>retourPhrase,retourGeste:meta->>retourGeste,retourVars:meta->>retourVars';
 export const SELECT_PRESENCE = 'id,atMs:meta->>atMs,ver:meta->>ver,enCours:meta->>enCours,rt:meta->>rt,appareil:data->appareil,comptes:data->comptes,retenues:data->retenues,serveur:data->serveur,favoris:data->favoris';
 
 // Les quatre groupes de la file (« En attente / En cours / Fait / Refusé »), du plus récent au plus ancien.

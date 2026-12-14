@@ -85,15 +85,18 @@ function mesure() {
     const logos = [...r.querySelectorAll('[data-vt-transporteur] [data-transporteur-logo], [data-vt-transporteur] svg')].filter((e) => e.getClientRects().length);
     const logo = logos[0] || null;
     const logoEntier = logo ? (dans(R(logo), rr) && !rogne(logo, r) && R(logo).width >= 14) : null;
-    const gestes = [...r.querySelectorAll('[data-vt-relier], [data-vt-plus-prix], [data-vt-prix-champ]')].filter(vis).length;
+    // (8 déc.) `relie-info` : « Relié » est une INFORMATION de la ligne d'état depuis le 7 déc. (capture de Julien), pas un geste.
+    const gestes = [...r.querySelectorAll('[data-vt-relier]:not([data-vt-relier="relie-info"]), [data-vt-plus-prix], [data-vt-prix-champ]')].filter(vis).length;
     const balayage = [...r.querySelectorAll('.n-rangee-action')].map((b) => b.textContent.trim());
+    // (8 déc.) « Relier un achat » VISIBLE sur la rangée (décision du 2 déc., lot ventes-relier-achat : « plus de doublon au balayage »).
+    const relierVu = [...r.querySelectorAll('[data-vl-relier-achat]')].filter(vis).length > 0;
     const v = r.querySelector('.n-vignette');
     const img = v && (v.tagName === 'IMG' ? v : v.querySelector('img'));
     const vide = v && v.matches('.n-vignette-vide, [data-n-sans-photo]') ? v : (v && v.querySelector('[data-photo-vinted="perdue"], [data-photo-vinted="attente"]'));
     const fond = vide ? getComputedStyle(vide).backgroundColor : '';
     const cle = r.getAttribute('data-vn-rang') || r.getAttribute('data-vn-route') || r.getAttribute('data-toutes-id') || '';
     return { cle: cle.replace(/^v:/, ''), h: Math.round(rr.height), w: Math.round(rr.width), tw: t ? Math.round(R(t).width) : 0, titre: t ? t.textContent.trim().slice(0, 40) : '', mots, coupes,
-      logo: logo ? logoEntier : null, gestes, balayage, achat: r.getAttribute('data-vr-achat'), photo: !!(img && img.getAttribute('src')), vide: !!vide,
+      logo: logo ? logoEntier : null, gestes, balayage, relierVu, achat: r.getAttribute('data-vr-achat'), photo: !!(img && img.getAttribute('src')), vide: !!vide,
       videPlein: !!vide && !/rgba\(0, 0, 0, 0\)|transparent/.test(fond) && fond !== '', grise: !!(v && !img && !vide), corps: corps ? Math.round(R(corps).height) : 0 };
   });
   return { rangs: out, deb: document.documentElement.scrollWidth - innerWidth, tab: [...document.querySelectorAll('[data-vn="ventes"] [data-tt-ligne], [data-ventes-tableau] [data-tt-ligne]')].filter(vis).length,
@@ -163,8 +166,12 @@ async function onglet(pg, cle) {
         const gestes = rs.filter((x) => x.gestes > 0);
         dit(!gestes.length, `R ni « Relier » ni « + prix » posés sur les rangées (${gestes.length} rangées en portent)`);
         const libres = rs.filter((x) => x.achat === 'libre'), connus = rs.filter((x) => x.achat === 'connu');
-        dit(libres.length > 0 && libres.every((x) => x.balayage.some((a) => /relier/i.test(a))), `R une vente SANS achat garde « Relier » au balayage (${libres.length})`);
-        dit(connus.every((x) => !x.balayage.some((a) => /relier|prix d/i.test(a))), `R une vente AU prix connu n'a ni « Relier » ni « Prix d'achat » (${connus.length})`);
+        // (8 déc., ventes-moins-texte) Règle du 25 nov. « Relier au balayage » REMPLACÉE par la décision du 2 déc. (lot ventes-relier-achat,
+        // Julien : « c'est plutôt RELIER UN ACHAT ») : le geste est VISIBLE sur la rangée (`AchatRangee`, l'icône `[data-vl-relier-achat]`),
+        // « plus de doublon au balayage » (src/natif/ecrans/rangeeVente.jsx `useAchatRange`). Jugé : chaque vente sans achat l'offre (sur la
+        // rangée ou au balayage), et la rangée reste ≤ 104 px (H) ; une vente au prix connu ne l'a nulle part.
+        dit(libres.length > 0 && libres.every((x) => x.relierVu || x.balayage.some((a) => /relier/i.test(a))), `R une vente SANS achat offre « Relier un achat » (rangée ou balayage) (${libres.length})`, libres.filter((x) => !x.relierVu).slice(0, 3).map((x) => x.titre));
+        dit(connus.every((x) => !x.relierVu && !x.balayage.some((a) => /relier|prix d/i.test(a))), `R une vente AU prix connu n'a ni « Relier » ni « Prix d'achat » (${connus.length})`);
         const txnSeule = rs.filter((x) => PHOTO_TXN.has(x.cle));
         if (og !== 'toutes' || txnSeule.length) dit(txnSeule.length > 0 && txnSeule.every((x) => x.photo), `P la photo lue dans SA transaction est montrée (${txnSeule.filter((x) => x.photo).length}/${txnSeule.length})`, txnSeule.filter((x) => !x.photo).slice(0, 3).map((x) => x.titre));
         const pleins = rs.filter((x) => x.videPlein);
@@ -177,7 +184,8 @@ async function onglet(pg, cle) {
         if (cible) {
           await pg.locator(`[data-vn-route="${cible}"] .n-rangee-corps`).first().click();
           await attendre(pg, () => !!document.querySelector('[data-vn-gestes] [data-vn-geste="prix-achat"]'), 8000);
-          const f = await pg.evaluate(() => ({ relier: !!document.querySelector('[data-vn-gestes] [data-vn-geste="relier-achat"]'), prix: !!document.querySelector('[data-vn-gestes] [data-vn-geste="prix-achat"] [data-vt-prix-champ]') }));
+          // (8 déc.) « Relier un achat » de la fiche vit dans « Annonce · Achat » (`LiensVente`, `[data-vl-liens]`) depuis le 2 déc.
+          const f = await pg.evaluate(() => ({ relier: !!document.querySelector('[data-vn-gestes] [data-vn-geste="relier-achat"], [data-vl-liens] [data-vl-relier-achat]'), prix: !!document.querySelector('[data-vn-gestes] [data-vn-geste="prix-achat"] [data-vt-prix-champ]') }));
           await pg.screenshot({ path: path.join(SHOTS, `rangee-fiche-${W}-${th}.png`) });
           dit(f.relier && f.prix, `R la fiche d'une vente sans achat porte « Relier » et le champ « Prix d'achat »`, f);
         } else dit(MUTATION !== '', 'R une vente sans achat dans « En route »');

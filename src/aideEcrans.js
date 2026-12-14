@@ -25,10 +25,12 @@ export const ARTICLES_AIDE = {
   signaler: 'Signaler un problème',
   // (15 nov., parcours nouveau) les écrans d'aujourd'hui
   'premiers-pas': 'Tes premières minutes sur VRM',
+  // (10 déc., nouveau-vendeur) la question que se pose tout nouveau vendeur Vinted
+  'compte-vinted': 'Est-ce risqué pour mon compte Vinted ?',
   parametres: 'Paramètres : où trouver quoi',
   stock: 'Le Stock en étagères',
   'retirer-ailleurs': 'Vendue ? La retirer des autres sites',
-  'meme-photo': 'Même photo qu’une paire Vinted : relier',
+  'meme-photo': 'Même photo qu’un article Vinted : relier',
   republier: 'Republier, pas à pas',
   retours: 'Retours : « À renvoyer »',
   'argent-a-venir': 'L’argent à venir',
@@ -82,11 +84,11 @@ export const AIDE_ECRANS = {
   ] },
   garage: { article: 'numeros', questions: [
     ['Comment retrouver une paire ?', 'Cherche son numéro : VRM te dit le meuble et la case.'],
-    ['Un numéro peut-il changer ?', 'Presque jamais. Une annonce sans numéro en reçoit un, et un doublon se règle. Les nouveaux numéros à écrire là où tes articles sont rangés restent listés jusqu’à « C’est écrit ».'],
+    ['Un numéro peut-il changer ?', 'Presque jamais. Une annonce sans numéro en reçoit un, et un doublon se règle. Un numéro changé se lit dans la fiche de l’article.'],
     ['Pourquoi du rouge ?', 'Deux paires présentes sous le même numéro : c’est le seul risque d’envoyer le mauvais article. Vérifie les deux là où ils sont rangés.'],
   ] },
   settings: { article: 'extension', questions: [
-    ['Comment installer l’extension ?', 'Télécharge-la et dézippe-la. Dans chrome://extensions, allume « Mode développeur », puis « Charger l’extension non empaquetée » et choisis le dossier.'],
+    ['Comment installer l’extension ?', 'Touche « Ajouter l’extension » : c’est tout. Ensuite, ouvre Vinted dans ce navigateur.'],
     ['Comment relier ma boîte e-mail ?', 'Dans Réglages, partie « Mes e-mails » : VRM te donne ton adresse et la règle à copier dans Gmail, iCloud ou Outlook.'],
     ['Comment résilier ?', 'Dans Réglages, « Mon abonnement » : « Résilier ». Tu gardes VRM jusqu’à la fin du mois payé, et tes données restent intactes.'],
   ] },
@@ -96,3 +98,7 @@ export const AIDE_ECRANS = {
     ['Comment rejoindre un groupe ?', 'Avec le code que son créateur te donne. Tu peux le quitter quand tu veux.'],
   ] },
 };
+
+// (10 déc., main-vert — budget de démarrage) Venue de src/aideFiches.js (qui la ré-exporte) : la coque la lit au démarrage.
+// Les panneaux de Réglages qu'un lien `reglage=` sait ouvrir (`DEMANDE_REGLAGE_SOUS`).
+export const REGLAGES_AIDE = ['push', 'agenda', 'vacances', 'numeros', 'modeles', 'imprimante', 'regime', 'apparence', 'stream', 'zoom', 'corbeille', 'verifier', 'toutvabien', 'connexions', 'depannage', 'appareils', 'double', 'equipe', 'abonnement', 'widget'];

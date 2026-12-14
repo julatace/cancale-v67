@@ -151,9 +151,10 @@ async function verifierGroupes(pg, nom, attendus) {
     // 1. le compte UNE fois (par groupe), hors des lignes d'une AUTRE sorte (une masquée dit son compte sur sa ligne).
     const texteDisparues = await pg.evaluate((sel) => { const c = document.querySelector(sel).cloneNode(true); c.querySelectorAll('.vrm-moderation-ligne').forEach((x) => x.remove()); document.body.appendChild(c); const t = c.innerText; c.remove(); return t; }, CARTE);
     dit(occurrences(texteDisparues, a.login) === 1, `${nom} : « ${a.login} » écrit une seule fois pour ses disparues`, String(occurrences(texteDisparues, a.login)));
-    const enTete = new RegExp(`${a.n} annonces? (ont|a) disparu de[  ]${a.login}`);
-    dit(enTete.test(texteCarte), `${nom} : la ligne « ${a.n} annonce(s) ont disparu de ${a.login} »`, texteCarte.slice(0, 200));
-    dit((await gi.locator('[data-moderation-fenetre]').count()) === 1 && /entre le .+ et le /.test(await gi.locator('[data-moderation-fenetre]').innerText()), `${nom} : ${a.login} : la fenêtre dite une fois sur la ligne (« entre le … et le … »)`, (await gi.locator('[data-moderation-fenetre]').count()) ? await gi.locator('[data-moderation-fenetre]').innerText() : '');
+    // (29 nov., « moins de texte », 9d080e661) la ligne dit « 5 annonces disparues » ; le compte et la fenêtre courte dessous.
+    const enTete = new RegExp(`${a.n}[ \u00a0]annonces?[ \u00a0]disparues?`);
+    dit(enTete.test(texteCarte), `${nom} : la ligne « ${a.n} annonce(s) disparue(s) »`, texteCarte.slice(0, 200));
+    dit((await gi.locator('[data-moderation-fenetre]').count()) === 1 && new RegExp(`^${a.login}[ \u00a0]·[ \u00a0]\\d`).test(await gi.locator('[data-moderation-fenetre]').innerText()), `${nom} : ${a.login} : la fenêtre dite une fois sur la ligne (« compte · 5–7 déc. »)`, (await gi.locator('[data-moderation-fenetre]').count()) ? await gi.locator('[data-moderation-fenetre]').innerText() : '');
     const longsLigne = await longsTextes(gi);
     dit(!longsLigne.length, `${nom} : ${a.login} : la ligne n'a aucun texte de plus de 8 mots`, longsLigne.join(' | '));
     dit((await gi.evaluate((x) => x.getBoundingClientRect().height)) <= 90, `${nom} : ${a.login} : la ligne reste compacte (≤ 90 px)`, String(await gi.evaluate((x) => Math.round(x.getBoundingClientRect().height))));
@@ -250,7 +251,7 @@ async function scenario(nav, { cas, largeur, sombre }) {
       const cle = await f.locator('[data-moderation-vu]').first().getAttribute('data-moderation-vu');
       await f.locator('[data-moderation-vu]').first().click();
       await pg.waitForTimeout(700);
-      dit(Number(await pg.locator(CARTE).getAttribute('data-moderation')) === 4 && /4 annonces ont disparu de[  ]shop_cancale/.test(await pg.locator(CARTE).innerText()) && (await f.locator('[data-moderation-case]').count()) === 4, `${nom} : « C’est vu » ⇒ la case sort (4 restantes, ligne à jour)`);
+      dit(Number(await pg.locator(CARTE).getAttribute('data-moderation')) === 4 && /4[ \u00a0]annonces[ \u00a0]disparues/.test(await pg.locator(CARTE).innerText()) && (await f.locator('[data-moderation-case]').count()) === 4, `${nom} : « C’est vu » ⇒ la case sort (4 restantes, ligne à jour)`);
       const vu = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_moderation_vu') || '{}'); } catch (_) { return {}; } });
       dit(Object.prototype.hasOwnProperty.call(vu, cle), `${nom} : rangée dans vrm_moderation_vu`, JSON.stringify(vu).slice(0, 120));
     }

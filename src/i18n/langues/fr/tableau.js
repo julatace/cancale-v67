@@ -2,7 +2,7 @@
 export default {
   "tableau.maj.lecture": "Lecture en cours…",
   "tableau.maj.passu": "Pas encore lu",
-  "tableau.maj.instant": "Mis à jour à l’instant",
+  "tableau.maj.instant": "À l’instant",
   "tableau.maj.min": "Mis à jour il y a {n} min",
   "tableau.maj.h": "Mis à jour il y a {n} h",
   "tableau.maj.j": {"one": "Mis à jour il y a {n} jour", "other": "Mis à jour il y a {n} jours"},
@@ -149,7 +149,7 @@ export default {
   "auto.nego.tranchesBientot": "Marge par tranche de prix et bonus de lot : pas encore dans le moteur. Rien n’est rangé tant qu’il ne sait pas les appliquer.",
   "auto.baisse.extLbc": "Leboncoin : il faut l’extension {v} ou plus récente.",
   "tableau.msg.relireEbay": "Relire les messages eBay",
-  "auto.titre": "Automatisations",
+  "auto.titre": "Automatismes",
   "auto.desc": "Messages aux favoris, offres, baisses, republication",
   "auto.etat.on": "Activé",
   "auto.etat.off": "Désactivé",
@@ -376,7 +376,7 @@ export default {
   "la.lot.sans": "Lot · {k} relié(s)",
   "la.serie.n": "{i} sur {n}",
   "la.serie.passer": "Passer",
-  "la.serie.fin": "Série finie : {n} reliée(s)",
+  "la.serie.fin": { one: "Série finie : {n} reliée", other: "Série finie : {n} reliées" },
   "la.serie.rien": "Rien à relier : tout a son achat",
   "la.serie.entree": "Relier en série",
   "la.serie.sansAchat": "{n} sans achat",
@@ -400,6 +400,7 @@ export default {
   "la.inv.confirmerVente": "Relier à cette vente ?",
   "la.inv.confirmerAnnonce": "Relier à cette annonce ?",
   "la.inv.achete": "Ton achat",
-  "la.inv.lot": "Lot · {k} sur {n} relié(s) : choisis l’article suivant",
-  "la.inv.lotSans": "Lot · {k} relié(s) : choisis l’article suivant"
+  "la.inv.lot": "Lot · reliés : {k} sur {n} — choisis l’article suivant",
+  "la.inv.lotSans": "Lot · {k} relié(s) : choisis l’article suivant",
+  "tableau.pilule.tous": "Tous",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

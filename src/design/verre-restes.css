@@ -23,10 +23,6 @@
   }
   :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant]::before, :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] + .sb-rangee-site::before { display: none !important; }
   /* La rangée d'origine : le titre en entier (deux lignes), plus de prix à droite (il est en grand dessous), la place du « × ». */
-  :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] :is(.vrm-ui-ligne-textes, .vrm-eb-texte) { flex: 1 1 0 !important; min-width: 0 !important; padding-right: 48px !important; }
-  :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] :is(.vrm-ui-ligne-titre > span:last-child, .vrm-eb-titre) { white-space: normal !important; overflow: visible !important; display: block !important; -webkit-line-clamp: unset !important; font-size: 17px !important; line-height: 22px !important; }
-  :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] :is(.vrm-ui-ligne-sous, .vrm-eb-meta, .vrm-eb-etat) { white-space: normal !important; overflow: visible !important; }
-  :root:root:root:root:root:root:root body .sb-rangee-site[data-sb-avant] :is(.vrm-ui-ligne-valeur, .vrm-eb-droite) { display: none !important; }
   :root:root:root:root:root:root:root body .sb-rangee-site.vrm-eb-carte[data-sb-avant] { display: block !important; }
   :root:root:root:root:root:root:root body .sb-rangee-site.vrm-eb-carte[data-sb-avant] .vrm-eb-tete { padding: 0 !important; min-height: 0 !important; }
   /* Le Stock : le geste de la rangée (« Ranger » / « Voir ») reste à droite, à côté du « × ». */
@@ -63,13 +59,10 @@
 :root:root:root:root:root:root:root body .vrm-market-space .vrm-ui-afaire.vrm-pf-afaire :not(.vrm-ui-afaire-point) { color: var(--sv-clair) !important; }
 :root:root:root:root:root:root:root body .vrm-market-space :is(.vrm-ebay-suite > .vrm-note-ligne, .vrm-eb-inactives > [data-inactives-note], .vrm-ebay-reglages > .vrm-ios-groupe-titre, .vrm-pf-liste > .vrm-pf-pied, .vrm-pf-vc .vrm-pf-pied, [data-diag-lbc] > details > summary),
 :root:root:root:root:root:root:root body .vrm-market-space :is(.vrm-ebay-suite > .vrm-note-ligne, .vrm-pf-liste > .vrm-pf-pied, .vrm-pf-vc .vrm-pf-pied) :is(span, b, summary, button.vrm-pop-chip, svg) { color: var(--sv-clair-2) !important; }
-:root:root:root:root:root:root:root body .vrm-market-space :is(.vrm-ebay-suite > .vrm-note-ligne b, .vrm-eb-inactives > .vrm-eb-inactives-tete, .vrm-eb-inactives > .vrm-eb-inactives-tete *, .vrm-lbc-ecran > details.vrm-repli > summary) { color: var(--sv-clair) !important; }
 :root:root:root:root:root:root:root body .vrm-market-space .vrm-pf-vc .vrm-pf-pied button.vrm-pop-chip { background: var(--sv-verre-fin) !important; box-shadow: inset 0 0 0 1px var(--sv-verre-fin-bord) !important; }
 
 /* ── 3. STOCK : un meuble se GLISSE par sa poignée (monter / descendre au doigt) ── */
 :root:root:root:root:root:root:root body .vrm-etag-poignee { touch-action: none !important; cursor: grab !important; }
 :root:root:root:root:root:root:root body .vrm-etag-poignee:active { cursor: grabbing !important; }
-:root:root:root:root:root:root:root body [data-meuble][data-meuble-glisse] { position: relative !important; z-index: 5 !important; transition: none !important; box-shadow: var(--sv-ombre) !important; opacity: .96 !important; }
-:root:root:root:root:root:root:root body [data-meuble][data-meuble-cible] { box-shadow: inset 0 3px 0 var(--sv-clair) !important; }
 
 } /* fin de @layer vrm-verre */

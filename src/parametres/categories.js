@@ -42,28 +42,28 @@ export const CATEGORIES = [
   ] },
   { id: 'plateformes', ic: 'grid', groupes: [
     { id: 'comptes', items: ['liens', 'mes-plateformes', 'ebay', 'historique'] },
-    { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'adresses', 'sms-colis', 'import'] },
+    { id: 'lectures', titre: 'parametres.g.lectures', items: ['adresse-vrm', 'ventes-email', 'adresses', 'sms-colis', 'import'] },
   ] },
   { id: 'extension', ic: 'spark', groupes: [
     { id: 'extension', titre: 'parametres.g.extension', items: ['connexionsext', 'adistance', 'capte'] },
-    { id: 'auto', titre: 'parametres.g.auto', items: ['automatisations-ext', 'ebay-automatismes', 'offres-auto-sites', 'ebay-recherches'] },
+    { id: 'auto', titre: 'parametres.g.auto', items: ['automatisations-ext', 'ebay-automatismes', 'ebay-vente', 'offres-auto-sites', 'ebay-recherches'] },
     { id: 'prudence', titre: 'parametres.g.prudence', items: ['securite-comptes', 'discretion', 'vacances', 'santecomptes'] },
   ] },
   { id: 'ventes', ic: 'truck', groupes: [
     { id: 'colis', titre: 'parametres.g.colis', items: ['imprimante', 'carte-merci'] },
     // « Stock et rangement » : le titre d'avant, et le lien « Organisation » dessous (CLAUDE.md §3).
-    { id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends'], pied: 'stock' },
+    { id: 'stock', titre: 'reglages.groupe.stock', items: ['numeros', 'etiquetage', 'je-vends', 'aidant'], pied: 'stock' },
     { id: 'annonces', titre: 'reglages.groupe.annonces-reglages', items: ['modeles'] },
   ] },
   { id: 'argent', ic: 'euro', groupes: [
     { id: 'compta', items: ['regime', 'objectif-mois', 'prixachat', 'masques'] },
   ] },
   { id: 'notifications', ic: 'bell2', groupes: [
-    { id: 'notifications', items: ['push', 'alertes', 'rappels', 'agenda'] },
+    { id: 'notifications', items: ['push', 'decisions', 'alertes', 'rappels', 'agenda'] },
   ] },
   { id: 'apparence', ic: 'palette', groupes: [
     { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom'] },
-    { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'ma-journee', 'atelier'] },
+    { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'onglets-barre', 'ma-journee', 'atelier'] },
     { id: 'stream', titre: 'parametres.g.stream', items: ['presentation', 'stream-on', 'stream'] },
     { id: 'raccourcis', titre: 'parametres.g.raccourcis', items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] },
   ] },
@@ -73,7 +73,7 @@ export const CATEGORIES = [
     { id: 'securite', items: ['securite'] },
     { id: 'sauvegarde', titre: 'parametres.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'], pied: 'sauvegarde' },
     { id: 'fichiers', titre: 'parametres.g.fichiers', items: ['donnees', 'copieannonces', 'importer'] },
-    { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'conditions'] },
+    { id: 'confidentialite', titre: 'reglages.groupe.donnees', items: ['tes-donnees', 'journal-vrm', 'mesure-demarrage', 'conditions'] },
   ] },
   { id: 'aide', ic: 'help', groupes: [
     { id: 'etat', titre: 'parametres.g.etat', items: ['toutvabien', 'verifier', 'connexions', 'sante', 'statut'] },
@@ -162,3 +162,5 @@ export const SECTIONS_PARAMETRES = [
   ['rarement', ['securite-donnees', 'aide']],
 ];
 export const VALEUR_DE_CATEGORIE = { ventes: 'imprimante', extension: 'automatisations-ext', argent: 'regime', apparence: 'langue' };
+// La disposition v4 (9 déc.) est dans src/parametres/categoriesV4.js : ce fichier part au démarrage (App lit LIENS_PROFONDS),
+// elle ne sert qu'à Réglages, chargé à la demande (10 déc., budget de vitesse).

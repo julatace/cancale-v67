@@ -141,8 +141,21 @@
     const u = adresseNotificationsVinted(url);
     return !!u && /^\/(?:api\/v\d+\/(?:user_)?notifications|inbox-notifications\/v\d+\/notifications)(?:\/|$)/i.test(u.pathname);
   };
+  // 5.613 (`configdistante`) : des chemins EN PLUS pour la liste des commandes (OÙ apprendre), reçus du fond par le canal
+  // privé seulement. Revalidés ICI (un mot, `{n}` ou `v{n}` par segment, une lecture d'API) et traduits en expression ICI :
+  // la configuration ne contient aucune expression. Réponse rangée seulement si GET et 2xx (comme `escrow_orders`).
+  let cmdConfig = [];
+  const SEG_CFG = /^(?:[a-z0-9][a-z0-9_-]{0,39}|\{n\}|v\{n\})$/;
+  const motifCfg = (ch) => {
+    const segs = String(ch || '').split('/').slice(1);
+    if (!/^\//.test(String(ch || '')) || !segs.length || segs.length > 8 || !segs.every((x) => SEG_CFG.test(x)) || !segs.some((x) => x === 'api' || x === 'v{n}')) return null;
+    return new RegExp('^' + segs.map((x) => (x === '{n}' ? '\\/\\d{1,20}' : x === 'v{n}' ? '\\/v\\d{1,2}' : '\\/' + x.replace(/[-]/g, '\\-'))).join('') + '\\/?$');
+  };
+  surCanal((d) => { try { if (d && d.__tag === 'CANCALE_VINTED_CONFIG') cmdConfig = (Array.isArray(d.commandes) ? d.commandes : []).slice(0, 6).map(motifCfg).filter(Boolean); } catch (_) {} });
+  const cheminDe = (url) => { try { return new URL(String(url), location.href).pathname; } catch (_) { return ''; } };
   const matchHarvest = (url) => {
     if (listeNotificationsVinted(url)) return {type:'notifications',id:null};
+    if (cmdConfig.length) { const p = cheminDe(url); if (p && cmdConfig.some((re) => re.test(p))) return { type: 'escrow_orders', id: null }; }
     for (const h of HARVEST) {
       const m = h.re.exec(url);
       if (!m) continue;
@@ -1644,6 +1657,11 @@ function nettoyerRelaisSuivi(r) {
   // Le fond la range dans `panel_formes_suivi.listecmd` : c'est elle qui dira, au prochain lot,
   // où lire les ventes et les achats (identité : n° de transaction, §5).
   const RE_LISTE_CMD = /^\/escrow-orders\/api\/v\d+\/current-user\/escrow-orders\/?$|^\/api\/v\d+\/(?:my[_-]?orders|orders|escrow[_-]orders)\/?$|^\/api\/v\d+\/(?:users\/\d{1,20}\/|current[_-]user\/)(?:orders|sales|purchases|transactions)\/?$/;
+  // 5.570 (`commandesboite`, 7 déc.) : les DÉTAILS d'une commande que la page charge en ouvrant SA conversation (ce que lit
+  // Vintex, mesuré par l'Observateur : `escrow-orders/api/v2/escrow-orders/{n°}` et `messaging/main/conversations/{uuid}`).
+  // Leur forme n'a jamais été vue : on la NOTE (noms et types, jamais une valeur), rien n'en est conclu ni lu par VRM.
+  const RE_DETAIL_CMD = /^\/escrow-orders\/api\/v\d+\/escrow-orders\/[1-9]\d{0,19}\/?$|^\/messaging\/main\/conversations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/;
+  const formesCmdVues = new Set();
   let formeCmdVue = '';
   const noteFormeCommandes = (method, url, status, lireTexte) => {
     try {
@@ -1651,17 +1669,19 @@ function nettoyerRelaisSuivi(r) {
       const st = Number(status);
       if (!(st >= 200 && st < 300)) return;
       let U = null; try { U = new URL(url, location.origin); } catch (_) { return; }
-      if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !RE_LISTE_CMD.test(U.pathname)) return;
+      const detail = RE_DETAIL_CMD.test(U.pathname);
+      if (!/(^|\.)vinted\.[a-z.]+$/i.test(U.hostname) || !(RE_LISTE_CMD.test(U.pathname) || detail)) return;
       Promise.resolve().then(lireTexte).then((t) => {
         if (typeof t !== 'string' || t.length < 2 || t.length > 3000000) return;
         let j = null; try { j = JSON.parse(t); } catch (_) { return; }
         if (!j || typeof j !== 'object') return;
         if (typeof j.code === 'number' && j.code !== 0) return;                     // un refus n'est pas une forme
         const forme = formeSuivi(j);
-        const sig = U.pathname + '|' + Object.keys(forme).sort().join(',');
-        if (sig === formeCmdVue) return;                                           // déjà envoyée par cette page
-        formeCmdVue = sig;
-        const chemin = U.pathname.replace(/\/\d{1,20}(?=\/|$)/g, '/{id}').slice(0, 120);
+        const chemin = U.pathname.replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/g, '/{uuid}').replace(/\/\d{1,20}(?=\/|$)/g, '/{id}').slice(0, 120);
+        const sig = chemin + '|' + Object.keys(forme).sort().join(',');
+        if (sig === formeCmdVue || formesCmdVues.has(sig)) return;                 // déjà envoyée par cette page
+        formeCmdVue = sig; formesCmdVues.add(sig);
+        if (formesCmdVues.size > 20) formesCmdVues.clear();
         post({ kind: 'formeCommandes', chemin, forme });
       }).catch(() => {});
     } catch (_) {}

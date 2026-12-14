@@ -1,0 +1,22 @@
+// en · Photo preuve à l'emballage (9 déc., lot photo-preuve) — src/preuveColis.js, src/PhotosPreuve.jsx.
+export default {
+  "ppc.titre": "Parcel photo",
+  "ppc.prendre": "Parcel photo",
+  "ppc.deuxieme": "2nd photo",
+  "ppc.voir": "View parcel photo {n}",
+  "ppc.retirerN": "Remove photo {n}",
+  "ppc.envoi": "Uploading…",
+  "ppc.lecture": "Loading…",
+  "ppc.pasSuDit": "The database did not answer",
+  "ppc.facultatif": "Optional · proof in case of a dispute",
+  "ppc.pourquoi": "The item in its box, dated, filed with this sale. Private: never published. If the buyer says “not as described” or “damaged”, it is there.",
+  "ppc.rangee": "Parcel photo saved",
+  "ppc.r.pleine": "Already 2 photos: remove one in the sale details.",
+  "ppc.r.pasSu": "Photo not saved: the database did not answer.",
+  "ppc.r.illisible": "Unreadable photo: take it again.",
+  "ppc.r.envoi": "Photo not sent: try again with a connection.",
+  "ppc.r.identite": "No certain sale to file the photo with.",
+  "ppc.legende": "Parcel photo",
+  "ppc.retirer": "Remove",
+  "ppc.retirerSur": "Yes, remove",
+};

@@ -12,7 +12,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import React, { useMemo } from 'react';
 import { tr, langueCourante } from './i18n/index.js';
-import { motsVendeur } from './profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
+import { vendReel } from './profilVendeur.js';   // (11 déc.) les fonctions et exemples de Sneakers : ce qu'il vend VRAIMENT (le mot est « article » pour tous)   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import { propositionsPour, questionEnAttente, langueDuMessage } from './questionsFrequentes.js';
 import { morceauxInfos, insererDansReponse, cmTexte } from './infosPaire.js';
 import './styles-aide-reponse.css';
@@ -26,7 +26,7 @@ export default function AideReponse({ messages = [], infos = null, tailleFiche =
   const langueApp = langueCourante();
   const langue = (question && langueDuMessage(question)) || langueApp;
   const propositions = useMemo(() => propositionsPour(question, { langueApp, infos, tailleFiche, partie }), [question, langueApp, infos, tailleFiche, partie]);
-  const sn = motsVendeur().nom === 'paire';   // la semelle : Sneakers seulement
+  const sn = vendReel() === 'sneakers';   // la semelle : Sneakers seulement
   const morceaux = useMemo(() => morceauxInfos(infos, langue).filter((m) => sn || m.champ !== 'semelle'), [infos, langue, sn]);
   const cachees = !!(infos && infos.cachee);
   const manques = propositions.filter((p) => !p.texte && ['taille', 'defauts', 'semelle'].includes(p.manque) && (sn || p.manque !== 'semelle'));

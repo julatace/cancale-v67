@@ -117,9 +117,13 @@ async function captures(pg, vp, nom) {
   await pg.evaluate(() => { for (const e of [document.scrollingElement, ...document.querySelectorAll('main, .vrm-main')]) if (e) e.scrollTop = 0; });
 }
 async function segment(pg, seg) {
-  const sel = `[data-v2-argent-nav] [data-section="${seg}"]`;
+  // (8 déc., Argent v3) au téléphone, depuis « Mois », les pages sont la liste sous le panneau (`data-arg-pages-v3`).
+  // (9 déc., v4) Les pilules de la v3 (dès 760 px, `data-arg-pilules`) et de la v4 au téléphone (Mois · Année · Déclarer) portent la même page.
+  const sel = `[data-v2-argent-nav] [data-section="${seg}"]:visible, [data-arg-pages-v3] [data-section="${seg}"]:visible, [data-arg-pilules] [data-section="${seg}"]:visible`;
+  // (9 déc., v4) la feuille de la question (« ⋯ ») reste ouverte après un toucher de question : on la ferme, comme Julien.
+  if (await pg.locator('[data-arg-v4-feuille]:visible').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForSelector('[data-arg-v4-feuille]', { state: 'hidden', timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(400); }
   await pg.waitForSelector(sel, { timeout: 40000 });
-  await pg.click(sel, { timeout: 20000 });
+  await pg.locator(sel).first().click({ timeout: 20000 });
   await pg.waitForFunction((seg) => { const p = document.querySelector(`[data-argent-vue="${seg}"]`); return !!p && !p.hidden; }, seg, { timeout: 20000 });
   await pg.waitForTimeout(800);
 }
@@ -149,11 +153,15 @@ async function orangesRendus(pg) {
 const MONTANT = /-?\d{1,3}(?:[\u202f\u00a0 ]\d{3})*(?:,\d{2})?[\u202f\u00a0 ]?€/g;
 // Le texte VISIBLE d'un segment, les lignes de liste retirées (elles détaillent un total) et le texte « lecteur d'écran » seul.
 const texteSegment = (pg, seg, retirer) => pg.evaluate(([seg, retirer]) => {
-  const e = document.querySelector(`[data-argent-vue="${seg}"]`); if (!e) return '';
+  // (9 déc., v4 au téléphone, maquette 14) Le parcours d'hier de Déclarer est dans SA feuille (portail, hors du segment) : ouverte,
+  // c'est elle l'écran à l'avant — on y juge la même règle (chaque montant de la période ouverte écrit une fois).
+  const f = seg === 'declarer' ? document.querySelector('[data-arg-v4-dec-detail]') : null;
+  const e = f && f.checkVisibility() ? f : document.querySelector(`[data-argent-vue="${seg}"]`); if (!e) return '';
   const c = e.cloneNode(true); c.querySelectorAll(retirer + ', .n-lu-seul').forEach((x) => x.remove());
   c.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + e.clientWidth + 'px'; document.body.appendChild(c); const t = c.innerText; c.remove(); return t;
 }, [seg, retirer]);
-const montantsRedits = (t) => { const m = (t.match(MONTANT) || []).map((x) => x.replace(/[\u202f\u00a0 ]/g, ' ').replace(/\s?€/, ' €')); return { n: m.length, redits: [...new Set(m.filter((x, i) => m.indexOf(x) !== i))] }; };
+// (10 déc., vue v4) « 0 € » de deux rangées différentes (frais nuls, rien en attente) n'est pas un nombre redit : il n'est pas jugé.
+const montantsRedits = (t) => { const m = (t.match(MONTANT) || []).map((x) => x.replace(/[\u202f\u00a0 ]/g, ' ').replace(/\s?€/, ' €')).filter((x) => !/^0(,00)? €$/.test(x)); return { n: m.length, redits: [...new Set(m.filter((x, i) => m.indexOf(x) !== i))] }; };
 
 async function mode(b, vp, sombre) {
   const nom = `${vp.width}${sombre ? '-sombre' : '-clair'}`;
@@ -170,6 +178,22 @@ async function mode(b, vp, sombre) {
     // ── Aujourd'hui : Net du mois « avant tes dépenses » (aucune dépense jamais notée).
     await ouvrir(pg, 'journee');
     await essaie(`${nom} D Aujourd'hui`, async () => {
+      // (9 déc., v4 au téléphone) Aujourd'hui n'a plus le bloc des Chiffres : AUCUN net n'y est écrit (la règle « un net dit
+      // avant tes dépenses » est jugée là où il vit, Argent · Mois, en « D Argent »). Un net visible ici sans la phrase reste rouge.
+      await pg.waitForSelector('[data-v4-journee], [data-v2-bloc="chiffres"]', { timeout: 40000 }).catch(() => {});
+      if (tel && await pg.$('[data-v4-journee]') && !(await pg.locator('[data-v2-stat="net"]:visible').count())) {
+        const nets = await pg.evaluate(() => [...document.querySelectorAll('[data-v2-stat="net"], [data-benef-notion="benefice"]')].filter((e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]')).map((e) => e.innerText.replace(/\s+/g, ' ')));
+        check(nets.every((t) => /avant tes dépenses/.test(t)), `${nom} — D Aujourd'hui (v4) : aucun net écrit sans « avant tes dépenses »`, nets);
+        const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Aujourd'hui : aucun orange rendu`, o);
+        // Le net du mois vit sur la rangée Bénéfice d'Argent · Mois (ListeChiffres) : elle DOIT dire « avant tes dépenses ».
+        await ouvrir(pg, 'compta');
+        await pg.waitForSelector('[data-arg-repartition]', { timeout: 40000 });
+        await pg.waitForSelector('[data-arg-repartition] [data-v2-avant-depenses]', { timeout: 40000 }).catch(() => {});
+        const r = await pg.evaluate(() => { const e = document.querySelector('[data-arg-repartition] [data-v2-avant-depenses]'); return e ? { vu: e.checkVisibility(), t: e.innerText.replace(/\s+/g, ' ') } : null; });
+        check(!!r && r.vu && /avant tes dépenses/.test(r.t), `${nom} — D Argent · Mois (v4), rangée Bénéfice : « avant tes dépenses » (aucune dépense jamais notée)`, r);
+        await ouvrir(pg, 'journee');
+        return;
+      }
       await pg.waitForSelector('[data-v2-bloc="chiffres"][data-v2-chiffres="lu"]', { timeout: 40000 });
       await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-v2-bloc="chiffres"] button, [data-v2-bloc="chiffres"] [role="radio"], [data-v2-bloc="chiffres"] [role="tab"]')].find((x) => /^\s*Mois\s*$/.test(x.textContent)); if (b) b.click(); });
       await pg.waitForFunction(() => { const e = document.querySelector('[data-v2-bloc="chiffres"]'); return e && e.getAttribute('data-v2-periode') === 'mois'; }, null, { timeout: 10000 }).catch(() => {});
@@ -208,10 +232,11 @@ async function mode(b, vp, sombre) {
       // Le grand chiffre écrit son montant en morceaux (« 60 » puis « € ») : la barre du mois en cours est jugée à part — son
       // texte VISIBLE (hors lecteur d'écran) ne porte aucun montant quand le grand chiffre est le sien (Vendu ; hier, le reçu).
       if (qs[0]) await toucherQuestion(pg, 'vendu');
-      const b = await pg.evaluate(() => { const li = document.querySelector('.n-arg-m6[data-courant] .n-arg-m6-v'); if (!li) return null; const c = li.cloneNode(true); c.querySelectorAll('.n-lu-seul').forEach((x) => x.remove());
+      // (9 déc., v4) la barre du mois en cours de la v4 (`.n-v4-barres > div.on`, sa valeur ne paraît qu'au toucher) ; l'affiche : `data-arg-recu`.
+      const b = await pg.evaluate(() => { const li = document.querySelector('.n-arg-m6[data-courant] .n-arg-m6-v') || document.querySelector('[data-v2-argent-mois] .n-v4-barres > div.on') || document.querySelector('[data-v2-argent-mois] [data-arg-graphe] .n-v4a-gr-plot .n-v4a-gr-barres > span.on'); if (!li) return null; const c = li.cloneNode(true); c.querySelectorAll('.n-lu-seul').forEach((x) => x.remove());
         const g = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
-        const aff = document.querySelector('[data-v2-argent-recu]');
-        return { t: c.textContent.trim(), affiche: g ? g.getAttribute('data-arg-grand-v') : aff ? aff.getAttribute('data-v2-argent-recu') : '' }; });
+        const aff = document.querySelector('[data-v2-argent-recu]') || [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-recu]')].find((e) => e.getClientRects().length && e.getAttribute('data-arg-recu'));
+        return { t: c.textContent.trim(), affiche: g ? g.getAttribute('data-arg-grand-v') : aff ? aff.getAttribute('data-v2-argent-recu') || aff.getAttribute('data-arg-recu') : '' }; });
       check(!!b && !!b.affiche && !/€/.test(b.t), `${nom} — U la barre du mois en cours ne redit pas l'affiche (« ${b && b.t} »)`, b);
       const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Argent → Mois : aucun orange rendu`, o);
       // L'onglet choisi est gardé pour la session : « D réponse » revient sur Argent et y retrouve « Gagné » (ses dépenses).
@@ -221,6 +246,8 @@ async function mode(b, vp, sombre) {
     // ── Argent → Déclarer : un seul « J'ai déclaré » ; montant et cotisations de la période ouverte, une fois.
     await essaie(`${nom} J Déclarer`, async () => {
       await segment(pg, 'declarer');
+      // (9 déc., maquette v4 14) au téléphone, le parcours d'hier est dans la feuille « Détail » de Déclarer : le « ⋯ » l'ouvre.
+      if (await pg.$('[data-arg-v4dec]') && await pg.locator('[data-v4-rond="menu"]:visible').count()) { await pg.locator('[data-v4-rond="menu"]:visible').first().click(); await pg.waitForSelector('[data-arg-v4-dec-detail]', { timeout: 10000 }).catch(() => {}); }
       await pg.waitForSelector('[data-urssaf-parcours]', { timeout: 30000 });
       await pg.waitForTimeout(800);
       await captures(pg, vp, `argent-declarer-${nom}`);
@@ -229,17 +256,18 @@ async function mode(b, vp, sombre) {
       const t = await texteSegment(pg, 'declarer', '[data-revision-ligne], [data-v2-revision] .n-rangee, [data-revision] li');
       const norm = t.replace(/[\u202f\u00a0]/g, ' ');
       const compte = (x) => (norm.match(new RegExp('(?<![\\d,])(?<!\\d )' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length;
-      check(compte('300 €') === 1 && compte('37,20 €') === 1, `${nom} — J la période ouverte : « 300 € » et « 37,20 € » écrits une fois chacun (${compte('300 €')} · ${compte('37,20 €')})`);
+      check(compte('300,00 €') === 1 && compte('37,20 €') === 1, `${nom} — J la période ouverte : « 300,00 € » et « 37,20 € » écrits une fois chacun (${compte('300,00 €')} · ${compte('37,20 €')})`);
       const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Argent → Déclarer : aucun orange rendu`, o);
     });
     // ── R : « Rapport comptable », depuis Déclarer → Récap du mois.
     await essaie(`${nom} R rapport`, async () => {
-      const sel = '[data-argent-vue="declarer"] [data-recap-rapport]';
+      // (9 déc., maquette v4 14) au téléphone, le récap du mois est dans la feuille « Détail » de Déclarer (ouverte en J) : la même rangée.
+      const sel = ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-recap-rapport]';
       await pg.waitForSelector(sel, { timeout: 20000 });
       const r = await pg.evaluate((sel) => { const e = document.querySelector(sel); const b = e.getBoundingClientRect(); return { vis: e.checkVisibility(), h: Math.round(b.height), ym: e.getAttribute('data-recap-rapport'), t: e.innerText.trim() }; }, sel);
       check(r.vis && /Rapport comptable/.test(r.t) && (!tel || r.h >= 44), `${nom} — R « Rapport comptable » est une rangée atteignable dans Déclarer (${r.h} px)`, r);
       // Le mois de septembre (FINI, PAS noté) : là où « J'ai déclaré » ouvrirait le formulaire — le rapport seul ne doit pas.
-      await pg.selectOption('[data-argent-vue="declarer"] [data-recap-mois-choix]', '2026-09');
+      await pg.selectOption(':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-recap-mois-choix]', '2026-09');
       await pg.waitForFunction((sel) => { const e = document.querySelector(sel); return e && e.getAttribute('data-recap-rapport') === '2026-09'; }, sel, { timeout: 10000 });
       await pg.locator(sel).scrollIntoViewIfNeeded();
       await pg.click(sel);
@@ -253,6 +281,8 @@ async function mode(b, vp, sombre) {
     // ── D (suite) : « Je n'ai pas de dépenses » ÉCRIT la réponse, et plus rien n'est redemandé, même rechargé.
     await essaie(`${nom} D réponse`, async () => {
       await ouvrir(pg, 'compta');
+      await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 }).catch(() => {});
+      await toucherQuestion(pg, 'gagne');   // (9 déc., v4) la feuille de la question ne survit pas au changement d'écran : on la rouvre
       // Pendant le passage d'un écran à l'autre, l'app pose l'écran vrai, encore CACHÉ (`.vrm-attente-cache`, aria-hidden), à
       // côté de ce qu'on voit (src/AttenteEcran.jsx) : ce qu'on VOIT est hors de tout aria-hidden.
       const vus = () => pg.evaluate(() => [...document.querySelectorAll('[data-dep-mois="lu"] [data-depenses-aucune]')].filter((e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]')).length);
@@ -273,6 +303,8 @@ async function mode(b, vp, sombre) {
       const apres = await pg.evaluate(() => { const vu = (sel) => [...document.querySelectorAll(sel)].some((e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]')); return { choix: vu('[data-depenses-aucune]'), av: vu('[data-v2-avant-depenses]') }; });
       check(ecrit && !apres.choix && !apres.av, `${nom} — D son toucher ÉCRIT « pas de dépenses » (vrm_compta.sansDepenses) ; le choix et « avant tes dépenses » partent`, { ecrit, ...apres });
       await ouvrir(pg, 'compta');
+      await pg.waitForSelector('[data-v2-argent-mois]', { timeout: 40000 }).catch(() => {});
+      await toucherQuestion(pg, 'gagne');   // rouverte : le panneau des dépenses est À L'ÉCRAN quand on juge « rien n'est redemandé »
       await pg.waitForSelector('[data-dep-mois="lu"]', { timeout: 40000 });
       await pg.waitForTimeout(2000);
       const re = await pg.evaluate(() => { const vu = (sel) => [...document.querySelectorAll(sel)].some((e) => e.checkVisibility() && !e.closest('[aria-hidden="true"]')); return { choix: vu('[data-depenses-aucune]'), av: vu('[data-v2-avant-depenses]') }; });

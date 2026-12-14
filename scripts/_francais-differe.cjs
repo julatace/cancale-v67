@@ -129,7 +129,9 @@ async function dictionnaire(R) {
 }
 
 // L'analyse. `textes` : { cheminAbsolu: texte } pour remplacer un fichier (mutations de l'audit).
-function analyser(R, fr, textes) {
+// `sources` (11 déc., budget-stable) : des modules livrés hors du dépôt (les sections de Comptabilite découpées au build,
+// leur texte dans `textes`) : leurs imports à la demande sont aussi des entrées (RecusEmail, demandé par une section).
+function analyser(R, fr, textes, sources) {
   const { lire } = creer(R);
   const L = (f) => lire(f, textes);
   const fermer = (racines) => {
@@ -152,6 +154,7 @@ function analyser(R, fr, textes) {
   // toutes les entrées à la demande atteignables
   const entrees = new Set();
   const aVoir = [...demarrage];
+  for (const f of sources || []) for (const g of fermer([f])) if (!demarrage.has(g)) aVoir.push(g);
   const vusE = new Set();
   while (aVoir.length) {
     const f = aVoir.pop(); if (vusE.has(f)) continue; vusE.add(f);
@@ -180,14 +183,24 @@ function analyser(R, fr, textes) {
   }
   const clesReste = Object.keys(reste);
   // les entrées qui PEUVENT lire une clé du reste (elles importent fr-reste en premier)
+  // (11 déc., budget-stable) … et LEUR part du reste (`parEntree`) : les clés du reste que l'entrée et ses imports
+  // statiques (hors démarrage) peuvent lire, avec leur forme « article ». Le build pose cette part avant l'entrée au
+  // lieu du reste entier (≈ 250 Ko gz) : un écran ne télécharge que le français qu'il peut montrer. Une clé que
+  // l'analyse n'aurait pas vue passe par le filet (src/i18n/index.js), qui charge alors le reste entier.
   const injecter = new Set();
+  const parEntree = new Map();
   for (const e of entrees) {
     const ex = new Set(), pr = new Set(), su = new Set(), pa = new Set();
     for (const g of fermer([e])) { if (estDico(g) || demarrage.has(g)) continue; const o = L(g); o.exacts.forEach((w) => ex.add(w)); o.prefixes.forEach((w) => pr.add(w)); o.suffixes.forEach((w) => su.add(w)); o.paires.forEach((w) => pa.add(w)); }
     const PP = [...pr], SS = [...su], PA = [...pa].map((w) => w.split('\u0000'));
-    if (clesReste.some((k) => lue(k, ex, PP, SS, PA))) injecter.add(e);
+    const lues = clesReste.filter((k) => lue(k, ex, PP, SS, PA));
+    if (!lues.length) continue;
+    injecter.add(e);
+    const part = {};
+    for (const k of lues) { part[k] = reste[k]; if (reste[k + '.art'] != null) part[k + '.art'] = reste[k + '.art']; }
+    parEntree.set(e, part);
   }
-  return { base, reste, demarrage, entrees, injecter };
+  return { base, reste, demarrage, entrees, injecter, parEntree };
 }
 
 module.exports = { analyser, dictionnaire, creer };

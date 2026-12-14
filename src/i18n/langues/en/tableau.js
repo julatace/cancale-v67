@@ -2,7 +2,7 @@
 export default {
   "tableau.maj.lecture": "Loading…",
   "tableau.maj.passu": "Not read yet",
-  "tableau.maj.instant": "Updated just now",
+  "tableau.maj.instant": "Just now",
   "tableau.maj.min": "Updated {n} min ago",
   "tableau.maj.h": "Updated {n} h ago",
   "tableau.maj.j": {"one": "Updated {n} day ago", "other": "Updated {n} days ago"},
@@ -376,7 +376,7 @@ export default {
   "la.lot.sans": "Bundle · {k} linked",
   "la.serie.n": "{i} of {n}",
   "la.serie.passer": "Skip",
-  "la.serie.fin": "Series done: {n} linked",
+  "la.serie.fin": { one: "Series done: {n} linked", other: "Series done: {n} linked" },
   "la.serie.rien": "Nothing to link: everything has its purchase",
   "la.serie.entree": "Link one after another",
   "la.serie.sansAchat": "{n} without purchase",
@@ -400,6 +400,7 @@ export default {
   "la.inv.confirmerVente": "Link to this sale?",
   "la.inv.confirmerAnnonce": "Link to this listing?",
   "la.inv.achete": "Your purchase",
-  "la.inv.lot": "Bundle · {k} of {n} linked: pick the next item",
-  "la.inv.lotSans": "Bundle · {k} linked: pick the next item"
+  "la.inv.lot": "Bundle · linked: {k} of {n} — pick the next item",
+  "la.inv.lotSans": "Bundle · {k} linked: pick the next item",
+  "tableau.pilule.tous": "All",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

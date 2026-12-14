@@ -2,9 +2,15 @@
 // Messages · Vestiaire et Ventes avec Vestiaire (lot vestiaire-messages, extension 5.412.0). Données INVENTÉES (dépôt public).
 // 390 tactile clair, 1512 sombre.
 //   A. Messages (liste mélangée, FilsTous) : les comptes Vestiaire SÉPARÉS (règle du 12 nov.) — le compte ouvert dans l’onglet d’abord, puis l’autre
-//      compte ; dans chaque groupe le plus récent en haut ; un en-tête par groupe ; aucun bouton d'envoi dans l'app (le
-//      geste est dans le panneau de l'extension) ; le fil se lit.
-//   B. Ventes : la vente Vestiaire (lue par l'extension) est dans la liste, avec le logo du site.
+//      compte ; dans chaque groupe le plus récent en haut ; un en-tête par groupe ; le fil se lit. Répondre : le champ de
+//      l'APP gardé par `peutAgir` (§3 « Agir depuis l'app », 24 nov.) — ici l'extension n'a pas l'onglet Vestiaire de ce
+//      compte ⇒ lecture seule, aucun envoi, la raison dite (le cas « porte ouverte » : banc agir-si-connecte, audit-agir-si-connecte).
+//   B. Ventes : la vente Vestiaire (lue par l'extension) est dans la liste VISIBLE (« En cours », puis « Toutes »), avec le logo du site.
+//   C. (12 déc., vestiaire-finitions) Le pied du fil (le champ, ou sa raison en lecture seule) reste VISIBLE : dans la fenêtre et dans
+//      chaque boîte qui coupe ce qui la dépasse — le fil défile, le pied reste posé (à 1512×950 il tombait sous le bas de la carte).
+//   E. (12 déc., vestiaire-finitions) Une bulle courte (« Bonjour ! ») tient sur UNE ligne : jamais « Bonj / our ! ».
+//   D. (12 déc., vestiaire-finitions) UNE vente, UN montant : la rangée « En cours » et la rangée « Toutes » de la vente V1 disent le
+//      même montant (ce que Vestiaire verse, `montantRecuVc`, celui que les totaux comptent) — « — » d'un côté, 180,50 € de l'autre, c'était deux chiffres pour un fait.
 const path = require('path');
 const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
@@ -145,9 +151,57 @@ const sain = async (pg, ecran) => {
         await pg.click('[data-msg-groupe="vestiaire:11112222"] [data-fil] >> text=Sac cabas');
         await pg.waitForSelector('[data-vc-fil-ouvert="55556666-71000002"]', { timeout: 15000 });
         await pg.waitForTimeout(800);
-        const f = await pg.evaluate(() => { const c = document.querySelector('[data-vc-fil-ouvert="55556666-71000002"]'); return { t: c ? c.innerText : '', pied: (document.querySelector('[data-vc-repondre]') || { getAttribute: () => '' }).getAttribute('data-vc-repondre'),
-          envoyer: c ? [...c.querySelectorAll('button')].filter((x) => /^Envoyer$/i.test(x.innerText.trim())).length : -1 }; });
-        dit(/Bonjour !/.test(f.t) && /Vous faites un prix/.test(f.t) && f.pied === 'panneau' && f.envoyer === 0, 'A · le fil se lit (2 messages) ; répondre ouvre le panneau de l’extension (aucun envoi depuis l’app)', JSON.stringify({ pied: f.pied, envoyer: f.envoyer, t: f.t.slice(0, 160) }));
+        // (11 déc.) Depuis le 24 nov. (CLAUDE.md §3 « Agir depuis l'app », f5c3b4e14d) le pied du fil est le champ de l'APP
+        // (`data-vc-repondre="app"`, src/agir/Agir.jsx `ComposerReponse`), gardé par la porte `peutAgir` : l'ancien pied
+        // « panneau » n'existe plus. Ici l'extension (5.412, faux pont) ne déclare AUCUN onglet Vestiaire pour 11112222 :
+        // la porte dit non ⇒ LECTURE SEULE — aucun envoi possible, la raison « ouvre Vestiaire Collective » dite.
+        const f = await pg.evaluate(() => { const c = document.querySelector('[data-vc-fil-ouvert="55556666-71000002"]'); const p = document.querySelector('[data-vc-repondre]');
+          const comp = p && p.querySelector('[data-agir-composer="vestiaire"]');
+          const envoi = p ? [...p.querySelectorAll('[data-agir-envoyer], button')].filter((x) => x.hasAttribute('data-agir-envoyer') || /^Envoyer$/i.test(x.innerText.trim())) : [];
+          const champs = p ? [...p.querySelectorAll('textarea, input[type="text"]')] : [];
+          return { t: c ? c.innerText : '', pied: p ? p.getAttribute('data-vc-repondre') : '',
+            agir: comp ? comp.getAttribute('data-agir') : '', compte: comp ? comp.getAttribute('data-agir-compte') : '',
+            envoyerActifs: envoi.filter((x) => !x.disabled && x.getAttribute('aria-disabled') !== 'true').length,
+            champsActifs: champs.filter((x) => !x.disabled && !x.readOnly).length,
+            // la raison : dite (ordinateur) ou portée par le champ éteint + lue au lecteur d'écran (téléphone v4, 9 déc.)
+            raison: p ? [...p.querySelectorAll('[data-mp-raison], .vrm-sr')].map((x) => (x.textContent || '') + ' ' + (x.getAttribute('title') || '')).join(' ').trim() : '',
+            envoyer: c ? [...c.querySelectorAll('button')].filter((x) => /^Envoyer$/i.test(x.innerText.trim())).length : -1 }; });
+        dit(/Bonjour !/.test(f.t) && /Vous faites un prix/.test(f.t), 'A · le fil se lit (2 messages)', f.t.slice(0, 160));
+        dit(f.pied === 'app' && f.agir === 'lecture' && f.compte === '11112222', 'A · le pied est le champ de l’app, gardé par peutAgir : extension SANS onglet Vestiaire de ce compte ⇒ lecture seule', JSON.stringify({ pied: f.pied, agir: f.agir, compte: f.compte }));
+        dit(f.envoyerActifs === 0 && f.champsActifs === 0 && f.envoyer === 0, 'A · porte fermée ⇒ aucun envoi depuis l’app (ni bouton d’envoi actif, ni champ à remplir)', JSON.stringify({ envoyerActifs: f.envoyerActifs, champsActifs: f.champsActifs, envoyer: f.envoyer }));
+        dit(/ouvre Vestiaire Collective/i.test(f.raison), 'A · la raison dit le geste (« Pour répondre, ouvre Vestiaire Collective… »)', f.raison.slice(0, 120));
+        // C · le pied VISIBLE, avant et après avoir fait défiler le fil jusqu'en haut (le fil défile, le pied reste posé).
+        const piedVu = () => pg.evaluate(() => {
+          const p = document.querySelector('[data-vc-repondre]'); if (!p || !p.getClientRects().length) return { ok: false, raison: 'pas de pied' };
+          const r = p.getBoundingClientRect(); const coupe = [];
+          if (r.bottom > innerHeight + 1 || r.top < -1) coupe.push('fenêtre ' + Math.round(r.top) + '–' + Math.round(r.bottom) + ' / ' + innerHeight);
+          for (let a = p.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+            const cs = getComputedStyle(a); if (!/hidden|auto|scroll|clip/.test(cs.overflowY + cs.overflow)) continue;
+            const b = a.getBoundingClientRect(); if (r.bottom > b.bottom + 1 || r.top < b.top - 1) coupe.push((a.className && String(a.className).slice(0, 40) || a.tagName) + ' ' + Math.round(b.top) + '–' + Math.round(b.bottom));
+          }
+          return { ok: coupe.length === 0 && r.height > 0, pied: [Math.round(r.top), Math.round(r.bottom)], coupe };
+        });
+        // E · (12 déc., vestiaire-finitions — « Bonj / our ! ») une bulle courte tient sur UNE ligne : jamais un mot coupé au milieu.
+        const bulle = await pg.evaluate(() => {
+          const h = document.querySelector('[data-vc-fil-ouvert] .vrm-chat-history'); if (!h) return null;
+          const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (/Bonjour !/.test(n.nodeValue)) break;
+          if (!n) return null; const r = document.createRange(); r.selectNodeContents(n);
+          const lignes = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top)));
+          const b = n.parentElement.closest('.vrm-bulle'); return { lignes: lignes.size, largeur: b ? Math.round(b.getBoundingClientRect().width) : null };
+        });
+        dit(bulle && bulle.lignes === 1, `E · ${nomVp} : la bulle « Bonjour ! » tient sur UNE ligne (aucun mot coupé)`, JSON.stringify(bulle));
+        const c1 = await piedVu();
+        dit(c1.ok, `C · ${nomVp} : le pied du fil (lecture seule, sa raison) est VISIBLE, jamais sous le bas de la carte`, JSON.stringify(c1));
+        await pg.evaluate(() => { const c = document.querySelector('[data-vc-fil-ouvert="55556666-71000002"]'); for (let a = c; a; a = a.parentElement) { if (a.scrollHeight > a.clientHeight + 2) { a.scrollTop = 0; } } });
+        await pg.waitForTimeout(300);
+        const c2 = await piedVu();
+        dit(c2.ok, `C · ${nomVp} : fil remonté en haut, le pied reste posé et visible`, JSON.stringify(c2));
+        // C · un LONG fil (40 bulles recopiées dans la page, aucune donnée) : l'historique défile DANS la carte, le pied reste visible.
+        await pg.evaluate(() => { const h = document.querySelector('[data-vc-fil-ouvert] .vrm-chat-history'); const b = h && h.lastElementChild; if (b) for (let i = 0; i < 40; i++) h.appendChild(b.cloneNode(true)); });
+        await pg.waitForTimeout(300);
+        const c3 = await piedVu();
+        const defile = await pg.evaluate(() => { const h = document.querySelector('[data-vc-fil-ouvert] .vrm-chat-history'); return h ? { ch: h.clientHeight, sh: h.scrollHeight } : null; });
+        dit(c3.ok && defile && defile.sh > defile.ch + 50 && defile.ch >= 120, `C · ${nomVp} : long fil ⇒ l'historique défile dans la carte, le pied reste visible`, JSON.stringify({ ...c3, defile }));
         await sain(pg, 'Messages · Vestiaire');
         await capture(pg, 'fil-' + nomVp);
       });
@@ -155,11 +209,32 @@ const sain = async (pg, ecran) => {
         await pg.goto(`http://localhost:${PORT}/?tab=ventes`, { waitUntil: 'domcontentloaded' });
         await pg.waitForFunction(() => /Gucci Ace blanche/.test(document.body.innerText), null, { timeout: 25000 });
         await pg.waitForTimeout(800);
-        const v = await pg.evaluate(() => { const r = [...document.querySelectorAll('li, tr, [role="row"], [data-tx], [data-vente], [data-rangee], a, button, div')].filter((e) => /Gucci Ace\s+blanche/.test(e.innerText) && e.innerText.length < 300 && /180,50/.test(e.innerText)).sort((a, b) => a.innerText.length - b.innerText.length); const e = r[0]; window.__rangee = e ? e.outerHTML.slice(0, 3000) : ''; return { t: e ? e.innerText.replace(/\s+/g, ' ') : '', logo: !!(e && e.querySelector('[data-logo-site="vestiaire"], [data-site="vestiaire"], svg[aria-label*="Vestiaire" i], img[alt*="Vestiaire" i]')) || /Vestiaire/.test(e ? e.innerText : '') }; });
-        dit(!!v.t, 'B · la vente Vestiaire est dans Ventes', v.t);
-        dit(v.logo, 'B · avec le site (logo ou nom Vestiaire) sur sa rangée', v.t);
-        await sain(pg, 'Ventes');
+        // (11 déc.) La rangée JUGÉE est la rangée VUE (identité de la vente V1, visible) : la liste « Toutes » reste montée,
+        // cachée, sous la case « En cours » — la juger, c'était mesurer une rangée que personne ne voit.
+        const rangee = (avecPrix) => pg.evaluate((avecPrix) => {
+          const r = [...document.querySelectorAll('[data-vn-rang$=":V1"], [data-vt-rang$=":V1"], [data-tt-ligne$=":V1"]')].filter((e) => e.getClientRects().length > 0 && /Gucci Ace\s+blanche/.test(e.innerText) && (!avecPrix || /180,50/.test(e.innerText)));
+          const e = r[0];
+          const logo = (x) => !!(x && x.querySelector('[data-logo-site="vestiaire"], [data-site="vestiaire"], svg[aria-label*="Vestiaire" i], img[alt*="Vestiaire" i]')) || /Vestiaire/.test(x ? x.innerText : '');
+          // (12 déc., D) le MONTANT affiché sur la rangée vue : sa cellule de valeur (jamais le N° gravé ni la date) ; aucune ⇒ « — ».
+          //    = l'élément (feuille) dont TOUT le texte est un montant en euros, au téléphone comme dans le tableau de l'ordinateur.
+          const val = e ? [...e.querySelectorAll('*')].find((x) => !x.children.length && x.getClientRects().length && /^\s*\d[\d\s\u00a0\u202f]*,\d{2}\s*€\s*$/.test(x.textContent || '')) : null;
+          return { n: r.length, t: e ? e.innerText.replace(/\s+/g, ' ') : '', logo: r.length > 0 && r.every(logo), montant: val ? val.textContent.replace(/[\s\u00a0\u202f]+/g, ' ').trim() : '' };
+        }, avecPrix);
+        const v = await rangee(false);
+        dit(v.n > 0, 'B · la vente Vestiaire est dans Ventes (rangée visible de « En cours »)', v.t);
+        dit(v.logo, 'B · avec le site (logo ou nom Vestiaire) sur sa rangée visible', v.t);
+        await pg.evaluate(() => { const e = document.querySelector('[data-vt-rang$=":V1"], [data-vn-rang$=":V1"], [data-tt-ligne$=":V1"]'); if (e && e.getClientRects().length) e.scrollIntoView({ block: 'center' }); });
         await capture(pg, 'ventes-' + nomVp);
+        // « Toutes » : la même vente, son montant (180,50 €) et son site, sur la rangée VISIBLE.
+        await pg.click('[data-vq-toutes]');
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-vt-rang$=":V1"], [data-tt-ligne$=":V1"]')].some((e) => e.getClientRects().length > 0 && /180,50/.test(e.innerText)), null, { timeout: 15000 });
+        await pg.waitForTimeout(400);
+        const vt = await rangee(true);
+        dit(vt.n > 0, 'B · « Toutes » : la vente Vestiaire avec son montant (180,50 €), visible', vt.t);
+        dit(vt.logo, 'B · « Toutes » : avec le site (logo ou nom Vestiaire) sur sa rangée visible', vt.t);
+        dit(/\d,\d{2}\s*€/.test(vt.montant) && v.montant === vt.montant, 'D · une vente, UN montant : « En cours » et « Toutes » disent le même (' + vt.montant + ')', JSON.stringify({ enCours: v.montant || '—', toutes: vt.montant || '—' }));
+        await sain(pg, 'Ventes');
+        await capture(pg, 'ventes-toutes-' + nomVp);
       });
       dit(errs.length === 0, `${nomVp} : aucune erreur d’app`, errs.join(' | ').slice(0, 200));
       await ctx.close();

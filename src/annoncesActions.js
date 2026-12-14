@@ -79,7 +79,7 @@ export const ACTIONS_SELECTION = [
   //    (`panneau`, src/actionsExtension.js `PANNEAU_DE_SELECTION`). C'est le panneau qui vérifie le compte de
   //    l'onglet et la version : l'app ne grise plus sur eux (elle garde « un compte à la fois » et les états).
   { k: 'recreer', titre: 'Republier dans l’extension', desc: 'Supprimer et recréer : favoris et vues repartent de zéro.', etats: ['en-ligne'], robot: false, panneau: true },
-  { k: 'modifier', titre: 'Modifier dans l’extension', desc: 'Prix ou titre, sur place : favoris et vues gardés.', etats: ['en-ligne'], robot: false, panneau: true },
+  { k: 'modifier', titre: 'Modifier les articles', desc: 'Titre, description, prix et taille, modifiés sur place.', etats: ['en-ligne'], robot: false, panneau: true },
   { k: 'versBrouillon', titre: 'Brouillon dans l’extension', desc: 'Retirée de la vente, gardée dans tes brouillons Vinted.', etats: ['en-ligne'], robot: false, panneau: true },
   { k: 'enLigne', titre: 'Mettre en ligne dans l’extension', desc: 'Le brouillon part tel qu’il est enregistré sur Vinted.', etats: ['brouillon'], robot: false, panneau: true },
   // Pas une cinquième tuile : un lien discret sous les quatre (rien ne part chez Vinted d'ici).

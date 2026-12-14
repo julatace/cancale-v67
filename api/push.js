@@ -38,6 +38,7 @@
 //                                              le TEXTE du message et le compte dits, une fois par objet (_lib/push-serveur.js)
 //   POST { action:'retraits' }               → (21 nov., ext. 5.426) un retrait « vendue ⇒ retirée partout » pas fait
 //                                              depuis 30 min : la route RELIT `vrm_retraits_partout` (_lib/retraits-retard-notif.js)
+//   POST { action:'retraits', bilan:true }   → (9 déc.) le bilan d'une vente retirée partout, UNE fois (même fichier)
 // ────────────────────────────────────────────────────────────────────────────
 
 import './_lib/sans-bruit.js';
@@ -59,7 +60,7 @@ import { notifierEssouffleesDuVendeur } from './_lib/essoufflement-notif.js';   
 import { notifierBaissesDuVendeur } from './_lib/baisse-notif.js';   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? »
 import { notifierPrixAchat } from './_lib/prix-achat-demande.js';
 import { notifierCapte } from './_lib/push-capte.js';
-import { notifierRetraitsEnRetard } from './_lib/retraits-retard-notif.js';
+import { notifierRetraitsEnRetard, notifierRetraitsBilan } from './_lib/retraits-retard-notif.js';
 import { notifierDistance } from './_lib/distance-notif.js';
 import { notifierServeur } from './_lib/push-serveur.js';
 
@@ -212,6 +213,12 @@ async function traiter(req, res) {
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
       return;
     }
+    if (body.action === 'retraits' && body.bilan === true) {
+      // (9 déc., retirer-partout-auto) « Vendue sur X · retirée sur Leboncoin, eBay », une fois par vente : tout est relu ici.
+      const r = await notifierRetraitsBilan();
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n, dits: r.dits || [], ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
+      return;
+    }
     if (body.action === 'retraits') {
       const r = await notifierRetraitsEnRetard();
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, n: r.n, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
@@ -261,9 +268,12 @@ async function traiter(req, res) {
       const r = await sendPushToAll({
         cat: 'test',
         title: '🔔 VRM — test réussi !',
-        body: 'Les notifications push fonctionnent sur cet appareil.',
+        // (7 déc., lot notifs-serveur) L'essai sonne sur TOUS ses appareils (« sur cet appareil » était faux),
+        // dans la langue de son compte.
+        body: 'Les notifications push fonctionnent sur tes appareils.',
         tag: 'vrm-test',
         url: '/',
+        redaction: { sorte: 'test' },
       });
       res.status(200).json({ ok: true, ...r });
       return;

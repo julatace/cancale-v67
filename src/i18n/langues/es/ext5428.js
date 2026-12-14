@@ -31,7 +31,7 @@ export default {
   "mod5428.raison": "Motivo: {raison}",
   "mod5428.sansRaison": "Vinted no dice por qué",
   "mod5428.vue": "Visto el {date}",
-  "mod5428.prudence": "Salvo que la ocultaras tú desde el móvil.",
+  "mod5428.siPasToi": "Si no lo ocultaste tú: {conseil}",
   "mod5428.queFaire": "Qué hacer: {conseil}",
   "mod5428.c.authenticite": "añade fotos de la etiqueta, la caja y el ticket, y responde al mensaje de Vinted.",
   "mod5428.c.photos": "cambia las fotos señaladas y guarda el anuncio.",

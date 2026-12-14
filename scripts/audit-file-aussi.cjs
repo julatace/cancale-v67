@@ -27,7 +27,7 @@ async function controles(src, bavard) {
   const lirB = (t) => { const i = t.indexOf('// <file-aussi-regle>'), j = t.indexOf('// </file-aussi-regle>'); return i >= 0 && j > i ? t.slice(i, j) : ''; };
   const appT = fs.readFileSync(path.join(R, 'src/enAttente/fileAussi.js'), 'utf8');
   dit(lirB(appT) && lirB(appT) === lirB(bg), 'le bloc <file-aussi-regle> est le même dans l’app et dans background.js');
-  dit(/lance\('aussifile', \(\) => aussiFileTick\('alarme'\)\)/.test(bg) && /vestiairecollective\\\.com\)\\\/\/i\.test\(u\)\) return; setTimeout\(\(\) => \{ aussiFileTick\('onglet'\)/.test(bg), 'déclencheurs : l’alarme commune ET un onglet Leboncoin / Vestiaire qui finit de charger');
+  dit(/lance\('aussifile', \(\) => aussiFileTick\('alarme'\)\)/.test(bg) && /vestiairecollective\\\.com\)\\\/\/i\.test\(u\)\) return;[^\n]*setTimeout\(\(\) => \{ aussiFileTick\('onglet'\)/.test(bg), 'déclencheurs : l’alarme commune ET un onglet Leboncoin / Vestiaire qui finit de charger');
   // La règle pure : jamais deux, preuves seulement.
   const d1 = FA.faDemande({ site: 'leboncoin', brouillon: 'eabc12345', numero: '217' }, null, 1000, cleNum);
   const L1 = { jobs: { [d1.cle]: d1.job } };

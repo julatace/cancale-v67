@@ -11,13 +11,28 @@ import { designV2Actif } from '../designV2/reglage.js';
 
 const ecouteurs = new Set();
 let etat;
+let videEnAttente = 0, videPropose = null;
+const VIDE_CONFIRME_MS = 1500;
 
 export function poserRetraitsVitrine(v) {
   const n = v ? { points: Array.isArray(v.points) ? v.points : [], aides: v.aides || null, Photo: v.Photo || null, Logo: v.Logo || null, lu: v.lu !== false, at: Date.now() } : undefined;
   // Même liste (mêmes identités, mêmes codes) ⇒ rien ne bouge (évite une boucle de rendus).
   const sig = (x) => (x ? (x.lu ? '1' : '0') + '|' + x.points.map((p) => (p.cle || p.numero || '') + ':' + (p.arrives || []).map((c) => (c && (c.cle || c.id)) + '=' + (c && c.code || '') + (c && c.aVerifier ? '?' : '')).join(',')).join(';') : '');
   // Les aides (fonctions recréées à chaque rendu) sont mises à jour sans prévenir personne.
-  if (sig(n) === sig(etat)) { if (n && etat) etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; return; }
+  if (sig(n) === sig(etat)) { if (n && etat) etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; if (n && n.lu) { clearTimeout(videEnAttente); videEnAttente = 0; videPropose = null; } return; }
+  // (10 déc., train-10dec-b — banc onglets-v3 « rien ne bouge », Achats 1512 : « En route » remontait de 363 px puis redescendait
+  // 260 ms plus tard) Une RELECTURE ne vide pas ce qui a été lu : des points lus suivis d'un « pas encore lu » gardent les points ;
+  // des points lus suivis d'une liste vide n'effacent le bloc que si le vide est confirmé (la même liste vide encore là 1,5 s après).
+  // Un vrai retrait (son toucher) passe donc, 1,5 s plus tard ; un changement de compte (`poserRetraitsVitrine()` sans rien) passe tout de suite.
+  if (n && etat && etat.lu && etat.points.length) {
+    if (!n.lu) { etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; return; }   // le vide en attente, s'il y en a un, continue
+    if (!n.points.length) {
+      videPropose = n;   // le dernier vide publié ; le minuteur, lui, n'est PAS relancé (une liste vide republiée à chaque rendu passe quand même)
+      if (!videEnAttente) videEnAttente = setTimeout(() => { videEnAttente = 0; if (videPropose) { etat = videPropose; videPropose = null; for (const f of [...ecouteurs]) { try { f(); } catch (_) {} } } }, VIDE_CONFIRME_MS);
+      etat = { ...etat, aides: n.aides, Photo: n.Photo, Logo: n.Logo }; return;
+    }
+  }
+  clearTimeout(videEnAttente); videEnAttente = 0; videPropose = null;   // des points (ou un autre compte) : le vide proposé tombe
   etat = n;
   // Publié pendant un rendu : les abonnés sont prévenus APRÈS (jamais un setState dans le rendu d'un autre composant).
   setTimeout(() => { for (const f of [...ecouteurs]) { try { f(); } catch (_) {} } }, 0);
@@ -30,9 +45,16 @@ export function abonnerRetraitsVitrine(f) { ecouteurs.add(f); return () => ecout
 export const CLE_VUE_ACHATS = 'vrm_achats_vue';
 // ⚠️ Seulement dans le design natif (le seul de l'app) : sous l'échafaudage de bancs `vrm_banc_dom_ancien` (src/designV2/reglage.js),
 // les bancs qui jugent des règles métier sur le DOM d'avant gardent le tableau et la section « À retirer » d'avant.
-export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try { return localStorage.getItem(CLE_VUE_ACHATS) !== 'tableau'; } catch (_) { return true; } };
+// (8 déc., onglets v3 — Julien : « tu appliques exactement ce que j'ai validé ») Au TÉLÉPHONE, Achats est l'écran v3 (la vitrine
+// dessinée en tuiles et listes groupées) : son choix « Liste » vit sous une clé À LUI (`vrm_achats_vue_tel`), posé seulement par
+// « Action → Liste détaillée » ou « Photos · Liste ». Le choix d'hier (`vrm_achats_vue`, souvent posé à l'ordinateur) ne décide plus
+// du téléphone. Une préférence d'affichage, jamais une donnée.
+export const CLE_VUE_ACHATS_TEL = 'vrm_achats_vue_tel';
+const auTelephone = () => { try { return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 759px)').matches; } catch (_) { return false; } };
+const cleVue = () => (auTelephone() ? CLE_VUE_ACHATS_TEL : CLE_VUE_ACHATS);
+export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try { return localStorage.getItem(cleVue()) !== 'tableau'; } catch (_) { return true; } };
 export function poserVueAchats(v) {
-  try { if (v === 'tableau') localStorage.setItem(CLE_VUE_ACHATS, 'tableau'); else localStorage.removeItem(CLE_VUE_ACHATS); } catch (_) {}
+  try { if (v === 'tableau') localStorage.setItem(cleVue(), 'tableau'); else localStorage.removeItem(cleVue()); } catch (_) {}
   try { window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {}
 }
 
@@ -42,4 +64,23 @@ export function useVueAchatsVitrine() {
   const [v, setV] = useState(vueAchatsVitrine);
   useEffect(() => { const f = () => setV(vueAchatsVitrine()); window.addEventListener('vrm:achats-vue', f); return () => window.removeEventListener('vrm:achats-vue', f); }, []);
   return v;
+}
+
+// (8 déc., onglets v3 — « rien ne bouge au chargement ») Les colis à retirer sont-ils publiés (lus) ? L'écran Achats ne pose ses blocs
+// d'APRÈS la liste (sources, pour acheter, reçus) qu'une fois la liste posée : avant, la liste arrivait et les poussait (layout-shift).
+export function useRetraitsVitrineLus() {
+  const [lus, setLus] = useState(() => !!(etat && etat.lu));
+  useEffect(() => { const f = () => setLus(!!(etat && etat.lu)); f(); return abonnerRetraitsVitrine(f); }, []);
+  return lus;
+}
+
+// (8 déc.) La vitrine POSÉE (sa section rendue) : les blocs d'après la liste attendent ce signal (sinon ils arrivent avant la liste
+// et la liste les pousse). Posé par src/natif/ecrans/AchatsVitrine.jsx au montage, retiré au démontage.
+const ecouteursMontee = new Set();
+let montee = false;
+export function poserVitrineMontee(v) { if (montee === !!v) return; montee = !!v; setTimeout(() => { for (const f of [...ecouteursMontee]) { try { f(); } catch (_) {} } }, 0); }
+export function useVitrineMontee() {
+  const [m, setM] = useState(montee);
+  useEffect(() => { const f = () => setM(montee); f(); ecouteursMontee.add(f); return () => { ecouteursMontee.delete(f); }; }, []);
+  return m;
 }

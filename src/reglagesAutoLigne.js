@@ -20,6 +20,7 @@ import { rrReglage } from './reponsesRapides.js';
 import { lrReglageLot, lrReglageRelance } from './lotRelance.js';
 import { agReglage } from './agentVrm.js';
 import { naReglage } from './noteAcheteur.js';
+import { rpReglageDe } from './retirerPartout.js';   // (9 déc.) Leboncoin allumé par défaut : la même règle que l'extension
 // <reglages-auto-ligne> — la RÈGLE, recopiée telle quelle dans vinted-sync-extension/background.js (node scripts/audit-reglages-auto.cjs --recopie).
 const REGLAGES_AUTO_ID = 'vrm_reglages_auto';
 // (20 nov., « pratique pas chiant ») `vrm_agent_publier` : SES réponses aux questions de « Publier sur… » (la mémoire de
@@ -176,6 +177,10 @@ function fpReglage(o) {
   const R = { actif: false, v: 1, un: fpVersions(o.un, 'u', FP_VERSIONS_MAX), lot: fpVersions(o.lot, 'l', FP_VERSIONS_MAX), regles: fpRegles(o.regles) };
   const reserve = fpReserve(o.reserve, R.un.concat(R.lot, ...R.regles.map((r) => r.textes)).map((v) => v.id));
   if (reserve.length) R.reserve = reserve;
+  // (8 déc., ext. 5.580 `modelestirage`) `lotAvant` : ses messages écrits DANS L'APP (Messages → Favoris) avant toute version
+  // « lot » ici — le message lot de « comme Bleam » (rangé dans l'extension seule) reste celui qui part aux personnes qui ont
+  // aimé plusieurs articles, tant qu'aucune version « lot » n'est écrite (jamais perdu par une écriture de l'app).
+  if (o.lotAvant === true && !R.lot.length) R.lotAvant = true;
   return R;
 }
 const BLEAM_STRATEGIES = ['anti', 'destock', 'vierge'];
@@ -331,8 +336,10 @@ function reglageAutoNormalise(cle, demande, actuelle, confirme, maintenant) {
     const d = demande && typeof demande === 'object' ? demande : {};
     if (!['leboncoin', 'vestiaire'].includes(d.site) || typeof d.actif !== 'boolean') return { ok: false, code: 'forme', raison: 'Réglage inconnu.' };
     const avantV = actuelle && typeof actuelle === 'object' && !Array.isArray(actuelle) ? actuelle : {};
-    if (allume(avantV[d.site] === true, d.actif) && confirme !== true) return refus;
-    return { ok: true, valeur: { v: 1, leboncoin: d.site === 'leboncoin' ? d.actif : avantV.leboncoin === true, vestiaire: d.site === 'vestiaire' ? d.actif : avantV.vestiaire === true, at: Number(maintenant) || 0 } };
+    // (9 déc.) Leboncoin est ALLUMÉ par défaut (`rpReglageDe`) : l'état d'avant se lit par la règle, et un réglage jamais posé reste allumé.
+    const avantR = rpReglageDe(avantV);
+    if (allume(avantR[d.site], d.actif) && confirme !== true) return refus;
+    return { ok: true, valeur: { v: 1, leboncoin: d.site === 'leboncoin' ? d.actif : avantR.leboncoin, vestiaire: d.site === 'vestiaire' ? d.actif : avantR.vestiaire, at: Number(maintenant) || 0 } };
   }
   // vinted_baisse_regle : { uid, actif, pct, jours } pour UN compte ; les autres comptes ne bougent pas.
   const d = demande && typeof demande === 'object' ? demande : {};

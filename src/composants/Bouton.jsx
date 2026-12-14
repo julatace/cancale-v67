@@ -96,10 +96,11 @@ export function BoutonBase({ variante = 'secondaire', taille, icone, plein = fal
 // (20 nov., chantier « boutons natifs ») SegmenteBase DESSINE LE SEGMENTÉ NATIF (src/natif/Segmente.jsx : une piste, le
 // curseur qui glisse, ← → au clavier) — plus de puces faites main. aria-pressed reste posé (les bancs d'hier désignent le
 // choix par lui) ; un segment indisponible ne part pas (aria-disabled) ; un 0 ne s'écrit pas (un compte discret).
-export function SegmenteBase({ label, options, value, onChange, plein = false, disabled = false, className = '', style, rendreIcone = iconeParDefaut }) {
+// (8 déc., v3) `forme="pilules"` : la rangée de pilules de la v3 (Paramètres) au lieu de la capsule d'avant.
+export function SegmenteBase({ label, options, value, onChange, plein = false, disabled = false, className = '', style, rendreIcone = iconeParDefaut, forme = 'capsule' }) {
   const choisir = (cle) => { if (disabled) return; const o = options.find((x) => x.v === cle); if (!o || o.disabled) return; onChange(cle); };
   return (
-    <Segmente libelle={label} valeur={value} onChange={choisir} className={'vrm-seg-natif' + (plein ? ' vrm-seg-natif-plein' : '') + (className ? ' ' + className : '')}
+    <Segmente libelle={label} valeur={value} onChange={choisir} forme={forme} className={'vrm-seg-natif' + (plein ? ' vrm-seg-natif-plein' : '') + (className ? ' ' + className : '')}
       options={options.map((o) => ({
         cle: o.v,
         libelle: o.icone ? <>{rendreIcone(o.icone, 15)}{o.l}</> : o.l,

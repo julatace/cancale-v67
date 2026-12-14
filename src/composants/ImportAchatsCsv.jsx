@@ -9,7 +9,7 @@
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
 import { Feuille, Groupe, Rangee, Bouton } from '../natif/index.js';
-import { decoderCsv, lireCsvAchats, apercuImportCsv, TAILLE_MAX_CSV, RAISONS } from '../importAchatsCsv.js';
+import { decoderCsv, lireCsvAchats, apercuImportCsv, TAILLE_MAX_CSV, RAISONS, viaDuFichier, luLeDuFichier, porteEtat } from '../importAchatsCsv.js';
 import './import-achats.css';
 
 const nf = (n) => Number(n || 0).toLocaleString(localeCourante());
@@ -40,7 +40,10 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
     if (f.size > TAILLE_MAX_CSV) { setErreur(tr('aic.erreur.lourd')); return; }
     if (/\.(xlsx?|numbers|pdf)$/i.test(f.name || '')) { setErreur(tr('aic.erreur.format')); return; }
     try {
-      const rows = lireCsvAchats(decoderCsv(new Uint8Array(await f.arrayBuffer())));
+      const octets = new Uint8Array(await f.arrayBuffer());
+      // (7 déc.) Un classeur Excel (.xlsx = une archive « PK ») renommé en .csv : on ne le lit pas, on dit le geste.
+      if (octets[0] === 0x50 && octets[1] === 0x4b && octets[2] === 0x03 && octets[3] === 0x04) { setErreur(tr('aic.erreur.format')); return; }
+      const rows = lireCsvAchats(decoderCsv(octets));
       if (rows.length < 2) { setErreur(tr('aic.erreur.vide')); setFichier(null); return; }
       setFichier({ nom: f.name || '', rows });
     } catch (_) { setErreur(tr('aic.erreur.illisible')); setFichier(null); }
@@ -52,7 +55,11 @@ export function ImportAchatsCsvFeuille({ onFermer, lireExistants = null, lireCap
   const nConnus = ap ? ap.connus + ap.dejaImportes : 0;
   const importer = async () => {
     if (!ap || !ap.recs.length || !ecrire) return undefined;
-    const res = await ecrire(ap.recs);
+    // (7 déc.) Le nom du fichier exporté par son outil de comptes d'achat donne l'étiquette (`viaDuFichier`), jamais une identité.
+    const via = viaDuFichier(fichier && fichier.nom);
+    // (7 déc.) Et la date de LECTURE de l'état (le jour de l'export) : l'état le plus frais gagne (`plusFrais`).
+    const luLe = via ? luLeDuFichier(fichier && fichier.nom) : '';
+    const res = await ecrire(via ? ap.recs.map((r) => ({ ...r, via, ...(porteEtat(r) ? { etatLuLe: luLe } : {}) })) : ap.recs);
     if (res && res.ok) { setFait({ n: ap.recs.length }); return undefined; }
     throw new Error(tr('aic.erreur.ecriture'));
   };

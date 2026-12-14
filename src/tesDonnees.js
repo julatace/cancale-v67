@@ -38,7 +38,7 @@ export const SITES_EXTENSION = [
   { motif: /^lgonxzrzjcqthjtbdpzo\.supabase\.co$/, nom: 'ta base VRM' },
   // (3 déc., ext. 5.502 `formetiers`, #1635) droit FACULTATIF, demandé seulement s'il allume « Achats d'un autre outil » ;
   // jamais le nom d'un outil dans un texte visible (règle du 1er déc.).
-  { motif: /(^|\.)getkops\.com$|(^|\.)v-tools\.com$/, nom: 'l’outil d’achat que tu autorises (s’il est allumé)' },
+  { motif: /(^|\.)getkops\.com$|(^|\.)v-tools\.com$|(^|\.)kops\.gg$/, nom: 'l’outil d’achat que tu autorises (s’il est allumé)' },
   { motif: /^(vrm\.center|cancale-v67-ten\.vercel\.app)$/, nom: 'VRM' },
 ];
 
@@ -68,7 +68,7 @@ export const GESTES = [
   { id: 'allume', titre: 'Seulement si tu l’as allumé', pied: 'Éteint au départ. Tu l’allumes et l’éteins toi-même.', lignes: [
     { id: 'offres', texte: 'Accepter une offre Vinted au-dessus du prix mini que tu as posé, refuser sous ton seuil.', preuve: [[EXT, 'm.vinted_offres_auto === true']] },
     { id: 'favoris', texte: 'Écrire aux personnes qui ont mis ton annonce en favori.', preuve: [['api/_lib/favoris-auto.js', 'Confirme l’allumage du mode automatique.']] },
-    { id: 'ebay', get texte() { return `Retirer d’eBay ${motsVendeur().un} vendu${motsVendeur().e} ailleurs (fait par le serveur VRM).`; }, preuve: [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', false) === true"]] },
+    { id: 'ebay', get texte() { return `Retirer d’eBay ${motsVendeur().un} vendu${motsVendeur().e} ailleurs (fait par le serveur VRM).`; }, preuve: [['src/ecrans/Ebay.jsx', "load('vrm_ebay_retrait_auto', true) !== false"]] },
   ] },
   { id: 'clic', titre: 'Jamais sans ton clic', lignes: [
     { id: 'repondre', texte: 'Répondre à un acheteur, faire, accepter ou refuser une offre.', preuve: [[EXT, 'const EXEC_PERMIS = [']] },

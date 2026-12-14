@@ -53,7 +53,7 @@
         el.appendChild(d);
         // Une case À NOUS (un bouton) : le toucher ne suit pas le lien de l'annonce (on l'arrête ici, rien n'est envoyé).
         const c = d.querySelector('button');
-        const peindre = () => { const on = choisis.has(id); c.setAttribute('aria-checked', String(on)); c.textContent = on ? '✓' : ''; c.style.background = on ? '#0F6B4C' : 'rgb(255 255 255/.92)'; c.style.color = on ? '#fff' : '#111114'; };
+        const peindre = () => { const on = choisis.has(id); c.setAttribute('aria-checked', String(on)); c.textContent = on ? '✓' : ''; c.style.background = on ? '#16181D' : 'rgb(255 255 255/.92)'; c.style.color = on ? '#fff' : '#111114'; };
         peindre();
         c.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (choisis.has(id)) choisis.delete(id); else choisis.add(id); peindre(); rendreBarre(); }, true);
         d.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); });
@@ -88,7 +88,7 @@
         ${btn('sauvegardes', 'dp_sauvegardes')}${btn('planifications', 'dp_planifications')}${btn('stock', 'dp_stock', n ? '' : ' disabled')}
         <span style="flex:1 1 auto;min-width:8px"></span>
         <span data-dp-n="${n}" style="color:var(--vu-muet)">${esc(T('dp_choisies', { n }))}</span>
-        ${btn('planifier', 'dp_planifier', n ? '' : ' disabled')}${btn('modifier', 'dp_modifier', n === 1 ? '' : ' disabled')}${btn('republier', 'dp_republier', n ? '' : ' disabled')}${btn('supprimer', 'dp_supprimer', n && n <= 10 ? '' : ' disabled')}
+        ${btn('planifier', 'dp_planifier', n ? '' : ' disabled')}${btn('modifier', 'dp_modifier', n === 1 ? '' : ' disabled')}${btn('republier', 'dp_republier', n ? '' : ' disabled')}${btn('supprimer', 'dp_supprimer', n === 1 ? '' : ' disabled')}
       </div></div>`;
     const ids = [...choisis];
     const ouvrir = (u) => { try { window.open(u, '_blank', 'noopener'); } catch (_) {} };
@@ -104,7 +104,7 @@
       if (enVol) return; enVol = true; const q = ombre.querySelector('[data-dp-quantite]'); if (q) quantite = Number(q.value) || 1;
       const quoi = conf; conf = null; rendreBarre();
       const r = await demander({ action: 'dressingAction', quoi, ids, confirme: true, ...(quoi === 'stock' ? { n: quantite } : {}) });
-      enVol = false; note = r && r.ok ? T('dp_ok') : T('dp_ko', { r: (r && r.raison) || '—' });
+      enVol = false; note = r && r.ok ? T('dp_ok') : T('dp_ko', { r: (r && (r.raison || (r.faits && r.faits[0] && r.faits[0].raison))) || '—' });
       if (r && r.ok && quoi === 'supprimer') choisis = new Set();
       rendreBarre(); charger();
     });

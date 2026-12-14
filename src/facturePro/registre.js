@@ -19,6 +19,7 @@
 // Trois états pour la lecture des ventes : `undefined` en cours · `null` pas su · liste.
 import { preuveAcheteur, phraseRefus } from './rattachement.js';
 import { jourParis } from './regle.js';
+import { modeEnvoiCompte } from './modeEnvoi.js';   // (11 déc., lot factures-pro-11dec) automatique / « Me demander », par compte
 
 const txt = (v) => String(v == null ? '' : v).trim();
 const etatEnvoi = (f) => (f && f.envoi && typeof f.envoi === 'object' ? String(f.envoi.etat || '') : '');
@@ -32,6 +33,7 @@ export function etatVentePro({ tx, mails = [], facture = null, avoir = null, com
     venteLe: txt((commandes && commandes[0] && commandes[0].date) || (mail && mail.receivedAt) || ''),
     designation: txt((mail && mail.designation) || (commandes && commandes[0] && commandes[0].title) || ''),
     compte: txt((mail && mail.account) || ''),
+    uid: txt((mail && mail.uid) || ''),
     envois: Array.isArray(facture && facture.envois) ? facture.envois.length : 0,
   };
   if (avoir && avoir.emiseLe) return { ...base, etat: 'annulee', numeroAvoir: txt(avoir.numero) };
@@ -83,23 +85,29 @@ export const AUTO_ATTENTE_MAX_MS = 30 * 24 * 3600 * 1000;   // (29 nov.) l'atten
 // Les ventes qui ATTENDENT leur preuve (journal `vrm_facture_auto`) : n° de transaction, dans les 30 jours.
 export function ventesEnAttente(journal, maintenant = Date.now()) {
   const e = (journal && journal.essais) || {};
-  return Object.keys(e).filter((tx) => /^\d{4,20}$/.test(tx) && e[tx] && e[tx].issue === 'pas-prouvee' && maintenant - (Date.parse(e[tx].premier || e[tx].at || '') || 0) <= AUTO_ATTENTE_MAX_MS);
+  // (11 déc.) + le REPLI (mentions ou acheteur incomplets) : il repart seul dès que ce qui manque est complété.
+  return Object.keys(e).filter((tx) => /^\d{4,20}$/.test(tx) && e[tx] && (e[tx].issue === 'pas-prouvee' || e[tx].repli === true) && maintenant - (Date.parse(e[tx].premier || e[tx].at || '') || 0) <= AUTO_ATTENTE_MAX_MS);
 }
 export const autoAllume = (cfg) => !!(cfg && cfg.envoiAuto === true && Number.isFinite(Date.parse(cfg.envoiAutoDepuis || '')));
+// (11 déc., lot factures-pro-11dec) Le MODE du compte de la vente (src/facturePro/modeEnvoi.js) : « Me demander » ⇒ jamais seul ;
+// automatique ⇒ seulement les ventes arrivées depuis SA date (le choix du compte, le choix général, ou le changement de défaut).
 export function eligibleAuto(it, { cfg, essai = null, maintenant = Date.now() } = {}) {
-  if (!autoAllume(cfg) || !it) return false;
-  const depuis = Date.parse(cfg.envoiAutoDepuis);
+  if (!cfg || !it) return false;
+  const mode = modeEnvoiCompte(cfg, 'vinted', it.uid);
+  if (mode.mode !== 'auto') return false;
+  const depuis = Date.parse(mode.depuis);
+  if (!Number.isFinite(depuis)) return false;
   const vente = Date.parse(it.venteLe || '');
   if (!Number.isFinite(vente) || vente < depuis) return false;
   // (29 nov., lot factures-acheteur-2) PAS DE VERROU DÉFINITIF : une vente notée « pas prouvée » PENDANT sa fenêtre
   // (la liste des ventes Vinted n'était pas relue — 8 ventes du 22 au 29 nov.) reste en attente jusqu'à 30 jours, et
   // part seule dès que la preuve revient. Une vente jamais vue dans sa fenêtre n'entre pas (son clic, « À envoyer »).
   if (maintenant - vente > AUTO_FENETRE_MS) {
-    const attend = !!(essai && essai.issue === 'pas-prouvee');
+    const attend = !!(essai && (essai.issue === 'pas-prouvee' || essai.repli === true));
     if (!attend || maintenant - vente > AUTO_ATTENTE_MAX_MS) return false;
   }
   if (it.envois > 0) return false;
-  if (essai && essai.issue !== 'pas-prouvee') return false;
+  if (essai && essai.issue !== 'pas-prouvee' && essai.repli !== true) return false;
   if (essai && maintenant - (Date.parse(essai.at || '') || 0) < AUTO_REESSAI_MS) return false;
   return it.etat === 'a-envoyer' && !it.refusee;
 }

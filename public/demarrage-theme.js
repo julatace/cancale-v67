@@ -29,7 +29,9 @@
     // l'app pose la sienne (src/App.jsx, `t.haut`). `data-vrm-boot` : le fond du document est ce bleu tant que
     // l'écran de démarrage est là (retiré par src/demarrage.js) — rien de blanc entre deux chargements.
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', d ? BOOT_NUIT : BOOT_CLAIR);
+    // (8 déc., onglets v3) au téléphone, la page de la v3 (v4 : #0B0B0D / #F2F2F4, src/natif/v3.css) : la barre d'état ne change pas de teinte au montage
+    var tel = false; try { tel = !!(window.matchMedia && window.matchMedia('(max-width: 759px)').matches); } catch (e) {}
+    if (m) m.setAttribute('content', tel ? (d ? '#0B0B0D' : '#F2F2F4') : (d ? BOOT_NUIT : BOOT_CLAIR));
     document.documentElement.setAttribute('data-vrm-boot', '');
     // (24 nov., style-graphite) le STYLE choisi sur cet appareil (`vrm_style`, src/natif/styleChoix.js : même clé, même liste)
     var st = lire('vrm_style');
@@ -49,6 +51,10 @@
     var autresLiens = /[?&](connexion|inscription|code|error|error_description|type|lier-extension|confirmer-adresse|parrain|film|exemple|print|achat|ebay|discord)(=|&|$)/.test(location.search || '');
     var forme = !t || t === 'journee' ? 'journee' : t === 'compta' ? 'compta' : /^(annonces|ventes|achats|messages|garage|emails)$/.test(t) ? 'liste' : '';
     if (session && forme && !autresLiens && (chemin === '/' || chemin === '/index.html')) document.documentElement.setAttribute('data-vrm-boot-forme', forme);
+    if (session && forme === 'liste' && /^(ventes|achats|annonces)$/.test(t)) document.documentElement.setAttribute('data-vrm-boot-tab', t);   // (10 déc.) leur forme v4
+    // (10 déc., chargement-rapide) Aujourd'hui réserve la rangée « Retirée partout » quand une liste est rangée sur l'appareil
+    // (src/ecrans/Comptabilite.jsx `CarteRetraits`) : la forme d'attente la réserve aussi (index.html `.bs-v4-retraits`).
+    try { var lr = JSON.parse(localStorage.getItem('vrm_retirer_partout') || 'null'); if (forme === 'journee' && lr && ((lr.items && lr.items.length) || (lr.pasSurs && lr.pasSurs.length))) document.documentElement.setAttribute('data-vrm-boot-retraits', ''); } catch (e) {}
   } catch (e) {}
   // « Recharger » de l'écran de démarrage (au-delà de 8 s) : avant tout JavaScript de l'app (c'est quand
   // elle ne vient pas qu'on le touche). Il OUBLIE la coquille gardée par le service worker (la page `/`,

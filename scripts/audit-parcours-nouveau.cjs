@@ -26,6 +26,8 @@ const RAC = path.join(__dirname, '..');
 // [fichier relatif, avant, après] — chaque défaut remis exprès : il faut du ROUGE.
 const MUTATIONS = {
   'proprio-interrompu': ['src/parcoursNouveau/regle.js', "  if (proprietaire !== false) return false;\n", ''],
+  'ecarte-relance': ['src/parcoursNouveau/regle.js', "    if (v.plusTard) return false;\n", "    if (v.plusTard && maintenant - Date.parse(v.plusTard) < JOURS_PLUS_TARD * JOUR_MS) return false;\n"],
+  'ecarte-relance-toujours': ['src/parcoursNouveau/regle.js', "    if (v.plusTard) return false;\n", ''],
   'deja-installe': ['src/parcoursNouveau/regle.js', "return premierJour === true && !bienvenueVue;", 'return true;'],
   'passu-fait': ['src/parcoursNouveau/regle.js', "const etatSur = (x) => (x && ETATS_ETAPE.includes(x.etat) ? x.etat : 'passu');", "const etatSur = (x) => (x && ETATS_ETAPE.includes(x.etat) ? x.etat : 'fait');"],
   'cartons-forme': ['src/parcoursNouveau/regle.js', "if (choix === 'cartons') return { ...base, actif: true, depuis: at, choisi: at, par: 'cartons' };", "if (choix === 'cartons') return { ...base, actif: false, depuis: at };"],
@@ -85,14 +87,28 @@ const dit = (c, m) => { if (c) { verts++; console.log('  ✓ ' + m); } else { ro
   dit(ouvre({ premierJour: false }) === false && ouvre({ bienvenueVue: true }) === false, 'un vendeur installé n’est jamais interrompu');
   dit(ouvre({ premierJour: false, bienvenueVue: true, valeur: { etape: 'comptes' } }) === true, 'commencé, pas fini : repris (même après le premier compte relié)');
   dit(ouvre({ valeur: { etape: 'comptes', fini: true } }) === false, 'fini : plus jamais');
-  dit(ouvre({ valeur: { etape: 'comptes', plusTard: new Date(now - J).toISOString() } }) === false && ouvre({ valeur: { etape: 'comptes', plusTard: new Date(now - 4 * J).toISOString() } }) === true, '« Plus tard » : trois jours de côté');
+  // (11 déc., accueil-vendeurs — Julien : « jamais relancé une fois écarté ») « Plus tard » écarte pour de bon.
+  dit(ouvre({ valeur: { etape: 'comptes', plusTard: new Date(now - J).toISOString() } }) === false && ouvre({ valeur: { etape: 'comptes', plusTard: new Date(now - 40 * J).toISOString() } }) === false, '« Plus tard » : écarté, il ne se rouvre JAMAIS seul (ni après 3 jours, ni après 40)');
+  const repris = R.positionApres({ etape: 'comptes', vues: ['plateformes'], plusTard: new Date(now - J).toISOString() }, 'aller', { etape: 'comptes', maintenant: now });
+  dit(repris.plusTard === null && ouvre({ valeur: repris }) === true, 'repris depuis Réglages (il touche une étape) : le parcours redevient « en cours »');
+  if (typeof R.ouJenSuis === 'function') {
+    const o = R.ouJenSuis;
+    dit(o(null).cle === 'pas' && o({ etape: 'comptes', fini: true }).cle === 'fini' && o({ etape: 'extension', plusTard: new Date(now).toISOString() }).cle === 'ecarte' && o({ etape: 'extension', plusTard: new Date(now).toISOString() }).etape === 'extension' && o({ etape: 'comptes' }).cle === 'etape' && o({ etape: 'comptes' }).etape === 'comptes', 'Réglages dit où il en est : pas commencé · à l’étape X · écarté à X · fini');
+  } else dit(false, 'ouJenSuis manque : Réglages ne peut pas dire où il en est');
   const e1 = R.etatsEtapes({ session: true, plateformes: null, arrivee: { route: 'vinted', etapes: [{ cle: 'compte', etat: 'fait' }, { cle: 'extension', etat: 'passu' }, { cle: 'vinted', etat: 'passu' }] }, numerotation: null, imports: null, abonnement: { etat: 'pas-su' } });
   dit(e1.extension.etat === 'passu' && e1.comptes.etat === 'passu' && e1.historique.etat === 'passu' && e1.abonnement.etat === 'passu', '« pas su » reste « pas su » (extension, comptes, historique, abonnement)');
   const e1b = R.etatsEtapes({ session: true, arrivee: { route: 'vinted', etapes: [{ cle: 'extension', etat: 'illisible' }, { cle: 'vinted' }] } });
   dit(e1b.extension.etat === 'passu' && e1b.comptes.etat === 'passu', 'un état illisible de l’arrivée vaut « pas su », jamais « fait »');
   const e2 = R.etatsEtapes({ session: true, plateformes: { sites: ['ebay'] }, route: { cle: 'ebay' }, arrivee: undefined, numerotation: {}, imports: {}, abonnement: undefined });
   dit(e2.extension.etat === 'inutile' && e2.historique.etat === 'inutile' && e2.numeros.etat === 'afaire' && e2.plateformes.etat === 'fait', 'eBay seul : ni extension ni import demandés');
-  const e3 = R.etatsEtapes({ session: true, imports: { '1': { etat: 'encours', ventes: { lus: 40, total: 100 }, achats: { lus: 10, total: 20 } } } });
+  // (10 déc., nouveau-vendeur-parfait) Quatre étapes au plus, seulement celles qui servent ; l'import n'en est plus une.
+  if (typeof R.etapesMontrees === 'function') {
+    dit(R.etapesMontrees(e2).join() === 'plateformes,comptes,etiquetage', 'eBay seul : TROIS étapes montrées (ni extension, ni import)', R.etapesMontrees(e2).join());
+    dit(R.etapesMontrees(e1).join() === 'plateformes,extension,comptes,etiquetage', 'Vinted : QUATRE étapes au plus (« pas su » reste montré)', R.etapesMontrees(e1).join());
+    dit(R.etapesPourSites(['ebay']).length === 3 && R.etapesPourSites(['vinted', 'ebay']).length === 4 && R.etapesPourSites([]).length === 4 && R.etapesPourSites(['leboncoin']).includes('extension'), 'la carte d’Aujourd’hui compte les mêmes étapes selon les sites (eBay seul : 3)');
+    dit(R.suivanteMontree('plateformes', e2) === 'comptes' && R.suivanteMontree('etiquetage', e1) === 'pret' && R.suivanteMontree('historique', e1) === 'pret', 'la page suivante saute ce qui ne sert pas ; après l’étiquetage (ou l’import) : « Tout est prêt »');
+  } else dit(false, 'quatre étapes au plus : `etapesMontrees` absente (le parcours compte encore « sur 5 » pour tous)');
+  const e3 = R.etatsEtapes({ session: true, imports:{ '1': { etat: 'encours', ventes: { lus: 40, total: 100 }, achats: { lus: 10, total: 20 } } } });
   dit(e3.historique.etat === 'encours' && e3.historique.n === 50 && e3.historique.N === 120, 'l’import se dit lu : 50 sur 120');
   const at = '2026-11-15T10:00:00.000Z';
   const pc = R.reglageNumerotation('cartons', at), rc = CN.reponseCartons(true, at);

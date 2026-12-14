@@ -207,6 +207,44 @@ async function main() {
           await ctx.close();
         });
 
+        // ── (11 déc., accueil-vendeurs) Coller depuis son tableur, puis « Annuler » juste après ──────────
+        await essaie(`${T} collé`, async () => {
+          const { ctx, pg, errs, cle } = await preparer(b, vp, sombre);
+          await ouvrir(pg);
+          await tap(pg, '[data-imps-coller]');
+          await pg.locator('[data-imps-colle-zone]').first().waitFor({ timeout: 6000 });
+          // Un copier-coller de tableur : des tabulations. N°30 neuf, N°7 déjà sur une annonce, une ligne sans N°.
+          await pg.fill('[data-imps-colle-zone]', 'N°\tTitre\tMarque\tTaille\tPrix d’achat\tLieu\n30\tAir Max 90 banc\tNike\t42\t35\tÉtagère C\n7\tSamba banc\tAdidas\t41\t28\tÉtagère B\n\tDunk banc\tNike\t43\t40\t\n');
+          await capture(pg, `importer-colle-${suffixe}`);
+          await tap(pg, '[data-imps-colle-lire]');
+          await pg.locator('[data-imps-lignes]').first().waitFor({ timeout: 20000 });
+          const champs = await pg.evaluate(() => [...document.querySelectorAll('[data-imps-col]')].map((s) => s.value).join(','));
+          dit(champs === 'numero,titre,marque,taille,prix,emplacement', `${T} collé : colonnes reliées (N°, titre, marque, taille, prix d’achat, lieu)`, champs);
+          const r = await resume(pg);
+          dit(r.startsWith('2/1/0/0/0'), `${T} collé : 2 à importer (dont un N° neuf) · 1 en conflit (N°7)`, r);
+          dit((await pg.locator('[data-imps-photos]').count()) === 1, `${T} collé : la règle des photos est dite (jamais devinées)`);
+          await pg.waitForTimeout(1200);
+          dit(!(cle('vrm_stock_importe') || []).length && !nums(cle('vinted_used_numeros')).includes('30'), `${T} collé : rien n’est écrit avant « Importer »`);
+          await capture(pg, `importer-colle-apercu-${suffixe}`);
+          await tap(pg, '[data-imps-importer]');
+          await pg.locator('[data-imps-fait]').first().waitFor({ timeout: 8000 });
+          await pg.waitForTimeout(2200);
+          const st = cle('vrm_stock_importe') || [];
+          dit(st.length === 2 && st.some((x) => x.numero === '30' && x.emplacement === 'Étagère C') && st.some((x) => x.numero === '31') && !st.some((x) => x.numero === '7'), `${T} collé : son clic écrit N°30 et le N° neuf 31 (au-dessus du plus haut), jamais le 7`, JSON.stringify(st.map((x) => x.numero)));
+          dit((await hauteur(pg, '[data-imps-fait-annuler]')) >= 44, `${T} « Annuler » juste après : ≥ 44 px`);
+          await capture(pg, `importer-colle-fait-${suffixe}`);
+          await tap(pg, '[data-imps-fait-annuler]');
+          await pg.locator('[data-imps-fait-confirmer]').first().waitFor({ timeout: 4000 });
+          dit((cle('vrm_stock_importe') || []).length === 2, `${T} un seul toucher n’annule rien`);
+          await tap(pg, '[data-imps-fait-confirmer]');
+          await pg.waitForTimeout(2200);
+          dit((cle('vrm_stock_importe') || []).length === 0 && (await pg.locator('[data-imps-fait]').count()) === 0, `${T} « Retirer les 2 lignes » : tout l’import retiré, en bloc`);
+          const p2 = nums(cle('vinted_used_numeros'));
+          dit(p2.includes('30') && p2.includes('31') && POOL.every((n) => p2.includes(String(n))), `${T} annulé : le pool garde 30 et 31 (jamais redonnés)`, p2.join(','));
+          dit(errs.length === 0, `${T} aucune erreur de page`, errs.join(' | ').slice(0, 160));
+          await ctx.close();
+        });
+
         // ── (1er déc.) Ses annonces d'un autre outil : identité par le lien, N° neufs ──────────
         await essaie(`${T} autre outil`, async () => {
           const { ctx, pg, errs, cle } = await preparer(b, vp, sombre);

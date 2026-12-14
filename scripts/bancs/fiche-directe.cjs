@@ -204,7 +204,7 @@ function jugerFiche(m, n, suf, tel) {
   dit(!!m.actionsOuvrir && m.actionsOuvrir.vu, `P2 ${suf} : « Choisir une action » est au premier écran (les gestes à un toucher)`, m.actionsOuvrir);
   dit(!m.plusSeul.length, `P3 ${suf} : aucun montant ni date seulement derrière « ⋯ »`, m.plusSeul.join(' | '));
   dit(m.plusOuvrir === 0, `P4 ${suf} : aucun menu « ⋯ »`, String(m.plusOuvrir));
-  dit(!!m.histoire && m.histoire.vues.length <= 3 && (m.histoire.total <= 3 || (m.histoire.vues.length === 3 && m.histoire.toutVoir)), `F7 ${suf} : l'histoire repliée à ses 3 dernières étapes (${m.histoire && m.histoire.vues.join(' → ')}) et « Tout voir »`, m.histoire);
+  dit(!!m.histoire && m.histoire.vues.length <= 6 && (m.histoire.total <= 6 || (m.histoire.vues.length === 6 && m.histoire.toutVoir)), `F7 ${suf} : (1er déc., lot frise) l'histoire repliée à ses 6 étapes les plus récentes (${m.histoire && m.histoire.vues.join(' → ')}) et « Tout voir »`, m.histoire);
   // 2 écrans au plus ; chaque site au-delà de deux est une rangée d'information de plus (≈ 56 px), jamais cachée (F4).
   const plafond = Math.round(m.H * 2 + 56 * Math.max(0, ((m.sites && m.sites.n) || 0) - 2));
   if (tel) dit(m.hauteur <= plafond + 1, `Q2 ${suf} : la fiche entière tient sur 2 écrans${plafond > m.H * 2 ? ' (+ une rangée par site au-delà de deux)' : ''} (${m.hauteur} px ≤ ${plafond})`);

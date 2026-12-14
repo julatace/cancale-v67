@@ -91,6 +91,31 @@ const ADMIN = () => ({
   raisons: { lbc: 'base', usage: 'base' },
 });
 
+// (7 déc., Administration lot 3) La forme de `mode=pilotage&quoi=tableau` (api/_lib/admin-tableau.js ; la vraie route est
+// exécutée par scripts/tests/admin-tableau.test.mjs) — des agrégats INVENTÉS, aucun vendeur, aucun article.
+const TABLEAU = () => {
+  const vide = () => ({ finalisees: 0, enCours: 0, annulees: 0, centimes: 0 });
+  const jours = Array.from({ length: 30 }, (_, k) => jour(29 - k));
+  return {
+    ok: true, at: iso(0), memoire: false, jours,
+    activite: {
+      vinted: {
+        jours: jours.map((j, k) => ({ jour: j, ventes: { finalisees: k % 3, enCours: k % 2, annulees: k === 20 ? 1 : 0, centimes: (k % 3) * 4500 }, achats: { ...vide(), finalisees: k === 29 ? 2 : 0, centimes: k === 29 ? 5000 : 0 }, sensInconnu: 0 })),
+        totaux: { ventes: { finalisees: 29, enCours: 15, annulees: 1, centimes: 130500 }, achats: { finalisees: 2, enCours: 0, annulees: 0, centimes: 5000 }, sensInconnu: 0, autresDevises: 1, prixIllisibles: 0, conversations: 12, vendeurs: 3 },
+      },
+      annonces: { total: 412, comptes: 6, incomplets: 1, plusAncienne: iso(2) },
+      sites: [{ site: 'ebay', vendeurs: 1, ventesLues: iso(0.1), annoncesLues: iso(0.1) }, { site: 'lbc', vendeurs: 1, ventesLues: iso(14), annoncesLues: iso(14) }, { site: 'vc', vendeurs: 0, ventesLues: null, annoncesLues: null }],
+    },
+    garde: { jours: Array.from({ length: 7 }, (_, k) => ({ jour: jour(6 - k), captcha: k === 6 ? 1 : 0, 403: k === 4 ? 2 : 0, 429: k === 5 ? 3 : 0, pause: k === 5 ? 1 : 0, prudence: 0, moderation: 0, deconnecte: 0, refus: 0 })), totaux: { captcha: 1, 403: 2, 429: 3, pause: 1, prudence: 0, moderation: 0, deconnecte: 0, refus: 0 }, comptesTouches: 2, enVerification: 1 },
+    sondes: { composants: [{ composant: 'base', etat: 'ok' }, { composant: 'connexion', etat: 'ok' }, { composant: 'emails', etat: 'panne' }, { composant: 'envoi', etat: 'ok' }], incidents: [{ composant: 'emails', debut: iso(2), fin: iso(1.9), dureeMin: 144 }, { composant: 'base', debut: iso(9), fin: iso(8.99), dureeMin: 12 }], absentes: false },
+    desinscrits: { total: 5, j30: 2, mois: [{ mois: jour(0).slice(0, 7), n: 2 }] },
+    support: { signalements: { total: 4, recents: 2, nonTraites: 1 }, aide: { total: 3, recents: 1 } },
+    communaute: { profils: { total: 2, recents: 1 }, conversations: { total: 1, recents: 1 }, messages: { total: 2, recents: 2 }, groupes: null, signalements: { total: 0, recents: 0 } },
+    quotas: { fonctions: 12, plafondFonctions: 12, egress: null, erreursServeur: null },
+    raisons: { egress: 'egress-illisible', erreursServeur: 'journaux-vercel', 'communaute.groupes': 'base' },
+  };
+};
+
 async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, creeIlYa = 30, statut = null }) {
   const tel = W < 600;
   const user = { id: UID, email: 'vendeur.banc@exemple.test', created_at: iso(creeIlYa), totp: [] };
@@ -143,6 +168,7 @@ async function ouvrir(nav, { W, sombre, base, tab, proprio, stripe = false, cree
   await pg.route('**/api/**', (r) => {
     const u = r.request().url();
     if (/mode=abonnement/.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proprietaire: proprio, actif: proprio || statut === 'active', acces: true, configure: stripe, statut, finPeriode: null }) });
+    if (/mode=pilotage/.test(u) && /quoi=tableau/.test(u)) return proprio ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(TABLEAU()) }) : r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'proprietaire' }) });
     if (/mode=pilotage/.test(u) && /quoi=admin/.test(u)) return proprio ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify(ADMIN()) }) : r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'proprietaire' }) });
     if (/mode=pilotage/.test(u)) return proprio ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PILOTAGE(stripe)) }) : r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'proprietaire' }) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
@@ -175,6 +201,7 @@ async function proprietaire(nav, W, theme, stripe) {
   await cliquerVisible(o.pg, '[data-reglage-pilotage]');
   await attendre(o.pg, () => visible(o.pg, '[data-pilotage="lu"]'), 10000);
   await attendre(o.pg, () => visible(o.pg, '[data-admin="lu"], [data-admin="pas-su"]'), 10000);   // (5 déc.) sa propre lecture
+  await attendre(o.pg, () => visible(o.pg, '[data-adm3-etat="lu"], [data-adm3-etat="pas-su"]'), 10000);   // (7 déc.) lot 3, chargé à la demande
   const t = await o.pg.evaluate(() => {
     const p = [...document.querySelectorAll('[data-pilotage="lu"]')].find((e) => e.getBoundingClientRect().height > 0);
     if (!p) return null;
@@ -197,7 +224,21 @@ async function proprietaire(nav, W, theme, stripe) {
           debordeCarte: cartes.some((x) => x.scrollWidth > x.clientWidth + 1), txt: a.textContent,
           visites: a.querySelectorAll('[data-admin-visites]').length, provs: [...a.querySelectorAll('[data-admin-prov]')].map((x) => x.textContent), gestes: [...a.querySelectorAll('[data-admin-geste]')].map((x) => x.getAttribute('data-admin-geste') + '=' + x.getAttribute('data-n')),
           ecransPasSu: (a.querySelector('[data-admin-ecrans]') || {}).textContent || '', conv: (a.querySelector('[data-admin-conversion]') || {}).textContent || '',
-          deborde: [...a.querySelectorAll('[data-admin-accueil], [data-admin-provenances], [data-admin-gestes]')].some((x) => x.scrollWidth > x.clientWidth + 1) }; })() };
+          deborde: [...a.querySelectorAll('[data-admin-accueil], [data-admin-provenances], [data-admin-gestes]')].some((x) => x.scrollWidth > x.clientWidth + 1) }; })(),
+      lot3: (() => {
+        const r = p.querySelector('[data-admin-resume]'), x = p.querySelector('[data-adm3-etat]');
+        if (!r || !x) return null;
+        const c = Object.fromEntries([...r.querySelectorAll('[data-admin-chiffre]')].map((e) => [e.getAttribute('data-admin-chiffre'), e.getAttribute('data-valeur')]));
+        const a = Object.fromEntries([...x.querySelectorAll('[data-adm3]')].map((e) => [e.getAttribute('data-adm3'), e.getAttribute('data-valeur')]));
+        const txt = (k) => ((x.querySelector(`[data-adm3="${k}"]`) || {}).textContent || '');
+        return { resume: r.getAttribute('data-admin-resume'), c, a, etat: x.getAttribute('data-adm3-etat'),
+          versions: [...r.querySelectorAll('[data-admin-version]')].map((e) => e.getAttribute('data-admin-version') + '=' + e.getAttribute('data-n') + ':' + e.getAttribute('data-retard')).join(','),
+          courbes: [...x.querySelectorAll('[data-pilotage-courbe^="adm3-"]')].map((e) => e.getAttribute('data-points')).join(','),
+          garde: x.querySelectorAll('[data-adm3-garde-jour]').length, incidents: x.querySelectorAll('[data-adm3-incident]').length,
+          sondes: [...x.querySelectorAll('[data-adm3-composant]')].map((e) => e.getAttribute('data-adm3-composant') + ':' + e.getAttribute('data-etat')).join(','),
+          groupesTxt: txt('commu-groupes'), egressTxt: txt('egress'), arobase: /@/.test(x.textContent), cles: /\badm3\.[a-z]/i.test(x.textContent + r.textContent),
+          deborde: [...x.querySelectorAll('[data-adm3], [data-adm3-sites], [data-adm3-garde]')].some((e) => e.scrollWidth > e.clientWidth + 1) };
+      })() };
   });
   dit(!!t, `${T} P1 le tableau est rendu`);
   if (t) {
@@ -228,6 +269,14 @@ async function proprietaire(nav, W, theme, stripe) {
     dit(!!a && a.visites === 14 && /2 inscrits pour 170 vues · 1,2/.test(a.conv) && a.provs.length === 3 && /Google/.test(a.provs[0]) && /Accès direct/.test(a.provs[1]), `${T} A7 usage : l'accueil sur 14 jours, la conversion, les provenances nommées`, a && JSON.stringify({ v: a.visites, conv: a.conv, provs: a.provs }));
     dit(!!a && a.gestes.join(',') === 'imprime=42,relier=7' && /Imprimer/.test(a.txt) && /^Écrans les plus ouverts— /.test(a.ecransPasSu) && !a.deborde, `${T} A8 boutons touchés nommés ; écrans pas lus ⇒ « — », jamais 0 ; rien ne déborde`, a && JSON.stringify({ g: a.gestes, e: a.ecransPasSu }));
     dit(!!a && /Abonnement solo · actif · s’arrête le/.test(a.txt) && /Pas d’abonnement/.test(a.txt) && /Abonnement : pas su/.test(a.txt) && /Vinted : pseudo_banc_1, pseudo_banc_2/.test(a.txt), `${T} A6 l'abonnement (actif, aucun ≠ pas su) et les pseudos Vinted`, a && a.txt.slice(0, 300));
+    // (7 déc., lot 3) le résumé des utilisateurs et de l'extension (tiré de la liste, le propriétaire exclu).
+    const z = t.lot3;
+    dit(!!z && z.resume === '2' && z.c['total'] === '2' && z.c['nouveaux-7'] === '1' && z.c['actifs-7'] === '1' && /100/.test(z.c['retention-7']) && z.c['sans-extension'] === '1' && z.c['sans-compte'] === '1', `${T} L1 utilisateurs : total, nouveaux, actifs, rétention, sans extension, sans compte relié (propriétaire exclu)`, z && JSON.stringify(z.c));
+    dit(!!z && z.versions === '5.521.0=1:1' && z.c['ext-retard'] === '1' && z.c['relies-ebay'] === '3', `${T} L2 extension : la version installée, en retard sur la version servie ; comptes reliés par site`, z && JSON.stringify({ v: z.versions, r: z.c['ext-retard'] }));
+    dit(!!z && z.etat === 'lu' && z.a['ventes'] === '29' && /1\s?305/.test(z.a['argent-ventes']) && z.a['annonces'] === '412' && z.courbes === '30,30,30', `${T} L3 activité : ventes finalisées, argent en euros, annonces, trois courbes de 30 jours`, z && JSON.stringify({ e: z.etat, a: z.a, c: z.courbes }));
+    dit(!!z && z.garde === 7 && z.a['captchas'] === '1' && z.a['refus'] === '5' && z.sondes === 'base:ok,connexion:ok,emails:panne,envoi:ok' && z.incidents === 2, `${T} L4 garde (7 jours), composants et incidents`, z && JSON.stringify({ g: z.garde, s: z.sondes }));
+    dit(!!z && z.a['desinscrits'] === '5' && z.a['signalements'] === '4' && z.a['commu-messages'] === '2' && z.a['commu-groupes'] === '' && /base n’a pas répondu/.test(z.groupesTxt) && z.a['commu-signalements'] === '0' && /12/.test(z.a['fonctions']) && z.a['egress'] === '' && /Supabase/.test(z.egressTxt), `${T} L5 départs, support, communauté (pas su ≠ 0), quotas ; egress « — » avec la raison`, z && JSON.stringify(z.a));
+    dit(!!z && !z.arobase && !z.deborde && !z.cles, `${T} L6 activité : aucune adresse, rien ne déborde, aucune clé brute`, z && JSON.stringify({ a: z.arobase, d: z.deborde, k: z.cles }));
     dit(t.courbe && t.courbe.points === '90' && t.courbe.choisi === '89', `${T} P1 la courbe des inscrits : 90 jours, le dernier choisi`, JSON.stringify(t.courbe));
     dit(/Un point par jour depuis/.test(t.actifsCourbe), `${T} P1 une courbe à un point dit depuis quand`, t.actifsCourbe.slice(0, 160));
   }
@@ -245,6 +294,24 @@ async function proprietaire(nav, W, theme, stripe) {
   // (5 déc.) La section Administration elle-même (le panneau défile dans son conteneur : la page entière ne la montre pas).
   if (SHOTS) { const u = await o.pg.$('[data-admin-usage]'); if (u) { await u.scrollIntoViewIfNeeded().catch(() => {}); await u.screenshot({ path: path.join(SHOTS, `adm-usage-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}.png`) }).catch(() => {}); } }
   if (SHOTS) { const el = await o.pg.$('[data-admin="lu"]'); if (el) await el.screenshot({ path: path.join(SHOTS, `adm-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}.png`) }).catch(() => {}); }
+  // (7 déc., lot 3) La recherche des comptes : « vendeuse » ⇒ une carte ; vidée ⇒ toutes.
+  {
+    const champ = await o.pg.$('[data-admin-recherche]');
+    if (champ) {
+      await champ.fill('vendeuse');
+      await o.pg.waitForTimeout(200);
+      const n1 = await o.pg.evaluate(() => [...document.querySelectorAll('[data-admin="lu"] [data-admin-compte]')].length);
+      const tr1 = await o.pg.evaluate(() => (document.querySelector('[data-admin-trouves]') || { getAttribute: () => '' }).getAttribute('data-admin-trouves'));
+      await champ.fill('');
+      await o.pg.waitForTimeout(200);
+      const n2 = await o.pg.evaluate(() => [...document.querySelectorAll('[data-admin="lu"] [data-admin-compte]')].length);
+      dit(n1 === 1 && tr1 === '1' && n2 === 3, `${T} L7 la recherche (e-mail ou pseudo) trouve un compte, vidée elle les rend tous`, JSON.stringify({ n1, tr1, n2 }));
+    } else dit(false, `${T} L7 le champ de recherche des comptes est là`);
+  }
+  // Le panneau défile dans son conteneur : on amène chaque partie en haut de l'écran et on prend l'écran (pas l'élément, coupé).
+  if (SHOTS) { for (const [sel, nom] of [['[data-admin-resume]', 'adm3-resume'], ['[data-admin-recherche]', 'adm3-liste'], ['[data-adm3="ventes"]', 'adm3-activite'], ['[data-adm3-sites]', 'adm3-sites'], ['[data-adm3-garde]', 'adm3-garde'], ['[data-adm3-sondes]', 'adm3-sondes'], ['[data-adm3="desinscrits"]', 'adm3-departs']]) {
+    const ok = await o.pg.evaluate((q) => { const e = document.querySelector(q); if (!e) return false; e.scrollIntoView({ block: 'start' }); return true; }, sel);
+    if (ok) { await o.pg.waitForTimeout(150); await o.pg.screenshot({ path: path.join(SHOTS, `${nom}-${W}-${theme}-${stripe ? 'stripe' : 'sans-stripe'}.png`) }).catch(() => {}); } } }
   // P3 : Ma journée, pas de question au propriétaire.
   if (!stripe) {
     await o.pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });

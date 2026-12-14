@@ -9,7 +9,7 @@
 //      · le corps POSTÉ est EXACTEMENT le texte « exact » de l'aperçu ;
 //      · serveur en panne (503) ⇒ « Pas envoyé », le texte reste, jamais « Envoyé » ;
 //        réseau coupé ⇒ pareil ; confirmé ⇒ « Envoyé » ;
-//      · la liste du propriétaire : « À traiter », « Traité » envoie {action:'traite'} ;
+//      · la liste du propriétaire : « À traiter », « Corrigé » (+ un mot) envoie {action:'etat'} (16 nov.) ;
 //      · 390 tactile (cibles ≥ 44 px) et 1512, clair et sombre ; aucun débordement.
 //  2. LA PAGE /etat (public/etat.html), servie COMME VERCEL (`_vercel.servir` :
 //     réécriture /etat → /etat.html, en-têtes, CSP) avec un faux /api/sante :
@@ -102,6 +102,7 @@ async function feuille(nav, theme, tel, OUTS) {
     if (q.method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, signalements: LISTE, nonTraites: 1 }) });
     const corps = JSON.parse(q.postData() || '{}'); postes.push(corps);
     if (corps.action === 'traite') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, id: corps.id, traite: corps.traite }) });
+    if (corps.action === 'etat') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, id: corps.id, etat: corps.etat, etatLe: new Date().toISOString(), mot: corps.mot || null }) });
     if (mode === 'reseau') return route.abort('failed');
     if (mode === 'panne') return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, raison: 'base' }) });
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, id: 'signalement_2026110610_aaaaaaaaaaaa_1', notifie: true }) });
@@ -114,10 +115,13 @@ async function feuille(nav, theme, tel, OUTS) {
   await pg.screenshot({ path: path.join(SHOTS, `liste-${F}.png`), fullPage: true });
   // La liste : « À traiter » d'abord, puis « Traité ».
   dit(await pg.locator('[data-signalement]').count() === 1 && await pg.getAttribute('[data-signalements]', 'data-signalements-a-traiter') === '1', `${T} — la liste du propriétaire montre « À traiter » (1 sur 2)`);
+  // (16 nov., satisfaction-clients) « Corrigé » ouvre le champ du mot, puis envoie {action:'etat', id, etat:'corrige', mot}.
   await pg.click('[data-signalement-traiter]');
+  await pg.fill('[data-signalement-mot-champ] input', 'Réglé dans la version du soir.');
+  await pg.click('[data-signalement-corriger]');
   await pg.waitForFunction(() => document.querySelector('[data-signalements]').getAttribute('data-signalements-a-traiter') === '0', null, { timeout: 5000 }).catch(() => {});
-  const tr = postes.find((p) => p.action === 'traite');
-  dit(tr && tr.id === LISTE[0].id && tr.traite === true, `${T} — « Traité » envoie {action:'traite', id, traite:true}`, tr);
+  const tr = postes.find((p) => p.action === 'etat');
+  dit(tr && tr.id === LISTE[0].id && tr.etat === 'corrige' && tr.mot === 'Réglé dans la version du soir.', `${T} — « Corrigé » envoie {action:'etat', id, etat:'corrige', mot}`, tr);
   // La feuille.
   await pg.click('[data-signaler-ouvrir]');
   await pg.waitForSelector('[data-feuille-signaler]', { timeout: 5000 });
@@ -125,7 +129,7 @@ async function feuille(nav, theme, tel, OUTS) {
   const grise = await pg.isDisabled('[data-signaler-envoyer]');
   dit(grise, `${T} — « Envoyer » grisé tant que rien n’est écrit`);
   await pg.fill('[data-signaler-texte]', 'Les bordereaux ne sortent plus. Écris-moi à perso.banc@exemple.test');
-  const ap = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-apercu-ligne]')].map((l) => [l.getAttribute('data-apercu-ligne'), l.querySelector('dd').textContent])));
+  const ap = await pg.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-apercu-ligne]')].map((l) => [l.getAttribute('data-apercu-ligne'), (l.querySelector('[data-apercu-ecran]') ? l.querySelector('[data-apercu-ecran]').getAttribute('data-apercu-ecran') : l.querySelector('dd').textContent)])));   // (12 déc., une-verite) l'écran se LIT par son nom, l'identifiant reste dans data-apercu-ecran
   dit(ap['Écran ouvert'] === 'cat_bord' && ap['Écran d’avant'] === 'ventes' && ap['Version de l’app'] === '6 novembre à 14:32' && ap['Version de l’extension'] === '5.322.0' && ap['Navigateur'] === 'Chrome' && /^\d+ × \d+$/.test(ap['Taille d’écran']) && ap['Plantages de cet appareil'] === '2',
     `${T} — l’aperçu dit l’écran, la version, l’extension, le navigateur, la taille, les plantages`, ap);
   dit(/\{email\}/.test(ap['Ton message']) && !/perso\.banc@/.test(ap['Ton message']), `${T} — l’e-mail tapé est masqué DANS l’aperçu (ce qui part)`, ap['Ton message']);

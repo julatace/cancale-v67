@@ -46,12 +46,7 @@
 .vrm-pop-corps > * + * { margin-top: 10px; }
 .vrm-pop-corps p { margin: 0; }
 .vrm-pop-corps .vrm-pop-note { color: var(--vrm-muted, #6E6E73); font-size: 14px; }
-.vrm-pop-corps .vrm-pop-groupe {
-  background: var(--vrm-surface, #fff); border-radius: 12px; padding: 4px 14px;
-  box-shadow: 0 0 0 .5px var(--vrm-line, rgba(60,60,67,.18));
-}
 .vrm-pop-corps .vrm-pop-groupe > * + * { border-top: .5px solid var(--vrm-line, rgba(60,60,67,.18)); }
-.vrm-pop-corps .vrm-pop-groupe > * { padding: 10px 0; }
 
 /* La fraîcheur des annonces dans sa pop-up : une idée par paragraphe */
 [data-fraicheur-detail] > span { display: block; }

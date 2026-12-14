@@ -3,7 +3,7 @@
 // La pastille flotte (position fixe) : elle ne pousse rien, aucun écran ne saute.
 // Neutre (ni ambre ni rouge : aucun geste à faire) ; elle s'efface seule.
 import React from 'react';
-import './styles-temps-reel.css';
+import { montrerIle } from './natif/ile.js';
 import { creerVeille, ouvrirCanal, noterNeuf, noterLue, ecouterNeuf, oublierNeuf, EVENEMENT, PERIODE_MS, PERIODE_REALTIME_MS, REPRISE_FORCEE_MS, REVEIL_MIN_MS, periodeVeille, noterRealtimeVivant } from './tempsReel.js';
 import { rythme } from './rythmeLectures.js';
 import { heureVu } from './copieLignes.js';
@@ -100,8 +100,11 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
       if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('message', sw);
     } catch (_) {}
     const offReveil = R.surReveil(() => { R.noter('veille-temps-reel'); veille.sonder(); });
+    // (9 déc.) Tirer pour actualiser : une sonde des VERSIONS tout de suite (ce qui a changé est relu par son écran, `vrm:neuf`).
+    const actualiser = (e) => { if (mort) return; const d = e && e.detail; dernierReveil = Date.now(); R.noter('veille-temps-reel'); const p = Promise.resolve(veille.sonder()).catch(() => null); if (d && Array.isArray(d.attendre)) d.attendre.push(p); };
+    window.addEventListener('vrm:actualiser', actualiser);
     return () => { noterRealtimeVivant(false);
-      mort = true; try { offPasserelle(); } catch (_) {} clearTimeout(premier); clearInterval(t); offReveil(); veille.arreter(); try { canal.fermer(); } catch (_) {} oublierNeuf(); try { if (window.__vrmVeille === veille) delete window.__vrmVeille; } catch (_) {}
+      mort = true; window.removeEventListener('vrm:actualiser', actualiser); try { offPasserelle(); } catch (_) {} clearTimeout(premier); clearInterval(t); offReveil(); veille.arreter(); try { canal.fermer(); } catch (_) {} oublierNeuf(); try { if (window.__vrmVeille === veille) delete window.__vrmVeille; } catch (_) {}
       try {
         document.removeEventListener('visibilitychange', vis); window.removeEventListener('pageshow', pageshow);
         window.removeEventListener('focus', reveil); window.removeEventListener('online', enLigne);
@@ -112,20 +115,28 @@ export default function VeilleTempsReel({ uid, lireDepuis, urlBase, cleApi, jeto
   return <PastilleNeuf/>;
 }
 
+// (11 déc., lot decisions-expliquees — Julien : « tous les autres pop-up d'information » dans le style des petits pop-up du
+// haut qu'il adore) « Mis à jour à hh:mm » n'est plus une pastille à part : c'est l'ÎLE du haut (src/natif/Ile.jsx), la petite
+// (`compact`), avec son animation ; même rythme (2 s, puis silence d'au moins une minute), même clé (jamais deux à la fois).
 function PastilleNeuf() {
-  const [at, setAt] = React.useState(null);
   React.useEffect(() => {
-    let t = null, dernier = 0;
+    let dernier = 0;
     const off = ecouterNeuf((x) => {
       const maintenant = Date.now();
       if (maintenant - dernier < SILENCE_MS) return;
       dernier = maintenant;
-      setAt(x); if (t) clearTimeout(t); t = setTimeout(() => setAt(null), AFFICHAGE_MS);
+      const h = heureVu(x); if (!h) return;
+      // L'en-tête d'Aujourd'hui dit déjà l'heure (src/aujourdhui/TeteDroite.jsx) : l'île se tait là, comme la pastille d'avant.
+      try { const r = document.documentElement; if (r.hasAttribute('data-tete-lu') || r.hasAttribute('data-sb-eventail')) return; } catch (_) {}
+      // (12 déc., revue d'Argent) Sur Argent (Mois, Statistiques, Déclarer, Factures), l'île tombait SUR le titre et le rond « retour »
+      // (captures 390) et ne disait rien d'utile : chaque chiffre de ces écrans porte déjà son état. Elle se tait là.
+      try { const c = document.getElementById('vrm-contenu'); if (c && c.getAttribute('data-espace') === 'argent') return; } catch (_) {}
+      // (12 déc., une-verite) Au téléphone, l'île du haut couvrait le TITRE de l'écran (Ventes, Annonces) pour dire une heure : elle s'y
+      // tait (les données se rafraîchissent quand même, sans bruit). À l'ordinateur elle reste, dans la zone de contenu.
+      try { if (window.matchMedia && window.matchMedia('(max-width: 743px)').matches) return; } catch (_) {}
+      montrerIle({ cle: 'temps-reel-neuf', sorte: 'info', compact: true, icone: 'check', t1: trj('coque.misAJour', { h }), duree: AFFICHAGE_MS - 200, attrs: { 'data-temps-reel-neuf': String(x) } });
     });
-    return () => { off(); if (t) clearTimeout(t); };
+    return () => { off(); };
   }, []);
-  const h = at ? heureVu(at) : null;
-  return <div className="vrm-neuf-hote" role="status" aria-live="polite">
-    {h ? <div className="vrm-neuf" data-temps-reel-neuf={at}><span className="vrm-neuf-point" aria-hidden="true"/><span>{trj('coque.misAJour', { h })}</span></div> : null}
-  </div>;
+  return null;
 }

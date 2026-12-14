@@ -84,26 +84,19 @@ html body button.v2-rangee:focus-visible { outline: none; box-shadow: var(--v2-a
 @media (prefers-reduced-motion: reduce) { html body button.v2-rangee:active { transform: none; } }
 
 /* ══ 3. L'ÉCRAN ═══════════════════════════════════════════════════════════════ */
-.v2-ecran { padding: 4px 16px 24px; color: var(--v2-page-texte); font-family: var(--sb-police-texte, -apple-system, system-ui, sans-serif); font-feature-settings: "tnum" 1, "lnum" 1; position: relative; }
-.v2-tete { padding: 6px 0 2px; }
-.v2-titre { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
 .v2-point { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--v2-ambre-point); margin-right: 6px; vertical-align: 1px; flex: none; }
 .is-ambre { color: var(--v2-ambre); }
 
 /* L'affiche : le chiffre et son mot sur la même ligne. */
-.v2-affiche { margin: 14px 0 12px; }
 
 /* La bande des paires (défile de côté, en gardant la marge de l'écran). */
-.v2-bande { display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity;
-  margin: 0 -16px 22px; padding: 2px 16px 6px; scrollbar-width: none; }
-.v2-bande::-webkit-scrollbar { display: none; }
 
 /* Les groupes (titre court + nombre, style Réglages). */
-.v2-groupe, .v2-afaire { margin: 0 0 22px; }
+.v2-groupe { margin: 0 0 22px; }
 .v2-groupe-titre { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 8px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 .v2-groupe-n { font-size: 15px; font-weight: 600; color: var(--v2-page-muet); font-variant-numeric: tabular-nums; }
 .v2-liste { color: var(--sv-encre, #1C1C20); background: var(--v2-carte); border-radius: 16px; box-shadow: var(--v2-carte-ombre); overflow: hidden; }
-.v2-afaire-ligne + .v2-afaire-ligne::before, .v2-liste > .v2-ligne + .v2-ligne::before { content: ""; position: absolute; left: 66px; right: 0; top: 0; height: .5px; background: var(--v2-filet); }
+.v2-liste > .v2-ligne + .v2-ligne::before { content: ""; position: absolute; left: 66px; right: 0; top: 0; height: .5px; background: var(--v2-filet); }
 
 /* La vignette (photo fixe, recadrée pareil partout ; sans photo : un cintre sur fond uni). */
 .v2-vignette { display: grid; place-items: center; flex: none; border-radius: 12px; overflow: hidden; background: var(--v2-socle); color: var(--v2-muet); }
@@ -122,16 +115,13 @@ html body button.v2-rangee.v2-ligne { position: relative; min-height: 76px; padd
 html body button.v2-rangee.v2-passe-mini { flex-direction: column; align-items: stretch; gap: 8px; padding: 14px 16px; background: var(--v2-carte); color: var(--sv-encre, #1C1C20); border-radius: 18px; box-shadow: var(--v2-carte-ombre); }
 
 /* « Rien à faire » : calme. */
-.v2-rien { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 56px 24px 40px; color: var(--v2-page-texte); }
 
 /* Le geste plein AU POUCE : collé au-dessus de la barre du bas (téléphone). */
 .v2-pouce { position: fixed; left: 16px; right: 16px; bottom: calc(var(--vrm-barre-bas, 84px) + 24px); z-index: 30; }
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
-  .v2-ecran { padding: 12px 32px 32px; max-width: 1080px; }
   /* L'ordinateur : le plein EN HAUT À DROITE, sur la ligne du titre. */
   .v2-pouce { position: absolute; left: auto; right: 32px; bottom: auto; top: 14px; z-index: 2; }
-  .v2-bande { margin: 0 0 24px; padding: 2px 0 6px; grid-auto-columns: 132px; }
-  .v2-aujourdhui .v2-afaire, .v2-aujourdhui .v2-groupe { max-width: 720px; }
+  .v2-aujourdhui .v2-groupe { max-width: 720px; }
 }
 
 /* ══ 4. LES PASSES « WALLET » (Achats) ════════════════════════════════════════ */
@@ -143,7 +133,6 @@ html body button.v2-rangee.v2-passe-mini { flex-direction: column; align-items: 
 .v2-passe-lieu { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px 4px; }
 .v2-passe-lieu b { display: block; font-size: 17px; font-weight: 600; }
 .v2-passe-lieu small { display: block; font-size: 13px; color: var(--v2-muet); margin-top: 2px; }
-.v2-passe-code { font-size: 40px; font-weight: 700; letter-spacing: .06em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .v2-passe-sans { font-size: 15px; color: var(--v2-muet); padding: 10px 0; }
 .v2-passe-titre { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* (19 nov.) Ce qu'il y a DANS le colis, sous le titre : « Payé 24,00 € · compte » (achat relié par identité) ou
@@ -293,7 +282,6 @@ html body button.v2-rangee.v2-ann-arelier { gap: 8px; min-height: 44px; margin: 
 .v2-ann-arelier-geste { font-weight: 600; }
 .v2l-lien { display: inline-flex; align-items: center; color: var(--v2-muet); margin-left: auto; flex: none; }
 /* L'en-tête de la coque : les trois ronds respirent et le dernier ne touche plus le bord. */
-html[data-design="v2"] body .vrm-app-header .vrm-header-actions { gap: 8px !important; padding-inline-end: 8px !important; }
 /* La tête d'une tâche, allumé : grand titre, « Plateforme · compte ⌄ » et « ? » dessous ; les ronds d'hier (Scanner) à droite. */
 .v2-tete-tache { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 16px 0; color: var(--v2-page-texte); }
 .v2-tete-tache h1 { margin: 0; font-size: 34px; font-weight: 700; line-height: 40px; letter-spacing: -.02em; color: var(--v2-page-texte); }
@@ -425,7 +413,6 @@ html body button.v2-serie-lien { position: relative; }
 .v2-serie-raison { margin-left: auto; font-size: 13px; text-align: right; max-width: 60%; }
 /* La barre du bas RESTE au téléphone (la barre de sélection se pose au-dessus) ; la liste garde la place des deux. */
 @media (max-width: 1023px) {
-  html[data-design="v2"][data-serie-ouverte] .vrm-app-shell .vrm-tabbar { display: flex !important; }
   html[data-design="v2"][data-serie-ouverte] .vrm-main::after { height: calc(var(--vrm-serie-h, 64px) + var(--vrm-barre-bas, 84px) + 24px); }
 }
 @media (min-width: 1024px) { .v2-serie { left: calc(var(--vrm-rail-l, 272px) + 24px); right: 24px; bottom: 16px; max-width: 880px; margin: 0 auto; } }
@@ -478,7 +465,7 @@ html body .vrm-app-header.v2-entete-cloche :is(button, a, input, select, [role="
 /* ══ 13. Audit visuel du 17 nov. — les six « absolument » (A1–A6) ═══════════════════════════════════════════ */
 /* A1. Le grand titre ne se casse jamais lettre par lettre : il garde ses mots, le geste passe dessous s'il manque de place. */
 .v2-titre-ligne { flex-wrap: wrap; row-gap: 8px; }
-.v2-titre-ligne h1, .v2-tete-tache h1, .v2-tete h1 { overflow-wrap: normal; word-break: normal; hyphens: manual; min-width: min-content; }
+.v2-titre-ligne h1, .v2-tete-tache h1 { overflow-wrap: normal; word-break: normal; hyphens: manual; min-width: min-content; }
 .v2-tete-tache h1 { font-size: clamp(28px, 8.6vw, 34px); }
 html[data-grand-texte] .v2-titre-ligne { padding-right: 0; }
 html[data-grand-texte] .v2-titre-ligne h1 { flex: 1 0 100%; padding-right: 64px; }/* A2. Le libellé d'un bouton passe à la ligne en très grand texte ; le nombre (`.v2b-n`) n'est jamais coupé. */
@@ -523,14 +510,13 @@ html[data-grand-texte] .v2-titre-ligne h1 { flex: 1 0 100%; padding-right: 64px;
 @media (min-width: 1024px) { :root { --v2-air-carte: 24px; } }
 /* Sections : 32 entre elles ; le titre de section → contenu : 12. */
 html body .v2-affiche-sig { margin: 16px 0 var(--v2-air-sections); }
-.v2-bande, .v2-groupe, .v2-afaire, .v2-passes, [data-v2-en-route] { margin-bottom: var(--v2-air-sections); }
+.v2-groupe, .v2-passes, [data-v2-en-route] { margin-bottom: var(--v2-air-sections); }
 .v2-groupe-titre { margin: 0 4px var(--v2-air-titre); }
 /* Cartes : 16 entre elles. */
 .v2-passes { gap: var(--v2-air-cartes); }
-html body .v2-bande { gap: var(--v2-air-cartes); }
 /* Rangées : ≥ 64, le texte à 20 du bord de la carte. */
 html body button.v2-rangee.v2-ligne, div.v2-ligne { min-height: max(76px, var(--v2-air-rangee)); padding: 12px var(--v2-air-carte); gap: 16px; }
-.v2-afaire-ligne + .v2-afaire-ligne::before, .v2-liste > .v2-ligne + .v2-ligne::before { left: calc(var(--v2-air-carte) + 72px); }
+.v2-liste > .v2-ligne + .v2-ligne::before { left: calc(var(--v2-air-carte) + 72px); }
 html body button.v2-rangee.v2-passe-mini { padding: var(--v2-air-carte); gap: 12px; }
 .v2-passe-tete { padding: 12px var(--v2-air-carte); }
 .v2-passe-lieu { padding: 16px var(--v2-air-carte) 4px; }

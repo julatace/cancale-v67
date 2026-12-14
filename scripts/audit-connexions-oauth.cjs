@@ -153,7 +153,7 @@ function chargerRegle(texte) {
   dit(/lireIntentionOAuth\(/.test((/if \(err\) \{[\s\S]*?\n  \}/.exec(consume) || [''])[0]) && /removeItem\(PKCE_KEY\)/.test(consume), 'A1 sur un refus : le fournisseur du clic, et le vérificateur consommé');
   dit(/erreurRetourOAuth\(\{ code: r\.code/.test(consume) && /code: json\.error_code/.test(APP), 'A1 l’échange du code (déjà servi, expiré) est traduit, jamais recopié');
   dit(/messageErreurOAuth/.test((/const erreurRetourOAuth=[^\n]*/.exec(APP) || [''])[0]), 'A1 une seule règle : erreurRetourOAuth passe par src/auth/erreursOAuth.js');
-  dit(/identiteRelieeAuto\(/.test(consume) && /maintenant relié à ton compte VRM/.test(APP), 'A1 même adresse, liaison automatique de Supabase : c’est DIT une fois');
+  dit(/identiteRelieeAuto\(/.test(consume) && /toast\(tr\('rt\.oauth\.relie'/.test(consume) && /maintenant relié à ton compte VRM/.test(lire('src/i18n/langues/fr/revueTextes.js')), 'A1 même adresse, liaison automatique de Supabase : c’est DIT une fois');
   dit(/planDelier\(fiche,provider,id\)/.test(REG) && /auth\/v1\/user`,\{headers/.test((/const oauthDelier = [\s\S]*?\n\};/.exec(REG) || [''])[0]), 'A1 « Délier » relit la fiche au clic (src/auth/delierOAuth.js)');
 
   // ── R0 / X1 : l'extension ───────────────────────────────────────────────

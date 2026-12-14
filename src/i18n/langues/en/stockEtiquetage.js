@@ -50,7 +50,7 @@ export default {
   "etq.enregistre": "Method saved. No number has changed.",
   "etq.qui.titre": "Who numbers?",
   "etq.qui.vrm": "VRM numbers",
-  "etq.qui.vrm.sous": "Each new item gets a number; you write it where you store it.",
+  "etq.qui.vrm.sous": "Each new item gets a number.",
   "etq.qui.moi": "I number myself",
   "etq.qui.moi.sous": "You write the number in the listing; VRM reads it and asks you for each new item's.",
   "etq.qui.ou": "Where VRM reads your number",
@@ -90,5 +90,9 @@ export default {
   "cap.placeLibre": "Free room in spot shelf {r}, place {c}",
   "cap.compte": "{n}/{t}",
   "cap.plus": "+{n}",
-  "cap.etAutres": "with {nums}"
+  "cap.etAutres": "with {nums}",
+  "port.compte": {"one": "{n} item hanging · {t} spots", "other": "{n} items hanging · {t} spots"},
+  "port.barre": "Rail {r} · {n} items in {t} spots",
+  "port.ou": "rail {r}, spot {c}",
+  "port.libre": "Free hanger — rail {r}, spot {c}"
 };

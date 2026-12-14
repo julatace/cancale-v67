@@ -140,6 +140,8 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
     // La liste FERMÉE des <img> qui ne peuvent PAS montrer une photo Vinted.
     // Clé : « fonction englobante :: source » ; une source inconnue est rouge.
     const PERMIS = {
+      // (23 nov., intégration de partage-aidant) la page publique de l'aidant (sans compte, sans la coque ni l'extension) :
+      'VueAidant :: it.photo': 'page de l’aidant (/a/…), hors de l’app : aucune coque PhotoVinted ni extension ; la photo vient de la projection serveur (api/_lib/aidant-lien.js) et part sans référent (referrerPolicy="no-referrer" posé) ; cassée ⇒ la case reste vide, le N° et l’emplacement restent écrits',
       // (intégration g1) sources nées des lots alertes-ebay, gros-lot, pas-en-ligne :
       // (intégration 11nov-g2) lot annonce-vinted :
       'CreerSurVinted :: u': 'photos de « Créer sur Vinted » : choisies par le vendeur et réduites dans la page en data:image/jpeg (photoReduite), ou les photos de SA fiche ; aucune photo Vinted lue par l’<img>',
@@ -147,6 +149,7 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'BlocGrosLot :: a.photo': 'photo choisie par le vendeur, compressée en data:image/jpeg dans le navigateur (compresser) ; aucune URL distante',
       'Vignette :: src': 'Achetés pas en ligne : une photo VINTED passe par <Photo> (PhotoVinted) ; l’<img> ne reçoit que la photo d’un achat HORS plateforme, data:image lue dans sa ligne (lirePhotosHorsPasEnLigne)',
       'AchatsParEmail :: a.photo': 'photo LUE dans l’e-mail d’achat par photoProduit (api/_lib/achats-email.js) : CDN fermé par site (Leboncoin, i.ebayimg.com, images.vestiairecollective.com), une seule image sinon rien ; jamais une photo Vinted, no-referrer',
+      'FeuilleVenteArrivee :: photo': 'URL filtrée par urlPhotoVc (feuille « Nouvelle vente », 9 déc.) : HTTPS vestiairecollective.com seulement, aucun identifiant dans l’URL, no-referrer ; ce n’est pas une photo Vinted',
       'PhotoOffreVc :: url': 'URL filtrée par urlPhotoVc : HTTPS images.vestiairecollective.com seulement, aucun identifiant dans l’URL ; ce n’est pas une photo Vinted',
       'ComptaPro :: ticketVu.src': 'ticket photographié puis compressé en data:image/jpeg dans choisirTicket, ou lu comme octets du ticket ; aucune URL d’annonce',
       'ComptaPro :: dPhoto': 'aperçu du fichier choisi, compressé en data:image/jpeg par le navigateur ; aucune URL distante',
@@ -156,11 +159,15 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
       'StudioPhoto :: ph.detoure': 'la même photo détourée dans le navigateur, data:image/webp|png (jamais une adresse Vinted)',
       'BrandIcon :: source': 'logos locaux : dictionnaire fermé /brands/{vinted,leboncoin,ebay}.svg',
       'PhotoVente :: secours': 'octets raster du secours serveur, convertis en data:image (type et taille vérifiés)',
+      // (10 déc., train-10dec-b, lot nouveau-vendeur-parfait) la vitrine (src/Accueil.jsx) : deux fichiers du site lui-même.
+      "Capture :: `/accueil/${nom}-${sombre ? 'sombre' : 'clair'}.webp`": 'captures de la vitrine servies par le site (public/accueil/*.webp, nom fermé) ; aucune photo Vinted',
+      'Accueil :: "/vrm-icon-v5-96.png"': 'icône de VRM servie par le site (public/vrm-icon-v5-96.png) ; aucune photo Vinted',
       'PhotoVinted :: *': 'la règle elle-même (no-referrer, secours, pictogramme)',
       'PhotoVintedBase :: *': 'la règle elle-même : PhotoVinted (23 nov., photos-nettes) choisit la taille connue puis passe ici (no-referrer, secours, pictogramme)',
       'PhotoVc :: url': 'photo d’une annonce VESTIAIRE (1er nov., 5.296) : `url` n’est posée que pour https://*.vestiairecollective.com, sans identifiants — jamais une adresse Vinted ; repli « — » si elle ne charge pas',
       'Photo :: url': 'AnnoncesLeboncoin (catalogue, 22 oct., main) : `ad.images[0]` d’une annonce LEBONCOIN lue par l’extension (CDN de Leboncoin) — jamais une adresse Vinted ; https seulement, repli « — » si elle ne charge pas',
       'AbonnementRequis :: "/vrm-logo-96.png"': 'logo de l’app (fichier du site, logo officiel)',
+      'PhotosPreuve :: p.src': '« Photo du colis » (9 déc.) : data:image JPEG prise par le vendeur, compressée par compresserPhotoCarton et relue de SA ligne colis_photo* (photoCartonDe ne rend qu’un data:image) ; aucune URL distante',
       'BoutonPhotoCarton :: apercu': 'photo du carton prise par le vendeur, compressée en data:image par compresserPhotoCarton (src/photoCarton.js) ; aucune URL distante',
       'AideInstallation :: "/vrm-icon-v5-192.png"': 'icône officielle de l’app (fichier du site) dans l’aide « Installer VRM », aucune URL distante',
       'SideBar :: "/logo-vrm-96.png"': 'logo de l’app dans la barre latérale (fichier du site public/logo-vrm-96.png), aucune URL distante',

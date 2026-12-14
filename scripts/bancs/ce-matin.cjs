@@ -58,6 +58,31 @@ const MESURER = (mut) => {
       console.log(`\n▶ ${nom}`);
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: theme === 'sombre', style: '', b });
       try {
+        // (8 déc., maquette v3 de Julien) Au téléphone, Aujourd'hui = alerte · Porte-monnaie · Chiffres · Dernières ventes, RIEN d'autre :
+        // « Ce matin » n'y est plus. Ses lignes vivent là où est leur geste : les messages dans la bulle Messages de la tête, les
+        // bordereaux dans Ventes (« Imprimer N bordereaux »), les retraits dans Achats (« À retirer » et son nombre). On juge qu'il
+        // n'est PLUS sur Aujourd'hui (une fois l'écran lu, jamais avant) et que chacune de ses portes est là, touchable, avec son nombre.
+        if (W < 760) {
+          await pg.waitForFunction(() => !!document.querySelector('[data-v3-journee] [data-v2-chiffres="lu"]'), null, { timeout: 30000 }).catch(() => {});
+          await pg.waitForTimeout(1500);
+          const j = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0; const m = document.querySelector('[data-n-coque-messages]'); const r = m ? m.getBoundingClientRect() : null;
+            return { lu: !!document.querySelector('[data-v3-journee] [data-v2-chiffres="lu"]'), bloc: vis(document.querySelector('[data-v2-bloc="ce-matin"]')), msg: !!m && vis(m), hMsg: r ? Math.round(Math.min(r.width, r.height)) : 0 }; });
+          dit(j.lu && !j.bloc, 'E (téléphone, maquette v3) Aujourd’hui lu n’a plus « Ce matin »', j);
+          dit(j.msg && j.hMsg >= 44, 'messages : la bulle Messages de la tête est là, 44 px', j);
+          const base = pg.url().replace(/\?.*$/, '');
+          await pg.goto(base + '?tab=ventes', { waitUntil: 'domcontentloaded' });
+          await pg.waitForFunction(() => !!document.querySelector('[data-colis-barre-btn="imprimer"][data-imprimer-prets]'), null, { timeout: 30000 }).catch(() => {});
+          // (9 déc.) Les bordereaux prêts se lisent APRÈS les ventes : on attend l'état (N ≥ 1), jamais la 1re image — rouge s'il ne vient pas.
+          await pg.waitForFunction(() => { const e = document.querySelector('[data-colis-barre-btn="imprimer"][data-imprimer-prets]'); return !!e && Number(e.getAttribute('data-vn-plein')) >= 1; }, null, { timeout: 20000 }).catch(() => {});
+          const v = await pg.evaluate(() => { const e = document.querySelector('[data-colis-barre-btn="imprimer"][data-imprimer-prets]'); const r = e ? e.getBoundingClientRect() : null; return e ? { n: Number(e.getAttribute('data-vn-plein')), h: Math.round(r.height), vu: r.height > 0 } : null; });
+          dit(!!v && v.vu && v.n >= 1 && v.h >= 44, 'bordereaux : Ventes porte « Imprimer N bordereaux » (N ≥ 1, 44 px)', v);
+          await pg.goto(base + '?tab=achats', { waitUntil: 'domcontentloaded' });
+          await pg.waitForFunction(() => { const e = document.querySelector('[data-av-retirer]'); return !!e && e.getAttribute('data-av-retirer') !== ''; }, null, { timeout: 30000 }).catch(() => {});
+          const a = await pg.evaluate(() => { const e = document.querySelector('[data-av-retirer]'); return e ? e.getAttribute('data-av-retirer') : null; });
+          dit(a != null && a !== '' && Number.isFinite(Number(a)), 'retraits : Achats dit son nombre « À retirer »', a);
+          dit(!erreurs.length, 'aucune erreur JS', erreurs);
+          await ctx.close(); continue;
+        }
         const r = await pg.evaluate(MESURER, MUT);
         if (SHOTS) {
           fs.mkdirSync(SHOTS, { recursive: true });

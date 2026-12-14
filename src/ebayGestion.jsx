@@ -1,5 +1,7 @@
 import {formaterMontantEbay as montant} from './montantsEbay.js';
-import { tr as trEbt } from './i18n/index.js';
+import { tr as trEbt, monnaie as monnaieTr } from './i18n/index.js';
+import { planchersAPublier } from './ebay/automatismes.js';   // (9 déc., lot espace-ebay) les repères d'une offre
+import { reperesOffre } from './ebay/espace.js';
 import { EtatSite } from './sites/SiteSoigne.jsx';
 import { Groupe } from './natif/Groupe.jsx';
 import { Rangee } from './natif/Rangee.jsx';
@@ -25,6 +27,11 @@ import {useBrouillonCommande} from './brouillonsCommandesEbay.js';
 import {useConversationFocus} from './conversationFocus.js';
 import {createPortal} from 'react-dom';
 import React,{useEffect,useState,useRef} from 'react';
+import { retourAControler } from './ebay/retourControle.js';   // (9 déc., lot ebay-retour-video) « Contrôler la paire » d'un retour arrivé
+import { lazySur } from './chargementSur.js';
+// (11 déc., lot ebay-tout-dans-vrm) « rien à faire sur eBay » : objet non reçu, retour reçu, annulation par le vendeur.
+import { ReclamationsEbay, RetourRecuEbay, AnnulerCommandeEbay, etatRetourMots, retourARecevoir } from './ebay/GestesApresVenteEbay.jsx';
+const ControleRetourEbay=lazySur(()=>import('./ebay/ControleRetourEbay.jsx'));
 import { publierAchatsSite } from './achats/nombresAchatsSites.js';
 import { publierTuilesSite } from './achats/tuilesAchatsSites.js';
 import { nomCompteVente } from './plateformes.js';   // (5 déc.) le nom du compte d'un achat (filtre Comptes d'Achats)   // (4 déc. soir, A2) les achats eBay dans la grille de la vitrine d'Achats
@@ -34,6 +41,9 @@ import {BoutonBase} from './composants/Bouton.jsx';
 // (28 nov., lot ebay-crm) La fiche acheteur (ouverte par l'hôte d'App.jsx) et les modèles de réponse du CRM.
 import {ouvrirFicheAcheteur} from './crm/api.js';
 import ModelesReponse from './crm/ModelesReponse.jsx';
+import { tr } from './i18n/index.js';
+// (9 déc., ebay-fiche-texte) Les réponses remplies avec les infos certaines de CETTE paire ; un toucher remplit, rien ne part seul.
+const ReponsesQuestion = lazySur(() => import('./ebay/ReponsesQuestion.jsx'));
 
 // (6 nov., vitesse 2) Le portail des conversations vit dans ChatPortal.jsx : Messages
 // (Vinted) s'en sert sans charger les écrans eBay (chargés à la demande). Ré-exporté.
@@ -65,7 +75,7 @@ export function EbayCommande({order,ouvrir=false,costs={},onCosts,owner,compte='
    <Erreur message={message}/>{busy && <span style={{fontSize:12,color:C.muted}}>Lecture eBay…</span>}
    {data && <>
     <div className="vrm-ebay-order-state">{etat.label}</div>
-    <section aria-label="Articles de la commande eBay" className="vrm-ebay-order-items"><h3>Contenu de la commande</h3>{data.order.lineItems?.length?data.order.lineItems.map((li,i)=><div className="vrm-ebay-order-item" key={li.lineItemId || i}><div><b>{li.title || 'Article sans titre'}</b><small>{li.sku?`Référence : ${li.sku} · `:''}Quantité : {Number.isInteger(li.quantity) && li.quantity>0?li.quantity:'non fournie'}</small></div><span>{montant((li.discountedLineItemCost || (li.discounts?.length?null:li.lineItemCost))?.value,(li.discountedLineItemCost || li.lineItemCost)?.currency)}</span></div>):<p>Le détail des articles n’a pas été fourni par eBay.</p>}</section>
+    <section aria-label={tr('td.articlesCommandeEbay')} className="vrm-ebay-order-items"><h3>Contenu de la commande</h3>{data.order.lineItems?.length?data.order.lineItems.map((li,i)=><div className="vrm-ebay-order-item" key={li.lineItemId || i}><div><b>{li.title || 'Article sans titre'}</b><small>{li.sku?`Référence : ${li.sku} · `:''}Quantité : {Number.isInteger(li.quantity) && li.quantity>0?li.quantity:'non fournie'}</small></div><span>{montant((li.discountedLineItemCost || (li.discounts?.length?null:li.lineItemCost))?.value,(li.discountedLineItemCost || li.lineItemCost)?.currency)}</span></div>):<p>Le détail des articles n’a pas été fourni par eBay.</p>}</section>
     {onCosts && <EbayBenefice order={data.order} costs={costs} onCosts={onCosts} theme={C}/>}
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:10,fontSize:12}}>
      <div><b>Commande {order.orderId}</b><div style={{color:C.muted,marginTop:4}}>Acheteur : {data.order.buyer?.username || '—'}</div>{data.order.buyer?.username && !String(data.order.buyer.username).includes('*') && <button type="button" data-crm-fiche-commande="" style={{...S.button,marginTop:6,minHeight:44}} onClick={()=>ouvrirFicheAcheteur({acheteur:data.order.buyer.username,compte})}>{trEbt('crm.fiche.ouvrir')}</button>}<div style={{marginTop:4}}>Total : {montant(frais?.total?.value,frais?.total?.currency)}</div></div>
@@ -74,8 +84,8 @@ export function EbayCommande({order,ouvrir=false,costs={},onCosts,owner,compte='
     <div style={{fontSize:12}}><b>Suivi</b>{data.fulfillments===null?<p>Le suivi n’a pas pu être lu.</p>:data.fulfillments.length?data.fulfillments.map((f,i)=><div key={f.fulfillmentId || i} style={{marginTop:5,color:C.muted}}>{f.shippingCarrierCode || 'Transporteur'} · {f.shipmentTrackingNumber || 'Numéro non fourni'}{f.shippedDate?` · ${new Date(f.shippedDate).toLocaleDateString('fr-FR')}`:''}</div>):<p style={{color:C.muted}}>Aucune expédition enregistrée sur eBay.</p>}</div>
     {peutExpedier && <details onToggle={e=>{if(e.currentTarget.open)transporteurs();}}><summary style={{fontSize:12,cursor:'pointer',fontWeight:600}}>Enregistrer l’expédition</summary>
      <div style={{display:'grid',gap:8,marginTop:8}}>
-      <label style={S.label}>Transporteur<select aria-label="Transporteur eBay" value={carrier} onChange={e=>setCarrier(e.target.value)} style={S.input}><option value="">Choisir le transporteur</option>{(carriers || []).map(c=><option key={c.code} value={c.code}>{c.label}</option>)}</select></label>
-      <label style={S.label}>Numéro de suivi<input aria-label="Numéro de suivi eBay" value={tracking} onChange={e=>setTracking(e.target.value)} style={S.input}/></label>
+      <label style={S.label}>Transporteur<select aria-label={tr('td.transporteurEbay')} value={carrier} onChange={e=>setCarrier(e.target.value)} style={S.input}><option value="">Choisir le transporteur</option>{(carriers || []).map(c=><option key={c.code} value={c.code}>{c.label}</option>)}</select></label>
+      <label style={S.label}>Numéro de suivi<input aria-label={tr('td.numeroSuiviEbay')} value={tracking} onChange={e=>setTracking(e.target.value)} style={S.input}/></label>
       <button type="button" disabled={busy || !carrier || !tracking.trim() || data.fulfillments===null} style={S.button} onClick={async()=>{
        if(!await confirm({title:'Confirmer l’expédition ?',desc:`Commande ${order.orderId}\n${carrier} · ${tracking}\n\nJe confirme avoir remis le colis au transporteur. eBay et l’acheteur recevront ce suivi.`,ok:'Enregistrer le suivi',cancel:'Annuler'}))return;
        setBusy(true);setMessage('');try{const j=await call('expedier',{orderId:order.orderId,shippingCarrierCode:carrier,trackingNumber:tracking,confirme:true},headers,{write:true});await relire();setMessage(j.deja?'Ce suivi était déjà enregistré.':'Expédition enregistrée sur eBay.');}catch(e){setMessage(e.message);}finally{setBusy(false);}
@@ -83,8 +93,8 @@ export function EbayCommande({order,ouvrir=false,costs={},onCosts,owner,compte='
      </div>
     </details>}
     <details><summary style={{fontSize:12,cursor:'pointer',fontWeight:600}}>Écrire à l’acheteur</summary><div style={{display:'grid',gap:8,marginTop:8}}>
-     <label style={S.label}>Objet<input aria-label="Objet du message eBay" maxLength={200} value={subject} onChange={e=>draft.modifier({subject:e.target.value})} style={S.input}/></label>
-     <label style={S.label}>Message<textarea aria-label="Message à l’acheteur eBay" maxLength={2000} rows={4} value={body} onChange={e=>draft.modifier({body:e.target.value})} style={S.input}/></label>
+     <label style={S.label}>Objet<input aria-label={tr('td.objetMessageEbay')} maxLength={200} value={subject} onChange={e=>draft.modifier({subject:e.target.value})} style={S.input}/></label>
+     <label style={S.label}>Message<textarea aria-label={tr('td.messageAcheteurEbay')} maxLength={2000} rows={4} value={body} onChange={e=>draft.modifier({body:e.target.value})} style={S.input}/></label>
      {body && <small style={{color:C.muted}}>{draft.saved?'Brouillon conservé dans cet onglet.':'Brouillon non sauvegardé : garde cette commande ouverte.'}</small>}
      <button type="button" style={S.button} disabled={busy || !body.trim() || !subject.trim()} onClick={async()=>{
       const sent={body,subject};
@@ -92,6 +102,7 @@ export function EbayCommande({order,ouvrir=false,costs={},onCosts,owner,compte='
       setBusy(true);setMessage('');try{await call('messageacheteur',{orderId:order.orderId,...sent,confirme:true},headers,{write:true});draft.effacerEnvoye(sent);setMessage('Message accepté par eBay.');}catch(e){setMessage(e.message);}finally{setBusy(false);}
      }}>Envoyer le message</button>
     </div></details>
+    {peutExpedier && <AnnulerCommandeEbay compte={compte} orderId={order.orderId} headers={headers} confirm={confirm} onAnnulee={()=>relire()}/>}
    </>}
    <button type="button" disabled={busy} onClick={relire} style={{...S.button,justifySelf:'start'}}>Actualiser la commande</button>
   </div>
@@ -155,10 +166,10 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
  const paireSel=selected && paireDe?paireDe(selected):null;
  const codes=selected?codesRetraitEbay([selected.body,...(selected.responses || [])]):[];
  const q=historySearch.toLowerCase();
- return <section data-messagerie-site="ebay"><div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><h2 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:20,color:C.text}}>Messages eBay</h2><BoutonBase variante="secondaire" taille="petit" occupe={busy} onClick={()=>{cibleOuverte.current=null;charger();}} style={{marginLeft:'auto'}}>Actualiser</BoutonBase></div><Erreur message={(rows===null && lectureKo) || selected?'':message}/>{/* (12 nov.) Échange ouvert : la phrase est dite au pied du fil, une seule fois. */}
+ return <section data-messagerie-site="ebay"><div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><h2 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:20,color:C.text}}>Messages eBay</h2><button type="button" className="sb-rond" disabled={busy} aria-busy={busy?'true':undefined} aria-label={trEbt('ss.cx.actualiser')} title={trEbt('ss.cx.actualiser')} data-ebay-messages-relire="" onClick={()=>{cibleOuverte.current=null;charger();}} style={{marginLeft:'auto'}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></button></div><Erreur message={(rows===null && lectureKo) || selected?'':message}/>{/* (12 nov.) Échange ouvert : la phrase est dite au pied du fil, une seule fois. */}
   {cible && <p style={{fontSize:12}}>Message sélectionné <button type="button" onClick={onClearCible}>Voir tous les échanges</button>{rows && !rows.some(m=>String(m.id)===cible.id) && <span role="status"> · Cet échange n’est pas dans la page lue. Charge la suite ou actualise.</span>}</p>}
-  <div className="vrm-message-workspace"><div className="vrm-inbox-column">{Array.isArray(rows) && rows.length>0 && <input type="search" aria-label="Rechercher un message eBay" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Rechercher un échange…" style={{...S.input,marginBottom:10}}/>}
-   <div className="vrm-seg vrm-ebay-q-vue" role="group" aria-label="Échanges eBay" style={{marginBottom:10}}>{[['questions','Questions'],['tout','Tout']].map(([v,l])=><button key={v} type="button" className="vrm-seg-btn" aria-pressed={vue===v} data-ebay-vue={v} onClick={()=>setVue(v)}>{l}</button>)}</div>
+  <div className="vrm-message-workspace"><div className="vrm-inbox-column">{Array.isArray(rows) && rows.length>0 && <input type="search" aria-label={tr('td.rechercherMessageEbay')} value={search} onChange={e=>setSearch(e.target.value)} placeholder={tr('td.rechercherEchange')} style={{...S.input,marginBottom:10}}/>}
+   <div className="vrm-seg vrm-ebay-q-vue" role="group" aria-label={tr('td.echangesEbay')} style={{marginBottom:10}}>{[['questions','Questions'],['tout','Tout']].map(([v,l])=><button key={v} type="button" className="vrm-seg-btn" aria-pressed={vue===v} data-ebay-vue={v} onClick={()=>setVue(v)}>{l}</button>)}</div>
    {busy && rows===null && <p style={{fontSize:12,color:C.muted}}>Lecture des messages…</p>}
    {/* (12 nov.) Lecture ratée ≠ vide : jamais « Aucune question » sur une liste qu'eBay n'a pas rendue. */}
    {!busy && rows===null && lectureKo && <FilIllisible attrs={{'data-ebay-lecture':'pas-su'}} texte="Messages eBay pas lus pour l’instant." onRelire={()=>{cibleOuverte.current=null;charger();}}/>}
@@ -184,8 +195,8 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
     <TeteFil onFermer={fermerConversation} libelleFermer="Fermer la conversation eBay" nom={selected.sender || 'Acheteur'} sensible titre={selected.titre || selected.subject} compte="eBay"/>
     {selected.sender && !String(selected.sender).includes('*') && <div style={{padding:'0 16px 8px',flexShrink:0}}><button type="button" data-crm-fiche-message="" style={{...S.button,minHeight:44}} onClick={()=>ouvrirFicheAcheteur({acheteur:selected.sender,compte})}>{trEbt('crm.fiche.ouvrir')}</button></div>}
     {codes.length>0 && <div style={{display:'flex',flexWrap:'wrap',gap:6,padding:8}}>{codes.map(code=><button key={code} type="button" aria-label={`Copier le code eBay ${code}`} style={S.button} onClick={async()=>{try{await navigator.clipboard.writeText(code);setCodeCopie(code);}catch(_){setCodeCopie('erreur');}}}>{code} · {codeCopie===code?'Copié':'Copier'}</button>)}{codeCopie==='erreur' && <span role="status" style={{fontSize:11}}>Copie indisponible. Le code reste visible.</span>}</div>}
-    <div style={{padding:'0 16px 8px',flexShrink:0}}><input type="search" aria-label="Rechercher dans la conversation eBay" placeholder="Rechercher un message ou un code…" value={historySearch} onChange={e=>setHistorySearch(e.target.value)} style={S.input}/></div>
-    {groupeSel && groupeSel.questions.length>1 && <div className="vrm-seg vrm-ebay-q-nav" role="group" aria-label="Questions de cette annonce" data-q-nav={groupeSel.questions.length} style={{margin:'0 16px 8px'}}>{groupeSel.questions.map((q,i)=><button key={q.id} type="button" className="vrm-seg-btn" aria-pressed={q.id===selected.id} data-q-aller={q.id} data-q-sans-reponse={messageEbayNonLu(q)?'1':undefined} onClick={()=>selectMessage(q)}>{i+1}</button>)}</div>}
+    <div style={{padding:'0 16px 8px',flexShrink:0}}><input type="search" aria-label={tr('td.rechercherConversationEbay')} placeholder={tr('td.rechercherMessageOuCode')} value={historySearch} onChange={e=>setHistorySearch(e.target.value)} style={S.input}/></div>
+    {groupeSel && groupeSel.questions.length>1 && <div className="vrm-seg vrm-ebay-q-nav" role="group" aria-label={tr('td.questionsAnnonce')} data-q-nav={groupeSel.questions.length} style={{margin:'0 16px 8px'}}>{groupeSel.questions.map((q,i)=><button key={q.id} type="button" className="vrm-seg-btn" aria-pressed={q.id===selected.id} data-q-aller={q.id} data-q-sans-reponse={messageEbayNonLu(q)?'1':undefined} onClick={()=>selectMessage(q)}>{i+1}</button>)}</div>}
     <div className="vrm-chat-history" style={{flex:1,overflow:'auto',padding:16,display:'flex',flexDirection:'column',gap:8}}>
      {/* (11 nov., anti-arnaque) Le message lu n'est PROUVÉ de l'acheteur que pour une question d'acheteur ; ses réponses ne sont jamais lues. */}
      <AlerteArnaque site="ebay" lien={selected.itemId?`https://www.ebay.fr/itm/${encodeURIComponent(selected.itemId)}`:''} messages={[{t:corpsLisible(selected.body),deMoi:estQuestion(selected)?false:null},...(selected.responses || []).map(r=>({t:corpsLisible(r),deMoi:true}))]}/>
@@ -198,9 +209,10 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
     </div>
     {selected.itemId && estQuestion(selected) ? <div className="vrm-chat-foot" style={{borderTop:`1px solid ${C.border}`,background:C.card}}>
      <Erreur message={message}/>{body && <small style={{display:'block',color:C.muted,marginBottom:6}}>{draftOK?'Brouillon conservé dans cet onglet.':'Brouillon non sauvegardé : garde cet échange ouvert.'}</small>}
+     <React.Suspense fallback={null}><ReponsesQuestion paire={paireSel} question={corpsLisible(selected.body || '')} onChoisir={modifierBody}/></React.Suspense>
      <ModelesReponse headers={headers} compte={compte} vars={{acheteur:selected.sender || '',article:selected.titre || '',suivi:null}} onChoisir={modifierBody}/>
      <RapidesConv liste={rapides()} onChoisir={modifierBody} desactive={busy}/>
-     <ComposeConv site="ebay" valeur={body} onChange={v=>modifierBody(String(v).slice(0,2000))} onEnvoyer={envoyer} etiquette="Réponse au message eBay" libelleEnvoyer="Envoyer la réponse" placeholder="Écris ta réponse…"
+     <ComposeConv site="ebay" valeur={body} onChange={v=>modifierBody(String(v).slice(0,2000))} onEnvoyer={envoyer} etiquette="Réponse au message eBay" libelleEnvoyer="Envoyer la réponse" placeholder={tr('td.ecrisReponse')}
       envoiBloque={busy || resultatIncertain.value || !body.trim() || !selected.itemId || !estQuestion(selected)} enCours={busy} attrsChamp={{maxLength:2000}}/>
      {resultatIncertain.value && <div style={{fontSize:12,color:C.muted}}><p>Dernier envoi pas confirmé : relis l’échange avant de répondre.</p><button type="button" style={S.button} disabled={busy || !selected.itemId} onClick={relireEchange}>Relire l’échange</button></div>}
     </div> : selected.itemId ? <PiedSansEnvoi attrs={{'data-ebay-pas-question':selected.type || 'inconnu'}} lien={`https://www.ebay.fr/itm/${encodeURIComponent(selected.itemId)}`} texteLien="Ouvrir sur eBay ↗" raison="Pas une question d’acheteur : la réponse se fait sur eBay."><Erreur message={message}/>{selected.sender && !String(selected.sender).includes('*') && <button type="button" data-crm-ecrire-message="" style={{...S.button,minHeight:44}} onClick={()=>ouvrirFicheAcheteur({acheteur:selected.sender,compte,ecrire:{itemId:selected.itemId,article:selected.titre || ''}})}>{trEbt('crm.fiche.ecrire',{acheteur:selected.sender})}</button>}</PiedSansEnvoi>
@@ -210,7 +222,18 @@ export function EbayMessages({compte='principal',owner,cible,onClearCible,header
  </section>;
 }
 
-export function EbayOffres({compte='principal',cible,onClearCible,headers,confirm,theme:C,onAnnonces}){
+// (9 déc., lot espace-ebay) `reperes` : { numDe(itemId), fiches(), achats() } posés par l'app ⇒ à côté de chaque offre, le N°
+// de l'annonce (par IDENTITÉ : le lien posé, jamais le titre), son prix mini et son prix d'achat (la publication des planchers,
+// `planchersAPublier`, propriétaire de la règle) — pour trancher à SA main. Rien n'est accepté tout seul (§3).
+function ReperesOffre({r}){
+ if(r===undefined)return null;
+ const eur=(c)=>c==null?'—':monnaieTr(c/100,'EUR');
+ if(!r.num)return <div className="vrm-ebay-offre-reperes" data-ebay-offre-reperes="sans-num">{trEbt('ebe.offre.sansNum')}</div>;
+ return <div className="vrm-ebay-offre-reperes" data-ebay-offre-reperes={r.num} data-mini={r.miniC==null?'pas-su':r.miniC} data-achat={r.achatC==null?'pas-su':r.achatC}>{trEbt('ebe.offre.reperes',{num:r.num,mini:eur(r.miniC),achat:eur(r.achatC)})}</div>;
+}
+export function EbayOffres({compte='principal',cible,onClearCible,headers,confirm,theme:C,onAnnonces,reperes=null}){
+ const parNum=React.useMemo(()=>{if(!reperes)return undefined;try{return planchersAPublier(reperes.fiches(),reperes.achats(),null).parNum;}catch(_){return null;}},[reperes]);
+ const reperesDe=(itemId)=>{if(!reperes)return undefined;let n=null;try{n=reperes.numDe(itemId);}catch(_){n=null;}return reperesOffre(parNum,n);};
  const call=(action,payload,headers,options)=>appelerEbay(action,{...payload,...(compte && compte!=='principal'?{compte}:{})},headers,options);
  const S=styleUI(C),[rows,setRows]=useState(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[prices,setPrices]=useState({}),[page,setPage]=useState(1),[pages,setPages]=useState(null),[search,setSearch]=useState(''),[sort,setSort]=useState('deadline'),[now,setNow]=useState(Date.now());
  async function charger(next=1){if(next===1)offreCibleLue.current=null;setBusy(true);setMessage('');try{const j=await call('offresrecues',{page:next},headers);if(!Array.isArray(j.offres))throw new Error('Les offres ne sont pas lisibles.');setRows(p=>next===1?j.offres:[...new Map([...(p || []),...j.offres].map(o=>[o.id,o])).values()]);setPage(next);setPages(j.totalPages);}catch(e){setMessage(e.message);}finally{setBusy(false);}}
@@ -229,17 +252,19 @@ export function EbayOffres({compte='principal',cible,onClearCible,headers,confir
    if(!g.ok && !g.aConfirmer){setMessage('Indique un prix valide.');return;}
    if(!g.ok)gardeTxt=trEbt('ebay.offre.garde',{prix:montant(String(prix).replace(',','.'),o.currency)})+'\n\n';}
   const action=decision==='Accept'?'Accepter':decision==='Decline'?'Refuser':'Proposer';
+  // (9 déc., lot espace-ebay) Accepter sous SON prix mini (repère lu par identité) : la confirmation le DIT, elle ne l'empêche pas.
+  if(decision==='Accept' && reperes){const rp=reperesDe(o.itemId),oc=centimes(o.price);if(rp && rp.miniC!=null && oc!=null && o.currency==='EUR' && oc<rp.miniC)gardeTxt=trEbt('ebe.offre.sousMini',{mini:monnaieTr(rp.miniC/100,'EUR')})+'\n\n';}
   if(!await confirm({title:`${action} ${decision==='Counter'?montant(String(prix).replace(',','.'),o.currency):montant(o.price,o.currency)} ?`,desc:`${gardeTxt}${o.titre}\nAcheteur : ${o.buyer || '—'}\nQuantité : ${o.quantity}\n\n${decision==='Accept'?'Cette décision accepte le prix proposé ; elle ne prouve pas le paiement.':'La réponse sera transmise à l’acheteur sur eBay.'}`,ok:action,cancel:'Annuler'}))return;
   setBusy(true);setMessage('');try{await call('repondreoffre',{itemId:o.itemId,offerId:o.id,decision,price:prix,expectedPrice:o.price,currency:o.currency,confirme:true},headers,{write:true});await charger();setMessage('Réponse à l’offre acceptée par eBay.');}catch(e){setMessage(e.message);}finally{setBusy(false);}
  }
- return <section className="vrm-ebay-offers"><div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><h2 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:20,color:C.text}}>Offres eBay</h2><button type="button" onClick={()=>charger()} disabled={busy} style={{...S.button,marginLeft:'auto'}}>Actualiser</button></div>{rows===null && message && !busy ? <EtatSite site="ebay" sorte="panne" titre={trEbt('ss.offres.illisibles.titre')} phrase={trEbt('ss.offres.illisibles.phrase')} action={{libelle:trEbt('ebt.reessayer'),onClick:()=>charger()}} attrs={{'data-ebay-offres':'illisibles'}}/> : <Erreur message={message}/>}
+ return <section className="vrm-ebay-offers"><div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}><h2 className="vrm-ebay-titre-onglet" style={{margin:0,fontSize:20,color:C.text}}>Offres eBay</h2><button type="button" className="sb-rond" onClick={()=>charger()} disabled={busy} aria-busy={busy?'true':undefined} aria-label={trEbt('ss.cx.actualiser')} title={trEbt('ss.cx.actualiser')} data-ebay-offres-relire="" style={{marginLeft:'auto'}}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg></button></div>{rows===null && message && !busy ? <EtatSite site="ebay" sorte="panne" titre={trEbt('ss.offres.illisibles.titre')} phrase={trEbt('ss.offres.illisibles.phrase')} action={{libelle:trEbt('ebt.reessayer'),onClick:()=>charger()}} attrs={{'data-ebay-offres':'illisibles'}}/> : <Erreur message={message}/>}
   {rows===null && busy && <p style={{fontSize:12,color:C.muted}}>Lecture des offres…</p>}{rows && !rows.length && <p style={{fontSize:12,color:C.muted}}>Aucune offre reçue en attente.</p>}
   {cible && <p style={{fontSize:12}}>Offre {cible.id} <button type="button" onClick={onClearCible}>Voir toutes les offres</button>{rows && !rows.some(o=>String(o.id)===cible.id) && <span role="status"> · Cette offre n’est plus dans la page lue. Actualise ou charge la suite.</span>}</p>}
-  {!cible && rows && <div className="vrm-ebay-offer-toolbar"><input type="search" aria-label="Rechercher une offre eBay" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Article, acheteur, référence…" style={S.input}/><label style={S.label}>Trier par<select aria-label="Trier les offres eBay" value={sort} onChange={e=>setSort(e.target.value)} style={S.input}><option value="deadline">Échéance</option><option value="title">Article</option><option value="buyer">Acheteur</option></select></label></div>}
-  {!cible && rows && <div className="vrm-ebay-results" role="status"><span>{affiches.length} offre{affiches.length>1?'s':''} affichée{affiches.length>1?'s':''} · pages chargées uniquement</span>{search && <button type="button" onClick={()=>setSearch('')}>Effacer la recherche</button>}</div>}
+  {!cible && rows && <div className="vrm-ebay-offer-toolbar"><input type="search" aria-label={tr('td.rechercherOffreEbay')} value={search} onChange={e=>setSearch(e.target.value)} placeholder={tr('td.articleOuAcheteur')} style={S.input}/><label style={S.label}><select aria-label={tr('td.trierOffresEbay')} value={sort} onChange={e=>setSort(e.target.value)} style={S.input}><option value="deadline">Échéance</option><option value="title">Article</option><option value="buyer">Acheteur</option></select></label></div>}
+  {!cible && rows && <div className="vrm-ebay-results" role="status"><span>{affiches.length} offre{affiches.length>1?'s':''} affichée{affiches.length>1?'s':''}{((pages!=null && page<pages) || (pages==null && rows.length>=50*page))?' · pages chargées uniquement':''}</span>{search && <button type="button" onClick={()=>setSearch('')}>Effacer la recherche</button>}</div>}
   {rows?.length>0 && !affiches.length && !cible && <p style={{fontSize:12,color:C.muted}}>Aucune offre ne correspond à cette recherche. Tu peux charger la suite des offres.</p>}
-  <div className="vrm-ebay-offer-grid" style={{display:'grid',gap:10}}>{affiches.map(o=>{const active=['Active','Pending'].includes(o.status) && (!o.expiresAt || Date.parse(o.expiresAt)>now);const known=active && /^[A-Z]{3}$/.test(o.currency || '') && centimes(o.price)!=null && centimes(o.price)>0 && Number.isInteger(o.quantity) && o.quantity>0;return <article className="vrm-ebay-offer-card" key={o.id} style={{border:`1px solid ${C.border}`,borderRadius:12,padding:14,background:C.card}}><div className="vrm-ebay-offer-heading" style={{display:'flex',gap:10,justifyContent:'space-between'}}> <div style={{minWidth:0}}><b style={{fontSize:13}}>{o.titre || `Annonce ${o.itemId}`}</b><div style={{fontSize:11,color:C.muted,marginTop:4}}>{o.buyer || 'Acheteur'} · quantité {o.quantity || '—'}{o.expiresAt?` · expire le ${new Date(o.expiresAt).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}</div></div><b className="vrm-display" style={{fontSize:20,whiteSpace:'nowrap'}}>{montant(o.price,o.currency)}</b></div>{active && o.expiresAt && Date.parse(o.expiresAt)-now<=3600000 && <p className="vrm-ebay-offer-state">Expire dans moins d’une heure</p>}{o.message && <p style={{fontSize:12,color:C.muted}}>{o.message}</p>}
-   {!known && <p className="vrm-ebay-offer-state" role="status">{active?'Informations manquantes : actualise avant de répondre.':'Cette offre n’est plus active.'}</p>}<div className="vrm-ebay-offer-actions" style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:12}}><button type="button" style={{...S.button,border:'none',background:C.accent,color:C.onAccent,fontWeight:700,opacity:(busy || !known)?0.45:1}} disabled={busy || !known} onClick={()=>agir(o,'Accept')}>Accepter</button><button type="button" style={{...S.button,background:'transparent',opacity:(busy || !known)?0.45:1}} disabled={busy || !known} onClick={()=>agir(o,'Decline')}>Refuser</button></div><details className="vrm-ebay-counteroffer" style={{marginTop:10}}><summary style={{fontSize:13,cursor:'pointer',color:C.accentSoft || C.accent,fontWeight:700,textDecoration:'underline',textUnderlineOffset:3,minHeight:44}}>Faire une contre-offre</summary><div style={{display:'flex',gap:8,marginTop:8}}><input aria-label={`Contre-offre ${o.id}`} inputMode="decimal" value={prices[o.id] || ''} onChange={e=>setPrices(p=>({...p,[o.id]:e.target.value}))} placeholder={`Prix ${o.currency || ''}`} style={S.input}/><button type="button" style={S.button} disabled={busy || !known} onClick={()=>agir(o,'Counter')}>Proposer</button></div></details>
+  <div className="vrm-ebay-offer-grid" style={{display:'grid',gap:10}}>{affiches.map(o=>{const active=['Active','Pending'].includes(o.status) && (!o.expiresAt || Date.parse(o.expiresAt)>now);const known=active && /^[A-Z]{3}$/.test(o.currency || '') && centimes(o.price)!=null && centimes(o.price)>0 && Number.isInteger(o.quantity) && o.quantity>0;return <article className="vrm-ebay-offer-card" key={o.id} style={{border:`1px solid ${C.border}`,borderRadius:12,padding:14,background:C.card}}><div className="vrm-ebay-offer-heading" style={{display:'flex',gap:10,justifyContent:'space-between'}}> <div style={{minWidth:0}}><b style={{fontSize:13}}>{o.titre || `Annonce ${o.itemId}`}</b><div style={{fontSize:11,color:C.muted,marginTop:4}}>{o.buyer || 'Acheteur'} · quantité {o.quantity || '—'}{o.expiresAt?` · expire le ${new Date(o.expiresAt).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}</div>{reperes?<ReperesOffre r={reperesDe(o.itemId)}/>:null}</div><b className="vrm-display" style={{fontSize:20,whiteSpace:'nowrap'}}>{montant(o.price,o.currency)}</b></div>{active && o.expiresAt && Date.parse(o.expiresAt)-now<=3600000 && <p className="vrm-ebay-offer-state">Expire dans moins d’une heure</p>}{o.message && <p style={{fontSize:12,color:C.muted}}>{o.message}</p>}
+   {!known && <p className="vrm-ebay-offer-state" role="status">{active?'Informations manquantes : actualise avant de répondre.':'Cette offre n’est plus active.'}</p>}<div className="vrm-ebay-offer-actions" style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:12}}><button type="button" style={{...S.button,fontWeight:700,opacity:(busy || !known)?0.45:1}} disabled={busy || !known} onClick={()=>agir(o,'Accept')}>Accepter</button><button type="button" style={{...S.button,background:'transparent',opacity:(busy || !known)?0.45:1}} disabled={busy || !known} onClick={()=>agir(o,'Decline')}>Refuser</button></div><details className="vrm-ebay-counteroffer" style={{marginTop:10}}><summary style={{fontSize:13,cursor:'pointer',color:C.accentSoft || C.accent,fontWeight:700,textDecoration:'underline',textUnderlineOffset:3,minHeight:44}}>Faire une contre-offre</summary><div style={{display:'flex',gap:8,marginTop:8}}><input aria-label={`Contre-offre ${o.id}`} inputMode="decimal" value={prices[o.id] || ''} onChange={e=>setPrices(p=>({...p,[o.id]:e.target.value}))} placeholder={`Prix ${o.currency || ''}`} style={S.input}/><button type="button" style={S.button} disabled={busy || !known} onClick={()=>agir(o,'Counter')}>Proposer</button></div></details>
   </article>;})}</div>
   {rows && ((pages!=null && page<pages) || (pages==null && rows.length>=50*page)) && <button type="button" disabled={busy} onClick={()=>charger(page+1)} style={{...S.button,marginTop:10}}>Charger la suite</button>}
   {!(rows===null && message && !busy) && <button type="button" onClick={onAnnonces} style={{...S.button,marginTop:14}}>Proposer aux observateurs d’une annonce</button>}
@@ -263,8 +288,8 @@ export function EbayAgent({compte='principal',headers,theme:C,onSection,onReconn
  return <section className="vrm-ebay-tasks"><div className="vrm-ebay-heading" style={{display:'flex',gap:8,alignItems:'center'}}><h3 data-ebay-titre-taches="" style={{fontSize:15,margin:0,color:C.text}}>Tâches à traiter</h3><button type="button" disabled={busy} onClick={charger} style={{...S.button,marginLeft:'auto'}}>{busy?'Lecture…':'Actualiser'}</button></div><div data-ebay-taches-erreur={raison || undefined}><Erreur message={error}/>{onReconnecter && GESTE_RECONNECTER.has(raison) && <button type="button" data-ebay-reconnecter="" onClick={onReconnecter} style={{...S.button,minHeight:44}}>{trEbt('ebt.reconnecter')}</button>}</div>
  {data && <>
  {(data.sources || []).some(s=>!s.ok || s.ancien) && <p role="status" style={{fontSize:12,color:C.muted}}>Données anciennes ou absentes : tâches peut-être incomplètes. Actualise dans Compte.</p>}
- <input type="search" aria-label="Rechercher une tâche eBay" placeholder="Rechercher un article ou une commande…" value={search} onChange={e=>setSearch(e.target.value)} style={{...S.input,marginTop:12}}/>
- <nav className="vrm-ebay-task-filters" aria-label="Filtrer les tâches eBay">{[['all','Tout'],['ventes','Expéditions'],['messages','Messages'],['offres','Offres']].map(([value,label])=><button type="button" key={value} aria-pressed={sectionFilter===value} onClick={()=>setSectionFilter(value)} style={{...S.button,color:sectionFilter===value?C.text:C.muted,background:sectionFilter===value?C.border:C.card}}>{label}<span className="vrm-ebay-filter-count">{value==='all'?matchingTasks.length:matchingTasks.filter(t=>t.section===value).length}</span></button>)}</nav>
+ <input type="search" aria-label={tr('td.rechercherTacheEbay')} placeholder={tr('td.rechercherArticleOuCommande')} value={search} onChange={e=>setSearch(e.target.value)} style={{...S.input,marginTop:12}}/>
+ <nav className="vrm-ebay-task-filters" aria-label={tr('td.filtrerTachesEbay')}>{[['all','Tout'],['ventes','Expéditions'],['messages','Messages'],['offres','Offres']].map(([value,label])=><button type="button" key={value} aria-pressed={sectionFilter===value} onClick={()=>setSectionFilter(value)} style={{...S.button,color:sectionFilter===value?C.text:C.muted,background:sectionFilter===value?C.border:C.card}}>{label}<span className="vrm-ebay-filter-count">{value==='all'?matchingTasks.length:matchingTasks.filter(t=>t.section===value).length}</span></button>)}</nav>
  <div className="vrm-ebay-task-groups" style={{display:'grid',gap:16,marginTop:14}}>{[['ventes','Expéditions'],['messages','Messages'],['offres','Offres']].map(([section,label])=>{const group=tasks.filter(t=>t.section===section);return group.length>0 && <div key={section}><h3 style={{fontSize:13,margin:'0 0 7px',color:C.muted}}>{label} · {group.length}</h3><div style={{display:'grid',gap:6}}>{group.map(t=><button className="vrm-ebay-task-row" type="button" key={t.id} onClick={()=>onSection(t.section,t)} style={{...S.button,display:'flex',gap:10,alignItems:'center',textAlign:'left',minWidth:0}}><span style={{flex:1,minWidth:0}}><b style={{display:'block',overflowWrap:'anywhere'}}>{t.title || t.label}</b><small style={{display:'block',color:C.muted,marginTop:3}}>{t.label} · {t.ref}</small>{t.deadline && <small style={{display:'block',marginTop:4,color:t.urgent?C.warn:C.muted}}>Échéance : {new Date(t.deadline).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</small>}</span><span style={{flexShrink:0,textAlign:'right'}}>{t.price!=null && /^\d+(?:[.,]\d{1,2})?$/.test(String(t.price)) && <b style={{display:'block'}}>{montant(String(t.price).replace(',','.'),t.currency)}</b>}<span aria-hidden="true">→</span></span></button>)}</div></div>;})}</div>
  {!tasks.length && <p style={{fontSize:12,color:C.muted}}>{search?'Aucune tâche ne correspond à cette recherche.':sectionFilter!=='all'?'Aucune tâche dans cette catégorie parmi les données lues.':'Aucune action détectée dans les données lues.'}</p>}
  <details style={{marginTop:14,fontSize:11,color:C.muted}}><summary style={{cursor:'pointer'}}>Sources et dernière lecture</summary><div style={{display:'grid',gap:5,marginTop:8}}>{(data.sources || []).map(s=><span key={s.nom}>{s.nom} : {s.ok?(s.partiel?'lecture partielle':'à jour'):'lecture indisponible'}{s.at?` · ${new Date(s.at).toLocaleString('fr-FR')}`:''}</span>)}</div></details>
@@ -276,7 +301,7 @@ export function EbayAgent({compte='principal',headers,theme:C,onSection,onReconn
 function EbayBenefice({order,costs,onCosts,theme:C}){
  const S=styleUI(C),b=bilanCommandeEbay(order,costs);
  if(!b.entry)return <p style={{fontSize:11,color:C.muted}}>{b.raison}</p>;
- return <details style={{fontSize:12}}><summary style={{cursor:'pointer'}}>{order.orderPaymentStatus==='PAID'?'Bénéfice de l’article':'Bénéfice prévisionnel'} : {b.benefice==null?'à compléter':montant(b.benefice,'EUR')+(b.complet?'':' estimé')}</summary><p style={{color:C.muted}}>Article : {montant(b.prixArticle,'EUR')} · {b.commissionAuto!=null?`Commission eBay lue : ${montant(b.commissionAuto,'EUR')}`:'Commission eBay non fournie : renseigne-la si tu la connais.'}</p><label style={S.label}>Prix d’achat<input aria-label="Prix d’achat eBay" inputMode="decimal" defaultValue={costs.buyPrice || ''} key={costs.buyPrice || ''} style={S.input} onBlur={ev=>{const v=ev.target.value.trim();if(v && centimes(v)==null){ev.target.setCustomValidity('Indique un montant valide en euros.');ev.target.reportValidity();return;}ev.target.setCustomValidity('');onCosts({buyPrice:v});}} onInput={ev=>ev.target.setCustomValidity('')}/></label><CoutsVente entry={b.entry} readonlyKeys={b.commissionAuto!=null?['commission']:[]} onSave={patch=>onCosts({...patch,...(patch.fraisComplets===true && b.commissionAuto!=null?{commissionLueConfirmee:b.commissionAuto}:{})})} theme={C}/></details>;
+ return <details style={{fontSize:12}}><summary style={{cursor:'pointer'}}>{order.orderPaymentStatus==='PAID'?'Bénéfice de l’article':'Bénéfice prévisionnel'} : {b.benefice==null?'à compléter':montant(b.benefice,'EUR')+(b.complet?'':' estimé')}</summary><p style={{color:C.muted}}>Article : {montant(b.prixArticle,'EUR')} · {b.commissionAuto!=null?`Commission eBay lue : ${montant(b.commissionAuto,'EUR')}`:'Commission eBay non fournie : renseigne-la si tu la connais.'}</p><label style={S.label}>Prix d’achat<input aria-label={tr('td.prixAchatEbay')} inputMode="decimal" defaultValue={costs.buyPrice || ''} key={costs.buyPrice || ''} style={S.input} onBlur={ev=>{const v=ev.target.value.trim();if(v && centimes(v)==null){ev.target.setCustomValidity('Indique un montant valide en euros.');ev.target.reportValidity();return;}ev.target.setCustomValidity('');onCosts({buyPrice:v});}} onInput={ev=>ev.target.setCustomValidity('')}/></label><CoutsVente entry={b.entry} readonlyKeys={b.commissionAuto!=null?['commission']:[]} onSave={patch=>onCosts({...patch,...(patch.fraisComplets===true && b.commissionAuto!=null?{commissionLueConfirmee:b.commissionAuto}:{})})} theme={C}/></details>;
 }
 
 // (17 octobre) ÉVALUATIONS À LAISSER — Julien : « toutes les fonctionnalités
@@ -321,9 +346,9 @@ const issueTexte=(f,C)=>f==='fait'?<span role="status" className="ss-ret-issue" 
 // Les refus qui se règlent en reconnectant le compte eBay (droit manquant,
 // jeton expiré, compte déconnecté ou mal désigné) : un bouton y mène.
 const GESTE_RECONNECTER=new Set(['scope','compte','compte-deconnecte','compte-inconnu','reconnecter','not-connected']);
-export function EbayRetours({compte='principal',headers,confirm,theme:C,onCommandeAnnulee,onReconnecter}){
+export function EbayRetours({compte='principal',headers,confirm,theme:C,onCommandeAnnulee,onReconnecter,controle=null}){
  const call=(action,payload,headers,options)=>appelerEbay(action,{...payload,...(compte && compte!=='principal'?{compte}:{})},headers,options);
- const S=styleUI(C),[ret,setRet]=useState(undefined),[ann,setAnn]=useState(undefined),[message,setMessage]=useState(''),[raisons,setRaisons]=useState({}),[busy,setBusy]=useState(false),[faits,setFaits]=useState({}),[motifs,setMotifs]=useState({});
+ const S=styleUI(C),[ret,setRet]=useState(undefined),[ann,setAnn]=useState(undefined),[message,setMessage]=useState(''),[raisons,setRaisons]=useState({}),[busy,setBusy]=useState(false),[faits,setFaits]=useState({}),[motifs,setMotifs]=useState({}),[controleId,setControleId]=useState(null);
  async function charger(){setBusy(true);setMessage('');
   const [r,a]=await Promise.all([call('retours',{},headers).then(j=>({ok:j.retours}),e=>({ko:e})),call('annulations',{},headers).then(j=>({ok:j.annulations}),e=>({ko:e}))]);
   setRet(r.ok || null);setAnn(a.ok || null);setRaisons({r:r.ko?.message || '',a:a.ko?.message || '',rr:r.ko?.reason || '',ar:a.ko?.reason || ''});setBusy(false);}
@@ -333,22 +358,26 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
   catch(x){setFaits(f=>({...f,[k]:x.reason==='incertain'?'incertain':''}));setMessage(x.message);}finally{setBusy(false);}}
  const ouverts=Array.isArray(ret)?ret.filter(r=>!/^(CLOSED|RETURN_CLOSED|REFUND_ISSUED|CLOSED_WITH_REFUND)$/i.test(r.etat)):ret;
  const aDecider=Array.isArray(ann)?ann.filter(c=>/^(CANCEL_REQUESTED|CANCEL_PENDING)$/i.test(c.etat)):ann;
+ const desListes=Array.isArray(ouverts) && Array.isArray(aDecider) && (ouverts.length>0 || aDecider.length>0);
+ const actualiser=<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>;
  return <section data-ebay-retours={ouverts===undefined?'en-cours':ouverts===null?'pas-su':ouverts.length} data-ebay-annulations={aDecider===undefined?'en-cours':aDecider===null?'pas-su':aDecider.length}>
   {/* (28 nov., sites soignés) L'état des demandes en liste groupée native : plus de lignes de texte nu. */}
   {/* (29 nov.) Quand les deux lectures ont rendu des demandes, l'état n'a rien à dire : le groupe garde son titre et
       « Actualiser », sans carte vide (elle se dessinait en simple trait sous le titre). */}
-  <Groupe titre={trEbt('ss.ret.titre')} nu={Array.isArray(ouverts) && Array.isArray(aDecider) && (ouverts.length>0 || aDecider.length>0)} action={<Bouton variante="texte" onClick={charger} chargement={busy}>{trEbt('ss.cx.actualiser')}</Bouton>} attrs={{'data-ss-retours':''}}>
+  {/* (11 déc., lot ebay-tout-dans-vrm — « un seul niveau de titre ») Des demandes lues : plus de titre « Retours et annulations »
+      au-dessus de « Retours » ; « Actualiser » passe sur le premier groupe de demandes. */}
+  {!desListes && <Groupe titre={trEbt('ss.ret.titre')} action={actualiser} attrs={{'data-ss-retours':''}}>
    {(ouverts===undefined || aDecider===undefined) && <Rangee titre={trEbt('ss.ret.lecture')}/>}
    {aDecider===null && <Rangee titre={trEbt('ss.ret.annulations')} sousTitre={raisons.a || trEbt('ss.ret.passu')} sousLignes={2} ton="ambre" attrs={{'data-pas-su':'annulations'}}/>}
    {ouverts===null && <Rangee titre={trEbt('ss.ret.retours')} sousTitre={raisons.r || trEbt('ss.ret.passu')} sousLignes={2} ton="ambre" attrs={{'data-pas-su':'retours','data-raison':raisons.rr || undefined}}/>}
    {onReconnecter && (GESTE_RECONNECTER.has(raisons.rr) || GESTE_RECONNECTER.has(raisons.ar)) && <Rangee titre={trEbt('ebt.reconnecter')} fin="chevron" onClick={onReconnecter} attrs={{'data-ebay-reconnecter':''}}/>}
    {Array.isArray(ouverts) && Array.isArray(aDecider) && !ouverts.length && !aDecider.length && <Rangee titre={trEbt('ss.ret.aucune')} attrs={{'data-ss-retours-vide':''}}/>}
-  </Groupe>
+  </Groupe>}
   <Erreur message={message}/>
   {/* (29 nov., finitions-29) Les demandes elles-mêmes en liste groupée native, comme le reste d'eBay (SiteSoigne) : plus
       de cartes bordées d'avant. Une rangée par demande (ce qui est demandé, qui, combien), ses gestes en pied (jamais un
       bouton dans un bouton), le motif d'un refus dans un champ natif. Aucun geste ni texte de confirmation ne change. */}
-  {(aDecider||[]).length>0 && <Groupe titre={trEbt('ss.ret.annulations')} attrs={{'data-ss-annulations':String(aDecider.length)}}>
+  {(aDecider||[]).length>0 && <Groupe titre={trEbt('ss.ret.annulations')} action={actualiser} attrs={{'data-ss-annulations':String(aDecider.length)}}>
    {aDecider.map(c=>{const k='c:'+c.cancelId,f=faits[k];return <Rangee key={k} titre={trEbt('ss.ret.annul.titre',{id:String(c.orderId)})} lignes={2}
     sousTitre={[c.acheteur?trEbt('ss.ret.acheteur',{nom:c.acheteur}):'',c.montant?trEbt('ss.ret.aRembourser',{montant:euros(c.montant)}):'',c.date?heureCourte(c.date):''].filter(Boolean).join(' · ')} sousLignes={2}
     attrs={{'data-ebay-annulation':c.cancelId}}
@@ -357,12 +386,12 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
      <Bouton variante="texte" indisponible={busy} attrs={{'data-geste':'annulation-refuser'}} onClick={()=>agir(k,'decannulation',{cancelId:c.cancelId,orderId:c.orderId,decision:'refuser'},{title:'Refuser l’annulation ?',desc:`Commande ${c.orderId}\n\nLa vente est maintenue : tu dois expédier ${motsVendeur().le}.`,ok:'Refuser',cancel:'Annuler'})}>{trEbt('ss.ret.refuser')}</Bouton>
     </span>}/>;})}
   </Groupe>}
-  {(ouverts||[]).length>0 && <Groupe titre={trEbt('ss.ret.retours')} attrs={{'data-ss-retours-liste':String(ouverts.length)}}>
+  {(ouverts||[]).length>0 && <Groupe titre={trEbt('ss.ret.retours')} action={(aDecider||[]).length?null:actualiser} attrs={{'data-ss-retours-liste':String(ouverts.length)}}>
    {ouverts.map(r=>{const k='r:'+r.returnId,f=faits[k],attend=String(r.etat).toUpperCase()==='RETURN_REQUESTED';return <Rangee key={k} titre={trEbt('ss.ret.retour.titre',{titre:r.titre || trEbt('ss.ret.retour.annonce',{id:String(r.itemId)})})} lignes={2}
-    sousTitre={[r.acheteur?trEbt('ss.ret.acheteur',{nom:r.acheteur}):'',r.motif?(MOTIFS_RETOUR[r.motif] || r.motif):'',r.remboursementPrevu?trEbt('ss.ret.aRembourser',{montant:euros(r.remboursementPrevu)}):''].filter(Boolean).join(' · ')} sousLignes={2}
+    sousTitre={[r.rembourse?'':etatRetourMots(r.etat),r.acheteur?trEbt('ss.ret.acheteur',{nom:r.acheteur}):'',r.motif?(MOTIFS_RETOUR[r.motif] || r.motif):'',r.remboursementPrevu?trEbt('ss.ret.aRembourser',{montant:euros(r.remboursementPrevu)}):''].filter(Boolean).join(' · ')} sousLignes={2}
     note={r.commentaire?`« ${r.commentaire} »`:''}
     attrs={{'data-ebay-retour':r.returnId}}
-    pied={issueTexte(f,C) || (attend ? <span className="ss-ret-gestes ss-ret-gestes-motif">
+    pied={issueTexte(f,C) || <>{(attend ? <span className="ss-ret-gestes ss-ret-gestes-motif">
      <span className="ss-ret-gestes">
       <Bouton variante="teinte" indisponible={busy} attrs={{'data-geste':'retour-accepter'}} onClick={()=>agir(k,'deciderretour',{returnId:r.returnId,decision:'ACCEPT'},{title:'Accepter le retour ?',desc:`${r.titre || r.itemId}\n\nL’acheteur renvoie ${motsVendeur().le}. Tu devras le rembourser${r.remboursementPrevu?' ('+euros(r.remboursementPrevu)+')':''} à réception.`,ok:'Accepter le retour',cancel:'Annuler'})}>{trEbt('ss.ret.retour.accepter')}</Bouton>
       <Bouton variante="texte" indisponible={busy} attrs={{'data-geste':'retour-refuser'}} onClick={()=>{const t=String(motifs[k]||'').trim();if(!t){setMessage('Écris pourquoi tu refuses : eBay le transmet à l’acheteur.');return;}return agir(k,'deciderretour',{returnId:r.returnId,decision:'DECLINE',commentaire:t},{title:'Refuser le retour ?',desc:`${r.titre || r.itemId}\nMotif : « ${t} »\n\nL’acheteur peut demander à eBay d’intervenir.`,ok:'Refuser le retour',cancel:'Annuler'});}}>{trEbt('ss.ret.refuser')}</Bouton>
@@ -370,8 +399,20 @@ export function EbayRetours({compte='principal',headers,confirm,theme:C,onComman
      <span className="n-champ-ligne ss-ret-motif"><input className="n-champ-saisie" aria-label={trEbt('ss.ret.motifAria')} maxLength={1000} placeholder={trEbt('ss.ret.motif')} value={motifs[k]||''} onChange={e=>setMotifs(m=>({...m,[k]:e.target.value}))}/></span>
     </span> : r.remboursementPrevu && !r.rembourse ? <span className="ss-ret-gestes">
      <Bouton variante="teinte" indisponible={busy} attrs={{'data-geste':'retour-rembourser'}} onClick={()=>agir(k,'rembourserretour',{returnId:r.returnId,montantVu:r.remboursementPrevu.value,devise:r.remboursementPrevu.currency},{title:`Rembourser ${euros(r.remboursementPrevu)} ?`,desc:`${r.titre || r.itemId}${r.acheteur?' · '+r.acheteur:''}\n\n${euros(r.remboursementPrevu)} partent vers l’acheteur. Un remboursement ne se reprend pas.`,ok:`Rembourser ${euros(r.remboursementPrevu)}`,cancel:'Annuler'})}>{trEbt('ss.ret.rembourser',{montant:euros(r.remboursementPrevu)})}</Bouton>
-    </span> : <span className="ss-ret-etat">{r.rembourse?trEbt('ss.ret.rembourse',{montant:euros(r.rembourse)}):trEbt('ss.ret.encours',{etat:r.etat || trEbt('ss.ret.etatInconnu')})}</span>)}/>;})}
+     <RetourRecuEbay compte={compte} retour={r} headers={headers} confirm={confirm}/>
+    </span> : <span className="ss-ret-gestes">{r.rembourse?<span className="ss-ret-etat">{trEbt('ss.ret.rembourse',{montant:euros(r.rembourse)})}</span>:null}<RetourRecuEbay compte={compte} retour={r} headers={headers} confirm={confirm}/></span>)}
+    {/* (11 déc., lot ebay-tout-dans-vrm) UN geste principal par retour : quand « Article reçu » est proposé, « Contrôler à
+        l'arrivée » est un lien, après lui. */}
+    {controle && retourAControler(r) && <span className="ss-ret-gestes">
+     <Bouton variante={retourARecevoir(r)?'texte':'teinte'} icone={null} attrs={{'data-geste':'retour-controler','data-erv-ouvrir':r.returnId}} onClick={()=>setControleId(r.returnId)}>{trEbt('erv.ouvrir')}</Bouton>
+    </span>}</>}/>;})}
   </Groupe>}
+  <ReclamationsEbay compte={compte} headers={headers} confirm={confirm}/>
+  {/* (9 déc., lot ebay-retour-video) La feuille de contrôle à l'arrivée (src/ebay/ControleRetourEbay.jsx), chargée à la demande. */}
+  {controle && controleId && (ouverts||[]).some(r=>r.returnId===controleId) && <React.Suspense fallback={null}>
+   <ControleRetourEbay retour={(ouverts||[]).find(r=>r.returnId===controleId)} appel={(action,payload,options)=>call(action,payload,headers,options)} confirm={confirm} deps={controle.deps || {}} onAssistant={controle.onAssistant || null}
+    onFermer={()=>setControleId(null)} onFait={(etat)=>{setFaits(x=>({...x,['r:'+controleId]:etat==='rembourse'?'fait':etat}));}}/>
+  </React.Suspense>}
  </section>;
 }
 
@@ -384,6 +425,7 @@ export function EbayPromotion({compte='principal',headers,confirm,theme:C}){
   try{await call(action,{...payload,confirme:true},headers,{write:true});setMessage('Fait, confirmé par eBay.');await charger();}
   catch(x){setMessage(x.reason==='incertain'?'Je ne sais pas si c’est parti : regarde sur eBay avant de recommencer.':x.message);setBusy(false);}}
  const promues=new Map((data?.promues||[]).map(p=>[p.listingId,p]));
+ const promoActive=!!data?.reglages?.promo?.actif,plafondPromo=data?.reglages?.promo?.plafond ?? null;
  const lignes=data?(Array.isArray(data.annonces)?data.annonces:[...promues.keys()].map(id=>({itemId:id,titre:''}))):[];
  const FRAIS=`Des frais prélevés par eBay UNIQUEMENT si ${motsVendeur().le} se vend par la promotion : ce pourcentage du prix de vente, en plus des frais habituels.`;
  return <section data-ebay-promotion={data===undefined?'en-cours':data===null?'pas-su':promues.size}>
@@ -395,13 +437,15 @@ export function EbayPromotion({compte='principal',headers,confirm,theme:C}){
    {data && lignes.length>0 && <Rangee titre={trEbt('ss.promo.n', {n: String(promues.size), total: String(lignes.length)})}/>}
   </Groupe>
   <Erreur message={message}/>
-  <div style={{display:'grid',gap:8}}>{lignes.map(a=>{const p=promues.get(a.itemId),t=taux[a.itemId] ?? (p?String(p.taux).replace('.',','):'5');return <article key={a.itemId} data-ebay-promo={a.itemId} data-promue={p?'oui':'non'} style={{border:`1px solid ${C.border}`,borderRadius:12,padding:12,background:C.card}}>
+  {/* (9 déc., lot ebay-marketing) SA garde : promotion éteinte ⇒ « Promouvoir » éteint ; jamais un taux au-dessus de SON plafond
+      (la route le refuse aussi : api/_lib/ebay-marketing.js). Arrêter reste toujours possible. */}
+  <div style={{display:'grid',gap:8}}>{lignes.map(a=>{const p=promues.get(a.itemId),t=taux[a.itemId] ?? (p?String(p.taux).replace('.',','):String(Math.min(5,plafondPromo??5)).replace('.',','));const tN=Number(String(t).replace(',','.')),auDessus=plafondPromo!=null && tN>plafondPromo,bloque=!promoActive || auDessus,raisonBloque=!promoActive?trEbt('emk.promo.off'):auDessus?trEbt('emk.audessus',{taux:String(plafondPromo).replace('.',',')}):'';return <article key={a.itemId} data-ebay-promo={a.itemId} data-promue={p?'oui':'non'} style={{border:`1px solid ${C.border}`,borderRadius:12,padding:12,background:C.card}}>
    <b style={{fontSize:13,display:'block',overflowWrap:'anywhere'}}>{a.titre || 'Annonce '+a.itemId}</b>
    <div style={{fontSize:12,color:C.muted,marginTop:3}}>{p?`Promue à ${String(p.taux).replace('.',',')}\u00a0%`:'Pas promue'}</div>
    <div style={{display:'flex',gap:8,marginTop:8,flexWrap:'wrap',alignItems:'center'}}>
     <label style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:C.muted}}>Taux <input aria-label={`Taux pour ${a.titre || a.itemId}`} inputMode="decimal" value={t} onChange={e=>setTaux(x=>({...x,[a.itemId]:e.target.value}))} style={{...S.input,width:70,fontSize:17}}/> %</label>
-    {!p && <button type="button" disabled={busy} data-geste="promouvoir" style={{...S.button,minHeight:44}} onClick={()=>geste('promouvoir',{listingId:a.itemId,taux:t},{title:`Promouvoir à ${t}\u00a0% ?`,desc:`${a.titre || a.itemId}\n\n${FRAIS}`,ok:'Promouvoir',cancel:'Annuler'})}>Promouvoir</button>}
-    {p && <button type="button" disabled={busy || String(t).replace(',','.')===String(p.taux)} data-geste="changer-taux" style={{...S.button,minHeight:44}} onClick={()=>geste('changertaux',{listingId:a.itemId,taux:t,tauxVu:p.taux},{title:`Passer à ${t}\u00a0% ?`,desc:`${a.titre || a.itemId}\nTaux actuel : ${String(p.taux).replace('.',',')} %\n\n${FRAIS}`,ok:'Changer le taux',cancel:'Annuler'})}>Changer le taux</button>}
+    {!p && <button type="button" disabled={busy || bloque} title={raisonBloque || undefined} data-geste="promouvoir" style={{...S.button,minHeight:44}} onClick={()=>geste('promouvoir',{listingId:a.itemId,taux:t},{title:`Promouvoir à ${t}\u00a0% ?`,desc:`${a.titre || a.itemId}\n\n${FRAIS}`,ok:'Promouvoir',cancel:'Annuler'})}>Promouvoir</button>}
+    {p && <button type="button" disabled={busy || bloque || String(t).replace(',','.')===String(p.taux)} title={raisonBloque || undefined} data-geste="changer-taux" style={{...S.button,minHeight:44}} onClick={()=>geste('changertaux',{listingId:a.itemId,taux:t,tauxVu:p.taux},{title:`Passer à ${t}\u00a0% ?`,desc:`${a.titre || a.itemId}\nTaux actuel : ${String(p.taux).replace('.',',')} %\n\n${FRAIS}`,ok:'Changer le taux',cancel:'Annuler'})}>Changer le taux</button>}
     {p && <button type="button" disabled={busy} data-geste="arreter-promo" style={{...S.button,minHeight:44}} onClick={()=>geste('arreterpromo',{listingId:a.itemId},{title:'Arrêter la promotion ?',desc:`${a.titre || a.itemId}\n\nL’annonce reste en ligne, sans promotion.`,ok:'Arrêter',cancel:'Annuler'})}>Arrêter</button>}
    </div>
   </article>;})}</div>
@@ -450,7 +494,7 @@ export function EbayAchats({compte='principal',headers,theme:C,sansTitre=false})
      </div>
     </div>
     <div className="vrm-buy-price" style={{color:C.text}}>{a.prix && Number.isFinite(Number(a.prix))?euros({value:Number(a.prix).toFixed(2),currency:a.devise || 'EUR'}):''}</div>
-    <div className="vrm-buy-act"><a className="vrm-buy-quick" href={`https://www.ebay.fr/itm/${encodeURIComponent(a.itemId)}`} target="_blank" rel="noreferrer" title="Voir l’annonce sur eBay" aria-label="Voir l’annonce sur eBay" style={{color:C.muted,fontSize:13,fontWeight:600,textDecoration:'none'}}>↗</a></div>
+    <div className="vrm-buy-act"><a className="vrm-buy-quick" href={`https://www.ebay.fr/itm/${encodeURIComponent(a.itemId)}`} target="_blank" rel="noreferrer" title={tr('ebt.diag.voir')} aria-label={tr('ebt.diag.voir')} style={{color:C.muted,fontSize:13,fontWeight:600,textDecoration:'none'}}>↗</a></div>
    </div>;})}</div>}
   <EbayFavoris compte={compte} headers={headers} theme={C}/>
  </section>;

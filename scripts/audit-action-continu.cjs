@@ -160,8 +160,10 @@ const UID = '424242', MIN = 60000;
       await pg.waitForTimeout(350);
     }
     // 2) le fond muet 1,5 s (service worker endormi / en réveil), avec des écritures pendant
+    //    (8 déc., 5.583 : une PAUSE de Vinted rend la page, une petite note à la place — banc ecran-fin-action F5 ;
+    //     ici l'attente est un rythme, l'écran plein doit tenir)
     await pg.evaluate(() => localStorage.setItem('__mode', 'muet'));
-    for (let k = 0; k < 3; k++) { await pg.evaluate((a) => window.__poser(a), etat({ fait: 2, attente: 'pause', item: { id: '9003', photo: '', titre: 'Article 3' } })); await pg.waitForTimeout(500); }
+    for (let k = 0; k < 3; k++) { await pg.evaluate((a) => window.__poser(a), etat({ fait: 2, attente: 'rythme', item: { id: '9003', photo: '', titre: 'Article 3' } })); await pg.waitForTimeout(500); }
     await pg.evaluate(() => localStorage.setItem('__mode', 'ok'));
     // 3) une lecture « rien » isolée (compte relu un instant), puis l'état revient
     await pg.evaluate(() => localStorage.setItem('__mode', 'rien'));

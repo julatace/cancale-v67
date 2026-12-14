@@ -26,5 +26,6 @@ export default {
   "lecture.pro.type.argent": "Porte-monnaie",
   "lecture.pro.type.favoris": "Favoris",
   "lecture.alerte.titre": "Lectures de Vinted",
-  "lecture.alerte.detail": "Une lecture muette partout, une adresse morte."
+  "lecture.alerte.detail": "Une lecture muette partout, une adresse morte.",
+  "lecture.ouvrir": "Ouvrir Vinted"
 };

@@ -4,8 +4,26 @@
 'use strict';
 async function toucherQuestion(pg, q) {
   const sel = `[data-v2-argent-mois] [role="radio"][data-arg-q="${q}"]`;
-  const b = await pg.$(sel);
-  if (!b) return false;
+  let b = await pg.$(sel);
+  if (!b) {
+    // (9 déc., v4 au téléphone, maquette 12) Les questions vivent dans la feuille du « ⋯ » (`data-arg-v4-feuille`), comme Julien :
+    // toucher le « ⋯ » de la barre, puis la rangée ; la feuille reste ouverte et montre le panneau de la question.
+    if (!(await pg.$('[data-arg-v4]'))) return false;
+    const r = `[data-arg-v4-feuille] [data-arg-q="${q}"]`;
+    if (!(await pg.$(r).then((e) => e && e.isVisible()).catch(() => false))) {
+      // (10 déc. après-midi) À l'ordinateur, le même « ⋯ » est posé à droite des pilules d'Argent (`data-arg-v4-plus`).
+      const rond = (await pg.$('[data-arg-v4-plus]').then((e) => (e && e.isVisible().then((v) => (v ? e : null))) || null).catch(() => null)) || await pg.$('[data-v4-rond="menu"]');
+      if (rond && await rond.isVisible().catch(() => false)) await rond.click();
+      else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } })));
+      await pg.waitForSelector(r, { state: 'visible', timeout: 5000 }).catch(() => {});
+    }
+    const ligne = await pg.$(r); if (!ligne) return false;
+    if (await pg.$(`[data-arg-panneau-actif="${q}"]`)) return true;
+    await ligne.click();
+    await pg.waitForSelector(`[data-arg-panneau-actif="${q}"]`, { timeout: 5000 }).catch(() => {});
+    await pg.waitForTimeout(300);
+    return true;
+  }
   if (await b.getAttribute('aria-checked') !== 'true') {
     await b.scrollIntoViewIfNeeded().catch(() => {});
     await b.click();

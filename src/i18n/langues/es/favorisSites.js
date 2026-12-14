@@ -59,4 +59,9 @@ export default {
   "fav.bilan.r.autre": "otro rechazo",
   "aimesVc.ecrire": "Escribirles en la extensión",
   "aimesVc.ecrireNote": "Un mensaje (y una oferta si quieres) a cada persona a la que le gustó, desde la pestaña Vestiaire: eliges, confirmas, una cada vez.",
+  "aimesVc.remise": "−{p} % · {prix}",
+  "aimesVc.confirmeDesc": "Una oferta por persona. Vestiaire se la muestra.",
+  "aimesVc.confirmeOui": "Enviar",
+  "aimesVc.confirmeNon": "Cancelar",
+  "aimesVc.ecrireCourt": "Un mensaje a cada uno, cuando toques.",
 };

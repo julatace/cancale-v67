@@ -50,7 +50,7 @@ export default {
   "etq.enregistre": "Método guardado. Ningún número ha cambiado.",
   "etq.qui.titre": "¿Quién numera?",
   "etq.qui.vrm": "VRM numera",
-  "etq.qui.vrm.sous": "Cada artículo nuevo recibe un número; lo escribes donde lo guardas.",
+  "etq.qui.vrm.sous": "Cada artículo nuevo recibe un número.",
   "etq.qui.moi": "Numero yo mismo",
   "etq.qui.moi.sous": "Escribes el número en el anuncio; VRM lo lee y te pide el de cada artículo nuevo.",
   "etq.qui.ou": "Dónde lee VRM tu número",
@@ -90,5 +90,9 @@ export default {
   "cap.placeLibre": "Sitio libre en el hueco estante {r}, sitio {c}",
   "cap.compte": "{n}/{t}",
   "cap.plus": "+{n}",
-  "cap.etAutres": "con {nums}"
+  "cap.etAutres": "con {nums}",
+  "port.compte": {"one": "{n} artículo colgado · {t} sitios", "other": "{n} artículos colgados · {t} sitios"},
+  "port.barre": "Barra {r} · {n} artículos en {t} sitios",
+  "port.ou": "barra {r}, sitio {c}",
+  "port.libre": "Percha libre — barra {r}, sitio {c}"
 };

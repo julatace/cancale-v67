@@ -163,7 +163,11 @@ const MESSAGES = [
     // 5.455 (`favorisrequetes`, Julien, 26 nov. : « fais comme Vintex ») : la porte des favoris (`vintedPageFavori`, trois
     //    écritures de la page et elles seules) remplace les gestes d'interface des favoris — pas une requête de plus non plus.
     const ote = (s, nom) => { const i = s.indexOf('async function ' + nom + '('); if (i < 0) return s; const k = s.indexOf('\nasync function ', i + 10); return s.slice(0, i) + s.slice(k < 0 ? s.length : k); };
-    const sansGestes = (s) => ote(ote(s, 'interfaceVinted'), 'vintedPageFavori');
+    // 5.569 (#1843, « Modifier les articles ») : les deux écritures de la page (`vintedPageModif`, liste blanche
+    //    `ECRITURES_MODIF`) passent par LA file des gestes (`auPassageFile`) — retirées du compte SEULEMENT si leur
+    //    `requeteVinted` est bien dans la file (sinon elles comptent : rouge).
+    const dansFile = (s, nom) => { const i = s.indexOf('async function ' + nom + '('); if (i < 0) return false; const k = s.indexOf('\nasync function ', i + 10); return /return auPassageFile\(\{[^]*?\}, \(\) => requeteVinted\(/.test(s.slice(i, k < 0 ? s.length : k)); };
+    const sansGestes = (s) => { const t = ote(ote(s, 'interfaceVinted'), 'vintedPageFavori'); return dansFile(t, 'vintedPageModif') ? ote(t, 'vintedPageModif') : t; };
     if (base != null) dit(compter(sansGestes(bg)) <= compter(sansGestes(base)), `111 · appels de requeteVinted dans background.js : ${compter(sansGestes(bg))} hors file des gestes (origin/main : ${compter(sansGestes(base))}) — aucun ajouté`);
     // Le chemin de l'encart, EXÉCUTÉ dans le vrai fond (`_fond-vm.cjs`) : la page d'une
     // annonce d'un AUTRE vendeur, sa liste de recherche et ses achats dans la base VRM.

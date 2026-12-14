@@ -138,7 +138,7 @@ export function mailDemande({ effaceLe, contact = '', langue = 'fr' }) {
   const T = (k, v = {}) => tm(L, k, { quand, contact, ...v });
   const { texte, html } = gabaritMail({
     visuel: 'securite',   // (1er déc. soir, direction C) l'écran de l'app qui parle de ce sujet
-    titre: T('demande.sujet'),
+    titre: T('demande.sujet'), surtitre: T('g.st.compte'),
     preentete: T('demande.apercu'),
     paras: [T('demande.p1'), T('demande.p2'), T('demande.p3')],
     bouton: { mot: T('demande.bouton'), url: LIEN_ANNULER },

@@ -89,7 +89,6 @@
 }
 
 /* « Retirer mon argent » se tait sans argent à retirer : son emplacement aussi. */
-.vrm-app-shell .vrm-retirer-hote:empty { display: none; }
 
 /* Achats : les reçus par email descendent sous la liste (26 octobre). */
 .vrm-app-shell .vrm-main .vrm-achats-recus-bas { margin-top: 18px; }
@@ -99,44 +98,24 @@
    colonne à droite, écrite pour UN bloc ; « Chiffre d'affaires {année} » est venu
    s'y empiler et les deux textes se chevauchaient. Chaque bloc a sa ligne, sous
    le montant du mois. */
-@media (max-width: 767px) {
-  .vrm-app-shell .vrm-day-money .vrm-day-recu {
-    grid-column: 1 / -1 !important; grid-row: auto !important; max-width: none !important;
-    flex-direction: row !important; align-items: center !important; justify-content: space-between !important;
-    border-left: 0 !important; border-top: 1px solid var(--vrm-line) !important;
-    margin: 8px 0 0 !important; padding: 8px 0 0 !important;
-  }
-}
 /* La date du jour : « lundi 26 octobre », une majuscule au début, pas à chaque mot. */
-.vrm-app-shell .vrm-day-greeting .vrm-day-date { text-transform: none; }
-.vrm-app-shell .vrm-day-greeting .vrm-day-date::first-letter { text-transform: none; }
 /* Ordinateur : bonjour, date, « N choses à faire » et « Modifier » sur UNE ligne
    (la grille à deux colonnes les éparpillait en deux lignes décalées). */
 @media (min-width: 768px) {
   .vrm-app-shell .vrm-day-layout .vrm-day-greeting { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-  .vrm-app-shell .vrm-day-greeting .vrm-day-todo { margin-left: auto; }
   /* « En attente » : le montant en haut de sa carte, pas centré dans un grand vide. */
   .vrm-app-shell .vrm-day-layout .vrm-day-wallet { justify-content: flex-start !important; align-content: start !important; }
 }
 /* Colis : le choix de l'imprimante et son explication sur une seule ligne. */
-.vrm-app-shell .vrm-colis-imprimante { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
-.vrm-app-shell .vrm-colis-imprimante > .vrm-colis-imprimante-aide { margin-top: 0 !important; }
 
 /* ── Toute l'app (26 octobre) : un titre d'écran identique à celui de la barre du
    haut ne se répète pas sur téléphone (« Colis » écrit deux fois à 60 px). Les
    actions de sa ligne restent ; une ligne sans action disparaît. */
-@media (max-width: 767px) {
-  /* (3 nov., critique #2) Inversé : c'est la BARRE qui ne redit plus le titre (fusion.css §18),
-     le grand titre de l'écran reste — un seul nom par écran. */
-}
 /* « À quoi ça sert ? » écrit à côté du ⓘ, plus un pictogramme seul sous la carte. */
 .vrm-app-shell .vrm-pourquoi-ecrit > summary { font-size: 13px; color: var(--vrm-muted, #6E6E73); cursor: pointer; width: auto; min-width: 0; }
 /* Même règle pour les deux écrans qui ont leur propre en-tête : « Paramètres »
    (la barre du haut le dit) et « Gestion · Organisation » (idem ; sa phrase de
    section et « Actualiser » restent). */
-@media (max-width: 767px) {
-  /* (3 nov.) Retiré : le grand titre reste, la barre du haut ne le redit plus. */
-}
 
 /* ── Leboncoin et eBay, même traitement (27 octobre) ─────────────────────────
    « Mes vues » au bout de la ligne des filtres (il prenait une ligne à lui
@@ -165,16 +144,7 @@
 .vrm-suivi-comptes dd{margin:3px 0 0;opacity:.75;overflow-wrap:anywhere;}
 .vrm-suivi-comptes button{min-height:44px;padding:8px 12px;border:1px solid #AEAEB277;border-radius:12px;background:transparent;color:inherit;font:inherit;cursor:pointer;}
 @media(max-width:767px){.vrm-ledger-sale-toggle{min-height:58px!important;gap:8px!important;font-size:12px;}.vrm-ledger-photo-empty{width:30px!important;height:40px!important;flex-shrink:0;}.vrm-ledger-photo-empty img{width:30px!important;height:40px!important;object-fit:cover;}.vrm-ledger-sale-amount{font-size:13px!important;white-space:nowrap;}.vrm-suivi-comptes dl{grid-template-columns:1fr 1fr;}}
-.vrm-preparation-etapes{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:10px 18px;font-size:11px;font-weight:600;border-bottom:1px solid #AEAEB24d;}
-.vrm-preparation-note{font-size:12px;line-height:1.5;margin:8px 18px;opacity:.8;}
-.vrm-preparation-controle{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;flex-shrink:0;min-width:44px;}
-.vrm-preparation-controle input{width:18px;height:18px;}
-.vrm-preparation-progression{margin:8px 18px;font-size:12px;}
-.vrm-preparation-progression progress{display:block;width:100%;margin-top:6px;}
-@media(max-width:420px){.vrm-preparation-etapes{gap:6px;font-size:11px;padding-inline:12px;}.vrm-preparation-note{margin-inline:12px;}}
 .vrm-ledger-photo-empty{width:34px;height:44px;overflow:hidden;display:grid;place-items:center;}
 .vrm-ledger-photo-empty img{width:34px!important;height:44px!important;object-fit:cover;}
 .vrm-ledger-photo-empty>div,.vrm-ledger-photo-empty>span{max-width:100%;max-height:100%;}
 .vrm-fiabilite-ventes summary,.vrm-suivi-comptes summary{min-height:44px;box-sizing:border-box;padding-block:8px;}
-.vrm-preparation-selection{min-width:36px;min-height:44px;display:grid;place-items:center;flex-shrink:0;cursor:pointer;}
-.vrm-preparation-controle{min-height:44px;justify-content:center;box-sizing:border-box;}

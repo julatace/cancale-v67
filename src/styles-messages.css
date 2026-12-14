@@ -86,7 +86,6 @@ html body .vrm-chat-panel .vrm-chat-paire-t { flex: 1; min-width: 0; }
 html body .vrm-chat-panel .vrm-chat-paire-n { font-size: 17px !important; font-weight: 700 !important; line-height: 1.25; }
 html body .vrm-chat-panel .vrm-chat-paire-l { display: block !important; font-size: 13px !important; line-height: 1.4; margin-top: 2px; }
 html body .vrm-chat-panel .vrm-chat-paire-l .vrm-msg-etat { display: none !important; } /* l'état est dit par la bande du fil */
-html body .vrm-chat-panel .vrm-chat-paire-num { flex-shrink: 0; background: var(--vrm-card2, var(--vrm-surface)) !important; color: var(--vrm-ink) !important; padding: 6px 12px; }
 
 /* Les bulles : lui = encre pleine, l'acheteur = surface ; l'heure DANS la bulle. */
 html body .vrm-chat-panel .vrm-bulle-l { max-width: min(78%, 520px) !important; }
@@ -98,13 +97,8 @@ html body .vrm-chat-panel .vrm-bulle-pied:empty { display: none; }
 /* La carte d'offre : « Offre de X € — ton mini : Y € », puis trois gestes. */
 html body .vrm-chat-panel .vrm-chat-offre { border: 0 !important; border-radius: var(--vrm-r-md, 12px) !important; background: var(--vrm-card2, var(--vrm-surface)) !important; padding: 14px 16px !important; }
 html body .vrm-chat-panel .vrm-chat-offre-traiter { display: block !important; }
-html body .vrm-chat-panel .vrm-chat-offre-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-html body .vrm-chat-panel .vrm-chat-offre-tete .vrm-chat-offre-t { font-size: 17px; font-weight: 700; }
-html body .vrm-chat-panel .vrm-chat-offre-tete .vrm-chat-offre-t b { font-weight: 700; }
-html body .vrm-chat-panel .vrm-chat-offre-mini { font-size: 13px; }
 html body .vrm-chat-panel .vrm-chat-offre-actions { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
 html body .vrm-chat-panel .vrm-chat-offre-actions > .vrm-chat-btn { min-height: 44px !important; border-radius: 12px !important; border: 1px solid var(--vrm-line) !important; background: var(--vrm-bg) !important; color: var(--vrm-ink) !important; font: 600 15px/1 var(--vrm-police, inherit) !important; box-shadow: none !important; padding: 0 8px !important; white-space: nowrap; }
-html body .vrm-chat-panel .vrm-chat-offre-actions > .vrm-chat-btn-p { background: var(--vrm-ink) !important; color: var(--vrm-bg) !important; border-color: var(--vrm-ink) !important; }
 html body .vrm-chat-panel .vrm-chat-offre-actions > .vrm-chat-btn:disabled { opacity: .5; }
 html body .vrm-chat-panel .vrm-chat-offre-actions:has(> [data-offre-geste="proposer"]) { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, .8fr) !important; }
 
@@ -219,7 +213,6 @@ html body .vrm-of .vrm-of-nom > .vrm-of-titre-article { min-width: 0; overflow: 
 html body .vrm-of .vrm-of-nom > .vrm-num { flex: none; margin: 0; }
 html body .vrm-of .vrm-photo-vide.vrm-of-photo { width: 52px; height: 64px; }
 html body .vrm-of .vrm-of-titre-second { margin-top: 14px; font-size: 15px; }
-html body .vrm-of .vrm-of-lien.vrm-pied-lien { align-self: flex-start; }
 @media (max-width: 600px) { html body .vrm-of .vrm-photo-vide.vrm-of-photo { width: 44px; height: 56px; } }
 /* Messages · Vestiaire prend toute la largeur de l'écran : l'espace du site centre ses
    enfants (`align-items: center`), la liste se rétrécissait à son contenu (402→1352 px

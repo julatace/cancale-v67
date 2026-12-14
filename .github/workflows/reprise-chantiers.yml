@@ -7,7 +7,9 @@ permissions:
   contents: read
 concurrency:
   group: reprise-${{ github.ref }}
-  cancel-in-progress: true
+  # (12 déc., ci-sante) Un run de PR remplacé par un push plus récent de la MÊME PR est annulé ; un run de `main` ne l'est
+  # JAMAIS (chaque fusion garde son verdict, même quand deux fusions se suivent de près). docs/passation/2026-12-12-ci-sante.md.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   regles:
     runs-on: ubuntu-latest
@@ -33,7 +35,7 @@ jobs:
       - name: Vérifier les calculs, le handler et les changements de session
         run: |
           node --test scripts/tests/finance-reprise.test.mjs scripts/tests/appareils-route.test.mjs scripts/tests/deconnexion-proprietaire.test.mjs scripts/tests/parcours-quotidien.test.mjs scripts/tests/bordereau-vestiaire-ouverture.test.mjs
-          for audit in argent-a-venir comparer-mois frais-plateformes journal-semaine objectif-mois questions-ebay stats-offres achats-sourcing comptes-securite selection-bordereaux; do
+          for audit in argent-a-venir comparer-mois frais-plateformes journal-semaine objectif-mois questions-ebay stats-offres achats-sourcing comptes-securite selection-bordereaux espace-ebay; do
             node "scripts/audit-$audit.cjs"
           done
       # (27 nov., tests-unitaires-verts) TOUS les tests unitaires, pas une liste choisie : jusqu'ici la CI ne lançait

@@ -33,14 +33,19 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 export const PREFIXE_PHOTO_CARTON = 'colis_photo_';
-const SITES = { vinted: 'v', v: 'v', vestiaire: 'vc', vc: 'vc', leboncoin: 'lbc', lbc: 'lbc' };
+// (9 déc., photo preuve) + eBay : le n° de commande (`orderId`), une identité comme les autres.
+const SITES = { vinted: 'v', v: 'v', vestiaire: 'vc', vc: 'vc', leboncoin: 'lbc', lbc: 'lbc', ebay: 'eb', eb: 'eb' };
 const propre = (x) => String(x == null ? '' : x).replace(/[^\w-]/g, '').slice(0, 64);
 
 // L'id de la ligne d'UNE vente. '' si l'identité manque (rien n'est alors écrit ni lu).
-export function idPhotoCarton(site, tx) {
+// (9 déc., photo preuve à l'emballage) `rang` 2 = la DEUXIÈME photo de la même vente, sur SA ligne à elle
+// (`colis_photo2_…` : un préfixe à part, jamais confondu avec la 1re, qui garde son id d'origine).
+export const PREFIXE_PHOTO_CARTON_2 = 'colis_photo2_';
+export function idPhotoCarton(site, tx, rang = 1) {
   const s = SITES[String(site || 'vinted').toLowerCase()] || '';
   const i = propre(tx);
-  return s && i ? `${PREFIXE_PHOTO_CARTON}${s}_${i}` : '';
+  if (!(s && i)) return '';
+  return (Number(rang) === 2 ? PREFIXE_PHOTO_CARTON_2 : PREFIXE_PHOTO_CARTON) + s + '_' + i;
 }
 
 // L'identité d'un colis de l'écran Colis (scanner, « Préparer mes colis ») : la vente
@@ -96,13 +101,13 @@ const prete = () => !!BASE;
 const cleCache = (id) => (BASE && typeof BASE.owner === 'function' ? String(BASE.owner() || '') : '') + '|' + id;
 
 // Écrit la photo d'UNE vente (ou la vide avec `dataUrl = null`). true seulement si la base l'a acceptée.
-export async function ecrirePhotoCarton({ site = 'vinted', tx, dataUrl, num = '' }) {
-  const id = idPhotoCarton(site, tx);
+export async function ecrirePhotoCarton({ site = 'vinted', tx, dataUrl, num = '', rang = 1 }) {
+  const id = idPhotoCarton(site, tx, rang);
   if (!id || !prete()) return false;
   if (dataUrl != null && !contenuValide(dataUrl)) return false;
   const at = new Date().toISOString();
   const data = dataUrl
-    ? { b64: dataUrl, at, site: SITES[site] || site, tx: String(tx), num: String(num || '').slice(0, 12) }
+    ? { b64: dataUrl, at, site: SITES[site] || site, tx: String(tx), num: String(num || '').slice(0, 12), rang: Number(rang) === 2 ? 2 : 1 }
     : { b64: null, supprime: true, at, site: SITES[site] || site, tx: String(tx) };
   try {
     const conflit = typeof BASE.conflit === 'function' ? BASE.conflit() : (BASE.conflit || 'id');
@@ -131,8 +136,8 @@ const lireLigne = async (id, select) => {
 };
 
 // La photo d'UNE vente : { src, at } · false (aucune) · null (pas su). Voir l'en-tête.
-export async function photoCartonDe(tx, site = 'vinted') {
-  const id = idPhotoCarton(site, tx);
+export async function photoCartonDe(tx, site = 'vinted', rang = 1) {
+  const id = idPhotoCarton(site, tx, rang);
   if (!id) return false;
   if (!prete()) return null;
   const c = CACHE.get(cleCache(id)); if (c && c.src) return c; if (c === false) return false;
@@ -146,8 +151,8 @@ export async function photoCartonDe(tx, site = 'vinted') {
 }
 
 // La même question sans la photo (une lecture scalaire) : { at } · false · null.
-export async function aPhotoCarton(tx, site = 'vinted') {
-  const id = idPhotoCarton(site, tx);
+export async function aPhotoCarton(tx, site = 'vinted', rang = 1) {
+  const id = idPhotoCarton(site, tx, rang);
   if (!id) return false;
   if (!prete()) return null;
   const c = CACHE.get(cleCache(id)); if (c && c.src) return { at: c.at }; if (c === false) return false;

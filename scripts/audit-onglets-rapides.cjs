@@ -100,8 +100,12 @@ const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(lecteurs === 1 && enDirect,
     'K2 son seul lecteur (`useATrancher`) l’écoute en direct : un écran gardé qui la montre se met à jour à son retour', `${lecteurs} lecteur(s)`);
   // Tout AUTRE fichier qui lit les publications doit, lui aussi, les écouter en direct (`vrm:save` sur la clé).
+  // (11 déc., robot-conseiller) L'écoute par clé partagée (src/ecouteCles.js, `ecouterSauvegarde`) vaut l'écouteur direct :
+  // la clé `CLE_A_TRANCHER` doit être DANS ce qu'elle écoute (dans l'appel, ou dans la liste de clés qu'on lui passe).
+  const ecouteParCle = (t) => /ecouterSauvegarde\(/.test(t) && (/ecouterSauvegarde\([^)]*CLE_A_TRANCHER/.test(t)
+    || [...t.matchAll(/const (\w+) = \[[^\]]*CLE_A_TRANCHER[^\]]*\]/g)].some((m) => new RegExp(m[1] + '\\.map\\(\\(\\w+\\) => ecouterSauvegarde\\(|ecouterSauvegarde\\(' + m[1] + '\\b').test(t)));
   const lecteursAilleurs = []; const figes = [];
-  const pas = (p) => { for (const f of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, f.name); if (f.isDirectory()) pas(q); else if (/\.(jsx?|mjs)$/.test(f.name) && !/aTrancher\.js$|App\.jsx$|ecransGardes\.jsx$/.test(f.name)) { const t = sansCommentaires(fs.readFileSync(q, 'utf8')); if (/lirePublications|vrm_a_trancher/.test(t)) { lecteursAilleurs.push(path.relative(R, q)); if (!(/addEventListener\('vrm:save'/.test(t) && /k === CLE_A_TRANCHER/.test(t))) figes.push(path.relative(R, q)); } } } };
+  const pas = (p) => { for (const f of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, f.name); if (f.isDirectory()) pas(q); else if (/\.(jsx?|mjs)$/.test(f.name) && !/aTrancher\.js$|App\.jsx$|ecransGardes\.jsx$/.test(f.name)) { const t = sansCommentaires(fs.readFileSync(q, 'utf8')); if (/lirePublications|vrm_a_trancher/.test(t)) { lecteursAilleurs.push(path.relative(R, q)); if (!((/addEventListener\('vrm:save'/.test(t) && /k === CLE_A_TRANCHER/.test(t)) || ecouteParCle(t))) figes.push(path.relative(R, q)); } } } };
   try { pas(path.join(R, 'src')); } catch (_) {}
   dit(!figes.length, 'K3 tout autre lecteur l’écoute aussi en direct (un lecteur figé la montrerait périmée)', (lecteursAilleurs.join(', ') || 'aucun') + (figes.length ? ' — figés : ' + figes.join(', ') : ''));
   // ── L : une lecture en vol par ligne (`panel_num_reserves` lue 5 fois à l'ouverture d'Achats) ──

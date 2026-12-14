@@ -15,8 +15,10 @@
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from './i18n/index.js';
+import { nomFormatImpression } from './impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
 import { FORMATS_IMPRESSION } from './impression/lotSimple.js';
 import { TAMPONS } from './impression/thermique.js';
+import { EnvoyerAppImprimante } from './impression/ReglerImprimante.jsx';   // (9 déc., lot thermique-imprimante)
 import './styles-impression.css';
 
 // LA QUESTION DU PAPIER — une fois. Toucher un papier = le choisir (et, la première
@@ -29,7 +31,7 @@ export function ChoixPapier({ Feuille, valeur = null, puisImprimer = false, onCh
         {FORMATS_IMPRESSION.map((f) => (
           <button key={f} type="button" role="radio" aria-checked={valeur === f ? 'true' : 'false'} className="vrm-impr-papier" data-impr-papier-choix={f} data-actif={valeur === f ? '1' : undefined}
             onClick={() => onChoisir(f)}>
-            <span className="vrm-impr-papier-nom">{tr(`impr.format.${f}`)}</span>
+            <span className="vrm-impr-papier-nom">{nomFormatImpression(f)}</span>
             <span className="vrm-impr-papier-dit">{tr(`cp.guide.imprimante.${f}`)}</span>
             <span className="vrm-impr-diode" aria-hidden="true"/>
           </button>
@@ -54,7 +56,7 @@ function Vignette({ octets, page, dessiner, largeur = 96 }) {
 }
 
 // LA FEUILLE D'APRÈS. `etat` : { res, voie, etape: 'question'|'manque', manque: Set, corrige }.
-export function FeuilleImpression({ Feuille, Bouton, etat, dessiner, occupe = false, pretManque = false, pretUn = false,
+export function FeuilleImpression({ Feuille, Bouton, etat, dessiner, occupe = false, pretManque = false, pretUn = false, versPng = null, dpi = null, telephone = false,
   onOuvrir, onOui, onManque, onBasculer, onReimprimerManque, onAnnulerManque, onCorriger, onTampon, onReimprimerUn, onDeplacer, onFermer }) {
   if (!etat || !etat.res) return null;
   const { res, voie, etape } = etat;
@@ -70,6 +72,8 @@ export function FeuilleImpression({ Feuille, Bouton, etat, dessiner, occupe = fa
   return (
     <Feuille onClose={onFermer} maxWidth={620} z={9000} titre={tr('impr.feuille.titre', { n }) + (nRetours ? ' · ' + tr('impr.retour.dont', { n: nRetours }) : '')} data-impr-feuille={etape} data-impr-voie={voie || 'bouton'} data-impr-n={n} data-impr-retours={nRetours} data-noswipe="1" className="vrm-impr-feuille">
       <p className="vrm-impr-phrase" data-impr-phrase="" data-acc-apres={etape === 'manque' ? undefined : 'colis.imprimer'}>{phrase}</p>
+      {/* (9 déc., lot thermique-imprimante) Téléphone + thermique : une image par étiquette pour l'app de l'imprimante, à côté d'AirPrint. */}
+      {telephone && versPng && res.mode === 'thermique' && etape !== 'manque' ? <EnvoyerAppImprimante octets={res.unitBytes || res.bytes} dpi={dpi} versPng={versPng}/> : null}
       {res.planche ? <p className="vrm-impr-sous" data-planche-resultat={`${res.planche.etiquettes}/${res.planche.feuilles}/${res.planche.echelle}`}>{tr('cp.planche.resultat', { etiquettes: res.planche.etiquettes, feuilles: res.planche.feuilles, echelle: res.planche.echelle })}</p> : null}
       {entiers ? <p className="vrm-impr-sous" data-impr-entiers={entiers}>{tr('impr.entiers', { n: entiers })}</p> : null}
       {absents.length ? <div className="vrm-impr-absents" data-impr-absents={absents.length}>

@@ -47,7 +47,7 @@ const MUTATIONS = {
   'meme-ignore': ['src/bilanSynchronisation.js', '(v.plateforme === "Vinted" && a.plateforme === "Vinted" && memePaire(v.id, a.id))', 'false'],
   'photo-trois': ['src/deuxComptes.js', '  for (const ids of parPhoto.values()) if (ids.length === 2) out.push(ids);', '  for (const ids of parPhoto.values()) if (ids.length >= 2) out.push(ids.slice(0, 2));'],
   'tete-ignoree': ['src/retirerAilleurs.js', "    .sort((a, b) => (a.deuxComptes === b.deuxComptes ? 0 : a.deuxComptes ? -1 : 1) || String(a.numero)", '    .sort((a, b) => String(a.numero)'],
-  'app-sans-memes': ['app', '    return { numeros, annonces, ventes, manques, completes, memes };', '    return { numeros, annonces, ventes, manques, completes };'],
+  'app-sans-memes': ['app', '    return { numeros, annonces, ventes, manques, completes, memes, commandesEbay };', '    return { numeros, annonces, ventes, manques, completes, commandesEbay };'],
   'feuille-supprime': ['feuille', "onClick={() => onOuvrir && onOuvrir(cible, g)}>", "onClick={() => { onOuvrir && onOuvrir(cible, g); try { window.postMessage({ vmrCmd: 'supprimer', id: cible.id }, '*'); } catch (_) {} }}>"],
 };
 
@@ -241,7 +241,7 @@ if (arg.includes('--prouve')) {
     dit(/https:\/\/www\.vinted\.fr\/items\//.test(sources['src/deuxComptes.js'] || ''), 'le lien vise vinted.fr/items/{id}');
     const app = sans(appSrc);
     dit(/groupesDeuxComptes\(\{ enLigneDeux, photos: photosComptes, infoDe:/.test(app), 'l’app passe par la règle, avec les annonces EN LIGNE d’`enLigneDeux` et les empreintes');
-    dit(/return \{ numeros, annonces, ventes, manques, completes, memes \};/.test(app) && /const memes = memesPairesFiches\(numeros, pairesFusionnees\(/.test(app), '« À retirer ailleurs » reçoit les IDENTITÉS (photo exacte, recreeDe, fusions)');
+    dit(/return \{ numeros, annonces, ventes, manques, completes, memes(?:, commandesEbay)? \};/.test(app) && /const memes = memesPairesFiches\(numeros, pairesFusionnees\(/.test(app), '« À retirer ailleurs » reçoit les IDENTITÉS (photo exacte, recreeDe, fusions)');
     dit(/data-journee-deux-comptes=/.test(app) && /\(deuxComptesJ\.length \? 1 : 0\)/.test(app), 'Ma journée : une carte, comptée dans les gestes');
     dit(/<DeuxComptesAlerte res=\{deuxComptes\}/.test(app) && /<VersAFaire><DeuxComptesAlerte/.test(app), 'Annonces : une ligne dans « À faire »');
     dit(/autreInitial=\{fusionDeux\[1\]\}/.test(app), '« C’est la même paire » ouvre la fusion EXISTANTE (aperçu, SON clic)');

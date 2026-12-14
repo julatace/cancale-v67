@@ -3,12 +3,24 @@
 // `lire()` rend { litiges, pseudos } ou `null` = pas su ⇒ rien n'est dit) et la
 // forme (classes existantes : `vrm-cl-alerte`, `vrm-b`, `vrm-lien-action`).
 import React from 'react';
-import { litigesAAfficher, texteDejaRelie, sujetSupport, CLE_MASQUES } from './vintedDejaRelie.js';
+import { litigesAAfficher, sujetSupport, CLE_MASQUES } from './vintedDejaRelie.js';
 import { BoutonBase } from './composants/Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+import { Pourquoi } from './natif/Actions.jsx';
+import { tr, date as dateLoc } from './i18n/index.js';
+import { useLangue } from './i18n/react.js';
+
+// (7 déc., revue textes/boutons) Les mots dans la langue affichée : UNE phrase courte, le reste sous « Pourquoi ? ».
+// La règle et ses mots d'origine restent dans src/vintedDejaRelie.js (audit-deja-relie) ; ici, l'écran.
+const textesRelie = (l, pseudo) => {
+  const nom = pseudo ? tr('rt.relie.nomPseudo', { pseudo }) : tr('rt.relie.nomId', { id: String(l.vid) });
+  const quand = l.at ? dateLoc(l.at, { day: 'numeric', month: 'long', timeZone: 'Europe/Paris' }) : '';
+  return { titre: tr('rt.relie.titre', { nom }), phrase: quand ? tr('rt.relie.phrase', { date: quand }) : tr('rt.relie.phraseSansDate'), geste: tr('rt.relie.geste') };
+};
 
 const lireMasques = () => { try { const o = JSON.parse(localStorage.getItem(CLE_MASQUES) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } };
 
 export function AlerteDejaRelie({ lire, comptes, contact = '', onChangerCompte, ou = '' }) {
+  useLangue();
   const [lu, setLu] = React.useState(undefined);
   const [masques, setMasques] = React.useState(lireMasques);
   React.useEffect(() => {
@@ -23,18 +35,17 @@ export function AlerteDejaRelie({ lire, comptes, contact = '', onChangerCompte, 
   return (
     <div data-deja-relie-liste={montrer.length} data-deja-relie-ou={ou || undefined}>
       {montrer.map((l) => {
-        const t = texteDejaRelie(l, lu.pseudos && lu.pseudos[l.vid]);
+        const t = textesRelie(l, lu.pseudos && lu.pseudos[l.vid]);
         return (
           <div key={l.vid} className="vrm-cl-alerte" role="status" data-deja-relie={l.vid} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
             <span>{t.titre}</span>
-            <span style={{ fontWeight: 400 }}>{t.phrase}</span>
-            <span style={{ fontWeight: 400 }}>{t.geste}</span>
+            <Pourquoi attrs={{ 'data-deja-relie-pourquoi': '' }}><p style={{ fontWeight: 400, margin: 0 }}>{t.phrase}</p><p style={{ fontWeight: 400, margin: '6px 0 0' }}>{t.geste}</p></Pourquoi>
             <span style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
               {contact
-                ? <a className="vrm-b vrm-b-secondaire" data-deja-relie-support="" href={`mailto:${contact}?subject=${encodeURIComponent(sujetSupport(l))}`} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', minHeight: 44 }}>Écrire au support</a>
-                : <span style={{ fontWeight: 400 }}>Adresse du support à venir.</span>}
-              {onChangerCompte && <BoutonBase variante="discret"  data-deja-relie-changer="" onClick={onChangerCompte} style={{ minHeight: 44 }}>Changer de compte VRM</BoutonBase>}
-              <button type="button" className="vrm-lien-action" data-deja-relie-masquer="" onClick={() => masquer(l)} style={{ minHeight: 44 }}>Masquer</button>
+                ? <a className="vrm-b vrm-b-secondaire" data-deja-relie-support="" href={`mailto:${contact}?subject=${encodeURIComponent(sujetSupport(l))}`} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', minHeight: 44 }}>{tr('rt.relie.support')}</a>
+                : <span style={{ fontWeight: 400 }}>{tr('rt.relie.supportAVenir')}</span>}
+              {onChangerCompte && <BoutonBase variante="discret"  data-deja-relie-changer="" onClick={onChangerCompte} style={{ minHeight: 44 }}>{tr('rt.relie.changer')}</BoutonBase>}
+              <BoutonBase variante="discret" data-deja-relie-masquer="" onClick={() => masquer(l)} style={{ minHeight: 44 }}>{tr('rt.relie.masquer')}</BoutonBase>
             </span>
           </div>
         );

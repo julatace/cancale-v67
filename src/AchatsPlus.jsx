@@ -13,7 +13,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
 import React, { useEffect, useMemo, useState } from 'react';
 import { tr } from './i18n/index.js';
-import { motsVendeur } from './profilVendeur.js';   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
+import { vendReel } from './profilVendeur.js';   // (11 déc.) les fonctions et exemples de Sneakers : ce qu'il vend VRAIMENT (le mot est « article » pour tous)   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import { Feuille } from './ui/Feuille.jsx';
 import { Ligne } from './ui/Ligne.jsx';
 import { groupesMemeAnnonce } from './achatMemeAnnonce.js';
@@ -113,7 +113,7 @@ function FeuilleRecherche({ liste, onChanger, extEtat, extVersion, onClose }) {
       </div> : <p className="vrm-plus-vide">{tr('plus.recherche.aucune')}</p>}
       <h3 className="vrm-plus-entete">{tr('plus.recherche.nouvelle')}</h3>
       <label className="vrm-plus-champ">{tr('plus.recherche.marque')}<input data-recherche-champ="marque" value={marque} maxLength={40} placeholder="Nike" onChange={(e) => setMarque(e.target.value)}/></label>
-      <label className="vrm-plus-champ">{tr('plus.recherche.modele')}<input data-recherche-champ="modele" value={modele} maxLength={80} placeholder={motsVendeur().nom === 'paire' ? 'air max 90' : tr('plus.recherche.modeleEx.neutre')} onChange={(e) => setModele(e.target.value)}/></label>
+      <label className="vrm-plus-champ">{tr('plus.recherche.modele')}<input data-recherche-champ="modele" value={modele} maxLength={80} placeholder={vendReel() === 'sneakers' ? 'air max 90' : tr('plus.recherche.modeleEx.neutre')} onChange={(e) => setModele(e.target.value)}/></label>
       <label className="vrm-plus-champ">{tr('plus.recherche.tailles')}<input data-recherche-champ="tailles" value={tailles} maxLength={60} placeholder="42,5 / 43" onChange={(e) => setTailles(e.target.value)}/></label>
       <label className="vrm-plus-champ">{tr('plus.recherche.prixMax')}<input data-recherche-champ="prix" inputMode="decimal" value={prixMax} maxLength={7} placeholder="80" onChange={(e) => setPrixMax(e.target.value)}/></label>
       {(marque || modele || tailles || prixMax) && !brouillon ? <p className="vrm-plus-erreur" role="status">{tr('plus.recherche.trop')}</p> : null}
@@ -130,19 +130,21 @@ export default function AchatsPlus({ achats = [], carte = null, achatParTx = new
   const groupes = useMemo(() => groupesMemeAnnonce(carte), [carte]);
   const nListe = listePropre(liste).length;
   return (
-    <section className="vrm-pour-acheter" data-pour-acheter="" aria-label={tr('plus.achats.titre')}>
-      <h2 className="vrm-plus-entete" style={{ marginTop: 24 }}>{tr('plus.achats.titre')}</h2>
+    <section className="vrm-pour-acheter" data-pour-acheter="" aria-label={tr('plus.achats.titre')} style={{ marginTop: 24 }}>
+      {/* (8 déc., moins-de-phrases — Julien : « le moins de phrases possible ») le titre « Pour mieux acheter » et les sous-titres
+          qui expliquaient (« Tes vendeurs et ce qu’ils rapportent », « Modèles, tailles, prix maximum ») sont retirés : le libellé
+          de chaque ligne suffit ; le nombre reste. Le titre reste pour le lecteur d'écran (aria-label). */}
       <div className="vrm-plus-groupe">
         {groupes.length ? <Ligne titre={tr('plus.double.ligne')} sous={pl('plus.double.sous', groupes.length)} geste valeur={String(groupes.length)} onClick={() => setFeuille('doubles')} data-achats-doubles={String(groupes.length)}
           photo={undefined}/> : null}
         <button type="button" className="vrm-ui-ligne" data-achats-carnet="" onClick={() => setFeuille('carnet')}>
           <Icone d={<><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.6c1.6.6 2.7 2 3 4.4"/></>}/>
-          <span className="vrm-ui-ligne-textes"><span className="vrm-ui-ligne-titre"><span>{tr('plus.carnet.ligne')}</span></span><span className="vrm-ui-ligne-sous">{tr('plus.carnet.sous')}</span></span>
+          <span className="vrm-ui-ligne-textes"><span className="vrm-ui-ligne-titre"><span>{tr('plus.carnet.ligne')}</span></span></span>
           <svg className="vrm-ui-chevron" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <button type="button" className="vrm-ui-ligne" data-achats-recherche={String(nListe)} onClick={() => setFeuille('recherche')}>
           <Icone d={<><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></>}/>
-          <span className="vrm-ui-ligne-textes"><span className="vrm-ui-ligne-titre"><span>{tr('plus.recherche.ligne')}</span></span><span className="vrm-ui-ligne-sous">{nListe ? pl('plus.recherche.sous', nListe) : tr('plus.recherche.sousVide')}</span></span>
+          <span className="vrm-ui-ligne-textes"><span className="vrm-ui-ligne-titre"><span>{tr('plus.recherche.ligne')}</span></span>{nListe ? <span className="vrm-ui-ligne-sous">{pl('plus.recherche.sous', nListe)}</span> : null}</span>
           <svg className="vrm-ui-chevron" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="m1.5 1.5 5 5.5-5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
       </div>

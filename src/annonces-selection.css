@@ -30,7 +30,6 @@
 .vrm-sel-barre > .vrm-b { pointer-events: auto; box-shadow: 0 6px 18px rgba(0,0,0,.18) !important; }
 /* La feuille « Actions possibles » */
 .vrm-act { display: flex; flex-direction: column; gap: 10px; }
-.vrm-act-titre { margin: 0; font-size: 17px; font-weight: 700; color: var(--vrm-ink, #38383A); flex: 1; }
 .vrm-act-choix { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; padding: 12px 14px; min-height: 56px; border: none; border-radius: 12px; background: var(--vrm-b-teinte, rgba(0,0,0,.05)); color: var(--vrm-ink, #38383A); cursor: pointer; font-family: inherit; width: 100%; box-sizing: border-box; }
 .vrm-act-choix[aria-disabled="true"] { cursor: default; opacity: .55; }
 .vrm-act-choix b { font-size: 15px; font-weight: 700; }
@@ -42,12 +41,6 @@
 .vrm-act-pb a { min-height: 44px; display: inline-flex; align-items: center; color: var(--vrm-accent, #16181D); font-weight: 600; text-decoration: none; }
 .vrm-act-muet { color: var(--vrm-muted, #636366); }
 /* Republier à la main */
-.vrm-main-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
-.vrm-main-photos > div { aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: var(--vrm-bg, #F2F2F7); }
-.vrm-main-photos img { width: 100%; height: 100%; object-fit: cover; }
-.vrm-main-champ { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--vrm-b-teinte, rgba(0,0,0,.05)); }
-.vrm-main-champ-tete { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--vrm-muted, #636366); text-transform: none; letter-spacing: normal; }
-.vrm-main-champ-tete .vrm-b { margin-left: auto; }
 .vrm-main-valeur { font-size: 15px; color: var(--vrm-ink, #38383A); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; max-height: 220px; overflow-y: auto; }
 .vrm-main-etape { font-size: 13px; font-weight: 700; color: var(--vrm-ink, #38383A); margin-top: 6px; }
 @media (max-width: 767px) {

@@ -88,7 +88,7 @@ function chargerApp(faux) {
     if (d.type === 'FunctionDeclaration' && d.id) decl.set(d.id.name, src.slice(d.start, d.end));
     if (d.type === 'VariableDeclaration') for (const v of d.declarations) if (v.id && v.id.name) decl.set(v.id.name, `${d.kind} ${src.slice(v.start, v.end)};`);
   }
-  const VOULUS = ['BENEF_CHAMPS', 'beneficePeriode', 'comptaChargesMois', 'comptaDepensesJour', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'lireComptaPourEcrire'];
+  const VOULUS = ['BENEF_CHAMPS', 'beneficeParSite', 'beneficePeriode', 'comptaChargesMois', 'comptaDepensesJour', 'beneficeVide', 'ajouterVenteBenefice', 'jourBeneficeEnTableau', 'lireComptaPourEcrire'];
   const noms = new Set(VOULUS);
   for (let essai = 0; essai < 60; essai++) {
     const code = [...decl.keys()].filter((k) => noms.has(k) && k !== '_saveEnAttente').map((k) => decl.get(k)).join('\n') + `\n;({ ${VOULUS.join(', ')} })`;

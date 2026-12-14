@@ -34,7 +34,6 @@
 .vrm-aar-carte[data-ar-plus-tard] { opacity: .72; }
 
 /* La rangée de l'annonce : vignette 52 · plaque + titre (2 lignes) · prix. */
-.vrm-aar-annonce { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .vrm-aar-photo { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; flex: none; display: block; }
 .vrm-aar-centre { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
 .vrm-aar-titre {
@@ -49,10 +48,8 @@
   display: flex; align-items: center; gap: 10px; min-width: 0; padding: 5px 10px; border-radius: 14px;
   background: var(--sbp-puits, rgb(255 255 255 / .46)); box-shadow: var(--sbp-puits-sh, inset 0 1px 2px rgb(54 54 60 / .13), inset 0 0 0 .5px rgb(54 54 60 / .08));
 }
-.vrm-aar-photo-achat { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; flex: none; display: block; }
 .vrm-aar-sugg .vrm-aar-centre { gap: 1px; }
 .vrm-aar-sugg-titre { font: 600 13px/16px var(--sb-police-texte, inherit); color: var(--sb-encre, #1C1C20); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.vrm-aar-mot { font: 600 10.5px/16px var(--sb-police-texte, inherit); letter-spacing: normal; text-transform: none; color: var(--sb-encre-2, #3F5468); margin-right: 6px; }
 .vrm-aar-sugg .vrm-aar-sous { font-size: 12px; line-height: 15px; }
 
 /* UNE ligne de gestes : la touche principale, le lien, « ⋯ » au bout. */
@@ -70,7 +67,6 @@
 .vrm-aar-rares { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; min-width: 0; padding: 0 2px; border-top: .5px solid rgb(var(--sb-o, 18 52 96) / .12); }
 .vrm-aar-rares[hidden] { display: none !important; }
 :root[data-theme="dark"] .vrm-aar-rares { border-top-color: rgb(255 255 255 / .10); }
-.vrm-aar-autres { font: 500 12px/44px var(--sb-police-texte, inherit); color: var(--sb-encre-2, #3F5468); }
 
 /* ════════════════════════════════════════════════════════════════════════════
    (15 nov., liaison achat ⇄ article) L'ARTICLE ET SON ACHAT, CÔTE À CÔTE.

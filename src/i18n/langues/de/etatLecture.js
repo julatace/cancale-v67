@@ -26,5 +26,6 @@ export default {
   "lecture.pro.type.argent": "Guthaben",
   "lecture.pro.type.favoris": "Favoriten",
   "lecture.alerte.titre": "Vinted-Lesungen",
-  "lecture.alerte.detail": "Eine Lesung überall stumm, eine tote Adresse."
+  "lecture.alerte.detail": "Eine Lesung überall stumm, eine tote Adresse.",
+  "lecture.ouvrir": "Vinted öffnen"
 };

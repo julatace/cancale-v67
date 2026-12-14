@@ -7,6 +7,7 @@
 //  BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { decouvrirGestes } = require('./_gestes-rangee.cjs');
 const B = require('./_bt-commun.cjs');
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
@@ -21,7 +22,7 @@ const B = require('./_bt-commun.cjs');
     J.dit('tel', `des annonces au titre long ont leur « ⋯ » (${longs.length})`, longs.length > 0);
     for (const i of longs) {
       const nom = ((await boutons.nth(i).getAttribute('aria-label')) || '').slice(0, 50);
-      await boutons.nth(i).scrollIntoViewIfNeeded().catch(() => {});
+      await boutons.nth(i).scrollIntoViewIfNeeded().catch(() => {}); await decouvrirGestes(pg, '[data-ad-gestes]', i);
       await boutons.nth(i).click();
       const ok = await pg.waitForSelector('.n-feuille-croix', { state: 'visible', timeout: 8000 }).then(() => true).catch(() => false);
       if (!ok) { J.dit('tel', `${nom} : la feuille s’ouvre`, false); continue; }

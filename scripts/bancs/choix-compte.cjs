@@ -117,7 +117,7 @@ async function partieA(nav, viewport, tactile, sombre) {
     await pg.locator('[data-boite-email], [data-boite-pile-tete]').first().waitFor({ timeout: 15000 }).catch(async (e) => { await pg.screenshot({ path: path.join(CAPT, 'echec-' + w + '.png') }); console.log('    url', pg.url(), erreurs.slice(0,3)); throw e; });
     const ouvrir = async () => {
       if (w >= 600) await pg.locator('[data-v2-mail-compte] [data-cc-bouton]').click({ timeout: 4000 });
-      else { await pg.locator('[data-v2-mail-plus]').click(); await pg.locator('[data-v2-mail-compte-feuille] [data-cc-bouton]').click({ timeout: 4000 }); }
+      else { /* (9 déc., v4 maquette 22) au téléphone, le « ⋯ » est le rond de la barre du haut (`data-v4-plus`) : la MÊME feuille */ await pg.locator('[data-v2-mail-plus]:visible, [data-v4-plus="emails"]:visible').first().click(); await pg.locator('[data-v2-mail-compte-feuille] [data-cc-bouton]').click({ timeout: 4000 }); }
       await pg.waitForFunction(() => [...document.querySelectorAll('[data-cc]')].some((x) => x.getClientRects().length), null, { timeout: 4000 });
       await pg.waitForTimeout(450);
     };
@@ -199,12 +199,21 @@ async function partieB(nav, viewport, tactile, sombre) {
           // (6 déc., reprise #1729) Ventes, Messages et Annonces ont depuis le 5 déc. la rangée « Plateformes · Comptes » de main
           // (`BarreSitesComptes`, choix multiples) : leur choix de compte est SON bouton « Comptes » — jugé à part (FSC ci-dessous).
           const SEL = '[data-cc-bouton], [data-tt-ouvre="filtre:compte"], [data-fsc-ouvrir="comptes"]';
+          // (9 déc., v4 — maquettes 02/03/24) Annonces au téléphone : « Compte » est une rangée de la feuille Filtres (rond de la tête) ;
+          // on ouvre d'abord la feuille. Le chemin change, rien de ce qui est jugé ensuite ne change.
+          if (ecran === 'annonces') { await pg.waitForTimeout(1500); const vu = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
+            if (!vu) { const r = await pg.$('[data-ad-v4-rond-filtres]'); if (r && await r.isVisible()) { await r.click().catch(() => {}); await pg.waitForTimeout(700); } } }
+          // (9 déc., v4 maquette 19) Messages au téléphone : la rangée « Plateformes · Comptes » est dans la feuille du rond « ⋯ » de la barre.
+          if (ecran === 'messages' && w < 600) { const plus = pg.locator('[data-v4-plus="messages"]'); if (await plus.first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false)) { const deja = await pg.evaluate((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL); if (!deja) { await pg.waitForFunction(() => document.querySelectorAll('[data-fils-tous] button[data-fil]').length > 0, null, { timeout: 30000 }).catch(() => {}); await plus.first().click(); await pg.waitForTimeout(500); } } }
           const trouve = await pg.waitForFunction((s) => [...document.querySelectorAll(s)].some((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL, { timeout: 30000 }).then(() => true).catch(() => false);
           dit(trouve, `${nom} : un filtre de compte visible`);
           if (!trouve) { await pg.screenshot({ path: path.join(CAPT, `sans-${ecran}-${w}.png`) }); return; }
           await pg.waitForTimeout(800);
-          const b = await pg.evaluateHandle((s) => [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
-          await b.asElement().click();
+          // (10 déc.) Le bouton relu AU MOMENT du toucher (un écran qui se re-rend après sa lecture remplace son nœud : « not attached »,
+          // CI de #1918 sur Stock) — la règle jugée ensuite est la même.
+          const visible = () => pg.evaluateHandle((s) => [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
+          let b = await visible();
+          try { await b.asElement().click(); } catch (_) { await pg.waitForTimeout(800); b = await visible(); await b.asElement().click(); }
           const fsc = await b.asElement().evaluate((x) => x.hasAttribute('data-fsc-ouvrir'));
           if (fsc) {
             await pg.waitForFunction(() => [...document.querySelectorAll('[data-fsc-feuille="comptes"] [data-fsc-compte]')].some((x) => x.getClientRects().length), null, { timeout: 6000 }).catch(() => {});

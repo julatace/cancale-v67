@@ -1,0 +1,162 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  DE VINTED VERS eBAY, SEUL (9 déc. 2026, lot vinted-vers-ebay) — RÈGLES PURES
+// ════════════════════════════════════════════════════════════════════════════
+// Julien : « que ça puisse être automatique, dès qu'on passe sur Vinted, ça poste sur eBay ».
+// Un moteur de plus dans eBay › Automatismes (`vinted`, src/ebay/automatismes.js), ÉTEINT par défaut, un réglage par
+// compte eBay ; l'allumer demande SA confirmation (la route l'exige). Le serveur l'applique au passage horaire
+// (api/_lib/ebay-vinted-auto.js, appelé par api/_lib/ebay-automatismes.js) : l'annonce part par l'API officielle
+// d'eBay, sans l'extension. Ce module ne fait AUCUN appel : le serveur et scripts/audit-vinted-vers-ebay.cjs
+// exécutent CES fonctions.
+//
+// CE QUI DÉCLENCHE (tout est exigé, sinon rien) :
+//   · une annonce Vinted NOUVELLE : absente de la photographie prise au premier passage après l'allumage (`base`,
+//     toutes les annonces connues de chaque compte Vinted à ce moment-là), et pas créée avant l'allumage quand Vinted
+//     dit sa date (`created_at_ts`). Un compte Vinted vu pour la première fois est photographié, jamais publié ;
+//   · PROUVÉE en ligne par la lecture complète la plus récente de son dressing (la règle <enligne-regle>, recopiée
+//     côté serveur : moins de 24 h, ni fermée, ni masquée, ni supprimée) ;
+//   · avec un N° (sa fiche `vinted_annonce_numeros`), porté par UNE seule annonce présente.
+// JAMAIS DEUX (par identité, §5) : une annonce Vinted (son identifiant) ou un N° déjà tenté par ce moteur, sur
+// N'IMPORTE quel compte eBay (« en cours », « fait », « incertain », « refusé », « déjà là »), n'est plus jamais
+// publié seul ; un N° déjà sur eBay (SKU `VRM-{n°}`, en ligne ou programmé, tous ses comptes) est laissé tel quel.
+// LE PRIX : le prix Vinted, tel quel ou + x % (SON choix, à l'euro supérieur) ; LE PLANCHER (prix mini, sinon
+// achat + 10 %, publié par l'app) n'est jamais franchi — la garde commune `gardePrixRegle` (src/gardePrix.js) juge ;
+// sans plancher, ou planchers pas relus, RIEN.
+// « PAS SU » NE VAUT PAS « OUI » : une lecture ratée (dressings, fiches, présence sur eBay, ventes) ⇒ rien ne part.
+// ════════════════════════════════════════════════════════════════════════════
+import { gardePrixRegle } from '../gardePrix.js';
+import { planchersDit, plancherEbay, VINTED_PCT } from './automatismes.js';
+
+export const VVE_PCT = VINTED_PCT;
+export const VVE_PAR_PASSAGE = 3;            // publications au plus par compte eBay et par passage
+export const VVE_PAR_JOUR = 20;              // publications au plus par compte eBay sur 24 h
+export const VVE_MEMOIRE_MAX = 3000;         // identifiants gardés dans la photographie
+export const VVE_ETATS = Object.freeze(['en-cours', 'fait', 'incertain', 'refuse', 'deja']);
+const MARGE_DATE_MS = 10 * 60 * 1000;
+
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+const arr = (a) => (Array.isArray(a) ? a : []);
+export const cleNumVve = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, '$1'); return s; };
+const NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
+const ID_VINTED = /^\d{1,15}$/;
+
+// L'état du moteur sur UN compte eBay, toujours complet : { base: { at, uids, ids } | null, faits: { [idVinted]: { num, etat, at, itemId?, raison? } } }.
+export function vveNormal(v) {
+  const x = obj(v) || {};
+  const b = obj(x.base);
+  const base = b && Number.isFinite(Number(b.at)) ? { at: Number(b.at), uids: arr(b.uids).map(String).filter((u) => ID_VINTED.test(u)), ids: arr(b.ids).map(String).filter((i) => ID_VINTED.test(i)).slice(-VVE_MEMOIRE_MAX) } : null;
+  const faits = {};
+  for (const [id, f] of Object.entries(obj(x.faits) || {})) {
+    const e = obj(f);
+    if (!ID_VINTED.test(id) || !e || !VVE_ETATS.includes(e.etat)) continue;
+    faits[id] = { ...e, num: cleNumVve(e.num) };
+  }
+  return { base, faits };
+}
+
+// Déjà tenté ? (`vves` : les blocs de TOUS ses comptes eBay.) Par l'identifiant Vinted OU par le N°. Rend l'état, ou null.
+export function dejaTente(vves, id, num) {
+  const n = cleNumVve(num);
+  for (const v of arr(vves)) {
+    const f = vveNormal(v).faits;
+    if (f[String(id)]) return f[String(id)].etat;
+    if (n) for (const e of Object.values(f)) if (e.num === n) return e.etat;
+  }
+  return null;
+}
+
+// Le prix eBay voulu, en centimes : le prix Vinted tel quel (pct 0) ou + pct %, à l'euro SUPÉRIEUR. null = illisible.
+export function prixVve(vintedC, pct) {
+  if (!(Number.isInteger(vintedC) && vintedC > 0 && vintedC < 1e7)) return null;
+  const k = VVE_PCT.includes(Number(pct)) ? Number(pct) : 0;
+  if (!k) return vintedC;
+  return Math.ceil(vintedC * (100 + k) / 10000 - 1e-9) * 100;
+}
+// Le prix d'une annonce Vinted (objet `{ amount, currency_code }` ou nombre) en centimes, et sa devise.
+export function prixVinted(p) {
+  const o = obj(p);
+  const v = o ? o.amount : p;
+  if (v == null || v === '' || typeof v === 'boolean') return { c: null, devise: '' };
+  const n = Number(String(v).replace(/\s/g, '').replace(',', '.'));
+  return { c: Number.isFinite(n) && n > 0 && n < 1e5 ? Math.round(n * 100) : null, devise: o ? String(o.currency_code || o.currency || '') : '' };
+}
+// La date de création dite par Vinted (secondes, millisecondes ou texte ISO) ; null = pas dite.
+export function dateCreation(it) {
+  const v = it && it.created_at_ts;
+  if (v == null || v === '') return null;
+  if (typeof v === 'number' || /^\d+$/.test(String(v))) { const n = Number(v); return Number.isFinite(n) && n > 0 ? (n < 1e12 ? n * 1000 : n) : null; }
+  const t = Date.parse(String(v));
+  return Number.isFinite(t) ? t : null;
+}
+
+// LE CHOIX D'UN PASSAGE. Entrées :
+//   comptes : [{ uid, res }] — `res` = la sortie de `enLigneDuCompte` (api/_lib/enligne-regle.js) pour ce compte Vinted ;
+//             `null`/`undefined` = pas su ;
+//   fiches  : `vinted_annonce_numeros` ({ [idVinted]: { numero } }) ; `undefined` = pas su ;
+//   masques : les comptes Vinted qu'il a retirés (`vinted_accounts_hidden`) — jamais lus pour publier ;
+//   depuis  : l'heure de l'allumage (posée par le serveur) ; vve : le bloc de CE compte eBay ; vves : ceux de tous.
+// Rend { pasSu, base (la photographie à ranger, ou null), candidats: [{ id, uid, num, item }], sautes: [{ id, num, raison }] }.
+export function choisirVve({ comptes, fiches, masques = [], depuis, vve, vves = [], maintenant = Date.now() } = {}) {
+  const out = { pasSu: null, base: null, candidats: [], sautes: [] };
+  if (!Number.isFinite(Number(depuis)) || Number(depuis) <= 0) { out.pasSu = 'pas-allume'; return out; }
+  if (!Array.isArray(comptes)) { out.pasSu = 'annonces-pas-sues'; return out; }
+  if (fiches === undefined || (fiches !== null && !obj(fiches))) { out.pasSu = 'fiches-pas-sues'; return out; }
+  const F = obj(fiches) || {};
+  const caches = new Set(arr(masques).map(String));
+  const V = vveNormal(vve);
+  const base = V.base || { at: Number(maintenant), uids: [], ids: [] };
+  const uidsBase = new Set(base.uids), idsBase = new Set(base.ids);
+  let baseChange = !V.base;
+  // Les N° des annonces présentes (en ligne ou à confirmer) de TOUS ses comptes : un N° porté deux fois n'est jamais publié.
+  const parNum = new Map();
+  for (const { uid, res } of comptes) {
+    if (caches.has(String(uid)) || !res) continue;
+    for (const it of [...arr(res.enLigne), ...arr(res.aConfirmer)]) {
+      const n = cleNumVve(F[String(it && it.id)] && F[String(it.id)].numero);
+      if (n) parNum.set(n, (parNum.get(n) || 0) + 1);
+    }
+  }
+  for (const { uid, res } of comptes) {
+    const u = String(uid);
+    if (!ID_VINTED.test(u) || caches.has(u) || !res) continue;
+    const tous = [...arr(res.enLigne), ...arr(res.aConfirmer), ...arr(res.fermees), ...arr(res.absentes), ...arr(res.supprimees)];
+    if (!uidsBase.has(u)) {
+      // Un compte vu pour la PREMIÈRE fois : photographié, rien ne part (ses annonces d'avant ne sont pas « nouvelles »).
+      if (!Number.isFinite(Number(res.lu))) continue;               // jamais lu : on attend une lecture
+      uidsBase.add(u); for (const it of tous) if (it && it.id != null) idsBase.add(String(it.id));
+      baseChange = true;
+      continue;
+    }
+    for (const it of arr(res.enLigne)) {
+      const id = String((it && it.id) == null ? '' : it.id);
+      if (!ID_VINTED.test(id) || idsBase.has(id)) continue;
+      const cree = dateCreation(it);
+      if (cree != null && cree < Number(depuis) - MARGE_DATE_MS) continue;   // créée avant l'allumage : pas nouvelle
+      const num = cleNumVve(F[id] && F[id].numero);
+      if (!num || !NUM_OK.test(num)) { out.sautes.push({ id, num: '', raison: 'sans-numero' }); continue; }
+      if ((parNum.get(num) || 0) > 1) { out.sautes.push({ id, num, raison: 'numero-double' }); continue; }
+      if (dejaTente([V, ...arr(vves)], id, num)) continue;                // jamais deux (identité ou N°)
+      out.candidats.push({ id, uid: u, num, item: it });
+    }
+  }
+  if (baseChange) out.base = { at: base.at, uids: [...uidsBase], ids: [...idsBase].slice(-VVE_MEMOIRE_MAX) };
+  return out;
+}
+
+// LE PRIX D'UN CANDIDAT. `planchers` : `vrm_planchers_ebay` publié par l'app. Rend { ok, prixC, vintedC, plancherC } ou
+// { ok: false, raison }. Le plancher n'est JAMAIS franchi : la garde commune juge le prix final (mode automatique).
+export function prixPourEbay({ prix, pct = 0, planchers, num, maintenant = Date.now() } = {}) {
+  const pd = planchersDit(planchers, maintenant);
+  if (pd) return { ok: false, raison: 'plancher-' + pd };
+  const pv = prixVinted(prix);
+  if (pv.c == null) return { ok: false, raison: 'prix-pas-lu' };
+  if (pv.devise && pv.devise !== 'EUR') return { ok: false, raison: 'devise' };
+  const pl = plancherEbay(planchers, num, 0);
+  if (!pl) return { ok: false, raison: 'sans-plancher' };
+  const prixC = prixVve(pv.c, pct);
+  const g = gardePrixRegle({ prixC, actuelC: pv.c, plancher: { c: pl.c, de: pl.de }, plancherLu: true, mode: 'auto' });
+  if (!g.ok) return { ok: false, raison: g.raisons.includes('plancher') ? 'sous-plancher' : 'garde-' + (g.raisons[0] || 'prix'), plancherC: pl.c, prixC };
+  return { ok: true, prixC, vintedC: pv.c, plancherC: pl.c };
+}
+
+// Publications de CE compte eBay sur les dernières 24 h (le plafond du jour).
+export const publieesDuJour = (vve, maintenant = Date.now()) => Object.values(vveNormal(vve).faits).filter((f) => f.etat !== 'deja' && Number(maintenant) - Number(f.at) < 864e5).length;

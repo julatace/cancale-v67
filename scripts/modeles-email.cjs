@@ -19,6 +19,9 @@ const path = require('path');
 
 const RACINE = path.join(__dirname, '..');
 const DOSSIER = path.join(RACINE, 'supabase', 'templates');
+// (11 déc., lot emails-da-vrm) La copie « à coller » rangée avec le pas-à-pas de Julien : docs/emails/supabase/ (mêmes
+// octets que supabase/templates/, vérifiés par --verifier ; supabase/templates reste lu par configurer-auth-production.mjs).
+const DOSSIER_DOCS = path.join(RACINE, 'docs', 'emails', 'supabase');
 const LIEN_RECUPERATION = 'https://vrm.center/recuperation.html#token_hash={{ .TokenHash }}&amp;type=recovery';
 
 // Ordre de l'écran Supabase (Authentication → Emails → Templates).
@@ -528,6 +531,25 @@ const COURT = {
 };
 for (const m of MODELES) for (const l of ['fr', 'en', 'es', 'it', 'de']) { Object.assign(m[l], COURT[m.id][l]); delete m[l].legende; delete m[l].ou; }
 
+// (11 déc., lot emails-da-vrm — Julien : « améliore pour le code ») LES E-MAILS DE CODE : la phrase du haut dit seulement
+// où le saisir ; la durée passe SOUS le code, en petit ; un libellé « Ton code » au-dessus. Le pré-en-tête commence par
+// le code (« Ton code VRM : 123456 ») : il apparaît tôt, la saisie automatique d'iOS et d'Android peut le proposer.
+const CODE_MOTS = {
+  fr: { libelle: 'Ton code', apercu: 'Ton code VRM\u00A0: ', texte: 'À saisir dans VRM.' },
+  en: { libelle: 'Your code', apercu: 'Your VRM code: ', texte: 'Enter it in VRM.' },
+  es: { libelle: 'Tu código', apercu: 'Tu código VRM: ', texte: 'Introdúcelo en VRM.' },
+  it: { libelle: 'Il tuo codice', apercu: 'Il tuo codice VRM: ', texte: 'Inseriscilo in VRM.' },
+  de: { libelle: 'Dein Code', apercu: 'Dein VRM-Code: ', texte: 'In VRM eingeben.' },
+};
+const VALIDITE = {
+  heure: { fr: 'Valable 1 heure', en: 'Valid for 1 hour', es: 'Válido 1 hora', it: 'Valido 1 ora', de: '1 Stunde gültig' },
+  unique: { fr: 'Une seule fois', en: 'Single use', es: 'Un solo uso', it: 'Una sola volta', de: 'Nur einmal' },
+};
+for (const m of MODELES) if (m.code) for (const l of ['fr', 'en', 'es', 'it', 'de']) {
+  const w = CODE_MOTS[l];
+  Object.assign(m[l], { texte: w.texte, libelle: w.libelle, validite: VALIDITE[m.id === 'reauthentication' ? 'unique' : 'heure'][l], apercu: `${w.apercu}{{ .Token }}` });
+}
+
 // Les langues, dans l'ordre des blocs du modèle ; le français est le bloc `else` (défaut).
 const LANGUES = ['en', 'es', 'it', 'de', 'fr'];
 const TETE = '{{- $l := printf "%v" .Data.langue -}}';
@@ -537,35 +559,55 @@ const TETE = '{{- $l := printf "%v" .Data.langue -}}';
 // fond bleu profond (couleur unie #174C88 + dégradé en image de fond), logo hébergé + « VRM » et
 // le TITRE en blanc sur le bleu, carte blanche arrondie, code EN GRAND, UN plein d'encre, pied en
 // clair. Un document entier par langue (`{{ if $en }}…{{ else }}…{{ end }}`) : le `lang` suit.
-const { VERRE, VISUELS, teteVerre, phraseVerre, boutonVerre, codeVerre, visuelVerre, enveloppeVerre } = require('../api/_lib/mail-verre.js');
+const { VERRE, teteVerre, phraseVerre, boutonVerre, codeVerre, piedCarteVerre, enveloppeVerre } = require('../api/_lib/mail-verre.js');
+// (11 déc. nuit, « Fais un beau design ») Le SUR-TITRE de chaque modèle, en capitales au-dessus du titre ; le pied de la
+// carte (« Ouvrir VRM ») et la signature sous la carte, comme les e-mails que VRM envoie.
+const SURTITRES = {
+  confirmation: ['Confirmation', 'Confirmation', 'Confirmación', 'Conferma', 'Bestätigung'],
+  invite: ['Invitation', 'Invitation', 'Invitación', 'Invito', 'Einladung'],
+  magic_link: ['Connexion', 'Sign-in', 'Inicio de sesión', 'Accesso', 'Anmeldung'],
+  email_change: ['Adresse e-mail', 'Email address', 'Correo electrónico', 'Indirizzo e-mail', 'E-Mail-Adresse'],
+  recovery: ['Mot de passe', 'Password', 'Contraseña', 'Password', 'Passwort'],
+  reauthentication: ['Vérification', 'Verification', 'Verificación', 'Verifica', 'Bestätigung'],
+};
+const SURTITRE_SECURITE = ['Sécurité', 'Security', 'Seguridad', 'Sicurezza', 'Sicherheit'];
+const ORDRE_L = ['fr', 'en', 'es', 'it', 'de'];
+const surtitreDe = (m, l) => (SURTITRES[m.id] || SURTITRE_SECURITE)[ORDRE_L.indexOf(l)];
+const OUVRIR = { fr: 'Ouvrir VRM', en: 'Open VRM', es: 'Abrir VRM', it: 'Apri VRM', de: 'VRM öffnen' };
+const SIGNATURE = { fr: 'Envoyé par VRM', en: 'Sent by VRM', es: 'Enviado por VRM', it: 'Inviato da VRM', de: 'Gesendet von VRM' };
 const SECOURS = { fr: 'Le bouton ne marche pas ? Copie ce lien dans ton navigateur :', en: 'Button not working? Copy this link into your browser:',
   es: '¿El botón no funciona? Copia este enlace en tu navegador:', it: 'Il pulsante non funziona? Copia questo link nel browser:', de: 'Der Button funktioniert nicht? Kopiere diesen Link in deinen Browser:' };
-// Le texte alternatif des visuels, par langue (les mêmes mots que api/_lib/mail-textes.js).
-const ALT = {
-  accueil: { fr: 'Trois écrans de VRM : Colis, Aujourd’hui, Ventes', en: 'Three VRM screens: Parcels, Today, Sales', es: 'Tres pantallas de VRM: Paquetes, Hoy, Ventas', it: 'Tre schermate di VRM: Pacchi, Oggi, Vendite', de: 'Drei VRM-Bildschirme: Pakete, Heute, Verkäufe' },
-  securite: { fr: 'L’écran Sécurité de VRM : appareils et comptes reliés', en: 'The VRM Security screen: devices and linked accounts', es: 'La pantalla Seguridad de VRM: dispositivos y cuentas vinculadas', it: 'La schermata Sicurezza di VRM: dispositivi e account collegati', de: 'Der VRM-Bildschirm Sicherheit: Geräte und verknüpfte Konten' },
-};
-
-// Le code en deux groupes de trois (« 482 913 ») : deux morceaux, un écart dessiné (une copie rend « 482913 ») ; un
-// jeton plus court que 6 s'écrit d'un bloc (jamais une erreur du moteur de Supabase).
-const CODE_EN_DEUX = '{{ if ge (len .Token) 6 }}{{ slice .Token 0 3 }}<span style="padding-left:14px">{{ slice .Token 3 }}</span>{{ else }}{{ .Token }}{{ end }}';
+// (11 déc.) Le code s'écrit d'UN bloc, `{{ .Token }}` seul : aucun espace ni morceau (un appui long copie « 123456 »),
+// l'écart entre les chiffres est dessiné par codeVerre (letter-spacing). Ne pas remettre « 482 913 » en deux morceaux.
+const CODE = '{{ .Token }}';
+// (7 déc., fix-mails-cycle) « Ton adresse a changé » : la victime n'a PLUS accès au compte (l'adresse et souvent le mot
+// de passe sont à l'autre) — « Ce n'est pas moi » vers Réglages était une impasse. Le bouton ÉCRIT à VRM depuis l'ancienne
+// adresse (celle qui reçoit cet e-mail), l'ancienne et la nouvelle dans le message. L'adresse : src/contact.js, la seule
+// source ; vide ⇒ le bouton garde Réglages (jamais une adresse inventée, §2.3).
+const CONTACT = (() => { try { const s = fs.readFileSync(path.join(__dirname, '..', 'src', 'contact.js'), 'utf8'); const m = /export const CONTACT_EMAIL = '([^'@\s]+@[^'\s]+\.[^'\s]+)'/.exec(s); return m ? m[1] : ''; } catch (_) { return ''; } })();
+const SUJET_VOL = { fr: 'Mon adresse VRM a été changée sans moi', en: 'My VRM email was changed without me', es: 'Cambiaron mi dirección de VRM sin mí', it: 'Il mio indirizzo VRM è stato cambiato senza di me', de: 'Meine VRM-Adresse wurde ohne mich geändert' };
+const NOTE_VOL = { fr: 'Pas toi ? Le bouton nous écrit depuis cette adresse. Garde cet e-mail.', en: 'Not you? The button writes to us from this address. Keep this email.', es: '¿No has sido tú? El botón nos escribe desde esta dirección. Guarda este correo.', it: 'Non sei stato tu? Il pulsante ci scrive da questo indirizzo. Conserva questa e-mail.', de: 'Warst du das nicht? Der Button schreibt uns von dieser Adresse. Behalte diese E-Mail.' };
+const lienVol = (l) => `mailto:${CONTACT}?subject=${encodeURIComponent(SUJET_VOL[l])}&amp;body={{ .OldEmail }}%20-%3E%20{{ .Email }}`;   // les variables restent lisibles par le moteur de Supabase
 const bloc = (m, l) => {
-  // (1er déc. soir, direction C « App », choisie par Julien) Le haut graphite : logo blanc, titre, UNE phrase, puis le
-  // CODE en grand (c'est le visuel d'un e-mail de code) et LE bouton vert ; sans code, l'écran Sécurité de l'app
-  // (l'invitation : l'accueil). Un e-mail de compte reste COURT : aucun chapitre. Le bas : la note, puis le pied.
+  // (11 déc., lot emails-da-vrm) LA FORME v4 de l'app (api/_lib/mail-verre.js), la même que les e-mails que VRM envoie :
+  // le mot VRM, le titre, UNE phrase, le CODE en grand sur sa plaque (un e-mail de code), LE bouton plein, la note ; le
+  // pied sous la carte. Aucun visuel, aucun chapitre : un e-mail de compte reste COURT.
   const t = m[l], P = VERRE.police;
   const rang = (html, pad) => `<tr><td class="vv-px" style="padding:${pad}">${html}</td></tr>`;
-  const vis = m.code ? null : (m.id === 'invite' ? 'accueil' : 'securite');
-  const haut = teteVerre({ titreHtml: t.titre })
-    + phraseVerre(t.texte)
-    + (m.code ? rang(codeVerre({ codeHtml: CODE_EN_DEUX }), '28px 40px 0') : '')
+  // (7 déc., fix-mails-cycle) « Ton adresse a changé » : le bouton ÉCRIT à VRM depuis l'ancienne adresse (voir lienVol).
+  const vol = m.id === 'email_changed' && CONTACT;
+  if (vol) t.note = NOTE_VOL[l];
+  const ins = (x) => x.replace(/ ([?!:;»])/g, '\u00A0$1');
+  const haut = teteVerre({ titreHtml: t.titre, surtitreHtml: surtitreDe(m, l) })
+    + phraseVerre(ins(t.texte))
+    + (m.code ? rang(codeVerre({ codeHtml: CODE, libelleHtml: t.libelle, validiteHtml: t.validite }), '26px 32px 0') : '')
     // (7 déc., accueil-parfait) Le lien de récupération porte la langue de CE bloc (`l=`) : la page /recuperation.html
     // s'ouvre dans la langue de l'e-mail (public/recuperation.textes.js), même sur un appareil où VRM n'a jamais tourné.
-    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : m.lien, motHtml: t.bouton }), '28px 40px 0') : '')
-    + (vis ? visuelVerre(vis, ALT[vis][l]) : rang('', '0 40px 44px'));
-  const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:15px;line-height:22px;color:${VERRE.gris}">${t.note}</p>`, '0 40px 16px') : '';
-  const pied = `<p class="vv-pied" style="margin:0;font-family:${P};font-size:12px;line-height:18px;color:${VERRE.gris}">${t.pied}</p>`;
-  return enveloppeVerre({ lang: l, titreDoc: 'VRM', apercuHtml: t.apercu, hautHtml: haut, corpsHtml: corps, piedHtml: pied });
+    + (m.lien ? rang(boutonVerre({ urlHtml: m.id === 'recovery' ? `${m.lien}&amp;l=${l}` : vol ? lienVol(l) : m.lien, motHtml: t.bouton }), `${m.code ? '24px' : '26px'} 32px 0`) : '');
+  const corps = t.note ? rang(`<p class="vv-gris" style="margin:0;font-family:${P};font-size:14px;line-height:20px;color:${VERRE.gris}">${ins(t.note)}</p>`, '20px 32px 0') : '';
+  const piedCarte = piedCarteVerre({ raisonHtml: ins(t.pied), liens: [['https://vrm.center', OUVRIR[l]]] });
+  const pied = `<p class="vv-pied" style="margin:0;font-family:${P};font-size:13px;line-height:19px;color:${VERRE.gris}">${SIGNATURE[l]} · <a href="https://vrm.center" style="color:${VERRE.gris};text-decoration:underline">vrm.center</a></p>`;
+  return enveloppeVerre({ lang: l, titreDoc: 'VRM', apercuHtml: t.apercu, hautHtml: haut, corpsHtml: corps, piedCarteHtml: piedCarte, piedHtml: pied });
 };
 
 // (17 nov.) Un document entier par langue : `{{ if eq $l "en" }}` … `{{ else if eq $l "es" }}` …
@@ -594,19 +636,19 @@ const sujet = (m) => `${TETE}${LANGUES.map((l, i) => (l === 'fr' ? `{{ else }}${
 
 const fichiers = () => {
   const out = {};
-  for (const m of MODELES) out[path.join(DOSSIER, `${m.id}.html`)] = html(m);
+  for (const m of MODELES) { out[path.join(DOSSIER, `${m.id}.html`)] = html(m); out[path.join(DOSSIER_DOCS, `${m.id}.html`)] = html(m); }
   out[path.join(DOSSIER, 'sujets.json')] = JSON.stringify(Object.fromEntries(MODELES.map((m) => [m.id, { onglet: m.onglet, sujet: sujet(m), sujetFr: m.sujet.fr, sujetEn: m.sujet.en, sujetEs: m.sujet.es, sujetIt: m.sujet.it, sujetDe: m.sujet.de }])), null, 2) + '\n';
   return out;
 };
 
-module.exports = { SECURITE, LIEN_SECURITE, MODELES, html, sujet, fichiers, DOSSIER, LIEN_RECUPERATION, LANGUES, blocsLangues, SECOURS };
+module.exports = { DOSSIER_DOCS, SECURITE, LIEN_SECURITE, MODELES, html, sujet, fichiers, DOSSIER, LIEN_RECUPERATION, LANGUES, blocsLangues, SECOURS };
 
 if (require.main === module) {
   const f = fichiers();
   if (process.argv.includes('--ecrire')) {
-    fs.mkdirSync(DOSSIER, { recursive: true });
+    fs.mkdirSync(DOSSIER, { recursive: true }); fs.mkdirSync(DOSSIER_DOCS, { recursive: true });
     for (const [p, c] of Object.entries(f)) fs.writeFileSync(p, c);
-    console.log(`${Object.keys(f).length} fichiers écrits dans supabase/templates/.`);
+    console.log(`${Object.keys(f).length} fichiers écrits dans supabase/templates/ et docs/emails/supabase/.`);
   } else {
     const diff = Object.entries(f).filter(([p, c]) => !fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== c).map(([p]) => path.relative(RACINE, p));
     if (diff.length) { console.error('Modèles à refabriquer (node scripts/modeles-email.cjs --ecrire) : ' + diff.join(', ')); process.exit(1); }

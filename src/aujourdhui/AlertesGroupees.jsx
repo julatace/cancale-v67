@@ -17,6 +17,10 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee, Feuille } from '../natif/index.js';
+import { useHorsLigneEtat } from '../horsLigneEtat.js';
+import { useAucunCompte } from '../aucunCompte.js';
+import { LigneHorsLigne } from '../LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) la même ligne que la cloche
+import { useBaseKO } from '../baseJoignable.js';   // (12 déc., lot « pannes ») « Tout va bien » jamais sur une base qui ne répond pas
 
 let conteneur = null, parking = null;
 function hotes() {
@@ -38,27 +42,67 @@ function hotes() {
 const presentes = new Map();
 const abonnes = new Set();
 const publier = () => { for (const f of abonnes) { try { f(); } catch (_) {} } };
-function noter(cle, oui) { if (!!presentes.get(cle) === !!oui) return; if (oui) presentes.set(cle, true); else presentes.delete(cle); publier(); }
+// (9 déc.) Par instance : deux rendus de la MÊME alerte (Aujourd'hui et son secours sur Messages) comptent une fois, et le départ de
+// l'un n'efface pas l'autre.
+function noter(cle, oui, qui = 'un') {
+  const avant = presentes.has(cle);
+  const s = presentes.get(cle) || new Set();
+  if (oui) s.add(qui); else s.delete(qui);
+  if (s.size) presentes.set(cle, s); else presentes.delete(cle);
+  if (presentes.has(cle) !== avant) publier();
+}
+// (9 déc.) UNE alerte = UNE ligne, quel que soit le nombre de rendus montés (Aujourd'hui, son secours sur Messages, un écran gardé
+// monté) : par clé, un seul rendu dessine — un rendu principal d'abord, sinon le premier monté (banc aujourdhui-portes 3 : deux
+// « pas lu depuis 5 jours » dans la feuille).
+const rendus = new Map();   // cle -> [{ qui, principal }]
+const abonnesR = new Set();
+const sAbonnerR = (f) => { abonnesR.add(f); return () => abonnesR.delete(f); };
+const publierR = () => { for (const f of abonnesR) { try { f(); } catch (_) {} } };
+function inscrire(cle, qui, principal) { const l = (rendus.get(cle) || []).filter((x) => x.qui !== qui); l.push({ qui, principal }); rendus.set(cle, l); publierR(); }
+function desinscrire(cle, qui) { const l = (rendus.get(cle) || []).filter((x) => x.qui !== qui); if (l.length) rendus.set(cle, l); else rendus.delete(cle); publierR(); }
+function dessinateur(cle) { const l = rendus.get(cle) || []; const p = l.find((x) => x.principal) || l[0]; return p ? p.qui : null; }
 export function nombreAlertes() { return presentes.size; }
 export function clesAlertes() { return [...presentes.keys()]; }
 const sAbonner = (f) => { abonnes.add(f); return () => abonnes.delete(f); };
+// (9 déc., v4) Le nombre de choses à régler, pour la bulle Messages d'Aujourd'hui (la ligne vit en tête de Messages au téléphone).
+export function useNombreAlertes() { return React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0); }
 
 // Une alerte : rendue dans le conteneur commun, comptée quand elle dessine quelque chose qui n'est pas une information seule.
-export function AlerteGroupee({ cle, children }) {
+// (9 déc., v4) Chaque rendu dessine dans SA boîte, que l'alerte pose dans le conteneur ou en retire ELLE-MÊME (par le DOM, à chaque
+// changement de dessinateur) : un écran gardé monté est GELÉ (il ne se re-rend plus) et son ancien rendu restait dans la feuille —
+// deux « Vinted pas lu depuis 5 jours » (banc aujourdhui-portes-27nov 3, CI de e0f4c3b71). React ne gère que l'intérieur de la
+// boîte : la poser ou la retirer ne touche à rien de ce qu'il tient.
+export function AlerteGroupee({ cle, children, secours = false }) {
   const [hote] = React.useState(hotes);
-  const ref = React.useRef(null);
+  const [boite] = React.useState(() => (typeof document === 'undefined' ? null : document.createElement('div')));
+  const [qui] = React.useState(() => Math.random().toString(36).slice(2));
+  React.useLayoutEffect(() => { inscrire(cle, qui, !secours); return () => desinscrire(cle, qui); }, [cle, qui, secours]);
   React.useLayoutEffect(() => {
-    const el = ref.current; if (!el) return undefined;
+    const el = boite; if (!el || !hote) return undefined;
+    el.setAttribute('data-alerte-groupee', cle);
     // (4 déc., Julien : « 2 choses à régler » et UNE seule dans la feuille) Un enfant VIDE (rien à lire, rien à toucher — ex.
     // `<div data-verifications-journee="0">`) n'est pas une chose à régler : il n'est plus compté (une liste vide n'est jamais une réponse).
     const plein = (c) => !!((c.textContent || '').trim() || c.querySelector('button, a, input, img, svg, [role="button"]'));
-    const voir = () => { let oui = false; for (const c of el.children) if (!c.hasAttribute('data-info-seule') && !c.querySelector('[data-info-seule]') && plein(c)) { oui = true; break; } noter(cle, oui); };
-    voir();
+    const voir = () => {
+      const moi = dessinateur(cle) === qui;
+      let oui = false;
+      if (moi) for (const c of el.children) if (!c.hasAttribute('data-info-seule') && !c.querySelector('[data-info-seule]') && plein(c)) { oui = true; break; }
+      noter(cle, oui, qui);
+    };
+    // Un seul rendu par clé dans le conteneur : celui que `dessinateur` désigne (le principal d'abord), relu à chaque inscription
+    // ou départ — même quand le rendu qui se tait appartient à un écran gelé.
+    const placer = () => {
+      if (dessinateur(cle) === qui) { if (el.parentNode !== hote) hote.appendChild(el); }
+      else if (el.parentNode) el.parentNode.removeChild(el);
+      voir();
+    };
+    placer();
+    const off = sAbonnerR(placer);
     let mo = null; try { mo = new MutationObserver(voir); mo.observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-info-seule'] }); } catch (_) {}
-    return () => { if (mo) mo.disconnect(); noter(cle, false); };
-  }, [cle]);
-  if (!hote) return null;
-  return createPortal(<div ref={ref} data-alerte-groupee={cle}>{children}</div>, hote);
+    return () => { off(); if (mo) mo.disconnect(); if (el.parentNode) el.parentNode.removeChild(el); noter(cle, false, qui); };
+  }, [cle, qui, hote, boite]);
+  if (!hote || !boite) return null;
+  return createPortal(children, boite);
 }
 
 // La feuille montre le conteneur (déplacé dedans tant qu'elle est ouverte, rendu au parking à la fermeture).
@@ -87,10 +131,19 @@ const lireOuverte = () => ouverteG;
 // LA ligne : toujours là, à la même place, la même hauteur.
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
-  const titre = n > 0 ? tr('alertesG.n', { n }) : tr('alertesG.rien');
+  // (12 déc., premier-contact) Un compte NEUF, aucun site relié (prouvé, src/aucunCompte.js) : « Tout va bien » mentait (rien
+  // n'est relu) — la ligne dit « Aucun compte relié », à la même place, de la même hauteur.
+  const aucun = useAucunCompte() === true;
+  // (12 déc., lot « pannes ») La base ne répond pas : « Tout va bien » serait un oui sur un « pas su » (§5). Le bandeau
+  // « Je n'arrive pas à joindre tes données » le dit déjà, une fois : la ligne se tait (banc pannes-balayage).
+  const pasSu = useBaseKO();
+  // (12 déc., revue) …et la ligne se TAIT : l'état vide de l'écran (« Relie ton premier compte ») le dit déjà, une seule fois.
+  if (!n && aucun) return null;
+  if (pasSu && n === 0) return null;
+  const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : tr('alertesG.rien');
   return (
-    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes' }}>
-      <Rangee icone={Icon ? <Icon name={n > 0 ? 'alert' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 ? 'ambre' : 'neutre'} fin="chevron"
+    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}) }}>
+      <Rangee icone={Icon ? <Icon name={n > 0 ? 'alert' : aucun ? 'link' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 ? 'ambre' : 'neutre'} fin="chevron"
         onClick={() => poserOuverte(true)} attrs={{ 'data-alertes-ouvrir': '', 'aria-haspopup': 'dialog', 'aria-label': titre + ' · ' + tr('alertesG.voir') }}/>
     </Groupe>
   );
@@ -102,8 +155,10 @@ export function FeuilleAlertes({ actif = true }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
   const ouverte = React.useSyncExternalStore(sAbonnerF, lireOuverte, () => false);
   React.useEffect(() => { if (!actif && ouverte) poserOuverte(false); }, [actif, ouverte]);
+  const hl = useHorsLigneEtat();
   return (
     <Feuille ouverte={ouverte && actif} onFermer={() => poserOuverte(false)} titre={tr('alertesG.titre')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-alertes-feuille': String(n) }}>
+      {hl ? <LigneHorsLigne/> : null}
       {n === 0 ? <p className="vrm-alertes-vide" data-alertes-vide="">{tr('alertesG.vide')}</p> : null}
       <HoteFeuille/>
     </Feuille>

@@ -90,6 +90,9 @@ export function parcoursEnvoi({ preuves = {}, depart = null, venteMs = null, bif
   // Retiré : le transporteur (retiré / livré), sinon la preuve « livrée » de la frise.
   if (t && ETATS_REMIS.has(etatT)) etapes.retire = fait(t.etatAt, 'transporteur');
   else if (lue(p.livree)) etapes.retire = fait(p.livree.t, p.livree.source);
+  // (11 déc., colis-deduits) « <acheteur> a reçu sa commande » : l'e-mail Vinted relié par identité. L'étape se dit
+  // alors « Reçue par l'acheteur » (source `acheteur`), avec la date de l'e-mail.
+  else if (lue(p.recue)) etapes.retire = fait(p.recue.t, 'acheteur');
   else etapes.retire = pasSu();
   // L'argent : SEULEMENT la commande finalisée ; la date = le versement LU, sinon aucune.
   etapes.argent = lue(p.finalisee) ? fait(lue(p.versee) ? p.versee.t : null, lue(p.versee) ? 'versement' : p.finalisee.source) : pasSu();

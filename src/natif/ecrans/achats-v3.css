@@ -1,0 +1,277 @@
+/* Achats, le dessin v3 (src/natif/ecrans/AchatsV3.jsx, 8 déc. — Julien : « vas-y applique ça » ; maquettes iPhone « droite » et
+   ordinateur « B ») — jetons --n-v3-* de src/natif/v3.css (clair = la v3 inversée). Aucun orange ; le point vert = « à jour ». */
+@layer vrm-v3 {
+:root body .av3 { display: block !important; padding: 0 0 8px !important; }
+
+/* Les puces sous le titre (src/achats/PucesAchats.jsx) : au téléphone la rangée garde sa hauteur (24 + 10), même vide. */
+:root body .av3-puces { display: flex !important; align-items: center !important; gap: 6px !important; box-sizing: content-box !important; min-height: 24px !important; margin: 0 !important; padding: 0 16px 10px !important; overflow: hidden !important; }
+:root body .av3-puces.av3-puces-ordi { min-height: 0 !important; padding: 0 !important; flex: none !important; }
+:root body .av3-puce {
+  appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important;
+  display: inline-flex !important; align-items: center !important; gap: 5px !important; height: 24px !important; margin: 0 !important; padding: 0 9px !important;
+  border: 0 !important; border-radius: 999px !important; background: var(--n-v3-puits) !important; box-shadow: none !important;
+  color: var(--n-v3-gris) !important; font: 400 12px/16px var(--n-police) !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; }
+:root body .av3-puces-ordi .av3-puce { height: 26px !important; padding: 0 10px !important; font-size: 12.5px !important; }
+:root body button.av3-puce { cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+:root body button.av3-puce::after { content: '' !important; position: absolute !important; inset: -10px -2px !important; }   /* 44 au doigt */
+:root body .av3-puce-forte { color: var(--n-v3-encre) !important; }
+:root body .av3-puce-point { width: 6px !important; height: 6px !important; border-radius: 50% !important; background: #1E9E55 !important; flex: none !important; }
+:root[data-theme="dark"] body .av3-puce-point { background: #3DD07A !important; }
+:root body button.av3-puce { min-height: 0 !important; margin: 0 !important; line-height: 1 !important; }
+:root body button.av3-puce::after { content: "" !important; position: absolute !important; inset: -10px -4px !important; }
+:root body .av3-puces-ordi button.av3-puce { height: 26px !important; }
+:root body .av3-puce-q { display: inline-grid !important; place-items: center !important; width: 15px !important; height: 15px !important; border-radius: 50% !important; border: 1px solid var(--n-v3-gt) !important; font-size: 9.5px !important; line-height: 1 !important; box-sizing: border-box !important; }
+:root body .av3-puce-pourquoi { margin: 0 0 14px !important; color: var(--n-v3-gris-2) !important; font: 400 15px/21px var(--n-police) !important; }
+
+/* La recherche et ses deux ronds (tri, « Liste ») : 40 de haut, rond. */
+:root body .av3-outils { display: flex !important; align-items: center !important; gap: 6px !important; margin: 0 !important; padding: 0 16px 12px !important; }
+:root body .av3-cherche {
+  display: flex !important; align-items: center !important; gap: 8px !important; flex: 1 1 auto !important; min-width: 0 !important; box-sizing: border-box !important;
+  height: 40px !important; margin: 0 !important; padding: 0 14px !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important;
+  background: transparent !important; color: var(--n-v3-gris) !important; }
+:root body .av3-cherche input {
+  flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+  background: transparent !important; box-shadow: none !important; outline: none !important; color: var(--n-v3-encre) !important; font: 400 16px/20px var(--n-police) !important; }
+:root body .av3-cherche input::placeholder { color: var(--n-v3-gris) !important; opacity: 1 !important; }
+:root body .av3-cherche:focus-within { border-color: var(--n-v3-encre) !important; }
+/* (8 déc., CI) le rond de 40 dessiné dans une cible de 44 MESURÉE : 2 px transparents autour, le trait en dedans */
+:root body .av3-outils .n-v3-pilule.n-v3-rond { width: 44px !important; height: 44px !important; min-height: 44px !important; margin: -2px !important; border: 2px solid transparent !important; background-clip: padding-box !important; box-shadow: inset 0 0 0 1px var(--n-v3-bord) !important; color: var(--n-v3-icone) !important; }
+:root body .av3-outils .n-v3-pilule.n-v3-rond::after { content: none !important; }
+:root body .av3-outils .n-v3-pilule-choix { position: absolute !important; inset: 0 !important; opacity: 0 !important; width: 100% !important; height: 100% !important; cursor: pointer !important; }
+
+/* Les points relais : l'en-tête (épingle, nom, nombre), puis la liste groupée de leurs colis. */
+:root body .av3-point { display: flex !important; align-items: center !important; gap: 6px !important; margin: 0 !important; padding: 4px 20px 8px !important; color: var(--n-v3-gris) !important; font: 600 13px/18px var(--n-police) !important; }
+:root body .av3-point-nom { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root body .av3-point-n { margin-left: auto !important; font-variant-numeric: tabular-nums !important; }
+/* Le code de retrait : une plaque à chasse fixe (« QR » quand le code est un QR). */
+:root body .av3 .n-v3-ligne-valeur:has(> .av3-plaque) { flex: none !important; }
+:root body .av3-point-sous { margin: -6px 0 8px !important; padding: 0 16px 0 41px !important; font: 400 12.5px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root body .av3-code-bloc { display: inline-flex !important; align-items: center !important; gap: 10px !important; }
+:root body .av3-qr { flex: none !important; display: block !important; width: 40px !important; height: 40px !important; padding: 3px !important; box-sizing: border-box !important; border-radius: 7px !important; background: #FFFFFF !important; }
+:root body .av3-qr img { display: block !important; width: 100% !important; height: 100% !important; image-rendering: pixelated !important; }
+:root body .av3-retire { flex: none !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; min-height: 44px !important; margin: 0 12px 0 0 !important; padding: 0 14px !important;
+  border: 1px solid var(--n-v3-bord) !important; border-radius: 12px !important; background: transparent !important; color: var(--n-v3-encre) !important; font: 600 14px/1 var(--n-police) !important; cursor: pointer !important; }
+:root body .av3-retire:active { background: var(--n-v3-trait) !important; }
+/* (8 déc., Julien : « exactement comme la maquette v3 ») LE CODE DE LA MAQUETTE « À retirer » : grand (22/700), à chasse fixe, espacé de
+   2 px, sans plaque — au téléphone il est le TITRE de la rangée (AchatsV3.jsx `RangeeCode`). À l'ordinateur, la même écriture en bout. */
+:root body .av3-plaque {
+  display: inline-block !important; box-sizing: border-box !important; padding: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important;
+  color: var(--n-v3-encre) !important; font: 700 22px/26px ui-monospace, "SF Mono", Menlo, monospace !important; font-variant-numeric: tabular-nums !important;
+  letter-spacing: 2px !important; white-space: nowrap !important; }
+/* La rangée de la maquette : 14 px autour, la tuile du QR 56 × 56 (blanc cassé, rayon 10, 6 px de marge), le rond coché 36 (44 au doigt). */
+:root body .av3 .n-v3-ligne.av3-ligne-code { display: flex !important; align-items: center !important; }
+:root body .av3 .n-v3-ligne.av3-ligne-code .n-v3-ligne-corps { flex: 1 !important; min-width: 0 !important; padding: 14px !important; }
+:root body .av3 .n-v3-ligne.av3-ligne-qr .n-v3-vignette { width: 56px !important; height: 56px !important; border-radius: 10px !important; background: #F4F4F6 !important; padding: 0 !important; overflow: hidden !important; }
+:root body .av3-qr.av3-qr-grand { width: 56px !important; height: 56px !important; padding: 6px !important; border-radius: 10px !important; background: #F4F4F6 !important; }
+:root body .av3 .n-v3-ligne.av3-ligne-code .n-v3-ligne-titre { overflow: visible !important; }
+:root body .av3-coche { flex: none !important; position: relative !important; display: grid !important; place-items: center !important; box-sizing: border-box !important; width: 44px !important; height: 44px !important;
+  margin: 0 10px 0 0 !important; padding: 0 !important; border: 0 !important; background: none !important; color: var(--n-v3-encre) !important; cursor: pointer !important; }
+:root body .av3-coche::before { content: '' !important; position: absolute !important; inset: 4px !important; border-radius: 99px !important; border: 1px solid var(--n-v3-bord) !important; }
+:root body .av3-coche:active::before { background: var(--n-v3-trait) !important; }
+:root body .av3-sans-photo { display: grid !important; place-items: center !important; color: var(--n-v3-gris) !important; width: 100% !important; height: 100% !important; background: var(--n-v3-puits) !important; }
+:root body .av3-logo { display: grid !important; place-items: center !important; width: 100% !important; height: 100% !important; background: #FFFFFF !important; }
+:root body .av3-verif { margin: 0 16px 12px !important; }
+:root body .av3-plus { display: flex !important; justify-content: center !important; margin: -4px 16px 12px !important; }
+:root body .av3-vide { margin: 8px 20px 14px !important; color: var(--n-v3-gris) !important; font: 400 14px/19px var(--n-police) !important; }
+/* « N remboursés ou plus anciens › » : une ligne (44 au doigt). */
+:root body .av3-anciens {
+  appearance: none !important; -webkit-appearance: none !important; display: flex !important; align-items: center !important; box-sizing: border-box !important;
+  min-height: 44px !important; margin: 0 !important; padding: 0 20px !important; border: 0 !important; background: transparent !important; box-shadow: none !important;
+  color: var(--n-v3-gris-2) !important; font: 400 13px/18px var(--n-police) !important; cursor: pointer !important; text-align: left !important; }
+/* « Argent à revenir », la carte courte (EN BAS au téléphone). */
+:root body .av3-bas { padding: 10px 0 0 !important; }
+:root body .av3-bas:empty { display: none !important; }
+:root body .av3-rv {
+  appearance: none !important; -webkit-appearance: none !important; display: flex !important; align-items: center !important; gap: 12px !important; box-sizing: border-box !important;
+  width: calc(100% - 32px) !important; margin: 0 16px 12px !important; padding: 12px 14px !important; border: 0 !important; border-radius: 18px !important;
+  background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; color: var(--n-v3-encre) !important; text-align: left !important; cursor: pointer !important; }
+:root body .av3-rv-photo { width: 42px !important; height: 42px !important; flex: none !important; border-radius: 11px !important; overflow: hidden !important; background: var(--n-v3-puits) !important; }
+:root body .av3-rv-photo img { width: 100% !important; height: 100% !important; object-fit: cover !important; display: block !important; }
+:root body .av3-rv-textes { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; min-width: 0 !important; }
+:root body .av3-rv-k, :root body .av3-rv-s { color: var(--n-v3-gris) !important; font: 400 12px/16px var(--n-police) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root body .av3-rv-s { margin-top: 2px !important; }
+:root body .av3-rv-v { flex: none !important; font: 700 22px/26px var(--n-police) !important; letter-spacing: -.4px !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+:root body .av3-rv-gt { flex: none !important; color: var(--n-v3-gt) !important; font: 400 17px/1 var(--n-police) !important; }
+
+/* ── L'ORDINATEUR (« B ») : une barre d'outils, deux colonnes (la liste ; 360 à droite), un seul bord gauche. ── */
+:root body .av3.av3-ordi { padding: 0 0 24px !important; }
+:root body .av3-outils.av3-outils-ordi { gap: 8px !important; padding: 0 !important; margin: 0 0 14px !important; }
+:root body .av3-outils-ordi .n-v3-compteurs { background: var(--n-v3-puits) !important; }
+:root body .av3-outils-ordi .av3-cherche { height: 42px !important; padding: 0 16px !important; gap: 10px !important; }
+:root body .av3-outils-ordi .av3-cherche input { font-size: 14px !important; }
+:root body .av3-outils-ordi .av3-tri { height: 42px !important; min-height: 42px !important; padding: 0 16px !important; font-size: 14px !important; border-color: var(--n-v3-bord) !important; }
+/* Ordinateur étroit (1024) : la recherche tombait à 46 px (un rond vide, sans loupe ni champ) et la colonne
+   « À retirer » à 344 px (« Adidas S… », « Jusqu'au 14 d ») — la barre passe à la ligne, la colonne de droite maigrit. */
+@media (max-width: 1279px) {
+  :root body .av3-outils.av3-outils-ordi { flex-wrap: wrap !important; }
+  :root body .av3-outils-ordi .av3-cherche { flex: 1 1 240px !important; min-width: 200px !important; }
+}
+:root body .av3-colonnes { display: grid !important; grid-template-columns: minmax(0, 1fr) 360px !important; gap: 20px !important; align-items: start !important; }
+@media (max-width: 1279px) { :root body .av3-colonnes { grid-template-columns: minmax(0, 1fr) 260px !important; } }
+:root body .av3-ordi .n-v3-liste { margin: 0 0 12px !important; }
+:root body .av3-ordi .av3-point { padding: 6px 4px 8px !important; }
+:root body .av3-ordi .av3-point-sous { padding-left: 25px !important; }
+:root body .av3-ordi .av3-groupe + .av3-groupe { margin-top: 12px !important; }
+:root body .av3-ordi .av3-vide { margin: 8px 4px 14px !important; }
+:root body .av3-ordi .av3-verif { margin: 0 0 12px !important; }
+:root body .av3-droite { display: flex !important; flex-direction: column !important; gap: 14px !important; min-width: 0 !important; }
+:root body .av3-carte { box-sizing: border-box !important; padding: 16px 18px !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+:root body .av3-carte-titre { margin: 0 0 8px !important; color: var(--n-v3-gris) !important; font: 600 13px/18px var(--n-police) !important; }
+:root body .av3-point-ligne {
+  appearance: none !important; -webkit-appearance: none !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important;
+  width: 100% !important; min-height: 38px !important; margin: 0 !important; padding: 9px 0 !important; border: 0 !important; border-top: 1px solid var(--n-v3-trait) !important;
+  background: transparent !important; color: var(--n-v3-encre) !important; font: 400 14px/18px var(--n-police) !important; text-align: left !important; cursor: pointer !important; }
+:root body .av3-carte-titre + .av3-point-ligne { border-top: 0 !important; }
+:root body .av3-point-ligne > span { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root body .av3-point-ligne > b { font-weight: 700 !important; font-variant-numeric: tabular-nums !important; }
+:root body .av3-rv.av3-rv-ordi { display: block !important; width: 100% !important; margin: 0 !important; padding: 16px 18px !important; }
+:root body .av3-rv-ordi .av3-rv-k { font: 600 13px/18px var(--n-police) !important; margin-bottom: 6px !important; }
+:root body .av3-rv-ordi .av3-rv-v { font-size: 30px !important; line-height: 34px !important; letter-spacing: -.6px !important; }
+:root body .av3-rv-ordi .av3-rv-s { font-size: 13px !important; line-height: 18px !important; margin: 4px 0 10px !important; }
+:root body .av3-droite .av3-anciens { padding: 0 4px !important; min-height: 38px !important; }
+/* La ligne du titre à l'ordinateur : le titre, les puces, puis les gestes à droite (Calculette, Relier, « ⋯ »). */
+:root body [data-ach-titre-ordi-v3] { display: flex !important; align-items: center !important; gap: 14px !important; }
+:root body [data-ach-titre-ordi-v3] > .vrm-achats-tete-ordi { margin-left: auto !important; display: flex !important; align-items: center !important; gap: 8px !important; }
+:root body [data-ach-titre-ordi-v3] .vrm-achats-scan { display: flex !important; gap: 8px !important; align-items: center !important; }
+:root body [data-ach-titre-ordi-v3] .vrm-achats-scan .n-v3-pilule { height: 38px !important; min-height: 38px !important; padding: 0 14px !important; gap: 8px !important; font-size: 14px !important; border-color: var(--n-v3-bord) !important; color: var(--n-v3-encre) !important; }
+:root body [data-ach-titre-ordi-v3] [data-ach-plus] { width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important; padding: 0 !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; }
+/* La rangée des plateformes à l'ordinateur : « Photos · Liste » à son bout. */
+:root body [data-achats-barre-fin] { display: flex !important; align-items: center !important; gap: 8px !important; }
+:root body [data-achats-barre-fin] > .n-fsc { flex: 1 1 auto !important; min-width: 0 !important; }
+/* La barre « Points relais » d'hier ne se pose plus sur Achats (téléphone et ordinateur) : « ⋯ » l'ouvre. */
+:root body .vrm-achats[data-achats-v3] [data-achats-pr-v3][data-achats-pr="ferme"] { display: none !important; }
+}
+/* Ce qu'Achats a EN PLUS de la v3 (sous la liste) : au dessin v3 — listes groupées de surface (rayon 18, gouttière 16), icônes de 15
+   sans pastille, rangées de 50, en-têtes 13/500 gris. */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources { margin: 0 !important; padding: 0 !important; }
+  :root body .vrm-achats[data-achats-v3] .vrm-pour-acheter { margin: 0 0 12px !important; border-radius: 18px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+  :root body .vrm-achats[data-achats-v3] .vrm-pour-acheter .vrm-ui-ligne { min-height: 50px !important; margin: 0 !important; padding: 0 14px !important; gap: 12px !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; width: 100% !important; }
+  :root body .vrm-achats[data-achats-v3] .vrm-pour-acheter .vrm-ui-ligne + .vrm-ui-ligne { box-shadow: inset 0 1px 0 var(--n-v3-trait) !important; }
+  :root body .vrm-achats[data-achats-v3] .vrm-pour-acheter .vrm-plus-icone { width: auto !important; height: auto !important; background: none !important; border-radius: 0 !important; color: var(--n-v3-gris-2) !important; }
+  :root body .vrm-achats[data-achats-v3] .vrm-pour-acheter .vrm-plus-icone svg { width: 15px !important; height: 15px !important; }
+  :root body .vrm-achats[data-achats-v3] .vrm-pour-acheter .vrm-ui-ligne-titre { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-achats[data-achats-v3] .vrm-recus-email { margin: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; border: 0 !important; }
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-recus-bas { margin: 0 16px 12px !important; }
+}
+  /* (8 déc., coordinateur) « Sources » : un GROUPE, pas une carte dans une carte — l'en-tête (« Sources » + « ? ») au-dessus,
+     puis les rangées sur leur surface ; aucune bande vide. */
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources > .n-carte { display: block !important; gap: 0 !important; margin: 0 16px 12px !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources > .n-carte > .n-carte-tete { display: flex !important; align-items: center !important; min-height: 32px !important; margin: 0 !important; padding: 0 0 0 4px !important; }
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources .n-carte-titre { margin: 0 !important; font: 600 15px/20px var(--n-police) !important; letter-spacing: normal !important; text-transform: none !important; color: var(--n-v3-gris) !important; }
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources > .n-carte > .n-carte-corps { margin: 0 !important; padding: 0 !important; border-radius: 18px !important; overflow: hidden !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources .n-carte-corps :is(.n-rangee, .n-groupe, .vrm-ms-corps) { margin: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources .n-carte-corps .n-rangee + .n-rangee { box-shadow: inset 0 1px 0 var(--n-v3-trait) !important; }
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources .n-carte-corps .n-rangee :is(button, a, [class*="n-rangee-"]) { background-color: transparent !important; box-shadow: none !important; }
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources .vrm-ms-hors { margin: 0 !important; padding: 8px 16px 12px !important; color: var(--n-v3-gris) !important; }
+  /* « Achats hors plateforme » : UNE rangée de la même surface (icône, mot, « Ajouter » en lien), plus un bandeau. */
+  :root body .vrm-achats[data-achats-v3] [data-achats-hors] { margin: 0 0 12px !important; border: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; }
+  :root body .vrm-achats[data-achats-v3] [data-achats-hors] > div:first-child { min-height: 50px !important; padding: 0 4px 0 14px !important; }
+  :root body .vrm-achats[data-achats-v3] [data-achats-hors] [data-achats-hors-entete] > span:last-of-type > span:first-child { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root body .vrm-achats[data-achats-v3] [data-achats-hors] [data-achats-hors-entete] > span:first-child { color: var(--n-v3-gris-2) !important; }
+  :root body .vrm-achats[data-achats-v3] [data-achat-hors-ajouter] { min-height: 44px !important; padding: 0 12px !important; border: 0 !important; border-radius: 10px !important; background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; font: 600 15px/1 var(--n-police) !important; }
+  /* UN rythme de 12 px entre les blocs (liste, Argent, hors plateforme, Sources, la suite). */
+  :root body .vrm-achats[data-achats-v3] .av3 { padding-bottom: 0 !important; }
+  :root body .vrm-achats[data-achats-v3] .av3-bas { padding-top: 12px !important; }
+  :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources { margin: 0 !important; padding: 0 !important; }
+  @media (min-width: 760px) { :root body .vrm-achats[data-achats-v3] > .vrm-achats-sources > .n-carte { margin: 0 0 12px !important; } :root body .vrm-achats[data-achats-v3] .vrm-pour-acheter-bloc { margin: 0 !important; } }
+}
+
+@layer vrm-v3 {
+/* (8 déc., maquette iPhone de droite) Les plateformes ET « Comptes » sur UNE rangée qui défile, fondue à droite ; « Comptes · Tous »
+   écrit (plus l'icône seule) ; 10 px d'air avant les compteurs. Seulement sous les puces d'Achats (`.av3-puces +`). */
+@media (max-width: 759px) {
+  :root body .av3-puces + [data-achats-barre] { margin-bottom: 10px !important; }
+  :root body .av3-puces + [data-achats-barre] .n-fsc { overflow-x: auto !important; overflow-y: hidden !important; flex-wrap: nowrap !important; scrollbar-width: none !important; padding-right: 28px !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent) !important; mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent) !important; }
+  :root body .av3-puces + [data-achats-barre] .n-fsc::-webkit-scrollbar { display: none !important; }
+  :root body .av3-puces + [data-achats-barre] .n-fsc > .n-fsc-defile { flex: none !important; overflow: visible !important; }
+  :root body .av3-puces + [data-achats-barre] .n-fsc-b .n-fsc-l, :root body .av3-puces + [data-achats-barre] .n-fsc-b .n-fsc-v { display: inline !important; }
+  :root body .av3-puces + [data-achats-barre] .n-fsc-b :is(.n-fsc-ic, .n-fsc-chevron) { display: none !important; }
+}
+/* (8 déc., maquette B) UN SEUL bord à l'ordinateur : le titre, les plateformes, la barre d'outils, la liste et la colonne de droite
+   partent du même x (celui de l'écran : la tête rend ses 16 px) et finissent au même x. */
+@media (min-width: 760px) {
+  :root body [data-ach-titre-ordi-v3] { margin-inline: -16px !important; width: calc(100% + 32px) !important; max-width: none !important; box-sizing: border-box !important; }
+  :root body [data-achats-barre-fin] > .n-fsc { padding-inline: 0 !important; }
+}
+}
+
+@layer vrm-v3 {
+/* (8 déc. — Julien : « mets aussi les annulés avec ceux qui n'ont pas été récupérés ») « Annulés et retours » : un en-tête de groupe
+   (titre, nombre, « X € à revenir », « ? »), puis les rangées sur leur surface. Au téléphone sous la liste ; à l'ordinateur la
+   première carte de droite (les rangées à plat dans la carte, aucune surface dans une surface). */
+:root body .av3-ar { margin: 0 !important; }
+:root body .av3-ar-tete { display: flex !important; align-items: center !important; gap: 10px !important; min-height: 32px !important; margin: 0 16px 6px !important; padding: 0 0 0 4px !important; }
+:root body .av3-ar-textes { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 1px !important; }
+:root body .av3-ar-titre { display: flex !important; align-items: baseline !important; gap: 6px !important; min-width: 0 !important; margin: 0 !important; color: var(--n-v3-gris) !important; font: 600 15px/20px var(--n-police) !important; white-space: nowrap !important; }
+:root body .av3-ar-titre > span:first-child { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root body .av3-ar-n { flex: none !important; color: var(--n-v3-gris-2) !important; font-weight: 500 !important; font-variant-numeric: tabular-nums !important; }
+:root body .av3-ar-eur { color: var(--n-v3-encre) !important; overflow: hidden !important; text-overflow: ellipsis !important; font: 600 14px/18px var(--n-police) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+:root body button.av3-ar-q { appearance: none !important; -webkit-appearance: none !important; position: relative !important; flex: none !important; display: inline-grid !important; place-items: center !important;
+  width: 22px !important; height: 22px !important; min-width: 0 !important; min-height: 0 !important; margin: 0 4px 0 0 !important; padding: 0 !important; border: 1px solid var(--n-v3-bord) !important; border-radius: 999px !important;
+  background: transparent !important; color: var(--n-v3-gris) !important; font: 600 12px/1 var(--n-police) !important; cursor: pointer !important; }
+:root body button.av3-ar-q::after { content: '' !important; position: absolute !important; inset: -11px !important; }
+:root body .av3-ar-pourquoi { margin: 0 20px 10px !important; color: var(--n-v3-gris) !important; font: 400 13px/18px var(--n-police) !important; }
+:root body .av3-ar-trace { display: inline-flex !important; align-items: center !important; gap: 6px !important; min-width: 0 !important; overflow: hidden !important; }
+:root body .av3-ar-trace > span:last-child { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+:root body .av3-ar .av3-anciens { padding: 0 20px !important; }
+/* L'ordinateur : la carte de droite. */
+:root body .av3-ar.av3-ar-ordi { padding: 14px 0 6px !important; }
+:root body .av3-ar:not(.av3-ar-ordi) .av3-ar-tete { margin: 0 22px 6px !important; padding: 0 !important; }   /* (10 déc., capture iPhone de Julien) « Annulés et retours » et son « ? » sur la gouttière de 22, au bord de la carte (ils étaient à 20) */
+:root body .av3-ar-ordi .av3-ar-tete { margin: 0 14px 4px 18px !important; padding: 0 !important; }
+:root body .av3-ar-ordi .av3-ar-titre { font: 600 13px/18px var(--n-police) !important; }
+:root body .av3-ar-ordi .n-v3-liste { margin: 0 !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; }
+:root body .av3-ar-ordi .n-v3-ligne-corps { padding: 8px 18px !important; gap: 10px !important; }
+:root body .av3-ar-ordi .n-v3-vignette { width: 36px !important; height: 36px !important; border-radius: 9px !important; }
+:root body .av3-ar-ordi .n-v3-ligne + .n-v3-ligne::before { left: 64px !important; }
+:root body .av3-ar-ordi .n-v3-ligne-titre { font-size: 14px !important; line-height: 18px !important; }
+:root body .av3-ar-ordi .av3-ar-pourquoi { margin: 0 18px 8px !important; }
+:root body .av3-ar-ordi .av3-anciens { padding: 0 18px !important; min-height: 38px !important; }
+}
+@layer vrm-v3 {
+/* (8 déc.) Le squelette d'attente de la vitrine sans marge haute : sa marge passait au travers de l'écran (8 px) et la liste, en
+   arrivant, remontait tout l'écran (layout-shift). */
+:root body .vrm-achats[data-achats-v3] > .vrm-skeleton:first-child { margin-top: 0 !important; }
+:root body .vrm-achats[data-achats-v3] { display: flow-root !important; }
+:root body .n-fsc[data-fsc-attente] > * { visibility: hidden !important; }
+}
+
+@layer vrm-v3 {
+/* (8 déc. soir, maquette v3 — Achats et À retirer au téléphone) Les tuiles En route · À retirer · Arrivés, la rangée
+   Action ⌄ · Récents ⌄ · filtre · ⋯, puis la liste et les deux portes ; la page À retirer : une carte par code (QR, code, ✓). */
+@media (max-width: 759px) {
+  :root body .av3-tel { display: flex !important; flex-direction: column !important; gap: 12px !important; padding: 0 !important; }
+  :root body .av3-tel > .av3-tuiles { margin: 0 !important; }
+  :root body .av3-tel > .av3-outils-tel { margin: 0 !important; gap: 8px !important; flex-wrap: nowrap !important; }
+  :root body .av3-tel > .av3-outils-tel > [data-av3-plus] { margin-left: auto !important; }
+  :root body .av3-tel > .av3-outils { margin: 0 !important; }
+  :root body .av3-tel > .n-v3-entete-liste, :root body .av3-tel .av3-groupe > .n-v3-entete-liste { margin: 4px 0 -4px !important; }
+  :root body .av3-tel > .av3-portes { margin: 0 !important; }
+  :root body .av3-page-retirer .av3-groupe { display: flex !important; flex-direction: column !important; gap: 8px !important; }
+  :root body .av3-code-carte { display: flex !important; align-items: center !important; gap: 14px !important; min-height: 96px !important; padding: 12px 12px 12px 12px !important;
+    border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; box-sizing: border-box !important; }
+  :root body .av3-code-qr { flex: none !important; display: grid !important; place-items: center !important; width: 72px !important; height: 72px !important; border-radius: 10px !important;
+    background: #FFFFFF !important; color: #1C1C1E !important; overflow: hidden !important; }
+  :root body .av3-code-qr > img { width: 64px !important; height: 64px !important; object-fit: contain !important; image-rendering: pixelated !important; }
+  :root body .av3-code-textes { flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; flex-direction: column !important; gap: 2px !important; }
+  :root body .av3-code-n { color: var(--n-v3-encre) !important; font: 700 24px/28px ui-monospace, 'SF Mono', Menlo, monospace !important; letter-spacing: .04em !important;
+    font-variant-numeric: tabular-nums !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root body .av3-code-sous { color: var(--n-v3-gris) !important; font: 400 13px/17px var(--n-police) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root body .av3-code-titre { color: var(--n-v3-gris-2) !important; font: 400 12px/16px var(--n-police) !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root body .av3-code-carte > .av3-code-coche { flex: none !important; }
+  :root body .av3-retirer-gestes { margin: 4px 0 0 !important; justify-content: flex-start !important; }
+}
+}
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root[data-vrm-av3-page="retirer"] body [data-tache="achats"] > [data-achats-barre] { display: none !important; }
+}
+}
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root body button.av3-code-ouvrir { appearance: none !important; flex: 1 1 auto !important; min-width: 0 !important; display: flex !important; align-items: center !important; gap: 14px !important;
+    margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important; color: inherit !important; text-align: start !important; font: inherit !important; cursor: pointer !important; }
+}
+}

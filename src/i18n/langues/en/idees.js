@@ -40,7 +40,7 @@ export default {
 
   "at.fermer": "Close",
   "at.annuler": "Cancel",
-  "at.raison.numeroEcrit": "You number your pairs yourself: VRM doesn’t give a No. Create this listing on Vinted with your own No.",
+  "at.raison.numeroEcrit": "You number your items yourself: VRM doesn’t give a No. Create this listing on Vinted with your own No.",
   "at.raison.numeros": "Your numbers aren’t loaded yet: try again in a moment.",
   "at.bouton": "In another size",
   "at.titre": "In another size",
@@ -149,5 +149,9 @@ export default {
   "ia.vm.annulee.art": "Sale undone: nothing counted, the item is back in stock.",
   "lt.quoi.rangee": "Put away in Stock",
   "lt.src.rangement": "its Stock slot",
-  "lt.pasSu.rangement": "the Stock slot"
+  "lt.pasSu.rangement": "the Stock slot",
+  // (1er déc., lot une / frise de la fiche)
+  "lt.datePasSue": "date unknown",
+  "fd.frise.vide": "Nothing proven yet.",
+  "fd.frise.pasLu": "Not read yet: {quoi}",
 };

@@ -20,6 +20,8 @@ import { STYLE_FLOU, vcFloute } from '../flouCompte.js';
 import { ListeParCompte } from '../GroupesComptes.jsx'; // (11 nov.) lignes floutées regroupées par compte
 import { lienDe, vcReliable } from '../lienVestiaire.js';
 import React, { useState, useEffect } from 'react';
+// (10 déc.) « Recevoir tes ventes par e-mail », proposé une fois : chargé à la demande (aucun octet de plus pour l'écran).
+const ProposerGuideVentesEmail = lazySur(() => import('../GuideVentesEmail.jsx').then((m) => ({ default: m.ProposerGuideVentesEmail })));
 import { useLigne, ReluIlYa } from '../magasin/useLigne.jsx';
 import { texteDe } from '../magasin/projection.js';   // (30 nov., magasin-local) la copie de l'appareil, marquée
 import { lazySur } from '../chargementSur.js';   // (15 nov.) un morceau qui rate : relancé, puis rechargement propre ou « Mettre à jour VRM »
@@ -55,6 +57,8 @@ import AimesVestiaire from '../AimesVestiaire.jsx';
 import { lignesAimes, etatRecetteFavori } from '../aimesVestiaire.js';
 import { photosExigeesVc } from "../photosVestiaire.js";
 import { tr, langueCourante } from "../i18n/index.js";
+import { OffresVestiaireMessages, PhotoOffreVc } from './OffresVestiaireMessages.jsx';   // (8 déc.) sortie pour Messages (budget-vitesse)
+import { ficheDuNumero } from './ficheDuNumero.js';   // (8 déc.) sortie pour Messages (budget-vitesse)
 import { dateEnLigneVc, phraseEnLigneVc } from '../dateMiseVc.js';   // (20 nov., 5.410) depuis quand l'article est en ligne
 import { AFaireSite } from '../plateformes/AFaireSite.jsx';   // (14 nov., refonte visible) « À faire · N › »
 import { IconePlus } from '../plateformes/IconePlus.jsx';
@@ -81,15 +85,6 @@ const OffresVestiaire = aLaDemande(() => import('../OffresVestiaire.jsx'));
 // La fiche VRM d'un N° — par le NUMÉRO seulement (l'identité écrite sur le carton,
 // §5). Deux fiches sous ce N° qui ne portent pas le même titre : il ne désigne
 // personne (la règle de `numEbayLu`) ⇒ `null`, jamais un choix au hasard.
-const ficheDuNumero = (num) => {
-  const k = cleNum(num || ''); if (!k) return null;
-  let fiches = {}; try { fiches = load('vinted_annonce_numeros', {}) || {}; } catch (_) {}
-  const porteurs = Object.values(fiches).filter((f) => f && f.numero != null && cleNum(f.numero) === k);
-  if (!porteurs.length) return null;
-  if (new Set(porteurs.map((f) => normTitle(f.title || ''))).size > 1) return null;
-  const f = porteurs.slice().sort((a, b) => (Number(b.numberedAt) || 0) - (Number(a.numberedAt) || 0))[0];
-  return { titre: f.title || '', photo: f.photo || null };
-};
 // ⟦← App.jsx #6⟧
 // ⟦→ ecrans/Ebay.jsx #25⟧
 // (17 oct.) Les achats eBay sont lus (Trading GetMyeBayBuying) : `EbayAchats`
@@ -183,7 +178,7 @@ function ClePhotoroom({ cadre = true }) {
     </div>
   );
   return (
-    <section data-photoroom-cle={etat} aria-label="Ta clé Photoroom"
+    <section data-photoroom-cle={etat} aria-label={tr('td.clePhotoroom')}
       style={cadre ? { background: C.card, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16, display: 'grid', gap: 14 } : { display: 'grid', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 12, display: 'grid', placeItems: 'center', background: `${C.text}0d`, color: C.text, flex: '0 0 auto' }}><Icon name="image" size={20}/></span>
@@ -227,10 +222,10 @@ function ClePhotoroom({ cadre = true }) {
 
       {formulaire && (
         <form data-photoroom-form="" onSubmit={(e) => { e.preventDefault(); poser(); }} style={{ display: 'grid', gap: 8 }}>
-          <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}><label htmlFor="vrm-photoroom-cle">{remplacer ? 'Colle ta nouvelle clé' : 'Colle ta clé API Photoroom'}</label>{' '}<Pourquoi titre="Ta clé Photoroom">VRM la vérifie chez Photoroom (sans dépenser d'image), puis la range chiffrée. Tu n'en reverras que les 4 derniers caractères.</Pourquoi></span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: C.text }}><label htmlFor="vrm-photoroom-cle">{remplacer ? 'Colle ta nouvelle clé' : 'Colle ta clé API Photoroom'}</label>{' '}<Pourquoi titre={tr('td.clePhotoroom')}>VRM la vérifie chez Photoroom (sans dépenser d'image), puis la range chiffrée. Tu n'en reverras que les 4 derniers caractères.</Pourquoi></span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <input id="vrm-photoroom-cle" data-photoroom-champ="" value={val} onChange={(e) => setVal(e.target.value)} type="password" autoComplete="off" spellCheck={false} autoCapitalize="off"
-              placeholder="Ta clé Photoroom" aria-label="Clé API Photoroom"
+              placeholder={tr('td.clePhotoroom')} aria-label={tr('td.cleApiPhotoroom')}
               style={{ flex: '1 1 200px', minWidth: 0, minHeight: 44, boxSizing: 'border-box', padding: '0 12px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.bg, color: C.text, fontSize: 17, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}/>
             <button type="submit" data-photoroom-enregistrer="" disabled={!!occupe || !val.trim()} style={{ ...bouton(true), opacity: (occupe || !val.trim()) ? 0.55 : 1 }}>{occupe === 'poser' ? 'Vérification…' : 'Vérifier et ranger'}</button>
             {remplacer && <Bouton variante="discret" onClick={() => { setRemplacer(false); setVal(''); }} style={bouton(false)}>Annuler</Bouton>}
@@ -385,7 +380,7 @@ function AnnoncesVestiaire() {
         {baisseOuverte ? <FeuilleExtension action="baisser" site="vestiaire" ids={liste.filter((l) => l.etat === 'en-ligne').map(({ id }) => String(id))} onFermer={() => setBaisseOuverte(false)}/> : null}
         {/* (2 nov., soir) « c'est beaucoup zoomé sur le produit » : la photo ENTIÈRE
             (contenue sur fond blanc, `vrm-vc-catalog`), aux proportions des fiches. */}
-        <section className="vrm-pf-liste vrm-vc-catalog" aria-label="Mes annonces Vestiaire" data-pf-liste="vestiaire" style={{ margin: 0 }}>
+        <section className="vrm-pf-liste vrm-vc-catalog" aria-label={tr('vcx.liste')} data-pf-liste="vestiaire" style={{ margin: 0 }}>
           {/* (11 nov.) Regroupées par compte quand un compte Vestiaire est ouvert (src/regroupeComptes.js, suit le flou). */}
           {!visibles.length ? <p className="vrm-pf-vide" data-vc-annonces-rien="">{tr('plateformes.rien')}</p> : null}
           {/* (30 nov., lot vestiaire-design — Julien : « les annonces Vestiaire Collective qui sont pas très belles ») UNE rangée
@@ -463,7 +458,7 @@ function AnnoncesVestiaire() {
         <div className="vrm-pf-pied vrm-pf-pied-vc">
         {/* (9 nov., lot AI) UNE ligne courte (« au moins 3 annonces · lu il y a 7 j · à confirmer »),
             ambre si la lecture est à refaire ; la phrase d'avant, entière, dans la pop-up. */}
-        <InfoPop nom="vc-fraicheur" titre="Tes annonces Vestiaire" ton={vieille || sansFiche ? 'ambre' : 'neutre'}
+        <InfoPop nom="vc-fraicheur" titre={tr('td.t.tesAnnoncesVestiaire')} ton={vieille || sansFiche ? 'ambre' : 'neutre'}
           attrs={{ 'data-vc-annonces-fraicheur': '' }}
           puces={[{ texte: `${d.complet ? '' : 'Au moins '}${n} annonce${n > 1 ? 's' : ''}` }, { texte: `Lu ${ageCourtVc(d.capturedAt)}` }, vieille ? { texte: 'Pas revue récemment', ton: 'ambre' } : null, sansFiche ? { texte: 'Fiches à venir', ton: 'ambre' } : null].filter(Boolean)}
           phrase={vieille ? 'Ouvre « Mes articles » sur Vestiaire pour les relire.' : sansFiche ? 'Mets l’extension à jour pour voir photo, titre et prix.' : `${n} annonce${n > 1 ? 's' : ''} lue${n > 1 ? 's' : ''} sur Vestiaire.`}>
@@ -825,7 +820,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
           <h2 id={titreId} className="vrm-recap-nom">{titre}</h2>
           <p className="vrm-recap-sous">Vestiaire Collective</p>
         </div>
-        <button ref={fermerRef} type="button" className="vrm-recap-fermer" aria-label="Fermer les détails de la vente" onClick={fermer}><Icon name="close" size={18}/></button>
+        <button ref={fermerRef} type="button" className="vrm-recap-fermer" aria-label={tr('ventes.fermerDetailsVente')} onClick={fermer}><Icon name="close" size={18}/></button>
       </header>
       <section className="vrm-recap-etat" data-recap-etat={etat}>
         <p className="vrm-recap-phrase" data-recap-phrase=""><strong>{phrase.gras}</strong>{phrase.suite ? ' ' + phrase.suite : ''}</p>
@@ -838,7 +833,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
           authentification → validé/refusé → payé), chaque étape lue (src/parcoursVestiaire.js), et le
           moment où l'argent arrive (CA daté au versement). Une vente annulée n'a pas de parcours. */}
       {!vcVenteAnnulee(v) ? <ParcoursVestiaire v={v} colisFait={fait || null}/> : null}
-      <section className="vrm-recap-argent" aria-label="L'argent">
+      <section className="vrm-recap-argent" aria-label={tr('ventes.argent')}>
         <h3 className="vrm-recap-titre">L'argent</h3>
         <dl>
           {/* (11 nov. soir, Julien) « Prix · Frais Vestiaire (%) · Pour toi » : les frais LUS (`fraisVc`),
@@ -852,7 +847,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
           {!vcVenteAnnulee(v) ? <LigneArgentVc v={v}/> : null}
         </dl>
       </section>
-      <section className="vrm-recap-details" aria-label="Détails">
+      <section className="vrm-recap-details" aria-label={tr('br.details')}>
         <dl>
           <div className="vrm-recap-ligne"><dt>Vendue</dt><dd>{v.date ? dateCourteVc(v.date) : '— date pas lue'}</dd></div>
           {refVc ? <div className="vrm-recap-ligne" data-recap-ref-vc={v.productId}><dt>Vestiaire</dt><dd>{refVc}</dd></div> : null}
@@ -862,7 +857,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
         </dl>
         {enV ? <p data-vc-vente-vinted="" className="vrm-recap-issue">Encore en ligne sur Vinted : retire-la, sinon double vente. <a href={`https://www.vinted.fr/items/${enV.id}`} target="_blank" rel="noreferrer">Ouvrir l'annonce ↗</a></p> : null}
       </section>
-      <section className="vrm-recap-gestes" aria-label="Actions">
+      <section className="vrm-recap-gestes" aria-label={tr('fiche.actions')}>
         {v.aExpedier && !fait && v.bordereau ? <div className="vrm-recap-principal vrm-rangee-bord" data-rangee-bord=""><PastilleTransporteur t={trV} C={C} data-recap-transporteur=""/><BoutonImprimerVc v={v} grand/></div> : null}
         {!(v.aExpedier&&!fait)&&v.bordereau?.id?<BoutonImprimerVc v={v} lectureSeule/>:null}
         {v.prixVente && !vcVenteAnnulee(v) ? <FactureVcVente plateforme="vestiaire" vente={v} deps={DEPS_FACTURE}/> : null}
@@ -885,7 +880,7 @@ function LigneVenteVc({ v, fait, enV, flou, i = 0 }) {
       montant={prixPrincipal != null ? `${eurosLigne(prixPrincipal)}\u00a0€` : '—'} benef={benef} recap={recap}
       fusion={{ nom: titre, num: v.num || '', site: 'vestiaire', siteNom: 'Vestiaire', transp: trV && trV.cle ? trV : null, taille: '', ref: refVc,
         prix: prixPrincipal != null ? `${eurosLigne(prixPrincipal)}\u00a0€` : '', sousPrix: pourToi, benefSu, deuxLignes: true }}
-      frise={fuVc ? <Frise etapes={fuVc} cle={'vc' + v.id} className="vrm-fu-ligne-frise" label="Où en est la vente"/> : null}/>
+      frise={fuVc ? <Frise etapes={fuVc} cle={'vc' + v.id} className="vrm-fu-ligne-frise" label={tr('ventes.vente3')}/> : null}/>
   );
 }
 // ⟦← App.jsx #13⟧
@@ -922,7 +917,7 @@ function VentesVestiaire({ comptes }) {
   // total « toutes plateformes » (« au moins »). La phrase le dit, des mêmes lignes.
   const nPasSur = d && d.ventes ? Object.values(d.ventes).filter((v) => v && typeof v === 'object' && !vcVenteAnnulee(v) && montantRecuVc(v).eur == null).length : 0;
   const phraseMontant = <div data-vc-ventes-montant="" data-vc-ventes-pas-sur={nPasSur} style={{ ...style, marginTop: 8 }}>{nPasSur
-    ? <span title="Montant pas sûr : prix de vente ou somme versée ? Chaque total le dit à côté (« au moins »).">{nPasSur} vente{nPasSur > 1 ? 's' : ''} non comptée{nPasSur > 1 ? 's' : ''}</span>
+    ? <span title={tr('td.montantPasPrixVente')}>{nPasSur} vente{nPasSur > 1 ? 's' : ''} non comptée{nPasSur > 1 ? 's' : ''}</span>
     : null}</div>;
   let corps;
   if (d === undefined) corps = <div data-vc-ventes="charge" style={style}>Lecture de tes ventes Vestiaire…</div>;
@@ -968,6 +963,8 @@ function VentesVestiaire({ comptes }) {
   return (
     <Card style={{ padding: 16 }}>
       <div style={{ fontSize: 15, fontWeight: 700, color: C.text, marginBottom: 6 }}>Tes ventes Vestiaire</div>
+      {/* (10 déc.) Aucun e-mail Vestiaire jamais reçu : le guide pour les faire suivre, proposé une fois. */}
+      <React.Suspense fallback={null}><ProposerGuideVentesEmail site="vestiaire"/></React.Suspense>
       {corps}
       {d && d.ventes && Object.keys(d.ventes).length ? phraseMontant : null}
       {d && d.ventes && Object.keys(d.ventes).length ? <FactureVcTete deps={DEPS_FACTURE} ventes={Object.entries(d.ventes).filter(([, v]) => v && typeof v === 'object' && !vcVenteAnnulee(v)).map(([id, v]) => ({ id, ...v }))}/> : null}
@@ -1093,12 +1090,6 @@ function FilVestiaire({ conv, num, titre, envoi, annonce = false, offre = null, 
     </CadreFil>
   );
 }
-// (4 nov., 5.319) La photo d'un article dans une offre Vestiaire (adresse images.vestiairecollective.com vérifiée).
-function PhotoOffreVc({ src, className }) {
-  const [ko, setKo] = useState(false);
-  const url = urlPhotoVc(src);
-  return url && !ko ? <img src={url} className={className} alt="" loading="lazy" data-vrm-vignette="" onError={() => setKo(true)}/> : <span className={className} aria-hidden="true"/>;
-}
 // (21 nov.) Le rang d'un compte dans Messages · Vestiaire : 0 = le compte ouvert dans l'onglet, puis chaque autre compte
 // (un rang chacun, dans un ordre stable), puis « pas su » en dernier. Jamais un mélange (règle du 12 nov.).
 export function rangsComptesVc(comptes, ouvert) {
@@ -1202,7 +1193,7 @@ function MessagesVestiaire() {
           <a data-vc-messages-ouvrir="" href={lien} target="_blank" rel="noreferrer" className="vrm-pied-lien" data-pied-lien="ouvrir-vc">{page ? 'Ouvrir la messagerie ↗' : 'Ouvrir Vestiaire ↗'}</a>
         </div>
         <AimesVestiaire etat={lignesAimes({ aimes: d.aimes, items: d.items, numDe: (pid) => cleNum((pid && d.liens[pid]) || '') })} recette={etatRecetteFavori(d.recettesOffres && d.recettesOffres.favori)}
-          cap={extSait('vcaimes')} versionExt={String(EXT_CAPACITES.vcaimes || '').replace(/\.0$/, '')} envoyer={async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }} Photo={PhotoOffreVc} Feuille={SheetShell}/>
+          cap={extSait('vcaimes')} versionExt={String(EXT_CAPACITES.vcaimes || '').replace(/\.0$/, '')} envoyer={async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }} Photo={PhotoOffreVc} Feuille={SheetShell} confirmer={askConfirm}/>
         <OffresVestiaire etat={offreFil ? offresDu((p) => p !== pidOuvert) : offresEtat} {...propsOffres}/>
         <div className="vrm-message-workspace">
           <div className="vrm-inbox-column">
@@ -1224,7 +1215,7 @@ function MessagesVestiaire() {
                         photo={(fv && fv.photo) || v.photoArticle} nom={(fv && fv.titre) || v.titreArticle || 'Article Vestiaire'} quand={isFinite(t) ? t : null} couleurHeure={v.nonLu === true ? C.text : C.muted}
                         titre={v.num || v.titreArticle ? '' : 'Pas reliée à un article VRM'} num={v.num}
                         extrait={v.apercu || (v.lu ? '' : 'Texte pas encore lu')} toi={!!v.apercu && v.deMoi} couleurExtrait={v.nonLu === true ? C.text : C.muted}
-                        apres={<>{offresEtat.etat === 'lu' && v.pid && offresEtat.parProduit[v.pid] ? <span className="vrm-of-tag" data-vc-conv-offre={offresEtat.parProduit[v.pid].id}>offre {euros(offresEtat.parProduit[v.pid].offre)}</span> : null}{v.nonLu == null ? <span className="vrm-msg-etat" title="Vestiaire ne dit pas si elle est lue" style={{ color: C.muted, borderColor: C.border }}>lu ?</span> : null}<PastilleArnaque motif={motifDeLApercu(v.apercu, v.deMoiSu)}/></>}
+                        apres={<>{offresEtat.etat === 'lu' && v.pid && offresEtat.parProduit[v.pid] ? <span className="vrm-of-tag" data-vc-conv-offre={offresEtat.parProduit[v.pid].id}>offre {euros(offresEtat.parProduit[v.pid].offre)}</span> : null}{v.nonLu == null ? <span className="vrm-msg-etat" title={tr('td.vestiaireNeDitPas')} style={{ color: C.muted, borderColor: C.border }}>lu ?</span> : null}<PastilleArnaque motif={motifDeLApercu(v.apercu, v.deMoiSu)}/></>}
                         point={v.nonLu === true ? C.accent : null}/>
                     </div></React.Fragment>
                   );
@@ -1248,40 +1239,8 @@ function MessagesVestiaire() {
     </div>
   );
 }
-// (30 nov., ext. 5.467 `vcaccepteroffre`) LES OFFRES VESTIAIRE DANS « MESSAGES » (tous les sites). Depuis le 20 nov. soir, Messages
-// montre toujours tous ses sites (`rendreTache`) : l'écran Messages · Vestiaire — et ses offres — n'était plus joignable (le
-// lien de Ma journée `?tab=messages&site=vestiaire` menait à la liste commune, sans offre). Les offres REÇUES (et envoyées)
-// s'affichent donc ici, en tête de Messages, seulement s'il y en a ; rien lu ⇒ rien (jamais « 0 offre »).
-function OffresVestiaireMessages() {
-  const [d, setD] = React.useState(undefined);
-  const relire = React.useCallback(async () => {
-    const [jo, jr, jl, ju] = await Promise.all([
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres&select=offres:data->offres,lecture:data->lecture,capturedAt:data->>capturedAt`),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_recette&select=accepter:data->accepter,refuser:data->refuser,contre:data->contre`),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=liens:data->liens`),
-      lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_offres_ui&select=c:data->contre->appris`).catch(() => null),   // 5.472
-    ]);
-    if (!Array.isArray(jo)) { setD(null); return; }
-    setD({ offres: jo[0] || {}, recettes: Array.isArray(jr) ? (jr[0] || {}) : null, apprisContre: Array.isArray(ju) ? (ju[0] ? ju[0].c === true : false) : null, liens: (Array.isArray(jl) && jl[0] && jl[0].liens) || {} });
-  }, []);
-  React.useEffect(() => { relire(); }, [relire]);
-  React.useEffect(() => {
-    const f = (e) => { const x = e && e.detail; if (x && x.type === 'maj' && x.quoi === 'vestiaire') relire(); };
-    window.addEventListener('vrm:ext', f); return () => window.removeEventListener('vrm:ext', f);
-  }, [relire]);
-  if (!d) return null;
-  const etat = offresVestiaire(d.offres);
-  if (etat.etat !== 'lu' || (!etat.aTrancher.length && !etat.enAttente.length)) return null;
-  const numDe = (pid) => cleNum((pid && d.liens[pid]) || '');
-  return (
-    <div className="vrm-msg-offres-vc" data-msg-offres-vc={etat.aTrancher.length} style={{ padding: '12px 16px 0' }}>
-      <OffresVestiaire etat={etat} recettes={d.recettes} apprisContre={d.apprisContre} cap={extSait('vcoffrerepondre')} numDe={numDe} Photo={PhotoOffreVc}
-        envoyer={async (m) => { const r = await vmrCmd(m, 45000); relire(); return r; }}
-        plancherDe={(pid) => plancherOffreVc(numDe(pid), load('vinted_annonce_numeros', {}) || {}, load('vinted_buyprice_by_num', {}) || {})}/>
-    </div>
-  );
-}
 export { ResumeVentesVc, PublierVestiaire, AnnoncesVestiaire, MessagesVestiaire, VentesVestiaire, ClePhotoroom, FilVestiaire, ficheDuNumero, OffresVestiaireMessages };
+export { PhotoOffreVc };
 
 // (22 nov., Julien : « sur Vestiaire, voir quand une annonce est en attente de validation ») CE QUE VESTIAIRE COMPTE,
 // par compte : en attente de validation · en attente de photos (un geste : ambre) · refusées. Les nombres viennent de

@@ -140,3 +140,23 @@ export async function sortirPhotos(imgs, nom = 'vrm') {
     return 'telecharge';
   } catch (_) { return null; }
 }
+
+// (11 déc., lot studio-photo-11dec) LE REGISTRE des photos d'un dossier (src/atelier/reconnaissance.js) : pour chaque photo
+// FINALE (celle écrite dans le dossier, filigranée), le SHA-256 de ses octets exacts et son empreinte perceptuelle. Rien d'autre
+// (ni l'image, ni un pixel). Une photo illisible garde ce qu'on a pu calculer ; aucune n'est inventée.
+export async function registrePhotos(imgs, ids) {
+  const { entreeRegistre } = await import('../atelier/reconnaissance.js');
+  const out = [];
+  for (let i = 0; i < (imgs || []).length; i++) {
+    let octets = '', empreinte = '';
+    try {
+      const b = await (await fetch(imgs[i])).arrayBuffer();
+      const h = await crypto.subtle.digest('SHA-256', b);
+      octets = Array.from(new Uint8Array(h), (x) => x.toString(16).padStart(2, '0')).join('');
+    } catch (_) { octets = ''; }
+    try { const im = await chargerImage(imgs[i]); const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0); empreinte = empreinteCanvas(cv) || ''; } catch (_) { empreinte = ''; }
+    const e = entreeRegistre({ id: ids && ids[i] ? ids[i] : String(i), octets, empreinte });
+    if (e) out.push(e);
+  }
+  return out;
+}

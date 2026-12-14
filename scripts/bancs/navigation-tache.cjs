@@ -223,7 +223,7 @@ const terminees = async (pg, tel) => {
 };
 const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[data-toutes-vente]')].filter((r) => r.getClientRects().length).map((r) => ({
   site: r.getAttribute('data-toutes-vente'), id: r.getAttribute('data-toutes-id'), texte: r.innerText || '',
-  num: (r.querySelector('.n-plaque-numero') || { textContent: '' }).textContent.trim() })));
+  num: (r.querySelector('.n-plaque-numero, [data-vn-plaque]') || { textContent: '' }).textContent.trim() })));   // (10 déc.) la rangée v4 : la plaque `data-vn-plaque`
 
 (async () => {
   await new Promise((res) => srv.listen(PORT, res));
@@ -252,8 +252,10 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // Les libellés passent par tr() : jugés contre le dictionnaire de la langue ACTIVE (src/i18n/langues/<lang>.js).
           const langue = await pg.evaluate(() => (document.documentElement.getAttribute('lang') || 'fr').slice(0, 2));
           const dico = await dicoLangue(langue);
-          const attendu = ['nav.journee.court', 'nav.annonces', 'nav.ventes', 'nav.achats', 'nav.compta'].map((k) => dico[k]);
-          dit(barre.map((x) => x.entree).join('|') === 'journee|paires|ventes|achats|compta' && attendu.every(Boolean) && barre.map((x) => x.lib).join('|') === attendu.join('|'), `A. la barre du bas : Aujourd’hui · Annonces · Ventes · Achats · Argent (21 nov., onglets-menu ; langue ${langue})`, JSON.stringify({ barre, attendu }));
+          // ⚠️ (10 déc., Julien : « tu n'as pas fait un onglet dédié pour eBay ») CE JEU A UN COMPTE eBAY RELIÉ (`ebay_comptes`) et rien
+          // de posé : la barre par défaut est celle de src/ongletsChoix.js `ONGLETS_DEFAUT_EBAY` — eBay à la place d'Argent (Argent dans le Menu).
+          const attendu = [...['nav.journee.court', 'nav.annonces', 'nav.ventes', 'nav.achats'].map((k) => dico[k]), 'eBay'];
+          dit(barre.map((x) => x.entree).join('|') === 'journee|paires|ventes|achats|ebay' && attendu.every(Boolean) && barre.map((x) => x.lib).join('|') === attendu.join('|'), `A. la barre du bas (compte eBay relié) : Aujourd’hui · Annonces · Ventes · Achats · eBay (10 déc., ebay-onglet ; langue ${langue})`, JSON.stringify({ barre, attendu }));
           dit(barre.length === 5 && barre.every((x) => x.h >= 44), 'A. chaque onglet ≥ 44 px', JSON.stringify(barre.map((x) => x.h)));
           const nVentes = (barre.find((x) => x.entree === 'ventes') || {}).n || '';
           pub = await lirePub();
@@ -265,7 +267,15 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           // Le MENU (l'ancien « Plus ») : la photo du compte ouvre l'écran Menu.
           // (27 nov.) Sous charge (police CI), le toucher sur la photo se perdait pendant le calcul de l'écran (capture : Aujourd'hui
           // resté affiché) : jusqu'à trois touchers, chacun jugé sur le Menu MONTRÉ (§6.5), jamais sur un délai.
-          for (let k = 0; k < 3; k++) { await toucher(pg, tel, '[data-n-coque-compte]:visible');
+          // (9 déc., maquettes v4 01 et 08) Aujourd'hui v4 n'a que Scanner et Messages en haut : la porte du Menu est la rangée « Menu »
+          // (`data-v4-vers-menu`) de la feuille du « ⋯ » de Ventes. Ailleurs, la photo du compte. Le Menu est jugé pareil.
+          const porteMenu = async () => {
+            if (await pg.locator('[data-n-coque-compte]:not([data-v4-rond]):visible').count()) return toucher(pg, tel, '[data-n-coque-compte]:not([data-v4-rond]):visible');
+            await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="ventes"]');
+            await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await pg.waitForTimeout(400);
+            return toucher(pg, tel, '[data-v4-vers-menu]:visible');
+          };
+          for (let k = 0; k < 3; k++) { await porteMenu();
             if (await pg.waitForFunction(() => !!document.querySelector('[data-n-menu]'), null, { timeout: 5000 }).then(() => true).catch(() => false)) break; }
           const f =await pg.evaluate(() => { const m = document.querySelector('[data-n-menu]'); if (!m) return null;
             return { ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), groupes: [...m.querySelectorAll('[data-n-menu-groupe]')].map((g) => ({ t: g.getAttribute('data-n-menu-groupe'), n: g.querySelectorAll('[data-n-plus-entree]').length, ids: [...g.querySelectorAll('[data-n-plus-entree]')].map((e) => e.getAttribute('data-nav-entree') || e.getAttribute('data-n-plus-entree')) })),
@@ -276,7 +286,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           dit(!!f && f.ecran === 'menu' && f.groupes.length >= 2, 'J. la photo du compte ouvre le Menu, groupé (Gestion · Dans l’extension · Aide)', JSON.stringify(f && f.groupes));
           dit(!!f && !f.entrees.some((x) => PLATEFORMES.test(x)), 'J. aucune entrée de site dans le Menu (décision du 8 nov. ; fce3155d1 : plus de sélecteur de plateforme)', JSON.stringify(f && f.entrees));
           dit(!!f && f.groupes.every((g) => g.n > 0), 'I. aucun groupe vide', JSON.stringify(f && f.groupes));
-          dit(!!f && !['journee', 'annonces', 'ventes', 'achats', 'compta', 'paires', 'messages'].some((x) => f.entrees.includes(x)), 'I. rien de la barre du bas (ni la bulle Messages) en double dans le Menu', JSON.stringify(f && f.entrees));
+          dit(!!f && !['journee', 'annonces', 'ventes', 'achats', 'ebay', 'paires', 'messages'].some((x) => f.entrees.includes(x)) && f.entrees.includes('compta'), 'I. rien de la barre du bas (ni la bulle Messages) en double dans le Menu ; Argent, sorti de la barre par eBay, y est', JSON.stringify(f && f.entrees));
           dit(!!f && new Set(f.entrees).size === f.entrees.length, 'I. aucune entrée deux fois', JSON.stringify(f && f.entrees));
           dit(!!f && ['garage', 'emails', 'communaute'].every((x) => f.entrees.includes(x)) && !(f.groupes.find((g) => g.t === 'gestion') || { ids: [] }).ids.includes('compta'), 'I. le Menu porte Stock, E-mails, Communauté (Argent est dans la barre, lot AO puis 21 nov.)', JSON.stringify(f && f.groupes));
           dit(!!f && f.compte && f.entrees.filter((x) => x === 'settings').length === 1, 'I. au téléphone, Paramètres derrière la photo du profil : la carte du compte, en tête du Menu, une fois', JSON.stringify(f && { compte: f.compte }));
@@ -292,8 +302,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           });
           await capture(pg, 'colonne-ordinateur');
           const toutes = col ? col.groupes.flatMap((g) => g.ids) : [];
-          dit(!!col && (col.groupes[0] || { ids: [] }).ids.join('|') === 'journee|annonces|ventes|achats|compta', 'A. la colonne : en tête Aujourd’hui · Annonces · Ventes · Achats · Argent (les onglets du téléphone, 21 nov.)', JSON.stringify(col && col.groupes));
-          dit(!!col && col.groupes.slice(1).length >= 2 && col.groupes.slice(1).every((g) => g.titre && g.ids.length > 0) && !toutes.some((x) => PLATEFORMES.test(x)), 'A/J. puis des groupes titrés, jamais vides — aucune entrée par plateforme (8 nov., fce3155d1)', JSON.stringify(col && col.groupes));
+          dit(!!col && (col.groupes[0] || { ids: [] }).ids.join('|') === 'journee|annonces|ventes|achats|ebay|compta', 'A. la colonne : en tête Aujourd’hui · Annonces · Ventes · Achats · eBay, puis Argent à la suite (les onglets du téléphone, compte eBay relié, 10 déc.)', JSON.stringify(col && col.groupes));
+          dit(!!col && col.groupes.slice(1).length >= 2 && col.groupes.slice(1).every((g) => g.titre && g.ids.length > 0) && !col.groupes.slice(1).flatMap((g) => g.ids).some((x) => PLATEFORMES.test(x)) && !(col.groupes[0] || { ids: [] }).ids.filter((x) => x !== 'ebay').some((x) => PLATEFORMES.test(x)), 'A/J. puis des groupes titrés, jamais vides — aucune entrée par plateforme (8 nov., fce3155d1)', JSON.stringify(col && col.groupes));
           dit(new Set(toutes).size === toutes.length && !toutes.includes('settings') && !!col && col.pied, 'A. aucune entrée deux fois ; Paramètres = la carte du compte, au pied de la colonne', JSON.stringify({ toutes, pied: col && col.pied }));
           dit(!!col && ['garage', 'messages', 'emails', 'communaute'].every((x) => toutes.includes(x)), 'J. la colonne porte Stock, Messages, E-mails, Communauté', toutes.join('|'));
           // (21 nov., onglets-menu) UNE source par pastille, la même sur tous les écrans : Ventes = à poster, Achats = à retirer
@@ -318,7 +328,8 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         await pg.waitForTimeout(600);
         await capture(pg, `ventes-toutes-${tel ? 'tel' : 'ordi'}`);
         const rows = await lignesToutes(pg);
-        const memes = rows.filter((r) => r.texte.includes(MEME_TITRE));
+        // (10 déc.) La rangée v4 du téléphone écrit la taille à part (`titreTaille`, comme Ventes) : le titre SANS « taille 42 » suffit à les trouver.
+        const memes = rows.filter((r) => r.texte.includes(MEME_TITRE.replace(/ taille \d+$/, '')));
         const parSite = rows.reduce((m, r) => { m[r.site] = (m[r.site] || 0) + 1; return m; }, {});
         const ids = rows.map((r) => r.site + ':' + r.id);
         dit(ok && memes.length === 2 && memes.some((r) => r.site === 'vinted' && r.id === '7001') && memes.some((r) => r.site === 'leboncoin' && r.id === 'lbc-tx-1'), 'D. deux paires au même titre sur deux sites = DEUX lignes, chacune sous son site', JSON.stringify(memes.map((r) => r.site + ':' + r.id)));
@@ -381,16 +392,29 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       });
       if (tel) await essaie(`${qui} : filtre annonces`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'annonces');
+        // (10 déc., maquette v4 validée par Julien : « Parfait applique à toute l'app ») Au téléphone v4, le filtre de site vit dans
+        // la feuille Filtres (rond du haut, `[data-ad-v4-rond-filtres]`) et l'écran d'un site dans la feuille « ⋯ » : on les ouvre
+        // pour lire le MÊME filtre (`data-fsc`, le choix retenu) et joindre le même écran. Les garanties B, G, L sont inchangées.
+        await pg.waitForTimeout(800);
+        const v4 = await pg.locator('[data-ad-v4-rond-filtres]:visible').count() > 0;
+        const ouvrirFiltres = async () => { if (!v4) return; await toucher(pg, tel, '[data-ad-v4-rond-filtres]:visible'); await pg.locator('[data-fsc="annonces"]:visible').first().waitFor({ timeout: 4000 }).catch(() => {}); };
+        const fermerFiltres = async () => { if (!v4) return; await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); };
+        await ouvrirFiltres();
         let fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.sites.includes('vinted') && fl.sites.includes('vestiaire') && fl.choix === 'toutes', 'B. Annonces : un filtre par site présent (Vinted, Vestiaire), sur « Toutes »', JSON.stringify(fl));
-        await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');
+        if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
+        else await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');
+        await fermerFiltres();
         await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="achats"]');
         await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="paires"]');
+        await ouvrirFiltres();
         fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.choix === 'vestiaire', 'G. Annonces rouvre sur le dernier filtre choisi (Vestiaire)', JSON.stringify(fl));
+        await fermerFiltres();
         // L. Annonces · Vestiaire : l'écran du site (sa clé Photoroom — jamais les Paramètres, décision du 17 oct.) est à deux touchers.
-        await toucher(pg, tel, '[data-eg-actions]');
-        await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]');
+        if (v4) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
+        else { await toucher(pg, tel, '[data-eg-actions]');
+          await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]'); }
         await pg.locator('[data-photoroom-cle]').first().waitFor({ timeout: 10000 }).catch(() => {});
         const v = await pg.evaluate(() => ({ cle: document.querySelectorAll('[data-photoroom-cle], [data-photoroom-bloc]').length, ecran: document.querySelector('.vrm-main').getAttribute('data-ecran') }));
         await capture(pg, 'annonces-vestiaire-tel');
@@ -404,7 +428,12 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       await essaie(`${qui} : colis à retirer`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'cat_bord');
         const f = await pg.evaluate(() => ({ ecran: document.querySelector('.vrm-main').getAttribute('data-ecran'), choix: [...new Set([...document.querySelectorAll('[data-colis-onglet-choix]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-colis-onglet-choix')))].join('|') }));
-        dit(f.ecran === 'ventes' && f.choix === 'envoyer|envoyes|toutes|annulees', 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : À envoyer · En route · Terminées · Annulées (5 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
+        // (10 déc. après-midi — Julien : « des onglets pour chaque cas ») LES QUATRE CASES de Ventes, visibles d'emblée, au téléphone
+        // comme à l'ordinateur : En cours (`envoyer`) · Terminées · Annulées · Retours et litiges ; « Toutes » (la somme) les suit ;
+        // à l'ordinateur, sous En cours, « En route » (`envoyes`). « À retirer » n'y est jamais (il vit dans Achats).
+        const ch = f.choix.split('|');
+        const attendues = ['envoyer', 'terminees', 'annulees', 'retours', 'toutes'];
+        dit(f.ecran === 'ventes' && attendues.every((c) => ch.includes(c)) && !ch.includes('retirer') && ch.every((c) => [...attendues, 'envoyes'].includes(c)), 'K. (lot DJ3) ?tab=cat_bord ⇒ Ventes : En cours · Terminées · Annulées · Retours et litiges, puis Toutes (10 déc. ; « À retirer » vit dans Achats)', JSON.stringify(f));
         await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=retraits' })));
         await pg.locator('[data-colis-section="achats"]').first().waitFor({ timeout: 30000 }); await pg.waitForTimeout(1500);
         await capture(pg, `retraits-${tel ? 'tel' : 'ordi'}`);

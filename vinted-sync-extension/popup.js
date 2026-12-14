@@ -1,6 +1,8 @@
 // 5.406 : la feuille COMMUNE de l'extension (vrm-ui.js, chargé avant) sur la fenêtre
 // (la carte du logo et la liste des comptes, qui chargent vrm-badge.js ici, s'en servent).
 try { if (globalThis.VRM_UI) { globalThis.VRM_UI.monter(document.head); document.documentElement.classList.add('vu-racine'); } } catch (_) {}
+// 5.594 (`accueiletat`) : la feuille de l'état en un coup d'œil (vrm-accueil.js, chargé avant).
+try { if (globalThis.VRM_ACCUEIL) { const st = document.createElement('style'); st.textContent = globalThis.VRM_ACCUEIL.CSS; document.head.appendChild(st); } } catch (_) {}
 // ════════════════════════════════════════════════════════════════════════════
 //  popup.js — LA CONNEXION DE L'EXTENSION À VRM (refaite le 21 nov., 5.415.0)
 //
@@ -58,9 +60,48 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const poserHtml = (el, html) => { const d = new DOMParser().parseFromString('<body>' + String(html) + '</body>', 'text/html'); el.replaceChildren(...Array.from(d.body.childNodes)); };
 
 // ── LES MOTS (fr, en, es, it, de — la langue du navigateur, comme vrm-ui.js) ──
+// 7 déc. (« fait une intermediaire ») : la PETITE (« VRM Kops », paquet-kops.js posé avant ce script par
+// scripts/zip-extension.cjs) — la MÊME fenêtre de connexion ; connectée, la carte de la lecture de ses comptes d'achat
+// (qui lit, le mode, « Tout lire ») au lieu du panneau Vinted, qu'elle n'a pas.
+const PETITE = !!globalThis.VRM_KOPS_SEUL;
 const MOTS = {
+  // 5.584 (`bilanlecture`) : le dernier « Ajouté à VRM » par source (lecture seule).
+  bl_titre: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
+  bl_ligne: { fr: '{n} nouveaux · {m} mis à jour', en: '{n} new · {m} updated', es: '{n} nuevos · {m} actualizados', it: '{n} nuovi · {m} aggiornati', de: '{n} neu · {m} aktualisiert' },
+  bl_anom: { fr: '{n} anomalies', en: '{n} anomalies', es: '{n} anomalías', it: '{n} anomalie', de: '{n} Auffälligkeiten' },
+  bl_anom1: { fr: '1 anomalie', en: '1 anomaly', es: '1 anomalía', it: '1 anomalia', de: '1 Auffälligkeit' },
+  bl_premiere: { fr: '— première lecture ici', en: '— first read here', es: '— primera lectura aquí', it: '— prima lettura qui', de: '— erste Abfrage hier' },
+  bl_pas_su: { fr: '— rien d’écrit', en: '— nothing written', es: '— nada escrito', it: '— niente scritto', de: '— nichts geschrieben' },
+  kp_titre: { fr: 'Tes comptes d’achat', en: 'Your buying accounts', es: 'Tus cuentas de compra', it: 'I tuoi account di acquisto', de: 'Deine Einkaufskonten' },
+  kp_moi: { fr: 'Cette extension lit', en: 'This extension is reading', es: 'Esta extensión lee', it: 'Questa estensione legge', de: 'Diese Erweiterung liest' },
+  kp_autre: { fr: 'L’autre extension VRM lit · celle-ci attend', en: 'The other VRM extension is reading · this one waits', es: 'La otra extensión VRM lee · esta espera', it: 'L’altra estensione VRM legge · questa attende', de: 'Die andere VRM-Erweiterung liest · diese wartet' },
+  kp_personne: { fr: 'Personne ne lit pour l’instant', en: 'Nobody is reading right now', es: 'Nadie lee por ahora', it: 'Nessuno legge per ora', de: 'Gerade liest niemand' },
+  kp_n: { fr: '{a} achat(s) · {c} compte(s)', en: '{a} purchase(s) · {c} account(s)', es: '{a} compra(s) · {c} cuenta(s)', it: '{a} acquisto/i · {c} account', de: '{a} Kauf/Käufe · {c} Konto/Konten' },
+  kp_lecture: { fr: 'Lecture en cours · {l} commande(s)', en: 'Reading · {l} order(s)', es: 'Leyendo · {l} pedido(s)', it: 'Lettura in corso · {l} ordine/i', de: 'Liest gerade · {l} Bestellung(en)' },
+  kp_deco: { fr: 'Déconnecté de l’outil : reconnecte-toi', en: 'Signed out of the tool: sign in again', es: 'Sesión cerrada en la herramienta: vuelve a entrar', it: 'Disconnesso dallo strumento: riaccedi', de: 'Im Tool abgemeldet: melde dich wieder an' },
+  kp_tout: { fr: 'Tout lire', en: 'Read everything', es: 'Leer todo', it: 'Leggi tutto', de: 'Alles lesen' },
+  kp_auto: { fr: 'Automatique', en: 'Automatic', es: 'Automática', it: 'Automatica', de: 'Automatisch' },
+  kp_ouverture: { fr: 'Quand je l’ouvre', en: 'When I open it', es: 'Cuando la abro', it: 'Quando lo apro', de: 'Wenn ich es öffne' },
+  kp_eteint: { fr: 'Éteint', en: 'Off', es: 'Apagado', it: 'Spento', de: 'Aus' },
+  kp_pas_su: { fr: 'État pas lu : rouvre cette fenêtre', en: 'State not read: reopen this window', es: 'Estado no leído: vuelve a abrir esta ventana', it: 'Stato non letto: riapri questa finestra', de: 'Status nicht gelesen: öffne dieses Fenster erneut' },
   // 5.453 (25 nov., Julien : « améliore la page de connexion ») : pas encore reliée = UNE ligne courte sous « Connecte VRM ».
   p_deconnecte: { fr: 'Ton compte VRM, pas Vinted.', en: 'Your VRM account, not Vinted.', es: 'Tu cuenta VRM, no Vinted.', it: 'Il tuo account VRM, non Vinted.', de: 'Dein VRM-Konto, nicht Vinted.' },
+  // 5.594 (10 déc., « Extension magnifique ») : la page de connexion dit en UNE phrase à quoi sert l'extension, UN bouton.
+  cx6_phrase: { fr: "Connecte l’extension à ton compte VRM.", en: 'Connect the extension to your VRM account.', es: 'Conecta la extensión a tu cuenta VRM.', it: 'Collega l’estensione al tuo account VRM.', de: 'Verbinde die Erweiterung mit deinem VRM-Konto.' },
+  cx6_bouton: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },
+  cx6_email: { fr: 'Me connecter avec mon e-mail', en: 'Sign in with my e-mail', es: 'Conectarme con mi correo', it: 'Accedi con la mia e-mail', de: 'Mit meiner E-Mail anmelden' },
+  cx6_pas_connecte: { fr: 'Pas connecté', en: 'Not connected', es: 'No conectado', it: 'Non connesso', de: 'Nicht verbunden' },
+  cx6_attente: { fr: 'En attente de VRM…', en: 'Waiting for VRM…', es: 'Esperando a VRM…', it: 'In attesa di VRM…', de: 'Warte auf VRM…' },
+  cx6_connecte: { fr: 'Connecté', en: 'Connected', es: 'Conectado', it: 'Connesso', de: 'Verbunden' },
+  cx_titre: { fr: 'Connecte VRM', en: 'Connect VRM', es: 'Conecta VRM', it: 'Collega VRM', de: 'VRM verbinden' },   // 12 déc. : le même titre que le panneau
+  cx_sert: { fr: 'Envoie tes ventes, achats et messages à VRM.', en: 'Sends your sales, purchases and messages to VRM.', es: 'Envía tus ventas, compras y mensajes a VRM.', it: 'Invia vendite, acquisti e messaggi a VRM.', de: 'Sendet Verkäufe, Käufe und Nachrichten an VRM.' },
+  cx_bouton: { fr: 'Se connecter avec VRM', en: 'Sign in with VRM', es: 'Conectarse con VRM', it: 'Accedi con VRM', de: 'Mit VRM anmelden' },
+  cx_pied: { fr: 'VRM s’ouvre dans un onglet.', en: 'VRM opens in a tab.', es: 'VRM se abre en una pestaña.', it: 'VRM si apre in una scheda.', de: 'VRM öffnet sich in einem Tab.' },
+  cx_autre: { fr: 'Me connecter ici avec mon e-mail', en: 'Sign in here with my e-mail', es: 'Conectarme aquí con mi correo', it: 'Accedi qui con la mia e-mail', de: 'Hier mit meiner E-Mail anmelden' },
+  cx_attente_t: { fr: 'Connexion en cours…', en: 'Signing in…', es: 'Conectando…', it: 'Accesso in corso…', de: 'Anmeldung läuft…' },
+  cx_reussi: { fr: 'C’est relié', en: 'Linked', es: 'Vinculado', it: 'Collegato', de: 'Verbunden' },
+  cx_reussi_s: { fr: 'Tes données partent vers VRM.', en: 'Your data now goes to VRM.', es: 'Tus datos van a VRM.', it: 'I tuoi dati vanno a VRM.', de: 'Deine Daten gehen an VRM.' },
+  cx_echec: { fr: 'Pas abouti : réessaie.', en: 'Did not go through: try again.', es: 'No se completó: reinténtalo.', it: 'Non riuscito: riprova.', de: 'Nicht geklappt: erneut versuchen.' },
   t_connecte: { fr: 'Connecte VRM', en: 'Connect VRM', es: 'Conecta VRM', it: 'Collega VRM', de: 'VRM verbinden' },
   sep_ou: { fr: 'ou', en: 'or', es: 'o', it: 'oppure', de: 'oder' },
   b_voir: { fr: 'Afficher le mot de passe', en: 'Show password', es: 'Mostrar la contraseña', it: 'Mostra la password', de: 'Passwort anzeigen' },
@@ -160,7 +201,15 @@ function nomVinted(v) {
   if (!v || !v.uid) return T('v_vinted_aucun');
   return v.login ? v.login : T('v_vinted_sans_nom', { n: v.uid });
 }
+// Les trois sites que l'extension lit (les logos de l'app, vrm-accueil.js) ; eBay n'y est pas : il se relie dans VRM.
+function logosSites() {
+  const A = globalThis.VRM_ACCUEIL; if (!A || !A.LOGOS) return '';
+  return `<div class="cx-sites" aria-hidden="true">${['vinted', 'leboncoin', 'vestiaire'].map((s) => `<span class="cx-site"><i class="ac-logo" data-site="${s}">${A.LOGOS[s]}</i><small>${esc(A.SITES[s] === 'Vestiaire Collective' ? 'Vestiaire' : A.SITES[s])}</small></span>`).join('')}</div>`;
+}
+let etatAvant = '';
 function rendre(e) {
+  const reussi = !!e && e.etat === 'connecte' && !!etatAvant && !['connecte', 'renouvellement', 'muet'].includes(etatAvant);
+  etatAvant = e ? e.etat : '';
   etatCourant = e;
   const box = auth(); if (!box) return;
   let etat = e.etat;
@@ -179,13 +228,24 @@ function rendre(e) {
     return;
   }
   box.setAttribute('data-rendu', etat);
-  const compte = (e.email ? rangee(T('r_compte'), e.email, 'data-compte-vrm') : '') + rangee(T('r_vinted'), nomVinted(e.vinted), 'data-compte-vinted');
+  const compte = (e.email ? rangee(T('cx6_connecte'), e.email, 'data-compte-vrm') : '') + (PETITE ? '' : rangee(T('r_vinted'), nomVinted(e.vinted), 'data-compte-vinted'));
   let html = '';
-  if (etat === 'connecte') {
+  if (etat === 'connecte' && PETITE) {
     html = `<div class="groupe">${phrase(T('p_connecte'), 'ok')}${compte}</div>
-      <div id="transpBox" hidden></div>
-      <button class="plein" id="panneauBtn" data-ouvrir-panneau>${esc(T('b_panneau'))}</button>
+      <div id="kopsBox" data-kops-carte></div>
+      <div id="bilanBox" data-bilan-liste></div>
       <button class="contour" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
+      <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
+  } else if (etat === 'connecte') {
+    // 5.594 (`accueiletat`) : connectée, la fenêtre montre l'état en un coup d'œil (vrm-accueil.js, le même dessin que l'Accueil
+    //    du panneau) : le lien avec VRM, les sites et leur compte, ce qui est arrivé, ce qui reste à capter.
+    html = `${reussi ? `<div class="cx-ok" data-cx-reussi role="status"><span class="cx-coche" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>${esc(T('cx_reussi'))}</b><small>${esc(T('cx_reussi_s'))}</small></div>` : ''}
+      <div class="groupe"${globalThis.VRM_ACCUEIL ? ' hidden' : ''} data-connexion-ok>${phrase(T('p_connecte'), 'ok')}${compte}</div>
+      <div id="accueilBox" data-accueil-fenetre>${accueilFenetreHtml()}</div>
+      <div id="transpBox" hidden></div>
+      <div id="bilanBox" data-bilan-liste></div>
+      <button class="plein" id="panneauBtn" data-ouvrir-panneau>${esc(T('b_panneau'))}</button>
+      <button class="lien" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
       <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
   } else if (etat === 'renouvellement') {
     html = `<div class="groupe">${phrase(T('p_renouv'), 'ok')}${compte}</div>
@@ -194,19 +254,23 @@ function rendre(e) {
     html = `<div class="groupe">${phrase(e.pauseJusqua ? T('p_pause', { h: heure(e.pauseJusqua) }) : T('p_pause_sans'), 'geste')}${compte}</div>
       <button class="plein" data-reessayer>${esc(T('b_reessayer'))}</button>
       <div class="actions"><button class="lien" id="vrmBtn" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button></div>`;
-  } else if (etat === 'attente') {
-    html = `<div class="groupe">${phrase(T('p_attente'), 'geste')}</div>
-      ${e.attenteJusqua ? `<p class="pied">${esc(T('pied_attente', { h: heure(e.attenteJusqua) }))}</p>` : ''}
-      <button class="plein" data-rouvrir>${esc(T('b_rouvrir'))}</button>
-      <div class="actions"><button class="lien" data-annuler>${esc(T('l_annuler'))}</button><button class="lien" data-autre-moyen>${esc(T('l_mdp'))}</button></div>`;
-  } else if (etat === 'deconnecte' || etat === 'expiree') {
-    // 21 nov. (Julien : « on peut faire les deux ») : les DEUX chemins à égalité, rien de caché.
-    //   1. ICI, dans l'extension : e-mail + mot de passe VRM (le plein), Google / Discord (PKCE) ;
-    //   2. « Relier par vrm.center » (contour, juste dessous) : la liaison par le site, retour sur Vinted.
-    // 5.453 : en tête, le logo centré, « Connecte VRM » et UNE ligne (l'état s'il y en a un, sinon « Ton compte VRM, pas Vinted »).
-    const ph = phraseDeconnecte(e), simple = ph === T('p_deconnecte');
-    html = `<div class="accueil"><img class="logo-grand" src="logo-vrm-96.png" alt=""><h2 class="accueil-t">${esc(T('t_connecte'))}</h2>
-      <p class="accueil-p${etat === 'expiree' ? ' fort' : ''}" data-etat-phrase>${esc(ph)}</p>${simple ? '' : `<p class="accueil-p">${esc(T('g_mdp'))}</p>`}</div>${htmlFormulaire(e)}`;
+  } else if (etat === 'attente' || etat === 'deconnecte' || etat === 'expiree') {
+    // 5.622 (12 déc., Julien : « la connexion : UNE surface ») : la MÊME surface pour « pas connecté », « session expirée »
+    //    et « en attente de VRM » : UNE phrase, UNE ligne d'état parmi trois, UN bouton plein « Se connecter avec VRM »,
+    //    le formulaire e-mail derrière UN lien. Hauteur fixe (`.cx6`) : rien ne bouge d'un état à l'autre.
+    const ph = etat === 'attente' ? '' : phraseDeconnecte(e);
+    const echec = !!e.attenteExpiree && !e.voulue && etat === 'deconnecte';
+    const etat3 = etat === 'attente' ? 'attente' : etat === 'expiree' ? 'expiree' : 'pas-connecte';
+    const ligne = etat === 'attente' ? T('cx6_attente') : echec ? T('cx_echec') : etat === 'expiree' ? ph : T('cx6_pas_connecte');
+    html = `<div class="cx6" data-cx6><div class="cx" data-cx="${echec ? 'echec' : etat}"><img class="cx-logo" src="logo-vrm-96.png" alt="" width="64" height="64"><h2 class="cx-t">${esc(T('cx_titre'))}</h2>
+      <p class="cx-p" data-cx-sert>${esc(T('cx6_phrase'))}</p></div>
+      <p class="cx-etat${etat === 'expiree' || echec ? ' fort' : ''}" role="status" data-etat-phrase data-cx-etat3="${etat3}">${etat === 'attente' ? '<span class="cx-rond" aria-hidden="true"></span>' : ''}${esc(ligne)}</p>
+      ${PETITE ? '' : etat === 'attente'
+        ? `<button class="plein" type="button" data-rouvrir>${esc(T('cx6_bouton'))}</button>`
+        : `<button class="plein" id="lierBtn" type="button" data-se-connecter>${esc(T('cx6_bouton'))}</button>`}
+      ${etat === 'attente'
+        ? `<div class="actions"><button class="lien" data-annuler>${esc(T('l_annuler'))}</button><button class="lien" data-autre-moyen>${esc(T('cx6_email'))}</button></div>`
+        : `<details class="cx-autre"${PETITE ? ' open' : ''}><summary>${esc(T('cx6_email'))}</summary>${htmlFormulaire(e)}</details>`}</div>`;
   } else if (etat === 'muet') {
     html = `<div class="groupe">${phrase(T('p_muet'), 'geste')}</div>
       <button class="plein" id="lierBtn" data-se-connecter>${esc(T('b_connecter'))}</button>`;
@@ -215,10 +279,13 @@ function rendre(e) {
   poserHtml(box, html);
   brancher(box);
   if (box.querySelector('#mdpForm')) brancherFormulaire(box);
-  if (etat === 'connecte') lirePermisTransp(rendreTranspPermis);
+  if (etat === 'connecte' && !PETITE) lirePermisTransp(rendreTranspPermis);
+  if (etat === 'connecte' && PETITE) rendreKops();
+  if (etat === 'connecte') rendreBilans();
+  if (etat === 'connecte' && !PETITE) lireAccueilFenetre();
   // Tant qu'un état peut changer tout seul, on relit (la fenêtre reste ouverte).
   clearTimeout(minuterie);
-  if (['renouvellement', 'pause', 'attente', 'muet'].includes(etat) || (etat === 'connecte' && !(e.vinted && e.vinted.login))) minuterie = setTimeout(() => charger(), etat === 'renouvellement' ? 2000 : 4000);
+  if (['renouvellement', 'pause', 'attente', 'muet'].includes(etat) || (etat === 'connecte' && !PETITE && !(e.vinted && e.vinted.login))) minuterie = setTimeout(() => charger(), etat === 'renouvellement' ? 2000 : 4000);
 }
 function brancher(box) {
   const sur = (sel, fn) => box.querySelectorAll(sel).forEach((b) => b.addEventListener('click', fn));
@@ -228,7 +295,7 @@ function brancher(box) {
   sur('[data-se-deconnecter]', async () => { await demander('authLogout', null, 6000); charger(); });
   sur('[data-annuler]', async () => { const r = await demander('annulerLiaison', null, 6000); r && r.ok ? rendre(r) : charger(); });
   // Pendant l'attente, « Me connecter ici » arrête l'attente et montre le formulaire.
-  sur('[data-autre-moyen]', async () => { const r = await demander('annulerLiaison', null, 6000); rendre(r && r.ok ? r : { ok: true, etat: 'deconnecte' }); });
+  sur('[data-autre-moyen]', async () => { const r = await demander('annulerLiaison', null, 6000); rendre(r && r.ok ? r : { ok: true, etat: 'deconnecte' }); const d = document.querySelector('details.cx-autre'); if (d) d.open = true; });   // 5.594 : le formulaire, déplié
   sur('[data-reessayer]', async (ev) => {
     const b = ev.currentTarget; b.disabled = true;
     const r = await demander('renouvelerMaintenant', null, 12000);
@@ -250,6 +317,7 @@ try {
   chrome.storage.onChanged.addListener((ch, zone) => {
     if (zone !== 'local' || !ch) return;
     if (ch.vrmApparence) poserTeinte(ch.vrmApparence.newValue);
+    if (ch.vrmCapteJournal || ch.vrmFlux || ch.vrmFileCaptures || ch.vrmLbcCompte || ch.vrmVcCapte) relireAccueilBientot();   // 5.594
     const o = ch.vrmOAuthEtat && ch.vrmOAuthEtat.newValue;
     if (o && o.etat === 'mfa') { oauthEnCours = ''; const b = document.getElementById('auth'); if (b && b.querySelector('#mdpForm') && !b.querySelector('[data-mfa]')) poserMfa(b); }   // 5.460
     if (o && o.etat === 'erreur' && oauthEnCours) { oauthEnCours = ''; const err = document.getElementById('authErr'); if (err) { err.textContent = o.message || T('e_fourn'); err.hidden = false; err.classList.remove('info'); } }
@@ -325,16 +393,69 @@ function htmlFormulaire(e) {
           <button class="oeil" id="oeilBtn" type="button" aria-pressed="false" aria-controls="pw" aria-label="${esc(T('b_voir'))}" title="${esc(T('b_voir'))}">${OEIL}</button></div>
       </div>
       <div id="verifBox" data-verif></div>
-      <button class="plein" id="inBtn" data-me-connecter>${esc(T('b_me_connecter'))}</button>
+      <button class="${PETITE ? 'plein' : 'contour'}" id="inBtn" data-me-connecter>${esc(T('b_me_connecter'))}</button>
       <p class="err" id="authErr" role="alert" hidden></p>
-      <p class="sep" aria-hidden="true"><span>${esc(T('sep_ou'))}</span></p>
-      <button class="contour" id="lierBtn" type="button" data-se-connecter title="${esc(T('pied_relier'))}">${esc(T('b_relier'))}</button>
-      <div id="oauthBox" hidden></div>
+      ${PETITE ? '' : `<div id="oauthBox" hidden></div>`}
       <div class="actions"><a class="lien discret" id="oubliLien" href="${APP}/?connexion&mot-de-passe-oublie" target="_blank" rel="noreferrer">${esc(T('l_oubli'))}</a></div>
     </div>`;
 }
 // 5.453 (Julien : « la connexion à l'extension doit ouvrir le panneau ») : le service worker ouvre le panneau sur son accueil
 //    (le lien de l'app, `?vrm=panneau`) dans l'onglet Vinted de départ, puis la petite fenêtre se ferme. Refusé ⇒ elle reste.
+// La carte de la petite : qui lit (elle, l'autre extension VRM, personne), le mode, « Tout lire » ; relue toutes les 5 s.
+// 5.584 (`bilanlecture`) : le dernier bilan « Ajouté à VRM » de chaque source et compte — ce que le fond a ÉCRIT, rien d'autre.
+// 5.594 : l'état en un coup d'œil dans la fenêtre — lu au fond (`accueilEtat`), relu quand une capture, un envoi ou la session
+//    change ; la visite d'avant est déplacée UNE fois par ouverture (`accueilVu`).
+let accueilF, accueilFAvant = null, accueilFVu = false, accueilFMinut = null;
+function accueilFenetreHtml() {
+  const A = globalThis.VRM_ACCUEIL; if (!A) return '';
+  if (!accueilF) { if (accueilFAvant) return A.html(accueilFAvant, accueilFAvant); const c = etatCourant || {}; return A.lien ? A.lien({ t: Date.now(), lien: c.etat ? { etat: c.etat, email: c.email || '', envoiPasSu: true } : null }) : ''; }
+  const h = A.html(accueilF, accueilFAvant || accueilF); accueilFAvant = accueilF; return h;
+}
+async function lireAccueilFenetre() {
+  const r = await demander('accueilEtat', null, 6000);
+  // Le fond n'a pas répondu (code d'avant la 5.594, worker endormi) : le lien garde l'état de connexion CONNU, l'envoi « pas su ».
+  const c = etatCourant || {};
+  accueilF = r && r.ok ? r : { t: Date.now(), lien: c.etat ? { etat: c.etat, email: c.email || '', envoiPasSu: true } : null, sites: [], depuis: null, reste: null };
+  if (!accueilFVu && r && r.ok) { accueilFVu = true; demander('accueilVu', null, 3000); }
+  const b = document.getElementById('accueilBox'); if (!b) return;
+  poserHtml(b, accueilFenetreHtml());
+  try { globalThis.VRM_ACCUEIL.apres(b); } catch (_) {}
+  b.querySelectorAll('[data-ac-reessayer]').forEach((x) => x.addEventListener('click', async () => { x.disabled = true; await demander('renouvelerMaintenant', null, 12000); charger(); }));
+  b.querySelectorAll('[data-ac-connecter]').forEach((x) => x.addEventListener('click', seConnecter));
+}
+// (relu par l'écouteur UNIQUE du stockage, plus bas : une capture, un envoi, un compte de site ⇒ l'Accueil se relit)
+function relireAccueilBientot() { clearTimeout(accueilFMinut); accueilFMinut = setTimeout(() => { if (document.getElementById('accueilBox')) lireAccueilFenetre(); }, 400); }
+const NOMS_BILAN = { vinted: 'Vinted', t1: 'Kops', t2: 'V-tools', t3: 'Kops' };
+async function rendreBilans() {
+  const b = document.getElementById('bilanBox'); if (!b) return;
+  const r = await demander('bilanListe', null, 5000);
+  if (!r || !r.ok || !Array.isArray(r.bilans) || !r.bilans.length) { b.replaceChildren(); return; }
+  const somme = (o) => Object.values(o || {}).reduce((s, v) => (s === null || v === null ? null : s + (Number(v) || 0)), 0);
+  const lignes = r.bilans.slice(0, 4).map((x) => {
+    const n = somme(x.nouveaux);
+    const val = n === null || x.maj === null ? T(x.pasSu === 'premiere' ? 'bl_premiere' : 'bl_pas_su') : T('bl_ligne', { n, m: x.maj || 0 });
+    const an = Array.isArray(x.anomalies) && x.anomalies.length ? ' · ' + (x.anomalies.length === 1 ? T('bl_anom1') : T('bl_anom', { n: x.anomalies.length })) : '';
+    // Deux lignes : la source et l'heure, puis la phrase entière (jamais coupée par « … »).
+    return `<div data-bilan-source="${esc(x.source)}" data-bilan-anomalies="${Array.isArray(x.anomalies) ? x.anomalies.length : 0}">${rangee([NOMS_BILAN[x.source] || x.source, x.compte].filter(Boolean).join(' · '), heure(Number(x.at) || Date.now()), 'data-bilan-heure')}${phrase(val + an, '')}</div>`;
+  }).join('');
+  poserHtml(b, `<div class="groupe"><div class="rangee"><span class="lab fort">${esc(T('bl_titre'))}</span></div>${lignes}</div>`);
+}
+let kopsMinut = null;
+async function rendreKops(quoi, extra) {
+  const b = document.getElementById('kopsBox'); if (!b) return;
+  const r = quoi === 'lancer' ? (await demander('tiersParcours', { quoi: 'lancer' }, 8000), await demander('tiers', { quoi: 'etat' }, 6000)) : await demander('tiers', Object.assign({ quoi: quoi || 'etat' }, extra || {}), 6000);
+  clearTimeout(kopsMinut); kopsMinut = setTimeout(() => rendreKops(), 5000);
+  if (!r || !r.ok) { b.innerHTML = `<div class="groupe">${phrase(T('kp_pas_su'), 'geste')}</div>`; return; }
+  const lit = r.lecteur === 'moi' ? phrase(T('kp_moi'), 'ok') : r.lecteur === 'autre' ? phrase(T('kp_autre'), '') : phrase(T('kp_personne'), 'geste');
+  const pc = r.parcours && r.parcours.etat === 'marche' ? rangee(T('kp_titre'), T('kp_lecture', { l: r.parcours.lus || 0 }), 'data-kops-lecture') : '';
+  const n = rangee(T('kp_titre'), T('kp_n', { a: Number(r.achats) || 0, c: Number(r.comptes) || 0 }), 'data-kops-n');
+  const mode = ['auto', 'ouverture', 'eteint'].map((m) => `<button class="lien${r.mode === m ? ' fort' : ''}" type="button" data-kops-mode="${m}" aria-pressed="${r.mode === m ? 'true' : 'false'}">${esc(T('kp_' + m))}</button>`).join('');
+  b.innerHTML = `<div class="groupe" data-kops-lecteur="${esc(r.lecteur || '')}">${lit}${r.deco ? phrase(T('kp_deco'), 'geste') : ''}${pc || n}</div>
+    ${r.lecteur === 'moi' && r.mode !== 'eteint' && !(r.parcours && r.parcours.etat === 'marche') ? `<button class="plein" type="button" data-kops-tout>${esc(T('kp_tout'))}</button>` : ''}
+    <div class="actions">${mode}</div>`;
+  b.querySelectorAll('[data-kops-mode]').forEach((x) => x.addEventListener('click', () => rendreKops('mode', { mode: x.getAttribute('data-kops-mode') })));
+  const t = b.querySelector('[data-kops-tout]'); if (t) t.addEventListener('click', () => { t.disabled = true; rendreKops('lancer'); });
+}
 async function ouvrirPanneauPuisFermer() {
   const t = await ongletDeDepart().catch(() => null);
   const r = await demander('ouvrirPanneauAccueil', t && Number.isInteger(t.id) ? { tab: t.id } : null, 8000);
@@ -400,7 +521,7 @@ function poserMfa(box) {
     enVol = true; b.disabled = true; err.hidden = true;
     demander('authMfaVerif', { code }, 20000).then((r) => {
       enVol = false; b.disabled = false; c.value = '';
-      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || '' }); ouvrirPanneauPuisFermer(); return; }
+      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || '' }); if (!PETITE) ouvrirPanneauPuisFermer(); return; }
       if (r && r.mfaFini) { charger(); return; }
       dire(!r ? T('e_muet') : r.mfaPasSu ? T('mfa_pas_su') : r.faux ? T('mfa_faux') : (r.error || T('e_refus')));
     });
@@ -438,7 +559,7 @@ function brancherFormulaire(box) {
     const finir = (r, muet) => {
       if (fini) return; fini = true; clearTimeout(attente);
       enVol = false; btn.disabled = false; btn.removeAttribute('aria-busy'); btn.textContent = T('b_me_connecter'); err.classList.remove('info');
-      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || email }); ouvrirPanneauPuisFermer(); return; }   // 5.453 : le panneau s'ouvre sur son accueil
+      if (r && r.ok) { rendre({ ok: true, etat: 'connecte', email: r.email || email }); if (!PETITE) ouvrirPanneauPuisFermer(); return; }   // 5.453 : le panneau s'ouvre sur son accueil
       if (r && r.mfa) { poserMfa(box); return; }   // 5.460 : la double vérification
       if (r && r.mfaPasSu) { dire(T('mfa_pas_su')); return; }
       if (r && r.nonConfirme) { dire(T('e_non_confirme')); return; }
@@ -673,15 +794,18 @@ function montrerMiseAJour() {
   try {
     chrome.runtime.sendMessage({ from: 'cancale-popup', action: 'miseAJour' }, (m) => {
       try { void chrome.runtime.lastError; } catch (_) {}
-      if (!m || !m.ok || m.nouvelle !== true || m.origine === 'boutique' || !LIENS_PAQUET_FENETRE.includes(String(m.lien || ''))) return;
+      // 5.613 : aussi quand la configuration distante dit CETTE version trop ancienne pour une capacité (`depassees`).
+      const depassee = Array.isArray(m && m.depassees) && m.depassees.length > 0;
+      if (!m || !m.ok || !(m.nouvelle === true || depassee) || m.origine === 'boutique' || !LIENS_PAQUET_FENETRE.includes(String(m.lien || ''))) return;
       const orion = m.moteur === 'firefox';
       const bloc = document.createElement('section');
       bloc.className = 'maj';
       bloc.setAttribute('data-maj', String(m.servie || ''));
-      const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = 'Nouvelle version disponible · ' + String(m.servie || '');
+      if (depassee) bloc.setAttribute('data-maj-depassee', m.depassees.join(','));
+      const t = document.createElement('div'); t.style.fontWeight = '600'; t.textContent = (depassee ? 'Extension dépassée · mise à jour nécessaire' : 'Nouvelle version disponible') + (m.servie ? ' · ' + String(m.servie) : '');
       const a = document.createElement('a');
       a.href = m.lien; a.target = '_blank'; a.rel = 'noopener'; a.setAttribute('download', ''); a.setAttribute('data-maj-telecharger', '');
-      a.textContent = 'Télécharger';
+      a.textContent = 'Mettre à jour';   // 5.613 : le mot du bouton (il télécharge le paquet servi)
       const ol = document.createElement('ol');
       for (const x of (orion ? ['Touche « Télécharger ».', 'Orion → Extensions → + → ce fichier.', 'Rouvre cette fenêtre.'] : ['Ouvre le fichier téléchargé : il se dézippe.', 'Remplace l’ancien dossier VRM par le nouveau.', 'chrome://extensions → ⟳ sur VRM.'])) { const li = document.createElement('li'); li.textContent = x; ol.appendChild(li); }
       bloc.append(t, a, ol);

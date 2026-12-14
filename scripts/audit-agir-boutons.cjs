@@ -25,7 +25,9 @@ const SRC = process.env.AGIR_SRC || path.join(RACINE, 'src');
 
 // [nom, fichier, porte (texte exact qui éteint le bouton), remplacement qui RETIRE la porte (la mutation)]
 const BOUTONS = [
-  ['BoutonAgir (Répondre, offres, contre-offre, faire une offre, Vestiaire, eBay…)', 'agir/Agir.jsx', "onClick={v.ok ? onClick : undefined} attrs={a}", 'onClick={onClick} attrs={a}'],
+  // (9 déc., retirer-partout-auto) « Retirer pour moi » de la feuille « Retirée partout » : seulement les annonces que la porte permet.
+  ['FeuilleRetrait : « Retirer pour moi »', 'retrait/FeuilleRetrait.jsx', 'return !!agirMaintenant(l.site, l.compte, p.geste, p.par).ok;', 'return true;'],
+  ['BoutonAgir (Répondre, offres, contre-offre, faire une offre, Vestiaire, eBay…)', 'agir/Agir.jsx', "onClick={v.ok && !bloque ? onClick : undefined}", 'onClick={onClick}'],
   ['BoutonAgir : la ligne courte', 'agir/Agir.jsx', "raison={v.ok || decrit ? '' : <PasConnectee verdict={v}/>}", "raison={''}"],
   ['BoutonCibles (une sélection)', 'agir/Agir.jsx', "onClick={j.ok ? onClick : undefined} attrs={{ ...attrsPorte(j.verdict, site, geste)", 'onClick={onClick} attrs={{ ...attrsPorte({ ok: true }, site, geste)'],
   ['Composer « Répondre »', 'agir/Agir.jsx', "if (!v.ok) return (\n    <div className=\"vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro\"", "if (false) return (\n    <div className=\"vrm-agir-composer vrm-mp-compose vrm-mp-compose-ro\""],
@@ -75,14 +77,30 @@ const BOUTONS = [
   // (5 déc., fin-1569) « Partout » (main, 3 déc.) : la feuille d'un geste montre UNE rangée par site ; une case que la porte
   // de CE compte refuse est éteinte (`celluleGeste` → « eteint »), sans onClick, avec SA ligne courte.
   ['Partout : la rangée d\'un site dans la feuille d\'un geste', 'GestesPartout.jsx', "if (c.sorte === 'eteint') return <Rangee", "if (false) return <Rangee"],
+  // (7 déc., #1843) « Modifier les articles » : seules partent les annonces dont la porte de CE compte (file) dit oui ;
+  // « Enregistrer » est éteint, avec sa raison, quand aucune ne le peut.
+  ['Modifier les articles : Enregistrer', 'agir/ModifierAnnonces.jsx', "const partent = lignes.filter((x) => x.v.ok && x.ch.args && !x.ch.erreur);", "const partent = lignes.filter((x) => x.ch.args && !x.ch.erreur);"],
   ['Republier à la main : supprimer maintenant', 'republierMain.js', "return porte && porte.ok === true ? 'ext' : 'differe';", "return 'ext';"],
+  // (9 déc., mode-vacances) « Mode vacances partout » : le départ et le retour n'envoient au nom d'un compte Vinted que si la
+  // porte de CE compte (file) dit oui ; la rangée « Mettre en vacances » d'un compte est éteinte sinon.
+  ['Mode vacances partout : départ Vinted', 'vacances/VacancesPartout.jsx', "porteOk: agirMaintenant('vinted', uid, 'vacances', 'file').ok", 'porteOk: true'],
+  ['Mode vacances partout : retour Vinted', 'vacances/VacancesPartout.jsx', "if (!agirMaintenant('vinted', uid, 'vacances', 'file').ok) continue;", ''],
+  // (11 déc., decisions-expliquees — décision de Julien) « Annuler » d'une annonce masquée, dans l'île du haut : éteint (raison dite) si la porte dit non.
+  ['Île « VRM a décidé » : « Annuler » (remettre en vue)', 'decisions/DecisionsPorte.jsx', 'return v.ok ? { ok: true, faire } : { ok: false, faire, court: texteCourt(v), long: texteRaison(v) };', 'return { ok: true, faire };'],
+  ['Mode vacances partout : un compte', 'vacances/VacancesPartout.jsx', 'onClick={v.ok ? () => onEnvoyer(uid) : undefined}', 'onClick={() => onEnvoyer(uid)}'],
+  // (11 déc., echecs-rassurants) La bulle du robot après un geste raté : « Reprendre » / « Réessayer » rouvre le panneau de
+  // l'extension SEULEMENT si la porte (par le panneau) dit oui ; sinon bouton éteint et la ligne courte (« Connecter » excepté).
+  ['Bulle du robot : Reprendre / Réessayer', 'retourAction/RetoursAction.jsx', "onClick={libre ? () => onGeste(x) : undefined}", 'onClick={() => onGeste(x)}'],
+  ['Bulle du robot : la porte', 'retourAction/RetoursAction.jsx', "const libre = r.geste === 'connecter' || v.ok;", 'const libre = true;'],
+  ['Bulle du robot : la ligne courte', 'retourAction/RetoursAction.jsx', "{libre ? null : <PasConnectee verdict={v}/>}", '{null}'],
 ];
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
-  'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1,
-  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1,
+  'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1,
+  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
+  'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1,
 };
 const RE_DEPART = /\b(ouvrirPanneau|envoyerGeste|envoyerSerie|republierDansApp|agirOuPanneau)[A-Z]?\(/g;   // un alias d'import (`envoyerGesteC`) compte aussi
 

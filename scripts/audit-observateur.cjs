@@ -68,7 +68,32 @@ if (OBS.geste) {
   // Le manifeste : les pages Vestiaire reçoivent le script des gestes ; version 2.1.0.
   const man = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'vrm-observateur-extension', 'manifest.json'), 'utf8'));
   const cs = (man.content_scripts || []).flatMap((c) => c.matches || []);
-  dit(iSrc > 0 || (cs.includes('https://*.vestiairecollective.com/*') && (man.host_permissions || []).includes('https://*.vestiairecollective.com/*') && man.version === '2.1.0'), "manifeste : Vestiaire dans les pages et les permissions, version 2.1.0", JSON.stringify({ v: man.version, cs }));
+  dit(iSrc > 0 || (cs.includes('https://*.vestiairecollective.com/*') && (man.host_permissions || []).includes('https://*.vestiairecollective.com/*') && man.version === '2.2.0'), "manifeste : Vestiaire dans les pages et les permissions, version 2.2.0", JSON.stringify({ v: man.version, cs }));
+}
+// 2.2 (7 déc.) LES EN-TÊTES (noms seulement), LE CONTEXTE, LES PARTIES D'UN TÉLÉVERSEMENT — copier la FORME de Vintex
+//    (favoris ET republication) sans jamais garder un jeton, un cookie, un identifiant ni un octet de photo. Données inventées.
+{
+  const JETON = 'a1b2c3d4-e5f6-4711-9abc-def012345678', COOKIE = 'access_token_web=eyJzZWNyZXQ; anon_id=777888999', ANON = '5f5f5f5f-1111-2222-3333-444455556666';
+  const en = OBS.entetes ? OBS.entetes([{ name: 'Accept', value: 'application/json, text/plain, */*' }, { name: 'Content-Type', value: 'application/json; charset=utf-8' }, { name: 'X-CSRF-Token', value: JETON }, { name: 'X-Anon-Id', value: ANON }, { name: 'Cookie', value: COOKIE }, { name: 'Accept-Language', value: 'fr-FR,fr;q=0.9' }, { name: 'Sec-Fetch-Site', value: 'same-site' }, { name: 'Sec-Fetch-Mode', value: 'cors' }, { name: 'Sec-Fetch-Dest', value: 'empty' }, { name: 'Authorization', value: 'Bearer eyJhbGciOi.secret' }]) : null;
+  const ten = JSON.stringify(en);
+  dit(en && JSON.stringify(en.noms) === JSON.stringify(['accept', 'content-type', 'x-csrf-token', 'x-anon-id', 'cookie', 'accept-language', 'sec-fetch-site', 'sec-fetch-mode', 'sec-fetch-dest', 'authorization']), "en-têtes : leurs NOMS, dans l'ordre envoyé", ten);
+  dit(en && en.ct === 'application/json' && en.sec && en.sec.site === 'same-site' && en.sec.mode === 'cors' && en.sec.dest === 'empty', "en-têtes : le type du corps (sans paramètre) et d'où part la requête (sec-fetch)", ten);
+  dit(!!en && !/a1b2c3d4|eyJ|777888999|5f5f5f5f|fr-FR|secret|charset|Bearer/.test(ten), "en-têtes : AUCUNE valeur gardée (ni jeton, ni cookie, ni anon-id, ni langue, ni Authorization)", ten);
+  const enX = OBS.entetes ? OBS.entetes([{ name: 'Sec-Fetch-Site', value: 'a1b2c3d4-secret' }, { name: 'x-' + JETON, value: '1' }]) : null;
+  dit(enX && !(enX.sec && enX.sec.site) && !/a1b2c3d4/.test(JSON.stringify(enX)), "en-têtes : une valeur sec-fetch inconnue ou un nom qui porte un identifiant ne passent pas", JSON.stringify(enX));
+  const rep = OBS.entetesReponse ? OBS.entetesReponse([{ name: 'Content-Type', value: 'text/html; charset=utf-8' }, { name: 'X-DataDome', value: 'protected' }, { name: 'Set-Cookie', value: 'datadome=XYZ123secret' }]) : null;
+  dit(rep && rep.ct === 'text/html' && rep.noms.includes('x-datadome') && !/XYZ123|protected|secret/.test(JSON.stringify(rep)), "réponse d'un refus : les noms de ses en-têtes et son type, aucune valeur", JSON.stringify(rep));
+  const ctx = (tabId, init) => { const e = OBS.entree({ url: 'https://www.vinted.fr/api/v2/items/123456789/delete', method: 'POST', initiator: init, type: 'xmlhttprequest', timeStamp: 3000, tabId }); return e && e.ctx; };
+  dit(ctx(4, 'https://www.vinted.fr') === 'onglet' && ctx(-1, 'chrome-extension://abcdefghijklmnopabcdefghijklmnop') === 'extension-fond' && ctx(5, 'chrome-extension://abcdefghijklmnopabcdefghijklmnop') === 'extension-page', "contexte : onglet, page d'extension, ou fond d'extension (hors onglet)", [ctx(4, 'https://www.vinted.fr'), ctx(-1, 'chrome-extension://abcdefghijklmnopabcdefghijklmnop'), ctx(5, 'chrome-extension://abcdefghijklmnopabcdefghijklmnop')].join(','));
+  // Un téléversement de photo (multipart) : les parties, fichier ou champ, leur type — jamais le nom du fichier ni les octets.
+  const B = '----WebKitFormBoundaryQ1w2e3r4';
+  const mp = `--${B}\r\nContent-Disposition: form-data; name="photo[type]"\r\n\r\nitem\r\n--${B}\r\nContent-Disposition: form-data; name="photo[temp_uuid]"\r\n\r\n${ANON}\r\n--${B}\r\nContent-Disposition: form-data; name="photo[file]"; filename="nike-julien-IMG_4455.jpg"\r\nContent-Type: image/jpeg\r\n\r\nÿØÿEXIFsecretbytes\r\n--${B}--\r\n`;
+  const up = OBS.entree({ url: 'https://www.vinted.fr/api/v2/photos', method: 'POST', initiator: 'https://www.vinted.fr', type: 'xmlhttprequest', timeStamp: 4000, tabId: 4, requestBody: { raw: [{ bytes: new TextEncoder().encode(mp).buffer }] } });
+  const tup = JSON.stringify(up);
+  dit(up && up.corps && Array.isArray(up.corps.multipart) && up.corps.multipart.length === 3 && up.corps.multipart[2].fichier === true && up.corps.multipart[2].type === 'image/jpeg' && up.corps.multipart[0].nom === 'photo[type]' && up.corps.multipart[0].fichier === false, "photo téléversée : les parties (nom, fichier ou champ, type déclaré)", tup);
+  dit(!!up && !/nike|julien|IMG_4455|EXIF|secretbytes|5f5f5f5f|item\b/.test(tup), "photo téléversée : ni nom de fichier, ni octet, ni valeur d'un champ", tup);
+  const fond = fs.readFileSync(path.join(__dirname, '..', 'vrm-observateur-extension', 'fond.js'), 'utf8');
+  dit(iSrc > 0 || (/onSendHeaders\.addListener/.test(fond) && /OBS\.entetes\(d\.requestHeaders\)/.test(fond) && /OBS\.entetesReponse\(/.test(fond) && /const MAX = 10000/.test(fond)), "le fond branche les en-têtes (envoi, réponse de refus) et garde 10 000 entrées", '');
 }
 console.log(ko ? `\n❌ audit-observateur : ${ko} rouge(s)` : `\n✅ audit-observateur : ${ok} contrôles`);
 process.exit(ko ? 1 : 0);

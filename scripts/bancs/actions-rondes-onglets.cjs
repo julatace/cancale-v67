@@ -17,8 +17,16 @@ require('./_porte-banc.cjs');
 //    C  CIBLE    — chaque disque fait au moins 44 px affichés ;
 //    L  LIBELLÉ  — aucun libellé raccourci par des points de suspension (« Messag… » à 320 px) ;
 //  à 320, 375, 390 et 430 px de large, avec la zone sûre de l'iPhone (34 px en bas) et sans, en clair et en sombre.
+//  ⚠️ (8 déc., captures iPhone de Julien : la rangée se voyait DEUX fois — dans la page, et collée au-dessus des onglets,
+//  posée SUR le graphique « Vendu ») LA RÈGLE CHANGE : plus de rangée collée (`dock` retiré d'Aujourd'hui). La rangée vit
+//  dans le flux, UNE fois, et ne couvre jamais le contenu. O devient :
+//    O1 FLUX     — à chaque position de défilement, la rangée et ses ancêtres ne sont ni `fixed` ni `sticky` ; une seule
+//                  rangée de gestes sur l'écran ;
+//    O2 DESSUS   — le centre de chaque libellé visible AU-DESSUS de la barre est son bouton (rien ne le couvre) ; un libellé
+//                  qui passe sous la barre en défilant est du contenu qui défile, comme tout le reste (plus un défaut).
 //  Réglages : `BANC_DIST` (un autre build : l'AVANT), `LARGEURS=320,375,390,430`, `THEMES=clair,sombre`, `SURES=34,0`,
-//  `SHOTS=<dossier>` (captures à REGARDER), `MUTATION=dock` (la rangée collée reprend sa place dans le flux : rouge attendu).
+//  `SHOTS=<dossier>` (captures à REGARDER), `MUTATION=dock` (la rangée remise en `position: fixed` au-dessus des onglets :
+//  rouge attendu).
 //  Un banc ne meurt pas, il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -61,12 +69,14 @@ const MESURER = async (pos) => {
     const l = bt.querySelector('.n-action-ronde-libelle'); const r = l.getBoundingClientRect(); const d = bt.querySelector('.n-action-ronde-disque').getBoundingClientRect();
     const croise = r.top < b.bottom - 0.5 && r.bottom > b.top + 0.5;
     const cy = (r.top + r.bottom) / 2, cx = (r.left + r.right) / 2;
-    const visible = cy > 0 && cy < innerHeight;
+    const visible = cy > 0 && cy < Math.min(innerHeight, b.top);   // (8 déc.) sous la barre : du contenu qui défile
     const e = visible ? document.elementFromPoint(cx, cy) : null;
     return { cle: bt.getAttribute('data-v2-principal') != null || bt.getAttribute('data-v2-imprimer-rond') != null ? 'imprimer' : [...bt.attributes].map((a) => a.name).find((n) => /^data-v2-/.test(n)) || '?', haut: Math.round(r.top), bas: Math.round(r.bottom),
       croise, visible, sien: !visible || (!!e && bt.contains(e)), dessus: e && !bt.contains(e) ? (e.className && e.className.baseVal == null ? e.className : e.tagName) : '', disque: Math.round(Math.min(d.width, d.height)), coupe: l.scrollWidth > l.clientWidth + 0.5 ? l.scrollWidth + '>' + l.clientWidth : '' };
   });
-  return { pos, defile: max, barreHaut: Math.round(b.top), libelles, colle: getComputedStyle(rangee).position };
+  let flotte = ''; for (let q = rangee; q && q !== document.body; q = q.parentElement) { const p = getComputedStyle(q).position; if (p === 'fixed' || p === 'sticky') { flotte = q.className + ' ' + p; break; } }
+  const rangees = [...document.querySelectorAll('.n-actions-rondes')].filter((x) => x.getClientRects().length && !x.closest('[hidden],[data-ecran-cache],.n-feuille,[role="dialog"]')).length;
+  return { pos, defile: max, barreHaut: Math.round(b.top), libelles, colle: getComputedStyle(rangee).position, flotte, rangees };
 };
 
 (async () => {
@@ -78,7 +88,7 @@ const MESURER = async (pos) => {
       const { ctx, pg, erreurs } = await ouvrir(nav, { W: 390, sombre: theme === 'sombre', style: '', b });
       const cdp = await ctx.newCDPSession(pg).catch(() => null);
       // La mutation remet le défaut DANS la page : la rangée « collée » reprend sa place dans le flux (la règle affaiblie).
-      if (MUT === 'dock') await pg.addStyleTag({ content: '.n-actions-rondes[data-n-colle] { position: static !important; margin: 0 16px 16px !important; padding: 0 !important; }' });
+      if (MUT === 'dock') await pg.addStyleTag({ content: '[data-v2-ecran="aujourdhui"] .n-actions-rondes { position: fixed !important; z-index: 19; left: 0; right: 0; bottom: 90px; margin: 0 !important; }' });
       try {
         dit(!erreurs.length, `${theme} : aucune erreur JS`, erreurs);
         for (const W of LARGEURS) for (const sure of SURES) {
@@ -90,9 +100,9 @@ const MESURER = async (pos) => {
             const r = await pg.evaluate(MESURER, pos);
             if (r.manque) { dit(false, `${nom} : la rangée de gestes et la barre d'onglets sont rendues`, r.manque); continue; }
             if (pos === 0 && SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }); }
-            const croises = r.libelles.filter((x) => x.croise), caches = r.libelles.filter((x) => !x.sien);
-            dit(r.libelles.length >= 4 && !croises.length, `O ${nom} défilement ${pos} : aucun libellé sous la barre (haut de barre ${r.barreHaut})`, croises);
-            dit(!caches.length, `O ${nom} défilement ${pos} : le centre de chaque libellé visible est son bouton`, caches);
+            const caches = r.libelles.filter((x) => !x.sien);
+            dit(r.libelles.length >= 4 && !r.flotte && r.rangees === 1, `O1 ${nom} défilement ${pos} : UNE rangée de gestes, dans le flux (ni fixed ni sticky : elle ne couvre jamais le contenu)`, { flotte: r.flotte, rangees: r.rangees });
+            dit(!caches.length, `O2 ${nom} défilement ${pos} : le centre de chaque libellé visible au-dessus de la barre est son bouton`, caches);
             if (pos === 0) dit(r.libelles.every((x) => x.disque >= 44), `C ${nom} : chaque disque ≥ 44 px`, r.libelles.map((x) => x.disque));
             if (pos === 0) dit(r.libelles.every((x) => !x.coupe), `L ${nom} : aucun libellé raccourci (« Messag… »)`, r.libelles.filter((x) => x.coupe));
           }

@@ -18,7 +18,7 @@ const SUJETS_PORTE = ['tout', 'achat', 'mini', 'prix', 'numero', 'anciennes', 'p
 
 export function demandeCompleter(opts) {
   const o = opts && typeof opts === 'object' ? opts : {};
-  return { sujet: SUJETS_PORTE.includes(o.sujet) ? o.sujet : 'tout', num: o.num != null && String(o.num).trim() !== '' ? String(o.num).trim() : '', lot: o.lot === true, at: Date.now() };
+  return { sujet: SUJETS_PORTE.includes(o.sujet) ? o.sujet : 'tout', num: o.num != null && String(o.num).trim() !== '' ? String(o.num).trim() : '', lot: o.lot === true, serie: o.serie === true, at: Date.now() };   // (8 déc.) serie : « Un par un », jamais la règle en lot
 }
 export function ouvrirCompleter(opts) {
   const d = demandeCompleter(opts);

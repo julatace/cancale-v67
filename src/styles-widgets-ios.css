@@ -229,7 +229,6 @@ html body, .vrm-app-shell, :root:root body .vrm-app-shell .vrm-main { background
 :root:root body .vrm-main :is(.vrm-set-liste, .vrm-settings-todo, .vrm-fu-panneau, .vrm-compta-replis):not(:is(.vrm-compta-replis, .vrm-surface) *) { box-shadow: none !important; }
 /* Messages : l'espace de travail sans cadre ; « Réponses rapides » avec l'air d'une rangée. */
 :root:root body .vrm-main .vrm-message-workspace { border: 0 !important; box-shadow: none !important; }
-:root:root body .vrm-main details.vrm-quick-settings > summary { padding-left: 20px !important; padding-right: 20px !important; min-height: 52px !important; }
 
 /* ── 5. ANNONCES : la carte photo ──────────────────────────────────────────── */
 :root:root body .vrm-main .vrm-ann-card .vrm-fiche-photo { border-radius: var(--w-r) var(--w-r) 0 0 !important; }

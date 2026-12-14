@@ -1,6 +1,6 @@
 // ── src/natif/visuel/Inventaire.jsx — les petites pièces de l'inventaire Annonces / Stock (24 nov., lot visuel-annonces) ─────
 // Compléments de src/natif/Jeu.jsx (même langage, mêmes règles — src/natif/visuel/README.md) :
-//   <AvatarCompte pseudo site cle/>    le compte d'une annonce en rond : SA photo de profil (photosProfil.js), sinon son initiale, teinté PAR SON IDENTITÉ (site:compte),
+//   <AvatarCompte pseudo site cle/>    le compte d'une annonce en rond : SA photo de profil (Vinted : photosProfil.js ; Leboncoin, Vestiaire : CompteV4.jsx), sinon son initiale, teinté PAR SON IDENTITÉ (site:compte),
 //                                       jamais par le titre ; aucune couleur orange.
 //   <AvatarsComptes comptes max/>      au plus `max` ronds superposés, puis « +N ».
 //   <PontPhoto.Provider value={fn}>    passe la fonction photo d'un écran (`Photo(src, { className, style })`, src/photoTaille.js
@@ -11,6 +11,15 @@ import { tr } from '../../i18n/index.js';
 import { cx } from '../outils.js';
 import './inventaire.css';
 import { usePhotoCompte, photoComptesRendu } from './photosProfil.js';
+import { cleAvatar, usePhotoSiteCompte } from '../CompteV4.jsx';   // (9 déc., v4) Leboncoin et Vestiaire : la même photo que CompteV4
+
+// La clé d'un rond d'un AUTRE site que Vinted (`leboncoin:…`, `lbc:…`, `vestiaire:…`, `vc:…`) → la clé de CompteV4 (`cleAvatar`),
+// sinon '' (Vinted garde SA lecture, photosProfil.js ; un site inconnu ou eBay : aucune photo, l'initiale).
+export const clePhotoSiteDe = (cle) => {
+  const m = /^([a-z]+):(.+)$/i.exec(String(cle || ''));
+  if (!m || m[1].toLowerCase() === 'vinted') return '';
+  return cleAvatar({ uid: m[2], site: m[1] });
+};
 
 // Ardoise, encre, sarcelle, acier, vert « fait » : les teintes de l'app (jamais orange ni rouge).
 const TEINTES = 5;
@@ -22,7 +31,9 @@ export function AvatarCompte({ pseudo = '', cle = '', petit = false }) {
   const nom = String(pseudo || '').trim();
   // (25 nov., logo-vinted-pp) La VRAIE photo de profil du compte (sa ligne `harvest_{uid}_profile`, une lecture partagée :
   // src/natif/visuel/photosProfil.js), rendue par la règle des photos Vinted ; absente, pas lue ou en erreur ⇒ l'initiale.
-  const photo = usePhotoCompte(cle);
+  // (9 déc., v4) Leboncoin, Vestiaire : la ligne `profils_sites` par la lecture partagée de src/natif/CompteV4.jsx (jamais une seconde).
+  const photoSite = usePhotoSiteCompte(clePhotoSiteDe(cle));
+  const photo = usePhotoCompte(cle) || photoSite || null;
   const Photo = photo ? photoComptesRendu() : null;
   const [rate, setRate] = React.useState('');
   const lettre = <span aria-hidden="true">{initiale(nom)}</span>;

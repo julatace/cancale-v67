@@ -3,7 +3,7 @@
 //  c'est catastrophique »).
 //
 //    node scripts/bancs/onglets-rapides.cjs <dist> [port]
-//    VENTES=2000 · ANNONCES=1000 · CPU=4 · SHOTS=<dossier> · JSON=<fichier> · SEUILS=0 (mesure sans juger)
+//    VENTES=2000 · ANNONCES=1000 · CPU=4 · SHOTS=<dossier> · JSON=<fichier> · SEUILS=0 (mesure sans juger) · GESTE_AVANT=1
 //
 //  Téléphone 390 px TACTILE, processeur ×4, 4G (9 Mb/s, 60 ms), base INVENTÉE au poids réel (_base-volume).
 //  Chaque onglet de la barre du bas est d'abord ouvert une fois (premier montage : mesuré, dit, pas jugé) ;
@@ -120,6 +120,10 @@ const juge = (m, r) => {
       const lt = window.__lt.filter((x) => x[0] >= g0 - 5);
       return { reponse: par.size ? Math.round(Math.max(...par.values())) : (window.__utile != null ? 16 : null), utile: window.__utile == null ? null : Math.round(window.__utile), longues: Math.round(lt.reduce((a, x) => a + x[1], 0)) }; }).then((r) => ({ ...r, lectures: compter(i0) }));
   };
+  // (11 déc., budget-stable) Les onglets ne se préchargent qu'après le PREMIER GESTE (src/App.jsx `prechargerOnglets`) :
+  // `GESTE_AVANT=1` fait d'abord un geste neutre (la molette sur l'écran), puis attend le calme — les premières
+  // ouvertures mesurent alors « un onglet touché après le premier geste ».
+  if (process.env.GESTE_AVANT === '1') { await pg.mouse.move(195, 420); await pg.mouse.wheel(0, 1); await calme(20000); await attendre(4000); console.log('    (un geste fait avant les premières ouvertures)'); }
   // Échauffement : chaque onglet ouvert une fois (le premier montage, dit, pas jugé ici).
   const res = { premiers: {}, paires: [] };
   for (const id of [...onglets.filter((t) => t !== 'journee'), 'journee']) { const r = await toucher(id, 20000); res.premiers[id] = r; console.log(`    1re ouverture ${id} — réponse ${r.reponse ?? '—'} ms · utile ${r.utile ?? '—'} ms · longues ${r.longues} ms · ${JSON.stringify(r.lectures)}`);

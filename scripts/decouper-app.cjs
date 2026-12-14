@@ -7,6 +7,9 @@
 //    … --appliquer            écrit src/ecrans/Stock.jsx et retouche App.jsx
 //    … --appliquer --feuille  la racine est une feuille (pastille « Ouverture… » pendant le chargement)
 //    … --exporte              une racine exportée (rendue par un écran à la demande) : l'export donne la racine paresseuse
+//    … --async                (11 déc., demarrage-30ko) les racines sont des FONCTIONS async appelées d'un geste (imprimer…) :
+//                             chacune devient `const f = async (...a) => (await import('./ecrans/x.js')).f(...a);` — même
+//                             appel, même promesse (le motif de `buildFacturXBytes`, 2 déc.) ; seules des `async` sont acceptées
 //
 //  Découpe MÉCANIQUE (déplacer, jamais réécrire) : les RACINES (composants rendus par
 //  App.jsx, en JSX seulement) partent avec tout ce que SEULES elles utilisent (graphe
@@ -36,6 +39,8 @@ const feuille = process.argv.includes('--feuille');
 // (2 déc., budget-demarrage) `--exporte` : une racine que seul un écran À LA DEMANDE rend (App.jsx l'exporte, `export { X }`) :
 // l'export reste, il donne la racine paresseuse (`aLaDemande`) — l'écran qui l'importe la rend comme avant, chargée quand il la montre.
 const exporte = process.argv.includes('--exporte');
+// (11 déc., demarrage-30ko) `--async` : des fonctions async (jamais un composant) ; appelées partout, pas seulement en JSX.
+const enAsync = process.argv.includes('--async');
 const racines = racinesArg.split(',').map((s) => s.trim()).filter(Boolean);
 const src = fs.readFileSync(appFile, 'utf8');
 const ast = parser.parse(src, { sourceType: 'module', plugins: ['jsx'], ranges: true });
@@ -110,7 +115,13 @@ if (Mimp.size) console.log('imports qui ne servent plus qu’au module (retirés
 // problèmes
 const problemes = [];
 for (const i of M) for (const nom of affecte[i]) if (!M.has(declDe[nom])) problemes.push(`affecte ${nom} (App) depuis ligne ${body[i].loc.start.line}`);
-for (const r of racines) for (const ref of (refsRacine[r] || [])) if (!M.has(ref.i) && ref.type !== 'jsx' && !(exporte && ref.type === 'ExportSpecifier')) problemes.push(`racine ${r} utilisée hors JSX ligne ${ref.ligne} (${ref.type})`);
+for (const r of racines) for (const ref of (refsRacine[r] || [])) if (!enAsync && !M.has(ref.i) && ref.type !== 'jsx' && !(exporte && ref.type === 'ExportSpecifier')) problemes.push(`racine ${r} utilisée hors JSX ligne ${ref.ligne} (${ref.type})`);
+// (11 déc.) `--async` : une racine est `const f = async (…) => …` ou `async function f` — une promesse à chaque appel, avant comme après.
+if (enAsync) for (const r of racines) {
+  const n = body[declDe[r]];
+  const ok = (n.type === 'FunctionDeclaration' && n.async) || (n.type === 'VariableDeclaration' && n.declarations.length === 1 && n.declarations[0].init && /^(ArrowFunctionExpression|FunctionExpression)$/.test(n.declarations[0].init.type) && n.declarations[0].init.async);
+  if (!ok) problemes.push(`racine ${r} : pas une fonction async (ligne ${n.loc.start.line})`);
+}
 for (const i of M) { const n = body[i]; if (n.type !== 'FunctionDeclaration' && n.type !== 'VariableDeclaration' && n.type !== 'ClassDeclaration') problemes.push(`instruction ${n.type} ligne ${n.loc.start.line}`); }
 // besoins du module
 const besoinsApp = new Set(), besoinsImport = new Map(); // idx import -> Set(noms)
@@ -215,7 +226,7 @@ for (const i of idxRetires) {
 }
 out += src.slice(curseur);
 const marque = '// ⟦démarrage léger⟧ racines paresseuses';
-const lignesLazy = racines.map((r) => `const ${r} = aLaDemande(() => import('./${modRel}').then((m) => ({ default: m.${r} }))${feuille ? ', true' : ''});`).join('\n');
+const lignesLazy = racines.map((r) => enAsync ? `const ${r} = async (...a) => (await import('./${modRel}')).${r}(...a);` : `const ${r} = aLaDemande(() => import('./${modRel}').then((m) => ({ default: m.${r} }))${feuille ? ', true' : ''});`).join('\n');
 if (out.includes(marque)) out = out.replace(marque, marque + '\n' + lignesLazy);
 else {
   const ancre = "const JournalEmails = aLaDemande(() => import('./JournalEmails.jsx'));";

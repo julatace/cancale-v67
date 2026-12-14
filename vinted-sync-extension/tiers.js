@@ -7,7 +7,7 @@
   const U = globalThis.VRM_UI;
   const T = (k, v) => (U ? U.T(k, v) : k);
   try { document.documentElement.lang = U ? U.langue() : 'fr'; } catch (_) {}
-  const ORIGINES = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*'];
+  const ORIGINES = ['https://getkops.com/*', 'https://*.getkops.com/*', 'https://v-tools.com/*', 'https://*.v-tools.com/*', 'https://kops.gg/*', 'https://*.kops.gg/*'];
   const $ = (id) => document.getElementById(id);
   $('titre').textContent = T('tt_p_titre');
   $('texte').textContent = T('tt_p_texte');

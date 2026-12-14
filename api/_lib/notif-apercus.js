@@ -20,13 +20,15 @@
 //
 // Pur : aucune lecture, aucune écriture, aucun module Node — l'app l'importe.
 // ────────────────────────────────────────────────────────────────────────────
-import { texteArrivee } from './notif-textes.js';
-import { heureCourte } from './limite-envoi.js';
+import { texteArrivee, texteVerification } from './notif-textes.js';
+import { redigerResumeSoir, LANGUES_RESUME_SOIR } from './colis-rappel-textes.js';
 import { texteRappelRetrait } from './suivi-colis.js';
 import { notificationUrssaf } from './rappel-urssaf.js';
 import { texteBilan } from './bilan-semaine.js';
 // (11 nov., lot vocabulaire-article) Les aperçus sont lus par l'app (Paramètres) : le mot du vendeur connecté.
-import { motsVendeur } from '../../src/profilVendeur.js';
+import { motsArticle, MOT_DE_TOUS } from '../../src/profilVendeur.js';
+// (11 déc., article-pas-paire) « article » pour tous, serveur compris (sans source posée, `motsVendeur` dirait « paire »).
+const motsVendeur = () => motsArticle(MOT_DE_TOUS);
 import { notificationDoubleVente } from './double-vente.js';
 import { texteComptesARelire } from './comptes-a-relire.js';
 import { texteCompteRelie } from '../../src/compteRelie.js';
@@ -68,6 +70,8 @@ export const texteVenduVestiaire = ({ titre = '', montant = null, limite = '' } 
 // Le bordereau d'une vente est arrivé (e-mail « Bordereau d'envoi »). `dateLimite` : lue
 // dans l'e-mail (« JJ/MM[/AAAA] [HH:MM] », heure de Paris), dite en clair.
 export const texteBordereau = ({ modele = '', numero = '', tamponne = false, dateLimite = '' } = {}) => fabrique('bordereau', { modele, numero, tamponne: !!tamponne, dateLimite });
+// (10 déc.) Une vente Leboncoin, eBay ou Vestiaire reconnue dans son e-mail. `site` : 'leboncoin' · 'ebay' · 'vestiaire'.
+export const texteVenduSite = ({ site = '', titre = '', montant = null } = {}) => fabrique('venduSite', { site, titre, montant });
 // Une offre reçue (e-mail « Nouvelle offre »). ⚠️ `qui` (le pseudo de l'acheteur) n'est
 // PLUS dit (15 nov.) : accepté pour les anciens appelants, jamais rangé ni envoyé.
 // `juge` : le copilote ({ etat: 'unique' | 'ambigu', prix }), reconnu AU TITRE (« à vérifier »).
@@ -107,48 +111,18 @@ export const texteOffresMini = (n) => ({
 //   colis    : { demain, heure, retard, aVerifier } — `demain` = date limite LUE demain
 //              (`heure` = la plus proche, lue) ; `retard` = limite lue déjà passée demain ;
 //              `aVerifier` = date ESTIMÉE passée (jamais « en retard », revue du 22 oct.) ;
-//   retraits : { n, lieu } — dernier jour (lu) demain pour retirer ;
+//   retraits : { n, demain, lieu } — tous les colis à retirer, dont `demain` au dernier jour (lu) demain ;
 //   offres   : { n } — offres Vestiaire REÇUES qui expirent avant demain soir
 //              (Vinted : aucune, ses offres n'expirent pas — Julien, 5 nov.) ;
 //   manque   : les sources de colis pas relues ⇒ « au moins », nommées.
 //   colis.nums : (16 nov., lot alerte-soir-colis) { demain: ['215', …], retard: [...] } — les N°
 //              trouvés PAR IDENTITÉ (api/_lib/soir-colis.js) : « 2 à déposer… : N°215, N°193 ».
 //              Trois au plus (« +1 ») ; corps trop long ⇒ redit sans les N° (≤ 90).
-const pl = (n, un, plusieurs) => (n > 1 ? plusieurs : un);
-const lieuCourt = (l) => String(l || '').split(',')[0].trim().slice(0, 30);
-export function texteSoir({ colis = null, retraits = null, offres = null, manque = null } = {}) {
-  const c = colis || {};
-  const nDemain = c.demain || 0, nRetard = c.retard || 0, nVerif = c.aVerifier || 0;
-  const nColis = nDemain + nRetard + nVerif;
-  const nRetraits = (retraits && retraits.n) || 0, nOffres = (offres && offres.n) || 0;
-  const manques = Array.isArray(manque) ? manque.filter(Boolean) : [];
-  const am = manques.length ? 'au moins ' : '';
-  const sortes = [nColis, nRetraits, nOffres].filter((x) => x > 0).length;
-  const title = sortes > 1
-    ? 'Demain : ' + [nColis ? `${am}${nColis} colis` : '', nRetraits ? `${nRetraits} ${pl(nRetraits, 'retrait', 'retraits')}` : '', nOffres ? `${nOffres} ${pl(nOffres, 'offre Vestiaire', 'offres Vestiaire')}` : ''].filter(Boolean).join(', ')
-    : nColis ? `Demain : ${am}${nColis} colis à déposer`
-      : nRetraits ? `Demain : ${nRetraits} colis à retirer`
-        : `Demain : ${nOffres} ${pl(nOffres, 'offre Vestiaire expire', 'offres Vestiaire expirent')}`;
-  const H = c.heure ? heureCourte(c.heure) : '';
-  const corps = (avecNums) => {
-  const nums = avecNums && c.nums ? c.nums : {};
-  const liste = (l) => { const v = Array.isArray(l) ? l.filter(Boolean) : []; return v.length ? ' : ' + v.slice(0, 3).map((x) => 'N°' + x).join(', ') + (v.length > 3 ? ` +${v.length - 3}` : '') : ''; };
-  const phrases = [];
-  // (15 nov.) Corps ≤ 90 (api/_lib/notif-redaction.js) : le titre dit déjà « Demain ».
-  // (15 nov.) Corps ≤ 90 (api/_lib/notif-redaction.js) : des morceaux courts joints par « · »
-  // (le titre dit déjà « Demain »), le retard, la date estimée et le point toujours dits.
-  if (nDemain) phrases.push((nDemain === 1 ? (H ? `1 avant ${H}` : '1 colis à déposer') : (H ? `${nDemain} à déposer, le premier avant ${H}` : `${nDemain} colis à déposer`)) + liste(nums.demain));
-  if (nRetard) phrases.push(`${nRetard} déjà en retard` + liste(nums.retard));
-  if (nVerif) phrases.push(`${nVerif} ${pl(nVerif, 'date estimée passée', 'dates estimées passées')} : vérifie sur Vinted`);
-  if (nRetraits) phrases.push(nRetraits === 1 && lieuCourt(retraits.lieu) ? `dernier jour pour retirer à ${lieuCourt(retraits.lieu)}` : `dernier jour pour ${nRetraits} retraits`);
-  if (nOffres) phrases.push(`${nOffres} ${pl(nOffres, 'offre Vestiaire expire', 'offres Vestiaire expirent')} demain soir`);
-  if (manques.length && nColis) phrases.push(`${manques.join(' et ')} pas ${pl(manques.length, 'relu', 'relus')} : peut-être plus`);
-  return phrases.join(' · ');
-  };
-  let corpsSoir = corps(true);
-  if (corpsSoir.length > 90) corpsSoir = corps(false);
-  return { title, body: corpsSoir.charAt(0).toUpperCase() + corpsSoir.slice(1) };
-}
+// (9 déc., lot resume-soir-20h ; 11 déc., train des oubliés avec #1851) LE RÉSUMÉ DU SOIR vit dans
+// api/_lib/colis-rappel-textes.js (`redigerResumeSoir`, cinq langues, + « encore à déposer ce soir ») : la règle de
+// rédaction (sorte `resumeSoir`) et cet aperçu disent le MÊME texte.
+export const LANGUES_SOIR = LANGUES_RESUME_SOIR;
+export function texteSoir({ langue = 'fr', ...d } = {}) { return redigerResumeSoir(d, langue); }
 
 // ── L'APERÇU, famille par famille (ids de api/_lib/notif-textes.js, FAMILLES) ──
 // `quoi` : une ligne, ce qui fait sonner ; `exemples` : { title, body, mene }
@@ -206,13 +180,21 @@ export const APERCUS_NOTIF = {
     ],
   },
   rappels: {
-    quoi: 'Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, le bilan de la semaine, un compte Vinted pas relu depuis plus de 24 h.',
+    quoi: 'Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, le bilan de la semaine, un compte Vinted pas relu depuis plus de 24 h. Les pannes ont leur propre ligne.',
     get exemples() { return [
       { ...texteSoir({ colis: { demain: 2, heure: '12:00', retard: 0, aVerifier: 0, nums: { demain: ['215', '193'] } }, retraits: { n: 1, lieu: 'Tabac des Halles, 8 Rue des Lilas, 44000 Nantes' }, offres: { n: 0 } }), mene: 'Colis · À envoyer (le premier geste de demain)' },
       ...(URSSAF && URSSAF.envoyer ? [{ ...deux(URSSAF), mene: 'Comptabilité · ta déclaration' }] : []),
       { ...deux(BILAN()), mene: 'Ma journée' },
       { ...texteComptesARelire([{ nom: EX.compte, age: 'il y a 2 j' }]), mene: 'Paramètres · Comptes liés' },
     ]; },
+  },
+  // (7 déc., lot notifs-serveur) Les pannes : leur propre ligne (couper « Rappels » ne les coupe plus). Le vrai texte.
+  pannes: {
+    quoi: 'Vinted demande une vérification, un compte déconnecté ou qui n’arrive plus : l’extension s’arrête, tu le sais tout de suite.',
+    exemples: [
+      { ...texteVerification(EX.compte, 'captcha'), mene: 'Ma journée (Reprendre)' },
+      { ...texteVerification(EX.compte, 'deconnecte'), mene: 'Ma journée (Reprendre)' },
+    ],
   },
   // (8 nov.) Un compte relié pour la première fois (src/compteRelie.js, le vrai texte).
   comptes: {
@@ -266,3 +248,5 @@ export const APERCUS_NOTIF = {
   },
 };
 export const apercuFamille = (id) => APERCUS_NOTIF[id] || null;
+// (11 déc., ebay-vendue-ailleurs-serveur) Vendu ailleurs, encore achetable sur eBay : `fait` 'pause' | 'fin' | '' (api/_lib/ebay-encore-serveur.js).
+export const texteEbayEncore = ({ numero = '', titre = '', venduSur = '', fait = '' } = {}) => fabrique('ebayEncore', { numero, titre, venduSur, fait });

@@ -31,7 +31,7 @@ export default {
   "mod5428.raison": "Raison : {raison}",
   "mod5428.sansRaison": "Vinted ne dit pas pourquoi",
   "mod5428.vue": "Vue le {date}",
-  "mod5428.prudence": "Si tu ne l’as pas masquée toi-même depuis ton téléphone.",
+  "mod5428.siPasToi": "Si tu ne l’as pas masquée toi-même : {conseil}",
   "mod5428.queFaire": "Que faire : {conseil}",
   "mod5428.c.authenticite": "ajoute des photos de l’étiquette, de la boîte et de la preuve d’achat, puis réponds au message de Vinted.",
   "mod5428.c.photos": "remplace les photos signalées, puis enregistre l’annonce.",

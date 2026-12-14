@@ -21,7 +21,7 @@ import { carnetDuCompte } from './discretion.js';
 import { tr, nombre, dateRelative } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
 import './styles-sante-comptes.css';
-import { Carte, Rangee, Pastille, Bouton } from './natif/index.js';   // (les styles .n-arg-sc* : styles-sante-comptes.css — ce composant part au démarrage)
+import { Carte, Rangee, Pastille, Bouton, AvatarCompte } from './natif/index.js';   // (les styles .n-arg-sc* : styles-sante-comptes.css — ce composant part au démarrage)
 
 // ── LES LECTURES (une fois pour les trois places, relues quand l'extension écrit) ──
 // La même projection que « Notes reçues » de Statistiques (petites lignes, jamais `select=data`).
@@ -206,7 +206,7 @@ function Compte({ c }) {
     : <span data-sc-sous="">{tr('sante.lus', { n: c.lus, sur: c.sur })}</span>;
   return (
     <div className="vrm-sc-compte n-arg-sc" data-sc-compte={c.uid} data-sc-etat={c.etat} data-sc-raison-k={c.raison ? c.raison.k : ''} data-sc-lus={c.lus} data-sc-alertes={c.alertes.join(' ')}>
-      <Rangee titre={c.nom} sousTitre={sous} ton={c.raison ? 'ambre' : 'neutre'} pastille={<Pastille ton={c.etat === 'surveiller' ? 'ambre' : 'neutre'}>{tr('sante.etat.' + c.etat)}</Pastille>}
+      <Rangee icone={<AvatarCompte compte={{ uid: c.uid, login: c.nom, site: 'vinted' }} taille={28}/>} titre={c.nom} sousTitre={sous} ton={c.raison ? 'ambre' : 'neutre'} pastille={<Pastille ton={c.etat === 'surveiller' ? 'ambre' : 'neutre'}>{tr('sante.etat.' + c.etat)}</Pastille>}
         fin="chevron" onClick={() => setOuvert((o) => !o)} className="n-arg-sc-rangee"
         attrs={{ 'data-sc-pourquoi': '', 'data-arg-sante-rangee': '', 'aria-expanded': ouvert ? 'true' : 'false' }}/>
       {ouvert ? (

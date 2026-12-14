@@ -186,10 +186,36 @@ export function memoApres(d, { cle, sorte, ref, objet, maintenant = Date.now() }
   vus[k] = maintenant;
   const cles = Object.keys(vus);
   if (cles.length > VUS_MAX) { cles.sort((a, b) => vus[a] - vus[b]); for (const x of cles.slice(0, cles.length - VUS_MAX)) delete vus[x]; }
-  const ev = { sorte, ref, id: objet.id, itemId: objet.itemId || '', titre: objet.titre || '', eur: objet.eur != null ? objet.eur : null, at: maintenant };
+  const ev = { sorte, ref, id: objet.id, itemId: objet.itemId || '', titre: objet.titre || '', eur: objet.eur != null ? objet.eur : null, at: maintenant,
+    // (9 déc., ebay-instantane) ce que la vente a fait partir ailleurs (nombres seulement) : l'écran « eBay en direct » le dit.
+    ...(objet.retrait && typeof objet.retrait === 'object' ? { retrait: { masquer: Number(objet.retrait.masquer) || 0, retirer: Number(objet.retrait.retirer) || 0, rien: String(objet.retrait.rien || '').slice(0, 30) } } : {}) };
   const derniers = [ev, ...(Array.isArray(base.derniers) ? base.derniers : [])].slice(0, DERNIERS_MAX);
   const { rev: _rev, ...reste } = base;
   return { doublon: false, apres: { ...reste, vus, derniers, recuLe: maintenant } };
+}
+
+// (9 déc., ebay-instantane) Les ventes « à relire » : 48 h au plus (au-delà, l'app a relu eBay et republié sa liste).
+export const ATTENTE_MS = 48 * 3600 * 1000;
+export function attentesFraiches(a, maintenant = Date.now()) {
+  const out = {};
+  for (const [k, v] of Object.entries(a && typeof a === 'object' ? a : {})) if (v && typeof v === 'object' && maintenant - Number(v.at) < ATTENTE_MS) out[k] = v;
+  return out;
+}
+// La vente relue et traitée : elle sort de la file ; ce qu'elle a fait partir est noté sur SON événement (nombres seulement).
+export function attenteFaite(d, { k, ref, id, retrait }) {
+  const base = d && typeof d === 'object' ? d : {};
+  const aRelire = { ...(base.aRelire && typeof base.aRelire === 'object' ? base.aRelire : {}) };
+  const avait = Object.prototype.hasOwnProperty.call(aRelire, k);
+  delete aRelire[k];
+  let change = avait;
+  const derniers = (Array.isArray(base.derniers) ? base.derniers : []).map((e) => {
+    if (!e || e.sorte !== 'vente' || e.ref !== ref || String(e.id) !== String(id) || e.retrait) return e;
+    change = true;
+    return { ...e, retrait: { masquer: Number(retrait && retrait.masquer) || 0, retirer: Number(retrait && retrait.retirer) || 0, rien: String((retrait && retrait.rien) || '').slice(0, 30) } };
+  });
+  if (!change) return undefined;
+  const { rev: _r, ...reste } = base;
+  return { ...reste, aRelire, derniers };
 }
 
 // ── 5. LA FABRIQUE : traiter UNE livraison (dépendances injectées : le banc sert une fausse base) ─────────
@@ -201,8 +227,10 @@ export function memoApres(d, { cle, sorte, ref, objet, maintenant = Date.now() }
 //   reserverTag(tag)               → true (réservé maintenant) · autre (déjà pris, ou pas su)
 //   pousser(notif)                 → la notification (sendPushToAll)
 //   notifObjet(sorte, objet, pseudoCompte) → la notification à envoyer
+//   venteDirect                    → (9 déc., ebay-instantane, api/_lib/ebay-vente-direct.js) une VENTE : la commande RELUE
+//                                    chez eBay, puis la paire retirée des autres sites par identité ; « pas su » ⇒ 503
 export function creerTempsReel({ cles = () => clesApplication(), lireDonnee, modifierDonnee, lireComptes, comptesActifs, cleCompteDe,
-  avecVendeur = (o, fn) => fn(), reserverTag = async () => true, pousser = async () => {}, notifObjet = () => null, maintenant = () => Date.now() }) {
+  avecVendeur = (o, fn) => fn(), reserverTag = async () => true, pousser = async () => {}, notifObjet = () => null, maintenant = () => Date.now(), venteDirect = null }) {
   const rep = (status, body) => ({ status, body });
   async function traiter(xml) {
     const k = cles();
@@ -226,26 +254,46 @@ export function creerTempsReel({ cles = () => clesApplication(), lireDonnee, mod
     const compte = comptesActifs(reg).find((c) => c && c.cle === route.cle && !c.implicite);
     if (!compte) return rep(200, { ok: true, ignore: 'compte-parti' });
     const ref = compte.principal ? 'principal' : compte.cle;
+    // (9 déc., ebay-instantane) UNE VENTE : jamais le corps seul pour AGIR. Le mémo et la notification au téléphone partent
+    // comme avant (la signature prouve qu'eBay l'a dite) ; la vente est aussi posée « à relire » (`aRelire`). Puis la
+    // commande est RELUE chez eBay et la paire part des autres sites par identité (api/_lib/ebay-vente-direct.js). Une
+    // relecture ou une écriture ratée ⇒ 503 : eBay renvoie, le mémo dit « déjà vue » (aucune seconde notification) mais
+    // « à relire » (la relecture est rejouée, la ligne `ebay_tokens_vendu_direct` est indexée par commande : jamais deux fois).
+    const kVente = n.sorte === 'vente' && venteDirect ? ref + '|' + cleObjet('vente', n.objet.id) : '';
     // L'ÉCRITURE : 200 seulement si elle a abouti.
-    let choix = null;
-    const w = await modifierDonnee(LIGNE_DIRECT, route.owner, (d) => { choix = memoApres(d, { cle: compte.cle, sorte: n.sorte, ref, objet: n.objet, maintenant: now }); return choix.doublon ? undefined : choix.apres; });
+    let choix = null, enAttente = false;
+    const w = await modifierDonnee(LIGNE_DIRECT, route.owner, (d) => {
+      choix = memoApres(d, { cle: compte.cle, sorte: n.sorte, ref, objet: n.objet, maintenant: now });
+      if (choix.doublon) { enAttente = !!(kVente && d && d.aRelire && d.aRelire[kVente]); return undefined; }
+      enAttente = false;
+      return kVente ? { ...choix.apres, aRelire: attentesFraiches({ ...(choix.apres.aRelire || {}), [kVente]: { o: n.objet.id, i: n.objet.itemId || '', at: now } }, now) } : choix.apres;
+    });
     if (w !== true || !choix) return rep(503, { ok: false, reason: 'ecriture', error: 'Je n\'ai pas pu ranger la notification — eBay la renverra.' });
-    if (choix.doublon) return rep(200, { ok: true, doublon: true });
-    // La veille de l'heure d'après se tait sur cette offre / cette question (best effort : sa clé de notification
-    // du jour la tait aussi).
-    if (n.sorte !== 'vente') {
-      const kv = cleObjet(n.sorte, n.objet.id);
-      try { await modifierDonnee('ebay_veille' + (compte.suffixe || ''), route.owner, (d) => { const m = d && typeof d === 'object' ? d : {}; const vus = { ...(m.vus || {}) }; if (vus[kv]) return undefined; vus[kv] = now; const { rev: _r, ...r } = m; return { ...r, vus }; }); } catch (_) {}
-    }
+    if (choix.doublon && !enAttente) return rep(200, { ok: true, doublon: true });
     let sonne = false;
-    try {
-      await avecVendeur(route.owner, async () => {
-        if (n.sorte === 'vente' && (await reserverTag(`vendu-ebay-${n.objet.id}`)) !== true) return;
-        const notif = notifObjet(n.sorte, n.objet, String(compte.pseudo || '').slice(0, 24));
-        if (notif) { await pousser(notif); sonne = true; }
-      });
-    } catch (_) {}
-    return rep(200, { ok: true, sorte: n.sorte, sonne });
+    if (!choix.doublon) {
+      // La veille de l'heure d'après se tait sur cette offre / cette question (best effort : sa clé de notification
+      // du jour la tait aussi).
+      if (n.sorte !== 'vente') {
+        const kv = cleObjet(n.sorte, n.objet.id);
+        try { await modifierDonnee('ebay_veille' + (compte.suffixe || ''), route.owner, (d) => { const m = d && typeof d === 'object' ? d : {}; const vus = { ...(m.vus || {}) }; if (vus[kv]) return undefined; vus[kv] = now; const { rev: _r, ...r } = m; return { ...r, vus }; }); } catch (_) {}
+      }
+      try {
+        await avecVendeur(route.owner, async () => {
+          if (n.sorte === 'vente' && (await reserverTag(`vendu-ebay-${n.objet.id}`)) !== true) return;
+          const notif = notifObjet(n.sorte, n.objet, String(compte.pseudo || '').slice(0, 24));
+          if (notif) { await pousser(notif); sonne = true; }
+        });
+      } catch (_) {}
+    }
+    if (!kVente) return rep(200, { ok: true, sorte: n.sorte, sonne });
+    let rv;
+    try { rv = await venteDirect.traiter({ owner: route.owner, compte, orderId: n.objet.id, itemId: n.objet.itemId }); } catch (_) { rv = { ok: false, rejouer: true, raison: 'panne' }; }
+    if (!rv || rv.rejouer || rv.ok !== true) return rep(503, { ok: false, reason: 'relecture', detail: String((rv && rv.raison) || 'panne').slice(0, 30), sonne, error: 'Vente pas encore relue chez eBay — eBay renverra.' });
+    const retrait = { masquer: rv.masquer || 0, retirer: rv.retirer || 0, rien: String(rv.rien || '').slice(0, 30) };
+    const w2 = await modifierDonnee(LIGNE_DIRECT, route.owner, (d) => attenteFaite(d, { k: kVente, ref, id: n.objet.id, retrait }));
+    if (w2 !== true) return rep(503, { ok: false, reason: 'ecriture', sonne, error: 'Retrait rangé, mais pas noté — eBay renverra (rien ne partira deux fois).' });
+    return rep(200, { ok: true, sorte: n.sorte, sonne, retrait });
   }
   return { traiter };
 }
@@ -291,7 +339,7 @@ export function creerAbonnementDirect({ jeton, tradingCall, identiteEbay, lireDo
     const ab = d && d.abonnements && d.abonnements[ref] ? d.abonnements[ref] : null;
     return rep(200, { ok: true, pret: !!cles(), actif: prefs ? tousActifs(prefs) : null, partiel: prefs ? (!tousActifs(prefs) && !aucunActif(prefs)) : null,
       depuis: ab && ab.actif ? Number(ab.at) || null : null, recuLe: Number(d && d.recuLe) || null,
-      derniers: (Array.isArray(d && d.derniers) ? d.derniers : []).filter((e) => e && e.ref === ref).slice(0, 10).map((e) => ({ sorte: e.sorte, id: String(e.id || ''), titre: e.titre || '', eur: e.eur != null ? e.eur : null, at: e.at })) });
+      derniers: (Array.isArray(d && d.derniers) ? d.derniers : []).filter((e) => e && e.ref === ref).slice(0, 10).map((e) => ({ sorte: e.sorte, id: String(e.id || ''), titre: e.titre || '', eur: e.eur != null ? e.eur : null, at: e.at, ...(e.retrait && typeof e.retrait === 'object' ? { retrait: { masquer: Number(e.retrait.masquer) || 0, retirer: Number(e.retrait.retirer) || 0, ...(e.retrait.rien ? { rien: String(e.retrait.rien).slice(0, 30) } : {}) } } : {}) })) });
   }
   // ÉCRITURE : SON clic (`confirme:true`), activer ou couper. Relu après : « fait » seulement si eBay le montre.
   async function regler(b, ctx) {

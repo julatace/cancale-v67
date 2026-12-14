@@ -15,7 +15,7 @@
 import React from 'react';
 import { tr } from './i18n/index.js';
 import { heureCopie } from './copieEcran.js';
-import { BarreObjectif } from './design/CarteStats.jsx';
+import { BarreObjectif } from './design/BarreObjectif.jsx';
 import { estEuros } from './objectifMois.js';
 import './styles-journee-instantanee.css';
 
@@ -39,7 +39,7 @@ export function MentionInstantane({ age, className, prefixe = 'data-ji' }) {
 // Le mot de tout geste tant que la relecture n'a pas confirmé (aucun n'en part : l'instantané est inerte).
 export function GesteVerification({ className = '', prefixe = 'data-inst' }) {
   return (
-    <span className={(className ? className + ' ' : '') + 'vrm-inst-geste'} {...{ [prefixe + '-geste']: 'verification' }} aria-disabled="true" title="Les chiffres se vérifient : ce geste s’ouvre dès que tout est relu.">
+    <span className={(className ? className + ' ' : '') + 'vrm-inst-geste'} {...{ [prefixe + '-geste']: 'verification' }} aria-disabled="true" title={tr('td.chiffresSeVerifientGeste')}>
       Vérification…
     </span>
   );

@@ -1,13 +1,14 @@
 {
   "manifest_version": 3,
   "name": "VRM — outil du revendeur",
-  "version": "5.565.0",
+  "version": "5.643.0",
   "description": "Relie tes comptes Vinted, Leboncoin, eBay et Vestiaire à VRM : annonces, ventes, colis et bordereaux, depuis ton navigateur.",
   "homepage_url": "https://vrm.center",
   "minimum_chrome_version": "111",
   "permissions": [
     "cookies",
     "storage",
+    "unlimitedStorage",
     "alarms",
     "scripting",
     "tabs",
@@ -39,7 +40,9 @@
     "https://getkops.com/*",
     "https://*.getkops.com/*",
     "https://v-tools.com/*",
-    "https://*.v-tools.com/*"
+    "https://*.v-tools.com/*",
+    "https://kops.gg/*",
+    "https://*.kops.gg/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -101,7 +104,8 @@
         "vinted-infos.js",
         "vrm-action.js",
         "vrm-dressing.js",
-        "vrm-restriction.js"
+        "vrm-restriction.js",
+        "vrm-bilan.js"
       ],
       "run_at": "document_idle",
       "all_frames": false
@@ -209,13 +213,15 @@
       "js": [
         "vrm-ui.js",
         "vrm-mots.js",
+        "vrm-action.js",
         "vc-depot.js",
         "vc-ecrire.js",
         "vrm-appris.js",
         "vc-offre-ui.js",
         "vc-suppr-ui.js",
         "vrm-depot-aussi.js",
-        "vc-favoris-panneau.js"
+        "vc-favoris-panneau.js",
+        "vc-infos.js"
       ],
       "run_at": "document_idle",
       "all_frames": false
@@ -248,6 +254,8 @@
         "vrm-ui.js",
         "vrm-mots.js",
         "vrm-depot.js",
+        "vrm-accueil.js",
+        "vrm-capte.js",
         "vrm-badge.js"
       ],
       "run_at": "document_idle",

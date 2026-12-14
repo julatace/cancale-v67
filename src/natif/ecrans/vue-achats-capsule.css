@@ -1,0 +1,5 @@
+/* (8 déc.) La capsule « Photos · Liste » de la rangée des plateformes d'Achats (ordinateur) — avec son composant, hors d'achats-v3.css. */
+@layer vrm-v3 {
+:root body [data-achats-barre-fin] > .av3-vue { flex: none !important; width: auto !important; margin: 0 !important; }
+:root body [data-achats-barre-fin] > .av3-vue .n-v3-capsule-choix { flex: none !important; padding: 0 14px !important; }
+}

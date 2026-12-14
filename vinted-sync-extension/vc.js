@@ -47,14 +47,21 @@
           titre: String((x && x.titre) || '').slice(0, 140),
           photo: /^https:\/\/images\.vestiairecollective\.com\/produit\/[\w.-]{1,60}$/i.test(String((x && x.photo) || '')) ? String(x.photo) : '' }));
     // 5.374 : `origine` — '' (vue au vol) · 'page' (portée par la page, toujours PARTIELLE) · 'relue' (rattrapée).
-    return Object.assign({ source: d.source === 'a-expedier' ? 'a-expedier' : 'ventes', origine: d.origine === 'page' || d.origine === 'relue' ? d.origine : '', ventes, cleRequete: /^[\w .:{}\/-]{0,80}$/.test(String(d.cleRequete || '')) ? String(d.cleRequete || '') : '', offset: Number(d.offset) || 0, total: typeof d.total === 'number' ? d.total : null, lus: Number(d.lus) || 0, forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map((c) => String(c).slice(0, 120)) }, suite(d));
+    // 5.597 : la trace de FORME de la liste (noms, mots MAJUSCULES de Vestiaire, nombres — aucune valeur personnelle).
+    const tr0 = d.trace && typeof d.trace === 'object' && !Array.isArray(d.trace) ? d.trace : null;
+    const nb = (x) => (Number.isInteger(x) && x >= 0 && x < 1e6 ? x : null);
+    const noms = (a, re, n) => (Array.isArray(a) ? a.filter((s) => typeof s === 'string' && re.test(s)).slice(0, n) : []);
+    const trace = tr0 ? { chemin: /^\/[\w/{}.-]{0,79}$/.test(String(tr0.chemin || '')) ? String(tr0.chemin) : '', params: noms(tr0.params, /^[\w.-]{1,30}$/, 20), status: noms(tr0.status, /^[A-Z][A-Z_]{1,29}$/, 4),
+      offset: nb(tr0.offset), limit: nb(tr0.limit), page: nb(tr0.page), meta: noms(tr0.meta, /^[\w.-]{1,30}$/, 20), count: nb(tr0.count), metaOffset: nb(tr0.metaOffset), metaLimit: nb(tr0.metaLimit), lus: nb(tr0.lus) } : null;
+    return Object.assign({ source: d.source === 'a-expedier' ? 'a-expedier' : 'ventes', origine: d.origine === 'page' || d.origine === 'relue' ? d.origine : '', ventes, ...(trace ? { trace } : {}), cleRequete: /^[\w .:{}\/-]{0,80}$/.test(String(d.cleRequete || '')) ? String(d.cleRequete || '') : '', offset: Number(d.offset) || 0, total: typeof d.total === 'number' ? d.total : null, lus: Number(d.lus) || 0, forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map((c) => String(c).slice(0, 120)) }, suite(d));
   };
   const achatsNets = (d) => {
         const achats = (Array.isArray(d.achats) ? d.achats : []).slice(0, 200).map((x) => ({
           id: String((x && x.id) || '').slice(0, 40), productId: String((x && x.productId) || '').slice(0, 40), nom: String((x && x.nom) || '').slice(0, 80),
           etat: String((x && x.etat) || '').slice(0, 40), date: String((x && x.date) || '').slice(0, 30),
           montant: x && x.montant && isFinite(Number(x.montant.valeur)) ? { valeur: Number(x.montant.valeur), devise: String(x.montant.devise || '').slice(0, 3), cle: String(x.montant.cle || '').slice(0, 60) } : null,
-          suivi: String((x && x.suivi) || '').slice(0, 40), transporteur: String((x && x.transporteur) || '').slice(0, 30) }));
+          suivi: String((x && x.suivi) || '').slice(0, 40), transporteur: String((x && x.transporteur) || '').slice(0, 30),
+          photo: x && /^https:\/\/images\.vestiairecollective\.com\/[^\s"'<>\\]{1,300}$/i.test(String(x.photo || '')) ? String(x.photo) : '' }));   // 5.608
     return Object.assign({ achats, offset: Number(d.offset) || 0, total: typeof d.total === 'number' ? d.total : null, lus: Number(d.lus) || 0, page: String(d.page || '').slice(0, 160), forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 120).map((c) => String(c).slice(0, 120)) }, suite(d));
   };
   // ── 5.459 (28 nov.) : J'AIME VESTIAIRE — lire la cloche, écrire à UNE personne (ordre du fond, sur SON clic).
@@ -64,8 +71,10 @@
     const favEnAttente = new Map();
     const ETAPES_FAV = /^(compte|cloche|channel|bloque|token|stream|watch|messages|deja|read|conditions|active|offre|message|fini|invalide)$/;
     const MOT_FAV = (v) => (/^[a-z-]{1,40}$/.test(String(v || '')) ? String(v) : '');
+    // 5.621 : un pseudo Vestiaire (lettres, chiffres, . _ ' - et espaces internes) — un libellé, jamais une identité.
+    const PSEUDO_VC = /^[\p{L}\p{N}][\p{L}\p{N}._' -]{0,39}$/u;
     const aimeNet = (x) => ({ produit: /^\d{3,15}$/.test(String((x && x.produit) || '')) ? String(x.produit) : '', acheteur: /^\d{3,15}$/.test(String((x && x.acheteur) || '')) ? String(x.acheteur) : '',
-      at: /^\d{4}-\d{2}-\d{2}T[\d:.]{2,15}(Z|[+-]\d{2}:?\d{2})?$/.test(String((x && x.at) || '')) ? String(x.at) : '', pseudo: /^[^\s<>"'&]{1,40}$/.test(String((x && x.pseudo) || '')) ? String(x.pseudo) : '',
+      at: /^\d{4}-\d{2}-\d{2}T[\d:.]{2,15}(Z|[+-]\d{2}:?\d{2})?$/.test(String((x && x.at) || '')) ? String(x.at) : '', pseudo: PSEUDO_VC.test(String((x && x.pseudo) || '')) ? String(x.pseudo) : '',
       photo: /^https:\/\/images\.vestiairecollective\.com\/produit\/[\w.-]{1,80}$/.test(String((x && x.photo) || '')) ? String(x.photo) : '' });
     const offreNette = (o) => (o && typeof o === 'object' && Number.isInteger(o.cents) && o.cents > 0 ? { cents: o.cents, confirme: o.confirme === true } : null);
     window.addEventListener('message', (event) => {
@@ -76,7 +85,7 @@
         const f = favEnAttente.get(String(d.jeton || ''));
         if (!f) return;
         favEnAttente.delete(String(d.jeton));
-        f({ ok: true, etape: ETAPES_FAV.test(String(d.etape || '')) ? String(d.etape) : 'invalide', statut: Number(d.statut) || 0, erreur: MOT_FAV(d.erreur), saute: MOT_FAV(d.saute), sauteOffre: MOT_FAV(d.sauteOffre),
+        f({ ok: true, etape: ETAPES_FAV.test(String(d.etape || '')) ? String(d.etape) : 'invalide', statut: Number(d.statut) || 0, erreur: MOT_FAV(d.erreur), saute: MOT_FAV(d.saute), sauteOffre: MOT_FAV(d.sauteOffre), motif: MOT_FAV(d.motif), code: /^(\d{1,3}|[A-Za-z][\w.:-]{0,39})$/.test(String(d.code || '')) && !/\d{4,}/.test(String(d.code)) ? String(d.code) : '', pseudo: PSEUDO_VC.test(String(d.pseudo || '')) ? String(d.pseudo) : '',
           defi: d.defi === true, ra: String(d.ra || '').slice(0, 40), message: d.message === true ? true : d.message === false ? false : null, offre: offreNette(d.offre),
           trace: (Array.isArray(d.trace) ? d.trace : []).slice(0, 20).filter((x) => ETAPES_FAV.test(String(x)) || x === 'channel'),
           aimes: Array.isArray(d.aimes) ? d.aimes.slice(0, 600).map(aimeNet).filter((x) => x.produit && x.acheteur) : undefined, lues: Number(d.lues) || 0, complet: d.complet === true });
@@ -127,6 +136,7 @@
     });
   } catch (_) {}
   const importsEnAttente = new Map();
+  const veillesEnAttente = new Map();   // 5.590 : la veille des ventes (ordre du fond, réponse de la page)
   window.addEventListener('message', (event) => {
     try {
       if (event.source !== window) return;
@@ -164,7 +174,7 @@
       // 5.316 : le suivi d'UNE vente (transporteur, n° de suivi, bordereau PDF signé, étapes).
       if (d.kind === 'vctimeline' && /^\d{3,15}$/.test(String(d.productId || ''))) {
         const et = d.etapes && typeof d.etapes === 'object' ? Object.fromEntries(Object.entries(d.etapes).slice(0, 12).map(([k, v]) => [String(k).slice(0, 30), String(v).slice(0, 20)])) : {};
-        chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcTimeline', productId: String(d.productId), transporteur: String(d.transporteur || '').slice(0, 40), suivi: /^[A-Z0-9]{6,40}$/i.test(String(d.suivi || '')) ? String(d.suivi) : '', bordereau: /^https:\/\/[\w.-]+\.amazonaws\.com\//i.test(String(d.bordereau || '')) ? String(d.bordereau).slice(0, 2000) : '', typeBordereau: String(d.typeBordereau || '').slice(0, 30), statut: String(d.statut || '').slice(0, 40), etapes: et, paiementEstime: String(d.paiementEstime || '').slice(0, 40), verseLe: typeof d.verseLe === 'string' ? d.verseLe.slice(0, 40) : '', moi: moiDe(d), retour: d.retour && typeof d.retour === 'object' ? { cle: String(d.retour.cle || '').slice(0, 40), statut: String(d.retour.statut || '').slice(0, 20), suivi: /^[A-Z0-9]{6,40}$/i.test(String(d.retour.suivi || '')) ? String(d.retour.suivi) : '', transporteur: String(d.retour.transporteur || '').slice(0, 40) } : null }, () => { void chrome.runtime.lastError; });
+        chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcTimeline', productId: String(d.productId), transporteur: String(d.transporteur || '').slice(0, 40), suivi: /^[A-Z0-9]{6,40}$/i.test(String(d.suivi || '')) ? String(d.suivi) : '', bordereau: /^https:\/\/[\w.-]+\.amazonaws\.com\//i.test(String(d.bordereau || '')) ? String(d.bordereau).slice(0, 2000) : '', typeBordereau: String(d.typeBordereau || '').slice(0, 30), statut: String(d.statut || '').slice(0, 40), etapes: et, paiementEstime: String(d.paiementEstime || '').slice(0, 40), verseLe: typeof d.verseLe === 'string' ? d.verseLe.slice(0, 40) : '', moi: moiDe(d), acheteurId: /^\d{3,12}$/.test(String(d.acheteurId || '')) ? String(d.acheteurId) : '', retour: d.retour && typeof d.retour === 'object' ? { cle: String(d.retour.cle || '').slice(0, 40), statut: String(d.retour.statut || '').slice(0, 20), suivi: /^[A-Z0-9]{6,40}$/i.test(String(d.retour.suivi || '')) ? String(d.retour.suivi) : '', transporteur: String(d.retour.transporteur || '').slice(0, 40) } : null }, () => { void chrome.runtime.lastError; });
         return;
       }
       // 5.374 : une liste de ventes demandée par la page AVANT le capteur, relue sans succès (code seul).
@@ -203,6 +213,30 @@
         if (!/^[\w-]{1,40}$/.test(id)) return;
         // 5.374 : 'page' = le compte que la page porte elle-même (`__NEXT_DATA__`, requête « user.user »).
         chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcMoi', id, source: d.source === 'stream' || d.source === 'page' ? d.source : 'users/me', forme: (Array.isArray(d.forme) ? d.forme : []).slice(0, 80).map((c) => String(c).slice(0, 120)) }, () => { void chrome.runtime.lastError; });
+        return;
+      }
+      // 5.586 : la photo de profil du compte de CET onglet (son adresse seule, sous images.vestiairecollective.com/profil/).
+      if (d.kind === 'vcavatar') {
+        // 5.608 : une photo redimensionnée (…/profil/…) et le PSEUDO public du compte (`nom`) ; l'un ou l'autre suffit.
+        const id = String(d.id || ''), url0 = String(d.url || ''), nom0 = String(d.nom || '').trim();
+        const url = /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(url0) ? url0 : '';
+        const nom = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(nom0) ? nom0 : '';
+        if (!/^\d{1,15}$/.test(id) || (!url && !nom)) return;
+        chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcAvatar', id, url, nom }, () => { void chrome.runtime.lastError; });
+        return;
+      }
+      // 5.610 (11 déc., vestiaire-egalite) : la photo de profil (et le pseudo public) des personnes qui te parlent, par leur
+      // identifiant Vestiaire ; photo `''` = « pas de photo » dit par Vestiaire. Rien d'autre ne passe.
+      if (d.kind === 'vcpersonnes') {
+        const personnes = (Array.isArray(d.personnes) ? d.personnes : []).slice(0, 200).map((x) => {
+          const id = String((x && x.id) || '');
+          const ph = x && typeof x.photo === 'string' ? x.photo : null;
+          const photo = ph === '' ? '' : ph && /^https:\/\/images\.vestiairecollective\.com\/(?:[\w=,.%-]{1,60}\/){0,6}profil\/[\w.-]{1,120}$/i.test(ph) ? ph : null;
+          const ps = x && typeof x.pseudo === 'string' ? x.pseudo.trim() : '';
+          const pseudo = /^[\p{L}\p{N}][\p{L}\p{N}._ -]{0,39}$/u.test(ps) ? ps : '';
+          return /^\d{3,12}$/.test(id) && (photo != null || pseudo) ? { id, ...(photo != null ? { photo } : {}), ...(pseudo ? { pseudo } : {}) } : null;
+        }).filter(Boolean);
+        if (personnes.length) chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcPersonnes', personnes, moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
         return;
       }
       // 5.295 : UN fil de conversation — le texte des messages, leur date, « de toi » ; jamais un nom.
@@ -250,7 +284,8 @@
       // 5.392 : les personnes qui ont aimé TES articles (article + identifiant numérique + date ; rien d'autre).
       if (d.kind === 'vcaimes') {
         const aimes = (Array.isArray(d.aimes) ? d.aimes : []).slice(0, 200).map((x) => (x && /^\d{3,15}$/.test(String(x.produit || '')) && /^\d{3,15}$/.test(String(x.acheteur || ''))
-          ? { produit: String(x.produit), acheteur: String(x.acheteur), at: /^\d{4}-\d{2}-\d{2}T[\w:.+-]{0,24}$/.test(String(x.at || '')) ? String(x.at) : '' } : null)).filter(Boolean);
+          ? { produit: String(x.produit), acheteur: String(x.acheteur), at: /^\d{4}-\d{2}-\d{2}T[\w:.+-]{0,24}$/.test(String(x.at || '')) ? String(x.at) : '',
+            pseudo: /^[\p{L}\p{N}][\p{L}\p{N}._' -]{0,39}$/u.test(String(x.pseudo || '')) ? String(x.pseudo) : '' } : null)).filter(Boolean);   // 5.621 : le pseudo (libellé, gardé dans CE navigateur)
         if (aimes.length) chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcAimes', aimes, moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
         return;
       }
@@ -282,6 +317,19 @@
       // 5.365 : le modèle d'une page « Mes ventes / Mes achats » (son adresse exacte), et la page lue pour l'import.
       if (d.kind === 'vcimportmodele' && (d.quoi === 'ventes' || d.quoi === 'achats') && typeof d.url === 'string') {
         chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcImportModele', quoi: d.quoi, url: d.url.slice(0, 600), moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
+        return;
+      }
+      // 5.590 : le modèle de la veille (adresse EXACTE demandée par la page) et le résultat d'une relecture commandée par le fond.
+      if (d.kind === 'vcveillemodele' && (d.quoi === 'ventes' || d.quoi === 'suivi') && typeof d.url === 'string') {
+        chrome.runtime.sendMessage({ from: 'cancale-vc', action: 'vcVeilleModele', quoi: d.quoi, url: d.url.slice(0, 600), moi: moiDe(d) }, () => { void chrome.runtime.lastError; });
+        return;
+      }
+      if (d.kind === 'vcveilleresultat' && typeof d.jeton === 'string') {
+        const f = veillesEnAttente.get(d.jeton);
+        if (!f) return;
+        veillesEnAttente.delete(d.jeton);
+        const ventes = Array.isArray(d.ventes) ? d.ventes.slice(0, 60).map((x) => ({ productId: /^\d{3,15}$/.test(String((x && x.productId) || '')) ? String(x.productId) : '', etat: String((x && x.etat) || '').slice(0, 40), etiquette: x && x.etiquette === true ? true : (x && x.etiquette === false ? false : null) })) : null;
+        f({ ok: true, statut: Math.max(0, Math.min(999, Number(d.statut) || 0)), erreur: String(d.erreur || '').slice(0, 40), quoi: d.quoi === 'suivi' ? 'suivi' : (d.quoi === 'ventes' ? 'ventes' : ''), ventes, inconnu: d.inconnu === true });
         return;
       }
       if (d.kind === 'vcimportresultat' && typeof d.jeton === 'string') {
@@ -342,6 +390,19 @@
       const t = setTimeout(() => { if (importsEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 25000);
       importsEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
       window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'importpage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) }, location.origin);
+      return true;
+    });
+  } catch (_) {}
+  // ── 5.590 : LA VEILLE DES VENTES — une relecture (liste ou frise) commandée par le fond seulement, au nom du compte de la page.
+  try {
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+      if (!msg || msg.from !== 'vrm-fond' || msg.action !== 'vcVeillePage') return;
+      if (!sender || sender.id !== chrome.runtime.id || window.top !== window) return;
+      if (!(msg.quoi === 'ventes' || msg.quoi === 'suivi') || typeof msg.url !== 'string' || !/^[\w-]{1,40}$/.test(String(msg.compte || ''))) { sendResponse({ ok: false, code: 'invalide' }); return; }
+      const jeton = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+      const t = setTimeout(() => { if (veillesEnAttente.delete(jeton)) sendResponse({ ok: false, code: 'muet' }); }, 25000);
+      veillesEnAttente.set(jeton, (r) => { clearTimeout(t); sendResponse(r); });
+      window.postMessage({ __tag: 'CANCALE_VC_ORDRE', kind: 'veillepage', jeton, quoi: msg.quoi, url: msg.url.slice(0, 600), compte: String(msg.compte) }, location.origin);
       return true;
     });
   } catch (_) {}

@@ -149,5 +149,9 @@ export default {
   "ia.vm.annulee.art": "Vente annulée : rien n’est compté, l’article est de nouveau au stock.",
   "lt.quoi.rangee": "Rangée dans le Stock",
   "lt.src.rangement": "sa case du Stock",
-  "lt.pasSu.rangement": "la case du Stock"
+  "lt.pasSu.rangement": "la case du Stock",
+  // (1er déc., lot une / frise de la fiche)
+  "lt.datePasSue": "date pas sue",
+  "fd.frise.vide": "Rien de prouvé pour l’instant.",
+  "fd.frise.pasLu": "Pas encore lu : {quoi}",
 };

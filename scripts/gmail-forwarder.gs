@@ -84,6 +84,22 @@ function gmailVRM(chemin,methode,corps){
 function messagesVRM(q,max){const j=gmailVRM('messages?maxResults='+max+'&q='+encodeURIComponent(q));if(j.messages&&!Array.isArray(j.messages))throw Error('Liste Gmail illisible.');return j.messages||[];}
 function labelVRM(nom){return (GmailApp.getUserLabelByName(nom)||GmailApp.createLabel(nom)).getId();}
 function classerMessageVRM(id,ajouter,retirer){return gmailVRM('messages/'+encodeURIComponent(id)+'/modify','post',{addLabelIds:ajouter||[],removeLabelIds:retirer||[]});}
+// (7 déc., incident des 4-5 déc.) LA SIGNATURE QUE GMAIL A POSÉE, ET AUCUNE AUTRE. Un e-mail qui a
+// traversé un relais (iCloud « Masquer mon adresse », un transfert) porte PLUSIEURS en-têtes
+// Authentication-Results : celui de Gmail, ajouté à la livraison, est le PREMIER de l'en-tête brut ;
+// ceux des relais sont dessous. `msg.getHeader` en rend un autre : mesuré en base le 5 et le 6 déc.,
+// les e-mails Vinted relayés par iCloud arrivaient avec celui d'iCloud (`spf.icloud.com`) et VRM les
+// mettait en quarantaine « non authentifié ». On lit donc le PREMIER de l'en-tête brut (un expéditeur
+// ne peut rien écrire AU-DESSUS de ce que Gmail ajoute) ; VRM exige toujours `mx.google.com`.
+function authentificationGmailVRM(msg){
+ try{
+  const brut=String(msg.getRawContent()||''),fin=brut.search(/\r?\n\r?\n/);
+  const lignes=(fin>=0?brut.slice(0,fin):brut).replace(/\r?\n[ \t]+/g,' ').split(/\r?\n/);
+  for(const l of lignes){const m=/^authentication-results[ \t]*:[ \t]*(.*)$/i.exec(l);if(m)return m[1].trim();}
+ }catch(_){}
+ // Brut illisible ou sans l'en-tête : la lecture d'avant (jamais pire qu'avant).
+ try{return msg.getHeader('Authentication-Results')||'';}catch(_){return '';}
+}
 function empreinteVRM(json){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,json,Utilities.Charset.UTF_8).map(b=>('0'+((b+256)%256).toString(16)).slice(-2)).join('');}
 function accuseValideVRM(code,j,id,empreinte){return code>=200&&code<300&&j&&j.reception&&j.reception.stocke===true&&j.reception.messageId===id&&j.reception.empreinte===empreinte;}
 function categorieVRM(j){
@@ -107,7 +123,7 @@ function confirmationTransfertVRM(){
   try{
    const msg=GmailApp.getMessageById(m.id),header=nom=>{try{return msg.getHeader(nom)||'';}catch(_){return '';}};
    const id=header('Message-ID')||msg.getId();
-   const payload={messageId:id,from:msg.getFrom(),to:msg.getTo(),subject:msg.getSubject(),text:msg.getPlainBody(),html:'',deliveredTo:header('Delivered-To'),authentification:header('Authentication-Results'),headers:{'delivered-to':header('Delivered-To')},source:BOITE_PARTAGEE?'gmail-shared':'gmail-v2',sourceMessageId:msg.getId(),sourceDate:msg.getDate().toISOString(),attachments:[]};
+   const payload={messageId:id,from:msg.getFrom(),to:msg.getTo(),subject:msg.getSubject(),text:msg.getPlainBody(),html:'',deliveredTo:header('Delivered-To'),authentification:authentificationGmailVRM(msg),headers:{'delivered-to':header('Delivered-To')},source:BOITE_PARTAGEE?'gmail-shared':'gmail-v2',sourceMessageId:msg.getId(),sourceDate:msg.getDate().toISOString(),attachments:[]};
    const json=JSON.stringify(payload);
    const r=UrlFetchApp.fetch(ENDPOINT,{headers:{'x-vrm-email-key':secretVRM()},method:'post',contentType:'application/json',payload:json,muteHttpExceptions:true});
    const code=r.getResponseCode();let j=null;try{j=JSON.parse(r.getContentText());}catch(_){}
@@ -160,7 +176,7 @@ function forwardVintedEmails() {
     try{
      const msg=GmailApp.getMessageById(m.id),header=nom=>{try{return msg.getHeader(nom)||'';}catch(_){return '';}};
      const id=header('Message-ID')||msg.getId();
-     const payload={messageId:id,from:msg.getFrom(),to:msg.getTo(),cc:msg.getCc(),subject:msg.getSubject(),text:msg.getPlainBody(),html:msg.getBody(),deliveredTo:header('Delivered-To'),authentification:header('Authentication-Results'),headers:{'delivered-to':header('Delivered-To'),'x-original-to':header('X-Original-To')},source:BOITE_PARTAGEE?'gmail-shared':'gmail-v2',sourceMessageId:msg.getId(),sourceDate:msg.getDate().toISOString(),attachments:msg.getAttachments().map(a=>({filename:a.getName(),contentType:a.getContentType(),content:Utilities.base64Encode(a.getBytes())}))};
+     const payload={messageId:id,from:msg.getFrom(),to:msg.getTo(),cc:msg.getCc(),subject:msg.getSubject(),text:msg.getPlainBody(),html:msg.getBody(),deliveredTo:header('Delivered-To'),authentification:authentificationGmailVRM(msg),headers:{'delivered-to':header('Delivered-To'),'x-original-to':header('X-Original-To')},source:BOITE_PARTAGEE?'gmail-shared':'gmail-v2',sourceMessageId:msg.getId(),sourceDate:msg.getDate().toISOString(),attachments:msg.getAttachments().map(a=>({filename:a.getName(),contentType:a.getContentType(),content:Utilities.base64Encode(a.getBytes())}))};
      const json=JSON.stringify(payload);
      if(Utilities.newBlob(json).getBytes().length>4000000)throw Error('Email trop volumineux pour la réception VRM : conservé dans Gmail.');
      const r=UrlFetchApp.fetch(ENDPOINT,{headers:{'x-vrm-email-key':secretVRM()},method:'post',contentType:'application/json',payload:json,muteHttpExceptions:true});

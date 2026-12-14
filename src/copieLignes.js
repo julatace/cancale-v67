@@ -334,8 +334,11 @@ const CLE_FAMILLES = 'vrm_copies_familles';
 const famillesRangees = (local, uid) => { try { const o = JSON.parse(local.getItem(CLE_FAMILLES) || 'null'); return o && o.uid === uid && Array.isArray(o.f) ? o.f : []; } catch (_) { return null; } };
 const noterFamille = (local, uid, famille, oui) => {
   try {
-    const f = (famillesRangees(local, uid) || []).filter((x) => x !== famille);
+    const avant = famillesRangees(local, uid);
+    const f = (avant || []).filter((x) => x !== famille);
     if (oui) f.push(famille);
+    // (11 déc.) rien de changé ⇒ rien d'écrit (une relecture ne réécrit pas l'appareil pour rien ; banc espace-demo D4).
+    if (Array.isArray(avant) && JSON.parse(local.getItem(CLE_FAMILLES) || 'null')?.uid === uid && avant.length === f.length && avant.every((x) => f.includes(x))) return;
     local.setItem(CLE_FAMILLES, JSON.stringify({ uid, f }));
   } catch (_) {}
 };

@@ -53,7 +53,8 @@ const vintedVentes = (liste, total) => (req) => {
 (async () => {
   const G = await import(pathToFileURL(path.join(__dirname, '..', 'api', '_lib', 'garde-capture.js')).href);
   const T = Date.parse('2026-11-08T12:00:00Z');
-  const app = (o) => G.lireAppareil({ id: 'ext_appareil_' + (o.id || 'a1b2c3d4e5f60718'), ap: o.ap || { paquet: 'orion', nav: 'orion', systeme: 'iphone' }, ver: o.ver || '5.327.0', code: o.code || o.ver || '5.327.0', at: String(T - (o.ilYa || 5 * M)), flux: o.flux || {}, vus: o.vus || {} });
+  // (11 déc.) défaut à 5.590 : une extension sous VERSION_MIN_VENTES (5.583) est désormais une panne à elle seule (audit-extension-ventes-version).
+  const app = (o) => G.lireAppareil({ id: 'ext_appareil_' + (o.id || 'a1b2c3d4e5f60718'), ap: o.ap || { paquet: 'orion', nav: 'orion', systeme: 'iphone' }, ver: o.ver || '5.590.0', code: o.code || o.ver || '5.590.0', at: String(T - (o.ilYa || 5 * M)), flux: o.flux || {}, vus: o.vus || {} });
   const refus = (ilYa, statut = 'reseau', octets = 1100000) => ({ vinted: { okAt: T - 6 * H, koAt: T - ilYa, koStatut: statut, refus: [{ at: T - ilYa, statut, famille: 'harvest_orders_sold', octets }] } });
   const c222 = (luIlYa, extra = {}) => Object.assign({ plateforme: 'vinted', id: '222', nom: 'second_compte', lu: luIlYa == null ? null : T - luIlYa }, extra);
   const P = (comptes, appareils) => G.pannesCapture({ comptes, appareils, attendue: '5.327.0', maintenant: T });

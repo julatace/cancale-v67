@@ -87,7 +87,7 @@ async function serveur() {
 }
 
 async function app() {
-  const App = lire('src/App.jsx'), AE = lire('src/composants/AideEcran.jsx'), ES = lire('src/composants/EcrireSupport.jsx'), UQ = lire('src/composants/UneQuestion.jsx'), RG = lire('src/ecrans/Reglages.jsx');
+  const App = lire('src/App.jsx'), AE = lire('src/composants/AideEcran.jsx') + '\n' + lire('src/composants/AideEcranFeuille.jsx'), ES = lire('src/composants/EcrireSupport.jsx'), UQ = lire('src/composants/UneQuestion.jsx'), RG = lire('src/ecrans/Reglages.jsx');
   dit(/ordi \? null : \{ cle: 'question', libelle: tr\('question\.titre'\), icone: <Icon name="help"/.test(App) && /data-question-ouvrir="" aria-label=\{tr\('question\.court'\) \+ ' — ' \+ tr\('question\.titre'\)\}/.test(App) && /<UneQuestionHote\/>/.test(App), 'Q4 « Une question ? » : tuile du Menu (téléphone), outil du pied de la barre latérale (ordinateur), l’hôte monté dans la coque');
   dit(/data-aide-ecrire=""/.test(AE) && /'vrm:question', \{ detail: \{ ecrire: true, ecran: cle \} \}/.test(AE), 'Q4b le « ? » de chaque écran mène aussi à « Écrire à VRM »');
   dit(/const \[discord, setDiscord\] = React\.useState\(false\);/.test(ES) && /discord: relaisDiscord && discord/.test(ES) && /\{relaisDiscord \? \(/.test(ES), 'Q4c la case Discord : DÉCOCHÉE par défaut, proposée seulement si le relais existe, envoyée seulement cochée');

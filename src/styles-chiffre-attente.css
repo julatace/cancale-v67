@@ -32,6 +32,9 @@
     background-repeat: no-repeat !important;
     animation: vrm-attente-reflet 1.8s cubic-bezier(.4, 0, .2, 1) infinite, vrm-attente-fin 0s linear 15s forwards !important;
   }
+  /* (8 déc., onglets v3) Le grand chiffre du héros est un paragraphe : en ligne (inline-block), ses marges ne fusionnaient plus avec
+     celles de la note et la note remontait de 4 px à l'arrivée du chiffre. Bloc à la largeur du contenu : rien ne bouge. */
+  html body .n-heros-valeur[data-chiffre-attente="valeur"][data-chiffre-attente] { display: block !important; width: fit-content !important; }
   html body [data-chiffre-attente="note"][data-chiffre-attente] {
     --vrm-att-op: 0;
     opacity: var(--vrm-att-op) !important;

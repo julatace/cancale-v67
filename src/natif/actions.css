@@ -16,3 +16,5 @@
   .n-pourquoi[open] > summary::after { transform: rotate(90deg); }
   .n-pourquoi-texte { font: var(--n-t-second); color: var(--n-encre-2); padding-bottom: 4px; }
 }
+
+/* (8 déc.) Les actions secondaires prennent le dessin « Contour actif » : src/natif/contour.css (`n-contour`, posé par Actions.jsx). */

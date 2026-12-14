@@ -219,7 +219,8 @@ const MUTATIONS = {
   // ── M. « Pas su » ≠ 0 (moy. 23, 33) ─────────────────────────────────────
   {
     const EB = sansCommentaires(lire('src/ecrans/Ebay.jsx'));
-    const i = EB.indexOf('const ords = data.orders || [];'), g = i < 0 ? '' : EB.slice(i, i + 600);
+    // (11 déc.) L'argent eBay est rendu par `DonneesArgentEbay` (rangées v4) : la même règle, cherchée là d'abord.
+    const i0 = EB.indexOf('function DonneesArgentEbay('), i = i0 >= 0 ? i0 : EB.indexOf('const ords = data.orders || [];'), g = i < 0 ? '' : EB.slice(i, i + 1200);
     const m = g.match(/const eur = (\([^\n]*);/);
     let r = null; try { r = m ? new Function('return ' + m[1])()(null) : null; } catch (_) { r = null; }
     dit(r === '—', 'M1 Argent eBay : un total « pas su » s\'écrit « — », jamais « 0,00 € »', String(r));

@@ -15,6 +15,10 @@
 //   O7. (5.410.8) ouvert sur vinted.fr/inbox (comme Bleam) ; le VOILE reposé à chaque page chargée de l'onglet de travail ;
 //   O8. « Reprendre » une file restée active chez VRM : ce navigateur la mène (onglet de travail d'abord), rien d'autre lancé ;
 //   O9. « Annuler l'ancienne file et envoyer ces N » : `arreter` chez VRM AVANT `lancer`.
+//  ⚠️ 5.568 (Julien, 7 déc. : « ça ouvre des onglets alors qu'il y en a déjà de disponibles » ; « tu fais tout comme Vintex ») :
+//  l'onglet de travail est SON onglet vinted.fr déjà ouvert, ADOPTÉ (ici le n° 7) — plus d'onglet épinglé ouvert à côté. O1, O2,
+//  O3, O5, O8, O9 jugent l'onglet adopté (aucun créé, retenu AVANT la demande au serveur) ; O1b juge l'onglet que VRM ouvre
+//  encore quand il doit REMPLACER le sien (épinglé, sans focus, à droite, sur /inbox) ; O4 et O7 valent pour l'adopté.
 //  `--src <ancien background.js>` ⇒ rouge. `--prouve` : chaque mutation rend l'audit rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -61,7 +65,7 @@ function monde(o = {}) {
     if (req.mode !== 'favoris') return { status: 404, body: {} };
     const c = req.corps || {};
     if (req.methode === 'GET') return { status: 200, body: { ok: true, uid: UID, vue: vue(['envoye', 'attente', 'attente']), carte: { total: 3, envoyes: 1, active: true }, serveur: Date.now() } };
-    if (c.action === 'lancer') { h.lancers.push(c); h.ordre.push('lancer:' + ((F && F.j.ongletsCrees) || []).length); return o.refus ? { status: 409, body: { message: 'Ces destinataires ont déjà été préparés pour ces articles. Aucun nouvel envoi.' } } : { status: 200, body: { ok: true, uid: UID, vue: vue(['attente', 'attente', 'attente']), carte: { total: 3, envoyes: 0, active: true }, serveur: Date.now() } }; }
+    if (c.action === 'lancer') { h.lancers.push(c); h.ordre.push('lancer:' + (F && F.store.vrmOngletTravail && F.store.vrmOngletTravail.tabId != null ? 'travail' : 'sans')); return o.refus ? { status: 409, body: { message: 'Ces destinataires ont déjà été préparés pour ces articles. Aucun nouvel envoi.' } } : { status: 200, body: { ok: true, uid: UID, vue: vue(['attente', 'attente', 'attente']), carte: { total: 3, envoyes: 0, active: true }, serveur: Date.now() } }; }
     if (c.action === 'arreter') { h.arrets++; h.ordre.push('arreter'); return { status: 200, body: { ok: true, uid: UID, vue: Object.assign(vue(['envoye', 'annule', 'annule']), { active: false }), carte: { total: 3, envoyes: 1, active: false }, serveur: Date.now() } }; }
     return { status: 200, body: { ok: true, uid: UID, serveur: Date.now() } };
   };
@@ -75,10 +79,10 @@ const lancer = (F, extra) => F.envoyer(Object.assign({ from: 'vrm-badge', action
   {
     const F = monde();
     const r = await lancer(F);
-    const o1 = (F.j.ongletsOptions || [])[0] || {}, cree = (F.j.ongletsCrees || [])[0] || {};
+    const cree = { id: 7 };
     dit(r && r.ok === true, 'le lancement passe', JSON.stringify(r).slice(0, 200));
-    dit((F.j.ongletsCrees || []).length === 1 && o1.active === false && o1.pinned === true && o1.index === 4 && o1.windowId === 1 && /^https:\/\/www\.vinted\.fr\//.test(String(o1.url)), 'un ONGLET vinted.fr épinglé, sans focus, dans SA fenêtre, juste à droite de l’onglet touché', JSON.stringify(o1));
-    dit(F.h.ordre[0] === 'lancer:1', 'ouvert AVANT la demande au serveur', JSON.stringify(F.h.ordre));
+    dit(!(F.j.ongletsCrees || []).length && (F.store.vrmOngletTravail || {}).adopte === true, 'SON onglet vinted.fr est adopté : aucun onglet créé', JSON.stringify(F.j.ongletsCrees || []));
+    dit(F.h.ordre[0] === 'lancer:travail', 'retenu AVANT la demande au serveur', JSON.stringify(F.h.ordre));
     dit((F.store.vrmOngletTravail || {}).tabId === cree.id, 'retenu comme onglet de travail', JSON.stringify(F.store.vrmOngletTravail));
     const st = F.store.vrmFavorisCarte || {};
     dit(st.travail === cree.id && Array.isArray(st.jobs) && st.jobs.map((x) => x[0] + ':' + x[1]).join(',') === 'n1:attente,n2:attente,n3:attente', 'O5 · l’état de chaque favori du lot (copie de la file) pour les rangées', JSON.stringify({ t: st.travail, jobs: st.jobs }));
@@ -86,7 +90,7 @@ const lancer = (F, extra) => F.envoyer(Object.assign({ from: 'vrm-badge', action
     st.actif = false; st.fin = { at: Date.now(), raison: 'fini' }; F.store.vrmFavorisCarte = st;
     F.store.vrmFavorisApercu = { [UID]: { at: Date.now() - MIN, etat: 'pret', total: 3, cochables: SEL } };   // l'aperçu relu (comme la carte le fait)
     const r2 = await lancer(F);
-    dit(r2 && r2.ok === true && (F.j.ongletsCrees || []).length === 1 && (F.store.vrmFavorisCarte || {}).travail === cree.id, 'O2 · le 2e lancement réutilise le même onglet (aucun second)', JSON.stringify({ r2: r2 && r2.ok, n: (F.j.ongletsCrees || []).length }));
+    dit(r2 && r2.ok === true && !(F.j.ongletsCrees || []).length && (F.store.vrmFavorisCarte || {}).travail === cree.id, 'O2 · le 2e lancement réutilise le même onglet (aucun second)', JSON.stringify({ r2: r2 && r2.ok, n: (F.j.ongletsCrees || []).length }));
   }
   console.log('\nO3. Le serveur refuse la file ⇒ l’onglet reste, la raison est dite (bandeau + rangées)');
   {
@@ -94,7 +98,7 @@ const lancer = (F, extra) => F.envoyer(Object.assign({ from: 'vrm-badge', action
     let marque = null; const ex = F.ctx.chrome.scripting.executeScript;
     F.ctx.chrome.scripting.executeScript = async (o) => { if (o && Array.isArray(o.args) && typeof o.args[0] === 'string' && o.args[0]) marque = { tab: o.target && o.target.tabId, raison: o.args[0] }; return ex(o); };
     const r = await lancer(F);
-    const cree = (F.j.ongletsCrees || [])[0] || {};
+    const cree = { id: 7 };
     dit(r && r.ok === false && /déjà été préparés/.test(r.raison) && Array.isArray(r.ids) && r.ids.join(',') === SEL.join(',') && r.travail === true, 'la réponse dit la raison du serveur et nomme les favoris concernés', JSON.stringify(r));
     dit(F.onglets.some((t) => t.id === cree.id) && (F.store.vrmOngletTravail || {}).tabId === cree.id, 'l’onglet de travail reste ouvert', '');
     dit(marque && marque.tab === cree.id && /déjà été préparés/.test(marque.raison), 'le bandeau de l’onglet de travail porte la raison', JSON.stringify(marque));
@@ -104,7 +108,7 @@ const lancer = (F, extra) => F.envoyer(Object.assign({ from: 'vrm-badge', action
   {
     const F = monde();
     await lancer(F);
-    const cree = (F.j.ongletsCrees || [])[0] || {};
+    const cree = { id: (F.store.vrmOngletTravail || {}).tabId };
     // (26 nov.) Fermé APRÈS le lancement : `travailFermeDepuis` compare `fermeAt > debut` (strict) ; fermé dans la MÊME
     // milliseconde que le lancement (le banc est plus rapide qu'une main), la fermeture ne comptait pas — 1 rouge sur
     // 15 à 40, seul comme en parallèle (mesuré : debut 1795726666944, fermeAt 1795726666944). On attend que l'horloge ait
@@ -122,8 +126,10 @@ const lancer = (F, extra) => F.envoyer(Object.assign({ from: 'vrm-badge', action
   {
     const F = monde();
     await lancer(F);
-    const cree = (F.j.ongletsCrees || [])[0] || {};
-    dit(/^https:\/\/www\.vinted\.fr\/inbox$/.test(String(cree.url)), 'l’onglet de travail s’ouvre sur vinted.fr/inbox (comme Bleam)', cree.url);
+    // 5.568 : l'onglet adopté (7) REMPLACÉ par VRM ⇒ l'onglet ouvert l'est sur /inbox, épinglé, sans focus, à droite du sien.
+    await F.ctx.remplacerOngletTravail({ vinted_user_id: UID, domain: 'www.vinted.fr' }, UID, {});
+    const cree = (F.j.ongletsCrees || [])[0] || {}, o1 = (F.j.ongletsOptions || [])[0] || {};
+    dit(/^https:\/\/www\.vinted\.fr\/inbox$/.test(String(cree.url)) && o1.active === false && o1.pinned === true && o1.index === 4 && o1.windowId === 1 && (F.store.vrmOngletTravail || {}).tabId === cree.id && F.onglets.some((t) => t.id === 7), 'O1b · l’onglet que VRM ouvre pour remplacer le sien : sur vinted.fr/inbox, épinglé, sans focus, à droite ; le sien jamais fermé', JSON.stringify({ o1, cree }));
     const n0 = F.j.injections;
     F.ongletMaj(cree.id, { status: 'complete' }, { id: cree.id });
     await new Promise((r) => setTimeout(r, 80));
@@ -137,13 +143,13 @@ const lancer = (F, extra) => F.envoyer(Object.assign({ from: 'vrm-badge', action
     const F = monde();
     const r = await F.envoyer({ from: 'vrm-badge', action: 'favorisCarte', quoi: 'continuer', uid: UID }, SENDER);
     const st = F.store.vrmFavorisCarte || {};
-    dit(r && r.ok === true && st.actif === true && (F.j.ongletsCrees || []).length === 1 && st.travail === (F.j.ongletsCrees[0] || {}).id && !F.h.lancers.length && Array.isArray(st.jobs) && st.jobs.length === 3, 'ce navigateur mène la file d’hier (onglet de travail d’abord), rien de neuf n’est lancé', JSON.stringify({ r, actif: st.actif, jobs: st.jobs }));
+    dit(r && r.ok === true && st.actif === true && !(F.j.ongletsCrees || []).length && st.travail === 7 && !F.h.lancers.length && Array.isArray(st.jobs) && st.jobs.length === 3, 'ce navigateur mène la file d’hier (onglet de travail d’abord), rien de neuf n’est lancé', JSON.stringify({ r, actif: st.actif, jobs: st.jobs }));
   }
   console.log('\nO9. « Annuler l’ancienne file et envoyer ces N »');
   {
     const F = monde();
     const r = await lancer(F, { remplacer: true });
-    dit(r && r.ok === true && F.h.ordre.join(',') === 'arreter,lancer:1', 'l’ancienne file est arrêtée chez VRM AVANT le lancement', JSON.stringify(F.h.ordre));
+    dit(r && r.ok === true && F.h.ordre.join(',') === 'arreter,lancer:travail', 'l’ancienne file est arrêtée chez VRM AVANT le lancement', JSON.stringify(F.h.ordre));
   }
   console.log('\nO6. Sans « Confirmer l’envoi » : rien ne s’ouvre');
   {

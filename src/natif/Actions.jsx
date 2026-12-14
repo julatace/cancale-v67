@@ -7,6 +7,7 @@
 //   <Actions elements={[{ cle: 'imprimer', icone: <Icon name="printer" size={18}/>, libelle: 'Imprimer', onClick, plein: true },
 //                       { cle: 'relier', icone: <Icon name="link" size={18}/>, libelle: 'Relier', onClick }]}/>
 //   <Pourquoi>La phrase longue, lue seulement par qui la demande.</Pourquoi>
+// (8 déc., « Contour actif ») une action secondaire porte le dessin des pilules (`n-contour`, src/natif/contour.css) ; le plein reste LE geste.
 // Props d'`Actions` : elements (null ignorés ; `plein` = LE geste, un seul ; `indisponible` + `raison`), attrs.
 import React from 'react';
 import { Bouton } from './Bouton.jsx';
@@ -21,7 +22,7 @@ export function Actions({ elements = [], className = '', attrs = null }) {
     <div className={cx('n-actions', className)} data-n-actions={L.length} {...(attrs || {})}>
       {L.map((e) => (
         <Bouton key={e.cle} variante={e.plein ? 'plein' : 'teinte'} icone={e.icone} onClick={e.onClick} indisponible={!!e.indisponible} raison={e.raison || ''}
-          ajuste taille="normal" className="n-action" attrs={{ 'data-n-action': e.cle, ...(e.attrs || {}) }}>{e.libelle}</Bouton>
+          ajuste taille="normal" className={e.plein ? 'n-action' : 'n-action n-contour'} attrs={{ 'data-n-action': e.cle, ...(e.attrs || {}) }}>{e.libelle}</Bouton>
       ))}
     </div>
   );

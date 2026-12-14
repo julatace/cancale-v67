@@ -64,12 +64,6 @@ html body .vrm-envoi-etat .vrm-envoi-reessayer:disabled { opacity: .5; cursor: d
 
 /* « Proposer un prix » replié derrière un bouton discret ; ouvert, le champ suit. */
 html body .vrm-chat-panel .vrm-chat-offre[data-offre="libre"] { background: transparent !important; padding: 0 !important; border: 0 !important; }
-html body .vrm-chat-panel .vrm-chat-negociation { border-top: 0 !important; margin-top: 4px !important; padding-top: 0 !important; }
-html body .vrm-chat-panel .vrm-chat-negociation > summary { display: inline-flex !important; width: auto; min-height: 36px !important; padding: 0 14px; border: 1px solid var(--vrm-line); border-radius: 999px; font-size: 14px !important; font-weight: 400 !important; color: var(--vrm-ink); list-style: none; cursor: pointer; }
-html body .vrm-chat-panel .vrm-chat-negociation > summary::-webkit-details-marker { display: none; }
-html body .vrm-chat-panel .vrm-chat-negociation > summary::after { content: none !important; }
-html body .vrm-chat-panel .vrm-chat-negociation[open] > summary { border-color: transparent; padding-left: 0; color: var(--vrm-muted); }
-@media (pointer: coarse), (hover: none) { html body .vrm-chat-panel .vrm-chat-negociation > summary { min-height: 44px !important; } }
 
 /* Les réponses rapides : UNE rangée qui défile au doigt, au texte lisible ; le crayon au bout. */
 html body .vrm-chat-panel .vrm-chat-rapides { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; gap: 8px !important; padding-bottom: 10px !important; margin: 0 -2px; }

@@ -23,6 +23,7 @@ require('./_porte-banc.cjs');
 //  `SHOTS=dossier` garde les captures ; `DSF=2` des captures nettes.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { basculerSombre } = require('./_sombre.cjs');
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const { ouvrir, base, srv, PORT, chromium } = P;
@@ -106,22 +107,33 @@ async function telephone(nav, b, sombre, erreursTout) {
     return { cles: tuiles.map((x) => x.getAttribute('data-n-plus-entree')), groupes: [...m.querySelectorAll('[data-n-menu-groupe]')].map((g) => g.getAttribute('data-n-menu-groupe')),
       carte: !!m.querySelector('.n-carte-compte'), petites: tuiles.filter((x) => x.getBoundingClientRect().height < 56).length, cols: cols.size, deborde, coupes, docDeborde: document.documentElement.scrollWidth > innerWidth + 1 };
   });
-  dit(o4 && o4.carte && o4.groupes.join(',') === 'gestion,extension,aide' && o4.cols === 2 && !o4.petites && !o4.deborde && !o4.docDeborde && !o4.coupes.length,
-    `O4 ${t} : Menu = carte du compte + Gestion · Dans l’extension · Aide, deux colonnes, tuiles ≥ 56, rien ne déborde ni n’est coupé`, o4);
+  // (9 déc., maquette v4 23 VALIDÉE) la carte du compte, « Outils » (Photos · Stock · Favoris · E-mails · Automatismes · Extension)
+  // puis « Aide » (Une question · À distance · Communauté), TROIS par rangée.
+  const CLES_V4 = ['preparer-photos', 'garage', 'favoris-ext', 'emails', 'automatisations-ext', 'extension', 'question', 'adistance', 'communaute'];
+  dit(o4 && o4.carte && o4.groupes.join(',') === 'gestion,aide' && JSON.stringify(o4.cles) === JSON.stringify(CLES_V4) && o4.cols === 3 && !o4.petites && !o4.deborde && !o4.docDeborde && !o4.coupes.length,
+    `O4 ${t} : Menu = carte du compte + Outils · Aide (maquette 23), trois colonnes, tuiles ≥ 56, rien ne déborde ni n’est coupé`, o4);
   if (!sombre) await pg.screenshot({ path: path.join(SHOTS, '390-menu.png') }); else await pg.screenshot({ path: path.join(SHOTS, '390-menu-sombre.png') });
   const tuilesVues = o4 ? o4.cles : [];
-  // O4b le bas du Menu : cacher les montants, mode sombre, langue, se déconnecter ; le mode sombre bascule
+  // O4b (9 déc., maquette v4 23) le bas du Menu : les montants (et les interrupteurs du direct) ; le thème, la langue et la
+  // déconnexion SORTENT du Menu mais restent joignables en DEUX touchers : la carte du compte (Paramètres), puis « Apparence »
+  // (la pilule « Sombre », qui bascule et revient ; la rangée « Langue ») ou « Mon compte » (« Se déconnecter »).
   const bas = await pg.evaluate(() => [...document.querySelectorAll('[data-n-menu] [data-n-menu-reglages] [data-n-plus-entree], [data-n-menu] [data-n-menu-sortie] [data-n-plus-entree]')].map((x) => x.getAttribute('data-n-plus-entree')));
   const theme = () => pg.evaluate(() => document.documentElement.getAttribute('data-theme') || '');
+  const visible = (sel) => pg.evaluate((q) => [...document.querySelectorAll(q)].some((e) => e.getClientRects().length > 0 && !e.closest('[hidden]')), sel);
+  await pg.locator('[data-n-menu] .n-carte-compte').first().tap({ timeout: 30000 }).catch(() => {}); await attendreEcran(pg, 'settings'); await pg.waitForTimeout(900);
+  await pg.locator('[data-categorie-ouvrir="apparence"]:visible').first().tap({ timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(900);
+  const pilule = await visible('[role="radio"][data-reglage-sombre]'), langueVue = await visible('[data-reglage-id="langue"]');
   const sombreAvant = await theme();
-  await pg.locator('[data-n-menu] [data-bouton-sombre]').first().tap({ timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(700);
+  await basculerSombre(pg).catch(() => {}); await pg.waitForTimeout(700);
   const sombreApres = await theme();
-  await pg.locator('[data-n-menu] [data-bouton-sombre]').first().tap({ timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(700);
+  await basculerSombre(pg).catch(() => {}); await pg.waitForTimeout(700);
   const sombreRetour = await theme();
-  dit(['montants', 'sombre', 'langue', 'deconnexion'].every((x) => bas.includes(x)) && sombreApres !== sombreAvant && sombreRetour === sombreAvant,
-    `O4 ${t} : bas du Menu = montants · mode sombre · langue · se déconnecter ; le mode sombre bascule et revient`, { bas, sombreAvant, sombreApres, sombreRetour });
-  await pg.locator('[data-n-menu] [data-n-plus-entree="langue"]').first().tap({ timeout: 30000 }).catch(() => {}); await attendreEcran(pg, 'settings'); await pg.waitForTimeout(1200);
-  dit((await ecranVu(pg)) === 'settings', `O4 ${t} : « Langue » ouvre Paramètres (Apparence et langue)`, await ecranVu(pg));
+  dit(bas.includes('montants') && !['sombre', 'langue', 'deconnexion'].some((x) => bas.includes(x)) && pilule && langueVue && sombreApres !== sombreAvant && sombreRetour === sombreAvant,
+    `O4 ${t} : bas du Menu = les montants ; Menu → carte → « Apparence » (2 touchers) : la pilule « Sombre » bascule et revient, la « Langue » est là`, { bas, pilule, langueVue, sombreAvant, sombreApres, sombreRetour });
+  await ouvrirMenu();
+  await pg.locator('[data-n-menu] .n-carte-compte').first().tap({ timeout: 30000 }).catch(() => {}); await attendreEcran(pg, 'settings'); await pg.waitForTimeout(900);
+  await pg.locator('[data-categorie-ouvrir="compte"]:visible').first().tap({ timeout: 30000 }).catch(() => {}); await pg.waitForTimeout(900);
+  dit((await ecranVu(pg)) === 'settings' && await visible('[data-reglage-id="deconnexion"]'), `O4 ${t} : Menu → carte → « Mon compte » (2 touchers) : « Se déconnecter » est là`, await ecranVu(pg));
   await ouvrirMenu();
   for (const id of TUILES_ECRANS.filter((x) => tuilesVues.includes(x))) {
     if ((await ecranVu(pg)) !== 'menu') await ouvrirMenu();
@@ -179,7 +191,8 @@ async function telephone(nav, b, sombre, erreursTout) {
   const formes = [...new Set(Object.values(pastilles).map((x) => JSON.stringify({ ...x, messages: undefined })))];
   const formesMsg = [...new Set(Object.entries(pastilles).filter(([k]) => k !== 'messages').map(([, x]) => x.messages))];
   dit(formes.length === 1 && formesMsg.length === 1, `O10 ${t} : les pastilles (barre et bulle Messages) sont les mêmes sur les ${Object.keys(pastilles).length} écrans`, pastilles);
-  // O5
+  // O5 (le Menu ouvert depuis Aujourd'hui : son « retour » y ramène, O6)
+  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:aller', { detail: 'journee' }))); await attendreEcran(pg, 'journee'); await pg.waitForTimeout(900);
   await ouvrirMenu();
   await espionnerOuvertures(pg);
   for (const k of ['favoris-ext', 'automatisations-ext']) await pg.locator(`[data-n-menu] [data-n-plus-entree="${k}"]`).first().tap({ timeout: 30000 }).catch(() => {});
@@ -188,13 +201,19 @@ async function telephone(nav, b, sombre, erreursTout) {
   dit(o5.ouvertes.length === 2 && /[?&]vrm=panneau&page=favoris/.test(o5.ouvertes[0]) && /[?&]vrm=panneau&page=automatisations/.test(o5.ouvertes[1]) && o5.ecran === 'menu',
     `O5 ${t} : « Favoris » et « Automatismes » ouvrent le panneau de l’extension (favoris, automatisations)`, o5);
   // O6 + O7 — joignable (barre + en-tête + Menu), sans double
-  const o6 = await pg.evaluate(() => {
+  // (9 déc., maquette v4 23) le Menu n'a pas de barre du bas : un « retour » (le geste du système) ramène à l'écran d'onglet
+  // d'où il a été ouvert, et sa barre. La barre est donc lue là, à UN toucher du Menu ; le Menu et l'en-tête, sur le Menu.
+  const menuSeul = await pg.evaluate(() => ({ menu: [...document.querySelectorAll('[data-n-menu] [data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree')), barreIci: document.querySelectorAll('[data-n-onglets] [data-nav-entree]').length }));
+  if (!menuSeul.barreIci) { await pg.goBack().catch(() => {}); await pg.waitForTimeout(1200); }
+  const ecranRetour = await ecranVu(pg);
+  dit(!!menuSeul.barreIci || ['journee', 'annonces', 'ventes', 'achats', 'compta', 'messages'].includes(ecranRetour), `O6 ${t} : sans barre sur le Menu, UN « retour » ramène à un écran d’onglet (${ecranRetour})`, { menuSeul, ecranRetour });
+  const o6 = await pg.evaluate((menuLu) => {
     const barre = [...document.querySelectorAll('[data-n-onglets] [data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree'));
     const tete = [...document.querySelectorAll('[data-n-tete]')].find((x) => x.getClientRects().length);
     const haut = tete && tete.querySelector('[data-n-coque-messages]') ? ['messages'] : [];
-    const menu = [...document.querySelectorAll('[data-n-menu] [data-nav-entree]')].map((x) => x.getAttribute('data-nav-entree'));
+    const menu = menuLu;
     return { barre, haut, menu };
-  });
+  }, menuSeul.menu);
   const joignables = new Set([...o6.barre.map((x) => (x === 'paires' ? 'annonces' : x)), ...o6.haut, ...o6.menu]);
   const perdus = AVANT.filter((x) => !joignables.has(x));
   dit(!perdus.length, `O6 ${t} : aucun écran perdu (${joignables.size} joignables depuis la barre, l’en-tête et le Menu)`, { perdus, joignables: [...joignables] });

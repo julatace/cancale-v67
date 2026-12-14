@@ -177,7 +177,6 @@ html body { -webkit-font-smoothing: antialiased; }
 /* Large Title 34/700 ; il se replie en titre 17/600 dans la tête au défilement (.is-defile, styles-coque.css). */
 /* (21 nov., style Vintex) L'échelle réduite : titre d'écran 22/700, titre de barre 15/600. */
 html body :is(.v2-titre, .sb-ecran-titre, .vrm-screen-head h1, .vrm-set-tete h1) { font-size: 22px !important; font-weight: 700 !important; letter-spacing: -.3px !important; line-height: 28px !important; color: var(--ap-encre) !important; }
-html body .vrm-app-header .vrm-hdr-titre { font-size: 15px !important; font-weight: 600 !important; letter-spacing: -.02em !important; color: var(--ap-encre) !important; }
 html body .vrm-app-header.is-defile { background: var(--ap-matiere) !important; -webkit-backdrop-filter: var(--ap-flou) !important; backdrop-filter: var(--ap-flou) !important; box-shadow: inset 0 -.5px 0 var(--ap-filet) !important; }
 /* Les en-têtes de section, à la manière d'iOS : 13 px, capitales, gris, posés au-dessus du groupe. */
 html body :is(.vrm-ios-groupe-titre, .vrm-set-groupe > .vrm-set-titre, .vrm-fu-titre-section, .sb-surtitre) {
@@ -234,17 +233,7 @@ html body .vrm-fs-voile, html body .v2-voile { background: rgb(0 0 0 / .4) !impo
 html body .vrm-fs .vrm-fs-croix-rond { background: var(--ap-remplir) !important; border: 0 !important; color: var(--ap-gris) !important; }
 
 /* ══ 10. LA BARRE D'ONGLETS : la seule matière translucide (systemChromeMaterial) ══ */
-html body .vrm-app-shell .vrm-tabbar.vrm-tabbar {
-  --b-actif: var(--ap-bleu-teinte) !important; --b-gris: var(--ap-gris) !important; --b-fond: var(--ap-matiere) !important;
-  background: var(--ap-matiere) !important; background-image: none !important;
-  -webkit-backdrop-filter: var(--ap-flou) !important; backdrop-filter: var(--ap-flou) !important;
-  box-shadow: inset 0 .5px 0 var(--ap-filet) !important; border-color: transparent !important; }
-html body .vrm-app-shell .vrm-tabbar.vrm-tabbar::before { display: none !important; }
-html body .vrm-app-shell .vrm-tabbar > .vrm-tab { color: var(--ap-gris) !important; }
-html body .vrm-app-shell .vrm-tabbar > .vrm-tab[aria-current="page"] { color: var(--ap-bleu-teinte) !important; }
-html body .vrm-app-shell .vrm-tabbar > .vrm-tab::before, html body .vrm-app-shell .vrm-tabbar > .vrm-tab::after { background: transparent !important; }
 /* La pastille rouge d'iOS est réservée par §7 à deux paires sous un N° : celle de la barre reste ambre (le geste à faire). */
-html body .vrm-app-shell .vrm-tabbar .vrm-nav-badge-barre.vrm-nav-badge-n { background: var(--n-ambre-fond) !important; color: var(--n-ambre) !important; box-shadow: none !important; }
 /* La barre collée d'une liste (recherche) : le fond, sans verre. */
 html body :is(.vrm-annbar, .vrm-achats-barre) { background-image: none !important; }
 
@@ -343,7 +332,6 @@ html:root { --d-r-carte: 12px !important; --d-r-tuile: 12px !important; }
 html body :is(input, textarea)::placeholder { color: var(--ap-gris) !important; opacity: 1 !important; }/* Le nombre d'un segment (« Colis 429 ») : estompé à 80 %, ou BLANC sur le pouce blanc du segment choisi. */
 
 /* Le Stock : « Cases · Places » (segmenté écrit à la main) — la piste grise, l'encre, le pouce blanc. */
-html body .sr-seg { background: var(--ap-remplir) !important; border-radius: 9px !important; box-shadow: none !important; }
 /* L'heure d'une bulle : sur MA bulle (bleue) elle est blanche, sur l'autre à l'encre seconde (le verre l'écrivait #3F5468 partout). */
 html body .vrm-chat-panel .vrm-bulle .vrm-bulle-h { color: var(--ap-gris) !important; opacity: 1 !important; }
 html body .vrm-chat-panel .vrm-bulle-moi .vrm-bulle .vrm-bulle-h { color: #FFFFFF !important; }
@@ -376,22 +364,18 @@ html body .v2-outils-feuille .vrm-offres-auto { background: var(--ap-remplir) !i
 /* Les puces de compte d'une feuille (portée hors de la coque) : 44 px au doigt (34 mesurés après la coque native). */
 @media (pointer: coarse) { html body .vrm-compte-puces .vrm-compte-puce { min-height: 44px !important; } }
 /* E-mails, la nuit : le compte d'une ligne, un cran plus encré (la ligne est estompée : 4,49:1 sur la ligne choisie). */
-html body .vrm-boite-compte-nom { color: color-mix(in srgb, var(--n-encre-2, #98989F) 70%, var(--n-encre, #FFFFFF)) !important; }
 html body .vrm-seg > .vrm-seg-btn .vrm-of-n { color: inherit !important; opacity: 1 !important; font-weight: 400 !important; }
 html body .v2-outils-feuille button.vrm-offres-auto-regler { border: 0 !important; background: none !important; box-shadow: none !important; color: color-mix(in srgb, var(--ap-bleu) 82%, var(--ap-encre)) !important; padding-left: 0 !important; }
 html body .vrm-fc-seg > .vrm-seg-btn { min-width: 44px !important; }
 /* Achats à l'ordinateur : « Calculette » était rogné dans sa propre boîte. */
 @media (min-width: 1024px) { html body .vrm-achats-filtres > [data-achats-calculette] { width: auto !important; max-width: none !important; overflow: visible !important; white-space: nowrap !important; flex: none !important; padding: 0 14px 0 12px !important; gap: 6px !important; justify-content: center !important; } }
 /* La barre d'un e-mail ouvert : aucun flou dans le contenu. */
-html body .vrm-boite-lecture-barre { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--ap-carte) !important; }
 /* « Qui dorment » : la case à cocher d'une ligne fait 44 px de large au doigt (36 mesurés). */
 html body .vrm-qd-coche-zone { min-width: 44px !important; justify-content: center !important; }
 /* MA bulle et le bouton principal d'un e-mail : le plein du natif, blanc dessus (la nuit, le blanc tombait à 3,65:1 sur #0A84FF,
    et à 1:1 — blanc sur blanc — sur « Voir le colis à retirer »). */
 html body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi > .vrm-bulle.vrm-bulle { background: var(--ap-plein) !important; background-image: none !important; color: var(--ap-sur-plein) !important; border-color: transparent !important; }
 html body .vrm-chat-panel .vrm-bulle-l.vrm-bulle-moi > .vrm-bulle .vrm-bulle-t { color: var(--ap-sur-plein) !important; }
-html body :is(.vrm-boite, .vrm-boite-feuille) .vrm-boite-principal { background: var(--ap-plein) !important; background-image: none !important; color: var(--ap-sur-plein) !important; border-color: transparent !important; box-shadow: none !important; }
-html body :is(.vrm-boite, .vrm-boite-feuille) .vrm-boite-principal * { color: inherit !important; }
 /* La connexion : « CGU », « CGV » font 44 px de large au doigt ; « Se connecter avec l'iPhone » sur son remplissage. */
 html body .vrm-cx-boite > nav > a { display: inline-flex !important; align-items: center !important; justify-content: center !important; min-width: 44px !important; }
 html body .vrm-cx-boite .vrm-cx-qr > summary { color: var(--ap-bleu-teinte) !important; }

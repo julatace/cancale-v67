@@ -10,7 +10,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, monnaie, date as dateFmt } from '../../i18n/index.js';
-import { Carte, Rangee, Pourquoi } from '../index.js';
+import { Carte, Rangee, Pourquoi, Feuille } from '../index.js';
 import { argentARevenir, CLE_PUB_A_REVENIR, EVT_A_REVENIR } from '../../argentARevenir.js';
 import './stats.css';
 
@@ -64,6 +64,44 @@ export default function ArgentARevenir({ suivis, titreDe = (o) => (o && o.title)
         );
       })}
     </Carte>
+  );
+}
+
+// (8 déc., Achats — Julien : « vas-y applique ça ») LA CARTE COURTE d'Achats : la vignette du colis, « Argent à revenir », UNE ligne,
+// le montant à droite, « › ». Au téléphone elle est EN BAS d'Achats ; à l'ordinateur dans la colonne de droite (le montant en grand,
+// les trois étapes du premier colis). La toucher ouvre la liste entière ci-dessus (la même, mot pour mot) dans une feuille.
+// Rien à dire ⇒ rien ; pas su (null) ⇒ rien ici (Argent dit « pas su ») — jamais « 0 € » pour une valeur inconnue.
+export function ArgentARevenirCourt({ suivis, titreDe, lienDe, photoDe = () => '', Photo = null, ordi = false, maintenant = Date.now() }) {
+  const [ouverte, setOuverte] = React.useState(false);
+  if (suivis === undefined || suivis === null) return null;
+  const depuis = maintenant - 30 * 86400000;
+  const T = argentARevenir(suivis, { depuis });
+  const vus = suivis.filter((x) => x.etat !== 'rembourse' || (x.rembourse.at != null ? x.rembourse.at >= depuis : x.retourAt != null && x.retourAt >= depuis))
+    .sort((a, b) => (a.etat === 'rembourse') - (b.etat === 'rembourse') || (b.retourAt || 0) - (a.retourAt || 0));
+  if (!vus.length) return null;
+  const val = T.n ? (T.eurC == null ? '—' : T.pasSu ? tr('rv.auMoins', { m: euros(T.eurC) }) : euros(T.eurC)) : euros(T.revenus.eurC);
+  // Au téléphone, UN colis : son état en clair (« Reparti chez le vendeur », la maquette) — la ligne tient sans être coupée.
+  const sous = T.n === 1 && !ordi ? tr('av3.rv.unReparti') : T.n ? tr('rv.sous', { n: T.n }) : tr('rv.recu');
+  const premier = vus[0];
+  let src = ''; try { src = photoDe(premier.o) || ''; } catch (_) { src = ''; }
+  return (
+    <>
+      <button type="button" className={'av3-rv' + (ordi ? ' av3-rv-ordi' : '')} onClick={() => setOuverte(true)} aria-haspopup="dialog" aria-expanded={ouverte ? 'true' : 'false'}
+        aria-label={[tr('rv.titre'), val, sous].join(' · ')} data-rv-court="" data-rv-n={String(T.n)} data-rv-eur={T.n ? (T.eurC == null ? '' : String(T.eurC)) : ''}>
+        {!ordi ? <span className="av3-rv-photo" aria-hidden="true">{src && Photo ? Photo(src) : null}</span> : null}
+        <span className="av3-rv-textes" aria-hidden="true">
+          <span className="av3-rv-k">{tr('rv.titre')}</span>
+          {ordi ? <b className="av3-rv-v">{val}</b> : null}
+          <span className="av3-rv-s">{sous}</span>
+          {ordi ? <Etapes x={premier}/> : null}
+        </span>
+        {!ordi ? <b className="av3-rv-v" aria-hidden="true">{val}</b> : null}
+        {!ordi ? <span className="av3-rv-gt" aria-hidden="true">›</span> : null}
+      </button>
+      <Feuille ouverte={ouverte} onFermer={() => setOuverte(false)} titre={tr('rv.titre')} attrs={{ 'data-rv-feuille': '' }}>
+        <ArgentARevenir suivis={suivis} titreDe={titreDe} lienDe={lienDe} maintenant={maintenant}/>
+      </Feuille>
+    </>
   );
 }
 

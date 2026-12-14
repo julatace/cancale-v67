@@ -128,6 +128,8 @@ export default {
   "tampons.apx.manque": {"one": "{n} Etikett fehlt", "other": "{n} Etiketten fehlen"},
   "tampons.apx.reessayer": "Erneut versuchen",
   "tampons.apx.sansNum": "Ohne Nr.",
+  "tampons.apx.streamFlou": "Stream-Modus: Vorschau verschwommen.",
+  "tampons.apx.streamMontrer": "Zeigen",
   "tampons.apx.attenteVintedNote": "Die Nr. kommt mit dem Vinted-Abruf.",
   "tampons.apx.sansNumNote": "Ohne Nr.: verknüpfe die Anzeige.",
   "tampons.apx.sansNumPourquoi": "Der Stempel sagt „Wartet auf Vinted“ oder „Ohne Nr.“, nie nur den Titel: ein Artikel wird an der ID seiner Anzeige erkannt, nie am Titel.",

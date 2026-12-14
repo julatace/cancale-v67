@@ -117,7 +117,7 @@ const guichet = () => !!document.querySelector('.vrm-qr-view, [data-qr-view], [d
       const doigt = W < 600;
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2,
         // (5 déc.) Achats s'ouvre sur sa vitrine (#1734) ; les points vivent dans « Tableau détaillé » (`vrm_achats_vue`).
-        ls: { vrm_achats_vue: 'tableau' } });
+        ls: { vrm_achats_vue: 'tableau', vrm_achats_vue_tel: 'tableau' } });
       await pg.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante');
         // (5 déc.) Depuis le 4 déc. (Julien) la présentation par défaut est la « liste » (rangées longues) ; CE banc juge la
         // proposition C (cartes par point), qui reste servie pour les bancs : il la demande. La liste est jugée par retrait-double-code.
@@ -204,7 +204,7 @@ const guichet = () => !!document.querySelector('.vrm-qr-view, [data-qr-view], [d
       // Le guichet ouvert garde l'écran : un contexte NEUF (mêmes données, mêmes réglages) pour toucher la rangée.
       const o2 = await ouvrir(nav, { W, sombre: th === 'sombre', b, url: '/?tab=achats', dsf: 2,
         // (5 déc.) Achats s'ouvre sur sa vitrine (#1734) ; les points vivent dans « Tableau détaillé » (`vrm_achats_vue`).
-        ls: { vrm_achats_vue: 'tableau' } });
+        ls: { vrm_achats_vue: 'tableau', vrm_achats_vue_tel: 'tableau' } });
       const pg2 = o2.pg;
       await pg2.addInitScript(() => { try { localStorage.setItem('vrm_design_v2', '1'); localStorage.removeItem('vrm_banc_dom_ancien'); localStorage.removeItem('vrm_banc_retrait_variante');
         // (5 déc.) Depuis le 4 déc. (Julien) la présentation par défaut est la « liste » (rangées longues) ; CE banc juge la

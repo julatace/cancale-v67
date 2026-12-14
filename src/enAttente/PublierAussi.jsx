@@ -6,7 +6,7 @@ import React from 'react';
 import { Feuille, Groupe, Rangee, Bouton, Actions } from '../natif/index.js';
 import { tr } from '../i18n/index.js';
 import { feuilleAussi, NOM_SITE_AUSSI } from '../publier/aussi.js';
-import { FA_SITES, faCle, faEntree } from './fileAussi.js';
+import { FA_SITES_AUSSI as FA_SITES, faCle, faEntree } from './fileAussi.js';
 import '../depot/preparer.css';
 import { LogoSite } from '../natif/LogoSite.jsx';
 // Un refus DIT quoi faire (§2.7) : les codes connus ont leur phrase ; un autre code garde la phrase générale.

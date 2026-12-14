@@ -53,6 +53,9 @@ import { comptesHorsTotaux } from '../../src/rolesComptes.js';
 // (src/venteEmailFraiche.js, `ventesEmailFraiches` + `avecVentesEmail`), importée telle quelle — l'écran Ventes, Ma journée
 // et le widget les comptent dans VENDU ; le serveur les ignorait (voir `ventesVintedEtEmail`).
 import { ventesEmailFraiches, avecVentesEmail, preuveVenteEmail } from '../../src/venteEmailFraiche.js';
+// (9 déc., lot ebay-import-reussite) LA PART eBAY du bilan : un TRI des lignes de `ventesFaites` (plateforme eBay, la
+// fenêtre) — src/ebay/recapSemaine.js, importé tel quel ; aucune règle refaite. Une ligne de plus DANS cette notification.
+import { partEbaySemaine, ligneEbaySemaine } from '../../src/ebay/recapSemaine.js';
 
 const JOUR = 86400000;
 const PARIS = 'Europe/Paris';
@@ -215,7 +218,9 @@ export function calculerBilan(e) {
   // versement, « à dater »). `null` = ligne `main` illisible : nommé ; absent (un appelant d'avant) : aucune.
   if (e.importees === null) manque.push('ventes importées (illisibles)');
   const importees = Array.isArray(e.importees) ? e.importees : [];
-  const vf = ventesFaites({ vinted: vintedVendu || vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees, main });
+  // (10 déc.) + les ventes Leboncoin / eBay connues PAR E-MAIL seulement (api/_lib/ventes-email-sites.js `pourVendu`) : dans
+  // VENDU comme dans l'app, jamais dans le CA déclaré (daté au versement : elles n'entrent pas dans `ventesDeclarables`).
+  const vf = ventesFaites({ vinted: vintedVendu || vinted, lbc, ebay, vestiaire, cachee, excluAutre, importees: [...importees, ...(Array.isArray(e.ventesEmailVendu) ? e.ventesEmailVendu : [])], main, versements: e.versements || undefined });
   let n = 0, eur = 0, meilleure = null;
   // (8 nov.) La plus haute vente de la fenêtre (le bilan du MOIS la cite : son
   // montant, son site, son n° de transaction — jamais dans la réponse du cron).
@@ -227,6 +232,8 @@ export function calculerBilan(e) {
   // la fenêtre (comptes liés et gardés, la preuve de l'app `preuveVenteEmail`). Lues par le garde-fou des bilans
   // (api/_lib/bilan-coherence.js) : « — » à côté d'une vente prouvée ne part jamais.
   const mailsVente = vintedLisible ? mailsVenteDansFenetre(e, debut, fin, (u) => compteEcarte(u, horsTotaux, e.panneau, e.regle)) : null;
+  // (9 déc.) La part eBay : les MÊMES lignes, triées (src/ebay/recapSemaine.js) ; eBay illisible ⇒ « pas su ».
+  out.ebay = partEbaySemaine({ lignes: vf.lignes, nonComptees: vf.nonComptees, ebayLu: Array.isArray(e.ebay), debut, fin });
   out.vendu = { etat: manqueVendu.length ? 'partiel' : 'su', n, eur: Math.round(eur * 100) / 100, manque: manqueVendu, meilleure,
     comptesPasRelus, mailsVente, ...(vintedLisible ? {} : { vintedIllisible: true }) };
 
@@ -323,7 +330,7 @@ const liste = (xs, max = 2) => xs.length <= max ? xs.join(', ') : `${xs.slice(0,
 
 // (11 nov., lot vocabulaire-article) `mots` : « paire » / « article » du vendeur (api/_lib/mots-vendeur.js) ;
 // absent ⇒ les mots de Sneakers, le texte d'avant mot pour mot.
-export function texteBilan(b, sem, mots = motsArticle('sneakers')) {
+export function texteBilan(b, sem, mots = motsArticle('autre')) {
   const titre = `📊 Ta semaine du ${jourMois(sem.lundi)} au ${jourMois(sem.dimanche)}`;
   const l = [];
   const v = b.vendu;
@@ -336,6 +343,8 @@ export function texteBilan(b, sem, mots = motsArticle('sneakers')) {
       ? (v.n ? `Vendu : au moins ${qte} — sans ${liste(v.manque)}.` : `Vendu : — il manque ${liste(v.manque)}.`)
       : `Vendu : ${qte}.`);
   }
+  // (9 déc.) Les ventes eBay de la semaine, si elle en a (eBay illisible est déjà nommé sous « Vendu » : pas deux fois).
+  if (b.ebay && (b.ebay.etat === 'su' || b.ebay.etat === 'partiel')) l.push(ligneEbaySemaine(b.ebay));
   const r = b.recu;
   if (r.etat === 'pas-su') l.push("Reçu : à voir dans l'app.");
   else l.push(r.etat === 'partiel' ? (Math.abs(Number(r.eur)) > 0 ? `Reçu : au moins ${euros(r.eur)} (le détail dans l'app).` : "Reçu : — (le détail dans l'app).") : `Reçu : ${euros(r.eur)}.`);

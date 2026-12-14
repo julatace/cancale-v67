@@ -1,0 +1,23 @@
+// fr · La vente qui arrive (9 déc., Vestiaire) — src/ecrans/VenteArrivee.jsx.
+export default {
+  "va.titre": "Nouvelle vente",
+  "va.capte": "Vente captée",
+  "va.pourToi": "Pour toi",
+  "va.pasSu": "Montant pas encore lu",
+  "va.imprimer": "Imprimer le bordereau",
+  "va.voir": "Voir la vente",
+  "va.fermer": "Plus tard",
+  "va.sansBordereau": "Bordereau pas encore reçu",
+  "va.sansBordereauPourquoi": "Ouvre cette vente sur Vestiaire : l’extension rapatrie le bordereau.",
+  "va.limite": "À envoyer avant le {date}",
+  "va.autres": {"one": "+ {n} autre vente", "other": "+ {n} autres ventes"},
+  "va.num": "N° {n}",
+  "va.sansNum": "N° en attente",
+  "va.annonce": "Nouvelle vente sur {site} : {titre}",
+  "va.imprimeErreur": "Bordereau pas ouvert. Réessaie.",
+  "nv.venteArrivee.titre": "Nouvelle vente à l’ouverture",
+  "nv.venteArrivee.texte": "Une vente Vestiaire captée s’ouvre en grand, bordereau à imprimer.",
+  "vv.fiche.vendueLe": "Vendue le",
+  "vv.fiche.envoi": "Envoi",
+  "vv.fiche.transporteur": "Transporteur",
+};

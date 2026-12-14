@@ -318,6 +318,12 @@ export function resume(lignes) {
 export function ecritures(mode, lignes, { nouvelId, importId, nom = '', maintenant = new Date().toISOString(), coutExiste = () => false, depart = null } = {}) {
   const items = [], couts = {}, numeros = [], neufs = [];
   let suivant = Number.isInteger(depart) && depart > 0 ? depart : null;
+  // (11 déc., accueil-vendeurs) Un N° NEUF part aussi au-dessus des N° du FICHIER : « 8 » écrit sur une ligne et une ligne
+  // sans N° avec un départ à 8 donnaient DEUX articles N°8 dans le même import (le seul risque irréversible, §5).
+  if (suivant != null) for (const l of Array.isArray(lignes) ? lignes : []) {
+    const n = l && l.etat === 'ok' && !l.neuf && l.rec ? String(l.rec.numero || '') : '';
+    if (/^\d+$/.test(n) && Number(n) >= suivant) suivant = Number(n) + 1;
+  }
   for (const l of Array.isArray(lignes) ? lignes : []) {
     if (!l || l.etat !== 'ok' || !l.rec) continue;
     if (l.neuf && suivant == null) continue;

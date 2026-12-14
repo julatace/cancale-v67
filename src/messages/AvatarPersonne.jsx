@@ -10,10 +10,19 @@ import './messages-parfaits.css';
 
 export const initialePersonne = (nom) => String(nom || '').trim().replace(/^[^\p{L}\p{N}]+/u, '').charAt(0).toUpperCase() || '·';
 
-export function AvatarPersonne({ photo = null, nom = '', taille = 44, Photo = null, sensible = false, className = '', attrs = null }) {
+// (9 déc., maquette v4 19) Deux lettres : la première de chacun des deux premiers morceaux du pseudo (« lucie_b » ⇒ LB), sinon les
+// deux premières lettres (« anna » ⇒ AN).
+export const initialesPersonne = (nom) => {
+  const mots = String(nom || '').trim().split(/[\s._\-]+/u).map((m) => m.replace(/^[^\p{L}\p{N}]+/u, '')).filter(Boolean);
+  if (!mots.length) return '·';
+  const t = mots.length > 1 ? mots[0].charAt(0) + mots[1].charAt(0) : mots[0].slice(0, 2);
+  return t.toUpperCase();
+};
+
+export function AvatarPersonne({ photo = null, nom = '', taille = 44, Photo = null, sensible = false, className = '', attrs = null, deux = false }) {
   const [rate, setRate] = React.useState('');
   const src = photo && rate !== photo ? photo : null;
-  const ini = <span className={'vrm-av-ini' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} aria-hidden="true">{initialePersonne(nom)}</span>;
+  const ini = <span className={'vrm-av-ini' + (sensible ? ' vrm-sensible' : '')} data-stream-type={sensible ? 'acheteur' : undefined} aria-hidden="true">{deux ? initialesPersonne(nom) : initialePersonne(nom)}</span>;
   const style = { width: taille, height: taille };
   const img = { width: taille, height: taille, borderRadius: '50%', objectFit: 'cover', display: 'block' };
   return (

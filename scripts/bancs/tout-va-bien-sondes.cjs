@@ -254,6 +254,8 @@ async function scenario(b, scen, largeur, sombre) {
     await pg.screenshot({ path: path.join(CAPT, `tvb-sondes-pourquoi-${nom}.png`), fullPage: false }).catch(() => {});
     const pqs = pg.locator('[data-tvb-sonde-pourquoi="serveur"] summary');
     if (await pqs.count()) { await pqs.first().click().catch(() => {}); await pg.waitForTimeout(200); }
+    // (11 déc., v4-suite) une rangée SANS geste n'a plus de « Pourquoi ? » : elle se déplie d'un toucher (aria-expanded)
+    else { const r = pg.locator('[data-tvb-sonde="serveur"] [aria-expanded="false"], [data-tvb-sonde="serveur"][aria-expanded="false"]'); if (await r.count()) { await r.first().click().catch(() => {}); await pg.waitForTimeout(250); } }
     dit(/n’a pas répondu/.test(await pg.locator('[data-tvb-sonde-pourquoi="serveur"]').innerText().catch(() => '')), `${nom} : la raison du « — » du serveur est dite`);
   }
   const petites = await pg.evaluate(() => [...document.querySelectorAll('[data-tvb-sondes] button, [data-tvb-sondes] a, [data-tvb-sondes] summary')].filter((e) => e.getClientRects().length && e.getBoundingClientRect().height < 43.5).map((e) => (e.className + ':' + e.textContent).slice(0, 50)));

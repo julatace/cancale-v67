@@ -181,7 +181,9 @@ async function a1a3() {
   const x = de(a, 'vcaimes')[0];
   const l = x ? x.aimes.map((y) => `${y.acheteur}-${y.produit}`).sort() : [];
   dit(!!x && l.join(',') === [`${P1}-${ART}`, `${P2}-${ART}`, `${P3}-${ART2}`].join(','), 'A1 · trois cartes « j’aime » ⇒ trois personnes (article + identifiant) ; la carte vendue, une autre carte communauté et soi-même : rien', JSON.stringify(x));
-  dit(!!x && !JSON.stringify(x).includes(PSEUDO) && x.aimes.every((y) => Object.keys(y).sort().join() === 'acheteur,at,produit'), 'A1 · ni le pseudo ni le texte de la carte ne sortent de la page', JSON.stringify(x && x.aimes[0]));
+  // 5.621 (12 déc., Julien : « Un acheteur » partout) : le PSEUDO (un libellé validé) va à l'extension, qui le garde dans CE
+  //    navigateur pour le tableau J'aime (jamais dans la base : audit-vc-favoris-messages V13) ; le TEXTE de la carte, jamais.
+  dit(!!x && !JSON.stringify(x).includes('vient d') && x.aimes.every((y) => Object.keys(y).sort().join() === 'acheteur,at,produit,pseudo') && x.aimes.every((y) => y.pseudo === '' || y.pseudo === PSEUDO), 'A1 · le texte de la carte ne sort pas de la page ; seul le pseudo (libellé validé, gardé dans ce navigateur) l’accompagne', JSON.stringify(x && x.aimes[0]));
   // A3 — SA première offre à la main.
   const corps = JSON.stringify({ buyerId: Number(P1), price: { cents: 23700, currency: 'EUR' } });
   const b = await p.appel('POST', URL_NEGO, nego('900000001', P1, [ev('offer', 'seller', 23700)]), 200, corps);
@@ -241,7 +243,20 @@ const vieillirOuverture = (S) => { const o = S.fond.store.vrmOuverture && S.fond
 const apprendre = (S, rec = capt.rec) => S.fond.envoyer({ from: 'cancale-vc', action: 'vcOffreAppris', recette: rec }, { tab: { id: 41, url: ORIGINE + '/chat/' } });
 // Vestiaire répond à une offre par la négociation de CETTE personne (sa forme mesurée).
 const repondre = (S, statut = 200, toutes = null) => { let n = 0; S.heures = []; S.ch.routes[`POST ${URL_NEGO}`] = (init) => { n++; S.heures.push(S.fond.ctx.Date.now()); const b = JSON.parse(init.body || '{}'); const s = typeof statut === 'function' ? statut(n) : statut; return s >= 200 && s < 300 ? { status: s, body: nego('91' + String(n).padStart(7, '0'), String(b.buyerId), [ev('offer', 'seller', b.price && b.price.cents)]) } : { status: s, body: { message: 'non' } }; }; };
-const finEnvoi = async (S, max = 400) => { for (let i = 0; i < max; i++) { const e = S.fond.lignes.vc_aimes && S.fond.lignes.vc_aimes.envoi; if (e && e.fin) return e; await attendre(10); } return S.fond.lignes.vc_aimes && S.fond.lignes.vc_aimes.envoi; };
+// §6.5 : la fin de la série est ATTENDUE, pas devinée par un délai : tant que la série avance (l'horloge virtuelle tenue, une offre
+// partie, son suivi), on attend ; seule une série immobile 3 s réelles (ou 2 min au total) rend la main — une machine chargée
+// ralentit la série, elle ne la fait plus échouer.
+const finEnvoi = async (S, calmeMs = 3000, maxMs = 120000) => {
+  const lire = () => S.fond.lignes.vc_aimes && S.fond.lignes.vc_aimes.envoi;
+  const t0 = Date.now(); let trace = null, depuis = t0;
+  for (;;) {
+    const e = lire(); if (e && e.fin) return e;
+    const t = JSON.stringify([S.tenu.ms, posts(S).length, e || null, S.fond.store.vrmVcAimesFile || null]);
+    if (t !== trace) { trace = t; depuis = Date.now(); } else if (Date.now() - depuis > calmeMs) return e;
+    if (Date.now() - t0 > maxMs) return e;
+    await attendre(10);
+  }
+};
 const posts = (S) => S.ch.appels.filter((a) => a.m === 'POST' && a.u === URL_NEGO);
 
 async function a2a6() {
@@ -418,7 +433,8 @@ async function a7() {
   // (25 nov., décision de Julien du 24 nov. — CLAUDE.md §3) l'offre aux personnes qui aiment part DEPUIS VRM par la porte, UNE
   // commande pour CET article (son identifiant), au nom de SON compte ; pas connecté ⇒ le bouton du panneau sur CET article.
   const rA = await require('./_porte-agir.cjs').regle({ code: ecran,
-    porte: /const ok = usePeutAgir\('vestiaire', x\.compte \|\| '', 'favoris', 'file'\)\.ok;[\s\S]*envoyerGeste\(\{ site: 'vestiaire', compte: x\.compte \|\| '', geste: 'favoris', distGeste: 'aimes', args: \{ produit: String\(x\.produit\)/,
+    // (7 déc., revue textes/boutons) par `agirOuPanneau` AVEC sa confirmation (prix, nombre) : audit-aimes-vc-confirmer l'exécute.
+    porte: /const ok = usePeutAgir\('vestiaire', x\.compte \|\| '', 'favoris', 'file'\)\.ok;[\s\S]*agirOuPanneau\(\{ site: 'vestiaire', compte: x\.compte \|\| '', geste: 'favoris', distGeste: 'aimes', args: \{ produit: String\(x\.produit\)[\s\S]*confirmer: \(\) =>/,
     repli: /if \(!ok\) return <BoutonExtension className="sb-touche avc-geste" action="favoris" site="vestiaire" compte=\{x\.compte \|\| '\*'\} ids=\{\[String\(x\.produit\)\]\}/ });
   dit(appels.length === 0 && rA.ok, 'A7 · (24 nov.) l’offre aux personnes qui aiment : DEPUIS VRM par la porte sur CET article ; sinon le panneau sur CET article', rA.detail);
   const VC = fs.readFileSync(path.join(racine, 'src/ecrans/Vestiaire.jsx'), 'utf8');

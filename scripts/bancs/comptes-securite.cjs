@@ -84,7 +84,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         // l'ordinateur : une feuille à cases, « Tous les comptes » puis chaque compte par IDENTITÉ (`vinted:{uid}`), jugé par
         // n° de transaction, jamais par le titre. Retenu PAR VENDEUR sur l'appareil (`comptes:ventes`).
         const filtreC = () => pg.evaluate(() => { const r = [...document.querySelectorAll('[data-fsc="ventes"]')].find((x) => x.getClientRects().length); const b = r && r.querySelector('[data-fsc-ouvrir="comptes"]'); if (!b) return null; const q = b.getBoundingClientRect(); return { v: r.getAttribute('data-fsc-comptes') || 'tous', h: Math.round(q.height), w: Math.round(q.width) }; });
-        const ouvrirC = async (p = pg) => { await p.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }); await p.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]', { timeout: 8000 }).catch(() => {}); };
+        const ouvrirC = async (p = pg) => { await require('./_ile-ecarter.cjs').ecarterIlesSur(p, '[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]'); await p.locator('[data-fsc="ventes"] [data-fsc-ouvrir="comptes"]').filter({ visible: true }).first().click({ timeout: 8000 }); await p.waitForSelector('[data-fsc-feuille="comptes"] [data-fsc-choix="tous"]', { timeout: 8000 }).catch(() => {}); };
         const fermerC = async (p = pg) => { await p.keyboard.press('Escape').catch(() => {}); await attendre(500); };
         const choisirC = async (cle) => {
           await ouvrirC();
@@ -187,6 +187,9 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
         dit(etat.racine === '1' && etat.memo === '1' && etat.bouton === '1', `B ${tag} : mémorisé sur l'appareil, l'interrupteur « Stream » le dit`, JSON.stringify(etat));
         // Éteint à la main : les montants reviennent SANS recharger (l'onglet Ventes rejoint par la navigation de l'app).
         await pg.click('[data-bouton-stream]'); await attendre(400);
+        // (9 déc., v4 — maquette 23 validée par Julien) Au téléphone, le Menu est une page sans barre du bas, fermée par sa croix :
+        // on la ferme (navigation de l'app, sans recharger), puis on touche l'onglet Ventes.
+        if (W < 600 && await pg.locator('[data-n-menu-fermer]').count()) { await pg.click('[data-n-menu-fermer]'); await attendre(500); }
         await pg.locator(W < 600 ? '[data-n-onglet="ventes"]' : '[data-n-laterale] [data-n-entree="ventes"], [data-n-laterale] [data-nav-entree="ventes"]').first().click();
         await pg.waitForSelector('[data-tache="ventes"]', { timeout: 15000 }).catch(() => {}); await attendre(2200);
         const rendu = await MONTANTS(pg);
@@ -217,6 +220,12 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
           });
           await pg.route('**/auth/v1/logout**', (r) => { logouts.push(r.request().url()); return r.fulfill({ status: issue === 'panne' ? 503 : 204, body: '' }); });
           await pg.goto(`http://localhost:${NV.PORT}/?tab=settings&vue=compte`, { waitUntil: 'domcontentloaded' }); await attendre(1800);
+          // (10 déc., Paramètres v4 — maquette 25 validée par Julien) « Appareils connectés » vit dans la sous-page « Connexion et
+          // sécurité » de Mon compte : on l'ouvre d'abord quand elle est là (le même panneau, les mêmes contrôles C et D).
+          if (!(await pg.locator('[data-sous-ouvrir="appareils"]:visible').count()) && await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').count()) {
+            await pg.click('[data-sous-ouvrir="connexion-securite"]').catch(() => {});
+            await pg.locator('[data-sous-ouvrir="appareils"]:visible').first().waitFor({ timeout: 8000 }).catch(() => {});
+          }
           await pg.click('[data-sous-ouvrir="appareils"]').catch(() => {});
           await pg.waitForSelector('[data-appareils="2"]', { timeout: 8000 }).catch(() => {});
           // (11 nov., lot connexions-oauth) Regroupé : cet appareil en tête, les autres repliés.

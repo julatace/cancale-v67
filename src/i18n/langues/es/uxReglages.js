@@ -15,13 +15,15 @@ export default {
   "uxr.vide.relier": "Vincular una cuenta",
   "uxr.vide.ventes": "Aún no se ha leído ninguna venta.",
   "uxr.vide.stock": "Aún no hay ningún mueble.",
-  "uxr.vide.stockDetail": "Un mueble y sus casillas: cada artículo tiene su sitio.",
+  "uxr.vide.stockDetail": "Cada artículo tiene su casilla.",
   "uxr.vide.stockGeste": "Crear mi primer mueble",
   "uxr.vide.notifs": "Nada por ahora.",
   "uxr.vide.notifsDetail": "Una venta, una oferta o un paquete llegado aparecerá aquí.",
   "uxr.nouveau.titre": "Nuevo",
   "uxr.nouveau.plusTard": "Más tarde",
   "uxr.nouveau.voirTout": "Ver todo",
+  // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
+  "uxr.surb.nouveau": "Nuevo",
   "uxr.bd.titre": "Primeros pasos",
   "uxr.bd.rang": "{n}/{total}",
   "uxr.bd.masquer": "Ocultar « Primeros pasos »",
@@ -38,4 +40,6 @@ export default {
   "uxr.bd.pret": "Todo listo",
   "uxr.acct.raisonEmail": "Escribe primero la nueva dirección",
   "uxr.acct.raisonMdp": "Escribe primero la nueva contraseña",
+  "uxr.vide.stockCourt": "Ningún mueble",
+  "uxr.vide.stockGesteCourt": "Crear un mueble"
 };

@@ -45,6 +45,30 @@ export function limiteEnvoiEbay(o) {
   return ts.length ? Math.min(...ts) : null;
 }
 
+// ── LE DÉLAI D'ENVOI, EN DIRECT (9 déc., lot ebay-heure-delai) ──────────────
+// Le temps qui reste jusqu'à la date limite LUE chez eBay (`limiteEnvoiEbay` :
+// `lineItems[].lineItemFulfillmentInstructions.shipByDate`, la plus proche des
+// lignes). Pure : `maintenant` est donné par l'écran (qui se redessine à la
+// minute). Aucune date lue ⇒ `null` : l'écran écrit « — », jamais une estimation
+// (« vente + N jours » n'est pas la date d'eBay). Passée ⇒ `{ passe: true }`,
+// dit sans reproche (c'est la date d'eBay, pas un jugement).
+//   { ms, passe, j, h, m }   j jours, h heures, m minutes restantes (arrondi bas)
+export function delaiEnvoiEbay(limite, maintenant = Date.now()) {
+  if (limite == null || !Number.isFinite(limite) || !Number.isFinite(maintenant)) return null;
+  const ms = limite - maintenant;
+  if (ms <= 0) return { ms, passe: true, j: 0, h: 0, m: 0 };
+  const min = Math.floor(ms / 60000);
+  return { ms, passe: false, j: Math.floor(min / 1440), h: Math.floor((min % 1440) / 60), m: min % 60 };
+}
+// Le texte du délai (clés `ebd.*`, src/i18n/langues/*/ebayHeureDelai.js) : `tr` est donné par l'écran.
+export function texteDelaiEbay(d, tr) {
+  if (!d) return '—';
+  if (d.passe) return tr('ebd.passe');
+  if (d.j >= 1) return tr('ebd.reste.j', { j: d.j, h: d.h });
+  if (d.h >= 1) return tr('ebd.reste.h', { h: d.h, m: d.m });
+  return tr('ebd.reste.m', { m: Math.max(1, d.m) });
+}
+
 // ── OÙ PART CE COLIS (26 octobre) ──────────────────────────────────────────
 // Julien : « une marketplace mondiale… les frais de port, la douane, les envois
 // internationaux ». eBay.fr vend dans toute l'Europe et au-delà. Une commande

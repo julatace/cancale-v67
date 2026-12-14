@@ -149,5 +149,9 @@ export default {
   "ia.vm.annulee.art": "Verkauf rückgängig: nichts gezählt, der Artikel ist wieder im Bestand.",
   "lt.quoi.rangee": "Im Lager eingeräumt",
   "lt.src.rangement": "sein Lagerfach",
-  "lt.pasSu.rangement": "das Lagerfach"
+  "lt.pasSu.rangement": "das Lagerfach",
+  // (1er déc., lot une / frise de la fiche)
+  "lt.datePasSue": "Datum unbekannt",
+  "fd.frise.vide": "Noch nichts belegt.",
+  "fd.frise.pasLu": "Noch nicht gelesen: {quoi}",
 };

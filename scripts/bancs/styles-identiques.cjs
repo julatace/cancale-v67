@@ -72,7 +72,9 @@ async function ouvrir(nav, DIST, port, W, sombre, ecran) {
   await pg.evaluate(() => new Promise((ok) => { let t = setTimeout(ok, 1500); new MutationObserver(() => { clearTimeout(t); t = setTimeout(ok, 1500); }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); setTimeout(ok, 12000); }));
   if (process.env.MUTATION && DIST === DB) await pg.addStyleTag({ content: process.env.MUTATION_CSS || '.vrm-app-shell div { letter-spacing: 0.01px; }' }).catch(() => {});
   await pg.evaluate(releve);
-  return { pg, ctx };
+  // (10 déc., chargement-rapide) l'image aussi : comparée pixel à pixel (PIXELS=0 pour s'en passer)
+  const png = process.env.PIXELS === '0' ? null : await pg.screenshot({ type: 'png' }).catch(() => null);
+  return { pg, ctx, png };
 }
 const props = (t) => Object.fromEntries(String(t || '').split('\u0001').filter(Boolean).map((x) => { const i = x.indexOf('='); return [x.slice(0, i), x.slice(i + 1)]; }));
 
@@ -93,6 +95,8 @@ function comparer(a, b) {
       let A1, A2, B;
       try {
       A1 = await ouvrir(nav, DA, sa.address().port, W, sombre, ecran);
+      // UNE_FOIS=1 : ouvrir chaque écran une fois seulement (collecte des sélecteurs, scripts/bancs/_css-collecte.cjs) — rien n'est jugé
+      if (process.env.UNE_FOIS === '1') { await A1.ctx.close(); ok++; console.log(`  · ${nom0} ouvert`); continue; }
       A2 = await ouvrir(nav, DA, sa.address().port, W, sombre, ecran);
       B = await ouvrir(nav, DB, sb.address().port, W, sombre, ecran);
       // Les propriétés qui bougent SEULES d'une ouverture à l'autre (une variable posée avec l'heure…) : lues sur <html> en A/A.
@@ -113,8 +117,18 @@ function comparer(a, b) {
         const x = props(dA1[k] && dA1[k][part]), y = props(dB[k] && dB[k][part]), z = instablesAA.has(k) ? props(dA2[k] && dA2[k][part]) : x;
         for (const p of new Set([...Object.keys(x), ...Object.keys(y)])) if (x[p] !== y[p] && x[p] === z[p]) vrais.push({ k, part, p, a: x[p], b: y[p] });
       }
+      // Pixels : A/B moins ce qui diffère déjà en A/A (anticrénelage, curseur, heure). Décodé par le navigateur (canvas).
+      let px = null;
+      if (A1.png && A2.png && B.png) px = await A1.pg.evaluate(async ([a, a2, b]) => {
+        const img = async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height).data; };
+        const [A, A2, Bb] = [await img(a), await img(a2), await img(b)];
+        if (A.length !== Bb.length) return { n: -1 };
+        let n = 0, bruit = 0; for (let i = 0; i < A.length; i += 4) { const d = (u, v) => Math.abs(u[i] - v[i]) + Math.abs(u[i + 1] - v[i + 1]) + Math.abs(u[i + 2] - v[i + 2]); if (d(A, Bb) > 24) { if (d(A, A2) > 24) bruit++; else n++; } }
+        return { n, bruit, total: A.length / 4 };
+      }, [A1.png, A2.png, B.png].map((x) => x.toString('base64'))).catch((e) => ({ n: -2, e: String(e).slice(0, 80) }));
       for (const o of [A1, A2, B]) await o.ctx.close();
       totalJumeaux += ab.jumeaux;
+      if (px) { const sur = px.n > Number(process.env.PIXELS_TOLERES || 0) || px.n < 0; if (sur) ko++; console.log(`  ${sur ? '❌' : '✅'} ${ecran} · ${W} · ${theme} : pixels A/B différents ${px.n} (bruit A/A écarté ${px.bruit || 0}${px.total ? ' sur ' + px.total : ''})`); }
       const nom = `${ecran} · ${W} · ${theme}`;
       if (vrais.length || ab.diff.length > 400) { ko++; console.log(`  ❌ ${nom} : ${vrais.length} propriété(s) calculée(s) différente(s) sur ${ab.jumeaux} éléments jumeaux (${ab.diff.length} empreintes différentes)`); for (const x of vrais.slice(0, 8)) console.log(`       …${x.k.slice(-120)} ${x.part === 's' ? '' : (x.part === 'b' ? '::before ' : '::after ')}${x.p} : « ${String(x.a).slice(0, 60)} » ≠ « ${String(x.b).slice(0, 60)} »`); }
       else { ok++; console.log(`  ✅ ${nom} : ${ab.jumeaux} éléments jumeaux, toutes leurs propriétés calculées identiques (${ab.seuls} sans jumeau ; ${ab.diff.length} empreintes différentes, toutes instables en A/A)`); }

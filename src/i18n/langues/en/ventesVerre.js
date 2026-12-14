@@ -92,6 +92,10 @@ export default {
   "vv.volet.suivre": "Track the parcel",
   // (19 nov.) Ventes « VRM natif » (src/natif/ecrans/Ventes.jsx)
   "vn.titre": "Sales",
+  "vn.perime": "Sales not re-read since {date}",
+  "vn.perime.n": "Sales of {n} accounts not re-read since {date}",
+  "vn.perime.titre": "Your sales are not up to date",
+  "vn.perime.pourquoi": "Open your sales on Vinted with the extension on: VRM re-reads them and this line goes away.",
   "vn.detail": "Sale",
   "vn.numAttente": "No. pending",
   "vn.b.depose": "Dropped off",
@@ -112,6 +116,8 @@ export default {
   "vn.g.jaiLePdf": "I have the label PDF",
   "vn.g.relier": "Choose the sale for this label",
   "vn.g.poserNum": "Set the No.",
+  "vn.numAPoser": "No. to set",   // (7 déc.) une vente à envoyer sans N° : le geste
+  "vn.numAPoserPourquoi": "Vinted hasn’t given this sale’s listing yet: VRM doesn’t know which item is leaving. Set its No. (the one on its box) before shipping — pick the label’s sale, or type the No. Never guessed from the title.",
   "vn.g.fiche": "The item’s details",
   "vn.g.masquer": "Hide this parcel",
   "vn.g.lien.etiquette-ebay": "eBay label",
@@ -152,5 +158,15 @@ export default {
   "vn.o.stockN": "Where are these items in stock",
   "vn.o.bordsFaits": {"one": "{n} label already handled", "other": "{n} labels already handled"},
   "vn.o.voir": "Show them",
-  "vn.o.masquer": "Hide"
+  "vn.o.masquer": "Hide",
+  // (8 déc., ventes-moins-texte) les raccourcis du téléphone ; « à vérifier » dit une fois (le point sur la rangée)
+  "vn.acces.court": "To settle",
+  "vt.sansCourt": {"one": "{n} without label", "other": "{n} without label"},
+  "vn.aVerifier.point": "Deadline to check",
+  "vn.aVerifier.n": {"one": "{n} to check", "other": "{n} to check"},
+  "vn.aVerifier.pourquoi": "The dot: deadline not read. VRM estimates it as the sale + 7 days, and that day has passed. It is not late: check the real date on the site.",
+  // (11 déc., choisir-bordereaux) le mot discret d'une vente d'« À envoyer » au téléphone
+  "bc.imprime": "printed",
+  "bc.sans.attente": "Waiting",
+  "bc.sans.ebay": "On eBay",
 };

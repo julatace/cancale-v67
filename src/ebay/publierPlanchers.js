@@ -7,9 +7,13 @@
 // (28 nov., main-vert) La règle (./automatismes.js, ~10 Ko) n'est chargée QUE si un automatisme est allumé : le démarrage
 // ne l'emporte plus (budget-vitesse). Rien n'est publié tant qu'elle n'est pas arrivée.
 
-export async function publierPlanchersEbay({ load, save, userId, maintenant = Date.now() }) {
+// (9 déc., lot ebay-dormantes-groupe) `force` : « Modifier plusieurs » (un prix de SON toucher) a besoin du plancher même
+// sans automatisme allumé — l'écran le demande en s'ouvrant (`vrm:planchers-ebay` avec `detail.force`).
+export async function publierPlanchersEbay({ load, save, userId, maintenant = Date.now(), force = false }) {
   try {
-    if (load('vrm_ebay_auto_actif', false) !== true || !userId) return false;
+    // (9 déc., lot ebay-marketing) …ou quand il se sert des soldes / remises eBay (`vrm_ebay_marketing_actif`, posé à
+    // l'ouverture de Marketing) : le serveur écarte toute remise qui passerait sous ce plancher.
+    if ((load('vrm_ebay_auto_actif', false) !== true && load('vrm_ebay_marketing_actif', false) !== true && force !== true) || !userId) return false;
     const fiches = load('vinted_annonce_numeros', null);
     if (!fiches || typeof fiches !== 'object' || !Object.keys(fiches).length) return false;
     const { planchersAPublier, memesPlanchers, PLANCHERS_CLE } = await import('./automatismes.js');

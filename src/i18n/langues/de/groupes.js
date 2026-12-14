@@ -201,4 +201,5 @@ export default {
   "cmc.aucun": "Noch keine Winker. Tippe auf eine Stecknadel, um Hallo zu sagen.",
   "cmc.note": "Ein Winker pro Person alle 24 h. Zum Reden gibt es Discord: VRM hat keinen Chat.",
   "cmc.sourdineNote": "Ihre Winker erreichen dich nicht mehr, frühere verschwinden. Die Person wird nicht benachrichtigt.",
+  "cmc.pasSu": "Karte nicht gelesen. Nichts verloren, versuch es erneut.",
 };

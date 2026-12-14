@@ -91,6 +91,11 @@ async function juger(fichier, bavard) {
     dit(r.data && r.data.vrm_numerotation.version === 2, 'le marqueur des numéros : celui du nuage, toujours'); }
   { const r = M.fusionnerLigne({ cles: ['vinted_accounts'], base: { vinted_accounts: [{ id: 1 }] }, local: { vinted_accounts: [{ id: 1 }, { id: 2 }] }, nuage: { vinted_accounts: [{ id: 3 }] }, cleNum, localGagne: ['vinted_accounts'] });
     dit(r.data && JSON.stringify(r.data.vinted_accounts) === '[{"id":1},{"id":2}]', 'la copie des comptes : celle de l\'appareil (la table fait foi)'); }
+  // 4. (8 déc.) L'apparence : une ligne du nuage qui ne la porte pas ne l'efface pas (aucun geste ne la retire) ; une valeur, si.
+  { const r = F({ vinted_dark: false, vrm_apparence: 'clair' }, { vinted_dark: false, vrm_apparence: 'clair' }, {}, ['vinted_dark', 'vrm_apparence']);
+    dit(r.data && r.data.vinted_dark === false && r.data.vrm_apparence === 'clair', 'apparence absente du nuage ⇒ celle de l\'appareil reste (pas de bascule après la peinture)', JSON.stringify(r.data)); }
+  { const r = F({ vinted_dark: false }, { vinted_dark: false }, { vinted_dark: true });
+    dit(r.data && r.data.vinted_dark === true, 'apparence changée sur un autre appareil ⇒ elle arrive', JSON.stringify(r.data)); }
   return ko;
 }
 
@@ -110,6 +115,7 @@ function texteApp() {
 }
 
 const MUTATIONS = [
+  ['apparence effacée par une ligne sans elle', (s) => s.replace("(N[k] === undefined || N[k] === null) && L[k] !== undefined", "false && L[k] !== undefined")],
   ['fiche numérotée perdue par la fusion', (s) => s.replace("if (k === 'vinted_annonce_numeros') v = garderFichesNumerotees(v, N[k], cleNum);", '')],
   ['local gagne toujours', (s) => s.replace("if (egal(l, b)) return n;", "if (egal(l, b)) return l;")],
   ['pas de fusion des objets', (s) => s.replace("if (estObjet(l) && estObjet(n) &&", "if (false &&")],

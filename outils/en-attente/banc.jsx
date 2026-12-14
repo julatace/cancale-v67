@@ -14,9 +14,10 @@ import DossierEnAttente from '../../src/enAttente/EnAttente.jsx';
 import { poserAConfirmer } from '../../src/enAttente/store.js';
 // (30 nov., publier-achat-prixmini) « Avant de publier » et la file « Autres sites » sur l'article : achats INVENTÉS.
 import frAvant from '../../src/i18n/langues/fr/avantPublier.js';
+import frParcours from '../../src/i18n/langues/fr/parcoursAttente.js';   // (3 déc., lot photos-parcours) la frise, l'aperçu
 import { poserOutilsAchat } from '../../src/publier/outilsAchat.js';
 
-ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte); ajouterSourceApp(frAvant);
+ajouterSourceApp(frNatif); ajouterSourceApp(frEA); ajouterSourceApp(frClarte); ajouterSourceApp(frAvant); ajouterSourceApp(frParcours);
 {
   const achats = [...Array.from({ length: 6 }, (_, i) => ({ transaction_id: String(9000000 + i), title: 'Adidas Samba OG noir 40', date: new Date(Date.UTC(2026, 10, 20 - i)).toISOString(), price: { amount: '40.00', currency_code: 'EUR' }, status: 'Commande finalisée' })),
     { transaction_id: '9100001', title: 'Asics Gel-Kayano 14 argent 43', date: '2026-10-28T10:00:00Z', price: { amount: '61.50', currency_code: 'EUR' }, status: 'Commande finalisée' }];

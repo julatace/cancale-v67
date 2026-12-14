@@ -82,4 +82,14 @@ export function Tuile({ libelle, valeur = null, unite = '', detail = '', ton = '
   );
 }
 
+// <TuileUne> (7 déc., PR 1606) — LA UNE d'Aujourd'hui : une grande tuile seule, en tête de l'écran (un chiffre, une ligne).
+//   onClick (la tuile ENTIÈRE se touche, CLAUDE.md §7 ; sans lui : une section qu'on lit) · libelle (aria-label : le chiffre
+//   et sa ligne) · fin (le chevron, à droite) · attrs (data-* de l'écran) · children (le chiffre et la ligne). Dessin :
+//   src/natif/ecrans/journee.css (.n-une).
+export function TuileUne({ onClick = null, libelle = '', fin = null, attrs = null, children }) {
+  return onClick
+    ? <button type="button" className="n-une" data-n-famille="rangee" onClick={onClick} aria-label={libelle} {...(attrs || {})}>{children}{fin}</button>
+    : <section className="n-une" aria-label={libelle} {...(attrs || {})}>{children}</section>;
+}
+
 export default Carte;

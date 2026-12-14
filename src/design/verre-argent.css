@@ -68,25 +68,15 @@
 :root:root:root:root:root:root:root:root body .vrm-app-shell [data-argent-vue] .vrm-ac-tuile .vrm-ac-chiffre { color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell [data-argent-vue] .vrm-ac-tuile.is-ambre .vrm-ac-chiffre { color: var(--sv-ambre) !important; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell [data-argent-vue] .vrm-ac-tuile .vrm-ac-libelle { color: var(--sv-encre-2) !important; }
-:root:root:root:root:root:root:root:root body .vrm-app-shell [data-argent-vue] .vrm-ac-tuile:disabled { opacity: 1 !important; }
 
 /* ── 3. « Copier » : un VRAI bouton (une touche pleine, son bord) ────────────── */
-:root:root:root:root:root:root:root:root body .vrm-app-shell [data-argent-vue] button.vrm-urssaf-copier {
-  background: var(--sv-encre) !important; color: var(--sv-porcelaine) !important; border: 1px solid var(--sv-encre) !important;
-  font-weight: 650 !important; min-height: 44px !important; border-radius: 14px !important;
-}
-:root[data-theme="dark"]:root:root:root:root:root:root:root body .vrm-app-shell [data-argent-vue] button.vrm-urssaf-copier { color: #1C1C20 !important; }
 
 /* ── 4. Les libellés ENTIERS (jamais « … ») ─────────────────────────────────── */
 :root:root:root:root:root:root:root:root body .vrm-app-shell [data-argent-vue] :is(.vrm-ac-site-nom, .vrm-mb-sous, .vrm-mb-nom, .vrm-ac-sous, .vrm-ac-titre-ligne, .vrm-compta-repli-resume) {
   white-space: normal !important; overflow: visible !important; text-overflow: clip !important; overflow-wrap: anywhere;
 }
-:root:root:root:root:root:root:root:root body .vrm-app-shell [data-argent-vue] .vrm-mb-geste {
-  display: block; font: 400 13px/1.35 var(--mb-police, inherit) !important; color: var(--sv-encre-2) !important; white-space: normal !important;
-}
 
 /* ── 5. Les ventes non comptées, GROUPÉES (src/composants/NonComptees.jsx) ──── */
-:root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 0; font-size: 13px; line-height: 1.4; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-tete { margin: 0 !important; font-weight: 600; color: var(--sv-encre) !important; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-groupes { list-style: none; margin: 0 !important; padding: 0 !important; display: flex; flex-direction: column; gap: 8px; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-groupe { padding: 10px 12px !important; border-radius: 14px; background: var(--sv-verre-2) !important; box-shadow: inset 0 0 0 1px rgb(127 145 165 / .28) !important; }
@@ -94,9 +84,7 @@
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-lib { font-weight: 600; color: var(--sv-ambre) !important; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-eur { font-weight: 600; color: var(--sv-encre) !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-geste { margin: 2px 0 0 !important; color: var(--sv-encre-2) !important; }
-:root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc .vrm-pourquoi summary,
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-detail > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--sv-lien) !important; font-weight: 600; }
-:root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc .vrm-pourquoi > div { color: var(--sv-encre-2) !important; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-ventes { list-style: none; margin: 0 !important; padding: 0 !important; max-height: 320px; overflow-y: auto; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-vente { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 7px 0; border-top: 1px solid rgb(127 145 165 / .25); color: var(--sv-encre) !important; font-variant-numeric: tabular-nums; }
 :root:root:root:root:root:root:root:root body .vrm-app-shell .vrm-nc-vente > * { color: inherit !important; }

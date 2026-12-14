@@ -374,7 +374,6 @@
 @media (hover: hover) and (pointer: fine) {
   :root:root:root body .vrm-main .vrm-achats :is(.vrm-achats-selection, .vrm-achats-plus, .vrm-achats-filtres [data-achats-calculette]):hover { background: var(--d-remplir, rgba(118,118,128,.12)) !important; }
   :root:root:root body .vrm-achats-retirer-ligne:hover { background: var(--d-survol, #F5F5F7) !important; }
-  :root:root:root body .vrm-ms-carte .vrm-ms-ligne:hover .vrm-ms-nom { text-decoration: underline; text-underline-offset: 3px; }
 }
 :root:root:root body :is(.vrm-achats-retirer-ligne, .vrm-achats-selection, .vrm-gc-compte, .vrm-ms-calcul > summary):focus-visible { outline: 2px solid var(--d-accent, #16181D) !important; outline-offset: 2px !important; }
 :root:root:root body :is(.vrm-achats-retirer-ligne, .vrm-achats-selection, .vrm-ms-ligne, .vrm-gc-compte, .vrm-buy-row button) { touch-action: manipulation; }

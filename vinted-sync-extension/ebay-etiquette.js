@@ -127,9 +127,9 @@
       const hote = document.createElement('div'); hote.id = 'vrm-etiq-ebay'; hote.setAttribute('data-vrm-hote', 'etiquette-ebay');
       hote.style.cssText = 'all:initial;position:fixed;left:0;right:0;top:0;z-index:2147483647;display:block;pointer-events:none;';
       const om = hote.attachShadow({ mode: 'open' });
-      om.innerHTML = '<style>:host{all:initial}.b{pointer-events:auto;margin:12px auto 0;max-width:560px;width:calc(100% - 24px);box-sizing:border-box;background:#16181d;color:#f4f4f5;border-radius:16px;padding:14px 16px;border:1px solid rgb(255 255 255/.14);box-shadow:0 14px 40px rgb(0 0 0/.35);font:14px/1.4 -apple-system,system-ui,sans-serif}'
-        + '.b b{display:block;font-weight:650;font-size:15px;margin-bottom:4px}.b small{display:block;color:#b8bcc4;font-size:12.5px}.g{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}'
-        + 'button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 16px;border-radius:12px;background:#2a2d34;color:#fff;font:600 14px/1 -apple-system,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}</style>'
+      om.innerHTML = '<style>:host{all:initial}.b{pointer-events:auto;margin:12px auto 0;max-width:560px;width:calc(100% - 24px);box-sizing:border-box;background:#17171A;color:#F5F5F7;border-radius:22px;padding:14px 16px;border:1px solid #26262B;box-shadow:0 14px 40px rgb(0 0 0/.35);font:14px/1.4 -apple-system,system-ui,sans-serif}'
+        + '.b b{display:block;font-weight:650;font-size:15px;margin-bottom:4px}.b small{display:block;color:#8E8E95;font-size:12.5px}.g{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}'
+        + 'button{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 16px;border-radius:999px;background:#202024;color:#fff;font:600 14px/1 -apple-system,system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:2px solid #fff;outline-offset:2px}</style>'
         + '<div class="b" role="dialog" aria-live="polite" data-etiq-bandeau><b data-t></b><small data-n></small><div class="g"><button type="button" data-etiq-annuler></button></div></div>';
       (document.documentElement || document.body).appendChild(hote);
       const $ = (s) => om.querySelector(s);

@@ -1,0 +1,26 @@
+// it · la barre d'onglets au choix (9 déc., src/ongletsChoix.js, src/onglets/ModifierBarre.jsx).
+export default {
+  "onglets.plus": "Altro",
+  "onglets.plus.groupe": "Altro",
+  "onglets.modifier": "Modifica",
+  "onglets.modifier.titre": "Schede della barra",
+  "onglets.termine": "Fine",
+  "onglets.dansBarre": "Nella barra",
+  "onglets.autres": "Altre schermate",
+  "onglets.piedPlus": "«Altro» resta all'ultimo posto.",
+  "onglets.piedCinq": "Cinque posti: togline uno per cambiare.",
+  "onglets.piedAutres": "Barra piena: l'ultima lascia il posto.",
+  "onglets.defaut": "Barra originale",
+  "onglets.retirer": "Togli {ecran} dalla barra",
+  "onglets.ajouter": "Aggiungi {ecran} alla barra",
+  "onglets.deplacer": "Sposta {ecran}",
+  "onglets.monter": "Su",
+  "onglets.descendre": "Giù",
+  "onglets.apercu": "Anteprima della barra: {liste}",
+  "onglets.reglage.lib": "Schede della barra",
+  "onglets.reglage.desc": "Scegli e ordina le schede in basso.",
+  "onglets.site.ebay": "eBay",
+  "onglets.site.leboncoin": "Leboncoin",
+  "onglets.site.vestiaire": "Vestiaire",
+  "onglets.site.vinted": "Vinted"
+};

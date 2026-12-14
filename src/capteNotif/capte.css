@@ -4,32 +4,8 @@
    (./CarteCapte.jsx) : graphite et cartes #2E3339 la nuit, blanc et encre le jour (les valeurs du natif, src/natif/jetons.css,
    recopiées ici : le toast vit dans un portail et se monte aussi seul au banc). Le vert #5BD68F n'habille QUE le montant
    d'une vente ; aucun bleu, violet, orange ni ambre. Mouvement : transform et opacité ; mouvement réduit ⇒ fondu. */
-.vrm-capte, .vrm-arr-feuille {
-  --cc-carte: #FFFFFF; --cc-carte-feuille: #FFFFFF; --cc-dos-1: #F1F1F3; --cc-dos-2: #E6E6E9; --cc-voile: rgb(255 255 255 / .72); --cc-texte: #16181D; --cc-doux: #555A60; --cc-tuile: #E8E8EA; --cc-tuile-encre: #22262B;
-  --cc-vert: #17744A; --cc-croix: #FFFFFF; --cc-appui: #E6E6E6;
-  --cc-ombre: 0 2px 6px rgb(22 24 29 / .05), 0 14px 32px -12px rgb(22 24 29 / .24);
-  --cc-ressort: cubic-bezier(.2, 1.28, .36, 1);
-  --cc-glisse: cubic-bezier(.32, .72, 0, 1);
-  --cc-police: var(--vrm-police, -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif);
-}
-:root[data-theme="dark"] .vrm-capte, :root[data-theme="dark"] .vrm-arr-feuille {
-  --cc-carte: #2E3339; --cc-carte-feuille: #383E45; --cc-dos-1: #3A4047; --cc-dos-2: #444A52; --cc-voile: rgb(34 38 43 / .78); --cc-texte: #F2F4F6; --cc-doux: #A8B1B9; --cc-tuile: #3B4148; --cc-tuile-encre: #F1F4F2;
-  --cc-vert: #5BD68F; --cc-croix: #4A5159; --cc-appui: #383E45;
-  --cc-ombre: 0 16px 36px -12px rgb(0 0 0 / .7);
-}
 
 /* ── LA CARTE (toast et feuille) : DEUX lignes, une surface douce sans bordure (Julien : « simple, minimaliste, beau ») ── */
-.vrm-cc {
-  appearance: none; -webkit-appearance: none; position: relative; box-sizing: border-box; width: 100%; margin: 0;
-  display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: 12px;
-  min-height: 64px; padding: 12px 14px; border: 0; border-radius: 18px; text-align: left;
-  background: var(--cc-carte); color: var(--cc-texte); box-shadow: var(--cc-ombre);
-  font-family: var(--cc-police); font-size: 15px; line-height: 1.3; letter-spacing: -0.01em;
-  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
-  transition: transform 160ms cubic-bezier(.23, 1, .32, 1);
-}
-.vrm-cc:active { transform: scale(.98); }
-.vrm-cc:focus-visible { outline: 2px solid var(--cc-texte); outline-offset: 2px; }
 .vrm-cc-vignette { position: relative; width: 40px; height: 40px; border-radius: 10px; overflow: hidden; display: grid; background: var(--cc-tuile); color: var(--cc-tuile-encre); }
 .vrm-cc-icone { grid-area: 1 / 1; display: grid; place-items: center; }
 .vrm-cc-photo { grid-area: 1 / 1; display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; background: var(--cc-tuile); }
@@ -53,22 +29,7 @@
 /* (3 déc., popups-beaux, suite) Le toast n'est plus ici : l'île dynamique (src/natif/Ile.jsx, src/natif/ile.css). */
 
 /* ── « Depuis ta dernière visite » (./FeuilleArrivee.jsx) : par sorte, un titre court puis les cartes, séparées d'air ── */
-.vrm-arr-entete { margin: -2px 0 18px; padding: 0 calc(var(--n-marge, 16px) + 4px); font-family: var(--cc-police); font-size: 15px; color: var(--cc-doux); font-variant-numeric: tabular-nums; }
-.vrm-arr-groupe { margin: 0 0 22px; }
-.vrm-arr-groupe-t { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 calc(var(--n-marge, 16px) + 4px) 8px; font-family: var(--cc-police); font-size: 13px; font-weight: 600; letter-spacing: .01em; color: var(--cc-doux); }
-.vrm-arr-liste { display: grid; gap: 8px; margin: 0 var(--n-marge, 16px); }
-.n-feuille .vrm-arr-carte.vrm-cc { background: var(--cc-carte-feuille); box-shadow: none; border-radius: 16px; min-height: 64px; }
-.n-feuille .vrm-arr-carte.vrm-cc:active { background: var(--cc-appui); }
 /* Une ligne nue (« Vinted a demandé de ralentir : VRM attend ») ne se coupe pas au milieu : deux lignes au plus. */
-.vrm-arr-carte[data-nue] .vrm-cc-titre { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-.n-feuille .vrm-arr-autres { appearance: none; -webkit-appearance: none; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 44px; margin: 0; padding: 0 12px;
-  border: 0; border-radius: 14px; background: transparent; color: var(--cc-texte); font: 600 15px/1 var(--cc-police); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.n-feuille .vrm-arr-autres:active { background: var(--cc-appui); }
-.n-feuille .vrm-arr-autres:focus-visible { outline: 2px solid var(--cc-texte); outline-offset: 2px; }
 .vrm-arr-pied { position: relative; display: block; }
-.vrm-arr-coche { display: inline-grid; place-items: center; }
-@media (prefers-reduced-motion: no-preference) {
-  .vrm-arr-carte { animation: vrm-arr-fondu 240ms var(--cc-glisse, cubic-bezier(.32, .72, 0, 1)) calc(var(--vrm-arr-i, 0) * 15ms) backwards; }
-}
 @keyframes vrm-arr-fondu { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes vrm-arr-coche { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }

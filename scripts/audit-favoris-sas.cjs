@@ -17,7 +17,7 @@
 //       (`pause`, `sas`), rien n'est parti ; série finie, en pause de Vinted, ou suivant loin (plafond de l'heure) ⇒ tout repart
 //   S7  la pause sur 403/429 est INCHANGÉE : 403 sur la demande ⇒ pause 15 min posée, plus rien ne part (favori suivant compris)
 //   S8  une pause dit QUELLE demande Vinted a refusée (méthode, hôte, chemin sans identifiants) — page d'annonce comprise
-//   S9  les temps restent tirés au hasard (pauses de la séquence et attente offre → message notées à chaque favori)
+//   S9  les temps restent tirés au hasard (pauses de la séquence et écart offre → message — court depuis la 5.568 — notés à chaque favori)
 //   S10 (5.561) la veille du « mode ordinateur allumé » pendant la série : aucune lecture, l'onglet vinted.fr JAMAIS rechargé, aucun
 //       budget pris ; la présence dit « favoris en cours » ; série finie ⇒ elle relit
 //   S11 (5.561) un AUTRE profil envoie aux favoris ⇒ la veille de celui-ci attend ; présence vieille ⇒ elle relit
@@ -197,9 +197,12 @@ async function serie(f, entre) {
     const g = f.ctx.globalThis || f.ctx; g.__vrmPausesVues = [];
     await serie(f);
     const vues = g.__vrmPausesVues;
-    const om = vues.filter((x) => x[0] === 'favori:offre-message').map((x) => x[1]);
+    // 5.568 (Julien, 7 déc. : « tout pareil que Vintex, à part le côté aléatoire ») : entre l'offre et le message, l'écart court de
+    //    Vintex, toujours tiré au hasard (`favori:message`) ; plus d'attente de 8–20 s ; le temps d'écriture passe avant la demande.
+    const om = vues.filter((x) => x[0] === 'favori:message').map((x) => x[1]);
+    const ancien = vues.filter((x) => x[0] === 'favori:offre-message').length;
     const tx = vues.filter((x) => x[0] === 'favori:transaction').map((x) => x[1]);
-    dit(om.length === N && om.every((ms) => ms >= 8000 && ms <= 20000) && om.some((ms, i) => i && ms !== om[i - 1]) && tx.length === N, 'S9 à chaque favori : attente offre → message tirée au hasard (8–20 s, jamais deux fois la même de suite), pause avant la transaction', JSON.stringify(vues.slice(0, 12))); }
+    dit(om.length === N && !ancien && om.every((ms) => ms >= 150 && ms <= 700) && new Set(om).size > 1 && tx.length === N, 'S9 à chaque favori : écart offre → message tiré au hasard (comme Vintex, 0,15–0,7 s), pause avant la transaction', JSON.stringify(vues.slice(0, 12))); }
   // ── S10–S12 (5.561, `favorissaszero`) : la veille du « mode ordinateur allumé » pendant une série ──
   //  Mesuré sur 5.557–5.560 : la lecture de la boîte, rendue « pas maintenant » par le sas, était comptée comme RATÉE ; à la 3ᵉ, la
   //  veille RECHARGEAIT l'onglet vinted.fr épinglé (celui d'où partent les requêtes des favoris, ou l'onglet de travail) au milieu de

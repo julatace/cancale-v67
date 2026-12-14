@@ -95,7 +95,8 @@ export function litigesDesVentes({ res, preuves = null, retourDe = null, sites =
   const plateformes = [];
   const etatV = !res ? 'encours' : res.etat;
   const manquesV = res && Array.isArray(res.manques) ? res.manques.filter((m) => !/eBay/.test(m)) : [];
-  plateformes.push({ site: 'vinted', etat: etatV === 'lu' ? (manquesV.length ? 'passu' : 'lu') : etatV,
+  // (9 déc., ebay-seul) Des sites DONNÉS sans Vinted (un vendeur eBay seul, `sitesPresents`) : Vinted n'est pas listé.
+  if (!sites || typeof sites.has !== 'function' || sites.has('vinted')) plateformes.push({ site: 'vinted', etat: etatV === 'lu' ? (manquesV.length ? 'passu' : 'lu') : etatV,
     raison: etatV === 'encours' ? 'lecture…' : manquesV.length ? `pas lu : ${manquesV.join(', ')}` : '' });
   if (utilise('ebay')) {
     plateformes.push({ site: 'ebay', etat: ebay === undefined ? 'encours' : ebay === null ? 'passu' : 'lu',
@@ -132,6 +133,18 @@ export function litigesDesVentes({ res, preuves = null, retourDe = null, sites =
   }
   void now;
   return { etat: 'lu', cartes, anciennes, plateformes, manques };
+}
+
+// (9 déc., lot espace-ebay) L'écran filtré sur UN site (l'onglet eBay y mène : « Retours et litiges · eBay ») : les cartes de
+// CE site seulement (par `plateforme`, jamais par le titre), sa ligne d'état, et son manque nommé. Un site que l'écran ne lit pas
+// (absent des plateformes) est « pas su », jamais « aucun litige ». `r` undefined/null ⇒ rendu tel quel.
+export function litigesDuSite(r, site) {
+  if (!r || !site) return r;
+  const du = (c) => c && (c.plateforme || 'vinted') === site;
+  const pl = (Array.isArray(r.plateformes) ? r.plateformes : []).filter((p) => p && p.site === site);
+  const plateformes = pl.length ? pl : [{ site, etat: r.etat === 'encours' ? 'encours' : 'passu', raison: '' }];
+  return { ...r, cartes: (r.cartes || []).filter(du), anciennes: (r.anciennes || []).filter(du), plateformes,
+    manques: plateformes.filter((p) => p.etat === 'passu' || p.etat === 'jamais-vu').map((p) => NOM_SITE[p.site] || p.site), site };
 }
 
 // La phrase de la date limite, d'une seule source : LUE ⇒ « Réponds avant le 14 nov. » ;

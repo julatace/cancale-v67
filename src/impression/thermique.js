@@ -25,6 +25,11 @@ export const FORMATS_THERMIQUES = Object.freeze([
   { id: '10x15m', w: 100, h: 150, marge: 5, nom: '100 × 150 avec marge', aide: 'tête qui n’imprime pas jusqu’au bord' },
   { id: 'dymo4xl', w: 104, h: 159, marge: 3, nom: 'Dymo 4XL', aide: '104 × 159 mm' },
   { id: 'ql62', w: 62, h: null, marge: 1.5, continu: true, nom: 'Brother QL · 62 mm', aide: 'rouleau continu' },
+  // (9 déc., lot thermique-imprimante) « regarde comment font les autres » : Pirate Ship, ShipStation, Sendcloud
+  // proposent le 4 × 6 POUCES exact (101,6 × 152,4 mm, le rouleau américain des Zebra / Rollo), et Sendcloud / Boxtal
+  // l'étiquette DHL 103 × 199 mm.
+  { id: '4x6', w: 101.6, h: 152.4, marge: 2.5, nom: '4 × 6 pouces', aide: '101,6 × 152,4 mm' },
+  { id: 'dhl', w: 103, h: 199, marge: 2.5, nom: 'DHL 103 × 199', aide: '103 × 199 mm' },
   { id: 'autre', w: null, h: null, marge: 2.5, nom: 'Autre', aide: 'largeur × hauteur en mm' },
 ]);
 export const AUTRE_MIN_MM = 25, AUTRE_MAX_MM = 300, MARGE_MAX_MM = 10;
@@ -41,16 +46,28 @@ export const CONTRASTES = Object.freeze({ clair: 110, normal: 150, fonce: 190 })
 // La plus petite barre (ou case de QR) qu'une tête 203 dpi trace sur DEUX
 // points : 2 × 0,125 mm. Plus fin, le code risque de ne pas se lire.
 export const MODULE_MIN_MM = 0.25;
+// (9 déc., lot thermique-imprimante) LA FINESSE DE LA TÊTE : 203 dpi (8 points/mm, la plupart des Zebra, Rollo,
+// Munbyn, Phomemo, Dymo) ou 300 dpi (12 points/mm, Zebra ZD421-300, Brother QL-1110 « haute »). Un réglage NEUF
+// part à 203 ; un réglage déjà posé sans ce champ garde `null` = le comportement d'avant (noir pur rendu à 300 dpi,
+// contrôle des barres à 0,25 mm) — rien ne change pour lui sans SON choix.
+export const DPIS = Object.freeze([203, 300]);
+export const DPI_DEFAUT = 203;
+// La plus fine barre lisible : DEUX points de la tête (203 ⇒ 0,25 mm ; 300 ⇒ 0,17 mm). `null` ⇒ 0,25 (avant).
+export const moduleMinMm = (dpi) => (DPIS.includes(dpi) ? Math.round((2 * 2540) / dpi) / 100 : MODULE_MIN_MM);
+// Le dpi du rendu « noir pur » : celui de la tête, exactement (un pixel = un point) ; `null` ⇒ 300 (avant).
+export const dpiRendu = (dpi) => (DPIS.includes(dpi) ? dpi : 300);
 export const AGRANDI_MAX = 1.25;                   // jamais agrandie de plus de 25 %
 export const BANDE_CONTINU_MM = 12;                // rouleau continu : place du N° sous l'étiquette
 
-const DEFAUT = Object.freeze({ format: '10x15', l: 100, h: 150, marge: null, encre: 'noir', contraste: 'normal', tamponA4: 'num_titre', tamponTh: 'num', fiche: true });
+const DEFAUT = Object.freeze({ format: '10x15', l: 100, h: 150, marge: null, encre: 'noir', contraste: 'normal', tamponA4: 'num_titre', tamponTh: 'num', fiche: true, dpi: DPI_DEFAUT });
 const nombre = (v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(String(v).replace(',', '.')) : NaN);
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Le réglage lu, toujours complet et valide (une valeur étrange ⇒ le défaut).
 export function reglageImpression(brut) {
-  const r = brut && typeof brut === 'object' && !Array.isArray(brut) ? brut : {};
+  const pose = !!(brut && typeof brut === 'object' && !Array.isArray(brut));
+  const r = pose ? brut : {};
+  const dpiLu = Number(r.dpi);
   const format = FORMATS_THERMIQUES.some((f) => f.id === r.format) ? r.format : DEFAUT.format;
   const l = nombre(r.l), h = nombre(r.h), m = nombre(r.marge);
   return {
@@ -63,6 +80,8 @@ export function reglageImpression(brut) {
     tamponA4: TAMPONS.includes(r.tamponA4) ? r.tamponA4 : DEFAUT.tamponA4,
     tamponTh: TAMPONS.includes(r.tamponTh) ? r.tamponTh : DEFAUT.tamponTh,
     fiche: r.fiche === false ? false : true,
+    // Neuf ⇒ 203 ; posé sans dpi (ou dpi illisible) ⇒ null, le comportement d'avant ; posé avec ⇒ le sien.
+    dpi: DPIS.includes(dpiLu) ? dpiLu : pose ? null : DEFAUT.dpi,
   };
 }
 
@@ -76,6 +95,14 @@ export function papierThermique(reg) {
 export const fmtMm = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 // Libellé court du réglage (la ligne de Paramètres, la feuille « Tout imprimer »).
 export const libellePapier = (mode, reg) => (mode === 'thermique' ? `Thermique · ${papierThermique(reg).nom}` : 'Normale · A4');
+// (9 déc., lot thermique-imprimante) Le nom COURT du papier, pour la pastille (« Thermique · {papier} ») : il ne
+// dépend d'aucune langue (dimensions, marques). Julien voyait « 10×15 » même avec un Dymo ou un rouleau de 62 mm.
+const COURTS = Object.freeze({ '10x15': '10×15', '10x10': '10×10', '10x15m': '10×15', dymo4xl: 'Dymo 4XL', ql62: '62 mm', '4x6': '4×6 in', dhl: 'DHL 103×199' });
+export function nomCourtPapier(reg) {
+  const p = papierThermique(reg);
+  if (p.id === 'autre') return `${fmtMm(p.w)}×${fmtMm(p.h)} mm`;
+  return COURTS[p.id] || p.nom;
+}
 
 // Ce que le tampon écrit. `taille` : la pointure lue sur la vente (jamais devinée
 // au-delà de ce que le titre porte déjà) ; « num_titre_taille » ne la répète pas
@@ -289,7 +316,7 @@ export function moduleDuCode(pixels, w, h, zone, seuil = 128) {
 }
 // Le module APRÈS mise en page, en mm : `modulePt` (points du PDF d'origine) × l'échelle.
 export const moduleImprimeMm = (modulePt, s) => (modulePt * s) / MM;
-export const codeAssezGros = (mm) => mm == null || mm + 1e-9 >= MODULE_MIN_MM;
+export const codeAssezGros = (mm, dpi = null) => mm == null || mm + 1e-9 >= moduleMinMm(dpi);
 
 // ── LE NOIR PUR : un pixel est noir ou blanc, jamais gris ─────────────────
 export function seuillerNoir(pixels, seuil = CONTRASTES.normal) {

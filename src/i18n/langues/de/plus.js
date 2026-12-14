@@ -44,7 +44,7 @@ export default {
   "plus.double.couverture": "Anzeige bekannt bei {n} von {total} Käufen",
   "plus.double.aucun": "Keine Anzeige zweimal gekauft.",
   "plus.carnet.ligne": "Verkäufer-Notizbuch",
-  "plus.carnet.sous": "Bei wem du kaufst und was es dir gebracht hat",
+  "plus.carnet.sous": "Deine Verkäufer und ihr Ertrag",
   "plus.carnet.titre": "Verkäufer-Notizbuch",
   "plus.carnet.couverture": "Verkäufer bekannt bei {n} von {total} Käufen",
   "plus.carnet.pourquoi": "Der Verkäufer wird aus der Kauftransaktion gelesen, nie anhand eines Namens geraten. Ein Kauf, dessen Transaktion noch nicht gelesen wurde, wird niemandem zugeordnet.",

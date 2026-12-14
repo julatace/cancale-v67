@@ -117,9 +117,10 @@ export const CONSEILS = [
     quand: (v) => fini(v) && v >= 1,
     cibles: ['[data-vue-relancer]'],
     // (8 nov.) « paire » pour un vendeur de sneakers, « article » sinon (`contexte.vend`, src/profilVendeur.js).
-    titre: (v, ctx) => (ctx && ctx.vend !== 'sneakers' ? (v > 1 ? 'Des articles dorment' : 'Un article dort') : (v > 1 ? 'Des paires dorment' : 'Une paire dort')),
-    texte: (v, ctx) => `En ligne depuis plus de 30 jours : ${v > 1 ? 'regarde-les' : (ctx && ctx.vend !== 'sneakers' ? 'regarde-le' : 'regarde-la')}, tu choisis quoi faire.`,
-    geste: (v, ctx) => (ctx && ctx.vend !== 'sneakers' ? 'Voir les articles' : 'Voir les paires'),
+    // (11 déc.) « article » pour tous, Sneakers compris (décision de Julien).
+    titre: (v) => (v > 1 ? 'Des articles dorment' : 'Un article dort'),
+    texte: (v) => `En ligne depuis plus de 30 jours : ${v > 1 ? 'regarde-les' : 'regarde-le'}, tu choisis quoi faire.`,
+    geste: () => 'Voir les articles',
   },
   {
     cle: 'prix-mini', chiffre: 'annonces.prixMini',
@@ -137,14 +138,9 @@ export const CONSEILS = [
     texte: 'Tape les N° de tes articles rangés : VRM te dit ce qui manque.',
     geste: 'Commencer',
   },
-  {
-    cle: 'extension', chiffre: 'coque.extension', appareil: 'ordinateur', ecrans: ['journee'],
-    quand: (v) => v === 'retard',
-    cibles: ['[data-nav-entree="settings"]'],
-    titre: 'Ton extension est en retard',
-    texte: 'Elle lit moins que ce que VRM attend, sans rien dire.',
-    geste: 'Voir comment', action: 'reglages:connexions',
-  },
+  // (10 déc. 2026, lot « Pop-ups v4 » — photo de Julien) « Ton extension est en retard » n'est plus une bulle accrochée à la barre
+  // latérale (phrase floue, bouton invisible, trois choix, posée sur le menu) : c'est le dialogue v4 « Mets ton extension à jour »
+  // (src/MajExtension.jsx), une fois par jour au plus, les versions dites.
   {
     cle: 'ecran-accueil', chiffre: 'coque.iphone', appareil: 'telephone', ecrans: ['journee'],
     quand: (v) => v === 'a-installer',
@@ -232,6 +228,8 @@ export function choisirConseil({ ecran = '', chiffres = {}, memoire, contexte = 
     try { oui = c.quand(v) === true; } catch (_) { oui = false; }
     if (!oui) continue;
     if (!conseilLibre(c, memoire, maintenant)) continue;
+    // (11 déc.) Déjà dit par le robot (src/conseils/LigneConseil.jsx) sur cet écran : jamais deux fois.
+    try { if (document.querySelector(`[data-robot-dit~="${c.cle}"]`)) continue; } catch (_) {}
     let cible = null;
     if (typeof cibleVisible === 'function') { cible = cibleVisible(c.cibles); if (!cible) continue; }
     const dire = (x) => (typeof x === 'function' ? x(v, contexte) : x);

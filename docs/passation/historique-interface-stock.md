@@ -4066,3 +4066,517 @@ restée celle d'avant VRM natif. Reproduit au banc (390 px, sombre, lectures ten
 Retiré comme celui d'Annonces le 23 nov. : ni montré ni rangé (`CaptureVentes` retiré). Sans copie, Ventes montre son
 squelette ordinaire, à la forme de l'écran. `audit-ecrans-restes` D5 (rouge sur le code d'avant). Le banc
 `colis-ventes-instantanes.cjs` (hors CI) part avec le composant ; `src/colisVentesInstantanes.js` reste (tests unitaires).
+
+## 7 déc. — Ventes « À envoyer » : expédiée encore listée, glisser à moitié, N° absent (capture iPhone de Julien, sombre, 390 px)
+
+Ce que montrait sa capture : l'Adidas Handball Spezial, expédiée depuis longtemps, encore « À envoyer · Attente Vinted ·
+4 j de retard » ; la rangée restée à moitié glissée, le bouton révélé en bloc blanc rectangulaire, « Imprimer » coupé par
+le bas, « Relié » qui ne suivait pas la carte ; deux cartes sans plaque N°.
+
+**A. La vente partie restait « à envoyer » (cause prouvée par le code et par le banc).** Depuis le 23 nov., la liste des
+ventes répond 404 : `orders_sold` reste figé à son dernier état (« à expédier »). L'extension relit le DÉTAIL de chaque
+vente (`harvest_{uid}_txn_{n°}`), mais `aExpedier` ne regardait que la liste et les états bloquants (`txnBloqueEnvoi` :
+finalisée, annulée…) ; un colis PARTI dans le détail ne la faisait sortir que si la vente avait un e-mail de bordereau
+récent (`lireEnvoisVinted` ne lit que ces n°). Correction : `txnPartiPlusFrais(tx, o)` (src/App.jsx) — l'état de la
+livraison de SA transaction (`ship_status_title` : déposé, expédié, acheminement, transit, livré, réceptionné, remis)
+lu PLUS TARD que la liste de SON compte (`_harvestSeen[uid_orders_sold]`) ⇒ partie ; par le n° de transaction
+seulement, l'état le plus frais gagne (§5). Branché dans `aExpedier` et, pour les ventes connues par e-mail ou par leur
+seul bordereau, dans `venteEmailPartie` (Comptabilite.jsx), UNE règle pour À envoyer, Colis et Ma journée.
+Le cas « détail relu 400 d'une vente au bordereau récent » était déjà juste sur main (mesuré : le banc le montre vert
+avant) ; le cas rouge avant est la vente de la liste périmée sans e-mail de bordereau. ⚠️ Pas mesuré sur SA base
+(aucun accès à son projet depuis cette session) : si l'Adidas reste listée après déploiement, lire sa ligne
+`harvest_*_txn_{n°}` (côté, `shipment.status`, `capturedAt`) avant de toucher la règle.
+
+**« 4 j de retard »** : la règle était juste (`echeanceCourteColis` ne dit « retard » que sur une limite LUE dans l'e-mail
+du bordereau ; une estimation dit « à vérifier »). Le faux retard venait de A.
+
+**B. Sans plaque N°** : une vente connue par e-mail ou bordereau seul n'a pas encore d'identité d'annonce, donc aucun N°
+(jamais deviné par le titre). La rangée dit « N° à poser » (`data-vn-num-a-poser`, `vn.numAPoser`), la fiche dit pourquoi
+(`vn.numAPoserPourquoi`, sous « Pourquoi ? ») et offre le geste : « Choisir la vente de ce bordereau » (avec bordereau)
+ou « Poser le N° ».
+
+**Glisser (src/natif/Rangee.jsx, natif.css).** Causes : le pied (`.n-rangee-pied`, opaque, au-dessus) recouvrait le bas
+des actions, qui prenaient toute la hauteur de la rangée ⇒ « Imprimer » coupé ; le pied ne glissait pas avec le corps ;
+en sombre l'action prenait `--n-plein` (#C9D6E3, presque blanc) ; un relâcher hors de la rangée (pointerup perdu)
+laissait la position intermédiaire. Corrections : corps ET pied translatés ensemble ; filet `pointerup`/`pointercancel`
+sur window pendant le geste ; à chaque rendu hors geste, la rangée est recalée (0 ou −largeur exactement, jamais entre) ;
+actions en tuiles aux jetons (`--n-appui`, `--n-encre`, contour `--n-bord`, rayon carte, 44 px mini, libellé sans
+coupure). « Relié » devient une information discrète dans la méta (texte vert, sans pilule), plus un gros bouton centré.
+
+**Preuve** : banc `scripts/bancs/ventes-glisser.cjs` (390 px tactile, sombre et clair, `_base-volume`, glissements par
+touch CDP à 40 % ⇒ fermée, 70 % ⇒ ouverte exactement ; libellé visible par `elementFromPoint`, 44 px, luminance la nuit,
+pied qui suit, défilement et toucher ailleurs referment). origin/main : 30 OK · 11 KO ; après : 43 OK · 0 KO. Audits
+verts : statuts (nouveau test k), ventes-relier-achat, traduction, quoi-de-neuf, boutons, style-vintex, icônes,
+glisser-colis, relier-glisser, coherence, couleurs-anciens-ecrans.
+
+## 7 déc. · Téléphone : moins de texte (branche `claude/telephone-moins-texte`, ext. 5.574.0)
+
+Julien, sur ses captures iPhone : « ok bien mais pour le téléphone trop de texte ». Règle (CLAUDE.md §7) : une phrase visible
+par bloc (≤ 8 mots), le reste sous « Pourquoi ? » ; une même phrase sur chaque ligne est UNE phrase (en tête du groupe).
+Aucune règle métier ni aucun chiffre ne change : on déplace ou on raccourcit des mots.
+
+**Mesuré d'abord** (banc neuf `scripts/bancs/telephone-moins-texte.cjs`, 390 px tactile, base de `design-passe.cjs`) — mots vus
+avant → après : Aujourd'hui 106 → 106 · Annonces 145 → 135 · Ventes/Colis 415 → 245 · Achats 84 → 81 · Argent 67 → 67 ·
+Messages 525 → 525 (presque tout des messages : données) · Stock 54 → 50 · Réglages 66 → 66. Le banc juge M (plafond de mots
+par écran, `_telephone-mots-plafonds.cjs`, ne fait que descendre), L (aucun bloc > 8 mots), R (aucun libellé sur > 2 lignes
+rendues), D (aucune phrase DE L'INTERFACE — une valeur de `src/i18n/langues/fr` — sur 3 rangées ou plus ; titres et messages
+sont des données). Rouge sur le dist d'avant (7 rouges : « Relier un achat » ×30, « à vérifier » ×27, « sans bordereau » ×15,
+« Lecture seule » ×3, quatre phrases de 9–10 mots), vert après ; `MUTATION=long` rougit L et R.
+
+**App** :
+- `src/natif/texteCommun.jsx` (`texteCommun`, `PointDit`) : une échéance qui n'est pas une date (« date limite à lire »,
+  « à vérifier ») partagée par les lignes s'écrit une fois — sous le titre de « À envoyer » (Aujourd'hui) et au-dessus de la
+  liste de Ventes (« Date limite : à vérifier », `data-vn-limite-commune`) ; la ligne garde un point (mot entier au lecteur
+  d'écran et au survol, `data-vt-limite-point`). Deux états différents restent écrits sur leur ligne.
+- Ventes au téléphone : « sans bordereau » se tait sur la rangée quand la ligne « À faire · N sans bordereau » le dit (lu au
+  lecteur d'écran) ; « Relier un achat » devient son icône dans un rond (`data-vl-court`, nom en `aria-label`/`title`).
+- Relancer au bon moment : « 20 j sans vente » sur la ligne, « Offres pas encore lues » une fois sous la liste.
+- Annonces : le cadenas seul par compte (comme Messages, 1er déc.) au lieu de « Lecture seule » répété.
+- L'état d'une lecture (`EtatLecture`) : la raison en titre, le geste dessous (mêmes mots, deux blocs) ; phrases raccourcies :
+  `ea.rangee.vide`, `plus.carnet.sous`, `uxr.vide.stockDetail` (5 langues).
+
+**Panneau (ext. 5.574.0)**, mesuré dans `panneau-telephone.cjs` (texte vu ≤ 8 mots, ≤ 2 lignes, mots par page avec `MOTS=1`) —
+avant → après : Accueil 75 → 65 · Messagerie 108 → 44 · Favoris 142 → 125 · Automatisations 141 → 23 · Paramètres 358 → 205 ·
+File d'actions 75 (c'était l'Accueil) → 12 :
+- Automatisations : la description coupée (« … ») de chaque ligne se tait au téléphone (entière en tête de sa page).
+- Paramètres : notes (vacances, sauvegarde, compte précieux, gestes appris, ordinateur serveur, outil tiers, logo) sous
+  « Pourquoi ? » (`pq7`) ; « Plus vite = plus de risque. » visible, la phrase entière dessous ; fourchettes « 8–15 s, au hasard ».
+- Messagerie : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit) ; Favoris : l'offre en ligne, message et plancher
+  repliés au téléphone (au survol) ; Commandes : le filtre « Sans bordereau ».
+- **Défaut corrigé** : `file` manquait à `ONGLETS5` — le bouton « File d'actions » ramenait à l'Accueil.
+- `grand-panneau.cjs` : les fourchettes jugées au format « 8–15 s, au hasard » ; `compte-neuf-lectures.cjs` : « Ouvre Vinted »
+  accepté en début de ligne.
+
+Geste de Julien : installer l'extension 5.574.0 (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+## 7 déc. 2026 — Revue des boutons et des textes (branche `claude/revue-textes-boutons`)
+
+Une revue contradictoire avait confirmé 33 défauts (boutons et textes). Chacun a été relu sur `origin/main` avant d'être touché.
+
+**Priorité 1 — Vestiaire · J'aime (`src/AimesVestiaire.jsx`).** Une pastille « −10 % · 90 € » envoyait l'offre à toutes les
+personnes d'un coup, sans question, et restait touchable pendant l'envoi. Désormais : la pastille passe par
+`agirOuPanneau` (la porte de l'app) avec `confirmer` = la feuille commune, titre `aimesVc.envoyer` (le PRIX et le NOMBRE de
+personnes, au plus `PAR_TOUCHER`) ; « Annuler » ⇒ rien ne part. Pendant l'envoi, toutes les pastilles sont éteintes
+(`BoutonAgir bloque`, `data-agir-bloque`). Les deux explications empilées (dont une qui contredisait les pastilles) sont
+devenues une phrase courte, le reste sous « Pourquoi ? ». Preuve : `scripts/audit-aimes-vc-confirmer.cjs` rend le vrai
+composant dans Chromium (porte simulée) — vert ; rouge sur l'arbre d'`origin/main` (`--avant`) ; rouge sous 4 mutations
+(`--prouve` : confirmation retirée, nombre de personnes retiré, pastilles non bloquées, envoi direct).
+`audit-agir-boutons` suit la nouvelle porte de `BoutonAgir` (`v.ok && !bloque`).
+
+**Textes restés en français, passés par `tr()`** (clés `rt.*`, fichier `src/i18n/langues/<l>/revueTextes.js`, fr puis
+en/es/it/de) : alerte « déjà relié », alerte de forme Vinted, alertes de modération (y compris la phrase tronquée d'une
+annonce masquée), annonces masquées / à compléter, écran Leboncoin, double vérification (nom d'appareil daté dans la
+locale), changement de mot de passe (plus jamais le message anglais brut de GoTrue : `erreurAuthLisible`), retours
+Google/Discord (le nom du fournisseur lu dans `OAUTH_PROVIDERS` : Apple n'est plus appelé « Discord »), déconnexion
+(les mots de `TEXTES_DECONNEXION`, module pur, sont traduits dans l'app), « ce que l'extension ne sait pas encore »
+(liste dans la langue, le détail sous « Pourquoi ? »), feuilles de saisie / confirmation / choix / vérification,
+panneau de synchronisation (heure dans la locale, raison reconnue à l'affichage seulement : `natureEchec` lit toujours
+la phrase française émise), rappels (« aujourd'hui / demain / hier » par la règle en heure de Paris, sinon la locale),
+note d'une paire, corbeille, point de restauration (phrase raccourcie), lettre d'archive (≤ 8 mots), réponses rapides
+par défaut (celles qu'il a écrites ne changent jamais ; « disponible » reconnu dans les 5 langues pour la règle A13),
+fraîcheur des annonces (phrases entières au pluriel, plus de « s » collé), statut fiscal (`regimesFiscaux()`, les `id`
+inchangés). Le texte français affiché est resté mot pour mot là où un banc le lit.
+`audit-traduction` couvre 8 fichiers de plus et 18 fonctions d'`App.jsx` (mutation : un texte remis en dur ⇒ rouge).
+
+**Boutons.** « Réessayer » des alertes eBay : `sb-lien`, 44 px. « Masquer » de l'alerte « déjà relié » : `BoutonBase`.
+La feuille « vérifier avant de publier » dont toutes les alertes ont été coupées ne dit plus « Corriger / Publier
+quand même » mais un seul « Continuer » (même `data-verif-publier`).
+
+**Sautés.** Défaut 10 (« Infos cachées » dit « paires ») : déjà juste — `tr()` prend la variante `.art` hors Sneakers.
+Restent en français, hors de cette revue : les phrases de `NAV` (noms du navigateur) glissées dans la fraîcheur, les
+lignes de `src/verifAnnonce.js` / `src/messageSur.js`, `src/auth/erreursOAuth.js` (recopié dans l'extension).
+
+**Suite (même soir).** La CI « comptes-et-reception » était rouge : `scripts/tests/lbc-annonces-interface.cjs` rend
+`src/AnnoncesLeboncoin.jsx` SEUL, sans le français de l'app, et l'écran migré affichait ses clés (« rt.lbc.f.pause »
+au lieu de « En pause »). Rouge sur la tête de la branche, vert sur `origin/main` : la faute était la nôtre. Corrigé dans
+le code, pas dans le test : les clés `rt.lbc.*` vivent dans `src/i18n/langues/<l>/revueLbc.js`, que l'écran pose lui-même
+(`ajouterTextes`, comme `AppInstallable`) et que `<l>.js` étale aussi. Vert après.
+Banc `textes-visibles` : « Crée l'article… » (Annonces) tient en 7 mots ; la ligne d'état « jamais lu »
+(`src/EtatLecture.jsx`, Messages, Ventes, Achats, Argent) dit le fait en une phrase courte (`lecture.court.*`) et le
+geste — le compte à ouvrir — sous « Pourquoi ? » (`lecture.geste`).
+**Fusion de main (8 déc.)** : `src/EtatLecture.jsx` avait été réécrit en même temps par `claude/telephone-moins-texte`
+(la raison en titre, le geste dessous, les deux visibles). La version de main est gardée telle quelle (son comportement
+gagne) ; les clés `lecture.court.*` et `lecture.geste` de cette branche, devenues inutiles, sont retirées des 5 langues.
+`ea.rangee.vide` : la phrase plus courte de main est gardée.
+
+## 8 déc. 2026 — Moins de phrases, plus de boutons (branche `claude/moins-de-phrases`)
+
+Julien (8 déc.) : « le moins de phrases possible stp, au pire tu fais des phrases explicatives », puis « du coup que des
+boutons sinon ». Règle appliquée : un nombre, un libellé, une icône ou un bouton parle ; une phrase qui demande un geste
+devient un BOUTON (icône + verbe, `Actions`) ; ce qui explique va sous « Pourquoi ? » (`Pourquoi`) ; rien n'est retiré
+de ce qui dit la vérité (« — », « au moins », couverture). Ventes (et Colis, `?tab=cat_bord` ouvre Ventes) laissé à la
+PR #1837 ; l'extension laissée à son chantier (5.579.0).
+
+- `src/EtatLecture.jsx` (Ventes, Achats, Argent, Messages) : la raison seule (« Favoris en cours de lecture »), le bouton
+  « Ouvrir Vinted » (jamais pour une panne « on s'en occupe »), la phrase entière — les comptes nommés — sous « Pourquoi ? »
+  (`compte-neuf-lectures` lit `textContent`, la phrase y est toujours). Glyphe `link` ajouté à `GLYPHES`.
+- Aujourd'hui : porte-monnaie pas lu ⇒ « — » + bouton « Ouvrir » (avant « Ouvre ton porte-monnaie Vinted ») ; « 7 prochains
+  jours » sans sous-titre ; « Fixer un objectif ».
+- Annonces : « En attente de publication » sans le sous-titre vide ; « À l'instant » (`tableau.maj.instant`).
+- Achats : titre « Pour mieux acheter » (gardé en `aria-label`) et sous-titres explicatifs retirés ; « Achats hors plateforme »
+  sans « Brocante, fournisseur… » quand la liste est vide.
+- Argent · Vendu : « En décembre » (la règle « au jour de la vente » sous « Pourquoi ? »), « −16 % vs novembre » ;
+  « Toutes mes statistiques » retiré (l'onglet « Statistiques » est juste au-dessus).
+- Stock vide : « Aucun meuble », sans détail ; « Créer un meuble » avec son icône.
+- Paramètres : « 1 chose à régler » (les mots d'Aujourd'hui) au lieu de « Tout va bien ? Pas tout à fait » ; la phrase de
+  la déconnexion sous « Pourquoi ? ».
+
+Mots vus à 390 px (sombre, `telephone-moins-texte`, main → après) : journee 118 → 106 · annonces 135 → 127–130 ·
+achats 81 → 64 · argent 67 → 55 · stock 50 → 42 · reglages 66 → 63 · messages 565 → 562 (données). Plafonds baissés
+(`_telephone-mots-plafonds.cjs`) ; le banc rougit sur le build de main pour les six écrans (`BANC_DIST`). `textes-visibles` :
+0 texte long partout sauf Ventes ⇒ plafonds à 0. Banc ajouté en CI, part 1, `ECRANS=journee,annonces,achats,argent,stock,reglages`.
+Messages dépassait déjà son plafond sur main (565 > 525 : des conversations, données) — à revoir avec son chantier.
+`DETAIL=1` sur le banc imprime chaque texte vu avec son nombre de mots.
+
+### 8 déc. 2026 (suite) — pilules « Contour actif » (même branche `claude/moins-de-phrases`)
+
+Julien a choisi le 8 déc., parmi les essais, le style « Contour actif » pour les boutons et les pilules. UNE définition :
+`src/natif/contour.css` (classe `n-contour`), posée par `Puce` (`src/natif/Puce.jsx`, toutes les rangées de pilules :
+Annonces, plateformes et comptes, Stock, idées, fiche sneakers, tableau de travail), par `Actions` (les actions secondaires ;
+le plein reste LE geste) et par `ChoixCompte` (le choix de compte d'une rangée). Le dessin : rond 999 px ; 34 px DESSINÉS
+(`--n-h-pilule`, dans `::before`) dans une zone de toucher de 44 px (le bouton) ; filet neutre de 1 px (`--n-bord`), fond
+transparent ; texte 13 px normal (`--n-encre`) ; icône au trait de 16 px (prop `icone`) ; chevron de menu 12 px à 55 % (prop
+`menu`, ou la classe `n-contour-menu` sur un chevron existant) ; choisie (`aria-pressed`, `.is-actif`) : pleine,
+`--n-pilule-actif` / `--n-sur-pilule-actif` en 600 (#F2F2F5 / #16181D en sombre, l'inverse en clair). Les pilules intérieures
+que dessinaient les écrans (`n-ad-puce-pilule`, `n-i29-pilule`) ne dessinent plus rien. Le style « pilule calme » posé plus tôt
+le même jour dans `actions.css` est remplacé par celui-ci.
+Banc `scripts/bancs/pilules-contour.cjs` (390 px tactile, sombre et clair ; juge le rendu : zone, hauteur dessinée, rayon,
+filet, neutralité, fond, police, poids, plein choisi, chevron) : rouge sur le build de main, vert après.
+Nom : la branche parallèle `claude/achats-entete-propre` n'avait rien poussé ; `Pastille` existait déjà (un compte ou un état
+court, non cliquable) — d'où `Puce` pour la pilule qu'on touche.
+## 8 déc. — Scanner plein écran (capture iPhone de Julien : « Regarde c'est pas ouf et ne mets pas le logo en haut de la caméra »)
+
+**Ce qu'il voyait** (`src/ScannerRetrouver.jsx`, ouvert par le disque « + », la barre du haut, Colis) : la vidéo dans une
+boîte étroite (~64 % de la largeur) entourée de noir, des coins bien plus larges que la vidéo, le titre « Scanner » sur la
+caméra, une phrase « Vise le code-barres du colis ou du bordereau. », un « 2× » en bulle blanche pleine.
+
+**Ce qui mentait** : la zone lue par le lecteur WebAssembly / ZXing était fixée en fractions de l'IMAGE (`{x .15, y .3, l .7,
+h .4}`), sans lien avec l'écran : caméra paysage sur un téléphone en portrait, la zone lue allait de −330 à +720 px (hors de
+l'écran), haute de 338 px pour des coins de 250 px. Et l'affichage plein écran ne reposait que sur `object-fit: cover`.
+
+- La boîte de la vidéo est CALCULÉE (`couvertureDe` : l'image agrandie au plus petit facteur qui couvre l'écran, centrée,
+  posée en style ; `object-fit` reste le filet) — mesurée sur `loadedmetadata`/`resize` de la vidéo et de la fenêtre.
+- UNE fenêtre en paysage (`fenetreDe` : largeur écran − 56 px, ≤ 520 px, hauteur 0,46 × largeur, centre à 46 % ; plus haut
+  quand une fiche est montrée). La zone lue est recalculée À CHAQUE lecture (`zonesDe`, getter `opts.zone`) : la fenêtre,
+  son milieu agrandi ×2 (code tenu loin, banc scan-instantane), puis l'écran entier — jamais hors de l'écran.
+  `BarcodeDetector` (Android, Chrome) lit toujours l'image entière (inchangé).
+- Voile = l'ombre de la fenêtre (dehors sombre, dedans net) ; coins 3,5 px ; ligne qui balaie, discrète.
+- Tête : la croix seule (titre retiré, le dialogue garde son `aria-label`). Aide : « Code-barres du colis » (5 langues ;
+  l'arrivée : « Étiquette ou code de retrait »).
+- Bas : pilules CALMES (consigne du 8 déc. : « simples et beaux », le style du bouton « compacter la session » de Claude) —
+  fond à 10 %, filet fin, texte adouci, sans ombre ; actif = enfoncé + diode, plus de bulle blanche. Lampe et zoom
+  seulement si la caméra les a (inchangé). Pas de bouton « changer de caméra » : le rond à deux carrés est la RAFALE.
+- Code trouvé (fiche, choix, ou ligne de rafale) : la fenêtre s'allume à l'ardoise claire 650 ms (`data-scan-r-flash`),
+  avec la vibration courte (`vibrer(40)`, là où l'appareil sait) et le bip d'avant. Règles d'identité intactes.
+
+**Preuve** : banc `scripts/bancs/scanner-plein-ecran.cjs` (caméra de test Chromium nourrie d'un Y4M portrait 720 × 1280 et
+paysage 1280 × 720, `createImageBitmap`/`drawImage` sur la vidéo espionnés) : rouge sur origin/main, vert après.
+
+**Suite du 8 déc. (reprise de la branche interrompue)** — consigne : les pilules dans le style « Contour actif » de Julien.
+- Pilules (croix, rafale, lampe, 2×, « Taper le n° ») : un CONTOUR (filet 1,5 px blanc à 62 %, fond `rgb(0 0 0 / .16)`
+  pour rester lisible sur une image claire, toujours rondes : `border-radius: 999px !important`, la croix sortait en carré
+  arrondi sous une règle globale) ; l'ACTIVE remplie à l'encre du mode sombre (`#F4F4F5`, texte `#15171A`) — la diode et
+  le creux sont retirés.
+- Le banc ne dépend plus de la caméra de test de Chromium : `getUserMedia` rend le flux d'un canvas (même image), le même
+  chemin sous WebKit (l'iPhone) ; ajouté au job « Bancs sous WebKit » de `verifier.yml` (390 px). Contrôles en plus :
+  P9 « Contour actif » (inactive = fond ≤ 25 %, filet ≥ 1 px à ≥ 40 % ; active = fond opaque), P10 la croix (en haut à
+  droite, entière, rien par-dessus, la toucher ferme), P11 les zones sûres (règles `.vrm-rtv-tete` haut + droite,
+  `.vrm-rtv-bas` bas, lues dans le CSSOM). Ce conteneur ne peut pas télécharger WebKit : rouge/vert mesurés ici sous
+  Chromium, WebKit par la CI de la PR.
+
+**Suite du 8 déc. (2ᵉ reprise) — pilules exactement comme la maquette v3 validée (`boutons10/v3.html`, « Contour actif »).**
+- Le BOUTON est la zone de toucher (44 × 44 px, transparent, sans bord) ; la pilule visible `.vrm-rtv-pil` est dessinée
+  dedans : 34 px, `border-radius: 999px`, filet 1 px `rgb(255 255 255 / .30)` (discret), voile `rgb(18 18 20 / .24)` +
+  flou pour rester lisible sur une image claire, texte 13 px graisse 600, icônes 15–16 px. Active : `#F4F4F6`, texte
+  `#141416` (les valeurs de la maquette). Croix, rafale, lampe, 2× et « Taper le n° » : la même pilule. Rien ne bouge
+  quand une pilule s'allume (seules les couleurs changent).
+- Tête et bas de l'ordinateur (≥ 900 px) gardent `env(safe-area-inset-*)` (la règle d'avant les écrasait).
+- Banc : P9 resserré (filet = 1 px, opacité 20–50 %), P9b (pilule visible 34 px, ronde, 13 px, croix comprise), P12
+  aucun décalage (vidéo, fenêtre, croix, pilules : mêmes boîtes 1,5 s après, et lampe + 2× allumés ; mesuré à la main,
+  WebKit n'a pas l'API layout-shift). WebKit ne se télécharge toujours pas ici : la CI de la PR le lance.
+- La croix sortait de 2 px au-dessus de l'écran : la règle globale des croix « Fermer » (`src/styles-boutons.css` §3,
+  `margin: -8px !important`, spécificité d'id par `:not(#root)`) la touchait ; la croix du scanner (`.vrm-rtv-rond`) en
+  est exclue. Banc P10 rouge avant (t = −2), vert après. Mesures (Chromium, build `--minify false` faute de mémoire dans
+  le conteneur) : origin/main 22 ✅ 18 ❌ ; branche 40 ✅ 0 ❌.
+- CI de la PR #1862 (job « Bancs sous WebKit », 390 px) : `scanner-plein-ecran` **40 ✅ 0 ❌ sous WebKit** (commit b560308).
+  Sous WebKit le banc prend la caméra factice du moteur quand le flux de canvas manque (`captureStream`) ; une
+  permission « camera » posée sur le contexte fait échouer l'ouverture de page sous WebKit : ne pas la remettre.
+## 8 déc. — « Relier achats et ventes » au téléphone : deux colonnes compactes (lot relier-colonnes)
+
+**Demande** (capture iPhone de Julien, 09:01) : « c'est pas clair c'est moche », puis « Non faut juste des colonnes plus
+petites c'est bien », « avoir les deux c'est bien ». On GARDE les deux colonnes côte à côte (2 déc.), on les rend compactes.
+
+**Ce que la capture montrait** : la recherche dans un DOUBLE cadre (le cadre du champ + l'anneau global de la couche
+`vrm-a11y`, `:root[data-theme="dark"] :focus-visible` posé sur l'`<input>` lui-même) ; des pastilles coupées
+(« …s statuts », « Tou… ») parce que trois rangées de pastilles (Libres · Déjà reliés, Compte · Statut · Filtres,
+Annonces · Ventes · Pas encore en ligne) défilaient de côté dans 175 px ; un signe parasite dans « Déjà reliés · 36 »
+(la pastille débordait sous le fondu de la rangée) ; le paragraphe « 1 940 achats sans taille lue… » en tête de la liste,
+coupé par la barre ⌃⌄✓ du clavier ; et la feuille en `position: fixed; inset: 0` : Safari réduit le visualViewport, pas la
+fenêtre, le bas de la feuille passait SOUS le clavier.
+
+**Ce qui est fait** (`src/RelierGlisser.jsx`, `src/styles-relier-glisser.css`, 5 langues) :
+- au téléphone (`cote`), UNE pilule par colonne (`PiluleColonne`, la pilule de `boutons10/v3.html` : 32 px dessinés dans une
+  rangée de 44 px au doigt, contour #3A3A42, encre pleine #F4F4F6 / #141416 quand un filtre est posé, nombre à .55) :
+  « Libres 1 869 ⌄ » / « Tout 2 460 ⌄ ». Elle ouvre la feuille de CE côté, où vivent en haut « Afficher » (Libres · Déjà
+  reliés ; Annonces · Ventes · Pas encore en ligne), Compte, Statut, « Effacer les filtres », puis les filtres d'avant.
+  À l'ordinateur, rien ne change (rangées sur la ligne du titre). La pilule a toute la largeur de sa colonne : son nombre
+  qui change ne décale rien ;
+- la liste groupée de v3 : un bloc arrondi (18), fond #25252A→#212125, filet #2F2F35 qui part après la vignette ;
+  vignette 32 px, titre 13 px sur 2 lignes (« … »), UNE ligne de détails (11,5 px, « … ») ; sombre = les gris de v3
+  (#18181B, #8E8E96), clair = les couleurs du thème clair de l'app (`--rg-*`), mêmes formes ;
+- la recherche : la forme de la grande pilule de v3 (44 px, ronde), UN cadre ; l'anneau de la couche a11y retiré de
+  l'`<input>` dans la MÊME couche (`src/design/accessibilite.css`, comme `.pp-champ`) — le cadre du champ passe à l'encre
+  au focus ; placeholder court au téléphone (« Chercher ») ;
+- en haut, une phrase de 8 mots au plus (`glisser.aideCourt`) ; le mode d'emploi entier et « N achats sans taille lue »
+  derrière « Pourquoi ? » (`data-glisser-pourquoi`) ;
+- le clavier : la feuille écoute `visualViewport` (resize, scroll) et prend sa hauteur et son haut (`data-glisser-clavier`) ;
+  clavier fermé ⇒ plein écran. Rien n'est relié autrement : relier reste SON toucher, par identité (§5).
+
+**Banc** `scripts/bancs/relier-colonnes.cjs` (390 sombre/clair tactile, 1512 sombre/clair ; `NAVIGATEUR=webkit` pour
+Safari ; ~2 100 achats dont ~1 870 reçus, 2 460 ventes/annonces, titres longs, base inventée) : A deux colonnes, aucun
+débordement ; B aucune pastille coupée ni couverte ; C un seul cadre (champ actif, texte tapé) ; D vignette ≤ 40,
+titre ≤ 2 lignes, une ligne de détails ; E aucun bloc de plus de 8 mots, la phrase derrière « Pourquoi ? » ; F clavier
+(visualViewport réduit à 464 px, comme Safari) : rien dessous, la fin de la liste atteignable ; G aucun décalage (repères
+fixes, CLS < 0,01 ; seul le bouton « N de plus » quand on SAUTE au bout de la liste est écarté) ; H 44 px au doigt.
+Sur `origin/main` : 30 rouges ; après : vert (Chromium ; WebKit en CI, job « Bancs sous WebKit » et `iphone-webkit.yml`,
+le conteneur ne peut pas télécharger WebKit). Ce conteneur fait tomber Chromium faute de mémoire : le banc rejoue une vue
+une fois dans un moteur neuf. `relier-filtres` est adapté (au téléphone : la pilule ouvre la feuille de son côté).
+Captures avant/après : scratchpad de la session (`relier/`).
+
+### 8 déc. (suite) — « c'est marqué relié alors que non » (lot relier-colonnes)
+
+Julien (capture iPhone) : la carte « Article choisi » disait « N°300 … **Annonce · Reliée ✓** » en vert, alors que N°300 était
+dans « Sans achat relié » et qu'aucun achat ne lui était relié. Cause : ce libellé (2 déc.) disait le lien **vente ↔ annonce**
+(`annonce: x.idf ? 'reliee' : 'attente'`, `ciblesGlisser` dans `src/ecrans/Comptabilite.jsx`), lu « achat relié ».
+Décision : dans ce panneau, le SEUL lien dit est celui de l'ACHAT. Toute cible vient d'une liste « sans achat relié »,
+donc la carte dit « Pas d'achat relié » (`glisser.pasAchatRelie`, neutre, `data-glisser-achat-etat="aucun"`) ; le lien
+vente ↔ annonce n'est plus dit ici (il reste sur la fiche de la vente, `LiensVente`, « Annonce · Reliée »). Rangées : à gauche
+« Déjà reliés » garde « ✓ Relié » ; les libres et les cibles ne disent rien (l'en-tête « Sans achat relié » le dit une fois).
+Aucune cible ne pouvant porter d'achat ici, il n'y a pas de « Délier » sur la carte choisie (délier reste dans la fiche, « Relié » touché).
+Preuve : `relier-colonnes.cjs` §I (ventes reliées à leur annonce, aucun achat) — rouge sur `origin/main` (« Annonce · Reliée ✓ »,
+vert), vert après ; `audit-ventes-relier-achat` R5 et `ventes-relier-achat.cjs` suivent l'attribut neuf.
+
+
+## Déplacé de CLAUDE.md §9 le 11 déc. (tel quel)
+
+- **10 déc. · Bugs du téléphone (bugs-iphone-10dec)** : 6 + 2ᵉ passe (chaque vente dans une case, prix « 28,00 € » partout, états vides v4, Toutes et feuille d'une vente en v4, 44 px). `2026-12-10-bugs-iphone.md`. Geste : aucun.
+- **11 déc. · Démarrage léger (demarrage-leger)** : Ma journée ne charge plus « Tout va bien ? », Stock ni FacturePro pour trois lectures ; onglets préchargés après le 1er geste ; mesure honnête 2 730 → 2 500 Ko (plafond 2 033). `2026-12-11-demarrage-leger.md`. Geste : aucun.
+
+
+## 7 déc. — Fenêtres et messages de l'app (lot fix-popups-app, revue nos 46-54, 60, 61 ; PR #1848)
+
+Revue des fenêtres, bandeaux et messages de la coque. Le n° 59 était déjà corrigé par #1836. L'extension n'est pas touchée :
+aucun correctif ne l'exige (le n° 51 se règle côté app, avec la règle recopiée telle quelle dans `background.js`).
+
+- **51 — une offre acceptée depuis l'app ne partait jamais** quand le vendeur avait réglé un seuil de garde (20 %) ou rangé
+  un achat sous le N°. L'app jugeait avec le seuil par défaut (40 %) et un plancher sans `vinted_buyprice_by_num`, ne demandait
+  rien ; l'extension refusait « confirme ce prix », et la même feuille revenait, sans moyen de confirmer. Correctif :
+  `src/agir/gardeApp.js` — la même règle (`gardePrixRegle`) avec les mêmes entrées que l'extension (`vrm_seuil_prix`,
+  `plancherBaisse(fiche, vinted_buyprice_by_num)`), utilisée par Accepter (Vinted, Leboncoin), la contre-offre, Vestiaire, la
+  baisse en série et le plancher de Messages. Aucun plancher abaissé. Filet : si l'extension refuse quand même
+  (`garde-confirmer`, un seuil changé sur un autre appareil), « Confirmer N € » rouvre LA feuille « Accepter » ; son « Oui »
+  repart avec `confirmeC` = ce prix exact (`audit-actions-app` garde une seule porte vers `accepter`). Preuve :
+  `audit-popups-app` G — 270 cas, verdict identique à la règle lue dans `background.js` ; rouge sur origin/main (gestes sans
+  seuil, plancher sans achats, aucun filet).
+- **52 — « Oui, c'est écrit » / « J'ai vérifié » à l'impression étaient oubliés** : la question revenait à chaque bordereau.
+  La réponse se retient sur la fiche par le geste annulable de « C'est écrit » (`reattribue.ecrit`, `cartonVerifie`), jamais
+  le N°. `audit-impression-carton` (exécute la vraie fonction) : 4 rouges sur origin/main.
+- **53 — favoris pilotés : un dépôt refusé (extension partie, base, déjà en file) ne disait rien.** La raison et le geste se
+  disent sous les boutons (`data-fp-refus`, `issueTexte`) ; « déjà en file » suit CETTE commande.
+- **60, 61 — l'anglais du navigateur et de pdf-lib** (« Failed to fetch », « Load failed », « No PDF header found »,
+  « is encrypted… ignoreEncryption ») dans les toasts et messages : `src/erreurLisible.js` (`messageErreur`,
+  `messageErreurPdf`). Un PDF chiffré n'est PAS chargé en ignorant le chiffrement (ses pages copiées sortiraient illisibles) :
+  la phrase dit de le retélécharger. Audit sur de VRAIES erreurs pdf-lib (fichier illisible, PDF au `/Encrypt`).
+- **46, 47 — Quoi de neuf** : 109 nouveautés pour un compte neuf, des nouveautés Vestiaire chez un vendeur Leboncoin, du
+  français dans l'app anglaise. Chaque nouveauté depuis le 6 déc. porte `sites` (`['tous']`, vinted, leboncoin, ebay, vestiaire,
+  extension) et ses quatre traductions (`src/nouveautesLangues.js`) ; hors français, une nouveauté non traduite ne se montre
+  pas ; la carte et la feuille : 7 jours, 10 au plus (Paramètres garde tout). `audit-quoi-de-neuf` l'exige (9 rouges sur main).
+- **48 — rappel d'essai** : la date et le prix venaient en français du serveur (« 12 décembre », « 16,99 € par mois ») au
+  milieu d'une phrase anglaise. Date formatée depuis `finIso`, prix depuis `prixDetail` (montant, devise, rythme) ; illisible
+  hors français ⇒ phrase sans prix (jamais deviné).
+- **49, 54 — textes en dur** : visionneuse du bordereau (et l'émoji 🖨 retiré), bandeaux d'incident et de suppression, note
+  « VRM t'aide-t-il ? », questions d'impression (doublon de N°, N° pas écrit, N° pas vérifié) : tout par `tr()`, clés
+  `popups.*` dans `src/i18n/langues/*/popupsApp.js` (5 langues).
+- **50 — panne longue chez un vendeur** : « réessaie dans quelques minutes » au troisième jour. Elle dit sa durée réelle
+  (« VRM est indisponible depuis 3 jours »), « VRM s'en occupe », le lien `/statut`, et que ses codes de retrait restent
+  lisibles en dessous. Banc `panne.cjs` mis à jour (vert).
+
+Reste hors de ce lot : `pairesDorment.js`, `ebayGestion.jsx`, `PrixPartout.jsx` appellent encore `gardePrixRegle` sans le
+seuil du vendeur (même défaut que le n° 51, autres écrans). Les mutations « titre de 9 mots », « phrase de 13 mots »,
+« carte retirée de Ma journée », « feuille hors SheetShell » d'`audit-quoi-de-neuf --prouve` étaient déjà introuvables sur
+origin/main (textes changés par d'autres lots).
+## 8 déc. 2026 — Stock pour 400 paires : les rangements en liste, un rangement ouvert par dizaines (branche `claude/stock-400`)
+
+**Demande (Julien)** : « Dans stock tu peux faire mieux, plus visuel », « ça bug juste », « imagine une personne qui a
+400 articles ». Maquette `stock-400.png` (style v3) : il a VALIDÉ l'écran de gauche (la liste des rangements) et REFUSÉ
+celui de droite (grille à 4 colonnes, « libre » en pointillés, ascenseur). Pour le rangement ouvert, deux variantes
+dessinées (`portant-alternatives.png` : A liste dense par dizaines, B cintres par dizaines) ; il a choisi **B** : « à
+droite le numéro groupé par dizaine, mais au pire tu mets un déroulant pour tout faire dérouler ».
+
+**Ce qui est livré.**
+- `src/stockV2/Rangements.jsx` + `rangements.css` (jetons `--n-*`, primitives `src/natif`, aucun orange) :
+  - `Tuiles400` : Paires · Places libres (capacité − cases occupées) · Dorment (la publication `vrm_paires_dorment`
+    d'Annonces, CONSOMMÉE, jamais recalculée ; « au moins » si des dates manquent).
+  - `ListeRangements` : une rangée par meuble — nom · pièce, occupé/capacité, la plaque de la plage de SES N° (plus
+    petit et plus grand RANGÉS : une description, jamais un N° déduit), 7 photos à taille fixe 30×30 (`loading=lazy`,
+    width/height posés : rien ne bouge quand elles arrivent ; sans photo ⇒ tuile neutre) + « +N », barre fine, chevron.
+    `content-visibility: auto` + `contain-intrinsic-size` : les rangées loin de l'écran ne sont pas dessinées.
+  - `RangementOuvert` (B) : les places dans l'ordre du meuble, barre par barre, par paquets de dix ; en-tête
+    « 69–78 · barre 1 · 9/10 » (bouton 44 px, chevron, `aria-expanded`) ; « Tout déplier / Tout replier ». État de
+    départ posé AVANT le premier dessin (aucun décalage) : tout ouvert jusqu'à 60 places, sinon les 3 premiers paquets.
+    Une place libre = cintre vide « libre », SANS N° (§5).
+- `src/ecrans/Stock.jsx` : `resumeMeuble(m)` (mémorisé par meuble) ; `sV2` porte `dorment` et `triNum`.
+- `src/stockV2/StockV2.jsx` : vue par défaut « Rangements » (`vrm_stock_vue` ; l'ancienne clé `vrm_stock_v2_vue`
+  relue : « meubles » ⇒ meubles, « articles » ⇒ Liste, le reste ⇒ Rangements) ; pilules Rangements · Grille · Liste +
+  entonnoir (les statuts) ; le scan est un bouton rond à côté du champ ; « À ranger » devient la pastille du « + » du titre
+  dans la vue Rangements (la liste reste dans Liste) ; la recherche (Entrée, ou un toucher sur un résultat) ouvre le
+  rangement de LA paire, déplie SA dizaine et la centre (`vise`, identité = la case, jamais un titre).
+- `src/App.jsx` `NumerosAEcrire` : « N° à réécrire sur les cartons » = UNE ligne d'alerte (`data-s4-a-reecrire`),
+  « Voir » déplie la liste existante. La carte d'Aujourd'hui est retirée par la branche `claude/cases-fixes`.
+- Textes : `src/i18n/langues/<l>/stock400.js` (5 langues) ; « Quoi de neuf » : `stock-400`.
+- Les bancs qui jugeaient la Grille par défaut posent maintenant `vrm_stock_vue = 'etagere'`.
+
+**Banc `scripts/bancs/stock-400.cjs`** (données INVENTÉES : 400 / 656 / 2 000 paires, portants 24×3 et étagères 10×6,
+4 % de places libres, une paire sur 9 sans photo, photos 600×800 servies avec 200–900 ms de retard) : C1 aucun décalage
+(CLS + position de chaque rangée image par image), C2/C3 défilement sans tâche longue > 200 ms (CPU ×4), R la rangée,
+T les tuiles, C4 cibles 44 px, C5 places libres sans N°, C6 recherche ⇒ SA dizaine dépliée, SA case à l'écran, C7
+l'alerte en une ligne, C8 replier / déplier / tout, Q aucune erreur, ni case ni N° changés. `REPRO=1` mesure sans juger.
+⚠️ WebKit ne se télécharge pas dans le conteneur (proxy 403) : mesuré sous Chromium émulant l'iPhone 13 (390 px, DPR 3,
+tactile, CPU ×4) ; `NAVIGATEUR=webkit` pour la CI.
+
+**Suite (même jour) — deux retours de Julien sur le Stock en production.**
+1. Capture : « Ici j'ai sélectionné Leboncoin et j'ai des articles de Vinted » (les meubles dessinés de #1834, filtre
+   Leboncoin). Cause : le filtre des sites (`BarreSitesComptes`) ne filtrait que la LISTE (`lignesV2`) ; les meubles
+   (`caseInfo`), la Grille et le rangement ouvert montraient tout. Règle posée UNE fois dans `src/ecrans/Stock.jsx`
+   (`garderCle`) : un N° rangé est gardé si SON article — par identité, `aa.articles` de `src/stockAnnonces.js` (son N°
+   ou l'autre N° de la même paire) — a une annonce sur le site choisi (`correspondFiltre`, le même que la liste et les
+   pilules). Sans annonce lue ⇒ seulement sous « Toutes ». `caseInfo` rend alors la place PRISE mais muette
+   (`hors` : ni N° ni photo, estompée, rien à toucher) — jamais « libre » ; une place libre reste libre. La liste
+   des rangements ne garde que les meubles qui ont une paire du site (photos et plage de CES paires). Mêmes défauts sur sa
+   capture : la Grille débordait à droite (places de 76 px en défilement de côté ⇒ jusqu'à 5 places la planche se
+   partage, au-delà les places passent à la ligne sous la même tringle, `auto-fill`) ; la pilule « Leboncoin » coupée
+   par le bouton des comptes (le site choisi est ramené entier dans sa rangée, le bord droit s'estompe) ; « ‹ Menu » seul
+   en haut une fois descendu (la barre montre « Stock », posé au-dessus de la grille de la barre : `titreReduit`). Une
+   paire VENDUE encore rangée reste (elle est physiquement là, à sortir, §5) et porte « Vendu · à sortir » ; sous un
+   site, elle n'a plus d'annonce ⇒ muette.
+2. « ça se restructure aussi au chargement » : la barre des sites arrivait après la lecture (50 px poussés vers le bas)
+   ⇒ sa place est gardée pendant la lecture (et si elle rate) ; une rangée de rangement a sa hauteur EXACTE avant d'être
+   dessinée (119 px, la bande de photos toujours là) ; les photos ont leur boîte. Le banc C9 TIENT la base, relève
+   chaque bloc, lâche la base, relève encore : rien ne bouge, somme des décalages = 0 (comptée depuis l'apparition de
+   l'écran Stock — le lien `?tab=garage` passe d'abord par l'accueil, dont les décalages ne sont pas ceux du Stock).
+
+**Mesures « ça bug » (main 7be5d419c, 656 paires, iPhone 13 émulé, CPU ×4)** : prêt en 19 s, 562 images dans la page
+(205 mégapixels décodables, ~0,8 Go une fois décodées), 5 446 nœuds, 6 images/s au défilement, 35 tâches longues
+(jusqu'à 762 ms), une image toutes les 1 083 ms au pire ; à 2 000 paires 1 709 images (597 Mpx), 4 images/s. Après :
+37 images (18 Mpx), ~690 nœuds, 50+ images/s. ⚠️ Le conteneur est partagé (charge 15 sur 4 cœurs, mémoire plafonnée) :
+le défilement est joué jusqu'à 3 fois et le meilleur passage compte (le bruit d'à côté n'ajoute que du temps) ; un
+« Target crashed » vient du plafond mémoire du conteneur (noyau : `Memory cgroup out of memory: Killed process … chrome`),
+pas de la page.
+3. Mesure au profileur (2 000 paires, 390 px, CPU ×4) : la tâche longue restante au défilement (200–280 ms) était un
+   re-rendu de TOUTE l'app au passage du seuil de 44 px — un état `defile` de l'app (`App.jsx`, « grand titre façon iOS »)
+   posé à chaque passage et lu nulle part. Retiré (la barre suit déjà le défilement par `Natif.TetePage`). Le banc ne
+   compte plus dans un passage les tâches d'un passage précédent, et sa sonde de la barre (lecture de taille à chaque
+   image) est retirée.
+4. Le petit titre « Stock » centré sur l'écran passait sous le scanner (« Stocl », capture du banc à 390 px) : il vit
+   maintenant dans la place LIBRE entre le retour et les gestes (`[data-n-titre-reduit]`, colonne `minmax(0, 1fr)`), ne
+   pousse personne quand il paraît ; C11 exige le mot entier, ni coupé ni sous un geste.
+5. Retour du coordinateur (le réel comparé à `boutons10/stock400.html`) — l'écran suit la maquette :
+   - UNE tête : le grand titre et trois ronds au trait (inventaire, « + » avec le nombre à ranger, Messages avec SA pastille —
+     le nombre que l'app publie, `vrm:msg-non-lus`). La barre de la coque se SUPERPOSE au Stock (`TetePage superpose`, aucune
+     place prise, ni « ‹ Menu » ni icônes) et ne paraît, opaque avec le petit titre, qu'une fois le grand titre sorti par le
+     haut. ⚠️ Conséquence assumée : depuis le Stock au téléphone, le Menu se rejoint par un onglet du bas (Julien a validé la
+     maquette sans « ‹ Menu »). « ⋯ » passe dans la rangée des vues.
+   - Rangement ouvert : SA tête (« ‹ Stock », son nom en grand titre, les trois ronds) ; la recherche, les tuiles et l'alerte
+     n'y sont plus ; la rangée des sites seulement si un site est choisi (elle dit pourquoi des places sont muettes).
+   - Ordre : tête, « N° à réécrire », recherche au trait (« N°, modèle, taille » — la taille est bien cherchée, un nombre seul
+     est aussi un mot du titre), tuiles, vues, sites.
+   - Pilule choisie à l'ENCRE (`--n-encre` / `--n-fond`) dans les vues et les filtres du rangement — plus la teinte pâle du
+     « plein » sombre (#C9D6E3).
+   - Sites à 390 px : les sites non choisis gardent logo + nombre (le nom est dans l'étiquette d'accès) ⇒ aucune pilule coupée.
+   - « Paires » EXACT ou « — » (un site pas lu ⇒ le total n'est pas su ; jamais « 400+ »). Même règle pour « Dorment ».
+   - Paire rangée sans photo : tuile neutre au trait plein avec une basket (`chaussure`, nouvelle icône) ET sa plaque de N° ;
+     une place libre reste en pointillés, sans N°.
+   Banc : C12 (une tête), C13 (encre), C14 (sites entiers), C15 (ordre), C16 (rangement ouvert), T exige le nombre exact.
+6. **Les rangements DESSINÉS selon leur type** (Julien : « mais fais quand même les portants », « ne mets pas en vrac les
+   articles, trie-les dans le portant », « tu fais étagères et portants bien sûr »). La carte d'un rangement montre son DÉBUT :
+   les 7 premières places de sa première barre (planche), DANS LEUR ORDRE (`apercuDe`, src/stockV2/Rangements.jsx ; une case
+   qui tient plusieurs paires les range par N° croissant, `placesBarre`), une place libre en pointillés à SA place, sans N°,
+   un petit N° (plaque sans « N° ») sous chaque paire, « +N » = les autres places du meuble. La forme vient de `m.type`
+   (`formeDe` : portant ⇒ tringle + crochets ; carton ⇒ une boîte ; tout le reste ⇒ paires posées sur la planche), jamais du
+   nom. La barre de remplissage de la carte est retirée (« n/t » reste). Rangée 124 px exacts (`contain-intrinsic-size`).
+   Sous un filtre de site, la fenêtre commence à la première paire de CE site (les autres places muettes).
+   Rangement ouvert : étagère = une planche sous chaque photo ; carton = une boîte, sans « étage ». La Grille ne coupe plus
+   une case de plus de 4 places (`data-et-ligne` : la planche entière, les places à la ligne) — trouvée par le banc.
+   Banc stock-400 : R refait (ordre exact des places, N° croissants, N° sous chaque paire, libres en pointillés, forme par
+   type, +N), C17 (étagère et carton ouverts : ordre, planche, boîte) ; la base du banc a un carton (17 paires sur 20).
+
+## 11 déc. 2026 — Le Stock v4 tenu à 400 et 1 000 paires : reprise de #1866 (branche `claude/stock-400-v4`)
+
+**Demande** : reprendre la PR #1866 `claude/stock-400` (31 commits du 8 déc., jamais fusionnée) sur le Stock de main, qui
+a été redessiné entre-temps (v4 du 9 déc. : étagères et portants vus de face, la loupe qui ouvre le meuble de LA paire ;
+Stock à l'ordinateur ; « Créer une étagère » ; plus de sélecteur de plateforme). Intégrer aussi #1942
+(`claude/v4-suite-stock-ordi`).
+
+**Ce que #1866 apportait, et ce que main fait déjà autrement.**
+- La liste des rangements (une rangée par meuble, plage de N°, 7 photos) et le rangement ouvert par dizaines : REMPLACÉS
+  par la vue d'ensemble v4 (chaque meuble vu de face, chaque case dessinée) et le meuble ouvert v4 (maquettes 17a–17c
+  validées le 9 déc. : « fais exactement ça »). Non repris.
+- La tête superposée du Stock (Page.jsx `superpose`/`titreReduit`, natif.css, TeteNative `stockSeul`) : remplacée par la
+  tête v3 des onglets. Non reprise. « N° à réécrire » en une ligne d'alerte : main le range dans « Tout le stock ». Non repris.
+- Les tuiles Places libres · Dorment : main a validé « Paires · À ranger ». Non reprises.
+- La recherche qui saute à la paire (SA case allumée) : main la fait déjà (StockV4 `montrerPaire`, par `vrm_slots`).
+- Le filtre des sites appliqué aux meubles (Stock.jsx `garderCle`, places « hors » muettes) : NON repris — au téléphone la
+  vue v4 n'a pas de rangée des sites (une case muette sans dire pourquoi) ; à décider à part (voir « Suite »).
+- La Grille sans défilement de côté (stock-v2.css `auto-fill`, carton > 4 places) : non reprise, la Grille de main garde
+  son défilement interne par meuble (rien d'absent, rien ne déborde de la page).
+- La vitesse au défilement : l'état `defile` d'App.jsx (lu nulle part) re-rendait TOUTE l'app au passage du seuil de 44 px
+  — toujours présent sur main : REPRIS (commit 338f6dbcfa de #1866).
+
+**Merge.** Vrai `git merge origin/claude/stock-400` : pour chaque fichier de code, la version de main est gardée ; les
+fichiers ajoutés par la branche (Rangements.jsx, rangements.css, `stock400.js` ×5, l'ancien banc) sont retirés ; son récit
+(ci-dessus, 8 déc.) est gardé. Puis `git merge origin/main`, puis `git merge origin/claude/v4-suite-stock-ordi` (#1942 :
+case de statut choisie pleine, cases sans bordure, « Aucun meuble » `justify-self: center` ; Quoi de neuf : les deux lignes).
+
+**Ce qui manquait réellement, mesuré par le banc (rouge sur main) et livré.**
+1. **Le N° en double au téléphone** : la vue v4 ne lisait pas `double` (`vrm_num_doublons`) — deux paires sous un N° ne se
+   voyaient nulle part dans le Stock du téléphone. La case (ou le crochet) est maintenant cerclée de `--n-doublon` (le seul
+   rouge, §5/§7 ; `audit-rouge-doublon` R7), `aria-label` « deux articles sous ce N° », `data-v4st-doublon`, `data-v4st-nums`.
+2. **La loupe à volume** : elle s'arrêtait à 30 résultats sans le dire (un modèle = 50 paires à 400, 125 à 1 000 : 20 à 95
+   paires introuvables). Le nombre est dit (« 50 résultats », `v4st.resultats` en 5 langues) et « Voir N de plus »
+   (`sr.liste.plus`) ouvre les suivants.
+3. **Le re-rendu de l'app au défilement** (`defile`, ci-dessus).
+
+**Banc `scripts/bancs/stock-400.cjs`** (refait pour v4 ; données INVENTÉES : 400 et 1 000 paires, portants 24 × 3 et
+étagères 10 × 6, ~4 % de places libres, 1 sur 25 à ranger, 8 modèles, photos en retard ; N° 58 porté par deux annonces) —
+390 tactile CPU ×4 et 1512, clair et sombre : O ouverture, N aucune paire absente (cases et paires dites = servies ;
+ordinateur : chaque N° rangé rendu), R le doublon en rouge et lui seul (couleur PEINTE lue, pas un libellé), L CLS = 0
+(chargement et défilement), D défilement (RAPPORTÉ : la tâche la plus longue varie de 0 à 700 ms sur le MÊME build dans ce
+conteneur partagé ; `JUGER_VITESSE=1` la juge ≤ 200 ms), C la loupe (nombre dit, tous rejoints ; un N° ⇒
+SON meuble, SA case), Q aucune erreur, aucun N° ni place changés. Une page tuée par la mémoire du conteneur est rejouée.
+Sur main (c8cbaaed5d) : R et C rouges au téléphone à 400 et 1 000 (clair et sombre), L 0,0004 à l'ordinateur
+(`.sr-cherche-ligne`, 2 fois sur 3, cause non établie, jamais vu après en 4 passages) ; D jusqu'à 1 102 ms (après : ≤ 183 ms,
+mais sans valeur de preuve vu le bruit). Après : tout vert, 8 configurations. Mutations dans le build
+(`.is-doublon` renommé ⇒ R rouge ; « Voir N de plus » retiré ⇒ C rouge).
+
+**Suite (pas faite).** (a) Un portant de 24 crochets défile de côté au téléphone (`is-large`) : un doublon hors de l'écran à
+droite ne se voit qu'en glissant — dire le doublon sur la ligne du meuble ? (b) Le filtre des sites sur les meubles de
+l'ordinateur (capture de Julien du 8 déc.) reste à décider pour la v4. (c) Temps d'ouverture : mesurés sous une charge de
+conteneur de 20 à 50 (8 agents), à ne lire qu'en ordre de grandeur.
+
+## 12 déc. — Ventes : plus de trou sous « Imprimer » (ventes-ligne-etat-12dec)
+
+**Le défaut.** Au téléphone (390 px), une bande vide de 56 px entre « Imprimer N bordereaux » et « À envoyer · N ». C'était la
+ligne d'état de Ventes (`LigneEtatVentes`, src/natif/ecrans/Ventes.jsx, 10 déc.) : 44 + 12 px réservés dès la 1re image pour
+« données du … » (lecture partagée `vrm_fraicheur`) ou la note « à confirmer », même quand elle n'avait rien à dire — le cas
+courant. Une place vide réservée ressemble à une panne (même leçon que le robot « ailleurs », `is-vide`, 11 déc.).
+
+**Le geste.** `data-vn-ligne-etat="vide"` ⇒ hauteur 0, aucune marge (src/natif/v3.css). La note « à confirmer » se décide sur
+les rangées elles-mêmes (elle arrive avec la liste : rien ne bouge). « données du … » arrive avec `vrm_fraicheur` (souvent déjà
+en mémoire) : si elle arrive après la liste, la liste descend UNE fois — accepté plutôt qu'un trou permanent. Le squelette v4 de
+Ventes (src/Squelette.jsx) revient à sa forme sans réserve (titre de section à 303, comme avant le 10 déc.).
+À l'ordinateur (1512), Ventes est le tableau de travail : la ligne d'état n'y est pas rendue (rien à refermer).
+
+**La preuve.** Banc `scripts/bancs/ventes-ligne-etat.cjs` (part 2 de la CI) : L1 vide = 0 px, L2 écart « Imprimer » → 1er titre
+≤ l'espacement normal entre deux groupes du même écran (28 px), L3 un incident « ventes » fait toujours parler la ligne (44 px,
+la date). Sur origin/main : 4 rouges (56 px contre 28, à 390 sombre et clair) ; MUTATION=1 (la réserve remise dans la page) : rouge.
+onglets-v3 (ventes) et rien-ne-bouge (ventes) rejoués.

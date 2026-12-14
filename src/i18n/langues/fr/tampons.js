@@ -128,6 +128,8 @@ export default {
   "tampons.apx.manque": {"one": "{n} bordereau manque", "other": "{n} bordereaux manquent"},
   "tampons.apx.reessayer": "Réessayer",
   "tampons.apx.sansNum": "Sans N°",
+  "tampons.apx.streamFlou": "Mode stream : aperçu flouté.",
+  "tampons.apx.streamMontrer": "Montrer",
   "tampons.apx.attenteVintedNote": "Le N° viendra avec la lecture de Vinted.",
   "tampons.apx.sansNumNote": "Pas de N° : relie l’annonce.",
   "tampons.apx.sansNumPourquoi": "Le tampon dit « Attente Vinted » ou « Sans N° », jamais le titre seul : un article se reconnaît par l’identifiant de son annonce, jamais par son titre.",

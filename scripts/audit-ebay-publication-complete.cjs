@@ -167,7 +167,7 @@ const CATS = {
     dit(vv['vn.g.lien.etiquette-ebay'] === 'Bordereau eBay', 'L5 le geste s\'appelle « Bordereau eBay »');
     const V = lire('src/natif/ecrans/Ventes.jsx');
     dit(/G\.lien\.sorte === 'etiquette-ebay' \? <Groupe nu attrs=\{\{ 'data-vn-bordereau-ebay': r\.cle \}\}><Pourquoi>\{tr\('ebpub\.bordereau\.pourquoi'\)\}/.test(V), 'L6 la vente eBay montre son « Pourquoi ? » à côté du bordereau');
-    dit(/livraisonPublication\(\{ ebayGere: true, colis:/.test(EB) && /livraisonPublication\(\{ ebayGere: b\.item\.ebayGere !== false/.test(EB), 'L7 la livraison se dit dans le formulaire ET dans la confirmation « Publier »');
+    dit(/livraisonPublication\(\{ ebayGere: true, colis:/.test(EB) && /livraisonPublication\(\{ ebayGere: b\.ebayGere !== false/.test(EB) && /sousTitre=\{colisTexte/.test(fs.readFileSync(path.join(R, 'src/ebay/RecapPublierEbay.jsx'), 'utf8')), 'L7 la livraison se dit dans le formulaire ET dans le récapitulatif « Publier » (11 déc. : le récap remplace la confirmation)');
     const fd = await imp('api/_lib/fetch-delai.js');
     dit(fd.estAchatEtiquette('https://api.ebay.com/sell/logistics/v1_beta/shipping_quote') && fd.estAchatEtiquette('https://api.ebay.com/sell/logistics/v1_beta/shipment/create_from_shipping_quote'), 'L8 aucun achat d\'étiquette : l\'API Logistics reste refusée (K14 gelé)');
   } catch (e) { dit(false, 'L0 livraison', String(e.message || e).slice(0, 160)); }
@@ -272,7 +272,10 @@ const CATS = {
   const IN = lire('api/email-inbound.js').replace(/\/\/.*$/gm, '');
   const ordre = (a) => { const i = IN.indexOf(a); return i; };
   const i1 = ordre("await retirerDEbayServeur({ site: 'vinted', numeroLu, tx: data.transaction"), i2 = ordre('await notifierDoubleVente(numeroLu, data.modele || data.article);');
-  const i3 = ordre("await retirerDEbayServeur({ site: 'vinted', numeroLu: data.numero"), i4 = ordre('await notifierDoubleVente(data.numero, data.designation);');
+  // (2 déc., vente-email-marque ; reporté le 11 déc.) le N° des suites peut être `numeroSuites` (N° de l'e-mail ET de la marque,
+  // concordants) : même ordre exigé.
+  const pos = (re) => { const m = re.exec(IN); return m ? m.index : -1; };
+  const i3 = pos(/await retirerDEbayServeur\(\{ site: 'vinted', numeroLu: (?:data\.numero|numeroSuites)\b/), i4 = pos(/await notifierDoubleVente\((?:data\.numero|numeroSuites), data\.designation\);/);
   dit(i1 > 0 && i2 > i1 && i3 > 0 && i4 > i3 && /retirerDEbayServeur\(\{ site: 'vestiaire', numeroLu: nVc/.test(IN), 'V2 bordereau, « vendu » Vinted et vente Vestiaire : le retrait AVANT la notification (elle dit « retirée d\'eBay »)');
 
   console.log(`\n${ko ? '❌' : '✅'} audit-ebay-publication-complete : ${ok} verts, ${ko} rouge(s)`);

@@ -290,7 +290,7 @@
   function dessinerFrise(titre) {
     if (!frise) {
       frise = document.createElement('div'); frise.id = 'vrm-aussi-frise'; frise.setAttribute('data-vrm', 'aussi');
-      frise.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483646;background:#FFFFFF;color:#111114;border-bottom:.5px solid #D1D1D6;font:500 13px/18px -apple-system,system-ui,sans-serif;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;box-shadow:0 1px 8px rgba(0,0,0,.08)';
+      frise.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483646;background:#0B0B0D;color:#F5F5F7;border-bottom:1px solid #26262B;font:500 13px/18px -apple-system,system-ui,sans-serif;padding:8px 12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;box-shadow:none';
       document.documentElement.appendChild(frise);
     }
     frise.replaceChildren();
@@ -299,18 +299,18 @@
       if (!(k in friseEtat)) continue;
       const s = document.createElement('span'); s.setAttribute('data-aussi-etape', k); s.setAttribute('data-etat', friseEtat[k]);
       s.textContent = (friseEtat[k] === 'ok' ? '✓ ' : friseEtat[k] === 'ko' ? '✕ ' : '… ') + (NOM[k] || 'Publier');
-      s.style.cssText = 'padding:2px 8px;border-radius:999px;background:' + (friseEtat[k] === 'ok' ? '#E6F4EA' : friseEtat[k] === 'ko' ? '#FFF4DD' : '#F2F2F7') + ';color:' + (friseEtat[k] === 'ko' ? '#8A4B00' : '#111114');
+      s.style.cssText = 'padding:2px 8px;border-radius:999px;background:' + (friseEtat[k] === 'ok' ? '#F5F5F7' : '#202024') + ';color:' + (friseEtat[k] === 'ok' ? '#000000' : '#F5F5F7');
       frise.appendChild(s);
     }
     if (issue) {
       const p = document.createElement('p'); p.setAttribute('data-aussi-issue', issue.etat);
       p.textContent = issue.etat === 'publiee' ? 'Publiée — l’annonce est reliée à son N° dans VRM.' : (issue.etat === 'pas-su' ? 'À vérifier : ' : 'Arrêté avant « Publier » : ') + issue.raison;
-      p.style.cssText = 'flex-basis:100%;margin:2px 0 0;padding:6px 10px;border-radius:10px;background:' + (issue.etat === 'publiee' ? '#E6F4EA' : '#FFF4DD') + ';color:' + (issue.etat === 'publiee' ? '#1F7A3A' : '#8A4B00');
+      p.style.cssText = 'flex-basis:100%;margin:2px 0 0;padding:6px 10px;border-radius:14px;background:#17171A;color:#F5F5F7';
       frise.appendChild(p);
       return;
     }
     const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Tout arrêter'; b.setAttribute('data-aussi-stop', '');
-    b.style.cssText = 'margin-left:auto;min-height:44px;padding:0 14px;border-radius:10px;border:.5px solid #C7C7CC;background:#F2F2F7;color:#111114;font:600 13px -apple-system,system-ui,sans-serif';
+    b.style.cssText = 'margin-left:auto;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:#202024;color:#F5F5F7;font:600 13px -apple-system,system-ui,sans-serif';
     b.addEventListener('click', () => { stop = true; try { chrome.runtime.sendMessage({ from: 'vrm-aussi', action: 'publierAussiStop' }, () => { void chrome.runtime.lastError; }); } catch (_) {} });
     frise.appendChild(b);
   }
@@ -322,7 +322,7 @@
     dessinerFrise('');
   }
   let surligne = null;
-  function surligner(el) { try { if (surligne && surligne !== el) surligne.style.outline = surligne.__vrmOutline || ''; if (el) { el.__vrmOutline = el.style.outline; el.style.outline = '2px solid #0F6B4C'; surligne = el; } } catch (_) {} }
+  function surligner(el) { try { if (surligne && surligne !== el) surligne.style.outline = surligne.__vrmOutline || ''; if (el) { el.__vrmOutline = el.style.outline; el.style.outline = '2px solid #16181D'; surligne = el; } } catch (_) {} }
 
   // ── UNE PAGE DU FORMULAIRE : remplir ce qui est là, relire ──
   async function page(o) {

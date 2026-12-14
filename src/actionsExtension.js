@@ -45,7 +45,7 @@ export const CMDS_PLATEFORME = Object.freeze([
   'baisserPrixVinted', 'planifierBaisses', 'annulerBaisses', 'lbcPrix', 'vcPrix',
   'lbcPause', 'lbcSupprime', 'lbcPublier', 'lbcRepondre', 'lbcOffre',   // 5.466 : + répondre à une offre Leboncoin
   'vcRepondre', 'vcOffre', 'vcOffreAimes', 'vcPreparer',
-  'creerVintedFiche', 'publierFiche', 'publierBrouillon', 'recreerVinted', 'republierVinted', 'reprendreRepub', 'refaireBrouillon',
+  'creerVintedFiche', 'publierFiche', 'publierBrouillon', 'recreerVinted', 'republierVinted', 'modifierAnnonceVinted', 'reprendreRepub', 'refaireBrouillon',
   'vacancesVinted',
 ]);
 

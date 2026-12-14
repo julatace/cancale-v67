@@ -155,11 +155,11 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
     dit(ev && ev.etat === 'a-faire' && !a1.gestes.some((g) => g.id === '71000017'), 'F8 Vestiaire : aucun clic, noté « à retirer toi-même »', ev);
     if (reg(a1.f)['vestiaire:71000017']) reg(a1.f)['vestiaire:71000017'].depuis = Date.now() - 31 * MN;   // le temps a passé
     await tick(a1.f);
-    const push = a1.f.j.vrmApi.filter((x) => x.corps && x.corps.action === 'retraits');
+    const push = a1.f.j.vrmApi.filter((x) => x.corps && x.corps.action === 'retraits' && x.corps.bilan !== true);   // (9 déc.) le bilan est une autre sonnerie
     const ev2 = reg(a1.f)['vestiaire:71000017'];
     dit(push.length === 1 && ev2 && ev2.alerteAt > 0, 'F8b après 30 min sans retrait : UNE sonnerie (/api/push action retraits), notée', { push: push.length, ev2 });
     await tick(a1.f);
-    dit(a1.f.j.vrmApi.filter((x) => x.corps && x.corps.action === 'retraits').length === 1, 'F8c la sonnerie ne repart pas au passage suivant', null);
+    dit(a1.f.j.vrmApi.filter((x) => x.corps && x.corps.action === 'retraits' && x.corps.bilan !== true).length === 1, 'F8c la sonnerie ne repart pas au passage suivant', null);
     // F2 — aucun onglet leboncoin.fr ⇒ en attente, puis fait à l'ouverture.
     const a2 = fond({ src, liste: lv, items: itemsLbc(), onglet: null });
     await tick(a2.f);
@@ -176,10 +176,11 @@ async function controles({ mut = {}, src = BG, sansA = false } = {}) {
     // F4 — réglage éteint.
     const a4 = fond({ src, liste: lv, items: itemsLbc(), reglage: { leboncoin: false } });
     const r4 = await tick(a4.f);
-    dit(a4.gestes.length === 0 && (reg(a4.f)[`leboncoin:${idL(17)}`] || {}).etat === 'attente', 'F4 réglage Leboncoin éteint (par défaut) ⇒ rien ne part', { r: r4, gestes: a4.gestes });
+    dit(a4.gestes.length === 0 && (reg(a4.f)[`leboncoin:${idL(17)}`] || {}).etat === 'attente', 'F4 réglage Leboncoin éteint (SON « false ») ⇒ rien ne part', { r: r4, gestes: a4.gestes });
+    // (9 déc., décision de Julien « tu mets en pause sur le bon coin tout seul ») aucun réglage posé ⇒ ALLUMÉ.
     const a4b = fond({ src, liste: lv, items: itemsLbc(), reglage: {} });
     await tick(a4b.f);
-    dit(a4b.gestes.length === 0, 'F4b aucun réglage posé ⇒ éteint, rien ne part', a4b.gestes);
+    dit(a4b.gestes.length === 1 && a4b.gestes[0].quoi === 'pause' && a4b.gestes[0].id === idL(17), 'F4b aucun réglage posé ⇒ ALLUMÉ par défaut : la pause part (9 déc.)', a4b.gestes);
     // F5 — geste jamais appris.
     const a5 = fond({ src, liste: lv, items: itemsLbc(), ui: { pause: false, reprise: false } });
     await tick(a5.f);

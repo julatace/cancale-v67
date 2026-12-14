@@ -1,0 +1,97 @@
+// ══════════════════════════════════════════════════════════════════════════════
+//  L'ATELIER — LA FICHE REMPLIE PAR L'IA DE CHROME (9 déc., lot atelier-vente)
+//  §2.9 et 28 nov. : AUCUNE clé IA ; seulement l'IA du navigateur (src/iaNavigateur.js : l'API Prompt de Chrome, sur
+//  l'appareil). Julien : proposée SEULEMENT sur Chrome d'ordinateur ; sur iPhone, AUCUNE mention d'IA.
+//
+//  · `iaProposable()` : l'API existe ET ce n'est ni un téléphone ni une tablette (iPhone, iPad, Android) ⇒ on peut la proposer.
+//    La disponibilité RÉELLE vient ensuite d'`etatIA()` (le modèle prêt, téléchargeable, en cours, absent).
+//  · `lectureImage()` : l'entrée IMAGE du Prompt API (multimodale) existe-t-elle ICI ? On le DEMANDE à l'API
+//    (`availability({ expectedInputs: [{ type: 'image' }] })`) — jamais supposé. Sans elle : la fiche est remplie depuis ce
+//    qu'il a écrit ou dicté, et l'écran le dit.
+//  · `remplirFiche()` : un tour, sortie contrainte par un schéma ; CHAQUE champ est VALIDÉ ici (`validerFiche`) et porte
+//    sa certitude : `sur: false` ⇒ l'écran l'affiche en gris « à vérifier ». Rien n'est jamais enregistré sans lui.
+// ══════════════════════════════════════════════════════════════════════════════
+import { apiModele, etatModele, ouvrirSession, demanderJSON, fermerSession } from '../iaNavigateur.js';
+import { ETATS_DEPOT } from '../depot/regles.js';
+
+export const CHAMPS_IA = Object.freeze(['marque', 'modele', 'taille', 'etat', 'couleur', 'description']);
+
+// Un téléphone ou une tablette (iPhone, iPad — y compris l'iPad « ordinateur » —, Android) : jamais d'IA proposée.
+export function appareilMobile(n = (typeof navigator !== 'undefined' ? navigator : null)) {
+  try {
+    if (!n) return true;
+    if (n.userAgentData && typeof n.userAgentData.mobile === 'boolean' && n.userAgentData.mobile) return true;
+    const ua = String(n.userAgent || '');
+    if (/iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return true;
+    if (/Macintosh/.test(ua) && Number(n.maxTouchPoints) > 1) return true;   // iPad qui se dit Mac
+    return false;
+  } catch (_) { return true; }
+}
+// Chrome d'ordinateur avec l'API ⇒ proposable (le modèle peut encore manquer : `etatIA`).
+export function iaProposable({ w, n } = {}) { return !appareilMobile(n) && !!apiModele(w); }
+
+export async function etatIA({ w, n, langue = 'fr' } = {}) {
+  if (!iaProposable({ w, n })) return 'absente';
+  return etatModele({ langue, w });
+}
+
+// L'entrée image existe-t-elle ? true · false (« pas su » = false : jamais promis).
+export async function lectureImage({ w } = {}) {
+  const api = apiModele(w);
+  if (!api || typeof api.availability !== 'function') return false;
+  try {
+    const a = await api.availability({ expectedInputs: [{ type: 'text' }, { type: 'image' }] });
+    return a === 'available' || a === 'downloadable' || a === 'downloading';
+  } catch (_) { return false; }
+}
+
+const SCHEMA = {
+  type: 'object',
+  properties: Object.fromEntries(CHAMPS_IA.map((k) => [k, { type: 'object', properties: { valeur: { type: 'string' }, sur: { type: 'boolean' } }, required: ['valeur', 'sur'] }])),
+  required: CHAMPS_IA,
+};
+const CONSIGNE = 'Tu remplis la fiche de vente d’un article d’occasion, en français. '
+  + 'Pour chaque champ, donne la valeur et "sur": true seulement si elle est écrite ou visible sans doute possible ; sinon une valeur vide ou "sur": false. '
+  + 'N’invente jamais une taille ni une marque. État parmi : ' + ETATS_DEPOT.join(', ') + '. Description : 2 phrases, sans prix.';
+
+const court = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+// La sortie du modèle VALIDÉE : { champ: { valeur, sur } } — une taille hors 15–55 (pointure, demi comprise) ou un état hors liste
+// tombe en « vide, pas sûr » ; une valeur vide n'est jamais « sûre ».
+export function validerFiche(o) {
+  const out = {};
+  for (const k of CHAMPS_IA) {
+    const x = o && typeof o[k] === 'object' && o[k] ? o[k] : {};
+    let v = court(x.valeur, k === 'description' ? 600 : 60);
+    let sur = x.sur === true && !!v;
+    if (k === 'taille') { const t = v.replace(',', '.').match(/\d{2}(?:\.5)?/); const n = t ? Number(t[0]) : NaN; v = Number.isFinite(n) && n >= 15 && n <= 55 ? String(t[0]).replace('.', ',') : ''; if (!v) sur = false; }
+    if (k === 'etat') { const e = ETATS_DEPOT.find((s) => s.toLowerCase() === v.toLowerCase()); v = e || ''; if (!e) sur = false; }
+    out[k] = { valeur: v, sur };
+  }
+  return out;
+}
+
+// Rend { ok: true, fiche, image: bool } ou { ok: false, raison }.
+// `texte` : ce qu'il a écrit ou dicté ; `images` : [Blob] (lues seulement si l'entrée image existe ici).
+export async function remplirFiche({ texte = '', images = [], surProgres = null, w } = {}) {
+  const image = images.length ? await lectureImage({ w }) : false;
+  const api = apiModele(w); if (!api) return { ok: false, raison: 'absente' };
+  let session = null;
+  try {
+    if (image) {
+      try { session = await api.create({ initialPrompts: [{ role: 'system', content: CONSIGNE }], expectedInputs: [{ type: 'text' }, { type: 'image' }] }); } catch (_) { session = null; }
+    }
+    if (!session) session = await ouvrirSession({ systeme: CONSIGNE, surProgres, w });
+    if (!session) return { ok: false, raison: 'absente' };
+    let r;
+    if (image && session.prompt) {
+      const contenu = [{ type: 'text', value: 'Ce que le vendeur dit : ' + (court(texte, 800) || '(rien)') }, ...images.slice(0, 3).map((b) => ({ type: 'image', value: b }))];
+      try { const s = await session.prompt([{ role: 'user', content: contenu }], { responseConstraint: SCHEMA }); const { extraireJson } = await import('../iaNavigateur.js'); const ob = extraireJson(s); r = ob ? { ok: true, objet: ob } : { ok: false, raison: 'forme' }; }
+      catch (_) { r = await demanderJSON(session, 'Ce que le vendeur dit : ' + court(texte, 800), SCHEMA); }
+    } else {
+      if (!court(texte, 10)) return { ok: false, raison: 'texte' };
+      r = await demanderJSON(session, 'Ce que le vendeur dit : ' + court(texte, 800), SCHEMA);
+    }
+    if (!r.ok) return { ok: false, raison: r.raison };
+    return { ok: true, fiche: validerFiche(r.objet), image };
+  } finally { fermerSession(session); }
+}

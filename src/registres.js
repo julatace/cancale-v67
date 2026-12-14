@@ -141,7 +141,12 @@ export function livreDesRecettes({ decl, periode, numDe = () => '', compteDe = (
 
 // ── LE REGISTRE DES ACHATS ─────────────────────────────────────────────────
 // Un achat qui n'a rien coûté : la règle de « Dépensé » (écran Achats).
-export const achatAnnule = (o) => /annul|rembours|refus/i.test(String((o && o.status) || ''));
+// (10 déc., Achats en trois états) Mesuré sur sa base (lecture seule, projections) : 3 achats « Canceled. Refund processed. » (Vinted
+// en anglais) n'étaient pas reconnus — ni ici, ni dans l'étape d'un achat, ni dans la fin d'un colis : un colis « disponible » relié
+// par SON n° de suivi à l'un d'eux restait « À retirer ». Et le champ MACHINE de la commande, `transaction_user_status: 'failed'`,
+// porte exactement les annulés et remboursés (774 sur 774, aucun autre). Les deux sont des faits de CET achat, jamais une ressemblance.
+export const RE_ACHAT_ANNULE = /annul|rembours|refus|cancel|refund/i;
+export const achatAnnule = (o) => !!o && (RE_ACHAT_ANNULE.test(String(o.status || '')) || String(o.transaction_user_status || '') === 'failed' || o._etatKops === 'annule' || o._etatKops === 'rembourse');
 // achats       : achats Vinted captés (chacun peut porter `compte`) ; null = pas su
 // hors         : achats hors plateforme saisis ({ id, title, price, date, source, numero })
 // fiches       : `vinted_annonce_numeros` (N°, buyPrice, buyFromId)

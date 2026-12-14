@@ -32,6 +32,7 @@
 //  autre dist/, pour juger la base). Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
+const { basculerSombre } = require('./_sombre.cjs');   // 9 déc. : « Mode sombre » = la pilule « Sombre » d'Apparence
 process.env.BANC_PORT = process.env.BANC_PORT || '9310';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs');
@@ -155,7 +156,7 @@ async function enTete(nav, { W, theme }) {
   // H1 (suite) — une sauvegarde qui rate : le nuage apparaît.
   await pg.route('**/rest/v1/**', (route) => { const m = route.request().method(); if (m === 'POST' || m === 'PATCH') return route.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"indisponible"}' }); return route.fallback(); });
   await pg.goto(`http://localhost:${PORT}/?tab=settings`, { waitUntil: 'domcontentloaded' }); await attendre(3000);
-  await pg.locator('[data-reglage-sombre]').first().click().catch(() => {});   // un réglage SYNCHRONISÉ (vinted_dark)
+  await basculerSombre(pg).catch(() => {});   // un réglage SYNCHRONISÉ (vinted_dark)
   await pg.waitForFunction(() => { const b = document.querySelector('.vrm-app-header .vrm-sync-status'); return b && /error|refus/.test(b.getAttribute('data-sync-etat') || ''); }, null, { timeout: 15000 }).catch(() => {});
   const s2 = await sonde(pg);
   dit(s2.nuage.some((x) => x === 'error' || x === 'refus'), 'H1', `${T} une sauvegarde ratée (503) fait apparaître le nuage`, JSON.stringify(s2.nuage));
@@ -175,7 +176,7 @@ async function parametres(nav, { W, theme }) {
     const set = document.querySelector('.vrm-set');
     const icones = {}; const doublons = [];
     for (const l of [...document.querySelectorAll('.vrm-set-liste .vrm-set-ligne, [data-categories-reglages] .vg-pm-tuile')].filter(vis)) {   /* (15 nov., verre 2) au téléphone, les catégories sont des TUILES (maquette validée) : la même règle, sur leur icône */
-      /* (15 nov.) une CATÉGORIE (plaque d'encre) et un réglage (icône gravée) ne se confondent pas : comparés chacun avec les siens */ const sv = l.querySelector('.vrm-set-ic svg, .vrm-pm-cat-ic svg, .vg-pm-tuile-ic svg'); if (!sv) continue; const k = (sv.closest('.vrm-pm-cat-ic, .vg-pm-tuile-ic') ? 'cat:' : 'reg:') + sv.innerHTML.replace(/\s+/g, ''); const n = (l.querySelector('.vrm-set-lib b') || l).innerText.trim();
+      /* (15 nov.) une CATÉGORIE (plaque d'encre) et un réglage (icône gravée) ne se confondent pas : comparés chacun avec les siens */ const sv = l.querySelector('.vrm-set-ic svg, .vrm-pm-cat-ic svg, .vg-pm-tuile-ic svg'); if (!sv) continue; const k = (sv.closest('.vrm-pm-cat-ic, .vg-pm-tuile-ic') || l.closest('[data-categorie-ouvrir]') ? 'cat:' : 'reg:')   /* (9 déc., v4) une catégorie est une rangée `data-categorie-ouvrir` */ + sv.innerHTML.replace(/\s+/g, ''); const n = (l.querySelector('.vrm-set-lib b') || l).innerText.trim();
       if (icones[k] && icones[k] !== n) doublons.push(`${icones[k]} = ${n}`); else icones[k] = n;
     }
     // Carte dans une carte : une liste (déjà une carte) dans un groupe qui en est une aussi,
@@ -190,11 +191,12 @@ async function parametres(nav, { W, theme }) {
     const main = document.querySelector('.vrm-main');
     return {
       doublons, n: Object.keys(icones).length, cdc,
-      orgaLigne: lignesListe.includes('Organisation'), orgaLien: !!document.querySelector('[data-reglage-organisation]') && vis(document.querySelector('[data-reglage-organisation]')),
+      // (9 déc., maquette v4 VALIDÉE : « Organisation » est la rangée de Ventes › Stock) UNE entrée, la sienne, visible.
+      orgaLigne: [...document.querySelectorAll('[data-reglage-organisation]')].filter(vis).length > 1, orgaLien: [...document.querySelectorAll('[data-reglage-organisation]')].some(vis),
       statut: st && vis(st) && h1 ? { haut: Math.round(st.getBoundingClientRect().top), titreHaut: Math.round(h1.getBoundingClientRect().top), titreBas: Math.round(h1.getBoundingClientRect().bottom) } : null,
       gauche: h1 && main ? Math.round(h1.getBoundingClientRect().left - main.getBoundingClientRect().left) : null,
       texte: set ? set.innerText : '',
-      avatars: [...document.querySelectorAll('[data-profil-compte] .vrm-set-avatar, [data-photo-profil] span')].filter((e) => vis(e) && /^[A-Z?]$|^$/.test(e.innerText.trim()) && e.getBoundingClientRect().width >= 40).length,
+      avatars: [...document.querySelectorAll('[data-profil-compte] .vrm-set-avatar, [data-photo-profil] span, .vrm-pm4-moi .vrm-pm4-av')]   /* (9 déc., maquette v4 26) l'avatar de la carte « Mon profil » */.filter((e) => vis(e) && /^[A-Z?]$|^$/.test(e.innerText.trim()) && e.getBoundingClientRect().width >= 40).length,
       photoHors: [...document.querySelectorAll('[data-photo-profil]')].filter((e) => vis(e) && !e.closest('[data-profil-compte]')).length,
       // (15 nov., rouges-connus) Une RANGÉE par endroit : « Bientôt » (`data-connexion-indispo`) vit DANS la rangée Discord de
       // `ConnexionsCompte` (11 nov., DJ6) — elle était comptée une seconde fois.
@@ -210,8 +212,9 @@ async function parametres(nav, { W, theme }) {
     await pg.locator('[data-categorie-retour]').first().click().catch(() => {}); await attendre(500);
   }
   // (15 nov., verre 2) Au téléphone : neuf tuiles à icône + « Mon compte » en carte à AVATAR (maquette validée) ⇒ 9 icônes distinctes.
-  dit(!m.doublons.length && m.n >= (W < 600 ? 9 : 12), 'H3', `${T} Réglages : une icône par ligne (${m.n} distinctes)`, m.doublons.join(' ¦ '));
-  dit(!m.orgaLigne && m.orgaLien, 'H3', `${T} « Organisation » n'est plus une ligne de la liste, mais reste joignable par son lien`, JSON.stringify({ ligne: m.orgaLigne, lien: m.orgaLien }));
+  // (9 déc., maquette v4 25) au téléphone : la carte du compte (avatar) + les HUIT catégories à icône ⇒ 8 icônes distinctes.
+  dit(!m.doublons.length && m.n >= (W < 600 ? 8 : 12), 'H3', `${T} Réglages : une icône par ligne (${m.n} distinctes)`, m.doublons.join(' ¦ '));
+  dit(!m.orgaLigne && m.orgaLien, 'H3', `${T} « Organisation » : UNE entrée, joignable (la rangée de Ventes › Stock)`, JSON.stringify({ ligne: m.orgaLigne, lien: m.orgaLien }));
   dit(!m.cdc.length, 'H3', `${T} Réglages : aucune carte dans une carte`, m.cdc.join(' ¦ '));
   dit(!m.statut || (m.statut.haut >= m.statut.titreHaut - 4 && m.statut.haut <= m.statut.titreBas), 'H3', `${T} « Enregistrement… » dans la ligne du titre, pas au-dessus`, JSON.stringify(m.statut));
   if (W >= 1024) {
@@ -229,7 +232,10 @@ async function parametres(nav, { W, theme }) {
   dit(!c.doublons.length, 'H3', `${T} Mon compte : une icône par ligne (${c.n} distinctes)`, c.doublons.join(' ¦ '));
   dit(!c.cdc.length, 'H3', `${T} Mon compte : aucune carte dans une carte`, c.cdc.join(' ¦ '));
   dit(c.avatars === 1 && c.photoHors === 0, 'H3', `${T} Mon compte : UN avatar (la photo se change dans la carte du profil)`, JSON.stringify({ avatars: c.avatars, photoHors: c.photoHors }));
-  dit(c.discord === 1, 'H3', `${T} Mon compte : Discord dit UNE fois`, String(c.discord));
+  // (9 déc., maquette v4 27) les connexions (Google, Discord…) sont dans « Mon compte › Connexion et sécurité », à un toucher.
+  let discord = c.discord;
+  if (!discord && await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').count()) { await pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').first().click().catch(() => {}); await attendre(900); discord = (await mesure()).discord; }
+  dit(discord === 1, 'H3', `${T} Mon compte (› Connexion et sécurité) : Discord dit UNE fois`, String(discord));
   await capture(pg, `ch-moncompte-${W}-${theme}`);
   if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `ch-moncompte-${W}-${theme}-page.png`), fullPage: true }).catch(() => {});
   dit(!o.journal.erreurs.length, 'H0', `${T} aucune erreur JS (Paramètres)`, o.journal.erreurs.join(' ¦ '));

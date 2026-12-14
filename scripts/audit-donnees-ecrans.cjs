@@ -162,7 +162,7 @@ const charger = (noms, ctx) => {
   console.log('\n── Une règle par nombre : le miroir serveur = l’app');
   {
     const norm = (t) => sansCommentaires(t).replace(/^export /, '').replace(/\s+/g, ' ').trim();
-    for (const n of ['ventesFaites', 'ventesDeclarables', 'montantRecuEbay', 'commandeEbayEngagee', 'montantCommandeLu']) {
+    for (const n of ['STATUT_FINALISEE_VERSEMENT', 'ETAT_VENTE_DEFINITIF', 'finaliseeAuVersement', 'ventesAuVersement', 'ventesFaites', 'ventesDeclarables', 'montantRecuEbay', 'commandeEbayEngagee', 'montantCommandeLu']) {
       const a = norm(extraire(APP, n)), s = norm(extraire(lire('api/_lib/ventes-regle.js').replace(/^export /mg, ''), n));
       dit(!!a && a === s, `${n} : identique dans App.jsx et api/_lib/ventes-regle.js`, !a ? 'absent de l’app' : !s ? 'absent du serveur' : 'le code diffère');
     }

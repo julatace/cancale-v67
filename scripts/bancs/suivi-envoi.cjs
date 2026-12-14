@@ -117,7 +117,9 @@ const ouvrir = async (b, vp, sombre) => {
 
 // Ventes natif → En route : un groupe de « Mes envois » (ou aucun), puis la rangée de la vente (par SA transaction) ; la fiche.
 const choisirGroupe = async (pg, g) => {
-  const retour = pg.locator('.n-poussee .n-barre-retour:visible').first();
+  // (9 déc., maquette v4 07) au téléphone, les étapes, la piste et les gestes de la fiche sont derrière son « ⋯ » : on l'ouvre (rien n'est relâché, la même lecture) ; le retour est le rond de la fiche.
+  if (await pg.locator('[data-vn-v4-plus-feuille]').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
+  const retour = pg.locator('.n-poussee .n-barre-retour:visible, [data-vn-v4-retour]:visible').first();
   if (await retour.count()) { await retour.click().catch(() => {}); await pg.waitForTimeout(500); }
   const cur = await pg.evaluate(() => { const t = document.querySelector('[data-mes-envois-groupe][aria-pressed="true"]'); return t ? t.getAttribute('data-mes-envois-groupe') : 'tous'; });
   if (cur === g) return;
@@ -125,13 +127,16 @@ const choisirGroupe = async (pg, g) => {
   if (g !== 'tous') { await pg.click(`[data-mes-envois-groupe="${g}"]`); await pg.waitForTimeout(500); }
 };
 const ouvrirVente = async (pg, tx, groupe = 'tous') => {
-  const retour = pg.locator('.n-poussee .n-barre-retour:visible').first();
+  // (9 déc., maquette v4 07) au téléphone, les étapes, la piste et les gestes de la fiche sont derrière son « ⋯ » : on l'ouvre (rien n'est relâché, la même lecture) ; le retour est le rond de la fiche.
+  if (await pg.locator('[data-vn-v4-plus-feuille]').count()) { await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400); }
+  const retour = pg.locator('.n-poussee .n-barre-retour:visible, [data-vn-v4-retour]:visible').first();
   if (await retour.count()) { await retour.click().catch(() => {}); await pg.waitForTimeout(500); }
   await choisirGroupe(pg, groupe);
   const l = pg.locator(`[data-vn-route="v:${tx}"]`).first();
   await l.waitFor({ timeout: 10000 });
   await l.scrollIntoViewIfNeeded();
   await l.click();
+  await pg.locator('[data-vn-v4-plus-fiche]:visible').first().click({ timeout: 3000 }).catch(() => {});
   await pg.locator(`[data-vn-parcours="v:${tx}"]`).first().waitFor({ state: 'visible', timeout: 10000 });
   await pg.waitForTimeout(400);
   return tx;

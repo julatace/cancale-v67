@@ -66,14 +66,21 @@ export function gesteSonde(s, { gestePoint, inst, liensSite }) {
 // (ça va) et l'encre (à faire) se dessinent.
 function RangeeSonde({ s, faire, gesteDe }) {
   const g = gesteDe(s);
+  // (10 déc., v4-suite-tvb — inventaire v4 n° 11 : « Pourquoi ? » écrit sur chaque ligne) La raison n'a plus sa ligne
+  // « Pourquoi ? » : une rangée SANS geste se déplie d'un toucher (chevron) et montre sa raison dessous ; une rangée avec
+  // un geste garde son geste au toucher, sa raison reste derrière « Pourquoi ? ».
+  const [ouvert, setOuvert] = React.useState(false);
   const ext = s.cle === 'extension' && s.etat === 'geste';
+  const raison = !!(s.pourquoi && s.pourquoi.length && (s.etat !== 'ok' || s.cle === 'extension'));
+  const lignesRaison = raison ? s.pourquoi.map((p) => <p key={p.k + JSON.stringify(p.v || {})} className="vrm-tvb-sonde-raison">{T(p)}</p>) : null;
   const valeur = s.valeur === '—' ? '—' : s.valeur ? T(s.valeur) : s.etat === 'ok' ? tr('tvb.s.ok') : '';
   return (
     <Rangee titre={T(s.titre)} sousTitre={T(s.sous)} valeur={valeur} valeurForte={s.etat === 'geste'}
       icone={<span className="vrm-tvb-sonde-point" data-ton={s.etat}/>}
-      onClick={g ? () => faire(g) : null} fin={g ? 'chevron' : null} className="vrm-tvb-sonde"
-      pied={s.pourquoi && s.pourquoi.length && (s.etat !== 'ok' || s.cle === 'extension') ? <Pourquoi attrs={{ 'data-tvb-sonde-pourquoi': s.cle }}>{s.pourquoi.map((p) => <p key={p.k + JSON.stringify(p.v || {})} className="vrm-tvb-sonde-raison">{T(p)}</p>)}</Pourquoi> : null}
-      attrs={{ 'data-tvb-sonde': s.cle, 'data-tvb-sonde-etat': s.etat, 'data-tvb-sonde-geste': g ? g.code : undefined,
+      onClick={g ? () => faire(g) : raison ? () => setOuvert((o) => !o) : null} fin={g || (raison && !ouvert) ? 'chevron' : null} className="vrm-tvb-sonde"
+      pied={!raison ? null : g ? <Pourquoi attrs={{ 'data-tvb-sonde-pourquoi': s.cle }}>{lignesRaison}</Pourquoi>
+        : ouvert ? <div className="vrm-tvb-sonde-raisons" data-tvb-sonde-pourquoi={s.cle}>{lignesRaison}</div> : null}
+      attrs={{ 'data-tvb-sonde': s.cle, 'aria-expanded': !g && raison ? (ouvert ? 'true' : 'false') : undefined, 'data-tvb-sonde-etat': s.etat, 'data-tvb-sonde-geste': g ? g.code : undefined,
         ...(ext ? { 'data-tvb-point': 'extension:ici', 'data-tvb-type': 'extension', 'data-tvb-geste-code': g ? g.code : '' } : {}) }}/>
   );
 }

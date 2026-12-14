@@ -88,7 +88,6 @@
 .vrm-idees-pied .sb-touche { min-height: 44px; }
 .vrm-idees-dit { margin: 0 0 10px; font-size: 13px; line-height: 1.4; color: var(--id-encre-2); }
 .vrm-idees-dit.is-geste { color: var(--id-ambre); }
-.vrm-idees-choix { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
 
 /* ── 158 · La meilleure heure ──────────────────────────────────────────── */
 .vrm-mh { margin: 6px 0 10px; font-size: 13.5px; line-height: 1.4; }

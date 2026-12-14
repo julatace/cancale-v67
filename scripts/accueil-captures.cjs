@@ -36,7 +36,7 @@ const ECRANS = [
   { nom: 'journee', tab: 'journee', w: 390, h: 844, dsf: 3, qualite: 25 },
   // (14 nov.) « À retirer » vit dans Achats (Colis a été réparti entre Ventes et Achats) : le code est sur la ligne.
   // Depuis la refonte d'Achats, « À retirer » est replié : on l'ouvre par le chemin de l'app (`vrm:retirer-ouvrir`) et on amène sa section en haut.
-  { nom: 'retirer', tab: 'achats', w: 390, h: 844, evenement: 'vrm:retirer-ouvrir', vers: '[data-retirer-repli]' },
+  // (7 déc., accueil-design) « À retirer » n'est plus montré par la page resserrée : sa capture est retirée du registre.
   // (15 nov.) Sans défilement : la liste des annonces dès son haut (au défilement, la barre de recherche en verre passait sur les rangées).
   // (1er déc., sans mouvement) Les trois grandes idées s'affichent en GRAND, côte à côte avec leur texte : capturées en 3×
   // (nettes sur un écran Retina), encodées par ffmpeg/libwebp (≤ 80 Ko, contrôlé par le banc).

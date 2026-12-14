@@ -22,6 +22,15 @@
 //       quitter « À envoyer » — la VRAIE route `api/widget.js` et la composition du
 //       cron (`lireDonneesColis` + `txsAExpedier`), règle partagée `depart-vente.js` ;
 //       deux n° différents, un n° coupé, un dépôt d'un autre n° ⇒ elle reste.
+//   T10 (9 déc., « colis Colissimo déposé, encore à déposer ») COLISSIMO, transporteur DÉJÀ rangé, aucun n° :
+//       le n° ID13 écrit dans le texte de SON e-mail (« *N° de suivi :* 8B… ») est relu ; 50 ventes au MÊME
+//       titre, UN seul e-mail La Poste « Votre colis est déposé ! » ⇒ seule la vente de CE n° quitte « À envoyer »
+//       (widget et rappels) ; chaque n° relu est celui de SA transaction ; deux n° différents, un code-barres de
+//       26 chiffres ⇒ rien ; lecture des textes ratée ⇒ rien écrit ; ligne relue illisible ⇒ elle reste ; le
+//       transporteur rangé n'est jamais retouché ; un bordereau qui porte déjà un n° n'est pas relu ;
+//   T11 la MÊME fusion dans l'extension (bloc « déposé ⇒ En route » du VRAI background.js EXÉCUTÉ) : n° relu
+//       (`parTx[tx].s`) ⇒ seule la vente de CE n° passe En route ; ligne sans `parTx` ⇒ rien ;
+//   T12 la réception (`parseBordereauEmail`) lit la MÊME règle (`suiviBordereauDuTexte`).
 //  Données inventées (dépôt public). `--prouve` : chaque mutation rougit.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -35,22 +44,30 @@ const MUTATIONS = {
   'texte coupé qui décide': [[LIB, "const entiers = lus.filter((e) => !texteCoupe(e.texte));", "const entiers = lus;"]],
   'désaccord entre deux e-mails ignoré': [[LIB, "if (noms.length > 1) return { r: 'plusieurs' };", ""]],
   'deux noms dans un texte ignorés': [[LIB, "if (textes.some((t) => transporteursNommes(t).size > 1)) return { r: 'plusieurs' };", ""]],
-  'transporteur déjà rangé écrasé': [[LIB, "if (b.transporteur != null) continue;", "if (b.transporteur) continue;"]],
-  'pas idempotent': [[LIB, "if (parTx[tx] || vus[tx]) continue;", ""]],
+  'transporteur déjà rangé écrasé': [[LIB, "const transp = b.transporteur == null && !parTx[tx] && !vus[tx];", "const transp = !b.transporteur && !parTx[tx] && !vus[tx];"]],
+  'pas idempotent': [[LIB, "const transp = b.transporteur == null && !parTx[tx] && !vus[tx];", "const transp = b.transporteur == null;"]],
+  'n° cherché une seule fois par règle oublié': [[LIB, "&& !(Number(suivisVus[tx] && suivisVus[tx].g) >= REGLE_SUIVI_TEXTE);", ";"]],
+  'transporteur rangé ⇒ n° jamais relu (avant le 9 déc.)': [[LIB, "    if (!transp && !suivi) continue;                      // idempotent", "    if (!transp) continue;"]],
+  'n° relu Mondial Relay seulement (avant le 9 déc.)': [['api/_lib/transporteur-bordereau.js', "  const c = RE_SUIVI_ID13.exec(s);\n  if (c) return { n: c[1], fin: c.index + c[0].length };\n", ""]],
+  'app : n° relu 8 chiffres seulement (avant le 9 déc.)': [[LIB, "typeof e.s === 'string' && formeSuiviBordereau(e.s))", "typeof e.s === 'string' && /^\\d{8}$/.test(e.s))"]],
+  'bordereau qui a déjà un n° relu quand même': [[LIB, "const sansSuivi = !String(b.suivi || '').trim() && !String(b.sp || '').trim() && !pdfS;", "const sansSuivi = true;"]],
+  'transporteur rangé retouché par la relecture du n°': [[LIB, "const d = c.transp ? decisionPourTx(emails) : {};", "const d = decisionPourTx(emails);"]],
+  'réception sans la règle partagée': [['api/email-inbound.js', "  data.suivi = suiviBordereauDuTexte(all);", "  { const m0 = all.match(/N[°ºo]?\\s*de\\s*suivi[\\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i); data.suivi = m0 && /^[A-Z0-9]{8,}$/.test(m0[1]) ? m0[1] : ''; }"]],
+  'extension sans le n° relu': [['vinted-sync-extension/background.js', " || nSv(formeRelue(relu && relu[x.tx] && relu[x.tx].s));", ";"]],
   'pas borné': [[LIB, "const lot = candidats.slice(0, Math.max(0, max));", "const lot = candidats;"]],
   'lecture des textes ratée prise pour vide': [[LIB, "if (!Array.isArray(textes)) return { fait: false, raison: 'textes illisibles — rien écrit' };", "if (!Array.isArray(textes)) textes = [];"], [LIB, "const textes = cles.length", "let textes = cles.length"]],
   'ligne de rangement illisible prise pour vide': [[LIB, "if (memo === undefined) return { fait: false, raison: 'ligne de rangement illisible — rien écrit' };", ""]],
   'identité par autre chose que le n°': [[LIB, "emailsParTx.get(tx).push({ cle: m[1], sujet: r.sujet || '' });", "emailsParTx.get(tx).push({ cle: m[1], sujet: r.sujet || '' }); for (const [k, v] of emailsParTx) if (k !== tx) v.push({ cle: m[1], sujet: r.sujet || '' });"]],
-  'select=data sur les bordereaux': [[LIB, "select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt`", "select=id,data,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt`"]],
+  'select=data sur les bordereaux': [[LIB, "select=id,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt,sp:meta->>suiviPdf`", "select=id,data,tx:meta->>transaction,transporteur:meta->>transporteur,suivi:meta->>suivi,recu:meta->>receivedAt,sp:meta->>suiviPdf`"]],
   'app qui écrase': [[LIB, "if (!bord.transporteur && typeof e.t === 'string' && e.t)", "if (typeof e.t === 'string' && e.t)"]],
-  'n° rangé écrasé': [[LIB, "if (!String(bord.suivi || '').trim() && typeof e.s === 'string'", "if (typeof e.s === 'string'"]],
+  'n° rangé écrasé': [[LIB, "if (!String(out.suivi || '').trim() && !String(out.suiviPdf || '').trim() && typeof e.s === 'string'", "if (typeof e.s === 'string'"]],
   'n° coupé qui compte': [[LIB, "if (texteCoupe(e.texte) && l.fin >= s.length - 1) continue;", ""]],
   'deux n° ⇒ le premier': [[LIB, "return lus.size === 1 ? [...lus][0] : '';", "return lus.size >= 1 ? [...lus][0] : '';"]],
   'widget sans les n° relus': [['api/widget.js', "  return avecRelus(b, relus);", "  return b;"]],
   'cron sans les n° relus': [['api/ship-reminders.js', "  return avecRelus(b, relus);", "  return b;"]],
   'cron qui ne la lance pas': [['api/ship-reminders.js', "transporteursAnciens = await passeTransporteursAnciens({", "transporteursAnciens = await (async () => null)({"]],
 };
-if (process.argv.includes('--prouve')) prouver(__filename, R, MUTATIONS);
+if (process.argv.includes('--prouve')) prouver(__filename, R, MUTATIONS, ['vinted-sync-extension/background.js']);
 else {
 process.env.CRON_SECRET = 'cle-banc-anciens';
 const OWNER = '11111111-2222-3333-4444-555555555555';
@@ -347,6 +364,138 @@ function base() {
     const n1 = APPELS.filter((a) => a.meth === 'GET' && /pdfB64/.test(a.u)).length;
     await lancer();
     dit(n1 === 2 && APPELS.filter((a) => a.meth === 'GET' && /pdfB64/.test(a.u)).length === 2, 'T9 relu une seule fois (idempotent)', n1);
+  });
+
+
+  // (9 déc.) T10 — LE CAS DE JULIEN, en données inventées : Colissimo, transporteur rangé à la réception, aucun n°
+  // (la réception d'avant le 29 nov. ne lisait pas l'ID13), l'étiquette relue n'en a pas donné ; 50 ventes au MÊME titre.
+  const N10 = 50, I_DEPOSE = 17;
+  const TX10 = Array.from({ length: N10 }, (_, i) => String(35000000000 + i));
+  const SV10 = (i) => '8B' + String(99000000000 + i);
+  const texteVinted = (i) => "E-mail Vinted\n\n*Bonjour vendeur, *\n\nRetrouve ton bordereau d'envoi *en pièce jointe* de cet e-mail.\n\n*Informations d'envoi :*\n*Article :* Adidas Handball Spezial marron taille 37,5\n*Format du colis :* 500.0 g \n*N° de suivi :* " + SV10(i) + " \n*À envoyer avant le :* 03/12/2026 17 h 23 \n*N° de transaction :* " + TX10[i] + "\n\n*Voici les prochaines étapes pour effectuer cette transaction :*\n\n1. *Emballe le ou les articles*\n 3. *Dépose le colis dans un point relais*\n\nColissimo (LaPoste) le plus proche de chez toi.";
+  const poser10 = async () => {
+    const H = 3600e3, NOW = Date.now(), iso = (ms) => new Date(ms).toISOString();
+    const { REGLE_PDF_COLISSIMO } = await import('file://' + path.join(R, 'api', '_lib', 'transporteur-pdf.js'));
+    const vente = (tx) => ({ transaction_id: Number(tx), title: 'Adidas Handball Spezial marron taille 37,5', status: 'Bordereau envoyé au vendeur', transaction_user_status: 'needs_action', date: iso(NOW - 50 * H), price: { amount: '60.0', currency_code: 'EUR' } });
+    LIGNES = [
+      { owner: OWNER, id: 'main', data: { vrm_widget_token: '', vinted_ship_done: {}, vinted_bords_shipped: {}, vinted_bords_hidden: {}, vinted_accounts_hidden: [], vinted_pickup_done: {}, vrm_colis_collected: [], vrm_lbc_colis_done: {}, vrm_vc_colis_done: {}, vrm_vc_numeros: {}, vrm_vc_liens: {} } },
+      { owner: OWNER, id: 'harvest_U1_orders_sold', data: { capturedAt: iso(NOW - 40 * H), resume: { at: iso(NOW - 40 * H), txns: TX10.map(Number) }, payload: { my_orders: TX10.map(vente) } } },
+      { owner: OWNER, id: 'harvest_U1_orders_purchased', data: { capturedAt: iso(NOW - 40 * H), resume: { at: iso(NOW - 40 * H), txns: [] }, payload: { my_orders: [] } } },
+      { owner: OWNER, id: 'panel_bords_done', data: {} },
+      // L'étiquette de chacun déjà relue : Colissimo, sans n° (l'état mesuré en base le 9 déc.).
+      { owner: OWNER, id: 'vrm_bord_transporteurs', data: { v: 1, pdf: Object.fromEntries(TX10.map((tx) => [tx, { t: 'colissimo', g: REGLE_PDF_COLISSIMO }])), pdfReste: 0 } },
+    ];
+    TX10.forEach((tx, i) => {
+      LIGNES.push(bord(tx, { transporteur: 'colissimo', transporteurPdf: 'colissimo', suivi: '', suiviPdf: '', pdfLu: 'ok', article: 'Adidas Handball Spezial marron taille 37,5', recu: iso(NOW - 48 * H + i * 1000) }));
+      if (i === 2) {        // deux e-mails du même n° de transaction qui ne disent pas le même n° ⇒ rien
+        LIGNES.push(reception('x2a', tx), texte('x2a', texteVinted(2)), reception('x2b', tx), texte('x2b', texteVinted(2).replace(SV10(2), SV10(98))));
+      } else if (i === 3) { // un code-barres de 26 chiffres n'est pas un n° de suivi
+        LIGNES.push(reception('x3', tx), texte('x3', texteVinted(3).replace(SV10(3), '42800000000101709002190114')));
+      } else LIGNES.push(reception('x' + i, tx), texte('x' + i, texteVinted(i)));
+    });
+    // UN seul e-mail La Poste « déposé », pour le n° de la vente n° 17 ; un « livré » d'un n° qui n'est à aucune vente.
+    const laPoste = (n, status, sujet) => ({ owner: OWNER, id: 'email_track_colissimo_' + n, data: { type: 'suivi', carrier: 'colissimo', suivi: n, status, statusLabel: 'Confirmation dépôt', subject: sujet, receivedAt: iso(NOW - 20 * H), emailAt: iso(NOW - 20 * H), sens: 'sortant' } });
+    LIGNES.push(laPoste(SV10(I_DEPOSE), 'transit', 'Votre colis est déposé !'), laPoste('8B' + String(99000000099), 'delivered', 'Confirmation de la livraison de votre colis'));
+    // Le dépôt du n° « deux n° différents » (vente n° 2) et celui du code-barres (vente n° 3) : ils ne doivent rien faire partir.
+    LIGNES.push(laPoste(SV10(2), 'transit', 'Votre colis est déposé !'), laPoste('42800000000101709002190114', 'transit', 'Votre colis est déposé !'));
+  };
+  await essaie('T10', async () => {
+    if (!mod) throw new Error('route absente');
+    await poser10(); APPELS = []; ECRITS = []; PANNE = () => false;
+    const { contexteVendeur } = await import('file://' + path.join(R, 'api', '_lib', 'owner.js'));
+    const widget = async () => { const w = (await import('file://' + path.join(R, 'api', 'widget.js'))).default; const res = { code: null, corps: null, status(n) { this.code = n; return this; }, json(o) { this.corps = o; return this; }, setHeader() {}, send() { return this; }, end() { return this; } }; await w({ method: 'GET', headers: {}, query: {} }, res); return res; };
+    const cron = async () => { const d = await contexteVendeur.run({ owner: OWNER }, () => mod._banc.lireDonneesColis()); const t = mod._banc.txsAExpedier(d); return t ? new Set([...t.vinted].map(String)) : null; };
+    const w0 = await widget(), c0 = await cron();
+    dit(w0.corps && w0.corps.ship && w0.corps.ship.vinted === N10 && c0 && c0.size === N10, 'T10 avant : les 50 ventes Colissimo (même titre) attendent leur envoi', JSON.stringify([w0.corps && w0.corps.ship, c0 && c0.size]));
+    // Lecture des textes ratée ⇒ rien écrit, rien ne bouge.
+    PANNE = (m, u) => m === 'GET' && /in\.\(email_texte_/.test(u);
+    const bp = bilan(await lancer());
+    const rp = rangement();
+    dit(bp && bp.fait === false && !Object.keys((rp && rp.parTx) || {}).length && !Object.keys((rp && rp.suivisVus) || {}).length, 'T10 lecture des textes ratée ⇒ aucun n° écrit, aucun « vu » (pas su ≠ rien)', JSON.stringify([bp, rp && rp.parTx]));
+    PANNE = () => false;
+    const wP = await widget();
+    dit(wP.corps && wP.corps.ship && wP.corps.ship.vinted === N10, 'T10 … et les 50 attendent toujours', JSON.stringify(wP.corps && wP.corps.ship));
+    // Trois passages (20 par passage, les plus récents d'abord).
+    for (let k = 0; k < 3; k++) await lancer();
+    const r = rangement();
+    const pt = (r && r.parTx) || {};
+    const justes = TX10.filter((tx, i) => i !== 2 && i !== 3 && pt[tx] && pt[tx].s === SV10(i));
+    dit(justes.length === N10 - 2, `T10 chaque n° relu est celui de SA transaction (${justes.length}/${N10 - 2})`, JSON.stringify(Object.entries(pt).slice(0, 4)));
+    dit(!(pt[TX10[2]] && pt[TX10[2]].s) && !(pt[TX10[3]] && pt[TX10[3]].s) && r.suivisVus && r.suivisVus[TX10[2]] && r.suivisVus[TX10[3]], 'T10 deux n° différents, ou un code-barres de 26 chiffres ⇒ aucun n° relu (noté vu)', JSON.stringify([pt[TX10[2]], pt[TX10[3]], r.suivisVus && r.suivisVus[TX10[2]]]));
+    dit(TX10.every((tx) => !(pt[tx] && pt[tx].t) && !(r.vus && r.vus[tx])), 'T10 le transporteur rangé (Colissimo) n\'est jamais retouché', JSON.stringify(pt[TX10[0]]));
+    dit(!ECRITS.some((e) => /^email\\?_bord\\?_/.test(e.id)), 'T10 aucune ligne de bordereau (avec PDF) réécrite');
+    const w1 = await widget(), c1 = await cron();
+    dit(w1.corps && w1.corps.ship && w1.corps.ship.vinted === N10 - 1, 'T10 widget : la vente déposée chez La Poste quitte « À envoyer » (49 restent)', JSON.stringify(w1.corps && w1.corps.ship));
+    dit(c1 && c1.size === N10 - 1 && !c1.has(TX10[I_DEPOSE]) && c1.has(TX10[2]) && c1.has(TX10[3]), 'T10 rappels : seule la vente au n° déposé sort — jamais une jumelle au même titre', JSON.stringify(c1 && [...TX10].filter((t) => !c1.has(t))));
+    // Idempotent : un 4e passage n'écrit rien de neuf pour cette passe.
+    const avant = JSON.stringify([pt, r.suivisVus]);
+    await lancer();
+    const r2 = rangement();
+    dit(JSON.stringify([r2.parTx, r2.suivisVus]) === avant, 'T10 passage suivant : rien relu, rien réécrit (idempotent)');
+    // Ligne relue illisible au moment de compter ⇒ rien fusionné : elle reste à envoyer.
+    PANNE = (m, u) => m === 'GET' && /id=eq\.vrm_bord_transporteurs/.test(u);
+    const c2 = await cron();
+    dit(c2 && c2.has(TX10[I_DEPOSE]), 'T10 ligne relue illisible ⇒ la vente reste « à envoyer » (pas su ≠ parti)', JSON.stringify(c2 && c2.size));
+    PANNE = () => false;
+    // Un bordereau qui porte DÉJÀ un n° (réception d'après le 29 nov.) n'est pas candidat : son texte n'est pas relu.
+    await poser10();
+    // Les 50 bordereaux portent leur n° : aucun n'est candidat, aucun texte n'est lu (un seul candidat
+    // pourrait tomber hors du lot borné de la passe et laisser passer la faute).
+    LIGNES = LIGNES.map((l) => { const k = TX10.indexOf(String(l.id).replace(/^email_bord_/, '')); return /^email_bord_/.test(l.id) && k >= 0 ? { ...l, data: { ...l.data, suivi: SV10(k) } } : l; });
+    APPELS = [];
+    await lancer();
+    const lusTextes = APPELS.filter((a) => a.meth === 'GET' && /email_texte_/.test(String(a.u))).map((a) => a.u).join(' ');
+    dit(lusTextes === '', 'T10 des bordereaux qui ont déjà leur n° : aucun texte relu', lusTextes.slice(0, 200));
+  });
+
+  // (9 déc.) T11 — LA MÊME FUSION DANS L'EXTENSION : le bloc « déposé ⇒ En route » du VRAI background.js, exécuté.
+  await essaie('T11', async () => {
+    const fs = require('fs');
+    const src = fs.readFileSync(path.join(R, 'vinted-sync-extension', 'background.js'), 'utf8');
+    const i0 = src.indexOf('const nSv = (v) =>');
+    const iIf = src.indexOf('if (aEnv.length) {', i0);
+    if (i0 < 0 || iIf < 0) throw new Error('bloc « déposé ⇒ En route » introuvable');
+    let prof = 0, fin = -1;
+    for (let k = iIf; k < src.length; k++) { const ch = src[k]; if (ch === '{') prof++; else if (ch === '}') { prof--; if (prof === 0) { fin = k + 1; break; } } }
+    const bloc = src.slice(i0, fin);
+    const TRANSPORTEURS_CARTE = { colissimo: 'Colissimo', mondialrelay: 'Mondial Relay', chronopost: 'Chronopost' };
+    const executer = new Function('lignes', 'sbGet', 'TRANSPORTEURS_CARTE', `return (async () => { ${bloc} })();`);
+    const H = 3600e3, NOW = Date.parse('2026-12-09T08:00:00Z');
+    const lignes0 = () => TX10.map((tx) => ({ tx, etat: 'a_expedier', suivi: '', bordereau: { tx }, date: NOW - 50 * H }));
+    const deposeLu = { suivi: SV10(I_DEPOSE), carrier: 'colissimo', at: new Date(NOW - 20 * H).toISOString() };
+    const sbGetDe = (ligneRangement) => async (q) => {
+      const u = decodeURIComponent(q);
+      if (/vrm_bord_transporteurs/.test(u)) return ligneRangement === undefined ? null : [ligneRangement];
+      if (/depart_/.test(u)) return [];
+      if (/email_track_/.test(u)) { const m = /meta->>suivi=in\.\(([^)]*)\)/.exec(u); const s = new Set(m ? m[1].split(',') : []); return s.has(deposeLu.suivi) ? [deposeLu] : []; }
+      return [];
+    };
+    const parTx = Object.fromEntries(TX10.map((tx, i) => [tx, { s: SV10(i), at: '2026-12-09T05:00:00Z' }]));
+    const l1 = lignes0();
+    await executer(l1, sbGetDe({ pdf: {}, parTx }), TRANSPORTEURS_CARTE);
+    const partis = l1.filter((x) => x.etat === 'en_route').map((x) => x.tx);
+    dit(partis.length === 1 && partis[0] === TX10[I_DEPOSE] && l1.find((x) => x.tx === TX10[I_DEPOSE]).bordereau === null, 'T11 extension : n° relu ⇒ seule la vente de CE n° passe En route (50 au même titre)', JSON.stringify(partis));
+    const l2 = lignes0();
+    await executer(l2, sbGetDe({ pdf: {} }), TRANSPORTEURS_CARTE);
+    dit(l2.every((x) => x.etat === 'a_expedier'), 'T11 extension : ligne sans n° relu ⇒ rien ne change', JSON.stringify(l2.filter((x) => x.etat !== 'a_expedier').map((x) => x.tx)));
+    const l3 = lignes0();
+    await executer(l3, sbGetDe(undefined), TRANSPORTEURS_CARTE);
+    dit(l3.every((x) => x.etat === 'a_expedier'), 'T11 extension : ligne illisible ⇒ rien ne change');
+    const l4 = lignes0(); l4[I_DEPOSE].suivi = 'XW123456789TS';
+    await executer(l4, sbGetDe({ pdf: {}, parTx }), TRANSPORTEURS_CARTE);
+    dit(l4.every((x) => x.etat === 'a_expedier'), 'T11 extension : un n° déjà rangé n\'est jamais remplacé par le n° relu');
+  });
+
+  // (9 déc.) T12 — la réception lit la MÊME règle (le texte Vinted réel : « *N° de suivi :* » en gras, ID13 Colissimo).
+  await essaie('T12', async () => {
+    const tb = await import('file://' + path.join(R, 'api', '_lib', 'transporteur-bordereau.js'));
+    dit(tb.suiviBordereauDuTexte(texteVinted(5)) === SV10(5), 'T12 l’ID13 Colissimo après « *N° de suivi :* »', tb.suiviBordereauDuTexte(texteVinted(5)));
+    dit(tb.suiviBordereauDuTexte('*N° de suivi :* 60385202 \n') === '60385202' && tb.suiviBordereauDuTexte('N° de suivi : XW123456789TS') === 'XW123456789TS', 'T12 Mondial Relay (gras compris) et Chronopost');
+    dit(tb.suiviBordereauDuTexte('les n° de suivi apparaissent ici') === '' && tb.suiviBordereauDuTexte('*N° de suivi :* 42800000000101709002190114') === '', 'T12 un mot de phrase ou un code-barres de 26 chiffres ⇒ rien');
+    const src = require('fs').readFileSync(path.join(R, 'api', 'email-inbound.js'), 'utf8');
+    const i = src.indexOf('function parseBordereauEmail');
+    const corps = src.slice(i, src.indexOf('\n}\n', i));
+    dit(/data\.suivi = suiviBordereauDuTexte\(all\);/.test(corps), 'T12 la réception (`parseBordereauEmail`) appelle la règle partagée');
   });
 
   console.log(`\n${ko ? '❌' : '✅'} transporteur des anciens bordereaux : ${ok} vert(s), ${ko} rouge(s)`);

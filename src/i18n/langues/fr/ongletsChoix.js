@@ -1,0 +1,26 @@
+// fr · la barre d'onglets au choix (9 déc., src/ongletsChoix.js, src/onglets/ModifierBarre.jsx).
+export default {
+  "onglets.plus": "Plus",
+  "onglets.plus.groupe": "Plus",
+  "onglets.modifier": "Modifier",
+  "onglets.modifier.titre": "Onglets de la barre",
+  "onglets.termine": "OK",
+  "onglets.dansBarre": "Dans la barre",
+  "onglets.autres": "Autres écrans",
+  "onglets.piedPlus": "« Plus » garde la dernière place.",
+  "onglets.piedCinq": "Cinq places : retire-en un pour en changer.",
+  "onglets.piedAutres": "Barre pleine : le dernier laisse sa place.",
+  "onglets.defaut": "Barre d'origine",
+  "onglets.retirer": "Retirer {ecran} de la barre",
+  "onglets.ajouter": "Ajouter {ecran} à la barre",
+  "onglets.deplacer": "Déplacer {ecran}",
+  "onglets.monter": "Monter",
+  "onglets.descendre": "Descendre",
+  "onglets.apercu": "Aperçu de la barre : {liste}",
+  "onglets.reglage.lib": "Onglets de la barre",
+  "onglets.reglage.desc": "Choisis et range les onglets du bas.",
+  "onglets.site.ebay": "eBay",
+  "onglets.site.leboncoin": "Leboncoin",
+  "onglets.site.vestiaire": "Vestiaire",
+  "onglets.site.vinted": "Vinted"
+};

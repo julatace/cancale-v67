@@ -29,13 +29,13 @@ import { empreinte, ancienneEmpreinte, cleCompatible } from './_lib/empreinte.js
 import { sendPushToAll, pushCategorieActive } from './_lib/push.js';
 import { suiteProduction, signalerProduction, SIGNAUX as SIGNAUX_PROD, SERIE_503, FENETRE_503_MS } from './_lib/alertes-production.js';
 import { proprietaireInstallation } from './_lib/signalement.js';
-import { texteArrivee } from './_lib/notif-textes.js';
+import { texteArrivee, lieuCourtNotif, codeAffichable } from './_lib/notif-textes.js';
 import { colisPerdu, normaliserSuivi, sujetHorsColis } from './_lib/etat-colis-email.js';
 import { DESTINATIONS, conversationDeLEmail } from './_lib/lien-notif.js';
 import { serveurDejaSonne } from './_lib/push-serveur.js';   // (28 nov., ext. 5.469) l'ordinateur allumé a déjà sonné CETTE conversation
 import { estSuppressionLbc, lireSuppressionLbc, texteSuppressionLbc, jourParis, CAT_LBC_SUPPRESSION, FAMILLE_LBC_SUPPRESSION } from './_lib/lbc-suppression.js';
 // (5 nov.) Les textes des notifications : fabriqués là où l'aperçu de Paramètres → Notifications les lit.
-import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse } from './_lib/notif-apercus.js';
+import { texteVendu, texteArgentRecu, texteVenduVestiaire, texteBordereau, texteOffre, texteMessage, texteAnnulation, texteLitige, texteRetourAchat, texteRetourDepose, texteRetourLivre, texteRembourse, texteVenduSite } from './_lib/notif-apercus.js';
 import { retourDuSuivi, etapeRetourDuSuivi, ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';   // (15 nov., lot retours-suivi)
 import { stampBordereau } from './_lib/stamp.js';
 // (9 nov., transporteurs inconnus) Le transporteur NOMMÉ dans le PDF du bordereau (sans IA, api/_lib/transporteur-pdf.js).
@@ -49,16 +49,17 @@ import { modifierLigneCas } from './_lib/cas.js';   // (11 nov.) le journal par 
 // (9 nov.) Solo : la vente d'un compte hors offre ne sonne pas (api/_lib/plan-regle.js).
 import { venteHorsPlanServeur } from './_lib/plan-vendeur.js';
 import { adressesDeLivraison, enveloppeDeLivraison, estAdresseCollectrice, normAdresse, sansEtiquette, resoudreProprietaire, fusionnerRegistres as fusionnerRegistresLib, PROPRIETAIRE_NEUTRE } from './_lib/proprietaire-email.js';
-import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, retirerLiensPreuve, PREFIXE_PREUVE, ID_LIENS_JOUR, reserverEnvois, MAX_ECHECS_ENVOI } from './_lib/preuve-adresse.js';
+import { retenue, cleLiens, jetonLien, lienConfirmation, emailConfirmation, retirerLiensPreuve, PREFIXE_PREUVE, ID_LIENS_JOUR, liensRestants, compterEnvoi, MAX_ECHECS_ENVOI } from './_lib/preuve-adresse.js';
 import { modifierNeutre } from './_lib/neutre-cas.js';
 import { normaliserEntrant, formeRecue, demasquerRelais } from './_lib/lire-email.js';
 import { sbCle } from './_lib/cle.js';
 import { numeroDuTitreApresCoupure, lireMarqueur, archiveDe, estArchive } from './_lib/numerotation.js';
 import { numerosDeVente, annoncesEbayParNumero, annoncesLbcParNumero, annoncesVcEnLigne, annoncesVintedParNumero, numerosRetiresEbay, doubleVenteApprise, notificationDoubleVente } from './_lib/double-vente.js';
 import { numVcVente, numerosVcAvecLiens } from './_lib/vestiaire-regle.js';
-import { normaliserRegistre, comptesActifs, lireReglageVendeur as lireReglageEbay, lireComptes as lireComptesEbay, accessToken as jetonEbayVendeur, modifierDonnee as modifierDonneeEbay } from './_lib/ebay.js';
+import { normaliserRegistre, comptesActifs, lireReglageVendeur as lireReglageEbay, lireComptes as lireComptesEbay, accessToken as jetonEbayVendeur, modifierDonnee as modifierDonneeEbay, lireDonnee as lireDonneeEbay } from './_lib/ebay.js';
 // (30 nov., ebay-publication-complete) Vendue sur Vinted / Vestiaire ⇒ retirée d'eBay PAR LE SERVEUR, app fermée (réglage allumé).
 import { retirerEbayServeur, numeroVenteVinted } from './_lib/ebay-retrait-serveur.js';
+import { LIGNE_EUROPE, famillesParNumero } from '../src/ebay/europe.js';   // (9 déc., lot ebay-europe)
 import { ID_VENTES_SERVEUR, ajouterVenteServeur } from './_lib/ventes-serveur.js';
 import { clientEbay } from './_lib/ebay-automatismes.js';
 import { marcheDuCompte } from './_lib/ebay-marches.js';
@@ -77,18 +78,23 @@ import { estEmailVestiaire, lireEmailVenteVc, fusionnerVenteEmailVc } from './_l
 // (9 nov.) Les autres e-mails Vestiaire (rappel d'envoi, annonce en attente / en ligne, offres, marketing).
 import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiaire-email-autres.js';
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
+import { lireCommandeRecue, cleRecue, ligneRecue } from './_lib/commande-recue.js';
+import { lireAnnulationVente, venteDesLignes, ligneAnnulation, idAnnulation } from './_lib/annulation-email.js';   // (13 déc., annulation-email) « La transaction a été annulée »   // (11 déc., colis-deduits) « <acheteur> a reçu sa commande »
 import { lireLitigeVinted, FAMILLE_LITIGE } from './_lib/litige-email.js';   // (1er déc.) un litige ouvert par l'acheteur
 import { lireEmailAchat, fusionAchatEmail, idAchatEmail, PREFIXE_A_VERIFIER } from './_lib/achats-email.js';
 import { verdictExpediteur, enteteAuthentification, resumeAuthentification } from './_lib/expediteur-authentifie.js';
 import { estConfirmationTransfert, lireConfirmationTransfert, authentifieGoogle, sansLienConfirmation, idCodeGmail } from './_lib/transfert-gmail.js';
 import { ordreStable, finALaFrontiere } from './_lib/ordre-stable.js';
 import { repondreSansCleService } from './_lib/cle-service.js';
-import { transporteurDeTexteBordereau, suiviMondialRelayDuTexte } from './_lib/transporteur-bordereau.js';
+import { transporteurDeTexteBordereau, suiviBordereauDuTexte } from './_lib/transporteur-bordereau.js';
 import { estBordereauRetour, lireBordereauRetour, estRemboursementAchat, lireRemboursementAchat, estDemandeRetourAchat, lireDemandeRetourAchat, PREFIXE_DEMANDE_RETOUR } from './_lib/retour-email.js';
 import { domaineReception, enveloppeDe, jetonsDesAdresses, vendeurDeJeton, adresseDeJeton, lireCodeTransfert, RAISON_QUARANTAINE, ID_CODE, ID_VU, ID_ESSAI, codeEssaiDe } from './_lib/adresse-reception.js';
 import { fetchAvecDelai } from './_lib/fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
 import { prefixeLike } from '../src/motifLike.js';
 import { versementConstate } from './_lib/versement-email.js';   // (5 déc.) un versement se constate, le sujet d'abord
+import { verdictExpediteurSite } from './_lib/vente-email-classeur.js';   // (11 déc., lot factures-pro-11dec) l'e-mail de vente Pro AUTHENTIQUE
+import { classerEmailVente, idsVenteEmail, fusionVenteEmail, annulerVenteEmailVc, PREFIXE_VENTE_EMAIL, SITES_CLASSES, FAMILLES_VENTE, FAMILLES_FIN } from './_lib/vente-email-classeur.js';   // (10 déc.) les ventes des autres sites lues sans gabarit
+import { numeroParMarqueBorne, champsMarque, numeroDesSuites, MARQUE_EMAIL_DELAI_MS, MARQUE_EMAIL_OCTETS_MAX } from './_lib/vente-marque-email.js';   // (11 déc., report de #1666) le N° d'une vente e-mail par la marque de sa photo
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 // ⚠️ CLÉ DE SERVICE QUAND ELLE EXISTE. Ces routes tournent sur le serveur, sans
@@ -548,6 +554,12 @@ function parseSaleEmail({ subject, text, html, attachments }) {
   }
   const emailMatch = cleanBody.match(/Adresse\s*e-mail\s*:\s*([a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i);
   if (emailMatch) data.email = emailMatch[1].trim();
+  // (11 déc., lot factures-pro-11dec) Le bloc « Coordonnées de l'acheteur » porte l'adresse en lien `mailto:` : quand le texte
+  // ne la donne pas (HTML seul), celle du lien qui SUIT le libellé « Adresse e-mail » — jamais une autre adresse du message.
+  if (!data.email && typeof html === 'string') {
+    const m = /Adresse\s*e-mail\s*:?[\s\S]{0,400}?mailto:([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/i.exec(html);
+    if (m) data.email = m[1].trim();
+  }
   // Pro seulement sur la MENTION de Vinted, jamais déduit de la seule présence
   // d'une adresse email dans le texte (une phrase de l'acheteur citée en
   // contiendrait une). Le numéro de transaction est l'identité de la facture.
@@ -616,15 +628,10 @@ function parseBordereauEmail({ subject, text, html, attachments }) {
   // « *N° de suivi :* 6B12345678901 » — l'astérisque (gras) cassait « : », et l'ID13 Colissimo commence par un CHIFFRE :
   // `suivi` restait vide, le colis ne se retrouvait pas au scan. Le gras est sauté ; l'ID13 (chiffre de 5 à 9, lettre,
   // 11 chiffres) est lu en plus des formes à deux lettres.
-  let suivi = all.match(/N[°ºo]?\s*de\s*suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i);
-  if (!suivi) suivi = all.match(/suivi[\s:*_]*([A-Z]{2}[A-Z0-9]{6,})/i);
-  // Garde-fou : un vrai n° de suivi est en MAJUSCULES/chiffres — sinon c'est un
-  // mot de phrase attrapé par erreur (ex. « suivi apparaissent »).
-  if (suivi && /^[A-Z0-9]{8,}$/.test(suivi[1].trim())) data.suivi = suivi[1].trim();
-  if (!data.suivi) { const c = all.match(/N[°ºo]?\s*de\s*suivi[\s:*_]*([5-9][A-Z]\d{11})(?![0-9A-Z])/); if (c) data.suivi = c[1]; }
-  // (9 nov.) Un n° Mondial Relay (8 chiffres) écrit après « N° de suivi » : la même
-  // identité (cet e-mail = CETTE transaction), que l'ancienne forme ne lisait pas.
-  if (!data.suivi) { const mr = suiviMondialRelayDuTexte(all); if (mr) data.suivi = mr; }
+  // (9 déc.) UNE règle, partagée avec la relecture des anciens bordereaux (api/_lib/transporteur-bordereau.js
+  // `suiviBordereauDuTexte`) : deux lettres + lettres/chiffres en MAJUSCULES (sinon un mot de phrase attrapé, ex.
+  // « suivi apparaissent »), puis l'ID13 Colissimo, puis 8 chiffres Mondial Relay (« *N° de suivi :* » compris).
+  data.suivi = suiviBordereauDuTexte(all);
   // (9 nov., Colis → Envoyés) Le transporteur NOMMÉ dans le texte de CET e-mail (sujet +
   // corps, jamais les pièces) : un seul nom, sinon rien (api/_lib/transporteur-bordereau.js).
   data.transporteur = transporteurDeTexteBordereau(subject + '\n' + body + '\n' + htmlText);
@@ -850,9 +857,14 @@ async function pushOnce(payload, categorie, alias = [], aussi = []) {
 // ⚠️ « Commande mise à jour » est volontairement SANS ACTION : les statuts de
 //    commande viennent de la moisson Vinted, jamais des emails (§33 — c'était la
 //    source des faux achats). On l'étiquette pour ne pas le redécouvrir.
+//    ⚠️ (13 déc., annulation-email — décision de Julien : « l'acheteur a annulé, je veux que ça soit mis à jour
+//    avant de capter sur Vinted ») UNE EXCEPTION : « La transaction a été annulée. L'acheteur va recevoir un
+//    remboursement. », CONSTATÉE, d'un expéditeur Vinted, reliée à SA vente par la conversation du lien (jamais le
+//    titre) ⇒ la ligne `vente_annulee_email_{tx}` (bloc 0a-ter du traitement, api/_lib/annulation-email.js).
+//    Pas reliée ⇒ elle reste ici, « connu, sans action », avec la raison. (Et 11 déc. : « a reçu sa commande ».)
 // (5 déc.) Le corps CONSTATE un favori : « <pseudo> a ajouté ton article « … » dans ses favoris ».
 const FAVORI_AJOUTE = /a\s+ajout[ée]\s+(?:ton|votre)\s+article[\s\S]{0,160}?favoris/i;
-function familleConnue(subject, from) {
+export function familleConnue(subject, from) {
   const s = String(subject || '');
   const f = String(from || '');
   if (/laiss[ée] une [ée]valuation|^Laisse une [ée]valuation/i.test(s)) return 'évaluation';
@@ -881,6 +893,21 @@ function familleConnue(subject, from) {
   // (6 nov.) Leboncoin « Suppression de vos annonces » (api/_lib/lbc-suppression.js) :
   // la même famille côté app (`familleEmail`) pour les e-mails déjà gardés.
   if (/^Suppression de vos annonces/i.test(s) && /leboncoin/i.test(f + ' ' + s)) return 'annonce Leboncoin supprimée';
+  // (12 déc., données propres) Mesurés « à vérifier · pas reconnu » sur la base (des COMPTES seulement, aucun
+  // contenu) : 16 e-mails que VRM envoie LUI-MÊME (alertes, factures) revenus dans la boîte, 11 « L'article … a
+  // été soldé à … » (un article en favori baisse son prix), des publicités eBay, l'avis Google « données partagées
+  // avec Vinted », un commentaire d'évaluation. Aucun n'appelle d'action : une famille, jamais une alerte.
+  // VRM est l'expéditeur ET le sujet est le sien (« VRM : … », « Facture … ») : une adresse de réception
+  // en vrm.center qui relaierait un e-mail d'un site garde son sujet d'origine et n'est pas prise ici.
+  if (/@(?:[a-z0-9-]+\.)*vrm\.center\b/i.test(f) && /^(?:VRM\s*:|Facture\b)/i.test(s)) return 'e-mail envoyé par VRM';
+  if (/^L['’]article .+ a [ée]t[ée] sold[ée] [àa] /i.test(s)) return "baisse de prix d'un article en favori";
+  if (/a comment[ée] ton [ée]valuation/i.test(s)) return 'évaluation';
+  if (/a ajout[ée] un nouvel article/i.test(s)) return "nouvel article d'un membre suivi";
+  if (/Termes et conditions|Partagez votre exp[ée]rience avec Vinted/i.test(s)) return 'information de Vinted';
+  if (/partag[ée] certaines donn[ée]es de votre compte Google/i.test(s)) return 'email de compte Vinted';
+  // Une publicité seulement : un sujet qui parle d'une commande, d'une vente, d'un colis ou d'un paiement n'est jamais pris ici.
+  if (/@reply\.ebay\./i.test(f) && !/commande|order|vendu|sold|achat|purchase|paiement|payment|colis|livraison|envoi|offre|offer|litige|retour/i.test(s)) return 'publicité eBay';
+  if (/@(?:[a-z0-9-]+\.)*ebay\.com\b/i.test(f) && /\bAPIs?\b|Security Advisory|developer/i.test(s)) return 'programme développeur eBay';
   return '';
 }
 
@@ -1017,6 +1044,31 @@ async function findNumeroByTitle(title) {
 // Aucune remise à zéro ⇒ exactement comme avant.
 async function marqueurVendeur() {
   return lireMarqueur(await duVendeur(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=mk:data->vrm_numerotation`), { ...sbCle(SUPABASE_KEY) });
+}
+// (2 déc., vente-email-marque ; reporté le 11 déc.) La marque de la photo d'un e-mail de vente, pour CE vendeur (l'adresse de
+// réception) : SA clé et SES fiches lues en projection (jamais `select=data`), UNE image, délai et taille bornés. Rend { etat, … }.
+async function marqueDeLaPhoto(photo) {
+  try {
+    const owner = proprietaireCourant();
+    if (!owner || owner === PROPRIETAIRE_NEUTRE || !photo) return { etat: 'sans-photo' };
+    const lireMain = async (select) => {
+      const r = await fetchAvecDelai(await duVendeur(`${SUPABASE_URL}/rest/v1/app_data?id=eq.main&select=${select}`), { headers: { ...sbCle(SUPABASE_KEY) } });
+      if (!r.ok) return undefined;
+      const rows = await r.json();
+      return Array.isArray(rows) ? rows : undefined;
+    };
+    return await numeroParMarqueBorne(photo, {
+      lireCle: async () => { const rows = await lireMain('cle:data->vrm_cle_marque->>cle'); return rows === undefined ? null : String((rows[0] && rows[0].cle) || ''); },
+      lireFiches: async () => { const rows = await lireMain('f:data->vrm_fiches_neuves'); if (rows === undefined) return null; const f = rows[0] ? rows[0].f : null; return f && typeof f === 'object' && !Array.isArray(f) ? f : {}; },
+      telecharger: async (url) => {
+        const r = await fetchAvecDelai(url, { headers: { Accept: 'image/jpeg' } }, MARQUE_EMAIL_DELAI_MS);
+        if (!r.ok) return null;
+        if (Number(r.headers.get('content-length')) > MARQUE_EMAIL_OCTETS_MAX) return null;
+        const b = Buffer.from(await r.arrayBuffer());
+        return b.length > MARQUE_EMAIL_OCTETS_MAX ? null : b;
+      },
+    });
+  } catch (_) { return { etat: 'pas-su' }; }
 }
 async function fichesVendeur() {
   try {
@@ -1188,8 +1240,13 @@ export async function retirerDEbayServeur(v, deps = {}) {
     if (!numeros.length) return null;
     return await retirerEbayServeur({
       owner, lireReglageVendeur: lireReglageEbay, lireComptes: lireComptesEbay, comptesActifs, marcheDuCompte, accessToken: jetonEbayVendeur,
-      client: ({ token, marche }) => clientEbay({ token, marche }), modifierDonnee: modifierDonneeEbay, maintenant: Date.now(), ...deps,
-    }, { numeros, venteMs: Number(v.venteMs) || Date.now(), ou: v.site === 'vestiaire' ? 'Vestiaire' : 'Vinted', ebay: lu.ebay, mk: lu.mk, raisonAvant });
+      client: ({ token, marche }) => clientEbay({ token, marche }), modifierDonnee: modifierDonneeEbay, maintenant: Date.now(),
+      // (9 déc., lot ebay-europe) les copies eBay.de/.it/.es d'une paire (une famille) se retirent TOUTES.
+      lireFamillesEurope: async (o) => { const reg = await lireComptesEbay(o); if (!reg) return null; const rs = []; for (const c of comptesActifs(reg)) { const r = await lireDonneeEbay(LIGNE_EUROPE + (c.suffixe || ''), o); if (r) rs.push(r); } return famillesParNumero(rs); },
+      ...deps,
+    }, { numeros, venteMs: Number(v.venteMs) || Date.now(), ou: v.site === 'vestiaire' ? 'Vestiaire' : 'Vinted', ebay: lu.ebay, mk: lu.mk, raisonAvant,
+      // (9 déc.) L'identité de CETTE vente : un lot à plusieurs exemplaires ne baisse qu'une fois par vente.
+      cleVente: /^\d{3,20}$/.test(String(v.tx || '')) ? String(v.site || 'vinted') + ':' + String(v.tx) : '' });
   } catch (_) { return null; }
 }
 async function notifierDoubleVente(numero, titre, venduSur = 'vinted') {
@@ -1260,7 +1317,7 @@ async function prixAchatParTitre(title) {
 // elle ». Pure, exécutée par `audit-flux-divers.cjs`.
 export function phraseConseilOffre(juge, offre) {
   const o = Number(offre);
-  const m = (juge && juge.mots) || motsArticle('sneakers');
+  const m = (juge && juge.mots) || motsArticle('autre');
   if (!juge || !juge.etat) return ' — expire en 24h.';
   if (juge.etat === 'ambigu') return ` — ${juge.n || 'plusieurs'} ${m.noms} portent ce titre dans VRM : ouvre la conversation pour savoir ${m.laquelle} avant de répondre.`;
   if (juge.etat === 'unique' && Number.isFinite(o)) return ` — ${m.un} à ce titre a coûté ${Math.round(juge.prix)} € dans VRM (reconnu${m.e} au titre seulement) : vérifie que c'est ${m.lui} avant de répondre.`;
@@ -1846,7 +1903,13 @@ export async function lireRegistrePourAdresses(adresses) {
     if (!rp.ok) return null;
     const jp = await rp.json();
     if (!Array.isArray(jp)) return null;
-    if (!(jp[0] && String(jp[0].pret) === 'true' && Number(jp[0].version) === VERSION_ADRESSES)) return undefined;   // pas remplie, ou d'une autre version : l'ancienne lecture
+    // (7 déc., banc des milliers) Le marqueur que la migration 055 ÉCRIT est `{ version: 1, depuis }` — posé EN DERNIER,
+    // après le remplissage, et EFFACÉ par la base au premier échec d'un déclencheur : sa présence à la bonne version EST
+    // « remplie » (contrat §3.11 de 2026-12-05-echelle-base.md). La route exigeait en plus `pret: 'true'`, que rien
+    // n'écrit : en production (lu le 7 déc.) chaque e-mail relisait encore le registre de TOUS les vendeurs. Un `pret`
+    // posé et différent de 'true' garde l'ancienne lecture.
+    const pretLu = jp[0] && jp[0].pret != null ? String(jp[0].pret) : null;
+    if (!(jp[0] && (pretLu === null || pretLu === 'true') && Number(jp[0].version) === VERSION_ADRESSES)) return undefined;   // pas remplie, ou d'une autre version : l'ancienne lecture
     const liste = voulues.map((a) => '"' + a + '"').join(',');
     const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/email_adresses?adresse=in.(${encodeURIComponent(liste)})&select=adresse,owner,prouvee&order=adresse.asc,owner.asc`, { headers: sbCle(SUPABASE_KEY), signal });
     if (r.status === 404) return undefined;                                   // table absente : l'ancienne lecture
@@ -2266,6 +2329,8 @@ export function bodyNotifColis(track, carrier) {
   }
   // (23 oct.) Le transporteur ÉCRIT que le colis repart : on le dit, sans dire
   // « perdu » (Vinted rembourse souvent tout seul), avec le geste.
+  // (7 déc.) Le colis d'une VENTE (sortant) : l'acheteur est remboursé, le vendeur suit sa vente.
+  if (t.status === 'retour' && t.sens === 'sortant') return `${nom}${t.suivi ? ' — n°' + t.suivi : ''} : le transporteur te le renvoie. Vérifie la vente sur Vinted.`;
   if (t.status === 'retour') return `${nom}${t.suivi ? ' — n°' + t.suivi : ''} : le transporteur écrit qu'il repart chez l'expéditeur. Vérifie le remboursement dans la conversation Vinted.`;
   // (revue du 23 oct., n° 7) Un colis qu'il a VENDU : c'est l'acheteur qui l'a retiré.
   if (t.status === 'delivered' && t.sens === 'sortant') return `${nom}${t.suivi ? ' — n°' + t.suivi : ''} : l'acheteur a retiré son colis.`;
@@ -2344,8 +2409,9 @@ async function titreAchatDuColis(track) {
     const suivi = String((track && track.suivi) || ''), code = codeColisNorm(track && track.code);
     if (!suivi && !code) return '';
     const [sv, sm, rel] = await Promise.all([
-      suivi ? lireLignes('id=like.harvest_*_suivi_*&select=id,tx:meta->>tx,suivi:meta->>suivi,sv:meta->>suivisVinted,sl:meta->>suivisLusAt') : [],
-      suivi ? lireLignes('id=like.colis_suivi_*&select=id,suivi:meta->>suivi,tx:meta->>tx,uid:meta->>uid') : [],
+      // (10 déc., revue de logique) Par PAGES (§4.5) : au-delà de 1 000 lignes, un lien rangé après la 1 000e ne se lisait pas.
+      suivi ? lirePagine('id=like.harvest_*_suivi_*&select=id,tx:meta->>tx,suivi:meta->>suivi,sv:meta->>suivisVinted,sl:meta->>suivisLusAt') : [],
+      suivi ? lirePagine('id=like.colis_suivi_*&select=id,suivi:meta->>suivi,tx:meta->>tx,uid:meta->>uid') : [],
       code ? supabaseLireRow('panel_colis_relais') : { lu: true, data: {} },
     ]);
     const liens = liensDesLignes(sv, sm);
@@ -2422,13 +2488,15 @@ export async function modeScript(mode, req, res) {
     if (lignes === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
     const pretes = lignes.filter((l) => l && /^vrm_email_preuve_[0-9a-f]{40}$/.test(String(l.id || '')) && l.data && l.data.adresse && l.data.nonce && Date.parse(l.data.expire) > maintenant);
     // Le plafond de TOUTE l'installation : la boîte VRM envoie aussi les
-    // factures Pro, sur un quota Gmail partagé. Réservé par comparer-et-échanger
-    // AVANT de rendre les liens ; illisible ⇒ rien ne part (« pas su »).
+    // factures Pro, sur un quota Gmail partagé ; illisible ⇒ rien ne part (« pas su »).
+    // (7 déc., fix-mails-cycle) LU ici, plus réservé : le compteur monte dans `preuve-envoyee`, quand
+    // un lien est vraiment parti. Avant, 20 réservations perdues au premier refus de Gmail, deux fois,
+    // grillaient les 40 liens du jour pour 0 e-mail envoyé.
     let k = 0;
     if (pretes.length) {
-      const resa = await modifierNeutre(ID_LIENS_JOUR, (d) => { const r = reserverEnvois(d, { n: pretes.length, maintenant }); return r.k ? { data: r.data, valeur: r.k } : { valeur: 0 }; });
-      if (!resa) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
-      k = resa.valeur || 0;
+      const lu = await modifierNeutre(ID_LIENS_JOUR, (d) => ({ valeur: Math.min(pretes.length, liensRestants(d, { maintenant })) }));
+      if (!lu) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
+      k = lu.valeur || 0;
     }
     const envois = pretes.slice(0, k)
       .map((l) => { const lien = lienConfirmation(l.id, jetonLien(cle, l.id, l.data.nonce, l.data.expire)); return { id: l.id, adresse: l.data.adresse, ...emailConfirmation(l.data.adresse, lien, l.data.langue) }; });
@@ -2493,7 +2561,10 @@ export async function modeScript(mode, req, res) {
       if (r.ok) { const j = await r.json(); if (Array.isArray(j)) n = j.length; }
     } catch (_) { n = null; }
     if (n === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
-    res.status(200).json({ ok: true, ...(n ? {} : { deja: true }) });
+    // (7 déc., fix-mails-cycle) Le lien est PARTI : c'est maintenant qu'il compte dans les 40 du jour.
+    // Un compteur pas écrit ne défait rien (l'e-mail est parti, la demande est marquée) : il est dit.
+    const compte = n ? await modifierNeutre(ID_LIENS_JOUR, (d) => ({ data: compterEnvoi(d), valeur: true })) : null;
+    res.status(200).json({ ok: true, ...(n ? {} : { deja: true }), ...(n && !compte ? { compteur: 'pas-su' } : {}) });
     return;
   }
   if (!proprietaireCourant() && cloisonneeScript) { res.status(503).json({ ok: false, error: 'vendeur-inconnu', message: "VRM_OWNER_UID n'est pas réglé : je ne sais pas à quelle boutique appartient cette boîte." }); return; }
@@ -2517,19 +2588,25 @@ export async function modeScript(mode, req, res) {
     const actifRows = await lireLignes('id=eq.vrm_pro_facture&select=actif:data->actif');
     if (actifRows === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
     if (!(actifRows[0] && actifRows[0].actif)) { res.status(200).json({ ok: true, actif: false, factures: [] }); return; }
-    const enFile = await lireLignes('id=like.email_invoice_*&data->>status=eq.queued&select=id');
+    // (10 déc., revue de logique) La file en SCALAIRES, par pages (§4.4, §4.5) — avant : `select=id,data` sur toutes les
+    // factures en file (HTML et PDF du formulaire de retour compris), en une requête plafonnée à 1 000 lignes. Le lourd
+    // n'est lu que pour LA facture servie ; une par passage (le script repasse chaque minute), choisie en tournant
+    // avec la minute : une facture que Gmail garde « à vérifier » ne bloque jamais les autres.
+    const enFile = await lirePagine('id=like.email_invoice_*&data->>status=eq.queued&select=id,buyerEmail:data->>buyerEmail');
     if (enFile === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
-    if (!enFile.length) { res.status(200).json({ ok: true, actif: true, factures: [] }); return; }
+    const pretes = enFile.filter((r) => r && r.buyerEmail);
+    if (!pretes.length) { res.status(200).json({ ok: true, actif: true, factures: [] }); return; }
+    const servie = pretes[Math.floor(Date.now() / 60000) % pretes.length];
     const [cfgRows, rows] = await Promise.all([
-      lireLignes('id=eq.vrm_pro_facture&select=data'),
-      lireLignes('id=like.email_invoice_*&data->>status=eq.queued&select=id,data'),
+      lireLignes('id=eq.vrm_pro_facture&select=actif:data->actif,nom:data->>nom,logo:data->>logo'),
+      lireLignes(`id=eq.${encodeURIComponent(servie.id)}&data->>status=eq.queued&select=id,number:data->>number,buyerEmail:data->>buyerEmail,html:data->>html,retourB64:data->>retourB64,retourNom:data->>retourNom`),
     ]);
     if (cfgRows === null || rows === null) { res.status(503).json({ ok: false, error: 'base-injoignable' }); return; }
-    const cfg = (cfgRows[0] && cfgRows[0].data) || null;
+    const cfg = cfgRows[0] || null;
     if (!cfg || !cfg.actif) { res.status(200).json({ ok: true, actif: false, factures: [] }); return; }
-    const factures = rows.filter((r) => r && r.data && r.data.buyerEmail)
-      .map((r) => ({ id: r.id, number: r.data.number || '', buyerEmail: r.data.buyerEmail, html: r.data.html || '',
-        retourB64: r.data.retourB64 || '', retourNom: r.data.retourNom || '' }));
+    const factures = rows.filter((r) => r && r.buyerEmail)
+      .map((r) => ({ id: r.id, number: r.number || '', buyerEmail: r.buyerEmail, html: r.html || '',
+        retourB64: r.retourB64 || '', retourNom: r.retourNom || '' }));
     res.status(200).json({ ok: true, actif: true, nom: cfg.nom || '', logo: cfg.logo || '', factures });
     return;
   }
@@ -2602,6 +2679,92 @@ async function traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now) {
   { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: a.titre }; }
   await logEmail({ type: 'achat-site', subject: mail.subject || '', from: mail.from, site: a.site, commande: a.commande, famille: lu.famille, nouvelle });
   await repondre(res, 200, { ok: true, type: 'achat-site', site: a.site, famille: lu.famille, commande: a.commande, ligne: id, nouvelle, rejeu: r === false, total: a.prix.total });
+  return true;
+}
+
+// (10 déc., lot ventes-email-plateformes) LES VENTES LEBONCOIN, EBAY, VESTIAIRE LUES DANS LEUR E-MAIL, SANS GABARIT.
+// Julien : « ça ne sert à rien que je t'envoie le modèle du mail, il est sûrement amené à changer ». Le classeur
+// (api/_lib/vente-email-classeur.js) lit un FAISCEAU d'indices (expéditeur exact et signé, sujet d'abord en cinq langues,
+// n° de commande / d'annonce dans le texte, le chemin des liens ou les données schema.org, montant, date limite) et rend
+// `sure` · `probable` · `inconnu` · `exclu`. Le vendeur est DÉJÀ décidé par l'adresse de réception (§5).
+//   · sûre ⇒ UNE ligne `vente_email_{site}_{c|a}{n°}` (comparer-et-échanger : rejeu, deux e-mails ⇒ la même ligne), lue
+//     par l'app (Ventes, Aujourd'hui, vendu) tant que la capture du site ne porte pas la même identité ; Vestiaire : la
+//     vente entre AUSSI dans `vc_ventes` (la clé de l'extension = l'identifiant de l'article), comme le chemin du 2 nov. ;
+//   · probable ⇒ la même ligne, `issue: 'probable'` (« à confirmer », hors de tout total), et l'e-mail gardé ENTIER ;
+//   · une fin (annulation, retour) ne se range que sur une vente CONNUE par la même identité ; sinon gardée, rien défait ;
+//   · un faux expéditeur ⇒ gardé entier « à vérifier », jamais une vente ;
+//   · lecture ou écriture ratée ⇒ 503 (le service de réception rejoue), jamais 200 sur une vente pas rangée.
+// Rend `true` quand l'e-mail est traité (réponse envoyée), `false` sinon (le flux continue).
+async function traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, cls) {
+  if (!cls || !SITES_CLASSES.includes(cls.site)) return false;
+  const subject = mail.subject || '';
+  const ko503 = async () => { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu ranger cette vente : renvoie l'e-mail." }); };
+  if (cls.issue === 'exclu' && cls.evenement === 'faux-expediteur') {
+    await garderInconnu(corpsBrut, mail, 'faux expéditeur : ' + cls.raison, '', true);
+    if (ecritureRatee()) { await ko503(); return true; }
+    await logEmail({ type: 'vente-site-exclue', subject, from: mail.from, site: cls.site, raison: cls.raison });
+    await repondre(res, 200, { ok: true, type: 'vente-site-exclue', garde: true, site: cls.site, evenement: cls.evenement, raison: cls.raison });
+    return true;
+  }
+  const estVente = FAMILLES_VENTE.includes(cls.evenement), estFin = FAMILLES_FIN.includes(cls.evenement);
+  if (cls.issue === 'exclu' || cls.issue === 'inconnu' || (!estVente && !estFin)) return false;
+  const emailAt = dateDeLEmail(corpsBrut) || now;
+  const messageId = String(mail.messageId || '').slice(0, 300);
+  const c = cls.champs || {};
+  // LA LIGNE : par le n° de commande, sinon par l'annonce ; une ligne déjà rangée sous l'une des deux gagne.
+  const ids = idsVenteEmail(cls.site, c);
+  let id = ids[0] || '', existe = false;
+  if (ids.length) {
+    const lues = await lireLignes(`id=in.(${ids.map(encodeURIComponent).join(',')})&select=id`);
+    if (lues === null) { await ko503(); return true; }
+    const deja = ids.find((x) => lues.some((l) => l && l.id === x));
+    if (deja) { id = deja; existe = true; }
+  }
+  if (estFin) {
+    // Une fin ne crée jamais une vente : sans vente connue sous la même identité, rien n'est défait et l'e-mail suit son
+    // chemin (une annulation d'ACHAT — lui acheteur — est lue par api/_lib/achats-email.js ; sinon il est gardé à la fin).
+    if (!existe || cls.issue !== 'sure') return false;
+  }
+  if (!id) id = `${PREFIXE_VENTE_EMAIL}${cls.site}_m${empreinte(messageId || (subject + '|' + emailAt + '|' + corpsTexte.slice(0, 400)))}`;
+  let nouvelle = false;
+  const r = await modifierCas(id, (cur) => { nouvelle = !cur; return fusionVenteEmail(cur, cls, { messageId, emailAt, recuLe: now }); });
+  if (r === null) { await ko503(); return true; }
+  let nouvelleVc = false;
+  // VESTIAIRE : la vente sûre entre aussi dans `vc_ventes` (la clé de l'extension est l'identifiant de l'ARTICLE) — Ventes,
+  // Colis, Aujourd'hui, le widget et les rappels la lisent déjà. Seulement une vente « à expédier » (vente, étiquette,
+  // rappel) : un colis reçu ou un versement ne ressuscite jamais un « à expédier ». Une annulation sûre ne défait qu'une
+  // vente connue PAR E-MAIL SEULEMENT (l'extension, elle, relit l'état chez Vestiaire).
+  if (cls.site === 'vestiaire' && cls.issue === 'sure' && /^\d{5,15}$/.test(String(c.annonce || ''))) {
+    if (['vente', 'etiquette', 'rappel'].includes(cls.evenement)) {
+      const net = c.montant && c.montant.net && c.montant.net.devise === 'EUR' ? c.montant.net : null;
+      const prix = c.montant && c.montant.prix && c.montant.prix.devise === 'EUR' ? c.montant.prix : null;
+      const v = { productId: String(c.annonce), date: emailAt, limite: c.limite || '', montant: net ? { valeur: net.valeur, devise: 'EUR', cle: 'vousGagnez' } : null,
+        prixVente: prix ? { valeur: prix.valeur, devise: 'EUR' } : null, titre: c.titre || '', photo: '', etiquette: cls.evenement === 'etiquette' ? true : null };
+      const rv = await modifierCas('vc_ventes', (cur) => { const f = fusionnerVenteEmailVc(cur, v, now); nouvelleVc = f.nouvelle; return f.change ? f.data : undefined; });
+      if (rv === null) { await ko503(); return true; }
+      if (nouvelleVc) { try { const nVc = await numeroVenteVc(v); await retirerDEbayServeur({ site: 'vestiaire', numeroLu: nVc, venteMs: Date.parse(now) }); await notifierDoubleVente(nVc, v.titre, 'vestiaire'); } catch (_) {} }
+    } else if (estFin) {
+      const rv = await modifierCas('vc_ventes', (cur) => annulerVenteEmailVc(cur, String(c.annonce), now));
+      if (rv === null) { await ko503(); return true; }
+    }
+  }
+  // « Nouvelle vente Vestiaire · 120 € » : une fois par vente (son identité), seulement pour une vente SÛRE qui naît.
+  if (estVente && cls.issue === 'sure' && nouvelle) {
+    const m = c.montant || {};
+    const montant = [m.net, m.prix, m.total].find((x) => x && x.devise === 'EUR');
+    const tagId = String(id).slice(PREFIXE_VENTE_EMAIL.length);
+    try { await pushOnce({ ...texteVenduSite({ site: cls.site, titre: c.titre || '', montant: montant ? montant.valeur : null }), tag: `vente-email-${tagId}`,
+      url: cls.site === 'vestiaire' && c.annonce ? DESTINATIONS.vcVente({ id: c.annonce }) : DESTINATIONS.venteSite({ site: cls.site }) }, 'vente', cls.site === 'vestiaire' && c.annonce ? [`vc-vente-${c.annonce}`] : []); } catch (_) {}
+  }
+  if (cls.issue === 'probable') {
+    // « À confirmer » : l'e-mail est gardé ENTIER (il sert à apprendre), jamais jeté.
+    await garderInconnu(corpsBrut, mail, `${cls.site} : vente à confirmer (${cls.raison || 'indices insuffisants'})`, '', true);
+    if (ecritureRatee()) { await ko503(); return true; }
+  }
+  { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: c.titre || '' }; }
+  await logEmail({ type: 'vente-site', subject, from: mail.from, site: cls.site, issue: cls.issue, evenement: cls.evenement, nouvelle });
+  await repondre(res, 200, { ok: true, type: 'vente-site', site: cls.site, issue: cls.issue, evenement: cls.evenement, ligne: id, nouvelle, rejeu: r === false,
+    commande: c.commande || '', annonce: c.annonce || '', limite: c.limite || '', score: cls.score, vestiaire: nouvelleVc ? 'nouvelle' : undefined });
   return true;
 }
 
@@ -2766,6 +2929,17 @@ export async function traiterEmail(req, res) {
   // Date de RÉCEPTION de l'email : celle d'origine si on rejoue un email conservé
   // (voir api/email-rattacher.js), sinon maintenant.
   const now = (req && req.__recuLe) ? String(req.__recuLe) : new Date().toISOString();
+  // (10 déc.) LE CLASSEUR DES VENTES DES AUTRES SITES, lu une fois (pur, sans lecture) : Leboncoin, eBay, Vestiaire — et
+  // Vinted seulement dit dans la réponse (`classeur`) : son chemin ne change pas.
+  let clsVente = { site: '', issue: 'inconnu' };
+  try { clsVente = classerEmailVente({ from: mail.from, subject, html: mail.html, authentification: enteteAuthentification(corpsBrut) }, corpsTexte, dateDeLEmail(corpsBrut) || now); } catch (_) { clsVente = { site: '', issue: 'inconnu' }; }
+  { const st = contexteVendeur.getStore(); if (st) st.classeur = { site: clsVente.site || '', evenement: clsVente.evenement || '', issue: clsVente.issue || '' }; }
+  // (10 déc.) LE PREMIER E-MAIL REÇU DE CHAQUE SITE (Vestiaire, Leboncoin, eBay) — le guide « Recevoir tes ventes par e-mail »
+  // dit « 1er e-mail reçu le … ✓ ». Écrit UNE fois par site (comparer-et-échanger), seulement d'un expéditeur exact, signé ou
+  // relayé (jamais d'une imitation ni d'un transfert à la main). Un confort : une écriture ratée ne fait pas rejouer l'e-mail.
+  if (SITES_CLASSES.includes(clsVente.site) && ['authentifie', 'domaine', 'relais'].includes(clsVente.expediteur)) {
+    try { await modifierCas('email_sites_vus', (cur) => (cur && cur[clsVente.site] ? undefined : { ...(cur || {}), [clsVente.site]: { premier: now } })); } catch (_) { /* confort */ }
+  }
 
   try {
     // 00) (28 nov., ebay-livraison — §2.8) L'ÉTIQUETTE eBAY PRÉPAYÉE PAR L'ACHETEUR, reçue par e-mail : un e-mail d'eBay
@@ -2799,6 +2973,10 @@ export async function traiterEmail(req, res) {
       return;
     }
     if (formeEbay) await noterFormeEmailEbay(formeEbay, 'autre');
+    // 00a) (10 déc., lot ventes-email-plateformes) UNE VENTE LEBONCOIN / EBAY lue SANS GABARIT (api/_lib/vente-email-classeur.js),
+    //      avant les achats et les branches Vinted (le « vendu » du sujet la faisait prendre pour une vente Vinted, « analyse
+    //      impossible »). Vestiaire passe d'abord par ses formes apprises (plus bas), puis par le même classeur.
+    if (clsVente.site !== 'vestiaire' && await traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, clsVente)) return;
     // 000) (11 nov., lot retours-litiges) LE BORDEREAU DE RETOUR D'UN ACHAT — par le SUJET
     // d'abord (api/_lib/retour-email.js). Avant : « aucune règle ne le reconnaît », gardé
     // TRONQUÉ ⇒ le PDF était perdu. Rangé par SON n° de transaction (`email_bordretour_{tx}`),
@@ -2874,6 +3052,9 @@ export async function traiterEmail(req, res) {
     // d'étiquette d'expédition. La règle : api/_lib/vestiaire-email.js. Le
     // vendeur a déjà été décidé plus haut par l'ADRESSE DE RÉCEPTION (§5) ;
     // l'expéditeur ne choisit que la lecture.
+    // (10 déc.) Un expéditeur qui IMITE Vestiaire (nom affiché, domaine voisin, DMARC en échec) n'est jamais une vente :
+    // gardé entier « à vérifier » (avant : tout expéditeur dont le nom disait « vestiaire » entrait dans la branche de vente).
+    if (clsVente.site === 'vestiaire' && clsVente.evenement === 'faux-expediteur' && await traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, clsVente)) return;
     if (estEmailVestiaire(mail)) {
       const emailAt = dateDeLEmail(corpsBrut) || now;
       const lu = lireEmailVenteVc(mail, corpsTexte, emailAt);
@@ -2953,6 +3134,8 @@ export async function traiterEmail(req, res) {
       // Vestiaire : il fabriquait un suivi sans n° à partir de « livré à nos experts ».
       // (11 nov.) UN ACHAT VESTIAIRE (après vente et autres formes : les sujets de
       // VENTE portent « (#n°) » ; un e-mail de vendeur rend `null`).
+      // (10 déc.) Avant lui : une vente Vestiaire dont la forme a CHANGÉ, lue par le classeur sans gabarit.
+      if (await traiterVenteSite(res, corpsBrut, mail, corpsTexte, now, clsVente)) return;
       if (await traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now)) return;
       const transpVc = detecterTransporteur(mail);
       if (!transpVc || transpVc === 'autre') {
@@ -2967,6 +3150,74 @@ export async function traiterEmail(req, res) {
     //      sites, toujours « à vérifier ») : api/_lib/achats-email.js.
     if (await traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now)) return;
 
+    // 0a-ter) (13 déc., annulation-email) « COMMANDE MISE À JOUR » : « LA TRANSACTION A ÉTÉ ANNULÉE. L'ACHETEUR VA
+    // RECEVOIR UN REMBOURSEMENT. » Julien : « je veux que ça soit mis à jour avant de capter sur Vinted ».
+    // Règle : api/_lib/annulation-email.js (lecture) + api/_lib/annulation-email-regle.js (ce que l'app en fait).
+    // Expéditeur Vinted vérifié, annulation CONSTATÉE (jamais une condition ni un futur), identité = la CONVERSATION
+    // du lien, reliée à SA transaction par les ventes du compte de l'adresse de réception (`acc.uid` ; inconnu ⇒ les
+    // comptes de CE vendeur) — jamais par le titre. Lecture ratée ⇒ 503 ; aucune vente ou plusieurs ⇒ rien n'est
+    // changé, l'e-mail est gardé « connu, sans action » avec la raison ; trouvée ⇒ UNE ligne `vente_annulee_email_{tx}`
+    // (comparer-et-échanger : un rejeu garde la première), une notification par transaction.
+    {
+      const an = lireAnnulationVente({ ...mail, authentification: enteteAuthentification(corpsBrut) }, corpsTexte);
+      if (an) {
+        const ko503 = async () => { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu relier cette annulation : renvoie-la." }); };
+        const garderSansAction = async (raison, n = 0) => {
+          const famille = familleConnue(subject, mail.from);
+          await garderInconnu(corpsBrut, mail, `connu, sans action · annulation : ${raison}`, famille);
+          await logEmail({ type: 'connu-sans-action', subject, from: mail.from, famille, annulation: raison });
+          await repondre(res, 200, { ok: true, type: 'connu-sans-action', famille, annulation: { relie: false, raison, n } });
+        };
+        if (!an.conv) { await garderSansAction(an.nConv > 1 ? 'plusieurs-conversations' : 'sans-conversation', an.nConv); return; }
+        const uid = /^\d{1,20}$/.test(String(acc.uid || '')) ? String(acc.uid) : '';
+        const c = String(an.conv);
+        const formes = /^\d{1,16}$/.test(c) && Number.isSafeInteger(Number(c)) ? [Number(c), c] : [c];
+        const idVentes = uid ? `id=eq.harvest_${uid}_orders_sold` : 'id=like.harvest_*_orders_sold';
+        // Les lignes de ventes qui CONTIENNENT cette conversation (`cs`, `select=id` : rien de lourd ne part).
+        const ids = new Set();
+        for (const f of formes) {
+          const l = await lireLignes(`${idVentes}&data->payload->my_orders=cs.${encodeURIComponent(JSON.stringify([{ conversation_id: f }]))}&select=id`);
+          if (l === null) { await ko503(); return; }
+          for (const r of l) if (r && /^harvest_\d+_orders_sold$/.test(String(r.id))) ids.add(String(r.id));
+        }
+        let ventes = [];
+        if (ids.size) {
+          ventes = await lireLignes(`id=in.(${[...ids].join(',')})&select=id,v:data->payload->my_orders`);
+          if (ventes === null) { await ko503(); return; }
+        }
+        // Le détail des transactions (trois scalaires, jamais `select=data`).
+        const details = await lireLignes(`id=like.harvest_${uid || '*'}_txn_*&data->payload->transaction->>user_msg_thread_id=eq.${encodeURIComponent(c)}&select=id,tx:meta->>id,side:data->payload->transaction->>user_side`);
+        if (details === null) { await ko503(); return; }
+        const v = venteDesLignes(c, { ventes, details });
+        if (!v.tx) { await garderSansAction(v.rien, v.n); return; }
+        const emailAt = dateDeLEmail(corpsBrut) || now;
+        const rowId = idAnnulation(v.tx);
+        const ligne = ligneAnnulation(an, { tx: v.tx, uid: v.uid || uid, emailAt, recuLe: now, messageId: mail.messageId, account: acc.login || '' });
+        const ecrit = await modifierCas(rowId, (cur) => (cur && String(cur.tx) === v.tx ? undefined : ligne));
+        if (ecrit === null) { await ko503(); return; }
+        if (ecrit === true) try { await pushOnce({ title: `Vente annulée${an.titre ? ` · ${court(an.titre, 50)}` : ''}`, body: "L'acheteur est remboursé : l'article reste chez toi.", tag: `vente-annulee-${v.tx}`, url: DESTINATIONS.vente({ tx: v.tx }) }, 'vente'); } catch (_) {}
+        await logEmail({ type: 'vente-annulee', subject, from: mail.from, transaction: v.tx, account: acc.login || '' });
+        await repondre(res, 200, { ok: true, type: 'vente-annulee', transaction: v.tx, conv: c, ligne: rowId, deja: ecrit === false });
+        return;
+      }
+    }
+    // 0a-bis) (11 déc., colis-deduits) « COMMANDE MISE À JOUR » : « <ACHETEUR> A (BIEN) REÇU SA COMMANDE ».
+    // Règle : api/_lib/commande-recue.js. Une ligne LÉGÈRE (`email_recu_*`, scalaires) : le pseudo de
+    // l'acheteur, la CONVERSATION du lien (l'identité de la commande), le titre en libellé seulement.
+    // Elle n'est reliée à une vente qu'à la lecture (app, widget, rappels : `relierRecues`), par
+    // transaction, conversation, ou pseudo unique — jamais ici, jamais par le titre. Écriture ratée ⇒ 503.
+    {
+      const lu = lireCommandeRecue(mail, corpsTexte);
+      if (lu) {
+        const rowId = cleRecue(lu, mail.messageId);
+        const ok = await supabaseUpsert([{ id: rowId, data: ligneRecue(lu, { cle: rowId, emailAt: dateDeLEmail(corpsBrut) || now, recuLe: now, account: acc.login || '', uid: acc.uid || '' }) }]);
+        if (!ok) { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable' }); return; }
+        const famille = 'commande reçue par l’acheteur';
+        await logEmail({ type: 'connu-sans-action', subject, from: mail.from, famille, account: acc.login || '' });
+        await repondre(res, 200, { ok: true, type: 'connu-sans-action', famille, recue: true, conv: lu.conv || '', ligne: rowId });
+        return;
+      }
+    }
     // 0a) (3 nov.) « COMMANDE MISE À JOUR » : UN DE SES ACHATS L'ATTEND.
     // Règle : api/_lib/achat-arrive-relais.js. Une ligne de colis à retirer
     // (`email_track_autre_conv-{conversation}`), comme un e-mail de transporteur :
@@ -2996,6 +3247,7 @@ export async function traiterEmail(req, res) {
         // fois. La ligne de colis, elle, est rangée (visible dans À retirer).
         if (!retire && arr.code) try { const t = texteArrivee({ article: arr.titre, lieu: arr.lieu, code: arr.code }); await pushOnce({
           title: t.title, body: t.body,
+          redaction: { sorte: 'arrivee', article: arr.titre || '', lieu: lieuCourtNotif(arr.lieu), code: codeAffichable(arr.code) },   // (7 déc.) cinq langues
           tag: `relais-conv-${arr.conv || rowId}`, url: DESTINATIONS.retrait({}),
         }, 'colis', [], [cleCodeRetrait(arr.code)]); } catch (_) {}
         if (st) st.resumeExtra = { code: arr.code, lieu: arr.lieu, article: arr.titre };
@@ -3197,10 +3449,18 @@ export async function traiterEmail(req, res) {
       const artLie = arriveeIci && !sortiAilleurs ? await titreAchatDuColis(track) : '';
       const notifColis = arriveeIci
         ? texteArrivee({ article: artLie || track.artTitle, transporteur: nomTransporteur(carrier), lieu: track.lieu, code: codeNotif(track.code), code2: codeNotif(track.code2), limite: track.limite })
-        : (track.status === 'retour' ? { title: '↩️ Colis reparti chez l’expéditeur', body: bodyNotifColis(track, carrier) } : null);
+        // (7 déc., lot notifs-serveur) Le colis d'une VENTE qui revient (sens sortant) : c'est l'acheteur qui est
+        // remboursé — « Ta vente revient », le geste et l'écran de la VENTE, jamais Achats ni « le remboursement ».
+        : (track.status === 'retour' ? (sensLigne === 'sortant'
+          ? { title: '↩️ Ta vente revient', body: bodyNotifColis({ ...track, sens: 'sortant' }, carrier), redaction: { sorte: 'venteRevient', article: track.artTitle || '' } }
+          : { title: '↩️ Colis reparti chez l’expéditeur', body: bodyNotifColis(track, carrier) }) : null);
+      // (7 déc.) L'arrivée se refait dans la langue du vendeur (lieu et code déjà courts et propres).
+      const redColis = notifColis && notifColis.redaction ? notifColis.redaction
+        : arriveeIci ? { sorte: 'arrivee', article: artLie || track.artTitle || '', transporteur: nomTransporteur(carrier), lieu: lieuCourtNotif(track.lieu), code: codeAffichable(codeNotif(track.code)), code2: codeAffichable(codeNotif(track.code2)), limite: track.limite || '' } : null;
       if (!sortiAilleurs && notifColis) try { await pushOnce({
-        title: notifColis.title, body: notifColis.body,
-        tag: cleNotifColis(track, rowId), url: track.status === 'available' ? DESTINATIONS.retrait({ suivi: track.suivi }) : DESTINATIONS.achat({}),
+        title: notifColis.title, body: notifColis.body, ...(redColis ? { redaction: redColis } : {}),
+        tag: cleNotifColis(track, rowId), url: track.status === 'available' ? DESTINATIONS.retrait({ suivi: track.suivi })
+          : (track.status === 'retour' && sensLigne === 'sortant' ? DESTINATIONS.vente({ tx: txLigne }) : DESTINATIONS.achat({})),
       }, 'colis', [],
       track.status === 'available' ? [cleCodeRetrait(track.code)] : []); } catch (_) {}
       // (3 nov.) « Action requise : le colis semble avoir été perdu — <article> »
@@ -3458,13 +3718,24 @@ export async function traiterEmail(req, res) {
       const key = idVente.slice('email_sale_'.length);
       { const jn = await numeroDEmail(data.numero, data.designation);
         data.numero = jn.numero; if (jn.numeroTitre) data.numeroTitre = jn.numeroTitre; }
-      await supabaseUpsert([{ id: `email_sale_${key}`, data: { type: 'vente', ...data, account: acc.login || '', uid: acc.uid || '', compteSource: acc.source || '', receivedAt: now } }]);
+      // (2 déc., vente-email-marque ; reporté le 11 déc.) La MARQUE de la photo de l'e-mail : SON N° quand elle désigne UN
+      // dossier (api/_lib/vente-marque-email.js). Jamais bloquant : « pas su » ⇒ la vente est rangée exactement comme avant.
+      Object.assign(data, champsMarque(await marqueDeLaPhoto(data.photo)));
+      const numeroSuites = numeroDesSuites(data.numero, data.numeroMarque);
+      // (11 déc., lot factures-pro-11dec) L'AUTHENTICITÉ de l'e-mail, rangée avec la vente : 'authentifie' (domaine Vinted exact ET
+      // signé DKIM/DMARC « pass »), 'relais' (relais d'Apple signé, forme exacte), sinon autre chose. Seul un e-mail authentique
+      // peut, à lui seul, prouver l'acheteur d'une facture Pro (src/facturePro/rattachement.js, 3e chemin) : un e-mail forgé ne
+      // fait jamais partir une facture. Et l'adresse de RÉCEPTION (celle du vendeur qui l'a reçu, §5 « Les emails »).
+      let expediteur = '';
+      try { const v = verdictExpediteurSite(mail.from, enteteAuthentification(corpsBrut), { sujet: subject, texte: corpsTexte }); expediteur = v.site === 'vinted' ? String(v.verdict || '') : (v.site ? 'autre-site' : ''); } catch (_) { expediteur = ''; }
+      const recue = (() => { const st = contexteVendeur.getStore(); const a = st && st.reception && Array.isArray(st.reception.adresses) ? st.reception.adresses : []; return a.length === 1 ? String(a[0]).toLowerCase().slice(0, 200) : ''; })();
+      await supabaseUpsert([{ id: `email_sale_${key}`, data: { type: 'vente', ...data, account: acc.login || '', uid: acc.uid || '', compteSource: acc.source || '', receivedAt: now, ...(data.pro ? { expediteur, ...(recue ? { adresseReception: recue } : {}) } : {}) } }]);
       // Notif push : vente en temps réel, même app fermée et ordi éteint.
       // (9 nov.) Solo : la vente d'un compte qui n'est pas le compte vendeur est
       // rangée (rien n'est jeté) mais ne sonne pas ; pas su ⇒ elle sonne.
       if (!(await venteHorsPlanServeur(proprietaireCourant(), acc.uid))) try { await pushOnce({ ...texteVendu({ article: data.designation, prix: data.prix, compte: acc.login, verification: !!data.verification }), tag: `sale-${key}`, url: DESTINATIONS.vente({ tx: data.transaction }), ...(data.photo ? { photo: { url: data.photo, preuve: 'meme-email' } } : {}) }, 'vente'); } catch (_) {}
-      await retirerDEbayServeur({ site: 'vinted', numeroLu: data.numero, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
-      await notifierDoubleVente(data.numero, data.designation);
+      await retirerDEbayServeur({ site: 'vinted', numeroLu: numeroSuites, tx: data.transaction, uid: acc.uid || '', venteMs: Date.parse(now) });
+      await notifierDoubleVente(numeroSuites, data.designation);
       // Vente PRO (la mention de Vinted) avec l'e-mail de l'acheteur et sa
       // transaction : on garde le formulaire de retour pour la facture que le
       // vendeur émettra d'un clic sur la vente (api/_lib/facture-pro.js). Un
@@ -3480,9 +3751,29 @@ export async function traiterEmail(req, res) {
         console.warn('email-inbound : brouillon de facture Pro', e && e.name);
         marquerEcritureRatee();
       }
+      // (11 déc., lot factures-pro-11dec — Julien : « envoyer la facture à l'acheteur sans avoir même vu la vente sur Vinted. Tout
+      // doit être en automatique ») LA FACTURE PART DÈS L'E-MAIL : vente Pro authentique, brouillon gardé ⇒ le passage
+      // automatique pour CETTE transaction seulement (api/_lib/factures-auto.js : mode du compte, mentions complètes, preuve relue
+      // par le serveur, numéro par comparer-et-échanger, « en cours » avant l'envoi, journal). Un échec ici ne fait jamais
+      // rejouer l'e-mail (la vente est rangée) : le passage de 30 min reprend la vente, et l'app la DEMANDE si un compte l'exige.
+      let factureEnvoi = null;
+      if (facture && data.pro && ['authentifie', 'relais'].includes(expediteur)) {
+        try {
+          const { factureAutoVendeur } = await import('./_lib/factures-auto.js');
+          const r = await factureAutoVendeur(proprietaireCourant(), { seulement: [data.transaction] });
+          factureEnvoi = r ? { fait: !!r.fait, envoyees: r.envoyees || 0, refusees: r.refusees || 0, ...(r.pause ? { pause: r.pause } : {}), ...(r.eteint ? { eteint: true } : {}) } : null;
+        } catch (e) { console.warn('email-inbound : envoi de la facture', e && e.name); factureEnvoi = { fait: false }; }
+      }
+      // L'adresse de réception ⇒ le compte Pro (« E-mail de ce compte pro », Argent → Factures) : seulement d'un e-mail
+      // authentique ; une adresse vue avec DEUX comptes est dite partagée, jamais tranchée. Un confort (rien n'est rejoué).
+      if (data.pro && recue && acc.uid && ['authentifie', 'relais'].includes(expediteur)) {
+        try { await modifierCas('vrm_facture_adresses', (cur) => { const d = { ...((cur && cur.adresses) || {}) }; const e = d[recue] || { uids: {} }; const uids = { ...(e.uids || {}), [acc.uid]: { n: ((e.uids && e.uids[acc.uid] && e.uids[acc.uid].n) || 0) + 1, login: String(acc.login || '').slice(0, 80), at: now } }; d[recue] = { uids }; return { v: 1, adresses: Object.fromEntries(Object.entries(d).slice(-50)) }; }); } catch (_) { /* confort */ }
+      }
       { const st = contexteVendeur.getStore(); if (st) st.resumeExtra = { article: data.designation }; }
       await logEmail({ type: 'vente', subject, from: mail.from, prix: data.prix, numero: data.numero, facture: facture ? facture.number : null });
-      await repondre(res, 200, { ok: true, type: 'vente', pseudo: data.pseudo, prix: data.prix, numero: data.numero, facture, ...(data.verification ? { verification: true } : {}) });
+      await repondre(res, 200, { ok: true, type: 'vente', pseudo: data.pseudo, prix: data.prix, numero: data.numero, facture, ...(factureEnvoi ? { factureEnvoi } : {}), ...(data.verification ? { verification: true } : {}),
+        // (10 déc.) Ce que le classeur sans gabarit en dit (Vinted : dit seulement, la lecture reste celle d'au-dessus).
+        classeur: { site: clsVente.site || '', evenement: clsVente.evenement || '', issue: clsVente.issue || '' } });
       return;
     }
 

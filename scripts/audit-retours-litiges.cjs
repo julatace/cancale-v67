@@ -145,7 +145,11 @@ const CORPS_RB = (tx, montant = '45,90') => ['Bonjour banc_acheteur,', '', 'Le p
     const vers = { '99000077788': '2026-10-28T10:00:00Z' };
     const avant = VR.ventesDeclarables({ vinted: [vente('Commande finalisée')], versements: vers });
     const ret = VR.ventesDeclarables({ vinted: [vente('Remboursement effectué')], versements: vers });
-    const ret2 = VR.ventesDeclarables({ vinted: [vente('Retour initié')], versements: vers });
+    // (11 déc., litige sans retour) Un retour initié SANS argent versé (litige ouvert, colis qui revient) : dans aucun mois. Avec un
+    // versement prouvé par SON n°, le litige est clos sans retour : la vente compte au mois du versement (décision de Julien).
+    const ret2 = VR.ventesDeclarables({ vinted: [vente('Retour initié')], versements: {} });
+    const clos = VR.ventesDeclarables({ vinted: [vente('Retour initié')], versements: vers });
+    dit(clos.lignes.length === 1 && clos.lignes[0].ym === '2026-10', 'C2 litige clos sans retour (argent versé) : la vente compte au mois du VERSEMENT', JSON.stringify(clos.lignes.map((x) => x.ym)));
     dit(avant.lignes.length === 1 && avant.lignes[0].ym === '2026-10', 'C2 une vente finalisée compte au mois de son VERSEMENT (octobre)', JSON.stringify(avant.lignes.map((x) => x.ym)));
     dit(ret.lignes.length === 0 && ret.aDater.length === 0 && ret2.lignes.length === 0 && ret2.aDater.length === 0, 'C2 la même vente retournée / remboursée n’est dans AUCUN mois ni « à dater »', JSON.stringify([ret.lignes.length, ret.aDater.length, ret2.lignes.length]));
     // T — le tampon.

@@ -247,7 +247,7 @@ export default {
   "v2.reg.completerN": "Compléter mes annonces · {n}",
   "v2.jour.lecture": "lecture…",
   "v2.stats.titre": "Chiffres",
-  "v2.stats.ca": "CA vendu",
+  "v2.stats.ca": "Vendu",
   "v2.obj.fixer": "Fixer un objectif du mois",
   "v2.obj.titre": "Objectif du mois",
   "v2.obj.libelle": "CA vendu à atteindre ce mois",
@@ -419,7 +419,7 @@ export default {
   "v2.stats.benefice": "Bénéfice",
   "v2.stats.beneficeBrut": "Bénéfice brut",
   "v2.stats.ventes": "Ventes",
-  "v2.stats.panier": "Panier moyen",
+  "v2.stats.panier": "Prix moyen d’une vente",
   "v2.stats.auMoinsSur": "au moins · achats {c}",
   "v2.stats.aucune": "aucune vente",
   "v2.stats.pasTout": "pas tout lu",
@@ -428,6 +428,8 @@ export default {
   "retraits.p.consigne": "consigne",
   "retraits.p.comptoir": "comptoir",
   "retraits.p.pointRelais": "Point relais",
+  "retraits.tri.pointInconnu": "Point relais inconnu",
+  "retraits.tri.transpInconnu": "Transporteur pas dit",
   "retraits.p.echAuj": "dernier jour aujourd’hui",
   "retraits.p.echDemain": "dernier jour demain",
   "retraits.p.echAvant": "avant le {date}",
@@ -534,4 +536,5 @@ export default {
   "retraits.bd.autres": "Autres points",
   "retraits.bd.aria": "{titre} · {mots} · ouvrir le détail",
   "retraits.bd.lot": "×{n}",
+  "v2.obj.fixerCourt": "Fixer un objectif"
 };

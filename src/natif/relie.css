@@ -22,3 +22,11 @@ button.vrm-relie.vrm-relie::before { content: ''; position: absolute; inset: -8p
 .vrm-vl-etat { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; color: var(--n-encre-2, #52525B); white-space: nowrap; }
 .vrm-vl-etat.is-fait { color: var(--n-vert, #17744A); }
 .n-vr-attente { color: var(--n-encre-2, #52525B); }
+
+/* (7 déc., capture iPhone de Julien : un gros « ✓ Relié · 21,39 € » centré sous chaque carte) Sur la rangée d'une vente, « Relié »
+   est une INFORMATION de la ligne d'état (src/natif/ecrans/Ventes.jsx `relieMorceau`) : le vert du jeton « fait », la coche, sans
+   pilule ni cadre ; la fiche garde le bouton (l'achat, « Délier » confirmé). */
+.n-vr-meta .vrm-relie.vrm-relie.n-vr-relie { min-height: 0; padding: 0; border: 0 !important; background: transparent !important; border-radius: 0;
+  font-size: 12px; font-weight: 600; line-height: inherit; gap: 3px; }
+/* (7 déc., telephone-moins-texte) Sur une liste au téléphone, « Relier un achat » répété sur chaque rangée : l'icône seule, dans un rond. */
+.vrm-relier-achat[data-vl-court] { padding: 0; width: 36px; min-height: 36px; justify-content: center; border-radius: 18px; }

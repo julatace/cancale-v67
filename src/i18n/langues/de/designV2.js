@@ -419,7 +419,7 @@ export default {
   "v2.stats.benefice": "Gewinn",
   "v2.stats.beneficeBrut": "Bruttogewinn",
   "v2.stats.ventes": "Verkäufe",
-  "v2.stats.panier": "Ø Verkauf",
+  "v2.stats.panier": "Ø Preis pro Verkauf",
   "v2.stats.auMoinsSur": "mind. · Einkäufe {c}",
   "v2.stats.aucune": "kein Verkauf",
   "v2.stats.pasTout": "nicht alles gelesen",
@@ -428,6 +428,8 @@ export default {
   "retraits.p.consigne": "Packstation",
   "retraits.p.comptoir": "Schalter",
   "retraits.p.pointRelais": "Abholstelle",
+  "retraits.tri.pointInconnu": "Unbekannte Abholstelle",
+  "retraits.tri.transpInconnu": "Versanddienst nicht genannt",
   "retraits.p.echAuj": "letzter Tag heute",
   "retraits.p.echDemain": "letzter Tag morgen",
   "retraits.p.echAvant": "bis {date}",
@@ -534,4 +536,5 @@ export default {
   "retraits.bd.autres": "Weitere Punkte",
   "retraits.bd.aria": "{titre} · {mots} · Details öffnen",
   "retraits.bd.lot": "×{n}",
+  "v2.obj.fixerCourt": "Ziel festlegen"
 };

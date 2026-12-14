@@ -32,8 +32,8 @@ import { marcheCourant } from './ebay-marches.js';
 import { sbCle } from './cle.js';
 import {
   cleAcheteur, acheteurMasque, acheteurDeCommande, memeAcheteur, AUTOMATISMES, AUTO_MESSAGE, LONGUEUR_EVALUATION, LONGUEUR_MESSAGE, LONGUEUR_SUJET,
-  ENVOIS_PAR_PASSAGE, ENVOIS_PAR_JOUR, normaliserReglages, normaliserExclus, cleExclusion, estExclu, exclusDuSite, texteValide, choisirTexte,
-  jugerAutomatisme, raisonBlocage, commandesDeAcheteur, resumeAchats, annuaireAcheteurs, TEXTES_MAX, DELAI_MAX_J,
+  ENVOIS_PAR_PASSAGE, ENVOIS_PAR_JOUR, prenomAcheteur, lienExterne, normaliserReglages, normaliserExclus, cleExclusion, estExclu, exclusDuSite, texteValide, choisirTexte,
+  jugerAutomatisme, raisonBlocage, commandesDeAcheteur, resumeAchats, annuaireAcheteurs, fideliteAcheteur, TEXTES_MAX, DELAI_MAX_J,
 } from './ebay-crm-regle.js';
 
 const liste = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
@@ -197,7 +197,7 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
       litiges = tousLitiges(rl).filter((x) => memeAcheteur(x.acheteur, c) || (x.orderId && siennes.some((o) => o.orderId === x.orderId))).map(({ acheteur, ...x }) => x);
       litigesManque = rl.manque;
     }
-    return succes({ acheteur: nom, cle: c, ...achats, comptes: [...new Set(siennes.map((o) => o._compte || 'principal'))], commandesLues: orders.length,
+    return succes({ acheteur: nom, cle: c, ...achats, fidelite: fideliteAcheteur(siennes), comptes: [...new Set(siennes.map((o) => o._compte || 'principal'))], commandesLues: orders.length,
       messages, avis, avisSur: 200, litiges, litigesManque, exclu: estExclu(exclus, 'ebay', c), lienBloquer: `https://${domaine()}/bmgt/BuyerBlock` });
   }
 
@@ -217,7 +217,8 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
     if (!modeles) {
       const max = quoi === 'evalAuto' ? LONGUEUR_EVALUATION : LONGUEUR_MESSAGE;
       const textes = Array.isArray(b.textes) ? b.textes.map((t) => String(t || '').trim()).filter(Boolean) : null;
-      if (!textes || textes.length > TEXTES_MAX || textes.some((t) => !texteValide(t, max))) return echec(quoi === 'evalAuto' ? `Chaque texte : ${LONGUEUR_EVALUATION} caractères au plus, variables {acheteur} {article} seulement.` : 'Chaque texte : 2 000 caractères au plus ; variables {acheteur} {article} {suivi} seulement.', 400, 'texte');
+      if (!textes || textes.length > TEXTES_MAX || textes.some((t) => !texteValide(t, max))) return echec(quoi === 'evalAuto' ? `Chaque texte : ${LONGUEUR_EVALUATION} caractères au plus, variables {acheteur} {article} seulement.` : 'Chaque texte : 2 000 caractères au plus ; variables {prenom} {acheteur} {article} {suivi} seulement.', 400, 'texte');
+      if (textes.some((t) => lienExterne(t))) return echec('Pas de lien dans un message automatique (eBay l’interdit) — rien n’a changé.', 400, 'lien');
       if (b.actif === true && !textes.length) return echec('Écris au moins un texte avant d’allumer.', 400, 'texte');
       if (b.actif === true && b.confirme !== true) return echec('Confirme : VRM écrira à tes acheteurs.', 400, 'confirmation');
       if (b.delaiJ != null && !(Number.isInteger(b.delaiJ) && b.delaiJ >= 0 && b.delaiJ <= DELAI_MAX_J)) return echec('Délai invalide.', 400);
@@ -400,7 +401,7 @@ export function creerCrmEbay({ accessToken, lireDonnee, modifierDonnee, lireComm
           if (!ev) { saute('n-attend-pas'); continue; }
         }
         if (quoi === 'demandeEval') { if (!dejaEvalue) { saute('avis-pas-sus'); continue; } if (dejaEvalue.has(acheteur + ':' + item)) { saute('deja-evalue'); continue; } }
-        const vars = { acheteur: o.buyer.username, article: String(l0.title || '').slice(0, 80) || null, suivi: null };
+        const vars = { acheteur: o.buyer.username, article: String(l0.title || '').slice(0, 80) || null, suivi: null, prenom: prenomAcheteur(o) };
         if (rg.textes.some((t) => t.includes('{suivi}'))) vars.suivi = await suiviDe(o);
         const choix = choisirTexte(rg.textes, vars, aleatoire());
         if (!choix) { saute('texte-pas-remplissable'); continue; }

@@ -12,7 +12,9 @@
 //   pastille     <Pastille>…</Pastille> posée avant la valeur
 //   pastilleSous <Pastille>…</Pastille> posée sur la 2e ligne, après la plaque (le titre garde toute sa ligne : 19 nov.)
 //   fin          'chevron' (ouvre une page) | 'coche' (choix courant) | nœud | rien
-//   interrupteur { actif, onChange } ⇒ un interrupteur à droite ; toute la rangée le bascule
+//   interrupteur { actif, onChange, libelle } ⇒ un interrupteur à droite ; toute la rangée le bascule —
+//                SAUF avec `onClick` (12 déc., décision de Julien, « Mes comptes ») : la rangée OUVRE, l'interrupteur seul bascule
+//                (sa propre cible de 44 px, son nom accessible `libelle`) ; un toucher de la rangée ne le change jamais.
 //   onClick / href  la rangée ENTIÈRE se touche (bouton ou lien) — jamais un bouton dans la rangée
 //   actions      [{ cle, libelle, icone, ton, onClick, franc }] ⇒ BALAYAGE vers la gauche.
 //                ton : 'accent' (défaut) | 'ambre' | 'neutre' | 'encre'. `franc` : balayer jusqu'au bout fait CE geste.
@@ -100,7 +102,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   pastille = null, pastilleSous = null, fin = null, interrupteur = null, lignes = 1, onClick = null, href = '', actions = null, ton = 'neutre', selectionnee = false,
   indisponible = false, raison = '', selection = null, note = '', pied = null, className = '', attrs = null }) {
   const idAide = React.useId();
-  const refRangee = React.useRef(null), refCorps = React.useRef(null), refActions = React.useRef(null);
+  const refRangee = React.useRef(null), refCorps = React.useRef(null), refActions = React.useRef(null), refPied = React.useRef(null);
   const geste = React.useRef(null), avaleClic = React.useRef(false);
   const [ouverte, setOuverte] = React.useState(false);
   const aActions = !!(actions && actions.length) && !indisponible;
@@ -110,10 +112,16 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   const tete = tv ? 'vignette-' + tv : icone ? 'icone' : undefined;
 
   const largeur = () => (refActions.current ? refActions.current.offsetWidth : 0);
+  // (7 déc., capture iPhone de Julien : le pied « ✓ Relié · 21,39 € » restait en place sous la carte glissée et recouvrait le
+  // bas de l'action) Le corps ET le pied glissent ensemble : la rangée entière se déplace, l'action révélée n'est plus cachée.
+  const posee = React.useRef(0);
   const poser = (x, anime) => {
-    const el = refCorps.current; if (!el) return;
-    el.style.transition = anime && !mouvementReduit() ? 'transform var(--n-duree) var(--n-courbe)' : 'none';
-    el.style.transform = x ? `translate3d(${Math.round(x * 10) / 10}px,0,0)` : '';
+    posee.current = x || 0;
+    for (const el of [refCorps.current, refPied.current]) {
+      if (!el) continue;
+      el.style.transition = anime && !mouvementReduit() ? 'transform var(--n-duree) var(--n-courbe)' : 'none';
+      el.style.transform = x ? `translate3d(${Math.round(x * 10) / 10}px,0,0)` : '';
+    }
   };
   const fermer = React.useCallback((focus) => {
     poser(0, true);
@@ -145,7 +153,16 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
       window.removeEventListener('scroll', defile, { capture: true });
     };
   }, [ouverte, fermer]);
-  React.useEffect(() => () => { if (_fermerOuverte === fermer) _fermerOuverte = null; }, [fermer]);
+  React.useEffect(() => () => { if (_fermerOuverte === fermer) _fermerOuverte = null; const g = geste.current; if (g && g.filet) g.filet(); }, [fermer]);
+  // (7 déc.) JAMAIS À MOITIÉ : hors d'un geste, la rangée est fermée (0) ou ouverte de la largeur EXACTE de ses actions. Les
+  // actions ont changé (un geste ajouté ou retiré pendant qu'elle était ouverte) ⇒ elle se recale ; plus d'actions ⇒ fermée.
+  React.useLayoutEffect(() => {
+    if (geste.current && geste.current.actif) return;
+    if (!ouverte) { if (posee.current) poser(0, false); return; }
+    if (!aActions) { fermer(false); return; }
+    const w = largeur();
+    if (w && Math.abs(posee.current + w) > 0.5) poser(-w, false);
+  });
 
   const bas = (e) => {
     if (!aActions || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -159,7 +176,15 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
       if (Math.abs(dy) > Math.abs(dx)) { geste.current = null; return; }   // c'est un défilement : on laisse faire
       g.actif = true;
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+      // (7 déc., « carte restée à moitié glissée ») LE FILET : si le « lever » n'arrive pas à la rangée (capture perdue, rangée
+      // redessinée sous le doigt), la fenêtre le reçoit et la rangée se pose quand même — jamais entre deux.
+      const auLever = (ev) => { if (geste.current === g && ev.pointerId === g.id) haut(ev); };
+      window.addEventListener('pointerup', auLever, true); window.addEventListener('pointercancel', auLever, true);
+      g.filet = () => { window.removeEventListener('pointerup', auLever, true); window.removeEventListener('pointercancel', auLever, true); g.filet = null; };
       if (refRangee.current) refRangee.current.setAttribute('data-n-glisse', '');
+      // (7 déc.) Un glisser au doigt n'est pas un focus clavier : le corps focalisé gardait son anneau (`:focus-visible`), un
+      //    trait clair courbé au bord du corps glissé, la nuit. Le clavier ouvre par ← et met le focus sur la 1re action.
+      if (refCorps.current && document.activeElement === refCorps.current) { try { refCorps.current.blur(); } catch (_) {} }
     }
     const w = largeur(), total = refRangee.current ? refRangee.current.offsetWidth : w;
     const franc = actions.some((a) => a.franc);
@@ -172,6 +197,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   };
   const haut = (e) => {
     const g = geste.current; if (!g || g.id !== e.pointerId) return;
+    if (g.filet) { try { g.filet(); } catch (_) {} }
     geste.current = null;
     if (refRangee.current) refRangee.current.removeAttribute('data-n-glisse');
     if (!g.actif) return;
@@ -195,8 +221,9 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   };
   const menu = (e) => { if (!aActions) return; e.preventDefault(); if (ouverte) fermer(false); else ouvrir(e.detail === 0); };
 
+  const aPart = !!(interrupteur && onClick);   // la rangée ouvre, l'interrupteur à part bascule
   const finNoeud = interrupteur
-    ? <Interrupteur actif={interrupteur.actif} onChange={interrupteur.onChange} indisponible={indisponible} attrs={interrupteur.attrs}/>
+    ? (aPart ? null : <Interrupteur actif={interrupteur.actif} onChange={interrupteur.onChange} libelle={interrupteur.libelle || ''} indisponible={indisponible} attrs={interrupteur.attrs}/>)
     : fin === 'chevron' ? <Glyphe nom="chevron" taille={16} className="n-rangee-chevron"/>
       : fin === 'coche' ? <Glyphe nom="check" taille={20} className="n-rangee-coche"/>
         : fin || null;
@@ -246,10 +273,20 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
   // (24 nov., main-vert) Les `aria-*` passés par `attrs` (aria-expanded, aria-pressed…) décrivent le GESTE : ils vont sur
   // l'élément touchable (bouton, lien), jamais sur le cadre <div> sans rôle où ils sont interdits (axe aria-allowed-attr).
   const touchable = !interrupteur && ((href && !indisponible) || onClick);
+  // L'interrupteur À PART : son label (44 × 44) avale le clic d'après un balayage ou qui referme la rangée ouverte, comme le corps.
+  const bascule = aPart ? (
+    <label className="n-rangee-bascule" data-n-bascule="" onClick={(e) => { if (avaleClic.current || ouverte) { e.preventDefault(); e.stopPropagation(); if (ouverte && !avaleClic.current) fermer(false); } }}>
+      <Interrupteur actif={interrupteur.actif} onChange={interrupteur.onChange} libelle={interrupteur.libelle || ''} indisponible={indisponible} attrs={interrupteur.attrs}/>
+    </label>
+  ) : null;
   const ariaGeste = {}, attrsCadre = {};
   for (const [k, v] of Object.entries(attrs || {})) { if (touchable && /^aria-/.test(k)) ariaGeste[k] = v; else attrsCadre[k] = v; }
   let corps;
-  if (interrupteur) corps = <label {...commun}>{contenu}</label>;
+  // (12 déc., une-verite — mesuré au banc a-distance) Une rangée à interrupteur ET à actions (« Mes comptes » : « dans les totaux » +
+  // « Ouvrir ») : le clic qui suit un balayage, ou qui referme la rangée ouverte, NE bascule PAS l'interrupteur (il basculait :
+  // ouvrir un compte le retirait des totaux).
+  if (aPart) corps = <div {...commun} data-n-a-part=""><button type="button" className="n-rangee-ouvre" {...ariaGeste} onClick={clic}>{contenu}</button>{bascule}</div>;
+  else if (interrupteur) corps = <label {...commun} onClick={aActions ? clic : undefined}>{contenu}</label>;
   else if (href && !indisponible) corps = <a {...commun} {...ariaGeste} href={href} onClick={clic}>{contenu}</a>;
   else if (onClick) corps = <button {...commun} {...ariaGeste} type="button" onClick={clic}>{contenu}</button>;
   else corps = <div {...commun} tabIndex={aActions ? 0 : undefined} role={aActions ? 'group' : undefined} onClick={aActions ? clic : undefined}>{contenu}</div>;
@@ -283,6 +320,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
               type="button"
               className="n-rangee-action"
               data-n-ton={a.ton || 'accent'}
+              data-n-action={a.cle}
               tabIndex={ouverte ? 0 : -1}
               onClick={() => { fermer(false); if (a.onClick) a.onClick(); }}
               onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); fermer(true); } }}
@@ -294,7 +332,7 @@ export function Rangee({ titre, sousTitre = '', sousLignes = 1, valeur = null, v
         </div>
       ) : null}
       {corps}
-      {pied ? <div className="n-rangee-pied" data-n-pied="">{pied}</div> : null}
+      {pied ? <div className="n-rangee-pied" data-n-pied="" ref={refPied}>{pied}</div> : null}
     </div>
   );
 }

@@ -15,13 +15,15 @@ export default {
   "uxr.vide.relier": "Relier un compte",
   "uxr.vide.ventes": "Aucune vente lue pour l’instant.",
   "uxr.vide.stock": "Aucun meuble pour l’instant.",
-  "uxr.vide.stockDetail": "Un meuble, ses cases : chaque article a sa place.",
+  "uxr.vide.stockDetail": "Chaque article a sa case.",
   "uxr.vide.stockGeste": "Créer mon premier meuble",
   "uxr.vide.notifs": "Rien pour l’instant.",
   "uxr.vide.notifsDetail": "Une vente, une offre ou un colis arrivé s’affichera ici.",
   "uxr.nouveau.titre": "Nouveau",
   "uxr.nouveau.plusTard": "Plus tard",
   "uxr.nouveau.voirTout": "Voir tout",
+  // (8 déc., nouveautes-surbrillance) la nouveauté touchée, entourée sur son écran — src/SurbrillanceNouveaute.jsx
+  "uxr.surb.nouveau": "Nouveau",
   "uxr.bd.titre": "Bien démarrer",
   "uxr.bd.rang": "{n}/{total}",
   "uxr.bd.masquer": "Masquer « Bien démarrer »",
@@ -38,4 +40,6 @@ export default {
   "uxr.bd.pret": "Tout est prêt",
   "uxr.acct.raisonEmail": "Tape d’abord la nouvelle adresse",
   "uxr.acct.raisonMdp": "Tape d’abord le nouveau mot de passe",
+  "uxr.vide.stockCourt": "Aucun meuble",
+  "uxr.vide.stockGesteCourt": "Créer un meuble"
 };

@@ -5,4 +5,4 @@
 // (10 nov., textes courts 4) Raccourcie (125 → 72 caractères) : même liste, sans la phrase autour.
 import { motsVendeur } from '../profilVendeur.js';
 export const descriptionOrganisation = () => `À plusieurs : tâches, ${motsVendeur().noms} mis${motsVendeur().e}s de côté, achats en lot, emballages.`;
-export const DESCRIPTION_ORGANISATION = 'À plusieurs : tâches, paires mises de côté, achats en lot, emballages.';
+export const DESCRIPTION_ORGANISATION = 'À plusieurs : tâches, articles mis de côté, achats en lot, emballages.';

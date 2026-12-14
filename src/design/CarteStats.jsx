@@ -82,63 +82,10 @@ const titreDe = (x) => {
 
 const majuscule = (s) => (typeof s === 'string' && s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
-// ── LA BARRE DE L'OBJECTIF (4 nov.) ─────────────────────────────────────────
-// Fine, sous les cases : « Objectif » à gauche, « 1 240 / 2 000 € » à droite,
-// la piste remplie au pourcentage. Pas su ⇒ « — » et piste vide ; partiel ⇒
-// « au moins » dans le titre (§5). Aucun objectif ⇒ la barre n'existe pas.
-// (9 nov., Julien) « 1 240 € sur 2 000 € · encore 760 € · ≈ 35 €/jour d'ici le 30 » : la ligne
-// du haut dit où il en est, la piste neutre se remplit de l'accent (la part faite, seule en
-// couleur), la ligne du bas dit ce qui reste et le rythme (src/objectifMois.js, `resteObjectif`).
-// Atteint ⇒ « Objectif atteint », sans fête. Touchée (`onOuvrir`) ⇒ le réglage de l'objectif.
-// `prefixe` : les attributs `data-*` de la barre (l'instantané de Ma journée pose `data-ji-objectif` : un
-// chiffre ancien ne se lit jamais comme un chiffre relu, src/JourneeInstantanee.jsx).
-export function BarreObjectif({ prog, fmt, onOuvrir = null, maintenant = null, prefixe = 'data-objectif' }) {
-  if (!prog) return null;
-  const eur = estEuros(prog.type);
-  const montre = (v) => (eur ? euros(v) : String(v));
-  const cible = montre(prog.objectif);
-  const quand = maintenant || Date.now();
-  const r = resteObjectif(prog, quand);
-  const bas = phraseResteObjectif(prog, montre, quand);
-  // (11 nov., lot objectifs-mois) « 2 000 € vendus ce mois · tu en es à 1 340 € » + le rythme.
-  const ry = rythmeObjectif(prog, quand);
-  const rythme = phraseRythme(ry, prog.type, montre);
-  const def = TYPES_OBJECTIF[prog.type] || TYPES_OBJECTIF.ca;
-  const tete = `${eur ? cible : `${prog.objectif} ventes`} ${TYPES_OBJECTIF[prog.type] ? tr('ac.obj.ceMois.' + prog.type) : def.ceMois}`;
-  const manque = [prog.partiel && prog.manque.length ? `${prog.manque.join(', ')} pas lu` : '', prog.couverture ? `prix d’achat connu pour ${prog.couverture} ventes` : ''].filter(Boolean).join(' · ');
-  const titre = prog.valeur == null ? `${tete} : pas su`
-    : `${tete} · tu en es à ${prog.partiel ? 'au moins ' : ''}${eur ? fmt(prog.valeur) : prog.valeur}${manque ? ` · ${manque}` : ''}`;
-  const P = prefixe;
-  const attrs = {
-    className: 'vrm-fu-objectif' + (onOuvrir ? ' is-touchable' : ''), [P]: prog.type, [P + '-cible']: eur ? String(Math.round(prog.objectif * 100)) : String(prog.objectif),
-    [P + '-valeur']: prog.valeur == null ? '' : (eur ? String(Math.round(prog.valeur * 100)) : String(prog.valeur)),
-    [P + '-pct']: prog.pct == null ? '' : String(prog.pct), [P + '-partiel']: prog.partiel ? '1' : undefined, [P + '-atteint']: prog.atteint ? '1' : undefined,
-    [P + '-reste']: r && !r.atteint ? (eur ? String(Math.round(r.reste * 100)) : String(r.reste)) : undefined,
-    [P + '-par-jour']: r && !r.atteint && r.parJour != null ? (eur ? String(Math.round(r.parJour * 100)) : String(r.parJour)) : undefined,
-    [P + '-jours']: r && !r.atteint ? String(r.jours) : undefined,
-    [P + '-rythme']: ry ? ry.etat : undefined, [P + '-ecart']: ry && ry.etat !== 'dans' ? (eur ? String(Math.round(ry.ecart * 100)) : String(ry.ecart)) : undefined,
-    [P + '-couverture']: prog.couverture || undefined,
-    title: titre,
-  };
-  const corps = (
-    <>
-      <span className="vrm-fu-objectif-ligne">
-        <span {...{ [P + '-tete']: '' }}>{tete}</span>
-        <b>{prog.valeur == null ? '—' : <>{prog.partiel ? <span className="vrm-fu-objectif-sur">au moins </span> : null}{montre(prog.valeur)}</>}</b>
-      </span>
-      <span className="vrm-fu-objectif-piste" role="progressbar" aria-label="Objectif du mois" aria-valuemin={0} aria-valuemax={100} aria-valuenow={prog.pct == null ? undefined : prog.pct}>
-        {prog.pct ? <span style={{ width: `${prog.pct}%` }} /> : null}
-      </span>
-      <span className="vrm-fu-objectif-bas">
-        <span className={'vrm-fu-objectif-reste' + (prog.atteint ? ' is-atteint' : '')} {...{ [P + '-phrase']: '' }}>{bas}</span>
-        {rythme ? <span className={'vrm-fu-objectif-rythme is-' + ry.etat} {...{ [P + '-rythme-phrase']: '' }}>{rythme}</span> : null}
-      </span>
-    </>
-  );
-  return onOuvrir
-    ? <button type="button" {...attrs} data-objectif-ouvrir="" aria-label={`${titre} — ${bas}${rythme ? ` · ${rythme}` : ''}. Régler l’objectif`} onClick={onOuvrir}>{corps}</button>
-    : <div {...attrs}>{corps}</div>;
-}
+// LA BARRE DE L'OBJECTIF : src/design/BarreObjectif.jsx (10 déc., budget-vitesse : l'instantané de Ma journée la rend
+// sans emporter toute la carte des chiffres au démarrage). Ré-exportée ici pour ses appelants.
+import { BarreObjectif } from './BarreObjectif.jsx';
+export { BarreObjectif };
 
 // ── LE BILAN DU MOIS PASSÉ (11 nov., lot objectifs-mois) ────────────────────
 // Du 1er au 7, une ligne sous la barre : « Octobre : objectif atteint ✓ » ou
@@ -168,7 +115,7 @@ export function BilanObjectif({ bilan, fmt, onVu = null, prefixe = 'data-objecti
 // manque (la même phrase que son infobulle, `titreDe`). Rien n'est recalculé ici.
 function FeuilleAide({ page, places, fmt, fermer, FermeAuRetour, surtitre }) {
   return (
-    <SheetShell titre="D’où viennent ces chiffres" sousTitre={surtitre || ''} onClose={fermer} FermeAuRetour={FermeAuRetour}
+    <SheetShell titre={tr('td.t.dOuViennentCes')} sousTitre={surtitre || ''} onClose={fermer} FermeAuRetour={FermeAuRetour}
       z={20000} maxWidth={560} className="vrm-carte-aide-feuille" data-noswipe="" data-carte-aide-feuille={page}>
       <dl className="vrm-carte-aide">
         {places.map((x) => {
@@ -213,7 +160,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
   const bilan = page === 'journee' && poserObjectif ? bilanObjectif(objectifBrut, sources, regles) : null;
   const courbe = g.place.id === 'vendu' && !g.hors ? courbeVendu(sources, sel, g.p, regles) : null;
   const modifier = (
-    <button type="button" className="vrm-fu-modifier" style={{ whiteSpace: 'nowrap' }} data-carte-modifier={page} aria-label="Modifier les chiffres de la carte" title="Choisir les chiffres que montre cette carte" onClick={() => setOuvert(true)}>{/* (23 nov., revue UX #9) le mot dit CE qu'il change */}{tr('ru.carte.chiffres') + ' ▾'}</button>
+    <button type="button" className="vrm-fu-modifier" style={{ whiteSpace: 'nowrap' }} data-carte-modifier={page} aria-label={tr('td.modifierChiffresCarte')} title={tr('td.choisirChiffresMontreCarte')} onClick={() => setOuvert(true)}>{/* (23 nov., revue UX #9) le mot dit CE qu'il change */}{tr('ru.carte.chiffres') + ' ▾'}</button>
   );
   return (
     <>
@@ -224,7 +171,7 @@ export default function CarteStats({ owner = '', page, sel, sources, regles, reg
         action={modifier}
         grandAttrs={{ ...attrsDeValeur(g, page), ...(g.attrs || {}), ...(g.def && g.def.local && g.def.attrs ? g.def.attrs : {}), title: titreDe(g), ...(plus(g) || {}) }}
         valeur={affiche(g, fmt, true)}
-        sous={sous || <span className="vrm-fu-sous-nom">{g.def ? (g.def.local ? (g.def.court || g.def.nom) : g.def.court) : ''}{aide ? <button type="button" className="vrm-fu-aide" data-carte-aide={page} aria-label="D’où viennent ces chiffres ?" title="D’où viennent ces chiffres ?" onClick={() => setAideOuverte(true)}><span aria-hidden="true">?</span></button> : null}</span>}
+        sous={sous || <span className="vrm-fu-sous-nom">{g.def ? (g.def.local ? (g.def.court || g.def.nom) : g.def.court) : ''}{aide ? <button type="button" className="vrm-fu-aide" data-carte-aide={page} aria-label={tr('td.ouViennentChiffres')} title={tr('td.ouViennentChiffres')} onClick={() => setAideOuverte(true)}><span aria-hidden="true">?</span></button> : null}</span>}
         courbe={courbe && courbe.length > 1 ? courbe : null}
         pile={extra.pile || null}
         bande={!!extra.bande}
@@ -314,7 +261,7 @@ function FeuilleCarte({ owner = '', page, sel, sources, regles, reglage, poser, 
     <SheetShell titre={(PAGES_CARTE[page] && PAGES_CARTE[page].nom) || 'La carte'} sousTitre="Les chiffres de la carte" onClose={fermer} FermeAuRetour={FermeAuRetour}
       z={20000} maxWidth={560} className="vrm-carte-feuille" data-noswipe="" data-carte-feuille={page}>
         <div className="vrm-carte-feuille-corps">
-          <div className="vrm-carte-places" role="group" aria-label="Place à régler">
+          <div className="vrm-carte-places" role="group" aria-label={tr('td.placeRegler')}>
             {places.map((x, i) => {
               const d = x ? defDe(x.id, locaux) : null;
               return (
@@ -341,12 +288,12 @@ function FeuilleCarte({ owner = '', page, sel, sources, regles, reglage, poser, 
               en contrôle segmenté sur une rangée — plus de rangée qui défile de côté. */}
           {def && !def.local && Array.isArray(def.periodes) && def.periodes.length > 1 && !periodePage ? (PLAGE_IDS.includes(actuelle.id) ? (
             <div className="vrm-carte-periode-cal" data-carte-calendrier={actuelle.id}>
-              <ChoixPeriode owner={owner} value={valeurDePeriode(actuelle.p)} titre="Période du chiffre" vide="Choisir une période"
+              <ChoixPeriode owner={owner} value={valeurDePeriode(actuelle.p)} titre={tr('td.t.periodeDuChiffre')} vide="Choisir une période"
                 libelle={nomPeriode(actuelle.p || periodeDefaut(def))} raccourcis={raccourcisCarte} Retour={FermeAuRetour}
                 onChange={(v) => choisir(actuelle.id, periodeDeValeur(v, def.periodes) || periodeDefaut(def))}/>
             </div>
           ) : (
-            <div className="vrm-carte-periodes vrm-seg" role="group" aria-label="Période">
+            <div className="vrm-carte-periodes vrm-seg" role="group" aria-label={tr('fc.periode')}>
               {def.periodes.map((p) => (
                 <button key={p} type="button" className="vrm-seg-btn" aria-pressed={actuelle.p === p} data-carte-periode={p} onClick={() => choisir(actuelle.id, p)}>{NOM_PERIODE[p]}</button>
               ))}
@@ -418,7 +365,7 @@ export function ObjectifFeuille({ page, objectif, objectifBrut = null, poserObje
       </button>
       {ouvert ? (
         <div className="vrm-carte-objectif-corps">
-          <div className="vrm-carte-objectif-types" role="group" aria-label="Type d’objectif">
+          <div className="vrm-carte-objectif-types" role="group" aria-label={tr('stats.typeObjectif')}>
             {Object.entries(TYPES_OBJECTIF).map(([k, d]) => (
               <button key={k} type="button" aria-pressed={type === k} data-carte-objectif-type={k} onClick={() => setType(k)}>{tr('ac.obj.type.' + k)}</button>
             ))}

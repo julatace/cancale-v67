@@ -17,7 +17,7 @@ const { build } = require("esbuild"),
       loader: "jsx",
       contents: `import React from'react';import{createRoot}from'react-dom/client';import{tr,ajouterSourceApp}from'./src/i18n/index.js';import ChoixLangue from'./src/i18n/ChoixLangue.jsx';import frApp from'./src/i18n/langues/fr.js';import{lireApercuParrain}from'./src/parrainage/parrainage.js';ajouterSourceApp(frApp);
  const C={text:'#223d41',muted:'#647676',bg:'#f2f5f0',card:'#fff',border:'#dce4de',accent:'#315e62',warn:'#946d27',danger:'#a33c36',onAccent:'#fff'},AUTH_REDIRECT=null,CLOISONNE=true,__lier=null;
- const sondeLectureSansCompte=async()=>false,useSecondesRestantes=()=>0,useCaptcha=()=>({statut:'pret'}),captchaActif=()=>false,confirmRequired=()=>false,CaptchaConnexion=()=>null,LiensLegaux=()=>null,BrandMark=()=>null;
+ const sondeLectureSansCompte=async()=>false,useSecondesRestantes=()=>0,useCaptcha=()=>({statut:'pret'}),captchaActif=()=>false,confirmRequired=()=>false,CaptchaConnexion=()=>null,LiensLegaux=()=>null,BrandMark=()=>null,VrmLogo=()=>null;/* (3 déc., icones-minimales) le logo de l'écran est le mot VRM (VrmLogo d'App.jsx) */
  const etatAuthSettings=()=>({statut:'pret'}),onAuthSettingsChange=()=>()=>{},loadAuthSettings=async()=>{};
  const OAUTH_PROVIDERS=[{id:'google',label:'Google'},{id:'discord',label:'Discord'}],providerEnabled=()=>true,delaiDemandeEmail=()=>null,TEXTE_DELAI_EMAIL_BOUTON='',texteDelaiEmail=()=>'',save=()=>{};
  let PARRAIN_DU_LIEN='';let PARTENAIRE_DU_LIEN='';const QrOrdinateur=()=>null;/* (14 nov., lot 119) la connexion par QR a son propre banc ; ici, les actions du formulaire *//* (16 nov., parcours-vert) programme partenaire (15 nov.) : aucun code partenaire arrivé par le lien */const codeParrainGarde=()=>'';/* (14 nov.) lot 54 : aucun code de parrainage arrivé ni gardé (App.jsx sans lien) ; l'aperçu du parrain est la vraie fonction, jamais appelée sans code */
@@ -142,9 +142,10 @@ const { build } = require("esbuild"),
         .getByRole("status")
         .filter({ hasText: "Lien de connexion envoyé" })
         .waitFor();
-      await p.locator(".vrm-cx-aide-confirmation summary").click();
+      // L'aide est ouverte d'emblée depuis le champ du code visible : on l'exige ouverte, sans la replier.
+      await p.locator(".vrm-cx-aide-confirmation[open]").waitFor();
       await p
-        .getByLabel(/Lien de confirmation reçu par e-?mail/)
+        .getByLabel("Code à 6 chiffres ou lien reçu par e-mail", { exact: true })
         .fill("https://exemple.test/?token_hash=fictif");
       await p.evaluate(() => {
         const b = [...document.querySelectorAll("button")].find((b) =>
@@ -195,9 +196,10 @@ const { build } = require("esbuild"),
         .getByRole("button", { name: "Se connecter", exact: true })
         .click();
       await resoudre("connexion", { ok: false, needsConfirm: true });
-      await p.locator(".vrm-cx-aide-confirmation summary").click();
+      // L'aide est ouverte d'emblée depuis le champ du code visible : on l'exige ouverte, sans la replier.
+      await p.locator(".vrm-cx-aide-confirmation[open]").waitFor();
       await p
-        .getByLabel(/Lien de confirmation reçu par e-?mail/)
+        .getByLabel("Code à 6 chiffres ou lien reçu par e-mail", { exact: true })
         .fill(
           "https://vrm.center/recuperation.html#type=recovery&token_hash=fictif",
         );

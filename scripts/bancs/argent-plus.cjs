@@ -180,7 +180,9 @@ const sansDebord = (pg) => pg.evaluate(() => { const d = document.scrollingEleme
             dit(['donnees/ventes.json', 'donnees/annonces.json', 'donnees/reglages.json', 'tableaux/ventes.csv', 'tableaux/achats.csv', 'tableaux/annonces.csv', 'LISEZMOI.txt'].every((n) => z.some((f) => f.nom.endsWith(n))), `S4 ${T} : JSON par catégorie et tableaux ventes / achats / annonces`, z.map((f) => f.nom.split('/').slice(1).join('/')).join(', '));
             const ann = E.lireCsv((z.find((f) => f.nom.endsWith('tableaux/annonces.csv')) || {}).texte || '');
             dit(ann.length === 13, `S4 ${T} : les 12 annonces des dressings dans le tableau`, `${ann.length - 1}`);
-            dit(z.some((f) => /bordereaux\/email\\?_bord\\?_62000\.pdf$/.test(f.nom) && f.octets[0] === 0x25), `S4 ${T} : le PDF du bordereau encore présent`);
+            // (11 déc., confiance-argent) « Avec les bordereaux » est DÉCOCHÉE par défaut : aucun PDF, et LISEZMOI dit combien sont restés en base.
+            const lis = (z.find((f) => f.nom.endsWith('LISEZMOI.txt')) || {}).texte || '';
+            dit(!z.some((f) => /\.pdf$/.test(f.nom)) && /bordereaux\/ pas inclus : \d+ bordereau/.test(lis), `S4 ${T} : par défaut, aucun PDF de bordereau, et LISEZMOI dit combien sont restés en base`, lis.split('\n').filter((l) => /bordereau/.test(l)).join(' | '));
             dit(!/JETON-BANC|R-BANC|ebay_tokens/.test(tout), `S4 ${T} : aucun jeton, aucune ligne secrète`);
           }
           // Les lectures de LA sauvegarde (liste, lignes, résumés, PDF) ; les tableaux ventes/achats réutilisent les lecteurs

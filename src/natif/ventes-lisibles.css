@@ -185,7 +185,7 @@
   .n-rangee.n-vr .n-rangee-valeurs { align-self: start; min-height: 19px; }
   .n-vr-prix { font: var(--n-t-corps-fort); line-height: 19px; font-variant-numeric: var(--n-chiffres); color: var(--n-encre); white-space: nowrap; }
   .n-rangee.n-vr .n-rangee-sous { grid-column: 1 / -1; flex-wrap: wrap; overflow: visible; white-space: normal; }
-  .n-vr-meta { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
+  .n-vr-meta { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; min-height: 20px; /* (8 déc.) la hauteur d'une plaque, N° arrivé ou pas : la rangée ne bouge pas quand il arrive (WebKit +4 px) */ font: var(--n-t-legende); font-variant-numeric: tabular-nums; color: var(--n-encre-2); }
   .n-vr-meta > * { flex: none; white-space: nowrap; }
   .n-vr-meta .n-logo-site { margin: 0; }
   .n-vr-etat { display: inline-flex; align-items: center; gap: 6px; font: var(--n-t-legende-fort); color: var(--n-encre); }
@@ -212,3 +212,61 @@
    gras à l'encre, sans pilule (une pilule par vente élargissait la ligne et repoussait le logo du transporteur à la ligne).
    Hors couche et plus précise que la pilule des styles au choix (styles-choix.css), pour la même raison dans chaque style. */
 .n-rangee.n-vr .n-vr-etat .n-pastille { min-width: 0; height: auto; padding: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--n-encre); font: var(--n-t-legende-fort); }
+
+/* ── (8 déc., ventes-moins-texte — Julien : « le moins de phrases possible », « du coup que des boutons sinon ») ─────────────────
+   1. UNE ligne de boutons au-dessus de la liste du téléphone (« À régler · N », « N sans bordereau », « ⋯ ») au lieu de deux
+      rangées empilées (banc natif-ventes : 1re vente ≤ 340 px) ; l'en-tête de la liste ne garde que son texte, collé dessous.
+   2. « Relier un achat » (l'icône) DANS la rangée, au bout de la ligne d'état : plus de ligne de pied de ~50 px par vente
+      (banc ventes-rangee : rangée ≤ 104 px). La ligne d'état garde sa place (40 px réservés à droite), rien n'est recouvert.
+   3. Le point « à vérifier » de l'en-tête (`PointDit`, src/natif/texte-commun.css), à côté de son nombre. */
+@layer vrm-net {
+  /* (dans vrm-net : la marge du haut de finitions.css est en !important, et pour un !important la couche la plus TÔT gagne) */
+  .vrm-main[data-ecran="ventes"] .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete.n-groupe-tete.n-groupe-tete { margin-top: 0 !important; }
+  .vrm-main .n-rangee.n-vr.n-vr-relier-dans > .n-rangee-pied .vrm-vl-pied.vrm-vl-pied { padding: 0 !important; margin: 0 !important; }
+}
+@layer vrm-natif {
+  .n-vn-raccourcis { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0 var(--n-marge, 16px) 8px; min-width: 0; }
+  .n-vn-raccourci { flex: 0 1 auto; min-width: 0; display: inline-flex; }
+  .n-vn-raccourci > .n-bouton-bloc { min-width: 0; max-width: 100%; }
+  .n-vn-raccourci .n-bouton.n-bouton { min-height: 44px; min-width: 0; max-width: 100%; padding-inline: 10px; gap: 6px; font-size: 14px; }
+  .n-vn-raccourci .n-bouton-libelle { min-width: 0; white-space: normal; text-align: start; line-height: 1.15; }
+  .n-vn-raccourci-n { margin-inline-start: 6px; font-variant-numeric: tabular-nums; }
+  .n-vn-raccourcis-fin { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete { align-items: center; flex-wrap: wrap; row-gap: 0; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi { padding: 0; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi > summary { min-height: 18px; position: relative; font-size: 13px; line-height: 18px; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi > summary::before { content: ''; position: absolute; inset: -13px -6px; }   /* 44 px au doigt */
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-groupe-action:has(> .n-pourquoi[open]) { flex: 1 0 100%; }
+  .n-groupe[data-vn-liste="envoyer"] > .n-groupe-tete .n-pourquoi[open] > .n-pourquoi-texte { padding: 6px 0 4px; }
+  .n-vn-legende { display: inline-flex; align-items: center; gap: 5px; }
+  .n-vn-legende > .n-point-dit { margin: 0; }
+
+  .n-rangee.n-vr.n-vr-relier-dans { position: relative; }
+  .n-rangee.n-vr.n-vr-relier-dans.n-vr-relier-dans > .n-rangee-pied { position: absolute; right: 10px; bottom: 6px; left: auto; top: auto; width: auto; min-width: 0; padding: 0; margin: 0;
+    background: transparent; flex: none; grid-column: auto; grid-row: auto; z-index: 3; }
+  .n-rangee.n-vr.n-vr-relier-dans.n-vr-relier-dans[data-n-a-pied] > .n-rangee-corps { padding-bottom: 8px; }
+  .n-rangee.n-vr.n-vr-relier-dans .n-rangee-sous { padding-inline-end: 40px; box-sizing: border-box; }
+  /* En route : l'icône dans la colonne du chevron (réservée par `.n-vr-relier-place`), au milieu de la rangée. */
+  .n-vr-relier-place { display: block; width: 36px; height: 36px; }
+  .n-rangee.n-vr.n-vr-relier-fin .n-rangee-sous { padding-inline-end: 0; }
+  .n-rangee.n-vr.n-vr-relier-fin.n-vr-relier-fin > .n-rangee-pied { bottom: auto; top: calc(50% - 22px); right: 12px; height: 44px; display: flex; align-items: center; }   /* jamais un transform : le balayage pose le sien */
+}
+
+/* (10 déc., ventes-email-plateformes) Le groupe « Reçues par e-mail » (src/ventes/VentesEmailSites.jsx) : le logo du site au
+   centre de la vignette (places fixes : rien ne bouge quand la liste arrive), la phrase du geste une fois sous le groupe. */
+@layer vrm-natif {
+  .n-vem { margin-block-end: 28px; }
+  .n-vem-logo { display: flex; align-items: center; justify-content: center; inline-size: 100%; block-size: 100%; }
+  .n-vem-geste { margin-block-start: 8px; }
+}
+
+/* (10 déc.) Le guide « Recevoir tes ventes par e-mail » (src/GuideVentesEmail.jsx) et sa rangée proposée dans un espace. */
+@layer vrm-natif {
+  .n-gve-bloc { margin-block: 12px 20px; display: grid; gap: 10px; }
+  .n-gve-adresse { font-size: 15px; overflow-wrap: anywhere; color: var(--n-encre); margin: 0; }
+  .n-gve-propose { margin-block-end: 20px; }
+  .n-gve-plus-tard { margin-inline-start: 22px; min-block-size: 44px; }
+  .n-gve-etapes { list-style: none; margin: 0 22px 20px; padding: 6px 16px; display: grid; gap: 14px; background: var(--n-v3-surface); border-radius: 18px; }
+  .n-gve-etape { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; font-size: 15px; line-height: 1.4; color: var(--n-encre); padding-block: 8px; }
+  .n-gve-n { inline-size: 26px; block-size: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--n-v3-surface-2); }
+}

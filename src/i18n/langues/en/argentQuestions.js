@@ -57,10 +57,15 @@ export default {
   "sg.benef.couv": "purchase price known {k}/{n}",
   "sg.benef.aucun": "No known purchase price in these months.",
   "sg.benef.note": "Sales with a known purchase price, by payout month.",
+  "sg.benef.auPlus": {"one": "{v} sale with unconfirmed fees: profit may be lower.", "other": "{v} sales with unconfirmed fees: profit may be lower."},
   "sg.benef.completer": "Add purchase prices",
   "sg.rythme.titre": "This month’s pace",
   "sg.rythme.memesJours": "{mois}, same days",
   "sg.rythme.avantPasSu": "{mois}: unknown",
   "sg.rythme.avantJour": "{mois}: {v}",
-  "sg.rythme.aria": "Sold this month: {v}, {ecart} compared with last month on the same day"
+  "sg.rythme.aria": "Sold this month: {v}, {ecart} compared with last month on the same day",
+  "arq.venduEnCourt": "In {mois}",
+  "arq.vsMoisCourt": "{pct} vs {mois}",
+  "arq.vsMoisMoinsCourt": "at least {pct} vs {mois}",
+  "arq.v3.aRevenir": {"one": "To come back · {n} parcel", "other": "To come back · {n} parcels"}
 };

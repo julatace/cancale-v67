@@ -2,7 +2,7 @@
 export default {
   "tableau.maj.lecture": "Cargando…",
   "tableau.maj.passu": "Aún sin leer",
-  "tableau.maj.instant": "Actualizado ahora mismo",
+  "tableau.maj.instant": "Ahora mismo",
   "tableau.maj.min": "Actualizado hace {n} min",
   "tableau.maj.h": "Actualizado hace {n} h",
   "tableau.maj.j": {"one": "Actualizado hace {n} día", "other": "Actualizado hace {n} días"},
@@ -149,7 +149,7 @@ export default {
   "auto.nego.tranchesBientot": "Margen por tramo de precio y bonus por lote: aún no en el motor. No se guarda nada hasta que sepa aplicarlos.",
   "auto.baisse.extLbc": "Leboncoin: hace falta la extensión {v} o más reciente.",
   "tableau.msg.relireEbay": "Volver a leer los mensajes de eBay",
-  "auto.titre": "Automatizaciones",
+  "auto.titre": "Automatismos",
   "auto.desc": "Mensajes a favoritos, ofertas, rebajas, republicación",
   "auto.etat.on": "Activado",
   "auto.etat.off": "Desactivado",
@@ -376,7 +376,7 @@ export default {
   "la.lot.sans": "Lote · {k} vinculado(s)",
   "la.serie.n": "{i} de {n}",
   "la.serie.passer": "Saltar",
-  "la.serie.fin": "Serie terminada: {n} vinculada(s)",
+  "la.serie.fin": { one: "Serie terminada: {n} vinculada", other: "Serie terminada: {n} vinculadas" },
   "la.serie.rien": "Nada que vincular: todo tiene su compra",
   "la.serie.entree": "Vincular en serie",
   "la.serie.sansAchat": "{n} sin compra",
@@ -400,6 +400,7 @@ export default {
   "la.inv.confirmerVente": "¿Vincular a esta venta?",
   "la.inv.confirmerAnnonce": "¿Vincular a este anuncio?",
   "la.inv.achete": "Tu compra",
-  "la.inv.lot": "Lote · {k} de {n} vinculado(s): elige el siguiente artículo",
-  "la.inv.lotSans": "Lote · {k} vinculado(s): elige el siguiente artículo"
+  "la.inv.lot": "Lote · vinculados: {k} de {n}; elige el siguiente artículo",
+  "la.inv.lotSans": "Lote · {k} vinculado(s): elige el siguiente artículo",
+  "tableau.pilule.tous": "Todos",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
 };

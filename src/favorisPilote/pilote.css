@@ -19,6 +19,9 @@
 @media (prefers-reduced-motion: reduce) { .vfp-roue { animation: none; } }
 .vfp-gestes { display: flex; flex-direction: column; gap: 6px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); padding: 8px 0 0; }
 .vfp-gestes > .vfp-raison { align-self: flex-start; margin: 0 14px; }
+/* (7 déc., revue n° 53) Un geste REFUSÉ au moment du toucher : la raison et le geste, sous les boutons, sans couleur (le texte suffit). */
+.vfp-refus { display: flex; align-items: flex-start; gap: 8px; margin: 0 14px 10px; font-size: 14px; line-height: 1.35; color: var(--n-encre, inherit); }
+.vfp-refus > svg { flex: none; margin-top: 2px; }
 .vfp-actions.n-actions { padding: 4px 10px 10px; }
 /* Un geste éteint SE VOIT éteint : gris, sans relief, curseur interdit (« Envoyer » n'est le plein que s'il peut partir). */
 .vfp .vfp-actions .n-bouton[aria-disabled="true"], .vfp .vfp-actions .n-bouton[data-fp-permis="non"] {
@@ -50,3 +53,46 @@ label.vfp-rangee-in { cursor: pointer; }
 .vfp-plus { align-self: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--n-bord, rgba(127,127,127,.25)); background: var(--n-carte, transparent);
   color: var(--n-encre, inherit); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 @media (max-width: 420px) { .vfp-pastille { padding: 0 8px; } .vfp-rangee-in { gap: 8px; padding: 6px 10px; } }
+
+/* ── (8 déc., ext. 5.580 `modelestirage`) SES modèles de messages : cases, puces de variables au curseur, aperçu. ── */
+.vfm-ouvrir { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
+.vfm-ouvrir svg { width: 16px; height: 16px; }
+.vfm { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--n-r-carte, 14px); background: var(--n-carte, transparent); box-shadow: var(--n-ombre-xs, none); min-width: 0; }
+.vfm-squelette { min-height: 120px; border-radius: var(--n-r-carte, 14px); background: var(--n-squelette, rgba(127,127,127,.08)); }
+.vfm-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.vfm-modele { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.vfm-ligne { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.vfm-n { flex: none; width: 28px; height: 28px; margin-top: 8px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--n-carte-2, rgba(127,127,127,.12)); color: var(--n-encre, inherit); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vfm-modele[data-fpm-actif="oui"] .vfm-n { background: var(--n-encre, #16181d); color: var(--n-sur-plein, #fff); }
+.vfm-texte { flex: 1 1 auto; min-width: 0; min-height: 76px; resize: vertical; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--n-bord, rgba(127,127,127,.3));
+  background: var(--n-fond-champ, var(--n-carte-2, transparent)); color: var(--n-encre, inherit); font: inherit; font-size: 15px; line-height: 1.4; }
+.vfm-texte:focus { outline: 2px solid var(--n-encre, currentColor); outline-offset: 1px; }
+.vfm-puces { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 36px; }
+.vfm-puce { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--n-bord, rgba(127,127,127,.3));
+  background: var(--n-carte, transparent); color: var(--n-encre, inherit); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.vfm-puce > span { opacity: .6; font-weight: 700; }
+.vfm-puce[aria-pressed="true"] { background: var(--n-carte-2, rgba(127,127,127,.14)); border-color: transparent; }
+@media (pointer: coarse) { .vfm-puce { min-height: 44px; } }
+.vfm-apercu { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--n-bord, rgba(127,127,127,.18)); min-width: 0; }
+.vfm-bulle { margin: 0; align-self: flex-start; max-width: 100%; box-sizing: border-box; padding: 10px 14px; border-radius: 16px 16px 16px 4px; background: var(--n-carte-2, rgba(127,127,127,.12));
+  color: var(--n-encre, inherit); font-size: 15px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vfm-bulle-vide { color: var(--n-encre-2, inherit); background: transparent; box-shadow: inset 0 0 0 1px var(--n-bord, rgba(127,127,127,.3)); }
+.vfm-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+@media (max-width: 420px) { .vfm { padding: 10px; } .vfm-puces { padding-left: 0; } .vfm-n { width: 24px; height: 24px; font-size: 12px; } }
+.vfm .vfp-pilule[data-fpm-faute] { white-space: normal; overflow: visible; text-overflow: clip; min-height: 28px; height: auto; padding-block: 4px; line-height: 1.3; }
+
+/* (10 déc., budget de vitesse) Favoris (21) au dessin v4 — venu de src/natif/v4-messages.css (chargé au démarrage) : il part
+   avec SON écran, chargé à la demande. Même couche (`vrm-v3`), même requête (≤ 759 px), mêmes règles. */
+@layer vrm-v3 {
+@media (max-width: 759px) {
+  :root:root body .vfp.vfp-v4 { display: block !important; margin: 0 !important; gap: 0 !important; }
+  :root:root body .vfp.vfp-v4 .n-v3-liste { margin: 0 0 28px !important; }
+  :root:root body .vfp.vfp-v4 .n-v4-lab { margin: 0 0 10px !important; }
+  :root:root body .vfp-v4-val { display: flex !important; flex-direction: column !important; align-items: flex-end !important; gap: 3px !important; }
+  :root:root body .vfp-v4-val b { font: 600 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+  :root:root body .vfp-v4-val small { font: 400 15px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; }
+  :root:root body .vfp.vfp-v4 .n-v3-ligne.is-choisie .n-v3-vignette { box-shadow: 0 0 0 2px var(--n-v3-encre) !important; border-radius: 14px !important; }
+  :root:root body .vfp.vfp-v4 .n-v3-ligne-sous { display: flex !important; align-items: center !important; }
+}
+}

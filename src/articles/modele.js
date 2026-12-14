@@ -217,7 +217,9 @@ export function construireArticles({ annonces, fiches = null, faits = null, acha
 
 // ── FILTRER, TRIER, COMPTER (l'écran) ─────────────────────────────────────────
 // (22 nov.) Une annonce Vestiaire en attente de validation, à corriger ou refusée n'est PAS « en ligne » : rangée sous « À publier ».
-export const ETATS_FILTRE = { enligne: ['enligne', 'masquee', 'pause', 'aconfirmer'], apublier: ['brouillon', 'corriger', 'attente', 'refusee'], dorment: ['enligne'], bloque: ['bloque'], vendues: ['vendue'], retirees: ['retiree'] };
+export const ETATS_FILTRE = { enligne: ['enligne', 'masquee', 'pause', 'aconfirmer'], apublier: ['brouillon', 'corriger', 'attente', 'refusee'], dorment: ['enligne'], bloque: ['bloque'], vendues: ['vendue'], retirees: ['retiree'],
+  // (9 déc., maquette v4 « Toutes ») : en ligne OU à publier — jamais vendues, retirées ni bloquées (elles ont leur filtre).
+  toutes: ['enligne', 'masquee', 'pause', 'aconfirmer', 'brouillon', 'corriger', 'attente', 'refusee'] };
 // Les segments de l'écran (audit d'utilité du 19 nov. : « En ligne · À publier · Dorment ») ; vendues / retirées restent
 // filtrables (la fiche, la recherche), pas en segment.
 export const SEGMENTS = ['enligne', 'apublier', 'dorment'];
@@ -239,6 +241,7 @@ export function filtrerArticles(articles, { site = 'tous', etat = 'enligne', rec
     else if (etat === 'dorment') { if (!ann.some((x) => x.etat === 'enligne' && x.depuis != null && maintenant - x.depuis >= seuil * JOUR_MS)) return false; }
     // (21 nov.) « Comptes bloqués » : la dernière trace connue d'un compte bloqué — à part, jamais dans « En ligne » ni ses totaux.
     else if (etat === 'bloque') { if (!ann.some((x) => x.etat === 'bloque')) return false; }
+    else if (etat === 'toutes') { if (!ann.some((x) => dans.includes(x.etat))) return false; }
     else if (enVente || !ann.some((x) => dans.includes(x.etat))) return false;
     if (!mots.length) return true;
     const texte = [a.titre, a.numero ? 'n' + a.numero + ' n°' + a.numero + ' ' + cle(a.numero) : '', a.taille, ...a.annonces.map((x) => x.pseudo + ' ' + NOM_SITE[x.site])].join(' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

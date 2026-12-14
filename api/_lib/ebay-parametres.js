@@ -20,6 +20,8 @@
 // • Lecture des réponses taxonomie / métadonnées / compte d'eBay : `lire*`.
 // ════════════════════════════════════════════════════════════════════════════
 
+import { lireExpedition } from '../../src/ebay/livraisonEbay.js';
+
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Les valeurs qu'eBay accepte (Trading API). Toute autre valeur est refusée.
@@ -315,8 +317,14 @@ export function lirePolitiques(r, cle, idCle) {
     id: String(p[idCle] || ''),
     nom: String(p.name || ''),
     ...(cle === 'returnPolicies' ? { acceptes: p.returnsAccepted === true, jours: p.returnPeriod && p.returnPeriod.value != null ? Number(p.returnPeriod.value) : null, payePar: p.returnShippingCostPayer === 'SELLER' ? 'Seller' : p.returnShippingCostPayer === 'BUYER' ? 'Buyer' : null } : {}),
-    ...(cle === 'fulfillmentPolicies' ? { delai: p.handlingTime && p.handlingTime.value != null ? Number(p.handlingTime.value) : null } : {}),
+    // (11 déc., lot ebay-publier) + ses services (transporteur, prix ou « offert », point relais), l'étranger, le port
+    // offert — lus tels qu'eBay les rend (src/ebay/livraisonEbay.js `lireExpedition`), pour que LUI choisisse.
+    ...(cle === 'fulfillmentPolicies' ? { delai: p.handlingTime && p.handlingTime.value != null ? Number(p.handlingTime.value) : null, ...detailExpedition(p) } : {}),
   })).filter((p) => p.id);
+}
+function detailExpedition(p) {
+  const x = lireExpedition(p);
+  return x ? { services: x.services, international: x.international, relais: x.relais, portOffert: x.portOffert, calcule: x.calcule, retraitMain: x.retraitMain } : { services: [], international: false, relais: false, portOffert: false, calcule: false, retraitMain: false };
 }
 export function lireEmplacements(r) {
   if (!r || !r.ok || !r.data || !Array.isArray(r.data.locations)) return null;

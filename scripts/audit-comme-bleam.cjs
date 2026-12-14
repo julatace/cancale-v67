@@ -102,8 +102,10 @@ async function auditerRepub() {
     const sai = f.saisis;
     dit(sai.categorie && sai.categorie.id === 1234 && sai.categorie.nom === 'Baskets test' && sai.taille.id === 56 && sai.etat.id === 2 && sai.colis.id === 1 && JSON.stringify(sai.couleurs.ids) === '[1]' && sai.prix.valeur === 54 && sai.titre.valeur === 'Basket test 42' && sai.marque.id === 53, 'R6 — tous les champs de la fiche recopiés (catégorie par son identifiant et son nom du catalogue, taille, état, colis, couleur, marque, prix, titre)', JSON.stringify(sai));
     dit(places(f) === 3, 'R7 — la paire compte 3 gestes (brouillon, suppression, mise en ligne), réservés d’un coup', places(f));
+    // 5.568 (Julien, 7 déc. : « ça ouvre des onglets alors qu'il y en a déjà de disponibles ») : SON onglet vinted.fr déjà
+    //    ouvert est ADOPTÉ comme onglet de travail (comme Vintex, qui modifie dans l'onglet ouvert) ; aucun onglet créé.
     const ot = f.store.vrmOngletTravail; const cree = (f.j.ongletsCrees || [])[0];
-    dit(cree && cree.active === false && ot && ot.tabId === cree.id && (f.j.fichiers || []).every((x) => x.tabId === cree.id && ['vrm-formulaire.js', 'vrm-trouver.js'].includes(x.files[0])) && (f.j.fichiers || []).some((x) => x.files[0] === 'vrm-formulaire.js'), 'R8 — un onglet vinted.fr en arrière-plan travaille (nommé : vrmOngletTravail), le script n’est injecté que là', JSON.stringify({ cree, ot }));
+    dit(!cree && ot && ot.tabId === 7 && ot.adopte === true && (f.j.fichiers || []).every((x) => x.tabId === 7 && ['vrm-formulaire.js', 'vrm-trouver.js'].includes(x.files[0])) && (f.j.fichiers || []).some((x) => x.files[0] === 'vrm-formulaire.js'), 'R8 — SON onglet vinted.fr est adopté comme onglet de travail (nommé : vrmOngletTravail, aucun créé), le script n’est injecté que là', JSON.stringify({ cree, ot }));
     const n0 = f.pas.length; const r2 = await reprendre(f);
     dit(r2 && r2.deja === true && f.pas.length === n0, 'R9 — « Reprendre » une paire faite : rien n’est refait', JSON.stringify(r2)); }
 
@@ -246,20 +248,22 @@ async function auditerFavoris() {
     void pc;
     dit(r.json.resultat === 'envoye' && seq === 'POST /api/v#/conversations | GET /api/v#/conversations/# | POST /api/v#/transactions/#/offers | POST /api/v#/conversations/#/replies' && f.j.vinted.every((v) => v.parPage), 'F12 — 4 requêtes, toutes de la PAGE : la conversation, sa relecture, l’offre, le message (la cloche lue à l’écran)', seq + ' ' + JSON.stringify(pc)); }
   // F15 — 5.410.5 : comme Bleam (« il ouvre un onglet tout petit, le sien, et c'est là qu'il fait ses actions ») : TOUTES les
-  //        requêtes de la séquence partent de l'ONGLET DE TRAVAIL VRM, jamais de l'onglet où il navigue (7).
+  //        requêtes de la séquence partent de l'ONGLET DE TRAVAIL VRM. 5.568 (comme Vintex, « ça ouvre des onglets alors qu'il
+  //        y en a déjà ») : l'onglet de travail est SON onglet vinted.fr déjà ouvert (7), adopté ; aucun onglet créé.
   { const f = monterFav({ prixFil: true });
     const ex = f.ctx.chrome.scripting.executeScript;
     f.ctx.chrome.scripting.executeScript = async (o) => { const n = f.j.vinted.length; const r = await ex(o); for (let i = n; i < f.j.vinted.length; i++) Object.defineProperty(f.j.vinted[i], 'tab', { value: o && o.target && o.target.tabId, enumerable: false }); return r; };
     const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const cree = (f.j.ongletsCrees || [])[0];
     const tabs = f.j.vinted.map((v) => v.tab);
-    dit(r.json.resultat === 'envoye' && cree && cree.active === false && tabs.length === 4 && tabs.every((t) => t === cree.id) && /\/inbox$/.test(cree.url) && (f.store.vrmOngletTravail || {}).tabId === cree.id, 'F15 — les 4 requêtes de la page partent de l’onglet de travail VRM (ouvert sur /inbox en arrière-plan, retenu), aucune de son onglet', JSON.stringify({ cree, tabs })); }
-  // F16 — l'onglet de travail FERMÉ pendant une série (vu par Chrome) ⇒ rien ne part, dit ; la fois suivante, un neuf s'ouvre.
+    dit(r.json.resultat === 'envoye' && !cree && tabs.length === 4 && tabs.every((t) => t === 7) && (f.store.vrmOngletTravail || {}).tabId === 7 && (f.store.vrmOngletTravail || {}).adopte === true, 'F15 — les 4 requêtes de la page partent de l’onglet de travail (SON onglet vinted.fr, adopté, retenu), aucun onglet créé', JSON.stringify({ cree, tabs })); }
+  // F16 — l'onglet de travail FERMÉ pendant une série (vu par Chrome) ⇒ rien ne part, dit ; la fois suivante, SON onglet
+  //        vinted.fr est adopté (5.568 : aucun onglet créé).
   { const f = monterFav({ store: { __commeBleamDefaut: true, vrmOngletTravail: { tabId: 999, uid: UID, maj: Date.now() - 20000, fermeAt: Date.now() - 1000 } } });
     const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const n1 = f.j.vinted.length;
     const r2 = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
-    dit(r.json.resultat === 'refuse' && r.json.raison === 'onglet_vinted' && n1 === 0 && r2.json.resultat === 'envoye' && (f.j.ongletsCrees || []).length === 1, 'F16 — onglet de travail fermé pendant la série ⇒ arrêt dit (rien n’est parti la 1re fois), puis un onglet neuf à la suivante', JSON.stringify({ r: r.json, r2: r2.json, n: f.j.vinted.length, crees: (f.j.ongletsCrees || []).length })); }
+    dit(r.json.resultat === 'refuse' && r.json.raison === 'onglet_vinted' && n1 === 0 && r2.json.resultat === 'envoye' && !(f.j.ongletsCrees || []).length && (f.store.vrmOngletTravail || {}).tabId === 7, 'F16 — onglet de travail fermé pendant la série ⇒ arrêt dit (rien n’est parti la 1re fois), puis SON onglet adopté à la suivante (aucun créé)', JSON.stringify({ r: r.json, r2: r2.json, n: f.j.vinted.length, crees: (f.j.ongletsCrees || []).length })); }
   // F13 — LE DÉFAUT DU 20 NOV. 22:29 : une réponse NORMALE (200) qui porte `is_suspicious: false` n'est pas un contrôle anti-robot.
   { const f = monterFav(); const r = await f.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });
     const f2 = monterFav({ store: { vrmCommeBleam: { favoris: false } } }); const r2 = await f2.ctx.executerMessageFavori(UID, ACC, { jeton: JETON });

@@ -41,13 +41,28 @@ if (process.argv.includes('--prouve')) {
   const muté = src.replace('donnees: `app_data?owner=eq.${o}`', 'donnees: `app_data?owner=not.is.null`');
   if (muté === src) { console.log('❌ la mutation ne trouve pas le filtre propriétaire'); process.exit(1); }
   fs.writeFileSync(f, muté);
+  // (12 déc., lot abonnement) Deux mutations de plus : l'étape de l'agent retirée ; sa panne prise pour « rien à effacer ».
+  const mutAgent = (nom, de, vers) => {
+    const d = path.join(tmp, nom); fs.mkdirSync(d);
+    cp.execSync(`git -C "${ici}" ls-files -z api src public | (cd "${ici}" && xargs -0 tar -cf -) | tar -x -C "${d}"`, { shell: '/bin/bash' });
+    fs.symlinkSync(path.join(nm, 'node_modules'), path.join(d, 'node_modules'));
+    const g = path.join(d, 'api', '_lib', 'effacer-compte.js'), t = fs.readFileSync(g, 'utf8'), t2 = t.replace(de, vers);
+    if (t2 === t) { console.log(`❌ la mutation « ${nom} » ne trouve pas son texte`); process.exit(1); }
+    fs.writeFileSync(g, t2); return d;
+  };
+  const dSans = mutAgent('sans-agent', /\n\s*\['agent', \(\) => effacerAgent\(owner, service\), [^\n]*\],/, '');
+  const dPanne = mutAgent('panne-zero', "if (r.etat !== 'ok' || !r.data", "if (r.etat !== 'ok') return 0;\n  if (!r.data");
+  const rs = lancer(dSans), rp = lancer(dPanne);
   const ra = lancer(avant), rm = lancer(mut), ri = lancer(ici);
   const ko = (r) => r.status !== 0;
   const rouges = (r) => (r.stdout || '').split('\n').filter((l) => l.startsWith('❌')).map((l) => '     ' + l.slice(0, 160)).join('\n');
   console.log(`${ko(ra) ? '✅' : '❌'} sur origin/main : ROUGE (${(ra.stdout.match(/❌/g) || []).length} en échec)\n${rouges(ra)}`);
   console.log(`${ko(rm) ? '✅' : '❌'} sur la mutation « filtre propriétaire retiré » : ROUGE (${(rm.stdout.match(/❌/g) || []).length} en échec)\n${rouges(rm)}`);
   console.log(`${!ko(ri) ? '✅' : '❌'} sur ce code : VERT`);
-  process.exit(ko(ra) && ko(rm) && !ko(ri) ? 0 : 1);
+  console.log(`${ko(rs) ? '✅' : '❌'} sur la mutation « étape agent retirée » : ROUGE (${(rs.stdout.match(/❌/g) || []).length} en échec)`);
+  console.log(`${ko(rp) ? '✅' : '❌'} sur la mutation « panne de l’agent = rien à effacer » : ROUGE (${(rp.stdout.match(/❌/g) || []).length} en échec)`);
+  if (!ko(rs) || !ko(rp)) process.exitCode = 1;
+  process.exit(ko(ra) && ko(rm) && !ko(ri) && !process.exitCode ? 0 : 1);
 }
 
 const F = require('./_faux-compte-rgpd.cjs');
@@ -67,7 +82,7 @@ const intactB = () => lignes(B).length === 3 && etat.base.vinted_accounts.some((
   && etat.base.stockage.includes(`${B}/ccc-v1.jpg`) && etat.base.utilisateurs.has(B) && !etat.base.subs.sub_B.cancel_at_period_end
   && etat.base.app_data.some((l) => l.id === 'vrm_email_preuve_' + 'b'.repeat(40)) && etat.base.app_data.some((l) => l.id === 'jeton_reception_' + 'b'.repeat(64))
   && etat.base.app_data.some((l) => l.id === 'signalement_2026110910_222222222222_1') && etat.base.app_data.some((l) => l.id === 'email_quarantaine_1')
-  && etat.base.app_data.some((l) => l.owner === P && l.id === 'main');
+  && etat.base.app_data.some((l) => l.owner === P && l.id === 'main') && etat.base.agent.some((l) => l.owner === B);
 const rienTouche = () => etat.deletes.length === 0 && !etat.stripe.some((x) => x.m !== 'GET') && etat.base.utilisateurs.has(A) && lignes(A).length === 7;
 const BON = (mdp = MDP[A]) => ({ confirmation: 'SUPPRIMER', motDePasse: mdp });
 
@@ -150,6 +165,9 @@ const BON = (mdp = MDP[A]) => ({ confirmation: 'SUPPRIMER', motDePasse: mdp });
     dit(!etat.base.app_data.some((l) => l.data && (l.data.owner === A || l.data.de === A) && !/^vrm_factures_gardees_/.test(l.id)), 'sous le neutre et chez le propriétaire : ses preuves d’adresse, ses adresses VRM (index des jetons), ses signalements et sa demande sont effacés');
     const eff = etat.deletes.filter((x) => !/vrm_suppression_|vrm_effacement_prevu_/.test(x));
     dit(!etat.base.utilisateurs.has(A) && eff[eff.length - 1] === 'auth:' + A, 'son compte de connexion est supprimé, EN DERNIER (seuls le journal et la demande viennent après)', eff.slice(-2).join(' → '));
+    // (12 déc., lot abonnement) l'agent eBay et le coffre : la fonction de la base est APPELÉE, pour LUI, et c'est dit.
+    dit(etat.deletes.includes('agent:' + A) && !etat.base.agent.some((l) => l.owner === A), 'son agent eBay et son coffre (ses accès eBay chiffrés, le journal) sont effacés par `vrm_agent_effacer_vendeur`', etat.deletes.filter((x) => /^agent:/.test(x)).join(' '));
+    dit(etat.deletes.indexOf('agent:' + A) >= 0 && etat.deletes.indexOf('agent:' + A) < etat.deletes.indexOf('auth:' + A), '… AVANT le compte de connexion');
     dit(intactB(), 'l’autre vendeur est INTACT (lignes, comptes, photos, compte, abonnement, preuve, adresse VRM, signalement), le propriétaire aussi');
     dit(etat.stripe.some((x) => x.m === 'POST' && /cancel_at_period_end=true/.test(x.corps)) && etat.base.subs.sub_A.cancel_at_period_end, 'l’abonnement est résilié AVANT (dès la demande : aucun nouveau prélèvement)');
     const j = etat.base.app_data.find((l) => l.owner === NEUTRE && /^vrm_suppression_[0-9a-f]{32}$/.test(l.id));
@@ -182,6 +200,20 @@ const BON = (mdp = MDP[A]) => ({ confirmation: 'SUPPRIMER', motDePasse: mdp });
     dit(r.code === 200 && p.incomplets === 1 && etat.base.utilisateurs.has(A), 'l’équipe ne s’efface pas : INCOMPLÈTE, compte gardé', JSON.stringify(p));
   });
 
+  await essaie('agent muet', async () => {
+    reset(); const r = await appel(session(A), BON()); etat.pannes.add('agent'); const p = await echeance(31);
+    dit(r.code === 200 && p.incomplets === 1 && p.supprimes === 0 && etat.base.utilisateurs.has(A) && etat.base.agent.some((l) => l.owner === A), 'l’agent eBay ne s’efface pas : INCOMPLÈTE, compte de connexion gardé, ses accès eBay toujours là (rien n’est dit supprimé)', JSON.stringify(p));
+  });
+  // La même étape, jugée sur la fonction elle-même : l'échec est NOMMÉ, et rien ne dit « supprimé ».
+  await essaie('agent muet : la phrase', async () => {
+    reset(); etat.pannes.add('agent');
+    const lib2 = await import('file://' + path.join(RACINE, 'api', '_lib', 'effacer-compte.js'));
+    const inv = { donnees: 7, facturesPro: 0 };
+    const x = await lib2.effacerCompte({ url: 'https://faux.supabase.co', service: F.SERVICE, owner: A, proprio: P, inv });
+    const dits = (x.fait || []).join(' | ');
+    dit(x.ok === false && (x.pasFait || []).some((t) => /eBay|agent/i.test(t)) && !/supprim/i.test(dits) && x.etapes.connexion === 'conservee' && etat.base.utilisateurs.has(A),
+      'panne de l’agent : `ok:false`, l’étape NOMMÉE dans « pas fait », aucune phrase « supprimé », compte de connexion conservé', `pasFait=${JSON.stringify(x.pasFait)} · fait=${dits}`);
+  });
   console.log(`\n${ok} contrôle(s) OK, ${ko} en échec`);
   process.exit(ko ? 1 : 0);
 })();

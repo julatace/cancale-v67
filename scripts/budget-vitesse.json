@@ -155,7 +155,7 @@
     "octets": 3628805,
     "doublons": 28,
     "entieres": 0,
-    "js": 1966,
+    "js": 1981,
     "doublonsParAdresse": {
      "app_data?id=eq.ebay_comptes&select=comptes:data->comptes|": 3,
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
@@ -715,6 +715,13 @@
     "emails"
    ],
    "raison": "audit-vitesse (A5) : BAISSE — `relais_ext` n'est plus relu 1,5 s après une lecture réussie au téléphone, et les compteurs `nItems` du parcours d'arrivée rejoignent le partage des lectures : ces adresses ne sont plus permises en double (retirées de doublonsParAdresse à la main, 20 entrées ; mesuré 48 → 29 lectures en double sur les 16 ouvertures). Rien d'autre ne bouge."
+  },
+  {
+   "date": "2026-12-08",
+   "ecrans": [
+    "annonces"
+   ],
+   "raison": "onglets v3 (#1863, dessin validé par Julien le 8 déc.) : le JS+CSS « appareil neuf » d'Annonces mesuré 1 971 Ko en CI contre 1 957-1 958 sur les trois dernières fusions de main (PR 1871-1873) : +14 Ko = src/natif/v3.css (13 Ko compressés, le dessin des cinq onglets, chargé au démarrage : Annonces le porte elle-même) et le kit src/natif/v3.jsx. Récupéré par le code d'abord : rien à prendre sans risque — les règles propres à Argent, Ventes et Aujourd'hui (≈ 2 Ko) restent au démarrage (déplacées dans la feuille de leur écran, elles arriveraient après la première image : onglets-v3 V1), et l'essai sur api/_lib/notif-redaction.js (une affectation au chargement) n'a rien gagné (notif-belle lit tout le registre). Plafond = 1 971 + 10 Ko (≈ +0,5 %), relevé à la main : la mesure locale est bimodale (1 584 / 1 993 Ko selon les morceaux chargés dans la fenêtre). Les autres écrans ne bougent pas."
   }
  ]
 }

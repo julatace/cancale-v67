@@ -170,7 +170,7 @@ export async function demandesDuCron({ maintenant = instant() } = {}) {
   const [main, txn, ventesL] = await Promise.all([
     lire('app_data?id=eq.main&select=f:data->vinted_annonce_numeros,b:data->vinted_buyprice_by_num'),
     lireTout('app_data?id=like.harvest_%25_txn_%25&select=id,it:meta->>item_id,ti:meta->>status_title'),
-    lireTout('app_data?id=like.harvest_%25_orders_sold&select=id,orders:data->payload->my_orders'),
+    lireTout('app_data?id=like.harvest_%25_orders_sold&select=id,orders:data->payload->my_orders,txns:data->resume->txns,cap:data->>capturedAt'),
   ]);
   if (main === null || txn === null || ventesL === null) return { status: 503, envoye: false, n: 0, raison: 'lecture ratée — rien demandé' };
   const fiches = (main[0] && main[0].f && typeof main[0].f === 'object') ? main[0].f : {};

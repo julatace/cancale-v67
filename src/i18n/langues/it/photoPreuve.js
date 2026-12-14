@@ -1,0 +1,22 @@
+// it · Photo preuve à l'emballage (9 déc., lot photo-preuve) — src/preuveColis.js, src/PhotosPreuve.jsx.
+export default {
+  "ppc.titre": "Foto del pacco",
+  "ppc.prendre": "Foto del pacco",
+  "ppc.deuxieme": "2ª foto",
+  "ppc.voir": "Vedi la foto {n} del pacco",
+  "ppc.retirerN": "Rimuovi la foto {n}",
+  "ppc.envoi": "Invio…",
+  "ppc.lecture": "Lettura…",
+  "ppc.pasSuDit": "Il database non ha risposto",
+  "ppc.facultatif": "Facoltativa · prova in caso di contestazione",
+  "ppc.pourquoi": "L’articolo nella sua scatola, datato, salvato con questa vendita. Privata: mai pubblicata. Se l’acquirente dice «non conforme» o «danneggiato», è lì.",
+  "ppc.rangee": "Foto del pacco salvata",
+  "ppc.r.pleine": "Già 2 foto: rimuovine una nella scheda.",
+  "ppc.r.pasSu": "Foto non salvata: il database non ha risposto.",
+  "ppc.r.illisible": "Foto illeggibile: rifalla.",
+  "ppc.r.envoi": "Foto non inviata: riprova con la rete.",
+  "ppc.r.identite": "Nessuna vendita certa dove salvare la foto.",
+  "ppc.legende": "Foto del pacco",
+  "ppc.retirer": "Rimuovi",
+  "ppc.retirerSur": "Sì, rimuovi",
+};

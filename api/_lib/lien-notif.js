@@ -51,6 +51,8 @@ export const DESTINATIONS = {
   vente: ({ tx } = {}) => lienNotif('ventes', { site: 'vinted', ...(tx ? { cible: 'vente', tx } : {}) }),
   // (5 nov.) Ventes · Vestiaire · la vente (identité = le productId de l'annonce).
   vcVente: ({ id } = {}) => lienNotif('ventes', { site: 'vestiaire', ...(id ? { cible: 'vcvente', vc: id } : {}) }),
+  // (10 déc.) Ventes · le site d'une vente Leboncoin / eBay reconnue dans son e-mail (la liste « À envoyer »).
+  venteSite: ({ site } = {}) => lienNotif('ventes', { site: ['leboncoin', 'ebay', 'vestiaire'].includes(site) ? site : 'vinted' }),
   // (11 nov., lots DJ3 et `notifs-groupees`) Les colis vivent dans Ventes (« À expédier »)
   // et dans Achats (« À retirer ») : une notification n'ouvre plus jamais l'onglet Colis
   // (src/colisPlace.js — un ancien lien `cat_bord` y est redirigé, mais on n'en fabrique plus).
@@ -79,6 +81,7 @@ export const DESTINATIONS = {
   favorisFile: () => lienNotif('messages', { site: 'vinted', vue: 'favoris' }),
   favori: () => lienNotif('annonces', { site: 'vinted' }),
   agentEbay: () => lienNotif('plat_ebay', { section: 'agent' }),
+  ebayEncore: () => lienNotif('journee', { cible: 'ebayencore' }),   // (11 déc.) vendu ailleurs, encore sur eBay : la liste
   facture: () => lienNotif('compta', { section: 'factures' }),
   journee: () => lienNotif('journee'),
   // (15 nov., retrait-ailleurs) Une paire vendue, encore en ligne ailleurs : Ma journée, « À retirer

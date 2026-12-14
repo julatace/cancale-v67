@@ -81,7 +81,7 @@ export function servir(lignes, requete) {
 export const SCENARIOS = [
   { id: 'sneakers-solo', nom: 'Sneakers · Solo · tout se passe bien', vends: ['sneakers'], plateformes: ['vinted'], statut: 'micro-vente', offre: 'solo',
     extension: 'connectee', vinted: [12], vente: 0,
-    attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'paire' },
+    attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'article' },
   { id: 'lunettes-pro', nom: 'Lunettes · Pro · 2 comptes Vinted', vends: ['lunettes'], plateformes: ['vinted', 'leboncoin'], statut: 'particulier', offre: 'pro',
     extension: 'connectee', vinted: [8, 3], vente: 1,
     attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'article' },
@@ -90,7 +90,7 @@ export const SCENARIOS = [
     attendu: { compte: 'fait', extension: 'fait', vinted: 'fait' }, mot: 'article', horsOffre: true },
   { id: 'sans-extension', nom: 'Sneakers · Solo · sans extension', vends: ['sneakers'], plateformes: ['vinted'], statut: 'inconnu', offre: 'solo',
     extension: 'absente', vinted: [], vente: null,
-    attendu: { compte: 'fait', extension: 'afaire', vinted: 'afaire' }, mot: 'paire' },
+    attendu: { compte: 'fait', extension: 'afaire', vinted: 'afaire' }, mot: 'article' },
   { id: 'autre-compte', nom: 'Extension connectée à un AUTRE compte VRM', vends: ['montres'], plateformes: ['vinted', 'ebay'], statut: 'micro-vente', offre: 'pro',
     extension: 'autrecompte', vinted: [], vente: null,
     attendu: { compte: 'fait', extension: 'afaire', vinted: 'afaire' }, mot: 'article' },
@@ -170,7 +170,7 @@ export function jouerScenario(sc, { maintenant = Date.now() } = {}) {
   const conf = lireConfiguration(base.main[CLE_CONFIGURATION]);
   const configurationFaite = !!(conf && conf.etat === 'fait');
   const vend = jeVendsEffectif(base.main[CLE_JE_VENDS], { proprietaire: false }).vend;
-  const mots = motsArticle(vend);
+  const mots = motsArticle('autre');   // (11 déc.) « article » pour tous : ce que VRM dit à chaque vendeur simulé
   // 3. Extension : le pont dit ce que dirait la vraie (connectée à CE compte ou non).
   //    Connectée ⇒ elle range les comptes Vinted (seule elle en écrit).
   const vinted = Array.isArray(sc.vinted) ? sc.vinted : [];

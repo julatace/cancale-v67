@@ -7,8 +7,8 @@
   <style>
     /* 5.486 — « Achats d'un autre outil » : la page de l'extension qui demande le droit FACULTATIF (seule une page de
        l'extension, dans SON geste, peut le demander). Les gris de vrm.center ; clair au choix du système. */
-    :root { color-scheme: dark; --fond: #1C1C20; --carte: #2A2A2F; --encre: #FFFFFF; --encre-2: #B4B4BB; --trait: rgb(255 255 255 / .12); --perle: #ECECEF; --sur-perle: #16181D; }
-    @media (prefers-color-scheme: light) { :root { color-scheme: light; --fond: #DFE1E5; --carte: #FAFAFB; --encre: #16181D; --encre-2: #4A4F57; --trait: rgb(0 0 0 / .10); --perle: #3D4B5B; --sur-perle: #FFFFFF; } }
+    :root { color-scheme: dark; --fond: #0B0B0D; --carte: #17171A; --encre: #F5F5F7; --encre-2: #8E8E95; --trait: #26262B; --perle: #F5F5F7; --sur-perle: #000000; }
+    @media (prefers-color-scheme: light) { :root { color-scheme: light; --fond: #F2F2F4; --carte: #FFFFFF; --encre: #16181D; --encre-2: #6B6B73; --trait: #E6E6EA; --perle: #16181D; --sur-perle: #FFFFFF; } }
     * { box-sizing: border-box; }
     html, body { background: var(--fond); }
     body { margin: 0 auto; max-width: 460px; padding: 32px 16px; color: var(--encre); font: 400 16px/22px -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif; }
@@ -20,6 +20,13 @@
     button.plein { background: var(--perle); color: var(--sur-perle); border-color: transparent; }
     button:focus-visible { outline: 3px solid var(--encre-2); outline-offset: 2px; }
     [hidden] { display: none !important; }
+    /* 9 déc. — LE DESSIN v4 (src/natif/v4.css) : page #0B0B0D, carte #17171A sans bordure (rayon 22), encre #F5F5F7, gris
+       #8E8E95 ; LE plein blanc 54 à rayon plein, texte noir ; clair = la même chose inversée. Aucun texte ni geste changé. */
+    body { padding-left: 22px; padding-right: 22px; }
+    .carte { border: 0; border-radius: 22px; padding: 18px; }
+    button { min-height: 54px; border: 0; background: var(--carte); }
+    .carte button:not(.plein) { background: var(--fond); }
+    button.plein { background: var(--perle); color: var(--sur-perle); }
   </style>
 </head>
 <body>

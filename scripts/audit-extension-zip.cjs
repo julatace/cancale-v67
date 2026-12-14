@@ -230,6 +230,35 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
   }
 }
 
+// 7) LA PETITE (8 déc., « c'est juste pour copier ») : public/VRM-Kops.zip, UN dossier `VRM-Kops/`, exactement
+//    vrm-kops-copieur/ ; son numéro est le sien (au-dessus de 5.578.0.1, la
+//    petite du 7 déc.) et un numéro déjà servi par main ne change jamais de contenu (un contenu, un numéro).
+{
+  const ZK = path.join(RACINE, 'public/VRM-Kops.zip');
+  const DK = path.join(RACINE, 'vrm-kops-copieur');
+  dit(fs.existsSync(ZK), 'la petite (VRM Kops) est livrée', fs.existsSync(ZK) ? '' : 'public/VRM-Kops.zip introuvable — node scripts/zip-extension.cjs');
+  if (fs.existsSync(ZK) && fs.existsSync(DK)) {
+    const zk = lireZip(fs.readFileSync(ZK));
+    const nk = Object.keys(zk).filter((n) => !n.endsWith('/'));
+    dit(nk.length > 0 && nk.every((n) => n.startsWith('VRM-Kops/') && n.split('/').length === 2), 'la petite se dézippe en UN dossier VRM-Kops');
+    const attendusK = fs.readdirSync(DK).filter((f) => fs.statSync(path.join(DK, f)).isFile());
+    const contenuK = (f) => fs.readFileSync(path.join(DK, f));
+    const pareil = nk.length === attendusK.length && nk.every((n) => { const f = n.replace(/^VRM-Kops\//, ''); return attendusK.includes(f) && zk[n].contenu && Buffer.compare(zk[n].contenu, contenuK(f)) === 0; });
+    dit(pareil, 'la petite livrée est vrm-kops-copieur/', pareil ? '' : 'zip périmé — node scripts/zip-extension.cjs');
+    let vk = ''; try { vk = JSON.parse(zk['VRM-Kops/manifest.json'].contenu.toString('utf8')).version; } catch (_) {}
+    const plus = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
+    dit(plus(vk, '5.578.0.1'), 'la petite porte un numéro au-dessus de 5.578.0.1', `petite ${vk}`);
+    // Un numéro déjà servi par main ne change jamais de contenu.
+    let servi = null; try { servi = require('child_process').execFileSync('git', ['show', 'origin/main:public/VRM-Kops.zip'], { cwd: RACINE, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 }); } catch (_) { servi = null; }
+    if (servi) {
+      const zs = lireZip(servi);
+      let vs = ''; try { vs = JSON.parse(zs['VRM-Kops/manifest.json'].contenu.toString('utf8')).version; } catch (_) {}
+      const meme = Object.keys(zs).length === Object.keys(zk).length && Object.keys(zk).every((n) => zs[n] && (n.endsWith('/') || (zs[n].contenu && zk[n].contenu && Buffer.compare(zs[n].contenu, zk[n].contenu) === 0)));
+      dit(vs !== vk || meme, `la petite ${vk} n'a pas changé de contenu sous un numéro déjà servi`, vs === vk && !meme ? `${vk} servie par main avec un autre contenu — monte la version de vrm-kops-copieur/manifest.json` : '');
+    }
+  }
+}
+
 // 5) AUCUN ZIP PÉRIMÉ À CÔTÉ
 const traine = fs.readdirSync(RACINE).filter(f => /\.zip$/i.test(f));
 dit(traine.length === 0, 'aucun zip périmé ne traîne à la racine', traine.join(', '));

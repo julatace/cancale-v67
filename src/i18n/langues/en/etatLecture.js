@@ -26,5 +26,6 @@ export default {
   "lecture.pro.type.argent": "Wallet",
   "lecture.pro.type.favoris": "Favourites",
   "lecture.alerte.titre": "Vinted reads",
-  "lecture.alerte.detail": "A read silent everywhere, a dead address."
+  "lecture.alerte.detail": "A read silent everywhere, a dead address.",
+  "lecture.ouvrir": "Open Vinted"
 };

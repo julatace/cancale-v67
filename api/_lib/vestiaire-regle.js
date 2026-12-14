@@ -65,6 +65,19 @@ export const vcVenteAnnulee = (v) => !!v && !aExpedierVc(v) && etapeMotVc(v) ===
 // (`expeditionVc`). « Plus dans à expédier » seul ne prouve rien (envoyée OU
 // annulée, Vestiaire ne dit pas laquelle).
 export const vcVentePartie = (v) => !!v && !aExpedierVc(v) && (['en-route', 'controle', 'livree', 'terminee', 'versee'].includes(etapeMotVc(v)) || expeditionVc(v).prouvee);
+// ── « VENDUE » SE PROUVE — VESTIAIRE (9 déc., §5) ────────────────────────────
+// Une vente Vestiaire est PROUVÉE quand Vestiaire lui-même l'a écrite : sa liste de ventes du vendeur (`ventes`,
+// `a-expedier`, lue par l'extension sur le compte de l'onglet) ou l'e-mail de vente dont la « Réf » du corps dit le
+// n° du sujet (`email`, api/_lib/vestiaire-email.js). L'identité est l'identifiant de l'ARTICLE (`productId`, des
+// chiffres) — jamais un titre. Une frise seule (rangée sans liste ni e-mail) n'est pas une vente ; une vente annulée,
+// remboursée ou retournée n'est pas « vendue ». Lu par la feuille « Nouvelle vente » (src/venteArrivee.js).
+export const SOURCES_PREUVE_VC = Object.freeze(['ventes', 'a-expedier', 'email']);
+export function venteVcProuvee(v) {
+  if (!objet(v) || !/^\d{3,15}$/.test(String(v.productId == null ? '' : v.productId))) return false;
+  const src = Array.isArray(v.sources) ? v.sources : [];
+  if (!src.some((s) => SOURCES_PREUVE_VC.includes(s))) return false;
+  return !vcVenteAnnulee(v);
+}
 
 // ── « À EXPÉDIER » : L'ÉTAT LE PLUS FRAIS GAGNE (15 nov., §5) ──────────────
 // Mesuré en production (15 nov.) : une vente Vestiaire EXPÉDIÉE le 7 nov. était
@@ -82,7 +95,8 @@ export const vcVentePartie = (v) => !!v && !aExpedierVc(v) && (['en-route', 'con
 //
 // LA RÈGLE (`aExpedierVc`) — une seule, lue par Ventes, Colis, Ma journée, le Stock,
 // le widget et les rappels (tous passent par ce module) :
-//  · pas de `aExpedier: true` rangé ⇒ pas à expédier (comme avant) ;
+//  · pas de `aExpedier: true` rangé ⇒ à expédier seulement si « Mes ventes » dit
+//    `ACTION_NEEDED` et que rien ne prouve l'envoi (11 déc., `attendEnvoiLuVc` ci-dessous) ;
 //  · `aExpedier: true` sans preuve d'expédition ⇒ à expédier (« pas su » reste
 //    « pas su » : rien n'est déduit d'une absence, d'une date ou d'un délai) ;
 //  · `aExpedier: true` ET une preuve d'expédition : les DEUX datées ⇒ la plus
@@ -111,9 +125,56 @@ export function heureAExpedierVc(v, lectures = null) {
   const l = objet(lectures) && objet(lectures['a-expedier']);
   return l ? Math.max(msVc(l.at), msVc(l.partielleAt)) : 0;
 }
+// (11 déc., colis-deduits) LA VENTE DIT ELLE-MÊME QU'ELLE ATTEND L'ENVOI. Depuis la veille des ventes (extension
+// 5.590), une vente Vestiaire arrive par « Mes ventes » et sa frise, plus par la liste « à expédier » (jamais relue
+// depuis le 28 nov.) : `aExpedier: true` n'était plus jamais rangé, et un sac vendu le 7 déc., bordereau capté, frise
+// « envoi en attente », n'était dans AUCUN « À expédier » (mesuré le 11 déc., lecture seule). La frise lue de CETTE
+// vente fait foi : l'étape d'envoi du vendeur « pending », ou le statut MESURÉ « shipmentInProgress » (voir plus haut),
+// sans aucune preuve d'expédition et sans mot de « Mes ventes » lu ⇒ à expédier. « Pas su » (frise pas lue) ⇒ rien de déduit.
+const STATUT_ENVOI_ATTENDU = /^shipmentInProgress$/i;
+export function envoiAttenduVc(v) {
+  // (11 déc., fusion avec vestiaire-egalite) Le mot de « Mes ventes » (`etat`) gagne TOUJOURS : ACTION_NEEDED, c'est
+  // `attendEnvoiLuVc` ; IN_PROGRESS, CANCELLED, COMPLETED… relu ⇒ rien. La frise ne parle que d'une vente SANS mot lu,
+  // connue par une liste de ventes ou un e-mail (jamais une frise seule).
+  if (!objet(v) || expeditionVc(v).prouvee || String(v.etat == null ? '' : v.etat).trim()) return false;
+  if (!Array.isArray(v.sources) || !v.sources.some((x) => x === 'ventes' || x === 'email')) return false;
+  const e = objet(v.etapesVc);
+  // Annulée, remboursée, retournée ou en litige DITE ailleurs (statut ou une étape de la frise) : jamais à expédier.
+  if ([v.statutVc, ...(e ? Object.values(e) : [])].some((x) => VC_VENTE_ETAPES[0][1].test(String(x == null ? '' : x)))) return false;
+  const envoi = e && e.sellerShipment != null ? String(e.sellerShipment).trim().toLowerCase() : '';
+  return envoi === 'pending' || STATUT_ENVOI_ATTENDU.test(String(v.statutVc || '').trim());
+}
+// ── « À ENVOYER » DIT PAR « MES VENTES » (11 déc., ext. 5.600.0) ─────────────
+// Julien (11 déc.) : « l'extension capte pas bien le statut à expédier des ventes Vestiaire et les bordereaux ».
+// Mesuré (lecture seule, formes seulement) : la page « Mes ventes » de Vestiaire ne demande plus la liste
+// « articles à expédier » (`users/me/awaiting-shipping-items`, dernière lecture le 28 nov.) ; elle demande `/ots/sales`,
+// sans onglet et sur l'onglet `status=ACTION_NEEDED`. Chaque vente y porte `status` (rangé dans `etat`). La vente à
+// envoyer du 7 déc. y était lue `etat: 'ACTION_NEEDED'`, sa frise `sellerShipment: 'pending'`, `statutVc:
+// 'shipmentInProgress'`, son bordereau RANGÉ (`vc_label_…`)… et `aExpedier: false` — seule la liste « à expédier »
+// posait ce drapeau. Elle n'était donc ni dans « À envoyer », ni dans Colis, ni dans « Imprimer N bordereaux ».
+// LA RÈGLE : le mot `ACTION_NEEDED` lu par l'extension dans une liste de ventes de Vestiaire (`sources` contient
+// `ventes`) dit « une action du vendeur attend » ⇒ à envoyer, SAUF si une preuve d'expédition existe (`expeditionVc`,
+// quelle que soit son heure : après l'envoi, ce mot nomme une AUTRE action — un retour, un contrôle). Le mot vient de
+// Vestiaire, jamais déduit d'une absence ; une relecture qui écrit un autre mot (IN_PROGRESS, CANCELLED…) le remplace.
+// `actionVc` (le `action.type` de la vente, extension ≥ 5.600) dit QUELLE action, sans rien changer au verdict :
+// `gesteVc` en tire le geste à l'écran (« Confirme la vente sur Vestiaire » ou « envoyer »), '' = pas dit.
+const VC_ETAT_ACTION = /^ACTION_NEEDED$/;
+export function attendEnvoiLuVc(v) {
+  if (!objet(v) || !Array.isArray(v.sources) || !v.sources.includes('ventes')) return false;
+  return VC_ETAT_ACTION.test(String(v.etat == null ? '' : v.etat).trim());
+}
+export function gesteVc(v) {
+  const a = String((objet(v) && v.actionVc) || '').trim();
+  if (!a) return '';
+  if (/confirm|accept|valid|approve/i.test(a)) return 'confirmer';
+  if (/ship|send|label|print|dispatch|drop|deposit|envoi|exp[ée]di/i.test(a)) return 'envoyer';
+  return '';
+}
 export function aExpedierVc(v, lectures = null) {
-  if (!objet(v) || v.aExpedier !== true) return false;
+  if (!objet(v)) return false;
   const p = expeditionVc(v);
+  // (11 déc.) les deux preuves sœurs : le mot ACTION_NEEDED de « Mes ventes » (vestiaire-egalite) OU la frise « envoi en attente » (colis-deduits).
+  if (v.aExpedier !== true) return !p.prouvee && (attendEnvoiLuVc(v) || envoiAttenduVc(v));
   if (!p.prouvee) return true;
   const ae = heureAExpedierVc(v, lectures);
   return !!(p.t && ae && ae > p.t);
@@ -288,6 +349,15 @@ export function colisVcAPoster(d, maintenant = Date.now()) {
       // (2 nov., soir) pour la ligne de Colis, comme celle de Vinted : ce que
       // Vestiaire verse (`montantRecuVc` le juge), le compte de l'onglet.
       montant: objet(v.montant) ? v.montant : null, compte: typeof v.compte === 'string' ? v.compte : '',
+      // (11 déc.) le PRIX DE VENTE lu (`sellerPrice`, extension 5.340) pour la rangée « À envoyer » ; absent ⇒ null (jamais le versé).
+      prixVente: objet(v.prixVente) ? v.prixVente : null, sources: Array.isArray(v.sources) ? v.sources.slice() : [],
+      // (10 déc., ventes-email-plateformes) connue PAR E-MAIL seulement (aucune lecture de Vestiaire) : « Reçue par e-mail ».
+      parEmail: Array.isArray(v.sources) && v.sources.length > 0 && v.sources.every((s) => s === 'email'),
+      // (11 déc.) le geste que Vestiaire attend, s'il est dit (`gesteVc`) : 'confirmer' | 'envoyer' | ''.
+      geste: gesteVc(v),
+      // (11 déc., vestiaire-egalite) l'IDENTIFIANT de l'acheteur lu sur SA frise (extension 5.610) : la photo et le pseudo se
+      // retrouvent par lui seul (src/vestiaire/acheteurVc.js) ; '' = pas su.
+      acheteurId: typeof v.acheteurId === 'string' && /^\d{3,12}$/.test(v.acheteurId) ? v.acheteurId : '',
     };
   }).sort((a, z) => String(a.limite || '9999').localeCompare(String(z.limite || '9999')));
 }
@@ -472,6 +542,6 @@ export function retraitsVestiaire({ lst, ventes, maintenant = Date.now(), mots =
     if (!num) { sansIdentite++; continue; }
     vs.push({ id: 'vc:' + String(id), numero: num, plateforme: 'Vestiaire', engagee: true });
   }
-  if (sansIdentite) manques.push(`${sansIdentite} vente${sansIdentite > 1 ? 's' : ''} Vestiaire sans référence VRM-n° (VRM ne devine pas ${(mots && mots.le) || 'la paire'})`);
+  if (sansIdentite) manques.push(`${sansIdentite} vente${sansIdentite > 1 ? 's' : ''} Vestiaire sans référence VRM-n° (VRM ne devine pas ${(mots && mots.le) || 'l’article'})`);
   return { annonces, ventes: vs, manques };
 }

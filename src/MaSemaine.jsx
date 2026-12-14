@@ -12,6 +12,7 @@ import React from 'react';
 import { montant } from './format.js';
 import { motsVendeur } from './profilVendeur.js';
 import { raisonCourte } from './design/carteChiffres.js';
+import { tr } from './i18n/index.js';
 import './styles-ma-semaine.css';
 
 const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
@@ -86,25 +87,25 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
   return (
     <div className="vrm-ms" data-ma-semaine={M.lundi} data-ms-en-cours={M.enCours ? '1' : '0'}>
       {entete}
-      <nav className="vrm-ms-nav" aria-label="Choisir la semaine">
-        <button type="button" className="vrm-ms-nav-b" aria-label="Semaine d’avant" data-ms-prec={M.lundiAvant} disabled={M.premiere} onClick={() => onSemaine && onSemaine(M.lundiAvant)}>
+      <nav className="vrm-ms-nav" aria-label={tr('td.choisirSemaine')}>
+        <button type="button" className="vrm-ms-nav-b" aria-label={tr('td.semaineAvant')} data-ms-prec={M.lundiAvant} disabled={M.premiere} onClick={() => onSemaine && onSemaine(M.lundiAvant)}>
           <svg width="9" height="15" viewBox="0 0 8 14" aria-hidden="true"><path d="M6.8 1.2 1.2 7l5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         <div className="vrm-ms-quand">
           <b data-ms-periode={periode}>{M.enCours ? 'Cette semaine' : periode}</b>
           <span>{M.enCours ? periode : M.titre}</span>
         </div>
-        <button type="button" className="vrm-ms-nav-b" aria-label="Semaine d’après" data-ms-suiv={M.lundiApres || ''} disabled={!M.lundiApres} onClick={() => M.lundiApres && onSemaine && onSemaine(M.lundiApres)}>
+        <button type="button" className="vrm-ms-nav-b" aria-label={tr('td.semaineApres')} data-ms-suiv={M.lundiApres || ''} disabled={!M.lundiApres} onClick={() => M.lundiApres && onSemaine && onSemaine(M.lundiApres)}>
           <svg width="9" height="15" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.2 1.2 6.8 7l-5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
       </nav>
 
-      <section className="vrm-ms-w vrm-ms-hero" data-ms-chiffre="vendu" aria-label="Vendu cette semaine">
+      <section className="vrm-ms-w vrm-ms-hero" data-ms-chiffre="vendu" aria-label={tr('v4.vendu.semaine')}>
         <span className="vrm-ms-l">Vendu</span>
         <Valeur x={c.vendu} t="eur" grand/>
         {sousDe(c.vendu) ? <small className="vrm-ms-sous">{sousDe(c.vendu)}</small> : null}
         <Ecart e={e.vendu} t="eur"/>
-        <ol className="vrm-ms-barres" aria-label="Vendu par jour">
+        <ol className="vrm-ms-barres" aria-label={tr('td.venduJour')}>
           {M.jours.map((j) => (
             <li key={j.iso} className="vrm-ms-jour" data-ms-jour={j.iso} data-futur={j.futur ? '' : undefined} data-auj={j.aujourdhui ? '' : undefined}
               data-ms-jour-valeur={j.valeur == null ? '' : cents(j.valeur)}
@@ -126,8 +127,27 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
           x={d.etat === 'su' ? { valeur: d.n, partiel: d.auMoins, manque: [] } : { valeur: null, hors: 'ouvre Annonces' }}
           sous="en ligne depuis plus de 30 jours"
           onClick={onNav ? () => onNav('annonces') : null}/>
+        {M.ebay && M.ebay.etat !== 'rien' ? (
+          // (9 déc.) La part eBay : seulement s'il y a des ventes eBay cette semaine (ou si eBay n'a pas été lu).
+          <Widget cle="ebay" l={tr('eimp.semaine.titre')} t="eur" large
+            x={M.ebay.etat === 'pas-su' || M.ebay.eur == null ? { valeur: null, hors: tr('eimp.semaine.pasLu') } : { valeur: M.ebay.eur, partiel: M.ebay.etat === 'partiel', manque: [] }}
+            sous={M.ebay.etat === 'pas-su' ? tr('eimp.semaine.pasLu')
+              : tr('eimp.semaine.ventes', { n: M.ebay.ventes }) + (M.ebay.sansMontant ? ' · ' + tr('eimp.semaine.frais', { n: M.ebay.sansMontant }) : '')}
+            onClick={onNav ? () => onNav('cat_ventes') : null}/>
+        ) : null}
+        {/* (16 nov., satisfaction-clients, point 6) L'argent à venir (aujourd'hui, semaine en cours seulement) et le
+            temps gagné (estimation du calculateur sur SES ventes de la semaine). */}
+        {M.aVenir ? <Widget cle="avenir" l={tr('satisf.semaine.aVenir')} x={M.aVenir} t="eur" onClick={onNav ? () => onNav('compta') : null}/> : null}
+        {M.temps ? <div className="vrm-ms-w" data-ms-chiffre="temps">
+          <span className="vrm-ms-l">{tr('satisf.semaine.temps')}</span>
+          <b className={'vrm-ms-v' + (M.temps.valeur == null ? ' is-vide' : '')} data-ms-valeur={M.temps.valeur == null ? '' : String(M.temps.valeur)} data-partiel={M.temps.partiel ? '1' : undefined}>
+            {M.temps.valeur == null ? '—' : (M.temps.partiel ? tr('satisf.semaine.auMoinsMin', { n: M.temps.valeur }) : tr('satisf.semaine.min', { n: M.temps.valeur }))}
+          </b>
+          <small className="vrm-ms-sous">{tr('satisf.semaine.estimation')}</small>
+        </div> : null}
         {vitesse}
       </div>
+      {M.ebay && M.ebay.etat !== 'rien' ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
       <p className="vrm-ms-pied">Vendu : jour de la vente. Reçu : jour du versement.</p>
     </div>
   );

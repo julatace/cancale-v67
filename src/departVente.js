@@ -6,7 +6,7 @@
 // loupe, la fiche d'une paire) — ils disent la MÊME chose que Colis.
 // Pas encore calculé ⇒ `null` (pas su) : rien n'est déduit, l'écran garde ce
 // qu'il savait (« Colis fait » seul).
-export { phraseRaison, raisonDepartVente, ventesPartiesParPreuve, attendEnvoi } from '../api/_lib/depart-vente.js';
+export { phraseRaison, raisonDepartVente, ventesPartiesParPreuve, attendEnvoi, douteEnvoi, luVintedDe } from '../api/_lib/depart-vente.js';
 import { toucherMemoire } from './versionDonnees.js';
 
 let _partis = null;
@@ -26,4 +26,14 @@ export function publierDepartsVinted(m) { const v = m instanceof Map ? m : null;
 export function raisonDepartPubliee(tx) {
   if (!_partis || tx == null) return null;
   return _partis.get(String(tx)) || null;
+}
+
+// (8 déc., « vendu, payé, pas à envoyer ») LES VENTES « À VÉRIFIER » (api/_lib/depart-vente.js `douteEnvoi`) : publiées par
+// le MÊME écran propriétaire (Colis, `doutesEnvoi` dans `Comptabilite`) pour ceux qui n'ont ni bordereaux ni e-mails sous la
+// main (l'étiquette d'une vente `etapeVente`, les compteurs d'App.jsx). Pas encore calculé ⇒ null (rien n'est déduit).
+let _doutes = null;
+export function publierDoutesEnvoi(m) { const v = m instanceof Map ? m : null; if (v === _doutes) return; const change = !memeContenu(v, _doutes); _doutes = v; if (change) toucherMemoire(); }
+export function douteEnvoiPublie(tx) {
+  if (!_doutes || tx == null) return null;
+  return _doutes.get(String(tx)) || null;
 }

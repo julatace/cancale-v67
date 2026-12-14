@@ -203,7 +203,8 @@ async function partieParcours(nav, W) {
   dit(ouvert, `${etq} un compte neuf : « Bien démarrer » s'ouvre seul, sur son sommaire`);
   if (!ouvert) { await shot(pg, `p-${W}-00-RATE`); await ctx.close(); return; }
   const lignes = await pg.$$eval('[data-dm-etape]', (l) => l.map((x) => x.getAttribute('data-dm-etape')));
-  dit(lignes.join() === 'plateformes,extension,comptes,etiquetage,historique', `${etq} le sommaire : les cinq étapes dans l'ordre`, lignes.join());
+  // (10 déc., nouveau-vendeur-parfait) Quatre étapes au plus : le premier import n'est plus une étape (dit sur « Tout est prêt »).
+  dit(lignes.join() === 'plateformes,extension,comptes,etiquetage', `${etq} le sommaire : les quatre étapes dans l'ordre`, lignes.join());
   dit(await pg.locator('[data-dm-exemple]').count() === 1, `${etq} le sommaire propose « Essayer avec des exemples »`);
   await juger(pg, etq, 'sommaire', tel); await shot(pg, `p-${W}-01-sommaire`);
 
@@ -272,7 +273,10 @@ async function partieParcours(nav, W) {
   dit(await attendre(pg, async () => (await pg.getAttribute('[data-dm-etiquetage]', 'data-dm-etiquetage')) === 'fait', 5000), `${etq} l'étape « étiquetage » se coche sur la preuve`);
   dit(base.ecritures.length > avantEcr && !('vrm_pool' in m4) && !('vinted_nums' in m4), `${etq} aucun numéro touché (rien d'autre que les clés de la méthode)`);
   await pg.click('[data-pn-plein]');
-  dit(await attendre(pg, async () => (await etape(pg)) === 'historique', 6000), `${etq} on passe au premier import`);
+  dit(await attendre(pg, async () => (await etape(pg)) === 'pret', 6000), `${etq} après l'étiquetage : « Tout est prêt » (l'import n'est plus une étape)`);
+  dit(await pg.locator('[data-dm-import]').count() === 1, `${etq} « Tout est prêt » dit le premier import (une rangée, pas une étape)`);
+  await pg.click('[data-dm-import]');
+  dit(await attendre(pg, async () => (await etape(pg)) === 'historique', 6000), `${etq} la rangée ouvre le premier import`);
 
   // 5. Le premier import : l'avancement LU.
   base.lignes.push({ id: 'import_vinted_' + VINTED_UID, data: { etat: 'encours', ventes: { lus: 40, total: 100 }, achats: { lus: 10, total: 20 }, at: Date.now(), capturedAt: new Date().toISOString() } });

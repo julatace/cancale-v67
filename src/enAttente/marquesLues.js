@@ -27,8 +27,9 @@ export async function lireMarquesLues() {
 // ── LES MARQUES LUES SUR LEBONCOIN ET VESTIAIRE (30 nov., lot marque-lue, extension 5.469.0) ──────────────────────────
 // `photo_marque_lbc` / `photo_marque_vc` · `data.payload.marques = { [idAnnonce]: '217' }` — un N° LU avec sa somme juste.
 // Rend { leboncoin: { [adId]: N° } | null, vestiaire: { [productId]: N° } | null } (null = lecture ratée : « pas su »).
+// (9 déc., filigrane-v2, extension 5.584 `marquev2`) `photo_marque_ebay` · { [itemId]: 'k…' } ⇒ `ebay`.
 export function marquesSitesDe(rows) {
-  if (!Array.isArray(rows)) return { leboncoin: null, vestiaire: null };
+  if (!Array.isArray(rows)) return { leboncoin: null, vestiaire: null, ebay: null };
   const de = (ligne, re) => {
     const r = rows.find((x) => x && x.id === ligne);
     const m = r && r.m && typeof r.m === 'object' ? r.m : {};
@@ -36,5 +37,27 @@ export function marquesSitesDe(rows) {
     for (const [id, code] of Object.entries(m)) if (re.test(id) && codeLu(code)) out[id] = codeLu(code);
     return out;
   };
-  return { leboncoin: de('photo_marque_lbc', /^\d{5,15}$/), vestiaire: de('photo_marque_vc', /^[\w-]{1,40}$/) };
+  return { leboncoin: de('photo_marque_lbc', /^\d{5,15}$/), vestiaire: de('photo_marque_vc', /^[\w-]{1,40}$/), ebay: de('photo_marque_ebay', /^\d{6,15}$/) };
+}
+
+// ── LES ANNONCES LUES SANS FILIGRANE (11 déc., lot studio-photo-11dec, extension 5.603.0 `marquetoutes`) ─────────────────
+// `photo_marque_{uid}` · `data.payload.sans = { [idAnnonce]: at }` — TOUTES les photos de l'annonce lues (jusqu'à 20), aucune
+// ne porte SON filigrane : c'est un NOUVEL article (Julien, 11 déc. : « aucune photo filigranée ⇒ un nouveau N° », sauf un N°
+// déjà porté par une identité prouvée). `payload.photos = { [idAnnonce]: { [clé photo]: 'k…' | '' } }` : ce que chaque photo
+// a dit (l'app nomme chaque photo). Rend un Set d'id (peut être vide) ou null (lecture ratée : « pas su », on attend).
+export async function lireAnnoncesSansMarque() {
+  const { lireTout, AUTH } = await import('../App.jsx');
+  const o = AUTH.user && AUTH.user.id ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '';
+  let rows; try { rows = await lireTout(`id=like.photo_marque_*${o}&select=id,s:data->payload->sans`); } catch (_) { return null; }
+  return annoncesSansMarqueDe(rows);
+}
+export function annoncesSansMarqueDe(rows) {
+  if (!Array.isArray(rows)) return null;
+  const out = new Set();
+  for (const r of rows) {
+    if (!/^photo_marque_\d+$/.test(String(r && r.id || ''))) continue;
+    const s = r && r.s && typeof r.s === 'object' ? r.s : {};
+    for (const id of Object.keys(s)) if (/^\d{3,14}$/.test(id)) out.add(id);
+  }
+  return out;
 }

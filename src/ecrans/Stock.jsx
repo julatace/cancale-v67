@@ -1,6 +1,7 @@
 // Découpé d'App.jsx (démarrage léger, 8 nov.) : chargé à la demande par App.jsx.
 // Déplacement MÉCANIQUE (le code est celui d'App.jsx, inchangé) — voir docs/passation/2026-11-08-demarrage-leger.md.
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., boutons-donnees-2 — audit a11y O1) les fenêtres faites main : role=dialog, focus piégé, Échap
+import { messageErreurPdf } from '../erreurLisible.js';   // (7 déc., revue n° 61) jamais l'anglais de pdf-lib dans un toast
 import { quandLectureLbc } from '../enLigneLbc.js';
 import { useEssentiel } from '../AttenteEcran.jsx';
 import { unParArticle, planchesCases, planchesRangees } from '../stockRegles.js';
@@ -49,7 +50,7 @@ import { trierSerie, resumeSerie, csvDe } from '../selectionSerie.js';   // (10 
 import { CLE_EMBALLAGES, colisFaits } from '../emballages.js';
 import { CLE_STOCK_IMPORTE } from '../importStockCles.js';
 import { importeesAuStock } from '../stockImporteVue.js';   // (16 nov., lot ecrans-restes) le stock importé d'un autre outil, montré
-import { useNumerosAEcrire, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
+import { demanderActionAnnonces, useProfilVendeur, enTeteSession, achatDuNumeroLu, useMotsArticle, useExemplesVendeur, NotePaireCoque, gesteVrm, InfoPop, Pourquoi, AUTH, Badge, Bouton, C, COL_H, Card, ChoixPlanches, DEMANDE_SAISIE_PRIX, DEMANDE_STOCK_CASE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, INVENTAIRE_FEUILLE, DICTEE_OK, FermeAuRetour, INV_STATUS, Icon, LAYOUT, MicDictee, NAV, NOM_PLAT_STOCK, PhotoVinted, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, StatBox, annonceDeclareePartie, fetchTxnItemIds, annotateAndDownloadBordereau, archiveNumeros, askChoix, askConfirm, classifyOrderStatus, cleDeclarationPartie, cleNum, comptesStockEcartes, estTamponAnnule, fetchHarvest, fetchVintedListings, fetchVintedOrders, filtreInventaire, lireBaseRelue, lireEbayEnLigne, lireLbcEnVente, load, loadRoomPlan, masqueesPresentes, normTitle, normalizePlan, onCloudReady, orderPhoto, ouDansMeubles, ouEstNumero, ouvrirRecherchePhoto, extractSize, photoKey, placeDansMeubles, poserCible, save, saveTout, sbAuth, toast, tod, triNum, uid, useStateCle, useVcLocal, withOwner } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import StockExplication from "../StockExplication.jsx";
@@ -63,11 +64,12 @@ import { figerAttendu, ecrireAttendu } from "../inventaireHorsLigne.js";
 import { figerLecture, ecrireLectureHl, lireLectureHl, etatStockVieux, adressePhotoHl, retenirPhoto } from "../stockHorsLigne.js";
 import { horsLigneActif, suivreHorsLigne } from "../porteHorsLigne.js";
 import { quandEtat } from "../journeeHorsLigne.js";
-import { motsVendeur } from '../profilVendeur.js';
+import { motsVendeur, vendReel } from '../profilVendeur.js';   // (11 déc.) les fonctions de Sneakers (taille lue, explication) : ce qu'il vend VRAIMENT
 import { jourParis } from '../dateParis.js';   // (11 nov.) jour à l'heure de Paris
 import { planSynchroInventaire, relierProposition } from "../inventaireSynchro.js";   // (11 nov.) synchro par identité
 import { trj } from '../i18n/react.js';
-import { BandeChiffres, LigneAFaire, BoutonIcone } from '../ui/index.js';   // (14 nov., refonte) les briques communes des écrans de liste
+import { BandeChiffres, LigneAFaire, BoutonIcone } from '../ui/index.js';
+import { changementNumeroPresent } from '../numerosNouvelles.js';   // (11 déc.) le N° changé, une information passive dans la fiche
 
 // ⟦← App.jsx #3⟧
 
@@ -183,46 +185,10 @@ function ChiffreInventaire({ numeros }) {
 }
 // ⟦← App.jsx #7⟧
 
-// (5 nov.) LES ANNONCES ACTUELLES, lues pour le Stock par les MÊMES lectures que
-// l'écran Annonces (§11) : chaque compte Vinted gardé par `fetchVintedListings`
-// (la règle <enligne-regle> : en ligne, à confirmer, masquées), eBay
-// (`lireEbayEnLigne`) et Leboncoin (`lireLbcEnVente`). Un compte écarté du Stock
-// (masqué, retiré, supprimé, plus lié — `comptesStockEcartes`) n'est pas lu.
-// (5 nov., « ce qui reste ») Vestiaire : `vc_listings` et `vc_ventes`, PROJETÉS
-// (les mêmes champs que l'écran Annonces → Vestiaire, jamais `select=data`) ;
-// le jugement (`annoncesVcStock`) se fait au rendu, avec les N° du moment
-// (`numerosVcEffectifs`, qui suivent un N° donné ou relié pendant que l'écran
-// est ouvert). `vc: null` = la lecture a raté ; `{ lst: {} }` = jamais rangée.
-// Rend `{ vinted: [{ uid, nom, ok, lu, enLigne, aConfirmer, masquees }], ebay, lbc, vc, at }`
-// — une lecture ratée reste « pas su » (`ok: false`, `null`), jamais `[]`.
-async function lireVcStock() {
-  const [rl, rv] = await Promise.all([
-    lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,liens:data->liens,capturedAt:data->>capturedAt,complet:data->complet`).catch(() => null),
-    lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=ventes:data->ventes`).catch(() => null),
-  ]);
-  if (!Array.isArray(rl)) return null;
-  const r = rl[0] || {};
-  const ventes = Array.isArray(rv) && rv[0] && rv[0].ventes && typeof rv[0].ventes === 'object' ? rv[0].ventes : null;
-  return { lst: { items: r.items && typeof r.items === 'object' ? r.items : null, liens: r.liens && typeof r.liens === 'object' ? r.liens : {}, capturedAt: r.capturedAt || '', complet: r.complet === true }, ventes };
-}
-export async function lireAnnoncesStock(accounts) {
-  const horsCompte = comptesStockEcartes();
-  const accs = (accounts || []).filter((a) => a && a.vinted_user_id != null && !horsCompte({ accountId: a.vinted_user_id }));
-  const [vinted, ebay, lbc, vc, annuaire] = await Promise.all([
-    Promise.all(accs.map(async (acc) => {
-      const uid = String(acc.vinted_user_id), nom = String(acc.login || acc.username || uid);
-      let r; try { r = await fetchVintedListings(acc, 1, {}); } catch (_) { r = null; }
-      if (!r || !r.ok) return { uid, nom, ok: false };
-      // (15 nov., étagères) Le PSEUDO du compte, pour la case : le login lu chez Vinted, jamais l'identifiant.
-      return { uid, nom, pseudo: String(acc.login || acc.username || ''), ok: true, lu: Number.isFinite(r.lu) ? r.lu : null, enLigne: r.items || [], aConfirmer: r.aConfirmer || [], masquees: r.masquees || [] };
-    })),
-    lireEbayEnLigne(), lireLbcEnVente(), lireVcStock().catch(() => null),
-    // Les noms des comptes Leboncoin (`lbc_accounts`, projeté) : le pseudo d'une annonce par SON compte (§5).
-    lireBaseRelue(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_accounts&select=a:data->accounts`).then((r) => (Array.isArray(r) ? annuaireLbc((r[0] && r[0].a) || {}) : null)).catch(() => null),
-  ]);
-  const lbcNoms = Array.isArray(lbc) ? lbc.map((a) => (a && typeof a === 'object' ? { ...a, pseudo: (annuaire && a.compteLbc && annuaire[a.compteLbc]) || '' } : a)) : lbc;
-  return { vinted, ebay, lbc: lbcNoms, vc, at: Date.now() };
-}
+// (11 déc., budget-stable) `lireAnnoncesStock` (et `lireVcStock`) vivent dans src/lectureAnnoncesStock.js : Ma journée
+// (« pas en ligne », src/ecrans/Comptabilite.jsx) les lit sans tirer cet écran entier au démarrage. Même code.
+import { lireAnnoncesStock } from '../lectureAnnoncesStock.js';
+export { lireAnnoncesStock };
 const NOM_PLAT_FILTRE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 const depuisQuand = (ms) => { if (!Number.isFinite(ms)) return 'jamais lu'; const h = (Date.now() - ms) / 3600000; return h < 48 ? `lu il y a ${Math.max(1, Math.round(h))} h` : `lu il y a ${Math.round(h / 24)} j`; };
 
@@ -308,7 +274,7 @@ export function FeuillePlacer({ meuble, place, aRanger, rangesAilleurs, rendrePh
   );
 }
 
-function StockMeubles({ locate = null, placeNum = null, onPlaced = null, accounts = null, comptesLus = false, aEcrire = null } = {}) {
+function StockMeubles({ locate = null, placeNum = null, onPlaced = null, accounts = null, comptesLus = false } = {}) {
   const motsStock = useMotsArticle();
   const designV2 = useDesignV2();   // (17 nov., lot stock-rangement) éteint : l'écran d'avant, à l'identique   // (11 nov., lot DJ2) « paire » seulement pour Sneakers
   const exemplesStock = useExemplesVendeur();   // (11 nov., lot DJ2) le nom d’emballage proposé
@@ -517,15 +483,20 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const [choixComptesSC, poserComptesSC] = useFiltreComptes('stock', (AUTH.user && AUTH.user.id) || '');
   const [maxListe, setMaxListe] = React.useState(60);
   const [aFaireOuvert, setAFaireOuvert] = React.useState(false);
-  // (1er déc., debutant-2) Les N° à écrire sur les cartons (la règle et la liste d'App.jsx, `useNumerosAEcrire`) : comptés dans la
-  // bande et dans « À faire », montrés dans la feuille — repliés par défaut (plus 36 rangées en tête du Stock).
-  const numerosAEcrire = useNumerosAEcrire();
-  const nAEcrire = numerosAEcrire.lignes.length;   // (14 nov., refonte) la feuille « À faire »        // la liste des annonces actuelles, 60 par 60
+  // (11 déc., Julien : « les numéros existent toujours bien sûr mais pas la suggestion de les écrire ») Plus aucun « N° à écrire »
+  // dans le Stock : ni carte, ni compteur, ni ligne dans « À faire ». Le N° attribué s'affiche sur l'article, c'est tout
+  // (docs/passation/2026-12-11-numeros-sans-suggestion.md, scripts/audit-numeros-sans-suggestion.cjs). Ne pas la remettre.
   const [, setTic] = React.useState(0);                      // relire après « Elle est encore là »
   const garder = { ...(load('vrm_stock_garde_hors_ligne', {}) || {}), ...(load('vrm_stock_garder', {}) || {}) };
   // Vestiaire : ses annonces jugées par la règle de Vestiaire, avec les N° du
   // moment (donnés par VRM, ou celui de Vinted qu'il a relié — `vrm_vc_liens`).
-  const vcStock = lecture ? (lecture.vc ? annoncesVcStock({ lst: lecture.vc.lst, ventes: lecture.vc.ventes, auto: vcLocStock.auto }) : null) : undefined;
+  const vcStock0 = lecture ? (lecture.vc ? annoncesVcStock({ lst: lecture.vc.lst, ventes: lecture.vc.ventes, auto: vcLocStock.auto }) : null) : undefined;
+  // (9 déc., vendeur eBay seul) Un site absent de SES plateformes et JAMAIS lu (aucune ligne rangée) n'est pas une lecture qui
+  // manque : il n'y vend pas. Vestiaire « jamais lu » ne fait plus « 12+ » ni « Pas lu : Vestiaire » chez un vendeur eBay seul.
+  // Une lecture ratée (`null`) ou partielle reste dite ; un vendeur qui a Vestiaire dans ses plateformes, rien ne change.
+  const profilStock = useProfilVendeur();
+  const sitesStock = Array.isArray(profilStock.plateformes) ? profilStock.plateformes : null;
+  const vcStock = vcStock0 && vcStock0.lue === false && sitesStock && !sitesStock.includes('vestiaire') ? undefined : vcStock0;
   const aa = lecture ? annoncesActuelles({
     vinted: lecture.vinted.map((c) => (c.ok ? { ...c, masquees: masqueesPresentes(c.masquees, numeros, pairsLost) } : c)),
     numeros, ebay: lecture.ebay, lbc: lecture.lbc, vestiaire: vcStock, vendus, cle: cleNum, clePhoto: photoKey,
@@ -583,7 +554,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     : { site: x.plat, compte: x.pseudo || '', compteCle: x.compte ? x.plat + ':' + x.compte : '' });
   const ligneSC = (f) => ({ annonces: (Array.isArray(f && f.sites) ? f.sites : []).map(annonceSC) });
   const enLigneSC = aa ? partagerParEtat(aa.articles).enLigne.map(ligneSC) : [];
-  const pasLusSC = aa ? [...new Set(aa.manque.filter((x) => x.plateforme !== 'vinted' || !aa.articles.some((a) => (a.plateformes || []).includes('vinted'))).map((x) => x.plateforme))] : [];
+  const pasLusSC = aa ? [...new Set(aa.manque.filter((x) => x.plateforme !== 'vinted' || !aa.articles.some((a) => (a.plateformes || []).includes('vinted'))).map((x) => x.plateforme))].filter((id) => !sitesStock || sitesStock.includes(id)) : [];
   const optionsSitesSC = optionsSites(enLigneSC, { pasLus: pasLusSC });
   const sitesSC = sitesEffectifs(choixSitesSC.join(','), optionsSitesSC);
   const comptesTousSC = optionsComptesArticles(enLigneSC);
@@ -597,7 +568,12 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const barreSC = aa && aa.su ? <div className="n-fsc-colle sm-fsc" data-fsc-haut="" data-stock-fsc-sites={sitesSC.join(',') || 'tous'} data-stock-fsc-comptes={comptesSC.join(',') || 'tous'}>
     <BarreSitesComptes ecran="stock" total={enLigneSC.length} sites={optionsSitesSC} choixSites={sitesSC} onSites={poserSitesSC}
       comptes={optionsComptesSC.map((c) => ({ cle: c.cle, libelle: c.libelle, site: c.site, n: c.n }))} choixComptes={comptesSC} onComptes={poserComptesSC}/>
-  </div> : null;
+  </div>
+    // (8 déc., cases-fixes — Julien : « ça bouge quand ça charge ») Avant la lecture des annonces, la MÊME rangée (Toutes · Comptes) tient
+    // sa place : elle arrivait après la recherche et poussait tout l'écran de 50 px.
+    : <div className="n-fsc-colle sm-fsc" data-fsc-haut="" data-stock-fsc-sites="" aria-busy="true">
+      <BarreSitesComptes ecran="stock" total={null} sites={[]} choixSites={[]} onSites={() => {}} comptes={[]} choixComptes={[]} onComptes={() => {}}/>
+    </div>;
   // Les articles montrés : les annonces actuelles (avec un N°), puis les paires
   // RANGÉES qui ne le sont plus (vendues, plus en ligne, gardées, pas su).
   const fiches = [];
@@ -1142,7 +1118,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       const pl = m ? placeDansMeubles(modal.i, m) : null;
       const ailleurs = Object.keys(slots).filter((k) => slots[k] && !(slots[k].m === modal.m && slots[k].i === modal.i)).map((k) => ficheParCle[k]).filter((f) => f && !estVendu(f)).sort((x, y) => triNum(x.numero, y.numero));
       corps = <FeuillePlacer meuble={m} place={pl} aRanger={aRanger.map((f) => ({ ...f, cle: cleDeFiche(f) }))} rangesAilleurs={ailleurs.map((f) => ({ ...f, cle: cleDeFiche(f) }))}
-        taille={(f) => (motsStock.nom === 'paire' ? extractSize(f.title || '') : null)}
+        taille={(f) => (vendReel() === 'sneakers' ? extractSize(f.title || '') : null)}
         rendrePhoto={(f) => (f.photo && etatHl ? <PhotoStockHl src={f.photo} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} initiale={String(f.title || '').trim().slice(0, 1).toUpperCase() || '·'}/>
           : f.photo ? <PhotoVinted src={f.photo} loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}/> : <span className="vrm-s2d-sansphoto" aria-hidden="true"><Icon name="box" size={18}/></span>)}
         onChoisir={(cle) => { fermerModal(); poser(cle, modal.m, modal.i); }}/>;
@@ -1153,7 +1129,10 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       corps = (<>
         <div data-stock-fiche-tete="" style={{ display: 'flex', gap: 14, alignItems: 'center', marginBottom: 10 }}>
           <span style={{ position: 'relative', width: 72, height: 72, borderRadius: 12, overflow: 'hidden', flex: 'none', background: C.card2 }}>{Vignette({ f: f, sold: sold, hors: hors })}</span>
-          <div><div style={{ fontSize: 17, fontWeight: 700, color: C.text, lineHeight: 1.25 }}>{f.title || '—'}</div><div data-fiche-statut={sold ? 'vendue' : (hors ? 'plusenligne' : (f.actuelle ? 'actuelle' : (rangeeEtat(f) === 'arrivee' ? 'arrivee' : (f.retour ? 'retour' : 'autre'))))} style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{sold ? tr('stock.venduSortirStock') : (hors ? tr('stock.plusLignePlus') : (!f.actuelle && rangeeEtat(f) === 'arrivee' ? tr('ranger.stock.arrivee') : f.actuelle ? `En ligne${(f.plateformes || []).length ? ' sur ' + f.plateformes.map((x) => NOM_PLAT_FILTRE[x] || x).join(' et ') : ''}` : (f.retour ? libelleRetour(f.retour) : tr('stock.stock'))))} · N°{f.numero}</div></div>
+          <div><div style={{ fontSize: 17, fontWeight: 700, color: C.text, lineHeight: 1.25 }}>{f.title || '—'}</div><div data-fiche-statut={sold ? 'vendue' : (hors ? 'plusenligne' : (f.actuelle ? 'actuelle' : (rangeeEtat(f) === 'arrivee' ? 'arrivee' : (f.retour ? 'retour' : 'autre'))))} style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{sold ? tr('stock.venduSortirStock') : (hors ? tr('stock.plusLignePlus') : (!f.actuelle && rangeeEtat(f) === 'arrivee' ? tr('ranger.stock.arrivee') : f.actuelle ? `En ligne${(f.plateformes || []).length ? ' sur ' + f.plateformes.map((x) => NOM_PLAT_FILTRE[x] || x).join(' et ') : ''}` : (f.retour ? libelleRetour(f.retour) : tr('stock.stock'))))} · N°{f.numero}</div>{(() => { const c = changementNumeroPresent(numeros[String(f.id)], { present: !!(f.actuelle || f.remise), vendu: sold, cle: cleNum }); if (!c) return null;
+            // (11 déc., décision de Julien) Le N° changé (doublon réglé…) : UNE ligne passive, article PRÉSENT et pas vendu — ni bouton, ni compteur.
+            const t = Date.parse(c.at || ''); const date = Number.isFinite(t) ? new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : '';
+            return <div data-fiche-numero-change={c.de + '>' + c.vers} style={{ color: C.muted, fontSize: 12, marginTop: 2 }}>{date ? tr('nsug.change', { date, de: c.de, vers: c.vers }) : tr('nsug.changeSans', { de: c.de, vers: c.vers })}</div>; })()}</div>
         </div>
         <div style={{ textAlign: 'center', background: C.card2, border: `1px solid ${sold ? C.accent : C.line}`, borderRadius: 14, padding: 14, margin: '12px 0' }}>
           <div style={{ fontSize: 11, color: C.muted, fontWeight: 700, letterSpacing: 0.5, textTransform:'none' }}>{sold ? tr('stock.vaChercher') : tr('stock.rangeDans')}</div>
@@ -1208,7 +1187,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   };
   const sortirDeLaCase = (f) => {
     const k = cleDeFiche(f); const ou = ouEst(f); retirerCase(k);
-    toast(`N°${f.numero} retirée${ou ? ' de ' + ou.meuble.name : ''} : la case est libre, le numéro reste pris (jamais redonné).`, 'ok');
+    toast(tr('td.stk.retireCase', { num: f.numero, de: ou ? ' ' + tr('td.stk.de', { meuble: ou.meuble.name }) : '' }), 'ok');
   };
 
   // ── (5 nov.) LES CHIFFRES EN TÊTE : les annonces actuelles ─────────────────
@@ -1252,7 +1231,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           ? <><b style={{ fontWeight: 600 }}>Hors connexion — dernier état du {quandEtat(etatHl.at)}.</b> Cherche un N°, fais l’inventaire : ce que tu notes part au retour du réseau.</>
           : <><b style={{ fontWeight: 600 }}>Hors connexion — le Stock n’a jamais été lu sur cet appareil.</b> Ouvre-le une fois avec du réseau : il marchera ensuite sans.</>}
         <span data-hl-refuse="stock" style={{ display: 'block', color: C.muted, marginTop: 4 }}>Changer un N° ou publier une annonce demande le réseau : à faire au retour.</span>
-        {etatStockVieux(etatHl.at) ? <span data-stock-hl-vieux="" style={{ display: 'block', marginTop: 6, padding: '6px 10px', borderRadius: 10, border: `1px solid ${C.warn}66`, background: `${C.warn}12` }}>Ce dernier état a plus d’un jour : {motsStock.nom === 'paire' ? 'une paire' : 'un article'} a pu se vendre depuis — vérifie au retour du réseau.</span> : null}
+        {etatStockVieux(etatHl.at) ? <span data-stock-hl-vieux="" style={{ display: 'block', marginTop: 6, padding: '6px 10px', borderRadius: 10, border: `1px solid ${C.warn}66`, background: `${C.warn}12` }}>Ce dernier état a plus d’un jour : un article a pu se vendre depuis — vérifie au retour du réseau.</span> : null}
       </span>
     </div>) : null;
   // (14 nov., refonte — AJOUT 3) Plus de carte : une BANDE de chiffres (en ligne · rangées · à ranger)
@@ -1283,15 +1262,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
             n: lecture === undefined ? '…' : (aa && aa.su && !(aa.auMoins && nAffiche === 0) ? (aa.auMoins ? tr('ru.stock.auMoins', { n: nombre(nAffiche) }) : nombre(nAffiche)) : null),
             l: <>{tr('deb2.stock.enLigne')}{filtreActif ? tr('stock.filtrees') : ''}</> },
           aa && aa.su && nAffiche > 0 ? { cle: 'aranger', n: nombre(nARanger), l: tr('ms.stock.aRanger'), attrs: { className: 'vrm-ui-bande-item', 'data-stock-n-a-ranger': String(nARanger) } } : null,
-          // (1er déc., debutant-2) Le 3e chiffre clé : les N° à écrire (la liste vit dans « À faire », un toucher l'ouvre). Le nombre de
-          // rangées reste dit dans « Comment c'est compté » (le même nombre, une fois).
-          { cle: 'aecrire', n: numerosAEcrire.pret || nAEcrire ? nombre(nAEcrire) : null, l: tr('deb2.stock.aEcrire'),
-            onClick: nAEcrire ? () => setAFaireOuvert(true) : undefined, attrs: { 'data-stock-a-ecrire': String(nAEcrire), className: 'vrm-ui-bande-item' } },
         ]}/>
         {/* (6 nov.) La lecture garde la place des lignes qui suivront (trois lignes) : le Stock ne saute plus quand elles arrivent. */}
         {lecture === undefined && <div className="vrm-s2d-resume-l" data-stock-resume-attente="" style={{ minHeight: 'calc(3 * 1.45em)' }}>{tr('stock.jeLisAnnonces')}</div>}
         {/* (11 nov., états vides) Aucun compte Vinted relié (liste LUE et vide) : le geste qui remplit le Stock. */}
-        {comptesLus && Array.isArray(accounts) && accounts.length === 0 && lecture !== undefined && <div data-stock-sans-compte="" style={{ marginTop: 10 }}>
+        {comptesLus && Array.isArray(accounts) && accounts.length === 0 && lecture !== undefined && !(sitesStock && !sitesStock.includes('vinted')) && <div data-stock-sans-compte="" style={{ marginTop: 10 }}>
           <Bouton variante="primaire" icone="link" onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vintedaccounts' })); } catch (_) {} }}>{tr('commun.relierCompte')}</Bouton>
         </div>}
         {lecture && !aa.su && <div className="vrm-s2d-resume-l" data-stock-passu="">{tr('stock.annoncesLues')}{manqueTxt ? ` (${manqueTxt})` : ''}{tr('stock.rienPerduOuvre')} {NAV.dans}.</div>}
@@ -1581,7 +1556,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     {elAnnuel}
     {blocHorsLigne}
     {blocResume}
-    <StockExplication sneakers={motsStock.nom === 'paire'} />
+    <StockExplication sneakers={vendReel() === 'sneakers'} />
     {aa && aa.su && !aa.n && <Card style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{aa.auMoins ? tr('stock.aucuneAnnonceLue2') : tr('stock.aucuneAnnonceLigne2')}</Card>}
   </>);
 
@@ -1635,7 +1610,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
           type="search" enterKeyHint="search" autoComplete="off"
           placeholder={tr('stock.marqueTaille')} aria-label={tr('stock.retrouverArticleDans')}
           style={{ width: '100%', boxSizing: 'border-box', padding: `13px ${DICTEE_OK ? 92 : 40}px 13px 40px`, borderRadius: 12, border: `1.5px solid ${filtre ? C.accent : C.line}`, background: C.card, color: C.text, fontSize: 17, outline: 'none', minHeight: 48 }} />
-        <span style={{ position: 'absolute', right: (q || cibles.length > 0) ? 46 : 5, top: '50%', transform: 'translateY(-50%)' }}><MicDictee titre={motsStock.nom === 'paire' ? tr('stock.chercherVoixNumero') : tr('stock.chercherVoixNumero2')} onText={(t) => { setQ(requeteDeLaVoix(t).requete); setCibles([]); }} /></span>
+        <span style={{ position: 'absolute', right: (q || cibles.length > 0) ? 46 : 5, top: '50%', transform: 'translateY(-50%)' }}><MicDictee titre={vendReel() === 'sneakers' ? tr('stock.chercherVoixNumero') : tr('stock.chercherVoixNumero2')} onText={(t) => { setQ(requeteDeLaVoix(t).requete); setCibles([]); }} /></span>
         {(q || cibles.length > 0) && <button type="button" onClick={() => { setQ(''); setCibles([]); }} aria-label={tr('reglages.recherche.effacer')} style={{ position: 'absolute', right: 2, top: '50%', transform: 'translateY(-50%)', width: 44, height: 44, background: 'transparent', border: 'none', color: C.muted, fontSize: 20, cursor: 'pointer' }}>×</button>}
       </div>
       {filtre && (
@@ -1735,8 +1710,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const lignesV2 = !designV2 || !(aa && aa.su) ? [] : articlesVus.slice().sort((a, b) => (articleRange(a) - articleRange(b)) || triNum(a.numero, b.numero)).map((a) => {
     const f = a.cle ? ficheParCle[a.cle] : null;
     const fOu = f ? ((ouEst(f) ? f : null) || (a.aussi || []).map((n) => ficheParCle[cleNum(n)]).filter(Boolean).find((x) => ouEst(x)) || null) : null;
-    return { key: a.ids[0], cle: a.cle && f ? a.cle : '', numero: a.numero, titre: a.titre, photo: a.photo || (f && f.photo) || null, ou: fOu ? ouEst(fOu) : null,
-      taille: motsStock.nom === 'paire' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)),
+    return { key: a.ids[0], ids: a.ids.map(String), cle: a.cle && f ? a.cle : '', numero: a.numero, titre: a.titre, photo: a.photo || (f && f.photo) || null, ou: fOu ? ouEst(fOu) : null,
+      taille: vendReel() === 'sneakers' ? extractSize(a.titre) : null, double: !!(a.cle && doublonsStock.has(a.cle)),
       // (29 nov., idees-29) « Par pointure » : la pointure d'un CHAMP (annonce, sinon une fiche de SON N°) — jamais du titre.
       pointure: pointureArticle(a, a.cle ? (fichesParCle[a.cle] || []) : []),
       statut: a.cle ? statutEtagere(a.cle, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }) : 'enligne', ...reperesSC(a) };
@@ -1744,7 +1719,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     // (1er déc., lot etagere-a-poster) Les fiches PRÉPARÉES « À poster » (rangées ou pas) et les VENDUES encore sur l'étagère
     // (« Vendu, à expédier ») : la même rangée, leur statut à côté (src/etagereStatut.js). Aucun N° n'est écrit ici.
     const k = cleDeFiche(f);
-    return { key: 'st:' + k, cle: k, numero: f.numero, titre: f.title, photo: f.photo || null, ou: ouEst(f), taille: motsStock.nom === 'paire' ? extractSize(f.title) : null,
+    return { key: 'st:' + k, cle: k, numero: f.numero, titre: f.title, photo: f.photo || null, ou: ouEst(f), taille: vendReel() === 'sneakers' ? extractSize(f.title) : null,
       double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }), ...reperesSC(f) };
   }));
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
@@ -1756,8 +1731,12 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     nMasq > 0 ? { k: 'masquees', titre: tr('sr.etat.masquees', { n: nMasq }), geste: tr('sr.etat.masqueesGeste') } : null,
   ].filter(Boolean);
   const sV2 = designV2 ? {
-    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC, aEcrire,   // (21 nov.) « À écrire sur tes cartons » : SOUS le titre
+    Segmente, Retour: FermeAuRetour, lignes: lignesV2, etats: etatsV2, barreSC,
     versAnnonces: () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} },
+    // (11 déc., recherche-historique) LES GESTES EN SÉRIE DU STOCK qui partent chez Vinted (baisser, modifier, publier ailleurs) :
+    // la MÊME demande que le bouton « Actions » d'Annonces (`demanderActionAnnonces` → `lancerActionSel`, la porte, les feuilles
+    // existantes et leurs confirmations), par l'IDENTIFIANT des annonces de ces articles — rien ne part d'ici.
+    versAnnoncesAction: (k, ids) => { const l = [...new Set((ids || []).map(String).filter(Boolean))]; if (!l.length) return false; demanderActionAnnonces(k, l.map((id) => ({ uid: '', id }))); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=vinted_annonces' })); } catch (_) {} return true; },
     Icon, Photo: PhotoVinted, Mic: MicDictee, Feuille: SheetShell, dicteeOk: DICTEE_OK, mots: motsStock,
     nombres: { etat: lecture === undefined ? 'encours' : (aa && aa.su ? nAffiche : 'passu'), attente: lecture === undefined,
       enLigne: aa && aa.su && !(aa.auMoins && nAffiche === 0) ? nAffiche : null, auMoins: !!(aa && aa.auMoins), rangees: nRangees },
@@ -1908,7 +1887,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       },
     },
     ouvrirPhoto: ouvrirRecherchePhoto, ouvrirInventaire: () => setInventaire(true),
-    blocs: { inventaire: elInventaire, annuel: elAnnuel, horsLigne: blocHorsLigne, explication: <StockExplication sneakers={motsStock.nom === 'paire'} />,
+    blocs: { inventaire: elInventaire, annuel: elAnnuel, horsLigne: blocHorsLigne, explication: <StockExplication sneakers={vendReel() === 'sneakers'} />,
       aFaire: sectionAFaire, liste: blocListe, importees: blocImportees, aPart: blocAPart, plus: sectionPlus, modale: Modale(),
       ecartes: nEcartes > 0 ? <div data-stock-ecartes={nEcartes} className="sr-note">{nEcartes} {nEcartes > 1 ? motsStock.noms : motsStock.nom} d'un compte retiré ou masqué {nEcartes > 1 ? 'ne sont' : "n'est"} pas montré{motsStock.e}{nEcartes > 1 ? 's' : ''} ici.</div> : null },
   } : null;
@@ -1929,11 +1908,8 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       </div>
     )}
 
-    {/* (1er déc., debutant-2) Les N° à écrire passent DANS cette ligne : chaque N° est une chose à faire (un carton), chaque autre
-        rubrique une chose ; la feuille montre la liste des N° (avec « C'est fait », « Tout est fait », « Pourquoi ? ») puis les rubriques.
-        Repliée par défaut : le premier écran garde la bande, la recherche et la liste. */}
-    <LigneAFaire n={aFaire.length + nAEcrire} ouvert={aFaireOuvert} onOuvert={setAFaireOuvert} data-stock-afaire={aFaire.length} data-stock-afaire-ecrire={nAEcrire}>
-      {nAEcrire && aEcrire ? <div className="vrm-ms-afaire-ecrire" data-stock-afaire-numeros="">{aEcrire}</div> : null}
+    {/* (11 déc.) Plus de « N° à écrire » dans cette ligne (décision de Julien) : seules les rubriques du Stock. */}
+    <LigneAFaire n={aFaire.length} ouvert={aFaireOuvert} onOuvert={setAFaireOuvert} data-stock-afaire={aFaire.length}>
       {aFaire.length ? <ul className="vrm-ui-choix vrm-ms-afaire-liste">
         {aFaire.map((x) => <li key={x.k}><button type="button" data-stock-afaire-aller={x.k} data-vendues-chercher={x.k === 'vendues' ? vendSortir.length : undefined} onClick={() => { if (x.avant) x.avant(); allerA(x.cible); }}><span>{x.mot}</span><span className="vrm-ms-chevron" aria-hidden="true">›</span></button></li>)}
       </ul> : null}
@@ -2025,7 +2001,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
       {/* (23 nov., intégration de stock-mieux) Avec des meubles, « Comment ça marche ? » est sous la légende ; pièce vide : ici. */}
       {!meubles.length && !explication && <Bouton variante="discret" data-stock-explication-ouvrir="" onClick={() => setExplication(true)}>{tr('stock.commentCaMarche')}</Bouton>}
     </div>
-    {explication && <StockExplication sneakers={motsStock.nom === 'paire'} onFermer={() => setExplication(false)} />}
+    {explication && <StockExplication sneakers={vendReel() === 'sneakers'} onFermer={() => setExplication(false)} />}
 
     </section>
 
@@ -2145,7 +2121,7 @@ function EditeurMeuble({ modal, onSave, onDelete }) {
   </div>);
 }
 
-function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,extraCols,setExtraCols,cellColors,setCellColors,locate,onLocateConsumed,placeNum,onPlaced,accounts=null,comptesLus=false,aEcrire=null}) {
+function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,extraCols,setExtraCols,cellColors,setCellColors,locate,onLocateConsumed,placeNum,onPlaced,accounts=null,comptesLus=false}) {
   const motsStock = useMotsArticle();   // (11 nov., lot DJ2) « paire » seulement pour Sneakers
   const designV2 = useDesignV2();   // (17 nov., lot stock-rangement)
   const [searchInput,setSearchInput]=useState('');
@@ -2367,7 +2343,7 @@ function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,e
   // (17 nov., lot stock-rangement) Nouveau design (essai) : la tête est celle de src/stockV2/StockV2.jsx (grand titre, deux ronds).
   if (designV2) return (
     <div className="vrm-ms-stock sr-hote sm-hote" data-refonte-ms="stock" data-sr-garage="">
-      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus} aEcrire={aEcrire}/>
+      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus}/>
     </div>
   );
   return (
@@ -2380,7 +2356,7 @@ function Garage({catalog,garageGrid,setGarageGrid,blockedCells,setBlockedCells,e
           <BoutonIcone label={tr('stock.faireInventaire')} data-stock-inventaire-ouvrir="" title={`Compter ${motsStock.tes.replace(/^tes /, 'les ')} présent${motsStock.es}, case par case`} onClick={() => { try { window.dispatchEvent(new Event('vrm:inventaire-ouvrir')); } catch (_) {} }}><Icon name="scan" size={22}/></BoutonIcone>
         </div>}/>
       {/* (1er déc., debutant-2) « N° à écrire » n'est plus posé ici en grand : replié dans la ligne « À faire » du Stock. */}
-      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus} aEcrire={aEcrire}/>
+      <StockMeubles locate={locate} placeNum={placeNum} onPlaced={onPlaced} accounts={accounts} comptesLus={comptesLus}/>
 
       {/* (30 oct.) L'ancienne grille de zones (cases bloquées, couleurs, colonnes) n'était plus
           joignable depuis le 17 oct. (aucune vue « grid ») : ses ~20 boutons sont retirés. */}
@@ -2411,7 +2387,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
     const n=norm(input);
     // (23 nov., robot chaque-bouton) Champ vide : « Ajouter » met le doigt dans le champ (avant : rien ne se passait).
     if(!n){ try { champNumRef.current && champNumRef.current.focus(); } catch (_) {} return; }
-    if(stockVinted.includes(n)){ toast('Le numéro '+n+' est déjà dans le stock Vinted.'); setInput(''); return; }
+    if(stockVinted.includes(n)){ toast(tr('td.stk.dejaDansStock', { num: n })); setInput(''); return; }
     const u=[...stockVinted,n];
     setStockVinted(u); save('vinted_stock_vinted',u);
     setInput('');
@@ -2427,7 +2403,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
     const u=Array.from(set);
     setStockVinted(u); save('vinted_stock_vinted',u);
     setBulk(''); setShowBulk(false);
-    toast(added+' numéro(s) ajouté(s) au stock Vinted.');
+    toast(tr('td.stk.ajoutes', { n: added }));
   };
 
   // Retire un numéro manuellement
@@ -2644,7 +2620,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
       const buf = await file.arrayBuffer();
       await annotateAndDownloadBordereau(pair.numero, pair.title, buf);
     } catch (err) {
-      if (!estTamponAnnule(err)) toast('Impossible d\'annoter ce PDF : ' + String(err));
+      if (!estTamponAnnule(err)) toast(messageErreurPdf(err));
     }
   };
 
@@ -2861,7 +2837,7 @@ function Inventory({ inventory, setInventory, accounts, garageGrid, labels, onLo
           <div style={{fontWeight:600,marginBottom:10,color:C.text}}>{tr('stock.nouvelArticle')}</div>
           <div style={{display:'flex',flexWrap:'wrap',gap:8,alignItems:'center'}}>
             <input value={addForm.numero} onChange={e=>setAddForm(f=>({...f,numero:e.target.value}))} placeholder={tr('stock.numeroEx2057')} style={{...inputStyle,width:150}}/>
-            <input value={addForm.title} onChange={e=>setAddForm(f=>({...f,title:e.target.value}))} placeholder={motsStock.nom === 'paire' ? tr('stock.titreExAdidas') : tr('stock.titre', { achat: String(exemplesInv.achat) })} style={{...inputStyle,flex:1,minWidth:180}}/>
+            <input value={addForm.title} onChange={e=>setAddForm(f=>({...f,title:e.target.value}))} placeholder={vendReel() === 'sneakers' ? tr('stock.titreExAdidas') : tr('stock.titre', { achat: String(exemplesInv.achat) })} style={{...inputStyle,flex:1,minWidth:180}}/>
             <select value={addForm.status} onChange={e=>setAddForm(f=>({...f,status:e.target.value}))} style={inputStyle}>
               <option value="stock">{tr('stock.stock2')}</option>
               <option value="online">{tr('stock.ligne2')}</option>

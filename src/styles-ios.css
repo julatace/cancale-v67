@@ -98,7 +98,6 @@ button.vrm-ios-rangee-zone:focus-visible { outline: 2px solid var(--vrm-accent, 
 .vrm-feuille-info a { color: var(--vrm-accent-texte, #16181D); }
 
 /* ── Une alerte en rangée : icône · titre court · une ligne · UN geste ── */
-.vrm-alerte-ligne { display: flex; align-items: center; gap: 12px; }
 .vrm-alerte-ligne-texte { flex: 1 1 auto; min-width: 0; }
 .vrm-alerte-ligne-titre { font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--vrm-ink, #1D1D1F); letter-spacing: -.01em; }
 .vrm-alerte-ligne-sous { font-size: 13px; line-height: 1.35; color: var(--vrm-muted, #6E6E73); margin-top: 2px; }

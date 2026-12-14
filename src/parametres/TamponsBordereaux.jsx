@@ -178,7 +178,7 @@ function ChoixTampons({ tampons, portee, support, changer }) {
       </fieldset>
       <div style={{ marginTop: 12 }}>
         <div style={{ ...lib, marginBottom: 6 }}>{tr('tampons.texte.n')}</div>
-        <Segmente label={tr('tampons.texte.n')} value={r.texte} onChange={(v) => changer({ texte: v })} options={tailles.map((o) => ({ ...o, data: { 'data-tampons-texte': o.v } }))}/>
+        <Segmente forme="pilules" label={tr('tampons.texte.n')} value={r.texte} onChange={(v) => changer({ texte: v })} options={tailles.map((o) => ({ ...o, data: { 'data-tampons-texte': o.v } }))}/>
       </div>
       <div style={ligne}>
         <label htmlFor={`vrm-tampons-place-${portee}`} style={lib}>{tr('tampons.place.n')}</label>
@@ -254,7 +254,7 @@ function Editeur({ fam, support, tampons, ecrire, annuler, peutAnnuler, fermer, 
           <Bouton variante="discret" data-tampons-origine="" onClick={origine}>{tr('tampons.origine')}</Bouton>
         </div>
         <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.border}` }}>
-          <Segmente label={tr('tampons.portee')} plein value={portee} onChange={setPortee}
+          <Segmente forme="pilules" label={tr('tampons.portee')} plein value={portee} onChange={setPortee}
             options={[{ v: 'tous', l: tr('tampons.portee.tous'), data: { 'data-tampons-portee': 'tous' } }, { v: fam.id, l: tr('tampons.portee.seul', { nom }), data: { 'data-tampons-portee': fam.id } }]}/>
           <ChoixTampons tampons={tampons} portee={portee} support={support} changer={changer}/>
         </div>
@@ -289,7 +289,7 @@ export default function TamponsBordereaux() {
       <div style={{ fontSize: 14, color: C.muted, marginTop: 4, lineHeight: 1.5 }}>{tr('tampons.phrase2')}</div>
       <div data-tampons-mention-toujours="" style={{ fontSize: 14, color: C.text, marginTop: 6, lineHeight: 1.5 }}>{tr('tampons.mention.toujours')}</div>
       <div className="vrm-tampons-formats">
-        <Segmente label={tr('tampons.support')} plein value={famille} onChange={(v) => setSupport(v === 'th' ? (papierDuReglage === 'autre' ? '10x15' : papierDuReglage) : v)}
+        <Segmente forme="pilules" label={tr('tampons.support')} plein value={famille} onChange={(v) => setSupport(v === 'th' ? (papierDuReglage === 'autre' ? '10x15' : papierDuReglage) : v)}
           options={[{ v: 'a4', l: tr('tampons.support.a4'), data: { 'data-tampons-support-choix': 'a4' } }, { v: 'planche4', l: tr('tampons.support.planche4'), data: { 'data-tampons-support-choix': 'planche4' } }, { v: 'th', l: tr('tampons.support.thermique'), data: { 'data-tampons-support-choix': 'th' } }]}/>
       </div>
       {famille === 'th' && <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>

@@ -16,6 +16,8 @@ import { EtatPanne } from './composants/EtatPanne.jsx';
 import { useOrdinateur } from './natif/Coque.jsx';
 import { Attente, Vide } from './natif/index.js';   // (21 nov., ux-reglages) les trois états natifs
 import { tr } from './i18n/index.js';
+import { useHorsLigneEtat } from './horsLigneEtat.js';
+import { LigneHorsLigne } from './LigneHorsLigne.jsx';   // (9 déc., hors ligne propre) un point gris, une ligne, aucun bandeau
 import './centre-notifs-panneau.css';   // (1er déc.) le panneau de droite et la feuille allégée, chargés avec le centre
 
 const nomType = (f) => (TYPES_CENTRE.find((t) => t.id === f) || {}).titre || (f === 'test' ? 'Essai' : 'Autre');
@@ -68,7 +70,8 @@ function GroupeNotifs({ g, lu, onOuvrir, Icon }) {
 // la cloche, et la ligne entière (son détail, son geste) en tête de la feuille.
 export function BoutonCentreNotifs({ nonLues, onOuvrir, Icon, alerte = false, alerteNom = '' }) {
   const n = Number.isSafeInteger(nonLues) && nonLues > 0 ? nonLues : 0;
-  const lib = (n ? `Notifications : ${n} non lue${n > 1 ? 's' : ''}` : 'Notifications') + (alerte && alerteNom ? ` · ${alerteNom}` : '');
+  const hl = useHorsLigneEtat();
+  const lib = (n ? `Notifications : ${n} non lue${n > 1 ? 's' : ''}` : 'Notifications') + (alerte && alerteNom ? ` · ${alerteNom}` : '') + (hl ? ' · ' + tr('fluide.horsLigne') : '');
   return (
     <button className="vrm-hbtn vrm-cn-cloche" type="button" data-centre-notifs-cloche="" data-non-lues={Number.isSafeInteger(nonLues) ? String(nonLues) : ''}
       aria-label={lib} title={lib} onClick={onOuvrir} data-cn-alerte={alerte ? '1' : undefined}>
@@ -76,6 +79,7 @@ export function BoutonCentreNotifs({ nonLues, onOuvrir, Icon, alerte = false, al
       {/* (14 nov., refonte de la coque) « 9+ » au plus : au-delà, le nombre exact est dans la feuille (et lu dans `aria-label`). */}
       {alerte ? <span className="vrm-cn-alerte" data-cn-point-alerte="" aria-hidden="true"/> : null}
       {n ? <span className="vrm-cn-pastille" data-cn-pastille={String(n)} aria-hidden="true">{n > 9 ? '9+' : n}</span> : null}
+      {hl ? <span className="vrm-cn-hl" data-coin-hors-ligne="" aria-hidden="true"/> : null}
     </button>
   );
 }
@@ -89,6 +93,9 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   const [etat, setEtat] = React.useState({ entrees: undefined, lu: null, ix: null });
   const [filtre, setFiltre] = React.useState('');
   const ordinateur = useOrdinateur();
+  // (9 déc., hors ligne propre) UNE ligne en tête : hors ligne, les dernières infos connues restent affichées.
+  const hl = useHorsLigneEtat();
+  const ligneHL = hl ? <LigneHorsLigne/> : null;
   const vivant = React.useRef(true);
   const lire = React.useCallback(async () => {
     setEtat((e) => ({ ...e, entrees: undefined }));
@@ -138,7 +145,7 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   const filtresEtTout = types.length > 1 ? (
     <div className="vrm-cn-barre">
       {types.length > 1 ? (
-        <div className="vrm-cn-filtres" role="tablist" aria-label="Type de notification">
+        <div className="vrm-cn-filtres" role="tablist" aria-label={tr('td.typeNotification')}>
           <button type="button" role="tab" aria-selected={!filtre} className={'vrm-cn-filtre' + (!filtre ? ' is-actif' : '')} onClick={() => setFiltre('')}>{tr('journee.toutes')}</button>
           {types.map((t) => <button key={t.id} type="button" role="tab" aria-selected={filtre === t.id} data-centre-filtre={t.id} className={'vrm-cn-filtre' + (filtre === t.id ? ' is-actif' : '')} onClick={() => setFiltre(filtre === t.id ? '' : t.id)}>{t.titre}</button>)}
         </div>
@@ -151,8 +158,8 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
           rangées (jamais une phrase « Lecture… » au-dessus du vide) · pas su = EtatPanne + Réessayer · vide = `Vide`. */}
       {entrees === undefined ? <div data-centre-attente=""><Attente forme="rangees" n={3} vignette={44}/></div>
         : entrees === null ? (
-          <EtatPanne quoi="Tes notifications" raison="La base n’a pas répondu." onReessayer={lire} data-centre-passu=""/>
-        ) : !entrees.length ? (
+          <EtatPanne quoi={tr('cn.panne.quoi')} raison={tr('cn.panne.raison')} onReessayer={lire} data-centre-passu=""/>
+        ) : !entrees.length ? (enTete ? null :   /* (12 déc., une-verite) « Rien pour l'instant » ne se dit pas SOUS une alerte réelle (l'en-tête) */
           <div data-centre-vide=""><Vide icone={<Icon name="bell2" size={40}/>} phrase={tr('uxr.vide.notifs')} detail={tr('uxr.vide.notifsDetail')}/></div>
         ) : groupes.map((g) => (
           <div key={g.cle} className="vrm-cn-jour" data-centre-jour={g.cle}>
@@ -166,18 +173,19 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
             </ul>
           </div>
         ))}
-      {visibles && filtre && !visibles.length ? <div className="vrm-cn-vide"><span>Aucune de ce type.</span></div> : null}
+      {visibles && filtre && !visibles.length ? <div className="vrm-cn-vide"><span>{tr('cn.aucuneType')}</span></div> : null}
     </div>
   );
   const pied = (
     <div className="vrm-cn-pied">
-      <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>Réglages des notifications</button>
+      <button type="button" className="vrm-cn-lien" data-centre-reglages="" onClick={() => { onFermer(); onReglages(); }}>{tr('cn.reglages')}</button>
     </div>
   );
   if (ordinateur) {
     return (
       <SheetShell onClose={onFermer} titre={tr('tete.notifs')} maxWidth={400} z={z} FermeAuRetour={Fermer}
         className="vrm-cn-feuille vrm-cn-panneau vrm-fs-droite" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-notifs-panneau="" data-centre-etat={etatListe} data-noswipe="1">
+        {ligneHL}
         {outils}
         {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
         {reste.length ? resume : null}
@@ -190,6 +198,7 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
   return (
     <SheetShell onClose={onFermer} titre={tr('tete.notifs')} maxWidth={560} z={z} FermeAuRetour={Fermer}
       className="vrm-cn-feuille" aria-label={tr('tete.notifs')} data-centre-notifs="" data-centre-etat={etatListe} data-noswipe="1">
+      {ligneHL}
       {outils}
       {enTete ? <div className="vrm-cn-entete" data-centre-fraicheur="">{enTete}</div> : null}
       {reste.length ? resume : null}
@@ -199,3 +208,4 @@ export function FeuilleCentreNotifs({ onFermer, charger, ecrireLu, onAller, onRe
     </SheetShell>
   );
 }
+

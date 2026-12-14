@@ -2,10 +2,11 @@
 //  BANC « LE HAUT DE PARAMÈTRES » (6 déc., Paramètres 3/4 — Julien : « que tout soit beaucoup plus clair, réorganise »)
 //  Le vrai build, un vendeur inventé (rien n'écrit). À 390 tactile et à 1512, le premier écran de Paramètres :
 //   H1 en tête, la carte du COMPTE : l'adresse de connexion se lit, un toucher ouvre « Mon compte » ;
-//   H2 juste après, « Tout va bien ? » (rien à signaler dans ce jeu) : un toucher ouvre SON panneau ;
-//   H3 les catégories sous trois rubriques, dans l'ordre — Au quotidien (plateformes, extension, ventes, argent,
-//      notifications) · Affichage (apparence) · Plus rarement (sécurité et données, aide) —, chacune UNE fois ;
-//   H4 dans « Mon compte », ce qui n'est pas encore proposé (Google, Discord, Apple) tient en UNE rangée « Bientôt ».
+//   H2 (9 déc., maquette v4 25 VALIDÉE : plus de rangée « Tout va bien ? » en tête) « Tout va bien ? » reste joignable en DEUX
+//      touchers : Aide, puis sa première rangée, qui ouvre SON panneau ;
+//   H3 (9 déc., maquette v4 25 : plus de rubriques) les huit catégories en UNE liste, dans l'ordre de la maquette — plateformes,
+//      extension, ventes, argent, notifications, apparence, sécurité et données, aide —, chacune UNE fois, aucune rubrique ;
+//   H4 dans « Mon compte › Connexion et sécurité », ce qui n'est pas encore proposé (Google, Discord, Apple) tient en UNE rangée « Bientôt ».
 //  Les règles se jugent sur les data-* (jamais un libellé). VUES=tel-sombre,ordi   BANC_DIST=<dist d'avant> pour le rouge.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -13,7 +14,7 @@ const path = require('path'), fs = require('fs'), os = require('os');
 const B = require('./_bt-commun.cjs');
 const VUES = String(process.env.VUES || 'tel-sombre,ordi').split(',');
 const SORTIE = process.env.SORTIE || path.join(os.tmpdir(), 'vrm-bancs', 'parametres-haut'); fs.mkdirSync(SORTIE, { recursive: true });
-const ATTENDU = [['quotidien', ['plateformes', 'extension', 'ventes', 'argent', 'notifications']], ['affichage', ['apparence']], ['rarement', ['securite-donnees', 'aide']]];
+const ATTENDU = ['plateformes', 'extension', 'ventes', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   const J = B.journal('parametres-haut');
@@ -35,17 +36,17 @@ const ATTENDU = [['quotidien', ['plateformes', 'extension', 'ventes', 'argent', 
       const suite = r ? r.suite : [];
       const premier = suite[0] || {};
       J.dit(vue, 'H1 en tête, la carte du compte porte l’adresse de connexion', premier.cat === 'compte' && premier.adresse === 'banc@vrm.test', JSON.stringify(premier));
-      J.dit(vue, 'H2 juste après, « Tout va bien ? »', !!(suite[1] && suite[1].tvb), JSON.stringify(suite.slice(0, 3)));
-      // H3 : les rubriques et ce qu'elles rangent.
-      const vu = []; let cour = null;
-      for (const x of suite) { if (x.sec) { cour = [x.sec, []]; vu.push(cour); } else if (x.cat && x.cat !== 'compte' && cour) cour[1].push(x.cat); }
-      const horsRubrique = suite.filter((x) => x.cat && x.cat !== 'compte').length - vu.reduce((n, [, cs]) => n + cs.length, 0);
-      J.dit(vue, 'H3 trois rubriques dans l’ordre, chaque catégorie une fois', JSON.stringify(vu) === JSON.stringify(ATTENDU) && horsRubrique === 0, JSON.stringify({ vu, horsRubrique }));
+
+      // H3 : une liste, les huit catégories dans l'ordre, chacune une fois, aucune rubrique.
+      const cats = suite.filter((x) => x.cat && x.cat !== 'compte').map((x) => x.cat);
+      const rubriques = suite.filter((x) => x.sec).length;
+      J.dit(vue, 'H3 une liste : les huit catégories dans l’ordre de la maquette, chacune une fois, aucune rubrique', JSON.stringify(cats) === JSON.stringify(ATTENDU) && rubriques === 0, JSON.stringify({ cats, rubriques }));
       // H1 (geste) : la carte ouvre « Mon compte ».
       const carte = pg.locator('[data-categories-reglages] [data-categorie-ouvrir="compte"]:visible').first();
       const okCarte = await toucher(carte) && await pg.evaluate((t) => t ? document.querySelector('[data-parametres]').getAttribute('data-categorie-ouverte') === 'compte' : !!document.querySelector('[data-categorie-ecran="compte"]'), tel);
       J.dit(vue, 'H1 un toucher sur la carte ouvre « Mon compte »', okCarte);
-      // H4 : « Bientôt » une fois (les fournisseurs pas encore ouverts dans ce jeu : tous).
+      // H4 : « Bientôt » une fois (les fournisseurs pas encore ouverts dans ce jeu : tous) — dans « Connexion et sécurité ».
+      await toucher(pg.locator('[data-sous-ouvrir="connexion-securite"]:visible').first());
       const b = await pg.evaluate(() => {
         const vis = (e) => !!e && e.getClientRects().length > 0;
         const indispo = [...document.querySelectorAll('[data-connexion-indispo]')].filter(vis);
@@ -57,8 +58,12 @@ const ATTENDU = [['quotidien', ['plateformes', 'extension', 'ventes', 'argent', 
       J.dit(vue, `H4 « Bientôt » en UNE rangée (${b.fournisseurs.join(', ')})`, b.fournisseurs.length >= 2 && b.rangees === 1, JSON.stringify(b));
       // H2 (geste) : « Tout va bien ? » ouvre son panneau.
       await racine();
-      const okTvb = await toucher(pg.locator('[data-pm-toutvabien]:visible').first()) && await pg.evaluate(() => document.querySelector('[data-parametres]').getAttribute('data-sous-ecran-ouvert') === 'toutvabien');
-      J.dit(vue, 'H2 un toucher sur « Tout va bien ? » ouvre son panneau', okTvb);
+      // Deux touchers : « Aide », puis sa PREMIÈRE rangée (« Tout va bien ? ») ⇒ son panneau.
+      const t1 = await toucher(pg.locator('[data-categories-reglages] [data-categorie-ouvrir="aide"]:visible').first());
+      const premiere = await pg.evaluate(() => { const vis = (e) => !!e && e.getClientRects().length > 0 && !e.closest('[hidden]'); const l = [...document.querySelectorAll('[data-pm4-liste] .vrm-set-ligne, [data-pm4-liste] [data-sous-ouvrir]')].filter(vis)[0]; return l ? (l.getAttribute('data-sous-ouvrir') || l.getAttribute('data-reglage-id') || '') : ''; });
+      const t2 = t1 && await toucher(pg.locator('[data-sous-ouvrir="toutvabien"]:visible').first());
+      const okTvb = t2 && await pg.evaluate(() => document.querySelector('[data-parametres]').getAttribute('data-sous-ecran-ouvert') === 'toutvabien');
+      J.dit(vue, 'H2 « Tout va bien ? » est la première rangée d’Aide et s’ouvre en deux touchers', okTvb && premiere === 'toutvabien', JSON.stringify({ t1, premiere, okTvb }));
       await ctx.close();
     }
   } catch (e) { J.dit('banc', 'le banc a tourné jusqu’au bout', false, String(e && e.message || e).slice(0, 200)); }

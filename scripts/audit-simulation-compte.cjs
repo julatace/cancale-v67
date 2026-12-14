@@ -30,7 +30,7 @@ if (process.argv[2] === '--prouve') {
     ['une lecture part vers la vraie base', 'src/simulationCompte.js', 'b.requetes.push(q);', 'b.requetes.push(q); try { fetch("https://exemple.supabase.co/rest/v1/app_data?" + q); } catch (_) {}'],
     ['l\'extension se coche toute seule', 'src/simulationCompte.js', "preuves.extension = preuveExtension(sc.extension, base.comptes);", "preuves.extension = { etat: 'fait' };"],
     ['la requête du dressing n\'est plus celle de l\'app', 'src/simulationCompte.js', "annonces: 'id=like.harvest_*_listings&select=id,n:data->>nItems',", "annonces: 'id=like.harvest_*_listings&select=id,data',"],
-    ['le mot est figé à « paire »', 'src/simulationCompte.js', 'const mots = motsArticle(vend);', "const mots = motsArticle('sneakers');"],
+    // (11 déc.) « le mot est figé à « paire » » retirée : `motsArticle` dit « article » pour tous (audit-article-pas-paire).
     ['une panne vaut « aucun e-mail »', 'src/simulationCompte.js', 'if (b.panne[nom]) return null;', 'if (b.panne[nom]) return [];'],
     ['l\'écran est monté pour tout le monde', 'src/ecrans/Reglages.jsx', "proprioInst && { id:'simulation-compte'", "{ id:'simulation-compte'"],
   ];
@@ -101,7 +101,7 @@ global.navigator = { sendBeacon: piege('sendBeacon') };
   dit(res.some((r) => r.sc.vente == null && r.sc.achat == null && r.final.fini), 'un vendeur sans aucune vente finit le démarrage (dressing lu)');
   dit(res.some((r) => r.final.fini), 'au moins un scénario va jusqu\'à « C\'est prêt »');
   const parMot = (cat) => res.find((r) => r.sc.vends.length === 1 && r.sc.vends[0] === cat);
-  dit(parMot('sneakers') && parMot('sneakers').mots.nom === 'paire', 'Sneakers ⇒ « paire »');
+  dit(parMot('sneakers') && parMot('sneakers').mots.nom === 'article', 'Sneakers ⇒ « article » aussi (11 déc., « Et dit article pas paires. »)');
   dit(parMot('lunettes') && parMot('lunettes').mots.nom === 'article', 'Lunettes ⇒ « article »');
   dit(res.some((r) => r.sc.offre === 'solo' && r.horsOffre === true), 'Solo : la vente d\'un autre compte que le compte vendeur sort de l\'offre');
   dit(res.filter((r) => r.sc.offre === 'pro').every((r) => r.horsOffre === false), 'Pro : aucune vente hors offre');

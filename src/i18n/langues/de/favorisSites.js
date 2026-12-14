@@ -59,4 +59,9 @@ export default {
   "fav.bilan.r.autre": "andere Ablehnung",
   "aimesVc.ecrire": "In der Erweiterung schreiben",
   "aimesVc.ecrireNote": "Eine Nachricht (und ein Angebot, wenn du willst) an jede Person, der es gefällt, aus dem Vestiaire-Tab: du wählst, du bestätigst, eine nach der anderen.",
+  "aimesVc.remise": "−{p} % · {prix}",
+  "aimesVc.confirmeDesc": "Ein Angebot pro Person. Vestiaire zeigt es ihnen.",
+  "aimesVc.confirmeOui": "Senden",
+  "aimesVc.confirmeNon": "Abbrechen",
+  "aimesVc.ecrireCourt": "Eine Nachricht an jede Person, auf Tipp.",
 };
