@@ -32,7 +32,7 @@ export function EcranAutomatismes({ load }) {
       <div className="n-auto-colonne">
         {n === 0 ? <Vide phrase={tr('auto.e.vide')} detail={tr('auto.e.videDetail')}/> : null}
         {Array.isArray(liste) ? (
-          <Groupe pied={nPassu ? tr('auto.e.passu') : ''} attrs={{ 'data-auto-liste': '' }}>
+          <Groupe pied={!nPassu ? '' : nPassu === liste.length ? tr('auto.e.passuTous') : tr('auto.e.passu')} attrs={{ 'data-auto-liste': '' }}>
             {liste.map((a) => (
               <Rangee key={a.cle} titre={tr(NOMS[a.cle])} valeur={a.actif === true ? tr('auto.e.on') : a.actif === false ? tr('auto.e.off') : (nPassu === liste.length ? '' : '—')}
                 attrs={{ 'data-auto-type': a.cle, 'data-auto-etat': a.actif === true ? 'on' : a.actif === false ? 'off' : 'passu' }}/>

@@ -9,6 +9,7 @@ export default {
   "auto.e.vide": "Nessuna automazione attiva",
   "auto.e.videDetail": "Si impostano nell’estensione.",
   "auto.e.passu": "—: non ancora letto dall’estensione.",
+  "auto.e.passuTous": "Non ancora letto dall’estensione.",
   "cn.panne.quoi": "Le tue notifiche",
   "cn.panne.raison": "Non caricate, riprova.",
   "cn.aucuneType": "Nessuna di questo tipo.",

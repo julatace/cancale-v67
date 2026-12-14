@@ -9,6 +9,7 @@ export default {
   "auto.e.vide": "Ningún automatismo activado",
   "auto.e.videDetail": "Se configuran en la extensión.",
   "auto.e.passu": "—: la extensión aún no lo ha leído.",
+  "auto.e.passuTous": "La extensión aún no lo ha leído.",
   "cn.panne.quoi": "Tus notificaciones",
   "cn.panne.raison": "No cargadas, inténtalo de nuevo.",
   "cn.aucuneType": "Ninguna de este tipo.",

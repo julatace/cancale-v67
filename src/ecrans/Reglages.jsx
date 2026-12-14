@@ -2551,7 +2551,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
         el:<><PushSetting/><div style={{height:12}}/><PushPrefsSetting comptes={comptes} onMuets={setNMuetsPush}/>
           {/* (14 déc., simplifier-reglages) Les quatre réglages des e-mails dans UNE carte (plus quatre cadres empilés). */}
           <section className="vrm-np-mails" data-np-mails=""><h4 className="vrm-np-titre">{tr('v4.pm.np.mails')}</h4>
-            <div className="vrm-np-mails-corps" style={{border:`1px solid ${C.border}`,background:C.card,color:C.text}}><BilanMoisSetting/><SemaineMailSetting/><RelancesEssaiSetting/><MailEssaiSetting/></div></section></> },
+            <div className="vrm-np-mails-corps" style={{background:C.card,color:C.text}}><BilanMoisSetting/><SemaineMailSetting/><RelancesEssaiSetting/><MailEssaiSetting/></div></section></> },
       // (11 nov.) « Me le rappeler » : les rappels qu'il a posés sur un article, une vente, un achat (api/_lib/rappels-perso.js).
       { id:'rappels', type:'panneau', ic:'clock', lib:tr('reglages.rappels.lib'), desc:tr('reglages.rappels.desc'), data:{ 'data-reglage-rappels':'' }, el:<RappelsSetting/> },
       // Alertes locales (l'ancien bouton 🔔 du haut) : bandeau + notification

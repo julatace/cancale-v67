@@ -2,8 +2,11 @@
 .vrm-communaute {
   --cm-fond: #F2F2F7; --cm-carte: #FFFFFF; --cm-encre: #1C1C1E; --cm-doux: #636366;
   --cm-bord: #E5E5EA; --cm-accent: #16181D; --cm-accent-fond: rgba(22, 24, 29,.10); 
-  color: var(--cm-encre); padding: 16px; max-width: 1080px; margin: 0 auto; box-sizing: border-box;
+  color: var(--cm-encre); padding: 16px; max-width: 1080px; margin: 0; box-sizing: border-box;
 }
+/* (14 déc., simplifier-reglages — revue visuelle #22) Alignée à gauche sur la gouttière des autres écrans (centrée, elle
+   partait à 354 px à l'ordinateur au lieu de 288) ; au téléphone, la gouttière v4 de 22 comme le titre. */
+@media (max-width: 759px) { .vrm-main .vrm-communaute:not(.vrm-cm-portail) { padding-left: 22px; padding-right: 22px; } }
 .vrm-communaute[data-dark="true"] {
   --cm-fond: #22262B; --cm-carte: #2E3339; --cm-encre: #E5E5EA; --cm-doux: #AEAEB2;
   --cm-bord: #1D1D1F; --cm-accent: #B5BDCA; --cm-accent-fond: rgba(52,190,137,.16); 
