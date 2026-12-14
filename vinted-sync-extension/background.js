@@ -1862,10 +1862,19 @@ async function viderFileCaptures() {
         // Un autre compte VRM est connecté ici : elle attend le sien (jamais rangée chez un autre).
         if (String(e.owner) !== String(s.user_id)) { garde.push(e); continue; }
         const ids = e.rows.map((r) => String(r.id));
-        const base = await sbGet(`app_data?id=in.(${ids.join(',')})&select=id,c:meta->>capturedAt,u:meta->>updatedAt,a:meta->>at`);
+        const base = await sbGet(`app_data?id=in.(${ids.join(',')})&select=id,c:meta->>capturedAt,u:meta->>updatedAt,a:meta->>at,r:meta->>rev`);
         if (!Array.isArray(base)) { garde.push(e); arret = true; continue; }   // lecture ratée : RIEN écrit
         const enBase = new Map(base.map((b) => [String(b.id), tamponCapture({ capturedAt: b.c, updatedAt: b.u, at: b.a })]));
-        const aEcrire = e.rows.filter((r) => { const b = enBase.get(String(r.id)); if (b && b >= tamponCapture(r.data)) { noterDiag('file_captures_plus_frais_en_base'); return false; } return true; });
+        // (14 déc.) LA LIGNE A BOUGÉ DEPUIS LA COPIE : un écrivain par comparer-et-échanger (serveur `modifierCas`, route
+        //    légère, `modifierLigneCas`) a posé un autre `rev` — souvent SANS rajeunir aucune date (la vente annoncée par
+        //    e-mail, la frise d'une commande). Rejouer la copie fusionnée d'avant effacerait ce qu'il a ajouté : elle est
+        //    jetée, la prochaine lecture refera la fusion à partir de la base. Une copie sans `rev` contre une base qui en a un
+        //    compte comme « bougée » ; aucun `rev` des deux côtés ⇒ la règle des dates, comme avant.
+        const revBase = new Map(base.map((b) => [String(b.id), b.r == null ? '' : String(b.r)]));
+        const aEcrire = e.rows.filter((r) => {
+          const id = String(r.id);
+          if (revBase.has(id)) { const rb = revBase.get(id), rc = r.data && r.data.rev != null ? String(r.data.rev) : ''; if (rb !== rc) { noterDiag('file_captures_ligne_bougee'); return false; } }
+          const b = enBase.get(id); if (b && b >= tamponCapture(r.data)) { noterDiag('file_captures_plus_frais_en_base'); return false; } return true; });
         if (!aEcrire.length) continue;
         const ok = await supabaseUpsert('app_data', aEcrire, 'id', e.owner, { rejeu: true });
         if (ok === true) { parti += aEcrire.length; noterDiag('file_captures_rejouee'); continue; }
@@ -3146,20 +3155,6 @@ async function conversationFusionnee(rowId, neuf) {
   const rows = await sbGet(`app_data?id=eq.${encodeURIComponent(rowId)}&select=p:data->payload`);
   if (rows === null) return null;
   return fusionnerConversation(rows[0]?.p || null, neuf);
-}
-
-async function dressingPlusRiche(rowId, parsed) {
-  const n = ((parsed && parsed.items) || []).length;
-  const total = Number(parsed && parsed.pagination && parsed.pagination.total_entries);
-  if (isFinite(total) && total > 0 && n >= total) return true;   // capture complète : fait foi
-  try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${rowId}&select=n:data->>nItems`, { headers: await sbHeaders(), signal: signalDelai(SB_DELAI_LECTURE_MS) });
-    if (!r.ok) return true;                       // on ne sait pas → on écrit
-    const j = await r.json();
-    const avant = Number(j[0] && j[0].n);
-    if (!isFinite(avant)) return true;            // ancienne ligne sans compteur → on écrit
-    return n >= avant;                            // jamais plus pauvre qu'avant
-  } catch (_) { return true; }
 }
 
 // ── SENTINELLE DE FORME ──────────────────────────────────────────────────────
@@ -6055,7 +6050,7 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
               if(lectureTx)await noterReceptionLbc('transactions',r,sender);
               if(!vide)storeLbcVente(msg.url,corps,false,ownerReception).catch(()=>{});
               sendResponse(r);return;}
-            const ok=await rangerLbcVentes(ventes,ownerReception),r={ok:ok===true,etat:ok===true?'enregistre':'ecriture-refusee',nombre:ventes.length};await noterReceptionLbc('transactions',r,sender);sendResponse(r);storeLbcVente(msg.url,corps,false,ownerReception).catch(()=>{});return;
+            const ok=await rangerLbcVentes(ventes,ownerReception),r={ok:ok===true,etat:ok===true?'enregistre':ok==='compte-different'?'compte-different':'ecriture-refusee',nombre:ventes.length};await noterReceptionLbc('transactions',r,sender);sendResponse(r);storeLbcVente(msg.url,corps,false,ownerReception).catch(()=>{});return;
           }
           // Le catalogue Leboncoin (codes de catégorie/marque/taille/état) : sa
           // propre ligne, une place par endpoint, rien ne peut l'évincer.
@@ -13221,48 +13216,61 @@ const RETRAIT_MAX_J = 45;
 // `null` (la base n'a pas répondu ou a refusé : le code lu n'est PAS rangé —
 // relecture croisée de la 5.174 : `capterRetraits` le relit alors à la visite
 // suivante au lieu d'attendre 6 h).
-async function noterRetrait(r, uid) {
-  if (!r || !r.tx) return false;
+// (14 déc.) La ligne est lue PUIS réécrite en entier : sans ordre, deux achats traités en même temps (conversation,
+//    page, relecture active) se l'effaçaient l'un l'autre, et entre profils Chrome du même compte VRM rien ne
+//    sérialisait. Désormais : une chaîne dans CE worker (`_retraitChaine`, aucun essai devancé pour rien) et un
+//    comparer-et-échanger sur `data.rev` (`modifierLigneCas`) entre navigateurs — la fusion est refaite sur la
+//    ligne relue à chaque essai. Une clé `rev` (nombre) s'ajoute à cette carte indexée par n° de transaction :
+//    chaque lecteur cherche par n° ou ignore une valeur qui n'est pas un objet (vérifié le 14 déc.).
+let _retraitChaine = Promise.resolve();
+function noterRetrait(r, uid) {
+  const p = _retraitChaine.then(() => noterRetraitUneFois(r, uid), () => noterRetraitUneFois(r, uid));
+  _retraitChaine = p.then(() => {}, () => {});
+  return p;
+}
+async function noterRetraitUneFois(r0, uid) {
+  if (!r0 || !r0.tx) return false;
   try {
-    const rows = await sbGet('app_data?id=eq.panel_colis_relais&select=data');
-      // ⚠️ LECTURE RATÉE ≠ LIGNE VIDE. `sbGet` rend `null` quand la base n'a pas
-    //    répondu ; repartir de `{}` et réécrire la ligne ENTIÈRE efface tout le
-    //    reste. On n'écrit pas.
-    //    Ici on perdrait les CODES DE RETRAIT déjà lus dans les conversations.
-    if (rows === null) return null;
-    const cur = (rows[0] && rows[0].data) || {};
-    const avant = cur[r.tx];
-    // 5.495 : un code lu par la PAGE (sans lieu, sans titre) garde tout ce que la conversation avait rangé pour CET achat.
-    if (r.depuisPage) { const { depuisPage, ...reste } = r; r = avant ? { ...avant, ...reste } : reste; }
-    // Un message plus récent qui ne NOMME pas le transporteur ne l'efface pas.
-    if (!r.transporteur && avant && avant.transporteur) r = { ...r, transporteur: avant.transporteur };
-    // (5.297, audit des codes de retrait) Une relecture qui ne voit PAS le code
-    // (rappel seul, fil tronqué) ne l'efface pas : le code rangé reste, avec son
-    // QR, tant que le lieu ne dit pas un AUTRE point. « Pas lu » n'efface rien.
-    if (avant && !r.code && avant.code && lieuxCompatibles(r.lieu, avant.lieu)) {
-      r = { ...r, code: avant.code, ...(!r.qr && avant.qr ? { qr: avant.qr } : {}), ...(!r.lieu && avant.lieu ? { lieu: avant.lieu } : {}) };
-    }
-    // 5.204 : la date d'arrivée déjà rangée est la PREMIÈRE vue — un rappel
-    // relu plus tard ne la repousse pas, une relecture sans elle ne l'efface pas.
-    if (avant && avant.arriveLe && !isNaN(Date.parse(avant.arriveLe))
-        && (!r.arriveLe || Date.parse(avant.arriveLe) <= Date.parse(r.arriveLe))) r = { ...r, arriveLe: avant.arriveLe };
-    // Rien de neuf → aucune écriture (égress, §34).
-    if (avant && avant.code === r.code && avant.lieu === r.lieu && avant.qr === r.qr && (avant.transporteur || '') === (r.transporteur || '')
-        && (avant.arriveLe || '') === (r.arriveLe || '')) return false;
-    // 5.204 : un CODE NEUF (aucun avant, ou un autre) appelle « 📍 Colis à
-    // retirer » — la voie email était seule à sonner. Seulement un vrai code
-    // (des chiffres, `CODE_APRES`) ; un lieu sans code ne sonne pas.
-    const codeNeuf = !!(r.code && /\d/.test(String(r.code)) && (!avant || avant.code !== r.code));
-    const limite = Date.now() - RETRAIT_MAX_J * 86400000;
-    const out = {};
-    for (const k in cur) { const v = cur[k]; if (v && Date.parse(v.at || '') > limite) out[k] = v; }
-    out[r.tx] = r;
-    const ok = await supabaseUpsert('app_data', [{ id: 'panel_colis_relais', data: out }], 'id');
-    if (ok === false) { noterDiag('retrait_conv_ecriture_ratee'); return null; }
+    let r = r0, codeNeuf = false;
+    // ⚠️ LECTURE RATÉE ≠ LIGNE VIDE : `modifierLigneCas` rend `null` sans rien écrire quand la base n'a pas répondu
+    //    (ici on perdrait les CODES DE RETRAIT déjà lus dans les conversations).
+    const ok = await modifierLigneCas('panel_colis_relais', (d) => {
+      const cur = (d && typeof d === 'object') ? d : {};
+      r = r0;
+      const avant = cur[r.tx] && typeof cur[r.tx] === 'object' ? cur[r.tx] : undefined;
+      // 5.495 : un code lu par la PAGE (sans lieu, sans titre) garde tout ce que la conversation avait rangé pour CET achat.
+      if (r.depuisPage) { const { depuisPage, ...reste } = r; r = avant ? { ...avant, ...reste } : reste; }
+      // Un message plus récent qui ne NOMME pas le transporteur ne l'efface pas.
+      if (!r.transporteur && avant && avant.transporteur) r = { ...r, transporteur: avant.transporteur };
+      // (5.297, audit des codes de retrait) Une relecture qui ne voit PAS le code
+      // (rappel seul, fil tronqué) ne l'efface pas : le code rangé reste, avec son
+      // QR, tant que le lieu ne dit pas un AUTRE point. « Pas lu » n'efface rien.
+      if (avant && !r.code && avant.code && lieuxCompatibles(r.lieu, avant.lieu)) {
+        r = { ...r, code: avant.code, ...(!r.qr && avant.qr ? { qr: avant.qr } : {}), ...(!r.lieu && avant.lieu ? { lieu: avant.lieu } : {}) };
+      }
+      // 5.204 : la date d'arrivée déjà rangée est la PREMIÈRE vue — un rappel
+      // relu plus tard ne la repousse pas, une relecture sans elle ne l'efface pas.
+      if (avant && avant.arriveLe && !isNaN(Date.parse(avant.arriveLe))
+          && (!r.arriveLe || Date.parse(avant.arriveLe) <= Date.parse(r.arriveLe))) r = { ...r, arriveLe: avant.arriveLe };
+      // Rien de neuf → aucune écriture (égress, §34).
+      if (avant && avant.code === r.code && avant.lieu === r.lieu && avant.qr === r.qr && (avant.transporteur || '') === (r.transporteur || '')
+          && (avant.arriveLe || '') === (r.arriveLe || '')) return undefined;
+      // 5.204 : un CODE NEUF (aucun avant, ou un autre) appelle « 📍 Colis à
+      // retirer » — la voie email était seule à sonner. Seulement un vrai code
+      // (des chiffres, `CODE_APRES`) ; un lieu sans code ne sonne pas.
+      codeNeuf = !!(r.code && /\d/.test(String(r.code)) && (!avant || avant.code !== r.code));
+      const limite = Date.now() - RETRAIT_MAX_J * 86400000;
+      const out = {};
+      for (const k in cur) { const v = cur[k]; if (v && typeof v === 'object' && Date.parse(v.at || '') > limite) out[k] = v; }
+      out[r.tx] = r;
+      return out;
+    });
+    if (ok === false) return false;
+    if (ok !== true) { noterDiag('retrait_conv_ecriture_ratee'); return null; }
     noterDiag('retrait_conv_ecrit');
     if (uid) notifierApp({ type: 'maj', quoi: 'retrait', uid: String(uid), tx: String(r.tx) });
     if (codeNeuf) { await mettreNotifRetrait(r.tx); await envoyerNotifsRetrait(); }
-    if (codeNeuf && uid && ok === true) await annoncerCapte('vinted', String(uid), 'codes', [`${r.tx}:${String(r.code).replace(/[^\w-]/g, '')}`]).catch(() => null);   // 5.377
+    if (codeNeuf && uid) await annoncerCapte('vinted', String(uid), 'codes', [`${r.tx}:${String(r.code).replace(/[^\w-]/g, '')}`]).catch(() => null);   // 5.377
     return true;
   } catch (_) { return null; }
 }
@@ -54526,7 +54534,7 @@ const LBC_ANNONCES_LECTURE=/\/adfinder\/v\d+\/myads\b|\/classifieds\/analysis\/l
 async function noterReceptionLbc(famille,resultat,sender){
   const tab=sender?.tab?.id;if(tab==null||sender?.frameId>0||!['annonces','transactions'].includes(famille))return;
   try{const cartes=(await chrome.storage.local.get('vrmLbcTransport')).vrmLbcTransport||{},avant=cartes[tab]||{};
-    const etats=['enregistre','liste-vide','compte-non-confirme','aucune-annonce-reconnue','format-non-reconnu','ecriture-refusee','lecture-refusee','partiel'];
+    const etats=['enregistre','liste-vide','compte-non-confirme','compte-different','aucune-annonce-reconnue','format-non-reconnu','ecriture-refusee','lecture-refusee','partiel'];
     const etat=etats.includes(resultat?.etat)?resultat.etat:'format-non-reconnu';
     cartes[tab]={...avant,receptions:{...(avant.receptions||{}),[famille]:{etat,nombre:Math.max(0,Math.min(10000,Number(resultat?.nombre)||0)),photos:Math.max(0,Math.min(10000,Number(resultat?.photos)||0)),at:Date.now()}},at:Date.now()};
     await chrome.storage.local.set({vrmLbcTransport:Object.fromEntries(Object.entries(cartes).sort((a,b)=>b[1].at-a[1].at).slice(0,32))});
@@ -54596,7 +54604,7 @@ function resumeCarteLbc({ vrm, transport, connu, lecture, code, maintenant }) {
   // Ventes : ce que la page « Mes transactions » a rendu.
   let ventes;
   const rv = t && t.receptions && t.receptions.transactions;
-  if (!compteOk && !(rv && rv.etat === 'enregistre')) ventes = R(null, 'en attente du compte Leboncoin');
+  if ((!compteOk && !(rv && rv.etat === 'enregistre')) || (rv && rv.etat === 'compte-different')) ventes = R(null, 'en attente du compte Leboncoin');
   else if (rv && rv.etat === 'enregistre') { const n = Number(rv.nombre) || 0; ventes = R(true, `${n} lue${n > 1 ? 's' : ''} {quand}`, '', rv.at); }
   else if (rv && rv.etat === 'liste-vide') ventes = R(true, 'aucune vente sur ce compte ({quand})', '', rv.at);
   else if (rv && (rv.etat === 'ecriture-refusee' || rv.etat === 'lecture-refusee')) ventes = R(false, 'VRM n’a pas pu les enregistrer (rien n’est perdu)', RECHARGE, rv.at);
@@ -56720,10 +56728,16 @@ async function rangerLbcVentesUneFois(list,owner) {
   if (prev === null) return false;                          // pas su ≠ vide — on n'écrase rien
   const cur = (prev[0] && prev[0].data) || {};
   const ventes = Object.assign({}, cur.ventes || {});
+  let rangees = 0, autreCompte = 0;
   for (const v of list) {
     const k = v.txId; if (!k) continue;
     const old = ventes[k] || {};
-    if(old.account&&String(old.account)!==String(v.account||''))return false; // Une source non concordante ne déplace pas une vente.
+    // (14 déc.) Une source non concordante ne déplace pas une vente — mais seulement quand les DEUX comptes sont
+    // connus et différents, et seulement CETTE vente. Avant : un détail ou une liste reçus avant l'identité privée
+    // (`session:''` ⇒ aucun `account`) faisaient abandonner TOUT le lot (bordereau, dates, étape, retour perdus)
+    // et la carte disait « écriture refusée ». Un compte vide n'écrase jamais le compte rangé (« un vide n'écrase pas »).
+    { const a = String(old.account || ''), b = String(v.account || ''); if (a && b && a !== b) { autreCompte++; noterDiag('lbc_vente_autre_compte'); continue; } }
+    rangees++;
     const m = Object.assign({}, old);
     for (const [kk, vv] of Object.entries(v)) {
       // 5.435 : le retour garde la 1re date où il a été vu (le début du retour) et ce qui était su (n°, transporteur).
@@ -56742,6 +56756,7 @@ async function rangerLbcVentesUneFois(list,owner) {
     m.at = new Date().toISOString();
     ventes[k] = m;
   }
+  if (!rangees && autreCompte) return 'compte-different';   // tout le lot est à un autre compte : rien ne part, et ce n'est pas un refus de la base
   const noms = Object.keys(ventes);
   // 5.365 : l'historique (« Mon historique ») range TOUTES les transactions — 3 000 au plus (≈ 1,5 Mo) ; au-delà, les moins récemment vues sortent.
   if (noms.length > LBC_VENTES_MAX) { const g = noms.sort((x, y) => Date.parse((ventes[y] || {}).at || 0) - Date.parse((ventes[x] || {}).at || 0)).slice(0, LBC_VENTES_MAX); const garde = new Set(g); for (const n of noms) if (!garde.has(n)) delete ventes[n]; }
