@@ -30,6 +30,8 @@ const propre = (t) => !JARGON.some((re) => re.test(t)) && !EMOJI.test(t);
 
 async function controles() {
   if (!fs.existsSync(MODULE)) { dit(false, 'la règle d’affichage existe (src/favorisEcran.js)', 'absente'); return; }
+  // (14 déc.) des phrases passent par tr() (`capture_ancienne`) : le français de l'app chargé, comme dans la page.
+  try { (await import(pathToFileURL(path.join(RACINE, 'src', 'i18n', 'index.js')).href)).ajouterSourceApp((await import(pathToFileURL(path.join(RACINE, 'src', 'i18n', 'langues', 'fr.js')).href)).default); } catch (_) {}
   const E = await import(pathToFileURL(MODULE).href + '?t=' + Date.now());
   const P = await import(pathToFileURL(path.join(RACINE, 'src', 'favorisProgression.js')).href);
   const A = await import(pathToFileURL(path.join(RACINE, 'src', 'favorisAuto.js')).href);

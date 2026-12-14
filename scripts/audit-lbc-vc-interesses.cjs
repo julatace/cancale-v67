@@ -183,7 +183,8 @@ function monterRegle({ regle = { actif: true, pct: 10, jours: 7 }, faits = { min
     main: Object.assign({ vrm_securite_comptes: SECU, vinted_baisse_regle: regle ? { v: 1, comptes: { ['vc:' + MOI]: regle } } : { v: 1, comptes: {} }, vrm_articles_sites: faits ? { ['Vestiaire:' + ART]: faits } : {} }, main),
     vc_listings: { items: items || { [ART]: { compte: MOI, statut: 'published', prix: { valeur: 249, devise: 'EUR', cle: 'product.price.cents' }, misEnLigne: iso(Date.now() - 20 * J), vueDepuis: iso(Date.now() - 2 * J) } }, liens: {} },
   };
-  return faireFond({ src: F.src, lignes, store });
+  // (14 déc., ext-fix-baisse) La règle ne dépose plus sans onglet vestiairecollective.com ouvert (la commande y périmait) : le banc en ouvre un.
+  return faireFond({ src: F.src, lignes, store, onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }, { id: 8, url: 'https://www.vestiairecollective.com/', status: 'complete' }] });
 }
 const cmdsDe = (f) => Object.entries(f.lignes).filter(([k]) => /^cmd_prix_/.test(k)).map(([, v]) => v);
 async function r1r3() {
