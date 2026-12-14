@@ -480,7 +480,7 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
-- **14 déc. · Achats remboursés** : remboursé prouvé (`achatRembourse`) ⇒ « Annulés » ; une seule place ; colis Irlande sans code = carte « n° + pièce d'identité » ; MR « en cours de retour » ⇒ retour prouvé. `docs/passation/2026-12-14-achats-rembourses.md`. Geste : aucun.
+- **14 déc. · Achats remboursés** : remboursé prouvé (`achatRembourse`) ⇒ Annulés ; une seule place ; colis Irlande sans code = carte « n° + pièce d'identité » ; MR « en cours de retour » ⇒ retour prouvé. `docs/passation/2026-12-14-achats-rembourses.md`. Geste : aucun.
 - **14 déc. · Automatismes de l'extension réparés, ext. 5.647.0 (ext-automatismes-14dec)** : sept lots fusionnés en une version — favoris (cloche relue par l'agent `agentcloche`, famine, refus passagers, « à vérifier » relus), republication (prix, coffre, planifiées), offres (gardes au geste, relectures), baisses coupées, cadence, coupures, captures en CAS · `docs/passation/2026-12-14-ext-automatismes-*.md` · geste : installer 5.647.0.
 - **14 déc. · E-mails et notifications des bilans (fix-mails-bilan-masse)** : part des bilans prise sur le plafond Brevo du JOUR, tenu en base (`vrm_emails_jour`), dimanche Leboncoin seul + langue, colis à retirer relus comme le widget, clients partis/cycle bornés · `historique-securite-base-serveur.md` · geste : aucun.
 
