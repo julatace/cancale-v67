@@ -56,6 +56,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'republier-retouche-direct', date: '2026-12-14', titre: 'Retouche en direct, toutes les photos', phrase: 'Le grand aperçu suit ton doigt ; tout part dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (14 déc., republier-main-cote) UN bouton « Republier » partout, puis le choix ; le filigrane qui se pose ; la galerie.
   { id: 'republier-choix-main', date: '2026-12-14', titre: 'Republier : avec l’extension ou à la main', phrase: 'Un bouton, puis ton choix ; photos filigranées dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (14 déc., orion-annonces) docs/passation/historique-vinted-extension.md « Orion lit toutes les annonces » : extension 5.648.0.
+  { id: 'orion-annonces-toutes', date: '2026-12-14', titre: 'iPhone : toutes tes annonces lues', phrase: 'Fais défiler ton dressing sur Orion : tout arrive.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (14 déc., finition-vieux-ecrans) État des actions en feuille, alertes à une source, Catalogue et Stock Vinted au style natif.
   { id: 'finition-vieux-ecrans', date: '2026-12-14', titre: 'Catalogue et Stock Vinted plus clairs', phrase: 'Une liste nette, une fiche par article, rien de coupé.', tab: 'catalog', pour: 'tous', mode: 'complet', sites: ['tous'] },
   // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.

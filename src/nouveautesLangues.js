@@ -17,6 +17,11 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Republicar: con la extensión o a mano', 'Un botón y eliges; fotos con marca de agua en tu galería.'],
     it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
     de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
+  'orion-annonces-toutes': {
+    en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
+    es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],
+    it: ['iPhone: tutti i tuoi annunci letti', 'Scorri il tuo guardaroba su Orion: arriva tutto.'],
+    de: ['iPhone: alle deine Anzeigen gelesen', 'Scrolle deinen Kleiderschrank in Orion: alles kommt an.'],
   },
   'finition-vieux-ecrans': {
     en: ['Clearer Catalogue and Vinted Stock', 'A clean list, one sheet per item, nothing cut off.'],
