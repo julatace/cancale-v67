@@ -18,7 +18,7 @@
 //       3. un numéro Vestiaire déjà donné (`auto[id]`) — il ne change JAMAIS
 //          (il est écrit sur un carton), même si l'annonce est relue.
 //  ⚠️ UNE VENTE HÉRITE du N° de SON annonce par `productId` : la carte est par
-//     produit. Une vente « à expédier » dont l'annonce n'a jamais été lue reçoit
+//     produit. Une vente (« à expédier » ou déjà partie, 14 déc.) dont l'annonce n'a jamais été lue reçoit
 //     le numéro de son produit ici (il faut un N° sur le carton à envoyer) —
 //     l'annonce, lue plus tard, garde ce même numéro.
 //  ⚠️ Une annonce RETIRÉE n'en reçoit pas (elle n'occupe aucune place) ; une
@@ -55,7 +55,9 @@ export function produitsANumeroter({ items, ventes, liens, auto, cleNum, etatRet
     vus.set(String(id), 'annonce');
   }
   for (const v of Object.values(objet(ventes) || {})) {
-    if (!objet(v) || v.aExpedier !== true || venteAnnulee(v)) continue;
+    // (14 déc., numeros-partout — « même si l'article est déjà vendu ») TOUTE vente non annulée, plus seulement « à expédier » :
+    // une vente déjà partie dont l'annonce n'a jamais été lue reçoit aussi le N° de son produit.
+    if (!objet(v) || venteAnnulee(v)) continue;
     const id = String(v.productId == null ? '' : v.productId);
     if (!/^[\w-]{1,40}$/.test(id) || vus.has(id)) continue;
     // La référence lue sur l'annonce compte aussi pour sa vente (même produit).
