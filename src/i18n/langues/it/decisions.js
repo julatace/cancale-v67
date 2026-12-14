@@ -47,7 +47,7 @@ export default {
   "dec.annuler": "Annulla",
   "dec.annule.ok": "Richiesto di mostrarlo di nuovo",
   "dec.annule.ko": "Non mostrato di nuovo",
-  "dec.reglage.lib": "Dimmi cosa decide VRM",
+  "dec.reglage.lib": "Decisioni di VRM",
   "dec.reglage.desc": "Pacchi partiti, annunci tolti, N. cambiati: una volta.",
   "dec.journal.colis": "Pacco partito · tolto da Da spedire",
   "dec.journal.colisVerifier": "Pacco forse partito · da verificare",

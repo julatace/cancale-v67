@@ -47,7 +47,7 @@ export default {
   "dec.annuler": "Undo",
   "dec.annule.ok": "Asked to show it again",
   "dec.annule.ko": "Not shown again",
-  "dec.reglage.lib": "Tell me what VRM decides",
+  "dec.reglage.lib": "VRM decisions",
   "dec.reglage.desc": "Parcels sent, listings removed, Nos. changed: once.",
   "dec.journal.colis": "Parcel sent · removed from To ship",
   "dec.journal.colisVerifier": "Parcel maybe sent · to check",

@@ -8,6 +8,8 @@ export default {
   "auto.e.off": "Off",
   "auto.e.vide": "No automation turned on",
   "auto.e.videDetail": "Set them up in the extension.",
+  "auto.e.passu": "—: not read by the extension yet.",
+  "auto.e.passuTous": "Not read by the extension yet.",
   "cn.panne.quoi": "Your notifications",
   "cn.panne.raison": "Not loaded, try again.",
   "cn.aucuneType": "None of this type.",

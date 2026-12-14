@@ -1,7 +1,7 @@
-# 14 déc. — L'observateur qui vérifie les recettes ; favoris Vestiaire ; automatisations (ext. 5.648.0)
+# 14 déc. — L'observateur qui vérifie les recettes ; favoris Vestiaire ; automatisations (ext. 5.649.0)
 
-Branche `claude/extension-favoris-vc` (depuis `main` ; 5.644–5.646 prises par #2065, #2067, #2069, 5.647 servie par #2071 — ce chantier est la 5.648.0).
-Capacité `obsrecettes` = **5.648.0** (`comparerRecettes`).
+Branche `claude/extension-favoris-vc` (depuis `main` ; 5.644–5.646 prises par #2065, #2067, #2069, 5.647 servie par #2071 — ce chantier était la 5.648.0 ; la 5.648.0 a été servie par #2090 (Orion lit toutes les annonces) : ce chantier passe en **5.649.0**, les deux contenus dedans).
+Capacité `obsrecettes` = **5.649.0** (`comparerRecettes`).
 
 ## Ce que Julien a demandé
 1. « Messages aux favoris sur Vestiaire Collective », comme sur Vinted.
@@ -63,5 +63,5 @@ façon APPRISES de son propre geste, donc conformes par construction).
   `audit-favoris-a-verifier-seul`, `audit-tout-interface`.
 
 ## Geste de Julien
-Installer **5.648.0** ; VRM → Extension → « Observer Vinted (10 min) » ; publier une annonce par brouillon (ou republier à la
+Installer **5.649.0** ; VRM → Extension → « Observer Vinted (10 min) » ; publier une annonce par brouillon (ou republier à la
 main) et écrire à UN favori lui-même sur vinted.fr ; « Envoyer l'observation » ; lire le verdict sous l'observation.
