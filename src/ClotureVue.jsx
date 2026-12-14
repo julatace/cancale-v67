@@ -139,8 +139,9 @@ export function contenu(e, K) {
       if (dac.length) pq.push(tr('clo.dac7Pourquoi'));
       if (e.seuils) pq.push(tr('clo.seuilsLus', { verifie: e.seuils.verifie, tva: eur(e.seuils.tvaBase), majore: eur(e.seuils.tvaMajore), micro: eur(e.seuils.plafondVente) }));
       // Statut pas choisi : la micro n'est pas calculée (dit une fois en tête : « Choisis ton statut… ») ; le DAC7, lui, est lu et dit.
-      if (e.etat === 'passu' && e.raison === 'statut' && dac.length) return { ...vide, chiffre: '—', sous: dac[0], pourquoi: pq };
-      if (e.etat === 'passu') return { ...vide, chiffre: '—', sous: raison(e.raison === 'partiel' ? 'seuils-partiel' : e.raison === 'seuils-annee' ? 'seuils-annee' : e.raison), pourquoi: pq };
+      // (revue du coordinateur) La pastille « Pas su » le dit déjà : aucun « — » seul sur sa ligne sous le titre.
+      if (e.etat === 'passu' && e.raison === 'statut' && dac.length) return { ...vide, chiffre: null, sous: dac[0], pourquoi: pq };
+      if (e.etat === 'passu') return { ...vide, chiffre: null, sous: raison(e.raison === 'partiel' ? 'seuils-partiel' : e.raison === 'seuils-annee' ? 'seuils-annee' : e.raison), pourquoi: pq };
       if (e.etat === 'alerte') return { ...vide, chiffre: tr('clo.seuilsAlerte'), sous: morceaux[0] || '', pourquoi: pq };
       if (!morceaux.length) return { ...vide, chiffre: tr('clo.seuilsAucun'), sous: '', pourquoi: pq };
       // Pas de micro (statut sans seuil micro) : la phrase DAC7 seule, jamais « Sous les seuils ».

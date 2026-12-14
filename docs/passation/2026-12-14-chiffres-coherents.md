@@ -40,3 +40,14 @@ Un seul nom : « Litiges et retours » au téléphone aussi (`lit2.titre`).
 
 Captures : scratchpad `finition/chiffres/{avant,apres}--*.png`. Bancs : compta-claire 100/0, chiffres-coherents 25/0 ;
 audits urssaf, traduction, quoi-de-neuf, cloture-annee, cloture-simple, argent-prix, argent-graphiques, facture-pro verts.
+
+## Revue du coordinateur (même jour)
+- Argent · Mois : « Reçu en décembre » et « Ventes finalisées en décembre » écrivaient le même 2 338 € (§7). Quand le reçu
+  tombe sur le vendu (`memeQueVendu`, et sans couverture partielle), la rangée « Reçu » s'efface : le total du graphique est
+  LE chiffre et l'écart au mois d'avant (« +5 % vs nov. au 14 ») passe sur sa ligne (`suite` de `ArgentGraphe.jsx`). Les
+  repères des bancs (`data-arg-panneau="recu"`, montant, écart) restent sur une marque cachée (`data-arg-recu-fondu`).
+  Reçu ≠ vendu : la rangée revient, avec son montant. Libellés fr de #2072 (`v4g.memeQueVendu`, `v4ps.base`) non touchés.
+- Bénéfice pas su : une ligne compacte « Bénéfice en décembre — [42 prix manquants ›] » (`data-arg-heros-inconnu`,
+  `src/natif/v4-argent.css`), plus de grand « — » seul ni de vide de 64 px ; jamais 0.
+- Déclarer · « Seuils et DAC7 · Pas su » : plus de « — » seul sous le titre (la pastille le dit), `chiffre: null`
+  (`src/ClotureVue.jsx`).
