@@ -15,7 +15,11 @@ const MODALE = '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-mo
 const COQUE = '.vrm-app-shell';
 const MARQUE = 'data-vrm-fond-inerte';
 
+// (14 déc., intégration) Une fenêtre EN SORTIE (`data-n-etat="sortie"` sur sa couche, Feuille.jsx et Page.jsx) n'est plus modale : elle ne prend
+// aucun toucher (natif.css) et peut rester montée longtemps — l'écran qui la porte est GELÉ quand le geste qui la ferme change d'écran
+// (« ⋯ » de Ventes → Menu, src/ecransGardes.jsx). La compter laissait la coque inerte : Menu affiché, aucune entrée touchable.
 const visible = (el) => {
+  if (el.closest('[data-n-etat="sortie"]')) return false;
   if (!el.getClientRects().length) return false;
   try { const c = getComputedStyle(el); return c.visibility !== 'hidden' && c.display !== 'none'; } catch (_) { return true; }
 };
@@ -35,7 +39,10 @@ export function evaluerFondInerte() {
   try { coques = [...document.querySelectorAll(COQUE)]; } catch (_) { return false; }
   if (!coques.length) return false;
   let modales = [];
-  try { modales = [...document.querySelectorAll(MODALE)].filter((m) => !m.closest('[inert]') && visible(m)); } catch (_) { modales = []; }
+  // (14 déc., intégration) L'inertie posée ICI ne cache pas une fenêtre ouverte ensuite DANS la coque (le studio photo, ouvert de la
+  // feuille « Photos » d'une fiche, est une modale de la coque, au-dessus du portail) : sinon la coque, déjà inerte, éteignait le studio
+  // et ne se rallumait jamais (la fenêtre du dedans, filtrée, ne comptait pas). Seule une inertie posée par quelqu'un d'autre l'exclut.
+  try { modales = [...document.querySelectorAll(MODALE)].filter((m) => !m.closest('[inert]:not([' + MARQUE + '])') && visible(m)); } catch (_) { modales = []; }
   let pose = false, rendue = null;
   for (const coque of coques) {
     const dedans = modales.some((m) => coque.contains(m));
