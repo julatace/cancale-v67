@@ -141,16 +141,16 @@
    se replie à 120 px : sa phrase reste (banc argent-graphiques), le vide ne prend plus la moitié de l'écran. */
 @layer vrm-v3 {
 @media (min-width: 1024px) {
-  html:root:root:root body .vrm-main .vrm-argent-partie { max-width: 880px !important; margin-inline: 0 auto !important; }
+  html:root:root:root body .vrm-main .vrm-argent-partie { max-width: 880px !important; margin-inline: auto !important; }
   html:root:root:root body .n-v4a-haut { display: block !important; }
   html:root:root:root body .n-v4a-haut > :is(.n-v4a-haut-g, .n-v4a-haut-d) { display: contents !important; }
-  html:root:root:root body .n-v4a-tete2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0 24px !important; align-items: end !important; margin: 0 0 28px !important; }
-  html:root:root:root body .n-v4a-tete2 > [data-arg-heros] { margin: 0 !important; }
-  html:root:root:root body .n-v4a-tete2 > [data-arg-recu-liste] { margin: 0 0 6px !important; }
+  html:root:root:root body .n-v4a-tete2 { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; gap: 0 16px !important; align-items: stretch !important; margin: 0 0 28px !important; }
+  /* deux TUILES égales : la même surface, le même rayon (22, la carte du téléphone), le même retrait, les sommets alignés */
+  html:root:root:root body .n-v4a-tete2 > :is([data-arg-heros], [data-arg-recu-liste]) { box-sizing: border-box !important; margin: 0 !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; border: 0 !important; box-shadow: none !important; }
+  html:root:root:root body .n-v4a-tete2 > [data-arg-heros] { padding: 16px 18px !important; }
+  html:root:root:root body .n-v4a-tete2 > [data-arg-recu-liste] { padding: 0 18px !important; align-content: center !important; }
   html:root:root:root body .n-v4a-haut :is(.n-v4a-b-site, .n-v4a-b-sorties, .n-v4a-b-avenir, .n-v4a-b-annulees) { margin-top: 28px !important; }
   html:root:root:root body .n-v4a-haut .n-v4a-b-site .n-v4a-par-site { margin-top: 0 !important; }
-  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-zone { height: 120px !important; }
-  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-plot { height: 96px !important; }
 }
 }
 
@@ -161,4 +161,51 @@
    ordi-sobre F. */
 @layer vrm-v3 {
   html:root:root:root body :is(.n-feuille, [data-n-feuille]) :is(.n-fsc-colle, .n-tt-colle, .n-vn-colle) { position: static !important; top: auto !important; background: transparent !important; box-shadow: none !important; }
+}
+
+/* 9 · LA COLONNE DE LECTURE, CENTRÉE (14 déc., coordinateur : « elle colle à gauche, la moitié droite est vide »). À l'ordinateur,
+   chaque écran principal pose son contenu dans une colonne de 880 px au CENTRE de la zone principale, le titre au-dessus ; Messages
+   (liste + conversation) dans 1 180 ; Aujourd'hui garde ses deux colonnes de 1 180 (§4). Les ronds de la tête suivent le bord droit
+   de la colonne. Banc : ordi-sobre C. */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"]) { --os-col: 880px; }
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="messages"] { --os-col: 1180px; }
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"], [data-ecran="messages"]) > :not(.vrm-barre-haut):not(.vrm-fraicheur-hote):not(.vrm-ecrans-gardes),
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"], [data-ecran="messages"]) > .vrm-ecrans-gardes > .vrm-ecran-vivant > * {
+    box-sizing: border-box !important; width: auto !important; max-width: var(--os-col) !important; margin-inline: auto !important; }
+  html:root:root:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="compta"], [data-ecran="dashboard"], [data-ecran="annonces"], [data-ecran="ventes"], [data-ecran="achats"], [data-ecran="garage"], [data-ecran="settings"], [data-ecran="vintedaccounts"], [data-ecran="messages"]) > .vrm-barre-haut {
+    right: max(32px, calc((100% - var(--os-col)) / 2)) !important; }
+}
+}
+
+/* 10 · UN GRAPHIQUE SANS VENTE = UNE LIGNE (14 déc., décision du coordinateur : une seule phrase « Ouvre Ventes une fois »). Jamais
+   publié ou 0 vente : ni axe pointillé, ni zone de 150–260 px ; sa phrase seule, à gauche, sous le titre du graphique. */
+@layer vrm-v3 {
+  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-zone { height: auto !important; margin: 8px 0 0 !important; }
+  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-plot { height: auto !important; }
+  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] :is(.n-v4a-gr-barres, .n-v4a-gr-axe, .n-v4a-gr-base, .n-v4a-gr-benef) { display: none !important; }
+  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-vide { position: static !important; display: block !important; text-align: left !important; }
+  /* la raison d'un bénéfice inconnu, sous « Pourquoi ? », dans la tuile (sans le retrait des cartes) */
+  html:root:root:root body [data-arg-heros] .n-pourquoi { padding: 0 !important; margin: 0 !important; }
+}
+
+/* 11 · LA BARRE LATÉRALE AU LANGAGE DU TÉLÉPHONE (14 déc.) : « Nouveau » = la pilule ; une entrée = le texte d'une rangée (16, 400),
+   l'active sur la surface d'une carte ; un titre de groupe = le `Lab` (13, 400, gris). Hauteurs inchangées (la colonne tient à 900). */
+@layer vrm-v3 {
+@media (min-width: 760px) {
+  html:root:root:root:root body .n-laterale .n-laterale-entree { font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; border-radius: 14px !important; letter-spacing: 0 !important; }
+  html:root:root:root:root body .n-laterale .n-laterale-entree:is([aria-current="page"], .is-actif) { background: var(--n-v3-surface) !important; font-weight: 600 !important; }
+  html:root:root:root:root body .n-laterale .n-laterale-titre { font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html:root:root:root:root:root:root:root body .n-laterale .n-laterale-plus.n-laterale-plus { box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 15px !important;
+    border: solid transparent !important; border-width: 4px 0 !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important;
+    color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; letter-spacing: 0 !important; }
+}
+}
+
+/* 12 · LES RETRAITS (14 déc.) : « Ce qui rapporte le plus » avait ses rangées collées au bord de la carte ; « Tout le stock » (feuille,
+   390) son contenu collé au bord de l'écran. 16 px, la gouttière du téléphone. */
+@layer vrm-v3 {
+  html:root:root:root body .os-cr :is(.os-cr-axes, .vrm-cr-liste, .vrm-cr-vide) { margin-inline: 16px !important; }
+  html:root:root:root body .n-feuille[data-v4st-liste] .n-feuille-corps > .sr-ecran { box-sizing: border-box !important; padding-inline: 16px !important; }
 }

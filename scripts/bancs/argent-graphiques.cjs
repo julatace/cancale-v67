@@ -359,6 +359,10 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
     await casExtreme('jamais publie', MAIN0, () => {}, async (V) => {
       dit(V && V.graphe && V.graphe.total === '' && /Ouvre Ventes une fois/.test(V.graphe.vide) && V.graphe.pleines === 0 && V.graphe.ecrit === '—', 'jamais publié : le graphique dit « — » et « Ouvre Ventes une fois », aucune barre inventée', V && V.graphe && JSON.stringify(V.graphe));
       dit(V && V.heros && V.heros.cents === '', 'jamais publié : le bénéfice « — »', V && V.heros && V.heros.texte);
+      // (14 déc., décision du coordinateur) UNE seule phrase « Ouvre Ventes une fois » à l'écran (celle du graphique ; la raison du
+      // bénéfice est sous « Pourquoi ? », repliée)
+      const nOuvre = V ? (V.tout.match(/ouvre ventes une fois/gi) || []).length : -1;
+      dit(nOuvre === 1, 'jamais publié : « Ouvre Ventes une fois » écrit UNE fois à l’écran', String(nOuvre));
     }, 0, true);
     // LE MOIS PLEIN : des ventes sur la plupart des jours de ce mois et sur ~20 jours du mois d'avant, des prix d'achat connus pour
     // la plupart (un bénéfice réaliste) — les captures que Julien regarde ; le cas clairsemé ci-dessus reste à part.

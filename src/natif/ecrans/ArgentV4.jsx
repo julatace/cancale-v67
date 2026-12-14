@@ -8,7 +8,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Segmente } from '../index.js';
+import { Segmente, Pourquoi } from '../index.js';
 import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.jsx';
 import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
@@ -72,7 +72,9 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const sous = !lu ? '' : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
     {manque ? (H.onPrix ? <button type="button" className="n-v4a-manque" onClick={H.onPrix} data-arg-couverture={manque} data-v2-porte="prix" data-v2-prix-manquants={String(H.manque)}><span className="n-v4a-manque-pil">{manque}<span className="n-v4a-manque-chev" aria-hidden="true">›</span></span></button>
       : <span data-arg-couverture={manque}>{manque}</span>) : null}
-    {raison ? <span data-arg-raison={H.raison || 'rien'}>{raison}</span> : null}</>;
+    {/* (14 déc., ordi-sobre — décision du coordinateur) la raison d'un bénéfice inconnu sous « Pourquoi ? » : l'écran ne dit
+        « Ouvre Ventes une fois » qu'UNE fois (le graphique) ; la tuile dit « — » */}
+    {raison ? <Pourquoi attrs={{ 'data-arg-raison': H.raison || 'rien' }}>{raison.charAt(0).toUpperCase() + raison.slice(1)}</Pourquoi> : null}</>;
   const R = V ? V.recu : null;
   const G = V ? V.graphe : undefined;
   // (10 déc., revue) Le reçu tombe sur le MÊME nombre que le vendu (tout versé) : deux notions, un seul nombre écrit — la rangée le dit.

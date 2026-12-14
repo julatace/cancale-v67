@@ -21,7 +21,7 @@
     --d-case: #202024; --p-fond: #0B0B0D; --p-carte: #17171A; --p-case: #202024;
     --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-appui: #202024; --n-inactif: #202024; --n-barre: rgb(11 11 13 / .92);
     --n-gris-fond: #202024; --n-gris-bord: #26262B; --n-ic-tuile: #202024; --n-heros: #17171A; --n-heros-2: #17171A; --n-graphe-barre: #2A2A30;
-    --n-encre: #F5F5F7; --n-texte: #F5F5F7; --n-encre-2: #8E8E95; --n-encre-3: #8E8E95; --n-ic-encre: #F5F5F7; --n-sur-heros: #F5F5F7;
+    --n-encre: #F1F4F2; --n-texte: #E9EDEA; --n-encre-2: #8E8E95; --n-encre-3: #8E8E95; --n-ic-encre: #F1F4F2; --n-sur-heros: #F5F5F7;   /* (14 déc., ordi-sobre) encre, texte, icône = les valeurs du téléphone (jetons.css) */
     --n-accent: #F5F5F7; --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D;
     --n-teinte: rgb(245 245 247 / .10); --n-inverse: #F5F5F7; --n-sur-inverse: #0B0B0D; --n-bord-controle: #5C5C63; --n-bord-choix: #5C5C63;
     --n-ombre-carte: none;

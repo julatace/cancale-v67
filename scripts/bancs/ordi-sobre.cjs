@@ -168,6 +168,26 @@ const MESURE_TEXTE = () => {
         dit(!!f && !f.colles.length, `F ${th} : dans la feuille, rien ne colle sous une barre de page absente (sticky à top > 0 ou fixe)`, f && f.colles);
         await o.ctx.close();
       }
+      // C. La colonne de lecture CENTRÉE dans la zone principale (± 8 px), au plus 1 180 px (880 pour les écrans de lecture)
+      // O. Argent : « Ouvre Ventes une fois » écrit au plus UNE fois à l'écran (décision du coordinateur, 14 déc.)
+      for (const [nom, url, max] of [['Argent', '/?tab=compta', 882], ['Annonces', '/?tab=annonces', 882], ['Ventes', '/?tab=ventes', 882], ['Achats', '/?tab=achats', 882],
+        ['Stock', '/?tab=garage', 882], ['Réglages', '/?tab=settings', 882], ['Mes comptes', '/?tab=vintedaccounts', 882], ['Messages', '/?tab=messages', 1182]]) {
+        const o = await ouvre(1512, sombre, url);
+        const c = await o.pg.evaluate(() => {
+          const m = document.querySelector('.vrm-main'); if (!m) return null;
+          const r = m.getBoundingClientRect(), cs = getComputedStyle(m);
+          const g = r.left + parseFloat(cs.paddingLeft), d = r.right - parseFloat(cs.paddingRight);
+          const enf = [...m.children, ...m.querySelectorAll(':scope > .vrm-ecrans-gardes > .vrm-ecran-vivant > *')].filter((e) => !e.matches('.vrm-barre-haut, .vrm-fraicheur-hote') && e.getBoundingClientRect().height > 30 && getComputedStyle(e).position !== 'absolute' && getComputedStyle(e).position !== 'fixed');
+          if (!enf.length) return { vide: true };
+          const larg = enf.map((e) => e.getBoundingClientRect()).sort((a, b) => b.width - a.width)[0];
+          const texte = (m.innerText || '');
+          return { zone: [Math.round(g), Math.round(d)], col: [Math.round(larg.left), Math.round(larg.right)], ecart: Math.round(((larg.left + larg.right) / 2) - ((g + d) / 2)), w: Math.round(larg.width),
+            ouvre: (texte.match(/ouvre ventes une fois/gi) || []).length };
+        });
+        dit(c && !c.vide && Math.abs(c.ecart) <= 8 && c.w <= max, `C ${th} ${nom} : la colonne est au centre de la zone (± 8 px) et fait au plus ${max - 2} px`, c);
+        if (nom === 'Argent') dit(c && c.ouvre <= 1, `O ${th} Argent : « Ouvre Ventes une fois » écrit au plus une fois`, c && c.ouvre);
+        await o.ctx.close();
+      }
       // S, L, T : Argent → Statistiques à 1512
       const o = await ouvre(1512, sombre, '/?tab=dashboard');
       await o.pg.evaluate(() => { const e = document.querySelector('[data-stats-carte="sv-rapporte"]'); if (e) e.scrollIntoView({ block: 'start' }); });
