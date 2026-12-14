@@ -73,3 +73,14 @@ Conflits réglés en gardant les deux côtés (CLAUDE.md §9, `historique-divers
 une accolade manquante réparée). Rejoué sur l'arbre fusionné : `vite build` OK ; banc `publier-article` 168 verts, 0 rouge,
 `--prouve` 8/8 ; bancs `atelier-publier` 144 verts, `en-attente` 140 verts ; audits traduction, quoi-de-neuf, file-aussi (7/7),
 boutons, icônes, atelier-publier (7/7), agir-si-connecte, identité, article-pas-paire, style-vintex : verts. CLAUDE.md 59 897 octets.
+
+## CI rouge corrigée (14 déc., soir)
+
+- `audit-politique-hotes` : les liens « Voir » bâtis par `lienAnnonce` (`src/atelier/publier.js` : www.ebay.fr, www.vinted.fr,
+  www.leboncoin.fr) sont déclarés dans la liste fermée comme `lien` (une adresse ouverte d'un clic, `<a data-atvp-voir>`), rien ne part seul.
+- `audit-vendeur-generaliste` S1 : les propositions de catégorie de chaussure de la fiche ne sont plus en dur pour tous :
+  `categoriesBase()` ne les rend qu'à un vendeur de Sneakers (`vendReel() === 'sneakers'`) ; les autres n'ont que SES
+  chemins déjà saisis, puis l'arbre servi par chaque site.
+- Tous les audits relancés localement (`node scripts/lancer-audits.cjs`) : 1 241 audits, 1 240 verts. Seul rouge : `audit-facturx`
+  (code 2, « NON VÉRIFIÉ » : les validateurs XSD, schématron et veraPDF ne sont pas installés dans le conteneur ; la CI les installe).
+  Banc `publier-article` rejoué : 168 verts.
