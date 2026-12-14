@@ -210,7 +210,8 @@
   try {
     chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
       // 5.371 : « Réparer » demande si le canal privé de la page est là, et s'il est sûr.
-      if (m && m.vrm === 'canalEtat') { try { sendResponse({ canal: !!canal, douteux: !canalSur() }); } catch (_) {} return false; }
+      // 5.648 : et si la page se VOIT (iOS gèle l'onglet passé derrière : le relais n'y répondrait pas).
+      if (m && m.vrm === 'canalEtat') { let visible = true; try { visible = document.visibilityState !== 'hidden'; } catch (_) {} try { sendResponse({ canal: !!canal, douteux: !canalSur(), visible }); } catch (_) {} return false; }
       if(m?.vrm==='parcours')return traiterCommandeParcours(m,sender,sendResponse);
       if(m?.vrm==='favoriPage')return traiterFavoriPage(m,sender,sendResponse);
       if (!m || m.vrm !== 'fetchPage') return false;
