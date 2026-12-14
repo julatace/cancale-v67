@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., barre-laterale) docs/passation/2026-12-14-barre-laterale.md : la colonne de l'ordinateur regroupée, le menu du compte.
+  { id: 'barre-laterale-nette', date: '2026-12-14', titre: 'Ordinateur : la colonne de gauche, plus nette', phrase: 'Comptes, aide et outils nommés dans le menu de ton compte.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.
   { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatismes de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.

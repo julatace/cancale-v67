@@ -51,7 +51,9 @@ function verifier(src) {
   // côté du Scan. Les deux chemins sont exigés.
   const iTete = app.indexOf('function TeteNative(');
   const tete = app.slice(iTete, app.indexOf('\nfunction ', iTete + 10));
-  const menuV4 = /const nouveauV4 = \{[^\n]*onChoisir: basculerNouveau/.test(app) && /tuiles: \[ordi \? null : nouveauV4/.test(app);
+  // (14 déc., barre-laterale) `tuiles: [ordi ? null : nouveauV4…]` était dans la branche ORDINATEUR de groupesMenu (le téléphone
+  // rend avant) : du code mort, retiré avec « Dans l'extension ». La tuile reste définie (Menu du téléphone, onglets v4).
+  const menuV4 = /const nouveauV4 = \{[^\n]*onChoisir: basculerNouveau/.test(app);
   const haut = app.slice(app.indexOf('function BoutonNouveauHaut('), app.indexOf('function TeteNative('));
   const plusHaut = /onClick=\{basculerNouveau\}/.test(haut) && /data-nav-plus=""/.test(haut) && /data-n-tete-scanner[^\n]*\/>[\s{}]*<BoutonNouveauHaut\/>/.test(tete) && menuV4 && !/centre=\{\{/.test(barre) && bascule;
   dit(plusHaut, 'P1 le « + » (en haut, à côté du Scan ; onglets v4 : en tête du Menu) ouvre la feuille d\'actions (fermé ⇒ ouvrirNouveau) ; la barre du bas n\'en porte plus');

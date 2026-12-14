@@ -37,6 +37,7 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const NV = require('./nouveau-vendeur.cjs');
 const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
+const ouvrirMenuCompte = async (pg) => { if (await pg.$('[data-n-menu-compte]')) return; const c = await pg.$('[data-n-laterale] [data-nav-compte]'); if (!c) return; await c.click().catch(() => {}); await pg.waitForSelector('[data-n-menu-compte]', { timeout: 5000 }).catch(() => {}); };
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
 const PARTIES = liste('PARTIES', 'A,B,C,D,E,F');
@@ -102,6 +103,8 @@ const LIRE = (pg, interdits) => pg.evaluate((I) => {
       }
       // ── B. Le bouton « Stream » ────────────────────────────────────────────
       await pg.goto(`http://localhost:${NV.PORT}/?tab=vinted_annonces`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.vrm-main', { timeout: 15000 }).catch(() => {}); await attendre(2000);
+      // (14 déc., barre-laterale) À l'ordinateur, « Mode stream » est une ligne du menu de la carte du compte : l'ouvrir d'abord.
+      if (W >= 760) await ouvrirMenuCompte(pg);
       const bouton = await pg.evaluate(() => { const x = document.querySelector('[data-bouton-stream]'); if (!x) return null; const r = x.getBoundingClientRect(); return { h: r.height, w: r.width, vis: r.width > 0 && r.height > 0, oeil: document.querySelectorAll('[data-bouton-montants]').length }; });
       if (PARTIES.includes('B')) {
         dit(!!bouton && bouton.vis, `B ${tag} : le bouton « Stream » est dans l'en-tête, visible`, JSON.stringify(bouton));
@@ -110,7 +113,7 @@ const LIRE = (pg, interdits) => pg.evaluate((I) => {
       }
       if (bouton) await pg.click('[data-bouton-stream]'); else await pg.evaluate(() => localStorage.setItem('vrm_stream', '1'));
       await attendre(500);
-      const etat = await pg.evaluate(() => ({ racine: document.documentElement.getAttribute('data-stream'), memo: localStorage.getItem('vrm_stream'), presse: (document.querySelector('[data-bouton-stream]') || { getAttribute: () => null }).getAttribute('aria-pressed') }));
+      const etat = await pg.evaluate(() => ({ racine: document.documentElement.getAttribute('data-stream'), memo: localStorage.getItem('vrm_stream'), presse: (() => { const x = document.querySelector('[data-bouton-stream]'); return x ? (x.getAttribute('aria-pressed') || x.getAttribute('aria-checked')) : null; })() }));
       if (PARTIES.includes('B')) dit(etat.racine === '1' && etat.memo === '1' && etat.presse === 'true', `B ${tag} : un tap allume, sur cet appareil, le bouton le dit`, JSON.stringify(etat));
       await capture(pg, `B-${tag}-allume`);
       // ── C. Chaque écran principal ──────────────────────────────────────────
@@ -174,6 +177,7 @@ const LIRE = (pg, interdits) => pg.evaluate((I) => {
       if (PARTIES.includes('E')) {
         await pg.goto(`http://localhost:${NV.PORT}/?tab=vinted_annonces`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector('.vrm-main', { timeout: 15000 }).catch(() => {}); await attendre(2200);
         const dedans = await LIRE(pg, INTERDITS);
+        if (W >= 760) await ouvrirMenuCompte(pg);
         await pg.click('[data-bouton-stream]').catch(() => {}); await attendre(500);
         const dehors = await LIRE(pg, INTERDITS);
         dit(dedans.montants === 0 && dehors.montants > 0 && (dehors.fuites.marques || []).length > 0 && dehors.lignes === 0, `E ${tag} : éteint d'un tap, montants et marques reviennent sans recharger`, JSON.stringify({ dedans: dedans.montants, dehors: dehors.montants, marques: dehors.fuites.marques, lignes: dehors.lignes }));
