@@ -10,7 +10,7 @@
 //    I2 · le CA de la semaine = le vendu du grand chiffre (`data-v4-vendu`, la même source) ; aucune case « lue » ne dit « — » ;
 //    I3 · le panier moyen = CA ÷ ventes quand les deux sont lus en entier (la règle de statsPeriodes), sinon pas de panier ;
 //    I4 · CA par jour = CA du mois ÷ jours écoulés du mois (aujourd'hui compris), ventes par jour pareil (1 décimale) ;
-//    I5 · « pas su » s'écrit « — », jamais 0 ; une case partielle porte « ≥ » ou sa couverture k/n ;
+//    I5 · « pas su » s'écrit « — », jamais 0 ; une case partielle porte sa couverture k/n ou son manque nommé (jamais « ≥ », fix-chiffres n° 21) ;
 //    I6 · cases régulières : même hauteur, rien qui déborde de la gouttière, ≥ 3 colonnes à 390 ;
 //    I7 · rien ne bouge : chaque case est posée pendant la lecture (squelette) et garde son rectangle une fois lue.
 //  Un banc ne meurt pas, il rapporte : une ligne par défaut, code de sortie 1.
@@ -37,7 +37,7 @@ const relever = () => {
   const blocs = [...document.querySelectorAll('[data-v4-ind-periode]')].map((b) => ({
     p: b.getAttribute('data-v4-ind-periode'),
     cases: [...b.querySelectorAll('[data-v4-ind-cle]')].map((c) => { const r = c.getBoundingClientRect(); const v = c.querySelector('.n-v4-ind-v'), l = c.querySelector('.n-v4-ind-l');
-      return { cle: c.getAttribute('data-v4-ind-cle'), v: c.getAttribute('data-v4-ind-v'), etat: c.getAttribute('data-v4-ind-etat'), texte: (v && v.textContent || '').trim(), lib: (l && l.textContent || '').trim(),
+      return { cle: c.getAttribute('data-v4-ind-cle'), v: c.getAttribute('data-v4-ind-v'), etat: c.getAttribute('data-v4-ind-etat'), texte: (v && v.textContent || '').trim(), lib: (l && l.textContent || '').trim(), partiel: c.getAttribute('data-v4-partiel') || '',
         x: Math.round(r.left), y: Math.round(r.top + window.scrollY), w: Math.round(r.width), h: Math.round(r.height) }; }),
     // (13 déc.) À l'ordinateur, CA et ventes ne s'écrivent pas deux fois (« Chiffres » les dit) : leurs valeurs restent jugées ici.
     caches: JSON.parse(b.getAttribute('data-v4-ind-cache') || '[]'),
@@ -109,7 +109,7 @@ const relever = () => {
       dire(caM.etat !== 'passu' && Math.abs(Number(cj.v) - Math.round((Number(caM.v) / j) * 100) / 100) < 0.006 && Math.abs(Number(vj.v) - Math.round((Number(nM.v) / j) * 10) / 10) < 0.051,
         `${tag} · I4 par jour = mois ÷ ${j} j (CA ${caM.v} → ${cj.v} ; ventes ${nM.v} → ${vj.v})`);
       // I5
-      dire(toutes.every((c) => c.etat !== 'passu' || c.texte !== '0') && toutes.filter((c) => c.etat === 'partiel').every((c) => /≥|\d+\/\d+/.test(c.texte + ' ' + c.lib)),
+      dire(toutes.every((c) => c.etat !== 'passu' || c.texte !== '0') && toutes.filter((c) => c.etat === 'partiel').every((c) => !/≥/.test(c.texte) && (c.partiel === '1' || /\d+\/\d+/.test(c.lib))),
         `${tag} · I5 jamais 0 pour pas su`);
       // I6
       const hs = new Set(toutes.map((c) => c.h));

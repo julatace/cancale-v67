@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // AUDIT : LE JOURNAL DE LA SEMAINE (MA JOURNÉE) — LA SEMAINE PASSÉE, SES RÈGLES
-//         node scripts/audit-journal-semaine.cjs [--mutation=semaine|colis|brut|ebay|repli]
+//         node scripts/audit-journal-semaine.cjs [--mutation=semaine|colis|brut|ebay|repli|pascompte]
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien (4 nov.) : en tête de Ma journée, du lundi au dimanche, « Semaine du
 // 27 oct. » — ventes, CA vendu, bénéfice, colis envoyés de la semaine passée
@@ -23,6 +23,7 @@ if (MUT === 'semaine') muter('const S = R.semainePassee(maintenant);', 'const S 
 else if (MUT === 'colis') muter('if (t != null && t >= debut && t < fin) n++;', 'if (t != null) n++;');
 else if (MUT === 'brut') muter('const CB = R.chiffreBrut(B);', 'const CB = { valeur: B.ca, partiel: false };');
 else if (MUT === 'ebay') muter("...(ebaySemaine ? ['eBay'] : []), ", '');
+else if (MUT === 'pascompte') muter('if (CB.n === 0 && aVendu)', 'if (false)');
 else if (MUT === 'repli') muter("export const repliePourSemaine = (memo, lundi) => !!memo && String(memo) === String(lundi);", 'export const repliePourSemaine = (memo) => !!memo;');
 else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); }
 const sansCommentaires = (t) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
@@ -82,6 +83,12 @@ const charger = async (texte, nom) => {
     dit(J2.colis.partiel && J2.colis.manque.includes('eBay'), 'une vente eBay dans la semaine : colis « au moins », eBay nommé (eBay ne garde aucune date d’envoi)');
     const J3 = M.journalSemaine({ maintenant: MAINT, vendu: { lignes, manque: ['vendeuse_a'], nonComptees: [] }, joursBenef: null, colisFaits: {}, R: RG });
     dit(J3.vendu.partiel && J3.vendu.manque.includes('vendeuse_a') && J3.brut.valeur == null && J3.colis.valeur == null, 'un compte pas lu ⇒ « au moins », nommé ; rien de publié ⇒ « — »');
+    // (13 déc., chiffres incohérents n° 17) La semaine a vendu (3 ventes), mais la publication n'en compte AUCUNE (pas encore
+    // finalisées) : le bénéfice brut est « — · pas calculé », jamais 0 € (ni une baisse « −228 € » contre la semaine d'avant).
+    const J5 = M.journalSemaine({ maintenant: MAINT, vendu: { lignes, manque: [], nonComptees: [] }, joursBenef: { jours: { [ctx.jourClef(new Date(T(10, 2)))]: jours[ctx.jourClef(new Date(T(10, 2)))] } }, colisFaits: { vinted: ship, lbc, vc }, R: RG });
+    dit(J5.ventes.valeur === 3 && J5.brut.valeur == null && J5.brut.raison === 'publication', '3 ventes, aucune comptée par la publication ⇒ bénéfice brut « — » (publication), jamais 0 €', JSON.stringify(J5.brut));
+    const J6 = M.journalSemaine({ maintenant: MAINT, vendu: { lignes: [], manque: [], nonComptees: [] }, joursBenef: { jours: {} }, colisFaits: { vinted: {}, lbc: {}, vc: {} }, R: RG });
+    dit(J6.ventes.valeur === 0 && J6.brut.valeur === 0, 'aucune vente dans la semaine ⇒ le bénéfice brut vaut vraiment 0 €', JSON.stringify(J6.brut));
     const J4 = M.journalSemaine({ maintenant: MAINT, vendu: null, joursBenef: { jours: {} }, colisFaits: { vinted: {}, lbc: {}, vc: {} }, R: RG });
     dit(J4.ventes.valeur == null && J4.vendu.valeur == null, 'ventes pas lues ⇒ « — », jamais 0');
     const Jdim = M.journalSemaine({ maintenant: new Date(2026, 10, 8, 22).getTime(), vendu: { lignes, manque: [], nonComptees: [] }, joursBenef: { jours }, colisFaits: { vinted: ship, lbc, vc }, R: RG });

@@ -765,10 +765,16 @@ function Etagere({ s, statut }) {
 }
 
 // La rangée de statuts : un nombre par statut (les mêmes lignes que la liste), un toucher filtre l'étagère et la liste.
+// (13 déc., chiffres incohérents n° 22 — §7 : le même nombre ne s'écrit jamais deux fois sur un écran) Un statut qui rend TOUT
+// (« En ligne 214 » à côté de « Tout 214 ») ou rien (0) ne filtre rien : il se tait, sauf s'il est le filtre choisi. Rien d'autre
+// à choisir que « Tout » ⇒ la rangée entière se tait.
+export const statutsUtiles = (n, statut) => STATUTS.filter((k) => k === 'tout' || k === statut || (n[k] > 0 && n[k] !== n.tout));
 function Statuts({ n, statut, setStatut }) {
+  const montres = statutsUtiles(n, statut);
+  if (montres.length < 2) return null;
   return (
     <div className="et-statuts-c"><div className="et-statuts" role="toolbar" aria-label={tr('et.statuts.libelle')} data-et-statuts={statut}>
-      {STATUTS.map((k) => (
+      {montres.map((k) => (
         <Puce key={k} tuile className="et-statut" presse={statut === k} onClick={() => setStatut(k)} attrs={{ 'data-et-statut-filtre': k, 'data-et-n': String(n[k]) }}>
           <span className="et-statut-n">{nombre(n[k])}</span><span className="et-statut-l" data-ton={k}>{tr('et.statut.' + k)}</span>
         </Puce>))}
@@ -1009,7 +1015,8 @@ export default function StockV2({ s }) {
         <div className="sm-bloc" data-sr-segment={vue}>
           <Segmente libelle={tr('sr.seg.label')} valeur={vueVue} onChange={(v) => { setVue(v); setZoom(null); }}
             options={[...(s.meubles.length ? [{ cle: 'etagere', libelle: tr('et.vue.etagere') }] : []), { cle: 'meubles', libelle: tr('sm.seg.meubles'), n: s.meubles.length ? nombre(s.meubles.length) : null },
-              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
+              // (13 déc., n° 22) Le nombre d'articles se tait quand « À ranger · N » vient de l'écrire (tout est à ranger).
+              { cle: 'articles', libelle: mots.Noms, n: s.nombres.enLigne != null && !(chercheVide && !s.nombres.auMoins && nonRangees.length === s.nombres.enLigne) ? (s.nombres.auMoins ? tr('ru.stock.auMoins', { n: nombre(s.nombres.enLigne) }) : nombre(s.nombres.enLigne)) : null }]}/>
         </div>
         {vueVue === 'etagere' ? <Etagere s={s} statut={statut}/> : vueVue === 'meubles' ? <Meubles s={s} ouvrirInstallation={() => setInstallation(true)} zoom={zoom} setZoom={(z) => { setZoom(z); setVise(null); }} vise={vise} ouvrirAssistant={() => setAssistant(true)}/> : <>
           {pucesPointure}

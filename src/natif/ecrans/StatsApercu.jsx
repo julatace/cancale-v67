@@ -9,6 +9,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr, nombre, localeCourante } from '../../i18n/index.js';
+import { detailMarge } from './margeCouverture.js';   // (13 déc., n° 20) la couverture lue sur le total des ventes
 import { Colonne, Carte, Vide, Bouton, Faits, Fait } from '../index.js';
 import { ColonnesMois, CourbeRythme, ComptesPart, bulleCa, useLarge } from './StatsGraphes.jsx';
 
@@ -73,7 +74,7 @@ export default function StatsApercu({ apercu, M = null, etats = {}, montant = (x
                 {tuile('panier', tr('v2.stats.panier'), C && C.panier.valeur != null ? montant(C.panier.valeur) : null,
                   !C ? '' : C.panier.valeur != null ? '' : C.panier.note === 'aucune' ? tr('v2.stats.aucune') : C.panier.note === 'partiel' ? tr('v2.stats.pasTout') : (C.panier.note || ''), C ? cents(C.panier.valeur) : '')}
                 {tuile('marge', tr('v2.st.marge.pct'), Mg && Mg.pct != null ? nombre(Mg.pct) + ' %' : null,
-                  Mg && Mg.pct != null ? tr('v2.st.marge.sur', { k: nombre(Mg.nCout), n: nombre(Mg.n) }) : tr('v2.st.raison.achats'), Mg && Mg.pct != null ? String(Mg.pct) : '')}
+                  Mg && Mg.pct != null ? detailMarge(Mg, C) : tr('v2.st.raison.achats'), Mg && Mg.pct != null ? String(Mg.pct) : '')}
               </Faits>
             </Carte>
           </Colonne>

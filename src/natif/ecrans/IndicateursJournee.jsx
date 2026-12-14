@@ -15,7 +15,10 @@ const ORDRE_IND = {
 const SANS_DOUBLON = new Set(['ca', 'ventes']);
 const TITRE_IND = { jour: 'v4.ind.jour', semaine: 'v4.ind.semaine', mois: 'v4.aj.ceMois' };
 export default function IndicateursPeriodes({ ind, montant, barreMois = null, onNav = null, cote = false }) {
-  const plus = (x) => (x && x.auMoins ? '≥ ' : '');
+  // (14 déc., fusion avec fix-chiffres n° 21 — décision de Julien du 10 déc. : « fais pas le inférieur ou égal ») Jamais « ≥ » devant
+  // un chiffre : le chiffre, et le manque NOMMÉ dans le libellé de la case (« · en partie lu »), comme le porte-monnaie et Argent.
+  const plus = () => '';
+  const partielNomme = (x) => (x && x.auMoins ? ' · ' + tr('v4ns.partielCourt') : '');
   // Un montant à l'euro près dès 100 € (« 1 355 € », jamais « 1 355,00… » coupé) ; les centimes sous 100 € (« 35,66 € »).
   const eur = (v) => (Math.abs(v) >= 100 ? montant(Math.round(v)).replace(/[,.]00(?=\D*$)/, '') : montant(v));
   const sur = (x) => (x && x.sur ? ' · ' + x.sur.k + '/' + x.sur.n : '');
@@ -28,7 +31,7 @@ export default function IndicateursPeriodes({ ind, montant, barreMois = null, on
     if (cle === 'marge' || cle === 'ecoulement') return nombre(x.valeur) + ' %';
     return String(x.valeur);
   };
-  const lib = (cle, x) => tr('v4.ind.' + cle) + (cle === 'marque' && x && x.n ? ' · ' + tr('v4.ventes', { n: x.n }) : sur(x));
+  const lib = (cle, x) => tr('v4.ind.' + cle) + (cle === 'marque' && x && x.n ? ' · ' + tr('v4.ventes', { n: x.n }) : sur(x) + partielNomme(x));
   return (
     <div className={'n-v4-ind-tout' + (cote ? ' n-v4-ind-cote' : '')} data-v4-ind="">
       {['jour', 'semaine', 'mois'].map((p) => {
@@ -45,7 +48,9 @@ export default function IndicateursPeriodes({ ind, montant, barreMois = null, on
                 const Tag = onNav && (cle === 'benefice' || cle === 'marge') ? 'button' : 'div';
                 return (
                   <Tag key={cle} type={Tag === 'button' ? 'button' : undefined} className="n-v4-ind-c"
-                    onClick={Tag === 'button' ? () => onNav('compta') : undefined}
+                    // (14 déc., fix-chiffres n° 17) Le bénéfice de la SEMAINE ouvre Ma semaine (la même semaine, la même règle), jamais le mois d'Argent.
+                    onClick={Tag === 'button' ? () => onNav(p === 'semaine' && cle === 'benefice' ? 'semaine' : 'compta') : undefined}
+                    data-v4-partiel={x && x.auMoins ? '1' : undefined}
                     data-v4-ind-cle={cle} data-v4-ind-v={x && x.valeur != null ? String(x.valeur) : ''} data-v4-ind-etat={x === undefined ? 'lecture' : x == null ? 'passu' : x.auMoins || x.sur ? 'partiel' : 'lu'}>
                     <span className="n-v4-ind-v">{v === undefined ? <span className="n-v4-os n-v4-os-case" aria-hidden="true"/> : v == null ? '—' : v}</span>
                     <span className="n-v4-ind-l">{lib(cle, x)}</span>

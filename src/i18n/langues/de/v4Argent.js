@@ -16,6 +16,8 @@ export default {
   "v4a.dec.gesteVentes": "Verkäufe öffnen",
   "v4a.dec.detail": "Meldung",
   "v4a.fac.emises": "Ausgestellt",
+  "v4a.fac.aucune": "Noch keine Rechnung ausgestellt",
+  "v4a.fac.autres": "Weitere Rechnungen",
   "v4a.fac.abonnement": "Abo",
   "v4a.fac.pasLues": "nicht gelesen",
   "v4a.fac.siret": "SIRET, USt.",
