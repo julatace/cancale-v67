@@ -867,11 +867,13 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
       <Groupe titre={tr('adist.groupe.ordis')} attrs={{ 'data-adist-groupe': 'ordis' }}>
         {ordis.niveau === 'lecture' ? <Rangee titre={tr('adist.ordi.lecture')}/>
           : ordis.niveau === 'passu' ? <Rangee titre="—" sousTitre={tr('adist.ordi.passu')}/>
-          : ordis.niveau === 'aucun' ? <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('br.ordi.aucun')} attrs={{ 'data-adist-ordi': 'aucun' }}/>
+          // (14 déc., finition-vieux-ecrans — audit visuel #30) « Aucun ordinateur allumé » juste au-dessus de « Mode ordinateur allumé »
+          // se lisait comme une contradiction : avec la rangée « Mode ordinateur allumé », l'état devient SON sous-titre (une rangée).
+          : ordis.niveau === 'aucun' ? (onNav ? null : <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('br.ordi.aucun')} attrs={{ 'data-adist-ordi': 'aucun' }}/>)
           : [...ordis.allumes, ...ordis.eteints].slice(0, 6).map(ligneOrdi)}
         {ordis.niveau === 'allume' ? <Rangee titre={rt === 'joint' ? tr('adist.rt.joint') : tr('adist.rt.sondage')} lignes={2} attrs={{ 'data-adist-temps-reel': rt === 'joint' ? 'joint' : 'sondage' }}/> : null}
         {/* (28 nov., ext. 5.469) « Ordinateur serveur » : un compte par profil de navigateur, la veille des messages, l'état de chacun. */}
-        {onNav ? <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('nav.serveur')} fin="chevron" onClick={() => { try { onNav('serveur'); } catch (_) {} }} attrs={{ 'data-adist-serveur': '' }}/> : null}
+        {onNav ? <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('nav.serveur')} sousTitre={ordis.niveau === 'aucun' ? tr('br.ordi.aucun') : ''} fin="chevron" onClick={() => { try { onNav('serveur'); } catch (_) {} }} attrs={{ 'data-adist-serveur': '', ...(ordis.niveau === 'aucun' ? { 'data-adist-ordi': 'aucun' } : {}) }}/> : null}
         {/* (1er déc., brancher-vrm) Le détail (versions, veille, réglages de Windows et du Mac) : sous « Pourquoi ? ». */}
         <Pourquoi libelle={tr('adist.guide.titre')} attrs={{ 'data-adist-guide': '' }}>
           {ordis.niveau === 'aucun' ? <p>{tr('br.ordi.aucunPourquoi')}</p> : null}
@@ -881,7 +883,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
 
       <Groupe titre={tr('adist.groupe.file')} attrs={{ 'data-adist-groupe': 'file' }}>
         <div className="n-adist-segment">
-          <Segmente forme="pilules" libelle={tr('adist.groupe.file')} valeur={seg} onChange={setSeg} options={['attente', 'cours', 'fait', 'refuse'].map((k) => ({ cle: k, libelle: tr('adist.file.' + k), n: g[k].length || undefined, attrs: { 'data-adist-seg': k } }))}/>
+          {/* (14 déc.) le segmenté (4 choix à parts égales) au lieu d'une rangée de pilules qui débordait de sa carte (« Refusé » coupé) */}
+          <Segmente libelle={tr('adist.groupe.file')} valeur={seg} onChange={setSeg} options={['attente', 'cours', 'fait', 'refuse'].map((k) => ({ cle: k, libelle: tr('adist.file.' + k), n: g[k].length || undefined, attrs: { 'data-adist-seg': k } }))}/>
         </div>
         {file === undefined ? <Attente forme="rangees" n={2}/> : !liste.length ? <Rangee titre={tr('adist.file.vide')} attrs={{ 'data-adist-file-vide': seg }}/>
           : liste.slice(0, 40).map((c) => {

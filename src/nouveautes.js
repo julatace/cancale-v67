@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (14 déc., ordi-sobre) l'ordinateur au langage du téléphone : colonne centrée, boutons du téléphone, Argent en tuiles.
   { id: 'ordi-sobre', date: '2026-12-14', titre: 'L’ordinateur, aussi sobre que l’iPhone', phrase: 'Une colonne au centre, les mêmes boutons que le téléphone.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (14 déc., finition-vieux-ecrans) État des actions en feuille, alertes à une source, Catalogue et Stock Vinted au style natif.
+  { id: 'finition-vieux-ecrans', date: '2026-12-14', titre: 'Catalogue et Stock Vinted plus clairs', phrase: 'Une liste nette, une fiche par article, rien de coupé.', tab: 'catalog', pour: 'tous', mode: 'complet', sites: ['tous'] },
   // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.
   { id: 'stock-messages-favoris-nets', date: '2026-12-14', titre: 'Stock, Messages et Favoris plus nets', phrase: 'Moins de texte : une seule barre de gestes sur Favoris.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.

@@ -323,7 +323,7 @@ function Personnes({ cells, moi, cc, onCoucou, onFerme, FermeAuRetour }) {
 }
 
 // ── L'ÉCRAN ──────────────────────────────────────────────────────────────────
-export default function Communaute({ headers, sombre = false, prenom = '', FermeAuRetour }) {
+export default function Communaute({ headers, sombre = false, prenom = '', FermeAuRetour, aide = null }) {
   const api = useApi(headers);
   const [etat, setEtat] = useState('charge');          // charge · pas-su · non-installe · abonnement · lu
   const [msgEtat, setMsgEtat] = useState('');
@@ -418,7 +418,8 @@ export default function Communaute({ headers, sombre = false, prenom = '', Ferme
   // zoomée / empilée, où un `position:fixed` resterait sous la barre du bas.
   const portail = (x) => createPortal(<div className="vrm-communaute vrm-cm-portail" data-dark={sombre ? 'true' : 'false'}>{x}</div>, document.body);
   // (13 déc., constat 31) Le titre SUIT l'onglet : Carte · Classement · Groupes (avant : « La carte des revendeurs » au-dessus du classement).
-  const entete = <header className="vrm-cm-entete" data-cm-titre={vue === 'groupes' || vue === 'classement' ? vue : 'carte'}><div><h2>{tr('l13.cm.titre.' + (vue === 'groupes' || vue === 'classement' ? vue : 'carte'))}</h2></div></header>;
+  // (14 déc., finition-vieux-ecrans) `aide` : le « ? » de l'écran, posé À CÔTÉ de ce titre au téléphone (jamais seul sur sa ligne).
+  const entete = <header className="vrm-cm-entete" data-cm-titre={vue === 'groupes' || vue === 'classement' ? vue : 'carte'} data-cm-aide={aide ? '' : undefined}><div><h2>{tr('l13.cm.titre.' + (vue === 'groupes' || vue === 'classement' ? vue : 'carte'))}</h2></div>{aide ? <div className="vrm-cm-aide">{aide}</div> : null}</header>;
 
   if (etat === 'charge') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat="charge">{entete}<p role="status" className="vrm-cm-note">{tr('l13.cm.lectureCarte')}</p></section>;
   if (etat !== 'lu') return <section className="vrm-communaute" data-dark={sombre ? 'true' : 'false'} data-communaute-etat={etat}>{entete}

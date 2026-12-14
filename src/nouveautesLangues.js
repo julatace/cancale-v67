@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il computer, sobrio come l’iPhone', 'Una colonna al centro, gli stessi pulsanti del telefono.'],
     de: ['Der Computer, so schlicht wie das iPhone', 'Eine zentrierte Spalte, dieselben Tasten wie am Handy.'],
   },
+  'finition-vieux-ecrans': {
+    en: ['Clearer Catalogue and Vinted Stock', 'A clean list, one sheet per item, nothing cut off.'],
+    es: ['Catálogo y Stock Vinted más claros', 'Una lista limpia, una ficha por artículo, nada cortado.'],
+    it: ['Catalogo e Stock Vinted più chiari', 'Un elenco pulito, una scheda per articolo, niente tagliato.'],
+    de: ['Katalog und Vinted-Bestand klarer', 'Eine klare Liste, ein Blatt pro Artikel, nichts abgeschnitten.'],
+  },
   'stock-messages-favoris-nets': {
     en: ['Stock, Messages and Favourites, cleaner', 'Less text: one single row of actions on Favourites.'],
     es: ['Stock, Mensajes y Favoritos más claros', 'Menos texto: una sola barra de acciones en Favoritos.'],

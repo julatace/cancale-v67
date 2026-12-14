@@ -68,7 +68,7 @@ export const MINERAL = Object.freeze({
 // La nuit du studio : bleu-nuit profond (#0C1829), la porcelaine #16273C, le creux #091320, l'encre
 // #EAF2FB, le gris #9CB0C6 (≥ 6,8:1), l'aplat d'accent #1F6FD6 au texte blanc (5,0:1), les liens #6CB4FF.
 export const MINERAL_DARK = Object.freeze({
- bg:'#22262B',haut:'#22262B',surface:'#2E3339',card:'#2E3339',card2:'#383E45',
+ bg:'#22262B',haut:'#22262B',surface:'#2E3339',card:'#2E3339',card2:'#202024',
  border:'#474E56',text:'#FFFFFF',muted:'#A8B1AC',faint:'#A8B1AC',
  accent:'#C9D6E3',accentTexte:'#C9D6E3',accentSoft:'#E1E8EF',onAccent:'#16181D', // (5 déc., « passe en ardoise ») l'accent de la nuit = l'ardoise, plus le vert
  
