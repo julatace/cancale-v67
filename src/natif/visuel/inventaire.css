@@ -193,6 +193,12 @@
 @layer vrm-v3 {
 html:root:root body .n-fsc-sec .n-fsc-defile { gap: 0 !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { padding: 0 6px !important; gap: 4px !important; font-size: 14px !important; }
+/* (14 déc., CI accessibilite 390 · nouveau-vendeur · ventes-e2 V9) Plus serrée, jamais sous les 44 px au doigt : un logo et un nombre
+   d'un chiffre faisaient 42 px de large. */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { min-width: 44px !important; justify-content: center !important; }
+/* Sans fond au repos, le nombre gris À 70 % (contour.css) tombait à 3,3:1 sur la page claire (accessibilite E1) : l'encre
+   secondaire suffit à le dire second ; la pilule choisie garde le sien. */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) .n-ad-puce-n { opacity: 1 !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) { background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, var(--n-v3-pilule-texte)) !important; }
 html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-n { font-size: 13px !important; min-width: 0 !important; }
 html:root:root body .n-fsc-sec .n-logo-site[data-site="ebay"] { width: 34px !important; -webkit-mask-size: 34px 34px !important; mask-size: 34px 34px !important; }

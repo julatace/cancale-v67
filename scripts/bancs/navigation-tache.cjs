@@ -396,13 +396,18 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         // la feuille Filtres (rond du haut, `[data-ad-v4-rond-filtres]`) et l'écran d'un site dans la feuille « ⋯ » : on les ouvre
         // pour lire le MÊME filtre (`data-fsc`, le choix retenu) et joindre le même écran. Les garanties B, G, L sont inchangées.
         await pg.waitForTimeout(800);
-        const v4 = await pg.locator('[data-ad-v4-rond-filtres]:visible').count() > 0;
+        // (14 déc., onglets-sites) La rangée des sites est AUSSI en haut de la page au téléphone (`[data-fsc-haut]`) : elle se touche
+        // là, sans ouvrir la feuille (c'est le geste demandé par Julien) — la feuille, ouverte par-dessus, la couvrirait. Sans elle, la
+        // feuille Filtres comme avant. B, G et L jugent le même choix retenu.
+        const surPage = await pg.locator('[data-fsc-haut] [data-fsc="annonces"]:visible').count() > 0;
+        const v4 = !surPage && await pg.locator('[data-ad-v4-rond-filtres]:visible').count() > 0;
         const ouvrirFiltres = async () => { if (!v4) return; await toucher(pg, tel, '[data-ad-v4-rond-filtres]:visible'); await pg.locator('[data-fsc="annonces"]:visible').first().waitFor({ timeout: 4000 }).catch(() => {}); };
         const fermerFiltres = async () => { if (!v4) return; await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(600); };
         await ouvrirFiltres();
         let fl = await filtre(pg, 'annonces');
         dit(!!fl && fl.sites.includes('vinted') && fl.sites.includes('vestiaire') && fl.choix === 'toutes', 'B. Annonces : un filtre par site présent (Vinted, Vestiaire), sur « Toutes »', JSON.stringify(fl));
-        if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
+        if (surPage) await toucher(pg, tel, '[data-fsc-haut] [data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
+        else if (v4) await toucher(pg, tel, '[data-fsc="annonces"]:visible [data-fsc-site="vestiaire"]');
         else await toucher(pg, tel, '[data-fp="annonces"] [data-fp-site="vestiaire"]');
         await fermerFiltres();
         await toucher(pg, tel, 'nav[data-n-onglets] [data-nav-entree="achats"]');
@@ -412,7 +417,7 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
         dit(!!fl && fl.choix === 'vestiaire', 'G. Annonces rouvre sur le dernier filtre choisi (Vestiaire)', JSON.stringify(fl));
         await fermerFiltres();
         // L. Annonces · Vestiaire : l'écran du site (sa clé Photoroom — jamais les Paramètres, décision du 17 oct.) est à deux touchers.
-        if (v4) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
+        if (v4 || surPage) { await toucher(pg, tel, '[data-v4-rond="menu"]:visible'); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]:visible'); }
         else { await toucher(pg, tel, '[data-eg-actions]');
           await toucher(pg, tel, '[data-eg-avance]').catch(() => {}); await toucher(pg, tel, '[data-eg-ecran-site="vestiaire"]'); }
         await pg.locator('[data-photoroom-cle]').first().waitFor({ timeout: 10000 }).catch(() => {});
