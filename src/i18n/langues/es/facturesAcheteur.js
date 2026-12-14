@@ -265,5 +265,10 @@ export default {
   "fd.reglage.emailPartage": "{a} también recibe las ventas de {autre}: VRM no adivina, lee la cuenta en cada correo.",
   "fd.reglage.repli": "Mientras falte {quoi}, no se envía nada solo: VRM te pregunta.",
   "fd.reglage.repliCourt": "Ficha incompleta: VRM pregunta antes de enviar",
-  "fd.reglage.aucun": "Ninguna cuenta Pro vista por ahora."
+  "fd.reglage.aucun": "Ninguna cuenta Pro vista por ahora.",
+  // (14 déc., lot factures-simples) l’état « envoyée le … à … » et le rangement à envoyer / envoyées
+  "fa.etat.envoyeeA": "Enviada el {date} a las {heure}",
+  "fa.rang": "Ordenar las facturas",
+  "fa.rang.videAEnvoyer": "Ninguna factura por enviar.",
+  "fa.rang.videEnvoyees": "Ninguna factura enviada por ahora."
 };

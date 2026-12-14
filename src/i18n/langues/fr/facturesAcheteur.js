@@ -265,5 +265,10 @@ export default {
   "fd.reglage.emailPartage": "{a} reçoit aussi les ventes de {autre} : VRM ne tranche pas, il lit le compte dans chaque e-mail.",
   "fd.reglage.repli": "Tant qu’il manque {quoi}, rien ne part seul : VRM te demande.",
   "fd.reglage.repliCourt": "Fiche incomplète : VRM demande avant d’envoyer",
-  "fd.reglage.aucun": "Aucun compte Pro vu pour l’instant."
+  "fd.reglage.aucun": "Aucun compte Pro vu pour l’instant.",
+  // (14 déc., lot factures-simples) l’état « envoyée le … à … » et le rangement à envoyer / envoyées
+  "fa.etat.envoyeeA": "Envoyée le {date} à {heure}",
+  "fa.rang": "Ranger les factures",
+  "fa.rang.videAEnvoyer": "Aucune facture à envoyer.",
+  "fa.rang.videEnvoyees": "Aucune facture envoyée pour l’instant."
 };

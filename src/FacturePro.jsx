@@ -45,7 +45,7 @@ import { MessageConvReglage, AttenteVentesVinted } from './facturePro/ReglagesCo
 import { modeEnvoiCompte, avecModeCompte, remisesAPlusTard, ID_DEMANDES } from './facturePro/modeEnvoi.js';   // (11 déc., lot factures-pro-11dec)
 import ReglageEnvoiComptes from './facturePro/ReglageEnvoiComptes.jsx';
 import ReglageEmail from './facturePro/ReglageEmail.jsx';   // (14 déc., lot factures-simples) l'e-mail des factures, à lui
-import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES } from './facturePro/envoiAcheteur.js';
+import { etatEnvoiFacture, boutonFactureVente, champsManquantsFacture, resumeAEnvoyer, AMBRE, couvertureFactures, idPieceVente, moisParis, filtrerPieces, FILTRES_FACTURES, traceEnvoi, dateHeureEnvoi, rangEnvoi } from './facturePro/envoiAcheteur.js';
 
 // (11 déc., budget-stable) La fiche de facturation partagée (lecture, état, régime de TVA) vit dans ./facturePro/fiche.js :
 // Ma journée lit le régime sans charger ce fichier. Même code, même état (une seule lecture en vol).
@@ -1470,7 +1470,11 @@ export function useFacturesEmisesV4(deps) {
     return lignesRegistre(d.toutes).slice().reverse().map((l) => {
       const t = Date.parse(l.emiseLe);
       const dt = Number.isFinite(t) ? new Date(t) : null;
-      return { id: l.id, numero: l.numero, acheteur: l.acheteur, avoir: !!l.avoir, ttc: l.ttc,
+      // (14 déc., lot factures-simples) « Envoyée le … à … » : la trace du serveur d'envoi seulement (`traceEnvoi`) ; pas
+      // de trace ⇒ aucun état. `rang` range la page : à envoyer · envoyées.
+      const dh = dateHeureEnvoi(traceEnvoi(l), loc);
+      return { id: l.id, numero: l.numero, acheteur: l.acheteur, avoir: !!l.avoir, ttc: l.ttc, rang: rangEnvoi(l),
+        envoyee: dh ? tr('fa.etat.envoyeeA', { date: dh.date, heure: dh.heure }) : '',
         jour: dt ? dt.toLocaleDateString(loc, { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }) : (l.emiseJour || ''),
         mois: dt ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}` : '' };
     });
@@ -1569,11 +1573,12 @@ export function ListeFacturesPro({ deps }) {
             const m = txP ? (d.ventesPro.get(String(txP)) || [])[0] : null;
             const photo = (m && /^https:\/\//.test(String(m.photo || '')) ? m.photo : '') || (cs[0] && cs[0].photo) || '';
             const puce = x.avoir ? 'avoir' : PUCE_REGISTRE[e.cle] || 'emise';
+            const dh = dateHeureEnvoi(traceEnvoi(x), localeCourante());   // (14 déc.) « Envoyée le … à … » : la trace seulement
             return <li key={x.id} data-fa-piece={x.id} data-fa-etat={e.cle} title={x.avoir ? undefined : phraseEtat(e)}>
               <Rangee vignette={<Vignette src={photo} alt="" taille={44}/>} titre={x.designation || x.numero} lignes={2}
                 valeur={x.ttc != null ? euros(x.ttc) : '—'} valeurForte
                 pastilleSous={<Pastille ton={puce === 'envoyee' ? 'accent' : 'neutre'}>{tr('fb.puce.' + puce)}</Pastille>}
-                note={<>{x.designation ? `${x.numero} · ` : ''}{x.avoir ? `${tr('fa.avoirDe', { numero: x.origine })} · ` : ''}<span className="vrm-sensible" data-stream-type="acheteur">{x.acheteur || '—'}</span> · {x.emiseJour}</>}
+                note={<>{x.designation ? `${x.numero} · ` : ''}{x.avoir ? `${tr('fa.avoirDe', { numero: x.origine })} · ` : ''}<span className="vrm-sensible" data-stream-type="acheteur">{x.acheteur || '—'}</span> · {x.emiseJour}{dh ? <> · <span className="vrm-fa-envoyee" data-fa-envoyee-le={traceEnvoi(x).at}>{tr('fa.etat.envoyeeA', { date: dh.date, heure: dh.heure })}</span></> : null}</>}
                 fin={aRenvoyer
                   ? <BoutonBase variante="secondaire" taille="petit" data-fa-renvoyer={tx} onClick={() => setEnvoyerTx(tx)}>{e.cle === 'echec' ? tr('fa.renvoyer') : tr('fa.ligne.envoyer')}</BoutonBase>
                   : <BoutonBase variante="secondaire" taille="petit" data-fa-voir={x.id} disabled={occupe === x.id} onClick={() => ouvrir(x)} aria-label={`${tr('fa.ligne.voir')} ${x.numero}`}>{tr('fa.ligne.voir')}</BoutonBase>}

@@ -265,5 +265,10 @@ export default {
   "fd.reglage.emailPartage": "{a} riceve anche le vendite di {autre}: VRM non indovina, legge l’account in ogni e-mail.",
   "fd.reglage.repli": "Finché manca {quoi}, nulla parte da solo: VRM ti chiede.",
   "fd.reglage.repliCourt": "Scheda incompleta: VRM chiede prima di inviare",
-  "fd.reglage.aucun": "Nessun account Pro visto per ora."
+  "fd.reglage.aucun": "Nessun account Pro visto per ora.",
+  // (14 déc., lot factures-simples) l’état « envoyée le … à … » et le rangement à envoyer / envoyées
+  "fa.etat.envoyeeA": "Inviata il {date} alle {heure}",
+  "fa.rang": "Ordina le fatture",
+  "fa.rang.videAEnvoyer": "Nessuna fattura da inviare.",
+  "fa.rang.videEnvoyees": "Nessuna fattura inviata per ora."
 };

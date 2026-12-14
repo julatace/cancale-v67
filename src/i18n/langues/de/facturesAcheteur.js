@@ -265,5 +265,10 @@ export default {
   "fd.reglage.emailPartage": "{a} empfängt auch die Verkäufe von {autre}: VRM rät nicht, es liest das Konto in jeder E-Mail.",
   "fd.reglage.repli": "Solange {quoi} fehlt, wird nichts automatisch gesendet: VRM fragt dich.",
   "fd.reglage.repliCourt": "Angaben unvollständig: VRM fragt vor dem Senden",
-  "fd.reglage.aucun": "Noch kein Pro-Konto gesehen."
+  "fd.reglage.aucun": "Noch kein Pro-Konto gesehen.",
+  // (14 déc., lot factures-simples) l’état « envoyée le … à … » et le rangement à envoyer / envoyées
+  "fa.etat.envoyeeA": "Gesendet am {date} um {heure}",
+  "fa.rang": "Rechnungen ordnen",
+  "fa.rang.videAEnvoyer": "Keine Rechnung zu senden.",
+  "fa.rang.videEnvoyees": "Noch keine Rechnung gesendet."
 };
