@@ -57,7 +57,7 @@ import { REGLAGES_AUTO_ID, REGLAGES_AUTO_CLES, ligneAvecReglage, bleamDe } from 
 import { lireAttente, noterAttente, leverAttente, decisionLigne } from './reglagesAutoAttente.js';   // (7 déc.) réglage pas encore recopié dans sa ligne
 import { PM_CLE, pmAbsorber, pmNormalise } from './prixMiniPose.js';
 // ⟦→ ecrans/Comptabilite.jsx #5⟧
-import { noterPause, montantSeuil } from './offresSures.js';   // (11 nov., lot DJ8) offres auto sûres
+// (14 déc., budget-ventes) src/offresSures.js (`noterPause`, `montantSeuil`) : chargé au signal de pause de l'extension et au geste « prix mini », plus au démarrage.
 import { jugerBrouillon, lectureBrouillons } from './brouillonsProposables.js';
 // ⟦→ ecrans/Comptabilite.jsx #6⟧
 import { prendrePlaceRelais } from './freinRelaisVinted.js';
@@ -1834,7 +1834,7 @@ import { champsSource, dupliquerFiche, fichesAPublier, texteAColler } from "./du
 // ⟦→ ecrans/Comptabilite.jsx #90⟧
 // (17 nov., fiabilité-vitesse) à la demande, hors du morceau App : CreerSurVinted (était importé en statique)   // (11 nov., lot annonce-vinted) « Créer sur Vinted » depuis une fiche (extension 5.367)
 import { etatFicheVinted } from './annonceVinted.js';
-import { evenementsDesLignes } from './moderationVinted.js';   // (15 nov.) l'historique complet : masquée / disparue, par annonce
+// (14 déc., budget-ventes) src/moderationVinted.js (`evenementsDesLignes`) : chargé par la fiche d'un article (`lireExtraFiche`), plus au démarrage.
 import { histoireArticle, offresDeConversation, colisDesVentes } from "./histoireArticle.js";
 import { etatArticle } from "./etatArticle.js";
 // ⟦→ ecrans/Stock.jsx #1⟧
@@ -12041,7 +12041,7 @@ const __vmrNotifier = () => __vmrExtSubs.forEach(fn => { try { fn(); } catch (_)
 // auto » conseille alors une journée calme (src/offresSures.js, `journeeCalme`).
 const CLE_FREINS_VUS = 'vrm_freins_vus';
 const lireFreinsVus = () => { try { const l = JSON.parse(localStorage.getItem(CLE_FREINS_VUS) || '[]'); return Array.isArray(l) ? l : []; } catch (_) { return []; } };
-__vmrExtSubs.add(() => { try { const p = __vmrEtat && __vmrEtat.pause; if (!p) return; const avant = lireFreinsVus(); const apres = noterPause(avant, p); if (apres.length !== avant.length || apres.some((x, i) => x !== avant[i])) localStorage.setItem(CLE_FREINS_VUS, JSON.stringify(apres)); } catch (_) {} });
+__vmrExtSubs.add(() => { try { const p = __vmrEtat && __vmrEtat.pause; if (!p) return; import('./offresSures.js').then(({ noterPause }) => { try { const avant = lireFreinsVus(); const apres = noterPause(avant, p); if (apres.length !== avant.length || apres.some((x, i) => x !== avant[i])) localStorage.setItem(CLE_FREINS_VUS, JSON.stringify(apres)); } catch (_) {} }, () => {}); } catch (_) {} });
 // ⚠️⚠️ UN PONT ORPHELIN RÉPONDAIT « RIEN » PLUS VITE QUE LE PONT VIVANT
 //    (5 octobre — « je ne peux pas appuyer sur le bordereau, ça met que
 //    l'extension ne répond pas »). Après une mise à jour ou un rechargement de
@@ -17278,7 +17278,7 @@ async function lireExtraFiche(rn) {
   const vcProfils = Array.isArray(vcProf) && vcProf[0] ? profilsVcDe(vcProf[0].v) : {};
   const colisVente = await lireColisDesVentes(rn);
   const modRows = await modP;
-  const moderation = modRows == null ? null : evenementsDesLignes(modRows);
+  const moderation = modRows == null ? null : (await import('./moderationVinted.js')).evenementsDesLignes(modRows);
   const [jouRows, repRows] = await Promise.all([jouP, repP]);
   const gestes = jouRows == null ? null : jouRows.filter((r) => /^journal_vrm_\d{1,20}_[A-Za-z0-9-]{1,64}$/.test(String((r && r.id) || ''))).flatMap((r) => (Array.isArray(r.e) ? r.e : []));
   const repubs = repRows == null ? null : entreesRepubJournal(((repRows || [])[0]) || {});
@@ -36664,8 +36664,9 @@ function AppCoeur() {
               gesteVrm(`N°${k} : acheté ${String(w.patch.buyPrice).replace('.', ',')} €`, [{ k: 'vinted_buyprice_by_num', type: 'cle', id: k, apres: String(w.patch.buyPrice), avant: buy[k] }], {}, () => { setTimeout(() => { emettreClesRelues(['vinted_buyprice_by_num']); setFicheTick((t) => t + 1); setPrixTick((t) => t + 1); }, 700); }); }
             : p.idFiche ? (texte) => { const w = ecriturePrixSaisi(String(texte)); if (w.etat === 'illisible') { toast(MONTANT_ILLISIBLE); return; } if (w.etat !== 'ok') return;
               poserPrixAchatVente({ item: p.idFiche, num: String(p.num || '') }, texte); setTimeout(() => setFicheTick((t) => t + 1), 750); } : null,
-            mini: (id, texte) => { const fiches = load('vinted_annonce_numeros', {}) || {}; const f = fiches[String(id)];
+            mini: async (id, texte) => { const fiches = load('vinted_annonce_numeros', {}) || {}; const f = fiches[String(id)];
               if (!f) { toast(tr('fd.mini.sansFiche'), 'err'); return; }
+              let montantSeuil; try { ({ montantSeuil } = await import('./offresSures.js')); } catch (_) { toast(MONTANT_ILLISIBLE); return; }
               const v = montantSeuil(texte); const n = Number(String(v).replace(',', '.'));
               if (!(Number.isFinite(n) && n > 0)) { toast(MONTANT_ILLISIBLE); return; }
               gesteVrm(tr('fd.mini.fait', { n: String(p.num || ''), prix: montant(n) }), [{ k: 'vinted_annonce_numeros', type: 'champs', id: String(id), apres: { min: v, minAt: new Date().toISOString() }, avant: { min: f.min, minAt: f.minAt } }], {},

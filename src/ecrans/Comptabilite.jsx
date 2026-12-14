@@ -273,7 +273,7 @@ import { sorteRetrait } from "../retraitSorte.js";
 import { transporteurDAchat, pointsDesAchats, rangerAchats, categorieAchat } from '../achatsColis.js';
 import { ongletAchat } from '../achatsKops.js';   // (2 déc.) Achats comme Kops : onglets de statut   // (1er déc.) Achats : point exact, transporteur, ordre
 import { filtrerArticles, optionsFiltre, nombreChoisis, lireChoixFiltres, ecrireChoixFiltres, FILTRES_ARTICLES, TRANCHES_PRIX, VIDE as VIDE_FILTRE } from '../filtresArticles.js';   // (19 nov., retraits parfaits) consigne ou comptoir
-import { comparerRetraits, texteAnnonce, CLE_RETRAITS_VUS } from "../retraitsNouveaux.js";   // (19 nov.) « nouveau code de retrait » en direct
+// (14 déc., budget-ventes) src/retraitsNouveaux.js (« nouveau code de retrait ») : chargé par son effet, plus au démarrage.
 // (25 nov.) Les colis « nouveau code de retrait » déjà annoncés pendant CETTE ouverture de l'app (clé|raison) : une annonce, une fois.
 const RETRAITS_DEJA_DITS = new Set();
 import { preuvesTransporteur, fusionnerPreuves } from "../friseTransporteur.js";   // (17 nov.) la frise d'une vente : le transporteur tranche
@@ -549,7 +549,7 @@ import { prixAPoser, opsPrixRecu, texteRepris } from "../prixAchatRecu.js";
 import { livreDesRecettes, registreDesAchats, csvRegistre, pdfRegistre, nomFichierRegistre, achatAnnule } from "../registres.js";
 import { achatsHorsRelier, publierHorsRelier, achatHorsRelier } from "../achatsHorsRelier.js";
 import { opsRelierGlisse, texteApresLiaison } from "../relierGlisser.js";
-import { achatsPourAtelier, CLE_ACHATS_ATELIER, resumeAtelier, ligneAtelierJournee } from "../operations/atelier.js";
+// (14 déc., budget-ventes) src/operations/atelier.js : chargé par ses deux effets (Ma journée, Achats), plus au démarrage de Ventes.
 // ⟦← App.jsx #90⟧
 import { repartirGrosLot, numerosDuLot, verifierNumerosTapes, planGrosLot, morceauxGrosLot, centimesTapes as centimesLotTapes, PREFIXE_PHOTO_LOT } from "../grosLot.js";
 // (22 nov., lot achats-lot) Diviser un achat (un lot prouvé par SA transaction, ou un achat simple) : la règle PURE, la feuille.
@@ -621,7 +621,8 @@ import { ordreDeSortie, emplacementDe } from "../paireASortir.js";
 import MarqueSite from "../plateformes/Marque.jsx";
 // ⟦← App.jsx #110⟧
 import { etapesTrajet } from "../retraitTrajet.js";   // (20 nov.) la barre du trajet d'un colis à retirer, étapes LUES seulement
-import { ligneVente, ligneAchat, JOURS_PUB_TRANSP, clePubTransp, lignePubliee, ligneVenteLbc, ligneVenteVc, ligneVenteEbay, ligneAchatVc, ligneAchatLbc, listeSite, suivisPartages, memoTrajet, trajetDeMemo, memoArrivee, ligneNonRetire, CLE_PUB_NON_RETIRES } from "../statsTransporteurs.js";   // (21 nov., lot journee-stats) les colis par transporteur, publiés pour Statistiques
+// (14 déc., budget-ventes) src/statsTransporteurs.js : chargé par les deux publications ci-dessous (effets), plus au démarrage —
+// `chargerStatsTransporteurs`. Rien ne se calcule avant qu'il soit là (la publication d'avant reste).
 import ArgentARevenir from '../natif/ecrans/ArgentARevenir.jsx';
 import AnnulesRetours from '../natif/ecrans/AnnulesRetours.jsx';   // (8 déc., Achats v3)
 import { annulesEtRetours } from '../annulesRetours.js';
@@ -729,7 +730,7 @@ import { etatChezMoi, publierChezMoi, etatAchatChezMoi } from '../achatChezMoi.j
 import { avecRemboursements, coutAchatNet, enAttenteDe, publierRemboursements, coutFicheNet } from '../coutAchatNet.js';   // (22 nov., intégration finale)
 import { publierAchatsSite, publierComptesAchats } from '../achats/nombresAchatsSites.js';
 import { useChoixAchats, voitCompte } from '../achats/FiltreAchats.jsx';   // (5 déc.) la rangée Plateformes · Comptes d'Achats
-import { publicationRetours, CLE_PUB_RETOURS, EVT_PUB_RETOURS } from '../retoursParCompte.js';   // (29 nov., lot parcours-recherche) retours et litiges par compte
+// (14 déc., budget-ventes) src/retoursParCompte.js : chargé par sa publication (un effet), plus au démarrage.
 import { poseEgale, useMemoStable as useMemo } from '../poseEgale.js';   // (30 nov., lot S2b) une pose d'état au même contenu garde la valeur d'avant
 import { InputDiffere } from '../composants/saisieDifferee.jsx';   // (28 nov., vitesse-fluide) la lettre d'abord, l'écran ensuite   // (25 nov.) le nombre d'achats Vinted montrés, pour le filtre par plateforme d'Achats
 
@@ -798,7 +799,7 @@ import { memoParTexte } from '../memoParTexte.js';
 // (3 déc., vitesse-3dec) Les couleurs d'un titre d'achat (la règle `extractColors` de l'app), calculées une fois par titre :
 // le tableau d'Achats refait ses ~800 lignes à chaque rendu (src/memoParTexte.js).
 const couleursDuTitre = memoParTexte((t) => extractColors(t));
-import { relierFusion } from '../natif/relier-anim.js';
+// (14 déc., budget-ventes) src/natif/relier-anim.js : chargé au geste « C'est la même paire » (`relierFusion`), plus au démarrage.
 import { useTelephoneV4, useVuePousseeV4, AvecCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) Messages et Favoris au dessin v4 (maquettes 19, 21)
 import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
@@ -833,6 +834,13 @@ const ModeEmballage = aLaDemande(() => import('../ModeEmballage.jsx'), true);
 const PreparerColis = aLaDemande(() => import('../PreparerColis.jsx'), true);
 // ⟦← App.jsx #45⟧
 const JaugeActions = aLaDemande(() => import('../JaugeActions.jsx'));
+// (14 déc., budget-ventes) Les colis par transporteur publiés pour Statistiques : leur règle (src/statsTransporteurs.js)
+// arrive avec la première publication, plus dans le morceau de l'écran (−7 Ko au premier chargement de Ventes).
+const chargerStatsTransporteurs = () => import('../statsTransporteurs.js');
+// (14 déc., budget-ventes) l'animation « C'est la même paire » : chargée à l'ouverture de SA feuille, gardée ensuite
+// (le geste la lance tout de suite, sur les photos encore affichées).
+let _relierAnim = null;
+const chargerRelierAnim = () => import('../natif/relier-anim.js').then((m) => (_relierAnim = m));
 // ⟦← App.jsx #46⟧
 // (11 nov., lot agent2-veille) Chiffres qui chutent, contrôle de nuit : chargé à la demande SANS squelette
 // (le plus souvent la carte ne rend rien — un squelette puis rien ferait sauter Ma journée).
@@ -5663,7 +5671,9 @@ function useAtelierJournee(actif) {
         if (!r.ok) return;
         const j = await r.json();
         const a = Array.isArray(j) && j.length === 1 && j[0] && j[0].a && typeof j[0].a === 'object' ? j[0].a : null;
-        if (vivant) setV(a ? ligneAtelierJournee(resumeAtelier({ atelier: a }, new Date().toISOString())) : null);
+        if (!a) { if (vivant) setV(null); return; }
+        const { resumeAtelier, ligneAtelierJournee } = await import('../operations/atelier.js');
+        if (vivant) setV(ligneAtelierJournee(resumeAtelier({ atelier: a }, new Date().toISOString())));
       } catch (_) {}
     })();
     return () => { vivant = false; };
@@ -9992,6 +10002,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useEffect(() => {
     if (!publieTransp) return;   // (24 nov.) lu pour la publication ci-dessous seulement
     if (!transpMap || typeof transpMap.get !== 'function' || !AUTH.user?.id) return;
+    let vivant = true;
+    chargerStatsTransporteurs().then(({ JOURS_PUB_TRANSP, listeSite, trajetDeMemo, memoTrajet }) => {
+    if (!vivant) return;
     const borne = Date.now() - JOURS_PUB_TRANSP * 86400000;
     const memo = memoStats('vrm_stats_trajets');
     const lignes = [];
@@ -10000,7 +10013,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     for (const a of listeSite(vcA)) { const t = Date.parse((a && a.date) || ''); if (!Number.isFinite(t) || t < borne) continue; const ln = a && a.suivi ? transpMap.get(normaliserSuivi(a.suivi)) : null; if (ln) lignes.push(ln); }
     const aLire = [...new Map(lignes.filter((ln) => ln && ln.id && /^transp_[a-z]+_[A-Z0-9]+$/.test(ln.id) && !trajetDeMemo(memo[ln.id], ln.etatAt)).map((ln) => [ln.id, ln])).values()].slice(0, 40);
     if (!aLire.length) return;
-    let vivant = true;
     lireTout(`id=in.(${aLire.map((ln) => encodeURIComponent(ln.id)).join(',')})&select=id,ev:data->evenements`, { strict: true })
       .then((rows) => {
         if (!vivant || !Array.isArray(rows)) return;
@@ -10010,11 +10022,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         garderMemoStats('vrm_stats_trajets', m); setTrajetsTick((x) => x + 1);
       })
       .catch(() => { /* rien n'est gardé : « rien lu » ne vaut pas « rien » */ });
+    }).catch(() => { /* morceau pas chargé : rien n'est gardé */ });
     return () => { vivant = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publieTransp, transpMap, buys.items, vcEtat, vcBrut, indexSuivisAchats]);
   useEffect(() => {
     if (!publieTransp) return;
+    if (!AUTH.user?.id) return;
+    let vivant = true;
+    chargerStatsTransporteurs().then(({ ligneVente, ligneAchat, JOURS_PUB_TRANSP, clePubTransp, lignePubliee, ligneVenteLbc, ligneVenteVc, ligneVenteEbay, ligneAchatVc, ligneAchatLbc, listeSite, suivisPartages, trajetDeMemo, memoArrivee, ligneNonRetire, CLE_PUB_NON_RETIRES }) => {
+    if (!vivant) return;
     try {
       const owner = AUTH.user?.id; if (!owner) return;
       const borne = Date.now() - JOURS_PUB_TRANSP * 86400000;
@@ -10125,6 +10142,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         }
       }
     } catch (_) { /* une règle qui casse n'écrit rien : la publication d'avant reste */ }
+    }).catch(() => { /* morceau pas chargé : la publication d'avant reste */ });
+    return () => { vivant = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sales.items, buys.items, bordParTx, vcLoc0.departs, vcLoc0.departsCle, transpMap, evsTransp, tracking, indexSuivisAchats, lbcLu, lbcVentes, ebayCmd, vcEtat, vcBrut, trajetsTick, buysBase, pickupDone, pickupUnion, publieTransp]);
   // (15 nov., « transporteur connu ») UNE LIGNE de « À expédier » (`colisAEnvoyerBase`) : une vente Vinted se lit TOUJOURS par
@@ -10287,6 +10306,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // détecté ») CE QUI EST NOUVEAU dans la liste comptée, par identité (src/retraitsNouveaux.js) : un colis jamais vu
       // sur cet appareil, un QR ou un code qui arrive sur un colis déjà là. La 1re fois, rien n'est annoncé. Toast une
       // fois, la ligne marquée « nouveau » jusqu'à ce qu'il l'ouvre. Par appareil (une commodité, `localStorage`).
+      import('../retraitsNouveaux.js').then(({ comparerRetraits, texteAnnonce, CLE_RETRAITS_VUS }) => {
       try {
         const idsC = new Set(codes.map((c) => c.id));
         const tous = codes.slice();
@@ -10306,6 +10326,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           try { window.dispatchEvent(new CustomEvent('vrm:retraits-nouveaux', { detail: { cles: annonces.map((a) => a.cle) } })); } catch (_) {}
         }
       } catch (_) {}
+      }).catch(() => { /* morceau pas chargé : rien d'annoncé cette fois */ });
     } catch (_) {}
   }, [pickupUnion, tracking, buys.items, colisRelaisLu, suivisVinted, suivisManuels, transpMap, litRetraits]);
 
@@ -11090,6 +11111,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [choixDeux, setChoixDeux] = useState({});
   const [feuilleDeuxComptes, setFeuilleDeuxComptes] = useState(false);
   const [fusionDeux, setFusionDeux] = useState(null);       // [idA, idB] : « C'est la même paire » ouvre la fusion existante
+  // (14 déc., budget-ventes) l'animation de la fusion (src/natif/relier-anim.js) chargée dès que la feuille s'ouvre
+  useEffect(() => { if (fusionDeux) chargerRelierAnim().catch(() => {}); }, [fusionDeux]);
   // `save` part après un court délai : l'écran garde SA copie (posée au geste), relue du nuage à `onCloudReady`.
   const [refusDeux, setRefusDeux] = useState(() => load(CLE_REFUS_DEUX_COMPTES, {}) || {});
   const [marquesDeux, setMarquesDeux] = useState(() => marquesUtiles(load(CLE_RETRAITS_DEUX_COMPTES, {}) || {}));
@@ -13674,6 +13697,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const pubRetoursRef = useRef('');
   useEffect(() => {
     if (!instancePrincipale || curSub === 'achats') return;
+    if (!AUTH.user?.id) return;
+    let vivant = true;
+    import('../retoursParCompte.js').then(({ publicationRetours, CLE_PUB_RETOURS, EVT_PUB_RETOURS }) => {
+    if (!vivant) return;
     try {
       const owner = AUTH.user?.id; if (!owner) return;
       const compteDe = (l) => { const c = l && l.compte; if (c && typeof c === 'object' && c.vinted_user_id != null) return { cle: 'vinted:' + c.vinted_user_id, nom: accNameOf(c) };
@@ -13691,6 +13718,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       save(CLE_PUB_RETOURS, { owner, at: Date.now(), ...pub });
       try { window.dispatchEvent(new CustomEvent(EVT_PUB_RETOURS)); } catch (_) {}
     } catch (_) { /* une publication ratée n'écrit rien */ }
+    }).catch(() => { /* morceau pas chargé : la publication d'avant reste */ });
+    return () => { vivant = false; };
   }, [instancePrincipale, curSub, retoursSuivis, litigesSuivis, accounts]);
   // (16 nov., lot achats-retour) Julien : « j'ai demandé un retour, donc j'ai fait un litige : ne me la propose pas ».
   // Les achats HORS RELIER (src/achatsHorsRelier.js) : retour (bordereau, avis par conversation), remboursement
@@ -17369,6 +17398,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (!publieAtelier) return;
     if (!Array.isArray(buys.items) || buys.error) return;
     if ((Array.isArray(buys.failedUids) ? buys.failedUids : []).some(u => !acctOff(u))) return;
+    let vivant = true;
+    import('../operations/atelier.js').then(({ achatsPourAtelier, CLE_ACHATS_ATELIER }) => {
+    if (!vivant) return;
     try {
       compterCalcul('achatsPourAtelier', ecranCalcul);
       const l = achatsPourAtelier({ vinted: buysBase, hors: offBuys, numParTx: buyNumByTxn, annule: (o) => achatAnnule(o) || achatHorsRelier(o, achatsHorsRelierRes), photo: orderPhoto });
@@ -17376,6 +17408,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       const avant = load(CLE_ACHATS_ATELIER, null);
       if (!(avant && avant.uid === uid && JSON.stringify(avant.l) === JSON.stringify(l))) save(CLE_ACHATS_ATELIER, { v: 1, uid, l, at: Date.now() });
     } catch (_) {}
+    }).catch(() => { /* morceau pas chargé : la publication d'avant reste */ });
+    return () => { vivant = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publieAtelier, buys.items, buys.error, buys.failedUids, buysBase, offBuys, buyNumByTxn, achatsHorsRelierRes]);
 
@@ -34869,7 +34903,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           vendus={(()=>{ try { return new Set((load('vinted_annonces_vendues', []) || []).map(String)); } catch (_) { return null; } })()}
           caseDe={(x)=>rangementDuNum(x) || ''} cleNum={cleNum} proposer={proposerFusion}
           Photo={(src)=><PhotoVinted src={src} alt="" loading="lazy"/>} Feuille={SheetShell} Bouton={Bouton} Segmente={Segmente}
-          onFusionner={(res, ap)=>{ const id = gesteVrm(tr('atelier.fusion.faite'), res.ops, { [CLE_FUSIONS]: MAG_FUSIONS.poser }, null, 'fiches.fusion'); relierFusion(ap, _gestes, id); setFusionDeux(null); }}
+          onFusionner={(res, ap)=>{ const id = gesteVrm(tr('atelier.fusion.faite'), res.ops, { [CLE_FUSIONS]: MAG_FUSIONS.poser }, null, 'fiches.fusion'); const fin = (m) => { if (m) m.relierFusion(ap, _gestes, id); setFusionDeux(null); }; if (_relierAnim) fin(_relierAnim); else chargerRelierAnim().then(fin, () => fin(null)); }}
           onClose={()=>setFusionDeux(null)}/>
       )}
       {photosComptesOuvert && (
