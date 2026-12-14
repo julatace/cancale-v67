@@ -16732,13 +16732,28 @@ async function offresTick() {
     const now = Date.now();
     const dues = Object.values(pv).filter((x) => x && x.at <= now && x.at > now - 2 * 86400000);
     // 5.421 : les gestes DUS de l'agent VRM passent aussi par ce minuteur (délai au hasard écoulé ; éteint ⇒ rien).
-    if (!dues.length) { const u0 = await activeUidForDomain(await domaineVintedOuvert()); if (u0) await agentTick(u0); return; }
+    if (!dues.length) { const u0 = await activeUidForDomain(await domaineVintedOuvert()); if (u0) { await agentTick(u0); await programmerOffresSiTemps(u0); } return; }
     const uid = await activeUidForDomain(await domaineVintedOuvert());
     if (!uid) return;
     await agentTick(uid);
-    if (!dues.some((x) => String(x.uid) === String(uid))) return;
+    if (!dues.some((x) => String(x.uid) === String(uid))) { await programmerOffresSiTemps(uid); return; }
     await autoAccepterOffres(uid);
   } catch (_) {}
+}
+// (14 déc., audit des automatismes) Une offre n'était PROGRAMMÉE que pendant une visite (un chargement de page complet) :
+//    en mode ordinateur allumé (la veille range les conversations sans recharger Vinted), ou si le vendeur restait sur la
+//    même page, aucune n'était jamais programmée. Quand rien n'est dû, le minuteur lance AU PLUS toutes les 2 à 4 min (au
+//    hasard, horodatage dans chrome.storage.local) un passage du moteur pour le compte de l'onglet : il lit seulement NOTRE
+//    base (offres captées) et programme ; aucun geste tant qu'aucune échéance n'est arrivée. Stockage muet ⇒ rien.
+const OFFRES_PROG_CLE = 'vrmOffresProgAt';
+async function programmerOffresSiTemps(uid) {
+  if (!uid) return 0;
+  let prochain = 0;
+  try { prochain = Number(((await chrome.storage.local.get(OFFRES_PROG_CLE))[OFFRES_PROG_CLE] || {}).at) || 0; } catch (_) { return 0; }
+  const t = Date.now();
+  if (prochain > t && prochain - t < 10 * 60000) return 0;
+  try { await chrome.storage.local.set({ [OFFRES_PROG_CLE]: { at: t + tirerEntre(2 * 60000, 4 * 60000) } }); } catch (_) { return 0; }
+  return autoAccepterOffres(uid);
 }
 function espaceAcceptMs() { return ESPACE_ACCEPT_MIN_MS + Math.floor(Math.random() * (ESPACE_ACCEPT_MAX_MS - ESPACE_ACCEPT_MIN_MS + 1)); }
 // Trois états : objet lu · `null` pas su (⇒ éteint) · éteint par défaut. L'app
@@ -17045,6 +17060,10 @@ function offreToujoursEnAttente(conversation, o) {
 }
 async function relireOffre(acc, o) {
   if (!o || !/^[\w-]{1,40}$/.test(String(o.conv || ''))) return { etat: 'pas-su' };
+  // (14 déc., audit des automatismes) La relecture est une LECTURE chez Vinted : elle prend sa place dans le budget de
+  //    lecture du compte (20/h, tous Chrome confondus). Budget épuisé (ou stockage muet) ⇒ « pas su » SANS requête.
+  const uidL = String((acc && acc.vinted_user_id) || (o && o.uid) || '');
+  if (uidL) { const cl = await compterLecture(uidL); if (!cl || !cl.ok) { noterDiag('offre_auto_relecture_budget'); return { etat: 'pas-su', budget: true }; } }
   const r = await vintedPage(acc, 'GET', `/api/v2/conversations/${o.conv}`, null, { timeoutMs: 12000 });
   if (!r || r.sansPage || r.pause || !r.ok) return { etat: 'pas-su', r };
   const e = offreToujoursEnAttente(r.json && r.json.conversation, o);
@@ -17182,6 +17201,15 @@ async function noteAcheteurCarte(msg, sender) {
 // vraies requêtes (`{ reply: { body, … } }`, docs/automatisation-vinted.md §3).
 // Une seule fabrique pour tous les envois (5.361, haute 21).
 function corpsReponseVinted(texte) { return { reply: { body: String(texte == null ? '' : texte), photo_temp_uuids: null, is_personal_data_sharing_check_skipped: false } }; }
+// (14 déc., audit des automatismes) Un retour qui dit « une GARDE a refusé AVANT le geste, rien n'est parti chez Vinted »
+//    (tour d'écriture d'un autre navigateur, plafond de l'heure, discrétion, vérification, pause, autre compte, stockage,
+//    abonnement, « pas su », sécurité du compte). L'offre n'est PAS traitée : elle reste prévue, reculée. La garde du PRIX
+//    (`garde-prix`) n'en est pas une : en automatique elle ne passera jamais, l'offre est à LUI (5.565).
+const CODES_GARDE_RIEN_PARTI = /^(tour|trop-d-actions|discretion|verification|tout-arrete|vinted-pause|vinted-absent|autre-compte|stockage|abonnement|pas-su|compte-bloque)$|^secu-/;
+function refusDeGardeOffre(r) {
+  if (!r || r.ok !== false || r.incertain || r.code === 'garde-prix') return false;
+  return r.rienParti === true || CODES_GARDE_RIEN_PARTI.test(String(r.code || ''));
+}
 async function repondreOffre({ uid, tx, oid, quoi, prix, conv, msg, pseudo = '', article = '', relue = false, item = '' }) {
   if (!uid || !tx || !oid) return { ok: false, error: 'offre incomplète' };
   const accts = await getStoredAccounts({ ouNull: true });
@@ -17301,6 +17329,7 @@ async function autoAccepterOffres(uid) {
   try { return await autoAccepterOffresUnPassage(uid, verrou); }
   finally { await lacherVerrouStock(OFFRES_VERROU, verrou); }
 }
+const PORTES_ATTENTE_OFFRES = ['ouverture', 'calme', 'sorte', 'file-pause'];
 async function autoAccepterOffresUnPassage(uid, verrou) {
   try {
     const reg = await offreAutoReglages();
@@ -17310,7 +17339,15 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
     const acc = accts.find((a) => String(a.vinted_user_id) === String(uid));
     if (!acc) return 0;
     if (await precieuxBloque(uid, 'offre-auto')) return 0;   // 5.438 : « compte précieux » ⇒ aucune acceptation (ni refus) automatique
-    if (await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true })) return 0;   // compte de l'onglet, pause (5.362 : la place est prise au geste seulement)
+    // compte de l'onglet, pause (5.362 : la place est prise au geste seulement).
+    // (14 déc., audit des automatismes) Une porte de DISCRÉTION qui dit seulement « attends » (Vinted vient d'être ouvert,
+    //    moment calme, 15 réponses cette heure, file en pause) n'arrête plus le passage AVANT la programmation : l'offre est
+    //    quand même PROGRAMMÉE (local, aucune requête chez Vinted, aucune lecture de profil), et le refus est appliqué juste
+    //    avant le geste. Avant, la visite tombait dans l'attente d'ouverture et l'offre n'était jamais programmée.
+    //    Les arrêts durs (abonnement, vérification, compte bloqué, pause de Vinted, autre compte, Tout arrêter) arrêtent tout.
+    const porte0 = await garde(uid, acc, { compter: false, sorte: 'offre', rythme: true });
+    const porteAttente = porte0 && porte0.code === 'discretion' && PORTES_ATTENTE_OFFRES.includes(porte0.quoi) && Number(porte0.attendreMs) > 0 ? porte0 : null;
+    if (porte0 && !porteAttente) return 0;
     // (5.342) Vinted a freiné CE compte (refus, « restreint ») : aucun geste automatique.
     if (await lireFreinRepub(uid)) { noterDiag('offre_auto_frein'); return 0; }
     const fPrud = await facteurPrudence(uid);           // 5.357 : délais doublés en prudence
@@ -17356,8 +17393,8 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       //    fois ; compte sans évaluation ⇒ selon SON réglage (oui par défaut, signalé) ; note PAS LUE ⇒ rien ne part (l'offre
       //    attend, rien n'est noté « faite »), la lecture est retentée au passage suivant. Le refus reste permis.
       if (quoi === 'accept' || quoi === 'contre') {
-        const nd = await noteDecisionAuto(uid, acc, o.acheteur, o.noteBrute, { lireProfil: lecturesNote < 2 });
-        if (!nd.note && o.acheteur) lecturesNote++;
+        const nd = await noteDecisionAuto(uid, acc, o.acheteur, o.noteBrute, { lireProfil: !porteAttente && lecturesNote < 2 });   // porte fermée : aucune lecture chez Vinted
+        if (!nd.note && o.acheteur && !porteAttente) lecturesNote++;
         if (!naPermetAuto(nd.decision)) {
           const dits = (await chrome.storage.local.get('vrmOffresGardeDit')).vrmOffresGardeDit || {};
           const cle = 'note:' + nd.decision + ':' + o.oid;
@@ -17376,18 +17413,22 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       // (5.308) Jamais une acceptation sur une paire vendue ailleurs, ni sur une
       // garde absente, incomplète ou périmée : l'offre attend, rien n'est envoyé,
       // et c'est dit une fois par offre (journal + diag). Le refus reste permis.
-      if (quoi === 'accept') {
+      // (14 déc., audit des automatismes, critique) : la CONTRE-OFFRE aussi — l'acheteur peut l'accepter et payer, elle
+      //    engage la paire comme une acceptation (l'Agent VRM la bloquait déjà, 5.529). Clé « dit une fois » à part.
+      if (quoi === 'accept' || quoi === 'contre') {
         const raison = offreGardeDit(reg.garde, o.item, Date.now());
         if (raison) {
           const dits = (await chrome.storage.local.get('vrmOffresGardeDit')).vrmOffresGardeDit || {};
-          if (!dits[o.oid]) {
-            dits[o.oid] = Date.now();
+          const cleG = (quoi === 'contre' ? 'c:' : '') + o.oid;
+          if (!dits[cleG]) {
+            dits[cleG] = Date.now();
             for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
             await chrome.storage.local.set({ vrmOffresGardeDit: dits });
-            noterDiag('offre_auto_garde_' + raison);
+            noterDiag('offre_auto_' + (quoi === 'contre' ? 'contre_' : '') + 'garde_' + raison);
+            const geste = quoi === 'contre' ? 'contre-offre NON envoyée' : 'NON acceptée';
             logActivity(raison === 'vendue-ailleurs'
-              ? `⛔ Offre de ${o.prix.toFixed(2)} € NON acceptée : ${motsExt().ce} est vendu${motsExt().e} ailleurs (retire l'annonce Vinted)`
-              : `⏸ Offre de ${o.prix.toFixed(2)} € pas acceptée : ouvre VRM pour qu'il vérifie qu'elle n'est vendue nulle part ailleurs`);
+              ? `⛔ Offre de ${o.prix.toFixed(2)} € ${geste} : ${motsExt().ce} est vendu${motsExt().e} ailleurs (retire l'annonce Vinted)`
+              : `⏸ Offre de ${o.prix.toFixed(2)} € ${quoi === 'contre' ? 'contre-offre pas envoyée' : 'pas acceptée'} : ouvre VRM pour qu'il vérifie qu'elle n'est vendue nulle part ailleurs`);
           }
           continue;
         }
@@ -17395,6 +17436,9 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       // Délai aléatoire depuis la PREMIÈRE fois où VRM voit l'offre.
       if (!pv[o.oid]) { pv[o.oid] = { at: Date.now() + (palier && reg.paliers.delais ? tirerEntre(reg.paliers.delais.min * 60000, reg.paliers.delais.max * 60000) : delaiOffreMs()) * (await facteurPrudence(uid)), uid: String(uid), quoi }; pvChange = true; await chrome.storage.local.set({ vrmOffresPrevues: pv }); noterDiag('offre_auto_prevue'); continue; }
       if (pv[o.oid].at > Date.now()) continue;
+      // (14 déc.) La porte de discrétion de l'entrée (attente d'ouverture, calme…) : rien ne part, ni relecture ni geste ;
+      //    l'offre reste prévue, reprise au prochain passage (minuteur de chaque minute).
+      if (porteAttente) { noterDiag('offre_auto_porte_' + porteAttente.quoi); break; }
       if (faites > 0) await new Promise((r) => setTimeout(r, espaceAcceptMs() * fPrud));   // étalement aléatoire entre deux gestes
       await prolongerVerrouStock(OFFRES_VERROU, verrou, OFFRES_VERROU_MS);
       // 5.356 : le mémo RELU juste avant le geste (jamais l'instantané du début).
@@ -17405,17 +17449,17 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
       //    fermée, supprimée — dernier dressing capté de ce compte, suppressions vues) : jamais
       //    une acceptation (elle vendrait une paire qui n'est plus là). Dit une fois par offre ;
       //    l'offre reste en attente (rien n'est noté « faite » : c'est à lui de décider).
-      if (quoi === 'accept') {
+      if (quoi === 'accept' || quoi === 'contre') {   // (14 déc.) la contre-offre aussi : elle peut vendre la paire
         const ind = await annonceIndisponibleLue(uid, o.item);
         if (ind) {
           const dits = (await chrome.storage.local.get('vrmOffresGardeDit')).vrmOffresGardeDit || {};
-          const cle = 'ind:' + o.oid;
+          const cle = 'ind:' + (quoi === 'contre' ? 'c:' : '') + o.oid;
           if (!dits[cle]) {
             dits[cle] = Date.now();
             for (const k in dits) if (dits[k] < Date.now() - 7 * 86400000) delete dits[k];
             await chrome.storage.local.set({ vrmOffresGardeDit: dits });
             noterDiag('offre_auto_annonce_' + ind);
-            logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € NON acceptée : l'annonce est ${ind === 'vendue' ? 'vendue' : ind === 'reservee' ? 'réservée' : ind === 'masquee' ? 'masquée' : ind === 'supprimee' ? 'supprimée' : 'fermée'} à la dernière lecture de ton dressing`);
+            logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € ${quoi === 'contre' ? 'contre-offre NON envoyée' : 'NON acceptée'} : l'annonce est ${ind === 'vendue' ? 'vendue' : ind === 'reservee' ? 'réservée' : ind === 'masquee' ? 'masquée' : ind === 'supprimee' ? 'supprimée' : 'fermée'} à la dernière lecture de ton dressing`);
           }
           continue;
         }
@@ -17430,7 +17474,28 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         noterDiag('offre_auto_plus_en_attente');
         continue;
       }
-      if (fil.etat !== 'attend') { noterDiag('offre_auto_relecture_' + (fil.r && fil.r.sansPage ? 'sans_onglet' : fil.r && fil.r.robot ? 'robot' : fil.r && fil.r.pause ? 'pause' : 'ratee')); break; }
+      if (fil.etat !== 'attend') {
+        noterDiag('offre_auto_relecture_' + (fil.budget ? 'budget' : fil.r && fil.r.sansPage ? 'sans_onglet' : fil.r && fil.r.robot ? 'robot' : fil.r && fil.r.pause ? 'pause' : 'ratee'));
+        // Pas d'onglet, pause de Vinted, vérification : rien n'est parti, on arrête le passage (comme avant).
+        if (fil.r && (fil.r.sansPage || fil.r.pause || fil.r.robot)) break;
+        // (14 déc., audit des automatismes) Budget de lecture épuisé : aucune requête n'est partie — l'offre est reculée
+        //    de 5 à 10 min (pas d'essai compté) et le passage s'arrête (les autres offres attendent le même budget).
+        if (fil.budget) { pv[o.oid] = Object.assign({}, pv[o.oid], { at: Date.now() + tirerEntre(5 * 60000, 10 * 60000) }); pvChange = true; break; }
+        // Une lecture RATÉE (404, 5xx, forme inattendue) : avant, rejouée chaque minute pendant 48 h et elle bloquait les
+        //    autres offres du compte. Désormais reculée (5 à 15 min, puis le double à chaque échec) ; au 5e échec l'offre est
+        //    close dans le mémo et c'est dit UNE fois : elle est à lui. Les autres offres du compte passent.
+        const essais = (Number(pv[o.oid] && pv[o.oid].essais) || 0) + 1;
+        if (essais > 4) {
+          st[o.oid] = Date.now(); delete pv[o.oid]; pvChange = true;
+          await chrome.storage.local.set({ vrmOffresFaites: st, vrmOffresPrevues: pv });
+          noterDiag('offre_auto_relecture_abandon');
+          logActivity(`⏸ Offre de ${o.prix.toFixed(2)} € illisible chez Vinted après ${essais} essais : VRM n'y touche plus, c'est à toi de la trancher`);
+          continue;
+        }
+        pv[o.oid] = Object.assign({}, pv[o.oid], { essais, at: Date.now() + tirerEntre(5 * 60000, 15 * 60000) * 2 ** (essais - 1) });
+        pvChange = true;
+        continue;
+      }
       // (5.366) Sécurité du compte : repos de nuit, « si tu es là », prudence, Tout arrêter,
       // plafonds, pas de rafale. Refus ⇒ l'offre reste prévue (rien n'est noté « faite »).
       if (await secuGeste('vinted', uid, 'offre', 'auto')) break;
@@ -17449,6 +17514,13 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
           // 5.437 : la RAISON de chaque palier au journal (écart, tour, demande, ancienneté, offre, note, arrondi).
           await noterJournal(uid, 'contre_offre', { a: o.item, x: o.tx, p: o.prix, vers: palier.prix, auto: true, v: rc.variante, ...(Array.isArray(palier.raisons) ? { r: palier.raisons.map((x) => x.k + ':' + x.v).join(' ').slice(0, 160) } : {}) });
           logActivity(`↗️ Offre de ${o.prix.toFixed(2)} € : contre-offre à ${palier.prix} € (${palier.tours ? 'tour ' + (palier.i + 1) + '/' + palier.tours : 'palier ' + (palier.i + 1)}, plancher ${palier.plancher} €)${Array.isArray(palier.raisons) ? ' — ' + phraseRaisonsPalier(palier.raisons) : ''}`);
+          continue;
+        }
+        // (14 déc., audit des automatismes) Contre-offre INCERTAINE (la page n'a pas répondu clairement) : elle est peut-être
+        //    partie. Le palier reste noté (jamais rejoué à une nouvelle offre de l'acheteur) et l'offre reste close ; c'est dit.
+        if (rc && rc.incertain) {
+          noterDiag('offre_auto_contre_incertain');
+          logActivity(`⚠️ Contre-offre à ${palier.prix} € peut-être partie : regarde la conversation sur Vinted (rien ne sera renvoyé)`);
           continue;
         }
         // Rien n'est parti : le palier est rendu (il pourra être joué), l'offre reste prévue.
@@ -17480,12 +17552,21 @@ async function autoAccepterOffresUnPassage(uid, verrou) {
         }
         break;
       }
+      // (14 déc., audit des automatismes) Une GARDE a refusé au moment du geste (tour d'écriture, plafond de l'heure,
+      //    discrétion…) : rien n'est parti chez Vinted. Avant, l'offre était notée « traitée » pour 7 jours, sans un mot.
+      //    Elle reste PRÉVUE, reculée de l'attente dite par la garde (au moins un nouveau délai au hasard) ; on arrête le lot.
+      if (refusDeGardeOffre(r)) {
+        pv[o.oid] = Object.assign({}, pv[o.oid] || { uid: String(uid), quoi }, { at: Date.now() + Math.max(Number(r.attendreMs) || 0, delaiOffreMs()) });
+        pvChange = true;
+        noterDiag('offre_auto_garde_au_geste_' + String(r.code || 'rien_parti').slice(0, 24));
+        break;
+      }
       st[o.oid] = Date.now(); delete pv[o.oid]; pvChange = true;
       await chrome.storage.local.set({ vrmOffresFaites: st, vrmOffresPrevues: pv });   // écrit AVANT de boucler : un worker tué ne retraite pas
       if (r && r.ok) {
         faites += 1;
         await noterJournal(uid, quoi === 'accept' ? 'offre_acceptee' : 'offre_refusee', { a: o.item, x: o.tx, p: o.prix, auto: true, v: r.variante });
-        if (quoi === 'accept') logActivity(`✅ Offre de ${o.prix.toFixed(2)} € acceptée automatiquement (ton mini : ${min} €)`);
+        if (quoi === 'accept') logActivity(`✅ Offre de ${o.prix.toFixed(2)} € acceptée automatiquement (${palier && palier.accepter ? `plancher ${palier.plancher} €, marge flexible ${reglagesPaliersExt(Object.assign({}, reg.paliers, { actif: true })).flexible} €` : `ton mini : ${min} €`})`);   // (14 déc.) « rester flexible » : son plancher et sa marge, jamais « undefined »
         else logActivity(`↩️ Offre de ${o.prix.toFixed(2)} € refusée automatiquement (ton seuil : ${refuse} €)${r.variante ? ` + ton message (version ${r.variante})` : (reg.msgRefus && r.messagePasParti ? " — ton message n'est pas parti" : '')}`);
         notifierApp({ type: 'maj', quoi: 'ventes', uid: String(uid) });
       } else { break; }                                 // garde-fou atteint ou refus de Vinted : on arrête le lot (pas de refus en série)
@@ -45509,6 +45590,21 @@ async function agentTick(uid) {
       const c2 = await compterAction(String(uid), ACTIONS_MAX_HEURE - RESERVE_GESTES);
       if (!c2.ok) { await agentNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + 15 * 60000 }); return 0; }
       r = await interfaceVinted(acc, 'message', { conv: du.conv, texte: du.texte });
+    }
+    // (14 déc., audit des automatismes) Une GARDE a refusé au geste (tour, plafond, discrétion…) : rien n'est parti chez
+    //    Vinted. Avant : « 🤖 … — refusé. » au journal et l'offre close. Elle redevient PRÉVUE (au moins 5 min plus tard),
+    //    « faite » retiré, et le palier d'une contre-offre rendu.
+    if (du.sorte === 'offre' && refusDeGardeOffre(r)) {
+      const fa = (await chrome.storage.local.get('vrmOffresFaites')).vrmOffresFaites || {};
+      if (fa[du.oid]) { delete fa[du.oid]; await chrome.storage.local.set({ vrmOffresFaites: fa }); }
+      if (du.geste === 'contre') {
+        const jt = (await chrome.storage.local.get('vrmContreOffres')).vrmContreOffres || {};
+        if (jt[String(du.tx)]) { jt[String(du.tx)].i = (jt[String(du.tx)].i || []).filter((x) => x !== du.palier); await chrome.storage.local.set({ vrmContreOffres: jt }); }
+      }
+      await agentNoter(uid, { id: du.id, etat: 'prevu', du: Date.now() + Math.max(Number(r.attendreMs) || 0, 5 * 60000) });
+      noterDiag('agent_garde_au_geste_' + String(r.code || 'rien_parti').slice(0, 24));
+      { const f2 = freinArret(r); if (f2) await agentArreter(uid, f2); }
+      return 0;
     }
     const eg = r && r.ok === true && !r.data ? 'confirme' : etatGesteVinted(r);
     const etat = eg === 'confirme' ? 'fait' : eg === 'incertain' || (r && r.incertain) ? 'incertain' : 'refuse';
