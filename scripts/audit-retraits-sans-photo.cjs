@@ -73,6 +73,8 @@ export { React };
   }
   // La vitrine : la section publie les points (vitrineRetraits.js), la vitrine les lit. Un colis sans achat relié par identité
   // n'a JAMAIS de photo devinée (`rangeeRetrait`) : sa place est réservée, et les deux colis sont montrés.
+  // (14 déc., finition #25) La place réservée est `av3-sans-photo` ou `av3-logo` PARMI les classes : la vignette « sans photo »
+  // commune (`SansPhoto`) pose aussi `n-v4-vig` à côté — c'est la même place, jugée sur la classe, pas sur l'attribut entier.
   {
     let html = '', err = '';
     try {
@@ -87,7 +89,7 @@ export { React };
     } catch (e) { err = String(e && e.message || e); }
     dit(!err, '« vitrine » · un colis SANS photo se dessine sans erreur', err);
     dit((html.match(/data-av-rangee=/g) || []).length === 2, '« vitrine » · les deux colis sont montrés (aucun caché)', String((html.match(/data-av-rangee=/g) || []).length));
-    dit((html.match(/data-av-photo=""/g) || []).length === 2 && (html.match(/class="av3-(sans-photo|logo)"/g) || []).length >= 2, '« vitrine » · aucune photo devinée (aucun achat relié) : la place est réservée', String((html.match(/data-av-photo=""/g) || []).length));
+    dit((html.match(/data-av-photo=""/g) || []).length === 2 && (html.match(/class="(?:[^"]*\s)?av3-(?:sans-photo|logo)(?:\s[^"]*)?"/g) || []).length >= 2, '« vitrine » · aucune photo devinée (aucun achat relié) : la place est réservée', String((html.match(/data-av-photo=""/g) || []).length));
   }
   fs.rmSync(dir, { recursive: true, force: true });
   console.log(ko ? `\n❌ ${ko} rouge(s)` : '\n✅ tout vert'); process.exit(ko ? 1 : 0);
