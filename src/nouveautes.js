@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (14 déc., orion-annonces) docs/passation/historique-vinted-extension.md « Orion lit toutes les annonces » : extension 5.648.0.
+  { id: 'orion-annonces-toutes', date: '2026-12-14', titre: 'iPhone : toutes tes annonces lues', phrase: 'Fais défiler ton dressing sur Orion : tout arrive.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.
   { id: 'stock-messages-favoris-nets', date: '2026-12-14', titre: 'Stock, Messages et Favoris plus nets', phrase: 'Moins de texte : une seule barre de gestes sur Favoris.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'orion-annonces-toutes': {
+    en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
+    es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],
+    it: ['iPhone: tutti i tuoi annunci letti', 'Scorri il tuo guardaroba su Orion: arriva tutto.'],
+    de: ['iPhone: alle deine Anzeigen gelesen', 'Scrolle deinen Kleiderschrank in Orion: alles kommt an.'],
+  },
   'stock-messages-favoris-nets': {
     en: ['Stock, Messages and Favourites, cleaner', 'Less text: one single row of actions on Favourites.'],
     es: ['Stock, Mensajes y Favoritos más claros', 'Menos texto: una sola barra de acciones en Favoritos.'],
