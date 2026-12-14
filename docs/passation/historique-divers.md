@@ -3558,3 +3558,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 (Déplacée de CLAUDE.md §9 le 14 déc., intégration)
 - **13 déc. · Ventes et Achats comme Kops (ligne-transport)** : sous chaque vente SON transporteur (logo + nom, JAMAIS le point relais — sa décision), sous chaque achat en route le transporteur et SON point d'arrivée (suivi de SA transaction) ; statuts sur une ligne ; ext. 5.645 : le point de « Détails » (nouvelle adresse de Vinted) lu, l'adresse APPRISE de sa page. `2026-12-13-ligne-transport.md`. Geste : installer l'extension.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **13 déc. · Bordereau sans N° ⇒ « N° ? » + le titre (tampon-n-inconnu)** : SA décision remplace le 5 déc. (« l'état, jamais le titre ») ; `texteDuCartouche`, `audit-tampon-sans-num`. Geste : aucun.

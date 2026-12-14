@@ -20,6 +20,10 @@
 //      N°53 (sorti, puis sa vente ANNULÉE) : « Remettre » le rend dans SA case ; N°54 (vente annulée, sa case prise
 //      par N°42) : rien n'est posé par-dessus, il attend dans « À ranger » (`vrm_stock_garder`) ;
 //      un article remis n'est plus jamais sorti tout seul.
+// (14 déc., N° 213 — Julien : « elle doit l'enlever toute seule ») N°55 : « Le colis est prêt à être retiré au point
+//    relais » (chez l'ACHETEUR, champ machine `waiting`) sort tout seul (avant : il restait, le statut n'était pas
+//    « parti » pour le stock et la vente se bloquait elle-même) ; sa ligne dit « Sortie seule » et porte « Annuler »,
+//    qui le rend à SA case (vendu compris) et le garde : plus jamais sorti tout seul. « 1 … sortie seule aujourd'hui ».
 const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_modules', 'playwright'));
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
@@ -30,9 +34,9 @@ const now = Date.now();
 const iso = (h) => new Date(now - h * 3600e3).toISOString();
 
 // Étagère B : 5 rangées × 2 colonnes (cases 0 à 9) ; « Cartons au sol » : une pile d'une colonne.
-const MEUBLES = [{ id: 'm1', name: 'Étagère B', type: 'etagere', rows: 5, cols: 2 }, { id: 'p1', name: 'Cartons au sol', type: 'pile', rows: 3, cols: 1 }];
+const MEUBLES = [{ id: 'm1', name: 'Étagère B', type: 'etagere', rows: 6, cols: 2 }, { id: 'p1', name: 'Cartons au sol', type: 'pile', rows: 3, cols: 1 }];
 const SLOTS = { '41': { m: 'm1', i: 0 }, '46': { m: 'm1', i: 1 }, '42': { m: 'm1', i: 2 }, '49': { m: 'm1', i: 3 }, '43': { m: 'm1', i: 4 }, '51': { m: 'm1', i: 5 },
-  '44': { m: 'm1', i: 6 }, '48': { m: 'm1', i: 8 }, '50': { m: 'm1', i: 9 }, '45': { m: 'p1', i: 2 }, '47': { m: 'p1', i: 1 } };
+  '44': { m: 'm1', i: 6 }, '48': { m: 'm1', i: 8 }, '50': { m: 'm1', i: 9 }, '45': { m: 'p1', i: 2 }, '47': { m: 'p1', i: 1 }, '55': { m: 'm1', i: 10 } };
 // Déjà sortis tout seuls, puis leur vente ANNULÉE (vente 9007, 9008) : N°53 avait la case 7 (libre), N°54 la case 2 (prise par N°42).
 const JOURNAL = {
   '53': { cle: '53', num: '53', titre: 'Paire cinquante-trois', source: 'meubles', meubleId: 'm1', i: 7, itemName: 'Étagère B', nom: 'rangée 4, colonne 2', statut: 'Colis livré', plateforme: 'Vinted', at: now - 5 * 3600e3 },
@@ -42,10 +46,11 @@ const vente = (tx, titre, status, item) => ({ transaction_id: tx, item_id: item,
 const VENTES = [vente(9001, 'Paire quarante et un', 'Commande finalisée', 7041), vente(9002, 'Paire quarante-deux', 'Le paiement a été validé', 7042),
   vente(9003, 'Paire quarante-trois', 'Commande annulée', 7043), vente(9004, 'Paire quarante-quatre', "En cours d'acheminement", 7044),
   vente(9005, 'Paire quarante-cinq', 'Colis livré', 7045), vente(9006, 'Paire quarante-six', 'Retour initié', 7046),
-  vente(9007, 'Paire cinquante-trois', 'Commande annulée', 7053), vente(9008, 'Paire cinquante-quatre', 'Commande annulée', 7054)];
-const OV = { '9001': { numero: '41' }, '9002': { numero: '42' }, '9003': { numero: '43' }, '9004': { numero: '44' }, '9005': { numero: '45' }, '9006': { numero: '46' }, '9007': { numero: '53' }, '9008': { numero: '54' } };
+  vente(9007, 'Paire cinquante-trois', 'Commande annulée', 7053), vente(9008, 'Paire cinquante-quatre', 'Commande annulée', 7054),
+  { ...vente(9009, 'Paire cinquante-cinq', 'Le colis est prêt à être retiré au point relais', 7055), transaction_user_status: 'waiting' }];
+const OV = { '9001': { numero: '41' }, '9002': { numero: '42' }, '9003': { numero: '43' }, '9004': { numero: '44' }, '9005': { numero: '45' }, '9006': { numero: '46' }, '9007': { numero: '53' }, '9008': { numero: '54' }, '9009': { numero: '55' } };
 const ANN = { id: 7044, title: 'Paire quarante-quatre', price: { amount: '40.0', currency_code: 'EUR' }, is_closed: false, is_draft: false, is_hidden: false, photo: null, status: 'Très bon état', nPhotos: 3 };
-const FICHES = { '7041': { numero: '41' }, '7042': { numero: '42' }, '7043': { numero: '43' }, '7045': { numero: '45' }, '7046': { numero: '46' }, '7053': { numero: '53' }, '7054': { numero: '54' }, '7044': { numero: '44' }, '7047': { numero: '47' }, '7048': { numero: '48' }, '7049': { numero: '49' }, '7050': { numero: '50' }, '7051': { numero: '51' } };
+const FICHES = { '7041': { numero: '41' }, '7042': { numero: '42' }, '7043': { numero: '43' }, '7045': { numero: '45' }, '7046': { numero: '46' }, '7053': { numero: '53' }, '7054': { numero: '54' }, '7044': { numero: '44' }, '7047': { numero: '47' }, '7048': { numero: '48' }, '7049': { numero: '49' }, '7050': { numero: '50' }, '7051': { numero: '51' }, '7055': { numero: '55' } };
 // Leboncoin : reliées à la main (`vrm_lbc_liens`) ; eBay : par le SKU VRM-{n°}.
 const LBC = { L1: { txId: 'L1', id: 'L1', itemId: '601', isSeller: true, price: 5000, parcelStatus: 'in_transit', stepLabel: 'Colis envoyé', title: 'Paire quarante-huit LBC' },
   L2: { txId: 'L2', id: 'L2', itemId: '602', isSeller: true, price: 5000, stepLabel: 'À envoyer', title: 'Paire cinquante LBC' } };
@@ -147,7 +152,7 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
     const T = ' [' + vp.width + ']';
     try {
       const { ctx, pg, errs, L } = await rendre(b, vp);
-      const sorti = await attendre(() => { const p = poses(L); return !p.includes('41') && !p.includes('48') && !p.includes('49'); }, 25000);
+      const sorti = await attendre(() => { const p = poses(L); return !p.includes('41') && !p.includes('48') && !p.includes('49') && !p.includes('55'); }, 25000);
       await pg.waitForTimeout(800);
       const ps = poses(L);
       dit(sorti && !ps.includes('41'), 'N°41 (« Commande finalisée ») sort de sa case, au nuage' + T, ps.join(','));
@@ -155,10 +160,18 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
       dit(['42', '43', '44', '46'].every((n) => ps.includes(n)), 'restent : à poster (42), annulée (43), encore en ligne (44), retour (46)' + T, ps.join(','));
       dit(!ps.includes('48') && !ps.includes('49'), 'N°48 (Leboncoin « Colis envoyé ») et N°49 (eBay « Expédiée ») sortent' + T, ps.join(','));
       dit(ps.includes('50') && ps.includes('51'), 'restent : N°50 (Leboncoin à envoyer) et N°51 (eBay à expédier)' + T, ps.join(','));
+      dit(!ps.includes('55'), 'N°55 (« prêt à être retiré au point relais » chez l’acheteur) sort tout seul' + T, ps.join(','));
       const main = (L.find((r) => r.id === 'main') || {}).data || {};
       dit(JSON.stringify((main.vinted_sale_overrides || OV)['9001']) === JSON.stringify({ numero: '41' }), 'la vente garde son numéro (41)' + T);
       // Le Stock 2D, dans la vue qui S'OUVRE (aucun clic de vue) : « Sortis car partis » est là.
       await pg.goto(`http://localhost:${PORT}/?tab=garage`, { waitUntil: 'domcontentloaded' });
+      // (14 déc.) Au téléphone (9 déc., Stock visuel v4) « Sortis car partis » vit derrière « ⋯ » → « Tout le stock ».
+      if (vp.width < 600) {
+        await pg.waitForSelector('[data-sm-v4]', { timeout: 30000 }).catch(() => {});
+        await pg.evaluate(() => { try { window.dispatchEvent(new CustomEvent('vrm:v4-plus', { detail: { tab: 'garage' }, cancelable: true })); } catch (_) {} });
+        await pg.waitForSelector('[data-v4st-vers-liste]', { timeout: 15000 }).catch(() => {});
+        await pg.locator('[data-v4st-vers-liste]').first().click().catch(() => {});
+      }
       const vu = await pg.waitForSelector('[data-stock-sortis-meubles]', { timeout: 30000 }).then(() => true).catch(() => false);
       const vue = await pg.$eval('[data-sr-vue]', (e) => e.getAttribute('data-sr-vue')).catch(() => '?');
       const liste = vu ? await pg.$$eval('[data-stock-sorti-meuble]', (els) => els.map((e) => e.getAttribute('data-stock-sorti-meuble')).sort().join(',')) : '';
@@ -169,7 +182,7 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
       // « Voir les autres » s'il y en a plus que montrés.
       const plus = await pg.$('[data-stock-sortis-tous]'); if (plus) await plus.click();
       const toute = vu ? await pg.$$eval('[data-stock-sorti-meuble]', (els) => els.map((e) => e.getAttribute('data-stock-sorti-meuble')).sort().join(',')) : '';
-      dit(toute === '41,45,48,49,53,54', 'le Stock dit « Sortis car partis » : N°41, 45, 48, 49, et 53, 54 (sortis avant)' + T, toute || liste);
+      dit(toute === '41,45,48,49,53,54,55', 'le Stock dit « Sortis car partis » : N°41, 45, 48, 49, et 53, 54 (sortis avant)' + T, toute || liste);
       const tE = vu ? await pg.$eval('[data-stock-sorti-meuble="49"]', (e) => e.innerText).catch(() => '') : '';
       const t53 = vu ? await pg.$eval('[data-stock-sorti-meuble="53"]', (e) => e.innerText).catch(() => '') : '';
       dit(/Étagère B/.test(t53) && /Colis livré/.test(t53), 'la ligne dit d’où il sort et ce que disait Vinted' + T, t53.replace(/\s+/g, ' '));
@@ -177,9 +190,15 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
       if (vu && process.env.BANC_CAPTURES) { await pg.$eval('[data-stock-sortis-meubles]', (e) => e.scrollIntoView({ block: 'center' })); await pg.waitForTimeout(400);
         await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `${vp.width}-18-sortis-car-partis-${process.env.BANC_THEME === 'clair' ? 'clair' : 'sombre'}.png`) }); }
       // JAMAIS « Remettre » pour un article vendu et pas annulé.
-      const vendusAvecBouton = vu ? await pg.$$eval('[data-stock-remettre-meuble]', (els) => els.map((e) => e.getAttribute('data-stock-remettre-meuble')).filter((k) => ['41', '45', '48', '49'].includes(k))) : ['?'];
-      dit(vu && !vendusAvecBouton.length, 'vendus et pas annulés (41, 45, 48, 49) : aucun « Remettre »' + T, vendusAvecBouton.join(','));
-      dit(/acheteur/i.test(tE), 'la ligne d’un vendu dit qu’il est chez son acheteur' + T, tE.replace(/\s+/g, ' '));
+      const vendusAvecBouton = vu ? await pg.$$eval('[data-stock-remettre-meuble]', (els) => els.map((e) => e.getAttribute('data-stock-remettre-meuble')).filter((k) => ['41', '45', '48', '49', '55'].includes(k))) : ['?'];
+      dit(vu && !vendusAvecBouton.length, 'vendus et pas annulés (41, 45, 48, 49, 55) : aucun « Remettre »' + T, vendusAvecBouton.join(','));
+      // (14 déc.) Sortis TOUT SEULS : la ligne le dit (« Sortie seule · … ») et porte « Annuler » (si VRM s'est trompé).
+      dit(/Sortie seule/i.test(tE), 'la ligne d’un vendu sorti tout seul dit « Sortie seule »' + T, tE.replace(/\s+/g, ' '));
+      const annul = vu ? await pg.$$eval('[data-stock-annuler-sortie]', (els) => els.map((e) => e.getAttribute('data-stock-annuler-sortie')).sort().join(',')) : '';
+      dit(annul === '41,45,48,49,55', '« Annuler » sur chaque sortie seule, rien sur les autres' + T, annul);
+      const jour = await pg.$eval('[data-stock-sortis-jour]', (e) => Number(e.getAttribute('data-stock-sortis-jour'))).catch(() => -1);
+      const piedJ = await pg.$eval('[data-stock-sortis-meubles]', (e) => e.innerText).catch(() => '');
+      dit(jour === 5 && /5 paires sorties seules aujourd/.test(piedJ), 'une ligne discrète : « 5 paires sorties seules aujourd’hui »' + T, String(jour));
       const h = vu ? await pg.$eval('[data-stock-remettre-meuble="53"]', (e) => e.getBoundingClientRect().height).catch(() => 0) : 0;
       dit(h >= 44, '« Remettre » (N°53, vente annulée) fait au moins 44 px' + T, String(h));
       if (h) await pg.click('[data-stock-remettre-meuble="53"]');
@@ -191,10 +210,17 @@ const attendre = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.
       const garde54 = await attendre(() => !!(((L.find((r) => r.id === 'main') || {}).data || {}).vrm_stock_garder || {})['54'], 8000);
       const sl = slotsNuage(L);
       dit(h54 && garde54 && !sl['54'] && sl['42'] && sl['42'].i === 2, 'N°54 (sa case prise par N°42) : rien posé par-dessus, il attend dans « À ranger »' + T, JSON.stringify({ s54: sl['54'] || null, s42: sl['42'] || null, garde54 }));
+      // (14 déc.) « Annuler » la sortie seule de N°55 : SA case (Étagère B, case 10), gardé.
+      const h55 = await pg.$eval('[data-stock-annuler-sortie="55"]', (e) => e.getBoundingClientRect().height).catch(() => 0);
+      dit(h55 >= 44, '« Annuler » (N°55) fait au moins 44 px' + T, String(h55));
+      if (h55) await pg.click('[data-stock-annuler-sortie="55"]');
+      const re55 = await attendre(() => { const m = ((L.find((r) => r.id === 'main') || {}).data) || {}; const x = (m.vrm_slots || {})['55']; return x && x.m === 'm1' && Number(x.i) === 10 && (m.vrm_stock_garder || {})['55']; }, 8000);
+      dit(re55, '« Annuler » rend N°55 dans SA case et le garde (plus jamais sorti tout seul), au nuage' + T, JSON.stringify(slotsNuage(L)['55'] || null));
+      if (vu && process.env.BANC_CAPTURES) { await pg.waitForTimeout(400); await pg.screenshot({ path: path.join(process.env.BANC_CAPTURES, `${vp.width}-19-apres-annuler-${process.env.BANC_THEME === 'clair' ? 'clair' : 'sombre'}.png`) }); }
       // Remis, il n'est plus sorti tout seul : un nouveau passage sur Ventes le laisse.
       await pg.goto(`http://localhost:${PORT}/?tab=cat_ventes`, { waitUntil: 'domcontentloaded' });
       await pg.waitForTimeout(6000);
-      dit(poses(L).includes('53') && ['42', '43', '44', '46', '47', '50', '51'].every((n) => poses(L).includes(n)), 'remis, il n’est plus retiré tout seul ; le reste ne bouge pas' + T, poses(L).join(','));
+      dit(poses(L).includes('53') && poses(L).includes('55') && ['42', '43', '44', '46', '47', '50', '51'].every((n) => poses(L).includes(n)), 'remis, il n’est plus retiré tout seul ; le reste ne bouge pas' + T, poses(L).join(','));
       dit(!errs.length, 'aucune erreur de page' + T, errs.join(' | '));
       await ctx.close();
     } catch (e) { dit(false, 'le scénario a pu s’exécuter' + T, String(e && e.message || e).split('\n')[0]); }

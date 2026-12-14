@@ -480,9 +480,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **14 déc. · Stock : vendue ET expédiée (prouvée par identité) ⇒ sortie seule (N° 213)** : la vente ne se bloque plus elle-même, « Colis fait » ne masque plus le dépôt, relais/en route lus ; « Annuler » ; `audit-sortie-seule`. `historique-interface-stock.md`. Geste : aucun.
 - **14 déc. · Extension sobre (ext. 5.646.0) + intégration des lots du 13 déc. (`claude/integration-14dec`)** : panneau sobre, aucun garde-fou touché ; indicateurs d'Aujourd'hui sans « ≥ » (manque nommé, bénéfice semaine ⇒ Ma semaine). `2026-12-14-extension-sobre.md`. Geste : installer l'extension.
 - **14 déc. · E-mails et notifications des bilans (fix-mails-bilan-masse)** : part des bilans prise sur le plafond Brevo du JOUR, tenu en base (`vrm_emails_jour`), dimanche Leboncoin seul + langue, colis à retirer relus comme le widget, clients partis/cycle bornés · `historique-securite-base-serveur.md` · geste : aucun.
-- **13 déc. · Bordereau sans N° ⇒ « N° ? » + le titre (tampon-n-inconnu)** : SA décision remplace le 5 déc. (« l'état, jamais le titre ») ; `texteDuCartouche`, `audit-tampon-sans-num`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).

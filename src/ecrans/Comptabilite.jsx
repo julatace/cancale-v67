@@ -387,6 +387,7 @@ import { fusionnerConversation } from "../conversations.js";
 import {etatCommandeEbay} from '../../api/_lib/ebay-etat-commande.js';
 // ⟦← App.jsx #54⟧
 import {ventesPartiesParPreuve, suiviDuBord, etapeEnvoiVente, lectureAVerifier} from '../../api/_lib/depart-vente.js';
+import { candidatsVinted, preuvesDepartStock, statutDitParti } from '../sortieExpedition.js';   // (14 déc., N° 213) la sortie seule d'une paire expédiée
 import { partiParPreuve, vuPartir } from '../etiquettesDepart.js';
 // ⟦← App.jsx #55⟧
 import {colisLbcAPoster,lbcColisAPoster,totalColis,colisLbcVendeur} from '../../api/_lib/colis-sites.js';
@@ -10507,11 +10508,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // Colis fait, expédié à la main, traité depuis le panneau, e-mail du transporteur
   // pour le n° EXACT de son bordereau, prise en charge lue (`depart_*`). Map tx →
   // raison ; publiée pour Ventes et la loupe (src/departVente.js).
-  const partisVinted = useMemo(() => {
+  // (14 déc., N° 213) `partisStock` : la même preuve, rejouée SANS les déclarations (« Colis fait »…), pour la sortie du
+  // Stock — sinon « Colis fait » coché masquait l'e-mail de dépôt de SON n° (src/sortieExpedition.js `preuvesDepartStock`).
+  const { m: partisVinted, stock: partisStock } = useMemo(() => {
     // (11 nov., lot DJ3) + le n° lu sur SON étiquette (`vrm_bord_transporteurs`, par transaction) quand
     // l'e-mail du bordereau n'en porte pas, et l'étiquette captée sans e-mail : l'e-mail de dépôt de CE n°
     // prouve le départ (api/_lib/depart-vente.js `bordsAvecEtiquettes`, identité seulement).
-    const m = ventesPartiesParPreuve({
+    const args = {
       bordsParTx: bordsParTransaction(emailBords, isBordHidden), etiquettes: pdfEtiquettesParTx(), shipDone, bordsShipped, panelBordsDone,
       lignesEmail: Array.isArray(tracking) ? tracking : null, departs: vcLoc0.departs,
       ventesMs: Object.fromEntries((sales.items || []).filter((o) => o && o.transaction_id != null && tsCommande(o)).map((o) => [String(o.transaction_id), tsCommande(o)])),
@@ -10522,9 +10525,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       expediees: envoisVinted && envoisVinted.expediees instanceof Map ? envoisVinted.expediees : null,
       // (11 déc., colis-deduits) l'acheteur a reçu sa commande (relié par identité).
       recues: recuesVentes && recuesVentes.parTx instanceof Map ? recuesVentes.parTx : null,
-    });
+    };
+    const m = ventesPartiesParPreuve(args);
     publierDepartsVinted(m);
-    return m;
+    let stock = new Map(); try { stock = preuvesDepartStock(args); } catch (_) { stock = new Map(); }
+    return { m, stock };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [emailBords, bordsHidden, shipDone, bordsShipped, panelBordsDone, tracking, vcLoc0.departsCle, sales.items, transp, etiqLuesTic, versements, envoisVinted, recuesVentes]);
   // Parti par UNE preuve sûre (Colis fait compris) : ce que chaque liste « à envoyer » de l'écran écarte.
@@ -20576,20 +20581,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   useEffect(() => {
     if (baseKO || !Array.isArray(sales.items) || sales.loading || nomsVentesKO.length) return;
     if (!Array.isArray(listings.items) || listings.loading || listings.incomplet || listings.error) return;
+    // (16 nov., lot retirer-case-compact) UNE règle (`partieDuStock`, src/stockSortie.js) : le statut Vinted parti, OU une
+    // preuve de départ par identité (n° EXACT de son bordereau, n° de transaction) ; jamais une vente annulée/qui revient,
+    // jamais « Colis fait » seul, jamais une absence.
+    // (14 déc., N° 213 — Julien : « elle doit l'enlever toute seule ») Les candidats par `candidatsVinted`
+    // (src/sortieExpedition.js) : la vente n'est plus son propre « porteur » (même n° de transaction, SON annonce), la preuve
+    // est relue sans « Colis fait » (`partisStock`), le statut lu par `statutDitParti` (relais, en route, champ machine).
+    const phraseSortie = (c) => (c.preuve === 'statut' ? c.statut : tr('stock.sortieSeule.preuve.' + c.preuve));
     const parCle = new Map();
-    for (const o of sales.items) {
-      // (16 nov., lot retirer-case-compact) UNE règle (`partieDuStock`, src/stockSortie.js) : le statut Vinted parti, OU la
-      // preuve du transporteur pour le n° EXACT de son bordereau (`partisVinted` : e-mail de dépôt, prise en charge) ;
-      // jamais une vente annulée/qui revient, jamais « Colis fait » seul, jamais une absence.
-      if (!o || o.transaction_id == null || !String(o.status || '')) continue;
-      const annulee = classifyOrderStatus(String(o.status)) === 'cancelled' || venteQuiRevient(o);
-      const statutParti = venteSortieDuStock(o), raisonDepart = partisVinted.get(String(o.transaction_id)) || null;
-      if (!partieDuStock({ statutParti, annulee, raison: raisonDepart })) continue;
-      const num = effEntry(o)?.numero; const cle = cleNum(num || ''); if (!cle) continue;
-      // Encore porté par une annonce présente ou une autre vente à envoyer : on ne touche à rien.
-      if ((porteursNum[cle] || []).some(p => p.type !== 'garage')) continue;
-      parCle.set(cle, { cle, num: String(num), tx: String(o.transaction_id), titre: o.title || '', statut: statutParti ? (o.status || '') : (raisonDepart.type === 'email' ? 'colis déposé (e-mail du transporteur)' : 'pris en charge par le transporteur'), plateforme: 'Vinted' });
-    }
+    for (const [cle, c] of candidatsVinted({
+      ventes: sales.items, cle: cleNum, porteurs: porteursNum,
+      annulee: (o) => classifyOrderStatus(String(o.status)) === 'cancelled' || venteQuiRevient(o),
+      statut: (o) => !aExpedier(o) && (venteSortieDuStock(o) || statutDitParti(o.status, o.transaction_user_status)),
+      raison: (tx) => partisStock.get(String(tx)) || null,
+      numDe: (o) => effEntry(o)?.numero, itemDe: (o) => identiteAnnonce(o) || itemDuBordereau(o) || null,
+    })) parCle.set(cle, { ...c, statut: phraseSortie(c) });
     // (27 oct., « pareil pour Leboncoin et eBay ») Même règle, par IDENTITÉ :
     // Leboncoin = lien posé à la main ou référence VRM (`numeroLbcIdentite`),
     // eBay = SKU de la ligne (`numLigneEbay`) — jamais le titre (§5). Parti =
@@ -20626,12 +20632,12 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     const vcSorties = sv.sorties;
     for (const c of [...parCle.keys()]) if (aPoster.has(c)) parCle.delete(c);
     const ajouter = (cle, x) => { if (parCle.has(cle) || aPoster.has(cle)) return; if ((porteursNum[cle] || []).some(p => p.type !== 'garage')) return; parCle.set(cle, x); };
-    for (const { v, num, cle } of lbcSorties) ajouter(cle, { cle, num: String(num), tx: 'lbc:' + String(v.id || v.itemId || ''), titre: v.title || '', statut: v.stepLabel || v.parcelStatus || 'colis parti', plateforme: 'Leboncoin' });
-    for (const { o, li, num, cle, e } of ebaySorties) ajouter(cle, { cle, num: String(num), tx: 'ebay:' + String(o.orderId || ''), titre: (li && li.title) || '', statut: e.label, plateforme: 'eBay' });
-    for (const { v, num, cle } of vcSorties) ajouter(cle, { cle, num: String(num), tx: 'vc:' + String(v.id || ''), titre: '', statut: v.etat || 'colis parti', plateforme: 'Vestiaire' });
+    for (const { v, num, cle } of lbcSorties) ajouter(cle, { cle, num: String(num), tx: 'lbc:' + String(v.id || v.itemId || ''), titre: v.title || '', statut: v.stepLabel || v.parcelStatus || 'colis parti', plateforme: 'Leboncoin', auto: true });
+    for (const { o, li, num, cle, e } of ebaySorties) ajouter(cle, { cle, num: String(num), tx: 'ebay:' + String(o.orderId || ''), titre: (li && li.title) || '', statut: e.label, plateforme: 'eBay', auto: true });
+    for (const { v, num, cle } of vcSorties) ajouter(cle, { cle, num: String(num), tx: 'vc:' + String(v.id || ''), titre: '', statut: v.etat || 'colis parti', plateforme: 'Vestiaire', auto: true });
     if (parCle.size) sortirPartisDuStock([...parCle.values()]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, listings.items, porteursNum, baseKO, lbcLu, lbcVentes, ebayCmd, lbcItemsBenef, ventesVc, partisVinted]);
+  }, [sales.items, listings.items, porteursNum, baseKO, lbcLu, lbcVentes, ebayCmd, lbcItemsBenef, ventesVc, partisVinted, partisStock]);
   // ── (1er nov.) « DÉPOSÉ » DEPUIS VENTES : glissé (téléphone) ou bouton ─────
   // Rien n'est écrit pendant DELAI_ANNULER_DEPOSE (« Annuler » ⇒ rien) ; puis LE
   // geste de Colis (`marquerPoste`). Écran quitté entre-temps : la même écriture
