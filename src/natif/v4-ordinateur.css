@@ -189,11 +189,14 @@
    principale (« Imprimer… ») reste la pilule d'encre. Le noir reste le noir (« Non laisse en noir »). Banc : boutons-ordi. ── */
 @layer vrm-v3 {
 @media (min-width: 760px) {
-  html:root:root:root:root body .vrm-app-shell :is(.vrm-achats-scan .n-v3-pilule:not(.n-v3-rond), .av3-tri.n-v3-pilule, .n-tt-bouton:not(.n-tt-bouton-icone)) {
+  /* (14 déc., ordi-sobre) la pilule de l'ordinateur (500 14px sur plaque) et le rond de tête (36 plein, rayon 50 %) RETIRÉS : à toutes
+     les largeurs, le dessin du téléphone (ordi-sobre.css §5 : pilule 36 dans 44, 400 15px, fond surface ; rond 38 dans 44). Seuls les
+     tableaux de l'ordinateur (n-tt-bouton, sans équivalent au téléphone) gardent leur pilule pleine. Banc : ordi-sobre P. */
+  html:root:root:root:root body .vrm-app-shell :is(.n-tt-bouton:not(.n-tt-bouton-icone)) {
     box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 16px !important; gap: 8px !important;
     border: 4px solid transparent !important; border-radius: 999px !important; background: var(--n-v3-plaque) !important; background-clip: padding-box !important;
     box-shadow: none !important; outline-offset: -2px; color: var(--n-v3-encre) !important; font: 500 14px/18px var(--n-police) !important; }
-  html:root:root:root:root body .vrm-app-shell :is(.n-bouton-icone-seule.n-tb-rond, .n-tt-bouton-icone, .vrm-achats-scan ~ .n-v3-pilule.n-v3-rond, .n-v3-pilule.n-v3-rond, .n-bouton-icone-seule[aria-label]) {
+  html:root:root:root:root body .vrm-app-shell :is(.n-tt-bouton-icone) {
     box-sizing: border-box !important; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
     border: 4px solid transparent !important; border-radius: 50% !important; background: var(--n-v3-plaque) !important; background-clip: padding-box !important;
     box-shadow: none !important; outline-offset: -2px; color: var(--n-v3-encre) !important; }
