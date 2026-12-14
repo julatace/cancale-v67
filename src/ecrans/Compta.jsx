@@ -166,6 +166,7 @@ const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesC
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
 import { lazySur } from '../chargementSur.js';
 import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coherence-donnees)
+import { prendreRepliArgent } from '../argentRepli.js';   // (13 déc., n° 15) une carte demandée par un autre écran
 const FacturesV4Hote = lazySur(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15) jamais React.lazy nu (audit-ouverture)
 const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧
@@ -3061,6 +3062,8 @@ function AideStatutNeutre() {
 // « Vendu et reçu » »), sans qu'un état React le referme au rendu suivant.
 function ComptaRepli({ id, titre, resume, children, attrs }) {
   const [ouvert, setOuvert] = React.useState(false);
+  // (13 déc., chiffres incohérents n° 15) Demandée par un autre écran (une case d'Aujourd'hui) : elle s'ouvre et vient à l'écran.
+  React.useEffect(() => { if (prendreRepliArgent(id)) setTimeout(() => ouvrirRepliCompta(id), 0); }, [id]);
   return (
     <details id={id} className="vrm-repli vrm-compta-repli" data-compta-repli={id} data-compta-repli-etat={ouvert ? 'ouvert' : 'ferme'} onToggle={(e) => setOuvert(e.currentTarget.open)} {...(attrs || {})}>
       <summary>
@@ -4333,7 +4336,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     // sous SON nom (« En attente chez Vinted »), jamais comme l'argent à venir des ventes, et seulement s'il a été lu.
     (() => { const a = v('attente'), L = S.live; if (a && a.valeur == null && L && L.walletAttente != null && Number.isFinite(Number(L.walletAttente)))
       return { ...fait('attente', tr('v2.ar.attenteVinted'), { valeur: Number(L.walletAttente), partiel: false }, () => ouvrirRepliCompta('compta-porte-monnaie')), source: 'porte-monnaie' };
-      return fait('attente', tr('v2.ar.attente'), a, () => ouvrirArgentAVenir()); })(),
+      // (13 déc., chiffres incohérents n° 15) L'argent des ventes en cours porte le nom de SON écran (« Argent à venir », celui
+      // que Ma semaine lui donne aussi) : « En attente » seul nommait aussi le porte-monnaie Vinted sur Aujourd'hui.
+      return fait('attente', tr('avenir.titre'), a, () => ouvrirArgentAVenir()); })(),
     netConnu != null
       ? { id: 'benefice', l: tr('cr.beneficeConnu'), v: somme(netConnu), cents: String(Math.round(netConnu * 100)), connu: true, nCout: Bn.nCout, n: Bn.n, onClick: () => ouvrirRepliCompta('compta-benefice'), sous: '' }
       : brut
@@ -4540,9 +4545,20 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     for (let k = 0; ; k++) { const de = new Date(yNow, d0.getMonth() - k, 1); const ym = `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`; if (ym < `${yNow - 1}-01`) break; options.push({ cle: ym, libelle: maj(nomMois(ym, true)) }); }
     const pM = nomMois(ymSel, ys !== yNow);
     const RS = BS ? { ca: BS.ca, cout: BS.cout, frais: BS.frais, n: BS.n, nCout: BS.nCout, fraisInconnus: BS.fraisInconnus || 0, parSite: BS.parSite || [], parCompte: BS.parCompte || null, parEur: BS.parEur !== false, saisirPrix: versSaisiePrix } : null;
+    // (13 déc., chiffres incohérents n° 16) LE VENDU DU MOIS EN COURS : la tuile « Ce mois » d'Aujourd'hui ouvre Argent, son chiffre
+    // doit s'y retrouver. La MÊME source (`questionsArgent` sur `valeurChiffre('vendu')`, date de vente, `ventesFaites`), le nombre
+    // de ventes (`valeurChiffre('ventes')`) et combien sont finalisées (le graphique) : un jour à 0 finalisée n'est plus muet.
+    const venduM = (() => {
+      if (!courant || !qV) return null;
+      const nV = (() => { const x = v('ventes'); return x && x.valeur != null && !x.partiel ? Number(x.valeur) : null; })();
+      const nFin = pubG && BS && Number.isFinite(BS.n) ? BS.n : null;
+      const enCoursN = nV != null && nFin != null && nV > nFin ? nV - nFin : 0;
+      return { libelle: tr('v4g.venduMois', { p: pM }), valeur: qV.valeur == null ? (S.vendu === undefined ? undefined : null) : qV.valeur, partiel: !!qV.partiel,
+        couverture: qV.valeur != null && qV.partiel ? (qV.note || tr('v4ns.partiel')) : enCoursN > 0 ? tr('v4g.pasFinalisees', { n: enCoursN }) : '', n: nV, enCours: enCoursN };
+    })();
     const mois = { mode: 'mois', cle: ymSel, periode: pM,
       choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
-      heros: herosDe(BS, etatS),
+      heros: herosDe(BS, etatS), vendu: venduM,
       recu: { ...recuM, libelle: tr('v4.recu', { mois: pM }) },
       graphe: pubG ? { points: serieJours(pubG.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : pubPret && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
       R: RS, sorties: sorties(BS), aVenir: aVenirL,

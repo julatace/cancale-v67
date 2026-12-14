@@ -38,6 +38,7 @@ import { attrCible } from '../cibleNotif.js';
 import { remettreCase, peutRemettre, resteAuStock, etatCase } from '../stockSortie.js';
 import { annoncesActuelles, annoncesVcStock, classerRangees, partagerParEtat } from '../stockAnnonces.js';
 import { fichesAPoster, statutEtagere } from '../etagereStatut.js';   // (1er déc., etagere-a-poster) « À poster » sur l'étagère
+import { publicationColisFraiche } from '../design/carteChiffres.js';   // (13 déc., n° 18) « Vendu, à expédier » = la publication de Ventes
 import { lireVignettesStudio } from '../enAttente/vignettes.js';
 import { pointureArticle } from '../idees29/tailles.js';   // (29 nov., idees-29) le Stock par pointure
 import { LIGNE_INVENTAIRE, indexerAttendu } from '../inventaire.js';
@@ -434,6 +435,11 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   const [stockImporte] = useStateCle(CLE_STOCK_IMPORTE, () => load(CLE_STOCK_IMPORTE, []));
   const [maxImp, setMaxImp] = useState(60);
   const horsCompte = comptesStockEcartes();
+  // (13 déc., n° 18) Les N° des ventes À EXPÉDIER, la publication de Ventes (`vrm_colis_aposter`, règle `aExpedier`), fraîche
+  // seulement (une publication de plus de 12 h ne compte pas : `publicationColisFraiche`). Un lot « 12 + 13 » donne ses deux N°.
+  const aExpPub = load('vrm_colis_aposter', null);
+  const aExpCles = new Set(aExpPub && Array.isArray(aExpPub.liste) && publicationColisFraiche(aExpPub)
+    ? aExpPub.liste.flatMap((x) => String((x && x.num) || '').split(/[\s,+·&/]+/)).map((x) => cleNum(x)).filter(Boolean) : []);
   const venduSig = load('vrm_stock_vendus', null);
   const vendus = new Set((venduSig && Array.isArray(venduSig.nums) ? venduSig.nums : []).map((x) => cleNum(x)).filter(Boolean));
   const estVendu = (f) => vendus.has(cleNum(f.numero));
@@ -1721,7 +1727,22 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const k = cleDeFiche(f);
     return { key: 'st:' + k, cle: k, numero: f.numero, titre: f.title, photo: f.photo || null, ou: ouEst(f), taille: vendReel() === 'sneakers' ? extractSize(f.title) : null,
       double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: statutEtagere(k, { actuelles: actuellesCles || new Set(), vendus, aPoster: aPosterCles }), ...reperesSC(f) };
-  }));
+  })).concat([]);
+  // (13 déc., chiffres incohérents n° 18) « VENDU, À EXPÉDIER » SUIT LA RÈGLE UNIQUE `aExpedier` : les N° des ventes à expédier
+  // publiés par Ventes (`vrm_colis_aposter`, sa liste par N° — la même publication que la cloche, le widget et Aujourd'hui),
+  // qu'ils aient une case ou non. Avant, seule une vendue POSÉE sur une étagère comptait : sans meuble, « 0 » pour toujours
+  // à côté de « Ventes 30 ». Une ligne par N° (jamais deux) ; un N° publié sans fiche connue ne s'invente pas.
+  if (lignesV2.length || (designV2 && aa && aa.su)) {
+    for (let i = 0; i < lignesV2.length; i++) if (lignesV2[i].cle && aExpCles.has(lignesV2[i].cle) && lignesV2[i].statut !== 'vendue') lignesV2[i] = { ...lignesV2[i], statut: 'vendue' };
+    const vusV2 = new Set(lignesV2.map((x) => x.cle).filter(Boolean));
+    for (const k of aExpCles) {
+      if (vusV2.has(k)) continue;
+      const f = (fichesParCle[k] || [])[0]; if (!f) continue;
+      vusV2.add(k);
+      lignesV2.push({ key: 'ae:' + k, cle: k, numero: f.numero, titre: f.title || '', photo: f.photo || null, ou: ouEst(f), taille: vendReel() === 'sneakers' ? extractSize(f.title || '') : null,
+        double: doublonsStock.has(k), pointure: pointureArticle({ titre: f.title }, fichesParCle[k] || []), statut: 'vendue', ...reperesSC(f) });
+    }
+  }
   // Ce qui n'est pas compté « en ligne », DIT avec son geste (dans « ⋯ ») — les mêmes nombres que la bande d'avant.
   const nSansTout = aa ? nSansNum + sansNumAutres + vcSansNum.length : 0;
   const etatsV2 = !designV2 || !(aa && aa.su) ? [] : [

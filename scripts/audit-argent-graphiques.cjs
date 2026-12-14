@@ -61,6 +61,11 @@ async function auditer(racine) {
   const fichiers = ['src/natif/ecrans/ArgentV4.jsx', 'src/natif/ecrans/ArgentGraphe.jsx', 'src/natif/ecrans/ArgentParSite.jsx'];
   const ge = fichiers.filter((f) => /≥|\\u2265|&ge;/.test(sansCommentaires(lire(f))));
   dit(!ge.length, 'aucun « ≥ » écrit par la vue d’Argent', ge.join(', '));
+  // (13 déc., chiffres incohérents n° 21) La même décision vaut pour les tuiles d'Aujourd'hui (« Ce mois », « Bénéfice · semaine ») :
+  // le montant, puis le manque NOMMÉ dans le libellé — jamais « ≥ ».
+  const aujP = sansCommentaires(lire('src/natif/ecrans/AujourdhuiV4Plus.jsx'));
+  dit(aujP.length > 0 && !/≥|\\u2265|&ge;/.test(aujP), 'Aujourd’hui (Ce mois, Bénéfice) : aucun « ≥ » devant un montant');
+  dit(/partielSans\(M\) \? ' · ' \+ tr\('v4ns\.partielCourt'\)/.test(aujP), 'Aujourd’hui : un mois partiel sans couverture dit son manque dans le libellé');
   const compta = lire('src/ecrans/Compta.jsx');
   const vues = (/const vues = \(\(\) => \{[\s\S]*?\n {2}\}\)\(\);/.exec(compta) || [''])[0];
   dit(vues.length > 0, 'Compta : la vue v4 est fabriquée à un seul endroit (`vues`)');
@@ -84,6 +89,7 @@ const imprimer = (L) => { for (const x of L) console.log((x.ok ? '  ✅ ' : '  �
 
 // Les mutations : chacune réintroduit un défaut dans une COPIE des sources ; l'audit doit devenir rouge.
 const MUTANTS = [
+  ['« ≥ » réintroduit devant « Ce mois » d’Aujourd’hui (n° 21)', 'src/natif/ecrans/AujourdhuiV4Plus.jsx', ": montant(x.valeur));", ": (x.partiel && !x.couverture ? '≥ ' : '') + montant(x.valeur));"],
   ['« ≥ » réintroduit devant le bénéfice', 'src/natif/ecrans/ArgentV4.jsx', "valeur={!lu ? undefined : hv == null ? null : (hv < 0", "valeur={!lu ? undefined : hv == null ? null : '≥ ' + (hv < 0"],
   ['ligne de couverture retirée sous le bénéfice', 'src/natif/ecrans/ArgentV4.jsx', "const manque = lu && H && H.manque > 0 ? tr('jour.prixManquantsN', { n: H.manque }) : '';", "const manque = '';"],
   ['couverture d’Achats retirée', 'src/ecrans/Compta.jsx', "B.n > 0 && B.nCout > 0 && B.nCout < B.n ? tr('v4ns.prixConnus', { k: B.nCout, n: B.n }) : ''", "''"],
@@ -102,7 +108,7 @@ const MUTANTS = [
     console.log('\n══ mutations (chacune doit être rouge)');
     for (const [nom, f, avant, apres] of MUTANTS) {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'argent-mut-'));
-      for (const g of ['src/argentGraphes.js', 'src/natif/ecrans/ArgentV4.jsx', 'src/natif/ecrans/ArgentGraphe.jsx', 'src/natif/ecrans/ArgentParSite.jsx', 'src/ecrans/Compta.jsx']) {
+      for (const g of ['src/argentGraphes.js', 'src/natif/ecrans/ArgentV4.jsx', 'src/natif/ecrans/ArgentGraphe.jsx', 'src/natif/ecrans/ArgentParSite.jsx', 'src/ecrans/Compta.jsx', 'src/natif/ecrans/AujourdhuiV4Plus.jsx']) {
         fs.mkdirSync(path.dirname(path.join(tmp, g)), { recursive: true }); fs.copyFileSync(path.join(R, g), path.join(tmp, g));
       }
       fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');

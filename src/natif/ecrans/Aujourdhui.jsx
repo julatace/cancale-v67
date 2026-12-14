@@ -36,6 +36,7 @@ import { texteCommun, PointDit } from '../texteCommun.jsx';
 import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4 } from '../v4.jsx';
 import { useAucunCompte } from '../../aucunCompte.js';
 import { lazySur } from '../../chargementSur.js';
+import { demanderRepliArgent } from '../../argentRepli.js';   // (13 déc., n° 15) le porte-monnaie d'Argent s'ouvre depuis ses cases
 // (11 déc., urgence ventes) « Ventes de … lues le … · ouvre Mes ventes » sous « Dernières ventes » : chargée seulement s'il y a à dire.
 const NoteVentesPasRelues = lazySur(() => import('../../ventes/NoteVentesPasRelues.jsx'));
 const AujourdhuiV4Plus = lazySur(() => import('./AujourdhuiV4Plus.jsx'), { raison: 'fond' });   // (9 déc.) Ce mois, bénéfice, par site, la liste   // (9 déc.) la maquette v4 au téléphone   // (7 déc., telephone-moins-texte) la même échéance UNE fois
@@ -287,7 +288,7 @@ function PorteMonnaie({ pm, montant, Icon, enLecture = false, v3 = false }) {
   return (
     <Carte titre={tr('pm.titre')} attrs={enLecture ? { 'data-v2-bloc-attente': 'portemonnaie', 'aria-busy': 'true' } : { 'data-v2-bloc': 'portemonnaie', 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '', 'data-pm-lus': pm ? String(pm.n) : '0' } }>
       <CasesChiffres className="n-ccs-pm" cases={[
-        { cle: 'attente', icone: <Icon name="clock" size={18}/>, libelle: tr('pm.attente'), valeur: pm ? val(pm.attente) : null, sous: enLecture ? tr('v2.jour.lecture') : pm ? (lu || (v3 ? '\u00a0' : '')) : (v3 ? '\u00a0' : ''), enCours: enLecture || null },
+        { cle: 'attente', icone: <Icon name="clock" size={18}/>, libelle: tr('v2.ar.attenteVinted'), valeur: pm ? val(pm.attente) : null, sous: enLecture ? tr('v2.jour.lecture') : pm ? (lu || (v3 ? '\u00a0' : '')) : (v3 ? '\u00a0' : ''), enCours: enLecture || null },
         { cle: 'dispo', icone: <Icon name="euro" size={18}/>, libelle: tr('pm.dispo'), valeur: pm ? val(pm.dispo) : null, sous: v3 ? '\u00a0' : '', enCours: enLecture || null },
       ]}/>
       {/* (8 déc., moins-de-phrases — « que des boutons sinon ») rien lu ⇒ « — » et le geste en BOUTON (avant : « Ouvre ton porte-monnaie Vinted »). */}
@@ -866,6 +867,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     // (10 déc., bugs iPhone) Jamais « ≥ » devant un montant : la couverture est NOMMÉE dans le libellé (« En attente · 2/3 comptes »).
     const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v));
     const libPm = (cle) => tr(cle) + (pmPartiel ? ' · ' + tr('v4.pm.sur', { n: pm.n, m: pm.m }) : '');
+    // (13 déc., chiffres incohérents n° 15) Ces deux cases sont le PORTE-MONNAIE lu chez Vinted : « En attente chez Vinted », le nom
+    // qu'Argent lui donne (jamais « En attente » seul, qui sur Argent était l'argent à venir des ventes en cours). Toucher ouvre
+    // le porte-monnaie d'Argent, où ces deux montants se retrouvent compte par compte (src/argentRepli.js).
+    const versPorteMonnaie = onNav ? () => { demanderRepliArgent('compta-porte-monnaie'); onNav('compta'); } : null;
     const peutImprimer = !!(plein && plein.n > 0 && typeof plein.faire === 'function');
     // (9 déc., capture de Julien : « Aucun bordereau à imprimer » alors qu'il y en avait) « Aucun » ne se dit que SU (`pretsSu`
     // true) ; pas su ⇒ le bouton mène aux bordereaux de Ventes (là où ils se lisent), jamais « aucun » (§5).
@@ -897,8 +902,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             {peutImprimer ? tr('v2.imprimer', { n: plein.n }) : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>}
           <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
-            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined } },
-            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined } },
+            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('v2.ar.attenteVinted'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
           ]}/>
           <Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>

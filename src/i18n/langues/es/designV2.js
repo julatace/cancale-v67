@@ -351,6 +351,7 @@ export default {
   "v2.st.marge.titre": "Margen",
   "v2.st.marge.pct": "Margen",
   "v2.st.marge.sur": "en {k} ventas con coste conocido (de {n})",
+  "v2.st.marge.fin": "{n} finalizadas de {t} · coste conocido {k}",
   "v2.st.marques.titre": "Marcas",
   "v2.st.marques.aucune": "Ninguna venta finalizada en el periodo",
   "v2.st.marques.sans": {

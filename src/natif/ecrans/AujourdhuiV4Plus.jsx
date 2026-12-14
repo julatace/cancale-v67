@@ -17,7 +17,10 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   const M = SM && SM.mois ? SM.mois.vendu : null;
   const B = SM && SM.semaine ? SM.semaine.benefice : null;
   const enCours = !!chiffres && chiffres.etat === 'encours' && !lu;
-  const valCh = (x) => (enCours && !x ? undefined : !x || x.valeur == null ? null : (x.partiel && !x.couverture ? '≥ ' : '') + montant(x.valeur));
+  // (13 déc., chiffres incohérents n° 21 — décision de Julien du 10 déc. : « fais pas le inférieur ou égal ») Jamais « ≥ » devant un
+  // montant : le montant, et le manque NOMMÉ dans le libellé de la case (`partielSans`), comme le porte-monnaie et Argent.
+  const valCh = (x) => (enCours && !x ? undefined : !x || x.valeur == null ? null : montant(x.valeur));
+  const partielSans = (x) => !!(x && x.valeur != null && x.partiel && !x.couverture);
   const kn = B && B.couverture ? /^(\d+)\/(\d+)$/.exec(String(B.couverture)) : null;
   const barreObj = objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null;
   const parSite = comptes && Array.isArray(comptes.semaine) ? SITES_V4.map(([site, cle]) => {
@@ -39,10 +42,11 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
     <>
       {/* Ce mois (vers l'objectif posé) · Bénéfice de la semaine (sa couverture) : les chiffres de « Tes chiffres ». */}
       <DuoCases attrs={{ className: 'n-v4-duo n-v4-duo-plus', 'data-v4-plus': '' }} cases={[
-        { cle: 'mois', valeur: valCh(M), libelle: tr('v4.aj.ceMois'), barre: barreObj == null ? undefined : barreObj, onClick: onNav ? () => onNav('compta') : undefined,
-          attrs: { 'data-v4-mois': M && M.valeur != null ? cents(M.valeur) : '', 'data-v4-objectif': barreObj == null ? '' : String(barreObj), 'aria-label': tr('v4.aj.ceMois') + (barreObj == null ? '' : ' · ' + tr('v4.aj.objectif', { pct: nombre(barreObj) })) } },
-        { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice'), onClick: onNav ? () => onNav('compta') : undefined,
-          attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '' } },
+        { cle: 'mois', valeur: valCh(M), libelle: tr('v4.aj.ceMois') + (partielSans(M) ? ' · ' + tr('v4ns.partielCourt') : ''), barre: barreObj == null ? undefined : barreObj, onClick: onNav ? () => onNav('compta') : undefined,
+          attrs: { 'data-v4-mois': M && M.valeur != null ? cents(M.valeur) : '', 'data-v4-partiel': partielSans(M) ? '1' : undefined, 'data-v4-objectif': barreObj == null ? '' : String(barreObj), 'aria-label': tr('v4.aj.ceMois') + (barreObj == null ? '' : ' · ' + tr('v4.aj.objectif', { pct: nombre(barreObj) })) } },
+        // (13 déc., n° 17) Le bénéfice de la SEMAINE ouvre Ma semaine (la même semaine, la même règle), jamais le mois d'Argent.
+        { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice') + (partielSans(B) ? ' · ' + tr('v4ns.partielCourt') : ''), onClick: onNav ? () => onNav('semaine') : undefined,
+          attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-partiel': partielSans(B) ? '1' : undefined, 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '' } },
       ]}/>
       {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
         sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
