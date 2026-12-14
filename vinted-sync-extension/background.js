@@ -57468,6 +57468,26 @@ async function cycleVieTickUn() {
   const fiches = m.vinted_annonce_numeros || {};
   let st; try { st = await chrome.storage.local.get([CYCLE_ETAT, CYCLE_JOUR]); } catch (_) { return { saute: 'stockage' }; }
   const etats = st[CYCLE_ETAT] || {}, jr0 = st[CYCLE_JOUR] || {};
+  // (14 déc., ext-fix-baisse) Une étape « baisse » n'est FAITE que si sa commande a pu changer le prix (faite, incertaine) ;
+  //    périmée, annulée, remplacée ou refusée ⇒ l'étape revient au créneau suivant (avant : marquée faite dès le dépôt,
+  //    une baisse jamais partie était perdue en silence). En attente / prise ⇒ elle attend. Lecture ratée ⇒ rien ne change.
+  {
+    const enAttente = Object.entries(etats).filter(([, e]) => e && e.attend && PRIX_ATT_RE_ID.test(String(e.attend.id || '')));
+    if (enAttente.length) {
+      const lus = await sbGet(`app_data?id=in.(${enAttente.map(([, e]) => e.attend.id).join(',')})&select=id,etat:meta->>etat`);
+      if (Array.isArray(lus)) {
+        const parId = new Map(lus.map((r) => [String(r && r.id), String((r && r.etat) || '')]));
+        for (const [cle, e] of enAttente) {
+          const et = parId.get(String(e.attend.id));
+          if (et === 'attente' || et === 'pris') continue;
+          const e2 = Object.assign({}, e, { faits: Array.isArray(e.faits) ? e.faits.slice() : [] });
+          if (et === 'fait' || et === 'incertain') { if (!e2.faits.includes(e.attend.i)) e2.faits.push(e.attend.i); }
+          delete e2.attend;
+          etats[cle] = e2;
+        }
+      }
+    }
+  }
   // 12 déc. (extension-robuste) : le jour du quota est celui de PARIS, comme le créneau (`jourHeureParis`) — en UTC, le
   //    quota d'hier courait encore de minuit à 1 h (2 h l'été) et un créneau de nuit comptait sur la veille.
   const jourCle = secuParis(t).jour;
@@ -57493,8 +57513,12 @@ async function cycleVieTickUn() {
   if (!pretes.length) return { lu: true, rien: true, jour: jr };
   if (!(await poserProchain(BLEAM_PROCHAIN, uid + ':cy', t + tirerEntre(20 * 60000, 50 * 60000)))) return { saute: 'stockage' };
   const x = pretes[tirerEntre(0, pretes.length - 1)];
-  const noterFait = async () => { const s2 = (await chrome.storage.local.get([CYCLE_ETAT, CYCLE_JOUR])) || {}; const e2 = s2[CYCLE_ETAT] || {}, j2 = s2[CYCLE_JOUR] || {};
-    const e = Object.assign({}, e2[x.cle] || x.r.etat); e.faits = [...new Set([...(e.faits || []), x.r.i].filter((y) => y !== 'ensuite'))]; if (x.r.i === 'ensuite') e.debut = Date.now(); e2[x.cle] = e;
+  // `attendId` (une baisse) : l'étape ATTEND l'issue de SA commande (lue au passage suivant) ; le quota du jour est pris au dépôt.
+  const noterFait = async (attendId) => { const s2 = (await chrome.storage.local.get([CYCLE_ETAT, CYCLE_JOUR])) || {}; const e2 = s2[CYCLE_ETAT] || {}, j2 = s2[CYCLE_JOUR] || {};
+    const e = Object.assign({}, e2[x.cle] || x.r.etat);
+    if (attendId) e.attend = { id: attendId, i: x.r.i };
+    else { e.faits = [...new Set([...(e.faits || []), x.r.i].filter((y) => y !== 'ensuite'))]; if (x.r.i === 'ensuite') e.debut = Date.now(); }
+    e2[x.cle] = e;
     const jj = j2[uid] && j2[uid].j === jr.j ? j2[uid] : jr; jj[x.r.action === 'baisse' ? 'prix' : 'repub'] = (jj[x.r.action === 'baisse' ? 'prix' : 'repub'] || 0) + 1; j2[uid] = jj;
     await chrome.storage.local.set({ [CYCLE_ETAT]: e2, [CYCLE_JOUR]: j2 }); };
   if (x.r.action === 'baisse') {
@@ -57512,7 +57536,7 @@ async function cycleVieTickUn() {
     if (prixAttCommande(data).refus) return { lu: true, saute: 'forme' };
     const ok = await supabaseUpsert('app_data', [{ id: 'cmd_prix_' + t.toString(36) + alea, data }], 'id');
     if (ok === false) return { lu: true, depose: null };
-    await noterFait();
+    await noterFait('cmd_prix_' + t.toString(36) + alea);
     return { lu: true, action: 'baisse', id: String(x.it.id), prix: x.r.vouluC / 100 };
   }
   const r = await executerCommande({ cmd: 'recreerVinted', uid, id: String(x.it.id), confirme: true, total: 1, modifAuto: true, ...(x.fiche && x.fiche.numero ? { num: String(x.fiche.numero) } : {}), ...(x.pl ? { plancher: x.pl.c / 100 } : {}) }).catch(() => null);

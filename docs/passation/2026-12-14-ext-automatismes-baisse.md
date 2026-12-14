@@ -61,3 +61,12 @@ La version de l'extension n'est PAS montée (l'intégration le fera une seule fo
   les briques identiques (`refVRMDe`, `cleNum`, `numeroLbcLu`) ; et le « N° écrit » dans la description (réglage
   `vrm_numero_ecrit`, `lireNumeroEcrit` de l'app) n'est PAS lu par la règle (une identité de moins que l'app, jamais une de trop).
 - **Preuve** : E1–E4 ; rouges sur origin/main : E1 E3 E4 ; 5 mutations.
+
+## F. Cycle de vie : l'étape « baisse » marquée faite dès le dépôt (basse)
+- **Avant** : `noterFait()` suivait le dépôt de la commande ; périmée, annulée ou refusée, l'étape restait dans `faits`.
+  La recherche « une baisse attend déjà » lisait les 400 commandes les plus récentes de tous les sites.
+- **Après** : au dépôt, l'étape note `attend: { id, i }` (le quota du jour reste pris au dépôt) ; au passage suivant,
+  `meta->>etat` de cette commande : `fait`/`incertain` ⇒ étape faite ; en attente / prise ⇒ elle attend ; autre (périmée,
+  annulée, remplacée, refusée, absente) ⇒ l'étape revient. Lecture ratée ⇒ rien ne change. La recherche des commandes
+  ouvertes est filtrée par `meta->>cle=eq.vinted:{id}` et `in.(attente,pris)` (toutes les pages), avec `cmdPrixBloque`.
+- **Preuve** : F1–F3 ; rouges sur origin/main : F1 F2 ; 3 mutations.

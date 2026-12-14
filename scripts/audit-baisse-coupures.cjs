@@ -20,6 +20,8 @@
 //   E  la règle Leboncoin n'acceptait que le lien posé à la main : une annonce publiée par VRM ou portant « VRM-n° »
 //      n'était jamais baissée. ⇒ les identités de l'app (`numeroLbcIdentite`), une seule sinon rien, jamais le titre ;
 //      le prix mini de l'annonce (`vrm_articles_sites`) compte, dans la règle et la garde du prix ;
+//   F  cycle de vie : l'étape « baisse » était marquée faite dès le dépôt ⇒ une baisse jamais partie était perdue.
+//      ⇒ elle attend l'issue de SA commande : faite / incertaine ⇒ faite ; périmée, annulée, refusée ⇒ elle revient ;
 //   (les autres constats s'ajoutent plus bas, une lettre chacun)
 //  Aucune donnée réelle : tout est inventé (dépôt public).
 // ════════════════════════════════════════════════════════════════════════════
@@ -78,10 +80,11 @@ function monter({ src, main = {}, items = [], dressingAge = 10 * M, connecte = U
       const cs = (Array.isArray(rows) ? rows : []).filter((r) => r && /^cmd_prix_/.test(String(r.id)));
       if (cs.length) { for (const r of cs) { table[r.id] = { id: r.id, owner: r.owner || MOI, data: JSON.parse(JSON.stringify(r.data)) }; ecritures.push({ id: r.id, etat: r.data.etat }); } return repJ(201, ''); }
     }
-    if (/\/rest\/v1\/app_data\?/.test(u) && /cmd_prix_/.test(u)) {
+    if (/\/rest\/v1\/app_data\?/.test(u) && /[?&]id=(?:eq\.|like\.|in\.\()cmd_prix_/.test(u)) {
       const eq = /[?&]id=eq\.([^&]+)/.exec(u), like = /[?&]id=like\.cmd_prix_/.test(u);
       if (meth === 'GET') {
-        let rows = like ? Object.values(table) : (eq && table[eq[1]] ? [table[eq[1]]] : []);
+        const inn = /[?&]id=in\.\(([^)]*)\)/.exec(u);
+        let rows = like ? Object.values(table) : inn ? inn[1].split(',').map((k) => table[k]).filter(Boolean) : (eq && table[eq[1]] ? [table[eq[1]]] : []);
         const fe = /meta->>etat=eq\.([a-z-]+)/.exec(u), fin = /meta->>etat=in\.\(([^)]*)\)/.exec(u), fc = /meta->>cle=eq\.([^&]+)/.exec(u), fl = /meta->>cle=like\.([a-z]+):\*/.exec(u), fd = /meta->>demandeLe=gte\.(\d+)/.exec(u);
         if (fe) rows = rows.filter((r) => r.data.etat === fe[1]);
         if (fin) { const ks = fin[1].split(','); rows = rows.filter((r) => ks.includes(r.data.etat)); }
@@ -290,10 +293,42 @@ async function controles({ bg }) {
     dit(prixDepose(f) === 95 && deposees(g).length === 0 && rg.raisons && rg.raisons.numeroDouble === 1 && plg && plg.c === 9500,
       'E4 le prix mini de l’ANNONCE (95 €) l’emporte s’il est plus haut (règle ET garde du prix) ; un N° porté par deux fiches ⇒ rien n’est deviné', { p: prixDepose(f), rg, plg });
   });
+  // ══ F : CYCLE DE VIE — L'ÉTAPE « BAISSE » N'EST FAITE QUE SI SA COMMANDE A PU CHANGER LE PRIX ══
+  const bleamCy = { v: 1, comptes: { [UID]: { cycle: { actif: true, strategie: 'anti', rythme: { jours: [0, 1, 2, 3, 4, 5, 6], heureDebut: 0, heureFin: 24, prix: { min: 1, max: 1 }, repub: { min: 0, max: 0 } } } } } };
+  const monterF = () => monter({ src, main: { vinted_bleam: bleamCy, vinted_annonce_numeros: { [A1]: fiche('134', { min: '50' }) }, vinted_buyprice_by_num: {} }, items: [item(A1, 100)], modeles: [A1] });
+  const tickC = (f) => f.ctx.cycleVieTick('banc');
+  const lendemain = async (f) => { await f.ctx.chrome.storage.local.set({ vrmBleamProchain: {}, vrmCycleJour: {} }); };
+  const cmdsCy = (f) => Object.values(f.table).filter((r) => r.data.cle === 'vinted:' + A1);
+  await essaie('F1', async () => {
+    const f = monterF();
+    const r1 = await tickC(f);
+    const c1 = cmdsCy(f);
+    const e1 = (f.store.vrmCycleEtat || {})[UID + ':n134'] || {};
+    dit(c1.length === 1 && c1[0].data.prix === 90 && !(e1.faits || []).includes(0) && e1.attend && e1.attend.id === c1[0].id,
+      'F1 cycle : la baisse est déposée (100 → 90) ; l’étape n’est PAS marquée faite, elle attend SA commande', { r1, e1 });
+    c1[0].data.etat = 'expiree'; c1[0].data.code = 'expiree';
+    await lendemain(f);
+    const r2 = await tickC(f);
+    const c2 = cmdsCy(f).filter((r) => r.data.etat === 'attente');
+    dit(c2.length === 1 && c2[0].id !== c1[0].id, 'F2 … la commande a PÉRIMÉ (jamais partie) ⇒ l’étape revient : une nouvelle baisse est déposée au créneau suivant', r2);
+  });
+  await essaie('F3', async () => {
+    const f = monterF();
+    await tickC(f);
+    const c1 = cmdsCy(f)[0];
+    c1.data.etat = 'fait';
+    await lendemain(f);
+    await tickC(f);
+    const e = (f.store.vrmCycleEtat || {})[UID + ':n134'] || {};
+    dit(cmdsCy(f).length === 1 && (e.faits || []).includes(0) && !e.attend, 'F3 … la commande est FAITE ⇒ l’étape est faite, aucune autre baisse déposée', e);
+  });
   return res;
 }
 
 const MUT = {
+  'étape faite au dépôt': ["    if (attendId) e.attend = { id: attendId, i: x.r.i };\n    else {", "    {"],
+  'issue jamais relue': ["    const enAttente = Object.entries(etats).filter(([, e]) => e && e.attend && PRIX_ATT_RE_ID.test(String(e.attend.id || '')));", "    const enAttente = [];"],
+  'fait jamais compté': ["if (et === 'fait' || et === 'incertain') { if (!e2.faits.includes(e.attend.i)) e2.faits.push(e.attend.i); }", "void 0;"],
   'lien seul (avant)': ["  if (!ad || typeof ad !== 'object') return '';\n  const a = Object.assign({}, ad, { id });", "  if (true) return '';\n  const a = Object.assign({}, ad, { id });"],
   'plusieurs identités ⇒ la première': ["  return ks.size === 1 ? [...ks][0] : '';\n}\n// Le plancher d'une annonce Leboncoin", "  return ks.size >= 1 ? [...ks][0] : '';\n}\n// Le plancher d'une annonce Leboncoin"],
   'remise à zéro ignorée': ["if (k) ks.add(numeroLbcLu(k, a, mk)); }", "if (k) ks.add(k); }"],
@@ -342,7 +377,7 @@ const MUT = {
       const f = ecrire(av);
       const r = await controles({ bg: f }); try { fs.unlinkSync(f); } catch (_) {}
       const rouges = r.filter((x) => !x.ok).map((x) => x.m.split(' ')[0]);
-      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7', 'B1', 'B2', 'B3', 'D1', 'D2', 'D4', 'D5', 'E1', 'E3', 'E4'];
+      const attendus = ['A1', 'A2', 'A3', 'A5', 'A7', 'B1', 'B2', 'B3', 'D1', 'D2', 'D4', 'D5', 'E1', 'E3', 'E4', 'F1', 'F2'];
       const manque = attendus.filter((k) => !rouges.includes(k));
       console.log(`${manque.length ? '❌' : '✅'} §6.1 sur le code de ${refAvant} : ${rouges.length} rouge(s) — ${rouges.join(' ')}${manque.length ? ' ; attendus aussi : ' + manque.join(' ') : ''}`);
       if (manque.length) ko++;
