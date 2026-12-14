@@ -491,7 +491,7 @@ const AnnoncesEgaliteLazy = aLaDemande(() => import('./ecrans/AnnoncesEgalite.js
 // le bouton (jamais rendu par la coque, `sansBouton`) sans rien pendant le chargement. Leurs styles sont déjà importés ici.
 const FeuilleCentreNotifs = aLaDemandeFeuille(() => import('./CentreNotifs.jsx').then((m) => ({ default: m.FeuilleCentreNotifs })));
 const BoutonCentreNotifs = aLaDemandeDiscret(() => import('./CentreNotifs.jsx').then((m) => ({ default: m.BoutonCentreNotifs })));
-import { nombreNonLues, nombreNonLuesCloche, marquerLues, fusionnerLus } from "./journalNotifs.js";
+// (14 déc., budget-ventes) src/journalNotifs.js : chargé par la cloche quand un journal est lu (`compterNonLuesNotifs`, « lu »), plus au démarrage.
 import { masqueesParCompte } from "./annoncesMasquees.js";
 import { rythmeVendu, ecartPct, quandTuVends, margesPar, delaisPar, tranchePrix, TRANCHES_PRIX, stockQuiDort, SEUILS_DORT, rotationStock, tauxVenteMois, tauxAnnulation, PERIODES, bornesPeriode, dansBornes, venduPeriode, barresPeriode, ventesPar, plusRapides } from "./statsVentes.js";
 import "./stats-vitrine.css";
@@ -30709,6 +30709,7 @@ const ecrireLuNotifs = async (next) => {
   const filtreMoi = CLOISONNE ? `&owner=eq.${encodeURIComponent(AUTH.user.id)}` : '';
   let fait = false;
   try {
+    const { fusionnerLus } = await import('./journalNotifs.js');
     for (let essai = 0; essai < 3 && !fait; essai++) {
       const l = await lireLigneNotifs('push_journal_lu');
       if (!l) break;
@@ -30743,6 +30744,7 @@ const ecrireLuNotifs = async (next) => {
 const marquerNotifLue = async (seq) => {
   const lu = await lireLuNotifs();
   if (lu === null) return;
+  const { marquerLues } = await import('./journalNotifs.js');
   const next = marquerLues(lu, [seq]);
   if (next.luJusqua === (Number(lu.luJusqua) || 0) && JSON.stringify(next.lus) === JSON.stringify(Array.isArray(lu.lus) ? [...lu.lus].sort((a, b) => b - a) : [])) return;
   await ecrireLuNotifs(next);
@@ -30751,6 +30753,8 @@ const marquerNotifLue = async (seq) => {
 const compterNonLuesNotifs = async () => {
   const [j, lu] = await Promise.all([lireLigneNotifs('push_journal', 'n:data->n,depuis:data->depuis,ix:data->ix'), lireLuNotifs()]);
   if (!j || lu === null) return null;
+  let nombreNonLues, nombreNonLuesCloche;
+  try { ({ nombreNonLues, nombreNonLuesCloche } = await import('./journalNotifs.js')); } catch (_) { return null; }
   // (29 nov., lot achats-plus) Une pastille par endroit : sans les entrées qui ouvrent Messages, Ventes ou Achats (comptées
   // par LEUR pastille), et seulement les 7 derniers jours (src/journalNotifs.js `nombreNonLuesCloche`). Journal d'avant
   // (pas d'index) : l'ancien compte.

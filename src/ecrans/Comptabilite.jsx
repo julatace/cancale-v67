@@ -400,7 +400,7 @@ import {aConfirmerVisibles, texteLimite, motAConfirmer} from '../aConfirmer.js';
 // (6 nov., vitesse 2) Les écrans eBay (src/ebayGestion.jsx) : à la demande. Ce dont l'app
 // a besoin sans eux vient de leurs fichiers (`appelerEbay`, le portail des conversations) ;
 // leur feuille de style reste ICI, à la place de l'ancien import (même ordre).
-import {appelerEbay} from "../ebayRequetes.js";
+// (14 déc., budget-ventes) `appelerEbay` (src/ebayRequetes.js) : défini plus bas, chargé par les lectures eBay.
 // ⟦← App.jsx #64⟧
 import { retoursEnCours, retoursPourSite, remiseEnStock, retourAReceptionner, numsRemisEnStock, retoursPourStock, LIBELLE_ETAPE, ETAPES_RETOUR, numeroDuRetourVinted, etapeRetourVinted } from "../retoursStock.js";
 // ⟦← App.jsx #65⟧
@@ -837,6 +837,8 @@ const JaugeActions = aLaDemande(() => import('../JaugeActions.jsx'));
 // (14 déc., budget-ventes) Les colis par transporteur publiés pour Statistiques : leur règle (src/statsTransporteurs.js)
 // arrive avec la première publication, plus dans le morceau de l'écran (−7 Ko au premier chargement de Ventes).
 const chargerStatsTransporteurs = () => import('../statsTransporteurs.js');
+// (14 déc., budget-ventes) src/ebayRequetes.js : chargé par les deux lectures eBay (retours, litiges), plus au démarrage.
+const appelerEbay = (...a) => import('../ebayRequetes.js').then((m) => m.appelerEbay(...a));
 // (14 déc., budget-ventes) l'animation « C'est la même paire » : chargée à l'ouverture de SA feuille, gardée ensuite
 // (le geste la lance tout de suite, sur les photos encore affichées).
 let _relierAnim = null;
