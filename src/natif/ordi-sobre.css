@@ -113,6 +113,8 @@
     box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 15px !important; border: solid transparent !important; border-width: 4px 0 !important; border-radius: 999px !important;
     background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; letter-spacing: 0 !important; }
   html:root:root:root:root:root:root body .n-v3-pilule.n-v3-rond { width: 44px !important; padding: 0 !important; margin: -4px !important; border-width: 4px !important; }
+  /* le <select> transparent d'une pilule à menu couvre la boîte de 44 (bord de 4, plus 6) : le focus clavier tombe sur ce qu'on voit */
+  html:root:root:root:root:root:root body .n-v3-pilule > .n-v3-pilule-choix { inset: -4px 0 !important; }
   html:root:root:root:root:root:root body :is(.n-v3-pilule, .n-contour):is(.is-actif, [aria-pressed="true"]), html:root:root:root:root:root:root body .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix[aria-checked="true"] {
     background: var(--n-v3-actif) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-sur-actif) !important; font-weight: 600 !important; }
   html:root:root:root:root:root:root body :is(.n-v3-pilule-n, .n-segmente[data-v3-forme="pilules"] .n-segmente-n) { opacity: 1 !important; color: var(--n-v3-faible) !important; font-size: 15px !important; font-weight: 400 !important; }
