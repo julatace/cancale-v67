@@ -301,8 +301,8 @@ button.vrm-fp-rangee:active { background: var(--w-remplir, rgba(120,120,128,.12)
 .vrm-fp-a-logo { max-height: 40px; max-width: 100%; margin-bottom: 6px; }
 .vrm-fp-a-dates { margin: 0; border-top: 1px solid #000; display: grid; }
 .vrm-fp-a-dates > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 4px 0; border-bottom: 0.5px solid #bfbfbf; }
-.vrm-fp-a-dates dt { margin: 0; font-size: 10.5px; font-weight: 400; min-width: 0; }
-.vrm-fp-a-dates dd { margin: 0; font-size: 10.5px; font-weight: 700; text-align: right; min-width: 0; }
+.vrm-fp-a-dates dt { margin: 0; font-size: 10.5px; font-weight: 400; flex: none; white-space: nowrap; }
+.vrm-fp-a-dates dd { margin: 0; font-size: 10.5px; font-weight: 700; text-align: right; min-width: 0; overflow-wrap: anywhere; }
 .vrm-fp-a-dates .vrm-fp-a-en { font-weight: 400; }
 .vrm-fp-a-parties { border-top: 1px solid #000; padding-top: 8px; gap: 16px; }
 .vrm-fp-a-parties small { font-size: 10px; font-weight: 700; color: #000; letter-spacing: 0; }
