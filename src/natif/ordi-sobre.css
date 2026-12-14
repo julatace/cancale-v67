@@ -153,3 +153,12 @@
   html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-plot { height: 96px !important; }
 }
 }
+
+/* 8 · DANS UNE FEUILLE, LA BARRE DES SITES NE COLLE PAS (14 déc. — capture du coordinateur, Stock → « ⋯ » → Tout le stock, 390) :
+   la barre « Vinted · comptes » de l'écran (`.n-fsc-colle`, inventaire.css) colle à 52 px — la hauteur de la barre du haut de la
+   PAGE. Dans une feuille il n'y a pas cette barre : elle restait suspendue à 52 px sous le titre de la feuille, sur une bande du fond
+   de page, et cachait les cases 5 / 0 / 0 au défilement. Dans une feuille elle défile avec le reste, sans fond propre. Banc :
+   ordi-sobre F. */
+@layer vrm-v3 {
+  html:root:root:root body :is(.n-feuille, [data-n-feuille]) :is(.n-fsc-colle, .n-tt-colle, .n-vn-colle) { position: static !important; top: auto !important; background: transparent !important; box-shadow: none !important; }
+}
