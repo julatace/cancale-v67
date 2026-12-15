@@ -53,6 +53,9 @@
     m_marque: { fr: 'la marque', en: 'brand', es: 'la marca', it: 'la marca', de: 'Marke' }, m_taille: { fr: 'la taille', en: 'size', es: 'la talla', it: 'la taglia', de: 'Größe' },
     m_etat: { fr: 'l’état', en: 'condition', es: 'el estado', it: 'le condizioni', de: 'Zustand' }, m_couleurs: { fr: 'la couleur', en: 'colour', es: 'el color', it: 'il colore', de: 'Farbe' },
     m_colis: { fr: 'le colis', en: 'parcel', es: 'el paquete', it: 'il pacco', de: 'Paket' }, m_prix: { fr: 'le prix', en: 'price', es: 'el precio', it: 'il prezzo', de: 'Preis' },
+    qTitre: { fr: 'À choisir pour {site}', en: 'To choose for {site}', es: 'Por elegir para {site}', it: 'Da scegliere per {site}', de: 'Für {site} zu wählen' },
+    qChoisir: { fr: 'Choisis…', en: 'Choose…', es: 'Elige…', it: 'Scegli…', de: 'Wählen…' },
+    qManque: { fr: 'Choisis d’abord ce que {site} demande.', en: 'First choose what {site} asks for.', es: 'Elige primero lo que pide {site}.', it: 'Scegli prima ciò che chiede {site}.', de: 'Wähle zuerst, was {site} verlangt.' },
     choisir: { fr: 'Choisir', en: 'Choose', es: 'Elegir', it: 'Scegli', de: 'Wählen' },
     aucune: { fr: 'Aucune', en: 'None', es: 'Ninguna', it: 'Nessuna', de: 'Keine' },
     chercher: { fr: 'Chercher une catégorie', en: 'Search a category', es: 'Buscar una categoría', it: 'Cerca una categoria', de: 'Kategorie suchen' },
@@ -82,6 +85,7 @@
   // Les couleurs de la fiche de VRM (src/atelier/Atelier.jsx, COULEURS) : la même liste, rangée par le dépôt.
   const COULEURS = ['Blanc', 'Noir', 'Gris', 'Beige', 'Bleu', 'Rouge', 'Vert', 'Rose', 'Marron', 'Multicolore'];
   const COLIS = ['petit', 'moyen', 'grand'];
+  const NOM_SITE = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective' };
   const T = (cle, vars) => { const m = MOTS[cle]; const s = m ? (m[LANGUE] || m.fr) : String(cle); return vars ? String(s).replace(/\{(\w+)\}/g, (x, k) => (k in vars ? String(vars[k]) : x)) : s; };
   const euros = (n) => { const x = Number(n); if (!(x > 0)) return ''; const c = Math.round(x * 100); return (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €'; };
   const etiquette = (n) => (UI && UI.etiquette ? UI.etiquette(n) : `<span class="vu-n"><small>N°</small>${esc(n)}</span>`);
@@ -122,6 +126,8 @@
   .pb-noeuds button { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-bottom: .5px solid var(--vu-filet); background: transparent; color: var(--vu-encre); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
   .pb-noeuds li:last-child button { border-bottom: 0; }
   .pb-noeuds small { color: var(--vu-muet); font-size: 12px; }
+  .pb-q { border-top: .5px solid var(--vu-filet); }
+  .pb-q-t { margin: 0; padding: 10px 14px 2px; font-size: 13px; font-weight: 650; }
   .pb-pied { display: grid; gap: 8px; padding: 12px 14px 6px; border-top: .5px solid var(--vu-filet); }
   .pb-pied .pb-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .pb-pied .pb-btns .vu-btn { flex: 1 1 140px; min-height: 44px; }
@@ -131,6 +137,7 @@
   .pb-pq p { margin: 4px 0 0; color: var(--vu-muet); font-size: 13px; line-height: 1.45; }`;
 
   function creer({ demander, rendre }) {
+    let reps = {};
     let articles, site = '', compte = '', erreur = false, ouvert = false, choisi = '', enVol = false, statut = null, arbre = null, envoi = false;
     const art = () => (Array.isArray(articles) ? articles.find((a) => a.id === choisi) : null) || null;
     function charger(force) {
@@ -185,10 +192,18 @@
         + row('couleur2', T('c_couleur2'), `<select data-pret-couleur="1" aria-label="${esc(T('c_couleur2'))}">${opt(COULEURS, col[1] || '', true)}</select>`, '-')
         + row('matiere', T('c_matiere'), `<input type="text" data-pret-champ="matieres" value="${esc((c.matieres || [])[0] || '')}" maxlength="30" aria-label="${esc(T('c_matiere'))}">`, '-')
         + `<div class="pb-champ" data-pret-ligne="colis"${mq.has('colis') ? ' data-manque' : ''}><span>${esc(T('c_colis'))}</span><span class="pb-seg" role="group" aria-label="${esc(T('c_colis'))}">${COLIS.map((x) => `<button type="button" data-pret-colis="${x}" aria-pressed="${c.colis === x ? 'true' : 'false'}">${esc(T('colis_' + x))}</button>`).join('')}</span></div>`
+        + questionsHtml(t)
         + row('description', T('c_description'), `<textarea data-pret-champ="description" maxlength="5000" aria-label="${esc(T('c_description'))}">${esc(c.description)}</textarea>`)
         + `<div class="pb-pied"><p class="pb-etat" role="status" aria-live="polite" data-pret-statut="${esc(s ? s.k : '')}"${s && s.fort ? ' data-ton="fort"' : ''}>${esc(s ? s.t : (pret ? '' : T('manqueAvant', { l: a.manque.map((k) => T('m_' + k)).join(', ') })))}</p>`
         + (enRoute ? '' : `<div class="pb-btns"><button type="button" class="vu-btn vu-plein" data-pret-publier="maintenant"${!pret || envoi || !compte ? ' disabled' : ''}>${esc(T('publier'))}</button><button type="button" class="vu-btn vu-sec" data-pret-publier="robot"${envoi || !compte || (t && t.attendre && !t.confirme) ? ' disabled' : ''}>${esc(T('plusTard'))}</button></div>`)
         + `<details class="pb-pq"><summary>${esc(T('pourquoi'))}</summary><p>${esc(T('pourquoiTxt'))}</p></details></div></div>`;
+    }
+    // « Un champ à choisir » : ce que le SITE demande (sa liste, servie par lui) ; la réponse part avec « Publier ».
+    function questionsHtml(t) {
+      const qs = t && t.etat === 'a-choisir' && Array.isArray(t.questions) ? t.questions : [];
+      if (!qs.length) return '';
+      return `<div class="pb-q" data-pret-questions="${qs.length}"><p class="pb-q-t">${esc(T('qTitre', { site: NOM_SITE[site] || site }))}</p>`
+        + qs.map((q) => `<label class="pb-champ" data-manque data-pret-question="${esc(q.cle)}"><span>${esc(MOTS['c_' + q.champ] ? T('c_' + q.champ) : q.champ)}</span><select data-pret-rep="${esc(q.cle)}" aria-label="${esc(q.champ)}"><option value="">${esc(T('qChoisir'))}</option>${q.choix.map((c) => `<option${reps[q.cle] === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`).join('') + '</div>';
     }
     function arbreHtml() {
       const a = arbre;
@@ -240,7 +255,7 @@
       const q = (s) => R.querySelector(s);
       const t = q('[data-pret-tete]'); if (t) t.addEventListener('click', () => { ouvert = !ouvert; choisi = ''; arbre = null; statut = null; if (ouvert) charger(true); rendre(); });
       const re = q('[data-pret-reessayer]'); if (re) re.addEventListener('click', () => { articles = undefined; charger(true); rendre(); });
-      R.querySelectorAll('[data-pret-ouvrir]').forEach((b) => b.addEventListener('click', () => { choisi = b.getAttribute('data-pret-ouvrir'); arbre = null; statut = null; rendre(); }));
+      R.querySelectorAll('[data-pret-ouvrir]').forEach((b) => b.addEventListener('click', () => { choisi = b.getAttribute('data-pret-ouvrir'); arbre = null; statut = null; reps = {}; rendre(); }));
       const rt = q('[data-pret-retour]'); if (rt) rt.addEventListener('click', () => { choisi = ''; arbre = null; statut = null; rendre(); });
       R.querySelectorAll('[data-pret-champ]').forEach((c) => c.addEventListener('change', () => {
         const k = c.getAttribute('data-pret-champ');
@@ -253,6 +268,7 @@
         l[Number(c.getAttribute('data-pret-couleur'))] = c.value;
         enregistrer({ couleurs: l.filter(Boolean) });
       }));
+      R.querySelectorAll('[data-pret-rep]').forEach((c) => c.addEventListener('change', () => { reps[c.getAttribute('data-pret-rep')] = c.value; statut = null; }));
       R.querySelectorAll('[data-pret-colis]').forEach((b) => b.addEventListener('click', () => enregistrer({ colis: b.getAttribute('data-pret-colis') })));
       const cc = q('[data-pret-cat-choisir]'); if (cc) cc.addEventListener('click', () => { if (arbre) { arbre = null; rendre(); } else chargerArbre([], ''); });
       R.querySelectorAll('[data-pret-noeud]').forEach((b) => b.addEventListener('click', () => {
@@ -265,9 +281,11 @@
       R.querySelectorAll('[data-pret-publier]').forEach((b) => b.addEventListener('click', () => {
         const a = art(); if (!a || envoi) return;
         const quand = b.getAttribute('data-pret-publier');
+        const tq = a.taches && a.taches[site]; const qs = tq && tq.etat === 'a-choisir' && Array.isArray(tq.questions) ? tq.questions : [];
+        if (quand === 'maintenant' && qs.some((q) => !reps[q.cle])) { poserStatut('question', T('qManque', { site: NOM_SITE[site] || site }), true); rendre(); return; }
         if (quand === 'maintenant' && a.manque.length) { poserStatut('manque', T('manqueAvant', { l: a.manque.map((k) => T('m_' + k)).join(', ') }), true); rendre(); return; }
         envoi = true; rendre();
-        demander({ from: 'vrm-badge', action: 'pretPublier', id: a.id, quand, confirme: true }, (r) => {
+        demander({ from: 'vrm-badge', action: 'pretPublier', id: a.id, quand, confirme: true, reponses: Object.assign({}, reps) }, (r) => {
           envoi = false;
           if (r && r.ok) poserStatut(quand === 'maintenant' ? 'parti' : 'garde', '✓ ' + T(quand === 'maintenant' ? 'parti' : 'garde'));
           else poserStatut('ko', r && r.code === 'deja' ? T('deja') : r && r.code === 'compte' ? T('compte') : T('ko'), true);

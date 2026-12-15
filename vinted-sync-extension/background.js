@@ -32131,7 +32131,7 @@ async function prListe(msg, sender) {
     if (f.vinted && f.vinted.publieAt) continue;
     const n = f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
     const taches = {};
-    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300) }; }
+    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300), questions: prQuestions(j) }; }
     if (Object.values(taches).some((t) => t.etat === 'fait')) continue;
     out.push({ id: String(f.id), numero: String(f.numero).slice(0, 12), nPhotos: n, creeAt: String(f.creeAt || ''),
       champs: { titre: String(f.titre || ''), description: String(f.description || ''), categorie: String(f.categorie || ''), marque: String(f.marque || ''), modele: String(f.modele || ''), taille: String(f.taille || ''),
@@ -32142,6 +32142,19 @@ async function prListe(msg, sender) {
   out.sort((a, b) => String(b.creeAt).localeCompare(String(a.creeAt)));
   for (const x of out.slice(0, 12)) x.photo = await prVignette(x.numero);
   return { ok: true, site: ici.site, compte: ici.compte, articles: out.slice(0, 60) };
+}
+// Les questions d'une tâche « un champ à choisir » que le panneau sait poser : celles qui portent une LISTE de choix servie
+// par le site (catégorie Leboncoin, Vestiaire…). La réponse ne vaut que si elle est dans cette liste (`prReponsesSures`).
+const prCleRep = (q) => (q.site ? q.site + '|' + q.champ : q.champ);
+function prQuestions(j) {
+  if (!j || j.etat !== 'a-choisir' || !Array.isArray(j.questions)) return [];
+  return j.questions.filter((q) => q && q.champ && Array.isArray(q.choix) && q.choix.length && q.raison !== 'marques-vc-pas-lues').slice(0, 5)
+    .map((q) => ({ cle: prCleRep(q), champ: String(q.champ).slice(0, 30), site: String(q.site || '').slice(0, 20), choix: q.choix.filter((c) => typeof c === 'string').slice(0, 80).map((c) => c.slice(0, 120)) }));
+}
+function prReponsesSures(j, rep) {
+  const out = {}; const qs = prQuestions(j);
+  for (const q of qs) { const v = rep && typeof rep === 'object' ? rep[q.cle] : undefined; if (typeof v === 'string' && q.choix.includes(v)) out[q.cle] = v; }
+  return out;
 }
 // SA saisie dans le panneau : un ou plusieurs champs de la fiche (comparer-et-échanger) ; la fiche relue est rendue.
 async function prModifierFiche(msg) {
@@ -32192,7 +32205,8 @@ async function prPublierPanneau(msg, sender) {
   if (!f || f.retireeAt) return { ok: false, code: 'fiche' };
   const maintenant = msg.quand === 'maintenant';
   let refus = '';
-  const r = await modifierLigneCas(FA_ID, (d) => { const L = faLigne(d); const x = faDemande({ site: ici.site, brouillon: id, numero: f.numero, compte: ici.compte, ...(maintenant ? {} : { attendre: true }) }, L, Date.now(), cleNum); if (!x.ok) { refus = x.code; return undefined; } L.jobs[x.cle] = x.job; return Object.assign({}, d || {}, { v: 1, jobs: L.jobs, at: Date.now() }); });
+  // « Un champ à choisir » : SES réponses (dans la liste servie par le site seulement) s'ajoutent à celles déjà posées.
+  const r = await modifierLigneCas(FA_ID, (d) => { const L = faLigne(d); const p = L.jobs[faCle(ici.site, f.numero, cleNum)]; const rep = Object.assign({}, (p && p.etat === 'a-choisir' && p.reponses) || {}, prReponsesSures(p, msg.reponses)); const x = faDemande({ site: ici.site, brouillon: id, numero: f.numero, compte: ici.compte, reponses: rep, ...(maintenant ? {} : { attendre: true }) }, L, Date.now(), cleNum); if (!x.ok) { refus = x.code; return undefined; } L.jobs[x.cle] = x.job; return Object.assign({}, d || {}, { v: 1, jobs: L.jobs, at: Date.now() }); });
   if (refus) return { ok: false, code: refus };
   if (r !== true) return { ok: false, code: 'ecriture' };
   try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
