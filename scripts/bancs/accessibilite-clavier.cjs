@@ -208,11 +208,29 @@ async function main() {
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} window.scrollTo(0, 0); });
         await pg.mouse.click(2, 2).catch(() => {});                       // le haut de la page, hors de tout contrôle
         await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} });
-        let trouve = false;
-        for (let i = 0; i < 80 && !trouve; i++) {
+        // (14 déc., intégration) Une fenêtre modale ouverte (les bulles d'aide de l'onglet eBay, premier passage — elles arrivent
+        // APRÈS l'écran, parfois pendant les Tab) rend la coque INERTE (src/natif/fondInerte.js) : la colonne n'est plus atteignable,
+        // c'est voulu. Le geste du clavier pour en sortir est Échap, puis on repart du haut (la coque a rendu le focus) ; une fenêtre
+        // modale qu'Échap ne ferme pas enferme l'utilisateur du clavier : rouge.
+        const modaleOuverte = () => pg.evaluate(() => [...document.querySelectorAll('[role="dialog"][aria-modal="true"],[role="alertdialog"][aria-modal="true"]')].some((m) => m.getClientRects().length && !m.closest('[data-n-etat="sortie"]')));
+        const sortirDeLaModale = async () => {
+          await pg.keyboard.press('Escape'); await pg.waitForTimeout(500);
+          if (await modaleOuverte()) return false;
+          await pg.waitForFunction(() => !document.querySelector('.vrm-app-shell[inert]'), null, { timeout: 3000 }).catch(() => {});
+          await pg.waitForTimeout(300);
+          await pg.evaluate(() => { try { document.activeElement && document.activeElement.blur(); } catch (_) {} window.scrollTo(0, 0); });
+          return true;
+        };
+        let trouve = false, piege = false;
+        for (let i = 0, reprises = 0; i < 80 && !trouve; i++) {
+          if (await modaleOuverte()) {
+            if (reprises++ >= 3 || !(await sortirDeLaModale())) { piege = true; break; }
+            i = 0;
+          }
           await pg.keyboard.press('Tab');
           trouve = await pg.evaluate((c) => { const a = document.activeElement; return !!(a && a.getAttribute && a.getAttribute('data-nav-entree') === c && a.closest('.vrm-sidebar, [data-n-laterale]')); }, cible);
         }
+        if (piege) { rates.push(cible + ' (fenêtre modale qu’Échap ne ferme pas)'); continue; }
         if (!trouve) { rates.push(cible + ' (pas atteinte)'); continue; }
         const avant = await pg.evaluate(() => location.search + '|' + (document.querySelector('main[data-ecran]') || {}).getAttribute?.('data-ecran'));
         await pg.keyboard.press('Enter'); await pg.waitForTimeout(900);

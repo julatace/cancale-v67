@@ -59,7 +59,7 @@ function AdressesSansCompte({ comptes }) {
   const relier = async (adresse, compte) => {
     const u = relierAdresse(comptesEmails, compte.vinted_user_id, adresse);
     if (!u) { toast(tr('td.adresseOuCompteDeja')); return; }
-    const ok = await askConfirm({ title: `Relier ${adresse} à ${nomCompte(compte)} ?`, desc: `Les e-mails qui arrivent sur cette adresse seront ceux du compte ${nomCompte(compte)} (ventes, bordereaux, messages). Tu peux le changer dans Comptes liés → Gérer.`, ok: 'Relier', cancel: 'Annuler' });
+    const ok = await askConfirm({ title: `Relier ${adresse} à ${nomCompte(compte)} ?`, desc: `Les e-mails qui arrivent sur cette adresse seront ceux du compte ${nomCompte(compte)} (ventes, bordereaux, messages). Tu peux le changer dans Mes comptes.`, ok: 'Relier', cancel: 'Annuler' });
     if (!ok) return;
     save('vinted_account_emails', u); setComptesEmails(u); setChoix('');
     toast(tr('td.adr.reliee', { adresse, compte: nomCompte(compte) }));
@@ -98,7 +98,7 @@ function AdressesSansCompte({ comptes }) {
                     <span className="vrm-sans-compte-aide">Quel compte ?</span>
                     {libres.map((a) => <Bouton key={a.vinted_user_id} variante="secondaire" data-relier-choix={String(a.vinted_user_id)} onClick={() => relier(x.adresse, a)}>{nomCompte(a)}</Bouton>)}
                   </>
-                : <span className="vrm-sans-compte-aide" data-relier-aucun="">Tous tes comptes Vinted ont déjà une adresse — change-la dans Comptes liés → Gérer.</span>}
+                : <span className="vrm-sans-compte-aide" data-relier-aucun="">Tous tes comptes Vinted ont déjà une adresse — change-la dans Mes comptes.</span>}
             </div>
           )}
         </div>

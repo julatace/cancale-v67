@@ -113,7 +113,7 @@ export default {
   "tableau.chercherAchat": "Rechercher un achat, un N°, un code…",
   "tableau.videAchats": "Aucun achat ici pour l’instant.",
   "ext.groupe.lies": "Comptes détectés et liés",
-  "ext.lies.pied": "Pour délier un compte : Paramètres → Mes comptes.",
+  "ext.lies.pied": "Pour délier un compte : Paramètres → Plateformes → Mes comptes.",
   "ext.lies.ici": "vu par ce navigateur",
   "ext.lies.version": "extension {v}",
   "ext.lies.lie": "Lié",
@@ -403,4 +403,5 @@ export default {
   "la.inv.lot": "Lot · reliés : {k} sur {n} — choisis l’article suivant",
   "la.inv.lotSans": "Lot · {k} relié(s) : choisis l’article suivant",
   "tableau.pilule.tous": "Tous",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
+  "av.arriveA": "Arrive à {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
 };

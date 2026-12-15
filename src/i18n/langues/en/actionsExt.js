@@ -33,5 +33,6 @@ export default {
   "actionsExt.favoris.auto": "Automatic favourites mode",
   "prixPartout.appliquerEbay": "Apply on eBay",
   "actionsExt.autoRangee": "Automations · in the extension",
-  "actionsExt.autoActives": {"one": "{n} active", "other": "{n} active"},
+  "actionsExt.autoActives": {"one": "{n} automation on", "other": "{n} automations on"},
+  "actionsExt.autoSurOrdi": "Set on the computer, in the extension.",
 };

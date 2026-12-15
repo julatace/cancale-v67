@@ -146,10 +146,16 @@ export const LIENS_PROFONDS = [
   'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
   'sante', 'santecomptes', 'discretion', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
+  // (13 déc., fix-liens-13dec) les « Voir » du contrôle de nuit (src/controleNuit.js) : Sécurité des données, Pilotage.
+  'securite', 'pilotage',
 ];
 // Deux noms pour la même rangée : l'ancienne ligne « Mon abonnement » (un renvoi vers l'onglet) et la section.
 export const ALIAS_LIENS = { 'abonnement-ouvrir': 'abonnement', notifications: 'push' };
 export const rangeeDuLien = (id) => { const k = String(id || ''); return ALIAS_LIENS[k] || SECTIONS_ANCIENNES[k] || k; };
+// (13 déc., fix-liens-13dec) `?tab=settings&section=X` ⇒ la rangée à ouvrir, ou `null` (section inconnue). UNE règle pour
+// toutes les sections : avant, chaque section avait sa ligne dans la coque, et `securite` / `pilotage` (le contrôle de nuit)
+// n'en avaient pas — « Voir » ouvrait Paramètres à la racine (scripts/audit-liens-ecrans.cjs).
+export const rangeeDeSection = (section) => { const k = String(section || ''); if (!k) return null; if (SECTIONS_ANCIENNES[k]) return SECTIONS_ANCIENNES[k]; if (ALIAS_LIENS[k]) return ALIAS_LIENS[k]; return LIENS_PROFONDS.includes(k) ? k : null; };
 
 // ── L'ÉTAT DIT À DROITE D'UNE CATÉGORIE ─────────────────────────────────────
 // La valeur d'UNE rangée de la catégorie, lue telle qu'elle est déjà dite sur sa ligne (§11 : une

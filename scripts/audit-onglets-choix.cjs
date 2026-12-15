@@ -14,7 +14,11 @@ const R0 = path.join(__dirname, '..');
 const arg = process.argv.find((a) => a.startsWith('--mutation'));
 const MUTATIONS = {
   'defaut-change': ["export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'ventes', 'achats', 'compta']);", "export const ONGLETS_DEFAUT = Object.freeze(['journee', 'paires', 'achats', 'ventes', 'compta']);"],
-  'plus-absent': ["export const plusNecessaire = (ids) => ONGLETS_DEFAUT.some((id) => !ids.includes(id));", 'export const plusNecessaire = (ids) => false;'],
+  'plus-absent': ["export const plusNecessaire = (ids, ctx = contexte) => !contientTout(ids, ONGLETS_DEFAUT) && !contientTout(ids, defautDe(ctx));", 'export const plusNecessaire = (ids, ctx = contexte) => false;'],
+  // (13 déc., revue navigation n° 1) la règle d'avant : « Plus » dès qu'un des cinq d'aujourd'hui manque, même dans la barre eBay.
+  'plus-sans-contexte': ["export const plusNecessaire = (ids, ctx = contexte) => !contientTout(ids, ONGLETS_DEFAUT) && !contientTout(ids, defautDe(ctx));", 'export const plusNecessaire = (ids, ctx = contexte) => !contientTout(ids, ONGLETS_DEFAUT);'],
+  'site-jamais-pris': ["if (!s.groupe) { siteEnCours = maintenant - s.at < 4000 && groupe ?", "if (!s.groupe) { siteEnCours = false && groupe ?"],
+  'site-jamais-efface': ['if (s.groupe !== groupe) { siteEnCours = null; direSite(); }', 'if (false) { siteEnCours = null; direSite(); }'],
   'six-places': ['export const PLACES_BARRE = 5;', 'export const PLACES_BARRE = 6;'],
   'retire-injoignable': ['export const horsBarre = (ids) => IDS_ONGLETS.filter((id) => !ids.includes(id));', 'export const horsBarre = (ids) => [];'],
   'ancien-ecrase': ['if (ra !== rb) return ra > rb ? a : b;', 'if (ra !== rb) return b;'],
@@ -146,6 +150,35 @@ const sans = (t) => String(t || '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\
     dit(/if \(!Array\.isArray\(comptesEbay\)\) return;/.test(hook) && /!c\.implicite/.test(hook) && /useEbayRelieBarre\(comptesEbay\)/.test(app),
       'G6 l\'app : « relié » = un compte eBay du registre hors le principal sous-entendu ; en lecture ou pas su ne change rien');
     dit(/ONGLETS_DEFAUT\.filter\(\(id\) => !barre\.ids\.includes\(id\)\)/.test(gm), 'G7 le Menu porte en tête ce que la barre eBay a laissé (Argent)');
+    // ── G8 (13 déc., revue navigation n° 1) eBay relié : RÉORDONNER la barre eBay garde ses 5 écrans, sans « Plus » ; l'aperçu de
+    //    « Modifier » est la barre elle-même (jamais un recalcul sans le contexte).
+    const EBC = { ebay: true };
+    for (const [nom, l] of [['Annonces ⇄ Ventes', ['journee', 'ventes', 'paires', 'achats', 'ebay']], ['eBay en 2e', ['journee', 'ebay', 'paires', 'ventes', 'achats']], ['telle quelle', EB]]) {
+      const b = M.barreDe({ barre: l }, EBC);
+      dit(eq(b.ids, l) && b.plus === false, `G8 eBay relié, ${nom} : les 5 écrans restent, sans « Plus »`, b);
+    }
+    M.poserContexteOnglets({ ebay: true });
+    const g8 = E.ajouterA([...EB], 'garage'); const bg8 = M.barreDe({ barre: g8 });
+    dit(g8.includes('garage') && bg8.plus === true && bg8.ids.length === 4 && eq(bg8.ids, g8), 'G8 eBay relié, ajouter Stock : il entre, 4 écrans + « Plus »', { g8, bg8 });
+    M.poserContexteOnglets({ ebay: false });
+    const mb = sans(lire('src/onglets/ModifierBarre.jsx') || '');
+    dit(/const apercu = choix\.barre;/.test(mb) && !/barreDe\(\{ barre: ids \}\)/.test(mb), 'G8 l\'aperçu de « Modifier » est la barre (choix.barre), avec SON contexte');
+
+    // ── H (13 déc., revue navigation n° 2, 13, 14, 23) le site en cours : la rubrique d'un espace garde l'onglet du site allumé ──
+    M.annoncerSiteEnCours('vestiaire', 1000);
+    M.suivreSiteEnCours('paires', 2000);
+    dit(M.siteAllumePour(M.lireSiteEnCours(), 'paires') === 'vestiaire' && M.ongletAllume({ ids: ['journee', 'vestiaire', 'ventes'], plus: true }, 'paires', M.siteAllumePour(M.lireSiteEnCours(), 'paires')) === 'vestiaire',
+      'H1 Vestiaire · Annonces (groupe « paires ») : l\'onglet Vestiaire reste allumé, pas « Plus »', M.lireSiteEnCours());
+    M.suivreSiteEnCours('ventes', 3000);
+    dit(M.lireSiteEnCours() === null, 'H2 un autre écran posé efface le site en cours', M.lireSiteEnCours());
+    M.annoncerSiteEnCours('leboncoin', 1000); M.suivreSiteEnCours('ventes', 9000);
+    dit(M.lireSiteEnCours() === null, 'H3 un site annoncé trop tôt (> 4 s) n\'est pris par personne', M.lireSiteEnCours());
+    M.poserSiteEnCours('vinted', 'espace_vinted');
+    dit(M.ongletAllume({ ids: ['journee', 'vinted'], plus: true }, 'espace_vinted', '') === 'vinted', 'H4 l\'espace d\'un site allume son onglet', null);
+    M.poserSiteEnCours(null);
+    dit(/annoncerSiteEnCours\(/.test(app) && /suivreSiteEnCours\(groupeBarre\(tab,BAR_GROUPE\)\)/.test(app) && /siteAllumePour\(siteEnCours,groupeMontre\)/.test(app),
+      'H5 l\'app : l\'espace annonce le site, chaque écran posé le suit, la barre du bas le lit');
+    dit(/siteAllumePour\(siteEnCoursLat, groupeBarre\(tab, BAR_GROUPE\)\)/.test(app), 'H6 l\'app : la colonne de l\'ordinateur lit le même site en cours (n° 13)');
   } catch (e) { dit(false, 'l\'audit tourne', String(e && e.stack || e)); }
   finally { for (const f of [tmp, tmpEd]) if (f) { try { fs.unlinkSync(f); } catch (_) {} } }
   console.log(`\n${ko ? '❌' : '✅'} audit-onglets-choix${mut ? ' [mutation ' + mut + ']' : ''} : ${n - ko}/${n}`);

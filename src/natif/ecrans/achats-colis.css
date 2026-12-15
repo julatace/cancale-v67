@@ -176,6 +176,9 @@
 .ak-onglet-n { font: var(--n-t-legende-fort); font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 999px; background: var(--n-gris-fond); color: var(--n-encre-2); }
 .ak-onglet[aria-selected="true"] .ak-onglet-n { background: var(--n-encre); color: var(--n-fond); }
 .ak-onglet[data-ak-zero="1"] .ak-onglet-n { background: transparent; }   /* (2 déc., main-vert) plus d'opacité : « 0 » à 2,8:1 (banc accessibilite) */
+/* (13 déc., contrôle de nuit iPhone S10) L'onglet CHOISI à « 0 » : la pastille sans fond gardait le texte couleur du fond (invisible) ;
+   sans pastille, le « 0 » prend l'encre de son libellé. */
+.ak-onglet[aria-selected="true"][data-ak-zero="1"] .ak-onglet-n { color: var(--n-encre); }
 /* (2 déc.) Au téléphone : la marge de 16 px des cartes, des notes et du début des onglets (le cadre du tableau n'en a pas). */
 .n-tt-tel[data-achats-tableau] .ak-onglets { padding-inline: 16px; scroll-padding-inline: 16px; }
 .n-tt-tel[data-achats-tableau] .n-tt-cartes-tel, .n-tt-tel[data-achats-tableau] .n-tt-notes { margin-inline: 16px; }
