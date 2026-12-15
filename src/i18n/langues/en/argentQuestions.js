@@ -8,7 +8,8 @@ export default {
   "arq.t.vendu": "How much did I sell?",
   "arq.t.gagne": "How much did I earn?",
   "arq.t.declare": "How much do I declare?",
-  "arq.declare.pourquoi": "The month counts the sales completed this month. The money is received when Vinted completes the order. Transfers to your bank don’t count.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.pourquoi": "The month counts sales completed this month. Transfers to your bank don’t count.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.auMoins": "“At least”: some sales aren’t dated yet.",   // (15 déc., dates-argent) seulement quand le chiffre est un « au moins »
   "arq.t.attends": "How much is on its way?",
   "arq.sixMois": "Month by month",
   "arq.venduEn": "Sold in {mois}, on the day of sale",

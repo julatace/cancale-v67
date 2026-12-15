@@ -8,7 +8,8 @@ export default {
   "arq.t.vendu": "¿Cuánto he vendido?",
   "arq.t.gagne": "¿Cuánto he ganado?",
   "arq.t.declare": "¿Cuánto declaro?",
-  "arq.declare.pourquoi": "El mes cuenta las ventas finalizadas este mes. El dinero se recibe cuando Vinted finaliza el pedido. Las transferencias a tu banco no cuentan.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.pourquoi": "El mes cuenta las ventas finalizadas este mes. Las transferencias a tu banco no cuentan.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.auMoins": "«Al menos»: algunas ventas aún no tienen fecha.",   // (15 déc., dates-argent) seulement quand le chiffre est un « au moins »
   "arq.t.attends": "¿Cuánto me falta por recibir?",
   "arq.sixMois": "Mes a mes",
   "arq.venduEn": "Vendido en {mois}, el día de la venta",

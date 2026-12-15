@@ -8,7 +8,8 @@ export default {
   "arq.t.vendu": "Combien j’ai vendu ?",
   "arq.t.gagne": "Combien j’ai gagné ?",
   "arq.t.declare": "Combien je déclare ?",
-  "arq.declare.pourquoi": "Le mois compte les ventes finalisées ce mois-ci. L’argent est reçu quand Vinted finalise la commande. Les virements vers ta banque ne comptent pas.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.pourquoi": "Le mois compte les ventes finalisées ce mois-ci. Les virements vers ta banque ne comptent pas.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.auMoins": "« Au moins » : des ventes ne sont pas encore datées.",   // (15 déc., dates-argent) seulement quand le chiffre est un « au moins »
   "arq.t.attends": "Combien j’attends ?",
   "arq.sixMois": "Mois par mois",
   "arq.venduEn": "Vendu en {mois}, au jour de la vente",

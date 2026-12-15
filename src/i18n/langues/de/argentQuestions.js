@@ -8,7 +8,8 @@ export default {
   "arq.t.vendu": "Wie viel habe ich verkauft?",
   "arq.t.gagne": "Wie viel habe ich verdient?",
   "arq.t.declare": "Wie viel melde ich?",
-  "arq.declare.pourquoi": "Der Monat zählt die in diesem Monat abgeschlossenen Verkäufe. Das Geld ist erhalten, wenn Vinted die Bestellung abschließt. Überweisungen an deine Bank zählen nicht.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.pourquoi": "Der Monat zählt die in diesem Monat abgeschlossenen Verkäufe. Überweisungen an deine Bank zählen nicht.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.auMoins": "„Mindestens“: Einige Verkäufe sind noch nicht datiert.",   // (15 déc., dates-argent) seulement quand le chiffre est un « au moins »
   "arq.t.attends": "Wie viel kommt noch?",
   "arq.sixMois": "Monat für Monat",
   "arq.venduEn": "Verkauft im {mois}, am Verkaufstag",
