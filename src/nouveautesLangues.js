@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica a mano: più articoli', 'Prima / dopo, foto pronte in anticipo, contatore; niente angoli bianchi.'],
     de: ['Von Hand neu einstellen: mehrere Artikel', 'Vorher / nachher, Fotos vorab bereit, Zähler; keine weißen Ecken.'],
   },
+  'relier-en-vente': {
+    en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
+    es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
+    it: ['Collegare: prima gli articoli in vendita', 'I venduti stanno a parte e dicono cosa eliminare.'],
+    de: ['Verknüpfen: zuerst Artikel im Verkauf', 'Verkaufte stehen getrennt und sagen, was zu löschen ist.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],

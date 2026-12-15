@@ -3654,5 +3654,9 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 (15 déc., déplacée telle quelle de CLAUDE.md §9 — CLAUDE.md sous 60 Ko)
 - **14 déc. · Annonces : barre du bas et finition (annonces-finition-barre)** : la barre d'onglets ne se cache plus que si le clavier est VRAIMENT là (`visualViewport` −120 px) — un champ qui garde le focus sans clavier la cachait pour de bon ; pilules « En ligne · Brouillons · Toutes » avec leur nombre (su seulement sur liste lue), case de 2 chiffres ; titre sur 2 lignes, prix sur la ligne du titre, logo du site au lieu de son nom, cœur seulement s'il y a des favoris. `docs/passation/2026-12-14-annonces-finition.md`. Geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, relier-en-vente)
+
 - **14 déc. · Onglets par site** : la rangée « Tous les sites · Vinted · Leboncoin · eBay · Vestiaire » est en haut d'Annonces et Ventes au téléphone (elle n'était que dans une feuille) ; Ventes ordinateur n'insère plus Vinted devant les pilules après coup (un clic sur eBay choisissait Vestiaire) ; un seul site ⇒ sa pilule seule ; Paramètres → « Ranger les onglets par site » / Tout ensemble (cet appareil, choix par écran gardé, pastilles de site intactes). `docs/passation/2026-12-14-onglets-sites.md`. Geste : aucun.
 - **15 déc. · Zéro défaut (zero-defaut-15dec)** : revue des écrans 390/1512 clair/sombre ; textes (… , « ex. », apostrophes, « » insécables, Retours traduit), Organisation, guichet, titres · `2026-12-15-zero-defaut.md` · geste : aucun.
+- **15 déc. · iPhone : un tout petit panneau ; le robot dit les bordereaux (orion-mini-panneau, 5.655.0)** : iPhone ⇒ plus de grand panneau, « Mis à jour à HH:MM · N annonces · N ventes · N bordereaux » (écritures acceptées, « pas su » = —, jetons du panneau) ; ordinateur : « Lu, dans VRM : 1 bordereau » ; coffre Orion des pages assemblées réparé · `docs/passation/2026-12-15-orion-mini-panneau.md` · geste : installer 5.655.0.
