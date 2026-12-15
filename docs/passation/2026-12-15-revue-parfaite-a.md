@@ -25,7 +25,8 @@ le DOM d'échafaudage »). **Une revue visuelle pose `BANC_DESIGN_V2=defaut`** (
 | 1 | Ventes · Leboncoin : une vente Leboncoin LUE (finalisée, sans date de capture `at`) | « Colis Leboncoin : pas encore lus. » (`data-lbc-colis-vide="jamais"`) | « Aucun colis Leboncoin à envoyer. » (`lu`) — lu = date de lecture OU une vente/achat/inconnue lue (`src/ecrans/Leboncoin.jsx`) | `revue-parfaite-a` A2, rouge sur le build d'avant (390 et 1512) |
 | 2 | L'île (1512, et 390) : une pilule blanche VIDE apparaissait un instant en haut | 50–51 images où la pilule est visible (> 0,35) et son contenu non | 0 : l'animation `n-ile-nait` ne rejoue plus à chaque phase (`animation: none` sur capsule/ouvert/ferme/parti), le contenu arrive avec la pilule (`src/natif/ile.css`) | `ile-jamais-vide` (V1 rouge sur l'ancien `ile.css`), `ile-dynamique` reste vert (42) |
 | 3 | `?tab=inventory` (l'ancien Inventaire, retiré du menu le 11 nov.) | tombait sur Aujourd'hui | ouvre le Stock (`ONGLETS_DEPLACES.inventory = ['garage', null]`, `ONGLETS_LIENS`) ; rien supprimé | `revue-parfaite-a` A1 rouge sur le build d'avant |
-| 4 | Poids de Ma journée à l'ouverture (budget-vitesse) | `nouveautes` (930 entrées + traductions, 67 Ko gzip) chargé par la coque pour les îles | les îles et la carte ne chargent que les entrées des 8 derniers jours (`src/nouveautesIles.js`, liste refabriquée au build par le greffon `nouveautesRecentes` de `vite.config.js`) ; la liste complète seulement dans « Quoi de neuf » (Paramètres) : 29 Ko au lieu de 66 | `audit-nouveautes-recentes` (R1 : mêmes cartes/îles que la liste complète, 12 builds × 31 jours × 36 profils ; mutation `MUTATION_JOURS=6` ⇒ rouge), `audit-quoi-de-neuf` vert |
+| 4 | Achats à l'ordinateur : capsule « Photos · Liste » | la règle des 44 px haussait les choix à 44 dans une capsule de 40 : la pilule noire débordait de 8 px sous le bord | capsule 46 (44 + filet), choix 44 au doigt peints en retrait (`src/natif/ecrans/vue-achats-capsule.css`) | `revue-parfaite-a` A4 rouge sur le build d'avant |
+| 5 | Poids de Ma journée à l'ouverture (budget-vitesse) | `nouveautes` (930 entrées + traductions, 67 Ko gzip) chargé par la coque pour les îles | les îles et la carte ne chargent que les entrées des 8 derniers jours (`src/nouveautesIles.js`, liste refabriquée au build par le greffon `nouveautesRecentes` de `vite.config.js`) ; la liste complète seulement dans « Quoi de neuf » (Paramètres) : 29 Ko au lieu de 66 | `audit-nouveautes-recentes` (R1 : mêmes cartes/îles que la liste complète, 12 builds × 31 jours × 36 profils ; mutation `MUTATION_JOURS=6` ⇒ rouge), `audit-quoi-de-neuf` vert |
 
 ## Diagnostic budget-vitesse (Ma journée « 1 543 / 2 040 Ko »)
 
@@ -48,7 +49,18 @@ le DOM d'échafaudage »). **Une revue visuelle pose `BANC_DESIGN_V2=defaut`** (
 - Ma journée 390 : tuiles « Vendu · mois » / « Reçu · mois » qui se replient mal, espace entre l'alerte et « Bonsoir »
   — fichiers de la PR #2080 (finition journée) : pas touché pour ne pas se marcher dessus.
 - Ventes / Achats 1512 : libellé « Comptes Tous » (FiltrePlateformes) — PR #2103.
-- Voir aussi la section « Captures » ci-dessous pour ce qui a été regardé sur le vrai design.
+- Ventes (téléphone) : la loupe du haut, touchée une 2e fois quand la recherche est déjà ouverte, ne fait rien
+  (`chaque-bouton`, « aucun-effet ») — `src/natif/ecrans/Ventes.jsx`, fichier de la PR #2103 ; à décider : refermer ou
+  donner le focus au champ.
+- Ventes 1512 : trois rangées de filtres (statut, À envoyer / En route, Comptes) — PR #2103.
+- Ma journée 1512 : la courbe sous « Vendu cette semaine » montre les 7 derniers jours (M → M) et non la semaine du
+  lundi — à trancher avec #2080 (même écran).
+- Achats : l'en-tête « En route · 120 » couvre aussi les « arrivée à confirmer » — libellé à revoir, règle métier
+  (pas changée sans Julien).
+- Balayage `chaque-bouton` (journée, ventes, achats, litiges ; profondeur 1) arrêté après 2 états sur ~14 : ~4 min par
+  état ; un seul défaut relevé (la loupe ci-dessus). À relancer en CI ou à part :
+  `BANC_DESIGN_V2=defaut ECRANS=… PROFONDEUR=1 node scripts/bancs/chaque-bouton.cjs`.
+- États vide / chargement / panne regardés sur le DOM d'échafaudage seulement (relance sur le vrai design non faite).
 
 ## Captures
 
