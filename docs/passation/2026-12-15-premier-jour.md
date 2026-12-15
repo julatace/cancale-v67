@@ -21,6 +21,20 @@ Choix de Julien du 15 déc. : un premier jour guidé jusqu'à « tout est capté
   (même clé `vrm_bien_demarrer`, une seule carte d'accueil à la fois). Rien ne s'ouvre seul au démarrage.
 - 47 clés `pp.*` en 5 langues ; ligne « Quoi de neuf » `premier-jour`.
 
+## Le robot de VRM (exigence de Julien)
+Le petit robot de l'extension (`vinted-sync-extension/vrm-capte.js`, `.bot`) devient le conseiller de VRM : `src/robot/RobotVRM.jsx`
+reprend EXACTEMENT son dessin (viewBox 44, crâne d'encre, yeux qui clignent, sourire) et ses humeurs (`regarde`, `content`,
+`souci`, `doute`). Il dit l'étape en cours sur la page (bulle) et dans la carte. ⚠️ Le chantier « mentor »
+(`claude/mentor-accompagnement-15dec`) en fait le composant unique de l'app ; il n'était pas poussé : **à fusionner en UN
+fichier** (même dessin, `audit-premiers-pas` F4 compare les traits à ceux de l'extension).
+
+## Stabilité (exigence de Julien)
+- Le bloc de l'étape en cours a une hauteur FIXE (lecture, étape, fini) ; la bulle aussi (titre une ligne, phrase deux).
+- La carte d'Aujourd'hui tient sa place pendant la lecture (robot qui regarde, « Je vérifie… ») ; tout capté ⇒ elle s'en va
+  pour de bon (même clé que son ×), pour ne pas « tenir sa place » pour rien à chaque visite.
+- Aucun bouton n'est collant ni animé en position : pendant un swipe ou un défilement, rien ne bouge par rapport à la page.
+- Aucune feuille sur ces écrans (rien à porter par portail) ; cibles ≥ 44 px.
+
 ## Réutilisé, pas dupliqué
 « Brancher VRM » (`src/brancher/`), `comptesLies`, rôles, abonnement, preuves d'adresse
 (`/api/email-rattacher?mode=preuves`), liens des écrans (`LIEN_RELIER_EBAY`, `ouvrirEmailsRelier`).
@@ -35,6 +49,8 @@ existant, à trancher par Julien s'il fait doublon) ; l'aide « Téléphone ou o
 - `node scripts/audit-premiers-pas.cjs` : par étape, 4 000 combinaisons au hasard (jamais `fait` sans donnée, `passu` ≠ `fait`),
   carte, câblage, 5 langues, visuel. `--prouve` : 8 mutations, toutes rouges. Sur `origin/main` : rouge.
 - Banc `scripts/bancs/premiers-pas.cjs` (390 tactile et 1512, clair et sombre) : rien reçu ⇒ rien coché ; panne ⇒ « pas su » ;
-  pont factice + capture du compte ⇒ coché ; toucher une étape ne coche rien ; carte ×, rechargement, menu.
+  pont factice + capture du compte ⇒ coché ; toucher une étape ne coche rien ; carte ×, rechargement, menu ;
+  S : CLS 0 de la page pendant que les étapes arrivent et partent, hauteur unique de la carte, aucun bouton qui bouge pendant
+  un swipe (CDP, vertical et horizontal) ou une molette (écart de chaque bouton à la page mesuré à chaque image), cibles ≥ 44 px.
 
 Geste de Julien : aucun.
