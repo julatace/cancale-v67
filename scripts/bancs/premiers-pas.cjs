@@ -67,7 +67,13 @@ const sonde = (pg) => pg.evaluate(() => {
 });
 const attendreLu = (pg) => H.attendre(pg, async () => { const s = await sonde(pg); return !!s && !Object.values(s.etapes).includes('lecture'); }, 15000);
 // LES DÉCALAGES (layout-shift) : notés dès le chargement ; l'heure où la page ou la carte apparaît d'abord.
-const instrumenter = (pg) => pg.addInitScript(() => {
+// MUTATIONS (preuve que les mesures S savent échouer) : `BANC_MUTATION=hauteur` rend au bloc de l'étape en cours une hauteur
+// selon son contenu (S1/S4 doivent rougir) ; `BANC_MUTATION=colle` colle le bouton du geste au haut de l'écran (S3 doit rougir).
+const MUTATION = process.env.BANC_MUTATION || '';
+const CSS_MUTATION = { hauteur: '.pp-courante,.pp-bulle{height:auto!important}.pp-geste-place{height:0!important}',
+  colle: '.pp-courante .n-actions{position:sticky!important;top:0!important;z-index:5}.pp-courante{height:auto!important;overflow:visible!important}[data-pp-courante]{overflow:visible!important}' }[MUTATION] || '';
+const instrumenter = (pg) => pg.addInitScript((css) => {
+  if (css) { const pose = () => { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pose); else pose(); }
   window.__pp = { shifts: [], vuPage: null, vuCarte: null, hCarte: [] };
   try {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) {
@@ -89,7 +95,7 @@ const instrumenter = (pg) => pg.addInitScript(() => {
     requestAnimationFrame(voir);
   };
   requestAnimationFrame(voir);
-});
+}, CSS_MUTATION);
 // Le CLS DE LA PAGE : les décalages dont un élément déplacé est DANS « Premiers pas », depuis qu'elle est visible (la brique
 // d'attente de la coque, commune à tous les écrans, est rapportée à part : `coque`, pour information).
 const clsPage = (pg) => pg.evaluate(() => { const P = window.__pp; if (!P || P.vuPage == null) return null;
