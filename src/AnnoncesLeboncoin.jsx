@@ -20,10 +20,14 @@ import {useJugerCibles} from './agir/porte.js';
 import {PasConnectee,attrsPorte} from './agir/Agir.jsx';
 // (1er déc., agir-connecte-partout) « Supprimer » d'une annonce Leboncoin : la PORTE du compte de CETTE annonce (file ou panneau) ;
 // refusée ⇒ le bouton est éteint d'avance (rien ne part, aucune confirmation) et la ligne courte est dite à côté.
-function SupprimerLbc({ad,num,enVol,onSupprimer}){
+// (15 déc., annonces-vc-parfait) Refusée par la porte, la ligne courte (« Extension pas connectée sur ce compte ») se disait sur
+// CHAQUE rangée, et dans la case de 44 px de la photo : une lettre par ligne. Une même phrase sur chaque ligne est UNE phrase
+// (CLAUDE.md §7) : éteint, le bouton et sa raison ne vivent que dans la fiche de l'annonce (`DansFiche seulementFiche`).
+function SupprimerLbc({ad,num,enVol,onSupprimer,cle}){
   const compte=String(ad.account||ad.lbcUser||'').replace(/^lbc-account:/i,'');
   const j=useJugerCibles([{site:'leboncoin',compte}],'supprimer');
-  return <><button type="button" data-lbc-supprimer={ad.id} disabled={!!enVol} {...attrsPorte(j.verdict,'leboncoin','supprimer')} onClick={j.ok?()=>onSupprimer({id:String(ad.id),compte:String(ad.account||ad.lbcUser||''),numero:num,title:ad.subject||ad.title||'',prix:ad.price}):undefined} aria-label={`${tr('actionsExt.supprimer')} : ${ad.subject||ad.title||ad.id}`} data-vrm-panneau="supprimer" data-vrm-panneau-site="leboncoin">{tr('actionsExt.supprimer')}</button>{j.ok?null:<PasConnectee verdict={j.verdict}/>}</>;
+  const b=<><button type="button" data-lbc-supprimer={ad.id} disabled={!!enVol} {...attrsPorte(j.verdict,'leboncoin','supprimer')} onClick={j.ok?()=>onSupprimer({id:String(ad.id),compte:String(ad.account||ad.lbcUser||''),numero:num,title:ad.subject||ad.title||'',prix:ad.price}):undefined} aria-label={`${tr('actionsExt.supprimer')} : ${ad.subject||ad.title||ad.id}`} data-vrm-panneau="supprimer" data-vrm-panneau-site="leboncoin">{tr('actionsExt.supprimer')}</button>{j.ok?null:<PasConnectee verdict={j.verdict}/>}</>;
+  return j.ok||!cle?b:<DansFiche cle={cle} seulementFiche>{b}</DansFiche>;
 }
 import {BarreOutils,Filtres} from './ui/index.js';   // (14 nov.) les briques communes des listes
 import {attrsAvantSite,clicAvantSite,PaireAvantSiteHote} from './paires/PaireAvantSite.jsx';   // (16 nov.) la rangée touchée monte à sa place
@@ -113,7 +117,7 @@ export default function AnnoncesLeboncoin({outils=null,annonces=[],ventes={},lec
      </span>
      <b className="vrm-ui-ligne-valeur">{euros(ad.price)}</b>
      <DansFiche cle={fl['data-fiche-ligne']}><span className="vrm-pf-gestes">{lien&&<a href={lien} target="_blank" rel="noreferrer" aria-label={tr('rt.lbc.gererAria',{titre:ad.subject||ad.title||ad.id})} title={tr('rt.lbc.gerer')}><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M7 17 17 7M7 7h10v10"/></svg></a>}
-     {typeof onSupprimer==='function'&&SUPPRIMABLE.has(etat)&&ad.status!=='deleted'&&<SupprimerLbc ad={ad} num={num} enVol={enVol} onSupprimer={onSupprimer}/>}</span></DansFiche>
+     {typeof onSupprimer==='function'&&SUPPRIMABLE.has(etat)&&ad.status!=='deleted'&&<SupprimerLbc ad={ad} num={num} enVol={enVol} onSupprimer={onSupprimer} cle={fl['data-fiche-ligne']}/>}</span></DansFiche>
      <span className="sb-avant-place" data-sb-avant-place=""/>
     </li>;}}/></ul>}
    <PaireAvantSiteHote site="leboncoin" achatDe={achatDe}/>

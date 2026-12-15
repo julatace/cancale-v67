@@ -35,3 +35,7 @@ html[data-theme="dark"] .n-liae, html[data-theme="dark"] .n-liae-etat {
 .n-liae-etat.is-aRelier, .n-liae-etat.is-aVerifier { color: var(--le-ambre); font-weight: 600; }
 .n-liae-etat.is-compact { min-height: 0; padding: 0; }
 .n-liae-ligne:focus-visible, .n-liae-etat:focus-visible { outline: 2px solid var(--le-accent); outline-offset: 2px; }
+/* (15 déc., annonces-vc-parfait) Leboncoin et eBay posent la ligne « N annonces à relier » hors de toute marge : elle touchait les deux
+   bords de l'écran, quand celle de Vestiaire garde la gouttière de 16 px. La même gouttière partout ; vide, elle ne prend aucune place. */
+.vrm-liae-gouttiere { padding: 0 16px; }
+.vrm-liae-gouttiere:empty { display: none; }

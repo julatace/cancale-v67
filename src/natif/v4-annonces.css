@@ -311,3 +311,13 @@
   :root:root body [data-ad-v4] [data-eg-tete-v3] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix .n-segmente-n.n-segmente-n-place { min-width: calc(var(--n-seg-ch, 2) * 1ch) !important; }
 }
 }
+/* (15 déc., annonces-vc-parfait) « En ligne 260 · Brouillons 39 · Toutes 299 » au téléphone : avec la case de 2 chiffres (14 déc.) et
+   trois nombres à 3 chiffres, la rangée finissait à 387 px, « Toutes » tranchée par le bord de l'écran sans rien qui dise qu'elle
+   défile. 10 px de marge intérieure ⇒ 343 px dans les 346 de la gouttière ; plus long encore (4 chiffres, une autre langue), un
+   fondu à droite dit qu'elle défile (`data-ad-pilules-deborde`, posé par la mesure de l'écran). */
+@layer vrm-v3 {
+  @media (max-width: 759px) {
+    :root:root body [data-ad-v4] [data-ad-v4-pilules] .n-segmente[data-v3-forme="pilules"] > .n-segmente-choix { padding: 0 10px !important; }
+    :root:root body [data-ad-v4] [data-ad-v4-pilules][data-ad-pilules-deborde="milieu"] { -webkit-mask: linear-gradient(90deg, #000 84%, transparent) !important; mask: linear-gradient(90deg, #000 84%, transparent) !important; }
+  }
+}

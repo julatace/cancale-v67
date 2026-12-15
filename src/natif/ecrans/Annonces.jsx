@@ -212,6 +212,19 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
   }, [ordinateur]);
   const groupesTous = React.useMemo(() => groupesParCompte(liste, filtre.site, ETATS_FILTRE[filtre.etat]), [liste, filtre.site, filtre.etat]);
   const ordreVu = React.useRef({ vue: null, rang: new Map() });
+  // (15 déc., annonces-vc-parfait) La rangée « En ligne · Brouillons · Toutes » défile de côté quand elle ne tient pas (nombres à 4
+  // chiffres, langue plus longue) : elle le DIT par un fondu à droite (`data-ad-pilules-deborde`), jamais une pilule tranchée net.
+  const refPilules = React.useRef(null);
+  const [pilulesDeborde, setPilulesDeborde] = React.useState('');
+  React.useLayoutEffect(() => {
+    const d = refPilules.current; if (!d) return undefined;
+    const mesurer = () => { const trop = d.scrollWidth > d.clientWidth + 1; const v = !trop ? '' : (d.scrollLeft + d.clientWidth >= d.scrollWidth - 2 ? 'fin' : 'milieu'); setPilulesDeborde((x) => (x === v ? x : v)); };
+    mesurer();
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(mesurer) : null;
+    if (ro) { ro.observe(d); for (const c of d.querySelectorAll('[data-eg-segment]')) ro.observe(c); }
+    d.addEventListener('scroll', mesurer, { passive: true });
+    return () => { if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
+  });
   const listeVue = React.useMemo(() => {
     let l = liste;
     if (puce === 'sansnum') l = l.filter((a) => !a.numero);
@@ -441,7 +454,8 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
           actions={actionsTableau} actionsPlus={miniTableau} onAction={onAction} onOuvrir={(a) => { if (onFiche && a.numero) onFiche(a); else setOuvert(a.cle); }} saisir={saisir} onNumero={onNumero} onPrix={onPrix} onRelier={onRelier} onRelierAchat={onRelierAchat} onFiche={onFiche}
           onPublier={onPublier || null} onEcranSite={onEcranSite} ecransRelies={ecransRelies}
           haut={<>{parMailHaut}{aReglerHaut}{enAttente && !A ? enAttente : null}{dorment && dorment.entree && !A ? dorment.entree : null}</>} pied={manque || ''} onAutomatisations={travail.onAutomatisations || null} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} Icon={Icon} sites={sites}
-          recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}/>
+          recherche={onRecherche ? recherche : undefined} onRecherche={onRecherche || null} triVue={triTableau} onTriVue={onTriTableau}
+          statutsVue={travail.statuts} onStatutsVue={travail.onStatuts || null}/>
         <FeuilleFait cible={saisie} euros={euros} onFait={onFait} onFermer={(ok) => { const s = saisie; setSaisie(null); if (ok && s) setDit({ id: Date.now(), message: tr('egalite.enregistre', { quoi: tr('egalite.col.' + (s.champ === 'min' ? 'prixMini' : 'achat')) }) }); }}/>
         <FicheArticle liaison={liaison} a={articleOuvertT} ouverte={!!articleOuvertT} cote onRetour={() => setOuvert('')} euros={euros} depuisTexte={depuisTexte} nomSite={nomSite} onSaisir={saisir}
           onNumero={onNumero} onPlace={onPlace} onPrix={onPrix} onRelier={onRelier} onFiche={onFiche} Icon={Icon}/>
@@ -615,7 +629,7 @@ export default function VueAnnonces({ articles, comptes = null, filtre = { site:
     // L'état choisi dans Filtres qui n'est pas une des trois : SA pilule, posée seulement quand on l'a choisi.
     ...(PILULES_V4.includes(filtre.etat) ? [] : [{ cle: filtre.etat, libelle: filtre.etat === 'photodouble' ? tr('v4a.photoDouble') : tr('egalite.etat.' + filtre.etat), attrs: { 'data-eg-segment': filtre.etat } }]),
   ];
-  const teteV4 = A ? tete : <div className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-ad-v4-pilules="">
+  const teteV4 = A ? tete : <div ref={refPilules} className="n-eg-tete n-v3-pilules n-v3-defile" data-eg-tete="" data-eg-tete-v3="" data-ad-v4-pilules="" data-ad-pilules-deborde={pilulesDeborde || undefined}>
     <Segmente forme="pilules" libelle={tr('egalite.etat.libelle')} valeur={filtre.etat} onChange={(e) => onFiltre({ ...filtre, etat: e })} options={optionsV4}/>
   </div>;
   // Filtres (03).
