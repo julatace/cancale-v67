@@ -4,6 +4,8 @@
 //   SHOTS=dossier TAILLES=390,1512 THEMES=clair,sombre node scripts/bancs/_argent-recu-captures.cjs
 // Écrit aussi le texte de chaque écran (`.txt`) et dit s'il y lit « versement » / « versé ».
 'use strict';
+// L'app telle qu'elle est livrée (v4), pas le DOM d'échafaudage des vieux bancs (_garde-reseau.cjs).
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';
 require('./_porte-banc.cjs');
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
@@ -11,7 +13,7 @@ const { fabriquerDemo } = require('./_base-demo-v4.cjs');
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'argent-recu');
 fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
-const ECRANS = { journee: '/?tab=journee', argent: '/?tab=argent', declarer: '/?tab=argent_declarer', ventes: '/?tab=ventes' };
+const ECRANS = { journee: '/?tab=journee', argent: '/?tab=argent', declarer: '/?tab=argent', ventes: '/?tab=ventes' };
 // `BANC_URL` (un serveur de développement, quand la compilation ne tient pas en mémoire) : servi par lui, attentes plus longues.
 const BASE = process.env.BANC_URL || '';
 const LENT = BASE ? 3 : 1;
@@ -36,11 +38,20 @@ const MOT = /(?<!\p{L})vers(?:é|ée|ées|és|ement|ements)(?!\p{L})/iu;
           const m = txt.split('\n').filter((l) => MOT.test(l));
           if (m.length) fautes.push(`${n}-${W}-${theme} : ${m.slice(0, 3).join(' | ')}`);
         };
+        if (nom === 'declarer') {   // la pilule « Déclarer » de la tête d'Argent
+          const d = await pg.$('[data-section="declarer"], [data-arg-pilule="declarer"]') || await pg.getByRole('button', { name: /^Déclarer$/ }).first().elementHandle().catch(() => null);
+          if (d) { await d.click().catch(() => {}); await pg.waitForTimeout(4000 * LENT); } else fautes.push(`declarer-${W}-${theme} : pilule introuvable`);
+        }
         await pg.screenshot({ path: path.join(SHOTS, `${nom}-${W}-${theme}.png`), fullPage: W < 600 });
         await lire(nom);
         if (nom === 'argent') {
           // « Combien je déclare ? » : la question, puis son « ? » (la feuille « Comment c'est calculé »).
-          const q = await pg.$('[data-arg-question="declare"], [data-arg-question-titre="declare"]');
+          // v4 : les questions vivent dans la feuille « ⋯ » (le rond `data-arg-v4-plus` à l'ordinateur, `vrm:v4-plus` au téléphone).
+          const plus = await pg.$('[data-arg-v4-plus]');
+          if (plus) await plus.click().catch(() => {});
+          else await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:v4-plus', { cancelable: true, detail: { tab: 'argent' } })));
+          await pg.waitForTimeout(1500 * LENT);
+          const q = await pg.$('[data-arg-q="declare"]');
           if (q) { await q.click().catch(() => {}); await pg.waitForTimeout(2500 * LENT); }
           await pg.screenshot({ path: path.join(SHOTS, `combien-declare-${W}-${theme}.png`), fullPage: W < 600 });
           await lire('combien-declare');
@@ -50,7 +61,7 @@ const MOT = /(?<!\p{L})vers(?:é|ée|ées|és|ement|ements)(?!\p{L})/iu;
           else fautes.push(`combien-declare-${W}-${theme} : « ? » introuvable`);
         }
         if (nom === 'ventes') {
-          const v = await pg.$('[data-vente-id], [data-vente], .n-vente-ligne, [data-v4-vente]');
+          const v = await pg.$('[data-vn-rang]');
           if (v) { await v.click().catch(() => {}); await pg.waitForTimeout(3000 * LENT); await pg.screenshot({ path: path.join(SHOTS, `vente-fiche-${W}-${theme}.png`), fullPage: W < 600 }); await lire('vente-fiche'); }
           else fautes.push(`vente-fiche-${W}-${theme} : aucune vente à ouvrir`);
         }
