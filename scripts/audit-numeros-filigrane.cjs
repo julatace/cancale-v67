@@ -458,6 +458,12 @@ const r2 = (x) => Math.round(x * 100) / 100;
     dit(!(r.fiches[9601] && r.fiches[9601].numero === '216'), 'B7 · 216 déjà porté par une autre annonce en ligne ⇒ jamais donné une 2e fois', JSON.stringify(r.fiches[9601]));
   }
 
+  { // B8 · deux suivis au MÊME identifiant de marque (jamais tiré deux fois, mais une copie de données peut le faire) : aucun des deux N°.
+    const suivis = { 8601: suivi('217', 900900), 8602: suivi('218', 900900) };
+    const r = passage({ items: [annonceN(9801)], fiches: { 8601: { numero: '217', auto: true }, 8602: { numero: '218', auto: true } }, pool, marques: { 9801: 'k900900' }, suivis });
+    const n = r.fiches[9801] && r.fiches[9801].numero;
+    dit(n !== '217' && n !== '218', 'B8 · un identifiant porté par DEUX suivis ⇒ ni l’un ni l’autre N° (jamais deviné)', JSON.stringify(r.fiches[9801])); }
+
   // ── A · REPUBLIER AVEC L'EXTENSION ───────────────────────────────────────────
   console.log('— A · republier avec l’extension (requêtes de la page)');
   { const t = R.tableRecrees([{ id: 'vinted_brouillon_7701', anc: '7601', item: '7701' }, { id: 'vinted_brouillon_7702', anc: '7602', item: '7702' }], [{ id: 'coffre_111_7703', r: '7603' }]);
