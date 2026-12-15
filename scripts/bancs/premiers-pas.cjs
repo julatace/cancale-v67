@@ -33,8 +33,9 @@ const VERSION = (SRC_APP.match(/const EXT_ATTENDUE = '([\d.]+)'/) || [])[1] || '
 let ko = 0, ok = 0; const rouges = [];
 const dit = (bon, quoi, det) => { if (bon) ok++; else { ko++; rouges.push(quoi); } console.log(`${bon ? 'OK  ' : 'KO  '}${quoi}${!bon && det !== undefined ? ' — ' + String(typeof det === 'string' ? det : JSON.stringify(det)).slice(0, 400) : ''}`); };
 const capture = async (pg, nom) => { if (!SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await pg.screenshot({ path: path.join(SHOTS, nom + '.png') }).catch(() => {}); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom + ' — le banc a pu jouer', String(e && e.message || e).slice(0, 300)); } };
+const essaie = async (nom, f) => { try { await Promise.race([f(), new Promise((_, ko) => setTimeout(() => ko(new Error('partie trop longue (' + Math.round(LIMITE / 1000) + ' s) : page bloquée')), LIMITE))]); } catch (e) { dit(false, nom + ' — le banc a pu jouer', String(e && e.message || e).slice(0, 300)); } };
 const iso = H.iso;
+const LIMITE = Number(process.env.BANC_LIMITE_PARTIE) || 300000;   // une partie qui ne rend pas la main (page plantée) rapporte, sans bloquer le banc
 const nav0 = async () => chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined, args: ['--use-angle=swiftshader', '--no-sandbox'] });
 const AIDES_OFF = { v: 1, off: { visite: true, glossaire: true, conseil: true }, vues: {} };
 const NEUF = () => new Date(Date.now() - 3600e3).toISOString();
@@ -235,6 +236,8 @@ async function partieC(nav, W, th) {
   const c = await o.pg.evaluate(() => { const x = document.querySelector('[data-pp-carte]'); return x ? { n: x.getAttribute('data-pp-carte'), bd: !!document.querySelector('[data-ux-bien-demarrer]'), suivante: (x.querySelector('[data-pp-carte-suivante]') || { getAttribute: () => '' }).getAttribute('data-pp-carte-suivante') } : null; });
   dit(vue && !!c && !c.bd && !!c.suivante, `${T} C1 « Bien démarrer » fini ⇒ la carte « Premiers pas », seule, avec l'étape suivante`, c);
   if (c) {
+    await o.pg.getByRole('button', { name: /^Fermer$/ }).first().click({ timeout: 3000 }).catch(() => {});
+    await o.pg.waitForTimeout(600);
     await o.pg.locator('[data-pp-carte]').first().scrollIntoViewIfNeeded().catch(() => {});
     await capture(o.pg, `pp-carte-${W}-${th}`);
   }
