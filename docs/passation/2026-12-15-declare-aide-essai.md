@@ -119,3 +119,19 @@ origin/main (31 contrôles) ; 16/16 mutations rouges.
 ## Gestes de Julien
 - Aucun pour la durée de l'essai (voir « Gestes Stripe » ci-dessus : seulement vérifier l'e-mail de fin d'essai de Stripe).
 - Partager l'adresse `vrm.center/combien-je-declare` s'il le souhaite.
+
+## 2e jet (15 déc. soir) — « ça ne doit pas demander le relevé, et c'est éteint, c'est moche »
+
+- **Plus AUCUN champ « reçu / relevé »**. Page publique : Vinted ne prend pas de frais au particulier (`fraisVintedSelon('particulier')`),
+  donc reçu = montant. Le compte Vinted est SON choix (segment Particulier / Pro, jamais deviné) ; en Pro ou pas choisi, Vinted reste
+  « — » et nommé. eBay et Vestiaire : « Frais non vérifiés », nommés, jamais comptés à 0, rien demandé. Un seul bouton plein
+  « Remplir tout seul avec VRM » → `/?inscription` (essai de 3 jours).
+- **Dans l'app** (Argent → Déclarer, qui existait déjà) : bloc « Par site » (`SitesDeclarer`, `src/declare/declareSites.js`) bâti sur
+  `vinted_urssaf_mois` (la même ligne que le héros, `ventesDeclarables`, date où l'argent est reçu) ; un site `pasSu` = « Pas lu : non
+  compté », « — », et le toucher ouvre son écran. Aucun champ.
+- **Visuel** : jetons `--n-*` (clair #F2F2F4/#FFF ; sombre = noir v4 #0B0B0D/#17171A), grand chiffre héros 64 px, cartes de site à
+  leur marque (`LogoSite`, deviendra `MarqueSite` à la fusion de rendu-sites), capsules, segment iOS, colonne résultat fixe à l'ordinateur.
+  Une phrase ≤ 8 mots par bloc, le reste sous « Pourquoi ? ».
+- Contrôles : `audit-combien-declare` (A1 aucun relevé, A2 Par site, T1 un seul plein, T2 textes courts ; `--prouve` 24/24) ;
+  banc `declare-aide` 124/124 (aucun champ relevé, un plein, héros ≥ 44 px, 4 marques, AA ≥ 4,5:1 fond composé, aucun gris interdit,
+  particulier ⇒ 3734,56 et « eBay » seul nommé).

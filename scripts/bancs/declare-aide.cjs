@@ -77,7 +77,9 @@ fs.mkdirSync(SHOTS, { recursive: true });
       J.dit(vue, 'mention « pas un conseil fiscal »', r.mention);
       const v2 = await pg.evaluate(() => {
         const lum = (c) => { const m = String(c).match(/[\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map((x) => { const v = Number(x) / 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-        const fond = (e) => { for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x).backgroundColor; if (c && !/rgba\(0, 0, 0, 0\)|transparent/.test(c) && !/, 0\)$/.test(c)) return c; } return 'rgb(255, 255, 255)'; };
+        // Fond RÉEL : chaque couche translucide composée sur celle d'en dessous (une capsule à 14 % n'est pas son vert plein).
+        const fond = (e) => { const couches = []; for (let x = e; x; x = x.parentElement) { const m = (getComputedStyle(x).backgroundColor.match(/[\d.]+/g) || []).map(Number); if (m.length >= 3) { const al = m.length > 3 ? m[3] : 1; if (al > 0) couches.push([m[0], m[1], m[2], al]); if (al >= 1) break; } }
+          let c = [255, 255, 255]; for (const [r, g, b, al] of couches.reverse()) c = [r * al + c[0] * (1 - al), g * al + c[1] * (1 - al), b * al + c[2] * (1 - al)]; return `rgb(${c.join(', ')})`; };
         const ratio = (e) => { const a = lum(getComputedStyle(e).color), b = lum(fond(e)); return a == null || b == null ? 99 : (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
         const visibles = [...document.querySelectorAll('.cd :is(p, small, label, h1, h2, h3, legend, .cd-capsule, .cd-pilule span)')].filter((e) => e.getClientRects().length && !e.closest('details:not([open]) > .cd-pq-texte') && !e.closest('.cd-pied'));
         const longs = visibles.filter((e) => !e.querySelector('p, small, b, .cd-capsule') || e.matches('.cd-capsule')).map((e) => (e.innerText || '').trim()).filter((s) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length > 8);

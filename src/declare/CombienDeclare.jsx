@@ -251,10 +251,12 @@ export default function CombienDeclare() {
                       {l.site === 'vinted' && choixCompte ? (
                         <div className="cd-segment" role="radiogroup" aria-label={tr('cd.vinted.compte')} data-cd-compte-vinted={compteVinted || ''}>
                           <span className="cd-segment-lab">{tr('cd.vinted.compte')}</span>
-                          {COMPTES_VINTED.map((c) => (
-                            <button key={c} type="button" role="radio" aria-checked={compteVinted === c ? 'true' : 'false'} className="cd-segment-choix"
-                              onClick={() => setCompteVinted(compteVinted === c ? null : c)} data-cd-compte-choix={c}>{tr(`cd.vinted.${c}`)}</button>
-                          ))}
+                          <div className="cd-segment-piste">
+                            {COMPTES_VINTED.map((c) => (
+                              <button key={c} type="button" role="radio" aria-checked={compteVinted === c ? 'true' : 'false'} className="cd-segment-choix"
+                                onClick={() => setCompteVinted(compteVinted === c ? null : c)} data-cd-compte-choix={c}>{tr(`cd.vinted.${c}`)}</button>
+                            ))}
+                          </div>
                         </div>
                       ) : null}
                       <div className="cd-site-champs">

@@ -40,7 +40,8 @@
 .cd-marque { display: inline-flex; align-items: center; gap: 10px; color: var(--n-encre); text-decoration: none; min-height: 44px; }
 .cd-marque img { border-radius: 8px; }
 .cd-marque b { font-size: 17px; letter-spacing: -.01em; }
-.cd a:focus-visible, .cd input:focus-visible, .cd button:focus-visible, .cd summary:focus-visible, .cd-statut:focus-within { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.cd a:focus-visible, .cd input:focus-visible, .cd button:focus-visible, .cd summary:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
+.cd-statut input:focus-visible + span { outline: 2px solid var(--n-encre); outline-offset: 2px; }
 .cd-visuel-cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ── L'en-tête ── */
@@ -95,10 +96,12 @@ fieldset.cd-carte > legend.cd-h2 + * { clear: both; }
 .cd-champ-suffixe { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--n-encre-2); font-weight: 600; pointer-events: none; }
 .cd-champ input[aria-invalid="true"] { border-color: var(--n-encre); border-width: 2px; }
 .cd-erreur { margin: 0; font-size: 13px; font-weight: 600; color: var(--n-encre); }
-.cd-segment { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: -2px 0 12px; }
-.cd-segment-lab { font-size: 13px; font-weight: 600; color: var(--n-encre-2); margin-right: 4px; }
-.cd-segment-choix { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--n-bord-controle); background: var(--n-carte); color: var(--n-encre); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.cd-segment-choix[aria-checked="true"] { background: var(--n-pilule-actif); border-color: var(--n-pilule-actif); color: var(--n-sur-pilule-actif); }
+.cd-segment { display: flex; flex-direction: column; gap: 6px; margin: -2px 0 12px; }
+.cd-segment-lab { font-size: 13px; font-weight: 600; color: var(--n-encre-2); }
+/* Un segment iOS : une piste, deux choix côte à côte, jamais à la ligne. */
+.cd-segment-piste { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; border-radius: 999px; background: var(--n-carte); box-shadow: inset 0 0 0 1px var(--n-bord-controle); }
+.cd-segment-choix { min-height: 44px; padding: 0 12px; border-radius: 999px; border: 0; background: transparent; color: var(--n-encre); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background-color .18s ease, color .18s ease; }
+.cd-segment-choix[aria-checked="true"] { background: var(--n-pilule-actif); color: var(--n-sur-pilule-actif); }
 
 /* ── Les capsules d'état ── */
 .cd-capsule { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; line-height: 1.25; font-weight: 600;
@@ -171,4 +174,4 @@ fieldset.cd-carte > legend.cd-h2 + * { clear: both; }
 .cd-pied nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .cd-pied a { color: var(--n-encre-2); text-decoration: none; font-size: 13px; min-height: 44px; display: inline-flex; align-items: center; }
 .cd-langue { color: var(--n-encre-2); font-size: 13px; }
-@media (prefers-reduced-motion: reduce) { .cd-statut span, .cd-pilule, .cd-plein, .cd-pq > summary::after { transition: none; } .cd-statut:active span, .cd-pilule:active, .cd-plein:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cd-statut span, .cd-pilule, .cd-segment-choix, .cd-plein, .cd-pq > summary::after { transition: none; } .cd-statut:active span, .cd-pilule:active, .cd-plein:active { transform: none; } }
