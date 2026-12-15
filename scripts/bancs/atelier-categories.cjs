@@ -101,7 +101,7 @@ const TAILLE = () => { const t = document.querySelector('[data-atv-taille]'); co
     choisie: [...document.querySelectorAll('[data-atv-taille-option][aria-checked="true"]')].map((b) => b.getAttribute('data-atv-taille-option')),
     texte: t ? t.textContent.replace(/\s+/g, ' ').trim() : '', saisie: !!document.querySelector('[data-atv-saisie="taille"]'),
     cat: c ? c.getAttribute('data-atv-cat') : null, catTexte: c ? c.textContent.replace(/\s+/g, ' ').trim() : '',
-    pucesCat: [...document.querySelectorAll('[data-atv-puce="categorie"]')].map((b) => b.textContent.trim()) }; };
+    pucesCat: [...document.querySelectorAll('[data-atv-puce="categorie"]')].map((b) => b.textContent.trim()), pucesTaille: [...document.querySelectorAll('[data-atv-puce="taille"]')].map((b) => b.textContent.trim()) }; };
 const toucher = (page, tactile, sel) => (tactile ? page.tap(sel, { force: true }) : page.click(sel, { force: true }));
 const attendre = async (page, cond, max = 6000) => { const fin = Date.now() + max; let e = null; while (Date.now() < fin) { e = await page.evaluate(TAILLE); if (cond(e)) return e; await page.waitForTimeout(80); } return e; };
 
@@ -165,14 +165,14 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
     // K3 · la jupe : grille pas lue.
     await ouvrir('e303');
     x = await attendre(page, (e) => e.etat === 'pas-lue');
-    dit(x.etat === 'pas-lue' && x.saisie && /Grille lue par l’extension, sur l’ordinateur/.test(x.texte) && !x.options.length, `${nom} K3 la jupe (grille pas lue) : saisie libre + « Grille lue par l’extension, sur l’ordinateur », jamais devinée`, x);
+    dit(x.etat === 'pas-lue' && !x.pucesTaille.some((t) => /^\d+$/.test(t)) && x.saisie && /Grille lue par l’extension, sur l’ordinateur/.test(x.texte) && !x.options.length, `${nom} K3 la jupe (grille pas lue) : saisie libre + « Grille lue par l’extension, sur l’ordinateur », jamais devinée`, x);
     await page.evaluate(() => { const e = document.querySelector('[data-atv-champ="taille"]'); if (e) e.scrollIntoView({ block: 'center' }); });
     await shot('K3-jupe-pas-lue');
 
     // K4 · « Robes » seul : pas une catégorie de Vinted.
     await page.fill('#atv-categorie', 'Robes');
     x = await attendre(page, (e) => e.cat === 'hors');
-    dit(x.cat === 'hors' && /Pas une catégorie de Vinted/.test(x.catTexte) && x.pucesCat.includes('Femmes > Vêtements > Robes') && x.etat === 'categorie', `${nom} K4 « Robes » seul : « Pas une catégorie de Vinted : choisis-en une », la feuille proposée, la taille attend la catégorie`, x);
+    dit(x.cat === 'hors' && /Pas une catégorie de Vinted/.test(x.catTexte) && x.pucesCat.includes('Femmes > Vêtements > Robes') && x.etat === 'categorie' && !x.pucesTaille.length, `${nom} K4 « Robes » seul : « Pas une catégorie de Vinted : choisis-en une », la feuille proposée, la taille attend la catégorie (aucune pointure proposée)`, x);
     await page.evaluate(() => { const e = document.querySelector('[data-atv-champ="categorie"]'); if (e) e.scrollIntoView({ block: 'center' }); });
     await shot('K4-hors-catalogue');
     await visuel('K4');

@@ -272,7 +272,7 @@ export default {
   "pubr.descLib": "Tu texto habitual",
   "pubr.descPh": "{exemple}",
   "pubr.apercu": "Vista previa",
-  "pubr.descPq": "Escríbelo una vez. Las casillas {cases} se rellenan con la ficha de cada artículo nuevo. Una descripción ya escrita nunca se sustituye; puedes retocarla. Una casilla vacía queda visible, en francés ({vide}), y bloquea la publicación.",
+  "pubr.descPq": "Escríbelo una vez. Las casillas {cases} se rellenan con los datos de cada artículo nuevo. Una descripción ya escrita nunca se sustituye; puedes retocarla. Una casilla vacía queda visible, en francés ({vide}), y bloquea la publicación.",
   "pubr.notif.titre": "Artículo en línea",
   "pubr.notif.desc": "«N.º 12 en línea en Vinted», al verlo.",
   "atvp.ecarte": "Habitual, sin marcar: {r}",

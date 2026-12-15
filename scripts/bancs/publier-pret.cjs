@@ -37,6 +37,8 @@ const arg = (n) => { const a = process.argv.find((x) => x.startsWith('--' + n + 
 const SORTIE = arg('sortie') || (process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'publier-pret') : path.join(__dirname, 'captures', 'publier-pret'));
 const TAILLES = (arg('tailles') || '390,1512').split(',');
 const THEMES = (arg('themes') || 'clair,sombre').split(',');
+const SCENES = arg('scenes') ? arg('scenes').split(',') : null;   // ex. --scenes=categories (sinon toutes)
+const jouer = (n) => !SCENES || SCENES.includes(n);
 let ko = 0, ok = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 500) : ''}`); } };
 const VIGNETTE = (teinte) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#EDEBE7"/><path d="M14 78c10-2 22-10 30-22 4-6 12-8 18-4l10 7c8 5 18 8 30 8 6 0 8 4 8 9v6H14z" fill="${teinte}"/><path d="M14 84h96v8H14z" fill="#fff"/></svg>`;
@@ -167,14 +169,14 @@ async function sceneCategories(nav, FA, cleNum, cfg, theme, photos) {
   const photo = async (n) => { if (!photos) return; fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.waitForTimeout(250); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-${n}.png`) }); };
   const TAILLE = () => { const h = document.getElementById('vrm-badge'); const r = h && h.shadowRoot; const l = r && r.querySelector('[data-pret-ligne="taille"]'); const sel = l && l.querySelector('select');
     const f = r && r.querySelector('[data-pret-fiche]');
-    return { fiche: f ? f.getAttribute('data-pret-fiche') : null, manque: f ? f.getAttribute('data-pret-manque') : null, etat: l ? l.getAttribute('data-pret-taille') : null, t: l ? l.textContent.replace(/\s+/g, ' ').trim() : '',
+    return { fiche: f ? f.getAttribute('data-pret-fiche') : null, manque: f ? f.getAttribute('data-pret-manque') : null, etat: l ? l.getAttribute('data-pret-taille') || (sel && sel.getAttribute('data-pret-taille')) : null, t: l ? l.textContent.replace(/\s+/g, ' ').trim() : '',
       options: sel ? Array.from(sel.options).filter((o) => o.value).map((o) => o.value) : [], valeur: sel ? sel.value : null, h: sel ? Math.round(sel.getBoundingClientRect().height) : null,
       lire: !!(l && l.querySelector('[data-pret-grille-lire]')), statut: (r && r.querySelector('[data-pret-statut]')) ? r.querySelector('[data-pret-statut]').getAttribute('data-pret-statut') : null }; };
   try {
     await teinter(t.pg, theme);
     let a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 10000);
     if (!a || a.pret !== 'liste') { await t.montrer(); a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 8000); }
-    const li = (n) => (a && a.lignes || []).find((x) => new RegExp('N°\\s*' + n + '\\b').test(x)) || '';
+    const li = (n) => (a && a.lignes || []).find((x) => new RegExp('N°\\s*' + n + '(?!\\d)').test(x)) || '';
     dit(!!a && a.lignes.length === 3 && /Il manque : la taille/.test(li(47)) && /Prête/.test(li(48)) && !/Il manque/.test(li(48)) && /Il manque : la taille/.test(li(49)),
       `${nom} · C1 hors chaussures : la robe et la jupe « Il manque : la taille », le vase (sans taille chez Vinted) « Prête »`, JSON.stringify(a && a.lignes));
     await photo('c1-liste');
@@ -397,12 +399,12 @@ async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
     for (const larg of TAILLES) for (const theme of THEMES) {
       const cfg = larg === '390' ? { largeur: 390, hauteur: 844, mobile: true, orion: true } : { largeur: 1512, hauteur: 900 };
       console.log(`— ${larg} ${theme}`);
-      try { await sceneRobot(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène robot`, e && e.stack); }
-      try { await sceneRobotTard(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène « Plus tard »`, e && e.stack); }
-      try { await scenePanneau(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène panneau`, e && e.stack); }
-      try { await sceneListe(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène liste`, e && e.stack); }
-      try { await sceneCategories(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène catégories`, e && e.stack); }
-      if (larg === '390') for (const pageAussi of [true, false]) { try { await sceneTelephone(nav, FA, cleNum, Object.assign({}, cfg, { orion: true }), theme, pageAussi, pageAussi); } catch (e) { dit(false, `${larg} ${theme} · scène iPhone`, e && e.stack); } }
+      if (jouer('robot')) try { await sceneRobot(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène robot`, e && e.stack); }
+      if (jouer('tard')) try { await sceneRobotTard(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène « Plus tard »`, e && e.stack); }
+      if (jouer('panneau')) try { await scenePanneau(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène panneau`, e && e.stack); }
+      if (jouer('liste')) try { await sceneListe(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène liste`, e && e.stack); }
+      if (jouer('categories')) try { await sceneCategories(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène catégories`, e && e.stack); }
+      if (larg === '390' && jouer('telephone')) for (const pageAussi of [true, false]) { try { await sceneTelephone(nav, FA, cleNum, Object.assign({}, cfg, { orion: true }), theme, pageAussi, pageAussi); } catch (e) { dit(false, `${larg} ${theme} · scène iPhone`, e && e.stack); } }
     }
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} banc publier-pret : ${ok} verts, ${ko} rouge(s) — captures : ${SORTIE}`);

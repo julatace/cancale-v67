@@ -272,7 +272,7 @@ export default {
   "pubr.descLib": "Il tuo testo abituale",
   "pubr.descPh": "{exemple}",
   "pubr.apercu": "Anteprima",
-  "pubr.descPq": "Scrivilo una volta. Le caselle {cases} si riempiono con la scheda di ogni nuovo articolo. Una descrizione già scritta non è mai sostituita; puoi ritoccarla. Una casella vuota resta visibile, in francese ({vide}), e blocca la pubblicazione.",
+  "pubr.descPq": "Scrivilo una volta. Le caselle {cases} si riempiono con i dati di ogni nuovo articolo. Una descrizione già scritta non è mai sostituita; puoi ritoccarla. Una casella vuota resta visibile, in francese ({vide}), e blocca la pubblicazione.",
   "pubr.notif.titre": "Articolo online",
   "pubr.notif.desc": "«N. 12 online su Vinted», una volta visto.",
   "atvp.ecarte": "Abituale, non spuntato: {r}",

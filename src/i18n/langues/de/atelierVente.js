@@ -272,7 +272,7 @@ export default {
   "pubr.descLib": "Dein üblicher Text",
   "pubr.descPh": "{exemple}",
   "pubr.apercu": "Vorschau",
-  "pubr.descPq": "Einmal schreiben. Die Felder {cases} füllen sich mit dem Datenblatt jedes neuen Artikels. Eine schon geschriebene Beschreibung wird nie ersetzt; du kannst sie ändern. Ein leeres Feld bleibt sichtbar, auf Französisch ({vide}), und blockiert die Veröffentlichung.",
+  "pubr.descPq": "Einmal schreiben. Die Felder {cases} füllen sich mit den Angaben jedes neuen Artikels. Eine schon geschriebene Beschreibung wird nie ersetzt; du kannst sie ändern. Ein leeres Feld bleibt sichtbar, auf Französisch ({vide}), und blockiert die Veröffentlichung.",
   "pubr.notif.titre": "Artikel online",
   "pubr.notif.desc": "„Nr. 12 online auf Vinted“, sobald gesehen.",
   "atvp.ecarte": "Üblich, nicht angehakt: {r}",

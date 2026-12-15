@@ -7,9 +7,9 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'publier-prepare-robot': {
-    en: ['Get it ready, the robot posts', 'Listing ready in VRM or the extension: the robot asks, then posts.'],
-    es: ['Prepáralo, el robot publica', 'Ficha lista en VRM o la extensión: el robot pregunta y publica.'],
-    it: ['Preparalo, il robot pubblica', 'Scheda pronta in VRM o nell’estensione: il robot chiede, poi pubblica.'],
+    en: ['Get it ready, the robot posts', 'Item ready in VRM or the extension: the robot asks, then posts.'],
+    es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],
+    it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
     de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
   },
   'boutons-parfaits': {

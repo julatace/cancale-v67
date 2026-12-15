@@ -272,7 +272,7 @@ export default {
   "pubr.descLib": "Ton texte habituel",
   "pubr.descPh": "{exemple}",
   "pubr.apercu": "Aperçu",
-  "pubr.descPq": "Écris-le une fois. Les cases {cases} se remplissent avec la fiche de chaque nouvel article. Une description déjà écrite n’est jamais remplacée ; tu peux la retoucher. Une case vide reste visible ({vide}) et bloque la publication.",
+  "pubr.descPq": "Écris-le une fois. Les cases {cases} se remplissent avec les informations de chaque nouvel article. Une description déjà écrite n’est jamais remplacée ; tu peux la retoucher. Une case vide reste visible ({vide}) et bloque la publication.",
   "pubr.notif.titre": "Article en ligne",
   "pubr.notif.desc": "« N° 12 en ligne sur Vinted », une fois vu.",
   "atvp.ecarte": "Habituel, pas coché : {r}",

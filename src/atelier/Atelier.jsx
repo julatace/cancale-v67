@@ -205,13 +205,14 @@ function Importer({ ouverte, onFermer, onFichiers }) {
 }
 
 // ── LA FICHE (A7 / A8 / O1 / O2) ────────────────────────────────────────────────────────────────────────────────────
-function puces(M, champ, saisi) {
+function puces(M, champ, saisi, categorie = '') {
   let fiches = []; try { fiches = Object.values(M.load('vrm_fiches_neuves', {}) || {}); } catch (_) { fiches = []; }
   const freq = (l) => { const m = new Map(); for (const x of l) { const s = String(x || '').trim(); if (s) m.set(s, (m.get(s) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]); };
   const filtre = (l) => { const q = String(saisi || '').trim().toLowerCase(); const u = [...new Set(l)]; return (q ? u.filter((x) => x.toLowerCase().startsWith(q) && x.toLowerCase() !== q) : u).slice(0, 6); };
   if (champ === 'marque') return filtre([...freq(fiches.map((f) => f.marque)), ...MARQUES_BASE]);
   if (champ === 'modele') return filtre(freq(fiches.map((f) => f.modele || '')));
-  if (champ === 'taille') return filtre([...freq(fiches.map((f) => f.taille)), ...TAILLES_BASE]);
+  // (15 déc.) Les tailles proposées : celles de SES articles de la MÊME catégorie ; les pointures seulement pour des chaussures.
+  if (champ === 'taille') { const c = normCategorie(categorie); if (!c) return vendReel() === 'sneakers' ? filtre([...freq(fiches.map((f) => f.taille)), ...TAILLES_BASE]) : []; return filtre([...freq(fiches.filter((f) => normCategorie(f.categorie) === c).map((f) => f.taille)), ...(/chaussure/.test(c) ? TAILLES_BASE : [])]); }
   if (champ === 'etat') return filtre(ETATS_DEPOT.slice());
   if (champ === 'couleur' || champ === 'couleur2') return filtre(COULEURS);
   if (champ === 'categorie') return filtre([...freq(fiches.map((f) => f.categorie)), ...categoriesBase()]);
@@ -286,7 +287,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
     return catExacte ? [] : puces(M, 'categorie', v.categorie);
   };
   const ligne = (k, libelle, opts = {}) => {
-    const sugg = opts.puces === false ? [] : k === 'categorie' ? suggCategorie() : puces(M, k, v[k]);
+    const sugg = opts.puces === false ? [] : k === 'categorie' ? suggCategorie() : puces(M, k, v[k], v.categorie);
     const inc = incertains.has(k);
     return (
       <div className={'atv-champ' + (inc ? ' is-incertain' : '')} data-atv-champ={k} data-atv-incertain={inc ? '1' : undefined}>
@@ -313,7 +314,7 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
     if (g && g.sansTaille) return (
       <div className="atv-champ" data-atv-champ="taille" data-atv-taille="sans">
         <span className="atv-champ-lib">{lib}</span>
-        <div className="atv-champ-val"><p className="atv-note atv-note-gauche">{tr('atv.taille.sans')}</p></div>
+        <div className="atv-champ-val"><p className="atv-note atv-note-gauche atv-taille-sans">{tr('atv.taille.sans')}</p></div>
       </div>);
     if (g && Array.isArray(g.options) && g.options.length) return (
       <div className="atv-champ" data-atv-champ="taille" data-atv-taille="lue" data-atv-taille-n={g.options.length}>
