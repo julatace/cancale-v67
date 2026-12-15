@@ -5490,8 +5490,11 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // (12 déc., premier-contact) Aussi à l'ordinateur : « Ce calcul part de tes ventes Vinted » + « Ouvre Ventes une fois » ne disaient
   // pas quoi faire à un compte neuf ; l'état vide v4 (un titre, une ligne, LE plein « Relier un compte ») partout.
   const videCompte = designV2 && aucunCpt === true;
+  // (14 déc., chiffres-coherents — audit visuel #27, CLS Déclarer 0,50 à l'ordinateur) À Factures, la liste (src/ecrans/Compta.jsx
+  // `Invoices`, montée À CÔTÉ) est posée AU-DESSUS de cette page ; en la quittant, la même page remontait de 900 px dans la même
+  // image. Une page neuve quand on entre ou sort de Factures (`key`) : elle APPARAÎT à sa place, elle ne saute pas.
   return (
-    <div className="vrm-finance-page vrm-fu-ecran vrm-argent" data-espace="argent" data-argent-ecran={vue} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div key={vue === 'factures' ? 'factures' : 'argent'} className="vrm-finance-page vrm-fu-ecran vrm-argent" data-espace="argent" data-argent-ecran={vue} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* (10 nov., Argent) Statistiques et Comptabilité en UN endroit (src/argent.js) : le titre
           « Argent » et ses quatre segments. Chaque segment montre SES cartes ; les autres restent
           montées (`hidden` : mêmes lectures, mêmes états, mêmes data-*), jamais supprimées. */}
