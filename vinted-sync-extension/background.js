@@ -5337,14 +5337,16 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.656 (`publierpret`) : le robot qui demande — ce qui attend SON accord sur le compte de L'ONGLET (jamais celui du message).
-    if (msg && msg.from === 'vrm-capte' && ['publierPrets', 'publierOui', 'publierPlusTard', 'publierSuivre'].includes(msg.action) && sender && sender.id === chrome.runtime.id && sender.tab) {
+    if (msg && msg.from === 'vrm-capte' && ['publierPrets', 'publierOui', 'publierPlusTard', 'publierSuivre', 'publierPause', 'publierReprendre', 'publierArreter', 'publierEnLigne'].includes(msg.action) && sender && sender.id === chrome.runtime.id && sender.tab) {
       const u = sender.tab.url, tid = sender.tab.id;
-      const p = msg.action === 'publierPrets' ? prRobotEtat(u, tid) : msg.action === 'publierOui' ? prRobotOui(u, tid, Array.isArray(msg.cles) ? msg.cles.slice(0, 30) : []) : msg.action === 'publierPlusTard' ? prRobotPlusTard(u, tid) : prRobotSuivre(u, tid);
+      const p = msg.action === 'publierPrets' ? prRobotEtat(u, tid) : msg.action === 'publierOui' ? prRobotOui(u, tid, Array.isArray(msg.cles) ? msg.cles.slice(0, 30) : []) : msg.action === 'publierPlusTard' ? prRobotPlusTard(u, tid)
+        : msg.action === 'publierPause' ? prRobotPause(u, tid, true) : msg.action === 'publierReprendre' ? prRobotPause(u, tid, false) : msg.action === 'publierArreter' ? prRobotArreter(u, tid)
+        : msg.action === 'publierEnLigne' ? prMettreEnLigne(msg, sender) : prRobotSuivre(u, tid);
       p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
-    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier'].includes(msg.action) && sender && sender.id === chrome.runtime.id) {
-      const p = msg.action === 'pretListe' ? prListe(msg, sender) : msg.action === 'pretModifier' ? prModifierFiche(msg) : msg.action === 'pretCategories' ? prCategories(msg) : prPublierPanneau(msg, sender);
+    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier', 'pretEnLigne'].includes(msg.action) && sender && sender.id === chrome.runtime.id) {
+      const p = msg.action === 'pretListe' ? prListe(msg, sender) : msg.action === 'pretModifier' ? prModifierFiche(msg) : msg.action === 'pretCategories' ? prCategories(msg) : msg.action === 'pretEnLigne' ? prMettreEnLigne(msg, sender) : prPublierPanneau(msg, sender);
       p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
@@ -31678,7 +31680,7 @@ const FA_SITES_AUSSI = ['leboncoin', 'vestiaire'];
 // compte est ouvert sur vinted.fr — jamais deux (la même clé site + N°, plus les verrous du dépôt).
 const FA_SITES = ['leboncoin', 'vestiaire', 'vinted'];
 const FA_MAX = 200;
-const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'fait', 'pas-su', 'arrete', 'annule'];
+const FA_ETATS = ['attente', 'a-choisir', 'en-cours', 'brouillon', 'fait', 'pas-su', 'arrete', 'annule'];
 // Les refus PASSAGERS : la tâche reste en attente (elle repartira à la prochaine ouverture du site).
 const FA_PASSAGERS = /^(onglet|autre-compte|plafond|en-cours|lbc-pause|stockage|lecture|session|canal|tout-arrete|lbc-absent|vc-absent|deux-comptes|secu-[\w-]+|file|pause|onglet-vinted|vinted-absent|vinted-autre|vinted-pause|plafond-bordereaux|depot|atelier)$/;
 const faCle = (site, numero, cleNumF) => String(site) + ':' + cleNumF(numero);
@@ -31713,6 +31715,8 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   // (15 déc., publier-prepare-robot, ext. 5.656.0 `publierpret`) Enregistrée « pour plus tard » (l'extension était éteinte) :
   // elle ATTEND son « Publier » au robot (`confirme`, src/publier/pretRobot.js) — l'extension ne la prend jamais seule.
   if (x.attendre === true) job.attendre = true;
+  // (15 déc.) « Brouillon d'abord » (SON réglage, Vinted seul) : la fiche part en BROUILLON ; « Mettre en ligne » est SON toucher.
+  if (x.mode === 'brouillon' && x.site === 'vinted') job.mode = 'brouillon';
   return { ok: true, cle, job };
 }
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
@@ -31739,6 +31743,8 @@ function faApres(job, r, maintenant) {
   const e = r && typeof r === 'object' ? r : {};
   if (e.etat === 'publiee' && /^[\w-]{1,40}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'fait', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
   if (e.etat === 'pas-su') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
+  // (15 déc.) Rangée en BROUILLON sur Vinted (son « Brouillon d'abord ») : jamais « faite » — elle attend SON « Mettre en ligne ».
+  if (e.etat === 'brouillon' && /^\d{4,15}$/.test(String(e.id || ''))) return Object.assign(j, { etat: 'brouillon', id: String(e.id), lien: String(e.lien || '').slice(0, 300), raison: '' });
   // Un champ à choisir (rien n'est parti) : SES réponses remplaceront la tâche (faDemande accepte « à choisir »).
   if (e.etat === 'a-choisir') return Object.assign(j, { etat: 'a-choisir', code: 'a-choisir', questions: (Array.isArray(e.questions) ? e.questions : []).slice(0, 10), raison: String(e.raison || '').slice(0, 240) });
   if (e.code === 'deja') return Object.assign(j, { etat: 'pas-su', raison: String(e.raison || '').slice(0, 240) });
@@ -31757,11 +31763,13 @@ function faOptions(options, texte, max) {
 }
 // L'issue du DÉPÔT d'une fiche (la ligne du lot `vrmDepotLot.fiches[id]`, écrite par `depotTick`) ⇒ l'issue pour `faApres`.
 // « Publiée » seulement avec l'identifiant rendu par Vinted APRÈS « Publier » ; une coupure pendant ⇒ « pas su », jamais relancée.
-function faDepotIssue(fi) {
+function faDepotIssue(fi, mode) {
   const x = fi && typeof fi === 'object' ? fi : null;
   if (!x) return { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde ton dressing Vinted' };
   const raison = String(x.raison || '').slice(0, 240);
   if (x.etape === 'fait' && x.enLigne === true && /^\d{4,15}$/.test(String(x.itemId || ''))) return { etat: 'publiee', id: String(x.itemId), lien: 'https://www.vinted.fr/items/' + String(x.itemId) };
+  // (15 déc.) Brouillon demandé (`mode`), rangé et relu par son identifiant : « en brouillon » — jamais « en ligne » (pas vu).
+  if (mode === 'brouillon' && x.etape === 'fait' && x.enLigne !== true && /^\d{4,15}$/.test(String(x.draftId || ''))) return { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' };
   if (x.etape === 'incertain' || x.etape === 'cours' || x.etape === 'fait') return { etat: 'pas-su', raison };
   if (x.etape === 'attente') return { code: 'depot', raison: 'un autre dépôt tournait : la publication repartira' };
   const q = x.question && typeof x.question === 'object' && x.question.champ ? x.question : null;
@@ -31819,7 +31827,7 @@ async function faClorePerdues(ligne, maintenant = Date.now()) {
       issue = a && a.sites && a.sites[j.site] ? a.sites[j.site] : { etat: 'pas-su', raison: 'l’issue du dépôt n’a pas pu être relue — regarde tes annonces sur le site' };
     } else if (j.site === 'vinted' && dep && dep.aussi === cle && Number(dep.lanceLe || 0) >= maj) {
       if (dep.etat === 'cours') continue;                      // le dépôt reprend ici : il finira
-      issue = faDepotIssue(dep.fiches ? dep.fiches[(dep.ids || [])[0]] : null);
+      issue = faDepotIssue(dep.fiches ? dep.fiches[(dep.ids || [])[0]] : null, dep.mode);
     } else if (maintenant - maj > FA_PERDUE_MS) {
       issue = { etat: 'pas-su', code: 'perdue', raison: 'Chrome a arrêté l’extension pendant cette publication : regarde tes annonces sur le site — VRM ne reclique jamais' };
     } else continue;
@@ -31849,7 +31857,7 @@ async function aussiFileTickUn() {
   // VENDUE ENTRE-TEMPS ? (preuves seulement : une lecture ratée ⇒ rien ne part, rien n'est annulé)
   const pr = await lireVentesProuvees();
   if (pr.echec) return { saute: 'preuve' };
-  const main = await lireMain(['vrm_fiches_neuves', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_agent_publier', 'vrm_correspondances', RP_LISTE_CLE]);
+  const main = await lireMain(['vrm_fiches_neuves', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_agent_publier', 'vrm_correspondances', RP_LISTE_CLE, 'vrm_publier_reglages']);
   if (main === null) return { lu: false };
   // 5.656 (`publierpret`) : la fiche VUE partout (ce que le panneau a préparé compris) ; pas sue ⇒ rien ne part.
   { const eff = await fichesEffectivesExt(main.vrm_fiches_neuves || {}); if (eff === null) return { lu: false }; main.vrm_fiches_neuves = eff; }
@@ -31953,8 +31961,11 @@ async function faVintedTache(p, main) {
   if (l === null) return { lu: false };
   const x = l.find((y) => y.id === String(fiche.id));
   if (!x) return { lu: false };
+  // 5.656 : « Brouillon d'abord » (SON réglage `vrm_publier_reglages.brouillon`, ou la tâche) : la fiche part en BROUILLON.
+  const mode = p.job.mode === 'brouillon' || (main.vrm_publier_reglages && main.vrm_publier_reglages.brouillon === true) ? 'brouillon' : 'publier';
   if (x.depose) {   // déjà sur Vinted (un dépôt d'avant) : jamais un second
-    const r = x.depose === 'en-ligne' && /^\d{4,15}$/.test(String(x.draftId || '')) ? { etat: 'publiee', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) }
+    const r = mode === 'brouillon' && x.depose === 'brouillon' && /^\d{4,15}$/.test(String(x.draftId || '')) ? { etat: 'brouillon', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) + '/edit' }
+      : x.depose === 'en-ligne' && /^\d{4,15}$/.test(String(x.draftId || '')) ? { etat: 'publiee', id: String(x.draftId), lien: 'https://www.vinted.fr/items/' + String(x.draftId) }
       : { code: 'brouillon-arret', raison: 'cette fiche a déjà son brouillon sur Vinted : publie-le depuis tes brouillons — rien n’est reparti' };
     await faEcrire(p.cle, (y) => (y.etat === 'attente' ? faApres(y, r, Date.now()) : null));
     return { site: 'vinted', etat: r.etat || r.code };
@@ -31973,13 +31984,13 @@ async function faVintedTache(p, main) {
   let fi = null;
   try {
     const id = String(fiche.id);
-    const a = { v: 1, uid: String(ici), ids: [id], i: 0, mode: 'publier', etat: 'cours', prochain: Date.now(), lanceLe: Date.now(), aussi: p.cle,
+    const a = { v: 1, uid: String(ici), ids: [id], i: 0, mode, etat: 'cours', prochain: Date.now(), lanceLe: Date.now(), aussi: p.cle,
       reponses: p.job.reponses && typeof p.job.reponses === 'object' ? p.job.reponses : {}, fiches: { [id]: { etape: 'attente', numero: x.numero, titre: x.titre, preuves: {} } } };
     let pose = true; try { await chrome.storage.local.set({ [DEPOT_CLE]: a }); } catch (_) { pose = false; }
     if (!pose) fi = { etape: 'arret', code: 'stockage', raison: RAISON_STOCKAGE };
     else { await depotTick(); try { await _depotChaine; } catch (_) {} const fin = await depotEtat(); fi = fin && fin.aussi === p.cle ? fin.fiches[id] : null; }
   } finally { _aussiEnVol = false; }
-  const r = faDepotIssue(fi);
+  const r = faDepotIssue(fi, mode);
   await faEcrire(p.cle, (y) => faApres(y, r, Date.now()));
   await prApresTache(p.job, r);
   try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
@@ -32016,16 +32027,30 @@ async function prSeriePoser(s) { try { await chrome.storage.local.set({ [PR_SERI
 async function prTourVenu(job) {
   if (!job || job.confirmePar !== 'robot') return true;
   const s = await prSerieLue();
+  if (s && s.pause === true && s.cles.includes(faCle(job.site, job.numero, cleNum))) return false;   // SA pause : rien ne part
   return !(s && Number(s.prochain) > Date.now());
 }
+// Après chaque tâche de la file : « N° 12 en ligne » sur son iPhone si elle est VUE en ligne (le serveur relit la file :
+// une fois par article et par site), puis, dans une série accordée au robot, le prochain départ AU HASARD par petits groupes
+// (`prProchainDelai` : 60 à 180 s, jamais deux fois le même, une pause de 8 à 15 min après 3 à 5 articles).
 async function prApresTache(job, r) {
-  if (!job || job.confirmePar !== 'robot') return;
+  if (!job) return;
+  if (r && r.etat === 'publiee') prPousserEnLigne(faCle(job.site, job.numero, cleNum));
+  if (job.confirmePar !== 'robot') return;
   const s = await prSerieLue();
   if (!s || !s.cles.includes(faCle(job.site, job.numero, cleNum))) return;
-  const [a, b] = DEPOT_ESPACE_S;
-  s.prochain = Date.now() + (a + Math.floor(Math.random() * (b - a + 1))) * 1000;
+  const d = GARDES_APP.prProchainDelai(s, Math.random);
+  s.prochain = Date.now() + d.ms; s.delais = d.delais; s.groupe = d.groupe; s.dansGroupe = d.dansGroupe; s.long = d.long;
   s.dernier = { numero: String(job.numero), etat: String((r && (r.etat || r.code)) || ''), at: Date.now() };
   await prSeriePoser(s);
+}
+function prPousserEnLigne(cle) {
+  (async () => {
+    const t = await authToken().catch(() => null);
+    if (!t || !t.access_token) return;
+    await fetch('https://vrm.center/api/push', { method: 'POST', headers: { Authorization: `Bearer ${t.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'enligne', cle }), signal: signalDelai(SB_DELAI_ECRITURE_MS) });
+  })().catch(() => {});
 }
 // Le compte de L'ONGLET, vu comme la file le voit (Vinted : l'onglet ; Leboncoin / Vestiaire : le compte ouvert, unique).
 async function prCompteIci(url, tabId) {
@@ -32058,11 +32083,14 @@ async function prRobotEtat(url, tabId) {
   let serie = await prSerieLue();
   if (serie && (serie.site !== ici.site || String(serie.compte) !== String(ici.compte))) serie = null;
   const suite = serie ? GARDES_APP.prSerie(jobs, serie.cles) : null;
-  if (serie && suite && suite.fini && Date.now() - Number(serie.finDit || Date.now()) > 10 * 60000) serie = null;
+  if (serie && suite && (suite.fini || serie.arrete) && Date.now() - Number(serie.finDit || Date.now()) > 10 * 60000) serie = null;
   if (!ici.compte) return { ok: true, site: ici.site, compte: '', prets: [], serie: null };
   const l = GARDES_APP.prPretsPour(jobs, ici.site, ici.compte);
   let plusTard = false; try { const m = (await chrome.storage.session.get(PR_PLUS_TARD))[PR_PLUS_TARD] || {}; plusTard = !!m[ici.site + ':' + ici.compte]; } catch (_) { plusTard = false; }
   let prets = [];
+  // « Fiche prête à 100 % » (`prEtat`) : le robot ne propose QUE les articles « Prête » ; les autres sont comptés et le
+  // premier champ qui manque est nommé (SON geste : le panneau ouvre la fiche sur ce champ).
+  const attendent = [];
   if (l.length) {
     const m = await lireMain(['vrm_fiches_neuves']);
     if (m === null) return { ok: false, code: 'lecture' };
@@ -32072,11 +32100,16 @@ async function prRobotEtat(url, tabId) {
     for (const { cle, job } of l.slice(0, 30)) {
       const f = eff[job.brouillon];
       if (!f || f.retireeAt || cleNum(f.numero) !== cleNum(job.numero)) continue;
+      const e = GARDES_APP.prEtat(f, GARDES_APP.prNPhotos(f));
+      if (!e.prete) { attendent.push({ id: String(f.id), numero: String(job.numero), premier: e.premier }); continue; }
       prets.push({ cle, numero: String(job.numero), titre: String(f.titre || '').slice(0, 120), prix: Number(f.prix) > 0 ? Math.round(Number(f.prix) * 100) / 100 : null, photo: prets.length < 3 ? await prVignette(job.numero) : '' });
     }
   }
-  return { ok: true, site: ici.site, compte: ici.compte, nom: await nomCompteCapte(ici.site, ici.compte).catch(() => ''), prets, plusTard,
-    serie: serie && suite ? { id: serie.id, n: suite.n, enLigne: suite.enLigne, enCours: suite.enCours, attente: suite.attente, arretes: suite.arretes, fini: suite.fini, prochain: Number(serie.prochain) || 0 } : null };
+  // « Brouillon d'abord » : les brouillons rangés sur Vinted pour CE compte, qui attendent SON « Mettre en ligne ».
+  const brouillons = ici.site === 'vinted' ? Object.entries(jobs).filter(([, j]) => j && j.site === 'vinted' && j.etat === 'brouillon' && String(j.compte || '') === String(ici.compte) && /^\d{4,15}$/.test(String(j.id || '')))
+    .slice(0, 20).map(([cle, j]) => ({ cle, numero: String(j.numero), lien: 'https://www.vinted.fr/items/' + String(j.id) + '/edit' })) : [];
+  return { ok: true, site: ici.site, compte: ici.compte, nom: await nomCompteCapte(ici.site, ici.compte).catch(() => ''), prets, attendent: attendent.slice(0, 20), nAttendent: attendent.length, brouillons, plusTard,
+    serie: serie && suite ? { id: serie.id, n: suite.n, enLigne: suite.enLigne, enBrouillon: suite.enBrouillon, enCours: suite.enCours, attente: suite.attente, arretes: suite.arretes, fini: suite.fini, prochain: Number(serie.prochain) || 0, pause: serie.pause === true, arrete: serie.arrete === true, long: serie.long === true } : null };
 }
 // SON « Publier » au robot : les tâches nommées, encore en attente de son accord, pour le compte de l'onglet.
 async function prRobotOui(url, tabId, cles) {
@@ -32105,6 +32138,55 @@ async function prRobotPlusTard(url, tabId) {
   try { const m = (await chrome.storage.session.get(PR_PLUS_TARD))[PR_PLUS_TARD] || {}; m[ici.site + ':' + ici.compte] = Date.now(); await chrome.storage.session.set({ [PR_PLUS_TARD]: m }); } catch (_) { return { ok: false }; }
   return { ok: true };
 }
+// SA pause / SA reprise / SON arrêt de la série (le robot, le panneau). Pause : rien ne part tant qu'il ne reprend pas.
+// Arrêter : les articles pas encore partis reviennent « en attente de son accord » (rien n'est annulé) ; celui en cours finit.
+async function prRobotPause(url, tabId, pause) {
+  const ici = await prCompteIci(url, tabId);
+  const s = await prSerieLue();
+  if (!s || s.site !== ici.site || String(s.compte) !== String(ici.compte)) return { ok: false, code: 'serie' };
+  s.pause = pause === true;
+  if (!s.pause) { s.prochain = Math.max(Number(s.prochain) || 0, Date.now() + 20000); try { Promise.resolve(aussiFileTick('robot')).catch(() => {}); } catch (_) {} }
+  if (!(await prSeriePoser(s))) return { ok: false, code: 'stockage' };
+  try { logActivity(s.pause ? 'Robot : série en pause (ta demande)' : 'Robot : série reprise (ta demande)'); } catch (_) {}
+  return { ok: true, pause: s.pause };
+}
+async function prRobotArreter(url, tabId) {
+  const ici = await prCompteIci(url, tabId);
+  const s = await prSerieLue();
+  if (!s || s.site !== ici.site || String(s.compte) !== String(ici.compte)) return { ok: false, code: 'serie' };
+  s.pause = true; s.arrete = true;
+  if (!(await prSeriePoser(s))) return { ok: false, code: 'stockage' };
+  let n = 0;
+  const r = await modifierLigneCas(FA_ID, (d) => { const L = faLigne(d); const x = GARDES_APP.prArreter(L.jobs, s.cles, Date.now()); n = x.n; if (!n) return undefined; return Object.assign({}, d || {}, { v: 1, jobs: x.jobs, at: Date.now() }); });
+  if (n && r !== true) return { ok: false, code: 'ecriture' };
+  s.finDit = Date.now(); await prSeriePoser(s);
+  try { logActivity(`Robot : série arrêtée (ta demande) — ${n} article${n > 1 ? 's' : ''} rest${n > 1 ? 'ent' : 'e'} en attente de ton accord`); } catch (_) {}
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  return { ok: true, n };
+}
+// SON « Mettre en ligne » d'un brouillon rangé par la file (« Brouillon d'abord ») : par la mise en ligne existante
+// (`depotPublierUn` : la fiche relue, rien ne manque, son prix mini, `publierBrouillon` par les requêtes de la page comme
+// Vintex), au nom du compte de L'ONGLET. « Faite » seulement avec l'identifiant rendu par Vinted (jamais avant).
+async function prMettreEnLigne(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
+  if (msg.confirme !== true) return { ok: false, code: 'confirmation' };
+  const ici = await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null);
+  if (!ici.compte) return { ok: false, code: 'compte' };
+  const jobs = await prFileLue();
+  if (jobs === null) return { ok: false, code: 'lecture' };
+  const cle = String(msg.cle || '');
+  const j = jobs[cle];
+  if (!j || j.site !== 'vinted' || j.etat !== 'brouillon') return { ok: false, code: 'pas-brouillon' };
+  if (String(j.compte || '') !== String(ici.compte)) return { ok: false, code: 'autre-compte' };
+  const r = await depotPublierUn({ id: j.brouillon, confirme: true, sansPrixMini: msg.sansPrixMini === true }, sender && sender.tab ? sender : { tab: { url: o.url } });
+  if (!r || r.ok !== true) return { ok: false, code: String((r && r.code) || 'sans-reponse'), raison: String((r && r.raison) || '').slice(0, 240) };
+  const issue = { etat: 'publiee', id: String(r.itemId), lien: 'https://www.vinted.fr/items/' + String(r.itemId) };
+  await faEcrire(cle, (y) => (y.etat === 'brouillon' ? faApres(y, issue, Date.now()) : null));
+  await prApresTache(Object.assign({}, j, { confirmePar: '' }), issue);
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  return { ok: true, numero: String(j.numero), lien: issue.lien };
+}
 // Le robot suit la série : son tour venu, la suivante part (le tick garde toutes ses portes) ; la fin est notée une fois.
 async function prRobotSuivre(url, tabId) {
   const e = await prRobotEtat(url, tabId);
@@ -32131,13 +32213,13 @@ async function prListe(msg, sender) {
     if (f.vinted && f.vinted.publieAt) continue;
     const n = f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
     const taches = {};
-    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300), questions: prQuestions(j) }; }
-    if (Object.values(taches).some((t) => t.etat === 'fait')) continue;
+    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { cle: faCle(s, f.numero, cleNum), etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300), questions: prQuestions(j) }; }
+    if (Object.values(taches).some((t) => t.etat === 'fait')) continue;   // (une tâche « brouillon » reste ici : SON « Mettre en ligne »)
     out.push({ id: String(f.id), numero: String(f.numero).slice(0, 12), nPhotos: n, creeAt: String(f.creeAt || ''),
       champs: { titre: String(f.titre || ''), description: String(f.description || ''), categorie: String(f.categorie || ''), marque: String(f.marque || ''), modele: String(f.modele || ''), taille: String(f.taille || ''),
         etat: String(f.etat || ''), couleurs: Array.isArray(f.couleurs) ? f.couleurs.slice(0, 2) : [f.couleur, f.couleur2].filter(Boolean), matieres: Array.isArray(f.matieres) ? f.matieres.slice(0, 1) : [], colis: String(f.colis || ''),
         prix: Number(f.prix) > 0 ? Number(f.prix) : null, min: String(f.min || '') },
-      manque: GARDES_APP.manquesDepot(f, n, 'publier').manque, taches });
+      manque: GARDES_APP.manquesDepot(f, n, 'publier').manque, etat: GARDES_APP.prEtat(f, n), taches });
   }
   out.sort((a, b) => String(b.creeAt).localeCompare(String(a.creeAt)));
   for (const x of out.slice(0, 12)) x.photo = await prVignette(x.numero);
