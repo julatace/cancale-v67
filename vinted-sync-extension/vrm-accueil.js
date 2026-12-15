@@ -95,6 +95,15 @@
     f_messages: { fr: 'Tes messages {s}', en: 'Your {s} messages', es: 'Tus mensajes de {s}', it: 'I tuoi messaggi {s}', de: 'Deine {s}-Nachrichten' },
     f_annonces: { fr: 'Tes annonces {s}', en: 'Your {s} listings', es: 'Tus anuncios de {s}', it: 'I tuoi annunci {s}', de: 'Deine {s}-Anzeigen' },
     ajoute: { fr: 'Ajouté à VRM', en: 'Added to VRM', es: 'Añadido a VRM', it: 'Aggiunto a VRM', de: 'Zu VRM hinzugefügt' },
+    // 15 déc. (Julien : « sur iPhone juste le logo, le robot et ce que l'extension a capté ») — les phrases du robot de l'iPhone.
+    tr_capte: { fr: ['Bravo, 1 chose captée !', 'Bravo, {n} choses captées !'], en: ['Nice, 1 thing captured!', 'Nice, {n} things captured!'], es: ['¡Bien, 1 cosa captada!', '¡Bien, {n} cosas captadas!'], it: ['Ottimo, 1 cosa catturata!', 'Ottimo, {n} cose catturate!'], de: ['Super, 1 Sache erfasst!', 'Super, {n} Sachen erfasst!'] },
+    tr_rien: { fr: 'Rien de nouveau pour l’instant.', en: 'Nothing new for now.', es: 'Nada nuevo por ahora.', it: 'Niente di nuovo per ora.', de: 'Noch nichts Neues.' },
+    tr_passu: { fr: 'Je n’ai pas pu relire mon journal.', en: 'I couldn’t read my log.', es: 'No pude leer mi registro.', it: 'Non ho potuto leggere il registro.', de: 'Ich konnte mein Protokoll nicht lesen.' },
+    tr_hors: { fr: 'Je ne suis pas relié à VRM.', en: 'I’m not linked to VRM.', es: 'No estoy vinculado a VRM.', it: 'Non sono collegato a VRM.', de: 'Ich bin nicht mit VRM verbunden.' },
+    tr_pause: { fr: 'VRM ne répond pas, je garde tout.', en: 'VRM isn’t answering, I keep everything.', es: 'VRM no responde, lo guardo todo.', it: 'VRM non risponde, tengo tutto.', de: 'VRM antwortet nicht, ich behalte alles.' },
+    tr_dans_vrm: { fr: 'Tout est dans VRM · {e}', en: 'All in VRM · {e}', es: 'Todo en VRM · {e}', it: 'Tutto in VRM · {e}', de: 'Alles in VRM · {e}' },
+    tr_garde: { fr: '{n} lecture(s) gardée(s) ici, envoyée(s) dès que VRM répond', en: '{n} read(s) kept here, sent once VRM answers', es: '{n} lectura(s) guardada(s) aquí, enviada(s) cuando VRM responda', it: '{n} lettura/e tenuta/e qui, inviata/e quando VRM risponde', de: '{n} Lesung(en) hier behalten, gesendet sobald VRM antwortet' },
+    tr_robot: { fr: 'Le robot VRM', en: 'The VRM robot', es: 'El robot de VRM', it: 'Il robot VRM', de: 'Der VRM-Roboter' },
   };
   const SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire Collective', ebay: 'eBay' };
   // Les logos des sites : les MÊMES tracés que l'app (src/plateformes/marques.js → public/brands/*.svg), en SVG dans la page
@@ -112,7 +121,7 @@
   const ORDRE = ['ventes', 'achats', 'messages', 'annonces', 'codes', 'bordereaux', 'offres', 'versements', 'numerotes'];
 
   const langue = () => { try { const l = G.VRM_UI && G.VRM_UI.langue && G.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} try { const l = String(navigator.language || 'fr').slice(0, 2); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} return 'fr'; };
-  const T = (k, v) => { const m = MOTS[k] || {}; let t = m[langue()] || m.fr || k; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
+  const T = (k, v) => { const m = MOTS[k] || {}; let t = m[langue()] || m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const loc = () => ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue()];
   const heure = (ms) => { try { return new Date(ms).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
@@ -224,6 +233,36 @@
     return `<div class="ac" data-ac-accueil data-ac-t="${Number(e && e.t) || 0}">${lienHtml(e)}${peuxHtml(e, ici)}${sitesHtml(e)}${depuisHtml(e, avant && avant.depuis)}${resteHtml(e)}</div>`;
   }
 
+  // ── L'IPHONE (15 déc., Julien : « sur iPhone on n'a pas accès à toutes les infos comme sur ordi : juste le logo de
+  //    l'extension, le robot et ce que l'extension a capté ») — UN écran : le robot (le MÊME dessin que celui des pages,
+  //    vrm-capte.js) qui dit en une phrase ce qu'il a capté, puis les tuiles « Depuis ta dernière visite » (`depuisHtml`,
+  //    la même source : le journal des écritures ACCEPTÉES). Pas relié ou VRM muet : il le dit, avec LE geste. Rien d'autre.
+  const ROBOT = `<svg class="act-tete" viewBox="0 0 44 44" aria-hidden="true">
+      <line x1="22" y1="7" x2="22" y2="2.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="22" cy="2.4" r="2.2" fill="currentColor"/>
+      <rect x="3" y="7" width="38" height="34" rx="14" fill="#0B0B0D" stroke="rgba(255,255,255,.16)" stroke-width="1"/>
+      <g class="act-yeux"><rect class="act-oeil" x="13.5" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/><rect class="act-oeil" x="25" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/></g>
+      <g class="act-joie" fill="none" stroke="#F5F5F7" stroke-width="2.4" stroke-linecap="round"><path d="M13 24.5q3-4.2 6 0"/><path d="M25 24.5q3-4.2 6 0"/><path d="M18.5 31q3.5 2.6 7 0"/></g></svg>`;
+  function robotTel(e) {
+    const l = e && e.lien, d = e && e.depuis;
+    const t = Number(e && e.t) || Date.now();
+    const ok = !!l && (l.etat === 'connecte' || l.etat === 'renouvellement');
+    let dit, sous = '', humeur = 'calme', geste = '';
+    if (l && (l.etat === 'deconnecte' || l.etat === 'expiree')) { dit = T('tr_hors'); humeur = 'souci'; geste = `<button type="button" class="ac-touche" data-ac-connecter>${esc(T('se_connecter'))}</button>`; }
+    else if (l && l.etat === 'pause') { dit = T('tr_pause'); humeur = 'souci'; geste = `<button type="button" class="ac-touche" data-ac-reessayer>${esc(T('reessayer'))}</button>`; }
+    else if (!d) { dit = T('tr_passu'); humeur = 'doute'; }
+    else if (Number(d.total) > 0) { dit = T('tr_capte', { n: nb(d.total) }); humeur = 'content'; }
+    else dit = T('tr_rien');
+    if (ok && l.dernierEnvoi && !l.envoiPasSu) sous = T('tr_dans_vrm', { e: t - l.dernierEnvoi < 90000 ? T('envoye_instant') : memeJour(l.dernierEnvoi, t) ? T('envoye_a', { h: heure(l.dernierEnvoi) }) : T('envoye_le', { d: jour(l.dernierEnvoi) }) });
+    const garde = l && l.attente && Number(l.attente.captures) > 0 ? `<small data-act-garde>${esc(T('tr_garde', { n: nb(l.attente.captures) }))}</small>` : '';
+    return `<section class="act-robot" data-act-humeur="${humeur}" role="status" aria-label="${esc(T('tr_robot'))}">${ROBOT}
+      <div class="act-bulle"><b data-act-dit>${esc(dit)}</b>${sous ? `<small data-act-envoi>${esc(sous)}</small>` : ''}${garde}${geste}</div></section>`;
+  }
+  function telephone(e, avant) {
+    const l = e && e.lien;
+    const relie = !!l && l.etat !== 'deconnecte' && l.etat !== 'expiree';
+    return `<div class="ac act" data-ac-accueil data-ac-telephone data-ac-t="${Number(e && e.t) || 0}">${robotTel(e)}${relie ? depuisHtml(e, avant && avant.depuis) : ''}</div>`;
+  }
+
   // ── L'ANIMATION : le compteur monte, la tuile glisse d'un cran, la coche s'allume. Seulement ce qui a MONTÉ. ──────────
   const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   function apres(racine) {
@@ -302,8 +341,26 @@ a.ac-rg:active{background:var(--n-carte-2,#202024)}
 @media (min-width: 761px){.ac-peux{display:flex;flex-wrap:wrap;gap:0 4px;padding:6px 8px}.ac-peux li{min-height:40px;padding:0 10px;gap:6px;justify-content:flex-start}.ac-peux li+li{border-top:0}}
 .ac a:focus-visible,.ac button:focus-visible{outline:2px solid var(--n-encre,#F5F5F7);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.ac-tu,.ac-touche{transition:none}}
+.act{gap:22px}
+.act-robot{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 18px 20px;border-radius:22px;background:var(--n-carte,#17171A);text-align:center}
+.act-tete{width:76px;height:76px;display:block;overflow:visible;color:var(--n-encre,#F5F5F7);filter:drop-shadow(0 8px 18px rgba(0,0,0,.28));animation:act-flotte 3.6s ease-in-out infinite}
+@keyframes act-flotte{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.act-yeux,.act-oeil{transform-box:fill-box;transform-origin:50% 50%}
+.act-oeil{animation:act-cligne 5.2s 1.4s infinite}
+@keyframes act-cligne{0%,94%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.1)}}
+.act-joie{opacity:0}
+.act-robot[data-act-humeur="content"] .act-yeux{opacity:0}
+.act-robot[data-act-humeur="content"] .act-joie{opacity:1}
+.act-robot[data-act-humeur="souci"] .act-yeux{transform:scaleY(.45)}
+.act-robot[data-act-humeur="doute"] .act-yeux{opacity:.38}
+.act-robot[data-act-humeur="souci"] .act-oeil,.act-robot[data-act-humeur="doute"] .act-oeil{animation:none}
+.act-bulle{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:300px}
+.act-bulle b{font-size:19px;line-height:1.3;font-weight:650;letter-spacing:-.01em;color:var(--n-encre,#F5F5F7)}
+.act-bulle small{font-size:13px;line-height:1.4;color:var(--n-encre-2,#8E8E95)}
+.act-bulle .ac-touche{align-self:center;margin:10px 0 0}
+@media (prefers-reduced-motion: reduce){.act-tete,.act-oeil{animation:none}}
 `;
   // `lien` seul : la fenêtre le pose AVANT la réponse du fond (l'état de connexion est déjà connu ; le reste se charge).
   const lien = (e) => `<div class="ac" data-ac-accueil data-ac-charge aria-busy="true">${lienHtml(e)}<div style="min-height:300px"></div></div>`;
-  G.VRM_ACCUEIL = { html, lien, apres, peux, CSS, T, MOTS, LOGOS, SITES };
+  G.VRM_ACCUEIL = { html, telephone, lien, apres, peux, CSS, T, MOTS, LOGOS, SITES };
 })();

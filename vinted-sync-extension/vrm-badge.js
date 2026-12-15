@@ -7762,6 +7762,28 @@ function vrmVerifVisible(sel) {
     accueilAvant = st;
     return h;
   }
+  // 15 déc. (Julien : « sur iPhone on n'a pas accès à toutes les infos comme sur ordi : juste le logo de l'extension, le
+  //    robot et ce que l'extension a capté, toujours dans le style de l'app ») — LE PANNEAU DE L'IPHONE : le logo VRM, le robot
+  //    (vrm-accueil.js `telephone`, le même dessin que celui des pages) et « Depuis ta dernière visite ». Aucune barre, aucune
+  //    autre page : Favoris, Commandes, Messagerie, Annonces, Paramètres restent sur l'ordinateur (et dans l'app VRM).
+  const CSS_TEL15 = `.tel15 .act-robot,.tel15 .ac-tu,.tel15 .ac-note{background:var(--n-carte-2,#2C2C2E)}
+.tel15{display:flex;flex-direction:column;height:100%;color:var(--n-encre,#F5F5F7);font:400 15px/20px -apple-system,"SF Pro Text",Inter,system-ui,sans-serif}
+.tel15-t{display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 4px 6px 4px}
+.tel15-t img{width:34px;height:34px;border-radius:9px;display:block}
+.tel15-t b{font:700 28px/34px -apple-system,"SF Pro Display",Inter,system-ui,sans-serif;letter-spacing:-.5px;flex:1}
+.tel15-t .fermer{position:static;width:44px;height:44px}
+.tel15-c{flex:1;min-height:0;overflow-y:auto;padding:12px 4px max(24px,env(safe-area-inset-bottom))}`;
+  function telPanneauHtml() {
+    const A = globalThis.VRM_ACCUEIL;
+    lireAccueil(false);
+    let corps;
+    if (!A) corps = '';
+    else if (accueilV === undefined || accueilV === 'lecture') corps = accueilAvant ? A.telephone(accueilAvant, accueilAvant) : '<div class="ac" data-ac-accueil data-ac-charge aria-busy="true" style="min-height:320px"></div>';
+    else { const st = accueilV || { t: Date.now(), lien: null, sites: [], depuis: null, reste: null }; corps = A.telephone(st, accueilAvant || st); accueilAvant = st; }
+    return `<div class="tel15" data-tel15><style>${A ? A.CSS : ''}${CSS_TEL15}</style>
+      <header class="tel15-t"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="34" height="34"><b>VRM</b><button class="fermer rond6" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button></header>
+      <div class="tel15-c" data-defil="tel15">${corps}</div></div>`;
+  }
   try {
     chrome.storage.onChanged.addListener((ch, zone) => {
       if (zone !== 'local' || !(ch.vrmCapteJournal || ch.vrmFlux || ch.vrmFileCaptures || ch.vrmSession || ch.vrmLbcCompte || ch.vrmVcCapte)) return;
@@ -8548,8 +8570,11 @@ function vrmVerifVisible(sel) {
       if (e.plateforme === 'vinted') lireCommeBleam(false);   // 5.410.3 : l'onglet qui travaille, nommé en haut du panneau
       const extras = [(ongletListe === 'favoris' || ongletListe === 'ventes') && e.plateforme === 'vinted' ? '' : principal,   /* 5.583 : jamais le bandeau des favoris sur Commandes (capture de Julien, 8 déc.) */ e.plateforme === 'vinted' && cbEtat && cbEtat.onglet && cbEtat.onglet.travaille ? ongletTravailHtml() : '', majHtml(e.maj), tiersBandeauHtml(), Array.isArray(e.aReparer) && e.aReparer.length && v && v.connecte !== false ? reparerCarteHtml(e.aReparer) : '', repHtml(), progression, historique, lignePerime, ligneDeCote, aRetirerLbc, diagnosticLbc, bascule].filter(Boolean).map((h) => `<div class="ext6">${h}</div>`).join('');
       const extrasFile6 = fileBandeHtml();   // 5.622 : la file d'actions, une bande en tête de page, seulement pendant qu'elle travaille
+      if (tel10()) { ongletListe = 'accueil'; compteVu = null; poserHtml(contenu, telPanneauHtml()); }
+      else {
       const liste = listesHtml(e, parametres5);
       poserHtml(contenu, vxHtml(e, `<div class="gestes">${liste}</div>`, (extrasFile6 ? `<div class="ext6">${extrasFile6}</div>` : '') + extras));
+      }
     } else poserHtml(contenu, `<button class="fermer" data-fermer-carte title="${esc(TU('c_fermer'))}" aria-label="${esc(TU('c_fermer'))}">×</button>${lbcVisible ? `<div class="t5"><b class="nom">VRM</b></div>` : tete5}
       ${lbcVisible ? `<div class="lbc5"><div class="ligne lbc-tete"><div class="lib">Compte ${esc(nomSite)}</div>${compteSite}</div>${lbcLignes}${ligneCapture(e)}</div>` : ''}
       ${principal}

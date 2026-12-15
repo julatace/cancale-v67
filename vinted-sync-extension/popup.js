@@ -219,7 +219,7 @@ function rendre(e) {
   else renouvDepuis = 0;
   document.body.setAttribute('data-connexion', etat);
   const diag = document.getElementById('details-diag');
-  if (diag) diag.hidden = etat !== 'connecte';
+  if (diag) diag.hidden = etat !== 'connecte' || TEL15;
   // Le formulaire n'est jamais redessiné par une relecture du même état (le texte tapé serait
   // perdu) : seule la phrase change.
   if ((etat === 'deconnecte' || etat === 'expiree') && box.getAttribute('data-rendu') === etat && document.getElementById('mdpForm')) {
@@ -235,6 +235,9 @@ function rendre(e) {
       <div id="kopsBox" data-kops-carte></div>
       <div id="bilanBox" data-bilan-liste></div>
       <button class="contour" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
+      <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
+  } else if (etat === 'connecte' && TEL15) {
+    html = `<div id="accueilBox" data-accueil-fenetre data-tel15>${accueilFenetreHtml()}</div>
       <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
   } else if (etat === 'connecte') {
     // 5.594 (`accueiletat`) : connectée, la fenêtre montre l'état en un coup d'œil (vrm-accueil.js, le même dessin que l'Accueil
@@ -281,7 +284,7 @@ function rendre(e) {
   if (box.querySelector('#mdpForm')) brancherFormulaire(box);
   if (etat === 'connecte' && !PETITE) lirePermisTransp(rendreTranspPermis);
   if (etat === 'connecte' && PETITE) rendreKops();
-  if (etat === 'connecte') rendreBilans();
+  if (etat === 'connecte' && !TEL15) rendreBilans();
   if (etat === 'connecte' && !PETITE) lireAccueilFenetre();
   // Tant qu'un état peut changer tout seul, on relit (la fenêtre reste ouverte).
   clearTimeout(minuterie);
@@ -405,11 +408,15 @@ function htmlFormulaire(e) {
 // 5.584 (`bilanlecture`) : le dernier bilan « Ajouté à VRM » de chaque source et compte — ce que le fond a ÉCRIT, rien d'autre.
 // 5.594 : l'état en un coup d'œil dans la fenêtre — lu au fond (`accueilEtat`), relu quand une capture, un envoi ou la session
 //    change ; la visite d'avant est déplacée UNE fois par ouverture (`accueilVu`).
+// 15 déc. (Julien : « sur iPhone juste le logo de l'extension, le robot et ce que l'extension a capté ») : dans Orion sur iPhone
+//    (le paquet Orion pose `__vrmOrionCompat` ; sur Mac Orion prend le paquet Chrome), la fenêtre connectée = le logo (l'en-tête),
+//    le robot et « Depuis ta dernière visite » (vrm-accueil.js `telephone`) — plus « Se déconnecter », discret.
+const TEL15 = globalThis.__vrmOrionCompat === true && !PETITE;
 let accueilF, accueilFAvant = null, accueilFVu = false, accueilFMinut = null;
 function accueilFenetreHtml() {
   const A = globalThis.VRM_ACCUEIL; if (!A) return '';
-  if (!accueilF) { if (accueilFAvant) return A.html(accueilFAvant, accueilFAvant); const c = etatCourant || {}; return A.lien ? A.lien({ t: Date.now(), lien: c.etat ? { etat: c.etat, email: c.email || '', envoiPasSu: true } : null }) : ''; }
-  const h = A.html(accueilF, accueilFAvant || accueilF); accueilFAvant = accueilF; return h;
+  if (!accueilF) { if (accueilFAvant) return TEL15 && A.telephone ? A.telephone(accueilFAvant, accueilFAvant) : A.html(accueilFAvant, accueilFAvant); const c = etatCourant || {}; return A.lien ? A.lien({ t: Date.now(), lien: c.etat ? { etat: c.etat, email: c.email || '', envoiPasSu: true } : null }) : ''; }
+  const h = TEL15 && A.telephone ? A.telephone(accueilF, accueilFAvant || accueilF) : A.html(accueilF, accueilFAvant || accueilF); accueilFAvant = accueilF; return h;
 }
 async function lireAccueilFenetre() {
   const r = await demander('accueilEtat', null, 6000);

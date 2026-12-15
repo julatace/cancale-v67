@@ -3634,3 +3634,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **14 déc. · Chiffres cohérents (audit #7 #9 #11 #20 #27)** : « prix manquants » nomme sa période (7 j · décembre · novembre · 2026 : une notion) ; seuils micro ≠ DAC7 (statut pas choisi : jamais « Fait ») ; jamais « au moins 0 % » ; Reçu en montant ; Factures/Déclarer sans saut. `docs/passation/2026-12-14-chiffres-coherents.md`. Geste : aucun.
 - **14 déc. · Vinted « <titre> a été livré » + « Ou utilise ce code : » lu (vinted-go-codes)** : code (ligne suivante, 5 langues), lieu, n° du lien de suivi, à retirer — jamais « retiré » ; même ligne que Vinted Go · `historique-colis-retraits.md` · geste : aucun.
 - **14 déc. · Observateur des recettes (ext. 5.650.0)** : SA publication / SON message aux favoris comparés à la recette de VRM (lecture seule). `2026-12-14-extension-favoris-vc.md`.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, iphone-robot-capte)
+
+- **14 déc. · Republier : un bouton, puis le choix (republier-main-cote)** : « Avec l'extension » (porte dite, éteinte + geste) ou « À la main » (`ChoixRepublier`) ; filigrane posé photo par photo ; galerie : toutes en un partage ; retouche en direct (grand aperçu). `docs/passation/2026-12-14-republier-main-cote.md`. Geste : aucun.

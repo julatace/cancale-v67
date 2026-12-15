@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., iphone-robot) docs/passation/2026-12-15-iphone-robot-capte.md : sur iPhone, le panneau = le logo, le robot et ce qu'il a capté (ext. 5.654.0).
+  { id: 'iphone-robot-capte', date: '2026-12-15', titre: 'Extension iPhone : le robot et ses captures', phrase: 'Sur iPhone : le logo, le robot, ce qu’il a capté.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., favoris-direct) docs/passation/2026-12-15-favoris-direct.md : le premier message part tout de suite, puis 1 à 2 min (ext. 5.653.0).
   { id: 'favoris-direct', date: '2026-12-15', titre: 'Favoris : le premier message part tout de suite', phrase: 'Premier message tout de suite, puis toutes les 1 à 2 min.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (15 déc., favoris-auto-lots) docs/passation/2026-12-15-favoris-auto-lots.md : l'agent des favoris propose un lot, le robot dit tout (ext. 5.651.0).

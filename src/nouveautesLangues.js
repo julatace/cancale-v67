@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'iphone-robot-capte': {
+    en: ['iPhone extension: the robot and its captures', 'On iPhone: the logo, the robot, what it captured.'],
+    es: ['Extensión iPhone: el robot y sus capturas', 'En iPhone: el logo, el robot, lo que captó.'],
+    it: ['Estensione iPhone: il robot e le sue catture', 'Su iPhone: il logo, il robot, ciò che ha catturato.'],
+    de: ['iPhone-Erweiterung: der Roboter und seine Funde', 'Auf dem iPhone: Logo, Roboter, was er erfasst hat.'],
+  },
   'favoris-direct': {
     en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
     es: ['Favoritos: el primer mensaje sale enseguida', 'Primer mensaje enseguida, luego uno cada 1 a 2 min.'],
