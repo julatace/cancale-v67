@@ -10820,7 +10820,7 @@ const lireDeclarations = () => { const v = load('vrm_urssaf_declare', {}); retur
 // Identité = le n° de transaction seulement (jamais un titre, un montant, un jour voisin). La ligne garde ce que disait la
 // liste (`_statutListe`, `_tusListe`) et la date du versement (`_finaliseeAuVersement`). Fonctions PURES, recopiées côté
 // serveur par `audit-bilan-semaine.cjs --recopie` ; contrôlées par `scripts/audit-litige-sans-retour.cjs`.
-const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent versé';
+const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent reçu';
 const ETAT_VENTE_DEFINITIF = /rembours|refund|annul|cancel|refus|[ée]chou|[ée]chec|non\s*r[ée]clam|not\s+sent/i;
 const finaliseeAuVersement = (o, versement) => {
   if (!o || typeof o !== 'object') return false;
@@ -28452,7 +28452,7 @@ const clesVenteStats = (titre, it) => ({
 const recuAvecADater = (r, ligne) => {
   const nAd = ligne && ligne.aDater && Number(ligne.aDater.n) > 0 ? Number(ligne.aDater.n) : 0;
   if (!r || r.valeur == null || !nAd) return r;
-  const manque = [...(r.manque || []), `${nAd} vente${nAd > 1 ? 's' : ''} sans date de versement`];
+  const manque = [...(r.manque || []), `${nAd} vente${nAd > 1 ? 's' : ''} sans date de réception`];
   if (!(r.valeur > 0)) return { valeur: null, partiel: false, manque, raison: 'aDater', nAd };
   return { ...r, partiel: true, manque };
 };

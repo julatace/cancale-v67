@@ -108,7 +108,7 @@ export function donneesRapportMois({ ym, maintenant = Date.now(), boutique = nul
   const ecrit = (l, t = 'eur') => (l.valeur == null ? '—' : `${l.auMoins ? 'au moins ' : ''}${t === 'eur' ? eurosTexte(l.valeur) : String(l.valeur)}`);
   const cles = [
     { cle: 'vendu', nom: 'Vendu', valeur: lv.valeur, texte: ecrit(lv), note: lv.note || '' },
-    { cle: 'recu', nom: 'Reçu au versement', valeur: lr.valeur, texte: ecrit(lr), note: lr.note || '' },
+    { cle: 'recu', nom: 'Reçu', valeur: lr.valeur, texte: ecrit(lr), note: lr.note || '' },
     { cle: 'ventes', nom: 'Ventes', valeur: lp.valeur, texte: ecrit(lp, 'n'), note: nonComptees.length ? `dont ${nonComptees.length} au montant pas lu en plus` : 'au jour de la vente' },
     { cle: 'panier', nom: 'Panier moyen', valeur: panier, texte: panier == null ? '—' : eurosTexte(panier), note: panier == null ? 'aucune vente au montant lu' : `sur ${pl(lp.valeur, 'vente')} au montant lu` },
     { cle: 'benefice', nom: 'Bénéfice', valeur: lb.valeur, texte: lb.valeur == null ? '—' : eurosTexte(lb.valeur),
@@ -266,7 +266,7 @@ export async function pdfRapportMois(d, { PDFLib = null } = {}) {
   txt(`Dépensé ce mois : ${d.depenseTexte} (dépenses, abonnements et packs notés)${d.meilleur ? ` · meilleur compte : ${d.meilleur.nom}` : ''}`, M, y, { t: 8.5, c: GRIS }); y -= 30;
 
   // Graphique : vendu (accent) et reçu (pâle) par jour.
-  section('Vendu et reçu, jour par jour', d.recuDessine ? 'vendu au jour de la vente · reçu au jour du versement' : 'vendu au jour de la vente');
+  section('Vendu et reçu, jour par jour', d.recuDessine ? 'vendu au jour de la vente · reçu au jour où l’argent est reçu' : 'vendu au jour de la vente');
   if (!d.jours) { txt('Ventes pas encore lues : ouvre Ventes une fois.', M, y, { c: GRIS }); y -= 20; }
   else {
     const hG = 150, base = y - hG, n = d.jours.length;
@@ -284,7 +284,7 @@ export async function pdfRapportMois(d, { PDFLib = null } = {}) {
     }
     y = base - 28;
     page.drawRectangle({ x: M, y: y - 1, width: 8, height: 8, color: ACCENT }); txt(`Vendu${d.venduPartiel ? ' (au moins)' : ''}`, M + 12, y, { t: 8, c: GRIS });
-    if (d.recuDessine) { page.drawRectangle({ x: M + 90, y: y - 1, width: 8, height: 8, color: ACCENT_PALE }); txt('Reçu au versement', M + 102, y, { t: 8, c: GRIS }); }
+    if (d.recuDessine) { page.drawRectangle({ x: M + 90, y: y - 1, width: 8, height: 8, color: ACCENT_PALE }); txt('Reçu', M + 102, y, { t: 8, c: GRIS }); }
     else txt('Reçu par jour : pas publié par Ventes pour ce mois (le total est dans les chiffres clés).', M + 90, y, { t: 8, c: GRIS });
     y -= 24;
   }
@@ -376,7 +376,7 @@ export async function pdfRapportMois(d, { PDFLib = null } = {}) {
     section('URSSAF', d.urssaf.regimeTexte);
     if (!d.urssaf.micro) { txt(d.urssaf.raison || 'URSSAF non calculée pour ce statut.', M, y, { c: GRIS }); y -= 22; }
     else {
-      ligneKV('CA déclaré du mois (daté au versement)', d.urssaf.ca == null ? '—' : `${d.urssaf.partiel ? 'au moins ' : ''}${eurosTexte(d.urssaf.ca)}`);
+      ligneKV('CA déclaré du mois (au jour où l’argent est reçu)', d.urssaf.ca == null ? '—' : `${d.urssaf.partiel ? 'au moins ' : ''}${eurosTexte(d.urssaf.ca)}`);
       ligneKV(`Cotisations estimées (${String(d.urssaf.taux).replace('.', ',')} %)`, d.urssaf.apayer == null ? '—' : `${d.urssaf.partiel ? 'au moins ' : ''}${eurosTexte(d.urssaf.apayer)}`, 'une estimation : vérifie sur autoentrepreneur.urssaf.fr');
       y -= 6;
     }
@@ -385,7 +385,7 @@ export async function pdfRapportMois(d, { PDFLib = null } = {}) {
   if (!d.manques.length) { txt('Rien : tout ce que ce rapport montre a été lu.', M, y, { c: GRIS }); y -= 20; }
   for (const m of d.manques) { place(16); txt(`· ${m}`, M, y, { t: 9 }); y -= 14; }
   y -= 10; place(40);
-  txt('Vendu : au jour de la vente, toutes plateformes. Reçu : au jour où la plateforme a versé l’argent.', M, y, { t: 7.5, c: GRIS }); y -= 10;
+  txt('Vendu : au jour de la vente, toutes plateformes. Reçu : au jour où la vente est finalisée.', M, y, { t: 7.5, c: GRIS }); y -= 10;
   txt('Un tiret veut dire « pas su » (jamais zéro). « Au moins » : un minimum, ce qui manque est nommé ci-dessus.', M, y, { t: 7.5, c: GRIS }); y -= 10;
   txt('Comptes écartés par toi : hors de tous les totaux. VRM ne remplace pas un comptable.', M, y, { t: 7.5, c: GRIS });
 

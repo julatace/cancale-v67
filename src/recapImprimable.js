@@ -48,7 +48,7 @@ export function lignesRecap(d) {
   return [
     ['ventes', 'Ventes du mois', ventes.texte, ventes.note || 'au jour de la vente'],
     ['vendu', 'Vendu', vendu.texte, vendu.note || ''],
-    ['recu', 'Reçu', recu.texte, recu.note || 'au jour du versement'],
+    ['recu', 'Reçu', recu.texte, recu.note || 'au jour où l’argent est reçu'],
     ['achats', 'Achats', achats.v, achats.n],
     ['depenses', 'Dépenses', d.depenseTexte || '—', d.depense == null ? 'pas lues' : 'dépenses, abonnements et packs notés'],
     ['benefice', 'Bénéfice', benef.texte, benef.note || ''],
@@ -146,6 +146,6 @@ ${U ? `<h2>URSSAF${U.regime ? ` · ${esc(U.regime)}` : ''}</h2>${U.micro ? `<tab
   : `<table class="tab"><tr class="tete"><th>Compte</th><td>Ventes</td><td>Vendu${d.venduPartiel ? ' (au moins)' : ''}</td></tr>${C.vus.map((c) => `<tr data-recap-compte="${esc(c.nom)}"><th scope="row">${esc(c.nom)}</th><td>${esc(c.n)}</td><td>${esc(eurosTexte(c.eur))}</td></tr>`).join('')}${C.reste ? `<tr data-recap-compte-reste="${C.reste.n}"><th scope="row">et ${esc(pl(C.reste.n, 'autre compte', 'autres comptes'))}</th><td>${esc(C.reste.ventes)}</td><td>${esc(eurosTexte(C.reste.eur))}</td></tr>` : ''}</table>`}</section>
 </div>
 <h2>Ce qui manque</h2>${manques.length ? `<ul data-recap-manques="${manques.length}">${manques.slice(0, LIMITES.manques).map((m) => `<li>${esc(m)}</li>`).join('')}${plusManques ? `<li>et ${esc(pl(plusManques, 'autre point', 'autres points'))} : le Rapport du mois (PDF) les liste tous.</li>` : ''}</ul>` : '<p class="sous" data-recap-manques="0">Rien : tous les chiffres de cette page sont complets.</p>'}
-<footer>Vendu : au jour de la vente, toutes plateformes. Reçu et URSSAF : au jour où la plateforme a versé l’argent. Un tiret « — » veut dire « pas su », jamais zéro. « Au moins » : un minimum, ce qui manque est nommé ci-dessus. Établi par VRM d’après tes ventes lues.</footer>
+<footer>Vendu : au jour de la vente, toutes plateformes. Reçu et URSSAF : au jour où la vente est finalisée. Un tiret « — » veut dire « pas su », jamais zéro. « Au moins » : un minimum, ce qui manque est nommé ci-dessus. Établi par VRM d’après tes ventes lues.</footer>
 </div></body></html>`;
 }

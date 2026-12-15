@@ -8,6 +8,7 @@ export default {
   "arq.t.vendu": "Combien j’ai vendu ?",
   "arq.t.gagne": "Combien j’ai gagné ?",
   "arq.t.declare": "Combien je déclare ?",
+  "arq.declare.pourquoi": "Le mois compte les ventes finalisées ce mois-ci. L’argent est reçu quand Vinted finalise la commande. Les virements vers ta banque ne comptent pas.",   // (15 déc., dates-argent) le mois = les ventes finalisées
   "arq.t.attends": "Combien j’attends ?",
   "arq.sixMois": "Mois par mois",
   "arq.venduEn": "Vendu en {mois}, au jour de la vente",
@@ -56,7 +57,7 @@ export default {
   "sg.benef.titre": "Bénéfice",
   "sg.benef.couv": "prix d’achat connu {k}/{n}",
   "sg.benef.aucun": "Aucun prix d’achat connu sur ces mois.",
-  "sg.benef.note": "Ventes au prix d’achat connu, au mois du versement.",
+  "sg.benef.note": "Ventes au prix d’achat connu, au mois où l’argent est reçu.",
   "sg.benef.auPlus": {"one": "{v} vente aux frais pas confirmés : le bénéfice peut être plus bas.", "other": "{v} ventes aux frais pas confirmés : le bénéfice peut être plus bas."},
   "sg.benef.completer": "Compléter les prix d’achat",
   "sg.rythme.titre": "Rythme du mois",

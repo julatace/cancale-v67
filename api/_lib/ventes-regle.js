@@ -149,7 +149,7 @@ export const indexDeclarations = (reg) => {
 
 export const moisDeclare = (reg, ym) => !!(reg && typeof reg === 'object' && reg[ym] && Array.isArray(reg[ym].ids));
 
-export const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent versé';
+export const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent reçu';
 
 export const ETAT_VENTE_DEFINITIF = /rembours|refund|annul|cancel|refus|[ée]chou|[ée]chec|non\s*r[ée]clam|not\s+sent/i;
 

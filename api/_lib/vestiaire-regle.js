@@ -42,7 +42,7 @@ const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null
 // annulée ou retournée l'est d'abord.
 export const VC_VENTE_ETAPES = [
   ['annulee', /cancel|annul|refund|rembours|return|retour|litige|dispute/i, 'Annulée ou retournée'],
-  ['versee', /payout|paid.?out|vers[ée]|virement|transferred|credited|cr[ée]dit/i, 'Argent versé'],
+  ['versee', /payout|paid.?out|vers[ée]|virement|transferred|credited|cr[ée]dit/i, 'Argent reçu'],
   ['terminee', /complet|finali|termin|closed|done|clotur/i, 'Terminée'],
   // (11 nov.) « Paiement reçu » (payée par l'acheteur) n'est PAS « livrée » ; « checkout » n'est pas un contrôle.
   ['livree', /deliver|livr[ée]|^(?!.*(?:paiement |payment |paid )(?:received|re[cç]u)\b)(?=.*\b(?:received|re[cç]u)\b(?!.*paiement))/i, 'Livrée à l’acheteur'],   // (12 nov.) sans lookbehind : Safari < 16.4 refusait tout le fichier (audit-safari)
@@ -243,7 +243,7 @@ export function fraisVc(v) {
   if (String(pv.cle || '') !== 'sellerPrice' || String(pv.devise || '').toUpperCase() !== 'EUR') return { lu: false, raison: 'prix de vente pas sûr' };
   const recu = montantRecuVc(v);
   if (recu.eur == null) return { lu: false, raison: recu.raison };
-  if (!/earning/i.test(String((m && m.cle) || ''))) return { lu: false, raison: 'montant versé pas sûr' };
+  if (!/earning/i.test(String((m && m.cle) || ''))) return { lu: false, raison: 'montant reçu pas sûr' };
   const cPrix = Math.round(pv.valeur * 100), cVerse = Math.round(recu.eur * 100);
   if (cVerse > cPrix) return { lu: false, raison: 'versé plus haut que le prix' };
   const cFrais = cPrix - cVerse;

@@ -38,7 +38,7 @@ export default {
   "ss.tete.offres": "eBay offers",
   "ss.tete.offres.ligne": "Offers received: accept, decline or counter.",
   "ss.tete.argent": "eBay money",
-  "ss.tete.argent.ligne": "Balance, payouts and real fees, order by order.",
+  "ss.tete.argent.ligne": "Balance, transfers and actual fees, order by order.",
   "ss.tete.sante": "eBay account health",
   "ss.tete.sante.ligne": "Your seller level, listings to fix and disputes.",
   "ss.tete.trafic": "eBay traffic",

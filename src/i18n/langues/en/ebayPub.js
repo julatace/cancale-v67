@@ -5,7 +5,7 @@ export default {
   "epub.panne": "I couldn’t read your eBay ads",
   "epub.scope": "eBay didn’t grant access: reconnect eBay",
   "epub.reessayer": "Try again",
-  "epub.pied": "Last 90 days, fees read from your payouts",
+  "epub.pied": "Last 90 days, fees read at eBay",
   "epub.pied.partiel": "Last 90 days · more than 600 transactions: at least",
   "epub.aumoins": "at least",
   "epub.ventes": "Sales brought by ads",
@@ -37,5 +37,5 @@ export default {
   "epub.arrete.fait": "Campaign stopped, checked on eBay.",
   "epub.arrete.envoye": "Stop sent; eBay doesn’t show it yet. Refresh in a moment.",
   "epub.erreur": "That didn’t work — nothing changed. Try again.",
-  "epub.pourquoi": "eBay only charges a sponsored sale when the ad brought it: each ad fee read in your payouts proves a sale, order by order. Profit = money received from the sale − ad fees − purchase price of THIS item (by its number). A refunded sale, a cart of several listings or a missing purchase price are not counted: they are named."
+  "epub.pourquoi": "eBay only charges a sponsored sale if the ad brought it: each ad fee read at eBay proves a sale, order by order. Profit = money received from the sale − ad fees − purchase price of THIS item (by its No.). A refunded sale, a basket of several listings or a purchase price not entered are not counted: they are named."
 };

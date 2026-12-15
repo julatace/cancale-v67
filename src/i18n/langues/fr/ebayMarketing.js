@@ -26,7 +26,7 @@ export default {
   "emk.sur": "sur {k}/{n}",
   "emk.achats.manquent": "prix d'achat manquants",
   "emk.ecartees": "Écartées (autre devise ou pas lues) : {n}",
-  "emk.pourquoi": "Les frais de promotion viennent d'eBay (90 derniers jours). Bénéfice = ce qu'eBay t'a versé − la promotion − le prix d'achat du N°, seulement quand il est connu.",
+  "emk.pourquoi": "Les frais de promotion viennent d'eBay (90 derniers jours). Bénéfice = l’argent reçu d’eBay − la promotion − le prix d'achat du N°, seulement quand il est connu.",
   "emk.audessus": "Au-dessus de ton plafond ({taux} %)",
   "emk.remise.aucune": "Tous passeraient sous leur prix plancher : rien n'est parti.",
   "emk.remise.ecartes": "Écartés ({n}) — sous leur prix plancher, ou plancher pas lu : {liste}",

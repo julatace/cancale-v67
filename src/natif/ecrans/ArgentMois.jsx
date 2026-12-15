@@ -281,6 +281,8 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
             <h2 className="n-arg-recu-lib n-arg-question" data-arg-question-titre="declare">{tr('arq.t.declare')}</h2>
             <AideArgent titre={tr('arn.comment')} attrs={{ 'data-arg-aide-recu': '' }}>
               <p>{tr('v2.ar.auVersement')}.</p>
+              {/* (15 déc., Julien : « tu prends en compte les ventes finalisées durant le mois en cours ») la règle, en une phrase. */}
+              <p data-arg-pourquoi-mois="finalisees">{tr('arq.declare.pourquoi')}</p>
               <p>{tr('arn.aideRecu')}</p>
             </AideArgent>
           </div>

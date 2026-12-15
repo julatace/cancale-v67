@@ -47,7 +47,7 @@ export default {
   "vv.fiche.adeposer": "To drop off",
   "vv.fiche.enroute": "On the way",
   "vv.fiche.livree": "Delivered",
-  "vv.fiche.versement": "Payout",
+  "vv.fiche.versement": "Money received on",
   "vv.fiche.vendu": "Sold",
   "vv.fiche.pourToi": "For you",
   "vv.fiche.sansFrais": "€0 in fees",

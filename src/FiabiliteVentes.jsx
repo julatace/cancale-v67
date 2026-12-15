@@ -10,6 +10,6 @@ export default function FiabiliteVentes({lignes,perimetre,partiel=false}){
  <summary>{titre}{partiel&&r.total?' · lecture partielle':''}</summary>
  {causes.length>0&&<ul>{causes.map(c=><li key={c}>{c}</li>)}</ul>}
  {partiel&&<p>Certains comptes n’ont pas pu être lus : ces nombres portent seulement sur les ventes lues.</p>}
- <p>{perimetre}, avec les filtres choisis. Un bénéfice reste estimé tant que des frais ne sont pas confirmés ; il n’est ni le chiffre d’affaires ni l’argent versé.</p>
+ <p>{perimetre}, avec les filtres choisis. Un bénéfice reste estimé tant que des frais ne sont pas confirmés ; il n’est ni le chiffre d’affaires ni l’argent reçu.</p>
  </details>;
 }
