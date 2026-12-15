@@ -18,7 +18,29 @@ sont connectés. Et si tout n'est pas connecté, on attend bien sûr. Et pareil,
 
 ## Ce qui est livré
 
-### 1. Le coefficient moyen (Statistiques d'achats → « Coefficient »)
+### 0. (15 déc. au soir) Dans Ma journée — plus de feuille à part
+Julien : « Mets les statistiques d'achat dans Ma journée. Je ne sais pas pourquoi tu as fait une rubrique comme ça, et ce n'est pas
+du tout raccord avec le reste. »
+- **Retirés** : la feuille « Statistiques d'achats » ouverte depuis Achats « ⋯ », Argent → Statistiques (v4) et Statistiques, avec
+  ses onglets Achats/Coefficient et ses pilules de période. Plus aucune entrée `data-sa-ouvrir`.
+- **Section « Achats » de Ma journée** (`src/natif/ecrans/AchatsJournee.jsx`, chargée à part après les indicateurs) : le titre de
+  groupe et les tuiles de la page (`Lab`, `DuoCases`), la période du sélecteur Jour · Semaine · Mois du haut (`vrm_v4_ind_periode`,
+  suivie au toucher de `[data-v4-ind-p]`, sans toucher à son code).
+  - avant le calcul (lecture, « relier toi-même ? », « tous tes comptes ? ») : UNE ligne (« Ton coefficient : une question d'abord »
+    · Voir) qui ouvre le parcours ;
+  - calculé : coefficient (≈ ×1,6) · coût moyen ; bénéfice estimé · dépensé ; la plus achetée · la plus vendue. Une tuile ouvre le
+    détail (la feuille de l'app) sur CETTE période : coefficient (niveaux, marques, sites, délai) puis les achats (dépensé, courbe
+    à partir de 2 jours, rythme, jour et heure, par marque, par site, par compte, marge).
+  - place tenue (`AchatsJourneePlace.jsx`, la forme vue la dernière fois, en squelette) : aucun saut à l'arrivée.
+  - « panier moyen » d'achat = le coût moyen (le même nombre) : écrit une fois, sous « coût moyen » ; la 4ᵉ tuile est « dépensé ».
+- Périodes de Ma journée dans `bornesPeriode` : Jour, Semaine (du lundi), Mois (du 1er), cases jusqu'à aujourd'hui seulement.
+- **Par marque par défaut** (décision de Julien) : le coût moyen des achats d'une marque LUE s'applique aux ventes de la même
+  marque ; sous 5 achats au prix lu, ou vendue sans achat de sa marque ⇒ coût global, dit « N marques au coût moyen global »
+  (+ « N ventes sans marque lue ») ; « Tous mes achats » reste au choix. Marque comparée sans casse ni espaces, jamais d'après le
+  titre (8ᵉ colonne `marqueLue` de `vrm_achats_stats` ; Leboncoin, eBay, Vestiaire : marque devinée ⇒ hors du par-marque).
+  « Pourquoi ? » : rien n'est relié ni posé, aucun prix d'achat écrit, les articles gardent leur numéro.
+
+### 1. Le coefficient moyen
 - Règle pure `src/achats/coefficientAchats.js` (`coefficientAchats`) : coût moyen estimé = somme des achats au prix LU ÷ leur
   nombre (tous comptes, tous sites, annulés et autres devises écartés et dits) ; vente moyenne ; **coefficient = vente moyenne ÷
   coût moyen** ; bénéfice estimé = vendu − coût moyen × ventes au prix lu − frais lus (« au plus » si des frais manquent).
@@ -30,7 +52,7 @@ sont connectés. Et si tout n'est pas connecté, on attend bien sûr. Et pareil,
   n'écrit que SA réponse au parcours (`audit-coefficient-achats` C4).
 - Marques achetées / vendues côte à côte (nombre, moyenne, coefficient de la marque), par site de vente, délai achat → vente
   (par identité, `vrm_meilleures_sources`).
-- Entrées : Argent → « Coefficient moyen » (`data-sa-ouvrir-coef="argent"`), Statistiques (`="stats"`).
+- Entrée : la section « Achats » de Ma journée (§0) ; les entrées d'Argent et de Statistiques sont retirées.
 
 ### 2. Le parcours (`src/achats/parcoursCoef.js`, `src/natif/ecrans/CoefParcours.jsx`)
 1. **Lecture** : tant que les achats (tous les sites) ou le relevé des ventes ne sont pas publiés — ils ne le sont qu'une fois lus
@@ -61,9 +83,17 @@ jour de la semaine et heure (heure comptée seulement si LUE : Vinted, Leboncoin
   annulés, dollars) ; `--prouve` : 13/13 mutations rougissent (seuil, coût moyen, repli, frais, parcours ×4, rythme, heure, dépense
   rejouée, SYNC_KEYS, écran qui calculerait avant le parcours). Sur origin/main : rouge (les modules n'existent pas).
 - `scripts/bancs/coefficient-achats.cjs` : le parcours joué dans le vrai `dist/` (P1 → P5), 390 tactile et 1512, clair et sombre.
-- `audit-stats-achats` (37), `audit-rafale-plus` (P2 + Dépense), `studio-coque` (ORDRE avec Mes articles et Dépense).
+- `audit-stats-achats` (44 ; `--prouve` 18/18 : périodes de Ma journée, section montée, place tenue, période suivie, entrée
+  remise dans Argent, pilules remises dans le détail) ; `audit-coefficient-achats` C8 (par marque par défaut, notes, « Pourquoi ? »,
+  aucune écriture, entrées intactes ; `--prouve` 19/19).
+- `audit-rafale-plus` (P2 + Dépense), `studio-coque` (ORDRE avec Mes articles et Dépense).
+- Bancs `coefficient-achats` (J : la ligne, puis les tuiles = le coefficient du détail, « Semaine » suivie, une tuile ouvre le
+  détail) et `stats-achats` (depuis Ma journée ; plus d'entrée ailleurs).
 
 ## Doutes
+- À l'ordinateur, les indicateurs de Ma journée montrent les trois périodes côte à côte (sans sélecteur) : la section y suit la
+  dernière période choisie au téléphone sur cet appareil (Jour par défaut).
+- Sur « Jour », le coefficient est presque toujours « — » (moins de 5 achats et 5 ventes dans la journée) : c'est dit.
 - Le coefficient divise par le NOMBRE d'achats au prix lu (prix unité), pas par le nombre de ventes : avec du stock, « somme ÷
   ventes » mêlerait le coût des articles pas encore vendus ; l'écart est dit par la note « stock ». À confirmer avec Julien.
 - Un lot acheté compte pour un achat (le relevé éclate les lots de VENTES, pas les achats).

@@ -10,7 +10,11 @@
 //    P3 « Il en manque » ⇒ on attend : le geste de chaque compte, Kops (VRM-Kops.zip) ; aucun calcul ;
 //    P4 « C'est bon, tout est là » ⇒ le coefficient (≈ ×…), la réponse ÉCRITE (`vrm_coef_parcours`), la ligne « Revoir » ;
 //    P5 « Revoir » ⇒ le parcours reprend ; le relevé des ventes retiré ⇒ « lecture en cours », jamais un chiffre ;
-//    P6 une phrase visible courte, un seul bouton plein, rien ne déborde, aucune erreur JS ; les 4 pilules de période ≥ 44 px.
+//    P6 une phrase visible courte, un seul bouton plein, rien ne déborde, aucune erreur JS ;
+//    J  (15 déc. soir, « mets les statistiques d'achat dans Ma journée ») tout part de la section « Achats » de Ma journée : avant le
+//       calcul UNE ligne qui ouvre le parcours ; après, les tuiles (coefficient = celui du détail, par marque par défaut), sur LA
+//       période de la page (Mois) ; une tuile ouvre le détail ; le détail n'a ni onglets ni pilules de période ; aucune entrée
+//       « Statistiques d'achats » ailleurs (Achats « ⋯ »).
 //  SHOTS=<dossier> : les captures de chaque étape. BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -23,7 +27,7 @@ const VUES = String(process.env.VUES || 'tel-sombre,tel,ordi-sombre,ordi').split
 function achats(owner) {
   const J = 864e5, now = Date.now(), L = [];
   const M = ['Nike', 'Adidas', 'New Balance', 'Asics'];
-  for (let i = 0; i < 40; i++) L.push([now - (i % 28) * J - 2 * 36e5, i % 8 === 7 ? 'leboncoin' : 'vinted', i % 8 === 7 ? 'lbc_paris' : ['sneakers_lyon', 'vintage_marseille'][i % 2], i % 10 === 3 ? null : 3000 + (i % 6) * 500, 'EUR', M[i % 4], 0]);
+  for (let i = 0; i < 40; i++) L.push([now - (i % 28) * J - 2 * 36e5, i % 8 === 7 ? 'leboncoin' : 'vinted', i % 8 === 7 ? 'lbc_paris' : ['sneakers_lyon', 'vintage_marseille'][i % 2], i % 10 === 3 ? null : 3000 + (i % 6) * 500, 'EUR', M[i % 4], 0, i % 8 === 7 ? 0 : 1]);
   const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(1); d.setMonth(d.getMonth() - 23);
   return { v: 1, owner, depuis: d.getTime(), L, at: now };
 }
@@ -38,7 +42,7 @@ function releve() {
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   const J = B.journal('coefficient-achats');
-  const etat = (pg) => pg.evaluate(() => { const e = document.querySelector('[data-sa-coef]'); return e ? { coef: e.getAttribute('data-sa-coef'), etape: e.getAttribute('data-sa-etape') || '', valeur: e.getAttribute('data-sa-coef-valeur') || '' } : null; });
+  const etat = (pg) => pg.evaluate(() => { const e = document.querySelector('[data-sa-coef]'); return e ? { niveau: e.getAttribute('data-sa-coef-niveau') || '', coef: e.getAttribute('data-sa-coef'), etape: e.getAttribute('data-sa-etape') || '', valeur: e.getAttribute('data-sa-coef-valeur') || '' } : null; });
   const attendre = (pg, f, arg) => pg.waitForFunction(f, arg, { timeout: 12000 }).then(() => true).catch(() => false);
   const chiffresEstimes = (pg) => pg.evaluate(() => document.querySelectorAll('[data-sa-coef-heros], [data-sa-coef="lu"]').length);
   const deborde = (pg) => pg.evaluate(() => { const f = document.querySelector('[data-sa]'); if (!f) return ['pas de feuille']; const r0 = f.getBoundingClientRect(); return [...f.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > r0.right + 1 || r.left < r0.left - 1) && !e.closest('svg'); }).slice(0, 5).map((e) => (e.className && e.className.baseVal == null ? String(e.className) : e.tagName) + ' ' + Math.round(e.getBoundingClientRect().right)); });
@@ -61,11 +65,18 @@ function releve() {
       J.dit(vue, 'la publication des achats porte le compte VRM de la session', !!owner, owner);
       await pg.evaluate(([a, r]) => {
         localStorage.setItem('vrm_achats_stats', JSON.stringify(a)); localStorage.setItem('vrm_stats_ventes', JSON.stringify(r));
-        localStorage.removeItem('vrm_coef_parcours'); localStorage.removeItem('vrm_sa_coef_vu'); localStorage.setItem('vrm_sa_periode', 'j30');
+        localStorage.removeItem('vrm_coef_parcours'); localStorage.removeItem('vrm_sa_coef_niveau'); localStorage.setItem('vrm_v4_ind_periode', 'mois');
         window.dispatchEvent(new Event('vrm:stats-achats'));
         window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_stats_ventes' } }));
-        window.dispatchEvent(new CustomEvent('vrm:stats-achats-ouvrir', { detail: 'coef' }));
       }, [achats(owner), releve()]);
+      J.dit(vue, 'J aucune entrée « Statistiques d’achats » dans Achats', await pg.locator('[data-sa-ouvrir]').count() === 0);
+      // J : Ma journée, la section « Achats » (une ligne tant que le parcours n'est pas fini), qui ouvre le détail.
+      await B.aller(pg, 'journee', 2500);
+      const j0 = await attendre(pg, () => { const e = document.querySelector('[data-sa-journee]'); return e && e.getAttribute('data-sa-journee') === 'ligne'; });
+      J.dit(vue, 'J Ma journée : la section « Achats », une ligne avant le calcul', j0, await pg.evaluate(() => { const e = document.querySelector('[data-sa-journee]'); return e ? e.outerHTML.slice(0, 200) : 'absente'; }));
+      J.dit(vue, 'J la section suit la période de la page (Mois)', await pg.locator('[data-sa-journee][data-sa-journee-periode="mois"]').count() === 1);
+      if (SHOTS) { await pg.locator('[data-sa-journee]').first().scrollIntoViewIfNeeded().catch(() => {}); await capture(pg, `journee-${vue}-0-ligne`); }
+      await cliquer(pg, '[data-sa-journee-ouvrir]');
       // P1
       const p1 = await attendre(pg, () => { const e = document.querySelector('[data-sa-coef]'); return e && e.getAttribute('data-sa-etape') === 'relier'; });
       J.dit(vue, 'P1 tout capté ⇒ « relier toi-même ? »', p1, JSON.stringify(await etat(pg)));
@@ -111,15 +122,29 @@ function releve() {
       J.dit(vue, 'P4 la ligne « comptes confirmés · Revoir »', await pg.locator('[data-sa-rappel] [data-sa-revoir]').count() === 1);
       const d = await deborde(pg);
       J.dit(vue, 'P6 rien ne déborde (calcul)', !d.length, d.join(' | '));
-      if (vue.startsWith('tel')) {
-        const h = await pg.$$eval('[data-sa-periode]', (l) => l.map((e) => Math.round(e.getBoundingClientRect().height)));
-        J.dit(vue, 'P6 les 4 pilules de période ≥ 44 px au doigt', h.length === 4 && h.every((x) => x >= 44), h.join(','));
-      }
+      J.dit(vue, 'J le détail : ni onglets Achats/Coefficient, ni pilules de période', await pg.locator('[data-sa-vues], [data-sa-pilules], [data-sa-periode]').count() === 0);
+      J.dit(vue, 'J par marque PAR DÉFAUT (« Tous mes achats » au choix)', e4.niveau === 'marque' && await pg.locator('[data-sa-niveau="tout"]').count() === 1, e4.niveau);
       // L'étape neuve commence en haut : le rappel « comptes confirmés » est dans la feuille, rien de coupé au-dessus ; plus de carte d'étapes.
       await pg.waitForTimeout(700);
       const hautOk = await pg.evaluate(() => { const r = document.querySelector('[data-sa-rappel]'), f = document.querySelector('[data-sa]'); if (!r || !f) return null; let p = f; while (p && p.scrollHeight <= p.clientHeight + 1) p = p.parentElement; const box = (p || f).getBoundingClientRect(); return { haut: Math.round(r.getBoundingClientRect().top - box.top), etapes: document.querySelectorAll('[data-sa-etapes]').length }; });
       J.dit(vue, 'P4 le calcul commence en haut (rappel visible, aucune carte d’étapes au-dessus)', hautOk && hautOk.haut >= 0 && hautOk.etapes === 0, JSON.stringify(hautOk));
       await capture(pg, `coef-${vue}-4-calcul`);
+      // J : la feuille fermée, Ma journée montre les TUILES, le même coefficient que le détail.
+      await pg.keyboard.press('Escape'); await pg.waitForTimeout(500);
+      if (await pg.locator('[data-sa-feuille]').count()) { await pg.goBack().catch(() => {}); await pg.waitForTimeout(500); }
+      const jt = await attendre(pg, () => { const e = document.querySelector('[data-sa-journee]'); return e && e.getAttribute('data-sa-journee') === 'tuiles'; });
+      const tu = await pg.evaluate(() => { const e = document.querySelector('[data-sa-journee]'); return e ? { coef: e.getAttribute('data-sa-journee-coef'), niveau: e.getAttribute('data-sa-coef-niveau'), tuiles: e.querySelectorAll('[data-sa-journee-tuile]').length } : null; });
+      J.dit(vue, 'J après le parcours : 6 tuiles, le coefficient du détail, par marque', jt && tu && tu.tuiles === 6 && tu.coef === e4.valeur && tu.niveau === 'marque', JSON.stringify(tu) + ' / ' + e4.valeur);
+      const pl = await pg.evaluate(() => [...document.querySelectorAll('.n-v4-plein, .sb-btn-plein')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).length);
+      J.dit(vue, 'J Ma journée garde UN bouton plein au plus', pl <= 1, String(pl));
+      if (SHOTS) { await pg.locator('[data-sa-journee]').first().scrollIntoViewIfNeeded().catch(() => {}); await capture(pg, `journee-${vue}-1-tuiles`); }
+      if (vue.startsWith('tel')) {
+        await cliquer(pg, '[data-v4-ind-p="semaine"]');
+        J.dit(vue, 'J un toucher sur « Semaine » change la période de la section', await attendre(pg, () => !!document.querySelector('[data-sa-journee][data-sa-journee-periode="semaine"]')));
+        await cliquer(pg, '[data-v4-ind-p="mois"]');
+      }
+      await cliquer(pg, '[data-sa-journee-tuile="coef"]');
+      J.dit(vue, 'J une tuile ouvre le détail', await attendre(pg, () => { const e = document.querySelector('[data-sa-coef]'); return e && e.getAttribute('data-sa-coef') === 'lu'; }));
       // P5
       await cliquer(pg, '[data-sa-revoir]');
       const p5 = await attendre(pg, () => { const e = document.querySelector('[data-sa-coef]'); return e && e.getAttribute('data-sa-etape') === 'relier'; });

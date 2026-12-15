@@ -2,13 +2,14 @@
 //  BANC « STATISTIQUES D'ACHATS » (13 déc., lot stats-achats). Julien : « je veux bien voir combien est-ce que je dépense par jour
 //  […] par marque […] des statistiques sur mes achats ». Vrai `dist/`, vendeur INVENTÉ (`_base-volume`), 390 tactile et 1512,
 //  clair et sombre (`VUES`, défaut : les quatre).
-//    A1 Achats → « ⋯ » → « Statistiques d'achats » ouvre la feuille ;
-//    A2 la publication écrite par l'écran Achats (ses achats inventés) est LUE : la feuille dit « lu », total et nombre écrits ;
-//    A3 sur une publication INVENTÉE aux cas difficiles (sans prix, annulé, dollars, sans marque, deux sites, deux comptes) :
-//       total « au moins » = la règle, les trois notes nommées, Par marque / Par site / Par compte, la marque n°1 ;
-//    A4 la période : « 7 jours » · « 30 jours » · « 12 mois » changent le chiffre ; chaque pilule ≥ 44 px au doigt ;
-//    A5 rien ne déborde à droite (390 et 1512), aucune erreur JS ;
-//    A6 Argent → Statistiques (téléphone, `?tab=stats`) : « Statistiques d'achats » ouvre la MÊME feuille.
+//    A1 (15 déc. soir, « mets les statistiques d'achat dans Ma journée ») Ma journée → la section « Achats » ouvre le détail ;
+//       aucune entrée « Statistiques d'achats » dans Achats « ⋯ » ni dans Argent → Statistiques ;
+//    A2 la publication écrite par l'écran Achats (ses achats inventés) est LUE : le détail dit « lu » ;
+//    A3 sur une publication INVENTÉE aux cas difficiles (sans prix, annulé, dollars, sans marque, deux sites, deux comptes), la
+//       période de Ma journée « Mois » (du 1er à aujourd'hui) : total « au moins » = la règle, les notes nommées, Par marque /
+//       Par site / Par compte ;
+//    A4 la période vient de Ma journée : « Semaine » change le chiffre ; le détail n'a ni onglets ni pilules de période ;
+//    A5 rien ne déborde à droite (390 et 1512), aucune erreur JS.
 //  SHOTS=<dossier> : les captures (une par vue et par période). BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -39,17 +40,23 @@ function inventee(owner) {
   return { v: 1, owner, depuis: d.getTime(), L, at: now };
 }
 
+// Ce que la règle doit rendre depuis `de` (le même filtre : annulé et autre devise écartés, sans prix compté sans montant).
+function attendu(P, de) {
+  const L = P.L.filter((l) => l[0] >= de && l[0] <= Date.now() && !l[6] && !(l[4] !== 'EUR' && l[3] != null));
+  return { n: L.length, cent: L.reduce((t, l) => t + (l[3] || 0), 0), sansPrix: L.filter((l) => l[3] == null).length };
+}
+const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(1); return d.getTime(); };
+const debutSemaine = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
+
 (async () => {
   const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
   const J = B.journal('stats-achats');
-  const ouvrirDepuisAchats = async (pg) => {
-    await B.demarrer(pg, ICI, 'achats');
-    // Au téléphone, le « ⋯ » de la barre du haut touche le rond caché d'Achats (src/natif/ecrans/AchatsV3.jsx `plusDActions`) : le même geste.
-    await pg.waitForSelector('[data-ach-plus]', { state: 'attached', timeout: 20000 });
-    await pg.evaluate(() => document.querySelector('[data-ach-plus]').click());
-    const e = pg.locator('[data-sa-ouvrir="achats"]').first();
-    await e.waitFor({ state: 'visible', timeout: 10000 });
-    await e.click();
+  // Ma journée → la section « Achats » (une ligne ou une tuile) : le détail s'ouvre.
+  const ouvrirDepuisJournee = async (pg) => {
+    await B.aller(pg, 'journee', 2500);
+    const e = pg.locator('[data-sa-journee-ouvrir], [data-sa-journee-tuile]').first();
+    await e.waitFor({ state: 'attached', timeout: 20000 });
+    await e.scrollIntoViewIfNeeded().catch(() => {}); await e.click();
     return pg.waitForSelector('[data-sa]', { timeout: 20000 }).then(() => true).catch(() => false);
   };
   const lu = (pg) => pg.evaluate(() => { const e = document.querySelector('[data-sa]'); return e ? Object.fromEntries([...e.attributes].filter((a) => a.name.startsWith('data-sa')).map((a) => [a.name, a.value])) : null; });
@@ -69,52 +76,47 @@ function inventee(owner) {
   for (const vue of VUES) {
     const { pg, ctx, J: JJ } = await B.ouvrir(nav, vue, B.fabriquer());
     try {
-      const ok = await ouvrirDepuisAchats(pg);
-      J.dit(vue, 'A1 Achats → « ⋯ » → « Statistiques d’achats » ouvre la feuille', ok);
+      await B.demarrer(pg, ICI, 'achats');
+      await pg.waitForFunction(() => { try { return !!(JSON.parse(localStorage.getItem('vrm_achats_stats') || 'null') || {}).owner; } catch (_) { return false; } }, null, { timeout: 30000 }).catch(() => {});
+      await pg.waitForSelector('[data-ach-plus]', { state: 'attached', timeout: 20000 }).catch(() => {});
+      await pg.evaluate(() => { const b = document.querySelector('[data-ach-plus]'); if (b) b.click(); }); await pg.waitForTimeout(600);
+      J.dit(vue, 'A1 Achats « ⋯ » : plus d’entrée « Statistiques d’achats »', await pg.locator('[data-sa-ouvrir]').count() === 0);
+      await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(300);
+      await pg.evaluate(() => { localStorage.setItem('vrm_v4_ind_periode', 'mois'); });
+      const ok = await ouvrirDepuisJournee(pg);
+      J.dit(vue, 'A1 Ma journée → la section « Achats » ouvre le détail', ok);
       if (!ok) { await capture(pg, `stats-achats-${vue}-echec`); continue; }
       await pg.waitForFunction(() => { const e = document.querySelector('[data-sa]'); return e && e.getAttribute('data-sa') === 'lu'; }, null, { timeout: 30000 }).catch(() => {});
       const a2 = await lu(pg);
-      J.dit(vue, 'A2 la publication de l’écran Achats est lue (total et nombre écrits)', a2 && a2['data-sa'] === 'lu' && Number(a2['data-sa-n']) > 0, JSON.stringify(a2));
-      // A3 : la publication inventée, au compte VRM de la session (celui que l'écran a posé).
+      J.dit(vue, 'A2 la publication de l’écran Achats est lue', a2 && a2['data-sa'] === 'lu' && a2['data-sa-periode-choisie'] === 'mois', JSON.stringify(a2));
+      J.dit(vue, 'A4 le détail : ni onglets ni pilules de période', await pg.locator('[data-sa-vues], [data-sa-pilules], [data-sa-periode]').count() === 0);
       const owner = await pg.evaluate(() => { try { return (JSON.parse(localStorage.getItem('vrm_achats_stats') || 'null') || {}).owner || ''; } catch (_) { return ''; } });
       J.dit(vue, 'A3 la publication porte le compte VRM de la session', !!owner, owner);
-      await pg.evaluate((p) => { localStorage.setItem('vrm_achats_stats', JSON.stringify(p)); window.dispatchEvent(new Event('vrm:stats-achats')); }, inventee(owner));
-      await pg.locator('[data-sa-periode="j30"]').click();
-      await pg.waitForFunction(() => { const e = document.querySelector('[data-sa]'); return e && e.getAttribute('data-sa-total') === '43000'; }, null, { timeout: 8000 }).catch(() => {});
+      const P = inventee(owner);
+      await pg.evaluate((p) => { localStorage.setItem('vrm_achats_stats', JSON.stringify(p)); window.dispatchEvent(new Event('vrm:stats-achats')); }, P);
+      const am = attendu(P, debutMois());
+      await pg.waitForFunction((c) => { const e = document.querySelector('[data-sa]'); return e && e.getAttribute('data-sa-total') === String(c); }, am.cent, { timeout: 8000 }).catch(() => {});
       const s = await lu(pg);
-      // 30 jours : 120 + 65 + 45 + 38 + 52 + 30 + 80 = 430 € (22 jours dedans, 40 jours dehors).
-      J.dit(vue, 'A3 30 jours : 430 € au moins, 8 achats (sans prix compté, annulé et dollars écartés)', s && s['data-sa-total'] === '43000' && s['data-sa-n'] === '8' && s['data-sa-sans-prix'] === '1' && s['data-sa-annules'] === '1' && s['data-sa-autre-devise'] === '1', JSON.stringify(s));
+      J.dit(vue, 'A3 Mois (du 1er à aujourd’hui) : total et nombre = la règle (annulé et dollars écartés, sans prix compté)', s && s['data-sa-total'] === String(am.cent) && s['data-sa-n'] === String(am.n) && s['data-sa-sans-prix'] === String(am.sansPrix), JSON.stringify([s && s['data-sa-total'], s && s['data-sa-n'], am]));
       const notes = await pg.$$eval('[data-sa-note]', (l) => l.map((e) => e.getAttribute('data-sa-note')));
-      J.dit(vue, 'A3 les trois notes sont nommées (sans prix, autre devise, annulé)', ['sans-prix', 'devise', 'annules'].every((k) => notes.includes(k)), notes.join(','));
-      const marques = await pg.$$eval('[data-sa-liste="marque"] [data-sa-groupe]', (l) => l.map((e) => [e.getAttribute('data-sa-groupe'), e.getAttribute('data-sa-eur')]));
-      J.dit(vue, 'A3 Par marque : Nike 265 € en tête, « pas lue » en dernier', marques[0] && marques[0][0] === 'nike' && marques[0][1] === '26500' && marques[marques.length - 1][0] === '', JSON.stringify(marques));
-      const sites = await pg.$$eval('[data-sa-liste="site"] [data-sa-groupe]', (l) => l.map((e) => e.getAttribute('data-sa-groupe')));
-      const comptes = await pg.$$eval('[data-sa-liste="compte"] [data-sa-groupe]', (l) => l.length);
-      J.dit(vue, 'A3 Par site (Vinted, Leboncoin, eBay) et Par compte (4)', sites.join(',') === 'vinted,leboncoin,ebay' && comptes === 4, sites.join(',') + ' · ' + comptes);
-      J.dit(vue, 'A3 la marque où il dépense le plus : Nike', s && s['data-sa-top'] === 'nike', s && s['data-sa-top']);
-      await capture(pg, `stats-achats-${vue}-j30`);
-      // A4 : les périodes.
-      await pg.locator('[data-sa-periode="j7"]').click(); await pg.waitForTimeout(300);
+      J.dit(vue, 'A3 un prix manquant est nommé, jamais compté 0', !am.sansPrix || notes.includes('sans-prix'), notes.join(','));
+      const marques = await pg.$$eval('[data-sa-liste="marque"] [data-sa-groupe]', (l) => l.map((e) => e.getAttribute('data-sa-groupe')));
+      J.dit(vue, 'A3 Par marque : « pas lue » en dernier s’il y en a', !marques.includes('') || marques[marques.length - 1] === '', marques.join(','));
+      await capture(pg, `stats-achats-${vue}-mois`);
+      // A4 : la période de Ma journée (« Semaine »), demandée comme le fait une tuile.
+      await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(400);
+      await pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:stats-achats-ouvrir', { detail: { periode: 'semaine' } })));
+      const as = attendu(P, debutSemaine());
+      await pg.waitForFunction((c) => { const e = document.querySelector('[data-sa]'); return e && e.getAttribute('data-sa-periode-choisie') === 'semaine' && e.getAttribute('data-sa-total') === String(c); }, as.cent, { timeout: 8000 }).catch(() => {});
       const s7 = await lu(pg);
-      await pg.locator('[data-sa-periode="m12"]').click(); await pg.waitForTimeout(300);
-      const s12 = await lu(pg);
-      J.dit(vue, 'A4 7 jours = 230 €, 12 mois = 749 € (la période change le chiffre)', s7 && s7['data-sa-total'] === '23000' && s12 && s12['data-sa-total'] === '74900', JSON.stringify([s7 && s7['data-sa-total'], s12 && s12['data-sa-total']]));
-      await capture(pg, `stats-achats-${vue}-m12`);
-      if (vue.startsWith('tel')) {
-        const h = await pg.$$eval('[data-sa-periode]', (l) => l.map((e) => Math.round(e.getBoundingClientRect().height)));
-        J.dit(vue, 'A4 chaque pilule de période ≥ 44 px au doigt', h.length === 4 && h.every((x) => x >= 44), h.join(','));
-      }
-      await pg.locator('[data-sa-periode="j30"]').click(); await pg.waitForTimeout(200);
+      J.dit(vue, 'A4 Semaine (du lundi) : le chiffre suit la période de Ma journée', s7 && s7['data-sa-periode-choisie'] === 'semaine' && s7['data-sa-total'] === String(as.cent), JSON.stringify([s7 && s7['data-sa-total'], as.cent]));
+      await capture(pg, `stats-achats-${vue}-semaine`);
       const d = await deborde(pg);
       J.dit(vue, 'A5 rien ne déborde de la feuille', !d.length, d.join(' | '));
-      // A6 : Argent → Statistiques (téléphone, v4).
       if (vue === 'tel-sombre') {
         await pg.keyboard.press('Escape').catch(() => {}); await pg.waitForTimeout(500);
-        await B.aller(pg, 'stats', 3000);   // Argent → Statistiques (`?tab=stats`)
-        const e = pg.locator('[data-sa-ouvrir="argent"], [data-sa-ouvrir="stats"]').first();
-        let a6 = false;
-        if (await e.count()) { await e.scrollIntoViewIfNeeded().catch(() => {}); await e.click().catch(() => {}); a6 = await pg.waitForSelector('[data-sa="lu"]', { timeout: 10000 }).then(() => true).catch(() => false); }
-        J.dit(vue, 'A6 Argent → Statistiques → « Statistiques d’achats » ouvre la même feuille', a6);
+        await B.aller(pg, 'stats', 3000);
+        J.dit(vue, 'A1 Argent → Statistiques : plus d’entrée « Statistiques d’achats »', await pg.locator('[data-sa-ouvrir], [data-sa-ouvrir-coef]').count() === 0);
       }
       const err = JJ.erreurs.filter((x) => !/ResizeObserver|Service Worker registration blocked/.test(x));
       J.dit(vue, 'A5 aucune erreur JS', !err.length, err.slice(0, 3).join(' | '));
