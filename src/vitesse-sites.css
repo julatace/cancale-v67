@@ -4,9 +4,9 @@
 /* ── La fiche d'un article, « Publier ailleurs » ── */
 .vrm-vit { margin: 12px 0 4px; min-width: 0; }
 .vrm-vit-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
-.vrm-vit-titre { font-size: 15px; font-weight: 700; color: var(--n-encre); letter-spacing: -.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrm-vit-titre { font-size: 15px; font-weight: 700; color: var(--n-encre); letter-spacing: -.01em; min-width: 0; }
 .vrm-vit-n { font-size: 12px; color: var(--n-encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.vrm-vit-sites { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; }
+.vrm-vit-sites { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
 .vrm-vit-site { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--n-bord); border-radius: 10px; background: var(--n-carte); }
 .vrm-vit-site-nom { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--n-encre-2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vrm-vit-site-nom .vrm-logo-site { width: 16px; height: 16px; flex: none; }

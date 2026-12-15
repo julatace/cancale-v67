@@ -152,7 +152,9 @@ const lireBloc = (pg, sel) => pg.evaluate((sel) => {
   const r = e.getBoundingClientRect(); const p = e.querySelector('[data-vitesse-pourquoi]');
   const cible = p ? (p.querySelector('summary, button') || p) : null;
   const de = (x) => { const b = x.getBoundingClientRect(); return b.left < r.left - 1 || b.right > r.right + 1; };
-  return { etat: e.getAttribute('data-vitesse-modele') || e.getAttribute('data-vitesse-carte'), n: e.getAttribute('data-vitesse-n'), cle: e.getAttribute('data-vitesse-cle'), sites,
+  // Un texte coupé (« Lebon… », « sur 5 ve… ») : un élément sans enfant élément dont le texte dépasse sa boîte.
+  const coupes = [...e.querySelectorAll('span, b, small, h2')].filter((x) => !x.children.length && x.getBoundingClientRect().width > 1 && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent.trim());
+  return { coupes, etat: e.getAttribute('data-vitesse-modele') || e.getAttribute('data-vitesse-carte'), n: e.getAttribute('data-vitesse-n'), cle: e.getAttribute('data-vitesse-cle'), sites,
     ech: (e.querySelector('[data-vitesse-echantillon]') || {}).innerText || '', titre: ((e.querySelector('.vrm-vit-titre, .vrm-sv-carte-titre') || {}).innerText || '').trim(),
     t: e.innerText.replace(/ /g, ' '), pourquoi: cible ? Math.round(cible.getBoundingClientRect().height) : null,
     deborde: [...e.querySelectorAll('*')].filter((x) => x.getBoundingClientRect().width > 0 && de(x)).length, encre: getComputedStyle(document.documentElement).getPropertyValue('--n-encre').trim() };
@@ -182,21 +184,28 @@ async function passe(b, W, th) {
       await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '7' })));
       pas('fiche demandée');
       // La fiche (src/natif/ecrans/Fiche.jsx) : les infos de l'article sont sous « Tout voir » (`data-fd-tout-voir`).
-      await o.pg.waitForSelector('[data-fiche-paire="7"] [data-fd-tout-voir]', { timeout: 45000 }).catch(() => {});
+      // Au téléphone (fiche v4), le même bloc est sous « + » → « Historique » → « Tout voir », comme « Où vendre ? ».
+      await o.pg.waitForSelector(o.tel ? '[data-fiche-paire="7"] [data-fd-v4-plus]' : '[data-fiche-paire="7"] [data-fd-tout-voir]', { timeout: 45000 }).catch(() => {});
       pas('fiche ouverte : ' + await o.pg.locator('[data-fiche-paire="7"]').count());
-      await o.pg.evaluate(() => { const x = document.querySelector('[data-fiche-paire="7"] [data-fd-tout-voir]'); if (x && x.getAttribute('aria-expanded') !== 'true') x.click(); });
+      if (o.tel) {
+        await o.pg.locator('[data-fiche-paire="7"] [data-fd-v4-plus]').first().tap().catch(() => {});
+        await o.pg.locator('[data-fd-v4-histoire]').first().tap({ timeout: 10000 }).catch(() => {});
+        await o.pg.waitForSelector('[data-fd-v4-feuille="histoire"] [data-fd-tout-voir]', { timeout: 10000 }).catch(() => {});
+      }
+      await o.pg.evaluate(() => { const x = document.querySelector('[data-fd-v4-feuille="histoire"] [data-fd-tout-voir]') || document.querySelector('[data-fiche-paire="7"] [data-fd-tout-voir]'); if (x && x.getAttribute('aria-expanded') !== 'true') x.click(); });
       pas('plus ouvert');
-      await o.pg.waitForSelector('[data-fiche-paire="7"] [data-vitesse-modele="ok"]', { timeout: 20000 }).catch(() => {});
-      pas('bloc : ' + await o.pg.locator('[data-fiche-paire="7"] [data-vitesse-modele]').count());
-      const x = await lireBloc(o.pg, '[data-fiche-paire="7"] [data-vitesse-modele]');
+      await o.pg.waitForSelector('[data-vitesse-modele="ok"]', { timeout: 20000 }).catch(() => {});
+      pas('bloc : ' + await o.pg.locator('[data-vitesse-modele]').count());
+      const x = await lireBloc(o.pg, '[data-vitesse-modele]');
       dit(!!x, `${T} A · la fiche N°7 porte « Délai de vente de ce modèle »`, x ? '' : await o.pg.evaluate(() => (document.querySelector('[data-fiche-paire="7"]') || document.body).innerText.slice(0, 300)));
       if (x) {
         verifieDunk(T, 'A · fiche', x);
         dit(x.titre === 'Délai de vente de ce modèle', `${T} A · une phrase courte (≤ 8 mots)`, x.titre);
         dit(!PRIX.test(x.t), `${T} A · aucun prix, aucun conseil`, x.t.slice(0, 200));
         dit(x.deborde === 0 && x.pourquoi >= 44, `${T} A · rien ne sort du bloc ; « Pourquoi ? » ≥ 44 px`, JSON.stringify({ deborde: x.deborde, pourquoi: x.pourquoi }));
+        dit(!x.coupes.length, `${T} A · aucun texte coupé`, JSON.stringify(x.coupes));
         dit(Object.values(x.sites).every((s) => !BLEU_VIF.test(s.coul)), `${T} A · aucun délai en couleur d'accent`, JSON.stringify(Object.values(x.sites).map((s) => s.coul)));
-        const blocEl = await o.pg.$('[data-fiche-paire="7"] [data-vitesse-modele]');
+        const blocEl = await o.pg.$('[data-vitesse-modele]');
         await blocEl.scrollIntoViewIfNeeded().catch(() => {}); await o.pg.waitForTimeout(300);
         await blocEl.screenshot({ path: path.join(CAP, `vitesse-fiche-bloc-${W}-${th}.png`) }).catch(() => {});
         await o.pg.screenshot({ path: path.join(CAP, `vitesse-fiche-${W}-${th}.png`) }).catch(() => {});
@@ -204,6 +213,8 @@ async function passe(b, W, th) {
       dit(await o.pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${T} A · aucun défilement horizontal`);
 
       // B. « Publier ailleurs » depuis la fiche (le même article)
+      await o.pg.evaluate(() => document.querySelectorAll('[data-vitesse-modele]').forEach((e) => e.setAttribute('data-banc-fiche', '')));
+      if (o.tel) { await o.pg.keyboard.press('Escape').catch(() => {}); await o.pg.waitForTimeout(500); }
       // « Choisir une action » (`data-fd-actions-ouvrir`) ⇒ la rangée « Ailleurs » (`data-fiche-publier-ailleurs`).
       await o.pg.evaluate(() => { const b = document.querySelector('[data-fiche-paire="7"] [data-fd-actions-ouvrir]'); if (b) b.click(); });
       const ailleurs = o.pg.locator('[data-fd-tuile="publier"]').first();
@@ -213,14 +224,15 @@ async function passe(b, W, th) {
       dit(pub, `${T} B · la fiche propose « Publier ailleurs »`);
       if (pub) {
         await o.pg.waitForSelector('[data-pa-site] , .vrm-pa-avant, [data-pa-lecture]', { timeout: 20000 }).catch(() => {});
-        await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-vitesse-modele="ok"]')].some((e) => !e.closest('[data-fiche-paire="7"]')), null, { timeout: 20000 }).catch(() => {});
-        const y = await o.pg.evaluate(() => { const l = [...document.querySelectorAll('[data-vitesse-modele]')].filter((e) => !e.closest('[data-fiche-paire="7"]')); if (!l.length) return null; l[0].setAttribute('data-banc-pa', ''); return true; });
+        await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-vitesse-modele="ok"]')].some((e) => !e.hasAttribute('data-banc-fiche')), null, { timeout: 20000 }).catch(() => {});
+        const y = await o.pg.evaluate(() => { const l = [...document.querySelectorAll('[data-vitesse-modele]')].filter((e) => !e.hasAttribute('data-banc-fiche')); if (!l.length) return null; l[0].setAttribute('data-banc-pa', ''); return true; });
         const xb = y ? await lireBloc(o.pg, '[data-banc-pa]') : null;
         dit(!!xb, `${T} B · « Publier ailleurs » porte le même bloc`);
         if (!xb) await o.pg.screenshot({ path: path.join(CAP, `vitesse-publier-KO-${W}-${th}.png`) }).catch(() => {});
         if (xb) {
           verifieDunk(T, 'B · Publier ailleurs', xb);
           dit(xb.deborde === 0 && !PRIX.test(xb.t), `${T} B · rien ne déborde, aucun prix`);
+          dit(!xb.coupes.length, `${T} B · aucun texte coupé`, JSON.stringify(xb.coupes));
           const el = await o.pg.$('[data-banc-pa]'); await el.scrollIntoViewIfNeeded().catch(() => {}); await o.pg.waitForTimeout(300);
           await o.pg.screenshot({ path: path.join(CAP, `vitesse-publier-${W}-${th}.png`) }).catch(() => {});
         }
@@ -251,6 +263,7 @@ async function passe(b, W, th) {
         dit(conf(samba, ATTENDU.samba) && samba.n === '4', `${T} C · Samba : 3 j sur Vinted, « — » sur Leboncoin (1 vente)`, JSON.stringify(samba));
         dit(!PRIX.test(x.t), `${T} C · aucun prix, aucun conseil`);
         dit(x.deborde === 0 && x.pourquoi >= 44, `${T} C · rien ne sort de la carte ; « Pourquoi ? » ≥ 44 px`, JSON.stringify({ deborde: x.deborde, pourquoi: x.pourquoi }));
+        dit(!x.coupes.length, `${T} C · aucun texte coupé`, JSON.stringify(x.coupes));
         const el = await o.pg.$('[data-stats-carte="vitesse-sites"]'); await el.scrollIntoViewIfNeeded().catch(() => {}); await o.pg.waitForTimeout(400);
         await el.screenshot({ path: path.join(CAP, `vitesse-argent-carte-${W}-${th}.png`) }).catch(() => {});
         await o.pg.screenshot({ path: path.join(CAP, `vitesse-argent-${W}-${th}.png`) }).catch(() => {});
