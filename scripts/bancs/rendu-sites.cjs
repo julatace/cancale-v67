@@ -66,7 +66,7 @@ const TOUS = [
   { cle: 'espace-ebay', url: '?tab=espace_ebay' },
   { cle: 'espace-vestiaire', url: '?tab=espace_vestiaire' },
   { cle: 'fiche', url: '?tab=annonces', evt: ev('vrm:fiche-paire', '103') },
-  { cle: 'publier-ailleurs', url: '?tab=annonces', evt: ev('vrm:publier-ailleurs', { num: '3102', site: 'leboncoin' }) },
+  { cle: 'publier-ailleurs', url: '?tab=annonces', evt: ev('vrm:publier-ailleurs', { num: '3', site: 'leboncoin' }) },
 ];
 const VOULUS = liste('ECRANS', TOUS.map((e) => e.cle).join(','));
 const ECRANS = TOUS.filter((e) => VOULUS.includes(e.cle));
@@ -149,7 +149,7 @@ async function ecran(nav, W, theme, e) {
   } catch (err) {
     if (o) await o.ctx.close().catch(() => {});
     // Machine partagée : un onglet tué faute de mémoire n'est pas un défaut du rendu ⇒ on rejoue la vue UNE fois.
-    if (/crash/i.test(String(err.message || err)) && !e.rejoue) return 'crash';
+    if (/crash|has been closed/i.test(String(err.message || err)) && !e.rejoue) return 'crash';
     rouges++; console.log(`  ❌ ${ou} : ${String(err.message || err).slice(0, 300)}`); return;
   }
   await o.ctx.close().catch(() => {});
@@ -157,13 +157,16 @@ async function ecran(nav, W, theme, e) {
 
 async function principal() {
   await new Promise((r) => P.srv.listen(P.PORT, r));
-  const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server', '--disable-dev-shm-usage'] });
+  // Attendre un peu de mémoire libre (machine partagée) avant de rejouer une vue tuée : jusqu'à 2 min.
+  const memoireLibre = async () => { for (let i = 0; i < 24; i++) { const m = /MemAvailable:\s+(\d+)/.exec(fs.readFileSync('/proc/meminfo', 'utf8')); if (!m || Number(m[1]) > 2500000) return; await new Promise((r) => setTimeout(r, 5000)); } };
   let nav = await lancer();
   try {
     for (const W of LARGEURS) for (const th of THEMES) for (const e of ECRANS) {
+      if (!nav.isConnected()) { await nav.close().catch(() => {}); nav = await lancer(); }
       if ((await ecran(nav, W, th, e)) === 'crash') {
         console.log(`  ↻ ${e.cle} ${W} ${th} : onglet tué (mémoire), navigateur relancé, vue rejouée`);
-        await nav.close().catch(() => {}); nav = await lancer();
+        await nav.close().catch(() => {}); await memoireLibre(); nav = await lancer();
         await ecran(nav, W, th, { ...e, rejoue: true });
       }
     }
