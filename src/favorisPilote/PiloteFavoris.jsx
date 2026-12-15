@@ -26,6 +26,7 @@ import { vuePilote, rebours, heureCourte, PILOTE_MAX } from './pilote.js';
 import './pilote.css';
 import { useOrdinateur } from '../natif/Coque.jsx';
 import FavorisTableau from './FavorisTableau.jsx';
+import RobotAgent from './RobotAgent.jsx';   // (15 déc., `robotfavoris`) la phrase du robot de vinted.fr, dite ici aussi
 import { lazySur } from '../chargementSur.js';
 // (8 déc., ext. 5.580 `modelestirage`) SES modèles de messages (plusieurs, au hasard ; variables au curseur ; aperçu vrai).
 const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));   // un morceau qui rate : relancé, jamais un écran blanc (audit-ouverture)
@@ -186,6 +187,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
           attrs={{ 'data-fp-geste': 'envoyer', 'data-fp-permis': peutEcrire ? 'oui' : 'non', 'data-fp-v4-ecrire': String(cibles.length) }}>{cibles.length ? tr('v4.fav.ecrire', { n: cibles.length }) : tr('fp.envoyer')}</BoutonBlanc>
         {/* (14 déc., simplifier 2) Un bouton éteint reste FINI (contour, texte lisible : pilote.css) et dit pourquoi, en une ligne courte. */}
         {!peutEcrire && !p.lecture ? <p className="vfp-v4-raison" data-fp-raison={p.porte || (p.pasSu ? 'passu' : 'personne')}>{p.porte ? tr('fp.raison.' + p.porte) : p.pasSu ? tr('v4.fav.pasLus') : tr('v4.fav.personne')}</p> : null}
+        <RobotAgent presences={presences} uid={uid} Icon={Icon}/>
         {/* (14 déc., simplifier) Le titre « À écrire » ne se pose que sur une liste (ou pendant sa lecture) : jamais sur du vide. */}
         {vus.length || p.lecture ? <Lab>{tr('v4.fav.aEcrire')}</Lab> : null}
         {p.lecture && !vus.length ? <ListeGroupee attrs={{ 'data-fp-v4-squelette': '', 'aria-hidden': 'true' }}>{[0, 1, 2].map((i) => <LigneListe key={i} image={<VignetteV4/>} titre={<span className="n-v4-os n-v4-os-sous"/>} sous={<span className="n-v4-os n-v4-os-sous"/>}/>)}</ListeGroupee>
@@ -250,6 +252,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const modelesNoeud = modelesOuverts ? <React.Suspense fallback={<div className="vfm vfm-squelette" aria-hidden="true"/>}>
     <ModelesFavoris uid={uid} favori={premierFavori(apercu)}/>
   </React.Suspense> : null;
+  const robotNoeud = RobotAgent({ presences, uid, Icon }) ? <RobotAgent presences={presences} uid={uid} Icon={Icon}/> : null;
   if (ordinateur) {
     // ⚠️ (14 déc., simplifier 2 — Julien : « corrige absolument tout ce que tu vois ») À l'ordinateur, UNE tête : la rangée des comptes
     // (l'état de l'envoi et la raison d'un geste éteint au bout, à droite), puis LA barre d'outils du tableau — « Choisir une action »,
@@ -259,7 +262,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
       <section className="vfp vfp-ordi" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
         <div className="vfp-ligne-comptes">{comptesNoeud}<span className="vfp-espace"/>{etatNoeud}</div>
         <FavorisTableau vue={p} choix={choix} onCocher={cocher} onRepondre={(ids) => lancer(ids, 'fp.confirmer.envoyer')} majLe={luLe}
-          onRafraichir={() => { relireFile(); relireApercu(); }} Icon={Icon} outils={gestesNoeud} haut={refusNoeud || modelesNoeud ? <div className="vfp-sous-tete">{refusNoeud}{modelesNoeud}</div> : null}/>
+          onRafraichir={() => { relireFile(); relireApercu(); }} Icon={Icon} outils={gestesNoeud} haut={robotNoeud || refusNoeud || modelesNoeud ? <div className="vfp-sous-tete">{robotNoeud}{refusNoeud}{modelesNoeud}</div> : null}/>
       </section>
     );
   }
@@ -267,6 +270,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
     <section className="vfp" data-favoris-pilote={uid} data-fp-etat={p.etat} data-fp-porte={p.porte || 'ok'} data-fp-lecture={p.lecture ? 'oui' : 'non'} aria-busy={p.lecture ? 'true' : undefined}>
       {comptesNoeud}
       {etatNoeud}
+      {robotNoeud}
       <div className="vfp-gestes">{gestesNoeud}{refusNoeud}</div>
       {modelesNoeud}
       {p.pasSu && !p.lignes.length ? <div className="vfp-vide" data-fp-vide="passu"><Icon name="cloudOff" size={18}/><span className="vfp-pilule">—</span></div> : null}
