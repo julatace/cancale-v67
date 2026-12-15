@@ -30,7 +30,7 @@ export function PartageAidant({ appel, vue, Bouton, Segmente }) {
   return (
     <div className="vrm-aidant-reglage" data-partage-aidant={E === undefined ? 'encours' : E === null ? 'passu' : String(E.liens.length)}>
       <p style={{ ...meta, marginBottom: 12 }}>{tr('aidant.reglage.ce')}</p>
-      {E === undefined ? <p role="status" style={meta}>{tr('aidant.reglage.lecture')}</p> : E === null ? <p data-aidant-passu="" style={meta}>— · {tr('aidant.reglage.passu')}</p> : (
+      {E === undefined ? <p role="status" style={meta}>{tr('aidant.reglage.lecture')}</p> : E === null ? <p data-aidant-passu="" style={meta}>{tr('aidant.reglage.passu')}</p> : (
         <>
           {!n ? <p data-aidant-vide="" style={meta}>{tr('aidant.reglage.vide')}</p> : null}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0 16px' }}>
