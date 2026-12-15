@@ -43,17 +43,20 @@ function lignesBanc(FA, cleNum) {
   const f42 = fiche('ea42aaaaa', '42', { titre: 'Adidas Samba OG noires 41', description: 'Très bon état, lacets neufs, aucune trace.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Adidas', taille: '41', etat: 'Très bon état', couleurs: ['Noir'], colis: 'moyen', prix: 70 });
   const f43 = fiche('ea43aaaaa', '43', { titre: 'New Balance 550 crème', marque: 'New Balance', taille: '43' });
   const f44 = fiche('ea44aaaaa', '44', { titre: 'Puma Suede bleues 40', description: 'Bon état, quelques marques sur le daim.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Puma', taille: '40', etat: 'Bon état', couleurs: ['Bleu'], colis: 'moyen', prix: 45 });
+  const f45 = fiche('ea45aaaaa', '45', { titre: 'Asics Gel-Lyte III grises 44', description: 'Bon état, semelle propre.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Asics', taille: '44', etat: 'Bon état', couleurs: ['Gris'], colis: 'moyen', prix: null });
   const t = Date.now() - 3 * 3600e3;
   const j41 = FA.faDemande({ site: 'vinted', brouillon: f41.id, numero: '41', compte: P.UID, attendre: true }, null, t, cleNum);
   const j42 = FA.faDemande({ site: 'vinted', brouillon: f42.id, numero: '42', compte: P.UID, attendre: true }, null, t + 1000, cleNum);
   const j44 = FA.faDemande({ site: 'vinted', brouillon: f44.id, numero: '44', compte: '222', attendre: true }, null, t + 2000, cleNum);
+  const j45 = FA.faDemande({ site: 'vinted', brouillon: f45.id, numero: '45', compte: P.UID, attendre: true }, null, t + 3000, cleNum);
   return { lignes: {
     vrm_fiches_neuves_banc: null,
-    vrm_aussi_file: { v: 1, rev: 1, jobs: { [j41.cle]: j41.job, [j42.cle]: j42.job, [j44.cle]: j44.job } },
+    vrm_aussi_file: { v: 1, rev: 1, jobs: { [j41.cle]: j41.job, [j42.cle]: j42.job, [j44.cle]: j44.job, [j45.cle]: j45.job } },
     vinted_catalogue: { corps: JSON.stringify(ARBRE) },
     studio_photos_41: { numero: '41', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_42: { numero: '42', photos: [{ id: 'p1', img: IMG_JPEG }] },
     studio_photos_43: { numero: '43', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_44: { numero: '44', photos: [{ id: 'p1', img: IMG_JPEG }] },
-  }, fiches: { [f41.id]: f41, [f42.id]: f42, [f43.id]: f43, [f44.id]: f44 }, cles: [j41.cle, j42.cle, j44.cle] };
+    studio_photos_45: { numero: '45', photos: [{ id: 'p1', img: IMG_JPEG }] },
+  }, fiches: { [f41.id]: f41, [f42.id]: f42, [f43.id]: f43, [f44.id]: f44, [f45.id]: f45 }, cles: [j41.cle, j42.cle, j44.cle, j45.cle] };
 }
 async function monde(FA, cleNum) {
   const L = lignesBanc(FA, cleNum);
@@ -122,7 +125,7 @@ async function sceneRobot(nav, FA, cleNum, cfg, theme, photos) {
   try {
     await teinter(t.pg, theme);
     const e1 = await attendre(t.pg, LIRE_ROBOT, (e) => e.pub === 'question' && e.fiches.length > 0 && /\?$/.test(e.dit), 15000);
-    dit(!!e1 && e1.pub === 'question' && /^2 articles prêts à publier\. Je les publie \?/.test(e1.dit) && e1.fiches.length === 2 && /N° 41/.test(e1.fiches.join(' ')) && !/N° 44/.test(e1.fiches.join(' ')),
+    dit(!!e1 && e1.pub === 'question' && /^2 articles prêts à publier\. Je les publie \?/.test(e1.dit) && e1.fiches.length === 2 && /N° 41/.test(e1.fiches.join(' ')) && !/N° 4[45]/.test(e1.fiches.join(' ')),
       `${nom} · R1 à l'allumage : « 2 articles prêts à publier. Je les publie ? », la pile (N° 41, 42), jamais l'article d'un autre compte`, JSON.stringify(e1));
     dit(!!e1 && ['Publier', 'Plus tard', 'Voir'].every((b) => e1.boutons.includes(b)), `${nom} · R1 trois gestes : Publier · Plus tard · Voir`, e1 && JSON.stringify(e1.boutons));
     dit(!m.publies.length, `${nom} · R1 rien ne part avant SON « Publier »`, JSON.stringify(m.publies));
@@ -134,11 +137,13 @@ async function sceneRobot(nav, FA, cleNum, cfg, theme, photos) {
     const e3 = await attendre(t.pg, LIRE_ROBOT, (e) => /1\/2 en ligne · N° 41/.test(e.dit), 15000);
     dit(!!e3 && m.publies.join(',') === '41', `${nom} · R2 « 1/2 en ligne · N° 41 » (l'identifiant rendu par le site), une seule partie`, JSON.stringify({ e3, p: m.publies }));
     await t.pg.waitForTimeout(300); await photo('3-un-en-ligne');
-    const e4 = await attendre(t.pg, LIRE_ROBOT, (e) => /La suivante vers/.test(e.dit), 15000);
-    dit(!!e4 && m.publies.length === 1, `${nom} · R2 « La suivante vers HH:MM. » (1 à 3 min au hasard), la suivante attend`, JSON.stringify({ e4, p: m.publies }));
+    const e4 = await attendre(t.pg, LIRE_ROBOT, (e) => /1\/2 en ligne · prochain dans [1-3] min/.test(e.dit), 15000);
+    dit(!!e4 && m.publies.length === 1 && ['Pause', 'Arrêter'].every((b) => e4.boutons.includes(b)), `${nom} · R2 « 1/2 en ligne · prochain dans N min » (1 à 3 min au hasard) + Pause · Arrêter, la suivante attend`, JSON.stringify({ e4, p: m.publies }));
     await photo('4-suivante');
     const sl = m.f.ctx.chrome.storage.local; const s = (await sl.get('vrmRobotPub')).vrmRobotPub; if (s) { s.prochain = Date.now() - 1; await sl.set({ vrmRobotPub: s }); }
     const e5 = await attendre(t.pg, LIRE_ROBOT, (e) => /Fini : 2 sur 2 en ligne\./.test(e.dit), 20000);
+    const j45 = ligneBase(m, 'vrm_aussi_file').jobs['vinted:45'];
+    dit(j45 && j45.etat === 'attente' && !j45.confirme && !m.publies.includes('45'), `${nom} · R2 la fiche N° 45 (sans prix) n'est jamais proposée ni publiée`, JSON.stringify(j45));
     dit(!!e5 && m.publies.join(',') === '41,42' && e5.pub === 'fini' && e5.k === '2/2', `${nom} · R2 le bilan « Fini : 2 sur 2 en ligne. »`, JSON.stringify({ e5, p: m.publies }));
     await t.pg.waitForTimeout(300); await photo('5-fini');
     const j44 = ligneBase(m, 'vrm_aussi_file').jobs['vinted:44'];
@@ -174,8 +179,8 @@ async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
     await teinter(t.pg, theme);
     let a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 10000);
     if (!a || a.pret !== 'liste') { await t.montrer(); a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 8000); }
-    dit(!!a && a.pret === 'liste' && a.lignes.length === 4 && /N°\s*43/.test(a.lignes.join(' | ')) && /Manque/.test(a.lignes.join(' ')) && /le robot demandera/.test(a.lignes.join(' ')),
-      `${nom} · P1 « page=publier » ouvre « À publier » : 4 articles numérotés, ce qui manque nommé, « le robot demandera »`, JSON.stringify(a));
+    dit(!!a && a.pret === 'liste' && a.lignes.length === 5 && /N°\s*43/.test(a.lignes.join(' | ')) && /N°\s*45.*Il manque : le prix/.test(a.lignes.join(' | ').split(' | ').find((x) => /N°\s*45/.test(x)) || '') && /N°\s*43.*Il manque : la catégorie/.test(a.lignes.join(' | ')) && /le robot demandera/.test(a.lignes.join(' ')),
+      `${nom} · P1 « page=publier » ouvre « À publier » : 5 articles numérotés, « Prête » ou « Il manque », ce qui manque nommé, « le robot demandera »`, JSON.stringify(a));
     await photo('p1-liste');
     await clic(t.pg, '[data-pret-ouvrir="ea43aaaaa"]');
     a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'fiche', 4000);
@@ -190,10 +195,9 @@ async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
     dit(!!a && /Enregistré dans VRM/.test(a.statut.t) && mods && mods.fiches && mods.fiches.ea43aaaaa && mods.fiches.ea43aaaaa.prix && mods.fiches.ea43aaaaa.prix.v === 89.9,
       `${nom} · P2 le prix saisi ⇒ « ✓ Enregistré dans VRM », la base l'a (89,90 €)`, JSON.stringify({ s: a && a.statut, mods }));
     await photo('p2b-enregistre');
-    // P3 : la catégorie dans l'arbre servi par Vinted.
-    await clic(t.pg, '[data-pret-cat-choisir]');
+    // P3 : la catégorie dans l'arbre servi par Vinted — « Il manque : la catégorie » touché ouvre l'arbre tout de suite.
     a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.length > 0 || e.absent, 5000);
-    dit(!!a && JSON.stringify(a.noeuds) === '["Hommes","Femmes"]', `${nom} · P3 « Choisir » : le haut de l'arbre de Vinted`, JSON.stringify(a && a.noeuds));
+    dit(!!a && JSON.stringify(a.noeuds) === '["Hommes","Femmes"]', `${nom} · P3 « Il manque : la catégorie » touché : la fiche s'ouvre sur l'arbre de Vinted, le haut`, JSON.stringify(a && a.noeuds));
     await clic(t.pg, '[data-pret-noeud="Hommes"]'); await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.includes('Chaussures'), 4000);
     await clic(t.pg, '[data-pret-noeud="Chaussures"]'); a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.includes('Baskets'), 4000);
     await photo('p3-arbre');

@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publier-prepare-robot': {
+    en: ['Get it ready, the robot posts', 'Listing ready in VRM or the extension: the robot asks, then posts.'],
+    es: ['Prepáralo, el robot publica', 'Ficha lista en VRM o la extensión: el robot pregunta y publica.'],
+    it: ['Preparalo, il robot pubblica', 'Scheda pronta in VRM o nell’estensione: il robot chiede, poi pubblica.'],
+    de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
+  },
   'favoris-direct': {
     en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
     es: ['Favoritos: el primer mensaje sale enseguida', 'Primer mensaje enseguida, luego uno cada 1 a 2 min.'],

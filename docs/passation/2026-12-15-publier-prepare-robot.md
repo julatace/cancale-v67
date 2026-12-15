@@ -1,0 +1,70 @@
+# 15 déc. 2026 — Préparer à l'avance, le robot demande, on publie (`publier-prepare-robot`, ext. 5.656.0)
+
+Julien : « On doit pouvoir mettre en ligne un article qu'on a juste pris en photo et que VRM m'a attribué un numéro.
+On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans l'extension et dans VRM […] préparer ça à
+l'avance. Dès qu'on allume l'extension, le robot demande pour publier et on publie. » + « tout doit être bien et
+parfaitement accompagné ».
+
+## Le chemin, de bout en bout
+1. **Photo → N°** (inchangé : studio, `vrm_fiches_neuves`, N° jamais réattribué).
+2. **La fiche**, dans VRM (Annonces → En attente → la fiche, l'atelier Publier) OU dans l'extension (panneau → « À publier »,
+   `vrm-publier.js`, lien `?vrm=panneau&page=publier&ids=X&champ=Y`) : titre, catégorie (l'ARBRE servi par Vinted,
+   `vinted_catalogue`, recherche), prix, prix mini, marque, taille, état, couleurs, matière, colis, description. **Une
+   seule vérité** : le panneau écrit `vrm_fiches_modifs` (comparer-et-échanger sur `rev`, jamais `main`) ; la fiche VUE
+   (`prFicheEffective`, `src/publier/pretRobot.js`) est la même dans l'app, le panneau et la tâche qui part.
+3. **« Fiche prête à 100 % »** (`prEtat`, une règle pure, la même partout ; `manquesDepot` de `src/depot/regles.js`) :
+   « Prête » ou « Il manque : le prix » — le PREMIER champ dans l'ordre où il remplit (photos, catégorie, prix, taille,
+   état, marque, titre, description, couleurs, colis) ; les autres sous « Pourquoi ». Taille exigée seulement pour une
+   catégorie qui en a (`tailleDemandee` : sacs, accessoires… non). Toucher « Il manque » ouvre la fiche SUR ce champ
+   (VRM : `ouvrirSurChamp`, `data-atv-vise` ; panneau : `focusChamp`, l'arbre s'ouvre pour la catégorie). Gras + ardoise,
+   ni orange ni rouge.
+4. **Garder pour plus tard** (`attendre: true`) : la tâche attend le robot. Exception : « Publier » touché l'extension
+   allumée part tout de suite (son geste vaut accord).
+5. **Le robot** (`vrm-capte.js`, à l'ouverture d'une page Vinted/Leboncoin/Vestiaire, compte DE L'ONGLET seulement) :
+   « 2 articles prêts à publier. Je les publie ? » [Publier] [Plus tard] [Voir]. Il ne propose QUE les fiches « Prête » ;
+   les autres : « 1 autre attend un champ. » + [Compléter] (ouvre le panneau sur ce champ). « Plus tard » ⇒ pas reposée
+   avant la prochaine ouverture du navigateur.
+6. **La série** : un par un, 1 à 3 min au hasard, jamais deux fois le même délai, une pause de 8 à 15 min après 3 à 5
+   articles (`prProchainDelai`) ; « 1/2 en ligne · prochain dans 2 min » + [Pause] [Arrêter]. Arrêter ⇒ ce qui n'est pas
+   parti revient à SON accord (`prArreter`, rien d'annulé, l'article en cours finit). Bilan « Fini : 2 sur 2 en ligne. »
+7. **« En ligne » se VOIT** : seulement sur l'identifiant rendu par le site (`faApres`).
+8. **iPhone** : « N° 12 en ligne sur Vinted » (`api/_lib/enligne-notif.js`, action `enligne` de `api/push.js`, pas de
+   13e fonction) — le serveur RELIT la tâche (faite, pas « déjà »), refait le lien depuis l'identifiant, une fois par
+   article et par site (mémo `vrm_enligne_dit` écrit AVANT l'envoi ; mémo illisible ⇒ rien), réglage pour l'éteindre
+   (Réglages → Notifications, `enligne`).
+
+## Réglages → Mise en ligne (`vrm_publier_reglages`, synchronisé)
+- **Brouillon d'abord** (éteint par défaut, Vinted seul) : la tâche finit « N° 12 en brouillon · Relis-le sur Vinted » +
+  « Mettre en ligne » (un toucher, dans VRM ou le robot / le panneau). VRM pose `enLigne` ; l'extension (`faEnLigneTick`,
+  compte de l'onglet, comparer-et-échanger `enLignePris`, `avecActionPlein` + `publierBrouillon`) le met en ligne, une
+  fois. Sans ce toucher, un brouillon ne part JAMAIS.
+- **Sites par défaut** (par compte) : pré-cochés dans « Où vendre » ; un compte restreint, suspendu ou absent n'est jamais
+  coché d'office — il est DIT (`sitesParDefaut`, `atvp.ecarte`).
+- **Description type** : `{marque} {modèle} {taille} {état} {N°}` remplis SANS IA, posée à la création d'une fiche vide,
+  suivie tant qu'il n'y touche pas, jamais réécrite après ; un seul N° ; une case vide reste écrite (`{taille}`) et bloque
+  « Prête » (« Il manque : la description »). Globale (pas par compte : la fiche n'a pas encore de compte à sa création).
+
+## Refusé (décision du coordinateur pour Julien) — rien d'implémenté
+Copier une fiche, aperçu, heure de publication, remplir à la voix, photos « soignées » seules, pointure en cm.
+
+## Garde-fous jamais retirés
+Compte de l'onglet (`garde`), 50 actions/h et SA cadence, une requête à la fois, pause 429/403, arrêt au captcha,
+`peutAgir` côté app ; N° jamais réattribué ; identité jamais par titre ; prix d'achat jamais deviné ; aucune clé IA.
+
+## Preuves
+- `node scripts/audit-publier-pret.cjs` : 57 verts, 17/17 mutations (11 sur le vrai fond, 7 sur les règles pures copiées) ;
+  rouge sur origin/main (les fichiers n'existent pas, mutations introuvables).
+- `scripts/bancs/publier-pret.cjs` : 390 tactile et 1512, clair et sombre (robot : question, série, pause/arrêter, bilan,
+  « Plus tard » ; panneau : liste « Prête / Il manque », fiche, arbre, enregistré, plus tard).
+- `audit-file-aussi` (bloc `<file-aussi-regle>` identique app/extension, état `brouillon`).
+
+## Doutes laissés
+- La question du robot passe outre le « muet » du robot (elle demande SON accord ; sinon rien ne partirait jamais).
+- Une extension plus ancienne traite une tâche `attendre` comme une tâche ordinaire.
+- `prEtat` applique la règle Vinted (`manquesDepot`) à Leboncoin et Vestiaire aussi.
+- La liste des catégories sans taille est une heuristique de mots (`RE_SANS_TAILLE`).
+- Les cases de la description type sont en français dans le réglage (`{marque}`, `{modèle}`…), quelle que soit la langue.
+- La notification part dans la famille « rappels » ; les raisons d'arrêt du robot restent en français.
+
+## Geste de Julien
+Installer l'extension 5.656.0.

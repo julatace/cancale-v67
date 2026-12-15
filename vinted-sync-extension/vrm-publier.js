@@ -126,6 +126,8 @@
   .pb-seg button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-size: 14px; cursor: pointer; }
   .pb-seg button[aria-pressed="true"] { background: var(--vu-plein); color: var(--vu-plein-encre); font-weight: 600; }
   .pb-arbre { padding: 6px 14px 10px; border-top: .5px solid var(--vu-filet); display: grid; gap: 8px; }
+  .pb-arbre input[type=search] { width: 100%; min-height: 44px; box-sizing: border-box; border: 0; border-radius: 10px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-size: 14px; padding: 8px 10px; }
+  .pb-arbre input[type=search]:focus-visible { outline: none; box-shadow: var(--vu-anneau); }
   .pb-fil { display: flex; flex-wrap: wrap; gap: 4px; font-size: 13px; }
   .pb-fil button { min-height: 32px; border: 0; background: transparent; color: var(--vu-lien); font: inherit; text-decoration: underline; cursor: pointer; padding: 0 4px; }
   .pb-noeuds { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow: auto; border-radius: 12px; background: var(--vu-plaque-2); }
@@ -159,14 +161,17 @@
     function ouvrir(id, champ) { ouvert = true; if (id && /^[\w-]{1,40}$/.test(String(id))) choisi = String(id); if (champ && /^[a-z]{2,20}$/.test(String(champ))) focusChamp = String(champ); charger(true); }
     function etatLigne(a) {
       const t = (a.taches && (a.taches[site] || a.taches.vinted || Object.values(a.taches)[0])) || null;
+      // « Fiche prête à 100 % » (src/publier/pretRobot.js `prEtat`, la même règle que VRM) : le PREMIER champ qui manque, nommé.
+      const e = a.etat || { prete: !a.manque.length, premier: a.manque[0] || '' };
+      const manque = () => ({ t: T('manque', { l: T('m_' + e.premier) }), fort: true, champ: e.premier });
       if (t && t.etat === 'en-cours') return { t: T('eCours'), fort: false };
+      // Gardée pour le robot mais pas prête : le robot ne la proposera pas — on dit ce qui manque, pas « le robot demandera ».
+      if (t && t.etat === 'attente' && t.attendre && !t.confirme && !e.prete) return manque();
       if (t && t.etat === 'attente') return { t: t.attendre && !t.confirme ? T('eRobot') : t.attendre ? T('eAccord') : T('eFile'), fort: false };
       if (t && t.etat === 'a-choisir') return { t: T('eChoisir'), fort: true };
       if (t && t.etat === 'brouillon') return { t: T('eBrouillon'), fort: true };
       if (t && (t.etat === 'arrete' || t.etat === 'pas-su')) return { t: T('eArret'), fort: true };
-      // « Fiche prête à 100 % » (src/publier/pretRobot.js `prEtat`, la même règle que VRM) : le PREMIER champ qui manque, nommé.
-      const e = a.etat || { prete: !a.manque.length, premier: a.manque[0] || '' };
-      return e.prete ? { t: T('pret'), fort: false } : { t: T('manque', { l: T('m_' + e.premier) }), fort: true, champ: e.premier };
+      return e.prete ? { t: T('pret'), fort: false } : manque();
     }
     function ligne(a) {
       const e = etatLigne(a);
@@ -250,11 +255,13 @@
     }
     let racine = null;
     function rendrePied() { try { const p = racine && racine.querySelector('[data-pret-statut]'); if (p && statut) { p.textContent = statut.t; p.setAttribute('data-pret-statut', statut.k); if (statut.fort) p.setAttribute('data-ton', 'fort'); else p.removeAttribute('data-ton'); } } catch (_) {} }
+    let arbreTour = 0;
     function chargerArbre(chemin, q) {
+      const tour = ++arbreTour;   // une réponse plus ancienne (arrivée après) n'écrase jamais la dernière demande
       arbre = { etat: 'lecture', chemin: chemin || [], q: q || '' };
       rendre();
       demander({ from: 'vrm-badge', action: 'pretCategories', chemin: chemin || [], q: q || '' }, (r) => {
-        if (!arbre) return;
+        if (!arbre || tour !== arbreTour) return;
         if (!r || !r.ok) { arbre = { etat: 'absent', chemin: [], q: '' }; rendre(); return; }
         arbre = r.feuilles ? { etat: 'ok', q: r.q, feuilles: r.feuilles, chemin: [] } : { etat: 'ok', chemin: r.chemin || [], noeuds: r.noeuds || [], q: '' };
         rendre();
