@@ -107,7 +107,7 @@ export default {
   "ecx.don.commandes": "Bestellungen",
   "ecx.don.premiere": "Erster eBay-Abruf…",
   "ecx.arg.titre": "Geld",
-  "ecx.arg.dispo": "Zur Auszahlung verfügbar",
+  "ecx.arg.dispo": "Zur Überweisung verfügbar",
   "ecx.arg.attente": "Ausstehend bei eBay",
   "ecx.arg.autoriser": "Zahlungen erlauben",
   "ecx.arg.autoriserSous": "Um dein eBay-Guthaben zu lesen",

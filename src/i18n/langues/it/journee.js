@@ -202,7 +202,7 @@ export default {
   "journee.nonComptees2": { one: "{n} non contata", other: "{n} non contate" },
   "journee.recu2": "Ricevuto a {libMois}",
   "journee.ventes30Jours": { one: "su {n} vendita in 30 giorni", other: "su {n} vendite in 30 giorni" },
-  "journee.ventesEncoreVersees": { one: "{n} vendita non ancora accreditata", other: "{n} vendite non ancora accreditate" },
+  "journee.ventesEncoreVersees": { one: "{n} vendita in attesa", other: "{n} vendite in attesa" },
   "journee.lire": "Leggi",
   "journee.rienFaireDans3": { one: "Niente da fare nelle schede visibili · {n} azione nelle schede nascoste", other: "Niente da fare nelle schede visibili · {n} azioni nelle schede nascoste" },
   "journee.rienFaireDans4": "Niente da fare in ciò che è stato letto · {toLowerCase}: non letto",

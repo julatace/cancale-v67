@@ -102,7 +102,7 @@ export default {
   "parrain.reessayer": "Riprova",
   "parrain.test": "Modalità test: nessun pagamento reale.",
   "parrain.gainsNonInstalle": "I tuoi guadagni appariranno qui.",
-  "parrain.pourquoi": "L’invitato si iscrive con il tuo link (nuovo account VRM, account Vinted mai visto in VRM, non tu). Ha −{remise} % sul primo mese. Al suo primo pagamento, ricevete entrambi 1 settimana gratis. Poi ricevi il {pct} % di ogni mese che paga, finché paga. Ogni guadagno è dovuto {j} giorni dopo il pagamento; un rimborso lo riduce o lo annulla finché non è accreditato o versato; ciò che è saldato resta tuo.",
+  "parrain.pourquoi": "L’invitato si iscrive con il tuo link (nuovo account VRM, account Vinted mai visto in VRM, non tu). Ha −{remise} % sul primo mese. Al suo primo pagamento, ricevete entrambi 1 settimana gratis. Poi ricevi il {pct} % di ogni mese che paga, finché paga. Ogni guadagno è dovuto {j} giorni dopo il pagamento; un rimborso lo riduce o lo annulla finché non è accreditato o pagato; ciò che è saldato resta tuo.",
   "parrain.filleul.titre": "Offerto da {nom}",
   "parrain.filleul.offre": "−{remise} % sul primo mese + 1 settimana gratis",
   "parrain.filleul.fait": "La tua settimana gratis è accreditata.",

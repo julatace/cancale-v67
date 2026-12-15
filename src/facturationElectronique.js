@@ -265,7 +265,7 @@ export const recapJson = (r, vendeur) => JSON.stringify({
   periode: r.ym,
   devise: 'EUR',
   vendeur: vendeur ? { nom: vendeur.nom, siren: vendeur.siren } : null,
-  datation: 'versement (Vinted), vente (Leboncoin), commande payee (eBay)',
+  datation: 'argent recu (Vinted), vente (Leboncoin), commande payee (eBay)',
   complet: !r.partiel,
   total_au_moins: r.partiel,
   manque: r.manques,

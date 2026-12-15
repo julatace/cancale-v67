@@ -202,7 +202,7 @@ export default {
   "journee.nonComptees2": { one: "{n} not counted", other: "{n} not counted" },
   "journee.recu2": "Received in {libMois}",
   "journee.ventes30Jours": { one: "on {n} sale in 30 days", other: "on {n} sales in 30 days" },
-  "journee.ventesEncoreVersees": { one: "{n} sale not paid out yet", other: "{n} sales not paid out yet" },
+  "journee.ventesEncoreVersees": { one: "{n} sale pending", other: "{n} sales pending" },
   "journee.lire": "Read",
   "journee.rienFaireDans3": { one: "Nothing to do in your visible cards · {n} action in hidden cards", other: "Nothing to do in your visible cards · {n} actions in hidden cards" },
   "journee.rienFaireDans4": "Nothing to do in what was read · {toLowerCase}: not read",

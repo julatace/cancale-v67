@@ -234,7 +234,7 @@ export function histoireArticle(rn, d = {}, o = {}) {
     for (const v of ((rn.ventes && rn.ventes.vc) || [])) { if (!venteVcProuvee(v)) continue; const t2 = dateVersementVc(v); if (t2 > 0) ev.push({ at: new Date(t2).toISOString(), texte: 'Vestiaire · reçu', preuve: `vente ${str(v.id)}`, cle: 'versement-vc' }); }
     const vcSansVersement = ((rn.ventes && rn.ventes.vc) || []).some((v) => venteVcProuvee(v) && !(dateVersementVc(v) > 0));
     const etat = ev.length ? 'fait' : vcSansVersement && (!e || e.etat === 'absent') ? 'passu' : (e ? e.etat : 'passu');
-    const detail = ev.length ? null : vcSansVersement && (!e || e.etat === 'absent') ? 'versement Vestiaire pas encore lu' : (e && !e.date ? e.detail : null);
+    const detail = ev.length ? null : vcSansVersement && (!e || e.etat === 'absent') ? 'argent reçu Vestiaire pas encore lu' : (e && !e.date ? e.detail : null);
     pose('argent', etat, e && (e.etat === 'fait' || !ev.length) ? e.titre : 'Argent reçu', ev, detail);
   }
 

@@ -41,7 +41,7 @@ export default {
   "glo.toucher": "Ce que veut dire « {mot} »",
   "glo.titre": "Les mots de VRM",
   "glo.versement.mot": "argent reçu",
-  "glo.versement.def": "Le jour où la plateforme te paie une vente. Ton chiffre à déclarer est daté ce jour-là.",
+  "glo.versement.def": "Le jour où la vente est finalisée et l’argent arrive dans ton porte-monnaie. Ton chiffre à déclarer est daté ce jour-là.",
   "glo.aretirer.mot": "à retirer",
   "glo.aretirer.def": "Un colis arrivé au point relais, pas encore retiré. Son code est dans Achats.",
   "glo.numero.mot": "N°",

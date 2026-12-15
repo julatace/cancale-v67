@@ -40,7 +40,7 @@ export default {
   "glo.toucher": "Was „{mot}“ bedeutet",
   "glo.titre": "Die Wörter von VRM",
   "glo.versement.mot": "Geld erhalten",
-  "glo.versement.def": "Der Tag, an dem die Plattform dir einen Verkauf auszahlt. Dein zu meldender Umsatz trägt dieses Datum.",
+  "glo.versement.def": "Der Tag, an dem der Verkauf abgeschlossen ist und das Geld in deinem Guthaben ankommt. Deine zu meldende Zahl trägt dieses Datum.",
   "glo.aretirer.mot": "abzuholen",
   "glo.aretirer.def": "Ein Paket an der Abholstelle, noch nicht abgeholt. Sein Code steht unter Einkäufe.",
   "glo.numero.mot": "Nr.",

@@ -14,7 +14,7 @@ export default {
   "td.quelsComptes": "Welche Konten",
   "td.sectionsPlateforme": "Bereiche der Plattform",
   "td.filtrerVentes": "Verkäufe filtern",
-  "td.vestiaireTeVerse": "Was Vestiaire dir auszahlt",
+  "td.vestiaireTeVerse": "Was du von Vestiaire erhältst",
   "td.numeroArriveVrmRelu": "Die Nummer erscheint, sobald VRM deine Vestiaire-Anzeigen gelesen hat.",
   "td.plusActionsColis": "Weitere Aktionen für dieses Paket",
   "td.planStockNPas": "Der Lagerplan ist noch nicht gelesen — versuch es gleich noch mal.",

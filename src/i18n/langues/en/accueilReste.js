@@ -40,7 +40,7 @@ export default {
   "glo.toucher": "What “{mot}” means",
   "glo.titre": "VRM words",
   "glo.versement.mot": "money received",
-  "glo.versement.def": "The day the platform pays you for a sale. Your revenue to declare is dated that day.",
+  "glo.versement.def": "The day the sale is completed and the money reaches your wallet. Your figure to declare is dated that day.",
   "glo.aretirer.mot": "to pick up",
   "glo.aretirer.def": "A parcel that reached the pickup point, not yet collected. Its code is in Purchases.",
   "glo.numero.mot": "No.",

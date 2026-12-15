@@ -321,7 +321,7 @@ export function csvExportComptable(d) {
   else L.push(['—', 'CA déclaré pas encore calculé : ouvre Ventes une fois']);
   L.push(['Total', '', nbT(d.caDeclare), d.regime === 'micro' ? nbT(d.urssaf) : '', '']);
   L.push([]);
-  L.push(['VENTES VERSÉES SUR LA PÉRIODE']);
+  L.push(['VENTES REÇUES SUR LA PÉRIODE']);
   L.push(['Date de vente', 'Date de réception', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Prix de vente (€)', 'Montant reçu (€)', 'Frais lus (€)', 'Frais notés (€)', 'Prix d’achat (€)', 'dont port (€)', 'Bénéfice (€)', 'Réf. achat', 'Note']);
   if (d.ventes) { for (const v of d.ventes) L.push([v.dateVente, v.dateVersement, v.plateforme, v.compte, v.num, v.reference, v.titre, nbT(v.prixVente), nbT(v.montant), nbT(v.frais), nbT(v.fraisNotes), nbT(v.achat), nbT(v.port), nbT(v.benefice), refAchatTexte(v), noteVente(v)]); L.push(['', '', '', '', '', '', 'Total', '', nbT(d.totalVentes), '', '', '', '', nbT(d.beneficeVentes), '', [d.ventesCompletes ? '' : 'au moins', d.detaille && d.nBenefice != null && d.nBenefice < d.nVentes ? `bénéfice sur ${d.nBenefice} vente${d.nBenefice > 1 ? 's' : ''} sur ${d.nVentes}` : ''].filter(Boolean).join(' · ')]); }
   else L.push(['—', 'ventes pas lues']);

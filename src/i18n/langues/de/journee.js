@@ -202,7 +202,7 @@ export default {
   "journee.nonComptees2": { one: "{n} nicht gezählt", other: "{n} nicht gezählt" },
   "journee.recu2": "Erhalten im {libMois}",
   "journee.ventes30Jours": { one: "bei {n} Verkauf in 30 Tagen", other: "bei {n} Verkäufen in 30 Tagen" },
-  "journee.ventesEncoreVersees": { one: "{n} Verkauf noch nicht ausgezahlt", other: "{n} Verkäufe noch nicht ausgezahlt" },
+  "journee.ventesEncoreVersees": { one: "{n} Verkauf ausstehend", other: "{n} Verkäufe ausstehend" },
   "journee.lire": "Lesen",
   "journee.rienFaireDans3": { one: "Nichts zu tun in deinen sichtbaren Karten · {n} Schritt in versteckten Karten", other: "Nichts zu tun in deinen sichtbaren Karten · {n} Schritte in versteckten Karten" },
   "journee.rienFaireDans4": "Nichts zu tun im Gelesenen · {toLowerCase}: nicht gelesen",

@@ -40,7 +40,7 @@ export default {
   "glo.toucher": "Cosa vuol dire «{mot}»",
   "glo.titre": "Le parole di VRM",
   "glo.versement.mot": "soldi ricevuti",
-  "glo.versement.def": "Il giorno in cui la piattaforma ti paga una vendita. La cifra da dichiarare è datata quel giorno.",
+  "glo.versement.def": "Il giorno in cui la vendita è conclusa e i soldi arrivano nel tuo portafoglio. La tua cifra da dichiarare è datata quel giorno.",
   "glo.aretirer.mot": "da ritirare",
   "glo.aretirer.def": "Un pacco arrivato al punto di ritiro, non ancora ritirato. Il codice è in Acquisti.",
   "glo.numero.mot": "N.",
