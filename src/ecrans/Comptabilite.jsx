@@ -808,6 +808,7 @@ const couleursDuTitre = memoParTexte((t) => extractColors(t));
 import { relierFusion } from '../natif/relier-anim.js';
 import { useTelephoneV4, useVuePousseeV4, AvecCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) Messages et Favoris au dessin v4 (maquettes 19, 21)
 import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
+import { useFeuilleReprise, useReprendreFeuille } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
 // ⟦← App.jsx #39⟧
@@ -1006,6 +1007,10 @@ function FichesNeuves({ annonces = null }) {
   // (15 nov.) « Publier à la main » guidé : la fiche ouverte (gardée même quand elle sort de la liste,
   // pour dire « C'est publié »).
   const [mainF, setMainF] = React.useState(null);
+  // (14 déc., reprise-apres-rechargement) « Publier à la main » revient après un rechargement, par l'identifiant de SA fiche ;
+  // une fiche retirée ou disparue ⇒ elle ne revient pas, une phrase le dit (src/reprise/).
+  useFeuilleReprise('publier-main', mainF && mainF.id ? { id: String(mainF.id) } : null);
+  useReprendreFeuille('publier-main', true, (p) => { const f = (load('vrm_fiches_neuves', {}) || {})[p.id]; if (f && typeof f === 'object' && !f.retireeAt) { setMainF({ ...f, id: p.id }); return true; } return false; });
   // (21 nov., ext. 5.429) « Préparer » : la fiche ouverte dans la feuille de préparation (src/depot/PreparerFiche.jsx) ;
   // les fiches déjà DÉPOSÉES par l'extension (`vinted_brouillon_*`, la fiche par SON identifiant — projection scalaire).
   const [prep, setPrep] = React.useState(null);
@@ -13257,6 +13262,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   React.useEffect(() => { if (Array.isArray(listings.items) && !listings.error) poserLecturesEcrit(annBase.map((it) => it.numEcritDesc).filter(Boolean)); }, [annBase]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les republications à la main pas encore finies (dites au-dessus de la liste).
   const suivisMainVisibles = useMemo(() => Object.entries(repubMainEff || {}).map(([anc, s]) => ({ ancienId: anc, ...s, _etat: etatSuiviMain(s, { numeros, cle: cleNum }) })).filter((s) => s._etat !== 'fait'), [repubMainEff, numeros]);
+  // (14 déc., reprise-apres-rechargement — Julien : « là ça s'est rechargé, j'ai tout perdu ») « Republier à la main » revient
+  // après un rechargement : notée par l'identité de l'annonce (SON id, SON compte), rouverte une fois quand les annonces sont
+  // lues — l'annonce en ligne, sinon SON suivi (l'ancienne déjà supprimée). Ni l'une ni l'autre sur une lecture complète de ce
+  // compte (vendue, partie) ou compte retiré ⇒ la feuille ne revient pas, une phrase le dit. Lecture pas finie ⇒ on attend.
+  // Rien n'est rejoué : rouvrir la feuille ne lance aucun geste (src/reprise/).
+  useFeuilleReprise('repub-main', repubMainOuvert ? { uid: String(repubMainOuvert.uid || ''), id: String(repubMainOuvert.ancienId || repubMainOuvert.id || '') } : null);
+  useReprendreFeuille('repub-main', Array.isArray(listings.items) && !listings.loading, (p) => {
+    const a = annSelectionnables.find((x) => String(x.uid) === p.uid && String(x.id) === p.id);
+    if (a) { setRepubMainFile(null); setRepubMainOuvert(a); return true; }
+    const s = repubMainEff && repubMainEff[p.id];
+    if (s && String(s.uid || '') === p.uid) { setRepubMainFile(null); setRepubMainOuvert({ ancienId: p.id, ...s }); return true; }
+    const compte = (accounts || []).some((x) => x && String(x.vinted_user_id) === p.uid);
+    if (!compte) return false;
+    if (listings.error || (listings.ko || []).map(String).includes(p.uid) || !(listings.complets && listings.complets[p.uid])) return null;
+    return false;
+  });
   // Comptes bloqués actuellement présents (pour le bandeau d'alerte).
   const blockedList = useMemo(() => accounts.filter(a => blockedAccts.has(String(a.vinted_user_id))), [accounts, blockedAccts]);
 
@@ -24527,7 +24548,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (15 nov., finition) La ligne de Ma journée coupait « Le plus urgent : date estimée… » : elle porte SA
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
             // l'infobulle et le nom du bouton (`plein`). Même source, aucun mot inventé.
-            const courtL = presses.length===1 ? '1 colis' : `${presses.length} colis pressés`;
+            // (14 déc., audit #23) « 63 colis pressés · Date limite inconnue » se contredisait : sans date LUE, ils sont « à vérifier », pas pressés.
+            const courtL = presses.length===1 ? '1 colis' : verif && !luSansDepot && !fraisV ? `${presses.length} colis à vérifier` : `${presses.length} colis pressés`;
             const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('journee.limiteInconnueCourt') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
               title: titreL, sub: subL, court: courtL, detail: quandC ? quandC.charAt(0).toUpperCase() + quandC.slice(1) : '', plein: `${titreL} — ${subL}`,
@@ -31841,7 +31863,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // (21 nov., lot 77) « Retours en route · N » : les colis retour qui ROULENT vers lui (expédiés, en transit, au point).
                     const nRetoursEnRoute = (retoursRangsN || []).filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length;
                     const retoursN = !baseKO ? <RetoursVentes rangs={retoursRangsN} enRoute={nRetoursEnRoute} passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/> : null;
-                    return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet}>
+                    // (14 déc., audit #24) `?tab=colis` défile jusqu'à cette ancre : sans marge, les tuiles passaient SOUS la barre de titre.
+                    // La marge couvre la barre (comme l'ancre d'Achats) ; en tête d'écran, le défilement s'arrête simplement en haut.
+                    return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet} style={{ scrollMarginTop: 160 }}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
                         Generer={BoutonGenererNatif} emailSites={!baseKO && (ventesEmailSites === undefined ? placeVemTenue(ordiCompta) > 0 : !!ventesEmailSites && ventesEmailSites.nMontrer > 0) ? { n: ventesEmailSites ? ventesEmailSites.nMontrer : 1, sures: ventesEmailSites && Array.isArray(ventesEmailSites.sures) ? ventesEmailSites.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={ventesEmailSites} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} retoursBloc={retoursN} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
@@ -32518,7 +32542,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     joignable derrière ⓘ — « vérifie la vraie limite sur Vinted » ne s'écrit plus sur chaque carte. */}
                 <span className="vrm-urgence-pourquoi" data-urgence-pourquoi=""><Pourquoi label={tr('listes.urgence.pourquoi')} titre={tr('listes.urgence.titre')}>{parts.join(' · ')} — {ouSontLesPresses(u)}</Pourquoi></span>
               </div>
-              <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>{parts.join(' · ')} — {ouSontLesPresses(u)}</div>
+              {/* (14 déc., « pas trop d'écriture ») La phrase longue n'est plus écrite sous le nombre : elle est derrière « Pourquoi ? » juste au-dessus. */}
             </div></VersAFaire>
           );
         })()}
