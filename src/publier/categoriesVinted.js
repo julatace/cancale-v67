@@ -11,7 +11,8 @@
 //  La même lecture que le panneau de l'extension (background.js `prGrillePour`) : même chemin ⇒ même identifiant.
 // ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { SUPABASE_URL, sbAuth } from '../App.jsx';
+// L'app à la demande (comme les autres modules de l'atelier : jamais d'import circulaire au chargement).
+const app = () => import('../App.jsx');
 
 const CLE = 'vrm_cat_feuilles_vinted';
 // Casse, accents, blancs, apostrophes et « › » mis à part — rien d'autre (la même que `libFiche` du fond, « › » = « > »).
@@ -49,6 +50,8 @@ export function lireFeuillesVinted() {
   if (_enVol) return _enVol;
   _enVol = (async () => {
     let garde = null;
+    let SUPABASE_URL = '', sbAuth = () => ({});
+    try { ({ SUPABASE_URL, sbAuth } = await app()); } catch (_) {}
     try { const g = JSON.parse(localStorage.getItem(CLE) || 'null'); if (g && Array.isArray(g.feuilles)) garde = g; } catch (_) {}
     try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_catalogue&select=at:data->>at`, { headers: sbAuth() });
@@ -76,6 +79,7 @@ export async function lireGrilles(ids) {
   const l = [...new Set((ids || []).map(String).filter((x) => /^\d{1,9}$/.test(x)))].slice(0, 80);
   if (!l.length) return {};
   try {
+    const { SUPABASE_URL, sbAuth } = await app();
     const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=in.(${l.map((c) => 'vinted_tailles_' + c).join(',')})&select=id,o:data->options,s:data->sansTaille`, { headers: sbAuth() });
     if (!r.ok) return null;
     const j = await r.json();

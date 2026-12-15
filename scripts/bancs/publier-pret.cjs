@@ -20,6 +20,11 @@
 //       attente et ne sont pas reproposés à la page suivante ;
 //   T1-T3 ordinateur SEULEMENT : le paquet Orion (iPhone) ne pose jamais la question (ni liste ni « Publier »), et un
 //       « Publier » envoyé quand même au fond est refusé (`telephone`) ;
+//   C1-C4 (15 déc., Julien : « toutes les catégories, absolument tout ») : hors chaussures, la taille vient de la GRILLE servie
+//       par Vinted pour la catégorie : une robe (Femmes > Vêtements > Robes, grille S/M/L) ⇒ un menu S/M/L, « M » choisi ⇒
+//       enregistré, plus rien ne manque ; un vase (Maison > Décoration > Vases, lu SANS taille) ⇒ « Pas de taille », « Prête » ;
+//       une jupe dont la grille n'est pas lue ⇒ « Lire les tailles de Vinted » (la page « Vendre » de l'onglet, une lecture) ⇒ le
+//       menu de SA grille ;
 //   cibles ≥ 44 px dans la fiche, rien ne déborde, aucune erreur de page.
 //  Images : 390 (tactile) et 1512, clair et sombre. `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -136,6 +141,70 @@ const poser = async (pg, sel, v) => { const r = await sr(pg, sel, `el.value = ${
 const clicRobot = (pg, sel) => pg.evaluate((s) => { const h = document.querySelector('vrm-robot'); const b = h && h.shadowRoot && h.shadowRoot.querySelector(s); if (b) b.click(); return !!b; }, sel);
 async function teinter(pg, theme) { if (theme === 'sombre') await pg.evaluate(() => { document.body.style.background = '#121212'; document.body.style.color = '#ddd'; }); }
 const ligneBase = (m, id) => { const l = m.f.lignes[id]; return l && l.data ? l.data : l; };
+
+// C1-C4 : un vêtement à grille S/M/L, un objet sans taille, une grille pas encore lue (base inventée, forme de Vinted).
+const ARBRE_TOUT = { catalogs: [
+  { id: 1904, title: 'Femmes', catalogs: [{ id: 4, title: 'Vêtements', catalogs: [{ id: 10, title: 'Robes', catalogs: [] }, { id: 11, title: 'Jupes', catalogs: [] }] }, { id: 16, title: 'Chaussures', catalogs: [{ id: 2632, title: 'Baskets', catalogs: [] }] }] },
+  { id: 1918, title: 'Maison', catalogs: [{ id: 1920, title: 'Décoration', catalogs: [{ id: 1934, title: 'Vases', catalogs: [] }] }] },
+  { id: 2309, title: 'Électronique', catalogs: [{ id: 3661, title: 'Jeux vidéo et consoles', catalogs: [{ id: 3025, title: 'Consoles', catalogs: [] }] }] },
+] };
+async function sceneCategories(nav, FA, cleNum, cfg, theme, photos) {
+  const commun = { description: 'Très bon état, propre, envoi soigné.', etat: 'Très bon état', colis: 'petit', couleurs: ['Bleu'] };
+  const f47 = fiche('ea47aaaaa', '47', Object.assign({}, commun, { titre: 'Robe Zara fleurie', categorie: 'Femmes > Vêtements > Robes', marque: 'Zara', taille: '', prix: 25 }));
+  const f48 = fiche('ea48aaaaa', '48', Object.assign({}, commun, { titre: 'Vase en grès bleu', categorie: 'Maison › Décoration › Vases', marque: 'Sans marque', taille: '', prix: 18 }));
+  const f49 = fiche('ea49aaaaa', '49', Object.assign({}, commun, { titre: 'Jupe plissée H&M', categorie: 'Femmes > Vêtements > Jupes', marque: 'H&M', taille: '', prix: 12 }));
+  const lignes = { vrm_aussi_file: { v: 1, rev: 1, jobs: {} }, vinted_catalogue: { corps: JSON.stringify(ARBRE_TOUT) },
+    vinted_tailles_10: { v: 1, cat: 10, options: [{ id: 206, t: 'S' }, { id: 207, t: 'M' }, { id: 208, t: 'L' }], at: new Date().toISOString() },
+    vinted_tailles_1934: { v: 1, cat: 1934, sansTaille: true, options: [], at: new Date().toISOString() },
+    studio_photos_47: { numero: '47', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_48: { numero: '48', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_49: { numero: '49', photos: [{ id: 'p1', img: IMG_JPEG }] } };
+  const m = await P.monde({ lignes, store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } });
+  const main = m.f.lignes.main.data || m.f.lignes.main; main.vrm_fiches_neuves = { [f47.id]: f47, [f48.id]: f48, [f49.id]: f49 };
+  const C = m.f.ctx; C.relaisSessionOwner = async () => P.OWNER; C.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() });
+  // La page « Vendre » de Vinted rend la grille de la jupe (S, M) : le VRAI rangement (`rangerGrilleTailles`) la garde et la publie.
+  const lues = []; C.grilleTailles = async (uid, acc, cat) => { lues.push(String(cat)); return C.rangerGrilleTailles(cat, { attributes: [{ code: 'size', required: true, configuration: { options: [{ id: 206, title: 'S' }, { id: 207, title: 'M' }] } }] }); };
+  const t = await P.ouvrir(nav, m, Object.assign({}, cfg, { scheme: theme === 'sombre' ? 'dark' : 'light', url: 'https://www.vinted.fr/catalog?vrm=panneau&page=publier' }));
+  const nom = `${cfg.largeur} ${theme}`;
+  const photo = async (n) => { if (!photos) return; fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.waitForTimeout(250); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-${n}.png`) }); };
+  const TAILLE = () => { const h = document.getElementById('vrm-badge'); const r = h && h.shadowRoot; const l = r && r.querySelector('[data-pret-ligne="taille"]'); const sel = l && l.querySelector('select');
+    const f = r && r.querySelector('[data-pret-fiche]');
+    return { fiche: f ? f.getAttribute('data-pret-fiche') : null, manque: f ? f.getAttribute('data-pret-manque') : null, etat: l ? l.getAttribute('data-pret-taille') : null, t: l ? l.textContent.replace(/\s+/g, ' ').trim() : '',
+      options: sel ? Array.from(sel.options).filter((o) => o.value).map((o) => o.value) : [], valeur: sel ? sel.value : null, h: sel ? Math.round(sel.getBoundingClientRect().height) : null,
+      lire: !!(l && l.querySelector('[data-pret-grille-lire]')), statut: (r && r.querySelector('[data-pret-statut]')) ? r.querySelector('[data-pret-statut]').getAttribute('data-pret-statut') : null }; };
+  try {
+    await teinter(t.pg, theme);
+    let a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 10000);
+    if (!a || a.pret !== 'liste') { await t.montrer(); a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 8000); }
+    const li = (n) => (a && a.lignes || []).find((x) => new RegExp('N°\\s*' + n + '\\b').test(x)) || '';
+    dit(!!a && a.lignes.length === 3 && /Il manque : la taille/.test(li(47)) && /Prête/.test(li(48)) && !/Il manque/.test(li(48)) && /Il manque : la taille/.test(li(49)),
+      `${nom} · C1 hors chaussures : la robe et la jupe « Il manque : la taille », le vase (sans taille chez Vinted) « Prête »`, JSON.stringify(a && a.lignes));
+    await photo('c1-liste');
+    await clic(t.pg, '[data-pret-ouvrir="ea47aaaaa"]');
+    let x = await attendre(t.pg, TAILLE, (e) => e.fiche === 'ea47aaaaa' && e.etat, 5000);
+    dit(!!x && x.etat === 'lue' && x.options.join() === 'S,M,L' && !x.valeur && /taille/.test(x.manque), `${nom} · C2 la robe : la taille est un menu de SA grille Vinted (S, M, L), rien de choisi d'office`, JSON.stringify(x));
+    await photo('c2-robe-grille');
+    await poser(t.pg, '[data-pret-champ="taille"]', 'M');
+    x = await attendre(t.pg, TAILLE, (e) => e.statut === 'ok' && e.manque === '', 6000);
+    const mods = ligneBase(m, 'vrm_fiches_modifs');
+    dit(!!x && x.manque === '' && x.valeur === 'M' && mods && mods.fiches.ea47aaaaa && mods.fiches.ea47aaaaa.taille && mods.fiches.ea47aaaaa.taille.v === 'M', `${nom} · C2 « M » choisi : enregistré dans VRM, plus rien ne manque`, JSON.stringify({ x, mods }));
+    dit(!!x && x.h >= 40, `${nom} · C2 le menu des tailles se touche au doigt (≥ 40 px)`, String(x && x.h));
+    await photo('c2b-robe-m');
+    const retour = await sr(t.pg, '[data-pret-retour]', 'el.click()'); if (retour) await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 4000);
+    await clic(t.pg, '[data-pret-ouvrir="ea48aaaaa"]');
+    x = await attendre(t.pg, TAILLE, (e) => e.fiche === 'ea48aaaaa' && e.etat, 5000);
+    dit(!!x && x.etat === 'sans' && /Pas de taille/.test(x.t) && x.manque === '', `${nom} · C3 le vase : « Pas de taille pour cette catégorie », rien ne manque`, JSON.stringify(x));
+    await photo('c3-vase');
+    const retour2 = await sr(t.pg, '[data-pret-retour]', 'el.click()'); if (retour2) await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 4000);
+    await clic(t.pg, '[data-pret-ouvrir="ea49aaaaa"]');
+    x = await attendre(t.pg, TAILLE, (e) => e.fiche === 'ea49aaaaa' && e.etat, 5000);
+    dit(!!x && x.etat === 'pas-lue' && x.lire && /taille/.test(x.manque), `${nom} · C4 la jupe : grille pas lue ⇒ « Lire les tailles de Vinted », la taille manque (jamais devinée)`, JSON.stringify(x));
+    await photo('c4-jupe-pas-lue');
+    await clic(t.pg, '[data-pret-grille-lire]');
+    x = await attendre(t.pg, TAILLE, (e) => e.etat === 'lue', 8000);
+    dit(!!x && x.etat === 'lue' && x.options.join() === 'S,M' && lues.join() === '11' && (ligneBase(m, 'vinted_tailles_11') || {}).options, `${nom} · C4 lue sur la page « Vendre » (catégorie 11) : le menu de SA grille (S, M), publiée pour VRM`, JSON.stringify({ x, lues }));
+    await photo('c4b-jupe-lue');
+    dit(!t.erreurs.length, `${nom} · C aucune erreur de page`, JSON.stringify(t.erreurs));
+  } finally { await t.fermer(); }
+}
 
 async function sceneRobot(nav, FA, cleNum, cfg, theme, photos) {
   const { m } = await monde(FA, cleNum);
@@ -332,6 +401,7 @@ async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
       try { await sceneRobotTard(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène « Plus tard »`, e && e.stack); }
       try { await scenePanneau(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène panneau`, e && e.stack); }
       try { await sceneListe(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène liste`, e && e.stack); }
+      try { await sceneCategories(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène catégories`, e && e.stack); }
       if (larg === '390') for (const pageAussi of [true, false]) { try { await sceneTelephone(nav, FA, cleNum, Object.assign({}, cfg, { orion: true }), theme, pageAussi, pageAussi); } catch (e) { dit(false, `${larg} ${theme} · scène iPhone`, e && e.stack); } }
     }
   } finally { await nav.close(); }
