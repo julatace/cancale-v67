@@ -477,8 +477,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
 - **15 déc. · iPhone : un tout petit panneau ; le robot dit les bordereaux (orion-mini-panneau, 5.655.0)** : iPhone ⇒ plus de grand panneau, « Mis à jour à HH:MM · N annonces · N ventes · N bordereaux » (écritures acceptées, « pas su » = —, jetons du panneau) ; ordinateur : « Lu, dans VRM : 1 bordereau » ; coffre Orion des pages assemblées réparé · `docs/passation/2026-12-15-orion-mini-panneau.md` · geste : installer 5.655.0.
-- **14 déc. · Onglets par site** : la rangée « Tous les sites · Vinted · Leboncoin · eBay · Vestiaire » est en haut d'Annonces et Ventes au téléphone (elle n'était que dans une feuille) ; Ventes ordinateur n'insère plus Vinted devant les pilules après coup (un clic sur eBay choisissait Vestiaire) ; un seul site ⇒ sa pilule seule ; Paramètres → « Ranger les onglets par site » / Tout ensemble (cet appareil, choix par écran gardé, pastilles de site intactes). `docs/passation/2026-12-14-onglets-sites.md`. Geste : aucun.
 - **15 déc. · Zéro défaut (zero-defaut-15dec)** : revue des écrans 390/1512 clair/sombre ; textes (… , « ex. », apostrophes, « » insécables, Retours traduit), Organisation, guichet, titres · `2026-12-15-zero-defaut.md` · geste : aucun.
 - **15 déc. · Favoris auto : le premier tout de suite (20 à 60 s), puis 1 à 2 min (favoris-direct, 5.653.0)** : Julien « Pk 25 mins fait direct », « Fait 1 a 2 mins » ; plafonds et gardes inchangés, le robot dit « J’envoie le premier maintenant » · `2026-12-15-favoris-direct.md` · geste : installer 5.653.0.
 

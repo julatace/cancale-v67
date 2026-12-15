@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'annonces-prix-immobiles': {
+    en: ['Listings: prices no longer jump', 'The number column keeps its place while loading.'],
+    es: ['Anuncios: los precios ya no se mueven', 'La columna de números guarda su sitio al cargar.'],
+    it: ['Annunci: i prezzi non si spostano più', 'La colonna dei numeri resta ferma durante la lettura.'],
+    de: ['Anzeigen: die Preise springen nicht mehr', 'Die Nummernspalte behält beim Laden ihren Platz.'],
+  },
   'orion-mini-panneau': {
     en: ['iPhone: a tiny panel', 'The time of the update and what was read.'],
     es: ['iPhone: un panel muy pequeño', 'La hora de la actualización y lo leído.'],
