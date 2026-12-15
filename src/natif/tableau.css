@@ -115,10 +115,10 @@
   .n-tt-th-article { width: 100%; min-width: 180px; }
   /* (15 déc., revue-b — « la colonne des prix bouge de 9 à 11 px vers 9–10 s », mesuré sur main) La colonne N° prenait la largeur
      de SON contenu : « — » tant que le N° n'est pas lu, puis la plaque (« N° 157 », 53 px) une fois lu — la colonne s'élargissait
-     et poussait les prix et tout ce qui suit. Sa place est RÉSERVÉE dès le premier rendu, pour une plaque jusqu'à 5 signes
-     (« N° B1234 ») : le contenu change, la colonne ne bouge plus. Boîte de contenu : la réserve ne dépend pas du rembourrage
-     (8 px ici, 16 dans Annonces et Ventes). Banc : scripts/bancs/annonces-colonnes-fixes.cjs. */
-  .n-tt-th[data-tt-th="numero"], .n-tt-td[data-tt-col="numero"] { box-sizing: content-box; width: 72px; min-width: 72px; }
+     et poussait les prix et tout ce qui suit. Sa place est RÉSERVÉE dès le premier rendu, pour une plaque jusqu'à 6 signes
+     (« N° B12345 », 76 px) : le contenu change, la colonne ne bouge plus. Boîte de contenu, imposée (la remise à zéro générale
+     pose border-box hors couche et gagnait) : la réserve ne dépend pas du rembourrage (8 px ici, 16 dans Annonces et Ventes). Banc : scripts/bancs/annonces-colonnes-fixes.cjs. */
+  .n-tt-th[data-tt-th="numero"], .n-tt-td[data-tt-col="numero"] { box-sizing: content-box !important; width: 80px; min-width: 80px; }
   .n-tt-th-menu, .n-tt-td-menu { width: 44px; padding: 0 8px 0 0; }
   .n-tt-tri {
     appearance: none; -webkit-appearance: none; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; min-width: 32px; margin: 0 -6px; padding: 0 6px; border: 0;
