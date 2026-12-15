@@ -93,7 +93,9 @@ export function etatLbcHorsVente(ad, { vendue = false, sortie = null } = {}) {
   return sortie === 'pause' || (sortie !== 'plusvue' && /paus/i.test(st)) ? 'pause' : 'retiree';
 }
 // `aLui(ad)` : la règle de l'app `annonceLbcALui` (référence VRM, ou compte prouvé par une vente / une session vue).
-export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, pseudoDe = null, propreDe = null, compteDe = null, aLui = null } = {}) {
+// (14 déc.) `vueDe(ad)` : la présence dans la dernière lecture COMPLÈTE de son compte (`vueDansLectureLbc` : true · false · null),
+// rendue en `vue` (absent ⇒ null, « pas su »).
+export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, pseudoDe = null, propreDe = null, compteDe = null, aLui = null, vueDe = null } = {}) {
   const out = [];
   for (const ad of Object.values(items && typeof items === 'object' ? items : {})) {
     if (!ad || ad.id == null) continue;
@@ -112,7 +114,8 @@ export function annoncesLeboncoin(items, { etatDe, numeroDe, vintedDe = null, ps
       titre: str(ad.subject || ad.title), photo: photoDe(arr(ad.images)[0]), prix: ad.price, taille: str(ad.taille || ad.size), condition: str(ad.condition),
       depuis: ad.publieeLe || ad.first_publication_date || ad.indexeeLe || ad.index_date || null,
       favoris: nb(s.favoris), vues: nb(s.vues), messages: nb(s.messages), etat: ETAT_LBC[e] || 'retiree', lu: Number.isFinite(Date.parse(s.at || '')) ? Date.parse(s.at) : null,
-      numero: str(typeof numeroDe === 'function' ? numeroDe(ad) : ''), vintedId: str(vintedDe ? vintedDe(ad) : ''), url: str(ad.url), propre: !!(propreDe && propreDe(ad)) });
+      numero: str(typeof numeroDe === 'function' ? numeroDe(ad) : ''), vintedId: str(vintedDe ? vintedDe(ad) : ''), url: str(ad.url), propre: !!(propreDe && propreDe(ad)),
+      vue: typeof vueDe === 'function' ? (vueDe(ad) === true ? true : vueDe(ad) === false ? false : null) : null });
   }
   return out;
 }
