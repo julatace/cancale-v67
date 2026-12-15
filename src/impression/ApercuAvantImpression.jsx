@@ -33,6 +33,7 @@ import SceneTampons from './SceneTampons.jsx';
 import { ouvrirLiaison } from '../liaisonEtat.js';   // (5 déc.) « Relier » d'un bordereau sans N° hors Vinted
 const NOM_SITE_APX = { leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
 import { absentsDuLot } from './lotSimple.js';
+import { etiquetteSansNum } from './tampons.js';   // (14 déc.) sans N° : « <titre> · N° ? », comme le tampon
 import { Z_APERCU_IMPRESSION } from './couches.js';
 import '../styles-tampons.css';
 import '../styles-impression.css';   // (9 déc.) le lien « Régler l'imprimante »
@@ -57,12 +58,15 @@ function useFlouBordereaux() {
 const MARGE_CADRE = 8;   // points de blanc autour de l'étiquette montrée
 const RAISONS = ['pasLu', 'sansPdf', 'illisible', 'retourSansPdf', 'retourIllisible'];
 const raisonDe = (r) => tr(`impr.raison.${RAISONS.includes(r) ? r : 'pasLu'}`);
-const qui = (l) => (l && l.num ? `N°${l.num}` : tr('tampons.apx.sansNum'));
+const qui = (l) => (l && l.num ? `N°${l.num}` : tr('tampons.apx.numQ'));
+// (14 déc., Julien : « attente Vinted ça veut rien dire ») Ce que le tampon écrit sans N° sûr, tous les sites : le titre de CETTE
+// vente (son bordereau), puis « N° ? » — une aide pour trouver l'article, jamais une identité (src/impression/tampons.js).
+const etiquetteDe = (it) => etiquetteSansNum(it && it.title, { avec: (t) => tr('tampons.apx.titreNumQ', { titre: t }), seul: tr('tampons.apx.numQ') });
 // Le papier retenu (`vrm_imprimante`) : normale (A4), thermique (10×15) ou planche4 (4 par A4).
 const PAPIERS = ['normale', 'thermique', 'planche4'];
 const papierDe = (f) => (PAPIERS.includes(String(f)) ? String(f) : 'normale');
-// Un bordereau Vinted sans N° : la vente n'a pas encore l'identité de son annonce (« Attente Vinted », le libellé de Ventes) ;
-// jamais deviné. Ailleurs (Leboncoin, eBay, un retour), « Sans N° ».
+// Un bordereau Vinted sans N° : la vente n'a pas encore l'identité de son annonce ; jamais deviné (14 déc. : le tampon écrit
+// « <titre> · N° ? » sur tous les sites — `etiquetteDe` ; ce drapeau ne décide plus que de la note et du bouton « Relier »).
 const attenteVinted = (it) => !!it && it.site === 'vinted' && !it.retour && !String(it.numero || '').trim();
 
 // Le cadre montré d'une page : l'étiquette (et le tampon s'il en déborde), sinon la page entière.
@@ -297,7 +301,7 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
           {/* (5 déc., Julien : « jamais par le titre ») Sans N° prouvé : l'aperçu le DIT (le tampon écrit l'état, jamais le titre seul). */}
           {!itCourant.retour && !String(itCourant.numero || '').trim() ? (
             <div className="vrm-apx-sans-num" data-impr-apercu-sans-num={itCourant.site || ''}>
-              <p className="vrm-apx-note">{attenteVinted(itCourant) ? <><b>{tr('vl.attenteVinted')}</b>{' · '}{tr('tampons.apx.attenteVintedNote')}</> : tr('tampons.apx.sansNumNote')}</p>
+              <p className="vrm-apx-note"><b data-impr-apercu-etiquette="">{etiquetteDe(itCourant)}</b>{' — '}{attenteVinted(itCourant) ? tr('tampons.apx.attenteVintedNote') : tr('tampons.apx.sansNumNote')}</p>
               {/* Hors Vinted : « Relier » ouvre la liaison de CE site sur l'identité de SON annonce (le lien posé à la main, §5).
                   Vinted : aucun bouton (décision du 2 déc. : le N° vient seul de l'identité, audit-ventes-relier-achat). */}
               {!attenteVinted(itCourant) && NOM_SITE_APX[itCourant.site] ? (
@@ -316,10 +320,10 @@ export default function ApercuAvantImpression({ onMonte, Feuille, Bouton, etat, 
                 const pose = (pg.poses || [])[0] || null;
                 return (
                   <button key={pg.cle} type="button" role="tab" aria-selected={i === actif ? 'true' : 'false'} tabIndex={i === actif ? 0 : -1} className="vrm-apx-vignette" data-impr-apercu-vignette={pg.cle} data-signal={pose && (pose.mode === 'marge' || pose.mode === 'fiche') ? pose.mode : undefined}
-                    aria-label={tr('tampons.apx.vignette', { qui: it.numero ? qui({ num: it.numero }) : attenteVinted(it) ? tr('vl.attenteVinted') : qui({}) })} onClick={() => allerA(i)}>
+                    aria-label={tr('tampons.apx.vignette', { qui: it.numero ? qui({ num: it.numero }) : qui({}) })} onClick={() => allerA(i)}>
                     <span className="vrm-apx-vignette-img">{vignettes[pg.cle] ? <img src={vignettes[pg.cle]} alt="" decoding="async" data-stream-image={flou ? 'bordereau' : undefined}/> : <i/>}</span>
                     {it.numero ? <span className="vrm-apx-vignette-num">{`N°${it.numero}`}</span>
-                      : <span className="vrm-apx-vignette-num" data-impr-apercu-attente-vinted={attenteVinted(it) ? '' : undefined}>{attenteVinted(it) ? tr('vl.attenteVinted') : tr('tampons.apx.sansNum')}</span>}
+                      : <span className="vrm-apx-vignette-num" data-impr-apercu-attente-vinted={attenteVinted(it) ? '' : undefined}>{tr('tampons.apx.numQ')}</span>}
                   </button>
                 );
               })}

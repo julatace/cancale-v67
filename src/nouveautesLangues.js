@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'tampon-titre-num': {
+    en: ['Without a number, the stamp prints the title', 'The sale’s title, then “No. ?”: no more “Waiting for Vinted”.'],
+    es: ['Sin n.º, el sello escribe el título', 'El título de la venta y luego «N.º ?»: se acabó «Esperando a Vinted».'],
+    it: ['Senza n., il timbro scrive il titolo', 'Il titolo della vendita, poi «N° ?»: niente più «In attesa di Vinted».'],
+    de: ['Ohne Nr. druckt der Stempel den Titel', 'Der Titel des Verkaufs, dann „Nr. ?“: kein „Wartet auf Vinted“ mehr.'],
+  },
   'barre-laterale-nette': {
     en: ['Computer: a cleaner left column', 'Accounts, help and tools, named, in your account menu.'],
     es: ['Ordenador: la columna izquierda, más clara', 'Cuentas, ayuda y herramientas con nombre en el menú de tu cuenta.'],
