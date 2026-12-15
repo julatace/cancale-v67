@@ -47875,6 +47875,13 @@ ${lettre[1]}`;
     const x = bornerPhoto(r);
     return Object.keys(PHOTO_NEUTRE).every((k) => x[k] === PHOTO_NEUTRE[k]);
   }
+  var RETOUCHES_PHOTO = Object.freeze([
+    { cle: "aucune", r: Object.freeze({ rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 }) },
+    { cle: "legere", r: Object.freeze({ rot: 1.5, bright: 1.02, contrast: 1.03, sat: 1, zoom: 1 }) },
+    { cle: "lumineuse", r: Object.freeze({ rot: 0, bright: 1.05, contrast: 1.02, sat: 1.02, zoom: 1 }) },
+    { cle: "nette", r: Object.freeze({ rot: 0, bright: 1, contrast: 1.06, sat: 1.06, zoom: 1 }) },
+    { cle: "douce", r: Object.freeze({ rot: -1, bright: 0.99, contrast: 1, sat: 0.92, zoom: 1 }) }
+  ]);
   var REDUCTIONS_RAPIDES = Object.freeze(["-5", "-10", "-15", "-20"]);
   var PRIX_NEUTRE = Object.freeze({ base: "aucun", delta: "", commun: "", arrondi: "aucun", sens: "proche", fin: "aucune" });
   function lotAppliquePrix(base, op, floor) {
