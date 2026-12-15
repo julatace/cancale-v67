@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'argent-recu-mots': {
+    en: ['Sold on, money received on', 'The month counts completed sales, never bank transfers.'],
+    es: ['Vendida el, dinero recibido el', 'El mes cuenta las ventas finalizadas, nunca las transferencias.'],
+    it: ['Venduta il, soldi ricevuti il', 'Il mese conta le vendite concluse, mai i bonifici.'],
+    de: ['Verkauft am, Geld erhalten am', 'Der Monat zählt abgeschlossene Verkäufe, nie Überweisungen.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
