@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'coefficient-moyen': {
+    en: ['Your average multiplier, estimated', 'All your purchases spread over your sales, or by brand.'],
+    es: ['Tu coeficiente medio, estimado', 'Todas tus compras repartidas en tus ventas, o por marca.'],
+    it: ['Il tuo coefficiente medio, stimato', 'Tutti i tuoi acquisti ripartiti sulle vendite, o per marca.'],
+    de: ['Dein durchschnittlicher Faktor, geschätzt', 'Alle Einkäufe auf deine Verkäufe verteilt, oder nach Marke.'],
+  },
+  'achats-rythme': {
+    en: ['Your purchases: pace and timing', 'Per day, week, month; the day and hour you buy.'],
+    es: ['Tus compras: ritmo y momento', 'Por día, semana, mes; el día y la hora en que compras.'],
+    it: ['I tuoi acquisti: ritmo e momento', 'Al giorno, settimana, mese; il giorno e l’ora in cui compri.'],
+    de: ['Deine Einkäufe: Tempo und Zeitpunkt', 'Pro Tag, Woche, Monat; Tag und Uhrzeit deiner Käufe.'],
+  },
+  'depense-plus': {
+    en: ['An expense from the “+”', 'Amount, date, category: counted in the month’s profit.'],
+    es: ['Un gasto desde el «+»', 'Importe, fecha, categoría: cuenta en el beneficio del mes.'],
+    it: ['Una spesa dal «+»', 'Importo, data, categoria: conta nell’utile del mese.'],
+    de: ['Eine Ausgabe über das „+“', 'Betrag, Datum, Kategorie: im Gewinn des Monats gezählt.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],

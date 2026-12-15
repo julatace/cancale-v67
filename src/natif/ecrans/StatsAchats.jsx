@@ -222,7 +222,7 @@ function EtapesCoef({ onCompris }) {
     <section className="n-sa-etapes" data-sa-etapes="" aria-labelledby="n-sa-etapes-titre">
       <p className="n-sa-etapes-titre" id="n-sa-etapes-titre">{tr('sa.coef.etapesTitre')}</p>
       <ol>
-        {[1, 2, 3].map((k) => <li key={k} data-sa-etape={k}><b aria-hidden="true">{k}</b><span>{tr('sa.coef.etape' + k)}</span></li>)}
+        {[tr('sa.coef.etape1'), tr('sa.coef.etape2'), tr('sa.coef.etape3')].map((t, i) => <li key={i} data-sa-coef-etape={i + 1}><b aria-hidden="true">{i + 1}</b><span>{t}</span></li>)}
       </ol>
       <BoutonBlanc onClick={onCompris} attrs={{ 'data-sa-etapes-compris': '' }}>{tr('sa.coef.compris')}</BoutonBlanc>
     </section>
