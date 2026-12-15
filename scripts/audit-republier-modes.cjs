@@ -38,7 +38,7 @@ const MUTATIONS = {
   'second-brouillon': ["if (ev.etat === 'a-valider' && msg.dupliquer !== true) {", "if (false) {", 'bg'],
   'valider-sans-attente': ["if (ev0.etat !== 'a-valider') { noterDiag('valider_pas_en_attente');", "if (false) { noterDiag('valider_pas_en_attente');", 'bg'],
   'publier-sans-valider': ["if (x && x.a === 'true' && String(x.d || '') === id && x.s !== 'true') {", 'if (false) {', 'bg'],
-  'dist-ignore-mode': ["if (c.geste === 'republier' && a.mode === 'valider')", "if (false)", 'bg'],
+  'dist-ignore-mode': ["if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub'", "if (false) return Object.assign({ cmd: 'reprendreRepub'", 'bg'],
   // app
   'adist-mode-libre': ["if (mode !== 'brouillon' && mode !== 'valider') return { refus: 'arguments' };", '', 'adist'],
   'choix-sans-brouillon': ["data-choix-republier-option=\"auto-brouillon\"", 'data-choix-republier-option="auto-x"', 'choix'],
@@ -164,7 +164,10 @@ const recreer = (f, extra = {}) => appel(() => f.ctx.recreerVinted({ cmd: 'recre
     dit(c1 && c1.args && c1.args.mode === 'brouillon' && c2 && c2.args && c2.args.mode === 'valider' && c1.cle !== c2.cle && c0 && !c0.args.mode && c0.cle !== c1.cle, 'M7 « brouillon » et « valider » passent, chacun sa clé ; sans mode = en ligne → en ligne', JSON.stringify([c0, c1, c2]));
     dit(c3 && c3.refus, 'M7 tout autre mode est refusé (jamais deviné)', JSON.stringify(c3));
     const bg = lireSrc(BG);
-    dit(/geste === 'republier' && a\.mode === 'valider'\) return distSens\(await executerCommande\(Object\.assign\(\{ cmd: 'reprendreRepub'[^\n]*valider: true/.test(bg) && /a\.mode === 'brouillon' \? \{ attendreValidation: true \}/.test(bg), 'M7 l’extension : « valider » ⇒ `reprendreRepub` (valider) ; « brouillon » ⇒ `recreerVinted` (attendreValidation)'); }
+    const fv = monter(); const cmdV = fv.ctx.commandeRepubMode && fv.ctx.commandeRepubMode('111', { id: '9101', mode: 'valider' }, { num: '41' });
+    const cmdB = fv.ctx.commandeRepubMode && fv.ctx.commandeRepubMode('111', { id: '9101', mode: 'brouillon' }, {});
+    const cmdE = fv.ctx.commandeRepubMode && fv.ctx.commandeRepubMode('111', { id: '9101' }, {});
+    dit(/c\.geste === 'republier'\) return distSens\(await executerCommande\(commandeRepubMode\(/.test(bg) && cmdV && cmdV.cmd === 'reprendreRepub' && cmdV.valider === true && cmdV.num === '41' && cmdB && cmdB.cmd === 'recreerVinted' && cmdB.attendreValidation === true && cmdE && cmdE.cmd === 'recreerVinted' && !cmdE.attendreValidation, 'M7 l’extension : « valider » ⇒ `reprendreRepub` (valider) ; « brouillon » ⇒ `recreerVinted` (attendreValidation)'); }
 
   console.log('M8–M9 · la feuille de l’app');
   { const s = lireSrc(SRC_CHOIX).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');

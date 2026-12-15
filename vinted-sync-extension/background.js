@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.651.0';
+const CODE_VERSION = '5.654.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -39406,6 +39406,15 @@ async function distAttendreJob(jobId, finis, maxMs = 120000) {
   }
   return null;
 }
+// 5.654 (`repubmodes`) : la commande d'UNE republication selon SON mode — « valider » ⇒ `reprendreRepub` (`valider` : l'ancienne
+//    relue, retirée, PUIS le brouillon en ligne) ; « brouillon » ⇒ `recreerVinted` (`attendreValidation` : coffre, brouillon, rien
+//    supprimé) ; sans mode ⇒ `recreerVinted`, la séquence entière (en ligne → en ligne). Un autre mode n'arrive jamais ici
+//    (`adistCommande` le refuse).
+function commandeRepubMode(uid, a, d) {
+  const num = d && d.num ? { num: String(d.num) } : {};
+  if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub', uid, id: a.id, confirme: true, valider: true }, num);
+  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : {}, num);
+}
 // Le geste, par le chemin du clic EXISTANT (aucun nouvel endpoint, aucune requête d'écriture fabriquée ici).
 async function distanceExecuter(c, d) {
   const a = c.args, uid = c.compte;
@@ -39427,8 +39436,7 @@ async function distanceExecuter(c, d) {
     // 5.654 (15 déc., `repubmodes` — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne », « on valide à la
     //    main ») : `mode` « brouillon » = coffre puis brouillon, l'ancienne RESTE en ligne (`attendreValidation`) ; « valider »
     //    = SON clic sur ce brouillon : `reprendreRepub` (l'ancienne relue, retirée, PUIS le brouillon en ligne, ses gardes).
-    if (c.geste === 'republier' && a.mode === 'valider') return distSens(await executerCommande(Object.assign({ cmd: 'reprendreRepub', uid, id: a.id, confirme: true, valider: true }, d.num ? { num: String(d.num) } : {})));
-    if (c.geste === 'republier') return distSens(await executerCommande(Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a.mode === 'brouillon' ? { attendreValidation: true } : {}, d.num ? { num: String(d.num) } : {})));
+    if (c.geste === 'republier') return distSens(await executerCommande(commandeRepubMode(uid, a, d)));
     // 5.483 (`repubmain`) : la suppression de l'ancienne annonce d'une republication À LA MAIN — SON clic confirmé « sans
     // retour » dans VRM (ADIST_CONFIRMER exige `confirme`), APRÈS ses photos enregistrées. Le compte de la commande doit être
     // celui que ce Chrome a ouvert sur Vinted : sinon rien ne part et la commande attend (`vinted-autre`).

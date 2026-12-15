@@ -145,15 +145,21 @@ export function useSuiviCommande(id) {
 // après UNE confirmation (elle supprime l'ancienne annonce). Seules les annonces dont le compte passe la porte partent ;
 // les autres sont dites. `annonces` : [{ compte (uid Vinted), id, num? }] — l'identité, jamais un titre (§5).
 // Rend { ok, n, refusees, verdict? } ; `null` si la porte dit non à TOUTES (l'appelant ouvre alors le panneau, gardé).
-export async function republierDansApp(annonces, confirmer) {
+// (15 déc., republier-modes — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne », « on valide à la main »)
+// `mode` : '' (en ligne → en ligne, la séquence entière) · 'brouillon' (coffre puis brouillon, l'ancienne RESTE en ligne : rien
+// ne se défait ⇒ pas de confirmation, SON toucher dans la feuille suffit, §2.10) · 'valider' (SON « Valider » : l'ancienne retirée
+// PUIS le brouillon en ligne — une suppression ⇒ SA confirmation). « brouillon » et « valider » passent par la porte du geste
+// `republierBrouillon` (5.654 : une extension plus ancienne ignorerait le mode et supprimerait l'ancienne — jamais promis).
+export async function republierDansApp(annonces, confirmer, mode = '') {
   const l0 = (Array.isArray(annonces) ? annonces : []).filter((a) => a && a.id != null);
-  const ok = l0.filter((a) => agirMaintenant('vinted', a.compte, 'republier', 'file').ok);
-  if (!ok.length) return { ok: false, n: 0, refusees: l0.length, verdict: agirMaintenant('vinted', l0[0] && l0[0].compte, 'republier', 'file') };
-  let oui = false; try { oui = await confirmer(ok.length); } catch (_) { oui = false; }
-  if (!oui) return { ok: false, n: 0, refusees: 0, annule: true };
+  const geste = mode === 'brouillon' || mode === 'valider' ? 'republierBrouillon' : 'republier';
+  const ok = l0.filter((a) => agirMaintenant('vinted', a.compte, geste, 'file').ok);
+  if (!ok.length) return { ok: false, n: 0, refusees: l0.length, verdict: agirMaintenant('vinted', l0[0] && l0[0].compte, geste, 'file') };
+  const confirmerSi = mode === 'brouillon' ? null : confirmer;
+  if (typeof confirmerSi === 'function') { let oui = false; try { oui = await confirmerSi(ok.length); } catch (_) { oui = false; } if (!oui) return { ok: false, n: 0, refusees: 0, annule: true }; }
   let n = 0;
   for (const a of ok) {
-    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste: 'republier', distGeste: 'republier', args: { id: String(a.id) }, confirme: true, num: a.num || '' });
+    const r = await envoyerGeste({ site: 'vinted', compte: String(a.compte), geste, distGeste: 'republier', args: { id: String(a.id), ...(mode === 'brouillon' || mode === 'valider' ? { mode } : {}) }, confirme: true, num: a.num || '' });
     if (r.ok) n++;
   }
   return { ok: n > 0, n, refusees: l0.length - ok.length };
