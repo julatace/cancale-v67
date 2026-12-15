@@ -28,6 +28,7 @@ import { motsNavigateur } from '../navigateurExtension.js';
 import { lazySur } from '../chargementSur.js';
 import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, retirerPhoto, fusionner, accepter, aRevoir } from './paquets.js';
 import PublierAtelier from './Publier.jsx';
+import { useFeuilleReprise } from '../reprise/useReprise.js';   // (15 déc.) l'article en préparation revient après un rechargement
 // (11 déc., studio-photo-11dec) LE STUDIO : le viseur, l'enregistrement du dossier, la gravure du filigrane, le choix d'un dossier.
 import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
 const MesArticles = lazySur(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
@@ -409,6 +410,9 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   const [creation, setCreation] = React.useState({ fait: 0, total: 0 });
   const [creees, setCreees] = React.useState([]);            // [{ fiche, n, couv }]
   const [ficheOuverte, setFicheOuverte] = React.useState(null);   // la fiche à remplir (et d'où l'on vient)
+  // (15 déc., publier-prepare-robot) L'article en préparation (l'écran « fiche ») est noté par SON id : un rechargement le
+  // rouvre (src/reprise/, App.jsx `HoteAtelierVente`) ; fermé, il est oublié. Rien n'est rejoué, rien n'est deviné.
+  useFeuilleReprise('atelier-article', ouverte && etape === 'fiche' && ficheOuverte && ficheOuverte.fiche && ficheOuverte.fiche.id ? { id: String(ficheOuverte.fiche.id) } : null);
   const [raison, setRaison] = React.useState('');
   const [glisseVers, setGlisseVers] = React.useState('');    // (ordinateur) le paquet survolé pendant un glisser
   // (11 déc., studio-photo-11dec) le viseur, la feuille « Enregistrer », les photos filigranées au fil des poses (la gravure).

@@ -544,6 +544,9 @@ function HoteAtelierVente() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, depart: null, n: 0 });
   React.useEffect(() => { const f = (e) => setEtat((o) => ({ monte: true, ouverte: true, depart: (e && e.detail) || {}, n: o.n + 1 })); window.addEventListener(EVT_ATELIER_VENTE, f); return () => window.removeEventListener(EVT_ATELIER_VENTE, f); }, []);
   const M = React.useMemo(() => ({ load, save, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth }), []);
+  // (15 déc., publier-prepare-robot) L'article en préparation revient après un rechargement (src/reprise/ : 'atelier-article',
+  // noté par l'atelier) : rouvert sur SA fiche (« Publier »), s'il existe encore ; sinon dit, jamais deviné.
+  useReprendreFeuille('atelier-article', true, (p) => { const f = (load('vrm_fiches_neuves', {}) || {})[p.id]; if (!f || typeof f !== 'object') return false; setEtat((o) => ({ monte: true, ouverte: true, depart: { ficheId: String(p.id), vue: 'publier' }, n: o.n + 1 })); return true; });
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><AtelierVente key={etat.n} M={M} ouverte={etat.ouverte} depart={etat.depart} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
 }
