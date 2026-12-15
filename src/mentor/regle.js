@@ -65,7 +65,7 @@ export function boiteReliee({ preuves, emails } = {}) {
 // L'état du reçu d'UN achat. `achat` : la commande lue ({ transaction_id, date, transaction_user_status, _acc }) ;
 // `recu` : SON reçu (relié par SON n°) ou null ; `boite` : boiteReliee(...) ; `emails` : etatEmailsComptes(...).
 // Rend un des ETATS_RECU, ou `undefined` (on lit) / `null` (pas su, ou rien à dire : achat annulé, sans n°).
-export function etatRecuAchat({ achat, recu, recusLus = true, boite, emails } = {}) {
+export function etatRecuAchat({ achat, recu, recusLus, boite, emails } = {}) {
   if (!achat || achat.transaction_id == null || !/^\d{4,}$/.test(str(achat.transaction_id))) return null;
   if (ECHEC.test(str(achat.transaction_user_status))) return null;
   if (recu) return 'la';
