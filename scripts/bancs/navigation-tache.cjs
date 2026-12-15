@@ -485,8 +485,11 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
       await essaie(`${qui} : colis leboncoin`, async () => {
         const { ctx, pg, errs } = await ouvrir(b, tel, 'plat_leboncoin&section=colis');
         const e = await etat(pg);
-        const rangs = await pg.evaluate(() => [...document.querySelectorAll('[data-vn-rang]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-vn-rang')));
-        dit(e.ecran === 'ventes' && rangs.some((x) => x.startsWith('l:')), 'L. ?tab=plat_leboncoin&section=colis ⇒ Ventes, « À envoyer » montre le colis Leboncoin (sous son identité)', JSON.stringify({ e: e.ecran, rangs }));
+        // (13 déc., revue navigation n° 12) le lien Colis de Leboncoin ouvre Ventes · LEBONCOIN (la liste de ce site, « À envoyer »),
+        // plus la liste de tous les sites : le colis y est sous son identité (n° de transaction Leboncoin).
+        const rangs = await pg.evaluate(() => { const sec = [...document.querySelectorAll('section[data-tache]')].find((x) => x.getClientRects().length);
+          return { site: sec ? sec.getAttribute('data-tache-site') : null, envoyer: !!document.querySelector('[data-lbc-onglet="envoyer"]'), lbc: [...document.querySelectorAll('[data-lbc-vente]')].filter((x) => x.getClientRects().length).map((x) => x.getAttribute('data-lbc-vente')) }; });
+        dit(e.ecran === 'ventes' && rangs.site === 'leboncoin' && rangs.envoyer && rangs.lbc.includes('lbc-tx-2'), 'L. ?tab=plat_leboncoin&section=colis ⇒ Ventes · Leboncoin, « À envoyer » montre le colis Leboncoin (sous son identité)', JSON.stringify({ e: e.ecran, rangs }));
         dit(errs.length === 0, `${qui} : aucune erreur`, errs.join(' | '));
         await ctx.close();
       });

@@ -561,3 +561,120 @@
 @layer vrm-v3 {
   :root:root body .n-v4-duo[data-v4-seul] { grid-template-columns: minmax(0, 1fr) !important; }
 }
+/* (13 déc.) LES INDICATEURS DE MA JOURNÉE — (14 déc., Julien : « trop bloc et pas esthétique … fais plutôt graphique en bâton »,
+   puis « une barre pour le chiffre d'affaires et le bénéfice … deux couleurs comme si c'était superposé ») : un sélecteur Jour ·
+   Semaine · Mois, les trois chiffres en une ligne (CA en grand), et les bâtons : le CA en gris (l'encre à 26 %), le bénéfice DANS la
+   barre, depuis la base, à l'encre (le seul accent, clair comme sombre). Toutes les hauteurs sont FIXES : rien ne bouge
+   (src/natif/ecrans/IndicateursJournee.jsx). */
+:root:root body .n-v4-ind-tout { --n-v4-ind-ca: color-mix(in srgb, var(--n-v3-encre) 24%, transparent); margin: 30px 0 34px !important; }
+:root:root body .n-v4-ind-seg { position: relative !important; display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 0 !important; box-sizing: border-box !important;
+  height: 38px !important; min-height: 0 !important; padding: 3px !important; margin: 3px 0 17px !important; border: 0 !important; border-radius: 19px !important; background: var(--n-v3-surface) !important; }
+/* (14 déc., Julien : « dégueulasse, ça dépasse ») La pastille : 3 px de retrait sur les QUATRE côtés (32 = 38 − 2×3), coins concentriques
+   (16 = 19 − 3) ; la règle des boutons de l'app (44 px de haut au moins) la faisait sortir du rail de 4 px par le bas : la cible de 44 px
+   est rendue par ::after (6 px au-dessus et au-dessous), jamais par la boîte peinte. Choisie : une surface à peine plus claire, texte encre. */
+:root:root body .n-v4-ind-seg > .n-v4-ind-seg-c { appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important;
+  height: 32px !important; min-height: 0 !important; max-height: 32px !important; min-width: 0 !important; margin: 0 !important; padding: 0 6px !important; border: 0 !important; border-radius: 16px !important;
+  background: transparent !important; background-clip: border-box !important; box-shadow: none !important; transform: none !important; top: auto !important;
+  color: var(--n-v3-gris) !important; font: 500 14px/32px var(--n-police) !important; white-space: nowrap !important; cursor: pointer !important; -webkit-tap-highlight-color: transparent !important; }
+:root:root body .n-v4-ind-seg > .n-v4-ind-seg-c::after { content: '' !important; position: absolute !important; inset: -6px 0 !important; }
+:root:root body .n-v4-ind-seg > .n-v4-ind-seg-c[aria-checked="true"] { background: color-mix(in srgb, var(--n-v3-encre) 11%, var(--n-v3-surface)) !important; color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+:root:root body .n-v4-ind-seg > .n-v4-ind-seg-c:focus-visible { outline: 2px solid var(--n-v3-encre) !important; outline-offset: -2px !important; }
+:root:root body .n-v4-ind-bloc { box-sizing: border-box !important; padding: 16px 16px 10px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; }
+:root:root body .n-v4-ind { display: grid !important; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr) !important; gap: 10px !important; margin: 0 !important; }
+:root:root body .n-v4-ind.n-v4-ind-deux { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+:root:root body .n-v4-ind-c {
+  appearance: none !important; box-sizing: border-box !important; position: relative !important; display: flex !important; flex-direction: column !important; justify-content: flex-end !important;
+  height: 70px !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; overflow: hidden !important;
+  background: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; text-align: left !important; font: inherit !important; }
+:root:root body button.n-v4-ind-c { cursor: pointer !important; }
+:root:root body .n-v4-ind-l { display: block !important; height: 16px !important; font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-v4-ind-v { display: block !important; height: 34px !important; font: 600 19px/34px var(--n-police) !important; letter-spacing: -.02em !important; font-variant-numeric: tabular-nums !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-v4-ind-c.is-grand .n-v4-ind-v { font: 700 28px/34px var(--n-police) !important; letter-spacing: -.03em !important; }
+:root:root body .n-v4-ind-s { display: block !important; height: 16px !important; font: 400 11px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-v4-ind-c .n-v4-os-case { display: block !important; width: 70% !important; height: 20px !important; margin: 7px 0 !important; }
+:root:root body .n-v4-ind-c .n-v4-case-barre { left: 0 !important; right: 12px !important; bottom: 1px !important; height: 3px !important; }
+:root:root body .n-v4-ind-graphe { margin: 14px 0 0 !important; }
+:root:root body .n-v4-ind-tete { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; height: 18px !important; margin: 0 0 8px !important; }
+:root:root body .n-v4-ind-titre { min-width: 0 !important; font: 400 12px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+:root:root body .n-v4-ind-cles { display: flex !important; flex: none !important; gap: 12px !important; font: 400 11px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+:root:root body .n-v4-ind-cles > span { display: inline-flex !important; align-items: center !important; gap: 5px !important; }
+:root:root body .n-v4-ind-cles i { display: inline-block !important; width: 8px !important; height: 8px !important; border-radius: 3px !important; }
+:root:root body .n-v4-ind-cles i.is-ca { background: var(--n-v4-ind-ca) !important; }
+:root:root body .n-v4-ind-cles i.is-benef { background: var(--n-v3-encre) !important; }
+:root:root body .n-v4-ind-batons { position: relative !important; display: grid !important; gap: 8px !important; height: 128px !important; touch-action: pan-y !important; -webkit-user-select: none !important; user-select: none !important; -webkit-tap-highlight-color: transparent !important; outline: none !important; }
+:root:root body .n-v4-ind-batons:focus-visible { outline: 2px solid var(--n-v3-gris) !important; outline-offset: 4px !important; border-radius: 8px !important; }
+:root:root body .n-v4-ind-col { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 6px !important; height: 100% !important; min-width: 0 !important; }
+:root:root body .n-v4-ind-col-zone { position: relative !important; display: flex !important; align-items: flex-end !important; justify-content: center !important; flex: 1 1 auto !important; min-height: 0 !important; border-bottom: 1px solid var(--n-v3-trait, var(--n-v4-ind-ca)) !important; }
+:root:root body .n-v4-ind-col-zone > i { position: relative !important; display: block !important; width: 100% !important; max-width: 30px !important; border-radius: 6px 6px 0 0 !important; overflow: hidden !important; background: var(--n-v4-ind-ca) !important; }
+:root:root body .n-v4-ind-col-zone > i > b { position: absolute !important; left: 0 !important; right: 0 !important; bottom: 0 !important; display: block !important; background: var(--n-v3-encre) !important; }
+/* « en partie lu » : la part concernée hachurée (la ligne sous le graphique le nomme). */
+:root:root body .n-v4-ind-col-zone > i.is-partiel { background: repeating-linear-gradient(135deg, var(--n-v4-ind-ca) 0 3px, transparent 3px 6px) !important; }
+:root:root body .n-v4-ind-col-zone > i > b.is-partiel { background: repeating-linear-gradient(135deg, var(--n-v3-encre) 0 3px, color-mix(in srgb, var(--n-v3-encre) 45%, transparent) 3px 6px) !important; }
+:root:root body .n-v4-ind-col-zone > s.n-v4-ind-neg { position: absolute !important; left: 50% !important; bottom: -4px !important; transform: translateX(-50%) !important; display: block !important; width: 100% !important; max-width: 30px !important; height: 2px !important; border-radius: 1px !important; background: var(--n-v3-encre) !important; text-decoration: none !important; }
+:root:root body .n-v4-ind-col-zone > em { font: 400 12px/16px var(--n-police) !important; font-style: normal !important; color: var(--n-v3-faible) !important; padding-bottom: 2px !important; }
+:root:root body .n-v4-ind-col-l { display: block !important; height: 15px !important; font: 400 11px/15px var(--n-police) !important; color: var(--n-v3-faible) !important; text-align: center !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: clip !important; }
+:root:root body .n-v4-ind-col.on .n-v4-ind-col-l { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+:root:root body .n-v4-ind-batons.is-touche .n-v4-ind-col:not(.touche) .n-v4-ind-col-zone > i { opacity: .4 !important; }
+:root:root body .n-v4-ind-col.touche .n-v4-ind-col-l { color: var(--n-v3-encre) !important; }
+:root:root body .n-v4-ind-legende { height: 16px !important; margin: 8px 0 0 !important; font: 400 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font-variant-numeric: tabular-nums !important; }
+/* À l'ordinateur (`cote`) : les trois périodes côte à côte, chacune sa carte. */
+:root:root body .n-v4-ind-cote { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 20px !important; margin: 0 !important; padding: 0 16px !important; }
+/* (13 déc., Julien, capture de Kops : « il met le logo Mondial Relay au relais … comme ici ») LA LIGNE DU TRANSPORT de chaque vente
+   (le transporteur seul) et de chaque achat en route (le transporteur et, à droite, le point relais d'arrivée),
+   sous la photo et le texte, sur toute la largeur : logo + nom du transporteur (src/natif/ecrans/Ventes.jsx). */
+@layer vrm-v3 {
+  :root:root body .n-vt-rang[data-vn-route] > .n-v3-ligne-corps { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important; column-gap: 14px !important; row-gap: 0 !important; align-items: center !important; }
+  :root:root body .n-vt-rang[data-vn-route] > .n-v3-ligne-corps > .n-v3-vignette { grid-column: 1 !important; grid-row: 1 / span 2 !important; }
+  :root:root body .n-vt-rang[data-vn-route] > .n-v3-ligne-corps > .n-v3-ligne-textes { display: contents !important; }
+  :root:root body .n-vt-rang[data-vn-route] .n-v3-ligne-titre { grid-column: 2 !important; grid-row: 1 !important; min-width: 0 !important; }
+  :root:root body .n-vt-rang[data-vn-route] .n-v3-ligne-valeur { grid-column: 3 !important; grid-row: 1 !important; }
+  :root:root body .n-vt-rang[data-vn-route] .n-v3-ligne-sous { grid-column: 2 / span 2 !important; grid-row: 2 !important; min-width: 0 !important; }
+  /* Achats (13 déc.) : la même grille pour une rangée d'achat qui porte sa ligne du transport. */
+  :root:root body .av3-ligne-transport > .n-v3-ligne-corps { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important; column-gap: 14px !important; row-gap: 0 !important; align-items: center !important; }
+  :root:root body .av3-ligne-transport > .n-v3-ligne-corps > .n-v3-vignette { grid-column: 1 !important; grid-row: 1 / span 2 !important; }
+  :root:root body .av3-ligne-transport > .n-v3-ligne-corps > .n-v3-ligne-textes { display: contents !important; }
+  :root:root body .av3-ligne-transport .n-v3-ligne-titre { grid-column: 2 / span 2 !important; grid-row: 1 !important; min-width: 0 !important; }
+  :root:root body .av3-ligne-transport .n-v3-ligne-sous { grid-column: 2 / span 2 !important; grid-row: 2 !important; min-width: 0 !important; }
+  :root:root body .av3-ligne-transport .n-v3-ligne-sous2 { grid-column: 1 / -1 !important; grid-row: 3 !important; min-width: 0 !important; margin-top: 10px !important; }
+  :root:root body .n-vt-rang .n-v3-ligne-sous2 { grid-column: 1 / -1 !important; grid-row: 3 !important; min-width: 0 !important; margin-top: 10px !important; }
+  :root:root body .n-v4-transport { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; min-height: 22px !important; min-width: 0 !important; font: 500 13px/18px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-v4-transport-tr { display: flex !important; align-items: center !important; gap: 8px !important; flex: 0 1 auto !important; min-width: 0 !important; }
+  :root:root body .n-v4-transport-tr > :first-child { flex: none !important; }
+  :root:root body .n-v4-transport-inconnu { color: var(--n-v3-gris) !important; font-weight: 400 !important; }
+  :root:root body .n-v4-relais { display: flex !important; align-items: center !important; gap: 6px !important; flex: 0 1 auto !important; min-width: 0 !important; font-weight: 600 !important; }
+  :root:root body .n-v4-relais-ic { flex: none !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-v4-transport-nom, :root:root body .n-v4-relais-nom { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+}
+
+/* (13 déc., Julien : « en route, litige, annulé … sur une seule ligne ») Ventes au téléphone : les quatre cases deviennent UNE ligne de
+   pilules de 44 (le nom, puis son nombre dans une pastille), qui défile de côté ; la choisie pleine d'encre (comme les autres pilules).
+   Dans la couche vrm-v3 : un !important de couche l'emporte sur un !important hors couche (les cases du 10 déc. y vivent). */
+@layer vrm-v3 { @media (max-width: 759px) {
+  :root:root body .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne { display: flex !important; flex-wrap: nowrap !important; gap: 8px !important; overflow-x: auto !important; overscroll-behavior-x: contain !important; scroll-snap-type: x proximity !important; scrollbar-width: none !important; margin: 0 0 22px !important; padding: 0 22px !important; scroll-padding-inline: 22px !important; }   /* (13 déc.) d'un bord de l'écran à l'autre : une case coupée l'est AU BORD (on voit qu'on peut glisser), jamais à 22 px dans le vide */
+  :root:root body .n-v3-tuiles.n-cases4.vq-une-ligne::-webkit-scrollbar { display: none !important; }
+  :root:root body .n-vt-segment.vq-cases-tel > .n-v3-tuiles.n-cases4.vq-une-ligne { margin: 0 6px 22px !important; }
+  :root:root body .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { flex: none !important; height: 44px !important; width: auto !important; padding: 0 8px 0 16px !important; border-radius: 22px !important; scroll-snap-align: start !important; }
+  :root:root body .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-corps { flex-direction: row !important; align-items: center !important; gap: 8px !important; width: auto !important; }
+  :root:root body .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-libelle { order: 0 !important; height: auto !important; font: 500 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; overflow: visible !important; }
+  /* (14 déc., intégration) la pastille du nombre réserve DEUX chiffres (36) : « — » puis « 60 » ne pousse plus les cases voisines (onglets-v3 V1). */
+  :root:root body .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-valeur { order: 1 !important; box-sizing: border-box !important; height: 28px !important; min-width: 36px !important; padding: 0 9px !important; border-radius: 14px !important; font: 600 14px/28px var(--n-police) !important; font-variant-numeric: tabular-nums !important; text-align: center !important; background: var(--n-v3-surface-2) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-cases4.vq-une-ligne .n-v3-tuile.is-actif .n-v3-tuile-libelle { color: inherit !important; }
+  :root:root body .n-cases4.vq-une-ligne .n-v3-tuile.is-actif .n-v3-tuile-valeur { background: rgba(127,127,127,.22) !important; color: inherit !important; }
+  :root:root body .vq-cases-tel:has(> .vq-une-ligne) > .vq-toutes-ligne { margin-top: -12px !important; }
+} }
+
+/* (13 déc., Julien : « des boutons plus petits pour que tout rentre sur le tel ») Achats au téléphone : les QUATRE cases (En cours ·
+   Finalisés · Annulés · Retours) tiennent sur la largeur — quatre colonnes égales, le nombre au-dessus du nom, 48 px de haut
+   (≥ 44 au doigt) ; plus rien de coupé au bord, plus rien à faire glisser. */
+@layer vrm-v3 { @media (max-width: 759px) {
+  :root:root body .av3-tel .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 6px !important; overflow: visible !important; margin: 0 22px 20px !important; padding: 0 !important; }   /* (14 déc., intégration) à la gouttière de 22 des rangées dessous (banc onglets-v3 V4/V10) */
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { width: auto !important; min-width: 0 !important; height: 48px !important; padding: 0 10px !important; border-radius: 16px !important; justify-content: flex-start !important; }
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-corps { flex-direction: column-reverse !important; align-items: flex-start !important; justify-content: center !important; gap: 1px !important; width: 100% !important; }
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-libelle { font: 500 12px/15px var(--n-police) !important; max-width: 100% !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  /* (14 déc., intégration) le nombre et le nom partent du BORD GAUCHE de la case : un nombre qui arrive (« 12 » → « 123 ») grandit vers la
+     droite sans déplacer ni sa boîte ni son texte (centré, il glissait : onglets-v3 V1). */
+  :root:root body .av3-tel .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-valeur { display: block !important; width: 100% !important; text-align: left !important; height: auto !important; min-width: 0 !important; padding: 0 !important; background: none !important; font: 700 16px/20px var(--n-police) !important; color: inherit !important; }
+} }
+/* (13 déc.) À retirer : le logo du transporteur devant « Mondial Relay · 17 déc. » (AchatsV3.jsx `RangeeCode`). */
+.av3-sous-logo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.av3-sous-logo > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

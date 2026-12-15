@@ -1,7 +1,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 // « TOUS LES RÉGLAGES eBAY » (11 nov., lot `ebay-complet`). Une feuille, deux
 // usages : `mode="annonce"` (cette annonce, depuis Vendre sur eBay) et
-// `mode="defauts"` (Paramètres → Comptes eBay : ce que chaque nouvelle annonce
+// `mode="defauts"` (Paramètres → Plateformes → Comptes eBay : ce que chaque nouvelle annonce
 // reprend). Les règles vivent dans src/ebay/parametres.js (pures) ; ici, le
 // dessin. Le serveur relit TOUT (api/_lib/ebay-parametres.js) : cette feuille
 // n'est jamais la seule garde.

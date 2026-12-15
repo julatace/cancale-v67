@@ -12,6 +12,8 @@ import { Segmente } from '../index.js';
 import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.jsx';
 import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
+import { EVT_OUVRIR_STATS_ACHATS } from '../../achats/statsAchats.js';   // (13 déc., lot stats-achats)
+const ouvrirStatsAchats = () => { try { window.dispatchEvent(new Event(EVT_OUVRIR_STATS_ACHATS)); } catch (_) { /* rien */ } };
 import '../v4-argent.css';
 import { lazySur } from '../../chargementSur.js';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
@@ -74,8 +76,14 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const R = V ? V.recu : null;
   const G = V ? V.graphe : undefined;
   // (10 déc., revue) Le reçu tombe sur le MÊME nombre que le vendu (tout versé) : deux notions, un seul nombre écrit — la rangée le dit.
-  const memeQueVendu = !!(R && R.valeur != null && G && G.total != null && Math.round(R.valeur * 100) === Math.round(G.total * 100));
-  const recuTexte = (x) => (memeQueVendu ? tr('v4g.memeQueVendu') : montant(x));
+  // (13 déc., n° 16) La rangée « Vendu en … » (le vendu du mois, la tuile « Ce mois » d'Aujourd'hui) est LE vendu quand elle est là.
+  const VD = V && V.vendu ? V.vendu : null;
+  const venduRef = VD ? (VD.valeur == null ? null : VD.valeur) : G && G.total != null ? G.total : null;
+  const memeQueVendu = !!(R && R.valeur != null && venduRef != null && Math.round(R.valeur * 100) === Math.round(venduRef * 100));
+  // (14 déc., intégration) Avec la rangée « Vendu en … », le graphique titre « Ventes finalisées en … » et écrit SON total : un reçu qui
+  // tombe sur ce total le dit au lieu de redire le nombre (un nombre une fois par écran, §7 ; banc compta-finitions U).
+  const memeQueFinal = !memeQueVendu && !!(VD && R && R.valeur != null && G && G.total != null && Math.round(R.valeur * 100) === Math.round(G.total * 100));
+  const recuTexte = (x) => (memeQueVendu ? tr('v4g.memeQueVendu') : memeQueFinal ? tr('v4g.memeQueFinalisees') : montant(x));
   const recuLigne = R ? [{ cle: 'recu', libelle: R.libelle, valeur: R.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : R.valeur == null ? null : recuTexte(R.valeur),
     attrs: { 'data-arg-panneau': 'recu', 'data-arg-recu': R.valeur == null ? '' : String(Math.round(R.valeur * 100)), 'data-arg-partiel': R.partiel ? '1' : undefined,
       'data-arg-vs': R.vs && R.vs.pct != null ? String(R.vs.pct) : '', 'data-arg-vs-raison': R.vs ? R.vs.raison || '' : 'absent' } }] : [];
@@ -84,6 +92,15 @@ export function VueArgentV4({ V, montant, avant = null }) {
     const vs = R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', R.vs.bon && 'n-v4-bon')}>{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
     recuLigne[0] = { ...recuLigne[0], valeur: <span className="n-v4a-benef">{recuTexte(R.valeur)}{vs ? <small>{vs}</small> : null}{l ? <small data-arg-couverture={l}>{l}</small> : null}</span>,
       onClick: R.onCouverture || null, attrs: { ...recuLigne[0].attrs, ...lignesBenefice(!!vs, !!l), 'aria-label': [R.libelle, montant(R.valeur), R.vs && R.vs.texte ? R.vs.texte + ' ' + (R.vs.suite || '') : '', l].filter(Boolean).join(' · ') } };
+  }
+  if (VD) {
+    const c = VD.couverture || '';
+    recuLigne.unshift({ cle: 'vendu', libelle: VD.libelle,
+      valeur: VD.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : VD.valeur == null ? null
+        : c ? <span className="n-v4a-benef">{montant(VD.valeur)}<small data-arg-couverture={c}>{c}</small></span> : montant(VD.valeur),
+      attrs: { 'data-arg-panneau': 'vendu', 'data-arg-vendu': VD.valeur == null ? '' : String(Math.round(VD.valeur * 100)), 'data-arg-partiel': VD.partiel ? '1' : undefined,
+        'data-arg-ventes': VD.n == null ? '' : String(VD.n), 'data-arg-en-cours': String(VD.enCours || 0), ...(c ? lignesBenefice(false, true) : {}),
+        ...(VD.valeur != null ? { 'aria-label': [VD.libelle, montant(VD.valeur), c].filter(Boolean).join(' · ') } : {}) } });
   }
   const S = V ? V.sorties : null;
   const A = V ? V.annulees : undefined;
@@ -265,6 +282,9 @@ export function DeclarerV4({ D, montant }) {
         {D && D.geste && D.geste.onClick ? <BoutonBlanc icone={<IconeV3 nom="coche" taille={18}/>} onClick={D.geste.onClick} attrs={D.geste.attrs || null}>{D.geste.libelle}</BoutonBlanc> : null}
       </div>
       <ListeGroupee className="n-v4a-liste" attrs={{ 'data-arg-v4-dec-lignes': '' }}>
+        {/* (13 déc., lot compta-estimation) Les ventes pas encore datées de la période, estimées : À CÔTÉ du montant, jamais dedans. */}
+        {lu && D.est && D.est.c > 0 ? <LigneListe titre={tr('cest.urssafEstime')} valeur={tr('cest.plusEstimes', { m: montant(D.est.c / 100) })} fin="chevron" onClick={D.ouvrirDetail}
+          attrs={{ 'data-arg-v4-estime-c': String(D.est.c), 'data-arg-v4-estime-n': String(D.est.n) }}/> : null}
         <LigneListe titre={tr('v4a.dec.aDater')} sous={lu && D.lectureEnCours && Number(D.aDater) > 0 ? <span data-arg-v4-adater-encours="">{tr('v4a.dec.aDaterEnCours')}</span> : null} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.aDater == null ? '—' : nb(D.aDater)} fin="chevron" onClick={D ? D.ouvrirDetail : null}
           attrs={{ 'data-arg-v4-adater': lu && D.aDater != null ? String(D.aDater) : '' }}/>
         <LigneListe titre={tr('v4a.dec.plafond')} valeur={!lu ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : D.plafond == null ? '—' : nb(D.plafond) + ' %'} fin="chevron" onClick={D ? D.ouvrirDetail : null}
@@ -319,6 +339,8 @@ export function FacturesV4({ F, montant }) {
         {[0, 1].map((k) => <LigneListe key={k} icone={<IconeV3 nom="doc" taille={18}/>} titre={<span className="n-v4-os n-v4a-os-titre" aria-hidden="true"/>} sous={<span className="n-v4-os n-v4a-os-sous" aria-hidden="true"/>}/>)}
       </ListeGroupee> : null}
       {L === null ? <ListeGroupee className="n-v4a-liste"><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.pasLues')} valeur="—"/></ListeGroupee> : null}
+      {/* (13 déc., chiffres incohérents n° 19) Lues, aucune émise : une ligne le DIT sous « Émises » (jamais un vide muet). */}
+      {Array.isArray(L) && L.length === 0 ? <ListeGroupee className="n-v4a-liste" attrs={{ 'data-fac-v4-aucune': '' }}><LigneListe icone={<IconeV3 nom="doc" taille={18}/>} titre={tr('v4a.fac.aucune')}/></ListeGroupee> : null}
       {groupes.map((g) => (
         <React.Fragment key={g.cle}>
           <Lab>{nomMois(g.cle)}</Lab>
@@ -332,6 +354,8 @@ export function FacturesV4({ F, montant }) {
       <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-fac-v4-fiche': '' }}>
         <LigneListe icone={<IconeV3 nom="personne" taille={18}/>} titre={tr('compta.maFacture')} valeur={tr('v4a.fac.siret')} fin="chevron" onClick={F ? F.maFacture : null} attrs={{ 'data-fac-v4-ma-facture': '' }}/>
       </ListeGroupee>
+      {/* (13 déc., n° 19) Factures reçues, facture électronique : un groupe TITRÉ, hors de « Émises ». */}
+      {F && Array.isArray(F.autres) && F.autres.length ? <Lab attrs={{ 'data-fac-v4-autres-titre': '' }}>{tr('v4a.fac.autres')}</Lab> : null}
       {F && Array.isArray(F.autres) && F.autres.length ? <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-fac-v4-autres': '' }}>
         {F.autres.map((a) => <LigneListe key={a.cle} icone={<IconeV3 nom={a.icone || 'doc'} taille={18}/>} titre={a.titre} valeur={a.valeur == null ? null : a.valeur} fin="chevron" onClick={a.onClick} attrs={{ 'data-fac-v4-autre': a.cle }}/>)}
       </ListeGroupee> : null}
@@ -363,6 +387,8 @@ export function StatsV4({ S }) {
       <ListeGroupee className="n-v4a-liste n-v4a-seul" attrs={{ 'data-sv-v4-pages': '' }}>
         <LigneListe titre={tr('v4a.st.parCompte')} valeur={S && S.compteV4 ? <CompteV4 compte={S.compteV4} taille={22}/> : S && S.compte ? S.compte : null} fin="chevron" onClick={S ? S.parCompte : null} attrs={{ 'data-sv-v4-page': 'comptes' }}/>
         {S && S.prix ? <LigneListe titre={tr('v4a.st.prix')} fin="chevron" onClick={S.prix} attrs={{ 'data-sv-v4-page': 'prix' }}/> : null}
+        {/* (13 déc., lot stats-achats) Statistiques d'achats : la feuille de l'app (src/natif/ecrans/StatsAchats.jsx), la même qu'Achats → « ⋯ ». */}
+        <LigneListe titre={tr('sa.titre')} fin="chevron" onClick={ouvrirStatsAchats} attrs={{ 'data-sv-v4-page': 'achats', 'data-sa-ouvrir': 'argent' }}/>
         <LigneListe titre={tr('stats.boostRentable')} fin="chevron" onClick={S ? S.boost : null} attrs={{ 'data-sv-v4-page': 'boost' }}/>
         {S && S.semaine ? <LigneListe titre={tr('v4a.st.semaine')} fin="chevron" onClick={S.semaine} attrs={{ 'data-sv-v4-page': 'semaine', 'data-ouvre-ma-semaine': '' }}/> : null}
       </ListeGroupee>

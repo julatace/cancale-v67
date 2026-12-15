@@ -13,7 +13,7 @@ import LigneAVerifier from '../coherence/LigneAVerifier.jsx';   // (11 déc., lo
 import { FAMILLES as FAMILLES_COHERENCE } from '../coherence/invariants.js';
 import { AlerteGroupee } from './AlertesGroupees.jsx';   // (30 nov.) les alertes d'Aujourd'hui en une ligne   // (27 nov.) « Vestiaire pas lu depuis 5 jours », une fois
 import { poserIcone, iconePosee } from '../natif/index.js';   // les glyphes des composants = les tracés de l'app (posés ici : le morceau natif part à la demande)
-import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
+import { chiffresAujourdhui, statsPeriodes, dernieresVentes, alerteDuJour, courbe30, courbeMois, pointFenetre, bornesFenetre, chiffresFenetre, parCompteEtSite, vrmDuJour, capteDuJour, releveParPeriode } from './modele.js';
 import { useCartes } from './cartes.js';
 import { fusionner } from '../capteNotif/arrivee.js';
 import { useLectures, lignesReleve } from './lectures.js';   // (21 nov.) partagées avec Statistiques
@@ -72,6 +72,23 @@ function cartesEnPlus({ valeurSel, objectif: O, live, maintenant, regles, benefi
     }
     return out;
   })();
+  // (14 déc., Julien : « fais plutôt graphique en bâton ») LES SEMAINES ET LES MOIS PASSÉS des bâtons de Ma journée : le vendu (et le
+  // bénéfice brut) de chaque semaine (lundi → lundi) et de chaque mois du calendrier, CLOS, DEMANDÉ au propriétaire (`valeurSel` sur { de, a },
+  // les règles de période de la carte des chiffres, `regles`) — jamais une somme des barres ni un chiffre inventé ; pas su ⇒ null.
+  // La période en cours n'est PAS ici : son bâton est le CA de la case (`stats[p].vendu`, la même source, src/natif/ecrans/IndicateursJournee.jsx).
+  courbe.passees = (() => { try {
+    const out = {};
+    for (const [p, n] of [['semaine', 7], ['mois', 5]]) {
+      const debut = regles.debutPeriode(maintenant, p);
+      out[p] = [];
+      for (let k = n; k >= 1; k--) {
+        const de = regles.decalerPeriode(debut, p, -k), a = regles.decalerPeriode(debut, p, -k + 1);
+        // le vendu ET le bénéfice brut de la fenêtre, par la règle de la courbe des jours (`pointFenetre`, src/aujourdhui/modele.js).
+        out[p].push({ de: de.getTime(), ...pointFenetre((id, q) => valeurSel(id, q, SEL_TOUT), { de: de.getTime(), a: a.getTime(), label: '' }) });
+      }
+    }
+    return out;
+  } catch (_) { return null; } })();
   const lignesV = live && Array.isArray(live.venduLignes) ? live.venduLignes : (live ? null : undefined);
   const comptes = parCompteEtSite({ lignes: lignesV || null, valeur: valeurSel });
   // L'objectif du mois (src/objectifMois.js).

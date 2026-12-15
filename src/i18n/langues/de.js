@@ -1,7 +1,11 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_comptes_mails from './de/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
+import ecran_compta_estimation from './de/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './de/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
 import ecran_une_verite from './de/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
+import ecran_stats_achats from './de/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './de/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_langues13dec from './de/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './de/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './de/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './de/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
@@ -1464,7 +1468,7 @@ export default {
   "suivi.arreter.non": "Weiter",
   "suivi.arreter.oui": "Stoppen",
   "suivi.fermer": "Schließen",
-  "suivi.garde": "Die Details bleiben in Einstellungen → Datensicherheit → „Protokoll: was VRM getan hat“.",
+  "suivi.garde": "Die Details bleiben in Einstellungen → Daten → „Protokoll: was VRM getan hat“.",
   "suivi.passes.titre": "Auf diesem Gerät verfolgte Aufgaben",
   "suivi.reprise.sansEcran": "Öffne den Bildschirm der Aufgabe erneut, um fortzusetzen.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1845,7 +1849,7 @@ export default {
   "ebay.err.incertain": "Ich weiß nicht, ob das Angebot raus ist.",
   "ebay.err.incertain.geste": "Lies deine eBay-Angebote neu, bevor du es erneut versuchst.",
   "ebay.err.jeton": "Der Zugriff dieses eBay-Kontos ist abgelaufen.",
-  "ebay.err.jeton.geste": "Einstellungen → Meine Plattformen → eBay-Konten, dann „Neu verbinden“.",
+  "ebay.err.jeton.geste": "Einstellungen → Plattformen → eBay-Konten, dann „Neu verbinden“.",
   "ebay.err.droit": "Dieses Konto gab VRM diese Berechtigung nicht.",
   "ebay.err.droit.geste": "Neu verbinden: eBay fragt erneut nach Zugriff.",
   "ebay.err.deja": "Dieser Artikel ist schon bei eBay oder geplant.",
@@ -2805,7 +2809,11 @@ export default {
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
+  ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
+  ...ecran_stats_achats,
+  ...ecran_compta_estimation,
+  ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
 };

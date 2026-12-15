@@ -54,7 +54,7 @@ export default {
   "ss.manque.ouvrir": "Ouvrir {site}",
   "ss.manque.note": "Rien lu ne veut pas dire rien : VRM attend la première lecture.",
   "ss.manque.relierEbay": "Relier mon compte eBay",
-  "ss.manque.ebay.note": "Plusieurs comptes eBay ? Relie le premier, puis les autres depuis Paramètres › Comptes eBay.",
+  "ss.manque.ebay.note": "Plusieurs comptes eBay ? Relie le premier, puis les autres depuis Paramètres › Plateformes › Comptes eBay.",
   "ss.msg.jamais.titre": "Tes messages {site} arrivent ici",
   "ss.msg.lbc.etape.1": "Ouvre ta messagerie sur leboncoin.fr, dans le navigateur où l’extension est installée.",
   "ss.msg.vc.etape.1": "Ouvre la messagerie de Vestiaire Collective, dans le navigateur où l’extension est installée.",

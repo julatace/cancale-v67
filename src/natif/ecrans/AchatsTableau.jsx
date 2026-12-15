@@ -110,16 +110,28 @@ function OngletsStatut({ comptes, onglet, onChoisir }) {
   const ref = React.useRef(null);
   React.useEffect(() => { const b = ref.current && ref.current.querySelector('[aria-selected="true"]'); if (b && b.scrollIntoView) { try { b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {} } }, [onglet]);
   const montres = ONGLETS_ACHAT.filter((o) => o !== 'averifier' || comptes.averifier > 0 || onglet === 'averifier');
+  // (13 déc., contrôle de nuit iPhone S11) Changer d'onglet RAMÈNE EN HAUT : sinon, défilé loin dans une longue liste, le nouvel
+  // onglet (plus court) s'ouvrait au milieu de rien ou sous la tête collante (titre, sites, outils), ses rangées passant sous
+  // « Achats », « Tous les comptes », « Trier »… Le haut de l'écran : la tête, les onglets et le début de la liste, rien dessous.
+  const choisir = (o) => {
+    if (o !== onglet) {
+      for (let a = ref.current && ref.current.parentElement; a; a = a.parentElement) {
+        if (a.scrollTop > 0 && /auto|scroll/.test(getComputedStyle(a).overflowY)) { a.scrollTop = 0; break; }
+      }
+      if (typeof window !== 'undefined' && window.scrollY > 0) window.scrollTo(0, 0);
+    }
+    onChoisir(o);
+  };
   const clavier = (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault(); const i = montres.indexOf(onglet); const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + montres.length) % montres.length;
-    onChoisir(montres[j]); const b = ref.current && ref.current.querySelector(`[data-ak-onglet="${montres[j]}"]`); if (b) b.focus();
+    choisir(montres[j]); const b = ref.current && ref.current.querySelector(`[data-ak-onglet="${montres[j]}"]`); if (b) b.focus();
   };
   return (
     <div className="ak-onglets" role="tablist" aria-label={tr('ak.onglets')} ref={ref} onKeyDown={clavier} data-ak-onglets="">
       {montres.map((o) => (
         <button key={o} type="button" role="tab" className="ak-onglet" data-ak-onglet={o} data-ak-n={String(comptes[o] || 0)} aria-selected={onglet === o ? 'true' : 'false'} tabIndex={onglet === o ? 0 : -1}
-          data-ak-zero={comptes[o] ? undefined : '1'} onClick={() => onChoisir(o)}>
+          data-ak-zero={comptes[o] ? undefined : '1'} onClick={() => choisir(o)}>
           <span className="ak-onglet-libelle">{tr('ak.onglet.' + o)}</span><span className="ak-onglet-n">{(comptes[o] || 0).toLocaleString(localeCourante())}</span>
         </button>
       ))}

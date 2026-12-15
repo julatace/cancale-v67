@@ -13,7 +13,7 @@
 // Le temps est celui passé DANS le parcours (repris là où il en était s'il
 // revient trois jours plus tard) : jamais une heure d'horloge.
 //
-// COUPABLE : Paramètres → Sécurité des données → « Mesure du démarrage ».
+// COUPABLE : Paramètres → Données → « Mesure du démarrage ».
 // Coupée (`vrm_mesure_demarrage_coupee: true`, synchronisée) ⇒ rien n'est plus
 // écrit ET ce qui l'était est effacé ; le serveur l'écarte aussi (double garde).
 //

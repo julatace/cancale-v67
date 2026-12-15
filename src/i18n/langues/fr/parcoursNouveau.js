@@ -30,7 +30,7 @@ export default {
   "pn.bienvenue.compte": "Ton compte est créé : ce que VRM range est à toi seul.",
 
   "pn.plateformes.titre": "Où vends-tu ?",
-  "pn.plateformes.phrase": "VRM ne montre que tes sites. Tu pourras changer dans Paramètres → Mes plateformes.",
+  "pn.plateformes.phrase": "VRM ne montre que tes sites. Tu pourras changer dans Paramètres → Plateformes → Sites affichés.",
   "pn.plateformes.aucun": "Choisis au moins un site.",
   "pn.plateformes.pasEcrit": "Pas enregistré : réessaie dans un instant.",
 
@@ -56,7 +56,7 @@ export default {
   "pn.comptes.phrase": "Ouvre chaque site une fois, connecté, avec l’extension : VRM lit tes annonces et tes ventes.",
   "pn.comptes.ouvrir": "Ouvrir {site}",
   "pn.comptes.ebay": "Relier eBay",
-  "pn.comptes.ebayChemin": "Paramètres → Mes plateformes → Comptes eBay",
+  "pn.comptes.ebayChemin": "Paramètres → Plateformes → Comptes eBay",
   "pn.comptes.fait": "Lu ✓",
   "pn.comptes.afaire": "Pas encore lu",
   "pn.comptes.vu": "Compte vu, lecture en cours",
@@ -74,7 +74,7 @@ export default {
   "pn.numeros.moi.desc": "Termine ta description par « N° 123 » : VRM lit le tien.",
   "pn.numeros.cartons": "J’ai déjà mes N° sur mes cartons",
   "pn.numeros.cartons.desc": "VRM ne donne aucun N° neuf : il lit les tiens et te les fait confirmer.",
-  "pn.numeros.change": "À changer dans Paramètres → Ventes, colis et stock.",
+  "pn.numeros.change": "À changer dans Paramètres → Ventes et colis.",
 
   "pn.historique.titre": "Ton historique arrive seul",
   "pn.historique.phrase": "Une fois Vinted ouvert, VRM lit tes 12 derniers mois de ventes et d’achats, petit à petit, sans te bloquer.",
@@ -98,7 +98,7 @@ export default {
   "pn.abonnement.offert": "Pour l’instant VRM est gratuit : tout est ouvert.",
   "pn.abonnement.essai": { one: "Essai gratuit : encore {n} jour.", other: "Essai gratuit : encore {n} jours." },
   "pn.abonnement.actif": "Ton abonnement est actif.",
-  "pn.abonnement.passu": "État de ton abonnement : pas lu. Paramètres → Mon compte → Mon abonnement.",
+  "pn.abonnement.passu": "État de ton abonnement : pas lu. Paramètres → Mon compte → Abonnement.",
   "pn.abonnement.solo": "Solo",
   "pn.abonnement.solo.desc": "1 compte vendeur par plateforme",
   "pn.abonnement.pro": "Pro",

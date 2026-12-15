@@ -5,20 +5,21 @@
 import React from 'react';
 import { LogoSite } from '../LogoSite.jsx';
 import { tr, nombre } from '../../i18n/index.js';
-import { DuoCases, Lab, ListeChiffres, RangeeSites } from '../v4.jsx';
+import { Lab, ListeChiffres, RangeeSites } from '../v4.jsx';
 import { choisirPlateformeDe } from '../FiltrePlateformes.jsx';   // « Par site » ouvre Ventes filtré
+import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
+import IndicateursPeriodes from './IndicateursJournee.jsx';
 
-const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
 export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null,
-  montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null, onSaisirPrix = null }) {
-  const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? (chiffres.stats || {}) : null;
-  const M = SM && SM.mois ? SM.mois.vendu : null;
+  montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null, bornes = null, courbe = null, onSaisirPrix = null }) {
+  const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? ((chiffres && chiffres.stats) || {}) : null;
   const B = SM && SM.semaine ? SM.semaine.benefice : null;
   const enCours = !!chiffres && chiffres.etat === 'encours' && !lu;
-  const valCh = (x) => (enCours && !x ? undefined : !x || x.valeur == null ? null : (x.partiel && !x.couverture ? '≥ ' : '') + montant(x.valeur));
-  const kn = B && B.couverture ? /^(\d+)\/(\d+)$/.exec(String(B.couverture)) : null;
+  const ind = indicateursPeriodes({ stats: SM, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, bornes, enLecture: enCours || !SM });
+  // (14 déc.) Les bâtons CA + bénéfice des périodes passées (src/aujourdhui/indicateurs.js `seriesBatons`, sources déjà publiées).
+  const series = seriesBatons({ ind, courbe, enLecture: enCours || !SM });
   const barreObj = objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null;
   const parSite = comptes && Array.isArray(comptes.semaine) ? SITES_V4.map(([site, cle]) => {
     const L = comptes.semaine.filter((r) => r && r.site === site && r.n != null);
@@ -43,33 +44,17 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
     offresSR && offresSR.n > 0 ? ligne('offres', 'tag', 'v4.aj.offres', offresSR.n, offresSR.ouvrir) : null,
     ligne('enligne', 'heart', 'v4.aj.enLigne', enLigne == null ? null : enLigne, onNav ? () => onNav('cat_annonces') : null),
   ].filter(Boolean);
-  // (14 déc., audit visuel #19 — « pas de grande case pour un tiret ») Une case PAS SUE (« — », jamais 0) ne garde pas une grande
-  // case vide : elle se replie en UNE rangée en tête de la liste, avec son geste (« N prix manquants » ouvre la saisie en série ;
-  // sinon Argent). En lecture (`undefined`), la case garde sa place (rien ne bouge) ; sue, elle reste une case.
-  const cases = [
-    { cle: 'mois', valeur: valCh(M), libelle: tr('v4.aj.ceMois'), barre: barreObj == null ? undefined : barreObj, onClick: onNav ? () => onNav('compta') : undefined,
-      attrs: { 'data-v4-mois': M && M.valeur != null ? cents(M.valeur) : '', 'data-v4-objectif': barreObj == null ? '' : String(barreObj), 'aria-label': tr('v4.aj.ceMois') + (barreObj == null ? '' : ' · ' + tr('v4.aj.objectif', { pct: nombre(barreObj) })) } },
-    { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice'), onClick: onNav ? () => onNav('compta') : undefined,
-      attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '' } },
-  ];
-  const connues = cases.filter((c) => c.valeur !== null);
-  // (14 déc., finition) Le bénéfice pas su reste « — » sur SA rangée ; les prix d'achat qui manquent sont LEUR rangée (« Prix d'achat
-  // manquants · 13 », la porte de la saisie) — une seule rangée qui disait les deux se coupait sur deux lignes à 390.
-  const repliees = cases.filter((c) => c.valeur === null).flatMap((c) => {
-    const porte = c.cle === 'benefice' && porteB;
-    const r = { cle: c.cle, libelle: <>{ic(c.cle === 'mois' ? 'euro' : 'chart')}{c.libelle}</>, valeur: null, onClick: c.onClick,
-      attrs: { ...c.attrs, 'aria-label': undefined, 'data-v4-replie': c.cle } };
-    return porte ? [r, { cle: 'prix', libelle: <>{ic('tag')}{tr('rc.titre.achat')}</>, valeur: nombre(nPrix), onClick: onSaisirPrix,
-      attrs: { 'data-v4-porte': 'prix', 'data-v4-prix-manquants': String(nPrix), 'aria-label': tr('jour.prixManquantsN', { n: nPrix }) } }] : [r];
-  });
-  const lignes = [...repliees, ...infos];
+  // (14 déc., finition) Les prix d'achat qui manquent au bénéfice de la semaine sont LEUR rangée (« Prix d'achat manquants · 13 »,
+  // la porte de la saisie en série) ; les indicateurs par période gardent « — » pour le chiffre pas su (§5).
+  if (pret && porteB) infos.unshift({ cle: 'prix', libelle: <>{ic('tag')}{tr('rc.titre.achat')}</>, valeur: nombre(nPrix), onClick: onSaisirPrix,
+    attrs: { 'data-v4-info': 'prix', 'data-v4-porte': 'prix', 'data-v4-prix-manquants': String(nPrix), 'aria-label': tr('jour.prixManquantsN', { n: nPrix }) } });
   return (
     <>
-      {/* Ce mois (vers l'objectif posé) · Bénéfice de la semaine (sa couverture) : les chiffres de « Tes chiffres ». */}
-      {connues.length ? <DuoCases attrs={{ className: 'n-v4-duo n-v4-duo-plus', 'data-v4-plus': '', 'data-v4-seul': connues.length === 1 ? '' : undefined }} cases={connues}/> : null}
+      {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
+      <IndicateursPeriodes ind={ind} series={series} montant={montant} barreMois={barreObj} onNav={onNav}/>
       {parSiteVu.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSiteVu.map((s) => s.cle + ':' + s.n).join(',') }}
         sites={parSiteVu.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
-      {lignes.length ? <ListeChiffres lignes={lignes} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(','), 'data-v4-replies': repliees.map((x) => x.cle).join(',') || undefined }}/> : null}
+      {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}
     </>
   );
 }

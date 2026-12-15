@@ -113,7 +113,7 @@ export default {
   "tableau.chercherAchat": "Einkauf, Nr., Code suchen…",
   "tableau.videAchats": "Noch kein Einkauf hier.",
   "ext.groupe.lies": "Erkannte und verknüpfte Konten",
-  "ext.lies.pied": "Konto trennen: Einstellungen → Meine Konten.",
+  "ext.lies.pied": "Konto trennen: Einstellungen → Plattformen → Meine Konten.",
   "ext.lies.ici": "von diesem Browser gesehen",
   "ext.lies.version": "Erweiterung {v}",
   "ext.lies.lie": "Verknüpft",
@@ -403,4 +403,5 @@ export default {
   "la.inv.lot": "Paket · verknüpft: {k} von {n} — wähle den nächsten Artikel",
   "la.inv.lotSans": "Paket · {k} verknüpft: wähle den nächsten Artikel",
   "tableau.pilule.tous": "Alle",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
+  "av.arriveA": "Kommt an: {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
 };

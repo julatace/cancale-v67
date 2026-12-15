@@ -25,11 +25,12 @@ const APP = path.join(RACINE, 'src', 'App.jsx');
 
 const MUTATIONS = {
   'annulee-ignoree': ['sortie', '  if (annulee) return false;\n', ''],
-  'colis-fait-suffit': ['sortie', "export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur']);", "export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur', 'colis-fait']);"],
+  'colis-fait-suffit': ['sortie', "export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur', 'vinted', 'email-tx', 'finalisee', 'recue']);", "export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur', 'vinted', 'email-tx', 'finalisee', 'recue', 'colis-fait']);"],
   'absence-sort': ['sortie', "  return !!(raison && typeof raison === 'object' && PREUVES_DEPART_STOCK.includes(raison.type));", '  return true;'],
   'preuve-ignoree': ['sortie', "  return !!(raison && typeof raison === 'object' && PREUVES_DEPART_STOCK.includes(raison.type));", '  return false;'],
   'remettre-ecrase': ['sortie', "  if (Object.keys(slots).some((c) => slots[c] && slots[c].m === m.id && slots[c].i === i)) return { slots, remise: false, raison: 'sa case est prise' };\n", ''],
-  'app-sans-preuve': ['app', 'raison: raisonDepart })) continue;', 'raison: null })) continue;'],
+  // (14 déc.) La sortie passe par `candidatsVinted` (src/sortieExpedition.js, audit-sortie-seule) : la preuve est `partisStock`.
+  'app-sans-preuve': ['app', 'raison: (tx) => partisStock.get(String(tx)) || null,', 'raison: () => null,'],
 };
 
 let ko = 0;
@@ -76,9 +77,9 @@ async function controles(mut) {
   // E6 App.jsx.
   let app = fs.readFileSync(APP, 'utf8');
   if (mut && MUTATIONS[mut][0] === 'app') { const [, a, b] = MUTATIONS[mut]; app = app.replace(a, b); }
-  const bloc = (() => { const i = app.indexOf('const statutParti = venteSortieDuStock(o), raisonDepart = partisVinted.get('); return i < 0 ? '' : app.slice(i - 600, i + 900); })();
-  dit(/partieDuStock\(\{ statutParti, annulee, raison: raisonDepart \}\)/.test(bloc) && /classifyOrderStatus\(String\(o\.status\)\) === 'cancelled' \|\| venteQuiRevient\(o\)/.test(bloc), 'E6 App.jsx : la sortie passe par `partieDuStock` avec la preuve partagée (`partisVinted`) et écarte annulée/retour', bloc.slice(0, 200));
-  dit(/\[sales\.items, listings\.items, porteursNum, baseKO, lbcLu, lbcVentes, ebayCmd, lbcItemsBenef, ventesVc, partisVinted\]/.test(app), 'E6 l\'effet se relance quand une preuve de départ arrive (`partisVinted` dans ses dépendances)', '');
+  const bloc = (() => { const i = app.indexOf('for (const [cle, c] of candidatsVinted({'); return i < 0 ? '' : app.slice(i - 600, i + 900); })();
+  dit(/raison: \(tx\) => partisStock\.get\(String\(tx\)\) \|\| null/.test(bloc) && /classifyOrderStatus\(String\(o\.status\)\) === 'cancelled' \|\| venteQuiRevient\(o\)/.test(bloc), 'E6 App.jsx : la sortie passe par `candidatsVinted` (donc `partieDuStock`) avec la preuve partagée (`partisStock`) et écarte annulée/retour', bloc.slice(0, 200));
+  dit(/\[sales\.items, listings\.items, porteursNum, baseKO, lbcLu, lbcVentes, ebayCmd, lbcItemsBenef, ventesVc, partisVinted, partisStock\]/.test(app), 'E6 l\'effet se relance quand une preuve de départ arrive (`partisStock` dans ses dépendances)', '');
 }
 
 (async () => {
