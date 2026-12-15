@@ -8,7 +8,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 import React from 'react';
 import { tr } from '../../i18n/index.js';
-import { Segmente } from '../index.js';
+import { Segmente, Pourquoi } from '../index.js';
 import { GrandChiffre, BoutonBlanc, DuoCases, Lab, ListeChiffres } from '../v4.jsx';
 import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
@@ -74,8 +74,11 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // (14 déc., chiffres-coherents) Bénéfice PAS SU avec des prix manquants : « — [42 prix manquants ›] » sur la ligne du grand
   // chiffre (jamais un grand « — » seul ni 0). La boîte garde la géométrie de l'attente (titre, ligne de 64, ligne de 28) : rien
   // ne bouge quand la lecture arrive (onglets-v3 V1, layout-shift = 0).
-  const raisonEl = raison ? <span className="n-v4a-heros-raison" data-arg-raison={H.raison || 'rien'}>{raison}</span> : null;
-  const pilEnHaut = lu && hv == null && !!(pilManque || raisonEl);
+  // (14 déc., ordi-sobre — décision du coordinateur, fusionnée avec chiffres-coherents) la raison d'un bénéfice inconnu SANS prix
+  // manquant va sous « Pourquoi ? » (repliée) : l'écran ne dit « Ouvre Ventes une fois » qu'UNE fois (le graphique) ; la tuile dit « — ».
+  // Les prix manquants gardent leur pilule sur la ligne du grand chiffre (chiffres-coherents).
+  const raisonEl = raison ? <Pourquoi attrs={{ 'data-arg-raison': H.raison || 'rien' }}>{raison.charAt(0).toUpperCase() + raison.slice(1)}</Pourquoi> : null;
+  const pilEnHaut = lu && hv == null && !!pilManque;
   const sous = !lu ? '' : pilEnHaut ? marge : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
     {pilManque}
     {raisonEl}</>;
@@ -145,7 +148,7 @@ export function VueArgentV4({ V, montant, avant = null }) {
               attrs={{ 'data-arg-heros': 'benefice', 'data-arg-heros-inconnu': lu && hv == null ? '' : undefined, 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
             {recuVisible.length ? <ListeChiffres lignes={recuVisible} attrs={{ 'data-arg-recu-liste': '' }}/> : null}
           </div>
-          <div className="n-v4a-b-graphe">
+          <div className="n-v4a-b-graphe" data-arg-graphe-rien={G && (G.pasPublie || G.n === 0) ? '' : undefined}>
             {recuFondu && recuLigneR ? <span hidden {...recuLigneR.attrs} aria-label={undefined} data-arg-recu-fondu=""/> : null}
             <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
               suite={vsFondu} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? tr('v4g.pasPublie') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>

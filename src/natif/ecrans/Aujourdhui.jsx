@@ -878,7 +878,13 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
       </Page>
     );
   }
-  if (!ordinateur) {
+  // ⚠️⚠️ (14 déc., ordi-sobre — Julien : « je veux que ce soit pareil que l'iPhone », « même le rendu est moins beau que sur
+  // iPhone ») À L'ORDINATEUR AUSSI, Aujourd'hui est la maquette v4 — la validée pour l'ordinateur (docs/design/maquettes-validees/v4/
+  // png/50-ordi-aujourdhui.jpg) : les MÊMES composants que le téléphone (GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab,
+  // PhotosQuatre, AujourdhuiV4Plus), posés en deux colonnes (le chiffre, la courbe et LE bouton blanc à gauche ; le porte-monnaie
+  // et les dernières ventes à droite). L'ancienne grille de cartes de l'ordinateur ne se montre plus (elle reste plus bas, pour
+  // l'état sans compte). Les nombres viennent des mêmes sources : rien n'est recalculé.
+  if (!ordinateur || aucunCpt !== true) {
     const v4 = lignesV.slice(0, 4);
     // (14 déc., audit visuel #8) LE grand chiffre = les 7 DERNIERS JOURS (`courbe.fenetres[7]`), la MÊME source que la courbe juste
     // dessous et que le « 7 j » de l'ordinateur (avant : `stats.semaine`, la semaine calendaire — 567 € ici, 979 € là, pour les mêmes
@@ -916,10 +922,14 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         <div className="n-v4-journee">
           {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1></div>{teteDroite}</header> : null}
           {coqueOrdi ? <PlaceRobot ecran="journee" marge={{ marginLeft: 16, marginRight: 16 }}/> : null}
+          {/* (14 déc., ordi-sobre) À l'ordinateur la coque ne pose pas « N choses à régler » en tête de Messages (App.jsx, `!ordi`) :
+              la ligne reste ICI, sous le titre, comme dans l'ancienne grille — aucune alerte ne disparaît de l'ordinateur. */}
+          {ordinateur ? <div data-tb="alertes"><LigneAlertes Icon={Icon}/></div> : null}
           {/* (9 déc., retirer-partout-auto — Julien : « tu proposes au vendeur d'aller retirer lui-même les articles ») une vente
               prouvée encore en ligne ailleurs : SA carte, en tête, seulement tant qu'il y a quelque chose à retirer (connue dès la
               première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}
           {retrait}
+          <div className="n-v4-j-gauche">
           <GrandChiffre libelle={V && V.partiel ? tr('v4.vendu.7jMoins') : tr('v4.vendu.7j')} valeur={valeurV} unite={uV}
             sous={nbV != null ? tr('v4.ventes', { n: nbV }) : ''} ecart={ecart}
             attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': '7j', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
@@ -933,6 +943,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             attrs={{ 'data-v2-geste-jour': peutImprimer ? 'imprimer' : rienSu ? 'rien' : versBordereaux ? 'passu' : 'lecture', 'data-v2-principal': peutImprimer ? String(plein.n) : undefined, 'data-v2-principal-exact': peutImprimer ? (plein.exact === false ? '0' : '1') : undefined }}>
             {peutImprimer ? tr('v2.imprimer', { n: plein.n }) : rienSu ? tr('v4.rienImprimer') : tr('v4.imprimer')}
           </BoutonBlanc>}
+          </div>
+          <div className="n-v4-j-droite">
           {/* (14 déc., audit visuel #19) Lu et PAS SU (aucun porte-monnaie relevé) : UNE rangée « Porte-monnaie Vinted — » qui ouvre le
               porte-monnaie sur Vinted, plus deux grandes cases vides. En lecture, les deux cases gardent leur place (rien ne bouge). */}
           {pmForme.current === 'rangee' && !pm ? <ListeChiffres attrs={{ 'data-v2-bloc': 'portemonnaie', 'data-pm-replie': '', 'data-pm-attente': '', 'data-pm-dispo': '' }} lignes={[{ cle: 'pm', valeur: null,
@@ -950,6 +962,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
                 <VignetteVenteV4 l={l} Photo={Photo}/>
               </CaseInventaire>))}
           </PhotosQuatre>
+          </div>
           {ventes && Array.isArray(ventes.pasRelues) && ventes.pasRelues.length ? <React.Suspense fallback={null}><NoteVentesPasRelues liste={ventes.pasRelues} lieu="journee"/></React.Suspense> : null}
           {/* (11 déc., lot ebay-apres-vente) Au téléphone « Ce matin » n'est plus sur Aujourd'hui (maquette v3) : ses deux lignes eBay
               (ce qu'eBay attend de toi, date LUE ; vendue ailleurs encore achetable sur eBay) viennent ICI, sous les ventes (rien ne

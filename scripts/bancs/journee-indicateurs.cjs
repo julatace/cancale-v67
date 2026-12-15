@@ -86,13 +86,15 @@ const relever = () => {
       await P.pret(o.pg); await o.pg.waitForTimeout(2500);
       const R = await o.pg.evaluate(relever);
       const tag = vue;
-      const tel = W < 760;
+      // (14 déc., ordi-sobre — Julien : « pareil que l'iPhone ») à l'ordinateur, Aujourd'hui prend la composition du téléphone
+      // (deux colonnes) : sans le bloc « Chiffres » de l'ancienne page, les indicateurs ont la forme du téléphone et la même règle.
+      const tel = W < 760 || !!(await o.pg.$('.n-v4-journee'));
       // I1
       dire(tel ? (R.seg === 'jour,semaine,mois' && R.blocs.length === 1 && R.blocs[0].cases.map((c) => c.cle).join(',') === ORDRE)
         : (R.blocs.map((b) => b.p).join(',') === 'jour,semaine,mois' && R.blocs.every((b) => b.cases.map((c) => c.cle).join(',') === 'panier,benefice')),
         `${tag} · I1 ${tel ? 'sélecteur Jour · Semaine · Mois, CA · panier · bénéfice' : 'trois périodes côte à côte, panier · bénéfice (le CA est dans « Chiffres »)'} (${R.blocs.map((b) => b.p + ':' + b.cases.map((c) => c.cle).join('+')).join(' ')})`);
       const V = R.valeurs;
-      if (!tel) {
+      if (W >= 760 && !tel) {
         const dbl = await o.pg.evaluate(() => { const ch = document.querySelector('[data-v2-bloc="chiffres"]'); return { ch: !!ch, vendu: !!(ch && ch.querySelector('[data-v2-stat="vendu"]')) }; });
         dire(dbl.ch && dbl.vendu, `${tag} · I8 ordinateur : le CA en chiffre une seule fois (dans « Chiffres »)`);
       }

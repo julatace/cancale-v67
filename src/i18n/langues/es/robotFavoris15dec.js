@@ -4,6 +4,8 @@ export default {
   "robotfav.annonce_1_0": "Tienes 1 favorito nuevo. Hora del envío: —.",
   "robotfav.annonce": "Tienes {n} favoritos nuevos. El primero sale en {d} min, luego uno cada {a} a {b} min.",
   "robotfav.annonce_0": "Tienes {n} favoritos nuevos. Hora del primer envío: —. Luego uno cada {a} a {b} min.",
+  "robotfav.annonce_maintenant": "Tienes {n} favoritos nuevos. Envío el primero ahora, luego uno cada {a} a {b} min.",
+  "robotfav.annonce_1_maintenant": "Tienes 1 favorito nuevo. Lo envío ahora.",
   "robotfav.cours": "{f}/{n} enviados",
   "robotfav.fini": "Hecho: {m} mensajes enviados.",
   "robotfav.fini_1": "Hecho: 1 mensaje enviado.",

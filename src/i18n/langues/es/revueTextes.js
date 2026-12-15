@@ -251,4 +251,9 @@ export default {
   "rt.reg.marge.d": "VRM calcula el IVA sobre tu margen.",
   "rt.reg.aucun": "Estatus aún sin elegir",
   "rt.reg.aChoisir": "Por elegir",
+  // (15 déc., zéro défaut) Retours › « Ce que VRM lit » : la raison d’un site, courte et traduite
+  "rt.lit.lecture": "leyendo…",
+  "rt.lit.pasLu": "no leído: {quoi}",
+  "rt.lit.ebayPasLu": "no se pudo leer",
+  "rt.lit.jamaisVu": "VRM aún no lo lee",
 };

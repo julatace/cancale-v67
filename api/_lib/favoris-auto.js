@@ -200,7 +200,7 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   //    règles que le tri (après l'allumage, moins de 3 jours, identité prouvée, couple jamais traité, pas écarté, personne pas
   //    contactée ces 30 jours, pas sauté à ce tour). `null` : pas su (aucune cible fournie) — jamais 0 à la place.
   const aVenir=Array.isArray(cibles)?compterAVenir(d,owner,cibles,sauts,maintenant):null;
-  // (15 déc., revue) QUAND part le prochain message — le robot le dit (« Le premier part dans 25 min ») : un message posé ⇒ dès
+  // (15 déc., revue) QUAND part le prochain message — le robot le dit (« J'envoie le premier maintenant », sinon « dans N min ») : un message posé ⇒ dès
   //    que l'écart entre deux messages le permet ; sinon l'heure où l'attente du prochain favori finit (`attenteFavoriMs`, la
   //    même graine que le tri), ou la fin de l'écart en cours. Rien de daté ⇒ absent (« — » chez le robot), jamais deviné.
   const premierA=ajoute?Math.max(maintenant,Number(g.prochain)||0):Number.isSafeInteger(prochain)&&prochain>0?Math.max(prochain,maintenant):null;

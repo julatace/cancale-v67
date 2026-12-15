@@ -5,7 +5,7 @@
 //  envoyer… Si l'envoi des favoris a été fait… tout clair, parfait, net, précis. » Le VRAI vrm-capte.js + vrm-ui.js + vrm-badge.js
 //  dans Chromium, reliés au VRAI fond (background.js en vm, `_pont-panneau.cjs`) ; la série posée dans le stockage par la VRAIE
 //  règle (src/robotFavoris.js). Données inventées (dépôt public). On juge des FAITS (textes rendus, attributs, messages) :
-//   F1  à la première page de Vinted : après le bonjour, « Tu as 4 nouveaux favoris. Je les envoie un par un, toutes les 3 à 12 min. »
+//   F1  à la première page de Vinted : après le bonjour, « Tu as 4 nouveaux favoris. J’envoie le premier maintenant, puis un toutes les 1 à 2 min. » (15 déc. : « Pk 25 mins fait direct », « Fait 1 a 2 mins »)
 //   F2  un envoi relu : « 2/4 envoyés » (dit une fois) ;
 //   F3  la fin : « Fait : 3 messages, dont 1 lot pour @camille_banc. » avec la coche ;
 //   F4  un arrêt qui attend SON geste (« En pause (ton choix)… ») porte « Ouvrir », qui ouvre le panneau sur la bonne page ;
@@ -49,7 +49,7 @@ async function teinter(pg, theme) {
 async function series() {
   const R = await import(pathToFileURL(path.join(P.RACINE, 'src', 'robotFavoris.js')).href);
   const t = Date.now();
-  const annonce = R.rfSuivante(null, { quoi: 'tour', aVenir: 4, premierA: t + 25 * P.MIN }, t - 3 * P.MIN);
+  const annonce = R.rfSuivante(null, { quoi: 'tour', aVenir: 4, premierA: t + 40000 }, t - 3 * P.MIN);   // le premier part tout de suite (20 à 60 s)
   let cours = R.rfSuivante(annonce, { quoi: 'envoye', couverts: 1 }, t - 2 * P.MIN); cours = R.rfSuivante(cours, { quoi: 'envoye', couverts: 1 }, t - P.MIN);
   let fini = R.rfSuivante(cours, { quoi: 'envoye', couverts: 2, lot: { pseudo: 'camille_banc' } }, t - 30000); fini = R.rfSuivante(fini, { quoi: 'tour', aVenir: 0 }, t - 20000);
   const pause = R.rfSuivante(cours, { quoi: 'arret', code: 'pause' }, t - 10000);
@@ -65,8 +65,7 @@ async function sceneRobot(nav, cfg, theme, S) {
   try {
     await teinter(t.pg, theme);
     const e1 = await attendre(t.pg, (e) => /nouveaux favoris/.test(e.dit) && !/…$/.test(e.dit) && e.dit.endsWith('min.'), 30000);
-    const m1 = e1 && /^Tu as 4 nouveaux favoris\. Le premier part dans (\d+) min, puis un toutes les 3 à 12 min\.$/.exec(e1.dit);
-    dit(!!m1 && +m1[1] >= 1 && +m1[1] <= 25, `${nom} · F1 au retour sur Vinted : « Tu as 4 nouveaux favoris. Le premier part dans N min, puis un toutes les 3 à 12 min. » (l’heure prévue chez VRM)`, e1);
+    dit(!!e1 && e1.dit === 'Tu as 4 nouveaux favoris. J’envoie le premier maintenant, puis un toutes les 1 à 2 min.', `${nom} · F1 au retour sur Vinted : « Tu as 4 nouveaux favoris. J’envoie le premier maintenant, puis un toutes les 1 à 2 min. »`, e1);
     await t.pg.waitForTimeout(150); await photo('1-annonce');
     await attendre(t.pg, (e) => !e.parle, 12000);
     await sl.set({ vrmRobotFavoris: { [P.UID]: S.cours } });
@@ -116,6 +115,7 @@ const LIRE_P = () => {
     lot: q('[data-au7-lot]') ? q('[data-au7-lot]').getAttribute('data-au7-lot') : null, lotTexte: q('[data-au7-lot]') ? q('[data-au7-lot]').textContent : '', sw: sw ? { h: h(sw), w: Math.round(sw.getBoundingClientRect().width), on: sw.getAttribute('aria-checked') } : null,
     bouton: bt ? { h: h(bt), texte: bt.textContent.trim() } : null,
     bilan: !!q('[data-fav-auto-bilan]'),
+    premier: q('[data-au7-premier]') ? q('[data-au7-premier]').textContent.replace(/\u00a0/g, ' ').trim() : null,
     autoRythme: q('[data-au7-auto-rythme]') ? [...q('[data-au7-auto-rythme]').querySelectorAll('b,.v6')].map((x) => x.textContent.replace(/\u00a0/g, ' ').trim()).join(' · ') : null,
     rythmeToi: q('[data-au7-rythme] b') ? q('[data-au7-rythme] b').textContent.trim() : null,
     retours: [...r.querySelectorAll('[data-par-retour],[data-auto-retour]')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim()),
@@ -145,7 +145,8 @@ async function scenePanneau(nav, cfg, theme, S) {
     dit(!!e && e.bouton && e.bouton.texte === 'Pause' && e.bouton.h >= 44, `${nom} · P1 « Pause » de l’agent : ${e && e.bouton ? e.bouton.h : '?'} px`, e && e.bouton);
     dit(!!e && !e.debord, `${nom} · P1 rien ne déborde`);
     dit(!!e && !e.bilan, `${nom} · P1 une seule source : la série du robot dit les envois, aucun « Rien d’envoyé aujourd’hui » à côté`, e && e.bilan);
-    dit(!!e && e.autoRythme === 'Envoi automatique · 3 à 12 min, au hasard' && e.rythmeToi === 'Quand tu lances toi-même', `${nom} · P1 un rythme vrai pour chaque envoi : « Envoi automatique · 3 à 12 min » et « Quand tu lances toi-même »`, e && { a: e.autoRythme, t: e.rythmeToi });
+    dit(!!e && e.autoRythme === 'Envoi automatique · 1 à 2 min, au hasard' && e.rythmeToi === 'Quand tu lances toi-même', `${nom} · P1 un rythme vrai pour chaque envoi : « Envoi automatique · 1 à 2 min » et « Quand tu lances toi-même »`, e && { a: e.autoRythme, t: e.rythmeToi });
+    dit(!!e && /^Premier message : 20 à 60 s après le favori/.test(String(e.premier || '')), `${nom} · P1 « Pourquoi ? » dit l’attente vraie du premier message : « 20 à 60 s après le favori » (plus « 10 à 60 min »)`, e && e.premier);
     dit(!!e && e.retours.length === 1 && new Set(e.titres).size === e.titres.length, `${nom} · P1 un seul retour, aucun titre en double`, e && { r: e.retours, t: e.titres });
     dit(!!e && !e.couleurs.some((c) => INTERDITS.includes(c) || /rgb\(2[0-5]\d, 1[0-6]\d, [0-6]?\d\)/.test(c)), `${nom} · P1 aucune couleur interdite (ni #2E3339/#22262B/#383E45, ni orange)`, e && e.couleurs);
     await t.pg.evaluate(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ag7]'); if (s) s.scrollIntoView({ block: 'center' }); });

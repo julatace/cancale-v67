@@ -108,4 +108,6 @@ export default {
   "ac.dr.commentOui": "Flat-rate tax payment: turnover is reported for information, the tax is already paid with your contributions. 2042-C-PRO notice read on 29 October 2026.",
   "ac.dr.commentDate": "A sale counts in the year it is paid out (“Order completed”). Without a payout date it is in no month: it is shown apart, never guessed.",
   "ac.dr.voir": "The amount, the box and its source: “Your income tax return”, above.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ac.qr.peuCourt": "Not enough linked sales yet",
 };
