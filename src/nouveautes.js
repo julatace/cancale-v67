@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., revue-parfaite-a) docs/passation/2026-12-15-revue-parfaite-a.md : une vente Leboncoin lue se dit lue ; l'île jamais vide.
+  { id: 'revue-a-leboncoin-lu', date: '2026-12-15', titre: 'Ventes Leboncoin : lues, et dit clairement', phrase: 'Une vente Leboncoin lue ne dit plus « pas encore lus ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   // (15 déc., favoris-direct) docs/passation/2026-12-15-favoris-direct.md : le premier message part tout de suite, puis 1 à 2 min (ext. 5.653.0).
   { id: 'favoris-direct', date: '2026-12-15', titre: 'Favoris : le premier message part tout de suite', phrase: 'Premier message tout de suite, puis toutes les 1 à 2 min.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (15 déc., favoris-auto-lots) docs/passation/2026-12-15-favoris-auto-lots.md : l'agent des favoris propose un lot, le robot dit tout (ext. 5.651.0).
