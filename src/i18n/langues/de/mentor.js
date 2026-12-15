@@ -1,7 +1,7 @@
 // de · le conseiller (15 déc. 2026, lot mentor-accompagnement) — src/mentor/, phrases de 8 mots au plus
 export default {
   "mentor.recu.mention": "Kein Beleg",
-  "mentor.recu.mention.attendu": "Beleg noch nicht da",
+  "mentor.recu.mention.attendu": "Beleg ausstehend",
   "mentor.recu.sansBoite": "Kein Beleg: E-Mail-Postfach nicht verbunden.",
   "mentor.recu.compteMuet": "Kein Beleg: dieses Konto sendet keine E-Mails.",
   "mentor.recu.avantBoite": "Kauf vor dem verbundenen Postfach: kein Beleg.",

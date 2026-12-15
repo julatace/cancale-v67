@@ -10,7 +10,7 @@
 //    « sans-boite » : aucune adresse retenue, aucun e-mail jamais reçu ;
 //    « reliee »     : la boîte reçoit (le reçu de l'achat 1 est là), les autres reçus pas encore arrivés.
 //  Il juge :
-//    A. Achats : la ligne d'un achat sans reçu le DIT (« Pas de reçu » / « Reçu pas encore arrivé »), celle d'un achat
+//    A. Achats : la ligne d'un achat sans reçu le DIT (« Pas de reçu » / « Reçu attendu »), celle d'un achat
 //       avec reçu ne dit rien ; aucune ligne ne change de hauteur ;
 //    B. la fiche de l'achat porte le robot, sa phrase (≤ 8 mots), « Recevoir mes reçus » (44 px) qui ouvre E-mails ;
 //       avec la boîte reliée, ce n'est plus un problème de connexion : « Reçu pas encore arrivé » ;
@@ -153,7 +153,7 @@ async function achats(b, vp, monde, sombre) {
   await pg.waitForTimeout(2500);
   const m = await pg.evaluate(() => {
     const de = (tx) => { const el = document.querySelector(`[data-av-tuile="${tx}"], [data-tt-ligne="${tx}"], [data-achat-tx="${tx}"]`); if (!el) return null; const z = el.closest('[data-mentor-mention]') || el.querySelector('[data-mentor-mention]') || (el.hasAttribute('data-mentor-mention') ? el : null); // La mention se LIT en entier : son texte n'est pas coupé par les points de suspension de sa ligne.
-      const lisible = (() => { const mots = ['Pas de reçu', 'Reçu pas encore arrivé']; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+      const lisible = (() => { const mots = ['Pas de reçu', 'Reçu attendu']; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
         while ((n = w.nextNode())) { for (const m2 of mots) { const i = n.data.indexOf(m2); if (i < 0) continue; const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + m2.length);
           const rr = r.getBoundingClientRect(); let p = n.parentElement; while (p && p !== el && getComputedStyle(p).overflow === 'visible') p = p.parentElement; const rp = (p || el).getBoundingClientRect();
           return rr.right <= rp.right + 1 && rr.width > 0; } } return null; })();
@@ -163,8 +163,8 @@ async function achats(b, vp, monde, sombre) {
   if (monde === 'sans-boite') {
     dit(m.a2 && m.a2.etat === 'sansBoite' && /Pas de reçu/.test(m.a2.texte) && m.a2.lisible === true, `${T} A la ligne d’un achat sans reçu dit « Pas de reçu », en entier`, JSON.stringify(m.a2));
   } else {
-    dit(m.a1 && m.a1.etat === '' && !/Pas de reçu|pas encore arrivé/.test(m.a1.texte), `${T} A l’achat dont le reçu est là ne dit rien`, JSON.stringify(m.a1));
-    dit(m.a2 && m.a2.etat === 'attendu' && /pas encore arrivé/.test(m.a2.texte) && m.a2.lisible === true, `${T} A boîte reliée : « Reçu pas encore arrivé » (pas un problème de connexion)`, JSON.stringify(m.a2));
+    dit(m.a1 && m.a1.etat === '' && !/Pas de reçu|Reçu attendu/.test(m.a1.texte), `${T} A l’achat dont le reçu est là ne dit rien`, JSON.stringify(m.a1));
+    dit(m.a2 && m.a2.etat === 'attendu' && /Reçu attendu/.test(m.a2.texte) && m.a2.lisible === true, `${T} A boîte reliée : « Reçu attendu » (pas un problème de connexion)`, JSON.stringify(m.a2));
     dit(m.a1 && m.a2 && m.a1.h === m.a2.h, `${T} A la mention ne change pas la hauteur de la ligne`, `${m.a1 && m.a1.h} / ${m.a2 && m.a2.h}`);
   }
   await pg.evaluate(() => { const el = document.querySelector('[data-av-tuile="81000002"], [data-tt-ligne="81000002"], [data-achat-tx="81000002"]'); if (el) el.scrollIntoView({ block: 'center' }); });

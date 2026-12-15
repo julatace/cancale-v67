@@ -1,7 +1,7 @@
 // it · le conseiller (15 déc. 2026, lot mentor-accompagnement) — src/mentor/, phrases de 8 mots au plus
 export default {
   "mentor.recu.mention": "Nessuna ricevuta",
-  "mentor.recu.mention.attendu": "Ricevuta non ancora arrivata",
+  "mentor.recu.mention.attendu": "Ricevuta in attesa",
   "mentor.recu.sansBoite": "Nessuna ricevuta: email non collegata.",
   "mentor.recu.compteMuet": "Nessuna ricevuta: questo account non invia email.",
   "mentor.recu.avantBoite": "Acquisto precedente all’email collegata: nessuna ricevuta.",

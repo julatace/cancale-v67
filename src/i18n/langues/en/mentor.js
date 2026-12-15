@@ -1,7 +1,7 @@
 // en · le conseiller (15 déc. 2026, lot mentor-accompagnement) — src/mentor/, phrases de 8 mots au plus
 export default {
   "mentor.recu.mention": "No receipt",
-  "mentor.recu.mention.attendu": "Receipt not here yet",
+  "mentor.recu.mention.attendu": "Receipt pending",
   "mentor.recu.sansBoite": "No receipt: email inbox not linked.",
   "mentor.recu.compteMuet": "No receipt: this account sends no email.",
   "mentor.recu.avantBoite": "Bought before your inbox was linked: no receipt.",

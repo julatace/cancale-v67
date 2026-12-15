@@ -1,7 +1,7 @@
 // fr · le conseiller (15 déc. 2026, lot mentor-accompagnement) — src/mentor/, phrases de 8 mots au plus
 export default {
   "mentor.recu.mention": "Pas de reçu",
-  "mentor.recu.mention.attendu": "Reçu pas encore arrivé",
+  "mentor.recu.mention.attendu": "Reçu attendu",
   "mentor.recu.sansBoite": "Pas de reçu, boîte e-mail pas reliée.",
   "mentor.recu.compteMuet": "Pas de reçu, ce compte n’envoie aucun e-mail.",
   "mentor.recu.avantBoite": "Achat d’avant ta boîte reliée, aucun reçu.",

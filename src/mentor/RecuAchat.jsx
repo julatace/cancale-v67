@@ -1,7 +1,7 @@
 // ── LE REÇU D'UN ACHAT : la mention de la ligne, le conseiller de la fiche, le résumé de Factures (15 déc. 2026) ───────────
 // Julien : « je peux voir l'achat, le montant, le point relais, le numéro de suivi, mais pas la facture. Montre-le à
 // l'utilisateur pour lui dire de connecter son adresse mail, pour avoir une preuve d'achat ». La règle : src/mentor/regle.js.
-//   · la LIGNE (Achats) : « Pas de reçu » / « Reçu pas encore arrivé », un texte dans une ligne qui existe déjà (rien ne bouge) ;
+//   · la LIGNE (Achats) : « Pas de reçu » / « Reçu attendu » (la fiche dit « Reçu pas encore arrivé. »), un texte dans une ligne qui existe déjà (rien ne bouge) ;
 //   · la FICHE de l'achat (ouverte depuis la ligne) : le conseiller, sa phrase, SA touche (« Recevoir mes reçus » ou
 //     « Attestation »), « Pourquoi ? » ;
 //   · ARGENT → FACTURES : UN résumé « 12 achats sans reçu cette année · Recevoir mes reçus », en fin de page (rien dessous ne

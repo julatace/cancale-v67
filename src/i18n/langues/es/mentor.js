@@ -1,7 +1,7 @@
 // es · le conseiller (15 déc. 2026, lot mentor-accompagnement) — src/mentor/, phrases de 8 mots au plus
 export default {
   "mentor.recu.mention": "Sin recibo",
-  "mentor.recu.mention.attendu": "Recibo aún no llegado",
+  "mentor.recu.mention.attendu": "Recibo pendiente",
   "mentor.recu.sansBoite": "Sin recibo: correo no vinculado.",
   "mentor.recu.compteMuet": "Sin recibo: esta cuenta no envía correos.",
   "mentor.recu.avantBoite": "Compra anterior a tu correo vinculado: sin recibo.",
