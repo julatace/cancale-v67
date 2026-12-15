@@ -63,9 +63,11 @@ export const marqueTaille = (r) => joint(...marqueTailleM(r));
 // La date limite en mots : LUE ⇒ « avant le 22 nov. · dans 3 j » ; ESTIMÉE ⇒ « vers le 22 nov. » (jamais « en retard », §5).
 // (5 déc., D1) Une vente sans N° : « Attente Vinted » pour une vente VINTED seulement (son N° viendra de la lecture de Vinted) ;
 // une vente Leboncoin, Vestiaire ou eBay sans N° le dit sans nommer un autre site (« Sans N° »).
+// (14 déc., Julien : « attente Vinted ça veut rien dire ») « N° ? » partout, à côté du titre de la vente (le tampon écrit
+// « <titre> · N° ? ») ; les attributs gardent l'état (Vinted ou autre site).
 export const attenteNum = (r) => (r && r.site && r.site !== 'vinted'
-  ? <span key="attente-num" className="n-vr-attente" data-vl-sans-num={r.site}>{tr('vl.sansNumSite')}</span>
-  : <span key="attente-vinted" className="n-vr-attente" data-vl-attente-vinted="">{tr('vl.attenteVinted')}</span>);
+  ? <span key="attente-num" className="n-vr-attente" data-vl-sans-num={r.site}>{tr('tampons.apx.numQ')}</span>
+  : <span key="attente-vinted" className="n-vr-attente" data-vl-attente-vinted="">{tr('tampons.apx.numQ')}</span>);
 
 // La même rangée à envoyer, sans N° : le geste, en gras ; les attributs de l'état (Vinted ou autre site) restent.
 const numAPoser = (r) => <span key="num-a-poser" className="n-vr-attente n-vt-limite" data-vt-ambre="1" data-vn-num-a-poser={r.site || 'vinted'}
