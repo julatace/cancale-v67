@@ -45,19 +45,19 @@ Banc : `scripts/bancs/revue-parfaite-c.cjs` (C1–C10, 4 vues) — 14 rouges sur
 | 19 | Menu (390) | « Une question ? » sur deux lignes dans la tuile | « Questions » (5 langues) ; C18 |
 | 20 | Fraîcheur (coque, « Tout va bien ? ») | toutes les phrases en français dans toutes les langues ; « masqué » reconnu en lisant le TEXTE | `src/fraicheurTextes.js` (`tf`, `ageTraduit`) : clés `fraiche.*`, `tvb.l.*` ; hors de l'app (audits Node), le français tel quel ; `ligneFraicheur` rend le drapeau `masque`, lu par fraicheur.js, ToutVaBien, fiabilite/regles.js, toutVaBienSondes.js. `src/comptesLies.js` (`ageLecture`) est partagé avec api/ : pas touché. |
 | 21 | E-mails (390, panne) | la rangée « Ma boîte e-mail » collée à la carte d'au-dessus (0 px) | `src/boite-emails.css` : 12 px d'air au-dessus ; banc C19. |
-| 22 | Audits | `audit-une-question` lisait l'ancien libellé de la tuile, et sa mutation « entrée retirée du Menu » ne trouvait plus son motif (déjà cassée sur main) ; `audit-francais-differe` : +1 Ko au démarrage (la fraîcheur traduite, texte déplacé) | motif `question.(titre\|tuile)`, mutation réparée (7/7 rougissent) ; budget 86 → 87 Ko, raison écrite. |
+| 22 | Audits | `audit-une-question` lisait l'ancien libellé de la tuile, et sa mutation « entrée retirée du Menu » ne trouvait plus son motif (déjà cassée sur main) | motif `question.(titre\|tuile)`, mutation réparée (7/7 rougissent). |
+| 23 | Français au démarrage | la fraîcheur traduite ajoutait ~1 Ko à la part du démarrage (limite 86 Ko : JAMAIS relevée) | la publication de la ligne sort dans `src/fraicheurPublie.js` (réexportée par `src/fraicheur.js`) : la coque, Ma journée, Mois bouclé et Argent l'importent ; `src/fraicheur.js` (ses phrases) et `gesteCourt` ne partent plus qu'avec `src/LigneFraicheur.jsx` (à la demande). Mesuré : main 87 540 o ; branche avant 86,5 Ko (rouge à 86) ; après 88 018 o (86,0 Ko, vert). Deux phrases « où est l'extension VRM » encore en dur (App.jsx, etatCapture.js) traduites (`fraiche.l.ordiExt`, `fraiche.l.navExt`). |
+| 24 | E-mails (390) | « Ma boîte e-mail » 6 px en retrait de la carte d'état au-dessus | la carte d'état (panne, vide) prend le bord des pilules et des listes (6 px) ; C19 mesure l'air (≥ 8) ET les bords (±1 px) : avant `{air:12,g:6,d:-6}`, après 0/0. |
+| 25 | Notifications | « Ce que tu reçois » : jusqu'à 40 mots par type | une phrase de 8 mots au plus (`notifFam.court.*`, 18 textes × 5 langues), la phrase entière et la note URSSAF sous « Pourquoi ? » ; banc C15b (≤ 8 mots visibles par type, une fois déplié). |
+| 26 | Supprimer mon compte | ~45 textes en dur, en français dans toutes les langues ; « ▾ » d'ancien style | `src/i18n/langues/*/supprimerCompte.js` (`sup.*`, 5 langues, pluriels) ; le mot à taper reste SUPPRIMER (règle du serveur) ; chevron du jeu d'icônes. `audit-textes-courts` : témoin = la clé (son `--prouve` est déjà rouge sur main, pas touché). |
 
-Banc `revue-parfaite-c` : C1–C19, 4 vues — sur origin/main 2 verts / 29 rouges (tel+ordi), après 0 rouge.
+Banc `revue-parfaite-c` : C1–C19 et C15b, 4 vues — sur origin/main 2 verts / 29 rouges (tel+ordi), après 0 rouge.
 
 ## Laissés, avec la raison
 
 - **Organisation** (`src/operations/Operations.jsx`) : le module entier est écrit en français, sans
   `tr()` ; retiré du menu (29 oct.), joignable par Réglages → Stock et rangement — laissé sur décision du
   coordinateur, demande un lot dédié.
-- Notifications : les descriptions de chaque type (dans « Ce que tu reçois », une fois déplié) restent longues
-  (jusqu'à 40 mots, « rappels ») : ce sont les explications qu'il ouvre ; les raccourcir est un lot de texte
-  (15 types × 5 langues).
-- « Supprimer mon compte » (Paramètres → Mon compte) : son titre et sa phrase sont en dur en français.
 - `abonnement-propre` : 15 rouges restants, les mêmes que sur main (18 sur main, dont le plantage) : lecture du
   texte de la page vide alors que la capture la montre pleine, « Gérer » qui lit la page encore « chargement »,
   « compte neuf » et « Page crashed » sur une machine chargée — attentes du banc, pas l'app ; le plantage
