@@ -24,6 +24,7 @@ import { useFaitsAgir, agirMaintenant } from '../agir/porte.js';
 import { cleCourte } from '../agir/court.js';
 import { gardeCentimes, gardePlancher, gardePrixRegle } from '../gardePrix.js';
 import { manquesDepot, ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
+import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (15 déc.) la taille jugée sur la grille servie par Vinted
 import { ecritureMini } from '../publier/avantPublier.js';
 import { feuilleAussi } from '../publier/aussi.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
@@ -165,6 +166,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     }
   }, [taches]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const CV = useCategoriesVinted([fiche && fiche.categorie]);   // avant tout retour : la grille de SA catégorie
   if (!fiche) return null;
   const choisis = SITES_PUB.filter((s) => choix && choix[s]);
   // Les photos : l'extension les relit dans le studio (le N°) ; ici, celles que l'atelier vient de marquer (ou la fiche).
@@ -175,7 +177,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     const uid = choix && choix[site]; if (!uid) return null;
     const v = verdict(site, uid);
     if (!v.ok && !plusTardPossible(site, v)) return { code: 'porte', verdict: v };   // passagère (extension éteinte…) ⇒ enregistrée, la file attend
-    if (site === 'vinted') { const m = manquesDepot(f, nPhotos, 'publier'); return m.manque.length ? { code: 'choisir', champs: m.manque } : null; }
+    if (site === 'vinted') { const m = manquesDepot(f, nPhotos, 'publier', CV.grilleDe(f.categorie) || null); return m.manque.length ? { code: 'choisir', champs: m.manque } : null; }
     if (site === 'leboncoin' || site === 'vestiaire') {
       const t = tacheDe(site);
       const fa = feuilleAussi(faEntree(f, photosComptees(nPhotos)), { sites: [site], reponses: { ...((t && t.reponses) || {}), ...((((f.atelierPub || {}).reponses) || {})[site] || {}) }, pct: {}, deja: { [site]: false }, marqueVc: f.marque ? { etat: 'listee', valeur: f.marque } : null });

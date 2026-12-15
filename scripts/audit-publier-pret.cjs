@@ -54,8 +54,16 @@ async function controles(src, bavard, racine = R, enChemin = '') {
   dit(e0 && e0.prete && e0.premier === '', 'une fiche complète avec ses photos est « Prête »', JSON.stringify(e0));
   const e1 = PR.prEtat && PR.prEtat({ ...pleine, taille: '', prix: null }, 3);
   dit(e1 && !e1.prete && e1.premier === 'prix' && e1.manque.includes('taille'), '« Il manque : le prix » d’abord (dans l’ordre où il remplit), la taille ensuite', JSON.stringify(e1));
-  const e2 = PR.prEtat && PR.prEtat({ ...pleine, taille: '', categorie: 'Femmes > Sacs > Sacs à main' }, 3);
-  dit(e2 && e2.prete, 'un sac (catégorie sans taille) est « Prête » sans taille', JSON.stringify(e2));
+  // (15 déc., « toutes les catégories ») La taille se juge sur la GRILLE servie par Vinted pour SA catégorie — jamais sur un mot.
+  const SML = { options: [{ id: 206, t: 'S' }, { id: 207, t: 'M' }, { id: 208, t: 'L' }] }, SANS = { options: [], sansTaille: true };
+  const robe = { ...pleine, titre: 'Robe Zara', categorie: 'Femmes > Vêtements > Robes', marque: 'Zara', taille: '' };
+  const vase = { ...pleine, titre: 'Vase en grès', categorie: 'Maison > Décoration > Vases', marque: 'Sans marque', taille: '' };
+  const e2 = PR.prEtat && PR.prEtat(vase, 3, SANS);
+  dit(e2 && e2.prete && e2.grille === 'sans', 'un objet dont la grille servie par Vinted est « sans taille » est « Prête » sans taille', JSON.stringify(e2));
+  const e2b = PR.prEtat && PR.prEtat(vase, 3, null);
+  dit(e2b && !e2b.prete && e2b.premier === 'taille' && e2b.grille === 'pas-lue', 'grille pas encore lue : la taille est DEMANDÉE (jamais devinée d’après le nom de la catégorie)', JSON.stringify(e2b));
+  const e2c = PR.prEtat && [PR.prEtat(robe, 3, SML), PR.prEtat({ ...robe, taille: 'XXL' }, 3, SML), PR.prEtat({ ...robe, taille: 'm' }, 3, SML)];
+  dit(e2c && e2c[0].premier === 'taille' && e2c[1].premier === 'taille' && e2c[2].prete && e2c[2].grille === 'lue', 'un vêtement à grille S/M/L : sans taille ou hors grille (XXL) ⇒ « Il manque : la taille » ; « M » de la grille ⇒ « Prête »', JSON.stringify(e2c));
   const e3 = PR.prEtat && PR.prEtat({ ...pleine, taille: '' }, 3);
   dit(e3 && !e3.prete && e3.premier === 'taille', 'des baskets sans taille : « Il manque : la taille »', JSON.stringify(e3));
   dit(PR.prEtat && !PR.prEtat(pleine, 0).prete && PR.prEtat(pleine, 0).premier === 'photos', 'sans photo : « Il manque : les photos »');
@@ -284,10 +292,50 @@ async function controles(src, bavard, racine = R, enChemin = '') {
   const jobs4 = (F4.lignes.vrm_aussi_file.data || F4.lignes.vrm_aussi_file).jobs; for (const k of Object.keys(jobs4)) jobs4[k].confirme = Date.now();
   await F4.ctx.aussiFileTickUn();
   dit(l4 && !l4.ok && !ap4.length, 'la fiche préparée illisible : le panneau dit « pas su » et rien ne part (jamais la fiche d’avant)', JSON.stringify({ l4, ap4 }));
+
+  // 2 ter (15 déc., « toutes les catégories, absolument tout ») : le VRAI fond juge la taille sur la grille servie par Vinted
+  //   pour la catégorie EXACTE de l'article (catalogue `vinted_catalogue`, grille `vinted_tailles_{id}`) : une robe à grille S/M/L,
+  //   un vase sans taille, une jupe dont la grille n'est pas lue ; et une grille « sans taille » lue est publiée pour VRM.
+  {
+    const ARBRE = { catalogs: [
+      { id: 1904, title: 'Femmes', catalogs: [{ id: 4, title: 'Vêtements', catalogs: [{ id: 10, title: 'Robes' }, { id: 11, title: 'Jupes' }] }] },
+      { id: 1918, title: 'Maison', catalogs: [{ id: 1920, title: 'Décoration', catalogs: [{ id: 1934, title: 'Vases' }] }] },
+      { id: 5, title: 'Hommes', catalogs: [{ id: 1231, title: 'Chaussures', catalogs: [{ id: 1242, title: 'Baskets' }] }] } ] };
+    const art = (id, numero, x) => ({ ...brouillon(id, numero), titre: 'Article ' + numero, marque: 'Zara', ...x });
+    const fiches = { ecat00001: art('ecat00001', '301', { categorie: 'Femmes > Vêtements > Robes', taille: 'M' }), ecat00002: art('ecat00002', '302', { categorie: 'Femmes › Vêtements › Robes', taille: 'XXL' }),
+      ecat00003: art('ecat00003', '303', { categorie: 'Maison > Décoration > Vases', taille: '' }), ecat00004: art('ecat00004', '304', { categorie: 'Femmes > Vêtements > Jupes', taille: '' }) };
+    const lg = { ...copie(lignes0), main: { ...copie(lignes0.main), vrm_fiches_neuves: fiches }, vrm_aussi_file: { v: 1, rev: 1, jobs: {} },
+      vinted_catalogue: { corps: JSON.stringify(ARBRE), at: '2026-12-15T08:00:00Z' },
+      vinted_tailles_10: { v: 1, cat: 10, options: [{ id: 206, t: 'S' }, { id: 207, t: 'M' }, { id: 208, t: 'L' }], at: '2026-12-15T08:00:00Z' },
+      vinted_tailles_1934: { v: 1, cat: 1934, sansTaille: true, options: [], at: '2026-12-15T08:00:00Z' } };
+    for (const n of ['301', '302', '303', '304']) lg['studio_photos_' + n] = { numero: n, photos: [{ id: 'p1', img }] };
+    const FG = faireFond({ src, connecte: UID, lignes: lg, onglets: copie(onglets) });
+    FG.ctx.relaisSessionOwner = async () => 'owner-banc'; FG.ctx.compteUniqueOnglets = async () => ({ ok: true, compte: LBC }); FG.ctx.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() }); FG.ctx.nomCompteCapte = async () => '';
+    const lc = await FG.envoyer({ from: 'vrm-badge', action: 'pretListe' }, onglet);
+    const a = (n) => ((lc && lc.articles) || []).find((x) => x.numero === n) || { etat: {}, grille: {} };
+    dit(lc && lc.ok && a('301').etat.prete === true && a('301').grille.etat === 'lue' && a('301').grille.cat === '10' && a('301').grille.tailles.join() === 'S,M,L', 'fond : une robe (grille S/M/L lue, « M ») est « Prête » ; le panneau reçoit la grille de Vinted', JSON.stringify(a('301')));
+    dit(a('302').etat.premier === 'taille' && a('302').grille.etat === 'lue', 'fond : « XXL » hors de la grille S/M/L (« › » vaut « > ») ⇒ « Il manque : la taille »', JSON.stringify(a('302').etat));
+    dit(a('303').etat.prete === true && a('303').grille.etat === 'sans' && !a('303').manque.includes('taille'), 'fond : un vase (catégorie lue SANS taille) est « Prête » sans taille', JSON.stringify(a('303')));
+    dit(a('304').etat.premier === 'taille' && a('304').grille.etat === 'pas-lue' && a('304').grille.cat === '11', 'fond : une jupe dont la grille n’est pas lue ⇒ la taille est demandée, jamais devinée', JSON.stringify(a('304')));
+    const gs = await FG.envoyer({ from: 'vrm-badge', action: 'pretGrille', categorie: 'Maison > Décoration > Vases' }, onglet);
+    const gk = await FG.envoyer({ from: 'vrm-badge', action: 'pretGrille', categorie: 'Femmes > Vêtements > Jupes', lire: true }, onglet);
+    const gh = await FG.envoyer({ from: 'vrm-badge', action: 'pretGrille', categorie: 'Robes' }, onglet);
+    dit(gs && gs.ok && gs.etat === 'sans' && gk && !gk.ok && gk.code === 'onglet' && gh && gh.etat === 'categorie' && !gh.cat, 'pretGrille : « sans » lu ; « lire » hors d’un onglet Vinted refusé (rien lu ailleurs) ; une catégorie qui n’est pas un chemin EXACT du catalogue (« Robes ») n’a pas de grille', JSON.stringify({ gs, gk, gh }));
+    if (typeof FG.ctx.rangerGrilleTailles === 'function') {
+      await FG.ctx.rangerGrilleTailles(1935, { attributes: [{ code: 'brand', required: true }, { code: 'status', required: true }] });
+      await FG.ctx.rangerGrilleTailles(12, { attributes: [{ code: 'size', required: true, configuration: { options: [{ id: 206, title: 'S' }, { id: 207, title: 'M' }] } }] });
+      await new Promise((r) => setTimeout(r, 30));
+      const L = (id) => { const l = FG.lignes[id]; return l && l.data ? l.data : l; };
+      dit(L('vinted_tailles_1935') && L('vinted_tailles_1935').sansTaille === true && L('vinted_tailles_12') && L('vinted_tailles_12').options.map((o) => o.t).join() === 'S,M', 'une catégorie lue SANS taille est publiée pour VRM (`sansTaille`), une grille lue aussi', JSON.stringify({ a: L('vinted_tailles_1935'), b: L('vinted_tailles_12') }));
+    } else dit(false, 'background.js : rangerGrilleTailles existe');
+  }
   return { ok, ko, rouges };
 }
 
 const MUTATIONS = [
+  ["manque: GARDES_APP.manquesDepot(f, n, 'publier', gr.grille).manque, etat: GARDES_APP.prEtat(f, n, gr.grille),", "manque: GARDES_APP.manquesDepot(f, n, 'publier').manque, etat: GARDES_APP.prEtat(f, n),", 'le panneau juge la taille sans la grille de Vinted'],
+  ["if (garde.length || sansTaille) sansRejet(", "if (garde.length) sansRejet(", 'une catégorie sans taille jamais publiée'],
+  ["const feuille = feuillesCatalogueVinted(_catVinted).find(([, c]) => nc(c) === ch);", "const feuille = feuillesCatalogueVinted(_catVinted).find(([, c]) => nc(c).includes(ch.split(' > ').pop()));", 'la catégorie trouvée par ressemblance'],
   ["if (!e.prete) { attendent.push(", "if (false) { attendent.push(", 'le robot propose une fiche incomplète'],
   ["if (r && r.etat === 'publiee') prPousserEnLigne(", "if (false) prPousserEnLigne(", 'pas de « N° en ligne » sur l’iPhone'],
   ["if (s && s.pause === true && s.cles.includes(faCle(job.site, job.numero, cleNum))) return false;", "", 'la pause ne retient rien'],
@@ -321,7 +369,10 @@ const MUTATIONS = [
     ['src/publier/pretRobot.js', "brand: 'marque', model: 'modele', size: 'taille', condition: 'etat',", "", 'les cases anglaises ignorées'],
     ['src/publier/pretRobot.js', "for (let i = 0; deja.has(sec) && i < 400; i++)", 'for (let i = 0; false; i++)', 'deux fois le même délai'],
     ['src/publier/pretRobot.js', "if (k === 'numero') { n++; if (n > 1) return ''; return s(f.numero) || '{N°}'; }", "if (k === 'numero') return s(f.numero) || '{N°}';", 'deux N° dans la description'],
-    ['src/depot/regles.js', "taille: !!str(f.taille) || !tailleDemandee(f.categorie),", 'taille: true,', 'des baskets sans taille dites « Prête »'],
+    ['src/depot/regles.js', "taille: tailleOk(f, grille),", 'taille: true,', 'des baskets sans taille dites « Prête »'],
+    ['src/depot/regles.js', "if (e === 'sans') return true;", '', 'un objet sans taille dont la taille est exigée'],
+    ['src/depot/regles.js', "if (e === 'lue') return !!t && grille.options.some((o) => o && plat(o.t) === plat(t));", "if (e === 'lue') return !!t;", 'une taille hors de la grille de Vinted acceptée'],
+    ['src/depot/regles.js', "export const grilleEtat = (g) => (g && g.sansTaille === true ? 'sans'", "export const grilleEtat = (g) => (!g || g.sansTaille === true ? 'sans'", 'grille pas lue prise pour « sans taille »'],
     ['src/publier/reglagesPublier.js', "if (r) { ecartes.push({ site, compte, raison: r }); continue; }", '', 'un compte restreint coché d’office'],
     ['api/_lib/enligne-notif.js', "if (cles[id]) return { envoye: false, raison: 'déjà dite' };", '', 'deux notifications pour le même article'],
     ['api/_lib/enligne-notif.js', "if (!j || j.etat !== 'fait' || j.raison === 'deja') return { envoye: false, raison: 'pas vue en ligne' };", '', 'notifié sans être vu en ligne'],

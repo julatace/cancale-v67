@@ -673,7 +673,8 @@ import { suiviRetourVente, suiviRetourAutreSite, numerosPartages, retoursEnRoute
 // (21 nov., ext. 5.421) réponses rapides sans IA, la règle du panneau — (29 nov., aujourdhui-leger) chargées avec la conversation ouverte.
 const ReponsesRapidesAppParesseuses = lazySur(() => import('../ReponsesRapidesApp.jsx'));
 const ReponsesRapidesAppP = (props) => <Suspense fallback={null}><ReponsesRapidesAppParesseuses {...props}/></Suspense>;
-import { manquesDepot } from '../depot/regles.js';   // (22 nov., intégration finale)
+import { manquesDepot } from '../depot/regles.js';
+import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (15 déc.) la taille jugée sur la grille servie par Vinted   // (22 nov., intégration finale)
 import { RETIRER_CLE, listeRetirerPartout } from '../retirerPartout.js';
 import { aRepondreEbay, encoreSurEbay } from '../ebay/apresVente.js';   // (11 déc., lot ebay-apres-vente) « Ce matin » eBay
 import { journalEbayParId } from '../../api/_lib/retrait-guide.js';
@@ -1031,6 +1032,7 @@ function FichesNeuves({ annonces = null }) {
   for (const n of Object.values(carteNumerosVc(vcCarte('vrm_vc_numeros')))) if (n) portes.add(cleNum(n));
   // (29 nov.) Les articles « En attente » vivent dans LEUR dossier (src/enAttente/EnAttente.jsx), pas ici en double.
   const liste = fichesAPublier(toutes0, portes, cleNum).filter((f) => !estEnAttenteEA(f) && etatFicheVinted(f, annonces) !== 'en-ligne');
+  const CV = useCategoriesVinted(liste.map((f) => f && f.categorie).filter(Boolean));   // avant tout retour
   if (!liste.length && !ouvert && !mainF) return null;
   // (15 nov.) La fiche ouverte « à la main » est VUE en ligne quand une annonce lue porte son N°
   // (la preuve qui la fait sortir de « À publier »), ou quand son brouillon VRM est publié.
@@ -1055,7 +1057,7 @@ function FichesNeuves({ annonces = null }) {
     if (deposees.has(String(f.id)) || etatFicheVinted(f, annonces) !== 'a-creer') return { k: 'deposee' };
     const d = f.depot && typeof f.depot === 'object' ? f.depot : null;
     if (!d || !d.prepareeAt) return { k: 'a-preparer' };
-    const m = manquesDepot(f, Array.isArray(d.photos) ? d.photos.length : 0, 'publier');
+    const m = manquesDepot(f, Array.isArray(d.photos) ? d.photos.length : 0, 'publier', CV.grilleDe(f.categorie) || null);
     return m.manque.length ? { k: 'manque', l: m.manque } : { k: 'prete' };
   };
   const aDeposer = liste.filter((f) => { const e = etatPrep(f).k; return e === 'prete' || e === 'manque'; });

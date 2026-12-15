@@ -23,6 +23,7 @@ import { Plaque } from '../natif/Plaque.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { ETATS_DEPOT, COLIS_DEPOT, couleursDe } from '../depot/regles.js';
+import { useCategoriesVinted, chercherCategories, normCategorie } from '../publier/categoriesVinted.js';   // (15 déc.) TOUTES les catégories de Vinted, et la grille de tailles de chacune
 import { motsNavigateur } from '../navigateurExtension.js';
 import { lazySur } from '../chargementSur.js';
 import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, retirerPhoto, fusionner, accepter, aRevoir } from './paquets.js';
@@ -234,6 +235,9 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   const [ia, setIa] = React.useState({ etat: 'inconnu', image: false, guide: false, travail: false, dit: '' });
   const [texte, setTexte] = React.useState('');
   const [dit, setDit] = React.useState('');
+  // (15 déc., publier-prepare-robot) TOUTES les catégories : les feuilles du catalogue servi par Vinted (femmes, hommes, enfants,
+  // maison, électronique…) ; la taille se choisit dans la GRILLE de Vinted pour CETTE catégorie (S/M/L, pointures, aucune).
+  const CV = useCategoriesVinted([v.categorie]);
   const poser = (k, x) => { setV((o) => ({ ...o, [k]: x })); setIncertains((s) => { if (!s.has(k)) return s; const n = new Set(s); n.delete(k); return n; }); };
   // L'IA : seulement sur Chrome d'ordinateur, et seulement si l'API la dit disponible ici.
   React.useEffect(() => {
@@ -267,14 +271,22 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
     const desc = String(v.description || '').trim() || descriptionRegle(v);
     const titre = String(v.titre || '').trim() || titreRegle(v);
     const couleurs = [v.couleur, v.couleur2].map((c) => String(c || '').trim()).filter((c, i, l) => c && l.indexOf(c) === i).slice(0, 2);
-    const champs = { titre, modele: v.modele.trim(), marque: v.marque.trim(), taille: v.taille.trim(), etat: v.etat, couleurs, description: desc,
+    const gT = CV.grilleDe(v.categorie);
+    const champs = { titre, modele: v.modele.trim(), marque: v.marque.trim(), taille: gT && gT.sansTaille ? '' : v.taille.trim(), etat: v.etat, couleurs, description: desc,
       categorie: String(v.categorie || '').trim(), matieres: v.matiere.trim() ? [v.matiere.trim()] : [], ...(Object.prototype.hasOwnProperty.call(COLIS_DEPOT, v.colis) ? { colis: v.colis } : {}) };
     const ok = f0.id && typeof M.modifierArticleEnAttente === 'function' ? M.modifierArticleEnAttente(f0.id, champs) : false;
     if (!ok) { setDit(tr('atv.fiche.pasEnregistree')); return; }
     onFini({ ...f0, ...champs });
   };
+  // La catégorie : ce qu'il tape cherche dans TOUT le catalogue de Vinted (chaque mot dans le chemin) ; vide ⇒ ses habitudes.
+  const catExacte = CV.feuilles ? CV.feuilleDe(v.categorie) : null;
+  const catEtat = !String(v.categorie || '').trim() ? 'vide' : CV.feuilles === undefined ? 'lecture' : CV.feuilles === null ? 'pas-su' : catExacte ? 'exacte' : 'hors';
+  const suggCategorie = () => {
+    if (CV.feuilles && String(v.categorie || '').trim() && !catExacte) return chercherCategories(CV.feuilles, v.categorie, 8).map((f) => f.chemin);
+    return catExacte ? [] : puces(M, 'categorie', v.categorie);
+  };
   const ligne = (k, libelle, opts = {}) => {
-    const sugg = opts.puces === false ? [] : puces(M, k, v[k]);
+    const sugg = opts.puces === false ? [] : k === 'categorie' ? suggCategorie() : puces(M, k, v[k]);
     const inc = incertains.has(k);
     return (
       <div className={'atv-champ' + (inc ? ' is-incertain' : '')} data-atv-champ={k} data-atv-incertain={inc ? '1' : undefined}>
@@ -282,15 +294,37 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
         <div className="atv-champ-val">
           {opts.long
             ? <textarea id={'atv-' + k} rows={4} value={v[k]} placeholder={descriptionRegle(v) || tr('atv.ph.description')} onChange={(e) => poser(k, e.target.value)}/>
-            : <input id={'atv-' + k} value={v[k]} placeholder={k === 'titre' ? titreRegle(v) || tr('atv.choisir') : opts.facultatif ? tr('atv.facultatif') : tr('atv.choisir')} onChange={(e) => poser(k, e.target.value)} inputMode={k === 'taille' ? 'decimal' : undefined} autoComplete="off" data-atv-saisie={k}/>}
+            : <input id={'atv-' + k} value={v[k]} placeholder={k === 'titre' ? titreRegle(v) || tr('atv.choisir') : opts.facultatif ? tr('atv.facultatif') : tr('atv.choisir')} onChange={(e) => poser(k, e.target.value)} inputMode={k === 'taille' && /chaussure/.test(normCategorie(v.categorie)) ? 'decimal' : undefined} autoComplete="off" data-atv-saisie={k}/>}
           {inc ? <span className="atv-verifier" data-atv-a-verifier="">{tr('atv.aVerifier')}</span> : null}
           {sugg.length > 0 ? (
             <div className="atv-puces" role="group" aria-label={libelle}>
               {sugg.map((s) => <button key={s} type="button" className="atv-puce" onClick={() => poser(k, s)} data-atv-puce={k}>{s}</button>)}
             </div>) : null}
+          {opts.note ? <p className="atv-note atv-note-gauche" data-atv-note={k}>{opts.note}</p> : null}
         </div>
       </div>
     );
+  };
+  // La taille : la GRILLE servie par Vinted pour cette catégorie — une de ses tailles, ou « pas de taille » ; pas encore lue
+  // (l'extension la lit sur l'ordinateur, page « Vendre ») ⇒ saisie libre, que le dépôt reconnaîtra exactement ou demandera.
+  const ligneTaille = () => {
+    const g = catExacte ? CV.grilleDe(v.categorie) : null;
+    const lib = tr('atv.champ.taille');
+    if (g && g.sansTaille) return (
+      <div className="atv-champ" data-atv-champ="taille" data-atv-taille="sans">
+        <span className="atv-champ-lib">{lib}</span>
+        <div className="atv-champ-val"><p className="atv-note atv-note-gauche">{tr('atv.taille.sans')}</p></div>
+      </div>);
+    if (g && Array.isArray(g.options) && g.options.length) return (
+      <div className="atv-champ" data-atv-champ="taille" data-atv-taille="lue" data-atv-taille-n={g.options.length}>
+        <span className="atv-champ-lib" id="atv-taille-lib">{lib}</span>
+        <div className="atv-champ-val"><div className="atv-puces is-ligne" role="radiogroup" aria-labelledby="atv-taille-lib">
+          {g.options.map((o) => { const oui = normCategorie(o.t) === normCategorie(v.taille); return (
+            <button key={o.id + ':' + o.t} type="button" role="radio" aria-checked={oui} className={'atv-puce' + (oui ? ' is-choisie' : '')} onClick={() => poser('taille', o.t)} data-atv-taille-option={o.t}>{o.t}</button>); })}
+        </div></div>
+      </div>);
+    const etat = catEtat === 'exacte' ? (g === undefined ? 'lecture' : 'pas-lue') : catEtat === 'hors' || catEtat === 'vide' ? 'categorie' : catEtat;
+    return <div data-atv-taille={etat} style={{ display: 'contents' }}>{ligne('taille', lib, { note: etat === 'pas-lue' ? tr('atv.taille.pasLue') : etat === 'categorie' ? tr('atv.taille.categorie') : null })}</div>;
   };
   const titreSous = v.modele ? [v.modele, v.taille].filter(Boolean).join(' · ') : tr('atv.fiche.touche');
   return (
@@ -317,8 +351,8 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
               {ligne('marque', tr('atv.champ.marque'))}
               {ligne('modele', tr('atv.champ.modele'))}
               {ligne('titre', tr('atv.champ.titre'), { puces: false })}
-              {ligne('categorie', tr('atv.champ.categorie'))}
-              {ligne('taille', tr('atv.champ.taille'))}
+              <div data-atv-cat={catEtat} style={{ display: 'contents' }}>{ligne('categorie', tr('atv.champ.categorie'), { note: catEtat === 'hors' ? tr('atv.cat.hors') : null })}</div>
+              {ligneTaille()}
               {ligne('etat', tr('atv.champ.etat'))}
               {ligne('couleur', tr('atv.champ.couleur'))}
               {ligne('couleur2', tr('atv.champ.couleur2'), { facultatif: true })}

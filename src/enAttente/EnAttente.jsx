@@ -46,6 +46,7 @@ import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
 import { prEtat, prNPhotos } from '../publier/pretRobot.js';   // (15 déc.) « Prête » / « Il manque : la taille »
+import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (15 déc.) la taille jugée sur la grille servie par Vinted
 const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
 // (2 déc., attente-photos) Les photos du dossier, modifiables dans la fiche : chargées avec la fiche, jamais au démarrage.
 const PhotosArticle = lazySur(() => import('./PhotosArticle.jsx'));
@@ -253,7 +254,10 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
   const resume = (f) => (f && f.atelierPub && f.atelierPub.lance ? resumePublication(f, FAd.taches, etat.cle) : '');
   // (15 déc., publier-prepare-robot) « FICHE PRÊTE À 100 % » : sur un article pas encore posté, « Prête » ou « Il manque : la taille »
   // (src/publier/pretRobot.js `prEtat`, la MÊME règle que le panneau et le robot) ; toucher un « Il manque » ouvre la fiche SUR ce champ.
-  const pretDe = (f) => (f._etat === 'a-poster' && !resume(f) ? prEtat(f, prNPhotos(f) || nPh(f)) : null);
+  // La taille se juge sur la GRILLE servie par Vinted pour SA catégorie (`vinted_tailles_{id}`) : sans taille ⇒ rien à demander,
+  // une grille lue ⇒ une de ses tailles, pas encore lue ⇒ la taille saisie (jamais devinée). La même lecture que le panneau.
+  const CV = useCategoriesVinted(d['a-poster'].map((f) => f && f.categorie).filter(Boolean));
+  const pretDe = (f) => (f._etat === 'a-poster' && !resume(f) ? prEtat(f, prNPhotos(f) || nPh(f), CV.grilleDe(f.categorie) || null) : null);
   const ouvrirSurChamp = async (f, champ) => { try { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: f.id, vue: champ === 'prix' ? 'ou-vendre' : 'publier', champ }); if (onFermer) onFermer(); } catch (_) { setFiche(f); } };
   const rangeeFiche = (f, sousTitre0, ton0 = 'neutre') => { const rs = resume(f); const pe = pretDe(f);
     const sousTitre = rs ? tr('atvp.resume.' + rs + (rs === 'robot' && estIOS() ? 'Tel' : '')) : pe ? (pe.prete ? tr('ea.pret.prete') : tr('ea.pret.manque', { l: tr('ea.pret.champ.' + pe.premier) })) : sousTitre0;
