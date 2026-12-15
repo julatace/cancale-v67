@@ -31,17 +31,8 @@ function gesteRelire(plateforme, dans) {
   return '';
 }
 
-// (9 nov., fraîcheur unique) LE MÊME geste, en court, pour la ligne du haut
-// (src/fraicheur.js) : la ligne entière tient sur un téléphone ; la phrase
-// longue (`gesteRelire`, le navigateur où est l'extension) est dans le détail.
-export function gesteCourt(plateforme, quoi = 'relire') {
-  if (quoi === 'delie') return tf('fraiche.c.delie');
-  if (plateforme === 'vinted') return quoi === 'ventes' ? tf('fraiche.c.ventes') : quoi === 'achats' ? tf('fraiche.c.achats') : tf('fraiche.c.vinted');
-  if (plateforme === 'leboncoin') return tf('fraiche.c.lbc');
-  if (plateforme === 'vestiaire') return tf('fraiche.c.vc');
-  if (plateforme === 'ebay') return tf('fraiche.c.ebay');
-  return '';
-}
+// `gesteCourt` (le même geste, en court, pour la ligne du haut) vit dans src/fraicheur.js depuis le 15 déc. : ses phrases
+// partent avec la ligne (chargée à la demande), pas avec la coque.
 
 // ── LES VENTES PLUS VIEILLES QUE LES ANNONCES (6 novembre) ──────────────────
 // Mesuré le 6 nov. : un compte Vinted relu à 07:50 (annonces, boîte, profil)

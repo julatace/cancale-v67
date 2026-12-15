@@ -92,6 +92,8 @@ export default {
   "fraiche.q.hier": "ieri {h}",
   "fraiche.q.le": "il {date} {h}",
   "fraiche.l.num": "n. {id}",
+  "fraiche.l.ordiExt": "sul computer dove si trova l’estensione VRM",
+  "fraiche.l.navExt": "nel browser dove si trova l’estensione VRM",
   "fraiche.l.dans": "in questo browser",
   "fraiche.l.ouvert": "aperto qui",
   "fraiche.l.relu": "letto {age}",

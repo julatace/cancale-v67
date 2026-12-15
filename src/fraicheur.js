@@ -43,18 +43,31 @@
 //   6 une extension trop ancienne sur un appareil actif.
 // ══════════════════════════════════════════════════════════════════════════════
 import { A_RELIRE_MS } from './comptesLies.js';
-import { RETARD_VENTES_MS, gesteCourt } from './fraicheurComptes.js';
+import { RETARD_VENTES_MS } from './fraicheurComptes.js';
 import { ACTIF_MS, PANNE_MS, etatVersion, versionCourte } from '../api/_lib/garde-capture.js';
 import { RYTHME_MS, CADENCE_COLIS_MS, MARGE_RYTHME_MS } from '../api/_lib/transporteurs.js';
 import { tf, dureeDepuis } from './fraicheurTextes.js';   // (15 déc., revue-parfaite-c) les phrases traduites
 
-export const FRAICHEUR_ACHATS_J = 2;
+import { FRAICHEUR_ACHATS_J } from './fraicheurPublie.js';
+export { FRAICHEUR_ACHATS_J };
 export { CADENCE_COLIS_MS };
 export const SEUILS = Object.freeze({
   compte: A_RELIRE_MS, ventesSurAnnonces: RETARD_VENTES_MS, achats: FRAICHEUR_ACHATS_J * 864e5,
   panne: PANNE_MS, extension: ACTIF_MS, suiviCadence: CADENCE_COLIS_MS, suiviMarge: MARGE_RYTHME_MS,
 });
 export const GRAVITE = Object.freeze({ panne: 1, extension: 2, compte: 3, suivi: 4, emails: 5, version: 6 });
+
+// (9 nov., fraîcheur unique) LE MÊME geste, en court, pour la ligne du haut
+// (ici) : la ligne entière tient sur un téléphone ; la phrase
+// longue (`gesteRelire`, le navigateur où est l'extension) est dans le détail.
+export function gesteCourt(plateforme, quoi = 'relire') {
+  if (quoi === 'delie') return tf('fraiche.c.delie');
+  if (plateforme === 'vinted') return quoi === 'ventes' ? tf('fraiche.c.ventes') : quoi === 'achats' ? tf('fraiche.c.achats') : tf('fraiche.c.vinted');
+  if (plateforme === 'leboncoin') return tf('fraiche.c.lbc');
+  if (plateforme === 'vestiaire') return tf('fraiche.c.vc');
+  if (plateforme === 'ebay') return tf('fraiche.c.ebay');
+  return '';
+}
 
 const ts = (v) => { const t = typeof v === 'number' ? v : Date.parse(String(v || '')); return Number.isFinite(t) && t > 0 ? t : null; };
 const depuis = (t, maintenant) => dureeDepuis(t, maintenant);
@@ -202,16 +215,5 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
 // La phrase d'une source en retard, telle qu'écrite sur la ligne (une fois).
 export const phraseRetard = (r) => `${r.nom} ${r.texte}`;
 
-// ── LA PUBLICATION (10 nov., lot BK « Mois bouclé ») ─────────────────────────
-// La ligne de fraîcheur est le PROPRIÉTAIRE de « quels comptes ne sont pas relus »
-// (§5 : un écran publie, les autres consomment). Elle publie ici son dernier
-// résultat ; Argent → Déclarer → « Mois bouclé » le lit, sans recalculer.
-// `undefined` = pas encore publié (en cours) ; jamais un « à jour » par défaut.
-let _publiee;
-const _abonnes = new Set();
-export const fraicheurPubliee = () => _publiee;
-export function publierFraicheur(f) {
-  _publiee = f;
-  for (const cb of [..._abonnes]) { try { cb(f); } catch (_) {} }
-}
-export function suivreFraicheur(cb) { _abonnes.add(cb); return () => _abonnes.delete(cb); }
+// ── LA PUBLICATION : src/fraicheurPublie.js (15 déc.), réexportée ici telle quelle.
+export { fraicheurPubliee, publierFraicheur, suivreFraicheur } from './fraicheurPublie.js';

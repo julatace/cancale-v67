@@ -130,9 +130,9 @@ const xDe = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s
         const r = await pg.evaluate(() => { const vis = (e) => e.getClientRects().length; const re = [...document.querySelectorAll('#vrm-contenu button')].filter((b) => vis(b) && /^Réessayer$/.test(b.innerText.trim())).length; const puces = [...document.querySelectorAll('#vrm-contenu button, #vrm-contenu [role=tab], #vrm-contenu [role=radio]')].filter(vis).map((b) => b.innerText.trim()); return { re, tous: puces.includes('Tous'), tout: puces.includes('Tout') }; }).catch(() => null);
         J.dit(vue, 'C14 E-mails en panne : un seul « Réessayer »', r && r.re === 1, JSON.stringify(r));
         J.dit(vue, 'C14 E-mails : « Tout », jamais « Tous »', r && r.tout && !r.tous, JSON.stringify(r));
-        // C19 — au téléphone, « Ma boîte e-mail » ne colle pas à la carte d'au-dessus (au moins 8 px d'air)
-        const ec = await pg.evaluate(() => { const b = document.querySelector('[data-mail-v4-boite]'); if (!b || !b.getClientRects().length) return null; const h = b.getBoundingClientRect().top; let p = b.previousElementSibling; while (p && !p.getClientRects().length) p = p.previousElementSibling; return p ? Math.round(h - p.getBoundingClientRect().bottom) : null; }).catch(() => null);
-        if (ec != null) J.dit(vue, 'C19 E-mails : « Ma boîte e-mail » séparée de la carte d’au-dessus (≥ 8 px)', ec >= 8, ec + ' px');
+        // C19 — au téléphone, « Ma boîte e-mail » ne colle pas à la carte d'au-dessus (au moins 8 px d'air) et a les MÊMES bords qu'elle
+        const ec = await pg.evaluate(() => { const b = document.querySelector('[data-mail-v4-boite]'); if (!b || !b.getClientRects().length) return null; const carte = b.querySelector('.n-groupe-carte') || b; const r = carte.getBoundingClientRect(); let p = b.previousElementSibling; while (p && !p.getClientRects().length) p = p.previousElementSibling; if (!p) return null; const q = p.getBoundingClientRect(); return { air: Math.round(r.top - q.bottom), g: Math.round(r.left - q.left), d: Math.round(r.right - q.right) }; }).catch(() => null);
+        if (ec != null) J.dit(vue, 'C19 E-mails : « Ma boîte e-mail » séparée de la carte d’au-dessus (≥ 8 px), mêmes bords (±1 px)', ec.air >= 8 && Math.abs(ec.g) <= 1 && Math.abs(ec.d) <= 1, JSON.stringify(ec));
         await ctx.close(); }
       // C15 — Notifications : pas de « ▾ »
       { const { ctx, pg } = await page(nav, ICI, vue, 'settings');

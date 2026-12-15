@@ -92,6 +92,8 @@ export default {
   "fraiche.q.hier": "gestern {h}",
   "fraiche.q.le": "am {date} {h}",
   "fraiche.l.num": "Nr. {id}",
+  "fraiche.l.ordiExt": "auf dem Computer mit der VRM-Erweiterung",
+  "fraiche.l.navExt": "im Browser mit der VRM-Erweiterung",
   "fraiche.l.dans": "in diesem Browser",
   "fraiche.l.ouvert": "hier geöffnet",
   "fraiche.l.relu": "gelesen {age}",

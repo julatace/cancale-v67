@@ -10,7 +10,7 @@ import React from 'react';
 import { tr } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
 import { Actions, Pourquoi } from '../natif/Actions.jsx';
-import { fraicheurPubliee, suivreFraicheur } from '../fraicheur.js';
+import { fraicheurPubliee, suivreFraicheur } from '../fraicheurPublie.js';
 import { nomPlateforme } from '../plateformes.js';
 import { lecturesAnciennes, aMontrer, ranger } from '../lectureAncienne.js';
 
