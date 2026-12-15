@@ -4135,7 +4135,9 @@ function EbayInactives({ comptesEbay, tick, vue = '*', connected, ventes, dejaSu
   // (15 déc., repub-sites) La feuille « Remettre en vente » revient après un rechargement (src/reprise/) : rouverte quand les
   // inactives sont lues, lignes revérifiées chez eBay ; plus rien à remettre ⇒ oubliée, la phrase courte le dit.
   useFeuilleReprise('ebay-relance', serieRelance ? { quoi: 'relance' } : null);
-  useReprendreFeuille('ebay-relance', !!(lu && lu.lignes), () => { if (aRelancer.length) { setSerieRelance(true); return true; } return false; });
+  // Les remises proposables dépendent de lectures qui arrivent APRÈS les inactives (N°, Vinted) : la feuille attend qu'il y en
+  // ait (le nombre change ⇒ réessayé) ; aucune ⇒ rien n'est rouvert ni renvoyé.
+  useReprendreFeuille('ebay-relance', lu && lu.lignes ? aRelancer.length : 0, () => { if (aRelancer.length) { setSerieRelance(true); return true; } return null; });
   // Pas d'eBay relié (ou pas encore su) et rien de rangé : on ne promet pas une
   // relecture qui n'aura pas lieu. (Après les crochets : un retour anticipé
   // avant eux changerait leur nombre d'un rendu à l'autre.)
