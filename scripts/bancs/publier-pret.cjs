@@ -209,7 +209,7 @@ async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
     await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.length > 0, 4000);
     await t.pg.waitForTimeout(700);   // les réponses des saisies précédentes reviennent (le panneau se redessine)
     await sr(t.pg, '[data-pret-cat-q]', "el.value = 'bask'; el.dispatchEvent(new Event('input', { bubbles: true }));");
-    a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.length === 2, 4000);
+    a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.length === 2 && e.noeuds.every((x) => /Baskets/.test(x)), 4000);   // le haut de l'arbre compte AUSSI 2 nœuds
     dit(!!a && a.noeuds.every((x) => /Baskets/.test(x)), `${nom} · P3 la recherche « bask » : les deux feuilles « Baskets »`, JSON.stringify(a && a.noeuds));
     await clic(t.pg, '[data-pret-cat-choisir]');
     // Le reste, puis « Plus tard ».

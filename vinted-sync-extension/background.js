@@ -31847,7 +31847,7 @@ async function faEnLigneTick(ligne) {
   const l = Object.entries(faLigne(ligne).jobs).filter(([, j]) => j.site === 'vinted' && j.etat === 'brouillon' && Number(j.enLigne) > 0 && Number(j.enLigne) > Number(j.enLignePris || 0) && Date.now() - Number(j.enLigne) < 864e5 && /^\d{4,15}$/.test(String(j.id || '')));
   if (!l.length) return null;
   const ici = await compteConnecte('www.vinted.fr').catch(() => null);
-  if (!/^\d{1,20}$/.test(String(ici || ''))) return null;
+  if (!(/^\d{1,20}$/).test(String(ici || ''))) return null;   // aucun compte dans l'onglet : rien
   const cur = await depotEtat(); if (cur && cur.etat === 'cours') return null;
   const m = l.find(([, j]) => String(j.compte || '') === String(ici));
   if (!m) return null;
