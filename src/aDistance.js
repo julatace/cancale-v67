@@ -281,7 +281,14 @@ function adistPresence(row, maintenant) {
     serveur: row.serveur && typeof row.serveur === 'object' && row.serveur.on === true
       ? { on: true, uid: /^\d{1,20}$/.test(String(row.serveur.uid || '')) ? String(row.serveur.uid) : '', code: String(row.serveur.code || '').slice(0, 20), deconnecte: row.serveur.deconnecte === true } : null,
     // 5.560 (`favorispilote`) : l'envoi aux favoris que mène CE navigateur, tel qu'il l'a posé (aucune lecture Vinted).
-    favoris: adistFavorisLu(row.favoris) };
+    favoris: adistFavorisLu(row.favoris),
+    // 15 déc. (`robotfavoris`) : la série de l'agent des favoris par compte, telle que l'extension l'a posée (l'app la relit par
+    //   la règle src/robotFavoris.js — `rfLue` — avant de la dire ; une forme inconnue n'est jamais dite).
+    agentFavoris: adistAgentLu(row.agentFavoris) };
+}
+function adistAgentLu(l) {
+  if (!Array.isArray(l)) return [];
+  return l.slice(0, 10).filter((x) => x && /^\d{1,20}$/.test(String(x.uid || '')) && x.serie && typeof x.serie === 'object' && !Array.isArray(x.serie)).map((x) => ({ uid: String(x.uid), serie: x.serie }));
 }
 // L'envoi aux favoris d'une présence (5.560) : `null` si rien n'est publié (une extension plus ancienne, ou aucun envoi ici).
 //   uid      le compte Vinted de l'envoi · actif · fait / total (envoyés / choisis) · cours (n° de notification en cours)

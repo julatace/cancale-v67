@@ -161,7 +161,7 @@ export function trierFavorisAuto({lignes,d,owner,maintenant,resoudre}){
 }
 // Dans le comparer-et-échanger : revérifie sur l'état RELU et pose au plus un
 // message. `choisi` = { l, cible } (ou null), `sauts` = à noter au journal.
-export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variantes=null,offre,prochainFavori=null,extension=null,demande=null,captureAncienne=false}){
+export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variantes=null,offre,prochainFavori=null,extension=null,demande=null,captureAncienne=false,cibles=null}){
   d=initialiserFile(d);const g=d.groupes[owner];
   const e=etatAuto(d,owner,maintenant);
   if(!g?.auto)return {valeur:{...e,vue:vueFile(d,owner)}};
@@ -183,7 +183,7 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
     // (14 déc.) Un refus passager d'avant (rien d'écrit) n'a pas compté pour un essai.
     const passager=!!ancien&&ancien.etat==='refuse'&&ancien.ecrits===0&&AUTO_ATTENTES.includes(ancien.raison);
     const essais=(ancien&&ancien.etat==='refuse'?Number(ancien.essais)||1:0)+(passager?0:1);
-    g.jobs=[...g.jobs.filter(x=>x.id!==id),{id,notificationId:t.notificationId,itemId:t.itemId,recipientId:t.recipientId,initiator:t.initiator,etat:'attente',auto:true,essais,message,...(Array.isArray(variantes)&&variantes.length?{variantes:[...variantes]}:{}),intervalleMinutes:0,...(offre?{offre}:{}),lot:'auto',...(choisi.l.nom?{nom:String(choisi.l.nom).slice(0,80)}:{})}];
+    g.jobs=[...g.jobs.filter(x=>x.id!==id),{id,notificationId:t.notificationId,itemId:t.itemId,recipientId:t.recipientId,initiator:t.initiator,etat:'attente',auto:true,essais,message,...(g.auto.reglages?.lot!==false?{lotAuto:true}:{}),...(Array.isArray(variantes)&&variantes.length?{variantes:[...variantes]}:{}),intervalleMinutes:0,...(offre?{offre}:{}),lot:'auto',...(choisi.l.nom?{nom:String(choisi.l.nom).slice(0,80)}:{})}];
     if(g.jobs.length>500){const sansAuto=g.jobs.filter(x=>!(x.auto&&['annule','refuse'].includes(x.etat)&&x.ecrits===0));if(sansAuto.length>500)throw new RefusFavoris('La file a atteint sa capacité. Aucun historique de dédoublonnage n’a été effacé.');g.jobs=sansAuto;}
     g.active=true;g.raison='';ajoute=true;change=true;etat='pret';
   }else if(e.etat==='libre')etat=prochainFavori?'attente_favori':captureAncienne?'capture_ancienne':'veille';
@@ -196,7 +196,27 @@ export function ajouterAuto(d,{owner,maintenant,choisi,sauts=[],message,variante
   if(g.auto.etat!==etat||g.auto.prochain!==prochain){g.auto.etat=etat;g.auto.prochain=prochain;change=true;}
   d.proprietaires=Object.keys(d.groupes);
   if(JSON.stringify(d).length>1500000)throw new RefusFavoris('La file a atteint sa capacité.');
-  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),vue:vueFile(d,owner)}};
+  // 15 déc. (le robot dit tout) : combien de NOUVEAUX favoris attendent encore leur message — lu sur l'état RELU, les mêmes
+  //    règles que le tri (après l'allumage, moins de 3 jours, identité prouvée, couple jamais traité, pas écarté, personne pas
+  //    contactée ces 30 jours, pas sauté à ce tour). `null` : pas su (aucune cible fournie) — jamais 0 à la place.
+  const aVenir=Array.isArray(cibles)?compterAVenir(d,owner,cibles,sauts,maintenant):null;
+  return {...(change?{data:d}:{}),valeur:{etat,ajoute,...(aVenir!=null?{aVenir}:{}),...(nouvelle?{nouvelleDemande:g.auto.demande.code}:{}),vue:vueFile(d,owner)}};
+}
+// Les favoris qui attendent encore leur message : `cibles` = [{ id (notification), date, itemId, recipientId }].
+export function compterAVenir(d,owner,cibles,sauts,maintenant){
+  const a=d.groupes[owner]?.auto,allumeLe=Number(a?.allumeLe)||Infinity;
+  const sautes=new Set((sauts||[]).map(x=>String(x?.l?.id||'')));
+  const vus=new Set();let n=0;
+  for(const c of cibles){
+    if(!c||!c.itemId||!c.recipientId||sautes.has(String(c.id)))continue;
+    const t=Date.parse(c.date||'');if(!Number.isFinite(t)||t<allumeLe||maintenant-t>AUTO_FAVORI_MAX_MS)continue;
+    const k=c.itemId+':'+c.recipientId;if(vus.has(k))continue;vus.add(k);
+    const job=(d.groupes[owner]?.jobs||[]).find(x=>x.id===k);
+    if(job&&job.auto&&['attente','reserve'].includes(job.etat)){n++;continue;}   // posé, pas encore parti : il reste à venir
+    if(coupleDejaTraite(d,c.itemId,c.recipientId)||ecarteAuto(d,c.itemId,c.recipientId,maintenant)||contacteRecemment(d,c.recipientId,maintenant))continue;
+    n++;
+  }
+  return n;
 }
 // Un tour arrêté AVANT le comparer-et-échanger final (lecture qui demande un geste :
 // dressing, garde, boîte, capture, réglages) : la demande est posée quand même.
