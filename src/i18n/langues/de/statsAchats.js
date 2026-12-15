@@ -73,7 +73,7 @@ export default {
   "sa.coef.coutMoyen": "Ø Einkaufskosten",
   "sa.coef.venteMoyenne": "Durchschnittsverkauf",
   "sa.coef.beneficeEstime": "geschätzter Gewinn",
-  "sa.coef.parArticle": "Differenz pro Artikel",
+  "sa.coef.parArticle": "Gewinn pro Verkauf",
   "sa.coef.auPlus": "höchstens",
   "sa.coef.n.achatsSansPrix": {"one": "{n} Kauf ohne Preis, nicht gezählt", "other": "{n} Käufe ohne Preis, nicht gezählt"},
   "sa.coef.n.ventesSansPrix": {"one": "{n} Verkauf ohne Preis, nicht gezählt", "other": "{n} Verkäufe ohne Preis, nicht gezählt"},

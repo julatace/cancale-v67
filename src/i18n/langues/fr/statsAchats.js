@@ -73,7 +73,7 @@ export default {
   "sa.coef.coutMoyen": "coût moyen",
   "sa.coef.venteMoyenne": "vente moyenne",
   "sa.coef.beneficeEstime": "bénéfice estimé",
-  "sa.coef.parArticle": "écart par article",
+  "sa.coef.parArticle": "gagné par vente",
   "sa.coef.auPlus": "au plus",
   "sa.coef.n.achatsSansPrix": {"one": "{n} achat sans prix, pas compté", "other": "{n} achats sans prix, pas comptés"},
   "sa.coef.n.ventesSansPrix": {"one": "{n} vente sans prix, pas comptée", "other": "{n} ventes sans prix, pas comptées"},

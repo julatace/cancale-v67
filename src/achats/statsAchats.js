@@ -45,22 +45,24 @@ export function depuisPublication(maintenant = Date.now()) {
 
 // UNE ligne publiée (l'écran Achats l'écrit ; tout ce qui n'a pas la forme est refusé : null).
 // `eur` : le coût en euros (nombre) ou null ; `devise` : 'EUR' par défaut quand un prix est là.
-export function ligneStatsAchat({ t, site, compte = '', eur = null, devise = 'EUR', marque = '', annule = false } = {}) {
+// (15 déc., coefficient) `marqueLue` : la marque vient du CHAMP marque de l'achat (Vinted `brand_title`, la fiche hors plateforme), pas
+// du nom écrit dans son titre — seule une marque LUE sert au coefficient par marque ([7] = 1).
+export function ligneStatsAchat({ t, site, compte = '', eur = null, devise = 'EUR', marque = '', annule = false, marqueLue = false } = {}) {
   const ts = Number(t);
   if (!Number.isFinite(ts) || ts <= 0 || !SITES_ACHATS.includes(site)) return null;
   const e = eur == null || eur === '' ? null : Number(eur);
   const c = e != null && Number.isFinite(e) && e >= 0 ? Math.round(e * 100) : null;
   const dev = str(devise).toUpperCase();
-  return [ts, site, str(compte).slice(0, 80), c, dev, str(marque).slice(0, 60), annule ? 1 : 0];
+  return [ts, site, str(compte).slice(0, 80), c, dev, str(marque).slice(0, 60), annule ? 1 : 0, marqueLue && str(marque) ? 1 : 0];
 }
 
 // La ligne relue (forme publiée → objet). Une ligne abîmée ⇒ null (ignorée, comptée dans `abimees`).
 export function lireLigne(r) {
   if (!Array.isArray(r)) return null;
-  const [t, site, compte, c, devise, marque, annule] = r;
+  const [t, site, compte, c, devise, marque, annule, lue] = r;
   if (!Number.isFinite(Number(t)) || Number(t) <= 0 || !SITES_ACHATS.includes(site)) return null;
   const cent = c == null || c === '' || !Number.isFinite(Number(c)) || Number(c) < 0 ? null : Math.round(Number(c));
-  return { t: Number(t), site, compte: str(compte), cent, devise: str(devise).toUpperCase(), marque: str(marque), annule: !!annule };
+  return { t: Number(t), site, compte: str(compte), cent, devise: str(devise).toUpperCase(), marque: str(marque), annule: !!annule, marqueLue: lue === 1 && !!str(marque) };
 }
 
 // LES BORNES d'une période (heure locale) : { de, a (exclu), pas: 'jour' | 'mois', cases: [{ cle, de, a }], jours, avant: { de, a } }.

@@ -29,7 +29,7 @@ import '../v4-argent.css';
 const CLE_PERIODE = 'vrm_sa_periode';
 // (15 déc.) Les deux vues de la feuille et ce qu'il a déjà vu (des commodités de CET appareil : rien de compté n'y vit).
 export const VUES_SA = Object.freeze(['achats', 'coef']);
-const CLE_VUE = 'vrm_sa_vue', CLE_COEF_VU = 'vrm_sa_coef_vu';
+const CLE_VUE = 'vrm_sa_vue';
 const lireLocal = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const poserLocal = (k, v) => { try { localStorage.setItem(k, v); } catch (_) { /* rien : la feuille marche sans */ } };
 // Un montant rond s'écrit sans centimes (« 265 € ») ; sinon toujours deux (« 74,90 € », jamais « 74,9 € »).
@@ -183,8 +183,7 @@ function useVentesCoef(outils) {
     if (x === undefined) return undefined;
     const rel = outils && typeof outils.lireReleveVentes === 'function' ? outils.lireReleveVentes() : null;
     if (!rel || !Array.isArray(rel.l)) return null;
-    const marqueDe = (l) => (outils && typeof outils.extractBrand === 'function' ? outils.extractBrand(String(l.titre || '')) || '' : '');
-    const L = (lignesReleve(rel.l, x, outils.dateMiseEnLigneMs) || []).map((l) => venteCoef(l, marqueDe)).filter(Boolean);
+    const L = (lignesReleve(rel.l, x, outils.dateMiseEnLigneMs) || []).map((l) => venteCoef(l)).filter(Boolean);
     return { L, debut: debutReleve(rel) };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [x, outils, tic]);
@@ -215,20 +214,8 @@ function useDelai(owner) {
   return d;
 }
 
-// L'ACCOMPAGNEMENT (Julien : « il faut que ça soit vraiment bien accompagné ») : à la première ouverture du coefficient, trois étapes
-// courtes ; « Compris » les range (sur cet appareil). Le détail reste sous « Pourquoi ? ».
-function EtapesCoef({ onCompris }) {
-  return (
-    <section className="n-sa-etapes" data-sa-etapes="" aria-labelledby="n-sa-etapes-titre">
-      <p className="n-sa-etapes-titre" id="n-sa-etapes-titre">{tr('sa.coef.etapesTitre')}</p>
-      <ol>
-        {[tr('sa.coef.etape1'), tr('sa.coef.etape2'), tr('sa.coef.etape3')].map((t, i) => <li key={i} data-sa-coef-etape={i + 1}><b aria-hidden="true">{i + 1}</b><span>{t}</span></li>)}
-      </ol>
-      <BoutonBlanc onClick={onCompris} attrs={{ 'data-sa-etapes-compris': '' }}>{tr('sa.coef.compris')}</BoutonBlanc>
-    </section>
-  );
-}
-
+// L'ACCOMPAGNEMENT (Julien : « il faut que ça soit vraiment bien accompagné ») : c'est LE PARCOURS (src/natif/ecrans/CoefParcours.jsx)
+// qui explique, avant tout chiffre ; plus de carte d'étapes au-dessus du calcul (elle doublait le parcours).
 const fois = (c) => (c == null ? null : '×' + nombre(c, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 const RAISON_COEF = { achatsSansPrix: 'sa.coef.r.achatsSansPrix', ventesSansPrix: 'sa.coef.r.ventesSansPrix', aucuneVente: 'sa.coef.r.aucuneVente', pasAssez: 'sa.coef.r.pasAssez' };
 
@@ -240,7 +227,6 @@ function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats, onF
   const parcours = useParcours(outils, P);
   const [niveau, setNiveau] = React.useState(() => { const v = lireLocal(CLE_NIVEAU_COEF); return NIVEAUX_COEF.includes(v) ? v : 'tout'; });
   const choisirNiveau = (k) => { setNiveau(k); poserLocal(CLE_NIVEAU_COEF, k); };
-  const [vu, setVu] = React.useState(() => lireLocal(CLE_COEF_VU) === '1');
   const maintenant = React.useMemo(() => Date.now(), [P, periode]);
   const K = React.useMemo(() => {
     if (!P || ventes === undefined) return undefined;
@@ -250,7 +236,6 @@ function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats, onF
     return coefficientAchats({ pub: P, ventes: ventes ? ventes.L : null, de, a: B.a, niveau });
   }, [P, ventes, periode, niveau, maintenant]);
   const [tout, setTout] = React.useState(false);
-  const etapes = !vu ? <EtapesCoef onCompris={() => { setVu(true); poserLocal(CLE_COEF_VU, '1'); }}/> : null;
   const niveaux = (
     <div className="n-v3-pilules n-sa-niveaux" data-sa-niveaux="">
       <Segmente forme="pilules" libelle={tr('sa.coef.niveau')} valeur={niveau} onChange={choisirNiveau}
@@ -262,12 +247,23 @@ function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats, onF
   const etat = etapeParcours({ pub: P, ventes: ventes === undefined ? undefined : ventes ? ventes.L : null, reponse: parcours.rep, comptes: parcours.comptes });
   const nVentes = ventes && Array.isArray(ventes.L) ? ventes.L.length : null;
   const nRelies = ventes && Array.isArray(ventes.L) ? ventes.L.filter((l) => l.relie).length : null;
+  // Une étape NEUVE (un toucher l'a fait avancer) commence en haut de la feuille : jamais la question suivante, ni le chiffre, à
+  // moitié hors de vue sous la position du toucher d'avant. La première ouverture ne bouge rien.
+  const haut = React.useRef(null), etapeAvant = React.useRef(etat.etape);
+  React.useEffect(() => {
+    if (etapeAvant.current === etat.etape) return;
+    etapeAvant.current = etat.etape;
+    const e = haut.current; if (!e || typeof e.scrollIntoView !== 'function') return;
+    let doux = true; try { doux = !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { /* rien */ }
+    try { e.scrollIntoView({ block: 'start', behavior: doux ? 'smooth' : 'auto' }); } catch (_) { /* rien */ }
+  }, [etat.etape]);
   if (etat.etape !== 'calcul') {
+    // (une étape neuve commence en haut : jamais la nouvelle question à moitié hors de la feuille)
     const fermer = () => { if (typeof onFermer === 'function') onFermer(); };   // la feuille se ferme : l'écran visé n'est pas caché dessous
     const ouvrirVentes = () => { fermer(); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=ventes' })); } catch (_) { /* rien */ } };
     const relier = () => { if (outils && typeof outils.relier === 'function') { fermer(); outils.relier(); } };
     return (
-      <div className="n-sa-coef" data-sa-coef="parcours" data-sa-etape={etat.etape}>
+      <div className="n-sa-coef" data-sa-coef="parcours" data-sa-etape={etat.etape} ref={haut}>
         <CoefParcours etat={etat} comptes={parcours.comptes} relies={nRelies} total={nVentes} pret={parcours.pret}
           onRepondre={parcours.repondreGeste} onRelier={relier} onOuvrirAchats={onOuvrirAchats} onOuvrirVentes={ouvrirVentes}/>
       </div>
@@ -275,14 +271,13 @@ function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats, onF
   }
   const rappel = <RappelParcours n={(parcours.comptes || []).length} onRevoir={() => parcours.repondreGeste({ type: 'revoir' })}/>;
   if (K === undefined) {
-    return <div className="n-sa-coef" data-sa-coef="lecture">{etapes}{niveaux}<GrandChiffre libelle={tr('sa.coef.titre', { p: libPer })} valeur={undefined}/></div>;
+    return <div className="n-sa-coef" data-sa-coef="lecture">{niveaux}<GrandChiffre libelle={tr('sa.coef.titre', { p: libPer })} valeur={undefined}/></div>;
   }
   if (!K) return null;
   if (K.ventes == null) {
     const ouvrirVentes = () => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=ventes' })); } catch (_) { /* rien */ } };
     return (
       <div className="n-sa-coef" data-sa-coef="ventes-pas-lues">
-        {etapes}
         <div className="n-v4-vide">
           <p className="n-v4-vide-titre">{tr('sa.coef.ventesPasLues')}</p>
           <p className="n-v4-vide-ligne">{tr('sa.coef.ventesPasLuesLigne')}</p>
@@ -305,12 +300,11 @@ function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats, onF
   const M = K.marques.filter((m) => m.achats.n || m.ventes.n);
   const vusM = tout ? M : M.slice(0, 6);
   return (
-    <div className="n-sa-coef" data-sa-coef="lu" data-sa-coef-niveau={K.niveau} data-sa-coef-valeur={K.coef == null ? '' : String(Math.round(K.coef * 10))}
+    <div className="n-sa-coef" ref={haut} data-sa-coef="lu" data-sa-coef-niveau={K.niveau} data-sa-coef-valeur={K.coef == null ? '' : String(Math.round(K.coef * 10))}
       data-sa-coef-tout={K.coefTout == null ? '' : String(Math.round(K.coefTout * 10))} data-sa-coef-cout={K.coutMoyen == null ? '' : String(Math.round(K.coutMoyen * 100))}
       data-sa-coef-vente={K.venteMoyenne == null ? '' : String(Math.round(K.venteMoyenne * 100))} data-sa-coef-benef={K.beneficeEstime == null ? '' : String(Math.round(K.beneficeEstime * 100))}
       data-sa-coef-au-plus={K.auPlus ? '1' : ''} data-sa-coef-achats={String(K.achats.n)} data-sa-coef-ventes={String(K.ventes.n)} data-sa-coef-repli={String(K.repli)}
       data-sa-coef-stock={String(K.ecartStock)} data-sa-coef-raison={K.raison}>
-      {etapes}
       {rappel}
       {niveaux}
       <GrandChiffre libelle={tr('sa.coef.titre', { p: libPer })} valeur={K.coef == null ? null : <><span className="n-lu-seul">{tr('sa.coef.environ') + ' '}</span><span aria-hidden="true">{'≈ '}</span>{fois(K.coef)}</>} sous={sous} attrs={{ 'data-sa-coef-heros': '' }}/>

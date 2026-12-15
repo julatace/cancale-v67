@@ -73,7 +73,7 @@ export default {
   "sa.coef.coutMoyen": "average cost",
   "sa.coef.venteMoyenne": "average sale",
   "sa.coef.beneficeEstime": "estimated profit",
-  "sa.coef.parArticle": "gap per item",
+  "sa.coef.parArticle": "earned per sale",
   "sa.coef.auPlus": "at most",
   "sa.coef.n.achatsSansPrix": {"one": "{n} purchase without a price, not counted", "other": "{n} purchases without a price, not counted"},
   "sa.coef.n.ventesSansPrix": {"one": "{n} sale without a price, not counted", "other": "{n} sales without a price, not counted"},

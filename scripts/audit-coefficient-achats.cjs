@@ -60,7 +60,8 @@ async function main() {
     const eur = i % 15 === 7 ? null : COUT[marque] + (i % 7);          // 120 sans prix
     const annule = i % 97 === 5;
     const devise = i % 211 === 11 ? 'USD' : 'EUR';
-    achats.push(ligneStatsAchat({ t, site, compte, eur, devise, marque, annule }));
+    // Vinted : la marque est LUE (champ de l'achat) ; Leboncoin : seulement devinée du titre (marqueLue false ⇒ hors coefficient par marque).
+    achats.push(ligneStatsAchat({ t, site, compte, eur, devise, marque: site === 'vinted' && i % 40 === 1 ? marque.toUpperCase().replace(' ', '  ') : marque, annule, marqueLue: site === 'vinted' }));
     if (annule) { annules++; continue; }
     if (devise !== 'EUR' && eur != null) { autreDevise++; continue; }
     if (eur == null) sansPrix++; else { nPrix++; sumCent += Math.round(eur * 100); }
@@ -119,6 +120,14 @@ async function main() {
   const nAsics = ventes.filter((v) => v.marque === 'Asics' && v.eur != null).length;
   const nSans = ventes.filter((v) => v.marque === '' && v.eur != null).length;
   dit(M && M.repli === nAsics + nSans && M.parMarque === vPrix - nAsics - nSans, 'C3 les ventes Asics et sans marque se replient sur le global (compté)', M && [M.repli, M.parMarque]);
+  dit(M && M.marquesRepli === 1 && M.sansMarque === nSans, 'C3 « 1 marque au coût moyen global » (Asics) et les ventes sans marque lue, comptées à part', M && [M.marquesRepli, M.sansMarque]);
+  // Une marque seulement devinée du titre (Leboncoin) n'entre jamais au coefficient par marque ; la casse et les espaces ne comptent pas.
+  const nb = M && M.marques.find((m) => m.k === 'newbalance');
+  const nbAttendu = achats.filter((l) => l[1] === 'vinted' && !l[6] && l[4] === 'EUR' && /new\s*balance/i.test(l[5])).length;
+  dit(nb && nb.achats.n === nbAttendu && nbAttendu > 0, 'C3 « NEW  BALANCE » = « New Balance » (casse, espaces) ; les achats Leboncoin à marque devinée n’y entrent pas', nb && [nb.achats.n, nbAttendu]);
+  const titre = coefficientAchats({ pub: { ...pub, L: achats.map((l) => [...l.slice(0, 7), 0]) }, ventes, de: DE, a: A + 1, niveau: 'marque' });
+  dit(titre && titre.parMarque === 0 && titre.coef === titre.coefTout, 'C3 marques seulement devinées du titre ⇒ tout au coût global (jamais une ressemblance de titre)', titre && [titre.parMarque, titre.coef, titre.coefTout]);
+  dit(venteCoef({ ts: 1, eur: 50, titre: 'Nike Air Max', marqueLue: '' }).marque === '', 'C3 une vente sans marque LUE n’en reçoit pas une d’après son titre');
   const nike = M && M.marques.find((m) => m.k === 'nike');
   dit(nike && nike.coef != null && nike.achats.n > 0 && nike.ventes.n === 400, 'C3 Nike : achetées, vendues et coefficient côte à côte', nike);
   dit(M && M.coef != null && M.coef !== M.coefTout, 'C3 le niveau « par marque » change l’estimation (coût de chaque marque)', M && [M.coef, M.coefTout]);

@@ -77,6 +77,12 @@ function releve() {
         return e ? [e.getAttribute('data-sa-relies'), e.getAttribute('data-sa-relies-sur'), l ? String(l.filter((r) => r[5] != null && r[5] !== '').length) : '?', l ? String(l.length) : '?'] : null; });
       J.dit(vue, 'P1 « N ventes sur M déjà reliées » = le relevé lu (prix d’achat relié, par identité)', rel && rel[1] !== '' && rel[0] === rel[2] && rel[1] === rel[3], JSON.stringify(rel));
       J.dit(vue, 'P6 un seul bouton plein', await pleins(pg) === 1, String(await pleins(pg)));
+      // L'exemple se joue une fois (2,4 s) puis reste ENTIER : la vente, son achat, le prix posé, le bénéfice — aucun trou.
+      await pg.waitForTimeout(2600);
+      const ex = await pg.evaluate(() => ['.n-sa-ex-vente', '.n-sa-ex-achatcarte', '.n-sa-ex-achat', '.n-sa-ex-benef'].map((q) => { const e = document.querySelector(q); return e ? Number(getComputedStyle(e).opacity) : -1; }));
+      J.dit(vue, 'P1 l’exemple au repos : vente, achat, prix d’achat et bénéfice visibles', ex.every((o) => o === 1), ex.join(','));
+      const trou = await pg.evaluate(() => { const b = document.querySelector('[data-sa-choix="moi"]'), l = document.querySelector('[data-sa-choix="estimer"]'); if (!b || !l) return -1; return Math.round(l.getBoundingClientRect().top - b.getBoundingClientRect().bottom); });
+      J.dit(vue, 'P1 « Sinon, estime pour moi » collé sous le bouton (≤ 16 px)', trou >= 0 && trou <= 16, String(trou));
       await capture(pg, `coef-${vue}-1-relier`);
       // P2
       await cliquer(pg, '[data-sa-choix="estimer"]');
@@ -109,6 +115,10 @@ function releve() {
         const h = await pg.$$eval('[data-sa-periode]', (l) => l.map((e) => Math.round(e.getBoundingClientRect().height)));
         J.dit(vue, 'P6 les 4 pilules de période ≥ 44 px au doigt', h.length === 4 && h.every((x) => x >= 44), h.join(','));
       }
+      // L'étape neuve commence en haut : le rappel « comptes confirmés » est dans la feuille, rien de coupé au-dessus ; plus de carte d'étapes.
+      await pg.waitForTimeout(700);
+      const hautOk = await pg.evaluate(() => { const r = document.querySelector('[data-sa-rappel]'), f = document.querySelector('[data-sa]'); if (!r || !f) return null; let p = f; while (p && p.scrollHeight <= p.clientHeight + 1) p = p.parentElement; const box = (p || f).getBoundingClientRect(); return { haut: Math.round(r.getBoundingClientRect().top - box.top), etapes: document.querySelectorAll('[data-sa-etapes]').length }; });
+      J.dit(vue, 'P4 le calcul commence en haut (rappel visible, aucune carte d’étapes au-dessus)', hautOk && hautOk.haut >= 0 && hautOk.etapes === 0, JSON.stringify(hautOk));
       await capture(pg, `coef-${vue}-4-calcul`);
       // P5
       await cliquer(pg, '[data-sa-revoir]');

@@ -34,7 +34,9 @@ export const MIN_COEF = 5;
 export const NIVEAUX_COEF = Object.freeze(['tout', 'marque']);
 export const CLE_NIVEAU_COEF = 'vrm_sa_coef_niveau';
 
-export const cleMarque = (s) => String(s == null ? '' : s).trim().toLocaleLowerCase('fr');
+// La clé d'une marque : insensible à la casse et aux espaces (« New Balance » = « newbalance »). Jamais une ressemblance de titre :
+// seule une marque LUE (le champ marque de l'achat, de l'annonce vendue) entre au coefficient par marque.
+export const cleMarque = (s) => String(s == null ? '' : s).replace(/\s+/g, '').toLocaleLowerCase('fr');
 const cents = (v) => (v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Math.round(Number(v) * 100));
 const r1 = (x) => Math.round(x * 10) / 10;
 
@@ -45,12 +47,12 @@ export function debutReleve(releve, maintenant = Date.now()) {
   return new Date(new Date(at).getFullYear() - 1, 0, 1).getTime();
 }
 
-// UNE VENTE pour le coefficient : { ts, eur (€ | null), frais (€ | null), plateforme, compte, marque }. `marqueDe(l)` : la marque LUE
-// de l'annonce vendue, sinon le nom de marque écrit dans SON titre (l'appelant passe `extractBrand`) ; '' = pas lue.
-export function venteCoef(l, marqueDe = () => '') {
+// UNE VENTE pour le coefficient : { ts, eur (€ | null), frais (€ | null), plateforme, compte, marque, relie }. La marque est celle LUE de
+// l'annonce vendue (par SA transaction) ; '' = pas lue (la vente prend alors le coût de tous les achats). Jamais le titre.
+export function venteCoef(l) {
   if (!l || !Number.isFinite(Number(l.ts))) return null;
   return { ts: Number(l.ts), eur: l.eur == null ? null : Number(l.eur), frais: l.frais == null ? null : Number(l.frais),
-    plateforme: String(l.plateforme || ''), compte: String(l.compte || ''), marque: String((l.marqueLue || '') || marqueDe(l) || '').trim(),
+    plateforme: String(l.plateforme || ''), compte: String(l.compte || ''), marque: String(l.marqueLue || '').trim(),   // la marque LUE de l'annonce vendue seulement — jamais déduite du titre
     // (parcours) une vente dont le prix d'achat est RELIÉ (par identité, src/prixAchatRecu.js) — seulement compté (« N sur M reliées »), jamais mêlé à l'estimation.
     relie: l.achat != null && l.achat !== '' && Number.isFinite(Number(l.achat)) };
 }
@@ -71,7 +73,7 @@ export function coefficientAchats({ pub, ventes, de, a, niveau = 'tout', min = M
   for (const l of X.comptes) {
     const c = l.cent;
     ajouter(A, c, '');
-    const k = cleMarque(l.marque);
+    const k = l.marqueLue ? cleMarque(l.marque) : '';   // une marque devinée d'après le titre n'entre pas au coefficient par marque
     if (!k) continue;
     if (!aMarque.has(k)) aMarque.set(k, nouveauGroupe(k));
     ajouter(aMarque.get(k), c, l.marque);
@@ -97,12 +99,13 @@ export function coefficientAchats({ pub, ventes, de, a, niveau = 'tout', min = M
   const assez = A.nPrix >= min && V.nPrix >= min && coutTout > 0;
   // Le coût porté par une vente (centimes) — jamais rendu vente par vente : seulement sommé.
   const coutMarque = (k) => { const g = k ? aMarque.get(k) : null; return g && g.nPrix >= min && g.cent > 0 ? g.cent / g.nPrix : null; };
-  let coutEstime = 0, frais = 0, fraisInconnus = 0, repli = 0, parMarque = 0;
+  let coutEstime = 0, frais = 0, fraisInconnus = 0, repli = 0, parMarque = 0, sansMarque = 0;
+  const marquesRepli = new Set();
   if (assez) {
     for (const v of dansV) {
       const c = cents(v.eur); if (c == null) continue;
       const cm = niv === 'marque' ? coutMarque(cleMarque(v.marque)) : null;
-      if (niv === 'marque') { if (cm == null) repli++; else parMarque++; }
+      if (niv === 'marque') { if (cm == null) { repli++; const km = cleMarque(v.marque); if (km) marquesRepli.add(km); else sansMarque++; } else parMarque++; }
       coutEstime += cm == null ? coutTout : cm;
       const f = cents(v.frais); if (f == null) fraisInconnus++; else frais += f;
     }
@@ -133,7 +136,7 @@ export function coefficientAchats({ pub, ventes, de, a, niveau = 'tout', min = M
     coef: assez && coutEstime > 0 ? r1(V.cent / coutEstime) : null,
     coutEstime: assez ? Math.round(coutEstime) / 100 : null,
     beneficeEstime: assez ? Math.round(V.cent - coutEstime - frais) / 100 : null,
-    auPlus: assez && fraisInconnus > 0, fraisInconnus, repli, parMarque,
+    auPlus: assez && fraisInconnus > 0, fraisInconnus, repli, parMarque, marquesRepli: marquesRepli.size, sansMarque,
     // Le stock qui fausse le ratio : plus d'achats que de ventes sur la fenêtre (des articles pas encore vendus), ou l'inverse.
     ecartStock: A.n - V.n,
     raison, marques, parSite,
