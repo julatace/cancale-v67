@@ -3583,7 +3583,34 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **14 déc. · Achats remboursés** : remboursé prouvé (`achatRembourse`) ⇒ Annulés, une seule place ; colis Irlande sans code : carte « n° + pièce d'identité » ; MR « en cours de retour » = retour prouvé. `docs/passation/2026-12-14-achats-rembourses.md`. Geste : aucun.
 - **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (argent-recu-encaissement)** : barres, bénéfice du mois, case « Ventes finalisées » et bilan e-mail au jour du VERSEMENT (`versees`, `joursAuVersement`), plus au jour de la vente ; sans date ⇒ à dater. `docs/passation/2026-12-14-argent-recu.md`. Geste : ouvrir Ventes une fois.
 
+
+### Extension servie — déplacé de CLAUDE.md §9 le 14 déc. (tel quel)
+
+5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610)
 (Raccourcie dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
 - **14 déc. · Orion lit toutes les annonces, ext. 5.648.0 (orion-annonces)** : pages du dressing assemblées jusqu'au total de Vinted (`<dressing-pages>`), relais attendu, rien de partiel rangé · `historique-vinted-extension.md` · geste : installer 5.648.0 sur Orion, faire défiler son dressing.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, publier-article)
+
+- **14 déc. · Stock : vendue ET expédiée (prouvée) ⇒ sortie seule, « Annuler » possible** · `historique-divers.md` (N° 213) · geste : aucun.
 - **14 déc. · Ma journée : chiffres en bâtons (jour · semaine · mois, CA, panier, bénéfice)** · `src/aujourdhui/`, `audit-journee-stats` · geste : aucun.
-(Déplacée de CLAUDE.md §9 le 15 déc., finition-journee-fiche)
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, barre-laterale)
+
+- **14 déc. · Comptes vus seulement dans ses mails : « à connecter » dans Mes comptes** · `historique-divers.md`, `src/comptesParMails.js` · geste : aucun.
+- **14 déc. · Filigrane « 0/4 » réparé, « Mes articles », île « Reconnu »** · `2026-12-14-filigrane-dossiers.md`, `historique-divers.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, numeros-partout)
+
+- **14 déc. · Extension 5.649.0 = 5.648 de main (Orion) + 5.646 (panneau sobre) + point des achats appris** · `historique-vinted-extension.md` · geste : installer 5.649.0.
+- **14 déc. · Automatismes de l'extension réparés (favoris, republication, offres, baisses, cadence, coupures, captures)** · `2026-12-14-ext-automatismes-*.md`, `historique-divers.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, reprise-apres-rechargement)
+
+- **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (barres, bénéfice, bilan e-mail)** · `2026-12-14-argent-recu.md` · geste : ouvrir Ventes une fois.
+- **14 déc. · Factures simples : « Envoyée le … » lu de la trace d'envoi, pilules À envoyer · Envoyées · Toutes** · `historique-divers.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, finition-journee-fiche)
+
+- **14 déc. · Fausse alerte « adresse de Vinted » coupée (sonde-fausse-alerte)** : une adresse en 404 ne sonne que si une donnée manque · `historique-securite-base-serveur.md` · geste : aucun.
+- **14 déc. · Achats remboursés ⇒ Annulés (prouvé), colis Irlande sans code : « n° + pièce d'identité »** · `2026-12-14-achats-rembourses.md` · geste : aucun.

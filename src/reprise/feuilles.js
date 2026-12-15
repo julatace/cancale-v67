@@ -1,0 +1,156 @@
+// ── src/reprise/feuilles.js — LA FEUILLE OUVERTE REVIENT APRÈS UN RECHARGEMENT (14 déc., reprise-apres-rechargement) ─────
+// Julien, sur son iPhone, en pleine « Republier à la main » : « quand l'application recharge, je veux retourner au même
+// endroit ou voir l'action en cours […] là ça s'est rechargé, j'ai tout perdu. »
+//
+// L'écran (onglet, section, filtre, tri, défilement) revenait déjà (src/repriseEcran.js, `useVueSession`,
+// `MemoireDefilement`) ; la FEUILLE ouverte par-dessus, non. Ce module est le REGISTRE DES FEUILLES : chaque feuille
+// reprenable a un nom et une forme d'identité (liste blanche ci-dessous). Quand elle s'ouvre, l'écran qui la porte note
+// `{ nom, p, e?, at }` ; quand il la ferme, il l'oublie. Au chargement suivant (rechargement, mise à jour, iOS qui tue
+// l'onglet ou la PWA), l'écran rouvre la feuille par SON ouvreur, à partir de l'identité seule.
+//
+// ⚠️ RIEN DE LOURD : des identités (id d'annonce, id de compte, N°, id de fiche) et le nom d'une étape. Jamais un titre,
+//    un prix, une photo, un texte saisi. L'écran retrouve tout dans SES données, par l'identité (§5).
+// ⚠️ 30 MIN AU PLUS (`DUREE_FEUILLE_MS`), PAR VENDEUR : rangé dans `vrm_parcours:<owner>:feuilles` (src/parcoursQuotidien.js),
+//    effacé à la déconnexion et au changement de vendeur (`viderParcours`). Dans le `sessionStorage` (il survit au
+//    rechargement) ET le `localStorage` (il survit à iOS qui ferme l'app installée) ; chaque lecture et écriture en try/catch.
+// ⚠️ UN LIEN REÇU GAGNE (comme l'écran) : une adresse qui porte `?tab=` au chargement ⇒ aucune feuille reprise.
+// ⚠️ LA CIBLE N'EXISTE PLUS (annonce vendue, compte retiré, fiche publiée) ⇒ l'ouvreur rend `false` : la feuille est oubliée,
+//    l'écran parent reste, une phrase courte le dit. « Pas su » (lecture pas finie) ⇒ l'ouvreur attend, il ne conclut rien.
+// ⚠️ RIEN N'EST REJOUÉ : rouvrir une feuille ne lance aucun geste (aucun envoi, aucune suppression, aucune écriture).
+// Module PUR pour les fonctions exportées en tête (scripts/audit-reprise-rechargement.cjs les exécute) ; la colle avec le
+// navigateur (stockages, vendeur, instantané du chargement) est en bas.
+import { lireParcours, garderParcours } from '../parcoursQuotidien.js';
+
+export const NOM_FEUILLES = 'feuilles';
+export const DUREE_FEUILLE_MS = 30 * 60000;
+const RE_ID_VINTED = /^\d{4,15}$/;
+const RE_COMPTE = /^\d{1,15}$/;
+const RE_NUM = /^[A-Za-z0-9]{1,12}$/;
+const RE_FICHE = /^[A-Za-z0-9_-]{1,40}$/;
+const RE_ETAPE = /^[a-z][a-z0-9_]{0,23}$/;
+// LA LISTE BLANCHE : nom de la feuille ⇒ ses champs d'identité (obligatoire ? forme).
+export const FEUILLES_REPRENABLES = Object.freeze({
+  // « Republier à la main » (src/ecrans/Republier.jsx `RepublierALaMain`) : l'annonce par SON identifiant et SON compte.
+  'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED] },
+  // « Publier à la main » d'une fiche « À publier » (src/ecrans/Comptabilite.jsx `FichesNeuves`) : la fiche par SON id.
+  'publier-main': { id: [true, RE_FICHE] },
+  // La fiche d'un article (App.jsx `ficheNum`) : par SON N°.
+  fiche: { num: [true, RE_NUM] },
+  // « Publier ailleurs » (App.jsx `pubAil`) : le N°, et le site s'il était choisi.
+  publier: { num: [true, RE_NUM], site: [false, /^(leboncoin|vestiaire|ebay)$/] },
+});
+export const NOMS_FEUILLES = Object.freeze(Object.keys(FEUILLES_REPRENABLES));
+const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+
+// L'identité propre d'une feuille (liste blanche), ou null.
+export function identiteFeuille(nom, p) {
+  const f = FEUILLES_REPRENABLES[nom]; const o = objet(p);
+  if (!f || !o) return null;
+  const r = {};
+  for (const [k, [obligatoire, re]] of Object.entries(f)) {
+    const v = o[k] == null ? '' : String(o[k]).trim();
+    if (!v) { if (obligatoire) return null; continue; }
+    if (!re.test(v)) return null;
+    r[k] = v;
+  }
+  return r;
+}
+const memeIdentite = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+
+// Une entrée lue : { p, e?, at } propre, ou null.
+export function entreeFeuille(nom, x, maintenant = Date.now()) {
+  const o = objet(x); if (!o) return null;
+  const p = identiteFeuille(nom, o.p);
+  const at = Number(o.at);
+  if (!p || !Number.isFinite(at) || at > maintenant + 60000 || maintenant - at >= DUREE_FEUILLE_MS) return null;
+  const r = { p, at };
+  if (typeof o.e === 'string' && RE_ETAPE.test(o.e)) r.e = o.e;
+  return r;
+}
+// La carte propre { [nom]: entrée } (entrées périmées ou illisibles retirées).
+export function carteFeuilles(x, maintenant = Date.now()) {
+  const o = objet(x) || {}; const r = {};
+  for (const nom of NOMS_FEUILLES) { const e = entreeFeuille(nom, o[nom], maintenant); if (e) r[nom] = e; }
+  return r;
+}
+// Noter l'ouverture (ou la même feuille encore ouverte : son heure repart, son étape est gardée si c'est la même identité).
+export function noterFeuilleDans(carte, nom, p, maintenant = Date.now()) {
+  const id = identiteFeuille(nom, p); const c = carteFeuilles(carte, maintenant);
+  if (!id) return c;
+  const avant = c[nom];
+  c[nom] = { p: id, at: maintenant, ...(avant && avant.e && memeIdentite(avant.p, id) ? { e: avant.e } : {}) };
+  return c;
+}
+export function etapeDans(carte, nom, p, e, maintenant = Date.now()) {
+  const c = carteFeuilles(carte, maintenant); const id = identiteFeuille(nom, p);
+  if (!id || !c[nom] || !memeIdentite(c[nom].p, id)) return c;
+  if (typeof e === 'string' && RE_ETAPE.test(e)) c[nom] = { ...c[nom], e, at: maintenant }; else { const { e: _x, ...reste } = c[nom]; c[nom] = { ...reste, at: maintenant }; }
+  return c;
+}
+export function oublierDans(carte, nom, maintenant = Date.now()) { const c = carteFeuilles(carte, maintenant); delete c[nom]; return c; }
+// La plus récente des deux mémoires (session d'abord, puis appareil), par feuille.
+export function fusionFeuilles(a, b, maintenant = Date.now()) {
+  const x = carteFeuilles(a, maintenant), y = carteFeuilles(b, maintenant), r = {};
+  for (const nom of NOMS_FEUILLES) { const u = x[nom], v = y[nom]; if (u || v) r[nom] = !u ? v : !v ? u : (v.at > u.at ? v : u); }
+  return r;
+}
+// L'étape à rouvrir : celle notée, si elle est dans la liste de la feuille ET pas en arrière d'une étape PROUVÉE
+// (`initiale`, calculée par la feuille d'après ses preuves) — jamais revenir avant ce qui est prouvé.
+export function etapeAReprendre(notee, initiale, valides) {
+  const l = Array.isArray(valides) ? valides : [];
+  if (!notee || !l.includes(notee)) return initiale;
+  const i = l.indexOf(initiale);
+  return i >= 0 && l.indexOf(notee) < i ? initiale : notee;
+}
+
+// ── LA COLLE AVEC LE NAVIGATEUR ─────────────────────────────────────────────────────────────────────────────────────
+// `poserRepriseDeps({ owner, pret, lien })` : posé UNE fois par l'app (App.jsx) — le vendeur courant, l'attente du nuage
+// (`onCloudReady`, §5 : rien ne se rouvre avant que la session et les données soient là), le lien reçu au chargement.
+const deps = { owner: () => '', pret: (f) => { f(); return () => {}; }, lien: false };
+export function poserRepriseDeps(d) { if (d && typeof d === 'object') Object.assign(deps, d); }
+export const repriseDeps = () => deps;
+function stockages() {
+  const l = [];
+  try { if (typeof sessionStorage !== 'undefined') l.push(sessionStorage); } catch (_) {}
+  try { if (typeof localStorage !== 'undefined') l.push(localStorage); } catch (_) {}
+  return l;
+}
+const proprietaire = () => { try { return String(deps.owner() || ''); } catch (_) { return ''; } };
+function lireCarte(owner, maintenant = Date.now()) {
+  const [a, b] = stockages().map((s) => lireParcours(s, owner, NOM_FEUILLES, null, maintenant, DUREE_FEUILLE_MS));
+  return fusionFeuilles(a, b, maintenant);
+}
+function ecrireCarte(owner, c) { for (const s of stockages()) { try { garderParcours(s, owner, NOM_FEUILLES, c); } catch (_) {} } }
+// L'INSTANTANÉ DU CHARGEMENT : ce qui était ouvert AVANT ce chargement (lu une fois, avant toute note de cette page).
+let instant = null; let instantOwner = '';
+const pris = new Set(), etapesPrises = new Set();
+function instantane() {
+  const o = proprietaire();
+  if (!o) return {};
+  if (instant && instantOwner === o) return instant;
+  instantOwner = o; pris.clear(); etapesPrises.clear();
+  instant = deps.lien ? {} : lireCarte(o);
+  return instant;
+}
+function modifier(f) { const o = proprietaire(); if (!o) return; instantane(); try { ecrireCarte(o, f(lireCarte(o))); } catch (_) {} }
+export const noterFeuille = (nom, p) => modifier((c) => noterFeuilleDans(c, nom, p));
+export const noterEtapeFeuille = (nom, p, e) => modifier((c) => etapeDans(c, nom, p, e));
+export const oublierFeuille = (nom) => { modifier((c) => oublierDans(c, nom)); if (instant) delete instant[nom]; };
+// La feuille à rouvrir (une fois par chargement) : { p, e? } ou null.
+export function prendreFeuille(nom) {
+  if (pris.has(nom)) return null;
+  const x = instantane()[nom];
+  if (!x) return null;
+  pris.add(nom);
+  return x;
+}
+// L'étape notée pour CETTE identité (une fois par chargement, après `prendreFeuille`).
+export function prendreEtape(nom, p) {
+  if (etapesPrises.has(nom) || !pris.has(nom)) return null;
+  const x = instant && instant[nom]; const id = identiteFeuille(nom, p);
+  if (!x || !id || !memeIdentite(x.p, id)) return null;
+  etapesPrises.add(nom);
+  return x.e || null;
+}
+// Pour les bancs (jamais appelé par l'app) : oublier l'instantané lu.
+export function _oublierInstantane() { instant = null; instantOwner = ''; pris.clear(); etapesPrises.clear(); }

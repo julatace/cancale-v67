@@ -314,7 +314,7 @@ import RepartitionAnneau from './RepartitionAnneau.jsx';
 // ⟦→ ecrans/Leboncoin.jsx #1⟧
 import './bilanSynchronisation.css'; // (8 nov.) style de ./AnnoncesLeboncoin.jsx, gardé à sa place (son écran est chargé à la demande)
 import './annonces-leboncoin.css'; // (8 nov.) style de ./AnnoncesLeboncoin.jsx, gardé à sa place (son écran est chargé à la demande)
-import { bilanEnLigneLbc, etatEnLigneLbc, quandLectureLbc, LIEN_MES_ANNONCES_LBC, lectureCompleteLbc, idCompteLbcPur } from './enLigneLbc.js';
+import { bilanEnLigneLbc, etatEnLigneLbc, vueDansLectureLbc, quandLectureLbc, LIEN_MES_ANNONCES_LBC, lectureCompleteLbc, idCompteLbcPur } from './enLigneLbc.js';
 import './ebay-annonces.css';
 import {suivreReceptionLeboncoin,lireReceptionLeboncoin} from './rafraichissementLeboncoin.js';
 import { STYLE_FLOU, compteLbcOuvert, lbcFloute, compteVcOuvert, vcFloute } from './flouCompte.js';
@@ -1098,7 +1098,12 @@ import { CLE_VISITE } from "./visiteBulles.js";
 // (6 nov.) L'ACCOMPAGNEMENT : une bulle, au plus, sur le vrai bouton d'un geste utile,
 // quand un chiffre que l'écran affiche déjà le justifie (src/accompagnement.js).
 import Conseils, { ChiffreConseil, useReglageConseils } from "./Conseils.jsx";
-import { LIGNE_ACCOMPAGNEMENT, accompagner } from "./accompagnement.js";
+import { LIGNE_ACCOMPAGNEMENT, accompagner, abonnerGestes as abonnerGestesAcc } from "./accompagnement.js";
+// (14 déc., reprise-apres-rechargement) La feuille ouverte et l'action en cours reviennent après un rechargement (src/reprise/).
+import { poserRepriseDeps } from "./reprise/feuilles.js";
+import { useFeuilleReprise, useReprendreFeuille } from "./reprise/useReprise.js";
+import { ecouterActions } from "./reprise/actions.js";
+import RepriseActions from "./reprise/RepriseActions.jsx";
 // (14 nov., lot accompagnement) Les quatre moments d'un geste : avant, pendant, après, échec (src/ui/Accompagne.jsx).
 import { AccAvant, AccApres, AccEchec, AccPendant, AccHote, AccVide } from "./ui/Accompagne.jsx";
 import { estIphoneSafari, estInstallee } from "./guideIphone.js";
@@ -1161,7 +1166,7 @@ import { lignesFraicheur, quandRelu } from './fraicheurComptes.js';
 import { FRAICHEUR_ACHATS_J, fraicheurPubliee, suivreFraicheur } from './fraicheur.js';   // (9 nov., lot AG) le seuil des achats vit avec la ligne de fraîcheur unique
 import { ventesEmailFraiches, avecVentesEmail, requeteVentesEmail, gesteVenteEmail, STATUT_VENTE_EMAIL, groupesVentesEmailEnTete, statutVentesEmail } from './venteEmailFraiche.js';
 // ⟦→ ecrans/Impression.js #1⟧
-import { CLE_TAMPONS, TAILLES_TAMPON, avecChoix, reglageTampons, aEcrire, resoudreTampon, placesDeForme, avecPlace, familleDe, texteDuCartouche, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from './impression/tampons.js';
+import { CLE_TAMPONS, TAILLES_TAMPON, avecChoix, reglageTampons, aEcrire, resoudreTampon, placesDeForme, avecPlace, familleDe, texteDuCartouche, etiquetteSansNum, contenuDuMode, repousserHorsInterdits, CIBLES as CIBLES_TAMPON } from './impression/tampons.js';
 // ⟦→ ecrans/Comptabilite.jsx #56⟧   // (14 nov.) « Imprimer » en un toucher
 import { lignesRetoursLot, motsTamponRetour, estRetour } from './impression/retoursLot.js';
 // ⟦→ ecrans/Comptabilite.jsx #57⟧
@@ -5512,6 +5517,10 @@ let _cloudReady = false;
 let _cloudReadyListeners = [];
 const markCloudReady = () => { if (_cloudReady) return; _cloudReady = true; try { globalThis.__vrmNuagePret = true; } catch (_) {} setTimeout(nuageCharge, 0); _cloudReadyListeners.forEach(fn => { try { fn(); } catch (_) {} }); _cloudReadyListeners = []; };
 const onCloudReady = (fn) => { if (_cloudReady) { try { fn(); } catch (_) {} return () => {}; } _cloudReadyListeners.push(fn); return () => { _cloudReadyListeners = _cloudReadyListeners.filter(f => f !== fn); }; };
+// (14 déc., reprise-apres-rechargement) Le registre des feuilles et des actions reprises (src/reprise/) : le vendeur courant,
+// l'attente du nuage (§5 : rien ne se rouvre avant), le lien reçu au chargement (`?tab=` gagne : rien n'est repris).
+poserRepriseDeps({ owner: () => AUTH.user?.id || readSession()?.user?.id || '', pret: (f) => onCloudReady(f), lien: (() => { try { return typeof window !== 'undefined' && lienRecu(window.location.search); } catch (_) { return false; } })() });
+ecouterActions(abonnerGestesAcc);
 const isCloudReady = () => _cloudReady;
 // (21 nov., lot rentabilite) LE FORFAIT D'EMBALLAGE (src/beneficePaire.js `poserForfaitEmballage`) : relu au démarrage,
 // à l'arrivée du nuage et à chaque écriture — la règle du bénéfice le compte pour chaque vente sans emballage saisi.
@@ -14006,7 +14015,9 @@ async function numeroterSites(aVinted = null) {
         aLui: (ad) => annonceLbcALui(ad, prouvesL),
         etatDe: (ad) => { if (!annonceLbcEnVente(ad, vendues)) return vendues.has && vendues.has(String(ad.id)) ? 'vendue' : 'retiree';
           const e = etatEnLigneLbc(ad, { enVente: (x) => annonceLbcEnVente(x, vendues), lectures: ls.lectures || {}, maintenant: Date.now() }); return e.etat === 'enligne' ? 'active' : e.etat === 'aconfirmer' ? 'aconfirmer' : 'retiree'; },
-        numeroDe: (ad) => numeroLbcIdentite({ itemId: ad.id }, ls.items, liensL), propreDe: (ad) => propre('Leboncoin', ad.id) });
+        numeroDe: (ad) => numeroLbcIdentite({ itemId: ad.id }, ls.items, liensL), propreDe: (ad) => propre('Leboncoin', ad.id),
+        // (14 déc.) La dernière lecture COMPLÈTE de son compte fait foi : absente ⇒ aucun N° ; « à confirmer » pas vue ⇒ pas su.
+        vueDe: (ad) => vueDansLectureLbc(ad, ls.lectures || {}) });
       const luDe = new Map((eb.lignes || []).map(({ compte, ligne }) => [compte && compte.ref, ligne && ligne.capturedAt ? (Number(ligne.capturedAt) || Date.parse(ligne.capturedAt)) : NaN]));
       const ebay = annoncesEbay((eb.items || []).map((x) => { const t = luDe.get(x && x._compte); return { ...x, frais: Number.isFinite(t) && Date.now() - t >= 0 && Date.now() - t < 24 * 3600 * 1000 }; }),
         { numeroDe: (x) => numEbayLu(x && x.sku, x && x.itemId, null, x && x.depuis) || '', vintedDe: (x) => (lienEbay(x && x.itemId) ? String(lienEbay(x.itemId).pairId) : ''), propreDe: (x) => propre('eBay', x && x.itemId) });
@@ -15140,8 +15151,10 @@ const imprimanteChoisie = () => imprMode(load('vrm_imprimante', 'normale'));
 // pour la page 1 de `doc` (aperçu ou position mémorisée de sa forme), sinon null.
 // `impression` (facultatif) : { reg, taille, photo, emplacement } — sans `reg`, le réglage
 // synchronisé (`vrm_impression`) ; c'est lui qui dit ce que le tampon écrit (A4 et thermique).
-// (5 déc.) Sans N° prouvé, ce que le cartouche écrit à la place du titre : l'ÉTAT (src/impression/tampons.js `texteDuCartouche`).
-const sansNumTampon = (site) => (site === 'vinted' ? tr('vl.attenteVinted') : tr('tampons.apx.sansNum'));
+// (5 déc.) Sans N° prouvé, ce que le cartouche écrit à la place du N° (src/impression/tampons.js `texteDuCartouche`).
+// (14 déc., Julien : « attente Vinted ça veut rien dire ») « <titre de CETTE vente> · N° ? », tous les sites ; sans titre « N° ? ».
+// Le titre vient du bordereau / de la vente imprimée elle-même : une aide, jamais une identité (`etiquetteSansNum`).
+const sansNumTampon = (site, titre = '') => etiquetteSansNum(titre, { avec: (t) => tr('tampons.apx.titreNumQ', { titre: t }), seul: tr('tampons.apx.numQ') });
 // ⟦→ ecrans/Impression.js #11⟧
 // ⟦→ ecrans/Reglages.jsx #25⟧
 // ⟦→ ecrans/Reglages.jsx #26⟧
@@ -15168,7 +15181,7 @@ const choisirTampon = ({ PL, src, numero, titre, apercu = true, deja = {}, therm
     const forme = formeTampon(famille, doc.getPages()[0], !!info.isole);
     if (forme.cle in deja) return deja[forme.cle];
     let choix = positionTampon(forme.cle);
-    const ts = resoudreTampon(reglageTamponsChoisi(), { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre, sansNum: sansNumTampon(site) });
+    const ts = resoudreTampon(reglageTamponsChoisi(), { famille, thermique }), ct = texteDuCartouche(ts.contenu, { numero, titre, sansNum: sansNumTampon(site, titre) });
     const n = String(ct.numero == null ? '' : ct.numero).trim(), t = String(ct.titre == null ? '' : ct.titre).trim();
     if ((n || t) && (apercu === 'force' || (apercu && !choix)) && _placeurTampon) {
       libererOngletPdf();
@@ -18712,7 +18725,57 @@ function HoteModifierOnglets() {
   React.useEffect(() => { const f = () => setOuvert(true); window.addEventListener('vrm:onglets-modifier', f); return () => window.removeEventListener('vrm:onglets-modifier', f); }, []);
   return ouvert ? <ModifierBarre ouvert onFermer={() => setOuvert(false)} outils={OUTILS_ONGLETS} entreeOnglet={entreeOnglet} Icone={NavigationIcon}/> : null;
 }
-function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null, reduite = false, onReduire = null, nComptes = null }) {
+// ⚠️ (14 déc., barre-laterale) UNE LIGNE DU MENU DU COMPTE (colonne de l'ordinateur) : icône 20 · libellé · coche quand l'outil
+// est allumé (`coche` défini ⇒ `menuitemcheckbox`). `ferme` : le menu se referme au clic (une destination, un geste qui ouvre
+// une feuille) ; un interrupteur le laisse ouvert (on voit la coche changer).
+function LigneMenuLat({ icone, libelle, onClick, coche, attrs = null, ferme = true }) {
+  const caseACocher = coche !== undefined;
+  return (
+    <button type="button" role={caseACocher ? 'menuitemcheckbox' : 'menuitem'} aria-checked={caseACocher ? (coche ? 'true' : 'false') : undefined} tabIndex={-1}
+      className="n-lat-menu-ligne" data-menu-ferme={ferme ? '' : undefined} onClick={onClick} {...(attrs || {})}>
+      <span className="n-lat-menu-ic" aria-hidden="true">{icone}</span>
+      <span className="n-lat-menu-lib">{libelle}</span>
+      {caseACocher ? <span className="n-lat-menu-coche" aria-hidden="true">{coche ? <Icon name="check" size={16}/> : null}</span> : null}
+    </button>
+  );
+}
+// LE MENU DE LA CARTE DU COMPTE (14 déc., barre-laterale) : un portail (au-dessus de tout, jamais rogné par la colonne), posé
+// au-dessus de la carte (à sa droite quand la colonne est réduite). Échap le ferme et rend le focus à la carte ; un clic dehors
+// ou Tab le ferment ; ↑ ↓ Début Fin passent d'une ligne à l'autre (src/natif/clavierMenus.js).
+function MenuCompteLateral({ ouvert, ancre, reduite, onFermer, libelle, children }) {
+  const ref = React.useRef(null);
+  const [pos, setPos] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (!ouvert) { setPos(null); return undefined; }
+    const placer = () => {
+      const a = ancre.current; if (!a) return;
+      const r = a.getBoundingClientRect(), H = window.innerHeight;
+      setPos(reduite ? { left: Math.round(r.right + 8), bottom: Math.max(8, Math.round(H - r.bottom)), width: 272 }
+        : { left: Math.round(r.left), bottom: Math.round(H - r.top + 8), width: Math.max(Math.round(r.width), 272) });
+    };
+    placer(); window.addEventListener('resize', placer);
+    return () => window.removeEventListener('resize', placer);
+  }, [ouvert, reduite, ancre]);
+  React.useEffect(() => {
+    if (!ouvert) return undefined;
+    const t = setTimeout(() => { const x = ref.current && ref.current.querySelector('[role^="menuitem"]'); if (x) try { x.focus(); } catch (_) {} }, 0);
+    const touche = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); onFermer(true); } else if (e.key === 'Tab') onFermer(false); };
+    const dehors = (e) => { const m = ref.current, a = ancre.current; if ((m && m.contains(e.target)) || (a && a.contains(e.target))) return; onFermer(false); };
+    document.addEventListener('keydown', touche, true); document.addEventListener('pointerdown', dehors, true);
+    return () => { clearTimeout(t); document.removeEventListener('keydown', touche, true); document.removeEventListener('pointerdown', dehors, true); };
+  }, [ouvert, onFermer, ancre]);
+  if (!ouvert || typeof document === 'undefined') return null;
+  return createPortal(
+    <div ref={ref} id="vrm-menu-compte" className="n-lat-menu" role="menu" aria-label={libelle} data-n-menu-compte="" data-n-reduite={reduite ? '1' : undefined}
+      style={pos ? { left: pos.left, bottom: pos.bottom, width: pos.width } : { visibility: 'hidden' }}
+      // Une ligne qui ferme le menu rend d'abord le focus à la CARTE (phase de capture, avant son geste) : la feuille qu'elle
+      // ouvre retient la carte comme bouton d'origine et y rend le focus à sa fermeture (la ligne, elle, aura disparu).
+      onClickCapture={(e) => { const x = e.target && e.target.closest ? e.target.closest('[data-menu-ferme]') : null; if (x && ancre.current) try { ancre.current.focus({ preventScroll: true }); } catch (_) {} }}
+      onClick={(e) => { const x = e.target && e.target.closest ? e.target.closest('[data-menu-ferme]') : null; if (x) onFermer(false); }}>
+      {children}
+    </div>, document.body);
+}
+function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null, etat = null, reduite = false, onReduire = null, nComptes = null }) {
   useProfilVendeur(); useEcransVusTick();
   const abo = useAbonnementLu();
   // (22 nov. soir, maquettes de Julien) Sous le nom : « 3 comptes Vinted · Pro » — le nombre LU de comptes Vinted, l'offre lue ; pas su ⇒ « Paramètres ».
@@ -18724,23 +18787,38 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const prenomCoque = String(load('vrm_prenom', '') || '').trim();
   const nomCompte = prenomCoque || (entreprise && entreprise.nom) || '';
   const nomCoque = useNomCoque({ owner: uid, headers: enTeteSession, nom: nomCompte, email: mail });
+  // (14 déc., barre-laterale) La page « Favoris » est l'écran Messages montré dans sa zone Favoris (Comptabilite.jsx publie
+  // `vrm:msg-zone`, PR #2079) : l'entrée allumée suit la zone — « Favoris » quand la zone Favoris est montrée, pas « Messages ».
+  const [zoneMsg, poserZoneMsg] = React.useState(() => { try { return window.__vrmMsgZone || ''; } catch (_) { return ''; } });
+  React.useEffect(() => { const f = (e) => poserZoneMsg((e && e.detail && e.detail.zone) || ''); window.addEventListener('vrm:msg-zone', f); return () => window.removeEventListener('vrm:msg-zone', f); }, []);
   // (13 déc., revue navigation n° 13) Une rubrique ouverte depuis l'espace d'un site (Leboncoin · Ventes) : l'entrée de CE site reste
   // allumée dans la colonne, comme l'onglet du téléphone (le même état, src/ongletsChoix.js) — plus « Ventes » ou « Annonces ».
   const siteEnCoursLat = useSiteEnCours();
   const choixOnglets = useOngletsChoix(OUTILS_ONGLETS);   // (9 déc., onglets-au-choix) SA barre ordonne la tête de la colonne
   const siteLat = siteAllumePour(siteEnCoursLat, groupeBarre(tab, BAR_GROUPE));
-  const actif = siteLat && ordreLaterale(choixOnglets.brut).includes(siteLat) ? cibleOnglet(siteLat) : (BAR_GROUPE[tab] || tab);
-  const parrainage = groupesVisibles(sites, () => true, true).some((g) => g.items.some((t) => t.id === 'parrainage'));
-  const e = (id) => entreeNative(ENTREE_NAV(id), tab, setTab, badges);
-  // ⚠️⚠️ (21 nov., onglets-menu — Julien : « totalement réorganiser les onglets », « simplifiée et ergonomique ») LES MÊMES
-  // GROUPES que l'écran « Menu » du téléphone (`groupesMenu`) : en tête ce que porte la barre du bas (Aujourd'hui, Annonces,
-  // Ventes, Achats, Argent — les cinq onglets du téléphone), puis Gestion, Dans l'extension, Aide ; Paramètres = la carte du compte, en pied. Rien en double.
+  const actifEcran = siteLat && ordreLaterale(choixOnglets.brut).includes(siteLat) ? cibleOnglet(siteLat) : (BAR_GROUPE[tab] || tab);
+  const actif = actifEcran === 'messages' && zoneMsg === 'favoris' ? 'favoris-ext' : actifEcran;
+  const visibles = new Set(groupesVisibles(sites, () => true, true).flatMap((g) => g.items.map((t) => t.id)));
   const groupes = groupesMenu({ tab, setTab, badges, sites, taille: 20, ordi: true, choixOnglets: choixOnglets.brut }).map((g) => ({ titre: g.titre, entrees: g.tuiles.map((t) => ({ ...t, icone: t.icone, pastille: t.pastille || (t.valeur ? undefined : t.point) })) }));
-  const boiteOutils = outils ? <div className="n-laterale-outils" data-n-outils="">{outils}</div> : null;
+  // ⚠️ (14 déc., barre-laterale — plan validé par Julien) LA CARTE DU COMPTE OUVRE UN MENU (avant : Paramètres directement, et
+  // quatre icônes muettes dessous). Le menu porte, NOMMÉS : Mes comptes · Brancher VRM · Paramètres · Communauté (· Parrainage) ·
+  // Aide, puis les outils (Scanner, Mode stream / Cacher les montants, Mode présentation). Deux clics au plus pour chacun.
+  // La carte se dit « active » quand l'écran ouvert est une destination du menu.
+  const [menu, poserMenu] = React.useState(false);
+  const carteRef = React.useRef(null);
+  const fermerMenu = React.useCallback((rendreFocus) => { poserMenu(false); if (rendreFocus && carteRef.current) try { carteRef.current.focus(); } catch (_) {} }, []);
+  const DU_MENU = ['settings', 'vintedaccounts', 'extension', 'communaute', 'parrainage'];
+  // « Mes comptes » n'est pas une entrée de navigation (ENTREE_NAV) : l'écran `vintedaccounts` s'ouvre directement (12 déc., une-verite).
+  const entreeMenu = (id) => (id === 'settings' ? ONGLET_PARAMETRES : id === 'vintedaccounts' ? { id, label: tr('v4.pm.l.mes-comptes') } : ENTREE_NAV(id));
+  const aller = (id) => { const t = entreeMenu(id); if (!t) return; revenirSurOnglet(); if (id === 'vintedaccounts') setTab('vintedaccounts'); else ouvrirEntree(t, setTab); };
+  const ligneNav = (id, libelle, icone) => {
+    const t = entreeMenu(id); if (!t) return null;
+    return <LigneMenuLat key={id} icone={icone || <NavigationIcon item={t} size={20}/>} libelle={libelle || t.label} onClick={() => aller(id)}
+      attrs={{ 'data-nav-entree': id, 'data-n-entree': id, 'data-n-plus-entree': id, 'aria-current': tab === id ? 'page' : undefined }}/>;
+  };
   // ⚠️ (30 nov., coque-ordi-boutons — Julien : « le nom tout en haut et le nom tout en bas ») La tête porte la MARQUE seule (le
   // logo VRM) ; le nom du vendeur ne s'écrit qu'UNE fois, dans la carte du compte en pied (banc coque-ordi). Ne pas remettre
-  // `NomEntrepriseCoque` dans la tête. Le pied est UNE carte : le compte (photo, nom, « 3 comptes Vinted · Pro » ⇒ Paramètres),
-  // puis la rangée d'outils (synchronisation, montants, présentation, scanner) sous un trait fin.
+  // `NomEntrepriseCoque` dans la tête.
   return (
     <Natif.BarreLaterale groupes={groupes} actif={actif} libelle={tr('coque.navigationPrincipale')} attrs={{ 'data-rail-natif': '' }} reduite={reduite} onReduire={onReduire} icone={<Icon name="volet" size={20}/>}
       tete={<div className="n-coque-marque" data-n-marque="">{/* (1er déc., coque-logo-nom — Julien : « le logo VRM est en carré, j'aime pas du tout ») La marque est le MOT-SYMBOLE
@@ -18748,18 +18826,29 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         Un <svg><use>, pas une <img> (audit-photos-vinted : toute <img> passe par PhotoVinted ou sa liste fermée).
         Un fichier, pas du JS : le démarrage n'a pas grossi (budget-vitesse). Options montrées : docs/design/avant-apres/coque-marque-options.png. */}
         <svg className="n-marque-vrm" role="img" aria-label="VRM" width="61" height="24" data-marque-vrm=""><use href="/vrm-marque.svg#v"/></svg>
-        {/* (30 nov., marque-lue — Julien : « un plus […] même sur téléphone ») À l'ordinateur, le « + » de « Préparer mes photos » : un rond dans la tête de la colonne. */}
-        {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier). */}
-        <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}
+        {/* (1er déc., rafale-plus) « Nouveau » : la même feuille d'actions que le « + » du téléphone (Photos, Préparer, Publier, Scanner, Relier).
+            (14 déc., barre-laterale) À la forme de la famille des boutons : pilule 44, disque d'encre « + », libellé 15/600 ; réduite, le disque seul. */}
+        <button type="button" className="n-laterale-plus" data-nav-plus="" data-nv-ouvrir="" aria-haspopup="dialog" aria-label={tr('nv.nouveau')} data-bulle={tr('nv.nouveau')} onClick={ouvrirNouveau}><span className="n-laterale-plus-disque" aria-hidden="true"><Icon name="plus" size={18}/></span><span className="n-laterale-plus-libelle">{tr('nv.nouveau')}</span></button></div>}
       pied={uid ? (<div className="n-laterale-carte" data-n-carte-compte="">
-        <button type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="parametres" data-nav-entree="settings" data-n-entree="settings" aria-current={tab === 'settings' ? 'page' : undefined}
-          aria-label={`${prenomCoque || nomCoque.texte} ${sousCompte} — ${tr('menu.parametres')}`} onClick={() => { revenirSurOnglet(); ouvrirEntree(ONGLET_PARAMETRES, setTab); }}>
+        {etat}
+        <button ref={carteRef} type="button" className="n-laterale-compte" data-nav-compte="" data-nav-compte-ouvre="menu" aria-haspopup="menu" aria-expanded={menu ? 'true' : 'false'} aria-controls={menu ? 'vrm-menu-compte' : undefined}
+          aria-current={DU_MENU.includes(tab) ? 'page' : undefined} data-bulle={tr('menu.ouvrirCompte')}
+          aria-label={`${prenomCoque || nomCoque.texte} ${sousCompte} — ${tr('menu.ouvrirCompte')}`} onClick={() => poserMenu((v) => !v)}>
           <PastilleProfil owner={uid} headers={enTeteSession} nom={nomCompte} email={mail} taille={32} className="vrm-sensible"/>
           <span className="n-laterale-compte-textes"><span className="n-laterale-compte-nom vrm-sensible">{prenomCoque || nomCoque.texte}</span>{' '}<span className="n-laterale-compte-sous" data-lat-sous="">{sousCompte}</span></span>
           <span className="n-laterale-compte-fin" aria-hidden="true"><Icon name="gear" size={16}/></span>
         </button>
-        {boiteOutils}
-      </div>) : boiteOutils}/>
+        <MenuCompteLateral ouvert={menu} ancre={carteRef} reduite={reduite} onFermer={fermerMenu} libelle={tr('menu.ouvrirCompte')}>
+          {ligneNav('vintedaccounts', tr('v4.pm.l.mes-comptes'), <Icon name="users" size={20}/>)}
+          {ligneNav('extension')}
+          {ligneNav('settings', tr('menu.parametres'), <Icon name="gear" size={20}/>)}
+          {visibles.has('communaute') || tab === 'communaute' ? ligneNav('communaute') : null}
+          {visibles.has('parrainage') ? ligneNav('parrainage') : null}
+          <LigneMenuLat icone={<Icon name="help" size={20}/>} libelle={tr('question.court')} onClick={() => ouvrirQuestion({ ecran: tab })} attrs={{ 'data-question-ouvrir': '', 'aria-label': tr('question.court') + ' — ' + tr('question.titre') }}/>
+          {outils ? <div className="n-lat-menu-filet" role="separator"/> : null}
+          {outils}
+        </MenuCompteLateral>
+      </div>) : (outils || etat ? <div className="n-laterale-carte" data-n-carte-compte="">{etat}</div> : null)}/>
   );
 }
 // ⚠️⚠️ (21 nov., onglets-menu — Julien : « en-tête de page simple, au plus une action à droite, pas de barres empilées sous
@@ -19081,24 +19170,19 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
     const deja = new Set(v4.flatMap((g) => g.tuiles.filter(Boolean).map((t) => t.cle)));
     return [...groupePlus(deja), ...v4].filter((g) => g.tuiles.length || g.action);
   }
+  // ⚠️ (14 déc., barre-laterale — Julien : « même la barre en onglet à gauche sur ordinateur, améliore-la », plan validé) LA
+  // COLONNE DE L'ORDINATEUR : les onglets, puis « Gestion » (Stock, Messages, Favoris, E-mails) et « Outils » (Automatismes,
+  // État des actions) — « Dans l'extension » (UNE entrée) disparaît. Mes comptes, Brancher VRM, Paramètres, Communauté,
+  // Parrainage et Aide passent dans le MENU de la carte du compte, au pied (`MenuCompteLateral`), avec les outils d'hier
+  // (Scanner, Montants, Présentation, Stream), nommés : chaque destination reste à deux clics. Le Menu du téléphone ne change pas.
+  const automatismes = { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } };
+  // « État des actions » (MULTI_USER) : son panneau (EtatActions, monté muet dans la coque) ; un point ambre quand un geste est à faire.
+  const etatActions = MULTI_USER ? { cle: 'etat-actions', libelle: tr('menu.etat'), icone: <Icon name="shield" size={taille}/>, point: ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton === 'ambre' ? true : undefined,
+    onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null;
   const reste = [
-    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [ordi ? null : nouveauV4, ordi ? null : preparer, vus.has('garage') || tab === 'garage' ? tuile('garage') : null, ordi ? tuile('messages') : null, favoris, tuile('emails')].filter(Boolean) },
-    { titre: tr('menu.groupe.extension'), cle: 'extension', pied: ordi ? '' : tr('menu.extensionPied'), tuiles: [
-      { cle: 'automatisations-ext', libelle: tr('menu.automatisations'), icone: <Icon name="spark" size={taille}/>, valeur: n > 0 ? tr('menu.actives', { n }) : '', onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } }] },
-    { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
-      // (1er déc., lot aide-question) « Une question ? » : la réponse de l'aide en un toucher, sinon « Écrire à VRM ».
-      // À l'ordinateur, la colonne a déjà son outil (pied de la barre latérale) : la tuile reste pour le Menu du téléphone.
-      ordi ? null : { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
-      tuile('extension'),
-      // ⚠️ (12 déc., une-verite) « Mes comptes » = LA liste des comptes (?tab=vintedaccounts), la même que Paramètres → Plateformes ;
-      // « À distance » (ordinateurs, gestes) garde son nom et sa place dans Paramètres → Extension. Plus deux écrans du même nom.
-      { cle: 'vintedaccounts', libelle: tr('v4.pm.l.mes-comptes'), icone: <Icon name="users" size={taille}/>, actif: tab === 'vintedaccounts', onChoisir: () => { revenirSurOnglet(); setTab('vintedaccounts'); }, attrs: { 'data-nav-entree': 'vintedaccounts', 'data-n-plus-entree': 'vintedaccounts' } },
-      // (21 nov.) « État des actions » (MULTI_USER) : son panneau (EtatActions, monté muet dans la coque) s'ouvrait par la photo du
-      // compte et « Plus », retirés : sa tuile est ici (et dans la barre latérale), un point ambre quand un geste est à faire.
-      MULTI_USER ? { cle: 'etat-actions', libelle: tr('menu.etat'), icone: <Icon name="shield" size={taille}/>, point: ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton === 'ambre' ? true : undefined,
-        onChoisir: () => { try { window.dispatchEvent(new Event('vrm:etat-actions-ouvrir')); } catch (_) {} }, attrs: { 'data-n-plus-entree': 'etat-actions', 'data-etat-ton': (ETAT_ACTIONS_VU && ETAT_ACTIONS_VU.ton) || '' } } : null,
-      vus.has('communaute') || tab === 'communaute' ? tuile('communaute') : null, vus.has('parrainage') ? tuile('parrainage') : null].filter(Boolean) },
-  ].map((g) => (sansExtension && g.cle === 'extension' ? { ...g, tuiles: [] } : sansExtension && g.cle === 'gestion' ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext') } : g));
+    { titre: tr('menu.groupe.gestion'), cle: 'gestion', tuiles: [vus.has('garage') || tab === 'garage' ? tuile('garage') : null, tuile('messages'), favoris, tuile('emails')].filter(Boolean) },
+    { titre: tr('v4.menu.outils'), cle: 'outils', tuiles: [automatismes, etatActions].filter(Boolean) },
+  ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));
   // Rien en double : à l'ordinateur, un écran mis dans la tête de la colonne quitte son groupe.
   const groupes = reste.map((g) => ({ ...g, tuiles: g.tuiles.filter((t) => !(t && tete[0] && tete[0].tuiles.some((x) => x.cle === t.cle))) }));
   return [...tete, ...groupes].filter((g) => g.tuiles.length);
@@ -23544,6 +23628,8 @@ async function annoncesAutresMemePhoto() {
       const siens = new Set([...comptesLbcSession((ra[0] && ra[0].accounts) || {})].map(idCompteLbcApp));
       for (const ad of Object.values(ls.items || {})) {
         if (!ad || ad.id == null || !annonceLbcEnVente(ad, new Set())) continue;
+        // (14 déc., numeros-partout) ABSENTE de la dernière lecture complète de son compte ⇒ plus en ligne : plus proposée « à relier ».
+        if (vueDansLectureLbc(ad, ls.lectures || {}) === false) continue;
         const id = String(ad.id);
         if (!siens.has(idCompteLbcApp(ad.account || ad.lbcUser || '')) && !(liens[id] != null && String(liens[id]).trim())) continue;
         const n = numeroLbcIdentite({ itemId: ad.id }, ls.items, liens);
@@ -31539,17 +31625,13 @@ function IconeReglage({ name }) {
 // L'INTERRUPTEUR RAPIDE de l'en-tête : remplace l'œil « cacher les montants »
 // (4 nov.) et la pastille rouge du 16 oct. (le rouge est réservé au doublon de
 // N°, §7). Un tap allume ou éteint, sur cet appareil.
+// (14 déc., barre-laterale) Les outils du pied de la colonne sont des lignes du menu de la carte du compte (`LigneMenuLat`) :
+// le mot écrit, l'état dit par une coche (`menuitemcheckbox`), les repères d'hier (`data-bouton-*`) gardés. Le menu reste
+// ouvert quand on bascule un interrupteur (on voit la coche changer).
 function BoutonStream() {
   const on = useStream();
-  const lib = on ? 'Mode stream allumé — toucher pour l’arrêter' : 'Allumer le mode stream';
-  return (
-    <button className="vrm-hbtn vrm-hbtn-stream" type="button" data-bouton-stream="" data-stream-on={on ? '1' : '0'} data-stream-libre=""
-      aria-pressed={on} aria-label={lib} title={lib} onClick={() => poserStream(!on)}>
-      <Icon name="stream" size={21}/>
-      <span className="vrm-hbtn-stream-lib">Stream</span>
-      {on && <span className="vrm-hbtn-stream-pt" aria-hidden="true"/>}
-    </button>
-  );
+  return <LigneMenuLat icone={<Icon name="stream" size={20}/>} libelle={tr('natif.plus.stream')} coche={on} ferme={false} onClick={() => poserStream(!on)}
+    attrs={{ className: 'n-lat-menu-ligne vrm-hbtn-stream', 'data-bouton-stream': '', 'data-stream-on': on ? '1' : '0', 'data-stream-libre': '' }}/>;
 }
 // (6 nov.) L'ŒIL « cacher les montants » (4 nov.) REVIENT quand le bouton
 // « Stream » n'est pas affiché (réglage éteint par défaut) : sans lui, plus aucun
@@ -31582,25 +31664,13 @@ function PastillePresentation({ ordi = false }) {
 // (23 nov.) À côté de l'œil (bas de la barre latérale) : le même geste, étendu à la présentation.
 function BoutonPresentation() {
   const on = usePresentation();
-  const lib = on ? tr('presentation.quitter') : tr('presentation.lib');
-  return (
-    <button className="vrm-hbtn" type="button" data-bouton-presentation="" data-presentation-on={on ? '1' : '0'} data-stream-libre=""
-      aria-pressed={on} aria-label={tr('lat.outil.presenter')} title={lib} onClick={() => poserPresentation(!on)}>
-      <Icon name="presentation" size={21}/>
-      <span className="n-laterale-outil-mot" aria-hidden="true">{tr('lat.outil.presenter')}</span>
-    </button>
-  );
+  return <LigneMenuLat icone={<Icon name="presentation" size={20}/>} libelle={tr('presentation.lib')} coche={on} ferme={false} onClick={() => poserPresentation(!on)}
+    attrs={{ 'data-bouton-presentation': '', 'data-presentation-on': on ? '1' : '0', 'data-stream-libre': '' }}/>;
 }
 function BoutonMontants() {
   const cache = useMontantsCaches();
-  const lib = cache ? 'Montrer les montants' : tr('coque.cacherMontants');
-  return (
-    <button className="vrm-hbtn" type="button" data-bouton-montants="" data-montants-caches={cache ? '1' : '0'} data-stream-libre=""
-      aria-pressed={cache} aria-label={lib} title={lib} onClick={() => poserMontants(!cache)}>
-      <Icon name={cache ? 'eyeOff' : 'eye'} size={21}/>
-      <span className="n-laterale-outil-mot" aria-hidden="true">{tr('lat.outil.montants')}</span>
-    </button>
-  );
+  return <LigneMenuLat icone={<Icon name={cache ? 'eyeOff' : 'eye'} size={20}/>} libelle={tr('coque.cacherMontants')} coche={cache} ferme={false} onClick={() => poserMontants(!cache)}
+    attrs={{ 'data-bouton-montants': '', 'data-montants-caches': cache ? '1' : '0', 'data-stream-libre': '' }}/>;
 }
 // ⟦→ ecrans/Reglages.jsx #43⟧
 const brouillonsParametres=creerBrouillonsReglages();
@@ -33078,6 +33148,12 @@ function AppCoeur() {
   useEffect(()=>{const ouvrir=e=>{const n=e&&e.detail; if(typeof n!=='string'||!n.trim()||n.length>64)return; setPrixNum(n.trim());};window.addEventListener('vrm:prix-partout',ouvrir);return()=>window.removeEventListener('vrm:prix-partout',ouvrir);},[]);
   // (5 nov.) « PUBLIER AILLEURS » : { num (null = choisir l'article), site (mis en avant) }.
   const [pubAil,setPubAil]=useState(null);
+  // (14 déc., reprise-apres-rechargement) La fiche d'un article et « Publier ailleurs » reviennent après un rechargement
+  // (src/reprise/) : notées par leur N° (et le site), rouvertes une fois, après le nuage. Rien n'est rejoué.
+  useFeuilleReprise('fiche', ficheNum ? { num: String(ficheNum) } : null);
+  useReprendreFeuille('fiche', true, (p) => { setFicheNum(String(p.num)); return true; });
+  useFeuilleReprise('publier', pubAil && pubAil.num ? { num: String(pubAil.num), site: pubAil.site || '' } : null);
+  useReprendreFeuille('publier', true, (p) => { setPubAil({ num: String(p.num), site: p.site || null }); return true; });
   // (4 déc., chantier A2) La vitrine d'Achats (src/achats/vitrineRetraits.js) : la section « À retirer » se tait derrière elle.
   const [vitrineAchatsCoque,setVitrineAchatsCoque]=useState(vueAchatsVitrine);
   useEffect(()=>{const f=()=>setVitrineAchatsCoque(vueAchatsVitrine());window.addEventListener('vrm:achats-vue',f);return()=>window.removeEventListener('vrm:achats-vue',f);},[]);
@@ -36833,21 +36909,14 @@ function AppCoeur() {
       {/* (17 nov., accessibilité WCAG 2.4.1) Le lien d'évitement : invisible tant qu'on ne tabule pas, il mène au contenu. */}
       <a href="#vrm-contenu" className="vrm-aller-contenu" data-aller-contenu="" onClick={(e)=>{ e.preventDefault(); const m=document.getElementById('vrm-contenu'); if(m){ m.setAttribute('tabindex','-1'); try{ m.focus({preventScroll:true}); }catch(_){} } }}>{tr('a11y.allerContenu')}</a>
       {ordi ? <LateraleNative nComptes={Array.isArray(vintedAccounts) && accountsLoaded && !baseKO ? vintedAccounts.length : null} reduite={lateraleReduite} onReduire={poserLateraleReduite} tab={tab} setTab={setTab} entreprise={entreprise} sites={sitesPresents} badges={badgesStables}
+        etat={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}
         outils={<>
-          <span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>
-          {/* (24 nov., lot scanner-universel) Le scanner universel, à l'ordinateur aussi (webcam ou douchette) : sur chaque écran. */}
-          {sansCompteCoque ? null : <button className="vrm-hbtn" type="button" data-n-tete-scanner="" data-scan-universel="tete" aria-label={tr('scan.u.bouton')} title={tr('scan.u.bouton')} onClick={() => ouvrirRetrouver('tete')}>
-            <Icon name="scan" size={21}/>
-            <span className="n-laterale-outil-mot" aria-hidden="true">{tr('scan.u.bouton')}</span>
-          </button>}
+          {/* (24 nov., lot scanner-universel) Le scanner universel, à l'ordinateur aussi (webcam ou douchette) : sur chaque écran.
+              (14 déc., barre-laterale) Les outils d'hier (quatre icônes muettes au pied) sont des lignes NOMMÉES du menu de la carte du compte. */}
+          {sansCompteCoque ? null : <LigneMenuLat icone={<Icon name="scan" size={20}/>} libelle={tr('scan.u.bouton')} onClick={() => ouvrirRetrouver('tete')} attrs={{ 'data-n-tete-scanner': '', 'data-scan-universel': 'tete' }}/>}
           {(reglesStream.bouton || streamOn) ? <BoutonStream/> : null}
           {((!reglesStream.bouton && !streamOn) || montantsCaches) ? <BoutonMontants/> : null}
           <BoutonPresentation/>
-          {/* (1er déc., lot aide-question) « Une question ? » à l'ordinateur : un outil du pied de la colonne (la colonne ne s'allonge pas). */}
-          <button className="vrm-hbtn" type="button" data-question-ouvrir="" aria-label={tr('question.court') + ' — ' + tr('question.titre')} title={tr('question.titre')} onClick={() => ouvrirQuestion({ ecran: tab })}>
-            <Icon name="help" size={21}/>
-            <span className="n-laterale-outil-mot" aria-hidden="true">{tr('question.court')}</span>
-          </button>
         </>}/> : null}
       <PastillePresentation ordi={ordi}/>
       {/* (20 nov., Julien : « même les écrans de chargement sont atroces ») Plus de barre bleue de progression en haut : elle
@@ -37517,6 +37586,8 @@ function AppCoeur() {
         silence={!!(bienvenue || pnOuvert || visite || configOuverte || parcoursOuvert)}/></Suspense></GardeEcran>
       {/* Les chiffres que la COQUE publie pour les conseils (la même règle que leurs bandeaux). */}
       <RetoursExtension/>
+      {/* (14 déc., reprise-apres-rechargement) L'action qui tournait avant un rechargement, son état RELU, dans l'île. */}
+      <RepriseActions/>
       {ordi ? <ChiffreConseilExtension/> : <ChiffreConseil cle="coque.iphone" valeur={estIphoneSafari() ? (estInstallee() ? 'installee' : 'a-installer') : 'autre'}/>}
       <MemoireDefilement ecran={cleDefilement(tab, platSub, tab.startsWith('plat_')||estTacheSite(tab)||tab==='compta')}/>
       {/* Une seule navigation à la fois : latérale sur ordinateur, en bas sur
@@ -37566,7 +37637,7 @@ function AppCoeur() {
 }
 // ⟦démarrage léger⟧ emprunts des écrans à la demande
 export { lienVoulu };   // (1er déc., relier-achats-enregistre) lu par ecrans/Comptabilite.jsx
-export { lireProfilsVestiaire, txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_ECRITURE_NUMEROS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CelluleFactureVente, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VentesTableau, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _pointsAbonnes, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, casesDe, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleMarqueVendeur, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, comptesRecherche, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, creerArticleEnAttente, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, departsCarte, depuisFr, dessinerPdf, detailsAchatScan, dimsMeuble, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireCleCorbeille, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrirePointServeur, ecrireReglageTampons, emettreClesRelues, emettrePoints, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, filtreProprio, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, graviteCases, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, imprimerBordereauVc, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienInstallerIci, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireBordereauxCaptes, lireCleRestauration, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireListeCle, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, listerPointsServeur, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, meubleACases, minutesAvantReessai, modifierArticleEnAttente, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCase, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, noterJournalNumeros, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserPoint, poserPrixMiniLigne, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, purgerCorbeille, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reprendreAnnoncesEnAttente, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useTxnItemVer, useVcLocal, useVentesEmailFraiches, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, ventesAuVersement, finaliseeAuVersement, STATUT_FINALISEE_VERSEMENT, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, versionNumerotation, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon };
+export { lireProfilsVestiaire, txnBloqueEnvoi, txnPartiPlusFrais, CarteFeteEbay, ACHATS_MASQUES, ACTIONS_REPUB, ARegler, AUTH, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, AchatsTableau, AideEcran, ApercuAvantImpression, Avancement, BENEF_CHAMPS, BarreHautSlot, BlocARetirerAilleurs, BlocBarrerVc, BlocCodesHorsLigne, BlocComptesMuets, BlocInventaireHorsLigne, Bouton, BoutonBordereau, BoutonImprimerVc, BoutonToutGenerer, BulleConv, C, CARRIERS, CARTOUCHES, CLES_ECRITURE_NUMEROS, CLES_PREPAREES, CLE_ACCT_OUBLIS, CLE_A_ECRIRE, CLE_INDEX_ARRIVEE, CLOISONNE, COLIS_DEJA_BOUGE, CYCLE_DECISIONS, CacheSiV2, CarteColisVc, CarteStatsApp, CelluleFactureVente, CompteVente, CoutAchatVente, DEFAULT_QUICK_REPLIES, DEMANDE_ACTION_ANNONCES, DEMANDE_DECLARATION, DEMANDE_EBAY_CIBLE, DEMANDE_EBAY_MSG, DEMANDE_EBAY_PAIRE, DEMANDE_LBC_FICHE, DEMANDE_PERIODE_VENTES, DEMANDE_REPUB_MAIN, DEMANDE_SAISIE_PRIX, DEMANDE_SEMAINE, DEMANDE_STOCK_CHERCHE, DEMANDE_STOCK_INVENTAIRE, DEMANDE_VC_PAIRE, DEMANDE_VUE, DEPS_FACTURE, ENLIGNE_FRAIS_MS, ENTREPRISE_VIDE, EQUIPE_NON_INSTALLE_AIDE, EQUIPE_NON_INSTALLE_GESTE_AIDE, ETAPES_REPUB, EXT_ATTENDUE, EXT_CAPACITES, EbayAchats, EbayActionCompte, EbayMessages, FURN_TYPES, FermeAuRetour, FeuilleCreerVinted, FeuilleFusionLazy, FeuilleRecuAchat, FicheConvVolet, FilsTous, FraicheurAnnonces, GESTES_RAPPEL, GardeEcranAllume, GuideDemarrageApp, INV_STATUS, Icon, InfosPaireFeuilleP, JOURNAL_REPUB, JourneePersoSetting, LBC_ORANGE, LBC_VC_COLIS_FAIT_RETIRE, LigneConv, LignePanne, LigneRelais, LigneSansDate, LigneVenteCompacte, LiveStatsCarte, MAG_FUSIONS, MAIL_QUOTA, MP_PLACES, MULTI_USER, MicDictee, Montant, NAV, NOM_RECU_ACHAT, NUMEROS_PERIMES_IMPRESSION, NUM_A_VERIFIER_ANNULE, NUM_OK, NotePaireCoque, ONGLETS_COLIS_HL, ONGLETS_DEPLACES, OUTILS_AUJOURDHUI, OngletManque, Operations, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, PROFIL_VENDEUR, PeriodePicker, PhotoArticleAgrandissable, PhotoVente, PhotoVinted, PhraseEcran, Pourquoi, PuceProposition, QrColis, RA, RECOVERY_PENDING, REGLES_CARTE, REGLES_JOURNAL, RELIER_VENTES, REPERE_MIN, RETOURS_ACHAT_CACHE, RepartitionsVentes, RetoursVentes, RetraitsPoints, RienARetirer, SB_CONFLICT, SCHEMA_MESURE, SEL_EBAY_COMMANDES, SERIE_DECLARATION, STUDIO_BASE, SUPABASE_URL, ScreenHead, Segmente, SheetShell, SheetShellSurFiche, Skeleton, StatBox, StudioPhoto, THEMES, TXN_ETATS, TXN_ETATS_LU, TamponPose, TeteEquipe, TeteFil, VENTES_MASQUEES_AUCUNE, VENTES_NATIF, VUS_EN_LIGNE, VentesNatif, VentesTableau, VrmLogo, VuesVentes, Z_CONFIRMATION, _CACHE_TTL, __lier, __lierConnexion, __lierRetourPerime, __prixSuivis, __relais, __repubVivant, __vmrEtat, __vmrJobs, __vmrPlusieurs, _acctCache, _apercuEcrit, _ecoutesApercuEcrit, _ecrivainVrm, _genLectures, _gestes, _gestesHL, _harvestSeen, poserHarvestSeen, _lecturesEcrit, _nnListener, _pdfEtiquettes, _pdfVus, _pendingBordPrint, _persistAcctCache, _persistAcctCacheBientot, _pointsAbonnes, _poserVisionneuse, _rowCache, _rtListener, _verNum, _visionneuse, aExpedier, aLaDemande, aLaDemandeDiscret, aLaDemandeFeuille, aPayerUrssaf, achatDuNumeroLu, achatsMasques, ajouterNumerosHorsEcran, alerteLocale, annonceDeclareePartie, annonceLbcEnVente, vueDansLectureLbc, annoncesLbcVendues, annotateAndDownloadBordereau, appelEbay, archiveNumeros, articlesTeteRA, askChoix, askConfirm, askText, assurerVersionNumerotation, authCall, authRefresh, authValid, autresPresents, avecDatesLbc, avecNumerosVc, b64ToBytes, beneficeVide, bilanLignes, bilanThermique, boiteEquipe, bordereauFormatKey, boutonLierExt, buildFacturXBytes, caDeclarableParMois, cachedRow, cadreEquipe, cadrePhoto, carrierKey, carrierName, cartoucheLibre, casesDe, chargerPhotoBoite, chargerPublie, chercherPlaceTampon, choisirTampon, choixTamponValide, classifyOrderStatus, clavierNum, cleComptesVinted, cleDeclarationPartie, cleJourLocal, cleMarqueVendeur, cleNum, cleanLieu, cmpVersion, codePerime, codeRetrait, colisKey, commandeEbayEngagee, composerBordereaux, compressImage, comptaChargesAnnee, compteCarte, compteEcarteChoix, compteEffectif, compteVenteLbc, comptesLbcProuves, comptesLbcSession, comptesRecherche, confirmerNumerosAVerifier, conflitsDeNumeros, connexionExtensionVrm, corpsCompteEbay, coupureNumerotation, couvertureBenefice, creerArticleEnAttente, dateCourteFr, dateFr, dateJourFr, dateLocaleISO, dateMiseEnLigneMs, deconnecterExtensionAncienne, defaireVc, deleteVintedAccount, demanderDeclaration, demanderVue, depPrixAttente, departsCarte, depuisFr, dessinerPdf, detailsAchatScan, dimsMeuble, doublesVenteLbc, doublonsAReattribuer, echelleMiniTampon, ecrireCartouche, ecrireCleCorbeille, ecrireInfosPaire, ecrireJournalRepub, ecrireLocalJson, ecrirePointServeur, ecrireReglageTampons, emettreClesRelues, emettrePoints, enFile, enTeteSession, entForInvoice, entreePool, estIOS, estOctetsPdf, estTamponAnnule, etapeAchat, etapeVente, etatCibleRappel, etatColisEmail, etatMfa, etatRegleOffre, etatRelais, etatTxn, exemplesActuels, extEstEnRetard, extSait, extSaitLireCodes, extractBrand, extractColors, extractModel, extractSize, extrasImpression, familleArticle, fenetreAncienne, fetchBillingRows, fetchEmailAchats, fetchEmailBordereaux, fetchEmailTracking, fetchHarvest, fetchMemo, fetchRetoursAchat, fetchTranspLignes, fetchTxnItemIds, fetchVersementsVinted, fetchVintedConversations, fetchVintedListings, fetchVintedOrders, fetchWalletEscrow, ficheAVerifier, ficheUniqueDuNumero, filtreInventaire, filtreProprio, finsColis, fmt, generateAchatJustificatif, gesteMorceaux, gesteRA, gesteVrm, graviteCases, groupesGestesHL, harvestTs, horsLigneMaintenant, iconeApp, idCompteLbcApp, imprMode, imprimerBordereauVc, isAtRelayStatus, isCloudReady, isColisActive, isColisEnAttente, isColisRetirable, jourClef, joursAvant, joursAvantVc, lbcAnnoncesSession, lbcAnnulee, lbcExpediee, lbcFinalisee, lbcListingsSession, lbcPostesEncoreEnVente, lecturePrixPro, lecturesVentesVinted, libelleRegime, libelleRelais, libelleSourceAchat, libererNumeroDuPlan, libererOngletPdf, lienInstallerIci, lienItemEbay, ligneDeSaSession, limiteVcTexte, lireArriveesANumeroter, lireBaseRelue, lireBeneficeJours, lireBordereauxCaptes, lireCleRestauration, lireDatesLbc, lireDeclarations, lireEbayEnLigne, lireEbayParCompte, lireEbayTous, lireEmpreintesPhotos, lireExtrasRepartition, lireFichesPage, lireFreinsVus, lireLbcDone, lireLbcEnVente, lireListeCle, lireLocalJson, lireMisDeCote, lireMontantSaisi, lireNumeroEcrit, lireObjet, lirePairesDorment, lirePdfLigne, lireReglageCarte, lireReglesEbay, lireRelais, lireReleveVentes, lireShipDone, lireSupprimeesTous, lireTout, lireVcDone, lireVentesEmail, listerPointsServeur, load, loadAuthSettings, loadCollected, loadRoomPlan, majRA, marcheEbayDeRef, marquerVc, marqueurNumerotation, masqueesPresentes, messagePdfManquant, messagesRetires, meubleACases, minutesAvantReessai, modifierArticleEnAttente, modifierCle, moisDeclare, montantCommande, montantCommandeLu, montantRecuEbay, moyennesParModele, mpChoisi, needsBordereau, nomCase, nomCompteEbay, nonCompteesDe, nonLusVestiaire, normTitle, normalizePlan, noterArrivees, noterJournalNumeros, numDeSkuEbay, numEbayLu, numLigneEbay, numeroEcritActif, numeroExterne, numeroLbcIdentite, numeroReprenable, numeroVcIdentite, numerosLbcSortis, numerosReserves, numerosServisLus, numerosVcEffectifs, numerotationPermise, numsCase, onCleRelue, onCloudReady, onVersionNumerotation, onVmrExt, optsNumeroVerif, orderPhoto, ouDansMeubles, ouEstNumero, ouNumeroEcrit, ouStockNumero, oublierCommandesCompte, oublierDressing, oublierLbcSession, oublierLierConnexion, ouvrirAtelier, ouvrirAtelierArrivee, ouvrirEmailsRelier, ouvrirPdfOnglet, ouvrirPorteDressings, paireIdentifiable, pairesAFinirIci, payeDe, pctFr, phaseAchat, photoKey, phraseNonComptees, phrasePersonne, placeLibreTampon, placesAnnonces, posePrefsImpression, poserAchatsMasques, poserBordereau, poserCible, poserDureeProchainGeste, poserGroupesDeuxFois, poserLocalHL, poserPendingBordPrint, poserPoint, poserPrixMiniLigne, poserToastNumeros, prefixeNumeros, prixAchatDe, prixAchatHorsNombre, prixCompatibleRegle, prixCourt, prixLigneExt, prochainLibre, profilFiscalLu, proposerFusion, publierATrancher, purgerCorbeille, qrImage, rafraichirGestesHL, raisonExtGlobale, rangementDuNum, readPdfFirstPageSize, reattribueAEcrire, reclassifyTrack, recusAchatDe, refusHorsLigne, regimeFiscal, reglageImpressionChoisi, reglageTamponsChoisi, regrouperSignaux, rejouerGestesBientot, relaisVivant, relierBoiteDe, rendrePremierePage, reprendreAnnoncesEnAttente, reserverOngletPdf, resultatReviseEbay, resumeBenefice, sansFonctions, save, saveRoomPlan, saveTout, sbAuth, sensColis, sessionFrom, signalerBordereauImprime, sitesPrixDe, sitesRA, sonderPonts, stockGestes, tailleAffichee, tailleEnFin, taillePicto, tamponPourPage, tamponnerBordereau, tauxUrssaf, telechargerFichier, texteDelaiEmail, texteSansBalises, toast, totpNoms, triNum, triPool, tsCommande, txRecuAchat, txnAnnuleeAvantEnvoi, urlPhotoVc, urssafConcerne, useAnnuaireLbc, useBeneficeJournee, useComptesARelier, useEstProprietaire, useEtapePont, useEtatEmailsComptes, useExcluAutre, useExtVivante, useHorsLigne, useInfosPaire, useJourneePerso, useLigneSynchro, useLigneUrssaf, useMailsVente, useMisDeCote, useNumerotationVestiaire, useObjectifMois, useOrdinateur, useParcoursArrivee, useProfilFiscal, useProfilVendeur, useRA, useSansSouris, useSourcesCarte, useStateCle, useTxnItemVer, useVcLocal, useVentesEmailFraiches, useVentesEmailSites, useVentesVestiaireBrut, useVoixExt, useVueSession, vcCarte, vcPoser, vendActuel, venduEtat, venteFinalisee, ventesAilleursDe, ventesAuVersement, finaliseeAuVersement, STATUT_FINALISEE_VERSEMENT, ventesDeclarables, ventesFaites, ventesVcDeMemo, ventilationRecuAchat, verifierVersionNumerotation, versExtension, versionNumerotation, viaOrdinateur, viderCacheLignes, viderLecturesMemo, viderMemoLignes, vintedAgissant, vintedApiCall, vintedDeChrome, vmrCmd, vmrExec, vmrExtPresent, vmrExtVersion, vmrPdfLbc, voieConnexionExt, voirAbonnement, withOwner, ymDeTs, zonesCodesTampon };
 // (21 nov., ext. 5.428 `endirect`) « En direct » : relire l'état de l'extension TOUT DE SUITE quand elle dit que son action a bougé
 // (au plus une fois par 1,5 s ; le battement de 20 s reste le filet).
 let __relireDirectAt = 0, __relireDirectMin = null;

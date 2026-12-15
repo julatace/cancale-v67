@@ -110,6 +110,7 @@ import { CLE_SANS_FILIGRANE, decisionSansFiligrane, verifierNumeroChoisi, repons
 import FeuilleSansFiligrane from '../FeuilleSansFiligrane.jsx';
 import { ajouterAuRegistre, decisionRepublie, disparuesDuCompte, empreintesDe, majEmpreintesFiches, majAttente as majAttenteRepub, CLE_PHOTOS_VRM, CLE_EMPREINTES_FICHES, CLE_REPUB_REPONSES, CLE_REPUB_ATTENTE } from '../republieTelephone.js';
 import { numeroNeufPermis, lectureCompleteAnnonce, annoncesANumeroter, reserveEnDesaccord, marquerNouveau, listeNumeros, demandesNumero } from '../numerosNouvelles.js';
+import { questionEchue, annonceNumerotablePartout, venteNumerotable } from '../numeroPartout.js';   // (14 déc., numeros-partout) aucun article sans N°
 import { ChiffreConseil } from '../Conseils.jsx';
 import { accompagner, publierChiffre, retirerChiffre } from '../accompagnement.js';
 import { AccAvant, AccApres, AccEchec, AccVide } from '../ui/Accompagne.jsx';
@@ -807,6 +808,7 @@ const couleursDuTitre = memoParTexte((t) => extractColors(t));
 import { relierFusion } from '../natif/relier-anim.js';
 import { useTelephoneV4, useVuePousseeV4, AvecCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) Messages et Favoris au dessin v4 (maquettes 19, 21)
 import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
+import { useFeuilleReprise, useReprendreFeuille } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
 // ⟦← App.jsx #39⟧
@@ -1005,6 +1007,10 @@ function FichesNeuves({ annonces = null }) {
   // (15 nov.) « Publier à la main » guidé : la fiche ouverte (gardée même quand elle sort de la liste,
   // pour dire « C'est publié »).
   const [mainF, setMainF] = React.useState(null);
+  // (14 déc., reprise-apres-rechargement) « Publier à la main » revient après un rechargement, par l'identifiant de SA fiche ;
+  // une fiche retirée ou disparue ⇒ elle ne revient pas, une phrase le dit (src/reprise/).
+  useFeuilleReprise('publier-main', mainF && mainF.id ? { id: String(mainF.id) } : null);
+  useReprendreFeuille('publier-main', true, (p) => { const f = (load('vrm_fiches_neuves', {}) || {})[p.id]; if (f && typeof f === 'object' && !f.retireeAt) { setMainF({ ...f, id: p.id }); return true; } return false; });
   // (21 nov., ext. 5.429) « Préparer » : la fiche ouverte dans la feuille de préparation (src/depot/PreparerFiche.jsx) ;
   // les fiches déjà DÉPOSÉES par l'extension (`vinted_brouillon_*`, la fiche par SON identifiant — projection scalaire).
   const [prep, setPrep] = React.useState(null);
@@ -2558,7 +2564,9 @@ const venteApresCoupure = (o) => { const c = coupureNumerotation(); if (c == nul
 // Avant toute remise à zéro (aucune coupure) : tout se numérote, comme avant.
 // Après : seulement une annonce DATÉE d'après la coupure. Sans date lisible, pas
 // de numéro tout seul — elle reste comptée « sans N° » sur l'écran Annonces.
-const annonceNumerotable = (it, dates, coupure = coupureNumerotation()) => { if (coupure == null) return true; const t = dateMiseEnLigneMs(it, dates); return t != null && t >= coupure; };
+// ⚠️ (14 déc., numeros-partout — Julien : « on ne doit pas retrouver une annonce sans numéro ») : la coupure ne retient
+// plus AUCUNE annonce. Plus ancienne ou sans date, elle reçoit un N° NEUF (jamais son ancien « B… », `numeroReprenable`).
+const annonceNumerotable = () => annonceNumerotablePartout();
 // ⟦← App.jsx #174⟧
 // Le N° lu dans un EMAIL de bordereau (le serveur le tire du « nXXX » du titre,
 // ou d'une fiche au même titre) : après la remise à zéro, ce n'est qu'une
@@ -13254,6 +13262,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   React.useEffect(() => { if (Array.isArray(listings.items) && !listings.error) poserLecturesEcrit(annBase.map((it) => it.numEcritDesc).filter(Boolean)); }, [annBase]);   // eslint-disable-line react-hooks/exhaustive-deps
   // Les republications à la main pas encore finies (dites au-dessus de la liste).
   const suivisMainVisibles = useMemo(() => Object.entries(repubMainEff || {}).map(([anc, s]) => ({ ancienId: anc, ...s, _etat: etatSuiviMain(s, { numeros, cle: cleNum }) })).filter((s) => s._etat !== 'fait'), [repubMainEff, numeros]);
+  // (14 déc., reprise-apres-rechargement — Julien : « là ça s'est rechargé, j'ai tout perdu ») « Republier à la main » revient
+  // après un rechargement : notée par l'identité de l'annonce (SON id, SON compte), rouverte une fois quand les annonces sont
+  // lues — l'annonce en ligne, sinon SON suivi (l'ancienne déjà supprimée). Ni l'une ni l'autre sur une lecture complète de ce
+  // compte (vendue, partie) ou compte retiré ⇒ la feuille ne revient pas, une phrase le dit. Lecture pas finie ⇒ on attend.
+  // Rien n'est rejoué : rouvrir la feuille ne lance aucun geste (src/reprise/).
+  useFeuilleReprise('repub-main', repubMainOuvert ? { uid: String(repubMainOuvert.uid || ''), id: String(repubMainOuvert.ancienId || repubMainOuvert.id || '') } : null);
+  useReprendreFeuille('repub-main', Array.isArray(listings.items) && !listings.loading, (p) => {
+    const a = annSelectionnables.find((x) => String(x.uid) === p.uid && String(x.id) === p.id);
+    if (a) { setRepubMainFile(null); setRepubMainOuvert(a); return true; }
+    const s = repubMainEff && repubMainEff[p.id];
+    if (s && String(s.uid || '') === p.uid) { setRepubMainFile(null); setRepubMainOuvert({ ancienId: p.id, ...s }); return true; }
+    const compte = (accounts || []).some((x) => x && String(x.vinted_user_id) === p.uid);
+    if (!compte) return false;
+    if (listings.error || (listings.ko || []).map(String).includes(p.uid) || !(listings.complets && listings.complets[p.uid])) return null;
+    return false;
+  });
   // Comptes bloqués actuellement présents (pour le bandeau d'alerte).
   const blockedList = useMemo(() => accounts.filter(a => blockedAccts.has(String(a.vinted_user_id))), [accounts, blockedAccts]);
 
@@ -14914,9 +14938,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // CE numéro. Sinon la vente reste « à identifier » et TU mets ton vrai numéro de
     // boîte. En plus, on NETTOIE les vieux numéros auto-inventés (autoAssigned) qui
     // ne correspondent à rien → ils libèrent la séquence.
-    for (const o of sales.items) {
+    // (14 déc., numeros-partout — Julien : « qu'un numéro soit attribué, peu importe si l'article a été vendu alors qu'on n'avait
+    // pas attribué de numéro ») <vente-email-numero> Aussi les ventes VUES PAR E-MAIL pas encore relues sur Vinted (`ventesListe`) :
+    // leur clé est le n° de transaction LU dans l'e-mail (la ligne Vinted qui la remplace porte le même — le N° la suit). Une vente
+    // e-mail SANS n° (`_sansTx`) n'a aucune identité : rien n'est deviné. </vente-email-numero>
+    for (const o of (Array.isArray(ventesListe) ? ventesListe : sales.items)) {
+      if (!o) continue;
       const st = classifyOrderStatus(o.status);
-      const tid = o.transaction_id != null ? String(o.transaction_id) : null;
+      const tid = o.transaction_id != null && !o._sansTx ? String(o.transaction_id) : null;
       if (!tid) continue;
       const cur = ovNext[tid];
       // Numéro SAISI À LA MAIN (pas autoAssigned) : on n'y touche jamais.
@@ -14934,7 +14963,11 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (reuse && !parIdentite && venteApresCoupure(o) && !numeroReprenable(reuse)) reuse = null;
       if (reuse) {
         if (!cur || cleNum(cur.numero) !== cleNum(reuse)) { ovNext[tid] = { ...(cur||{}), numero: reuse, autoAssigned: false }; changed = true; }
-      } else if ((needsBordereau(o.status) || venteRecente(o)) && !isHidden(o) && classifyOrderStatus(o.status) !== 'cancelled') {
+      // (14 déc., numeros-partout — « même si l'article est déjà vendu ») + toute vente faite APRÈS la coupure, même hors des
+      // 60 jours (vue déjà vendue, publiée par un autre outil) ; l'historique d'avant la coupure reste en « B… ».
+      // Une vente e-mail ne reçoit un N° neuf que si SA photo a pu être cherchée (identité 2 : le fichier exact, `identiteAnnonce`) et
+      // qu'aucun N° de marque n'y est lu : sans photo, l'article a peut-être déjà son N° — on attend la lecture de Vinted.
+      } else if (!(o._venteEmail && (!orderPhoto(o) || o._numeroMarque)) && venteNumerotable({ aEnvoyer: needsBordereau(o.status), recente: venteRecente(o), apresCoupure: venteApresCoupure(o), annulee: isHidden(o) || classifyOrderStatus(o.status) === 'cancelled' })) {
         // ⚠️ LE CAS QUI MANQUAIT — « je me retrouve avec des paires qui n'ont pas
         // de numéro alors que c'est censé être automatique ».
         // La numérotation auto ne tourne que sur `annBase`, c'est-à-dire les
@@ -14975,9 +15008,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             ovNext[tid] = { ...(cur||{}), numero: String(dv.numero), autoAssigned: false, enAttente: { fiche: String(dv.fiche.id), par: dv.par, at } };
             eaReconnuesV.push({ cible: cibleVenteEA(tid), sorte: 'vente', numero: String(dv.numero), par: dv.par, titre: o.title || '', at });
             changed = true;
-          } else if (dv.action === 'lire') {
-            // (11 déc., studio-photo) Filigrane de sa photo pas encore lu : ni N° neuf, ni question, au passage suivant.
-          } else if (dv.action === 'attendre') {
+          } else if (dv.action === 'lire' && !questionEchue(tsCommande(o) || null)) {
+            // (11 déc., studio-photo) Filigrane de sa photo pas encore lu : ni N° neuf, ni question, au passage suivant (24 h au plus).
+          } else if (dv.action === 'attendre' && !questionEchue(tsCommande(o) || null)) {
             eaAttenteV.push({ cible: cibleVenteEA(tid), sorte: 'vente', id: tid, titre: o.title || '', photo: orderPhoto(o) || null, uid: String(o._acc?.vinted_user_id ?? ''), marque: '', candidats: dv.candidats });
           } else {
           // </en-attente-vente>
@@ -15014,7 +15047,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sales.items, numeros, autoNum, cloudReady, verNumTick, eaTick, eaMarques, eaMarquesSans, listings.vendus]);
+  }, [sales.items, ventesListe, numeros, autoNum, cloudReady, verNumTick, eaTick, eaMarques, eaMarquesSans, listings.vendus]);
 
   // ⚠️⚠️ ICI VIVAIENT TROIS MIGRATIONS « UNE SEULE FOIS » SUR LES NUMÉROS
   //    (nettoyage du pool, compactage des numéros auto > 42, purge des numéros
@@ -16292,6 +16325,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (15 nov., src/numerosNouvelles.js) <numerotation-passage> — `scripts/audit-numeros-nouvelles.cjs`
     // EXÉCUTE ce bloc tel quel (de cette balise à la balise fermante) : ne pas renommer ses variables.
     const nouveauxNum = [];
+    // (14 déc., src/numeroPartout.js) UNE QUESTION D'IDENTITÉ GARDE 24 h, PAS PLUS : passé 24 h depuis la mise en ligne (ou
+    // sans date), l'annonce qui attendait SA réponse ou une lecture reçoit son N° neuf — aucune annonce n'attend sans N°.
+    const echuQ = (it) => typeof questionEchue === 'function' && questionEchue(dateMiseEnLigneMs(it, listingDates));
     // (15 nov., src/republieTelephone.js) <republie-telephone> LE DERNIER RECOURS AVANT UN N° NEUF : une annonce
     // du MÊME compte a disparu récemment (vue en ligne, absente de la lecture complète, ni vendue, ni remplacée,
     // ni sortie) ⇒ la nouvelle attend la comparaison des photos (24 h au plus) ; même photo ⇒ PROPOSÉE (son clic) ;
@@ -16399,7 +16435,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // repartirait sur un numéro neuf alors que sa boîte en porte déjà un.
       // Après la remise à zéro : une annonce d'AVANT la coupure (ou sans date)
       // n'est pas numérotée toute seule — seules les annonces republiées le sont.
-      if (!annonceNumerotable(it, listingDates)) continue;
+      if (!annonceNumerotable(it, listingDates)) continue;   // (14 déc.) toujours vrai : la coupure ne retient plus rien
       // (7 nov., `ecritOn` plus bas) IL NUMÉROTE LUI-MÊME DANS SES ANNONCES (src/numeroEcrit.js) : le N° écrit
       // (fin de la description, titre) est pris pour CETTE annonce ; sinon seules les
       // identités (vente de la même annonce, même photo) — jamais un N° neuf, jamais le N°
@@ -16438,24 +16474,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         if (eaDec.action === 'relier') num = eaDec.numero;
       }
       if (!num) num = numeroReprenable(pk && byPhoto[pk]); // réutilisation par PHOTO (jamais un numéro d'archive)
-      if (!num && pk && byPhotoDup.has(pk) && !(eaDec && eaDec.action === 'attendre')) continue;   // (4 déc.) photo ambiguë : rien
-      if (!num && eaDec && eaDec.action === 'lire') continue;   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question
+      if (!num && pk && byPhotoDup.has(pk) && !(eaDec && eaDec.action === 'attendre') && !echuQ(it)) continue;   // (4 déc.) photo ambiguë : aucun des deux N° ; (14 déc.) un N° neuf après 24 h
+      if (!num && eaDec && eaDec.action === 'lire' && !echuQ(it)) continue;   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question (24 h au plus)
       // (14 déc.) Marque d'un dossier déjà sur une AUTRE annonce présente : ni son N°, ni un neuf — un conflit DIT (src/reconnu/).
       if (!num && eaDec && eaDec.conflit && eaDec.porte) { if (typeof eaConflits !== 'undefined') eaConflits.push(conflitRC(it, eaDec)); continue; }
-      if (!num && eaDec && eaDec.action === 'attendre') { eaAttente.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), marque: it.brand || '', candidats: eaDec.candidats }); continue; }
+      if (!num && eaDec && eaDec.action === 'attendre' && !echuQ(it)) { eaAttente.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), marque: it.brand || '', candidats: eaDec.candidats }); continue; }
       // </en-attente-annonce>
       // Prochain numéro = le premier JAMAIS UTILISÉ. `taken` contient tous les
       // numéros déjà donnés (à vie, §5.40) : la séquence monte et ne redescend
       // pas. C'est voulu — elle compte les paires passées, pas le stock.
       // (11 nov.) Hors ligne : jamais un N° neuf (réservé au serveur seul) — l'annonce le reçoit au retour.
       if (!num && horsLigneMaintenant()) continue;
-      if (!num && retenueCartons) continue;   // (14 nov., 134) il n'a pas encore dit si ses cartons portent déjà leurs N°
+      if (!num && retenueCartons && !echuQ(it)) continue;   // (14 nov., 134) il n'a pas encore dit si ses cartons portent déjà leurs N° (24 h au plus)
       const neuf = !num;
-      if (neuf && !neufPermis(it)) continue;
+      if (neuf && !neufPermis(it) && !echuQ(it)) continue;   // (14 déc.) lecture partielle : 24 h au plus
       // (15 nov., <republie-telephone>) Avant un N° neuf : republiée dans l'app Vinted ?
       if (neuf) {
         const dr = republieDe(it);
-        if (dr.action === 'attendre' || dr.action === 'proposer') {
+        if ((dr.action === 'attendre' || dr.action === 'proposer') && !echuQ(it)) {
           republieAttente.push(String(it.id));
           if (dr.action === 'proposer') republiePropositions.push({ id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), candidats: dr.candidats, raison: dr.raison });
           continue;
@@ -16473,7 +16509,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       let choisiSF = false;
       if (neuf && typeof sansFiligraneDe === 'function') {
         const dsf = sansFiligraneDe(it);
-        if (dsf.action === 'demander') continue;
+        // (14 déc.) SA réponse attendue 24 h au plus : ensuite le N° neuf, la question retirée.
+        if (dsf.action === 'demander') { if (!echuQ(it)) continue; sansFiligraneAttente.pop(); }
         if (dsf.action === 'poser') { num = dsf.numero; choisiSF = true; }
       }
       // </sans-filigrane>
@@ -24511,7 +24548,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (15 nov., finition) La ligne de Ma journée coupait « Le plus urgent : date estimée… » : elle porte SA
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
             // l'infobulle et le nom du bouton (`plein`). Même source, aucun mot inventé.
-            const courtL = presses.length===1 ? '1 colis' : `${presses.length} colis pressés`;
+            // (14 déc., audit #23) « 63 colis pressés · Date limite inconnue » se contredisait : sans date LUE, ils sont « à vérifier », pas pressés.
+            const courtL = presses.length===1 ? '1 colis' : verif && !luSansDepot && !fraisV ? `${presses.length} colis à vérifier` : `${presses.length} colis pressés`;
             const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('journee.limiteInconnueCourt') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
               title: titreL, sub: subL, court: courtL, detail: quandC ? quandC.charAt(0).toUpperCase() + quandC.slice(1) : '', plein: `${titreL} — ${subL}`,
@@ -31825,7 +31863,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // (21 nov., lot 77) « Retours en route · N » : les colis retour qui ROULENT vers lui (expédiés, en transit, au point).
                     const nRetoursEnRoute = (retoursRangsN || []).filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length;
                     const retoursN = !baseKO ? <RetoursVentes rangs={retoursRangsN} enRoute={nRetoursEnRoute} passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/> : null;
-                    return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet}>
+                    // (14 déc., audit #24) `?tab=colis` défile jusqu'à cette ancre : sans marge, les tuiles passaient SOUS la barre de titre.
+                    // La marge couvre la barre (comme l'ancre d'Achats) ; en tête d'écran, le défilement s'arrête simplement en haut.
+                    return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet} style={{ scrollMarginTop: 160 }}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
                         Generer={BoutonGenererNatif} emailSites={!baseKO && (ventesEmailSites === undefined ? placeVemTenue(ordiCompta) > 0 : !!ventesEmailSites && ventesEmailSites.nMontrer > 0) ? { n: ventesEmailSites ? ventesEmailSites.nMontrer : 1, sures: ventesEmailSites && Array.isArray(ventesEmailSites.sures) ? ventesEmailSites.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={ventesEmailSites} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} retoursBloc={retoursN} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
@@ -32502,7 +32542,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     joignable derrière ⓘ — « vérifie la vraie limite sur Vinted » ne s'écrit plus sur chaque carte. */}
                 <span className="vrm-urgence-pourquoi" data-urgence-pourquoi=""><Pourquoi label={tr('listes.urgence.pourquoi')} titre={tr('listes.urgence.titre')}>{parts.join(' · ')} — {ouSontLesPresses(u)}</Pourquoi></span>
               </div>
-              <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>{parts.join(' · ')} — {ouSontLesPresses(u)}</div>
+              {/* (14 déc., « pas trop d'écriture ») La phrase longue n'est plus écrite sous le nombre : elle est derrière « Pourquoi ? » juste au-dessus. */}
             </div></VersAFaire>
           );
         })()}

@@ -38,7 +38,7 @@ if (process.argv.includes('--prouve')) {
     'la rangée sans « Relier un achat »': [[V, "const piedAchat = (r, achat, Icon) => ((r.achat && (r.achat.relie === true || r.achat.ouvrir)) || achat.pied ? <AchatRangee a={r.achat} titre={r.titre} Icon={Icon} pied={achat.pied}/> : null);", "const piedAchat = (r, achat) => achat.pied;"]],
     '« Relié » vert sans lien': [[L, "if (a && a.relie === true) geste = <BoutonRelie", "if (a) geste = <BoutonRelie"]],
     '« Relier » remis au balayage (doublon)': [[RV, "  // (2 déc., lot ventes-relier-achat) « Relier un achat » est VISIBLE sur la rangée (`AchatRangee`) : plus de doublon au balayage.\n", "  if (libre && a.ouvrir) actions.push({ cle: 'relier', libelle: tr('vt.relierCourt'), onClick: () => a.ouvrir() });\n"]],
-    '« N° en attente » remis': [[V, "<span key=\"attente-vinted\" className=\"n-vr-attente\" data-vl-attente-vinted=\"\">{tr('vl.attenteVinted')}</span>", "tr('vn.numAttente')"]],
+    '« N° en attente » remis': [[V, "<span key=\"attente-vinted\" className=\"n-vr-attente\" data-vl-attente-vinted=\"\">{tr('tampons.apx.numQ')}</span>", "tr('vn.numAttente')"]],   // (14 déc.) « N° ? »
     'le modèle admet n’importe quel état': [[M, "const annonceDe = (v) => (v === 'reliee' || v === 'attente' ? v : '');", "const annonceDe = (v) => (v ? String(v) : '');"]],
     'la fiche sans « Pourquoi ? »': [[L, "{an && !reliee ? <Groupe nu attrs={{ 'data-vl-pourquoi': 'attente' }}><Pourquoi>{tr('vl.pourquoi.attente')}</Pourquoi></Groupe> : null}", ""]],
     'le panneau devine l’annonce': [[C, "annonce: x.idf ? 'reliee' : 'attente',", "annonce: x.o.title ? 'reliee' : 'attente',"]],
@@ -107,7 +107,7 @@ const tous = (dir, ext = /\.(jsx?|mjs)$/) => { const out = []; const pas = (d) =
   dit(/<AchatRangee a=\{a\}/.test(lire('src/natif/ecrans/VentesTableau.jsx')), 'R4 « Toutes » au téléphone : le même pied');
   dit(/if \(a && a\.relie === true\) geste = <BoutonRelie/.test(liens) && /else if \(a && a\.ouvrir\) geste = <BoutonRelierAchat/.test(liens), 'R4 « Relié » seulement sur SON lien (`relie === true`), sinon « Relier un achat »');
   dit(!/cle: 'relier'/.test(rv), 'R4 plus de « Relier » en double au balayage');
-  dit(/data-vl-attente-vinted/.test(ventes) && !/tr\('vn\.numAttente'\)/.test(ventes), 'R4 « Attente Vinted » à la place de « N° en attente »');
+  dit(/data-vl-attente-vinted/.test(ventes) && !/tr\('vn\.numAttente'\)/.test(ventes), 'R4 « N° ? » (14 déc. ; « Attente Vinted » avant) à la place de « N° en attente »');
   dit(/tr\('vl\.relierAchat'\)/.test(lire('src/natif/ecrans/celluleAchat.jsx')), 'R4 le tableau de l’ordinateur dit « Relier un achat »');
 
   // ── R5 : la fiche et le modèle ──

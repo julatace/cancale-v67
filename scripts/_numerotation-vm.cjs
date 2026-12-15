@@ -41,6 +41,7 @@ async function charger(racine) {
     C: await imp('src/accueilReste/cartonsNumeros.js'), RT: await imp('src/republieTelephone.js'), AA: await imp('src/annoncesActions.js'),
     EA: await imp('src/enAttente.js'),   // (29 nov., lot en-attente)
     ER: await imp('src/enAttente/reprise.js'),   // (29 nov., lot en-attente-3) l'annonce d'origine d'une reprise
+    P: await imp('src/numeroPartout.js'),   // (14 déc., numeros-partout) une question d'identité garde 24 h, pas plus
     RG: await imp('src/reconnu/regle.js'),   // (14 déc., filigrane-dossiers) « Reconnu par VRM » : le bloc lit ses règles (imports de Comptabilite.jsx)
   };
   return { corps, manque, A: ctxA.__a || null, ...mods, APP };
@@ -48,7 +49,7 @@ async function charger(racine) {
 
 // Un passage : ce que l'appareil sait + ce que la lecture rend ⇒ ce que la numérotation écrit.
 function passageAvec(L, x) {
-  const { N, R, E, C, RT, A, EA, ER, RG } = L;
+  const { N, R, E, C, RT, A, EA, ER, P, RG } = L;
   const fiches = JSON.parse(JSON.stringify(x.fiches || {}));
   const pool = x.pool || [];
   const store = { vrm_numero_ecrit: x.moi ? { actif: true, depuis: '2026-11-01T00:00:00.000Z' } : { actif: false, choisi: '2026-11-01T00:00:00.000Z' }, ...(x.store || {}) };
@@ -66,7 +67,12 @@ function passageAvec(L, x) {
     lectureEcriteVinted: lecture, retenirNumerosNeufs: C.retenirNumerosNeufs, CLE_NUMERO_ECRIT: 'vrm_numero_ecrit', clesLuesEnDouble: C.clesLuesEnDouble,
     decisionEcrite: E.decisionEcrite, numeroNeufPermis: N.numeroNeufPermis, lectureCompleteAnnonce: N.lectureCompleteAnnonce, lectureCompleteDe: N.lectureCompleteDe,
     marquerNouveau: N.marquerNouveau, repriseNumerosRecreation: R.repriseNumerosRecreation, archivesAEcrire: R.archivesAEcrire,
-    horsLigneMaintenant: () => false, prefNum: '', numeroReprenable: reprenable,
+    horsLigneMaintenant: () => false, prefNum: '',
+    // (14 déc.) `x.maintenant` : l'heure du passage. Par défaut : une heure après la plus récente mise en ligne servie
+    // (`t`), DANS le délai des questions — les fixtures d'avant gardent leur sens ; une annonce sans `t` n'a pas de date.
+    // Absent de l'arbre jugé ⇒ rien de défini.
+    ...(P ? { questionEchue: (t) => P.questionEchue(t, Number.isFinite(x.maintenant) ? x.maintenant
+      : Math.max(0, ...[...(x.items || []), ...(x.masquees || [])].map((it) => Number(it && it.t) || 0)) + 3600e3) } : {}), numeroReprenable: reprenable,
     lireObjet: (k) => { const v = store[k]; return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; },
     VUS_EN_LIGNE: 'vrm_vus_en_ligne', CYCLE_DECISIONS: 'vrm_cycle_decisions',
     CLE_PHOTOS_VRM: 'vrm_photos_vrm', CLE_EMPREINTES_FICHES: 'vrm_empreintes_fiches', CLE_REPUB_REPONSES: 'vrm_republie_reponses', CLE_REPUB_ATTENTE: 'vrm_republie_attente',
@@ -79,6 +85,7 @@ function passageAvec(L, x) {
     // (14 déc., filigrane-dossiers) les mêmes noms que les imports de Comptabilite.jsx (comme audit-reconnu-filigrane).
     refuseePourRC: RG && RG.refuseePour, republiablesRC: RG && RG.republiables, reprenableParMarqueRC: RG && RG.reprenableParMarque, CLE_REFUS_RC: 'vrm_reconnu_refus',
     ...A,
+    ...(x.ctx || {}),   // (14 déc.) ce qu'un audit sert en plus (la règle vraie de la coupure, le filigrane…)
   };
   vm.createContext(ctx);
   const code = `(() => { with (this) { ${L.corps}
