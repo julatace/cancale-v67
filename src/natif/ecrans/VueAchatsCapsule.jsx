@@ -3,11 +3,14 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { Capsule } from '../v3.jsx';
-import { poserVueAchats } from '../../achats/vitrineRetraits.js';
+import { rangeesAchats, poserRangeesAchats } from '../../achats/vitrineRetraits.js';
 import './vue-achats-capsule.css';
 
+// (13 déc.) « Liste » range les cases d'Achats en rangées de tableau DANS l'écran (plus le tableau d'avant, src/achats/vitrineRetraits.js).
 export function VueAchatsCapsule() {
-  return <Capsule libelle={tr('av.vue.libelle')} valeur="photos" onChange={(v) => { if (v === 'liste') poserVueAchats('tableau'); }} className="av3-vue"
+  const [v, setV] = React.useState(rangeesAchats);
+  React.useEffect(() => { const f = () => setV(rangeesAchats()); window.addEventListener('vrm:achats-rangees', f); return () => window.removeEventListener('vrm:achats-rangees', f); }, []);
+  return <Capsule libelle={tr('av.vue.libelle')} valeur={v} onChange={(x) => poserRangeesAchats(x === 'liste' ? 'liste' : 'photos')} className="av3-vue"
     options={[{ cle: 'photos', libelle: tr('av.vue.photos'), attrs: { 'data-av-vue-choix': 'photos' } }, { cle: 'liste', libelle: tr('av.vue.liste'), attrs: { 'data-av-vue-choix': 'liste' } }]}
-    attrs={{ 'data-av-vue': 'photos' }}/>;
+    attrs={{ 'data-av-vue': v }}/>;
 }

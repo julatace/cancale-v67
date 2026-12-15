@@ -25,7 +25,7 @@ function gesteRelire(plateforme, dans) {
   if (plateforme === 'vinted') return `ouvre vinted.fr connecté sur ce compte ${dans}`;
   if (plateforme === 'leboncoin') return `ouvre « Mes annonces » sur leboncoin.fr connecté sur ce compte ${dans}`;
   if (plateforme === 'vestiaire') return `ouvre Vestiaire connecté sur ce compte ${dans}`;
-  if (plateforme === 'ebay') return 'touche « Relire » dans Paramètres → Comptes liés';
+  if (plateforme === 'ebay') return 'touche « Relire » dans Paramètres → Plateformes → Mes comptes';
   return '';
 }
 
@@ -33,11 +33,11 @@ function gesteRelire(plateforme, dans) {
 // (src/fraicheur.js) : la ligne entière tient sur un téléphone ; la phrase
 // longue (`gesteRelire`, le navigateur où est l'extension) est dans le détail.
 export function gesteCourt(plateforme, quoi = 'relire') {
-  if (quoi === 'delie') return 'relie-le (Comptes liés)';
+  if (quoi === 'delie') return 'relie-le (Mes comptes)';
   if (plateforme === 'vinted') return quoi === 'ventes' ? 'ouvre Vinted › Mes commandes sur ce compte' : quoi === 'achats' ? 'ouvre tes achats Vinted sur ce compte' : 'ouvre vinted.fr sur ce compte';
   if (plateforme === 'leboncoin') return 'ouvre « Mes annonces » sur ce compte';
   if (plateforme === 'vestiaire') return 'ouvre Vestiaire sur ce compte';
-  if (plateforme === 'ebay') return 'touche « Relire » (Comptes liés)';
+  if (plateforme === 'ebay') return 'touche « Relire » (Mes comptes)';
   return '';
 }
 
@@ -92,7 +92,7 @@ export function ligneFraicheur(c, { maintenant = Date.now(), dans = 'dans ce nav
   let bloque = '', geste = false;
   if (c.masque) bloque = 'masqué dans VRM — ton choix';
   else if (etat === 'banni') bloque = 'banni par Vinted (lu dans son profil)';
-  else if (etat === 'delie') { bloque = 'délié — relie-le dans Paramètres → Comptes liés'; geste = true; }
+  else if (etat === 'delie') { bloque = 'délié — relie-le dans Paramètres → Plateformes → Mes comptes'; geste = true; }
   else if (etat === 'ouvert') bloque = 'relu à chaque passage sur Vinted';
   else if (etat === 'jamais' || etat === 'a-relire') {
     bloque = etat === 'a-relire' && plateforme === 'ebay' ? `eBay n’a rien rendu depuis — ${gesteRelire(plateforme, dans)}` : gesteRelire(plateforme, dans);

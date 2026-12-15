@@ -26,7 +26,7 @@ export default {
   "tsc.compta.oui": "Pour ta compta, hors de tes totaux.",
   "tsc.compta.non": "Ses ventes déclarées ne seront plus prouvables.",
   "tsc.extension": "L’extension ne le reprendra plus.",
-  "tsc.pourquoi": "Le compte est écarté avant l’effacement : l’extension ne le recapte plus, même s’il est encore ouvert dans ton navigateur. Pour le reprendre : Comptes liés → « Tout réafficher ». Ce que l’extension aurait réécrit dans les 5 minutes est effacé au démarrage suivant. Rien n’est supprimé sur Vinted.",
+  "tsc.pourquoi": "Le compte est écarté avant l’effacement : l’extension ne le recapte plus, même s’il est encore ouvert dans ton navigateur. Pour le reprendre : Mes comptes → « Tout réafficher ». Ce que l’extension aurait réécrit dans les 5 minutes est effacé au démarrage suivant. Rien n’est supprimé sur Vinted.",
   "tsc.rallume": "Ce compte est rallumé dans le panneau de l’extension. Masque-le là d’abord (✕).",
   "tsc.rallumePasSu": "Pas su si l’extension le reprendrait. Réessaie.",
   "tsc.copie": "Télécharger une copie d’abord",

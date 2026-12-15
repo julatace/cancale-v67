@@ -465,7 +465,7 @@ function AnnoncesVestiaire() {
           <p data-vc-annonces-fraicheur-detail="" style={{ margin: 0 }}>
           {n} annonce{n > 1 ? 's' : ''}{d.complet ? '' : d.total != null ? ` (au moins — Vestiaire en annonce ${d.total})` : ' (au moins)'}, lue{n > 1 ? 's' : ''} sur Vestiaire {ageCourtVc(d.capturedAt)}.
           {vieille ? <> <b style={{ color: C.warn }}>Pas revue récemment</b> : la lecture a plus de 24 h — {geste} pour la remettre à jour (rien n'est retiré d'ici).</> : null}
-          {sansFiche ? <> Photo, titre et prix arrivent avec l'extension {EXT_CAPACITES.vcfiche}{extSait('vcfiche') === 'ok' ? <> : {geste} une fois</> : <> — mets-la à jour depuis Paramètres → État des connexions, puis {geste}</>}.</> : null}
+          {sansFiche ? <> Photo, titre et prix arrivent avec l'extension {EXT_CAPACITES.vcfiche}{extSait('vcfiche') === 'ok' ? <> : {geste} une fois</> : <> — mets-la à jour depuis Paramètres → Aide → Tout va bien ? → État des connexions, puis {geste}</>}.</> : null}
           </p>
         </InfoPop>
         </div>
@@ -625,7 +625,8 @@ function PublierVestiaire({ comptes }) {
           <div key={p.id} data-vc-paire={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, borderTop: `1px solid ${C.border}`, paddingTop: 8, flexWrap: 'wrap' }}>
             {p.cover ? <PhotoVinted src={p.cover} alt="" loading="lazy" style={{ width: 36, height: 48, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }}/> : null}
             <div style={{ flex: '1 1 160px', minWidth: 0 }}>
-              <div style={{ fontSize: 13, color: C.text, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>N°{p.num} · {p.title || '—'}</div>
+              {/* (14 déc., intégration) Le titre passe à la ligne : à 200 % rien n'est rogné sans moyen de le lire (banc accessibilite-clavier Z2). */}
+              <div data-vc-paire-titre="" style={{ fontSize: 13, color: C.text, fontWeight: 600, overflowWrap: 'anywhere' }}>N°{p.num} · {p.title || '—'}</div>
               <div style={{ fontSize: 12, color: C.muted }}>{p.prix != null ? fmt(p.prix) : 'prix —'}{p.photos && p.photos.length ? ` · ${p.photos.length} photo${p.photos.length > 1 ? 's' : ''}` : ''}{job && job.etape === 'fait' ? ' · publiée sur Vestiaire' : ''}</div>
               {boostParNum.has(cleNum(p.num)) ? <div data-vc-boost={String(boostParNum.get(cleNum(p.num)))} style={{ fontSize: 12, color: C.muted }}>Déjà sur Vestiaire{boostParNum.get(cleNum(p.num)) === true ? ' · boostée' : boostParNum.get(cleNum(p.num)) === false ? ' · pas boostée' : ''}</div> : null}
               {(() => {

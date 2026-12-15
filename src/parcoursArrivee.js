@@ -48,7 +48,7 @@ export const ETAPES_PARCOURS = [
 //     — preuve : `vc_listings` ou `vc_ventes` ; `vc_session` seul = compte vu
 //     (`vcsession` 5.295, `vcfiche` 5.296) ;
 //   · eBay : compte · « Relie ton compte eBay » — eBay passe par sa connexion
-//     officielle (Paramètres → Comptes eBay), JAMAIS par l'extension : aucune étape
+//     officielle (Paramètres → Plateformes → Comptes eBay), JAMAIS par l'extension : aucune étape
 //     d'extension ne lui est demandée. Preuve : un compte RELIÉ au registre
 //     (`lireComptesEbay`, le compte « implicite » ne prouve rien).
 // Vinted choisi (ou rien choisi) ⇒ les trois étapes d'avant, inchangées. Plusieurs

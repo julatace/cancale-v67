@@ -275,6 +275,8 @@ export default {
   "nv.publierSous": "Una carpeta guardada",
   "nv.scanner": "Escanear",
   "nv.scannerSous": "Un paquete, un código",
+  "nv.articles": "Mis artículos",
+  "nv.articlesSous": "Dónde está publicada cada carpeta",
   "nv.relier": "Vincular",
   "nv.relierSous": "Compras y ventas",
   "nv.galerie": "Desde mis fotos",

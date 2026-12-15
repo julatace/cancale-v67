@@ -22,6 +22,9 @@ const VERIFIEES = new Set([
   'econ.offres', 'econ.j.offres',
   // (12 déc., argent-ecrans) vérifiée à la main : { n: nAuPlus, v: nombre(nAuPlus) } (src/natif/ecrans/StatsApercu.jsx:117) — `n` est le MÊME nombre.
   'sg.benef.auPlus',
+  // (14 déc., intégration fix-reglages) vérifiée à la main : « {n} sur {total} activée(s) » (src/ecrans/Reglages.jsx, { n, total }) — le
+  // participe s'accorde aux {n} activées (« 1 sur 5 activée », « 2 sur 5 activées »), pas au {total}.
+  'l13.np.nSur',
 ]);
 const VERIFIEES_PREFIXE = /^nc\.lib\./;   // {site} : un nom de site (« Vinted sale(s) »), pas un nombre
 const fs = require('fs'), path = require('path');

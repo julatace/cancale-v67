@@ -333,7 +333,7 @@ export default {
   "annonces.preparer2": "les préparer",
   "annonces.luiFaut": ": il lui faut la",
   "annonces.metsJourDepuis": ". Mets-la à jour depuis",
-  "annonces.parametresEtatConnexions": "Paramètres → Mes plateformes → État des connexions",
+  "annonces.parametresEtatConnexions": "Paramètres → Aide → Tout va bien ? → État des connexions",
   "annonces.cochesBougent": "— tes coches ne bougent pas.",
   "annonces.publierAussiAilleurs": "Publier aussi ailleurs",
   "annonces.publier2": "Publier",

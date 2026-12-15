@@ -275,6 +275,8 @@ export default {
   "nv.publierSous": "Ein gespeicherter Ordner",
   "nv.scanner": "Scannen",
   "nv.scannerSous": "Ein Paket, ein Code",
+  "nv.articles": "Meine Artikel",
+  "nv.articlesSous": "Wo jeder Ordner eingestellt ist",
   "nv.relier": "Verknüpfen",
   "nv.relierSous": "Käufe und Verkäufe",
   "nv.galerie": "Aus meinen Fotos",
