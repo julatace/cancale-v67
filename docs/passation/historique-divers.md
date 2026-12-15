@@ -3637,3 +3637,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, republier-modes)
 
 - **14 déc. · Observateur des recettes (ext. 5.650.0)** : SA publication / SON message aux favoris comparés à la recette de VRM (lecture seule). `2026-12-14-extension-favoris-vc.md`.
+- **14 déc. · Republier : un bouton, puis le choix (republier-main-cote)** : « Avec l'extension » (porte dite, éteinte + geste) ou « À la main » (`ChoixRepublier`) ; filigrane posé photo par photo ; galerie : toutes en un partage ; retouche en direct (grand aperçu). `docs/passation/2026-12-14-republier-main-cote.md`. Geste : aucun.
+- **14 déc. · Ordinateur sobre comme l'iPhone : colonne centrée, boutons du téléphone** · `historique-interface-stock.md` · geste : aucun.

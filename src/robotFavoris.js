@@ -15,16 +15,20 @@
 //   lots      combien de ces messages proposaient un lot ; `lotPour` le pseudo du dernier (pour « dont 1 lot pour @x »)
 //   sautes    les favoris laissés (déjà contactés, plus en vente…), connus seulement à la fin (total − faits)
 //   etat      'annonce' (vus, rien de parti) · 'cours' · 'arret' (avec `code`, et `jusqua` quand la reprise est datée) · 'fini'
-//   premier   (15 déc., revue) l'heure PRÉVUE du premier message (ms), lue chez VRM : le favori attend 10 à 60 min avant son
+//   premier   (15 déc., revue) l'heure PRÉVUE du premier message (ms), lue chez VRM : le favori attend 20 à 60 s avant son
 //             message ; 0 = pas su (le robot dit alors « — », jamais une heure inventée)
 //   n         compte les changements : le robot dit chaque version UNE fois.
 // Les événements : { quoi: 'tour', aVenir, premierA } (aVenir null = pas su : rien ne change) · { quoi: 'envoye', couverts, lot: { pseudo } }
 //   · { quoi: 'saute' } · { quoi: 'arret', code, jusqua } · { quoi: 'eteint' }.
-import { AUTO_ECART_MS } from './favorisAuto.js';
+import { AUTO_ECART_MS, AUTO_PREMIER_MS } from './favorisAuto.js';
 
 // <robot-favoris-regle>
-// L'écart entre deux messages automatiques, en minutes (le défaut PROTÉGÉ du serveur, 3 à 12 min) : c'est lui que le robot dit.
+// L'écart entre deux messages automatiques, en minutes (celui du serveur, 1 à 2 min depuis le 15 déc.) : c'est lui que le robot dit.
 export const RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 60000), Math.round(AUTO_ECART_MS[1] / 60000)];
+// (15 déc., Julien : « Pk 25 mins fait direct ») Le premier message prévu d'ici là (au plus un écart) se dit « maintenant ».
+export const RF_MAINTENANT_MS = AUTO_ECART_MS[1];
+// L'attente avant le premier message d'un favori, en secondes (20 à 60 s) : le panneau la dit dans « Pourquoi ? ».
+export const RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1000), Math.round(AUTO_PREMIER_MS[1] / 1000)];
 export const RF_CODES_ARRET = ['vinted', 'captcha', 'tout', 'pause', 'quota', 'jour', 'horaires', 'precieux', 'onglet', 'geste', 'eteint'];
 const RF_FINI_GARDE_MS = 30 * 60000, RF_VIE_MS = 24 * 3600000;
 const rfEnt = (x) => { const n = Number(x); return Number.isSafeInteger(n) && n > 0 ? n : 0; };
@@ -85,14 +89,18 @@ export function rfSuivante(avant, ev, maintenant) {
 }
 // LES PHRASES de la série : [{ cle, v }] (la 1re est la tête ; la 2e, s'il y en a une, la suit). Les clés existent dans le robot
 // (vrm-capte.js, 5 langues) et dans l'app (`robotfav.*`, 5 langues). `null` : rien à dire.
-export function rfPhrases(serie) {
+export function rfPhrases(serie, maintenant) {
   const s = rfLue(serie);
   if (!s) return null;
   // L'annonce dit QUAND part le premier (`d` : l'heure prévue, en ms — chacun l'écrit « dans N min » à l'instant où il parle) ;
-  // pas su ⇒ la phrase « _0 » qui dit « — ».
+  // pas su ⇒ la phrase « _0 » qui dit « — ». (15 déc.) Prévu d'ici un écart au plus (`RF_MAINTENANT_MS`, l'horloge `maintenant`
+  // de celui qui parle) ⇒ « J'envoie le premier maintenant » (`_maintenant`) ; horloge pas sue ⇒ l'heure, comme avant.
   if (s.etat === 'annonce') {
     const d = s.premier ? { d: s.premier } : null;
-    return s.total === 1 ? [{ cle: d ? 'annonce_1' : 'annonce_1_0', v: d || {} }] : [{ cle: d ? 'annonce' : 'annonce_0', v: Object.assign({ n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {}) }];
+    const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s.premier - t <= RF_MAINTENANT_MS;
+    const v = Object.assign({ n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
+    if (s.total === 1) return [{ cle: tout ? 'annonce_1_maintenant' : d ? 'annonce_1' : 'annonce_1_0', v: tout ? {} : d || {} }];
+    return [{ cle: tout ? 'annonce_maintenant' : d ? 'annonce' : 'annonce_0', v: tout ? { n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v }];
   }
   if (s.etat === 'cours') return [{ cle: 'cours', v: { f: s.faits, n: s.total } }];
   if (s.etat === 'arret') {

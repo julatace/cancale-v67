@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (15 déc., republier-modes) docs/passation/2026-12-15-republier-modes.md : à la main, ou automatique (en ligne → brouillon à valider, ou en ligne → en ligne) — ext. 5.654.0.
   { id: 'republier-modes', date: '2026-12-15', titre: 'Republier : brouillon à valider ou tout auto', phrase: 'À la main, ou l’extension : brouillon, puis ton « Valider ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (15 déc., favoris-direct) docs/passation/2026-12-15-favoris-direct.md : le premier message part tout de suite, puis 1 à 2 min (ext. 5.653.0).
+  { id: 'favoris-direct', date: '2026-12-15', titre: 'Favoris : le premier message part tout de suite', phrase: 'Premier message tout de suite, puis toutes les 1 à 2 min.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (15 déc., favoris-auto-lots) docs/passation/2026-12-15-favoris-auto-lots.md : l'agent des favoris propose un lot, le robot dit tout (ext. 5.651.0).
   { id: 'favoris-auto-lots', date: '2026-12-15', titre: 'Favoris : un lot, et le robot prévient', phrase: 'Plusieurs articles aimés : un lot. Le robot dit où il en est.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (14 déc., ordi-sobre) l'ordinateur au langage du téléphone : colonne centrée, boutons du téléphone, Argent en tuiles.
