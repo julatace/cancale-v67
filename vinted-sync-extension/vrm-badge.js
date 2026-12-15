@@ -997,6 +997,7 @@ function vrmVerifVisible(sel) {
   .conf5 .q6-l select { flex: 1 1 180px; min-height: 44px; border-radius: 12px; border: 1px solid var(--n-trait, rgba(127,127,127,.35)); background: var(--n-carte); color: var(--n-encre); font: inherit; padding: 0 10px; }
   .conf5 .rangs li { flex-wrap: wrap; }
   .conf5 [data-lbc-repub-compteur] { flex: 1 1 100%; margin: 0; }
+  .conf5[data-lbc-repub] { display: block; } .conf5[data-lbc-repub] > * + * { margin-top: 8px; } .conf5[data-lbc-repub] p { margin: 0; } .conf5[data-lbc-repub] .rangs { width: 100%; } .carte .conf5[data-lbc-repub] [data-lbc-repub-compteur], .carte[data-grand] .conf5[data-lbc-repub] [data-lbc-repub-compteur] { padding: 0; } .conf5[data-lbc-repub] [data-lbc-repub-coupe] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .conf5 [data-lbc-esp-choix] { flex: 1 1 100%; }
 
   /* ══ 5.410 — LE GRAND PANNEAU (Julien, 20 nov. : « tu fais pareil que [l’outil qu’il cite] ») : presque plein écran à
