@@ -95,9 +95,22 @@ srv.on('error', (e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.c
 srv.listen(PORT);
 let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (c || !d ? '' : ' — ' + String(d).slice(0, 400))); };
 const pas = (m) => { if (process.env.BANC_DEBUG) console.log('   · ' + m); };
-const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 300)); } };
+// Un PLANTAGE du navigateur (« Target crashed » : processus GPU ou rendu tué par une machine chargée : le noyau tue un processus chrome, « Memory cgroup out of memory », mesuré le 15 déc.)
+// n'est pas un verdict sur l'écran : la partie est rejouée (5 fois au plus), ses verdicts d'avant le plantage annulés.
+// Toute autre erreur rougit tout de suite.
+const essaie = async (nom, f) => {
+  for (let essai = 1; ; essai++) {
+    const ok0 = ok, ko0 = ko;
+    try { await f(); return; } catch (e) {
+      const m = String(e.message || e);
+      if (/crashed|Target closed|has been closed/i.test(m) && essai < 6) { ok = ok0; ko = ko0; console.log(`  ↻ ${nom} : le navigateur a planté (${m.slice(0, 60)}) — partie rejouée, verdicts annulés`); continue; }
+      dit(false, nom, m.slice(0, 300)); return;
+    }
+  }
+};
 
-async function ouvrir(b, { W, sombre, lbcKO = false }) {
+async function ouvrir(_b, { W, sombre, lbcKO = false }) {
+  const b = await navigateur();
   const tel = W < 600;
   const ctx = await b.newContext({ locale: 'fr-FR', viewport: tel ? { width: 390, height: 844 } : { width: 1512, height: 950 }, ...(tel ? { isMobile: true, hasTouch: true } : {}), colorScheme: sombre ? 'dark' : 'light' });
   const pg = await ctx.newPage();
@@ -168,26 +181,22 @@ async function passe(b, W, th) {
       pas('journée chargée');
       await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '7' })));
       pas('fiche demandée');
-      if (process.env.BANC_DEBUG) for (let k = 0; k < 60; k++) { const m = await o.pg.evaluate(() => ({ dlg: (document.querySelector('[role="dialog"]') || {}).className || "", n: document.querySelectorAll('*').length, h: Math.round(performance.memory.usedJSHeapSize / 1e6), fp: document.querySelectorAll('.vrm-fp').length, v: document.querySelectorAll('[data-vitesse-modele]').length })).catch((e) => String(e).slice(0, 60)); pas(JSON.stringify(m)); await o.pg.waitForTimeout(300).catch(() => {}); }
-      await o.pg.waitForSelector('.vrm-fp', { timeout: 20000 }).catch(() => {});
-      pas('fiche ouverte : ' + await o.pg.locator('.vrm-fp').count());
-      await o.pg.waitForSelector('.vrm-fp [data-fd-plus-ouvrir]', { timeout: 15000 }).catch(() => {});
-      pas('plus : ' + await o.pg.locator('.vrm-fp [data-fd-plus-ouvrir]').count());
-      await o.pg.evaluate(() => { const x = document.querySelector('.vrm-fp [data-fd-plus-ouvrir]'); if (x) x.click(); });
-      await o.pg.waitForTimeout(300);
-      await o.pg.evaluate(() => { const d = document.querySelector('.vrm-fp [data-fiche-plus]'); if (d) d.open = true; });
+      // La fiche (src/natif/ecrans/Fiche.jsx) : les infos de l'article sont sous « Tout voir » (`data-fd-tout-voir`).
+      await o.pg.waitForSelector('[data-fiche-paire="7"] [data-fd-tout-voir]', { timeout: 45000 }).catch(() => {});
+      pas('fiche ouverte : ' + await o.pg.locator('[data-fiche-paire="7"]').count());
+      await o.pg.evaluate(() => { const x = document.querySelector('[data-fiche-paire="7"] [data-fd-tout-voir]'); if (x && x.getAttribute('aria-expanded') !== 'true') x.click(); });
       pas('plus ouvert');
-      await o.pg.waitForSelector('.vrm-fp [data-vitesse-modele="ok"]', { timeout: 20000 }).catch(() => {});
-      pas('bloc : ' + await o.pg.locator('.vrm-fp [data-vitesse-modele]').count());
-      const x = await lireBloc(o.pg, '.vrm-fp [data-vitesse-modele]');
-      dit(!!x, `${T} A · la fiche N°7 porte « Délai de vente de ce modèle »`, x ? '' : await o.pg.evaluate(() => (document.querySelector('.vrm-fp') || document.body).innerText.slice(0, 300)));
+      await o.pg.waitForSelector('[data-fiche-paire="7"] [data-vitesse-modele="ok"]', { timeout: 20000 }).catch(() => {});
+      pas('bloc : ' + await o.pg.locator('[data-fiche-paire="7"] [data-vitesse-modele]').count());
+      const x = await lireBloc(o.pg, '[data-fiche-paire="7"] [data-vitesse-modele]');
+      dit(!!x, `${T} A · la fiche N°7 porte « Délai de vente de ce modèle »`, x ? '' : await o.pg.evaluate(() => (document.querySelector('[data-fiche-paire="7"]') || document.body).innerText.slice(0, 300)));
       if (x) {
         verifieDunk(T, 'A · fiche', x);
         dit(x.titre === 'Délai de vente de ce modèle', `${T} A · une phrase courte (≤ 8 mots)`, x.titre);
         dit(!PRIX.test(x.t), `${T} A · aucun prix, aucun conseil`, x.t.slice(0, 200));
         dit(x.deborde === 0 && x.pourquoi >= 44, `${T} A · rien ne sort du bloc ; « Pourquoi ? » ≥ 44 px`, JSON.stringify({ deborde: x.deborde, pourquoi: x.pourquoi }));
         dit(Object.values(x.sites).every((s) => !BLEU_VIF.test(s.coul)), `${T} A · aucun délai en couleur d'accent`, JSON.stringify(Object.values(x.sites).map((s) => s.coul)));
-        const blocEl = await o.pg.$('.vrm-fp [data-vitesse-modele]');
+        const blocEl = await o.pg.$('[data-fiche-paire="7"] [data-vitesse-modele]');
         await blocEl.scrollIntoViewIfNeeded().catch(() => {}); await o.pg.waitForTimeout(300);
         await blocEl.screenshot({ path: path.join(CAP, `vitesse-fiche-bloc-${W}-${th}.png`) }).catch(() => {});
         await o.pg.screenshot({ path: path.join(CAP, `vitesse-fiche-${W}-${th}.png`) }).catch(() => {});
@@ -195,12 +204,15 @@ async function passe(b, W, th) {
       dit(await o.pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${T} A · aucun défilement horizontal`);
 
       // B. « Publier ailleurs » depuis la fiche (le même article)
-      const pub = await o.pg.evaluate(() => { const t = document.querySelector('.vrm-fp [data-fiche-publier-ailleurs]'); if (t) { t.click(); return true; } return false; });
+      // « Choisir une action » (`data-fd-actions-ouvrir`) ⇒ la rangée « Ailleurs » (`data-fiche-publier-ailleurs`).
+      await o.pg.evaluate(() => { const b = document.querySelector('[data-fiche-paire="7"] [data-fd-actions-ouvrir]'); if (b) b.click(); });
+      await o.pg.waitForSelector('[data-fiche-publier-ailleurs]', { timeout: 10000 }).catch(() => {});
+      const pub = await o.pg.evaluate(() => { const t = document.querySelector('[data-fiche-publier-ailleurs]'); if (t) { t.click(); return true; } return false; });
       dit(pub, `${T} B · la fiche propose « Publier ailleurs »`);
       if (pub) {
         await o.pg.waitForSelector('[data-pa-site] , .vrm-pa-avant, [data-pa-lecture]', { timeout: 20000 }).catch(() => {});
-        await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-vitesse-modele="ok"]')].some((e) => !e.closest('.vrm-fp')), null, { timeout: 20000 }).catch(() => {});
-        const y = await o.pg.evaluate(() => { const l = [...document.querySelectorAll('[data-vitesse-modele]')].filter((e) => !e.closest('.vrm-fp')); if (!l.length) return null; l[0].setAttribute('data-banc-pa', ''); return true; });
+        await o.pg.waitForFunction(() => [...document.querySelectorAll('[data-vitesse-modele="ok"]')].some((e) => !e.closest('[data-fiche-paire="7"]')), null, { timeout: 20000 }).catch(() => {});
+        const y = await o.pg.evaluate(() => { const l = [...document.querySelectorAll('[data-vitesse-modele]')].filter((e) => !e.closest('[data-fiche-paire="7"]')); if (!l.length) return null; l[0].setAttribute('data-banc-pa', ''); return true; });
         const xb = y ? await lireBloc(o.pg, '[data-banc-pa]') : null;
         dit(!!xb, `${T} B · « Publier ailleurs » porte le même bloc`);
         if (xb) {
@@ -262,16 +274,19 @@ async function passe(b, W, th) {
   });
 }
 
+let NAV = null;
+const lancer = () => chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server', ...(process.env.BANC_SANS_GPU ? ['--disable-gpu'] : [])] });
+async function navigateur() { if (!NAV || !NAV.isConnected()) { if (NAV) console.log('  ↻ navigateur relancé'); NAV = await lancer(); } return NAV; }
 (async () => {
   let b;
   try {
-    b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+    b = await navigateur();
     const VUES = process.env.VUES ? process.env.VUES.split(',') : null;
     for (const [W, th] of [[390, 'clair'], [390, 'sombre'], [1512, 'clair'], [1512, 'sombre']]) if (!VUES || VUES.includes(`${W}-${th}`)) await passe(b, W, th);
   } catch (e) {
     dit(false, 'le banc a tourné jusqu’au bout', e.message);
   } finally {
-    if (b) await b.close();
+    if (NAV && NAV.isConnected()) await NAV.close().catch(() => {}); void b;
     srv.close();
     console.log(`\nCaptures : ${CAP}`);
     console.log(ko ? `❌ vitesse-sites : ${ko} rouge(s), ${ok} vert(s)` : `✅ vitesse-sites : ${ok} verts`);
