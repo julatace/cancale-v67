@@ -154,8 +154,8 @@ export default {
   // (15 déc. soir) La section « Achats » de Ma journée ; par marque par défaut.
   "sa.journee.titre": "Purchases",
   "sa.journee.lecture": "Reading your purchases",
-  "sa.journee.question": "Your multiplier: one question first",
-  "sa.journee.comptes": "Are all your buying accounts connected?",
+  "sa.journee.question": "Your multiplier: one question",
+  "sa.journee.comptes": "Buying accounts to confirm",
   "sa.journee.voir": "View",
   "sa.journee.coef": "multiplier",
   "sa.journee.depense": "spent",

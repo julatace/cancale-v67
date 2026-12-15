@@ -63,15 +63,17 @@ function releve() {
       await attendre(pg, () => { try { return !!(JSON.parse(localStorage.getItem('vrm_achats_stats') || 'null') || {}).owner; } catch (_) { return false; } });
       const owner = await pg.evaluate(() => { try { return (JSON.parse(localStorage.getItem('vrm_achats_stats') || 'null') || {}).owner || ''; } catch (_) { return ''; } });
       J.dit(vue, 'la publication des achats porte le compte VRM de la session', !!owner, owner);
+      J.dit(vue, 'J aucune entrée « Statistiques d’achats » dans Achats', await pg.locator('[data-sa-ouvrir]').count() === 0);
+      // J : Ma journée, la section « Achats » (une ligne tant que le parcours n'est pas fini), qui ouvre le détail.
+      await pg.evaluate(() => localStorage.setItem('vrm_v4_ind_periode', 'mois'));   // la période de Ma journée, posée avant d'y aller
+      await B.aller(pg, 'journee', 2500);
+      // La publication et le relevé INVENTÉS, posés une fois Achats quitté (l'écran Achats republierait les siens).
       await pg.evaluate(([a, r]) => {
         localStorage.setItem('vrm_achats_stats', JSON.stringify(a)); localStorage.setItem('vrm_stats_ventes', JSON.stringify(r));
         localStorage.removeItem('vrm_coef_parcours'); localStorage.removeItem('vrm_sa_coef_niveau'); localStorage.setItem('vrm_v4_ind_periode', 'mois');
         window.dispatchEvent(new Event('vrm:stats-achats'));
         window.dispatchEvent(new CustomEvent('vrm:save', { detail: { k: 'vrm_stats_ventes' } }));
       }, [achats(owner), releve()]);
-      J.dit(vue, 'J aucune entrée « Statistiques d’achats » dans Achats', await pg.locator('[data-sa-ouvrir]').count() === 0);
-      // J : Ma journée, la section « Achats » (une ligne tant que le parcours n'est pas fini), qui ouvre le détail.
-      await B.aller(pg, 'journee', 2500);
       const j0 = await attendre(pg, () => { const e = document.querySelector('[data-sa-journee]'); return e && e.getAttribute('data-sa-journee') === 'ligne'; });
       J.dit(vue, 'J Ma journée : la section « Achats », une ligne avant le calcul', j0, await pg.evaluate(() => { const e = document.querySelector('[data-sa-journee]'); return e ? e.outerHTML.slice(0, 200) : 'absente'; }));
       J.dit(vue, 'J la section suit la période de la page (Mois)', await pg.locator('[data-sa-journee][data-sa-journee-periode="mois"]').count() === 1);

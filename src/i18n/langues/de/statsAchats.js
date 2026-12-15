@@ -153,9 +153,9 @@ export default {
   "sa.parcours.revoir": "Überprüfen",
   // (15 déc. soir) La section « Achats » de Ma journée ; par marque par défaut.
   "sa.journee.titre": "Einkäufe",
-  "sa.journee.lecture": "Deine Einkäufe werden gelesen",
-  "sa.journee.question": "Dein Faktor: zuerst eine Frage",
-  "sa.journee.comptes": "Alle Einkaufskonten verbunden?",
+  "sa.journee.lecture": "Einkäufe werden gelesen",
+  "sa.journee.question": "Dein Faktor: eine Frage",
+  "sa.journee.comptes": "Einkaufskonten bestätigen",
   "sa.journee.voir": "Ansehen",
   "sa.journee.coef": "Faktor",
   "sa.journee.depense": "ausgegeben",

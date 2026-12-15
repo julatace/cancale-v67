@@ -154,8 +154,8 @@ export default {
   // (15 déc. soir) La section « Achats » de Ma journée ; par marque par défaut.
   "sa.journee.titre": "Compras",
   "sa.journee.lecture": "Leyendo tus compras",
-  "sa.journee.question": "Tu coeficiente: primero una pregunta",
-  "sa.journee.comptes": "¿Todas tus cuentas de compra conectadas?",
+  "sa.journee.question": "Tu coeficiente: una pregunta",
+  "sa.journee.comptes": "Cuentas de compra por confirmar",
   "sa.journee.voir": "Ver",
   "sa.journee.coef": "coeficiente",
   "sa.journee.depense": "gastado",

@@ -153,9 +153,9 @@ export default {
   "sa.parcours.revoir": "Revoir",
   // (15 déc. soir) La section « Achats » de Ma journée ; par marque par défaut.
   "sa.journee.titre": "Achats",
-  "sa.journee.lecture": "Lecture de tes achats en cours",
-  "sa.journee.question": "Ton coefficient : une question d’abord",
-  "sa.journee.comptes": "Tes comptes d’achat sont tous connectés ?",
+  "sa.journee.lecture": "Lecture de tes achats",
+  "sa.journee.question": "Ton coefficient : une question",
+  "sa.journee.comptes": "Comptes d’achat à confirmer",
   "sa.journee.voir": "Voir",
   "sa.journee.coef": "coefficient",
   "sa.journee.depense": "dépensé",

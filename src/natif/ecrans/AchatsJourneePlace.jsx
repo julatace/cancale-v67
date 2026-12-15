@@ -4,6 +4,7 @@
 import React from 'react';
 import { tr } from '../../i18n/index.js';
 import { DuoCases, Lab, ListeChiffres } from '../v4.jsx';
+import './achats-journee.css';
 
 export const CLE_PERIODE_JOURNEE = 'vrm_v4_ind_periode';   // la période des indicateurs de Ma journée (IndicateursJournee.jsx)
 const CLE_FORME = 'vrm_sa_journee_forme';                   // une commodité de CET appareil : rien de compté n'y vit

@@ -500,8 +500,3 @@
   :root:root body .vrm-fa-envoyee { color: var(--n-v3-encre, var(--vrm-ink)); font-weight: 500; }
 }
 
-/* (15 déc. soir, lot stats-achats) La section « Achats » de Ma journée : les tuiles de la page (DuoCases), rien de neuf ; un nom de
-   marque s'écrit plus petit que les chiffres (il reste sur une ligne, coupé par « … » s'il est long). */
-@layer vrm-v3 {
-  :root:root body .n-sa-j-marques .n-v4-case-v { font-size: 20px !important; letter-spacing: -.01em !important; }
-}
