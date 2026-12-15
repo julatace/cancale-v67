@@ -1213,7 +1213,7 @@ function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', 
 // ('ext' · 'differe' · 'moi' — SON clic, confirmé « sans retour » par l'appelant). L'ORDRE (§3) : la suppression n'est
 // proposée qu'une fois ses photos chez lui (`photosChezLui`).
 function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebut, onLier, onDelier, onRelire, onFini, onClose, onToutes = null, rang = null, onSuivante = null, encours = null,
-  comptes = null, dest = '', onDest = null, filigrane = null, onMarquees = null, onPhotos = null, onPhotosOui = null, onSupprimer = null }) {
+  comptes = null, dest = '', onDest = null, filigrane = null, onMarquees = null, onPhotos = null, onPhotosOui = null, onSupprimer = null, file = null }) {
   useLangue();
   const mode = paire.annulee ? 'remettre' : 'republier';
   const [fiche, setFiche] = useState(undefined);   // undefined lecture · null pas su · objet lu (vide si rien rangé)
@@ -1375,12 +1375,12 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     : etape === 'creer' ? <Bouton variante="primaire" plein icone="link" data-main-ouvrir-vinted="" href={nouvelleUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirVinted}>{tr('rg2.creer.ouvrir')}</Bouton>
     : null;
   const suite = suivante ? { data: { 'data-main-suivant': suivante }, onClick: () => aller(suivante), lib: tr('rg2.suivant') }
-    : !derniere && onSuivante ? { data: { 'data-main-suivante': `${rang.i + 2}/${rang.n}` }, onClick: () => onSuivante({ prix: regs.prix, titre: regs.titre }), lib: `${motsVendeur().Nom} ${rang.i + 2}/${rang.n}` }
+    : !derniere && onSuivante ? { data: { 'data-main-suivante': `${rang.i + 2}/${rang.n}` }, onClick: () => onSuivante({ prix: regs.prix, titre: regs.titre }), lib: tr('rg2.file.suivant', { i: rang.i + 2, n: rang.n }) }
     : { data: { 'data-main-terminer': '' }, onClick: onClose, lib: tr(faitIci ? 'rg.terminer' : 'rg.fermer') };
   const ligneAncienne = ancienne === 'partie' ? 'rg2.ancienne.partie' : ancienne === 'en-ligne' ? 'rg2.ancienne.enLigne' : 'rg2.ancienne.pasSu';
   return (
     <SheetShell onClose={onClose} maxWidth={600} className="vrm-rm-feuille vrm-rg-feuille rg2-feuille" titre={tr(`rg.feuille.${mode}`)}
-      sousTitre={rang ? `${motsVendeur().Nom} ${rang.i + 1}/${rang.n}` : undefined}
+      sousTitre={rang ? (numVu ? tr('rg2.file.rangNum', { i: rang.i + 1, n: rang.n, num: numVu }) : tr('rg2.file.rang', { i: rang.i + 1, n: rang.n })) : undefined}
       data-repub-main={paire.id} data-repub-main-etat={etatSuivi} data-main-etape={etape} data-main-rang={rang ? `${rang.i + 1}/${rang.n}` : undefined} data-rg-mode={mode}>
       {/* La paire : sa photo, son N°, son titre, son compte — une ligne, en tête. */}
       <div className="rg2-paire">
@@ -1391,6 +1391,20 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
         </div>
         {rang && rang.n > 1 && onToutes ? <Bouton variante="discret" data-main-toutes={rang.n} onClick={onToutes}>{tr('rg2.toutes', { n: rang.n })}</Bouton> : null}
       </div>
+      {/* (15 déc., repub-main-photos — Julien : « j'ai sélectionné plusieurs annonces, ça me propose que les photos pour celle-là »)
+          La FILE, visible : chaque article choisi, dans l'ordre, par SON N° ; celui-ci en encre, les faits cochés. Chaque article a SA
+          feuille, SES photos et SA marque (identité : son id et son compte, jamais un titre) ; « Article 2/3 » au bout du parcours. */}
+      {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n ? (
+        <ol className="rg2-file" data-main-file={`${rang.i + 1}/${rang.n}`} aria-label={tr('rg2.file.aria', { n: rang.n })}>
+          {file.map((x, k) => {
+            const e = k < rang.i ? 'fait' : k === rang.i ? 'ici' : 'apres';
+            return (
+              <li key={x.cle || k} className="rg2-file-pas" data-main-file-pas={k + 1} data-main-file-etat={e} data-main-file-num={x.num || ''} aria-current={e === 'ici' ? 'step' : undefined}>
+                <span className="rg2-file-rond" aria-hidden="true">{e === 'fait' ? <Icon name="check" size={12}/> : k + 1}</span>
+                <span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span>
+              </li>);
+          })}
+        </ol>) : null}
       <EtapesGuide mode={mode} etape={etape} etats={etats} aller={aller}/>
       {fiche === undefined && <p className="rg2-muet" data-main-lecture="">{tr('rg2.lecture')}</p>}
       {fiche === null && <p className="rg2-ligne" data-main-passu="">{tr('rg2.ficheRatee')}</p>}

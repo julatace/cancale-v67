@@ -810,6 +810,7 @@ import { relierFusion } from '../natif/relier-anim.js';
 import { useTelephoneV4, useVuePousseeV4, AvecCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) Messages et Favoris au dessin v4 (maquettes 19, 21)
 import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
 import { useFeuilleReprise, useReprendreFeuille } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement
+import { fileDepuisIdentites } from '../reprise/feuilles.js';   // (15 déc., repub-main-photos) la file de « Republier à la main » revient aussi
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
 // ⟦← App.jsx #39⟧
@@ -13273,12 +13274,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // lues — l'annonce en ligne, sinon SON suivi (l'ancienne déjà supprimée). Ni l'une ni l'autre sur une lecture complète de ce
   // compte (vendue, partie) ou compte retiré ⇒ la feuille ne revient pas, une phrase le dit. Lecture pas finie ⇒ on attend.
   // Rien n'est rejoué : rouvrir la feuille ne lance aucun geste (src/reprise/).
-  useFeuilleReprise('repub-main', repubMainOuvert ? { uid: String(repubMainOuvert.uid || ''), id: String(repubMainOuvert.ancienId || repubMainOuvert.id || '') } : null);
+  // (15 déc., repub-main-photos — Julien : « j'ai sélectionné plusieurs annonces, ça me propose que les photos pour celle-là ») Plusieurs
+  // articles choisis : la FILE revient aussi (iOS recharge l'onglet pendant qu'il enregistre ses photos ou passe sur Vinted ; avant,
+  // seul l'article en cours revenait, les autres étaient perdus). Notée par IDENTITÉS seules (`compte:id`, `fileRepubMain`), rebâtie
+  // par ces identités (`fileDepuisIdentites`) — jamais par un titre.
+  const cleRepubMain = (a) => `${String(a.uid || '')}:${String(a.ancienId || a.id || '')}`;
+  useFeuilleReprise('repub-main', repubMainOuvert ? { uid: String(repubMainOuvert.uid || ''), id: String(repubMainOuvert.ancienId || repubMainOuvert.id || ''), file: repubMainFile && Array.isArray(repubMainFile.liste) && repubMainFile.liste.length > 1 ? repubMainFile.liste.map(cleRepubMain).join(',') : '' } : null);
   useReprendreFeuille('repub-main', Array.isArray(listings.items) && !listings.loading, (p) => {
+    const trouver = (uid, id) => { const a0 = annSelectionnables.find((x) => String(x.uid) === uid && String(x.id) === id); if (a0) return a0; const s0 = repubMainEff && repubMainEff[id]; return s0 && String(s0.uid || '') === uid ? { ancienId: id, ...s0 } : null; };
+    const fileR = fileDepuisIdentites(p.file, p, trouver);
     const a = annSelectionnables.find((x) => String(x.uid) === p.uid && String(x.id) === p.id);
-    if (a) { setRepubMainFile(null); setRepubMainOuvert(a); return true; }
+    if (a) { setRepubMainFile(fileR); setRepubMainOuvert(a); return true; }
     const s = repubMainEff && repubMainEff[p.id];
-    if (s && String(s.uid || '') === p.uid) { setRepubMainFile(null); setRepubMainOuvert({ ancienId: p.id, ...s }); return true; }
+    if (s && String(s.uid || '') === p.uid) { setRepubMainFile(fileR); setRepubMainOuvert({ ancienId: p.id, ...s }); return true; }
     const compte = (accounts || []).some((x) => x && String(x.vinted_user_id) === p.uid);
     if (!compte) return false;
     if (listings.error || (listings.ko || []).map(String).includes(p.uid) || !(listings.complets && listings.complets[p.uid])) return null;
@@ -35175,7 +35183,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           else if (voie === 'ext' && r && r.verdict) { toast(tr('rgm.toast.passePlusTard')); }
           else toast(tr('rgm.toast.rate'));
         };
-        return <RepublierALaMain key={paire.uid+':'+paire.id} paire={paireM} comptes={comptesM} dest={destM} onDest={destChoixM} filigrane={marqueM} onMarquees={marqueesM} onPhotos={photosM} onPhotosOui={photosOuiM} onSupprimer={supprimerM} rang={rangM} onSuivante={suivanteM} encours={fileM ? fileM.encours || null : null} suivi={s} candidats={cands} etatSuivi={etatS} ancienne={ancienneM} onFini={finiM} onToutes={toutesM} onDebut={debut} onClose={fermerM} onRelire={()=>loadListings(true)}
+        // (15 déc., repub-main-photos) La file visible : le N° de chaque article choisi, dans SON ordre (identité : compte + id).
+        const fileVueM = fileM ? fileM.liste.map(a=>{ const idA=String(a.ancienId||a.id||''); const e=numeros[idA]||{}; return { cle: cleRepubMain(a), num: String(a.numero||a.num||e.numero||'') }; }) : null;
+        return <RepublierALaMain key={paire.uid+':'+paire.id} paire={paireM} file={fileVueM} comptes={comptesM} dest={destM} onDest={destChoixM} filigrane={marqueM} onMarquees={marqueesM} onPhotos={photosM} onPhotosOui={photosOuiM} onSupprimer={supprimerM} rang={rangM} onSuivante={suivanteM} encours={fileM ? fileM.encours || null : null} suivi={s} candidats={cands} etatSuivi={etatS} ancienne={ancienneM} onFini={finiM} onToutes={toutesM} onDebut={debut} onClose={fermerM} onRelire={()=>loadListings(true)}
           onDelier={()=>poserRepubMain(paire.id, { nouvelId:null, nouveauTitre:null, lieAt:null, ...(s && s.par === 'marque' ? { marqueRefusee:String(s.nouvelId||''), par:null } : {}) })}
           onLier={async (c)=>{ const ok = await askConfirm({ title:`C’est bien ${motsVendeur().meme} ?`, desc:`« ${c.titre||'Sans titre'} » est la nouvelle annonce de « ${paire.titre||'l’ancienne'} ».${paire.numero?`\nLe N°${paire.numero} passera dessus dès que l’ancienne ne sera plus du tout sur Vinted.`:''}`, ok:'Oui, c’est elle' });
             if (!ok) return; if (!s) debut(); poserRepubMain(paire.id, { uid:paire.uid, num:paire.numero||'', titre:paire.titre||'', nouvelId:String(c.id), nouveauTitre:c.titre||'', lieAt:new Date().toISOString(), ...marque, ...(s?{}:{ at:new Date().toISOString() }) }); }}/>;

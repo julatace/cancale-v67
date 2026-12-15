@@ -28,10 +28,13 @@ const RE_COMPTE = /^\d{1,15}$/;
 const RE_NUM = /^[A-Za-z0-9]{1,12}$/;
 const RE_FICHE = /^[A-Za-z0-9_-]{1,40}$/;
 const RE_ETAPE = /^[a-z][a-z0-9_]{0,23}$/;
+// (15 déc., repub-main-photos) La FILE de « Republier à la main » (plusieurs articles choisis) : leurs identités `compte:id`, dans
+// SON ordre, 2 à 50 — rien d'autre (ni titre, ni N°, ni photo). Elle ACCOMPAGNE l'identité : elle n'en fait pas partie.
+const RE_FILE = /^\d{1,15}:\d{4,15}(?:,\d{1,15}:\d{4,15}){1,49}$/;
 // LA LISTE BLANCHE : nom de la feuille ⇒ ses champs d'identité (obligatoire ? forme).
 export const FEUILLES_REPRENABLES = Object.freeze({
   // « Republier à la main » (src/ecrans/Republier.jsx `RepublierALaMain`) : l'annonce par SON identifiant et SON compte.
-  'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED] },
+  'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED], file: [false, RE_FILE] },
   // « Publier à la main » d'une fiche « À publier » (src/ecrans/Comptabilite.jsx `FichesNeuves`) : la fiche par SON id.
   'publier-main': { id: [true, RE_FICHE] },
   // La fiche d'un article (App.jsx `ficheNum`) : par SON N°.
@@ -55,7 +58,26 @@ export function identiteFeuille(nom, p) {
   }
   return r;
 }
-const memeIdentite = (a, b) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
+// Les champs qui ACCOMPAGNENT une identité sans en faire partie (la file de « Republier à la main ») : deux notes du même
+// article avec ou sans file sont la même feuille (son étape est gardée).
+const ACCOMPAGNE = new Set(['file']);
+const coeur = (x) => Object.fromEntries(Object.entries(x).filter(([k]) => !ACCOMPAGNE.has(k)));
+const memeIdentite = (a, b) => !!a && !!b && JSON.stringify(coeur(a)) === JSON.stringify(coeur(b));
+// La file rebâtie à la reprise : chaque identité `compte:id` notée, retrouvée par `trouver(compte, id)` (l'écran : l'annonce en
+// ligne, sinon SON suivi), dans l'ordre noté ; une identité introuvable est sautée (vendue, partie) ; l'article rouvert (`p`)
+// doit y être. Rend { liste, i } (au moins 2 articles) ou null — jamais une file devinée.
+export function fileDepuisIdentites(file, p, trouver) {
+  if (typeof file !== 'string' || !RE_FILE.test(file) || !p || typeof trouver !== 'function') return null;
+  const liste = []; let i = -1;
+  for (const k of file.split(',')) {
+    const [uid, id] = k.split(':');
+    let a = null; try { a = trouver(uid, id); } catch (_) { a = null; }
+    if (!a) continue;
+    if (uid === String(p.uid) && id === String(p.id)) i = liste.length;
+    liste.push(a);
+  }
+  return i >= 0 && liste.length > 1 ? { liste, i } : null;
+}
 
 // Une entrée lue : { p, e?, at } propre, ou null.
 export function entreeFeuille(nom, x, maintenant = Date.now()) {
