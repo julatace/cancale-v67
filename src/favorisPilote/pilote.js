@@ -85,7 +85,10 @@ export function vuePilote({ apercu, vue, presences, uid, porte = null, choix = n
   const jobsTous = vue && Array.isArray(vue.jobs) ? vue.jobs : [];
   const lot = vue && vue.lot != null ? str(vue.lot) : '';
   const jobsLot = lot ? jobsTous.filter((j) => j && str(j.lot) === lot && j.notificationId) : [];
-  const parNotif = new Map(jobsLot.map((j) => [str(j.notificationId), j]));
+  // (15 déc., revue — « zéro contradiction ») Un favori que l'agent AUTOMATIQUE a écrit (job `auto`, « envoyé » relu) est « Envoyé »
+  //    ici aussi : « Écrits » et le robot (« Fait : 3 messages ») comptent les mêmes messages. Le lot lancé à la main garde la main.
+  const parNotif = new Map(jobsTous.filter((j) => j && j.auto === true && j.etat === 'envoye' && j.notificationId).map((j) => [str(j.notificationId), j]));
+  for (const j of jobsLot) parNotif.set(str(j.notificationId), j);
   const actif = !!((live && live.actif) || (vue && vue.active === true));
 
   // Les rangées : la liste de l'aperçu (du plus récent au plus ancien), l'état du lot en cours par-dessus.
