@@ -18,7 +18,7 @@
 //   C12 Argent (390), bénéfice pas su : pas de grand vide sous « — 42 prix manquants » (la carte suivante ≤ 40 px dessous) ;
 //   C13 Paramètres (1512) : l'adresse du compte écrite UNE fois ; l'état « Sur cet appareil seulement » SOUS le titre, pas à côté ;
 //   C14 E-mails en panne : UN « Réessayer » (pas deux cartes) ; « Tout » au téléphone comme à l'ordinateur ;
-//   C15 Notifications : aucun glyphe « ▾ » (le chevron du jeu d'icônes) ;
+//   C15 Notifications : aucun glyphe « ▾ » (le chevron du jeu d'icônes) ; C15b « Ce que tu reçois » : ≤ 8 mots visibles par type ;
 //   C16 Parrainage : UN geste « copier » (la tuile), le lien lu une fois ;
 //   C17 Aujourd'hui (1512) : « Tout va bien ? » jamais vérifié ⇒ la ligne d'alertes ne dit pas « Tout va bien » (§5) ;
 //   C18 Menu (390) : la tuile « Questions » tient sur une ligne ;
@@ -145,6 +145,13 @@ const xDe = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s
         const longues = await pg.evaluate(() => { const z = document.querySelector('[data-np-reglages]'); if (!z) return null; return [...z.parentElement.querySelectorAll('p, div, span, small')].filter((e) => e.getClientRects().length && !(e.closest('details') && !e.closest('summary')) && ![...e.children].some((c) => c.textContent.trim()) && e.textContent.trim()).map((e) => e.textContent.trim()).filter((t) => t.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length > 9); }).catch(() => null);
         if (longues) J.dit(vue, 'C15 Notifications : aucune phrase visible (sans rien déplier) de plus de 9 mots', !longues.length, longues.join(' | ').slice(0, 200));
         else J.dit(vue, 'C15 Notifications : le panneau s’ouvre', false, 'introuvable');
+        // C15b — « Ce que tu reçois » DÉPLIÉ : chaque type dit au plus 8 mots ; le reste sous « Pourquoi ? » (replié)
+        const parType = await pg.evaluate(async () => { const g = document.querySelector('[data-notif-groupes]'); if (!g) return null; const d = g.closest('details'); if (d && !d.open) { d.open = true; await new Promise((r) => setTimeout(r, 300)); }
+          const vis = (e) => e.getClientRects().length && !e.closest('[data-n-pourquoi]:not([open]) > :not(summary)') && !e.closest('.vrm-notif-apercu');
+          const lignes = [...g.querySelectorAll('[data-famille-notif], [data-np-capte], [data-np-essouffle], [data-np-baisse]')];
+          const mots = (t) => t.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length;
+          return { n: lignes.length, longues: lignes.flatMap((l) => [...l.querySelectorAll('.vrm-notif-famille-quoi, small, p')].filter((e) => vis(e) && !e.closest('summary')).map((e) => e.textContent.trim()).filter((t) => mots(t) > 8)), pourquoi: g.querySelectorAll('[data-n-pourquoi]').length }; }).catch(() => null);
+        if (parType) J.dit(vue, 'C15b « Ce que tu reçois » déplié : au plus 8 mots visibles par type, le reste sous « Pourquoi ? »', parType.n >= 10 && !parType.longues.length && parType.pourquoi >= parType.n - 3, JSON.stringify({ n: parType.n, pourquoi: parType.pourquoi, longues: parType.longues.slice(0, 3) }).slice(0, 240));
         await ctx.close(); }
       // C16 — Parrainage : un geste « copier »
       { const o = await B.ouvrir(nav, vue, B.fabriquer());

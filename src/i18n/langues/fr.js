@@ -13,6 +13,7 @@ import ecran_robot_favoris_15dec from './fr/robotFavoris15dec.js';   // (15 déc
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_stats_achats from './fr/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_supprimer_compte from './fr/supprimerCompte.js';   // (15 déc., revue-parfaite-c) « Supprimer mon compte »
 import ecran_langues13dec from './fr/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './fr/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
@@ -2817,6 +2818,7 @@ export default {
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
+  ...ecran_supprimer_compte,
   ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
