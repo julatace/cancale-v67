@@ -19159,7 +19159,7 @@ function groupesMenu({ tab, setTab, badges, sites, taille = 22, ordi = false, ch
         { cle: 'automatisations-ext', libelle: tr('v4.menu.automatismes'), icone: <Icon name="eclair" size={taille}/>, onChoisir: ouvrirAutomatismes, attrs: { 'data-n-plus-entree': 'automatisations-ext', 'data-n-panneau': 'automatisations', 'data-auto-actives': String(n) } },
         ext ? { ...ext, libelle: tr('v4.menu.extension') } : null].filter(Boolean) },
       { titre: tr('menu.groupe.aide'), cle: 'aide', tuiles: [
-        { cle: 'question', libelle: tr('question.titre'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },
+        { cle: 'question', libelle: tr('question.tuile'), icone: <Icon name="help" size={taille}/>, onChoisir: () => ouvrirQuestion({ ecran: tab }), attrs: { 'data-n-plus-entree': 'question', 'data-question-ouvrir': '' } },   // (15 déc., revue-parfaite-c) un mot : « Une question ? » passait à la ligne dans la tuile à 390
         dist ? { ...dist, libelle: tr('v4.menu.adistance'), icone: <Icon name="ordi" size={taille}/> } : null,
         vus.has('communaute') || tab === 'communaute' ? { ...tuile('communaute'), icone: <Icon name="users" size={taille}/> } : null].filter(Boolean) },
     ].map((g) => (sansExtension ? { ...g, tuiles: g.tuiles.filter((t) => t && t.cle !== 'favoris-ext' && t.cle !== 'automatisations-ext') } : g));

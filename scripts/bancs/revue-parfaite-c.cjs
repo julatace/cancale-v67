@@ -13,6 +13,15 @@
 //   C8 Argent (1512) : « Argent » ne saute pas en passant de « Mois » à « Factures » (même x, même y, ±1 px) ;
 //   C9 À distance en anglais : « Revoir l'accueil des comptes reliés » est traduit ;
 //   C10 Paramètres → Extension : jamais « 0 automatisme actif » quand l'écran « Automatismes » dit « pas encore lu » (une règle).
+//   C11 Paramètres → « Partager le stock avec un aidant » : la route répond `{ok:true}` SANS `liens` ⇒ « pas su », jamais un
+//       plantage (origin/main : « Cannot read properties of undefined (reading 'length') », Paramètres tombait au garde-fou).
+//   C12 Argent (390), bénéfice pas su : pas de grand vide sous « — 42 prix manquants » (la carte suivante ≤ 40 px dessous) ;
+//   C13 Paramètres (1512) : l'adresse du compte écrite UNE fois ; l'état « Sur cet appareil seulement » SOUS le titre, pas à côté ;
+//   C14 E-mails en panne : UN « Réessayer » (pas deux cartes) ; « Tout » au téléphone comme à l'ordinateur ;
+//   C15 Notifications : aucun glyphe « ▾ » (le chevron du jeu d'icônes) ;
+//   C16 Parrainage : UN geste « copier » (la tuile), le lien lu une fois ;
+//   C17 Aujourd'hui (1512) : « Tout va bien ? » jamais vérifié ⇒ la ligne d'alertes ne dit pas « Tout va bien » (§5) ;
+//   C18 Menu (390) : la tuile « Questions » tient sur une ligne.
 //  BANC_DIST=<dist d'avant> : rouge (prouvé sur 37cb30cc26). VUES=tel,ordi,tel-sombre,ordi-sombre (défaut : les quatre).
 // ═════════════════════════════════════════════════════════════════════════════
 const B = require('./_bt-commun.cjs');
@@ -91,6 +100,66 @@ const xDe = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s
         const ligne = await o.pg.evaluate(() => ([...document.querySelectorAll('[data-categorie-ouvrir="extension"]')].find((e) => e.getClientRects().length && e.innerText.trim()) || {}).innerText || '').catch(() => '');
         J.dit(vue, 'C10 Paramètres → Extension = l’écran « Automatismes » (pas su ⇒ jamais « 0 automatisme actif »)', etat === 'passu' ? !/\b0 automatisme/.test(ligne) : new RegExp('\\b' + etat + ' automatisme').test(ligne), `Automatismes=${etat} · rangée « ${ligne.replace(/\n/g, ' · ')} »`);
         await o.ctx.close(); }
+      // C11 — Paramètres → aidant : une réponse sans `liens` ne fait pas planter Paramètres
+      { const o = await B.ouvrir(nav, vue, B.fabriquer());
+        const erreurs = []; o.pg.on('pageerror', (e) => erreurs.push(String(e && e.message || e)));
+        await o.pg.route(/mode=aidant/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }));
+        await B.demarrer(o.pg, ICI, 'settings');
+        await o.pg.evaluate(() => { const l = [...document.querySelectorAll('[data-categorie-contient*=" aidant "]')].find((e) => e.getClientRects().length); if (l) l.click(); }).catch(() => {});
+        await o.pg.waitForSelector('[data-partage-aidant]', { timeout: 12000 }).catch(() => {});
+        await o.pg.waitForTimeout(800);
+        const etat = await o.pg.evaluate(() => { const e = document.querySelector('[data-partage-aidant]'); return e ? e.dataset.partageAidant : null; }).catch(() => null);
+        const crash = erreurs.filter((m) => /reading 'length'|liens/.test(m));
+        J.dit(vue, 'C11 Paramètres → aidant : `{ok:true}` sans liens ⇒ « pas su », aucun plantage', etat === 'passu' && !crash.length, `état ${etat} · erreurs ${crash.join(' | ').slice(0, 120)}`);
+        await o.ctx.close(); }
+      // C12 — Argent au téléphone : pas de grand vide sous le bénéfice pas su
+      if (tel) { const o = await B.ouvrir(nav, vue, B.fabriquer()); await B.demarrer(o.pg, ICI, 'messages'); await B.aller(o.pg, 'compta', 3500);
+        const r = await o.pg.evaluate(() => { const h = document.querySelector('[data-arg-heros-inconnu]'); if (!h) return null; const pil = h.querySelector('.n-v4a-manque, .n-v4-gros'); const b = pil.getBoundingClientRect(); let n = h.nextElementSibling; while (n && !n.getClientRects().length) n = n.nextElementSibling; const hb = h.getBoundingClientRect(); return { bas: Math.round(b.bottom), heros: Math.round(hb.bottom), suite: n ? Math.round(n.getBoundingClientRect().top) : null }; }).catch(() => null);
+        if (r) J.dit(vue, 'C12 Argent : pas de vide sous « — N prix manquants » (≤ 40 px)', r.suite != null && r.suite - r.bas <= 40, JSON.stringify(r));
+        await o.ctx.close(); }
+      // C13 — Paramètres à l'ordinateur : le compte une fois, l'état sous le titre
+      if (!tel) { const { ctx, pg } = await page(nav, ICI, vue, 'settings'); await pg.waitForTimeout(1500);
+        const r = await pg.evaluate(() => { const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden'; const n = [...document.querySelectorAll('#vrm-contenu *')].filter((e) => vis(e) && [...e.childNodes].some((c) => c.nodeType === 3 && /banc@vrm\.test/.test(c.textContent))).length; const t = document.querySelector('.vrm-set-tete .vrm-set-h1, .vrm-set-tete h2'); const st = [...document.querySelectorAll('.vrm-settings-status')].find(vis); const tb = t && t.getBoundingClientRect(), sb = st && st.getBoundingClientRect(); return { n, titreBas: tb ? Math.round(tb.bottom) : null, statutHaut: sb ? Math.round(sb.top) : null }; }).catch(() => null);
+        J.dit(vue, 'C13 Paramètres : l’adresse du compte écrite une fois', r && r.n === 1, JSON.stringify(r));
+        if (r && r.statutHaut != null) J.dit(vue, 'C13 Paramètres : l’état des réglages SOUS le titre', r.statutHaut >= r.titreBas - 2 && r.statutHaut <= r.titreBas + 40, JSON.stringify(r));
+        await ctx.close(); }
+      // C14 — E-mails en panne : un « Réessayer », et « Tout »
+      { const { ctx, pg } = await page(nav, ICI, vue, 'emails');
+        await pg.waitForSelector('[data-boite="pas-su"]', { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500);
+        const r = await pg.evaluate(() => { const vis = (e) => e.getClientRects().length; const re = [...document.querySelectorAll('#vrm-contenu button')].filter((b) => vis(b) && /^Réessayer$/.test(b.innerText.trim())).length; const puces = [...document.querySelectorAll('#vrm-contenu button, #vrm-contenu [role=tab], #vrm-contenu [role=radio]')].filter(vis).map((b) => b.innerText.trim()); return { re, tous: puces.includes('Tous'), tout: puces.includes('Tout') }; }).catch(() => null);
+        J.dit(vue, 'C14 E-mails en panne : un seul « Réessayer »', r && r.re === 1, JSON.stringify(r));
+        J.dit(vue, 'C14 E-mails : « Tout », jamais « Tous »', r && r.tout && !r.tous, JSON.stringify(r));
+        await ctx.close(); }
+      // C15 — Notifications : pas de « ▾ »
+      { const { ctx, pg } = await page(nav, ICI, vue, 'settings');
+        await pg.evaluate(() => { const l = [...document.querySelectorAll('[data-categorie-contient*=" notifs "], [data-categorie-contient*=" notifications "], [data-categorie-contient*=" push "]')].find((e) => e.getClientRects().length); if (l) l.click(); }).catch(() => {});
+        await pg.waitForTimeout(800);
+        await pg.evaluate(() => { if (document.querySelector('[data-np-reglages]')) return; const l = [...document.querySelectorAll('[data-reglage-id="push"], [data-sous-ouvrir="push"]')].find((e) => e.getClientRects().length); if (l) l.click(); }).catch(() => {});
+        await pg.waitForSelector('[data-np-reglages], [data-notif-groupes]', { timeout: 10000 }).catch(() => {});
+        const r = await pg.evaluate(() => { const z = document.querySelector('[data-np-reglages]'); if (!z) return null; const racine = z.parentElement; return (racine.innerText.match(/▾/g) || []).length; }).catch(() => null);
+        if (r != null) J.dit(vue, 'C15 Notifications : aucun « ▾ » (le chevron des icônes)', r === 0, '▾ × ' + r);
+        const longues = await pg.evaluate(() => { const z = document.querySelector('[data-np-reglages]'); if (!z) return null; return [...z.parentElement.querySelectorAll('p, div, span, small')].filter((e) => e.getClientRects().length && !(e.closest('details') && !e.closest('summary')) && ![...e.children].some((c) => c.textContent.trim()) && e.textContent.trim()).map((e) => e.textContent.trim()).filter((t) => t.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).length > 9); }).catch(() => null);
+        if (longues) J.dit(vue, 'C15 Notifications : aucune phrase visible (sans rien déplier) de plus de 9 mots', !longues.length, longues.join(' | ').slice(0, 200));
+        else J.dit(vue, 'C15 Notifications : le panneau s’ouvre', false, 'introuvable');
+        await ctx.close(); }
+      // C16 — Parrainage : un geste « copier »
+      { const o = await B.ouvrir(nav, vue, B.fabriquer());
+        await o.pg.route(/mode=parrainage/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, installe: true, ouvert: true, code: 'K7MQ4RZP', suivi: { inscrits: 2, payes: 1, moisOfferts: 1, enAttente: 0 }, filleul: { parraine: false, moisOffert: false } }) }));
+        await B.demarrer(o.pg, ICI, 'parrainage');
+        await o.pg.waitForSelector('[data-parrainage="ouvert"]', { timeout: 12000 }).catch(() => {});
+        const r = await o.pg.evaluate(() => { const vis = (e) => e.getClientRects().length; const copier = [...document.querySelectorAll('[data-copier-parrainage], button[data-lien-parrainage]')].filter(vis).length; const lien = [...document.querySelectorAll('[data-lien-parrainage]')].filter(vis).length; return document.querySelector('[data-parrainage="ouvert"]') ? { copier, lien } : null; }).catch(() => null);
+        J.dit(vue, 'C16 Parrainage : un seul geste « copier », le lien lu une fois', r && r.copier === 1 && r.lien === 1, JSON.stringify(r));
+        await o.ctx.close(); }
+      // C17 — Aujourd'hui : jamais « Tout va bien » sans que « Tout va bien ? » ait vérifié
+      if (!tel) { const { ctx, pg } = await page(nav, ICI, vue, 'journee'); await pg.waitForTimeout(2500);
+        const r = await pg.evaluate(() => { const g = document.querySelector('[data-alertes-ligne]'); return g ? g.innerText.trim() : null; }).catch(() => null);
+        if (r != null) J.dit(vue, 'C17 Aujourd’hui : pas vérifié ⇒ jamais « Tout va bien »', !/^Tout va bien$/m.test(r), r);
+        await ctx.close(); }
+      // C18 — Menu : « Questions » sur une ligne
+      if (tel) { const { ctx, pg } = await page(nav, ICI, vue, 'menu');
+        const r = await pg.evaluate(() => { const e = document.querySelector('[data-n-plus-entree="question"]'); if (!e) return null; const lib = [...e.querySelectorAll('*')].filter((x) => !x.children.length && x.textContent.trim()).pop(); if (!lib) return null; const lh = parseFloat(getComputedStyle(lib).lineHeight) || 20; return { t: lib.textContent.trim(), h: Math.round(lib.getBoundingClientRect().height), lh }; }).catch(() => null);
+        J.dit(vue, 'C18 Menu : la tuile d’aide tient sur une ligne', r && r.h <= r.lh * 1.4, JSON.stringify(r));
+        await ctx.close(); }
     }
   } finally { await nav.close().catch(() => {}); srv.close(); }
   process.exit(J.fin(process.env.SORTIE) ? 1 : 0);

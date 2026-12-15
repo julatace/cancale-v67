@@ -1950,7 +1950,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
             )}
           </div>
         </div>
-        <span style={{color:C.muted,fontSize:13,flexShrink:0}}>▾</span>
+        <span className="vrm-np-chev" style={{color:C.muted,flexShrink:0,display:'inline-flex'}} aria-hidden="true"><Icon name="chevronBas" size={16}/></span>
       </summary>
       {muets && muets.length > 0 && (
         <div style={{marginTop:10}}><BlocComptesMuets muets={muets}/></div>
@@ -2008,7 +2008,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
           <div style={{fontSize:13,fontWeight:600,color:C.text}}>{tr('v4.pm.np.calme')}</div>
           <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>{enCours ? '…' : pasLu ? REGLAGE_PAS_LU : calme.actif ? tr('v4.pm.np.calmeOn', { debut: calme.debut, fin: calme.fin }) : tr('v4.pm.np.calmeOff')}</div>
         </div>
-        <span style={{color:C.muted,fontSize:13,flexShrink:0}} aria-hidden="true">▾</span>
+        <span className="vrm-np-chev" style={{color:C.muted,flexShrink:0,display:'inline-flex'}} aria-hidden="true"><Icon name="chevronBas" size={16}/></span>
       </summary>
       <div className="vrm-np-ligne" data-np-calme={calme.actif?'on':'off'}>
         <span className="vrm-np-lib">{tr('l13.np.calme')}<small>{tr('l13.np.calmeSous')}</small></span>
@@ -2207,18 +2207,18 @@ function StatutSauvegardeReglages() {
   // va bien ⇒ rien (« synchronisées » écrit en permanence sur deux lignes, en
   // tête de chaque écran de réglage, était du bruit). En cours, raté, refusé :
   // dit, avec le geste. Sans synchronisation : dit une fois, en court.
-  if(!AUTH.user || !CLOISONNE) return <div className="vrm-settings-status" style={{color:C.muted}}>Sur cet appareil seulement</div>;
+  if(!AUTH.user || !CLOISONNE) return <div className="vrm-settings-status" style={{color:C.muted}} data-statut-reglages="local">{tr('reglages.statut.local')}</div>;
   const attente=_settingsRevision>_settingsConfirmed;
   const stockage=[..._failedLocalSaves.values()].some(v=>v.owner===AUTH.user?.id);
   const echec=stockage||(attente&&['error','refus'].includes(_syncInfo.etat));
   if(!attente&&!stockage) return null;
   // (8 nov.) Abonnement terminé (aperçu) : la base refuse d'écrire, et
   // « Réessayer » n'y changerait rien — on dit pourquoi, sans geste trompeur.
-  if(lectureSeuleActive()) return <div className="vrm-settings-status" role="status" data-statut-reglages="lecture-seule" style={{color:C.muted}}><span>Sans abonnement : rien n'est enregistré pour l'instant</span></div>;
+  if(lectureSeuleActive()) return <div className="vrm-settings-status" role="status" data-statut-reglages="lecture-seule" style={{color:C.muted}}><span>{tr('reglages.statut.lectureSeule')}</span></div>;
   return <div className="vrm-settings-status" role="status" data-statut-reglages={echec?'echec':'encours'} style={{color:echec?C.warn:C.muted}}>
     {!echec&&<span className="vrm-settings-status-pt" aria-hidden="true"/>}
-    <span>{stockage?'Refusée par cet appareil':echec?'Pas encore synchronisé':'Enregistrement…'}</span>
-    {echec&&<Bouton variante="discret" onClick={()=>{for(const [k,d] of _failedLocalSaves)if(d.owner===AUTH.user?.id&&!_saveTimers[k])save(k,d.v);cloudPush();}}>Réessayer</Bouton>}
+    <span>{stockage?tr('reglages.statut.refuseeIci'):echec?tr('reglages.statut.pasSync'):tr('reglages.statut.enregistrement')}</span>
+    {echec&&<Bouton variante="discret" onClick={()=>{for(const [k,d] of _failedLocalSaves)if(d.owner===AUTH.user?.id&&!_saveTimers[k])save(k,d.v);cloudPush();}}>{tr('commun.reessayer')}</Bouton>}
   </div>;
 }
 function ActionsReglages({comptes,onOuvrir}) {
@@ -3086,7 +3086,10 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
     if (k === 'mon-profil') return (
       <button key={k} type="button" className="vrm-set-ligne vrm-pm4-moi" data-reglage-id={k} data-sous-ouvrir={k} aria-haspopup="true" onClick={() => ouvrirSous(k)}>
         <span className="vrm-pm4-av" aria-hidden="true">{AUTH.user ? <AvatarCompte key={AUTH.user.id} owner={AUTH.user.id} headers={enTeteSession} lettre={String(AUTH.user.email || '?').slice(0, 1).toUpperCase()}/> : <Icon name="compte" size={18}/>}</span>
-        <span className="vrm-set-lib"><b className="vrm-sensible">{AUTH.user ? AUTH.user.email : tr(sp.titre)}</b><small className="vrm-pm4-sous">{tr(sp.titre)}</small></span>
+        {/* (15 déc., revue-parfaite-c) À l'ordinateur, la carte du compte est DÉJÀ à gauche (« banc@… · Mon compte ») : ici, la
+            rangée dit seulement ce qu'elle ouvre, l'adresse n'est pas écrite deux fois. */}
+        {etroit ? <span className="vrm-set-lib"><b className="vrm-sensible">{AUTH.user ? AUTH.user.email : tr(sp.titre)}</b><small className="vrm-pm4-sous">{tr(sp.titre)}</small></span>
+          : <span className="vrm-set-lib" data-pm4-moi-court=""><b>{tr(sp.titre)}</b></span>}
         {chevron}
       </button>
     );

@@ -774,7 +774,7 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
       <div className="n-mail-corps" data-boite-corps-ecran="">
         <div className="n-mail-liste-col" data-boite-liste-col="">
           {pages === undefined ? <div className="n-mail-attente" data-boite-chargement="" role="status" aria-busy="true"><span className="n-mail-sr">{tr('emails.lectureBoite')}</span><Attente forme="rangees" n={7} vignette={44} titre/></div> : null}
-          {pages === null ? <div className="n-mail-etat" role="alert" data-boite-etat="panne" data-boite="pas-su"><Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('mail.passu.boite')} detail={`${panne || tr('mail.panne.lecture')} ${tr('mail.rienPerdu')}`} action={<Bouton onClick={() => charger(0)} chargement={lecture} attrs={{ 'data-boite-reessayer': '' }}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
+          {pages === null ? <div className="n-mail-etat" role="alert" data-boite-etat="panne" data-boite="pas-su"><Vide icone={<Glyphe nom="mail" taille={40}/>} phrase={tr('mail.passu.boite')} detail={`${panne || tr('mail.panne.lecture')} ${tr('mail.rienPerdu')}`} action={<Bouton onClick={() => { charger(0); if (quarantaine && quarantaine.emails === null && quarantaine.relire) quarantaine.relire(); }} chargement={lecture} attrs={{ 'data-boite-reessayer': '' }}>{tr('commun.reessayer')}</Bouton>}/></div> : null}
           {vide ? <div className="n-mail-etat" data-boite-etat={cherche ? 'recherche-vide' : nonLus ? 'nonlus-vide' : aVerif ? 'rien-a-verifier' : adresse ? 'compte-vide' : rubrique ? 'rubrique-vide' : 'vide'} data-boite={cherche ? undefined : 'vide'}>
             {cherche ? <Vide icone={<Glyphe nom="search" taille={40}/>} phrase={tr('emails.aucunEMail', { cherche: String(cherche) })} detail={tr('mail.vide.rechercheDetail')} action={<Bouton onClick={() => { setSaisie(''); setCherche(''); }} attrs={{ 'data-boite-etat-geste': 'effacer' }}>{tr('mail.vide.effacer')}</Bouton>}/>
               : nonLus ? <Vide icone={Ic.lu} phrase={tr('emails.toutLu')} action={<Bouton onClick={() => setNonLus(false)} attrs={{ 'data-boite-etat-geste': 'tout' }}>{tr('mail.vide.voirTout')}</Bouton>}/>
@@ -799,7 +799,8 @@ function Boite({ headers, delies, onAller, onNum, FermeAuRetour, onRelier, tete 
           </div> : null}
           {/* (11 déc., bugs-ordi) Les e-mails à rattacher se posent APRÈS la liste lue (ou pas sue) : posés pendant sa lecture, la liste
               arrivait au-dessus et les poussait hors de l'écran (CLS 0,2 ; banc ordi-bugs-10dec X2). */}
-          {quarantaine && pages !== undefined ? <Quarantaine q={quarantaine}/> : null}
+          {/* (15 déc., revue-parfaite-c) La boîte en panne ET les e-mails à rattacher pas lus : UNE carte, UN « Réessayer » (il relit les deux). */}
+          {quarantaine && pages !== undefined && !(pages === null && quarantaine.emails === null) ? <Quarantaine q={quarantaine}/> : null}
           {!large ? <div className="n-mail-v4-boite" data-mail-v4-boite={relieeV4 == null ? 'pas-su' : relieeV4 ? 'reliee' : 'a-relier'}>
             <Groupe><Rangee titre={tr('v4.em.boite')} icone={<Glyphe nom="link" taille={18}/>} valeur={relieeV4 == null ? '—' : relieeV4 ? tr('v4.em.reliee') : tr('v4.em.aRelier')} fin="chevron" onClick={onRelier} attrs={{ 'data-mail-v4-relier': '' }}/></Groupe>
           </div> : null}

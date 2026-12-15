@@ -12,7 +12,9 @@
 // (compte masqué, hors des totaux) ou un état sans geste ici (banni) se dit en
 // gris. « Pas su » (une lecture ratée) est rendu par l'écran, une ligne par
 // plateforme — jamais « jamais relu ».
-import { etatCompteLie, ageLecture, nomCompteLie } from './comptesLies.js';
+import { etatCompteLie, nomCompteLie } from './comptesLies.js';
+import { tf, ageTraduit } from './fraicheurTextes.js';   // (15 déc., revue-parfaite-c) les phrases traduites (ageLecture reste au serveur)
+import { localeCourante } from './i18n/index.js';
 // Le nom d'un site : UNE source, `nomPlateforme` de src/plateformes.js
 // (intégration lot 1 — ce module en avait une copie, retirée).
 
@@ -22,10 +24,10 @@ import { etatCompteLie, ageLecture, nomCompteLie } from './comptesLies.js';
 // (téléphone, autre navigateur), « sur l'ordinateur où est l'extension VRM » :
 // ouvrir Vinted ici ne relirait rien (revue du 5 nov.).
 function gesteRelire(plateforme, dans) {
-  if (plateforme === 'vinted') return `ouvre vinted.fr connecté sur ce compte ${dans}`;
-  if (plateforme === 'leboncoin') return `ouvre « Mes annonces » sur leboncoin.fr connecté sur ce compte ${dans}`;
-  if (plateforme === 'vestiaire') return `ouvre Vestiaire connecté sur ce compte ${dans}`;
-  if (plateforme === 'ebay') return 'touche « Relire » dans Paramètres → Plateformes → Mes comptes';
+  if (plateforme === 'vinted') return tf('fraiche.g.vinted', { dans });
+  if (plateforme === 'leboncoin') return tf('fraiche.g.lbc', { dans });
+  if (plateforme === 'vestiaire') return tf('fraiche.g.vc', { dans });
+  if (plateforme === 'ebay') return tf('fraiche.g.ebay');
   return '';
 }
 
@@ -33,11 +35,11 @@ function gesteRelire(plateforme, dans) {
 // (src/fraicheur.js) : la ligne entière tient sur un téléphone ; la phrase
 // longue (`gesteRelire`, le navigateur où est l'extension) est dans le détail.
 export function gesteCourt(plateforme, quoi = 'relire') {
-  if (quoi === 'delie') return 'relie-le (Mes comptes)';
-  if (plateforme === 'vinted') return quoi === 'ventes' ? 'ouvre Vinted › Mes commandes sur ce compte' : quoi === 'achats' ? 'ouvre tes achats Vinted sur ce compte' : 'ouvre vinted.fr sur ce compte';
-  if (plateforme === 'leboncoin') return 'ouvre « Mes annonces » sur ce compte';
-  if (plateforme === 'vestiaire') return 'ouvre Vestiaire sur ce compte';
-  if (plateforme === 'ebay') return 'touche « Relire » (Mes comptes)';
+  if (quoi === 'delie') return tf('fraiche.c.delie');
+  if (plateforme === 'vinted') return quoi === 'ventes' ? tf('fraiche.c.ventes') : quoi === 'achats' ? tf('fraiche.c.achats') : tf('fraiche.c.vinted');
+  if (plateforme === 'leboncoin') return tf('fraiche.c.lbc');
+  if (plateforme === 'vestiaire') return tf('fraiche.c.vc');
+  if (plateforme === 'ebay') return tf('fraiche.c.ebay');
   return '';
 }
 
@@ -61,13 +63,13 @@ export function quandRelu(t, maintenant = Date.now()) {
   const x = tsDe(t); if (x == null) return '';
   const p = (globalThis.__vrmFmtHeureParis || (globalThis.__vrmFmtHeureParis = new Intl.DateTimeFormat('fr-FR', { timeZone: PARIS, hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }))).formatToParts(new Date(x));
   const h = (p.find((q) => q.type === 'hour') || {}).value, m = (p.find((q) => q.type === 'minute') || {}).value;
-  const heure = `${Number(h)} h ${m}`;
+  const heure = tf('fraiche.q.heure', { h: String(Number(h)), m });
   const j = jourParis(x), auj = jourParis(maintenant), hier = jourParis(maintenant - 86400000);
-  if (j === auj) return `aujourd’hui ${heure}`;
-  if (j === hier) return `hier ${heure}`;
-  return `le ${new Date(x).toLocaleDateString('fr-FR', { timeZone: PARIS, day: 'numeric', month: 'short' })} ${heure}`;
+  if (j === auj) return tf('fraiche.q.auj', { h: heure });
+  if (j === hier) return tf('fraiche.q.hier', { h: heure });
+  return tf('fraiche.q.le', { date: new Date(x).toLocaleDateString(localeCourante(), { timeZone: PARIS, day: 'numeric', month: 'short' }), h: heure });
 }
-export const gesteRelireVentes = (dans) => `ouvre Vinted › Mes commandes sur ce compte${dans ? ' ' + dans : ''}`;
+export const gesteRelireVentes = (dans) => tf('fraiche.g.ventes', { dans: dans ? ' ' + dans : '' });
 
 // Une ligne : { plateforme, id, nom, etat, age, quand, bloque, geste, ventesRetard }.
 //   · `c` : { plateforme, id, nom?, lu, ouvert?, delie?, banni?, masque?, horsTotaux? }
@@ -80,22 +82,22 @@ export const gesteRelireVentes = (dans) => `ouvre Vinted › Mes commandes sur c
 //    n'importe quel ordinateur (`compteLbcOuvert`, 12 h) : ce n'est pas « ici »,
 //    et l'écran affichait « ouvert ici · » suivi de rien. On y dit l'âge de la
 //    dernière relecture, sans geste.
-export function ligneFraicheur(c, { maintenant = Date.now(), dans = 'dans ce navigateur' } = {}) {
+export function ligneFraicheur(c, { maintenant = Date.now(), dans = tf('fraiche.l.dans') } = {}) {
   const plateforme = c.plateforme;
   const ouvertIci = !!c.ouvert && plateforme === 'vinted';
   // (Leboncoin : `lu` porte déjà la session relevée — `comptesLbcLies` —, un
   // compte « ouvert » y est donc relu il y a moins de 12 h.)
   const etat = etatCompteLie({ banni: !!c.banni, delie: !!c.delie, ouvert: ouvertIci, lu: c.lu, maintenant });
-  const age = ageLecture(c.lu, maintenant);
-  const nom = plateforme === 'vinted' ? (c.nom || `n° ${c.id}`) : nomCompteLie(c);
-  const quand = etat === 'ouvert' ? 'ouvert ici' : age ? `relu ${age}` : 'jamais relu';
+  const age = ageTraduit(c.lu, maintenant);
+  const nom = plateforme === 'vinted' ? (c.nom || tf('fraiche.l.num', { id: c.id })) : nomCompteLie(c);
+  const quand = etat === 'ouvert' ? tf('fraiche.l.ouvert') : age ? tf('fraiche.l.relu', { age }) : tf('fraiche.jamaisRelu');
   let bloque = '', geste = false;
-  if (c.masque) bloque = 'masqué dans VRM — ton choix';
-  else if (etat === 'banni') bloque = 'banni par Vinted (lu dans son profil)';
-  else if (etat === 'delie') { bloque = 'délié — relie-le dans Paramètres → Plateformes → Mes comptes'; geste = true; }
-  else if (etat === 'ouvert') bloque = 'relu à chaque passage sur Vinted';
+  if (c.masque) bloque = tf('fraiche.l.masque');
+  else if (etat === 'banni') bloque = tf('fraiche.l.banni');
+  else if (etat === 'delie') { bloque = tf('fraiche.l.delie'); geste = true; }
+  else if (etat === 'ouvert') bloque = tf('fraiche.l.ouvertRelu');
   else if (etat === 'jamais' || etat === 'a-relire') {
-    bloque = etat === 'a-relire' && plateforme === 'ebay' ? `eBay n’a rien rendu depuis — ${gesteRelire(plateforme, dans)}` : gesteRelire(plateforme, dans);
+    bloque = etat === 'a-relire' && plateforme === 'ebay' ? tf('fraiche.l.ebayRien', { geste: gesteRelire(plateforme, dans) }) : gesteRelire(plateforme, dans);
     geste = true;
   }
   // (6 nov.) Ses VENTES en retard sur ses annonces : dit, daté, avec le geste —
@@ -103,15 +105,16 @@ export function ligneFraicheur(c, { maintenant = Date.now(), dans = 'dans ce nav
   let ventesRetard = null;
   if (plateforme === 'vinted' && !c.masque && etat !== 'banni' && etat !== 'delie' && ventesEnRetard(c.ventesLu, c.annoncesLu)) {
     const lu = tsDe(c.ventesLu);
-    const v = `ventes relues ${quandRelu(lu, maintenant)}`;
+    const v = tf('fraiche.l.ventesRelues', { quand: quandRelu(lu, maintenant) });
     ventesRetard = { lu, texte: v };
     if (etat === 'ouvert' || !bloque) bloque = `${v} — ${gesteRelireVentes(dans)}`;
     else bloque = `${bloque} · ${v}`;
     geste = true;
   }
-  if (c.horsTotaux && !c.masque) bloque = bloque ? `${bloque} · hors des totaux (ton choix)` : 'hors des totaux (ton choix)';
+  if (c.horsTotaux && !c.masque) bloque = bloque ? `${bloque} · ${tf('fraiche.l.hors')}` : tf('fraiche.l.hors');
   // `lu` (9 nov.) : la date de la lecture, pour ranger « le plus ancien d'abord » (src/fraicheur.js).
-  return { plateforme, id: String(c.id), nom, etat, age, quand, bloque, geste, ventesRetard, lu: tsDe(c.lu) };
+  // `masque` (15 déc.) : le drapeau, lu par les écrans — avant, ils lisaient le TEXTE (« masqué… »), faux dès qu'il est traduit.
+  return { plateforme, id: String(c.id), nom, etat, age, quand, bloque, geste, ventesRetard, lu: tsDe(c.lu), masque: !!c.masque };
 }
 
 // Toutes les lignes, dans l'ordre : ce qui demande un geste d'abord, puis le
