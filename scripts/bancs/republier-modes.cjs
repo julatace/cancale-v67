@@ -164,9 +164,12 @@ const ouvrirChoix = async (pg, id) => {
   const g = `[data-ad-gestes="vinted#${id}"]`, coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
   await pg.waitForSelector(`${g}, ${coche}, [data-eg-actions]`, { timeout: 30000 });
   await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
+  // la rangée de CET article (la liste peut arriver après la barre d'actions) : attendue, pas supposée
+  await pg.waitForSelector(`${g}, ${coche}`, { timeout: 20000 }).catch(() => {});
   await pg.waitForTimeout(800);
   if (await pg.$(g)) {
     await decouvrirGestes(pg, g); await clic(pg, g);
+    if (process.env.DEBUG_RM) { const o = !!(await pg.$('[data-ad-geste="action:recreer"]')); console.log('    gestes ouverts : ' + o + ' ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[data-ad-geste]')].map((x) => x.getAttribute('data-ad-geste'))))); if (!o) await pg.screenshot({ path: path.join(SHOTS, 'dbg-' + Date.now() + '.png') }); }
     await pg.waitForSelector('[data-ad-geste="action:recreer"]', { timeout: 8000 }).catch(() => {});
     await clic(pg, '[data-ad-geste="action:recreer"]');
   } else if (await pg.$(coche)) {
@@ -242,10 +245,14 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
           // Rouverte : la feuille s'ouvre quand même, le dernier choix coché ; « En ligne → en ligne » demande SA confirmation.
           etat.posts = [];
           // Une AUTRE annonce (9303) : 9210 a déjà SA commande en file — la porte ne la redépose pas (`deja`), c'est voulu.
-          await ouvrirChoix(pg, 9303);
+          // (la reprise après rechargement pose son île en haut juste après le `goto` : un geste peut tomber pendant qu'elle
+          // arrive — on redemande, 5 fois au plus ; le contrôle reste rouge si la feuille ne vient jamais)
+          for (let k = 0; k < 5; k++) { if (k) await pg.waitForTimeout(1500); await ouvrirChoix(pg, 9303); if (await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000)) break; }
           await attendre(pg, () => { const o = document.querySelector('[data-choix-republier-option="auto-enligne"]'); return o && o.getAttribute('data-choix-ok') === '1' ? 1 : null; }, 10000);
           const d2 = await pg.evaluate(() => { const f = document.querySelector('[data-choix-republier]'); return { dernier: f && f.getAttribute('data-choix-dernier'), coche: !!(f && f.querySelector('[data-choix-dernier-ici] .n-rangee-coche')) }; });
           dit(d2.dernier === 'auto-brouillon' && d2.coche, `M6 ${T} rouverte : la feuille revient, le dernier choix coché`, d2);
+          if (!d2.dernier) { await pg.screenshot({ path: cap('erreur-rouverte') }).catch(() => {});
+            if (process.env.DEBUG_RM) console.log('    dialogues : ' + JSON.stringify(await pg.evaluate(() => [...document.querySelectorAll('[role="dialog"], [data-ad-gestes], [data-ad-geste]')].map((x) => [...x.attributes].map((a) => a.name + '=' + a.value.slice(0, 30)).join(' ').slice(0, 160)).slice(0, 15)))); }
           await clic(pg, '[data-choix-republier-option="auto-enligne"]');
           const vuConf = await attendre(pg, () => (document.querySelector('[data-confirmer-ok]') ? 1 : null), 6000);
           dit(!!vuConf && etat.posts.length === 0, `M7 ${T} « En ligne → en ligne » demande SA confirmation avant tout envoi`, { vuConf, posts: etat.posts.length });
@@ -265,7 +272,8 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
             await attendre(pg, () => ([...document.querySelectorAll('[data-ad-v4-pilules] button, [data-ad-v4-pilules] [role="radio"]')].find((x) => /^Brouillons/.test((x.textContent || '').trim())) ? 1 : null), 30000);
             await pg.evaluate(() => { const x = [...document.querySelectorAll('[data-ad-v4-pilules] button, [data-ad-v4-pilules] [role="radio"]')].find((y) => /^Brouillons/.test((y.textContent || '').trim())); if (x) x.click(); });
           }
-          const vu = await attendre(pg, () => (document.querySelector('[data-a-valider="coffre_111_9302"]') ? 1 : null), 30000);
+          // attendre la rangée RENDUE et lue (texte, N°) — pas seulement présente : la liste se relit à la « maj » de l'extension
+          const vu = await attendre(pg, () => { const r = document.querySelector('[data-a-valider="coffre_111_9302"]'); return r && /132/.test(r.innerText || '') && /Brouillon/.test(r.innerText || '') ? 1 : null; }, 30000);
           await pg.waitForTimeout(800);
           const l = await pg.evaluate(() => { const r = document.querySelector('[data-a-valider="coffre_111_9302"]'); const g = document.querySelector('[data-brouillons-a-valider]'); const bt = r && r.querySelector('[data-a-valider-bouton]');
             return r && { texte: r.innerText.replace(/\s+/g, ' ').slice(0, 160), n: g && g.getAttribute('data-brouillons-a-valider'), plaque: !!r.querySelector('[data-n-plaque], .n-plaque'), bouton: bt && { dis: bt.getAttribute('aria-disabled') || bt.disabled, h: Math.round(bt.getBoundingClientRect().height) } }; });
