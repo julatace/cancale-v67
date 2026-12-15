@@ -1,0 +1,38 @@
+/* ════════════════════════════════════════════════════════════════════════════
+   LES BOUTONS PARFAITS (15 déc., Julien : « Chaque bouton doit être méticuleusement bien travaillé […] on va être
+   plutôt sur la version finale »). Banc : scripts/bancs/boutons-parfaits.cjs ; récit :
+   docs/passation/2026-12-15-boutons-parfaits.md.
+
+   Couche `vrm-v3` (la première déclarée dans index.html : ses `!important` passent devant toutes les autres) et une
+   spécificité haute : ces règles ne font que COMPLÉTER le dessin existant (aucune forme, aucune couleur nouvelle).
+   ════════════════════════════════════════════════════════════════════════════ */
+@layer vrm-v3 {
+  /* ── B4 · Un retour au toucher partout ───────────────────────────────────────
+     Mesuré sur origin/main : ces touchables ne changeaient RIEN à l'appui (le doigt ne savait pas qu'il avait touché).
+     Les cases, pilules et barres s'enfoncent (même geste que `mouvements.css` : 0,97) ; les rangées s'éclairent du gris
+     d'appui de la v3 (celui de `.n-v3-ligne-corps:active`) ; le lien « Tout › » pâlit comme un lien iOS. */
+  html:root:root:root body :is(.n-v4-case, .n-sg-cible, .n-ad-puce, .n-i29-puce, .n-v3-pilule):is(button, [role="button"]):not(:disabled):not([aria-disabled="true"]) {
+    transition-property: scale, background-color, opacity, box-shadow, color !important; transition-duration: .12s !important; transition-timing-function: ease-out !important;
+  }
+  html:root:root:root body :is(.n-v4-case, .n-sg-cible, .n-ad-puce, .n-i29-puce, .n-v3-pilule):is(button, [role="button"]):not(:disabled):not([aria-disabled="true"]):active {
+    scale: .97 !important;
+  }
+  html:root:root:root body :is(button.n-v4a-r, button.nf-choisir, button.n-rangee-corps):not(:disabled):not([aria-disabled="true"]):not(.is-eteint):active {
+    background-color: var(--n-v3-trait, var(--n-trait)) !important;
+  }
+  html:root:root:root body button.n-v3-lien:not(:disabled):not([aria-disabled="true"]):active { opacity: .55 !important; }
+
+  /* ── B1 · La poignée d'une feuille ne passe plus sous la croix ─────────────────
+     Elle couvrait toute la tête (374 × 60 au téléphone) : la croix (« Fermer ») était posée DANS une autre cible
+     « Fermer ». Elle garde le centre de la tête (le trait, le glissement, le toucher du milieu) et laisse les deux
+     coins aux boutons de la barre (44 + 4 de marge, + 4 d'air). */
+  html:root:root:root body .n-feuille-tete > .n-feuille-poignee { left: 52px !important; right: 52px !important; width: auto !important; inset-inline: 52px !important; }
+  html:root:root:root body .n-feuille-poignee:not(:disabled):active .n-feuille-poignee-trait { background: var(--n-encre-2, currentColor) !important; }
+
+  /* ── B1 · Stock à l'ordinateur : la pilule « Comptes » sous les icônes du titre ─
+     La rangée des sites (32 dessinés, 44 au doigt) commençait au ras de la tête : sa zone de toucher montait de 6 px
+     sous « Aide du stock », « Plus d'options » et la cloche. 6 px d'air entre les deux. */
+  @media (min-width: 1024px) {
+    html:root:root:root body .sm-ecran > .sm-tete { margin-bottom: 6px !important; }
+  }
+}
