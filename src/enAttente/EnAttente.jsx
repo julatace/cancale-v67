@@ -254,9 +254,12 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
       pastilleSous={<Pastilles parcours={parcoursDe(f)}/>}
       valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '', 'data-ea-publication': rs || undefined }}/>
   ); };
+  const dossierVide = !conf.length && !toutes.length && !bloques.length;
   return (
     <>
-      <Feuille ouverte={ouvert} onFermer={onFermer} titre={tr('ea.titre')} detente="pleine" attrs={{ 'data-ea-feuille': '' }}
+      {/* (14 déc., audit visuel #16) Dossier VIDE : la feuille prend la hauteur de son contenu (« Aucun article en attente » + « Nouvel
+          article »), plus une fenêtre de 600 px vide à l'ordinateur ; pleine dès qu'il y a une fiche (la clé la remonte au bon palier). */}
+      <Feuille key={dossierVide ? 'vide' : 'plein'} ouverte={ouvert} onFermer={onFermer} titre={tr('ea.titre')} detente={dossierVide ? 'auto' : 'pleine'} attrs={{ 'data-ea-feuille': '', 'data-ea-vide': dossierVide ? '' : undefined }}
         pied={<>{dit ? <p className="ea-dit" role="status" key={dit.id} data-ea-dit="">{dit.message}</p> : null}
           <Bouton variante="plein" large icone={<Glyphe nom="plus" taille={20}/>} onClick={() => setCreer(true)} attrs={{ 'data-ea-nouveau': '' }}>{tr('ea.nouveau')}</Bouton></>}>
         {bloques.length ? <>
@@ -285,7 +288,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
         {d['a-confirmer'].length ? <Groupe titre={tr('ea.g.proposees')} attrs={{ 'data-ea-g': 'proposees' }}>{d['a-confirmer'].map((f) => rangeeFiche({ ...f, _etat: 'a-confirmer' }, tr('ea.etat.aConfirmerCourt'), 'ambre'))}</Groupe> : null}
         {d['pas-vue'].length ? <Groupe titre={tr('ea.g.pasVues')} attrs={{ 'data-ea-g': 'pas-vue' }}>{d['pas-vue'].map((f) => rangeeFiche({ ...f, _etat: 'pas-vue' }, f.lien && f.lien.itemId ? tr('ea.etat.lienColleCourt') : tr('ea.etat.collerLien'), f.lien && f.lien.itemId ? 'neutre' : 'ambre'))}<Pourquoi>{tr('ea.g.pasVuesPied')}</Pourquoi></Groupe> : null}
         {d.reconnue.length ? <Groupe titre={tr('ea.g.reconnues')} attrs={{ 'data-ea-g': 'reconnue' }}>{d.reconnue.map((f) => rangeeFiche({ ...f, _etat: 'reconnue' }, f._reconnue && PAR_COURT[f._reconnue.par] ? tr(PAR_COURT[f._reconnue.par]) : tr('ea.etat.reconnueCourt')))}</Groupe> : null}
-        {!conf.length && !toutes.length && !bloques.length ? <Vide icone={<Glyphe nom="box" taille={40}/>} phrase={tr('ea.vide')} detail={tr('ea.videDetailCourt')}/> : null}
+        {dossierVide ? <Vide icone={<Glyphe nom="box" taille={40}/>} phrase={tr('ea.vide')} detail={tr('ea.videDetailCourt')}/> : null}
       </Feuille>
       <Creer M={M} ouverte={creer} onFermer={() => setCreer(false)} onCree={(f) => { setCreer(false); maj(); setFiche(f); }}/>
       <Reprendre M={M} uid={reprise} nom={reprise ? nomDe(reprise) : ''} onFermer={() => setReprise('')} onFait={(n) => { setReprise(''); maj(); setDit({ id: Date.now(), message: tr('ea.reprise.fait', { n }) }); }}/>
