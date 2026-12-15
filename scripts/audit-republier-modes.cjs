@@ -41,7 +41,7 @@ const MUTATIONS = {
   'dist-ignore-mode': ["if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub'", "if (false) return Object.assign({ cmd: 'reprendreRepub'", 'bg'],
   // app
   'adist-mode-libre': ["if (mode !== 'brouillon' && mode !== 'valider') return { refus: 'arguments' };", '', 'adist'],
-  'choix-sans-brouillon': ["data-choix-republier-option=\"auto-brouillon\"", 'data-choix-republier-option="auto-x"', 'choix'],
+  'choix-sans-brouillon': ["'data-choix-republier-option': 'auto-brouillon'", "'data-choix-republier-option': 'auto-x'", 'choix'],
   'choix-ext-toujours': ['const autoOk = !!(ext && ext.ok && j.ok', 'const autoOk = !!(true', 'choix'],
   'brouillon-confirme': ["const confirmerSi = mode === 'brouillon' ? null : confirmer;", 'const confirmerSi = confirmer;', 'porte'],
 };
@@ -135,6 +135,12 @@ const recreer = (f, extra = {}) => appel(() => f.ctx.recreerVinted({ cmd: 'recre
   { const g = monter(); g.j.vinted.length = 0;
     const r4 = await appel(() => g.ctx.reprendreRepub({ uid: '111', id: '9101', confirme: true, valider: true }));
     dit(r4 && r4.accepte === false && g.j.vinted.filter((v) => v.methode !== 'GET').length === 0, 'M4 rien n’attend ⇒ refusé, aucune écriture chez Vinted', JSON.stringify(r4));
+    // Une republication « en ligne → en ligne » arrêtée (brouillon rangé, l'ancienne pas encore retirée) n'est PAS un brouillon
+    // à valider : « Valider » n'y touche pas (c'est « Reprendre », un autre geste).
+    const k = monter(); k.lignes.coffre_111_9101.versBrouillon = { etat: 'a-publier', draftId: '88001', supprime: false, publier: true, methode: 'requetes', uid: '111', corps: '{}', at: new Date(Date.now() - 3600000).toISOString() };
+    k.j.vinted.length = 0;
+    const r4c = await appel(() => k.ctx.reprendreRepub({ uid: '111', id: '9101', confirme: true, valider: true }));
+    dit(r4c && r4c.accepte === false && r4c.code === 'pas-a-valider' && k.j.vinted.filter((v) => v.methode !== 'GET').length === 0, 'M4 une republication « en ligne → en ligne » arrêtée n’est pas « à valider » : refusé, rien ne part', JSON.stringify(r4c) + ' ' + seq(k));
     const h = monter(); await recreer(h, { attendreValidation: true }); h.j.vinted.length = 0;
     const r4b = await appel(() => h.ctx.reprendreRepub({ uid: '111', id: '9101', valider: true }));
     dit(r4b && r4b.accepte === false && h.j.vinted.length === 0, 'M4 sans SA confirmation ⇒ rien ne part', JSON.stringify(r4b)); }
@@ -171,7 +177,7 @@ const recreer = (f, extra = {}) => appel(() => f.ctx.recreerVinted({ cmd: 'recre
 
   console.log('M8–M9 · la feuille de l’app');
   { const s = lireSrc(SRC_CHOIX).replace(/\/\/[^\n]*|\/\*[\s\S]*?\*\//g, '');
-    dit(['main', 'auto-brouillon', 'auto-enligne'].every((k) => s.includes(`data-choix-republier-option="${k}"`)), 'M8 la feuille offre les trois chemins : à la main ; automatique en ligne → brouillon ; automatique en ligne → en ligne');
+    dit(['main', 'auto-brouillon', 'auto-enligne'].every((k) => s.includes(`'data-choix-republier-option': '${k}'`)), 'M8 la feuille offre les trois chemins : à la main ; automatique en ligne → brouillon ; automatique en ligne → en ligne');
     dit(/const autoOk = !!\(ext && ext\.ok && j\.ok/.test(s) && /indisponible=\{!autoOk\}/.test(s) && /texteRaison\(j\.verdict\)/.test(s), 'M8 « Automatique » éteint quand l’extension ne peut pas agir (la porte), avec la raison ET le geste');
     dit(/indisponible=\{!mainOk\}/.test(s) && !/mainOk = [^;]*j\.ok/.test(s), 'M8 « À la main » ne dépend pas de l’extension');
     dit(/onExtension\('brouillon'\)/.test(s) && /onExtension\('enligne'\)/.test(s), 'M8 chaque mode automatique appelle SON chemin');
