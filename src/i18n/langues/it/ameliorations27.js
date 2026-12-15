@@ -1,5 +1,11 @@
 // it · améliorations du 27 nov. (prix manquants, lecture ancienne, ordinateur éteint)
 export default {
+  // (14 déc., chiffres-coherents) « prix manquants » nomme sa période (une notion, plusieurs périodes).
+  "jour.prixManquantsP": {
+    "one": "{n} prezzo mancante · {p}",
+    "other": "{n} prezzi mancanti · {p}"
+  },
+  "jour.periode.jour": "oggi",
   "jour.prixManquantsN": {
     "one": "{n} prezzo mancante",
     "other": "{n} prezzi mancanti"
