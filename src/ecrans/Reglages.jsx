@@ -77,7 +77,7 @@ import { CLE_MODELES } from '../modelesDescription.js';
 import { MesModeles } from '../ModelesDescription.jsx';
 import { CLE_PUBLIER_REGLAGES } from '../publier/reglagesPublier.js';   // (15 déc., publier-prepare-robot) Réglages → Mise en ligne
 import { useFaitsAgir } from '../agir/porte.js';
-const ReglagesPublier = React.lazy(() => import('../publier/ReglagesPublier.jsx'));
+const ReglagesPublier = lazySur(() => import('../publier/ReglagesPublier.jsx'));
 import EtiquetageReglage from '../etiquetage/EtiquetageReglage.jsx';   // (19 nov., lot stock-etiquetage) la méthode d'étiquetage
 import { CLE_ETIQUETAGE, CLE_PREFIXE, CLE_QUI, CLES_METHODE, methodeDe } from '../etiquetage/methode.js';
 import { appareilSansExtension } from '../appareilExtension.js';   // (13 déc., constat 29)

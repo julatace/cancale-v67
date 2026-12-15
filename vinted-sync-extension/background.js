@@ -5381,7 +5381,9 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.656 (`publierpret`) : le robot qui demande — ce qui attend SON accord sur le compte de L'ONGLET (jamais celui du message).
-    if (msg && msg.from === 'vrm-capte' && ['publierPrets', 'publierOui', 'publierPlusTard', 'publierSuivre', 'publierPause', 'publierReprendre', 'publierArreter', 'publierEnLigne', 'publierVignette'].includes(msg.action) && sender && sender.id === chrome.runtime.id && sender.tab) {
+    if (msg && msg.from === 'vrm-capte' && ['publierPrets', 'publierOui', 'publierPlusTard', 'publierSuivre', 'publierPause', 'publierReprendre', 'publierArreter', 'publierEnLigne', 'publierVignette'].includes(msg.action)) {
+      // Seulement un script de CETTE extension dans un onglet ; sinon refusé, et c'est répondu (jamais un silence).
+      if (!(sender && sender.id === chrome.runtime.id && sender.tab)) { sendResponse({ ok: false, code: 'origine' }); return true; }
       const u = sender.tab.url, tid = sender.tab.id;
       const p = msg.action === 'publierPrets' ? prRobotEtat(u, tid) : msg.action === 'publierOui' ? prRobotOui(u, tid, Array.isArray(msg.cles) ? msg.cles.slice(0, 30) : [], Array.isArray(msg.ecartes) ? msg.ecartes.slice(0, 30) : []) :
         msg.action === 'publierVignette' ? prRobotVignette(msg.numero) : msg.action === 'publierPlusTard' ? prRobotPlusTard(u, tid)
@@ -5390,7 +5392,8 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
-    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier', 'pretEnLigne'].includes(msg.action) && sender && sender.id === chrome.runtime.id) {
+    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier', 'pretEnLigne'].includes(msg.action)) {
+      if (!(sender && sender.id === chrome.runtime.id)) { sendResponse({ ok: false, code: 'origine' }); return true; }
       const p = msg.action === 'pretListe' ? prListe(msg, sender) : msg.action === 'pretModifier' ? prModifierFiche(msg) : msg.action === 'pretCategories' ? prCategories(msg) : msg.action === 'pretEnLigne' ? prMettreEnLigne(msg, sender) : prPublierPanneau(msg, sender);
       p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
