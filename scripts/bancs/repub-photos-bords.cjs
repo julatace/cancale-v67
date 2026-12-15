@@ -74,6 +74,7 @@ const CLE = crypto.randomBytes(32).toString('hex');
   try {
     const page = await nav.newPage();
     const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+    page.on('console', (m) => { if (/^banc /.test(m.text())) process.stderr.write(m.text() + '\n'); });
     await page.goto(`http://localhost:${PORT}/`);
     const res = await page.evaluate(async ([ANGLES, FORMATS, CLE]) => {
       const R = await import('/src/republierReglages.js');
@@ -180,6 +181,7 @@ const CLE = crypto.randomBytes(32).toString('hex');
         const src = photo(w, h, 1); const g0 = src.getContext('2d'); g0.fillStyle = '#000'; g0.fillRect(w * 0.1, h * 0.1, w * 0.2, h * 0.15);
         const img = await charger(src);
         for (const t of R.RETOUCHES_PHOTO) {
+          console.log('banc retouche ' + t.cle);
           const cv = await reglee(img, w, h, t.r); const b = bord(cv);
           // Le noir : la même retouche SANS rotation, sur le carré noir (source 0) ⇒ reste ≤ 2.
           const cn = await reglee(img, w, h, { ...t.r, rot: 0 });
