@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., favoris-auto-lots) docs/passation/2026-12-15-favoris-auto-lots.md : l'agent des favoris propose un lot, le robot dit tout (ext. 5.651.0).
+  { id: 'favoris-auto-lots', date: '2026-12-15', titre: 'Favoris : un lot, et le robot prévient', phrase: 'Plusieurs articles aimés : un lot. Le robot dit où il en est.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (14 déc., ordi-sobre) l'ordinateur au langage du téléphone : colonne centrée, boutons du téléphone, Argent en tuiles.
   { id: 'ordi-sobre', date: '2026-12-14', titre: 'L’ordinateur, aussi sobre que l’iPhone', phrase: 'Une colonne au centre, les mêmes boutons que le téléphone.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., reprise-apres-rechargement) Après un rechargement : le même écran, la feuille ouverte, l’action en cours dans l’île.
