@@ -4,7 +4,8 @@ Branche `claude/import-vitesse-15dec`. Le second chantier prévu (import « Je v
 (« l'extension lit déjà tout, ça sert à rien ») : rien n'en a été écrit.
 
 ## Ce que Julien voit
-- **Fiche d'un article pas vendu** (avec ses infos, sous « Où vendre ? ») et **« Publier ailleurs »** : un bloc
+- **Fiche d'un article pas vendu** (avec ses infos, sous « Où vendre ? » : à l'ordinateur « Tout voir », au téléphone
+  « + » → « Historique » → « Tout voir », exactement là où « Où vendre ? » est déjà) et **« Publier ailleurs »** : un bloc
   « Délai de vente de ce modèle · sur 14 ventes », une case par site : `6 j · sur 5`, `12 j · sur 3`,
   `— · 2 ventes datées` (sous le seuil), `— · pas lu` (lecture ratée). Rien quand il n'a vendu aucun article de ce modèle.
 - **Argent → Statistiques** : la carte « Délai de vente par site » — les modèles les plus vendus (8 au plus, ceux qui
@@ -36,7 +37,14 @@ annonces eBay (`lireEbayTous`, projections existantes). Aucune écriture, aucun 
   eBay deux fois, dates Leboncoin ignorées, tous les modèles mêlés, carte sous le seuil, fiche/Publier/Argent retirés) ;
   sur `origin/main` (git archive) : rouge (le module n'existe pas).
 - Banc `scripts/bancs/vitesse-sites.cjs` (vrai `dist/`, mini PostgREST, ventes inventées, médianes calculées à la main) :
-  A fiche N°7, B Publier ailleurs, C Argent, D Leboncoin illisible ⇒ « pas lu » ; 390 tactile et 1512, clair et sombre.
+  A fiche N°7, B Publier ailleurs, C Argent, D Leboncoin illisible ⇒ « pas lu » ; aucun prix, aucun texte coupé, rien qui
+  déborde, « Pourquoi ? » ≥ 44 px, aucune écriture ; 390 tactile et 1512, clair et sombre : tout vert. Le contrôle
+  « aucun texte coupé » a rougi sur la première mise en page du téléphone (« Lebon… », « sur 5 ve… ») avant la correction
+  (deux cases par rangée). ⚠️ Machine partagée : le noyau tue des processus chrome quand la mémoire manque
+  (« Memory cgroup out of memory », mesuré) ⇒ une partie plantée est rejouée (5 fois au plus), ses verdicts annulés ;
+  `BANC_SANS_GPU=1` aide.
+- Au téléphone, le tableau d'Argent montre les sites à leur logo (le nom reste lu par le lecteur d'écran) pour garder
+  « sur 14 ventes » en entier.
 - Audits : traduction, quoi-de-neuf, identite, style-vintex, article-pas-paire, parite-app verts.
 
 ## Limites connues (dites, pas cachées)
