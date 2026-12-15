@@ -69,5 +69,24 @@ Compte de l'onglet (`garde`), 50 actions/h et SA cadence, une requête à la foi
 ## Revue du coordinateur (15 déc., avant fusion)
 Photo absente ou 404 ⇒ emplacement neutre (fond + silhouette), jamais l'icône cassée (robot et panneau, banc avec une photo 404) ; « Choisir » au lieu de « Aucune » ; Réglages → Mise en ligne sans carte dans la carte, sous-titre court, un seul titre pour la description.
 
+## La liste qui se déroule, et l'ordinateur seulement (15 déc., suite)
+Julien : « imagine, je vais publier que 1. Je dois avoir la liste qui déroule, comme ça je dis lequel je veux publier ou
+pas. Et ça doit être que sur ordi parce que l'extension sur iPhone ne permet pas de publier. »
+- **La liste** (`vrm-capte.js`, `demanderPublier`) : « Voir » (ou la pile) déroule SUR PLACE chaque article prêt — vignette
+  (demandée au fond quand il déroule, `publierVignette`), « Vinted · compte », titre, « N° · prix » — une case par article,
+  TOUTES cochées ; il décoche ce qu'il ne veut pas. Le bouton dit « Publier 3 » / « Publier 1 » ; 0 coché ⇒ éteint et
+  « Coche au moins un article. ». Liste dépliée ⇒ la question reste tant qu'il n'a pas répondu. Défilement au-delà de ~5.
+- **Seuls les cochés partent** (`prRobotOui(…, cles, ecartes)`) ; les décochés restent « en attente » (rien d'annulé, aucun
+  accord) et ne sont pas reproposés avant la prochaine ouverture du navigateur (`PR_ECARTES`, `chrome.storage.session`) ;
+  « 2 autres restent en attente. » est dit.
+- **Ordinateur seulement** (`<robot-ordinateur-regle>`) : paquet Orion (`__vrmOrionCompat`) ⇒ `publierPrets` ne rend rien
+  (`telephone: true`), le robot ne pose jamais la question (double garde dans la page, `VRM_UI.telephone()`) ; un
+  « Publier » / « Mettre en ligne » / panneau « Publier » envoyé quand même est refusé (`telephone`). Le petit panneau
+  (5.655) inchangé. Dans VRM sur iPhone (`estIOS`), « le robot te demandera » devient « à publier depuis l'ordinateur »
+  (`atvp.*Tel`, 5 langues).
+- Preuves : `audit-publier-pret` 64 verts, 21/21 mutations (rouge sur le code d'avant : 3 rouges, 4 mutations
+  introuvables) ; banc `publier-pret` L1-L5 (1 coché sur 3 ⇒ seul N° 41 part), T1-T2 (Orion, page + fond, et fond seul) —
+  22 rouges avec l'extension d'avant (`BANC_EXT`). Le banc sert `chrome.storage.session` comme Chrome.
+
 ## Geste de Julien
 Installer l'extension 5.656.0.
