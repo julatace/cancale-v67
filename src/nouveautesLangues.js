@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'premier-jour': {
+    en: ['First steps: capture everything, step by step', 'Each box ticks itself when VRM receives the data.'],
+    es: ['Primeros pasos: capturarlo todo, paso a paso', 'Cada casilla se marca sola cuando VRM recibe el dato.'],
+    it: ['Primi passi: acquisire tutto, passo dopo passo', 'Ogni casella si spunta da sola quando VRM riceve il dato.'],
+    de: ['Erste Schritte: alles erfassen, Schritt für Schritt', 'Jedes Kästchen hakt sich ab, wenn VRM die Daten erhält.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],

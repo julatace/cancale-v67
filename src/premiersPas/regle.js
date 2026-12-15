@@ -45,6 +45,9 @@ export const GESTES_PREMIERS_PAS = Object.freeze({
   vestiaire: 'vestiaire', ebay: 'ebay', kops: 'kops', emails: 'emails', abonnement: 'abonnement',
 });
 
+// La liste fermée des boutons (`pp.b.<geste>`, déclarée dans scripts/audit-traduction.cjs).
+export const BOUTONS_PREMIERS_PAS = Object.freeze(['brancher', 'vinted', 'comptes', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'emails', 'abonnement']);
+
 const e = (cle, etat, x = {}) => ({ cle, etat, geste: GESTES_PREMIERS_PAS[cle], raison: '', ...x });
 const nb = (v) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : null);
 const luA = (v) => { const t = nb(v); return t != null && t > 0; };
