@@ -11,7 +11,8 @@
 //   C6 Favoris (390), feuille « ⋯ » : favoris pas lus ⇒ jamais « 0 à contacter » ; rien n'y colle au bord (x ≥ 12) ;
 //   C7 Messages (390), feuille « ⋯ » : la ligne de l'extension n'est pas collée au bord (son point x ≥ 12) ;
 //   C8 Argent (1512) : « Argent » ne saute pas en passant de « Mois » à « Factures » (même x, même y, ±1 px) ;
-//   C9 À distance en anglais : « Revoir l'accueil des comptes reliés » est traduit.
+//   C9 À distance en anglais : « Revoir l'accueil des comptes reliés » est traduit ;
+//   C10 Paramètres → Extension : jamais « 0 automatisme actif » quand l'écran « Automatismes » dit « pas encore lu » (une règle).
 //  BANC_DIST=<dist d'avant> : rouge (prouvé sur 37cb30cc26). VUES=tel,ordi,tel-sombre,ordi-sombre (défaut : les quatre).
 // ═════════════════════════════════════════════════════════════════════════════
 const B = require('./_bt-commun.cjs');
@@ -82,6 +83,14 @@ const xDe = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s
         const t = await texte(pg);
         J.dit(vue, 'C9 À distance (en) : « Revoir l’accueil… » traduit', !/Revoir l’accueil des comptes reliés/.test(t) && /linked accounts welcome/.test(t), (t.match(/[^\n]*(accueil|welcome)[^\n]*/i) || [''])[0]);
         await ctx.close(); }
+      // C10 — Paramètres → Extension et l'écran « Automatismes » : la même règle
+      if (tel) { const { ctx, pg } = await page(nav, ICI, vue, 'automatisations');
+        const etat = await pg.evaluate(() => (document.querySelector('[data-ecran-automatismes]') || { dataset: {} }).dataset.autoActives || '').catch(() => '');
+        await ctx.close();
+        const o = await page(nav, ICI, vue, 'settings');
+        const ligne = await o.pg.evaluate(() => ([...document.querySelectorAll('[data-categorie-ouvrir="extension"]')].find((e) => e.getClientRects().length && e.innerText.trim()) || {}).innerText || '').catch(() => '');
+        J.dit(vue, 'C10 Paramètres → Extension = l’écran « Automatismes » (pas su ⇒ jamais « 0 automatisme actif »)', etat === 'passu' ? !/\b0 automatisme/.test(ligne) : new RegExp('\\b' + etat + ' automatisme').test(ligne), `Automatismes=${etat} · rangée « ${ligne.replace(/\n/g, ' · ')} »`);
+        await o.ctx.close(); }
     }
   } finally { await nav.close().catch(() => {}); srv.close(); }
   process.exit(J.fin(process.env.SORTIE) ? 1 : 0);
