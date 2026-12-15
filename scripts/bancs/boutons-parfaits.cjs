@@ -80,7 +80,9 @@ function mesurerEnPlus({ tel, mut }) {
     if (a && b) { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); b.style.position = 'relative'; b.style.zIndex = '99999'; b.style.left = (ra.left - rb.left + 6) + 'px'; b.style.top = (ra.top - rb.top + 6) + 'px'; }
   }
   const vus = tous.filter(vu);
-  const couche = (e) => { for (let p = e; p && p !== document.body; p = p.parentElement) { const ps = getComputedStyle(p).position; if (ps === 'fixed' || ps === 'sticky') return p; } return null; };
+  // La COUCHE d'un touchable : le premier ancêtre posé (fixe, collant) ou qui défile. Une barre d'onglets fixe et une
+  // rangée de la liste qui défile dessous ne sont pas dans la même couche.
+  const couche = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.position === 'fixed' || cs.position === 'sticky') return p; if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 1) return p; } return null; };
   const fautes = [];
   // B1 recouvrement.
   for (let i = 0; i < vus.length; i++) for (let j = i + 1; j < vus.length; j++) {
@@ -132,7 +134,16 @@ async function ouvrirEcran(nav, W, sombre, ec) {
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await P.pret(o.pg);
   await stable(o.pg);
-  if (ec.evt) { await o.pg.evaluate((x) => window.dispatchEvent(new CustomEvent(x.nom, { detail: x.detail })), ec.evt); await o.pg.waitForTimeout(ATTENTE); }
+  // Les feuilles et pages poussées : l'événement est rejoué tant que rien ne s'est ouvert (l'écouteur de l'app peut se
+  // poser après le premier envoi sur une machine chargée) ; un écran mesuré sans sa feuille ne prouverait rien.
+  const ouvert = () => o.pg.evaluate(() => [...document.querySelectorAll('[role="dialog"], [aria-modal="true"], .n-feuille, .n-poussee, [data-fiche-paire], .nf')].some((d) => d.getClientRects().length && getComputedStyle(d).visibility !== 'hidden')).catch(() => false);
+  if (ec.evt) {
+    for (let k = 0; k < 4 && !(await ouvert()); k++) { await o.pg.evaluate((x) => window.dispatchEvent(new CustomEvent(x.nom, { detail: x.detail })), ec.evt); await o.pg.waitForTimeout(ATTENTE); }
+    if (!(await ouvert())) throw new Error('la feuille ' + ec.cle + ' ne s’est pas ouverte');
+  } else {
+    // Un écran principal se mesure sans feuille passagère par-dessus (un message, une bulle d'accueil).
+    for (let k = 0; k < 16 && (await ouvert()); k++) await o.pg.waitForTimeout(250);
+  }
   await o.pg.evaluate(() => { for (const t of document.querySelectorAll('.vrm-toast')) t.click(); }).catch(() => {});
   await stable(o.pg);
   return o;

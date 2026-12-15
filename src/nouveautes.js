@@ -53,6 +53,8 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (14 déc., reprise-apres-rechargement) Après un rechargement : le même écran, la feuille ouverte, l’action en cours dans l’île.
+  // (15 déc., boutons-parfaits) docs/passation/2026-12-15-boutons-parfaits.md : chaque bouton répond au toucher, aucune cible sous une autre.
+  { id: 'boutons-parfaits', date: '2026-12-15', titre: 'Chaque bouton répond à ton doigt', phrase: 'Cases, pilules, rangées et barres s’enfoncent ; rien ne se chevauche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'reprise-rechargement', date: '2026-12-14', titre: 'Après un rechargement, tout revient', phrase: 'Même écran, même feuille, l’action en cours dans l’île.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., numeros-partout) Sans N° sûr, le tampon écrit « <titre de la vente> · N° ? » (plus « Attente Vinted »).
   { id: 'tampon-titre-num', date: '2026-12-14', titre: 'Sans N°, le tampon écrit le titre', phrase: 'Le titre de la vente, puis « N° ? » : plus « Attente Vinted ».', tab: 'sales', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-impr-apercu-etiquette]' },

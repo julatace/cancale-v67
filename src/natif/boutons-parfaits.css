@@ -17,7 +17,7 @@
   html:root:root:root body :is(.n-v4-case, .n-sg-cible, .n-ad-puce, .n-i29-puce, .n-v3-pilule):is(button, [role="button"]):not(:disabled):not([aria-disabled="true"]):active {
     scale: .97 !important;
   }
-  html:root:root:root body :is(button.n-v4a-r, button.nf-choisir, button.n-rangee-corps):not(:disabled):not([aria-disabled="true"]):not(.is-eteint):active {
+  html:root:root:root body :is(button.n-v4a-r, button.nf-choisir, button.n-rangee-corps, button.n-eg-cellule, button.n-vt-relier):not(:disabled):not([aria-disabled="true"]):not(.is-eteint):active {
     background-color: var(--n-v3-trait, var(--n-trait)) !important;
   }
   html:root:root:root body button.n-v3-lien:not(:disabled):not([aria-disabled="true"]):active { opacity: .55 !important; }
@@ -35,4 +35,28 @@
   @media (min-width: 1024px) {
     html:root:root:root body .sm-ecran > .sm-tete { margin-bottom: 6px !important; }
   }
+
+  /* ── B1 · Les propositions d'une rangée (« Lue dans l'annonce, touche pour la poser : EU 40 ») ──────────────
+     La pilule (32 dessinés, 44 au doigt) débordait de 6 px sa ligne de 36 et passait sous la rangée « Pointure ».
+     La ligne prend la hauteur d'une cible. */
+  html:root:root:root body .n-rangee-pied .snk-propositions { min-height: 44px !important; }
+
+  /* ── Les gestes « partout » de la fiche (Prix, Écrire, Retirer, Republier) au CLAIR ───────────────────────────
+     Pilules et bandeau restaient en ardoise bleutée #2E3339 « jour comme nuit » (fiche.css) : l'ardoise est refusée
+     (CLAUDE.md §3 « Palette ») et, au clair, c'étaient les seuls blocs sombres de l'écran. La nuit, v4-ordinateur.css les
+     pose déjà sur la surface v3 ; le jour, la même surface et l'encre — mêmes formes, mêmes cibles. */
+  html:root:not([data-theme="dark"]) body :is(.gp-ligne, .gp-bandeau) { background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; box-shadow: var(--n-v3-relief, 0 0 0 .5px rgb(0 0 0 / .08)) !important; }
+  html:root:not([data-theme="dark"]) body button.gp-ligne:not(:disabled):active { background: var(--n-v3-trait) !important; }
+  html:root:not([data-theme="dark"]) body :is(.gp-ligne-ic, .gp-bandeau-ic) { background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  html:root:not([data-theme="dark"]) body .gp-puce { background: var(--n-v3-surface-2) !important; }
+  html:root:not([data-theme="dark"]) body .gp-puce.is-eteint { background: transparent !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+  html:root:not([data-theme="dark"]) body .gp-puce.is-pas-sur { background: transparent !important; box-shadow: inset 0 0 0 1px var(--n-v3-trait) !important; }
+  html:root:not([data-theme="dark"]) body .gp-puce-tiret { color: var(--n-v3-gris) !important; }
+  html:root:not([data-theme="dark"]) body .gp-puce-cadenas { background: var(--n-v3-surface) !important; color: var(--n-v3-gris) !important; }
+  html:root:not([data-theme="dark"]) body .gp-ligne-fin { color: var(--n-v3-gris) !important; }
+  html:root:not([data-theme="dark"]) body .gp-bandeau-a { background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+  html:root:not([data-theme="dark"]) body .gp-bandeau-a:active { background: var(--n-v3-trait) !important; }
+  html:root:not([data-theme="dark"]) body .gp-bandeau-a:focus-visible { outline-color: var(--n-v3-encre) !important; }
+  html:root:not([data-theme="dark"]) body .gp-bandeau-pq .n-pourquoi > summary,
+  html:root:not([data-theme="dark"]) body .gp-bandeau-pq .n-pourquoi-texte p { color: var(--n-v3-gris) !important; }
 }
