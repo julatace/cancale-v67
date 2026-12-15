@@ -359,3 +359,10 @@ html body .rg2-feuille .vrm-fs-corps > * { flex-shrink: 0; }
 /* L'étape en cours GRANDE sur sa ligne ; les faites (cochées) et celles à venir, discrètes, dessous. */
 html body .rg2-feuille .rg3-ici { flex: 1 0 100%; white-space: nowrap; }
 html body .rg2-feuille .rg3-ici button.rg3-mot { font: 700 17px/22px var(--n-police, system-ui); letter-spacing: -0.01em; }
+html body .rg2-feuille button.rg2-seg.rg3-mot { width: auto; flex: none; flex-direction: row; gap: 0; }
+html body .rg2-feuille .rg3-ici { justify-content: flex-start; gap: 6px; }
+html body .rg2-feuille .rg3-lignes { row-gap: 0; }
+html body .rg2-feuille .rg3-etapes { margin-top: 10px; }
+/* Le trait et la poignée sont posés SUR la photo : blancs dans les deux apparences (comme les mots Avant/Après). */
+html body .rg2-feuille .rg3-aa-trait { background: #FFFFFF; box-shadow: 0 0 0 .5px rgb(0 0 0 / .3); }
+html body .rg2-feuille .rg3-aa-poignee { background: #FFFFFF; color: #16181D; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
