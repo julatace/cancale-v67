@@ -222,6 +222,12 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const nT = Number.isFinite(total) ? total : null;
   const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
   const plusieurs = Number.isFinite(nT) && sites.filter((o) => !o.pasLu).length > 1 && sommeSites > nT;
+  // La ligne s'aligne sur les pilules : elle reprend le retrait de la rangée (il change d'un écran à l'autre).
+  const [retrait, setRetrait] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (!plusieurs || !ref.current) return;
+    try { const r = getComputedStyle(ref.current).paddingLeft; if (r !== retrait) setRetrait(r); } catch (_) { /* rien */ }
+  });
   const unSeul = sites.length === 1 && !sites[0].pasLu && (seulSansToutes || !choixSites.length || choixSites[0] === sites[0].cle);
   // (8 déc., onglets v3 — « rien ne bouge ») Achats : tant que les nombres ne sont pas lus, la rangée garde sa place mais ne se montre pas
   // (« Toutes » puis la pilule seule, le nombre qui arrive : « Comptes » glissait de côté).
@@ -323,7 +329,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
       </div>
       {/* (15 déc., rendu-sites) Les nombres des sites dépassent celui de « Tous » quand un article est en ligne sur plusieurs
           sites (il compte pour chacun ; « Tous » le compte une fois, `compterArticles`) : la rangée le dit, jamais un écart muet. */}
-      {plusieurs ? <p className="n-fsc-plusieurs" data-fsc-plusieurs={String(sommeSites - nT)}>{tr('site.plusieurs')}</p> : null}
+      {plusieurs ? <p className="n-fsc-plusieurs" data-fsc-plusieurs={String(sommeSites - nT)} style={retrait ? { paddingInlineStart: retrait } : undefined}>{tr('site.plusieurs')}</p> : null}
       <Feuille ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>
         <Groupe>
           <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
