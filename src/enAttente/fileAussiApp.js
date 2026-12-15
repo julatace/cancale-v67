@@ -4,7 +4,7 @@
 // (comparer-et-échanger : une lecture ratée n'écrit rien ; une tâche active pour ce site et ce N° ⇒ refus, jamais deux).
 // `M` : ce que l'app fournit (SUPABASE_URL, sbAuth, withOwner, cleNum, AUTH) — absent (banc sans base) ⇒ rien lu, rien écrit.
 import React from 'react';
-import { FA_ID, faLigne, faDemande } from './fileAussi.js';
+import { FA_ID, faLigne, faDemande, faAnnuler } from './fileAussi.js';
 
 const proprio = (M) => (M && M.AUTH && M.AUTH.user && M.AUTH.user.id) || '';
 const filtreDe = (M) => { const o = proprio(M); return o ? `&owner=eq.${encodeURIComponent(o)}` : ''; };
@@ -33,6 +33,20 @@ export async function mettreEnFileAussi(M, demandes) {
       return { ...(actuel || {}), v: 1, jobs: L.jobs, at: Date.now() };
     } });
   if (!r || !r.ok || r.inchange || refus) return { ok: false, raison: refus || (r && r.raison) || 'ecriture' };
+  return { ok: true };
+}
+
+// (14 déc., publier-article) SON « Annuler » : `cles` ('site:N°') ⇒ { ok } | { ok: false, raison: 'trop-tard' | 'session' | … }.
+// Comparer-et-échanger : une lecture ratée n'écrit rien ; une tâche déjà prise par l'extension ⇒ « trop tard », rien n'est écrit.
+export async function annulerFileAussi(M, cles) {
+  if (M && typeof M.annulerFileAussi === 'function') return M.annulerFileAussi(cles);   // le banc (base inventée)
+  if (!M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function' || !proprio(M)) return { ok: false, raison: 'session' };
+  const { modifierLigneCas } = await import('../ligneCas.js');
+  let refus = '';
+  const r = await modifierLigneCas({ base: M.SUPABASE_URL, id: FA_ID, filtre: filtreDe(M), entetes: (x) => M.sbAuth(x), estampille: (o) => (typeof M.withOwner === 'function' ? M.withOwner(o) : o),
+    modifier: (actuel) => { const x = faAnnuler(actuel, cles, Date.now()); refus = x.ok ? '' : x.code; return x.ok ? { ...(actuel || {}), v: 1, jobs: x.jobs, at: Date.now() } : undefined; } });
+  if (refus) return { ok: false, raison: refus };
+  if (!r || !r.ok) return { ok: false, raison: (r && r.raison) || 'ecriture' };
   return { ok: true };
 }
 

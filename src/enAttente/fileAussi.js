@@ -130,4 +130,17 @@ function faEntree(fiche, photos) {
     photos: (Array.isArray(photos) ? photos : []).map((x) => (typeof x === 'string' ? x : x && x.img)).filter((u) => typeof u === 'string' && /^(https:\/\/|data:image\/(jpeg|png|webp);base64,)/.test(u)).slice(0, 20) };
 }
 // </file-aussi-regle>
-export { FA_ID, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };
+// (14 déc., lot publier-article — HORS du bloc recopié : l'extension n'annule rien) SON « Annuler » d'une publication pas encore
+// partie : chaque tâche nommée passe « annule » (code 'lui' : c'est lui, pas une vente ailleurs) SEULEMENT si rien n'est parti —
+// en attente, ou un champ à choisir. Prise par l'extension (en cours), faite, pas su ⇒ refus 'trop-tard', rien n'est écrit.
+function faAnnuler(ligne, cles, maintenant) {
+  const L = faLigne(ligne);
+  for (const k of Array.isArray(cles) ? cles : []) {
+    const j = L.jobs[k];
+    if (!j) continue;
+    if (j.etat !== 'attente' && j.etat !== 'a-choisir') return { ok: false, code: 'trop-tard', etat: j.etat };
+    L.jobs[k] = Object.assign({}, j, { etat: 'annule', code: 'lui', raison: '', maj: Number(maintenant) || 0 });
+  }
+  return { ok: true, jobs: L.jobs };
+}
+export { faAnnuler, FA_ID, FA_SITES, FA_SITES_AUSSI, faOptions, faDepotIssue, FA_ETATS, FA_PASSAGERS, faCle, faLigne, faDemande, faProchaine, faVendue, faApres, faEntree };
