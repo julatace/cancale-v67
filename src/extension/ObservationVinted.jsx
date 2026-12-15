@@ -10,7 +10,7 @@ import React from 'react';
 import { tr, heure as heureLoc, dateRelative } from '../i18n/index.js';
 import { Groupe, Rangee, Bouton } from '../natif/index.js';
 import { SUPABASE_URL, sbAuth, vmrCmd, vmrExtPresent, vmrExtVersion, EXT_CAPACITES, onVmrExt } from '../App.jsx';
-import { frisePhrases } from '../observationVinted.js';
+import { frisePhrases, phrasesConformite } from '../observationVinted.js';
 
 const cmpV = (a, b) => { const x = String(a || '').split('.').map(Number), y = String(b || '').split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
 const extSaitObserver = () => { try { return vmrExtPresent() && cmpV(vmrExtVersion(), EXT_CAPACITES.observation) >= 0; } catch (_) { return false; } };
@@ -40,7 +40,7 @@ export default function ObservationVinted() {
     let mort = false;
     (async () => {
       try {
-        const sel = ['id', 'at:data->>at', 'n:data->>n', 'debut:data->>debut', 'fin:data->>fin', 'raison:data->>raison', 'ver:data->>ver', 'onglets:data->>onglets'].join(',');
+        const sel = ['id', 'at:data->>at', 'n:data->>n', 'debut:data->>debut', 'fin:data->>fin', 'raison:data->>raison', 'ver:data->>ver', 'onglets:data->>onglets', 'conf:data->conformite'].join(',');
         const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=like.observation_vinted_*&select=${sel}&order=meta->>at.desc.nullslast,id.asc&limit=20`, { headers: sbAuth(), cache: 'no-store' });
         const j = r.ok ? await r.json() : null;
         if (!mort) setLignes(Array.isArray(j) ? j.sort((a, b) => Date.parse(b.at || '') - Date.parse(a.at || '')) : null);
@@ -88,6 +88,11 @@ export default function ObservationVinted() {
             <Rangee titre={tr('obs.app.ligne', { quand: l.debut ? dateRelative(Number(l.debut)) : '—', n: Number(l.n) || 0 })}
               sousTitre={[l.debut && l.fin ? `${heureLoc(Number(l.debut))} → ${heureLoc(Number(l.fin))}` : '', l.raison ? tr('obs.app.raison.' + (['delai', 'manuel', 'limite'].includes(l.raison) ? l.raison : 'autre')) : '', Number(l.onglets) > 1 ? tr('obs.app.onglets', { n: Number(l.onglets) }) : '', l.ver ? 'ext. ' + l.ver : ''].filter(Boolean).join(' · ')}
               fin="chevron" onClick={() => ouvrir(l.id)} attrs={{ 'data-observation-ligne': l.id, 'aria-expanded': ouverte === l.id ? 'true' : 'false' }}/>
+            {/* (14 déc., ext. 5.647.0) la recette de VRM comparée à ce que Vinted a accepté de LUI */}
+            {phrasesConformite(l.conf).map((c) => (
+              <Rangee key={l.id + c.geste} titre={c.titre} sousTitre={[c.sous, ...c.detail].filter(Boolean).join(' · ')} lignes={3}
+                attrs={{ 'data-obs-recette': c.geste, 'data-obs-recette-etat': c.etat }}/>
+            ))}
             {ouverte === l.id ? (
               frise === undefined ? <Rangee titre={tr('obs.app.lecture')}/>
                 : frise === null ? <Rangee titre="—" sousTitre={tr('obs.app.frisePasLue')}/>
