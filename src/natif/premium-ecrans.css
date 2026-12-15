@@ -210,6 +210,13 @@ html :is(.vrm-main[data-ecran="ventes"], .vrm-main[data-ecran="achats"], .vrm-ma
     background: var(--pr-surface) !important; border-color: transparent !important; border-radius: var(--pr-r-carte) !important; box-shadow: var(--pr-filet), var(--pr-ombre) !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .vrm-fu-carte.vrm-carte-stats { padding: 16px 20px !important; }
+  /* (15 déc., revue A) À l'ordinateur et à la tablette, « Chiffres ▾ » dépassait AU-DESSUS du bord de la carte (top −16 px, posé
+     pour la bande sans fond d'avant) et la carte s'arrêtait à 720 px quand les rangées dessous prennent toute la ligne. Le bouton
+     rentre dans la carte, à la hauteur du mois ; la carte prend la ligne. Mêmes chiffres, mêmes data-*. Banc revue-parfaite-a (A5). */
+  @media (min-width: 600px) {
+    html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .vrm-fu-carte.vrm-carte-stats .vrm-fu-modifier { top: 6px !important; right: 12px !important; }
+    html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .vrm-fu-carte.vrm-carte-stats { max-width: none !important; }
+  }
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .vrm-achats-serie { border-radius: var(--pr-r-pilule) !important; }
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .vrm-fu-carte .vrm-fu-cases > .vrm-fu-case { background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
   html:root:root:root:root:root:root:root body .vrm-main[data-ecran="achats"] .vrm-fu-carte .vrm-fu-cases > .vrm-fu-case + .vrm-fu-case { box-shadow: inset 1px 0 0 var(--n-trait) !important; }
