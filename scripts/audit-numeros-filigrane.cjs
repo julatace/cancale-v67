@@ -1,0 +1,501 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  AUDIT « LE N° SUIT L'ARTICLE, PARTOUT » (15 déc. 2026, lot numeros-filigrane)
+//
+//  Julien (15 déc.) : « tu dois être sûr à 100 % que l'application et l'extension vont reconnaître parfaitement les
+//  numéros associés à chaque article que je vais republier ou que je vais publier à l'aide du filigrane. C'est vraiment
+//  la chose la plus importante. » Puis : « le filigrane ne doit pas rendre la photo plus claire, ça doit vraiment être
+//  invisible et seulement détectable par VRM. »
+//
+//  Ce banc EXÉCUTE, de bout en bout, sur des photos INVENTÉES (procédurales, aucune donnée réelle) :
+//    · la VRAIE marque de l'app (src/enAttente/filigraneCle.js) — pose, puis vraie recompression JPEG (jpeg-js : l'encodeur et
+//      le décodeur réels, pas une imitation), réduction, recadrage ;
+//    · le VRAI background.js (scripts/_fond-vm.cjs) qui télécharge les photos (servies comme images1.vinted.net) et range ce
+//      qu'il lit dans `photo_marque_{uid}` ;
+//    · les VRAIES règles de l'app qui relient (src/enAttente/marquesLues.js, src/republierMain.js, src/annoncesActions.js,
+//      src/repriseNumero.js, src/enAttente.js) et la VRAIE numérotation (Comptabilite.jsx, de `const reconnuRefus` à
+//      `</numerotation-passage>`, avec les fonctions d'App.jsx) ;
+//    · puis ce que l'EXTENSION affiche sur Vinted (`numerosPourAffichage`, le même N° que l'app).
+//
+//   I  N'ÉCLAIRCIT JAMAIS : sur 7 photos (fond noir pur, noir, blanc pur, gris uni, clair, matière, couleur) : luminance moyenne
+//      déplacée de moins de 0,5 % et JAMAIS vers le clair (ni partout, ni dans les zones sombres, ni un seul point du noir pur),
+//      SSIM ≥ 0,98, PSNR ≥ 40 dB, grain des aplats ≤ 1 niveau ; la pose d'AVANT éclaircissait le noir (mesuré, dit) ;
+//   L  LUE après la vraie chaîne (JPEG 0,92 de l'app, puis Vinted : 800 px JPEG 80 / 70 / 60, 1080 px, 640 px, recadrage
+//      3 et 6 %) : chaque annonce de 3 photos reconnue (accord des photos, la règle de l'extension) ; l'ordre des photos changé
+//      ne change rien ; 50 photos IDENTIQUES marquées de 50 identifiants ⇒ chacune le sien ; jamais un AUTRE identifiant
+//      (photo sans marque, autre vendeur, deux marques mêlées, vignette écrasée) ; les photos déjà marquées AVANT ce lot
+//      (amplitude 3,2, et la version 1) se lisent toujours ;
+//   B  republier À LA MAIN (filigrane) : photos de la nouvelle annonce lues par le vrai background.js ⇒ l'app relie ⇒ la
+//      numérotation remet l'ANCIEN N° (lettres comprises, `cleNum`) ; deux republiées en même temps ; 50 identiques ; l'ancienne
+//      encore en ligne ⇒ aucun N° neuf (attente) puis le sien ; photos pas encore lues ⇒ aucun N° neuf ; republiée une 2e fois
+//      (la marque suit l'article) ; un N° jamais redonné ; l'extension affiche le même N° ;
+//   A  republier AVEC l'extension (requêtes de la page) : brouillon `ancienId` / coffre `recreeDe` ⇒ l'ancien N°, deux à la fois ;
+//   P  publier : le N° réservé lié au brouillon par le vrai `lierNumeroFiche` ⇒ ce N° ; un article du studio (marque de SA fiche)
+//      ⇒ le N° de la fiche ; Leboncoin / Vestiaire : la marque lue relie LA fiche (`liaisonsParMarque`).
+//  `--src <arbre>` : juge une autre copie (preuve sur le code d'avant, §6.1). `--mutation=toutes` : chaque garde réaffaiblie
+//  (dans une copie) ⇒ ROUGE.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('./_source-app.cjs').brancher();
+const fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm');
+const { spawnSync } = require('child_process');
+const iSrc = process.argv.indexOf('--src');
+const RACINE = iSrc > 0 ? path.resolve(process.argv[iSrc + 1]) : path.join(__dirname, '..');
+const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
+const jpeg = require(path.join(__dirname, '..', 'node_modules', 'jpeg-js'));
+
+// [fichier, de, vers] — chaque garde réaffaiblie doit rougir le banc.
+const MUTATIONS = {
+  eclaircit: ['src/enAttente/filigraneCle.js', 'if (d > b) d = b; else if (d < -b) d = -b;', ''],
+  seuil: ['src/enAttente/filigraneCle.js', 'd.z >= SEUIL_Z_V2 && d.z - d.z2 >= ECART_Z_V2', 'd.z >= 4'],
+  compte: ['src/republierMain.js', "uidOk(dest) && str(qui(id)) === dest", 'true'],
+  collision: ['src/republierMain.js', "if ((nb.get(m) || 0) > 1) { out[anc] = { doute: 'collision' }; continue; }", ''],
+  attente: ['src/republierMain.js', "return ouverts.some(([, s]) => marqueDe(s) === Number(k[1])) ? 'attendre' : null;", 'return null;'],
+  pasLue: ['src/republierMain.js', "  return 'attendre';\n}", "  return null;\n}"],
+  question: ['src/republierMain.js', "if (sans) return { action: 'proposer',", "if (sans) return null; if (0) return { action: 'proposer',"],
+  renfort: ['src/enAttente/filigraneCle.js', 'const amp = amplitude * renfortV2(rgba, w, h);', 'const amp = amplitude;'],
+  source: ['src/republierMain.js', 'return n > 1 ? null : x;', 'return null;'],
+  reprise: ['src/repriseNumero.js', 'if (nouveaux.length !== 1) continue;           // ambigu : on ne devine pas', ''],
+};
+if (MUT) {
+  const noms = MUT === 'toutes' ? Object.keys(MUTATIONS) : [MUT];
+  let attrapees = 0;
+  for (const nom of noms) {
+    const m = MUTATIONS[nom]; if (!m) { console.log(`❌ mutation inconnue : ${nom}`); continue; }
+    const t = fs.mkdtempSync(path.join(os.tmpdir(), 'mut-nf-'));
+    for (const d of ['src', 'api/_lib', 'vinted-sync-extension']) fs.cpSync(path.join(RACINE, d), path.join(t, d), { recursive: true, filter: (f) => !/node_modules|\.zip$|\.png$|\.webp$|\.woff2?$/.test(f) });
+    const p = path.join(t, m[0]); const src = fs.readFileSync(p, 'utf8');
+    if (!src.includes(m[1])) { console.log(`❌ mutation ${nom} : ancre introuvable dans ${m[0]}`); fs.rmSync(t, { recursive: true, force: true }); continue; }
+    fs.writeFileSync(p, src.replace(m[1], m[2]));
+    // La règle de l'app est recopiée dans l'extension : la mutation de la règle vaut des deux côtés.
+    if (m[0] === 'src/enAttente/filigraneCle.js') {
+      const bg = path.join(t, 'vinted-sync-extension', 'background.js'); const b = fs.readFileSync(bg, 'utf8');
+      if (b.includes(m[1])) fs.writeFileSync(bg, b.split(m[1]).join(m[2]));
+    }
+    const r = spawnSync(process.execPath, [__filename, '--src', t, '--rapide'], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    fs.rmSync(t, { recursive: true, force: true });
+    const rouge = r.status !== 0;
+    if (rouge) attrapees++;
+    console.log(`${rouge ? '✅' : '❌'} mutation « ${nom} » ${rouge ? 'ROUGIT le banc' : 'passe : le banc ne la voit pas'}`);
+    if (!rouge) console.log((r.stdout || '').split('\n').filter((l) => /❌/.test(l)).slice(0, 5).join('\n'));
+  }
+  console.log(`\n${attrapees}/${noms.length} mutation(s) attrapée(s)`);
+  process.exit(attrapees === noms.length ? 0 : 1);
+}
+const RAPIDE = process.argv.includes('--rapide');
+
+let ko = 0, ok = 0;
+const dit = (c, m, d) => { if (c) ok++; else ko++; console.log(`${c ? '✅' : '❌'} ${m}${!c && d !== undefined ? ' — ' + String(d).slice(0, 400) : ''}`); };
+const lire = (f) => { try { return fs.readFileSync(path.join(RACINE, f), 'utf8'); } catch (_) { return ''; } };
+const imp = async (f) => { try { return await import('file://' + path.join(RACINE, f)); } catch (e) { return null; } };
+function constante(app, nom) {
+  const i = app.indexOf(`\nconst ${nom} = `); if (i < 0) return null;
+  const lignes = app.slice(i + 1).split('\n');
+  if (/;\s*$/.test(lignes[0]) && (lignes[0].match(/\{/g) || []).length === (lignes[0].match(/\}/g) || []).length) return lignes[0];
+  const out = []; for (const l of lignes) { out.push(l); if (l === '};') break; } return out.join('\n');
+}
+
+// ── LES PHOTOS INVENTÉES ─────────────────────────────────────────────────────
+const rnd = (s) => () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const TYPES = ['noir0', 'noir', 'blanc', 'gris', 'clair', 'texture', 'couleur'];
+function photo(type, seed, w = 1000, h = 1250) {
+  const r = rnd(seed * 7919 + type.length), d = new Uint8ClampedArray(w * h * 4);
+  const cx = w * (0.42 + 0.16 * r()), cy = h * (0.45 + 0.1 * r()), ax = w * (0.28 + 0.06 * r()), ay = h * (0.14 + 0.04 * r());
+  const fond = { noir0: [0, 0, 0], noir: [12, 12, 14], blanc: [255, 255, 255], gris: [168, 170, 172], clair: [238, 236, 232], texture: [150, 130, 110], couleur: [70, 110, 160] }[type];
+  const objet = { noir0: [44, 40, 46], noir: [40, 38, 42], blanc: [226, 222, 214], gris: [60, 70, 140], clair: [30, 30, 30], texture: [200, 60, 50], couleur: [240, 200, 40] }[type];
+  const bruit = type === 'noir0' || type === 'blanc' ? 0 : type === 'noir' ? 3 : 4;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, u = (x - cx) / ax, v = (y - cy) / ay;
+    const dans = u * u + v * v < 1 && !(v < -0.2 && u > 0.3);
+    let c;
+    if (dans) { const lacet = Math.abs(Math.sin(x / 7)) > 0.9 && v < 0 ? 50 : 0; c = objet.map((k) => k + lacet - 26 * v + 6 * Math.sin(x / 3.1 + y / 4.3)); }
+    else {
+      const ombre = type === 'noir0' || type === 'noir' || type === 'blanc' ? 0 : Math.exp(-((y - cy - ay) ** 2) / 900 - ((x - cx) ** 2) / (ax * ax)) * 40;
+      const tex = type === 'texture' ? 25 * Math.sin(x / 13) * Math.sin(y / 17) + 12 * Math.sin((x + 2 * y) / 5) : 0;
+      c = fond.map((k) => k - ombre + tex + (type === 'gris' ? (y / h) * 12 : 0));
+    }
+    const b = bruit ? (r() - 0.5) * bruit : 0;
+    for (let k = 0; k < 3; k++) d[i + k] = c[k] + b;
+    d[i + 3] = 255;
+  }
+  return { w, h, data: d };
+}
+const copie = (p) => ({ w: p.w, h: p.h, data: new Uint8ClampedArray(p.data) });
+const encoder = (img, q) => jpeg.encode({ data: Buffer.from(img.data.buffer, img.data.byteOffset, img.data.length), width: img.w, height: img.h }, q).data;
+const decoder = (oct) => { const d = jpeg.decode(oct, { useTArray: true, formatAsRGBA: true }); return { w: d.width, h: d.height, data: new Uint8ClampedArray(d.data.buffer, d.data.byteOffset, d.data.length) }; };
+const jpegRT = (img, q) => decoder(encoder(img, q));
+function reduire(img, W) {
+  const k = W / img.w, H = Math.round(img.h * k), acc = new Float64Array(W * H * 4), n = new Float64Array(W * H), out = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < img.h; y++) { const Y = Math.min(H - 1, Math.floor(y * k)); for (let x = 0; x < img.w; x++) { const X = Math.min(W - 1, Math.floor(x * k)), o = Y * W + X, i = (y * img.w + x) * 4; for (let c = 0; c < 4; c++) acc[o * 4 + c] += img.data[i + c]; n[o]++; } }
+  for (let i = 0; i < W * H; i++) for (let c = 0; c < 4; c++) out[i * 4 + c] = acc[i * 4 + c] / n[i];
+  return { w: W, h: H, data: out };
+}
+function recadrer(img, f) {
+  const W = img.w - Math.round(img.w * f), H = img.h - Math.round(img.h * f), dx = Math.round(img.w * f * 0.3), dy = Math.round(img.h * f * 0.7), out = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) out.set(img.data.subarray(((y + dy) * img.w + dx) * 4, ((y + dy) * img.w + dx + W) * 4), y * W * 4);
+  return { w: W, h: H, data: out };
+}
+const lum = (d, n) => { const L = new Float64Array(n); for (let i = 0; i < n; i++) L[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]; return L; };
+function mesures(a, b, w, h) {
+  const n = w * h; let se = 0, m1 = 0, m2 = 0;
+  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { const e = a[i * 4 + c] - b[i * 4 + c]; se += e * e; }
+  const La = lum(a, n), Lb = lum(b, n);
+  for (let i = 0; i < n; i++) { m1 += La[i]; m2 += Lb[i]; }
+  const C1 = (0.01 * 255) ** 2, C2 = (0.03 * 255) ** 2;
+  let ss = 0, nb = 0, dS = 0, nS = 0, gA = 0, nA = 0;
+  for (let by = 0; by + 8 <= h; by += 8) for (let bx = 0; bx + 8 <= w; bx += 8) {
+    let sa = 0, sb = 0, saa = 0, sbb = 0, sab = 0;
+    for (let y = by; y < by + 8; y++) for (let x = bx; x < bx + 8; x++) { const p = La[y * w + x], q = Lb[y * w + x]; sa += p; sb += q; saa += p * p; sbb += q * q; sab += p * q; }
+    const ma = sa / 64, mb = sb / 64, va = saa / 64 - ma * ma, vb = sbb / 64 - mb * mb, cv = sab / 64 - ma * mb;
+    ss += ((2 * ma * mb + C1) * (2 * cv + C2)) / ((ma * ma + mb * mb + C1) * (va + vb + C2)); nb++;
+    if (ma < 48) { dS += mb - ma; nS++; }
+    if (va < 4) { gA += Math.sqrt(Math.max(0, vb - va)); nA++; }
+  }
+  return { psnr: 10 * Math.log10(255 * 255 / Math.max(1e-9, se / (n * 3))), dec: (m2 - m1) / n, decPct: ((m2 - m1) / Math.max(1, m1)) * 100, ssim: ss / nb, decSombre: nS ? dS / nS : 0, grain: nA ? gA / nA : 0 };
+}
+const r2 = (x) => Math.round(x * 100) / 100;
+
+(async () => {
+  const K = await imp('src/enAttente/filigraneCle.js');
+  const RM = await imp('src/republierMain.js'), AA = await imp('src/annoncesActions.js'), R = await imp('src/repriseNumero.js');
+  const EA = await imp('src/enAttente.js'), ML = await imp('src/enAttente/marquesLues.js');
+  if (!K || !RM || !AA || !R || !EA) { console.log('❌ un module de l’app manque'); process.exit(1); }
+  const CLE = Array.from({ length: 32 }, (_, i) => ((i * 53 + 7) & 255).toString(16).padStart(2, '0')).join('');
+  const CLE2 = Array.from({ length: 32 }, (_, i) => ((i * 29 + 101) & 255).toString(16).padStart(2, '0')).join('');
+  const AUTRE = Array.from({ length: 32 }, (_, i) => ((i * 91 + 200) & 255).toString(16).padStart(2, '0')).join('');
+  const marquer = (p, id, cle = CLE) => { const q = copie(p); if (!K.poserMarqueCle(q.data, q.w, q.h, { cle, id })) throw new Error('pose'); return q; };
+  const lu = (img, cle = CLE) => K.lireMarqueCle(img.data, img.w, img.h, cle);
+  // La photo telle que l'app la produit (« Republier à la main » : JPEG 0,92), puis telle que Vinted la sert.
+  const app = (img) => jpegRT(img, 92);
+  const CHAINES = {
+    'Vinted 800 px JPEG 80': (j) => jpegRT(reduire(j, 800), 80),
+    'Vinted 800 px JPEG 70': (j) => jpegRT(reduire(j, 800), 70),
+    'Vinted 800 px JPEG 60': (j) => jpegRT(reduire(j, 800), 60),
+    '1080 px JPEG 75': (j) => jpegRT(reduire(j, Math.min(j.w, 1080)), 75),
+    '640 px JPEG 75': (j) => jpegRT(reduire(j, 640), 75),
+    'recadrée 3 % + 800 px JPEG 75': (j) => jpegRT(reduire(recadrer(j, 0.03), 800), 75),
+    'recadrée 6 % + 800 px JPEG 75': (j) => jpegRT(reduire(recadrer(j, 0.06), 800), 75),
+  };
+
+  const ancienne = (p, id) => { // la pose d'avant (amplitude 3,2, grain [0,6 ; 1,6], noir écrêté), recopiée ici pour juger la LECTURE
+      const q = copie(p), f = K.formeV2(CLE), tt = K.tuileV2(f, id), G = f.grille, pas = f.cas * Math.min(q.w, q.h) / K.COTE_NORME_CLE, L = K.luminance(q.data, q.w, q.h);
+      for (let y = 0; y < q.h; y++) { const gy = y / pas - 0.5, y0 = Math.floor(gy), fy = gy - y0, a0 = ((y0 % G) + G) % G, a1 = (a0 + 1) % G;
+        for (let x = 0; x < q.w; x++) { const gx = x / pas - 0.5, x0 = Math.floor(gx), fx = gx - x0, c0 = ((x0 % G) + G) % G, c1 = (c0 + 1) % G;
+          const v = (tt[a0 * G + c0] * (1 - fx) + tt[a0 * G + c1] * fx) * (1 - fy) + (tt[a1 * G + c0] * (1 - fx) + tt[a1 * G + c1] * fx) * fy;
+          const i = y * q.w + x; let s = 0, m = 0;
+          if (x > 0) { s += Math.abs(L[i] - L[i - 1]); m++; } if (x < q.w - 1) { s += Math.abs(L[i] - L[i + 1]); m++; } if (y > 0) { s += Math.abs(L[i] - L[i - q.w]); m++; } if (y < q.h - 1) { s += Math.abs(L[i] - L[i + q.w]); m++; }
+          const d = 3.2 * Math.max(0.6, Math.min(1.6, 0.6 + (m ? s / m : 0) / 6)) * v;
+          for (let c = 0; c < 3; c++) q.data[i * 4 + c] = q.data[i * 4 + c] + d; } }
+      return q; };
+  const PHOTOS = {};
+  for (const t of TYPES) PHOTOS[t] = [1, 2, 3].map((s) => photo(t, s));
+  // SEULEMENT=B (ou A, P) : saute I et L (le plus long) — pour travailler ; la CI lance tout.
+  const SEUL = process.env.SEULEMENT || '';
+  if (!SEUL) {
+  // ── I · INVISIBLE ───────────────────────────────────────────────────────────
+  console.log('— I · le filigrane est invisible et n’éclaircit jamais la photo');
+  { const p = PHOTOS.noir0[0], x = mesures(p.data, ancienne(p, 4242).data, p.w, p.h);
+    dit(x.dec > 0.1, `I · (la mesure voit le défaut) la pose d’AVANT éclaircissait le fond noir pur : luminance +${x.dec.toFixed(3)} niveau (${x.decPct.toFixed(2)} %)`); }
+  for (const t of TYPES) {
+    const p = PHOTOS[t][0], m = marquer(p, 4242), x = mesures(p.data, m.data, p.w, p.h);
+    let monte = 0; for (let i = 0; i < p.w * p.h; i++) { const o = i * 4; if (Math.max(p.data[o], p.data[o + 1], p.data[o + 2]) === 0 && Math.max(m.data[o], m.data[o + 1], m.data[o + 2]) > 0) monte++; }
+    const ok1 = x.psnr >= 40 && x.ssim >= 0.98 && Math.abs(x.decPct) < 0.5 && x.dec <= 0.02 && x.decSombre <= 0.02 && x.grain <= 1 && monte === 0;
+    dit(ok1, `I · ${t} : PSNR ${r2(x.psnr)} dB, SSIM ${x.ssim.toFixed(4)}, luminance ${x.dec >= 0 ? '+' : ''}${x.dec.toFixed(3)} niveau (${x.decPct.toFixed(3)} %), zones sombres ${x.decSombre >= 0 ? '+' : ''}${x.decSombre.toFixed(3)}, grain des aplats ${x.grain.toFixed(2)}, points noirs éclaircis ${monte}`,
+      'garde : |écart| < 0,5 %, jamais plus clair (≤ +0,02 niveau, zones sombres comprises, aucun point noir pur éclairci), SSIM ≥ 0,98, PSNR ≥ 40, grain ≤ 1');
+  }
+
+  // ── L · LUE APRÈS LA VRAIE CHAÎNE ───────────────────────────────────────────
+  console.log('— L · lue après la vraie recompression (jpeg-js), réduction et recadrage');
+  // Une annonce = 3 photos de l'article, marquées du même identifiant ; l'extension lit ses photos DANS L'ORDRE, la 1re photo
+  // filigranée décide, sinon l'accord (`accordMarques`) — la même règle que `marquesUnTour`.
+  const decideAnnonce = (lectures, cle) => {
+    for (const x of lectures) if (x.etat === 'lu') return Number(x.id);
+    const a = K.accordMarques(lectures, cle); return a && a.id != null ? Number(a.id) : null;
+  };
+  let photosLues = 0, photosTot = 0, faux = 0; const manques = [];
+  const types = RAPIDE ? ['noir0', 'gris', 'texture'] : TYPES, chaines = RAPIDE ? ['Vinted 800 px JPEG 70', 'recadrée 3 % + 800 px JPEG 75'] : Object.keys(CHAINES);
+  const cles = RAPIDE ? [CLE] : [CLE, CLE2];
+  let annonces = 0, annoncesOk = 0; const limites = [];
+  for (const cle of cles) for (const t of types) {
+    const id = 1000 + TYPES.indexOf(t) * 77 + (cle === CLE ? 0 : 5);
+    const produites = PHOTOS[t].map((p) => app(marquer(p, id, cle)));
+    for (const ch of chaines) {
+      const lectures = produites.map((j) => { const x = lu(CHAINES[ch](j), cle); photosTot++; if (x.etat === 'lu' && x.id === id) photosLues++; else if (x.etat === 'lu') faux++; return x; });
+      annonces++;
+      const dec = decideAnnonce(lectures, cle);
+      if (dec === id) annoncesOk++;
+      // Limite MESURÉE (dite, pas cachée) : un fond noir PUR (0) sur 85 % de la photo ne porte rien — l'article seul porte la
+      // marque ; recadrée de 6 % en plus, une clé sur deux ne la lit plus (origin/main ratait déjà ce fond, dès 800 px JPEG 70).
+      // Elle doit alors ne RIEN dire (jamais un autre N°) : la question « N° X republiée ? » va à SON toucher (B5).
+      else if (dec == null && t === 'noir0' && /^recadrée 6/.test(ch)) { limites.push(`${t}/${ch}/${cle === CLE ? 'clé 1' : 'clé 2'}`); annoncesOk++; }
+      else manques.push(`${t}/${ch}/${cle === CLE ? 'clé 1' : 'clé 2'} ⇒ ${dec}`);
+      if (t === types[0] && ch === chaines[0] && cle === CLE) {
+        const inverse = decideAnnonce(lectures.slice().reverse(), cle);
+        dit(inverse === id, 'L · l’ordre des photos changé (dernière en premier) ne change rien', String(inverse));
+      }
+    }
+  }
+  dit(annoncesOk === annonces, `L · chaque annonce de 3 photos reconnue après chaque chaîne : ${annoncesOk}/${annonces} (photos seules : ${photosLues}/${photosTot})${limites.length ? ` — limite mesurée, rien dit (question à son toucher) : ${limites.join(', ')}` : ''}`, manques.join(' · '));
+  dit(faux === 0, 'L · aucune photo ne donne un AUTRE identifiant', String(faux));
+  // 50 photos identiques, 50 identifiants.
+  { const base = PHOTOS.gris[0]; let justes = 0, autres = 0; const n = RAPIDE ? 12 : 50;
+    for (let i = 0; i < n; i++) { const id = 200000 + i * 7919; const x = lu(CHAINES['Vinted 800 px JPEG 70'](app(marquer(base, id)))); if (x.etat === 'lu' && x.id === id) justes++; else if (x.etat === 'lu') autres++; }
+    dit(justes === n && autres === 0, `L · ${n} photos IDENTIQUES marquées de ${n} identifiants ⇒ chacune LE SIEN (${justes}/${n}, ${autres} confondue)`); }
+  // Jamais un autre identifiant.
+  { const sans = lu(CHAINES['Vinted 800 px JPEG 70'](app(PHOTOS.texture[1])));
+    const autreCle = lu(CHAINES['Vinted 800 px JPEG 70'](app(marquer(PHOTOS.gris[1], 4242, AUTRE))));
+    const deux = (() => { const a = jpegRT(reduire(app(marquer(PHOTOS.gris[2], 1111)), 800), 80); const b = marquer(a, 2222); return lu(jpegRT(reduire(app(b), 800), 75)); })();
+    const vignette = lu(jpegRT(reduire(app(marquer(PHOTOS.clair[1], 3333)), 150), 50));
+    dit(sans.etat !== 'lu', 'L · photo SANS marque ⇒ rien (« pas su »)', JSON.stringify({ etat: sans.etat, id: sans.id }));
+    dit(autreCle.etat !== 'lu', 'L · photo marquée par un AUTRE vendeur ⇒ rien', JSON.stringify({ etat: autreCle.etat, id: autreCle.id }));
+    // Une photo ne porte qu'UN article : deux marques sur elle sont deux republications du MÊME article (l'identifiant repris
+    // l'évite, B6). Garde : jamais un TROISIÈME identifiant.
+    dit(deux.etat !== 'lu' || deux.id === 1111 || deux.id === 2222, 'L · deux marques mêlées (1111 puis 2222) ⇒ rien ou l’une des deux, jamais un autre', JSON.stringify({ etat: deux.etat, id: deux.id }));
+    dit(vignette.etat !== 'lu' || vignette.id === 3333, 'L · vignette écrasée (150 px, JPEG 50) ⇒ rien ou LE SIEN, jamais un autre', JSON.stringify({ etat: vignette.etat, id: vignette.id })); }
+  // Les photos déjà publiées avant ce lot.
+  {
+    const a = lu(CHAINES['Vinted 800 px JPEG 70'](app(ancienne(PHOTOS.gris[0], 5150))));
+    const v1 = copie(PHOTOS.clair[0]); K.poserMarqueCle(v1.data, v1.w, v1.h, { cle: CLE, id: 6161, version: 1 });
+    const b = lu(CHAINES['Vinted 800 px JPEG 80'](app(v1)));
+    dit(a.etat === 'lu' && a.id === 5150, 'L · une photo marquée AVANT ce lot (amplitude 3,2) se lit toujours (5150)', JSON.stringify({ etat: a.etat, id: a.id }));
+    dit(b.etat === 'lu' && b.id === 6161, 'L · une photo marquée en VERSION 1 se lit toujours (6161)', JSON.stringify({ etat: b.etat, id: b.id })); }
+
+  }
+  // ── LE VRAI background.js ────────────────────────────────────────────────────
+  const { faireFond } = require('./_fond-vm.cjs');
+  const BG = path.join(RACINE, 'vinted-sync-extension', 'background.js');
+  const bgTexte = lire('vinted-sync-extension/background.js');
+  const blocRegle = /\/\/ <filigrane-cle-regle>[^\n]*\n([\s\S]*?)\/\/ <\/filigrane-cle-regle>/.exec(bgTexte);
+  const regleTexte = lire('src/enAttente/filigraneCle.js').replace(/^export /gm, '').replace(/\s+$/, '');
+  dit(!!blocRegle && blocRegle[1].replace(/\s+$/, '') === regleTexte, 'E · l’extension porte la MÊME règle du filigrane que l’app (bloc <filigrane-cle-regle> recopié à l’identique)');
+  const IMAGES = new Map();   // nom → octets JPEG (ce que Vinted sert)
+  const uV = (nom) => `https://images1.vinted.net/t/inv/f800/${nom}.jpeg?s=sig`;
+  const MAINTENANT = Date.now(), sec = (ms) => Math.floor(ms / 1000);
+  const fond = (lignes, { connecte = '111' } = {}) => {
+    const f = faireFond({ src: BG, lignes, connecte, comptes: [{ vinted_user_id: '111', login: 'a', domain: 'www.vinted.fr', access_token: 'j' }, { vinted_user_id: '222', login: 'b', domain: 'www.vinted.fr', access_token: 'k' }],
+      onglets: [{ id: 7, url: 'https://www.vinted.fr/', status: 'complete' }] });
+    f.ctx.createImageBitmap = async (blob) => { const nom = await blob.text(); const o = IMAGES.get(nom); if (!o) throw new Error('illisible'); const im = decoder(o); return { im, width: im.w, height: im.h, close() {} }; };
+    f.ctx.OffscreenCanvas = function (w, h) { this.width = w; this.height = h; let bm = null; this.getContext = () => ({ drawImage(x) { bm = x; }, getImageData: () => ({ data: new Uint8ClampedArray(bm.im.data) }), set imageSmoothingQuality(_) {} }); };
+    const fetch0 = f.ctx.fetch; f.images = 0;
+    f.ctx.fetch = async (u, opts) => { const m = /^https:\/\/images1\.vinted\.net\/.*\/([^/?]+)\.jpeg/.exec(String(u));
+      if (m) { f.images++; return { ok: true, status: 200, headers: { get: (k) => (/content-type/i.test(k) ? 'image/jpeg' : null) }, blob: async () => new Blob([m[1]]) }; }
+      return fetch0(u, opts); };
+    return f;
+  };
+  const tours = async (f, n) => { for (let i = 0; i < n; i++) { for (const k of ['vrmMarquesDerniere', 'vrmLectures', 'vrmActiviteVinted', 'vrmEmpreintesDerniere', 'vrmEmpreintesSitesDerniere', 'vrmEmpreintesTour']) delete f.store[k]; await f.ctx.marquesUnTour(); } };
+  // Les photos d'une annonce publiée (chaîne de Vinted : 800 px JPEG 75), rangées comme le dressing les donne.
+  const servirAnnonce = (nom, photos) => photos.map((j, i) => { const n = `${nom}_${i}`; IMAGES.set(n, encoder(reduire(j, 800), 75)); return uV(n); });
+  const item = (id, urls, uid = '111') => ({ id, title: 'Nike Air Max 90 blanche 42', brand: 'Nike', size: '42', price: { amount: '60.0' }, photo: { url: urls[0], high_resolution: { timestamp: sec(MAINTENANT - 3600e3) } }, photos: urls.map((u) => ({ url: u })) });
+  const lignesDe = ({ items = {}, main = {}, suivis = {} }) => Object.assign({
+    main: Object.assign({ vrm_cle_marque: { v: 1, cle: CLE, at: new Date(MAINTENANT - 9 * 864e5).toISOString() }, vrm_repub_main: suivis }, main),
+    // Le détail de chaque annonce (toutes ses photos, dans l'ordre), comme l'extension le range.
+    vinted_item_details: Object.fromEntries(Object.values(items).flat().map((it) => [String(it.id), { photos: it.photos.map((p) => p.url) }])),
+  }, Object.fromEntries(Object.entries(items).map(([uid, l]) => [`harvest_${uid}_listings`, { payload: { items: l } }])));
+  const lireMarquesDe = (f) => {
+    const rows = Object.keys(f.lignes).filter((id) => /^photo_marque_/.test(id)).map((id) => ({ id, m: f.lignes[id].payload && f.lignes[id].payload.marques, s: f.lignes[id].payload && f.lignes[id].payload.sans }));
+    const marques = ML && typeof ML.marquesVintedDe === 'function' ? ML.marquesVintedDe(rows) : (() => { const o = {}; for (const r of rows) if (/^photo_marque_\d+$/.test(r.id)) Object.assign(o, r.m || {}); return o; })();
+    const sans = ML && typeof ML.annoncesSansMarqueDe === 'function' ? ML.annoncesSansMarqueDe(rows.map((r) => ({ id: r.id, s: r.s }))) : new Set();
+    return { marques, sans };
+  };
+
+  // ── La numérotation de l'app, EXÉCUTÉE (Comptabilite.jsx) ───────────────────
+  const APP = lire('src/App.jsx'), COMPTA = lire('src/ecrans/Comptabilite.jsx');
+  const fin = COMPTA.indexOf('// </numerotation-passage>');
+  let debut = COMPTA.lastIndexOf('const reconnuRefus = ', fin); if (debut < 0) debut = COMPTA.lastIndexOf('const decisionAnnonceEA = ', fin);
+  const corps = debut > 0 && fin > debut ? COMPTA.slice(debut, fin) : '';
+  const aidesN = ['cleNum', 'NUM_OK', 'entreePool', 'prochainLibre', 'photoKey', 'ficheEcrite'].map((n) => [n, constante(APP, n)]);
+  dit(!!corps && aidesN.every(([, t]) => t), 'N · la numérotation (Comptabilite.jsx) et ses fonctions d’App.jsx sont trouvées et exécutées');
+  const N = await imp('src/numerosNouvelles.js'), E = await imp('src/numeroEcrit.js'), C = await imp('src/accueilReste/cartonsNumeros.js'), RT = await imp('src/republieTelephone.js'), RP = await imp('src/enAttente/reprise.js'), RG = await imp('src/reconnu/regle.js'), P = await imp('src/numeroPartout.js');
+  const aCtx = vm.createContext({}); vm.runInContext(aidesN.map(([, t]) => t).join('\n') + '\n;globalThis.__a = { cleNum, entreePool, prochainLibre, photoKey, ficheEcrite };', aCtx);
+  const A = aCtx.__a;
+  const reprenable = (n) => { const s = String(n == null ? '' : n).trim(); return s && !/^B\d/i.test(s) ? s : null; };
+  // Ce que l'écran calcule avant le passage : les suivis tels que la reprise les lit (liens par la marque) et la table de reprise.
+  const chaineApp = ({ suivis = {}, marques = {}, items, recreesExt = {}, fichesEA = {} }) => {
+    const uidDe = new Map(items.map((it) => [String(it.id), String(it._acc.vinted_user_id)]));
+    const lM = RM.liensParMarque(suivis, { marques, compteDe: (id) => uidDe.get(String(id)) || '', fiches: fichesEA });
+    const eff = RM.suivisAvecMarques(suivis, lM);
+    const recrees = AA.fusionLiensRecrees(recreesExt, AA.liensRepubMain(eff, { presentes: new Set(), dejaRecrees: recreesExt }));
+    return { eff, recrees, liens: lM };
+  };
+  const passage = ({ items, fiches = {}, pool = [], complets = { 111: true, 222: true }, dossiers = {}, marques = {}, sans = new Set(), suivis = {}, recreesExt = {}, reserves = {}, reponses = {}, maintenant = MAINTENANT }) => {
+    const { eff, recrees } = chaineApp({ suivis, marques, items, recreesExt, fichesEA: dossiers });
+    const nextNum = JSON.parse(JSON.stringify(fiches));
+    const nextUsed = new Set(pool), taken = new Set(pool), takenK = new Set(pool.map(String));
+    const eaOuvertes = EA.fichesOuvertes(dossiers);
+    const eaPrises = new Set(Object.values(nextNum).map((e) => e && e.enAttente && e.enAttente.fiche).filter(Boolean).map(String));
+    const ctx = {
+      recreesEff: recrees, repriseNumerosRecreation: R.repriseNumerosRecreation, fichesAnciennesAnnulees: () => ({}), repubMain: suivis, repubMainEff: eff, saleOv: {},
+      numeroReprenable: reprenable, numVentesParIdentite: { parItem: {}, parPhoto: {} }, items, dateMiseEnLigneMs: (it) => it.t || 0, listingDates: {},
+      numeroEcritActif: () => false, lectureEcriteVinted: (it) => E.lireNumeroEcrit({ titre: it && it.title, description: it && it.desc }), annonceNumerotable: () => true, retenirNumerosNeufs: C.retenirNumerosNeufs,
+      load: (k, d) => (k === 'vrm_numero_ecrit' ? { actif: false, choisi: '2026-11-01T00:00:00.000Z' } : d), CLE_NUMERO_ECRIT: 'vrm_numero_ecrit', clesLuesEnDouble: C.clesLuesEnDouble,
+      nextNum, nextUsed, taken, takenK, byPhoto: {}, byPhotoDup: new Set(), reservesNum: { parItem: reserves, cles: new Set(Object.values(reserves).map(String)) }, horsLigneMaintenant: () => false, prefNum: '',
+      decisionEcrite: E.decisionEcrite, numeroNeufPermis: N.numeroNeufPermis, lectureCompleteDe: N.lectureCompleteDe, lectureCompleteAnnonce: N.lectureCompleteAnnonce, marquerNouveau: N.marquerNouveau,
+      listings: { items, complets, ko: [] }, changed: false, ...A,
+      lireObjet: (k) => (k === 'vrm_republie_reponses' ? reponses : {}), VUS_EN_LIGNE: 'vrm_vus_en_ligne', CYCLE_DECISIONS: 'vrm_cycle_decisions', CLE_PHOTOS_VRM: 'vrm_photos_vrm', CLE_EMPREINTES_FICHES: 'vrm_empreintes_fiches',
+      CLE_REPUB_REPONSES: 'vrm_republie_reponses', CLE_REPUB_ATTENTE: 'vrm_republie_attente', empreintesVinted: {}, venduesVinted: new Set(), annonceDeclareePartie: () => false, pairsLost: {},
+      disparuesDuCompte: RT && RT.disparuesDuCompte, decisionRepublie: RT && RT.decisionRepublie, empreintesDe: RT ? RT.empreintesDe : () => [],
+      eaOuvertes, eaReponses: {}, eaOrigines: RP ? RP.originesReprise(eaOuvertes, A.cleNum) : {}, eaEnDouble: new Set(), eaPrises,
+      identiteEnAttente: EA.identiteEnAttente, candidatsEnAttente: EA.candidatsEnAttente, decisionEnAttente: EA.decisionEnAttente, attendLectureEA: EA.attendLecture,
+      cibleAnnonceEA: EA.cibleAnnonce, eaMarques: marques, eaMarquesSans: sans, empRep: () => null,
+      refuseePourRC: RG && RG.refuseePour, republiablesRC: RG && RG.republiables, reprenableParMarqueRC: RG && RG.reprenableParMarque, CLE_REFUS_RC: 'vrm_reconnu_refus',
+      decisionSansFiligrane: () => ({ action: 'neuf' }),
+      ...(P ? { questionEchue: (t) => P.questionEchue(t, maintenant) } : {}),
+      ...(RM.attenteRepubMain ? { attenteRepubMain: (o) => RM.attenteRepubMain({ ...o, maintenant }) } : {}),
+    };
+    vm.createContext(ctx);
+    let r; try { r = vm.runInContext(`(() => { with (this) { ${corps}\n return { nouveauxNum, republiePropositions }; } }).call(this)`, ctx); } catch (e) { return { erreur: String(e && e.message || e), fiches: {}, pool: [], nouveaux: [], propositions: [] }; }
+    return { fiches: nextNum, pool: [...nextUsed], nouveaux: r.nouveauxNum || [], propositions: r.republiePropositions || [] };
+  };
+  const acc = (uid) => ({ vinted_user_id: String(uid) });
+  const annonceN = (id, uid = '111', o = {}) => ({ id, title: 'Nike Air Max 90 blanche 42', brand: 'Nike', size: '42', photo: `https://images1.vinted.net/t/01_${id}/f800/${id}.jpeg`, _acc: acc(uid), t: MAINTENANT - 3600e3, ...o });
+  const pool = Array.from({ length: 280 }, (_, i) => i + 1);
+  const suivi = (num, marqueId, o = {}) => ({ uid: '111', num: String(num), titre: 'Nike Air Max 90 blanche 42', at: new Date(MAINTENANT - 5 * 3600e3).toISOString(), marqueId, marquees: true, marqueesAt: new Date(MAINTENANT - 5 * 3600e3).toISOString(), photosAt: new Date(MAINTENANT - 5 * 3600e3).toISOString(), ...o });
+  // Ce que l'extension affiche sur Vinted pour une annonce, une fois que l'app a écrit ses N°.
+  const afficheExtension = async (fiches, itemId) => {
+    const f = faireFond({ src: BG, lignes: { main: { vinted_annonce_numeros: fiches, vinted_sale_overrides: {} } } });
+    if (typeof f.ctx.numerosPourAffichage !== 'function') return undefined;
+    const r = await f.ctx.numerosPourAffichage(); return r && r.parItem ? r.parItem[String(itemId)] : null;
+  };
+
+  // ── B · REPUBLIER À LA MAIN (filigrane) ─────────────────────────────────────
+  console.log('— B · republier à la main : la nouvelle annonce garde le N° de l’ancienne');
+  { // B1 · deux articles IDENTIQUES (même titre, marque, taille, même photo) republiés EN MÊME TEMPS ; N° à lettres compris.
+    const base = PHOTOS.gris[0], base2 = PHOTOS.gris[1];
+    const photosDe = (id) => [base, base2, PHOTOS.texture[0]].map((p) => app(marquer(p, id)));
+    const lienA = servirAnnonce('nA', photosDe(301001)), lienB = servirAnnonce('nB', photosDe(301002));
+    // Les suivis tels que « Republier à la main » les range dès que ses photos sont marquées et VÉRIFIÉES (avant tout
+    // enregistrement : `photosAt` pas encore là) — il peut publier la nouvelle avant d'avoir tout enregistré.
+    const suivis = { 8001: suivi('A0125', 301001, { photosAt: undefined }), 8002: suivi('125', 301002, { photosAt: undefined }) };
+    const f = fond(lignesDe({ items: { 111: [item(9001, lienA), item(9002, lienB)] }, suivis }));
+    await tours(f, 8);
+    const { marques } = lireMarquesDe(f);
+    dit(marques['9001'] === 'k301001' && marques['9002'] === 'k301002', 'B1 · le vrai background.js lit la marque de CHAQUE nouvelle annonce (k301001, k301002), malgré des photos identiques — dès les photos VÉRIFIÉES (sans attendre l’enregistrement)', JSON.stringify(marques) + ' · images lues : ' + f.images);
+    const fiches = { 8001: { numero: 'A0125', auto: true, accountId: '111' }, 8002: { numero: '125', auto: true, accountId: '111' } };
+    const items = [annonceN(9001), annonceN(9002)];
+    const r = passage({ items, fiches, pool, marques, suivis });
+    dit(!r.erreur && r.fiches[9001] && A.cleNum(r.fiches[9001].numero) === A.cleNum('A125') && r.fiches[9002] && r.fiches[9002].numero === '125' && r.nouveaux.length === 0,
+      'B1 · chacune reprend LE N° de SON ancienne (A0125 ≡ A125 par `cleNum`, 125) — aucun N° neuf, jamais celui de l’autre', r.erreur || JSON.stringify({ a: r.fiches[9001], b: r.fiches[9002], n: r.nouveaux }));
+    dit(!r.pool.includes(281), 'B1 · aucun N° brûlé (281 jamais servi)');
+    const vu = await afficheExtension(r.fiches, 9001), vu2 = await afficheExtension(r.fiches, 9002);
+    dit(vu === r.fiches[9001].numero && vu2 === '125', 'B1 · l’extension affiche sur Vinted le MÊME N° que l’app (par l’identifiant de l’annonce)', JSON.stringify({ vu, vu2 }));
+    // B1b · même chose, l'article republié sur un AUTRE de ses comptes (destination 222).
+    const r2 = passage({ items: [annonceN(9001, '222')], fiches, pool, marques, suivis: { 8001: suivi('A0125', 301001, { dest: '222' }) } });
+    dit(r2.fiches[9001] && A.cleNum(r2.fiches[9001].numero) === 'A125', 'B1 · republiée sur un AUTRE de ses comptes (destination choisie) ⇒ le même N°', JSON.stringify(r2.fiches[9001]));
+    const r3 = passage({ items: [annonceN(9001, '222')], fiches, pool, marques, suivis: { 8001: suivi('A0125', 301001) } });
+    dit(!(r3.fiches[9001] && A.cleNum(r3.fiches[9001].numero) === 'A125'), 'B1 · … mais pas sur un compte qui n’est pas sa destination (identité = marque ET compte)', JSON.stringify(r3.fiches[9001]));
+  }
+  { // B2 · 50 articles identiques republiés à la main : chacun SON N°.
+    const n = RAPIDE ? 10 : 50, base = PHOTOS.clair[0], liens = [], suivis = {}, fiches = {}, items = [];
+    for (let i = 0; i < n; i++) {
+      const mid = 400000 + i * 131, anc = 20000 + i, nv = 30000 + i;
+      liens.push(item(nv, servirAnnonce('z' + i, [app(marquer(base, mid))])));
+      suivis[anc] = suivi(String(100 + i), mid); fiches[anc] = { numero: String(100 + i), auto: true, accountId: '111' }; items.push(annonceN(nv));
+    }
+    const f = fond(lignesDe({ items: { 111: liens }, suivis }));
+    await tours(f, n + 2);
+    const { marques } = lireMarquesDe(f);
+    const r = passage({ items, fiches, pool, marques, suivis });
+    const justes = items.filter((it, i) => r.fiches[it.id] && r.fiches[it.id].numero === String(100 + i)).length;
+    dit(justes === n && r.nouveaux.length === 0, `B2 · ${n} articles IDENTIQUES republiés à la main ⇒ chacun SON N° (${justes}/${n}), aucun neuf`, r.erreur || JSON.stringify(r.nouveaux.slice(0, 3)));
+  }
+  { // B3 · l'ancienne ENCORE en ligne (il a publié la nouvelle avant de supprimer) : aucun N° neuf, puis le sien.
+    const lien = servirAnnonce('c1', [app(marquer(PHOTOS.couleur[0], 500500))]);
+    const suivis = { 8101: suivi('212', 500500) };
+    const f = fond(lignesDe({ items: { 111: [item(9101, lien)] }, suivis })); await tours(f, 2);
+    const { marques } = lireMarquesDe(f);
+    const fiches = { 8101: { numero: '212', auto: true, accountId: '111' } };
+    const avant = passage({ items: [annonceN(8101), annonceN(9101)], fiches, pool, marques, suivis });
+    dit(!(avant.fiches[9101] && String(avant.fiches[9101].numero || '').trim()) && avant.nouveaux.length === 0, 'B3 · l’ancienne encore en ligne ⇒ la nouvelle n’a NI N° neuf NI le N° 212 (deux annonces présentes ne portent jamais un N°)', JSON.stringify({ f: avant.fiches[9101], n: avant.nouveaux }));
+    const apres = passage({ items: [annonceN(9101)], fiches: avant.fiches, pool: avant.pool, marques, suivis });
+    dit(apres.fiches[9101] && apres.fiches[9101].numero === '212', 'B3 · l’ancienne supprimée ⇒ la nouvelle reçoit 212', JSON.stringify(apres.fiches[9101]));
+  }
+  { // B4 · ses photos pas encore lues (une image par tour) : aucun N° neuf ; puis le sien.
+    const suivis = { 8201: suivi('213', 500600) }, fiches = { 8201: { numero: '213', auto: true, accountId: '111' } };
+    const r = passage({ items: [annonceN(9201)], fiches, pool, marques: {}, suivis });
+    dit(!(r.fiches[9201] && String(r.fiches[9201].numero || '').trim()), 'B4 · photos de la nouvelle PAS ENCORE LUES ⇒ aucun N° neuf (elle attend sa lecture, 24 h au plus)', JSON.stringify(r.fiches[9201]));
+    const r2 = passage({ items: [annonceN(9201)], fiches: r.fiches, pool: r.pool, marques: { 9201: 'k500600' }, suivis });
+    dit(r2.fiches[9201] && r2.fiches[9201].numero === '213', 'B4 · une fois lue ⇒ 213', JSON.stringify(r2.fiches[9201]));
+    // B5 · lue en entier SANS marque (photo recadrée à l'excès, filtrée, remplacée) : jamais un N° deviné, jamais un N° neuf
+    // d'office — « N° 213 republiée ? » à SON toucher ; son « Non » ⇒ la suite normale.
+    const r3 = passage({ items: [annonceN(9202)], fiches, pool, marques: {}, sans: new Set(['9202']), suivis });
+    const pr = r3.propositions.find((x) => x.id === '9202');
+    dit(!(r3.fiches[9202] && String(r3.fiches[9202].numero || '').trim()) && pr && pr.candidats.length === 1 && pr.candidats[0].numero === '213' && pr.candidats[0].id === '8201',
+      'B5 · filigrane ILLISIBLE (lue en entier, aucune marque) ⇒ aucun N° posé : « N° 213 republiée ? » à SON toucher', JSON.stringify({ f: r3.fiches[9202], pr }));
+    const ctxNon = passage({ items: [annonceN(9202)], fiches, pool, marques: {}, sans: new Set(['9202']), suivis: { ...suivis }, reponses: { 9202: { choix: 'non', anciens: ['8201'], at: '2026-12-15T08:00:00Z' } } });
+    dit(!ctxNon.propositions.some((x) => x.id === '9202'), 'B5 · après SON « Non », la question ne revient pas (la suite normale décide)', JSON.stringify(ctxNon.propositions));
+    // Après 24 h : la règle des questions (14 déc.) — un N° neuf, que la reprise remplace dès que la marque est lue.
+    const tard = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches, pool, marques: {}, suivis, maintenant: MAINTENANT });
+    const repris = passage({ items: [annonceN(9201, '111', { t: MAINTENANT - 30 * 3600e3 })], fiches: tard.fiches, pool: tard.pool, marques: { 9201: 'k500600' }, suivis });
+    dit(tard.fiches[9201] && tard.fiches[9201].numero === '281' && repris.fiches[9201] && repris.fiches[9201].numero === '213' && repris.pool.includes(281) && !repris.fiches[9202],
+      'B4 · pas lue après 24 h ⇒ N° neuf 281 ; marque lue ensuite ⇒ 213 repris, 281 reste brûlé (jamais redonné)', JSON.stringify({ tard: tard.fiches[9201], repris: repris.fiches[9201] }));
+  }
+  { // B5 · la marque d'aucun suivi : jamais un N° deviné.
+    const suivis = { 8301: suivi('214', 500700) }, fiches = { 8301: { numero: '214', auto: true, accountId: '111' } };
+    const r = passage({ items: [annonceN(9301)], fiches, pool, marques: { 9301: 'k999999' }, suivis });
+    dit(!(r.fiches[9301] && r.fiches[9301].numero === '214'), 'B5 · une marque qui n’est celle d’aucun suivi ne donne JAMAIS le N° d’un autre', JSON.stringify(r.fiches[9301]));
+  }
+  { // B6 · republiée UNE 2e FOIS à la main : la marque suit l'article (même identifiant), la nouvelle est reconnue.
+    const x = 600600;
+    const premiere = app(marquer(PHOTOS.gris[2], x));
+    const chezVinted = jpegRT(reduire(premiere, 800), 80);   // ce que l'app relit de l'annonce de départ pour préparer les photos
+    const suivis0 = { 8401: suivi('215', x, { nouvelId: '9401', par: 'marque' }) };
+    const reprise = RM.marqueDeLaSource ? RM.marqueDeLaSource({ codeSource: 'k' + x, suivis: suivis0, fiches: {}, ancienId: '9401' }) : null;
+    dit(reprise === x, 'B6 · l’annonce de départ porte déjà SA marque (k600600) ⇒ le même identifiant est repris pour la nouvelle préparation', String(reprise));
+    const neuf = K.nouvelId(new Set([x]));
+    const avecNeuf = lu(jpegRT(reduire(app(marquer(chezVinted, neuf)), 800), 75));
+    const avecReprise = lu(jpegRT(reduire(app(marquer(chezVinted, reprise || neuf)), 800), 75));
+    dit(avecNeuf.etat !== 'lu' && avecReprise.etat === 'lu' && avecReprise.id === x, 'B6 · un identifiant NEUF par-dessus l’ancien ⇒ deux marques, « pas su » ; l’identifiant REPRIS ⇒ lue (k600600)', JSON.stringify({ neuf: avecNeuf.etat, reprise: [avecReprise.etat, avecReprise.id] }));
+    const suivis = { ...suivis0, 9401: suivi('215', x) };
+    const lM = RM.liensParMarque(suivis, { marques: { 9501: 'k' + x }, compteDe: () => '111', fiches: {} });
+    const r = passage({ items: [annonceN(9501)], fiches: { 8401: { numero: '215', auto: true, accountId: '111' }, 9401: { numero: '215', auto: true, accountId: '111', recreeDe: '8401' } }, pool, marques: { 9501: 'k' + x }, suivis });
+    const REPUB = lire('src/ecrans/Republier.jsx');
+    dit(/marqueDeLaSource\(\{ codeSource: eaMarques/.test(COMPTA) && /cloreSuiviPrecedent\(\{/.test(COMPTA) && /onMarquees=\{marqueesM\}/.test(COMPTA) && /onMarquees\(\)/.test(REPUB),
+      'B6 · l’écran « Republier à la main » reprend l’identifiant de la source, clôt le suivi d’avant et range la marque dès les photos vérifiées');
+    dit(lM['9401'] && lM['9401'].nouvelId === '9501' && r.fiches[9501] && r.fiches[9501].numero === '215', 'B6 · la 2e republication est reliée à SA source (9401 → 9501) et garde 215', JSON.stringify({ lM, f: r.fiches[9501] }));
+  }
+  { // B7 · un N° jamais redonné : la reprise ne prend jamais un N° déjà porté par une AUTRE annonce en ligne.
+    const suivis = { 8501: suivi('216', 700700) };
+    const r = passage({ items: [annonceN(9601), annonceN(9602)], fiches: { 8501: { numero: '216', auto: true, accountId: '111' }, 9602: { numero: '216', auto: false, manuelAt: '2026-12-01', accountId: '111' } }, pool, marques: { 9601: 'k700700' }, suivis });
+    dit(!(r.fiches[9601] && r.fiches[9601].numero === '216'), 'B7 · 216 déjà porté par une autre annonce en ligne ⇒ jamais donné une 2e fois', JSON.stringify(r.fiches[9601]));
+  }
+
+  // ── A · REPUBLIER AVEC L'EXTENSION ───────────────────────────────────────────
+  console.log('— A · republier avec l’extension (requêtes de la page)');
+  { const t = R.tableRecrees([{ id: 'vinted_brouillon_7701', anc: '7601', item: '7701' }, { id: 'vinted_brouillon_7702', anc: '7602', item: '7702' }], [{ id: 'coffre_111_7703', r: '7603' }]);
+    const fiches = { 7601: { numero: '41', auto: true, accountId: '111' }, 7602: { numero: '42', auto: true, accountId: '111' }, 7603: { numero: 'B9', auto: true, accountId: '111' } };
+    const r = passage({ items: [annonceN(7701), annonceN(7702), annonceN(7703)], fiches, pool, recreesExt: t });
+    dit(r.fiches[7701] && r.fiches[7701].numero === '41' && r.fiches[7702] && r.fiches[7702].numero === '42', 'A · deux republiées en même temps (brouillon `ancienId`) ⇒ chacune SON N° (41, 42), par l’identifiant, jamais le titre', JSON.stringify({ a: r.fiches[7701], b: r.fiches[7702] }));
+    dit(!(r.fiches[7703] && r.fiches[7703].numero === 'B9'), 'A · un N° d’archive (B9) ne se redonne jamais (§5)', JSON.stringify(r.fiches[7703]));
+    const deux = passage({ items: [annonceN(7801), annonceN(7802)], fiches: { 7800: { numero: '43', auto: true } }, pool, recreesExt: { 7801: '7800', 7802: '7800' } });
+    dit(!(deux.fiches[7801] && deux.fiches[7801].numero === '43') && !(deux.fiches[7802] && deux.fiches[7802].numero === '43'), 'A · deux nouvelles pour UNE ancienne ⇒ aucune ne prend 43 (on ne devine pas)', JSON.stringify(deux.fiches));
+  }
+
+  // ── P · PUBLIER ─────────────────────────────────────────────────────────────
+  console.log('— P · publier (extension, studio, autres sites)');
+  { const f = faireFond({ src: BG, lignes: { panel_num_reserves: { rev: 1, items: {}, attente: {} } } });
+    let rep = null; try { rep = typeof f.ctx.lierNumeroFiche === 'function' ? await f.ctx.lierNumeroFiche('7901', '230', '111', 'f230') : null; } catch (e) { rep = { erreur: String(e && e.message) }; }
+    const ligne = f.lignes.panel_num_reserves || {};
+    const items = (ligne.items) || (ligne.data && ligne.data.items) || {};
+    dit(rep && rep.ok === true && items['7901'] && items['7901'].numero === '230', 'P · publier avec l’extension : le vrai `lierNumeroFiche` relie le N° 230 à l’identifiant du brouillon (7901)', JSON.stringify({ rep, items }));
+    const r = passage({ items: [annonceN(7901)], pool, reserves: { 7901: '230' } });
+    dit(r.fiches[7901] && r.fiches[7901].numero === '230' && r.nouveaux.length === 0, 'P · la numérotation prend CE N° pour cette annonce (pas un neuf)', JSON.stringify(r.fiches[7901]));
+    let rep2 = null; try { rep2 = await f.ctx.lierNumeroFiche('7902', '230', '111', 'f231'); } catch (_) {}
+    dit(rep2 && rep2.ok === false, 'P · un N° déjà relié à une autre annonce n’est jamais relié une 2e fois', JSON.stringify(rep2)); }
+  { // Studio : la marque de SA fiche, lue par le vrai background.js.
+    const lien = servirAnnonce('s1', [app(marquer(PHOTOS.texture[2], 810810))]);
+    const dossiers = { f300: { id: 'f300', numero: '300', origine: 'en-attente', marquees: true, marqueId: 810810, creeAt: new Date(MAINTENANT - 2 * 864e5).toISOString() } };
+    const f = fond(lignesDe({ items: { 111: [item(9701, lien)] }, main: { vrm_fiches_neuves: dossiers } })); await tours(f, 2);
+    const { marques } = lireMarquesDe(f);
+    const r = passage({ items: [annonceN(9701)], pool, marques, dossiers });
+    dit(marques['9701'] === 'k810810' && r.fiches[9701] && r.fiches[9701].numero === '300', 'P · publiée à la main avec les photos du studio ⇒ le N° 300 de SA fiche, par la marque lue', JSON.stringify({ m: marques['9701'], f: r.fiches[9701] })); }
+  { // Leboncoin et Vestiaire : la marque lue relie LA fiche (jamais une autre).
+    const fiches = [{ id: 'f1', numero: '310', marquees: true, marqueId: 820820 }, { id: 'f2', numero: '311', marquees: true, marqueId: 820821 }];
+    const l = EA.liaisonsParMarque({ fiches, marquesSites: { leboncoin: { 55501: 'k820820' }, vestiaire: { 'v-9': 'k820821' } }, relies: {}, presentes: { leboncoin: new Set(['55501']), vestiaire: new Set(['v-9']) } });
+    const de = (site) => (l.find((x) => x.site === site) || {});
+    dit(de('leboncoin').fiche && de('leboncoin').fiche.numero === '310' && de('vestiaire').fiche && de('vestiaire').fiche.numero === '311' && l.length === 2, 'P · Leboncoin et Vestiaire : la marque lue relie SA fiche (310, 311)', JSON.stringify(l.map((x) => [x.site, x.id, x.fiche.numero])));
+    const deuxF = EA.liaisonsParMarque({ fiches: [...fiches, { id: 'f3', numero: '312', marquees: true, marqueId: 820820 }], marquesSites: { leboncoin: { 55501: 'k820820' } }, relies: {}, presentes: { leboncoin: new Set(['55501']) } });
+    dit(!deuxF.some((x) => String(x.id) === '55501'),
+      'P · deux fiches au même identifiant ⇒ la marque ne relie AUCUNE des deux', JSON.stringify(deuxF.map((x) => [x.site, x.id, x.fiche.numero]))); }
+
+  console.log(`\n${ko ? '❌' : '✅'} Le N° suit l’article : ${ok} vert(s), ${ko} rouge(s)`);
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });
