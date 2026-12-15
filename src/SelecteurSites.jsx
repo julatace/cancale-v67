@@ -60,5 +60,5 @@ export default function SelecteurSites({ id, options = [], valeur, onChoix, labe
 // boîte carrée (les quatre prennent la même largeur dans une colonne).
 export function LogoSite({ site, taille = 16 }) {
   if (!estSite(site)) return null;
-  return <MarqueSite site={site} taille={taille} className="vrm-logo-site" attrs={{ 'data-logo-site': site }}/>;
+  return <MarqueSite site={site} taille={taille} forme="serree" className="vrm-logo-site" attrs={{ 'data-logo-site': site }}/>;
 }

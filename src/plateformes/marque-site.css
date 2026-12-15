@@ -68,6 +68,13 @@
   html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="seule"][data-ms-taille="20"] { width: 30px !important; height: 20px !important; }
   html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="seule"][data-ms-taille="24"] { width: 36px !important; height: 24px !important; }
   html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="seule"][data-ms-taille="32"] { width: 48px !important; height: 32px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="serree"] { width: var(--ms-l) !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="serree"][data-ms-taille="12"] { height: 12px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="serree"][data-ms-taille="14"] { height: 14px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="serree"][data-ms-taille="16"] { height: 16px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="serree"][data-ms-taille="20"] { height: 20px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="serree"][data-ms-taille="24"] { height: 24px !important; }
+  html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="serree"][data-ms-taille="32"] { height: 32px !important; }
   html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="tuile"][data-ms-taille="14"] { width: 14px !important; height: 14px !important; }
   html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="tuile"][data-ms-taille="16"] { width: 16px !important; height: 16px !important; }
   html:root:root body .vrm-marque-site.vrm-marque-site[data-ms-forme="tuile"][data-ms-taille="20"] { width: 20px !important; height: 20px !important; }

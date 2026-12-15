@@ -10,8 +10,8 @@ import './logo-site.css';
 import { MarqueSite } from '../plateformes/MarqueSite.jsx';
 
 const SITES = new Set(['vinted', 'leboncoin', 'ebay', 'vestiaire']);
-export function LogoSite({ site, taille = 16, nom = '' }) {
+export function LogoSite({ site, taille = 16, nom = '', serree = false }) {
   if (!SITES.has(site)) return null;
-  return <MarqueSite site={site} taille={taille} nom={nom} className="n-logo-site" attrs={{ 'data-site': site }}/>;
+  return <MarqueSite site={site} taille={taille} nom={nom} forme={serree ? 'serree' : 'seule'} className="n-logo-site" attrs={{ 'data-site': site }}/>;
 }
 export default LogoSite;

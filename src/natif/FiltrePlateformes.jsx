@@ -114,7 +114,7 @@ export function FiltrePlateformes({ ecran, options, valeur, onChange, className 
         if (o.pasLu) return (
           <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nom(o.cle) + ' ' + tr('fp.pasLu')}>
             <span className="n-ad-puce-pilule">
-              <LogoSite site={o.cle} taille={16}/>
+              <LogoSite site={o.cle} taille={16} serree/>
               {o.cle === 'ebay' ? null : nom(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span>
             </span>
           </span>
@@ -125,7 +125,7 @@ export function FiltrePlateformes({ ecran, options, valeur, onChange, className 
           <Puce key={o.cle} className="n-ad-puce" presse={choisi} onClick={() => { if (!choisi) onChange(o.cle); }}
             attrs={{ 'data-fp-site': o.cle, 'data-fp-n': n != null ? String(n) : undefined, 'aria-label': n != null ? nom(o.cle) + ' · ' + n : nom(o.cle) }}>
             <span className="n-ad-puce-pilule">
-              {o.cle === TOUTES ? null : <LogoSite site={o.cle} taille={16}/>}
+              {o.cle === TOUTES ? null : <LogoSite site={o.cle} taille={16} serree/>}
               {o.cle === 'ebay' ? null : nom(o.cle)}
               {/* (26 nov.) Un espace entre le nom et le compte : le texte VU se lit « Toutes 5 », comme le nom « Toutes · 5 »
                   (axe label-content-name-mismatch : « Toutes5 » collé n'était pas dans le nom ; banc accessibilite, 390 px). */}
@@ -294,7 +294,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
         {sites.map((o) => {
           if (o.pasLu) return (
             <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
-              <span className="n-ad-puce-pilule" title={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n">—</span></span>
+              <span className="n-ad-puce-pilule" title={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}><LogoSite site={o.cle} taille={16} serree/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n">—</span></span>
             </span>
           );
           const on = choixSites.includes(o.cle) || (unSeul && !choixSites.length);
@@ -302,7 +302,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
               attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n, title: nomPlateforme(o.cle), 'data-fsc-seul': unSeul && seulSansNombre ? '' : undefined }}>
               {/* (13 déc., chiffres incohérents n° 22) `seulSansNombre` : un SEUL site, sa pilule ne redit pas le total que l'écran écrit déjà. */}
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{unSeul && seulSansNombre ? null : <>{' '}<span className="n-ad-puce-n n-fsc-n-site">{o.n}</span></>}</span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16} serree/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{unSeul && seulSansNombre ? null : <>{' '}<span className="n-ad-puce-n n-fsc-n-site">{o.n}</span></>}</span>
             </Puce>
           );
         })}

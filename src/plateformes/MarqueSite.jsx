@@ -46,20 +46,24 @@ function Dessin({ m, boiteL, boiteH }) {
   );
 }
 
-// Props : site, taille (sur l'échelle), forme ('seule' | 'tuile'), ton ('doux' : l'encre secondaire, défaut | 'encre'),
+// Props : site, taille (sur l'échelle), forme ('seule' | 'serree' | 'tuile'), ton ('doux' : l'encre secondaire, défaut | 'encre'),
 // nom (lu par le lecteur d'écran ; sans nom la marque est décorative), className, attrs (posés sur la boîte).
 export function MarqueSite({ site, taille = 16, forme = 'seule', ton = 'doux', nom = '', className = '', attrs = null, style }) {
   const m = marque(site);
   if (!m) return null;
   const t = tailleMarque(taille);
   const tuile = forme === 'tuile';
-  const L = tuile ? t : Math.round(t * 1.5);
+  // « serree » (dans une pilule, une pastille, une ligne de texte) : la boîte prend la largeur naturelle de la marque,
+  // bornée à 1,5 × la hauteur comme « seule » (eBay garde la même lisibilité) ; « seule » garde une largeur commune
+  // aux quatre sites pour qu'une colonne reste alignée.
+  const serree = forme === 'serree';
+  const L = tuile ? t : serree ? Math.min(Math.round(t * 1.5), Math.ceil((t * m.echelle * m.vb[2]) / m.vb[3])) : Math.round(t * 1.5);
   // Dans une tuile, la marque occupe le centre (62 % de la hauteur, 78 % de la largeur).
   const dL = tuile ? t * 0.78 : L, dH = tuile ? t * 0.62 : t;
   return (
-    <span className={'vrm-marque-site' + (className ? ' ' + className : '')} data-marque-site={site} data-ms-taille={t} data-ms-forme={tuile ? 'tuile' : 'seule'} data-ms-ton={ton}
+    <span className={'vrm-marque-site' + (className ? ' ' + className : '')} data-marque-site={site} data-ms-taille={t} data-ms-forme={tuile ? 'tuile' : serree ? 'serree' : 'seule'} data-ms-ton={ton}
       role={nom ? 'img' : undefined} aria-label={nom || undefined} aria-hidden={nom ? undefined : 'true'} title={nom || undefined}
-      style={{ width: L, height: t, ...(style || {}) }} {...(attrs || {})}>
+      style={{ width: L, height: t, '--ms-l': L + 'px', ...(style || {}) }} {...(attrs || {})}>
       <Dessin m={m} boiteL={dL} boiteH={dH}/>
     </span>
   );
@@ -71,7 +75,7 @@ export function PastilleSite({ site, n = null, nom = '', attrs = null }) {
   const a = Number.isFinite(n) ? n : null;
   return (
     <span className="vrm-pastille-site" data-pastille-site={site} aria-label={nom || undefined} role={nom ? 'img' : undefined} {...(attrs || {})}>
-      <MarqueSite site={site} taille={14}/>
+      <MarqueSite site={site} taille={14} forme="serree"/>
       {a != null ? <span className="vrm-ps-n" data-pastille-n="" aria-hidden={nom ? 'true' : undefined}>{a > 999 ? '999+' : a}</span> : null}
     </span>
   );
