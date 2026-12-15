@@ -176,6 +176,7 @@ const lire = (pg) => pg.evaluate(() => {
       J.dit(vue, 'D7 « Comptes » sans choix : sans « Tous » à côté, rien de rogné', !!cpt && cpt.actif === '0' && !cpt.v && !/\bTous\b/.test(cpt.t) && !cpt.rog, JSON.stringify(cpt));
       // D8 (téléphone, revue A #2109) La loupe ouvre la recherche, touchée une 2e fois la referme.
       if (tel) {
+        await choisirCase(pg, 'cours');   // l'écran de départ de Ventes (la loupe y ouvre la recherche de la liste)
         const loupe = '[data-vn-v4-chercher]';
         const champ = () => pg.evaluate(() => [...document.querySelectorAll('[data-vn-champ]')].some((x) => x.getClientRects().length));
         const okL = await pg.evaluate((s) => !!document.querySelector(s), loupe);
