@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'revue-parfaite-c': {
+    en: ['E-mails, Favourites, Settings: small flaws fixed', 'Texts translated, edges aligned, never “0” when unknown.'],
+    es: ['Correos, Favoritos, Ajustes: pequeños fallos corregidos', 'Textos traducidos, bordes alineados, nunca «0» si no se sabe.'],
+    it: ['E-mail, Preferiti, Impostazioni: piccoli difetti corretti', 'Testi tradotti, bordi allineati, mai «0» se non si sa.'],
+    de: ['E-Mails, Favoriten, Einstellungen: kleine Fehler behoben', 'Texte übersetzt, Ränder bündig, nie „0“, wenn unbekannt.'],
+  },
   'favoris-direct': {
     en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
     es: ['Favoritos: el primer mensaje sale enseguida', 'Primer mensaje enseguida, luego uno cada 1 a 2 min.'],
