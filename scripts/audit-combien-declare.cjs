@@ -11,8 +11,14 @@
 //       aux bornes, taux par défaut et proposés, frais, statut jamais deviné, total partiel « au moins » et nommé) ;
 //   F1  eBay et Vestiaire (aucun barème vérifié) ne sont JAMAIS calculés par un barème ; Vinted et Leboncoin citent
 //       leur source DATÉE ;
-//   T1  les textes : « information, pas un conseil fiscal », le lien discret vers VRM, l'aide neutre = celle de l'app,
-//       « rien à l'URSSAF » = la phrase de l'app, jamais « paire » ; 5 langues ;
+//   T1  les textes : « information, pas un conseil fiscal », UN bouton plein « Remplir tout seul avec VRM » (l'inscription),
+//       l'aide neutre = celle de l'app, « rien à l'URSSAF » = la phrase de l'app, jamais « paire », jamais « versement » ;
+//       5 langues ;
+//   T2  une phrase VISIBLE de 8 mots au plus (fr) : le reste vit sous « Pourquoi ? » (clés `.pq` et textes repliés) ;
+//   A1  (15 déc., Julien : « ça ne doit pas demander le relevé ») AUCUN champ « reçu d'après ton relevé » : ni saisie, ni
+//       règle, ni texte ; ce qu'on touche vient du barème vérifié du site, sinon il est DIT non calculé ;
+//   A2  dans l'app, Argent → Déclarer décompose le montant de la période PAR SITE, lu dans la ligne publiée
+//       (src/declare/declareSites.js), chaque site à sa marque ; un site pas lu ⇒ « — » et son écran ; aucun champ ;
 //   P1  la page est servie : la route (src/main.jsx), la réécriture (vercel.json), le plan du site, le titre et la
 //       description posés ; aucune 13e fonction api/ ;
 //   P2  rien ne part : ni requête, ni stockage, ni suivi.
@@ -30,6 +36,19 @@ const PAGE = 'src/declare/CombienDeclare.jsx';
 const LANGUES = ['fr', 'en', 'es', 'it', 'de'];
 const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
+// Le miroir d'un autre module (même fermeture des imports).
+function miroirDe(racine, lire, depart) {
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-cd-'));
+  fs.writeFileSync(path.join(dest, 'package.json'), '{"type":"module"}');
+  const vus = new Set(); const file = [depart];
+  while (file.length) {
+    const rel = file.pop(); if (vus.has(rel)) continue; vus.add(rel);
+    const src = lire(rel); if (!src) continue;
+    fs.mkdirSync(path.dirname(path.join(dest, rel)), { recursive: true }); fs.writeFileSync(path.join(dest, rel), src);
+    for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/g)) file.push(path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1])));
+  }
+  return dest;
+}
 // Recopie la règle et tout ce qu'elle importe (fermeture des imports relatifs) dans un dossier neuf, mutation appliquée.
 function miroir(racine, lire) {
   const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-cd-'));
@@ -149,12 +168,18 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
     // C21 total partiel : « au moins », le site nommé, jamais compté à 0
     const c21 = calc('micro', { leboncoin: { n: '1', montant: '100' }, ebay: { n: '2', montant: '300' } });
     ok(c21.urssaf && c21.urssaf.partiel && c21.urssaf.manquent.join() === 'ebay' && c21.urssaf.ca === 100 && c21.seuils && c21.seuils.partiel, 'C21', 'un site aux frais inconnus est compté ou tu');
-    // C22 le relevé du vendeur compte
+    // C22 (A1) aucun relevé : un « reçu » glissé dans la saisie n'est JAMAIS lu ; eBay reste non calculé, nommé, « au moins »
     const c22 = calc('micro', { ebay: { n: '2', montant: '300', recu: '270,40' } });
-    ok(c22.urssaf && !c22.urssaf.partiel && c22.urssaf.ca === 270.4 && c22.lignes[2].touche.etat === 'releve', 'C22', 'le montant reçu (relevé) n’est pas pris');
-    // C23 Vinted d'un micro-entrepreneur : compte particulier ou Pro, pas su
+    ok(c22.urssaf && c22.urssaf.partiel && c22.urssaf.ca === null && c22.urssaf.manquent.join() === 'ebay' && c22.lignes[2].touche.etat === 'inconnu', 'C22', 'un montant « reçu d’après le relevé » est encore lu');
+    // C23 Vinted d'un micro-entrepreneur : SON compte (particulier ou Pro) ; rien de choisi ⇒ pas su, jamais deviné
     const c23 = calc('micro', { vinted: { n: '2', montant: '300' } });
     ok(c23.lignes[0].touche.etat === 'inconnu' && JSON.stringify(c23.lignes[0].frais) === JSON.stringify(APP.o.fraisVintedSelon(null)), 'C23', 'le compte Vinted d’un micro-entrepreneur est deviné');
+    const c23p = R.calculDeclare({ statut: 'micro', sites: { vinted: { n: '2', montant: '300' } }, compteVinted: 'particulier', maintenant: J });
+    const c23r = R.calculDeclare({ statut: 'micro', sites: { vinted: { n: '2', montant: '300' } }, compteVinted: 'pro', maintenant: J });
+    ok(c23p.urssaf && c23p.urssaf.ca === 300 && !c23p.urssaf.partiel && JSON.stringify(c23r.lignes[0].frais) === JSON.stringify(APP.o.fraisVintedSelon('pro')) && c23r.lignes[0].touche.etat === 'inconnu', 'C23', 'le compte Vinted choisi n’est pas la règle de l’app (particulier : sans frais ; Pro : non vérifié)');
+    // C25 particulier sur Vinted et Leboncoin : reçu = montant (aucuns frais vendeur), sans rien demander
+    const c25 = calc('particulier', { vinted: { n: '3', montant: '120,50' }, leboncoin: { n: '1', montant: '40' } });
+    ok(c25.lignes[0].touche.cTouche === 12050 && c25.lignes[1].touche.cTouche === 4000, 'C25', 'Vinted (particulier) ou Leboncoin : ce qu’on touche n’est pas le montant des ventes');
     // C24 saisies illisibles : dites, rien calculé
     const c24 = calc('micro', { leboncoin: { n: '2,5', montant: 'abc' } });
     ok(c24.erreur && c24.lignes[1].erreurs.n && c24.lignes[1].erreurs.montant, 'C24', 'une saisie illisible n’est pas dite');
@@ -172,7 +197,7 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
     for (const site of ['vinted', 'leboncoin']) ok((APP.o.SOURCES_FRAIS[site] || []).every((s) => s.url && /^\d{4}-\d{2}-\d{2}$/.test(s.releve || '')), 'F1', `${site} : source sans adresse ou sans date`);
   }
   const page = sansCommentaires(pageSrc);
-  ok(/SOURCES_FRAIS\[l\.site\]/.test(page) && /<Source /.test(page), 'F1', 'la page ne cite pas la source datée des frais');
+  ok(/SOURCES_FRAIS\[/.test(page) && /<Source /.test(page), 'F1', 'la page ne cite pas la source datée des frais');
 
   // ── T : textes ──
   const T = {};
@@ -187,7 +212,26 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   for (const lg of LANGUES) if (T[lg]) for (const k of cles) ok(String(T[lg][k] || '').trim() !== '', 'T1', `${lg} : « ${k} » manquant`);
   const fr = T.fr || {};
   ok(/pas un conseil fiscal/.test(fr['cd.mention'] || '') && /tr\('cd\.mention'\)/.test(page), 'T1', 'la mention « information, pas un conseil fiscal » manque');
-  ok(/href="\/\?inscription"[^>]*>\{tr\('cd\.essayer'\)\}/.test(page) && /essayer VRM/.test(fr['cd.essayer'] || '') && !/cd-btn|className="[^"]*plein/.test(page), 'T1', 'le lien discret « essayer VRM » manque (ou n’est plus discret)');
+  const pleins = (page.match(/className="[^"]*\bcd-plein\b/g) || []).length;
+  ok(/className="cd-plein" href="\/\?inscription"[^>]*>\{tr\('cd\.essayer'\)\}/.test(page) && /Remplir tout seul avec VRM/.test(fr['cd.essayer'] || '') && pleins === 1, 'T1', `le bouton plein « Remplir tout seul avec VRM » vers l’inscription manque, ou il y a ${pleins} boutons pleins (un seul)`);
+  // ── A1 : aucun relevé demandé ──
+  ok(!/['"`]recu['"`]|-recu\b|cd\.ventes\.recu|releve['"]/.test(page) && !/\brecu\b|\breleve\b/.test(r), 'A1', 'la page ou sa règle demande encore « ce que tu as reçu, d’après ton relevé »');
+  for (const lg of LANGUES) if (T[lg]) for (const [k, v] of Object.entries(T[lg])) {
+    if (/relev[ée]|statement|extracto|estratto|Auszug|Kontoauszug/i.test(String(v))) ko('A1', `${lg} : « ${k} » parle d’un relevé à poser`);
+  }
+  // ── T2 : une phrase visible de 8 mots au plus (le reste sous « Pourquoi ? ») ──
+  const REPLIES = new Set(['cd.titrePage', 'cd.description', 'cd.inconnu.1', 'cd.inconnu.2', 'cd.inconnu.3', 'cd.particulier.urssaf', 'cd.societe', 'cd.micro.recu', 'cd.dac7.regle', 'cd.src.plafond', 'cd.src.tva', 'cd.source']);
+  for (const [k, v] of Object.entries(fr)) {
+    if (REPLIES.has(k) || /\.pq$/.test(k)) continue;
+    const mots = String(v).replace(/\{[^}]+\}/g, 'X').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+    if (mots.length > 8) ko('T2', `« ${k} » montre ${mots.length} mots (8 au plus ; le reste sous « Pourquoi ? »)`);
+  }
+  for (const k of REPLIES) if (!['cd.titrePage', 'cd.description', 'cd.source', 'cd.src.plafond', 'cd.src.tva'].includes(k)) {
+    const enPq = k.startsWith('cd.inconnu.')
+      ? /<Pq>\{\[1, 2, 3\]\.map\(\(i\) => <p key=\{i\}>\{tr\(`cd\.inconnu\.\$\{i\}`\)/.test(page)
+      : new RegExp(`<Pq[^>]*>(?:(?!</Pq>)[\\s\\S]){0,400}tr\\(\\s*'${k.replace(/\./g, '\\.')}'`).test(page);
+    ok(enPq, 'T2', `« ${k} » est un texte long : il doit être sous « Pourquoi ? »`);
+  }
   if (APP) {
     ok([1, 2, 3].every((i) => fr[`cd.inconnu.${i}`] === APP.p.AIDE_NEUTRE[i - 1]), 'T1', 'l’aide neutre en français n’est pas celle de l’app (AIDE_NEUTRE)');
     const phrase = APP.p.profilFiscal({ regime: 'particulier' }).phrase || '';
@@ -195,10 +239,28 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   }
   for (const [k, v] of Object.entries(fr)) if (/\bpaires?\b/i.test(v)) ko('T1', `« ${k} » dit « paire »`);
   // (15 déc., Julien) La date qui compte est celle où l'argent est REÇU (commande finalisée, argent dans le porte-monnaie),
-  // jamais le virement vers la banque : aucun « versement » dans les textes (sauf le nom légal « versement libératoire », cd.taux.liberatoire).
+  // jamais le virement vers la banque : aucun « versement » dans les textes (sauf le nom légal « versement libératoire »).
   const VERSEMENT = { fr: /\bvers(ement|é|ée|és|e)\b/i, en: /\bpay(out|s out|ing out)\b|\bpaid out\b/i, es: /\bd[ií]a del pago\b|\blo que pagan\b/i, it: /\bversament|\bversano\b/i, de: /Auszahlung|ausgezahlt/i };
-  for (const lg of LANGUES) if (T[lg]) for (const [k, v] of Object.entries(T[lg])) if (k !== 'cd.taux.liberatoire' && VERSEMENT[lg].test(String(v))) ko('T1', `${lg} : « ${k} » parle de versement (la date est celle où l’argent est reçu)`);
+  for (const lg of LANGUES) if (T[lg]) for (const [k, v] of Object.entries(T[lg])) if (VERSEMENT[lg].test(String(v).replace(/versement libératoire/gi, ''))) ko('T1', `${lg} : « ${k} » parle de versement (la date est celle où l’argent est reçu)`);
   ok(/document\.title = tr\('cd\.titrePage'\)/.test(page) && /meta\[name="description"\]/.test(page) && /tr\('cd\.description'\)/.test(page), 'P1', 'le titre ou la description de la page ne sont pas posés');
+
+  // ── A2 : dans l'app (Argent → Déclarer), le même montant SITE PAR SITE, lu sur chaque site, rien à saisir ──
+  try {
+    const DS = await import(pathToFileURL(path.join(miroirDe(racine, lire, 'src/declare/declareSites.js'), 'src/declare/declareSites.js')).href);
+    const ligne = { mois: [{ ym: '2026-11', ca: 150, n: 3, par: { Vinted: { n: 2, ca: 100 }, Leboncoin: { n: 1, ca: 50 } } }, { ym: '2026-12', ca: 30.5, n: 1, par: { Vinted: { n: 1, ca: 30.5 } } }, { ym: '2026-10', ca: 999, n: 9, par: { Vinted: { n: 9, ca: 999 } } }],
+      sources: { Vinted: 'lu', Leboncoin: 'lu', eBay: 'pasSu', Vestiaire: 'lu' } };
+    const s = DS.sitesDeclarer({ ligne, yms: ['2026-11', '2026-12'] }) || [];
+    const de = (p) => s.find((x) => x.site === p);
+    ok(de('Vinted') && de('Vinted').centimes === 13050 && de('Vinted').n === 3 && de('Leboncoin') && de('Leboncoin').centimes === 5000, 'A2', 'Par site : les mois de la période ne sont pas sommés par site (ou un mois hors période compte)');
+    ok(de('eBay') && de('eBay').etat === 'pasLu' && de('eBay').centimes === null, 'A2', 'Par site : un site pas lu vaut 0 ou disparaît (il doit dire « — »)');
+    ok(!de('Vestiaire'), 'A2', 'Par site : un site lu sans vente montre une rangée « 0 € »');
+    ok(s.filter((x) => x.etat === 'lu').reduce((a, x) => a + x.centimes, 0) === Math.round((150 + 30.5) * 100), 'A2', 'Par site : la somme des sites n’est pas le montant de la période');
+    ok(DS.sitesDeclarer({ ligne: null, yms: ['2026-11'] }) === null, 'A2', 'Par site : sans ligne publiée, un résultat est inventé');
+  } catch (e) { ko('A2', `src/declare/declareSites.js ne se charge pas : ${e.message}`); }
+  const compta = sansCommentaires(lire('src/ecrans/Compta.jsx')), argentV4 = sansCommentaires(lire('src/natif/ecrans/ArgentV4.jsx'));
+  ok(/sites: P\.etat === 'lu' \? sitesDeclarer\(\{ ligne, yms: mois \}\)/.test(compta) && /<SitesDeclarer D=\{D\}/.test(argentV4) && /<LogoSite site=/.test(argentV4), 'A2', 'Argent → Déclarer ne montre pas le montant par site (lu dans la ligne publiée, chaque site à sa marque)');
+  { const bloc = (argentV4.match(/function SitesDeclarer[\s\S]*?\n\}/) || [''])[0];
+    ok(bloc && !/<input|Champ|onChange/.test(bloc), 'A2', 'Par site : un champ à remplir est apparu dans l’app'); }
 
   // ── P1 : servie ──
   const main = lire('src/main.jsx');
@@ -214,7 +276,7 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
 
   if (!muet) {
     for (const e of echecs) console.log('  ✗ ' + e);
-    console.log(echecs.length ? `audit-combien-declare : ${echecs.length} échec(s)` : 'audit-combien-declare : OK (règles de l’app importées, 24 cas identiques, sources datées, 5 langues, servie, rien ne part)');
+    console.log(echecs.length ? `audit-combien-declare : ${echecs.length} échec(s)` : 'audit-combien-declare : OK (règles de l’app importées, 26 cas identiques, aucun relevé demandé, un seul plein, textes courts, sources datées, 5 langues, servie, rien ne part)');
   }
   return echecs;
 }
@@ -224,7 +286,12 @@ const MUTATIONS = [
   ['un taux par défaut écrit à la main', { [REGLE]: (s) => s.replace("Object.freeze({ id: 'standard', taux: tauxMicro({ activite: 'vente' }) })", "Object.freeze({ id: 'standard', taux: 12.8 })") }],
   ['eBay calculé sans barème vérifié', { [REGLE]: (s) => s.replace("return { regle: 'inconnu', raison: 'nonVerifie' };", "return { regle: 'aucune' };") }],
   ['statut deviné (micro par défaut)', { [REGLE]: (s) => s.replace("const regime = statut === 'inconnu' || !STATUTS.includes(statut) ? null : statut;", "const regime = statut === 'inconnu' || !STATUTS.includes(statut) ? 'micro' : statut;") }],
-  ['Vinted du micro supposé particulier', { [REGLE]: (s) => s.replace("fraisVintedSelon(statut === 'particulier' ? 'particulier' : null)", "fraisVintedSelon('particulier')") }],
+  ['Vinted du micro supposé particulier', { [REGLE]: (s) => s.replace("fraisVintedSelon(statut === 'particulier' ? 'particulier' : COMPTES_VINTED.includes(compteVinted) ? compteVinted : null)", "fraisVintedSelon('particulier')") }],
+  ['le champ « reçu d’après ton relevé » revient', { [PAGE]: (s) => s.replace("valeur={v.montant || ''}", "valeur={v.montant || ''}/><Champ id={`cd-${l.site}-recu`} label={tr('cd.ventes.n')} valeur={v.recu || ''} onChange={poser(l.site, 'recu')}") }],
+  ['la règle relit le relevé', { [REGLE]: (s) => s.replace("const n = lireNombre(s.n), m = lireMontant(s.montant);", "const n = lireNombre(s.n), m = lireMontant(s.recu || s.montant);") }],
+  ['un second bouton plein', { [PAGE]: (s) => s.replace('<a href="/tarifs">', '<a className="cd-plein" href="/tarifs">') }],
+  ['un texte visible trop long', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('"Choisis ton statut pour commencer."', '"Choisis ton statut pour commencer : rien n’est calculé avant, rien du tout."') }],
+  ['le texte long sorti du « Pourquoi ? »', { [PAGE]: (s) => s.replace("<Pq><p>{tr('cd.societe')}</p></Pq>", "<p>{tr('cd.societe')}</p>") }],
   ['site inconnu compté à 0', { [REGLE]: (s) => s.replace("const manquent = utilises.filter((l) => !l.touche || l.touche.cTouche == null).map((l) => l.site);", 'const manquent = [];') }],
   ['taux hors bornes remplacé en silence', { [REGLE]: (s) => s.replace("return v != null && tauxDe(String(v)) === v ? { v } : ERREUR;", 'return { v: tauxDe(String(v)) };') }],
   ['DAC7 « sous » avec une moitié manquante', { [REGLE]: (s) => s.replace('manque: n.v == null || m.v == null', 'manque: false') }],
@@ -232,7 +299,9 @@ const MUTATIONS = [
   ['mention retirée', { [PAGE]: (s) => s.replace("{tr('cd.mention')}", '') }],
   ['lien vers VRM retiré', { [PAGE]: (s) => s.replace(`href="/?inscription" data-cta="inscription-declare">{tr('cd.essayer')}`, `href="/" data-cta="inscription-declare">{tr('cd.essayer')}`) }],
   ['un seuil écrit dans les textes', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('{n} ventes ou plus de {montant}', '30 ventes ou plus de 2 000 €') }],
-  ['source des frais non citée', { [PAGE]: (s) => s.replace('.map((s) => <Source key={s.url} s={s}/>)', '.map(() => null)') }],
+  ['Par site : un site pas lu compté à 0', { 'src/declare/declareSites.js': (s) => s.replace("out.push({ site: p, etat: 'pasLu', n: null, centimes: null }); continue;", "out.push({ site: p, etat: 'lu', n: 0, centimes: 0 }); continue;") }],
+  ['Par site : retiré d’Argent → Déclarer', { 'src/natif/ecrans/ArgentV4.jsx': (s) => s.replace('<SitesDeclarer D={D} montant={montant}/>', '') }],
+  ['source des frais non citée', { [PAGE]: (s) => s.replace('.map((x) => <Source key={x.url} s={x}/>)', '.map(() => null)') }],
   ['page non servie', { 'vercel.json': (s) => s.replace('"source": "/combien-je-declare"', '"source": "/combien-declare"') }],
   ['la page range la saisie', { [PAGE]: (s) => s.replace('const poser = (site, champ) => (v) =>', 'const poser = (site, champ) => (v) => (localStorage.setItem(site, v), 0) ||') }],
   ['« versement » revient dans un texte', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('compté le jour où l’argent est reçu', 'compté au jour du versement') }],

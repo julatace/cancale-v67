@@ -158,6 +158,7 @@ import { valeurSue } from '../sommeConnue.js';   // (11 nov.) « pas su » ≠ 0
 import { trj } from '../i18n/react.js';
 import DeclarationAnnuelle from '../composants/DeclarationAnnuelle.jsx';   // (14 nov., lot argent-choix — proposition 82)
 import { declarationAnnuelle } from '../declarationAnnuelle.js';
+import { sitesDeclarer } from '../declare/declareSites.js';   // (15 déc.) Déclarer → Par site, lu sur chaque site, rien à saisir
 // ⟦← App.jsx #4⟧
 import { accompagner } from '../accompagnement.js';   // (14 nov.) après / échec d'un geste
 import { AccAvant, AccEchec } from '../ui/Accompagne.jsx';
@@ -4576,6 +4577,10 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
     // (13 déc., lot compta-estimation) Les ventes Vinted pas encore datées VENDUES pendant la période : estimées, dites À CÔTÉ
     // du montant, JAMAIS dedans (ni dans le registre) — src/estimationVersement.js `estimeSurMois`.
     est: P.etat === 'lu' || P.etat === 'passu' ? estimeSurMois(ligne, mois) : null,
+    // (15 déc., combien-je-declare dans l’app) Le même montant, site par site, lu dans la MÊME ligne (src/declare/declareSites.js) ;
+    // un site pas lu ouvre SON écran (le geste qui le lit) — jamais un champ à remplir.
+    sites: P.etat === 'lu' ? sitesDeclarer({ ligne, yms: mois }) : null,
+    ouvrirSite: (p) => onNav && onNav(p === 'Leboncoin' ? 'leboncoin' : p === 'eBay' ? 'ebay_ventes' : p === 'Vestiaire' ? 'vestiaire_ventes' : 'cat_ventes'),
     // (12 déc., revue d'Argent) Pourquoi rien n'est calculé, et LE geste qui le règle (le statut et le rythme se choisissent dans la
     // feuille « Déclaration » ; le chiffre d'affaires vient de la ligne publiée par Ventes).
     cause: P.etat === 'statut' ? { cle: 'statut', texte: tr('v4a.dec.causeStatut'), geste: tr('v4a.dec.gesteStatut'), onClick: ouvrirDetail }

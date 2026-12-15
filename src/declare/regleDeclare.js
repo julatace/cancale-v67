@@ -9,8 +9,8 @@
 //      · ce que dit et calcule chaque statut : `profilFiscal` (src/profilFiscal.js) — le statut n'est JAMAIS deviné
 //        (aucun choisi ⇒ rien calculé ; « je ne sais pas » ⇒ l'aide neutre et les pages officielles) ;
 //      · les frais par site : `fraisVintedSelon`, `FRAIS_LEBONCOIN`, `toucheSur`, `SOURCES_FRAIS` (src/ouVendre.js) —
-//        eBay et Vestiaire n'ont AUCUN barème vérifié (pages jamais ouvertes) : non calculés, dits ; le vendeur peut
-//        poser ce qu'il a reçu, lu sur SON relevé ;
+//        eBay et Vestiaire n'ont AUCUN barème vérifié (pages jamais ouvertes) : non calculés, DITS, sans rien demander
+//        (15 déc., Julien : « ça ne doit pas demander le relevé » — aucun champ « reçu d'après ton relevé ») ;
 //      · DAC7 : `verdictDac7` (src/seuilsAnnee.js, 30 ventes ou plus de 2 000 €, en centimes) ;
 //      · les cotisations : `aPayerUrssaf`, `tauxDe` (api/_lib/urssaf-regle.js — la copie de src/App.jsx REFABRIQUÉE par
 //        `node scripts/audit-rappel-urssaf.cjs --recopie`, la même que le serveur) ; le taux par défaut est le taux
@@ -20,7 +20,7 @@
 //    scripts/audit-combien-declare.cjs compare cette page aux règles de l'app sur des cas, et refuse tout nombre de
 //    seuil ou de taux écrit dans la page.
 // Le CA d'un micro-entrepreneur suit l'app : l'argent que le vendeur REÇOIT (ce qu'il « touche »). Un site dont on ne
-// sait pas ce qu'il verse fait du total un MINIMUM (« au moins »), le site NOMMÉ — jamais compté à 0 en silence.
+// sait pas ce qu'il reçoit fait du total un MINIMUM (« au moins »), le site NOMMÉ — jamais compté à 0 en silence.
 // Module PUR : aucune lecture, aucune écriture, aucun envoi. Ce qui est saisi ne quitte pas la page.
 // ═══════════════════════════════════════════════════════════════════════════
 import { profilFiscal, tauxMicro, detailTaux, SOURCES_OFFICIELLES } from '../profilFiscal.js';
@@ -50,10 +50,13 @@ export const TAUX_PROPOSES = Object.freeze([
 ]);
 export const detailTauxStandard = () => detailTaux({ activite: 'vente' });
 
+// Les comptes Vinted qu'un vendeur peut désigner (le type de SON compte, jamais deviné).
+export const COMPTES_VINTED = Object.freeze(['particulier', 'pro']);
 // Les frais d'un site, selon le statut choisi. Vinted : compte particulier ⇒ aucune commission (mesuré par l'app) ;
-// un micro-entrepreneur peut vendre sur un compte particulier ou Pro ⇒ pas su (« pas su » ne vaut pas « oui »).
-export function fraisDuSite(site, statut) {
-  if (site === 'vinted') return fraisVintedSelon(statut === 'particulier' ? 'particulier' : null);
+// un micro-entrepreneur ou une société peut vendre sur un compte particulier ou Pro : c'est SON choix (`compteVinted`) ;
+// rien de choisi ⇒ pas su (« pas su » ne vaut pas « oui »), jamais supposé particulier.
+export function fraisDuSite(site, statut, compteVinted = null) {
+  if (site === 'vinted') return fraisVintedSelon(statut === 'particulier' ? 'particulier' : COMPTES_VINTED.includes(compteVinted) ? compteVinted : null);
   if (site === 'leboncoin') return FRAIS_LEBONCOIN;
   return { regle: 'inconnu', raison: 'nonVerifie' };
 }
@@ -79,21 +82,21 @@ export function lireTaux(s) {
   return v != null && tauxDe(String(v)) === v ? { v } : ERREUR;
 }
 
-// LA RÈGLE. `saisie` : { statut, sites: { [site]: { n, montant, recu } }, taux }.
-export function calculDeclare({ statut = null, sites = {}, taux = '', maintenant = new Date() } = {}) {
+// LA RÈGLE. `saisie` : { statut, sites: { [site]: { n, montant } }, taux, compteVinted }. Aucun « reçu » saisi : ce qu'on touche
+// vient du barème vérifié du site, sinon il est dit non calculé (le site nommé, le total « au moins »).
+export function calculDeclare({ statut = null, sites = {}, taux = '', compteVinted = null, maintenant = new Date() } = {}) {
   const annee = maintenant.getFullYear();
   const regime = statut === 'inconnu' || !STATUTS.includes(statut) ? null : statut;
   const profil = profilFiscal({ regime, inconnu: statut === 'inconnu', options: { activite: 'vente' }, annee });
   const lignes = SITES_OU_VENDRE.map((site) => {
     const s = sites[site] || {};
-    const n = lireNombre(s.n), m = lireMontant(s.montant), r = lireMontant(s.recu);
-    const utilise = !n.vide || !m.vide || !r.vide;
-    const frais = fraisDuSite(site, regime);
+    const n = lireNombre(s.n), m = lireMontant(s.montant);
+    const utilise = !n.vide || !m.vide;
+    const frais = fraisDuSite(site, regime, compteVinted);
     let touche = null;
     if (utilise) {
       const t = m.v != null && m.v > 0 ? toucheSur(m.v, frais) : null;
-      if (r.v != null && frais.regle !== 'aucune') touche = { etat: 'releve', cTouche: r.v };
-      else if (m.v === 0) touche = { etat: 'connu', cTouche: 0 };
+      if (m.v === 0) touche = { etat: 'connu', cTouche: 0 };
       else if (t && t.etat !== 'inconnu') touche = { etat: t.etat, cTouche: t.cTouche, cFrais: t.cFrais };
       else touche = { etat: 'inconnu', cTouche: null, raison: m.v == null ? 'montant' : frais.raison || 'pasLu' };
     }
@@ -101,10 +104,10 @@ export function calculDeclare({ statut = null, sites = {}, taux = '', maintenant
     const dac7 = utilise && (n.v != null || m.v != null)
       ? verdictDac7({ n: n.v || 0, centimes: m.v || 0, manque: n.v == null || m.v == null })
       : null;
-    return { site, utilise, frais, touche, dac7, erreurs: { n: !!n.erreur, montant: !!m.erreur, recu: !!r.erreur } };
+    return { site, utilise, n: n.v == null ? null : n.v, frais, touche, dac7, erreurs: { n: !!n.erreur, montant: !!m.erreur } };
   });
   const utilises = lignes.filter((l) => l.utilise);
-  const erreur = lignes.some((l) => l.erreurs.n || l.erreurs.montant || l.erreurs.recu);
+  const erreur = lignes.some((l) => l.erreurs.n || l.erreurs.montant);
 
   // Le chiffre d'affaires d'un micro-entrepreneur : ce qu'il reçoit, sites connus ; les autres NOMMÉS.
   let urssaf = null, seuils = null;
