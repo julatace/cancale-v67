@@ -51,7 +51,7 @@ après `v4.css`), sauf la poignée (`src/natif/Feuille.jsx`, une clé `natif.feu
 6. **Un plein éteint qui avait l'air prêt (B14, apparu avec `ordi-sobre.css` de main le 15 déc.)** — à l'ordinateur,
    « Republier · 0 » (rien de coché, aria-disabled) était peint à l'encre comme un bouton prêt : la règle d'ordi-sobre
    (six `:root`) écrasait l'état éteint de la v3. L'état éteint repasse devant (surface 2, gris faible ; un plein
-   « occupé » garde son encre). `MUTATION=eteint` ⇒ B14.
+   « occupé » garde son encre). `MUTATION=eteint` ⇒ B14 (Republier 390) ; sur un écran où rien ne peut être posé, le banc le dit (code 2).
 
 Le banc corrigé de ses propres faux positifs avant de juger : une rangée qui défile sous la barre d'onglets fixe n'est pas
 un recouvrement (couches) ; un bouton plein indisponible n'a pas d'exigence de contraste ; « Année » de la navigation

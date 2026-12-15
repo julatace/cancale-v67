@@ -137,7 +137,8 @@ function mesurerEnPlus({ tel, mut }) {
   // B14 · Un bouton INDISPONIBLE qui a l'air disponible : il porte le fond d'un bouton PLEIN allumé posé au même endroit
   // (une sonde `.n-bouton[data-n-variante="plein"]` glissée dans son parent le temps d'une lecture) — une règle plus
   // forte a écrasé l'état éteint. Un éteint gris, pâle ou transparent n'est pas jugé ici (B11 juge sa raison).
-  if (mut === 'eteint') { const b = vus.find((e) => e.matches('button') && (e.disabled || e.getAttribute('aria-disabled') === 'true') && e.parentElement); if (b) { const so = document.createElement('button'); so.className = 'n-bouton'; so.setAttribute('data-n-variante', 'plein'); so.textContent = 'x'; b.parentElement.append(so); b.style.setProperty('background', getComputedStyle(so).backgroundColor, 'important'); so.remove(); mutPosee = true; } }
+  // (la mutation ne compte comme posée que si l'élément touché est bien jugé : sinon « rien posé », code 2)
+  if (mut === 'eteint') { const b = vus.find((e) => e.matches('button') && (e.disabled || e.getAttribute('aria-disabled') === 'true') && e.parentElement); if (b) { const so = document.createElement('button'); so.className = 'n-bouton'; so.setAttribute('data-n-variante', 'plein'); so.textContent = 'x'; b.parentElement.append(so); b.style.setProperty('background', getComputedStyle(so).backgroundColor, 'important'); b.style.setProperty('opacity', '1', 'important'); b.style.setProperty('filter', 'none', 'important'); so.remove(); b.setAttribute('data-banc-eteint', '1'); } }
   for (const e of vus) {
     if (!e.matches('button, [role="button"]') || !e.parentElement) continue;
     if (!(e.disabled === true || e.getAttribute('aria-disabled') === 'true')) continue;
@@ -146,7 +147,7 @@ function mesurerEnPlus({ tel, mut }) {
     const cse = getComputedStyle(e); const fond = cse.backgroundColor;
     // Pâli (opacité ou filtre) : il a l'air éteint, même sur le fond d'un plein.
     let pale = false; for (let x = e; x && x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if (parseFloat(c.opacity) < 0.7 || /opacity|grayscale|saturate|brightness/.test(c.filter)) { pale = true; break; } if (x === e.parentElement) break; }
-    if (rgba(plein) > 0.5 && fond === plein && !pale) fautes.push({ d: 'B14', quoi: `${nom(e)} : indisponible, mais du fond d'un plein allumé (${fond})` });
+    if (rgba(plein) > 0.5 && fond === plein && !pale) { fautes.push({ d: 'B14', quoi: `${nom(e)} : indisponible, mais du fond d'un plein allumé (${fond})` }); if (e.hasAttribute('data-banc-eteint')) mutPosee = true; }
   }
   return { fautes, nVus: vus.length, mutPosee };
 }
