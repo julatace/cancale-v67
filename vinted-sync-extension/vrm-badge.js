@@ -1983,6 +1983,23 @@ function vrmVerifVisible(sel) {
   .tel10-m small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 13px/18px var(--n-police, -apple-system, system-ui, sans-serif); color: var(--n-encre-2); }
   .tel10-m .tel10-et { color: var(--n-encre); }
   .tel10-m .tel10-et[data-ton="ambre"] { color: var(--vu-ambre, #FFB340); }
+  /* ══ 5.655 (15 déc., « minitel ») — L'IPHONE : PLUS DE GRAND PANNEAU, UN TOUT PETIT PANNEAU À CÔTÉ DU LOGO ══
+     (Julien : « enlève le panneau sur l'extension pour les iPhone […] juste un tout petit panneau avec la dernière mise à
+     jour et les dernières infos captées, prends en compte les bordereaux » ; « sobre et minimaliste ») : les jetons du panneau seulement (--carte, --texte,
+     --pale, --bord, --plan-ombre), aucune couleur nouvelle ; rien de lu ⇒ une seule ligne. Il ne prend aucun toucher (la page reste à lui), le logo seul se touche (44 px) et le replie. */
+  :host([data-mini10]) .carte, :host([data-mini10]) .carte.on { display: none !important; }
+  :host([data-mini10]) .btn { width: 44px; height: 44px; border-radius: 12px; opacity: 1; }
+  :host([data-mini10]:not([data-haut])) .btn, :host([data-mini10]:not([data-haut])) .mini10 { translate: 0 calc(-1 * env(safe-area-inset-bottom, 0px)); }
+  .mini10 {
+    position: absolute; right: calc(100% + 8px); bottom: 0; box-sizing: border-box; width: max-content; min-height: 44px; max-width: min(260px, calc(100vw - 150px));
+    display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 6px 12px; border-radius: 14px;
+    background: var(--carte); color: var(--texte); border: .5px solid var(--bord); box-shadow: var(--plan-ombre);
+    font: 500 12px/16px "Inter VRM", Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; pointer-events: none; user-select: none; -webkit-user-select: none; }
+  .mini10[hidden] { display: none !important; }
+  .mini10 b { font-weight: 600; color: var(--texte); white-space: nowrap; }
+  .mini10 span { color: var(--pale); overflow-wrap: anywhere; }
+  :host([data-gauche]) .mini10 { right: auto; left: calc(100% + 8px); }
+  :host([data-haut]) .mini10 { bottom: auto; top: 0; }
   /* Articles au téléphone : aucun geste EN MASSE (republier, baisser, masquer… en série) — ni le choix d'action, ni les cases. */
   .vx6[data-tel10] [data-ann-action], .vx6[data-tel10] .ann6-bas, .vx6[data-tel10] .case5:has(input[data-ann-sel]), .vx6[data-tel10] .case5:has(input[data-ann-tout]) { display: none !important; }
   /* ══ 5.460 — PAS CONNECTÉ : le grand panneau FLOUTÉ (inert), la connexion en feuille DEDANS ══
@@ -2303,6 +2320,7 @@ function vrmVerifVisible(sel) {
 <div class="question" role="dialog" aria-label="Confirmer le compte Vinted"></div>
 <div class="capte vrm-ile" role="status" aria-live="polite" tabindex="0" data-capte hidden></div>
 <button class="verif6" type="button" data-verif-pastille hidden></button>
+<div class="mini10" role="status" aria-live="polite" data-mini10 hidden></div>
 <button class="btn" title="VRM" aria-label="VRM"><span class="pt"></span></button>`;
 
   U.monter(ombre);   // 5.406 : la feuille commune d'abord (les règles de la carte, plus bas, la précisent)
@@ -8298,10 +8316,75 @@ function vrmVerifVisible(sel) {
     //    charge en douce à chaque page vue (ni cadre, ni Cloudflare) tant qu'il ne l'a pas ouvert.
     poserFormulaire(carte.classList.contains('on'));
   }
+  // ══ 5.655 (15 déc., `minitel`) — L'IPHONE : LE TOUT PETIT PANNEAU <mini-iphone-regle> ══════════════════════════════════
+  //    Julien (15 déc.) : « enlève le panneau sur l'extension pour les iPhone pas ordi avec les articles les favoris je veux
+  //    juste que un tout petit panneau s'affiche avec la dernière mise à jour et les dernières infos captées prends en compte
+  //    les bordereaux ». Paquet Orion (`VRM_UI.telephone()`), connecté à VRM, sur Vinted, Leboncoin, Vestiaire : le grand
+  //    panneau n'est plus jamais rendu (ni Accueil, ni Articles, ni Favoris) ; à côté du logo, deux lignes :
+  //      « Mis à jour à 14:32 » — la dernière écriture que la base a ACCEPTÉE pour le compte de L'ONGLET (`miniEtat`) ;
+  //      « 59 annonces · 3 ventes · 2 bordereaux » — les nombres de ces écritures (bordereaux : rangés depuis 24 h) ;
+  //    « pas su » = « — », jamais 0 deviné. Le logo replie / déplie le petit panneau ; rien d'autre ne s'y touche.
+  //    Pas connecté ⇒ la connexion d'avant (il faut pouvoir se connecter) ; l'ordinateur ne change pas. Les captures,
+  //    les envois et les garde-fous du fond ne sont pas touchés : c'est un DESSIN.
+  // </mini-iphone-regle>
+  const mini10El = ombre.querySelector('[data-mini10]');
+  let mini10Etat, mini10Lu = 0, mini10Replie = false, mini10EnVol = false;
+  try { chrome.storage.local.get('vrmMini10Replie', (g) => { void chrome.runtime.lastError; mini10Replie = !!(g && g.vrmMini10Replie === true); poserMini10(hote.hasAttribute('data-mini10')); }); } catch (_) {}
+  const SORTES_MINI10 = { vinted: ['annonces', 'ventes', 'bordereaux'], leboncoin: ['annonces', 'ventes'], vestiaire: ['annonces', 'ventes', 'bordereaux', 'aimes'] };
+  function miniVoulu(e) {
+    return !CADRE && !LISTES && tel10() && !!e && !!e.vrm && e.vrm.connecte === true && !changerCompte && !formulaireDemande && Object.prototype.hasOwnProperty.call(SORTES_MINI10, e.plateforme);
+  }
+  function heureMini10(at) {
+    if (!(Number(at) > 0)) return TU('mi_maj_pas');
+    const d = new Date(Number(at)), auj = new Date();
+    const h = d.toLocaleTimeString(LANGUE_MINI10, { hour: '2-digit', minute: '2-digit' });
+    if (d.toDateString() === auj.toDateString()) return TU('mi_maj', { h });
+    return TU('mi_maj_j', { j: d.toLocaleDateString(LANGUE_MINI10, { day: 'numeric', month: 'short' }), h });
+  }
+  const LANGUE_MINI10 = (() => { try { const l = U.langue ? U.langue() : ''; return ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[l] || 'fr-FR'; } catch (_) { return 'fr-FR'; } })();
+  function poserMini10(oui) {
+    if (!mini10El) return;
+    if (!oui) { hote.removeAttribute('data-mini10'); mini10El.hidden = true; return; }
+    hote.setAttribute('data-mini10', '');
+    const e = etat || {};
+    const r = mini10Etat;
+    const n = r && r.ok && r.site === e.plateforme && r.n ? r.n : null;
+    const nb = (k) => { const x = n ? n[k] : null; const v = Number.isSafeInteger(x) ? x : null; return v === 1 ? TU('mi_' + k + '1') : TU('mi_' + k, { n: v == null ? '—' : v.toLocaleString(LANGUE_MINI10) }); };
+    const sortes = SORTES_MINI10[e.plateforme] || [];
+    const at = r && r.ok && r.site === e.plateforme ? r.at : null;
+    mini10El.setAttribute('data-mini10-at', at ? String(at) : '');
+    mini10El.setAttribute('data-mini10-n', sortes.map((k) => `${k}:${n && Number.isSafeInteger(n[k]) ? n[k] : '-'}`).join(','));
+    mini10El.setAttribute('data-mini10-etat', r === undefined ? 'charge' : r && r.ok ? 'lu' : 'pas-su');
+    const connus = sortes.some((k) => n && Number.isSafeInteger(n[k]));   // rien de lu : la seule ligne « Mis à jour : — » (texte minimal)
+    poserHtml(mini10El, `<b>${esc(heureMini10(at))}</b>${connus ? `<span>${esc(sortes.map(nb).join(' · '))}</span>` : ''}`);
+    mini10El.hidden = mini10Replie;
+    btn.setAttribute('aria-label', mini10Replie ? TU('mi_deplier') : TU('mi_replier'));
+    btn.setAttribute('aria-expanded', mini10Replie ? 'false' : 'true');
+  }
+  function lireMini10(force) {
+    if (mini10EnVol || (!force && Date.now() - mini10Lu < 20000)) return;
+    mini10EnVol = true; mini10Lu = Date.now();
+    try {
+      chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'miniEtat' }, (r) => {
+        void chrome.runtime.lastError; mini10EnVol = false;
+        mini10Etat = r && typeof r === 'object' ? r : null;
+        if (hote.hasAttribute('data-mini10')) poserMini10(true);
+      });
+    } catch (_) { mini10EnVol = false; mini10Etat = null; }
+  }
+  try { chrome.storage.onChanged.addListener((ch, zone) => { if (zone === 'local' && ch.vrmDerniersLus && hote.hasAttribute('data-mini10')) lireMini10(true); }); } catch (_) {}
   function rendreCarte() {
     const e = etat;
     pt.classList.toggle('on', aFaire(e) || perime);
     if (horsLigneVoulu(e)) { rendreHorsLigne(e); return; }
+    // 5.655 (`minitel`) : l'iPhone connecté ⇒ le tout petit panneau, jamais le grand.
+    if (miniVoulu(e)) {
+      if (!hote.hasAttribute('data-mini10')) lireMini10(true); else lireMini10(false);
+      poserMini10(true);
+      carte.classList.remove('on'); carte.removeAttribute('data-grand'); poserHtml(contenu, '');
+      return;
+    }
+    poserMini10(false);
     if (carte.hasAttribute('data-hors-ligne')) {
       // Connecté (ou plus de raison de flouter) : le panneau se dé-floute ICI, sans recharger la page.
       carte.removeAttribute('data-hors-ligne');
@@ -9658,6 +9741,8 @@ function vrmVerifVisible(sel) {
 
   btn.addEventListener('click', async () => {
     if (vientDeGlisser) { vientDeGlisser = false; return; }   // c'était un déplacement, pas un clic
+    // 5.655 (`minitel`) : sur l'iPhone, le logo replie ou déplie le petit panneau — aucun grand panneau.
+    if (hote.hasAttribute('data-mini10')) { mini10Replie = !mini10Replie; try { chrome.storage.local.set({ vrmMini10Replie: mini10Replie }); } catch (_) {} poserMini10(true); return; }
     cacherCapte('carte');   // 5.377 : la carte s'ouvre, le petit message s'efface
     // Au doigt : toucher le logo ouvre (ou referme) la carte — c'est elle qui
     // porte le geste « Ouvrir VRM », et le moyen de revenir sur un « Non ».
