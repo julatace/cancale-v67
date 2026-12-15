@@ -27,6 +27,7 @@ import { patchDelier } from '../relierAutreAchat.js';   // (1er déc.) « Relié
 import { useFileAussi } from './fileAussiApp.js';
 import { bleamDe } from '../reglagesAutoLigne.js';
 import { FA_SITES, faCle } from './fileAussi.js';
+import { resumePublication } from '../atelier/publier.js';   // (14 déc., publier-article) l'état d'une publication lancée, d'un mot
 import { partir, issueTache, NOM_SITE_VOYAGE } from '../natif/voyage.js';   // (3 déc., animations-voyage) l'article voyage vers le site, PROUVÉ seulement
 import { relierDeux } from '../natif/relier-anim.js';   // (3 déc., animations-voyage) deux articles qui se relient, après l'écriture
 import './en-attente.css';
@@ -245,11 +246,14 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
   // (3 déc., lot photos-parcours) Où en est chaque article : cinq pastilles (Photos · N° · Infos · Achat · Publier), src/enAttente/parcours.js.
   const coutsSaisis = M.load('vinted_buyprice_by_num', {}) || {};
   const parcoursDe = (f) => parcoursArticle(ficheAvecSaisie(f, coutsSaisis, etat.cle), { reconnue: f._etat === 'reconnue', nPhotos: vig(f) ? 1 : 0 });
-  const rangeeFiche = (f, sousTitre, ton = 'neutre') => (
+  // (14 déc., publier-article) Une publication lancée (ou enregistrée pour plus tard) se lit sur la rangée : son état d'un mot.
+  const FAd = useFileAussi(M);
+  const resume = (f) => (f && f.atelierPub && f.atelierPub.lance ? resumePublication(f, FAd.taches, etat.cle) : '');
+  const rangeeFiche = (f, sousTitre0, ton0 = 'neutre') => { const rs = resume(f); const sousTitre = rs ? tr('atvp.resume.' + rs) : sousTitre0; const ton = rs === 'geste' ? 'ambre' : rs ? 'neutre' : ton0; return (
     <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={nPh(f) ? `${sousTitre} · ${tr('ea.raf.nPhotos', { n: nPh(f) })}` : sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
       pastilleSous={<Pastilles parcours={parcoursDe(f)}/>}
-      valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '' }}/>
-  );
+      valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '', 'data-ea-publication': rs || undefined }}/>
+  ); };
   const dossierVide = !conf.length && !toutes.length && !bloques.length;
   return (
     <>
@@ -765,6 +769,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
   };
   const collerLien = async () => { try { const t = await navigator.clipboard.readText(); if (t && t.trim()) { setLien(t); return appliquerLien(t); } } catch (_) {} return tr('ea.collerAMain'); };
   const retirer = () => { modifier({ retireeAt: new Date().toISOString() }); onFermer(); };
+  // (14 déc., publier-article) L'atelier s'ouvre sur CET article (sa fiche, puis « Où vendre » ; ou le suivi) ; le dossier se ferme.
+  const ouvrirPublier = async (x, vue) => { try { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: x.id, vue }); } catch (_) { dire(tr('ea.publierPasOuvert')); return; } if (onFermer) onFermer(); };
   // L'état sur chaque site (src/enAttente.js `etatsSitesFiche`) et les propositions d'ailleurs (photo proche, SON toucher).
   const lu = sites || {};
   const relies = { leboncoin: new Set(Object.keys(M.load('vrm_lbc_liens', {}) || {})), vestiaire: new Set(Object.keys((M.vcCarte ? M.vcCarte('vrm_vc_liens') : M.load('vrm_vc_liens', {})) || {})) };
@@ -837,7 +843,11 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
     <Feuille ouverte onFermer={onFermer} titre={tr('ea.fiche.titre')} detente="pleine" attrs={{ 'data-ea-article': f.numero }}
       pied={<>{msg ? <p className="ea-dit" role="status" key={msg.id} data-ea-dit="">{msg.message}</p> : null}{reconnue ? null : f.posteAt
         ? <Bouton variante="plein" large icone={<Glyphe nom="link" taille={20}/>} onClick={() => setLienOuvert(true)} attrs={{ 'data-ea-lien-ouvrir': '' }}>{tr('ea.collerLien')}</Bouton>
-        : <Bouton variante="plein" large icone={<Glyphe nom="check" taille={20}/>} onClick={poste} attrs={{ 'data-ea-poste': '' }}>{tr('ea.jaiPoste')}</Bouton>}</>}>
+        // (14 déc., publier-article — Julien : « on appuie sur publier, on choisit la plateforme et après on choisit catégorie et tout ») :
+        // LE bouton d'un article pas encore posté est « Publier » (sa fiche complète, puis « Où vendre ») ; lancé ⇒ « Suivre la publication ».
+        : f.atelierPub && f.atelierPub.lance
+          ? <Bouton variante="plein" large icone={<Glyphe nom="send" taille={20}/>} onClick={() => ouvrirPublier(f, 'publication')} attrs={{ 'data-ea-publier-suivre': f.numero }}>{tr('atvp.suivre')}</Bouton>
+          : <Bouton variante="plein" large icone={<Glyphe nom="send" taille={20}/>} onClick={() => ouvrirPublier(f, 'publier')} attrs={{ 'data-ea-publier': f.numero }}>{tr('ea.publier')}</Bouton>}</>}>
       <EnteteArticle photo={(couv != null ? couv : vignette) ? <img src={couv != null ? couv : vignette} alt=""/> : null} plaque={<Plaque numero={f.numero} grand/>} titre={f.titre || tr('ea.sansTitre')}
         etat={geste} ton={reconnue ? 'neutre' : 'ambre'} className="ea-tete" attrs={{ 'data-ea-numero': f.numero }}/>
       <Frise parcours={parcours} onEtape={onEtape} attrs={{ 'data-ea-parcours': f.numero }}/>
@@ -862,6 +872,8 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
       <Pourquoi>{tr('ea.ailleurs.pied')}</Pourquoi></Groupe></> : null}
       <Groupe titre={tr('ea.etapes')}>
         <Actions elements={[
+          // (14 déc.) « J'ai posté » (posté à la main, ailleurs) reste un geste ; « Publier » est le bouton du bas.
+          reconnue || f.posteAt ? null : { cle: 'poste', icone: <Glyphe nom="check" taille={18}/>, libelle: tr('ea.jaiPoste'), onClick: async () => { poste(); return ''; }, attrs: { 'data-ea-poste': '' } },
           { cle: 'photos', icone: <Glyphe nom="save" taille={18}/>, libelle: tr('ea.act.photos'), onClick: enregistrer, attrs: { 'data-ea-enregistrer': '' } },
           { cle: 'copier', icone: <Glyphe nom="copy" taille={18}/>, libelle: tr('ea.act.copier'), onClick: copier, attrs: { 'data-ea-copier': '' } },
           ebayPret ? null : { cle: 'ebay', icone: <Glyphe nom="tag" taille={18}/>, libelle: tr('ea.act.ebay'),
@@ -869,7 +881,7 @@ function Article({ M, f, vignette, etat, onFermer, maj, aConfirmerVinted = false
           { cle: 'aussi', icone: <Glyphe nom="send" taille={18}/>, libelle: tr('fa.act'), onClick: async () => { setAussi(true); return ''; }, attrs: { 'data-ea-aussi': f.numero } },
           // (9 déc., atelier-publier) SA publication sur N sites lancée depuis l'atelier : le suivi se reprend ici (l'app fermée entre-temps).
           f.atelierPub && f.atelierPub.lance ? { cle: 'suivi', icone: <Glyphe nom="check" taille={18}/>, libelle: tr('atvp.suivre'),
-            onClick: async () => { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: f.id, vue: 'publication' }); onFermer && onFermer(); return ''; }, attrs: { 'data-ea-atvp-suivi': f.numero } } : null,
+            onClick: async () => { ouvrirPublier(f, 'publication'); return ''; }, attrs: { 'data-ea-atvp-suivi': f.numero } } : null,
         ]}/>
         {ordinateur ? <Rangee titre="Vinted" icone={<LogoSite site="vinted" taille={22} nom="Vinted"/>} fin={<BoutonExtension action="creerVinted" ids={[String(f.numero)]} attrs={{ 'data-ea-extension': f.numero }}/>} className="ea-ext"/> : null}
       <Pourquoi>{[f.marquees ? tr('ea.pq.photosMarquees') : tr('ea.pq.photos'), tr('ea.pq.copier', { ref: texteReference(f.numero) }), f.prix ? tr('ea.pq.ebay', { prix: eur(f.prix), n: f.numero }) : tr('ea.pq.ebaySansPrix'), tr('fa.pq.file')].join(' ')}</Pourquoi></Groupe>

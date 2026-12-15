@@ -55,7 +55,7 @@ import { photoArticle } from '../photosArticles.js';
 import { groupesParCompte } from '../natif/ecrans/annoncesComptes.js';   // (22 nov.) le nombre de rangées d'un site (filtre Site)   // (22 nov.) la photo d'une vente Vinted (« Vendue »)
 import { CLE_VUES_LUES, noterVuesLues, vuesFavorisEnLigne, publierVuesFavoris, lectureUtile } from '../vuesFavoris.js';
 import { valeurStockAffiche, publierStockValeur } from '../stockValeurAffiche.js';
-import { etatEnLigneLbc } from '../enLigneLbc.js';
+import { etatEnLigneLbc, vueDansLectureLbc } from '../enLigneLbc.js';
 import { annuaireLbc } from '../plateformes.js';
 import { numVcAnnonce } from '../../api/_lib/vestiaire-regle.js';
 import { etatDeVc } from '../enLigneVc.js';   // (26 nov.) « en ligne » / « vendue » Vestiaire : LA règle (Stock, écran Vestiaire)
@@ -206,7 +206,8 @@ export async function lireAnnoncesEgalite(accounts, { pause = new Set(), bannis 
         return e.etat === 'enligne' ? 'active' : e.etat === 'aconfirmer' ? 'aconfirmer' : 'retiree'; },
       numeroDe: (ad) => numeroLbcIdentite({ itemId: ad.id }, ls.items, liens),
       pseudoDe: (ad) => { const c = String(ad.account || ad.lbcUser || '').replace(/^lbc-account:/i, ''); return (noms && noms[c]) || ad.accountName || ''; },
-      propreDe: (ad) => propreJournal(journal, 'Leboncoin', ad.id) }));
+      propreDe: (ad) => propreJournal(journal, 'Leboncoin', ad.id),
+      vueDe: (ad) => vueDansLectureLbc(ad, ls.lectures || {}) }));   // (14 déc.) la présence dans la dernière lecture complète
   } else manque.push('leboncoin');
   // eBay
   if (eb && Array.isArray(eb.items)) {

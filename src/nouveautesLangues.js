@@ -6,6 +6,30 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reprise-rechargement': {
+    en: ['After a reload, everything comes back', 'Same screen, same sheet, the running action in the island.'],
+    es: ['Tras recargar, todo vuelve', 'Misma pantalla, misma hoja, la acción en curso en la isla.'],
+    it: ['Dopo un ricaricamento, torna tutto', 'Stessa schermata, stessa scheda, l’azione in corso nell’isola.'],
+    de: ['Nach dem Neuladen ist alles wieder da', 'Gleicher Bildschirm, gleiches Blatt, die laufende Aktion in der Insel.'],
+  },
+  'tampon-titre-num': {
+    en: ['Without a number, the stamp prints the title', 'The sale’s title, then “No. ?”: no more “Waiting for Vinted”.'],
+    es: ['Sin n.º, el sello escribe el título', 'El título de la venta y luego «N.º ?»: se acabó «Esperando a Vinted».'],
+    it: ['Senza n., il timbro scrive il titolo', 'Il titolo della vendita, poi «N° ?»: niente più «In attesa di Vinted».'],
+    de: ['Ohne Nr. druckt der Stempel den Titel', 'Der Titel des Verkaufs, dann „Nr. ?“: kein „Wartet auf Vinted“ mehr.'],
+  },
+  'barre-laterale-nette': {
+    en: ['Computer: a cleaner left column', 'Accounts, help and tools, named, in your account menu.'],
+    es: ['Ordenador: la columna izquierda, más clara', 'Cuentas, ayuda y herramientas con nombre en el menú de tu cuenta.'],
+    it: ['Computer: la colonna di sinistra, più chiara', 'Account, aiuto e strumenti con il loro nome nel menu del tuo account.'],
+    de: ['Computer: die linke Spalte, klarer', 'Konten, Hilfe und Werkzeuge mit Namen im Menü deines Kontos.'],
+  },
+  'publier-un-article': {
+    en: ['Publish an item, even with the extension off', 'Publish, the platform, the listing: saved if the extension sleeps.'],
+    es: ['Publicar un artículo, incluso con la extensión apagada', 'Publicar, la plataforma, la ficha: guardado si la extensión duerme.'],
+    it: ['Pubblica un articolo, anche a estensione spenta', 'Pubblica, la piattaforma, la scheda: salvato se l’estensione dorme.'],
+    de: ['Artikel veröffentlichen, auch bei ausgeschalteter Erweiterung', 'Veröffentlichen, Plattform, Angaben: gespeichert, wenn die Erweiterung schläft.'],
+  },
   'orion-annonces-toutes': {
     en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
     es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],

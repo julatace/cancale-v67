@@ -200,8 +200,31 @@ export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sans
     const dejaLa = !!tt && !!tn && new RegExp(`(^|[^\\d])${tn.replace(/[.,]/g, '[.,]')}([^\\d]|$)`).test(tt);
     if (!dejaLa) titreOut = tt ? `${tt} · T ${tl}` : `T ${tl}`;
   }
+  // (14 déc., numeros-partout — intégration) L'appelant donne l'étiquette « <titre coupé> · N° ? » (`etiquetteSansNum`, plus bas) :
+  // c'est ELLE qui s'écrit, en entier (le « N° ? » jamais coupé). Sans étiquette, la règle du 13 déc. : « ? » à la place du N° et le titre.
+  const etiquetteSans = sansN && cc.num ? String(sansNum == null ? '' : sansNum).trim() : '';
+  if (etiquetteSans) return { numero: '', titre: etiquetteSans, sansNum: true };
   if (sansN) return { numero: cc.num ? '?' : '', titre: titreOut, sansNum: true };
   return { numero: cc.num ? n : '', titre: titreOut };
+}
+
+// (14 déc., Julien : « attente Vinted ça veut rien dire […] je veux que ce soit le titre de l'annonce Vinted qui soit marqué avec
+// un numéro, point d'interrogation après ») SANS N° PROUVÉ, ce que le tampon écrit à la place du N° : « <titre> · N° ? », sur tous
+// les sites. Le titre est celui de CETTE vente / de CE bordereau (donné par l'appelant), une AIDE pour trouver l'article :
+// jamais une identité, jamais un rapprochement (§5) — le « N° ? » dit que le N° n'est pas su. Pas de titre ⇒ « N° ? » seul.
+// Le titre est coupé à un mot (`MAX_TITRE_SANS_NUM` caractères, « … ») pour que « N° ? » tienne toujours dans le cadre.
+export const MAX_TITRE_SANS_NUM = 30;
+export function titreCourt(titre, max = MAX_TITRE_SANS_NUM) {
+  const t = String(titre == null ? '' : titre).replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const coupe = t.slice(0, max - 1);
+  const mot = coupe.lastIndexOf(' ');
+  return (mot >= Math.floor(max / 2) ? coupe.slice(0, mot) : coupe).replace(/[\s·,;:\-–—]+$/, '') + '…';
+}
+// `avec(titre)` : le libellé traduit « {titre} · N° ? » ; `seul` : « N° ? ».
+export function etiquetteSansNum(titre, { avec, seul, max = MAX_TITRE_SANS_NUM } = {}) {
+  const t = titreCourt(titre, max);
+  return t && typeof avec === 'function' ? avec(t) : String(seul == null ? '' : seul);
 }
 
 // ── ÉCRIRE LE RÉGLAGE (l'onglet) : chaque geste rend un NOUVEAU réglage ─────────
