@@ -31,20 +31,31 @@ Aucune donnée réelle, rien écrit en base.
 Banc : `scripts/bancs/revue-parfaite-c.cjs` (C1–C10, 4 vues) — 14 rouges sur origin/main
 (+ C10 rouge sur l'ancien), 32 verts / 0 rouge après.
 
+## Suite, à la demande du coordinateur (même jour)
+
+| # | écran | défaut | correction |
+|---|---|---|---|
+| 12 | **Paramètres → Abonnement (production)** | plantage « Cannot read properties of undefined (reading 'length') » : `PartageAidant` lisait `E.liens.length` quand la route répond `{ok:true}` sans `liens` | `lectureAidant` (src/PartageAidant.jsx) : sans liste ⇒ « pas su » affiché, jamais un plantage ; banc C11 (rouge sur l'ancien : l'écran tombe) |
+| 13 | Argent (390) | ~58 px vides sous « — 42 prix manquants » (la ligne du dessous, vide, gardée) | bénéfice pas su : la ligne vide est retirée (`v4-argent.css`) ; C12 |
+| 14 | Paramètres (1512) | l'adresse du compte deux fois (carte à gauche + carte « Photo et prénom » à droite) ; « Sur cet appareil seulement » en exposant au bout du titre | à droite, la rangée dit seulement « Photo et prénom » ; l'état passe sous le titre, sur sa ligne, et ses 5 textes sont traduits (c'est l'état de la synchronisation des réglages : affiché quand la base ne sait pas séparer les vendeurs) ; C13 |
+| 15 | E-mails | « Tous » au téléphone, « Tout » à l'ordinateur ; deux cartes « Réessayer » en panne | « Tout » partout ; boîte en panne ⇒ UNE carte, son « Réessayer » relit aussi les e-mails à rattacher ; C14 |
+| 16 | Notifications | glyphe « ▾ » ; phrase de 11 mots en tête | le chevron du jeu d'icônes (`chevronBas`) ; « Ventes, bordereaux, argent reçu : en direct. », « Sur l'adresse de ton compte, 3 par heure. » ; C15 |
+| 17 | Parrainage | deux gestes « copier » (le lien-bouton et la tuile) | le lien est LU (texte sélectionnable), la tuile « Copier » copie ; C16 |
+| 18 | Aujourd'hui (ligne d'alertes) | « Tout va bien » alors que « Tout va bien ? » n'a jamais vérifié (l'extension peut n'avoir jamais été vue) | pas de nombre publié ⇒ « À vérifier », qui ouvre « Tout va bien ? » ; C17 |
+| 19 | Menu (390) | « Une question ? » sur deux lignes dans la tuile | « Questions » (5 langues) ; C18 |
+| 20 | Fraîcheur (coque, « Tout va bien ? ») | toutes les phrases en français dans toutes les langues ; « masqué » reconnu en lisant le TEXTE | `src/fraicheurTextes.js` (`tf`, `ageTraduit`) : clés `fraiche.*`, `tvb.l.*` ; hors de l'app (audits Node), le français tel quel ; `ligneFraicheur` rend le drapeau `masque`, lu par fraicheur.js, ToutVaBien, fiabilite/regles.js, toutVaBienSondes.js. `src/comptesLies.js` (`ageLecture`) est partagé avec api/ : pas touché. |
+
+Banc `revue-parfaite-c` : C1–C18, 4 vues — sur origin/main 2 verts / 29 rouges (tel+ordi), après 0 rouge.
+
 ## Laissés, avec la raison
 
-- **Paramètres → Abonnement plante** (« Cannot read properties of undefined (reading 'length') »
-  dans `PartageAidant` quand `/api` aidant répond `{ok:true}` sans `liens`) : c'est la cause des
-  18 rouges d'`abonnement-propre` ; corrigé par la PR ouverte #2056, pas refait ici.
 - **Organisation** (`src/operations/Operations.jsx`) : le module entier est écrit en français, sans
-  `tr()` ; retiré du menu (29 oct.) — demande un lot dédié.
-- **Phrases de fraîcheur de la coque** (`src/fraicheur.js`, ex. « Extension jamais vue sur tes
-  comptes ») : français seulement, partagées avec `api/` — lot de la coque ; idem « Tout va bien »
-  quand l'extension n'a jamais été vue.
-- E-mails : puces « Tous » (téléphone) / « Tout » (ordinateur) ; deux cartes « Réessayer » en panne.
-- Notifications : glyphe ▾ d'ancien style et phrase longue.
-- Parrainage : le lien présent deux fois (rangée + tuile) — choix de maquette.
-- Argent : espace sous « — 42 prix manquants » ; menu : « Une question ? » passe à la ligne à 390.
+  `tr()` ; retiré du menu (29 oct.), joignable par Réglages → Stock et rangement — laissé sur décision du
+  coordinateur, demande un lot dédié.
+- Notifications : les descriptions de chaque type (dans « Ce que tu reçois », une fois déplié) restent longues
+  (jusqu'à 40 mots, « rappels ») : ce sont les explications qu'il ouvre ; les raccourcir est un lot de texte
+  (15 types × 5 langues).
+- « Supprimer mon compte » (Paramètres → Mon compte) : son titre et sa phrase sont en dur en français.
 - Bancs périmés observés sur origin/main (attentes d'avant le v4, pas des défauts) : `messages-parfaits`
   (filtres rangés dans « ⋯ », initiales à deux lettres), `emails-propre` (badges M5, « ? » M4),
   `reglages-13dec` (titre « Classement »), `communaute` (l'email et le login du vendeur CONNECTÉ dans la
