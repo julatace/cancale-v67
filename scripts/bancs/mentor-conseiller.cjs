@@ -27,7 +27,8 @@ const { chromium } = require(require('path').join(__dirname, '..', '..', 'node_m
 const { metaVersData } = require('./_meta.cjs');
 const fs = require('fs'), http = require('http'), path = require('path');
 const { spawnSync } = require('child_process');
-const DIST = path.join(__dirname, '..', '..', 'dist');
+// `BANC_DIST` : un autre build (le code d'AVANT, pour les captures avant/après) ; ses captures portent « -avant ».
+const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
 const PORT = Number(process.env.BANC_PORT || 4391);
 const MUTATION = process.env.BANC_MUTATION || '';
 const CAPT = path.join(__dirname, '_captures');
@@ -140,7 +141,7 @@ async function preparer(b, vp, monde, sombre = false) {
   return { ctx, pg, errs };
 }
 
-const nom = (vp, monde, sombre) => `${vp.width}${sombre ? '-sombre' : ''}-${monde}${MUTATION ? '-mutation-' + MUTATION : ''}`;
+const nom = (vp, monde, sombre) => `${vp.width}${sombre ? '-sombre' : ''}-${monde}${MUTATION ? '-mutation-' + MUTATION : ''}${process.env.BANC_DIST ? '-avant' : ''}`;
 const attendre = (pg, sel, ms = 15000) => pg.waitForSelector(sel, { timeout: ms }).then(() => true, () => false);
 
 async function achats(b, vp, monde, sombre) {
@@ -168,6 +169,7 @@ async function achats(b, vp, monde, sombre) {
     await ligne.click();
     const ok = await attendre(pg, '[data-mentor="recu"]', 8000);
     dit(ok, `${T} B la fiche de l’achat porte le conseiller`);
+    if (!ok && process.env.BANC_DIST) { await pg.waitForTimeout(1200); await pg.screenshot({ path: path.join(CAPT, `mentor-fiche-${nom(vp, monde, sombre)}.png`) }); }
     if (ok) {
       // La feuille de la fiche finit d'entrer (aucune animation en cours, la touche immobile sur 3 images), puis la touche
       // est amenée à l'écran : on juge la touche POSÉE, jamais une image de la feuille en train de glisser.
@@ -181,12 +183,12 @@ async function achats(b, vp, monde, sombre) {
       const f = await pg.evaluate(() => {
         const m = document.querySelector('[data-mentor="recu"]'); const t = m.querySelector('[data-mentor-touche]'); const r = t ? t.getBoundingClientRect() : null;
         const dessus = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
-        return { etat: m.getAttribute('data-mentor-etat'), phrase: (m.querySelector('[data-mentor-phrase]') || {}).textContent || '', robot: !!m.querySelector('svg[data-mentor-robot] rect'), touche: t ? t.textContent.trim() : '', h: r ? Math.round(r.height) : 0, libre: !!(dessus && t && t.contains(dessus)), pourquoi: !!m.querySelector('[data-mentor-pourquoi]'), cote: (() => { const a = m.querySelector('.mentor-tete').getBoundingClientRect(), z = m.querySelector('[data-mentor-bulle]').getBoundingClientRect(); return a.right <= z.left + 0.5 && a.top < z.bottom && z.top < a.bottom; })() };
+        return { etat: m.getAttribute('data-mentor-etat'), phrase: (m.querySelector('[data-mentor-phrase]') || {}).textContent || '', robot: !!m.querySelector('svg[data-mentor-robot] rect'), touche: t ? t.textContent.trim() : '', h: r ? Math.round(r.height) : 0, libre: !!(dessus && t && t.contains(dessus)), pourquoi: !!m.querySelector('[data-mentor-pourquoi]'), contour: (() => { const t2 = m.querySelector('[data-mentor-touche]'); const c = t2 && getComputedStyle(t2); return !!c && (/inset/.test(c.boxShadow) || parseFloat(c.borderTopWidth) >= 1); })(), cote: (() => { const a = m.querySelector('.mentor-tete').getBoundingClientRect(), z = m.querySelector('[data-mentor-bulle]').getBoundingClientRect(); return a.right <= z.left + 0.5 && a.top < z.bottom && z.top < a.bottom; })() };
       });
       const mots = f.phrase.trim().split(/\s+/).length;
       dit(mots <= 8 && f.robot && f.pourquoi && f.cote, `${T} B la bulle : le robot À CÔTÉ, une phrase de ${mots} mots, « Pourquoi ? »`, JSON.stringify(f));
       if (monde === 'sans-boite') {
-        dit(f.touche === 'Recevoir mes reçus' && f.h >= 44 && f.libre, `${T} B « Recevoir mes reçus » : 44 px, rien par-dessus`, JSON.stringify(f));
+        dit(f.touche === 'Recevoir mes reçus' && f.h >= 44 && f.libre && f.contour, `${T} B « Recevoir mes reçus » : 44 px, son contour se voit, rien par-dessus`, JSON.stringify(f));
         await pg.screenshot({ path: path.join(CAPT, `mentor-fiche-${nom(vp, monde, sombre)}.png`) });
         await pg.locator('[data-mentor="recu"] [data-mentor-touche]').click();
         const emails = await attendre(pg, '[data-relier-ma-boite], [data-rmb], [data-emails-ecran], [data-tab="emails"], [data-ecran="emails"]', 6000);
@@ -217,8 +219,9 @@ async function factures(b, vp, monde, sombre) {
   }
   dit(vu, `${T} C Factures : LE résumé des achats sans reçu`);
   if (!vu) { await pg.screenshot({ path: path.join(CAPT, `mentor-factures-${nom(vp, monde, sombre)}.png`), fullPage: true }); await ctx.close(); return; }
-  const r = await pg.evaluate(() => { const m = document.querySelector('[data-mentor="recus"]'); return { n: m.getAttribute('data-mentor-n'), phrase: m.querySelector('[data-mentor-phrase]').textContent, combien: document.querySelectorAll('[data-mentor]').length }; });
+  const r = await pg.evaluate(() => { const m = document.querySelector('[data-mentor="recus"]'); const t = m.querySelector('[data-mentor-touche]'); const c = t && getComputedStyle(t); return { contour: !!c && (/inset/.test(c.boxShadow) || parseFloat(c.borderTopWidth) >= 1), h: t ? Math.round(t.getBoundingClientRect().height) : 0, n: m.getAttribute('data-mentor-n'), phrase: m.querySelector('[data-mentor-phrase]').textContent, combien: document.querySelectorAll('[data-mentor]').length }; });
   dit(r.n === '3' && /3 achats sans reçu cette année/.test(r.phrase) && r.combien === 1, `${T} C « 3 achats sans reçu cette année », une seule fois`, JSON.stringify(r));
+  dit(r.contour && r.h >= 44, `${T} C la touche : 44 px, son contour se voit`, JSON.stringify(r));
   // D. CLS : l'arrivée de l'aide, puis son départ.
   // Ce que l'aide POUSSE : les décalages, depuis son entrée, des nœuds qui la SUIVENT dans la page (ce qui la précède ne peut
   // pas être poussé par elle ; les décalages de la page elle-même pendant ses lectures sont dits à part, jamais cachés).
