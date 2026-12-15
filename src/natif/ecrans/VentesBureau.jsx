@@ -66,7 +66,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
   const filtresSite = [];   // (5 déc.) le site et le compte : la barre Plateformes · Comptes tout en haut de l'écran (`barreHaut`)
   // (23 nov., style-clarte-5 — §7 « une même phrase sur chaque ligne est UNE phrase ») L'état d'envoi (« Bordereau prêt »…) n'est
   // écrit sur la rangée que s'il ne vaut PAS pour toutes les rangées montrées ; sinon il est dit une fois, à côté du nombre.
-  const sousDe = (r) => { const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r); return surEnvoyer ? (st === 'site' ? '' : tr('vt.st.' + st)) : (r.etat && r.etat.texte) || ''; };
+  // (14 déc., Julien : « simplifie absolument tout ») Sous « À envoyer », « Bordereau prêt » ne s'écrit plus : la case COCHABLE le dit déjà
+  // (jamais cochable sans bordereau, §5). Seules les exceptions restent écrites (« Sans bordereau », « Imprimé ») ; le filtre Statut les garde toutes.
+  const sousDe = (r) => { const st = surEnvoyer ? statutEnvoyer(r) : statutRangee(r); return surEnvoyer ? (st === 'site' || st === 'pret' ? '' : tr('vt.st.' + st)) : (r.etat && r.etat.texte) || ''; };
   // L'état le PLUS FRÉQUENT (au moins deux rangées) se tait sur les rangées et se dit une fois en tête (« 24 · bordereau prêt ») ;
   // seules les rangées qui en diffèrent gardent le leur — on lit l'exception, pas la règle répétée.
   const compteSous = new Map(); for (const r of rangsVus) { const x = sousDe(r); if (x) compteSous.set(x, (compteSous.get(x) || 0) + 1); }
@@ -87,6 +89,7 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
         ? { 'data-vn-rang': r.cle, 'data-vn-a-confirmer': r.aConfirmer ? '1' : undefined, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '', 'data-vn-num': r.num, 'data-vn-prix': r.prix, 'data-vt-site': r.site, 'data-vt-statut': 'envoyer', 'data-vt-transporteur': r.transporteurCle || '' }
         : { 'data-vt-site': r.site, 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vn-etape': String((r.etapes || []).filter((e) => e.fait).length), 'data-vt-statut': st, 'data-vt-transporteur': r.transporteurCle || '' } };
   });
+  const statutUniforme = surEnvoyer && Array.isArray(lignes) && lignes.length > 0 && lignes.every((l) => l.statutLibelle === lignes[0].statutLibelle);
   const presses = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.ambre).length : 0;
   const nAVerifier = surEnvoyer ? rangsVus.filter((r) => r.echeance && r.echeance.code === 'estimee-depassee').length : 0;
   const aVerifierPartout = nAVerifier >= 2;
@@ -104,7 +107,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     // (23 nov.) Une colonne vide sur TOUTES les rangées montrées (aucun transporteur lu) ne se montre pas (`replieVide`).
     { cle: 'transporteur', libelle: tr('tableau.col.transporteur'), replieVide: true, tri: (l) => l.r.transporteur || null,
       rendu: (l) => (l.r.transporteur ? <span className="n-tt-transporteur" data-transporteur={l.r.transporteurCle || ''} title={l.r.transporteur}>{logoTr(l.r)}<span className="n-tt-transporteur-nom">{l.r.transporteur}</span></span> : null) },
-    { cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => l.statut },
+    // (14 déc.) La colonne Statut se tait quand elle dirait la MÊME chose sur chaque ligne montrée (« À envoyer » ×30 sous « À envoyer ») :
+    // c'est le segment choisi. Une ligne qui diffère (« Reçue par e-mail », « À vérifier ») la fait revenir pour toutes.
+    ...(statutUniforme ? [] : [{ cle: 'statut', libelle: tr('tableau.col.statut'), tri: (l) => l.statut }]),
     ...(surEnvoyer ? [{ cle: 'limite', apresStatut: true, libelle: tr('vt.col.limite'), titreCourt: presses > 0 ? tr('vt.col.limiteN', { n: presses }) : '', tri: (l) => rangLimite(l.r.echeance),
       // (23 nov.) « à vérifier » (aucune date lue) répété sur chaque rangée ne disait rien : la case reste vide (« — » du tableau) et
       // l'en-tête dit combien sont à vérifier ; une date lue ou estimée s'écrit comme avant.
@@ -134,7 +139,9 @@ export default function VentesBureau({ m, g, Icon, Logo, Photo, Generer, segment
     <BoutonIcone libelle={tr('vt.outils')} icone={<Icon name="more" size={20}/>} onClick={onOutils} attrs={{ 'data-vn-plus': '' }}/>
   </> : filtre;
   // (11 déc., ventes-vide) « Au moins 0 vente » ne se dit jamais (§5) : partiel et rien de lu ici ⇒ aucun nombre (ni 0, ni « au moins 0 »).
-  const unite = (n) => [m.auMoins && surEnvoyer && n === rangs.length ? (n > 0 ? tr('vt.auMoins', { n }) : '') : tr('tableau.ventes', { n }),
+  // (14 déc.) Le nombre de la liste entière est déjà sur le segment (« À envoyer 30 ») : il ne se redit que s'il diffère (recherche, filtre).
+  const memeQueSegment = (n) => !fp.filtre && !m.auMoins && n === rangs.length && n > 0;
+  const unite = (n) => [memeQueSegment(n) ? '' : m.auMoins && surEnvoyer && n === rangs.length ? (n > 0 ? tr('vt.auMoins', { n }) : '') : tr('tableau.ventes', { n }),
     factorise && rangsVus.length === n ? (nCommun === n ? tr('vt.tous', { etat: sousCommun.toLowerCase() }) : tr('vt.nEtat', { n: nCommun, etat: sousCommun.toLowerCase() })) : '',
     aVerifierPartout ? tr('vt.limitesAVerifier', { n: nAVerifier }) : '', fp.phrase].filter(Boolean).join(' · ');
   const retours = surEnvoyer && E.retours.length && fp.retours ? <Groupe titre={tr('vn.retours')} attrs={{ 'data-vn-retours': String(E.retours.length) }}>
