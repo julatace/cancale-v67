@@ -62,7 +62,7 @@ export const CATEGORIES = [
     { id: 'notifications', items: ['push', 'decisions', 'alertes', 'centre-notifs', 'rappels', 'agenda'] },
   ] },
   { id: 'apparence', ic: 'palette', groupes: [
-    { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom'] },
+    { id: 'langue', items: ['langue', 'apparence', 'sombre', 'taille-texte', 'zoom', 'onglets-par-site'] },
     { id: 'ecrans', titre: 'parametres.g.ecrans', items: ['affichage-mode', 'onglets-barre', 'ma-journee', 'atelier'] },
     { id: 'stream', titre: 'parametres.g.stream', items: ['presentation', 'stream-on', 'stream'] },
     { id: 'raccourcis', titre: 'parametres.g.raccourcis', items: ['widget', 'raccourcis-siri', 'raccourcis-clavier'] },
@@ -143,7 +143,7 @@ export const LIENS_PROFONDS = [
   // `?tab=settings&reglage=…` (src/aideFiches.js `REGLAGES_AIDE`, et les liens écrits dans l'app)
   'push', 'agenda', 'vacances', 'etiquetage', 'numeros', 'modeles', 'imprimante', 'regime', 'apparence', 'stream', 'zoom', 'corbeille',
   'verifier', 'toutvabien', 'connexions', 'depannage', 'appareils', 'double', 'equipe', 'abonnement', 'widget',
-  'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation',
+  'mes-plateformes', 'mes-signalements', 'nouveaux-comptes', 'presentation', 'onglets-par-site',
   // `DEMANDE_REGLAGE_SOUS` posé ailleurs (cloche, conseils, ligne de fraîcheur, santé, MFA, sections)
   'sante', 'santecomptes', 'discretion', 'rappels', 'importer', 'demandes-aide', 'fermer', 'signalements', 'ebay', 'securite-comptes', 'historique', 'copieannonces', 'journal-vrm', 'tes-donnees', 'quoi-de-neuf',
   // (13 déc., fix-liens-13dec) les « Voir » du contrôle de nuit (src/controleNuit.js) : Sécurité des données, Pilotage.

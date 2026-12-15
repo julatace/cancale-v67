@@ -33,4 +33,7 @@ export default {
   "fsc.annulees.entree": "Cancelled orders",
   "fsc.annulees.vide": "No cancelled order",
   "fsc.annulees.titre": "Cancelled orders",
+  "fsc.rangement.lib": "Sort tabs by site",
+  "fsc.rangement.site": "All sites · Vinted · Leboncoin · eBay · Vestiaire at the top of each tab",
+  "fsc.rangement.ensemble": "All together: each tab shows all your sites, the site badge on each card",
 };
