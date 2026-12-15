@@ -1,37 +1,65 @@
 // « Relier mes annonces » — les LECTURES dont le calcul a besoin (19 nov.), déplacées TELLES QUELLES d'App.jsx pour
 // tenir le budget du démarrage : chargées avec le parcours (src/liaisonActions.js), jamais au démarrage. Elles ne
 // lisent que ce que l'app leur passe (`d`). Seule écriture : `donnerNumero` ajoute le N° donné au pool (append-only), comme avant.
+import { statutVinted } from './relierEnVente.js';   // (15 déc.) le statut d'une annonce Vinted, par identifiant
+
 export function creerDonneesLiaison(d) {
-  const { load, lireAnnoncesVintedEnLigne, chezMoiProposables, chezMoiEntrees, placesAnnonces, ouDansMeubles, lireBaseRelue, SUPABASE_URL } = d;
+  const { load, lireAnnoncesVintedEnLigne, chezMoiProposables, chezMoiEntrees, placesAnnonces, ouDansMeubles, lireBaseRelue, SUPABASE_URL, lirePreuvesVenteVinted } = d;
   // Pour `donnerNumero` (la règle des numéros, §5) : tout vient d'App.jsx, rien n'est recopié ici.
   const { numeroEcritActif, numerotationPermise, isCloudReady, lireEnVol, CLES_ECRITURE_NUMEROS, saveTimers, cleNum, numerosReserves, ajouterNumerosHorsEcran, prochainLibre, prefixeNumeros, entreePool, save, triPool, emettreClesRelues } = d;
   // Ses paires Vinted PRÉSENTES qui portent un N° : en ligne (la lecture de `lireAnnoncesVintedEnLigne`, celle de
   // l'écran eBay et de la coque, §11) ou « toujours chez moi ». `paires: null` = pas su (aucun compte lisible).
+  // (15 déc., relier-en-vente) Chaque paire porte son STATUT (src/relierEnVente.js `statutVinted`, par identifiant) :
+  //   · `paires` (les règles de toujours : même photo, contradictions) = EN LIGNE (lecture complète < 24 h, 'enVente') et
+  //     « toujours chez moi » ('pasEnLigne') ;
+  //   · `horsVente` (la liste des candidates seulement, sous leur titre) = lues il y a plus de 24 h ('aConfirmer', les
+  //     `_vrmAConfirmer` de la règle) et VENDUES ('vendu' : `lirePreuvesVenteVinted`, <preuve-vente-regle>). Preuves pas
+  //     lues ⇒ aucune « vendue » (`vendusLus: false`, dit), jamais une déduction.
+  // Une vente prouvée GAGNE sur une lecture en ligne (l'état le plus frais) : elle n'est plus proposée « en vente ».
   async function pairesVintedLiaison() {
     let comptes = []; try { comptes = load('vinted_accounts', []) || []; } catch (_) { comptes = []; }
-    if (!Array.isArray(comptes)) return { paires: null, toutesLues: false, sansNumero: 0 };
+    if (!Array.isArray(comptes)) return { paires: null, horsVente: [], toutesLues: false, sansNumero: 0, vendusLus: false };
     // Aucun compte Vinted relié : c'est SU (pas « pas su ») — ses annonces des autres sites se relient entre elles.
-    if (!comptes.length) return { paires: [], toutesLues: true, sansNumero: 0 };
-    const lu = await lireAnnoncesVintedEnLigne(comptes);
-    if (!lu.enLigne) return { paires: null, toutesLues: false, sansNumero: 0 };
+    if (!comptes.length) return { paires: [], horsVente: [], toutesLues: true, sansNumero: 0, vendusLus: true };
+    const [lu, pv] = await Promise.all([lireAnnoncesVintedEnLigne(comptes),
+      typeof lirePreuvesVenteVinted === 'function' ? Promise.resolve().then(() => lirePreuvesVenteVinted()).catch(() => null) : Promise.resolve(null)]);
+    if (!lu.enLigne) return { paires: null, horsVente: [], toutesLues: false, sansNumero: 0, vendusLus: false };
+    const vendus = pv && pv.vendus && typeof pv.vendus.has === 'function' ? pv.vendus : null;
+    const aConfirmer = lu.aConfirmer && typeof lu.aConfirmer.has === 'function' ? lu.aConfirmer : new Set();
+    const infoAC = (lu.infoAConfirmer && typeof lu.infoAConfirmer === 'object') ? lu.infoAConfirmer : {};
     const fiches = load('vinted_annonce_numeros', {}) || {};
     let chezMoi = new Set(); try { chezMoi = chezMoiProposables(fiches, chezMoiEntrees(fiches, lu.enLigne)); } catch (_) { chezMoi = new Set(); }
     const login = (uid) => { const a = comptes.find((x) => String(x && x.vinted_user_id) === String(uid)); return (a && a.login) || ''; };
     const pl = placesAnnonces();
-    const out = [], vus = new Set(); let sansNumero = 0;
-    for (const id0 of [...lu.enLigne, ...chezMoi]) {
-      const id = String(id0); if (vus.has(id)) continue; vus.add(id);
-      const f = fiches[id] || {};
+    const ensembles = { enLigne: lu.enLigne, aConfirmer, chezMoi, vendus };
+    const out = [], horsVente = [], vus = new Set(); let sansNumero = 0;
+    const ligne = (id, statut) => {
+      const f = fiches[id] || {}, ac = infoAC[id] || {};
       const numero = f.numero != null ? String(f.numero).trim() : '';
-      if (!numero) { sansNumero++; continue; }
-      const uid = lu.compte[id] || String(f.accountId || '');
+      if (!numero) return null;
+      const uid = lu.compte[id] || ac.compte || String(f.accountId || '');
       const ou = ouDansMeubles(numero, pl.meubles, pl.slots);
       const pf = Number(f.price);
-      out.push({ id, numero, titre: f.title || lu.titre[id] || '', photo: (typeof f.photo === 'string' ? f.photo : (f.photo && f.photo.url)) || lu.couv[id] || null,
-        taille: lu.taille[id] || f.size || '', prix: lu.prix[id] != null ? lu.prix[id] : (pf > 0 ? pf : null), marque: lu.marque[id] || '', compte: uid, compteNom: login(uid),
-        place: ou ? [ou.meuble && ou.meuble.name, ou.libelle].filter(Boolean).join(' · ') : '', enLigne: lu.enLigne.has(id) });
+      const prixLu = lu.prix[id] != null ? lu.prix[id] : ac.prix != null ? ac.prix : null;
+      return { id, numero, titre: f.title || lu.titre[id] || ac.titre || '', photo: (typeof f.photo === 'string' ? f.photo : (f.photo && f.photo.url)) || lu.couv[id] || ac.photo || null,
+        taille: lu.taille[id] || ac.taille || f.size || '', prix: prixLu != null ? prixLu : (pf > 0 ? pf : null), marque: lu.marque[id] || ac.marque || '', compte: uid, compteNom: login(uid),
+        place: ou ? [ou.meuble && ou.meuble.name, ou.libelle].filter(Boolean).join(' · ') : '', enLigne: lu.enLigne.has(id), statut, ...(statut === 'vendu' ? { venduSur: 'Vinted' } : {}) };
+    };
+    for (const id0 of [...lu.enLigne, ...chezMoi]) {
+      const id = String(id0); if (vus.has(id)) continue; vus.add(id);
+      const statut = statutVinted(id, ensembles) || 'aConfirmer';
+      const p = ligne(id, statut);
+      if (!p) { sansNumero++; continue; }
+      (statut === 'vendu' || statut === 'aConfirmer' ? horsVente : out).push(p);
     }
-    return { paires: out, toutesLues: lu.toutesLues === true, sansNumero };
+    for (const id0 of [...aConfirmer, ...(vendus ? [...vendus].filter((x) => fiches[String(x)]) : [])]) {
+      const id = String(id0); if (vus.has(id)) continue; vus.add(id);
+      const statut = statutVinted(id, ensembles);
+      if (statut !== 'aConfirmer' && statut !== 'vendu') continue;
+      const p = ligne(id, statut);
+      if (p) horsVente.push(p);
+    }
+    return { paires: out, horsVente, toutesLues: lu.toutesLues === true, sansNumero, vendusLus: !!vendus };
   }
   // Les paires que VRM a PUBLIÉES sur un site (marque de publication), dont l'annonce créée n'a pas été gardée par
   // son identifiant : un fait (jamais une ressemblance), montré « à vérifier » quand aucune annonce lue ne porte

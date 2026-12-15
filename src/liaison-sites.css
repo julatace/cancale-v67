@@ -72,6 +72,14 @@
 .n-lia-carte-sous > span { overflow-wrap: anywhere; }
 .n-lia-carte-sous > [data-ton="ambre"] { color: var(--n-ambre); font: var(--n-t-legende-fort); }
 
+/* ── (15 déc., relier-en-vente) Les groupes : « en vente » d'abord, « à confirmer » sous son titre, « pas en ligne » et
+   « vendus » repliés. Le titre d'un groupe ouvrable est un bouton texte (aria-expanded). Un article vendu dit quoi supprimer. ── */
+.n-lia-groupe { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.n-lia-groupe + .n-lia-groupe { margin-top: 16px; }
+.n-lia-groupe-titre { margin: 0; font: var(--n-t-legende-fort); color: var(--n-encre-2); text-transform: none; }
+.n-lia-groupe > .n-bouton-bloc { align-self: flex-start; }
+.n-lia-carte-vendu { font: var(--n-t-legende-fort); color: var(--n-encre); overflow-wrap: anywhere; }
+
 /* ── Les sorties, sous le plein ── */
 .n-lia-sorties { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
 
