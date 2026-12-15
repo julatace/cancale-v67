@@ -606,11 +606,14 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   const [seulSans, setSeulSans] = React.useState(false);   // (23 nov.) « N sans bordereau » filtre la liste
   const [feuilleAvant, setFeuilleAvant] = React.useState(false);
   const [cherche, setCherche] = React.useState(false);   // (8 déc., v3) au téléphone, la recherche s'ouvre par « ⋯ › Rechercher »
+  React.useEffect(() => { if (!cherche) setQ(''); }, [cherche]);   // (15 déc., ventes-iphone) recherche refermée ⇒ plus de filtre caché
   const ordinateur = useOrdinateur();
   const refCases = React.useRef(null);   // (15 déc., ventes-iphone) la rangée des cases au téléphone (la choisie entière à l'écran)
   // (9 déc., v4) le « ⋯ » du haut ouvre la feuille de Ventes au téléphone (la maquette n'a plus de « ⋯ » dans la rangée des pilules)
   React.useEffect(() => { if (ordinateur) return undefined; const f = (e) => { if (e && e.detail && e.detail.tab === 'ventes') { e.preventDefault(); setFeuilleGestes(true); } };
-    const c = () => setCherche(true);
+    // (15 déc., ventes-iphone — revue A #2109 : la loupe touchée une 2e fois, recherche ouverte, ne faisait rien) La loupe ouvre ET
+    // referme la recherche ; refermée, la liste n'est plus filtrée en silence (le mot tapé part avec elle).
+    const c = () => setCherche((v) => !v);
     window.addEventListener('vrm:v4-plus', f); window.addEventListener('vrm:vn-chercher', c);
     return () => { window.removeEventListener('vrm:v4-plus', f); window.removeEventListener('vrm:vn-chercher', c); }; }, [ordinateur]);
   // Combien « À régler » en a pour Ventes : la MÊME publication et la même règle que le bloc (src/designV2/aRegler.js `groupesDe`).

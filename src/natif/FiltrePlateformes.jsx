@@ -216,6 +216,8 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   const rangement = useRangement();
   const ensemble = rangement === 'ensemble';
   if (ensemble) { sites = []; choixSites = []; }
+  // (15 déc. soir, ventes-iphone — revue A #2109 : « Comptes Tous ») Sans choix, la pastille dit « Comptes » seul (« Tous » est le
+  // repos, dit dans `aria-label`) ; un choix posé se lit à côté (« Comptes vendeur_1 », « Comptes 2 comptes »).
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
   const unSeul = sites.length === 1 && !sites[0].pasLu && (seulSansToutes || !choixSites.length || choixSites[0] === sites[0].cle);
@@ -328,7 +330,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           attrs={{ 'data-fsc-ouvrir': 'comptes', 'data-fsc-actif': choixComptes.length ? '1' : '0', 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.comptes') + ' : ' + valComptes }}>
           <span className="n-ad-puce-pilule">
             <svg className="n-fsc-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M15.8 14.2c2.4-.2 4.2 1.4 4.7 4.3"/></svg>
-            <span className="n-fsc-l">{tr('fsc.comptes')}</span>{' '}<span className="n-fsc-v">{valComptes}</span>
+            <span className="n-fsc-l">{tr('fsc.comptes')}</span>{choixComptes.length ? <>{' '}<span className="n-fsc-v">{valComptes}</span></> : null}
             <svg className="n-fsc-chevron n-contour-menu" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
           </span>
         </Puce>

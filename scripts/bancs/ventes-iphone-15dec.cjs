@@ -9,8 +9,9 @@
 //       présent est coché, UNE pilule allumée : « Tous » (pas Vinted ET Vestiaire) ;
 //    D2 les nombres se tiennent : « Tous » = la somme des sites (et la note « Sans site » s'il en manque) ; la case choisie = la somme
 //       des sites cochés ; un filtre posé est DIT sous les cases (ou chaque pilule cochée est à l'écran) ;
-//    D3 (téléphone) la rangée des cases va d'un bord à l'autre ; la case choisie entière à l'écran ; une case coupée ne l'est qu'au
-//       BORD de l'écran (jamais dans la gouttière), le fondu du côté qui reste ;
+//    D3 (téléphone) aucune case coupée : les quatre entières dans la gouttière, la rangée passe à la ligne (ne défile pas de côté)
+//       — revue A #2109 (« Annulées » coupé à droite) ;
+//    D7 « Comptes » sans choix : la pastille dit « Comptes » seul ; D8 (téléphone) la loupe ouvre, puis referme la recherche ;
 //    D4 (téléphone) la date de chaque rangée est entière (elle passe en tête ; ce que la ligne coupe, c'est le compte) ;
 //    D5 chaque vente porte SON N° (celui de la fiche de SON annonce, par identité — titres identiques, N° différents), une vente sans
 //       N° par identité porte « N° ? », jamais un N° deviné ;
@@ -80,7 +81,7 @@ const lire = (pg) => pg.evaluate(() => {
   });
   const brut = (document.body.innerText.match(/\b(vq|fsc|fp|vt)\.[a-zA-Z]+/g) || []).slice(0, 5);
   return { f: f ? { options: f.getAttribute('data-fsc-options'), choix: f.getAttribute('data-fsc-sites'), bords: d && d.getAttribute('data-defile-bords') } : null, puces, vertical,
-    rangee: rr ? { g: Math.round(rr.left), d: Math.round(rr.right), bords: rangee.getAttribute('data-defile-bords') } : null, cases, filtreDit, rangs, brut, W: innerWidth };
+    rangee: rr ? { g: Math.round(rr.left), d: Math.round(rr.right), bords: rangee.getAttribute('data-defile-bords'), sw: rangee.scrollWidth, cw: rangee.clientWidth } : null, cases, filtreDit, rangs, brut, W: innerWidth };
 });
 
 (async () => {
@@ -114,12 +115,14 @@ const lire = (pg) => pg.evaluate(() => {
       };
       const casesTel = (L, quoi) => {
         if (!tel) return;
-        J.dit(vue, `D3 ${quoi} : la rangée des cases d’un bord à l’autre`, !!L.rangee && L.rangee.g <= 0 && L.rangee.d >= L.W, JSON.stringify(L.rangee));
+        // (15 déc. soir — revue A #2109 : « Annulées » coupé à droite à 390) AUCUNE case coupée, ni au bord : chaque case entière dans la
+        // gouttière de la page (16 px), la rangée ne défile pas de côté (elle passe à la ligne).
+        const M = 16;
         const a = L.cases.find((c) => c.on);
-        J.dit(vue, `D3 ${quoi} : la case choisie entière à l’écran`, !!a && a.g >= 0 && a.d <= L.W, JSON.stringify(a));
-        const coupees = L.cases.filter((c) => c.d > 0 && c.g < L.W && (c.g < 0 || c.d > L.W || (L.rangee && (c.g < L.rangee.g || c.d > L.rangee.d))));
-        J.dit(vue, `D3 ${quoi} : une case coupée ne l’est qu’au bord de l’écran`, coupees.every((c) => (c.g < 0 && c.d > 0) || (c.d > L.W && c.g < L.W)) && (!coupees.length || (L.rangee && L.rangee.g <= 0 && L.rangee.d >= L.W)), JSON.stringify({ coupees, rangee: L.rangee }));
-        J.dit(vue, `D3 ${quoi} : le fondu du côté qui reste à défiler`, !coupees.length || /[gd]/.test(String(L.rangee && L.rangee.bords)), JSON.stringify(L.rangee));
+        J.dit(vue, `D3 ${quoi} : la case choisie entière à l’écran`, !!a && a.g >= M && a.d <= L.W - M, JSON.stringify(a));
+        const coupees = L.cases.filter((c) => c.g < M || c.d > L.W - M);
+        J.dit(vue, `D3 ${quoi} : aucune case coupée — les quatre entières dans la gouttière`, L.cases.length === 4 && !coupees.length, JSON.stringify({ coupees, n: L.cases.length }));
+        J.dit(vue, `D3 ${quoi} : la rangée des cases ne défile pas de côté`, !!L.rangee && L.rangee.sw <= L.rangee.cw + 1, JSON.stringify(L.rangee));
       };
       const n5 = (rs, quoi) => {
         const vv = rs.filter((r) => r.site === 'vinted' && Object.prototype.hasOwnProperty.call(attendu, r.id));
@@ -166,6 +169,20 @@ const lire = (pg) => pg.evaluate(() => {
       J.dit(vue, 'D6 Retours et litiges : la transaction suspendue y est, dite « Suspendue »', !!s && /suspendu/i.test(s.mot), JSON.stringify(s || L.rangs.slice(0, 3)));
       if (tel) J.dit(vue, 'D4 Retours et litiges : l’état dit en entier (« Suspendue », jamais « Suspen… »)', !!s && s.motEntier === true, JSON.stringify(s));
       casesTel(L, 'Retours');
+      // D7 (revue A #2109) « Comptes » sans choix : la pastille dit « Comptes » seul (« Tous » est le repos) ; rien de rogné dedans.
+      const cpt = await pg.evaluate(() => { const b = [...document.querySelectorAll('[data-fsc-ouvrir="comptes"]')].find((x) => x.getClientRects().length); if (!b) return null;
+        const t = (b.innerText || '').replace(/\s+/g, ' ').trim(); const rog = [...b.querySelectorAll('span')].some((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflow !== 'visible');
+        return { t, actif: b.getAttribute('data-fsc-actif'), v: !!b.querySelector('.n-fsc-v'), rog }; });
+      J.dit(vue, 'D7 « Comptes » sans choix : sans « Tous » à côté, rien de rogné', !!cpt && cpt.actif === '0' && !cpt.v && !/\bTous\b/.test(cpt.t) && !cpt.rog, JSON.stringify(cpt));
+      // D8 (téléphone, revue A #2109) La loupe ouvre la recherche, touchée une 2e fois la referme.
+      if (tel) {
+        const loupe = '[data-vn-v4-chercher]';
+        const champ = () => pg.evaluate(() => [...document.querySelectorAll('[data-vn-champ]')].some((x) => x.getClientRects().length));
+        const okL = await pg.evaluate((s) => !!document.querySelector(s), loupe);
+        let ouvert = null, ferme = null;
+        if (okL) { await pg.click(loupe); await pg.waitForTimeout(500); ouvert = await champ(); await pg.click(loupe); await pg.waitForTimeout(500); ferme = await champ(); }
+        J.dit(vue, 'D8 la loupe ouvre la recherche, puis la referme', okL && ouvert === true && ferme === false, JSON.stringify({ okL, ouvert, ferme }));
+      }
       J.dit(vue, 'D0 aucune clé de traduction brute', !L.brut.length, JSON.stringify(L.brut));
       J.dit(vue, 'D0 aucune erreur JS', !Jp.erreurs.filter((e) => !/Service Worker/.test(e)).length, JSON.stringify(Jp.erreurs.slice(0, 3)));
     } catch (e) { J.dit(vue, 'le banc a tourné jusqu’au bout', false, String((e && e.stack) || e).slice(0, 300)); }

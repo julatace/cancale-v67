@@ -653,6 +653,12 @@
      demi-case posée dans la gouttière, la première case à 44) Sous la liste aussi, la rangée va d'un bord de l'écran à l'autre (la
      page la pose dans sa marge de 16 : elle en sort), la première case à 22 comme sous « En cours » et comme le titre. */
   :root:root body .n-vt-segment.vq-cases-tel > .n-v3-tuiles.n-cases4.vq-une-ligne { margin: 0 calc(-1 * var(--n-marge, 16px)) 22px !important; }
+  /* (15 déc. soir, ventes-iphone — revue A #2109 : « Annulées » coupé à droite à 390) Plus AUCUNE case coupée : quatre pilules de 44 ne
+     tiennent pas sur 346 px (« Retours et litiges » et un nombre à quatre chiffres), en aucune langue. La rangée PASSE À LA LIGNE
+     (deux lignes à 390 en français), dans la gouttière de 22 comme le titre et les rangées dessous ; plus de défilement, plus de fondu.
+     Le nombre garde sa place réservée (deux chiffres) : une pilule ne change de ligne qu'au-delà, jamais au chargement. */
+  :root:root body .vq-cases-tel .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne, :root:root body .n-vt-segment.vq-cases-tel > .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne { flex-wrap: wrap !important; row-gap: 8px !important; overflow: visible !important; scroll-snap-type: none !important; margin: 0 22px 22px !important; padding: 0 !important; -webkit-mask-image: none !important; mask-image: none !important; }
+  :root:root body .n-vt-segment.vq-cases-tel > .n-v3-tuiles.n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne { margin: 0 6px 22px !important; }
   :root:root body .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile { flex: none !important; height: 44px !important; width: auto !important; padding: 0 8px 0 16px !important; border-radius: 22px !important; scroll-snap-align: start !important; }
   :root:root body .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-corps { flex-direction: row !important; align-items: center !important; gap: 8px !important; width: auto !important; }
   :root:root body .n-cases4.vq-une-ligne.vq-une-ligne.vq-une-ligne .n-v3-tuile-libelle { order: 0 !important; height: auto !important; font: 500 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; overflow: visible !important; }
