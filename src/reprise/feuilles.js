@@ -158,9 +158,19 @@ function instantane() {
   return instant;
 }
 function modifier(f) { const o = proprietaire(); if (!o) return; instantane(); try { ecrireCarte(o, f(lireCarte(o))); } catch (_) {} }
-export const noterFeuille = (nom, p) => modifier((c) => noterFeuilleDans(c, nom, p));
+// L'étape notée par la feuille AVANT que l'écran ait noté la feuille elle-même (l'effet de l'enfant passe avant celui
+// du parent : l'article suivant de la file notait son étape, puis l'écran notait l'article sans elle — 15 déc.).
+const etapesEnAttente = new Map();
+export const noterFeuille = (nom, p) => modifier((c) => {
+  const r = noterFeuilleDans(c, nom, p); const att = etapesEnAttente.get(nom); etapesEnAttente.delete(nom);
+  return att && r[nom] && !r[nom].e && memeIdentite(r[nom].p, att.id) ? etapeDans(r, nom, att.id, att.e) : r;
+});
 export const noterEtapeFeuille = (nom, p, e) => {
-  modifier((c) => etapeDans(c, nom, p, e));
+  modifier((c) => {
+    const id = identiteFeuille(nom, p);
+    if (id && typeof e === 'string' && !(c[nom] && memeIdentite(c[nom].p, id))) etapesEnAttente.set(nom, { id, e }); else etapesEnAttente.delete(nom);
+    return etapeDans(c, nom, p, e);
+  });
   // La feuille remontée dans le même chargement (la file rebâtie, le suivi relu) retrouve l'étape où elle EST, pas
   // celle d'avant le chargement ni sa supposition de départ (15 déc.).
   const x = instant && instant[nom], id = identiteFeuille(nom, p);
@@ -186,4 +196,4 @@ export function prendreEtape(nom, p) {
   return x.e || null;
 }
 // Pour les bancs (jamais appelé par l'app) : oublier l'instantané lu.
-export function _oublierInstantane() { instant = null; instantOwner = ''; pris.clear(); etapesPrises.clear(); }
+export function _oublierInstantane() { etapesEnAttente.clear(); instant = null; instantOwner = ''; pris.clear(); etapesPrises.clear(); }

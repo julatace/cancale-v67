@@ -30,6 +30,7 @@ const MUTATIONS = {
   duree: ['feuilles.js', 'export const DUREE_FEUILLE_MS = 30 * 60000;', 'export const DUREE_FEUILLE_MS = 30 * 86400000;'],
   lien: ['feuilles.js', 'instant = deps.lien ? {} : lireCarte(o);', 'instant = lireCarte(o);'],
   deuxfois: ['feuilles.js', '  if (pris.has(nom)) return null;\n', ''],
+  attente: ['feuilles.js', 'return att && r[nom] && !r[nom].e && memeIdentite(r[nom].p, att.id) ? etapeDans(r, nom, att.id, att.e) : r;', 'return r;'],
   plancher: ['feuilles.js', 'const i = l.indexOf(plancher === undefined ? initiale : plancher);', 'const i = l.indexOf(initiale);'],
   remonte: ['feuilles.js', "  if (!pris.has(nom)) return null;\n  const x = instant && instant[nom]; const id", "  if (etapesPrises.has(nom) || !pris.has(nom)) return null;\n  const x = instant && instant[nom]; const id"],
   arriere: ['feuilles.js', 'return i >= 0 && l.indexOf(notee) < i ? initiale : notee;', 'return notee;'],
@@ -80,6 +81,11 @@ fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   F.noterEtapeFeuille('repub-main', { uid: '111', id: '9210' }, 'creer');
   const e3 = F.prendreEtape('repub-main', { uid: '111', id: '9210' }), eAutre = F.prendreEtape('repub-main', { uid: '111', id: '9299' });
   dit(eA === 'supprimer' && e2 === 'supprimer' && e3 === 'creer' && eAutre === null, 'F3 l’étape aussi : relue à chaque montée de la MÊME feuille, la dernière notée ; jamais pour une autre', { eA, e2, e3, eAutre });
+  // 15 déc. : l'article suivant de la file note son étape AVANT que l'écran note l'article ⇒ l'étape n'est pas perdue.
+  F.noterEtapeFeuille('repub-main', { uid: '111', id: '9220' }, 'photos');
+  F.noterFeuille('repub-main', { uid: '111', id: '9220', file: '111:9210,111:9220' });
+  F._oublierInstantane(); const xs = F.prendreFeuille('repub-main');
+  dit(xs && xs.p.id === '9220' && xs.e === 'photos', 'F3 l’étape notée par l’article avant que l’écran le note : gardée au rechargement', xs);
   F._oublierInstantane(); owner = 'u2';
   dit(F.prendreFeuille('repub-main') === null, 'F2 un autre vendeur ne la lit pas');
   owner = 'u1'; F._oublierInstantane(); lien = true;
