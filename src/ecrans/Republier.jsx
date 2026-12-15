@@ -53,7 +53,7 @@ const VoileAtelier = ({ onClick, children }) => {
 
 // ⟦← App.jsx #1⟧
 // (6 nov.) LES réglages de Republier — atelier ET « à la main » : une source, une règle par notion.
-import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, REDUCTIONS_RAPIDES, MODES_TITRE, bornerPhoto, photoNeutre, cssApercuPhoto, dessinerPhotoReglee, appliquerCouleursPixels, nomPhotoReglee, lotAppliquePrix, lotAppliqueTitre, lireReglagesRepub, reglagesGardes, reglagesAOuverture, resumeGardes, apercuRepub, annonceRepubliee, resumeReglages, prixChange, titreChange } from "../republierReglages.js";
+import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, PAS_REDRESSER, REDUCTIONS_RAPIDES, MODES_TITRE, bornerPhoto, photoNeutre, cssApercuPhoto, dessinerPhotoReglee, appliquerCouleursPixels, nomPhotoReglee, lotAppliquePrix, lotAppliqueTitre, lireReglagesRepub, reglagesGardes, reglagesAOuverture, resumeGardes, apercuRepub, annonceRepubliee, resumeReglages, prixChange, titreChange } from "../republierReglages.js";
 
 // ⟦← App.jsx #2⟧
 import { AccAvant, AccApres, AccEchec } from '../ui/Accompagne.jsx';
@@ -64,6 +64,7 @@ import { useOrdinateur, Bouton as BoutonN, BoutonIcone } from '../natif/index.js
 import { CompteV4 } from '../natif/CompteV4.jsx';
 import { GroupeV4, RangV4, FeuilleV4, IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
 import { BoutonBlanc, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc., maquette v4 47) l'atelier au fond v4   // (14 nov.) les quatre moments du geste
+const pasCurseur = (c) => (c && c.cle === 'rot' ? PAS_REDRESSER : c.pas);   // (14 déc.) redresser au dixième (PAS_REDRESSER)
 
 // ── ÉDITEUR DE PHOTO (recadrer / zoomer / redresser / éclaircir) ──────────────
 // Julien choisit une photo DEPUIS SON TÉLÉPHONE (sa photo d'origine, meilleure
@@ -1150,7 +1151,7 @@ function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', 
   const valeurSous = (ev, c, zone) => {
     const r = zone.getBoundingClientRect(); const bord = 14; const larg = Math.max(1, r.width - 2 * bord);
     const t = Math.max(0, Math.min(1, (ev.clientX - r.left - bord) / larg));
-    const brut = c.min + t * (c.max - c.min); const n = Math.round(brut / c.pas) * c.pas;
+    const brut = c.min + t * (c.max - c.min); const n = Math.round(brut / pasCurseur(c)) * pasCurseur(c);
     return Math.max(c.min, Math.min(c.max, Number(n.toFixed(4))));
   };
   const surPointeur = (c) => ({
@@ -1189,7 +1190,7 @@ function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', 
                 <span className="rg2-zero" style={{ left: `${zero}%` }}/>
                 <span className="rg2-poignee" style={{ left: `${pct}%` }}/>
               </span>
-              <input id={id} ref={(el) => { natifs.current[c.cle] = el; }} className="rg2-natif" type="range" min={c.min} max={c.max} step={c.pas} value={v} data-main-reglage={c.cle}
+              <input id={id} ref={(el) => { natifs.current[c.cle] = el; }} className="rg2-natif" type="range" min={c.min} max={c.max} step={pasCurseur(c)} value={v} data-main-reglage={c.cle}
                 aria-valuetext={valeurCurseur(c.cle, v)}
                 onChange={(ev) => poserVif(c.cle, Number(ev.target.value))}
                 onKeyUp={() => ecrire()} onBlur={() => ecrire()} onDoubleClick={() => neutreCle(c.cle)}/>
@@ -1792,6 +1793,7 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
     const lot = fichiers.slice(0, tailleLot(ph));
     try {
       poser({ auto: 'envoi' });
+      if (!peutPartagerFichiers(lot)) throw new Error('partage');   // testé plus haut sur la 1re photo ; le lot entier, ici (audit-safari D)
       await navigator.share({ files: lot, title: lot.length < fichiers.length ? `${titre} · 1–${lot.length}` : titre });
       poser({ envoi: 'partage', envoyees: lot.length, enregistre: lot.length >= fichiers.length ? 'partage' : null, erreur: false, auto: 'partage' });
     } catch (e) { poser(e && e.name === 'AbortError' ? { auto: 'ferme' } : lot.length > LOT_PARTAGE && e && e.name !== 'NotAllowedError' ? { auto: 'lots', lotMax: LOT_PARTAGE } : { auto: 'toucher' }); }
@@ -2620,7 +2622,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
               {/* (30 oct.) Cinq curseurs toujours dépliés pour un réglage rare : repliés. */}
               <details className="vrm-repli" data-republier-retouche={regNeutre ? 'non' : 'oui'}>
                 <summary style={summ}>{regNeutre ? 'Photos telles quelles · retoucher' : 'Photos retouchées · modifier'}</summary>
-                {CURSEURS_PHOTO.map((c) => curseur(c.l, c.cle, c.min, c.max, c.pas))}
+                {CURSEURS_PHOTO.map((c) => curseur(c.l, c.cle, c.min, c.max, pasCurseur(c)))}
                 {(presets.length > 0 || !regNeutre) && <div className="vrm-b-rangee" style={{ justifyContent: 'flex-start', marginTop: 4 }}>
                   {presets.map((p) => <Bouton key={p.nom} className="vrm-b-petit" data-republier-preset={p.nom} onClick={() => setReg({ ...REPUB_REG_DEF, ...p.r })}>{p.nom}</Bouton>)}
                   {!regNeutre && <Bouton variante="discret" data-republier-reglage-zero onClick={() => setReg({ ...REPUB_REG_DEF })}>Photos d'origine</Bouton>}

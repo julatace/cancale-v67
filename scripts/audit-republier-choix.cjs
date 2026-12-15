@@ -92,8 +92,9 @@ function juger() {
     'T1 temps réel : l\'aperçu suit le doigt (rAF), le réglage s\'écrit au relâché (pas à chaque pas)');
   dit(!/vrm-rg-pres-couv/.test(cur) && /className="rg2-ap-calque"/.test(cur) && /\.rg2-avant-apres \{[^}]*aspect-ratio: 4 \/ 5/.test(CSS), 'T2 le GRAND aperçu « Après » (plus la vignette de 72 px qui le vidait)');
   dit(/className="rg2-avant-apres"[^>]*data-sans-visionneuse=""/.test(cur), 'T2b maintenir l’aperçu n’ouvre pas la visionneuse (data-sans-visionneuse)');
-  const RR = lire('republierReglages.js'); const pasRot = /\{ cle: 'rot',[^}]*pas: ([0-9.]+) \}/.exec(RR);
-  dit(!!pasRot && Number(pasRot[1]) <= 0.1, 'T3 redresser au dixième de degré', pasRot ? pasRot[1] : '');
+  // (intégration) le pas d'AFFICHAGE vit à part (PAS_REDRESSER) : CURSEURS_PHOTO est copiée dans l'extension (GARDES_APP).
+  const RR = lire('republierReglages.js'); const pasRot = /export const PAS_REDRESSER = ([0-9.]+);/.exec(RR);
+  dit(!!pasRot && Number(pasRot[1]) <= 0.1 && /const pasCurseur = \(c\) => \(c && c\.cle === 'rot' \? PAS_REDRESSER : c\.pas\);/.test(RP) && /step=\{pasCurseur\(c\)\}/.test(RP), 'T3 redresser au dixième de degré', pasRot ? pasRot[1] : '');
   const repli = tranche(RP, 'const reglagePhotos = photos.length > 0 ? (', ') : null;');
   dit(repli && !/<Pourquoi/.test(repli) && /pourquoiReglages=\{/.test(RP), 'T4 un seul « Pourquoi ? » à l\'étape Photos');
   dit(!/onRepublier=\{[^\n]*setRepubMainOuvert\(/.test(CPT) && (CPT.match(/setChoixRepub\(\[a\]\); \}\}/g) || []).length >= 2, 'R13 photos entre comptes : « Republier » ouvre le choix (aucun onRepublier vers « à la main » direct)');
@@ -113,7 +114,8 @@ if (process.argv.includes('--mutation')) {
     ['ecrans/Republier.jsx', 'return f.length <= LOT_PARTAGE || peutPartagerFichiers(f) ? Math.max(1, f.length) : LOT_PARTAGE;', 'return LOT_PARTAGE;'],
     ['ecrans/Republier.jsx', 'export const QUALITE_JPEG = 0.95;', 'export const QUALITE_JPEG = 0.8;'],
     ['ecrans/Republier.jsx', 'onChange={(ev) => poserVif(c.cle, Number(ev.target.value))}', 'onChange={(ev) => { const n = Number(ev.target.value); poserRegs((x) => ({ photo: { ...x.photo, [c.cle]: n } })); }}'],
-    ['republierReglages.js', "{ cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.1 }", "{ cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.5 }"],
+    ['republierReglages.js', "export const PAS_REDRESSER = 0.1;", "export const PAS_REDRESSER = 0.5;"],
+    ['ecrans/Republier.jsx', "step={pasCurseur(c)}", "step={c.pas}"],
     ['ecrans/Comptabilite.jsx', 'setPhotosComptesOuvert(false); setChoixRepub([a]); }}', 'setPhotosComptesOuvert(false); setRepubMainOuvert(a); }}'],    ['ecrans/Republier.jsx', 'data-rg-avant-apres="" data-sans-visionneuse=""', 'data-rg-avant-apres=""'],
   ];
   let rouges = 0;

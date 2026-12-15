@@ -42,8 +42,12 @@ export const PHOTO_NEUTRE = Object.freeze({ rot: 0, bright: 1, contrast: 1, sat:
 // Les curseurs de l'atelier (libellés, bornes, pas) : les bornes sont CELLES de
 // l'extension (`reglagesPhotoSurs` : ±15°, lumière et contraste 0,5–1,5, saturation
 // 0–2, zoom 1–2) — une valeur que l'extension ramènerait ne s'affiche jamais.
+// (14 déc., republier-main-cote) Le curseur « Redresser » de l'écran va au DIXIÈME de degré (« pas d'un coup ») : un pas
+// d'AFFICHAGE seulement, à part de CURSEURS_PHOTO (dont la copie vit dans l'extension, GARDES_APP — les bornes, elles, ne
+// changent pas). Republier.jsx le lit par `pasCurseur`.
+export const PAS_REDRESSER = 0.1;
 export const CURSEURS_PHOTO = Object.freeze([
-  { cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.1 },   // (14 déc.) au dixième de degré : « pas d'un coup »
+  { cle: 'rot', l: 'Redresser', min: -15, max: 15, pas: 0.5 },
   { cle: 'bright', l: 'Luminosité', min: 0.5, max: 1.5, pas: 0.01 },
   { cle: 'contrast', l: 'Contraste', min: 0.5, max: 1.5, pas: 0.01 },
   { cle: 'sat', l: 'Saturation', min: 0, max: 2, pas: 0.01 },
