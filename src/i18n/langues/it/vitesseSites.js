@@ -17,5 +17,5 @@ export default {
   "vit.carte.passu": "Le tue vendite non sono ancora lette",
   "vit.carte.peu": "Non ancora abbastanza vendite datate",
   "vit.carte.pourquoi": "Per ogni modello, il numero mediano di giorni tra la pubblicazione e la vendita, sito per sito, dall'inizio. Il numero piccolo sotto ogni tempo è il numero di vendite datate. Il modello è letto nel titolo: una statistica, non un'identità. Meno di {min} vendite datate: «—». Nessun prezzo è consigliato.",
-  "vit.carte.autres": {"one": "Un altro modello ha abbastanza vendite: sono mostrati i più venduti.", "other": "Altri {n} modelli hanno abbastanza vendite: sono mostrati i più venduti."},
+  "vit.carte.autres": {"one": "{n} altro modello ha abbastanza vendite: sono mostrati i più venduti.", "other": "Altri {n} modelli hanno abbastanza vendite: sono mostrati i più venduti."},
 };

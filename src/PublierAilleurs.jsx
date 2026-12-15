@@ -16,8 +16,8 @@ import { nomPlateforme } from './plateformes.js';
 import './styles-annonces-outils.css';
 import './styles-publier-ailleurs.css';
 import './styles-publier-ailleurs-feuille.css';   // (20 nov.) la feuille, à la demande (budget de démarrage)
-import { EncartPhotosAutresComptes } from './PhotosEntreComptes.jsx';
-import { VitesseModele } from './VitesseSites.jsx';   // (15 déc., lot vitesse-par-site) le délai de vente de ce modèle, site par site   // (11 nov., lot photos-comptes)
+import { EncartPhotosAutresComptes } from './PhotosEntreComptes.jsx';   // (11 nov., lot photos-comptes)
+import { VitesseModele } from './VitesseSites.jsx';   // (15 déc., lot vitesse-par-site) le délai de vente de ce modèle, site par site
 import { BoutonIcone as BoutonIconeNatif } from './natif/Bouton.jsx';
 import { Glyphe as GlypheNatif } from './natif/icones.jsx';
 import { useFaitsAgir, agirMaintenant } from './agir/porte.js';

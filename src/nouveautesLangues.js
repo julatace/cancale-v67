@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'vitesse-par-site': {
+    en: ['Time to sell, site by site', 'How many days this model takes to sell, on each site.'],
+    es: ['El tiempo de venta, sitio por sitio', 'Cuántos días tarda este modelo en venderse, en cada sitio.'],
+    it: ['Il tempo di vendita, sito per sito', 'Quanti giorni impiega questo modello a vendersi, su ogni sito.'],
+    de: ['Die Verkaufsdauer, Seite für Seite', 'Wie viele Tage dieses Modell zum Verkauf braucht, auf jeder Seite.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],

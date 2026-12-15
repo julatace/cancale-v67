@@ -78,6 +78,8 @@ export function phraseVitesse(r) {
   const morceaux = r.sites.filter((s) => s.assez).map((s) => tr('vit.morceau', { j: joursTexte(s.mediane), site: NOM_SITE[s.site] }));
   return tr('vit.phrase', { liste: morceaux.join(', '), n: r.nDelai });
 }
+// Le nom d'un modèle, lu tel que la règle le rend (« dunk », « air max 90 ») : une majuscule à chaque mot (comme Prix du marché).
+export const nomModele = (m) => String(m || '').replace(/(^|\s)\S/g, (c) => c.toUpperCase());
 const sitesPasLus = (passu) => passu.map((s) => NOM_SITE[s]).join(', ');
 
 // ── LA FICHE D'UN ARTICLE, « PUBLIER AILLEURS » ─────────────────────────────
@@ -107,7 +109,7 @@ export function VitesseModele({ titre, item = null }) {
         ))}
       </ul>
       <Pourquoi attrs={{ 'data-vitesse-pourquoi': '' }}>
-        <p>{tr('vit.pourquoi', { modele: r.modele, min: SEUIL_VITESSE })}</p>
+        <p>{tr('vit.pourquoi', { modele: nomModele(r.modele), min: SEUIL_VITESSE })}</p>
         {r.passu.length ? <p>{tr('vit.pasLus', { sites: sitesPasLus(r.passu) })}</p> : null}
       </Pourquoi>
     </section>
@@ -135,7 +137,7 @@ export default function VitesseParSiteCarte() {
                 </div>
                 {V.modeles.map((m) => (
                   <div key={m.modele} className="vrm-vit-ligne" role="row" data-vit-modele={m.modele} data-vitesse-n={m.nDelai} aria-label={phraseVitesse(m)}>
-                    <span className="vrm-vit-cell-modele" role="rowheader"><b>{m.modele}</b><small>{tr('vit.sur', { n: m.nDelai })}</small></span>
+                    <span className="vrm-vit-cell-modele" role="rowheader"><b>{nomModele(m.modele)}</b><small>{tr('vit.sur', { n: m.nDelai })}</small></span>
                     {V.sitesVus.map((site) => { const s = m.sites.find((x) => x.site === site); return (
                       <span key={site} className="vrm-vit-cell" role="cell" data-vit-site={site} data-vit-su={s.su ? '1' : '0'} data-vit-assez={s.assez ? '1' : '0'} data-vit-n={s.nDelai == null ? '' : s.nDelai} data-vit-mediane={s.mediane == null ? '' : s.mediane}>
                         <b>{s.assez ? joursTexte(s.mediane) : '—'}</b><small>{!s.su ? tr('vit.pasLu') : s.n ? nombre(s.nDelai) : ''}</small>
