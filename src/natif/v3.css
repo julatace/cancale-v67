@@ -767,3 +767,129 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root body .vrm-set .vrm-set-tete > .vrm-set-h1 { font: 700 30px/36px var(--n-police) !important; letter-spacing: -.025em !important; }
 }
 }
+
+/* ── (14 déc., Julien : « des boutons beaux, sobres, qui sont parfaitement faits ») LA FAMILLE DES BOUTONS, UNE SEULE ───────────────
+   Mesuré avant (sonde sur 8 écrans) : rayons 8, 10, 999 et « 8 / 12 » (une bordure transparente de 4 px qui ovalisait le coin),
+   graisses 500 et 600 mêlées, un plein « indisponible » peint comme un plein actif, aucun survol à la souris. Ici, dans les jetons
+   v3 et rien d'autre : la PILULE de la v3 (rayon plein), 44 au doigt, libellé 15/600, icône 18 alignée sur le texte (écart 8).
+     plein       l'encre (`--n-v3-actif`) — sa hauteur reste celle de la maquette v4 (54 au téléphone) ;
+     teinte      la surface 2 (`--n-v3-surface-2`), encre ;
+     texte       sans fond ; un fond de surface 2 seulement sous le doigt ou la souris ;
+     destructif  comme texte ; armé (2e toucher attendu) : l'ambre de « geste à faire », jamais rouge (§7) ;
+     compact     32 à la SOURIS (tableaux, barres d'outils), toujours 44 au doigt ; 13/600.
+   Appuyé : un voile (opacité, fond) — jamais une autre couleur ; focus clavier : l'anneau d'encre de la v3 ; indisponible : grisé
+   LISIBLE (`--n-v3-faible` sur surface 2, 4,5:1), sans survol. Les pilules (`.n-contour`, `.n-action`) gardent leur dessin. */
+@layer vrm-v3 {
+  :root:root body .n-bouton[data-n-variante]:not(.n-contour):not(.n-action) {
+    min-height: 44px !important; border: 0 !important; border-radius: 999px !important; background-clip: border-box !important;
+    gap: 8px !important; letter-spacing: -.1px !important; line-height: 20px !important; font-weight: 600 !important;
+    transition: background-color 120ms ease-out, opacity 120ms ease-out, color 120ms ease-out, transform 90ms ease-out !important; }
+  :root:root body .n-bouton[data-n-variante]:not(.n-contour):not(.n-action):not([data-n-taille="compact"]) { font-size: 15px !important; }
+  :root:root body .n-bouton[data-n-variante="teinte"]:not(.n-contour):not(.n-action) {
+    padding: 0 18px !important; background-color: var(--n-v3-surface-2) !important; box-shadow: none !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-bouton:is([data-n-variante="texte"], [data-n-variante="destructif"]):not(.n-contour):not(.n-action) {
+    padding: 0 12px !important; background-color: transparent !important; box-shadow: none !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-bouton[data-n-variante="destructif"][data-n-arme]:not(.n-contour):not(.n-action) {
+    padding: 0 16px !important; background-color: var(--n-ambre-fond) !important; color: var(--n-ambre) !important; }
+  :root:root body .n-bouton[data-n-ton="ambre"]:not(.n-contour):not(.n-action) { color: var(--n-ambre) !important; }
+  :root:root body .n-bouton[data-n-variante="plein"]:not(.n-contour):not(.n-action) { padding: 0 20px !important; box-shadow: none !important; }
+  /* l'icône : 18, centrée sur la ligne du libellé, jamais tassée */
+  :root:root body .n-bouton:not(.n-contour):not(.n-action) > .n-bouton-icone { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: none !important; width: 18px !important; height: 18px !important; margin: 0 !important; line-height: 0 !important; }
+  :root:root body .n-bouton:not(.n-contour):not(.n-action) > .n-bouton-icone svg { width: 18px !important; height: 18px !important; }
+  :root:root body .n-bouton:not(.n-contour):not(.n-action) > .n-roue { width: 16px !important; height: 16px !important; flex: none !important; }
+  /* appuyé : un voile, rien ne change de couleur ni de place (le 0,97 de mouvements.css reste) */
+  :root:root body .n-bouton[data-n-variante="plein"]:not([aria-disabled="true"]):is(:active, [data-n-force="appui"]) { opacity: .84 !important; }
+  :root:root body .n-bouton[data-n-variante="teinte"]:not(.n-contour):not(.n-action):not([aria-disabled="true"]):is(:active, [data-n-force="appui"]) { background-color: var(--n-v3-trait) !important; filter: none !important; }
+  :root:root body .n-bouton:is([data-n-variante="texte"], [data-n-variante="destructif"]:not([data-n-arme])):not(.n-contour):not(.n-action):not([aria-disabled="true"]):is(:active, [data-n-force="appui"]) { background-color: var(--n-v3-surface-2) !important; }
+  /* focus au clavier : l'anneau de la v3, détaché du bord */
+  :root:root body .n-bouton:not(.n-contour):not(.n-action):is(:focus-visible, [data-n-force="focus"]),
+  :root:root body .n-bouton-icone-seule:is(:focus-visible, [data-n-force="focus"]) { outline: 2px solid var(--n-v3-encre) !important; outline-offset: 2px !important; }
+  /* indisponible : grisé lisible (le plein compris — il ne se peint plus comme un plein actif) ; « en cours » garde son dessin */
+  :root:root body .n-bouton[data-n-variante]:not(.n-contour):not(.n-action)[aria-disabled="true"]:not([aria-busy="true"]),
+  :root:root body .vrm-main .n-bouton[data-n-variante="plein"][aria-disabled="true"]:not([aria-busy="true"]),
+  :root:root body .n-feuille .n-bouton[data-n-variante="plein"][aria-disabled="true"]:not([aria-busy="true"]) {
+    background-color: var(--n-v3-surface-2) !important; color: var(--n-v3-faible) !important; box-shadow: none !important; opacity: 1 !important; filter: none !important; cursor: default !important; }
+  :root:root body .n-bouton:is([data-n-variante="texte"], [data-n-variante="destructif"]):not(.n-contour):not(.n-action)[aria-disabled="true"]:not([aria-busy="true"]) { background-color: transparent !important; }
+  :root:root body .n-bouton[aria-busy="true"]:not(.n-contour):not(.n-action) { cursor: progress !important; }
+  /* l'icône seule (BoutonIcone) : le même voile et le même rond */
+  :root:root body .n-bouton-icone-seule:not([aria-disabled="true"]):is(:active, [data-n-force="appui"]) { background-color: var(--n-v3-surface-2) !important; }
+  /* à la souris : un survol, discret, de la même matière ; compact = 32 dessinés */
+  @media (hover: hover) and (pointer: fine) {
+    :root:root body .n-bouton[data-n-variante]:not(.n-contour):not(.n-action)[data-n-taille="compact"] { min-height: 32px !important; padding: 0 12px !important; font-size: 13px !important; line-height: 16px !important; gap: 6px !important; }
+    :root:root body .n-bouton[data-n-taille="compact"]:not(.n-contour):not(.n-action) > .n-bouton-icone, :root:root body .n-bouton[data-n-taille="compact"]:not(.n-contour):not(.n-action) > .n-bouton-icone svg { width: 16px !important; height: 16px !important; }
+    :root:root body .n-bouton[data-n-variante="plein"]:not([aria-disabled="true"]):hover { opacity: .9 !important; }
+    :root:root body .n-bouton[data-n-variante="teinte"]:not(.n-contour):not(.n-action):not([aria-disabled="true"]):hover { background-color: var(--n-v3-trait) !important; }
+    :root:root body .n-bouton:is([data-n-variante="texte"], [data-n-variante="destructif"]:not([data-n-arme])):not(.n-contour):not(.n-action):not([aria-disabled="true"]):hover { background-color: var(--n-v3-surface-2) !important; }
+    :root:root body .n-bouton-icone-seule:not([aria-disabled="true"]):hover { background-color: var(--n-v3-surface-2) !important; }
+  }
+  @media (pointer: coarse) {
+    :root:root body .n-bouton[data-n-variante]:not(.n-contour):not(.n-action)[data-n-taille="compact"] { font-size: 15px !important; }
+  }
+}
+/* (14 déc.) Ventes · « Toutes · 180 » sous les quatre cases : un LIEN discret (gris 15/500), pas un second titre gras. */
+@layer vrm-v3 {
+  :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante] { min-height: 44px !important; padding: 0 4px !important; color: var(--n-v3-gris) !important; font-size: 15px !important; font-weight: 500 !important; background-color: transparent !important; }
+  :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante][aria-pressed="true"] { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  @media (max-width: 759px) { :root:root body .vq-toutes-ligne .n-bouton.vq-toutes[data-n-variante] { padding-left: 0 !important; } }
+}
+/* (14 déc.) Ventes à l'ordinateur : la rangée « En cours · Terminées · Annulées · Retours et litiges · Toutes » était bornée à 560 px
+   (tableau.css) — « Toutes 180 » coupé sous le fondu. Elle prend la largeur de l'écran ; rien d'autre ne bouge. */
+@layer vrm-v3 {
+  @media (min-width: 760px) { :root:root body .n-tt-colle .n-vt-segment { max-width: none !important; } }
+}
+/* (14 déc., audit #23) Le tableau de Ventes : « 🔗 » et « + prix » sur CHAQUE rangée étaient deux mini-boutons cerclés. Ils restent
+   (le geste « Relier » et la saisie du prix d'achat, §2.5), mais SANS cadre, en gris : la rangée reste une rangée ; la matière ne
+   revient qu'au survol ou au clavier. Les états « Relié » et « Acheté 30 € » ne changent pas. */
+@layer vrm-v3 {
+  :root:root body .n-tt-td .n-vt-achat[data-vt-achat="libre"],
+  :root:root body .n-tt-td .n-vt-achat[data-vt-achat="libre"] :is(.n-vt-relier, .n-vt-plus-prix) {
+    border: 0 !important; background: transparent !important; box-shadow: none !important; outline-color: var(--n-v3-encre) !important; }
+  :root:root body .n-tt-td .n-vt-achat[data-vt-achat="libre"] { gap: 2px !important; }
+  :root:root body .n-tt-td .n-vt-achat[data-vt-achat="libre"] :is(.n-vt-relier, .n-vt-plus-prix) { border-radius: 999px !important; color: var(--n-v3-gris) !important; font-weight: 500 !important; }
+  :root:root body .n-tt-td .n-vt-achat[data-vt-achat="libre"] :is(.n-vt-relier, .n-vt-plus-prix) :is(svg, .n-vt-relier-rond) { color: inherit !important; background: none !important; box-shadow: none !important; }
+  :root:root body .n-tt-td .n-vt-achat[data-vt-achat="libre"] :is(.n-vt-relier, .n-vt-plus-prix):is(:hover, :focus-visible) { background: var(--n-v3-surface-2) !important; color: var(--n-v3-encre) !important; }
+}
+/* (14 déc., audit #18 — « jamais deux pleins à la fois ») Ventes et Achats au téléphone (Achats depuis le 14 déc., finition) : la case choisie (« 60 En cours ») n'est plus pleine
+   d'encre à côté de « Imprimer N bordereaux » (LE plein de l'écran) ; elle se dit par un trait d'encre de 2 px et son libellé à l'encre. */
+@layer vrm-v3 {
+  :root:root:root body :is(.vq-tuiles, .av3-tuiles).n-cases4 .n-v3-tuile.is-actif { background: var(--n-v3-surface) !important; color: var(--n-v3-encre) !important; box-shadow: inset 0 0 0 2px var(--n-v3-encre) !important; }
+  :root:root:root body :is(.vq-tuiles, .av3-tuiles).n-cases4 .n-v3-tuile.is-actif :is(.n-v3-tuile-valeur, .n-v3-tuile-libelle, .n-v3-tuile-sous) { color: var(--n-v3-encre) !important; }
+}
+/* (14 déc., audit #23 — « 4 étages de contrôles avant la liste ») Ventes à l'ordinateur : « En cours · Terminées · Annulées · Retours ·
+   Toutes » et, sous En cours, « À envoyer · En route » sur UNE ligne (un filet fin les sépare) ; elle passe à la ligne si elle ne tient pas. */
+@layer vrm-v3 {
+  @media (min-width: 760px) {
+    :root:root body .n-tt-colle .n-vt-segment { display: flex !important; flex-wrap: wrap !important; align-items: center !important; column-gap: 14px !important; }
+    :root:root body .n-tt-colle .n-vt-segment > .n-segmente { flex: 0 1 auto !important; width: auto !important; max-width: 100% !important; }
+    :root:root body .n-tt-colle .n-vt-segment > .n-segmente + .n-segmente { position: relative !important; padding-left: 15px !important; }
+    :root:root body .n-tt-colle .n-vt-segment > .n-segmente + .n-segmente::before { content: '' !important; position: absolute !important; left: 0 !important; top: 50% !important; height: 20px !important; margin-top: -15px !important; width: 1px !important; background: var(--n-v3-bord) !important; }
+  }
+}
+/* (14 déc., finition Ventes — « New Balance xt… » : la taille disparaissait) Les rangées de Ventes au téléphone (À envoyer, En route,
+   et donc `?tab=colis`) : le TITRE se lit sur deux lignes au plus, comme Annonces (PR #2078) ; le prix reste sur la ligne du titre, la
+   ligne N° · limite dessous, sous le titre ET le prix. La rangée garde ses 76 px (8 + 2 × 19 + 2 + 20 + 8) : toutes de même hauteur,
+   qu'un titre tienne sur une ligne ou deux (onglets-v3 V11). */
+@layer vrm-v3 {
+  :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) > .n-v3-ligne-corps { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto !important; align-content: center !important; align-items: center !important; column-gap: 14px !important; row-gap: 2px !important;
+    padding-block: 8px !important; min-height: 76px !important; box-sizing: border-box !important; }
+  :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) > .n-v3-ligne-corps > .n-v3-vignette { grid-column: 1 !important; grid-row: 1 / span 2 !important; align-self: center !important; }
+  :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) > .n-v3-ligne-corps > .n-v3-ligne-textes { display: contents !important; }
+  :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-titre { grid-column: 2 !important; grid-row: 1 !important; align-self: end !important; min-width: 0 !important;
+    display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; line-clamp: 2 !important; white-space: normal !important;
+    overflow: hidden !important; text-overflow: ellipsis !important; overflow-wrap: anywhere !important; max-height: 38px !important; }
+  :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-valeur { grid-column: 3 !important; grid-row: 1 !important; align-self: start !important; }
+  :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-sous { grid-column: 2 / span 2 !important; grid-row: 2 !important; align-self: start !important; min-width: 0 !important; margin-top: 0 !important; }
+}
+/* (15 déc., intégration avec la ligne du transport de main) La 3e ligne (`sous2`, transport) sous cette grille : l'écart de 2 px
+   entre les lignes s'ajoute déjà, elle descend de 8 au lieu de 10 — la rangée garde la hauteur de la v4 (onglets-v3 V8). */
+@layer vrm-v3 { :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-sous2 { grid-column: 1 / -1 !important; grid-row: 3 !important; margin-top: 8px !important; } }
+/* … et la ligne N° · limite garde sa hauteur lue (20) pendant l'attente : vide (N° pas encore su), elle faisait 17 et la ligne du
+   transport remontait de 3 px puis redescendait (onglets-v3 V1). */
+@layer vrm-v3 { :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-sous { min-height: 20px !important; } }
+/* (14 déc., finition) « · 27 dates limites à vérifier » dans l'en-tête d'À envoyer : son nombre change pendant la lecture (26 → 27) ;
+   en bloc insécable aux chiffres de même chasse, il ne fait plus bouger le texte autour (onglets-v3 V1, layout-shift 0,0001). */
+@layer vrm-v3 { :root:root body .n-vn-a-verifier-n { display: inline-block !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; } }
+/* … et posé au bord DROIT de l'en-tête : le nombre d'« À envoyer · 30 » qui arrive (« — » → 30) le décalait de 4 px ; à droite, il ne
+   dépend plus que de lui-même. Le « · » qui les séparait reste pour le lecteur d'écran seulement. */
+@layer vrm-v3 { :root:root body [data-vn-v4-section="envoyer"] .n-v4-lab:has(.n-vn-a-verifier-n) { display: flex !important; justify-content: space-between !important; align-items: baseline !important; gap: 12px !important; font-variant-numeric: tabular-nums !important; } }
