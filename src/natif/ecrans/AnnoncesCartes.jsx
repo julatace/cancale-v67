@@ -143,6 +143,12 @@ export function CarteAnnonce({ a, onOuvrir, onGestes = null, selection = null, e
 // de l'article ; toucher la rangée ouvre sa fiche). Deux formes à comparer : 'a' = le prix à droite, en haut (et « mini »
 // dessous) ; 'b' = le prix en gras DANS la méta, le titre a toute la largeur. L'état n'est dit (étiquette douce) que s'il n'est pas
 // « en ligne » et pas déjà dit par l'en-tête du compte (« Compte bloqué »).
+// « Modèle long · 42 » : le dernier mot, « · » et la taille ne se séparent pas (une boîte `nowrap`), le texte est inchangé.
+function titreColle(t) {
+  const i = t.lastIndexOf(' · '); if (i < 0) return t;
+  const j = t.lastIndexOf(' ', i - 1);
+  return <>{t.slice(0, j + 1)}<span style={{ whiteSpace: 'nowrap' }}>{t.slice(j + 1)}</span></>;
+}
 export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selection = null, euros, depuisTexte, nomSite, Icon = null, Photo = null, plusVue = null, attrs = null, groupe = false, rapides = null, revele = null, etatDit = null, plusAuGlisse = false, v4 = false }) {
   // (8 déc., maquette v3) `plusAuGlisse` : la maquette de Julien n'a pas de « ⋯ » sur la rangée — les gestes de l'article passent
   // dans le glissement (« Plus », à côté de Baisser et Republier) et par un appui long ; la feuille des gestes est la même.
@@ -211,15 +217,21 @@ export function RangeeArticle({ a, forme = 'a', onOuvrir, onGestes = null, selec
               étiquette d'état sur la rangée (Julien : « enlève les textes de merde ») ; la raison d'une case grisée reste (sélection). */}
           {v4 ? <>
             <span className="n-ar-texte">
-              <span className="n-ar-titre">{a.titre ? titreTaille(a.titre, a.taille) : tr('egalite.sansTitre')}</span>
+              {/* (14 déc.) titre sur 2 lignes : « · 42 » reste collé au dernier mot du modèle (jamais en tête de ligne — banc
+                  nouveau-vendeur), par une boîte insécable ; le TEXTE reste le même, espaces ordinaires (banc studio-photo) */}
+              <span className="n-ar-titre">{a.titre ? titreColle(titreTaille(a.titre, a.taille)) : tr('egalite.sansTitre')}</span>
               <span className="n-ar-meta" data-ar-attente={a.numPasSu ? '' : undefined} style={a.numPasSu ? { visibility: 'hidden' } : undefined}>
                 {a.numero ? (a.doublon ? <Plaque numero={a.numero} doublon/> : <span className="n-v3-n n-ar-etiq" data-inv-n={a.numero}>{a.numero}</span>) : null}
-                <span className="n-ar-v4-lieu" data-ad-raison={grise && selection.raison ? '' : undefined}>{grise && selection.raison ? selection.raison : trace ? texteTrace(trace)
-                  : [a.sites.map((x) => nomSite(x)).join(' + '), a.depuis != null ? (Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)) : ''].filter(Boolean).join(' · ')}</span>
+                {/* (14 déc., Julien : « laisse bien les logos… ces choses inutiles, tu les enlèves ») Le site est SON logo (le nom au lecteur
+                    d'écran), puis l'âge : « 295 [logo] 13 j » — moins de mots, la même information. */}
+                {grise && selection.raison ? <span className="n-ar-v4-lieu" data-ad-raison="">{selection.raison}</span> : trace ? <span className="n-ar-v4-lieu">{texteTrace(trace)}</span>
+                  : <>{a.sites.map((x) => <LogoSite key={x} site={x} taille={16} nom={nomSite(x)}/>)}
+                    {a.depuis != null ? <span className="n-ar-v4-lieu" data-ad-stat="jours">{Date.now() - a.depuis < 864e5 ? tr('inv.age.jour') : depuisTexte(a.depuis)}</span> : null}</>}
               </span>
             </span>
-            <span className="n-ar-v4-droite">{prix}<span className="n-ar-v4-fav" data-ad-stat="favoris" aria-label={a.favoris != null ? tr('egalite.favoris', { n: a.favoris }) : undefined}>
-              {a.favoris != null ? <><svg className="n-v4a-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><span aria-hidden="true">{a.favoris}</span></> : null}</span></span>
+            <span className="n-ar-v4-droite">{prix}<span className="n-ar-v4-fav" data-ad-stat="favoris" aria-label={a.favoris > 0 ? tr('egalite.favoris', { n: a.favoris }) : undefined}>
+              {/* (14 déc.) « ♡ 0 » sur chaque rangée était du bruit : le cœur ne se montre que s'il y a des favoris */}
+              {a.favoris > 0 ? <><svg className="n-v4a-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/></svg><span aria-hidden="true">{a.favoris}</span></> : null}</span></span>
           </> : <span className="n-ar-texte">
             <span className="n-ar-haut">
               <span className="n-ar-titre">{a.titre || tr('egalite.sansTitre')}</span>

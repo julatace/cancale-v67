@@ -16432,6 +16432,7 @@ const ICON_PATHS = {
   // N'ajoute pas un dessin à la main d'une autre graisse : prends l'icône Lucide la plus proche (ou dessine-la sur la grille).
   // ⚠️ CHAQUE ENTRÉE EST DU JSX, PAS UNE CHAÎNE : `Icon` fait `{d}` dans la <svg> ; une chaîne y deviendrait du TEXTE.
   agrandir: <><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></>,
+  plateformes: <><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></>,   // (14 déc.) « Ranger les onglets par site »
   menu: <><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></>,
   trier: <><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></>,
   sortir: <><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></>,
@@ -19351,11 +19352,23 @@ function BottomBar({tab,setTab,sites,badges}) {
     // toucher retombait à côté (la case ne se cochait pas — banc ebay-programmer).
     const SANS_CLAVIER=/^(checkbox|radio|range|file|button|submit|reset|color|image)$/i;
     const isField=el=>el&&(el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el.tagName==='INPUT'&&!SANS_CLAVIER.test(el.type||'')));
-    const onIn=e=>{ if(isField(e.target)) setKbOpen(true); };
+    // ⚠️ (14 déc., capture iPhone de Julien sur Annonces : « pas de barre en bas pour les onglets ») Un champ qui GARDE le focus
+    // sans clavier (le clavier baissé d'un glissement, l'app revenue du fond, le focus RENDU au champ de recherche par une page
+    // poussée qui se ferme — `PagePoussee`) cachait la barre pour de bon : plus un onglet à toucher. La barre ne se cache plus
+    // que si le clavier est VRAIMENT là : un champ à clavier a le focus ET la zone visible (`visualViewport`) a perdu plus de
+    // 120 px sur la hauteur de la fenêtre sans clavier. Sans `visualViewport` : la règle d'avant (le focus suffit).
+    const vv=typeof window!=='undefined'?window.visualViewport:null;
+    let hRef=window.innerHeight||0;
+    const clavierLa=()=>{ if(!isField(document.activeElement)) return false; if(!vv) return true; return hRef-vv.height>120; };
+    const relire=()=>{ if(!isField(document.activeElement)) hRef=Math.max(window.innerHeight||0, vv?vv.height:0); setKbOpen(clavierLa()); };
+    const onIn=e=>{ if(isField(e.target)) setKbOpen(clavierLa()); };
     const onOut=()=>setTimeout(()=>{ if(!isField(document.activeElement)) setKbOpen(false); },80);
+    const onTourne=()=>{ hRef=0; setTimeout(()=>{ hRef=Math.max(window.innerHeight||0, vv&&!isField(document.activeElement)?vv.height:0); setKbOpen(clavierLa()); },300); };
     window.addEventListener('focusin',onIn);
     window.addEventListener('focusout',onOut);
-    return ()=>{ window.removeEventListener('focusin',onIn); window.removeEventListener('focusout',onOut); };
+    window.addEventListener('orientationchange',onTourne);
+    if(vv) vv.addEventListener('resize',relire);
+    return ()=>{ window.removeEventListener('focusin',onIn); window.removeEventListener('focusout',onOut); window.removeEventListener('orientationchange',onTourne); if(vv) vv.removeEventListener('resize',relire); };
   },[]);
   // ⚠️⚠️ (19 nov., décision de Julien — « VRM natif », docs/design/NATIF.md §2) LA BARRE D'ONGLETS NATIVE : 5 onglets de
   // même largeur, icône + libellé, l'actif à l'accent : Aujourd'hui · Annonces · Ventes · Achats · Argent. Le dessin est
