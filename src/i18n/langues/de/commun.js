@@ -26,4 +26,10 @@ export default {
   "commun.puVerifierRien": { one: "Nicht prüfbar: {x} — dazu wird nichts behauptet.", other: "Nicht prüfbar: {x} — dazu wird nichts behauptet." },
   "commun.verifie2": "Geprüft",
   "commun.resteJour": " · der Rest ist aktuell.",
+  // (15 déc., revue parfaite C) EtatPanne et « Revoir l’accueil des comptes reliés » passent par tr()
+  "panne.passu": "{quoi}: vorerst unbekannt.",
+  "panne.cetteLecture": "Diese Abfrage",
+  "panne.sansRaison": "Die Abfrage hat nicht geantwortet.",
+  "panne.enCours": "Wird gelesen…",
+  "cnx.revoirAccueil": "Begrüßung der verknüpften Konten erneut ansehen",
 };

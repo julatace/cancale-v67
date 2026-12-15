@@ -26,4 +26,10 @@ export default {
   "commun.puVerifierRien": { one: "Pas pu vérifier : {x} — rien n’est affirmé pour ça.", other: "Pas pu vérifier : {x} — rien n’est affirmé pour eux." },
   "commun.verifie2": "Vérifié",
   "commun.resteJour": " · le reste est à jour.",
+  // (15 déc., revue parfaite C) EtatPanne et « Revoir l’accueil des comptes reliés » passent par tr()
+  "panne.passu": "{quoi} : pas su pour l’instant.",
+  "panne.cetteLecture": "Cette lecture",
+  "panne.sansRaison": "La lecture n’a pas répondu.",
+  "panne.enCours": "Lecture en cours…",
+  "cnx.revoirAccueil": "Revoir l’accueil des comptes reliés",
 };

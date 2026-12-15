@@ -26,4 +26,10 @@ export default {
   "commun.puVerifierRien": { one: "Non verificato: {x} — niente è affermato per questo.", other: "Non verificati: {x} — niente è affermato per loro." },
   "commun.verifie2": "Verificato",
   "commun.resteJour": " · il resto è aggiornato.",
+  // (15 déc., revue parfaite C) EtatPanne et « Revoir l’accueil des comptes reliés » passent par tr()
+  "panne.passu": "{quoi}: non noto per ora.",
+  "panne.cetteLecture": "Questa lettura",
+  "panne.sansRaison": "La lettura non ha risposto.",
+  "panne.enCours": "Lettura in corso…",
+  "cnx.revoirAccueil": "Rivedi l’accoglienza degli account collegati",
 };

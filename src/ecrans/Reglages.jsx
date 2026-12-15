@@ -1561,7 +1561,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
   </>);
   const revoir = (
       <div className="vrm-cl-revoir" style={{display:'flex',justifyContent:'center'}}>
-        <Bouton variante="discret" icone="link" data-comptes-relies-revoir="" onClick={()=>{ try{ window.dispatchEvent(new Event('vrm:comptes-relies-revoir')); }catch(_){} }}>Revoir l’accueil des comptes reliés</Bouton>
+        <Bouton variante="discret" icone="link" data-comptes-relies-revoir="" onClick={()=>{ try{ window.dispatchEvent(new Event('vrm:comptes-relies-revoir')); }catch(_){} }}>{tr('cnx.revoirAccueil')}</Bouton>
       </div>
   );
   if (mode === 'fiche') return (
@@ -1596,7 +1596,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
       {/* (8 nov.) L'accueil d'un compte relié (src/CompteRelie.jsx), rattrapable ici : la feuille revient
           avec les derniers comptes reliés, leur première lecture et leurs choix. */}
       <div className="vrm-cl-revoir" style={{display:'flex',justifyContent:'center'}}>
-        <Bouton variante="discret" icone="link" data-comptes-relies-revoir="" onClick={()=>{ try{ window.dispatchEvent(new Event('vrm:comptes-relies-revoir')); }catch(_){} }}>Revoir l’accueil des comptes reliés</Bouton>
+        <Bouton variante="discret" icone="link" data-comptes-relies-revoir="" onClick={()=>{ try{ window.dispatchEvent(new Event('vrm:comptes-relies-revoir')); }catch(_){} }}>{tr('cnx.revoirAccueil')}</Bouton>
       </div>
 
       {modale}

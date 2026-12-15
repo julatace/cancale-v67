@@ -26,4 +26,10 @@ export default {
   "commun.puVerifierRien": { one: "No se pudo comprobar: {x} — no se afirma nada sobre ello.", other: "No se pudo comprobar: {x} — no se afirma nada sobre ellos." },
   "commun.verifie2": "Comprobado",
   "commun.resteJour": " · el resto está al día.",
+  // (15 déc., revue parfaite C) EtatPanne et « Revoir l’accueil des comptes reliés » passent par tr()
+  "panne.passu": "{quoi}: sin datos por ahora.",
+  "panne.cetteLecture": "Esta lectura",
+  "panne.sansRaison": "La lectura no respondió.",
+  "panne.enCours": "Leyendo…",
+  "cnx.revoirAccueil": "Volver a ver la bienvenida de las cuentas vinculadas",
 };

@@ -26,4 +26,10 @@ export default {
   "commun.puVerifierRien": { one: "Couldn’t check: {x} — nothing is claimed for it.", other: "Couldn’t check: {x} — nothing is claimed for them." },
   "commun.verifie2": "Checked",
   "commun.resteJour": " · the rest is up to date.",
+  // (15 déc., revue parfaite C) EtatPanne et « Revoir l’accueil des comptes reliés » passent par tr()
+  "panne.passu": "{quoi}: not known for now.",
+  "panne.cetteLecture": "This read",
+  "panne.sansRaison": "The read did not answer.",
+  "panne.enCours": "Reading…",
+  "cnx.revoirAccueil": "See the linked accounts welcome again",
 };
