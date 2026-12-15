@@ -19,6 +19,8 @@ import { montant } from './format.js';
 import { PagePoussee, Groupe, Rangee, Bouton, Plaque, Vide, ChampRecherche, Glyphe, poserIcone, iconePosee } from './natif/index.js';
 import { lireLiaison, abonnerLiaison, lireReprise, noterReprise } from './liaisonEtat.js';
 import { candidatesPour, sursDuLot, tailleDe, SITES_LIAISON } from './liaisonSites.js';
+import { STATUTS_RELIER, GROUPES_REPLIES, grouperCandidates, groupeOuvert, ligneVendu, estVendu, gesteSupprimer } from './relierEnVente.js';   // (15 déc.) d'abord les articles en vente
+import { useJugerCibles } from './agir/porte.js';   // (15 déc.) la porte du geste « Supprimer » (compte de CETTE annonce)
 import './liaison-sites.css';
 
 const PAR_PAGE = 12;
@@ -41,6 +43,17 @@ function Photo2({ src, Photo, sorte = '' }) {
   return <span className="n-lia-photo" data-sorte={sorte || undefined}>{src && Photo ? Photo(src) : <PhotoVide remplir/>}</span>;
 }
 // Deux photos (ou trois) côte à côte, chacune avec sa légende : « photo contre photo ».
+// (15 déc., relier-en-vente) « Supprimer l'annonce Leboncoin / eBay » : la PORTE du compte de CETTE annonce (comme le
+// « Supprimer » de l'écran Leboncoin et « Supprimer d'eBay ») — fermée ⇒ éteint d'avance, la ligne courte dite, rien ne part.
+// Vestiaire (l'annonce s'ouvre, à supprimer là-bas) : aucun geste de VRM, aucune porte.
+function PleinSupprimer({ annonce, g, enCours, texteCourt, onClick, attrs, children }) {
+  const site = g === 'lbc' ? 'leboncoin' : g === 'ebay' ? 'ebay' : '';
+  const compte = String((annonce && annonce.compte) || (g === 'ebay' ? 'principal' : '')).replace(/^lbc-account:/i, '');
+  const j = useJugerCibles(site ? [{ site, compte }] : [], g === 'ebay' ? 'x' : 'supprimer', g === 'ebay' ? [''] : ['file', 'panneau']);
+  const ok = !site || j.ok;
+  return <Bouton variante="plein" chargement={enCours} indisponible={!ok} raison={ok ? '' : (typeof texteCourt === 'function' ? texteCourt(j.verdict) : '')}
+    attrs={{ ...attrs, 'data-porte': ok ? 'ok' : 'fermee' }} onClick={ok ? onClick : undefined}>{children}</Bouton>;
+}
 function Face({ children }) { return <div className="n-lia-face">{children}</div>; }
 function Cote({ src, Photo, attrs = null, legende, sous = '', geste = null }) {
   return <figure className="n-lia-cote" {...(attrs || {})}><Photo2 src={src} Photo={Photo}/><figcaption className="n-lia-legende">{legende}{sous ? <span className="n-lia-legende-sous">{sous}</span> : null}</figcaption>{geste}</figure>;
@@ -54,10 +67,11 @@ const EtatPhoto = ({ etat, site }) => (etat === 'sur' ? <span className="n-lia-e
 // Toucher la carte — photo comprise — RELIE : la photo n'ouvre pas la visionneuse (`data-sans-visionneuse`, src/visionneuse.js).
 function CarteCandidate({ c, annonce, Photo, focus, enCours, onRelier, refCarte }) {
   const p = c.paire;
+  const lv = ligneVendu(p, annonce);   // (15 déc.) « Vendu sur Vinted — supprime l'annonce Leboncoin »
   const t = tailleDe(p).taille, ta = tailleDe(annonce).taille;
   const etat = c.niveau === 'sur' ? 'sur' : c.niveau === 'verifier' ? (c.raison === 'publiee' ? 'publiee' : c.raison === 'reference' ? 'reference' : 'verifier') : '';
   return (
-    <button type="button" ref={refCarte} className="n-lia-carte" data-sans-visionneuse="" data-focus={focus ? '1' : undefined} data-liaison-candidate={p.id} data-numero={p.numero} data-niveau={etat} data-proche={String(c.proche)}
+    <button type="button" ref={refCarte} className="n-lia-carte" data-sans-visionneuse="" data-focus={focus ? '1' : undefined} data-liaison-candidate={p.id} data-numero={p.numero} data-niveau={etat} data-proche={String(c.proche)} data-statut={c.statut || undefined}
       aria-disabled={enCours ? 'true' : undefined} aria-label={tr('lia.relier', { numero: p.numero })} onClick={() => { if (!enCours) onRelier(c); }}>
       <Photo2 src={p.photo} Photo={Photo}/>
       <EtatPhoto etat={etat} site={annonce.plateforme}/>
@@ -68,6 +82,7 @@ function CarteCandidate({ c, annonce, Photo, focus, enCours, onRelier, refCarte 
         <span>{origineTxt(p)}</span>
         {p.place ? <span data-liaison-place="">{p.place}</span> : null}
       </span>
+      {lv ? <span className="n-lia-carte-vendu" data-liaison-vendu-indice={lv.vars.site}>{tr(lv.cle, lv.vars)}</span> : null}
     </button>
   );
 }
@@ -85,13 +100,14 @@ function Question({ q, annonce, Photo, onReponse, onFermer }) {
     </>;
   } else if (q.sorte === 'confirmer') {
     for (const d of r.confirmer) {
+      if (d === 'vendu') lignes.push(tr('lia.q.vendu', { numero: n, sur: r.venduSur || 'Vinted', site: annonce.plateforme }));
       if (d === 'prix') lignes.push(tr('lia.q.prix', { a: prixTxt(annonce.prix), p: prixTxt(p.prix), numero: n }));
       if (d === 'marque') lignes.push(tr('lia.q.marque'));
       if (d === 'taille') lignes.push(tr('lia.q.taille', { a: virgule(r.tailleAnnonce), p: virgule(r.taillePaire), numero: n }));
       if (d === 'reference') lignes.push(tr('lia.q.reference', { ecrit: r.numeroEcrit, numero: n }));
     }
     boutons = <>
-      <Bouton large attrs={{ 'data-liaison-question-oui': '' }} onClick={() => onReponse({ doutes: true })}>{tr('lia.q.oui', { numero: n })}</Bouton>
+      <Bouton large attrs={{ 'data-liaison-question-oui': '', 'data-vendu': r.confirmer.includes('vendu') ? '1' : undefined }} onClick={() => onReponse({ doutes: true, vendu: r.confirmer.includes('vendu') })}>{tr(r.confirmer.includes('vendu') ? 'lia.q.ouiVendu' : 'lia.q.oui', { numero: n })}</Bouton>
       <Bouton variante="texte" large attrs={{ 'data-liaison-question-non': '' }} onClick={onFermer}>{tr('lia.q.non')}</Bouton>
     </>;
   } else {
@@ -173,6 +189,10 @@ export default function LiaisonSites({ cible, actions, Photo, Icon = null, onFer
   const [lotCoches, setLotCoches] = React.useState(null);        // Set des clés cochées dans la relecture du lot
   const [lotVu, setLotVu] = React.useState(false);
   const [skuArme, setSkuArme] = React.useState(false), [skuFait, setSkuFait] = React.useState('');   // « Écrire VRM-N° sur eBay »
+  // (15 déc., relier-en-vente) Les groupes repliés qu'il a ouverts (« Pas en ligne », « Vendus ») ; après SON lien vers un
+  // article vendu : le geste qui reste (supprimer l'annonce de ce site), avant l'annonce suivante.
+  const [ouverts, setOuverts] = React.useState(() => new Set());
+  const [apresVendu, setApresVendu] = React.useState(null);   // { cle, annonce, numero, sur, texte }
   const total0 = React.useRef(null);
   const refFinLot = React.useRef(null), refRacine = React.useRef(null);
   const refCartes = React.useRef([]);
@@ -216,13 +236,19 @@ export default function LiaisonSites({ cible, actions, Photo, Icon = null, onFer
   const haut = () => { const el = refRacine.current && refRacine.current.closest('.n-poussee'); if (el) el.scrollTop = 0; };
   // Depuis la fiche d'un article : son N° est « tapé » (il passe en tête des candidates, sans rien relier) ; effaçable.
   React.useEffect(() => { setSkuArme(false); setSkuFait(''); }, [courant]);
-  React.useEffect(() => { setQ(cible.article && cible.article.numero ? String(cible.article.numero) : ''); setSansTaille(false); setLimite(PAR_PAGE); setQuestion(null); setFocus(-1); haut(); }, [courant, vue]);
+  React.useEffect(() => { setQ(cible.article && cible.article.numero ? String(cible.article.numero) : ''); setSansTaille(false); setLimite(PAR_PAGE); setQuestion(null); setFocus(-1); setOuverts(new Set()); haut(); }, [courant, vue]);
 
   const tailleAnnonce = entree ? tailleDe(entree.annonce).taille : '';
   const puceTaille = !!tailleAnnonce && !sansTaille && !q.trim();
   const candidates = React.useMemo(() => (dansFile ? candidatesPour(entree, res.articles, { q, taille: puceTaille ? tailleAnnonce : '', autres: res.autres || [] }) : []),
     [dansFile, entree, res, q, puceTaille, tailleAnnonce]);
-  const montrees = candidates.slice(0, limite);
+  // (15 déc., relier-en-vente) Par STATUT (src/relierEnVente.js) : « en vente » seule par défaut ; « à confirmer » sous son
+  // titre ; « pas en ligne » et « vendus » repliés (un N° tapé qui y désigne un article les ouvre). L'ordre de chaque groupe :
+  // celui de `candidatesPour` (l'identité d'abord, la ressemblance ensuite).
+  const groupes = grouperCandidates(candidates);
+  const sections = STATUTS_RELIER.map((st) => { const l = groupes[st]; const ouvert = groupeOuvert(st, l, { ouverts, q }); return { st, l, ouvert, montre: ouvert ? l.slice(0, limite) : [] }; });
+  const montrees = sections.flatMap((x) => x.montre);
+  const reste = sections.reduce((t, x) => t + (x.ouvert ? Math.max(0, x.l.length - limite) : 0), 0);
   const avant = dansFile && entree.avant && !q.trim() ? candidates.find((c) => String(c.paire.id) === entree.avant) || null : null;
   React.useEffect(() => { setFocus(avant ? 0 : -1); }, [courant, !!avant]);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -241,7 +267,12 @@ export default function LiaisonSites({ cible, actions, Photo, Icon = null, onFer
     setEnCours(true);
     try {
       const r = await actions.relier({ annonce: entree.annonce, paire: c.paire, preuve: preuveDe(c), accepte });
-      if (r && r.ok) { const k = entree.cle; setQuestion(null); marquer(k); suivreLien(k, r.numero); avancer(k); }
+      if (r && r.ok) {
+        const k = entree.cle; setQuestion(null); marquer(k); suivreLien(k, r.numero);
+        // (15 déc.) Relié à un article VENDU (il l'a confirmé) : le geste qui reste — supprimer l'annonce de ce site — avant la suivante.
+        if (estVendu(c.paire) && gesteSupprimer(entree.annonce)) { setApresVendu({ cle: k, annonce: entree.annonce, numero: r.numero, sur: c.paire.venduSur || c.paire.origine || 'Vinted', texte: '' }); haut(); }
+        else avancer(k);
+      }
       else if (r && r.demander) { setQuestion({ sorte: 'demander', c, paire: c.paire, r, accepte }); haut(); }
       else if (r && r.confirmer) { setQuestion({ sorte: 'confirmer', c, paire: c.paire, r, accepte }); haut(); }
       else { setQuestion({ sorte: 'refus', c, paire: c.paire, r: r || { refus: 'pas-su' }, accepte }); haut(); }
@@ -295,7 +326,7 @@ export default function LiaisonSites({ cible, actions, Photo, Icon = null, onFer
   // DEMANDÉE posée dans le même rendu (mise à jour fonctionnelle : la demandée gagne).
   React.useEffect(() => { if (vue === 'file' && lu && !courant && !cibleEnAttente.current) { const e = aFaire[0]; if (e) setCourant((c) => c || e.cle); else if (total0.current != null && !cible.id) setVue('fin'); } }, [vue, lu, courant, aFaire.length]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  const retour = () => { if (question) { setQuestion(null); return; } if (vue === 'lot' || (vue === 'contradictions' && cible.vue !== 'contradictions')) { setVue(aFaire.length ? 'file' : 'fin'); return; } onFermer(); };
+  const retour = () => { if (apresVendu) { const k = apresVendu.cle; setApresVendu(null); avancer(k); return; } if (question) { setQuestion(null); return; } if (vue === 'lot' || (vue === 'contradictions' && cible.vue !== 'contradictions')) { setVue(aFaire.length ? 'file' : 'fin'); return; } onFermer(); };
   // ── Le clavier : ← → la candidate, ↑ ↓ l'annonce, Entrée relie, « / » cherche, Échap revient. ──
   React.useEffect(() => {
     const f = (e) => {
@@ -314,14 +345,32 @@ export default function LiaisonSites({ cible, actions, Photo, Icon = null, onFer
   });
   React.useEffect(() => { const el = refCartes.current[focus]; if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) { /* vieux navigateur */ } } }, [focus]);
 
-  const vueRendue = entree && !dansFile && vue === 'file' ? 'annonce' : vue === 'file' && !entree && lu ? 'fin' : vue;
+  const vueRendue = apresVendu ? 'apresVendu' : entree && !dansFile && vue === 'file' ? 'annonce' : vue === 'file' && !entree && lu ? 'fin' : vue;
   const titre = vue === 'contradictions' ? tr('lia.c.titre') : vue === 'lot' ? tr('lia.lot.titre', { n: surs.length }) : tr('lia.titre');
   const position = vue === 'file' && dansFile && total > 0 ? tr('lia.progress', { k: Math.min(total, nFaits + 1), n: total }) : '';
   const illisibles = lu ? (res.illisibles || []).filter((s) => !cible.site || s === cible.site) : [];
   const vignette = (src) => <span className="n-lia-photo" data-sorte="rangee">{src && Photo ? Photo(src) : <PhotoVide remplir/>}</span>;
 
   let corps, plein = null;
-  if (!res) corps = <p className="n-lia-note" data-liaison-attente="">{tr('lia.lecture')}</p>;
+  // (15 déc., relier-en-vente) Il vient de relier une annonce à un article VENDU : l'annonce de ce site est à supprimer.
+  // Le geste qui existait (Leboncoin « Supprimer », eBay fin de l'annonce, Vestiaire sur Vestiaire), SA confirmation
+  // comprise — jamais supprimée seule. « Plus tard » passe à l'annonce suivante (« À retirer ailleurs » la garde).
+  if (apresVendu) {
+    const av = apresVendu, ann = av.annonce, g = gesteSupprimer(ann);
+    const finir = () => { setApresVendu(null); avancer(av.cle); };
+    corps = <div className="n-lia-colonne" data-liaison-apres-vendu={av.cle} data-geste={g}>
+      <section className="n-lia-bloc">
+        <Face><Cote src={ann.photo} Photo={Photo} legende={siteCompte(ann)} sous={ann.titre}/></Face>
+        <p className="n-lia-phrase">{tr('lia.vendu.relie', { numero: av.numero, sur: av.sur })}</p>
+        <p className="n-lia-phrase" data-liaison-vendu-indice={ann.plateforme}>{tr('lia.vendu.aSupprimer', { site: ann.plateforme })}</p>
+        {av.texte ? <p className="n-lia-legende-sous" role="status" data-liaison-apres-texte="">{av.texte}</p> : null}
+        <div className="n-lia-gestes"><Bouton variante="texte" large indisponible={enCours} attrs={{ 'data-liaison-apres-tard': '' }} onClick={finir}>{tr('lia.vendu.plusTard')}</Bouton></div>
+      </section>
+    </div>;
+    plein = <PleinSupprimer annonce={ann} g={g} enCours={enCours} texteCourt={actions.texteCourtPorte} attrs={{ 'data-liaison-supprimer': g, 'data-numero': av.numero }}
+      onClick={async () => { if (enCours || typeof actions.supprimerAnnonce !== 'function') return; setEnCours(true); try { const r = await actions.supprimerAnnonce({ annonce: ann, numero: av.numero }); if (r && r.ok) finir(); else if (r && r.texte) setApresVendu((x) => (x ? { ...x, texte: r.texte } : x)); } finally { setEnCours(false); } }}>
+      {tr(g === 'vc' ? 'lia.vendu.ouvrirVc' : 'lia.vendu.supprimer', { site: ann.plateforme })}</PleinSupprimer>;
+  } else if (!res) corps = <p className="n-lia-note" data-liaison-attente="">{tr('lia.lecture')}</p>;
   else if (!lu) corps = <div data-liaison-pas-su=""><Vide phrase={tr('lia.pasLuTitre')} detail={res.paires == null ? tr('lia.vintedPasLu') : tr('lia.pasLu', { sites: SITES_LIAISON.join(' · ') })} action={<Bouton attrs={{ 'data-liaison-relire': '' }} onClick={() => actions.charger(true)}>{tr('lia.relire')}</Bouton>}/></div>;
   else if (vue === 'contradictions') {
     corps = contras.length ? <div className="n-lia-colonne" data-liaison-contradictions={contras.length}>
@@ -414,11 +463,33 @@ export default function LiaisonSites({ cible, actions, Photo, Icon = null, onFer
             <ChampRecherche valeur={q} onChange={(v) => { setQ(v); setLimite(PAR_PAGE); setFocus(-1); }} placeholder={tr('lia.chercher')} attrs={{ 'data-liaison-chercher': '' }}/>
             {tailleAnnonce && !q.trim() ? <Bouton variante={sansTaille ? 'texte' : 'teinte'} attrs={{ 'aria-pressed': sansTaille ? 'false' : 'true', 'data-liaison-puce-taille': tailleAnnonce }} onClick={() => { setSansTaille((v) => !v); setLimite(PAR_PAGE); }}>{tr('lia.taille', { t: virgule(tailleAnnonce) })}</Bouton> : null}
           </div>
-          <div className="n-lia-grille" role="list" data-liaison-grille={montrees.length}>
-            {montrees.filter((c) => c !== avant).map((c, i) => <CarteCandidate key={c.paire.id} c={c} annonce={a} Photo={Photo} focus={focus === i + (avant ? 1 : 0)} enCours={enCours} onRelier={relier} refCarte={(el) => { refCartes.current[i + (avant ? 1 : 0)] = el; }}/>)}
-          </div>
+          {(() => {
+            // L'index de chaque carte dans la liste montrée (le clavier ← → la suit), la mise en avant d'abord.
+            let i0 = avant ? 1 : 0;
+            const autresGroupes = sections.some((x) => x.st !== 'enVente' && x.l.length);
+            return sections.map((x) => {
+              if (!x.l.length && x.st !== 'enVente') return null;
+              const cartes = x.montre.filter((c) => c !== avant);
+              const replie = GROUPES_REPLIES.includes(x.st);
+              const tete = replie
+                ? <Bouton variante="texte" icone={<Glyphe nom="chevronBas" taille={18}/>} attrs={{ 'aria-expanded': x.ouvert ? 'true' : 'false', 'data-liaison-groupe-ouvrir': x.st, 'data-n': String(x.l.length) }}
+                    onClick={() => setOuverts((o) => { const n = new Set(o); if (n.has(x.st)) n.delete(x.st); else n.add(x.st); return n; })}>{tr('lia.g.' + x.st, { n: x.l.length })}</Bouton>
+                : (x.st === 'aConfirmer' || autresGroupes) && x.l.length ? <h3 className="n-lia-groupe-titre" data-liaison-groupe-titre={x.st}>{tr('lia.g.' + x.st, { n: x.l.length })}</h3> : null;
+              const grille = cartes.length ? <div className="n-lia-grille" role="list" data-liaison-grille={cartes.length} data-liaison-grille-statut={x.st}>
+                {cartes.map((c) => { const i = i0++; return <CarteCandidate key={c.paire.id} c={c} annonce={a} Photo={Photo} focus={focus === i} enCours={enCours} onRelier={relier} refCarte={(el) => { refCartes.current[i] = el; }}/>; })}
+              </div> : null;
+              return <div key={x.st} className="n-lia-groupe" data-liaison-groupe={x.st} data-n={x.l.length} data-ouvert={x.ouvert ? '1' : '0'}>
+                {tete}
+                {x.st === 'aConfirmer' && x.ouvert && x.l.length ? <p className="n-lia-legende-sous" data-liaison-groupe-note="aConfirmer">{tr('lia.g.aConfirmerNote')}</p> : null}
+                {x.st === 'vendu' && x.ouvert && x.l.length ? <p className="n-lia-legende-sous" data-liaison-groupe-note="vendu">{tr('lia.g.venduNote', { site: a.plateforme })}</p> : null}
+                {grille}
+                {x.st === 'enVente' && !x.l.length && candidates.length ? <p className="n-lia-note" data-liaison-aucune-en-vente="">{tr('lia.aucuneEnVente')}</p> : null}
+              </div>;
+            });
+          })()}
           {!candidates.length ? <p className="n-lia-note" data-liaison-aucune="">{puceTaille ? tr('lia.aucuneTaille', { t: virgule(tailleAnnonce) }) : tr('lia.aucune')}</p> : null}
-          {candidates.length > limite ? <Bouton variante="texte" large attrs={{ 'data-liaison-plus': '' }} onClick={() => setLimite((l) => l + PAR_PAGE * 2)}>{tr('lia.voirPlus', { n: candidates.length - limite })}</Bouton> : null}
+          {reste > 0 ? <Bouton variante="texte" large attrs={{ 'data-liaison-plus': '' }} onClick={() => setLimite((l) => l + PAR_PAGE * 2)}>{tr('lia.voirPlus', { n: reste })}</Bouton> : null}
+          {res.vendusPasLus ? <p className="n-lia-note" data-liaison-vendus-pas-lus="">{tr('lia.vendusPasLus')}</p> : null}
           {res.vintedPartiel ? <p className="n-lia-note" data-liaison-vinted-partiel="">{tr('lia.vintedPartiel')}</p> : null}
         </>}
       </section>
