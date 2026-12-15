@@ -1,4 +1,5 @@
 // DEUTSCH — Übersetzung von fr.js (der Quelle). Gleiche Schlüssel, gleiche {Variablen}.
+import ecran_reprise_rechargement from './de/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './de/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './de/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './de/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
@@ -2816,4 +2817,5 @@ export default {
   ...ecran_compta_estimation,
   ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
+  ...ecran_reprise_rechargement,
 };

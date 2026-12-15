@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'reprise-rechargement': {
+    en: ['After a reload, everything comes back', 'Same screen, same sheet, the running action in the island.'],
+    es: ['Tras recargar, todo vuelve', 'Misma pantalla, misma hoja, la acción en curso en la isla.'],
+    it: ['Dopo un ricaricamento, torna tutto', 'Stessa schermata, stessa scheda, l’azione in corso nell’isola.'],
+    de: ['Nach dem Neuladen ist alles wieder da', 'Gleicher Bildschirm, gleiches Blatt, die laufende Aktion in der Insel.'],
+  },
   'tampon-titre-num': {
     en: ['Without a number, the stamp prints the title', 'The sale’s title, then “No. ?”: no more “Waiting for Vinted”.'],
     es: ['Sin n.º, el sello escribe el título', 'El título de la venta y luego «N.º ?»: se acabó «Esperando a Vinted».'],
