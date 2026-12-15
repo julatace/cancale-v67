@@ -183,13 +183,14 @@
 }
 }
 
-/* 10 · UN GRAPHIQUE SANS VENTE = UNE LIGNE (14 déc., décision du coordinateur : une seule phrase « Ouvre Ventes une fois »). Jamais
-   publié ou 0 vente : ni axe pointillé, ni zone de 150–260 px ; sa phrase seule, à gauche, sous le titre du graphique. */
+/* 10 · UN GRAPHIQUE SANS VENTE = UNE PHRASE (14 déc., décision du coordinateur : une seule phrase « Ouvre Ventes une fois »). Jamais
+   publié ou 0 vente : ni axe pointillé ni barres ; sa phrase seule, à gauche, en haut de la zone du graphique.
+   ⚠️ La zone GARDE sa hauteur (150 / 260 px) : « rien » n'est connu qu'APRÈS la 1re image (la zone réservée l'est avant) ; la
+   resserrer faisait remonter tout ce qui est dessous de 262 px pendant le chargement (onglets-v3 V1, rouge en CI, mesuré au
+   ralenti ×6 : réserve 260 px à 10 s, « rien » à 13 s). Mieux vaut une zone calme qu'un écran qui saute. */
 @layer vrm-v3 {
-  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-zone { height: auto !important; min-height: 20px !important; margin: 8px 0 0 !important; }   /* la ligne réservée dès la 1re image (le morceau du graphique arrive après) : rien ne saute (onglets-v3 V1) */
-  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-plot { height: auto !important; }
   html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] :is(.n-v4a-gr-barres, .n-v4a-gr-axe, .n-v4a-gr-base, .n-v4a-gr-benef) { display: none !important; }
-  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-vide { position: static !important; display: block !important; text-align: left !important; }
+  html:root:root:root body .n-v4a-b-graphe[data-arg-graphe-rien] .n-v4a-gr-vide { top: 8px !important; right: auto !important; text-align: left !important; }
   /* la raison d'un bénéfice inconnu, sous « Pourquoi ? », dans la tuile (sans le retrait des cartes) */
   html:root:root:root body [data-arg-heros] .n-pourquoi { padding: 0 !important; margin: 0 !important; }
 }
@@ -200,7 +201,7 @@
 @media (min-width: 760px) {
   html:root:root:root:root body .n-laterale .n-laterale-entree { font: 400 16px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; border-radius: 14px !important; letter-spacing: 0 !important; }
   html:root:root:root:root body .n-laterale .n-laterale-entree:is([aria-current="page"], .is-actif) { background: var(--n-v3-surface) !important; font-weight: 600 !important; }
-  html:root:root:root:root body .n-laterale .n-laterale-titre { font: 400 13px/19px var(--n-police) !important; color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }
+  html:root:root:root:root body .n-laterale .n-laterale-titre { font: 400 13px/16px var(--n-police) !important;   /* 16 px de ligne (comme avant) : à 900 px de haut toute la colonne tient sans défiler (navigation-tache J) */ color: var(--n-v3-gris) !important; letter-spacing: 0 !important; text-transform: none !important; }
   html:root:root:root:root:root:root:root body .n-laterale .n-laterale-plus.n-laterale-plus { box-sizing: border-box !important; flex: none !important; min-width: max-content !important; height: 44px !important; min-height: 44px !important; margin: -4px 0 !important; padding: 0 12px !important;
     border: solid transparent !important; border-width: 4px 0 !important; border-radius: 999px !important; background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important;
     color: var(--n-v3-pilule-texte) !important; font: 400 15px/18px var(--n-police) !important; letter-spacing: 0 !important; }
