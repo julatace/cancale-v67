@@ -17,7 +17,7 @@
 //  sinon `vrm_articles_sites` sous l'identifiant de l'annonce de SON site), relus juste avant : carte pas lue ⇒ rien.
 //  Les actions passent par l'écran Annonces Vinted d'hier (monté, caché) : `demanderActionAnnonces`.
 // ══════════════════════════════════════════════════════════════════════════
-import { TRI_ANNONCES_DEFAUT, triAnnoncesVersTel, triTelVersAnnonces, triAnnoncesVersColonne, triColonneVersAnnonces } from '../repriseSynchro.js';   // (4 déc.) le tri retenu
+import { TRI_ANNONCES_DEFAUT, triAnnoncesVersTel, triTelVersAnnonces, triAnnoncesVersColonne, triColonneVersAnnonces, estFiltreAnnoncesAvant } from '../repriseSynchro.js';   // (4 déc.) le tri retenu
 import { vendReel } from '../profilVendeur.js';   // (28 nov., main-vert) Sneakers seulement
 import { agirMaintenant, envoyerSerie, envoyerGeste, dire, republierDansApp, useFaitsAgir, jugerCibles, agirOuPanneau } from '../agir/porte.js';   // (24 nov., lot agir-tout)
 import { texteRaison, texteCourt } from '../agir/Agir.jsx';
@@ -333,6 +333,9 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // (`annonces-tri`, défaut 'oldest' = l'ordre par défaut de l'écran) porte le tri des colonnes du tableau (ordinateur) et la puce
   // « Plus récentes · Prix… » du téléphone (src/repriseSynchro.js) ; l'écran natif les tenait en simple état local.
   const [triVue, setTriVue] = useVueSession('annonces-tri', TRI_ANNONCES_DEFAUT);
+  // (14 déc., audit visuel #16) Un filtre d'avant resté dans le tri (« Filtre : Republier » après `?tab=republier`) n'est pas appliqué ici :
+  // il est remis au tri par défaut, plus de puce « Affiché avec » qui dit un filtre que la liste ne fait pas.
+  React.useEffect(() => { if (estFiltreAnnoncesAvant(triVue)) setTriVue(TRI_ANNONCES_DEFAUT); }, [triVue]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => {
     const prendre = () => { try { if (prendreVue('arepublier')) setFiltre((f) => ({ ...f, etat: 'arepublier' })); else if (prendreVue('photodouble')) setFiltre((f) => ({ ...f, etat: 'photodouble' })); else if (prendreVue('dorment')) setFiltre((f) => ({ ...f, etat: 'dorment' })); } catch (_) {} };
     prendre(); window.addEventListener('vrm:vue', prendre);

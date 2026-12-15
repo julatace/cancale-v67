@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// « BROUILLON PRÊT · À VALIDER » (15 déc., republier-modes — ext. 5.654 `repubmodes`)
+// « BROUILLON PRÊT · À VALIDER » (15 déc., republier-modes — ext. 5.657 `repubmodes`)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien : « l'application demande si on veut mettre en brouillon et après on valide à la main ». Après « En ligne → brouillon »
 // (src/agir/ChoixRepublier.jsx), l'extension a écrit le coffre de l'annonce (`coffre_{uid}_{id}.versBrouillon`) : brouillon

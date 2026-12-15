@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  REPUBLIER : « À LA MAIN » OU « AUTOMATIQUE » (EN LIGNE → BROUILLON · EN LIGNE → EN LIGNE) — 15 déc., ext. 5.654 `repubmodes`
+//  REPUBLIER : « À LA MAIN » OU « AUTOMATIQUE » (EN LIGNE → BROUILLON · EN LIGNE → EN LIGNE) — 15 déc., ext. 5.657 `repubmodes`
 //
 //  Julien, 15 déc. : « Je veux que dans republier, l'application demande si on veut mettre en brouillon et après on valide à
 //  la main, ou alors qu'elle fait tout. Donc tu as republié à la main, manuellement, et non pas automatiquement, et dans

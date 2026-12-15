@@ -175,7 +175,7 @@ function adistCommande(d) {
   if (geste === 'masquer' || geste === 'afficher' || geste === 'republier') {
     const id = String(a.id == null ? '' : a.id);
     if (!/^\d{4,15}$/.test(id)) return { refus: 'arguments' };
-    // 5.654 (15 déc., republier-modes — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne ») : `mode` de
+    // 5.657 (15 déc., republier-modes — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne ») : `mode` de
     //    la republication — absent = en ligne → en ligne (la séquence entière) ; « brouillon » = coffre puis brouillon, RIEN
     //    supprimé, l'ancienne reste en ligne ; « valider » = SON clic sur ce brouillon : l'ancienne retirée PUIS le brouillon
     //    en ligne. Tout autre mode est refusé (jamais deviné). Clé = l'annonce ET le mode (valider ≠ créer le brouillon).

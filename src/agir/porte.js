@@ -149,7 +149,7 @@ export function useSuiviCommande(id) {
 // `mode` : '' (en ligne → en ligne, la séquence entière) · 'brouillon' (coffre puis brouillon, l'ancienne RESTE en ligne : rien
 // ne se défait ⇒ pas de confirmation, SON toucher dans la feuille suffit, §2.10) · 'valider' (SON « Valider » : l'ancienne retirée
 // PUIS le brouillon en ligne — une suppression ⇒ SA confirmation). « brouillon » et « valider » passent par la porte du geste
-// `republierBrouillon` (5.654 : une extension plus ancienne ignorerait le mode et supprimerait l'ancienne — jamais promis).
+// `republierBrouillon` (5.657 : une extension plus ancienne ignorerait le mode et supprimerait l'ancienne — jamais promis).
 export async function republierDansApp(annonces, confirmer, mode = '') {
   const l0 = (Array.isArray(annonces) ? annonces : []).filter((a) => a && a.id != null);
   const geste = mode === 'brouillon' || mode === 'valider' ? 'republierBrouillon' : 'republier';

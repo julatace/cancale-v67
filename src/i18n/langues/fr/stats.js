@@ -23,7 +23,7 @@ export default {
   "stats.ventesEnregistrees": "Ventes enregistrées ·",
   "stats.aujourdHui": "aujourd’hui",
   "stats.mois": "ce mois",
-  "stats.ventesFaitesToutes": "Ventes faites, toutes plateformes, avant encaissement. Le CA finalisé et l’argent reçu restent distincts.",
+  "stats.ventesFaitesToutes": "Ventes faites, toutes plateformes, avant versement. Le CA finalisé et l’argent reçu restent distincts.",
   "stats.ventesOntPu": "Les ventes n’ont pas pu être lues. Les montants restent inconnus.",
   "stats.totalPartielSans": "Total partiel, sans {x} : ventes non lues.",
   "stats.stockVolumeVentes": "Stock et volume de ventes",

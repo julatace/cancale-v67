@@ -63,10 +63,10 @@ export const GESTES_AGIR = Object.freeze({
     //    et le suivre en direct (la présence de l'ordinateur) ; une extension plus ancienne ne le promet pas (« Mets l'extension à jour »).
     favorisPilote: { cap: 'favorispilote', dist: 'favorisPilote', distCap: 'favorispilote' },
     republier: { cap: 'republierpage', dist: 'republier' },
-    // 5.654 (`repubmodes`, 15 déc. — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne ») : « En ligne →
+    // 5.657 (`repubmodes`, 15 déc. — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne ») : « En ligne →
     //    brouillon » (le brouillon seul, l'ancienne reste en ligne) et SA validation (l'ancienne retirée, puis le brouillon en
     //    ligne) — la commande `republier` avec son `mode` ; une extension plus ancienne ignorerait le mode et SUPPRIMERAIT
-    //    l'ancienne : jamais promis avant la 5.654 (« Mets l'extension à jour »).
+    //    l'ancienne : jamais promis avant la 5.657 (« Mets l'extension à jour »).
     republierBrouillon: { cap: 'repubmodes', dist: 'republier', distCap: 'repubmodes' },
     supprimer: { cap: 'supprimervinted', dist: 'supprimer', distCap: 'repubmain' },   // 5.483 : l'ancienne d'une republication à la main, SON clic « sans retour »
     baisser: { cap: 'baisseprix', dist: 'prix' },

@@ -11,7 +11,7 @@
 //   · « Automatique », par l'extension :
 //       « En ligne → brouillon » — coffre puis brouillon sur Vinted, et RIEN d'autre : l'ancienne reste en ligne ; il valide
 //         ensuite (« Valider » dans VRM, ou « Publier les brouillons ») : l'ancienne retirée PUIS le brouillon en ligne.
-//         Porte du geste `republierBrouillon` (5.654 `repubmodes` : une extension plus ancienne ne le promet pas).
+//         Porte du geste `republierBrouillon` (5.657 `repubmodes` : une extension plus ancienne ne le promet pas).
 //       « En ligne → en ligne » — la séquence entière (coffre → brouillon → suppression → mise en ligne après SON délai).
 //         Porte du geste `republier`.
 //     L'extension ne peut pas agir ⇒ les deux rangées éteintes, la ligne courte ET le geste à faire (`texteRaison`), UNE fois
@@ -41,7 +41,7 @@ export function ChoixRepublier({ ouverte = true, n = 1, cibles = [], ext = null,
   const jB = useJugerCibles(cibles, 'republierBrouillon');
   const [dernier] = React.useState(lireModeRepublier);
   const regleExt = ext && !ext.ok ? ext.raison || tr('choixRepub.ext.pasIci') : '';
-  // La porte commune des deux voies : celle de « en ligne → en ligne ». « En ligne → brouillon » demande en plus la 5.654 (SA
+  // La porte commune des deux voies : celle de « en ligne → en ligne ». « En ligne → brouillon » demande en plus la 5.657 (SA
   // porte) : une extension plus ancienne ⇒ elle seule éteinte, avec SON geste (« Mets l'extension à jour »).
   const autoOk = !!(ext && ext.ok && j.ok && typeof onExtension === 'function');
   const brouillonOk = autoOk && jB.ok;
