@@ -62,7 +62,7 @@ Compte de l'onglet (`garde`), 50 actions/h et SA cadence, une requête à la foi
 - La question du robot passe outre le « muet » du robot (elle demande SON accord ; sinon rien ne partirait jamais).
 - Une extension plus ancienne traite une tâche `attendre` comme une tâche ordinaire.
 - `prEtat` applique la règle Vinted (`manquesDepot`) à Leboncoin et Vestiaire aussi.
-- La liste des catégories sans taille est une heuristique de mots (`RE_SANS_TAILLE`).
+- ~~La liste des catégories sans taille est une heuristique de mots (`RE_SANS_TAILLE`).~~ Retirée le 15 déc. (suite) : la taille se juge sur la GRILLE servie par Vinted (section ci-dessous).
 - Les cases de la description type s'écrivent aussi dans SA langue (en {brand} {model} {size} {condition} {No.}, es, it, de — `PR_CASES`) ; une case VIDE reste écrite en français (« {taille} ») pour que la règle du dépôt la voie : dit dans « Pourquoi ? ».
 - La notification part dans la famille « rappels ». Les raisons d'arrêt du robot : traduites pour les raisons connues (`raisonDite`, vrm-capte.js), sinon une phrase courte traduite — jamais du français dans une autre langue.
 
@@ -87,6 +87,37 @@ pas. Et ça doit être que sur ordi parce que l'extension sur iPhone ne permet p
 - Preuves : `audit-publier-pret` 64 verts, 21/21 mutations (rouge sur le code d'avant : 3 rouges, 4 mutations
   introuvables) ; banc `publier-pret` L1-L5 (1 coché sur 3 ⇒ seul N° 41 part), T1-T2 (Orion, page + fond, et fond seul) —
   22 rouges avec l'extension d'avant (`BANC_EXT`). Le banc sert `chrome.storage.session` comme Chrome.
+
+## Toutes les catégories, jamais deviné (15 déc., suite 2)
+Julien : « C'est plutôt les photos qu'on a prises, que VRM attribue en numéro, que l'on transforme en annonce. On doit avoir
+toutes les catégories, absolument tout. On peut préparer, absolument tout faire directement depuis l'extension. »
+- **Les catégories** : les FEUILLES du catalogue servi par Vinted (`vinted_catalogue`, capté par l'extension : Femmes, Hommes,
+  Enfants, Maison, Électronique, Livres, Loisirs, Sport…), chemin exact « A > B > C » (« › » vaut « > »). App :
+  `src/publier/categoriesVinted.js` (lu seulement si `data->>at` a changé, gardé sur l'appareil ; illisible ⇒ « pas su »,
+  jamais une liste inventée ; App.jsx importé à la demande). Atelier : ce qu'il tape cherche dans TOUT le catalogue (chaque mot
+  dans le chemin) ; un chemin qui n'est pas une feuille ⇒ « Pas une catégorie de Vinted : choisis-en une ». Panneau : l'arbre
+  (déjà là) + la grille.
+- **La taille** : la GRILLE servie par Vinted pour CETTE catégorie (`vinted_tailles_{id}`, apprise sur la page « Vendre »,
+  `rangerGrilleTailles`, qui publie désormais aussi une catégorie lue SANS taille : `sansTaille: true`). Règle unique
+  `tailleOk` / `grilleEtat` (src/depot/regles.js, recopiée dans GARDES_APP) : « sans » ⇒ rien à demander ; « lue » ⇒ une de
+  SES tailles (XXL hors d'une grille S/M/L manque) ; « pas lue » ⇒ la taille saisie est exigée (jamais devinée d'après un mot).
+  `prEtat(f, n, grille)`, `manquesDepot(…, grille)` : En attente, l'atelier (Publier), Préparer, « À publier », le panneau et le
+  robot (`prGrillePour` : feuille EXACTE du catalogue, puis `vrmTaillesVinted` local, puis la ligne publiée).
+  Atelier : la grille en puces (S, M, L), « Pas de taille pour cette catégorie », ou saisie libre + « Grille lue par
+  l'extension, sur l'ordinateur » ; plus de pointures proposées hors chaussures. Panneau : un menu de SA grille,
+  « Pas de taille », ou « Lire les tailles » (`pretGrille` `lire:true` : la page « Vendre » de l'onglet Vinted, une
+  LECTURE ; hors d'un onglet Vinted ⇒ refusé, dit) ; une catégorie choisie dans l'arbre lance cette lecture seule.
+- **Les autres attributs** (marque, état, couleurs, matière, colis) restent ceux du dépôt, rapprochés EXACTEMENT des
+  identifiants de Vinted ; un attribut obligatoire de la catégorie que VRM ne connaît pas est NOMMÉ « à finir sur Vinted »
+  (`aFinir`, déjà en place), jamais rempli au hasard.
+- **Reprise** : l'article en préparation dans l'atelier (écran « fiche ») est noté `atelier-article` par SON id
+  (src/reprise/feuilles.js) et rouvert sur « Publier » après un rechargement (App.jsx `HoteAtelierVente`) ; ses photos et
+  leur ordre vivent dans le studio.
+- **Mots** : « article » au lieu de « fiche » dans les textes visibles du lot (Quoi de neuf, description type, raisons du robot).
+- Preuves : `audit-publier-pret` 72 verts, 27/27 mutations (robe S/M/L, vase sans taille, grille pas lue, fond réel :
+  `pretListe`, `pretGrille`, publication `sansTaille`, chemin trouvé par ressemblance ⇒ rouge) ; rouge sur 349dd292cf.
+  Banc `atelier-categories` (nouveau, 64 verts, 390/1512, clair/sombre ; `--prouve` rougit ; rouge sur 349dd292cf) ;
+  banc `publier-pret` C1-C4 (`--scenes=categories`). Captures regardées.
 
 ## Geste de Julien
 Installer l'extension 5.656.0.
