@@ -1,0 +1,35 @@
+/* (15 déc., lot vitesse-par-site) Le délai de vente d'un modèle, site par site — src/VitesseSites.jsx.
+   Sobre : jetons --n-* seulement, aucune couleur d'accent (un délai n'est ni bon ni mauvais), chiffres tabulaires. */
+
+/* ── La fiche d'un article, « Publier ailleurs » ── */
+.vrm-vit { margin: 12px 0 4px; min-width: 0; }
+.vrm-vit-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; }
+.vrm-vit-titre { font-size: 15px; font-weight: 700; color: var(--n-encre); letter-spacing: -.01em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vrm-vit-n { font-size: 12px; color: var(--n-encre-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vrm-vit-sites { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; }
+.vrm-vit-site { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--n-bord); border-radius: 10px; background: var(--n-carte); }
+.vrm-vit-site-nom { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--n-encre-2); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-vit-site-nom .vrm-logo-site { width: 16px; height: 16px; flex: none; }
+.vrm-vit-site-nom .vrm-logo-site svg { width: 16px; height: 16px; }
+.vrm-vit-val { font-size: 17px; font-weight: 700; color: var(--n-encre); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.vrm-vit-sous { font-size: 12px; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.vrm-vit .n-pourquoi { margin-top: 6px; }
+.vrm-vit-os { height: 62px; border-radius: 10px; background: var(--n-squelette); }
+.vrm-vit-os-grand { height: 168px; }
+
+/* ── Argent → Statistiques : une ligne par modèle, une colonne par site ── */
+.vrm-vit-table { display: flex; flex-direction: column; min-width: 0; }
+.vrm-vit-ligne { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--vrm-vit-cols, 4), minmax(52px, 64px)); align-items: center; gap: 6px; min-height: 52px; border-top: 1px solid var(--n-bord); }
+.vrm-vit-ligne:first-child { border-top: none; }
+.vrm-vit-entete { min-height: 36px; font-size: 12px; color: var(--n-encre-2); }
+.vrm-vit-cell-modele { display: flex; flex-direction: column; min-width: 0; }
+.vrm-vit-cell-modele b { font-size: 14px; font-weight: 600; color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vrm-vit-cell-modele small { font-size: 12px; color: var(--n-encre-2); font-variant-numeric: tabular-nums; }
+.vrm-vit-cell { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; font-variant-numeric: tabular-nums; }
+.vrm-vit-cell b { font-size: 15px; font-weight: 700; color: var(--n-encre); white-space: nowrap; }
+.vrm-vit-cell small { font-size: 11px; color: var(--n-encre-2); white-space: nowrap; min-height: 14px; }
+.vrm-vit-entete .vrm-vit-cell { gap: 2px; }
+.vrm-vit-entete .vrm-logo-site { width: 18px; height: 18px; }
+.vrm-vit-entete .vrm-logo-site svg { width: 18px; height: 18px; }
+.vrm-vit-col-nom { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 64px; }
+.vrm-vit-carte .n-pourquoi { margin-top: 8px; }

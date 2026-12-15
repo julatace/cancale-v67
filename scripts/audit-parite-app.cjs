@@ -148,7 +148,10 @@ const J = 864e5;
   const stats = sansCommentaires(lire('src/ecrans/Stats.jsx'));
   dit(/SITES_PARITE\.map\(\(site\) => bilanSite\(lp, site,/.test(stats) && /<BlocPariteSite B=\{sitesAutres\.find/.test(stats) && /lireAutresSitesStats\(\)/.test(stats),
     'S13 l’écran Statistiques branche la règle (cartes Leboncoin et Vestiaire, lecture projetée)');
-  dit(!/select=data[,&]|select=data$/.test((/async function lireAutresSitesStats\(\)[\s\S]*?\n\}/.exec(stats) || [''])[0]), 'S14 lectures projetées (§4.4 : jamais `select=data`)');
+  // (15 déc., lot vitesse-par-site) La lecture vit dans src/lectureAutresSites.js (Statistiques et la vitesse par site la lisent).
+  const lecAutres = sansCommentaires(lire('src/lectureAutresSites.js'));
+  const corpsAutres = (/async function lireAutresSitesStats\(\)[\s\S]*?\n\}/.exec(lecAutres) || [''])[0];
+  dit(!!corpsAutres && /import \{ lireAutresSitesStats \} from '\.\.\/lectureAutresSites\.js'/.test(stats) && !/select=data[,&]|select=data$/.test(corpsAutres), 'S14 lectures projetées (§4.4 : jamais `select=data`)');
 
   // ── M · MESSAGES ─────────────────────────────────────────────────────────
   console.log('\n── M. Messages Leboncoin et Vestiaire : réponses rapides et « Traduire »');
