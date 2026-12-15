@@ -255,3 +255,7 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 .rg2-ret-nom { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rg2-ret-coche { position: absolute; right: 5px; top: 5px; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--n-encre, #16181D); color: var(--n-fond, #FFFFFF); }
 @media (prefers-reduced-motion: reduce) { .rg2-ret-attente { animation: none; } .rg2-ret-img { transition: none; } }
+/* (15 déc.) « Les N d'un coup » : une petite touche sous la file, alignée à gauche (le titre de l'article garde toute la ligne). */
+.rg2-file-plus { display: flex; justify-content: flex-start; margin: 2px 0 0 -8px; }
+.rg2-file-plus .sb-btn, .rg2-file-plus button { min-height: 32px; font: var(--n-t-legende-fort, 600 13px/1.2 system-ui); }
+@media (pointer: coarse) { .rg2-file-plus .sb-btn, .rg2-file-plus button { min-height: 44px; } }

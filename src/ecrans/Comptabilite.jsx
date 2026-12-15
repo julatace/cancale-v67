@@ -35142,7 +35142,22 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // 'en-ligne' · 'partie' · undefined (pas su). « C'est republié » relu ⇒ une ligne dans « Ce que VRM a fait ».
         const ancienneM = paire.annulee ? undefined : etatAncienne(paire.id, Array.isArray(listings.items) ? listings.items : null, { erreur: !!listings.error, uid: paire.uid, complets: listings.complets || null, ko: listings.ko || null, aConfirmer: listings.aConfirmer || null, masquees: listings.masquees || null });   // (23 nov.) « partie » prouvée seulement sur une lecture complète de CE compte
         const finiM = (w)=>{ noterGesteFait({ sorte:w.sorte, titre:tr(w.cle, { num:w.article.num||'' }), article:w.article, texte:tr('rg.journal.texte', { compte:w.compte||'' }) }); };
-        const toutesM = fileM ? ()=>{ const l=fileM.liste.map(a=>{ const fl = prixAchatDe(numeros[a.id]||{}, buyByNum); return { ...a, floor: fl!=null && !isNaN(fl) ? Number(fl) : null }; }); setRepubMainOuvert(null); setRepubMainFile(null); setKitMain(l); } : null;
+        // (15 déc., repub-main-photos — « le kit doit poser le filigrane comme le parcours article par article, pas d'exception »)
+        // « Les N d'un coup » : CHAQUE article reçoit SA marque à clé, la même règle que la feuille d'un article — l'identifiant de
+        // SON suivi, sinon celui que porte déjà l'annonce de départ, sinon un neuf (jamais l'un de ceux déjà donnés). Pas de clé ⇒
+        // 'manque' : aucune photo n'est préparée sans marque (le kit le dit). Identité : le compte et l'id de l'annonce, jamais un titre.
+        const toutesM = fileM ? ()=>{
+          const cleK = (()=>{ try { return cleMarqueVendeur(); } catch (_) { return null; } })();
+          const fichesK = load('vrm_fiches_neuves', {}) || {};
+          const pris = idsMarquePris({ fiches: fichesK, suivis: repubMain });
+          const base = fileM.liste.map(a=>{ const idA=String(a.ancienId||a.id||''); const sA=repubMain[idA]||null; const fl = prixAchatDe(numeros[idA]||{}, buyByNum);
+            const idS = sA && sA.marqueId ? Number(sA.marqueId) : (typeof marqueDeLaSource === 'function' ? marqueDeLaSource({ codeSource: eaMarques ? eaMarques[idA] : '', suivis: repubMain, fiches: fichesK, ancienId: idA }) : null);
+            if (idS) pris.add(Number(idS));
+            return { a: { ...a, floor: fl!=null && !isNaN(fl) ? Number(fl) : null, marqueSrc: !(sA && sA.marqueId) && idS ? Number(idS) : null }, mid: idS ? Number(idS) : null }; });
+          setRepubMainOuvert(null); setRepubMainFile(null);
+          const poser = (nouvelId)=>setKitMain(base.map(({ a, mid })=>{ let m = mid; if (!m && nouvelId) { m = nouvelId(pris) || null; if (m) pris.add(m); } return { ...a, marque: cleK && m ? { cle: cleK, id: m } : 'manque' }; }));
+          if (!cleK || base.every(x=>x.mid)) poser(null); else import('../enAttente/filigraneCle.js').then(({ nouvelId })=>poser(nouvelId), ()=>poser(null));
+        } : null;
         // (1er déc., republier-main) LA MARQUE À CLÉ de cette republication : SA clé, et l'identifiant opaque (celui du suivi, sinon
         // un neuf tiré une fois pour cette ouverture, jamais l'un de ceux déjà donnés aux dossiers ou aux suivis).
         const cleM = (()=>{ try { return cleMarqueVendeur(); } catch (_) { return null; } })();
@@ -35198,6 +35213,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       {kitMain && kitMain.length > 0 && (
         // (10 nov., lot AP) Le kit « à la main » : rien ne part chez Vinted ; « Pas à pas » = la feuille en cinq étapes.
         <PreparerALaMain paires={kitMain} onClose={()=>setKitMain(null)}
+          onMarque={(p, quoi)=>{ const m = p && p.marque; if (!m || m === 'manque') return; const idA = String(p.ancienId||p.id||''); const s0 = repubMain[idA] || null; const now = new Date().toISOString();
+            // Le suivi porte SA marque dès qu'elle est relue (la nouvelle annonce se reconnaît), puis « photos chez lui » (même règle que la feuille).
+            if (p.marqueSrc && typeof cloreSuiviPrecedent === 'function') { const pts = cloreSuiviPrecedent({ x:p.marqueSrc, suivis:repubMain, ancienId:idA }); for (const [anc, pt] of Object.entries(pts)) poserRepubMain(anc, pt); }
+            poserRepubMain(idA, { ...(s0 ? {} : { uid:String(p.uid||''), num:String(p.numero||''), titre:p.titre||'', domain:p.domain||'www.vinted.fr', at:now }), marqueId:m.id, marquees:true, ...(s0 && s0.marqueesAt ? {} : { marqueesAt:now }), ...(quoi === 'photos' ? { photosAt:now } : {}) }); }}
           onUneParUne={()=>{ const l=kitMain; setKitMain(null); setRepubMainFile(l.length>1 ? { liste:l, i:0 } : null); setRepubMainOuvert(l[0]); }}
           onOuvrirVinted={(l)=>{ for (const p of (Array.isArray(l) ? l : kitMain)) { if (p.numero && !repubMain[String(p.id)]) poserRepubMain(String(p.id), { uid:String(p.uid||''), num:String(p.numero), titre:p.titre||'', domain:p.domain||'www.vinted.fr', at:new Date().toISOString() }); } }}/>
       )}

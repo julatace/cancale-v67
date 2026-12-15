@@ -11,7 +11,7 @@
 //   C1 Annonces note la file, la rebâtit à la reprise et la remet (`setRepubMainFile(fileR)`), passe `file` et `onAllerFile` ;
 //   C2 la feuille montre « Article i/n · N° x » et la file (chaque article par SON N°, son état venu de SON suivi), et le bilan ;
 //   C3 la retouche se CHOISIT en voyant le rendu (`ChoixRetouche`, `RETOUCHES_PHOTO`, le vrai dessin).
-//   node scripts/audit-repub-main-file.cjs [--src <arbre>] [--mutation=perdue|coeur|ordre|titre]
+//   node scripts/audit-repub-main-file.cjs [--src <arbre>] [--mutation=perdue|coeur|ordre|titre|kitsans|entete]
 const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
 const iSrc = process.argv.indexOf('--src');
@@ -74,6 +74,17 @@ const MUTATIONS = {
   // C3 les retouches montrées.
   const reg = lireSrc('republierReglages.js');
   dit(/export const RETOUCHES_PHOTO/.test(reg) && /function ChoixRetouche/.test(rep) && /<ChoixRetouche /.test(rep) && /dessinerPhotoReglee\(ctx, img, W, H, t\.r\)/.test(rep), 'C3 la retouche se choisit en voyant SA photo rendue par le vrai dessin');
+  // C4 (15 déc., « le kit doit poser le filigrane, pas d'exception ») chaque carte du kit prépare SES photos AVEC SA marque
+  // (jamais null : sans marque ⇒ 'manque', rien n'est préparé) ; Annonces donne une marque à chaque article et le suivi la porte.
+  let repK = rep; if (MUT === 'kitsans') repK = repK.replace(/marque: marqueK \}/, 'marque: null }');
+  const carte = (repK.match(/function CarteKit[\s\S]*?\n}\n/) || [''])[0];
+  dit(/usePhotosReglees\(photos, regs\.photo, p\.numero, \{[^\n]*marque: marqueK \}\)/.test(carte) && /: 'manque';/.test(carte) && /data-kit-marque=/.test(carte), 'C4 le kit pose SA marque sur les photos de CHAQUE article (sinon rien n’est préparé)');
+  dit(/setKitMain\(base\.map\([\s\S]{0,200}marque: cleK && m \? \{ cle: cleK, id: m \} : 'manque'/.test(compta) && /<PreparerALaMain[\s\S]{0,200}onMarque=\{[\s\S]{0,900}marqueId:m\.id/.test(compta), 'C4 Annonces donne à chaque article du kit SA marque (suivi, source, sinon neuve) et le suivi la porte');
+  // C5 « Les N d'un coup » n'est plus dans l'en-tête de l'article (à 390 px il coupait le titre) : sous la file.
+  let repT = rep; if (MUT === 'entete') repT = repT.replace('<div className="rg2-file-plus">', '<div className="rg2-paire">');
+  const feuilleM = repT.slice(repT.indexOf('function RepublierALaMain'));
+  const tete = feuilleM.slice(feuilleM.indexOf('<div className="rg2-paire">'), feuilleM.indexOf('className="rg2-file"'));
+  dit(/className="rg2-file-plus"><Bouton[^>]*data-main-toutes=/.test(feuilleM) && tete.length > 0 && !/data-main-toutes/.test(tete), 'C5 « Les N d’un coup » sous la file, hors de l’en-tête de l’article');
   console.log(ko ? `\n❌ audit-repub-main-file : ${ko} rouge(s)${MUT ? ' (mutation ' + MUT + ')' : ''}` : '\n✅ audit-repub-main-file : tout est vert');
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

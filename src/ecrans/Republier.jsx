@@ -1443,7 +1443,6 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
           <div className="rg2-paire-nom">{numVu ? <Numero n={numVu} data-main-num={numVu}/> : null}<span>{titreLu || tr('rg.sansTitre')}</span></div>
           <div className="rg2-muet">{paire.compte || ''}</div>
         </div>
-        {rang && rang.n > 1 && onToutes ? <Bouton variante="discret" data-main-toutes={rang.n} onClick={onToutes}>{tr('rg2.toutes', { n: rang.n })}</Bouton> : null}
       </div>
       {/* (15 déc., repub-main-photos — Julien : « j'ai sélectionné plusieurs annonces, ça me propose que les photos pour celle-là »)
           La FILE, visible : chaque article choisi, dans l'ordre, par SON N° ; celui-ci en encre, les faits cochés. Chaque article a SA
@@ -1464,6 +1463,8 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
               </li>);
           })}
         </ol>) : null}
+      {/* (15 déc.) « Les N d'un coup » SOUS la file (à 390 px il coupait le titre de l'article dans l'en-tête). */}
+      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><Bouton variante="discret" data-main-toutes={rang.n} onClick={onToutes}>{tr('rg2.toutes', { n: rang.n })}</Bouton></div> : null}
       {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etape === 'fini' && derniere ? (
         <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
           {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
@@ -1610,7 +1611,7 @@ const empreinteToile = (cv) => {
 };
 // (1er déc., republier-main) `marque` : la marque À CLÉ (src/enAttente/filigraneCle.js) posée sur CHAQUE photo APRÈS le réglage —
 // { cle, id } (SA clé, l'identifiant opaque de CETTE republication). OBLIGATOIRE pour « Republier à la main » : 'manque'
-// (pas de clé, pas d'identifiant) ⇒ aucune photo n'est préparée sans elle, l'écran le dit. Absente (null) : le kit et
+// (pas de clé, pas d'identifiant) ⇒ aucune photo n'est préparée sans elle, l'écran le dit. Le kit aussi (15 déc.). Absente (null) :
 // « Publier à la main » restent comme avant. Ce n'est pas une modification « anti-doublon » : c'est NOTRE identité de l'article.
 // (1er déc., republier-main — Julien : « une application belle et pratique : simple, mais belle à la fois ») LA PRÉPARATION
 // EN DIRECT : chaque miniature passe par « réglage » (avant / après en fondu), « filigrane », puis « vérifiée » — la marque
@@ -1990,17 +1991,27 @@ function PublierALaMain({ fiche, vue, onFini, onClose }) {
 // chaque paire numérotée : la vue Republier demande ensuite de désigner la nouvelle annonce
 // (SON clic : le N° suit la paire, jamais deviné). Rien ne part chez Vinted d'ici.
 // Une fiche pas lue est DITE (« pas lue »), jamais copiée vide.
-function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir }) {
+function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir, onMarque = null }) {
   const { p, ann, photos, lue } = x;
   const nPh = photos.length;
-  const { ph, pretes, enregistrer, libelle } = usePhotosReglees(photos, regs.photo, p.numero, { source: { id: p.id, uid: p.uid } });
+  // (15 déc., repub-main-photos) La marque à clé de CET article, OBLIGATOIRE comme dans la feuille d'un article : posée sur chaque
+  // photo APRÈS la retouche, relue sur le JPEG ; 'manque' ⇒ aucune photo préparée (dit). Jamais un kit sans filigrane.
+  const marqueK = p.marque && typeof p.marque === 'object' && p.marque.cle && p.marque.id ? p.marque : 'manque';
+  const { ph, pretes, enregistrer, libelle, marquees, sansMarque } = usePhotosReglees(photos, regs.photo, p.numero, { source: { id: p.id, uid: p.uid }, marque: marqueK });
+  const vuM = React.useRef(''); 
+  useEffect(() => {
+    if (typeof onMarque !== 'function' || !marquees) return;
+    const quoi = ph && ph.enregistre ? 'photos' : 'marquees';
+    if (vuM.current === quoi || vuM.current === 'photos') return;
+    vuM.current = quoi; onMarque(p, quoi);
+  }, [marquees, ph && ph.enregistre]);   // eslint-disable-line react-hooks/exhaustive-deps
   const num = numeroACopier(p.numero, ann.etiquette);
   const kN = 'num:' + x.k, kD = 'desc:' + x.k;
   const descOk = lue === true;
   const cssPh = { width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(regs.photo) };
   const bouton = (k, lab, val, icone, extra) => <Bouton variante={copies.has(k) ? 'discret' : 'secondaire'} icone={copie === k ? 'check' : icone} onClick={() => copier(k, val)} {...extra}>{copie === k ? 'Copié' : lab}</Bouton>;
   return (
-    <li className="vrm-kit-carte" data-kit-paire={p.id} data-kit-lue={lue === undefined ? 'encours' : lue ? '1' : '0'}>
+    <li className="vrm-kit-carte" data-kit-paire={p.id} data-kit-lue={lue === undefined ? 'encours' : lue ? '1' : '0'} data-kit-marque={marqueK === 'manque' ? 'manque' : String(marqueK.id)} data-kit-marquees={marquees ? '1' : undefined}>
       <div className="vrm-kit-tete">
         <span className="vrm-kit-photo">{photos[0] ? <PhotoVinted src={photos[0]} alt="" style={cssPh}/> : <PhotoVide remplir/>}{nPh > 1 ? <span className="vrm-rm-apercu-n">{nPh}</span> : null}</span>
         <div className="vrm-kit-texte">
@@ -2024,11 +2035,12 @@ function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir }
           {descOk ? bouton(kD, 'Description', ann.description, 'copy', { 'data-kit-copier-desc': p.id, 'aria-label': 'Copier la description' }) : null}
         </li>
       </ol>
-      {ph && !ph.encours && ph.rate ? <div className="vrm-rm-ambre vrm-kit-rate">{ph.rate} photo{ph.rate > 1 ? 's' : ''} pas lue{ph.rate > 1 ? 's' : ''} : réessaie.</div> : null}
+      {sansMarque ? <div className="vrm-rm-ambre vrm-kit-rate" data-kit-sans-marque={p.id}>{tr('rgm.sansMarque')}</div> : null}
+      {ph && !ph.encours && ph.rate && !sansMarque ? <div className="vrm-rm-ambre vrm-kit-rate">{ph.rate} photo{ph.rate > 1 ? 's' : ''} pas lue{ph.rate > 1 ? 's' : ''} : réessaie.</div> : null}
     </li>
   );
 }
-function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose }) {
+function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose, onMarque = null }) {
   const liste = Array.isArray(paires) ? paires : [];
   const cle = (p) => String(p.uid || '') + ':' + String(p.id);
   const cles = liste.map(cle).join(',');
@@ -2084,7 +2096,7 @@ function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose }) {
         <span className="vrm-rm-muet" data-kit-couverture={`${cv.lues}/${cv.n}`}>{cv.enCours ? 'Lecture des fiches…' : cv.lues === cv.n ? `${n} description${n > 1 ? 's' : ''} prête${n > 1 ? 's' : ''}` : `Descriptions lues : ${cv.lues} sur ${cv.n}`}</span>
         {n > 1 ? <Bouton variante={copies.has('tout') ? 'discret' : 'secondaire'} icone={copie === 'tout' ? 'check' : 'copy'} data-kit-tout-copier={n} onClick={() => copier('tout', texteKit(kit))}>{copie === 'tout' ? 'Copié' : 'Tout copier'}</Bouton> : null}
       </div>
-      <ul className="vrm-kit-liste">{items.map((x) => <CarteKit key={x.k} x={x} regs={regs} copie={copie} copies={copies} copier={copier} domaine={x.p.domain || domaine} ouverte={ouvertes.has(x.k)} onOuvrir={() => { setOuvertes((o) => new Set(o).add(x.k)); if (onOuvrirVinted) onOuvrirVinted([x.p]); }}/>)}</ul>
+      <ul className="vrm-kit-liste">{items.map((x) => <CarteKit key={x.k} x={x} regs={regs} copie={copie} copies={copies} copier={copier} domaine={x.p.domain || domaine} ouverte={ouvertes.has(x.k)} onMarque={onMarque} onOuvrir={() => { setOuvertes((o) => new Set(o).add(x.k)); if (onOuvrirVinted) onOuvrirVinted([x.p]); }}/>)}</ul>
       <p className="vrm-rm-muet" data-kit-relier="">Publiée ? Désigne la nouvelle dans Republier : le N° la suit.</p>
       <div className="vrm-rm-pied">
         <Bouton variante="secondaire" data-kit-pas-a-pas={n} onClick={onUneParUne}>Pas à pas</Bouton>

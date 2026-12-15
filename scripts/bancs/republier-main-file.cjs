@@ -198,6 +198,45 @@ async function enregistrer(pg, F, tel, dls) {
       try {
         const nChoix = await ouvrirTrois(pg);
         dit(nChoix === '3', `F1 ${T} le choix s’ouvre pour les 3 articles cochés`, nChoix);
+        // F7 L'en-tête de l'article : SON titre tient en entier ; « Les 3 d'un coup » vit SOUS la file, pas dans l'en-tête.
+        const F0 = `[data-repub-main="${IDS[0]}"]`;
+        await attendre(pg, (f) => (document.querySelector(`${f} [data-main-toutes]`) ? 1 : null), 15000, F0);
+        await pg.waitForTimeout(500);
+        const tete0 = await pg.evaluate((f) => { const x = document.querySelector(f); const t = x && x.querySelector('.rg2-paire-nom span'); const b = x && x.querySelector('[data-main-toutes]'); const fl = x && x.querySelector('[data-main-file]');
+          return t && b ? { coupe: t.scrollWidth > t.clientWidth + 1, dansTete: !!b.closest('.rg2-paire'), sousFile: !!(fl && (fl.compareDocumentPosition(b) & 4)), titre: t.textContent } : null; }, F0);
+        dit(tete0 && !tete0.coupe && !tete0.dansTete && tete0.sousFile, `F7 ${T} le titre de l’article tient en entier, « Les 3 d’un coup » sous la file`, tete0);
+        await pg.screenshot({ path: cap('0-tete') });
+        // F8 « Les 3 d'un coup » (le kit) : CHAQUE article reçoit SA marque, posée sur SES photos et RELUE — pas d'exception.
+        await clic(pg, `${F0} [data-main-toutes]`);
+        await pg.waitForSelector('[data-kit-main="3"]', { timeout: 10000 }).catch(() => {});
+        const marquesKit = await attendre(pg, () => { const l = [...document.querySelectorAll('[data-kit-paire]')]; return l.length === 3 && l.every((x) => x.getAttribute('data-kit-lue') !== 'encours' && /^\d+$/.test(x.getAttribute('data-kit-marque') || '')) ? l.map((x) => ({ id: x.getAttribute('data-kit-paire'), m: Number(x.getAttribute('data-kit-marque')) })) : null; }, 20000);
+        dit(Array.isArray(marquesKit) && new Set(marquesKit.map((x) => x.m)).size === 3, `F8 ${T} kit : chaque article a SA marque (trois identifiants distincts)`, marquesKit);
+        const kitLus = {};
+        for (const [k, id] of IDS.entries()) {
+          const C = `[data-kit-paire="${id}"]`;
+          await pg.$eval(C, (x) => x.scrollIntoView({ block: 'center' })).catch(() => {});
+          await clic(pg, `${C} [data-kit-photos]`);
+          let fichiers = [];
+          if (tel) {
+            await attendre(pg, (c) => { const b = document.querySelector(`${c} [data-kit-photos]`); return b && !b.disabled && document.querySelector(`${c}[data-kit-marquees="1"]`) ? 1 : null; }, 60000, C);
+            await clic(pg, `${C} [data-kit-photos]`);
+            const parts = await attendre(pg, () => ((window.__partages || []).length ? window.__partages : null), 8000);
+            fichiers = (parts || []).flat().map((x) => ({ nom: x.nom, octets: Buffer.from(x.b64, 'base64') })); await pg.evaluate(() => { window.__partages = []; });
+          } else {
+            const t0 = Date.now(); while (dls.length < 3 && Date.now() - t0 < 60000) await pg.waitForTimeout(250);
+            for (const d of dls.splice(0)) { const pth = await d.path().catch(() => null); if (pth) fichiers.push({ nom: d.suggestedFilename(), octets: fs.readFileSync(pth) }); }
+          }
+          const lus = []; for (const f of fichiers) lus.push(await lire(f.octets));
+          const m = marquesKit ? (marquesKit.find((x) => x.id === id) || {}).m : null;
+          kitLus[id] = m;
+          dit(fichiers.length === 3 && fichiers.every((f, i) => f.nom === `VRM-${NUMS[k]}-0${i + 1}.jpg`) && m && lus.every((x) => x === m), `F8 ${T} kit, article ${k + 1} : SES 3 photos, filigrane relu = SA marque`, { noms: fichiers.map((f) => f.nom), lus, m });
+          if (vp.width === 1512 && !sombre && k === 0) fichiers.forEach((f, i) => fs.writeFileSync(path.join(SHOTS, `republier-kit-photo-${NUMS[k]}-${i + 1}.jpg`), f.octets));
+        }
+        await pg.waitForTimeout(400); await pg.screenshot({ path: cap('0-kit') });
+        // Le suivi de chaque article porte SA marque (la nouvelle annonce se reconnaîtra) ; « Pas à pas » ramène à l'article 1.
+        const suivisKit = await pg.evaluate((ids) => { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'); return ids.map((id) => (r[id] ? Number(r[id].marqueId) : null)); }, IDS);
+        dit(suivisKit.every((x, k) => x && x === kitLus[IDS[k]]), `F8 ${T} kit : le suivi de chaque article porte SA marque`, suivisKit);
+        await clic(pg, '[data-kit-pas-a-pas]');
         const ids = [];
         for (let k = 0; k < 3; k++) {
           const F = `[data-repub-main="${IDS[k]}"]`;
@@ -266,6 +305,7 @@ async function enregistrer(pg, F, tel, dls) {
           }
         }
         dit(ids.length === 3 && new Set(ids).size === 3, `F3 ${T} trois articles, trois identifiants de filigrane distincts`, ids);
+        dit(ids.join(',') === IDS.map((id) => kitLus[id]).join(','), `F8 ${T} le kit et le parcours article par article posent la MÊME marque pour chaque article`, { ids, kit: kitLus });
         dit(!(await deborde(pg)), `F6 ${T} rien ne déborde`);
         dit(!errs.length, `F6 ${T} aucune erreur de page`, errs.slice(0, 3));
       } catch (e) { dit(false, `${T} le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }
