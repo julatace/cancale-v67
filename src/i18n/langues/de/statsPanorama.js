@@ -25,7 +25,7 @@ export default {
   "pano.couv": "{k} von {n}",
   "pano.grapheAria": "Verkauft, erhalten und Bruttogewinn pro {grain}",
   "pano.legVendu": "Verkauft (Verkaufsdatum)",
-  "pano.legRecu": "Erhalten (Tag des Geldeingangs)",
+  "pano.legRecu": "Erhalten (Verkauf abgeschlossen)",
   "pano.legBrut": "Bruttogewinn",
   "pano.toucheBarre": "Tippe auf einen Balken für seine Zahlen.",
   "pano.voirTableau": "Tabelle anzeigen",

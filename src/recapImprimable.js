@@ -48,7 +48,7 @@ export function lignesRecap(d) {
   return [
     ['ventes', 'Ventes du mois', ventes.texte, ventes.note || 'au jour de la vente'],
     ['vendu', 'Vendu', vendu.texte, vendu.note || ''],
-    ['recu', 'Reçu', recu.texte, recu.note || 'au jour où l’argent est reçu'],
+    ['recu', 'Reçu', recu.texte, recu.note || 'à la finalisation de la vente'],
     ['achats', 'Achats', achats.v, achats.n],
     ['depenses', 'Dépenses', d.depenseTexte || '—', d.depense == null ? 'pas lues' : 'dépenses, abonnements et packs notés'],
     ['benefice', 'Bénéfice', benef.texte, benef.note || ''],

@@ -60,7 +60,7 @@ export function bilanDuMois({ ym, vendu = null, recu = null, depense = null, ben
   const venduOk = vendu && Number.isFinite(Number(vendu.eur)) && !(partielVendu && !(vendu.eur > 0));
   const lignes = [
     { cle: 'vendu', nom: 'Vendu', valeur: venduOk ? un(vendu.eur) : null, auMoins: venduOk && partielVendu, note: vendu ? (partielVendu ? `sans ${vendu.manque.join(', ')}` : 'au jour de la vente, toutes plateformes') : 'ventes pas encore lues', type: 'eur' },
-    { cle: 'recu', nom: 'Reçu', valeur: recu && recu.valeur != null ? un(recu.valeur) : null, auMoins: !!(recu && recu.valeur != null && recu.partiel), note: recu && recu.valeur != null ? (recu.partiel && recu.manque && recu.manque.length ? `${recu.manque.join(', ')} : pas dedans` : 'au jour où l’argent est reçu') : (recu && recu.manque && recu.manque.length ? recu.manque.join(', ') : 'pas encore calculé : ouvre l’écran Ventes une fois'), type: 'eur' },
+    { cle: 'recu', nom: 'Reçu', valeur: recu && recu.valeur != null ? un(recu.valeur) : null, auMoins: !!(recu && recu.valeur != null && recu.partiel), note: recu && recu.valeur != null ? (recu.partiel && recu.manque && recu.manque.length ? `${recu.manque.join(', ')} : pas dedans` : 'à la finalisation de la vente') : (recu && recu.manque && recu.manque.length ? recu.manque.join(', ') : 'pas encore calculé : ouvre l’écran Ventes une fois'), type: 'eur' },
     { cle: 'depense', nom: 'Dépensé', valeur: depense == null ? null : un(depense), auMoins: false, note: 'dépenses, abonnements et packs notés', type: 'eur' },
     { cle: 'benefice', nom: 'Bénéfice', valeur: benefice && benefice.valeur != null ? un(benefice.valeur) : null, auMoins: false,
       note: B && Number.isFinite(B.n) && B.n > 0 ? `prix d’achat connus ${B.nCout}/${B.n}` : (benefice && benefice.raison === 'rien' ? 'aucune vente finalisée ni dépense' : benefice && benefice.raison === 'achats' ? 'il manque des prix d’achat' : 'pas encore calculé'), type: 'eur' },
@@ -108,6 +108,6 @@ export async function pdfBilanMois(d, { PDFLib = null, fmt } = {}) {
     txt(d.meilleur.nom, W - M, y, { font: fb, t: 13, droite: true }); y -= 14;
     txt(`${d.meilleur.n} vente${d.meilleur.n > 1 ? 's' : ''} · ${fmt(d.meilleur.eur)} vendus · sur ${d.meilleur.parmi} compte${d.meilleur.parmi > 1 ? 's' : ''}`, M, y, { t: 9, c: GRIS }); y -= 26;
   }
-  txt('Vendu : au jour de la vente. Reçu : au jour où l’argent est reçu. Un tiret veut dire « pas su ».', M, M, { t: 8, c: GRIS });
+  txt('Vendu : au jour de la vente. Reçu : à la finalisation de la vente. Un tiret veut dire « pas su ».', M, M, { t: 8, c: GRIS });
   return doc.save();
 }

@@ -25,7 +25,7 @@ export default {
   "pano.couv": "{k} of {n}",
   "pano.grapheAria": "Sold, received and gross profit per {grain}",
   "pano.legVendu": "Sold (sale date)",
-  "pano.legRecu": "Received (day the money is received)",
+  "pano.legRecu": "Received (sale completed)",
   "pano.legBrut": "Gross profit",
   "pano.toucheBarre": "Tap a bar to see its numbers.",
   "pano.voirTableau": "Show the table",

@@ -112,7 +112,7 @@ export default {
   "compta.daterVentesLeboncoin": "Data le vendite Leboncoin",
   "compta.recopieDateMes": "Ricopia la data da «Le mie transazioni»: la vendita entra nel suo mese.",
   "compta.venteLeboncoin": "Vendita Leboncoin",
-  "compta.venduJourVente": "Venduto: giorno della vendita. Ricevuto: giorno in cui ricevi i soldi (si dichiara).",
+  "compta.venduJourVente": "Venduto: giorno della vendita. Ricevuto: giorno in cui la vendita è conclusa (si dichiara).",
   "compta.toutesPlateformesPeriode": "Tutte le piattaforme · il periodo scelto qui vale solo per questa scheda.",
   "compta.jeAiPu": "Non ho potuto leggere le vendite: meglio nessuna cifra che un falso zero.",
   "compta.totauxPartielsSans": "Totali parziali — senza {x} (lettura non riuscita): ogni importo è un minimo.",

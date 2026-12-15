@@ -112,7 +112,7 @@ export default {
   "compta.daterVentesLeboncoin": "Leboncoin-Verkäufe datieren",
   "compta.recopieDateMes": "Übernimm das Datum aus „Meine Transaktionen“: Der Verkauf kommt in seinen Monat.",
   "compta.venteLeboncoin": "Leboncoin-Verkauf",
-  "compta.venduJourVente": "Verkauft: Verkaufstag. Erhalten: Tag des Geldeingangs (wird erklärt).",
+  "compta.venduJourVente": "Verkauft: Verkaufstag. Erhalten: Tag des Verkaufsabschlusses (wird erklärt).",
   "compta.toutesPlateformesPeriode": "Alle Plattformen · der hier gewählte Zeitraum gilt nur für diese Karte.",
   "compta.jeAiPu": "Ich konnte deine Verkäufe nicht lesen: lieber keine Zahl als eine falsche Null.",
   "compta.totauxPartielsSans": "Teilsummen — ohne {x} (nicht lesbar): Jeder Betrag ist ein Minimum.",

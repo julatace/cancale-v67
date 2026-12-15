@@ -25,7 +25,7 @@ export default {
   "pano.couv": "{k} su {n}",
   "pano.grapheAria": "Venduto, incassato e utile lordo per {grain}",
   "pano.legVendu": "Venduto (data di vendita)",
-  "pano.legRecu": "Ricevuto (giorno in cui ricevi i soldi)",
+  "pano.legRecu": "Ricevuto (vendita conclusa)",
   "pano.legBrut": "Utile lordo",
   "pano.toucheBarre": "Tocca una barra per vedere i suoi numeri.",
   "pano.voirTableau": "Mostra la tabella",

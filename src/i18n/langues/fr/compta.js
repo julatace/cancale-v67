@@ -112,7 +112,7 @@ export default {
   "compta.daterVentesLeboncoin": "Dater tes ventes Leboncoin",
   "compta.recopieDateMes": "Recopie la date de « Mes transactions » : la vente entre dans son mois.",
   "compta.venteLeboncoin": "Vente Leboncoin",
-  "compta.venduJourVente": "Vendu : jour de la vente. Reçu : jour où l’argent est reçu (il se déclare).",
+  "compta.venduJourVente": "Vendu : jour de la vente. Reçu : jour où la vente est finalisée (il se déclare).",
   "compta.toutesPlateformesPeriode": "Toutes plateformes · la période choisie ici ne vaut que pour cette carte.",
   "compta.jeAiPu": "Je n'ai pas pu lire tes ventes : aucun chiffre plutôt qu'un faux zéro.",
   "compta.totauxPartielsSans": "Totaux partiels — sans {x} (pas pu lire) : chaque montant est un minimum.",

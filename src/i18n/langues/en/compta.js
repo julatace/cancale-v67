@@ -112,7 +112,7 @@ export default {
   "compta.daterVentesLeboncoin": "Date your Leboncoin sales",
   "compta.recopieDateMes": "Copy the date from “My transactions”: the sale goes into its month.",
   "compta.venteLeboncoin": "Leboncoin sale",
-  "compta.venduJourVente": "Sold: sale day. Received: day the money is received (this is declared).",
+  "compta.venduJourVente": "Sold: sale day. Received: day the sale is completed (this is declared).",
   "compta.toutesPlateformesPeriode": "All platforms · the period chosen here only applies to this card.",
   "compta.jeAiPu": "I couldn’t read your sales: no figure rather than a false zero.",
   "compta.totauxPartielsSans": "Partial totals — without {x} (couldn’t read): each amount is a minimum.",

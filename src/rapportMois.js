@@ -266,7 +266,7 @@ export async function pdfRapportMois(d, { PDFLib = null } = {}) {
   txt(`Dépensé ce mois : ${d.depenseTexte} (dépenses, abonnements et packs notés)${d.meilleur ? ` · meilleur compte : ${d.meilleur.nom}` : ''}`, M, y, { t: 8.5, c: GRIS }); y -= 30;
 
   // Graphique : vendu (accent) et reçu (pâle) par jour.
-  section('Vendu et reçu, jour par jour', d.recuDessine ? 'vendu au jour de la vente · reçu au jour où l’argent est reçu' : 'vendu au jour de la vente');
+  section('Vendu et reçu, jour par jour', d.recuDessine ? 'vendu au jour de la vente · reçu à la finalisation de la vente' : 'vendu au jour de la vente');
   if (!d.jours) { txt('Ventes pas encore lues : ouvre Ventes une fois.', M, y, { c: GRIS }); y -= 20; }
   else {
     const hG = 150, base = y - hG, n = d.jours.length;

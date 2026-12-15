@@ -25,7 +25,7 @@ export default {
   "pano.couv": "{k} de {n}",
   "pano.grapheAria": "Vendido, cobrado y beneficio bruto por {grain}",
   "pano.legVendu": "Vendido (fecha de venta)",
-  "pano.legRecu": "Recibido (día en que se recibe el dinero)",
+  "pano.legRecu": "Recibido (venta finalizada)",
   "pano.legBrut": "Beneficio bruto",
   "pano.toucheBarre": "Toca una barra para ver sus cifras.",
   "pano.voirTableau": "Ver la tabla",
