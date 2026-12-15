@@ -58,4 +58,4 @@ Preuves : **rouge sur `origin/main` (40062c26a4) : 31 défauts** (arbre `git arc
 
 Geste de Julien : aucun.
 
-Rouges voisins préexistants (mêmes sur `origin/main` 14e6a7f42d) : `vc-publier` (« Préparer » éteint par la porte `peutAgir`, `pas-ouvert`, avec l'extension 5.235 du banc).
+Rouges voisins préexistants (mêmes sur `origin/main` 14e6a7f42d) : `vc-publier` (« Préparer » éteint par la porte `peutAgir`, `pas-ouvert`, avec l'extension 5.235 du banc). Et, mesurés sur l'arbre de `origin/main` (git archive + build) : `plateformes-logo` 36 rouges, `design-v2-annonces` 7 rouges — les mêmes sur la branche.
