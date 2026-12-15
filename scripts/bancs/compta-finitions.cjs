@@ -235,7 +235,8 @@ async function mode(b, vp, sombre) {
       // (9 déc., v4) la barre du mois en cours de la v4 (`.n-v4-barres > div.on`, sa valeur ne paraît qu'au toucher) ; l'affiche : `data-arg-recu`.
       const b = await pg.evaluate(() => { const li = document.querySelector('.n-arg-m6[data-courant] .n-arg-m6-v') || document.querySelector('[data-v2-argent-mois] .n-v4-barres > div.on') || document.querySelector('[data-v2-argent-mois] [data-arg-graphe] .n-v4a-gr-plot .n-v4a-gr-barres > span.on'); if (!li) return null; const c = li.cloneNode(true); c.querySelectorAll('.n-lu-seul').forEach((x) => x.remove());
         const g = [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-grand]')].find((e) => e.getClientRects().length);
-        const aff = document.querySelector('[data-v2-argent-recu]') || [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-recu]')].find((e) => e.getClientRects().length && e.getAttribute('data-arg-recu'));
+        // (14 déc., chiffres-coherents) reçu = vendu : la rangée « Reçu » s'efface, son montant reste sur la marque cachée `data-arg-recu-fondu`.
+        const aff = document.querySelector('[data-v2-argent-recu]') || [...document.querySelectorAll('[data-v2-argent-mois] [data-arg-recu]')].find((e) => (e.getClientRects().length || e.hasAttribute('data-arg-recu-fondu')) && e.getAttribute('data-arg-recu'));
         return { t: c.textContent.trim(), affiche: g ? g.getAttribute('data-arg-grand-v') : aff ? aff.getAttribute('data-v2-argent-recu') || aff.getAttribute('data-arg-recu') : '' }; });
       check(!!b && !!b.affiche && !/€/.test(b.t), `${nom} — U la barre du mois en cours ne redit pas l'affiche (« ${b && b.t} »)`, b);
       const o = await orangesRendus(pg); check(o.length === 0, `${nom} — O Argent → Mois : aucun orange rendu`, o);
