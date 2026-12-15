@@ -97,6 +97,6 @@
 :root:root body .vrm-ms .vrm-ms-geste:focus-visible { outline: 3px solid var(--ms-accent) !important; outline-offset: 2px !important; border-radius: 10px !important; }
 :root:root body .vrm-ms .vrm-ms-geste-i { color: var(--ms-encre) !important; }
 :root:root body .vrm-ms .vrm-ms-geste-c { color: var(--ms-gris) !important; justify-self: end !important; }
-:root:root body .vrm-ms .vrm-ms-geste-t { min-width: 0 !important; overflow-wrap: anywhere !important; }
+:root:root body .vrm-ms .vrm-ms-geste-t { min-width: 0 !important; justify-self: start !important; text-align: left !important; overflow-wrap: anywhere !important; }
 @media (hover: hover) { :root:root body .vrm-ms .vrm-ms-geste:hover { background: var(--ms-remplir) !important; border-radius: 10px !important; } }
 }
