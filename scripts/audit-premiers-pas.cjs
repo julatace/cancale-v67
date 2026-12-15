@@ -185,6 +185,9 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   dit(/<CartePremiersPas\b/.test(app) && /function BienDemarrerApp[\s\S]{0,4000}<CartePremiersPas/.test(app), 'D4 la carte est rendue par « Bien démarrer » (une carte à la fois)');
   { const ecritures = (jsxCode.match(/\bsave\(([^,)]*)/g) || []).map((x) => x.slice(5).trim());
     dit(ecritures.length >= 1 && ecritures.every((k) => k === 'CLE_BIEN_DEMARRER'), 'D5 l’écran n’écrit QUE son « × » (aucun « c’est fait »)', ecritures.join(', ')); }
+  { const auj = lire('src/natif/ecrans/Aujourdhui.jsx') || '', compta = lire('src/ecrans/Comptabilite.jsx') || '';
+    dit(/\{pret && premiersPas \? premiersPas : null\}/.test(auj) && /premiersPas=\{!baseKO \? <CartePremiersPasApp/.test(compta),
+      'D4b avec des comptes reliés, Aujourd’hui pose la carte TOUT en bas (la grille v4 n’a pas « Bien démarrer »)'); }
   dit(!/etat\s*:\s*'fait'/.test(jsxCode) && !/setEtat|\.etat\s*=(?!=)/.test(jsxCode), 'D6 aucun toucher ne pose « fait » dans l’écran');
   dit(!/premierspas['"]\)\s*;?\s*\}\s*,\s*\[\s*\]/.test(app) && !/setTab\('premierspas'\)[^;]*\}\s*,\s*\[/.test(app), 'D7 rien n’ouvre « Premiers pas » seul au démarrage');
 

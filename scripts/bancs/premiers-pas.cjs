@@ -75,7 +75,8 @@ const instrumenter = (pg) => pg.addInitScript(() => {
       window.__pp.shifts.push({ t: e.startTime, v: e.value, input: e.hadRecentInput,
         carte: !!carte && srcs.some((n) => n.isConnected && (carte.contains(n) || (carte.compareDocumentPosition(n) & 4))),
         page: srcs.some((n) => n.isConnected && n.closest && n.closest('[data-premiers-pas]')),
-        quoi: srcs.map((n) => (n.getAttribute && (n.getAttribute('class') || n.tagName)) || n.nodeName).join(' | ').slice(0, 200) });
+        quoi: (e.sources || []).map((x) => { const n = x.node; const nom = n && n.getAttribute ? ((n.closest && n.closest('[data-pp-etape]') ? n.closest('[data-pp-etape]').getAttribute('data-pp-etape') + ':' : '') + (n.getAttribute('class') || n.tagName)) : String(n && n.nodeName);
+          return nom + ' ' + Math.round(x.previousRect.y) + '→' + Math.round(x.currentRect.y) + ' h' + Math.round(x.previousRect.height) + '→' + Math.round(x.currentRect.height); }).join(' | ').slice(0, 300) });
     } }).observe({ type: 'layout-shift', buffered: true });
   } catch (_) {}
   const voir = () => {
@@ -199,6 +200,9 @@ async function partieD(nav, W, th) {
   dit(!!s && s.etapes.emails === 'afaire' && s.etapes.leboncoin !== 'fait' && s.etapes.ebay !== 'fait', `${T} D3 adresse pas prouvée, Leboncoin et eBay sans donnée ⇒ pas cochés`, s && s.etapes);
   dit(!!s && s.etapes.extension === 'fait' && s.etapes.brancher === 'fait', `${T} D4 l'extension à jour, connectée à CE compte ⇒ installer et brancher cochés`, s && s.etapes);
   dit(!!s && s.pleins === 1 && !!s.courante, `${T} D5 l'étape en cours a UN bouton plein`, s && { p: s.pleins, c: s.courante });
+  // La feuille « compte_essai est relié à VRM » (de l'app, à l'arrivée d'un compte) se ferme d'abord pour la capture.
+  await o.pg.getByRole('button', { name: /^Fermer$/ }).first().click({ timeout: 3000 }).catch(() => {});
+  await o.pg.waitForTimeout(600);
   await capture(o.pg, `pp-page-${W}-${th}`);
   // Toucher une étape pas faite OUVRE son geste ; elle ne se coche pas.
   const avant = s && s.n;
