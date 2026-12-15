@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., repub-main-photos) docs/passation/2026-12-15-repub-main-photos.md : plus de coins blancs, la file des articles, les retouches montrées (ext. 5.658.0).
+  { id: 'repub-main-photos', date: '2026-12-15', titre: 'Republier à la main : plusieurs articles', phrase: 'Article par article, ses photos ; plus de coins blancs.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).
   { id: 'orion-mini-panneau', date: '2026-12-15', titre: 'iPhone : un tout petit panneau', phrase: 'L’heure de la mise à jour et ce qui est lu.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (15 déc., favoris-direct) docs/passation/2026-12-15-favoris-direct.md : le premier message part tout de suite, puis 1 à 2 min (ext. 5.653.0).

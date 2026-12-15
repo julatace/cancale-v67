@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'repub-main-photos': {
+    en: ['Relist by hand: several items', 'Item by item, its own photos; no more white corners.'],
+    es: ['Republicar a mano: varios artículos', 'Artículo por artículo, sus fotos; sin esquinas blancas.'],
+    it: ['Ripubblica a mano: più articoli', 'Articolo per articolo, le sue foto; niente angoli bianchi.'],
+    de: ['Von Hand neu einstellen: mehrere Artikel', 'Artikel für Artikel, seine Fotos; keine weißen Ecken mehr.'],
+  },
   'orion-mini-panneau': {
     en: ['iPhone: a tiny panel', 'The time of the update and what was read.'],
     es: ['iPhone: un panel muy pequeño', 'La hora de la actualización y lo leído.'],
