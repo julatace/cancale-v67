@@ -448,7 +448,7 @@
   // 15 déc. (`robotfavoris`, Julien : « le petit robot qui met, lorsque l'on se reconnecte, je vois que tu as des nouveaux
   //   favoris, je vais les envoyer… Si l'envoi des favoris a été fait… tout clair, net, précis ») — LA SÉRIE DE L'AGENT DES
   //   FAVORIS du compte de L'ONGLET (`capteFavoris` : le fond la tient, règle src/robotFavoris.js) : « Tu as 4 nouveaux
-  //   favoris. Je les envoie un par un, toutes les 3 à 12 min. » → « 2/4 envoyés » → « Fait : 3 messages, dont 1 lot pour @x » ;
+  //   favoris. J’envoie le premier maintenant, puis un toutes les 1 à 2 min. » → « 2/4 envoyés » → « Fait : 3 messages, dont 1 lot pour @x » ;
   //   un arrêt dit sa raison et le geste. Chaque version (id + n) est dite UNE fois, dans l'onglet visible (marque partagée
   //   `vrmRobotFavDits`, par compte) ; à la première page de Vinted (le retour), une série EN COURS se redit. Réglage
   //   « Seulement les ventes » ou « Non » ⇒ il se tait. Rien n'est deviné : pas de série lue ⇒ rien.

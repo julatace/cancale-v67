@@ -37,7 +37,7 @@ export function texteRobot(p, maintenant = Date.now()) {
 
 export default function RobotAgent({ presences, uid, Icon }) {
   const s = serieAgentDe(presences, uid);
-  const ph = s ? (rfPhrases(s) || []).map((p) => texteRobot(p)).filter(Boolean) : [];
+  const ph = s ? (rfPhrases(s, Date.now()) || []).map((p) => texteRobot(p)).filter(Boolean) : [];
   if (!s || !ph.length) return null;
   return (
     <p className="vfp-robot" role="status" aria-live="polite" data-fp-robot={s.etat} data-fp-robot-code={s.code || undefined} data-fp-robot-n={s.n}>
