@@ -625,7 +625,7 @@ import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coher
 // portée par `.sj-journee` seulement, EN DERNIER (docs/passation/2026-11-14-studio-journee.md).
 import { BentoJournee, placerTuiles, RangeeJ, LienJ, MontantAffiche, Plaque as PlaqueJ } from "../JourneeStudio.jsx";
 import { ordreDeSortie, emplacementDe } from "../paireASortir.js";
-import MarqueSite from "../plateformes/Marque.jsx";
+import { MarqueSite } from "../plateformes/MarqueSite.jsx";   // (15 déc.) la marque unique
 // ⟦← App.jsx #110⟧
 import { etapesTrajet } from "../retraitTrajet.js";   // (20 nov.) la barre du trajet d'un colis à retirer, étapes LUES seulement
 import { ligneVente, ligneAchat, JOURS_PUB_TRANSP, clePubTransp, lignePubliee, ligneVenteLbc, ligneVenteVc, ligneVenteEbay, ligneAchatVc, ligneAchatLbc, listeSite, suivisPartages, memoTrajet, trajetDeMemo, memoArrivee, ligneNonRetire, CLE_PUB_NON_RETIRES } from "../statsTransporteurs.js";   // (21 nov., lot journee-stats) les colis par transporteur, publiés pour Statistiques
@@ -3070,18 +3070,11 @@ const suivantSerieDecl = (ym) => {
 // plateformes sur les annonces ». Une pastille par plateforme où la paire est
 // PROUVÉE en ligne (jamais devinée par le titre, §5). Ce sont des identifiants
 // de marque, pas un accent : petites, et toujours avec leur nom en infobulle.
-const MARQUES_PLAT = {
-  vinted:    { nom: 'Vinted',    court: 'V',   bg: '#007782', fg: '#fff' },
-  leboncoin: { nom: 'Leboncoin', court: 'lbc', bg: LBC_ORANGE, fg: '#fff' },
-  ebay:      { nom: 'eBay',      court: 'eBay', bg: '#fff', fg: '#16181D', bord: '#D1D1D6' },
-  // (11 nov., « Publier partout ») Vestiaire, en neutre (aucune couleur de marque en plus, §7).
-  vestiaire: { nom: 'Vestiaire', court: 'VC', bg: '#fff', fg: '#1d1d1f', bord: '#D1D1D6' },
-};
-function MarquePlateforme({ p, taille = 18 }) {
-  const m = MARQUES_PLAT[p]; if (!m) return null;
-  return <span data-marque={p} title={tr('a11y.enLigneSur', { site: m.nom })} aria-label={tr('a11y.enLigneSur', { site: m.nom })}
-    style={{display:'inline-flex',alignItems:'center',justifyContent:'center',minWidth:taille,height:taille,padding:'0 4px',borderRadius:6,
-      background:m.bg,color:m.fg,border:`1px solid ${m.bord||m.bg}`,fontSize:Math.round(taille*0.5),fontWeight:700,letterSpacing:-0.2,lineHeight:1,flexShrink:0}}>{m.court}</span>;
+// (15 déc., rendu-sites) La pastille était une LETTRE blanche dans une tuile de couleur (« V » turquoise, « lbc » orange) :
+// c'est désormais la marque unique (src/plateformes/MarqueSite.jsx), monochrome, sur l'échelle (14 · 16 · 20…).
+function MarquePlateforme({ p, taille = 16 }) {
+  if (!['vinted', 'leboncoin', 'ebay', 'vestiaire'].includes(p)) return null;
+  return <MarqueSite site={p} taille={taille} nom={tr('a11y.enLigneSur', { site: p === 'vestiaire' ? 'Vestiaire' : p === 'ebay' ? 'eBay' : p === 'leboncoin' ? 'Leboncoin' : 'Vinted' })} attrs={{ 'data-marque': p }}/>;
 }
 // Pourquoi « J'ai déclaré ce mois » ne s'enregistre pas (revue du 6 octobre) :
 // ce qui a ÉCHOUÉ et le geste, ou ce qui se lit ENCORE. `manque` vient de
@@ -26564,7 +26557,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       const lieu = sortirJ && c.num ? emplacementDe(c.num, { slots: sortirJ.slots, meubles: sortirJ.meubles, cle: cleNum }).lieu : null;
                       return <span key={c.cle} className="sj-v-ligne">
                         <span className="sj-v-ligne-ph">{c.photo ? <PhotoVinted src={c.photo} alt="" loading="lazy" decoding="async" width={44} height={44}/> : <Icon name="box" size={18}/>}</span>
-                        <span className="sj-v-ligne-mid"><span className="sj-v-ligne-l1">{c.num ? <PlaqueJ num={c.num}/> : null}{c.site ? <MarqueSite site={c.site} taille={12}/> : null}{c.compte ? <span className="sj-v-cpt" title={c.compte}>{c.compte}</span> : null}</span>
+                        <span className="sj-v-ligne-mid"><span className="sj-v-ligne-l1">{c.num ? <PlaqueJ num={c.num}/> : null}{c.site ? <MarqueSite site={c.site} taille={14}/> : null}{c.compte ? <span className="sj-v-cpt" title={c.compte}>{c.compte}</span> : null}</span>
                           <span className={'sj-v-ligne-l2' + (c.e && c.e.ambre ? ' sj-v-am' : '')}>{[c.e ? c.e.txt : '', lieu ? `${lieu.nom || ''} r${lieu.rangee} c${lieu.colonne}`.trim() : ''].filter(Boolean).join(' · ')}</span></span>
                         <b className="sj-v-ligne-prix">{c.prix || ''}</b>
                       </span>; })}</span> : null}
@@ -30332,7 +30325,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                       const tf = tailleEnFin(it.title); const tl = tf ? tf.taille : (it.size || '');
                       return <>
                         <span className="vrm-ann-l2" data-ann-l2="" aria-hidden="true">
-                          <span className="vrm-ann-l2-sites" data-ann-sites={sitesL.join(',')}>{sitesL.map((x) => <MarqueSite key={x} site={x} taille={12.5}/>)}</span>
+                          <span className="vrm-ann-l2-sites" data-ann-sites={sitesL.join(',')}>{sitesL.map((x) => <MarqueSite key={x} site={x} taille={14}/>)}</span>
                           {designV2
                             /* (17 nov., nouveau design) Le compte est dit UNE fois, dans l'en-tête du groupe ; à sa place, « Relier un achat »
                                en texte ambre (la MÊME règle `sansAchatRelie`, le même `openPicker`) : la rangée garde ~76 px. */
@@ -30347,7 +30340,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                             dans le Stock (par identité du N°, `ouDansMeubles`). Montrées à l'ordinateur seulement (CSS). */}
                         {(() => { const pl = placesAnnonces(); const ou = num && pl.meubles.length ? ouDansMeubles(num, pl.meubles, pl.slots) : null; return <>
                           <span className="vrm-ann-c" data-ann-c="taille" aria-hidden="true">{tl ? tr('annonces.v.taille', { t: tl }) : '—'}</span>
-                          <span className="vrm-ann-c vrm-ann-c-sites" data-ann-c="sites" aria-hidden="true">{sitesL.map((x) => <MarqueSite key={x} site={x} taille={12.5}/>)}</span>
+                          <span className="vrm-ann-c vrm-ann-c-sites" data-ann-c="sites" aria-hidden="true">{sitesL.map((x) => <MarqueSite key={x} site={x} taille={14}/>)}</span>
                           <span className="vrm-ann-c" data-ann-c="compte" aria-hidden="true">{it._acc ? accNameOf(it._acc) : '—'}</span>
                           <span className={'vrm-ann-c vrm-ann-c-r' + (conseil ? ' is-ambre' : '')} data-ann-c="age" aria-hidden="true">{soldBord ? tr('annonces.v.vendu') : age != null ? tr('annonces.v.jours', { n: age }) : '—'}</span>
                           <span className="vrm-ann-c" data-ann-c="place" aria-hidden="true">{ou && ou.meuble ? String(ou.meuble.name || '') : '—'}</span>

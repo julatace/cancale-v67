@@ -26,6 +26,7 @@
 // ⚠️ On ne jette rien : « Ranger » est une marque (`vrm_emails_ranges`), les rangés restent en bas de leur vue ;
 //    les e-mails qu'aucune adresse de réception n'attribue restent « à rattacher » (« C'est à moi », SA session).
 // ⚠️ Au téléphone, la feuille de lecture est OPAQUE dès sa première image.
+import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la marque unique
 import React, { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { RUBRIQUES_BOITE, rubriqueEmail } from '../api/_lib/boite-email.js';
@@ -100,9 +101,10 @@ function AvatarMarque({ from, grande = false }) {
   const nom = expediteurLisible(from);
   const tp = site ? '' : cleTransporteur(nom);
   const mono = <span className="n-mail-mono">{monogramme(nom)}</span>;
-  // (30 nov., capture de Julien : « un rond gris avec un V mou ») Un site : SA marque, comme une icône d'app — la tuile à la
-  // couleur du site et le dessin du fichier `public/brands/<site>.svg` (src/natif/logo-site.css, la même source).
-  if (site) return <span className={'n-mail-marque' + (grande ? ' is-grande' : '')} data-marque={site} data-logo-tuile={site} data-stream-libre="" aria-hidden="true"><span className="n-mail-logo" data-site={site}/></span>;
+  // (30 nov., capture de Julien : « un rond gris avec un V mou ») Un site : SA marque, comme une icône d'app.
+  // (15 déc., rendu-sites) La marque UNIQUE (src/plateformes/MarqueSite.jsx), à l'encre, sur la tuile neutre de l'avatar : plus
+  // de tuile turquoise, orange ni des quatre couleurs d'eBay (« sobre et minimaliste »).
+  if (site) return <span className={'n-mail-marque' + (grande ? ' is-grande' : '')} data-marque={site} data-logo-tuile={site} data-stream-libre="" aria-hidden="true"><MarqueSite site={site} taille={grande ? 24 : 20} ton="encre"/></span>;
   return <span className={'n-mail-marque' + (grande ? ' is-grande' : '')} data-marque={tp ? 'transporteur' : 'monogramme'} data-transporteur={tp || undefined} data-stream-libre="" aria-hidden="true">
     {tp ? <LogoTransporteur cle={tp} taille={grande ? 44 : 40} repli={mono}/> : mono}
   </span>;

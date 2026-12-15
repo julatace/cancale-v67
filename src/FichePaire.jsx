@@ -12,7 +12,7 @@ import { texteDuree } from './etatArticle.js';
 import { escalierPrix, eurosPrix } from './historiquePrix.js';
 import { motsInsecables } from './motsInsecables.jsx';
 import { tr } from './i18n/index.js';
-import MarquePlateforme from './plateformes/Marque.jsx';   // (15 nov., verre 2) la ligne par site
+import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 nov., verre 2) la ligne par site ; (15 déc.) la marque unique
 import { BeneficeArticleDetail } from './BeneficeArticle.jsx';   // (15 nov., lot argent-plus) le bénéfice réel, frais du site inclus
 import { poserSlot } from './ficheLigne.js';
 import LigneDeTemps, { OngletsFiche, useVueFiche, useLigneDeTemps, lignesFrise } from './paireHistoire/LigneDeTemps.jsx';
@@ -344,7 +344,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
       : f.cle === 'prix' ? { 'data-fiche-resume-vente': f.cents == null ? '' : f.cents, ...(f.porte ? { 'data-fiche-prix': '' } : {}) } : null),
   };
   const rendre = { photo: (src) => (Photo ? Photo(src) : null), icone: I, vignette: (src) => <Vignette src={src || ''} alt="" taille={44}/>,
-    logo: (site) => (['vinted', 'ebay', 'leboncoin', 'vestiaire'].includes(site) ? <MarquePlateforme site={site} taille={site === 'ebay' ? 11 : 18}/> : I('tag', 20)) };
+    logo: (site) => (['vinted', 'ebay', 'leboncoin', 'vestiaire'].includes(site) ? <MarqueSite site={site} taille={16}/> : I('tag', 20)) };
   return (
     <Fiche article={A} numero={String(nomFiche)} sans={!p && depuis ? depuis : null} titreBarre={nomFiche ? `N° ${nomFiche}` : tr('fiche.heros')} libelleRetour={ctxHeros} onRetour={onRetour || onFermer}
       contexteBarre={ctx} publierSur={p && onPublierSur ? (site) => onPublierSur(p.num, site) : null} textes={T} rendre={rendre} portes={portes} edition={edition} setEdition={setEdition} calculMini={calculVue} plein={plein} proposition={proposition} ligneAction={ligneAction}

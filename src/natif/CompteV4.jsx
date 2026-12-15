@@ -12,10 +12,12 @@
 // (`cleAvatar` — jamais un pseudo : deux comptes au même pseudo sur deux sites n'ont jamais la même photo).
 // La lecture (une seule par session, projetée : l'adresse de la vignette 100, jamais `select=data`) est posée par l'app
 // (`poserLecteurAvatars`) ; elle ne part qu'au premier compte dessiné.
+import { MarqueSite } from '../plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la marque unique
 import React from 'react';
 import { cx } from './outils.js';
 
-const SITES = { vinted: 'V', leboncoin: 'L', lbc: 'L', ebay: 'e', vestiaire: 'VC', vc: 'VC' };
+// (15 déc., rendu-sites) Le badge du site : la marque unique (src/plateformes/MarqueSite.jsx), plus une lettre.
+const SITES = { vinted: 'vinted', leboncoin: 'leboncoin', lbc: 'leboncoin', ebay: 'ebay', vestiaire: 'vestiaire', vc: 'vestiaire' };
 const avatars = new Map();          // clé (`cleAvatar`) → adresse de la vignette (ou '' : lu, pas de photo)
 let etat = 'rien';                  // 'rien' · 'encours' · 'lu' · 'passu'
 let lecteur = null;
@@ -103,7 +105,7 @@ export function AvatarCompte({ compte = null, taille = 28, site = true }) {
   return (
     <span className="n-v4-av vrm-sensible" style={{ '--v4-av': taille + 'px' }} data-v4-av={url && !ko ? 'photo' : 'initiale'} aria-hidden="true">
       {url && !ko ? <img src={url} alt="" loading="lazy" decoding="async" width={taille} height={taille} onError={() => setKo(true)}/> : <b>{initialeDe(c.login)}</b>}
-      {marque ? <i className="n-v4-av-site" data-v4-av-site={marque}>{marque}</i> : null}
+      {marque ? <i className="n-v4-av-site" data-v4-av-site={marque}><MarqueSite site={marque} taille={12}/></i> : null}
     </span>
   );
 }

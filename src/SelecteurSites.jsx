@@ -21,9 +21,9 @@
 // fois par écran, §7).
 import React from 'react';
 import './styles-selecteur-sites.css';
-import { logoPlateforme } from './plateformes.js';
-import MarquePlateforme from './plateformes/Marque.jsx';
-import { marque } from './plateformes/marques.js';
+// (15 déc., rendu-sites) La marque UNIQUE (src/plateformes/MarqueSite.jsx) : plus de masque CSS ni de second dessin ici.
+import { MarqueSite, PastilleSite, SITES_MARQUE } from './plateformes/MarqueSite.jsx';
+const estSite = (id) => SITES_MARQUE.includes(id);
 
 // Les sites dont le logo est le mot lui-même : le nom écrit à côté le doublerait.
 const LOGO_EST_LE_NOM = new Set(['ebay']);
@@ -41,13 +41,12 @@ export default function SelecteurSites({ id, options = [], valeur, onChoix, labe
           <button key={o.id} type="button" aria-pressed={choisi} data-site={o.id} data-site-n={n != null ? String(n) : undefined} data-sans-compte={o.sansCompte ? '' : undefined} aria-label={nomAria} title={o.sansCompte ? `${o.nom} · aucun compte relié` : nomAria}
             onClick={() => onChoix && onChoix(o.id)}>
             <span className="vrm-ss-in">
-              {marque(o.id)
-                ? <span className="vrm-ss-logo" data-logo-site={o.id} aria-hidden="true"><MarquePlateforme site={o.id} taille={18}/></span>
-                : o.logo
-                  ? <span className="vrm-ss-logo vrm-ss-masque" data-logo-site={o.id} aria-hidden="true" style={{ '--vrm-ss-logo': `url("${o.logo}")` }}/>
-                  : <span className="vrm-ss-logo vrm-ss-tous" data-logo-site="toutes" aria-hidden="true"><i/><i/><i/><i/></span>}
-              {choisi && !(o.logo && LOGO_EST_LE_NOM.has(o.id)) ? <span className="vrm-ss-nom">{o.court || o.nom}</span> : null}
-              {n != null && !choisi ? <span className="vrm-ss-n" aria-hidden="true">{n > 999 ? '999+' : n}</span> : null}
+              {estSite(o.id)
+                ? (n != null && !choisi
+                  ? <span className="vrm-ss-logo" data-logo-site={o.id} aria-hidden="true"><PastilleSite site={o.id} n={n}/></span>
+                  : <span className="vrm-ss-logo" data-logo-site={o.id} aria-hidden="true"><MarqueSite site={o.id} taille={16}/></span>)
+                : <span className="vrm-ss-logo vrm-ss-tous" data-logo-site="toutes" aria-hidden="true"><i/><i/><i/><i/></span>}
+              {choisi && !(estSite(o.id) && LOGO_EST_LE_NOM.has(o.id)) ? <span className="vrm-ss-nom">{o.court || o.nom}</span> : null}
             </span>
           </button>
         );
@@ -59,9 +58,7 @@ export default function SelecteurSites({ id, options = [], valeur, onChoix, labe
 // Le logo seul, en ligne d'un texte (une vente de « Tous les sites », une carte
 // de « Publier ailleurs ») : la même marque, la même couleur que le texte, dans une
 // boîte carrée (les quatre prennent la même largeur dans une colonne).
-export function LogoSite({ site, logo = null }) {
-  if (!logo && marque(site)) return <span className="vrm-logo-site" data-logo-site={site} aria-hidden="true"><MarquePlateforme site={site} carre taille={24}/></span>;
-  const src = logo || logoPlateforme(site);
-  if (!src) return null;
-  return <span className="vrm-logo-site vrm-ss-masque" data-logo-site={site} aria-hidden="true" style={{ '--vrm-ss-logo': `url("${src}")` }}/>;
+export function LogoSite({ site, taille = 16 }) {
+  if (!estSite(site)) return null;
+  return <MarqueSite site={site} taille={taille} className="vrm-logo-site" attrs={{ 'data-logo-site': site }}/>;
 }

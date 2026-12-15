@@ -1888,6 +1888,7 @@ import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroTexte, lireNumeroEc
 // ⟦→ ecrans/Comptabilite.jsx #99⟧
 // (6 nov., vitesse 2) PrixPartout : à la demande (sa feuille de style est déjà plus haut).
 import SelecteurSites, { LogoSite } from "./SelecteurSites.jsx";
+import { MarqueSite } from "./plateformes/MarqueSite.jsx";   // (15 déc., rendu-sites) la marque unique d'un site
 import EtatComptes from "./EtatComptes.jsx";
 // ⟦→ ecrans/PanneauRecherche.jsx #3⟧
 import './natif/logo-site.css'; // (8 nov.) style de ./natif/LogoSite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -16130,24 +16131,10 @@ const comptesRecherche = (liste) => {
   return new Set(l.map((a) => String(a.vinted_user_id)).filter((u) => !caches.has(u)));
 };
 // ⟦→ ecrans/Comptabilite.jsx #188⟧
-function PlateformeLogo({ p, title }) {
-  const M = {
-    vinted: { bg: '#09B1BA', t: 'Vinted' },
-    lbc:    { bg: LBC_ORANGE, t: 'leboncoin' },
-    ebay:   { bg: '#16181D', t: 'eBay' },
-  };
-  const m = M[p]; if (!m) return null;
-  return (
-    <span title={title || m.t} aria-label={m.t} style={{
-      display:'inline-flex', alignItems:'center', height:16, padding:'0 6px',
-      background:'transparent', color:m.bg, borderRadius:0, fontSize:11, fontWeight:700,
-      lineHeight:1, flexShrink:0, whiteSpace:'nowrap' }}>{m.t}</span>
-  );
-}
+// (15 déc., rendu-sites) Le logo d'une entrée de site : la marque UNIQUE (src/plateformes/MarqueSite.jsx), plus une <img> ni
+// un masque ; `PlateformeLogo` (le mot du site à sa couleur de marque) n'était plus rendu nulle part : retiré.
 function BrandIcon({plateforme,size=24,style}) {
-  const source={vinted:'/brands/vinted.svg',leboncoin:'/brands/leboncoin.svg',ebay:'/brands/ebay.svg'}[plateforme];
-  if(!source)return null;
-  return <img className="vrm-brand-icon" src={source} alt="" aria-hidden="true" width={size} height={size} style={{objectFit:'contain',flexShrink:0,...style}}/>;
+  return <MarqueSite site={plateforme} taille={size>=24?20:16} style={style&&style.opacity!=null?{opacity:style.opacity}:undefined} className="vrm-brand-icon"/>;
 }
 // (5 nov., chantier H — revue 2.32) UNE ICÔNE PAR ENTRÉE : une entrée de SITE
 // (Leboncoin, eBay, Vestiaire) porte le logo du site, monochrome, à la couleur du
@@ -16155,9 +16142,8 @@ function BrandIcon({plateforme,size=24,style}) {
 // de « Prix à baisser », la grille d'Annonces ni le sac des Ventes.
 function NavigationIcon({item,size=20,style}) {
   const marque={plat_vinted:'vinted',plat_leboncoin:'leboncoin',plat_ebay:'ebay'}[item.id];
-  if(marque) return <BrandIcon plateforme={marque} size={size+3} style={style}/>;
-  const logo=item.site?logoPlateforme(item.site):'';
-  if(logo) return <span className="vrm-nav-logo" data-nav-logo={item.site} aria-hidden="true" style={{width:size,height:size,'--vrm-ss-logo':`url("${logo}")`,...(style&&style.opacity!=null?{opacity:style.opacity}:{})}}/>;
+  if(marque) return <BrandIcon plateforme={marque} size={size} style={style}/>;
+  if(item.site&&['vinted','leboncoin','ebay','vestiaire'].includes(item.site)) return <BrandIcon plateforme={item.site} size={size} style={style}/>;
   return <Icon name={item.icon} size={size} style={style}/>;
 }
 function StatBox({label,value,color=C.text,sub=null,subColor=null,onClick=null,title=null,compact=false}) {

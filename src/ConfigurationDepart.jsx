@@ -6,6 +6,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { PLATEFORMES } from './plateformes.js';
+import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) la marque unique
 import {
   etapesActives, choixInitiaux, ecrituresEtape, ecritureFin, recapConfiguration, appliquerEcritures, famillesDe,
   CHOIX_VENDS, CHOIX_STATUT, CHOIX_RYTHME, CHOIX_LIBERATOIRE, CHOIX_ACRE, CHOIX_TVA_SOCIETE, CHOIX_NUMERO, CHOIX_OU, CHOIX_AFFICHAGE, FAMILLES_NOTIF, CHOIX_SERIE, CHOIX_ETIQUETTE, CHOIX_FORMAT_ETIQUETTE,
@@ -32,7 +33,7 @@ function Carte({ choisi, onClick, titre, sous, effet, logo, data, multi = false,
   return (
     <button type="button" className="vrm-cfg-carte" role={multi ? undefined : 'radio'} aria-checked={multi ? undefined : !!choisi} aria-pressed={multi ? !!choisi : undefined}
       data-choisi={choisi ? '1' : '0'} disabled={desactive} onClick={onClick} {...(data || {})}>
-      {logo ? <span className="vrm-cfg-logo" aria-hidden="true" style={{ '--vrm-cfg-logo': `url("${logo}")` }} /> : null}
+      {logo ? <MarqueSite site={logo} taille={24} className="vrm-cfg-logo"/> : null}
       <span className="vrm-cfg-carte-texte">
         {badge ? <span className="vrm-cfg-badge" data-configuration-recommande="">{badge}</span> : null}
         <b>{titre}</b>
@@ -256,7 +257,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
         {PLATEFORMES.map((p) => {
           const relie = relies[p.id] === true;
           const on = relie || (c.plateformes || []).includes(p.id);
-          return <Carte key={p.id} multi logo={p.logo} choisi={on} desactive={relie} titre={p.nom} sous={relie ? 'Compte relié' : on ? 'Affichée' : 'Masquée'}
+          return <Carte key={p.id} multi logo={p.id} choisi={on} desactive={relie} titre={p.nom} sous={relie ? 'Compte relié' : on ? 'Affichée' : 'Masquée'}
             onClick={() => poser({ plateformes: on ? (c.plateformes || []).filter((x) => x !== p.id) : [...(c.plateformes || []), p.id] })}
             data={{ 'data-configuration-choix': `plateforme:${p.id}`, 'data-choix-plateforme': p.id }} />;
         })}
