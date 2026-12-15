@@ -12,6 +12,7 @@ export default {
   "natif.rangee.aideActions": "Flecha izquierda o clic derecho: acciones",
   "natif.feuille.nom": "Hoja",
   "natif.feuille.agrandir": "Ampliar o reducir la hoja",
+  "natif.feuille.poignee": "Desliza hacia abajo para cerrar",
   "natif.fermer": "Cerrar",
   "natif.annuler": "Deshacer",
   "natif.recherche.nom": "Buscar",
