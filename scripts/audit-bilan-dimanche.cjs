@@ -267,7 +267,10 @@ const vraiNow = Date.now;
     const faits = { colis: { n: 2, auMoins: false }, brut: { n: 3, nCout: 2 }, dorment: { etat: 'su', n: 5, auMoins: false } };
     const ecran = M.gestesPourEcran(faits).liste;
     const serveur = B.gestesDuBilan({ colis: { etat: 'su', n: 2 }, benefice: { prix: 1 }, dorment: faits.dorment });
-    dit(JSON.stringify(ecran) === JSON.stringify(serveur) && ecran.length === 3, 'mêmes faits ⇒ mêmes gestes à l’écran et dans la notification', JSON.stringify(ecran));
+    dit(JSON.stringify(ecran) === JSON.stringify(serveur.filter((g) => g.id !== 'prix')) && serveur.length === 3 && ecran.length === 2,
+      'mêmes faits ⇒ mêmes gestes ; l’écran laisse le prix d’achat à la tuile « Bénéfice brut » (§7 : un nombre, une place)', JSON.stringify(ecran));
+    const manque = M.gestesPourEcran({ colis: { n: 0 }, brut: { n: 3, nCout: 2 }, dorment: { etat: 'su', n: 0 } });
+    dit(manque.liste.length === 0 && manque.sus === false, 'un prix d’achat manque ⇒ « rien d’urgent » n’est PAS dit (la tuile le réclame)');
     const pasSu = M.gestesPourEcran({ colis: { n: null }, brut: { n: null, nCout: null }, dorment: { etat: 'pas-su', n: null } });
     dit(pasSu.liste.length === 0 && pasSu.sus === false, 'faits pas sus ⇒ aucun geste, et « rien d’urgent » n’est PAS dit');
     const vieux = G.gestesSemaine({ colis: { n: null }, prix: null, dorment: { etat: 'pas-su', n: 7 } });

@@ -95,7 +95,7 @@
 :root:root body .vrm-ms .vrm-ms-gestes-l > li + li { border-top: 1px solid var(--ms-remplir) !important; }
 :root:root body .vrm-ms .vrm-ms-geste { display: grid !important; grid-template-columns: 22px minmax(0,1fr) 10px !important; align-items: center !important; gap: 12px !important; width: 100% !important; min-height: 48px !important; margin: 0 !important; padding: 8px 2px !important; border: 0 !important; background: transparent !important; color: var(--ms-encre) !important; font: 600 15px/1.3 var(--ms-police) !important; text-align: left !important; cursor: pointer; }
 :root:root body .vrm-ms .vrm-ms-geste:focus-visible { outline: 3px solid var(--ms-accent) !important; outline-offset: 2px !important; border-radius: 10px !important; }
-:root:root body .vrm-ms .vrm-ms-geste-i { color: var(--ms-encre) !important; }
+:root:root body .vrm-ms .vrm-ms-geste-i { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 22px !important; height: 22px !important; color: var(--ms-encre) !important; }
 :root:root body .vrm-ms .vrm-ms-geste-c { color: var(--ms-gris) !important; justify-self: end !important; }
 :root:root body .vrm-ms .vrm-ms-geste-t { min-width: 0 !important; justify-self: start !important; text-align: left !important; overflow-wrap: anywhere !important; }
 @media (hover: hover) { :root:root body .vrm-ms .vrm-ms-geste:hover { background: var(--ms-remplir) !important; border-radius: 10px !important; } }

@@ -3,7 +3,7 @@
 import React from 'react';
 import { recuPublieEntre } from '../design/carteChiffres.js';
 import { chiffreBrut } from '../beneficeNoms.js';
-import { AUTH, DEMANDE_SEMAINE, aLaDemande, beneficeDesJours, bilanLignes, lireBeneficeJours, lireLbcDone, lirePairesDorment, lireShipDone, lireVcDone, load, recuAvecADater, useLigneSynchro, useLigneUrssaf, venduEtat } from '../App.jsx';
+import { AUTH, DEMANDE_SEMAINE, Icon, aLaDemande, beneficeDesJours, bilanLignes, lireBeneficeJours, lireLbcDone, lirePairesDorment, lireShipDone, lireVcDone, load, recuAvecADater, useLigneSynchro, useLigneUrssaf, venduEtat } from '../App.jsx';
 
 import { maSemaine } from "../maSemaine.js";
 import { aVenirPour } from '../argentAVenir.js';   // (16 nov., satisfaction-clients) l'argent à venir, la règle de la coque
@@ -61,6 +61,6 @@ function EcranMaSemaine({ liveStats, onNav, entete }) {
     R: REGLES_SEMAINE,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [maintenant, lundi, liveStats, pub, dorment, pret, ship, lbcF, vcF, ligneUrssaf, colisPub]);
-  return <MaSemaine M={M} entete={entete} onSemaine={setLundi} onNav={onNav} vitesse={<LigneVitesse owner={(AUTH.user && AUTH.user.id) || ''}/>}/>;
+  return <MaSemaine M={M} Icone={Icon} entete={entete} onSemaine={setLundi} onNav={onNav} vitesse={<LigneVitesse owner={(AUTH.user && AUTH.user.id) || ''}/>}/>;
 }
 export { EcranMaSemaine };

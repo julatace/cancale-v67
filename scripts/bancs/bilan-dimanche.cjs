@@ -1,12 +1,13 @@
 // ── BANC : « BILAN DU DIMANCHE » — les gestes de la semaine dans Ma semaine (15 déc.) ──────────────────────────
 //        npm run build && node scripts/bancs/bilan-dimanche.cjs [dist]      SHOTS=dossier  BANC_PORT=4531
 // Le décor de scripts/bancs/ma-semaine.cjs (données INVENTÉES, horloge figée au dimanche 8 nov. 2026, 19 h à Paris),
-// plus la publication de Colis (`vrm_colis_aposter` : 2 à expédier). Attendus faits À LA MAIN :
-//  G  « Pour la semaine » : 3 rangées, dans l'ordre colis (2) · prix d'achat (1 : la vente du 8 nov. sans prix) ·
-//     qui dorment (4) — les mêmes faits que la notification (src/gestesSemaine.js) ;
+// plus la publication de Colis (`vrm_colis_aposter` : 1 à expédier). Attendus faits À LA MAIN :
+//  G  « Pour la semaine » : 2 rangées, dans l'ordre colis (1) · qui dorment (4), icônes de l'app (box, sleep) ; le prix
+//     d'achat à noter (1 : la vente du 8 nov. sans prix) reste à la tuile « Bénéfice brut » ;
+//  U  §7 : chaque fait une seule fois (la tuile « qui dorment » s'efface derrière la rangée), aucun nombre répété ;
 //  V  390 px tactile et 1512 px, clair et sombre : chaque rangée ≥ 44 px, aucun débordement, aucune erreur de page ;
 //     captures dans SHOTS (à REGARDER) ;
-//  T  toucher « prix d'achat » ouvre Ventes (l'écran Ma semaine se ferme) ;
+//  T  toucher « qui dorment » ouvre Annonces (l'écran Ma semaine se ferme) ;
 //  P  la semaine d'avant-avant (26 oct. depuis le 8 nov. ⇒ semaine passée) : gestes montrés ; deux semaines avant : aucun.
 require('./_porte-banc.cjs');
 const path = require('path');
@@ -37,8 +38,8 @@ const jb = (eur, achat) => [1, eur * 100, 0, achat == null ? 0 : 1, achat == nul
 const BENEF = { at: MAINTENANT - 3600e3, jours: { '2026-11-02': jb(60, 20), '2026-11-04': jb(45, 15), '2026-11-08': jb(30, null), '2026-10-27': jb(50, 30), '2026-10-30': jb(20, 5) } };
 const SHIP = { 9201: P('11-03', 10), 9202: P('11-05', 10), 9205: P('10-28', 10) };
 const DORMENT = { n: 4, total: 20, datesKnown: 20, at: MAINTENANT - 3600e3 };
-// (15 déc.) La publication de Colis : 2 colis à expédier, lue il y a 10 min, tous les sites lus.
-const COLIS = { total: 2, at: MAINTENANT - 600e3, ebay: 0, leboncoin: 0, vestiaire: 0 };
+// (15 déc.) La publication de Colis : 1 colis à expédier (≠ des 2 colis envoyés : aucun nombre deux fois), lue il y a 10 min, tous les sites lus.
+const COLIS = { total: 1, at: MAINTENANT - 600e3, ebay: 0, leboncoin: 0, vestiaire: 0 };
 const ROWS = [
   { id: 'harvest_111_listings', data: { capturedAt: new Date(MAINTENANT - 60000).toISOString(), payload: { items: [] } } },
   { id: 'harvest_111_orders_purchased', data: { capturedAt: new Date(MAINTENANT - 60000).toISOString(), payload: { my_orders: [] } } },
@@ -122,8 +123,21 @@ const lire = (pg) => pg.evaluate(() => {
 const lireGestes = (pg) => pg.evaluate(() => {
   const s = document.querySelector('[data-ms-gestes]');
   if (!s) return null;
-  return { n: s.getAttribute('data-ms-gestes'), lignes: [...s.querySelectorAll('[data-ms-geste]')].map((b) => ({ id: b.getAttribute('data-ms-geste'), n: b.getAttribute('data-ms-geste-n'), h: Math.round(b.getBoundingClientRect().height), t: (b.innerText || '').trim() })),
+  return { n: s.getAttribute('data-ms-gestes'), lignes: [...s.querySelectorAll('[data-ms-geste]')].map((b) => ({ id: b.getAttribute('data-ms-geste'), n: b.getAttribute('data-ms-geste-n'), h: Math.round(b.getBoundingClientRect().height), t: (b.innerText || '').trim(),
+    icone: (b.querySelector('[data-ms-geste-icone]') || { getAttribute: () => null }).getAttribute('data-ms-geste-icone'), dessinee: !!b.querySelector('[data-ms-geste-icone] svg[data-icone]') })),
     deborde: document.scrollingElement.scrollWidth - window.innerWidth };
+});
+// §7 « le même nombre ne s'écrit jamais deux fois sur un écran » : (1) par FAIT — « qui dorment » (tuile + rangée) et
+// « prix d'achat à noter » (porte de la tuile Bénéfice + rangée) n'ont qu'une place ; (2) parmi les CHIFFRES de l'écran
+// (valeur de chaque tuile de compte, nombre de chaque rangée), aucun nombre répété.
+const uneFois = (pg) => pg.evaluate(() => {
+  const n = (sel) => document.querySelectorAll(sel).length;
+  const nombres = [];
+  for (const k of ['ventes', 'colis', 'dorment']) { const v = document.querySelector(`[data-ms-chiffre="${k}"] [data-ms-valeur]`); if (v && v.getAttribute('data-ms-valeur') !== '') nombres.push([k, v.getAttribute('data-ms-valeur')]); }
+  for (const b of document.querySelectorAll('[data-ms-geste]')) nombres.push(['geste:' + b.getAttribute('data-ms-geste'), b.getAttribute('data-ms-geste-n')]);
+  const vus = {}; for (const [k, v] of nombres) (vus[v] = vus[v] || []).push(k);
+  return { dorment: n('[data-ms-chiffre="dorment"]') + n('[data-ms-geste="dorment"]'), prix: n('[data-ms-porte="brut"]') + n('[data-ms-geste="prix"]'),
+    doubles: Object.entries(vus).filter(([, ks]) => ks.length > 1) };
 });
 async function main() {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
@@ -136,7 +150,11 @@ async function main() {
         await attendre(pg);
         await pg.waitForSelector('[data-ms-gestes]', { timeout: 15000 }).catch(() => {});
         const g = await lireGestes(pg);
-        dit(g && g.lignes.map((x) => `${x.id}:${x.n}`).join(',') === 'colis:2,prix:1,dorment:4', `G ${T} : colis 2 · prix d’achat 1 · qui dorment 4, dans cet ordre`, JSON.stringify(g && g.lignes));
+        dit(g && g.lignes.map((x) => `${x.id}:${x.n}`).join(',') === 'colis:1,dorment:4', `G ${T} : colis 1 · qui dorment 4, dans cet ordre (le prix d’achat reste à la tuile Bénéfice)`, JSON.stringify(g && g.lignes));
+        dit(g && g.lignes.map((x) => x.icone).join(',') === 'box,sleep' && g.lignes.every((x) => x.dessinee), `G ${T} : icônes de l’app (ICON_PATHS) dessinées`, JSON.stringify(g && g.lignes.map((x) => [x.icone, x.dessinee])));
+        const u = await uneFois(pg);
+        dit(u.dorment === 1 && u.prix === 1, `U ${T} : chaque fait une seule fois (qui dorment, prix d’achat à noter)`, JSON.stringify(u));
+        dit(u.doubles.length === 0, `U ${T} : aucun nombre deux fois parmi les chiffres de l’écran`, JSON.stringify(u));
         dit(g && g.lignes.every((x) => x.h >= 44), `V ${T} : chaque rangée fait au moins 44 px`, g && g.lignes.map((x) => x.h).join(','));
         dit(g && g.deborde <= 0, `V ${T} : aucun débordement horizontal`, g && String(g.deborde));
         const el = await pg.$('[data-ms-gestes]');
@@ -144,9 +162,9 @@ async function main() {
         await shot(pg, `bilan-dimanche-${vp.width}-${theme}`);
         if (el) await el.screenshot({ path: path.join(SHOTS, `bilan-dimanche-${vp.width}-${theme}-gestes.png`) }).catch(() => {});
         if (vp.width === 390 && theme === 'light') {
-          await pg.click('[data-ms-geste="prix"]'); await pg.waitForTimeout(1200);
+          await pg.click('[data-ms-geste="dorment"]'); await pg.waitForTimeout(1200);
           const ouvert = await pg.evaluate(() => ({ ms: !!document.querySelector('[data-ma-semaine]'), url: location.search }));
-          dit(!ouvert.ms, `T ${T} : toucher « prix d’achat » quitte Ma semaine pour Ventes`, JSON.stringify(ouvert));
+          dit(!ouvert.ms, `T ${T} : toucher « qui dorment » quitte Ma semaine pour Annonces`, JSON.stringify(ouvert));
         }
         dit(!errs.length, `G ${T} : aucune erreur de page`, errs.join(' | ').slice(0, 200));
         await ctx.close();

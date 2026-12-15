@@ -83,12 +83,9 @@ function Widget({ cle, l, x, t, e = null, large = false, onClick = null, porte =
 // répété, pas de reproche — un nombre en gras, le reste en clair, un chevron.
 const TEXTE_GESTE = { colis: (g) => (g.auMoins ? tr('bdim.colisAuMoins', { n: g.n }) : tr('bdim.colis', { n: g.n })),
   prix: (g) => tr('bdim.prix', { n: g.n }), dorment: (g) => (g.auMoins ? tr('bdim.dormentAuMoins', { n: g.n }) : tr('bdim.dorment', { n: g.n })) };
-const ICONE_GESTE = {
-  colis: 'M3.5 7.5 10 4l6.5 3.5v7L10 18l-6.5-3.5v-7Zm0 0L10 11m0 0 6.5-3.5M10 11v7',
-  prix: 'M10 3v14M13.5 6.2C12.8 5.2 11.6 4.6 10 4.6c-2 0-3.4 1-3.4 2.5 0 3.4 7 1.8 7 5.3 0 1.6-1.5 2.7-3.6 2.7-1.7 0-3-.7-3.7-1.8',
-  dorment: 'M15.5 12.2A6.5 6.5 0 0 1 7.8 4.5a6.5 6.5 0 1 0 7.7 7.7Z',
-};
-export function GestesSemaine({ gestes, onNav }) {
+// Les icônes de l'app (`ICON_PATHS` d'App.jsx, rendues par `Icon`, passé en `Icone`) : « euro » pour l'argent, jamais « $ ».
+const ICONE_GESTE = { colis: 'box', prix: 'euro', dorment: 'sleep' };
+export function GestesSemaine({ gestes, onNav, Icone = null }) {
   if (!gestes || (!gestes.liste.length && !gestes.sus)) return null;
   return (
     <section className="vrm-ms-w vrm-ms-gestes is-large" data-ms-gestes={gestes.liste.length} aria-label={tr('bdim.aria')}>
@@ -98,7 +95,7 @@ export function GestesSemaine({ gestes, onNav }) {
           {gestes.liste.map((g) => (
             <li key={g.id}>
               <button type="button" className="vrm-ms-geste" data-ms-geste={g.id} data-ms-geste-n={g.n} onClick={onNav ? () => onNav(g.cible) : undefined}>
-                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="vrm-ms-geste-i"><path d={ICONE_GESTE[g.id]} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                <span className="vrm-ms-geste-i" data-ms-geste-icone={ICONE_GESTE[g.id]} aria-hidden="true">{Icone ? <Icone name={ICONE_GESTE[g.id]} size={20}/> : null}</span>
                 <span className="vrm-ms-geste-t">{TEXTE_GESTE[g.id](g)}</span>
                 <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" className="vrm-ms-geste-c"><path d="M1.2 1.2 6.8 7l-5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
               </button>
@@ -111,7 +108,7 @@ export function GestesSemaine({ gestes, onNav }) {
 }
 
 // `vitesse` (10 nov., lot BM) : le widget « Vitesse d'envoi » (src/VitesseEnvoi.jsx, 30 jours), passé tel quel.
-export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse = null }) {
+export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse = null, Icone = null }) {
   const { chiffres: c, ecarts: e } = M;
   const max = Math.max(0, ...M.jours.map((j) => (j.valeur > 0 ? j.valeur : 0)));
   const periode = periodeCourte(M.lundi, M.dimanche);
@@ -156,12 +153,14 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
           porte={brutPorte ? 'Saisir les prix d’achat' : ''} onClick={onNav ? () => onNav('cat_ventes') : null}/>
         <Widget cle="recu" l="Reçu" x={c.recu} t="eur" e={e.recu} onClick={onNav ? () => onNav(c.recu && c.recu.valeur != null ? 'compta' : 'cat_ventes') : null}/>
         <Widget cle="colis" l="Colis envoyés" x={c.colis} t="n" e={e.colis} onClick={onNav ? () => onNav('cat_bord') : null}/>
-        <Widget cle="dorment" l={`${motsVendeur().Noms} qui dorment`} large t="n"
+        {/* (15 déc., relecture) Le nombre qui dort n'a qu'UNE place : la rangée « N articles qui dorment » de « Pour la
+            semaine » quand elle est là (elle ouvre Annonces), sinon cette tuile (« — », 0, ou une semaine ancienne). */}
+        {M.gestes && M.gestes.liste.some((g) => g.id === 'dorment') ? null : <Widget cle="dorment" l={`${motsVendeur().Noms} qui dorment`} large t="n"
           x={d.etat === 'su' ? { valeur: d.n, partiel: d.auMoins, manque: [] } : { valeur: null, hors: 'ouvre Annonces' }}
           sous="en ligne depuis plus de 30 jours"
-          onClick={onNav ? () => onNav('annonces') : null}/>
+          onClick={onNav ? () => onNav('annonces') : null}/>}
         {/* (15 déc., « Bilan du dimanche ») vendu, bénéfice brut, ce qui dort… puis les gestes de la semaine. */}
-        <GestesSemaine gestes={M.gestes} onNav={onNav}/>
+        <GestesSemaine gestes={M.gestes} onNav={onNav} Icone={Icone}/>
         {M.ebay && M.ebay.etat !== 'rien' ? (
           // (9 déc.) La part eBay : seulement s'il y a des ventes eBay cette semaine (ou si eBay n'a pas été lu).
           <Widget cle="ebay" l={tr('eimp.semaine.titre')} t="eur" large

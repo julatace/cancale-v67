@@ -99,8 +99,11 @@ export function ecart(x, y) {
 export function gestesPourEcran({ colis = null, brut = null, dorment = null } = {}) {
   const prix = brut && brut.n != null && brut.nCout != null ? Math.max(0, brut.n - brut.nCout) : null;
   const c = colis && colis.n != null ? colis : null;
-  const liste = gestesSemaine({ colis: c, prix, dorment });
-  const sus = !!c && prix != null && !!dorment && dorment.etat === 'su';
+  // (15 déc., relecture) Sur l'écran, le prix d'achat à noter a déjà SA place : la tuile « Bénéfice brut » (« 2 sur 3
+  // prix d'achat · Saisir les prix d'achat »). La rangée le répéterait (§7 : le même nombre jamais deux fois) ⇒ retirée
+  // ici seulement ; la notification la garde. « Rien d'urgent » seulement si aucun prix ne manque.
+  const liste = gestesSemaine({ colis: c, prix, dorment }).filter((g) => g.id !== 'prix');
+  const sus = !!c && prix === 0 && !!dorment && dorment.etat === 'su';
   return { liste, sus };
 }
 export function maSemaine({ maintenant = Date.now(), lundi = null, vendu, joursBenef, colisFaits = {}, dorment = null, recuEntre = null, aVenir = null, colis = null, R } = {}) {
