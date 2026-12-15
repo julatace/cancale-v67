@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).
+  { id: 'orion-mini-panneau', date: '2026-12-15', titre: 'iPhone : un tout petit panneau', phrase: 'L’heure de la mise à jour et ce qui est lu.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (15 déc., revue-parfaite-a) docs/passation/2026-12-15-revue-parfaite-a.md : une vente Leboncoin lue se dit lue ; l'île jamais vide.
   { id: 'revue-a-leboncoin-lu', date: '2026-12-15', titre: 'Ventes Leboncoin : lues, et dit clairement', phrase: 'Une vente Leboncoin lue ne dit plus « pas encore lus ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   // (15 déc., favoris-direct) docs/passation/2026-12-15-favoris-direct.md : le premier message part tout de suite, puis 1 à 2 min (ext. 5.653.0).

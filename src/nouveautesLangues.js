@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'orion-mini-panneau': {
+    en: ['iPhone: a tiny panel', 'The time of the update and what was read.'],
+    es: ['iPhone: un panel muy pequeño', 'La hora de la actualización y lo leído.'],
+    it: ['iPhone: un pannello piccolissimo', 'L’ora dell’aggiornamento e ciò che è stato letto.'],
+    de: ['iPhone: ein ganz kleines Feld', 'Die Uhrzeit der Aktualisierung und was gelesen wurde.'],
+  },
   'revue-a-leboncoin-lu': {
     en: ['Leboncoin sales: read, and said clearly', 'A Leboncoin sale already read no longer says “not read yet”.'],
     es: ['Ventas Leboncoin: leídas, y dicho claro', 'Una venta Leboncoin leída ya no dice «aún sin leer».'],
