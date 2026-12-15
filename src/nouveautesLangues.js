@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il computer, sobrio come l’iPhone', 'Una colonna al centro, gli stessi pulsanti del telefono.'],
     de: ['Der Computer, so schlicht wie das iPhone', 'Eine zentrierte Spalte, dieselben Tasten wie am Handy.'],
   },
+  'chiffres-coherents': {
+    en: ['Money: every figure states its period', 'Missing prices dated, micro and DAC7 thresholds apart, Invoices steady.'],
+    es: ['Dinero: cada cifra dice su período', 'Precios que faltan fechados, umbrales micro y DAC7 separados, Facturas estable.'],
+    it: ['Soldi: ogni cifra dice il suo periodo', 'Prezzi mancanti datati, soglie micro e DAC7 separate, Fatture stabile.'],
+    de: ['Geld: jede Zahl nennt ihren Zeitraum', 'Fehlende Preise datiert, Micro- und DAC7-Schwellen getrennt, Rechnungen ruhig.'],
+  },
   'reprise-rechargement': {
     en: ['After a reload, everything comes back', 'Same screen, same sheet, the running action in the island.'],
     es: ['Tras recargar, todo vuelve', 'Misma pantalla, misma hoja, la acción en curso en la isla.'],

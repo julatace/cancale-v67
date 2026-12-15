@@ -1,5 +1,9 @@
 // en · « Clôturer l'année » simple (1er déc., lot cloture-simple) — src/ClotureVue.jsx
 export default {
+  // (14 déc., chiffres-coherents) Seuils de la micro-entreprise (TVA, plafond) ≠ seuil de déclaration DAC7 de la plateforme.
+  "clo.seuilsMicroOk": "Under the VAT and micro thresholds",
+  "clo.dac7Transmis": "DAC7: {site} reports your sales to the tax office",
+  "clo.dac7Pourquoi": "DAC7 is not a tax threshold: above 30 sales or €2,000 in the year on a platform, it sends a statement of your sales to the tax office. It changes neither your tax regime nor your VAT.",
   "clo.titre": "Close {annee}",
   "clo.progres": {
     "one": "{n} step of {sur} done",
