@@ -809,7 +809,7 @@ const couleursDuTitre = memoParTexte((t) => extractColors(t));
 import { relierFusion } from '../natif/relier-anim.js';
 import { useTelephoneV4, useVuePousseeV4, AvecCssConversationV4 } from '../messages/v4Messages.js';   // (9 déc.) Messages et Favoris au dessin v4 (maquettes 19, 21)
 import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc., animations-voyage) « C'est la même paire » : l'aimant, après l'écriture
-import { useFeuilleReprise, useReprendreFeuille } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement
+import { useFeuilleReprise, useReprendreFeuille, useFeuilleEtat } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
 // ⟦← App.jsx #39⟧
@@ -6887,6 +6887,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // d'une lecture, minuterie) part en transition (`useStateVague`) : React regroupe les mises à jour arrivées avant son
   // rendu et rend par tranches (le fil n'est plus pris d'un bloc). Un geste (clic, frappe : `window.event`) reste immédiat.
   const useState = useStateVague;
+  // (15 déc., reprise-partout) LE LIEU de cette instance : Comptabilite est montée plusieurs fois (Colis sous Ventes et sous Achats,
+  // Compléter…) ; une feuille notée ici ne se rouvre que dans l'instance du même lieu (src/reprise/).
+  const lieuReprise = String(only || 'tout').toLowerCase().replace(/[^a-z0-9_.]/g, '_').slice(0, 20) + (colisDans ? '.' + String(colisDans).toLowerCase().replace(/[^a-z0-9_]/g, '_').slice(0, 10) : '');
+  const ici = (p) => !!p && p.lieu === lieuReprise;
   const horsLigneVue = useHorsLigne();   // (11 nov.) hors ligne : pas de N° proposé à un nouvel achat (serveur seul)
   // (22 nov., chasse P2-5) « Je lis tes colis… » finit : 10 s après l'ouverture sans nombre publié ⇒ « Pas su » et pourquoi.
   const colisAttenteLongue = useAttenteDepassee(true);
@@ -9099,6 +9103,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // que le comportement, ne touche à AUCUNE logique de numéro.
   const [astuceNum, setAstuceNum] = useState(() => load('vrm_astuce_numeros', true) !== false);
   const [studioOpen, setStudioOpen] = useState(false); // « Studio photo » (cadre guide + détourage local)
+  useFeuilleEtat('studio-photo', studioOpen ? { lieu: lieuReprise } : null, () => { setStudioOpen(true); return true; }, { accepte: ici });   // (15 déc., reprise-partout)
   const [annToolsCote, setAnnToolsCote] = useState('droite'); // côté où s'ancre ce menu (mesuré au clic)
   // Encart « achats hors Vinted » (saisie occasionnelle) : replié par défaut.
   // NB : offOpen existe déjà plus bas pour le FORMULAIRE d'ajout — d'où un nom
@@ -13284,6 +13289,24 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (listings.error || (listings.ko || []).map(String).includes(p.uid) || !(listings.complets && listings.complets[p.uid])) return null;
     return false;
   });
+  // (15 déc., reprise-partout) « Modifier les articles », « Baisser le prix », « Prix mini » reviennent sur LES MÊMES annonces (compte:id),
+  // rouvertes par le même chemin que la sélection (aucun envoi : la feuille, puis SON « Appliquer »).
+  const idsSel = (l) => (Array.isArray(l) ? l.filter((a) => a && a.uid && a.id != null).slice(0, 100).map((a) => String(a.uid) + ':' + String(a.id)).join(',') : '');
+  const kAction = modifSel && modifSel.length ? 'modifier' : baisseSel && baisseSel.length ? 'baisser' : miniSel && miniSel.length ? 'mini' : '';
+  const idsAction = kAction === 'modifier' ? idsSel(modifSel) : kAction === 'baisser' ? idsSel(baisseSel) : kAction === 'mini' ? idsSel(miniSel) : '';
+  useFeuilleEtat('annonces-action', kAction && idsAction ? { k: kAction, ids: idsAction } : null, (p) => {
+    const voulues = String(p.ids).split(',');
+    const idx = new Map((annSelectionnables || []).map((a) => [String(a.uid) + ':' + String(a.id), a]));
+    const choisies = voulues.map((c) => idx.get(c)).filter(Boolean);
+    if (!choisies.length) return listings.error || (listings.ko || []).length ? null : false;
+    const parIt = new Map((listings.items || []).map((it) => [String((it._acc && it._acc.vinted_user_id) || '') + ':' + String(it.id), it]));
+    const enL = choisies.filter((a) => a.etat === 'en-ligne');
+    const feuille = (l) => l.map((a) => { const it = parIt.get(a.uid + ':' + a.id); return it ? annonceBaisse(it) : { id: a.id, uid: a.uid, compte: a.compte, numero: a.numero, titre: a.titre, photo: a.photo, prix: null }; });
+    if (p.k === 'mini') { setMiniSel(choisies); return true; }
+    if (!enL.length) return false;
+    if (p.k === 'modifier') setModifSel(feuille(enL)); else setBaisseSel(feuille(enL));
+    return true;
+  }, { pret: only === 'annonces' && Array.isArray(listings.items) && !listings.loading });
   // Comptes bloqués actuellement présents (pour le bandeau d'alerte).
   const blockedList = useMemo(() => accounts.filter(a => blockedAccts.has(String(a.vinted_user_id))), [accounts, blockedAccts]);
 
@@ -16837,6 +16860,13 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     );
   };
 
+  // (15 déc., reprise-partout) La conversation ouverte revient : notée par SON compte et SON id, rouverte quand la liste est lue
+  // (la même ouverture qu'un toucher : le brouillon de réponse non envoyé revient avec elle, `brouillonsReponse`). Rien n'est envoyé.
+  useFeuilleEtat('conversation', openConv && openConv.acc && openConv.convId != null ? { lieu: lieuReprise, uid: String(openConv.acc.vinted_user_id || ''), conv: String(openConv.convId) } : null, (p) => {
+    const c = (convs.items || []).find((x) => x && x._acc && String(x._acc.vinted_user_id) === p.uid && String(x.id) === p.conv);
+    if (!c) return null;   // pas (encore) dans la liste lue : on ne conclut rien
+    openConversation(c); return true;
+  }, { accepte: ici, pret: Array.isArray(convs.items) && !convs.loading });
   const openConversation = async (conv) => {
     if(!conv?._acc || conv.id==null)return;
     conversationOrigin.current=document.activeElement;
@@ -18244,6 +18274,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const [fillBuyOpen, setFillBuyOpen] = useState(false);
   // (11 nov.) Revenir en arrière : un point AVANT la saisie en série (l'état d'avant est pris à l'ouverture).
   React.useEffect(() => { if (fillBuyOpen) pointAvant('serie', 'Saisie en série des prix d’achat'); }, [fillBuyOpen]);
+  // (15 déc., reprise-partout) La saisie en série revient ouverte : rien de saisi n'est rangé (les prix déjà enregistrés sont dans les
+  // données ; un champ tapé et pas enregistré est perdu — jamais deviné).
+  useFeuilleEtat('saisie-prix', fillBuyOpen ? { lieu: lieuReprise } : null, () => { setFillBuyOpen(true); return true; }, { accepte: ici });
   // Venu du tableau de bord : « Bénéfice net — saisis tes prix d'achat » est un
   // bouton, il amène ICI et ouvre la saisie. Le drapeau est consommé une fois.
   useEffect(() => {
@@ -18995,6 +19028,19 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     serieLancee.current = true; lancerSerieRelier(serieDemandee);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serieDemandee, fileVendus, fileAchat]);
+  // (15 déc., reprise-partout) « Relier en série » revient à SA ligne : notée par l'identité de la ligne courante (la clé de la vente,
+  // l'id de l'annonce), retrouvée dans la file relue — jamais par un titre. Partie de la file (reliée entre-temps) ⇒ la série
+  // reprend au début de ce qui reste. Rien n'est relié sans SON toucher.
+  const curSerieRel = serieRel && serieRel.liste && serieRel.liste[serieRel.i] ? String(serieRel.liste[serieRel.i].id) : '';
+  useFeuilleEtat('relier-serie', serieRel ? { lieu: lieuReprise, genre: serieRel.genre, cur: curSerieRel } : null, (p) => {
+    const liste = p.genre === 'vente' ? fileVendus : fileAchat;
+    if (!Array.isArray(liste)) return null;
+    if (!liste.length) return false;
+    const i = liste.findIndex((l) => l && String(l.id) === p.cur);
+    serieLancee.current = true;
+    ouvrirSerieA({ genre: p.genre, liste: liste.slice(), i: 0, faits: 0, passes: 0 }, i >= 0 ? i : 0);
+    return true;
+  }, { accepte: ici, pret: Array.isArray(fileVendus) || Array.isArray(fileAchat) });
   // ── (21 nov., lot relier-code) LE GESTE INVERSE : depuis un ACHAT, « Relier à une vente / une annonce » ─────────────────────
   // La même feuille vue depuis l'achat (src/natif/ecrans/LierArticleGrille.jsx) : ses ventes et annonces SANS achat, la meilleure
   // proposition de l'affectation globale lue dans l'autre sens (`propositionsPourAchat`), « Oui » = les écritures d'avant
@@ -19085,6 +19131,14 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     ouvrirSerieAchat({ liste, i: 0, faits: 0, passes: 0 }, 0);
   };
   const passerSerieAchat = () => { const S = serieAchRef.current; if (S) ouvrirSerieAchat({ ...S, passes: S.passes + 1 }, S.i + 1); };
+  // (15 déc., reprise-partout) La série des achats arrivés revient sur L'ACHAT courant (SON n° de transaction).
+  useFeuilleEtat('relier-achats', serieAch ? { lieu: lieuReprise, cur: String(serieAch.liste[serieAch.i] || '') } : null, (p) => {
+    const liste = achatsArrivesSansVente().map((o) => String(o.transaction_id));
+    if (!liste.length) return false;
+    const i = liste.indexOf(p.cur);
+    ouvrirSerieAchat({ liste, i: 0, faits: 0, passes: 0 }, i >= 0 ? i : 0);
+    return true;
+  }, { accepte: ici, pret: Array.isArray(buys.items) && !buys.loading });
   // La feuille fermée (×, retour, fond) pendant une série : la série s'arrête là, rien d'autre ne change.
   useEffect(() => { if (!relierDepuis && serieAchRef.current) { serieAchRef.current = null; setSerieAch(null); } }, [relierDepuis]);
   // « Saisir » : le prix qu'il tape (jamais deviné), sans achat relié — l'écriture de la case de la carte.
@@ -19113,6 +19167,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (r && fileRelierA.current.length) { const suivant = fileRelierA.current.shift(); setGlisserOuvert((g) => (g ? { ...g, achat: String(suivant), cible: '', n: (g.n || 0) + 1 } : g)); }
     return r; };
   // (2 déc., lot relier-attente) Ouverte depuis la fiche d'un article « En attente » : fermer y ramène, la fiche rouverte.
+  // (15 déc., reprise-partout) « Relier en glissant » revient avec SON achat et SA cible (des identités), rien de relié.
+  useFeuilleEtat('relier-glisser', glisserOuvert ? { lieu: lieuReprise, achat: String(glisserOuvert.achat || ''), cible: String(glisserOuvert.cible || '') } : null,
+    (p) => { ouvrirGlisser(p.achat || p.cible ? { achat: p.achat || '', cible: p.cible || '' } : null); return true; }, { accepte: ici });
   const fermerGlisser = () => { fileRelierA.current = []; const r = glisserOuvert && glisserOuvert.retour; const rf = glisserOuvert && glisserOuvert.rouvrirFiche; setGlisserOuvert(false);
     if (r && rf) { try { window.__vrmEaRouvrir = { id: rf, at: Date.now() }; setTimeout(() => { try { window.dispatchEvent(new Event('vrm:ea-rouvrir')); } catch (_) {} }, 350); } catch (_) {} }
     if (r) { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=' + r })); } catch (_) {} } };
@@ -21605,6 +21662,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   const retirerScan = (x) => { if (!x) return; if (x.t) markCollected(x.t); else if (x.o) markPickupDone(x.o); };
   // false · 'envoi' (bordereau, Colis) · 'retrait' (achat, Colis → À retirer et Achats).
   const [scanOuvert, setScanOuvert] = useState(false);
+  useFeuilleEtat('scanner', scanOuvert === 'envoi' || scanOuvert === 'retrait' ? { lieu: lieuReprise, mode: scanOuvert } : null, (p) => { setScanOuvert(p.mode); return true; }, { accepte: ici });   // (15 déc., reprise-partout)
   const boutonScanRetrait = <Bouton variante="secondaire" icone="scan" className="vrm-colis-scanner" data-achats-scanner="" aria-label={tr('sv.scanner.retrait')}
     title={tr('sv.scanner.retraitTitre')} onClick={() => setScanOuvert('retrait')}><span className="vrm-colis-scanner-l">Scanner</span></Bouton>;
   // (5 nov.) « … » de Colis : un état React (aria-expanded vrai à chaque rendu) posé sur la racine
@@ -21966,6 +22024,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     trCle: c.trCle || '', trNom: c.transporteur || '', suivis: c.suivi ? [c.suivi] : [], peutFaire: !!(c.peutFaire && c.geste), raison: c.site === 'ebay' ? 'ebay' : '',
     sansBordereau: c.site === 'vinted' && !c.pdf, geste: c.geste }));
   const [depotOuvert, setDepotOuvert] = useState(false);
+  useFeuilleEtat('colis-depot', depotOuvert ? { lieu: lieuReprise } : null, () => { setDepotOuvert(true); return true; }, { accepte: ici });   // (15 déc., reprise-partout)
   // Imprimer CE bordereau seul : la règle du bouton de la carte (le PDF capté par l'extension d'abord,
   // l'e-mail en secours ; tamponné du N° et du titre ; + la facture pro quand elle existe).
   const imprimerColisVinted = async (e) => {
@@ -21999,6 +22058,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const retirerRelais = (x) => { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || null; if (t) return markCollected(t); if (o) return markPickupDone(o); return null; };
   const [preparerOuvert, setPreparerOuvert] = useState(false);
+  useFeuilleEtat('colis-preparer', preparerOuvert ? { lieu: lieuReprise } : null, () => { setPreparerOuvert(true); return true; }, { accepte: ici });   // (15 déc., reprise-partout)
   // (14 nov., lot colis-plus 97, 101) Les « Colis fait » datés (le stock de fournitures, comme au Stock) et le
   // bénéfice de chaque colis lu dans le relevé de Ventes, PAR SA TRANSACTION (src/tempsColis.js) — rien d'écrit.
   const lireFaitsEmb = React.useCallback(() => colisFaitsEmb({ vinted: load('vinted_ship_done', {}), leboncoin: load('vrm_lbc_colis_done', {}), vestiaire: load('vrm_vc_colis_done', {}) }), []);

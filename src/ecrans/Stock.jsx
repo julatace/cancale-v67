@@ -191,6 +191,7 @@ function ChiffreInventaire({ numeros }) {
 // (11 déc., budget-stable) `lireAnnoncesStock` (et `lireVcStock`) vivent dans src/lectureAnnoncesStock.js : Ma journée
 // (« pas en ligne », src/ecrans/Comptabilite.jsx) les lit sans tirer cet écran entier au démarrage. Même code.
 import { lireAnnoncesStock } from '../lectureAnnoncesStock.js';
+import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 export { lireAnnoncesStock };
 const NOM_PLAT_FILTRE = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 const depuisQuand = (ms) => { if (!Number.isFinite(ms)) return 'jamais lu'; const h = (Date.now() - ms) / 3600000; return h < 48 ? `lu il y a ${Math.max(1, Math.round(h))} h` : `lu il y a ${Math.round(h / 24)} j`; };
@@ -1071,6 +1072,14 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
   // (14 nov., proposition 62) « La fiche » d'une case n'est plus une feuille du Stock : toucher une paire rangée
   // ouvre LA fiche de la paire (src/FichePaire.jsx, par son N°), sa place et ses gestes (Déplacer, Retirer de la
   // case, Je l'ai sortie, Encore là) rendus en haut (`DansFiche`). Fermer la fiche referme ce choix.
+  // (15 déc., reprise-partout) La fiche d'une case (par la clé de SA fiche, le N°), « placer dans cette case » (le meuble et la case)
+  // et l'inventaire reviennent après un rechargement. Fiche pas (encore) lue ⇒ on attend ; meuble disparu ⇒ rien.
+  useFeuilleEtat('stock-fiche', modal && modal.type === 'fiche' && modal.cle ? { cle: String(modal.cle) } : null, (p) => {
+    const f = ficheParCle[p.cle]; if (!f) return null;
+    ouvrirLigne(ligneFicheCase(p.cle, f)); setModal({ type: 'fiche', cle: p.cle }); return true; }, { pret: fiches.length > 0 });
+  useFeuilleEtat('stock-placer', modal && modal.type === 'placer' && modal.m != null ? { m: String(modal.m), i: String(modal.i) } : null, (p) => {
+    const m = meubles.find((x) => String(x.id) === p.m); if (!m) return false; setModal({ type: 'placer', m: m.id, i: Number(p.i) }); return true; });
+  useFeuilleEtat('stock-inventaire', inventaire ? {} : null, () => { setInventaire(true); return true; });
   const cleFicheStock = modal && modal.type === 'fiche' ? 'stock:vinted:s' + modal.cle : '';
   function ligneFicheCase(cle, f) { return { cle: 'stock:vinted:s' + cle, contexte: 'stock', site: 'vinted', nums: f && f.numero != null ? [String(f.numero)] : [], titre: (f && f.title) || '' }; }
   const ficheIci = useLigneIci(cleFicheStock);   // seule CETTE case se redessine (pas tout le Stock à chaque fiche)

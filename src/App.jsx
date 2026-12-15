@@ -542,6 +542,10 @@ function HoteAtelierVente() {
   const [etat, setEtat] = React.useState({ monte: false, ouverte: false, depart: null, n: 0 });
   React.useEffect(() => { const f = (e) => setEtat((o) => ({ monte: true, ouverte: true, depart: (e && e.detail) || {}, n: o.n + 1 })); window.addEventListener(EVT_ATELIER_VENTE, f); return () => window.removeEventListener(EVT_ATELIER_VENTE, f); }, []);
   const M = React.useMemo(() => ({ load, save, emettreClesRelues, creerArticleEnAttente, modifierArticleEnAttente, cleNum, STUDIO_BASE, SUPABASE_URL, sbAuth }), []);
+  // (15 déc., reprise-partout) L'atelier revient dans SON mode (publier, mes articles, l'atelier) — jamais l'appareil photo rouvert
+  // seul ni des fichiers choisis (ils ne survivent pas au rechargement) : l'atelier, sans eux.
+  const modeAtv = etat.ouverte && etat.depart ? (etat.depart.publier ? 'publier' : etat.depart.articles ? 'articles' : 'atelier') : '';
+  useFeuilleEtat('atelier-vente', modeAtv ? { mode: modeAtv } : null, (p) => { setEtat((o) => ({ monte: true, ouverte: true, depart: p.mode === 'publier' ? { publier: true } : p.mode === 'articles' ? { articles: true } : {}, n: o.n + 1 })); return true; });
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><AtelierVente key={etat.n} M={M} ouverte={etat.ouverte} depart={etat.depart} onFermer={() => { setEtat((o) => ({ ...o, ouverte: false })); try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {} }}/></React.Suspense>;
 }
@@ -558,6 +562,7 @@ const DossierEnAttenteSeul = lazySur(() => import("./enAttente/EnAttente.jsx"));
 function HoteEnAttente() {
   const [etat, setEtat] = React.useState({ monte: false, n: 0 });
   React.useEffect(() => { const f = () => setEtat((o) => ({ monte: true, n: o.n + 1 })); window.addEventListener(EVT_EN_ATTENTE, f); return () => window.removeEventListener(EVT_EN_ATTENTE, f); }, []);
+  useFeuilleEtat('en-attente', etat.monte ? {} : null, () => { setEtat((o) => ({ monte: true, n: o.n + 1 })); return true; });   // (15 déc., reprise-partout)
   if (!etat.monte) return null;
   return <React.Suspense fallback={null}><DossierEnAttenteSeul key={etat.n} seul onFermerSeul={() => setEtat((o) => ({ ...o, monte: false }))}/></React.Suspense>;
 }
@@ -1100,7 +1105,7 @@ import Conseils, { ChiffreConseil, useReglageConseils } from "./Conseils.jsx";
 import { LIGNE_ACCOMPAGNEMENT, accompagner, abonnerGestes as abonnerGestesAcc } from "./accompagnement.js";
 // (14 déc., reprise-apres-rechargement) La feuille ouverte et l'action en cours reviennent après un rechargement (src/reprise/).
 import { poserRepriseDeps } from "./reprise/feuilles.js";
-import { useFeuilleReprise, useReprendreFeuille } from "./reprise/useReprise.js";
+import { useFeuilleReprise, useReprendreFeuille, useFeuilleEtat } from "./reprise/useReprise.js";
 import { ecouterActions } from "./reprise/actions.js";
 import RepriseActions from "./reprise/RepriseActions.jsx";
 // (14 nov., lot accompagnement) Les quatre moments d'un geste : avant, pendant, après, échec (src/ui/Accompagne.jsx).
@@ -7042,6 +7047,9 @@ function HoteAtelier({ comptes }) {
     window.addEventListener('vrm:atelier', f);
     return () => window.removeEventListener('vrm:atelier', f);
   }, []);
+  // (15 déc., reprise-partout) Le studio sur UN article (par SON N°) et la séance photo reviennent après un rechargement.
+  useFeuilleEtat('studio', studioSur ? { num: String(studioSur) } : null, (p) => { setStudioSur(String(p.num)); return true; });
+  useFeuilleEtat('seance', seance ? {} : null, () => { setSeance(true); return true; });
   const relireStudio = React.useCallback(() => { lireEtatStudio().then((m) => setEtatSt(m == null ? null : m)).catch(() => setEtatSt(null)); }, []);
   React.useEffect(() => { if (seance) { setEtatSt(undefined); relireStudio(); } }, [seance, relireStudio]);
   const paires = (studioSur != null || seance) ? (pairesPresentesAtelier() || []) : [];
@@ -33162,6 +33170,11 @@ function AppCoeur() {
   useReprendreFeuille('fiche', true, (p) => { setFicheNum(String(p.num)); return true; });
   useFeuilleReprise('publier', pubAil && pubAil.num ? { num: String(pubAil.num), site: pubAil.site || '' } : null);
   useReprendreFeuille('publier', true, (p) => { setPubAil({ num: String(p.num), site: p.site || null }); return true; });
+  // (15 déc., reprise-partout) Les autres feuilles de la coque : notées par leur identité seule, rouvertes une fois (src/reprise/).
+  useFeuilleEtat('prix-partout', prixNum ? { num: String(prixNum) } : null, (p) => { setPrixNum(String(p.num)); return true; });
+  useFeuilleEtat('calculette', calcOuverte ? {} : null, () => { setCalcOuverte(true); return true; });
+  useFeuilleEtat('stats-achats', statsAchatsOuverte ? {} : null, () => { setStatsAchatsOuverte(true); return true; });
+  useFeuilleEtat('sneakers', snkOuverte ? { vue: String(snkOuverte) } : null, (p) => { if (vendReel() !== 'sneakers') return false; setSnkOuverte(p.vue); return true; });
   // (4 déc., chantier A2) La vitrine d'Achats (src/achats/vitrineRetraits.js) : la section « À retirer » se tait derrière elle.
   const [vitrineAchatsCoque,setVitrineAchatsCoque]=useState(vueAchatsVitrine);
   useEffect(()=>{const f=()=>setVitrineAchatsCoque(vueAchatsVitrine());window.addEventListener('vrm:achats-vue',f);return()=>window.removeEventListener('vrm:achats-vue',f);},[]);
@@ -33169,6 +33182,9 @@ function AppCoeur() {
   // (11 nov.) « PUBLIER PARTOUT » : les N° des annonces Vinted (une, ou la sélection d'Annonces).
   const [pubPartout,setPubPartout]=useState(null);
   useEffect(()=>{const ouvrir=e=>{const d=(e&&e.detail)||{}; const l=(Array.isArray(d.nums)?d.nums:[]).map(x=>String(x==null?'':x).trim()).filter(x=>x&&x.length<=64).slice(0,200); if(l.length) setPubPartout({nums:l,at:Date.now()});};window.addEventListener('vrm:publier-partout',ouvrir);return()=>window.removeEventListener('vrm:publier-partout',ouvrir);},[]);
+  // (15 déc., reprise-partout) « Publier partout » revient avec SES N° (après la déclaration de l'état : piège TDZ, §4.6).
+  useFeuilleEtat('publier-partout', pubPartout && Array.isArray(pubPartout.nums) && pubPartout.nums.length ? { nums: pubPartout.nums.slice(0, 200).join(',') } : null,
+    (p) => { setPubPartout({ nums: String(p.nums).split(','), at: Date.now() }); return true; });
   // (11 nov., lot visuels-reseaux) « VISUEL RÉSEAUX » : { items (annonces Vinted de l'app, par identité), lot }.
   const [visuels,setVisuels]=useState(null);
   // (11 déc., demarrage-30ko) La règle (src/visuelsReseaux.js) arrive avec le geste : les mêmes articles, la même clé de réglage,
@@ -35748,6 +35764,9 @@ function AppCoeur() {
   // monte UNE instance à lui (`only="completer"`) — les mêmes lectures et les mêmes écritures que les écrans, où qu'on soit.
   const [completerDemande,setCompleterDemande]=useState(null);
   useEffect(()=>{ const f=(e)=>setCompleterDemande(e&&e.detail?e.detail:{ sujet:'tout', num:'', lot:false }); window.addEventListener(EVT_COMPLETER,f); return ()=>window.removeEventListener(EVT_COMPLETER,f); },[]);
+  // (15 déc., reprise-partout) « Compléter » revient sur SON sujet (et SON article, SA série) — jamais la règle en lot, qui ne repart pas seule.
+  useFeuilleEtat('completer', completerDemande ? { sujet: String(completerDemande.sujet || 'tout'), genre: completerDemande.genre || '', num: completerDemande.num || '' } : null,
+    (p) => { setCompleterDemande({ sujet: p.sujet, num: p.num || '', lot: false, ...(p.genre ? { genre: p.genre } : {}), at: Date.now() }); return true; });
   const [prixTick,setPrixTick]=useState(0);
   const [prixQuart,setPrixQuart]=useState(0);
   const [prixPreuves,setPrixPreuves]=useState(undefined);
