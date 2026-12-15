@@ -1,0 +1,26 @@
+// es · « Téléphone ou ordinateur ? » (15 déc. 2026, Paramètres → Aide) — src/aide/telephoneOrdinateur.js
+export default {
+  "reglages.telephone-ordinateur.lib": "¿Teléfono u ordenador?",
+  "reglages.telephone-ordinateur.desc": "Qué se hace dónde",
+  "tlo.titre": "¿Teléfono u ordenador?",
+  "tlo.telephone": "En el iPhone: VRM y Orion",
+  "tlo.ordinateur": "En el ordenador: Chrome y la extensión",
+  "tlo.telephone.voir": "Ver ventas, paquetes y códigos de recogida",
+  "tlo.telephone.notifs": "Recibir avisos de venta",
+  "tlo.telephone.notifs.sous": "VRM añadido a la pantalla de inicio",
+  "tlo.telephone.lire": "Leer anuncios y ventas",
+  "tlo.telephone.lire.sous": "Con Orion, la página del sitio abierta",
+  "tlo.telephone.repondre": "Responder a los mensajes",
+  "tlo.telephone.repondre.sous": "Vinted, Leboncoin, Vestiaire, con Orion",
+  "tlo.telephone.studio": "Fotografiar un artículo bien encuadrado",
+  "tlo.telephone.distance": "Enviar una acción al ordenador",
+  "tlo.telephone.distance.sous": "El ordenador encendido la hace, con la extensión",
+  "tlo.ordinateur.publier": "Publicar un artículo en cada sitio",
+  "tlo.ordinateur.republier": "Republicar en serie",
+  "tlo.ordinateur.favoris": "Escribir a los favoritos",
+  "tlo.ordinateur.offres": "Hacer contraofertas",
+  "tlo.ordinateur.modifier": "Modificar varios anuncios",
+  "tlo.ordinateur.baisse": "Bajar precios por regla",
+  "tlo.ordinateur.retirer": "Retirar en todas partes un artículo vendido",
+  "tlo.pourquoi": "En el iPhone, una página oculta se detiene: las series largas quedan en el ordenador."
+};

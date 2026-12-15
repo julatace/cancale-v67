@@ -1,0 +1,26 @@
+// fr · « Téléphone ou ordinateur ? » (15 déc. 2026, Paramètres → Aide) — src/aide/telephoneOrdinateur.js
+export default {
+  "reglages.telephone-ordinateur.lib": "Téléphone ou ordinateur ?",
+  "reglages.telephone-ordinateur.desc": "Ce qui se fait où",
+  "tlo.titre": "Téléphone ou ordinateur ?",
+  "tlo.telephone": "Sur l’iPhone : VRM et Orion",
+  "tlo.ordinateur": "Sur l’ordinateur : Chrome et l’extension",
+  "tlo.telephone.voir": "Voir ventes, colis et codes de retrait",
+  "tlo.telephone.notifs": "Recevoir les alertes de vente",
+  "tlo.telephone.notifs.sous": "VRM ajouté à l’écran d’accueil",
+  "tlo.telephone.lire": "Lire annonces et ventes",
+  "tlo.telephone.lire.sous": "Avec Orion, la page du site ouverte",
+  "tlo.telephone.repondre": "Répondre aux messages",
+  "tlo.telephone.repondre.sous": "Vinted, Leboncoin, Vestiaire, avec Orion",
+  "tlo.telephone.studio": "Photographier un article au bon cadre",
+  "tlo.telephone.distance": "Lancer un geste vers l’ordinateur",
+  "tlo.telephone.distance.sous": "L’ordinateur allumé le fait, extension ouverte",
+  "tlo.ordinateur.publier": "Publier un article sur chaque site",
+  "tlo.ordinateur.republier": "Republier en série",
+  "tlo.ordinateur.favoris": "Écrire aux favoris",
+  "tlo.ordinateur.offres": "Faire des contre-offres",
+  "tlo.ordinateur.modifier": "Modifier plusieurs annonces",
+  "tlo.ordinateur.baisse": "Baisser les prix par règle",
+  "tlo.ordinateur.retirer": "Retirer partout un article vendu",
+  "tlo.pourquoi": "Sur l’iPhone, une page cachée s’arrête : les séries longues restent sur l’ordinateur."
+};

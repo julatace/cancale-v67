@@ -1,0 +1,26 @@
+// en · « Téléphone ou ordinateur ? » (15 déc. 2026, Paramètres → Aide) — src/aide/telephoneOrdinateur.js
+export default {
+  "reglages.telephone-ordinateur.lib": "Phone or computer?",
+  "reglages.telephone-ordinateur.desc": "What works where",
+  "tlo.titre": "Phone or computer?",
+  "tlo.telephone": "On iPhone: VRM and Orion",
+  "tlo.ordinateur": "On computer: Chrome and the extension",
+  "tlo.telephone.voir": "See sales, parcels and pickup codes",
+  "tlo.telephone.notifs": "Get sale alerts",
+  "tlo.telephone.notifs.sous": "VRM added to the Home Screen",
+  "tlo.telephone.lire": "Read listings and sales",
+  "tlo.telephone.lire.sous": "With Orion, the site’s page open",
+  "tlo.telephone.repondre": "Reply to messages",
+  "tlo.telephone.repondre.sous": "Vinted, Leboncoin, Vestiaire, with Orion",
+  "tlo.telephone.studio": "Photograph an item in the right frame",
+  "tlo.telephone.distance": "Send an action to the computer",
+  "tlo.telephone.distance.sous": "The computer, on, does it with the extension",
+  "tlo.ordinateur.publier": "List an item on each site",
+  "tlo.ordinateur.republier": "Relist in bulk",
+  "tlo.ordinateur.favoris": "Message people who liked",
+  "tlo.ordinateur.offres": "Make counter-offers",
+  "tlo.ordinateur.modifier": "Edit several listings",
+  "tlo.ordinateur.baisse": "Lower prices by rule",
+  "tlo.ordinateur.retirer": "Remove a sold item everywhere",
+  "tlo.pourquoi": "On iPhone, a hidden page stops: long series stay on the computer."
+};
