@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., bilan-dimanche) docs/passation/2026-12-15-bilan-dimanche.md : le dimanche soir, vendu, bénéfice brut, ce qui dort, 3 gestes.
+  { id: 'bilan-dimanche', date: '2026-12-15', titre: 'Le bilan du dimanche, avec 3 gestes', phrase: 'Vendu, bénéfice brut, ce qui dort, et quoi faire cette semaine.', tab: 'semaine', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ms-gestes]' },
   // (15 déc., boutons-parfaits) docs/passation/2026-12-15-boutons-parfaits.md : chaque bouton répond au toucher, aucune cible sous une autre.
   { id: 'boutons-parfaits', date: '2026-12-15', titre: 'Chaque bouton répond à ton doigt', phrase: 'Cases, pilules, rangées et barres s’enfoncent ; rien ne se chevauche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).

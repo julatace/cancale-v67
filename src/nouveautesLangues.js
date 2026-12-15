@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'bilan-dimanche': {
+    en: ['The Sunday summary, with 3 actions', 'Sold, gross profit, what’s not selling, and what to do this week.'],
+    es: ['El balance del domingo, con 3 tareas', 'Vendido, beneficio bruto, lo que no se vende y qué hacer esta semana.'],
+    it: ['Il bilancio della domenica, con 3 cose da fare', 'Venduto, utile lordo, ciò che è fermo e cosa fare questa settimana.'],
+    de: ['Die Sonntagsbilanz, mit 3 Aufgaben', 'Verkauft, Bruttogewinn, was liegt, und was diese Woche zu tun ist.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
