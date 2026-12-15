@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'publier-un-article': {
+    en: ['Publish an item, even with the extension off', 'Publish, the platform, the listing: saved if the extension sleeps.'],
+    es: ['Publicar un artículo, incluso con la extensión apagada', 'Publicar, la plataforma, la ficha: guardado si la extensión duerme.'],
+    it: ['Pubblica un articolo, anche a estensione spenta', 'Pubblica, la piattaforma, la scheda: salvato se l’estensione dorme.'],
+    de: ['Artikel veröffentlichen, auch bei ausgeschalteter Erweiterung', 'Veröffentlichen, Plattform, Angaben: gespeichert, wenn die Erweiterung schläft.'],
+  },
   'orion-annonces-toutes': {
     en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
     es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],

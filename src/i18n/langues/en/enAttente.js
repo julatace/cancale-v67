@@ -352,4 +352,6 @@ export default {
   "pg.vue.contenu": "Contents",
   "pg.vue.coins": "Corners",
   "pg.vue.plus": "Extra",
+  "ea.publier": "Publish",
+  "ea.publierPasOuvert": "Publishing did not open. Try again.",
 };
