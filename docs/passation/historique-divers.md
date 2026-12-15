@@ -3594,3 +3594,8 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 - **14 déc. · Stock : vendue ET expédiée (prouvée) ⇒ sortie seule, « Annuler » possible** · `historique-divers.md` (N° 213) · geste : aucun.
 - **14 déc. · Ma journée : chiffres en bâtons (jour · semaine · mois, CA, panier, bénéfice)** · `src/aujourdhui/`, `audit-journee-stats` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, barre-laterale)
+
+- **14 déc. · Comptes vus seulement dans ses mails : « à connecter » dans Mes comptes** · `historique-divers.md`, `src/comptesParMails.js` · geste : aucun.
+- **14 déc. · Filigrane « 0/4 » réparé, « Mes articles », île « Reconnu »** · `2026-12-14-filigrane-dossiers.md`, `historique-divers.md` · geste : aucun.

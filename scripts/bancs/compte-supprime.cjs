@@ -128,6 +128,9 @@ async function main() {
         await pg.waitForTimeout(600);
         await pg.goto(`http://localhost:${PORT}/?tab=vintedaccounts`, { waitUntil: 'domcontentloaded' });
         await pg.getByText('compte_vivant').first().waitFor({ timeout: 12000 });
+        // (14 déc., barre-laterale) À l'ordinateur, « Mode stream » est une ligne du menu de la carte du compte (pied de la colonne) :
+        // on ouvre le menu d'abord ; la ligne garde le menu ouvert (bascule), le second toucher la trouve donc encore.
+        if (vp.width >= 760 && !(await pg.$('[data-bouton-stream]'))) { await pg.locator('[data-n-laterale] [data-nav-compte]').first().click().catch(() => {}); await pg.waitForTimeout(300); }
         const bouton = pg.locator('[data-bouton-stream]');
         await bouton.first().waitFor({ timeout: 12000 }); await bouton.first().click();
         await pg.waitForTimeout(400);
