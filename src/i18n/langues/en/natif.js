@@ -12,6 +12,7 @@ export default {
   "natif.rangee.aideActions": "Left arrow or right-click: actions",
   "natif.feuille.nom": "Sheet",
   "natif.feuille.agrandir": "Expand or shrink the sheet",
+  "natif.feuille.poignee": "Drag down to close",
   "natif.fermer": "Close",
   "natif.annuler": "Undo",
   "natif.recherche.nom": "Search",
