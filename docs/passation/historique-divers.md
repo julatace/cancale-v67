@@ -3615,9 +3615,16 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **14 déc. · Fausse alerte « adresse de Vinted » coupée (sonde-fausse-alerte)** : une adresse en 404 ne sonne que si une donnée manque · `historique-securite-base-serveur.md` · geste : aucun.
 - **14 déc. · Achats remboursés ⇒ Annulés (prouvé), colis Irlande sans code : « n° + pièce d'identité »** · `2026-12-14-achats-rembourses.md` · geste : aucun.
 
-## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, republier-main-cote et chiffres-coherents)
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, chiffres-coherents)
 
 - **14 déc. · Publier un article pas encore posté (publier-article)** : « Publier » sur l'article d'En attente → site → fiche complète ; extension éteinte ⇒ « Enregistrer pour plus tard » (file `vrm_aussi_file`, part seule), annulable, lien « Voir » · `docs/passation/2026-12-14-publier-un-article.md` · geste : aucun.
 - **14 déc. · Orion lit toutes les annonces (pages du dressing assemblées jusqu'au total de Vinted)** · `historique-vinted-extension.md` · geste : ouvrir son dressing sur Orion, défiler jusqu'en bas.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, extension-favoris-vc)
+
 - **14 déc. · Barre latérale de l'ordinateur** : onglets · Gestion · Outils (« Dans l'extension » retiré) ; la carte du compte ouvre un MENU (Mes comptes, Brancher VRM, Paramètres, Communauté, Aide + Scanner, Montants, Présentation nommés) ; un rythme, réduite avec bulles · `docs/passation/2026-12-14-barre-laterale.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, numeros-filigrane)
+
 - **14 déc. · Numéros partout + tampon « <titre> · N° ? » (numeros-partout)** : questions 24 h au plus ; ventes d'après la coupure numérotées (e-mail compris, par SON n°) ; Leboncoin jugé sur la dernière lecture complète de SON compte, « à relier » attend sa liaison ; sans N° sûr le tampon écrit « titre · N° ? » · `historique-numeros.md` · geste : aucun.
+- **14 déc. · Reprise après rechargement (reprise-apres-rechargement)** : rechargé ⇒ même écran ET feuille ouverte (Republier/Publier à la main à SON étape, fiche, Publier ailleurs ; `src/reprise/`, identités seules, 30 min) ; l'action en cours revient dans l'île, état RELU dans la file, rien rejoué · `docs/passation/2026-12-14-reprise-apres-rechargement.md` · geste : aucun.
