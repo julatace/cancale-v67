@@ -33,4 +33,8 @@ export default {
   "fsc.annulees.entree": "Ordini annullati",
   "fsc.annulees.vide": "Nessun ordine annullato",
   "fsc.annulees.titre": "Ordini annullati",
+  "vq.toutesLigne": "Tutte le vendite",
+  "vq.numInconnu": "N. ?",
+  "vq.numInconnuAria": "N. non noto",
+  "fsc.sansSite": "Senza sito {n}",
 };

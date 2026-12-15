@@ -33,4 +33,8 @@ export default {
   "fsc.annulees.entree": "Commandes annulées",
   "fsc.annulees.vide": "Aucune commande annulée",
   "fsc.annulees.titre": "Commandes annulées",
+  "vq.toutesLigne": "Toutes les ventes",
+  "vq.numInconnu": "N° ?",
+  "vq.numInconnuAria": "N° pas connu",
+  "fsc.sansSite": "Sans site {n}",
 };

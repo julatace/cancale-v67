@@ -14,6 +14,7 @@ import { LogoSite } from './LogoSite.jsx';
 import { nomPlateforme } from '../plateformes.js';
 import { TOUTES, lireChoixPlateforme, ecrireChoixPlateforme, lireChoixCompte, ecrireChoixCompte, lireChoixComptes, ecrireChoixComptes, sitesDuChoix, choixDesSites } from '../filtrePlateforme.js';
 import { Feuille } from './Feuille.jsx';
+import { montrerChoix, suivreBords } from './defileChoisi.js';   // (15 déc., ventes-iphone)
 import { Groupe } from './Groupe.jsx';
 import { Rangee } from './Rangee.jsx';
 import './visuel/inventaire.css';
@@ -222,6 +223,19 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
     d.addEventListener('scroll', mesurer, { passive: true });
     return () => { if (ro) ro.disconnect(); d.removeEventListener('scroll', mesurer); };
   });
+  // (15 déc., ventes-iphone — capture iPhone de Julien : sous « Terminées », la pilule Vestiaire COCHÉE était sous le fondu, hors de
+  // l'écran : « Terminées 2 173 » (Vinted + Vestiaire) semblait ne pas valoir « Vinted 2 172 ») Une pilule cochée est à l'écran : la
+  // rangée se pose sur les cochées (toutes si elles tiennent, sinon la première) quand le choix (ou les sites) change — jamais pendant que le doigt la fait défiler.
+  const cleChoix = choixSites.join(',') + '|' + sites.map((o) => o.cle).join(',') + '|' + (serre ? 1 : 0);
+  React.useLayoutEffect(() => {
+    const d = refDefile.current; if (!d || !choixSites.length) return;
+    montrerChoix(d, choixSites.map((c) => d.querySelector('[data-fsc-site="' + c + '"]')).filter(Boolean), 0);
+  }, [cleChoix]);   // eslint-disable-line react-hooks/exhaustive-deps
+  React.useLayoutEffect(() => suivreBords(refDefile.current), []);
+  // (15 déc., ventes-iphone) « Tous » = la somme des sites : une ligne qu'aucun site ne porte (site pas lu sur la ligne) n'est jamais
+  // un écart muet — elle a sa note « Sans site N » (non choisissable), comme « — pas lu ».
+  const sommeSites = sites.reduce((a, o) => a + (o && !o.pasLu && Number.isFinite(o.n) ? o.n : 0), 0);
+  const sansSite = ecran === 'ventes' && nT != null && sites.length && !sites.some((o) => o.pasLu) && nT > sommeSites ? nT - sommeSites : 0;
   return (
     <>
       <div ref={ref} className={'n-fsc' + (className ? ' ' + className : '')} role="toolbar" aria-label={tr('fsc.libelle')} data-fsc={ecran} data-fp={ecran} data-fp-choix={choixDesSites(choixSites)}
@@ -255,6 +269,9 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
             </Puce>
           );
         })}
+        {sansSite > 0 ? <span className="n-ad-puce n-fp-paslu n-fsc-sans-site" data-fsc-sans-site={String(sansSite)} role="note" aria-label={tr('fsc.sansSite', { n: sansSite })}>
+          <span className="n-ad-puce-pilule"><span className="n-ad-puce-n">{tr('fsc.sansSite', { n: sansSite })}</span></span>
+        </span> : null}
         </div>
         <Puce className={'n-ad-puce n-fsc-b' + (choixComptes.length ? ' is-actif' : '')} onClick={() => setOuverte('comptes')}
           attrs={{ 'data-fsc-ouvrir': 'comptes', 'data-fsc-actif': choixComptes.length ? '1' : '0', 'aria-haspopup': 'dialog', 'aria-label': tr('fsc.comptes') + ' : ' + valComptes }}>

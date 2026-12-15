@@ -33,4 +33,8 @@ export default {
   "fsc.annulees.entree": "Stornierte Bestellungen",
   "fsc.annulees.vide": "Keine stornierte Bestellung",
   "fsc.annulees.titre": "Stornierte Bestellungen",
+  "vq.toutesLigne": "Alle Verkäufe",
+  "vq.numInconnu": "Nr. ?",
+  "vq.numInconnuAria": "Nr. unbekannt",
+  "fsc.sansSite": "Ohne Website {n}",
 };
