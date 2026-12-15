@@ -22,7 +22,10 @@ let app = require('./_source-app.cjs').sourceApp();
 let compta = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Compta.jsx'), 'utf8');
 const muter = (txt, avant, apres) => { if (!txt.includes(avant)) { console.log('❌ mutation impossible : motif absent — ' + avant.slice(0, 90)); process.exit(2); } return txt.replace(avant, apres); };
 if (MUT === 'vestiaire') app = muter(app, "masquee: false, tsVente: tsVenteV };", 'masquee: false };');
-else if (MUT === 'ebay') app = muter(app, "dateeAu: 'commande', tsVente: tsVenteE };", "dateeAu: 'commande' };");
+// (15 déc., dates-argent) `ebay` : la recette eBay re-datée au VIREMENT vers la banque (`_versementEbay`, la faute corrigée
+// ce jour-là) — « Reçu » doit rougir. L'ancienne mutation (retirer `tsVente`) ne pouvait plus échouer : vente et reçu eBay
+// tombent désormais le même jour.
+else if (MUT === 'ebay') app = muter(app, "const t = Date.parse(e.creationDate || '');", "const t = Date.parse(e._versementEbay || e.creationDate || '');");
 else if (MUT === 'importee') app = muter(app, 'importee: true, tsVente: tsVenteI };', 'importee: true };');
 else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); }
 
