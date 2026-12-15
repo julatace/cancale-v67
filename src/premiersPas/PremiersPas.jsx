@@ -19,13 +19,13 @@ import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 import { CLE_BIEN_DEMARRER, reglageMasque } from '../bienDemarrer/regle.js';
 import { exempleActif } from '../modeExemple.js';
 import { usePremiersPas } from './usePremiersPas.js';
-import { RobotVRM } from '../robot/RobotVRM.jsx';
+// Le robot de l'extension, composant UNIQUE de l'app (chantier « mentor », src/mentor/Robot.jsx, recopié tel quel).
+import Robot from '../mentor/Robot.jsx';
+import '../mentor/conseiller.css';
 import { LIENS_PREMIERS_PAS, carteAMontrer, clePhrase, requise } from './regle.js';
 import './premiers-pas.css';
 
 const SITES = new Set(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
-// L'humeur du robot pour une étape : il regarde pendant une lecture, il doute sur « pas su », il est content à la fin.
-const humeurDe = (x) => (!x ? 'regarde' : x.etat === 'lecture' || x.etat === 'attend' ? 'regarde' : x.etat === 'passu' ? 'doute' : null);
 const ICONES = { extension: 'device', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet' };
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
@@ -86,7 +86,7 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
       <Groupe attrs={{ 'data-pp-courante': etat.fini ? 'fini' : cour ? cour.cle : '' }}>
         <div className={'pp-courante' + (etat.fini ? ' pp-fini' : '')} role="status" aria-live="polite">
           <div className="pp-conseil">
-            <RobotVRM taille={44} humeur={etat.fini ? 'content' : humeurDe(cour)}/>
+            <span className="pp-tete"><Robot taille={44} humeur={etat.fini ? 'content' : 'regarde'}/></span>
             <div className="pp-bulle" key={etat.fini ? 'fini' : cour ? cour.cle : 'lecture'}>
               <h2 className="pp-courante-titre">{etat.fini ? tr('pp.fini') : cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}</h2>
               {!etat.fini && cour ? <p className="pp-courante-phrase">{phrase(cour)}</p> : null}
@@ -125,7 +125,7 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
       action={<BoutonIcone libelle={tr('pp.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-pp-masquer': '' }}/>}
       attrs={montrer ? { 'data-pp-carte': `${etat.faites}/${etat.total}` } : { 'data-pp-carte-place': '' }}>
       <Progression pct={montrer && etat.total ? Math.round((etat.faites / etat.total) * 100) : null}/>
-      <Rangee icone={<RobotVRM taille={30} humeur={cour ? humeurDe(cour) : 'regarde'}/>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
+      <Rangee icone={<span className="pp-tete pp-tete-carte"><Robot taille={30} humeur="regarde"/></span>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
         sousTitre={cour ? phrase(cour) : '\u00a0'} fin="chevron"
         onClick={() => aller('?tab=premierspas')} attrs={cour ? { 'data-pp-carte-suivante': cour.cle } : { 'data-pp-carte-attente': '' }}/>
     </Groupe>

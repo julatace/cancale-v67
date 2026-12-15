@@ -1,0 +1,46 @@
+/* ── LE CONSEILLER (15 déc. 2026) : le robot de l'extension et sa bulle sobre ─────────────────────────────────────────────
+   Dans la page, jamais flottant. Aucune position collante, aucune transformation liée au défilement : la touche garde SA place
+   dans la bulle pendant un swipe ou un défilement (banc mentor-conseiller). Aucune hauteur animée : rien ne saute. */
+.mentor {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0 0;
+  min-width: 0;
+  touch-action: pan-x pan-y;
+  contain: layout paint;
+}
+.mentor-tete { flex: none; width: 32px; height: 32px; margin-top: 2px; }
+.mentor-robot { display: block; overflow: visible; }
+.mentor-robot-corps { fill: var(--n-encre, #16181D); stroke: rgba(255, 255, 255, .16); }
+.mentor-robot-trait { stroke: var(--n-encre, #16181D); }
+.mentor-robot-oeil { fill: var(--n-carte, #FFFFFF); }
+.mentor-robot-joie { stroke: var(--n-carte, #FFFFFF); }
+.mentor-bulle {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--n-carte, #FFFFFF);
+  color: var(--n-encre, #16181D);
+  border: 1px solid var(--n-bord, #E4E4E7);
+  border-radius: 16px 16px 16px 6px;
+  padding: 10px 12px 10px;
+}
+.mentor-phrase { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: -.005em; }
+.mentor-pied { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
+.mentor-pied .n-pourquoi { margin: 0; }
+.mentor-touche { flex: none; min-height: 44px; }
+.mentor-mention { color: var(--n-encre-2, #52525B); white-space: nowrap; }
+
+/* L'entrée : le robot se pose (opacité + 4 px), la bulle apparaît (opacité seule). Aucune hauteur ne bouge. */
+@media (prefers-reduced-motion: no-preference) {
+  .mentor-tete { animation: mentor-pose 280ms cubic-bezier(0.32, 0.72, 0, 1) both; }
+  .mentor-bulle { animation: mentor-fondu 220ms ease both; }
+}
+@keyframes mentor-pose { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes mentor-fondu { from { opacity: 0; } to { opacity: 1; } }
+
+/* La nuit : le robot garde son corps sombre (celui de l'extension), cerclé pour se détacher du fond. */
+:root[data-theme="dark"] .mentor-robot-corps, :root.vrm-dark .mentor-robot-corps { fill: #0B0B0D; stroke: rgba(255, 255, 255, .28); }
+:root[data-theme="dark"] .mentor-robot-trait, :root.vrm-dark .mentor-robot-trait { stroke: #F5F5F7; }
+:root[data-theme="dark"] .mentor-robot-oeil, :root.vrm-dark .mentor-robot-oeil { fill: #F5F5F7; }
+:root[data-theme="dark"] .mentor-robot-joie, :root.vrm-dark .mentor-robot-joie { stroke: #F5F5F7; }

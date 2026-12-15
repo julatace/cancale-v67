@@ -215,12 +215,14 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   // ── F. Le visuel ────────────────────────────────────────────────────────────
   { const css = sansCommentaires(lire('src/premiersPas/premiers-pas.css') || '');
     dit((jsxCode.match(/plein: true|variante="plein"/g) || []).length === 1, 'F1 un seul bouton plein (le geste de l’étape en cours)');
-    dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.vrm-robot-oeil[^}]*animation: none/.test(css), 'F2 mouvement réduit ⇒ le robot ne cligne plus, la bulle et les coches sont posées');
+    dit(/@media \(prefers-reduced-motion: reduce\)\s*\{[^@]*\.pp-bulle[^}]*animation: none/.test(css) && !/animation[^;]*cligne/.test(css), 'F2 mouvement réduit ⇒ la bulle et les coches sont posées ; le robot ne cligne jamais');
     // (exigence de Julien) Le robot de VRM : le MÊME dessin que celui de l'extension (le crâne, les yeux, le sourire).
-    const robot = lire('src/robot/RobotVRM.jsx') || '', ext = lire('vinted-sync-extension/vrm-capte.js') || '';
-    const traits = ['x="3" y="7" width="38" height="34" rx="14"', 'x="13.5" y="18" width="5.5" height="9" rx="2.75"', 'M18.5 31q3.5 2.6 7 0'];
-    dit(traits.every((t) => robot.includes(t) && ext.includes(t)), 'F4 le robot de l’app = le dessin du robot de l’extension');
-    dit(/<RobotVRM\b/.test(jsxCode), 'F5 la page et la carte font parler le robot');
+    const robot = lire('src/mentor/Robot.jsx') || '', ext = lire('vinted-sync-extension/vrm-capte.js') || '';
+    // Le composant UNIQUE du conseiller (src/mentor/Robot.jsx) : ses formes sont celles de l'extension.
+    const formes = ['x: 3, y: 7, width: 38, height: 34, rx: 14', 'x: 13.5, y: 18, width: 5.5, height: 9, rx: 2.75', 'M18.5 31q3.5 2.6 7 0'];
+    const formesExt = ['x="3" y="7" width="38" height="34" rx="14"', 'x="13.5" y="18" width="5.5" height="9" rx="2.75"', 'M18.5 31q3.5 2.6 7 0'];
+    dit(formes.every((t) => robot.includes(t)) && formesExt.every((t) => ext.includes(t)) && /from '\.\.\/mentor\/Robot\.jsx'/.test(jsxCode), 'F4 le robot = le composant du conseiller (src/mentor/Robot.jsx), dessin de l’extension');
+    dit((jsxCode.match(/<Robot\b/g) || []).length >= 2, 'F5 la page et la carte font parler le robot');
     // Hauteurs fixes : le bloc de l'étape en cours et sa bulle ne dépendent pas du contenu (CLS 0).
     dit(/\.pp-courante\s*\{[^}]*\bheight:\s*\d+px/.test(css) && /\.pp-bulle\s*\{[^}]*\bheight:\s*\d+px/.test(css), 'F6 le bloc de l’étape en cours a une hauteur fixe');
     dit(!/#2E3339|#22262B|#383E45|orange|#F5A|#FF9|violet|#7C3AED|#8B5CF6/i.test(css + jsxCode), 'F3 aucun orange, aucun violet, aucun des gris refusés'); }

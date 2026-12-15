@@ -13,27 +13,16 @@
   .pp-geste-place { height: 44px; }
   /* La bulle se pose en fondu (opacité seule : aucune géométrie ne bouge). */
   @keyframes pp-dit { from { opacity: 0; } to { opacity: 1; } }
-  /* LE ROBOT (src/robot/RobotVRM.jsx) — le dessin et les humeurs de l'extension (vrm-capte.js). */
-  .vrm-robot { display: inline-block; flex: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.22)); }
-  .vrm-robot-tete { display: block; overflow: visible; }
-  .vrm-robot-yeux, .vrm-robot-oeil { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 260ms cubic-bezier(.32,.72,0,1), opacity 160ms ease; }
-  .vrm-robot-oeil { animation: vrm-robot-cligne 5.2s 1.4s infinite; }
-  @keyframes vrm-robot-cligne { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.1); } }
-  .vrm-robot-joie { opacity: 0; transition: opacity 160ms ease; }
-  [data-vrm-robot="regarde"] .vrm-robot-yeux { transform: translate(2.5px, -1px); }
-  [data-vrm-robot="content"] .vrm-robot-yeux { opacity: 0; }
-  [data-vrm-robot="content"] .vrm-robot-joie { opacity: 1; }
-  [data-vrm-robot="souci"] .vrm-robot-yeux { transform: scaleY(.45); }
-  [data-vrm-robot="souci"] .vrm-robot-oeil, [data-vrm-robot="doute"] .vrm-robot-oeil { animation: none; }
-  [data-vrm-robot="doute"] .vrm-robot-yeux { opacity: .38; }
+  /* LE ROBOT : le composant du conseiller (src/mentor/Robot.jsx, ses couleurs dans src/mentor/conseiller.css) ; il ne cligne pas. */
+  .pp-tete { flex: none; display: inline-block; width: 44px; height: 44px; }
+  .pp-tete-carte { width: 30px; height: 30px; }
   /* La carte d'Aujourd'hui : une hauteur fixe aussi (le sous-titre sur une ligne). */
   [data-pp-carte] .n-rangee-sous, [data-pp-carte-place] .n-rangee-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   [data-pp-neuf] .n-rangee-coche { color: var(--n-vert, #0F6B4C); animation: pp-coche 420ms cubic-bezier(.2,.9,.3,1.2) both; }
   [data-premiers-pas] .n-progres-plein, [data-pp-carte] .n-progres-plein { transition: width 420ms cubic-bezier(.2,.7,.2,1); }
   @keyframes pp-coche { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
-    .vrm-robot-oeil, .pp-bulle, [data-pp-neuf] .n-rangee-coche { animation: none; }
-    .vrm-robot-yeux, .vrm-robot-oeil, .vrm-robot-joie { transition: none; }
+    .pp-bulle, [data-pp-neuf] .n-rangee-coche { animation: none; }
     [data-premiers-pas] .n-progres-plein, [data-pp-carte] .n-progres-plein { transition: none; }
   }
 }

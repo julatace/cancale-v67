@@ -22,11 +22,12 @@ Choix de Julien du 15 déc. : un premier jour guidé jusqu'à « tout est capté
 - 47 clés `pp.*` en 5 langues ; ligne « Quoi de neuf » `premier-jour`.
 
 ## Le robot de VRM (exigence de Julien)
-Le petit robot de l'extension (`vinted-sync-extension/vrm-capte.js`, `.bot`) devient le conseiller de VRM : `src/robot/RobotVRM.jsx`
-reprend EXACTEMENT son dessin (viewBox 44, crâne d'encre, yeux qui clignent, sourire) et ses humeurs (`regarde`, `content`,
-`souci`, `doute`). Il dit l'étape en cours sur la page (bulle) et dans la carte. ⚠️ Le chantier « mentor »
-(`claude/mentor-accompagnement-15dec`) en fait le composant unique de l'app ; il n'était pas poussé : **à fusionner en UN
-fichier** (même dessin, `audit-premiers-pas` F4 compare les traits à ceux de l'extension).
+Le petit robot de l'extension (`vinted-sync-extension/vrm-capte.js`, `.bot`) devient le conseiller de VRM. On utilise LE
+composant du chantier « mentor » (`claude/mentor-accompagnement-15dec`) : `src/mentor/Robot.jsx` et `src/mentor/conseiller.css`
+sont **recopiés tels quels** (octet pour octet : la fusion des deux branches ne crée aucun conflit, un seul composant). Il ne
+cligne pas (Julien : « il ne crie pas, ne clignote pas ») ; humeur `regarde` pour une étape, `content` quand tout est capté.
+`audit-robot-conseiller` : `src/mentor/` et `src/premiersPas/` ajoutés à la liste des fichiers qui portent le robot (la
+branche mentor est rouge sur ce contrôle tant qu'elle ne l'a pas). `audit-premiers-pas` F4 compare ses formes à l'extension.
 
 ## Stabilité (exigence de Julien)
 - Le bloc de l'étape en cours a une hauteur FIXE (lecture, étape, fini) ; la bulle aussi (titre une ligne, phrase deux).
