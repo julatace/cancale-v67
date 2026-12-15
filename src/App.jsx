@@ -36133,8 +36133,10 @@ function AppCoeur() {
             /* (17 nov., nouveau design) Annonces : la liste d'abord — le geste plein est COMPACT, en haut à droite de la ligne du
                titre (« Publier » : le geste du disque d'hier, `vrm:publier-ailleurs`), jamais posé sur la liste. */
             /* (13 déc., revue navigation n° 7) La coque porte déjà le grand titre d'Annonces (écran natif) : un seul titre par écran. */
-            ? <div className="v2-titre-ligne" data-ann-titre-ligne="">{titreDansCoque ? null : <h1>{TITRES_TACHE[t]}</h1>}<BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} attrs={{ 'data-v2-principal': 'publier' }}
-                onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}>{tr('v2.ann.publierCourt')}</BoutonV2></div>
+            /* (15 déc., annonces-vc-parfait, revue B : « deux boutons + ») Sur la vue Leboncoin ou Vestiaire, la barre de SA liste porte
+               déjà le « + » qui publie SUR CE SITE (`data-pa-entree`) : le « Publier » de la ligne du titre se tait, un seul « + » par écran. */
+            ? <div className="v2-titre-ligne" data-ann-titre-ligne="">{titreDansCoque ? null : <h1>{TITRES_TACHE[t]}</h1>}{site === 'leboncoin' || site === 'vestiaire' ? null : <BoutonV2 role="principal" compact icone={<Icon name="plus" size={20}/>} attrs={{ 'data-v2-principal': 'publier' }}
+                onClick={() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }}>{tr('v2.ann.publierCourt')}</BoutonV2>}</div>
             /* (8 déc., v3) Au téléphone, le titre de Messages est DANS la barre du haut (la tête v3) : la ligne de titre d'avant se tait. */
             : designV2App && t === 'messages' ? <div className="v2-titre-ligne" data-v2-msg-titre="" data-msg-titre-v3={ordi ? undefined : ''}><TitreMessages titre={TITRES_TACHE[t]}/></div>
             : designV2App && t === 'ventes' && v2VentesColis && !baseKO

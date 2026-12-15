@@ -100,7 +100,8 @@ function base({ vieille = false } = {}) {
 async function ouvrir(nav, { W, sombre, tab, vieille = false, panne = null }) {
   const { b, nVc } = base({ vieille });
   const tel = W < 600;
-  const o = await P.ouvrir(nav, { W, sombre, b, url: '/manifest.webmanifest', dsf: SHOTS ? 2 : 1, contexte: tel ? { userAgent: IPHONE.userAgent } : null,
+  // (revue B) une largeur d'ordinateur intermédiaire (1280, 1024) : la fenêtre du contexte à CETTE largeur
+  const o = await P.ouvrir(nav, { W, sombre, b, url: '/manifest.webmanifest', dsf: SHOTS ? 2 : 1, contexte: tel ? { userAgent: IPHONE.userAgent } : W !== 1512 ? { viewport: { width: W, height: 900 } } : null,
     ls: { vrm_design_v2: '1', vrm_aide_installation: JSON.stringify({ vue: true, visites: 99 }) } });
   if (panne) await o.pg.route('**/rest/v1/app_data**', (r) => (new RegExp(panne).test(decodeURIComponent(r.request().url())) && r.request().method() === 'GET'
     ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"panne"}' }) : r.fallback()));
@@ -179,6 +180,13 @@ async function pilules(pg) {
 }
 
 // L'ordinateur : chaque site de la rangée et les rangées du tableau quand on le choisit.
+// Un outil de la barre du tableau dont le texte est coupé en « … » (la recherche, un champ, n'en est pas un).
+function rognesOutils() {
+  return [...document.querySelectorAll('[data-tt-outils] *')].filter((e) => {
+    const cs = getComputedStyle(e); const t = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+    return t && e.getBoundingClientRect().width > 0 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.overflowX === 'hidden') && e.scrollWidth > e.clientWidth + 1 && !e.closest('.n-tt-recherche');
+  }).map((e) => (e.textContent || '').trim().slice(0, 24) + ` ${e.scrollWidth}/${e.clientWidth}`);
+}
 async function sitesOrdi(pg) {
   await pg.waitForFunction(() => document.querySelector('[data-fsc="annonces"] [data-fsc-site]') && document.querySelector('[data-tt-nombre]'), null, { timeout: 30000 }).catch(() => {});
   await pg.waitForTimeout(800);
@@ -256,16 +264,29 @@ if (require.main === module) (async () => {
         dire(s.n === s.rangees, `O3 1512 ${theme} : « ${s.s} » ${s.n} = rangées du tableau quand on le choisit ${s.rangees}`);
         dire(s.presses.length === 1 && s.presses[0] === s.s, `O4 1512 ${theme} : « ${s.s} » choisi seul (${s.presses.join(', ') || 'aucune'})`);
       }
-      const rog = await o.pg.evaluate(() => [...document.querySelectorAll('[data-tt-outils] *')].filter((e) => {
-        const cs = getComputedStyle(e); const t = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
-        return t && e.getBoundingClientRect().width > 0 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.overflowX === 'hidden') && e.scrollWidth > e.clientWidth + 1 && !e.closest('.n-tt-recherche');
-      }).map((e) => (e.textContent || '').trim().slice(0, 24) + ` ${e.scrollWidth}/${e.clientWidth}`));
+      const rog = await o.pg.evaluate(rognesOutils);
       dire(!rog.length, `O6 1512 ${theme} : aucun outil du tableau rogné en « … »${rog.length ? ' — ' + rog.join(' | ') : ''}`);
       if (enLigneTel != null) dire(Number(r.tous) === enLigneTel, `O5 1512 ${theme} : « Tous les sites » ${r.tous} = « En ligne » du téléphone ${enLigneTel}`);
       if (theme === THEMES[0]) {   // Vestiaire à l'ordinateur, regardé
         await o.pg.goto(`http://localhost:${P.PORT}/?tab=annonces&site=vestiaire`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
         await o.pg.waitForSelector('[data-vc-annonce]', { timeout: 20000 }).catch(() => {}); await o.pg.waitForTimeout(800);
         await capture(o.pg, `vestiaire-1512-${theme}`);
+      }
+      await fermer(o);
+    }
+    // ── O6 aux largeurs intermédiaires (revue B : « à 1512 ET à 1280, 1024 ») : la barre du tableau, par site aussi ──
+    if (PARTIES.includes('O')) for (const W of [1280, 1024]) {
+      const o = await ouvrir(nav, { W, sombre: THEMES[0] === 'sombre', tab: 'annonces' });
+      await o.pg.waitForSelector('[data-tt-outils]', { timeout: 30000 }).catch(() => {}); await o.pg.waitForTimeout(800);
+      const rog = await o.pg.evaluate(rognesOutils);
+      const n = await o.pg.evaluate(() => document.querySelectorAll('[data-tt-outils] > *').length);
+      await capture(o.pg, `tous-${W}-${THEMES[0]}`);
+      dire(n > 0 && !rog.length, `O6 ${W} ${THEMES[0]} : ${n} outil(s), aucun rogné en « … »${rog.length ? ' — ' + rog.join(' | ') : ''}`);
+      for (const s of ['vinted', 'leboncoin', 'ebay']) {
+        await o.pg.click(`[data-fsc="annonces"] [data-fsc-site="${s}"]`).catch(() => {}); await o.pg.waitForTimeout(900);
+        const r2 = await o.pg.evaluate(rognesOutils);
+        dire(!r2.length, `O6 ${W} « ${s} » : aucun outil rogné en « … »${r2.length ? ' — ' + r2.join(' | ') : ''}`);
+        await o.pg.click(`[data-fsc="annonces"] [data-fsc-site="${s}"]`).catch(() => {}); await o.pg.waitForTimeout(500);
       }
       await fermer(o);
     }
@@ -335,8 +356,25 @@ if (require.main === module) (async () => {
         return { h: Math.round(r.height), dedans: r.top >= k.top + p - 1 && r.bottom <= k.bottom - p + 1 && r.left >= k.left - 1 && r.right <= k.right + 1, haut: Math.round(r.top - k.top) };
       }));
       await capture(o.pg, 'vestiaire-fiche-390-sombre');
+      await o.pg.keyboard.press('Escape').catch(() => {});
       dire(f.length > 0 && f.every((x) => x.dedans && x.h >= 44), `V6 fiche Vestiaire : ${f.length} geste(s) de la rangée dans leur carte, 44 px (${JSON.stringify(f)})`);
       await fermer(o);
+      // V7 (revue B) l'écran Vestiaire : UNE entrée « publier » (le « + » de la liste), jamais deux ; V8 la phrase de la porte ≤ 8 mots
+      for (const W of [390, 1512]) {
+        const v = await ouvrir(nav, { W, sombre: true, tab: 'annonces&site=vestiaire' });
+        await v.pg.waitForSelector('[data-vc-annonce]', { timeout: 30000 }).catch(() => {}); await v.pg.waitForTimeout(1500);
+        const e = await v.pg.evaluate(() => {
+          const vis = (x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(x).visibility !== 'hidden'; };
+          const entrees = [...document.querySelectorAll('[data-v2-principal="publier"], [data-pa-entree] button')].filter(vis).map((x) => { const p = x.closest('[data-pa-entree]'); return p ? p.getAttribute('data-pa-entree') : 'titre'; });
+          const rs = [...document.querySelectorAll('[data-vc-raison]')].map((x) => { const c = x.cloneNode(true); c.querySelectorAll('button, [role="dialog"], [data-pourquoi]').forEach((y) => y.remove()); return c.textContent.trim(); });
+          return { entrees, raisons: rs };
+        });
+        await capture(v.pg, `vestiaire-entree-${W}-sombre`);
+        dire(e.entrees.length === 1, `V7 Vestiaire ${W} : une seule entrée « publier » (${e.entrees.join(', ') || 'aucune'})`);
+        const longues = e.raisons.filter((t) => t.split(/\s+/).filter(Boolean).length > 8);
+        dire(!longues.length, `V8 Vestiaire ${W} : la phrase de la porte de l'extension tient en 8 mots (${e.raisons.length ? e.raisons.join(' | ') : 'pas affichée'})`);
+        await fermer(v);
+      }
       const d = await ouvrir(nav, { W: 1512, sombre: true, tab: 'annonces' });
       const r = await sitesOrdi(d.pg);
       const vcN = (r.sites.find((s) => s.s === 'vestiaire') || {}).n;

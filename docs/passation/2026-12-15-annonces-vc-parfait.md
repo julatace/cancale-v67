@@ -24,8 +24,13 @@ l'ordinateur 1512, sombre et clair, sur une base INVENTÉE de volume réaliste (
 | D9 | Fiche d'une annonce Vestiaire : le geste « Relier à Vinted » rangé dans la fiche gardait les marges négatives de la rangée — collé au bord haut d'une carte vide | `plateformes.css` : `[data-fiche-actions-ligne] .vrm-vcx-geste` sans marge, 44 px, dans sa carte |
 | D11 | Ordinateur, après la fusion d'`ordi-sobre` (rangée d'outils du tableau sur UNE ligne) : chaque outil rogné en « … » — « Statut … » perdait son nombre, « Liais… », « Nouvel arti… » (37 px de trop à 1512) | `v4-annonces.css` : les boutons gardent leur largeur, la recherche cède (200 px, 160 au moins) ; de 1024 à 1399 px la rangée passe à la ligne plutôt que de couper un mot. `ordi-sobre` W reste vert. Banc O6 (rouge avant, vert après) |
 | D10 | Leboncoin illisible (500) : la panne était dite, mais sans marque machine | `data-lbc-catalog="pas-su"` sur la phrase (même convention que Vestiaire) |
+| D12 | Revue B : la barre d'outils du tableau à 1280 et 1024 (« Choisir une act… », « Liais… ») | la règle D11 couvre ≥ 1024 ; O6 mesuré à 1512, 1280, 1024, sur Tous ET chaque site |
+| D13 | Revue B : Vestiaire (et Leboncoin) montraient deux « + » — le Publier de la ligne de titre ET le « + » de la liste | `App.jsx` : sur la vue d'UN site Leboncoin/Vestiaire, le Publier du titre se retire ; le « + » de la liste (`data-pa-entree`) est l'entrée. Banc V7 |
+| D14 | Revue B : « Extension VRM pas détectée dans ce navigateur — celle de ton compte a donné signe… » (40 mots) au-dessus de « Mettre en vente » | une phrase de 7 mots (`vcp.extCourt`), la raison entière sous « Pourquoi ? ». Banc V8 |
+| D15 | Revue B : textes de `AnnoncesVestiaire` / `PublierVestiaire` en dur (français) | 67 clés `vca.*` / `vcp.*` en 5 langues (`src/i18n/langues/{l}/vestiaireAnnonces.js`) ; les deux fonctions ajoutées à `MIGRES` d'`audit-traduction` (mutation : un texte remis en dur ⇒ F1 rouge) |
+| D16 | Revue B : titre Vestiaire encore coupé à l'ordinateur | 3 lignes dès 768 px (2 au doigt, le titre entier dans `title` et dans la fiche) |
 
-## Invariants mesurés (banc `scripts/bancs/annonces-vc-parfait.cjs`, 132 contrôles)
+## Invariants mesurés (banc `scripts/bancs/annonces-vc-parfait.cjs`, 144 contrôles)
 
 Jugés sur les `data-*` et les nombres rendus :
 - T (390, chaque vue, sombre et clair, en haut et après défilement) : rien hors de la gouttière de 16 px ; aucun texte en colonne d'une
@@ -39,6 +44,8 @@ Jugés sur les `data-*` et les nombres rendus :
 - V : Vestiaire une rangée par annonce, sans doublon d'un compte à l'autre ; en attente / à corriger / refusée jamais au ton « en ligne » ;
   l'annonce au MÊME titre que l'article Vinted N°1 ne porte pas le N°1 (identité seulement) ; prix pas lu « — » ; pastille Vestiaire de
   l'ordinateur = rangées « en ligne » de l'écran Vestiaire ; gestes de la fiche dans leur carte, 44 px.
+- O6 aussi à 1280 et 1024 (Tous, Vinted, Leboncoin, eBay) ; V7 une seule entrée « publier » sur l'écran Vestiaire (390 et 1512) ;
+  V8 la phrase de la porte de l'extension ≤ 8 mots. Mutation (Publier du titre et phrase longue remis, build à part) ⇒ V7 ×2, V8 rouges.
 
 Preuves : **rouge sur `origin/main` (40062c26a4) : 31 défauts** (arbre `git archive`, banc copié dedans) ; **mutations** — remettre
 `aconfirmer` dans `ETATS_FILTRE.enligne` ⇒ A1, A4 rouges ; `nRangeesSite` qui ignore les statuts ⇒ O2, O3, V5 rouges. Vert après.
@@ -50,3 +57,5 @@ Preuves : **rouge sur `origin/main` (40062c26a4) : 31 défauts** (arbre `git arc
 - Le placeholder de recherche eBay « N°, titre, référence » coupé sans points de suspension à 390.
 
 Geste de Julien : aucun.
+
+Rouges voisins préexistants (mêmes sur `origin/main` 14e6a7f42d) : `vc-publier` (« Préparer » éteint par la porte `peutAgir`, `pas-ouvert`, avec l'extension 5.235 du banc).
