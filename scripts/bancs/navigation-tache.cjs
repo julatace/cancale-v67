@@ -298,14 +298,20 @@ const lignesToutes = (pg) => pg.evaluate(() => [...document.querySelectorAll('[d
           const col = await pg.evaluate(() => { const s = document.querySelector('[data-n-laterale]'); if (!s) return null; const liste = s.querySelector('.n-laterale-liste');
             return { groupes: [...liste.querySelectorAll('.n-laterale-groupe')].map((g) => ({ titre: !!g.querySelector('.n-laterale-titre'), ids: [...g.querySelectorAll('[data-n-entree]')].map((e) => e.getAttribute('data-n-entree')) })),
               nombres: Object.fromEntries([...liste.querySelectorAll('[data-n-entree]')].map((e) => [e.getAttribute('data-n-entree'), (e.querySelector('.n-pastille') || { textContent: '' }).textContent.trim()]).filter(([, n]) => n !== '')),
-              pied: !!s.querySelector('.n-laterale-pied [data-nav-compte][data-nav-entree="settings"]') };
+              pied: !!s.querySelector('.n-laterale-pied [data-nav-compte]') };
           });
+          // (14 déc., barre-laterale) La carte du compte ouvre un MENU : Paramètres, Mes comptes, Brancher VRM, Communauté, Aide y sont.
+          await pg.locator('[data-n-laterale] [data-nav-compte]').first().click({ timeout: 10000 }).catch(() => {});
+          await pg.waitForSelector('[data-n-menu-compte]', { timeout: 5000 }).catch(() => {});
+          const menuCompte = await pg.evaluate(() => [...document.querySelectorAll('[data-n-menu-compte] [data-nav-entree]')].map((e) => e.getAttribute('data-nav-entree')));
+          await pg.keyboard.press('Escape').catch(() => {});
+          if (col) { col.pied = col.pied && menuCompte.includes('settings'); col.menu = menuCompte; }
           await capture(pg, 'colonne-ordinateur');
           const toutes = col ? col.groupes.flatMap((g) => g.ids) : [];
           dit(!!col && (col.groupes[0] || { ids: [] }).ids.join('|') === 'journee|annonces|ventes|achats|ebay|compta', 'A. la colonne : en tête Aujourd’hui · Annonces · Ventes · Achats · eBay, puis Argent à la suite (les onglets du téléphone, compte eBay relié, 10 déc.)', JSON.stringify(col && col.groupes));
           dit(!!col && col.groupes.slice(1).length >= 2 && col.groupes.slice(1).every((g) => g.titre && g.ids.length > 0) && !col.groupes.slice(1).flatMap((g) => g.ids).some((x) => PLATEFORMES.test(x)) && !(col.groupes[0] || { ids: [] }).ids.filter((x) => x !== 'ebay').some((x) => PLATEFORMES.test(x)), 'A/J. puis des groupes titrés, jamais vides — aucune entrée par plateforme (8 nov., fce3155d1)', JSON.stringify(col && col.groupes));
-          dit(new Set(toutes).size === toutes.length && !toutes.includes('settings') && !!col && col.pied, 'A. aucune entrée deux fois ; Paramètres = la carte du compte, au pied de la colonne', JSON.stringify({ toutes, pied: col && col.pied }));
-          dit(!!col && ['garage', 'messages', 'emails', 'communaute'].every((x) => toutes.includes(x)), 'J. la colonne porte Stock, Messages, E-mails, Communauté', toutes.join('|'));
+          dit(new Set(toutes).size === toutes.length && !toutes.includes('settings') && !!col && col.pied, 'A. aucune entrée deux fois ; Paramètres = dans le menu de la carte du compte, au pied de la colonne', JSON.stringify({ toutes, pied: col && col.pied }));
+          dit(!!col && ['garage', 'messages', 'emails'].every((x) => toutes.includes(x)) && (col.menu || []).includes('communaute'), 'J. la colonne porte Stock, Messages, E-mails ; Communauté est dans le menu du compte (14 déc.)', toutes.join('|') + ' / menu ' + (col && (col.menu || []).join('|')));
           // (21 nov., onglets-menu) UNE source par pastille, la même sur tous les écrans : Ventes = à poster, Achats = à retirer
           // (`badgesStables`) ; Annonces ne porte plus de nombre (pas un geste) ; rien sans nombre publié.
           pub = await lirePub();
