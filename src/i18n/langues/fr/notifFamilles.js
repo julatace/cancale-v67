@@ -15,7 +15,10 @@ export default {
   "notifFam.quoi.doublevente": "Une paire vendue sur un site et encore en ligne sur un autre.",
   "notifFam.quoi.doublevente.art": "Un article vendu sur un site et encore en ligne sur un autre.",
   "notifFam.titre.rappels": "Rappels",
-  "notifFam.quoi.rappels": "Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, le bilan de la semaine, un compte Vinted pas relu depuis plus de 24 h. Les pannes ont leur propre ligne.",
+  "notifFam.quoi.rappels": "Le soir, ce qu’il y a à faire demain (colis, retraits, offres), la déclaration URSSAF à faire, un compte Vinted pas relu depuis plus de 24 h. Les pannes et le bilan du dimanche ont leur propre ligne.",
+  // (15 déc.) « Bilan du dimanche » : sa propre ligne (il était dans Rappels).
+  "notifFam.titre.bilan": "Bilan du dimanche",
+  "notifFam.quoi.bilan": "Le dimanche soir : vendu, bénéfice brut, ce qui dort et 3 gestes pour la semaine.",
   "notifFam.titre.comptes": "Nouveau compte relié",
   "notifFam.quoi.comptes": "Un compte Vinted, Leboncoin, Vestiaire ou eBay relié pour la première fois.",
   "notifFam.titre.moderation": "Vinted cache ou limite",

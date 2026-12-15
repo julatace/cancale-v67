@@ -77,6 +77,39 @@ function Widget({ cle, l, x, t, e = null, large = false, onClick = null, porte =
     : <div {...attrs}>{contenu}</div>;
 }
 
+// (15 déc., « Bilan du dimanche », choix de Julien) LES GESTES DE LA SEMAINE : au plus trois rangées, chacune entière se
+// touche et ouvre l'écran où le faire (src/gestesSemaine.js, la règle de la notification). Aucun geste ⇒ « Rien d'urgent »
+// SEULEMENT si tous les faits sont lus ; sinon rien n'est dit (un fait pas su n'est pas un « rien »). Neutre : pas d'ambre
+// répété, pas de reproche — un nombre en gras, le reste en clair, un chevron.
+const TEXTE_GESTE = { colis: (g) => (g.auMoins ? tr('bdim.colisAuMoins', { n: g.n }) : tr('bdim.colis', { n: g.n })),
+  prix: (g) => tr('bdim.prix', { n: g.n }), dorment: (g) => (g.auMoins ? tr('bdim.dormentAuMoins', { n: g.n }) : tr('bdim.dorment', { n: g.n })) };
+const ICONE_GESTE = {
+  colis: 'M3.5 7.5 10 4l6.5 3.5v7L10 18l-6.5-3.5v-7Zm0 0L10 11m0 0 6.5-3.5M10 11v7',
+  prix: 'M10 3v14M13.5 6.2C12.8 5.2 11.6 4.6 10 4.6c-2 0-3.4 1-3.4 2.5 0 3.4 7 1.8 7 5.3 0 1.6-1.5 2.7-3.6 2.7-1.7 0-3-.7-3.7-1.8',
+  dorment: 'M15.5 12.2A6.5 6.5 0 0 1 7.8 4.5a6.5 6.5 0 1 0 7.7 7.7Z',
+};
+export function GestesSemaine({ gestes, onNav }) {
+  if (!gestes || (!gestes.liste.length && !gestes.sus)) return null;
+  return (
+    <section className="vrm-ms-w vrm-ms-gestes is-large" data-ms-gestes={gestes.liste.length} aria-label={tr('bdim.aria')}>
+      <span className="vrm-ms-l">{tr('bdim.titre')}</span>
+      {gestes.liste.length ? (
+        <ol className="vrm-ms-gestes-l">
+          {gestes.liste.map((g) => (
+            <li key={g.id}>
+              <button type="button" className="vrm-ms-geste" data-ms-geste={g.id} data-ms-geste-n={g.n} onClick={onNav ? () => onNav(g.cible) : undefined}>
+                <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" className="vrm-ms-geste-i"><path d={ICONE_GESTE[g.id]} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                <span className="vrm-ms-geste-t">{TEXTE_GESTE[g.id](g)}</span>
+                <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true" className="vrm-ms-geste-c"><path d="M1.2 1.2 6.8 7l-5.6 5.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : <small className="vrm-ms-sous" data-ms-gestes-rien="">{tr('bdim.rien')}</small>}
+    </section>
+  );
+}
+
 // `vitesse` (10 nov., lot BM) : le widget « Vitesse d'envoi » (src/VitesseEnvoi.jsx, 30 jours), passé tel quel.
 export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse = null }) {
   const { chiffres: c, ecarts: e } = M;
@@ -127,6 +160,8 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
           x={d.etat === 'su' ? { valeur: d.n, partiel: d.auMoins, manque: [] } : { valeur: null, hors: 'ouvre Annonces' }}
           sous="en ligne depuis plus de 30 jours"
           onClick={onNav ? () => onNav('annonces') : null}/>
+        {/* (15 déc., « Bilan du dimanche ») vendu, bénéfice brut, ce qui dort… puis les gestes de la semaine. */}
+        <GestesSemaine gestes={M.gestes} onNav={onNav}/>
         {M.ebay && M.ebay.etat !== 'rien' ? (
           // (9 déc.) La part eBay : seulement s'il y a des ventes eBay cette semaine (ou si eBay n'a pas été lu).
           <Widget cle="ebay" l={tr('eimp.semaine.titre')} t="eur" large

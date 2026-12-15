@@ -3,10 +3,12 @@
 import React from 'react';
 import { recuPublieEntre } from '../design/carteChiffres.js';
 import { chiffreBrut } from '../beneficeNoms.js';
-import { AUTH, DEMANDE_SEMAINE, aLaDemande, beneficeDesJours, bilanLignes, lireBeneficeJours, lireLbcDone, lirePairesDorment, lireShipDone, lireVcDone, recuAvecADater, useLigneSynchro, useLigneUrssaf, venduEtat } from '../App.jsx';
+import { AUTH, DEMANDE_SEMAINE, aLaDemande, beneficeDesJours, bilanLignes, lireBeneficeJours, lireLbcDone, lirePairesDorment, lireShipDone, lireVcDone, load, recuAvecADater, useLigneSynchro, useLigneUrssaf, venduEtat } from '../App.jsx';
 
 import { maSemaine } from "../maSemaine.js";
 import { aVenirPour } from '../argentAVenir.js';   // (16 nov., satisfaction-clients) l'argent à venir, la règle de la coque
+// (15 déc., « Bilan du dimanche ») Les colis à expédier : la publication de Colis (`vrm_colis_aposter`), lue par la règle de la carte.
+import { aExpedierPourCarte } from '../resumeCarte.js';
 // ⟦← App.jsx #2⟧ // (8 nov.) style de ./FriseVente.jsx, gardé à sa place (son écran est chargé à la demande)   // (10 nov., lot BM) vitesse d'envoi
 import { LigneVitesse } from "../VitesseEnvoi.jsx";
 
@@ -24,12 +26,14 @@ const MaSemaine = aLaDemande(() => import('../MaSemaine.jsx'));
 // `vrm_paires_dorment`. Les bornes, la comparaison et « qui dorment » : src/maSemaine.js
 // (les bornes et la règle du bilan en notification, api/_lib/bilan-semaine.js).
 const REGLES_SEMAINE = { bilanLignes, beneficeDesJours, chiffreBrut };
+const lireColisAPosterMS = () => { try { const v = load('vrm_colis_aposter', null); return v && typeof v === 'object' ? v : null; } catch (_) { return null; } };
 function EcranMaSemaine({ liveStats, onNav, entete }) {
   const [pub] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
   const [ship, pret] = useLigneSynchro('vinted_ship_done', lireShipDone);
   const [lbcF] = useLigneSynchro('vrm_lbc_colis_done', lireLbcDone);
   const [vcF] = useLigneSynchro('vrm_vc_colis_done', lireVcDone);
   const [dorment] = useLigneSynchro('vrm_paires_dorment', lirePairesDorment);
+  const [colisPub] = useLigneSynchro('vrm_colis_aposter', lireColisAPosterMS);
   const ligneUrssaf = useLigneUrssaf();
   const [lundi, setLundi] = React.useState(() => { const l = DEMANDE_SEMAINE.lundi; DEMANDE_SEMAINE.lundi = null; return l; });
   React.useEffect(() => {
@@ -53,9 +57,10 @@ function EcranMaSemaine({ liveStats, onNav, entete }) {
     recuEntre: (de, a) => ligneUrssaf === undefined ? { valeur: null, raison: 'encours' } : recuAvecADater(recuPublieEntre(ligneUrssaf, { de, a }, maintenant), ligneUrssaf),
     // (16 nov., satisfaction-clients) L'argent à venir : la règle de la coque, telle quelle (« au moins », « — »).
     aVenir: aVenirPour(liveStats && liveStats.aVenir),
+    colis: aExpedierPourCarte(colisPub, maintenant),
     R: REGLES_SEMAINE,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [maintenant, lundi, liveStats, pub, dorment, pret, ship, lbcF, vcF, ligneUrssaf]);
+  }), [maintenant, lundi, liveStats, pub, dorment, pret, ship, lbcF, vcF, ligneUrssaf, colisPub]);
   return <MaSemaine M={M} entete={entete} onSemaine={setLundi} onNav={onNav} vitesse={<LigneVitesse owner={(AUTH.user && AUTH.user.id) || ''}/>}/>;
 }
 export { EcranMaSemaine };

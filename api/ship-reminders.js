@@ -44,7 +44,7 @@ import { passeSuiviEnvoi } from './_lib/suivi-envoi.js';   // (24 nov., lot suiv
 import { ID_RETOURS_DEPOSES_CHAMP } from './_lib/retour-suivi.js';
 import { modifierCas } from './_lib/suivi-vinted.js';
 import { nomTransporteur } from './_lib/transporteurs.js';
-import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes, aucuneSourceDeVente } from './_lib/bilan-semaine.js';
+import { semainePassee, semaineCourante, calculerBilan, bilanAEnvoyer, texteBilan, versementsDeLignes, aucuneSourceDeVente, beneficeSemaine, gestesDuBilan } from './_lib/bilan-semaine.js';   // (15 déc.) + le bénéfice brut et les 3 gestes du dimanche
 import { notificationUrssaf, rappelVeilleUrssaf, MAIN_URSSAF } from './_lib/rappel-urssaf.js';
 import { rappelVeilleFiscal, MAIN_FISCAL } from './_lib/rappel-fiscal.js';   // (16 nov., confiance-clients) CFE, impôt : la veille
 // « À expédier » : la règle du widget (elle-même jugée identique à celle de
@@ -341,7 +341,9 @@ async function lireCommandesEbay() {
 // (16 nov., lot ecrans-restes) + `vrm_ventes_importees` : les ventes passées importées d'un autre outil (Paramètres →
 // Importer) — comptées par le bilan comme dans l'app (`importees`, la même règle refabriquée, api/_lib/ventes-regle.js).
 // (21 nov., lot personnel-compta) + `vrm_roles_comptes` : un compte PERSONNEL sort des totaux du bilan (src/rolesComptes.js).
-const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_cycle_decisions'];
+const MAIN_BILAN = [MAIN_MOTS, 'vinted_accounts_hidden', 'vrm_roles_comptes', 'vinted_ship_done', 'vinted_bords_shipped', 'vrm_paires_dorment', 'vrm_lbc_colis_done', 'vrm_vc_colis_done', 'vrm_vc_numeros', 'vrm_vc_liens', 'vrm_comptes_exclus', 'vrm_ventes_importees', 'vrm_cycle_decisions',
+  // (15 déc., bilan du dimanche) La publication du bénéfice (Ventes, son propriétaire) — une clé PROJETÉE de `main`, jamais `select=data`.
+  'vrm_benefice_jours'];
 const ensemble = (v) => new Set(Array.isArray(v) ? v.map(String) : []);
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
@@ -517,6 +519,10 @@ function redactionSemaine(b, sem) {
     vendu: v.etat === 'pas-su' || (v.etat === 'partiel' && !(v.n > 0)) ? { pasLu: true } : { n: v.n, eur: v.eur, auMoins: v.etat === 'partiel' },
     recu: r.etat === 'pas-su' ? null : { eur: r.eur, auMoins: r.etat === 'partiel' },
     dorment: dm && dm.etat === 'su' ? { n: dm.n, auMoins: !!dm.auMoins } : null,
+    // (15 déc., bilan du dimanche) Le bénéfice brut (« — » = absent, jamais 0 €) et le NOMBRE de gestes (l'écran les nomme).
+    benefice: b.benefice && (b.benefice.etat === 'su' || b.benefice.etat === 'partiel') && b.vendu && b.vendu.n > 0
+      ? { eur: b.benefice.eur, n: b.benefice.n, nCout: b.benefice.nCout } : null,
+    gestes: Array.isArray(b.gestes) ? b.gestes.length : null,
   };
 }
 // `soir` : le bilan du DIMANCHE SOIR (26 oct.). Il porte la semaine EN COURS
@@ -540,6 +546,10 @@ async function bilanDeLaSemaine(maintenant = Date.now(), soir = false) {
     debut: sem.debut, fin: sem.fin, seuilCapture: sem.seuilCapture, maintenant,
   });
   if (!bilanAEnvoyer(b)) return 'données illisibles — réessai demain';
+  // (15 déc., « Bilan du dimanche », choix de Julien) Le bénéfice brut de la semaine et ses 3 gestes : `main` illisible ⇒
+  // publication « pas sue » (`undefined`), jamais un bénéfice de 0 € ; les gestes ne se tirent que de faits LUS.
+  b.benefice = beneficeSemaine(d.main ? (d.main.vrm_benefice_jours || null) : undefined, sem, b.vendu);
+  b.gestes = gestesDuBilan(b);
   // (7 déc.) LE GARDE-FOU : « Vendu : — » à côté de colis à expédier ou d'e-mails de vente ⇒ rien ne part, le mémo
   // n'est pas pris (le passage suivant réessaie, jusqu'au mercredi), l'écart est noté pour le contrôle de nuit.
   const inc = incoherenceVentes({ vendu: b.vendu, colis: Number.isFinite(b.colis && b.colis.n) ? b.colis.n : null });
@@ -563,7 +573,7 @@ async function bilanDeLaSemaine(maintenant = Date.now(), soir = false) {
   await leverRetenu({ lire: getRow, ecrire: ecrireDedup, quoi: 'semaine-notif' });
   // Le bilan rendu ne porte AUCUN montant (la réponse d'un cron se lit dans un
   // tableau de bord) : seulement les états, et le nombre de colis.
-  return { semaine: sem.lundi, vendu: b.vendu.etat, recu: b.recu.etat, colis: b.colis.n, envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
+  return { semaine: sem.lundi, vendu: b.vendu.etat, recu: b.recu.etat, colis: b.colis.n, benefice: b.benefice.etat, gestes: b.gestes.map((g) => g.id), envoi: envoi && (envoi.coupe || envoi.erreur || envoi.sent) };
 }
 
 // ── LES COLIS À RETIRER : « DERNIER JOUR » ET « À VÉRIFIER » (23 octobre) ────

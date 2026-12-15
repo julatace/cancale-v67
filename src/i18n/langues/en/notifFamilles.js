@@ -15,7 +15,10 @@ export default {
   "notifFam.quoi.doublevente": "An item sold on one site and still listed on another.",
   "notifFam.quoi.doublevente.art": "An item sold on one site and still listed on another.",
   "notifFam.titre.rappels": "Reminders",
-  "notifFam.quoi.rappels": "In the evening, what to do tomorrow (parcels, pickups, offers), the URSSAF return to file, the weekly summary, a Vinted account not read for over 24 h. Outages have their own line.",
+  "notifFam.quoi.rappels": "In the evening, what to do tomorrow (parcels, pickups, offers), the URSSAF return to file, a Vinted account not read for over 24 h. Outages and the Sunday summary have their own line.",
+  // (15 déc.) « Bilan du dimanche » : sa propre ligne (il était dans Rappels).
+  "notifFam.titre.bilan": "Sunday summary",
+  "notifFam.quoi.bilan": "Sunday evening: sold, gross profit, what’s not selling and 3 things to do this week.",
   "notifFam.titre.comptes": "New account linked",
   "notifFam.quoi.comptes": "A Vinted, Leboncoin, Vestiaire or eBay account linked for the first time.",
   "notifFam.titre.moderation": "Vinted hides or limits",
