@@ -57,7 +57,7 @@ function juger(src) {
     const c = T.texteDuCartouche({ num: true, titre: false, taille: true }, { numero: '7', titre: 'Veste 42', taille: '42' });
     dit(c.numero === '7' && c.titre === 'T 42', 'T7 cases : N° + taille sans le titre');
     // ⚠️ (13 déc., Julien : « tu mets simplement le titre et le numéro point d'interrogation ») REMPLACE le 5 déc. : « N° ? » + le titre.
-    const s1 = T.texteDuCartouche({ num: true, titre: true, taille: true }, { numero: '', titre: 'Adidas Handball Spezial', taille: '38', sansNum: 'Attente Vinted' });
+    const s1 = T.texteDuCartouche({ num: true, titre: true, taille: true }, { numero: '', titre: 'Adidas Handball Spezial', taille: '38', sansNum: '' });   // (14 déc.) l'étiquette « <titre> · N° ? » de l'appelant : audit-tampon-sans-num S6
     const s2 = T.texteDuCartouche({ num: true, titre: true, taille: false }, { numero: '  ', titre: 'Adidas Handball Spezial' });
     dit(s1.numero === '?' && /^Adidas Handball Spezial/.test(s1.titre) && s2.numero === '?' && s2.titre === 'Adidas Handball Spezial', 'T7 sans N° : « N° ? » et le titre, jamais un N° deviné');
     dit(JSON.stringify(T.contenuDuMode('rien')) === JSON.stringify({ num: false, titre: false, taille: false, mention: true }), 'T7 « Sans N° » : rien d’écrit que « Créé par vrm.center » (17 nov. : elle ne s’enlève plus)');

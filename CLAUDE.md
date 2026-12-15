@@ -478,13 +478,12 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **14 déc. · Chiffres cohérents (audit #7 #9 #11 #20 #27)** : « prix manquants » nomme sa période (7 j · décembre · novembre · 2026 : une notion) ; seuils micro ≠ DAC7 (statut pas choisi : jamais « Fait ») ; jamais « au moins 0 % » ; Reçu en montant ; Factures/Déclarer sans saut. `docs/passation/2026-12-14-chiffres-coherents.md`. Geste : aucun.
+- **14 déc. · Numéros partout + tampon « <titre> · N° ? » (numeros-partout)** : questions 24 h au plus ; ventes d'après la coupure numérotées (e-mail compris, par SON n°) ; Leboncoin jugé sur la dernière lecture complète de SON compte, « à relier » attend sa liaison ; sans N° sûr le tampon écrit « titre · N° ? » · `historique-numeros.md` · geste : aucun.
 - **14 déc. · Barre latérale de l'ordinateur** : onglets · Gestion · Outils (« Dans l'extension » retiré) ; la carte du compte ouvre un MENU (Mes comptes, Brancher VRM, Paramètres, Communauté, Aide + Scanner, Montants, Présentation nommés) ; un rythme, réduite avec bulles · `docs/passation/2026-12-14-barre-laterale.md` · geste : aucun.
 - **14 déc. · Publier un article pas encore posté (publier-article)** : « Publier » sur l'article d'En attente → site → fiche complète ; extension éteinte ⇒ « Enregistrer pour plus tard » (file `vrm_aussi_file`, part seule), annulable, lien « Voir » · `docs/passation/2026-12-14-publier-un-article.md` · geste : aucun.
 - **14 déc. · Orion lit toutes les annonces (pages du dressing assemblées jusqu'au total de Vinted)** · `historique-vinted-extension.md` · geste : ouvrir son dressing sur Orion, défiler jusqu'en bas.
 - **14 déc. · Fausse alerte « adresse de Vinted » coupée (sonde-fausse-alerte)** : une adresse en 404 ne sonne que si une donnée manque · `historique-securite-base-serveur.md` · geste : aucun.
 - **14 déc. · Achats remboursés ⇒ Annulés (prouvé), colis Irlande sans code : « n° + pièce d'identité »** · `2026-12-14-achats-rembourses.md` · geste : aucun.
-- **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (barres, bénéfice, bilan e-mail)** · `2026-12-14-argent-recu.md` · geste : ouvrir Ventes une fois.
-- **14 déc. · Factures simples : « Envoyée le … » lu de la trace d'envoi, pilules À envoyer · Envoyées · Toutes** · `historique-divers.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
