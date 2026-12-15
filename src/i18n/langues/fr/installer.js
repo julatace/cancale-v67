@@ -20,6 +20,6 @@ export default {
   "installer.push.attente": "Activation…",
   "installer.push.ok": "C’est activé sur ce téléphone.",
   "installer.push.refuse": "Refusé. Pour changer : Réglages de l’iPhone → VRM → Notifications.",
-  "installer.push.plusTard": "Pas maintenant. Paramètres → Notifications quand tu veux.",
+  "installer.push.plusTard": "Pas maintenant. Paramètres → Notifications, quand tu veux.",
   "installer.push.panne": "Pas pu joindre VRM. Réessaie depuis Paramètres → Notifications.",
 };

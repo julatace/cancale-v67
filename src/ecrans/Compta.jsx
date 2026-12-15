@@ -4,6 +4,8 @@ import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
 import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';
+import { CaParAnnee } from '../composants/CaParAnnee.jsx';
+import { estimeSurMois } from '../estimationVersement.js';   // (13 déc.) l'estimation de la période, À CÔTÉ du montant à déclarer   // (13 déc.) ventes par année, estimation au mois de la vente
 import { useEtatDates, lectureDatesEnCours, comptesADater } from '../datesEtat.js';   // (12 déc.) « lecture en cours »   // (15 nov., 5.390) « Dates de versement : l’extension les récupère », aucun geste
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { CLE_FOURNISSEURS, lireRegistre } from '../fournisseurs.js';
@@ -167,6 +169,7 @@ const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesC
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
 import { lazySur } from '../chargementSur.js';
 import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coherence-donnees)
+import { prendreRepliArgent } from '../argentRepli.js';   // (13 déc., n° 15) une carte demandée par un autre écran
 const FacturesV4Hote = lazySur(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15) jamais React.lazy nu (audit-ouverture)
 const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧
@@ -2081,7 +2084,7 @@ const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
     ventilationDe: (tx) => { const r = index.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : null; },
     exclu: (o) => compteEcarteChoix(o && o._uid, hAcc, panelOff || {}), montantHors: prixAchatHorsNombre, sourceHors: libelleSourceAchat,
     gros: lireRegistre(load(CLE_FOURNISSEURS, null)), cleNum,
-    // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Comptes liés) n'entre pas
+    // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Plateformes → Mes comptes) n'entre pas
     // (son choix seul : l'offre Solo borne les comptes VENDEURS, jamais les achats).
     autres: (achats && achats._autres && achats._autres.achats) || [], autresManque: achats && achats._autres ? achats._autres.manque : [],
     excluAutre: excluAutreDe(load(CLE_COMPTES_EXCLUS, {}), null),
@@ -2998,6 +3001,8 @@ function AideStatutNeutre() {
 // « Vendu et reçu » »), sans qu'un état React le referme au rendu suivant.
 function ComptaRepli({ id, titre, resume, children, attrs }) {
   const [ouvert, setOuvert] = React.useState(false);
+  // (13 déc., chiffres incohérents n° 15) Demandée par un autre écran (une case d'Aujourd'hui) : elle s'ouvre et vient à l'écran.
+  React.useEffect(() => { if (prendreRepliArgent(id)) setTimeout(() => ouvrirRepliCompta(id), 0); }, [id]);
   return (
     <details id={id} className="vrm-repli vrm-compta-repli" data-compta-repli={id} data-compta-repli-etat={ouvert ? 'ouvert' : 'ferme'} onToggle={(e) => setOuvert(e.currentTarget.open)} {...(attrs || {})}>
       <summary>
@@ -4270,7 +4275,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     // sous SON nom (« En attente chez Vinted »), jamais comme l'argent à venir des ventes, et seulement s'il a été lu.
     (() => { const a = v('attente'), L = S.live; if (a && a.valeur == null && L && L.walletAttente != null && Number.isFinite(Number(L.walletAttente)))
       return { ...fait('attente', tr('v2.ar.attenteVinted'), { valeur: Number(L.walletAttente), partiel: false }, () => ouvrirRepliCompta('compta-porte-monnaie')), source: 'porte-monnaie' };
-      return fait('attente', tr('v2.ar.attente'), a, () => ouvrirArgentAVenir()); })(),
+      // (13 déc., chiffres incohérents n° 15) L'argent des ventes en cours porte le nom de SON écran (« Argent à venir », celui
+      // que Ma semaine lui donne aussi) : « En attente » seul nommait aussi le porte-monnaie Vinted sur Aujourd'hui.
+      return fait('attente', tr('avenir.titre'), a, () => ouvrirArgentAVenir()); })(),
     netConnu != null
       ? { id: 'benefice', l: tr('cr.beneficeConnu'), v: somme(netConnu), cents: String(Math.round(netConnu * 100)), connu: true, nCout: Bn.nCout, n: Bn.n, onClick: () => ouvrirRepliCompta('compta-benefice'), sous: '' }
       : brut
@@ -4483,9 +4490,20 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     for (let k = 0; ; k++) { const de = new Date(yNow, d0.getMonth() - k, 1); const ym = `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`; if (ym < `${yNow - 1}-01`) break; options.push({ cle: ym, libelle: maj(nomMois(ym, true)) }); }
     const pM = nomMois(ymSel, ys !== yNow);
     const RS = BS ? { ca: BS.ca, cout: BS.cout, frais: BS.frais, n: BS.n, nCout: BS.nCout, fraisInconnus: BS.fraisInconnus || 0, parSite: BS.parSite || [], parCompte: BS.parCompte || null, parEur: BS.parEur !== false, saisirPrix: versSaisiePrix } : null;
+    // (13 déc., chiffres incohérents n° 16) LE VENDU DU MOIS EN COURS : la tuile « Ce mois » d'Aujourd'hui ouvre Argent, son chiffre
+    // doit s'y retrouver. La MÊME source (`questionsArgent` sur `valeurChiffre('vendu')`, date de vente, `ventesFaites`), le nombre
+    // de ventes (`valeurChiffre('ventes')`) et combien sont finalisées (le graphique) : un jour à 0 finalisée n'est plus muet.
+    const venduM = (() => {
+      if (!courant || !qV) return null;
+      const nV = (() => { const x = v('ventes'); return x && x.valeur != null && !x.partiel ? Number(x.valeur) : null; })();
+      const nFin = pubG && BS && Number.isFinite(BS.n) ? BS.n : null;
+      const enCoursN = nV != null && nFin != null && nV > nFin ? nV - nFin : 0;
+      return { libelle: tr('v4g.venduMois', { p: pM }), valeur: qV.valeur == null ? (S.vendu === undefined ? undefined : null) : qV.valeur, partiel: !!qV.partiel,
+        couverture: qV.valeur != null && qV.partiel ? (qV.note || tr('v4ns.partiel')) : enCoursN > 0 ? tr('v4g.pasFinalisees', { n: enCoursN }) : '', n: nV, enCours: enCoursN };
+    })();
     const mois = { mode: 'mois', cle: ymSel, periode: pM,
       choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
-      heros: herosDe(BS, etatS),
+      heros: herosDe(BS, etatS), vendu: venduM,
       recu: { ...recuM, libelle: tr('v4.recu', { mois: pM }) },
       graphe: pubV ? { points: serieJours(pubV.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : (pubG || pubPret) && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
       R: RS, sorties: sorties(BS), aVenir: aVenirL,
@@ -4555,6 +4573,9 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
     // « pas su » (passu) sans compte lu ⇒ « — », jamais 0 (§5 : rien lu ne vaut pas rien).
     aDater: P.etat === 'lu' ? (Number(P.aDater) || 0) : P.etat === 'passu' && ligne && ligne.aDater ? Number(P.aDater) || 0 : null, plafond, declares, ouvrirDetail,
     lectureEnCours: lectureDatesEnCours(etatDates, comptesADater(ligne && ligne.aDater)),
+    // (13 déc., lot compta-estimation) Les ventes Vinted pas encore datées VENDUES pendant la période : estimées, dites À CÔTÉ
+    // du montant, JAMAIS dedans (ni dans le registre) — src/estimationVersement.js `estimeSurMois`.
+    est: P.etat === 'lu' || P.etat === 'passu' ? estimeSurMois(ligne, mois) : null,
     // (12 déc., revue d'Argent) Pourquoi rien n'est calculé, et LE geste qui le règle (le statut et le rythme se choisissent dans la
     // feuille « Déclaration » ; le chiffre d'affaires vient de la ligne publiée par Ventes).
     cause: P.etat === 'statut' ? { cle: 'statut', texte: tr('v4a.dec.causeStatut'), geste: tr('v4a.dec.gesteStatut'), onClick: ouvrirDetail }
@@ -4632,6 +4653,11 @@ function PrevisionUrssafCarte({ onNav }) {
         sousTitre={trj('compta.estimationVrmComparer', { tauxTxt: tauxTxt })}
         valeur={P.apayer == null ? '—' : (P.partiel ? tr('journee.moins') + ' ' : '') + fmt(P.apayer)}
         attrs={{ 'data-urssaf-ligne': 'cotis', 'data-eur': P.apayer == null ? '' : String(P.apayer) }}/>
+      {/* (13 déc., lot compta-estimation) L'estimation des ventes pas encore datées de la période : À CÔTÉ, jamais dans le
+          montant ci-dessus ni dans « J'ai déclaré » (src/estimationVersement.js `estimeSurMois`). */}
+      {(() => { const E = estimeSurMois(ligne, P.mois); return E && E.c > 0 ? (
+        <NRangee titre={<>{tr('cest.urssafEstime')} <SourceChiffre id="estime">{tr('cest.urssafPourquoi')}</SourceChiffre></>} valeur={tr('cest.plusEstimes', { m: fmt(E.c / 100) })}
+          attrs={{ 'data-urssaf-estime-c': String(E.c), 'data-urssaf-estime-n': String(E.n) }}/>) : null; })()}
       <div data-urssaf-etape="2">
         {manque ? (
           P.aDater > 0 && P.ca != null && !P.partiel
@@ -5499,6 +5525,9 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           depenses={<DepensesMois etat={nuagePret ? 'lu' : 'encours'} moisLong={new Date().toLocaleDateString(localeCourante(), { month: 'long' })} chargesMois={{ total: chargesMois }}
           lignes={depensesDuMois(data, moisCle)} montant={fmt} onEnregistrer={enregistrerRapide} onRetirer={(id) => retirer('depenses', id)} onPhoto={(f) => compressImage(f, 1100, 0.7)} ouvrirDemande={demandeRapide}
           jamais={nuagePret && comptaVide(data)} onAucune={() => repondreSansDepenses(data, maj)}/>}/> : null}
+        {/* (13 déc., lot compta-estimation — décision de Julien) Chaque année : son reçu, la part ESTIMÉE (ventes finalisées pas encore
+            datées, placées au mois de leur vente) et où en est la lecture des dates (src/composants/CaParAnnee.jsx). */}
+        {videCompte ? null : <CaParAnnee/>}
         {(() => { const anciens = (<>
         {/* Les quatre réponses : vendu, reçu, bénéfice, à déclarer. Toucher = le détail. */}
         <ArgentQuestions liveStats={liveStats} onNav={onNav} allerVue={allerVue} />

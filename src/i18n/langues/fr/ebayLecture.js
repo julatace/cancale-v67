@@ -6,7 +6,7 @@ export default {
   "ebc.muet.detail": "{comptes} · dernière lecture {quand}. Touche pour réessayer.",
   "ebc.muet.jamais": "{comptes} · aucune lecture réussie. Touche pour réessayer.",
   "ebc.enCours": "Lecture d'eBay…",
-  "ebc.pourquoi": "Tant qu'eBay refuse la connexion, VRM ne voit ni tes ventes, ni tes messages, ni tes offres eBay. Cela arrive quand le mot de passe eBay change ou quand l'accès de VRM est retiré. Reconnecter prend une minute : Réglages → Comptes eBay → « Connecter », avec le même compte.",
+  "ebc.pourquoi": "Tant qu'eBay refuse la connexion, VRM ne voit ni tes ventes, ni tes messages, ni tes offres eBay. Cela arrive quand le mot de passe eBay change ou quand l'accès de VRM est retiré. Reconnecter prend une minute : Paramètres → Plateformes → Comptes eBay → « Connecter », avec le même compte.",
   "ebf.titre": "Mes favoris eBay",
   "ebf.aide": "Les objets que tu suis sur eBay, lus à l'instant. Rien n'est acheté d'ici.",
   "ebf.vide": "Aucun objet suivi sur ce compte eBay.",

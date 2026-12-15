@@ -153,7 +153,7 @@ const stockage = () => { const m = new Map(); return { getItem: (k) => (m.has(k)
     dit(/import GuideIphone, \{ useGuideIphone \} from '\.\/GuideIphone\.jsx'/.test(app), 'C1 l’écran importe le guide et sa décision');
     dit(/const \[guideIphone, fermerGuideIphone\] = useGuideIphone\(\);/.test(corps), 'C2 PushSetting prend la décision de la règle (src/guideIphone.js)');
     dit(/\{guideIphone && <GuideIphone onFermer=\{fermerGuideIphone\}\/>\}/.test(corps), 'C3 le guide n’est rendu que si la règle le dit, et sa croix ferme pour de bon');
-    dit(/state==='unsupported' && !guideIphone && ' — Non disponible ici/.test(corps), 'C4 la ligne « Partager → Sur l’écran d’accueil » se tait quand le guide la montre (une phrase, une fois)');
+    dit(/state==='unsupported' && !guideIphone && (' — Non disponible ici|' ' \+ '— Non disponible ici)/.test(corps), 'C4 la ligne « Partager → Sur l’écran d’accueil » se tait quand le guide la montre (une phrase, une fois)');
   });
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);

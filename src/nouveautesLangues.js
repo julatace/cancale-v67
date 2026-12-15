@@ -36,6 +36,48 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Automatismi dell’estensione più affidabili', 'Preferiti, offerte, ribassi, ripubblicazione: niente più bloccato.'],
     de: ['Zuverlässigere Automatiken der Erweiterung', 'Favoriten, Angebote, Preissenkungen, Neueinstellen: nichts hängt mehr.'],
   },
+  'comptes-par-mails': {
+    en: ['Your accounts seen in your emails', 'Connect them with the extension, Kops or VTools, in one tap.'],
+    es: ['Tus cuentas vistas en tus correos', 'Conéctalas con la extensión, Kops o VTools, de un toque.'],
+    it: ['I tuoi account visti nelle email', 'Collegali con l’estensione, Kops o VTools, con un tocco.'],
+    de: ['Deine Konten aus deinen E-Mails', 'Verbinde sie mit der Erweiterung, Kops oder VTools, mit einem Tipp.'],
+  },
+  'stock-sortie-auto': {
+    en: ['Stock empties itself when the parcel leaves', 'Shipped and proven: the slot frees itself. You can undo.'],
+    es: ['El stock se vacía cuando sale el paquete', 'Enviado y probado: el hueco se libera solo. Puedes deshacer.'],
+    it: ['Lo stock si svuota quando parte il pacco', 'Spedito e provato: il posto si libera da solo. Puoi annullare.'],
+    de: ['Der Bestand leert sich beim Versand', 'Versendet und belegt: der Platz wird frei. Rückgängig möglich.'],
+  },
+  'stats-baton': {
+    en: ['Your numbers as bar charts', 'Day, week or month: revenue, average order and profit.'],
+    es: ['Tus cifras en barras', 'Día, semana o mes: ventas, ticket medio y beneficio.'],
+    it: ['I tuoi numeri a barre', 'Giorno, settimana o mese: fatturato, scontrino medio e utile.'],
+    de: ['Deine Zahlen als Balken', 'Tag, Woche oder Monat: Umsatz, Durchschnittsbon und Gewinn.'],
+  },
+  'reconnu-par-vrm': {
+    en: ['Relisted elsewhere: VRM keeps the number', 'The watermark recognises the item on any account, and says so.'],
+    es: ['Republicado en otro lado: VRM guarda el número', 'La marca reconoce el artículo en cualquier cuenta, y lo dice.'],
+    it: ['Ripubblicato altrove: VRM tiene il numero', 'La filigrana riconosce l’articolo su ogni account, e lo dice.'],
+    de: ['Woanders neu eingestellt: VRM behält die Nummer', 'Die Markierung erkennt den Artikel auf jedem Konto und sagt es.'],
+  },
+  'mes-articles-dossiers': {
+    en: ['My items: where each folder is listed', 'In the “+”: photo, price, sites and status. The watermark tells the truth.'],
+    es: ['Mis artículos: dónde está cada carpeta', 'En el «+»: foto, precio, sitios y estado. La marca de agua dice la verdad.'],
+    it: ['I miei articoli: dove è ogni cartella', 'Nel «+»: foto, prezzo, siti e stato. La filigrana dice il vero.'],
+    de: ['Meine Artikel: wo jeder Ordner steht', 'Im „+“: Foto, Preis, Seiten und Status. Das Wasserzeichen stimmt.'],
+  },
+  'sortir-parametres': {
+    en: ['Leaving Settings takes you home', 'One name everywhere, no more “Saving…” for nothing.'],
+    es: ['Salir de Ajustes vuelve al inicio', 'Un solo nombre, sin «Guardando…» porque sí.'],
+    it: ['Uscire da Impostazioni riporta alla home', 'Un solo nome ovunque, niente più «Salvataggio…» a vuoto.'],
+    de: ['Einstellungen verlassen führt zum Start', 'Ein Name überall, kein „Speichern…“ ohne Grund.'],
+  },
+  'compta-par-annee-estimation': {
+    en: ['Every year, even not dated yet', 'Not dated yet: estimated in the sale month.'],
+    es: ['Cada año, aunque aún sin fecha', 'Aún sin fecha: estimadas en el mes de venta.'],
+    it: ['Ogni anno, anche non ancora datato', 'Non ancora datate: stimate nel mese di vendita.'],
+    de: ['Jedes Jahr, auch noch ohne Datum', 'Noch ohne Datum: im Verkaufsmonat geschätzt.'],
+  },
   'republier-brouillon-attente': {
     en: ['Relist: the posting time is shown', 'Draft ready: the screen stays and shows the time.'],
     es: ['Republicar: se dice la hora de publicación', 'Borrador listo: la pantalla se queda y dice la hora.'],
@@ -66,6 +108,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Vendita annullata: aggiornata dall’e-mail', 'Niente acquisizione da Vinted: l’articolo torna in stock.'],
     de: ['Stornierter Verkauf: aktuell ab der E-Mail', 'Kein Vinted-Abgleich nötig: der Artikel ist wieder im Bestand.'],
   },
+  'journee-indicateurs': {
+    en: ['Your numbers: day, week, month', 'Revenue, average order, time to sell, top brand.'],
+    es: ['Tus cifras: día, semana, mes', 'Ventas, ticket medio, plazo de venta, marca top.'],
+    it: ['I tuoi numeri: giorno, settimana, mese', 'Fatturato, scontrino medio, tempo di vendita, marca top.'],
+    de: ['Deine Zahlen: Tag, Woche, Monat', 'Umsatz, Ø Warenkorb, Verkaufsdauer, Top-Marke.'],
+  },
   'lbc-boite-entiere': {
     en: ['Leboncoin: all your conversations', 'Even the ones never opened, with unread shown.'],
     es: ['Leboncoin: todas tus conversaciones', 'Incluso las nunca abiertas, con los no leídos.'],
@@ -78,11 +126,35 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Leboncoin: la categoria giusta, ovunque', 'Giochi, casa, tecnologia: sezione compresa.'],
     de: ['Leboncoin: überall die richtige Kategorie', 'Spielzeug, Haushalt, Technik: mit Rubrik.'],
   },
+  'stats-achats': {
+    en: ['Your purchases in numbers', 'Per day, per brand, per site: where your money goes.'],
+    es: ['Tus compras en cifras', 'Por día, por marca, por sitio: adónde va tu dinero.'],
+    it: ['I tuoi acquisti in cifre', 'Al giorno, per marca, per sito: dove va il tuo denaro.'],
+    de: ['Deine Käufe in Zahlen', 'Pro Tag, Marke, Plattform: wohin dein Geld geht.'],
+  },
   'sans-filigrane-numero': {
     en: ['Posted without watermark: VRM suggests a No.', 'Say yes, or pick your own.'],
     es: ['Publicado sin marca: VRM propone un N.º', 'Dices que sí, o eliges el tuyo.'],
     it: ['Pubblicato senza filigrana: VRM propone un N.', 'Dici di sì, o scegli il tuo.'],
     de: ['Ohne Wasserzeichen veröffentlicht: VRM schlägt eine Nr. vor', 'Sag ja oder wähle deine eigene.'],
+  },
+  'achats-liste-ordi': {
+    en: ['Purchases on computer: a clean list', 'One row per purchase, nothing sticks at the top.'],
+    es: ['Compras en el ordenador: una lista limpia', 'Una fila por compra, nada se queda pegado arriba.'],
+    it: ['Acquisti al computer: un elenco pulito', 'Una riga per acquisto, niente resta fisso in alto.'],
+    de: ['Käufe am Computer: eine klare Liste', 'Eine Zeile pro Kauf, oben klebt nichts mehr.'],
+  },
+  'tampon-n-inconnu': {
+    en: ['Label without a No.: “No. ?” and the title', 'The missing number shows on the parcel.'],
+    es: ['Etiqueta sin N.º: «N.º ?» y el título', 'El número que falta se ve en el paquete.'],
+    it: ['Etichetta senza N.: «N. ?» e il titolo', 'Il numero mancante si vede sul pacco.'],
+    de: ['Etikett ohne Nr.: „Nr. ?“ und der Titel', 'Die fehlende Nummer steht auf dem Paket.'],
+  },
+  'ligne-transport': {
+    en: ['The carrier under every parcel', 'And the pickup point where your purchase arrives.'],
+    es: ['El transportista bajo cada paquete', 'Y el punto de recogida donde llega tu compra.'],
+    it: ['Il corriere sotto ogni pacco', 'E il punto di ritiro dove arriva il tuo acquisto.'],
+    de: ['Der Versanddienst unter jedem Paket', 'Und die Abholstelle, an der dein Kauf ankommt.'],
   },
   'tuto-boite-voix': {
     en: ['Link your mailbox: a tutorial with voice', 'One minute, animated and read aloud, for your mail app.'],
