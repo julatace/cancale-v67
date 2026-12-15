@@ -27,6 +27,9 @@
 //      nouvelle (deux paires présentes sous un N°) ; partie, il passe ;
 //   F. aucun débordement, cibles de 44 px, aucune erreur ; captures dans SHOTS.
 // §6.1 : sur le code d'avant, `[data-vue-selection]` n'existe pas ⇒ rouge.
+// (15 déc., republier-main-cote — Julien : « quand tu appuies sur publier, tu choisis avec l'extension ou à la main ») « Republier »
+// ouvre LE CHOIX (src/agir/ChoixRepublier.jsx) : A deux comptes ⇒ le choix, « Avec l'extension » éteinte et dite, « À la main »
+// possible ; R « Avec l'extension » touchée ⇒ SA confirmation, rien avant ; M « À la main » se prend dans le choix.
 // ⚠️ (26 nov., bancs natifs) RÉÉCRIT SUR ANNONCES NATIF (src/natif/ecrans/Annonces.jsx, src/ecrans/AnnoncesEgalite.jsx). Le
 // parcours d'aujourd'hui : CHOISIR l'action (« ⋯ » → l'action ; à l'ordinateur, les actions directes du tableau) puis cocher —
 // seules les annonces que l'action accepte se cochent (`pour`), le bouton « Lancer » s'éteint et dit sa raison (`juger`).
@@ -215,6 +218,33 @@ const lancer = (pg, tel, k) => pg.evaluate(([tel, k]) => { const b = [...documen
   return b ? { off: b.getAttribute('aria-disabled') === 'true', n: b.getAttribute('data-eg-n') || b.getAttribute('data-tt-lancer-n'), raison: t(b.parentElement).replace(t(b), '').trim() } : null; }, [tel, k]);
 // Les écritures parties vers la base (une commande pour l'extension, `cmd_*`) : rien ne part sans SA confirmation.
 const ecrituresDe = (u) => u.filter((x) => /republier|recreer|cmd_|file_/i.test(x)).length;
+// (15 déc., republier-main-cote — « un bouton, puis le choix ») « Republier » ouvre LE CHOIX (src/agir/ChoixRepublier.jsx) :
+// « Avec l'extension » (jugée par la règle de la sélection et la porte) ou « À la main ». Ce que dit chaque option.
+const lireChoix = async (pg) => {
+  await pg.waitForSelector('[data-choix-republier]', { state: 'visible', timeout: 8000 }).catch(() => {});
+  return pg.evaluate(() => {
+    const f = [...document.querySelectorAll('[data-choix-republier]')].find((x) => x.getClientRects().length); if (!f) return null;
+    const o = (k) => f.querySelector(`[data-choix-republier-option="${k}"]`);
+    const t = (x) => ((x && x.innerText) || '').replace(/\s+/g, ' ').trim();
+    return { n: f.getAttribute('data-choix-republier'), ext: o('extension') && o('extension').getAttribute('data-choix-ok'), main: o('main') && o('main').getAttribute('data-choix-ok'), texteExt: t(o('extension')) };
+  });
+};
+// Refermer le choix par SA croix (Échap rend la main au retour du navigateur quand il y en a un : FermeAuRetour).
+const fermerChoix = async (pg, tel) => { await geste(pg, tel, '[data-choix-republier] .n-feuille-croix'); await pg.waitForFunction(() => ![...document.querySelectorAll('[data-choix-republier]')].some((x) => x.getClientRects().length), null, { timeout: 5000 }).catch(() => {}); await pg.waitForTimeout(300); };
+// Après le choix refermé, la sélection repart de zéro (au téléphone, le mode d'action aussi) : on pose EXACTEMENT ces annonces.
+const selection = async (pg, tel, k, ids) => {
+  if (tel && !(await pg.locator(`[data-eg-lancer="${k}"]:visible`).count())) await modeAction(pg, k);
+  for (let i = 0; i < 3; i++) {
+    const M = Object.fromEntries((await articles(pg)).map((a) => [a.id, a]));
+    const a_changer = Object.values(M).filter((a) => (a.coche === '1') !== ids.includes(a.id) && (a.coche === '1' || !a.grise)).map((a) => a.id);
+    if (!a_changer.length) return;
+    for (const id of a_changer) await cocher(pg, tel, id);
+    await pg.waitForTimeout(200);
+  }
+};
+const choisir = async (pg, tel, k) => { await geste(pg, tel, `[data-choix-republier-option="${k}"]`); await pg.waitForTimeout(400); };
+// La confirmation d'un geste : un dialogue visible qui n'est PAS la feuille du choix.
+const dialogueHorsChoix = () => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].find((x) => x.getClientRects().length && !x.closest('[data-choix-republier]') && !x.querySelector('[data-choix-republier]'));
 
 (async () => {
   let b;
@@ -273,22 +303,32 @@ const ecrituresDe = (u) => u.filter((x) => /republier|recreer|cmd_|file_/i.test(
             dit(M['9104'] && M['9104'].grise && M['9104'].coche === '0' && /Vinted/.test(raison9104), `S ${T} « en vérification par Vinted » : là, ne se coche pas, et dit pourquoi`, JSON.stringify({ a: M['9104'], raison9104 }));
             await cocher(pg, tel, '9102'); await cocher(pg, tel, '9301');
             let l = await lancer(pg, tel, 'recreer');
-            dit(!!l && l.off && l.n === '2' && l.raison.length > 5, `A ${T} deux comptes mélangés ⇒ « Republier » ne se lance pas, la raison dite`, JSON.stringify(l));
-            await pg.screenshot({ path: nomF('deux-comptes') });
-            await cocher(pg, tel, '9301'); await cocher(pg, tel, '9103');
+            // (15 déc.) « Republier » ouvre LE CHOIX : deux comptes ⇒ « Avec l'extension » éteinte, la raison dite ; « À la main » reste.
+            dit(!!l && !l.off && l.n === '2', `A ${T} deux comptes mélangés ⇒ « Republier » ouvre le choix`, JSON.stringify(l));
+            { const avant0 = ecrituresDe(ecrits);
+              await geste(pg, tel, '[data-eg-lancer="recreer"]');
+              const ch = await lireChoix(pg);
+              await pg.screenshot({ path: nomF('deux-comptes') });
+              dit(!!ch && ch.n === '2' && ch.ext === '0' && ch.texteExt.length > 20 && ch.main === '1' && ecrituresDe(ecrits) === avant0 && (await pg.evaluate(() => window.__envois.length)) === 0,
+                `A ${T} deux comptes mélangés ⇒ dans le choix, « Avec l'extension » éteinte (la raison dite), « À la main » possible — rien n’est parti`, JSON.stringify(ch));
+              await fermerChoix(pg, tel); }
+            await selection(pg, tel, 'recreer', ['9102', '9103']);
             l = await lancer(pg, tel, 'recreer');
             dit(!!l && !l.off && l.n === '2', `A ${T} deux annonces en ligne du même compte ⇒ « Republier · 2 » se lance`, JSON.stringify(l));
             // R — lancer : SA confirmation d'abord ; « Annuler » ⇒ rien n'est parti.
             const avant = ecrituresDe(ecrits);
             await geste(pg, tel, '[data-eg-lancer="recreer"]');
+            // (15 déc.) le choix d'abord : un compte, en ligne ⇒ « Avec l'extension » allumée ; touchée ⇒ SA confirmation.
+            { const ch = await lireChoix(pg); dit(!!ch && ch.ext === '1' && ch.main === '1', `R ${T} le choix : « Avec l'extension » et « À la main » possibles (un compte)`, JSON.stringify(ch)); }
+            await choisir(pg, tel, 'extension');
             // (27 nov., CI chargée) attendre que SA confirmation soit affichée (8 s au plus), jamais un délai fixe (§6.5) :
             // à 1512 la feuille arrivait après les 800 ms et le contrôle lisait « » — il reste rouge si elle ne vient pas.
-            await pg.waitForFunction(() => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+            await pg.waitForFunction(`!!(${dialogueHorsChoix.toString()})()`, null, { timeout: 8000 }).catch(() => {});
             await pg.waitForTimeout(300);
-            const conf = await pg.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].find((x) => x.getClientRects().length); return d ? d.innerText.replace(/\s+/g, ' ').slice(0, 160) : ''; });
+            const conf = await pg.evaluate(`(() => { const d = (${dialogueHorsChoix.toString()})(); return d ? d.innerText.replace(/\\s+/g, ' ').slice(0, 160) : ''; })()`);
             await pg.screenshot({ path: nomF('confirmer') });
             dit(/2/.test(conf) && ecrituresDe(ecrits) === avant && (await pg.evaluate(() => window.__envois.length)) === 0, `R ${T} lancer demande SA confirmation (« · 2 ») — rien n’est parti avant`, conf);
-            const annuler = pg.locator('[role="dialog"]:visible button, [role="alertdialog"]:visible button').first();
+            const annuler = pg.locator('[role="dialog"]:visible:not([data-choix-republier]) button, [role="alertdialog"]:visible button').first();
             await annuler.click().catch(() => {}); await pg.waitForTimeout(800);
             dit(ecrituresDe(ecrits) === avant && (await pg.evaluate(() => window.__envois.length)) === 0, `R ${T} « Annuler » ⇒ rien n’est parti`, ecrits.slice(-3).join(' | '));
             // A — « Remettre en ligne » : seuls les brouillons se cochent.
@@ -308,12 +348,16 @@ const ecrituresDe = (u) => u.filter((x) => /republier|recreer|cmd_|file_/i.test(
             await reouvrirAnnonces(pg);
             await ecranMontre(pg);
             await segment(pg, tel, 'enligne');
-            await modeAction(pg, 'main');
-            await cocher(pg, tel, '9110'); await cocher(pg, tel, '9301');
-            l = await lancer(pg, tel, 'main');
-            dit(!!l && !l.off && l.n === '2', `A ${T} « à la main » : une masquée et deux comptes, possible (une à la fois)`, JSON.stringify(l));
-            await cocher(pg, tel, '9110'); await cocher(pg, tel, '9301'); await cocher(pg, tel, '9102');
-            await geste(pg, tel, '[data-eg-lancer="main"]');
+            // (15 déc.) « à la main » n'est plus une action à part : « Republier », puis « À la main » dans le choix.
+            await modeAction(pg, 'recreer');
+            await cocher(pg, tel, '9103'); await cocher(pg, tel, '9301');
+            await geste(pg, tel, '[data-eg-lancer="recreer"]');
+            { const ch = await lireChoix(pg); dit(!!ch && ch.n === '2' && ch.main === '1', `A ${T} « à la main » : deux comptes, possible (une à la fois)`, JSON.stringify(ch)); }
+            await fermerChoix(pg, tel);
+            await selection(pg, tel, 'recreer', ['9102']);
+            await geste(pg, tel, '[data-eg-lancer="recreer"]');
+            await lireChoix(pg);
+            await choisir(pg, tel, 'main');
             // (26 nov.) La feuille « à la main » est un GUIDE par étapes (src/ecrans/Republier.jsx `RepublierALaMain` : Photos ·
             // Supprimer · Créer · Fini, `[data-rg-etapes]`, `[data-main-aller]`) : les champs à copier vivent dans l'étape qui les montre.
             await pg.waitForSelector('[data-rg-etapes]', { timeout: 8000 }).catch(() => {});
@@ -370,17 +414,25 @@ const ecrituresDe = (u) => u.filter((x) => /republier|recreer|cmd_|file_/i.test(
             }
             await cocher(pg, tel, '9102'); await cocher(pg, tel, '9301');
             let l = await lancer(pg, tel, 'recreer');
-            dit(!!l && l.off && l.n === '2', `A ${T} deux comptes mélangés ⇒ « Republier » ne se lance pas`, JSON.stringify(l));
-            await pg.screenshot({ path: nomF('deux-comptes') });
-            await cocher(pg, tel, '9301'); await cocher(pg, tel, '9103');
+            dit(!!l && !l.off && l.n === '2', `A ${T} deux comptes mélangés ⇒ « Republier » ouvre le choix`, JSON.stringify(l));
+            { const avant0 = ecrituresDe(ecrits);
+              await geste(pg, tel, '[data-tt-action-directe="recreer"]');
+              const ch = await lireChoix(pg);
+              await pg.screenshot({ path: nomF('deux-comptes') });
+              dit(!!ch && ch.ext === '0' && ch.texteExt.length > 20 && ch.main === '1' && ecrituresDe(ecrits) === avant0 && (await pg.evaluate(() => window.__envois.length)) === 0,
+                `A ${T} deux comptes mélangés ⇒ dans le choix, « Avec l'extension » éteinte (la raison dite) — rien n’est parti`, JSON.stringify(ch));
+              await fermerChoix(pg, tel); }
+            await selection(pg, tel, 'recreer', ['9102', '9103']);
             l = await lancer(pg, tel, 'recreer');
             dit(!!l && !l.off && l.n === '2', `A ${T} deux annonces en ligne du même compte ⇒ « Republier · 2 » se lance`, JSON.stringify(l));
             const avant = ecrituresDe(ecrits);
             await geste(pg, tel, '[data-tt-action-directe="recreer"]');
+            { const ch = await lireChoix(pg); dit(!!ch && ch.ext === '1', `R ${T} le choix : « Avec l'extension » possible (un compte)`, JSON.stringify(ch)); }
+            await choisir(pg, tel, 'extension');
             // même attente que plus haut : SA confirmation affichée (8 s au plus), jamais un délai fixe (§6.5).
-            await pg.waitForFunction(() => [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].some((x) => x.getClientRects().length), null, { timeout: 8000 }).catch(() => {});
+            await pg.waitForFunction(`!!(${dialogueHorsChoix.toString()})()`, null, { timeout: 8000 }).catch(() => {});
             await pg.waitForTimeout(300);
-            const conf = await pg.evaluate(() => { const d = [...document.querySelectorAll('[role="dialog"], [role="alertdialog"]')].find((x) => x.getClientRects().length); return d ? d.innerText.replace(/\s+/g, ' ').slice(0, 160) : ''; });
+            const conf = await pg.evaluate(`(() => { const d = (${dialogueHorsChoix.toString()})(); return d ? d.innerText.replace(/\\s+/g, ' ').slice(0, 160) : ''; })()`);
             await pg.screenshot({ path: nomF('confirmer') });
             dit(/2/.test(conf) && ecrituresDe(ecrits) === avant && (await pg.evaluate(() => window.__envois.length)) === 0, `R ${T} lancer demande SA confirmation (« · 2 ») — rien n’est parti avant`, conf);
             await pg.keyboard.press('Escape'); await pg.waitForTimeout(600);
