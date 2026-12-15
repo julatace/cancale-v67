@@ -94,6 +94,7 @@ const srv = http.createServer((q, r) => { let f = q.url.split('?')[0]; if (f ===
 srv.on('error', (e) => { console.log('❌ le port ' + PORT + ' est pris (' + e.code + ') — relance le banc seul'); process.exit(1); });
 srv.listen(PORT);
 let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.log((c ? '  ✅ ' : '  ❌ ') + m + (c || !d ? '' : ' — ' + String(d).slice(0, 400))); };
+const pas = (m) => { if (process.env.BANC_DEBUG) console.log('   · ' + m); };
 const essaie = async (nom, f) => { try { await f(); } catch (e) { dit(false, nom, String(e.message || e).slice(0, 300)); } };
 
 async function ouvrir(b, { W, sombre, lbcKO = false }) {
@@ -103,8 +104,9 @@ async function ouvrir(b, { W, sombre, lbcKO = false }) {
   const errs = [], ecrits = [];
   const ROWS = rows({ sombre });
   pg.on('pageerror', (e) => errs.push(e.message));
-  await pg.addInitScript(([s, sb, rel]) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); localStorage.setItem('vrm_langue', 'fr'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); if (sb) localStorage.setItem('vinted_dark', 'true'); localStorage.setItem('vrm_stats_ventes', JSON.stringify(rel)); } catch (_) {} }, [SESSION, sombre, RELEVE]);
+  await pg.addInitScript(([s, sb, rel]) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); localStorage.setItem('vrm_langue', 'fr'); localStorage.setItem('vrm_visite_vue', '1'); localStorage.setItem('vrm_visite_bulles_vue', '1'); localStorage.setItem('vinted_dark', sb ? 'true' : 'false'); localStorage.setItem('vrm_stats_ventes', JSON.stringify(rel)); } catch (_) {} }, [SESSION, sombre, RELEVE]);
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /^https?:\/\/[^/]*vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
+  if (process.env.BANC_SANS_VITESSE) await pg.route(/VitesseSites-[^/]*\.js/, (r) => r.abort());
   await pg.route('**/auth/v1/**', (r) => {
     const chemin = new URL(r.request().url()).pathname.replace(/^.*\/auth\/v1\//, '');
     const corps = chemin === 'user' ? { id: SESSION.user.id, email: SESSION.user.email, aud: 'authenticated' } : { ...SESSION, expires_in: 3600 };
@@ -160,16 +162,23 @@ async function passe(b, W, th) {
   await essaie(`A ${T}`, async () => {
     const o = await ouvrir(b, { W, sombre });
     try {
-      await o.pg.goto(`http://localhost:${PORT}/?tab=journee`, { waitUntil: 'domcontentloaded' });
+      await o.pg.goto(`http://localhost:${PORT}/?tab=dashboard`, { waitUntil: 'domcontentloaded' });
       await o.pg.waitForSelector('[data-n-onglet], .vrm-main', { timeout: 30000 }).catch(() => {});
       await o.pg.waitForTimeout(2500);
+      pas('journée chargée');
       await o.pg.evaluate(() => window.dispatchEvent(new CustomEvent('vrm:fiche-paire', { detail: '7' })));
+      pas('fiche demandée');
+      if (process.env.BANC_DEBUG) for (let k = 0; k < 60; k++) { const m = await o.pg.evaluate(() => ({ dlg: (document.querySelector('[role="dialog"]') || {}).className || "", n: document.querySelectorAll('*').length, h: Math.round(performance.memory.usedJSHeapSize / 1e6), fp: document.querySelectorAll('.vrm-fp').length, v: document.querySelectorAll('[data-vitesse-modele]').length })).catch((e) => String(e).slice(0, 60)); pas(JSON.stringify(m)); await o.pg.waitForTimeout(300).catch(() => {}); }
       await o.pg.waitForSelector('.vrm-fp', { timeout: 20000 }).catch(() => {});
+      pas('fiche ouverte : ' + await o.pg.locator('.vrm-fp').count());
       await o.pg.waitForSelector('.vrm-fp [data-fd-plus-ouvrir]', { timeout: 15000 }).catch(() => {});
+      pas('plus : ' + await o.pg.locator('.vrm-fp [data-fd-plus-ouvrir]').count());
       await o.pg.evaluate(() => { const x = document.querySelector('.vrm-fp [data-fd-plus-ouvrir]'); if (x) x.click(); });
       await o.pg.waitForTimeout(300);
       await o.pg.evaluate(() => { const d = document.querySelector('.vrm-fp [data-fiche-plus]'); if (d) d.open = true; });
+      pas('plus ouvert');
       await o.pg.waitForSelector('.vrm-fp [data-vitesse-modele="ok"]', { timeout: 20000 }).catch(() => {});
+      pas('bloc : ' + await o.pg.locator('.vrm-fp [data-vitesse-modele]').count());
       const x = await lireBloc(o.pg, '.vrm-fp [data-vitesse-modele]');
       dit(!!x, `${T} A · la fiche N°7 porte « Délai de vente de ce modèle »`, x ? '' : await o.pg.evaluate(() => (document.querySelector('.vrm-fp') || document.body).innerText.slice(0, 300)));
       if (x) {
