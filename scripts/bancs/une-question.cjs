@@ -35,7 +35,9 @@ async function ouvrir(nav, { W = 390, sombre = false, config = { ok: true, commu
   return { ...o, posts };
 }
 const ouvrirFeuille = async (pg) => {
-  await H.attendre(pg, async () => !!(await pg.$('[data-question-ouvrir]')), 20000);
+  // (14 déc., barre-laterale) À l'ordinateur, « Aide » est une ligne du menu de la carte du compte : l'ouvrir d'abord.
+  await H.attendre(pg, async () => !!(await pg.$('[data-question-ouvrir], [data-n-laterale] [data-nav-compte]')), 20000);
+  if (!(await pg.$('[data-question-ouvrir]')) && (await pg.$('[data-n-laterale] [data-nav-compte]'))) await pg.locator('[data-n-laterale] [data-nav-compte]').first().click().catch(() => {});
   await pg.locator('[data-question-ouvrir]').first().scrollIntoViewIfNeeded().catch(() => {});
   await pg.locator('[data-question-ouvrir]').first().click();
   return H.attendre(pg, async () => !!(await pg.$('[data-une-question]')), 12000);

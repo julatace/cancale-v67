@@ -18,7 +18,8 @@ require('./_porte-banc.cjs');
 //    O12 « ‹ Menu » sur les écrans du Menu (et il y ramène) ;
 //    O13 la pastille « 33 » de la bulle reste dans la bulle (elle chevauchait la photo, capture de Julien).
 //  Ordinateur 1512 (clair ET sombre) :
-//    O8  la barre latérale : les cinq onglets, puis Gestion (Stock, Messages, E-mails), Dans l'extension, Aide ; Paramètres en pied.
+//    O8  la barre latérale : les cinq onglets, puis Gestion (Stock, Messages, Favoris, E-mails), Outils (Automatismes, État des
+//        actions) ; au pied la carte du compte, qui ouvre le menu (Paramètres…) — 14 déc., barre-laterale.
 //  Échoue sur origin/main (`BANC_DIST=<dist d'avant>`) pour ce qui a changé : O2, O3 (photo ⇒ Menu), O4, O5, O8, O11-O13.
 //  `SHOTS=dossier` garde les captures ; `DSF=2` des captures nettes.
 // ════════════════════════════════════════════════════════════════════════════
@@ -231,14 +232,15 @@ async function ordinateur(nav, b, sombre, erreursTout) {
   const o8 = await pg.evaluate(() => {
     const lat = document.querySelector('[data-n-laterale]'); if (!lat) return null;
     const groupes = [...lat.querySelectorAll('.n-laterale-groupe')].map((g) => ({ titre: (g.querySelector('.n-laterale-titre') || {}).textContent || '', entrees: [...g.querySelectorAll('[data-n-entree]')].map((e) => e.getAttribute('data-n-entree')) }));
-    const pied = lat.querySelector('.n-laterale-pied [data-n-entree="settings"]');
+    const pied = lat.querySelector('.n-laterale-pied [data-nav-compte][aria-haspopup="menu"]');
     const barreBas = [...document.querySelectorAll('[data-n-onglets]')].filter((x) => x.getClientRects().length).length;
     return { groupes, pied: !!pied, barreBas, deborde: lat.scrollHeight > lat.clientHeight + 1 && getComputedStyle(lat).overflowY === 'visible' };
   });
   // (1er déc., nav-favoris — Julien : « enlève les notifications, ça doit être favoris ») « Favoris » dans Gestion, à la place de « Notifications ».
-  const attendu = [['journee', 'annonces', 'ventes', 'achats', 'compta'], ['garage', 'messages', 'favoris-ext', 'emails'], ['automatisations-ext'], ['extension', 'adistance', 'communaute']];   // « À distance » (adistance) est dans Aide depuis le 22 nov.
-  const vu = o8 ? o8.groupes.map((g) => g.entrees.filter((x) => x !== 'parrainage' && x !== 'etat-actions')) : [];
-  const conforme = o8 && vu.length === 4 && attendu.every((a, i) => a.filter((x) => x !== 'garage').every((x) => vu[i].includes(x)) && vu[i].every((x) => a.includes(x)));
+  // (14 déc., barre-laterale) Onglets · Gestion · Outils ; Mes comptes, Brancher VRM, Paramètres, Communauté, Aide = le menu de la carte du compte.
+  const attendu = [['journee', 'annonces', 'ventes', 'achats', 'compta'], ['garage', 'messages', 'favoris-ext', 'emails'], ['automatisations-ext', 'etat-actions']];
+  const vu = o8 ? o8.groupes.map((g) => g.entrees) : [];
+  const conforme = o8 && vu.length === 3 && attendu.every((a, i) => a.filter((x) => x !== 'garage' && x !== 'etat-actions').every((x) => vu[i].includes(x)) && vu[i].every((x) => a.includes(x)));
   dit(conforme && o8.pied && o8.barreBas === 0, `O8 ${t} : la barre latérale suit les groupes du Menu, Paramètres en pied, pas de barre du bas`, o8);
   if (!sombre) await pg.screenshot({ path: path.join(SHOTS, '1512-journee.png') });
   else await pg.screenshot({ path: path.join(SHOTS, '1512-journee-sombre.png') });
