@@ -152,16 +152,23 @@ async function achats(b, vp, monde, sombre) {
   dit(vu, `${T} Achats : l’achat sans reçu est listé`);
   await pg.waitForTimeout(2500);
   const m = await pg.evaluate(() => {
-    const de = (tx) => { const el = document.querySelector(`[data-av-tuile="${tx}"], [data-tt-ligne="${tx}"], [data-achat-tx="${tx}"]`); if (!el) return null; const z = el.closest('[data-mentor-mention]') || el.querySelector('[data-mentor-mention]') || (el.hasAttribute('data-mentor-mention') ? el : null); return { etat: z ? z.getAttribute('data-mentor-mention') : '', texte: (el.textContent || '').replace(/\s+/g, ' '), h: Math.round(el.getBoundingClientRect().height) }; };
+    const de = (tx) => { const el = document.querySelector(`[data-av-tuile="${tx}"], [data-tt-ligne="${tx}"], [data-achat-tx="${tx}"]`); if (!el) return null; const z = el.closest('[data-mentor-mention]') || el.querySelector('[data-mentor-mention]') || (el.hasAttribute('data-mentor-mention') ? el : null); // La mention se LIT en entier : son texte n'est pas coupé par les points de suspension de sa ligne.
+      const lisible = (() => { const mots = ['Pas de reçu', 'Reçu pas encore arrivé']; const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) { for (const m2 of mots) { const i = n.data.indexOf(m2); if (i < 0) continue; const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + m2.length);
+          const rr = r.getBoundingClientRect(); let p = n.parentElement; while (p && p !== el && getComputedStyle(p).overflow === 'visible') p = p.parentElement; const rp = (p || el).getBoundingClientRect();
+          return rr.right <= rp.right + 1 && rr.width > 0; } } return null; })();
+      return { etat: z ? z.getAttribute('data-mentor-mention') : '', lisible, texte: (el.textContent || '').replace(/\s+/g, ' '), h: Math.round(el.getBoundingClientRect().height) }; };
     return { a1: de('81000001'), a2: de('81000002'), a3: de('81000003') };
   });
   if (monde === 'sans-boite') {
-    dit(m.a2 && m.a2.etat === 'sansBoite' && /Pas de reçu/.test(m.a2.texte), `${T} A la ligne d’un achat sans reçu dit « Pas de reçu »`, JSON.stringify(m.a2));
+    dit(m.a2 && m.a2.etat === 'sansBoite' && /Pas de reçu/.test(m.a2.texte) && m.a2.lisible === true, `${T} A la ligne d’un achat sans reçu dit « Pas de reçu », en entier`, JSON.stringify(m.a2));
   } else {
     dit(m.a1 && m.a1.etat === '' && !/Pas de reçu|pas encore arrivé/.test(m.a1.texte), `${T} A l’achat dont le reçu est là ne dit rien`, JSON.stringify(m.a1));
-    dit(m.a2 && m.a2.etat === 'attendu' && /pas encore arrivé/.test(m.a2.texte), `${T} A boîte reliée : « Reçu pas encore arrivé » (pas un problème de connexion)`, JSON.stringify(m.a2));
+    dit(m.a2 && m.a2.etat === 'attendu' && /pas encore arrivé/.test(m.a2.texte) && m.a2.lisible === true, `${T} A boîte reliée : « Reçu pas encore arrivé » (pas un problème de connexion)`, JSON.stringify(m.a2));
     dit(m.a1 && m.a2 && m.a1.h === m.a2.h, `${T} A la mention ne change pas la hauteur de la ligne`, `${m.a1 && m.a1.h} / ${m.a2 && m.a2.h}`);
   }
+  await pg.evaluate(() => { const el = document.querySelector('[data-av-tuile="81000002"], [data-tt-ligne="81000002"], [data-achat-tx="81000002"]'); if (el) el.scrollIntoView({ block: 'center' }); });
+  await pg.waitForTimeout(400);
   await pg.screenshot({ path: path.join(CAPT, `mentor-achats-${nom(vp, monde, sombre)}.png`) });
   // B. La fiche de l'achat 2.
   const ligne = pg.locator('[data-av-tuile="81000002"], [data-tt-ligne="81000002"] .n-ct-ouvrir, [data-achat-tx="81000002"]').first();
