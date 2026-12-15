@@ -78,6 +78,8 @@ const MIGRES = [
   // (14 nov., accueil des nouveaux) Bilan, premier colis, notifications, langue ; la page des tarifs.
   ['src/accueilNouveaux/AccueilNouveaux.jsx', ['*']],
   ['src/tarifs/Tarifs.jsx', ['*']],
+  ['src/declare/CombienDeclare.jsx', ['*']],   // (15 déc.) la page publique « Combien je déclare ? »
+  ['src/aide/TelephoneOuOrdinateur.jsx', ['*']],   // (15 déc.) Aide → « Téléphone ou ordinateur ? »
   ['src/accueil/TempsGagne.jsx', ['*']],
   ['src/RetoursLitiges.jsx', ['*']],
   ['src/profil/MenuProfil.jsx', ['*']],
