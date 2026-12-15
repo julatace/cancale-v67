@@ -27,8 +27,14 @@
     pasSu: { fr: 'Pas su lire tes articles. Réessaie.', en: 'Couldn’t read your items. Try again.', es: 'No se pudieron leer. Reinténtalo.', it: 'Lettura non riuscita. Riprova.', de: 'Nicht gelesen. Erneut versuchen.' },
     reessayer: { fr: 'Réessayer', en: 'Try again', es: 'Reintentar', it: 'Riprova', de: 'Erneut' },
     vide: { fr: 'Prends un article en photo dans VRM : il arrive ici avec son N°.', en: 'Photograph an item in VRM: it arrives here with its No.', es: 'Fotografía un artículo en VRM: llega aquí con su N.º.', it: 'Fotografa un articolo in VRM: arriva qui con il suo N.', de: 'Fotografiere einen Artikel in VRM: er kommt hier mit seiner Nr. an.' },
-    pret: { fr: 'Prêt', en: 'Ready', es: 'Listo', it: 'Pronto', de: 'Bereit' },
-    manque: { fr: 'Manque : {l}', en: 'Missing: {l}', es: 'Falta: {l}', it: 'Manca: {l}', de: 'Fehlt: {l}' },
+    pret: { fr: 'Prête', en: 'Ready', es: 'Lista', it: 'Pronta', de: 'Bereit' },
+    manque: { fr: 'Il manque : {l}', en: 'Missing: {l}', es: 'Falta: {l}', it: 'Manca: {l}', de: 'Fehlt: {l}' },
+    photosVrm: { fr: 'Les photos se prennent dans VRM.', en: 'Photos are taken in VRM.', es: 'Las fotos se hacen en VRM.', it: 'Le foto si scattano in VRM.', de: 'Fotos werden in VRM gemacht.' },
+    eBrouillon: { fr: 'En brouillon · relis-le sur Vinted', en: 'Draft · check it on Vinted', es: 'Borrador · revísalo en Vinted', it: 'Bozza · ricontrollala su Vinted', de: 'Entwurf · auf Vinted prüfen' },
+    relire: { fr: 'Relire sur Vinted', en: 'Check on Vinted', es: 'Revisar en Vinted', it: 'Rivedi su Vinted', de: 'Auf Vinted prüfen' },
+    enLigne: { fr: 'Mettre en ligne', en: 'Put online', es: 'Poner en línea', it: 'Metti online', de: 'Online stellen' },
+    enLigneOk: { fr: 'En ligne, vu sur Vinted.', en: 'Online, seen on Vinted.', es: 'En línea, visto en Vinted.', it: 'Online, visto su Vinted.', de: 'Online, auf Vinted gesehen.' },
+    enLigneKo: { fr: 'Pas mis en ligne : {r}', en: 'Not put online: {r}', es: 'No puesto en línea: {r}', it: 'Non messo online: {r}', de: 'Nicht online gestellt: {r}' },
     eRobot: { fr: 'Prêt · le robot demandera', en: 'Ready · the robot will ask', es: 'Listo · el robot preguntará', it: 'Pronto · il robot chiederà', de: 'Bereit · der Roboter fragt' },
     eAccord: { fr: 'Accord donné · part à son tour', en: 'OK given · goes out in turn', es: 'Visto bueno · sale por turno', it: 'Ok dato · parte a turno', de: 'OK gegeben · geht der Reihe nach raus' },
     eFile: { fr: 'En file · part dès que l’onglet est ouvert', en: 'Queued · goes out once the tab is open', es: 'En cola · sale con la pestaña abierta', it: 'In coda · parte con la scheda aperta', de: 'In der Warteschlange · geht raus, sobald der Tab offen ist' },
@@ -138,7 +144,7 @@
 
   function creer({ demander, rendre }) {
     let reps = {};
-    let articles, site = '', compte = '', erreur = false, ouvert = false, choisi = '', enVol = false, statut = null, arbre = null, envoi = false;
+    let articles, site = '', compte = '', erreur = false, ouvert = false, choisi = '', enVol = false, statut = null, arbre = null, envoi = false, focusChamp = '';
     const art = () => (Array.isArray(articles) ? articles.find((a) => a.id === choisi) : null) || null;
     function charger(force) {
       if (enVol || (!force && articles !== undefined)) return;
@@ -150,18 +156,21 @@
         rendre();
       });
     }
-    function ouvrir(id) { ouvert = true; if (id && /^[\w-]{1,40}$/.test(String(id))) choisi = String(id); charger(true); }
+    function ouvrir(id, champ) { ouvert = true; if (id && /^[\w-]{1,40}$/.test(String(id))) choisi = String(id); if (champ && /^[a-z]{2,20}$/.test(String(champ))) focusChamp = String(champ); charger(true); }
     function etatLigne(a) {
       const t = (a.taches && (a.taches[site] || a.taches.vinted || Object.values(a.taches)[0])) || null;
       if (t && t.etat === 'en-cours') return { t: T('eCours'), fort: false };
       if (t && t.etat === 'attente') return { t: t.attendre && !t.confirme ? T('eRobot') : t.attendre ? T('eAccord') : T('eFile'), fort: false };
       if (t && t.etat === 'a-choisir') return { t: T('eChoisir'), fort: true };
+      if (t && t.etat === 'brouillon') return { t: T('eBrouillon'), fort: true };
       if (t && (t.etat === 'arrete' || t.etat === 'pas-su')) return { t: T('eArret'), fort: true };
-      return a.manque.length ? { t: T('manque', { l: a.manque.map((k) => T('m_' + k)).join(', ') }), fort: true } : { t: T('pret'), fort: false };
+      // « Fiche prête à 100 % » (src/publier/pretRobot.js `prEtat`, la même règle que VRM) : le PREMIER champ qui manque, nommé.
+      const e = a.etat || { prete: !a.manque.length, premier: a.manque[0] || '' };
+      return e.prete ? { t: T('pret'), fort: false } : { t: T('manque', { l: T('m_' + e.premier) }), fort: true, champ: e.premier };
     }
     function ligne(a) {
       const e = etatLigne(a);
-      return `<li><button type="button" class="pb-r" data-pret-ouvrir="${esc(a.id)}" aria-label="${esc(T('ouvrir', { n: a.numero }))}">`
+      return `<li><button type="button" class="pb-r" data-pret-ouvrir="${esc(a.id)}"${e.champ ? ` data-pret-focus="${esc(e.champ)}"` : ''} data-pret-pret="${e.champ ? '0' : '1'}" aria-label="${esc(T('ouvrir', { n: a.numero }))}">`
         + (a.photo ? `<img class="pb-ph" src="${esc(a.photo)}" alt="" loading="lazy">` : '<i class="pb-ph" aria-hidden="true"></i>')
         + etiquette(a.numero)
         + `<span class="pb-txt"><b>${esc(a.champs.titre || '—')}</b><small>${esc([T(a.nPhotos === 1 ? 'photo1' : 'photoN', { n: a.nPhotos }), euros(a.champs.prix)].filter(Boolean).join(' · '))}</small><small${e.fort ? ' data-fort' : ''} data-pret-etat>${esc(e.t)}</small></span>`
@@ -195,7 +204,8 @@
         + questionsHtml(t)
         + row('description', T('c_description'), `<textarea data-pret-champ="description" maxlength="5000" aria-label="${esc(T('c_description'))}">${esc(c.description)}</textarea>`)
         + `<div class="pb-pied"><p class="pb-etat" role="status" aria-live="polite" data-pret-statut="${esc(s ? s.k : '')}"${s && s.fort ? ' data-ton="fort"' : ''}>${esc(s ? s.t : (pret ? '' : T('manqueAvant', { l: a.manque.map((k) => T('m_' + k)).join(', ') })))}</p>`
-        + (enRoute ? '' : `<div class="pb-btns"><button type="button" class="vu-btn vu-plein" data-pret-publier="maintenant"${!pret || envoi || !compte ? ' disabled' : ''}>${esc(T('publier'))}</button><button type="button" class="vu-btn vu-sec" data-pret-publier="robot"${envoi || !compte || (t && t.attendre && !t.confirme) ? ' disabled' : ''}>${esc(T('plusTard'))}</button></div>`)
+        + (t && t.etat === 'brouillon' ? `<div class="pb-btns" data-pret-brouillon>${t.lien ? `<a class="vu-btn vu-sec" href="${esc(t.lien)}" target="_blank" rel="noopener" data-pret-relire>${esc(T('relire'))}</a>` : ''}<button type="button" class="vu-btn vu-plein" data-pret-enligne="${esc(t.cle || '')}"${envoi || !compte ? ' disabled' : ''}>${esc(T('enLigne'))}</button></div>` : '')
+        + (enRoute || (t && t.etat === 'brouillon') ? '' : `<div class="pb-btns"><button type="button" class="vu-btn vu-plein" data-pret-publier="maintenant"${!pret || envoi || !compte ? ' disabled' : ''}>${esc(T('publier'))}</button><button type="button" class="vu-btn vu-sec" data-pret-publier="robot"${envoi || !compte || (t && t.attendre && !t.confirme) ? ' disabled' : ''}>${esc(T('plusTard'))}</button></div>`)
         + `<details class="pb-pq"><summary>${esc(T('pourquoi'))}</summary><p>${esc(T('pourquoiTxt'))}</p></details></div></div>`;
     }
     // « Un champ à choisir » : ce que le SITE demande (sa liste, servie par lui) ; la réponse part avec « Publier ».
@@ -255,7 +265,25 @@
       const q = (s) => R.querySelector(s);
       const t = q('[data-pret-tete]'); if (t) t.addEventListener('click', () => { ouvert = !ouvert; choisi = ''; arbre = null; statut = null; if (ouvert) charger(true); rendre(); });
       const re = q('[data-pret-reessayer]'); if (re) re.addEventListener('click', () => { articles = undefined; charger(true); rendre(); });
-      R.querySelectorAll('[data-pret-ouvrir]').forEach((b) => b.addEventListener('click', () => { choisi = b.getAttribute('data-pret-ouvrir'); arbre = null; statut = null; reps = {}; rendre(); }));
+      R.querySelectorAll('[data-pret-ouvrir]').forEach((b) => b.addEventListener('click', () => { choisi = b.getAttribute('data-pret-ouvrir'); focusChamp = b.getAttribute('data-pret-focus') || ''; arbre = null; statut = null; reps = {}; rendre(); }));
+      // « Il manque : la taille » touché ⇒ la fiche s'ouvre SUR ce champ (les photos : elles se prennent dans VRM, dit).
+      if (focusChamp && q('[data-pret-fiche]')) {
+        const k = focusChamp; focusChamp = '';
+        const l = R.querySelector(`[data-pret-ligne="${k === 'couleurs' ? 'couleur' : k}"]`);
+        const c = l && l.querySelector('input, select, textarea, button');
+        if (k === 'photos') { poserStatut('photos', T('photosVrm'), true); rendrePied(); }
+        if (l) { try { l.scrollIntoView({ block: 'center' }); } catch (_) {} }
+        if (c) { try { c.focus({ preventScroll: true }); } catch (_) {} if (k === 'categorie' && c.matches('[data-pret-cat-choisir]') && !arbre) chargerArbre([], ''); }
+      }
+      const bl = q('[data-pret-enligne]'); if (bl) bl.addEventListener('click', () => {
+        if (envoi) return; envoi = true; rendre();
+        demander({ from: 'vrm-badge', action: 'pretEnLigne', cle: bl.getAttribute('data-pret-enligne'), confirme: true }, (r) => {
+          envoi = false;
+          if (r && r.ok) poserStatut('enligne', '✓ ' + T('enLigneOk'));
+          else poserStatut('ko', T('enLigneKo', { r: String((r && r.raison) || T('ko')).slice(0, 160) }), true);
+          charger(true); rendre();
+        });
+      });
       const rt = q('[data-pret-retour]'); if (rt) rt.addEventListener('click', () => { choisi = ''; arbre = null; statut = null; rendre(); });
       R.querySelectorAll('[data-pret-champ]').forEach((c) => c.addEventListener('change', () => {
         const k = c.getAttribute('data-pret-champ');

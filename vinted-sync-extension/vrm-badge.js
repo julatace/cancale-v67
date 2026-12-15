@@ -9359,9 +9359,10 @@ function vrmVerifVisible(sel) {
       const ids = String(p.get('ids') || '').split(',').map((x) => x.trim()).filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 200);
       let action = String(p.get('action') || '').toLowerCase();
       const publier = String(p.get('page') || '').toLowerCase() === 'publier' || action === 'publier';   // 5.656 : lu AVANT que l'adresse soit nettoyée
+      const champ = /^[a-z]{2,20}$/.test(String(p.get('champ') || '')) ? String(p.get('champ')) : '';
       if (!ACTIONS_LIEN.includes(action)) action = p.get('page') === 'republier' ? 'republier' : p.get('page') === 'prix' ? 'baisser' : '';
-      try { for (const k of ['vrm', 'page', 'ids', 'action']) p.delete(k); const q = p.toString(); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
-      return { page, ids, action, publier };
+      try { for (const k of ['vrm', 'page', 'ids', 'action', 'champ']) p.delete(k); const q = p.toString(); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
+      return { page, ids, action, publier, champ };
     } catch (_) { return null; }
   }
   const lienPanneau = lireLienPanneau();
@@ -9377,7 +9378,7 @@ function vrmVerifVisible(sel) {
   if (lienPanneau) {
     ongletListe = lienPanneau.page;
     // 5.656 (`publierpret`) : « Voir » du robot, ou un lien « page=publier » de l'app ⇒ la carte « À publier » s'ouvre.
-    if (lienPanneau.publier && publierVue()) publierVue().ouvrir(lienPanneau.ids && lienPanneau.ids.length === 1 ? lienPanneau.ids[0] : '');
+    if (lienPanneau.publier && publierVue()) publierVue().ouvrir(lienPanneau.ids && lienPanneau.ids.length === 1 ? lienPanneau.ids[0] : '', lienPanneau.champ);
     // Un lien « Déposer » porte des FICHES de l'app (jamais des annonces) : elles sont pré-cochées dans « Brouillons préparés ».
     if ((lienPanneau.action === 'deposer' || lienPanneau.action === 'creer') && depotVue()) depotVue().ouvrir(lienPanneau.ids);
     else if (lienPanneau.action === 'republier-direct' && lienPanneau.ids.length) { for (const id of lienPanneau.ids) annSel.add(id); setTimeout(() => { try { republierDirect6(lienPanneau.ids); } catch (_) {} }, 450); }
