@@ -213,7 +213,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
   };
   let photosLues = 0, photosTot = 0, faux = 0; const manques = [];
   const types = RAPIDE ? ['noir0', 'gris', 'texture'] : TYPES, chaines = RAPIDE ? ['Vinted 800 px JPEG 70', 'recadrée 3 % + 800 px JPEG 75'] : Object.keys(CHAINES);
-  const cles = RAPIDE ? [CLE] : [CLE, CLE2];
+  const cles = RAPIDE ? [CLE2] : [CLE, CLE2];   // la clé 2 est la plus exigeante sur fond noir pur
   let annonces = 0, annoncesOk = 0; const limites = [];
   for (const cle of cles) for (const t of types) {
     const id = 1000 + TYPES.indexOf(t) * 77 + (cle === CLE ? 0 : 5);
@@ -228,7 +228,7 @@ const r2 = (x) => Math.round(x * 100) / 100;
       // Elle doit alors ne RIEN dire (jamais un autre N°) : la question « N° X republiée ? » va à SON toucher (B5).
       else if (dec == null && t === 'noir0' && /^recadrée 6/.test(ch)) { limites.push(`${t}/${ch}/${cle === CLE ? 'clé 1' : 'clé 2'}`); annoncesOk++; }
       else manques.push(`${t}/${ch}/${cle === CLE ? 'clé 1' : 'clé 2'} ⇒ ${dec}`);
-      if (t === types[0] && ch === chaines[0] && cle === CLE) {
+      if (t === types[0] && ch === chaines[0] && cle === cles[0]) {
         const inverse = decideAnnonce(lectures.slice().reverse(), cle);
         dit(inverse === id, 'L · l’ordre des photos changé (dernière en premier) ne change rien', String(inverse));
       }
