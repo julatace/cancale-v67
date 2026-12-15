@@ -125,7 +125,7 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
       action={<BoutonIcone libelle={tr('pp.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-pp-masquer': '' }}/>}
       attrs={montrer ? { 'data-pp-carte': `${etat.faites}/${etat.total}` } : { 'data-pp-carte-place': '' }}>
       <Progression pct={montrer && etat.total ? Math.round((etat.faites / etat.total) * 100) : null}/>
-      <Rangee icone={<span className="pp-tete pp-tete-carte"><Robot taille={30} humeur="regarde"/></span>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
+      <Rangee icone={<span className="pp-tete pp-tete-carte"><Robot taille={28} humeur="regarde"/></span>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
         sousTitre={cour ? phrase(cour) : '\u00a0'} fin="chevron"
         onClick={() => aller('?tab=premierspas')} attrs={cour ? { 'data-pp-carte-suivante': cour.cle } : { 'data-pp-carte-attente': '' }}/>
     </Groupe>

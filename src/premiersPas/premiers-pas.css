@@ -15,7 +15,12 @@
   @keyframes pp-dit { from { opacity: 0; } to { opacity: 1; } }
   /* LE ROBOT : le composant du conseiller (src/mentor/Robot.jsx, ses couleurs dans src/mentor/conseiller.css) ; il ne cligne pas. */
   .pp-tete { flex: none; display: inline-block; width: 44px; height: 44px; }
-  .pp-tete-carte { width: 30px; height: 30px; }
+  .pp-tete-carte { width: 28px; height: 28px; }
+  /* Dans la carte, la place d'icône de la rangée tient le robot entier (v3.css la réduit à 15 px pour les pictos). */
+  :root:root body .vrm-main :is([data-pp-carte], [data-pp-carte-place]) .n-rangee-icone { flex: 0 0 28px !important; width: 28px !important; height: 28px !important; }
+  /* Sur l'Aujourd'hui v4 : au fil des blocs (sa marge, pas une seconde), toute la largeur à l'ordinateur. */
+  :root:root body .n-v4-journee > .n-v4-pp { grid-column: 1 / -1; margin-top: 20px; }
+  :root:root body .n-v4-journee > .n-v4-pp .n-groupe { margin: 0 !important; }
   /* La carte d'Aujourd'hui : une hauteur fixe aussi (le sous-titre sur une ligne). */
   [data-pp-carte] .n-rangee-sous, [data-pp-carte-place] .n-rangee-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   [data-pp-neuf] .n-rangee-coche { color: var(--n-vert, #0F6B4C); animation: pp-coche 420ms cubic-bezier(.2,.9,.3,1.2) both; }

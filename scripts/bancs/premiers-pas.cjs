@@ -261,7 +261,7 @@ async function partieM(nav, W, th) {
   const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [main()], comptes: [], panne: null }, tab: 'journee', creeLe: iso(60), api: api() });
   await o.pg.waitForTimeout(4000);
   if (W >= 1000) await o.pg.locator('[data-nav-compte]').first().click().catch(() => {});
-  else await o.pg.locator('[data-n-tete-profil], [data-hdr-profil], .vrm-hdr-profil, [aria-label*="profil" i]').first().click().catch(() => {});
+  else await o.pg.evaluate(() => window.dispatchEvent(new Event('vrm:profil-ouvrir')));   // la photo du compte ouvre ce menu (App.jsx)
   const vu = await H.attendre(o.pg, () => o.pg.evaluate(() => [...document.querySelectorAll('[data-pp-menu]')].some((e) => e.getBoundingClientRect().height > 0)), 5000);
   dit(vu, `${T} M1 « Premiers pas » est dans le menu du compte`);
   await capture(o.pg, `pp-menu-${W}-${th}`);

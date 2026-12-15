@@ -945,7 +945,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           {pret && suggestion ? suggestion : null}
           {/* (15 déc., premier-jour) La carte « Premiers pas » (compte neuf, jusqu'à « tout est capté ») : TOUT en bas, comme la
               suggestion — son arrivée ne pousse rien au-dessus. Sans compte, elle vient avec « Bien démarrer » dans `haut`. */}
-          {pret && premiersPas ? premiersPas : null}
+          {pret && premiersPas ? <div className="n-v4-pp" data-pp-v4="">{premiersPas}</div> : null}
         </div>
         {depotQr && qrSeul ? <GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null}
       </Page>
