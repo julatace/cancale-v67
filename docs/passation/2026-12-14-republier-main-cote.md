@@ -89,3 +89,8 @@ Preuves ajoutées : `audit-republier-choix` (36 contrôles : G7 toutes, Q1 quali
 T4 un « Pourquoi ? », R13 photos entre comptes ; 13 mutations rougissent) ; banc `scripts/bancs/republier-retouche.cjs`
 (390 sombre avec et sans CORS, 390 clair, 1512 clair et sombre ; rouge sur origin/main : aperçu de 72 px, deux « Pourquoi ? »,
 « 1 à 10 ») ; `republier-main-parcours` suit (un partage de toutes, ouverture qui reprend si le toucher ouvre la fiche).
+
+### Fin de la suite (nuit du 14 au 15 déc.)
+- **Maintenir l'aperçu ouvrait la visionneuse au relâché** : elle écoute le clic EN CAPTURE sur le document (`src/Visionneuse.jsx`), avant tout gestionnaire React ; `onClickCapture` ne pouvait rien. L'aperçu porte `data-sans-visionneuse` (déjà respecté par `vignetteTouchee`). Audit T2b + mutation (14/14).
+- **Pied « Retour · Passer · geste »** : le bloc d'un `Bouton` est `display: contents`, les règles visaient le bloc et ne faisaient rien. Elles visent maintenant les BOUTONS (`.rg2-pied .n-bouton` sans rétrécir, le dernier prend le reste, l'écart `gap` les sépare) ; le banc W8 mesure les boutons et exige 4 px entre eux.
+- Bancs : `republier-retouche` vert dans les 5 vues (W0–W8), `republier-main-parcours` vert (89). Les rouges de bancs restants venaient du banc (tableau dessiné après la barre, fiche qui glisse) : attente de la rangée de CET article, retouche bornée à 3.
