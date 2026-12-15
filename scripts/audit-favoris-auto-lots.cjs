@@ -199,7 +199,7 @@ async function robot() {
   const R = await import(path.join(SRC, 'src', 'robotFavoris.js'));
   const fr = (await import(path.join(SRC, 'src', 'i18n', 'langues', 'fr', 'robotFavoris15dec.js'))).default;
   const dire = (p) => { let s = fr['robotfav.' + p.cle]; if (!s) return '?' + p.cle; for (const [k, v] of Object.entries(p.v || {})) s = s.split('{' + k + '}').join(k === 'h' ? new Date(v).toISOString().slice(11, 16) : String(v)); return s; };
-  const phr = (s) => (R.rfPhrases(s) || []).map(dire);
+  const phr = (s) => (R.rfPhrases(s) || []).map((p) => String(dire(p)).replace(/\u00a0/g, ' '));
   let s = R.rfSuivante(null, { quoi: 'tour', aVenir: 4 }, T0);
   dit(phr(s)[0] === 'Tu as 4 nouveaux favoris. Je les envoie un par un, toutes les 3 à 12 min.', 'R1 le début : « Tu as 4 nouveaux favoris. Je les envoie un par un, toutes les 3 à 12 min. »', phr(s));
   dit(R.rfSuivante(s, { quoi: 'tour', aVenir: null }, T0 + MIN) === s, 'R2 un tour « pas su » ne change rien (même série, rien de réécrit)');

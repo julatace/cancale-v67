@@ -158,7 +158,7 @@
     .fiche small{font-size:14px;color:#F5F5F7;font-weight:600;font-variant-numeric:tabular-nums}
     .fiche .nb{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#F5F5F7;color:#000;font-size:12px;font-weight:700;display:grid;place-items:center}
     .acts{display:flex;gap:8px;margin-top:10px}
-    .act{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    .act{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     .act:active{transform:scale(.97)}
     .ok{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#F5F5F7;color:#000;vertical-align:-3px}
     .vol{position:fixed;left:0;top:0;pointer-events:none;z-index:2}
