@@ -8,6 +8,7 @@ const CLES_VERIF_NEUVES = ['numeroLu', 'numeroEcrit', 'ou', 'dejaEnLigne', 'deja
 const pickVerif = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of CLES_VERIF_NEUVES) if (v[k] !== undefined) o[k] = v[k]; return o; };
 import { centimes } from '../beneficePaire.js';
 import React, { useState, useEffect, useRef } from 'react';
+import { useEtapeReprise } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement)
 import { ProgrammerRepub, noterPasPartie, ctxLigne } from '../RepubProgramme.jsx';
 import { LigneHistoriqueRepub } from '../HistoriqueRepub.jsx';
 import { pairesAuDepart, modifierProgrammes, marquerFinie } from '../repubProgramme.js';
@@ -1249,7 +1250,8 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // LES réglages de l'atelier (une source) et l'endroit du N° (Réglages → Numéros).
   const [regs, poserRegs] = useReglagesRepub(encours);
   const [etq, numEcrit] = useReglagesNumero();
-  const [etape, setEtape] = useState(() => (suivi ? (suivi.nouvelId ? 'fini' : 'creer') : 'photos'));
+  // (14 déc., reprise-apres-rechargement) L'étape revient après un rechargement (src/reprise/), jamais avant une étape prouvée.
+  const [etape, setEtape] = useEtapeReprise('repub-main', { uid: paire.uid, id: paire.id }, () => (suivi ? (suivi.nouvelId ? 'fini' : 'creer') : 'photos'), etapesGuide(mode));
   const [ouvertes, setOuvertes] = useState(() => new Set(suivi ? ['vinted'] : []));   // 'ancienne' · 'vinted' : ses liens touchés
   const [copie, copies, copier] = useCopies();
   const presets = (() => { const p = load('vrm_photo_presets', []); return Array.isArray(p) ? p.filter((x) => x && x.nom && x.r) : []; })();
