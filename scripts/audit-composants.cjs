@@ -182,7 +182,7 @@ async function audit(M, bavard) {
 
   // ── 3. Les mots ────────────────────────────────────────────────────────────
   const ATTENDU = { aEnvoyer: 'À envoyer', enRoute: 'En route', arrives: 'Arrivés', recu: 'Reçu', vendu: 'Vendu', benefice: 'Bénéfice', compta: 'Compta',
-    statut: 'Statut', favoris: 'Favoris', comptesLies: 'Comptes liés', emails: 'E-mails', relierBoite: 'Relier ma boîte' };
+    statut: 'Statut', favoris: 'Favoris', comptesLies: 'Mes comptes', emails: 'E-mails', relierBoite: 'Relier ma boîte' };
   for (const [k, w] of Object.entries(ATTENDU)) dit(Lb.L[k] === w, `L.${k} = « ${w} »`, Lb.L[k]);
   const VERBES_ATT = { voir: 'Voir', imprimer: 'Imprimer', reessayer: 'Réessayer', modifier: 'Modifier', annuler: 'Annuler', fermer: 'Fermer', ajouter: 'Ajouter', effacer: 'Effacer' };
   for (const [k, w] of Object.entries(VERBES_ATT)) dit(Lb.VERBES[k] === w, `VERBES.${k} = « ${w} »`, Lb.VERBES[k]);

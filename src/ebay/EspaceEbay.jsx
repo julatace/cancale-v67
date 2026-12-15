@@ -589,7 +589,7 @@ export function VersementsEbayJournee({ lire, onOuvrir, maintenant = Date.now() 
 // Aujourd'hui, Ventes, Messages et l'espace eBay : UNE carte quand eBay refuse la connexion (« Reconnecter »)
 // ou ne rend plus les commandes depuis 24 h (« Réessayer ») — la règle : src/ebay/santeConnexion.js. Rien quand
 // tout va bien ni quand l'état n'est pas su (« pas su » n'est pas une alerte). `lire()` rend la réponse `status`
-// (ou null) ; `onReconnecter` ouvre Réglages → Comptes eBay ; `onReessayer` relit eBay puis on relit l'état.
+// (ou null) ; `onReconnecter` ouvre Paramètres → Plateformes → Comptes eBay ; `onReessayer` relit eBay puis on relit l'état.
 export function CarteConnexionEbay({ lire, onReconnecter, onReessayer, maintenant }) {
   const [comptes, setComptes] = useState(undefined);
   const [enCours, setEnCours] = useState(false);

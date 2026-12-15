@@ -12,7 +12,7 @@
 //   · une plateforme pas lue (`null`) est NOMMÉE dans `pasLues` — le total dit « au moins » ;
 //   · une vente finalisée sans date ou au montant pas sûr est COMPTÉE à part (`horsTotal`,
 //     par plateforme) — elle n'est dans aucun jour, et l'écran le dit ;
-//   · un compte écarté (`excluAutre`, Paramètres → Comptes liés) n'entre nulle part.
+//   · un compte écarté (`excluAutre`, Paramètres → Plateformes → Mes comptes) n'entre nulle part.
 // Les règles sont passées par l'appelant (`R`) : les mêmes fonctions que le reste de l'app.
 // (30 nov., lot benefices-jours) Datées au jour de PARIS (`jourVente`), comme `caFinaliseParJour` et le bénéfice publié.
 import { jourVente } from "./ventesJours.js";

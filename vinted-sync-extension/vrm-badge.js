@@ -1038,6 +1038,8 @@ function vrmVerifVisible(sel) {
   .statut6 .cols5-l b { color: var(--n-encre-2); font-weight: 600; font-variant-numeric: tabular-nums; }
   .statut6 .cols5-l { left: 0; right: auto; }
   .n6 { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 8px; color: var(--n-encre-2); font: 400 14px/20px -apple-system, Inter, system-ui, sans-serif; }
+  .n6[hidden] { display: none !important; }
+  .tc6-note { margin: 0 0 6px; padding: 0 2px; font-size: 12px; color: var(--n-encre-2, var(--doux)); }
   .n6-d { display: inline-flex; align-items: center; gap: 8px; }
   .n6 .vue5 { min-width: 0; }
   .n6 .vue5 button { min-width: 44px; font-size: 16px; }
@@ -1516,6 +1518,7 @@ function vrmVerifVisible(sel) {
   .q7-g .rond6 { font-size: 20px; }
   @media (max-width: 760px) { .q7-g { gap: 0; } .q7-pause { flex-wrap: wrap; } .q7-pause .v6 { margin-left: auto; } }
   .cd6-l { display: flex; align-items: center; gap: 12px; max-width: 520px; }
+  .cd6-t { display: block; margin: 0 0 4px; font: 500 14px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); color: var(--n-encre); }
   .cd6-l input[type=range] { flex: 1; min-height: 44px; accent-color: var(--n-accent); padding: 0; border: 0; background: transparent; }
   .cd6-l output { min-width: 88px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   .champ6 { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-bottom: .5px solid var(--n-trait); }
@@ -1658,6 +1661,7 @@ function vrmVerifVisible(sel) {
     /* Accueil : « Nouvelle vente · <titre> » en entier (deux lignes s'il le faut), le bouton dessous. */
     .vte6 { flex-wrap: wrap; } .vte6 > span:first-child { flex: 1 1 100%; } .vte6 > span:first-child b { white-space: normal; overflow: visible; }
     .corps6 .lu { padding: 8px 16px 6px; font-size: 13px; }
+    .corps6 .tc6-note { padding: 0 16px; font-size: 13px; }
   }
   /* 5.410.5 — une vérification de Vinted AFFICHÉE sur la page : le panneau s'écarte en une pastille, en HAUT, petite,
      qui ne recouvre jamais le centre de la vérification ; la toucher rouvre le panneau. */
@@ -5556,7 +5560,10 @@ function vrmVerifVisible(sel) {
     if (x && listes && listes.plateforme === 'vinted' && x.etat === 'a_expedier' && x.bordereau === false) return `<span class="pas6" data-bordereau-manque="${esc(x.tx)}" title="${esc(TU('imp_pas_note'))}">${esc(TU('imp_pas'))}</span>`;
     // 5.583 : le geste refusé par l'état (règle partagée) DIT pourquoi, en 1–3 mots, sur un bouton éteint.
     // 12 déc. (panneau simple) : un ÉTAT s'écrit en texte, jamais en faux bouton éteint.
-    if (x && x.actions && typeof x.actions.pourquoi === 'string' && !x.actions.imprimer && !x.actions.commander) return `<span class="pas6 pq6" data-ven-pourquoi="${esc(x.actions.pourquoi)}">${esc(TU('cmd_pq_' + x.actions.pourquoi))}</span>`;
+    // 14 déc. (extension sobre) : dans la TABLE (`court`), la colonne Statut dit déjà l'état (« En route », « Finalisée »,
+    //    « Annulée ») — la colonne Bordereau le répétait (« Déjà parti », « Commande finie », « Annulée »). Elle se tait (« — »),
+    //    la raison reste au survol et pour les bancs ; hors table (Accueil, sans colonne Statut) elle reste écrite.
+    if (x && x.actions && typeof x.actions.pourquoi === 'string' && !x.actions.imprimer && !x.actions.commander) return court ? `<span class="gris6" data-ven-pourquoi="${esc(x.actions.pourquoi)}" title="${esc(TU('cmd_pq_' + x.actions.pourquoi))}">—</span>` : `<span class="pas6 pq6" data-ven-pourquoi="${esc(x.actions.pourquoi)}">${esc(TU('cmd_pq_' + x.actions.pourquoi))}</span>`;
     return '<span class="gris6">—</span>';
   }
   function pdfDepuisB64(b64) { const bin = atob(String(b64 || '')); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: 'application/pdf' }); }
@@ -5733,7 +5740,10 @@ function vrmVerifVisible(sel) {
     // 12 déc. : LE geste de la page (le seul plein) — « Imprimer les N bordereaux » prêts ; la sélection a le sien en bas.
     const impN = aImprimer.length ? `<button type="button" class="vu-btn vu-plein impn6" data-imprimer-n="${esc(aImprimer.slice(0, 10).map((x) => x.tx).join(','))}"${impEnVol ? ' disabled' : ''}>${esc(TU(aImprimer.length === 1 ? 'imp_un' : 'imp_n', { n: Math.min(10, aImprimer.length) }))}</button>` : '';
     const outils = segV + surV + `<div class="barre5 barre6">${impN}<input type="search" class="cherche5" data-ven-cherche placeholder="${esc(TU('v_chercher'))}" aria-label="${esc(TU('v_chercher'))}" value="${esc(venCherche)}">${menu}</div>`;
-    const ligneN = `<div class="n6"><span data-ven-n="${vus.length}">${esc(TU('v_n_commandes', { n: vus.length }))}</span></div>` + (impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : '');
+    // 14 déc. (extension sobre) : « 5 commande(s) » répétait le nombre du filtre choisi (« Toutes 5 ») — il ne s'écrit que
+    //    quand une recherche ou le menu Statut réduit la liste (un nombre qui n'est nulle part ailleurs).
+    const nSeg = venFiltre === 'relancer' ? null : nF[venFiltre];
+    const ligneN = `<div class="n6"${!q && !venStatuts && nSeg === vus.length ? ' hidden' : ''}><span data-ven-n="${vus.length}">${esc(TU('v_n_commandes', { n: vus.length }))}</span></div>` + (impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : '');
     if (!vus.length) return outils + ligneN + `<div class="val gris vide6" data-ventes-filtre="0">${esc(TU('a_aucune'))}</div>` + barreVentesHtml(prets);
     const toutV = vus.every((x) => venSel.has(String(x.tx)));
     const cellule = (x, c) => (c === 'prix' ? `<b>${esc(eurosL(x.prix))}</b>` : c === 'date' ? esc(jourCourt5(x.date)) : c === 'transporteur' ? transpHtml6(x) : c === 'limite' ? limiteHtml6(x) : c === 'bordereau' ? (x.depose ? `<span class="dep7" data-depose="${esc(x.tx)}">${esc(TU('dep7_court'))}</span>` : boutonImp6(x, true)) : x.cmd ? etiquette5(x.cmd, TU('cmd_' + x.cmd), ['payee', 'bordereau_a_creer', 'bordereau_pret', 'litige', 'retour', 'a_verifier'].includes(x.cmd) ? 'ambre' : '') + `<span hidden data-ven-cmd="${esc(x.cmd)}"></span>` + (x.aConfirmer ? `<span class="v6-conf" data-ven-a-confirmer="${esc(x.aConfirmer)}" title="${esc(TU('v9_a_confirmer_r'))}">${esc(TU('v9_a_confirmer'))}</span>` : '') : x.depose ? etiquette5('depose', deposeTxt7(x), '') : etiquette5(x.etat || 'pas_su', TU(ETAT_V6[x.etat || 'pas_su'] ? ETAT_V6[x.etat || 'pas_su'][0] : 'v_pas_su'), (ETAT_V6[x.etat] || [])[1] || '') + (x.aConfirmer ? `<span class="v6-conf" data-ven-a-confirmer="${esc(x.aConfirmer)}" title="${esc(TU('v9_a_confirmer_r'))}" aria-label="${esc(TU('v9_a_confirmer') + ' · ' + TU('v9_a_confirmer_r'))}">${esc(TU('v9_a_confirmer'))}</span>` : ''));
@@ -6250,7 +6260,9 @@ function vrmVerifVisible(sel) {
     const liste = `<ul class="rangs" data-messages="${vus.length}" data-defil="messages">${vus.map((x) => LISTES
       ? `<li><a class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" href="${esc(ici + '/inbox/' + x.conv)}" target="_blank" rel="noopener">${vignette(x.photo)}<span class="mil"><span class="ti">${esc(x.qui || '—')}</span><span class="me">${esc(x.texte || '')}</span></span></a></li>`
       : `<li${x.conv === convChoisie ? ' data-ouverte' : ''}><button type="button" class="rang${x.nonlu ? ' nonlu' : ''}" data-conv="${esc(x.conv)}" data-conv-b="${esc(x.conv)}" aria-pressed="${x.conv === convChoisie ? 'true' : 'false'}">${avatar6(x)}<span class="mil"><span class="ti">${x.nonlu ? '<i class="pt5" aria-label="non lu"></i>' : ''}${esc(x.qui || '—')}</span><span class="me">${esc(x.at ? depuis(x.at) : '')}${x.texte ? ' · ' + esc(x.texte) : ''}</span>${triOn ? tcRaison(x.conv) : ''}</span>${x.photo ? `<img class="vig6" src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}</button>${x.conv === convChoisie ? `<div class="conv5-sous">${convHtml(x, ici)}</div>` : ''}</li>`).join('')}</ul>`;
-    const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? `<span class="lu-q"> · ${esc(TU('c_lu', { quand: lu }))}</span>` : ''}</div>`;   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
+    const tete = `<div class="lu" data-messages-nonlus="${nl}">${esc(nl ? TU('m_nonlus', { n: nl }) : TU('m_tous_lus'))}${lu ? `<span class="lu-q"> · ${esc(TU('c_lu', { quand: lu }))}</span>` : ''}</div>`
+      // 14 déc. (extension sobre) : le geste des fils pas lus, UNE fois (il était répété sur chaque rangée).
+      + (triOn && tcEtat && tcEtat.par && vus.some((x) => { const c = tcEtat.par.get(String(x.conv)); return c && c.raison === 'pas-lu'; }) ? `<p class="note5 tc6-note" data-tc-pas-lu-note>${esc(TU('tc_pas_lu_note'))}</p>` : '');   // 5.574 : « lu il y a … » se tait au téléphone (« Mis à jour … » le dit sous le titre)
     if (LISTES) return tete + liste;
     const droite = `<div class="volet5" data-volet-conv="${choisie ? esc(choisie.conv) : ''}">${choisie ? offresHtml(choisie.conv) + convHtml(choisie, ici) : `<div class="vide5"><b>${esc(TU('m_choisir'))}</b><span>${esc(TU('m_choisir_note'))}</span></div>`}</div>`;
     return `${carte.hasAttribute('data-grand') && !LISTES ? offresHtml() + offresLbcHtml() + offresVcHtml() : ''}${convOuverteHtml()}<div class="deux5"><div class="gauche5">${outils}${tete}${vus.length ? liste : `<div class="val gris" data-messages-filtre="0">${esc(TU('m_aucun_filtre'))}</div>`}</div>${droite}</div>`;
@@ -7076,9 +7088,9 @@ function vrmVerifVisible(sel) {
     const v = gpBrouillon != null ? gpBrouillon : g0.seuil;
     const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
     const bl = (g0.bloquees || []).slice(0, 5);
-    return `<section class="grp5" data-garde-seuil="${esc(g0.seuil)}"><h3>${esc(TU('gp_seuil'))} ${esc(v)} %</h3>
-      <label class="champ6 cd6"><span class="cd6-l"><input type="range" min="10" max="90" step="5" value="${esc(v)}" data-gp-seuil aria-label="${esc(TU('gp_seuil'))}"><output data-gp-v>${esc(v)} %</output></span></label>
-      <p class="note5">${esc(TU('gp_seuil_note'))}</p>
+    return `<section class="grp5" data-garde-seuil="${esc(g0.seuil)}"><h3>${esc(TU('gp_nom'))}</h3>
+      <label class="champ6 cd6"><b class="cd6-t">${esc(TU('gp_seuil'))}</b><span class="cd6-l"><input type="range" min="10" max="90" step="5" value="${esc(v)}" data-gp-seuil aria-label="${esc(TU('gp_seuil'))}"><output data-gp-v>${esc(v)} %</output></span></label>
+      ${pq7(`<p>${esc(TU('gp_seuil_note'))}</p>`, ' data-gp-note')}
       ${gpConfirme ? `<div class="conf5" role="alertdialog" data-gp-confirme><p>${esc(TU('gp_confirme_q'))}</p><div class="outils"><button type="button" class="vu-btn vu-plein" data-gp-oui>${esc(TU('gp_confirme_oui'))}</button><button type="button" class="vu-btn" data-gp-non>${esc(TU('ra_annuler'))}</button></div></div>` : ''}
       ${gpEtat ? `<p class="note5" role="status" data-gp-etat="${gpEtat.ok ? 'ok' : 'ko'}">${esc(gpEtat.texte)}</p>` : ''}
       ${gpConfirme ? '' : `<div class="outils"><button type="button" class="vu-btn vu-plein" data-gp-enregistrer${gpEnVol || gpBrouillon == null ? ' disabled' : ''}>${esc(TU('ra_enregistrer'))}</button></div>`}
@@ -7776,11 +7788,11 @@ function vrmVerifVisible(sel) {
       ${accueilEtatHtml(e)}
       ${e && e.plateforme === 'vinted' ? `<section class="sec6" data-accueil-sante>${noteAccueilHtml()}${j ? `<p class="note5" data-accueil-jauge>${esc(TU(j.complet ? 'c_heure' : 'c_heure_min', { n: nbFr(j.h), max: nbFr(j.maxH) }))} · ${esc(TU('c_jour', { n: nbFr(j.j), max: j.maxJ ? nbFr(j.maxJ) : '—' }))}</p>` : ''}</section>` : ''}
       ${l.retraits && l.retraits.lu && (l.retraits.lignes || []).length ? `<section class="sec6" data-accueil-retraits><h3>${esc(TU('rp_tableau'))}</h3>${retraitsTableHtml(l.retraits, 8)}</section>` : ''}
-      <section class="sec6"><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
+      ${capte === null || (!capte.length && !impEtat) ? '' : `<section class="sec6" data-accueil-capte-sec><h3>${esc(TU('v6_capte'))}</h3>${impEtat ? `<p class="note5 imp-etat6" role="status" data-imp-etat${impEtat.ton ? ` data-ton="${impEtat.ton}"` : ''}>${esc(impEtat.texte)}</p>` : ''}${capte === null ? `<p class="note5">—</p>` : capte.length ? capte.map((x) => { const vt = (x.s === 'ventes' || x.s === 'bordereaux') && l.ventes && Array.isArray(l.ventes.liste) ? l.ventes.liste.find((y) => y.tx === String(x.id || '').split(':')[0]) : null;
         // 5.410.2 : une vente captée dit son livreur, son n° de suivi, sa date limite et s'imprime d'ici.
         return vt ? `<div class="rg6 vte6" data-accueil-capte="${esc(x.s)}" data-accueil-vente="${esc(vt.tx)}"><span><b>${esc(TU('ns_' + x.s))} · <span data-donnee>${esc(vt.titre || '')}</span></b><small>${esc(depuis(x.t) || '')}${vt.limite ? ' · ' + esc(TU('v_avant', { d: limiteCourte6(vt.limite) })) : ''}</small><span class="env6">${transpHtml6(vt, 16)}</span></span><span class="v6">${boutonImp6(vt)}</span></div>`
           : x.s === 'refus' ? `<div class="rg6" data-accueil-capte="refus" data-refus="${esc(x.q || '')}"><span><b>${esc(TU(['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? 'nq_' + x.q : 'ns_refus'))}</b><small>${esc(depuis(x.t) || '')}${['pause', 'prudence', 'captcha', 'moderation', 'deconnecte'].includes(x.q) ? ' · ' + esc(TU('nq_' + x.q + '_quoi')) : ''}</small></span></div>`
-          : `<div class="rg6" data-accueil-capte="${esc(x.s)}"><span><b>${esc(TU('ns_' + x.s))}</b><small>${esc(depuis(x.t) || '')}</small></span></div>`; }).join('') : `<p class="note5">${esc(TU('v6_rien_capte'))}</p>`}</section>
+          : `<div class="rg6" data-accueil-capte="${esc(x.s)}"><span><b>${esc(TU('ns_' + x.s))}</b><small>${esc(depuis(x.t) || '')}</small></span></div>`; }).join('') : `<p class="note5">${esc(TU('v6_rien_capte'))}</p>`}</section>`}
     </div>`;
   }
   // 5.413 (`panneautelephone`) : la fin de la barre — au téléphone « Plus » + sa feuille du bas (les quatre autres pages) ;
@@ -7835,7 +7847,7 @@ function vrmVerifVisible(sel) {
       <nav class="side6" aria-label="VRM">
         <div class="marque6"><img src="${esc(chrome.runtime.getURL('logo-vrm-96.png'))}" alt="" width="24" height="24"><b>VRM</b></div>
         <div class="grp6">${esc(TU('v6_general'))}</div>${nav('accueil')}
-        <div class="grp6">${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${barreTelephone6(cle, nav, e)}
+        ${['favoris', 'annonces', 'ventes', 'messages'].some((k) => pageMontree6(k, e)) ? `<div class="grp6" data-grp6-site>${esc(NOM_SITE[e.plateforme] || TU('v6_plateforme'))}</div>` : ''}${pageMontree6('favoris', e) ? nav('favoris') : ''}${pageMontree6('annonces', e) ? nav('annonces', 'ordi7') : ''}${pageMontree6('ventes', e) ? nav('ventes') : ''}${pageMontree6('messages', e) ? nav('messages') : ''}${barreTelephone6(cle, nav, e)}
       <div class="main6">
         <header class="tete6"><button type="button" class="rond6" data-vx-reduire aria-label="${esc(TU('v6_reduire'))}" title="${esc(TU('v6_reduire'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></svg></button>
           <h1 data-vx-titre>${esc(cle === 'automatisations' && AUTO_GROUPES6[autoGroupe] ? TU('ag6_' + autoGroupe) : nomPage6(cle))}</h1>${puce8()}${nom || compteVu ? `<button type="button" class="compte6 compte7" data-vx-compte data-vx-comptes aria-haspopup="listbox" aria-expanded="${comptesOuvert ? 'true' : 'false'}" aria-label="${esc(TU('cpt7_titre'))}"><i aria-hidden="true">${esc(((compteVu && compteVu.nom) || nom).charAt(0).toUpperCase())}</i><span>${esc((compteVu && compteVu.nom) || nom)}</span>${compteVu ? `<small class="lect7-p">${esc(TU('cpt7_lecture_court'))}</small>` : ''}<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg></button>` : ''}${comptesMenuHtml(e, nom)}

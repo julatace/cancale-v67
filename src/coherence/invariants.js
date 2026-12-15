@@ -287,9 +287,11 @@ export function etatContreditParMachine({ ventes, classer } = {}) {
 // Argent, Messages, Annonces). `geste` : où aller pour corriger (jamais un
 // bouton qui ne mène à rien). Les mots passent par `tr('coherence.<cle>')`.
 export const INVARIANTS = [
-  { cle: 'vendue-presente', famille: 'stock', fn: venduesEtPresentes, aller: '/?tab=catalog' },
+  // (13 déc., fix-liens-13dec) une annonce vendue ET présente se voit dans Annonces (pas l'ancien Catalogue saisi à la main) ;
+  // deux articles sous un N° se règlent dans le Stock (pas Ventes) — scripts/audit-liens-ecrans.cjs.
+  { cle: 'vendue-presente', famille: 'stock', fn: venduesEtPresentes, aller: '/?tab=annonces' },
   { cle: 'envoi-parti', famille: 'colis', fn: envoiEtParti, aller: '/?tab=ventes' },
-  { cle: 'numero-double', famille: 'stock', fn: numerosEnDoublePresents, aller: '/?tab=cat_bord' },
+  { cle: 'numero-double', famille: 'stock', fn: numerosEnDoublePresents, aller: '/?tab=garage' },
   { cle: 'fiche-hors-comptes', famille: 'stock', fn: fichesHorsComptes, aller: '/?tab=vintedaccounts' },
   { cle: 'mauvais-compte', famille: 'messages', fn: lignesMauvaisCompte, aller: '/?tab=vintedaccounts' },
   { cle: 'achat-vente', famille: 'ventes', fn: achatsCommeVentes, aller: '/?tab=ventes' },

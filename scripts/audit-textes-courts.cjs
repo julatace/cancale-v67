@@ -95,7 +95,8 @@ function controles(lire) {
   const temoins = [
     ['src/operations/Operations.jsx', 'Un acompte est enregistré, jamais encaissé par ce formulaire.'],
     ['src/operations/Operations.jsx', 'Port inconnu : jamais traité comme gratuit.'],
-    ['src/communaute/Communaute.jsx', 'Jamais ton adresse, ton e-mail ni tes comptes Vinted.'],
+    // (13 déc., constat 32) Communauté passe par tr() : le témoin est la clé de « Jamais ton adresse, ton e-mail ni tes comptes Vinted. »
+    ['src/communaute/Communaute.jsx', "tr('l13.cm.jamaisAdresse')"],
     ['src/InventaireStock.jsx', 'Aucun numéro n’est changé.'],
     ['src/ecrans/Reglages.jsx', 'Supprimer ce compte effacerait toute la boutique'],
     ['src/ecrans/Ebay.jsx', 'se choisit dans eBay, et c\'est eBay qui fixe le montant'],

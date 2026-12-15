@@ -118,7 +118,7 @@ export default {
   "rt.verif.continuer": "Continue",
   "rt.verif.envoyerQuandMeme": "Send anyway",
   "rt.cap.maj": "Update to {v}",
-  "rt.cap.ou": "On the computer where it is installed (Settings → Connection status).",
+  "rt.cap.ou": "On the computer where it is installed (Settings → Help → All good? → Connection status).",
   "rt.cap.manque": "This one cannot yet {liste}.",
   "rt.cap.commande": "create a shipping label from VRM",
   "rt.cap.messagerie": "reply and make an offer from VRM",

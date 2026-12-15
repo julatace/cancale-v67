@@ -64,14 +64,36 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stock-messages-favoris-nets', date: '2026-12-14', titre: 'Stock, Messages et Favoris plus nets', phrase: 'Moins de texte : une seule barre de gestes sur Favoris.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.
   { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatismes de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (14 déc., comptes-par-mails) Mes comptes : les comptes Vinted vus seulement dans ses mails, à connecter (extension, Kops, VTools).
+  { id: 'comptes-par-mails', date: '2026-12-14', titre: 'Tes comptes vus dans tes mails', phrase: 'Connecte-les avec l’extension, Kops ou VTools, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cpm-groupe]' },
+  // (14 déc., stock-sortie-auto — N° 213) Vendue ET expédiée prouvée par identité : la case se libère seule (src/sortieExpedition.js).
+  { id: 'stock-sortie-auto', date: '2026-12-14', titre: 'Le Stock se vide quand le colis part', phrase: 'Expédiée et prouvée : la case se libère seule. Annuler possible.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-sortis-jour]' },
+  // (14 déc., stats-baton) Ma journée : Jour · Semaine · Mois, CA, panier, bénéfice, et les bâtons CA + bénéfice.
+  { id: 'stats-baton', date: '2026-12-14', titre: 'Tes chiffres en bâtons', phrase: 'Jour, semaine ou mois : CA, panier moyen et bénéfice.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-ind]' },
+  // (14 déc., filigrane-dossiers) Julien : « un dossier où on peut voir les articles qu'on a publiés » ; et le filigrane dit vrai.
+  // (14 déc., filigrane-dossiers) docs/passation/2026-12-14-filigrane-dossiers.md : la marque suit l'article d'un compte à l'autre.
+  { id: 'reconnu-par-vrm', date: '2026-12-14', titre: 'Republiée ailleurs : VRM garde le N°', phrase: 'Le filigrane reconnaît l’article sur tout compte, et le dit.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'mes-articles-dossiers', date: '2026-12-14', titre: 'Mes articles : où chaque dossier est publié', phrase: 'Dans le « + » : photo, prix, sites et état. Le filigrane dit vrai.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (13 déc., sortir-parametres) docs/passation/2026-12-13-sortir-parametres.md : la croix du Menu ne ramène plus dans Paramètres.
+  { id: 'sortir-parametres', date: '2026-12-13', titre: 'Sortir de Paramètres ramène à l’accueil', phrase: 'Un seul nom partout, plus d’« Enregistrement… » pour rien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (13 déc., stats-achats) docs/passation/2026-12-13-stats-achats.md : Achats → « ⋯ » et Argent → Statistiques.
+  { id: 'stats-achats', date: '2026-12-13', titre: 'Tes achats en chiffres', phrase: 'Par jour, par marque, par site : où part ton argent.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-ouvrir]' },
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
+  // (13 déc., compta-estimation) docs/passation/2026-12-13-compta-estimation.md : chaque année, la lecture des dates et l'estimation.
+  { id: 'compta-par-annee-estimation', date: '2026-12-13', titre: 'Chaque année, même pas encore datée', phrase: 'Pas encore datées : estimées au mois de vente.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ca-par-annee]' },
   // (13 déc., annulation-email) docs/passation/2026-12-13-annulation-email.md : l'e-mail « La transaction a été annulée » met la vente à jour.
   { id: 'annulation-email', date: '2026-12-13', titre: 'Vente annulée : à jour dès l’e-mail', phrase: 'Plus besoin de capter Vinted : l’article revient en stock.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ile-retour', date: '2026-12-13', titre: 'Les pop-up en île reviennent', phrase: 'Fines, arrondies, aux couleurs de ton thème.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'journee-indicateurs', date: '2026-12-13', titre: 'Tes chiffres : jour, semaine, mois', phrase: 'CA, panier moyen, délai de vente, top marque.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-ind]' },
+  // (13 déc., achats-liste-ordi) docs/passation/2026-12-13-gris-achats-ordi.md : Achats en liste à l'ordinateur.
+  // (13 déc., ligne-transport) docs/passation/2026-12-13-ligne-transport.md : comme Kops, le transporteur sous chaque colis.
+  { id: 'achats-liste-ordi', date: '2026-12-13', titre: 'Achats à l’ordinateur : une liste nette', phrase: 'Une rangée par achat, rien ne colle en haut.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-rangees="liste"]' },
   { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'lbc-categories-chemin', date: '2026-12-13', titre: 'Leboncoin : la bonne catégorie, partout', phrase: 'Jouets, maison, high-tech : rubrique comprise.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'sans-filigrane-numero', date: '2026-12-13', titre: 'Publiée sans filigrane : VRM propose un N°', phrase: 'Tu dis oui, ou tu choisis le tien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'tampon-n-inconnu', date: '2026-12-13', titre: 'Bordereau sans N° : « N° ? » et le titre', phrase: 'Le numéro manquant se voit sur le colis.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'ligne-transport', date: '2026-12-13', titre: 'Le transporteur sous chaque colis', phrase: 'Et le point relais où arrive ton achat.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-transport]' },
   { id: 'tuto-boite-voix', date: '2026-12-13', titre: 'Relier ta boîte mail : un tuto avec voix', phrase: 'Une minute, animée et lue à voix haute, pour ta messagerie.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tuto-ouvrir]' },
   // (12 déc., lbc-repub-seul) docs/passation/2026-12-12-lbc-repub-seul.md : republier sur Leboncoin sans Vinted (extension 5.640.0).
   { id: 'lbc-repub-sans-vinted', date: '2026-12-12', titre: 'Republier sur Leboncoin, même sans Vinted', phrase: 'La copie vient de ton annonce Leboncoin, relue avant suppression.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'], cible: '[data-repub-lbc-porte]' },
@@ -408,7 +430,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'telephone-moins-texte', date: '2026-12-07', titre: 'Téléphone : moins de texte', phrase: 'Extension 5.574.0 : une phrase par bloc, le reste sous « Pourquoi ? ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.570, `commandesboite`) docs/passation/2026-12-07-ventes-achats-vintex.md : Vinted a retiré sa liste des
   // commandes (404 depuis le 23 nov.) ; l'extension relit tes ventes et tes achats par ta boîte puis le détail de chaque commande.
-  { id: 'ventes-achats-boite', date: '2026-12-07', titre: 'Ventes et achats relus à nouveau', phrase: 'Par ta boîte Vinted, sans ouvrir « Mes commandes ».', tab: 'sales', pour: 'tous', mode: 'tous' },
+  { id: 'ventes-achats-boite', date: '2026-12-07', titre: 'Ventes et achats relus à nouveau', phrase: 'Par ta boîte Vinted, sans ouvrir « Mes commandes ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., revue textes/boutons) docs/passation/historique-interface-stock.md : l'offre aux J'aime Vestiaire demande d'abord
   // (prix, nombre de personnes) ; feuilles, rappels, synchronisation, Leboncoin, alertes dans la langue affichée.
   { id: 'revue-textes-boutons', date: '2026-12-07', titre: 'Offre aux J’aime : confirmée avant envoi', phrase: 'Le prix et le nombre de personnes, avant que rien ne parte.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },

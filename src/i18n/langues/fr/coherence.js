@@ -111,6 +111,6 @@ export default {
     "one": "{n} incohérence dans tes données",
     "other": "{n} incohérences dans tes données"
   },
-  "fiab.ctl.d.coherence-donnees": "Rien n’a été changé. Ouvre Réglages → Sécurité des données pour le détail.",
+  "fiab.ctl.d.coherence-donnees": "Rien n’a été changé. Ouvre Paramètres → Données → Sécurité des données pour le détail.",
   "fiab.ctl.g.coherence-donnees": "Voir"
 };

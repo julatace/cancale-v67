@@ -52,7 +52,26 @@ export const CLE_VUE_ACHATS = 'vrm_achats_vue';
 export const CLE_VUE_ACHATS_TEL = 'vrm_achats_vue_tel';
 const auTelephone = () => { try { return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 759px)').matches; } catch (_) { return false; } };
 const cleVue = () => (auTelephone() ? CLE_VUE_ACHATS_TEL : CLE_VUE_ACHATS);
-export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; try { return localStorage.getItem(cleVue()) !== 'tableau'; } catch (_) { return true; } };
+// ⚠️ (13 déc., Julien, captures d'Achats à l'ordinateur : « j'ai honte », « le site est parfait sur iPhone mais sur ordi c'est de la
+// merde ») À L'ORDINATEUR, « Liste » n'ouvre PLUS le tableau d'avant (ses six bandes empilées au-dessus du tableau) : elle range les
+// MÊMES cases (En cours, Finalisés, Annulés, Retours) en rangées de tableau, dans l'écran d'Achats (src/natif/ecrans/AchatsV3.jsx,
+// `CLE_RANGEES_ACHATS`). Le choix d'hier (`vrm_achats_vue` = 'tableau', posé par l'ancienne capsule) devient « Liste » UNE fois
+// (`vrm_achats_vue_v2`) ; le tableau d'avant reste joignable (bancs qui jugent ses règles : ils posent les deux clés).
+export const CLE_RANGEES_ACHATS = 'vrm_achats_rangees';
+const MARQUE_V2 = 'vrm_achats_vue_v2';
+function convertirChoixOrdi() {
+  try {
+    if (auTelephone() || localStorage.getItem(MARQUE_V2)) return;
+    localStorage.setItem(MARQUE_V2, '1');
+    if (localStorage.getItem(CLE_VUE_ACHATS) === 'tableau') { localStorage.removeItem(CLE_VUE_ACHATS); localStorage.setItem(CLE_RANGEES_ACHATS, 'liste'); }
+  } catch (_) { /* rien */ }
+}
+export const rangeesAchats = () => { try { return localStorage.getItem(CLE_RANGEES_ACHATS) === 'liste' ? 'liste' : 'photos'; } catch (_) { return 'photos'; } };
+export function poserRangeesAchats(v) {
+  try { if (v === 'liste') localStorage.setItem(CLE_RANGEES_ACHATS, 'liste'); else localStorage.removeItem(CLE_RANGEES_ACHATS); } catch (_) {}
+  try { window.dispatchEvent(new Event('vrm:achats-rangees')); } catch (_) {}
+}
+export const vueAchatsVitrine = () => { if (!designV2Actif()) return false; convertirChoixOrdi(); try { return localStorage.getItem(cleVue()) !== 'tableau'; } catch (_) { return true; } };
 export function poserVueAchats(v) {
   try { if (v === 'tableau') localStorage.setItem(cleVue(), 'tableau'); else localStorage.removeItem(cleVue()); } catch (_) {}
   try { window.dispatchEvent(new Event('vrm:achats-vue')); } catch (_) {}
