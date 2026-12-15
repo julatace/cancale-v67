@@ -2281,7 +2281,9 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       {apresTuiles}
       {/* (13 déc., lot stats-achats) Statistiques d'achats : la feuille de l'app (src/natif/ecrans/StatsAchats.jsx), la même qu'Achats → « ⋯ ». */}
       <div className="vrm-sv-achats-entree" data-sa-entree="">
-        <ListeV3 plate><LigneV3 titre={tr('sa.titre')} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event(EVT_OUVRIR_STATS_ACHATS)); } catch (_) { /* rien */ } }} attrs={{ 'data-sa-ouvrir': 'stats' }}/></ListeV3>
+        <ListeV3 plate><LigneV3 titre={tr('sa.titre')} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event(EVT_OUVRIR_STATS_ACHATS)); } catch (_) { /* rien */ } }} attrs={{ 'data-sa-ouvrir': 'stats' }}/>
+          {/* (15 déc., lot stats-achats-2) La même feuille, ouverte sur le coefficient moyen. */}
+          <LigneV3 titre={tr('sa.coef.entree')} fin="chevron" onClick={() => { try { window.dispatchEvent(new CustomEvent(EVT_OUVRIR_STATS_ACHATS, { detail: 'coef' })); } catch (_) { /* rien */ } }} attrs={{ 'data-sa-ouvrir-coef': 'stats' }}/></ListeV3>
       </div>
       {/* (11 nov., lot stats-plus) En bref (ventes, panier moyen, marge connue), puis « Plus de chiffres ». */}
       <StatsPlus natif={sansPanorama} evolution={sansPanorama ? evolutionCarte : null} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus}

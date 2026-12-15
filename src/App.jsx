@@ -524,6 +524,11 @@ function HotePreparerPhotos() {
 // d'actions (src/enAttente/Nouveau.jsx), chargée au 1er toucher. Publier = le geste qu'avait Ma journée (retiré de Ma journée).
 const Nouveau = lazySur(() => import("./enAttente/Nouveau.jsx"));
 const relierDepuisPlus = () => { try { window.__vrmRelierCible = { cible: '', retour: '', at: Date.now() }; window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:relier-ouvrir')); } catch (_) {} }, 300); } catch (_) {} };
+// (15 déc., lot stats-achats-2 — Julien : « on doit pouvoir ajouter des notes de frais à chaque fois ») « Dépense » du « + » : Argent
+// (Résumé, la carte « Dépenses du mois ») s'ouvre et SA feuille « + Dépense » aussi, le montant prêt à taper (src/natif/ecrans/
+// DepensesMois.jsx, la même écriture `vrm_compta`). La demande est posée en mémoire (15 s) : Argent pas encore monté la prend à son
+// montage ; déjà monté, le signal l'ouvre.
+const ouvrirDepenseDepuisPlus = () => { try { window.__vrmDepenseDemandee = Date.now(); window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=argent' })); setTimeout(() => { try { window.dispatchEvent(new Event('vrm:depense-rapide')); } catch (_) {} }, 350); } catch (_) {} };
 function actionsNouveau() {
   return [
     // (9 déc., atelier-vente) Photos et Galerie ouvrent L'ATELIER DE MISE EN VENTE (src/atelier/Atelier.jsx) : l'appareil photo NATIF
@@ -534,6 +539,7 @@ function actionsNouveau() {
     { cle: 'articles', libelle: tr('nv.articles'), sous: tr('nv.articlesSous'), icone: <Icon name="grid" size={24}/>, onChoisir: () => ouvrirAtelierVente({ articles: true }), attrs: { 'data-ata-ouvrir': '' } },   // (14 déc., filigrane-dossiers) les dossiers du studio, par article : où chacun est publié
     { cle: 'scanner', libelle: tr('nv.scanner'), sous: tr('nv.scannerSous'), icone: <Icon name="scan" size={24}/>, onChoisir: () => ouvrirRetrouver('plus') },
     { cle: 'relier', libelle: tr('nv.relier'), sous: tr('nv.relierSous'), icone: <Icon name="link" size={24}/>, onChoisir: relierDepuisPlus },
+    { cle: 'depense', libelle: tr('nv.depense'), sous: tr('nv.depenseSous'), icone: <Icon name="euro" size={24}/>, onChoisir: ouvrirDepenseDepuisPlus, attrs: { 'data-nv-depense': '' } },
   ];
 }
 // (9 déc., atelier-vente) L'ATELIER DE MISE EN VENTE, monté à la demande (le « + »), au-dessus de l'écran courant.
@@ -29104,7 +29110,7 @@ function useSourcesCarte(liveStats) {
 const OUTILS_ONGLETS = { load, save, onCloudReady, cle: CLE_ONGLETS };
 const OUTILS_AUJOURDHUI = { load, save, onCloudReady, lireTout, entete: () => enTeteSession(), uid: () => AUTH.user?.id || '', extras: lireExtrasRepartition, enLigne: dateMiseEnLigneMs, vue: demanderVue, aVenir: ouvrirArgentAVenir, cle: CLE_CARTES_AUJOURDHUI };
 // (13 déc., lot stats-achats) Ce que lit la marge par marque des Statistiques d'achats (le relevé des ventes et ses annonces).
-const OUTILS_STATS_ACHATS = { lireReleveVentes, lireExtrasRepartition, dateMiseEnLigneMs };
+const OUTILS_STATS_ACHATS = { lireReleveVentes, lireExtrasRepartition, dateMiseEnLigneMs, extractBrand };   // (15 déc.) + la marque écrite dans le titre d'une vente (coefficient par marque)
 // ⟦→ ecrans/Comptabilite.jsx #249⟧
 // (21 nov., lot journee-stats) STATISTIQUES · PILOTAGE ET FINANCES — la question au propriétaire (`valeurChiffre` sur les
 // sources de la carte des chiffres : les MÊMES que Ma journée et Argent), les ventes de la coque et les outils de lecture ;
@@ -33139,7 +33145,8 @@ function AppCoeur() {
   useEffect(()=>{const ouvrir=()=>setCalcOuverte(true);window.addEventListener('vrm:calculette',ouvrir);return()=>window.removeEventListener('vrm:calculette',ouvrir);},[]);
   // (13 déc., lot stats-achats) Statistiques d'achats (Achats → « ⋯ », Argent → Statistiques) : une feuille, une source (src/achats/statsAchats.js).
   const [statsAchatsOuverte,setStatsAchatsOuverte]=useState(false);
-  useEffect(()=>{const ouvrir=()=>setStatsAchatsOuverte(true);window.addEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);return()=>window.removeEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);},[]);
+  // (15 déc., lot stats-achats-2) `detail` 'coef' : la feuille s'ouvre sur le coefficient moyen (Argent → « Coefficient moyen »).
+  useEffect(()=>{const ouvrir=(e)=>setStatsAchatsOuverte(e&&e.detail==='coef'?'coef':true);window.addEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);return()=>window.removeEventListener(EVT_OUVRIR_STATS_ACHATS,ouvrir);},[]);
   // (28 nov., lot sneakers-cote) « Sneakers » : `vrm:sneakers` (detail : la vue — valeur · entonnoir · tags · masse).
   const [snkOuverte,setSnkOuverte]=useState(null);
   useEffect(()=>{const ouvrir=(e)=>{ if (vendReel() !== 'sneakers') return; setSnkOuverte(e&&typeof e.detail==='string'&&e.detail?e.detail:'valeur'); };   /* (28 nov., main-vert) la feuille Sneakers : un vendeur de Sneakers seulement */window.addEventListener('vrm:sneakers',ouvrir);return()=>window.removeEventListener('vrm:sneakers',ouvrir);},[]);
@@ -37079,7 +37086,7 @@ function AppCoeur() {
             ouvrirNumero={(n)=>{ setRpOuvert(false); try{ window.dispatchEvent(new CustomEvent('vrm:fiche-article',{detail:String(n)})); }catch(_){} }}
             ouvrirAnnonces={()=>{ setRpOuvert(false); setTab('cat_annonces'); }} onClose={()=>setRpOuvert(false)}/>
         </React.Suspense>}
-        {statsAchatsOuverte && <GardeEcran nom="stats-achats" feuille onFermer={()=>setStatsAchatsOuverte(false)}><StatsAchatsFeuille Feuille={SheetShell} onClose={()=>setStatsAchatsOuverte(false)} owner={AUTH.user?.id||''} outils={OUTILS_STATS_ACHATS}/></GardeEcran>}
+        {statsAchatsOuverte && <GardeEcran nom="stats-achats" feuille onFermer={()=>setStatsAchatsOuverte(false)}><StatsAchatsFeuille Feuille={SheetShell} onClose={()=>setStatsAchatsOuverte(false)} owner={AUTH.user?.id||''} outils={OUTILS_STATS_ACHATS} vueDepart={statsAchatsOuverte==='coef'?'coef':''}/></GardeEcran>}
         {calcOuverte && <GardeEcran nom="calculette" feuille onFermer={()=>setCalcOuverte(false)}><CalculetteAchat Feuille={SheetShell} onClose={()=>setCalcOuverte(false)} contexte={ctxCalculette} emballages={load(CLE_EMBALLAGES, null)} load={load}/></GardeEcran>}
         {snkOuverte && <GardeEcran nom="sneakers" feuille onFermer={()=>setSnkOuverte(null)}><FeuilleSneakers ouverte vue={snkOuverte} onFermer={()=>setSnkOuverte(null)} load={load} save={save}
           confirmer={({n})=>askConfirm({ title: tr('snk.masse.appliquer',{n}), desc: tr('snk.masse.notePrix'), ok: tr('snk.masse.appliquer',{n}) })}/></GardeEcran>}

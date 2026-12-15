@@ -14,6 +14,8 @@ import { ListeGroupee, LigneListe, IconeV3, PiluleMenu } from '../v3.jsx';
 import { cx } from '../outils.js';
 import { EVT_OUVRIR_STATS_ACHATS } from '../../achats/statsAchats.js';   // (13 déc., lot stats-achats)
 const ouvrirStatsAchats = () => { try { window.dispatchEvent(new Event(EVT_OUVRIR_STATS_ACHATS)); } catch (_) { /* rien */ } };
+// (15 déc., lot stats-achats-2) La même feuille, ouverte sur le coefficient moyen.
+const ouvrirCoef = () => { try { window.dispatchEvent(new CustomEvent(EVT_OUVRIR_STATS_ACHATS, { detail: 'coef' })); } catch (_) { /* rien */ } };
 import '../v4-argent.css';
 import { lazySur } from '../../chargementSur.js';
 import { CompteV4 } from '../CompteV4.jsx';   // (9 déc.) un compte = photo ronde + pseudo
@@ -410,6 +412,7 @@ export function StatsV4({ S }) {
         {S && S.prix ? <LigneListe titre={tr('v4a.st.prix')} fin="chevron" onClick={S.prix} attrs={{ 'data-sv-v4-page': 'prix' }}/> : null}
         {/* (13 déc., lot stats-achats) Statistiques d'achats : la feuille de l'app (src/natif/ecrans/StatsAchats.jsx), la même qu'Achats → « ⋯ ». */}
         <LigneListe titre={tr('sa.titre')} fin="chevron" onClick={ouvrirStatsAchats} attrs={{ 'data-sv-v4-page': 'achats', 'data-sa-ouvrir': 'argent' }}/>
+        <LigneListe titre={tr('sa.coef.entree')} fin="chevron" onClick={ouvrirCoef} attrs={{ 'data-sv-v4-page': 'coef', 'data-sa-ouvrir-coef': 'argent' }}/>
         <LigneListe titre={tr('stats.boostRentable')} fin="chevron" onClick={S ? S.boost : null} attrs={{ 'data-sv-v4-page': 'boost' }}/>
         {S && S.semaine ? <LigneListe titre={tr('v4a.st.semaine')} fin="chevron" onClick={S.semaine} attrs={{ 'data-sv-v4-page': 'semaine', 'data-ouvre-ma-semaine': '' }}/> : null}
       </ListeGroupee>
