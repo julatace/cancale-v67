@@ -269,7 +269,6 @@ html body .rg2-feuille { --rg2-r: 14px; background: var(--n-v3-fond, #F2F2F4) !i
   --n-fond: var(--n-v3-fond, #F2F2F4); --n-carte: var(--n-v3-surface, #FFFFFF); --n-carte-2: var(--n-v3-surface-2, #EDEDF0); --n-bord: var(--n-v3-bord, #E4E4E8);
   --n-trait: var(--n-v3-trait, #E6E6EA); --n-encre: var(--n-v3-encre, #16181D); --n-encre-2: var(--n-v3-gris, #6B6B73); --n-encre-3: var(--n-v3-faible, #6E6E76);
   --n-plein: var(--n-v3-actif, #16181D); --n-sur-plein: var(--n-v3-sur-actif, #FFFFFF); --n-accent: var(--n-v3-actif, #16181D); --n-appui: var(--n-v3-surface-2, #EDEDF0); --n-inactif: var(--n-v3-surface-2, #EDEDF0); }
-html body .rg2-feuille .vrm-fs-tete, html body .rg2-feuille .vrm-fs-poignee-zone { background: var(--n-v3-fond, #F2F2F4) !important; }
 html body .rg2-feuille .vrm-fs-titre { font: 700 22px/28px var(--n-police, system-ui); letter-spacing: -.01em; color: var(--n-v3-encre, #16181D); }
 html body .rg2-feuille .vrm-fs-sous-titre { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); font-variant-numeric: tabular-nums; }
 /* Le compteur de la série : sous « Article 2/3 · N° 13 », en encre, toujours visible (la tête de la feuille ne défile pas). */
@@ -342,3 +341,15 @@ html body .rg2-feuille .rg2-pied { background: var(--n-v3-fond, #F2F2F4) !import
 html body .rg2-feuille .rg2-pied > :last-child .n-bouton, html body .rg2-feuille .rg2-pied > .n-bouton:last-child { min-height: 54px; border-radius: 27px; }
 html body .rg2-feuille .rg2-pied .n-bouton[data-n-variante="plein"], html body .rg2-feuille .rg2-pied .n-bouton.is-plein,
 html body .rg2-feuille .rg2-pied [data-variante="primaire"], html body .rg2-feuille .rg2-pied .sb-btn-plein { background: var(--n-v3-actif, #16181D) !important; color: var(--n-v3-sur-actif, #FFFFFF) !important; border-color: transparent !important; }
+
+/* (15 déc.) Le titre de l'article tient : deux lignes au plus, jamais coupé d'un « … » sur une seule. */
+html body .rg2-feuille .rg2-paire-nom { align-items: flex-start; }
+html body .rg2-feuille .rg2-paire-nom > span:last-child { white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+/* « Les 3 d'un coup » : un lien sobre sous la file (`.sb-lien`), 44 px au doigt, sans fond. */
+html body .rg2-feuille .rg2-file-plus { position: relative; margin: 2px 0 0; }
+html body .rg2-feuille button.rg3-toutes { appearance: none; display: inline-flex; align-items: center; min-height: 36px; margin: 0; padding: 0 2px; border: 0; background: none;
+  color: var(--n-v3-gris, #6B6B73); font: 600 13px/18px var(--n-police, system-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (pointer: coarse) { html body .rg2-feuille button.rg3-toutes { min-height: 44px; } }
+/* La ligne des étapes : chaque morceau centré sur la même ligne (le mot touchable garde ses 44 px au doigt). */
+html body .rg2-feuille .rg3-ici { display: inline-flex; align-items: center; gap: 4px; }
+html body .rg2-feuille .rg3-lignes { align-items: center; }

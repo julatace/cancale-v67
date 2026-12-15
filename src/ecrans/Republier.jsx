@@ -1546,7 +1546,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
           })}
         </ol>) : null}
       {/* (15 déc.) « Les N d'un coup » SOUS la file (à 390 px il coupait le titre de l'article dans l'en-tête). */}
-      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><Bouton variante="discret" data-main-toutes={rang.n} onClick={onToutes}>{tr('rg2.toutes', { n: rang.n })}</Bouton></div> : null}
+      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><button type="button" className="sb-lien rg3-toutes" data-main-toutes={rang.n} onClick={onToutes}>{tr('rg2.toutes', { n: rang.n })}</button></div> : null}
       {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etape === 'fini' && derniere ? (
         <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
           {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
