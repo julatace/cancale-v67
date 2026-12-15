@@ -7,6 +7,9 @@ export default {
   "ap.arreter": "Ferma",
   "ap.fermer": "Chiudi",
 
+  // (14 déc., chiffres-coherents) Un tableau tout à zéro ne dit rien : une phrase, les modèles repliés.
+  "ap.ret.aucun": "Nessun reso né contestazione provati su queste vendite",
+  "ap.ret.voirModeles": {"one": "Vedi {n} modello", "other": "Vedi i {n} modelli"},
   "ap.ret.titre": "Resi e contestazioni per modello",
   "ap.ret.couverture": {"one": "Su {n} vendita provata · {s} senza modello sicuro", "other": "Su {n} vendite provate · {s} senza modello sicuro"},
   "ap.ret.taux": "Resi {r} · Contestazioni {l}",
