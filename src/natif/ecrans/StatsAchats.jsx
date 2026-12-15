@@ -392,11 +392,12 @@ export default function StatsAchats({ owner = '', outils = null, onOuvrirAchats 
     return (
       <div className="n-v4-col n-sa" data-sa="pas-lu" data-sa-vue-choisie={vue}>
         {vues}
-        <div className="n-v4-vide">
+        {/* (15 déc., parcours) Le coefficient pas encore calculable : SON étape « lecture en cours », avec l'avancement des deux sources. */}
+        {vue === 'coef' ? <VueCoefficient P={P} periode={periode} libPer={libPer} owner={owner} outils={outils} onOuvrirAchats={onOuvrirAchats} onFermer={onFermer}/> : <div className="n-v4-vide">
           <p className="n-v4-vide-titre">{tr('sa.pasLu')}</p>
           <p className="n-v4-vide-ligne">{tr('sa.pasLuLigne')}</p>
           {onOuvrirAchats ? <BoutonBlanc onClick={onOuvrirAchats} attrs={{ 'data-sa-ouvrir-achats': '' }}>{tr('sa.ouvrirAchats')}</BoutonBlanc> : null}
-        </div>
+        </div>}
       </div>
     );
   }
