@@ -22,7 +22,10 @@
     --os-pastille: color-mix(in srgb, var(--n-v3-encre) 15%, var(--n-v3-surface));
     position: relative !important; display: grid !important; grid-template-columns: none !important; grid-auto-flow: column !important; grid-auto-columns: minmax(0, 1fr) !important;
     align-items: center !important; justify-content: stretch !important; gap: 0 !important; box-sizing: border-box !important;
-    width: 100% !important; max-width: 100% !important; height: 38px !important; min-height: 0 !important; padding: 3px !important; overflow: visible !important;
+    /* (15 déc., revue-b) « 100 % » plus la marge de page (16 px de chaque côté) : la capsule sortait de 16 px à droite au téléphone
+       (Catalogue, Leboncoin → Ventes). La largeur DISPONIBLE, marges déduites, là où le navigateur la connaît ; banc segmente-dans-ecran. */
+    width: 100% !important; width: -moz-available !important; width: -webkit-fill-available !important; width: stretch !important;
+    max-width: 100% !important; height: 38px !important; min-height: 0 !important; padding: 3px !important; overflow: visible !important;
     border: 0 !important; border-radius: 19px !important; background: var(--os-rail) !important; box-shadow: none !important; }
   html:root:root:root body .n-segmente[data-v3-forme="capsule"]:not(.vrm-cp-regles) > .n-segmente-choix{
     appearance: none !important; -webkit-appearance: none !important; position: relative !important; box-sizing: border-box !important; flex: none !important;

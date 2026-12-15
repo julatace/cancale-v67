@@ -3658,3 +3658,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, relier-en-vente)
 
 - **14 déc. · Onglets par site** : la rangée « Tous les sites · Vinted · Leboncoin · eBay · Vestiaire » est en haut d'Annonces et Ventes au téléphone (elle n'était que dans une feuille) ; Ventes ordinateur n'insère plus Vinted devant les pilules après coup (un clic sur eBay choisissait Vestiaire) ; un seul site ⇒ sa pilule seule ; Paramètres → « Ranger les onglets par site » / Tout ensemble (cet appareil, choix par écran gardé, pastilles de site intactes). `docs/passation/2026-12-14-onglets-sites.md`. Geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, revue-parfaite-b)
+
+- **15 déc. · Zéro défaut (zero-defaut-15dec)** : revue des écrans 390/1512 clair/sombre ; textes (… , « ex. », apostrophes, « » insécables, Retours traduit), Organisation, guichet, titres · `2026-12-15-zero-defaut.md` · geste : aucun.
