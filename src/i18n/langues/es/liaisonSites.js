@@ -144,6 +144,7 @@ export default {
   "lia.vendu.supprimer": "Borrar el anuncio de {site}",
   "lia.vendu.ouvrirVc": "Abrir en Vestiaire",
   "lia.vendu.plusTard": "Más tarde",
+  "lia.vendu.aSupprimer": "El anuncio de {site} debe eliminarse.",
   "lia.vendu.ebayTitre": "¿Retirar el anuncio de eBay del N°{numero}?",
   "lia.vendu.ebayDesc": "El artículo está vendido. eBay termina el anuncio, sin vuelta atrás.",
   "lia.vendu.ebayOui": "Sí, retirar",

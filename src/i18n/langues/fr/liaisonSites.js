@@ -152,6 +152,7 @@ export default {
   "lia.vendu.supprimer": "Supprimer l’annonce {site}",
   "lia.vendu.ouvrirVc": "Ouvrir sur Vestiaire",
   "lia.vendu.plusTard": "Plus tard",
+  "lia.vendu.aSupprimer": "L’annonce {site} est à supprimer.",
   "lia.vendu.ebayTitre": "Retirer l’annonce eBay de N°{numero} ?",
   "lia.vendu.ebayDesc": "L’article est vendu. eBay termine l’annonce, sans retour.",
   "lia.vendu.ebayOui": "Oui, retirer",

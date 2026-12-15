@@ -78,6 +78,10 @@
 .n-lia-groupe + .n-lia-groupe { margin-top: 16px; }
 .n-lia-groupe-titre { margin: 0; font: var(--n-t-legende-fort); color: var(--n-encre-2); text-transform: none; }
 .n-lia-groupe > .n-bouton-bloc { align-self: flex-start; }
+.n-lia-groupe [data-liaison-groupe-ouvrir] .n-glyphe { transition: transform .2s ease; }
+.n-lia-groupe [data-liaison-groupe-ouvrir][aria-expanded="true"] .n-glyphe { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .n-lia-groupe [data-liaison-groupe-ouvrir] .n-glyphe { transition: none; } }
+[data-liaison-apres-vendu] .n-lia-face { max-width: 220px; }   /* l'annonce à supprimer : reconnue, sans cacher le geste */
 .n-lia-carte-vendu { font: var(--n-t-legende-fort); color: var(--n-encre); overflow-wrap: anywhere; }
 
 /* ── Les sorties, sous le plein ── */

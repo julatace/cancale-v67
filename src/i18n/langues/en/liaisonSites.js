@@ -144,6 +144,7 @@ export default {
   "lia.vendu.supprimer": "Delete the {site} listing",
   "lia.vendu.ouvrirVc": "Open on Vestiaire",
   "lia.vendu.plusTard": "Later",
+  "lia.vendu.aSupprimer": "The {site} listing should be deleted.",
   "lia.vendu.ebayTitre": "End the eBay listing for No. {numero}?",
   "lia.vendu.ebayDesc": "The item is sold. eBay ends the listing, no undo.",
   "lia.vendu.ebayOui": "Yes, end it",

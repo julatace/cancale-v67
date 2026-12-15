@@ -350,7 +350,7 @@ export default function LiaisonSites({ cible, actions, Photo, Icon = null, onFer
       <section className="n-lia-bloc">
         <Face><Cote src={ann.photo} Photo={Photo} legende={siteCompte(ann)} sous={ann.titre}/></Face>
         <p className="n-lia-phrase">{tr('lia.vendu.relie', { numero: av.numero, sur: av.sur })}</p>
-        <p className="n-lia-phrase" data-liaison-vendu-indice={ann.plateforme}>{tr('lia.vendu.supprime', { sur: av.sur, site: ann.plateforme })}</p>
+        <p className="n-lia-phrase" data-liaison-vendu-indice={ann.plateforme}>{tr('lia.vendu.aSupprimer', { site: ann.plateforme })}</p>
         {av.texte ? <p className="n-lia-legende-sous" role="status" data-liaison-apres-texte="">{av.texte}</p> : null}
         <div className="n-lia-gestes"><Bouton variante="texte" large indisponible={enCours} attrs={{ 'data-liaison-apres-tard': '' }} onClick={finir}>{tr('lia.vendu.plusTard')}</Bouton></div>
       </section>
@@ -460,7 +460,7 @@ export default function LiaisonSites({ cible, actions, Photo, Icon = null, onFer
               const cartes = x.montre.filter((c) => c !== avant);
               const replie = GROUPES_REPLIES.includes(x.st);
               const tete = replie
-                ? <Bouton variante="texte" large attrs={{ 'aria-expanded': x.ouvert ? 'true' : 'false', 'data-liaison-groupe-ouvrir': x.st, 'data-n': String(x.l.length) }}
+                ? <Bouton variante="texte" icone={<Glyphe nom="chevronBas" taille={18}/>} attrs={{ 'aria-expanded': x.ouvert ? 'true' : 'false', 'data-liaison-groupe-ouvrir': x.st, 'data-n': String(x.l.length) }}
                     onClick={() => setOuverts((o) => { const n = new Set(o); if (n.has(x.st)) n.delete(x.st); else n.add(x.st); return n; })}>{tr('lia.g.' + x.st, { n: x.l.length })}</Bouton>
                 : (x.st === 'aConfirmer' || autresGroupes) && x.l.length ? <h3 className="n-lia-groupe-titre" data-liaison-groupe-titre={x.st}>{tr('lia.g.' + x.st, { n: x.l.length })}</h3> : null;
               const grille = cartes.length ? <div className="n-lia-grille" role="list" data-liaison-grille={cartes.length} data-liaison-grille-statut={x.st}>

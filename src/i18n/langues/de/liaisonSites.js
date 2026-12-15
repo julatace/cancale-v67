@@ -144,6 +144,7 @@ export default {
   "lia.vendu.supprimer": "{site}-Anzeige löschen",
   "lia.vendu.ouvrirVc": "Auf Vestiaire öffnen",
   "lia.vendu.plusTard": "Später",
+  "lia.vendu.aSupprimer": "Die {site}-Anzeige sollte gelöscht werden.",
   "lia.vendu.ebayTitre": "eBay-Anzeige von Nr. {numero} beenden?",
   "lia.vendu.ebayDesc": "Der Artikel ist verkauft. eBay beendet die Anzeige, endgültig.",
   "lia.vendu.ebayOui": "Ja, beenden",
