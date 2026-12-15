@@ -4649,3 +4649,10 @@ que ce soit pareil que l'iPhone ». Trois tours, validés par lui. Tout est dans
   X « ⋯ », I île, L, T, E), chaque partie rouge sur le code d'avant ; `PARTIES=` pour n'en lancer qu'une.
 - ⚠️ `largeur-ordi` (23 nov., « aucun vide à gauche ») date d'avant la colonne centrée : ses rouges sur L1/L2 contredisent cette
   décision (voir le banc lui-même).
+
+### 15 déc. · Livraison (PR #2094) : ce que la CI a corrigé
+- **Aujourd'hui v4 à l'ordinateur** : « N choses à régler » restait sous le titre de l'ancienne grille ; la coque de l'ordinateur ne la pose pas en tête de Messages (`!ordi`). Elle est remise sous le titre de la v4 (`data-tb="alertes"`) : aucune alerte ne disparaît de l'ordinateur.
+- Bancs `offres-objectif`, `aujourdhui-portes-27nov`, `chiffres-coherents`, `compta-finitions`, `ce-matin` : à l'ordinateur, l'ÉCRAN décide (`data-v4-journee` sans choix de période ⇒ jugé comme le téléphone : porte des prix dans Argent, « à envoyer » dans Ventes, entrée Messages de la barre latérale) ; un build d'avant garde ses contrôles.
+- **Argent, graphique sans vente** : la zone garde sa hauteur (la resserrer quand « rien » arrive après la 1re image faisait remonter l'écran de 262 px — onglets-v3 V1, reproduit au ralenti ×6).
+- **Ventes, Annonces** : « Comptes » au bout de la ligne des sites (collé au dernier site, un site lu plus tard le poussait de 143 px — onglets-v3 V1) ; banc ordi-sobre W suit.
+- **Barre latérale** : titres de groupe sur 16 px de ligne (à 900 px de haut la colonne défilait de 8 px — navigation-tache J).

@@ -14,7 +14,8 @@ require('./_porte-banc.cjs');
 //   C. LA COLONNE (1512) : le contenu de chaque écran principal est au CENTRE de la zone (± 8 px), 880 px au plus (1 180 pour
 //      Messages, Ventes et Annonces) ; O. Argent écrit « Ouvre Ventes une fois » au plus une fois.
 //   W. LES FILTRES de Ventes et d'Annonces (1512) : chaque groupe de pilules tient sur UNE ligne, aucune pilule coupée (ni hors de
-//      sa bande, ni bande qui défile) ; « Comptes » sur la ligne des sites (centre ± 2 px), juste après eux (≤ 24 px).
+//      sa bande, ni bande qui défile) ; « Comptes » sur la ligne des sites (centre ± 2 px), après eux, au bout de la ligne (± 2 px :
+//      jamais collé au dernier site, qu'un site lu plus tard pousserait — onglets-v3 V1).
 //   H. L'EN-TÊTE d'un tableau (Ventes, Annonces) : le nom de chaque colonne au droit de ses cellules (± 4 px : bord gauche pour une
 //      colonne à gauche, bord droit pour une colonne de nombres) ; rangées de 64 px.
 //   X. ARGENT : le « ⋯ » sur l'axe de la ligne des pilules (centre ± 2 px).
@@ -216,13 +217,13 @@ const MESURE_TEXTE = () => {
           if (fsc) {
             const b = fsc.querySelector(':scope > .n-fsc-b'); const pil = [...fsc.querySelectorAll('.n-fsc-defile > *')].filter(vis);
             if (b && pil.length) { const rb = b.getBoundingClientRect(), r0 = pil[0].getBoundingClientRect(), rz = pil[pil.length - 1].getBoundingClientRect();
-              comptes = { dy: Math.round(((rb.top + rb.bottom) / 2 - (r0.top + r0.bottom) / 2) * 10) / 10, ecart: Math.round(rb.left - rz.right) }; }
+              comptes = { dy: Math.round(((rb.top + rb.bottom) / 2 - (r0.top + r0.bottom) / 2) * 10) / 10, ecart: Math.round(rb.left - rz.right), bout: Math.round(fsc.getBoundingClientRect().right - (parseFloat(getComputedStyle(fsc).paddingRight) || 0) - rb.right) }; }
           }
           return { res, comptes };
         });
         const mauvais = w.res.filter((x) => x.lignes > 1 || x.coupees.length || x.defile);
         dit(w.res.length >= 2 && !mauvais.length, `W ${th} ${nom} : chaque groupe de pilules sur UNE ligne, aucune coupée (${w.res.length} groupes)`, mauvais.length ? mauvais : w.res);
-        dit(!!w.comptes && Math.abs(w.comptes.dy) <= 2 && w.comptes.ecart <= 24, `W ${th} ${nom} : « Comptes » sur la ligne des sites, juste après eux`, w.comptes);
+        dit(!!w.comptes && Math.abs(w.comptes.dy) <= 2 && w.comptes.ecart >= 0 && Math.abs(w.comptes.bout) <= 2, `W ${th} ${nom} : « Comptes » sur la ligne des sites, après eux, au bout de la ligne`, w.comptes);
         const h = await o.pg.evaluate(() => {
           const t = document.querySelector('.vrm-main table.n-tt-table'); if (!t) return null;
           const tr = [...t.querySelectorAll('tbody tr')].find((x) => x.querySelectorAll('td').length > 4); if (!tr) return null;

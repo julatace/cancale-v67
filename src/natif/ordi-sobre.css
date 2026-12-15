@@ -235,7 +235,8 @@
 
 /* 15 · LES TABLEAUX DE VENTES ET D'ANNONCES (14 déc., 3e tour du coordinateur) — dans 1 180 px (§9) :
    · chaque rangée de filtres sur UNE ligne : les sites, puis les états (« Retours et litiges » n'est plus coupé : la bande de 560 px
-     tombe), « Comptes · Tous » juste après les sites, sur leur ligne ;
+     tombe), « Comptes · Tous » après les sites, sur leur ligne, AU BOUT de la ligne (pas collé au dernier site : un site lu après
+     la 1re image ajoute sa pilule et poussait « Comptes » de 143 px — onglets-v3 V1, rouge en CI le 15 déc.) ;
    · le tableau : l'article prend 40 %, les autres colonnes se partagent le reste (plus de « Achat N° Prix Statut » serrés à droite
      d'un grand vide) ; une rangée de 64 px et 16 px de chaque côté, comme une rangée du téléphone ; vignette de 44 ;
    · une colonne de nombres (alignée à droite) pose son ↕ AVANT son nom : le nom finit au bord des nombres.
@@ -244,7 +245,6 @@
 @media (min-width: 1024px) {
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-vt-segment { max-width: none !important; }
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-vt-segment-seul .n-segmente { flex: 0 1 auto !important; }
-  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-fsc > .n-fsc-defile { flex: 0 1 auto !important; }
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-outils { flex-wrap: nowrap !important; }
   /* l'article : 40 % au plus, jamais une largeur imposée par son titre (`max-width: 0` : 180 px au moins, il s’abrège en « … » plutôt que de pousser le
      tableau hors de l'écran — 1 280 px, volet d'une vente ouvert ; banc ventes-largeur) */
