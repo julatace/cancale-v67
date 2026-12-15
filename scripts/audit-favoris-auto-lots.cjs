@@ -52,6 +52,14 @@ const MUTATIONS = {
   'robot-premier-invente': [['src/robotFavoris.js', "const d = s.premier ? { d: s.premier } : null;", "const d = { d: s.premier || s.debut + 10 * 60000 };"]],
   'app-ecrits-sans-agent': [['src/favorisPilote/pilote.js', "jobsTous.filter((j) => j && j.auto === true && j.etat === 'envoye' && j.notificationId)", "[].filter((j) => j)"]],
   'auto-allume-defaut': [['src/favorisAuto.js', 'actif: false,', 'actif: true,']],
+  // (15 déc., Julien : « Pk 25 mins fait direct », « Fait 1 a 2 mins ») le premier tout de suite, puis 1 à 2 min, jamais deux fois le même.
+  'premier-10-60-min': [['src/favorisAuto.js', "  return tirageSecondes(AUTO_PREMIER_MS, 'attente:' + notificationId);", "  const a = Number(reglages?.attenteMin), b = Number(reglages?.attenteMax);\n  return Math.round((a + hasardAuto('attente:' + notificationId) * (b - a)) * 60000);"]],
+  'ecart-3-12-min': [['src/favorisAuto.js', 'export const AUTO_ECART_MS = [60000, 120000];', 'export const AUTO_ECART_MS = [3 * 60000, 12 * 60000];']],
+  'ecart-repete': [['src/favorisAuto.js', 'if (bornes[0] + k * 1000 === Number(precedent))', 'if (false)']],
+  'ecart-precedent-ignore': [['api/_lib/favoris-file.js', 'ecartAutoMs(jeton,g.dernierEcartAuto)', 'ecartAutoMs(jeton)']],
+  'ecart-precedent-oublie': [['api/_lib/favoris-file.js', 'else g.dernierEcartAuto=delai;', '']],
+  'robot-jamais-maintenant': [['src/robotFavoris.js', 's.premier - t <= RF_MAINTENANT_MS', 'false']],
+  'serveur-deux-messages-meme-lecture': [['api/_lib/favoris-auto.js', "let ajoute=false,etat=e.etat,nouvelle=false;", "let ajoute=false,etat=e.etat==='occupe'?'libre':e.etat,nouvelle=false;if(e.etat==='occupe')e.etat='libre';"]],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
 if (process.argv.includes('--prouve')) {
@@ -142,6 +150,33 @@ async function serveur() {
   dit(r2.valeur.premierA === t + 25 * MIN, 'S13 le favori attend encore ⇒ premierA = la fin de SON attente (t + 25 min)', r2.valeur);
   const r3 = A.ajouterAuto(allume(), { owner: OWNER, maintenant: t, choisi: null, message: 'x', offre: null, cibles });
   dit(!('premierA' in r3.valeur), 'S14 rien de daté ⇒ premierA absent (« — » chez le robot), jamais une heure inventée', r3.valeur);
+  // (15 déc., Julien : « Pk 25 mins fait direct ») LE PREMIER PART TOUT DE SUITE : 20 à 60 s après le favori, à la seconde, au hasard.
+  { const att = Array.from({ length: 300 }, (_, k) => FA.attenteFavoriMs('nf' + k, REG));
+    dit(att.every((x) => Number.isInteger(x) && x >= 20000 && x <= 60000 && x % 1000 === 0) && new Set(att).size >= 35, 'S15 attente avant le premier message : 20 à 60 s au hasard (300 favoris tirés), plus jamais 10 à 60 min', [Math.min(...att), Math.max(...att), new Set(att).size]);
+    const dA = allume(), res = (id) => ({ notificationId: id, itemId: 'i' + id, recipientId: 'r' + id, initiator: 'native-banc' });
+    const vuA = A.trierFavorisAuto({ lignes: [{ id: 'p1', date: new Date(t - 90000).toISOString() }], d: dA, owner: OWNER, maintenant: t, resoudre: res });
+    const vuB = A.trierFavorisAuto({ lignes: [{ id: 'p2', date: new Date(t - 5000).toISOString() }], d: dA, owner: OWNER, maintenant: t, resoudre: res });
+    dit(vuA.prets.length === 1 && vuB.prets.length === 0 && vuB.prochainFavori - t >= 15000 && vuB.prochainFavori - t <= 55000, 'S16 un favori vu il y a 90 s part MAINTENANT ; vu il y a 5 s, il part dans moins d’une minute', { a: vuA.prets.length, dans: vuB.prochainFavori - t }); }
+  // (15 déc., Julien : « Fait 1 a 2 mins ») ENTRE DEUX MESSAGES : 1 à 2 min au hasard, à la seconde, jamais deux fois de suite le même.
+  { const ec = Array.from({ length: 300 }, (_, k) => FA.ecartAutoMs('jeton-' + k));
+    const jamais = Array.from({ length: 200 }, (_, k) => { const p = FA.ecartAutoMs('j' + k); return FA.ecartAutoMs('j' + k, p) !== p; }).every(Boolean);
+    dit(ec.every((x) => Number.isInteger(x) && x >= 60000 && x <= 120000 && x % 1000 === 0) && new Set(ec).size >= 45 && jamais, 'S17 écart entre deux messages : 1 à 2 min au hasard (300 tirés), jamais deux fois de suite le même (200 collisions forcées)', [Math.min(...ec), Math.max(...ec), new Set(ec).size, jamais]);
+    const gR = rs.data && rs.data.groupes[OWNER], dl = gR && gR.prochain - (t + 1000);
+    dit(gR && dl >= 60000 && dl <= 120000 && gR.dernierEcartAuto === dl, 'S18 la file réserve le message auto avec 1 à 2 min avant le suivant, et garde cet écart pour ne pas le retirer', { dl, garde: gR && gR.dernierEcartAuto });
+    // L'écart d'avant tombe EXACTEMENT sur le tirage de ce jeton : la file en tire un autre (jamais deux fois de suite le même).
+    const dC = JSON.parse(JSON.stringify(r1.data)); dC.groupes[OWNER].dernierEcartAuto = FA.ecartAutoMs('jeton-banc-1');
+    const rsC = F.reserverFile(dC, { owner: OWNER, maintenant: t + 1000, jeton: 'jeton-banc-1' });
+    const dlC = rsC.data && rsC.data.groupes[OWNER].prochain - (t + 1000);
+    dit(dlC >= 60000 && dlC <= 120000 && dlC !== FA.ecartAutoMs('jeton-banc-1'), 'S19 la file passe l’écart d’avant au tirage : le même écart n’est jamais repris deux fois de suite', { dlC, avant: FA.ecartAutoMs('jeton-banc-1') }); }
+  // Deux favoris de la MÊME personne vus dans la MÊME lecture, tous deux prêts tout de suite : UN seul message posé (le lot de
+  //    l'extension couvre les deux, L1) ; tant qu'il est en vol, rien d'autre ne part ; après lui, le 2ᵉ n'est plus à venir (S11).
+  { const dL = allume(), res = (id) => ({ n1: { notificationId: 'n1', itemId: '101', recipientId: '201', initiator: 'x' }, n2: { notificationId: 'n2', itemId: '102', recipientId: '201', initiator: 'x' } })[id];
+    const lignes = [{ id: 'n1', date: new Date(t - 70000).toISOString() }, { id: 'n2', date: new Date(t - 65000).toISOString() }];
+    const tri = A.trierFavorisAuto({ lignes, d: dL, owner: OWNER, maintenant: t, resoudre: res });
+    const a1 = A.ajouterAuto(dL, { owner: OWNER, maintenant: t, choisi: tri.prets[0], message: 'x', offre: null, cibles });
+    const a2 = A.ajouterAuto(a1.data, { owner: OWNER, maintenant: t + 1000, choisi: tri.prets[1], message: 'x', offre: null, cibles });
+    const jobs = ((a2.data || a1.data).groupes[OWNER].jobs || []).filter((j) => j.auto);
+    dit(tri.prets.length === 2 && a1.valeur.ajoute === true && jobs.length === 1 && jobs[0].lotAuto === true && a2.valeur.ajoute !== true, 'S20 deux favoris d’une même personne dans la même lecture ⇒ UN message (le lot), jamais deux', { prets: tri.prets.length, jobs: jobs.map((j) => j.id), second: a2.valeur.etat }); }
 }
 
 // ── L · le lot dans l'extension ───────────────────────────────────────────
@@ -210,11 +245,17 @@ async function robot() {
   const R = await import(path.join(SRC, 'src', 'robotFavoris.js'));
   const fr = (await import(path.join(SRC, 'src', 'i18n', 'langues', 'fr', 'robotFavoris15dec.js'))).default;
   const dire = (p) => { let s = fr['robotfav.' + p.cle]; if (!s) return '?' + p.cle; for (const [k, v] of Object.entries(p.v || {})) s = s.split('{' + k + '}').join(k === 'h' ? new Date(v).toISOString().slice(11, 16) : k === 'd' ? String(R.rfDans(v, T0)) : String(v)); return s; };
-  const phr = (s) => (R.rfPhrases(s) || []).map((p) => String(dire(p)).replace(/\u00a0/g, ' '));
+  const phr = (s) => (R.rfPhrases(s, T0) || []).map((p) => String(dire(p)).replace(/\u00a0/g, ' '));
   let s = R.rfSuivante(null, { quoi: 'tour', aVenir: 4, premierA: T0 + 25 * MIN }, T0);
-  dit(phr(s)[0] === 'Tu as 4 nouveaux favoris. Le premier part dans 25 min, puis un toutes les 3 à 12 min.', 'R1 le début dit QUAND part le premier : « Tu as 4 nouveaux favoris. Le premier part dans 25 min, puis un toutes les 3 à 12 min. »', phr(s));
+  dit(phr(s)[0] === 'Tu as 4 nouveaux favoris. Le premier part dans 25 min, puis un toutes les 1 à 2 min.', 'R1 un premier retardé (ex. écart en cours) : « Tu as 4 nouveaux favoris. Le premier part dans 25 min, puis un toutes les 1 à 2 min. »', phr(s));
+  // (15 déc., Julien : « Pk 25 mins fait direct ») le premier prévu d'ici un écart ⇒ « maintenant ».
+  { const sm = R.rfSuivante(null, { quoi: 'tour', aVenir: 4, premierA: T0 + 40000 }, T0);
+    dit(phr(sm)[0] === 'Tu as 4 nouveaux favoris. J’envoie le premier maintenant, puis un toutes les 1 à 2 min.', 'R1f le premier part tout de suite : « Tu as 4 nouveaux favoris. J’envoie le premier maintenant, puis un toutes les 1 à 2 min. »', phr(sm));
+    const sm1 = R.rfSuivante(null, { quoi: 'tour', aVenir: 1, premierA: T0 }, T0);
+    dit(phr(sm1)[0] === 'Tu as 1 nouveau favori. Je l’envoie maintenant.', 'R1g un seul favori, tout de suite : « Je l’envoie maintenant. »', phr(sm1));
+    dit((R.rfPhrases(sm) || [])[0].cle === 'annonce', 'R1h sans horloge, le robot ne dit jamais « maintenant » (il dit l’heure)', R.rfPhrases(sm)); }
   const s0 = R.rfSuivante(null, { quoi: 'tour', aVenir: 4 }, T0);
-  dit(phr(s0)[0] === 'Tu as 4 nouveaux favoris. Heure du premier envoi : —. Puis un toutes les 3 à 12 min.', 'R1b l’heure pas sue ⇒ « — », jamais une heure inventée', phr(s0));
+  dit(phr(s0)[0] === 'Tu as 4 nouveaux favoris. Heure du premier envoi : —. Puis un toutes les 1 à 2 min.', 'R1b l’heure pas sue ⇒ « — », jamais une heure inventée', phr(s0));
   const s1 = R.rfSuivante(null, { quoi: 'tour', aVenir: 1, premierA: T0 + 25 * MIN }, T0);
   dit(phr(s1)[0] === 'Tu as 1 nouveau favori. Il part dans 25 min.', 'R1c un seul favori : « Il part dans 25 min. »', phr(s1));
   // (revue) L'app compte les messages de l'agent comme le robot : un favori écrit par l'agent est « Envoyé » (case « Écrits »).

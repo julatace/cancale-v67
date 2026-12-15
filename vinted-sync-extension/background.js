@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.652.0';
+const CODE_VERSION = '5.653.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -32441,7 +32441,7 @@ async function agentFavorisPour(uid) {
     prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}) } : null,
     journal: st.journal && Array.isArray(st.journal[u]) ? st.journal[u].slice(0, 20) : [],
     // 15 déc. (`robotfavoris`) : la série que dit le robot, et l'interrupteur « Proposer un lot » (lu chez VRM ; null = pas su).
-    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice() };
+    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice(), premier: GARDES_APP.RF_PREMIER_S.slice() };
 }
 // « Pause » / « Reprendre » de l'agent (SON toucher, compte de l'onglet seulement).
 async function agentFavorisGeste(msg, sender) {
@@ -32552,7 +32552,7 @@ function rfNoter(uid, ev) {
 }
 // La série d'un compte (lue, remise en forme) et ses phrases ; `null` : rien à dire.
 async function rfSerieDe(uid) {
-  try { const m = (await chrome.storage.local.get(ROBOT_FAVORIS))[ROBOT_FAVORIS] || {}; const s = GARDES_APP.rfLue(m[String(uid)]); return s ? { serie: s, phrases: GARDES_APP.rfPhrases(s) } : null; } catch (_) { return null; }
+  try { const m = (await chrome.storage.local.get(ROBOT_FAVORIS))[ROBOT_FAVORIS] || {}; const s = GARDES_APP.rfLue(m[String(uid)]); return s ? { serie: s, phrases: GARDES_APP.rfPhrases(s, Date.now()) } : null; } catch (_) { return null; }
 }
 // Pour la présence (l'app la lit) : les séries de ce navigateur, 5 comptes au plus.
 async function agentPourPresence() {
@@ -46950,6 +46950,8 @@ var __gardesApp = (() => {
     RAISONS_SAUT: () => RAISONS_SAUT,
     RF_CODES_ARRET: () => RF_CODES_ARRET,
     RF_ECART_MIN: () => RF_ECART_MIN,
+    RF_MAINTENANT_MS: () => RF_MAINTENANT_MS,
+    RF_PREMIER_S: () => RF_PREMIER_S,
     SITES_AUSSI: () => SITES_AUSSI,
     apercuRepub: () => apercuRepub,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
@@ -48056,7 +48058,8 @@ ${lettre[1]}`;
   var AUTO_PAUSE_MS = 24 * 3600 * 1e3;
   var AUTO_FAVORI_MAX_MS = 72 * 3600 * 1e3;
   var AUTO_RECONTACT_MS = 30 * 24 * 3600 * 1e3;
-  var AUTO_ECART_MS = [3 * 6e4, 12 * 6e4];
+  var AUTO_ECART_MS = [6e4, 12e4];
+  var AUTO_PREMIER_MS = [2e4, 6e4];
   var AUTO_CAPTURE_MAX_MS = 2 * 36e5;
   var entier = (v2, min, max, msg) => {
     const s = String(v2 ?? "").trim();
@@ -49742,6 +49745,8 @@ ${desc}`);
 
   // src/robotFavoris.js
   var RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 6e4), Math.round(AUTO_ECART_MS[1] / 6e4)];
+  var RF_MAINTENANT_MS = AUTO_ECART_MS[1];
+  var RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1e3), Math.round(AUTO_PREMIER_MS[1] / 1e3)];
   var RF_CODES_ARRET = ["vinted", "captcha", "tout", "pause", "quota", "jour", "horaires", "precieux", "onglet", "geste", "eteint"];
   var RF_FINI_GARDE_MS = 30 * 6e4;
   var RF_VIE_MS = 24 * 36e5;
@@ -49822,12 +49827,15 @@ ${desc}`);
     if (q === "eteint") return rfActive(s) ? pose(Object.assign({}, s, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
     return avant;
   }
-  function rfPhrases(serie) {
+  function rfPhrases(serie, maintenant) {
     const s = rfLue(serie);
     if (!s) return null;
     if (s.etat === "annonce") {
       const d = s.premier ? { d: s.premier } : null;
-      return s.total === 1 ? [{ cle: d ? "annonce_1" : "annonce_1_0", v: d || {} }] : [{ cle: d ? "annonce" : "annonce_0", v: Object.assign({ n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {}) }];
+      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s.premier - t <= RF_MAINTENANT_MS;
+      const v2 = Object.assign({ n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
+      if (s.total === 1) return [{ cle: tout ? "annonce_1_maintenant" : d ? "annonce_1" : "annonce_1_0", v: tout ? {} : d || {} }];
+      return [{ cle: tout ? "annonce_maintenant" : d ? "annonce" : "annonce_0", v: tout ? { n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v2 }];
     }
     if (s.etat === "cours") return [{ cle: "cours", v: { f: s.faits, n: s.total } }];
     if (s.etat === "arret") {

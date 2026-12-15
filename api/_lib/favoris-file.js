@@ -212,8 +212,8 @@ export function reserverFile(d,{owner,maintenant,jeton,suivi='',exclus=new Set()
     if(!g.jobs.some(x=>x.etat==='attente'))g.active=false;
     return {data:d,valeur:{vue:vueFile(d,owner)}};
   }
-  const delai=j.auto?ecartAutoMs(jeton):(plageValide(j.plage)?delaiRythme(plageValide(j.plage),jeton,g.dernierDelai):RYTHMES_FAVORIS[j.rythme]?delaiRythme(j.rythme,jeton,g.dernierDelai):delaiFavori(j.intervalleMinutes,j.intervalleMax,jeton));
-  if(!j.auto)g.dernierDelai=delai;
+  const delai=j.auto?ecartAutoMs(jeton,g.dernierEcartAuto):(plageValide(j.plage)?delaiRythme(plageValide(j.plage),jeton,g.dernierDelai):RYTHMES_FAVORIS[j.rythme]?delaiRythme(j.rythme,jeton,g.dernierDelai):delaiFavori(j.intervalleMinutes,j.intervalleMax,jeton));
+  if(!j.auto)g.dernierDelai=delai;else g.dernierEcartAuto=delai;   // (15 déc.) l'écart auto non plus jamais deux fois le même
   // Le quota du mode auto se compte à la RÉSERVATION (comme `tentatives`) : une
   // réponse perdue ne libère jamais une place.
   if(j.auto)d.autoEnvois=[...(Array.isArray(d.autoEnvois)?d.autoEnvois:[]).filter(x=>x>maintenant-86400000),maintenant];

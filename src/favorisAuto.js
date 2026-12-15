@@ -13,7 +13,7 @@
 //      personne déjà contactée dans les 30 derniers jours (tous articles) ;
 //   2. un seul message par personne et par article, pour toujours ;
 //   3. jamais une paire réservée, vendue, en pause, masquée ou vendue ailleurs ;
-//   4. une attente tirée au hasard après le favori (10–60 min par défaut) ;
+//   4. une attente tirée au hasard après le favori (15 déc., Julien « Pk 25 mins fait direct » : 20 à 60 s, `AUTO_PREMIER_MS`) ;
 //   5. des plages horaires (9 h–21 h, heure de Paris) et des jours au choix ;
 //   6. 30 messages / 24 h glissantes et 12 / heure par compte Vinted, EN PLUS du
 //      plafond d'actions de l'extension ; montée progressive 10 → 20 → réglage ;
@@ -37,11 +37,17 @@ export const AUTO_PAUSE_MS = 24 * 3600 * 1000;
 export const AUTO_FAVORI_MAX_MS = 72 * 3600 * 1000;
 // 30 jours : une personne déjà contactée (tous articles) n'est pas recontactée.
 export const AUTO_RECONTACT_MS = 30 * 24 * 3600 * 1000;
-// Entre deux messages automatiques d'un même compte : 3 à 12 min, tiré au hasard
+// Entre deux messages automatiques d'un même compte : tiré au hasard, à la seconde, jamais deux fois de suite le même
 // (déterministe sur le jeton : un comparer-et-échanger rejoué tire le même).
-// ⚠️ 5.459.1 : un défaut PROTÉGÉ (CLAUDE.md §3 « Ne PAS changer les défauts sans qu'il le demande ») — l'agent autonome le garde ;
-//    seule la pause de SES envois à la main est de 20 à 60 s. `audit-favoris-agent` le vérifie (mutation « ecart-20-60 »).
-export const AUTO_ECART_MS = [3 * 60000, 12 * 60000];
+// ⚠️ 15 déc. (Julien : « Fait 1 a 2 mins ») : 1 à 2 min (3 à 12 min avant, défaut protégé changé SUR SA DEMANDE). Les plafonds
+//    (favoris par heure, actions par heure, jour), la garde du compte de l'onglet, la pause 403/429 et l'arrêt au captcha ne
+//    changent pas : le plafond de l'heure atteint, l'agent attend et le robot dit l'heure de reprise.
+//    `audit-favoris-agent` (mutation « ecart-3-12 ») et `audit-favoris-auto-lots` le vérifient.
+export const AUTO_ECART_MS = [60000, 120000];
+// 15 déc. (Julien : « Pk 25 mins fait direct ») : le PREMIER message d'un favori part 20 à 60 s après le favori (tiré au hasard,
+//    déterministe sur le favori), plus le temps d'écriture de l'extension — plus 10 à 60 min. Les réglages `attenteMin` /
+//    `attenteMax` restent lus et validés (réglages déjà posés) mais ne décident plus de rien.
+export const AUTO_PREMIER_MS = [20000, 60000];
 // Les réponses qui disent « ralentis » ou « robot » : le mode auto se met en
 // pause 24 h sur ce compte (dite dans l'app avec l'heure de reprise).
 export const AUTO_FREINS = ['pause_vinted', 'vinted_frein', 'vinted_robot'];
@@ -117,14 +123,21 @@ export function hasardAuto(graine) {
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
-// L'attente après le favori, en ms, tirée entre le minimum et le maximum
-// (déterministe sur le favori : le même favori garde la même heure prévue).
-export function attenteFavoriMs(notificationId, reglages) {
-  const a = Number(reglages?.attenteMin), b = Number(reglages?.attenteMax);
-  return Math.round((a + hasardAuto('attente:' + notificationId) * (b - a)) * 60000);
+// Tirer à la seconde dans [a, b] ms, jamais `precedent` (deux tirages de suite ne tombent jamais sur la même valeur).
+function tirageSecondes(bornes, graine, precedent) {
+  const pas = Math.round((bornes[1] - bornes[0]) / 1000) + 1;
+  let k = Math.floor(hasardAuto(graine) * pas);
+  if (bornes[0] + k * 1000 === Number(precedent)) k = (k + 1 + Math.floor(hasardAuto('autre:' + graine) * (pas - 1))) % pas;
+  return bornes[0] + k * 1000;
 }
-export function ecartAutoMs(graine) {
-  return Math.round(AUTO_ECART_MS[0] + hasardAuto('ecart:' + graine) * (AUTO_ECART_MS[1] - AUTO_ECART_MS[0]));
+// L'attente après le favori, en ms : 20 à 60 s (`AUTO_PREMIER_MS`), déterministe sur le favori (le même favori garde la même
+// heure prévue). `reglages` n'est plus lu (15 déc.) — la signature reste pour les appelants.
+export function attenteFavoriMs(notificationId, reglages) { // eslint-disable-line no-unused-vars
+  return tirageSecondes(AUTO_PREMIER_MS, 'attente:' + notificationId);
+}
+// L'écart entre deux messages automatiques : 1 à 2 min, jamais le même que le précédent (`precedent`, en ms).
+export function ecartAutoMs(graine, precedent) {
+  return tirageSecondes(AUTO_ECART_MS, 'ecart:' + graine, precedent);
 }
 
 // Pourquoi une annonce ne peut PAS recevoir un message automatique — `null` si
