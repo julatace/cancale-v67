@@ -2435,7 +2435,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
     const n=norm(input);
     // (23 nov., robot chaque-bouton) Champ vide : « Ajouter » met le doigt dans le champ (avant : rien ne se passait).
     if(!n){ try { champNumRef.current && champNumRef.current.focus(); } catch (_) {} return; }
-    if(stockVinted.includes(n)){ toast(tr('td.stk.dejaDansStock', { num: n })); setInput(''); return; }
+    if(stockVinted.some(x=>norm(x)===n)){ toast(tr('td.stk.dejaDansStock', { num: n })); setInput(''); return; }   // (15 déc., revue-b) « 007 » déjà là = « 7 »
     const u=[...stockVinted,n];
     setStockVinted(u); save('vinted_stock_vinted',u);
     setInput('');
@@ -2445,7 +2445,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
   const addBulk=()=>{
     const parts=bulk.split(/[\s,;]+/).map(norm).filter(Boolean);
     if(parts.length===0){ toast(tr('stock.aucunNumeroDetecte')); return; }
-    const set=new Set(stockVinted);
+    const set=new Set(stockVinted.map(norm));   // (15 déc., revue-b) comparé par cleNum, comme la liste
     let added=0;
     parts.forEach(p=>{ if(!set.has(p)){ set.add(p); added++; } });
     const u=Array.from(set);
@@ -2455,8 +2455,10 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
   };
 
   // Retire un numéro manuellement
+  // (15 déc., revue-b) La pastille montre le N° NORMALISÉ (cleNum) : un N° rangé « 007 » ou « b12 » (saisi avant le 11 nov.)
+  // ne se retirait pas — `x!==n` ne trouvait rien, le toucher ne faisait rien. Comparé par cleNum.
   const removeOne=(n)=>{
-    const u=stockVinted.filter(x=>x!==n);
+    const u=stockVinted.filter(x=>norm(x)!==n);
     setStockVinted(u); save('vinted_stock_vinted',u);
   };
 
@@ -2478,7 +2480,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
   //  - "au garage mais pas en ligne" : numéro présent au garage mais pas dans Stock Vinted
   //    (=> paire stockée mais pas annoncée : peut-être à mettre en ligne)
   const enLignePasGarage=useMemo(()=>
-    stockVinted.map(norm).filter(n=>n&&!garageNums.has(n)).sort((a,b)=>(+a||0)-(+b||0))
+    [...new Set(stockVinted.map(norm))].filter(n=>n&&!garageNums.has(n)).sort(triNum)
   ,[stockVinted,garageNums]);
 
   // ⚠️ Le garage 3D est-il seulement utilise ? Sans ca, « en ligne mais absent
@@ -2489,7 +2491,7 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
   const [ecartsMax, setEcartsMax] = useState(200);
   const [listeMax, setListeMax] = useState(200);
   const garagePasEnLigne=useMemo(()=>
-    Array.from(garageNums).filter(n=>!stockSet.has(n)).sort((a,b)=>(+a||0)-(+b||0))
+    Array.from(garageNums).filter(n=>!stockSet.has(n)).sort(triNum)
   ,[garageNums,stockSet]);
 
   // Une recherche remet la tranche a zero : sinon on croirait que les derniers
@@ -2497,7 +2499,9 @@ function StockVinted({stockVinted,setStockVinted,garageGrid,invoices}) {
   useEffect(()=>{ setListeMax(200); },[search]);
   // Liste filtrée pour l'affichage
   const liste=useMemo(()=>{
-    const arr=[...stockVinted].map(norm).sort((a,b)=>(+a||0)-(+b||0));
+    // (15 déc., revue-b) Un N° une fois (deux saisies « 7 » et « 007 » = deux pastilles de la même clé React) ; ordre triNum
+    // (« B12 » après les N° simples, par valeur — avant, tous les N° à lettres valaient 0 et sautaient).
+    const arr=[...new Set(stockVinted.map(norm).filter(Boolean))].sort(triNum);
     const q=norm(search).toLowerCase();
     if(!q) return arr;
     return arr.filter(n=>n.toLowerCase().includes(q));

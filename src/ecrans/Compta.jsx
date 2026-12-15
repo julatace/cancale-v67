@@ -461,8 +461,10 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
 
   const parStatut=useMemo(()=>({all:catalog.length,stock:catalog.filter(p=>p.status==='stock').length,vendu:catalog.filter(p=>p.status==='vendu').length}),[catalog]);
   const fullList=useMemo(()=>catalog
-    .filter(p=>p.id.toString().includes(search.trim())&&(filter==='all'||p.status===filter))
-    .sort((a,b)=>+a.id-+b.id),[catalog,search,filter]);
+    .filter(p=>String(p.id==null?'':p.id).toLowerCase().includes(search.trim().toLowerCase())&&(filter==='all'||p.status===filter))
+    // (15 déc., revue-b) Un N° à lettres (« B125 », l'archive de la 013) : `+a.id-+b.id` rendait NaN et le tri sautait au hasard
+    // (une page de 50 mélangée). Ordre stable : les N° simples par valeur, puis les N° à lettres par lettre et valeur.
+    .sort((a,b)=>String(a.id).localeCompare(String(b.id),'fr',{numeric:true,sensitivity:'base'})),[catalog,search,filter]);
   const totalPages=Math.max(1,Math.ceil(fullList.length/PER_PAGE));
   const currentPage=page===null?totalPages-1:Math.min(page,totalPages-1);
   const list=showAll?fullList:fullList.slice(currentPage*PER_PAGE,(currentPage+1)*PER_PAGE);
