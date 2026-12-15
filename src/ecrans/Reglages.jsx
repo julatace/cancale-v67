@@ -209,7 +209,7 @@ import { ligneEmailsCompte } from "../emailsCompteLie.js";
 // (11 nov., lot traduction) Les textes de Paramètres passent par `tr()` (src/i18n/index.js).
 import { tr, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n } from '../i18n/index.js';
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., audit a11y O1) les fenêtres faites main
-import { useLangue } from '../i18n/react.js';
+import { useLangue, trj } from '../i18n/react.js';
 import { ReglagesAidesAccueil } from '../accueilReste/AccueilReste.jsx';   // (14 nov., idées 136 139 140 147)
 import MIGRATION_SQL from "../../supabase/migrations/001-multi-utilisateurs.sql?raw";
 import { accompagner } from '../accompagnement.js';   // (14 nov.) pendant, après, échec d'un geste (src/ui/Accompagne.jsx)
@@ -4031,7 +4031,7 @@ function FermerCompte({ onExporter }) {
               <div data-supprimer-quand={info.vide ? 'tout-de-suite' : 'dans-30-jours'} style={txt}>
                 {info.vide
                   ? tr('sup.vide')
-                  : tr('sup.grace', { n: info.graceJours || 30 })}
+                  : trj('sup.grace', { duree: <b data-supprimer-duree={info.graceJours || 30} style={{ color: C.text }}>{tr('sup.graceDuree', { n: info.graceJours || 30 })}</b> })}
               </div>
               {info.prevueSu === false && <div data-supprimer-prevue="pas-su" style={{ ...txt, marginTop: 6, color: C.warn }}>{tr('sup.prevuePasSu')}</div>}
 
@@ -4040,7 +4040,7 @@ function FermerCompte({ onExporter }) {
               <div data-supprimer-preuve={preuve.cas}>
                 {recente && (
                   <div data-supprimer-recent="" style={{ ...txt, color: C.text, marginTop: 4 }}>
-                    {preuve.cas === 'oauth-recent' && preuve.oauth.length === 1 ? tr('sup.recentAvec', { nom: nomFournisseur(preuve.oauth[0]) }) : tr('sup.recent')} {tr('sup.taper', { mot: MOT_SUPPRIMER })}
+                    {preuve.cas === 'oauth-recent' && preuve.oauth.length === 1 ? tr('sup.recentAvec', { nom: nomFournisseur(preuve.oauth[0]) }) : tr('sup.recent')} {trj('sup.taper', { mot: <b data-supprimer-mot="" style={{ color: C.text }}>{MOT_SUPPRIMER}</b> })}
                     <div data-supprimer-reste={Math.ceil(preuve.resteMs / 60000)} style={{ ...txt, fontSize: 12, marginTop: 2 }}>{tr('sup.reste', { n: Math.max(1, Math.ceil(preuve.resteMs / 60000)) })}</div>
                   </div>
                 )}
@@ -4060,7 +4060,7 @@ function FermerCompte({ onExporter }) {
                 )}
                 {(recente || champMdp) && (
                   <label style={{ display: 'block', ...txt, marginTop: 10 }}>
-                    {tr('sup.taperMaj', { mot: MOT_SUPPRIMER })}
+                    {trj('sup.taperMaj', { mot: <b data-supprimer-mot="" style={{ color: C.text }}>{MOT_SUPPRIMER}</b> })}
                     <input type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={tape} onChange={(e) => setTape(e.target.value)}
                       data-fermer-confirmation="" aria-label={tr('sup.taperAria', { mot: MOT_SUPPRIMER })} style={champ}/>
                   </label>
