@@ -44,6 +44,7 @@ const vuesDuVendeur = () => { let r = null; try { r = JSON.parse(localStorage.ge
 import { mouvementReduit } from '../natif/outils.js';
 import { lireVignettesStudio } from './vignettes.js';
 import { lazySur } from '../chargementSur.js';   // (30 nov.) un morceau qui rate : relancé, jamais l'app entière (audit-ouverture)
+import { prEtat, prNPhotos } from '../publier/pretRobot.js';   // (15 déc.) « Prête » / « Il manque : la taille »
 const PublierAussi = lazySur(() => import('./PublierAussi.jsx'));
 // (2 déc., attente-photos) Les photos du dossier, modifiables dans la fiche : chargées avec la fiche, jamais au démarrage.
 const PhotosArticle = lazySur(() => import('./PhotosArticle.jsx'));
@@ -249,10 +250,17 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
   // (14 déc., publier-article) Une publication lancée (ou enregistrée pour plus tard) se lit sur la rangée : son état d'un mot.
   const FAd = useFileAussi(M);
   const resume = (f) => (f && f.atelierPub && f.atelierPub.lance ? resumePublication(f, FAd.taches, etat.cle) : '');
-  const rangeeFiche = (f, sousTitre0, ton0 = 'neutre') => { const rs = resume(f); const sousTitre = rs ? tr('atvp.resume.' + rs) : sousTitre0; const ton = rs === 'geste' ? 'ambre' : rs ? 'neutre' : ton0; return (
+  // (15 déc., publier-prepare-robot) « FICHE PRÊTE À 100 % » : sur un article pas encore posté, « Prête » ou « Il manque : la taille »
+  // (src/publier/pretRobot.js `prEtat`, la MÊME règle que le panneau et le robot) ; toucher un « Il manque » ouvre la fiche SUR ce champ.
+  const pretDe = (f) => (f._etat === 'a-poster' && !resume(f) ? prEtat(f, prNPhotos(f) || nPh(f)) : null);
+  const ouvrirSurChamp = async (f, champ) => { try { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: f.id, vue: champ === 'prix' ? 'ou-vendre' : 'publier', champ }); if (onFermer) onFermer(); } catch (_) { setFiche(f); } };
+  const rangeeFiche = (f, sousTitre0, ton0 = 'neutre') => { const rs = resume(f); const pe = pretDe(f);
+    const sousTitre = rs ? tr('atvp.resume.' + rs) : pe ? (pe.prete ? tr('ea.pret.prete') : tr('ea.pret.manque', { l: tr('ea.pret.champ.' + pe.premier) })) : sousTitre0;
+    const ton = rs === 'geste' ? 'ambre' : rs ? 'neutre' : pe ? (pe.prete ? 'neutre' : 'ambre') : ton0; return (
     <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={nPh(f) ? `${sousTitre} · ${tr('ea.raf.nPhotos', { n: nPh(f) })}` : sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
       pastilleSous={<Pastilles parcours={parcoursDe(f)}/>}
-      valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => setFiche(f)} attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '', 'data-ea-publication': rs || undefined }}/>
+      valeur={f.prix ? eur(f.prix) : null} vignette={<Vignette src={vig(f)} taille={44}/>} fin="chevron" onClick={() => (pe && !pe.prete ? ouvrirSurChamp(f, pe.premier) : setFiche(f))}
+      attrs={{ 'data-ea-fiche': f.numero, 'data-ea-etat': f._etat || '', 'data-ea-publication': rs || undefined, 'data-ea-pret': pe ? (pe.prete ? '1' : pe.premier) : undefined }}/>
   ); };
   const dossierVide = !conf.length && !toutes.length && !bloques.length;
   return (

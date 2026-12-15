@@ -6,7 +6,8 @@ import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
-import { PR_CHAMPS as PR_CHAMPS_FICHE } from './publier/pretRobot.js';   // (15 déc.) les champs que le panneau prépare aussi
+import { PR_CHAMPS as PR_CHAMPS_FICHE, prPoserDescriptionType, prAvecDescriptionType } from './publier/pretRobot.js';
+import { CLE_PUBLIER_REGLAGES, descriptionTypePour } from './publier/reglagesPublier.js';   // (15 déc.) les champs que le panneau prépare aussi
 import { EVT_OUVRIR_STATS_ACHATS } from './achats/statsAchats.js';   // (13 déc., lot stats-achats) le signal qui ouvre la feuille
 // ⟦→ ecrans/ReglagesPanneaux.jsx #1⟧
 import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -4680,6 +4681,9 @@ const SYNC_KEYS = [
   // (3 nov.) Le cycle d'un article (src/cycleArticle.js) : SA réponse à « N°x
   // supprimé de Vinted » (son clic seul) et la dernière lecture qui l'a vu en ligne.
   'vrm_cycle_decisions','vrm_vus_en_ligne','vrm_fiches_neuves','vrm_prix_journal','vrm_modeles_desc',
+  // (15 déc., publier-prepare-robot) SES réglages de mise en ligne : description type, sites par défaut, brouillon d'abord
+  // (src/publier/reglagesPublier.js) — écrits sur SON toucher, lus aussi par l'extension.
+  'vrm_publier_reglages',
   // (15 nov.) L'atelier « achat arrivé → en ligne » (src/atelierArrivee.js) : SES « Plus tard » / « C'est fait »,
   // par fiche — la reprise là où il s'est arrêté, sur chaque appareil. Écrit sur SON geste seulement.
   'vrm_atelier_arrivee',
@@ -17497,6 +17501,9 @@ async function creerArticleEnAttente(champs) {
     ...((() => { const pv = Number(str(c.prix).replace(',', '.')); return Number.isFinite(pv) && pv > 0 && pv < 100000 ? { prix: Math.round(pv * 100) / 100 } : {}; })()),
     empreintes: (Array.isArray(c.empreintes) ? c.empreintes : []).filter((h) => /^[0-9a-f]{96}$/.test(String(h))).slice(0, 6),
     photos: [], depot: { photos: ids, couverture: ids[0] || '' } };
+  // (15 déc., publier-prepare-robot) SA description type (Réglages → Mise en ligne), seulement si la description est VIDE :
+  // simple remplacement de {marque} {modèle} {taille} {état} {N°} (aucune IA) ; la fiche la garde à jour tant qu'il n'y touche pas.
+  { const dt = descriptionTypePour(chargerPublie(CLE_PUBLIER_REGLAGES, null), fiche.site || '', fiche.compte || ''); if (dt) Object.assign(fiche, prPoserDescriptionType(fiche, dt)); }
   // (1er déc., etagere-a-poster) L'IDENTIFIANT DE MARQUE du dossier : 20 bits tirés au hasard (src/enAttente/filigraneCle.js),
   // jamais le N°, jamais un compteur, jamais celui d'un autre de SES dossiers. La correspondance identifiant → N° est CETTE fiche.
   // ⚠️ (7 déc., lot reglages-donnees) « Marquer mes photos » ÉTEINT (`c.marquer === false`, SON réglage `vrm_marquer_photos`) :
@@ -17571,7 +17578,8 @@ function modifierArticleEnAttente(id, champs) {
   // l'extension (`vrm_fiches_modifs`) se compare à elle (src/publier/pretRobot.js : le plus récent gagne, une seule fiche vue).
   // Un repli de l'app (`champs.majChamps` fourni) garde l'heure du panneau.
   if (!(champs && champs.majChamps)) { const ks = Object.keys(champs || {}).filter((k) => PR_CHAMPS_FICHE.includes(k)); if (ks.length) { const now = Date.now(); f.majChamps = { ...(f.majChamps || {}), ...Object.fromEntries(ks.map((k) => [k, now])) }; } }
-  save('vrm_fiches_neuves', { ...t, [id]: f });
+  // SA description type suit les champs tant qu'il n'a pas retouché la description (src/publier/pretRobot.js).
+  save('vrm_fiches_neuves', { ...t, [id]: prAvecDescriptionType(f) });
   emettreClesRelues(['vrm_fiches_neuves']);
   try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {}
   return true;

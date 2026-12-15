@@ -31837,6 +31837,39 @@ async function faClorePerdues(ligne, maintenant = Date.now()) {
   if (n) noterDiag('aussi_file_close');
   return n;
 }
+// ══ 5.656 (`publierpret`) « BROUILLON D'ABORD » : SON « Mettre en ligne » touché dans VRM ════════════════════════════════
+// L'app pose `enLigne` (l'heure de SON toucher, porte `peutAgir` ouverte) sur une tâche « brouillon » ; ici, quand le compte
+// de la tâche est celui de l'onglet vinted.fr et qu'aucun dépôt ne tourne : `enLignePris` noté AVANT (jamais deux), puis la
+// mise en ligne existante (`publierBrouillon`, requêtes de la page comme Vintex), dans `avecActionPlein` et ses plafonds.
+// « Faite » seulement avec l'identifiant rendu par Vinted ; un refus est écrit sur la tâche (elle reste « brouillon »), dit.
+// Un toucher de plus de 24 h n'est jamais rejoué.
+async function faEnLigneTick(ligne) {
+  const l = Object.entries(faLigne(ligne).jobs).filter(([, j]) => j.site === 'vinted' && j.etat === 'brouillon' && Number(j.enLigne) > 0 && Number(j.enLigne) > Number(j.enLignePris || 0) && Date.now() - Number(j.enLigne) < 864e5 && /^\d{4,15}$/.test(String(j.id || '')));
+  if (!l.length) return null;
+  const ici = await compteConnecte('www.vinted.fr').catch(() => null);
+  if (!/^\d{1,20}$/.test(String(ici || ''))) return null;
+  const cur = await depotEtat(); if (cur && cur.etat === 'cours') return null;
+  const m = l.find(([, j]) => String(j.compte || '') === String(ici));
+  if (!m) return null;
+  const [cle, j] = m;
+  const pris = await faEcrire(cle, (y) => (y.etat === 'brouillon' && Number(y.enLigne) === Number(j.enLigne) && !(Number(y.enLignePris) >= Number(y.enLigne)) ? Object.assign(y, { enLignePris: Date.now(), raison: '' }) : null));
+  if (pris !== true) return null;
+  let rp = null;
+  _aussiEnVol = true;
+  try { rp = await avecActionPlein('deposer', { uid: String(ici), id: String(j.brouillon), num: j.numero, total: 1 }, () => publierBrouillon({ cmd: 'publierBrouillon', uid: String(ici), draftId: String(j.id), confirme: true, num: j.numero })); }
+  catch (_) { rp = null; } finally { _aussiEnVol = false; }
+  if (rp && rp.accepte === true && rp.etape === 'fait') {
+    const issue = { etat: 'publiee', id: String(rp.itemId || j.id), lien: 'https://www.vinted.fr/items/' + String(rp.itemId || j.id) };
+    try { await noterJournal(String(ici), 'mise_en_ligne', { a: issue.id }); } catch (_) {}
+    await faEcrire(cle, (y) => (y.etat === 'brouillon' ? faApres(y, issue, Date.now()) : null));
+    await prApresTache(Object.assign({}, j, { confirmePar: '' }), issue);
+  } else {
+    const raison = String((rp && rp.raison) || 'Vinted n’a pas répondu clairement : regarde tes brouillons').slice(0, 200);
+    await faEcrire(cle, (y) => (y.etat === 'brouillon' ? Object.assign(y, { raison, maj: Date.now() }) : null));
+  }
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  return { site: 'vinted', enLigne: !!(rp && rp.accepte === true) };
+}
 async function aussiFileTickUn() {
   const moi = await relaisSessionOwner();
   if (!moi) return { saute: 'session' };
@@ -31849,6 +31882,8 @@ async function aussiFileTickUn() {
   await aussiInterrompus();
   const closes = await faClorePerdues(ligne);
   if (closes) { try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {} }
+  // 5.656 : SON « Mettre en ligne » touché dans VRM (extension allumée) sur un brouillon de la file — d'abord, un à la fois.
+  { const e = await faEnLigneTick(ligne); if (e) return e; }
   const attente = Object.values(faLigne(ligne).jobs).filter((j) => j.etat === 'attente');
   if (!attente.length) return closes ? { closes } : { rien: true };
   const jobs0 = await aussiLire(AUSSI_JOBS);

@@ -100,6 +100,11 @@ export function etatSite(site, x = {}) {
   if (t.etat === 'attente' && t.attendre === true) return { etat: 'file', code: Number(t.confirme) > 0 ? 'accord' : 'plustard' };
   if (t.etat === 'attente') return { etat: 'file', code: v.plusTard ? 'eteinte' : str(t.raison) ? 'attend' : 'file' };   // (14 déc.) plusTard : la porte refuse MAINTENANT (extension éteinte) — la tâche attend l'allumage
   if (t.etat === 'en-cours') return { etat: 'cours', code: 'envoi' };
+  // (15 déc.) « Brouillon d'abord » : rangé en brouillon sur Vinted, il attend SON « Mettre en ligne » ; touché ⇒ en cours.
+  if (t.etat === 'brouillon') {
+    const touche = Number(t.enLigne) > 0 && (Number(t.enLigne) > Number(t.enLignePris || 0) || (Number(t.enLignePris) >= Number(t.enLigne) && !str(t.raison)));
+    return touche ? { etat: 'cours', code: 'enligne' } : { etat: 'geste', geste: 'enligne', code: 'brouillon', lien: /^https:\/\/www\.vinted\.fr\/items\/\d{4,15}\/edit$/.test(str(t.lien)) ? str(t.lien) : '' };
+  }
   if (t.etat === 'fait') return { etat: 'cours', code: 'lecture' };          // publiée : « En ligne » seulement relue
   if (t.etat === 'a-choisir') { const q = (Array.isArray(t.questions) ? t.questions : [])[0]; return { etat: 'geste', geste: 'choisir', champ: str(q && q.champ) || 'categorie', code: 'a-choisir' }; }
   if (t.etat === 'pas-su') return { etat: 'geste', geste: 'verifier', code: 'pas-su' };

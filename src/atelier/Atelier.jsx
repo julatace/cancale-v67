@@ -470,6 +470,17 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     }
     if (f) { setFicheOuverte({ fiche: f, photo: '', retour: 'fermer' }); setEtape('fiche'); }
   }, [ouverte, depart, M]);
+  // (15 déc., publier-prepare-robot) « Il manque : la taille » : la fiche s'ouvre SUR ce champ (amené en vue, le curseur dedans).
+  React.useEffect(() => {
+    const k = ouverte && depart && depart.ficheId ? String(depart.champ || '') : '';
+    if (!k) return undefined;
+    const t = setTimeout(() => { try {
+      const el = document.querySelector(`[data-atv-champ="${k === 'couleurs' ? 'couleur' : k}"]`) || document.querySelector(`[data-atv-champ^="${k}"]`) || document.querySelector(`[data-atvp-${k}]`);
+      if (!el) return; el.scrollIntoView({ block: 'center' }); el.setAttribute('data-atv-vise', '');
+      const c = el.querySelector('input, select, textarea, button'); if (c) c.focus({ preventScroll: true });
+    } catch (_) {} }, 450);
+    return () => clearTimeout(t);
+  }, [ouverte, depart]);
 
   const ranger = (de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); refPhotos.current = l; return l; });
   // (10 déc., plus-photos) Une photo ratée se relance d'un toucher ; « Reprendre » remplace la photo montrée À SA PLACE (même rang,
