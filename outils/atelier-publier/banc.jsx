@@ -44,6 +44,7 @@ const M = {
   vusPublier: async () => { const v = await window.__nodeVus(); return { vinted: v.vinted ? new Set(v.vinted) : null, numerosVinted: store.vinted_annonce_numeros || {}, leboncoin: new Set(v.leboncoin || []), vestiaire: new Set(v.vestiaire || []), ebay: new Set(v.ebay || []) }; },
   lireFileAussi: async () => window.__nodeLire(),
   mettreEnFileAussi: async (d) => window.__nodeMettre(d),
+  annulerFileAussi: async (c) => (window.__nodeAnnuler ? window.__nodeAnnuler(c) : { ok: false, raison: 'session' }),   // (14 déc., banc publier-article)
   preparerEbayEnAttente: async (_M, f, { categorie } = {}) => { window.__ebay.push({ quoi: 'preparer', categorie: categorie && categorie.id, num: f.numero }); return { ok: true, brouillonId: 'brouillon-214', manque: [] }; },
   publierBrouillonEbayMaintenant: async (id, { compte, fraisOk } = {}) => { window.__ebay.push({ quoi: 'publier', id, compte, fraisOk }); const r = (window.__ebayReponses || []).shift(); return r || { etat: 'en-ligne', itemId: '356000000214' }; },
   categoriesEbayPour: async () => [{ id: '15709', nom: 'Baskets homme' }, { id: '95672', nom: 'Baskets femme' }],

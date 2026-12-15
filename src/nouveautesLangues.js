@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
     de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
   },
+  'publier-un-article': {
+    en: ['Publish an item, even with the extension off', 'Publish, the platform, the listing: saved if the extension sleeps.'],
+    es: ['Publicar un artículo, incluso con la extensión apagada', 'Publicar, la plataforma, la ficha: guardado si la extensión duerme.'],
+    it: ['Pubblica un articolo, anche a estensione spenta', 'Pubblica, la piattaforma, la scheda: salvato se l’estensione dorme.'],
+    de: ['Artikel veröffentlichen, auch bei ausgeschalteter Erweiterung', 'Veröffentlichen, Plattform, Angaben: gespeichert, wenn die Erweiterung schläft.'],
+  },
   'orion-annonces-toutes': {
     en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
     es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],
