@@ -31696,12 +31696,16 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
     pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0 };
+  // (15 déc., publier-prepare-robot, ext. 5.656.0 `publierpret`) Enregistrée « pour plus tard » (l'extension était éteinte) :
+  // elle ATTEND son « Publier » au robot (`confirme`, src/publier/pretRobot.js) — l'extension ne la prend jamais seule.
+  if (x.attendre === true) job.attendre = true;
   return { ok: true, cle, job };
 }
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
 function faProchaine(ligne, site) {
   const L = faLigne(ligne);
-  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente').sort((a, b) => Number(a[1].at) - Number(b[1].at));
+  // (15 déc.) Une tâche qui attend SON accord au robot (`attendre` sans `confirme`) n'est jamais prise.
+  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort((a, b) => Number(a[1].at) - Number(b[1].at));
   return l.length ? { cle: l[0][0], job: l[0][1] } : null;
 }
 // VENDUE AILLEURS ? (preuves seulement) `vendusVinted` : Set des annonces Vinted vendues (prouvées) ; `fiches` :
@@ -46947,6 +46951,9 @@ var __gardesApp = (() => {
     LIGNE_PROGRAMME: () => LIGNE_PROGRAMME,
     NOM_SITE_AUSSI: () => NOM_SITE_AUSSI,
     PCT_AUSSI: () => PCT_AUSSI,
+    PR_CHAMPS: () => PR_CHAMPS,
+    PR_COLIS: () => PR_COLIS,
+    PR_ID: () => PR_ID,
     RAISONS_SAUT: () => RAISONS_SAUT,
     RF_CODES_ARRET: () => RF_CODES_ARRET,
     RF_ECART_MIN: () => RF_ECART_MIN,
@@ -46983,6 +46990,15 @@ var __gardesApp = (() => {
     planSite: () => planSite,
     pointureExacte: () => pointureExacte,
     poserSourceVend: () => poserSourceVend,
+    prAttend: () => prAttend,
+    prConfirmer: () => prConfirmer,
+    prEffectives: () => prEffectives,
+    prFicheEffective: () => prFicheEffective,
+    prLigne: () => prLigne,
+    prModifier: () => prModifier,
+    prPretsPour: () => prPretsPour,
+    prSerie: () => prSerie,
+    prValeur: () => prValeur,
     prendreDepart: () => prendreDepart,
     prixAussi: () => prixAussi,
     problemesAnnonce: () => problemesAnnonce,
@@ -47024,10 +47040,10 @@ var __gardesApp = (() => {
 
   // src/numeroEcrit.js
   var cleNumero = (v2) => {
-    let s = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
-    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s;
+    let s2 = String(v2 == null ? "" : v2).trim().toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
   };
   var NUM_OK = /^([A-Z]{1,3})?\d{1,6}$/;
   var MARQUE = /(?:^|[^0-9A-Za-zÀ-ÿ])(N\s?[°º]|No\.?(?=\s?[:#]?\s?(?:VRM[-\s]?)?[A-Za-z]{0,3}\d)|R[ée]f\.?|#)/gi;
@@ -47252,7 +47268,7 @@ var __gardesApp = (() => {
   var NOMS_SITES = { vinted: "Vinted", leboncoin: "Leboncoin", lbc: "Leboncoin", vestiaire: "Vestiaire", ebay: "eBay" };
   var nomSite = (site) => NOMS_SITES[site] || "Vinted";
   var estLbc = (site) => site === "leboncoin" || site === "lbc";
-  var normaliser = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‘’ʼ]/g, "'").toLowerCase().replace(/\s+/g, " ");
+  var normaliser = (s2) => String(s2 == null ? "" : s2).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[‘’ʼ]/g, "'").toLowerCase().replace(/\s+/g, " ");
   var NEGATION = /(?:\bpas\b|\bjamais\b|\bsans\b|\bni\b|\baucun(?:e)?\b|\bn'(?:accepte|utilise|ai|est)\b|\bne\b[^.!?,;]{0,20}$)[^.!?,;]{0,22}$/;
   var nie = (t, i) => NEGATION.test(t.slice(Math.max(0, i - 30), i));
   function trouver(t, re, avecNegation = true) {
@@ -47617,7 +47633,7 @@ var __gardesApp = (() => {
     const f = FORMES.find((x) => x.v === forme) || FORMES[0];
     return f.f(n);
   }
-  var esc = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  var esc = (s2) => String(s2).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   var MOTIFS = {
     numero: (c) => `N\\s?°\\s?${c}`,
     diese: (c) => `#${c}`,
@@ -47932,10 +47948,10 @@ ${lettre[1]}`;
   }
   var PARTS = ["salut", "entree", "corps", "avant", "offre", "detail", "fin", "ponct"];
   function phraseDe(b, idx, langue) {
-    const [s, e, c, a, o, d, f, p0] = PARTS.map((k, i) => b[k][idx[i]]);
+    const [s2, e, c, a, o, d, f, p0] = PARTS.map((k, i) => b[k][idx[i]]);
     const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     const fr = langue === "fr", p = !fr && p0 === " !" ? "!" : p0;
-    const tete = p0 === "." ? `${s}, ${e}` : `${s}${fr ? " !" : "!"} ${maj(e)}`;
+    const tete = p0 === "." ? `${s2}, ${e}` : `${s2}${fr ? " !" : "!"} ${maj(e)}`;
     const o2 = langue === "de" || /^I /.test(o) ? o : o.replace(/^./, (x) => x.toLowerCase());
     return `${tete}, ${c}. ${a}, ${o2} ${d}. ${maj(f)}${p}`.replace(/\s+/g, " ").trim();
   }
@@ -47986,11 +48002,11 @@ ${lettre[1]}`;
     const maj = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     const out = [], vus = /* @__PURE__ */ new Set();
     for (let essai = 0; out.length < n && essai < n * 20; essai++) {
-      const [s, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
+      const [s2, e, c, a, f, p0] = PARTS_SANS.map((k) => b[k][tirer(b[k].length)]);
       let iP = tirer(pl.length);
       for (let k = 0; vus.has(iP) && k < pl.length; k++) iP = (iP + 1) % pl.length;
       const fr = L2 === "fr", p = !fr && p0 === " !" ? "!" : p0;
-      const tete = p0 === "." ? `${s}, ${e}` : `${s}${fr ? " !" : "!"} ${maj(e)}`;
+      const tete = p0 === "." ? `${s2}, ${e}` : `${s2}${fr ? " !" : "!"} ${maj(e)}`;
       const plus = L2 === "de" || /^I /.test(pl[iP]) ? pl[iP] : pl[iP].replace(/^./, (x) => x.toLowerCase());
       const t = `${tete}, ${c}. ${a}, ${plus}. ${maj(f)}${p}`.replace(/\s+/g, " ").trim();
       if (ANNONCE_OFFRE.test(t) || out.includes(t)) continue;
@@ -48062,9 +48078,9 @@ ${lettre[1]}`;
   var AUTO_PREMIER_MS = [2e4, 6e4];
   var AUTO_CAPTURE_MAX_MS = 2 * 36e5;
   var entier = (v2, min, max, msg) => {
-    const s = String(v2 ?? "").trim();
-    if (!/^\d{1,5}$/.test(s) || Number(s) < min || Number(s) > max) throw Error(msg);
-    return Number(s);
+    const s2 = String(v2 ?? "").trim();
+    if (!/^\d{1,5}$/.test(s2) || Number(s2) < min || Number(s2) > max) throw Error(msg);
+    return Number(s2);
   };
   function validerAutoFavoris(a = {}) {
     if (!a || typeof a !== "object" || Array.isArray(a)) throw Error("Réglages du mode automatique invalides.");
@@ -48106,7 +48122,7 @@ ${lettre[1]}`;
     Loisirs: Object.freeze({ id: "24", sous: Object.freeze({ "Livres": "27", "Jeux & Jouets": "41", "Loisirs créatifs": "88", "Sport & Plein air": "29" }) })
   });
   var lbcSousCategories = () => {
-    const l = Object.entries(LBC_RUBRIQUES).flatMap(([r, x]) => Object.keys(x.sous).map((s) => ({ rubrique: r, sous: s, id: x.sous[s] })));
+    const l = Object.entries(LBC_RUBRIQUES).flatMap(([r, x]) => Object.keys(x.sous).map((s2) => ({ rubrique: r, sous: s2, id: x.sous[s2] })));
     return l.map((x) => ({ ...x, cle: l.filter((y) => y.sous === x.sous).length > 1 ? `${x.rubrique} › ${x.sous}` : x.sous, ambigu: l.filter((y) => y.sous === x.sous).length > 1 }));
   };
   var LBC_VALEURS = Object.freeze({
@@ -48432,8 +48448,8 @@ ${lettre[1]}`;
         const c = chercheExact(choixDe("vestiaire", "categorie", ctx), x.vestiaire.categorie);
         if (c) v2.categorie = c;
         ctx.categorie = c || t && t.vc.categorie || "";
-        const s = chercheExact(choixDe("vestiaire", "sous", ctx), x.vestiaire.sous);
-        if (s) v2.sous = s;
+        const s2 = chercheExact(choixDe("vestiaire", "sous", ctx), x.vestiaire.sous);
+        if (s2) v2.sous = s2;
         if (Object.keys(v2).length) e.vestiaire = v2;
       }
       if (x.ebay && typeof x.ebay === "object" && /^\d{1,9}$/.test(str2(x.ebay.id))) e.ebay = { id: str2(x.ebay.id), nom: str2(x.ebay.nom).slice(0, 80), chemin: str2(x.ebay.chemin).slice(0, 200) };
@@ -48593,7 +48609,7 @@ ${lettre[1]}`;
     vcMarques: "vc_catalogue · deposit_brands (28 oct. 2026), vérifiée pour les marques de ton stock"
   });
   var LBC_MARQUES_CHAUSSURES = Object.freeze("A Bathing Ape (BAPE)|Abercrombie & Fitch|Accessoires|Accessorize|AC/DC|Acne Studios|Adidas|Aerosoles|Aigle|Aigner|Airstep|Akira|Aldi|Aldo|Alex|Alexander McQueen|Allsaints|Alma en Pena|Alohas|Alpe|Alpina|Alpinestars|Amazon|Amisu|Anaki|AND1|Andre|Animal|Anna Field|Apart|A.P.C.|Apple|Ara|Arena|Ariane|Arizona|Arket|Armani|Artengo|A.S.98|Ash|Asics|ASOS|Atlas|Atmosphere|Autre|Avenue|Azzaro|Ba&sh|Babolat|Balenciaga|Bally|Balmain|Balzac Paris|Banned|Barbie|Barbour|Barker|Bata|BCBGMAXAZRIA|Belle Women|Bellissima|Belstaff|Ben Sherman|Bench|Benetton|Bensimon|Berluti|Bershka|Bestelle|Betty Barclay|Bexley|Bianca|Bianco|Bikkembergs|Bimba y Lola|Birkenstock|Bisgaard|Björn Borg|Blauer|Blend|Blink|Bloch|Blue Motion|BMW|Bobbies|Bocage|Boden|Bodyflirt|Bogner|Bonita|Bonprix|Bons Baisers de Paname|Boohoo|Bottega Veneta|B.P.C|Brax|Bronx|Brooks|Bruno Banani|Bruno Premi|Buffalo|Bugatti|Bullboxer|Bunker|Burberry|Burton|Butterfly|By Far|C&A|Cafénoir|Calvin Klein|Camel Active|Camp David|Camper|Canda|Caprice|Carel Paris|Caroll|Carrera|Carvela|Casa|Casadei|Castaner|Caterpillar|Catwalk|Cayler & Sons|Céline|Celio|Cesare Paciotti|Champion|Chanel|Charles Jourdan|Chiara Ferragni|Chie Mihara|Chiemsee|Chloé|Christian Louboutin|Church's|Cinque|Clae|Clarks|Claudia Ghizzani|Claudie Pierlot|Clergerie|Clockhouse|Closed|CMP|Coach|Collection|Colloseum|Colmar|Columbia|Comma|Comme des garçons|Comptoir des Cotonniers|Converse|Coolway|Coq Sportif|COS|Cosmoparis|Cox|Crane|Creeks|Crivit|Crocs|Cross|Cube|Cypres|Dainese|Damart|Daniel Hechter|D.A.T.E.|Daytona|DC Shoes|Decathlon|Deerberg|Deichmann|Demonia|Depeche|Derby|Desigual|Diadora|Diamant|Dickies|Diesel|Digel|Dior|Disney|Diverse|DKNY|Dkode|Dockers|Dogo|Dolce Vita|Dolce & Gabbana|Dolomite|Donna|Donna Carolina|Donnay|Doodogs|Dorothee Schumacher|Dorothy Perkins|Dr. Scholl's|Dr. Martens|Dsquared2|Dune|Dunlop|DVS|Ecco|Ed Hardy|edc|Eddie Bauer|Eden|Ego|El Naturalista|Element|Elite|Ella|Ella Cruz|Elle|Ellesse|Eltern|EMP|Emporio Armani|EMU|Engbers|Engelbert Strauss|Eram|Ernstings Family|Escada|Esmara|Espadrilles|Esprit|Etnies|Even&Odd|Evita|Fabiani|Faguo|Faith|Fantasy|Fashion Nova|Fashy|Felmini|Fendi|FILA|Find|Finsbury|Firefly|Fischer|Fitflop|Five|Flamenco|Floris van Bommel|Fly|Fly London|Footjoy|Forever 21|Fornarina|Fratelli Rossetti|Fred|Fred de la Bretoniere|Fred Perry|Freeflex|Free Lance|French Connection|Fresh|Friis & Company|Frye|Furla|Gaastra|Gabor|Gadea|Gaimo|Galliano|Ganni|GANT|Garcia|Geox|Gerry Weber|Gianmarco Lorenzi|Gianni|Gianni Gregori|Gianvito Rossi|Giesswein|Gina|Gina Benotti|Gino Rossi|Gino Ventori|Giorgio|Gios Eppo|Giuseppe Zanotti|Givenchy|Glamorous|Globe|Goby|Gola|Golden Goose|Goodyear|Graceland|Grendha|Görtz|G-Star|Gucci|Gudrun Sjöden|Guess|Haglöfs|Hailys|Haix|Hallhuber|Hanna White|Hanwag|Harley Davidson|Havaianas|Head|Heelys|Heine|Helen Billkrantz|Helly Hansen|Hermès|Hess Natur|Högl|High Colorado|Hilfiger Denim|HIP|Hippie|Hirsch|Hispanitas|Hi-Tec|HKM|H&M|Hogan|Hoka One One|Hollister|Hotic|HUB|Hudson|Hugo|Hugo Boss|Hummel|Hunkemöller|Hunter|Hush|Hush Puppies|Icepeak|Ideal|Ikks|Ilse Jacobsen|Impressionen|Inblu|Indigo|Infinity|Inuikii|Inuovo|Ipanema|IRO|Iron Fist|Irregular Choice|Isabel Marant|Isotoner|Italia|Jack|Jack & Jones|Jack Wolfskin|Jacquemus|Jana|Jane|Jane Klain|Janet D.|Janet & Janet|JB Martin|Jeffrey Campbell|Jennifer|Jennika|Jessica|Jette Joop|Jil Sander|Jimmy Choo|J.M. Weston|Joe Sanchez|John Baner|Jonak|Joop!|Jordan|Josef Seibel|Juicy Couture|Juliet|Jumelles|Jumex|Justfab|K1X|K2|Kalenji|Kamik|Kangaroos|Kanna|Kappa|Karen Millen|Karhu|Karl Kani|Karl Lagerfeld|Karrimor|Kate Spade|Kayla|Kazar|Keds|Keen|Kempa|Kennel & Schmenger|Kenneth Cole|Kenzo|Kiabi|Kickers|Killah|Killstar|Kiomi|Kipsta|Klett|KMB|Konstantin Starke|K-Swiss|Kurt Geiger|L.A. Gear|La Martina|La Sportiva|La Strada|Lacoste|Lands' End|Lanvin|Lascana|Lasocki|L'atelier Tropezien|Laura|Laura Biagiotti|Laura Vita|Laurel|Lavorazione Artigiana|Le Coq Sportif|Lemaitre|Les Tropéziennes|Le Temps Des Cerises|Levi's|Lico|Lidl|Liebeskind|Linea|Liu Jo|Livergy|LK Bennett|Lloyd|Lodi|Loding|Lola|Lola Cruz|Lolita|Look|Lorenzo|Louis Vuitton|Lowa|Lurchi|Madeleine|Magnum|Maison Martin Margiela|Maje|Mammut|Manas|Manfield|Mango|Manguun|Manolo Blahnik|Marc Cain|Marc O´Polo|Marc Jacobs|Marco Tozzi|Maripe|Mark Adam|Marni|Massimo Dutti|Max|Max Mara|Mckinley|MCM|Meindl|Melissa|Mellow Yellow|Melrose|Melvin & Hamilton|Menbur|Mephisto|Merrell|Mexx|Michael Kors|Milano|Millet|Minelli|Minnetonka|Mint&Berry|Miss Sixty|Missoni|Miu Miu|Mizuno|Mjus|Méliné|Moda|Mode|Moncler|Monki|Monoprix|Moon|Moon Boot|More&More|Moschino|Musier|Mustang|NA-KD|Napapijri|Natura|Natural World|Naturalizer|Navy|Navyboot|Nebulus|Neosens|Nero Giardini|Never 2 Hot|New Look|New Rock|New Yorker|New Balance|Newfeel|Next|Nike|Nina|Nina Fiarucci|Nine West|Nitro|Northwave|Nubikk|Oasis|Office|O'Neill|Only|Original Vintage|Orsay|Otto|Otto Kern|Ovyé|Oxford|Oxitaly|Oxypas|Oysho|P448|Pablo|Palladium|Panama Jack|Paraboot|Parfois|Pataugas|Patrick|Paul Green|Paul Smith|Pedro Miralles|Pepe Jeans|Perlato|Peter Hahn|Peter Kaiser|Petrol|Philippe Model|Philipp Plein|Pieces|Pier One|Pierre Cardin|Pikolinos|Pimkie|Pleaser|Poelman|Pollini|Pons Quintana|Prada|Premium|Pretty Ballerinas|Primark|Pro Touch|Progetto|Project|Promod|Public Desire|Pull & Bear|Puma|Pura Lopez|Quechua|Queentina|Quicksilver|Raid|Ralph Lauren|RAS|RAW|Rebel|Red Wing|Redskins|Reebok|Reef|Refresh|Regatta|Remonte|Rene Lezard|Repetto|Replay|Reserved|Reusch|Richmond|Richter|Rick Owens|Ricosta|Rieker|River Island|Roberto Cavalli|Rocket Dog|Rockport|Roger Vivier|Rohde|Roland|Romika|Rossignol|Rouje|Route 66|Roxy|Ruby|Rundholz|Rylko|Sacha|Salamander|Salewa|Salomon|Salvatore Ferragamo|Sam|Sandro|San Marina|Santoni|Saucony|Scapa|Scholl|Scotch & Soda|Scott|Sebago|See by Chloé|Selected|Sendra|Sergio Todzi|Sergio Rossi|Sezane|Sheego|Shimano|Sixtyseven|Skechers|Sketchers|Slazenger|Snipes|Snoopy|Soccx|S.Oliver|Sorel|Sparco|Stella Mccartney|Stephane Kélian|Steve Madden|Stradivarius|Street|Street One|Strellson|Strenesse|Stuart Weitzman|Style|Super Mode|Superdry|Superfit|Superga|Superstar|Supra|Supreme|Swarovski|Tally Weijl|Tamaris|Taylor|Tbs|Tchibo|Tchibo TCM|Tecnica|Ted Baker|Teva|Tex|The Art Company|The North Face|The Kooples|Think!|Tiger|Timberland|Tod's|Tom Tailor|Tom Ford|Tommy Hilfiger|Toms|Toni Pons|Topshop|Tory Burch|Tosca Blu|Trippen|True Religion|Truffle|Trussardi|TUK|Tulipano|Ugg|Ulla Popken|Umbro|Uncle Sam|Under Armour|Undercover|Underground|Unikat|Unisa|United Nude|Unützer|Urban Classics|U.S. Polo Assn.|Uterque|Uvex|Vagabond|Valentino|Valentino Garavani|Valleverde|Vanessa Bruno|Vanessa Wu|Vans|Vanucci|Varese|Vaude|Veja|Venezia|Venice Beach|Venturini|Vera Gomma|Vera Pelle|Vero Cuoio|Vero Moda|Versace|Via|Via Milano|Via Uno|Vibram|Vic Matié|Victoria|Victoria Delef|Victory|Viking|Viktory|Vince|Vince Camuto|Vitaform|Viva|Vivobarefoot|Voltan|VTY|Walbusch|Waldläufer|Walkmaxx|Walter Steiger|Waschbär|Werner Kern|Weston|Wilson|Windsor|Wolky|Wonders|Woody|Woolrich|Wrangler|Y-3|Yeezy|Yellow Cab|Yessica|Yonex|Young Spirit|Yourturn|Yves Saint Laurent|Zadig & Voltaire|Zalando|Zanon & Zago|Zara|Zebra|Zign|Zinda|Zumba".split("|"));
-  var L = (s) => Object.freeze(s.split("|"));
+  var L = (s2) => Object.freeze(s2.split("|"));
   var VC_DEPOT = Object.freeze({
     "Mode femme": Object.freeze({
       "Accessoires": L("Carrés|Ceintures|Chapeaux|Foulards|Gants|Lunettes|Montres|Petite maroquinerie|Portefeuilles"),
@@ -48719,8 +48735,8 @@ ${lettre[1]}`;
     const cat = CAT_VC[c.famille];
     if (v2.univers && cat && VC_DEPOT[v2.univers][cat]) v2.categorie = cat;
     else d.push("categorie");
-    const s = SOUS_VC[c.type];
-    if (v2.categorie && s && chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s)) v2.sous = chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s);
+    const s2 = SOUS_VC[c.type];
+    if (v2.categorie && s2 && chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s2)) v2.sous = chercheExact2(VC_DEPOT[v2.univers][v2.categorie], s2);
     else d.push("sous");
     return { valeurs: v2, demandes: d };
   }
@@ -48764,10 +48780,10 @@ ${lettre[1]}`;
   var PHOTOS_MAX2 = 10;
   var NUM_OK2 = /^[A-Z]{0,3}\d{1,6}$/;
   var cleNumero2 = (v2) => {
-    let s = str5(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
-    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s;
+    let s2 = str5(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
   };
   var CHAMPS_VINTED = Object.freeze(["size", "condition", "color", "brand"]);
   var idVinted = (v2) => /^\d{1,12}$/.test(str5(v2));
@@ -48808,8 +48824,8 @@ ${lettre[1]}`;
         if (u) v2.univers = u;
         const ca = chercheExact2(choixVc("categorie", { univers: u || vcDepuisVrm(k).valeurs?.univers }), vc.categorie);
         if (ca) v2.categorie = ca;
-        const s = chercheExact2(choixVc("sous", { univers: u || (vcDepuisVrm(k).valeurs || {}).univers, categorie: ca || (vcDepuisVrm(k).valeurs || {}).categorie }), vc.sous);
-        if (s) v2.sous = s;
+        const s2 = chercheExact2(choixVc("sous", { univers: u || (vcDepuisVrm(k).valeurs || {}).univers, categorie: ca || (vcDepuisVrm(k).valeurs || {}).categorie }), vc.sous);
+        if (s2) v2.sous = s2;
         if (Object.keys(v2).length) e.vestiaire = v2;
       }
       const lb = obj(x.leboncoin);
@@ -48862,53 +48878,53 @@ ${lettre[1]}`;
     const lu = { categorie: [], partielle: [], marque: [], pointure: [], taille: [], etat: [], couleurs: [], matieres: [], titre: [], description: [], photos: [] };
     const inconnues = [];
     for (const x of ann) {
-      const s = x.site;
-      const d = s === "vinted" ? obj(L2.vinted[String(x.id)]) : s === "ebay" ? obj(L2.ebay[String(x.id)]) : s === "leboncoin" ? obj(L2.leboncoin[String(x.id)]) : null;
-      if (s === "vinted") {
+      const s2 = x.site;
+      const d = s2 === "vinted" ? obj(L2.vinted[String(x.id)]) : s2 === "ebay" ? obj(L2.ebay[String(x.id)]) : s2 === "leboncoin" ? obj(L2.leboncoin[String(x.id)]) : null;
+      if (s2 === "vinted") {
         const codes = d && obj(d.codes);
         const r = codes ? depuisVinted(codes.catalog_id) : null;
-        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s });
-        else if (r && r.inconnue) inconnues.push(s + ":" + r.inconnue);
-        if (d && str5(d.couleur)) lu.couleurs.push({ v: str5(d.couleur).split(/\s*[/,]\s*/).filter(Boolean), de: s });
+        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s2 });
+        else if (r && r.inconnue) inconnues.push(s2 + ":" + r.inconnue);
+        if (d && str5(d.couleur)) lu.couleurs.push({ v: str5(d.couleur).split(/\s*[/,]\s*/).filter(Boolean), de: s2 });
         else if (codes && Array.isArray(codes.color_ids) && codes.color_ids.length && obj(lectures.couleursVinted)) {
           const noms = codes.color_ids.map((id) => str5(lectures.couleursVinted[String(id)]));
-          if (noms.every(Boolean)) lu.couleurs.push({ v: noms, de: s });
+          if (noms.every(Boolean)) lu.couleurs.push({ v: noms, de: s2 });
         }
-        if (d && str5(d.description)) lu.description.push({ v: str5(d.description), de: s });
-        if (d && arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map((p) => typeof p === "string" ? p : p && p.url).filter((u) => /^https:\/\//.test(str5(u)) || /^brouillon:/.test(str5(article && article.cle)) && /^data:image\/(jpeg|png|webp);base64,/.test(str5(u))), de: s });
+        if (d && str5(d.description)) lu.description.push({ v: str5(d.description), de: s2 });
+        if (d && arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map((p) => typeof p === "string" ? p : p && p.url).filter((u) => /^https:\/\//.test(str5(u)) || /^brouillon:/.test(str5(article && article.cle)) && /^data:image\/(jpeg|png|webp);base64,/.test(str5(u))), de: s2 });
       }
-      if (s === "ebay" && d) {
+      if (s2 === "ebay" && d) {
         const r = depuisEbay(d.categoryName);
-        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s });
+        if (r && r.cle) lu.categorie.push({ v: r.cle, de: s2 });
         else if (r && r.horsTable) inconnues.push("ebay:" + r.horsTable.slice(0, 60));
         const sp = obj(d.specifics) || {};
         const premier = (k) => {
           const v2 = sp[k];
           return str5(Array.isArray(v2) ? v2[0] : v2);
         };
-        if (premier("Marque")) lu.marque.push({ v: premier("Marque"), de: s });
-        if (pointureEU(premier("Pointure EU"))) lu.pointure.push({ v: pointureEU(premier("Pointure EU")), de: s });
-        if (premier("Couleur")) lu.couleurs.push({ v: [premier("Couleur")], de: s });
+        if (premier("Marque")) lu.marque.push({ v: premier("Marque"), de: s2 });
+        if (pointureEU(premier("Pointure EU"))) lu.pointure.push({ v: pointureEU(premier("Pointure EU")), de: s2 });
+        if (premier("Couleur")) lu.couleurs.push({ v: [premier("Couleur")], de: s2 });
         const mat = premier("Matière") || premier("Matière extérieure") || premier("Matière de la tige");
-        if (mat) lu.matieres.push({ v: [mat], de: s });
-        if (etatDepuisEbay(d.condition)) lu.etat.push({ v: etatDepuisEbay(d.condition), de: s });
-        if (str5(d.description)) lu.description.push({ v: str5(d.description), de: s });
-        if (arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map(str5).filter((u) => /^https:\/\//.test(u)), de: s });
+        if (mat) lu.matieres.push({ v: [mat], de: s2 });
+        if (etatDepuisEbay(d.condition)) lu.etat.push({ v: etatDepuisEbay(d.condition), de: s2 });
+        if (str5(d.description)) lu.description.push({ v: str5(d.description), de: s2 });
+        if (arr(d.photos).length) lu.photos.push({ v: arr(d.photos).map(str5).filter((u) => /^https:\/\//.test(u)), de: s2 });
       }
-      if (s === "leboncoin" && d) {
+      if (s2 === "leboncoin" && d) {
         const r = depuisLeboncoin(d.category);
-        if (r && r.candidates) lu.partielle.push({ famille: r.famille, candidates: r.candidates, de: s });
-        if (str5(d.body)) lu.description.push({ v: str5(d.body), de: s });
+        if (r && r.candidates) lu.partielle.push({ famille: r.famille, candidates: r.candidates, de: s2 });
+        if (str5(d.body)) lu.description.push({ v: str5(d.body), de: s2 });
         const im = arr(d.images).map((p) => typeof p === "string" ? p : p && p.url).filter((u) => /^https:\/\//.test(str5(u)));
-        if (im.length) lu.photos.push({ v: im, de: s });
+        if (im.length) lu.photos.push({ v: im, de: s2 });
       }
-      if (str5(x.marque)) lu.marque.push({ v: str5(x.marque), de: s });
+      if (str5(x.marque)) lu.marque.push({ v: str5(x.marque), de: s2 });
       const pt = pointureEU(x.taille);
-      if (pt) lu.pointure.push({ v: pt, de: s });
-      else if (str5(x.taille)) lu.taille.push({ v: str5(x.taille), de: s });
-      if (etatNeutre(x.condition)) lu.etat.push({ v: etatNeutre(x.condition), de: s });
-      if (str5(x.titre)) lu.titre.push({ v: str5(x.titre), de: s });
-      if (str5(x.photo)) lu.photos.push({ v: [str5(x.photo)], de: s + "-vignette" });
+      if (pt) lu.pointure.push({ v: pt, de: s2 });
+      else if (str5(x.taille)) lu.taille.push({ v: str5(x.taille), de: s2 });
+      if (etatNeutre(x.condition)) lu.etat.push({ v: etatNeutre(x.condition), de: s2 });
+      if (str5(x.titre)) lu.titre.push({ v: str5(x.titre), de: s2 });
+      if (str5(x.photo)) lu.photos.push({ v: [str5(x.photo)], de: s2 + "-vignette" });
     }
     const champs = {};
     const conflits = {};
@@ -49167,11 +49183,11 @@ ${lettre[1]}`;
   }
   function titrePour(site, t) {
     const max = TITRE_MAX2[site] || 80;
-    const s = str5(t).replace(/\s+/g, " ");
-    if (s.length <= max) return s;
-    const c = s.slice(0, max + 1);
+    const s2 = str5(t).replace(/\s+/g, " ");
+    if (s2.length <= max) return s2;
+    const c = s2.slice(0, max + 1);
     const i = c.lastIndexOf(" ");
-    return (i > 20 ? c.slice(0, i) : s.slice(0, max)).trim();
+    return (i > 20 ? c.slice(0, i) : s2.slice(0, max)).trim();
   }
   var refVrm = (n) => `Réf. VRM-${n}`;
   function envoiPour(fiche, plan, ctx = {}) {
@@ -49292,17 +49308,17 @@ ${lettre[1]}`;
   var obj2 = (v2) => v2 && typeof v2 === "object" && !Array.isArray(v2) ? v2 : null;
   var NUM_OK3 = /^[A-Z]{0,3}\d{1,6}$/;
   var cleNumero3 = (v2) => {
-    let s = str6(v2).toUpperCase().replace(/[\s\-_.]/g, "");
-    if (/^\d+$/.test(s)) s = String(parseInt(s, 10));
-    else s = s.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
-    return s;
+    let s2 = str6(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
   };
   var SITES_AUSSI = Object.freeze(["leboncoin", "vestiaire"]);
   var PCT_AUSSI = Object.freeze([0, 5, 10, 15, 20]);
   var NOM_SITE_AUSSI = Object.freeze({ leboncoin: "Leboncoin", vestiaire: "Vestiaire Collective", vinted: "Vinted" });
   function pointureExacte(t) {
-    const s = str6(t).replace(/\s+/g, " ");
-    const m = /^(?:EU ?)?(\d{2}(?:[.,]5)?)(?: ?EU)?$/i.exec(s);
+    const s2 = str6(t).replace(/\s+/g, " ");
+    const m = /^(?:EU ?)?(\d{2}(?:[.,]5)?)(?: ?EU)?$/i.exec(s2);
     if (!m) return null;
     const p = pointureEU(m[1]);
     if (!p) return null;
@@ -49354,16 +49370,16 @@ ${lettre[1]}`;
       achat: Number(e.achat) > 0 ? Number(e.achat) : null
     } };
   }
-  function articleDe(s) {
+  function articleDe(s2) {
     return {
       article: {
-        cle: (s.brouillon ? "brouillon:" : "vinted:") + s.id,
-        numero: s.numero,
-        prix: s.prix,
-        prixMini: s.prixMini,
-        annonces: [{ site: "vinted", id: s.id, etat: "enligne", titre: s.titre, photo: "", marque: s.marque, taille: s.pointure || s.taille, condition: s.etat }]
+        cle: (s2.brouillon ? "brouillon:" : "vinted:") + s2.id,
+        numero: s2.numero,
+        prix: s2.prix,
+        prixMini: s2.prixMini,
+        annonces: [{ site: "vinted", id: s2.id, etat: "enligne", titre: s2.titre, photo: "", marque: s2.marque, taille: s2.pointure || s2.taille, condition: s2.etat }]
       },
-      lectures: { vinted: { [s.id]: { codes: s.catalogId ? { catalog_id: s.catalogId } : {}, description: s.description, photos: s.photos.slice(), couleur: s.couleur } } }
+      lectures: { vinted: { [s2.id]: { codes: s2.catalogId ? { catalog_id: s2.catalogId } : {}, description: s2.description, photos: s2.photos.slice(), couleur: s2.couleur } } }
     };
   }
   function reponsesAgent(rep) {
@@ -49377,26 +49393,26 @@ ${lettre[1]}`;
   function feuilleAussi(entree, ctx = {}) {
     const s0 = sourceAussi(entree);
     if (!s0.ok) return { ok: false, code: s0.code, sites: {}, pret: false };
-    const s = s0.source;
+    const s2 = s0.source;
     const sites = arr2(ctx.sites).filter((x) => SITES_AUSSI.includes(x));
-    if (!sites.length) return { ok: false, code: "site", source: s, sites: {}, pret: false };
-    const { article, lectures } = articleDe(s);
+    if (!sites.length) return { ok: false, code: "site", source: s2, sites: {}, pret: false };
+    const { article, lectures } = articleDe(s2);
     let memoire = ctx.memoire || null;
     const f0 = ficheArticle(article, lectures, memoire);
     const repL = reponsesAgent(ctx.reponses);
     if (repL.length) memoire = retenirReponses(memoire, f0, repL);
     const fiche = ficheArticle(article, lectures, memoire);
-    const out = { ok: true, source: s, memoire, sites: {}, pret: true };
-    const pl = obj2(ctx.plancher) && Number(ctx.plancher.valeur) > 0 ? { valeur: Number(ctx.plancher.valeur), de: str6(ctx.plancher.de) } : plancherAussi(s.prixMini, s.achat);
+    const out = { ok: true, source: s2, memoire, sites: {}, pret: true };
+    const pl = obj2(ctx.plancher) && Number(ctx.plancher.valeur) > 0 ? { valeur: Number(ctx.plancher.valeur), de: str6(ctx.plancher.de) } : plancherAussi(s2.prixMini, s2.achat);
     for (const site of sites) {
-      const r = feuilleSite(site, s, fiche, memoire, ctx, pl);
+      const r = feuilleSite(site, s2, fiche, memoire, ctx, pl);
       out.sites[site] = r;
       if (r.etat !== "pret") out.pret = false;
     }
     return out;
   }
-  function feuilleSite(site, s, fiche, memoire, ctx, pl) {
-    const res = { site, etat: "pret", lignes: [], photos: s.photos.slice(0, PHOTOS_MAX2), photosEnTrop: Math.max(0, s.photos.length - PHOTOS_MAX2), prix: null, envoi: null, attendu: null, refus: null };
+  function feuilleSite(site, s2, fiche, memoire, ctx, pl) {
+    const res = { site, etat: "pret", lignes: [], photos: s2.photos.slice(0, PHOTOS_MAX2), photosEnTrop: Math.max(0, s2.photos.length - PHOTOS_MAX2), prix: null, envoi: null, attendu: null, refus: null };
     const deja = obj2(ctx.deja) ? ctx.deja[site] : null;
     if (deja && deja !== true && obj2(deja) && (str6(deja.id) || deja.vu)) {
       res.etat = "deja";
@@ -49415,18 +49431,18 @@ ${lettre[1]}`;
       return res;
     }
     const v2 = plan.valeurs;
-    const questions = arr2(plan.questions).map((q) => ({ ...q, bloque: q.bloque || (q.champ === "marque" && !!s.marque || q.champ === "couleur" && !!s.couleur) }));
-    if (site === "vestiaire" && s.marque && !questions.some((q) => q.champ === "marque")) {
+    const questions = arr2(plan.questions).map((q) => ({ ...q, bloque: q.bloque || (q.champ === "marque" && !!s2.marque || q.champ === "couleur" && !!s2.couleur) }));
+    if (site === "vestiaire" && s2.marque && !questions.some((q) => q.champ === "marque")) {
       const mv = obj2(ctx.marqueVc);
       if (!mv || mv.etat === "pas-su") questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marques-vc-pas-lues" });
       else if (mv.etat === "listee" && str6(mv.valeur)) v2.marque = str6(mv.valeur);
       else {
         res.etat = "refus";
-        res.refus = { code: "marque-hors-liste", marque: s.marque, bannie: mv.etat === "bannie" };
+        res.refus = { code: "marque-hors-liste", marque: s2.marque, bannie: mv.etat === "bannie" };
         return res;
       }
     }
-    if (site === "vestiaire" && !s.marque) questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marque-pas-lue" });
+    if (site === "vestiaire" && !s2.marque) questions.push({ champ: "marque", site, choix: [], bloque: true, raison: "marque-pas-lue" });
     const C2 = fiche.champs.categorie ? CATEGORIES_VRM[fiche.champs.categorie.v] : null;
     const chaussure = !C2 || C2.famille === "chaussures";
     const pointureFiche = fiche.champs.pointure ? fiche.champs.pointure.v : null;
@@ -49447,30 +49463,30 @@ ${lettre[1]}`;
       });
     };
     const pct = obj2(ctx.pct) ? Number(ctx.pct[site] || 0) : 0;
-    const px = prixAussi(s.prix, pct, pl);
-    const titre = titrePour(site, s.titre);
-    ligne("titre", s.titre, titre, titre !== s.titre ? { coupe: true } : {});
+    const px = prixAussi(s2.prix, pct, pl);
+    const titre = titrePour(site, s2.titre);
+    ligne("titre", s2.titre, titre, titre !== s2.titre ? { coupe: true } : {});
     const env = envoiPour(fiche, { ...plan, etat: "pret" }, {});
     const description = env && env.msg && env.msg.fiche ? env.msg.fiche.description : "";
-    ligne("description", s.description, description, { ref: refVrm(s.numero) });
+    ligne("description", s2.description, description, { ref: refVrm(s2.numero) });
     const chemin = cheminVinted(fiche.champs.categorie && fiche.champs.categorie.v) || "";
     if (site === "leboncoin") {
       ligne("categorie", chemin, v2.rubrique && v2.sousNom ? `${v2.rubrique} › ${v2.sousNom}` : "");
       if (aChoisir("univers") || v2.univers) ligne("univers", "", v2.univers || "");
       if (aChoisir("type") || v2.type) ligne("type", "", v2.type || "");
-      if (s.marque || aChoisir("marque")) ligne("marque", s.marque, v2.marque || "");
-      ligne("taille", s.taille, v2.taille || "");
-      ligne("etat", s.etat, v2.etat || "");
-      if (s.couleur || aChoisir("couleur")) ligne("couleur", s.couleur, v2.couleur || "");
+      if (s2.marque || aChoisir("marque")) ligne("marque", s2.marque, v2.marque || "");
+      ligne("taille", s2.taille, v2.taille || "");
+      ligne("etat", s2.etat, v2.etat || "");
+      if (s2.couleur || aChoisir("couleur")) ligne("couleur", s2.couleur, v2.couleur || "");
     } else {
       ligne("categorie", chemin, v2.univers && v2.categorie && v2.sous ? `${v2.univers} › ${v2.categorie} › ${v2.sous}` : "");
-      ligne("marque", s.marque, v2.marque || "");
-      ligne("taille", s.taille, v2.taille || "");
-      ligne("etat", s.etat, v2.etat || "");
+      ligne("marque", s2.marque, v2.marque || "");
+      ligne("taille", s2.taille, v2.taille || "");
+      ligne("etat", s2.etat, v2.etat || "");
     }
-    res.prix = { vinted: s.prix, pct: px.ok ? px.pct : pct, site: px.ok ? px.prix : null, arrondi: !!px.arrondi, plancher: pl, code: px.ok ? "" : px.code };
-    res.lignes.push({ champ: "prix", vinted: s.prix == null ? "" : String(s.prix), site: px.ok ? String(px.prix) : "", etat: px.ok ? "ok" : "a-choisir", ...px.ok ? {} : { raison: px.code, ...px.plancher ? { plancher: px.plancher.valeur } : {} } });
-    res.lignes.push({ champ: "photos", vinted: String(s.photos.length), site: String(res.photos.length), etat: res.photos.length ? "ok" : "a-choisir", ...res.photosEnTrop ? { enTrop: res.photosEnTrop } : {} });
+    res.prix = { vinted: s2.prix, pct: px.ok ? px.pct : pct, site: px.ok ? px.prix : null, arrondi: !!px.arrondi, plancher: pl, code: px.ok ? "" : px.code };
+    res.lignes.push({ champ: "prix", vinted: s2.prix == null ? "" : String(s2.prix), site: px.ok ? String(px.prix) : "", etat: px.ok ? "ok" : "a-choisir", ...px.ok ? {} : { raison: px.code, ...px.plancher ? { plancher: px.plancher.valeur } : {} } });
+    res.lignes.push({ champ: "photos", vinted: String(s2.photos.length), site: String(res.photos.length), etat: res.photos.length ? "ok" : "a-choisir", ...res.photosEnTrop ? { enTrop: res.photosEnTrop } : {} });
     res.questions = bloquantes.map((q) => ({ champ: q.champ, site: q.site || "", choix: arr2(q.choix).slice(0, 120), raison: q.raison || "" }));
     if (res.lignes.some((l) => l.etat !== "ok") || bloquantes.length || plan.etat !== "pret" && !(plan.etat === "refus" && site === "vestiaire")) {
       res.etat = "a-choisir";
@@ -49647,7 +49663,7 @@ ${lettre[1]}`;
 
   // src/depot/regles.js
   var str8 = (v2) => String(v2 == null ? "" : v2).trim();
-  var plat = (s) => str8(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
+  var plat = (s2) => str8(s2).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ");
   var PHOTOS_DEPOT_MAX = 20;
   var DESCRIPTION_DEPOT_MIN = 5;
   var COLIS_DEPOT = Object.freeze({ petit: 1, moyen: 2, grand: 3 });
@@ -49754,53 +49770,53 @@ ${desc}`);
     const n = Number(x);
     return Number.isSafeInteger(n) && n > 0 ? n : 0;
   };
-  var rfActive = (s) => !!s && ["annonce", "cours", "arret"].includes(s.etat);
-  function rfLue(s) {
-    if (!s || typeof s !== "object" || s.v !== 1 || !["annonce", "cours", "arret", "fini"].includes(s.etat)) return null;
-    const total = rfEnt(s.total), faits = Math.min(rfEnt(s.faits), Math.max(total, rfEnt(s.faits)));
+  var rfActive = (s2) => !!s2 && ["annonce", "cours", "arret"].includes(s2.etat);
+  function rfLue(s2) {
+    if (!s2 || typeof s2 !== "object" || s2.v !== 1 || !["annonce", "cours", "arret", "fini"].includes(s2.etat)) return null;
+    const total = rfEnt(s2.total), faits = Math.min(rfEnt(s2.faits), Math.max(total, rfEnt(s2.faits)));
     return {
       v: 1,
-      id: String(s.id || "").replace(/[^\w-]/g, "").slice(0, 24),
-      debut: rfEnt(s.debut),
+      id: String(s2.id || "").replace(/[^\w-]/g, "").slice(0, 24),
+      debut: rfEnt(s2.debut),
       total: Math.max(total, faits),
       faits,
-      messages: rfEnt(s.messages),
-      lots: rfEnt(s.lots),
-      lotPour: String(s.lotPour == null ? "" : s.lotPour).replace(/[\u0000-\u001f<>]/g, "").slice(0, 40),
-      sautes: rfEnt(s.sautes),
-      etat: s.etat,
-      code: s.etat === "arret" && RF_CODES_ARRET.includes(s.code) ? s.code : "",
-      jusqua: rfEnt(s.jusqua),
-      premier: rfEnt(s.premier),
-      n: rfEnt(s.n),
-      at: rfEnt(s.at)
+      messages: rfEnt(s2.messages),
+      lots: rfEnt(s2.lots),
+      lotPour: String(s2.lotPour == null ? "" : s2.lotPour).replace(/[\u0000-\u001f<>]/g, "").slice(0, 40),
+      sautes: rfEnt(s2.sautes),
+      etat: s2.etat,
+      code: s2.etat === "arret" && RF_CODES_ARRET.includes(s2.code) ? s2.code : "",
+      jusqua: rfEnt(s2.jusqua),
+      premier: rfEnt(s2.premier),
+      n: rfEnt(s2.n),
+      at: rfEnt(s2.at)
     };
   }
   function rfSuivante(avant, ev, maintenant) {
     const t = Number(maintenant) || 0;
-    let s = rfLue(avant);
-    if (s && (s.etat === "fini" && t - s.at > RF_FINI_GARDE_MS || t - s.at > RF_VIE_MS)) s = null;
+    let s2 = rfLue(avant);
+    if (s2 && (s2.etat === "fini" && t - s2.at > RF_FINI_GARDE_MS || t - s2.at > RF_VIE_MS)) s2 = null;
     const pose = (x) => Object.assign({}, x, { n: (x.n || 0) + 1, at: t });
     const neuve = (total, premier) => ({ v: 1, id: "s" + t.toString(36), debut: t, total, faits: 0, messages: 0, lots: 0, lotPour: "", sautes: 0, etat: "annonce", code: "", jusqua: 0, premier: rfEnt(premier), n: 0, at: t });
     const q = ev && ev.quoi;
     if (q === "tour") {
-      if (ev.aVenir == null || !Number.isSafeInteger(Number(ev.aVenir)) || Number(ev.aVenir) < 0) return s === null && avant ? null : avant;
+      if (ev.aVenir == null || !Number.isSafeInteger(Number(ev.aVenir)) || Number(ev.aVenir) < 0) return s2 === null && avant ? null : avant;
       const a = Number(ev.aVenir);
       const p0 = rfEnt(ev.premierA);
       if (a > 0) {
-        if (!rfActive(s)) return pose(neuve(a, p0));
-        const total = Math.max(s.total, s.faits + s.sautes + a);
-        const etat = s.etat === "arret" ? s.faits ? "cours" : "annonce" : s.etat;
-        const premier = !s.faits && !s.premier && p0 ? p0 : s.premier;
-        if (total === s.total && etat === s.etat && premier === s.premier) return avant;
-        return pose(Object.assign({}, s, { total, etat, premier, code: etat === "arret" ? s.code : "", jusqua: etat === "arret" ? s.jusqua : 0 }));
+        if (!rfActive(s2)) return pose(neuve(a, p0));
+        const total = Math.max(s2.total, s2.faits + s2.sautes + a);
+        const etat = s2.etat === "arret" ? s2.faits ? "cours" : "annonce" : s2.etat;
+        const premier = !s2.faits && !s2.premier && p0 ? p0 : s2.premier;
+        if (total === s2.total && etat === s2.etat && premier === s2.premier) return avant;
+        return pose(Object.assign({}, s2, { total, etat, premier, code: etat === "arret" ? s2.code : "", jusqua: etat === "arret" ? s2.jusqua : 0 }));
       }
-      if (!rfActive(s)) return s === null && avant ? null : avant;
-      return pose(Object.assign({}, s, { etat: "fini", code: "", jusqua: 0, sautes: Math.max(s.sautes, s.total - s.faits) }));
+      if (!rfActive(s2)) return s2 === null && avant ? null : avant;
+      return pose(Object.assign({}, s2, { etat: "fini", code: "", jusqua: 0, sautes: Math.max(s2.sautes, s2.total - s2.faits) }));
     }
     if (q === "envoye") {
       const c = Math.max(1, rfEnt(ev.couverts));
-      const base = rfActive(s) ? s : neuve(c);
+      const base = rfActive(s2) ? s2 : neuve(c);
       const total = Math.max(base.total, base.faits + c);
       const lot = ev.lot && typeof ev.lot === "object";
       return pose(Object.assign({}, base, {
@@ -49815,39 +49831,39 @@ ${desc}`);
       }));
     }
     if (q === "saute") {
-      if (!rfActive(s)) return avant;
-      return pose(Object.assign({}, s, { sautes: Math.min(s.sautes + 1, Math.max(0, s.total - s.faits)), etat: s.faits ? "cours" : s.etat === "arret" ? "annonce" : s.etat, code: "", jusqua: 0 }));
+      if (!rfActive(s2)) return avant;
+      return pose(Object.assign({}, s2, { sautes: Math.min(s2.sautes + 1, Math.max(0, s2.total - s2.faits)), etat: s2.faits ? "cours" : s2.etat === "arret" ? "annonce" : s2.etat, code: "", jusqua: 0 }));
     }
     if (q === "arret") {
-      if (!rfActive(s) || !RF_CODES_ARRET.includes(ev.code)) return avant;
+      if (!rfActive(s2) || !RF_CODES_ARRET.includes(ev.code)) return avant;
       const jusqua = rfEnt(ev.jusqua);
-      if (s.etat === "arret" && s.code === ev.code && s.jusqua === jusqua) return avant;
-      return pose(Object.assign({}, s, { etat: "arret", code: ev.code, jusqua }));
+      if (s2.etat === "arret" && s2.code === ev.code && s2.jusqua === jusqua) return avant;
+      return pose(Object.assign({}, s2, { etat: "arret", code: ev.code, jusqua }));
     }
-    if (q === "eteint") return rfActive(s) ? pose(Object.assign({}, s, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
+    if (q === "eteint") return rfActive(s2) ? pose(Object.assign({}, s2, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
     return avant;
   }
   function rfPhrases(serie, maintenant) {
-    const s = rfLue(serie);
-    if (!s) return null;
-    if (s.etat === "annonce") {
-      const d = s.premier ? { d: s.premier } : null;
-      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s.premier - t <= RF_MAINTENANT_MS;
-      const v2 = Object.assign({ n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
-      if (s.total === 1) return [{ cle: tout ? "annonce_1_maintenant" : d ? "annonce_1" : "annonce_1_0", v: tout ? {} : d || {} }];
-      return [{ cle: tout ? "annonce_maintenant" : d ? "annonce" : "annonce_0", v: tout ? { n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v2 }];
+    const s2 = rfLue(serie);
+    if (!s2) return null;
+    if (s2.etat === "annonce") {
+      const d = s2.premier ? { d: s2.premier } : null;
+      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s2.premier - t <= RF_MAINTENANT_MS;
+      const v2 = Object.assign({ n: s2.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
+      if (s2.total === 1) return [{ cle: tout ? "annonce_1_maintenant" : d ? "annonce_1" : "annonce_1_0", v: tout ? {} : d || {} }];
+      return [{ cle: tout ? "annonce_maintenant" : d ? "annonce" : "annonce_0", v: tout ? { n: s2.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v2 }];
     }
-    if (s.etat === "cours") return [{ cle: "cours", v: { f: s.faits, n: s.total } }];
-    if (s.etat === "arret") {
-      const c = s.code || "geste", date = ["vinted", "quota", "jour"].includes(c);
-      return [{ cle: "arret_" + c + (date && !s.jusqua ? "_0" : ""), v: date && s.jusqua ? { h: s.jusqua } : {} }, ...s.faits ? [{ cle: "cours", v: { f: s.faits, n: s.total } }] : []];
+    if (s2.etat === "cours") return [{ cle: "cours", v: { f: s2.faits, n: s2.total } }];
+    if (s2.etat === "arret") {
+      const c = s2.code || "geste", date = ["vinted", "quota", "jour"].includes(c);
+      return [{ cle: "arret_" + c + (date && !s2.jusqua ? "_0" : ""), v: date && s2.jusqua ? { h: s2.jusqua } : {} }, ...s2.faits ? [{ cle: "cours", v: { f: s2.faits, n: s2.total } }] : []];
     }
     const l = [];
-    if (!s.messages) l.push({ cle: "fini_rien", v: { s: s.sautes || s.total } });
-    else if (s.lots === 1 && s.lotPour) l.push({ cle: s.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s.messages, p: s.lotPour } });
-    else if (s.lots > 0) l.push({ cle: "fini_lots", v: { m: s.messages, l: s.lots } });
-    else l.push({ cle: s.messages === 1 ? "fini_1" : "fini", v: { m: s.messages } });
-    if (s.messages && s.sautes) l.push({ cle: "sautes", v: { s: s.sautes } });
+    if (!s2.messages) l.push({ cle: "fini_rien", v: { s: s2.sautes || s2.total } });
+    else if (s2.lots === 1 && s2.lotPour) l.push({ cle: s2.messages === 1 ? "fini_lot_seul" : "fini_lot", v: { m: s2.messages, p: s2.lotPour } });
+    else if (s2.lots > 0) l.push({ cle: "fini_lots", v: { m: s2.messages, l: s2.lots } });
+    else l.push({ cle: s2.messages === 1 ? "fini_1" : "fini", v: { m: s2.messages } });
+    if (s2.messages && s2.sautes) l.push({ cle: "sautes", v: { s: s2.sautes } });
     return l;
   }
   function rfDans(d, maintenant) {
@@ -49874,6 +49890,139 @@ ${desc}`);
       capture: "geste",
       eteint: "eteint"
     }[String(etat || "")] || "";
+  }
+
+  // src/publier/pretRobot.js
+  var PR_ID = "vrm_fiches_modifs";
+  var PR_CHAMPS = ["titre", "description", "categorie", "marque", "modele", "taille", "etat", "couleurs", "matieres", "colis", "prix", "min"];
+  var PR_COLIS = ["petit", "moyen", "grand"];
+  var PR_MAX_FICHES = 300;
+  var s = (v2) => String(v2 == null ? "" : v2).trim();
+  function prValeur(k, v2) {
+    if (!PR_CHAMPS.includes(k)) return null;
+    const max = { titre: 200, description: 5e3, categorie: 300, marque: 60, modele: 80, taille: 30, etat: 40 }[k];
+    if (max) {
+      if (typeof v2 !== "string" && typeof v2 !== "number") return null;
+      const t = k === "description" ? String(v2).replace(/\r/g, "").slice(0, max) : s(v2).replace(/\s+/g, " ").slice(0, max);
+      return { v: t };
+    }
+    if (k === "couleurs" || k === "matieres") {
+      const l = (Array.isArray(v2) ? v2 : [v2]).map((x) => s(x).slice(0, 30)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, k === "couleurs" ? 2 : 1);
+      return { v: l };
+    }
+    if (k === "colis") {
+      const c = s(v2);
+      return c === "" || PR_COLIS.includes(c) ? { v: c } : null;
+    }
+    if (k === "prix" || k === "min") {
+      if (v2 == null || s(v2) === "") return { v: k === "min" ? "" : null };
+      const n = Number(s(v2).replace(",", "."));
+      if (!Number.isFinite(n) || n <= 0 || n >= 1e5) return null;
+      const r = Math.round(n * 100) / 100;
+      return { v: k === "min" ? String(r) : r };
+    }
+    return null;
+  }
+  function prLigne(d) {
+    const o = d && typeof d === "object" && !Array.isArray(d) ? d : {};
+    const src = o.fiches && typeof o.fiches === "object" && !Array.isArray(o.fiches) ? o.fiches : {};
+    const fiches = {};
+    for (const [id, e] of Object.entries(src).slice(0, PR_MAX_FICHES)) {
+      if (!/^[\w-]{1,40}$/.test(id) || !e || typeof e !== "object") continue;
+      const x = {};
+      for (const k of PR_CHAMPS) {
+        const c = e[k];
+        if (c && typeof c === "object" && Number(c.t) > 0 && prValeur(k, c.v)) x[k] = { v: prValeur(k, c.v).v, t: Number(c.t) };
+      }
+      if (Object.keys(x).length) fiches[id] = x;
+    }
+    return { v: 1, fiches };
+  }
+  function prModifier(ligne, ficheId, champs, maintenant) {
+    if (!/^[\w-]{1,40}$/.test(s(ficheId))) return { ok: false, code: "fiche" };
+    const c = champs && typeof champs === "object" && !Array.isArray(champs) ? champs : {};
+    const ks = Object.keys(c);
+    if (!ks.length) return { ok: false, code: "vide" };
+    const t = Number(maintenant) || 0;
+    if (!(t > 0)) return { ok: false, code: "heure" };
+    const L2 = prLigne(ligne);
+    const e = Object.assign({}, L2.fiches[s(ficheId)] || {});
+    for (const k of ks) {
+      const x = prValeur(k, c[k]);
+      if (!x) return { ok: false, code: "champ", champ: k };
+      e[k] = { v: x.v, t };
+    }
+    L2.fiches[s(ficheId)] = e;
+    return { ok: true, ligne: L2 };
+  }
+  var heureChamp = (f, k) => {
+    const m = f && f.majChamps && typeof f.majChamps === "object" ? Number(f.majChamps[k]) : 0;
+    return Number.isFinite(m) ? m : 0;
+  };
+  function prFicheEffective(fiche, entree) {
+    if (!fiche || typeof fiche !== "object") return fiche;
+    const e = entree && typeof entree === "object" ? entree : null;
+    if (!e) return fiche;
+    let f = null;
+    for (const k of PR_CHAMPS) {
+      const c = e[k];
+      if (!c || !(Number(c.t) > heureChamp(fiche, k))) continue;
+      const x = prValeur(k, c.v);
+      if (!x) continue;
+      if (!f) f = Object.assign({}, fiche);
+      f[k] = x.v;
+      if (k === "couleurs") {
+        f.couleur = x.v[0] || "";
+        if ("couleur2" in f || x.v[1]) f.couleur2 = x.v[1] || "";
+      }
+      if (k === "min") f.minAt = new Date(Number(c.t)).toISOString();
+    }
+    return f || fiche;
+  }
+  function prEffectives(fiches, ligne) {
+    const t = fiches && typeof fiches === "object" ? fiches : {};
+    const L2 = prLigne(ligne);
+    const out = {};
+    for (const [id, f] of Object.entries(t)) out[id] = prFicheEffective(f, L2.fiches[id]);
+    return out;
+  }
+  var prAttend = (j) => !!(j && j.etat === "attente" && j.attendre === true && !(Number(j.confirme) > 0));
+  var compteDe = (v2) => s(v2).replace(/^lbc-account:/i, "");
+  var pourCompte = (j, compte) => !s(j.compte) || !!s(compte) && compteDe(j.compte) === compteDe(compte);
+  function prPretsPour(jobs, site, compte) {
+    const J = jobs && typeof jobs === "object" ? jobs : {};
+    return Object.entries(J).filter(([, j]) => j && j.site === site && prAttend(j) && pourCompte(j, compte)).sort((a, b) => Number(a[1].at || 0) - Number(b[1].at || 0)).map(([cle, job]) => ({ cle, job }));
+  }
+  function prConfirmer(jobs, cles, maintenant, site, compte) {
+    const J = Object.assign({}, jobs && typeof jobs === "object" ? jobs : {});
+    const t = Number(maintenant) || 0;
+    if (!(t > 0) || !s(compte)) return { ok: false, code: "compte", n: 0 };
+    const voulues = new Set((Array.isArray(cles) ? cles : []).map(s));
+    let n = 0;
+    for (const { cle, job } of prPretsPour(J, site, compte)) {
+      if (!voulues.has(cle)) continue;
+      J[cle] = Object.assign({}, job, { confirme: t, confirmePar: "robot", compte: s(job.compte) || s(compte), maj: t });
+      n++;
+    }
+    return n ? { ok: true, jobs: J, n } : { ok: false, code: "rien", n: 0 };
+  }
+  function prSerie(jobs, cles) {
+    const J = jobs && typeof jobs === "object" ? jobs : {};
+    const l = (Array.isArray(cles) ? cles : []).map((c) => ({ cle: s(c), j: J[s(c)] || null }));
+    const r = { n: l.length, enLigne: [], enCours: [], attente: [], arretes: [], fini: false };
+    for (const { cle, j } of l) {
+      const num2 = s(j && j.numero) || s(cle.split(":")[1]);
+      if (!j) {
+        r.arretes.push({ numero: num2, code: "absente", raison: "" });
+        continue;
+      }
+      if (j.etat === "fait" && /^[\w-]{1,40}$/.test(s(j.id))) r.enLigne.push({ numero: num2, lien: s(j.lien) });
+      else if (j.etat === "en-cours") r.enCours.push({ numero: num2 });
+      else if (j.etat === "attente") r.attente.push({ numero: num2, raison: s(j.raison) });
+      else r.arretes.push({ numero: num2, code: s(j.code) || s(j.etat), etat: s(j.etat), raison: s(j.raison) });
+    }
+    r.fini = r.n > 0 && !r.enCours.length && !r.attente.length;
+    return r;
   }
   return __toCommonJS(stdin_exports);
 })();

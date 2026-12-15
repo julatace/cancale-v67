@@ -63,12 +63,16 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
     pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0 };
+  // (15 déc., publier-prepare-robot, ext. 5.656.0 `publierpret`) Enregistrée « pour plus tard » (l'extension était éteinte) :
+  // elle ATTEND son « Publier » au robot (`confirme`, src/publier/pretRobot.js) — l'extension ne la prend jamais seule.
+  if (x.attendre === true) job.attendre = true;
   return { ok: true, cle, job };
 }
 // La prochaine tâche d'un site (la plus ancienne en attente). `null` : rien à faire.
 function faProchaine(ligne, site) {
   const L = faLigne(ligne);
-  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente').sort((a, b) => Number(a[1].at) - Number(b[1].at));
+  // (15 déc.) Une tâche qui attend SON accord au robot (`attendre` sans `confirme`) n'est jamais prise.
+  const l = Object.entries(L.jobs).filter(([, j]) => j.site === site && j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort((a, b) => Number(a[1].at) - Number(b[1].at));
   return l.length ? { cle: l[0][0], job: l[0][1] } : null;
 }
 // VENDUE AILLEURS ? (preuves seulement) `vendusVinted` : Set des annonces Vinted vendues (prouvées) ; `fiches` :
