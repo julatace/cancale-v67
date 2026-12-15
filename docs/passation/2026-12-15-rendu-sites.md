@@ -63,6 +63,17 @@ l'état était un texte gris sans repère. « Ce qui part » (Publier ailleurs) 
 - Audits mis à jour : `audit-plateformes-logo` (le dessin vit dans `MarqueSite.jsx`), `audit-coque-parametres`
   (l'entrée de site), banc `emails-propre` M3 (la tuile porte la marque unique, plus sa couleur).
 
+## Revue du coordinateur (#2121)
+
+- Nombres de la rangée des sites et des pastilles écrits comme ceux des segments (« 1 025 », espace fine, `toLocaleString('fr-FR')`) ;
+  plus de « 999+ ». Banc M7.
+- La somme des sites dépasse « Tous » quand un article est en ligne sur plusieurs sites : `compterArticles` compte l'article
+  pour chaque site et une fois pour « tous » (règle inchangée). Base du banc : 1 025 + 19 + 24 + 24 = 1 092 pour 1 073 articles,
+  l'écart (19) = les articles Leboncoin aussi en ligne sur Vinted. Sous la rangée, seulement dans ce cas : « Un article sur
+  deux sites compte pour chacun. » (`site.plusieurs`, aligné sur les pilules). Banc M8.
+- Publier ailleurs : « N°3267 · [V] • Vinted » sur UNE ligne (marque serrée + point « en ligne », `EtatSite`), seul le titre
+  s'ellipse ; « Avant de publier » aligné à 16 px comme les autres cartes (le Groupe natif ajoutait sa marge). Banc M9.
+
 ## Captures
 
 Avant / après (390 tactile, clair, base inventée du banc) : `docs/design/avant-apres/rendu-sites-{fiche,annonces,comptes}-{avant,apres}.png`.
