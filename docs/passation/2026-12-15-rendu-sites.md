@@ -27,7 +27,9 @@ l'état était un texte gris sans repère. « Ce qui part » (Publier ailleurs) 
     (`--n-encre-2`, `ton="encre"`), dans une boîte de **même largeur pour les quatre sites** (1,5 × la hauteur : « ebay »
     s'y lit, une colonne reste alignée), sur **une échelle** 12 (badge d'avatar) · 14 · 16 · 20 · 24 · 32 ; une taille
     hors échelle prend la plus proche. `forme="tuile"` : un carré neutre (icône de rangée). La boîte ne se retouche pas
-    (les anciennes retailles de `.n-logo-site` sont neutralisées).
+    (les anciennes retailles de `.n-logo-site` sont neutralisées). `forme="serree"` (pilules de site, pastilles, logo dans
+    une ligne de texte : `LogoSite serree`) : la largeur naturelle de la marque, bornée à 1,5 × — sans elle, la rangée
+    « Tous · V · L · VC · eBay » d'Annonces à 390 poussait le nombre d'eBay sous le bouton des comptes (vu aux captures).
   - `PastilleSite` : marque 14 + nombre (13/600, chiffres alignés), « 999+ » au-delà ; le sélecteur de sites l'utilise.
   - `EtatSite` : marque + point + MOT (En ligne · Brouillon · En pause · Vendu · Pas publié · À confirmer). Il ne calcule
     rien : `etatVisuelSite` range le mot de la règle (`src/ficheSites.js`, `<enligne-regle>`, `publierAilleurs.js`).
@@ -49,8 +51,22 @@ l'état était un texte gris sans repère. « Ce qui part » (Publier ailleurs) 
 - Banc `scripts/bancs/rendu-sites.cjs` (base inventée, quatre sites, 390 tactile / 1512, clair / sombre) : M1 composant
   unique, M2 échelle, M3 monochrome, M4 pastilles, M5 états dits par un mot, M6 débordement. `INVENTAIRE=1` pour
   l'inventaire, `BANC_DIST=` pour le build d'avant (rouge).
+- Vu aux captures et corrigé : « À confirmer » avait le même point noir que « Vendu » (l'ambre est noir depuis le 23 nov.)
+  ⇒ point à moitié plein + mot en gras ; badge d'avatar fondu dans l'avatar ⇒ pastille de la couleur de la carte ; petit avatar
+  (≤ 22) sans photo ⇒ la marque au centre (le badge recouvrait l'initiale) ; aperçus étirés à la hauteur de la grille ;
+  fonds en jetons v4 (`--n-v3-surface*`), jamais `--n-carte` seul (#2E3339, interdit, en sombre).
+- Banc : sur une machine partagée, un onglet tué faute de mémoire est rejoué une fois (navigateur relancé, 150 s par vue au plus).
+  Avant (origin/main) : rouge sur M1 (`n-logo-site` masques, `vrm-logo-site`) ; après : 54/54 vert par combinaison.
+- `npm run build` vert ; `audit-coherence`, `icones`, `traduction`, `quoi-de-neuf`, `article-pas-paire`, `style-vintex` verts ;
+  `budget-vitesse` vert, aucun plafond relevé. `audit-plateformes-logo --prouve` : 29/36 sur la branche COMME sur origin/main
+  (7 motifs de mutation périmés sur main, sans lien avec ce lot).
 - Audits mis à jour : `audit-plateformes-logo` (le dessin vit dans `MarqueSite.jsx`), `audit-coque-parametres`
   (l'entrée de site), banc `emails-propre` M3 (la tuile porte la marque unique, plus sa couleur).
+
+## Captures
+
+Avant / après (390 tactile, clair, base inventée du banc) : `docs/design/avant-apres/rendu-sites-{fiche,annonces,comptes}-{avant,apres}.png`.
+Le banc les refait : `BANC_DIST=<build> SORTIE=<dossier> node scripts/bancs/rendu-sites.cjs` (`INVENTAIRE=1` pour l'avant).
 
 ## Pour la suite
 
