@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Soldi: ogni cifra dice il suo periodo', 'Prezzi mancanti datati, soglie micro e DAC7 separate, Fatture stabile.'],
     de: ['Geld: jede Zahl nennt ihren Zeitraum', 'Fehlende Preise datiert, Micro- und DAC7-Schwellen getrennt, Rechnungen ruhig.'],
   },
+  'reprise-rechargement': {
+    en: ['After a reload, everything comes back', 'Same screen, same sheet, the running action in the island.'],
+    es: ['Tras recargar, todo vuelve', 'Misma pantalla, misma hoja, la acción en curso en la isla.'],
+    it: ['Dopo un ricaricamento, torna tutto', 'Stessa schermata, stessa scheda, l’azione in corso nell’isola.'],
+    de: ['Nach dem Neuladen ist alles wieder da', 'Gleicher Bildschirm, gleiches Blatt, die laufende Aktion in der Insel.'],
+  },
   'tampon-titre-num': {
     en: ['Without a number, the stamp prints the title', 'The sale’s title, then “No. ?”: no more “Waiting for Vinted”.'],
     es: ['Sin n.º, el sello escribe el título', 'El título de la venta y luego «N.º ?»: se acabó «Esperando a Vinted».'],
