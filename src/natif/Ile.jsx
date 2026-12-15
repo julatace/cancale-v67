@@ -109,19 +109,33 @@ function Duo({ e }) {
 // d'iPhone » du 12 déc. ; le comportement et les corrections du 12 déc. (accessibilité, souris, feuille) restent.
 // Jamais sur un bouton dont on a besoin : la croix d'une feuille (ou un bouton du haut) posée dans la bande de l'île limite sa
 // largeur — l'île reste centrée et s'arrête 8 px avant lui (son texte passe à la ligne).
-const HAUT_BOUTONS = '.n-feuille-croix, [role="dialog"] button, [data-n-poussee] button';
-function libre(el, haut) {
+const HAUT_BOUTONS = '.n-feuille-croix, [role="dialog"] button, [data-n-poussee] button, .vrm-barre-haut button';
+// (14 déc., ordi-sobre — coordinateur : « l'île ne couvre jamais le titre ») Le GRAND TITRE de l'écran compte aussi : on prend la
+// boîte de ses LETTRES (pas celle du bloc, qui court sur toute la largeur). L'île s'arrête 16 px avant lui ; s'il ne lui laisse pas
+// sa largeur minimale (titre long, ou sous le centre), elle descend juste sous le titre (`bas`) au lieu de se poser dessus.
+function lettres(h) {
+  try { const rg = document.createRange(); rg.selectNodeContents(h); const r = rg.getBoundingClientRect(); return r.width > 0 ? r : null; } catch (_) { return null; }
+}
+function libre(el, haut, mini) {
   try {
     const z = el.closest('.n-ile-zone'); const q = z.getBoundingClientRect(); const cx = (q.left + q.right) / 2, bas = q.top + haut + 4;   // seulement ce que l'île couvrirait vraiment
-    let demi = Infinity;
+    let demi = Infinity, dessous = 0;
     for (const b of document.querySelectorAll(HAUT_BOUTONS)) {
       if (b.closest('.n-ile-zone')) continue;
       const r = b.getBoundingClientRect(); if (r.width < 1 || r.height < 1 || r.top > bas || r.bottom < q.top) continue;
       const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;
       if (d > 0) demi = Math.min(demi, d - 8);
     }
-    return demi === Infinity ? 380 : Math.max(200, Math.floor(demi * 2));
-  } catch (_) { return 380; }
+    if (!z.hasAttribute('data-n-ile-feuille')) {
+      for (const h of document.querySelectorAll('.vrm-main h1')) {
+        const r = lettres(h); if (!r || r.top > bas || r.bottom < q.top) continue;
+        const d = r.left >= cx ? r.left - cx : r.right <= cx ? cx - r.right : 0;
+        if (d - 16 >= (mini || 0) / 2) demi = Math.min(demi, d - 16);
+        else dessous = Math.max(dessous, Math.ceil(r.bottom - q.top + 8));
+      }
+    }
+    return { l: demi === Infinity ? 380 : Math.max(200, Math.floor(demi * 2)), bas: dessous };
+  } catch (_) { return { l: 380, bas: 0 }; }
 }
 // Le titre en gras et la ligne d'une notification (et d'une ligne du détail) : `t0` est le titre s'il existe.
 // (revue du 12 déc.) Le nom du bouton reprend le texte VU, dans l'ordre (« VRM maintenant », titre, lignes, montant) : un nom
@@ -254,18 +268,19 @@ export function Ile() {
     vuRafr.current = { id: e.id, r: e.rafraichie || 0 };
     if (rafr) { fermeT.current.forEach(clearTimeout); fermeT.current = []; }
     const el = contenu.current;
-    let l = 0, h = 0;
+    let l = 0, h = 0, bas = 0;
     if (el) {
       el.style.width = 'max-content';
       const max0 = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
       el.style.width = Math.round(Math.min(max0, Math.max(largeurMini(e), el.offsetWidth + 1))) + 'px';
       const h0 = el.offsetHeight; el.style.width = 'max-content';
-      const max = Math.min(max0, libre(el, h0));
+      const lib = libre(el, h0, largeurMini(e)); bas = lib.bas;
+      const max = Math.min(max0, bas ? max0 : lib.l);
       l = Math.round(Math.min(max, Math.max(largeurMini(e), el.offsetWidth + 1)));
       el.style.width = l + 'px';
       h = Math.round(el.offsetHeight);
     }
-    setDims({ l, h });
+    setDims({ l, h, bas });
     if (rafr && e.enPlace) { clearTimeout(minuteur.current.t); minuteur.current = { t: 0, reste: Math.max(1500, Number(e.duree) || 2800), depuis: 0 }; setPhase('ouvert'); return undefined; }
     minuteur.current = { t: 0, reste: Math.max(1500, Number(e.duree) || 2800), depuis: 0 };
     if (reduit()) { setPhase('ouvert'); return undefined; }
@@ -287,10 +302,11 @@ export function Ile() {
     if (deplie) arreter(); else if (ref.current.phase === 'ouvert') lancer();
     const el = contenu.current; if (!el || !ref.current.e) return;
     el.style.width = 'max-content';
-    const max = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
+    const max0 = Math.min(380, Math.max(200, (window.innerWidth || 390) - 24));
+    const lib = libre(el, el.offsetHeight, largeurMini(ref.current.e)); const max = Math.min(max0, lib.bas ? max0 : lib.l);
     const l = Math.round(Math.min(max, Math.max(deplie ? max : largeurMini(ref.current.e), el.offsetWidth + 1)));
     el.style.width = l + 'px';
-    setDims({ l, h: Math.round(el.offsetHeight) });
+    setDims({ l, h: Math.round(el.offsetHeight), bas: lib.bas });
   }, [deplie]); // eslint-disable-line react-hooks/exhaustive-deps
   // (14 déc.) Dépliée, la hauteur SUIT le contenu (une photo, une police chargée après la mesure) : jamais de vide dessous.
   React.useEffect(() => {
@@ -353,7 +369,7 @@ export function Ile() {
 
   if (typeof document === 'undefined') return null;
   const ouvert = phase === 'ouvert';
-  const style = dims ? { '--n-ile-l': dims.l + 'px', '--n-ile-h': dims.h + 'px', '--n-ile-r': (dims.h <= 80 ? dims.h / 2 : 30) + 'px' } : {};
+  const style = dims ? { '--n-ile-l': dims.l + 'px', '--n-ile-h': dims.h + 'px', '--n-ile-r': (dims.h <= 80 ? dims.h / 2 : 30) + 'px', ...(dims.bas ? { top: dims.bas + 'px' } : {}) } : {};
   if (tire) { style.transform = `translate3d(${tire.x}px, ${Math.min(tire.y, 24)}px, 0)`; style.opacity = Math.max(0.3, 1 - Math.abs(tire.x) / 300 + Math.min(0, tire.y) / 120); style.transition = 'none'; }
   // Une feuille ouverte (à l'ordinateur, centrée sur l'écran) : l'île se centre sur l'écran, au-dessus d'elle.
   const surFeuille = !!e && couvert();

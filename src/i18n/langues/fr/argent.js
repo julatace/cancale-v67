@@ -108,4 +108,6 @@ export default {
   "ac.dr.commentOui": "Versement libératoire : le chiffre d’affaires se reporte à titre d’information, l’impôt est déjà payé avec tes cotisations. Notice 2042-C-PRO lue le 29 octobre 2026.",
   "ac.dr.commentDate": "Une vente compte l’année de son versement (« Commande finalisée »). Sans date de versement, elle n’est dans aucun mois : elle est dite à part, jamais devinée.",
   "ac.dr.voir": "Le montant, la case et sa source : « Ta déclaration de revenus », plus haut.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ac.qr.peuCourt": "Pas encore assez de ventes reliées",
 };

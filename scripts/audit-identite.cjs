@@ -492,7 +492,8 @@ const nok = (nom, d) => { ko++; console.log(`❌ ${nom}${d ? ' — ' + d : ''}`)
   // (15 nov.) la borne suit le bloc (la republication dans l'app Vinted s'insère avant le N° neuf) : l'ORDRE est la règle.
   // (29 nov., lot en-attente) + l'article en attente (lien, référence, marque, proposition) avant le N° neuf : borne 6000.
   // (14 déc., numeros-partout) + la garde de 24 h des questions d'identité : borne 7000.
-  i >= 0 && neuf > i && neuf - i < 7000
+  // (15 déc., numeros-filigrane) + l'attente de la nouvelle d'une republication à la main (<repub-main-attente>) : borne 9000.
+  i >= 0 && neuf > i && neuf - i < 9000
     ? ok('la numérotation réutilise ce numéro AVANT d\'en créer un neuf')
     : nok('la numérotation réutilise ce numéro avant d\'en créer un neuf',
           'la réutilisation par vente ne passe pas avant l\'attribution');

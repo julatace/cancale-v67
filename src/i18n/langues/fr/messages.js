@@ -21,7 +21,7 @@ export default {
   "messages.ouvrirLbc": "Ouvrir sur Leboncoin",
   "messages.aucuneConversationLue": "Aucune conversation lue pour l'instant.",
   "messages.conv": "{x} conv.",
-  "messages.puLireRien": "{x} : pas pu lire. Rien n'est perdu.",
+  "messages.puLireRien": "{x} : pas pu lire. Rien n’est perdu.",
   "messages.ebayMessagesLisent": "eBay : ses messages se lisent dans le filtre eBay.",
   "messages.extensionReponduJe": "L'extension n'a pas répondu — je ne sais pas si le message est parti. Regarde la conversation sur Leboncoin avant de renvoyer.",
   "messages.envoyeLeboncoin": "Envoyé sur Leboncoin.",

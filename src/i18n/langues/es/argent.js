@@ -108,4 +108,6 @@ export default {
   "ac.dr.commentOui": "Pago liberatorio: la cifra de negocio se declara a título informativo, el impuesto ya está pagado con tus cotizaciones. Aviso 2042-C-PRO leído el 29 de octubre de 2026.",
   "ac.dr.commentDate": "Una venta cuenta el año de su pago («Pedido finalizado»). Sin fecha de pago no está en ningún mes: se indica aparte, nunca se adivina.",
   "ac.dr.voir": "El importe, la casilla y su origen: «Tu declaración de la renta», más arriba.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ac.qr.peuCourt": "Aún no hay suficientes ventas vinculadas",
 };

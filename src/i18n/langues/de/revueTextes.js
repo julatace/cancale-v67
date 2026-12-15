@@ -251,4 +251,9 @@ export default {
   "rt.reg.marge.d": "VRM berechnet die MwSt. auf deine Marge.",
   "rt.reg.aucun": "Status noch nicht gewählt",
   "rt.reg.aChoisir": "Zu wählen",
+  // (15 déc., zéro défaut) Retours › « Ce que VRM lit » : la raison d’un site, courte et traduite
+  "rt.lit.lecture": "wird gelesen…",
+  "rt.lit.pasLu": "nicht gelesen: {quoi}",
+  "rt.lit.ebayPasLu": "konnte nicht gelesen werden",
+  "rt.lit.jamaisVu": "von VRM noch nicht gelesen",
 };

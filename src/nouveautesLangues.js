@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-direct': {
+    en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
+    es: ['Favoritos: el primer mensaje sale enseguida', 'Primer mensaje enseguida, luego uno cada 1 a 2 min.'],
+    it: ['Preferiti: il primo messaggio parte subito', 'Primo messaggio subito, poi uno ogni 1–2 min.'],
+    de: ['Favoriten: die erste Nachricht geht sofort raus', 'Erste Nachricht sofort, dann eine alle 1 bis 2 Min.'],
+  },
   'republier-retouche-direct': {
     en: ['Live retouching, every photo', 'The big preview follows your finger; all go to your gallery.'],
     es: ['Retoque en directo, todas las fotos', 'La vista grande sigue tu dedo; todo va a tu galería.'],
@@ -23,6 +29,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Favoritos: un lote, y el robot avisa', 'Varios artículos con me gusta: un lote. El robot dice cómo va.'],
     it: ['Preferiti: un lotto, e il robot avvisa', 'Più articoli piaciuti: un lotto. Il robot dice a che punto è.'],
     de: ['Favoriten: ein Paket, und der Roboter sagt Bescheid', 'Mehrere Artikel gemerkt: ein Paket. Der Roboter sagt, wo er steht.'],
+  },
+  'ordi-sobre': {
+    en: ['The computer, as clean as the iPhone', 'One centred column, the same buttons as the phone.'],
+    es: ['El ordenador, tan sobrio como el iPhone', 'Una columna centrada, los mismos botones que el móvil.'],
+    it: ['Il computer, sobrio come l’iPhone', 'Una colonna al centro, gli stessi pulsanti del telefono.'],
+    de: ['Der Computer, so schlicht wie das iPhone', 'Eine zentrierte Spalte, dieselben Tasten wie am Handy.'],
   },
   'chiffres-coherents': {
     en: ['Money: every figure states its period', 'Missing prices dated, micro and DAC7 thresholds apart, Invoices steady.'],

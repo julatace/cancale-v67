@@ -54,7 +54,7 @@ export default {
   "sr.menu.verifier": "À vérifier",
   "sr.menu.outils": "Outils",
   "sr.menu.annonces": "Voir mes annonces",
-  "sr.menu.ouvrir": "Plus d'options du Stock",
+  "sr.menu.ouvrir": "Plus d’options du Stock",
   "sr.lancerCourt": "Ranger {n}",
   "sr.seg.label": "Regarder le stock",
   "sr.seg.places": "Places",
