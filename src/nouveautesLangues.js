@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['E-mail, Preferiti, Impostazioni: piccoli difetti corretti', 'Testi tradotti, bordi allineati, mai «0» se non si sa.'],
     de: ['E-Mails, Favoriten, Einstellungen: kleine Fehler behoben', 'Texte übersetzt, Ränder bündig, nie „0“, wenn unbekannt.'],
   },
+  'boutons-parfaits': {
+    en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
+    es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
+    it: ['Ogni pulsante risponde al tuo dito', 'Caselle, pillole, righe e barre si abbassano; niente si sovrappone.'],
+    de: ['Jede Taste reagiert auf deinen Finger', 'Kacheln, Pillen, Zeilen und Balken geben nach; nichts überlappt.'],
+  },
   'orion-mini-panneau': {
     en: ['iPhone: a tiny panel', 'The time of the update and what was read.'],
     es: ['iPhone: un panel muy pequeño', 'La hora de la actualización y lo leído.'],
