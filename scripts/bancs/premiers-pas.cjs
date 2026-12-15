@@ -9,6 +9,11 @@
 //      ne coche rien (le nombre ne bouge pas).
 //   C  LA CARTE d'Aujourd'hui (« Bien démarrer » fini) : visible, son « × » la ferme, rechargée elle ne revient pas.
 //   M  LE MENU DU COMPTE porte « Premiers pas » (ordinateur : la carte du compte ; téléphone : la photo).
+//   S  (exigence de Julien, 15 déc.) AUCUN BOUTON NE BOUGE pendant un swipe ou un défilement (vertical et horizontal ; écart
+//      de chaque bouton à la page mesuré à chaque image), et AUCUN DÉCALAGE à l'arrivée ou au départ d'une étape : CLS de la
+//      page « Premiers pas » = 0 depuis son montage (PerformanceObserver `layout-shift`, hors geste récent) pendant que
+//      l'extension arrive et que les cases se cochent ; la carte d'Aujourd'hui tient UNE hauteur de sa place à son contenu.
+//      Cibles : chaque touchable de la page et de la carte ≥ 44 px.
 //  `BANC_DIST`, `LARGEURS=390,1512`, `THEMES=clair,sombre`, `SHOTS=<dossier>` (captures à REGARDER), `PARTIES=R,P,D,C,M`.
 //  Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
@@ -60,15 +65,92 @@ const sonde = (pg) => pg.evaluate(() => {
     texte: (p.innerText || '').slice(0, 1200) };
 });
 const attendreLu = (pg) => H.attendre(pg, async () => { const s = await sonde(pg); return !!s && !Object.values(s.etapes).includes('lecture'); }, 15000);
+// LES DÉCALAGES (layout-shift) : notés dès le chargement ; l'heure où la page ou la carte apparaît d'abord.
+const instrumenter = (pg) => pg.addInitScript(() => {
+  window.__pp = { shifts: [], vuPage: null, vuCarte: null, hCarte: [] };
+  try {
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) {
+      const carte = document.querySelector('[data-pp-carte],[data-pp-carte-place]');
+      const srcs = (e.sources || []).map((x) => x.node).filter(Boolean);
+      window.__pp.shifts.push({ t: e.startTime, v: e.value, input: e.hadRecentInput,
+        carte: !!carte && srcs.some((n) => n.isConnected && (carte.contains(n) || (carte.compareDocumentPosition(n) & 4))),
+        page: srcs.some((n) => n.isConnected && n.closest && n.closest('[data-premiers-pas]')),
+        quoi: srcs.map((n) => (n.getAttribute && (n.getAttribute('class') || n.tagName)) || n.nodeName).join(' | ').slice(0, 200) });
+    } }).observe({ type: 'layout-shift', buffered: true });
+  } catch (_) {}
+  const voir = () => {
+    const P = window.__pp;
+    if (P.vuPage == null && document.querySelector('[data-premiers-pas]')) P.vuPage = performance.now();
+    const c = document.querySelector('[data-pp-carte],[data-pp-carte-place]');
+    if (c) { if (P.vuCarte == null) P.vuCarte = performance.now(); const h = Math.round(c.getBoundingClientRect().height); if (P.hCarte[P.hCarte.length - 1] !== h) P.hCarte.push(h); }
+    requestAnimationFrame(voir);
+  };
+  requestAnimationFrame(voir);
+});
+const clsPage = (pg) => pg.evaluate(() => { const P = window.__pp; if (!P || P.vuPage == null) return null;
+  const l = P.shifts.filter((x) => !x.input && x.t >= P.vuPage - 1); return { cls: +l.reduce((a, x) => a + x.v, 0).toFixed(4), l: l.map((x) => x.quoi + ' ' + x.v.toFixed(4)) }; });
+const clsCarte = (pg) => pg.evaluate(() => { const P = window.__pp; if (!P || P.vuCarte == null) return null;
+  const l = P.shifts.filter((x) => !x.input && x.t >= P.vuCarte - 1 && x.carte); return { cls: +l.reduce((a, x) => a + x.v, 0).toFixed(4), hauteurs: P.hCarte.slice(), l: l.map((x) => x.quoi + ' ' + x.v.toFixed(4)) }; });
+// Les touchables d'un bloc : chacun ≥ 44 px (ce qui est affiché ; un élément caché ne compte pas).
+const cibles = (pg, sel) => pg.evaluate((sel) => [...document.querySelectorAll(sel)].flatMap((r) => [...r.querySelectorAll('button, a[href], [role="button"], summary, input')])
+  .filter((b) => { const z = b.getBoundingClientRect(); return z.width > 0 && z.height > 0 && getComputedStyle(b).visibility !== 'hidden'; })
+  .map((b) => { const z = b.getBoundingClientRect(); return { q: (b.getAttribute('aria-label') || b.textContent || b.tagName).trim().slice(0, 40), w: Math.round(z.width), h: Math.round(z.height) }; })
+  .filter((x) => x.w < 44 || x.h < 44), sel);
+// AUCUN BOUTON NE BOUGE : pendant le geste, à chaque image, l'écart de chaque touchable au coin de la page est comparé à celui
+// d'avant ; la page ne glisse jamais de côté (ni scrollX, ni son bord gauche).
+const immobiles = async (pg, W) => {
+  await pg.evaluate(() => {
+    const root = document.querySelector('[data-premiers-pas]');
+    const els = [...root.querySelectorAll('button, a[href], [role="button"], summary')].filter((b) => b.getBoundingClientRect().height > 0);
+    const pos = () => { const R = root.getBoundingClientRect(); return els.map((b) => { const z = b.getBoundingClientRect(); return [z.left - R.left, z.top - R.top, z.width, z.height]; }); };
+    const r0 = root.getBoundingClientRect().left, p0 = pos();
+    const M = window.__ppImmo = { n: els.length, max: 0, cote: 0, images: 0, fin: false };
+    const tour = () => {
+      if (M.fin) return;
+      const p = pos(); M.images++;
+      p.forEach((q, i) => { for (let k = 0; k < 4; k++) M.max = Math.max(M.max, Math.abs(q[k] - p0[i][k])); });
+      M.cote = Math.max(M.cote, Math.abs(root.getBoundingClientRect().left - r0), Math.abs(window.scrollX || 0), Math.abs((document.scrollingElement || document.documentElement).scrollLeft || 0));
+      requestAnimationFrame(tour);
+    };
+    requestAnimationFrame(tour);
+  });
+  if (W < 600) {
+    const cdp = await pg.context().newCDPSession(pg);
+    const glisse = async (x0, y0, x1, y1) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+      for (let i = 1; i <= 12; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 12, y: y0 + (y1 - y0) * i / 12 }] }); await pg.waitForTimeout(16); }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await pg.waitForTimeout(500);
+    };
+    await glisse(200, 640, 200, 220);     // défilement vers le bas
+    await glisse(330, 420, 40, 430);      // swipe vers la gauche
+    await glisse(60, 420, 350, 410);      // swipe vers la droite
+    await glisse(200, 240, 200, 660);     // retour en haut
+  } else {
+    await pg.mouse.move(700, 500);
+    for (const d of [300, 300, -200, -400]) { await pg.mouse.wheel(0, d); await pg.waitForTimeout(250); }
+    await pg.mouse.wheel(400, 0); await pg.waitForTimeout(250);
+  }
+  await pg.waitForTimeout(300);
+  return pg.evaluate(() => { const M = window.__ppImmo; M.fin = true; return { n: M.n, max: +M.max.toFixed(2), cote: +M.cote.toFixed(2), images: M.images }; });
+};
 const cochees = (s) => Object.entries((s && s.etapes) || {}).filter(([, e]) => e === 'fait').map(([k]) => k);
 
 async function partieR(nav, W, th) {
   const T = `[R ${W} ${th}]`;
   const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [main()], comptes: [], panne: null }, tab: 'premierspas', creeLe: NEUF(), api: api() });
+  await instrumenter(o.pg);
+  await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('[data-premiers-pas]', { timeout: 20000 }).catch(() => {});
   await attendreLu(o.pg);
   await o.pg.waitForTimeout(800);
   const s = await sonde(o.pg);
+  const cl = await clsPage(o.pg);
+  dit(!!cl && cl.cls === 0, `${T} S1 CLS 0 de la page, de son montage à la fin des lectures`, cl);
+  const pt = await cibles(o.pg, '[data-premiers-pas]');
+  dit(!pt.length, `${T} S2 chaque touchable de la page ≥ 44 px`, pt);
+  const im = await immobiles(o.pg, W);
+  dit(im.n > 0 && im.images > 5 && im.max <= 0.5 && im.cote <= 0.5, `${T} S3 aucun bouton ne bouge pendant le swipe / le défilement (${im.n} boutons, ${im.images} images)`, im);
   dit(!!s, `${T} R0 la page « Premiers pas » est montée`, s);
   // L'essai en cours est une donnée REÇUE (le serveur le dit) : c'est la seule case permise ici.
   dit(!!s && cochees(s).every((k) => k === 'abonnement'), `${T} R1 rien reçu ⇒ aucune case cochée (sauf l'essai, lu du serveur)`, s && s.etapes);
@@ -98,12 +180,16 @@ async function partieD(nav, W, th) {
   const lignes = [main(), { id: 'harvest_9001_listings', data: { capturedAt: iso(0.01), nItems: 3, items: [] } }];
   const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes, comptes: H.COMPTE, panne: null }, tab: 'premierspas', creeLe: NEUF(), api: api() });
   await pont(o.pg);
+  await instrumenter(o.pg);
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   await o.pg.waitForSelector('[data-premiers-pas]', { timeout: 20000 }).catch(() => {});
+  const courante0 = await o.pg.evaluate(() => { const c = document.querySelector('[data-pp-courante]'); return c ? c.getAttribute('data-pp-courante') : null; });
   await attendreLu(o.pg);
   await H.attendre(o.pg, async () => { const s = await sonde(o.pg); return !!s && s.etapes.extension === 'fait'; }, 8000);
   await o.pg.waitForTimeout(800);
   const s = await sonde(o.pg);
+  const cl = await clsPage(o.pg);
+  dit(!!cl && cl.cls === 0, `${T} S4 CLS 0 pendant que les étapes arrivent et partent (étape en cours ${courante0 || '—'} → ${s && s.courante})`, cl);
   dit(!!s && s.etapes.vinted === 'fait', `${T} D1 un compte Vinted relié ET lu ⇒ « Un onglet vinted.fr » coché`, s && s.etapes);
   dit(!!s && s.etapes.abonnement === 'fait', `${T} D2 l'essai lu du serveur ⇒ coché`, s && s.etapes);
   dit(!!s && s.etapes.emails === 'afaire' && s.etapes.leboncoin !== 'fait' && s.etapes.ebay !== 'fait', `${T} D3 adresse pas prouvée, Leboncoin et eBay sans donnée ⇒ pas cochés`, s && s.etapes);
@@ -130,8 +216,14 @@ async function partieC(nav, W, th) {
   const base = { lignes, comptes: H.COMPTE, panne: null };
   const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base, tab: 'journee', creeLe: NEUF(), api: api() });
   await pont(o.pg);
+  await instrumenter(o.pg);
   await o.pg.reload({ waitUntil: 'domcontentloaded' });
   const vue = await H.attendre(o.pg, () => o.pg.evaluate(() => !!document.querySelector('[data-pp-carte]')), 20000);
+  await o.pg.waitForTimeout(1500);
+  const cc = await clsCarte(o.pg);
+  dit(!!cc && cc.hauteurs.length === 1 && cc.cls === 0, `${T} S5 la carte tient UNE hauteur (de sa place à son contenu), aucun décalage sous elle`, cc);
+  const ct = await cibles(o.pg, '[data-pp-carte]');
+  dit(!ct.length, `${T} S6 chaque touchable de la carte ≥ 44 px`, ct);
   const c = await o.pg.evaluate(() => { const x = document.querySelector('[data-pp-carte]'); return x ? { n: x.getAttribute('data-pp-carte'), bd: !!document.querySelector('[data-ux-bien-demarrer]'), suivante: (x.querySelector('[data-pp-carte-suivante]') || { getAttribute: () => '' }).getAttribute('data-pp-carte-suivante') } : null; });
   dit(vue && !!c && !c.bd && !!c.suivante, `${T} C1 « Bien démarrer » fini ⇒ la carte « Premiers pas », seule, avec l'étape suivante`, c);
   if (c) {

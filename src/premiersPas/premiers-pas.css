@@ -1,26 +1,39 @@
 /* (15 déc., premier-jour) « Premiers pas » : la page et la carte d'Aujourd'hui. Jetons natifs seulement (src/natif/jetons.css) :
-   aucun orange, aucun violet, aucun aplat noir. Une scène par étape, dessinée une fois ; mouvement réduit ⇒ tout est posé. */
+   aucun orange, aucun violet, aucun aplat noir. Le robot de VRM dit l’étape en cours ; hauteurs fixes (CLS 0) ; mouvement réduit ⇒ tout est posé. */
 @layer vrm-natif {
   .pp-logo { display: inline-grid; place-items: center; width: 28px; height: 28px; }
-  .pp-courante { display: grid; justify-items: center; gap: 8px; padding: 18px 16px 16px; text-align: center; }
-  .pp-courante-titre { margin: 4px 0 0; font-size: 17px; font-weight: 700; color: var(--n-encre); }
-  .pp-courante-phrase { margin: 0 0 6px; font-size: 14px; line-height: 1.4; color: var(--n-encre-2); }
-  .pp-courante .n-actions { width: 100%; max-width: 320px; }
-  .pp-scene { width: 160px; height: 72px; overflow: visible; color: var(--n-encre-3); }
-  .pp-scene .pp-t { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .pp-scene .pp-fort { color: var(--n-encre); stroke: var(--n-encre); }
-  /* Le dessin : chaque groupe de traits se trace à son tour (≈ 900 ms en tout), une seule fois. */
-  .pp-scene .pp-t { stroke-dasharray: 400; stroke-dashoffset: 0; animation: pp-trace 520ms cubic-bezier(.2,.7,.2,1) both; }
-  .pp-scene .pp-t2 { animation-delay: 160ms; }
-  .pp-scene .pp-t3 { animation-delay: 360ms; }
-  @keyframes pp-trace { from { stroke-dashoffset: 400; opacity: .2; } to { stroke-dashoffset: 0; opacity: 1; } }
-  .pp-fini { padding: 22px 16px; }
-  .pp-fini-coche { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: var(--n-vert, #0F6B4C); color: var(--n-carte, #fff); animation: pp-coche 420ms cubic-bezier(.2,.9,.3,1.2) both; }
+  /* LE BLOC DE L'ÉTAPE EN COURS : une hauteur FIXE (lecture, étape, fini) — rien ne saute quand une étape arrive ou part. */
+  .pp-courante { display: grid; grid-template-rows: 64px 44px; gap: 14px; padding: 16px; height: 170px; box-sizing: border-box; }
+  .pp-conseil { display: flex; align-items: center; gap: 12px; min-width: 0; height: 64px; }
+  .pp-bulle { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 16px 16px 16px 6px; background: var(--n-gris-fond);
+    height: 64px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; animation: pp-dit 260ms cubic-bezier(.2,.7,.2,1) both; }
+  .pp-courante-titre { margin: 0; font-size: 15px; line-height: 20px; font-weight: 700; color: var(--n-encre); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pp-courante-phrase { margin: 0; font-size: 13px; line-height: 17px; color: var(--n-encre-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pp-courante .n-actions { width: 100%; }
+  .pp-geste-place { height: 44px; }
+  /* La bulle se pose en fondu (opacité seule : aucune géométrie ne bouge). */
+  @keyframes pp-dit { from { opacity: 0; } to { opacity: 1; } }
+  /* LE ROBOT (src/robot/RobotVRM.jsx) — le dessin et les humeurs de l'extension (vrm-capte.js). */
+  .vrm-robot { display: inline-block; flex: none; filter: drop-shadow(0 4px 10px rgba(0,0,0,.22)); }
+  .vrm-robot-tete { display: block; overflow: visible; }
+  .vrm-robot-yeux, .vrm-robot-oeil { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 260ms cubic-bezier(.32,.72,0,1), opacity 160ms ease; }
+  .vrm-robot-oeil { animation: vrm-robot-cligne 5.2s 1.4s infinite; }
+  @keyframes vrm-robot-cligne { 0%, 94%, 100% { transform: scaleY(1); } 96.5% { transform: scaleY(.1); } }
+  .vrm-robot-joie { opacity: 0; transition: opacity 160ms ease; }
+  [data-vrm-robot="regarde"] .vrm-robot-yeux { transform: translate(2.5px, -1px); }
+  [data-vrm-robot="content"] .vrm-robot-yeux { opacity: 0; }
+  [data-vrm-robot="content"] .vrm-robot-joie { opacity: 1; }
+  [data-vrm-robot="souci"] .vrm-robot-yeux { transform: scaleY(.45); }
+  [data-vrm-robot="souci"] .vrm-robot-oeil, [data-vrm-robot="doute"] .vrm-robot-oeil { animation: none; }
+  [data-vrm-robot="doute"] .vrm-robot-yeux { opacity: .38; }
+  /* La carte d'Aujourd'hui : une hauteur fixe aussi (le sous-titre sur une ligne). */
+  [data-pp-carte] .n-rangee-sous, [data-pp-carte-place] .n-rangee-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   [data-pp-neuf] .n-rangee-coche { color: var(--n-vert, #0F6B4C); animation: pp-coche 420ms cubic-bezier(.2,.9,.3,1.2) both; }
   [data-premiers-pas] .n-progres-plein, [data-pp-carte] .n-progres-plein { transition: width 420ms cubic-bezier(.2,.7,.2,1); }
   @keyframes pp-coche { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
-    .pp-scene .pp-t, .pp-fini-coche, [data-pp-neuf] .n-rangee-coche { animation: none; }
+    .vrm-robot-oeil, .pp-bulle, [data-pp-neuf] .n-rangee-coche { animation: none; }
+    .vrm-robot-yeux, .vrm-robot-oeil, .vrm-robot-joie { transition: none; }
     [data-premiers-pas] .n-progres-plein, [data-pp-carte] .n-progres-plein { transition: none; }
   }
 }

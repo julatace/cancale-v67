@@ -19,10 +19,13 @@ import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 import { CLE_BIEN_DEMARRER, reglageMasque } from '../bienDemarrer/regle.js';
 import { exempleActif } from '../modeExemple.js';
 import { usePremiersPas } from './usePremiersPas.js';
+import { RobotVRM } from '../robot/RobotVRM.jsx';
 import { LIENS_PREMIERS_PAS, carteAMontrer, clePhrase, requise } from './regle.js';
 import './premiers-pas.css';
 
 const SITES = new Set(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
+// L'humeur du robot pour une étape : il regarde pendant une lecture, il doute sur « pas su », il est content à la fin.
+const humeurDe = (x) => (!x ? 'regarde' : x.etat === 'lecture' || x.etat === 'attend' ? 'regarde' : x.etat === 'passu' ? 'doute' : null);
 const ICONES = { extension: 'device', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet' };
 
 const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
@@ -56,33 +59,6 @@ function useNeuves(etapes) {
   return neuves;
 }
 
-// La petite scène de l'étape en cours : quelques traits qui se dessinent une fois (CSS), à l'encre du thème.
-function Scene({ cle }) {
-  const p = { className: 'pp-scene', viewBox: '0 0 160 72', 'aria-hidden': 'true', 'data-pp-scene': cle };
-  const site = SITES.has(cle) || cle === 'kops' || cle === 'achats';
-  if (cle === 'extension') return (
-    <svg {...p}><rect x="22" y="10" width="116" height="52" rx="10" className="pp-t pp-t1"/><path d="M22 24h116" className="pp-t pp-t2"/>
-      <path d="M112 36h8a4 4 0 1 1 0 8h-8v8h-12v-8a4 4 0 1 0-8 0v8" className="pp-t pp-t3 pp-fort"/></svg>
-  );
-  if (cle === 'brancher') return (
-    <svg {...p}><path d="M20 36h34" className="pp-t pp-t1"/><rect x="54" y="26" width="18" height="20" rx="4" className="pp-t pp-t2"/>
-      <path d="M72 31h8M72 41h8" className="pp-t pp-t2"/><rect x="92" y="24" width="22" height="24" rx="5" className="pp-t pp-t3 pp-fort"/><path d="M114 36h26" className="pp-t pp-t3 pp-fort"/></svg>
-  );
-  if (cle === 'emails') return (
-    <svg {...p}><rect x="40" y="14" width="80" height="46" rx="8" className="pp-t pp-t1"/><path d="M42 18l38 26 38-26" className="pp-t pp-t2"/>
-      <path d="M104 50l6 6 12-14" className="pp-t pp-t3 pp-fort"/></svg>
-  );
-  if (cle === 'abonnement') return (
-    <svg {...p}><rect x="38" y="16" width="84" height="44" rx="8" className="pp-t pp-t1"/><path d="M38 28h84" className="pp-t pp-t2"/>
-      <path d="M50 46h22" className="pp-t pp-t3 pp-fort"/></svg>
-  );
-  if (site) return (
-    <svg {...p}><rect x="14" y="16" width="132" height="46" rx="8" className="pp-t pp-t1"/><path d="M14 28h132M26 10h34l6 6" className="pp-t pp-t2"/>
-      {[0, 1, 2].map((i) => <rect key={i} x={30 + i * 38} y="36" width="28" height="18" rx="4" className="pp-t pp-t3 pp-fort"/>)}</svg>
-  );
-  return null;
-}
-
 // ── LA PAGE ──────────────────────────────────────────────────────────────────
 export function EcranPremiersPas({ comptesVinted, ecarte }) {
   useLangue();
@@ -105,23 +81,22 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
     <Page titre={tr('pp.titre')} attrs={{ 'data-premiers-pas': `${etat.faites}/${etat.total}`, 'data-pp-fini': etat.fini ? '1' : '0' }}>
       <Progression pct={etat.enLecture && !etat.faites ? null : pct} texte={etat.enLecture ? tr('pp.s.lecture') : tr('pp.rang', { n: etat.faites, total: etat.total })}
         attrs={{ 'data-pp-progression': String(etat.faites) }}/>
-      {etat.fini ? (
-        <Groupe attrs={{ 'data-pp-tout': '' }}>
-          <div className="pp-courante pp-fini" role="status">
-            <span className="pp-fini-coche" aria-hidden="true"><Glyphe nom="check" taille={26}/></span>
-            <h2 className="pp-courante-titre">{tr('pp.fini')}</h2>
+      {/* LE ROBOT de VRM (le dessin de l'extension) dit l'étape en cours. Le bloc a UNE hauteur, quel que soit son contenu
+          (lecture, étape, fini) : rien ne saute quand une étape arrive ou part (CLS 0, banc premiers-pas). */}
+      <Groupe attrs={{ 'data-pp-courante': etat.fini ? 'fini' : cour ? cour.cle : '' }}>
+        <div className={'pp-courante' + (etat.fini ? ' pp-fini' : '')} role="status" aria-live="polite">
+          <div className="pp-conseil">
+            <RobotVRM taille={44} humeur={etat.fini ? 'content' : humeurDe(cour)}/>
+            <div className="pp-bulle" key={etat.fini ? 'fini' : cour ? cour.cle : 'lecture'}>
+              <h2 className="pp-courante-titre">{etat.fini ? tr('pp.fini') : cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}</h2>
+              {!etat.fini && cour ? <p className="pp-courante-phrase">{phrase(cour)}</p> : null}
+            </div>
           </div>
-        </Groupe>
-      ) : cour ? (
-        <Groupe attrs={{ 'data-pp-courante': cour.cle }}>
-          <div className="pp-courante" key={cour.cle}>
-            <Scene cle={cour.cle}/>
-            <h2 className="pp-courante-titre">{tr('pp.t.' + cour.cle)}</h2>
-            <p className="pp-courante-phrase">{phrase(cour)}</p>
+          {!etat.fini && cour ? (
             <Actions elements={[{ cle: 'geste', plein: true, icone: <Icon name="chevron" size={18}/>, libelle: tr('pp.b.' + cour.geste), onClick: () => faireGeste(cour.geste), attrs: { 'data-pp-geste': cour.geste } }]}/>
-          </div>
-        </Groupe>
-      ) : null}
+          ) : <div className="pp-geste-place" aria-hidden="true"/>}
+        </div>
+      </Groupe>
       <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{req.map(ligne)}</Groupe>
       {autres.length ? <Groupe titre={tr('pp.g.autres')} attrs={{ 'data-pp-autres': '' }}>{autres.map(ligne)}</Groupe> : null}
       <Pourquoi>{tr('pp.pourquoi')}</Pourquoi>
@@ -131,20 +106,28 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
 
 // ── LA CARTE D'AUJOURD'HUI ───────────────────────────────────────────────────
 // Montée seulement pour un compte NOUVEAU (la coque l'a déjà vérifié) : les lectures ne partent que là.
-function CarteLue({ comptesVinted, onMasquer }) {
+function CarteLue({ comptesVinted, onMasquer, onFini }) {
   useLangue();
   const etat = usePremiersPas({ comptesVinted });
   const proprio = useEstProprietaire();
-  const montrer = carteAMontrer({ etat, reglage: load(CLE_BIEN_DEMARRER, null), proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() });
-  if (!montrer) return null;
-  const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
+  const base = { reglage: load(CLE_BIEN_DEMARRER, null), proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() };
+  const montrer = carteAMontrer({ etat, ...base });
+  // Pendant la lecture, la carte tient DÉJÀ sa place (même hauteur, le robot qui regarde) : rien ne saute quand elle se
+  // remplit (CLS 0). Rien n'est coché ni compté pendant ce temps (« Je vérifie… »).
+  const enPlace = !montrer && etat.enLecture && carteAMontrer({ etat: { ...etat, enLecture: false, fini: false, total: etat.total || 1 }, ...base });
+  // Tout capté : la carte s'en va pour de bon (la page reste dans le menu du compte) — elle ne reviendra pas « tenir sa place »
+  // pour rien à chaque visite.
+  React.useEffect(() => { if (etat.fini && !etat.enLecture && onFini) onFini(); }, [etat.fini, etat.enLecture]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!montrer && !enPlace) return null;
+  const cour = montrer ? etat.etapes.find((x) => x.cle === etat.courante) || null : null;
   return (
-    <Groupe titre={tr('pp.titre') + ' · ' + tr('pp.rang', { n: etat.faites, total: etat.total })}
+    <Groupe titre={tr('pp.titre') + ' · ' + (montrer ? tr('pp.rang', { n: etat.faites, total: etat.total }) : '…')}
       action={<BoutonIcone libelle={tr('pp.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-pp-masquer': '' }}/>}
-      attrs={{ 'data-pp-carte': `${etat.faites}/${etat.total}` }}>
-      <Progression pct={etat.total ? Math.round((etat.faites / etat.total) * 100) : 0}/>
-      {cour ? <Rangee icone={iconeEtape(cour.cle)} titre={tr('pp.t.' + cour.cle)} sousTitre={phrase(cour)} fin="chevron"
-        onClick={() => aller('?tab=premierspas')} attrs={{ 'data-pp-carte-suivante': cour.cle }}/> : null}
+      attrs={montrer ? { 'data-pp-carte': `${etat.faites}/${etat.total}` } : { 'data-pp-carte-place': '' }}>
+      <Progression pct={montrer && etat.total ? Math.round((etat.faites / etat.total) * 100) : null}/>
+      <Rangee icone={<RobotVRM taille={30} humeur={cour ? humeurDe(cour) : 'regarde'}/>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
+        sousTitre={cour ? phrase(cour) : '\u00a0'} fin="chevron"
+        onClick={() => aller('?tab=premierspas')} attrs={cour ? { 'data-pp-carte-suivante': cour.cle } : { 'data-pp-carte-attente': '' }}/>
     </Groupe>
   );
 }
@@ -154,6 +137,7 @@ export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
   // Les conditions qui ne demandent aucune lecture, d'abord : rien n'est lu pour Julien, un compte d'avant ou une carte fermée.
   const avant = carteAMontrer({ etat: { total: 1 }, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), bienDemarrer });
   if (!avant) return null;
-  return <CarteLue comptesVinted={comptesVinted} onMasquer={() => { const v = reglageMasque(); save(CLE_BIEN_DEMARRER, v); setReglage(v); }}/>;
+  const fermer = () => { const v = reglageMasque(); save(CLE_BIEN_DEMARRER, v); setReglage(v); };
+  return <CarteLue comptesVinted={comptesVinted} onMasquer={fermer} onFini={fermer}/>;
 }
 export default EcranPremiersPas;
