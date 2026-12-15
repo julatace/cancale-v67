@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-direct': {
+    en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
+    es: ['Favoritos: el primer mensaje sale enseguida', 'Primer mensaje enseguida, luego uno cada 1 a 2 min.'],
+    it: ['Preferiti: il primo messaggio parte subito', 'Primo messaggio subito, poi uno ogni 1–2 min.'],
+    de: ['Favoriten: die erste Nachricht geht sofort raus', 'Erste Nachricht sofort, dann eine alle 1 bis 2 Min.'],
+  },
   'favoris-auto-lots': {
     en: ['Favourites: a bundle, and the robot tells you', 'Several items liked: one bundle. The robot says where it’s at.'],
     es: ['Favoritos: un lote, y el robot avisa', 'Varios artículos con me gusta: un lote. El robot dice cómo va.'],
