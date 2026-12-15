@@ -177,7 +177,11 @@ if (mut && !MUTATIONS[mut]) { console.log('mutation inconnue : ' + mut); process
     const parCas = {};
     for (const x of cas) { const [c, f] = x.split('@'); (parCas[c] = parCas[c] || new Set()).add(f); }
     dit(Object.keys(parCas).length > 0 && Object.keys(parCas).every((c) => R.CAS_MENTOR[c] && parCas[c].size === 1), 'C8 chaque cas du conseiller est déclaré (CAS_MENTOR) et rendu d’un seul endroit', JSON.stringify(Object.fromEntries(Object.entries(parCas).map(([k, v]) => [k, [...v]])))); }
-  dit((comptaF.match(/<ResumeRecusFactures lireAchats=\{lireAchatsResumeRecus\}\/>/g) || []).length >= 1, 'C9 Factures monte le résumé');
+  { // C9 : CHAQUE branche de Factures (téléphone v4, v2, celle d'avant) monte le résumé — jamais une seule.
+    const inv = (/\nfunction Invoices\(([\s\S]*?)\n}\n/.exec(comptaF) || [])[1] || '';
+    const branches = inv.split('data-argent-factures=""').slice(1).map((b) => b.split('\n  );')[0]);
+    const sans = branches.filter((b) => !/<ResumeRecusFactures lireAchats=\{lireAchatsResumeRecus\}\/>/.test(b)).length;
+    dit(branches.length >= 3 && !sans, 'C9 chaque branche de Factures monte le résumé', `${branches.length} branches, ${sans} sans`); }
   dit(/compteEcarteChoix\(o && o\._uid, h, \{\}\)/.test(comptaF), 'C10 un compte masqué n’entre pas dans le résumé');
   dit(/relierBoiteDe\(/.test(recuA) && /ouvrirEmailsRelier\('reception'\)/.test(recuA) && /generateAchatJustificatif\(achat/.test(recuA), 'C11 les gestes sont les VRAIS gestes : E-mails → Relier ma boîte, la boîte DE ce compte, l’attestation de VRM');
   dit(!/withOwner|modifierDonnee|method: 'POST'|save\(/.test(recuA + sansCommentaires(lire('src/mentor/useBoite.js'))), 'C12 le conseiller n’écrit rien');

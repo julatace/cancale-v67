@@ -1289,6 +1289,7 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
       {search.trim()&&<div style={{fontSize:11,color:C.muted,marginTop:6}}>{tr('compta.rechercheActiveDans')}</div>}
       
       {tableauFactures}
+      <ResumeRecusFactures lireAchats={lireAchatsResumeRecus}/>{/* (15 déc., mentor) Argent → Factures : en fin de page */}
 
       {/* Modale création facture */}
       {showForm&&<InvoiceForm onClose={()=>setShowForm(false)} onSave={addInvoice} nextNumber={nextInvoiceNumber} catalog={catalog}/>}

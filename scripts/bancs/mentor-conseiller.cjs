@@ -104,6 +104,7 @@ async function preparer(b, vp, monde, sombre = false) {
   const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: vp.width < 600 ? 2 : 1, ...(vp.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
   const pg = await ctx.newPage();
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
+  if (process.env.BANC_TRACE) { pg.on('console', (m) => console.log('   [console] ' + m.text().slice(0, 200))); pg.on('request', (q) => { if (/rest\/v1|\/api\//.test(q.url())) console.log('   [req] ' + decodeURIComponent(q.url()).replace(/^https?:\/\/[^/]+/, '').slice(0, 160)); }); }
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_apparence', JSON.stringify(s ? 'sombre' : 'clair')); } catch (_) {} }, sombre);
   // La mesure des décalages : depuis le tout début, chaque entrée datée.
   await pg.addInitScript(() => { window.__decalages = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__decalages.push({ t: e.startTime, v: e.value, n: (e.sources || []).map((s) => (s.node && s.node.className) || '').join('|') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
@@ -164,13 +165,22 @@ async function achats(b, vp, monde, sombre) {
     const ok = await attendre(pg, '[data-mentor="recu"]', 8000);
     dit(ok, `${T} B la fiche de l’achat porte le conseiller`);
     if (ok) {
+      // La feuille de la fiche finit d'entrer (aucune animation en cours, la touche immobile sur 3 images), puis la touche
+      // est amenée à l'écran : on juge la touche POSÉE, jamais une image de la feuille en train de glisser.
+      await pg.evaluate(() => new Promise((ok) => { const t0 = performance.now(); let der = '', stable = 0;
+        const pas = () => { const t = document.querySelector('[data-mentor="recu"] [data-mentor-touche]'); const r = t && t.getBoundingClientRect(); const k = r ? `${Math.round(r.left)},${Math.round(r.top)}` : '';
+          const anim = document.getAnimations().filter((a) => a.playState === 'running' && !(a.effect && a.effect.getTiming && a.effect.getTiming().iterations === Infinity)).length;
+          stable = (k === der && !anim) ? stable + 1 : 0; der = k; if (stable >= 3 || performance.now() - t0 > 4000) ok(); else requestAnimationFrame(pas); }; requestAnimationFrame(pas); }));
+      await pg.evaluate(() => { const t = document.querySelector('[data-mentor="recu"] [data-mentor-touche]'); if (t) t.scrollIntoView({ block: 'center' }); });
+      await pg.waitForTimeout(350);
+      if (process.env.BANC_TRACE) console.log('   [mise en page] ' + await pg.evaluate(() => { const m = document.querySelector('[data-mentor="recu"]'); const cs = getComputedStyle(m); return [m.tagName, m.parentElement.className, cs.display, cs.flexDirection, cs.flexWrap, JSON.stringify(m.querySelector('.mentor-tete').getBoundingClientRect()), JSON.stringify(m.querySelector('.mentor-bulle').getBoundingClientRect())].join(' | '); }));
       const f = await pg.evaluate(() => {
         const m = document.querySelector('[data-mentor="recu"]'); const t = m.querySelector('[data-mentor-touche]'); const r = t ? t.getBoundingClientRect() : null;
         const dessus = r ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
-        return { etat: m.getAttribute('data-mentor-etat'), phrase: (m.querySelector('[data-mentor-phrase]') || {}).textContent || '', robot: !!m.querySelector('svg[data-mentor-robot] rect'), touche: t ? t.textContent.trim() : '', h: r ? Math.round(r.height) : 0, libre: !!(dessus && t && t.contains(dessus)), pourquoi: !!m.querySelector('[data-mentor-pourquoi]') };
+        return { etat: m.getAttribute('data-mentor-etat'), phrase: (m.querySelector('[data-mentor-phrase]') || {}).textContent || '', robot: !!m.querySelector('svg[data-mentor-robot] rect'), touche: t ? t.textContent.trim() : '', h: r ? Math.round(r.height) : 0, libre: !!(dessus && t && t.contains(dessus)), pourquoi: !!m.querySelector('[data-mentor-pourquoi]'), cote: (() => { const a = m.querySelector('.mentor-tete').getBoundingClientRect(), z = m.querySelector('[data-mentor-bulle]').getBoundingClientRect(); return a.right <= z.left + 0.5 && a.top < z.bottom && z.top < a.bottom; })() };
       });
       const mots = f.phrase.trim().split(/\s+/).length;
-      dit(mots <= 8 && f.robot && f.pourquoi, `${T} B la bulle : le robot, une phrase de ${mots} mots, « Pourquoi ? »`, JSON.stringify(f));
+      dit(mots <= 8 && f.robot && f.pourquoi && f.cote, `${T} B la bulle : le robot À CÔTÉ, une phrase de ${mots} mots, « Pourquoi ? »`, JSON.stringify(f));
       if (monde === 'sans-boite') {
         dit(f.touche === 'Recevoir mes reçus' && f.h >= 44 && f.libre, `${T} B « Recevoir mes reçus » : 44 px, rien par-dessus`, JSON.stringify(f));
         await pg.screenshot({ path: path.join(CAPT, `mentor-fiche-${nom(vp, monde, sombre)}.png`) });
@@ -195,6 +205,7 @@ async function factures(b, vp, monde, sombre) {
   await attendre(pg, '[data-argent-factures]');
   const vu = await attendre(pg, '[data-mentor="recus"]', monde === 'sans-boite' ? 15000 : 9000);
   await pg.waitForTimeout(1200);
+  if (process.env.BANC_TRACE) console.log('   [branche] ' + await pg.evaluate(() => [...document.querySelectorAll('[data-argent-factures]')].map((e) => e.className + ' v4=' + e.hasAttribute('data-fac-v4')).join(' ; ')));
   if (monde === 'reliee') {
     dit(!vu, `${T} C boîte reliée : aucun résumé sur Factures (rien ne manque côté connexion)`);
     await pg.screenshot({ path: path.join(CAPT, `mentor-factures-${nom(vp, monde, sombre)}.png`), fullPage: true });
@@ -246,9 +257,9 @@ async function factures(b, vp, monde, sombre) {
   try {
     b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
     const vues = MUTATION ? [[{ width: 390, height: 844 }, false], [{ width: 1512, height: 950 }, false]] : [[{ width: 390, height: 844 }, false], [{ width: 390, height: 844 }, true], [{ width: 1512, height: 950 }, false], [{ width: 1512, height: 950 }, true]];
-    for (const [vp, sombre] of vues) {
+    for (const [vp, sombre] of vues.filter(([v, so]) => !process.env.BANC_VUE || process.env.BANC_VUE === `${v.width}${so ? '-sombre' : ''}`)) {
       for (const monde of ['sans-boite', 'reliee']) {
-        if (!MUTATION) await essaie(`achats ${vp.width} ${monde}`, () => achats(b, vp, monde, sombre));
+        if (!MUTATION && process.env.BANC_TRACE !== 'factures') await essaie(`achats ${vp.width} ${monde}`, () => achats(b, vp, monde, sombre));
         await essaie(`factures ${vp.width} ${monde}`, () => factures(b, vp, monde, sombre));
       }
     }
