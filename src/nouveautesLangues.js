@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Computer: la colonna di sinistra, più chiara', 'Account, aiuto e strumenti con il loro nome nel menu del tuo account.'],
     de: ['Computer: die linke Spalte, klarer', 'Konten, Hilfe und Werkzeuge mit Namen im Menü deines Kontos.'],
   },
+  'publier-un-article': {
+    en: ['Publish an item, even with the extension off', 'Publish, the platform, the listing: saved if the extension sleeps.'],
+    es: ['Publicar un artículo, incluso con la extensión apagada', 'Publicar, la plataforma, la ficha: guardado si la extensión duerme.'],
+    it: ['Pubblica un articolo, anche a estensione spenta', 'Pubblica, la piattaforma, la scheda: salvato se l’estensione dorme.'],
+    de: ['Artikel veröffentlichen, auch bei ausgeschalteter Erweiterung', 'Veröffentlichen, Plattform, Angaben: gespeichert, wenn die Erweiterung schläft.'],
+  },
   'orion-annonces-toutes': {
     en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
     es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],
