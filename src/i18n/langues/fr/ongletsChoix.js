@@ -22,5 +22,11 @@ export default {
   "onglets.site.ebay": "eBay",
   "onglets.site.leboncoin": "Leboncoin",
   "onglets.site.vestiaire": "Vestiaire",
-  "onglets.site.vinted": "Vinted"
+  "onglets.site.vinted": "Vinted",
+  "onglets.espace.annonces": "Annonces",
+  "onglets.espace.ventes": "Ventes",
+  "onglets.espace.achats": "Achats",
+  "onglets.espace.messages": "Messages",
+  "onglets.espace.favoris": "Favoris",
+  "onglets.espace.republier": "Republier"
 };

@@ -12,6 +12,7 @@ export default {
   "v4st.crochetX": "{m} · gancio {n}",
   "v4st.caseX": "{m} · casella {n}",
   "v4st.aRanger": "Da sistemare",
+  "v4st.aucunRange": "Nessuno sistemato",
   "v4st.vide.titre": "Nessuno scaffale",
   "v4st.vide.ligne": "Creane uno per sistemare i tuoi articoli.",
   "v4st.vide.creer": "Crea uno scaffale",

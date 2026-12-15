@@ -48,7 +48,7 @@ export const ETAPES_CONFIGURATION = [
   { cle: 'numero', titre: 'Où est ton numéro ?', sous: 'Le numéro de rangement : il dit où est l’article (carton, étagère, bac…).' },
   { cle: 'affichage', titre: 'Quel VRM te ressemble ?', sous: 'Ça ne change que le menu. Aucun chiffre, aucune donnée.' },
   { cle: 'notifs', titre: 'Ce qui sonne sur ton téléphone', sous: 'Les notifications que tu veux recevoir.' },
-  { cle: 'recap', titre: 'Tout est prêt', sous: 'Voici ton VRM. Chaque choix se change dans Réglages → Ma configuration.' },
+  { cle: 'recap', titre: 'Tout est prêt', sous: 'Voici ton VRM. Chaque choix se change dans Paramètres → Aide → Revoir les guides → Ma configuration.' },
 ];
 export const etapesActives = (choix) => ETAPES_CONFIGURATION.filter((e) => !e.si || e.si(choix || {}));
 
@@ -127,7 +127,7 @@ export function affichageRecommande(contexte) {
   if (c.proprietaire !== false || typeof c.nComptesVinted !== 'number' || typeof c.nVentes30j !== 'number') return null;
   return affichageAuto(c);
 }
-export const CHEMIN_REGLAGE_AFFICHAGE = 'Paramètres → Affichage';
+export const CHEMIN_REGLAGE_AFFICHAGE = 'Paramètres → Apparence → Affichage';
 
 // ── LIRE CE QUI EST DÉJÀ ENREGISTRÉ ──────────────────────────────────────────
 export function lireConfiguration(brut) {

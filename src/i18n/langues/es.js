@@ -1,8 +1,12 @@
 // ESPAÑOL — traducción de fr.js (la fuente). Mismas claves, mismas {variables}.
 import ecran_reprise_rechargement from './es/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
+import ecran_comptes_mails from './es/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
+import ecran_compta_estimation from './es/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './es/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
 import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
+import ecran_stats_achats from './es/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_langues13dec from './es/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './es/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './es/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './es/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
@@ -1465,7 +1469,7 @@ export default {
   "suivi.arreter.non": "Continuar",
   "suivi.arreter.oui": "Detener",
   "suivi.fermer": "Cerrar",
-  "suivi.garde": "El detalle queda en Ajustes → Seguridad de los datos → «Registro: lo que ha hecho VRM».",
+  "suivi.garde": "El detalle queda en Ajustes → Datos → «Registro: lo que ha hecho VRM».",
   "suivi.passes.titre": "Trabajos seguidos en este dispositivo",
   "suivi.reprise.sansEcran": "Vuelve a abrir la pantalla del trabajo para reanudar.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1846,7 +1850,7 @@ export default {
   "ebay.err.incertain": "No sé si el anuncio salió.",
   "ebay.err.incertain.geste": "Relee tus anuncios de eBay antes de reintentar.",
   "ebay.err.jeton": "El acceso de esta cuenta de eBay caducó.",
-  "ebay.err.jeton.geste": "Ajustes → Mis plataformas → Cuentas de eBay, y luego «Reconectar».",
+  "ebay.err.jeton.geste": "Ajustes → Plataformas → Cuentas de eBay, y luego «Reconectar».",
   "ebay.err.droit": "Esta cuenta no dio este permiso a VRM.",
   "ebay.err.droit.geste": "Reconéctala: eBay volverá a pedir acceso.",
   "ebay.err.deja": "Este artículo ya está en venta o programado en eBay.",
@@ -2806,8 +2810,12 @@ export default {
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
+  ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
+  ...ecran_stats_achats,
+  ...ecran_compta_estimation,
+  ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
   ...ecran_reprise_rechargement,
 };

@@ -5,9 +5,13 @@
 // sans `other`. Clés : `<écran>.<élément>[.<précision>]`, jamais le texte lui-même.
 // Pluriel : { one: '…', other: '…' } choisi par `n` (Intl.PluralRules).
 import ecran_reprise_rechargement from './fr/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
+import ecran_comptes_mails from './fr/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
+import ecran_compta_estimation from './fr/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './fr/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
+import ecran_stats_achats from './fr/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './fr/decisions.js';   // (11 déc.) « VRM a décidé »
+import ecran_langues13dec from './fr/langues13dec.js';   // (13 déc., constat 32) Notifications, numéros, compte relié, Sites affichés, Communauté
 import ecran_textesEnDur from './fr/textesEnDur.js';   // (12 déc., lot langues-12dec) attributs, toasts, confirmations qui passaient en dur
 import ecran_robot_conseiller from './fr/robotConseiller.js';   // (11 déc.) le robot qui conseille
 import ecran_retrait_guide from './fr/retraitGuide.js';   // (9 déc.) la feuille « Retirée partout »
@@ -1470,7 +1474,7 @@ export default {
   "suivi.arreter.non": "Continuer",
   "suivi.arreter.oui": "Arrêter",
   "suivi.fermer": "Fermer",
-  "suivi.garde": "Le détail reste dans Paramètres → Sécurité des données → « Journal : ce que VRM a fait ».",
+  "suivi.garde": "Le détail reste dans Paramètres → Données → « Journal : ce que VRM a fait ».",
   "suivi.passes.titre": "Travaux suivis sur cet appareil",
   "suivi.reprise.sansEcran": "Rouvre l’écran du travail pour reprendre.",
   // (11 nov., lot sante-comptes) la santé de chaque compte Vinted (src/SanteComptes.jsx)
@@ -1851,7 +1855,7 @@ export default {
   "ebay.err.incertain": "Je ne sais pas si l'annonce est partie.",
   "ebay.err.incertain.geste": "Relis tes annonces eBay avant de recommencer.",
   "ebay.err.jeton": "L'autorisation de ce compte eBay a expiré.",
-  "ebay.err.jeton.geste": "Paramètres → Mes plateformes → Comptes eBay, puis « Reconnecter ».",
+  "ebay.err.jeton.geste": "Paramètres → Plateformes → Comptes eBay, puis « Reconnecter ».",
   "ebay.err.droit": "Ce compte n'a pas donné ce droit à VRM.",
   "ebay.err.droit.geste": "Reconnecte-le : eBay redemandera l'accès.",
   "ebay.err.deja": "Déjà en vente ou programmée sur eBay.",
@@ -2811,8 +2815,12 @@ export default {
   ...ecran_coherence,
   ...ecran_popupsApp,
   ...ecran_relierSimple,
+  ...ecran_langues13dec,
   ...ecran_textesEnDur,
   ...ecran_une_verite,
+  ...ecran_stats_achats,
+  ...ecran_compta_estimation,
+  ...ecran_comptes_mails,
   ...ecran_agent_favoris_14dec,
   ...ecran_reprise_rechargement,
 };

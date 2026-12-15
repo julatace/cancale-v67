@@ -13,11 +13,14 @@ import { tr } from '../i18n/index.js';
 import { montrerIle, dureeIle } from '../natif/ile.js';
 import { noterFeuille, oublierFeuille, prendreFeuille, prendreEtape, noterEtapeFeuille, etapeAReprendre, repriseDeps, identiteFeuille } from './feuilles.js';
 
+// La clé est un JSON.stringify de ce module : la relire ne lève pas, mais un JSON.parse se garde toujours (audit-stockage-sur).
+const relireCle = (c) => { try { return JSON.parse(c); } catch (_) { return null; } };
+
 export function useFeuilleReprise(nom, identite) {
   const cle = identite ? JSON.stringify(identiteFeuille(nom, identite) || null) : '';
   const ouverte = React.useRef(false);
   React.useEffect(() => {
-    if (cle && cle !== 'null') { ouverte.current = true; noterFeuille(nom, JSON.parse(cle)); }
+    if (cle && cle !== 'null') { ouverte.current = true; noterFeuille(nom, relireCle(cle)); }
     else if (ouverte.current) { ouverte.current = false; oublierFeuille(nom); }
   }, [nom, cle]);
   // L'écran qui porte la feuille disparaît (autre onglet) : la feuille n'est plus ouverte. (Un rechargement, lui, ne
@@ -53,6 +56,6 @@ export function useEtapeReprise(nom, identite, initiale, valides) {
     return etapeAReprendre(prendreEtape(nom, identite), i, valides);
   });
   const cle = JSON.stringify(identiteFeuille(nom, identite) || null);
-  React.useEffect(() => { if (cle !== 'null') noterEtapeFeuille(nom, JSON.parse(cle), e); }, [nom, cle, e]);
+  React.useEffect(() => { if (cle !== 'null') noterEtapeFeuille(nom, relireCle(cle), e); }, [nom, cle, e]);
   return [e, setE];
 }

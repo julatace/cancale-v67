@@ -68,9 +68,14 @@
     reste_aucun_site: { fr: 'Ouvre Vinted, Leboncoin ou Vestiaire', en: 'Open Vinted, Leboncoin or Vestiaire', es: 'Abre Vinted, Leboncoin o Vestiaire', it: 'Apri Vinted, Leboncoin o Vestiaire', de: 'Öffne Vinted, Leboncoin oder Vestiaire' },
     reste_hors: { fr: 'Connecte-toi pour voir', en: 'Sign in to see', es: 'Conéctate para ver', it: 'Accedi per vedere', de: 'Melde dich an' },
     reste_passu: { fr: 'Pas su : VRM ne répond pas', en: 'Not known: VRM not answering', es: 'No se sabe: VRM no responde', it: 'Non noto: VRM non risponde', de: 'Unbekannt: VRM antwortet nicht' },
+    // 14 déc. (extension sobre) : l'accord suit la famille — ventes, annonces (f.) ; achats, messages (m.). « Tes achats ·
+    //    jamais lues » était faux en français, espagnol et italien.
     jamais: { fr: 'jamais lues', en: 'never read', es: 'nunca leídas', it: 'mai lette', de: 'nie gelesen' },
     ancien: { fr: 'lues il y a {n} j', en: 'read {n} d ago', es: 'leídas hace {n} d', it: 'lette {n} g fa', de: 'vor {n} T gelesen' },
     ancien_h: { fr: 'lues il y a {n} h', en: 'read {n} h ago', es: 'leídas hace {n} h', it: 'lette {n} h fa', de: 'vor {n} Std. gelesen' },
+    jamais_m: { fr: 'jamais lus', en: 'never read', es: 'nunca leídos', it: 'mai letti', de: 'nie gelesen' },
+    ancien_m: { fr: 'lus il y a {n} j', en: 'read {n} d ago', es: 'leídos hace {n} d', it: 'letti {n} g fa', de: 'vor {n} T gelesen' },
+    ancien_h_m: { fr: 'lus il y a {n} h', en: 'read {n} h ago', es: 'leídos hace {n} h', it: 'letti {n} h fa', de: 'vor {n} Std. gelesen' },
     // 10 déc. soir (Julien : « à chaque fois on doit voir ce qu'on est capable de faire ») — « Ici, je peux ».
     t_peux: { fr: 'Ici, je peux', en: 'Here I can', es: 'Aquí puedo', it: 'Qui posso', de: 'Hier kann ich' },
     p_lire: { fr: 'Lire tes ventes et messages', en: 'Read your sales and messages', es: 'Leer tus ventas y mensajes', it: 'Leggere vendite e messaggi', de: 'Verkäufe und Nachrichten lesen' },
@@ -158,10 +163,14 @@
     return `<section class="ac-sec" data-ac-sites><h3>${esc(T('t_sites'))}</h3><div class="ac-groupe">${s.map(ligne).join('')}
       <a class="ac-rg ac-discret" href="https://vrm.center/?tab=plat_ebay" target="_blank" rel="noopener" data-ac-ebay><span class="ac-av-site">${logo('ebay')}</span><span class="ac-rg-m"><small>${esc(T('ebay'))}</small></span><span class="ac-ch">${ICO.chevron}</span></a></div></section>`;
   }
+  // Noms au masculin (l'accord de « lus ») : achats, messages ; le reste (ventes, annonces) au féminin.
+  const FAMILLE_M = ['achats', 'messages'];
   function depuisHtml(e, avant) {
     const d = e && e.depuis;
-    const titre = T('t_depuis');
-    const visite = d ? (d.premiere ? T('visite_premiere') : T('visite_le', { d: memeJour(d.depuis, (e && e.t) || Date.now()) ? heure(d.depuis) : jour(d.depuis) })) : '';
+    // 14 déc. (extension sobre) : une première visite n'a pas de « dernière visite » — le titre dit la fenêtre réelle
+    //    (« Les dernières 24 heures »), sans un sous-titre qui le contredisait sous « Depuis ta dernière visite ».
+    const titre = d && d.premiere ? T('visite_premiere') : T('t_depuis');
+    const visite = d && !d.premiere ? T('visite_le', { d: memeJour(d.depuis, (e && e.t) || Date.now()) ? heure(d.depuis) : jour(d.depuis) }) : '';
     const sousTitre = visite ? `<p class="ac-visite" data-ac-visite>${esc(visite)}</p>` : '';
     if (!d) return `<section class="ac-sec" data-ac-depuis="pas-su"><h3>${esc(T('t_depuis'))}</h3><p class="ac-note">${esc(T('depuis_passu'))}</p></section>`;
     const sortes = ORDRE.filter((s) => Number((d.n || {})[s]) > 0);
@@ -183,10 +192,11 @@
     if (r.some((x) => x.etat === null)) return `<section class="ac-sec" data-ac-reste="pas-su"><h3>${esc(T('t_reste'))}</h3><p class="ac-note">${esc(T('reste_passu'))}</p></section>`;
     const manque = r.filter((x) => x.etat !== 'ok');
     if (!manque.length) return `<section class="ac-sec" data-ac-reste="a-jour"><h3>${esc(T('t_reste'))}</h3><div class="ac-groupe"><div class="ac-rg ac-ajour"><i class="ac-ok" aria-hidden="true">${ICO.coche}</i><span class="ac-rg-m"><b>${esc(T('tout_a_jour'))}</b><small>${esc(T('tout_a_jour_sous', { h: heure(e.t || Date.now()) }))}</small></span></div></div></section>`;
-    const age = (x) => { const ms = (e.t || Date.now()) - Number(x.lu); return ms >= 864e5 ? T('ancien', { n: Math.floor(ms / 864e5) }) : T('ancien_h', { n: Math.max(1, Math.floor(ms / 36e5)) }); };
+    const g = (x) => (FAMILLE_M.includes(x.famille) ? '_m' : '');
+    const age = (x) => { const ms = (e.t || Date.now()) - Number(x.lu); return ms >= 864e5 ? T('ancien' + g(x), { n: Math.floor(ms / 864e5) }) : T('ancien_h' + g(x), { n: Math.max(1, Math.floor(ms / 36e5)) }); };
     return `<section class="ac-sec" data-ac-reste="${manque.length}"><h3>${esc(T('t_reste'))}</h3><div class="ac-groupe">${manque.map((x) => `<div class="ac-rg" data-ac-manque="${esc(x.site + ':' + x.famille)}">
       <span class="ac-av-site">${logo(x.site)}</span>
-      <span class="ac-rg-m"><b>${esc(T('f_' + x.famille, { s: SITES[x.site] }))}</b><small>${esc(x.etat === 'jamais' ? T('jamais') : age(x))}</small></span>
+      <span class="ac-rg-m"><b>${esc(T('f_' + x.famille, { s: SITES[x.site] }))}</b><small>${esc(x.etat === 'jamais' ? T('jamais' + g(x)) : age(x))}</small></span>
       <a class="ac-touche ac-petit" href="${esc(x.url)}" target="_blank" rel="noopener" data-ac-ouvrir="${esc(x.url)}">${esc(T('ouvrir'))}</a></div>`).join('')}</div></section>`;
   }
   // ── « ICI, JE PEUX » (10 déc. soir) : ce que l'extension SAIT faire sur CE site et CET appareil — tiré du code, jamais

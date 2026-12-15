@@ -13,7 +13,7 @@
 //     fois de suite (une seule peut être un hoquet d'eBay) ;
 //   · `muet` : eBay ne rend plus les commandes depuis plus de 24 h (ou jamais) et au moins 3 essais ratés ;
 //   · sinon rien (une lecture « pas sue » n'est ni une alerte ni un feu vert : §5).
-// Le geste : « Reconnecter eBay » (Réglages → Comptes eBay) ou « Réessayer ».
+// Le geste : « Reconnecter eBay » (Paramètres → Plateformes → Comptes eBay) ou « Réessayer ».
 // ════════════════════════════════════════════════════════════════════════════
 export const MUET_MS = 24 * 3600 * 1000;
 export const RAISON_DEFINITIVE = 'reconnecter';

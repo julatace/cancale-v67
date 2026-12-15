@@ -46,7 +46,7 @@ export const MESSAGERIES = [
     etapes: [
       { scene: 'reglages', titre: 'Ouvre les paramètres', geste: 'Sur ordinateur, dans Gmail : la roue en haut à droite → « Voir tous les paramètres ».' },
       { scene: 'adresse', titre: 'Ajoute l’adresse de VRM', geste: 'Onglet « Transfert et POP/IMAP » → « Ajouter une adresse de transfert » → colle l’adresse de VRM.' },
-      { scene: 'code', titre: 'Valide le transfert', geste: 'Gmail envoie un code de validation à la boîte de VRM : VRM te le rend dans Réglages → E-mails → Adresses, une fois ton adresse confirmée. Tape-le à côté de « Valider ».' },
+      { scene: 'code', titre: 'Valide le transfert', geste: 'Gmail envoie un code de validation à la boîte de VRM : VRM te le rend dans Paramètres → Plateformes → Ma boîte e-mail, une fois ton adresse confirmée. Tape-le à côté de « Valider ».' },
       { scene: 'filtre', titre: 'Crée le filtre', geste: 'Dans la barre de recherche : l’icône des options → champ « De » : colle la règle ci-dessous → « Créer un filtre » → coche « Transférer à » l’adresse de VRM.' },
       { scene: 'flux', titre: 'C’est en place', geste: 'Le prochain e-mail d’un de ces expéditeurs part aussi vers VRM. Ton courrier personnel, lui, ne part pas.' },
     ] },
@@ -102,7 +102,7 @@ export const MESSAGERIES = [
       { scene: 'reglages', titre: 'Ouvre les paramètres', geste: 'Cherche « Paramètres », « Préférences » ou la roue.' },
       { scene: 'adresse', titre: 'Trouve « Filtres » ou « Règles »', geste: 'Le nom change d’une messagerie à l’autre ; « transfert » marche aussi dans la recherche des paramètres.' },
       { scene: 'filtre', titre: 'Crée la règle', geste: 'Condition sur l’expéditeur, action « Transférer » vers l’adresse de VRM.' },
-      { scene: 'code', titre: 'Valide si on te le demande', geste: 'Si ta messagerie envoie un code à VRM, VRM te le rend dans Réglages → E-mails → Adresses (une fois ton adresse confirmée).' },
+      { scene: 'code', titre: 'Valide si on te le demande', geste: 'Si ta messagerie envoie un code à VRM, VRM te le rend dans Paramètres → Plateformes → Ma boîte e-mail (une fois ton adresse confirmée).' },
       { scene: 'flux', titre: 'C’est en place', geste: 'Le prochain e-mail d’un de ces expéditeurs part aussi vers VRM.' },
     ] },
 ];
