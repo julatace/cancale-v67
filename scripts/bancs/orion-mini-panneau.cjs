@@ -156,7 +156,7 @@ const mots = (t) => String(t || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.t
       // ── L'ordinateur, le robot : un bordereau rangé pendant qu'il était ailleurs
       m = await P.monde({ store: STORE(T0, theme) });
       await ecrire(m);
-      { const g = m.f.store.vrmDerniersLus; const c = g.c['vinted:' + P.UID]; for (const x of c.b) x.at -= 10 * MIN; c.at -= 10 * MIN; }
+      { const g = m.f.store.vrmDerniersLus; const c = g && g.c && g.c['vinted:' + P.UID]; if (c) { for (const x of (c.b || [])) x.at -= 10 * MIN; c.at -= 10 * MIN; } }
       await m.f.ctx.chrome.storage.local.set({ vrmRobotLus: [], vrmCapteLots: {}, vrmRobotDits: [], vrmDerniersLus: m.f.store.vrmDerniersLus });   // le direct (2 min) est passé
       t = await P.ouvrir(nav, m, { largeur: 1512, hauteur: 900, scheme, robot: true, url: 'https://www.vinted.fr/my_orders/sold' });
       let r = await attendre(t.pg, LIRE_ROBOT, (x) => x.trace && /bordereau/.test(x.dit), 12000);
