@@ -90,7 +90,7 @@ export default function AnnoncesLeboncoin({outils=null,annonces=[],ventes={},lec
  const nDe=id=>id==='toutes'?lignes.length:lignes.filter(l=>id==='autres'?!CONNUS.includes(l.etat):l.etat===id).length;
  return <section className="vrm-pf-liste" aria-label={tr('rt.lbc.mesAnnoncesLbc')} data-pf-liste="leboncoin">
   <h2 className="vrm-sr">{tr('rt.lbc.mesAnnonces')}</h2>
-  {lectureKO?<p role="status" className="vrm-pf-note">{tr('rt.lbc.lectureKO')}</p>:<>
+  {lectureKO?<p role="status" className="vrm-pf-note" data-lbc-catalog="pas-su">{tr('rt.lbc.lectureKO')}</p>:<>
    {confirmer&&lignes.some(l=>l.etat==='aconfirmer')&&<p className="vrm-lbc-catalog-confirmer vrm-pf-note" data-lbc-confirmer-phrase="">{confirmer}</p>}
    <div className="vrm-pf-collant" data-pf-outils="leboncoin">
     <BarreOutils valeur={recherche} onChange={setRecherche} placeholder={tr('plateformes.lbc.chercher')} label={tr('rt.lbc.rechercher')}>{outils}</BarreOutils>

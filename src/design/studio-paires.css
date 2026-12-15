@@ -533,7 +533,7 @@
    N° gravé en tête). Leurs briques communes (src/ui : recherche, filtres, rangée) sont passées au studio par
    la fondation ; ici, ce qui est propre aux Annonces de ces sites (leur recherche et leurs filtres : ceux de la fondation). */
 :root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees {
-  background: var(--sbp-plan) !important; border: 0 !important; border-radius: 28px !important; padding: 6px 0 !important; margin: 10px -2px 0 !important;
+  background: var(--sbp-plan) !important; border: 0 !important; border-radius: 28px !important; padding: 6px 0 !important; margin: 10px 0 0 !important;
   box-shadow: inset 0 .5px 0 rgb(255 255 255 / .9), 0 -14px 30px -20px rgb(var(--sbp-o) / .35) !important; overflow: hidden !important;
 }
 :root:root:root:root:root body [data-espace="paires"] .vrm-pf-rangees .vrm-ui-ligne.vrm-pf-rangee {

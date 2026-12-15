@@ -388,6 +388,9 @@
   font: var(--n-t-legende-fort); color: var(--n-encre); text-decoration: none;
   white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 8px; }
 .vrm-vcx-geste:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
+/* (15 déc., annonces-vc-parfait) Rangé dans la fiche (`DansFiche`), le geste perd les marges négatives de la rangée : elles le
+   remontaient au bord haut de sa carte (« Relier à Vinted » collé en haut d'une carte vide). Un lien de 44 px, centré dans sa carte. */
+[data-fiche-actions-ligne] .vrm-vcx-geste { margin: 0; padding: 0 4px; width: 100%; }
 .vrm-vcx-geste:active { background: var(--n-appui, rgb(0 0 0 / .08)); }
 .vrm-vcx:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
 /* Ce qui attend un geste se voit d'abord : un liseré d'encre à gauche de la carte « à corriger ». */
