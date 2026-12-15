@@ -185,6 +185,27 @@ async function main() {
   const outils = (/const OUTILS_STATS_ACHATS = \{[^}]*\}/.exec(app) || [''])[0];
   dit(['load', 'save', 'fetchVintedAccounts', 'lireComptesTiers', 'relier'].every((k) => new RegExp('\\b' + k + '\\b').test(outils)), 'C5 l’écran reçoit sa réponse, ses comptes (Vinted, Kops, V-Tools) et « relier »', outils);
 
+  // ── C8 (15 déc. soir, décision de Julien) par marque PAR DÉFAUT, une estimation affichée : aucun lien, aucun prix posé ──
+  {
+    const ecranC = sansCommentaires(lire('src/natif/ecrans/StatsAchats.jsx'));
+    const sec = sansCommentaires(lire('src/natif/ecrans/AchatsJournee.jsx'));
+    dit(/NIVEAUX_COEF\.includes\(v\) \? v : 'marque'/.test(ecranC), 'C8 sans choix posé, le coefficient est calculé PAR MARQUE (« Tous mes achats » au choix)');
+    dit(/etape === 'calcul' \? 'tuiles' : 'ligne'/.test(sec), 'C8 Ma journée : les tuiles seulement à l’étape « calcul », sinon une ligne');
+    dit(/sa\.coef\.n\.marquesRepli', \{ n: K\.marquesRepli \}/.test(ecranC) && /sa\.coef\.n\.sansMarque', \{ n: K\.sansMarque \}/.test(ecranC), 'C8 « N marques au coût moyen global » dit en une ligne, les ventes sans marque lue à part');
+    const fr = lire('src/i18n/langues/fr/statsAchats.js');
+    dit(/sa\.coef\.pourquoiLien/.test(ecranC) && /aucun lien entre un achat et une vente, aucun prix d’achat écrit/.test(fr) && /jamais devinée d’après le titre/.test(fr), 'C8 « Pourquoi ? » : aucun lien, aucun prix posé, la marque LUE, jamais le titre');
+    // Aucune écriture : le seul `save` des écrans est SA réponse au parcours ; le module du calcul n'écrit rien et ne touche pas ses entrées.
+    const saves = [...(ecranC + sec).matchAll(/\.save\(\s*([A-Za-z_'"]+)/g)].map((m) => m[1]);
+    dit(saves.length >= 1 && saves.every((k) => k === 'CLE_PARCOURS_COEF'), 'C8 les écrans n’écrivent que SA réponse au parcours (aucun prix, aucun lien)', saves);
+    const setItems = [...(ecranC + sec + sansCommentaires(lire('src/natif/ecrans/AchatsJourneePlace.jsx'))).matchAll(/setItem\(\s*([A-Za-z_'"]+)/g)].map((m) => m[1]);
+    dit(setItems.every((k) => ['k', 'CLE_FORME'].includes(k)), 'C8 l’appareil ne garde que des commodités (niveau, forme de la section)', setItems);
+    const coefSrc = sansCommentaires(lire('src/achats/coefficientAchats.js'));
+    dit(!/\b(save|setItem|fetch|modifierDonnee|withOwner|dispatchEvent)\s*\(/.test(coefSrc), 'C8 le calcul n’écrit rien (ni base, ni appareil, ni signal)');
+    const avantA = JSON.stringify(pubM), avantV = JSON.stringify(ventes);
+    const Mx = coefficientAchats({ pub: pubM, ventes, de: DE, a: A + 1, niveau: 'marque' });
+    dit(Mx && JSON.stringify(pubM) === avantA && JSON.stringify(ventes) === avantV, 'C8 exécuté : ni achat ni vente n’est modifié (aucun prix, aucun lien posé)');
+  }
+
   // ── C6 rythme et « quand » ──
   const St = statsAchats(pub, { periode: 'j30', maintenant: MAINT });
   dit(St && St.rythme && St.rythme.semaine.n != null && St.rythme.mois.n != null, 'C6 rythme par jour, semaine, mois sur 30 jours', St && St.rythme);
@@ -228,6 +249,13 @@ function prouver() {
     ['src/depensesRapides.js', 'if (L.some((x) => x && x.id === geste.d.id)) return c;', ''],
     ['src/App.jsx', "  'vrm_coef_parcours',\n", ''],
     ['src/natif/ecrans/StatsAchats.jsx', "  if (etat.etape !== 'calcul') {", "  if (false) {"],
+    // (15 déc. soir) par marque LUE, par défaut, sans rien écrire
+    ['src/achats/coefficientAchats.js', ".replace(/\\s+/g, '').toLocaleLowerCase('fr')", ".toLocaleLowerCase('fr')"],
+    ['src/achats/coefficientAchats.js', "const k = l.marqueLue ? cleMarque(l.marque) : '';", "const k = cleMarque(l.marque);"],
+    ['src/natif/ecrans/StatsAchats.jsx', "NIVEAUX_COEF.includes(v) ? v : 'marque'", "NIVEAUX_COEF.includes(v) ? v : 'tout'"],
+    ['src/natif/ecrans/StatsAchats.jsx', "const choisirNiveau = (k) => { setNiveau(k);", "const choisirNiveau = (k) => { setNiveau(k); if (outils) outils.save('vinted_purchase_prices', {});"],
+    ['src/achats/coefficientAchats.js', "coutEstime += cm == null ? coutTout : cm;", "coutEstime += cm == null ? coutTout : cm; v.achat = cm;"],
+    ['src/natif/ecrans/StatsAchats.jsx', "tr('sa.coef.n.marquesRepli', { n: K.marquesRepli })", "tr('sa.coef.n.repli', { n: K.repli })"],
   ];
   const FICHIERS = ['src/achats/statsAchats.js', 'src/achats/coefficientAchats.js', 'src/achats/parcoursCoef.js', 'src/depensesRapides.js', 'src/App.jsx',
     'src/natif/ecrans/StatsAchats.jsx', 'src/natif/ecrans/CoefParcours.jsx', 'src/ecrans/Compta.jsx', 'src/natif/v4-argent.css'];

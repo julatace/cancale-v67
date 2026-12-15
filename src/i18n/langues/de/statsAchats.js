@@ -151,4 +151,15 @@ export default {
   "sa.parcours.cEstBon": "Erledigt, alle da",
   "sa.parcours.rappel": {"one": "{n} Einkaufskonto bestätigt", "other": "{n} Einkaufskonten bestätigt"},
   "sa.parcours.revoir": "Überprüfen",
+  // (15 déc. soir) La section « Achats » de Ma journée ; par marque par défaut.
+  "sa.journee.titre": "Einkäufe",
+  "sa.journee.lecture": "Deine Einkäufe werden gelesen",
+  "sa.journee.question": "Dein Faktor: zuerst eine Frage",
+  "sa.journee.comptes": "Alle Einkaufskonten verbunden?",
+  "sa.journee.voir": "Ansehen",
+  "sa.journee.coef": "Faktor",
+  "sa.journee.depense": "ausgegeben",
+  "sa.coef.n.marquesRepli": {"one": "{n} Marke zu den Ø Gesamtkosten", "other": "{n} Marken zu den Ø Gesamtkosten"},
+  "sa.coef.n.sansMarque": {"one": "{n} Verkauf ohne gelesene Marke", "other": "{n} Verkäufe ohne gelesene Marke"},
+  "sa.coef.pourquoiLien": "Nichts wird verknüpft oder gesetzt: keine Verbindung zwischen Kauf und Verkauf, kein Einkaufspreis eingetragen; deine Artikel behalten ihre Nummer. Die Marke ist die GELESENE (Groß-/Kleinschreibung und Leerzeichen egal), nie aus dem Titel geraten.",
 };

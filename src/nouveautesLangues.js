@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'coefficient-moyen': {
-    en: ['Your average multiplier, estimated', 'All your purchases spread over your sales, or by brand.'],
-    es: ['Tu coeficiente medio, estimado', 'Todas tus compras repartidas en tus ventas, o por marca.'],
-    it: ['Il tuo coefficiente medio, stimato', 'Tutti i tuoi acquisti ripartiti sulle vendite, o per marca.'],
-    de: ['Dein durchschnittlicher Faktor, geschätzt', 'Alle Einkäufe auf deine Verkäufe verteilt, oder nach Marke.'],
+    en: ['Your purchases in My day', 'Multiplier estimated by brand, average cost, brands bought and sold.'],
+    es: ['Tus compras en Mi día', 'Coeficiente estimado por marca, coste medio, marcas compradas y vendidas.'],
+    it: ['I tuoi acquisti in La mia giornata', 'Coefficiente stimato per marca, costo medio, marche acquistate e vendute.'],
+    de: ['Deine Einkäufe in Mein Tag', 'Faktor geschätzt nach Marke, Ø Kosten, gekaufte und verkaufte Marken.'],
   },
   'achats-rythme': {
     en: ['Your purchases: pace and timing', 'Per day, week, month; the day and hour you buy.'],

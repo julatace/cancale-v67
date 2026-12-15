@@ -151,4 +151,15 @@ export default {
   "sa.parcours.cEstBon": "Done, everything’s here",
   "sa.parcours.rappel": {"one": "{n} buying account confirmed", "other": "{n} buying accounts confirmed"},
   "sa.parcours.revoir": "Review",
+  // (15 déc. soir) La section « Achats » de Ma journée ; par marque par défaut.
+  "sa.journee.titre": "Purchases",
+  "sa.journee.lecture": "Reading your purchases",
+  "sa.journee.question": "Your multiplier: one question first",
+  "sa.journee.comptes": "Are all your buying accounts connected?",
+  "sa.journee.voir": "View",
+  "sa.journee.coef": "multiplier",
+  "sa.journee.depense": "spent",
+  "sa.coef.n.marquesRepli": {"one": "{n} brand at the overall average cost", "other": "{n} brands at the overall average cost"},
+  "sa.coef.n.sansMarque": {"one": "{n} sale with no brand read", "other": "{n} sales with no brand read"},
+  "sa.coef.pourquoiLien": "Nothing is linked or set: no link between a purchase and a sale, no purchase price written; your items keep their number. The brand is the one READ (ignoring capitals and spaces), never guessed from the title.",
 };

@@ -151,4 +151,15 @@ export default {
   "sa.parcours.cEstBon": "Listo, están todas",
   "sa.parcours.rappel": {"one": "{n} cuenta de compra confirmada", "other": "{n} cuentas de compra confirmadas"},
   "sa.parcours.revoir": "Revisar",
+  // (15 déc. soir) La section « Achats » de Ma journée ; par marque par défaut.
+  "sa.journee.titre": "Compras",
+  "sa.journee.lecture": "Leyendo tus compras",
+  "sa.journee.question": "Tu coeficiente: primero una pregunta",
+  "sa.journee.comptes": "¿Todas tus cuentas de compra conectadas?",
+  "sa.journee.voir": "Ver",
+  "sa.journee.coef": "coeficiente",
+  "sa.journee.depense": "gastado",
+  "sa.coef.n.marquesRepli": {"one": "{n} marca al coste medio global", "other": "{n} marcas al coste medio global"},
+  "sa.coef.n.sansMarque": {"one": "{n} venta sin marca leída", "other": "{n} ventas sin marca leída"},
+  "sa.coef.pourquoiLien": "No se vincula ni se fija nada: ningún vínculo entre una compra y una venta, ningún precio de compra escrito; tus artículos conservan su número. La marca es la LEÍDA (sin tener en cuenta mayúsculas ni espacios), nunca adivinada por el título.",
 };

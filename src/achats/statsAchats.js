@@ -80,8 +80,9 @@ export function bornesPeriode(periode, maintenant = Date.now(), depuis = null) {
     if (p === 'mois') d.setDate(1);
     const fin = new Date(d);
     if (p === 'jour') fin.setDate(fin.getDate() + 1); else if (p === 'semaine') fin.setDate(fin.getDate() + 7); else fin.setMonth(fin.getMonth() + 1);
-    const cases = [];
-    for (const c = new Date(d); c.getTime() < fin.getTime(); c.setDate(c.getDate() + 1)) { const b = new Date(c); b.setDate(b.getDate() + 1); cases.push({ cle: jourCle(c), de: c.getTime(), a: b.getTime() }); }
+    // Les cases s'arrêtent à aujourd'hui : un jour à venir n'est pas un jour sans achat (la courbe ne dessine pas l'avenir à 0).
+    const cases = [], finCases = Math.min(fin.getTime(), debutJour(maintenant) + 864e5);
+    for (const c = new Date(d); c.getTime() < finCases; c.setDate(c.getDate() + 1)) { const b = new Date(c); b.setDate(b.getDate() + 1); cases.push({ cle: jourCle(c), de: c.getTime(), a: b.getTime() }); }
     // Les jours COMPTÉS pour les moyennes : du début de la période à la fin d'aujourd'hui (la période n'est pas finie).
     const finJour = debutJour(maintenant) + 864e5;
     return { periode: p, de: d.getTime(), a: fin.getTime(), pas: 'jour', cases, jours: Math.max(1, Math.round((finJour - d.getTime()) / 864e5)), avant: null };

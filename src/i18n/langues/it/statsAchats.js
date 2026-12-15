@@ -151,4 +151,15 @@ export default {
   "sa.parcours.cEstBon": "Fatto, ci sono tutti",
   "sa.parcours.rappel": {"one": "{n} account d’acquisto confermato", "other": "{n} account d’acquisto confermati"},
   "sa.parcours.revoir": "Rivedi",
+  // (15 déc. soir) La section « Achats » de Ma journée ; par marque par défaut.
+  "sa.journee.titre": "Acquisti",
+  "sa.journee.lecture": "Lettura dei tuoi acquisti",
+  "sa.journee.question": "Il tuo coefficiente: prima una domanda",
+  "sa.journee.comptes": "Tutti i tuoi account d’acquisto collegati?",
+  "sa.journee.voir": "Vedi",
+  "sa.journee.coef": "coefficiente",
+  "sa.journee.depense": "speso",
+  "sa.coef.n.marquesRepli": {"one": "{n} marca al costo medio globale", "other": "{n} marche al costo medio globale"},
+  "sa.coef.n.sansMarque": {"one": "{n} vendita senza marca letta", "other": "{n} vendite senza marca letta"},
+  "sa.coef.pourquoiLien": "Niente viene collegato né impostato: nessun legame tra un acquisto e una vendita, nessun prezzo d’acquisto scritto; i tuoi articoli mantengono il loro numero. La marca è quella LETTA (senza contare maiuscole e spazi), mai dedotta dal titolo.",
 };

@@ -151,4 +151,15 @@ export default {
   "sa.parcours.cEstBon": "C’est bon, tout est là",
   "sa.parcours.rappel": {"one": "{n} compte d’achat confirmé", "other": "{n} comptes d’achat confirmés"},
   "sa.parcours.revoir": "Revoir",
+  // (15 déc. soir) La section « Achats » de Ma journée ; par marque par défaut.
+  "sa.journee.titre": "Achats",
+  "sa.journee.lecture": "Lecture de tes achats en cours",
+  "sa.journee.question": "Ton coefficient : une question d’abord",
+  "sa.journee.comptes": "Tes comptes d’achat sont tous connectés ?",
+  "sa.journee.voir": "Voir",
+  "sa.journee.coef": "coefficient",
+  "sa.journee.depense": "dépensé",
+  "sa.coef.n.marquesRepli": {"one": "{n} marque au coût moyen global", "other": "{n} marques au coût moyen global"},
+  "sa.coef.n.sansMarque": {"one": "{n} vente sans marque lue", "other": "{n} ventes sans marque lue"},
+  "sa.coef.pourquoiLien": "Rien n’est relié ni posé : aucun lien entre un achat et une vente, aucun prix d’achat écrit ; tes articles gardent leur numéro. La marque est celle LUE (sans tenir compte des majuscules ni des espaces), jamais devinée d’après le titre.",
 };
