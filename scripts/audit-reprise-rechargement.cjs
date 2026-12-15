@@ -26,7 +26,7 @@ class Stock { constructor(casse = false) { this.m = new Map(); this.casse = cass
 
 // Une copie du dossier (et de parcoursQuotidien.js) dans un dossier temporaire, avec la mutation demandée.
 const MUTATIONS = {
-  titre: ['feuilles.js', "'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED] },", "'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED], titre: [false, /^.{1,200}$/] },"],
+  titre: ['feuilles.js', "'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED], file: [false, RE_FILE] },", "'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED], file: [false, RE_FILE], titre: [false, /^.{1,200}$/] },"],
   duree: ['feuilles.js', 'export const DUREE_FEUILLE_MS = 30 * 60000;', 'export const DUREE_FEUILLE_MS = 30 * 86400000;'],
   lien: ['feuilles.js', 'instant = deps.lien ? {} : lireCarte(o);', 'instant = lireCarte(o);'],
   deuxfois: ['feuilles.js', '  if (pris.has(nom)) return null;\n', ''],

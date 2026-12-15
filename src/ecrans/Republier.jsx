@@ -54,7 +54,7 @@ const VoileAtelier = ({ onClick, children }) => {
 
 // ⟦← App.jsx #1⟧
 // (6 nov.) LES réglages de Republier — atelier ET « à la main » : une source, une règle par notion.
-import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, PAS_REDRESSER, REDUCTIONS_RAPIDES, MODES_TITRE, bornerPhoto, photoNeutre, cssApercuPhoto, dessinerPhotoReglee, appliquerCouleursPixels, nomPhotoReglee, lotAppliquePrix, lotAppliqueTitre, lireReglagesRepub, reglagesGardes, reglagesAOuverture, resumeGardes, apercuRepub, annonceRepubliee, resumeReglages, prixChange, titreChange } from "../republierReglages.js";
+import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, PAS_REDRESSER, REDUCTIONS_RAPIDES, MODES_TITRE, bornerPhoto, photoNeutre, cssApercuPhoto, dessinerPhotoReglee, RETOUCHES_PHOTO, retoucheDe, appliquerCouleursPixels, nomPhotoReglee, lotAppliquePrix, lotAppliqueTitre, lireReglagesRepub, reglagesGardes, reglagesAOuverture, resumeGardes, apercuRepub, annonceRepubliee, resumeReglages, prixChange, titreChange } from "../republierReglages.js";
 
 // ⟦← App.jsx #2⟧
 import { AccAvant, AccApres, AccEchec } from '../ui/Accompagne.jsx';
@@ -1119,6 +1119,56 @@ const valeurCurseur = (cle, v) => {
 // qu'au RELÂCHÉ (`change` natif, fin du glisser, clavier relâché) — sinon chaque pas relançait toute la préparation et le
 // curseur sautait. Le doigt est suivi par la zone (pointeur capturé, toucher n'importe où sur la piste = la valeur sous
 // le doigt), le curseur natif reste dessous pour le clavier et le lecteur d'écran. Maintenir l'aperçu montre l'avant.
+// (15 déc., repub-main-photos — Julien : « laisse-moi modifier avec mes filtres que je veux. Des rendus qui sont montrés, sans
+// que ça soit abusé ») LES RETOUCHES, MONTRÉES : une rangée de préréglages modérés (`RETOUCHES_PHOTO`), chacun rendu sur SA
+// photo par le VRAI dessin (`dessinerPhotoReglee` : la rotation recadrée sans bord blanc, les couleurs), petite taille. Un
+// toucher choisit ; le choix est gardé pour la série. Photo illisible ici (CORS) ⇒ le même rendu en CSS (`cssApercuPhoto`).
+function ChoixRetouche({ couverture, regs, poserRegs }) {
+  const [rendus, setRendus] = useState(null);   // null en cours · {} raté · { cle: dataURL }
+  useEffect(() => {
+    let vivant = true; setRendus(null);
+    (async () => {
+      try {
+        const data = couverture ? await lirePhotoGuide(couverture) : null;
+        if (!data) throw new Error('pas lue');
+        const img = new Image(); img.src = data; await img.decode();
+        const W = 240, H = Math.max(1, Math.round(W * img.naturalHeight / Math.max(1, img.naturalWidth)));
+        const o = {};
+        for (const t of RETOUCHES_PHOTO) {
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+          try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+          if (dessinerPhotoReglee(ctx, img, W, H, t.r) === 'pixels') { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, W, H); appliquerCouleursPixels(id.data, t.r); ctx.putImageData(id, 0, 0); }
+          o[t.cle] = cv.toDataURL('image/jpeg', 0.86);
+        }
+        if (vivant) setRendus(o);
+      } catch (_) { if (vivant) setRendus({}); }
+    })();
+    return () => { vivant = false; };
+  }, [couverture]);
+  const actuelle = retoucheDe(regs.photo);
+  return (
+    <div className="rg2-ret" data-rg-retouches={actuelle || 'fine'}>
+      <div className="rg2-ret-tete"><span className="rg2-ret-titre">{tr('rg2.retouche')}</span><span className="rg2-muet">{tr('rg2.ret.phrase')}</span></div>
+      <div className="rg2-ret-rangee" role="radiogroup" aria-label={tr('rg2.retouche')}>
+        {RETOUCHES_PHOTO.map((t) => {
+          const choisie = actuelle === t.cle;
+          const src = rendus && rendus[t.cle];
+          return (
+            <button key={t.cle} type="button" role="radio" aria-checked={choisie} className="rg2-ret-choix" data-rg-retouche={t.cle} data-rg-retouche-rendu={src ? 'toile' : rendus ? 'css' : 'attente'}
+              onClick={() => poserRegs((x) => ({ photo: { ...x.photo, ...t.r } }))}>
+              <span className="rg2-ret-img">
+                {src ? <img src={src} alt="" draggable={false}/>
+                  : rendus ? <PhotoVinted src={couverture} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(t.r) }}/>
+                  : <span className="rg2-ret-attente" aria-hidden="true"/>}
+                {choisie ? <span className="rg2-ret-coche" aria-hidden="true"><Icon name="check" size={12}/></span> : null}
+              </span>
+              <span className="rg2-ret-nom">{tr(`rg2.ret.${t.cle}`)}</span>
+            </button>);
+        })}
+      </div>
+    </div>
+  );
+}
 function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', mode }) {
   const derniers = React.useRef({});
   const [vif, setVif] = useState(null);   // { cle: valeur } pendant le geste ; null = la valeur écrite
@@ -1213,7 +1263,7 @@ function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', 
 // ('ext' · 'differe' · 'moi' — SON clic, confirmé « sans retour » par l'appelant). L'ORDRE (§3) : la suppression n'est
 // proposée qu'une fois ses photos chez lui (`photosChezLui`).
 function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebut, onLier, onDelier, onRelire, onFini, onClose, onToutes = null, rang = null, onSuivante = null, encours = null,
-  comptes = null, dest = '', onDest = null, filigrane = null, onMarquees = null, onPhotos = null, onPhotosOui = null, onSupprimer = null, file = null }) {
+  comptes = null, dest = '', onDest = null, filigrane = null, onMarquees = null, onPhotos = null, onPhotosOui = null, onSupprimer = null, file = null, onAllerFile = null }) {
   useLangue();
   const mode = paire.annulee ? 'remettre' : 'republier';
   const [fiche, setFiche] = useState(undefined);   // undefined lecture · null pas su · objet lu (vide si rien rangé)
@@ -1352,12 +1402,16 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // UNE étape à la fois : son titre, UNE ligne courte, son contenu ; le détail sous « Pourquoi ? » (23 nov.).
   const section = (k, enfants) => <section className="vrm-rm-section rg2-section" data-main-section={k} hidden={etape !== k} aria-labelledby={`vrm-rm-t-${k}`}><h3 className="rg2-titre" id={`vrm-rm-t-${k}`}>{tr(`rg.titre.${k}.${mode}`)}</h3>{enfants}</section>;
   // La retouche, repliée : « Retouche · Aucune / Retouchée » ; un réglage pour toutes (aucun « Varier », aucun réglage par annonce).
-  const reglagePhotos = photos.length > 0 ? (
+  // (15 déc., repub-main-photos) Il CHOISIT sa retouche en voyant le rendu de SA photo (`ChoixRetouche`) ; les curseurs restent
+  // dessous, repliés (« Réglages fins »). Le choix est gardé (synchronisé) : il vaut pour les articles suivants de la série.
+  const retoucheVue = retoucheDe(regs.photo);
+  const reglagePhotos = photos.length > 0 ? (<>
+    <ChoixRetouche couverture={choisies[0] || photos[0] || ''} regs={regs} poserRegs={poserRegs}/>
     <details className="rg2-repli" data-main-reglages="" data-main-memes-reglages={resumeGardes(regs).join(' · ')}>
-      <summary><span>{tr('rg2.retouche')}</span><span className="rg2-repli-etat">{tr(regNeutre ? 'rg2.retouche.aucune' : 'rg2.retouche.oui')}</span><Icon name="chevron" size={16}/></summary>
+      <summary><span>{tr('rg2.ret.fins')}</span><span className="rg2-repli-etat">{retoucheVue ? tr(`rg2.ret.${retoucheVue}`) : tr(regNeutre ? 'rg2.retouche.aucune' : 'rg2.retouche.oui')}</span><Icon name="chevron" size={16}/></summary>
       <CurseursPresentation regs={regs} poserRegs={poserRegs} presets={presets} couverture={choisies[0] || photos[0] || ''} mode={mode}/>
       {/* Mêmes réglages que Republier (l'atelier) : dit dans LE « Pourquoi ? » de l'étape (14 déc. : un seul, plus deux empilés). */}
-    </details>) : null;
+    </details></>) : null;
   // Le gros geste de chaque étape est LE plein du pied tant qu'il n'est pas fait ; fait, c'est « Suivant » qui devient plein.
   const faitIci = etats[etape] === 'fait' || etats[etape] === 'sans';
   const ouvrirAncienne = () => { debut(); setOuvertes((o) => new Set(o).add('ancienne')); };
@@ -1397,14 +1451,22 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
       {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n ? (
         <ol className="rg2-file" data-main-file={`${rang.i + 1}/${rang.n}`} aria-label={tr('rg2.file.aria', { n: rang.n })}>
           {file.map((x, k) => {
-            const e = k < rang.i ? 'fait' : k === rang.i ? 'ici' : 'apres';
+            // L'état de CHAQUE article vient de SON suivi (jamais de sa place dans la file) : republié · photos enregistrées · à faire.
+            const e = k === rang.i ? 'ici' : x.etat === 'fait' ? 'fait' : x.etat === 'photos' ? 'photos' : 'reste';
+            const corps = <>
+              <span className="rg2-file-rond" aria-hidden="true">{x.etat === 'fait' ? <Icon name="check" size={12}/> : k + 1}</span>
+              <span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span></>;
             return (
-              <li key={x.cle || k} className="rg2-file-pas" data-main-file-pas={k + 1} data-main-file-etat={e} data-main-file-num={x.num || ''} aria-current={e === 'ici' ? 'step' : undefined}>
-                <span className="rg2-file-rond" aria-hidden="true">{e === 'fait' ? <Icon name="check" size={12}/> : k + 1}</span>
-                <span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span>
+              <li key={x.cle || k} className="rg2-file-pas" data-main-file-pas={k + 1} data-main-file-etat={e} data-main-file-fait={x.etat || 'reste'} data-main-file-num={x.num || ''}>
+                {k !== rang.i && typeof onAllerFile === 'function'
+                  ? <button type="button" className="rg2-file-bouton" aria-label={tr('rg2.file.aller', { i: k + 1, n: rang.n })} onClick={() => onAllerFile(k, { prix: regs.prix, titre: regs.titre })}>{corps}</button>
+                  : <span className="rg2-file-bouton" aria-current={k === rang.i ? 'step' : undefined}>{corps}</span>}
               </li>);
           })}
         </ol>) : null}
+      {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etape === 'fini' && derniere ? (
+        <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
+          {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
       <EtapesGuide mode={mode} etape={etape} etats={etats} aller={aller}/>
       {fiche === undefined && <p className="rg2-muet" data-main-lecture="">{tr('rg2.lecture')}</p>}
       {fiche === null && <p className="rg2-ligne" data-main-passu="">{tr('rg2.ficheRatee')}</p>}

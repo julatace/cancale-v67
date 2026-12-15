@@ -127,6 +127,25 @@ export function appliquerCouleursPixels(data, r) {
   }
   return data;
 }
+// (15 déc., repub-main-photos — Julien : « laisse-moi modifier avec mes filtres, des rendus qui sont montrés, sans que ça soit
+// abusé ») LES RETOUCHES PROPOSÉES : quelques préréglages MODÉRÉS, chacun montré sur SA photo avant de choisir. Uniquement les
+// réglages que l'extension sait refaire (`reglagesPhotoSurs`) : une photo enregistrée à la main = celle que l'extension enverrait.
+// Bornes tenues ici (audit-repub-photos : rotation ≤ 1,5°, lumière ±5 %, contraste ≥ 1 — un contraste sous 1 éclaircit le noir —,
+// saturation 0,9–1,1, zoom 1 ; le zoom qui couvre le cadre après rotation est ajouté par le dessin, jamais un bord vide).
+// Le filigrane du N° est posé et RELU après le réglage, quel que soit le préréglage (src/ecrans/Republier.jsx `usePhotosReglees`).
+export const RETOUCHES_PHOTO = Object.freeze([
+  { cle: 'aucune', r: Object.freeze({ rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 }) },
+  { cle: 'legere', r: Object.freeze({ rot: 1.5, bright: 1.02, contrast: 1.03, sat: 1, zoom: 1 }) },
+  { cle: 'lumineuse', r: Object.freeze({ rot: 0, bright: 1.05, contrast: 1.02, sat: 1.02, zoom: 1 }) },
+  { cle: 'nette', r: Object.freeze({ rot: 0, bright: 1, contrast: 1.06, sat: 1.06, zoom: 1 }) },
+  { cle: 'douce', r: Object.freeze({ rot: -1, bright: 0.99, contrast: 1, sat: 0.92, zoom: 1 }) },
+]);
+// Le préréglage que porte un réglage (exactement), ou '' (un réglage fin à lui).
+export function retoucheDe(r) {
+  const x = bornerPhoto(r);
+  const t = RETOUCHES_PHOTO.find((p) => Object.keys(p.r).every((k) => Math.abs(x[k] - p.r[k]) < 1e-6));
+  return t ? t.cle : '';
+}
 export function nomPhotoReglee(num, i) {
   const n = String(num || '').replace(/[^0-9A-Za-z]/g, '');
   return `VRM-${n || 'annonce'}-${String(i + 1).padStart(2, '0')}.jpg`;
