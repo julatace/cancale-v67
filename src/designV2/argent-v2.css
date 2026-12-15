@@ -391,8 +391,8 @@ html[data-design="v2"] body .v2-pm-val { white-space: nowrap; max-width: none; }
    `.vrm-skeleton`, `[data-fp-lecture]` posé par « À envoyer », `[data-fac-v4-lecture]`), ce qui viendrait DESSOUS n'est pas posé :
    il apparaît d'un bloc quand tout est lu (une apparition n'est pas un saut). Une seule brique d'attente reste visible. */
 :root:root body .v2-fac .v2-titre-ligne > .vrm-skeleton { display: none !important; }
-:root:root body .v2-fac:has(.vrm-skeleton, [data-fp-lecture]) > :not(header, .v2-fac-outils, .vrm-skeleton) { display: none !important; }
+:root:root body .v2-fac[data-vrm-d106] > :not(header, .v2-fac-outils, .vrm-skeleton) { display: none !important; }
 :root:root body .v2-fac > .vrm-skeleton ~ .vrm-skeleton { display: none !important; }
-:root:root body .n-v4-col:has(> [data-fac-v4-lecture]) > :is([data-fac-v4-fiche], [data-fac-v4-autres]) { display: none !important; }
+:root:root body .n-v4-col[data-vrm-d107] > :is([data-fac-v4-fiche], [data-fac-v4-autres]) { display: none !important; }
 :root:root body .vrm-attente-pret:has(> .v2-fac :is(.vrm-skeleton, [data-fp-lecture], [data-fac-v4-lecture])) > .vrm-finance-page,
-:root:root body .vrm-attente-pret:not(:has(> .v2-fac)) > .vrm-finance-page:has(> .vrm-argent-partie[data-argent-vue="factures"]:not([hidden])) { display: none !important; }
+:root:root body .vrm-attente-pret:not([data-vrm-d108]) > .vrm-finance-page:has(> .vrm-argent-partie[data-argent-vue="factures"]:not([hidden])) { display: none !important; }
