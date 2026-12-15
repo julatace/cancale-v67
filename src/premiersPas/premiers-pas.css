@@ -1,0 +1,26 @@
+/* (15 déc., premier-jour) « Premiers pas » : la page et la carte d'Aujourd'hui. Jetons natifs seulement (src/natif/jetons.css) :
+   aucun orange, aucun violet, aucun aplat noir. Une scène par étape, dessinée une fois ; mouvement réduit ⇒ tout est posé. */
+@layer vrm-natif {
+  .pp-logo { display: inline-grid; place-items: center; width: 28px; height: 28px; }
+  .pp-courante { display: grid; justify-items: center; gap: 8px; padding: 18px 16px 16px; text-align: center; }
+  .pp-courante-titre { margin: 4px 0 0; font-size: 17px; font-weight: 700; color: var(--n-encre); }
+  .pp-courante-phrase { margin: 0 0 6px; font-size: 14px; line-height: 1.4; color: var(--n-encre-2); }
+  .pp-courante .n-actions { width: 100%; max-width: 320px; }
+  .pp-scene { width: 160px; height: 72px; overflow: visible; color: var(--n-encre-3); }
+  .pp-scene .pp-t { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pp-scene .pp-fort { color: var(--n-encre); stroke: var(--n-encre); }
+  /* Le dessin : chaque groupe de traits se trace à son tour (≈ 900 ms en tout), une seule fois. */
+  .pp-scene .pp-t { stroke-dasharray: 400; stroke-dashoffset: 0; animation: pp-trace 520ms cubic-bezier(.2,.7,.2,1) both; }
+  .pp-scene .pp-t2 { animation-delay: 160ms; }
+  .pp-scene .pp-t3 { animation-delay: 360ms; }
+  @keyframes pp-trace { from { stroke-dashoffset: 400; opacity: .2; } to { stroke-dashoffset: 0; opacity: 1; } }
+  .pp-fini { padding: 22px 16px; }
+  .pp-fini-coche { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: var(--n-vert, #0F6B4C); color: var(--n-carte, #fff); animation: pp-coche 420ms cubic-bezier(.2,.9,.3,1.2) both; }
+  [data-pp-neuf] .n-rangee-coche { color: var(--n-vert, #0F6B4C); animation: pp-coche 420ms cubic-bezier(.2,.9,.3,1.2) both; }
+  [data-premiers-pas] .n-progres-plein, [data-pp-carte] .n-progres-plein { transition: width 420ms cubic-bezier(.2,.7,.2,1); }
+  @keyframes pp-coche { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .pp-scene .pp-t, .pp-fini-coche, [data-pp-neuf] .n-rangee-coche { animation: none; }
+    [data-premiers-pas] .n-progres-plein, [data-pp-carte] .n-progres-plein { transition: none; }
+  }
+}
