@@ -31,7 +31,7 @@ import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXT
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
 import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir } from './agir/porte.js';
 import { poserSourcesSneakers } from './sneakers/sources.js';   // (28 nov., lot sneakers-cote) les lectures de la feuille Sneakers, à la demande (main-vert : le registre seul au démarrage)
-import { texteRaison as texteRaisonAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule, supprimerLbcAgir, compteLbcDe } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
+import { texteRaison as texteRaisonAgir, texteCourt as texteCourtAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule, supprimerLbcAgir, compteLbcDe } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
 // (25 nov.) `requeteConnexions` chargé À LA DEMANDE (src/connexions/connexions.js n'est plus dans le premier JS de chaque écran).
 import { lirePresences as lirePresencesAgir, nouvelleCommandeDistance as commandeDistanceAgir, deposerCommandeDistance as deposerDistanceAgir, lireUneCommande as lireUneCommandeAgir } from './aDistance.js';
 import { CLE_DISCRETION as CLE_DISCRETION_AGIR } from './discretion.js';
@@ -23878,13 +23878,18 @@ const ACTIONS_LIAISON = {
   // existait — Leboncoin « Supprimer » (`supprimerLbcAgir`, SA confirmation « sans retour », extension ou panneau), eBay
   // la route `retirer` après SA confirmation (comme « À retirer ailleurs »), Vestiaire : l'annonce s'ouvre (à faire là-bas).
   // Rien ne part sans SON toucher ET sa confirmation. Rend { ok, texte } (le texte se lit sous le bouton).
+  // La ligne courte d'une porte fermée (`texteCourt`, src/agir/Agir.jsx) : le bouton « Supprimer » du parcours est éteint
+  // d'avance quand la porte du compte de CETTE annonce dit non (src/agir/porte.js `useJugerCibles`, audit-agir-boutons).
+  texteCourtPorte: (v) => texteCourtAgir(v),
   supprimerAnnonce: async ({ annonce, numero }) => {
     if (!annonce || annonce.id == null) return { ok: false };
     const n = String(numero || '');
     if (annonce.plateforme === 'Leboncoin') {
       const r = { id: String(annonce.id), compte: annonce.compte || '', numero: n, titre: annonce.titre || '' };
-      try { await supprimerLbcAgir(r, { confirmer: askConfirm, panneau: () => ouvrirPanneau({ site: 'leboncoin', compte: compteLbcDe(r) || '*', page: 'annonces', ids: [String(r.id)], action: 'supprimer' }) }); } catch (_) { return { ok: false }; }
-      return { ok: true };
+      // Son issue : file acceptée ou panneau ouvert ⇒ fait ici ; annulé (SA confirmation refusée) ⇒ rien, on reste.
+      let res = null;
+      try { res = await supprimerLbcAgir(r, { confirmer: askConfirm, panneau: () => ouvrirPanneau({ site: 'leboncoin', compte: compteLbcDe(r) || '*', page: 'annonces', ids: [String(r.id)], action: 'supprimer' }) }); } catch (_) { return { ok: false }; }
+      return { ok: !!(res && (res.ok || res.panneau)) };
     }
     if (annonce.plateforme === 'eBay') {
       const ok = await askConfirm({ title: tr('lia.vendu.ebayTitre', { numero: n }), desc: tr('lia.vendu.ebayDesc'), ok: tr('lia.vendu.ebayOui'), cancel: tr('lia.q.non'), danger: true, irreversible: true });

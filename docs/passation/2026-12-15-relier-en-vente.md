@@ -43,6 +43,9 @@ Chaque candidate porte un STATUT, par identité (jamais par titre) :
   geste existant `supprimerLbcAgir`, sa confirmation et le panneau compris), eBay « Retirer l'annonce eBay » (confirmation
   irréversible, route `/api/ebay` `retirer`, garde `__retraitEbayAutoTentes`), Vestiaire « Ouvrir sur Vestiaire ».
   « Plus tard » passe à la suivante (« À retirer ailleurs » la garde). **Rien n'est jamais supprimé seul.**
+  Le bouton passe la PORTE du compte de CETTE annonce (`useJugerCibles`, comme « Supprimer » de l'écran Leboncoin) :
+  fermée ⇒ éteint d'avance avec la ligne courte (« Extension pas connectée sur ce compte ») ; inventorié dans
+  `audit-agir-boutons` (App.jsx : 5 départs).
 - La mise en avant (« sûre », un toucher) n'est donnée qu'à un article EN VENTE ; les propositions sous une annonce
   (`propositionsDe`) et le lot n'en proposent que des « en vente ». Jamais un lien posé par ressemblance.
 - Preuves de vente pas lues ⇒ aucune « vendue » inventée, la ligne « Ventes pas encore lues » le dit (`vendusPasLus`).

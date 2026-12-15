@@ -20,6 +20,7 @@ import { PagePoussee, Groupe, Rangee, Bouton, Plaque, Vide, ChampRecherche, Glyp
 import { lireLiaison, abonnerLiaison, lireReprise, noterReprise } from './liaisonEtat.js';
 import { candidatesPour, sursDuLot, tailleDe, SITES_LIAISON } from './liaisonSites.js';
 import { STATUTS_RELIER, GROUPES_REPLIES, grouperCandidates, groupeOuvert, ligneVendu, estVendu, gesteSupprimer } from './relierEnVente.js';   // (15 déc.) d'abord les articles en vente
+import { useJugerCibles } from './agir/porte.js';   // (15 déc.) la porte du geste « Supprimer » (compte de CETTE annonce)
 import './liaison-sites.css';
 
 const PAR_PAGE = 12;
@@ -42,6 +43,17 @@ function Photo2({ src, Photo, sorte = '' }) {
   return <span className="n-lia-photo" data-sorte={sorte || undefined}>{src && Photo ? Photo(src) : <PhotoVide remplir/>}</span>;
 }
 // Deux photos (ou trois) côte à côte, chacune avec sa légende : « photo contre photo ».
+// (15 déc., relier-en-vente) « Supprimer l'annonce Leboncoin / eBay » : la PORTE du compte de CETTE annonce (comme le
+// « Supprimer » de l'écran Leboncoin et « Supprimer d'eBay ») — fermée ⇒ éteint d'avance, la ligne courte dite, rien ne part.
+// Vestiaire (l'annonce s'ouvre, à supprimer là-bas) : aucun geste de VRM, aucune porte.
+function PleinSupprimer({ annonce, g, enCours, texteCourt, onClick, attrs, children }) {
+  const site = g === 'lbc' ? 'leboncoin' : g === 'ebay' ? 'ebay' : '';
+  const compte = String((annonce && annonce.compte) || (g === 'ebay' ? 'principal' : '')).replace(/^lbc-account:/i, '');
+  const j = useJugerCibles(site ? [{ site, compte }] : [], g === 'ebay' ? 'x' : 'supprimer', g === 'ebay' ? [''] : ['file', 'panneau']);
+  const ok = !site || j.ok;
+  return <Bouton variante="plein" chargement={enCours} indisponible={!ok} raison={ok ? '' : (typeof texteCourt === 'function' ? texteCourt(j.verdict) : '')}
+    attrs={{ ...attrs, 'data-porte': ok ? 'ok' : 'fermee' }} onClick={ok ? onClick : undefined}>{children}</Bouton>;
+}
 function Face({ children }) { return <div className="n-lia-face">{children}</div>; }
 function Cote({ src, Photo, attrs = null, legende, sous = '', geste = null }) {
   return <figure className="n-lia-cote" {...(attrs || {})}><Photo2 src={src} Photo={Photo}/><figcaption className="n-lia-legende">{legende}{sous ? <span className="n-lia-legende-sous">{sous}</span> : null}</figcaption>{geste}</figure>;
@@ -355,9 +367,9 @@ export default function LiaisonSites({ cible, actions, Photo, Icon = null, onFer
         <div className="n-lia-gestes"><Bouton variante="texte" large indisponible={enCours} attrs={{ 'data-liaison-apres-tard': '' }} onClick={finir}>{tr('lia.vendu.plusTard')}</Bouton></div>
       </section>
     </div>;
-    plein = <Bouton variante="plein" chargement={enCours} attrs={{ 'data-liaison-supprimer': g, 'data-numero': av.numero }}
+    plein = <PleinSupprimer annonce={ann} g={g} enCours={enCours} texteCourt={actions.texteCourtPorte} attrs={{ 'data-liaison-supprimer': g, 'data-numero': av.numero }}
       onClick={async () => { if (enCours || typeof actions.supprimerAnnonce !== 'function') return; setEnCours(true); try { const r = await actions.supprimerAnnonce({ annonce: ann, numero: av.numero }); if (r && r.ok) finir(); else if (r && r.texte) setApresVendu((x) => (x ? { ...x, texte: r.texte } : x)); } finally { setEnCours(false); } }}>
-      {tr(g === 'vc' ? 'lia.vendu.ouvrirVc' : 'lia.vendu.supprimer', { site: ann.plateforme })}</Bouton>;
+      {tr(g === 'vc' ? 'lia.vendu.ouvrirVc' : 'lia.vendu.supprimer', { site: ann.plateforme })}</PleinSupprimer>;
   } else if (!res) corps = <p className="n-lia-note" data-liaison-attente="">{tr('lia.lecture')}</p>;
   else if (!lu) corps = <div data-liaison-pas-su=""><Vide phrase={tr('lia.pasLuTitre')} detail={res.paires == null ? tr('lia.vintedPasLu') : tr('lia.pasLu', { sites: SITES_LIAISON.join(' · ') })} action={<Bouton attrs={{ 'data-liaison-relire': '' }} onClick={() => actions.charger(true)}>{tr('lia.relire')}</Bouton>}/></div>;
   else if (vue === 'contradictions') {

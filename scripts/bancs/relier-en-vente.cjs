@@ -11,7 +11,7 @@
 //   V2  ouvrir « Vendus » : chaque carte vendue porte « Vendu sur Vinted — supprime l'annonce Leboncoin » ;
 //   V3  toucher un vendu ⇒ UNE question qui le dit (doutes ⊇ vendu) ; rien n'est écrit ; « Non » ⇒ rien ;
 //   V4  « Oui » ⇒ relié, puis le geste qui reste : « Supprimer l'annonce Leboncoin » (un plein), « Plus tard » ;
-//       RIEN n'est supprimé seul (aucune commande de suppression partie) ; « Plus tard » ⇒ l'annonce suivante ;
+//       la PORTE du compte de l'annonce l'éteint d'avance sans extension ; RIEN n'est supprimé seul ; « Plus tard » ⇒ l'annonce suivante ;
 //   V5  toucher un article EN VENTE ⇒ relié en un toucher, sans question.
 //  Partout : contrastes ≥ 4,5:1 sur le fond rendu, cibles ≥ 44 px, texte ≥ 12 px, un seul plein, aucun débordement, aucune erreur JS.
 //  `BANC_DIST=<dist>` : un autre build.  `BANC_SEUL=390|1512`, `BANC_THEME=clair|sombre`, `CAPTURES=<dossier>`.
@@ -173,7 +173,7 @@ const lire = (pg) => pg.evaluate(() => {
   const an = R.querySelector('[data-liaison-annonce]');
   return { ouvert: true, annonce: an ? an.getAttribute('data-liaison-annonce') : '', cartes, groupes, avant: (R.querySelector('[data-liaison-avant]') || { getAttribute: () => null }).getAttribute('data-liaison-avant'),
     question: q ? { sorte: q.getAttribute('data-liaison-question'), doutes: q.getAttribute('data-liaison-doutes') || '', ouiVendu: !!q.querySelector('[data-liaison-question-oui][data-vendu="1"]') } : null,
-    apres: ap ? { cle: ap.getAttribute('data-liaison-apres-vendu'), geste: ap.getAttribute('data-geste'), indice: !!ap.querySelector('[data-liaison-vendu-indice]'), supprimer: (R.querySelector('[data-liaison-supprimer]') || { getAttribute: () => null }).getAttribute('data-liaison-supprimer'), tard: !!R.querySelector('[data-liaison-apres-tard]') } : null,
+    apres: ap ? { cle: ap.getAttribute('data-liaison-apres-vendu'), geste: ap.getAttribute('data-geste'), indice: !!ap.querySelector('[data-liaison-vendu-indice]'), supprimer: (R.querySelector('[data-liaison-supprimer]') || { getAttribute: () => null }).getAttribute('data-liaison-supprimer'), porte: (R.querySelector('[data-liaison-supprimer]') || { getAttribute: () => null }).getAttribute('data-porte'), tard: !!R.querySelector('[data-liaison-apres-tard]') } : null,
     pleins: [...R.querySelectorAll('[data-n-variante="plein"]')].filter(visible).length,
     faibles: faibles.slice(0, 6), petits: petits.slice(0, 4), cibles: cibles.slice(0, 6),
     deborde: document.documentElement.scrollWidth > innerWidth + 1 || [...R.querySelectorAll('*')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1; }) };
@@ -249,6 +249,7 @@ const lire = (pg) => pg.evaluate(() => {
           const l4 = await liens();
           dit(String(l4[5001]) === '13', `${T} V4 « Oui » ⇒ vrm_lbc_liens[5001] = 13 (SON geste)`, JSON.stringify(l4));
           dit(m.apres && m.apres.geste === 'lbc' && m.apres.supprimer === 'lbc' && m.apres.indice && m.apres.tard && m.pleins === 1, `${T} V4 puis le geste qui reste : « Supprimer l'annonce Leboncoin » (UN plein) et « Plus tard »`, JSON.stringify(m.apres));
+          dit(m.apres && m.apres.porte === 'fermee', `${T} V4 extension absente ⇒ « Supprimer » éteint d'avance par la porte (rien ne peut partir)`, JSON.stringify(m.apres));
           dit((await suppressions()).length === 0, `${T} V4 RIEN n'est supprimé seul`, JSON.stringify(await suppressions()));
           commun(m, 'V4');
           await tap('[data-liaison-apres-tard]');
