@@ -274,6 +274,9 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
           await pg.waitForTimeout(400);
           await pg.screenshot({ path: cap('5-a-valider') });
           dit(!(await deborde(pg)), `M8 ${T} rien ne déborde (à valider)`);
+          // l'état se lit EN ENTIER (sa ligne à lui, jamais « Brouillon pr… » coupé à côté du N°)
+          const coupe = await pg.evaluate(() => [...document.querySelectorAll('[data-a-valider] *')].filter((x) => x.children.length === 0 && /Brouillon prêt/.test(x.textContent || '')).map((x) => ({ t: x.textContent, coupe: x.scrollWidth > x.clientWidth + 1 })));
+          dit(coupe.length === 1 && !coupe[0].coupe, `M10 ${T} « Brouillon prêt · à valider » lu en entier (pas coupé)`, coupe);
           await clic(pg, '[data-a-valider-bouton="coffre_111_9302"]');
           const vc = await attendre(pg, () => (document.querySelector('[data-confirmer-ok]') ? 1 : null), 6000);
           dit(!!vc && etat.posts.length === 0, `M11 ${T} « Valider » demande SA confirmation (l’ancienne sera retirée) avant tout envoi`, { vc, posts: etat.posts.length });
@@ -283,7 +286,7 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
           dit(v.length === 1 && String(v[0].args.id) === '9302' && String(v[0].compte) === '111' && etat.posts.length === 1, `M11 ${T} confirmé : UNE commande « valider » pour CETTE annonce, rien d’autre`, etat.posts.map((d) => d && d.args));
           const e2 = await pg.evaluate(() => { const r = document.querySelector('[data-a-valider="coffre_111_9302"]'); return r && r.getAttribute('data-a-valider-etat'); });
           dit(e2 === 'envoye', `M11 ${T} la rangée dit « Validé »`, e2);
-          await pg.waitForTimeout(400);
+          await pg.waitForTimeout(4500);   // le bandeau « Parti vers l'extension » passé : la rangée seule
           await pg.screenshot({ path: cap('7-valide') });
           const gris = await pg.evaluate((G) => [...document.querySelectorAll('[data-brouillons-a-valider] *')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => getComputedStyle(x).backgroundColor).filter((c) => G.includes(c)), GRIS_INTERDITS);
           dit(!gris.length, `M8 ${T} aucun gris bleuté interdit`, gris.slice(0, 3));

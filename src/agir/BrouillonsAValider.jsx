@@ -50,8 +50,9 @@ function LigneAValider({ b, euros, onValider, envoye }) {
   const ok = j.ok && !envoye;
   return (
     <Rangee titre={b.titre || tr('aValider.sansTitre')} lignes={2} vignette={<Vignette src={b.photo} alt="" taille={44}/>} plaque={b.num ? <Plaque numero={b.num}/> : null}
-      sousTitre={envoye ? tr('aValider.envoye') : tr('aValider.etat') + (b.prix != null && euros ? ' · ' + euros(b.prix) : '')}
-      note={!j.ok && !envoye ? texteRaison(j.verdict) : ''}
+      // (15 déc.) l'état sur SA ligne (la note) : à 390, à côté du N° et du prix, « Brouillon prêt · à valider » était coupé.
+      sousTitre={b.prix != null && euros ? euros(b.prix) : ''}
+      note={envoye ? tr('aValider.envoye') : !j.ok ? texteRaison(j.verdict) : tr('aValider.etat')}
       fin={<Bouton variante="teinte" ajuste indisponible={!ok} raison={!j.ok ? texteRaison(j.verdict) : ''} onClick={ok ? () => onValider(b) : null}
         attrs={{ 'data-a-valider-bouton': b.cle, ...(ok ? {} : { 'data-agir': 'lecture' }) }}>{tr('aValider.valider')}</Bouton>}
       attrs={{ 'data-a-valider': b.cle, 'data-a-valider-etat': envoye ? 'envoye' : 'pret' }}/>
