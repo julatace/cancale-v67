@@ -333,7 +333,7 @@
     const nums = l && l.nums && typeof l.nums === 'object' ? l.nums : {};
     const numDe = (s) => { const ids = l && l.ids && Array.isArray(l.ids[s]) ? l.ids[s] : []; if (Number(n[s]) !== 1 || ids.length !== 1) return ''; const v = nums[String(ids[0])]; return /^[A-Za-z]{0,3}\d{1,7}$/.test(String(v || '')) ? String(v) : ''; };
     if (Number(n.ventes) > 0) { const num = numDe('ventes'); out.push(num ? T('vente_num', { num }) : T('ventes_lues', { n: Number(n.ventes) })); }
-    if (Number(n.bordereaux) > 0) { const num = numDe('bordereaux'); out.push(num ? T('bord_num', { num }) : T('bords', { n: Number(n.bordereaux) })); }
+    if (Number(n.bordereaux) > 0) { marquerBordsDits(); const num = numDe('bordereaux'); out.push(num ? T('bord_num', { num }) : T('bords', { n: Number(n.bordereaux) })); }
     return out;
   }
   // 5.619 (`robotrelie`) : LE LIEN AVEC VRM a trois états, ceux du fond (<robot-lien-regle>) : true · false (PROUVÉ : le
@@ -352,6 +352,7 @@
     ici = r;
     lireDits(null);
     lireLus(null);
+    setTimeout(lireBords, 1300);
     gardeAvant = Number.isFinite(r.garde) ? r.garde : null;
     if (r.coupe === true || !r.premier) { setTimeout(() => lireFavorisRobot(false), 1500); return; }
     if (r.relie !== true && r.relie !== false) {
@@ -442,8 +443,46 @@
       const morceaux = LUS_ORDRE.filter((s) => g && g[s]).map((s) => T('lu_' + s, { n: g[s].lus }) + (g[s].nv == null ? ' (+—)' : g[s].nv > 0 ? ` (+${g[s].nv})` : ''));
       if (!morceaux.length) return;
       coin.setAttribute('data-lu', LUS_ORDRE.filter((s) => g[s]).map((s) => `${s}:${g[s].lus}:${g[s].nv == null ? '-' : g[s].nv}`).join(','));
+      if (g.bordereaux && !g.bordereaux.trace) marquerBordsDits();
       dire([{ texte: T('lu', { x: morceaux.join(', ') }), coche: true, humeur: 'content', ms: 3000 }]);
     }, 1200);
+  }
+  // 5.655 (15 déc., `minitel`, Julien : « et le robot doit aussi dire qu'il capte les bordereaux sur ordi ») — LES BORDEREAUX
+  //   RANGÉS PENDANT QU'IL N'ÉTAIT PAS SUR LA PAGE. Le lot et `vrmRobotLus` ne vivent que 2 min et seulement dans l'onglet visible
+  //   du même compte : un bordereau rangé pendant qu'il était ailleurs (VRM, un autre onglet, l'ordinateur en veille) n'était
+  //   jamais dit. La trace du fond (`vrmDerniersLus`, <derniers-lus-regle> : écritures ACCEPTÉES seulement) les garde 48 h : à
+  //   la page suivante du MÊME site et du MÊME compte, ceux de moins de 24 h pas encore dits le sont, UNE fois (marque partagée
+  //   `vrmRobotBordsDits`, posée AVANT de parler : marque pas posée ⇒ rien n'est dit) — « Lu, dans VRM : 2 bordereaux ».
+  //   Dit en direct (lot, `vrmRobotLus`) ⇒ la marque avance aussi (jamais deux fois). « Non » ou « dire ce que VRM capte »
+  //   coupé ⇒ rien.
+  const BORDS_DITS = 'vrmRobotBordsDits';
+  let bordsEnVol = false;
+  const cleBords = () => (ici && ici.site ? ici.site + ':' + cleCompteLu(ici.compte) : '');
+  function marquerBordsDits() {
+    const k = cleBords(); if (!k || !ici.compte) return;
+    try { chrome.storage.local.get(BORDS_DITS, (g) => { void chrome.runtime.lastError; const m = Object.assign({}, (g && g[BORDS_DITS]) || {}); m[k] = Date.now(); const garde = {}; for (const c of Object.keys(m).slice(-20)) garde[c] = m[c]; try { chrome.storage.local.set({ [BORDS_DITS]: garde }); } catch (_) {} }); } catch (_) {}
+  }
+  async function lireBords() {
+    if (bordsEnVol || !ici || !ici.site || !ici.compte || ici.outil || ici.coupe === true || reglage === 'non' || document.visibilityState !== 'visible') return;
+    bordsEnVol = true;
+    try {
+      const k = cleBords();
+      let g; try { g = await chrome.storage.local.get(['vrmDerniersLus', BORDS_DITS]); } catch (_) { return; }
+      const e = g && g.vrmDerniersLus && g.vrmDerniersLus.v === 1 && g.vrmDerniersLus.c ? g.vrmDerniersLus.c[k] : null;
+      if (!e || !Array.isArray(e.b)) return;
+      const m = Object.assign({}, g[BORDS_DITS] || {});
+      const depuis = Number(m[k]) || 0, t = Date.now();
+      const neufs = e.b.filter((x) => x && Number(x.at) > depuis && t - Number(x.at) < 24 * 3600000);
+      if (!neufs.length) return;
+      m[k] = Math.max(t, ...neufs.map((x) => Number(x.at)));
+      try { await chrome.storage.local.set({ [BORDS_DITS]: m }); } catch (_) { return; }   // marque pas posée ⇒ rien n'est dit
+      lusAttente = lusAttente || {};
+      const a = lusAttente.bordereaux || { lus: 0, nv: 0 };
+      a.lus += neufs.length; a.nv = a.nv == null ? null : a.nv + neufs.length; a.trace = true;
+      lusAttente.bordereaux = a;
+      coin.setAttribute('data-bords-trace', String(neufs.length));
+      lireLus([]);
+    } finally { bordsEnVol = false; }
   }
   // 15 déc. (`robotfavoris`, Julien : « le petit robot qui met, lorsque l'on se reconnecte, je vois que tu as des nouveaux
   //   favoris, je vais les envoyer… Si l'envoi des favoris a été fait… tout clair, net, précis ») — LA SÉRIE DE L'AGENT DES
@@ -501,13 +540,14 @@
       if (zone !== 'local') return;
       if (ch.vrmRobot) { const v = ch.vrmRobot.newValue; reglage = REGLAGES.includes(v) ? v : 'tout'; if (reglage === 'non') taire(); }
       if (ch.vrmRobotLus) setTimeout(() => lireLus(ch.vrmRobotLus.newValue), 250);
+      if (ch.vrmDerniersLus) setTimeout(lireBords, 2600);   // 5.655 : après le direct (1,2 s), la trace ne redit rien de déjà dit
       if (ch.vrmCapteLots || ch.vrmFileCaptures) setTimeout(lireLot, 300);
       if (ch.vrmBandeaux) lireBandeaux(ch.vrmBandeaux.newValue);
       if (ch.vrmRobotDits) lireDits(ch.vrmRobotDits.newValue);
       if (ch.vrmRobotFavoris) setTimeout(() => lireFavorisRobot(false), 400);
     });
   } catch (_) {}
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); setTimeout(() => lireFavorisRobot(false), 900); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); setTimeout(lireBords, 850); setTimeout(() => lireFavorisRobot(false), 900); } });
   // 5.619 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
   //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
   //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un
