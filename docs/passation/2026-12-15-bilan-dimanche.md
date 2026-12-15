@@ -36,6 +36,11 @@ vendu cette semaine, le bénéfice avec sa couverture, ce qui dort, et 3 gestes 
    Le toucher ouvre Ma semaine sur cette semaine, qui nomme chaque geste.
 4. **L'écran Ma semaine** : un widget « Pour la semaine » sous « qui dorment », trois rangées entières (44 px+), chacune
    ouvre l'écran du geste (Colis, Ventes, Annonces). Montré pour la semaine en cours et celle qui vient de finir.
+   ⚠️ Relecture du coordinateur (même jour, §7 « un nombre, une place ») : à l'écran, le prix d'achat à noter reste à
+   la tuile « Bénéfice brut » (« 2 sur 3 · Saisir les prix d'achat ») et la rangée est retirée (la notification la
+   garde) ; la tuile « qui dorment » s'efface quand la rangée est là. Icônes de l'app (`box`, `euro`, `sleep` d'ICON_PATHS,
+   par `Icon`), jamais « $ ». Banc : contrôle U « chaque fait une seule fois » + « aucun nombre deux fois » (16 KO sur
+   l'avant). « au moins 70 € » de la tuile Bénéfice est laissé (la couverture est dite à côté).
 5. **Paramètres → Notifications** : une ligne « Bilan du dimanche » (famille `bilan`, allumée par défaut), dans le
    groupe « Ventes, argent et rappels ». `HERITE.bilan = 'rappels'` : qui avait coupé « Rappels » la garde coupée.
 
