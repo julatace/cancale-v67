@@ -142,13 +142,18 @@ async function ouvrirTrois(pg) {
     for (let e = 0; e < 3 && !(await pg.$('[data-choix-republier]')); e++) { await pg.waitForTimeout(e ? 600 : 250); await clic(pg, '[data-tt-action-directe="recreer"], [data-tt-action="recreer"]'); await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 4000 }).catch(() => {}); }
   } else {
     // Téléphone : « Actions » ⇒ « Republier », puis cocher les articles, puis lancer.
-    await clic(pg, '[data-eg-actions]');
-    await pg.waitForSelector('[data-eg-action="recreer"]', { timeout: 8000 }).catch(() => {});
-    await clic(pg, '[data-eg-action="recreer"] button, [data-eg-action="recreer"]');
+    // (v4) « Actions » vit dans la feuille du « ⋯ » de la tête ; un geste rare peut être sous « Avancé ».
+    if (!(await pg.locator('[data-eg-actions]:visible').count()) && await pg.locator('[data-v4-rond="menu"]:visible').count()) await clic(pg, '[data-v4-rond="menu"]');
+    await pg.locator('[data-eg-actions]:visible').first().waitFor({ timeout: 15000 }).catch(() => {});
+    await pg.locator('[data-eg-actions]:visible').first().click().catch(() => {});
+    await pg.waitForTimeout(500);
+    if (!(await pg.locator('[data-eg-action="recreer"]:visible').count())) { await pg.locator('[data-eg-avance]:visible').first().click().catch(() => {}); await pg.waitForTimeout(500); }
+    await pg.locator('[data-eg-action="recreer"]:visible').first().click().catch(() => {});
+    await pg.waitForSelector('[data-eg-selection="recreer"]', { timeout: 6000 }).catch(() => {});
     await pg.waitForSelector(`[data-eg-article="vinted#${IDS[0]}"]`, { timeout: 8000 }).catch(() => {});
-    for (const id of IDS) { await clic(pg, `[data-eg-article="vinted#${id}"] button, [data-eg-article="vinted#${id}"]`); await pg.waitForTimeout(150); }
+    for (const id of IDS) { await pg.locator(`[data-eg-article="vinted#${id}"]:visible`).first().click().catch(() => {}); await pg.waitForTimeout(250); }
     await attendre(pg, () => (document.querySelector('[data-eg-lancer="recreer"][data-eg-n="3"]') ? 1 : null), 6000);
-    await clic(pg, '[data-eg-lancer="recreer"]');
+    await pg.locator('[data-eg-lancer="recreer"]:visible').first().click().catch(() => {});
   }
   await pg.waitForSelector('[data-choix-republier-option="main"]', { timeout: 8000 }).catch(() => {});
   const n = await pg.$eval('[data-choix-republier]', (x) => x.getAttribute('data-choix-republier')).catch(() => null);
