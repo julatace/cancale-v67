@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Dopo un ricaricamento, torna tutto', 'Stessa schermata, stessa scheda, l’azione in corso nell’isola.'],
     de: ['Nach dem Neuladen ist alles wieder da', 'Gleicher Bildschirm, gleiches Blatt, die laufende Aktion in der Insel.'],
   },
+  'tampon-titre-num': {
+    en: ['Without a number, the stamp prints the title', 'The sale’s title, then “No. ?”: no more “Waiting for Vinted”.'],
+    es: ['Sin n.º, el sello escribe el título', 'El título de la venta y luego «N.º ?»: se acabó «Esperando a Vinted».'],
+    it: ['Senza n., il timbro scrive il titolo', 'Il titolo della vendita, poi «N° ?»: niente più «In attesa di Vinted».'],
+    de: ['Ohne Nr. druckt der Stempel den Titel', 'Der Titel des Verkaufs, dann „Nr. ?“: kein „Wartet auf Vinted“ mehr.'],
+  },
   'barre-laterale-nette': {
     en: ['Computer: a cleaner left column', 'Accounts, help and tools, named, in your account menu.'],
     es: ['Ordenador: la columna izquierda, más clara', 'Cuentas, ayuda y herramientas con nombre en el menú de tu cuenta.'],
