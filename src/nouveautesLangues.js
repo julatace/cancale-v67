@@ -10,7 +10,13 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     en: ['Listings: prices no longer jump', 'The number column keeps its place while loading.'],
     es: ['Anuncios: los precios ya no se mueven', 'La columna de números guarda su sitio al cargar.'],
     it: ['Annunci: i prezzi non si spostano più', 'La colonna dei numeri resta ferma durante la lettura.'],
-    de: ['Anzeigen: die Preise springen nicht mehr', 'Die Nummernspalte behält beim Laden ihren Platz.'],
+    de: ['Anzeigen: die Preise springen nicht mehr', 'Die Nummernspalte behält beim Laden ihren Platz.']
+  },
+  'boutons-parfaits': {
+    en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
+    es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
+    it: ['Ogni pulsante risponde al tuo dito', 'Caselle, pillole, righe e barre si abbassano; niente si sovrappone.'],
+    de: ['Jede Taste reagiert auf deinen Finger', 'Kacheln, Pillen, Zeilen und Balken geben nach; nichts überlappt.'],
   },
   'orion-mini-panneau': {
     en: ['iPhone: a tiny panel', 'The time of the update and what was read.'],
