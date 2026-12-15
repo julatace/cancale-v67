@@ -4433,6 +4433,39 @@ function assemblerPagesDressing(etat, page, items, maintenant) {
 }
 // Le fond : lit l'état rangé de CE compte, applique la règle, réécrit. Stockage illisible ⇒ rien (« pas su »).
 let _dressingPagesChaine = Promise.resolve();
+// ══ 5.655 (15 déc., <dressing-pages-coffre>) — LE COFFRE D'UNE LECTURE ASSEMBLÉE PAGE PAR PAGE ══════════════════════════
+// Mesuré (audit-orion-mini, « tout doit être parfait, elle doit tout bien envoyer ») : sur Orion, le dressing arrive par
+// pages de 20 ; les pages d'avant la dernière s'arrêtaient avant le coffre (`archiverLot`), le suivi des boosts et les
+// courbes : seules les 15 annonces de la DERNIÈRE page y entraient, les 80 autres jamais (Republier sans leurs photos).
+// Chaque page garde ici ses annonces BRUTES réduites (les champs de l'article + l'adresse de chaque photo) ; à la lecture
+// complète, le coffre, le suivi et les courbes reçoivent les 95, chacune telle que Vinted l'a servie. Rien d'inventé :
+// une annonce dont la page n'est plus là (plus de 10 min) passe par sa forme allégée, comme avant.
+const DRESSING_BRUTS_CLE = '__bruts';
+function brutCompact(it) {
+  if (!it || it.id == null) return null;
+  const o = articleMaigre(it);
+  // Le propriétaire, tel que Vinted l'a servi : les gardes d'après (courbes : une annonce d'un AUTRE vendeur n'entre jamais) le lisent.
+  const proprio = it.user_id != null ? it.user_id : (it.user && typeof it.user === 'object' ? it.user.id : null);
+  if (proprio != null) o.user_id = proprio;
+  if (Array.isArray(it.photos)) o.photos = it.photos.slice(0, 30).map((p) => ({ url: String((p && (p.full_size_url || p.url)) || '') })).filter((p) => p.url);
+  return o;
+}
+function brutsDressingAvec(avant, uid, brut, t) {
+  try {
+    const m = avant && typeof avant === 'object' ? avant : {};
+    const sortie = {};
+    for (const k of Object.keys(m)) { const c = m[k]; if (c && typeof c === 'object' && t - Number(c.t || 0) <= DRESSING_PAGES_MS) sortie[k] = c; }
+    const c = sortie[String(uid)] && sortie[String(uid)].items ? sortie[String(uid)] : { items: {} };
+    for (const it of (brut && Array.isArray(brut.items) ? brut.items : [])) { const x = brutCompact(it); if (x) c.items[String(x.id)] = x; }
+    c.t = t;
+    sortie[String(uid)] = c;
+    return sortie;
+  } catch (_) { return null; }
+}
+function brutsDressingDe(bruts, uid, complet) {
+  const parId = (bruts && bruts[String(uid)] && bruts[String(uid)].items) || {};
+  return (Array.isArray(complet) ? complet : []).map((it) => (it && parId[String(it.id)]) || it).filter(Boolean);
+}
 function assemblerDressingPage(uid, alleges, brut, sourceUrl, domain) {
   const run = async () => {
     const page = pageDeDressing(brut, sourceUrl, domain);
@@ -4446,10 +4479,17 @@ function assemblerDressingPage(uid, alleges, brut, sourceUrl, domain) {
     const suivant = {};
     for (const k of Object.keys(tout)) if (k !== String(uid) && tout[k] && t - Number(tout[k].at0 || 0) <= DRESSING_PAGES_MS) suivant[k] = tout[k];
     if (r.etat) suivant[String(uid)] = r.etat;
+    // 5.655 : les annonces de CETTE page telles que Vinted les a servies (toutes leurs photos), pour le coffre de la lecture
+    //   complète (<dressing-pages-coffre>, plus bas) ; 10 min de vie, par compte, par identité.
+    const bruts = brutsDressingAvec(tout[DRESSING_BRUTS_CLE], uid, brut, t);
+    if (bruts) suivant[DRESSING_BRUTS_CLE] = bruts;
     try { await chrome.storage.local.set({ [DRESSING_PAGES_STORE]: suivant }); } catch (_) { return null; }
     if (!r.complet) return null;
     const pg = Object.assign({}, (alleges && alleges.pagination) || {}, { current_page: 1, per_page: page.per, total_pages: page.tp, total_entries: page.total });
-    return { code: alleges && alleges.code, pagination: pg, items: r.complet };
+    const sortie = { code: alleges && alleges.code, pagination: pg, items: r.complet };
+    // Non énumérable : rien ne part dans la base avec la liste (la ligne rangée reste la même, octet pour octet).
+    Object.defineProperty(sortie, 'bruts', { value: brutsDressingDe(bruts, uid, r.complet), enumerable: false });
+    return sortie;
   };
   const p = _dressingPagesChaine.then(run, run);
   _dressingPagesChaine = p.then(() => {}, () => {});
@@ -4667,7 +4707,9 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   // sinon « rien en base » resterait indiscernable de « jamais reçu ».
   noterDiag(`${ecrit === false ? 'ecriture_ratee' : 'ecrit'}_${type || 'inconnu'}`);
   if (ecrit !== false && fenetreCmd) await noterFenetreRangee(rowId, fenetreCmd);
-  if (ecrit === true) await capteVinted(uid, type, lusCapte);   // 5.377 : seulement RANGÉ
+  // 5.655 (`minitel`) : un dressing ASSEMBLÉ page par page (Orion, 5.648) se dit avec la liste rangée (95), plus avec sa dernière
+  //    page seule (15) : les annonces neuves des pages d’avant étaient tues, et le compte « Lu, dans VRM » était faux.
+  if (ecrit === true) await capteVinted(uid, type, dressingAssemble || lusCapte);   // 5.377 : seulement RANGÉ
   noterFlux('vinted', ecrit !== false);
   // Des ventes viennent d'être rangées : l'app ouverte les relit TOUT DE SUITE
   // (« presque instantanément dès que je fais une vente », 2 octobre).
@@ -4715,9 +4757,11 @@ async function storeHarvest(domain, type, id, body, sourceUrl=null,tabId=null,so
   // lectures + 200 écritures à chaque chargement du dressing. C'est la faute
   // qui a crevé le quota d'égress en août (§34). Une lecture, une écriture.
   if (type === 'listings') {
-    try { const tous = (brut && brut.items) || []; await archiverLot(uid, tous.filter(it => it && !it.is_closed && !it.is_hidden && !it.is_draft), tous); } catch (_) {}
-    try { await noterSuiviAnnonces(uid, (brut && brut.items) || []); } catch (_) {}   // 5.429 (`suiviboost`)
-    if (ecrit !== false) { try { await noterCourbes(uid, (brut && brut.items) || [], Date.now()); } catch (_) {} }   // 5.428 : un point par annonce et par jour
+    // 5.655 (<dressing-pages-coffre>) : une lecture assemblée page par page (Orion) archive les 95, pas sa dernière page seule.
+    const brutsListe = dressingAssemble && Array.isArray(dressingAssemble.bruts) && dressingAssemble.bruts.length ? dressingAssemble.bruts : ((brut && brut.items) || []);
+    try { const tous = brutsListe; await archiverLot(uid, tous.filter(it => it && !it.is_closed && !it.is_hidden && !it.is_draft), tous); } catch (_) {}
+    try { await noterSuiviAnnonces(uid, brutsListe); } catch (_) {}   // 5.429 (`suiviboost`)
+    if (ecrit !== false) { try { await noterCourbes(uid, brutsListe, Date.now()); } catch (_) {} }   // 5.428 : un point par annonce et par jour
   }
 
   // Le profil contient le vrai id de profil (different de l'account_id, utile
