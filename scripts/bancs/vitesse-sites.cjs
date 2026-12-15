@@ -306,6 +306,8 @@ async function navigateur() { if (!NAV || !NAV.isConnected()) { if (NAV) console
     srv.close();
     console.log(`\nCaptures : ${CAP}`);
     console.log(ko ? `❌ vitesse-sites : ${ko} rouge(s), ${ok} vert(s)` : `✅ vitesse-sites : ${ok} verts`);
-    process.exitCode = ko ? 1 : 0;
+    // Sortie explicite : un navigateur relancé après un plantage ou une connexion gardée ouverte par le serveur
+    // ne doit pas tenir le banc vivant jusqu’à la coupure de la CI (mesuré : exit 124 après « 33 verts »).
+    process.exit(ko ? 1 : 0);
   }
 })();
