@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'essai-trois-jours': {
+    en: ['Free trial: three days', 'A trial already started keeps its end date.'],
+    es: ['Prueba gratuita: tres días', 'Una prueba ya empezada conserva su fecha de fin.'],
+    it: ['Prova gratuita: tre giorni', 'Una prova già iniziata mantiene la sua data di fine.'],
+    de: ['Kostenloser Test: drei Tage', 'Ein laufender Test behält sein Enddatum.'],
+  },
+  'telephone-ou-ordinateur': {
+    en: ['Phone or computer: who does what', 'Settings, Help: what each device does.'],
+    es: ['Teléfono u ordenador: quién hace qué', 'Ajustes, Ayuda: lo que hace cada aparato.'],
+    it: ['Telefono o computer: chi fa cosa', 'Impostazioni, Aiuto: cosa fa ogni dispositivo.'],
+    de: ['Telefon oder Computer: wer macht was', 'Einstellungen, Hilfe: was jedes Gerät kann.'],
+  },
+  'combien-je-declare': {
+    en: ['How much do I declare? A page to share', 'Calculator, no account: vrm.center/combien-je-declare.'],
+    es: ['¿Cuánto declaro? Una página para compartir', 'Calculadora sin cuenta: vrm.center/combien-je-declare.'],
+    it: ['Quanto dichiaro? Una pagina da condividere', 'Calcolatore senza account: vrm.center/combien-je-declare.'],
+    de: ['Wie viel melde ich? Eine Seite zum Teilen', 'Rechner ohne Konto: vrm.center/combien-je-declare.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],

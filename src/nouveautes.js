@@ -52,6 +52,10 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., declare-aide-essai) docs/passation/2026-12-15-declare-aide-essai.md : l'essai passe à 3 jours, l'aide téléphone/ordinateur, la calculette publique.
+  { id: 'essai-trois-jours', date: '2026-12-15', titre: 'Essai gratuit : trois jours', phrase: 'Un essai déjà commencé garde sa date de fin.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'telephone-ou-ordinateur', date: '2026-12-15', titre: 'Téléphone ou ordinateur : qui fait quoi', phrase: 'Paramètres, Aide : ce que fait chaque appareil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-telephone-ordinateur]' },
+  { id: 'combien-je-declare', date: '2026-12-15', titre: 'Combien je déclare ? Une page à partager', phrase: 'Calculette sans compte : vrm.center/combien-je-declare.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., boutons-parfaits) docs/passation/2026-12-15-boutons-parfaits.md : chaque bouton répond au toucher, aucune cible sous une autre.
   { id: 'boutons-parfaits', date: '2026-12-15', titre: 'Chaque bouton répond à ton doigt', phrase: 'Cases, pilules, rangées et barres s’enfoncent ; rien ne se chevauche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).
