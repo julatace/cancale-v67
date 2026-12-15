@@ -148,6 +148,8 @@ function lire(texte){
  if(/acheminement|en\s+transit|expedie|pris\s+en\s+charge|en\s+cours\s+de\s+livraison|\ben\s+route\b|\ben\s+chemin\b/.test(t))return 'transit';
  return null;
 }
+// (14 déc.) Le sujet qui ne dit QUE « … a été livré(e) » (api/_lib/livre-au-point.js).
+const LIVRE_SEUL=/\b(?:a|ont)\s+ete\s+livree?s?\s*[.!]?\s*$/;
 export function etatColisDepuisTexte(sujet,texte='') {
  const s=normaliser(sujet);
  if(colisPerdu(sujet))return null;
@@ -164,7 +166,16 @@ export function etatColisDepuisTexte(sujet,texte='') {
  if(SUJET_CHANGEMENT_RELAIS.test(s)){if(SUJET_RECUPERER_AU_NOUVEAU.test(s))return 'available';const l=lire(sujet);return l==='available'||l==='delivered'||l==='retour'?l:'transit';}
  if(/entre de bonnes mains|preuve de depot|confirmation du depot|depot de votre colis|colis est depose|bordereau d'envoi/.test(s)&&!/point|consigne|relais/.test(s))return 'transit';
  // Le sujet courant prime ; le texte n'est consulté que si le sujet est neutre.
- const parSujet=lire(sujet);if(parSujet)return parSujet;
+ const parSujet=lire(sujet);
+ // (14 déc., vinted-go-codes) « <TITRE> A ÉTÉ LIVRÉ » (Vinted, mesuré le 14 déc.) : livré AU POINT, pas retiré — le corps
+ // dit « Récupère ton colis à l'adresse suivante… Ou utilise ce code : ». Le sujet seul (« livré », sans « retiré »
+ // ni « récupéré ») ne tranche pas : si le texte (corps de l'e-mail, ou l'étiquette rangée « Arrivé au point de
+ // retrait ») CONSTATE l'arrivée — et ne dit pas le retrait —, le colis est à retirer. Sinon « livré » garde la main.
+ if(parSujet==='delivered'&&LIVRE_SEUL.test(s)&&!/\b(?:retire|recupere|remis|destinataire|domicile|boite\s+aux\s+lettres)\b/.test(s)){
+  const c=String(texte).split(/(?:message d'origine|original message|forwarded message)/i)[0];
+  if(lire(c)==='available')return 'available';
+ }
+ if(parSujet)return parSujet;
  const corps=String(texte).split(/(?:message d'origine|original message|forwarded message)/i)[0];
  if(phrases(corps).some((p)=>!CONDITION.test(p)&&CORPS_CHANGEMENT_RELAIS.some((r)=>r.test(p))))return 'transit';
  const parCorps=lire(corps);
