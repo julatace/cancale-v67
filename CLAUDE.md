@@ -478,11 +478,11 @@ sans la fonction.
 
 ## 9. État actuel et décisions récentes
 - **15 déc. · Zéro défaut (zero-defaut-15dec)** : revue des écrans 390/1512 clair/sombre ; textes (… , « ex. », apostrophes, « » insécables, Retours traduit), Organisation, guichet, titres · `2026-12-15-zero-defaut.md` · geste : aucun.
+- **14 déc. · Vinted « <titre> a été livré » + « Ou utilise ce code : » lu (vinted-go-codes)** : code (ligne suivante, 5 langues), lieu, n° du lien de suivi, à retirer — jamais « retiré » ; même ligne que Vinted Go · `historique-colis-retraits.md` · geste : aucun.
 - **14 déc. · Reprise après rechargement (reprise-apres-rechargement)** : rechargé ⇒ même écran ET feuille ouverte (Republier/Publier à la main à SON étape, fiche, Publier ailleurs ; `src/reprise/`, identités seules, 30 min) ; l'action en cours revient dans l'île, état RELU dans la file, rien rejoué · `docs/passation/2026-12-14-reprise-apres-rechargement.md` · geste : aucun.
 - **14 déc. · Numéros partout + tampon « <titre> · N° ? » (numeros-partout)** : questions 24 h au plus ; ventes d'après la coupure numérotées (e-mail compris, par SON n°) ; Leboncoin jugé sur la dernière lecture complète de SON compte, « à relier » attend sa liaison ; sans N° sûr le tampon écrit « titre · N° ? » · `historique-numeros.md` · geste : aucun.
 - **14 déc. · Barre latérale de l'ordinateur** : onglets · Gestion · Outils (« Dans l'extension » retiré) ; la carte du compte ouvre un MENU (Mes comptes, Brancher VRM, Paramètres, Communauté, Aide + Scanner, Montants, Présentation nommés) ; un rythme, réduite avec bulles · `docs/passation/2026-12-14-barre-laterale.md` · geste : aucun.
 - **14 déc. · Publier un article pas encore posté (publier-article)** : « Publier » sur l'article d'En attente → site → fiche complète ; extension éteinte ⇒ « Enregistrer pour plus tard » (file `vrm_aussi_file`, part seule), annulable, lien « Voir » · `docs/passation/2026-12-14-publier-un-article.md` · geste : aucun.
-- **14 déc. · Orion lit toutes les annonces (pages du dressing assemblées jusqu'au total de Vinted)** · `historique-vinted-extension.md` · geste : ouvrir son dressing sur Orion, défiler jusqu'en bas.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
