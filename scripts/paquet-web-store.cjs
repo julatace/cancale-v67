@@ -190,7 +190,8 @@ function verifierPaquet(zipBuf, opts = {}) {
 
   // ── CHAQUE AUTORISATION SERT, ET EST JUSTIFIÉE ──
   const code = Object.values(js).join('\n');
-  const fiches = FICHES.map((p) => { try { return fs.readFileSync(p, 'utf8'); } catch (_) { return null; } });
+  // `opts.textesFiches` : { 'fiche-en.md': '…' } remplace la fiche lue sur le disque (mutations de l'audit, rien n'est écrit).
+  const fiches = FICHES.map((p) => { const t = opts.textesFiches && opts.textesFiches[path.basename(p)]; if (typeof t === 'string') return t; try { return fs.readFileSync(p, 'utf8'); } catch (_) { return null; } });
   if (opts.fiches !== false) fiches.forEach((t, i) => { if (t === null) erreurs.push('fiche absente : ' + path.relative(RACINE, FICHES[i])); });
   infos.permissions = man.permissions || [];
   for (const p of infos.permissions) {
@@ -203,7 +204,7 @@ function verifierPaquet(zipBuf, opts = {}) {
   const texteManifeste = JSON.stringify(man.content_scripts || []);
   for (const h of infos.hotes) {
     const d = domaineDe(h);
-    const reD = new RegExp(d.split('.').map((x) => x.replace(/[-]/g, '\\-')).join('\\\\?\\.'), 'i');   // « vinted.net » ou « vinted\\.net » (dans une expression)
+    const reD = new RegExp(d.split('.').map((x) => x.replace(/[-]/g, '\\-')).join('\\\\?\\.'), 'i');   // « vinted.net », ou « vinted\.net » écrit dans une expression régulière
     if (!reD.test(code) && !reD.test(texteManifeste)) erreurs.push(`hôte ${h} : ni le code ni les scripts de contenu ne le visent — le retirer`);
     if (opts.fiches !== false) fiches.forEach((t, i) => { if (t !== null && !t.includes('`' + h + '`')) erreurs.push(`hôte ${h} sans justification dans ${path.basename(FICHES[i])}`); });
   }
