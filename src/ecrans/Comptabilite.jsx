@@ -24560,7 +24560,8 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             // (15 nov., finition) La ligne de Ma journée coupait « Le plus urgent : date estimée… » : elle porte SA
             // forme courte (le nombre ; la limite du plus pressé en trois mots, `limiteCourte`), la phrase entière reste dans
             // l'infobulle et le nom du bouton (`plein`). Même source, aucun mot inventé.
-            const courtL = presses.length===1 ? '1 colis' : `${presses.length} colis pressés`;
+            // (14 déc., audit #23) « 63 colis pressés · Date limite inconnue » se contredisait : sans date LUE, ils sont « à vérifier », pas pressés.
+            const courtL = presses.length===1 ? '1 colis' : verif && !luSansDepot && !fraisV ? `${presses.length} colis à vérifier` : `${presses.length} colis pressés`;
             const quandC = luSansDepot ? tr('journee.pasDeposeCourt') : fraisV ? tr('envois.aConfirmerCourt') : verif ? tr('journee.limiteInconnueCourt') : limiteCourte(quand);
             jobs.push({ id:'colis-limite', n:presses.length, icon:'truck', color:C.warn, urgent:!!p.depasse,
               title: titreL, sub: subL, court: courtL, detail: quandC ? quandC.charAt(0).toUpperCase() + quandC.slice(1) : '', plein: `${titreL} — ${subL}`,
@@ -31857,7 +31858,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     // (21 nov., lot 77) « Retours en route · N » : les colis retour qui ROULENT vers lui (expédiés, en transit, au point).
                     const nRetoursEnRoute = (retoursRangsN || []).filter((r) => !r.ancien && (r.etape === 'enroute' || r.etape === 'transit' || r.etape === 'point')).length;
                     const retoursN = !baseKO ? <RetoursVentes rangs={retoursRangsN} enRoute={nRetoursEnRoute} passSu={retoursSuivis && retoursSuivis.etat === 'passu' ? tr('vr.passu') : ''} Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/> : null;
-                    return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet}>
+                    // (14 déc., audit #24) `?tab=colis` défile jusqu'à cette ancre : sans marge, les tuiles passaient SOUS la barre de titre.
+                    // La marge couvre la barre (comme l'ancre d'Achats) ; en tête d'écran, le défilement s'arrête simplement en haut.
+                    return (<div id={ID_SECTION_COLIS.ventes} data-colis-section="ventes" data-colis-barre="" data-colis-onglet={toutesSeules ? ongletListe : onglet} style={{ scrollMarginTop: 160 }}>
                       <VentesNatif m={ventesNatifRef.current.m} g={{ ...ventesNatifRef.current.g, fiche: ficheDe, facture: factureDeRang, ebayGestes: ebayGestesDeRang, parcours: (r) => (r && r.envoi ? <ParcoursEnvoi parcours={r.envoi.parcours} transporteur={r.envoi.transporteur} lien={r.envoi.lien} cle={r.tx || r.cle}/> : null) }} Icon={Icon} Logo={{ nom: nomPlateforme }} Photo={PhotoVinted} plateforme={filtreNatif}
                         Generer={BoutonGenererNatif} emailSites={!baseKO && (ventesEmailSites === undefined ? placeVemTenue(ordiCompta) > 0 : !!ventesEmailSites && ventesEmailSites.nMontrer > 0) ? { n: ventesEmailSites ? ventesEmailSites.nMontrer : 1, sures: ventesEmailSites && Array.isArray(ventesEmailSites.sures) ? ventesEmailSites.sures.filter((x) => x && !x.parti).map((x) => x.site) : null, noeud: <PlaceVentesEmail etat={ventesEmailSites} ordi={!!ordiCompta}/> } : null} avantRoute={avantRouteN} retoursBloc={retoursN} nRetoursAvant={(retoursRangsN || []).length + ((retoursSuivis && retoursSuivis.etat === 'passu') ? 1 : 0)} avant={!baseKO ? <><ARegler onglet="ventes" Icon={Icon} Photo={PhotoVinted} ouvertDefaut={!ordiCompta}/>{retoursN}{ordiCompta ? relancesN : null}</> : null} relances={!baseKO && !ordiCompta ? relancesN : null}/>
                       <ChiffreConseil cle="colis.imprimer" valeur={baseKO ? null : { nLot, presse: !!gesteEnvoi({ aImprimer: bordereauxAImprimer(lignesImpr).map((l) => ({ jours: l.e && Number.isFinite(l.e.dl) ? l.e.dl : null })) }, { urgentSeul: true }) }}/>
@@ -32534,7 +32537,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     joignable derrière ⓘ — « vérifie la vraie limite sur Vinted » ne s'écrit plus sur chaque carte. */}
                 <span className="vrm-urgence-pourquoi" data-urgence-pourquoi=""><Pourquoi label={tr('listes.urgence.pourquoi')} titre={tr('listes.urgence.titre')}>{parts.join(' · ')} — {ouSontLesPresses(u)}</Pourquoi></span>
               </div>
-              <div style={{fontSize:12,color:C.muted,marginTop:2,lineHeight:1.4}}>{parts.join(' · ')} — {ouSontLesPresses(u)}</div>
+              {/* (14 déc., « pas trop d'écriture ») La phrase longue n'est plus écrite sous le nombre : elle est derrière « Pourquoi ? » juste au-dessus. */}
             </div></VersAFaire>
           );
         })()}
