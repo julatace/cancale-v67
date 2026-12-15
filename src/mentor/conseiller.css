@@ -32,6 +32,9 @@
 .mentor-pied { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
 .mentor-pied .n-pourquoi { margin: 0; }
 .mentor-touche { flex: none; min-height: 44px; }
+/* La touche se voit sur toute surface (la bulle est grise le jour, ardoise ou noire la nuit selon l'écran) : son contour fin
+   de contrôle (--n-bord-controle, ≥ 3:1), jamais un second plein (« Un seul plein par écran »). */
+html body .mentor .mentor-touche { box-shadow: inset 0 0 0 1px var(--n-bord-controle, #8A8A8A) !important; }
 .mentor-mention { color: var(--n-encre-2, #52525B); white-space: nowrap; }
 
 /* L'entrée : le robot se pose (opacité + 4 px), la bulle apparaît (opacité seule). Aucune hauteur ne bouge. */

@@ -36,9 +36,10 @@ try { fs.mkdirSync(CAPT, { recursive: true }); } catch (_) {}
 if (process.argv.includes('--prouve')) {
   let ok = 0;
   for (const m of ['bouge', 'saute']) {
-    const r = spawnSync(process.execPath, [__filename], { encoding: 'utf8', env: { ...process.env, BANC_MUTATION: m, BANC_PORT: String(PORT + 1) } });
+    const r = spawnSync(process.execPath, [__filename], { encoding: 'utf8', timeout: 900000, env: { ...process.env, BANC_MUTATION: m, BANC_PORT: String(PORT + 1) } });
     const rouge = r.status !== 0;
     console.log(`${rouge ? '✅' : '❌'} mutation « ${m} » : ${rouge ? 'rouge' : 'VERTE (le banc ne mesure rien)'}`);
+    for (const l of String(r.stdout || '').split('\n').filter((x) => /^KO/.test(x)).slice(0, 4)) console.log('     ' + l.slice(0, 180));
     if (rouge) ok++;
   }
   process.exit(ok === 2 ? 0 : 1);
@@ -106,8 +107,11 @@ async function preparer(b, vp, monde, sombre = false) {
   const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
   if (process.env.BANC_TRACE) { pg.on('console', (m) => console.log('   [console] ' + m.text().slice(0, 200))); pg.on('request', (q) => { if (/rest\/v1|\/api\//.test(q.url())) console.log('   [req] ' + decodeURIComponent(q.url()).replace(/^https?:\/\/[^/]+/, '').slice(0, 160)); }); }
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_acces_direct', '1'); localStorage.setItem('vrm_apparence', JSON.stringify(s ? 'sombre' : 'clair')); } catch (_) {} }, sombre);
-  // La mesure des décalages : depuis le tout début, chaque entrée datée.
-  await pg.addInitScript(() => { window.__decalages = []; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__decalages.push({ t: e.startTime, v: e.value, n: (e.sources || []).map((s) => (s.node && s.node.className) || '').join('|') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {} });
+  // La mesure des décalages : depuis le tout début, chaque entrée datée, AVEC ses nœuds déplacés (pour savoir lesquels suivent
+  // l'aide dans la page : ce sont eux, et eux seuls, que l'arrivée ou le départ de l'aide peut pousser). L'instant où l'aide
+  // entre dans la page est noté (`__mentorNe`).
+  await pg.addInitScript(() => { window.__decalages = []; window.__mentorNe = null; try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__decalages.push({ t: e.startTime, v: e.value, noeuds: (e.sources || []).map((s) => s.node).filter(Boolean), n: (e.sources || []).map((s) => (s.node && typeof s.node.className === 'string' && s.node.className) || (s.node && s.node.nodeName) || '').join('|') }); }).observe({ type: 'layout-shift', buffered: true }); } catch (_) {}
+    try { new MutationObserver(() => { if (window.__mentorNe == null && document.querySelector('[data-mentor="recus"]')) window.__mentorNe = performance.now(); }).observe(document, { childList: true, subtree: true }); } catch (_) {} });
   if (MUTATION === 'bouge') await pg.addInitScript(() => { addEventListener('scroll', () => { for (const t of document.querySelectorAll('[data-mentor-touche]')) t.style.transform = `translate(${(scrollY % 13)}px, ${(scrollX % 7)}px)`; }, true); addEventListener('touchmove', () => { for (const t of document.querySelectorAll('[data-mentor-touche]')) t.style.transform = `translateX(${Math.round(performance.now() % 9)}px)`; }, { capture: true, passive: true }); });
   if (MUTATION === 'saute') await pg.addInitScript(() => { new MutationObserver(() => { const m = document.querySelector('[data-mentor="recus"]:not([data-deplace])'); const p = document.querySelector('[data-argent-factures]'); if (m && p) { m.setAttribute('data-deplace', '1'); p.prepend(m); } }).observe(document, { childList: true, subtree: true }); });
   await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => (['image', 'media', 'font'].includes(r.request().resourceType()) || /vinted\.net\//i.test(r.request().url()) ? r.abort() : r.continue()));
@@ -136,7 +140,7 @@ async function preparer(b, vp, monde, sombre = false) {
   return { ctx, pg, errs };
 }
 
-const nom = (vp, monde, sombre) => `${vp.width}${sombre ? '-sombre' : ''}-${monde}`;
+const nom = (vp, monde, sombre) => `${vp.width}${sombre ? '-sombre' : ''}-${monde}${MUTATION ? '-mutation-' + MUTATION : ''}`;
 const attendre = (pg, sel, ms = 15000) => pg.waitForSelector(sel, { timeout: ms }).then(() => true, () => false);
 
 async function achats(b, vp, monde, sombre) {
@@ -215,37 +219,68 @@ async function factures(b, vp, monde, sombre) {
   if (!vu) { await pg.screenshot({ path: path.join(CAPT, `mentor-factures-${nom(vp, monde, sombre)}.png`), fullPage: true }); await ctx.close(); return; }
   const r = await pg.evaluate(() => { const m = document.querySelector('[data-mentor="recus"]'); return { n: m.getAttribute('data-mentor-n'), phrase: m.querySelector('[data-mentor-phrase]').textContent, combien: document.querySelectorAll('[data-mentor]').length }; });
   dit(r.n === '3' && /3 achats sans reçu cette année/.test(r.phrase) && r.combien === 1, `${T} C « 3 achats sans reçu cette année », une seule fois`, JSON.stringify(r));
-  // D. CLS : l'arrivée (les décalages depuis le chargement), puis le départ.
-  const avant = await pg.evaluate(() => window.__decalages.slice());
-  const arrivee = avant.reduce((s, e) => s + e.v, 0);
-  await pg.evaluate(() => { window.__decalages.length = 0; window.__t0 = performance.now(); document.querySelector('[data-mentor="recus"]').remove(); });
+  // D. CLS : l'arrivée de l'aide, puis son départ.
+  // Ce que l'aide POUSSE : les décalages, depuis son entrée, des nœuds qui la SUIVENT dans la page (ce qui la précède ne peut
+  // pas être poussé par elle ; les décalages de la page elle-même pendant ses lectures sont dits à part, jamais cachés).
+  const arr = await pg.evaluate(() => { const aide = document.querySelector('[data-mentor="recus"]'); const t0 = window.__mentorNe || 0;
+    const suit = (n) => n && n.isConnected && n !== aide && !aide.contains(n) && !n.contains(aide) && (aide.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const apres = window.__decalages.filter((e) => e.t >= t0 - 16 && e.noeuds.some(suit));
+    return { cls: apres.reduce((s2, e) => s2 + e.v, 0), detail: apres.slice(0, 3).map((e) => ({ t: Math.round(e.t), v: e.v, n: e.n })), page: window.__decalages.reduce((s2, e) => s2 + e.v, 0) }; });
+  await pg.evaluate(() => { window.__decalages.length = 0; const aide = document.querySelector('[data-mentor="recus"]'); window.__marque = document.createComment('aide'); aide.before(window.__marque); aide.remove(); });
   await pg.waitForTimeout(700);
-  const depart = await pg.evaluate(() => window.__decalages.reduce((s, e) => s + e.v, 0));
-  // On rend l'aide pour la suite (une nouvelle page, même monde).
-  dit(arrivee < 0.001, `${T} D l’arrivée de l’aide ne décale rien (CLS ${arrivee.toFixed(4)})`, JSON.stringify(avant.slice(0, 4)));
-  dit(depart < 0.001, `${T} D son départ ne décale rien (CLS ${depart.toFixed(4)})`);
+  const dep = await pg.evaluate(() => { const m = window.__marque; const suit = (n) => n && n.isConnected && !n.contains(m) && (m.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const apres = window.__decalages.filter((e) => e.noeuds.some(suit));
+    return { cls: apres.reduce((s2, e) => s2 + e.v, 0), detail: apres.slice(0, 3).map((e) => ({ t: Math.round(e.t), v: e.v, n: e.n })), page: window.__decalages.reduce((s2, e) => s2 + e.v, 0) }; });
+  dit(arr.cls < 0.001, `${T} D l’arrivée de l’aide ne pousse rien (CLS ${arr.cls.toFixed(4)} ; la page seule, pendant ses lectures : ${arr.page.toFixed(4)})`, JSON.stringify(arr.detail));
+  dit(dep.cls < 0.001, `${T} D son départ ne pousse rien (CLS ${dep.cls.toFixed(4)} ; la page seule : ${dep.page.toFixed(4)})`, JSON.stringify(dep.detail));
   await pg.reload({ waitUntil: 'domcontentloaded' });
   await attendre(pg, '[data-mentor="recus"]', 15000);
   await pg.waitForTimeout(800);
   await pg.evaluate(() => { const m = document.querySelector('[data-mentor="recus"]'); if (m) m.scrollIntoView({ block: 'center' }); });
   await pg.waitForTimeout(400);
   await pg.screenshot({ path: path.join(CAPT, `mentor-factures-${nom(vp, monde, sombre)}.png`) });
-  // E. Un swipe horizontal puis un défilement vertical, échantillonnés à chaque image.
+  // E. Un swipe horizontal puis un défilement vertical, échantillonnés à chaque image. À l'ordinateur, Factures tient sur un
+  // écran de 950 px : la fenêtre est ramenée à 560 px de haut (un petit portable) pour que la page défile vraiment.
+  if (vp.width >= 600) { await pg.setViewportSize({ width: vp.width, height: 560 }); await pg.waitForTimeout(300);
+    await pg.evaluate(() => { const m = document.querySelector('[data-mentor="recus"]'); if (m) m.scrollIntoView({ block: 'center' }); }); await pg.waitForTimeout(300); }
   const pos = () => pg.evaluate(() => { const b = document.querySelector('[data-mentor="recus"] [data-mentor-bulle]'), t = document.querySelector('[data-mentor="recus"] [data-mentor-touche]'); if (!b || !t) return null; const rb = b.getBoundingClientRect(), rt = t.getBoundingClientRect(); return { dx: Math.round((rt.left - rb.left) * 10) / 10, dy: Math.round((rt.top - rb.top) * 10) / 10, x: Math.round(rt.left * 10) / 10, sx: scrollX }; });
   const debut = await pos();
   await pg.evaluate(() => { window.__echantillons = []; const b = document.querySelector('[data-mentor="recus"] [data-mentor-bulle]'), t = document.querySelector('[data-mentor="recus"] [data-mentor-touche]');
-    const pas = () => { const rb = b.getBoundingClientRect(), rt = t.getBoundingClientRect(); window.__echantillons.push([Math.round((rt.left - rb.left) * 10) / 10, Math.round((rt.top - rb.top) * 10) / 10, Math.round(rt.left * 10) / 10]); if (window.__echantillons.length < 400) requestAnimationFrame(pas); }; requestAnimationFrame(pas); });
+    const pas = () => { const rb = b.getBoundingClientRect(), rt = t.getBoundingClientRect(); window.__echantillons.push([Math.round((rt.left - rb.left) * 10) / 10, Math.round((rt.top - rb.top) * 10) / 10, Math.round(rt.left * 10) / 10, Math.round(rb.top)]); if (window.__echantillons.length < 400) requestAnimationFrame(pas); }; requestAnimationFrame(pas); });
   const cdp = await ctx.newCDPSession(pg);
   const bulle = await pg.locator('[data-mentor="recus"] [data-mentor-bulle]').boundingBox();
   const x = Math.round(bulle.x + bulle.width / 2), y = Math.round(bulle.y + Math.min(bulle.height / 2, 30));
-  const source = vp.width < 600 ? 'touch' : 'mouse';
-  await cdp.send('Input.synthesizeScrollGesture', { x, y, xDistance: -220, yDistance: 0, gestureSourceType: source, speed: 1200 }).catch(() => {});
-  await cdp.send('Input.synthesizeScrollGesture', { x, y, xDistance: 0, yDistance: -260, gestureSourceType: source, speed: 1200 }).catch(() => {});
-  await cdp.send('Input.synthesizeScrollGesture', { x, y, xDistance: 0, yDistance: 260, gestureSourceType: source, speed: 1200 }).catch(() => {});
+  // De VRAIS gestes posés SUR la bulle : au téléphone un doigt (CDP `Input.dispatchTouchEvent`, glissé par pas de 12 px :
+  // le compositeur fait défiler comme sous un vrai doigt — `synthesizeScrollGesture` au doigt ne défile pas dans ce Chromium
+  // sans écran, cf. entete-fixe.cjs) ; à l'ordinateur la molette (verticale et horizontale) au-dessus de la bulle.
+  const doigt = async (dx, dy) => {
+    const n = Math.max(2, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 12));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= n; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i / n, y: y + dy * i / n }] });
+    await pg.waitForTimeout(120);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await pg.waitForTimeout(250);
+  };
+  if (vp.width < 600) {
+    await doigt(-160, 0);           // swipe horizontal (vers la gauche) sur la bulle
+    await doigt(0, 200);            // le contenu descend : la page remonte
+    await doigt(0, -200);           // et revient
+  } else {
+    await pg.mouse.move(x, y);
+    // La molette verticale d'abord (vers le haut, puis retour), l'horizontale ensuite : après une molette horizontale, ce
+    // Chromium sans écran n'applique plus la molette verticale du même pointeur (mesuré PARTOUT dans la page, aide ou pas).
+    await pg.mouse.wheel(0, -260); await pg.waitForTimeout(350);
+    await pg.mouse.wheel(0, 260); await pg.waitForTimeout(350);
+    await pg.mouse.wheel(220, 0); await pg.waitForTimeout(350);
+  }
   await pg.waitForTimeout(300);
+  if (process.env.BANC_TRACE) console.log('   [défilement] ' + await pg.evaluate(() => { const sc = [...document.querySelectorAll('*')].filter((e) => e.scrollHeight > e.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(e).overflowY)).map((e) => (e.className || e.tagName) + ':' + e.scrollTop + '/' + (e.scrollHeight - e.clientHeight)).slice(0, 6).join(' ; '); return 'fenêtre ' + scrollY + '/' + (document.documentElement.scrollHeight - innerHeight) + ' ; ' + sc + ' ; images ' + window.__echantillons.length; }));
   const ech = await pg.evaluate(() => window.__echantillons.slice());
   const fin2 = await pos();
   const bouge = ech.filter((e) => e[0] !== debut.dx || e[1] !== debut.dy);
+  // Le geste a VRAIMENT fait défiler la page (sinon la mesure ne prouve rien) : la bulle a parcouru l'écran.
+  const course = ech.length ? Math.max(...ech.map((e) => e[3])) - Math.min(...ech.map((e) => e[3])) : 0;
+  dit(course >= 60, `${T} E le défilement a eu lieu (la bulle a parcouru ${course} px à l’écran)`);
   dit(ech.length > 10 && !bouge.length, `${T} E pendant le swipe et le défilement, la touche ne bouge pas dans la bulle (${ech.length} images)`, bouge.slice(0, 3).map((e) => e.join(',')).join(' | '));
   dit(fin2 && fin2.dx === debut.dx && fin2.dy === debut.dy && fin2.sx === 0 && fin2.x === debut.x, `${T} E après les gestes : même place, la page n’a pas glissé de côté`, JSON.stringify({ debut, fin2 }));
   dit(!errs.length, `${T} aucune erreur de page`, errs.join(' | ').slice(0, 200));
