@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.
+  { id: 'relier-en-vente', date: '2026-12-15', titre: 'Relier : d’abord les articles en vente', phrase: 'Les vendus sont rangés à part et disent quoi supprimer.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire'], cible: '[data-liaison-groupe-ouvrir]' },
   // (15 déc., favoris-auto-lots) docs/passation/2026-12-15-favoris-auto-lots.md : l'agent des favoris propose un lot, le robot dit tout (ext. 5.651.0).
   { id: 'favoris-auto-lots', date: '2026-12-15', titre: 'Favoris : un lot, et le robot prévient', phrase: 'Plusieurs articles aimés : un lot. Le robot dit où il en est.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (14 déc., republier-main-cote, capture de Julien) La retouche en direct, le grand aperçu, toutes les photos d'un coup.
