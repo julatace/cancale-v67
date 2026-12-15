@@ -904,6 +904,14 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     // (10 déc., bugs iPhone) Jamais « ≥ » devant un montant : la couverture est NOMMÉE dans le libellé (« En attente · 2/3 comptes »).
     const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v));
     const libPm = (cle) => tr(cle) + (pmPartiel ? ' · ' + tr('v4.pm.sur', { n: pm.n, m: pm.m }) : '');
+    // (15 déc., revue A #2109) Une case « — » dit POURQUOI sur sa ligne (« En attente · pas lu ») et son toucher ouvre le porte-monnaie
+    // sur Vinted, où l'extension le lit : jamais un « — » muet. Même hauteur de case (le libellé reste sur une ligne) : rien ne bouge.
+    const pasLuPm = (v) => pret && (!pm || v == null);
+    const ouvrirWallet = () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } };
+    const casePm = (cle, cleTexte, v) => { const pl = pasLuPm(v);
+      return { cle, valeur: valPm(v), libelle: pl ? tr(cleTexte) + ' · ' + tr('v4.pm.pasLu') : libPm(cleTexte), onClick: pl ? ouvrirWallet : (versPorteMonnaie || undefined),
+        attrs: { 'data-pm-case': cle, 'data-pm-pas-lu': pl ? '1' : undefined, 'aria-label': pl ? tr(cleTexte) + ' · — · ' + tr('pm.ouvrir') : undefined,
+          'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': pl ? 'vinted-porte-monnaie' : versPorteMonnaie ? 'compta-porte-monnaie' : undefined } }; };
     // (13 déc., chiffres incohérents n° 15) Ces deux cases sont le PORTE-MONNAIE lu chez Vinted : « En attente » et « Disponible », les
     // noms du porte-monnaie d'Argent (sur Argent, « En attente » nommait AUSSI l'argent à venir des ventes en cours : renommé là-bas
     // « Argent à venir »). Toucher ouvre ce porte-monnaie, où les deux montants se retrouvent compte par compte (src/argentRepli.js).
@@ -951,8 +959,8 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
             libelle: <><span className="n-v4-r-ic"><Icon name="wallet" size={18}/></span>{tr('pm.titre')}</>,
             onClick: () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } }, attrs: { 'aria-label': tr('pm.titre') + ' · — · ' + tr('pm.ouvrir') } }]}/>
           : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
-            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
-            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+            casePm('attente', 'pm.attente', pm ? pm.attente : null),
+            casePm('dispo', 'pm.dispo', pm ? pm.dispo : null),
           ]}/>}
           <Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>

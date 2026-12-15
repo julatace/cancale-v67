@@ -63,6 +63,7 @@ export default {
   "v4.vendu.7j": "Vendu · 7 derniers jours",
   "v4.vendu.7jMoins": "Vendu · 7 derniers jours · pas tout lu",
   "v4.pm.sur": "{n}/{m} comptes",
+  "v4.pm.pasLu": "pas lu",
   "v4.ventes": {"one": "{n} vente", "other": "{n} ventes"},
   "v4.imprimer": "Imprimer les bordereaux",
   "v4.rienImprimer": "Aucun bordereau à imprimer",

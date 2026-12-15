@@ -63,6 +63,7 @@ export default {
   "v4.vendu.7j": "Venduto · ultimi 7 giorni",
   "v4.vendu.7jMoins": "Venduto · ultimi 7 giorni · non tutto letto",
   "v4.pm.sur": "{n}/{m} account",
+  "v4.pm.pasLu": "non letto",
   "v4.ventes": {"one": "{n} vendita", "other": "{n} vendite"},
   "v4.imprimer": "Stampa le etichette",
   "v4.rienImprimer": "Nessuna etichetta da stampare",

@@ -63,6 +63,7 @@ export default {
   "v4.vendu.7j": "Sold · last 7 days",
   "v4.vendu.7jMoins": "Sold · last 7 days · not all read",
   "v4.pm.sur": "{n}/{m} accounts",
+  "v4.pm.pasLu": "not read",
   "v4.ventes": {"one": "{n} sale", "other": "{n} sales"},
   "v4.imprimer": "Print labels",
   "v4.rienImprimer": "No label to print",
