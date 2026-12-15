@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Senza n., il timbro scrive il titolo', 'Il titolo della vendita, poi «N° ?»: niente più «In attesa di Vinted».'],
     de: ['Ohne Nr. druckt der Stempel den Titel', 'Der Titel des Verkaufs, dann „Nr. ?“: kein „Wartet auf Vinted“ mehr.'],
   },
+  'publier-un-article': {
+    en: ['Publish an item, even with the extension off', 'Publish, the platform, the listing: saved if the extension sleeps.'],
+    es: ['Publicar un artículo, incluso con la extensión apagada', 'Publicar, la plataforma, la ficha: guardado si la extensión duerme.'],
+    it: ['Pubblica un articolo, anche a estensione spenta', 'Pubblica, la piattaforma, la scheda: salvato se l’estensione dorme.'],
+    de: ['Artikel veröffentlichen, auch bei ausgeschalteter Erweiterung', 'Veröffentlichen, Plattform, Angaben: gespeichert, wenn die Erweiterung schläft.'],
+  },
   'orion-annonces-toutes': {
     en: ['iPhone: all your listings read', 'Scroll your wardrobe in Orion: everything arrives.'],
     es: ['iPhone: todos tus anuncios leídos', 'Desplaza tu armario en Orion: llega todo.'],

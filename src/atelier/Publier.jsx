@@ -24,9 +24,10 @@ import { manquesDepot, ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
 import { ecritureMini } from '../publier/avantPublier.js';
 import { feuilleAussi } from '../publier/aussi.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
-import { lireFileAussi, mettreEnFileAussi } from '../enAttente/fileAussiApp.js';
+import { lireFileAussi, mettreEnFileAussi, annulerFileAussi } from '../enAttente/fileAussiApp.js';
 import { emplacementDe } from '../paireASortir.js';
-import { SITES_PUB, CLE_SITES_ATV, lignesComptes, choixParDefaut, basculer, memoDuChoix, centimes, etatSite, compteEnLigne, reconnuePartout, demandesFile, vusEnLigne } from './publier.js';
+import { SITES_PUB, CLE_SITES_ATV, lignesComptes, choixParDefaut, basculer, memoDuChoix, centimes, etatSite, compteEnLigne, reconnuePartout, demandesFile, vusEnLigne,
+  plusTardPossible, modeCompte, libellePublier, annulable, lienAnnonce } from './publier.js';
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };
 const OUVRIR = { vinted: 'https://www.vinted.fr/', leboncoin: 'https://www.leboncoin.fr/', vestiaire: 'https://fr.vestiairecollective.com/' };
@@ -98,6 +99,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const [mini, setMini] = React.useState(() => (fiche && fiche.min ? String(fiche.min).replace('.', ',') : ''));
   const [confirmeC, setConfirmeC] = React.useState(null);
   const [dit, setDit] = React.useState('');
+  // (14 déc.) Ce qu'un toucher a fait se dit en tête, puis s'efface (6 s) : le suivi de chaque site prend le relais, jamais un mot périmé.
+  React.useEffect(() => { if (!dit || vue !== 'publication') return undefined; const t = setTimeout(() => setDit(''), 6000); return () => clearTimeout(t); }, [dit, vue]);
   const [envoi, setEnvoi] = React.useState(false);
   const [taches, setTaches] = React.useState(undefined);
   const [vus, setVus] = React.useState({});
@@ -109,10 +112,12 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   React.useEffect(() => { if (!A) return undefined; let vivant = true; lireComptes(M, faits).then((c) => { if (vivant) setComptes(c); }, () => { if (vivant) setComptes(null); }); return () => { vivant = false; }; }, [A, faits && faits.noms]); // eslint-disable-line react-hooks/exhaustive-deps
   const lignes = React.useMemo(() => lignesComptes(comptes || {}), [comptes]);
   const verdict = (site, uid) => (site === 'ebay' ? agirMaintenant('ebay', uid, 'publier') : agirMaintenant(site, uid, 'publierfile', ''));
+  // (14 déc., publier-article) 'ok' part maintenant · 'plustard' est ENREGISTRÉ et part quand l'extension s'allume · '' non.
+  const modeDe = (site, uid) => modeCompte(site, verdict(site, uid));
   React.useEffect(() => {
     if (choix || comptes === undefined) return;
     const deja = pub.sites && typeof pub.sites === 'object' ? Object.fromEntries(Object.entries(pub.sites).map(([s, x]) => [s, x && x.compte])) : null;
-    setChoix(deja || choixParDefaut(lignes, lireLocal(CLE_SITES_ATV), (s, u) => verdict(s, u).ok));
+    setChoix(deja || choixParDefaut(lignes, lireLocal(CLE_SITES_ATV), (s, u) => modeDe(s, u) !== ''));
   }, [comptes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // La file (relue toutes les 6 s pendant la publication) et ce qui est vu en ligne (toutes les 20 s).
@@ -151,7 +156,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const avantDe = (site, f = fiche) => {
     const uid = choix && choix[site]; if (!uid) return null;
     const v = verdict(site, uid);
-    if (!v.ok) return { code: 'porte', verdict: v };
+    if (!v.ok && !plusTardPossible(site, v)) return { code: 'porte', verdict: v };   // passagère (extension éteinte…) ⇒ enregistrée, la file attend
     if (site === 'vinted') { const m = manquesDepot(f, nPhotos, 'publier'); return m.manque.length ? { code: 'choisir', champs: m.manque } : null; }
     if (site === 'leboncoin' || site === 'vestiaire') {
       const t = tacheDe(site);
@@ -167,7 +172,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const avants = pub.avant || {};   // retenus lors du dernier « Publier » (relus de la fiche)
   const etats = {};
   const vu = vusEnLigne(fiche, vus, cle, (tacheDe('vinted') || {}).id || '');
-  for (const s of choisis) etats[s] = etatSite(s, { enLigne: vu[s], tache: tacheDe(s), ebay, avant: avants[s] || null });
+  for (const s of choisis) etats[s] = etatSite(s, { enLigne: vu[s], tache: tacheDe(s), ebay, avant: avants[s] || null, plusTard: !verdict(s, choix[s]).ok });
   const compte = compteEnLigne(choisis, etats);
 
   // ── « PUBLIER SUR N SITES » ─────────────────────────────────────────────────────────────────────────────────────────
@@ -224,6 +229,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       ecrirePub({ sites: Object.fromEntries(choisis.map((s) => [s, { compte: choix[s] }])), avant: av, lance: true });
       const r = await envoyerFile(['vinted', 'leboncoin', 'vestiaire'].filter((s) => choix[s] && !av[s]));
       if (!r.ok) { setDit(tr('atvp.pasEcrit')); return; }
+      // (14 déc.) Jamais un toucher muet : ce qui vient de se passer, dit en tête du suivi (envoyé · enregistré pour plus tard).
+      const pt = choisis.filter((x) => !av[x] && modeDe(x, choix[x]) === 'plustard').length;
+      setDit(pt && pt === choisis.filter((x) => !av[x]).length ? tr('atvp.ditEnregistre') : pt ? tr('atvp.ditEnvoyePlusTard', { n: pt }) : tr('atvp.ditEnvoye'));
       onVue('publication');
       if (choix.ebay && !av.ebay && !(ebay && ebay.etat === 'en-ligne')) lancerEbay();
     } finally { setEnvoi(false); }
@@ -259,9 +267,23 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     }
     await relancer(site);
   };
+  // (14 déc.) ANNULER une publication qui n'est pas partie (en file, ou un champ à choisir) : la tâche passe « annulée » en base
+  // (comparer-et-échanger : déjà prise par l'extension ⇒ refus, dit) ; le site sort du suivi. Rien n'est jamais retiré d'un site.
+  const annuler = async (site) => {
+    const t = tacheDe(site);
+    if (t && !annulable(t)) { setDit(tr('atvp.tropTard')); return; }
+    if (t) { const r = await annulerFileAussi(M, [faCle(site, fiche.numero, cle)]); if (!r || !r.ok) { setDit(tr(r && r.raison === 'trop-tard' ? 'atvp.tropTard' : 'atvp.pasEcrit')); relireFile(); return; } }
+    const nv = basculer(choix, site, choix[site]); setChoix(nv);
+    const sites = { ...(pub.sites || {}) }; delete sites[site];
+    ecrirePub({ sites, lance: Object.keys(sites).length > 0 });
+    setDit(tr('atvp.ditAnnule', { site: NOMS[site] }));
+    relireFile();
+  };
   const geste = (site) => {
     const e = etats[site]; if (!e) return null;
     const t = tacheDe(site);
+    if (e.etat === 'enligne') { const l = lienAnnonce(site, { tache: t, ebay, fiche, idVinted: (t && t.id) || '' }); return l ? { libelle: tr('atvp.g.voir'), lien: l } : null; }
+    if (e.etat === 'file' && annulable(t)) return { libelle: tr('atvp.g.annuler'), faire: () => annuler(site), annuler: true };
     if (e.geste === 'choisir') return { libelle: tr('atvp.g.choisir'), faire: () => ouvrirChoisir(site) };
     if (e.geste === 'frais') return { libelle: tr('atvp.g.frais', { f: e.frais == null ? '—' : eur(Math.round(e.frais * 100)) }), faire: () => lancerEbay(e.frais) };
     if (e.geste === 'ouvrir' || e.geste === 'finir' || (e.geste === 'verifier' && site !== 'ebay')) return OUVRIR[site] ? { libelle: tr(e.geste === 'verifier' ? 'atvp.g.verifier' : 'atvp.g.ouvrir'), faire: () => { try { window.open(OUVRIR[site], '_blank', 'noopener'); } catch (_) {} } } : null;
@@ -273,8 +295,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const phrase = (site) => {
     const e = etats[site]; if (!e) return '';
     if (e.etat === 'enligne') return tr('atvp.e.enligne');
-    if (e.etat === 'cours') return tr(e.code === 'lecture' ? 'atvp.e.lecture' : site === 'ebay' && e.code === 'photos' ? 'atvp.e.photos' : 'atvp.e.cours');
-    if (e.etat === 'file') return tr('atvp.e.file');
+    if (e.etat === 'cours') return tr(e.code === 'lecture' ? 'atvp.e.lecture' : site === 'ebay' && e.code === 'photos' ? 'atvp.e.photos' : 'atvp.e.enCours');
+    if (e.etat === 'file') return tr(e.code === 'plustard' ? 'atvp.e.plusTard' : 'atvp.e.envoye');
     if (e.geste === 'choisir') return tr('atvp.e.choisir', { champ: nomChamp(e.champ) });
     if (e.geste === 'ouvrir') { const v = (avants[site] || {}).verdict; const c = v ? cleCourte(v) : ''; return c ? tr(c) : tr('atvp.e.ouvrir', { site: NOMS[site] }); }
     if (e.geste === 'frais') return tr('atvp.e.frais');
@@ -304,12 +326,14 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       {!lignes.length ? <p className="atv-note atv-note-gauche">{tr('atvp.aucunCompte')}</p> : null}
       {lignes.map((l) => {
         const v = verdict(l.site, l.uid);
+        const md = modeCompte(l.site, v);
         const on = !!(choix && choix[l.site] === l.uid);
-        const court = v.ok ? '' : (cleCourte(v) ? tr(cleCourte(v)) : tr('atvp.e.ouvrir', { site: NOMS[l.site] }));
+        // (14 déc.) Extension éteinte (raison passagère) : le compte reste choisissable, « Part à l'allumage » ; sinon la raison courte.
+        const court = v.ok ? '' : md === 'plustard' ? tr('atvp.plusTardCourt') : (cleCourte(v) ? tr(cleCourte(v)) : tr('atvp.e.ouvrir', { site: NOMS[l.site] }));
         return (
-          <button key={l.cle} type="button" role="switch" aria-checked={on} className={'atvp-ligne atvp-ligne-bouton' + (on ? '' : ' is-eteint')} disabled={!v.ok && !on}
+          <button key={l.cle} type="button" role="switch" aria-checked={on} className={'atvp-ligne atvp-ligne-bouton' + (on ? '' : ' is-eteint')} disabled={!md && !on}
             onClick={() => setChoix((c) => basculer(c, l.site, l.uid))} title={v.ok ? '' : tr(v.cle, v.vars)}
-            data-atvp-compte={l.cle} data-atvp-on={on ? '1' : '0'} data-atvp-porte={v.ok ? 'ok' : v.raison}>
+            data-atvp-compte={l.cle} data-atvp-on={on ? '1' : '0'} data-atvp-porte={v.ok ? 'ok' : v.raison} data-atvp-mode={md || 'non'}>
             <CompteV4 compte={{ uid: l.uid, login: l.login, site: l.site }} taille={44} sansNom/>
             <span className="atvp-site"><b className="vrm-sensible">{l.login}</b><small>{court || NOMS[l.site]}</small></span>
             <span className={'atvp-inter' + (on ? ' is-on' : '')} aria-hidden="true"><i/></span>
@@ -319,13 +343,20 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
 
   const listeSuivi = (
     <div className="atv-carte atvp-liste" data-atvp-suivi={choisis.join(',')}>
-      {choisis.map((s) => { const e = etats[s]; const gs = geste(s);
+      {choisis.map((s) => { const e = etats[s]; const gs = geste(s); const t = tacheDe(s);
+        // La ligne sous le compte : ce qui se passe (« Enregistré · part à l'allumage », « Publication en cours… », « En ligne »), puis,
+        // pour un refus, la raison PRÉCISE rendue par l'extension (sa phrase, telle quelle) — et UN geste à droite.
+        const sous = e.etat === 'file' ? (e.code === 'plustard' ? tr('atvp.e.plusTardSous') : gs ? phrase(s) : tr('atvp.e.envoyeSous', { site: NOMS[s] })) : e.etat === 'geste' || e.etat === 'arret' || gs ? phrase(s) : '';
+        const precis = (e.etat === 'arret' || (e.etat === 'geste' && e.geste === 'verifier')) && t && String(t.raison || '').trim() ? String(t.raison).trim().slice(0, 160) : '';
         return (
           <div key={s} className="atvp-ligne" data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''}>
             <CompteV4 compte={{ uid: choix[s], login: nomCompte(s, choix[s]), site: s }} taille={44} sansNom/>
-            <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]}</small>{e.etat === 'geste' || e.etat === 'arret' ? <small className="atvp-raison" data-atvp-phrase="">{phrase(s)}</small> : e.etat === 'file' ? <small className="atvp-raison">{tr('atvp.e.fileVinted', { site: NOMS[s] })}</small> : null}</span>
-            {gs ? <button type="button" className="atvp-geste" onClick={gs.faire} data-atvp-faire={s}>{gs.libelle}</button>
-              : <><span className={'atvp-val' + (e.etat === 'enligne' ? ' is-fort' : '')} data-atvp-phrase="">{e.etat === 'geste' || e.etat === 'arret' ? '' : phrase(s)}</span><Rond etat={e.etat}/></>}
+            <span className="atvp-site"><b className="vrm-sensible">{nomCompte(s, choix[s])}</b><small>{NOMS[s]}</small>
+              {sous ? <small className="atvp-raison" data-atvp-phrase="">{sous}</small> : null}
+              {precis ? <small className="atvp-raison atvp-precis" data-atvp-precis="">{precis}</small> : null}</span>
+            {gs && gs.lien ? <a className="atvp-geste" href={gs.lien} target="_blank" rel="noopener noreferrer" data-atvp-voir={s}>{gs.libelle}</a>
+              : gs ? <button type="button" className={'atvp-geste' + (gs.annuler ? ' is-discret' : '')} onClick={gs.faire} data-atvp-faire={s} data-atvp-annuler={gs.annuler ? s : undefined}>{gs.libelle}</button>
+              : <><span className={'atvp-val' + (e.etat === 'enligne' ? ' is-fort' : '')} data-atvp-phrase="">{e.etat === 'geste' || e.etat === 'arret' || e.etat === 'file' ? '' : phrase(s)}</span><Rond etat={e.etat}/></>}
           </div>);
       })}
     </div>);
@@ -334,8 +365,16 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
 
   if (vue !== 'publication') {
     const n = choisis.length;
-    const libelle = g && g.aConfirmer && confirmeC === prixC && Number.isInteger(prixC) ? tr('atvp.confirmer', { p: eur(prixC) }) : n === 1 ? tr('atvp.publierUn') : tr('atvp.publier', { n });
-    const bouton = <Pilule plein onClick={publier} desactive={!n || envoi || !A} icone={<Glyphe nom="send" taille={16}/>} attrs={{ 'data-atvp-publier': String(n) }}>{libelle}</Pilule>;
+    const modes = Object.fromEntries(choisis.map((x) => [x, modeDe(x, choix[x])]));
+    const lb = libellePublier(choisis, modes);
+    const libelle = g && g.aConfirmer && confirmeC === prixC && Number.isInteger(prixC) ? tr('atvp.confirmer', { p: eur(prixC) }) : lb.cle === 'plustard' ? tr('atvp.enregistrerPlusTard') : n === 1 ? tr('atvp.publierUn') : tr('atvp.publier', { n });
+    const bouton = <Pilule plein onClick={publier} desactive={!n || envoi || !A} icone={<Glyphe nom={lb.cle === 'plustard' ? 'save' : 'send'} taille={16}/>} attrs={{ 'data-atvp-publier': String(n), 'data-atvp-bouton': lb.cle }}>{envoi ? tr('atvp.envoi') : libelle}</Pilule>;
+    // (14 déc.) L'extension n'est pas allumée pour au moins un site choisi : on le DIT, et ce qui va se passer (jamais un bouton mort).
+    const eteinte = lb.plusTard > 0 ? (
+      <div className="atv-carte atv-ligne atvp-eteinte" role="status" data-atvp-eteinte={String(lb.plusTard)}>
+        <span className="atv-ligne-ic"><Glyphe nom="save" taille={14}/></span>
+        <span className="atv-ligne-txt"><b>{tr('atvp.eteinte')}</b><small>{lb.cle === 'plustard' ? tr('atvp.eteinteSous') : tr('atvp.eteinteSousN', { n: lb.plusTard })}</small></span>
+      </div>) : null;
     return (
       <div className="atv-ecran" data-atv-ecran="ou-vendre">
         <div className="atv-defile">
@@ -346,9 +385,10 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
               <h2 className="atv-titre" data-atv-titre="">{tr('atvp.ouVendre')}</h2>
               <p className="atv-sous">{titreArticle}</p>
               {tuiles}
+              {eteinte}
               {listeChoix}
               {dit ? <p className="atv-dit" role="status" data-atvp-dit="">{dit}</p> : null}
-              <p className="atv-note atv-note-gauche">{tr('atvp.note')}</p>
+              <p className="atv-note atv-note-gauche">{tr('atvp.note2')}</p>
               {onGalerie ? <button type="button" className="atvp-lien" onClick={onGalerie} data-atv-enregistrer="">{tr('atv.enregistrerGalerie')}</button> : null}
               {ordinateur ? <div className="atvp-pied-ordi">{bouton}</div> : null}
             </div>
@@ -369,8 +409,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
             <h2 className="atv-titre" data-atv-titre="">{tr('atvp.publication')}</h2>
             <p className="atv-sous"><b>{compte.k}</b> {tr('atvp.surN', { n: compte.n })}{compte.gestes ? ' · ' + (compte.gestes === 1 ? tr('atvp.unGeste') : tr('atvp.nGestes', { n: compte.gestes })) : ''}</p>
             {fini ? <div className="atv-carte atv-ligne" data-atvp-reconnue=""><span className="atv-ligne-ic"><Glyphe nom="check" taille={14}/></span><span className="atv-ligne-txt"><b>{tr('atvp.reconnuePartout')}</b><small>{tr('atvp.reconnueSous', { n: fiche.numero })}</small></span></div> : null}
+            {dit ? <p className="atv-dit atvp-dit-haut" role="status" data-atvp-dit="">{dit}</p> : null}
             {listeSuivi}
-            {dit ? <p className="atv-dit" role="status">{dit}</p> : null}
             {ordinateur ? <div className="atvp-pied-ordi"><Pilule plein={fini} onClick={onFermer} attrs={{ 'data-atvp-plus-tard': fini ? 'fini' : '' }}>{fini ? tr('atv.termine') : tr('atvp.plusTard')}</Pilule></div> : null}
           </div>
         </div>
@@ -388,7 +428,11 @@ function FeuilleChoisir({ choisir, fiche, ebayCats, onFermer, onRepondre }) {
   const q = Array.isArray(choisir.questions) ? choisir.questions.find((x) => x && x.champ === champ) || choisir.questions[0] : null;
   let corps;
   const bouton = (cle, libelle, faire, attrs = {}) => <button key={cle} type="button" className="atv-ligne atv-ligne-bouton" onClick={faire} {...attrs}><span className="atv-ligne-txt"><b>{libelle}</b></span><Glyphe nom="chevron" taille={14}/></button>;
-  const filtre = (l) => { const c = cherche.trim().toLowerCase(); return c ? l.filter((x) => String(x[1]).toLowerCase().includes(c)) : l; };
+  // (14 déc., publier-article) Ce que SA fiche dit déjà (matière, couleur, taille) passe EN TÊTE de la liste du site : une proposition
+  // d'ordre, c'est SON toucher qui choisit (rien n'est posé seul).
+  const indice = (k) => { const f = fiche || {}; const m = { material: Array.isArray(f.matieres) ? f.matieres[0] : '', matiere: Array.isArray(f.matieres) ? f.matieres[0] : '', color: Array.isArray(f.couleurs) ? f.couleurs[0] : '', couleur: Array.isArray(f.couleurs) ? f.couleurs[0] : '', size: f.taille, taille: f.taille, pointure: f.taille }[k]; return String(m || '').trim().toLowerCase(); };
+  const enTete = (l, k, lib) => { const h = indice(k); if (!h) return l; const oui = l.filter((x) => String(lib(x)).toLowerCase().includes(h)); return oui.length ? [...oui, ...l.filter((x) => !oui.includes(x))] : l; };
+  const filtre = (l) => { const c = cherche.trim().toLowerCase(); return c ? l.filter((x) => String(x[1]).toLowerCase().includes(c)) : enTete(l, q && q.champ, (x) => x[1]); };
   if (site === 'ebay') {
     corps = ebayCats === undefined ? <p className="atv-note">{tr('atvp.lecture')}</p> : !ebayCats || !ebayCats.length ? <p className="atv-note">{tr('atvp.ebayPasDeCat')}</p>
       : <div className="atv-liste atv-liste-defile" data-atvp-choix="ebay">{ebayCats.map((c) => bouton(c.id, c.nom, () => onRepondre('ebay', 'categorie', { id: c.id, nom: c.nom }, 'ebay'), { 'data-atvp-option': c.id }))}</div>;
@@ -401,7 +445,7 @@ function FeuilleChoisir({ choisir, fiche, ebayCats, onFermer, onRepondre }) {
     const k = q.site ? q.site + '|' + q.champ : q.champ;
     // Une catégorie de la table de VRM (« chaussures/baskets/homme ») se lit « Chaussures › Baskets › Homme ».
     const lisible = (c) => (/^[a-z-]+(\/[a-z-]*)+$/.test(c) ? c.split('/').filter(Boolean).map((x) => x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, ' ')).join(' › ') : c);
-    corps = <div className="atv-liste atv-liste-defile" data-atvp-choix={q.champ}>{q.choix.slice(0, 120).map((c) => bouton(c, lisible(c), () => onRepondre(site, k, c, 'reponse'), { 'data-atvp-option': c }))}</div>;
+    corps = <div className="atv-liste atv-liste-defile" data-atvp-choix={q.champ}>{enTete(q.choix, q.champ, (c) => c).slice(0, 120).map((c) => bouton(c, lisible(c), () => onRepondre(site, k, c, 'reponse'), { 'data-atvp-option': c }))}</div>;
   } else if (champ === 'colis') {
     corps = <div className="atv-liste" data-atvp-choix="colis">{Object.keys(COLIS_DEPOT).map((c) => bouton(c, tr('atvp.colis.' + c), () => onRepondre(site, 'colis', c, 'fiche'), { 'data-atvp-option': c }))}</div>;
   } else if (champ === 'etat') {
