@@ -45,7 +45,10 @@ annonces eBay (`lireEbayTous`, projections existantes). Aucune écriture, aucun 
   `BANC_SANS_GPU=1` aide.
 - Au téléphone, le tableau d'Argent montre les sites à leur logo (le nom reste lu par le lecteur d'écran) pour garder
   « sur 14 ventes » en entier.
-- Audits : traduction, quoi-de-neuf, identite, style-vintex, article-pas-paire, parite-app verts.
+- Audits : traduction, quoi-de-neuf, identite, style-vintex, article-pas-paire, parite-app, coherence verts.
+- Banc `textes-visibles` (ECRANS=dashboard) : aucun texte long ne vient de la carte.
+- Le banc sort par `process.exit` : sans ça, un navigateur relancé le tenait vivant après son verdict (mesuré : coupé à
+  28 min après « 33 verts »).
 
 ## Limites connues (dites, pas cachées)
 - Au tout premier lancement, tant que Ventes n'a pas publié son relevé sur CET appareil, Vinted/Leboncoin/Vestiaire
