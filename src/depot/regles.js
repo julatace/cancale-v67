@@ -61,15 +61,22 @@ export function photosDepot(fiche, studio) {
   return { photos: out, erreur: '' };
 }
 
-// (15 déc., « Fiche prête à 100 % ») La taille n'est demandée que si la catégorie en a une. Une catégorie inconnue (vide)
-// la DEMANDE (pas su ≠ non). Les catégories sans taille de Vinted : sacs, bijoux, montres, lunettes, petite maroquinerie,
-// maison, beauté, livres, jouets — lues sur le chemin de la catégorie (« Femmes > Sacs > Sacs à main »).
-const RE_SANS_TAILLE = /(^|[\s>/])(sacs?|bijoux|montres?|lunettes(?: de soleil)?|portefeuilles?|porte-?cles|maroquinerie|maison|beaute|parfums?|livres?|jouets?|jeux)(\s|$|>|\/)/;
-export const tailleDemandee = (categorie) => { const c = plat(categorie).replace(/[-]/g, '-'); return !c || !RE_SANS_TAILLE.test(c); };
+// (15 déc., suite — Julien : « toutes les catégories, absolument tout ») La taille se juge sur la GRILLE SERVIE PAR
+// VINTED pour la catégorie (`vinted_tailles_{id}`, lue par l'extension sur la page « Vendre », jamais devinée) :
+//   lue SANS taille (un objet, un sac…) ⇒ pas demandée ; lue AVEC des tailles (S/M/L, 36…46) ⇒ une de SES tailles, au
+//   libellé exact ; pas encore lue ⇒ demandée (pas su ≠ non). Aucun mot du chemin de la catégorie n'en décide.
+export const grilleEtat = (g) => (g && g.sansTaille === true ? 'sans' : g && Array.isArray(g.options) && g.options.length ? 'lue' : 'pas-lue');
+export function tailleOk(fiche, grille) {
+  const t = str(fiche && fiche.taille);
+  const e = grilleEtat(grille);
+  if (e === 'sans') return true;
+  if (e === 'lue') return !!t && grille.options.some((o) => o && plat(o.t) === plat(t));
+  return !!t;
+}
 // Ce qui manque pour déposer : les champs (clés de CHAMPS_DEPOT) — pour `mode` 'publier' TOUS, pour 'brouillon' ceux que
 // VRM exige (photos, titre, prix). `nPhotos` : les photos rangées pour le dépôt. Une description qui garde une variable
 // de modèle sans valeur (« {taille} ») MANQUE (nommée par `variables`).
-export function manquesDepot(fiche, nPhotos, mode = 'publier') {
+export function manquesDepot(fiche, nPhotos, mode = 'publier', grille = null) {
   const f = fiche || {};
   const m = [];
   const desc = String(f.description == null ? '' : f.description).replace(/\r/g, '').trim();
@@ -80,7 +87,7 @@ export function manquesDepot(fiche, nPhotos, mode = 'publier') {
     description: desc.length >= DESCRIPTION_DEPOT_MIN && !variablesRestantes(desc).length,
     categorie: !!str(f.categorie),
     marque: !!str(f.marque),
-    taille: !!str(f.taille) || !tailleDemandee(f.categorie),   // (15 déc.) une catégorie sans taille (sac, bijou…) ne la demande pas
+    taille: tailleOk(f, grille),   // (15 déc.) la grille servie par Vinted pour SA catégorie (`grilleEtat`), jamais un mot du chemin
     etat: ETATS_DEPOT.some((e) => plat(e) === plat(f.etat)),
     couleurs: couleursDe(f).length > 0,
     colis: Object.prototype.hasOwnProperty.call(COLIS_DEPOT, str(f.colis)),

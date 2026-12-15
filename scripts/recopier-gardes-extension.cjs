@@ -37,7 +37,7 @@ export { ficheArticle, planSite, envoiPour, retenirReponses } from './src/publie
 export { feuilleAussi, relireFormulaire, dejaAussi, friseAussi, lienAnnonce, reponsesAgent, pointureExacte, prixAussi, PCT_AUSSI, NOM_SITE_AUSSI, SITES_AUSSI } from './src/publier/aussi.js';
 export { paireVerif, resumeVerif, lancerPermis, partiraPas, reponsesDe } from './src/repubVerif.js';
 export { phraseBilanFavoris, RAISONS_SAUT } from './src/favorisProgression.js';
-export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos } from './src/depot/regles.js';
+export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grilleEtat, tailleOk } from './src/depot/regles.js';
 export { poserSourceVend } from './src/profilVendeur.js';
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
 export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';

@@ -42,6 +42,11 @@
     eChoisir: { fr: 'Un champ à choisir', en: 'A field to choose', es: 'Un campo por elegir', it: 'Un campo da scegliere', de: 'Ein Feld zu wählen' },
     eArret: { fr: 'Pas publié · à revoir', en: 'Not published · to check', es: 'No publicado · por revisar', it: 'Non pubblicato · da rivedere', de: 'Nicht veröffentlicht · prüfen' },
     retour: { fr: 'Retour', en: 'Back', es: 'Volver', it: 'Indietro', de: 'Zurück' },
+    tailleSans: { fr: 'Pas de taille pour cette catégorie', en: 'No size for this category', es: 'Sin talla para esta categoría', it: 'Nessuna taglia per questa categoria', de: 'Keine Größe für diese Kategorie' },
+    tailleCat: { fr: 'Choisis d’abord la catégorie', en: 'Choose the category first', es: 'Elige primero la categoría', it: 'Scegli prima la categoria', de: 'Wähle zuerst die Kategorie' },
+    taillePasLue: { fr: 'Tailles de Vinted pas encore lues', en: 'Vinted sizes not read yet', es: 'Tallas de Vinted aún sin leer', it: 'Taglie di Vinted non ancora lette', de: 'Vinted-Größen noch nicht gelesen' },
+    tailleLire: { fr: 'Lire les tailles', en: 'Read the sizes', es: 'Leer las tallas', it: 'Leggi le taglie', de: 'Größen lesen' },
+    tailleLireKo: { fr: 'Tailles pas lues : réessaie.', en: 'Sizes not read: try again.', es: 'Tallas sin leer: reinténtalo.', it: 'Taglie non lette: riprova.', de: 'Größen nicht gelesen: erneut versuchen.' },
     c_titre: { fr: 'Titre', en: 'Title', es: 'Título', it: 'Titolo', de: 'Titel' },
     c_categorie: { fr: 'Catégorie', en: 'Category', es: 'Categoría', it: 'Categoria', de: 'Kategorie' },
     c_prix: { fr: 'Prix', en: 'Price', es: 'Precio', it: 'Prezzo', de: 'Preis' },
@@ -139,6 +144,7 @@
   .pb-pied { display: grid; gap: 8px; padding: 12px 14px 6px; border-top: .5px solid var(--vu-filet); }
   .pb-pied .pb-btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .pb-pied .pb-btns .vu-btn { flex: 1 1 140px; min-height: 44px; }
+  .pb-note { color: var(--vu-muet); font-size: 13px; }
   .pb-etat { margin: 0; font-size: 13px; color: var(--vu-muet); min-height: 18px; }
   .pb-etat[data-ton="fort"] { color: var(--vu-encre); font-weight: 600; }
   .pb-pq summary { min-height: 32px; display: inline-flex; align-items: center; color: var(--vu-muet); font-size: 13px; cursor: pointer; }
@@ -200,7 +206,7 @@
         + row('prix', T('c_prix'), `<input type="text" inputmode="decimal" data-pret-champ="prix" value="${esc(c.prix != null ? String(c.prix).replace('.', ',') : '')}" placeholder="0,00 €" aria-label="${esc(T('c_prix'))}">`)
         + row('min', T('c_min'), `<input type="text" inputmode="decimal" data-pret-champ="min" value="${esc(c.min ? String(c.min).replace('.', ',') : '')}" placeholder="—" aria-label="${esc(T('c_min'))}">`)
         + row('marque', T('c_marque'), champTexte('marque', c.marque, ' maxlength="60"'))
-        + row('taille', T('c_taille'), champTexte('taille', c.taille, ' maxlength="30"'))
+        + tailleHtml(a, row, opt)
         + row('etat', T('c_etat'), `<select data-pret-champ="etat" aria-label="${esc(T('c_etat'))}">${opt(ETATS, c.etat, true)}</select>`)
         + row('couleur', T('c_couleur'), `<select data-pret-couleur="0" aria-label="${esc(T('c_couleur'))}">${opt(COULEURS, col[0] || '', true)}</select>`, 'couleurs')
         + row('couleur2', T('c_couleur2'), `<select data-pret-couleur="1" aria-label="${esc(T('c_couleur2'))}">${opt(COULEURS, col[1] || '', true)}</select>`, '-')
@@ -212,6 +218,18 @@
         + (t && t.etat === 'brouillon' ? `<div class="pb-btns" data-pret-brouillon>${t.lien ? `<a class="vu-btn vu-sec" href="${esc(t.lien)}" target="_blank" rel="noopener" data-pret-relire>${esc(T('relire'))}</a>` : ''}<button type="button" class="vu-btn vu-plein" data-pret-enligne="${esc(t.cle || '')}"${envoi || !compte ? ' disabled' : ''}>${esc(T('enLigne'))}</button></div>` : '')
         + (enRoute || (t && t.etat === 'brouillon') ? '' : `<div class="pb-btns"><button type="button" class="vu-btn vu-plein" data-pret-publier="maintenant"${!pret || envoi || !compte ? ' disabled' : ''}>${esc(T('publier'))}</button><button type="button" class="vu-btn vu-sec" data-pret-publier="robot"${envoi || !compte || (t && t.attendre && !t.confirme) ? ' disabled' : ''}>${esc(T('plusTard'))}</button></div>`)
         + `<details class="pb-pq"><summary>${esc(T('pourquoi'))}</summary><p>${esc(T('pourquoiTxt'))}</p></details></div></div>`;
+    }
+    // 5.656 (« toutes les catégories, jamais deviné ») : la taille vient de la GRILLE servie par Vinted pour SA catégorie —
+    //   lue : un menu de SES tailles ; lue sans taille (un objet) : dit, rien à choisir ; pas encore lue : SON toucher
+    //   « Lire les tailles » la fait lire par la page « Vendre » (une lecture) ; pas de catégorie : la choisir d'abord.
+    let grilleEnVol = false;
+    function tailleHtml(a, row, opt) {
+      const g = a.grille || { etat: 'pas-lue', tailles: [] };
+      const c = a.champs;
+      if (g.etat === 'lue') return row('taille', T('c_taille'), `<select data-pret-champ="taille" data-pret-taille="lue" aria-label="${esc(T('c_taille'))}">${opt(g.tailles || [], c.taille, true)}</select>`);
+      if (g.etat === 'sans') return `<div class="pb-champ" data-pret-ligne="taille" data-pret-taille="sans"><span>${esc(T('c_taille'))}</span><span class="pb-note">${esc(T('tailleSans'))}</span></div>`;
+      if (g.etat === 'categorie') return `<div class="pb-champ" data-pret-ligne="taille" data-pret-taille="categorie"${a.manque.includes('taille') ? ' data-manque' : ''}><span>${esc(T('c_taille'))}</span><span class="pb-note">${esc(T('tailleCat'))}</span></div>`;
+      return `<div class="pb-champ" data-pret-ligne="taille" data-pret-taille="pas-lue"${a.manque.includes('taille') ? ' data-manque' : ''}><span>${esc(T('c_taille'))}</span><span class="pb-cat"><output>${esc(c.taille || T('taillePasLue'))}</output><button type="button" class="vu-btn vu-sec" data-pret-grille-lire${grilleEnVol || !compte ? ' disabled' : ''}>${esc(T('tailleLire'))}</button></span></div>`;
     }
     // « Un champ à choisir » : ce que le SITE demande (sa liste, servie par lui) ; la réponse part avec « Publier ».
     function questionsHtml(t) {
@@ -247,7 +265,12 @@
       poserStatut('cours', T('enregistrement'));
       rendrePied();
       demander({ from: 'vrm-badge', action: 'pretModifier', id: a.id, champs }, (r) => {
-        if (r && r.ok) { Object.assign(a.champs, champs); poserStatut('ok', '✓ ' + T('enregistre')); charger(true); return; }
+        if (r && r.ok) {
+          Object.assign(a.champs, champs); poserStatut('ok', '✓ ' + T('enregistre'));
+          // SA catégorie choisie ⇒ ses tailles sont lues aussitôt chez Vinted (déjà connues : rien n'est relu) — jamais devinées.
+          if (champs.categorie && !grilleEnVol) { grilleEnVol = true; demander({ from: 'vrm-badge', action: 'pretGrille', categorie: champs.categorie, lire: true }, () => { grilleEnVol = false; charger(true); }); return; }
+          charger(true); return;
+        }
         const c = String((r && r.code) || '');
         poserStatut('ko', c.startsWith('champ:') ? T('champRefuse', { c: T('c_' + (c.slice(6) === 'matieres' ? 'matiere' : c.slice(6) === 'couleurs' ? 'couleur' : c.slice(6))) }) : T('pasEnregistre'), true);
         rendre();
@@ -307,6 +330,15 @@
         enregistrer({ couleurs: l.filter(Boolean) });
       }));
       R.querySelectorAll('[data-pret-rep]').forEach((c) => c.addEventListener('change', () => { reps[c.getAttribute('data-pret-rep')] = c.value; statut = null; }));
+      const gl = q('[data-pret-grille-lire]'); if (gl) gl.addEventListener('click', () => {
+        const a = art(); if (!a || grilleEnVol) return;
+        grilleEnVol = true; poserStatut('grille', T('lecture')); rendre();
+        demander({ from: 'vrm-badge', action: 'pretGrille', categorie: a.champs.categorie, lire: true }, (r) => {
+          grilleEnVol = false;
+          if (r && r.ok && r.grille) { statut = null; charger(true); return; }
+          poserStatut('ko', T('tailleLireKo'), true); rendre();
+        });
+      });
       R.querySelectorAll('[data-pret-colis]').forEach((b) => b.addEventListener('click', () => enregistrer({ colis: b.getAttribute('data-pret-colis') })));
       const cc = q('[data-pret-cat-choisir]'); if (cc) cc.addEventListener('click', () => { if (arbre) { arbre = null; rendre(); } else chargerArbre([], ''); });
       R.querySelectorAll('[data-pret-noeud]').forEach((b) => b.addEventListener('click', () => {

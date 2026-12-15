@@ -21,7 +21,7 @@
 // 3. LA SÉRIE. Après « Publier », la série dit où elle en est (`prSerie`) : en ligne (identifiant rendu par le site), en
 //    cours, en attente, arrêtée (avec SA raison) — jamais « en ligne » sans l'identifiant.
 
-import { manquesDepot } from '../depot/regles.js';
+import { grilleEtat, manquesDepot } from '../depot/regles.js';
 
 const PR_ID = 'vrm_fiches_modifs';
 const PR_CHAMPS = ['titre', 'description', 'categorie', 'marque', 'modele', 'taille', 'etat', 'couleurs', 'matieres', 'colis', 'prix', 'min'];
@@ -187,10 +187,12 @@ function prSerie(jobs, cles) {
 // catégorie en a une, état, marque, titre, description sans case vide, couleur, colis), rangé dans l'ordre où il le
 // remplit : le PREMIER champ manquant est nommé (« Il manque : la taille »), les autres sous « Pourquoi ? ».
 const PR_ORDRE = ['photos', 'categorie', 'prix', 'taille', 'etat', 'marque', 'titre', 'description', 'couleurs', 'colis'];
-function prEtat(fiche, nPhotos) {
-  const m = manquesDepot(fiche || {}, Number(nPhotos) || 0, 'publier').manque;
+// `grille` : la grille de tailles servie par Vinted pour SA catégorie ({ options, sansTaille }) ou null (pas encore lue) ;
+// `grille` dit laquelle (« sans » · « lue » · « pas-lue ») pour que l'écran nomme « la taille (liste de Vinted à lire) ».
+function prEtat(fiche, nPhotos, grille = null) {
+  const m = manquesDepot(fiche || {}, Number(nPhotos) || 0, 'publier', grille).manque;
   const manque = PR_ORDRE.filter((k) => m.includes(k)).concat(m.filter((k) => !PR_ORDRE.includes(k)));
-  return { prete: !manque.length, manque, premier: manque[0] || '' };
+  return { prete: !manque.length, manque, premier: manque[0] || '', grille: grilleEtat(grille) };
 }
 // Les photos rangées pour le dépôt (le nombre posé sur la fiche), la même lecture partout.
 const prNPhotos = (f) => (f && f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0);

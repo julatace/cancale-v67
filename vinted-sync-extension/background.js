@@ -5392,9 +5392,9 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
-    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier', 'pretEnLigne'].includes(msg.action)) {
+    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier', 'pretEnLigne', 'pretGrille'].includes(msg.action)) {
       if (!(sender && sender.id === chrome.runtime.id)) { sendResponse({ ok: false, code: 'origine' }); return true; }
-      const p = msg.action === 'pretListe' ? prListe(msg, sender) : msg.action === 'pretModifier' ? prModifierFiche(msg) : msg.action === 'pretCategories' ? prCategories(msg) : msg.action === 'pretEnLigne' ? prMettreEnLigne(msg, sender) : prPublierPanneau(msg, sender);
+      const p = msg.action === 'pretListe' ? prListe(msg, sender) : msg.action === 'pretModifier' ? prModifierFiche(msg) : msg.action === 'pretCategories' ? prCategories(msg) : msg.action === 'pretEnLigne' ? prMettreEnLigne(msg, sender) : msg.action === 'pretGrille' ? prGrille(msg, sender) : prPublierPanneau(msg, sender);
       p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
       return true;
     }
@@ -18517,7 +18517,9 @@ async function rangerGrilleTailles(catalogId, json) {
   noterDiag('tailles_lues');
   // 5.569 (`modifannonce`) : la grille de CETTE catégorie (données publiques de Vinted : identifiant et libellé), publiée pour
   //    la feuille « Modifier les annonces » de VRM — le menu « Taille » ne montre que ce que Vinted a servi, jamais deviné.
-  if (garde.length) sansRejet(supabaseUpsert('app_data', [{ id: `vinted_tailles_${cat}`, data: { v: 1, cat: Number(cat), options: garde.filter((o) => o && Number.isSafeInteger(Number(o.id)) && typeof o.t === 'string').map((o) => ({ id: Number(o.id), t: String(o.t).slice(0, 40) })).slice(0, 300), at: new Date().toISOString() } }], 'id'), 'tailles_pub');
+  // 5.656 (publier-prepare-robot, « toutes les catégories ») : une catégorie lue SANS taille (un objet) est publiée aussi
+  //    (`sansTaille: true`, aucune option) — VRM sait alors qu'elle ne demande pas de taille, sans le deviner.
+  if (garde.length || sansTaille) sansRejet(supabaseUpsert('app_data', [{ id: `vinted_tailles_${cat}`, data: { v: 1, cat: Number(cat), ...(sansTaille ? { sansTaille: true } : {}), options: garde.filter((o) => o && Number.isSafeInteger(Number(o.id)) && typeof o.t === 'string').map((o) => ({ id: Number(o.id), t: String(o.t).slice(0, 40) })).slice(0, 300), at: new Date().toISOString() } }], 'id'), 'tailles_pub');
   if (!garde.length && !sansTaille) return { raison: "Vinted n'a rendu aucune taille pour cette catégorie" };
   return { options: garde, requis, sansTaille, codes: tout_codes(r.json), etats: optionsCodeDe(r.json, ['condition', 'status']) || [] };
 }
@@ -32198,7 +32200,7 @@ async function prRobotEtat(url, tabId) {
     for (const { cle, job } of l.slice(0, 30)) {
       const f = eff[job.brouillon];
       if (!f || f.retireeAt || cleNum(f.numero) !== cleNum(job.numero)) continue;
-      const e = GARDES_APP.prEtat(f, GARDES_APP.prNPhotos(f));
+      const e = GARDES_APP.prEtat(f, GARDES_APP.prNPhotos(f), (await prGrillePour(f.categorie)).grille);
       if (!e.prete) { attendent.push({ id: String(f.id), numero: String(job.numero), premier: e.premier }); continue; }
       if (ecartes.includes(cle)) continue;   // décoché dans la liste : reste en attente, pas reproposé avant la prochaine ouverture
       prets.push({ cle, numero: String(job.numero), titre: String(f.titre || '').slice(0, 120), prix: Number(f.prix) > 0 ? Math.round(Number(f.prix) * 100) / 100 : null, photo: prets.length < 3 ? await prVignette(job.numero) : '' });
@@ -32328,15 +32330,54 @@ async function prListe(msg, sender) {
     const taches = {};
     for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { cle: faCle(s, f.numero, cleNum), etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300), questions: prQuestions(j) }; }
     if (Object.values(taches).some((t) => t.etat === 'fait')) continue;   // (une tâche « brouillon » reste ici : SON « Mettre en ligne »)
+    const gr = await prGrillePour(f.categorie);   // la grille servie par Vinted pour SA catégorie (pas lue ⇒ null)
     out.push({ id: String(f.id), numero: String(f.numero).slice(0, 12), nPhotos: n, creeAt: String(f.creeAt || ''),
       champs: { titre: String(f.titre || ''), description: String(f.description || ''), categorie: String(f.categorie || ''), marque: String(f.marque || ''), modele: String(f.modele || ''), taille: String(f.taille || ''),
         etat: String(f.etat || ''), couleurs: Array.isArray(f.couleurs) ? f.couleurs.slice(0, 2) : [f.couleur, f.couleur2].filter(Boolean), matieres: Array.isArray(f.matieres) ? f.matieres.slice(0, 1) : [], colis: String(f.colis || ''),
         prix: Number(f.prix) > 0 ? Number(f.prix) : null, min: String(f.min || '') },
-      manque: GARDES_APP.manquesDepot(f, n, 'publier').manque, etat: GARDES_APP.prEtat(f, n), taches });
+      manque: GARDES_APP.manquesDepot(f, n, 'publier', gr.grille).manque, etat: GARDES_APP.prEtat(f, n, gr.grille),
+      grille: { cat: gr.cat, etat: gr.cat ? GARDES_APP.grilleEtat(gr.grille) : 'categorie', tailles: gr.grille ? gr.grille.options.map((o) => o.t).slice(0, 300) : [] }, taches });
   }
   out.sort((a, b) => String(b.creeAt).localeCompare(String(a.creeAt)));
   for (const x of out.slice(0, 12)) x.photo = await prVignette(x.numero);
   return { ok: true, site: ici.site, compte: ici.compte, articles: out.slice(0, 60) };
+}
+// 5.656 (« toutes les catégories, jamais deviné ») : la GRILLE de tailles servie par Vinted pour la catégorie d'une fiche
+//   (le chemin EXACT d'une catégorie finale du catalogue capté ⇒ son identifiant) : la grille apprise sur cet ordinateur,
+//   sinon celle publiée dans VRM (`vinted_tailles_{id}`). Rend { cat, grille } — grille null = pas encore lue (jamais un
+//   mot du chemin) ; cat '' = catégorie absente du catalogue (à choisir dans l'arbre).
+async function prGrillePour(categorie) {
+  const nc = (x) => libFiche(String(x == null ? '' : x).replace(/›/g, '>').replace(/\s*>\s*/g, ' > '));   // « › » = « > » (src/publier/categoriesVinted.js `normCategorie`)
+  const ch = nc(categorie);
+  if (!ch) return { cat: '', grille: null };
+  try { await chargerCataloguesPlateformes(); } catch (_) {}
+  const feuille = feuillesCatalogueVinted(_catVinted).find(([, c]) => nc(c) === ch);
+  if (!feuille) return { cat: '', grille: null };
+  const cat = feuille[0];
+  let st = null; try { st = (await chrome.storage.local.get(TAILLES_VU))[TAILLES_VU] || null; } catch (_) {}
+  const c = st && st[cat];
+  if (c && (c.sansTaille === true || (Array.isArray(c.options) && c.options.length))) return { cat, grille: { options: (c.options || []).map((o) => ({ id: Number(o.id), t: String(o.t) })), sansTaille: c.sansTaille === true } };
+  let r; try { r = await sbGet(`app_data?id=eq.vinted_tailles_${encodeURIComponent(cat)}&select=o:data->options,s:data->sansTaille`); } catch (_) { r = null; }
+  const x = Array.isArray(r) && r[0];
+  if (x && (x.s === true || (Array.isArray(x.o) && x.o.length))) return { cat, grille: { options: (Array.isArray(x.o) ? x.o : []).filter((o) => o && typeof o.t === 'string').map((o) => ({ id: Number(o.id), t: String(o.t) })), sansTaille: x.s === true } };
+  return { cat, grille: null };
+}
+// Le panneau : la grille de la catégorie choisie ; `lire` (SON toucher « Lire les tailles de Vinted ») la fait LIRE par la
+//   page « Vendre » de l'onglet de travail (`grilleTailles` : une lecture, aucune écriture chez Vinted), compte de l'onglet.
+async function prGrille(msg, sender) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
+  const g0 = await prGrillePour(String((msg && msg.categorie) || '').slice(0, 300));
+  if (!g0.cat) return { ok: true, cat: '', grille: null, etat: 'categorie' };
+  if (g0.grille || msg.lire !== true) return { ok: true, cat: g0.cat, grille: g0.grille, etat: GARDES_APP.grilleEtat(g0.grille) };
+  const o = ongletCarte(sender);
+  if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet', etat: 'pas-lue' };
+  const ici = await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null);
+  if (!ici.compte) return { ok: false, code: 'compte', etat: 'pas-lue' };
+  const acc = await compteDe(ici.compte); if (!acc) return { ok: false, code: 'compte', etat: 'pas-lue' };
+  const g = await grilleTailles(ici.compte, acc, g0.cat, {});
+  if (!g || g.raison) return { ok: false, code: 'lecture', raison: String((g && g.raison) || '').slice(0, 200), etat: 'pas-lue' };
+  const grille = { options: (g.options || []).map((x) => ({ id: Number(x.id), t: String(x.t) })), sansTaille: g.sansTaille === true };
+  return { ok: true, cat: g0.cat, grille, etat: GARDES_APP.grilleEtat(grille) };
 }
 // Les questions d'une tâche « un champ à choisir » que le panneau sait poser : celles qui portent une LISTE de choix servie
 // par le site (catégorie Leboncoin, Vestiaire…). La réponse ne vaut que si elle est dans cette liste (`prReponsesSures`).
@@ -47479,6 +47520,7 @@ var __gardesApp = (() => {
     feuilleAussi: () => feuilleAussi,
     ficheArticle: () => ficheArticle,
     friseAussi: () => friseAussi,
+    grilleEtat: () => grilleEtat,
     indexAttentes: () => indexAttentes,
     lancerPermis: () => lancerPermis,
     lienAnnonce: () => lienAnnonce,
@@ -47528,6 +47570,7 @@ var __gardesApp = (() => {
     rfLue: () => rfLue,
     rfPhrases: () => rfPhrases,
     rfSuivante: () => rfSuivante,
+    tailleOk: () => tailleOk,
     validerAutoFavoris: () => validerAutoFavoris,
     validerReglagesFavoris: () => validerReglagesFavoris
   });
@@ -50213,12 +50256,15 @@ ${lettre[1]}`;
     }
     return { photos: out, erreur: "" };
   }
-  var RE_SANS_TAILLE = /(^|[\s>/])(sacs?|bijoux|montres?|lunettes(?: de soleil)?|portefeuilles?|porte-?cles|maroquinerie|maison|beaute|parfums?|livres?|jouets?|jeux)(\s|$|>|\/)/;
-  var tailleDemandee = (categorie) => {
-    const c = plat(categorie).replace(/[-]/g, "-");
-    return !c || !RE_SANS_TAILLE.test(c);
-  };
-  function manquesDepot(fiche, nPhotos, mode = "publier") {
+  var grilleEtat = (g) => g && g.sansTaille === true ? "sans" : g && Array.isArray(g.options) && g.options.length ? "lue" : "pas-lue";
+  function tailleOk(fiche, grille) {
+    const t = str8(fiche && fiche.taille);
+    const e = grilleEtat(grille);
+    if (e === "sans") return true;
+    if (e === "lue") return !!t && grille.options.some((o) => o && plat(o.t) === plat(t));
+    return !!t;
+  }
+  function manquesDepot(fiche, nPhotos, mode = "publier", grille = null) {
     const f = fiche || {};
     const m = [];
     const desc = String(f.description == null ? "" : f.description).replace(/\r/g, "").trim();
@@ -50230,8 +50276,8 @@ ${desc}`);
       description: desc.length >= DESCRIPTION_DEPOT_MIN && !variablesRestantes(desc).length,
       categorie: !!str8(f.categorie),
       marque: !!str8(f.marque),
-      taille: !!str8(f.taille) || !tailleDemandee(f.categorie),
-      // (15 déc.) une catégorie sans taille (sac, bijou…) ne la demande pas
+      taille: tailleOk(f, grille),
+      // (15 déc.) la grille servie par Vinted pour SA catégorie (`grilleEtat`), jamais un mot du chemin
       etat: ETATS_DEPOT.some((e) => plat(e) === plat(f.etat)),
       couleurs: couleursDe(f).length > 0,
       colis: Object.prototype.hasOwnProperty.call(COLIS_DEPOT, str8(f.colis)),
@@ -50550,10 +50596,10 @@ ${desc}`);
     return r;
   }
   var PR_ORDRE = ["photos", "categorie", "prix", "taille", "etat", "marque", "titre", "description", "couleurs", "colis"];
-  function prEtat(fiche, nPhotos) {
-    const m = manquesDepot(fiche || {}, Number(nPhotos) || 0, "publier").manque;
+  function prEtat(fiche, nPhotos, grille = null) {
+    const m = manquesDepot(fiche || {}, Number(nPhotos) || 0, "publier", grille).manque;
     const manque = PR_ORDRE.filter((k) => m.includes(k)).concat(m.filter((k) => !PR_ORDRE.includes(k)));
-    return { prete: !manque.length, manque, premier: manque[0] || "" };
+    return { prete: !manque.length, manque, premier: manque[0] || "", grille: grilleEtat(grille) };
   }
   var prNPhotos = (f) => f && f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
   var PR_CASES = {
