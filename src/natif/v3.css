@@ -881,6 +881,12 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-valeur { grid-column: 3 !important; grid-row: 1 !important; align-self: start !important; }
   :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-sous { grid-column: 2 / span 2 !important; grid-row: 2 !important; align-self: start !important; min-width: 0 !important; margin-top: 0 !important; }
 }
+/* (15 déc., intégration avec la ligne du transport de main) La 3e ligne (`sous2`, transport) sous cette grille : l'écart de 2 px
+   entre les lignes s'ajoute déjà, elle descend de 8 au lieu de 10 — la rangée garde la hauteur de la v4 (onglets-v3 V8). */
+@layer vrm-v3 { :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-sous2 { grid-column: 1 / -1 !important; grid-row: 3 !important; margin-top: 8px !important; } }
+/* … et la ligne N° · limite garde sa hauteur lue (20) pendant l'attente : vide (N° pas encore su), elle faisait 17 et la ligne du
+   transport remontait de 3 px puis redescendait (onglets-v3 V1). */
+@layer vrm-v3 { :root:root:root body .n-vt-rang.n-v3-ligne:is([data-vn-rang], [data-vn-route]) .n-v3-ligne-sous { min-height: 20px !important; } }
 /* (14 déc., finition) « · 27 dates limites à vérifier » dans l'en-tête d'À envoyer : son nombre change pendant la lecture (26 → 27) ;
    en bloc insécable aux chiffres de même chasse, il ne fait plus bouger le texte autour (onglets-v3 V1, layout-shift 0,0001). */
 @layer vrm-v3 { :root:root body .n-vn-a-verifier-n { display: inline-block !important; white-space: nowrap !important; font-variant-numeric: tabular-nums !important; } }
