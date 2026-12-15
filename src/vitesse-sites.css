@@ -33,3 +33,10 @@
 .vrm-vit-entete .vrm-logo-site svg { width: 18px; height: 18px; }
 .vrm-vit-col-nom { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60px; }
 .vrm-vit-carte .n-pourquoi { margin-top: 8px; }
+
+/* Téléphone : la colonne du modèle garde « sur 14 ventes » en entier ; les sites se reconnaissent à leur logo
+   (le nom reste lu par le lecteur d'écran). */
+@media (max-width: 480px) {
+  .vrm-vit-ligne { grid-template-columns: minmax(0, 1fr) repeat(var(--vrm-vit-cols, 4), 46px); }
+  .vrm-vit-entete .vrm-vit-col-nom { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
