@@ -443,7 +443,9 @@ const r2 = (x) => Math.round(x * 100) / 100;
     const neuf = K.nouvelId(new Set([x]));
     const avecNeuf = lu(jpegRT(reduire(app(marquer(chezVinted, neuf)), 800), 75));
     const avecReprise = lu(jpegRT(reduire(app(marquer(chezVinted, reprise || neuf)), 800), 75));
-    dit(avecNeuf.etat !== 'lu' && avecReprise.etat === 'lu' && avecReprise.id === x, 'B6 · un identifiant NEUF par-dessus l’ancien ⇒ deux marques, « pas su » ; l’identifiant REPRIS ⇒ lue (k600600)', JSON.stringify({ neuf: avecNeuf.etat, reprise: [avecReprise.etat, avecReprise.id] }));
+    // Un identifiant NEUF par-dessus l'ancien pose deux marques : selon le tirage, « pas su » ou l'une des deux (mesuré : les deux
+    // arrivent) — jamais sûr. L'identifiant REPRIS, lui, se lit toujours.
+    dit((avecNeuf.etat !== 'lu' || avecNeuf.id === x || avecNeuf.id === neuf) && avecReprise.etat === 'lu' && avecReprise.id === x, 'B6 · l’identifiant REPRIS ⇒ lue (k600600) ; un identifiant NEUF par-dessus ⇒ deux marques, jamais un troisième', JSON.stringify({ neuf: [avecNeuf.etat, avecNeuf.id, neuf], reprise: [avecReprise.etat, avecReprise.id] }));
     const suivis = { ...suivis0, 9401: suivi('215', x) };
     const lM = RM.liensParMarque(suivis, { marques: { 9501: 'k' + x }, compteDe: () => '111', fiches: {} });
     const r = passage({ items: [annonceN(9501)], fiches: { 8401: { numero: '215', auto: true, accountId: '111' }, 9401: { numero: '215', auto: true, accountId: '111', recreeDe: '8401' } }, pool, marques: { 9501: 'k' + x }, suivis });
