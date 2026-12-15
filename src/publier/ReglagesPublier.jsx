@@ -38,15 +38,13 @@ export default function ReglagesPublier({ valeur, onChange, comptes = [] }) {
         <Pourquoi>{tr('pubr.sitesPq')}</Pourquoi>
       </Groupe>
       <Groupe titre={tr('pubr.g.description')}>
-        <label className="n-champ" style={{ margin: '0 0 8px' }}>
+        <label className="n-champ">
           <span className="n-champ-libelle">{tr('pubr.descLib')}</span>
-          <span className="n-champ-ligne" style={{ alignItems: 'stretch' }}>
-            <textarea className="n-champ-saisie" style={{ height: 'auto', minHeight: 120, padding: '10px 0', resize: 'vertical' }} rows={5} maxLength={5000}
-              value={texte} placeholder={tr('pubr.descPh')} onChange={(e) => setTexte(e.target.value)}
-              onBlur={() => { if (texte !== R.description.global) poser('description', texte); }} data-pubr-description=""/>
-          </span>
+          <textarea style={{ width: '100%', boxSizing: 'border-box', minHeight: 120, padding: '10px 12px', resize: 'vertical', borderRadius: 'var(--n-r-bouton)', border: 0, background: 'var(--n-carte-2)', color: 'var(--n-encre)', font: 'var(--n-t-corps)', lineHeight: 1.45 }} rows={5} maxLength={5000}
+            value={texte} placeholder={tr('pubr.descPh')} onChange={(e) => setTexte(e.target.value)}
+            onBlur={() => { if (texte !== R.description.global) poser('description', texte); }} data-pubr-description=""/>
         </label>
-        {apercu ? <Rangee titre={tr('pubr.apercu')} sousTitre={apercu} sousLignes={4} attrs={{ 'data-pubr-apercu': '' }}/> : null}
+        {apercu ? <Rangee titre={tr('pubr.apercu')} sousTitre={apercu} sousLignes={2} attrs={{ 'data-pubr-apercu': '' }}/> : null}
         <Pourquoi>{tr('pubr.descPq')}</Pourquoi>
       </Groupe>
     </div>

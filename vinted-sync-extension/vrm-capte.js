@@ -99,7 +99,7 @@
     pub_ko: { fr: 'Pas parti : VRM n’a pas répondu. Réessaie.', en: 'Not sent: VRM didn’t answer. Try again.', es: 'No enviado: VRM no respondió. Reinténtalo.', it: 'Non partito: VRM non ha risposto. Riprova.', de: 'Nicht gesendet: VRM hat nicht geantwortet. Erneut versuchen.' },
     pub_cours: { fr: 'Je publie N° {num}…', en: 'Publishing No. {num}…', es: 'Publico N.º {num}…', it: 'Pubblico N. {num}…', de: 'Ich veröffentliche Nr. {num}…' },
     pub_en_ligne: { fr: '{k}/{n} en ligne · N° {num}', en: '{k}/{n} online · No. {num}', es: '{k}/{n} en línea · N.º {num}', it: '{k}/{n} online · N. {num}', de: '{k}/{n} online · Nr. {num}' },
-    pub_suivante: { fr: '{k}/{n} en ligne · prochain dans {m} min', en: '{k}/{n} online · next in {m} min', es: '{k}/{n} en línea · siguiente en {m} min', it: '{k}/{n} online · prossimo tra {m} min', de: '{k}/{n} online · nächster in {m} Min.' },
+    pub_suivante: { fr: '{k}/{n} en ligne · prochain dans {m}\u00a0min', en: '{k}/{n} online · next in {m}\u00a0min', es: '{k}/{n} en línea · siguiente en {m}\u00a0min', it: '{k}/{n} online · prossimo tra {m}\u00a0min', de: '{k}/{n} online · nächster in {m}\u00a0Min.' },
     pub_pause: { fr: 'Pause', en: 'Pause', es: 'Pausa', it: 'Pausa', de: 'Pause' },
     pub_reprendre: { fr: 'Reprendre', en: 'Resume', es: 'Reanudar', it: 'Riprendi', de: 'Fortsetzen' },
     pub_arreter: { fr: 'Arrêter', en: 'Stop', es: 'Detener', it: 'Ferma', de: 'Stoppen' },
