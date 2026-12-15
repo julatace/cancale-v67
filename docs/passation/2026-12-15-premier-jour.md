@@ -51,7 +51,12 @@ existant, à trancher par Julien s'il fait doublon) ; l'aide « Téléphone ou o
   carte, câblage, 5 langues, visuel. `--prouve` : 8 mutations, toutes rouges. Sur `origin/main` : rouge.
 - Banc `scripts/bancs/premiers-pas.cjs` (390 tactile et 1512, clair et sombre) : rien reçu ⇒ rien coché ; panne ⇒ « pas su » ;
   pont factice + capture du compte ⇒ coché ; toucher une étape ne coche rien ; carte ×, rechargement, menu ;
-  S : CLS 0 de la page pendant que les étapes arrivent et partent, hauteur unique de la carte, aucun bouton qui bouge pendant
+  T : l'extension ARRIVE page ouverte, l'étape en cours change (extension → leboncoin) : CLS 0 depuis son arrivée ;
+  S : CLS 0 de la page, hauteur unique de la carte, aucun bouton qui bouge pendant
   un swipe (CDP, vertical et horizontal) ou une molette (écart de chaque bouton à la page mesuré à chaque image), cibles ≥ 44 px.
+  Mutations du banc (CSS injecté) : `BANC_MUTATION=hauteur` ⇒ S7 rouge (0,0083) ; `BANC_MUTATION=colle` ⇒ S3 rouge (409 px).
+- La carte d'Aujourd'hui : la grille v4 (comptes reliés) ne pose pas `haut` (ni « Bien démarrer ») ; la carte y vit TOUT en bas
+  (`premiersPas`, comme la suggestion : son arrivée ne pousse rien). Sans compte, elle vient avec « Bien démarrer » dans `haut`.
+- `budget-vitesse` (112 contrôles) et `audit-coherence` : verts.
 
 Geste de Julien : aucun.
