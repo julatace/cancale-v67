@@ -19,9 +19,10 @@ const vide = () => { const b = P.base(); b.rows = b.rows.filter((r) => /^ext_app
     if (etat !== 'rempli' && th === 'sombre' && W === 1512) continue;
     process.env.BANC_LENT = etat === 'lent' ? '8000' : ''; process.env.BANC_PANNE = etat === 'panne' ? '1' : '';
     const b = etat === 'vide' ? vide() : P.base({ comptes: 3, formeReelle: true, ventesNumerotees: true });
-    const o = await P.ouvrir(P.chromium && nav, { W, sombre: th === 'sombre', b, url: `/?tab=${e}` });
+    let o = null; try {
+    o = await P.ouvrir(nav, { W, sombre: th === 'sombre', b, url: `/?tab=${e}` });
     const cons = []; o.pg.on('console', (m) => { if (m.type() === 'error') cons.push(m.text().slice(0, 160)); });
-    if (etat === 'lent') await o.pg.waitForTimeout(2500); else await P.pret(o.pg);
+    if (etat === 'lent') await o.pg.waitForTimeout(2500); else { await P.pret(o.pg); await o.pg.waitForTimeout(Number(process.env.ATTENTE || 6000)); }
     const nom = `${e}-${etat}-${W}-${th}`;
     await o.pg.screenshot({ path: path.join(SHOTS, nom + '.png'), fullPage: false });
     if (etat === 'rempli' && process.env.LONG) {
@@ -39,7 +40,8 @@ const vide = () => { const b = P.base(); b.rows = b.rows.filter((r) => /^ext_app
     });
     rapport.push({ nom, erreurs: o.erreurs.slice(0, 4), console: cons.filter((c) => !/Failed to load resource|ERR_|net::/.test(c)).slice(0, 4), ...info });
     console.log(nom, JSON.stringify({ e: o.erreurs.slice(0, 2), c: cons.slice(0, 2), ...info }));
-    await o.ctx.close();
+    } catch (err) { console.log(e, etat, W, th, 'ERREUR', String(err).slice(0, 120)); }
+    if (o) await o.ctx.close().catch(() => {});
   }
   fs.writeFileSync(path.join(SHOTS, 'rapport.json'), JSON.stringify(rapport, null, 1));
   await nav.close(); P.srv.close();

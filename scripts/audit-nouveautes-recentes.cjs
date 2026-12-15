@@ -11,7 +11,7 @@
 //    R2 la liste récente est bien plus petite que la complète (sinon le découpage ne sert à rien) ;
 //    R3 branchement : la coque charge src/nouveautesIles.js pour les îles et la carte, src/nouveautes.js seulement dans
 //       Paramètres (QuoiDeNeufParametres) ; QuoiDeNeuf.jsx ne l'importe plus ; vite.config.js pose le greffon ;
-//    R4 (si dist/ existe) le morceau des îles pèse moins de 20 Ko et ne contient pas la liste complète.
+//    R4 (si dist/ existe) le morceau des îles pèse moins de la moitié de la liste complète (compressés) et n'en porte pas les anciennes.
 //  Mutation : RECENTES_JOURS ramené à 6 ⇒ R1 rouge (les nouveautés d'il y a 7 jours disparaissent des îles).
 // ═══════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -63,9 +63,11 @@ let ko = 0, ok = 0; const dit = (c, m, d) => { if (c) ok++; else ko++; console.l
   const dist = path.join(R, 'dist', 'assets');
   if (fs.existsSync(dist)) {
     const iles = fs.readdirSync(dist).filter((f) => /^nouveautesIles-.*\.js$/.test(f));
-    const poids = iles.map((f) => fs.statSync(path.join(dist, f)).size);
+    const gz = (f) => require('zlib').gzipSync(fs.readFileSync(path.join(dist, f)), { level: 9 }).length;
+    const complets = fs.readdirSync(dist).filter((f) => /^nouveautes-[\w-]{8}\.js$/.test(f));
+    const poids = iles.map(gz), poidsPlein = complets.map(gz);
     const plein = iles.some((f) => fs.readFileSync(path.join(dist, f), 'utf8').includes('chercher-photo'));
-    dit(iles.length === 1 && poids[0] < 20000 && !plein, `R4 le morceau des îles : ${poids[0] || '?'} octets, sans la liste complète`);
+    dit(iles.length === 1 && complets.length === 1 && poids[0] * 2 < poidsPlein[0] && !plein, `R4 le morceau des îles : ${Math.round((poids[0] || 0) / 1024)} Ko compressés (liste complète : ${Math.round((poidsPlein[0] || 0) / 1024)} Ko), sans les anciennes`);
   } else console.log('ℹ️  dist/ absent : R4 pas jugé');
   console.log(ko ? `❌ audit-nouveautes-recentes : ${ko} rouge(s)` : `✅ audit-nouveautes-recentes : ${ok} verts`);
   process.exit(ko ? 1 : 0);

@@ -52,9 +52,9 @@ const nouveautesRecentes = () => ({
   name: 'vrm-nouveautes-recentes',
   async load(id) {
     if (!/[\\/]src[\\/]nouveautesRecentes\.js$/.test(id.split('?')[0])) return null;
-    const { recentesSource } = await import('./src/nouveautesRecentesBuild.js?v=' + Date.now());
-    const { NOUVEAUTES } = await import('./src/nouveautes.js?v=' + Date.now());
-    const { TRADUCTIONS_NOUVEAUTES } = await import('./src/nouveautesLangues.js?v=' + Date.now());
+    const { recentesSource } = await import('./src/nouveautesRecentesBuild.js');
+    const { NOUVEAUTES } = await import('./src/nouveautes.js');
+    const { TRADUCTIONS_NOUVEAUTES } = await import('./src/nouveautesLangues.js');
     return recentesSource(NOUVEAUTES, TRADUCTIONS_NOUVEAUTES, Date.now());
   },
 });
