@@ -55,5 +55,12 @@ Pas repris (volontairement ou pas encore) : les champs tapés et non enregistré
 - `node scripts/audit-reprise-partout.cjs` : vert ; `--mutation=accepte|lot|titre|cablage|rejeu|lien` : chacune rouge.
 - Banc `scripts/bancs/reprise-partout.cjs` (dist/, données inventées, 390 sombre tactile et 1512 clair) : chaque parcours ouvert
   par SON chemin, RECHARGÉ à chaque étape, même feuille / même étape ; fermé ⇒ ne revient pas ; aucune commande déposée.
-  Résultats et sur origin/main : voir la PR.
-- Audits verts : reprise-rechargement, reprise-ecran, reprise-synchro, traduction, quoi-de-neuf, article-pas-paire.
+  13 parcours (fiche témoin, calculette, prix-partout, stats-achats, publier-partout, completer, en-attente, atelier-vente,
+  séance, inventaire du stock, scanner (depuis Achats), Paramètres en 2 étapes, Organisation) : **verts à 390 et à 1512**
+  (6/0 par feuille, 7/0 Paramètres, 5/0 Organisation). Lancer un parcours : `PARCOURS=scanner VUES=390-sombre node …`.
+- **Échoue sur origin/main** (`git archive` 99bdb9c40b, même banc copié dedans) : calculette, prix-partout, Paramètres,
+  Organisation, Compléter ⇒ S2 rouge (« la même feuille revient » : rien). **Mutation** : retirer `prix-partout` et
+  `calculette` de la liste blanche dans le paquet construit ⇒ S2 rouge sur les deux.
+- Paramètres à l'ordinateur : la catégorie y est le sommaire (`catActive`), pas une page ; elle est notée et revient à sa
+  place (sommaire marqué, colonne défilée) ; la sous-page revient (« Comptes eBay » rechargée ⇒ « Comptes eBay »).
+- Audits verts : reprise-partout, reprise-rechargement, reprise-ecran, reprise-synchro, traduction, coherence, quoi-de-neuf, article-pas-paire, stockage-sur ; `npm run build` vert (sans minification : la machine tuait les constructions minifiées).
