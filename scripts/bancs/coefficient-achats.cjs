@@ -71,8 +71,11 @@ function releve() {
       J.dit(vue, 'P1 tout capté ⇒ « relier toi-même ? »', p1, JSON.stringify(await etat(pg)));
       J.dit(vue, 'P1 l’exemple animé est montré, nommé « Exemple »', await pg.locator('[data-sa-exemple]').count() === 1);
       J.dit(vue, 'P1 aucun chiffre estimé avant la fin du parcours', await chiffresEstimes(pg) === 0);
-      const rel = await pg.evaluate(() => { const e = document.querySelector('[data-sa-parcours]'); return e ? [e.getAttribute('data-sa-relies'), e.getAttribute('data-sa-relies-sur')] : null; });
-      J.dit(vue, 'P1 « 6 ventes sur 36 déjà reliées » (prix d’achat relié, par identité)', rel && rel[0] === '6' && rel[1] === '36', JSON.stringify(rel));
+      // Le relevé lu à cet instant (l'app peut avoir republié le sien, celui du vendeur inventé) : N reliées sur M, la même règle.
+      const rel = await pg.evaluate(() => { const e = document.querySelector('[data-sa-parcours]'); let v = null; try { v = JSON.parse(localStorage.getItem('vrm_stats_ventes') || 'null'); } catch (_) { /* rien */ }
+        const l = v && Array.isArray(v.l) ? v.l.filter((r) => !r[10]) : null;
+        return e ? [e.getAttribute('data-sa-relies'), e.getAttribute('data-sa-relies-sur'), l ? String(l.filter((r) => r[5] != null && r[5] !== '').length) : '?', l ? String(l.length) : '?'] : null; });
+      J.dit(vue, 'P1 « N ventes sur M déjà reliées » = le relevé lu (prix d’achat relié, par identité)', rel && rel[1] !== '' && rel[0] === rel[2] && rel[1] === rel[3], JSON.stringify(rel));
       J.dit(vue, 'P6 un seul bouton plein', await pleins(pg) === 1, String(await pleins(pg)));
       await capture(pg, `coef-${vue}-1-relier`);
       // P2
@@ -96,6 +99,7 @@ function releve() {
       const p4 = await attendre(pg, () => { const e = document.querySelector('[data-sa-coef]'); return e && e.getAttribute('data-sa-coef') === 'lu'; });
       const e4 = await etat(pg);
       J.dit(vue, 'P4 « C’est bon » ⇒ le coefficient estimé', p4 && Number(e4.valeur) > 10, JSON.stringify(e4));
+      await attendre(pg, () => { try { return (JSON.parse(localStorage.getItem('vrm_coef_parcours') || 'null') || {}).comptes === 'oui'; } catch (_) { return false; } });
       const rep = await pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('vrm_coef_parcours') || 'null'); } catch (_) { return null; } });
       J.dit(vue, 'P4 SA réponse est écrite (synchronisée) avec les comptes confirmés', rep && rep.relier === 'estimer' && rep.comptes === 'oui' && rep.confirmes.length >= 3, JSON.stringify(rep));
       J.dit(vue, 'P4 la ligne « comptes confirmés · Revoir »', await pg.locator('[data-sa-rappel] [data-sa-revoir]').count() === 1);

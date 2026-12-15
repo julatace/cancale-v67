@@ -70,7 +70,7 @@ export default {
   "sa.coef.ventesPasLuesLigne": "Öffne einmal Verkäufe, hier.",
   "sa.coef.ouvrirVentes": "Verkäufe öffnen",
   "sa.coef.nVentes": {"one": "{n} Verkauf", "other": "{n} Verkäufe"},
-  "sa.coef.coutMoyen": "Durchschnittskosten eines Kaufs",
+  "sa.coef.coutMoyen": "Ø Einkaufskosten",
   "sa.coef.venteMoyenne": "Durchschnittsverkauf",
   "sa.coef.beneficeEstime": "geschätzter Gewinn",
   "sa.coef.parArticle": "Differenz pro Artikel",

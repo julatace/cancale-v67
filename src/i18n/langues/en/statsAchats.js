@@ -70,7 +70,7 @@ export default {
   "sa.coef.ventesPasLuesLigne": "Open Sales once, here.",
   "sa.coef.ouvrirVentes": "Open Sales",
   "sa.coef.nVentes": {"one": "{n} sale", "other": "{n} sales"},
-  "sa.coef.coutMoyen": "average purchase cost",
+  "sa.coef.coutMoyen": "average cost",
   "sa.coef.venteMoyenne": "average sale",
   "sa.coef.beneficeEstime": "estimated profit",
   "sa.coef.parArticle": "gap per item",
