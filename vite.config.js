@@ -305,7 +305,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [nouveautesRecentes(), francaisDiffere(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
+  plugins: [francaisDiffere(), nouveautesRecentes(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },
