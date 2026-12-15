@@ -49,7 +49,7 @@ function juger() {
   dit(/if \(act === 'recreer'\) \{[^\n]*setChoixRepub\(\[ch\]\)/.test(CPT) && !/act === 'recreer'\) \{ republierAgir/.test(CPT), 'R7 articles qui dorment : « Republier » ouvre le choix');
   dit(/data-sb-avant-republier=\{String\(it\.id\)\} data-republier-choix="1" onClick=\{republier\}/.test(CPT) && /fermer\(\); setChoixRepub\(\[a\]\);/.test(CPT), 'R8 Studio (la paire au premier plan) : « Republier » ouvre le choix');
   dit(/if\(d\.choix\)\{ d\.choix=false; setChoixRepub\(c\); return; \}/.test(CPT) && /id: 'republier-num', num: String\(n\), choix: true/.test(AP)
-    && /DEMANDE_REPUB_MAIN\.choix = !!d\.choix/.test(AP) && /feuille: 'repub-main', num: a\.num, choix: !!a\.choix/.test(AC), 'R9 fiche d\'un article : « Republier » ouvre le choix');
+    && /DEMANDE_REPUB_MAIN\.choix = !!d\.choix/.test(AP) && /feuille: 'repub-main', num: a\.num, \.\.\.\(a\.choix \? \{ choix: true \} : \{\}\)/.test(AC), 'R9 fiche d\'un article : « Republier » ouvre le choix');
   dit(/demanderActionAnnonces\(k === 'recreer' \|\| k === 'main' \? 'republier' : k, sel\)/.test(EG) && !/cle: 'main'/.test(EG), 'R10 Annonces : UN geste « Republier » (plus « à la main » à part), qui ouvre le choix');
   dit(/const republierPrio = \(\{ ids, compte \}\) => demanderActionAnnonces\('republier'/.test(EG) && /const republierUne = \(x\) => demanderActionAnnonces\('republier'/.test(EG)
     && /demanderActionAnnonces\('republier', \[\{ uid: String\(l\.compte/.test(EG) && !/republierDansApp\(/.test(EG), 'R11 liste du jour, plus vues, plan des dormantes : le choix, jamais l\'automatique direct');
