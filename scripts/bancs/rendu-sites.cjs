@@ -124,8 +124,9 @@ const dit = (ok, quoi, d) => { if (ok) verts++; else rouges++; console.log((ok ?
 async function ecran(nav, W, theme, e) {
   const sombre = theme === 'sombre', ou = `${e.cle} ${W} ${theme}`;
   const b = base();
-  const o = await P.ouvrir(nav, { W, sombre, b, url: '/' + e.url, api: B.apiVolume, ls: { vrm_design_v2: '1' } });
+  let o = null;
   try {
+    o = await P.ouvrir(nav, { W, sombre, b, url: '/' + e.url, api: B.apiVolume, ls: { vrm_design_v2: '1' } });
     await P.pret(o.pg); await o.pg.waitForTimeout(ATTENTE);
     if (e.evt) { await o.pg.evaluate(({ nom, detail }) => window.dispatchEvent(new CustomEvent(nom, { detail })), e.evt); await o.pg.waitForTimeout(ATTENTE); }
     await o.pg.screenshot({ path: path.join(SORTIE, `${e.cle}-${W}-${theme}.png`) }).catch(() => {});
@@ -145,16 +146,28 @@ async function ecran(nav, W, theme, e) {
       dit(!eBad.length && !m.palies, `M5 ${ou} : états de site dits par un mot (aucune marque pâlie sans mot)`, { eBad: eBad.slice(0, 4), palies: m.palies });
       dit(!m.debord && !o.erreurs.length, `M6 ${ou} : rien ne déborde, aucune erreur`, { debord: m.debord, erreurs: o.erreurs.slice(0, 2) });
     }
-  } catch (err) { rouges++; console.log(`  ❌ ${ou} : ${String(err.message || err).slice(0, 300)}`); }
-  await o.ctx.close();
+  } catch (err) {
+    if (o) await o.ctx.close().catch(() => {});
+    // Machine partagée : un onglet tué faute de mémoire n'est pas un défaut du rendu ⇒ on rejoue la vue UNE fois.
+    if (/crash/i.test(String(err.message || err)) && !e.rejoue) return 'crash';
+    rouges++; console.log(`  ❌ ${ou} : ${String(err.message || err).slice(0, 300)}`); return;
+  }
+  await o.ctx.close().catch(() => {});
 }
 
 async function principal() {
   await new Promise((r) => P.srv.listen(P.PORT, r));
-  const nav = await P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
+  let nav = await lancer();
   try {
-    for (const W of LARGEURS) for (const th of THEMES) for (const e of ECRANS) await ecran(nav, W, th, e);
-  } finally { await nav.close(); P.srv.close(); }
+    for (const W of LARGEURS) for (const th of THEMES) for (const e of ECRANS) {
+      if ((await ecran(nav, W, th, e)) === 'crash') {
+        console.log(`  ↻ ${e.cle} ${W} ${th} : onglet tué (mémoire), navigateur relancé, vue rejouée`);
+        await nav.close().catch(() => {}); nav = await lancer();
+        await ecran(nav, W, th, { ...e, rejoue: true });
+      }
+    }
+  } finally { await nav.close().catch(() => {}); P.srv.close(); }
   fs.writeFileSync(path.join(SORTIE, 'rapport.json'), JSON.stringify(rapport, null, 1));
   if (INVENTAIRE) { console.log(`\nInventaire : ${rapport.length} vues — ${SORTIE}`); return; }
   console.log(`\n${rouges ? '❌' : '✅'} rendu-sites : ${verts} vert(s), ${rouges} rouge(s) — captures : ${SORTIE}`);

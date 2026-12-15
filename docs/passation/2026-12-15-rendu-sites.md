@@ -31,8 +31,8 @@ l'état était un texte gris sans repère. « Ce qui part » (Publier ailleurs) 
   - `PastilleSite` : marque 14 + nombre (13/600, chiffres alignés), « 999+ » au-delà ; le sélecteur de sites l'utilise.
   - `EtatSite` : marque + point + MOT (En ligne · Brouillon · En pause · Vendu · Pas publié · À confirmer). Il ne calcule
     rien : `etatVisuelSite` range le mot de la règle (`src/ficheSites.js`, `<enligne-regle>`, `publierAilleurs.js`).
-    « Publiée » (créée par VRM, pas encore relue) = **À confirmer**, jamais « En ligne ». Point vert = en ligne, ambre =
-    à confirmer ; le reste neutre.
+    « Publiée » (créée par VRM, pas encore relue) = **À confirmer**, jamais « En ligne ». Point vert = en ligne, point
+    à moitié plein + mot en gras = à confirmer (le geste, `--n-ambre`, sans orange) ; le reste neutre.
   - `ApercuAnnonce` : l'annonce telle qu'elle apparaîtra — Vinted (photo en hauteur, prix d'abord), Leboncoin (photo en
     largeur, titre d'abord), eBay (photo à gauche, texte à droite), Vestiaire (photo carrée, marque d'abord) — dans les
     jetons de VRM ; « — » pour ce qui manque. Posé dans « Ce qui part » de Publier ailleurs (les `data-pa-*` gardés).
