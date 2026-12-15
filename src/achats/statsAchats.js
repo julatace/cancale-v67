@@ -26,7 +26,11 @@ export const CLE_STATS_ACHATS = 'vrm_achats_stats';
 export const EVT_STATS_ACHATS = 'vrm:stats-achats';
 export const EVT_OUVRIR_STATS_ACHATS = 'vrm:stats-achats-ouvrir';
 // (15 déc., lot stats-achats-2 — Julien : « mois, année, tout ») + « Tout » : depuis le début de la publication (`depuis`, 24 mois).
-export const PERIODES_ACHATS = Object.freeze(['j7', 'j30', 'm12', 'tout']);
+export const PERIODES_ACHATS = Object.freeze(['j7', 'j30', 'm12', 'tout', 'jour', 'semaine', 'mois']);
+// (15 déc., Julien : « mets les statistiques d'achat dans Ma journée ») Les périodes de MA JOURNÉE (le sélecteur Jour · Semaine ·
+// Mois des indicateurs, src/natif/ecrans/IndicateursJournee.jsx) : aujourd'hui, la semaine du lundi, le mois du 1er — en cours,
+// donc sans évolution (une période pas finie ne se compare pas à une période finie).
+export const PERIODES_JOURNEE = Object.freeze(['jour', 'semaine', 'mois']);
 export const SITES_ACHATS = Object.freeze(['vinted', 'leboncoin', 'ebay', 'vestiaire', 'hors']);
 // La publication remonte 24 mois : l'évolution de « 12 mois » compare aux 12 mois d'avant.
 export const MOIS_PUBLIES = 24;
@@ -70,6 +74,18 @@ export function lireLigne(r) {
 // d'avant (`avant` null : l'évolution ne se dit pas).
 export function bornesPeriode(periode, maintenant = Date.now(), depuis = null) {
   const p = PERIODES_ACHATS.includes(periode) ? periode : 'j30';
+  if (PERIODES_JOURNEE.includes(p)) {
+    const d = new Date(debutJour(maintenant));
+    if (p === 'semaine') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    if (p === 'mois') d.setDate(1);
+    const fin = new Date(d);
+    if (p === 'jour') fin.setDate(fin.getDate() + 1); else if (p === 'semaine') fin.setDate(fin.getDate() + 7); else fin.setMonth(fin.getMonth() + 1);
+    const cases = [];
+    for (const c = new Date(d); c.getTime() < fin.getTime(); c.setDate(c.getDate() + 1)) { const b = new Date(c); b.setDate(b.getDate() + 1); cases.push({ cle: jourCle(c), de: c.getTime(), a: b.getTime() }); }
+    // Les jours COMPTÉS pour les moyennes : du début de la période à la fin d'aujourd'hui (la période n'est pas finie).
+    const finJour = debutJour(maintenant) + 864e5;
+    return { periode: p, de: d.getTime(), a: fin.getTime(), pas: 'jour', cases, jours: Math.max(1, Math.round((finJour - d.getTime()) / 864e5)), avant: null };
+  }
   if (p === 'tout') {
     const d0 = new Date(maintenant); d0.setHours(0, 0, 0, 0); d0.setDate(1);
     const dep = Number(depuis);
