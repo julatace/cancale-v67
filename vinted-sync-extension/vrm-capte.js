@@ -88,6 +88,25 @@
     lu_codes: { fr: ['{n} code de retrait', '{n} codes de retrait'], en: ['{n} pickup code', '{n} pickup codes'], es: ['{n} código de recogida', '{n} códigos de recogida'], it: ['{n} codice di ritiro', '{n} codici di ritiro'], de: ['{n} Abholcode', '{n} Abholcodes'] },
     lu_versements: { fr: ['{n} versement', '{n} versements'], en: ['{n} payout', '{n} payouts'], es: ['{n} pago', '{n} pagos'], it: ['{n} pagamento', '{n} pagamenti'], de: ['{n} Auszahlung', '{n} Auszahlungen'] },
     lu_numerotes: { fr: ['{n} numéro', '{n} numéros'], en: ['{n} number', '{n} numbers'], es: ['{n} número', '{n} números'], it: ['{n} numero', '{n} numeri'], de: ['{n} Nummer', '{n} Nummern'] },
+    // 5.656 (`publierpret`) : le robot qui DEMANDE avant de publier ce qui a été préparé pour CE compte.
+    pub_q: { fr: ['1 article prêt à publier. Je le publie ?', '{n} articles prêts à publier. Je les publie ?'], en: ['1 item ready to publish. Shall I publish it?', '{n} items ready to publish. Shall I publish them?'], es: ['1 artículo listo para publicar. ¿Lo publico?', '{n} artículos listos para publicar. ¿Los publico?'], it: ['1 articolo pronto da pubblicare. Lo pubblico?', '{n} articoli pronti da pubblicare. Li pubblico?'], de: ['1 Artikel bereit. Soll ich ihn veröffentlichen?', '{n} Artikel bereit. Soll ich sie veröffentlichen?'] },
+    pub_oui: { fr: 'Publier', en: 'Publish', es: 'Publicar', it: 'Pubblica', de: 'Veröffentlichen' },
+    pub_tard: { fr: 'Plus tard', en: 'Later', es: 'Más tarde', it: 'Più tardi', de: 'Später' },
+    pub_voir: { fr: 'Voir', en: 'See', es: 'Ver', it: 'Vedi', de: 'Ansehen' },
+    pub_num: { fr: 'N° {num}', en: 'No. {num}', es: 'N.º {num}', it: 'N. {num}', de: 'Nr. {num}' },
+    pub_tard_ok: { fr: 'D’accord. Je redemanderai à la prochaine ouverture.', en: 'OK. I’ll ask again next time you open it.', es: 'De acuerdo. Volveré a preguntar la próxima vez.', it: 'D’accordo. Lo richiederò alla prossima apertura.', de: 'Okay. Ich frage beim nächsten Öffnen wieder.' },
+    pub_parti: { fr: ['C’est parti : je publie l’article.', 'C’est parti : je les publie un par un.'], en: ['Here we go: publishing it.', 'Here we go: one at a time.'], es: ['Vamos: lo publico.', 'Vamos: uno por uno.'], it: ['Si parte: lo pubblico.', 'Si parte: uno alla volta.'], de: ['Los geht’s: ich veröffentliche ihn.', 'Los geht’s: einer nach dem anderen.'] },
+    pub_ko: { fr: 'Pas parti : VRM n’a pas répondu. Réessaie.', en: 'Not sent: VRM didn’t answer. Try again.', es: 'No enviado: VRM no respondió. Reinténtalo.', it: 'Non partito: VRM non ha risposto. Riprova.', de: 'Nicht gesendet: VRM hat nicht geantwortet. Erneut versuchen.' },
+    pub_cours: { fr: 'Je publie N° {num}…', en: 'Publishing No. {num}…', es: 'Publico N.º {num}…', it: 'Pubblico N. {num}…', de: 'Ich veröffentliche Nr. {num}…' },
+    pub_en_ligne: { fr: '{k}/{n} en ligne · N° {num}', en: '{k}/{n} online · No. {num}', es: '{k}/{n} en línea · N.º {num}', it: '{k}/{n} online · N. {num}', de: '{k}/{n} online · Nr. {num}' },
+    pub_suivante: { fr: 'La suivante vers {h}.', en: 'Next one around {h}.', es: 'La siguiente hacia las {h}.', it: 'La prossima verso le {h}.', de: 'Der nächste gegen {h}.' },
+    pub_arret: { fr: 'N° {num} pas publié : {r}', en: 'No. {num} not published: {r}', es: 'N.º {num} no publicado: {r}', it: 'N. {num} non pubblicato: {r}', de: 'Nr. {num} nicht veröffentlicht: {r}' },
+    pub_arret_court: { fr: 'il reste un geste dans VRM', en: 'one step left in VRM', es: 'queda un paso en VRM', it: 'resta un gesto in VRM', de: 'ein Schritt in VRM offen' },
+    pub_attend: { fr: 'N° {num} attend : {r}', en: 'No. {num} waits: {r}', es: 'N.º {num} espera: {r}', it: 'N. {num} attende: {r}', de: 'Nr. {num} wartet: {r}' },
+    pub_fini: { fr: ['Fini : {k} en ligne.', 'Fini : {k} sur {n} en ligne.'], en: ['Done: {k} online.', 'Done: {k} of {n} online.'], es: ['Listo: {k} en línea.', 'Listo: {k} de {n} en línea.'], it: ['Fatto: {k} online.', 'Fatto: {k} su {n} online.'], de: ['Fertig: {k} online.', 'Fertig: {k} von {n} online.'] },
+    pub_fini_revoir: { fr: 'Fini : {k} sur {n} en ligne · {a} à revoir.', en: 'Done: {k} of {n} online · {a} to check.', es: 'Listo: {k} de {n} en línea · {a} por revisar.', it: 'Fatto: {k} su {n} online · {a} da rivedere.', de: 'Fertig: {k} von {n} online · {a} zu prüfen.' },
+    pub_reprend: { fr: 'Je reprends : {k}/{n} en ligne.', en: 'Picking up: {k}/{n} online.', es: 'Sigo: {k}/{n} en línea.', it: 'Riprendo: {k}/{n} online.', de: 'Weiter: {k}/{n} online.' },
+    pub_ouvrir_vrm: { fr: 'Ouvrir VRM', en: 'Open VRM', es: 'Abrir VRM', it: 'Apri VRM', de: 'VRM öffnen' },
     // Les bandeaux (ce que l'extension a FAIT).
     // 5.613 : l'extension plus ancienne que celle servie (installée à la main) — « Mettre à jour » + le pas à pas en 3 lignes.
     maj: { fr: 'Version {v} disponible.', en: 'Version {v} is out.', es: 'Versión {v} disponible.', it: 'Versione {v} disponibile.', de: 'Version {v} verfügbar.' },
@@ -160,6 +179,9 @@
     .acts{display:flex;gap:8px;margin-top:10px}
     .act{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#F5F5F7;color:#000;font-size:14px;font-weight:600;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
     .act:active{transform:scale(.97)}
+    .act.sec{background:#202024;color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+    .act:disabled{opacity:.55;cursor:default}
+    .acts{flex-wrap:wrap}
     .ok{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#F5F5F7;color:#000;vertical-align:-3px}
     .vol{position:fixed;left:0;top:0;pointer-events:none;z-index:2}
     .bandeaux{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));pointer-events:none}
@@ -204,7 +226,7 @@
   }
   function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); }
   function dire(etapes) {
-    if (reglage === 'non') return file;
+    if (reglage === 'non' && !(etapes && etapes.some((e) => e && e.force))) return file;   // 5.656 : SA question (« Je les publie ? ») passe même muet
     file = file.then(async () => {
       for (const e of etapes) {
         if (e.fiches) poserFiches(e.fiches, e.site, e.total); else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
@@ -213,7 +235,8 @@
         await taper(e.texte, e.coche);
         if (e.coche) { const s = document.createElement('span'); s.className = 'ok'; s.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; dit.prepend(s); }
         if (e.vol) await voler();
-        await tenir(e.ms || 1600);
+        // 5.656 : une QUESTION reste tant qu'il n'a pas répondu (au plus `ms`) ; sa réponse la ferme aussitôt.
+        if (e.attente) await Promise.race([e.attente, tenir(e.ms || 1600)]); else await tenir(e.ms || 1600);
       }
       taire();
       await attendre(360);
@@ -232,7 +255,7 @@
       const s = document.createElement('span'); s.className = 'txt';
       const sur = document.createElement('span'); sur.className = 'sur';
       const lg = document.createElement('i'); lg.setAttribute('data-site', site || ''); if (A && A.LOGOS && A.LOGOS[site]) lg.innerHTML = A.LOGOS[site];
-      sur.append(lg, document.createTextNode([NOM_SITE[site] || '', T('sorte_' + (f.sorte || 'ventes'))].filter(Boolean).join(' · ')));
+      sur.append(lg, document.createTextNode([NOM_SITE[site] || '', f.numero ? T('pub_num', { num: f.numero }) : T('sorte_' + (f.sorte || 'ventes'))].filter(Boolean).join(' · ')));   // 5.656 : un article à publier dit SON N°
       const b = document.createElement('b'); b.textContent = f.titre || ''; const m = document.createElement('small'); m.textContent = f.prix != null ? euros(f.prix) : '';
       s.append(sur, b, m); d.appendChild(s);
       if (!i && total > 1) { const nb = document.createElement('span'); nb.className = 'nb'; nb.textContent = String(total); d.appendChild(nb); }
@@ -353,7 +376,7 @@
     lireDits(null);
     lireLus(null);
     gardeAvant = Number.isFinite(r.garde) ? r.garde : null;
-    if (r.coupe === true || !r.premier) { setTimeout(() => lireFavorisRobot(false), 1500); return; }
+    if (r.coupe === true || !r.premier) { setTimeout(() => lireFavorisRobot(false), 1500); setTimeout(() => lirePublierRobot(true), 1200); return; }
     if (r.relie !== true && r.relie !== false) {
       // Pas su (jeton à renouveler, fond réveillé à froid) : on redemande UNE fois ; toujours pas su ⇒ rien n'est dit.
       await attendre(5000);
@@ -380,6 +403,7 @@
     await dire(etapes);
     coin.removeAttribute('data-reveil');
     lireFavorisRobot(true);
+    setTimeout(() => lirePublierRobot(true), 400);   // 5.656 : ce qui attend SON accord, juste après le bonjour
   }
   // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater).
   bot.addEventListener('click', async () => {
@@ -480,6 +504,98 @@
         ...(geste && i === 0 ? { actes: [bouton(UIx && UIx.T ? UIx.T('rf_ouvrir') : 'Ouvrir', () => ouvrirPanneauFav(s.code))] } : {}), ms: i === 0 ? (geste ? 5200 : 3400) : 2400 })));
     } finally { rfEnVol = false; }
   }
+  // ══ 5.656 (`publierpret`, 15 déc. — Julien : « Dès qu'on allume l'extension, le robot demande pour publier et on publie »)
+  //    LE ROBOT QUI DEMANDE ═══════════════════════════════════════════════════════════════════════════════════════════════
+  //  Les articles préparés « pour plus tard » pour le compte de L'ONGLET (le fond les lit : `publierPrets`) : « 3 articles prêts
+  //  à publier. Je les publie ? » + la pile (photo, N°, titre, prix) + [Publier] [Plus tard] [Voir]. Rien ne part sans SON
+  //  « Publier ». Puis la série, une à la fois, par les chemins gardés du fond : « Je publie N° 12… » → « 1/3 en ligne · N° 12 »
+  //  (seulement avec l'identifiant rendu par le site) → « La suivante vers 14:32. » → le bilan. Un arrêt dit SA raison et
+  //  « Ouvrir VRM ». « Plus tard » : plus de question jusqu'à la prochaine ouverture du navigateur. Une question laissée sans
+  //  réponse ne revient qu'après 20 min ou quand la liste change (jamais harcelé). Le réglage « Non » laisse passer CETTE
+  //  question (c'est son travail préparé qui attend), rien d'autre.
+  const PUB_DEMANDE = 'vrmRobotPubDemande', PUB_FIN = 'vrmRobotPubFin';
+  let pubEnVol = false, pubMinute = null, pubSerieVue = null;
+  const pubDits = new Set();
+  const pubHeure = (t) => { try { return new Date(Number(t)).toLocaleTimeString(langue(), { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const ouvrirPanneauPub = () => { try { const u = new URL(location.href); u.searchParams.set('vrm', 'panneau'); u.searchParams.set('page', 'publier'); location.href = u.toString(); } catch (_) {} };
+  const ouvrirVrmPub = () => { try { window.open('https://vrm.center/?tab=annonces', '_blank', 'noopener'); } catch (_) {} };
+  async function lirePublierRobot(retour) {
+    if (pubEnVol || !ici || !['vinted', 'leboncoin', 'vestiaire'].includes(ici.site) || ici.outil || document.visibilityState !== 'visible') return;
+    pubEnVol = true;
+    try {
+      const r = await envoyer('publierPrets');
+      if (!r || !r.ok || r.site !== ici.site) return;
+      if (r.serie && !r.serie.fini) { suivreSerie(r, retour); return; }
+      if (r.serie && r.serie.fini && pubSerieVue !== r.serie.id) {   // finie pendant qu'il était sur une autre page : le bilan, une fois
+        let fin = ''; try { fin = (await chrome.storage.local.get(PUB_FIN))[PUB_FIN] || ''; } catch (_) { fin = r.serie.id; }
+        if (fin !== r.serie.id) { pubSerieVue = r.serie.id; for (const x of r.serie.enLigne) pubDits.add(r.serie.id + ':ok:' + x.numero); direSerie(r.serie); }
+      }
+      const prets = Array.isArray(r.prets) ? r.prets : [];
+      coin.setAttribute('data-pub-prets', String(prets.length));
+      if (!prets.length || r.plusTard) return;
+      const sig = prets.map((p) => p.cle).join(',');
+      let m = {}; try { m = (await chrome.storage.local.get(PUB_DEMANDE))[PUB_DEMANDE] || {}; } catch (_) { return; }
+      const k = r.site + ':' + r.compte, d = m[k];
+      if (d && d.sig === sig && Date.now() - Number(d.at || 0) < 20 * 60000) return;
+      m[k] = { sig, at: Date.now() };
+      try { await chrome.storage.local.set({ [PUB_DEMANDE]: m }); } catch (_) { return; }
+      demanderPublier(r, prets);
+    } finally { pubEnVol = false; }
+  }
+  function demanderPublier(r, prets) {
+    let repondre; const attente = new Promise((ok) => { repondre = ok; });
+    let reponse = '';
+    const choisir = (x) => () => { if (reponse) return; reponse = x; acts.querySelectorAll('button').forEach((b) => { b.disabled = true; }); repondre(); };
+    const bOui = bouton(T('pub_oui'), choisir('oui')); bOui.setAttribute('data-pub-oui', '');
+    const bTard = bouton(T('pub_tard'), choisir('tard')); bTard.setAttribute('data-pub-tard', ''); bTard.className = 'act sec';
+    const bVoir = bouton(T('pub_voir'), choisir('voir')); bVoir.setAttribute('data-pub-voir', ''); bVoir.className = 'act sec';
+    coin.setAttribute('data-pub', 'question');
+    const fichesP = prets.slice(0, 3).map((p) => ({ id: p.cle, numero: p.numero, titre: p.titre || '', prix: p.prix, photo: p.photo || '' }));
+    dire([{ texte: T('pub_q', { n: prets.length }), fiches: fichesP, site: r.site, total: prets.length, humeur: 'regarde', actes: [bOui, bTard, bVoir], attente, ms: 90000, force: true }]).then(async () => {
+      coin.removeAttribute('data-pub');
+      if (reponse === 'voir') { ouvrirPanneauPub(); return; }
+      if (reponse === 'tard') { await envoyer('publierPlusTard'); coin.setAttribute('data-pub', 'plus-tard'); dire([{ texte: T('pub_tard_ok'), humeur: 'content', ms: 2600, force: true }]); return; }
+      if (reponse !== 'oui') return;   // pas de réponse : rien ne part (redemandé dans 20 min ou si la liste change)
+      const x = await envoyer('publierOui', { cles: prets.map((p) => p.cle) });
+      if (!x || !x.ok) { coin.setAttribute('data-pub', 'ko'); dire([{ texte: T('pub_ko'), humeur: 'souci', ms: 3600, force: true }]); return; }
+      pubSerieVue = x.id; coin.setAttribute('data-pub', 'serie');
+      dire([{ texte: T('pub_parti', { n: x.n }), humeur: 'content', ms: 2200, force: true }]);
+      clearInterval(pubMinute); pubMinute = setInterval(() => suivreUnPas(), 4000);
+      setTimeout(() => suivreUnPas(), 1500);
+    });
+  }
+  // La série en cours : à la première page (retour), le robot reprend où elle en est ; ensuite il suit pas à pas.
+  function suivreSerie(r, retour) {
+    const s = r.serie;
+    if (pubSerieVue !== s.id) {
+      pubSerieVue = s.id;
+      for (const x of s.enLigne) pubDits.add(s.id + ':ok:' + x.numero);
+      if (retour) dire([{ texte: T('pub_reprend', { k: s.enLigne.length, n: s.n }), humeur: 'content', ms: 2400, force: true }]);
+    }
+    coin.setAttribute('data-pub', 'serie');
+    if (!pubMinute) pubMinute = setInterval(() => suivreUnPas(), 4000);
+  }
+  async function suivreUnPas() {
+    if (document.visibilityState !== 'visible') return;
+    const r = await envoyer('publierSuivre');
+    if (!r || !r.ok || !r.serie) { if (r && r.ok && !r.serie) { clearInterval(pubMinute); pubMinute = null; } return; }
+    direSerie(r.serie);
+    if (r.serie.fini) { clearInterval(pubMinute); pubMinute = null; }
+  }
+  // Chaque fait de la série est dit UNE fois (par N° et par sorte), dans l'ordre : en cours, en ligne, arrêt, la suivante, la fin.
+  function direSerie(s) {
+    const et = [];
+    const une = (cle, e) => { if (pubDits.has(cle)) return; pubDits.add(cle); et.push(e); };
+    for (const x of s.enCours) une(s.id + ':cours:' + x.numero, { texte: T('pub_cours', { num: x.numero }), humeur: 'regarde', ms: 2000, force: true });
+    s.enLigne.forEach((x, i) => une(s.id + ':ok:' + x.numero, { texte: T('pub_en_ligne', { k: i + 1, n: s.n, num: x.numero }), coche: true, humeur: 'content', ms: 2400, force: true }));
+    for (const x of s.arretes) une(s.id + ':arret:' + x.numero, { texte: T('pub_arret', { num: x.numero, r: String(x.raison || '').replace(/\s*—.*$/, '').slice(0, 90) || T('pub_arret_court') }), humeur: 'souci', actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)], ms: 5200, force: true });
+    for (const x of s.attente) if (x.raison) une(s.id + ':attend:' + x.numero + ':' + x.raison, { texte: T('pub_attend', { num: x.numero, r: String(x.raison).replace(/\s*—.*$/, '').slice(0, 90) }), humeur: 'doute', ms: 3600, force: true });
+    if (!s.fini && !s.enCours.length && s.attente.length && Number(s.prochain) > Date.now()) une(s.id + ':suite:' + s.prochain, { texte: T('pub_suivante', { h: pubHeure(s.prochain) }), humeur: 'content', ms: 2200, force: true });
+    if (s.fini) une(s.id + ':fini', { texte: s.arretes.length ? T('pub_fini_revoir', { k: s.enLigne.length, n: s.n, a: s.arretes.length }) : T('pub_fini', { k: s.enLigne.length, n: s.n }), coche: !s.arretes.length, humeur: s.arretes.length ? 'doute' : 'content', ...(s.arretes.length ? { actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)] } : {}), ms: s.arretes.length ? 5200 : 3000, force: true });
+    if (s.fini) { coin.setAttribute('data-pub', s.arretes.length ? 'fini-revoir' : 'fini'); try { chrome.storage.local.set({ [PUB_FIN]: s.id }); } catch (_) {} }
+    coin.setAttribute('data-pub-k', String(s.enLigne.length) + '/' + String(s.n));
+    if (et.length) dire(et);
+  }
   // Le réglage, puis le bonjour ; les lots et les bandeaux suivent le stockage (aucune minuterie qui tourne pour rien).
   const BANDEAUX_VUS = new Set();
   function lireBandeaux(liste) {
@@ -507,7 +623,7 @@
       if (ch.vrmRobotFavoris) setTimeout(() => lireFavorisRobot(false), 400);
     });
   } catch (_) {}
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); setTimeout(() => lireFavorisRobot(false), 900); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); setTimeout(() => lireFavorisRobot(false), 900); setTimeout(() => lirePublierRobot(false), 1000); } });
   // 5.619 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
   //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
   //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un

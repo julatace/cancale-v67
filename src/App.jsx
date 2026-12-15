@@ -6,6 +6,7 @@ import { ecouterSauvegarde } from './ecouteCles.js';
 import './stylesApp.js';
 import { FileReseauExt } from './RapportExtension.jsx';   // (12 nov., ext. 5.371)
 import { signalDelai } from './compatSafari.js';
+import { PR_CHAMPS as PR_CHAMPS_FICHE } from './publier/pretRobot.js';   // (15 déc.) les champs que le panneau prépare aussi
 import { EVT_OUVRIR_STATS_ACHATS } from './achats/statsAchats.js';   // (13 déc., lot stats-achats) le signal qui ouvre la feuille
 // ⟦→ ecrans/ReglagesPanneaux.jsx #1⟧
 import './styles-choix-plateformes.css'; // (8 nov.) style de ./ChoixPlateformes.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -17566,6 +17567,10 @@ function modifierArticleEnAttente(id, champs) {
   if (!t[id]) return false;
   const f = { ...t[id] };
   for (const [k, v] of Object.entries(champs || {})) { if (v === undefined) delete f[k]; else f[k] = v; }
+  // (15 déc., publier-prepare-robot) L'HEURE DE SA SAISIE, champ par champ : la fiche préparée aussi dans le panneau de
+  // l'extension (`vrm_fiches_modifs`) se compare à elle (src/publier/pretRobot.js : le plus récent gagne, une seule fiche vue).
+  // Un repli de l'app (`champs.majChamps` fourni) garde l'heure du panneau.
+  if (!(champs && champs.majChamps)) { const ks = Object.keys(champs || {}).filter((k) => PR_CHAMPS_FICHE.includes(k)); if (ks.length) { const now = Date.now(); f.majChamps = { ...(f.majChamps || {}), ...Object.fromEntries(ks.map((k) => [k, now])) }; } }
   save('vrm_fiches_neuves', { ...t, [id]: f });
   emettreClesRelues(['vrm_fiches_neuves']);
   try { window.dispatchEvent(new CustomEvent('vrm:en-attente')); } catch (_) {}

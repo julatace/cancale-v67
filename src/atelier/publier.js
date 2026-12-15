@@ -94,7 +94,11 @@ export function etatSite(site, x = {}) {
   }
   const t = v.tache;
   if (!t) return { etat: 'attente', code: 'rien' };
-  if (t.etat === 'attente') return { etat: 'file', code: v.plusTard ? 'plustard' : str(t.raison) ? 'attend' : 'file' };   // (14 déc.) plusTard : la porte refuse MAINTENANT (extension éteinte) — la tâche attend l'allumage
+  // (15 déc., publier-prepare-robot) Enregistrée « pour plus tard » : elle attend SON accord au robot (`plustard`), puis, accordée,
+  // son tour dans l'onglet du site (`accord`). Une tâche sans `attendre` (envoyée extension allumée) part seule : extension éteinte
+  // depuis ⇒ « en file » (elle repart à l'allumage, comme avant).
+  if (t.etat === 'attente' && t.attendre === true) return { etat: 'file', code: Number(t.confirme) > 0 ? 'accord' : 'plustard' };
+  if (t.etat === 'attente') return { etat: 'file', code: v.plusTard ? 'eteinte' : str(t.raison) ? 'attend' : 'file' };   // (14 déc.) plusTard : la porte refuse MAINTENANT (extension éteinte) — la tâche attend l'allumage
   if (t.etat === 'en-cours') return { etat: 'cours', code: 'envoi' };
   if (t.etat === 'fait') return { etat: 'cours', code: 'lecture' };          // publiée : « En ligne » seulement relue
   if (t.etat === 'a-choisir') { const q = (Array.isArray(t.questions) ? t.questions : [])[0]; return { etat: 'geste', geste: 'choisir', champ: str(q && q.champ) || 'categorie', code: 'a-choisir' }; }
@@ -118,7 +122,8 @@ export function reconnuePartout(choisis, etats) {
 // Ce qui doit partir par la file : une demande par site choisi (Vinted, Leboncoin, Vestiaire), sauf ceux qui ont déjà une tâche
 // ACTIVE pour ce N° (jamais deux : la file le refuserait) ou qu'un champ retient AVANT. `taches` : { 'site:N°': tâche }.
 const ACTIVES = ['attente', 'en-cours', 'fait', 'pas-su'];
-export function demandesFile({ fiche, choix, taches = {}, avant = {}, cle, reponses = {} }) {
+// (15 déc.) `attendre` : { [site]: true } — enregistrée pour plus tard (extension éteinte) ⇒ elle attend SON accord au robot.
+export function demandesFile({ fiche, choix, taches = {}, avant = {}, cle, reponses = {}, attendre = {} }) {
   const f = fiche || {};
   const out = [];
   for (const site of ['vinted', 'leboncoin', 'vestiaire']) {
@@ -126,7 +131,7 @@ export function demandesFile({ fiche, choix, taches = {}, avant = {}, cle, repon
     if (avant[site]) continue;
     const t = taches[site + ':' + cle(f.numero)];
     if (t && ACTIVES.includes(t.etat)) continue;
-    out.push({ site, brouillon: str(f.id), numero: str(f.numero), compte: str(choix[site]), reponses: { ...((t && t.reponses) || {}), ...((reponses && reponses[site]) || {}) }, pct: 0 });
+    out.push({ site, brouillon: str(f.id), numero: str(f.numero), compte: str(choix[site]), reponses: { ...((t && t.reponses) || {}), ...((reponses && reponses[site]) || {}) }, pct: 0, ...(attendre && attendre[site] ? { attendre: true } : {}) });
   }
   return out;
 }
@@ -198,8 +203,8 @@ export function resumePublication(fiche, taches, cle) {
     if (!taches || typeof taches !== 'object') return '';
     const t = taches[s + ':' + cle(f.numero)];
     if (!t) { etats.push('file'); continue; }
-    etats.push(t.etat === 'attente' ? 'file' : t.etat === 'en-cours' ? 'cours' : t.etat === 'fait' ? 'publiee' : t.etat === 'annule' && t.code === 'lui' ? 'publiee' : 'geste');
+    etats.push(t.etat === 'attente' && t.attendre === true && !(Number(t.confirme) > 0) ? 'robot' : t.etat === 'attente' ? 'file' : t.etat === 'en-cours' ? 'cours' : t.etat === 'fait' ? 'publiee' : t.etat === 'annule' && t.code === 'lui' ? 'publiee' : 'geste');
   }
-  for (const k of ['geste', 'cours', 'file']) if (etats.includes(k)) return k;
+  for (const k of ['geste', 'cours', 'robot', 'file']) if (etats.includes(k)) return k;   // (15 déc.) 'robot' : prêt, attend SON accord au robot
   return 'publiee';
 }

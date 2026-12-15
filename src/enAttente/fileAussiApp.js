@@ -5,6 +5,7 @@
 // `M` : ce que l'app fournit (SUPABASE_URL, sbAuth, withOwner, cleNum, AUTH) — absent (banc sans base) ⇒ rien lu, rien écrit.
 import React from 'react';
 import { FA_ID, faLigne, faDemande, faAnnuler } from './fileAussi.js';
+import { replierModifsFiches } from '../publier/fichesModifsApp.js';
 
 const proprio = (M) => (M && M.AUTH && M.AUTH.user && M.AUTH.user.id) || '';
 const filtreDe = (M) => { const o = proprio(M); return o ? `&owner=eq.${encodeURIComponent(o)}` : ''; };
@@ -54,11 +55,12 @@ export async function annulerFileAussi(M, cles) {
 // undefined : en cours · null : pas su · { [cle]: tâche }.
 export function useFileAussi(M) {
   const [taches, setTaches] = React.useState(undefined);
-  const relire = React.useCallback(() => { lireFileAussi(M).then((t) => setTaches(t)); }, [M]);
+  // (15 déc., publier-prepare-robot) Ce que le panneau de l'extension a préparé sur une fiche est replié dans VRM au passage.
+  const relire = React.useCallback(() => { replierModifsFiches(M); lireFileAussi(M).then((t) => setTaches(t)); }, [M]);
   React.useEffect(() => {
     relire();
     const v = () => { if (document.visibilityState === 'visible') relire(); };
-    const e = (ev) => { const x = ev && ev.detail; if (x && x.quoi === 'aussifile') relire(); };
+    const e = (ev) => { const x = ev && ev.detail; if (x && (x.quoi === 'aussifile' || x.quoi === 'fichemodif')) relire(); };
     document.addEventListener('visibilitychange', v); window.addEventListener('vrm:ext', e);
     return () => { document.removeEventListener('visibilitychange', v); window.removeEventListener('vrm:ext', e); };
   }, [relire]);

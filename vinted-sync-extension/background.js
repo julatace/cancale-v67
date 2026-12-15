@@ -5336,6 +5336,18 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       p.then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
+    // 5.656 (`publierpret`) : le robot qui demande — ce qui attend SON accord sur le compte de L'ONGLET (jamais celui du message).
+    if (msg && msg.from === 'vrm-capte' && ['publierPrets', 'publierOui', 'publierPlusTard', 'publierSuivre'].includes(msg.action) && sender && sender.id === chrome.runtime.id && sender.tab) {
+      const u = sender.tab.url, tid = sender.tab.id;
+      const p = msg.action === 'publierPrets' ? prRobotEtat(u, tid) : msg.action === 'publierOui' ? prRobotOui(u, tid, Array.isArray(msg.cles) ? msg.cles.slice(0, 30) : []) : msg.action === 'publierPlusTard' ? prRobotPlusTard(u, tid) : prRobotSuivre(u, tid);
+      p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
+    if (msg && msg.from === 'vrm-badge' && ['pretListe', 'pretModifier', 'pretCategories', 'pretPublier'].includes(msg.action) && sender && sender.id === chrome.runtime.id) {
+      const p = msg.action === 'pretListe' ? prListe(msg, sender) : msg.action === 'pretModifier' ? prModifierFiche(msg) : msg.action === 'pretCategories' ? prCategories(msg) : prPublierPanneau(msg, sender);
+      p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
+      return true;
+    }
     // 15 déc. (`robotfavoris`) : la série de l'agent des favoris du compte de L'ONGLET (jamais celui du message), pour le robot.
     if (msg && msg.from === 'vrm-capte' && msg.action === 'capteFavoris') {
       const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
@@ -24688,6 +24700,8 @@ function modifierDepot(fn) {
 async function fichesDepotLues() {
   const m = await lireMain(['vrm_fiches_neuves']);
   if (m === null) return null;
+  // 5.656 (`publierpret`) : la fiche VUE partout (ce que le panneau a préparé compris) ; pas sue ⇒ rien n'est proposé.
+  { const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {}); if (eff === null) return null; m.vrm_fiches_neuves = eff; }
   let b; try { b = await sbGet('app_data?id=like.vinted_brouillon_*&select=id,f:data->>ficheId,e:data->>etat,it:data->>itemId'); } catch (_) { b = null; }
   if (!Array.isArray(b)) return null;
   const resa = await lireResa(); if (resa === null) return null;
@@ -31837,6 +31851,8 @@ async function aussiFileTickUn() {
   if (pr.echec) return { saute: 'preuve' };
   const main = await lireMain(['vrm_fiches_neuves', 'vinted_annonce_numeros', 'vinted_buyprice_by_num', 'vrm_agent_publier', 'vrm_correspondances', RP_LISTE_CLE]);
   if (main === null) return { lu: false };
+  // 5.656 (`publierpret`) : la fiche VUE partout (ce que le panneau a préparé compris) ; pas sue ⇒ rien ne part.
+  { const eff = await fichesEffectivesExt(main.vrm_fiches_neuves || {}); if (eff === null) return { lu: false }; main.vrm_fiches_neuves = eff; }
   let annulees = 0;
   for (const j of attente) {
     const v = faVendue(j, { vendusVinted: pr.vendus, fiches: main.vinted_annonce_numeros || {}, rp: main[RP_LISTE_CLE] }, cleNum);
@@ -31849,6 +31865,7 @@ async function aussiFileTickUn() {
   for (const site of FA_SITES) {
     const p = faProchaine(ligne, site);
     if (!p) continue;
+    if (!(await prTourVenu(p.job))) continue;   // 5.656 : une série accordée au robot, 1 à 3 min au hasard entre deux
     if (site === 'vinted') { const rv = await faVintedTache(p, main); if (rv) return rv; continue; }
     const c = await compteUniqueOnglets(site);
     if (!c.ok) continue;
@@ -31904,6 +31921,7 @@ async function aussiFileTickUn() {
       }
     } finally { _aussiEnVol = false; }
     await faEcrire(p.cle, (x) => faApres(x, r, Date.now()));
+    await prApresTache(p.job, r);
     try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
     return { site, etat: r && r.etat };
   }
@@ -31963,8 +31981,223 @@ async function faVintedTache(p, main) {
   } finally { _aussiEnVol = false; }
   const r = faDepotIssue(fi);
   await faEcrire(p.cle, (y) => faApres(y, r, Date.now()));
+  await prApresTache(p.job, r);
   try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
   return { site: 'vinted', etat: r.etat || r.code };
+}
+// ══ 5.656.0 (`publierpret`, 15 déc. — Julien : « On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans
+// l'extension et dans VRM. Comme ça […] on peut préparer ça à l'avance. Dès qu'on allume l'extension, le robot demande pour
+// publier et on publie. ») ═══ LA FICHE PRÉPARÉE, LE ROBOT QUI DEMANDE ════════════════════════════════════════════════════
+// Règle : src/publier/pretRobot.js (copie empaquetée dans <gardes-app>, jamais réécrite ici).
+//   · UNE FICHE : l'extension n'écrit jamais `main` ; ce que le panneau change entre dans `vrm_fiches_modifs` (comparer-et-
+//     échanger) et la fiche VUE partout — panneau, dépôt Vinted, « Publier aussi », l'app — est `prFicheEffective` (le champ
+//     le plus récent gagne). Une lecture ratée de cette ligne ⇒ rien ne part (jamais une fiche d'avant).
+//   · LE ROBOT DEMANDE : une tâche « pour plus tard » (`attendre`) n'est prise qu'après SON « Publier » au robot, dans l'onglet
+//     du compte voulu ; `prConfirmer` ne touche que les tâches de CE site et CE compte. « Plus tard » ⇒ plus de question
+//     jusqu'à la prochaine ouverture du navigateur (`chrome.storage.session`).
+//   · LA SÉRIE part UNE à la fois, par les chemins existants (dépôt Vinted, « Publier aussi ») et LEURS gardes (compte de
+//     l'onglet, 50/h et SA cadence, une requête à la fois, pause 429/403, arrêt au captcha) ; entre deux, 1 à 3 min au hasard.
+const PR_SERIE = 'vrmRobotPub';
+const PR_PLUS_TARD = 'vrmRobotPubPlusTard';
+const PR_SITES = ['vinted', 'leboncoin', 'vestiaire'];
+async function lireModifsFichesExt() {
+  let r; try { r = await sbGet(`app_data?id=eq.${GARDES_APP.PR_ID}&select=fiches:data->fiches`); } catch (_) { r = null; }
+  if (!Array.isArray(r)) return null;
+  return GARDES_APP.prLigne({ fiches: r[0] && r[0].fiches });
+}
+// Les fiches « En attente » vues à travers ce que le panneau a préparé ; null = pas su (rien ne part).
+async function fichesEffectivesExt(fiches) {
+  const L = await lireModifsFichesExt();
+  return L === null ? null : GARDES_APP.prEffectives(fiches || {}, L);
+}
+async function prSerieLue() { try { const s = (await chrome.storage.local.get(PR_SERIE))[PR_SERIE]; return s && s.v === 1 && Array.isArray(s.cles) ? s : null; } catch (_) { return null; } }
+async function prSeriePoser(s) { try { await chrome.storage.local.set({ [PR_SERIE]: s }); return true; } catch (_) { return false; } }
+// Le tour d'une tâche accordée au robot : jamais deux de suite sans 1 à 3 min au hasard entre elles (sa discrétion).
+async function prTourVenu(job) {
+  if (!job || job.confirmePar !== 'robot') return true;
+  const s = await prSerieLue();
+  return !(s && Number(s.prochain) > Date.now());
+}
+async function prApresTache(job, r) {
+  if (!job || job.confirmePar !== 'robot') return;
+  const s = await prSerieLue();
+  if (!s || !s.cles.includes(faCle(job.site, job.numero, cleNum))) return;
+  const [a, b] = DEPOT_ESPACE_S;
+  s.prochain = Date.now() + (a + Math.floor(Math.random() * (b - a + 1))) * 1000;
+  s.dernier = { numero: String(job.numero), etat: String((r && (r.etat || r.code)) || ''), at: Date.now() };
+  await prSeriePoser(s);
+}
+// Le compte de L'ONGLET, vu comme la file le voit (Vinted : l'onglet ; Leboncoin / Vestiaire : le compte ouvert, unique).
+async function prCompteIci(url, tabId) {
+  const p = plateformeDe(url);
+  if (!PR_SITES.includes(p)) return { site: '', compte: '' };
+  if (p === 'vinted') { const o = await compteOngletCapte(url, tabId).catch(() => null); return { site: p, compte: o && /^\d{1,20}$/.test(String(o.id || '')) ? String(o.id) : '' }; }
+  const c = await compteUniqueOnglets(p).catch(() => null);
+  return { site: p, compte: c && c.ok ? String(c.compte) : '' };
+}
+const _prVignettes = new Map();
+async function prVignette(numero) {
+  const k = cleNum(numero);
+  if (!/^[A-Za-z0-9]{1,12}$/.test(k)) return '';
+  if (_prVignettes.has(k)) return _prVignettes.get(k);
+  let r; try { r = await sbGet(`app_data?id=eq.${encodeURIComponent('studio_photos_' + k)}&select=img:data->photos->0->>img`); } catch (_) { r = null; }
+  const img = Array.isArray(r) && r[0] && typeof r[0].img === 'string' && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(r[0].img) && r[0].img.length < 900000 ? r[0].img : '';
+  if (Array.isArray(r)) { _prVignettes.set(k, img); if (_prVignettes.size > 40) _prVignettes.delete(_prVignettes.keys().next().value); }
+  return img;
+}
+async function prFileLue() {
+  let r; try { r = await sbGet(`app_data?id=eq.${FA_ID}&select=jobs:data->jobs`); } catch (_) { r = null; }
+  return Array.isArray(r) ? faLigne({ jobs: r[0] && r[0].jobs }).jobs : null;
+}
+// LE ROBOT (vrm-capte.js) : ce qui attend SON accord ici, et où en est la série.
+async function prRobotEtat(url, tabId) {
+  const ici = await prCompteIci(url, tabId);
+  if (!ici.site) return { ok: true, site: '', prets: [] };
+  const jobs = await prFileLue();
+  if (jobs === null) return { ok: false, code: 'lecture' };
+  let serie = await prSerieLue();
+  if (serie && (serie.site !== ici.site || String(serie.compte) !== String(ici.compte))) serie = null;
+  const suite = serie ? GARDES_APP.prSerie(jobs, serie.cles) : null;
+  if (serie && suite && suite.fini && Date.now() - Number(serie.finDit || Date.now()) > 10 * 60000) serie = null;
+  if (!ici.compte) return { ok: true, site: ici.site, compte: '', prets: [], serie: null };
+  const l = GARDES_APP.prPretsPour(jobs, ici.site, ici.compte);
+  let plusTard = false; try { const m = (await chrome.storage.session.get(PR_PLUS_TARD))[PR_PLUS_TARD] || {}; plusTard = !!m[ici.site + ':' + ici.compte]; } catch (_) { plusTard = false; }
+  let prets = [];
+  if (l.length) {
+    const m = await lireMain(['vrm_fiches_neuves']);
+    if (m === null) return { ok: false, code: 'lecture' };
+    const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {});
+    if (eff === null) return { ok: false, code: 'lecture' };
+    prets = [];
+    for (const { cle, job } of l.slice(0, 30)) {
+      const f = eff[job.brouillon];
+      if (!f || f.retireeAt || cleNum(f.numero) !== cleNum(job.numero)) continue;
+      prets.push({ cle, numero: String(job.numero), titre: String(f.titre || '').slice(0, 120), prix: Number(f.prix) > 0 ? Math.round(Number(f.prix) * 100) / 100 : null, photo: prets.length < 3 ? await prVignette(job.numero) : '' });
+    }
+  }
+  return { ok: true, site: ici.site, compte: ici.compte, nom: await nomCompteCapte(ici.site, ici.compte).catch(() => ''), prets, plusTard,
+    serie: serie && suite ? { id: serie.id, n: suite.n, enLigne: suite.enLigne, enCours: suite.enCours, attente: suite.attente, arretes: suite.arretes, fini: suite.fini, prochain: Number(serie.prochain) || 0 } : null };
+}
+// SON « Publier » au robot : les tâches nommées, encore en attente de son accord, pour le compte de l'onglet.
+async function prRobotOui(url, tabId, cles) {
+  const ici = await prCompteIci(url, tabId);
+  if (!ici.site || !ici.compte) return { ok: false, code: 'compte' };
+  let n = 0, voulues = [];
+  const r = await modifierLigneCas(FA_ID, (d) => {
+    const L = faLigne(d);
+    const x = GARDES_APP.prConfirmer(L.jobs, cles, Date.now(), ici.site, ici.compte);
+    if (!x.ok) { n = 0; return undefined; }
+    n = x.n; voulues = Object.keys(x.jobs).filter((k) => x.jobs[k].confirme && !(L.jobs[k] && L.jobs[k].confirme));
+    return Object.assign({}, d || {}, { v: 1, jobs: x.jobs, at: Date.now() });
+  });
+  if (r !== true || !n) return { ok: false, code: r === null ? 'ecriture' : 'rien' };
+  const id = 'rp' + Date.now().toString(36);
+  await prSeriePoser({ v: 1, id, at: Date.now(), site: ici.site, compte: ici.compte, cles: voulues, prochain: 0 });
+  try { await chrome.storage.session.remove(PR_PLUS_TARD); } catch (_) {}
+  try { logActivity(`Robot : « Publier » accordé pour ${n} article${n > 1 ? 's' : ''} sur ${GARDES_APP.NOM_SITE_AUSSI[ici.site] || ici.site}`); } catch (_) {}
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  try { Promise.resolve(aussiFileTick('robot')).catch(() => {}); } catch (_) {}
+  return { ok: true, n, id };
+}
+async function prRobotPlusTard(url, tabId) {
+  const ici = await prCompteIci(url, tabId);
+  if (!ici.site) return { ok: false };
+  try { const m = (await chrome.storage.session.get(PR_PLUS_TARD))[PR_PLUS_TARD] || {}; m[ici.site + ':' + ici.compte] = Date.now(); await chrome.storage.session.set({ [PR_PLUS_TARD]: m }); } catch (_) { return { ok: false }; }
+  return { ok: true };
+}
+// Le robot suit la série : son tour venu, la suivante part (le tick garde toutes ses portes) ; la fin est notée une fois.
+async function prRobotSuivre(url, tabId) {
+  const e = await prRobotEtat(url, tabId);
+  if (e && e.serie && !e.serie.fini && !(e.serie.prochain > Date.now())) { try { Promise.resolve(aussiFileTick('robot')).catch(() => {}); } catch (_) {} }
+  if (e && e.serie && e.serie.fini) { const s = await prSerieLue(); if (s && s.id === e.serie.id && !s.finDit) { s.finDit = Date.now(); await prSeriePoser(s); } }
+  return e;
+}
+// ── LE PANNEAU : LA MÊME FICHE QUE VRM ─────────────────────────────────────────────────────────────────────────────────
+// Les articles « En attente » (N° donné, pas encore en ligne), vus à travers la ligne des modifs, avec ce qui manque pour
+// Vinted et l'état de leurs tâches. Rien d'inventé : une lecture ratée ⇒ `ok: false` (le panneau dit « pas su »).
+async function prListe(msg, sender) {
+  const o = ongletCarte(sender);
+  const ici = o ? await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null) : { site: '', compte: '' };
+  const m = await lireMain(['vrm_fiches_neuves']);
+  if (m === null) return { ok: false, code: 'lecture' };
+  const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {});
+  if (eff === null) return { ok: false, code: 'lecture' };
+  const jobs = await prFileLue();
+  if (jobs === null) return { ok: false, code: 'lecture' };
+  const out = [];
+  for (const f of Object.values(eff)) {
+    if (!f || typeof f !== 'object' || f.retireeAt || !/^[\w-]{1,40}$/.test(String(f.id || '')) || !String(f.numero || '').trim()) continue;
+    if (f.origine && f.origine !== 'en-attente') continue;
+    if (f.vinted && f.vinted.publieAt) continue;
+    const n = f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
+    const taches = {};
+    for (const s of PR_SITES) { const j = jobs[faCle(s, f.numero, cleNum)]; if (j && j.etat !== 'annule') taches[s] = { etat: j.etat, attendre: j.attendre === true, confirme: Number(j.confirme) > 0, raison: String(j.raison || '').slice(0, 200), lien: String(j.lien || '').slice(0, 300) }; }
+    if (Object.values(taches).some((t) => t.etat === 'fait')) continue;
+    out.push({ id: String(f.id), numero: String(f.numero).slice(0, 12), nPhotos: n, creeAt: String(f.creeAt || ''),
+      champs: { titre: String(f.titre || ''), description: String(f.description || ''), categorie: String(f.categorie || ''), marque: String(f.marque || ''), modele: String(f.modele || ''), taille: String(f.taille || ''),
+        etat: String(f.etat || ''), couleurs: Array.isArray(f.couleurs) ? f.couleurs.slice(0, 2) : [f.couleur, f.couleur2].filter(Boolean), matieres: Array.isArray(f.matieres) ? f.matieres.slice(0, 1) : [], colis: String(f.colis || ''),
+        prix: Number(f.prix) > 0 ? Number(f.prix) : null, min: String(f.min || '') },
+      manque: GARDES_APP.manquesDepot(f, n, 'publier').manque, taches });
+  }
+  out.sort((a, b) => String(b.creeAt).localeCompare(String(a.creeAt)));
+  for (const x of out.slice(0, 12)) x.photo = await prVignette(x.numero);
+  return { ok: true, site: ici.site, compte: ici.compte, articles: out.slice(0, 60) };
+}
+// SA saisie dans le panneau : un ou plusieurs champs de la fiche (comparer-et-échanger) ; la fiche relue est rendue.
+async function prModifierFiche(msg) {
+  const id = String((msg && msg.id) || '');
+  const m = await lireMain(['vrm_fiches_neuves']);
+  if (m === null) return { ok: false, code: 'lecture' };
+  const f0 = (m.vrm_fiches_neuves || {})[id];
+  if (!f0 || f0.retireeAt) return { ok: false, code: 'fiche' };
+  let refus = '';
+  const r = await modifierLigneCas(GARDES_APP.PR_ID, (d) => { const x = GARDES_APP.prModifier(d, id, msg.champs, Date.now()); if (!x.ok) { refus = x.code + (x.champ ? ':' + x.champ : ''); return undefined; } return Object.assign({}, d || {}, { v: 1, fiches: x.ligne.fiches, at: Date.now() }); });
+  if (refus) return { ok: false, code: refus };
+  if (r !== true) return { ok: false, code: 'ecriture' };
+  try { notifierApp({ type: 'maj', quoi: 'fichemodif' }); } catch (_) {}
+  return { ok: true };
+}
+// La catégorie, dans l'ARBRE SERVI PAR VINTED (`vinted_catalogue`, capté sur ses pages) : les enfants d'un chemin, ou une
+// recherche dans les catégories finales. Catalogue absent ⇒ `ok: false` (le panneau le dit ; rien n'est inventé).
+async function prCategories(msg) {
+  try { await chargerCataloguesPlateformes(); } catch (_) {}
+  const cat = _catVinted;
+  if (!cat || !Array.isArray(cat.catalogs)) return { ok: false, code: 'catalogue' };
+  const q = String((msg && msg.q) || '').trim();
+  if (q.length >= 2) {
+    const mots = libFiche(q).split(' ').filter(Boolean);
+    const l = feuillesCatalogueVinted(cat).filter(([, ch]) => { const c = libFiche(ch); return mots.every((w) => c.includes(w)); }).slice(0, 40);
+    return { ok: true, q, feuilles: l.map(([id, ch]) => ({ id, chemin: ch })) };
+  }
+  const chemin = (Array.isArray(msg && msg.chemin) ? msg.chemin : []).map((x) => String(x)).slice(0, 6);
+  let noeuds = cat.catalogs;
+  for (const t of chemin) { const n = (noeuds || []).find((c) => c && String(c.title || '').replace(/\s+/g, ' ').trim() === t); if (!n || !Array.isArray(n.catalogs)) return { ok: true, chemin: [], noeuds: cat.catalogs.map((c) => ({ titre: String(c.title || '').trim(), feuille: !(Array.isArray(c.catalogs) && c.catalogs.length) })).filter((x) => x.titre) }; noeuds = n.catalogs; }
+  return { ok: true, chemin, noeuds: (noeuds || []).map((c) => ({ titre: String((c && c.title) || '').replace(/\s+/g, ' ').trim(), feuille: !(c && Array.isArray(c.catalogs) && c.catalogs.length) })).filter((x) => x.titre).slice(0, 200) };
+}
+// SON « Publier » dans le panneau (le site et le compte de L'ONGLET) : maintenant (l'extension est allumée : elle part, son
+// toucher) ou « Plus tard » (le robot redemandera). Une tâche active pour ce site et ce N° ⇒ refus (jamais deux).
+async function prPublierPanneau(msg, sender) {
+  const o = ongletCarte(sender);
+  if (!o || o.fenetre) return { ok: false, code: 'onglet' };
+  const ici = await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null);
+  if (!ici.site) return { ok: false, code: 'onglet' };
+  if (!ici.compte) return { ok: false, code: 'compte' };
+  if (msg.confirme !== true) return { ok: false, code: 'confirmation' };
+  const id = String(msg.id || '');
+  const m = await lireMain(['vrm_fiches_neuves']);
+  if (m === null) return { ok: false, code: 'lecture' };
+  const eff = await fichesEffectivesExt(m.vrm_fiches_neuves || {});
+  if (eff === null) return { ok: false, code: 'lecture' };
+  const f = eff[id];
+  if (!f || f.retireeAt) return { ok: false, code: 'fiche' };
+  const maintenant = msg.quand === 'maintenant';
+  let refus = '';
+  const r = await modifierLigneCas(FA_ID, (d) => { const L = faLigne(d); const x = faDemande({ site: ici.site, brouillon: id, numero: f.numero, compte: ici.compte, ...(maintenant ? {} : { attendre: true }) }, L, Date.now(), cleNum); if (!x.ok) { refus = x.code; return undefined; } L.jobs[x.cle] = x.job; return Object.assign({}, d || {}, { v: 1, jobs: L.jobs, at: Date.now() }); });
+  if (refus) return { ok: false, code: refus };
+  if (r !== true) return { ok: false, code: 'ecriture' };
+  try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
+  if (maintenant) { try { Promise.resolve(aussiFileTick('panneau')).catch(() => {}); } catch (_) {} }
+  return { ok: true, site: ici.site, quand: maintenant ? 'maintenant' : 'robot' };
 }
 async function publierAussiStop() {
   const jobs = await aussiLire(AUSSI_JOBS);

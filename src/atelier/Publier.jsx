@@ -25,6 +25,7 @@ import { ecritureMini } from '../publier/avantPublier.js';
 import { feuilleAussi } from '../publier/aussi.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
 import { lireFileAussi, mettreEnFileAussi, annulerFileAussi } from '../enAttente/fileAussiApp.js';
+import { replierModifsFiches } from '../publier/fichesModifsApp.js';
 import { emplacementDe } from '../paireASortir.js';
 import { SITES_PUB, CLE_SITES_ATV, lignesComptes, choixParDefaut, basculer, memoDuChoix, centimes, etatSite, compteEnLigne, reconnuePartout, demandesFile, vusEnLigne,
   plusTardPossible, modeCompte, libellePublier, annulable, lienAnnonce } from './publier.js';
@@ -121,9 +122,10 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   }, [comptes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // La file (relue toutes les 6 s pendant la publication) et ce qui est vu en ligne (toutes les 20 s).
-  const relireFile = React.useCallback(() => lireFileAussi(M).then((t) => setTaches(t === null ? null : t || {})), [M]);
+  // (15 déc.) Ce que le panneau de l'extension a préparé sur cette fiche est replié dans VRM avant d'être montré.
+  const relireFile = React.useCallback(() => { replierModifsFiches(M).then((n) => { if (n) maj(); }, () => {}); return lireFileAussi(M).then((t) => setTaches(t === null ? null : t || {})); }, [M]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => { if (!A) return undefined; relireFile(); if (vue !== 'publication') return undefined; const i = setInterval(relireFile, 6000);
-    const e = (ev) => { const x = ev && ev.detail; if (x && x.quoi === 'aussifile') relireFile(); }; window.addEventListener('vrm:ext', e);
+    const e = (ev) => { const x = ev && ev.detail; if (x && (x.quoi === 'aussifile' || x.quoi === 'fichemodif')) relireFile(); }; window.addEventListener('vrm:ext', e);
     return () => { clearInterval(i); window.removeEventListener('vrm:ext', e); }; }, [A, vue, relireFile]);
   const tacheDe = (site) => (taches && fiche ? taches[faCle(site, fiche.numero, cle)] || null : null);
   const uidVinted = (choix && choix.vinted) || '';
@@ -202,7 +204,9 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const envoyerFile = async (sites, reponses = {}) => {
     const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
     const ch = Object.fromEntries(Object.entries(choix || {}).filter(([s]) => sites.includes(s)));
-    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses });
+    // (15 déc., publier-prepare-robot) Extension éteinte pour ce site : la tâche ATTEND son « Publier » au robot (jamais seule).
+    const attendre = Object.fromEntries(Object.keys(ch).filter((s) => modeDe(s, ch[s]) === 'plustard').map((s) => [s, true]));
+    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses, attendre });
     if (!dem.length) return { ok: true, n: 0 };
     const r = await mettreEnFileAussi(M, dem);
     relireFile();
@@ -296,7 +300,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     const e = etats[site]; if (!e) return '';
     if (e.etat === 'enligne') return tr('atvp.e.enligne');
     if (e.etat === 'cours') return tr(e.code === 'lecture' ? 'atvp.e.lecture' : site === 'ebay' && e.code === 'photos' ? 'atvp.e.photos' : 'atvp.e.enCours');
-    if (e.etat === 'file') return tr(e.code === 'plustard' ? 'atvp.e.plusTard' : 'atvp.e.envoye');
+    if (e.etat === 'file') return tr(e.code === 'plustard' ? 'atvp.e.plusTard' : e.code === 'accord' ? 'atvp.e.accord' : e.code === 'eteinte' ? 'atvp.e.file' : 'atvp.e.envoye');
     if (e.geste === 'choisir') return tr('atvp.e.choisir', { champ: nomChamp(e.champ) });
     if (e.geste === 'ouvrir') { const v = (avants[site] || {}).verdict; const c = v ? cleCourte(v) : ''; return c ? tr(c) : tr('atvp.e.ouvrir', { site: NOMS[site] }); }
     if (e.geste === 'frais') return tr('atvp.e.frais');
@@ -346,7 +350,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       {choisis.map((s) => { const e = etats[s]; const gs = geste(s); const t = tacheDe(s);
         // La ligne sous le compte : ce qui se passe (« Enregistré · part à l'allumage », « Publication en cours… », « En ligne »), puis,
         // pour un refus, la raison PRÉCISE rendue par l'extension (sa phrase, telle quelle) — et UN geste à droite.
-        const sous = e.etat === 'file' ? (e.code === 'plustard' ? tr('atvp.e.plusTardSous') : gs ? phrase(s) : tr('atvp.e.envoyeSous', { site: NOMS[s] })) : e.etat === 'geste' || e.etat === 'arret' || gs ? phrase(s) : '';
+        const sous = e.etat === 'file' ? (e.code === 'plustard' ? tr('atvp.e.plusTardSous') : e.code === 'accord' ? tr('atvp.e.accordSous', { site: NOMS[s] }) : e.code === 'eteinte' ? tr('atvp.e.fileVinted', { site: NOMS[s] }) : gs ? phrase(s) : tr('atvp.e.envoyeSous', { site: NOMS[s] })) : e.etat === 'geste' || e.etat === 'arret' || gs ? phrase(s) : '';
         const precis = (e.etat === 'arret' || (e.etat === 'geste' && e.geste === 'verifier')) && t && String(t.raison || '').trim() ? String(t.raison).trim().slice(0, 160) : '';
         return (
           <div key={s} className="atvp-ligne" data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''}>
