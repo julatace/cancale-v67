@@ -8,6 +8,7 @@ require('./_porte-banc.cjs');
 //    A1 `?tab=inventory` (l'ancien Inventaire, retiré du menu le 11 nov.) ouvre le Stock, jamais Aujourd'hui ;
 //    A2 Ventes · Leboncoin : une vente Leboncoin LUE (finalisée, sans date de capture `at`) ⇒ « Aucun colis Leboncoin à
 //       envoyer », jamais « Colis Leboncoin : pas encore lus » (`data-lbc-colis-vide="lu"`) ;
+//    A4 Achats (1512) : « Photos · Liste » — chaque choix (44 px au doigt) DANS sa capsule (la pilule noire débordait de 8 px) ;
 //    A3 aucun écran tombé sur le garde-fou, aucune erreur de page.
 // ════════════════════════════════════════════════════════════════════════
 const path = require('path');
@@ -25,6 +26,14 @@ const LARGEURS = String(process.env.LARGEURS || '390,1512').split(',').map(Numbe
         const r = await o.pg.evaluate(() => ({ url: location.search, garage: !!document.querySelector('.vrm-main [data-stock-ecran], .vrm-main [data-garage], [data-ecran="garage"]'), titre: (document.querySelector('.vrm-main h1') || {}).textContent || '', garde: /n.a pas pu s.afficher/.test(document.body.innerText) }));
         dit(/stock/i.test(r.titre) && !/aujourd/i.test(r.titre) && !r.garde, `A1 ${W} : ?tab=inventory ouvre le Stock (titre « ${r.titre.trim()} »)`, JSON.stringify(r));
         dit(!o.erreurs.length, `A3 ${W} : inventory sans erreur de page`, o.erreurs.join(' | '));
+        await o.ctx.close(); }
+      // A4
+      if (W >= 760) { const b = P.base(); const o = await P.ouvrir(nav, { W, sombre: false, b, url: '/?tab=achats' }); await P.pret(o.pg); await o.pg.waitForTimeout(3000);
+        const r = await o.pg.evaluate(() => [...document.querySelectorAll('.av3-vue .n-v3-capsule-choix')].map((e) => { const c = e.getBoundingClientRect(), p = e.parentElement.getBoundingClientRect();
+          return { t: e.textContent.trim(), h: Math.round(c.height), dedans: c.top >= p.top - 0.5 && c.bottom <= p.bottom + 0.5 && c.left >= p.left - 0.5 && c.right <= p.right + 0.5, c: [c.top, c.bottom].map(Math.round), p: [p.top, p.bottom].map(Math.round) }; }));
+        await o.pg.screenshot({ path: path.join(P.SHOTS, `revue-a-achats-${W}.png`), clip: { x: 900, y: 0, width: W - 900, height: 200 } });
+        dit(r.length === 2 && r.every((x) => x.dedans && x.h >= 44), `A4 ${W} : Achats, « Photos · Liste » dans sa capsule, 44 px au doigt`, JSON.stringify(r));
+        dit(!o.erreurs.length, `A3 ${W} : Achats sans erreur de page`, o.erreurs.join(' | '));
         await o.ctx.close(); }
       // A2
       { const b = P.base();
