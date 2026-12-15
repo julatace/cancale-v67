@@ -3610,8 +3610,12 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (barres, bénéfice, bilan e-mail)** · `2026-12-14-argent-recu.md` · geste : ouvrir Ventes une fois.
 - **14 déc. · Factures simples : « Envoyée le … » lu de la trace d'envoi, pilules À envoyer · Envoyées · Toutes** · `historique-divers.md` · geste : aucun.
 
-## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, extension-favoris-vc)
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, vinted-go-codes)
 
-- **14 déc. · Orion lit toutes les annonces (pages du dressing assemblées jusqu'au total de Vinted)** · `historique-vinted-extension.md` · geste : ouvrir son dressing sur Orion, défiler jusqu'en bas.
 - **14 déc. · Fausse alerte « adresse de Vinted » coupée (sonde-fausse-alerte)** : une adresse en 404 ne sonne que si une donnée manque · `historique-securite-base-serveur.md` · geste : aucun.
 - **14 déc. · Achats remboursés ⇒ Annulés (prouvé), colis Irlande sans code : « n° + pièce d'identité »** · `2026-12-14-achats-rembourses.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, extension-favoris-vc)
+
+- **14 déc. · Publier un article pas encore posté (publier-article)** : « Publier » sur l'article d'En attente → site → fiche complète ; extension éteinte ⇒ « Enregistrer pour plus tard » (file `vrm_aussi_file`, part seule), annulable, lien « Voir » · `docs/passation/2026-12-14-publier-un-article.md` · geste : aucun.
+- **14 déc. · Orion lit toutes les annonces (pages du dressing assemblées jusqu'au total de Vinted)** · `historique-vinted-extension.md` · geste : ouvrir son dressing sur Orion, défiler jusqu'en bas.
