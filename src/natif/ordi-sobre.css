@@ -258,6 +258,9 @@
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-td { height: 64px !important; }
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-td-article .n-vignette { flex: 0 0 44px !important; width: 44px !important; height: 44px !important; }
   html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-table .n-tt-th[data-tt-num="1"] .n-tt-tri { flex-direction: row-reverse !important; }
+  /* (15 déc., avec « Relier » sans cadre de main, #2083) la cible de 44 px garde son icône au centre : le trait visible commençait 14 px
+     après le bord de la colonne. La cible avance de 14 px dans la marge de la cellule (16 px) : l'icône est au droit de « Achat ». */
+  html:root:root:root:root:root body .vrm-main:is([data-ecran="ventes"], [data-ecran="annonces"]) .n-tt-td .n-vt-achat[data-vt-achat="libre"] > .n-vt-relier:first-child { margin-inline-start: -14px !important; }
 }
 }
 
