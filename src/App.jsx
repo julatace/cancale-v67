@@ -32442,8 +32442,9 @@ function AppCoeur() {
   // `?tab=` reçu gagne toujours (ecranAOuvrir se tait).
   const [search0]=useState(()=>{ try{ return window.location.search||''; }catch(_){ return ''; } });
   // (12 déc., une-verite) Le site d'un écran demandé exprès (voir `setTab`) ; un lien `?tab=plat_ebay` le pose dès l'ouverture.
-  const [vueSite,setVueSite]=useState(()=>{ try{ const m=/^plat_(leboncoin|ebay|vestiaire)$/.exec(new URLSearchParams(search0).get('tab')||''); return m?{ id:m[0], site:m[1] }:null; }catch(_){ return null; } });
   const [reprise0]=useState(()=>{ try{ const owner=AUTH.user?.id||readSession()?.user?.id||''; const st=stockageParcours(); return ecranAOuvrir({ carte:carteReprise(), locale:st?repriseLocale(st,owner):null, ongletsOk:ONGLETS_LIENS, search:search0 }); }catch(_){ return null; } });
+  // (15 déc., repub-sites) … et, sans lien reçu, l'écran du site où il était (la reprise, `vue`) : la feuille de cet écran peut revenir.
+  const [vueSite,setVueSite]=useState(()=>{ try{ const m=/^plat_(leboncoin|ebay|vestiaire)$/.exec(new URLSearchParams(search0).get('tab')||''); if(m) return { id:m[0], site:m[1] }; if(!lienRecu(search0) && reprise0 && reprise0.vue) return { id:'plat_'+reprise0.vue, site:reprise0.vue }; return null; }catch(_){ return null; } });
   // (11 nov., lot DJ3) Une reprise sur l'ancien onglet Colis rouvre sa moitié : Ventes ou Achats.
   // (21 nov., fluidité — Julien : « des écrans qui se superposent quand ça charge ») Un lien SIMPLE vers un onglet
   // (`?tab=ventes`, seul paramètre : l'ouverture de l'app installée, la reprise, le banc) ouvre la coque DIRECTEMENT sur
@@ -32689,13 +32690,13 @@ function AppCoeur() {
       // (4 déc., Julien : « l'actualisation lorsque l'on recharge l'application doit être absolument parfaite ») Un écran ouvert
       // par un LIEN (notification, e-mail : `?tab=`) est SON geste : l'adresse est nettoyée, et un rechargement le renvoyait à
       // Ma journée. Il est rangé sur CET appareil seulement (jamais synchronisé : l'écran de l'autre appareil reste intact).
-      if(lienRecu(search0)){ try{ garderReprise(stockageParcours(), AUTH.user?.id||'', { tab, sub:platSub, colis:ongletColis }, ONGLETS_LIENS); }catch(_){} }
+      if(lienRecu(search0)){ try{ garderReprise(stockageParcours(), AUTH.user?.id||'', { tab, sub:platSub, colis:ongletColis, vue:vueSite?vueSite.site:undefined }, ONGLETS_LIENS); }catch(_){} }
       return; }
     // Une section ajustée à l'ouverture n'est pas un geste : seul un AUTRE écran l'est.
     if(tab!==tabDepart.current) aNavigue.current=true;
-    try{ garderReprise(stockageParcours(), AUTH.user?.id||'', { tab, sub:platSub, colis:ongletColis }, ONGLETS_LIENS); }catch(_){}
-    noterReprise({ ecran:{ tab, sub:platSub, colis:ongletColis, at:Date.now() } });
-  },[tab,platSub,ongletColis]);
+    try{ garderReprise(stockageParcours(), AUTH.user?.id||'', { tab, sub:platSub, colis:ongletColis, vue:vueSite?vueSite.site:undefined }, ONGLETS_LIENS); }catch(_){}
+    noterReprise({ ecran:{ tab, sub:platSub, colis:ongletColis, vue:vueSite?vueSite.site:undefined, at:Date.now() } });
+  },[tab,platSub,ongletColis,vueSite]);
   // Quitter un écran date ses recherches (10 min) ; y revenir efface celles quittées depuis trop longtemps.
   const ecranQuitte=React.useRef(tab);
   React.useEffect(()=>{ const avant=ecranQuitte.current; if(avant!==tab){ quitterRecherches(avant); reprendreRecherches(tab); ecranQuitte.current=tab; } },[tab]);
@@ -32711,6 +32712,7 @@ function AppCoeur() {
       if(!r||(reprise0&&r.at<=reprise0.at)) return;
       adopte=true;
       if(r.colis) setOngletColis(r.colis);
+      setVueSite(r.vue?{ id:'plat_'+r.vue, site:r.vue }:null);
       if(r.tab!==tabCourant.current){ if(r.sub) subVoulue.current=r.sub; setTabBrut(r.tab); }
       else if(r.sub) setPlatSub(r.sub);
       if(!compteTouche.current){ const c=compteReprise(carteReprise(),siteDuTab(r.tab,r.sub)); if(c!=null) setCompteSelBrut(c); }

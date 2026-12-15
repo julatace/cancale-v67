@@ -328,8 +328,12 @@ const cases = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s + 
         dit(s.lignes.length === 2 && s.lignes.filter((l) => l.cochee).length === 1 && !!avecFrais && s.frais === '0',
           `${T2} une remise avec frais n'est PAS cochée d'office (« Avec frais : à cocher toi-même »)`, JSON.stringify({ coch, s: s.frais, af: !!avecFrais }));
         await pg.screenshot({ path: path.join(SORTIE_INA, `relance-frais-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
-        await pg.reload();
+        // Un rechargement SANS lien reçu (« ?tab= » gagne toujours, src/reprise/feuilles.js) : l'adresse nue de l'app.
+        await pg.evaluate(() => history.replaceState(null, '', '/'));
+        await pg.reload({ waitUntil: 'domcontentloaded' });
+        await espaceEbayMonte(pg);
         await pg.waitForFunction(() => document.querySelectorAll('[data-ebay-serie="relance"] [data-verif="ok"]').length === 2, null, { timeout: 15000 }).catch(() => {});
+        await pg.screenshot({ path: path.join(SORTIE_INA, `relance-recharge-${vp.width}-${sombre ? 'sombre' : 'clair'}.png`) }).catch(() => {});
         s = await lireSerie(pg);
         dit(s.sorte === 'relance' && !envois.slice(n0).some((x) => x.action === 'relancer'), `${T2} rechargé : la feuille revient, rien n'est remis en vente`, JSON.stringify({ sorte: s.sorte }));
         await pg.click('[data-ebay-serie-lancer]');
@@ -347,6 +351,7 @@ const cases = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s + 
       });
       // ── R. REMETTRE EN VENTE EN SÉRIE ──────────────────────────────────────
       if (lance('R')) await essaie(T + ' R remise en vente', async () => {
+        FRAIS_NUM = {};
         remettre({ inactives: lue([I.en_vinted, ina('120000000031', 'New Balance 550 blanc T43', 'VRM-24', '90.0', jour(15)), I.vendue, I.sans_sku]) });
         const { ctx, pg, errs, envois } = await ouvrir(b, vp);
         await versAnnonces(pg);
