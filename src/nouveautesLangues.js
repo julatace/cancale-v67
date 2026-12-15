@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['E-mail, Preferiti, Impostazioni: piccoli difetti corretti', 'Testi tradotti, bordi allineati, mai «0» se non si sa.'],
     de: ['E-Mails, Favoriten, Einstellungen: kleine Fehler behoben', 'Texte übersetzt, Ränder bündig, nie „0“, wenn unbekannt.'],
   },
+  'orion-mini-panneau': {
+    en: ['iPhone: a tiny panel', 'The time of the update and what was read.'],
+    es: ['iPhone: un panel muy pequeño', 'La hora de la actualización y lo leído.'],
+    it: ['iPhone: un pannello piccolissimo', 'L’ora dell’aggiornamento e ciò che è stato letto.'],
+    de: ['iPhone: ein ganz kleines Feld', 'Die Uhrzeit der Aktualisierung und was gelesen wurde.'],
+  },
   'favoris-direct': {
     en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
     es: ['Favoritos: el primer mensaje sale enseguida', 'Primer mensaje enseguida, luego uno cada 1 a 2 min.'],

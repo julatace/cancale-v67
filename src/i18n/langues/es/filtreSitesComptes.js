@@ -33,4 +33,7 @@ export default {
   "fsc.annulees.entree": "Pedidos cancelados",
   "fsc.annulees.vide": "Ningún pedido cancelado",
   "fsc.annulees.titre": "Pedidos cancelados",
+  "fsc.rangement.lib": "Ordenar pestañas por sitio",
+  "fsc.rangement.site": "Todos los sitios · Vinted · Leboncoin · eBay · Vestiaire arriba de cada pestaña",
+  "fsc.rangement.ensemble": "Todo junto: cada pestaña muestra todos tus sitios, con el logo del sitio en cada tarjeta",
 };
