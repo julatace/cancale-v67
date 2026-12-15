@@ -129,6 +129,17 @@ const deborde = (pg) => pg.evaluate(() => document.documentElement.scrollWidth >
 const pleinsVus = (pg, F) => pg.$$eval(`${F} [data-n-variante="plein"], ${F} .vrm-b-primaire`, (l) => l.filter((x) => !x.closest('[hidden]') && !x.closest('details:not([open])') && x.getBoundingClientRect().height > 0).length);
 
 // Cocher les 3 articles puis « Republier » ⇒ « À la main ».
+// L'état d'une feuille ouverte, relu dans la page : article, étape, file, retouche, compteur, étapes repliées, photos gardées.
+const etatFeuille = (pg, F) => pg.evaluate((f) => {
+  const x = document.querySelector(f); if (!x) return null;
+  const fl = x.querySelector('[data-main-file]'); const c = document.querySelector('[data-main-compteur]');
+  const ret = x.querySelector('[data-rg-retouches]'); const fa = x.querySelector('[data-rg3-faites]'); const re = x.querySelector('[data-rg3-reste]');
+  return { rang: x.getAttribute('data-main-rang'), etape: x.getAttribute('data-main-etape'), file: fl ? fl.getAttribute('data-main-file') : null,
+    etats: fl ? [...fl.querySelectorAll('[data-main-file-fait]')].map((p) => p.getAttribute('data-main-file-fait')) : [],
+    retouche: ret ? ret.getAttribute('data-rg-retouches') : null, cpt: c ? c.getAttribute('data-main-compteur') : null, min: c ? c.getAttribute('data-main-compteur-min') : null,
+    faites: fa ? fa.getAttribute('data-rg3-faites') : '', reste: re ? re.getAttribute('data-rg3-reste') : '',
+    garde: [...x.querySelectorAll('[data-rg-photo-choix]')].map((b) => b.getAttribute('aria-pressed')) };
+}, F);
 async function ouvrirTrois(pg) {
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector(`[data-tt-ligne*="${IDS[0]}"], [data-eg-article="vinted#${IDS[0]}"], [data-eg-actions]`, { timeout: 30000 }).catch(() => {});
@@ -246,7 +257,19 @@ async function enregistrer(pg, F, tel, dls) {
           const tete = await pg.evaluate((f) => { const x = document.querySelector(f); const fl = x.querySelector('[data-main-file]'); return { rang: x.getAttribute('data-main-rang'), file: fl ? fl.getAttribute('data-main-file') : null, nums: fl ? [...fl.querySelectorAll('[data-main-file-num]')].map((p) => p.getAttribute('data-main-file-num')) : [] }; }, F);
           const sous = await pg.evaluate(() => document.body.innerText);
           dit(tete.rang === `${k + 1}/3` && tete.file === `${k + 1}/3` && tete.nums.join(',') === NUMS.join(',') && sous.includes(`Article ${k + 1}/3 · N° ${NUMS[k]}`), `F1 ${T} « Article ${k + 1}/3 · N° ${NUMS[k]} » et la file des 3 N°`, tete);
+          if (k === 1) {
+            // P3 préparées d'avance : à l'ouverture de l'article 2, SES photos sont déjà prêtes (en fond, SA marque, relue).
+            const t0 = Date.now();
+            const fond = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') === 'pret' ? { fond: p.getAttribute('data-rgm-fond'), v: p.getAttribute('data-rgm-verifiees') } : null; }, 4000, F);
+            dit(fond && fond.fond === '1' && fond.v === '3/3' && Date.now() - t0 < 4000, `P3 ${T} article 2 : ses photos étaient prêtes d’avance (en fond, filigrane vérifié)`, fond);
+            // P4 le temps est MESURÉ sur l'article 1 passé : « environ N min » pour ce qui reste.
+            const e1 = await etatFeuille(pg, F);
+            dit(e1 && e1.cpt === '0/3' && Number(e1.min) >= 1, `P4 ${T} article 2 : « 0 sur 3 republiés · environ ${e1 && e1.min} min » (mesuré sur l’article 1)`, e1 && { cpt: e1.cpt, min: e1.min });
+          }
           if (k === 0) {
+            // P4 le compteur, en tête : « 0 sur 3 republiés », et AUCUN temps avant le premier article passé (jamais inventé).
+            const e0 = await etatFeuille(pg, F);
+            dit(e0 && e0.cpt === '0/3' && e0.min === null, `P4 ${T} article 1 : « 0 sur 3 republiés », aucun temps inventé`, e0 && { cpt: e0.cpt, min: e0.min });
             // F2 les retouches montrées : 5 rendus réels de SA photo ; « Légère » choisie.
             const rendus = await attendre(pg, (f) => { const l = [...document.querySelectorAll(`${f} [data-rg-retouche]`)]; return l.length >= 5 && l.every((x) => x.getAttribute('data-rg-retouche-rendu') === 'toile') ? l.map((x) => x.getAttribute('data-rg-retouche')) : null; }, 20000, F);
             dit(Array.isArray(rendus) && rendus[0] === 'aucune', `F2 ${T} les retouches rendues sur SA photo (${rendus ? rendus.join(', ') : '—'})`);
@@ -255,6 +278,17 @@ async function enregistrer(pg, F, tel, dls) {
             await clic(pg, `${F} [data-rg-retouche="legere"]`); await pg.waitForTimeout(400);
             const choisie = await pg.$eval(`${F} [data-rg-retouches]`, (x) => x.getAttribute('data-rg-retouches')).catch(() => null);
             dit(choisie === 'legere', `F2 ${T} « Légère » choisie (cochée)`, choisie);
+            // P2 avant / après : SA photo d'origine et la retouchée en grand, le curseur les compare ; la vignette touchée s'y montre.
+            const aa = await attendre(pg, (f) => { const a = document.querySelector(`${f} [data-rg-aa]`); if (!a || a.getAttribute('data-rg-aa') !== 'legere') return null;
+              const av = a.querySelector('[data-rg-aa-avant]'), ap = a.querySelector('[data-rg-aa-apres]'); const r = a.getBoundingClientRect();
+              return { rendu: a.getAttribute('data-rg-aa-rendu'), differe: !!(av && ap && av.src !== ap.src), h: Math.round(r.height), w: Math.round(r.width), clip: av ? av.style.clipPath : '' }; }, 10000, F);
+            dit(aa && aa.rendu === 'toile' && aa.differe && aa.w >= 300 && aa.h >= 200, `P2 ${T} avant / après en grand : la retouche touchée (Légère) comparée à l’origine`, aa);
+            await pg.$eval(`${F} [data-rg-aa-curseur]`, (x) => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(x, '20'); x.dispatchEvent(new Event('input', { bubbles: true })); }).catch(() => {});
+            await pg.waitForTimeout(200);
+            const aa2 = await pg.$eval(`${F} [data-rg-aa]`, (a) => ({ pos: a.getAttribute('data-rg-aa-pos'), clip: a.querySelector('[data-rg-aa-avant]').style.clipPath })).catch(() => null);
+            dit(aa2 && aa2.pos === '20' && /80%/.test(aa2.clip), `P2 ${T} le curseur glisse : l’avant découvert à 20 %`, aa2);
+            await pg.$eval(`${F} [data-rg-aa]`, (x) => x.scrollIntoView({ block: 'center' })).catch(() => {});
+            await pg.waitForTimeout(200); await pg.screenshot({ path: cap('2b-avant-apres') });
             await pg.screenshot({ path: cap('2-legere') });
           } else {
             const garde = await pg.$eval(`${F} [data-rg-retouches]`, (x) => x.getAttribute('data-rg-retouches')).catch(() => null);
@@ -272,6 +306,31 @@ async function enregistrer(pg, F, tel, dls) {
           dit(fichiers.length === 3 && noms.every((n, i) => n === `VRM-${NUMS[k]}-0${i + 1}.jpg`) && suivi && lus.every((x) => x === Number(suivi.marqueId)), `F3 ${T} article ${k + 1} : SES 3 photos (VRM-${NUMS[k]}-0x), leur filigrane relu = SON identifiant`, { noms, lus, marque: suivi && suivi.marqueId });
           if (suivi) ids.push(Number(suivi.marqueId));
           await pg.waitForTimeout(400);
+          if (k === 0) {
+            // P1 moins d'étapes visibles : sur « Supprimer », « Photos » faite repliée en UNE ligne cochée, « Créer · Fini » discrètes.
+            await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
+            const e2 = await etatFeuille(pg, F);
+            dit(e2 && e2.etape === 'supprimer' && e2.faites === 'photos' && e2.reste === 'creer,fini', `P1 ${T} « Étape 2 sur 4 · Supprimer », Photos repliée cochée, la suite discrète`, e2 && { etape: e2.etape, faites: e2.faites, reste: e2.reste });
+            await pg.screenshot({ path: cap('3b-etapes') });
+          }
+          if (k === 2) {
+            // R rechargé à CHAQUE étape : même article, même étape, même retouche, la file et le compteur, les photos qu'il a retirées.
+            await clic(pg, `${F} [data-rg-photo-choix="2"]`); await pg.waitForTimeout(300);
+            for (const et of ['photos', 'supprimer', 'creer', 'fini']) {
+              await clic(pg, `${F} [data-main-aller="${et}"]`); await pg.waitForTimeout(400);
+              const av = await etatFeuille(pg, F);
+              await pg.reload({ waitUntil: 'domcontentloaded' });
+              const ap = await attendre(pg, (f) => { const x = document.querySelector(f); return x && x.querySelector('[data-main-file]') && document.querySelector('[data-main-compteur]') ? 1 : null; }, 40000, F);
+              await pg.waitForTimeout(800);
+              const e3 = ap ? await etatFeuille(pg, F) : null;
+              const memes = e3 && av && ['rang', 'etape', 'file', 'retouche', 'cpt', 'min'].every((c) => e3[c] === av[c]) && e3.etats.join() === av.etats.join() && e3.garde.join() === av.garde.join();
+              dit(memes && e3.etape === et && e3.garde[2] === 'false', `R ${T} rechargé sur « ${et} » : même article, étape, retouche, file, compteur, photo retirée`, { avant: av, apres: e3 });
+              if (et === 'creer') await pg.screenshot({ path: cap('8-recharge-creer') });
+            }
+            await clic(pg, `${F} [data-main-aller="photos"]`); await pg.waitForTimeout(300);
+            await clic(pg, `${F} [data-rg-photo-choix="2"]`); await pg.waitForTimeout(300);
+            await pg.waitForTimeout(6000); dls.splice(0); await pg.evaluate(() => { window.__partages = []; });
+          }
           if (k === 1) {
             // F4 rechargement au milieu : la feuille ET la file reviennent.
             await pg.screenshot({ path: cap('4-avant-rechargement') });
@@ -306,6 +365,13 @@ async function enregistrer(pg, F, tel, dls) {
         }
         dit(ids.length === 3 && new Set(ids).size === 3, `F3 ${T} trois articles, trois identifiants de filigrane distincts`, ids);
         dit(ids.join(',') === IDS.map((id) => kitLus[id]).join(','), `F8 ${T} le kit et le parcours article par article posent la MÊME marque pour chaque article`, { ids, kit: kitLus });
+        // G le langage de l'app : aucun orange, aucun violet, aucun des gris d'ardoise dans la feuille (fond, texte, contour).
+        const interdits = await pg.evaluate(() => { const mauvais = new Set(['rgb(46, 51, 57)', 'rgb(34, 38, 43)', 'rgb(56, 62, 69)']); const r = [];
+          const f = document.querySelector('[data-repub-main]'); const tous = f ? [f.closest('[role="dialog"]') || f, ...(f.closest('[role="dialog"]') || f).querySelectorAll('*')] : [];
+          for (const x of tous) { const c = getComputedStyle(x); for (const k of ['backgroundColor', 'color', 'borderTopColor']) { const v = c[k]; const m = /rgba?\((\d+), (\d+), (\d+)/.exec(v); if (!m) continue; const [R, G, B] = m.slice(1).map(Number);
+            const orange = R > 200 && G > 90 && G < 180 && B < 80; const violet = R > 100 && B > 150 && G < 90; if (mauvais.has(`rgb(${R}, ${G}, ${B})`) || orange || violet) r.push(`${x.tagName.toLowerCase()}.${String(x.className).slice(0, 30)} ${k} ${v}`); } }
+          return f ? r.slice(0, 6) : null; });
+        dit(Array.isArray(interdits) && !interdits.length, `G ${T} ni orange, ni violet, ni gris d’ardoise dans la feuille`, interdits);
         dit(!(await deborde(pg)), `F6 ${T} rien ne déborde`);
         dit(!errs.length, `F6 ${T} aucune erreur de page`, errs.slice(0, 3));
       } catch (e) { dit(false, `${T} le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }

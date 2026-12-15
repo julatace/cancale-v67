@@ -11,7 +11,7 @@
 //   C1 Annonces note la file, la rebâtit à la reprise et la remet (`setRepubMainFile(fileR)`), passe `file` et `onAllerFile` ;
 //   C2 la feuille montre « Article i/n · N° x » et la file (chaque article par SON N°, son état venu de SON suivi), et le bilan ;
 //   C3 la retouche se CHOISIT en voyant le rendu (`ChoixRetouche`, `RETOUCHES_PHOTO`, le vrai dessin).
-//   node scripts/audit-repub-main-file.cjs [--src <arbre>] [--mutation=perdue|coeur|ordre|titre|kitsans|entete]
+//   node scripts/audit-repub-main-file.cjs [--src <arbre>] [--mutation=perdue|coeur|ordre|titre|kitsans|entete|temps]
 const fs = require('fs'), path = require('path'), os = require('os');
 const { pathToFileURL } = require('url');
 const iSrc = process.argv.indexOf('--src');
@@ -60,6 +60,20 @@ const MUTATIONS = {
   c = F.etapeDans(c, 'repub-main', { uid: '111', id: '9211' }, 'supprimer', T + 1000);
   c = F.noterFeuilleDans(c, 'repub-main', { uid: '111', id: '9211', file: FILE }, T + 2000);
   dit(c['repub-main'] && c['repub-main'].e === 'supprimer' && c['repub-main'].p.file === FILE, 'F3 la file accompagne l’identité : l’étape de l’article est gardée', c['repub-main']);
+  // F4 (15 déc.) le compteur de la série : republiés PROUVÉS, temps MESURÉ sur les articles passés, jamais inventé.
+  let cpt = lireSrc('republierCompteur.js');
+  if (MUT === 'temps') cpt = cpt.replace('mesures.length && restants > 0 ?', 'restants > 0 ?');
+  fs.writeFileSync(path.join(tmp, 'compteur.mjs'), cpt);
+  const K = await import(pathToFileURL(path.join(tmp, 'compteur.mjs')).href);
+  const cles = ['111:9401', '111:9402', '111:9403'];
+  const a0 = K.compteurSerie ? K.compteurSerie({ cles, faits: [], d: {} }) : null;
+  dit(a0 && a0.f === 0 && a0.n === 3 && a0.min === null, 'F4 avant le premier article passé : « 0 sur 3 », AUCUN temps', a0);
+  const a1 = K.compteurSerie ? K.compteurSerie({ cles, faits: ['111:9401'], d: { '111:9401': 120000 } }) : null;
+  dit(a1 && a1.f === 1 && a1.min === 4, 'F4 mesuré sur SES articles : 2 min pour l’un ⇒ environ 4 min pour les 2 qui restent', a1);
+  const mem = new Map(); const st = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
+  if (K.noterDebut) { K.noterDebut('F', '111:9401', 1000, st); K.noterDebut('F', '111:9401', 5000, st); K.noterFin('F', '111:9401', 61000, st); K.noterFin('F', '111:9401', 999000, st); }
+  const t = K.tempsDeLaFile ? K.tempsDeLaFile('F', st) : null;
+  dit(t && t.d['111:9401'] === 60000, 'F4 le début noté une fois, la durée mesurée une fois (un retour, un rechargement ne la faussent pas)', t);
   // C1 câblage d'Annonces.
   let compta = sansCom(lireSrc('ecrans/Comptabilite.jsx'));
   if (MUT === 'perdue') compta = compta.replace(/setRepubMainFile\(fileR\)/g, 'setRepubMainFile(null)');
