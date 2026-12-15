@@ -38,7 +38,7 @@ const MUTATIONS = {
   'lot-deja-renvoye': [['vinted-sync-extension/background.js', "  if (g.deja) { noterDiag('favori_lot_deja'); return { resultat: 'ignore', raison: 'lot_deja', ecrits: 0 }; }\n", '']],
   'lot-sans-sas': [['vinted-sync-extension/background.js', "  const deFav = msg && msg.agent === true ? { favori: true } : {};", '  const deFav = {};']],
   'lot-prix-force': [['vinted-sync-extension/background.js', '  let sansPrix = !(g.offre && g.offre.ok);', '  let sansPrix = false;']],
-  'robot-sans-annonce': [['vinted-sync-extension/background.js', "    if (Number.isSafeInteger(t.json.aVenir) && t.json.aVenir >= 0) await rfNoter(uid, { quoi: 'tour', aVenir: t.json.aVenir });", '']],
+  'robot-sans-annonce': [['vinted-sync-extension/background.js', "    if (Number.isSafeInteger(t.json.aVenir) && t.json.aVenir >= 0) await rfNoter(uid, { quoi: 'tour', aVenir: t.json.aVenir, premierA: Number.isSafeInteger(t.json.premierA) ? t.json.premierA : 0 });", '']],
   'robot-lot-un-seul': [['vinted-sync-extension/background.js', "couverts: lot ? Math.max(1, Number(lot.n) || 1) : 1", 'couverts: 1']],
   'robot-quota-muet': [['vinted-sync-extension/background.js', "if (av.quoi === 'jour' || av.quoi === 'heure') await rfNoter(", 'if (false) await rfNoter(']],
   'robot-pas-su-zero': [['src/robotFavoris.js', "if (ev.aVenir == null || !Number.isSafeInteger(Number(ev.aVenir)) || Number(ev.aVenir) < 0) return s === null && avant ? null : avant;", "if (ev.aVenir == null) ev = { quoi: 'tour', aVenir: 0 };"]],
@@ -46,6 +46,11 @@ const MUTATIONS = {
   'serveur-lot-ignore': [['api/_lib/favoris-auto.js', "...(g.auto.reglages?.lot!==false?{lotAuto:true}:{})", '']],
   'serveur-avenir-recontacte': [['api/_lib/favoris-auto.js', "if(coupleDejaTraite(d,c.itemId,c.recipientId)||ecarteAuto(d,c.itemId,c.recipientId,maintenant)||contacteRecemment(d,c.recipientId,maintenant))continue;", 'if(coupleDejaTraite(d,c.itemId,c.recipientId))continue;']],
   'serveur-lot-pas-transmis': [['api/_lib/favoris-file.js', "...(j.auto&&j.lotAuto?{lotAuto:true}:{})", '']],
+  // (revue du 15 déc.) l'heure du premier message : le serveur la date, le fond la garde, le robot la dit.
+  'serveur-premier-absent': [['api/_lib/favoris-auto.js', "...(aVenir&&premierA!=null?{premierA}:{})", '']],
+  'robot-premier-perdu': [['vinted-sync-extension/background.js', "premierA: Number.isSafeInteger(t.json.premierA) ? t.json.premierA : 0 });", "premierA: 0 });"]],
+  'robot-premier-invente': [['src/robotFavoris.js', "const d = s.premier ? { d: s.premier } : null;", "const d = { d: s.premier || s.debut + 10 * 60000 };"]],
+  'app-ecrits-sans-agent': [['src/favorisPilote/pilote.js', "jobsTous.filter((j) => j && j.auto === true && j.etat === 'envoye' && j.notificationId)", "[].filter((j) => j)"]],
   'auto-allume-defaut': [['src/favorisAuto.js', 'actif: false,', 'actif: true,']],
 };
 const argMut = (() => { const a = process.argv.find((x) => x.startsWith('--mutation=')); return a ? a.slice(11) : ''; })();
@@ -131,6 +136,12 @@ async function serveur() {
   dit(jfin && jfin.etat === 'envoye', 'S10 un lot proposé est « envoyé » (une seule fois pour cette personne)', jfin || fin);
   const reste = A.compterAVenir(d2, OWNER, cibles, [], t + 2 * MIN);
   dit(reste === 1, 'S11 après le lot : le 2ᵉ favori de la même personne n’est plus à venir (aVenir = 1 : celui de 202)', reste);
+  // (revue du 15 déc.) QUAND part le premier : un message posé ⇒ maintenant ; sinon la fin de l'attente du prochain favori ; rien de daté ⇒ absent.
+  dit(r1.valeur.premierA === t, 'S12 un message posé ⇒ le premier part maintenant (premierA = maintenant)', r1.valeur.premierA);
+  const r2 = A.ajouterAuto(allume(), { owner: OWNER, maintenant: t, choisi: null, prochainFavori: t + 25 * MIN, message: 'x', offre: null, cibles });
+  dit(r2.valeur.premierA === t + 25 * MIN, 'S13 le favori attend encore ⇒ premierA = la fin de SON attente (t + 25 min)', r2.valeur);
+  const r3 = A.ajouterAuto(allume(), { owner: OWNER, maintenant: t, choisi: null, message: 'x', offre: null, cibles });
+  dit(!('premierA' in r3.valeur), 'S14 rien de daté ⇒ premierA absent (« — » chez le robot), jamais une heure inventée', r3.valeur);
 }
 
 // ── L · le lot dans l'extension ───────────────────────────────────────────
@@ -198,10 +209,21 @@ async function robot() {
   console.log('R · le robot (la série et ses phrases)');
   const R = await import(path.join(SRC, 'src', 'robotFavoris.js'));
   const fr = (await import(path.join(SRC, 'src', 'i18n', 'langues', 'fr', 'robotFavoris15dec.js'))).default;
-  const dire = (p) => { let s = fr['robotfav.' + p.cle]; if (!s) return '?' + p.cle; for (const [k, v] of Object.entries(p.v || {})) s = s.split('{' + k + '}').join(k === 'h' ? new Date(v).toISOString().slice(11, 16) : String(v)); return s; };
+  const dire = (p) => { let s = fr['robotfav.' + p.cle]; if (!s) return '?' + p.cle; for (const [k, v] of Object.entries(p.v || {})) s = s.split('{' + k + '}').join(k === 'h' ? new Date(v).toISOString().slice(11, 16) : k === 'd' ? String(R.rfDans(v, T0)) : String(v)); return s; };
   const phr = (s) => (R.rfPhrases(s) || []).map((p) => String(dire(p)).replace(/\u00a0/g, ' '));
-  let s = R.rfSuivante(null, { quoi: 'tour', aVenir: 4 }, T0);
-  dit(phr(s)[0] === 'Tu as 4 nouveaux favoris. Je les envoie un par un, toutes les 3 à 12 min.', 'R1 le début : « Tu as 4 nouveaux favoris. Je les envoie un par un, toutes les 3 à 12 min. »', phr(s));
+  let s = R.rfSuivante(null, { quoi: 'tour', aVenir: 4, premierA: T0 + 25 * MIN }, T0);
+  dit(phr(s)[0] === 'Tu as 4 nouveaux favoris. Le premier part dans 25 min, puis un toutes les 3 à 12 min.', 'R1 le début dit QUAND part le premier : « Tu as 4 nouveaux favoris. Le premier part dans 25 min, puis un toutes les 3 à 12 min. »', phr(s));
+  const s0 = R.rfSuivante(null, { quoi: 'tour', aVenir: 4 }, T0);
+  dit(phr(s0)[0] === 'Tu as 4 nouveaux favoris. Heure du premier envoi : —. Puis un toutes les 3 à 12 min.', 'R1b l’heure pas sue ⇒ « — », jamais une heure inventée', phr(s0));
+  const s1 = R.rfSuivante(null, { quoi: 'tour', aVenir: 1, premierA: T0 + 25 * MIN }, T0);
+  dit(phr(s1)[0] === 'Tu as 1 nouveau favori. Il part dans 25 min.', 'R1c un seul favori : « Il part dans 25 min. »', phr(s1));
+  // (revue) L'app compte les messages de l'agent comme le robot : un favori écrit par l'agent est « Envoyé » (case « Écrits »).
+  { const P = await import(path.join(SRC, 'src', 'favorisPilote', 'pilote.js'));
+    const v = P.vuePilote({ apercu: { tous: [{ id: 'a1', itemId: '101', titre: 'x', envoi: 'envoye', cochable: false }, { id: 'a2', itemId: '102', titre: 'y', envoi: 'a_envoyer', cochable: true }] },
+      vue: { lot: 'L9', jobs: [{ notificationId: 'a1', itemId: '101', etat: 'envoye', auto: true, lot: 'auto', envoyeLe: T0 }] }, presences: [], uid: '1', maintenant: T0 + MIN });
+    const l = (v.lignes || []).find((x) => x.id === 'a1');
+    dit(l && l.etat === 'envoye' && l.heure === T0 && (v.lignes || []).filter((x) => x.etat === 'envoye').length === 1, 'R1e un favori écrit par l’agent est « Envoyé » dans l’app (« Écrits » compte ce que dit le robot)', v.lignes); }
+  dit(R.rfSuivante(s, { quoi: 'tour', aVenir: 4, premierA: T0 + 40 * MIN }, T0 + MIN) === s, 'R1d l’heure du premier est posée UNE fois (le robot ne la redit pas à chaque tour)');
   dit(R.rfSuivante(s, { quoi: 'tour', aVenir: null }, T0 + MIN) === s, 'R2 un tour « pas su » ne change rien (même série, rien de réécrit)');
   s = R.rfSuivante(s, { quoi: 'envoye', couverts: 1 }, T0 + 5 * MIN);
   s = R.rfSuivante(s, { quoi: 'envoye', couverts: 1 }, T0 + 12 * MIN);
@@ -264,6 +286,8 @@ async function agent() {
   if (vm.runInContext('typeof rfNoter', monterAgent().ctx) !== 'function') { dit(false, 'R11 `rfNoter` existe dans le fond'); return; }
   { const f = monterAgent({ tour: { aVenir: 4 } }); const r = await f.ctx.piloteFavorisTick(Date.now()); const s = await serieDe(f);
     dit(s && s.total === 4 && s.faits === 1 && s.messages === 1 && s.etat === 'cours', 'R11 le tour annonce 4 nouveaux favoris, puis le 1er envoi RELU fait « 1/4 »', [r, s]); }
+  { const p = Date.now() + 25 * MIN; const f = monterAgent({ tour: { aVenir: 4, premierA: p } }); await f.ctx.piloteFavorisTick(Date.now()); const s = await serieDe(f);
+    dit(s && s.premier === p, 'R17 l’heure du premier message, lue chez VRM, est gardée dans la série (le robot la dit)', s); }
   { const f = monterAgent({ tour: { aVenir: 4 }, execution: { ok: true, data: { json: { resultat: 'envoye', raison: 'lot_propose', lot: { n: 2, pseudo: 'camille_banc' } } } } });
     await f.ctx.piloteFavorisTick(Date.now()); const s = await serieDe(f);
     dit(s && s.faits === 2 && s.lots === 1 && s.lotPour === 'camille_banc', 'R12 un lot envoyé couvre ses 2 articles et garde le pseudo pour la fin', s); }

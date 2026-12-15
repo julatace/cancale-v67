@@ -1584,6 +1584,8 @@ function vrmVerifVisible(sel) {
     .au6[data-auto-vue="liste"] .au6-d { display: none !important; }
     .au6[data-auto-vue="detail"] .gauche5 { display: none !important; }
     .au6-retour { display: inline-flex !important; }
+    /* (15 déc., revue) Un seul retour : dans le détail poussé, « ‹ Automatisations » ; « ‹ Paramètres » revient sur la liste. */
+    .au6-haut:has(+ .au6[data-auto-vue="detail"] .au6-retour) { display: none; }
     .sec6, .au6-t, .pied6 { padding-left: 16px; padding-right: 16px; }
   }
   /* ══ 5.413 — LE PANNEAU AU TÉLÉPHONE (Julien, 21 nov. : « dans ce style-là, surtout sur le téléphone ») ═══════════
@@ -6908,7 +6910,8 @@ function vrmVerifVisible(sel) {
     let droite = '';
     const ch = items.find((x) => x.id === autoChoisie);
     // 5.438 : « compte précieux » dit en tête de chaque automatisation qu'il bloque (favoris auto, offres auto, paliers, cycle de vie).
-    const tete = `<div class="au6-t"><h2>${esc(TU(ch.titre))}</h2><p>${esc(TU(ch.sous))}</p></div>${['favoris', 'offres', 'paliers', 'cycle'].includes(autoChoisie) ? precieuxBloqueHtml() : ''}`;
+    // (revue) Le titre du groupe (en tête du panneau) et celui de l'automatisation sont les mêmes ⇒ dit une fois.
+    const tete = `<div class="au6-t">${TU(ch.titre) === TU('ag6_' + autoGroupe) ? '' : `<h2>${esc(TU(ch.titre))}</h2>`}<p>${esc(TU(ch.sous))}</p></div>${['favoris', 'offres', 'paliers', 'cycle'].includes(autoChoisie) ? precieuxBloqueHtml() : ''}`;
     if (autoChoisie === 'reponses') {
       droite = tete + `<div data-rr-detail>${rrModelesHtml()}</div>`;
     } else if (autoChoisie === 'retirer') {
@@ -6936,15 +6939,19 @@ function vrmVerifVisible(sel) {
       const taux = f && f.offre && f.offre.mode === 'pct' ? Number(f.offre.pct) : null;
       const val7 = (k, v, attr) => `<div class="rg6"${attr || ''}><span><b>${esc(TU(k))}</b></span><span class="v6">${v == null || v === '' ? '—' : esc(v)}</span></div>`;
       droite = tete + conf + etat
-        + (autoOn ? `<section class="sec6 au7-on">${bilanAutoFavHtml()}</section>` + agentRobotHtml6() : '')
-        + section('au7_reglages', `<div class="rg6" data-au7-rythme><span><b>${esc(TU('f5_rythme'))}</b><small data-rf-hasard>${esc(ry === 'prudent' ? TU('au7_rythme_prudent') : cadSue ? TU('au7_rythme_hasard', { a: pA, b: pB }) : '—')}</small></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('f5_rythme'))}">${['normal', 'prudent'].map((k) => `<button type="button" data-rf-rythme="${k}" aria-pressed="${ry === k}">${esc(TU(k === 'prudent' ? 'au7_prudent' : 'au7_normal'))}</button>`).join('')}</div></div>`
+        // (15 déc., revue — « zéro contradiction ») UNE source pour ce qui part : quand le robot tient une série, c'est elle qui
+        //    dit les envois (le bilan du jour, compté autrement, se tait) ; sinon le bilan du jour.
+        + (autoOn ? (favAgent6 && favAgent6.serie && favAgent6.serie.serie ? '' : `<section class="sec6 au7-on">${bilanAutoFavHtml()}</section>`) + agentRobotHtml6() : '')
+        // (revue) DEUX rythmes, chacun nommé pour ce qu'il règle : l'envoi automatique (l'écart protégé du serveur, 3 à 12 min — ce
+        //    que dit le robot) et les envois que Julien lance lui-même (SA fourchette). Aucune valeur n'est changée ici.
+        + section('au7_reglages', (autoOn ? `<div class="rg6" data-au7-auto-rythme><span><b>${esc(TU('au7_auto_rythme'))}</b></span><span class="v6">${esc(favAgent6 && Array.isArray(favAgent6.ecart) && favAgent6.ecart[0] > 0 && favAgent6.ecart[1] > favAgent6.ecart[0] ? TU('au7_auto_rythme_v', { a: favAgent6.ecart[0], b: favAgent6.ecart[1] }) : '—')}</span></div>` : '') + `<div class="rg6" data-au7-rythme><span><b>${esc(TU('au7_rythme_toi'))}</b><small data-rf-hasard>${esc(ry === 'prudent' ? TU('au7_rythme_prudent') : cadSue ? TU('au7_rythme_hasard', { a: pA, b: pB }) : '—')}</small></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('f5_rythme'))}">${['normal', 'prudent'].map((k) => `<button type="button" data-rf-rythme="${k}" aria-pressed="${ry === k}">${esc(TU(k === 'prudent' ? 'au7_prudent' : 'au7_normal'))}</button>`).join('')}</div></div>`
           + val7('au7_heure', fa && fa.parHeure ? TU('cd_par_heure', { n: fa.parHeure }) : null, ' data-au7-heure')
           + val7('au7_jour', fa && fa.parJour ? TU('cd_par_jour', { n: fa.parJour }) : null, ' data-au7-jour')
           + val7('e10_reduction', taux ? TU('au7_taux', { t: taux }) : TU('fr_sans_offre'), ' data-au7-reduction')
           + val7('au_horaires', fa && fa.heureDebut != null ? `${fa.heureDebut} h – ${fa.heureFin} h` : null)
           + lotRangee6(fa))
         + `<details class="mess7" data-au7-messages><summary><b>${esc(TU('au6_messages'))}</b><span>${esc(TU('au7_versions', { n: tx.filter(Boolean).length }))}</span></summary>${tx.map((t, i) => `<label class="champ6"><b>${esc(TU('rf_version', { n: i + 1 }))}</b><textarea data-rf-texte="${i}" maxlength="2000" rows="2">${esc(t)}</textarea></label>`).join('')}</details>`
-        + pq7(`<p>${esc(TU('rf_mode_auto_note'))}</p><p>${esc(TU('au6_messages_note'))}</p><p>${esc(TU('au7_hasard_pq'))}</p><p>${esc(TU('au_attente'))} : ${esc(fa && fa.attenteMin ? TU('au_minutes', { a: fa.attenteMin, b: fa.attenteMax || fa.attenteMin }) : '—')} · ${esc(TU('au6_attente_note'))}</p><p>${esc(TU('cd_fav_limite'))}</p><p>${esc(TU('e9_plancher'))}</p>`, ' data-au7-pourquoi')
+        + pq7(`<p>${esc(TU('rf_mode_auto_note'))}</p><p>${esc(TU('au6_messages_note'))}</p><p>${esc(TU('au7_hasard_pq'))}</p><p>${esc(TU('au_attente'))} : ${esc(fa && fa.attenteMin ? TU('au_minutes', { a: fa.attenteMin, b: fa.attenteMax || fa.attenteMin }) : '—')} · ${esc(TU('au6_attente_note'))}</p><p>${esc(TU('cd_fav_limite'))}</p><p>${esc(TU('e9_plancher'))}</p><p data-au7-lot-pq>${esc(TU('afv_lot_pq'))}</p>`, ' data-au7-pourquoi')
         ;
     } else {
       // 5.410 (Julien, 20 nov. : les automatisations vivent dans l'extension) : offres auto, paliers et baisse par

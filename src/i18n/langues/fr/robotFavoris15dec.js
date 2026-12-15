@@ -1,7 +1,9 @@
 // fr · le robot de l’agent des favoris (15 déc., ext. 5.651 `robotfavoris`) — même texte que l’extension
 export default {
-  "robotfav.annonce_1": "Tu as 1 nouveau favori. Je lui écris tout seul, à une heure tirée au hasard.",
-  "robotfav.annonce": "Tu as {n} nouveaux favoris. Je les envoie un par un, toutes les {a} à {b} min.",
+  "robotfav.annonce_1": "Tu as 1 nouveau favori. Il part dans {d} min.",
+  "robotfav.annonce_1_0": "Tu as 1 nouveau favori. Heure de l’envoi : —.",
+  "robotfav.annonce": "Tu as {n} nouveaux favoris. Le premier part dans {d} min, puis un toutes les {a} à {b} min.",
+  "robotfav.annonce_0": "Tu as {n} nouveaux favoris. Heure du premier envoi : —. Puis un toutes les {a} à {b} min.",
   "robotfav.cours": "{f}/{n} envoyés",
   "robotfav.fini": "Fait : {m} messages envoyés.",
   "robotfav.fini_1": "Fait : 1 message envoyé.",

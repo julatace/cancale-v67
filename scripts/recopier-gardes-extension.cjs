@@ -39,7 +39,7 @@ export { phraseBilanFavoris, RAISONS_SAUT } from './src/favorisProgression.js';
 export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos } from './src/depot/regles.js';
 export { poserSourceVend } from './src/profilVendeur.js';
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
-export { rfSuivante, rfPhrases, rfLue, rfCodeArret, RF_ECART_MIN, RF_CODES_ARRET } from './src/robotFavoris.js';`;
+export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_CODES_ARRET } from './src/robotFavoris.js';`;
 const out = esbuild.buildSync({ stdin: { contents: entree, resolveDir: R, loader: 'js' }, bundle: true, format: 'iife', globalName: '__gardesApp', write: false, platform: 'neutral', target: 'es2020', legalComments: 'none', charset: 'utf8' });
 const code = out.outputFiles[0].text.trim();
 // (27 nov., ext. 5.455.2) LE MOT DU VENDEUR. La copie empaquette SA src/profilVendeur.js : sans source posée, elle dit

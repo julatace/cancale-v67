@@ -32,7 +32,7 @@ fait… il faut vraiment que tout soit clair, parfait, net, précis. » Puis : �
    - les autres favoris de la même personne ne reçoivent rien (le serveur : « déjà contactée ces 30 jours ») ;
    - les deux gestes du lot de l'agent sont des gestes de FAVORI (`favori: true`) : sans ça, le sas des favoris (actif pendant
      SON envoi) les refusait — défaut trouvé en lisant le code, prouvé par la mutation `lot-sans-sas` ;
-   - réglage **« Proposer un lot »** (`reglages.lot` de l'agent, chez VRM) : allumé par défaut quand il allume l'agent, éteignable
+   - réglage **« Regrouper en un lot »** (`reglages.lot` de l'agent, chez VRM) : allumé par défaut quand il allume l'agent, éteignable
      dans le panneau (Paramètres → Automatisations → Favoris → Messages aux favoris → Réglages). L'agent lui-même reste éteint par
      défaut. Le serveur pose `lotAuto` sur le job et le transmet à l'extension (`consommerFile`) ; le journal dit `lot_propose`.
    - « Proposer seul » (5.438, `lotFavorisAuto`, son interrupteur à part) ne change pas ; les deux passent par la même file et
@@ -45,16 +45,35 @@ fait… il faut vraiment que tout soit clair, parfait, net, précis. » Puis : �
    - un arrêt : sa raison et le geste (vérification de Vinted, pause de Vinted avec l'heure, plafond de l'heure / du jour avec
      l'heure de reprise, Tout arrêter, pause de l'agent, compte restreint, onglet fermé, geste à faire, éteint).
    Le robot de vinted.fr (`vrm-capte.js`, `capteFavoris`) dit chaque version une fois (marque partagée `vrmRobotFavDits`) ; au
-   retour sur Vinted (1ʳᵉ page), une série EN COURS se redit. Exemples : « Tu as 4 nouveaux favoris. Je les envoie un par un, toutes
-   les 3 à 12 min. » → « 2/4 envoyés » → « Fait : 3 messages, dont 1 lot pour @camille_banc. » (+ « 1 laissé : déjà contacté ou
+   retour sur Vinted (1ʳᵉ page), une série EN COURS se redit. Exemples : « Tu as 4 nouveaux favoris. Le premier part dans 25 min, puis un
+   toutes les 3 à 12 min. » → « 2/4 envoyés » → « Fait : 3 messages, dont 1 lot pour @camille_banc. » (+ « 1 laissé : déjà contacté ou
    plus en vente. »). Un arrêt qui attend SON geste porte « Ouvrir » (le panneau, sur la bonne page). Réglage « Le robot parle :
    seulement les ventes » ou « non » ⇒ il se tait.
 3. **Le panneau** : dans Messages aux favoris (agent allumé), la section « Le robot » dit la même phrase, avec « Pause » /
    « Reprendre » de l'agent (il n'y avait plus de bouton visible pour la pause de l'agent depuis le regroupement du 12 déc.) ;
-   la rangée « Proposer un lot » (un interrupteur, 44 px).
+   la rangée « Regrouper en un lot » (un interrupteur, 44 px).
 4. **L'app** (Messages → Favoris, téléphone v4, téléphone d'avant, ordinateur) : la même phrase (`RobotAgent.jsx`), lue dans la
    présence de l'extension (`agentFavoris`, projetée dans `SELECT_PRESENCE`) ; aucune série publiée ⇒ rien n'est dit. Textes
    `tr('robotfav.*')`, 5 langues ; extension : `rf_*` dans vrm-ui.js, 5 langues, même texte français (contrôlé).
+
+## Revue du 15 déc. (« zéro contradiction ») — ce qui a changé avant la fusion
+1. **Une seule source pour ce qui part** : dans le panneau, quand le robot tient une série, la ligne « Rien d'envoyé
+   automatiquement aujourd'hui » (le bilan du jour, compté autrement) se tait ; dans l'app, un favori que l'agent a écrit (job
+   `auto`, « envoyé » relu) est « Envoyé » (`vuePilote`, src/favorisPilote/pilote.js) : la case « Écrits » compte les messages
+   que dit le robot. Avant, il tombait en « Déjà contacté » et « Écrits » restait à 0 à côté de « Fait : 3 messages ».
+2. **Deux rythmes, chacun nommé** : « Envoi automatique · 3 à 12 min, au hasard » (l'écart protégé, lu dans la règle partagée
+   `RF_ECART_MIN`, transmis au panneau par `agentFavorisPour`) et « Quand tu lances toi-même » (SA fourchette, 20 à 60 s par
+   défaut). Aucune valeur par défaut n'a changé.
+3. **Le robot dit quand part le premier** : le serveur date le prochain message (`premierA` : un message posé ⇒ dès que l'écart
+   le permet ; sinon la fin de l'attente du prochain favori, `attenteFavoriMs`, la même graine que le tri) ; la série le garde
+   (`premier`, posé une fois) ; le robot dit « Le premier part dans 25 min, puis un toutes les 3 à 12 min. », compté à
+   l'instant où il parle ; pas daté ⇒ « Heure du premier envoi : —. ».
+4. **Deux réglages de lot, deux noms** : dans l'agent, « Regrouper en un lot » (« Plusieurs articles aimés : un seul message. ») ;
+   l'automatisation à part reste « Lot aux favoris » ; la différence est dite dans « Pourquoi ? ».
+5. **Le panneau au téléphone** : un seul retour (« ‹ Automatisations » dans le détail poussé ; « ‹ Paramètres » revient sur la
+   liste) ; le titre de l'automatisation n'est plus répété sous celui du panneau quand ils sont les mêmes.
+Preuves : `audit-favoris-auto-lots` (50 contrôles, 19 mutations), bancs `favoris-robot-lots` (60) et `favoris-depuis-vrm` P7 ;
+les nouveaux contrôles du banc sont rouges sur le code d'avant la revue (20 rouges).
 
 ## Pourquoi « toutes les 3 à 12 min » et pas « 20 à 60 s »
 Le robot dit le VRAI espacement de l'agent automatique : `AUTO_ECART_MS` (3 à 12 min, défaut protégé, inchangé). Les 20 à 60 s
@@ -68,5 +87,5 @@ sont le rythme des envois sur SON clic (Messages → Favoris → Envoyer), pas c
   favoris (voir la PR).
 
 ## Geste de Julien
-Installer l'extension **5.651.0**. Rien d'autre : l'agent reste éteint tant qu'il ne l'allume pas ; allumé, « Proposer un lot »
+Installer l'extension **5.651.0**. Rien d'autre : l'agent reste éteint tant qu'il ne l'allume pas ; allumé, « Regrouper en un lot »
 est allumé (il l'éteint dans Messages aux favoris → Réglages).

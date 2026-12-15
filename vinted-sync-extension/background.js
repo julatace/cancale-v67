@@ -32405,7 +32405,7 @@ async function agentFavorisPour(uid) {
     prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}) } : null,
     journal: st.journal && Array.isArray(st.journal[u]) ? st.journal[u].slice(0, 20) : [],
     // 15 déc. (`robotfavoris`) : la série que dit le robot, et l'interrupteur « Proposer un lot » (lu chez VRM ; null = pas su).
-    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null };
+    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice() };
 }
 // « Pause » / « Reprendre » de l'agent (SON toucher, compte de l'onglet seulement).
 async function agentFavorisGeste(msg, sender) {
@@ -32562,7 +32562,7 @@ async function piloteFavorisTick(maintenant = Date.now()) {
     const t = await apiFavorisCarte(uid, 'auto', { extension: { disponible: true } });
     if (!t.ok || !t.json) return fin('vrm', { uid });
     // 15 déc. (`robotfavoris`) : les nouveaux favoris qui attendent (compté par le SERVEUR, ses règles), puis un arrêt qu'il dit.
-    if (Number.isSafeInteger(t.json.aVenir) && t.json.aVenir >= 0) await rfNoter(uid, { quoi: 'tour', aVenir: t.json.aVenir });
+    if (Number.isSafeInteger(t.json.aVenir) && t.json.aVenir >= 0) await rfNoter(uid, { quoi: 'tour', aVenir: t.json.aVenir, premierA: Number.isSafeInteger(t.json.premierA) ? t.json.premierA : 0 });
     { const c = GARDES_APP.rfCodeArret(t.json.etat); if (c && c !== 'eteint') { const jq0 = Number(t.json.jusqua) - (Number(t.json.serveur) || maintenant) + maintenant; await rfNoter(uid, { quoi: 'arret', code: c, jusqua: Number.isFinite(jq0) && jq0 > maintenant ? jq0 : 0 }); } }
     // 5.459.1 : l'heure que le SERVEUR donne (espacement 20–60 s, plafond de l'heure, pause de 24 h après un frein) devient le
     //    prochain tour de l'agent — il repart seul à l'heure dite, sans attendre le réveil suivant de 2 à 5 min.
@@ -46822,6 +46822,7 @@ var __gardesApp = (() => {
     resumeVerif: () => resumeVerif,
     retenirReponses: () => retenirReponses,
     rfCodeArret: () => rfCodeArret,
+    rfDans: () => rfDans,
     rfLue: () => rfLue,
     rfPhrases: () => rfPhrases,
     rfSuivante: () => rfSuivante,
@@ -49596,6 +49597,7 @@ ${desc}`);
       etat: s.etat,
       code: s.etat === "arret" && RF_CODES_ARRET.includes(s.code) ? s.code : "",
       jusqua: rfEnt(s.jusqua),
+      premier: rfEnt(s.premier),
       n: rfEnt(s.n),
       at: rfEnt(s.at)
     };
@@ -49605,17 +49607,19 @@ ${desc}`);
     let s = rfLue(avant);
     if (s && (s.etat === "fini" && t - s.at > RF_FINI_GARDE_MS || t - s.at > RF_VIE_MS)) s = null;
     const pose = (x) => Object.assign({}, x, { n: (x.n || 0) + 1, at: t });
-    const neuve = (total) => ({ v: 1, id: "s" + t.toString(36), debut: t, total, faits: 0, messages: 0, lots: 0, lotPour: "", sautes: 0, etat: "annonce", code: "", jusqua: 0, n: 0, at: t });
+    const neuve = (total, premier) => ({ v: 1, id: "s" + t.toString(36), debut: t, total, faits: 0, messages: 0, lots: 0, lotPour: "", sautes: 0, etat: "annonce", code: "", jusqua: 0, premier: rfEnt(premier), n: 0, at: t });
     const q = ev && ev.quoi;
     if (q === "tour") {
       if (ev.aVenir == null || !Number.isSafeInteger(Number(ev.aVenir)) || Number(ev.aVenir) < 0) return s === null && avant ? null : avant;
       const a = Number(ev.aVenir);
+      const p0 = rfEnt(ev.premierA);
       if (a > 0) {
-        if (!rfActive(s)) return pose(neuve(a));
+        if (!rfActive(s)) return pose(neuve(a, p0));
         const total = Math.max(s.total, s.faits + s.sautes + a);
         const etat = s.etat === "arret" ? s.faits ? "cours" : "annonce" : s.etat;
-        if (total === s.total && etat === s.etat) return avant;
-        return pose(Object.assign({}, s, { total, etat, code: etat === "arret" ? s.code : "", jusqua: etat === "arret" ? s.jusqua : 0 }));
+        const premier = !s.faits && !s.premier && p0 ? p0 : s.premier;
+        if (total === s.total && etat === s.etat && premier === s.premier) return avant;
+        return pose(Object.assign({}, s, { total, etat, premier, code: etat === "arret" ? s.code : "", jusqua: etat === "arret" ? s.jusqua : 0 }));
       }
       if (!rfActive(s)) return s === null && avant ? null : avant;
       return pose(Object.assign({}, s, { etat: "fini", code: "", jusqua: 0, sautes: Math.max(s.sautes, s.total - s.faits) }));
@@ -49652,7 +49656,10 @@ ${desc}`);
   function rfPhrases(serie) {
     const s = rfLue(serie);
     if (!s) return null;
-    if (s.etat === "annonce") return s.total === 1 ? [{ cle: "annonce_1", v: {} }] : [{ cle: "annonce", v: { n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } }];
+    if (s.etat === "annonce") {
+      const d = s.premier ? { d: s.premier } : null;
+      return s.total === 1 ? [{ cle: d ? "annonce_1" : "annonce_1_0", v: d || {} }] : [{ cle: d ? "annonce" : "annonce_0", v: Object.assign({ n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {}) }];
+    }
     if (s.etat === "cours") return [{ cle: "cours", v: { f: s.faits, n: s.total } }];
     if (s.etat === "arret") {
       const c = s.code || "geste", date = ["vinted", "quota", "jour"].includes(c);
@@ -49665,6 +49672,10 @@ ${desc}`);
     else l.push({ cle: s.messages === 1 ? "fini_1" : "fini", v: { m: s.messages } });
     if (s.messages && s.sautes) l.push({ cle: "sautes", v: { s: s.sautes } });
     return l;
+  }
+  function rfDans(d, maintenant) {
+    const x = Number(d) - Number(maintenant);
+    return Number.isFinite(x) ? Math.max(1, Math.ceil(x / 6e4)) : null;
   }
   function rfCodeArret(etat) {
     return {

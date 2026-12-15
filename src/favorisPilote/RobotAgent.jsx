@@ -6,7 +6,7 @@
 // (« pas su » ne vaut pas « rien ») ; deux navigateurs ⇒ la série la plus fraîche.
 import React from 'react';
 import { tr, localeCourante } from '../i18n/index.js';
-import { rfLue, rfPhrases } from '../robotFavoris.js';
+import { rfLue, rfPhrases, rfDans } from '../robotFavoris.js';
 
 // La série la plus fraîche de CE compte parmi les présences (null : aucune publiée).
 export function serieAgentDe(presences, uid) {
@@ -31,6 +31,7 @@ export function texteRobot(p, maintenant = Date.now()) {
     const auj = new Date(maintenant).toDateString() === d.toDateString();
     try { v.h = new Intl.DateTimeFormat(localeCourante(), auj ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(d); } catch (_) { v.h = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
   }
+  if (v.d != null) { const m = rfDans(v.d, maintenant); if (m == null) return ''; v.d = m; }   // l'heure prévue du 1er message ⇒ « dans N min »
   return tr('robotfav.' + p.cle, v);
 }
 

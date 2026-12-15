@@ -49,7 +49,7 @@ async function teinter(pg, theme) {
 async function series() {
   const R = await import(pathToFileURL(path.join(P.RACINE, 'src', 'robotFavoris.js')).href);
   const t = Date.now();
-  const annonce = R.rfSuivante(null, { quoi: 'tour', aVenir: 4 }, t - 3 * P.MIN);
+  const annonce = R.rfSuivante(null, { quoi: 'tour', aVenir: 4, premierA: t + 25 * P.MIN }, t - 3 * P.MIN);
   let cours = R.rfSuivante(annonce, { quoi: 'envoye', couverts: 1 }, t - 2 * P.MIN); cours = R.rfSuivante(cours, { quoi: 'envoye', couverts: 1 }, t - P.MIN);
   let fini = R.rfSuivante(cours, { quoi: 'envoye', couverts: 2, lot: { pseudo: 'camille_banc' } }, t - 30000); fini = R.rfSuivante(fini, { quoi: 'tour', aVenir: 0 }, t - 20000);
   const pause = R.rfSuivante(cours, { quoi: 'arret', code: 'pause' }, t - 10000);
@@ -64,8 +64,9 @@ async function sceneRobot(nav, cfg, theme, S) {
   const photo = async (n) => { fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-${n}.png`) }); };
   try {
     await teinter(t.pg, theme);
-    const e1 = await attendre(t.pg, (e) => /nouveaux favoris/.test(e.dit) && !/…$/.test(e.dit) && e.dit.endsWith('min.'), 16000);
-    dit(!!e1 && e1.dit === 'Tu as 4 nouveaux favoris. Je les envoie un par un, toutes les 3 à 12 min.', `${nom} · F1 au retour sur Vinted : « Tu as 4 nouveaux favoris… toutes les 3 à 12 min. »`, e1);
+    const e1 = await attendre(t.pg, (e) => /nouveaux favoris/.test(e.dit) && !/…$/.test(e.dit) && e.dit.endsWith('min.'), 30000);
+    const m1 = e1 && /^Tu as 4 nouveaux favoris\. Le premier part dans (\d+) min, puis un toutes les 3 à 12 min\.$/.exec(e1.dit);
+    dit(!!m1 && +m1[1] >= 1 && +m1[1] <= 25, `${nom} · F1 au retour sur Vinted : « Tu as 4 nouveaux favoris. Le premier part dans N min, puis un toutes les 3 à 12 min. » (l’heure prévue chez VRM)`, e1);
     await t.pg.waitForTimeout(150); await photo('1-annonce');
     await attendre(t.pg, (e) => !e.parle, 12000);
     await sl.set({ vrmRobotFavoris: { [P.UID]: S.cours } });
@@ -113,7 +114,12 @@ const LIRE_P = () => {
   for (const el of [sec, q('[data-au7-lot]')].filter(Boolean)) for (const x of [el, ...el.querySelectorAll('*')]) { const c = getComputedStyle(x); couleurs.add(c.backgroundColor); couleurs.add(c.color); }
   return { sec: !!sec, titre: sec ? (sec.querySelector('h3') || {}).textContent : '', robot: sec ? (sec.querySelector('[data-ag-robot]') || {}).textContent : '', etat: sec ? (sec.querySelector('[data-ag-robot]') || { getAttribute: () => '' }).getAttribute('data-ag-robot') : '',
     lot: q('[data-au7-lot]') ? q('[data-au7-lot]').getAttribute('data-au7-lot') : null, lotTexte: q('[data-au7-lot]') ? q('[data-au7-lot]').textContent : '', sw: sw ? { h: h(sw), w: Math.round(sw.getBoundingClientRect().width), on: sw.getAttribute('aria-checked') } : null,
-    bouton: bt ? { h: h(bt), texte: bt.textContent.trim() } : null, debord: document.documentElement.scrollWidth > window.innerWidth || (panneau && panneau.scrollWidth > panneau.clientWidth + 1), couleurs: [...couleurs] };
+    bouton: bt ? { h: h(bt), texte: bt.textContent.trim() } : null,
+    bilan: !!q('[data-fav-auto-bilan]'),
+    autoRythme: q('[data-au7-auto-rythme]') ? [...q('[data-au7-auto-rythme]').querySelectorAll('b,.v6')].map((x) => x.textContent.replace(/\u00a0/g, ' ').trim()).join(' · ') : null,
+    rythmeToi: q('[data-au7-rythme] b') ? q('[data-au7-rythme] b').textContent.trim() : null,
+    retours: [...r.querySelectorAll('[data-par-retour],[data-auto-retour]')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim()),
+    titres: [...r.querySelectorAll('h1,h2')].filter((x) => x.getBoundingClientRect().height > 0).map((x) => x.textContent.trim()), debord: document.documentElement.scrollWidth > window.innerWidth || (panneau && panneau.scrollWidth > panneau.clientWidth + 1), couleurs: [...couleurs] };
 };
 async function scenePanneau(nav, cfg, theme, S) {
   const store = { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } }, vrmRobotFavoris: { [P.UID]: S.cours },
@@ -135,9 +141,12 @@ async function scenePanneau(nav, cfg, theme, S) {
       while (Date.now() < fin2) { e = await t.pg.evaluate(LIRE_P).catch(() => null); if (e && e.sw && e.sw.h > 0 && e.bouton && e.bouton.h > 0) break; await t.pg.waitForTimeout(150); }
     }
     dit(!!e && e.sec && e.titre === 'Le robot' && e.robot === '2/4 envoyés' && e.etat === 'cours', `${nom} · P1 « Le robot » dit la même phrase que la page (« 2/4 envoyés »)`, e);
-    dit(!!e && e.lot === 'on' && e.sw && e.sw.on === 'true' && e.sw.h >= 44 && /Proposer un lot/.test(e.lotTexte), `${nom} · P1 « Proposer un lot » : un interrupteur allumé, ${e && e.sw ? e.sw.h : '?'} px`, e && { lot: e.lot, sw: e.sw, t: e.lotTexte });
+    dit(!!e && e.lot === 'on' && e.sw && e.sw.on === 'true' && e.sw.h >= 44 && /Regrouper en un lot/.test(e.lotTexte), `${nom} · P1 « Regrouper en un lot » : un interrupteur allumé, ${e && e.sw ? e.sw.h : '?'} px`, e && { lot: e.lot, sw: e.sw, t: e.lotTexte });
     dit(!!e && e.bouton && e.bouton.texte === 'Pause' && e.bouton.h >= 44, `${nom} · P1 « Pause » de l’agent : ${e && e.bouton ? e.bouton.h : '?'} px`, e && e.bouton);
     dit(!!e && !e.debord, `${nom} · P1 rien ne déborde`);
+    dit(!!e && !e.bilan, `${nom} · P1 une seule source : la série du robot dit les envois, aucun « Rien d’envoyé aujourd’hui » à côté`, e && e.bilan);
+    dit(!!e && e.autoRythme === 'Envoi automatique · 3 à 12 min, au hasard' && e.rythmeToi === 'Quand tu lances toi-même', `${nom} · P1 un rythme vrai pour chaque envoi : « Envoi automatique · 3 à 12 min » et « Quand tu lances toi-même »`, e && { a: e.autoRythme, t: e.rythmeToi });
+    dit(!!e && e.retours.length === 1 && new Set(e.titres).size === e.titres.length, `${nom} · P1 un seul retour, aucun titre en double`, e && { r: e.retours, t: e.titres });
     dit(!!e && !e.couleurs.some((c) => INTERDITS.includes(c) || /rgb\(2[0-5]\d, 1[0-6]\d, [0-6]?\d\)/.test(c)), `${nom} · P1 aucune couleur interdite (ni #2E3339/#22262B/#383E45, ni orange)`, e && e.couleurs);
     await t.pg.evaluate(() => { const s = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ag7]'); if (s) s.scrollIntoView({ block: 'center' }); });
     await t.pg.waitForTimeout(300);
