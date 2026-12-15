@@ -30,6 +30,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preferiti: un lotto, e il robot avvisa', 'Più articoli piaciuti: un lotto. Il robot dice a che punto è.'],
     de: ['Favoriten: ein Paket, und der Roboter sagt Bescheid', 'Mehrere Artikel gemerkt: ein Paket. Der Roboter sagt, wo er steht.'],
   },
+  'ordi-sobre': {
+    en: ['The computer, as clean as the iPhone', 'One centred column, the same buttons as the phone.'],
+    es: ['El ordenador, tan sobrio como el iPhone', 'Una columna centrada, los mismos botones que el móvil.'],
+    it: ['Il computer, sobrio come l’iPhone', 'Una colonna al centro, gli stessi pulsanti del telefono.'],
+    de: ['Der Computer, so schlicht wie das iPhone', 'Eine zentrierte Spalte, dieselben Tasten wie am Handy.'],
+  },
   'chiffres-coherents': {
     en: ['Money: every figure states its period', 'Missing prices dated, micro and DAC7 thresholds apart, Invoices steady.'],
     es: ['Dinero: cada cifra dice su período', 'Precios que faltan fechados, umbrales micro y DAC7 separados, Facturas estable.'],

@@ -1657,3 +1657,9 @@ audit-enligne, audit-bilan-lecture, audit-garde-fous-capture, audit-extension-zi
 le plus probable) — les compteurs ci-dessus le diront. Un dressing de plus de 3 000 articles ou 60 pages n'est pas assemblé.
 **Geste de Julien** : installer 5.648.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir son dressing et le faire défiler
 jusqu'en bas une fois.
+
+## Ligne de la table §8 de CLAUDE.md déplacée le 14 déc. (telle quelle, CLAUDE.md sous 60 Ko)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `favorispilote` | `distFavorisPilote` | **5.560.0** (6 déc.) | Favoris pilotés depuis VRM : commande `favorisPilote` (pause, reprendre, arreter = les gestes de la fenêtre) ; l'envoi publié dans la présence (`favoris`) ; Messages → Favoris — `historique-favoris-messages.md` |
