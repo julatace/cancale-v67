@@ -84,6 +84,15 @@ export default {
   "ebayPhotos.refus": "eBay a refusé — rien n’a changé.",
   "ebt.journal.photosannonce": "Photos changées",
   "ebaySeries.offres.message": "Message à l’acheteur (facultatif)",
-  "ebaySeries.relance.avecFrais": "Avec frais : à cocher toi-même.",
-  "ebaySeries.relance.compteur": "{f} / {n} remises en vente",
+  "ebaySeries.relance.avecFrais": {
+    "one": "{n} avec frais : coche-la toi-même",
+    "other": "{n} avec frais : coche-les toi-même"
+  },
+  "ebaySeries.relance.compteur": {
+    "one": "{f} / {n} remise en vente",
+    "other": "{f} / {n} remises en vente"
+  },
+  "ebaySeries.relance.court": "Même prix, même référence VRM.",
+  "ebaySeries.relance.cocher": "Coche une annonce",
+  "ebaySeries.relance.termine": "Terminé",
 };
