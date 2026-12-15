@@ -92,6 +92,15 @@ vaut pour les articles suivants de la série, modifiable sur chacun.
   distinctes, photos relues = SA marque, suivi, MÊME marque que le parcours), P1 étapes repliées, P2 avant/après + curseur, P3 article 2
   prêt d'avance (`data-rgm-fond`), P4 compteur (rien avant, mesuré après), R rechargé à CHAQUE étape de l'article 3 (article, étape,
   retouche, file, compteur, photo retirée), G ni orange, ni violet, ni ardoise.
+- Rechargement à l'étape près (15 déc., fin) : deux trous trouvés par le banc R et bouchés dans `src/reprise/feuilles.js`.
+  (1) « Créer » n'était qu'une SUPPOSITION (photos faites) et servait de plancher : « Photos »/« Supprimer » notées retombaient
+  sur « Créer ». La feuille donne maintenant le plancher PROUVÉ à part (`etapeAReprendre(notee, initiale, valides, plancher)`,
+  « Fini » seulement si la nouvelle annonce est lue). (2) L'article suivant de la file notait son étape AVANT que l'écran note
+  l'article (effet de l'enfant avant celui du parent) : l'étape était jetée ; elle attend maintenant l'article
+  (`etapesEnAttente`), et une feuille remontée dans le même chargement relit SON étape (la dernière notée, jamais celle d'une autre
+  identité). `audit-reprise-rechargement` : F3/F4 nouveaux, mutations `plancher`, `remonte`, `attente` rouges.
+- La file des N° tombait à 0 px de haut au téléphone (liste qui défile dans la colonne flexible du corps) : invisible, et
+  « Les 3 d'un coup » passait dessus. `flex-shrink: 0` sur les blocs du corps ; F7 vérifie que chaque N° se voit et se touche.
 
 ## Fichiers
 
