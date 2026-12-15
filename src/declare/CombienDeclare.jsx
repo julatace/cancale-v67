@@ -58,7 +58,8 @@ function Pq({ children, attrs = null }) {
   );
 }
 
-// Une capsule d'état : vert = connu, sans frais / sous les seuils ; encre = à savoir (transmis, dépassé) ; gris = pas su.
+// Une capsule d'état : neutre (gris) par défaut ; encre = à savoir (transmis, dépassé). Jamais de vert : en VRM le vert
+// est réservé à une hausse (5 déc.).
 function Capsule({ ton = 'gris', children, attrs = null }) {
   return <span className="cd-capsule" data-ton={ton} {...(attrs || {})}>{children}</span>;
 }
@@ -85,7 +86,7 @@ function Source({ s }) {
 
 // L'état des frais d'un site, en une capsule (la règle : `fraisDuSite`, celle de l'app).
 function capsuleFrais(frais) {
-  if (frais.regle === 'aucune') return { ton: 'vert', cle: 'cd.frais.aucuns', etat: 'aucuns' };
+  if (frais.regle === 'aucune') return { ton: 'gris', cle: 'cd.frais.aucuns', etat: 'aucuns' };
   if (frais.raison === 'statutPasSu') return { ton: 'gris', cle: 'cd.frais.selonCompte', etat: 'selonCompte' };
   if (frais.raison === 'pro') return { ton: 'gris', cle: 'cd.frais.pro', etat: 'pro' };
   return { ton: 'gris', cle: 'cd.frais.nonVerifies', etat: 'nonVerifies' };
@@ -128,7 +129,7 @@ export default function CombienDeclare() {
     <div className="cd-heros-corps" data-cd-urssaf="rien">
       <p className="cd-heros-lab">{tr('cd.heros.urssaf')}</p>
       <p className="cd-heros-chiffre" data-cd-heros="0">{grand(0)}</p>
-      <p className="cd-heros-sous"><Capsule ton="vert">{tr('cd.particulier.court')}</Capsule></p>
+      <p className="cd-heros-sous"><Capsule>{tr('cd.particulier.court')}</Capsule></p>
       <Pq><p>{tr('cd.particulier.urssaf')}</p></Pq>
     </div>
   );
@@ -150,7 +151,7 @@ export default function CombienDeclare() {
         <Capsule ton="encre" attrs={{ 'data-cd-apayer': r.urssaf.aPayer == null ? '' : r.urssaf.aPayer }}>
           {r.urssaf.aPayer == null ? tr('cd.micro.cotisSansMontant') : tr(r.urssaf.partiel ? 'cd.micro.cotisAuMoins' : 'cd.micro.cotis', { montant: monnaie(r.urssaf.aPayer), taux: r.urssaf.taux == null ? '—' : pct(r.urssaf.taux) })}
         </Capsule>
-        {r.urssaf.partiel ? <Capsule attrs={{ 'data-cd-manquent': r.urssaf.manquent.join(',') }}>{tr('cd.micro.manque', { sites: r.urssaf.manquent.map((s) => NOMS_SITES[s]).join(', ') })}</Capsule> : null}
+        {r.urssaf.partiel ? <Capsule attrs={{ 'data-cd-manquent': r.urssaf.manquent.join(',') }}>{tr(r.urssaf.manquent.length > 1 ? 'cd.micro.manquePl' : 'cd.micro.manque', { sites: r.urssaf.manquent.map((s) => NOMS_SITES[s]).join(', ') })}</Capsule> : null}
       </p>
       <Pq><p>{tr('cd.micro.recu')}</p>{r.urssaf.partiel ? <p>{tr('cd.micro.manque.pq')}</p> : null}</Pq>
     </div>
@@ -173,7 +174,7 @@ export default function CombienDeclare() {
                 <b data-cd-centimes={l.touche.cTouche == null ? '' : l.touche.cTouche}>{eur(l.touche.cTouche)}</b>
                 {l.touche.etat === 'inconnu' ? <small>{tr(l.touche.raison === 'montant' ? 'cd.touche.montant' : l.touche.raison === 'statutPasSu' ? 'cd.touche.statutPasSu' : 'cd.touche.nonVerifie')}</small> : null}
                 {r.profil.dac7 ? (v === 'atteint' ? <Capsule ton="encre">{tr('cd.dac7.atteint')}</Capsule>
-                  : v === 'sous' ? <Capsule ton="vert">{tr('cd.dac7.sous')}</Capsule>
+                  : v === 'sous' ? <Capsule>{tr('cd.dac7.sous')}</Capsule>
                   : <Capsule>{tr('cd.dac7.pasSu')}</Capsule>) : null}
               </span>
             </li>

@@ -8,10 +8,9 @@
   --n-fond: #F2F2F4; --n-carte: #FFFFFF; --n-carte-2: #F4F4F6; --n-bord: #E4E4E8; --n-trait: #E6E6EA; --n-bord-controle: #8A8A8A;
   --n-encre: #0B0B0D; --n-texte: #16181D; --n-encre-2: #55565C; --n-encre-3: #8A8A8A;
   --n-plein: #0B0B0D; --n-sur-plein: #FFFFFF; --n-pilule-actif: #16181D; --n-sur-pilule-actif: #F2F2F5; --n-appui: #EDEDF0;
-  --n-vert: #17744A; --n-vert-fond: #DDF4E6; --n-vert-bord: #C3EAD2;
   --n-gris: #4A4A4A; --n-gris-fond: #EDEDF0; --n-gris-bord: #E2E2E6;
   --n-ombre-carte: 0 1px 2px rgb(11 11 13 / .04), 0 8px 24px -12px rgb(11 11 13 / .12);
-  --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(23 116 74 / .07), transparent 60%);
+  --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(11 11 13 / .045), transparent 60%);
   --n-police: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh; overflow-x: hidden; background: var(--n-fond); color: var(--n-texte);
   font: 15px/1.47 var(--n-police); -webkit-font-smoothing: antialiased;
@@ -20,19 +19,17 @@
   --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #5C5C63;
   --n-encre: #F5F5F7; --n-texte: #E9EDEA; --n-encre-2: #A1A1A8; --n-encre-3: #8E8E95;
   --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
-  --n-vert: #7BE8BE; --n-vert-fond: rgb(63 212 154 / .14); --n-vert-bord: rgb(63 212 154 / .26);
   --n-gris: #D0D0D7; --n-gris-fond: #202024; --n-gris-bord: #303036;
   --n-ombre-carte: none;
-  --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(63 212 154 / .10), transparent 60%);
+  --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / .05), transparent 60%);
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) .cd {
   --n-fond: #0B0B0D; --n-carte: #17171A; --n-carte-2: #202024; --n-bord: #26262B; --n-trait: #26262B; --n-bord-controle: #5C5C63;
   --n-encre: #F5F5F7; --n-texte: #E9EDEA; --n-encre-2: #A1A1A8; --n-encre-3: #8E8E95;
   --n-plein: #F5F5F7; --n-sur-plein: #0B0B0D; --n-pilule-actif: #F5F5F7; --n-sur-pilule-actif: #0B0B0D; --n-appui: #202024;
-  --n-vert: #7BE8BE; --n-vert-fond: rgb(63 212 154 / .14); --n-vert-bord: rgb(63 212 154 / .26);
   --n-gris: #D0D0D7; --n-gris-fond: #202024; --n-gris-bord: #303036;
   --n-ombre-carte: none;
-  --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(63 212 154 / .10), transparent 60%); } }
+  --n-heros-reflet: radial-gradient(120% 90% at 100% 0%, rgb(255 255 255 / .05), transparent 60%); } }
 .cd *, .cd *::before, .cd *::after { box-sizing: border-box; }
 .cd-nav, .cd-in, .cd-pied { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
 @media (min-width: 900px) { .cd-nav, .cd-in, .cd-pied { padding-left: 32px; padding-right: 32px; } }
@@ -48,7 +45,7 @@
 .cd-hero { padding: 16px 0 24px; }
 @media (min-width: 900px) { .cd-hero { padding: 36px 0 32px; } }
 .cd-surtitre { display: inline-flex; align-items: center; min-height: 26px; margin: 0 0 14px; padding: 0 10px; border-radius: 999px;
-  background: var(--n-vert-fond); color: var(--n-vert); box-shadow: inset 0 0 0 1px var(--n-vert-bord); font-size: 13px; font-weight: 600; }
+  background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); font-size: 13px; font-weight: 600; }
 .cd-h1 { margin: 0; color: var(--n-encre); font-size: clamp(34px, 8vw, 56px); line-height: 1.04; font-weight: 700; letter-spacing: -.035em; }
 .cd-chapo { margin: 12px 0 0; font-size: 18px; line-height: 1.4; color: var(--n-encre-2); }
 
@@ -106,7 +103,6 @@ fieldset.cd-carte > legend.cd-h2 + * { clear: both; }
 /* ── Les capsules d'état ── */
 .cd-capsule { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; line-height: 1.25; font-weight: 600;
   background: var(--n-gris-fond); color: var(--n-gris); box-shadow: inset 0 0 0 1px var(--n-gris-bord); }
-.cd-capsule[data-ton="vert"] { background: var(--n-vert-fond); color: var(--n-vert); box-shadow: inset 0 0 0 1px var(--n-vert-bord); }
 .cd-capsule[data-ton="encre"] { background: var(--n-pilule-actif); color: var(--n-sur-pilule-actif); box-shadow: none; }
 
 /* ── 3 · Le taux ── */
@@ -143,7 +139,7 @@ fieldset.cd-carte > legend.cd-h2 + * { clear: both; }
 .cd-rangee-valeur b { color: var(--n-encre); font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .cd-rangee-seuil { grid-template-columns: minmax(0, 1fr) auto; }
 .cd-jauge { grid-column: 1 / -1; display: block; height: 6px; border-radius: 999px; background: var(--n-carte-2); box-shadow: inset 0 0 0 1px var(--n-bord); overflow: hidden; }
-.cd-jauge > span { display: block; height: 100%; border-radius: inherit; background: var(--n-vert); min-width: 4px; }
+.cd-jauge > span { display: block; height: 100%; border-radius: inherit; background: var(--n-encre); min-width: 4px; }
 .cd-jauge:is([data-etat="depasse"], [data-etat="base_depasse"], [data-etat="majore_depasse"]) > span { background: var(--n-encre); }
 
 /* ── L'appel : UN bouton plein ── */

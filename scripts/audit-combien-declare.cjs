@@ -214,6 +214,13 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   ok(/pas un conseil fiscal/.test(fr['cd.mention'] || '') && /tr\('cd\.mention'\)/.test(page), 'T1', 'la mention « information, pas un conseil fiscal » manque');
   const pleins = (page.match(/className="[^"]*\bcd-plein\b/g) || []).length;
   ok(/className="cd-plein" href="\/\?inscription"[^>]*>\{tr\('cd\.essayer'\)\}/.test(page) && /Remplir tout seul avec VRM/.test(fr['cd.essayer'] || '') && pleins === 1, 'T1', `le bouton plein « Remplir tout seul avec VRM » vers l’inscription manque, ou il y a ${pleins} boutons pleins (un seul)`);
+  // ── V1 (15 déc., coordinateur) : AUCUN vert sur la page — en VRM le vert est réservé à une hausse (5 déc.) ; « sans frais »,
+  //    « sous les seuils », « gratuit » sont des capsules NEUTRES. Commentaires retirés avant de chercher.
+  {
+    const css = (lire('src/declare/declare.css') || '').replace(/\/\*[\s\S]*?\*\//g, '');
+    ok(!/--n-vert|ton="vert"|ton: 'vert'|data-ton="vert"/.test(page) && !/--n-vert|\[data-ton="vert"\]/.test(css), 'V1', 'du vert sur la page (réservé à une hausse) : capsules neutres');
+    ok(/"cd\.micro\.manque": "\{sites\} non compté"/.test(lire('src/i18n/langues/fr/declare.js') || ''), 'V1', '« Sans eBay » sous le grand chiffre : écrire « eBay non compté »');
+  }
   // ── A1 : aucun relevé demandé ──
   ok(!/['"`]recu['"`]|-recu\b|cd\.ventes\.recu|releve['"]/.test(page) && !/\brecu\b|\breleve\b/.test(r), 'A1', 'la page ou sa règle demande encore « ce que tu as reçu, d’après ton relevé »');
   for (const lg of LANGUES) if (T[lg]) for (const [k, v] of Object.entries(T[lg])) {
@@ -296,6 +303,8 @@ const MUTATIONS = [
   ['taux hors bornes remplacé en silence', { [REGLE]: (s) => s.replace("return v != null && tauxDe(String(v)) === v ? { v } : ERREUR;", 'return { v: tauxDe(String(v)) };') }],
   ['DAC7 « sous » avec une moitié manquante', { [REGLE]: (s) => s.replace('manque: n.v == null || m.v == null', 'manque: false') }],
   ['cotisations recalculées à la main', { [REGLE]: (s) => s.replace('aPayer: ca != null && tx.v != null ? aPayerUrssaf(ca, tx.v) : null', 'aPayer: ca != null && tx.v != null ? Math.round(ca * tx.v) / 100 : null') }],
+  ['une capsule repasse au vert', { [PAGE]: (s) => s.replace("return { ton: 'gris', cle: 'cd.frais.aucuns'", "return { ton: 'vert', cle: 'cd.frais.aucuns'") }],
+  ['« Sans eBay » revient', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('"cd.micro.manque": "{sites} non compté"', '"cd.micro.manque": "Sans {sites}"') }],
   ['mention retirée', { [PAGE]: (s) => s.replace("{tr('cd.mention')}", '') }],
   ['lien vers VRM retiré', { [PAGE]: (s) => s.replace(`href="/?inscription" data-cta="inscription-declare">{tr('cd.essayer')}`, `href="/" data-cta="inscription-declare">{tr('cd.essayer')}`) }],
   ['un seuil écrit dans les textes', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('{n} ventes ou plus de {montant}', '30 ventes ou plus de 2 000 €') }],
