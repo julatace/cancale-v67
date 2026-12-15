@@ -1985,23 +1985,21 @@ function vrmVerifVisible(sel) {
   .tel10-m .tel10-et[data-ton="ambre"] { color: var(--vu-ambre, #FFB340); }
   /* ══ 5.655 (15 déc., « minitel ») — L'IPHONE : PLUS DE GRAND PANNEAU, UN TOUT PETIT PANNEAU À CÔTÉ DU LOGO ══
      (Julien : « enlève le panneau sur l'extension pour les iPhone […] juste un tout petit panneau avec la dernière mise à
-     jour et les dernières infos captées, prends en compte les bordereaux »). Noir v4 (#17171A sur #0B0B0D), clair au choix ;
-     il ne prend aucun toucher (la page reste à lui), le logo seul se touche (44 px) et le replie. */
+     jour et les dernières infos captées, prends en compte les bordereaux » ; « sobre et minimaliste ») : les jetons du panneau seulement (--carte, --texte,
+     --pale, --bord, --plan-ombre), aucune couleur nouvelle ; rien de lu ⇒ une seule ligne. Il ne prend aucun toucher (la page reste à lui), le logo seul se touche (44 px) et le replie. */
   :host([data-mini10]) .carte, :host([data-mini10]) .carte.on { display: none !important; }
   :host([data-mini10]) .btn { width: 44px; height: 44px; border-radius: 12px; opacity: 1; }
   :host([data-mini10]:not([data-haut])) .btn, :host([data-mini10]:not([data-haut])) .mini10 { translate: 0 calc(-1 * env(safe-area-inset-bottom, 0px)); }
-  .mini10 { --m10-fond: #17171A; --m10-encre: #F2F2F7; --m10-doux: #98989F; --m10-trait: rgba(255,255,255,.08);
+  .mini10 {
     position: absolute; right: calc(100% + 8px); bottom: 0; box-sizing: border-box; width: max-content; min-height: 44px; max-width: min(260px, calc(100vw - 150px));
     display: flex; flex-direction: column; justify-content: center; gap: 1px; padding: 6px 12px; border-radius: 14px;
-    background: var(--m10-fond); color: var(--m10-encre); border: .5px solid var(--m10-trait); box-shadow: 0 8px 22px -10px rgb(0 0 0 / .7);
+    background: var(--carte); color: var(--texte); border: .5px solid var(--bord); box-shadow: var(--plan-ombre);
     font: 500 12px/16px "Inter VRM", Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif; pointer-events: none; user-select: none; -webkit-user-select: none; }
   .mini10[hidden] { display: none !important; }
-  .mini10 b { font-weight: 600; color: var(--m10-encre); white-space: nowrap; }
-  .mini10 span { color: var(--m10-doux); overflow-wrap: anywhere; }
+  .mini10 b { font-weight: 600; color: var(--texte); white-space: nowrap; }
+  .mini10 span { color: var(--pale); overflow-wrap: anywhere; }
   :host([data-gauche]) .mini10 { right: auto; left: calc(100% + 8px); }
   :host([data-haut]) .mini10 { bottom: auto; top: 0; }
-  @media (prefers-color-scheme: light) { :host(:not([data-theme="sombre"])) .mini10 { --m10-fond: #FFFFFF; --m10-encre: #111114; --m10-doux: #6E6E76; --m10-trait: rgba(60,60,67,.14); box-shadow: 0 8px 22px -12px rgb(60 60 67 / .45); } }
-  :host([data-theme="clair"]) .mini10 { --m10-fond: #FFFFFF; --m10-encre: #111114; --m10-doux: #6E6E76; --m10-trait: rgba(60,60,67,.14); box-shadow: 0 8px 22px -12px rgb(60 60 67 / .45); }
   /* Articles au téléphone : aucun geste EN MASSE (republier, baisser, masquer… en série) — ni le choix d'action, ni les cases. */
   .vx6[data-tel10] [data-ann-action], .vx6[data-tel10] .ann6-bas, .vx6[data-tel10] .case5:has(input[data-ann-sel]), .vx6[data-tel10] .case5:has(input[data-ann-tout]) { display: none !important; }
   /* ══ 5.460 — PAS CONNECTÉ : le grand panneau FLOUTÉ (inert), la connexion en feuille DEDANS ══
@@ -8354,7 +8352,8 @@ function vrmVerifVisible(sel) {
     mini10El.setAttribute('data-mini10-at', at ? String(at) : '');
     mini10El.setAttribute('data-mini10-n', sortes.map((k) => `${k}:${n && Number.isSafeInteger(n[k]) ? n[k] : '-'}`).join(','));
     mini10El.setAttribute('data-mini10-etat', r === undefined ? 'charge' : r && r.ok ? 'lu' : 'pas-su');
-    poserHtml(mini10El, `<b>${esc(heureMini10(at))}</b><span>${esc(sortes.map(nb).join(' · '))}</span>`);
+    const connus = sortes.some((k) => n && Number.isSafeInteger(n[k]));   // rien de lu : la seule ligne « Mis à jour : — » (texte minimal)
+    poserHtml(mini10El, `<b>${esc(heureMini10(at))}</b>${connus ? `<span>${esc(sortes.map(nb).join(' · '))}</span>` : ''}`);
     mini10El.hidden = mini10Replie;
     btn.setAttribute('aria-label', mini10Replie ? TU('mi_deplier') : TU('mi_replier'));
     btn.setAttribute('aria-expanded', mini10Replie ? 'false' : 'true');

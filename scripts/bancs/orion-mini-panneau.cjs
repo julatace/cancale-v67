@@ -12,7 +12,7 @@
 //   P2  iPhone : le grand panneau n'est JAMAIS monté (ni `.vx6`, ni carte visible, ni lecture des listes `carteListes`),
 //       même après un toucher du logo ; le logo replie puis déplie le petit panneau ;
 //   P3  iPhone : dans l'écran (gouttière 16 px, rien sous le robot), logo 44 px, deux lignes de 8 mots au plus, jamais
-//       « paire », fond #17171A (sombre) / #FFFFFF (clair), aucun toucher pris à la page (pointer-events: none) ;
+//       « paire », fond = le jeton --carte du panneau (aucune couleur nouvelle), aucun toucher pris à la page (pointer-events: none) ;
 //   P4  iPhone, compte sans trace : « Mis à jour : — » et des « — », jamais 0 ;
 //   P5  ordinateur 1512 : rien ne change — le logo ouvre le grand panneau (`.vx6`, data-grand), aucun petit panneau ;
 //   P6  ordinateur, robot : un bordereau rangé pendant qu'il était ailleurs (plus de 2 min) est dit à la page suivante —
@@ -71,7 +71,7 @@ const LIRE = () => {
   const lignes = m ? Array.from(m.children).map((x) => x.textContent.trim()) : [];
   return {
     hote10: h.hasAttribute('data-mini10'), mini: vis(m), n: m ? m.getAttribute('data-mini10-n') : null, at: m ? m.getAttribute('data-mini10-at') : null, etat: m ? m.getAttribute('data-mini10-etat') : null,
-    lignes, fond: m && vis(m) ? getComputedStyle(m).backgroundColor : '', clic: m ? getComputedStyle(m).pointerEvents : '',
+    lignes, fond: m && vis(m) ? getComputedStyle(m).backgroundColor : '', jeton: (() => { const t = document.createElement('i'); t.style.cssText = 'position:absolute;visibility:hidden;background:var(--carte)'; r.appendChild(t); const v = getComputedStyle(t).backgroundColor; t.remove(); return v; })(), clic: m ? getComputedStyle(m).pointerEvents : '',
     rMini: rect(m), rBtn: rect(b), vx6: !!q('.vx6'), carteVue: vis(carte) && carte.classList.contains('on'), grand: !!carte && carte.hasAttribute('data-grand'),
     vw: innerWidth, vh: innerHeight,
   };
@@ -122,7 +122,7 @@ const mots = (t) => String(t || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.t
       dit(e && e.rBtn && e.rBtn.w >= 44 && e.rBtn.h >= 44, `${theme} 390 · P3 le logo fait 44 px`, e && JSON.stringify(e.rBtn));
       dit(e && e.rMini && e.rMini.l >= 16 + 48 && e.rMini.r <= e.rBtn.l && e.rMini.b <= e.vh && e.rMini.t >= 0 && e.rMini.h >= 44 && e.rMini.w <= 260, `${theme} 390 · P3 dans l'écran, à gauche du logo, hors du coin du robot (≥ 64 px), 260 px au plus`, e && JSON.stringify([e.rMini, e.rBtn]));
       dit(e && e.lignes.length === 2 && e.lignes.every((l) => mots(l) <= 8) && !e.lignes.some((l) => /paire/i.test(l)), `${theme} 390 · P3 deux lignes de 8 mots au plus, jamais « paire »`, e && JSON.stringify(e.lignes));
-      dit(e && e.fond === (theme === 'sombre' ? 'rgb(23, 23, 26)' : 'rgb(255, 255, 255)') && e.clic === 'none', `${theme} 390 · P3 fond ${theme === 'sombre' ? '#17171A' : '#FFFFFF'}, aucun toucher pris à la page`, e && JSON.stringify([e.fond, e.clic]));
+      dit(e && e.fond && e.fond === e.jeton && e.clic === 'none', `${theme} 390 · P3 fond = le jeton --carte du panneau (aucune couleur nouvelle), aucun toucher pris à la page`, e && JSON.stringify([e.fond, e.jeton, e.clic]));
       await PHOTO(t.pg, `390-${theme}-iphone-mini`);
       // Toucher le logo : replier, puis déplier — jamais le grand panneau.
       await t.montrer();
@@ -139,7 +139,7 @@ const mots = (t) => String(t || '').split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.t
       m = await P.monde({ store: STORE(T0, theme) });
       t = await P.ouvrir(nav, m, { largeur: 390, hauteur: 844, mobile: true, orion: true, telephone: true, scheme });
       e = await attendre(t.pg, LIRE, (x) => x.mini && x.etat === 'lu', 12000);
-      dit(e && e.n === 'annonces:-,ventes:-,bordereaux:-' && e.at === '' && e.lignes[0] === 'Mis à jour : —' && e.lignes[1] === '— annonces · — ventes · — bordereaux', `${theme} 390 · P4 sans trace : « Mis à jour : — » et des « — », jamais 0`, e && JSON.stringify([e.n, e.lignes]));
+      dit(e && e.n === 'annonces:-,ventes:-,bordereaux:-' && e.at === '' && e.lignes[0] === 'Mis à jour : —' && e.lignes.length === 1, `${theme} 390 · P4 sans trace : la seule ligne « Mis à jour : — », jamais 0`, e && JSON.stringify([e.n, e.lignes]));
       dit(t.erreurs.length === 0, `${theme} 390 · P7 aucune erreur de page (sans trace)`, t.erreurs.join(' | '));
       await PHOTO(t.pg, `390-${theme}-iphone-sans-trace`);
       await t.fermer();
