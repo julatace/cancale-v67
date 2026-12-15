@@ -290,7 +290,9 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
   dit(/<ComposerReponse site="leboncoin" compte=\{compteFil\}/.test(LBC), 'Messages Leboncoin : répondre DEPUIS VRM, au nom du compte du fil');
   dit(/<ComposerReponse site="vestiaire" compte=\{fil\.compte/.test(VC), 'Messages Vestiaire : répondre DEPUIS VRM, au nom du compte du fil');
   dit(!/action="repondre"/.test(CPT + LBC + VC), 'plus aucun « Répondre dans l\'extension » à la place du champ');
-  dit(/republierAgir\(/.test(CPT) && (CPT.match(/republierAgir\(/g) || []).length >= 4, 'Annonces : Republier part DEPUIS VRM (fiche, sélection, dormantes, Actions)');
+  // (14 déc., republier-main-cote) Republier : UN chemin (`lancerActionSel('recreer')` ⇒ `republierAgir`), atteint par le CHOIX ouvert
+  // depuis la fiche, la sélection, les dormantes et Actions (`setChoixRepub`).
+  dit(/if \(k==='recreer'\) \{ republierAgir\(/.test(CPT) && (CPT.match(/setChoixRepub\((?!null)/g) || []).length >= 4, 'Annonces : Republier part DEPUIS VRM (fiche, sélection, dormantes, Actions), par le choix');
   dit(/<BadgeLectureSeule site="vinted" compte=\{g\.uid\}/.test(CPT), 'Messages : le badge « Lecture seule » par compte');
   // Aucun bouton d'action « nu » : chaque ouvrirPanneau / envoi passe par la porte (ouvrirPanneau est gardé lui-même).
   const AG = sansCommentaires(lire('agir/Agir.jsx'));

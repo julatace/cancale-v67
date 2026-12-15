@@ -36,7 +36,11 @@ const BOUTONS = [
   ['RangeeExtension', 'BoutonExtension.jsx', "indisponible={!v.ok} raison={phrase}", "indisponible={false} raison={phrase}"],
   ['Annonces : actions Vinted de la sélection', 'ecrans/AnnoncesEgalite.jsx', "if (comptes.length && !j.ok) return refusPorte(j.verdict);", ''],
   ['Annonces : pause Leboncoin', 'ecrans/AnnoncesEgalite.jsx', "return j.ok ? { ok: true } : refusPorte(j.verdict); } });", "return { ok: true }; } });"],
-  ['Annonces : « Republier » de la liste du jour', 'ecrans/AnnoncesEgalite.jsx', "return j.ok ? null : refusPorte(j.verdict); };", 'return null; };'],
+  // (14 déc., republier-main-cote — Julien : « quand tu appuies sur publier, tu choisis avec l'extension ou à la main ») « Republier »
+  // (liste du jour, ancien écran, Studio, fiche, Actions) n'est plus éteint d'avance : il ouvre LE CHOIX, et c'est SA voie
+  // « Avec l'extension » que la porte éteint (« à la main » ne demande pas l'extension). scripts/audit-republier-choix.cjs.
+  ['Choix « Republier » : la voie « Avec l\'extension »', 'agir/ChoixRepublier.jsx', "const extOk = !!(ext && ext.ok && j.ok && typeof onExtension === 'function');", "const extOk = !!(ext && ext.ok && typeof onExtension === 'function');"],
+  ['Choix « Republier » : la ligne courte et le geste', 'agir/ChoixRepublier.jsx', "<PasConnectee verdict={j.verdict}/>", "{null}"],
   ['Annonces : gestes d\'un article (feuille)', 'natif/ecrans/Annonces.jsx', "indisponible={!!x.porte} raison={x.porte ? x.porte.raison : ''} onClick={x.porte ? undefined :", "indisponible={false} raison={''} onClick={"],
   ['Annonces : gestes glissés (Baisser, Republier)', 'natif/ecrans/AnnoncesCartes.jsx', "e.stopPropagation(); if (x.porte) return;", 'e.stopPropagation();'],
   ['Republier N (plein)', 'natif/ecrans/RepublierPriorite.jsx', "const refus = j.ok && porte ? porte(j.compte) : null;", 'const refus = null;'],
@@ -50,9 +54,7 @@ const BOUTONS = [
   ['Ancien écran : offres sans réponse', 'ecrans/Comptabilite.jsx', "porte={porteOffreSR}", ''],
   ['Ancien écran : actions de la sélection', 'ecrans/Comptabilite.jsx', "actions={jugees(cibles)}", 'actions={actions}'],
   ['Ma journée : supprimer de Leboncoin', 'ecrans/Comptabilite.jsx', "disabled={!!lbcSupprEnVol || !jgL.ok}", 'disabled={!!lbcSupprEnVol}'],
-  ['Ancien écran : Republier N', 'ecrans/Comptabilite.jsx', "onClick={() => jR.ok && onRepublier && onRepublier(aRepublier)}", 'onClick={() => onRepublier && onRepublier(aRepublier)}'],
   ['Studio : Baisser', 'ecrans/Comptabilite.jsx', "onClick={jB.ok ? baisser : undefined}", 'onClick={baisser}'],
-  ['Studio : Republier', 'ecrans/Comptabilite.jsx', "onClick={jR.ok ? republier : undefined}", 'onClick={republier}'],
   // (6 déc., favoris-depuis-vrm) Le pilote des favoris : envoyer, pause, reprendre, arrêter, relancer — permis seulement quand la porte dit oui.
   ['Favoris pilotés depuis VRM', 'favorisPilote/pilote.js', "const ok = !!(porte && porte.ok);", 'const ok = true;'],
   ['Ventes : À relancer (porte passée)', 'ecrans/Comptabilite.jsx', "porte={(uid) => { const v = agirMaintenantC('vinted'", "porteX={(uid) => { const v = agirMaintenantC('vinted'"],
@@ -98,7 +100,7 @@ const BOUTONS = [
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
   'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1,
-  'ecrans/AnnoncesEgalite.jsx': 11, 'ecrans/Comptabilite.jsx': 13, 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
+  'ecrans/AnnoncesEgalite.jsx': 6, 'ecrans/Comptabilite.jsx': 11,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
   'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1,
 };
