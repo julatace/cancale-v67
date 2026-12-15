@@ -133,6 +133,8 @@ async function contexte(b, vp, sombre, video) {
   // SANS extension, la page lit les photos Vinted par la route du serveur (`/api/compte?mode=photo`, api/compte.js) : servie ici.
   await pg.route('**/api/**', (r) => {
     if (/mode=photo/.test(r.request().url())) { let u = ''; try { u = JSON.parse(r.request().postData() || '{}').url || ''; } catch (_) {} const m = /\/f800\/(\d+)\.jpeg/.exec(u); etat.photosServeur = (etat.photosServeur || 0) + 1; return r.fulfill({ status: 200, contentType: 'image/png', body: IMAGES[m ? Number(m[1]) % 6 : 0] }); }
+    // Organisation (api/compte?mode=operations) : un espace VIDE, inventé.
+    if (/mode=operations/.test(r.request().url())) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, donnees: { version: 1, revision: 1, missions: [], reservations: [], lots: [], consommables: [], veilles: [], receptions: [], dossiers: [], journal: [], commandes: [] }, equipe: [], serveur: new Date().toISOString() }) });
     return r.fulfill({ status: 200, contentType: 'application/json', body: '{"pret":true}' });
   });
   return { ctx, pg, errs };
@@ -192,7 +194,8 @@ const PARCOURS = [
 ];
 
 (async () => {
-  const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  const lancer = () => chromium.launch({ executablePath: CHROMIUM, args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  let b = await lancer();
   const choisis = process.env.PARCOURS ? process.env.PARCOURS.split(',') : null;
   const bilan = {};
   try {
@@ -204,6 +207,7 @@ const PARCOURS = [
         if (choisis && !choisis.includes(P.nom)) continue;
         const cap = (x) => path.join(SHOTS, `reprise-partout-${vp.width}-${P.nom}-${x}.png`);
         etat.ecrites = new Map(); etat.posts = [];
+        if (!b.isConnected()) b = await lancer();   // un onglet tombé (mémoire) ne fait pas tomber les parcours suivants
         const { ctx, pg, errs } = await contexte(b, vp, sombre, null);
         const ici = `${T} ${P.nom}`;
         try {
@@ -212,10 +216,12 @@ const PARCOURS = [
           if (P.sorte === 'feuille') {
             const avant = await dialogues(pg);
             await P.ouvrir(pg);
-            const t = await attendre(pg, (a) => { const l = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"]')].filter((d) => { const r = d.getBoundingClientRect(); return r.width > 40 && r.height > 40 && !d.closest('[hidden]'); }).map((d) => { const lb = d.getAttribute('aria-labelledby'); const x = (lb && document.getElementById(lb)) ? document.getElementById(lb).textContent : (d.getAttribute('aria-label') || ((d.querySelector('h1,h2,h3') || {}).textContent) || ''); return String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60); }).filter(Boolean); return l.find((x) => !a.includes(x)) || null; }, 12000, avant);
-            dit(!!t, `S1 ${ici} : la feuille s’ouvre`, t || (await dialogues(pg)));
-            if (!t) throw new Error('pas ouverte');
-            await pg.waitForTimeout(700);
+            let t = await attendre(pg, (a) => { const l = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"]')].filter((d) => { const r = d.getBoundingClientRect(); return r.width > 40 && r.height > 40 && !d.closest('[hidden]'); }).map((d) => { const lb = d.getAttribute('aria-labelledby'); const x = (lb && document.getElementById(lb)) ? document.getElementById(lb).textContent : (d.getAttribute('aria-label') || ((d.querySelector('h1,h2,h3') || {}).textContent) || ''); return String(x || '').replace(/\s+/g, ' ').trim().slice(0, 60); }).filter(Boolean); return l.find((x) => !a.includes(x)) || null; }, 12000, avant);
+            if (!t) { dit(false, `S1 ${ici} : la feuille s’ouvre`, await dialogues(pg)); throw new Error('pas ouverte'); }
+            // Son titre définitif (une fiche dit « Sans titre » le temps de lire l'article).
+            await pg.waitForTimeout(2500);
+            { const l2 = await dialogues(pg); const t2 = l2.find((x) => !avant.includes(x)); if (t2) t = t2; }
+            dit(true, `S1 ${ici} : la feuille s’ouvre`, t);
             const note = await noteDe(pg);
             await pg.screenshot({ path: cap('1-ouverte') });
             await pg.reload({ waitUntil: 'domcontentloaded' });
@@ -255,10 +261,10 @@ const PARCOURS = [
           dit(!(await deborde(pg)), `S4 ${ici} : rien ne déborde`);
           dit(!errs.length, `S4 ${ici} : aucune erreur de page`, errs.slice(0, 3));
         } catch (e) { dit(false, `${ici} : le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }
-        finally { await ctx.close(); }
+        finally { await ctx.close().catch(() => {}); }
       }
     }
-  } finally { await b.close(); srv.close(); }
+  } finally { await b.close().catch(() => {}); srv.close(); }
   console.log('\nBilan S2 (revient après rechargement) : ' + JSON.stringify(bilan));
   console.log(ko ? `\n❌ ${ko} contrôle(s) rouge(s)` : '\n✅ reprise partout : vert');
   process.exit(ko ? 1 : 0);
