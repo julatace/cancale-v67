@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il computer, sobrio come l’iPhone', 'Una colonna al centro, gli stessi pulsanti del telefono.'],
     de: ['Der Computer, so schlicht wie das iPhone', 'Eine zentrierte Spalte, dieselben Tasten wie am Handy.'],
   },
+  'barre-laterale-nette': {
+    en: ['Computer: a cleaner left column', 'Accounts, help and tools, named, in your account menu.'],
+    es: ['Ordenador: la columna izquierda, más clara', 'Cuentas, ayuda y herramientas con nombre en el menú de tu cuenta.'],
+    it: ['Computer: la colonna di sinistra, più chiara', 'Account, aiuto e strumenti con il loro nome nel menu del tuo account.'],
+    de: ['Computer: die linke Spalte, klarer', 'Konten, Hilfe und Werkzeuge mit Namen im Menü deines Kontos.'],
+  },
   'publier-un-article': {
     en: ['Publish an item, even with the extension off', 'Publish, the platform, the listing: saved if the extension sleeps.'],
     es: ['Publicar un artículo, incluso con la extensión apagada', 'Publicar, la plataforma, la ficha: guardado si la extensión duerme.'],
