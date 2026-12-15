@@ -39,11 +39,11 @@ export default function QuoiRacheter({ lignes, Segmente, fmt, etat, onSaisirPrix
   const vus = tout ? Q.groupes : Q.groupes.slice(0, VISIBLES);
   const options = TRIS_RACHAT.filter((v) => v !== 'nombre').map((v) => ({ cle: v, libelle: tr('ac.qr.tri.' + v), attrs: { 'data-qr-tri': v } }));
   const droite = (g) => (tri === 'moyen' ? montant(g.moyen) : tri === 'marge' ? (g.marge == null ? '—' : `${String(g.marge).replace('.', ',')} %`) : tri === 'vite' ? jours(g.mediane) : tri === 'nombre' ? String(g.n) : montant(g.brut));
-  const libDroite = tri === 'moyen' ? tr('ac.qr.parPaire') : tri === 'marge' ? tr('ac.qr.marge') : tri === 'vite' ? tr('ac.qr.pourVendre') : tri === 'nombre' ? tr('ac.qr.ventes') : tr('ac.qr.benefice');
   return (
     <Carte titre={tr('ac.qr.titre')} sousTitre={<span data-qr-couv={`${Q.nReliees}/${Q.n}`}>{tr('ac.qr.couverture', { reliees: Q.nReliees, n: Q.n })}</span>}
       action={<AideArgent titre={tr('ac.qr.comment')}>
         <p>{tr('ac.qr.commentTexte', { min: MIN_RACHAT })}</p>
+        {Q.peu ? <p data-qr-peu-pourquoi="">{tr('ac.qr.peu', { min: MIN_RACHAT })}</p> : null}
         {Q.autres.n ? <p data-qr-autres-texte="">{tr('ac.qr.autres', { n: Q.autres.n })}</p> : null}
         {Q.ecartees ? <p>{tr('ac.qr.ecartees', { n: Q.ecartees })}</p> : null}
       </AideArgent>}
@@ -51,7 +51,8 @@ export default function QuoiRacheter({ lignes, Segmente, fmt, etat, onSaisirPrix
         'data-qr-autres': Q.autres.n, 'data-qr-classables': Q.classables, 'data-qr-peu': Q.peu ? '1' : '0', 'data-qr-tri-actif': tri }}>
       <div className="n-arg-sous-groupe" data-qr-racheter={Q.aRacheter.map((g) => g.k).join(',')}>
         <h3 className="n-arg-sous-titre">{tr('ac.qr.aRacheter')}</h3>
-        {Q.peu ? <Rangee titre={tr('ac.qr.peu', { min: MIN_RACHAT })} attrs={{ 'data-qr-peu-texte': '' }}/>
+        {/* (14 déc., ordi-sobre) Une phrase courte ; la règle (combien de ventes, combien de groupes) sous le « ? » de la carte. */}
+        {Q.peu ? <Rangee titre={tr('ac.qr.peuCourt')} attrs={{ 'data-qr-peu-texte': '' }}/>
           : !Q.aRacheter.length ? <Rangee titre={tr('ac.qr.aucunRachat')}/>
             : Q.aRacheter.slice(0, 3).map((g) => (
               <Rangee key={g.k} titre={g.nom} valeur={montant(g.moyen)} detailValeur={tr('ac.qr.parPaire')} sousTitre={`${jours(g.mediane)} ${tr('ac.qr.pourVendre')}`}
@@ -61,7 +62,9 @@ export default function QuoiRacheter({ lignes, Segmente, fmt, etat, onSaisirPrix
       <div className="n-arg-tri"><NSegmente libelle={tr('ac.qr.trier')} valeur={tri} onChange={choisir} options={options}/></div>
       <div className="n-arg-liste" data-qr-liste={Q.groupes.length}>
         {vus.map((g, rang) => (
-          <Rangee key={g.k} titre={`${rang + 1}. ${g.nom}`} valeur={droite(g)} valeurForte detailValeur={libDroite}
+          // (14 déc., ordi-sobre) Le mot du chiffre (« bénéfice », « marge »…) n'est plus écrit sous CHAQUE chiffre : le segmenté
+          // juste au-dessus le nomme une fois.
+          <Rangee key={g.k} titre={`${rang + 1}. ${g.nom}`} valeur={droite(g)} valeurForte
             sousTitre={`${tr('ac.qr.vendues', { n: g.n })}${g.moyen != null ? ` · ${tr('ac.qr.moyPaire', { x: fmt(g.moyen) })}` : ''}${g.mediane != null ? ` · ${jours(g.mediane)}` : ''}`}
             attrs={{ 'data-qr-ligne': g.k, 'data-n': g.n, 'data-brut': cents(g.brut), 'data-moyen': cents(g.moyen), 'data-marge': g.marge == null ? '' : g.marge, 'data-mediane': g.mediane == null ? '' : g.mediane,
               'data-ndelai': g.nDelai, 'data-qr-a-racheter': Q.aRacheter.some((x) => x.k === g.k) ? '1' : undefined }}/>
