@@ -23,7 +23,7 @@ const { chromium } = require(path.join(__dirname, '..', '..', 'node_modules', 'p
 const { servir } = require('./_minipgrest.cjs');
 const sc = require('./_scenario-colis.cjs');
 const DIST = process.env.BANC_DIST || path.join(__dirname, '..', '..', 'dist');
-const PORT = Number(process.env.BANC_PORT) || 4431;
+const PORT = Number(process.env.BANC_PORT) || 4783;
 const CAP = process.env.BANC_CAPTURES || path.join(os.tmpdir(), 'banc-vitesse-sites');
 fs.mkdirSync(CAP, { recursive: true });
 const J = 86400e3, U = sc.UID[0], NOW = Math.floor(Date.now() / 1000) * 1000 - 3 * 3600e3, iso = (ms) => new Date(ms).toISOString();
@@ -206,8 +206,10 @@ async function passe(b, W, th) {
       // B. « Publier ailleurs » depuis la fiche (le même article)
       // « Choisir une action » (`data-fd-actions-ouvrir`) ⇒ la rangée « Ailleurs » (`data-fiche-publier-ailleurs`).
       await o.pg.evaluate(() => { const b = document.querySelector('[data-fiche-paire="7"] [data-fd-actions-ouvrir]'); if (b) b.click(); });
-      await o.pg.waitForSelector('[data-fiche-publier-ailleurs]', { timeout: 10000 }).catch(() => {});
-      const pub = await o.pg.evaluate(() => { const t = document.querySelector('[data-fiche-publier-ailleurs]'); if (t) { t.click(); return true; } return false; });
+      const ailleurs = o.pg.locator('[data-fd-tuile="publier"]').first();
+      await ailleurs.waitFor({ timeout: 10000 }).catch(() => {});
+      const pub = (await ailleurs.count()) > 0;
+      if (pub) { if (o.tel) await ailleurs.tap(); else await ailleurs.click(); }
       dit(pub, `${T} B · la fiche propose « Publier ailleurs »`);
       if (pub) {
         await o.pg.waitForSelector('[data-pa-site] , .vrm-pa-avant, [data-pa-lecture]', { timeout: 20000 }).catch(() => {});
@@ -215,6 +217,7 @@ async function passe(b, W, th) {
         const y = await o.pg.evaluate(() => { const l = [...document.querySelectorAll('[data-vitesse-modele]')].filter((e) => !e.closest('[data-fiche-paire="7"]')); if (!l.length) return null; l[0].setAttribute('data-banc-pa', ''); return true; });
         const xb = y ? await lireBloc(o.pg, '[data-banc-pa]') : null;
         dit(!!xb, `${T} B · « Publier ailleurs » porte le même bloc`);
+        if (!xb) await o.pg.screenshot({ path: path.join(CAP, `vitesse-publier-KO-${W}-${th}.png`) }).catch(() => {});
         if (xb) {
           verifieDunk(T, 'B · Publier ailleurs', xb);
           dit(xb.deborde === 0 && !PRIX.test(xb.t), `${T} B · rien ne déborde, aucun prix`);
