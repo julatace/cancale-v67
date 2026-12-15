@@ -29,9 +29,11 @@ vendu cette semaine, le bénéfice avec sa couverture, ce qui dort, et 3 gestes 
    colis à envoyer (la composition du widget côté serveur, `vrm_colis_aposter` côté app) → prix d'achat à noter (ventes
    de la semaine sans prix d'achat dans la publication) → articles qui dorment. Un fait pas su ne donne aucun geste ;
    « Rien d'urgent cette semaine » ne se dit que si tout est lu. Aucun geste refusé en §3.
-3. **La notification** : « Vendu 94,50 € (3 ventes) · bénéfice brut 39 € (2 sur 3) · 3 gestes à faire · 5 qui dorment »
-   (fr ; en/es/it/de). Les gestes passent avant « qui dorment » : à 90 caractères, l'appel au geste reste. Les colis et
-   le reçu suivent s'il reste la place. Le toucher ouvre Ma semaine sur cette semaine.
+3. **La notification** (fr ; en/es/it/de) : « Vendu 94,50 € (3 ventes) · bénéfice brut 39 € (2 sur 3) · 2 colis à envoyer
+   · +2 gestes ». À 90 caractères, les morceaux ENTIERS se gardent par priorité : colis à envoyer (la règle du 7 déc.,
+   « le geste d'abord », tenue par audit-mails-bilan-masse N5), vendu, bénéfice, les autres gestes, qui dorment, reçu ;
+   affichés dans l'ordre vendu · bénéfice · colis · gestes · qui dorment · reçu. Sans colis : « 3 gestes à faire ».
+   Le toucher ouvre Ma semaine sur cette semaine, qui nomme chaque geste.
 4. **L'écran Ma semaine** : un widget « Pour la semaine » sous « qui dorment », trois rangées entières (44 px+), chacune
    ouvre l'écran du geste (Colis, Ventes, Annonces). Montré pour la semaine en cours et celle qui vient de finir.
 5. **Paramètres → Notifications** : une ligne « Bilan du dimanche » (famille `bilan`, allumée par défaut), dans le
