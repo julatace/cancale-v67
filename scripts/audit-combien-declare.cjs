@@ -194,6 +194,10 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
     ok(/rien à déclarer à l’URSSAF/i.test(phrase) && /Rien à déclarer à l’URSSAF/.test(fr['cd.particulier.urssaf'] || ''), 'T1', '« rien à l’URSSAF » du particulier n’est plus la phrase de l’app');
   }
   for (const [k, v] of Object.entries(fr)) if (/\bpaires?\b/i.test(v)) ko('T1', `« ${k} » dit « paire »`);
+  // (15 déc., Julien) La date qui compte est celle où l'argent est REÇU (commande finalisée, argent dans le porte-monnaie),
+  // jamais le virement vers la banque : aucun « versement » dans les textes (sauf le nom légal « versement libératoire », cd.taux.liberatoire).
+  const VERSEMENT = { fr: /\bvers(ement|é|ée|és|e)\b/i, en: /\bpay(out|s out|ing out)\b|\bpaid out\b/i, es: /\bd[ií]a del pago\b|\blo que pagan\b/i, it: /\bversament|\bversano\b/i, de: /Auszahlung|ausgezahlt/i };
+  for (const lg of LANGUES) if (T[lg]) for (const [k, v] of Object.entries(T[lg])) if (k !== 'cd.taux.liberatoire' && VERSEMENT[lg].test(String(v))) ko('T1', `${lg} : « ${k} » parle de versement (la date est celle où l’argent est reçu)`);
   ok(/document\.title = tr\('cd\.titrePage'\)/.test(page) && /meta\[name="description"\]/.test(page) && /tr\('cd\.description'\)/.test(page), 'P1', 'le titre ou la description de la page ne sont pas posés');
 
   // ── P1 : servie ──
@@ -231,6 +235,7 @@ const MUTATIONS = [
   ['source des frais non citée', { [PAGE]: (s) => s.replace('.map((s) => <Source key={s.url} s={s}/>)', '.map(() => null)') }],
   ['page non servie', { 'vercel.json': (s) => s.replace('"source": "/combien-je-declare"', '"source": "/combien-declare"') }],
   ['la page range la saisie', { [PAGE]: (s) => s.replace('const poser = (site, champ) => (v) =>', 'const poser = (site, champ) => (v) => (localStorage.setItem(site, v), 0) ||') }],
+  ['« versement » revient dans un texte', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('compté le jour où l’argent est reçu', 'compté au jour du versement') }],
   ['« paire » dans un texte', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('Je vends mes propres affaires', 'Je vends mes propres paires') }],
 ];
 

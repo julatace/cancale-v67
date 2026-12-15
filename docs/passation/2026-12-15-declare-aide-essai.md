@@ -94,7 +94,7 @@ dans `src/App.jsx` : la page importe sa copie **refabriquée par script** `api/_
 | DAC7 | `verdictDac7` (30 ventes ou plus de 2 000 €, en centimes ; une moitié manquante n'est jamais « sous ») |
 | cotisations | `aPayerUrssaf`, `tauxDe` ; taux par défaut `tauxMicro({activite:'vente'})` = 12,4 % = `TAUX_URSSAF_DEFAUT`, modifiable (taux courants : versement libératoire, ACRE avant/depuis juillet 2026, composés par `tauxMicro`) ; un taux hors 0–50 % est dit, jamais remplacé en silence |
 | seuils de l'année | `jaugeSeuils` / `seuilsDe(2026)` : plafond 203 100 €, TVA 85 000 € / 93 500 € ; une année sans seuils vérifiés ⇒ rien comparé |
-| chiffre d'affaires | l'argent reçu (règle de l'app) ; un site dont le versement n'est pas su ⇒ « au moins », le site nommé |
+| chiffre d'affaires | l'argent reçu (règle de l'app) ; un site dont l'argent reçu n'est pas su ⇒ « au moins », le site nommé ; compté le jour où l'argent est reçu (commande finalisée), jamais le virement vers la banque — aucun « versement » dans les textes (contrôle T1, sauf le nom légal « versement libératoire ») |
 
 Mention « Information, pas un conseil fiscal » ; lien discret « Tout ça, automatiquement : essayer VRM » (`/?inscription`).
 
