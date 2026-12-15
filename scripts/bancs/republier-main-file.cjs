@@ -241,6 +241,11 @@ async function enregistrer(pg, F, tel, dls) {
             dit(!!r1, `F5 ${T} un toucher sur le N° ${NUMS[0]} de la file ramène à l’article 1`);
             await clic(pg, '[data-repub-main="9401"] [data-main-file-pas="2"] button');
             await attendre(pg, (f) => (document.querySelector(f) ? 1 : null), 8000, F);
+            // Revenir à des articles déjà enregistrés n'enregistre RIEN une seconde fois (ni partage ni téléchargement seuls).
+            await pg.waitForTimeout(6000);
+            const deTrop = { dl: dls.map((d) => d.suggestedFilename()), parts: await pg.evaluate(() => (window.__partages || []).length) };
+            dit(!deTrop.dl.length && !deTrop.parts, `F5 ${T} revenir aux articles 1 et 2 n’enregistre pas leurs photos une 2e fois`, deTrop);
+            dls.splice(0);
           }
           dit((await pleinsVus(pg, F)) <= 1, `F6 ${T} article ${k + 1} : un seul plein visible`);
           // Vers l'article suivant : l'étape « C'est republié », puis « Article suivant ».
