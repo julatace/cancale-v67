@@ -889,6 +889,15 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     // (14 déc., audit visuel #8) LE grand chiffre = les 7 DERNIERS JOURS (`courbe.fenetres[7]`), la MÊME source que la courbe juste
     // dessous et que le « 7 j » de l'ordinateur (avant : `stats.semaine`, la semaine calendaire — 567 € ici, 979 € là, pour les mêmes
     // sept jours dessinés). Pas encore lue ⇒ l'os ; lue sans valeur ⇒ « — » (§5).
+    // (15 déc., revue A #2109) Une case « — » dit POURQUOI sur sa ligne (« En attente · pas lu ») et son toucher ouvre le porte-monnaie
+    // sur Vinted, où l'extension le lit : jamais un « — » muet. (Fermetures : `pm`, `valPm`, `libPm`, `versPorteMonnaie`
+    // sont posés plus bas, lus seulement au rendu des cases.) Même hauteur de case (le libellé reste sur une ligne) : rien ne bouge.
+    const pasLuPm = (v) => pret && (!pm || v == null);
+    const ouvrirWallet = () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } };
+    const casePm = (cle, cleTexte, v) => { const pl = pasLuPm(v);
+      return { cle, valeur: valPm(v), libelle: pl ? tr(cleTexte) + ' · ' + tr('v4.pm.pasLu') : libPm(cleTexte), onClick: pl ? ouvrirWallet : (versPorteMonnaie || undefined),
+        attrs: { 'data-pm-case': cle, 'data-pm-pas-lu': pl ? '1' : undefined, 'aria-label': pl ? tr(cleTexte) + ' · — · ' + tr('pm.ouvrir') : undefined,
+          'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': pl ? 'vinted-porte-monnaie' : versPorteMonnaie ? 'compta-porte-monnaie' : undefined } }; };
     const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats);   // pour « Ce mois » et le bénéfice (AujourdhuiV4Plus)
     const W7 = courbe && courbe.fenetres ? courbe.fenetres[7] || null : null;
     const V = W7 && W7.vendu != null ? { valeur: W7.vendu, partiel: !!W7.partiel } : null;
@@ -904,14 +913,6 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
     // (10 déc., bugs iPhone) Jamais « ≥ » devant un montant : la couverture est NOMMÉE dans le libellé (« En attente · 2/3 comptes »).
     const valPm = (v) => (!pret && !pm ? undefined : !pm || v == null ? null : montant(v));
     const libPm = (cle) => tr(cle) + (pmPartiel ? ' · ' + tr('v4.pm.sur', { n: pm.n, m: pm.m }) : '');
-    // (15 déc., revue A #2109) Une case « — » dit POURQUOI sur sa ligne (« En attente · pas lu ») et son toucher ouvre le porte-monnaie
-    // sur Vinted, où l'extension le lit : jamais un « — » muet. Même hauteur de case (le libellé reste sur une ligne) : rien ne bouge.
-    const pasLuPm = (v) => pret && (!pm || v == null);
-    const ouvrirWallet = () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } };
-    const casePm = (cle, cleTexte, v) => { const pl = pasLuPm(v);
-      return { cle, valeur: valPm(v), libelle: pl ? tr(cleTexte) + ' · ' + tr('v4.pm.pasLu') : libPm(cleTexte), onClick: pl ? ouvrirWallet : (versPorteMonnaie || undefined),
-        attrs: { 'data-pm-case': cle, 'data-pm-pas-lu': pl ? '1' : undefined, 'aria-label': pl ? tr(cleTexte) + ' · — · ' + tr('pm.ouvrir') : undefined,
-          'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': pl ? 'vinted-porte-monnaie' : versPorteMonnaie ? 'compta-porte-monnaie' : undefined } }; };
     // (13 déc., chiffres incohérents n° 15) Ces deux cases sont le PORTE-MONNAIE lu chez Vinted : « En attente » et « Disponible », les
     // noms du porte-monnaie d'Argent (sur Argent, « En attente » nommait AUSSI l'argent à venir des ventes en cours : renommé là-bas
     // « Argent à venir »). Toucher ouvre ce porte-monnaie, où les deux montants se retrouvent compte par compte (src/argentRepli.js).
