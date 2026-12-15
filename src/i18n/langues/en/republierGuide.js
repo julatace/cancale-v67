@@ -189,7 +189,7 @@ export default {
   "rg2.ficheRatee": "Listing not read: description missing.",
   "rg2.toutes": "All at once",
   "rg2.file.rang": "Item {i}/{n}",
-  "rg2.file.suivant": "Next item · {i}/{n}",
+  "rg2.file.suivant": "Next item",
   "rg2.file.aria": "The {n} chosen items, in order",
   "rg2.file.sansNum": "No number",
   "rg2.ret.fins": "Fine tuning",

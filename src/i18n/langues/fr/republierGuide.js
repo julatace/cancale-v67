@@ -190,7 +190,7 @@ export default {
   "rg2.ficheRatee": "Fiche pas lue : description manquante.",
   "rg2.toutes": "Tous d’un coup",
   "rg2.file.rang": "Article {i}/{n}",
-  "rg2.file.suivant": "Article suivant · {i}/{n}",
+  "rg2.file.suivant": "Article suivant",
   "rg2.file.aria": "Les {n} articles choisis, dans l’ordre",
   "rg2.file.sansNum": "Sans N°",
   "rg2.ret.fins": "Réglages fins",

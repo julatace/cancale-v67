@@ -189,7 +189,7 @@ export default {
   "rg2.ficheRatee": "Angebot nicht gelesen: Beschreibung fehlt.",
   "rg2.toutes": "Alle auf einmal",
   "rg2.file.rang": "Artikel {i}/{n}",
-  "rg2.file.suivant": "Nächster Artikel · {i}/{n}",
+  "rg2.file.suivant": "Nächster Artikel",
   "rg2.file.aria": "Die {n} gewählten Artikel, der Reihe nach",
   "rg2.file.sansNum": "Ohne Nr.",
   "rg2.ret.fins": "Feineinstellungen",

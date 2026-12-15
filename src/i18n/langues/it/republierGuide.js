@@ -189,7 +189,7 @@ export default {
   "rg2.ficheRatee": "Scheda non letta: manca la descrizione.",
   "rg2.toutes": "Tutti insieme",
   "rg2.file.rang": "Articolo {i}/{n}",
-  "rg2.file.suivant": "Articolo successivo · {i}/{n}",
+  "rg2.file.suivant": "Articolo successivo",
   "rg2.file.aria": "I {n} articoli scelti, in ordine",
   "rg2.file.sansNum": "Senza N.",
   "rg2.ret.fins": "Regolazioni fini",

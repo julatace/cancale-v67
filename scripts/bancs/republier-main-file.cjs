@@ -243,7 +243,7 @@ async function enregistrer(pg, F, tel, dls) {
           // F1 (revue « un nombre ne s'écrit jamais deux fois ») : le N° de l'article UNE fois dans la feuille (la plaque), le rang
           // nulle part en toutes lettres ; la file porte les 3 identités.
           const vus = await pg.evaluate(({ f, num }) => { const x = document.querySelector(f); const d = (x && x.closest('[role="dialog"]')) || x; const t = d ? d.innerText : '';
-            return { n: (t.match(new RegExp('N°\\s*' + num + '(?!\\d)', 'g')) || []).length, rang: /Article\s+\d+\s*\/\s*\d+/.test(t) }; }, { f: F, num: NUMS[k] });
+            return { n: (t.match(new RegExp('N°\\s*' + num + '(?!\\d)', 'g')) || []).length, rang: /Article\s+\d+\s*\/\s*\d+/.test(t), ou: t.split('\n').filter((l) => new RegExp('N°\\s*' + num + '(?!\\d)').test(l)).slice(0, 4) }; }, { f: F, num: NUMS[k] });
           dit(tete.rang === `${k + 1}/3` && tete.file === `${k + 1}/3` && tete.nums.join(',') === NUMS.join(',') && vus.n === 1 && !vus.rang, `F1 ${T} article ${k + 1} : son N° écrit une seule fois, aucun « Article i/3 », la file des 3 N°`, { ...tete, ...vus });
           if (k === 1) {
             // P3 préparées d'avance : à l'ouverture de l'article 2, SES photos sont déjà prêtes (en fond, SA marque, relue).
@@ -346,7 +346,8 @@ async function enregistrer(pg, F, tel, dls) {
           if (k < 2) {
             await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(300);
             const lib = await pg.$eval(`${F} [data-main-suivante]`, (x) => x.textContent.trim()).catch(() => null);
-            dit(lib === `Article suivant · ${k + 2}/3`, `F5 ${T} « Article suivant · ${k + 2}/3 »`, lib);
+            const vers = await pg.$eval(`${F} [data-main-suivante]`, (x) => x.getAttribute('data-main-suivante')).catch(() => null);
+            dit(lib === 'Article suivant' && vers === `${k + 2}/3`, `F5 ${T} « Article suivant » (vers ${k + 2}/3, le rang n’est pas réécrit)`, { lib, vers });
             if (k === 0) await pg.screenshot({ path: cap('6-suivant') });
             await clic(pg, `${F} [data-main-suivante]`);
           } else {

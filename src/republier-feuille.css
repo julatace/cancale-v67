@@ -348,7 +348,7 @@ html body .rg2-feuille .rg3-aa-poignee { background: #FFFFFF; color: #16181D; bo
 
 /* ── (15 déc., revue « zéro défaut ») un nombre une fois, l'étape une fois, un rythme régulier ───────────────────────── */
 /* La file et « Tous d'un coup » sur UNE ligne (dessous, serré, si elle ne tient pas). */
-html body .rg2-feuille .rg3-file-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 16px 0 0; }
+html body .rg2-feuille .rg3-file-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 0; }   /* + l'écart du corps (14 px) */
 html body .rg2-feuille .rg3-file-ligne:empty { display: none; }
 html body .rg2-feuille .rg3-file-ligne .rg2-file { margin: 0; flex: 0 1 auto; min-width: 0; }
 html body .rg2-feuille .rg3-file-ligne .rg2-file-plus { margin: 0 0 0 auto; }
@@ -358,7 +358,7 @@ html body .rg2-feuille .rg2-file-bouton { gap: 4px; }
 html body .rg2-feuille .rg2-file-pas[data-main-file-etat="ici"] { min-width: 44px; justify-content: center; padding: 4px 14px; }
 html body .rg2-feuille .rg2-file-ici { display: block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 /* Les étapes : la barre en segments touchables, puis « Étape i sur n » en petit et le NOM en grand. */
-html body .rg2-feuille .rg3-etapes { margin: 20px 0 0; gap: 6px; }
+html body .rg2-feuille .rg3-etapes { margin: 6px 0 0; gap: 6px; }
 html body .rg2-feuille .rg3-traits { display: flex; gap: 4px; }
 html body .rg2-feuille button.rg2-seg.rg3-seg { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; height: 20px; display: flex; align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 @media (pointer: coarse) { html body .rg2-feuille button.rg2-seg.rg3-seg { height: 44px; margin: -12px 0; } }
@@ -378,3 +378,5 @@ html body .rg2-feuille .vrm-fs-corps {
     linear-gradient(rgb(0 0 0 / .10), rgb(0 0 0 / 0)) center top / 100% 8px no-repeat scroll;
   background-color: var(--n-v3-fond, #F2F2F4);
 }
+/* L'étape est LE titre (au-dessus) ; la phrase de la section devient sa consigne, plus petite (pas deux grands titres). */
+html body .rg2-feuille .rg2-titre { margin: 2px 0 0; font: 600 17px/22px var(--n-police, system-ui); letter-spacing: 0; }
