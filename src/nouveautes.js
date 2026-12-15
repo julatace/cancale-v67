@@ -54,6 +54,8 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (15 déc., repub-sites) docs/passation/2026-12-15-repub-sites.md : Leboncoin toutes catégories (critères lus chez Leboncoin), eBay sans frais par défaut (ext. 5.662.0).
   { id: 'repub-sites', date: '2026-12-15', titre: 'Republier sur Leboncoin et eBay, toutes catégories', phrase: 'Critères lus chez Leboncoin, aucune remise eBay payante sans ton choix.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay'] },
+  // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.
+  { id: 'relier-en-vente', date: '2026-12-15', titre: 'Relier : d’abord les articles en vente', phrase: 'Les vendus sont rangés à part et disent quoi supprimer.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire'], cible: '[data-liaison-groupe-ouvrir]' },
   // (15 déc., boutons-parfaits) docs/passation/2026-12-15-boutons-parfaits.md : chaque bouton répond au toucher, aucune cible sous une autre.
   { id: 'boutons-parfaits', date: '2026-12-15', titre: 'Chaque bouton répond à ton doigt', phrase: 'Cases, pilules, rangées et barres s’enfoncent ; rien ne se chevauche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).

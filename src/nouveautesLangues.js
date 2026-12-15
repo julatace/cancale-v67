@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica su Leboncoin ed eBay, ogni categoria', 'Criteri letti su Leboncoin, nessuna ripubblicazione eBay a pagamento senza scelta.'],
     de: ['Neu einstellen auf Leboncoin und eBay, alle Kategorien', 'Kriterien von Leboncoin gelesen, kein kostenpflichtiges eBay-Angebot ohne Wahl.'],
   },
+  'relier-en-vente': {
+    en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
+    es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
+    it: ['Collegare: prima gli articoli in vendita', 'I venduti stanno a parte e dicono cosa eliminare.'],
+    de: ['Verknüpfen: zuerst Artikel im Verkauf', 'Verkaufte stehen getrennt und sagen, was zu löschen ist.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
