@@ -52,7 +52,7 @@ const MUTATIONS = {
   texte_contourner_app: { f: 'app', m: (s) => s.replace('function FichesNeuves({ annonces = null }) {', 'function FichesNeuves({ annonces = null }) {\n  const _x = "Change les photos pour contourner Vinted";') },
   hasard_dessin: { f: 'regle', m: (s) => s.replace('ctx.translate(w / 2, h / 2); ctx.rotate(f.rot * Math.PI / 180);', 'ctx.translate(w / 2, h / 2); ctx.rotate((f.rot + (Math.random() - 0.5)) * Math.PI / 180);') },
   hasard_couleurs: { f: 'regle', m: (s) => s.replace('const br = x.bright, ct = x.contrast, sa = x.sat;', 'const br = x.bright * (1 + (Math.random() - 0.5) / 50), ct = x.contrast, sa = x.sat;') },
-  hasard_preparation: { f: 'ecran', m: (s) => s.replace("let blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));", "let blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.9 + Math.random() / 20));") },
+  hasard_preparation: { f: 'ecran', m: (s) => s.replace("let blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', QUALITE_JPEG));", "let blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.9 + Math.random() / 20));") },
   varier_remis: { f: 'regle', m: (s) => s.replace('export function bornerPhoto(r) {', 'export function bornerPhoto(r) { if (r && r.varier) return { ...PHOTO_NEUTRE, ...r };') },
   kit_au_lieu_du_guide: { f: 'app', m: (s) => s.replace("setRepubMainFile(choisies.length>1 ? { liste:choisies, i:0 } : null); setRepubMainOuvert(choisies[0]); }}", "setKitMain(choisies); }}") },
   partage_hors_geste: { f: 'ecran', m: (s) => s.replace("useEffect(() => { if (auto && photos.length && !ph && !annulee) preparer(); }", "useEffect(() => { if (false && auto && photos.length && !ph && !annulee) preparer(); }") },
@@ -209,13 +209,14 @@ async function auditer(src) {
   const ecran = ecranSans;
   const iM = ecran.indexOf('function RepublierALaMain'), jM = ecran.indexOf('\nfunction CarteKit');
   const main = iM >= 0 ? ecran.slice(iM, jM < 0 ? undefined : jM) : '';
-  dit(/onALaMain=\{\(choisies\)=>\{[\s\S]{0,900}?setRepubMainOuvert\(choisies\[0\]\)/.test(app) && !/onALaMain=\{\(choisies\)=>\{[\s\S]{0,900}?setKitMain\(choisies/.test(app), 'D1 « À la main » ouvre la feuille guidée tout de suite (le kit reste à un toucher dedans)');
+  // (14 déc., republier-main-cote) « À la main » est l'option du CHOIX : elle rappelle `lancerActionSel('main')`, qui ouvre la feuille guidée.
+  dit(/onMain=\{\(\)=>\{ setChoixRepub\(null\); lancerActionSel\('main', ch\); \}\}/.test(app) && /if \(k==='main'\) \{ const a=choisies\[0\]; if \(a\) \{[^\n]*?setRepubMainOuvert\(a\); \} return; \}/.test(app) && !/if \(k==='main'\) \{[^\n]*setKitMain\(/.test(app), 'D1 « À la main » ouvre la feuille guidée tout de suite (le kit reste à un toucher dedans)');
   dit(/navigator\.share\(\{ files/.test(main) && /usePhotosReglees\(choisies, regs\.photo, paire\.numero, \{ auto: fiche !== undefined && detail !== undefined(?:, source: \{[^}]*\})?(?:, marque: [^}]*?)? \}\)/.test(main) && /if \(auto && photos\.length && !ph(?: && !annulee)?\) preparer\(\);/.test(main), 'D2 les photos préparées d’avance, puis UN toucher ouvre le partage de fichiers dans le geste');
   dit(/const lecturePh = photosDeLAnnonce\(\{ coffre: f\.photos, detail, liste: paire\.photos, couverture: paire\.photo/.test(main) && /id=eq\.vinted_item_details&select=ph:data->/.test(main) && !/select=data[&`]/.test(main)
     && /const choisies = photosChoisies\(photos, exclues\)/.test(main) && !/paire\.photo \? \[paire\.photo\]/.test(main) && /photos: \(Array\.isArray\(it\.photosDetail\)/.test(app),
     'D6 la feuille prend TOUTES les photos (coffre, fiche de la page en projection, dressing), plus jamais la vignette seule par défaut ; il peut en retirer');
   { const iC = ecran.indexOf('function CurseursPresentation'); const cur = iC >= 0 ? ecran.slice(iC, ecran.indexOf('\nfunction ', iC + 10)) : '';
-    dit(/CURSEURS_PHOTO\.map/.test(cur) && /onDoubleClick=\{\(\) => neutreCle\(c\.cle\)\}/.test(cur) && /onPointerUp=\{\(\) => relache\(c\.cle\)\}/.test(cur) && /data-rg-valeur=/.test(cur) && /data-main-neutre/.test(cur) && /<CurseursPresentation regs=\{regs\}/.test(main) && !/regs\.photo\[\s*(?:i|j|u|photo)/.test(cur),
+    dit(/CURSEURS_PHOTO\.map/.test(cur) && /onDoubleClick=\{\(\) => neutreCle\(c\.cle\)\}/.test(cur) && /onPointerUp: \(ev\) => \{[^\n]*relache\(c\.cle\)/.test(cur) && /data-rg-valeur=/.test(cur) && /data-main-neutre/.test(cur) && /<CurseursPresentation regs=\{regs\}/.test(main) && !/regs\.photo\[\s*(?:i|j|u|photo)/.test(cur),
       'D7 les barres : une pour toutes les photos, valeur dite, double-toucher = zéro, « Réinitialiser » ; jamais un réglage par photo'); }
   dit(main && !/vmrCmd|executerCommande|method:\s*'(POST|PUT|DELETE)'/.test(main), 'D3 rien ne part chez Vinted depuis le parcours guidé (c’est lui qui supprime et publie)');
   const enDur = [];
