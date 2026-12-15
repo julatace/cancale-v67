@@ -237,7 +237,8 @@ function rendre(e) {
       <button class="contour" id="vrmBtn" type="button" data-ouvrir-vrm>${esc(T('b_ouvrir'))}</button>
       <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
   } else if (etat === 'connecte' && TEL15) {
-    html = `<div id="accueilBox" data-accueil-fenetre data-tel15>${accueilFenetreHtml()}</div>
+    // Sans vrm-accueil.js (paquet partiel) : la ligne « Connecté · e-mail » d'avant, jamais un écran vide.
+    html = `${globalThis.VRM_ACCUEIL ? '' : `<div class="groupe" data-connexion-ok>${phrase(T('p_connecte'), 'ok')}${compte}</div>`}<div id="accueilBox" data-accueil-fenetre data-tel15>${accueilFenetreHtml()}</div>
       <div class="actions"><button class="lien" id="outBtn" data-se-deconnecter>${esc(T('l_deconnecter'))}</button></div>`;
   } else if (etat === 'connecte') {
     // 5.594 (`accueiletat`) : connectée, la fenêtre montre l'état en un coup d'œil (vrm-accueil.js, le même dessin que l'Accueil
