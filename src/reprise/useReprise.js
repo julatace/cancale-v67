@@ -50,10 +50,11 @@ export function useReprendreFeuille(nom, pret, ouvrir) {
   }, [nom, pret, nuage]);
 }
 
-export function useEtapeReprise(nom, identite, initiale, valides) {
+export function useEtapeReprise(nom, identite, initiale, valides, plancher) {
   const [e, setE] = React.useState(() => {
     const i = typeof initiale === 'function' ? initiale() : initiale;
-    return etapeAReprendre(prendreEtape(nom, identite), i, valides);
+    const pl = typeof plancher === 'function' ? plancher() : plancher;
+    return etapeAReprendre(prendreEtape(nom, identite), i, valides, pl);
   });
   const cle = JSON.stringify(identiteFeuille(nom, identite) || null);
   React.useEffect(() => { if (cle !== 'null') noterEtapeFeuille(nom, relireCle(cle), e); }, [nom, cle, e]);

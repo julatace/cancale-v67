@@ -338,6 +338,13 @@ async function enregistrer(pg, F, tel, dls) {
           }
         }
         dit(ids.length === 3 && new Set(ids).size === 3, `F3 ${T} trois articles, trois identifiants de filigrane distincts`, ids);
+        // G le langage de l'app : aucun orange, aucun violet, aucun des gris d'ardoise dans la feuille (fond, texte, contour).
+        const interdits = await pg.evaluate(() => { const mauvais = new Set(['rgb(46, 51, 57)', 'rgb(34, 38, 43)', 'rgb(56, 62, 69)']); const r = [];
+          const f = document.querySelector('[data-repub-main]'); const tous = f ? [f.closest('[role="dialog"]') || f, ...(f.closest('[role="dialog"]') || f).querySelectorAll('*')] : [];
+          for (const x of tous) { const c = getComputedStyle(x); for (const k of ['backgroundColor', 'color', 'borderTopColor']) { const v = c[k]; const m = /rgba?\((\d+), (\d+), (\d+)/.exec(v); if (!m) continue; const [R, G, B] = m.slice(1).map(Number);
+            const orange = R > 200 && G > 90 && G < 180 && B < 80; const violet = R > 100 && B > 150 && G < 90; if (mauvais.has(`rgb(${R}, ${G}, ${B})`) || orange || violet) r.push(`${x.tagName.toLowerCase()}.${String(x.className).slice(0, 30)} ${k} ${v}`); } }
+          return f ? r.slice(0, 6) : null; });
+        dit(Array.isArray(interdits) && !interdits.length, `G ${T} ni orange, ni violet, ni gris d’ardoise dans la feuille`, interdits);
         // F8 « Les 3 d'un coup » (le kit) : CHAQUE article reçoit SA marque, posée sur SES photos et RELUE — pas d'exception.
         await clic(pg, `[data-repub-main="${IDS[2]}"] [data-main-toutes]`);
         await pg.waitForSelector('[data-kit-main="3"]', { timeout: 10000 }).catch(() => {});
@@ -369,13 +376,6 @@ async function enregistrer(pg, F, tel, dls) {
         const suivisKit = await pg.evaluate((ids) => { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}'); return ids.map((id) => (r[id] ? Number(r[id].marqueId) : null)); }, IDS);
         dit(suivisKit.every((x, k) => x && x === kitLus[IDS[k]]), `F8 ${T} kit : le suivi de chaque article porte SA marque`, suivisKit);
         dit(ids.join(',') === IDS.map((id) => kitLus[id]).join(','), `F8 ${T} le kit et le parcours article par article posent la MÊME marque pour chaque article`, { ids, kit: kitLus });
-        // G le langage de l'app : aucun orange, aucun violet, aucun des gris d'ardoise dans la feuille (fond, texte, contour).
-        const interdits = await pg.evaluate(() => { const mauvais = new Set(['rgb(46, 51, 57)', 'rgb(34, 38, 43)', 'rgb(56, 62, 69)']); const r = [];
-          const f = document.querySelector('[data-repub-main]'); const tous = f ? [f.closest('[role="dialog"]') || f, ...(f.closest('[role="dialog"]') || f).querySelectorAll('*')] : [];
-          for (const x of tous) { const c = getComputedStyle(x); for (const k of ['backgroundColor', 'color', 'borderTopColor']) { const v = c[k]; const m = /rgba?\((\d+), (\d+), (\d+)/.exec(v); if (!m) continue; const [R, G, B] = m.slice(1).map(Number);
-            const orange = R > 200 && G > 90 && G < 180 && B < 80; const violet = R > 100 && B > 150 && G < 90; if (mauvais.has(`rgb(${R}, ${G}, ${B})`) || orange || violet) r.push(`${x.tagName.toLowerCase()}.${String(x.className).slice(0, 30)} ${k} ${v}`); } }
-          return f ? r.slice(0, 6) : null; });
-        dit(Array.isArray(interdits) && !interdits.length, `G ${T} ni orange, ni violet, ni gris d’ardoise dans la feuille`, interdits);
         dit(!(await deborde(pg)), `F6 ${T} rien ne déborde`);
         dit(!errs.length, `F6 ${T} aucune erreur de page`, errs.slice(0, 3));
       } catch (e) { dit(false, `${T} le parcours se joue`, e.message); await pg.screenshot({ path: cap('erreur') }).catch(() => {}); }

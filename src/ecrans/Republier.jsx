@@ -1377,7 +1377,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const [regs, poserRegs] = useReglagesRepub(encours);
   const [etq, numEcrit] = useReglagesNumero();
   // (14 déc., reprise-apres-rechargement) L'étape revient après un rechargement (src/reprise/), jamais avant une étape prouvée.
-  const [etape, setEtape] = useEtapeReprise('repub-main', { uid: paire.uid, id: paire.id }, () => (suivi ? (suivi.nouvelId ? 'fini' : 'creer') : 'photos'), etapesGuide(mode));
+  const [etape, setEtape] = useEtapeReprise('repub-main', { uid: paire.uid, id: paire.id }, () => (suivi ? (suivi.nouvelId ? 'fini' : 'creer') : 'photos'), etapesGuide(mode), () => (suivi && suivi.nouvelId ? 'fini' : 'photos'));
   const [ouvertes, setOuvertes] = useState(() => new Set(suivi ? ['vinted'] : []));   // 'ancienne' · 'vinted' : ses liens touchés
   const [copie, copies, copier] = useCopies();
   const presets = (() => { const p = load('vrm_photo_presets', []); return Array.isArray(p) ? p.filter((x) => x && x.nom && x.r) : []; })();

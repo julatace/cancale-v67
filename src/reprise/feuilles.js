@@ -118,10 +118,13 @@ export function fusionFeuilles(a, b, maintenant = Date.now()) {
 }
 // L'étape à rouvrir : celle notée, si elle est dans la liste de la feuille ET pas en arrière d'une étape PROUVÉE
 // (`initiale`, calculée par la feuille d'après ses preuves) — jamais revenir avant ce qui est prouvé.
-export function etapeAReprendre(notee, initiale, valides) {
+// `plancher` (15 déc.) : quand l'étape de départ n'est qu'une SUPPOSITION (« Republier à la main » ouvre sur « Créer »
+// dès que les photos sont faites), la feuille donne à part ce qui est PROUVÉ (« Fini » : la nouvelle annonce est lue) ;
+// l'étape notée gagne alors tant qu'elle n'est pas avant ce plancher. Sans plancher : `initiale` en tient lieu.
+export function etapeAReprendre(notee, initiale, valides, plancher) {
   const l = Array.isArray(valides) ? valides : [];
   if (!notee || !l.includes(notee)) return initiale;
-  const i = l.indexOf(initiale);
+  const i = l.indexOf(plancher === undefined ? initiale : plancher);
   return i >= 0 && l.indexOf(notee) < i ? initiale : notee;
 }
 
@@ -156,7 +159,13 @@ function instantane() {
 }
 function modifier(f) { const o = proprietaire(); if (!o) return; instantane(); try { ecrireCarte(o, f(lireCarte(o))); } catch (_) {} }
 export const noterFeuille = (nom, p) => modifier((c) => noterFeuilleDans(c, nom, p));
-export const noterEtapeFeuille = (nom, p, e) => modifier((c) => etapeDans(c, nom, p, e));
+export const noterEtapeFeuille = (nom, p, e) => {
+  modifier((c) => etapeDans(c, nom, p, e));
+  // La feuille remontée dans le même chargement (la file rebâtie, le suivi relu) retrouve l'étape où elle EST, pas
+  // celle d'avant le chargement ni sa supposition de départ (15 déc.).
+  const x = instant && instant[nom], id = identiteFeuille(nom, p);
+  if (x && id && memeIdentite(x.p, id) && typeof e === 'string') instant[nom] = { ...x, e };
+};
 export const oublierFeuille = (nom) => { modifier((c) => oublierDans(c, nom)); if (instant) delete instant[nom]; };
 // La feuille à rouvrir (une fois par chargement) : { p, e? } ou null.
 export function prendreFeuille(nom) {
@@ -168,9 +177,11 @@ export function prendreFeuille(nom) {
 }
 // L'étape notée pour CETTE identité (une fois par chargement, après `prendreFeuille`).
 export function prendreEtape(nom, p) {
-  if (etapesPrises.has(nom) || !pris.has(nom)) return null;
+  if (!pris.has(nom)) return null;
   const x = instant && instant[nom]; const id = identiteFeuille(nom, p);
   if (!x || !id || !memeIdentite(x.p, id)) return null;
+  // Relue tant que c'est la MÊME identité (une feuille remontée par la file ou le suivi garde son étape) ; une autre
+  // identité n'en reçoit jamais (15 déc. ; avant : une seule lecture, la 2ᵉ montée retombait sur la supposition).
   etapesPrises.add(nom);
   return x.e || null;
 }
