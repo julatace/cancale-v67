@@ -48,10 +48,19 @@ export function useChoixAchats() {
 
 // La rangée, TOUT EN HAUT d'Achats (au-dessus de « À retirer » et de la vitrine).
 // (8 déc., Achats v3) `fin` : ce que la coque pose au bout de la rangée (à l'ordinateur, « Photos · Liste »).
+// (14 déc., banc onglets-sites S4) Les pilules de site attendent que VINTED ait dit son nombre (lu, 0 compris, ou « pas lu ») :
+// sa liste arrive après Leboncoin et Vestiaire, et sa pilule se glissait EN TÊTE sous le doigt (on touchait Vinted en visant
+// Leboncoin). La place de la rangée reste tenue (« Comptes ») ; au plus 4 s d'attente, puis les sites lus sont montrés.
 export function FiltreAchats({ fin = null } = {}) {
   const c = useChoixAchats();
-  return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="" data-achats-barre-fin={fin ? '' : undefined}>
-    <BarreSitesComptes ecran="achats" total={c.total} sites={c.optSites} choixSites={c.sites} onSites={c.poserSites}
+  const pasLus = usePasLusAchats();
+  const nombres = useNombresAchats();
+  const vintedDit = Number.isFinite(nombres.vinted) || pasLus.includes('vinted');
+  const [patience, finPatience] = React.useState(false);
+  React.useEffect(() => { if (vintedDit) return undefined; const t = setTimeout(() => finPatience(true), 4000); return () => clearTimeout(t); }, [vintedDit]);
+  const montrer = vintedDit || patience;
+  return <div className="n-fsc-colle" data-fsc-haut="" data-achats-barre="" data-achats-barre-fin={fin ? '' : undefined} data-achats-sites-attente={montrer ? undefined : ''}>
+    <BarreSitesComptes ecran="achats" total={c.total} sites={montrer ? c.optSites : []} choixSites={c.sites} onSites={c.poserSites}
       comptes={c.optComptes} choixComptes={c.comptes} onComptes={c.poserComptes}/>   {/* (8 déc. soir) « Toutes » d'abord, comme la maquette v3 et Annonces */}
     {fin}
   </div>;
