@@ -21,11 +21,13 @@ const R = path.join(__dirname, '..');
 const BG = path.join(R, 'vinted-sync-extension/background.js');
 const copie = (x) => JSON.parse(JSON.stringify(x));
 
-async function controles(src, bavard) {
+async function controles(src, bavard, racine = R, enChemin = '') {
   let ok = 0, ko = 0; const rouges = [];
   const dit = (c, m, d) => { if (c) { ok++; if (bavard) console.log('✅ ' + m); } else { ko++; rouges.push(m); if (bavard) console.log('❌ ' + m + (d ? `\n   ${String(d).slice(0, 400)}` : '')); } };
-  const PR = await import('file://' + path.join(R, 'src/publier/pretRobot.js')).catch(() => null);
-  const FA = await import('file://' + path.join(R, 'src/enAttente/fileAussi.js')).catch(() => null);
+  const PR = await import('file://' + path.join(racine, 'src/publier/pretRobot.js')).catch(() => null);
+  const FA = await import('file://' + path.join(racine, 'src/enAttente/fileAussi.js')).catch(() => null);
+  const RG = await import('file://' + path.join(racine, 'src/publier/reglagesPublier.js')).catch(() => null);
+  const EN = await import('file://' + (enChemin || path.join(R, 'api/_lib/enligne-notif.js'))).catch(() => null);
   if (!PR || !FA) { dit(false, 'src/publier/pretRobot.js et src/enAttente/fileAussi.js existent'); return { ok, ko, rouges }; }
   const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
 
@@ -46,6 +48,58 @@ async function controles(src, bavard) {
   dit(cf.ok && cf.n === 1 && cf.jobs['leboncoin:217'].confirme === 5 && !cf.jobs['leboncoin:218'].confirme, '« Publier » n’accorde que les tâches de CE compte (jamais celle d’un autre)', JSON.stringify(cf));
   dit(FA.faProchaine({ jobs: { 'leboncoin:217': jA } }, 'leboncoin') === null && !!FA.faProchaine({ jobs: { 'leboncoin:217': { ...jA, confirme: 5 } } }, 'leboncoin'), 'la file ne prend jamais une tâche « plus tard » sans son accord ; accordée, elle la prend');
 
+  // ── 1 bis. « Fiche prête à 100 % » (une règle, la même partout) ──
+  const pleine = { titre: 'Nike Air Max 90', description: 'Très belle paire, portée deux fois.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Nike', taille: '42', etat: 'Très bon état', couleurs: ['Blanc'], colis: 'moyen', prix: 80 };
+  const e0 = PR.prEtat && PR.prEtat(pleine, 3);
+  dit(e0 && e0.prete && e0.premier === '', 'une fiche complète avec ses photos est « Prête »', JSON.stringify(e0));
+  const e1 = PR.prEtat && PR.prEtat({ ...pleine, taille: '', prix: null }, 3);
+  dit(e1 && !e1.prete && e1.premier === 'prix' && e1.manque.includes('taille'), '« Il manque : le prix » d’abord (dans l’ordre où il remplit), la taille ensuite', JSON.stringify(e1));
+  const e2 = PR.prEtat && PR.prEtat({ ...pleine, taille: '', categorie: 'Femmes > Sacs > Sacs à main' }, 3);
+  dit(e2 && e2.prete, 'un sac (catégorie sans taille) est « Prête » sans taille', JSON.stringify(e2));
+  const e3 = PR.prEtat && PR.prEtat({ ...pleine, taille: '' }, 3);
+  dit(e3 && !e3.prete && e3.premier === 'taille', 'des baskets sans taille : « Il manque : la taille »', JSON.stringify(e3));
+  dit(PR.prEtat && !PR.prEtat(pleine, 0).prete && PR.prEtat(pleine, 0).premier === 'photos', 'sans photo : « Il manque : les photos »');
+  // ── 1 ter. SA description type ──
+  const fd = { id: 'e1', numero: '12', marque: 'Nike', modele: 'Air Max 90', taille: '', etat: 'Très bon état' };
+  const pd = PR.prPoserDescriptionType && PR.prPoserDescriptionType(fd, '{marque} {modèle}, taille {taille}, {état}. Réf {N°} {N°}');
+  dit(pd && pd.description === 'Nike Air Max 90, taille {taille}, Très bon état. Réf 12', 'la description type : remplacée sans IA, une case vide reste écrite (sans accent), un seul N°', JSON.stringify(pd && pd.description));
+  dit(pd && PR.prEtat({ ...pleine, description: pd.description }, 3).premier === 'description', 'une case vide dans la description bloque (« Il manque : la description »)');
+  const suiv = pd && PR.prFicheEffective({ ...pd, taille: '43' }, null);
+  dit(suiv && suiv.description === 'Nike Air Max 90, taille 43, Très bon état. Réf 12', 'tant qu’il n’y touche pas, elle suit la fiche (la taille posée)', JSON.stringify(suiv && suiv.description));
+  const sienne = pd && PR.prFicheEffective({ ...pd, taille: '43', description: 'Mon texte à moi' }, null);
+  dit(sienne && sienne.description === 'Mon texte à moi', 'retouchée par lui : jamais réécrite');
+  dit(PR.prPoserDescriptionType && PR.prPoserDescriptionType({ id: 'e2', description: 'Déjà écrite' }, '{marque}').description === 'Déjà écrite', 'une description déjà écrite n’est jamais écrasée à la création');
+  // ── 1 quater. La série au hasard, par petits groupes ; SON arrêt ──
+  let S = {}, prec = new Set(), dansBornes = true, jamaisEgal = true, longs = 0;
+  for (let i = 0; i < 40 && PR.prProchainDelai; i++) { const d = PR.prProchainDelai(S); if (prec.has(d.sec)) jamaisEgal = false; prec.add(d.sec); if (d.long) longs++; if (d.long ? !(d.sec >= 480 && d.sec <= 900) : !(d.sec >= 60 && d.sec <= 180)) dansBornes = false; S = { delais: d.delais, groupe: d.groupe, dansGroupe: d.dansGroupe }; }
+  dit(PR.prProchainDelai && dansBornes && jamaisEgal && longs >= 6 && longs <= 14, 'série : 1 à 3 min au hasard, jamais deux fois le même délai, une pause de 8 à 15 min après 3 à 5 articles', JSON.stringify({ dansBornes, jamaisEgal, longs }));
+  const ar = PR.prArreter && PR.prArreter({ 'vinted:1': { etat: 'attente', confirme: 5, confirmePar: 'robot', attendre: true }, 'vinted:2': { etat: 'en-cours', confirme: 5 }, 'vinted:3': { etat: 'attente' } }, ['vinted:1', 'vinted:2'], 9);
+  dit(ar && ar.n === 1 && !ar.jobs['vinted:1'].confirme && ar.jobs['vinted:1'].attendre === true && ar.jobs['vinted:2'].etat === 'en-cours' && !ar.jobs['vinted:3'].attendre, '« Arrêter » : ce qui n’est pas parti revient à son accord ; l’article en cours finit ; rien d’autre', JSON.stringify(ar));
+  // ── 1 quinquies. « Brouillon d'abord » ──
+  const ib = FA.faDepotIssue({ etape: 'fait', draftId: '4000123' }, 'brouillon');
+  dit(ib && ib.etat === 'brouillon' && ib.id === '4000123' && /\/items\/4000123\/edit$/.test(ib.lien) && FA.faDepotIssue({ etape: 'fait', draftId: '4000123' }, 'publier').etat === 'pas-su', 'brouillon demandé : « en brouillon » (jamais « en ligne ») ; en mode publier, un brouillon seul reste « pas su »', JSON.stringify(ib));
+  const ab = FA.faApres({ site: 'vinted', numero: '12', etat: 'en-cours' }, ib, 1);
+  dit(ab.etat === 'brouillon' && ab.id === '4000123' && FA.faDemande({ site: 'vinted', brouillon: 'eabc12345', numero: '12' }, { jobs: { 'vinted:12': ab } }, 2, cleNum).code === 'deja', 'la tâche « brouillon » est active (jamais une seconde) et garde le lien du brouillon', JSON.stringify(ab));
+  // ── 1 sexies. Sites par défaut ──
+  dit(RG && RG.lireReglagesPublier(null).brouillon === false && !Object.keys(RG.lireReglagesPublier(null).sites).length, 'réglages par défaut : brouillon éteint, aucun site coché d’office');
+  const sd = RG && RG.sitesParDefaut({ sites: { vinted: ['111', '222'], leboncoin: ['abc'] } }, (site, c) => (c === '111' ? 'restreint' : c === 'abc' ? 'absent' : ''));
+  dit(sd && sd.coches.vinted === '222' && !sd.coches.leboncoin && sd.ecartes.length === 2 && sd.ecartes.some((x) => x.compte === '111' && x.raison === 'restreint'), 'un compte restreint ou absent n’est jamais coché d’office — il est DIT', JSON.stringify(sd));
+  // ── 1 septies. « N° 12 en ligne » sur l'iPhone ──
+  if (!EN) dit(false, 'api/_lib/enligne-notif.js existe');
+  else {
+    let memo = null; const envois = [];
+    const base = { cle: 'vinted:12', prefs: async () => ({}), getRow: async () => memo, ecrire: async (id, d) => { memo = d; return true; }, pousser: async (p) => { envois.push(p); return { sent: 1 }; } };
+    const jf = { 'vinted:12': { site: 'vinted', numero: '12', etat: 'fait', id: '4000999', lien: 'https://evil.example/x' } };
+    const r1 = await EN.notifierEnLigne({ ...base, lireJobs: async () => jf });
+    dit(r1.envoye && envois.length === 1 && envois[0].title === 'N° 12 en ligne sur Vinted' && envois[0].url === 'https://www.vinted.fr/items/4000999', '« N° 12 en ligne sur Vinted », le lien REFAIT depuis l’identifiant (jamais celui de la ligne)', JSON.stringify(envois));
+    await EN.notifierEnLigne({ ...base, lireJobs: async () => jf });
+    dit(envois.length === 1, 'une fois par article et par site (jamais deux)');
+    const r3 = await EN.notifierEnLigne({ ...base, cle: 'vinted:13', lireJobs: async () => ({ 'vinted:13': { site: 'vinted', numero: '13', etat: 'brouillon', id: '4000777' } }) });
+    const r4 = await EN.notifierEnLigne({ ...base, cle: 'vinted:14', prefs: async () => ({ enligne: false }), lireJobs: async () => ({ 'vinted:14': { site: 'vinted', numero: '14', etat: 'fait', id: '4000778' } }) });
+    const r5 = await EN.notifierEnLigne({ ...base, cle: 'vinted:15', getRow: async () => undefined, lireJobs: async () => ({ 'vinted:15': { site: 'vinted', numero: '15', etat: 'fait', id: '4000779' } }) });
+    dit(!r3.envoye && !r4.envoye && !r5.envoye && envois.length === 1, 'rien sur un brouillon (pas vu en ligne), ni éteinte par lui, ni mémo illisible', JSON.stringify([r3, r4, r5]));
+  }
+
   // ── 2. Le vrai fond ──
   const LBC = 'abc-123-def', UID = '111';
   const img = 'data:image/jpeg;base64,' + Buffer.from('photo-inventee').toString('base64');
@@ -53,10 +107,11 @@ async function controles(src, bavard) {
   const dA = FA.faDemande({ site: 'leboncoin', brouillon: 'eabc12345', numero: '217', compte: LBC, attendre: true , reponses: { categorie: 'chaussures/baskets/homme' } }, null, Date.now() - 3600e3, cleNum);
   const dB = FA.faDemande({ site: 'leboncoin', brouillon: 'eabc12346', numero: '218', compte: LBC, attendre: true , reponses: { categorie: 'chaussures/baskets/homme' } }, null, Date.now() - 3500e3, cleNum);
   const dC = FA.faDemande({ site: 'leboncoin', brouillon: 'eabc12347', numero: '219', compte: 'autre-compte', attendre: true , reponses: { categorie: 'chaussures/baskets/homme' } }, null, Date.now() - 3400e3, cleNum);
+  const dE = FA.faDemande({ site: 'leboncoin', brouillon: 'eabc12348', numero: '220', compte: LBC, attendre: true, reponses: { categorie: 'chaussures/baskets/homme' } }, null, Date.now() - 3300e3, cleNum);
   dit(dA.ok && dA.job.attendre === true, 'faDemande garde « attendre » (une tâche enregistrée pour plus tard)');
-  const lignes0 = { main: { vrm_fiches_neuves: { eabc12345: brouillon('eabc12345', '217'), eabc12346: brouillon('eabc12346', '218'), eabc12347: brouillon('eabc12347', '219') }, vinted_annonce_numeros: {}, vinted_buyprice_by_num: {} },
-    vrm_aussi_file: { v: 1, rev: 1, jobs: { [dA.cle]: dA.job, [dB.cle]: dB.job, [dC.cle]: dC.job } },
-    studio_photos_217: { numero: '217', photos: [{ id: 'p1', img }] }, studio_photos_218: { numero: '218', photos: [{ id: 'p1', img }] }, studio_photos_219: { numero: '219', photos: [{ id: 'p1', img }] }, lbc_formulaires: { formulaires: {} } };
+  const lignes0 = { main: { vrm_fiches_neuves: { eabc12345: brouillon('eabc12345', '217'), eabc12346: brouillon('eabc12346', '218'), eabc12347: brouillon('eabc12347', '219'), eabc12348: { ...brouillon('eabc12348', '220'), taille: '' } }, vinted_annonce_numeros: {}, vinted_buyprice_by_num: {} },
+    vrm_aussi_file: { v: 1, rev: 1, jobs: { [dA.cle]: dA.job, [dB.cle]: dB.job, [dC.cle]: dC.job, [dE.cle]: dE.job } },
+    studio_photos_217: { numero: '217', photos: [{ id: 'p1', img }] }, studio_photos_218: { numero: '218', photos: [{ id: 'p1', img }] }, studio_photos_219: { numero: '219', photos: [{ id: 'p1', img }] }, studio_photos_220: { numero: '220', photos: [{ id: 'p1', img }] }, lbc_formulaires: { formulaires: {} } };
   const onglets = [{ id: 9, url: 'https://www.leboncoin.fr/mes-annonces', status: 'complete' }];
   const F = faireFond({ src, connecte: UID, lignes: copie(lignes0), onglets });
   const C = F.ctx;
@@ -64,7 +119,8 @@ async function controles(src, bavard) {
   C.compteUniqueOnglets = async (site) => ({ ok: true, compte: site === 'leboncoin' ? LBC : 'vc-1' });
   C.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() });
   C.nomCompteCapte = async () => 'boutique-banc';
-  const appels = [];
+  const appels = [], pousses = [];
+  C.prPousserEnLigne = (cle) => { pousses.push(cle); };
   C.publierUnAussi = async (jobId, uid, art, site) => { appels.push({ site, num: art.numero, prix: art.sites[site].envoi && art.sites[site].envoi.fiche && art.sites[site].envoi.fiche.prix, cat: art.sites[site].envoi && art.sites[site].envoi.fiche && art.sites[site].envoi.fiche.categorie }); return { etat: 'publiee', id: '29000000' + appels.length, lien: 'https://www.leboncoin.fr/ad/x/29000000' + appels.length }; };
   const ligne = (id) => { const l = F.lignes[id]; return l && l.data ? l.data : l; };
   const etat = (cle) => (ligne('vrm_aussi_file').jobs || {})[cle] || {};
@@ -78,7 +134,7 @@ async function controles(src, bavard) {
   // 2. Le panneau : la liste, puis une saisie (prix 95,50) enregistrée dans vrm_fiches_modifs, jamais dans main.
   const mainAvant = JSON.stringify(ligne('main'));
   const li = await F.envoyer({ from: 'vrm-badge', action: 'pretListe' }, onglet);
-  dit(li && li.ok && li.site === 'leboncoin' && li.compte === LBC && (li.articles || []).length === 3 && li.articles.every((a) => a.numero && Array.isArray(a.manque)), 'le panneau liste les articles « En attente » numérotés, sur le compte de l’onglet', JSON.stringify(li && { ok: li.ok, site: li.site, n: (li.articles || []).length }));
+  dit(li && li.ok && li.site === 'leboncoin' && li.compte === LBC && (li.articles || []).length === 4 && li.articles.every((a) => a.numero && Array.isArray(a.manque) && a.etat && typeof a.etat.prete === 'boolean') && li.articles.find((a) => a.numero === '220').etat.premier === 'taille', 'le panneau liste les articles « En attente » numérotés, sur le compte de l’onglet', JSON.stringify(li && { ok: li.ok, site: li.site, n: (li.articles || []).length }));
   const md = await F.envoyer({ from: 'vrm-badge', action: 'pretModifier', id: 'eabc12345', champs: { prix: '95,50', categorie: 'Hommes > Chaussures > Baskets montantes' } }, onglet);
   const mods = ligne('vrm_fiches_modifs');
   dit(md && md.ok && mods && mods.fiches && mods.fiches.eabc12345 && mods.fiches.eabc12345.prix && mods.fiches.eabc12345.prix.v === 95.5, 'la saisie du panneau est enregistrée dans `vrm_fiches_modifs` (comparer-et-échanger)', JSON.stringify({ md, mods }));
@@ -93,6 +149,7 @@ async function controles(src, bavard) {
   const et = await F.envoyer({ from: 'vrm-capte', action: 'publierPrets' }, onglet);
   const cles = et && (et.prets || []).map((p) => p.cle);
   dit(et && et.ok && cles.length === 2 && cles.includes(dA.cle) && cles.includes(dB.cle) && !cles.includes(dC.cle), 'le robot demande pour les 2 articles de CE compte, pas celui d’un autre', JSON.stringify(et));
+  dit(et && !cles.includes(dE.cle) && et.nAttendent === 1 && et.attendent[0].numero === '220' && et.attendent[0].premier === 'taille', 'le robot ne propose que les fiches « Prête » ; il dit combien attendent un champ, et lequel', JSON.stringify(et && { n: et.nAttendent, a: et.attendent }));
   const oui = await F.envoyer({ from: 'vrm-capte', action: 'publierOui', cles: [dA.cle, dB.cle, dC.cle] }, onglet);
   dit(oui && oui.ok && oui.n === 2 && Number(etat(dA.cle).confirme) > 0 && !(Number(etat(dC.cle).confirme) > 0), '« Publier » accorde ces 2-là, jamais celle de l’autre compte (même nommée)', JSON.stringify({ oui, c: etat(dC.cle) }));
 
@@ -100,18 +157,50 @@ async function controles(src, bavard) {
   await C.aussiFileTickUn();
   dit(appels.length === 1 && appels[0].num === '217' && [95.5, 96].includes(Number(appels[0].prix)), 'accordée : la première part avec le prix saisi dans le panneau (Leboncoin : à l’euro)', JSON.stringify(appels));
   dit(etat(dA.cle).etat === 'fait', '… « faite » sur l’identifiant rendu par le site', JSON.stringify(etat(dA.cle)));
+  dit(pousses.length === 1 && pousses[0] === dA.cle, '« N° 217 en ligne » part vers l’iPhone (la clé de la tâche seulement ; le serveur relit)', JSON.stringify(pousses));
   await C.aussiFileTickUn();
   dit(appels.length === 1 && etat(dB.cle).etat === 'attente', 'la suivante attend son tour (1 à 3 min au hasard), jamais deux d’affilée', JSON.stringify(appels));
   const s = (await C.chrome.storage.local.get('vrmRobotPub')).vrmRobotPub;
   const ecart = s ? Number(s.prochain) - Date.now() : 0;
   dit(s && ecart >= 55e3 && ecart <= 181e3, 'l’écart posé est entre 1 et 3 min', JSON.stringify(s));
-  if (s) { s.prochain = Date.now() - 1; await C.chrome.storage.local.set({ vrmRobotPub: s }); }
+  // SA pause : rien ne part, même son tour venu ; SA reprise : la suite repart (jamais tout de suite).
+  const pa = await F.envoyer({ from: 'vrm-capte', action: 'publierPause' }, onglet);
+  { const s2 = (await C.chrome.storage.local.get('vrmRobotPub')).vrmRobotPub || { cles: [] }; s2.prochain = Date.now() - 1; await C.chrome.storage.local.set({ vrmRobotPub: s2 }); }
+  await C.aussiFileTickUn();
+  dit(pa && pa.ok && pa.pause === true && appels.length === 1, 'en pause : rien ne part, même son tour venu', JSON.stringify({ pa, appels }));
+  const rp = await F.envoyer({ from: 'vrm-capte', action: 'publierReprendre' }, onglet);
+  { const s3 = (await C.chrome.storage.local.get('vrmRobotPub')).vrmRobotPub || { cles: [] }; dit(rp && rp.ok && !s3.pause && Number(s3.prochain) > Date.now() + 10e3, 'reprise : la suite repart, jamais à l’instant'); s3.prochain = Date.now() - 1; await C.chrome.storage.local.set({ vrmRobotPub: s3 }); }
   await C.aussiFileTickUn();
   dit(appels.length === 2 && appels[1].num === '218', 'son tour venu, la suivante part', JSON.stringify(appels));
   await C.aussiFileTickUn(); await C.aussiFileTickUn();
   dit(appels.length === 2 && etat(dC.cle).etat === 'attente', 'celle de l’autre compte attend toujours (rien sans SON accord)');
   const suite = await F.envoyer({ from: 'vrm-capte', action: 'publierSuivre' }, onglet);
   dit(suite && suite.serie && suite.serie.fini && suite.serie.enLigne.length === 2, 'le robot voit la série finie : 2 en ligne', JSON.stringify(suite && suite.serie));
+
+  // 5 bis. SON « Arrêter » : ce qui n'est pas parti revient à son accord ; rien ne part ensuite.
+  {
+    const FX = faireFond({ src, connecte: UID, lignes: copie({ ...lignes0, vrm_aussi_file: { v: 1, rev: 1, jobs: { [dA.cle]: dA.job, [dB.cle]: dB.job } } }), onglets: copie(onglets) });
+    FX.ctx.relaisSessionOwner = async () => 'owner-banc'; FX.ctx.compteUniqueOnglets = async () => ({ ok: true, compte: LBC }); FX.ctx.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() }); FX.ctx.nomCompteCapte = async () => '';
+    const apx = []; FX.ctx.publierUnAussi = async (j, u, art) => { apx.push(art.numero); return { etat: 'publiee', id: '3' + apx.length }; }; FX.ctx.prPousserEnLigne = () => {};
+    await FX.envoyer({ from: 'vrm-capte', action: 'publierOui', cles: [dA.cle, dB.cle] }, onglet);
+    const st = await FX.envoyer({ from: 'vrm-capte', action: 'publierArreter' }, onglet);
+    await FX.ctx.aussiFileTickUn(); await FX.ctx.aussiFileTickUn();
+    const jx = (FX.lignes.vrm_aussi_file.data || FX.lignes.vrm_aussi_file).jobs;
+    dit(st && st.ok && st.n === 2 && !apx.length && !jx[dA.cle].confirme && jx[dA.cle].attendre === true && jx[dA.cle].etat === 'attente', '« Arrêter » : rien ne part ; les 2 articles attendent de nouveau son accord (rien d’annulé)', JSON.stringify({ st, apx, j: jx[dA.cle] }));
+  }
+  // 5 ter. « Brouillon d'abord » : SON « Mettre en ligne » touché dans VRM (`enLigne`) ; sans ce toucher, rien.
+  {
+    const jb = { site: 'vinted', brouillon: 'eabc12345', numero: '217', compte: UID, etat: 'brouillon', id: '4000123', lien: 'https://www.vinted.fr/items/4000123/edit', at: 1, maj: 1 };
+    const FB = faireFond({ src, connecte: UID, lignes: copie({ ...lignes0, vrm_aussi_file: { v: 1, rev: 1, jobs: { 'vinted:217': jb } } }), onglets: [{ id: 5, url: 'https://www.vinted.fr/', status: 'complete' }] });
+    FB.ctx.relaisSessionOwner = async () => 'owner-banc'; FB.ctx.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() }); FB.ctx.compteConnecte = async () => UID; FB.ctx.depotEtat = async () => null;
+    const pb = [], pp = []; FB.ctx.publierBrouillon = async (m) => { pb.push(m.draftId); return { accepte: true, etape: 'fait', itemId: '4000123' }; }; FB.ctx.avecActionPlein = async (a, b, fn) => fn(); FB.ctx.prPousserEnLigne = (c) => pp.push(c);
+    const jl = () => (FB.lignes.vrm_aussi_file.data || FB.lignes.vrm_aussi_file).jobs['vinted:217'];
+    await FB.ctx.aussiFileTickUn();
+    dit(!pb.length && jl().etat === 'brouillon', 'un brouillon de la file ne part JAMAIS en ligne sans son toucher', JSON.stringify(jl()));
+    jl().enLigne = Date.now();
+    await FB.ctx.aussiFileTickUn(); await FB.ctx.aussiFileTickUn();
+    dit(pb.length === 1 && pb[0] === '4000123' && jl().etat === 'fait' && jl().id === '4000123' && pp[0] === 'vinted:217', 'son « Mettre en ligne » : une fois, « en ligne » sur l’identifiant rendu, puis « N° en ligne » sur l’iPhone', JSON.stringify({ pb, j: jl(), pp }));
+  }
 
   // 3 bis. Une tâche donnée l'extension allumée (sans « attendre ») part comme avant, sans question.
   const dD = FA.faDemande({ site: 'leboncoin', brouillon: 'eabc12345', numero: '217', compte: LBC , reponses: { categorie: 'chaussures/baskets/homme' } }, null, Date.now() - 100, cleNum);
@@ -166,6 +255,10 @@ async function controles(src, bavard) {
 }
 
 const MUTATIONS = [
+  ["if (!e.prete) { attendent.push(", "if (false) { attendent.push(", 'le robot propose une fiche incomplète'],
+  ["if (r && r.etat === 'publiee') prPousserEnLigne(", "if (false) prPousserEnLigne(", 'pas de « N° en ligne » sur l’iPhone'],
+  ["if (s && s.pause === true && s.cles.includes(faCle(job.site, job.numero, cleNum))) return false;", "", 'la pause ne retient rien'],
+  ["const x = GARDES_APP.prArreter(L.jobs, s.cles, Date.now()); n = x.n;", "const x = { jobs: L.jobs, n: 0 }; n = 0;", '« Arrêter » laisse partir la suite'],
   ["j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort", "j.etat === 'attente').sort", 'une tâche « plus tard » part sans accord'],
   ["if (!(await prTourVenu(p.job))) continue;", "", 'deux d’affilée sans écart'],
   ["{ const eff = await fichesEffectivesExt(main.vrm_fiches_neuves || {}); if (eff === null) return { lu: false }; main.vrm_fiches_neuves = eff; }", "", 'part avec la fiche d’avant (la saisie du panneau ignorée)'],
@@ -186,7 +279,33 @@ const MUTATIONS = [
     try { const m = await controles(f, false); if (m.ko > 0) console.log(`✅ mutation « ${nom} » ⇒ ${m.ko} rouge(s) (${m.rouges[0].slice(0, 70)}…)`); else { console.log(`❌ mutation « ${nom} » : aucun contrôle ne la voit`); mko++; } }
     finally { fs.rmSync(dir, { recursive: true, force: true }); }
   }
+  // Les règles PURES, mutées dans une copie de leur fichier (les autres liés tels quels).
+  const MUT_PURES = [
+    ['src/publier/pretRobot.js', "if (actuelle.trim() && actuelle !== d.rendu) return f;", '', 'la description type écrase la sienne'],
+    ['src/publier/pretRobot.js', "for (let i = 0; deja.has(sec) && i < 400; i++)", 'for (let i = 0; false; i++)', 'deux fois le même délai'],
+    ['src/publier/pretRobot.js', "if (k === 'numero') { n++; if (n > 1) return ''; return s(f.numero) || '{N°}'; }", "if (k === 'numero') return s(f.numero) || '{N°}';", 'deux N° dans la description'],
+    ['src/depot/regles.js', "taille: !!str(f.taille) || !tailleDemandee(f.categorie),", 'taille: true,', 'des baskets sans taille dites « Prête »'],
+    ['src/publier/reglagesPublier.js', "if (r) { ecartes.push({ site, compte, raison: r }); continue; }", '', 'un compte restreint coché d’office'],
+    ['api/_lib/enligne-notif.js', "if (cles[id]) return { envoye: false, raison: 'déjà dite' };", '', 'deux notifications pour le même article'],
+    ['api/_lib/enligne-notif.js', "if (!j || j.etat !== 'fait' || j.raison === 'deja') return { envoye: false, raison: 'pas vue en ligne' };", '', 'notifié sans être vu en ligne'],
+  ];
+  for (const [rel, de, vers, nom] of MUT_PURES) {
+    const t = fs.readFileSync(path.join(R, rel), 'utf8');
+    if (!t.includes(de)) { console.log('❌ mutation introuvable : ' + nom); mko++; continue; }
+    const dir = fs.mkdtempSync(path.join(R, '.vrm-pp-pur-'));
+    try {
+      // De VRAIES copies (un lien serait résolu vers l'original : la mutation ne serait pas lue). Le serveur :
+      // une copie mutée posée À CÔTÉ de l'original (ses imports restent les vrais).
+      let en = '';
+      if (rel.startsWith('api/')) { en = path.join(R, path.dirname(rel), '.vrm-mut-' + process.pid + '-' + path.basename(rel)); fs.writeFileSync(en, t.split(de).join(vers)); }
+      else { for (const d of ['src/publier', 'src/depot', 'src/enAttente']) fs.cpSync(path.join(R, d), path.join(dir, d), { recursive: true, dereference: true }); fs.writeFileSync(path.join(dir, rel), t.split(de).join(vers)); }
+      let m;
+      try { m = await controles(BG, false, rel.startsWith('api/') ? R : dir, en); } finally { if (en) fs.rmSync(en, { force: true }); }
+      if (m.ko > 0) console.log(`✅ mutation « ${nom} » ⇒ ${m.ko} rouge(s) (${m.rouges[0].slice(0, 70)}…)`); else { console.log(`❌ mutation « ${nom} » : aucun contrôle ne la voit`); mko++; }
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  }
+  const NMUT = MUTATIONS.length + MUT_PURES.length;
   const tot = r.ko + mko;
-  console.log(`\n${tot ? '❌' : '✅'} audit-publier-pret : ${r.ok} verts, ${r.ko} rouge(s) ; ${MUTATIONS.length - mko}/${MUTATIONS.length} mutations vues`);
+  console.log(`\n${tot ? '❌' : '✅'} audit-publier-pret : ${r.ok} verts, ${r.ko} rouge(s) ; ${NMUT - mko}/${NMUT} mutations vues`);
   process.exit(tot ? 1 : 0);
 })();
