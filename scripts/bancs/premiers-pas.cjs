@@ -9,6 +9,7 @@
 //      ne coche rien (le nombre ne bouge pas).
 //   C  LA CARTE d'Aujourd'hui (« Bien démarrer » fini) : visible, son « × » la ferme, rechargée elle ne revient pas.
 //   M  LE MENU DU COMPTE porte « Premiers pas » (ordinateur : la carte du compte ; téléphone : la photo).
+//   T  L'ÉTAPE CHANGE SOUS SES YEUX (l'extension arrive pendant que la page est ouverte) : CLS 0 depuis son arrivée.
 //   S  (exigence de Julien, 15 déc.) AUCUN BOUTON NE BOUGE pendant un swipe ou un défilement (vertical et horizontal ; écart
 //      de chaque bouton à la page mesuré à chaque image), et AUCUN DÉCALAGE à l'arrivée ou au départ d'une étape : CLS de la
 //      page « Premiers pas » = 0 depuis son montage (PerformanceObserver `layout-shift`, hors geste récent) pendant que
@@ -27,7 +28,7 @@ const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const PARTIES = liste('PARTIES', 'R,P,D,C,M');
+const PARTIES = liste('PARTIES', 'R,P,D,T,C,M');
 const SRC_APP = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8');
 const VERSION = (SRC_APP.match(/const EXT_ATTENDUE = '([\d.]+)'/) || [])[1] || '5.655.0';
 let ko = 0, ok = 0; const rouges = [];
@@ -48,15 +49,18 @@ const api = ({ preuves = 200, abo = 200 } = {}) => (u) => {
   return null;
 };
 // Le faux pont de l'extension (comme bridge.js) : à jour, connectée à CE compte VRM.
-const pont = (pg) => pg.addInitScript(([uid, v]) => {
+// `differe` : le pont se tait jusqu'à `window.__ppPont = true` (l'extension ARRIVE pendant que la page est ouverte : partie T).
+const pont = (pg, differe = false) => pg.addInitScript(([uid, v, differe]) => {
   const post = (m) => window.postMessage(m, '*');
+  if (differe) window.__ppPont = false;
   window.addEventListener('message', (e) => {
     const d = e.data; if (e.source !== window || !d || typeof d !== 'object') return;
+    if (differe && !window.__ppPont) return;
     if (d.__vmr === 'ping') post({ __vmr: 'ready', version: v });
     if (d.__vmr === 'etat') post({ __vmr: 'etat:result', reqId: d.reqId, resp: { ok: true, version: v, code: v, vrm: { ok: true, connecte: true, user_id: uid }, vinted: { uid: '9001', login: 'compte_essai' }, cmds: {} } });
   });
-  post({ __vmr: 'ready', version: v });
-}, [H.UID, VERSION]);
+  if (!differe) post({ __vmr: 'ready', version: v });
+}, [H.UID, VERSION, differe]);
 const sonde = (pg) => pg.evaluate(() => {
   const p = document.querySelector('[data-premiers-pas]');
   if (!p) return null;
@@ -68,10 +72,10 @@ const sonde = (pg) => pg.evaluate(() => {
 const attendreLu = (pg) => H.attendre(pg, async () => { const s = await sonde(pg); return !!s && !Object.values(s.etapes).includes('lecture'); }, 15000);
 // LES DÉCALAGES (layout-shift) : notés dès le chargement ; l'heure où la page ou la carte apparaît d'abord.
 // MUTATIONS (preuve que les mesures S savent échouer) : `BANC_MUTATION=hauteur` rend au bloc de l'étape en cours une hauteur
-// selon son contenu (S1/S4 doivent rougir) ; `BANC_MUTATION=colle` colle le bouton du geste au haut de l'écran (S3 doit rougir).
+// selon son contenu (S7 doit rougir) ; `BANC_MUTATION=colle` fixe le bouton du geste à l'écran (S3 doit rougir).
 const MUTATION = process.env.BANC_MUTATION || '';
-const CSS_MUTATION = { hauteur: '.pp-courante,.pp-bulle{height:auto!important}.pp-geste-place{height:0!important}',
-  colle: '.pp-courante .n-actions{position:sticky!important;top:0!important;z-index:5}.pp-courante{height:auto!important;overflow:visible!important}[data-pp-courante]{overflow:visible!important}' }[MUTATION] || '';
+const CSS_MUTATION = { hauteur: '.pp-courante,.pp-bulle,.pp-conseil{height:auto!important}.pp-courante{grid-template-rows:auto auto!important}.pp-geste-place{height:0!important}',
+  colle: '.pp-courante .n-actions{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}' }[MUTATION] || '';
 const instrumenter = (pg) => pg.addInitScript((css) => {
   if (css) { const pose = () => { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pose); else pose(); }
   window.__pp = { shifts: [], vuPage: null, vuCarte: null, hCarte: [] };
@@ -225,6 +229,30 @@ async function partieD(nav, W, th) {
   await o.ctx.close();
 }
 
+// T  L'ÉTAPE CHANGE SOUS SES YEUX : la page est ouverte, lue, l'étape en cours est « Installer l'extension » ; l'extension
+//    ARRIVE (le pont se réveille) : les cases se cochent, l'étape en cours devient une autre. CLS 0 mesuré depuis son arrivée.
+async function partieT(nav, W, th) {
+  const T = `[T ${W} ${th}]`;
+  const lignes = [main(), { id: 'harvest_9001_listings', data: { capturedAt: iso(0.01), nItems: 3, items: [] } }];
+  const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes, comptes: H.COMPTE, panne: null }, tab: 'premierspas', creeLe: NEUF(), api: api() });
+  await pont(o.pg, true);
+  await instrumenter(o.pg);
+  await o.pg.reload({ waitUntil: 'domcontentloaded' });
+  await o.pg.waitForSelector('[data-premiers-pas]', { timeout: 20000 }).catch(() => {});
+  await attendreLu(o.pg);
+  await o.pg.waitForTimeout(1500);
+  const avant = await sonde(o.pg);
+  // Le compte commence MAINTENANT : seuls les décalages après l'arrivée de l'extension comptent.
+  await o.pg.evaluate((v) => { window.__pp.vuPage = performance.now(); window.__ppPont = true; window.postMessage({ __vmr: 'ready', version: v }, '*'); }, VERSION);
+  await H.attendre(o.pg, async () => { const s = await sonde(o.pg); return !!s && s.etapes.extension === 'fait' && s.courante !== (avant && avant.courante); }, 20000);
+  await o.pg.waitForTimeout(1500);
+  const apres = await sonde(o.pg);
+  dit(!!avant && avant.courante === 'extension' && !!apres && apres.courante && apres.courante !== 'extension', `${T} T1 l'étape en cours change sous ses yeux (${avant && avant.courante} → ${apres && apres.courante})`, { avant: avant && avant.etapes, apres: apres && apres.etapes });
+  const cl = await clsPage(o.pg);
+  dit(!!cl && cl.cls === 0, `${T} S7 CLS 0 quand une étape part et qu'une autre arrive`, cl);
+  await o.ctx.close();
+}
+
 async function partieC(nav, W, th) {
   const T = `[C ${W} ${th}]`;
   const lignes = [main(), { id: 'harvest_9001_listings', data: { capturedAt: iso(0.01), nItems: 3, items: [] } }];
@@ -286,6 +314,7 @@ async function partieM(nav, W, th) {
     for (const W of LARGEURS) for (const th of THEMES) {
       if (PARTIES.includes('R')) await essaie(`[R ${W} ${th}]`, () => partieR(nav, W, th));
       if (PARTIES.includes('D')) await essaie(`[D ${W} ${th}]`, () => partieD(nav, W, th));
+      if (PARTIES.includes('T')) await essaie(`[T ${W} ${th}]`, () => partieT(nav, W, th));
       if (th === THEMES[0] && PARTIES.includes('P')) await essaie(`[P ${W} ${th}]`, () => partieP(nav, W, th));
       if (PARTIES.includes('C')) await essaie(`[C ${W} ${th}]`, () => partieC(nav, W, th));
       if (th === THEMES[0] && PARTIES.includes('M')) await essaie(`[M ${W} ${th}]`, () => partieM(nav, W, th));
