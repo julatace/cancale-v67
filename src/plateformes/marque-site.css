@@ -28,12 +28,13 @@
   .vrm-etat-site[data-etat-site="brouillon"] .vrm-es-point { background: transparent; box-shadow: inset 0 0 0 1.5px var(--n-encre-2); }
   .vrm-etat-site[data-etat-site="pause"] .vrm-es-point { border-radius: 1px; width: 6px; background: linear-gradient(90deg, var(--n-encre-2) 0 2px, transparent 2px 4px, var(--n-encre-2) 4px 6px); }
   .vrm-etat-site[data-etat-site="pas-publie"] .vrm-es-point { background: transparent; box-shadow: inset 0 0 0 1px var(--n-encre-3); }
-  .vrm-etat-site[data-etat-site="a-confirmer"] .vrm-es-point { background: var(--n-ambre); }
+  .vrm-etat-site[data-etat-site="a-confirmer"] .vrm-es-point { background: linear-gradient(90deg, var(--n-ambre) 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px var(--n-ambre); }
+  .vrm-etat-site[data-etat-site="a-confirmer"] .vrm-es-mot { color: var(--n-encre); font-weight: 600; }
 
   /* L'aperçu d'une annonce : une carte de VRM, la disposition du site. */
-  .vrm-apercu-annonce { margin: 0; display: grid; gap: 8px; }
+  .vrm-apercu-annonce { margin: 0; display: grid; gap: 8px; align-self: start; align-content: start; }
   .vrm-aa-tete { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--n-encre-2); }
-  .vrm-aa-carte { display: grid; gap: 10px; padding: 10px; border-radius: 12px; background: var(--n-carte); box-shadow: inset 0 0 0 .5px var(--n-bord); max-width: 260px; }
+  .vrm-aa-carte { display: grid; align-content: start; gap: 10px; padding: 10px; border-radius: 12px; background: var(--n-carte); box-shadow: inset 0 0 0 .5px var(--n-bord); max-width: 260px; }
   .vrm-aa-photo { position: relative; display: block; overflow: hidden; border-radius: 8px; background: var(--n-carte-2); aspect-ratio: 4 / 5; }
   .vrm-aa-photo > :where(img, span, div) { display: block; width: 100%; height: 100%; }
   .vrm-aa-photo img { object-fit: cover; }
