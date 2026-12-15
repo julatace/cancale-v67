@@ -63,6 +63,7 @@ const MUTATIONS = {
   // F4 (15 déc.) le compteur de la série : republiés PROUVÉS, temps MESURÉ sur les articles passés, jamais inventé.
   let cpt = lireSrc('republierCompteur.js');
   if (MUT === 'temps') cpt = cpt.replace('mesures.length && restants > 0 ?', 'restants > 0 ?');
+  if (MUT === 'passe') cpt = cpt.replace('cles.filter((c) => fait.has(c)).map((c) => Number(d[c]))', 'cles.map((c) => Number(d[c]))');
   fs.writeFileSync(path.join(tmp, 'compteur.mjs'), cpt);
   const K = await import(pathToFileURL(path.join(tmp, 'compteur.mjs')).href);
   const cles = ['111:9401', '111:9402', '111:9403'];
@@ -70,6 +71,9 @@ const MUTATIONS = {
   dit(a0 && a0.f === 0 && a0.n === 3 && a0.min === null, 'F4 avant le premier article passé : « 0 sur 3 », AUCUN temps', a0);
   const a1 = K.compteurSerie ? K.compteurSerie({ cles, faits: ['111:9401'], d: { '111:9401': 120000 } }) : null;
   dit(a1 && a1.f === 1 && a1.min === 4, 'F4 mesuré sur SES articles : 2 min pour l’un ⇒ environ 4 min pour les 2 qui restent', a1);
+  // F4 (revue) un article PASSÉ (« Passer ») n'est pas republié : il ne compte pas, ne donne pas de temps, il est dit à part.
+  const a2 = K.compteurSerie ? K.compteurSerie({ cles, faits: [], d: { '111:9401': 120000 } }) : null;
+  dit(a2 && a2.f === 0 && a2.passes === 1 && a2.min === null, 'F4 un article passé : « 0 sur 3 republiés · 1 passé », aucun temps tiré de lui', a2);
   const mem = new Map(); const st = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)) };
   if (K.noterDebut) { K.noterDebut('F', '111:9401', 1000, st); K.noterDebut('F', '111:9401', 5000, st); K.noterFin('F', '111:9401', 61000, st); K.noterFin('F', '111:9401', 999000, st); }
   const t = K.tempsDeLaFile ? K.tempsDeLaFile('F', st) : null;
@@ -84,7 +88,7 @@ const MUTATIONS = {
   dit(/<RepublierALaMain[^>]*file=\{fileVueM\}[^>]*onAllerFile=\{allerFileM\}/.test(compta) && /etatSuiviMain\(sA/.test(compta), 'C1 la feuille reçoit la file (N°, état de SON suivi) et le retour à un article');
   // C2 la feuille.
   const rep = sansCom(lireSrc('ecrans/Republier.jsx'));
-  dit(/tr\('rg2\.file\.rangNum'/.test(rep) && /data-main-file=/.test(rep) && /data-main-file-bilan=/.test(rep) && /onAllerFile\(k/.test(rep), 'C2 « Article i/n · N° x », la file visible, le retour à un article, le bilan');
+  dit(!/tr\('rg2\.file\.rangNum'/.test(rep) && /sousTitre=\{compteur \?/.test(rep) && /tr\('rg2\.file\.ici'/.test(rep) && /data-main-file=/.test(rep) && /data-main-file-bilan=/.test(rep) && /onAllerFile\(k/.test(rep), 'C2 la tête ne dit que le compteur (le N° sur la plaque, une fois), la file visible, le retour à un article, le bilan');
   // C3 les retouches montrées.
   const reg = lireSrc('republierReglages.js');
   dit(/export const RETOUCHES_PHOTO/.test(reg) && /function ChoixRetouche/.test(rep) && /<ChoixRetouche /.test(rep) && /dessinerPhotoReglee\(ctx, img, W, H, t\.r\)/.test(rep), 'C3 la retouche se choisit en voyant SA photo rendue par le vrai dessin');

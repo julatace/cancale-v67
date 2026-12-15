@@ -136,7 +136,7 @@ const etatFeuille = (pg, F) => pg.evaluate((f) => {
   const ret = x.querySelector('[data-rg-retouches]'); const fa = x.querySelector('[data-rg3-faites]'); const re = x.querySelector('[data-rg3-reste]');
   return { rang: x.getAttribute('data-main-rang'), etape: x.getAttribute('data-main-etape'), file: fl ? fl.getAttribute('data-main-file') : null,
     etats: fl ? [...fl.querySelectorAll('[data-main-file-fait]')].map((p) => p.getAttribute('data-main-file-fait')) : [],
-    retouche: ret ? ret.getAttribute('data-rg-retouches') : null, cpt: c ? c.getAttribute('data-main-compteur') : null, min: c ? c.getAttribute('data-main-compteur-min') : null,
+    retouche: ret ? ret.getAttribute('data-rg-retouches') : null, cpt: c ? c.getAttribute('data-main-compteur') : null, min: c ? c.getAttribute('data-main-compteur-min') : null, passes: c ? c.getAttribute('data-main-compteur-passes') : null,
     faites: fa ? fa.getAttribute('data-rg3-faites') : '', reste: re ? re.getAttribute('data-rg3-reste') : '',
     garde: [...x.querySelectorAll('[data-rg-photo-choix]')].map((b) => b.getAttribute('aria-pressed')) };
 }, F);
@@ -221,6 +221,17 @@ async function enregistrer(pg, F, tel, dls) {
           const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { w: Math.round(r.width), h: Math.round(r.height), op: c.opacity, vis: c.visibility, fg: c.color, bg: c.backgroundColor, dessus: !!(e && p.contains(e)), sur: e ? e.className && String(e.className).slice(0, 40) : null }; }), F0);
         dit(vueFile.length === 3 && vueFile.every((x) => x.w > 40 && x.h >= 32 && x.op === '1' && x.vis === 'visible' && x.dessus), `F7 ${T} la file des 3 N° se voit et se touche`, vueFile);
         await pg.screenshot({ path: cap('0-tete') });
+        // F9 (revue) un rythme régulier : carte → file → étapes à 16–24 px, jamais 80.
+        const rythme = await pg.evaluate((f) => { const x = document.querySelector(f); const r = (s) => { const e = x && x.querySelector(s); return e ? e.getBoundingClientRect() : null; };
+          const a = r('.rg2-paire'), b = r('.rg3-file-ligne'), c = r('.rg3-traits'); return a && b && c ? [Math.round(b.top - a.bottom), Math.round(c.top - b.bottom)] : null; }, F0);
+        dit(Array.isArray(rythme) && rythme.every((v) => v >= 8 && v <= 28), `F9 ${T} carte, file, étapes : un rythme régulier (${rythme && rythme.join(' / ')} px)`, rythme);
+        // F10 (revue) l'avancement de la préparation dit UNE fois : le bouton du bas reste neutre (aucun nombre) pendant qu'elle tourne.
+        const pendant = await attendre(pg, (f) => { const b = document.querySelector(`${f} [data-main-telecharger]`); const p = document.querySelector(`${f} [data-rgm-prep]`);
+          return b && p && p.getAttribute('data-rgm-prep') === 'encours' ? b.innerText.trim() : null; }, 3000, F0);
+        dit(pendant === null || !/\d/.test(pendant), `F10 ${T} pendant la préparation, le bouton ne recompte pas (« ${pendant} »)`, pendant);
+        // F11 (revue) la tête ne coupe pas net ce qui défile : un filet sous elle dès qu'on défile (fond « local » du corps).
+        const filet = await pg.evaluate((f) => { const x = document.querySelector(f); const c = x && x.closest('.vrm-fs-corps') || (x && x.querySelector('.vrm-fs-corps')) || document.querySelector('.rg2-feuille .vrm-fs-corps'); return c ? getComputedStyle(c).backgroundAttachment : null; }, F0);
+        dit(typeof filet === 'string' && /local/.test(filet) && /scroll/.test(filet), `F11 ${T} un filet sous la tête quand ça défile`, filet);
         if (process.env.ARRET === 'tete') throw new Error('arrêt demandé après la tête');
         const ids = [];
         for (let k = 0; k < 3; k++) {
@@ -229,16 +240,19 @@ async function enregistrer(pg, F, tel, dls) {
           dit(!!ok, `F1 ${T} article ${k + 1}/3 : SA feuille s’ouvre (N° ${NUMS[k]})`);
           if (!ok) { await pg.screenshot({ path: cap(`erreur-${k + 1}`) }); break; }
           const tete = await pg.evaluate((f) => { const x = document.querySelector(f); const fl = x.querySelector('[data-main-file]'); return { rang: x.getAttribute('data-main-rang'), file: fl ? fl.getAttribute('data-main-file') : null, nums: fl ? [...fl.querySelectorAll('[data-main-file-num]')].map((p) => p.getAttribute('data-main-file-num')) : [] }; }, F);
-          const sous = await pg.evaluate(() => document.body.innerText);
-          dit(tete.rang === `${k + 1}/3` && tete.file === `${k + 1}/3` && tete.nums.join(',') === NUMS.join(',') && sous.includes(`Article ${k + 1}/3 · N° ${NUMS[k]}`), `F1 ${T} « Article ${k + 1}/3 · N° ${NUMS[k]} » et la file des 3 N°`, tete);
+          // F1 (revue « un nombre ne s'écrit jamais deux fois ») : le N° de l'article UNE fois dans la feuille (la plaque), le rang
+          // nulle part en toutes lettres ; la file porte les 3 identités.
+          const vus = await pg.evaluate(({ f, num }) => { const x = document.querySelector(f); const d = (x && x.closest('[role="dialog"]')) || x; const t = d ? d.innerText : '';
+            return { n: (t.match(new RegExp('N°\\s*' + num + '(?!\\d)', 'g')) || []).length, rang: /Article\s+\d+\s*\/\s*\d+/.test(t) }; }, { f: F, num: NUMS[k] });
+          dit(tete.rang === `${k + 1}/3` && tete.file === `${k + 1}/3` && tete.nums.join(',') === NUMS.join(',') && vus.n === 1 && !vus.rang, `F1 ${T} article ${k + 1} : son N° écrit une seule fois, aucun « Article i/3 », la file des 3 N°`, { ...tete, ...vus });
           if (k === 1) {
             // P3 préparées d'avance : à l'ouverture de l'article 2, SES photos sont déjà prêtes (en fond, SA marque, relue).
             const t0 = Date.now();
             const fond = await attendre(pg, (f) => { const p = document.querySelector(`${f} [data-rgm-prep]`); return p && p.getAttribute('data-rgm-prep') === 'pret' ? { fond: p.getAttribute('data-rgm-fond'), v: p.getAttribute('data-rgm-verifiees') } : null; }, 4000, F);
             dit(fond && fond.fond === '1' && fond.v === '3/3' && Date.now() - t0 < 4000, `P3 ${T} article 2 : ses photos étaient prêtes d’avance (en fond, filigrane vérifié)`, fond);
-            // P4 le temps est MESURÉ sur l'article 1 passé : « environ N min » pour ce qui reste.
+            // P4 (revue) l'article 1 a été PASSÉ, pas republié : « 0 sur 3 republiés · 1 passé », aucun temps tiré de lui.
             const e1 = await etatFeuille(pg, F);
-            dit(e1 && e1.cpt === '0/3' && Number(e1.min) >= 1, `P4 ${T} article 2 : « 0 sur 3 republiés · environ ${e1 && e1.min} min » (mesuré sur l’article 1)`, e1 && { cpt: e1.cpt, min: e1.min });
+            dit(e1 && e1.cpt === '0/3' && e1.min === null && e1.passes === '1', `P4 ${T} article 2 : « 0 sur 3 republiés · 1 passé », aucun temps tiré d’un article passé`, e1 && { cpt: e1.cpt, min: e1.min, passes: e1.passes });
           }
           if (k === 0) {
             // P4 le compteur, en tête : « 0 sur 3 republiés », et AUCUN temps avant le premier article passé (jamais inventé).
@@ -285,6 +299,9 @@ async function enregistrer(pg, F, tel, dls) {
             await clic(pg, `${F} [data-main-aller="supprimer"]`); await pg.waitForTimeout(300);
             const e2 = await etatFeuille(pg, F);
             dit(e2 && e2.etape === 'supprimer' && e2.faites === 'photos' && e2.reste === 'creer,fini', `P1 ${T} « Étape 2 sur 4 · Supprimer », Photos repliée cochée, la suite discrète`, e2 && { etape: e2.etape, faites: e2.faites, reste: e2.reste });
+            // P1 (revue) l'étape dite UNE fois : la barre, « Étape 2 sur 4 » en petit et le nom en grand — aucune autre ligne d'étapes.
+            const ditEtape = await pg.evaluate((f) => { const n = document.querySelector(`${f} .rg3-etapes`); return n ? n.innerText.split('\n').map((x) => x.trim()).filter(Boolean) : null; }, F);
+            dit(Array.isArray(ditEtape) && ditEtape.length === 2 && /2/.test(ditEtape[0]) && ditEtape[1] === 'Supprimer', `P1 ${T} l’étape dite une fois (« ${ditEtape && ditEtape.join(' / ')} »)`, ditEtape);
             await pg.screenshot({ path: cap('3b-etapes') });
           }
           if (k === 2) {

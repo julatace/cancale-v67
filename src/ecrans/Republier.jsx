@@ -976,22 +976,23 @@ function useCopies() {
 // l'étape en cours nommée (son grand titre est celui de la section), les étapes FAITES repliées en UNE ligne cochée, celles à
 // venir discrètes. Chaque mot reste touchable (revenir, sauter) ; rien n'est déduit, l'état vient de `etats`.
 function EtapesGuide({ mode, etape, etats, aller }) {
+  // (15 déc., revue) L'étape dite UNE fois : la barre en segments (chaque segment touchable mène à son étape, les faites
+  // pleines), puis « Étape i sur n » en petit au-dessus du NOM de l'étape en grand. Plus de ligne des étapes restantes.
   const l = etapesGuide(mode);
   const i = Math.max(0, l.indexOf(etape));
   const fait = (k) => etats[k] === 'fait' || etats[k] === 'sans';
   const faites = l.filter((k) => k !== etape && fait(k));
   const reste = l.filter((k) => k !== etape && !fait(k));
-  const mot = (k) => (
-    <button key={k} type="button" className="rg2-seg rg3-mot" data-main-aller={k} data-main-etape-fait={fait(k) ? '1' : undefined} data-rg-etat={etats[k]}
-      data-rg-seg={l.indexOf(k) < i ? 'avant' : l.indexOf(k) === i ? 'ici' : 'apres'} aria-current={etape === k ? 'step' : undefined} onClick={() => aller(k)}>{tr(`rg.mot.${k}`)}</button>);
   return (
     <nav className="rg2-progres rg3-etapes" aria-label={tr('rg.etape.surN', { i: i + 1, n: l.length })} data-main-fait={nFaites(mode, etats)} data-rg-etapes={l.join(',')}>
-      <div className="rg3-traits" aria-hidden="true">{l.map((k, j) => <span key={k} className="rg2-trait" data-rg-trait={fait(k) ? 'fait' : j === i ? 'ici' : 'apres'}/>)}</div>
-      <div className="rg3-lignes">
-        <span className="rg3-ici">{tr('rg3.etape', { i: i + 1, n: l.length })} · {mot(etape)}</span>
-        {faites.length ? <span className="rg3-faites" data-rg3-faites={faites.join(',')}><Icon name="check" size={13}/>{faites.map((k, x) => <React.Fragment key={k}>{x ? <span aria-hidden="true"> · </span> : null}{mot(k)}</React.Fragment>)}</span> : null}
-        {reste.length ? <span className="rg3-reste" data-rg3-reste={reste.join(',')}>{reste.map((k, x) => <React.Fragment key={k}>{x ? <span aria-hidden="true"> · </span> : null}{mot(k)}</React.Fragment>)}</span> : null}
+      <div className="rg3-traits" data-rg3-faites={faites.join(',')} data-rg3-reste={reste.join(',')}>
+        {l.map((k, j) => (
+          <button key={k} type="button" className="rg2-seg rg3-seg" data-main-aller={k} data-main-etape-fait={fait(k) ? '1' : undefined} data-rg-etat={etats[k]}
+            data-rg-seg={j < i ? 'avant' : j === i ? 'ici' : 'apres'} aria-current={etape === k ? 'step' : undefined} aria-label={tr(`rg.mot.${k}`)} onClick={() => aller(k)}>
+            <span className="rg2-trait" data-rg-trait={fait(k) ? 'fait' : j === i ? 'ici' : 'apres'}/>
+          </button>))}
       </div>
+      <div className="rg3-ici"><span className="rg3-ici-rang">{tr('rg3.etape', { i: i + 1, n: l.length })}</span><span className="rg3-ici-nom" data-rg3-ici={etape}>{tr(`rg.mot.${etape}`)}</span></div>
     </nav>
   );
 }
@@ -1498,7 +1499,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const ouvrirAncienne = () => { debut(); setOuvertes((o) => new Set(o).add('ancienne')); };
   const ouvrirVinted = () => { debut(); setOuvertes((o) => new Set(o).add('vinted')); if (ann.titre) copier('titre', ann.titre); };
   const gesteEtape = faitIci ? null
-    : etape === 'photos' ? (nPh > 0 ? <Bouton variante="primaire" plein icone="image" data-main-telecharger={nPh} data-rg-photos-pretes={pretes ? ph.fichiers.length : 0} occupe={!!(ph && ph.encours)} data-rgm-bloque={ph && !ph.encours && ph.echecs > 0 ? ph.echecs : undefined} disabled={!!(ph && ph.encours) || !(ph && ph.fichiers && ph.fichiers.length) && !!(ph && !ph.encours && ph.rate) || !!(ph && !ph.encours && ph.echecs > 0)} onClick={enregistrer}>{libellePhotos}</Bouton> : null)
+    : etape === 'photos' ? (nPh > 0 ? <Bouton variante="primaire" plein icone="image" data-main-telecharger={nPh} data-rg-photos-pretes={pretes ? ph.fichiers.length : 0} occupe={!!(ph && ph.encours)} data-rgm-bloque={ph && !ph.encours && ph.echecs > 0 ? ph.echecs : undefined} disabled={!!(ph && ph.encours) || !(ph && ph.fichiers && ph.fichiers.length) && !!(ph && !ph.encours && ph.rate) || !!(ph && !ph.encours && ph.echecs > 0)} onClick={enregistrer}>{ph && ph.encours ? tr('rg3.prep.bouton') : libellePhotos}</Bouton> : null)
     // (1er déc.) L'ORDRE (§3) : tant que ses photos ne sont pas chez lui, le seul geste est de les enregistrer ; ensuite
     // « Supprimer » (SON clic, confirmé « sans retour » par l'appelant) : tout de suite si l'extension est connectée à CE
     // compte, sinon à la prochaine ouverture de CE compte avec l'extension. Jamais de suppression sans son toucher.
@@ -1515,8 +1516,10 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const ligneAncienne = ancienne === 'partie' ? 'rg2.ancienne.partie' : ancienne === 'en-ligne' ? 'rg2.ancienne.enLigne' : 'rg2.ancienne.pasSu';
   return (
     <SheetShell onClose={onClose} maxWidth={600} className="vrm-rm-feuille vrm-rg-feuille rg2-feuille" titre={tr(`rg.feuille.${mode}`)}
-      sousTitre={rang ? <>{numVu ? tr('rg2.file.rangNum', { i: rang.i + 1, n: rang.n, num: numVu }) : tr('rg2.file.rang', { i: rang.i + 1, n: rang.n })}
-        {compteur ? <span className="rg3-compteur" data-main-compteur={`${compteur.f}/${compteur.n}`} data-main-compteur-min={compteur.min != null ? compteur.min : undefined}>{tr('rg3.cpt', { f: compteur.f, n: compteur.n })}{compteur.min != null ? ' · ' + tr('rg3.cpt.min', { m: compteur.min }) : ''}</span> : null}</> : undefined}
+      // (15 déc., revue — « un nombre ne s'écrit jamais deux fois ») La tête ne dit QUE le compteur de la série : le N° est sur la
+      // plaque de la carte, le rang dans la file. Sans compteur (pas de série), le rang seul.
+      sousTitre={compteur ? <span className="rg3-compteur" data-main-compteur={`${compteur.f}/${compteur.n}`} data-main-compteur-min={compteur.min != null ? compteur.min : undefined} data-main-compteur-passes={compteur.passes || undefined}>{tr('rg3.cpt', { f: compteur.f, n: compteur.n })}{compteur.passes ? ' · ' + (compteur.passes > 1 ? tr('rg3.cpt.passes', { p: compteur.passes }) : tr('rg3.cpt.passe1')) : ''}{compteur.min != null ? ' · ' + tr('rg3.cpt.min', { m: compteur.min }) : ''}</span>
+        : rang && !(Array.isArray(file) && file.length === rang.n) ? tr('rg2.file.rang', { i: rang.i + 1, n: rang.n }) : undefined}
       data-repub-main={paire.id} data-repub-main-etat={etatSuivi} data-main-etape={etape} data-main-rang={rang ? `${rang.i + 1}/${rang.n}` : undefined} data-rg-mode={mode}>
       {/* La paire : sa photo, son N°, son titre, son compte — une ligne, en tête. */}
       <div className="rg2-paire">
@@ -1529,24 +1532,28 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
       {/* (15 déc., repub-main-photos — Julien : « j'ai sélectionné plusieurs annonces, ça me propose que les photos pour celle-là »)
           La FILE, visible : chaque article choisi, dans l'ordre, par SON N° ; celui-ci en encre, les faits cochés. Chaque article a SA
           feuille, SES photos et SA marque (identité : son id et son compte, jamais un titre) ; « Article 2/3 » au bout du parcours. */}
+      <div className="rg3-file-ligne">
       {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n ? (
         <ol className="rg2-file" data-main-file={`${rang.i + 1}/${rang.n}`} aria-label={tr('rg2.file.aria', { n: rang.n })}>
           {file.map((x, k) => {
             // L'état de CHAQUE article vient de SON suivi (jamais de sa place dans la file) : republié · photos enregistrées · à faire.
             const e = k === rang.i ? 'ici' : x.etat === 'fait' ? 'fait' : x.etat === 'photos' ? 'photos' : 'reste';
-            const corps = <>
-              <span className="rg2-file-rond" aria-hidden="true">{x.etat === 'fait' ? <Icon name="check" size={12}/> : k + 1}</span>
-              <span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span></>;
+            // (15 déc., revue) Le N° une seule fois : la pastille de l'article EN COURS n'en écrit pas (sa plaque est dans la carte
+            // au-dessus) ; les autres disent leur N°, cochées si republiées. Plus de rang 1/2/3 (le compteur le dit).
+            const corps = k === rang.i
+              ? <span className="rg2-file-ici" aria-hidden="true"/>
+              : <>{x.etat === 'fait' ? <Icon name="check" size={12}/> : null}<span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span></>;
             return (
               <li key={x.cle || k} className="rg2-file-pas" data-main-file-pas={k + 1} data-main-file-etat={e} data-main-file-fait={x.etat || 'reste'} data-main-file-num={x.num || ''}>
                 {k !== rang.i && typeof onAllerFile === 'function'
                   ? <button type="button" className="rg2-file-bouton" aria-label={tr('rg2.file.aller', { i: k + 1, n: rang.n })} onClick={() => onAllerFile(k, { prix: regs.prix, titre: regs.titre })}>{corps}</button>
-                  : <span className="rg2-file-bouton" aria-current={k === rang.i ? 'step' : undefined}>{corps}</span>}
+                  : <span className="rg2-file-bouton" aria-current={k === rang.i ? 'step' : undefined} aria-label={tr('rg2.file.ici', { num: x.num || '' })}>{corps}</span>}
               </li>);
           })}
         </ol>) : null}
-      {/* (15 déc.) « Les N d'un coup » SOUS la file (à 390 px il coupait le titre de l'article dans l'en-tête). */}
-      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><button type="button" className="sb-lien rg3-toutes" data-main-toutes={rang.n} onClick={onToutes}>{tr('rg2.toutes', { n: rang.n })}</button></div> : null}
+      {/* (15 déc.) « Tous d'un coup » sur la ligne de la file, à droite (dessous si ça ne tient pas) ; jamais dans l'en-tête de l'article. */}
+      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><button type="button" className="sb-lien rg3-toutes" data-main-toutes={rang.n} onClick={onToutes}>{tr('rg2.toutes')}</button></div> : null}
+      </div>
       {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etape === 'fini' && derniere ? (
         <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
           {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
