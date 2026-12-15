@@ -41,6 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., boutons-parfaits) docs/passation/2026-12-15-boutons-parfaits.md : chaque bouton répond au toucher, aucune cible sous une autre.
+  { id: 'boutons-parfaits', date: '2026-12-15', titre: 'Chaque bouton répond à ton doigt', phrase: 'Cases, pilules, rangées et barres s’enfoncent ; rien ne se chevauche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).
   { id: 'orion-mini-panneau', date: '2026-12-15', titre: 'iPhone : un tout petit panneau', phrase: 'L’heure de la mise à jour et ce qui est lu.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (15 déc., revue-parfaite-a) docs/passation/2026-12-15-revue-parfaite-a.md : une vente Leboncoin lue se dit lue ; l'île jamais vide.
