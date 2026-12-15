@@ -79,10 +79,25 @@ html body .rg2-feuille button.rg2-tuile-b {
 .rg2-repli[open] > :not(summary) + :not(summary) { margin-top: 12px; }
 
 .rg2-retouche { display: flex; flex-direction: column; gap: 4px; }
-.rg2-avant-apres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
-.rg2-avant-apres figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.rg2-ap-photo { display: block; aspect-ratio: 4 / 5; max-height: 220px; border-radius: 12px; overflow: hidden; background: var(--n-carte, #fff); }
-.rg2-avant-apres figcaption { text-align: center; font: var(--n-t-legende, 400 12px/1.3 system-ui); color: var(--n-encre-2, #5F636A); }
+/* (14 déc., republier-main-cote) UN grand aperçu « Après », redessiné pendant le glisser ; maintenu = l'avant. */
+.rg2-avant-apres {
+  position: relative; display: block; width: 100%; max-width: 360px; margin: 0 auto 8px; aspect-ratio: 4 / 5; max-height: min(52vh, 450px);
+  border-radius: 16px; overflow: hidden; background: var(--n-fond, #F1F3F6); border: 1px solid var(--n-trait, #E4E4E7);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer;
+}
+.rg2-ap-calque { position: absolute; inset: 0; display: block; overflow: hidden; background: #fff; }   /* le blanc de la toile exportée (dessinerPhotoReglee) */
+.rg2-ap-calque img { display: block; will-change: filter, transform; -webkit-user-drag: none; }
+.rg2-ap-avant { opacity: 0; transition: opacity 120ms ease-out; }
+.rg2-avant-apres[data-rg-vue="avant"] .rg2-ap-avant { opacity: 1; }
+.rg2-ap-etiquette, .rg2-ap-aide {
+  position: absolute; left: 10px; padding: 3px 9px; border-radius: 999px; font: 600 12px/1.4 var(--n-police, system-ui);
+  color: #fff; background: rgb(0 0 0 / .55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: none;
+}
+.rg2-ap-etiquette { top: 10px; }
+.rg2-ap-aide { bottom: 10px; font-weight: 500; }
+.rg2-curseurs { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; }
+.rg2-curseur[data-rg-curseur-vif] output { color: var(--n-encre, #16181D); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .rg2-ap-avant { transition: none; } }
 .rg2-puces { margin: 4px 0; }
 
 /* UN curseur : nom à gauche · UNE piste (le trait plein va du zéro à la valeur) avec sa poignée ronde · valeur à droite.
@@ -92,7 +107,7 @@ html body .rg2-feuille button.rg2-tuile-b {
 .rg2-curseur label { font: var(--n-t-corps, 400 15px/1.3 system-ui); color: var(--n-encre, #16181D); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rg2-curseur output { text-align: right; font: 600 14px/1.3 var(--n-police, system-ui); font-variant-numeric: tabular-nums; color: var(--n-encre, #16181D); }
 .rg2-curseur[data-rg-curseur-neutre] output { font-weight: 500; color: var(--n-encre-2, #5F636A); }
-.rg2-zone { position: relative; display: block; height: 44px; }
+.rg2-zone { position: relative; display: block; height: 44px; touch-action: pan-y; cursor: pointer; }
 .rg2-piste { position: absolute; left: 14px; right: 14px; top: 50%; height: 4px; margin-top: -2px; border-radius: 999px; background: var(--n-trait, #E4E4E0); }
 .rg2-rempli { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--n-accent, #16181D); }
 .rg2-zero { position: absolute; top: -4px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--n-encre-3, #8E9197); }
@@ -168,10 +183,42 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 @keyframes rgm-entre { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes rgm-fondu { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rgm-souffle { 0%, 100% { opacity: 1; } 50% { opacity: .7; } }
+/* (14 déc., republier-main-cote) LA POSE DU FILIGRANE, à chaque préparation finie (`data-rgm-revele`) : sur chaque photo
+   produite, le trait de lumière descend (translateY) et DÉCOUVRE la photo filigranée (clip-path, du haut vers le bas), puis le
+   sceau « Filigrane » se pose (opacity + scale .92 → 1, sans rebond). Une photo après l'autre (`--rgm-pas`, réglé par
+   `animPose`). Le sceau est neutre (encre translucide, texte blanc) : posé sur une photo, jamais une couleur d'accent. */
+.rg2-feuille .rgm-prep-grille[data-rgm-revele] .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-apres {
+  animation: rgm-decouvre 520ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms)); }
+.rg2-feuille .rgm-scan { position: absolute; left: 0; right: 0; top: 0; height: 36%; pointer-events: none;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0) 0%, rgb(255 255 255 / .28) 78%, rgb(255 255 255 / .95) 100%);
+  transform: translateY(-100%); opacity: 0; will-change: transform, opacity;
+  animation: rgm-balaye 520ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms)); }
+.rg2-feuille .rgm-sceau { position: absolute; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 3px; max-width: calc(100% - 12px);
+  padding: 2px 7px 2px 5px; border-radius: 999px; background: rgb(0 0 0 / .62); color: #fff; font: 600 11px/16px system-ui;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  animation: rgm-sceau 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms) + 400ms); }
+@keyframes rgm-decouvre { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rgm-balaye { 0% { transform: translateY(-100%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(180%); opacity: 0; } }
+@keyframes rgm-sceau { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
+  .rg2-feuille .rgm-scan { display: none; }
+  .rg2-feuille .rgm-prep-grille[data-rgm-revele] .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-apres { animation: none !important; }
+  .rg2-feuille .rgm-sceau { animation: rgm-fondu 200ms ease-out both !important; animation-delay: 0ms !important; }
   .rg2-feuille .rgm-tuile, .rg2-feuille .rgm-tuile-apres, .rg2-feuille .rgm-tuile-img { animation: none !important; }
   .rg2-feuille .rgm-anneau-plein { transition: none; }
 }
 /* (1er déc.) « Retour » et « Passer » côte à côte ne se touchent plus (vu sur la capture 390 de l'étape Supprimer). */
 .rg2-feuille .rg2-pied > :not(:last-child) + :not(:last-child) { margin-left: 6px; }
 .rg2-feuille .rg2-pied > :last-child .n-bouton-libelle { overflow: hidden; text-overflow: ellipsis; }
+/* (14 déc., republier-main-cote) À 390, « Retour » et « Passer » se chevauchaient au pied : chaque bouton garde sa place
+   (aucun ne rétrécit sous son libellé), « Retour » devient la flèche seule (son nom reste dit), le geste prend le reste. */
+.rg2-feuille .rg2-pied > :not(:last-child) { flex: none; margin: 0; width: auto; max-width: none; overflow: visible; }
+.rg2-feuille .rg2-pied > :not(:last-child) + :not(:last-child) { margin-left: 0; }
+/* Le bloc d'un `Bouton` est `display: contents` : les vrais éléments du pied sont les BOUTONS. Chacun garde sa largeur
+   (jamais rétréci sous son libellé), seul le geste plein (le dernier) prend le reste ; l'écart (gap) les sépare. */
+.rg2-feuille .rg2-pied .n-bouton { flex: none; min-width: 44px; }
+.rg2-feuille .rg2-pied > :last-child > .n-bouton, .rg2-feuille .rg2-pied > .n-bouton:last-child { flex: 1 1 0; min-width: 0; }
+@media (max-width: 520px) {
+  .rg2-feuille .rg2-pied [data-main-retour] { min-width: 44px; padding-inline: 10px; }
+  .rg2-feuille .rg2-pied [data-main-retour] .n-bouton-libelle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

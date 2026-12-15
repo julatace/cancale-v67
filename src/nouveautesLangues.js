@@ -6,6 +6,24 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'republier-retouche-direct': {
+    en: ['Live retouching, every photo', 'The big preview follows your finger; all go to your gallery.'],
+    es: ['Retoque en directo, todas las fotos', 'La vista grande sigue tu dedo; todo va a tu galería.'],
+    it: ['Ritocco dal vivo, tutte le foto', 'L’anteprima grande segue il dito; tutto va nella galleria.'],
+    de: ['Live-Bearbeitung, alle Fotos', 'Die große Vorschau folgt deinem Finger; alles in die Galerie.'],
+  },
+  'republier-choix-main': {
+    en: ['Relist: with the extension or by hand', 'One button, then your choice; watermarked photos in your gallery.'],
+    es: ['Republicar: con la extensión o a mano', 'Un botón y eliges; fotos con marca de agua en tu galería.'],
+    it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
+    de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
+  },
+  'favoris-auto-lots': {
+    en: ['Favourites: a bundle, and the robot tells you', 'Several items liked: one bundle. The robot says where it’s at.'],
+    es: ['Favoritos: un lote, y el robot avisa', 'Varios artículos con me gusta: un lote. El robot dice cómo va.'],
+    it: ['Preferiti: un lotto, e il robot avvisa', 'Più articoli piaciuti: un lotto. Il robot dice a che punto è.'],
+    de: ['Favoriten: ein Paket, und der Roboter sagt Bescheid', 'Mehrere Artikel gemerkt: ein Paket. Der Roboter sagt, wo er steht.'],
+  },
   'chiffres-coherents': {
     en: ['Money: every figure states its period', 'Missing prices dated, micro and DAC7 thresholds apart, Invoices steady.'],
     es: ['Dinero: cada cifra dice su período', 'Precios que faltan fechados, umbrales micro y DAC7 separados, Facturas estable.'],
