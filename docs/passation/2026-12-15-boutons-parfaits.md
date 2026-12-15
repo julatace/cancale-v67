@@ -22,7 +22,8 @@ styles calculés — jamais un libellé) :
 
 Robustesse : l'écran est mesuré quand le nombre de touchables ne bouge plus depuis 1,5 s ; une feuille est rouverte tant
 qu'elle n'est pas ouverte (rouge sinon) ; un écran principal attend qu'aucune feuille passagère ne le couvre ; la capture
-est prise AVANT la mesure. `MUTATION=recouvre|hauteur|retour|plein` pose un défaut dans la page (le banc doit rougir).
+est prise AVANT la mesure. `MUTATION=recouvre|hauteur|retour|plein` pose un défaut dans la page (le banc doit rougir) ; une mutation qui ne trouve
+rien à poser sur les écrans choisis le dit et sort en erreur (code 2), jamais « vert ».
 
 ## Ce qu'il a trouvé sur origin/main, et la correction
 
@@ -30,7 +31,7 @@ Toutes les corrections sont dans `src/natif/boutons-parfaits.css` (couche `vrm-v
 après `v4.css`), sauf la poignée (`src/natif/Feuille.jsx`, une clé `natif.feuille.poignee` en fr/en/es/it/de).
 
 1. **Aucun retour au toucher (B4)** — « Tout › » d'Aujourd'hui (1512), les barres du graphique d'Argent (1512), les
-   cellules de prix et d'achat du tableau d'Annonces et de Republier (1512), « Relier un achat » de Ventes (1512), les
+   cellules de prix et d'achat du tableau d'Annonces et de Republier (1512), « Relier un achat » de Ventes (1512 ; vu sur un build de la veille, main a depuis un survol — la règle reste, sans effet de plus), les
    cases d'Aujourd'hui / du Stock / de la fiche (390), les rangées « Vinted · Leboncoin · eBay » de la fiche (390),
    « Choisir une action » de la fiche (1512), les pilules « Tous les sites », « Ta marge +10 % » (1512), la rangée de
    Compléter (1512), la poignée des feuilles. Les cases, pilules et barres s'enfoncent à 0,97 (`scale`, le geste de
@@ -53,13 +54,24 @@ n'est pas « focus invisible ».
 
 ## Preuves
 
-- Rouge sur le build d'origin/main (`BANC_DIST=<build de main>`), vert sur la branche — chiffres et captures dans le
-  rapport de la PR.
-- Mutations : `MUTATION=recouvre`, `hauteur`, `retour`, `plein` ⇒ rouge.
-- Gardes inchangées : audit-boutons, audit-style-vintex, audit-icones, audit-traduction, audit-quoi-de-neuf,
-  budget-vitesse (aucun plafond relevé).
+- **Rouge sur origin/main** (23885b6249 reconstruit, banc final copié dans l'arbre, sombre ; Aujourd'hui, Argent, Stock,
+  fiche, Changer le prix, Compléter, Ventes) : 390 ⇒ 8 défauts (B4 ×7, B1 ×1 : poignée ⟂ croix) ; 1512 ⇒ 12 défauts
+  (B4 ×9, B1 ×3 : « Comptes : Tous » sous Aide, Plus et la cloche). « EU 40 » sous « Pointure » : rouge sur main dans
+  les passes précédentes (la proposition arrive après coup, elle n'est pas là à chaque passe).
+- **Vert sur la branche** : 390 et 1512, clair et sombre, les 18 écrans (sous-pages comprises) — 0 défaut, aucune
+  erreur JS ; chaque capture regardée.
+- **Mutations** (Annonces 390 sombre ; « retour » sur Aujourd'hui) : `recouvre` ⇒ B1, `hauteur` ⇒ B2, `plein` ⇒ B5,
+  `retour` ⇒ B4 ×8 — rouge (code 1) chaque fois.
+- **Gardes inchangées** : audit-boutons, audit-style-vintex, audit-icones, audit-traduction, audit-boutons-natifs,
+  audit-vocabulaire-article, audit-quoi-de-neuf ; budget-vitesse 112 contrôles verts, aucun plafond relevé (le CSS
+  ajouté pèse 0,6 Ko compressé).
 
 ## Ce qui reste (dit, pas corrigé ici)
 
 - La fiche à l'ordinateur (`.nf`, src/natif/ecrans/Fiche.jsx) reste l'ancienne mise en page à côté de la fiche v4 du
   téléphone — un chantier de mise en page, pas de boutons (et Fiche.jsx est dans une PR ouverte, #2080).
+- Republier à l'ordinateur : la barre du bas répète le choix « Republier ⌄ » déjà en haut (un doublon d'entrée, pas
+  un bouton cassé ; fichier dans une PR ouverte).
+- Aujourd'hui à l'ordinateur : trois entrées pour imprimer (le plein « Imprimer 8 bordereaux », l'action rapide
+  « Imprimer », la rangée « Imprimer les bordereaux ») — à trancher par Julien.
+- Le banc ne tourne pas en CI (≈ 15 min par largeur et thème).

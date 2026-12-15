@@ -77,15 +77,25 @@ function mesurerEnPlus({ tel, mut }) {
   // Un touchable est « vu » s'il est au-dessus de tout en son centre (dans la fenêtre).
   const vu = (e) => { const r = e.getBoundingClientRect(); const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)); const t = document.elementFromPoint(x, y); return !!t && (e === t || e.contains(t)); };
   const nom = (e) => { const c = typeof e.className === 'string' ? e.className.split(/\s+/).filter(Boolean).slice(0, 2).join('.') : ''; return e.tagName.toLowerCase() + (c ? '.' + c : '') + ' « ' + (e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || '').replace(/\s+/g, ' ').trim().slice(0, 28) + ' »'; };
-  if (mut === 'recouvre') {
-    const a = tous.find((e) => vu(e) && e.closest('.n-barre-titre, .n-barre, header'));
-    const b = tous.find((e) => vu(e) && e !== a && !e.closest('.n-barre-titre, .n-barre, header') && e.getBoundingClientRect().top > 60);
-    if (a && b) { const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); b.style.position = 'relative'; b.style.zIndex = '99999'; b.style.left = (ra.left - rb.left + 6) + 'px'; b.style.top = (ra.top - rb.top + 6) + 'px'; }
-  }
-  const vus = tous.filter(vu);
   // La COUCHE d'un touchable : le premier ancêtre posé (fixe, collant) ou qui défile. Une barre d'onglets fixe et une
   // rangée de la liste qui défile dessous ne sont pas dans la même couche.
   const couche = (e) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (cs.position === 'fixed' || cs.position === 'sticky') return p; if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 1) return p; } return null; };
+  let mutPosee = false;
+  // Mutation « recouvre » : un touchable B posé en travers du coin haut-gauche d'un touchable A de la MÊME couche
+  // (le centre de A reste visible : les deux restent « vus »).
+  if (mut === 'recouvre') {
+    const cand = tous.filter(vu);
+    for (const a of cand) {
+      const b = cand.find((x) => x !== a && !x.contains(a) && !a.contains(x) && couche(x) === couche(a));
+      if (!b) continue;
+      const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+      if (ra.width < 12 || ra.height < 12) continue;
+      b.style.position = 'relative'; b.style.zIndex = '99999';
+      b.style.left = (ra.left + ra.width / 3 - rb.right) + 'px'; b.style.top = (ra.top + ra.height / 3 - rb.bottom) + 'px';
+      mutPosee = true; break;
+    }
+  }
+  const vus = tous.filter(vu);
   const fautes = [];
   // B1 recouvrement.
   for (let i = 0; i < vus.length; i++) for (let j = i + 1; j < vus.length; j++) {
@@ -101,7 +111,12 @@ function mesurerEnPlus({ tel, mut }) {
   const rgba = (s) => { const m = String(s || '').match(/rgba?\(([^)]+)\)/); if (!m) return 0; const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return p.length > 3 ? p[3] : 1; };
   const dessine = (e) => { const cs = getComputedStyle(e); const cadre = ['Top', 'Right', 'Bottom', 'Left'].every((k) => cs['border' + k + 'Style'] !== 'none' && parseFloat(cs['border' + k + 'Width']) > 0 && rgba(cs['border' + k + 'Color']) > 0.05); return rgba(cs.backgroundColor) > 0.05 || cadre || (cs.backgroundImage && cs.backgroundImage !== 'none'); };
   const boutons = vus.filter((e) => e.matches('button, [role="button"], a[href]') && dessine(e));
-  if (mut === 'hauteur') { const groupe = boutons.find((e) => boutons.some((f) => f !== e && f.parentElement === e.parentElement)); if (groupe) { groupe.style.minHeight = '0'; groupe.style.height = (groupe.getBoundingClientRect().height - 8) + 'px'; } }
+  // Mutation « hauteur » : un bouton dessiné qui a un frère dessiné SUR SA LIGNE perd 8 px.
+  if (mut === 'hauteur') {
+    const centre = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+    const groupe = boutons.find((e) => boutons.some((f) => f !== e && f.parentElement === e.parentElement && Math.abs(centre(f) - centre(e)) <= 4));
+    if (groupe) { const h = groupe.getBoundingClientRect().height - 8; for (const k of ['min-height', 'height', 'max-height']) groupe.style.setProperty(k, h + 'px', 'important'); mutPosee = true; }
+  }
   const parParent = new Map();
   for (const e of boutons) { const p = e.parentElement; if (!p) continue; (parParent.get(p) || parParent.set(p, []).get(p)).push(e); }
   for (const [, bs] of parParent) {
@@ -117,7 +132,7 @@ function mesurerEnPlus({ tel, mut }) {
       if (new Set(ray.map(String)).size > 1) fautes.push({ d: 'B3', quoi: l.els.map((e, i) => `${nom(e)} r${ray[i]}`).join(' · ') });
     }
   }
-  return { fautes, nVus: vus.length };
+  return { fautes, nVus: vus.length, mutPosee };
 }
 
 // L'écran est POSÉ quand le nombre de touchables visibles n'a pas bougé pendant 1,5 s (au plus 20 s) : sur une machine
@@ -176,10 +191,14 @@ async function releve(o, nom, W, th, tel) {
   await pg.evaluate(() => { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); }).catch(() => {});
   // La capture d'abord : la mesure amène chaque bouton hors de la fenêtre au centre (une feuille qui défile reste défilée).
   await pg.screenshot({ path: path.join(SORTIE, 'ecrans', `${nom}-${W}-${th}.png`) }).catch(() => {});
-  if (MUT === 'plein') await pg.evaluate(() => { const b = [...document.querySelectorAll('#vrm-contenu button, .vrm-main button')].filter((e) => e.getClientRects().length).slice(0, 2); for (const e of b) e.classList.add('sb-btn-plein'); });
+  // Mutation « plein » : trois boutons visibles de plus deviennent des pleins (l'écran en a alors au moins deux).
+  let mutPosee = false;
+  if (MUT === 'plein') mutPosee = await pg.evaluate(() => { const COQUE = '.n-onglets, .n-laterale, .n-barre-titre, .vrm-mobile-nav, .vrm-atelier-rail, .vrm-toasts, .n-toast'; const dlg = [...document.querySelectorAll('[role="dialog"], [aria-modal="true"], .n-feuille, .n-poussee, .vrm-sheet, dialog[open]')].filter((d) => d.getClientRects().length); const racine = dlg[0] || document.querySelector('#vrm-contenu, .vrm-main') || document.body; const b = [...racine.querySelectorAll('button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.top >= 0 && r.bottom <= innerHeight && !e.closest(COQUE) && !e.closest('[hidden], [inert], [aria-hidden="true"]'); }).slice(0, 3); for (const e of b) { e.classList.add('sb-btn-plein'); e.setAttribute('data-n-variante', 'plein'); } return b.length >= 2; });
+  if (MUT === 'retour') mutPosee = true;
   if (MUT === 'retour') await pg.addStyleTag({ content: '#vrm-contenu button, .vrm-main button, #vrm-contenu [role="button"], .vrm-main [role="button"], #vrm-contenu button *, .vrm-main button * { transition: none !important; } #vrm-contenu button:active, .vrm-main button:active, #vrm-contenu button:hover, .vrm-main button:hover { all: revert-layer; }' });
   const m = await pg.evaluate(mesurer, { tel, mut: '' });
   const plus = await pg.evaluate(mesurerEnPlus, { tel, mut: MUT });
+  mutPosee = mutPosee || plus.mutPosee;
   // B4 (D16) : l'appui forcé (:active + :hover) doit changer quelque chose de visible.
   try {
     const cdp = await pg.context().newCDPSession(pg);
@@ -214,7 +233,7 @@ async function releve(o, nom, W, th, tel) {
     if (d === 'D14' && choix.has(String(b.idx))) continue;
     fautes.push({ d: k, quoi: `${b.tag}.${b.cls} « ${b.txt.slice(0, 30)} » ${b.w}×${b.h}${d === 'D4' ? ' ' + b.contraste + ':1' : ''}` });
   }
-  return { ecran: nom, W, theme: th, n: m.boutons.length, nVus: plus.nVus, erreurs: o.erreurs.slice(0, 5), fautes };
+  return { ecran: nom, W, theme: th, n: m.boutons.length, nVus: plus.nVus, erreurs: o.erreurs.slice(0, 5), fautes, mutPosee };
 }
 
 // Un écran qui ne rend pas la main en 4 min (machine saturée, navigateur figé) est rejoué sur un navigateur neuf.
@@ -268,6 +287,8 @@ if (require.main === module) (async () => {
   const erreursJS = resultats.filter((r) => r.erreurs && r.erreurs.length);
   console.log(`\n${resultats.length} écrans mesurés · défauts ${JSON.stringify(parD)} · sorties ${SORTIE}`);
   if (uniques.length) console.log(uniques.slice(0, 150).map((x) => '  · ' + x).join('\n'));
+  // Une mutation qui n'a rien pu poser ne prouve rien : le banc le dit et sort en erreur (jamais « vert » en silence).
+  if (MUT && !resultats.some((r) => r.mutPosee)) { console.log(`\n⚠️ MUTATION=${MUT} : rien n'a pu être posé sur ces écrans — choisir un écran où elle s'applique (ECRANS=…).`); process.exitCode = 2; return; }
   if (uniques.length || erreursJS.length) { console.log(`\n❌ ${uniques.length} défaut(s) de bouton${erreursJS.length ? `, ${erreursJS.length} écran(s) avec erreur JS` : ''}`); process.exitCode = 1; }
   else console.log('\n✅ Chaque bouton tient : aucun recouvrement, mêmes hauteurs et arrondis côte à côte, retour au toucher, un seul plein, cibles, contraste, libellés entiers, focus, raisons, noms.');
 })();
