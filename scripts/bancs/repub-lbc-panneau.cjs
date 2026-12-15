@@ -109,6 +109,23 @@ const lire = (pg) => pg.evaluate(() => {
     espBoutons: Array.from(r.querySelectorAll('[data-lbc-esp]')).filter(vis).map((b) => b.getAttribute('data-lbc-esp')),
     espPetits: Array.from(r.querySelectorAll('[data-lbc-esp], [data-ann-confirme-ok]')).filter(vis).filter((b) => b.offsetHeight < 44).length,
     confirme: q('[data-ann-confirme="republier_lbc"]') ? q('[data-ann-confirme="republier_lbc"]').innerText : '',
+    // (15 déc., revue du coordinateur) la mise en page jugée en pixels : marge, pluriel, une ligne par geste, rien collé.
+    geo: (() => {
+      const R = (el) => (el ? el.getBoundingClientRect() : null);
+      const b = R(bloc), titre = bloc ? R(bloc.querySelector('p b')) : null, cpt = R(q('[data-lbc-repub-compteur]'));
+      const rep = R(q('[data-lbc-reprendre]')), txt = q('[data-lbc-repub-coupe] .note5');
+      const ul = bloc ? R(bloc.querySelector('.rangs')) : null, li = bloc ? bloc.querySelector('.rangs > li') : null;
+      const liTxt = li ? R(li.querySelector('span')) : null;
+      return { cptAligne: !!(titre && cpt && Math.abs(titre.left - cpt.left) <= 1), coupeTxt: txt ? txt.innerText : '',
+        repDedans: !!(b && rep && rep.right <= b.right - 8 && rep.left >= b.left + 8), liMarge: ul && liTxt ? Math.round(liTxt.left - ul.left) : -1 };
+    })(),
+    confGeo: (() => {
+      const c = q('[data-ann-confirme="republier_lbc"]'); if (!c) return null;
+      const ok = c.querySelector('[data-ann-confirme-ok]').getBoundingClientRect(), non = c.querySelector('[data-ann-confirme-non]').getBoundingClientRect();
+      const court = c.querySelector('[data-lr-court]');
+      return { memeLigne: Math.abs(ok.top - non.top) <= 1 && Math.abs(ok.height - non.height) <= 1, court: court ? court.innerText : '', pourquoi: !!c.querySelector('details[data-lr-pourquoi]'),
+        resteVisible: /garde une copie/.test(Array.from(c.querySelectorAll(':scope > p')).map((p) => p.innerText).join(' ')) };
+    })(),
   };
 });
 const voir = (pg, sel) => pg.evaluate((s) => { const el = document.getElementById('vrm-badge').shadowRoot.querySelector(s); if (el) el.scrollIntoView({ block: 'center' }); }, sel);
@@ -124,14 +141,21 @@ const voir = (pg, sel) => pg.evaluate((s) => { const el = document.getElementByI
         await montrer(t.pg, mobile);
         await clic(t.pg, '[data-onglet-b="annonces"]');
         await t.pg.waitForTimeout(300);
-        await voir(t.pg, '[data-lbc-repub]');
+        await t.pg.evaluate(() => { const el = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-lbc-repub]'); if (el) el.scrollIntoView({ block: 'start' }); });
+        await t.pg.waitForTimeout(150);
+        const basOk = await t.pg.evaluate(() => { const r = document.getElementById('vrm-badge').shadowRoot; const el = r.querySelector('[data-lbc-repub] [data-lbc-repondre]'); const corps = r.querySelector('[data-defil="corps6"]'); if (!el || !corps) return false; el.scrollIntoView({ block: 'nearest' }); const e = el.getBoundingClientRect(), c = corps.getBoundingClientRect(); return e.bottom <= c.bottom - 8; });
         let a = await lire(t.pg);
         await t.pg.screenshot({ path: path.join(SORTIE, `atelier-${largeur}-${scheme}.png`) });
         dit(a.bloc && a.compteur === '1/3', `${T} : le compteur du lot « 1 / 3 »`, JSON.stringify({ b: a.bloc, c: a.compteur }));
         dit(a.coupe === '1' && a.reprendre === A3, `${T} : lot coupé ⇒ « Reprendre » nomme CE qui reste`, JSON.stringify({ c: a.coupe, r: a.reprendre }));
+        dit(basOk, `${T} : le bas du bloc se lit au-dessus de la barre du bas`);
         dit(a.questions.join(',') === A2 && a.options.join(',') === 'homme,femme,enfant', `${T} : la question de Leboncoin, SES options seules`, JSON.stringify({ q: a.questions, o: a.options }));
         dit(!a.petits.length, `${T} : cibles ≥ 44 px dans le bloc`, JSON.stringify(a.petits));
         dit(!a.debord, `${T} : rien ne déborde`);
+        dit(a.geo.cptAligne, `${T} : « 1 / 3 republiées » sur la marge du titre`, JSON.stringify(a.geo));
+        dit(a.geo.coupeTxt === 'Coupé : 1 pas encore faite', `${T} : le singulier « 1 pas encore faite »`, a.geo.coupeTxt);
+        dit(a.geo.repDedans, `${T} : « Reprendre » dans la carte, sur sa ligne`, JSON.stringify(a.geo));
+        dit(a.geo.liMarge >= 10, `${T} : les lignes ont leur marge intérieure (≥ 10 px)`, String(a.geo.liMarge));
         const n0 = (await envoyes(t.pg)).length;
         dit(n0 === 0, `${T} : rien ne part à l'ouverture (aucune reprise toute seule)`, String(n0));
         // « Répondre » sans choix : rien ne part.
@@ -143,11 +167,14 @@ const voir = (pg, sel) => pg.evaluate((s) => { const el = document.getElementByI
         dit(env.length === 1 && env[0].ids.join(',') === A2 && env[0].reponses && env[0].reponses[A2] && env[0].reponses[A2].shoe_type === 'femme' && env[0].sansRetour !== true,
           `${T} : SA réponse part pour CETTE annonce, la confirmation « sans retour » d'abord`, JSON.stringify(env));
         await t.pg.waitForTimeout(200);
-        await voir(t.pg, '[data-ann-confirme="republier_lbc"]');
+        await t.pg.evaluate(() => { const el = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-confirme="republier_lbc"]'); if (el) el.scrollIntoView({ block: 'start' }); });
+        await t.pg.waitForTimeout(150);
         a = await lire(t.pg);
         await t.pg.screenshot({ path: path.join(SORTIE, `confirmation-${largeur}-${scheme}.png`) });
         dit(a.espBoutons.join(',') === 'court,moyen,long' && a.esp === 'court', `${T} : la confirmation montre l'espacement (court par défaut)`, JSON.stringify({ b: a.espBoutons, e: a.esp }));
         dit(/Oui, republier/.test(a.confirme) && /sans retour/.test(a.confirme), `${T} : la confirmation du fond (« sans retour », « Oui, republier »)`, a.confirme.slice(0, 200));
+        dit(a.confGeo && a.confGeo.court === 'Supprimée puis remise, même N°.' && a.confGeo.court.split(/\s+/).length <= 8 && a.confGeo.pourquoi && !a.confGeo.resteVisible, `${T} : une phrase de 8 mots au plus, le reste sous « Pourquoi ? »`, JSON.stringify(a.confGeo));
+        dit(a.confGeo && a.confGeo.memeLigne, `${T} : « Oui » et « Annuler » alignés sur une ligne`, JSON.stringify(a.confGeo));
         dit(a.espPetits === 0, `${T} : espacement et « Oui » ≥ 44 px`, String(a.espPetits));
         await clic(t.pg, '[data-lbc-esp="long"]');
         a = await lire(t.pg);
