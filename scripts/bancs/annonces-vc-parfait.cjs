@@ -119,7 +119,7 @@ function mesurerDessin() {
   const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < H - 84 && getComputedStyle(e).visibility !== 'hidden'; };
   const nom = (e) => (e.tagName.toLowerCase() + '.' + String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className).trim().split(/\s+/).slice(0, 2).join('.')).slice(0, 60);
   // les bandes pleine largeur voulues : la barre de titre, la bande collante d'un site, la barre d'onglets, les rangées qui défilent
-  const PLEINE = '.n-barre-titre, .vrm-pf-collant, .n-onglets, .vrm-tache-filtres, .vrm-tache, .n-v3-defile, .n-fsc, .vrm-app-shell, .vrm-main, section, .n-page, .n-page-corps';
+  const PLEINE = '.n-barre-titre, .vrm-pf-collant, .n-fsc-colle, .n-onglets, .vrm-tache-filtres, .vrm-tache, .n-v3-defile, .n-fsc, .vrm-app-shell, .vrm-main, section, .n-page, .n-page-corps';
   for (const e of document.querySelectorAll('.vrm-main *')) {
     if (!vis(e)) continue;
     const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
