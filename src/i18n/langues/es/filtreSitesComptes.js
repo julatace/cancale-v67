@@ -33,7 +33,6 @@ export default {
   "fsc.annulees.entree": "Pedidos cancelados",
   "fsc.annulees.vide": "Ningún pedido cancelado",
   "fsc.annulees.titre": "Pedidos cancelados",
-  "vq.toutesLigne": "Todas las ventas",
   "vq.numInconnu": "N.º ?",
   "vq.numInconnuAria": "N.º desconocido",
   "fsc.sansSite": "Sin sitio {n}",

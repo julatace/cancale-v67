@@ -33,7 +33,6 @@ export default {
   "fsc.annulees.entree": "Cancelled orders",
   "fsc.annulees.vide": "No cancelled order",
   "fsc.annulees.titre": "Cancelled orders",
-  "vq.toutesLigne": "All sales",
   "vq.numInconnu": "No. ?",
   "vq.numInconnuAria": "No. not known",
   "fsc.sansSite": "No site {n}",
