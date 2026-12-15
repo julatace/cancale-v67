@@ -50,7 +50,9 @@ export function debutReleve(releve, maintenant = Date.now()) {
 export function venteCoef(l, marqueDe = () => '') {
   if (!l || !Number.isFinite(Number(l.ts))) return null;
   return { ts: Number(l.ts), eur: l.eur == null ? null : Number(l.eur), frais: l.frais == null ? null : Number(l.frais),
-    plateforme: String(l.plateforme || ''), compte: String(l.compte || ''), marque: String((l.marqueLue || '') || marqueDe(l) || '').trim() };
+    plateforme: String(l.plateforme || ''), compte: String(l.compte || ''), marque: String((l.marqueLue || '') || marqueDe(l) || '').trim(),
+    // (parcours) une vente dont le prix d'achat est RELIÉ (par identité, src/prixAchatRecu.js) — seulement compté (« N sur M reliées »), jamais mêlé à l'estimation.
+    relie: l.achat != null && l.achat !== '' && Number.isFinite(Number(l.achat)) };
 }
 
 const nouveauGroupe = (k) => ({ k, nom: '', n: 0, nPrix: 0, cent: 0 });

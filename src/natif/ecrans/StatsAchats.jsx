@@ -22,6 +22,8 @@ import { coefficientAchats, venteCoef, debutReleve, delaiAchatVente, NIVEAUX_COE
 import { lireMeilleures, EVT_MEILLEURES } from '../../meilleuresSources.js';   // (15 déc.) le délai achat → vente (par identité)
 import { margesPar } from '../../statsVentes.js';
 import { lignesReleve } from '../../aujourdhui/lectures.js';
+import { CLE_PARCOURS_COEF, lireReponse, repondre, comptesAchat, etapeParcours } from '../../achats/parcoursCoef.js';   // (15 déc.) le parcours avant le calcul
+import CoefParcours, { RappelParcours } from './CoefParcours.jsx';
 import '../v4-argent.css';
 
 const CLE_PERIODE = 'vrm_sa_periode';
@@ -187,6 +189,26 @@ function useVentesCoef(outils) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [x, outils, tic]);
 }
+// (15 déc., parcours) SA réponse (synchronisée, `vrm_coef_parcours`) et SES comptes d'achat connus. La réponse se relit à chaque
+// `vrm:save` de sa clé (un autre appareil, le nuage relu) ; elle ne s'écrit que par `repondreGeste` (SES touchers).
+function useParcours(outils, P) {
+  const peutLire = !!(outils && typeof outils.load === 'function');
+  const lire = React.useCallback(() => lireReponse(peutLire ? outils.load(CLE_PARCOURS_COEF, null) : null), [outils, peutLire]);
+  const [rep, setRep] = React.useState(lire);
+  React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === CLE_PARCOURS_COEF) setRep(lire()); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, [lire]);
+  const [src, setSrc] = React.useState(undefined);
+  React.useEffect(() => {
+    let vivant = true;
+    const v = outils && typeof outils.fetchVintedAccounts === 'function' ? Promise.resolve(outils.fetchVintedAccounts()).catch(() => null) : Promise.resolve(null);
+    const t = outils && typeof outils.lireComptesTiers === 'function' ? Promise.resolve(outils.lireComptesTiers()).catch(() => null) : Promise.resolve(null);
+    Promise.all([v, t]).then(([vinted, tiers]) => { if (vivant) setSrc({ vinted, tiers }); });
+    return () => { vivant = false; };
+  }, [outils]);
+  const comptes = React.useMemo(() => (src === undefined ? undefined : comptesAchat({ pub: P, vinted: src.vinted, tiers: src.tiers })), [src, P]);
+  const pret = !!(outils && typeof outils.save === 'function');
+  const repondreGeste = (g) => { const r = repondre(rep, g); setRep(r); if (pret) { try { outils.save(CLE_PARCOURS_COEF, r); } catch (_) { /* l'écran garde le choix ; la synchro le reprend */ } } };
+  return { rep, comptes, pret, repondreGeste };
+}
 function useDelai(owner) {
   const [d, setD] = React.useState(() => delaiAchatVente(lireMeilleures(owner)));
   React.useEffect(() => { const f = () => setD(delaiAchatVente(lireMeilleures(owner))); f(); window.addEventListener(EVT_MEILLEURES, f); return () => window.removeEventListener(EVT_MEILLEURES, f); }, [owner]);
@@ -212,9 +234,10 @@ const RAISON_COEF = { achatsSansPrix: 'sa.coef.r.achatsSansPrix', ventesSansPrix
 
 // LA VUE « COEFFICIENT » : l'estimation, ses deux niveaux (tous les achats · par marque), les marques achetées et vendues côte à
 // côte, le coefficient par site de vente, le délai achat → vente. AUCUN calcul ici (src/achats/coefficientAchats.js).
-function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats }) {
+function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats, onFermer }) {
   const ventes = useVentesCoef(outils);
   const delai = useDelai(owner);
+  const parcours = useParcours(outils, P);
   const [niveau, setNiveau] = React.useState(() => { const v = lireLocal(CLE_NIVEAU_COEF); return NIVEAUX_COEF.includes(v) ? v : 'tout'; });
   const choisirNiveau = (k) => { setNiveau(k); poserLocal(CLE_NIVEAU_COEF, k); };
   const [vu, setVu] = React.useState(() => lireLocal(CLE_COEF_VU) === '1');
@@ -234,6 +257,23 @@ function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats }) {
         options={NIVEAUX_COEF.map((k) => ({ cle: k, libelle: tr('sa.coef.niv.' + k), attrs: { 'data-sa-niveau': k } }))}/>
     </div>
   );
+  // (15 déc., parcours) AVANT le calcul : la lecture complète, « relier toi-même ? », « tous tes comptes d'achat ? ». Aucun
+  // chiffre estimé n'est montré tant que l'étape n'est pas 'calcul' (src/achats/parcoursCoef.js `etapeParcours`).
+  const etat = etapeParcours({ pub: P, ventes: ventes === undefined ? undefined : ventes ? ventes.L : null, reponse: parcours.rep, comptes: parcours.comptes });
+  const nVentes = ventes && Array.isArray(ventes.L) ? ventes.L.length : null;
+  const nRelies = ventes && Array.isArray(ventes.L) ? ventes.L.filter((l) => l.relie).length : null;
+  if (etat.etape !== 'calcul') {
+    const fermer = () => { if (typeof onFermer === 'function') onFermer(); };   // la feuille se ferme : l'écran visé n'est pas caché dessous
+    const ouvrirVentes = () => { fermer(); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=ventes' })); } catch (_) { /* rien */ } };
+    const relier = () => { if (outils && typeof outils.relier === 'function') { fermer(); outils.relier(); } };
+    return (
+      <div className="n-sa-coef" data-sa-coef="parcours" data-sa-etape={etat.etape}>
+        <CoefParcours etat={etat} comptes={parcours.comptes} relies={nRelies} total={nVentes} pret={parcours.pret}
+          onRepondre={parcours.repondreGeste} onRelier={relier} onOuvrirAchats={onOuvrirAchats} onOuvrirVentes={ouvrirVentes}/>
+      </div>
+    );
+  }
+  const rappel = <RappelParcours n={(parcours.comptes || []).length} onRevoir={() => parcours.repondreGeste({ type: 'revoir' })}/>;
   if (K === undefined) {
     return <div className="n-sa-coef" data-sa-coef="lecture">{etapes}{niveaux}<GrandChiffre libelle={tr('sa.coef.titre', { p: libPer })} valeur={undefined}/></div>;
   }
@@ -271,6 +311,7 @@ function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats }) {
       data-sa-coef-au-plus={K.auPlus ? '1' : ''} data-sa-coef-achats={String(K.achats.n)} data-sa-coef-ventes={String(K.ventes.n)} data-sa-coef-repli={String(K.repli)}
       data-sa-coef-stock={String(K.ecartStock)} data-sa-coef-raison={K.raison}>
       {etapes}
+      {rappel}
       {niveaux}
       <GrandChiffre libelle={tr('sa.coef.titre', { p: libPer })} valeur={K.coef == null ? null : <><span className="n-lu-seul">{tr('sa.coef.environ') + ' '}</span><span aria-hidden="true">{'≈ '}</span>{fois(K.coef)}</>} sous={sous} attrs={{ 'data-sa-coef-heros': '' }}/>
       <DuoCases attrs={{ 'data-sa-coef-duo': 'moyennes' }} cases={[
@@ -324,7 +365,7 @@ function VueCoefficient({ P, periode, libPer, owner, outils, onOuvrirAchats }) {
 
 const ECART_RAISON = { prixManquants: 'sa.evol.prixManquants', rienAvant: 'sa.evol.rienAvant', avantPasLu: 'sa.evol.avantPasLu' };
 
-export default function StatsAchats({ owner = '', outils = null, onOuvrirAchats = null, vueDepart = '' }) {
+export default function StatsAchats({ owner = '', outils = null, onOuvrirAchats = null, vueDepart = '', onFermer = null }) {
   const P = usePubStatsAchats(owner);
   // (15 déc.) Deux vues : « Achats » (ses chiffres d'achat) · « Coefficient » (l'estimation achats ↔ ventes). La dernière choisie
   // revient (commodité de cet appareil) ; une entrée qui vise le coefficient (Argent → « Coefficient moyen ») l'ouvre directement.
@@ -382,7 +423,7 @@ export default function StatsAchats({ owner = '', outils = null, onOuvrirAchats 
       data-sa-rythme-eur={['jour', 'semaine', 'mois'].map((u) => (S.rythme[u].eur == null ? '' : String(Math.round(S.rythme[u].eur * 100)))).join(',')}>
       {vues}
       {pilules}
-      {vue === 'coef' ? <VueCoefficient P={P} periode={periode} libPer={libPer} owner={owner} outils={outils} onOuvrirAchats={onOuvrirAchats}/> : <>
+      {vue === 'coef' ? <VueCoefficient P={P} periode={periode} libPer={libPer} owner={owner} outils={outils} onOuvrirAchats={onOuvrirAchats} onFermer={onFermer}/> : <>
       <GrandChiffre libelle={tr('sa.depense', { p: libPer })} valeur={totalTexte} unite="€" sous={sous} ecart={ecart} attrs={{ 'data-sa-heros': '' }}/>
       <CourbeAchats serie={S.serie} pas={S.pas} libelle={tr(S.pas === 'mois' ? 'sa.courbeMois' : 'sa.courbeJour')}/>
       <DuoCases attrs={{ 'data-sa-duo': '' }} cases={[
@@ -439,7 +480,7 @@ export function StatsAchatsFeuille({ Feuille, onClose, owner, outils, vueDepart 
   const ouvrirAchats = () => { onClose(); try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=achats' })); } catch (_) { /* rien */ } };
   return (
     <Feuille titre={tr('sa.titre')} onClose={onClose} maxWidth={620} data-sa-feuille="">
-      <StatsAchats owner={owner} outils={outils} onOuvrirAchats={ouvrirAchats} vueDepart={vueDepart}/>
+      <StatsAchats owner={owner} outils={outils} onOuvrirAchats={ouvrirAchats} vueDepart={vueDepart} onFermer={onClose}/>
     </Feuille>
   );
 }
