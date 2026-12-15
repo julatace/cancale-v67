@@ -1422,6 +1422,9 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // ── Les photos : le MÊME dessin que l'atelier (`dessinerPhotoReglee`), préparées dès que la fiche est lue.
   const nPh = choisies.length;
   const { ph, pretes, enregistrer, libelle: libellePhotos, sansMarque, annuler: annulerPrep, relancer: relancerPrep, annulee: prepAnnulee } = usePhotosReglees(choisies, regs.photo, paire.numero, { auto: fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid }, marque: mode === 'republier' ? (filigrane || 'manque') : null, autoEnvoi: mode === 'republier' && !!filigrane && filigrane !== 'manque' && !(suivi && suivi.photosAt) });   // (15 déc.) déjà enregistrées (retour à un article de la file, reprise) ⇒ jamais une 2e fois seules dans la galerie
+  // (15 déc., revue) Le nombre de photos est dit UNE fois, dans le bloc (« 3/3 photos ») : le bouton dit le geste sans le recompter.
+  const nLib = pretes ? ph.fichiers.length : choisies.length;
+  const sansNombre = (lib) => (lib === trN('rg.photos.enregistrer', nLib) ? tr('rg3.photos.enregistrer') : lib === trN('rg.photos.telecharger', nLib) ? tr('rg3.photos.telecharger') : lib === trN('rg.photos.encore', nLib) ? tr('rg.photos.encore.un') : lib);
   // Ses photos ENREGISTRÉES (partage réussi ou téléchargées) : le suivi le retient — c'est la clé de l'étape « Supprimer ».
   const enregistreRef = React.useRef(false);
   useEffect(() => {
@@ -1499,7 +1502,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const ouvrirAncienne = () => { debut(); setOuvertes((o) => new Set(o).add('ancienne')); };
   const ouvrirVinted = () => { debut(); setOuvertes((o) => new Set(o).add('vinted')); if (ann.titre) copier('titre', ann.titre); };
   const gesteEtape = faitIci ? null
-    : etape === 'photos' ? (nPh > 0 ? <Bouton variante="primaire" plein icone="image" data-main-telecharger={nPh} data-rg-photos-pretes={pretes ? ph.fichiers.length : 0} occupe={!!(ph && ph.encours)} data-rgm-bloque={ph && !ph.encours && ph.echecs > 0 ? ph.echecs : undefined} disabled={!!(ph && ph.encours) || !(ph && ph.fichiers && ph.fichiers.length) && !!(ph && !ph.encours && ph.rate) || !!(ph && !ph.encours && ph.echecs > 0)} onClick={enregistrer}>{ph && ph.encours ? tr('rg3.prep.bouton') : libellePhotos}</Bouton> : null)
+    : etape === 'photos' ? (nPh > 0 ? <Bouton variante="primaire" plein icone="image" data-main-telecharger={nPh} data-rg-photos-pretes={pretes ? ph.fichiers.length : 0} occupe={!!(ph && ph.encours)} data-rgm-bloque={ph && !ph.encours && ph.echecs > 0 ? ph.echecs : undefined} disabled={!!(ph && ph.encours) || !(ph && ph.fichiers && ph.fichiers.length) && !!(ph && !ph.encours && ph.rate) || !!(ph && !ph.encours && ph.echecs > 0)} onClick={enregistrer}>{ph && ph.encours ? tr('rg3.prep.bouton') : sansNombre(libellePhotos)}</Bouton> : null)
     // (1er déc.) L'ORDRE (§3) : tant que ses photos ne sont pas chez lui, le seul geste est de les enregistrer ; ensuite
     // « Supprimer » (SON clic, confirmé « sans retour » par l'appelant) : tout de suite si l'extension est connectée à CE
     // compte, sinon à la prochaine ouverture de CE compte avec l'extension. Jamais de suppression sans son toucher.
@@ -1761,7 +1764,8 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
             </li>); })}
       </ol>
       {!encours ? (etat === 'pret'
-        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{tr(ph.fichiers.length === 1 ? (numero ? 'rgm.prep.recapUneNum' : 'rgm.prep.recapUne') : (numero ? 'rgm.prep.recapNum' : 'rgm.prep.recap'), { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
+        // (15 déc., revue) Toutes vérifiées : chaque vignette le dit déjà, la ligne ne recompte pas (« Filigrane vérifié », sans nombre).
+        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{verif === n && ph.fichiers.length === n ? tr('rg3.prep.verifie') : tr(ph.fichiers.length === 1 ? (numero ? 'rgm.prep.recapUneNum' : 'rgm.prep.recapUne') : (numero ? 'rgm.prep.recapNum' : 'rgm.prep.recap'), { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
         : <div className="rgm-recap-ko" data-rgm-recap-ko={echecs}>
             <p className="rg2-ligne rg2-fort">{echecs ? tr('rgm.prep.echecs', { n: echecs }) : tr('rg.photos.rate', { n: ph.rate })}</p>
             {onRefaire ? <Bouton variante="secondaire" icone="sync" data-rgm-refaire="" onClick={onRefaire}>{tr('rgm.prep.refaire')}</Bouton> : null}

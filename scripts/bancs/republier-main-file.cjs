@@ -286,6 +286,16 @@ async function enregistrer(pg, F, tel, dls) {
           dit(fin && fin.etat === 'pret' && fin.v === '3/3', `F3 ${T} article ${k + 1} : 3/3 photos préparées, filigrane VÉRIFIÉ`, fin);
           await pg.waitForTimeout(800);
           if (k === 0) await pg.screenshot({ path: cap('3-photos-pretes') });
+          // V (revue) l'étape Photos prête : aucun vert (le vert est pour une hausse) — anneau à l'encre, « Vérifiée » neutre —, et le
+          // nombre de photos dit UNE fois (« 3/3 photos ») : ni la ligne du bas ni le bouton ne le recomptent.
+          const vp = await pg.evaluate((f) => { const x = document.querySelector(f); if (!x) return null;
+            const vert = (v) => { const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(v || ''); if (!m) return false; const [R, G, B] = m.slice(1).map(Number); return G > R + 40 && G > B + 20 && G > 90; };
+            const an = x.querySelector('.rgm-anneau-plein'); const et = [...x.querySelectorAll('.rgm-tuile-etat')];
+            const rec = x.querySelector('[data-rgm-recap]'); const bt = x.querySelector('[data-main-telecharger]');
+            const recVu = rec ? [...rec.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('vrm-sr'))).map((n) => n.textContent).join('').trim() : '';
+            return { anneauVert: an ? vert(getComputedStyle(an).stroke) : null, etatsVerts: et.filter((e) => vert(getComputedStyle(e).color)).length, recap: recVu, bouton: bt ? bt.innerText.trim() : null }; }, F);
+          dit(vp && vp.anneauVert === false && vp.etatsVerts === 0, `V ${T} article ${k + 1} : aucun vert sur l’étape Photos (anneau, « Vérifiée »)`, vp);
+          dit(vp && !/\d/.test(vp.recap) && vp.bouton && !/\d/.test(vp.bouton), `V ${T} article ${k + 1} : le nombre de photos dit une fois (ligne « ${vp && vp.recap} », bouton « ${vp && vp.bouton} »)`, vp);
           const fichiers = await enregistrer(pg, F, tel, dls);
           const lus = []; for (const f of fichiers) lus.push(await lire(f.octets));
           const suivi = await attendre(pg, (id) => { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')[id]; return r && r.marqueId && r.photosAt ? r : null; }, 6000, IDS[k]);

@@ -380,3 +380,8 @@ html body .rg2-feuille .vrm-fs-corps {
 }
 /* L'étape est LE titre (au-dessus) ; la phrase de la section devient sa consigne, plus petite (pas deux grands titres). */
 html body .rg2-feuille .rg2-titre { margin: 2px 0 0; font: 600 17px/22px var(--n-police, system-ui); letter-spacing: 0; }
+/* (15 déc., revue) Pas de vert ici (le vert est pour une hausse) : l'anneau fini est à l'encre, « Vérifiée » neutre. */
+html body .rg2-feuille .rgm-prep[data-rgm-prep="pret"] .rgm-anneau-plein { stroke: var(--n-v3-actif, #16181D); }
+html body .rg2-feuille .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-etat, html body .rg2-feuille .rgm-tuile[data-rgm-tuile="pret"] .rgm-tuile-etat { color: var(--n-v3-gris, #6B6B73); }
+/* La phrase de la section, sous le nom de l'étape : une phrase, pas un second titre. */
+html body .rg2-feuille .rg2-titre { font: 400 15px/20px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); }
