@@ -54,7 +54,7 @@ T1–T3 (balaie src, api, public/legal, public/aide, aide-contenu : aucun texte 
 
 ## 2. Aide « Téléphone ou ordinateur ? »
 
-Paramètres → Aide → **Téléphone ou ordinateur ?** (rangée `telephone-ordinateur`, icône `device`, dans `categories.js`
+Paramètres → Aide → **Téléphone ou ordinateur ?** (rangée `telephone-ordinateur`, icône `telOrdi` ajoutée à `ICON_PATHS` — `device` est celle du widget —, dans `categories.js`
 et `categoriesV4.js`). Deux listes groupées natives (`Groupe`, `Rangee`, `Glyphe`), un « Pourquoi ? » replié, aucun
 bouton (c'est une aide à lire).
 
