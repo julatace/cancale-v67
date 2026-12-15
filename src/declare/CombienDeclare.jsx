@@ -26,6 +26,8 @@ const NOMS_SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', ebay: 'eBay', ves
 const LEGAL = [['legal.cgv', '/legal/cgv.html'], ['legal.confidentialite', '/legal/confidentialite.html'], ['legal.mentions', '/legal/mentions-legales.html']];
 const eur = (c) => (c == null ? '—' : monnaie(c / 100));
 const pct = (v) => nombre(v, { maximumFractionDigits: 1 });
+// Un taux à écrire dans le champ : la virgule de la langue, sans séparateur de milliers.
+const tauxSaisi = (v) => nombre(v, { maximumFractionDigits: 1, useGrouping: false });
 
 function poserMeta() {
   try {
@@ -57,7 +59,7 @@ export default function CombienDeclare() {
   const langue = useLangue();
   const [statut, setStatut] = React.useState(null);
   const [sites, setSites] = React.useState({});
-  const [taux, setTaux] = React.useState(String(TAUX_PROPOSES[0].taux));
+  const [taux, setTaux] = React.useState(() => tauxSaisi(TAUX_PROPOSES[0].taux));
   React.useEffect(poserMeta, [langue]);
   const r = React.useMemo(() => calculDeclare({ statut, sites, taux }), [statut, sites, taux, langue]);
   const poser = (site, champ) => (v) => setSites((s) => ({ ...s, [site]: { ...(s[site] || {}), [champ]: v } }));
@@ -126,7 +128,7 @@ export default function CombienDeclare() {
         {r.profil.cotisations && r.urssaf && r.urssaf.ca != null ? (
           r.seuils ? (
             <section className="cd-bloc" aria-labelledby="cd-seuils">
-              <h3 id="cd-seuils">{tr('cd.seuils.titre', { annee: r.seuils.annee })}</h3>
+              <h3 id="cd-seuils">{tr('cd.seuils.titre', { annee: String(r.seuils.annee) })}</h3>
               <ul className="cd-liste">
                 <li data-cd-seuil="plafond" data-cd-seuil-etat={r.seuils.plafond.etat}>
                   <span className="cd-liste-nom">{tr('cd.seuils.plafond')}<small>{monnaie(r.seuils.plafond.seuil, 'EUR', { maximumFractionDigits: 0 })}</small></span>
@@ -141,7 +143,7 @@ export default function CombienDeclare() {
               </ul>
               <p className="cd-sources">{SOURCES_SEUILS.map((s) => <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{tr(s.cle)}</a>)}</p>
             </section>
-          ) : <p className="cd-note" data-cd-seuils="pasVerifies">{tr('cd.seuils.pasVerifies', { annee: r.annee })}</p>
+          ) : <p className="cd-note" data-cd-seuils="pasVerifies">{tr('cd.seuils.pasVerifies', { annee: String(r.annee) })}</p>
         ) : null}
       </>
     );
@@ -172,7 +174,7 @@ export default function CombienDeclare() {
           </fieldset>
 
           <fieldset className="cd-carte">
-            <legend className="cd-h2">{tr('cd.ventes.titre', { annee: r.annee })}</legend>
+            <legend className="cd-h2">{tr('cd.ventes.titre', { annee: String(r.annee) })}</legend>
             <div className="cd-sites">
               {r.lignes.map((l) => {
                 const v = sites[l.site] || {};
@@ -201,7 +203,7 @@ export default function CombienDeclare() {
                 <div className="cd-pilules" role="group" aria-label={tr('cd.taux.proposes')}>
                   {TAUX_PROPOSES.map((t) => (
                     <button key={t.id} type="button" className="cd-pilule" aria-pressed={lireTaux(taux).v === t.taux ? 'true' : 'false'}
-                      onClick={() => setTaux(String(t.taux))} data-cd-taux-propose={t.id}>{tr(`cd.taux.${t.id}`)} · {pct(t.taux)} %</button>
+                      onClick={() => setTaux(tauxSaisi(t.taux))} data-cd-taux-propose={t.id}>{tr(`cd.taux.${t.id}`)} · {pct(t.taux)} %</button>
                   ))}
                 </div>
               </div>

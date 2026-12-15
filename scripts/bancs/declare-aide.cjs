@@ -44,6 +44,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
       await pg.waitForTimeout(500);
       const meta = await pg.evaluate(() => ({ titre: document.title, desc: (document.querySelector('meta[name="description"]') || {}).content || '' }));
       J.dit(vue, 'titre et description de la page posés', /Combien je déclare/.test(meta.titre) && /DAC7/.test(meta.desc), JSON.stringify(meta));
+      J.dit(vue, 'l’année s’écrit sans espace (« 2026 », jamais « 2 026 »)', !/\b\d \d{3}\b/.test(await pg.locator('legend').nth(1).innerText()), await pg.locator('legend').nth(1).innerText());
       J.dit(vue, 'sans statut : rien calculé', await pg.locator('[data-cd-etat="aChoisir"]').count() === 1);
       await pg.screenshot({ path: path.join(SHOTS, `declare-${vue}-vide.png`), fullPage: true });
       await pg.locator('[data-cd-statut-choix="micro"]').click();
@@ -118,6 +119,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
           boutons: r.querySelectorAll('button, [role="button"]').length, cotes: [...r.querySelectorAll('[data-tlo-cote]')].map((e) => e.getAttribute('data-tlo-cote')),
           pourquoi: !!r.querySelector('[data-tlo-pourquoi]'), ia: /\bIA\b|intelligence artificielle/i.test(r.innerText), paire: /\bpaires?\b/i.test(r.innerText),
           deborde: [...r.querySelectorAll('[data-tlo-ligne]')].filter((e) => e.scrollWidth > e.clientWidth + 1).length,
+          coupes: [...r.querySelectorAll('[data-tlo-ligne] .n-rangee-titre, [data-tlo-ligne] .n-rangee-sous-texte')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent.slice(0, 30)),
           sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth };
       });
       J.dit(vue, `les ${lignes.length} lignes du module rendues, dans l’ordre`, lignes.length > 0 && m.lignes.join() === lignes.join(), m.lignes.join());
@@ -125,9 +127,22 @@ fs.mkdirSync(SHOTS, { recursive: true });
       J.dit(vue, 'chaque ligne a son icône dessinée', !m.sansIcone.length, m.sansIcone.join());
       J.dit(vue, 'aucun bouton (une aide à lire), aucune mention d’IA, jamais « paire »', m.boutons === 0 && !m.ia && !m.paire, JSON.stringify({ b: m.boutons, ia: m.ia, paire: m.paire }));
       J.dit(vue, 'rien ne déborde', !m.deborde && m.sw <= m.cw + 1, `${m.deborde} · ${m.sw}/${m.cw}`);
+      J.dit(vue, 'aucun titre ni sous-titre coupé (« … »)', !m.coupes.length, m.coupes.join(' | '));
       J.dit(vue, 'aucune erreur de page', !JP.erreurs.filter((x) => /^pageerror/.test(x)).length, JP.erreurs.slice(0, 3).join(' | '));
       await pg.locator('[data-telephone-ordinateur]').scrollIntoViewIfNeeded().catch(() => {});
-      await pg.screenshot({ path: path.join(SHOTS, `aide-${vue}.png`) });
+      await pg.screenshot({ path: path.join(SHOTS, `aide-${vue}.png`), fullPage: true });
+      if (vue === 'tel') {
+        // L'allemand, la langue la plus longue : aucun titre coupé non plus.
+        await pg.evaluate(() => { try { localStorage.setItem('vrm_langue', 'de'); } catch (_) {} });
+        await pg.reload({ waitUntil: 'domcontentloaded' });
+        await pg.waitForSelector('[data-telephone-ordinateur]', { timeout: 60000 }).catch(() => {});
+        await pg.waitForTimeout(800);
+        const de = await pg.evaluate(() => [...document.querySelectorAll('[data-tlo-ligne] .n-rangee-titre, [data-tlo-ligne] .n-rangee-sous-texte')]
+          .filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent.slice(0, 30)));
+        const lang = await pg.evaluate(() => (document.querySelector('[data-tlo-cote="telephone"]') || { innerText: '' }).innerText.slice(0, 40));
+        J.dit(vue, 'en allemand, aucun titre coupé', /iPhone/.test(lang) && !/Sur l/.test(lang) && !de.length, lang + ' · ' + de.join(' | '));
+        await pg.screenshot({ path: path.join(SHOTS, `aide-${vue}-de.png`) });
+      }
     } catch (e) { J.dit(vue, 'l’aide a levé', false, String((e && e.message) || e).split('\n')[0]); }
     await ctx.close().catch(() => {});
   }

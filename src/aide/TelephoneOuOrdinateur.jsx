@@ -16,7 +16,7 @@ function Liste({ cote, lignes }) {
       {lignes.map((l) => {
         const k = clesLigne(cote, l);
         return (
-          <Rangee key={l.id} titre={tr(k.titre)} sousTitre={k.sous ? tr(k.sous) : ''} icone={<Glyphe nom={l.ic} taille={22}/>}
+          <Rangee key={l.id} titre={tr(k.titre)} sousTitre={k.sous ? tr(k.sous) : ''} icone={<Glyphe nom={l.ic} taille={22}/>} lignes={2} sousLignes={2}
             attrs={{ 'data-tlo-ligne': `${cote}.${l.id}` }}/>
         );
       })}
