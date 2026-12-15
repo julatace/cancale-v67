@@ -138,6 +138,7 @@ function RetoursParModele({ bi }) {
   const lignes = bi.etat === 'lu' ? bi.lignes : [];
   const montrees = tout ? lignes : lignes.slice(0, MAX);
   const maxTaux = Math.max(0.0001, ...lignes.map((l) => l.taux || 0));
+  const toutZero = lignes.length > 0 && lignes.every((l) => !(l.total > 0));
   return (
     <section className="vrm-lit-bi" data-retours-modeles={bi.etat} data-retours-inconnues={bi.inconnues || 0} aria-label={tr('ventes.retoursModele')}>
       <h2 className="vrm-lit-h2">{tr('ap.ret.titre')}</h2>
@@ -145,12 +146,16 @@ function RetoursParModele({ bi }) {
       {bi.etat === 'encours' ? <p className="vrm-lit-note" role="status">{tr('messages.lecture')}</p> : null}
       {bi.etat === 'passu' ? <p className="vrm-lit-note" data-retours-passu="">{tr('ventes.ventesOntPu')}</p> : null}
       {bi.etat === 'lu' && !lignes.length ? <p className="vrm-lit-note">{tr('ventes.aucuneVenteLue')}</p> : null}
-      {lignes.length ? (
+      {/* (14 déc., chiffres-coherents — audit visuel #11) Aucun retour ni litige prouvé sur AUCUN modèle : une phrase, et les modèles
+          repliés (un tableau de barres vides « 0 sur 56 » ne disait rien). La ligne d'un modèle à 0 ne redit pas « 0 % · 0 % ». */}
+      {lignes.length && toutZero ? <p className="vrm-lit-note" data-retours-aucun="">{tr('ap.ret.aucun')}</p> : null}
+      {lignes.length ? React.createElement(toutZero ? 'details' : React.Fragment, toutZero ? { className: 'vrm-lit-bi-repli', 'data-retours-repli': '' } : null,
+        toutZero ? <summary className="vrm-lit-bi-plus">{tr('ap.ret.voirModeles', { n: lignes.length })}</summary> : null,
         <div className="vrm-lit-bi-carte">
           {montrees.map((l) => (
             <div key={l.cle || 'autres'} className="vrm-lit-bi-ligne" data-retours-modele={l.cle || 'autres'} data-retours-n={l.total} data-ventes-n={l.ventes} data-au-moins={l.auMoins ? '1' : '0'}
               data-taux-retour={l.tauxRetour == null ? '' : l.tauxRetour} data-taux-litige={l.tauxLitige == null ? '' : l.tauxLitige} data-n-retours={l.retours} data-n-litiges={l.litiges}>
-              <span className="vrm-lit-bi-nom">{l.nom}<small className="vrm-ap-sous">{texteTauxRetours(l)}</small></span>
+              <span className="vrm-lit-bi-nom">{l.nom}{l.total > 0 ? <small className="vrm-ap-sous">{texteTauxRetours(l)}</small> : null}</span>
               <span className="vrm-lit-bi-barre" aria-hidden="true"><span style={{ width: `${l.taux ? Math.max(4, Math.round((l.taux / maxTaux) * 100)) : 0}%` }}/></span>
               <span className="vrm-lit-bi-val">{texteRetours(l)}</span>
             </div>
@@ -158,8 +163,7 @@ function RetoursParModele({ bi }) {
           {lignes.length > MAX ? (
             <button type="button" className="vrm-lit-bi-plus" data-retours-tout={lignes.length - MAX} onClick={() => setTout((x) => !x)}>{tout ? tr('stock.moins') : tr('ventes.modeles', { x: String(lignes.length - MAX) })}</button>
           ) : null}
-        </div>
-      ) : null}
+        </div>) : null}
       {bi.etat === 'lu' && bi.inconnues > 0 ? <p className="vrm-lit-note" data-retours-cause-non-lue={bi.inconnues}>{trj('ventes.ventesRembourseesCause', { n: bi.inconnues })}</p> : null}
       {bi.manques && bi.manques.length ? <p className="vrm-lit-note" data-retours-manques={bi.manques.join('|')}>{trj('ventes.lu3', { x: bi.manques.join(', ') })}</p> : null}
     </section>

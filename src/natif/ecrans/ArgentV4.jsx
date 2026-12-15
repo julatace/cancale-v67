@@ -69,10 +69,16 @@ export function VueArgentV4({ V, montant, avant = null }) {
   const marge = lu && H && H.marge != null ? tr('v4ps.marge', { p: (() => { try { return new Intl.NumberFormat(locale(), { style: 'percent', maximumFractionDigits: 0 }).format(H.marge); } catch (_) { return Math.round(H.marge * 100) + ' %'; } })() }) : '';
   const manque = lu && H && H.manque > 0 ? tr('jour.prixManquantsN', { n: H.manque }) : '';
   const raison = lu && H && hv == null && !manque ? tr('v4g.raison.' + (H.raison || 'rien')) : '';
-  const sous = !lu ? '' : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
-    {manque ? (H.onPrix ? <button type="button" className="n-v4a-manque" onClick={H.onPrix} data-arg-couverture={manque} data-v2-porte="prix" data-v2-prix-manquants={String(H.manque)}><span className="n-v4a-manque-pil">{manque}<span className="n-v4a-manque-chev" aria-hidden="true">›</span></span></button>
-      : <span data-arg-couverture={manque}>{manque}</span>) : null}
-    {raison ? <span data-arg-raison={H.raison || 'rien'}>{raison}</span> : null}</>;
+  const pilManque = manque ? (H.onPrix ? <button type="button" className="n-v4a-manque" onClick={H.onPrix} data-arg-couverture={manque} data-v2-porte="prix" data-v2-prix-manquants={String(H.manque)}><span className="n-v4a-manque-pil">{manque}<span className="n-v4a-manque-chev" aria-hidden="true">›</span></span></button>
+      : <span data-arg-couverture={manque}>{manque}</span>) : null;
+  // (14 déc., chiffres-coherents) Bénéfice PAS SU avec des prix manquants : « — [42 prix manquants ›] » sur la ligne du grand
+  // chiffre (jamais un grand « — » seul ni 0). La boîte garde la géométrie de l'attente (titre, ligne de 64, ligne de 28) : rien
+  // ne bouge quand la lecture arrive (onglets-v3 V1, layout-shift = 0).
+  const raisonEl = raison ? <span className="n-v4a-heros-raison" data-arg-raison={H.raison || 'rien'}>{raison}</span> : null;
+  const pilEnHaut = lu && hv == null && !!(pilManque || raisonEl);
+  const sous = !lu ? '' : pilEnHaut ? marge : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
+    {pilManque}
+    {raisonEl}</>;
   const R = V ? V.recu : null;
   const G = V ? V.graphe : undefined;
   // (10 déc., revue) Le reçu tombe sur le MÊME nombre que le vendu (tout versé) : deux notions, un seul nombre écrit — la rangée le dit.
@@ -83,9 +89,12 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // (14 déc., intégration) Avec la rangée « Vendu en … », le graphique titre « Ventes finalisées en … » et écrit SON total : un reçu qui
   // tombe sur ce total le dit au lieu de redire le nombre (un nombre une fois par écran, §7 ; banc compta-finitions U).
   const memeQueFinal = !memeQueVendu && !!(VD && R && R.valeur != null && G && G.total != null && Math.round(R.valeur * 100) === Math.round(G.total * 100));
-  const recuTexte = (x) => (memeQueVendu ? tr('v4g.memeQueVendu') : memeQueFinal ? tr('v4g.memeQueFinalisees') : montant(x));
+  // (14 déc., chiffres-coherents — audit visuel #20) Un montant ne se remplace jamais par une phrase : « Reçu en décembre · comme le
+  // vendu » se lisait comme une valeur. Le reçu écrit SON montant (daté au versement) ; l'égalité reste lisible au banc, et la rangée
+  // s'efface plus bas (`recuFondu`) : le nombre n'est écrit qu'une fois.
+  const recuTexte = (x) => montant(x);
   const recuLigne = R ? [{ cle: 'recu', libelle: R.libelle, valeur: R.valeur === undefined ? <span className="n-v4-os n-v4a-os-val" aria-hidden="true"/> : R.valeur == null ? null : recuTexte(R.valeur),
-    attrs: { 'data-arg-panneau': 'recu', 'data-arg-recu': R.valeur == null ? '' : String(Math.round(R.valeur * 100)), 'data-arg-partiel': R.partiel ? '1' : undefined,
+    attrs: { 'data-arg-panneau': 'recu', 'data-arg-recu': R.valeur == null ? '' : String(Math.round(R.valeur * 100)), 'data-arg-recu-egal-vendu': memeQueVendu ? '1' : undefined, 'data-arg-recu-egal-final': memeQueFinal ? '1' : undefined, 'data-arg-partiel': R.partiel ? '1' : undefined,
       'data-arg-vs': R.vs && R.vs.pct != null ? String(R.vs.pct) : '', 'data-arg-vs-raison': R.vs ? R.vs.raison || '' : 'absent' } }] : [];
   if (R && R.valeur != null && (R.couverture || (R.vs && R.vs.texte))) {
     const l = R.couverture || '';
@@ -102,6 +111,14 @@ export function VueArgentV4({ V, montant, avant = null }) {
         'data-arg-ventes': VD.n == null ? '' : String(VD.n), 'data-arg-en-cours': String(VD.enCours || 0), ...(c ? lignesBenefice(false, true) : {}),
         ...(VD.valeur != null ? { 'aria-label': [VD.libelle, montant(VD.valeur), c].filter(Boolean).join(' · ') } : {}) } });
   }
+  // (14 déc., chiffres-coherents — revue du coordinateur) Reçu = vendu : UN nombre écrit, pas deux. La rangée « Reçu » s'efface ;
+  // le grand total du graphique est LE chiffre, la comparaison au mois d'avant (celle du reçu) passe sur sa ligne, et le panneau
+  // garde ses repères (`data-arg-panneau="recu"`, montant, écart) sur une marque cachée — §7 : un nombre ne s'écrit qu'une fois.
+  const recuFondu = (memeQueVendu || memeQueFinal) && !R.couverture;   // (intégration) « Vendu en … » ou le total des finalisées : le même nombre
+  const vsFondu = recuFondu && R.vs && R.vs.texte ? <span className={cx('n-v4a-vs', 'n-v4a-gr-vs', R.vs.bon && 'n-v4-bon')} data-arg-vs-fondu="">{R.vs.texte}{R.vs.suite ? ' ' + R.vs.suite : ''}</span> : null;
+  // (intégration) Avec « Vendu en … » en tête de liste, seule la rangée « Reçu » s'efface ; la rangée du vendu reste.
+  const recuLigneR = recuLigne.find((l) => l.cle === 'recu') || null;
+  const recuVisible = recuFondu ? recuLigne.filter((l) => l.cle !== 'recu') : recuLigne;
   const S = V ? V.sorties : null;
   const A = V ? V.annulees : undefined;
   // (10 déc., revue) À l'ordinateur, « Ce qui sort » et « À venir » vont sous le graphique quand « Par site » occupe la colonne de
@@ -124,13 +141,14 @@ export function VueArgentV4({ V, montant, avant = null }) {
         <div className="n-v4a-haut-g">
           <div className="n-v4a-tete2">
             <GrandChiffre libelle={!V ? '' : tr(H && H.notion === 'brut' ? 'v4g.brutEn' : 'v4g.beneficeEn', { p: V.periode })}
-              valeur={!lu ? undefined : hv == null ? null : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + nb(Math.abs(hv))} unite="€" sous={sous}
-              attrs={{ 'data-arg-heros': 'benefice', 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
-            {recuLigne.length ? <ListeChiffres lignes={recuLigne} attrs={{ 'data-arg-recu-liste': '' }}/> : null}
+              valeur={!lu ? undefined : hv == null ? (pilEnHaut ? <><span className="n-v4-inconnu" data-v4-inconnu="">—</span>{pilManque}{raisonEl}</> : null) : (hv < 0 && Math.round(Math.abs(hv) * 100) ? '−' : '') + nb(Math.abs(hv))} unite={hv == null ? '' : '€'} sous={sous}
+              attrs={{ 'data-arg-heros': 'benefice', 'data-arg-heros-inconnu': lu && hv == null ? '' : undefined, 'data-benef-notion': lu && H ? H.notion : '', 'data-arg-heros-cents': hv == null ? '' : String(Math.round(hv * 100)), 'data-arg-marge': lu && H && H.marge != null ? String(Math.round(H.marge * 1000) / 10) : '' }}/>
+            {recuVisible.length ? <ListeChiffres lignes={recuVisible} attrs={{ 'data-arg-recu-liste': '' }}/> : null}
           </div>
           <div className="n-v4a-b-graphe">
+            {recuFondu && recuLigneR ? <span hidden {...recuLigneR.attrs} aria-label={undefined} data-arg-recu-fondu=""/> : null}
             <GrapheLazy mode={V ? V.mode : 'mois'} titre={V ? tr('v4g.venduEn', { p: V.periode }) : ''} points={G ? G.points : null} courbe={G ? G.courbe : null}
-              total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? tr('v4g.pasPublie') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
+              suite={vsFondu} total={G ? G.total : null} n={G ? G.n : null} montant={montant} vide={G && G.pasPublie ? tr('v4g.pasPublie') : G && G.n === 0 ? tr('v4g.vide', { p: V.periode }) : ''}/>
           </div>
           {plusieursSites ? blocsBas : null}
         </div>
