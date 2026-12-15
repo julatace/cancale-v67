@@ -31,9 +31,11 @@ const largeurs = [1512, 390].filter((l) => !process.env.BANC_LARGEUR || String(l
 // Les fenêtres : leur bouton (un attribut posé par l'app, jamais un libellé) ; `tel`/`ordi` : où le bouton existe.
 const FENETRES = [
   { id: 'nouveau', nom: '« Nouveau »', ouvreur: '[data-nv-ouvrir]', ordi: true },
-  { id: 'scanner', nom: '« Scanner » (Retrouver un colis)', ouvreur: '[data-n-tete-scanner]', ordi: true, tel: true },
+  // (14 déc., barre-laterale) À l'ordinateur, Scanner et Aide sont des lignes du MENU de la carte du compte : le banc l'ouvre
+  // d'abord (`menu`), et le focus revient à la CARTE (la ligne n'existe plus une fois le menu refermé).
+  { id: 'scanner', nom: '« Scanner » (Retrouver un colis)', ouvreur: '[data-n-tete-scanner]', ordi: true, tel: true, menu: true },
   { id: 'etat', nom: '« État des actions »', ouvreur: '[data-n-entree="etat-actions"]', ordi: true },
-  { id: 'aide', nom: '« Une question ? »', ouvreur: '[data-question-ouvrir]', ordi: true },
+  { id: 'aide', nom: '« Une question ? »', ouvreur: '[data-question-ouvrir]', ordi: true, menu: true },
   // Le « ⋯ » de Ventes (téléphone) ouvre SA feuille (maquette 08 ; ailleurs il mène à l'écran Menu, qui n'est pas une fenêtre).
   { id: 'plus-ventes', nom: '« ⋯ » de Ventes', ouvreur: '[data-v4-rond="menu"]', tab: 'ventes', tel: true },
 ];
@@ -69,6 +71,8 @@ async function main() {
           const { pg, ctx, errs } = await A.ouvrir(b, { largeur, sombre: true, tab: F.tab || 'journee', attente: 7000 });
           if (MUT) await saboter(pg);
           const n0 = (await pg.evaluate((D) => [...document.querySelectorAll(D)].filter((e) => e.getClientRects().length).length, DIALOGUES));
+          const parMenu = !tel && F.menu;
+          if (parMenu) { await pg.locator('[data-n-laterale] [data-nav-compte]').first().click({ timeout: 15000 }).catch(() => {}); await pg.waitForSelector('[data-n-menu-compte]', { timeout: 5000 }).catch(() => {}); }
           // Le bouton, au clavier : il garde le focus (une coque qui se redessine pouvait le remplacer : on attend qu'il TIENNE).
           await pg.waitForFunction((s) => { const c = [...document.querySelectorAll(s)].find((e) => e.getClientRects().length); if (!c) return false; document.querySelectorAll('[data-banc-ouvreur]').forEach((x) => x !== c && x.removeAttribute('data-banc-ouvreur')); c.setAttribute('data-banc-ouvreur', '1'); if (document.activeElement !== c) { c.focus(); return false; } return true; }, F.ouvreur, { timeout: 15000, polling: 300 });
           await pg.keyboard.press('Enter');
@@ -88,7 +92,7 @@ async function main() {
           await pg.keyboard.press('Escape');
           await pg.waitForTimeout(900);
           // Le focus sur LE bouton, ou sur son double redessiné (la coque du téléphone remonte ses ronds) : le même attribut, visible.
-          const apres = await pg.evaluate(({ D, s }) => { const a = document.activeElement; return { n: [...document.querySelectorAll(D)].filter((e) => e.getClientRects().length && !e.closest('[inert]')).length, retour: !!(a && (a.hasAttribute('data-banc-ouvreur') || (a.matches(s) && a.getClientRects().length))), actif: (a && a.outerHTML || '').slice(0, 90) }; }, { D: DIALOGUES, s: F.ouvreur });
+          const apres = await pg.evaluate(({ D, s }) => { const a = document.activeElement; return { n: [...document.querySelectorAll(D)].filter((e) => e.getClientRects().length && !e.closest('[inert]')).length, retour: !!(a && (a.hasAttribute('data-banc-ouvreur') || (a.matches(s) && a.getClientRects().length))), actif: (a && a.outerHTML || '').slice(0, 90) }; }, { D: DIALOGUES, s: parMenu ? '[data-n-laterale] [data-nav-compte]' : F.ouvreur });
           dit(apres.n <= n0, `${T} G ${F.nom} : Échap la ferme`, JSON.stringify(apres));
           dit(apres.n <= n0 && apres.retour, `${T} G ${F.nom} : le focus REVIENT au bouton qui l'a ouverte`, JSON.stringify(apres));
           dit(errs.length === 0, `${T} G ${F.nom} · aucune erreur de page`, errs.slice(0, 2).join(' | '));
