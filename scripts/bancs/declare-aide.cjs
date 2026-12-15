@@ -1,0 +1,136 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC « DECLARE-AIDE » (15 déc. 2026) — docs/passation/2026-12-15-declare-aide-essai.md
+//  A. vrm.center/combien-je-declare, SANS compte (vrai dist/, 390 tactile et 1512, clair et sombre) :
+//     · sans statut ⇒ rien calculé (data-cd-etat="aChoisir") ;
+//     · micro-entrepreneur, Leboncoin 3 ventes 1 234,56 €, eBay 2 ventes 300 € (frais non vérifiés), Vinted 40 ventes
+//       2 500 € ⇒ les cotisations = `aPayerUrssaf` de l'app sur ce qui est su, « au moins », eBay ET Vinted nommés ;
+//       DAC7 Vinted « atteint », Leboncoin « sous » (= `verdictDac7`) ; jugé sur les data-* (§6.4) ;
+//     · titre et description posés ; en anglais, le titre change ; aucune requête vers /api ni /rest ;
+//     · aucun débordement, champs et choix ≥ 44 px au doigt, aucune erreur ; captures.
+//  B. Paramètres → Aide → « Téléphone ou ordinateur ? » (vendeur inventé, `?tab=settings&reglage=telephone-ordinateur`) :
+//     chaque ligne du module rendue (data-tlo-ligne), chacune avec son icône dessinée, aucun bouton, rien qui déborde.
+//  npm run build && node scripts/bancs/declare-aide.cjs      ·  BANC_DIST=<dist d'avant> : ROUGE.
+//  SHOTS=<dossier> : captures (défaut : tmp).
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+const path = require('path'), fs = require('fs'), os = require('os');
+const { pathToFileURL } = require('url');
+const B = require('./_bt-commun.cjs');
+const SHOTS = process.env.SHOTS || path.join(os.tmpdir(), 'banc-declare-aide');
+fs.mkdirSync(SHOTS, { recursive: true });
+
+(async () => {
+  const U = await import(pathToFileURL(path.join(B.R, 'api/_lib/urssaf-regle.js')).href);
+  const S = await import(pathToFileURL(path.join(B.R, 'src/seuilsAnnee.js')).href);
+  const T = await import(pathToFileURL(path.join(B.R, 'src/aide/telephoneOrdinateur.js')).href).catch(() => ({ TELEPHONE: [], ORDINATEUR: [] }));
+  const { srv, ICI } = await B.serveur(); const nav = await B.navigateur();
+  const J = B.journal('declare-aide');
+
+  // ── A. la page publique ──
+  for (const vue of ['tel', 'tel-sombre', 'ordi', 'ordi-sombre']) {
+    const V = B.VUES[vue];
+    const ctx = await nav.newContext({ viewport: { width: V.W, height: V.H }, isMobile: V.t, hasTouch: V.t, deviceScaleFactor: V.t ? 2 : 1, locale: 'fr-FR', colorScheme: V.s ? 'dark' : 'light' });
+    const pg = await ctx.newPage();
+    const erreurs = [], requetes = [];
+    pg.on('pageerror', (e) => erreurs.push(String(e.message || e).slice(0, 200)));
+    pg.on('request', (r) => { if (/\/api\/|\/rest\/v1\//.test(r.url())) requetes.push(r.url()); });
+    await pg.addInitScript((s) => { try { localStorage.setItem('vinted_dark', s ? 'true' : 'false'); localStorage.setItem('vrm_langue', 'fr'); } catch (_) {} }, V.s);
+    await pg.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/i, (r) => r.abort());
+    try {
+      await pg.goto(`${ICI}/combien-je-declare`, { waitUntil: 'domcontentloaded' });
+      const monte = await pg.waitForSelector('[data-combien-declare]', { timeout: 60000 }).then(() => true).catch(() => false);
+      J.dit(vue, 'la page /combien-je-declare se monte sans compte', monte);
+      if (!monte) { await pg.screenshot({ path: path.join(SHOTS, `declare-${vue}-absente.png`) }); continue; }
+      await pg.waitForTimeout(500);
+      const meta = await pg.evaluate(() => ({ titre: document.title, desc: (document.querySelector('meta[name="description"]') || {}).content || '' }));
+      J.dit(vue, 'titre et description de la page posés', /Combien je déclare/.test(meta.titre) && /DAC7/.test(meta.desc), JSON.stringify(meta));
+      J.dit(vue, 'sans statut : rien calculé', await pg.locator('[data-cd-etat="aChoisir"]').count() === 1);
+      await pg.screenshot({ path: path.join(SHOTS, `declare-${vue}-vide.png`), fullPage: true });
+      await pg.locator('[data-cd-statut-choix="micro"]').click();
+      await pg.fill('[data-cd-champ="cd-leboncoin-n"]', '3');
+      await pg.fill('[data-cd-champ="cd-leboncoin-montant"]', '1234,56');
+      await pg.fill('[data-cd-champ="cd-ebay-n"]', '2');
+      await pg.fill('[data-cd-champ="cd-ebay-montant"]', '300');
+      await pg.fill('[data-cd-champ="cd-vinted-n"]', '40');
+      await pg.fill('[data-cd-champ="cd-vinted-montant"]', '2500');
+      await pg.waitForTimeout(300);
+      const r = await pg.evaluate(() => {
+        const a = (s, at) => { const e = document.querySelector(s); return e ? e.getAttribute(at) : null; };
+        return { ca: a('[data-cd-ca]', 'data-cd-ca'), partiel: a('[data-cd-ca]', 'data-cd-partiel'), apayer: a('[data-cd-apayer]', 'data-cd-apayer'),
+          manquent: a('[data-cd-manquent]', 'data-cd-manquent'), dac7: Object.fromEntries([...document.querySelectorAll('[data-cd-dac7]')].map((e) => [e.getAttribute('data-cd-dac7'), e.getAttribute('data-cd-dac7-verdict')])),
+          touche: Object.fromEntries([...document.querySelectorAll('[data-cd-touche]')].map((e) => [e.getAttribute('data-cd-touche'), e.getAttribute('data-cd-touche-etat')])),
+          seuils: [...document.querySelectorAll('[data-cd-seuil]')].map((e) => e.getAttribute('data-cd-seuil') + ':' + e.getAttribute('data-cd-seuil-etat')),
+          mention: !!document.querySelector('[data-cd-mention]'), essayer: (document.querySelector('[data-cta="inscription-declare"]') || {}).getAttribute?.('href'),
+          sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth };
+      });
+      const attendu = U.aPayerUrssaf(1234.56, U.TAUX_URSSAF_DEFAUT);
+      J.dit(vue, `micro : cotisations = aPayerUrssaf de l’app (${attendu}) sur ce qui est su, « au moins »`, r.ca === '1234.56' && Number(r.apayer) === attendu && r.partiel === '1', JSON.stringify(r));
+      J.dit(vue, 'eBay (frais non vérifiés) et Vinted (compte pas su) nommés, jamais comptés à 0', r.manquent === 'vinted,ebay' && r.touche.ebay === 'inconnu' && r.touche.vinted === 'inconnu' && r.touche.leboncoin === 'connu', JSON.stringify(r.touche));
+      const dv = S.verdictDac7({ n: 40, centimes: 250000 }).verdict, dl = S.verdictDac7({ n: 3, centimes: 123456 }).verdict;
+      J.dit(vue, 'DAC7 par site = verdictDac7 de l’app', r.dac7.vinted === dv && r.dac7.leboncoin === dl, JSON.stringify(r.dac7));
+      J.dit(vue, 'seuils de l’année comparés (plafond, TVA)', r.seuils.join() === 'plafond:ok,tva:ok', r.seuils.join());
+      J.dit(vue, 'mention « pas un conseil fiscal » et lien discret vers VRM', r.mention && r.essayer === '/?inscription');
+      J.dit(vue, 'aucun débordement horizontal', r.sw <= r.cw + 1, `${r.sw} > ${r.cw}`);
+      if (V.t) {
+        const petits = await pg.evaluate(() => [...document.querySelectorAll('.cd input:not([type="radio"]), .cd-statut span, .cd-pilule, .cd-essayer, .cd-pied a')]
+          .filter((e) => e.getClientRects().length).map((e) => ({ t: (e.getAttribute('data-cd-champ') || e.innerText || '').slice(0, 24), h: Math.round(e.getBoundingClientRect().height) })).filter((x) => x.h < 44));
+        J.dit(vue, 'cibles au doigt : champs, choix et liens ≥ 44 px', !petits.length, JSON.stringify(petits.slice(0, 6)));
+      }
+      // Le taux : hors bornes ⇒ dit, rien calculé.
+      if (await pg.locator('[data-cd-champ="cd-taux"]').count()) {
+        await pg.fill('[data-cd-champ="cd-taux"]', '60');
+        await pg.waitForTimeout(200);
+        J.dit(vue, 'taux de 60 % : dit, aucune cotisation', await pg.locator('[data-cd-erreur="cd-taux"]').count() === 1 && (await pg.getAttribute('[data-cd-apayer]', 'data-cd-apayer')) === '');
+        await pg.locator('[data-cd-taux-propose="standard"]').click();
+      }
+      await pg.screenshot({ path: path.join(SHOTS, `declare-${vue}-micro.png`), fullPage: true });
+      await pg.locator('[data-cd-statut-choix="particulier"]').click();
+      await pg.waitForTimeout(200);
+      J.dit(vue, 'particulier : rien à l’URSSAF, aucune cotisation calculée', await pg.locator('[data-cd-urssaf="rien"]').count() === 1 && await pg.locator('[data-cd-apayer]').count() === 0);
+      await pg.screenshot({ path: path.join(SHOTS, `declare-${vue}-particulier.png`), fullPage: true });
+      if (vue === 'tel') {
+        await pg.selectOption('.cd-langue select', 'en');
+        await pg.waitForTimeout(400);
+        J.dit(vue, 'en anglais, le titre de la page change', /How much do I declare/.test(await pg.title()), await pg.title());
+        await pg.screenshot({ path: path.join(SHOTS, `declare-${vue}-en.png`), fullPage: true });
+      }
+      J.dit(vue, 'rien ne part : aucune requête /api ni /rest', !requetes.length, requetes.slice(0, 3).join(' '));
+      J.dit(vue, 'aucune erreur de page', !erreurs.length, erreurs.join(' | '));
+    } catch (e) { J.dit(vue, 'la page publique a levé', false, String((e && e.message) || e).split('\n')[0]); }
+    await ctx.close().catch(() => {});
+  }
+
+  // ── B. l'aide « Téléphone ou ordinateur ? » ──
+  const lignes = [...T.TELEPHONE.map((l) => `telephone.${l.id}`), ...T.ORDINATEUR.map((l) => `ordinateur.${l.id}`)];
+  for (const vue of ['tel', 'tel-sombre', 'ordi', 'ordi-sombre']) {
+    const { pg, ctx, J: JP } = await B.ouvrir(nav, vue, B.fabriquer());
+    try {
+      await B.demarrer(pg, ICI, 'journee');
+      await pg.goto(`${ICI}/?tab=settings&reglage=telephone-ordinateur`, { waitUntil: 'domcontentloaded' });
+      const vu = await pg.waitForSelector('[data-telephone-ordinateur]', { timeout: 60000 }).then(() => true).catch(() => false);
+      J.dit(vue, 'Paramètres → Aide → « Téléphone ou ordinateur ? » s’ouvre par son lien', vu);
+      if (!vu) { await pg.screenshot({ path: path.join(SHOTS, `aide-${vue}-absente.png`) }); continue; }
+      await pg.waitForTimeout(600);
+      const m = await pg.evaluate(() => {
+        const r = document.querySelector('[data-telephone-ordinateur]');
+        return { lignes: [...r.querySelectorAll('[data-tlo-ligne]')].map((e) => e.getAttribute('data-tlo-ligne')),
+          sansIcone: [...r.querySelectorAll('[data-tlo-ligne]')].filter((e) => !e.querySelector('.n-glyphe svg')).map((e) => e.getAttribute('data-tlo-ligne')),
+          boutons: r.querySelectorAll('button, [role="button"]').length, cotes: [...r.querySelectorAll('[data-tlo-cote]')].map((e) => e.getAttribute('data-tlo-cote')),
+          pourquoi: !!r.querySelector('[data-tlo-pourquoi]'), ia: /\bIA\b|intelligence artificielle/i.test(r.innerText), paire: /\bpaires?\b/i.test(r.innerText),
+          deborde: [...r.querySelectorAll('[data-tlo-ligne]')].filter((e) => e.scrollWidth > e.clientWidth + 1).length,
+          sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth };
+      });
+      J.dit(vue, `les ${lignes.length} lignes du module rendues, dans l’ordre`, lignes.length > 0 && m.lignes.join() === lignes.join(), m.lignes.join());
+      J.dit(vue, 'deux groupes : iPhone puis ordinateur, et un « Pourquoi ? » replié', m.cotes.join() === 'telephone,ordinateur' && m.pourquoi);
+      J.dit(vue, 'chaque ligne a son icône dessinée', !m.sansIcone.length, m.sansIcone.join());
+      J.dit(vue, 'aucun bouton (une aide à lire), aucune mention d’IA, jamais « paire »', m.boutons === 0 && !m.ia && !m.paire, JSON.stringify({ b: m.boutons, ia: m.ia, paire: m.paire }));
+      J.dit(vue, 'rien ne déborde', !m.deborde && m.sw <= m.cw + 1, `${m.deborde} · ${m.sw}/${m.cw}`);
+      J.dit(vue, 'aucune erreur de page', !JP.erreurs.filter((x) => /^pageerror/.test(x)).length, JP.erreurs.slice(0, 3).join(' | '));
+      await pg.locator('[data-telephone-ordinateur]').scrollIntoViewIfNeeded().catch(() => {});
+      await pg.screenshot({ path: path.join(SHOTS, `aide-${vue}.png`) });
+    } catch (e) { J.dit(vue, 'l’aide a levé', false, String((e && e.message) || e).split('\n')[0]); }
+    await ctx.close().catch(() => {});
+  }
+  await nav.close(); srv.close();
+  const ko = J.fin(SHOTS); process.exit(ko ? 1 : 0);
+})();

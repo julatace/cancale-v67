@@ -63,8 +63,7 @@ fieldset.cd-carte > legend.cd-h2 + * { clear: both; }
 .cd-taux { display: grid; gap: 10px; }
 .cd-taux .cd-champ { max-width: 160px; }
 .cd-pilules { display: flex; flex-wrap: wrap; gap: 6px; }
-.cd-pilule { min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--cd-filet); background: transparent; color: var(--cd-encre); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; position: relative; }
-.cd-pilule::after { content: ""; position: absolute; inset: -4px 0; }
+.cd-pilule { min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--cd-filet); background: transparent; color: var(--cd-encre); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; position: relative; }
 .cd-pilule[aria-pressed="true"] { background: var(--cd-voile); border-color: var(--cd-encre); }
 
 .cd-resultat { margin-top: 16px; }
