@@ -893,6 +893,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
         <div className="n-v4-journee">
           {coqueOrdi ? <header className="n-tb-tete" data-tb-tete-tablette=""><div className="n-tb-gauche"><h1 className="n-tb-titre">{titre}</h1></div>{teteDroite}</header> : null}
           {coqueOrdi ? <PlaceRobot ecran="journee" marge={{ marginLeft: 16, marginRight: 16 }}/> : null}
+          {/* (14 déc., ordi-sobre) À l'ordinateur la coque ne pose pas « N choses à régler » en tête de Messages (App.jsx, `!ordi`) :
+              la ligne reste ICI, sous le titre, comme dans l'ancienne grille — aucune alerte ne disparaît de l'ordinateur. */}
+          {ordinateur ? <div data-tb="alertes"><LigneAlertes Icon={Icon}/></div> : null}
           {/* (9 déc., retirer-partout-auto — Julien : « tu proposes au vendeur d'aller retirer lui-même les articles ») une vente
               prouvée encore en ligne ailleurs : SA carte, en tête, seulement tant qu'il y a quelque chose à retirer (connue dès la
               première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}
