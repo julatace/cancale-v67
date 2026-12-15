@@ -66,7 +66,7 @@ const TOUS = [
   { cle: 'espace-ebay', url: '?tab=espace_ebay' },
   { cle: 'espace-vestiaire', url: '?tab=espace_vestiaire' },
   { cle: 'fiche', url: '?tab=annonces', evt: ev('vrm:fiche-paire', '103') },
-  { cle: 'publier-ailleurs', url: '?tab=annonces', evt: ev('vrm:publier-ailleurs', { num: '3', site: 'leboncoin' }) },
+  { cle: 'publier-ailleurs', url: '?tab=annonces', evt: ev('vrm:publier-ailleurs', { num: '3267', site: 'leboncoin' }) },
 ];
 const VOULUS = liste('ECRANS', TOUS.map((e) => e.cle).join(','));
 const ECRANS = TOUS.filter((e) => VOULUS.includes(e.cle));
@@ -164,10 +164,12 @@ async function principal() {
   try {
     for (const W of LARGEURS) for (const th of THEMES) for (const e of ECRANS) {
       if (!nav.isConnected()) { await nav.close().catch(() => {}); nav = await lancer(); }
-      if ((await ecran(nav, W, th, e)) === 'crash') {
+      // Une vue qui ne rend pas la main en 150 s (machine chargée) : navigateur fermé, vue rejouée.
+      const borne = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r('crash'), 150000))]);
+      if ((await borne(ecran(nav, W, th, e))) === 'crash') {
         console.log(`  ↻ ${e.cle} ${W} ${th} : onglet tué (mémoire), navigateur relancé, vue rejouée`);
         await nav.close().catch(() => {}); await memoireLibre(); nav = await lancer();
-        await ecran(nav, W, th, { ...e, rejoue: true });
+        if ((await borne(ecran(nav, W, th, { ...e, rejoue: true }))) === 'crash') { rouges++; console.log(`  ❌ ${e.cle} ${W} ${th} : pas de réponse en 150 s`); await nav.close().catch(() => {}); nav = await lancer(); }
       }
     }
   } finally { await nav.close().catch(() => {}); P.srv.close(); }
