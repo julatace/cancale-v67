@@ -18,6 +18,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
     de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
   },
+  'ventes-iphone': {
+    en: ['Sales on iPhone: right numbers and counts', 'Each Vinted sale’s No., the date first, nothing cut off.'],
+    es: ['Ventas en iPhone: N.º y cifras correctas', 'El N.º de cada venta de Vinted, la fecha primero, nada cortado.'],
+    it: ['Vendite su iPhone: N. e conteggi giusti', 'Il N. di ogni vendita Vinted, prima la data, niente tagliato.'],
+    de: ['Verkäufe auf dem iPhone: Nr. und Zahlen stimmen', 'Die Nr. jedes Vinted-Verkaufs, zuerst das Datum, nichts abgeschnitten.'],
+  },
   'favoris-auto-lots': {
     en: ['Favourites: a bundle, and the robot tells you', 'Several items liked: one bundle. The robot says where it’s at.'],
     es: ['Favoritos: un lote, y el robot avisa', 'Varios artículos con me gusta: un lote. El robot dice cómo va.'],
