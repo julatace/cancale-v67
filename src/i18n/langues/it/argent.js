@@ -108,4 +108,6 @@ export default {
   "ac.dr.commentOui": "Versamento liberatorio: il fatturato si riporta a titolo informativo, l’imposta è già pagata con i contributi. Notice 2042-C-PRO letta il 29 ottobre 2026.",
   "ac.dr.commentDate": "Una vendita conta nell’anno del suo versamento («Ordine concluso»). Senza data di versamento non è in nessun mese: è indicata a parte, mai indovinata.",
   "ac.dr.voir": "L’importo, la casella e la fonte: «La tua dichiarazione dei redditi», più in alto.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ac.qr.peuCourt": "Non ancora abbastanza vendite collegate",
 };

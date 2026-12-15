@@ -37,4 +37,13 @@ export default {
   "ad.dort.horsMeuble": "Not stored yet",
   "ad.dort.partielCourt": "a reading is missing",
   "ad.dort.partiel": "A listings or dates read is missing: amounts are minimums.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ad.cr.vendus": { one: "{n} sold", other: "{n} sold" },
+  "ad.cr.moitie": "half in under {j} d",
+  "ad.cr.moitieJour": "half in under a day",
+  "ad.cr.moyenne": "Average",
+  "ad.cr.marge": "Margin",
+  "ad.cr.reste": "Left per sale",
+  "ad.cr.enLigne": "Average time online",
+  "ad.cr.jours": { one: "{n} day", other: "{n} days" },
 };

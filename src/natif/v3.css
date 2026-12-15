@@ -558,6 +558,8 @@ html[data-etat-flotte] .vrm-main::after { content: '' !important; display: block
   html:root:root body .vrm-main :is(.vrm-set-liste, .v2-pm-liste, .vrm-set-carte) { border: 0 !important; border-radius: 18px !important; background: var(--n-v3-surface) !important; box-shadow: var(--n-v3-relief) !important; overflow: hidden !important; }
   /* (8 déc.) Organisation (une page de Paramètres) : la tête v3 porte « Organisation » — son titre ne se redit pas sous elle (le reste de l’en-tête reste). */
   :root body .vrm-main .ops-entete-doublon h2 { display: none !important; }
+  /* (15 déc., zéro défaut) le surtitre « Paramètres » restait seul au-dessus du titre caché : il part avec lui. */
+  :root body .vrm-main .ops-entete-doublon .ops-surtitre { display: none !important; }
   /* Masqués (une page de Paramètres) : le même — son grand titre est dans la tête v3 ; sa phrase reste. */
   :root body .vrm-main [data-ecran-masques] h1 { display: none !important; }
   /* La vitrine v3 d'Achats : la barre « Points relais » à part ne se pose plus (les points sont les en-têtes de la liste ; « ⋯ » l'ouvre). */

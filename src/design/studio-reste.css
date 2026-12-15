@@ -143,6 +143,8 @@
   :root:root:root:root:root:root body .vrm-cx .vrm-cx-apercu > span { display: block; background: #1C1C20; padding: 6px; border-radius: 40px; box-shadow: var(--sb-ombre-avant); }
   :root:root:root:root:root:root body .vrm-cx .vrm-cx-apercu img { display: block; width: 100%; height: auto; border-radius: 34px; }
   :root:root:root:root:root:root body .vrm-cx .vrm-cx-apercu figcaption { margin-top: 12px; font-size: 12px; line-height: 1.4; color: var(--sb-encre-2) !important; text-align: center; }
+  /* (15 déc., zéro défaut) Le titre ne passe plus sous l'aperçu du téléphone (« Ton espace de revendeu[r] » recouvert à 1512) : 460 px, avant l’aperçu. */
+  :root:root:root:root:root:root body .vrm-cx .vrm-cx-titre { max-width: 460px !important; }
 }
 @media (min-width: 900px) {
   :root:root:root:root:root:root body .vrm-cx .vrm-cx-marque { justify-content: flex-start !important; }

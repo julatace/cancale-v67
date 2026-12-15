@@ -41,6 +41,9 @@ import { tr } from '../i18n/index.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
 import { cx, focusables, mouvementReduit, portailNatif, useDernier, useEntree } from './outils.js';
 import { Glyphe } from './icones.jsx';
+import { motsInsecables } from '../motsInsecables.jsx';
+// (15 déc., zéro défaut) Un grand titre ne se coupe jamais au trait d'union (« Import des e-/mails Vinted ») : le texte ne change pas.
+const titreInsecable = (t) => (typeof t === 'string' ? motsInsecables(t) : t);
 import { useSaisieDifferee } from '../composants/saisieDifferee.jsx';
 import { requeteDeLaVoix } from '../rechercheVocale.js';
 import { voixDisponible, VOIX, ecouter, ecouteEnCours, annulerVoix, effacerErreurVoix } from '../dicteeNavigateur.js';
@@ -227,7 +230,7 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
   if (v3) {
     const barre = (
       <header className="n-barre-titre n-v3-tete" ref={refBarre} data-n-tete="" data-v3-tete="" data-v3-titre-dessous={titreDessous ? '' : undefined} {...(attrs || {})}>
-        <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titre}</h1>}</div>
+        <div className="n-barre-gauche">{gauche}{titreDessous ? null : <h1 className="n-v3-titre" ref={refH1}>{titreInsecable(titre)}</h1>}</div>
         <div className="n-barre-droite">{actions}</div>
       </header>
     );
@@ -239,7 +242,7 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
         {titreDessous ? (
           <div className="n-v3-bloc" data-v3-bloc="">
             {barre}
-            <div className="n-v3-titre-ligne" data-v3-titre-ligne=""><h1 className="n-v3-titre-dessous" ref={refH1}>{titre}</h1></div>
+            <div className="n-v3-titre-ligne" data-v3-titre-ligne=""><h1 className="n-v3-titre-dessous" ref={refH1}>{titreInsecable(titre)}</h1></div>
           </div>
         ) : barre}
         {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
@@ -253,7 +256,7 @@ export function TetePage({ titre = '', grandTitre = true, gauche = null, actions
         <div className="n-barre-centre" aria-hidden={grandTitre ? 'true' : undefined}>{titre}</div>
         <div className="n-barre-droite">{actions}</div>
       </header>
-      {grandTitre && titre ? <h1 className="n-grand-titre" ref={refTitre}>{titre}</h1> : <div className="n-tete-repere" ref={refTitre} aria-hidden="true"/>}
+      {grandTitre && titre ? <h1 className="n-grand-titre" ref={refTitre}>{titreInsecable(titre)}</h1> : <div className="n-tete-repere" ref={refTitre} aria-hidden="true"/>}
       {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
     </>
   );
@@ -268,7 +271,7 @@ export function Page({ titre = '', actions = null, recherche = null, avantRecher
   if (interieure) {
     return (
       <div className={cx('n-page-contenu', className)} onKeyDown={fleches} data-n-avec-plein={plein ? '' : undefined} {...(attrs || {})}>
-        {coque.titreOrdi && titre ? <h1 className="n-grand-titre" data-n-titre-ordi="">{titre}</h1> : null}
+        {coque.titreOrdi && titre ? <h1 className="n-grand-titre" data-n-titre-ordi="">{titreInsecable(titre)}</h1> : null}
         {avantRecherche}
         {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
         {children}
@@ -283,7 +286,7 @@ export function Page({ titre = '', actions = null, recherche = null, avantRecher
         <div className="n-barre-centre" aria-hidden="true">{titre}</div>
         <div className="n-barre-droite">{actions != null ? actions : (coque ? coque.actions : null)}</div>
       </header>
-      {titre ? <h1 className="n-grand-titre" ref={refTitre}>{titre}</h1> : null}
+      {titre ? <h1 className="n-grand-titre" ref={refTitre}>{titreInsecable(titre)}</h1> : null}
       {avantRecherche}
       {recherche ? <div className="n-page-recherche">{recherche}</div> : null}
       <ContexteCoque.Provider value={coque ? { ...coque, titreRendu: true } : { titreRendu: true, voletDetail: null }}>

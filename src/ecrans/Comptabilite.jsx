@@ -797,7 +797,7 @@ import { fusionAchatsImportes, ventilationImport } from '../importAchatsCsv.js';
 import { ImportAchatsCsvFeuille } from '../composants/ImportAchatsCsv.jsx';
 // (1er déc., republier-main) Republier à la main sans extension : ordre, suppression différée, identité par la marque à clé.
 import { republiables as republiablesRC, reprenableParMarque as reprenableParMarqueRC, refuseePour as refuseePourRC, CLE_REFUS as CLE_REFUS_RC } from '../reconnu/regle.js';   // (14 déc., filigrane-dossiers) la marque suit la paire d'un compte à l'autre
-import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination } from '../republierMain.js';
+import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination, attenteRepubMain, marqueDeLaSource, cloreSuiviPrecedent } from '../republierMain.js';
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
@@ -16485,6 +16485,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       if (!num && eaDec && eaDec.action === 'lire' && !echuQ(it)) continue;   // (11 déc.) filigrane pas encore lu : ni N° neuf, ni question (24 h au plus)
       // (14 déc.) Marque d'un dossier déjà sur une AUTRE annonce présente : ni son N°, ni un neuf — un conflit DIT (src/reconnu/).
       if (!num && eaDec && eaDec.conflit && eaDec.porte) { if (typeof eaConflits !== 'undefined') eaConflits.push(conflitRC(it, eaDec)); continue; }
+      // (15 déc., numeros-filigrane — src/republierMain.js `attenteRepubMain`) <repub-main-attente> LA NOUVELLE D'UNE REPUBLICATION À
+      // LA MAIN : sa marque est celle d'un suivi ouvert (l'ancienne encore là), ou ses photos pas encore lues alors qu'un suivi de CE
+      // compte attend sa nouvelle ⇒ ni N° neuf, ni question (24 h au plus) : la reprise lui remet SON N° dès que le lien est fait.
+      // Lue en entier SANS marque ⇒ « N° 212 republiée ? » à SON toucher (la question d'une republiée), jamais un N° deviné.
+      if (!num && typeof attenteRepubMain === 'function' && typeof repubMainEff !== 'undefined' && !echuQ(it)) {
+        const rmA = attenteRepubMain({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), creeMs: dateMiseEnLigneMs(it, listingDates), code: (eaMarques && eaMarques[String(it.id)]) || '', sans: !!(eaMarquesSans && eaMarquesSans.has(String(it.id))), suivis: repubMainEff, reponse: (typeof reponsesRep !== 'undefined' && reponsesRep) ? reponsesRep[String(it.id)] : null });
+        if (rmA === 'attendre') continue;
+        if (rmA && rmA.action === 'proposer') { republieAttente.push(String(it.id)); republiePropositions.push({ id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), candidats: rmA.candidats, raison: 'repub-main-sans-marque' }); continue; }
+      }
+      // </repub-main-attente>
       if (!num && eaDec && eaDec.action === 'attendre' && !echuQ(it)) { eaAttente.push({ cible: cibleAnnonceEA(it.id), sorte: 'annonce', id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), marque: it.brand || '', candidats: eaDec.candidats }); continue; }
       // </en-attente-annonce>
       // Prochain numéro = le premier JAMAIS UTILISÉ. `taken` contient tous les
@@ -16592,7 +16602,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // arrivent souvent APRÈS les annonces. Sans elle, une annonce déjà rendue
   // garderait le numéro neuf qu'on vient justement d'éviter.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques, eaMarquesSans, sfTick]);
+  }, [listings.items, masqueesSurEtagere, listings.complets, cloudReady, numVentesParIdentite, sales.items, txnPret, verNumTick, listingDates, reservesNum, recreesEff, repubMain, repubMainEff, empreintesVinted, venduesVinted, pairsLost, reponsesRepubTick, eaTick, eaMarques, eaMarquesSans, sfTick]);
   // (15 nov., src/republieTelephone.js) LA MÉMOIRE DES EMPREINTES DES FICHES NUMÉROTÉES : l'extension efface
   // celle d'une annonce supprimée ; VRM la garde (60 jours) pour reconnaître sa republication.
   useEffect(() => {
@@ -35143,13 +35153,21 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         // (1er déc., republier-main) LA MARQUE À CLÉ de cette republication : SA clé, et l'identifiant opaque (celui du suivi, sinon
         // un neuf tiré une fois pour cette ouverture, jamais l'un de ceux déjà donnés aux dossiers ou aux suivis).
         const cleM = (()=>{ try { return cleMarqueVendeur(); } catch (_) { return null; } })();
-        const idM = s && s.marqueId ? Number(s.marqueId) : (repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id) ? repubMarqueNeuve.mid : null);
+        // (15 déc., numeros-filigrane — src/republierMain.js `marqueDeLaSource`) L'annonce de départ porte DÉJÀ sa marque (republiée
+        // à la main, ou publiée depuis l'atelier) : le MÊME identifiant est repris — un neuf par-dessus ferait deux marques, illisibles.
+        const idSrcM = !(s && s.marqueId) && typeof marqueDeLaSource === 'function' ? marqueDeLaSource({ codeSource: eaMarques ? eaMarques[String(paire.id)] : '', suivis: repubMain, fiches: load('vrm_fiches_neuves', {}) || {}, ancienId: paire.id }) : null;
+        const idM = s && s.marqueId ? Number(s.marqueId) : idSrcM || (repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id) ? repubMarqueNeuve.mid : null);
         if (!idM && !(repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id))) { const pris = idsMarquePris({ fiches: load('vrm_fiches_neuves', {}) || {}, suivis: repubMain }); const idP = String(paire.id); import('../enAttente/filigraneCle.js').then(({ nouvelId }) => setRepubMarqueNeuve({ id:idP, mid: nouvelId(pris) || null }), () => setRepubMarqueNeuve({ id:idP, mid:null })); }
         const marqueM = cleM && idM ? { cle: cleM, id: idM } : (cleM === null || (repubMarqueNeuve && repubMarqueNeuve.id === String(paire.id) && !repubMarqueNeuve.mid) ? 'manque' : null);
         const comptesM = (accounts||[]).filter(a=>a && /^\d{1,15}$/.test(String(a.vinted_user_id||''))).map(a=>({ uid:String(a.vinted_user_id), nom:accNameOf(a), domain:a.domain||'www.vinted.fr' }));
         const base0 = { uid:paire.uid, num:paire.numero||'', titre:paire.titre||'', domain:paire.domain, ...marque };
         const ecrireM = (patch)=>{ const s0 = repubMain[String(paire.id)] || null; poserRepubMain(paire.id, { ...(s0 ? {} : { ...base0, at:new Date().toISOString() }), ...patch }); };
-        const photosM = ()=>{ if (!idM) return; ecrireM({ marqueId:idM, marquees:true, dest:destM, photosAt:new Date().toISOString() }); };
+        // (15 déc., numeros-filigrane) Le suivi d'AVANT dont l'identifiant est repris est clos (sa nouvelle = l'annonce de départ d'aujourd'hui).
+        const cloreM = ()=>{ if (!idSrcM || typeof cloreSuiviPrecedent !== 'function') return; const pts = cloreSuiviPrecedent({ x:idSrcM, suivis:repubMain, ancienId:String(paire.id) }); for (const [anc, pt] of Object.entries(pts)) poserRepubMain(anc, pt); };
+        const photosM = ()=>{ if (!idM) return; cloreM(); ecrireM({ marqueId:idM, marquees:true, dest:destM, photosAt:new Date().toISOString(), ...(s && s.marqueesAt ? {} : { marqueesAt:new Date().toISOString() }) }); };
+        // (15 déc., numeros-filigrane) Dès que ses photos sont marquées ET relues (avant tout enregistrement) : le suivi porte l'identifiant
+        // de marque — s'il publie la nouvelle avant d'avoir tout enregistré, l'extension la lit et la numérotation n'y pose aucun N° neuf.
+        const marqueesM = ()=>{ if (!idM || (s && s.marqueId && s.marqueesAt)) return; cloreM(); ecrireM({ marqueId:idM, marquees:true, dest:destM, marqueesAt:new Date().toISOString() }); };
         const photosOuiM = async ()=>{ const ok = await askConfirm({ title: tr('rgm.oui.titre'), desc: tr('rgm.oui.desc'), ok: tr('rgm.oui.ok') }); if (ok) ecrireM({ dest:destM, photosOuiAt:new Date().toISOString(), ...(idM ? { marqueId:idM } : {}) }); };
         const destChoixM = (uid)=>{ setRepubDestM({ id:String(paire.id), uid:String(uid) }); if (repubMain[String(paire.id)]) poserRepubMain(paire.id, { dest:String(uid) }); };
         // SA suppression, TOUJOURS sur son clic : 'moi' (il l'a fait lui-même) · 'ext' (extension connectée à CE compte) ·
@@ -35172,7 +35190,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           else if (voie === 'ext' && r && r.verdict) { toast(tr('rgm.toast.passePlusTard')); }
           else toast(tr('rgm.toast.rate'));
         };
-        return <RepublierALaMain key={paire.uid+':'+paire.id} paire={paireM} comptes={comptesM} dest={destM} onDest={destChoixM} filigrane={marqueM} onPhotos={photosM} onPhotosOui={photosOuiM} onSupprimer={supprimerM} rang={rangM} onSuivante={suivanteM} encours={fileM ? fileM.encours || null : null} suivi={s} candidats={cands} etatSuivi={etatS} ancienne={ancienneM} onFini={finiM} onToutes={toutesM} onDebut={debut} onClose={fermerM} onRelire={()=>loadListings(true)}
+        return <RepublierALaMain key={paire.uid+':'+paire.id} paire={paireM} comptes={comptesM} dest={destM} onDest={destChoixM} filigrane={marqueM} onMarquees={marqueesM} onPhotos={photosM} onPhotosOui={photosOuiM} onSupprimer={supprimerM} rang={rangM} onSuivante={suivanteM} encours={fileM ? fileM.encours || null : null} suivi={s} candidats={cands} etatSuivi={etatS} ancienne={ancienneM} onFini={finiM} onToutes={toutesM} onDebut={debut} onClose={fermerM} onRelire={()=>loadListings(true)}
           onDelier={()=>poserRepubMain(paire.id, { nouvelId:null, nouveauTitre:null, lieAt:null, ...(s && s.par === 'marque' ? { marqueRefusee:String(s.nouvelId||''), par:null } : {}) })}
           onLier={async (c)=>{ const ok = await askConfirm({ title:`C’est bien ${motsVendeur().meme} ?`, desc:`« ${c.titre||'Sans titre'} » est la nouvelle annonce de « ${paire.titre||'l’ancienne'} ».${paire.numero?`\nLe N°${paire.numero} passera dessus dès que l’ancienne ne sera plus du tout sur Vinted.`:''}`, ok:'Oui, c’est elle' });
             if (!ok) return; if (!s) debut(); poserRepubMain(paire.id, { uid:paire.uid, num:paire.numero||'', titre:paire.titre||'', nouvelId:String(c.id), nouveauTitre:c.titre||'', lieAt:new Date().toISOString(), ...marque, ...(s?{}:{ at:new Date().toISOString() }) }); }}/>;

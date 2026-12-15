@@ -87,8 +87,10 @@ export function liensParMarque(suivis, { marques, compteDe, fiches } = {}) {
   if (!suivis || typeof suivis !== 'object' || !marques || typeof marques !== 'object') return out;
   const qui = typeof compteDe === 'function' ? compteDe : () => '';
   // Combien de fois chaque identifiant est donné (suivis + fiches) : deux fois ⇒ aucune identité.
+  // (15 déc., numeros-filigrane) Un suivi CLOS (sa nouvelle désignée et écrite) ne compte plus : l'identifiant de marque suit
+  // l'ARTICLE d'une republication à l'autre (`marqueDeLaSource`) — le suivi d'avant, clos, ne le dispute plus au suivant.
   const nb = new Map();
-  for (const x of Object.values(suivis)) { const m = marqueDe(x); if (m != null) nb.set(m, (nb.get(m) || 0) + 1); }
+  for (const x of Object.values(suivis)) { const m = marqueDe(x); if (m != null && !str(x && x.nouvelId)) nb.set(m, (nb.get(m) || 0) + 1); }
   for (const f of Object.values(fiches && typeof fiches === 'object' ? fiches : {})) { const m = Number(f && f.marqueId); if (idMarqueOk(m)) nb.set(m, (nb.get(m) || 0) + 1); }
   // Les annonces par code lu.
   const parCode = new Map();
@@ -121,3 +123,64 @@ export function suivisAvecMarques(suivis, liens) {
 }
 // Le compte où chercher la nouvelle (les candidats de SON clic) : la destination, sinon le compte d'origine.
 export function compteDestination(s, uidOrigine) { return s && uidOk(s.dest) ? str(s.dest) : str(uidOrigine); }
+
+// ── (15 déc., numeros-filigrane) LE N° NE SE PERD JAMAIS ENTRE L'ANCIENNE ET LA NOUVELLE ─────────────────────────────
+// Julien (15 déc.) : « tu dois être sûr à 100 % que l'application et l'extension vont reconnaître parfaitement les
+// numéros associés à chaque article que je vais republier ou que je vais publier à l'aide du filigrane ».
+//
+// 1. L'IDENTIFIANT DE MARQUE SUIT L'ARTICLE. Une annonce déjà republiée à la main (ou publiée depuis l'atelier) porte
+//    déjà SA marque « kX » sur ses photos. La republier encore avec un identifiant NEUF posait une seconde marque par-dessus :
+//    deux marques ⇒ « pas su » (mesuré : la nouvelle annonce n'était plus jamais reconnue, et la relecture bloquait
+//    l'enregistrement des photos). L'identifiant LU sur l'annonce de départ (`codeSource`, lu par l'extension avec SA clé)
+//    est donc REPRIS : la même marque, renforcée. Porté par plusieurs suivis ouverts ou fiches ⇒ null (rien de deviné).
+export function marqueDeLaSource({ codeSource, suivis, fiches, ancienId } = {}) {
+  const m = /^k(\d{1,7})$/.exec(str(codeSource)); const x = m ? Number(m[1]) : null;
+  if (!idMarqueOk(x)) return null;
+  let n = 0;
+  for (const [anc, s] of Object.entries(suivis && typeof suivis === 'object' ? suivis : {})) if (anc !== str(ancienId) && marqueDe(s) === x && !str(s && s.nouvelId)) n++;
+  for (const f of Object.values(fiches && typeof fiches === 'object' ? fiches : {})) if (Number(f && f.marqueId) === x) n++;
+  return n > 1 ? null : x;
+}
+// Le suivi d'AVANT dont l'identifiant est repris : sa nouvelle annonce EST l'annonce de départ d'aujourd'hui (c'est la marque
+// lue qui le prouve). Rend { [ancienId]: patch } à écrire (nouvelId posé, par: 'marque') — jamais un lien déjà posé changé.
+export function cloreSuiviPrecedent({ x, suivis, ancienId } = {}) {
+  const out = {};
+  if (!idMarqueOk(Number(x)) || !idAnnonceOk(ancienId)) return out;
+  for (const [anc, s] of Object.entries(suivis && typeof suivis === 'object' ? suivis : {})) {
+    if (anc === str(ancienId) || marqueDe(s) !== Number(x) || str(s && s.nouvelId)) continue;
+    out[anc] = { nouvelId: str(ancienId), par: 'marque', lieAt: new Date().toISOString() };
+  }
+  return out;
+}
+// 2. AUCUN N° NEUF POUR LA NOUVELLE TANT QUE LE LIEN N'EST PAS FAIT. La numérotation (Comptabilité, <numerotation-passage>)
+//    demande, avant de donner un N° NEUF à une annonce sans identité :
+//      · elle porte la marque d'un suivi OUVERT (aucune nouvelle désignée, ou CELLE-CI) de CE compte, qui a un N° à remettre, ⇒ 'attendre' : c'est l'article republié,
+//        la reprise lui remet SON N° dès que l'ancienne est partie (deux annonces présentes ne portent jamais un N°) ;
+//      · ses photos PAS ENCORE LUES alors qu'un suivi ouvert de CE compte a ses photos marquées prêtes depuis avant sa mise en
+//        ligne (72 h au plus) ⇒ 'attendre' : une photo pas lue ne vaut pas « article neuf » ;
+//      · lue EN ENTIER sans marque (`sans`) dans ces mêmes conditions ⇒ { action: 'proposer', candidats } : « N° 212
+//        republiée ? » à SON toucher (jamais deviné) ; son « Non » (`reponse`, vrm_republie_reponses) écarte ces anciennes.
+//    Sinon null (la suite d'avant décide). Comme toute attente d'identité (14 déc., numeros-partout) : 24 h au plus (`echuQ`),
+//    puis un N° neuf que la reprise remplace dès que le lien est fait (le N° neuf reste brûlé, §5). Pure : la numérotation et scripts/audit-numeros-filigrane.cjs l'exécutent.
+export const FENETRE_REPUB_MAIN_MS = 72 * 3600e3;
+export const AVANCE_REPUB_MAIN_MS = 3600e3;
+const msDe = (v) => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : Date.parse(v); return Number.isFinite(n) ? (n < 1e12 ? n * 1000 : n) : null; };
+export function attenteRepubMain({ itemId, uid, creeMs, code, sans = false, suivis, reponse = null, maintenant = Date.now() } = {}) {
+  const u = str(uid), c = str(code);
+  const ouverts = Object.entries(suivis && typeof suivis === 'object' ? suivis : {})
+    .filter(([anc, s]) => s && anc !== str(itemId) && (!str(s.nouvelId) || str(s.nouvelId) === str(itemId)) && str(s.num) && !s.annulee && s.marquees && marqueDe(s) != null && uidOk(u) && compteDestination(s, s.uid) === u);
+  const k = /^k(\d{1,7})$/.exec(c);
+  if (k) {
+    return ouverts.some(([, s]) => marqueDe(s) === Number(k[1])) ? 'attendre' : null;
+  }
+  if (c) return null;                                   // l'ancienne marque (un N°) : la suite d'avant
+  const t = msDe(creeMs);
+  if (t == null || maintenant - t > FENETRE_REPUB_MAIN_MS) return null;
+  const refus = new Set(reponse && reponse.choix === 'non' && Array.isArray(reponse.anciens) ? reponse.anciens.map(String) : []);
+  const prets = ouverts.filter(([anc, s]) => { const p = msDe(s.marqueesAt) ?? msDe(s.photosAt) ?? msDe(s.at); return !refus.has(anc) && p != null && t >= p - AVANCE_REPUB_MAIN_MS; });
+  if (!prets.length) return null;
+  // Lue EN ENTIER sans marque (photos recadrées, filtrées, remplacées…) alors qu'un suivi de CE compte attend sa nouvelle : jamais
+  // un N° deviné, jamais un N° neuf posé d'office — la question « N° 212 republiée ? » à SON toucher (son « Non » est gardé).
+  if (sans) return { action: 'proposer', candidats: prets.map(([anc, s]) => ({ id: str(anc), numero: str(s.num), title: str(s.titre), photo: s.photo || null, origine: 'repub-main' })) };
+  return 'attendre';
+}
