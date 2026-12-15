@@ -37,4 +37,13 @@ export default {
   "ad.dort.horsMeuble": "Non ancora sistemati",
   "ad.dort.partielCourt": "manca una lettura",
   "ad.dort.partiel": "Manca una lettura di annunci o date: gli importi sono minimi.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ad.cr.vendus": { one: "{n} venduto", other: "{n} venduti" },
+  "ad.cr.moitie": "metà in meno di {j} g",
+  "ad.cr.moitieJour": "metà in meno di un giorno",
+  "ad.cr.moyenne": "Media",
+  "ad.cr.marge": "Margine",
+  "ad.cr.reste": "Resta per vendita",
+  "ad.cr.enLigne": "Online in media",
+  "ad.cr.jours": { one: "{n} giorno", other: "{n} giorni" },
 };

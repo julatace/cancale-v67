@@ -4624,3 +4624,35 @@ réussies (`listings.incomplet` ⇒ rien, voulu).
 
 ## Déplacé de CLAUDE.md §9 le 14 déc. 2026 (tel quel)
 - **13 déc. · Pop-up en île, aux couleurs du thème (ile-retour-13dec)** : SA décision (« c'est des pop-up comme ça. Parfait ») : la capsule fine d'avant le 12 déc. revient pour TOUTES les notifications (une file, `src/natif/ile.js`), fond = carte du thème, texte = son encre ; remplace la carte d'iPhone du 12 déc. `2026-12-13-ile-retour.md`. Geste : aucun.
+
+## 14 déc. 2026 · L'ordinateur, simple et sobre comme l'iPhone (branche `claude/ordi-sobre-14dec`)
+Julien, photo d'Argent → Statistiques sur son MacBook : « ça pue la merde » ; « regarde les finitions de merde des boutons, je veux
+que ce soit pareil que l'iPhone ». Trois tours, validés par lui. Tout est dans `src/natif/ordi-sobre.css` (importé en dernier par
+`src/natif/index.js`), sections numérotées ; aucun chiffre ni aucune règle métier ne change.
+- **Boutons** : à 1512 chaque famille (bouton blanc, pilule, segmenté, case chiffrée, rangée v4, rond) a le dessin du téléphone
+  (hauteur peinte, rayon, police, fond, encre). Les retouches d'ordinateur de `v4-ordinateur.css` qui les redessinaient sont retirées ;
+  `--n-encre` de l'ordinateur sombre = celle du téléphone (#F1F4F2). Le segmenté : la pastille DANS son rail (`background-color` +
+  `background-clip: padding-box` — le raccourci `background:` remettait le clip à zéro).
+- **Colonne centrée** (§9) : ≥ 1024 px, le contenu de chaque écran principal dans une colonne de 880 px au CENTRE de la zone,
+  1 180 pour Messages, Ventes et Annonces (tableaux) ; Aujourd'hui garde ses deux colonnes de 1 180. Les ronds de la tête suivent
+  le bord droit de la colonne. Le contenu vit sous `.vrm-ecrans-gardes > .vrm-ecran-vivant > *` (deux `display: contents`).
+- **Argent** : Bénéfice et Vendu/Reçu en deux tuiles égales ; bénéfice inconnu = « — », sa raison sous « Pourquoi ? » ; un graphique
+  sans donnée = UNE ligne (« Ouvre Ventes une fois » écrit une seule fois à l'écran, décision du coordinateur) ; le « ⋯ » sur l'axe
+  des pilules.
+- **Ventes, Annonces** : chaque rangée de filtres sur une ligne, « Comptes » après les sites ; article 40 % (`max-width: 0`, s'abrège
+  plutôt que de pousser le tableau à 1 280 volet ouvert), rangées de 64, l'↕ d'une colonne de nombres AVANT son nom.
+- **L'île** (`src/natif/Ile.jsx`, `libre`) : reste en haut au centre (décision du 13 déc.) mais ne couvre jamais les lettres du grand
+  titre — elle s'arrête 16 px avant, ou passe sous le titre s'il ne lui laisse pas sa largeur minimale.
+- **Barre latérale** : « Nouveau » = la pilule, une entrée = le texte d'une rangée, l'active sur la surface d'une carte, titres de
+  groupe au style `Lab`. Feuille « Tout le stock » (390) : rien de collé à une barre absente, gouttière de 16.
+- **Preuves** : banc `scripts/bancs/ordi-sobre.cjs` (P parité, S rail, F feuille, C colonne, O une phrase, W filtres, H en-têtes,
+  X « ⋯ », I île, L, T, E), chaque partie rouge sur le code d'avant ; `PARTIES=` pour n'en lancer qu'une.
+- ⚠️ `largeur-ordi` (23 nov., « aucun vide à gauche ») date d'avant la colonne centrée : ses rouges sur L1/L2 contredisent cette
+  décision (voir le banc lui-même).
+
+### 15 déc. · Livraison (PR #2094) : ce que la CI a corrigé
+- **Aujourd'hui v4 à l'ordinateur** : « N choses à régler » restait sous le titre de l'ancienne grille ; la coque de l'ordinateur ne la pose pas en tête de Messages (`!ordi`). Elle est remise sous le titre de la v4 (`data-tb="alertes"`) : aucune alerte ne disparaît de l'ordinateur.
+- Bancs `offres-objectif`, `aujourdhui-portes-27nov`, `chiffres-coherents`, `compta-finitions`, `ce-matin` : à l'ordinateur, l'ÉCRAN décide (`data-v4-journee` sans choix de période ⇒ jugé comme le téléphone : porte des prix dans Argent, « à envoyer » dans Ventes, entrée Messages de la barre latérale) ; un build d'avant garde ses contrôles.
+- **Argent, graphique sans vente** : la zone garde sa hauteur (la resserrer quand « rien » arrive après la 1re image faisait remonter l'écran de 262 px — onglets-v3 V1, reproduit au ralenti ×6).
+- **Ventes, Annonces** : « Comptes » au bout de la ligne des sites (collé au dernier site, un site lu plus tard le poussait de 143 px — onglets-v3 V1) ; banc ordi-sobre W suit.
+- **Barre latérale** : titres de groupe sur 16 px de ligne (à 900 px de haut la colonne défilait de 8 px — navigation-tache J).
