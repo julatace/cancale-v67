@@ -63,8 +63,11 @@ Compte de l'onglet (`garde`), 50 actions/h et SA cadence, une requête à la foi
 - Une extension plus ancienne traite une tâche `attendre` comme une tâche ordinaire.
 - `prEtat` applique la règle Vinted (`manquesDepot`) à Leboncoin et Vestiaire aussi.
 - La liste des catégories sans taille est une heuristique de mots (`RE_SANS_TAILLE`).
-- Les cases de la description type sont en français dans le réglage (`{marque}`, `{modèle}`…), quelle que soit la langue.
-- La notification part dans la famille « rappels » ; les raisons d'arrêt du robot restent en français.
+- Les cases de la description type s'écrivent aussi dans SA langue (en {brand} {model} {size} {condition} {No.}, es, it, de — `PR_CASES`) ; une case VIDE reste écrite en français (« {taille} ») pour que la règle du dépôt la voie : dit dans « Pourquoi ? ».
+- La notification part dans la famille « rappels ». Les raisons d'arrêt du robot : traduites pour les raisons connues (`raisonDite`, vrm-capte.js), sinon une phrase courte traduite — jamais du français dans une autre langue.
+
+## Revue du coordinateur (15 déc., avant fusion)
+Photo absente ou 404 ⇒ emplacement neutre (fond + silhouette), jamais l'icône cassée (robot et panneau, banc avec une photo 404) ; « Choisir » au lieu de « Aucune » ; Réglages → Mise en ligne sans carte dans la carte, sous-titre court, un seul titre pour la description.
 
 ## Geste de Julien
 Installer l'extension 5.656.0.

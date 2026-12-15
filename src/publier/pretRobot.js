@@ -202,16 +202,23 @@ const prNPhotos = (f) => (f && f.depot && Array.isArray(f.depot.photos) ? f.depo
 // suivante est ôtée : jamais deux N° dans une description, la règle `numerodescription` lit LE N° de la fin).
 // La fiche garde le modèle et le dernier rendu (`descType`) : tant que la description EST ce rendu (il n'y a pas
 // touché), elle suit les champs ; dès qu'il la retouche, elle est à lui et n'est plus jamais réécrite.
-const PR_CASES = { marque: 'marque', modele: 'modele', taille: 'taille', etat: 'etat', 'n°': 'numero', no: 'numero', num: 'numero' };
+// Les cases s'écrivent dans SA langue aussi (15 déc. : « accepte aussi leur forme dans la langue de l'utilisateur ») :
+// fr {marque} {modèle} {taille} {état} {N°} · en {brand} {model} {size} {condition} {No.} · es {marca} {modelo} {talla} {estado} {N.º}
+// · it {marca} {modello} {taglia} {condizione} {N.} · de {Marke} {Modell} {Größe} {Zustand} {Nr.}.
+const PR_CASES = { marque: 'marque', modele: 'modele', taille: 'taille', etat: 'etat', 'n°': 'numero', no: 'numero', num: 'numero',
+  brand: 'marque', model: 'modele', size: 'taille', condition: 'etat', 'no.': 'numero', number: 'numero',
+  marca: 'marque', modelo: 'modele', talla: 'taille', estado: 'etat', 'n.º': 'numero', 'n.o': 'numero',
+  modello: 'modele', taglia: 'taille', condizione: 'etat', 'n.': 'numero',
+  marke: 'marque', modell: 'modele', 'große': 'taille', grosse: 'taille', zustand: 'etat', 'nr.': 'numero', nr: 'numero' };
 const sansAccent = (x) => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function prDescriptionType(modele, fiche) {
   const f = fiche && typeof fiche === 'object' ? fiche : {};
   let n = 0;
-  return String(modele == null ? '' : modele).replace(/\r/g, '').slice(0, 5000).replace(/\{\s*(N°|[A-Za-zÀ-ÿ_]{2,20})\s*\}/g, (tout, k0) => {
-    const k = PR_CASES[k0 === 'N°' ? 'n°' : sansAccent(k0)];
+  return String(modele == null ? '' : modele).replace(/\r/g, '').slice(0, 5000).replace(/\{\s*(N°|N\.º|N\.o|No\.|Nr\.|N\.|[A-Za-zÀ-ÿ_]{2,20})\s*\}/g, (tout, k0) => {
+    const k = PR_CASES[k0 === 'N°' ? 'n°' : k0 === 'N.º' ? 'n.º' : sansAccent(k0)];
     if (!k) return tout;
     if (k === 'numero') { n++; if (n > 1) return ''; return s(f.numero) || '{N°}'; }
-    return s(f[k]) || `{${k}}`;
+    return s(f[k]) || `{${k}}`;   // vide : la case canonique (« {taille} »), que la règle du dépôt voit et nomme
   }).replace(/[ \t]+\n/g, '\n').trim();
 }
 function prAvecDescriptionType(fiche) {

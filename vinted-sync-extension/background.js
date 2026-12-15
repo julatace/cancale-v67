@@ -50526,13 +50526,44 @@ ${desc}`);
     return { prete: !manque.length, manque, premier: manque[0] || "" };
   }
   var prNPhotos = (f) => f && f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
-  var PR_CASES = { marque: "marque", modele: "modele", taille: "taille", etat: "etat", "n°": "numero", no: "numero", num: "numero" };
+  var PR_CASES = {
+    marque: "marque",
+    modele: "modele",
+    taille: "taille",
+    etat: "etat",
+    "n°": "numero",
+    no: "numero",
+    num: "numero",
+    brand: "marque",
+    model: "modele",
+    size: "taille",
+    condition: "etat",
+    "no.": "numero",
+    number: "numero",
+    marca: "marque",
+    modelo: "modele",
+    talla: "taille",
+    estado: "etat",
+    "n.º": "numero",
+    "n.o": "numero",
+    modello: "modele",
+    taglia: "taille",
+    condizione: "etat",
+    "n.": "numero",
+    marke: "marque",
+    modell: "modele",
+    "große": "taille",
+    grosse: "taille",
+    zustand: "etat",
+    "nr.": "numero",
+    nr: "numero"
+  };
   var sansAccent = (x) => String(x).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   function prDescriptionType(modele, fiche) {
     const f = fiche && typeof fiche === "object" ? fiche : {};
     let n = 0;
-    return String(modele == null ? "" : modele).replace(/\r/g, "").slice(0, 5e3).replace(/\{\s*(N°|[A-Za-zÀ-ÿ_]{2,20})\s*\}/g, (tout, k0) => {
-      const k = PR_CASES[k0 === "N°" ? "n°" : sansAccent(k0)];
+    return String(modele == null ? "" : modele).replace(/\r/g, "").slice(0, 5e3).replace(/\{\s*(N°|N\.º|N\.o|No\.|Nr\.|N\.|[A-Za-zÀ-ÿ_]{2,20})\s*\}/g, (tout, k0) => {
+      const k = PR_CASES[k0 === "N°" ? "n°" : k0 === "N.º" ? "n.º" : sansAccent(k0)];
       if (!k) return tout;
       if (k === "numero") {
         n++;

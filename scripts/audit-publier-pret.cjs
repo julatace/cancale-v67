@@ -63,6 +63,10 @@ async function controles(src, bavard, racine = R, enChemin = '') {
   const fd = { id: 'e1', numero: '12', marque: 'Nike', modele: 'Air Max 90', taille: '', etat: 'Très bon état' };
   const pd = PR.prPoserDescriptionType && PR.prPoserDescriptionType(fd, '{marque} {modèle}, taille {taille}, {état}. Réf {N°} {N°}');
   dit(pd && pd.description === 'Nike Air Max 90, taille {taille}, Très bon état. Réf 12', 'la description type : remplacée sans IA, une case vide reste écrite (sans accent), un seul N°', JSON.stringify(pd && pd.description));
+  { const fx = { marque: 'Nike', modele: 'Air Max', taille: '42', etat: 'Bon', numero: '12' };
+    const ls = ['{brand} {model} {size} {condition} {No.}', '{marca} {modelo} {talla} {estado} {N.º}', '{marca} {modello} {taglia} {condizione} {N.}', '{Marke} {Modell} {Größe} {Zustand} {Nr.}'].map((t) => PR.prDescriptionType && PR.prDescriptionType(t, fx));
+    const vide = PR.prDescriptionType && PR.prDescriptionType('{Marke} {Größe}', { marque: 'Nike' });
+    dit(ls.every((x) => x === 'Nike Air Max 42 Bon 12') && vide === 'Nike {taille}' && PR.prEtat({ ...pleine, description: 'Très belle paire ' + vide }, 3).premier === 'description', 'les cases dans SA langue (en, es, it, de) se remplissent aussi ; vide ⇒ la case canonique, vue par la règle du dépôt', JSON.stringify({ ls, vide })); }
   dit(pd && PR.prEtat({ ...pleine, description: pd.description }, 3).premier === 'description', 'une case vide dans la description bloque (« Il manque : la description »)');
   const suiv = pd && PR.prFicheEffective({ ...pd, taille: '43' }, null);
   dit(suiv && suiv.description === 'Nike Air Max 90, taille 43, Très bon état. Réf 12', 'tant qu’il n’y touche pas, elle suit la fiche (la taille posée)', JSON.stringify(suiv && suiv.description));
@@ -282,6 +286,7 @@ const MUTATIONS = [
   // Les règles PURES, mutées dans une copie de leur fichier (les autres liés tels quels).
   const MUT_PURES = [
     ['src/publier/pretRobot.js', "if (actuelle.trim() && actuelle !== d.rendu) return f;", '', 'la description type écrase la sienne'],
+    ['src/publier/pretRobot.js', "brand: 'marque', model: 'modele', size: 'taille', condition: 'etat',", "", 'les cases anglaises ignorées'],
     ['src/publier/pretRobot.js', "for (let i = 0; deja.has(sec) && i < 400; i++)", 'for (let i = 0; false; i++)', 'deux fois le même délai'],
     ['src/publier/pretRobot.js', "if (k === 'numero') { n++; if (n > 1) return ''; return s(f.numero) || '{N°}'; }", "if (k === 'numero') return s(f.numero) || '{N°}';", 'deux N° dans la description'],
     ['src/depot/regles.js', "taille: !!str(f.taille) || !tailleDemandee(f.categorie),", 'taille: true,', 'des baskets sans taille dites « Prête »'],

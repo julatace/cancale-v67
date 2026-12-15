@@ -30,6 +30,7 @@ let ko = 0, ok = 0;
 const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 500) : ''}`); } };
 const VIGNETTE = (teinte) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#EDEBE7"/><path d="M14 78c10-2 22-10 30-22 4-6 12-8 18-4l10 7c8 5 18 8 30 8 6 0 8 4 8 9v6H14z" fill="${teinte}"/><path d="M14 84h96v8H14z" fill="#fff"/></svg>`;
 const IMG = (t) => 'data:image/svg+xml;base64,' + Buffer.from(VIGNETTE(t)).toString('base64');
+const PHOTO_404 = 'https://www.vinted.fr/banc/photo-absente';   // le banc la sert en 404 (une photo qui ne charge pas)
 const IMG_JPEG = 'data:image/jpeg;base64,' + Buffer.from('vignette-inventee').toString('base64');
 
 // Un arbre de catégories INVENTÉ, de la forme que Vinted sert (`catalogs` imbriqués).
@@ -53,7 +54,7 @@ function lignesBanc(FA, cleNum) {
     vrm_fiches_neuves_banc: null,
     vrm_aussi_file: { v: 1, rev: 1, jobs: { [j41.cle]: j41.job, [j42.cle]: j42.job, [j44.cle]: j44.job, [j45.cle]: j45.job } },
     vinted_catalogue: { corps: JSON.stringify(ARBRE) },
-    studio_photos_41: { numero: '41', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_42: { numero: '42', photos: [{ id: 'p1', img: IMG_JPEG }] },
+    studio_photos_41: { numero: '41', photos: [{ id: 'p1', img: PHOTO_404 }] }, studio_photos_42: { numero: '42', photos: [{ id: 'p1', img: IMG_JPEG }] },
     studio_photos_43: { numero: '43', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_44: { numero: '44', photos: [{ id: 'p1', img: IMG_JPEG }] },
     studio_photos_45: { numero: '45', photos: [{ id: 'p1', img: IMG_JPEG }] },
   }, fiches: { [f41.id]: f41, [f42.id]: f42, [f43.id]: f43, [f44.id]: f44, [f45.id]: f45 }, cles: [j41.cle, j42.cle, j44.cle, j45.cle] };
@@ -84,7 +85,8 @@ const LIRE_ROBOT = () => {
   const c = r.querySelector('[data-coin]');
   return { pub: c ? c.getAttribute('data-pub') || '' : '', k: c ? c.getAttribute('data-pub-k') || '' : '', prets: c ? c.getAttribute('data-pub-prets') || '' : '', dit: ((r.querySelector('[data-dit]') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
     fiches: Array.from(r.querySelectorAll('[data-fiches] .fiche')).map((f) => f.textContent.replace(/\s+/g, ' ').trim()),
-    boutons: Array.from(r.querySelectorAll('[data-dit] button, .acts button')).map((b) => (b.textContent || '').trim()) };
+    boutons: Array.from(r.querySelectorAll('[data-dit] button, .acts button')).map((b) => (b.textContent || '').trim()),
+    casses: Array.from(r.querySelectorAll('[data-fiches] img')).filter((i) => i.complete && i.naturalWidth === 0).length, vides: r.querySelectorAll('[data-fiches] [data-ph-vide]').length };
 };
 const LIRE_PANNEAU = () => {
   const h = document.getElementById('vrm-badge'); const r = h && h.shadowRoot; if (!r) return null;
@@ -103,6 +105,8 @@ const LIRE_PANNEAU = () => {
     statut: q('[data-pret-statut]') ? { k: q('[data-pret-statut]').getAttribute('data-pret-statut'), t: q('[data-pret-statut]').textContent } : null,
     publier: q('[data-pret-publier="maintenant"]') ? { off: q('[data-pret-publier="maintenant"]').disabled } : null,
     petits: ctl.filter((b) => b.getBoundingClientRect().height < 40).map((b) => (b.getAttribute('data-pret-champ') || b.className || b.tagName) + ':' + Math.round(b.getBoundingClientRect().height)),
+    casses: Array.from(r.querySelectorAll('img.pb-ph')).filter((i) => i.complete && i.naturalWidth === 0).length, vides: r.querySelectorAll('[data-ph-vide]').length,
+    aucune: Array.from(r.querySelectorAll('[data-pret] select option')).some((o) => /^(Aucune|None|Ninguna|Nessuna|Keine)$/.test((o.textContent || '').trim())),
     debord: document.documentElement.scrollWidth > window.innerWidth || !!(carte && carte.scrollWidth > carte.clientWidth + 1) };
 };
 async function attendre(pg, lire, cond, max = 8000) {
@@ -129,7 +133,10 @@ async function sceneRobot(nav, FA, cleNum, cfg, theme, photos) {
       `${nom} · R1 à l'allumage : « 2 articles prêts à publier. Je les publie ? », la pile (N° 41, 42), jamais l'article d'un autre compte`, JSON.stringify(e1));
     dit(!!e1 && ['Publier', 'Plus tard', 'Voir'].every((b) => e1.boutons.includes(b)), `${nom} · R1 trois gestes : Publier · Plus tard · Voir`, e1 && JSON.stringify(e1.boutons));
     dit(!m.publies.length, `${nom} · R1 rien ne part avant SON « Publier »`, JSON.stringify(m.publies));
-    await t.pg.waitForTimeout(500); await photo('1-question');
+    await t.pg.waitForTimeout(800);
+    const ev = await t.pg.evaluate(LIRE_ROBOT);
+    dit(ev && ev.casses === 0 && ev.vides >= 2, `${nom} · R1 photo absente (404) ou illisible : l'emplacement neutre, jamais l'icône cassée`, JSON.stringify(ev && { c: ev.casses, v: ev.vides }));
+    await photo('1-question');
     await clicRobot(t.pg, '[data-pub-oui]');
     const e2 = await attendre(t.pg, LIRE_ROBOT, (e) => /un par un\.$/.test(e.dit), 8000);
     dit(!!e2 && /C’est parti : je les publie un par un\./.test(e2.dit), `${nom} · R2 « C'est parti : je les publie un par un. »`, e2 && e2.dit);
@@ -181,12 +188,16 @@ async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
     if (!a || a.pret !== 'liste') { await t.montrer(); a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 8000); }
     dit(!!a && a.pret === 'liste' && a.lignes.length === 5 && /N°\s*43/.test(a.lignes.join(' | ')) && /N°\s*45.*Il manque : le prix/.test(a.lignes.join(' | ').split(' | ').find((x) => /N°\s*45/.test(x)) || '') && /N°\s*43.*Il manque : la catégorie/.test(a.lignes.join(' | ')) && /le robot demandera/.test(a.lignes.join(' ')),
       `${nom} · P1 « page=publier » ouvre « À publier » : 5 articles numérotés, « Prête » ou « Il manque », ce qui manque nommé, « le robot demandera »`, JSON.stringify(a));
+    await t.pg.waitForTimeout(600);
+    { const x = await t.pg.evaluate(LIRE_PANNEAU); dit(x && x.casses === 0 && x.vides >= 4, `${nom} · P1 photos absentes ou illisibles : l'emplacement neutre dans la liste, jamais l'icône cassée`, JSON.stringify(x && { c: x.casses, v: x.vides })); }
     await photo('p1-liste');
     await clic(t.pg, '[data-pret-ouvrir="ea43aaaaa"]');
     a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'fiche', 4000);
     const attendus = ['titre', 'categorie', 'prix', 'min', 'marque', 'taille', 'etat', 'couleur', 'couleur2', 'matiere', 'colis', 'description'];
     dit(!!a && a.fiche === 'ea43aaaaa' && attendus.every((k) => a.champs.includes(k)) && /categorie/.test(a.manque) && a.publier && a.publier.off,
       `${nom} · P2 la fiche N° 43 : tous les champs, le manque dit, « Publier maintenant » éteint tant qu'il manque`, JSON.stringify(a));
+    await t.pg.waitForTimeout(500);
+    { const x = await t.pg.evaluate(LIRE_PANNEAU); dit(x && x.casses === 0 && x.vides >= 1 && !x.aucune, `${nom} · P2 en tête de fiche : l'emplacement neutre ; une valeur non choisie dit « Choisir », jamais « Aucune »`, JSON.stringify(x && { c: x.casses, v: x.vides, a: x.aucune })); }
     await photo('p2-fiche');
     dit(!a.petits.length && !a.debord, `${nom} · P2 cibles ≥ 40 px, rien ne déborde`, JSON.stringify({ p: a.petits, d: a.debord }));
     await poser(t.pg, '[data-pret-champ="prix"]', '89,90');

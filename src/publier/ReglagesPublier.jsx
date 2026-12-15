@@ -5,7 +5,7 @@
 //   · SA description type, avec ses cases {marque} {modèle} {taille} {état} {N°} (simple remplacement, aucune IA).
 // Composants natifs seulement (Groupe, Rangee, Pourquoi) ; une phrase courte visible, le reste sous « Pourquoi ? ».
 import React from 'react';
-import { tr } from '../i18n/index.js';
+import { tr, langueCourante } from '../i18n/index.js';
 import { Groupe } from '../natif/Groupe.jsx';
 import { Rangee } from '../natif/Rangee.jsx';
 import { Pourquoi } from '../natif/Actions.jsx';
@@ -13,6 +13,13 @@ import { lireReglagesPublier, changerReglagePublier } from './reglagesPublier.js
 import { prDescriptionType } from './pretRobot.js';
 
 const NOMS = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire', ebay: 'eBay' };
+// Les cases dans SA langue (src/publier/pretRobot.js `PR_CASES` les lit toutes) — écrites ici, pas dans les textes
+// traduits : leurs accolades ne sont pas des variables de traduction.
+const FR_CASES = '{marque} {modèle} {taille} {état} {N°}';
+const CASES = { fr: FR_CASES, en: '{brand} {model} {size} {condition} {No.} — or ' + FR_CASES, es: '{marca} {modelo} {talla} {estado} {N.º} — o ' + FR_CASES,
+  it: '{marca} {modello} {taglia} {condizione} {N.} — o ' + FR_CASES, de: '{Marke} {Modell} {Größe} {Zustand} {Nr.} — oder ' + FR_CASES };
+const EXEMPLES = { fr: '{marque} {modèle}, taille {taille}, {état}.', en: '{brand} {model}, size {size}, {condition}.', es: '{marca} {modelo}, talla {talla}, {estado}.',
+  it: '{marca} {modello}, taglia {taglia}, {condizione}.', de: '{Marke} {Modell}, Größe {Größe}, {Zustand}.' };
 const EXEMPLE = { marque: 'Nike', modele: 'Air Max 90', taille: '42', etat: 'Très bon état', numero: '12' };
 
 // `valeur` : la ligne `vrm_publier_reglages` ; `onChange(ligne)` : SON toucher, écrit par l'écran ; `comptes` : [{ site, uid, login }].
@@ -39,13 +46,12 @@ export default function ReglagesPublier({ valeur, onChange, comptes = [] }) {
       </Groupe>
       <Groupe titre={tr('pubr.g.description')}>
         <label className="n-champ">
-          <span className="n-champ-libelle">{tr('pubr.descLib')}</span>
-          <textarea style={{ width: '100%', boxSizing: 'border-box', minHeight: 120, padding: '10px 12px', resize: 'vertical', borderRadius: 'var(--n-r-bouton)', border: 0, background: 'var(--n-carte-2)', color: 'var(--n-encre)', font: 'var(--n-t-corps)', lineHeight: 1.45 }} rows={5} maxLength={5000}
-            value={texte} placeholder={tr('pubr.descPh')} onChange={(e) => setTexte(e.target.value)}
+          <textarea aria-label={tr('pubr.descLib')} style={{ width: '100%', boxSizing: 'border-box', minHeight: 120, padding: '10px 12px', resize: 'vertical', borderRadius: 'var(--n-r-bouton)', border: 0, background: 'var(--n-carte-2)', color: 'var(--n-encre)', font: 'var(--n-t-corps)', lineHeight: 1.45 }} rows={5} maxLength={5000}
+            value={texte} placeholder={tr('pubr.descPh', { exemple: EXEMPLES[langueCourante()] || EXEMPLES.fr })} onChange={(e) => setTexte(e.target.value)}
             onBlur={() => { if (texte !== R.description.global) poser('description', texte); }} data-pubr-description=""/>
         </label>
         {apercu ? <Rangee titre={tr('pubr.apercu')} sousTitre={apercu} sousLignes={2} attrs={{ 'data-pubr-apercu': '' }}/> : null}
-        <Pourquoi>{tr('pubr.descPq')}</Pourquoi>
+        <Pourquoi>{tr('pubr.descPq', { cases: CASES[langueCourante()] || FR_CASES, vide: '« {taille} »' })}</Pourquoi>
       </Groupe>
     </div>
   );

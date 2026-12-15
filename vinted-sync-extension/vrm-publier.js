@@ -63,7 +63,6 @@
     qChoisir: { fr: 'Choisis…', en: 'Choose…', es: 'Elige…', it: 'Scegli…', de: 'Wählen…' },
     qManque: { fr: 'Choisis d’abord ce que {site} demande.', en: 'First choose what {site} asks for.', es: 'Elige primero lo que pide {site}.', it: 'Scegli prima ciò che chiede {site}.', de: 'Wähle zuerst, was {site} verlangt.' },
     choisir: { fr: 'Choisir', en: 'Choose', es: 'Elegir', it: 'Scegli', de: 'Wählen' },
-    aucune: { fr: 'Aucune', en: 'None', es: 'Ninguna', it: 'Nessuna', de: 'Keine' },
     chercher: { fr: 'Chercher une catégorie', en: 'Search a category', es: 'Buscar una categoría', it: 'Cerca una categoria', de: 'Kategorie suchen' },
     tout: { fr: 'Toutes', en: 'All', es: 'Todas', it: 'Tutte', de: 'Alle' },
     catPasLu: { fr: 'L’arbre de Vinted n’est pas encore lu : ouvre une page « Vendre » sur Vinted.', en: 'Vinted’s tree isn’t read yet: open a “Sell” page on Vinted.', es: 'El árbol de Vinted aún no se ha leído: abre «Vender» en Vinted.', it: 'L’albero di Vinted non è ancora letto: apri «Vendi» su Vinted.', de: 'Der Vinted-Baum ist noch nicht gelesen: öffne „Verkaufen“ auf Vinted.' },
@@ -113,6 +112,7 @@
   .pb-fiche { display: grid; gap: 0; }
   .pb-haut { display: flex; align-items: center; gap: 10px; padding: 6px 10px 10px; }
   .pb-haut .pb-ph { width: 56px; height: 56px; border-radius: 12px; }
+  i.pb-ph { background: var(--vu-plaque-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16c2-.3 4-1.6 5.3-3.6.6-1 1.9-1.3 2.9-.7l1.5 1c1.3.8 3 1.3 5 1.3 1 0 1.8.7 1.8 1.6V17H3z'/%3E%3Cpath d='M3 17v1.5h18V17'/%3E%3C/svg%3E") center / 55% no-repeat; }
   .pb-retour { min-width: 44px; min-height: 44px; border: 0; border-radius: 22px; background: var(--vu-teinte); color: var(--vu-encre); font: inherit; font-weight: 600; padding: 0 14px; cursor: pointer; }
   .pb-champ { display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 10px; min-height: 52px; padding: 6px 14px; border-top: .5px solid var(--vu-filet); }
   .pb-champ > span { color: var(--vu-muet); font-size: 13px; }
@@ -185,7 +185,7 @@
     function ficheHtml(a) {
       const c = a.champs, mq = new Set(a.manque);
       const row = (k, lib, inner, manqueK) => `<label class="pb-champ" data-pret-ligne="${k}"${mq.has(manqueK || k) ? ' data-manque' : ''}><span>${esc(lib)}</span>${inner}</label>`;
-      const opt = (l, v, vide) => `${vide ? `<option value="">${esc(T('aucune'))}</option>` : ''}${l.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !l.includes(v) ? `<option selected>${esc(v)}</option>` : ''}`;
+      const opt = (l, v, vide) => `${vide ? `<option value="">${esc(T('choisir'))}</option>` : ''}${l.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}${v && !l.includes(v) ? `<option selected>${esc(v)}</option>` : ''}`;
       const col = Array.isArray(c.couleurs) ? c.couleurs : [];
       const arbreH = arbre ? arbreHtml() : '';
       const s = statut;
@@ -269,6 +269,9 @@
     }
     function lier(R) {
       racine = R;
+      // Une photo absente ou qui ne charge pas : l'emplacement neutre (fond + silhouette), jamais l'icône cassée.
+      const videPh = (im) => { const i = document.createElement('i'); i.className = im.className; i.setAttribute('aria-hidden', 'true'); i.setAttribute('data-ph-vide', ''); try { im.replaceWith(i); } catch (_) {} };
+      R.querySelectorAll('img.pb-ph').forEach((im) => { if (im.complete && im.naturalWidth === 0 && im.getAttribute('src')) videPh(im); else im.addEventListener('error', () => videPh(im), { once: true }); });
       const q = (s) => R.querySelector(s);
       const t = q('[data-pret-tete]'); if (t) t.addEventListener('click', () => { ouvert = !ouvert; choisi = ''; arbre = null; statut = null; if (ouvert) charger(true); rendre(); });
       const re = q('[data-pret-reessayer]'); if (re) re.addEventListener('click', () => { articles = undefined; charger(true); rendre(); });
@@ -287,7 +290,7 @@
         demander({ from: 'vrm-badge', action: 'pretEnLigne', cle: bl.getAttribute('data-pret-enligne'), confirme: true }, (r) => {
           envoi = false;
           if (r && r.ok) poserStatut('enligne', '✓ ' + T('enLigneOk'));
-          else poserStatut('ko', T('enLigneKo', { r: String((r && r.raison) || T('ko')).slice(0, 160) }), true);
+          else poserStatut('ko', T('enLigneKo', { r: LANGUE === 'fr' && r && r.raison ? String(r.raison).slice(0, 160) : T('ko') })   /* la raison du fond est en français : ailleurs, la phrase traduite */, true);
           charger(true); rendre();
         });
       });

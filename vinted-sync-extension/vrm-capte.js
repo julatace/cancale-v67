@@ -117,6 +117,14 @@
     pub_pas_mis: { fr: 'Pas mis en ligne : {r}', en: 'Not put online: {r}', es: 'No puesto en línea: {r}', it: 'Non messo online: {r}', de: 'Nicht online gestellt: {r}' },
     pub_arret: { fr: 'N° {num} pas publié : {r}', en: 'No. {num} not published: {r}', es: 'N.º {num} no publicado: {r}', it: 'N. {num} non pubblicato: {r}', de: 'Nr. {num} nicht veröffentlicht: {r}' },
     pub_arret_court: { fr: 'il reste un geste dans VRM', en: 'one step left in VRM', es: 'queda un paso en VRM', it: 'resta un gesto in VRM', de: 'ein Schritt in VRM offen' },
+    pub_attend_court: { fr: 'N° {num} attend : regarde dans VRM.', en: 'No. {num} waits: check in VRM.', es: 'N.º {num} espera: mira en VRM.', it: 'N. {num} attende: guarda in VRM.', de: 'Nr. {num} wartet: sieh in VRM nach.' },
+    r_relue: { fr: 'issue pas relue : regarde tes annonces', en: 'result not confirmed: check your listings', es: 'resultado no confirmado: mira tus anuncios', it: 'esito non verificato: guarda i tuoi annunci', de: 'Ergebnis nicht bestätigt: sieh deine Anzeigen an' },
+    r_attente: { fr: 'l’article n’est plus en attente', en: 'the item is no longer waiting', es: 'el artículo ya no está en espera', it: 'l’articolo non è più in attesa', de: 'der Artikel wartet nicht mehr' },
+    r_autre: { fr: 'un autre dépôt tournait, ça repartira', en: 'another posting was running, it will retry', es: 'otra publicación estaba en curso, se reintentará', it: 'un’altra pubblicazione era in corso, ripartirà', de: 'eine andere Veröffentlichung lief, es geht später weiter' },
+    r_incomplete: { fr: 'fiche incomplète pour ce site', en: 'listing incomplete for this site', es: 'ficha incompleta para este sitio', it: 'scheda incompleta per questo sito', de: 'Angaben für diese Seite unvollständig' },
+    r_brouillon: { fr: 'déjà en brouillon sur Vinted', en: 'already a draft on Vinted', es: 'ya es un borrador en Vinted', it: 'già in bozza su Vinted', de: 'schon ein Entwurf auf Vinted' },
+    r_chrome: { fr: 'Chrome a arrêté l’extension : regarde tes annonces', en: 'Chrome stopped the extension: check your listings', es: 'Chrome detuvo la extensión: mira tus anuncios', it: 'Chrome ha fermato l’estensione: guarda i tuoi annunci', de: 'Chrome hat die Erweiterung gestoppt: sieh deine Anzeigen an' },
+    r_vendue: { fr: 'l’article est vendu', en: 'the item is sold', es: 'el artículo está vendido', it: 'l’articolo è venduto', de: 'der Artikel ist verkauft' },
     pub_attend: { fr: 'N° {num} attend : {r}', en: 'No. {num} waits: {r}', es: 'N.º {num} espera: {r}', it: 'N. {num} attende: {r}', de: 'Nr. {num} wartet: {r}' },
     pub_fini: { fr: ['Fini : {k} en ligne.', 'Fini : {k} sur {n} en ligne.'], en: ['Done: {k} online.', 'Done: {k} of {n} online.'], es: ['Listo: {k} en línea.', 'Listo: {k} de {n} en línea.'], it: ['Fatto: {k} online.', 'Fatto: {k} su {n} online.'], de: ['Fertig: {k} online.', 'Fertig: {k} von {n} online.'] },
     pub_fini_revoir: { fr: 'Fini : {k} sur {n} en ligne · {a} à revoir.', en: 'Done: {k} of {n} online · {a} to check.', es: 'Listo: {k} de {n} en línea · {a} por revisar.', it: 'Fatto: {k} su {n} online · {a} da rivedere.', de: 'Fertig: {k} von {n} online · {a} zu prüfen.' },
@@ -145,6 +153,11 @@
   const ORDRE = ['ventes', 'achats', 'messages', 'offres', 'codes', 'bordereaux', 'versements', 'annonces', 'numerotes'];
   const langue = () => { try { const l = window.VRM_UI && window.VRM_UI.langue && window.VRM_UI.langue(); if (['fr', 'en', 'es', 'it', 'de'].includes(l)) return l; } catch (_) {} const l = String(navigator.language || 'fr').slice(0, 2); return ['fr', 'en', 'es', 'it', 'de'].includes(l) ? l : 'fr'; };
   const T = (k, v) => { const m = MOTS[k] || {}; let t = m[langue()] || m.fr || k; if (Array.isArray(t)) t = t[Number(v && v.n) > 1 ? 1 : 0]; for (const x of Object.keys(v || {})) t = t.split('{' + x + '}').join(String(v[x])); return t; };
+  // 5.656 : la raison d'un arrêt vient du fond, en français. Dans une autre langue, on la DIT traduite (les raisons connues)
+  //  ou pas du tout (la phrase courte de repli) — jamais du français au milieu d'une autre langue.
+  const RAISONS = [[/pas pu être relue/i, 'r_relue'], [/plus « en attente »|n’est plus en attente/i, 'r_attente'], [/autre dépôt tournait/i, 'r_autre'], [/incompl|il manque/i, 'r_incomplete'],
+    [/déjà son brouillon/i, 'r_brouillon'], [/Chrome a arrêté/i, 'r_chrome'], [/^vendue|vendue/i, 'r_vendue']];
+  const raisonDite = (r, max) => { const t = String(r || '').replace(/\s*—.*$/, '').trim(); if (!t) return ''; if (langue() === 'fr') return t.slice(0, max); const k = RAISONS.find(([re]) => re.test(String(r))); return k ? T(k[1]) : ''; };
   const euros = (x) => { try { return Number(x).toLocaleString(({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' })[langue()], { style: 'currency', currency: 'EUR', maximumFractionDigits: Number(x) % 1 ? 2 : 0 }); } catch (_) { return x + ' €'; } };
   const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
   const envoyer = (action, extra) => new Promise((ok) => { try { chrome.runtime.sendMessage(Object.assign({ from: 'vrm-capte', action }, extra || {}), (r) => { void chrome.runtime.lastError; ok(r || null); }); } catch (_) { ok(null); } });
@@ -182,7 +195,7 @@
     .fiche.dessous{position:absolute;left:0;right:0;top:0;bottom:0;z-index:2;transform:translateY(6px) scale(.96);opacity:.7}
     .fiche.dessous>*{visibility:hidden}
     .fiche.dessous+.fiche.dessous{z-index:1;transform:translateY(12px) scale(.92);opacity:.45}
-    .fiche img,.fiche .ph{width:46px;height:46px;border-radius:11px;object-fit:cover;background:#202024;flex:none}
+    .fiche img,.fiche .ph{width:46px;height:46px;border-radius:11px;object-fit:cover;background:#202024;flex:none}.fiche .ph{display:block;background:#202024 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16c2-.3 4-1.6 5.3-3.6.6-1 1.9-1.3 2.9-.7l1.5 1c1.3.8 3 1.3 5 1.3 1 0 1.8.7 1.8 1.6V17H3z'/%3E%3Cpath d='M3 17v1.5h18V17'/%3E%3C/svg%3E") center/26px no-repeat}
     .fiche .txt{display:flex;flex-direction:column;min-width:0;gap:1px}
     .fiche .sur{display:flex;align-items:center;gap:5px;font-size:12px;color:#8E8E95;font-weight:500}
     .fiche .sur svg{width:12px;height:12px;display:block}
@@ -266,7 +279,8 @@
     const vues = l.slice(0, 3);
     vues.forEach((f, i) => {
       const d = document.createElement('div'); d.className = 'fiche' + (i ? ' dessous' : ''); d.setAttribute('data-fiche', f.id || '');
-      if (f.photo) { const im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = f.photo; d.appendChild(im); } else { const p = document.createElement('i'); p.className = 'ph'; d.appendChild(p); }
+      const vide = () => { const p = document.createElement('i'); p.className = 'ph'; p.setAttribute('data-ph-vide', ''); return p; };   // 5.656 : jamais l'icône d'image cassée
+      if (f.photo) { const im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', () => { try { im.replaceWith(vide()); } catch (_) {} }, { once: true }); im.src = f.photo; d.appendChild(im); } else d.appendChild(vide());
       const s = document.createElement('span'); s.className = 'txt';
       const sur = document.createElement('span'); sur.className = 'sur';
       const lg = document.createElement('i'); lg.setAttribute('data-site', site || ''); if (A && A.LOGOS && A.LOGOS[site]) lg.innerHTML = A.LOGOS[site];
@@ -620,7 +634,7 @@
       if (parti) return; parti = true; mettre.disabled = true;
       const x = await envoyer('publierEnLigne', { cle: b.cle, confirme: true });
       coin.setAttribute('data-pub-brouillon', x && x.ok ? 'en-ligne' : 'ko');
-      dire([x && x.ok ? { texte: T('pub_mis', { num: b.numero }), coche: true, humeur: 'content', ms: 3000, force: true } : { texte: T('pub_pas_mis', { r: String((x && x.raison) || T('pub_ko')).replace(/\s*—.*$/, '').slice(0, 120) }), humeur: 'souci', ms: 5200, force: true }]);
+      dire([x && x.ok ? { texte: T('pub_mis', { num: b.numero }), coche: true, humeur: 'content', ms: 3000, force: true } : { texte: T('pub_pas_mis', { r: raisonDite(x && x.raison, 120) || T('pub_ko') }), humeur: 'souci', ms: 5200, force: true }]);
     });
     mettre.setAttribute('data-pub-mettre', b.cle);
     coin.setAttribute('data-pub-brouillon', 'question');
@@ -689,8 +703,8 @@
     for (const x of s.enCours) une(s.id + ':cours:' + x.numero, { texte: T('pub_cours', { num: x.numero }), humeur: 'regarde', ms: 2000, force: true });
     s.enLigne.forEach((x, i) => une(s.id + ':ok:' + x.numero, { texte: T('pub_en_ligne', { k: i + 1, n: s.n, num: x.numero }), coche: true, humeur: 'content', ms: 2400, force: true }));
     for (const x of s.enBrouillon || []) if (x.id) direBrouillon({ cle: 'vinted:' + x.numero, numero: x.numero, lien: x.lien });
-    for (const x of s.arretes) une(s.id + ':arret:' + x.numero, { texte: T('pub_arret', { num: x.numero, r: String(x.raison || '').replace(/\s*—.*$/, '').slice(0, 90) || T('pub_arret_court') }), humeur: 'souci', actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)], ms: 5200, force: true });
-    for (const x of s.attente) if (x.raison) une(s.id + ':attend:' + x.numero + ':' + x.raison, { texte: T('pub_attend', { num: x.numero, r: String(x.raison).replace(/\s*—.*$/, '').slice(0, 90) }), humeur: 'doute', ms: 3600, force: true });
+    for (const x of s.arretes) une(s.id + ':arret:' + x.numero, { texte: T('pub_arret', { num: x.numero, r: raisonDite(x.raison, 90) || T('pub_arret_court') }), humeur: 'souci', actes: [bouton(T('pub_ouvrir_vrm'), ouvrirVrmPub)], ms: 5200, force: true });
+    for (const x of s.attente) if (x.raison) une(s.id + ':attend:' + x.numero + ':' + x.raison, { texte: raisonDite(x.raison, 90) ? T('pub_attend', { num: x.numero, r: raisonDite(x.raison, 90) }) : T('pub_attend_court', { num: x.numero }), humeur: 'doute', ms: 3600, force: true });
     if (s.arrete) { coin.setAttribute('data-pub', 'arrete'); if (et.length) dire(et); return; }
     if (s.pause && !s.fini) { if (!pubDits.has('pause')) { pubDits.add('pause'); et.push({ texte: T('pub_en_pause', { k: s.enLigne.length, n: s.n }), humeur: 'content', actes: gestesSerie(true), ms: 30000, force: true }); } coin.setAttribute('data-pub', 'pause'); }
     else if (!s.fini && !s.enCours.length && s.attente.length && Number(s.prochain) > Date.now()) une(s.id + ':suite:' + s.prochain, { texte: T('pub_suivante', { k: s.enLigne.length, n: s.n, m: Math.max(1, Math.round((Number(s.prochain) - Date.now()) / 60000)) }), humeur: 'content', actes: gestesSerie(false), ms: 5200, force: true });
