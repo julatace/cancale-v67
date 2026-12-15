@@ -33,4 +33,7 @@ export default {
   "fsc.annulees.entree": "Ordini annullati",
   "fsc.annulees.vide": "Nessun ordine annullato",
   "fsc.annulees.titre": "Ordini annullati",
+  "fsc.rangement.lib": "Ordina le schede per sito",
+  "fsc.rangement.site": "Tutti i siti · Vinted · Leboncoin · eBay · Vestiaire in cima a ogni scheda",
+  "fsc.rangement.ensemble": "Tutto insieme: ogni scheda mostra tutti i tuoi siti, il logo del sito su ogni scheda",
 };
