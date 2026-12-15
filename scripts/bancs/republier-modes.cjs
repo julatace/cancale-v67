@@ -275,7 +275,7 @@ const cibles44 = (pg, F) => pg.evaluate((f) => [...document.querySelectorAll(`${
           await pg.screenshot({ path: cap('5-a-valider') });
           dit(!(await deborde(pg)), `M8 ${T} rien ne déborde (à valider)`);
           // l'état se lit EN ENTIER (sa ligne à lui, jamais « Brouillon pr… » coupé à côté du N°)
-          const coupe = await pg.evaluate(() => [...document.querySelectorAll('[data-a-valider] *')].filter((x) => x.children.length === 0 && /Brouillon prêt/.test(x.textContent || '')).map((x) => ({ t: x.textContent, coupe: x.scrollWidth > x.clientWidth + 1 })));
+          const coupe = await pg.evaluate(() => [...document.querySelectorAll('[data-a-valider] *')].filter((x) => x.children.length === 0 && /Brouillon prêt/.test(x.textContent || '')).map((x) => { let c = false; for (let y = x; y && !y.hasAttribute('data-a-valider'); y = y.parentElement) { if (y.scrollWidth > y.clientWidth + 1 && getComputedStyle(y).overflowX !== 'visible') c = true; } return { t: x.textContent, coupe: c }; }));
           dit(coupe.length === 1 && !coupe[0].coupe, `M10 ${T} « Brouillon prêt · à valider » lu en entier (pas coupé)`, coupe);
           await clic(pg, '[data-a-valider-bouton="coffre_111_9302"]');
           const vc = await attendre(pg, () => (document.querySelector('[data-confirmer-ok]') ? 1 : null), 6000);
