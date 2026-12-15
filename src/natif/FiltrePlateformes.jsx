@@ -300,7 +300,7 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           const on = choixSites.includes(o.cle) || (unSeul && !choixSites.length);
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
-              attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n, title: nomPlateforme(o.cle) }}>
+              attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n, title: nomPlateforme(o.cle), 'data-fsc-seul': unSeul && seulSansNombre ? '' : undefined }}>
               {/* (13 déc., chiffres incohérents n° 22) `seulSansNombre` : un SEUL site, sa pilule ne redit pas le total que l'écran écrit déjà. */}
               <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{unSeul && seulSansNombre ? null : <>{' '}<span className="n-ad-puce-n n-fsc-n-site">{o.n}</span></>}</span>
             </Puce>
