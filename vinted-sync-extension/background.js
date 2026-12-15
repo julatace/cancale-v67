@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.653.0';
+const CODE_VERSION = '5.655.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -5341,6 +5341,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
       (async () => { const o = await compteOngletCapte(u, tid).catch(() => null); if (!o || o.p !== 'vinted' || !/^\d{1,20}$/.test(String(o.id || ''))) return { ok: true, compte: '', serie: null };
         const r = await rfSerieDe(String(o.id)); return { ok: true, compte: String(o.id), serie: r ? r.serie : null, phrases: r ? r.phrases : null }; })().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
+    // 5.655 (`minitel`) : le petit panneau de l'iPhone — ce que les écritures ACCEPTÉES du compte de L'ONGLET ont porté.
+    if (msg && msg.from === 'vrm-badge' && msg.action === 'miniEtat') {
+      miniEtat(sender && sender.tab && sender.tab.url, sender && sender.tab ? sender.tab.id : null).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'capteVu') {
@@ -35229,6 +35234,7 @@ async function annoncerCapteUn(plateforme, compte, sorte, items) {
     for (const k of Object.keys(lots)) { const v = lots[k]; if (!v || !(now - Number(v.maj || 0) < 3600000)) delete lots[k]; }
     try { await chrome.storage.local.set({ [CAPTE_VU]: memo, [CAPTE_LOTS]: lots, [CAPTE_ETAT]: etat }); } catch (_) { return null; }
     if (!coupe) sansRejet(robotLu(plateforme, c, sorte, parId.size, connu ? nouveaux.length : null), 'robot_lu');   // 5.621 (`robotlu`)
+    sansRejet(noterDernierLu(plateforme, c, sorte, [...parId.keys()], parId.size), 'derniers_lus');   // 5.655 (`minitel`) : le petit panneau de l'iPhone, le robot des bordereaux
     if (nouveaux.length) sansRejet(journalCapte(plateforme, c, sorte, nouveaux.map((id) => ({ id }))), 'capte_journal');   // 5.409
     if (nouveaux.length && PUSH_CAPTE_SORTES[sorte]) sansRejet(pousserCapte(plateforme, c, sorte, nouveaux), 'push_capte');   // 5.422 : sur son téléphone
     if (lot) { noterDiag('capte_lot'); notifierApp({ type: 'capte', lot: await lotCaptePublic(lot) }); }
@@ -37165,6 +37171,69 @@ function robotLu(plateforme, compte, sorte, lus, nv) {
   });
   _robotLuFil = run.then(() => {}, () => {});
   return run;
+}
+// ══ 5.655 (15 déc., `minitel`) — LES DERNIÈRES ÉCRITURES ACCEPTÉES, PAR COMPTE <derniers-lus-regle> ═══════════════════════
+// Julien (15 déc.) : « enlève le panneau sur l'extension pour les iPhone […] je veux juste qu'un tout petit panneau s'affiche
+// avec la dernière mise à jour et les dernières infos captées, prends en compte les bordereaux » ; « et le robot doit aussi
+// dire qu'il capte les bordereaux sur ordi ». Le lot (`annoncerCapte`) et `robotLu` ne vivent que 2 min : ici, la TRACE.
+//   · posée seulement après une écriture que la base a ACCEPTÉE (mêmes appelants que `robotLu`), même « dire ce que VRM
+//     capte » coupé (le petit panneau dit un état, il ne parle pas) ;
+//   · par compte (`site:compte`, 40 au plus) : `at` = la dernière écriture acceptée ; `s[sorte]` = { lus, at } de la
+//     DERNIÈRE écriture de cette sorte (des nombres) ; `b` = les bordereaux rangés (identité + heure, 48 h, 200 au plus) ;
+//   · des NOMBRES et des identités de transaction/produit seulement (aucun titre, aucun pseudo) ; rien de lu ⇒ rien d'écrit.
+// Lue par le petit panneau de l'iPhone (`miniEtat`) et par le robot de l'ordinateur (vrm-capte.js, `bordereaux` dits à la
+// visite suivante du MÊME site et du MÊME compte, une fois chacun).
+// </derniers-lus-regle>
+const DERNIERS_LUS = 'vrmDerniersLus';
+const DERNIERS_LUS_COMPTES = 40, DERNIERS_LUS_BORD_MS = 48 * 3600000, DERNIERS_LUS_BORD_MAX = 200;
+const DERNIERS_LUS_SORTES = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes'];
+let _derniersLusFil = Promise.resolve();
+function noterDernierLu(plateforme, compte, sorte, ids, lus) {
+  const run = _derniersLusFil.then(async () => {
+    try {
+      if (!CAPTE_PLATEFORMES.includes(plateforme) || !DERNIERS_LUS_SORTES.includes(sorte)) return false;
+      const c = cleCompteCapte(compte);
+      if (!/^[\w:.-]{1,80}$/.test(c) || !(Number.isSafeInteger(lus) && lus > 0)) return false;
+      let g; try { g = (await chrome.storage.local.get(DERNIERS_LUS))[DERNIERS_LUS]; } catch (_) { return false; }   // pas su : rien d'écrit
+      const t = Date.now();
+      const m = g && typeof g === 'object' && g.v === 1 && g.c && typeof g.c === 'object' ? g : { v: 1, c: {} };
+      const cle = plateforme + ':' + c;
+      const e = m.c[cle] && typeof m.c[cle] === 'object' ? m.c[cle] : {};
+      e.at = t;
+      e.s = Object.assign({}, e.s && typeof e.s === 'object' ? e.s : {}, { [sorte]: { lus: Math.min(lus, 99999), at: t } });
+      if (sorte === 'bordereaux') {
+        const deja = new Set();
+        const b = (Array.isArray(e.b) ? e.b : []).filter((x) => x && t - Number(x.at || 0) < DERNIERS_LUS_BORD_MS);
+        for (const x of b) deja.add(String(x.id));
+        for (const id of (Array.isArray(ids) ? ids : []).map(String)) if (RE_ID_CAPTE.test(id) && !deja.has(id)) { b.push({ id, at: t }); deja.add(id); }
+        e.b = b.slice(-DERNIERS_LUS_BORD_MAX);
+      }
+      m.c[cle] = e;
+      const cles = Object.keys(m.c);
+      if (cles.length > DERNIERS_LUS_COMPTES) for (const k of cles.sort((a, b) => Number((m.c[a] || {}).at || 0) - Number((m.c[b] || {}).at || 0)).slice(0, cles.length - DERNIERS_LUS_COMPTES)) delete m.c[k];
+      await chrome.storage.local.set({ [DERNIERS_LUS]: m });
+      return true;
+    } catch (_) { return false; }
+  });
+  _derniersLusFil = run.then(() => {}, () => {});
+  return run;
+}
+// Le petit panneau de l'iPhone : le compte de L'ONGLET (jamais celui du message) et ce que ses écritures ACCEPTÉES ont porté.
+//   { ok, site, compte, at|null, n: { annonces, ventes, bordereaux, aimes } } — `null` = pas su (jamais 0 deviné) ; bordereaux =
+//   ceux rangés depuis 24 h (0 seulement si ce compte a déjà une trace ici). Stockage illisible ⇒ { ok: false }.
+async function miniEtat(url, tabId) {
+  const o = await compteOngletCapte(url, tabId).catch(() => null);
+  if (!o || !CAPTE_PLATEFORMES.includes(o.p)) return { ok: true, site: null };
+  if (!o.id) return { ok: true, site: o.p, compte: '', at: null, n: null };
+  let g; try { g = (await chrome.storage.local.get(DERNIERS_LUS))[DERNIERS_LUS]; } catch (_) { return { ok: false }; }
+  const e = g && g.v === 1 && g.c && g.c[o.p + ':' + cleCompteCapte(o.id)];
+  if (!e || typeof e !== 'object') return { ok: true, site: o.p, compte: String(o.id), at: null, n: { annonces: null, ventes: null, bordereaux: null, aimes: null } };
+  const s = e.s && typeof e.s === 'object' ? e.s : {};
+  const lus = (k) => (s[k] && Number.isSafeInteger(s[k].lus) ? s[k].lus : null);
+  const t = Date.now();
+  const bords = Array.isArray(e.b) ? e.b.filter((x) => x && t - Number(x.at || 0) < 24 * 3600000).length : 0;
+  return { ok: true, site: o.p, compte: String(o.id), at: Number(e.at) > 0 ? Number(e.at) : null,
+    n: { annonces: lus('annonces'), ventes: lus('ventes'), bordereaux: bords, aimes: lus('aimes') } };
 }
 // Le N° d'une vente Vinted, celui de la pastille (par identité, compte de la vente) ; pas su ⇒ ''.
 async function numeroVenteRobot(uid, tx) {
@@ -53225,6 +53294,7 @@ async function rangerVcAimesMaintenant(m, compte) {
   const ok = await publierAimesVc(tout, faits, compte);
   // 5.621 (`robotlu`) : le robot dit les j'aime lus (des nombres), après l'écriture ACCEPTÉE seulement.
   if (ok === true && compte) sansRejet(robotLu('vestiaire', compte, 'aimes', lus, nv), 'robot_lu');
+  if (ok === true && compte && lus > 0) sansRejet(noterDernierLu('vestiaire', compte, 'aimes', [], lus), 'derniers_lus');   // 5.655 (`minitel`)
   return ok;
 }
 // (15 nov., coordinateur : « les mêmes techniques que pour Vinted, aléatoirement ») — la série suit
