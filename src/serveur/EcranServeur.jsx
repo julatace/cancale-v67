@@ -17,6 +17,7 @@ import { Icon, SUPABASE_URL, sbAuth } from '../App.jsx';
 import { usePresencesServeur, SELECT_SERVEUR as SELECT_PRESENCES } from '../brancher/useBrancher.js';   // (1er déc.) la lecture, partagée avec « Brancher VRM »
 import { lienAjouterExtension, ajoutParBoutique } from '../extensionLien.js';   // (12 déc.) un seul lien « Ajouter l'extension », jamais un tuto
 import '../extension/extension.css';
+import { demanderCompte } from '../aDistance/demandeCompte.js';   // (13 déc., constat 35)
 import { lignesServeur, SRV_LATENCE, SRV_LATENCE_RAPIDE, SRV_PLAFOND_LECTURES, SRV_RAPIDE_PLAFOND } from '../ordinateurServeur.js';
 
 export const SELECT_SERVEUR = SELECT_PRESENCES;
@@ -108,7 +109,7 @@ export default function EcranServeur({ onNav = null, base = `${SUPABASE_URL}/res
             return (
               <React.Fragment key={l.appareil}>
                 <Rangee icone={<Icon name={l.code === 'pret' ? 'check' : 'alert'} size={22}/>} titre={ph.titre} sousTitre={[ph.sous, act, nav(l)].filter(Boolean).join(' · ')} sousLignes={2}
-                  fin={l.compte ? 'chevron' : null} onClick={l.compte && onNav ? () => { try { onNav('adistance'); } catch (_) {} } : null}
+                  fin={l.compte ? 'chevron' : null} onClick={l.compte && onNav ? () => { demanderCompte('vinted', l.compte); try { onNav('adistance'); } catch (_) {} } : null}
                   attrs={{ 'data-srv-ligne': l.appareil, 'data-srv-code': l.code, 'data-srv-compte': l.compte || '', 'data-srv-mode': l.rapide ? 'rapide' : 'normale', 'data-srv-prochain': l.prochain ? String(Math.max(0, Math.round((l.prochain - maintenant) / 1000))) : '', 'data-srv-actions': l.actions == null ? '' : String(l.actions), 'data-srv-cap': l.cap == null ? '' : String(l.cap) }}/>
                 {ph.geste ? <Pourquoi libelle={tr('srv.quoiFaire')} attrs={{ 'data-srv-geste': l.code }}><p>{ph.geste}</p></Pourquoi> : null}
               </React.Fragment>

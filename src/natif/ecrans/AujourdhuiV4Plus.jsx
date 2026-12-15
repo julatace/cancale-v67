@@ -5,20 +5,20 @@
 import React from 'react';
 import { LogoSite } from '../LogoSite.jsx';
 import { tr, nombre } from '../../i18n/index.js';
-import { DuoCases, Lab, ListeChiffres, RangeeSites } from '../v4.jsx';
+import { Lab, ListeChiffres, RangeeSites } from '../v4.jsx';
 import { choisirPlateformeDe } from '../FiltrePlateformes.jsx';   // « Par site » ouvre Ventes filtré
+import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
+import IndicateursPeriodes from './IndicateursJournee.jsx';
 
-const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 const SITES_V4 = [['Vinted', 'vinted'], ['Leboncoin', 'leboncoin'], ['eBay', 'ebay'], ['Vestiaire', 'vestiaire']];
 
 export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif = null, comptes = null, stats2 = null, offresSR = null, pret = true, n = null, nRet = null,
-  montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null }) {
-  const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? (chiffres.stats || {}) : null;
-  const M = SM && SM.mois ? SM.mois.vendu : null;
-  const B = SM && SM.semaine ? SM.semaine.benefice : null;
+  montant = (x) => String(x), Icon, onVentes = null, onNav = null, onColis = null, onRetraits = null, bornes = null, courbe = null }) {
+  const SM = lu || (chiffres && chiffres.stats && chiffres.stats.mois) ? ((chiffres && chiffres.stats) || {}) : null;
   const enCours = !!chiffres && chiffres.etat === 'encours' && !lu;
-  const valCh = (x) => (enCours && !x ? undefined : !x || x.valeur == null ? null : (x.partiel && !x.couverture ? '≥ ' : '') + montant(x.valeur));
-  const kn = B && B.couverture ? /^(\d+)\/(\d+)$/.exec(String(B.couverture)) : null;
+  const ind = indicateursPeriodes({ stats: SM, parPeriode: stats2 ? stats2.parPeriode : undefined, ecoulement: stats2 ? stats2.ecoulement : null, bornes, enLecture: enCours || !SM });
+  // (14 déc.) Les bâtons CA + bénéfice des périodes passées (src/aujourdhui/indicateurs.js `seriesBatons`, sources déjà publiées).
+  const series = seriesBatons({ ind, courbe, enLecture: enCours || !SM });
   const barreObj = objectif && objectif.etat && objectif.etat !== 'aucun' && Number.isFinite(objectif.pct) ? objectif.pct : null;
   const parSite = comptes && Array.isArray(comptes.semaine) ? SITES_V4.map(([site, cle]) => {
     const L = comptes.semaine.filter((r) => r && r.site === site && r.n != null);
@@ -37,13 +37,8 @@ export default function AujourdhuiV4Plus({ chiffres = null, lu = false, objectif
   ].filter(Boolean);
   return (
     <>
-      {/* Ce mois (vers l'objectif posé) · Bénéfice de la semaine (sa couverture) : les chiffres de « Tes chiffres ». */}
-      <DuoCases attrs={{ className: 'n-v4-duo n-v4-duo-plus', 'data-v4-plus': '' }} cases={[
-        { cle: 'mois', valeur: valCh(M), libelle: tr('v4.aj.ceMois'), barre: barreObj == null ? undefined : barreObj, onClick: onNav ? () => onNav('compta') : undefined,
-          attrs: { 'data-v4-mois': M && M.valeur != null ? cents(M.valeur) : '', 'data-v4-objectif': barreObj == null ? '' : String(barreObj), 'aria-label': tr('v4.aj.ceMois') + (barreObj == null ? '' : ' · ' + tr('v4.aj.objectif', { pct: nombre(barreObj) })) } },
-        { cle: 'benefice', valeur: valCh(B), libelle: kn ? tr('v4.aj.beneficeSur', { k: kn[1], n: kn[2] }) : tr('v4.aj.benefice'), onClick: onNav ? () => onNav('compta') : undefined,
-          attrs: { 'data-v4-benefice': B && B.valeur != null ? cents(B.valeur) : '', 'data-v4-benefice-couverture': B && B.couverture ? B.couverture : '' } },
-      ]}/>
+      {/* (13 déc.) Les indicateurs par période remplacent « Ce mois · Bénéfice semaine » (les mêmes chiffres, dedans). */}
+      <IndicateursPeriodes ind={ind} series={series} montant={montant} barreMois={barreObj} onNav={onNav}/>
       {parSite.length ? <><Lab>{tr('v4.aj.parSite')}</Lab><RangeeSites libelle={tr('v4.aj.parSite')} onChoisir={versVentesSite} attrs={{ 'data-v4-sites': parSite.map((s) => s.cle + ':' + s.n).join(',') }}
         sites={parSite.map((s) => ({ cle: s.cle, libelle: s.site + ' · ' + tr('v4.ventes', { n: s.n }), icone: <LogoSite site={s.cle} taille={18}/>, texte: nombre(s.n) }))}/></> : null}
       {infos.length ? <ListeChiffres lignes={infos} attrs={{ 'data-v4-infos': infos.map((x) => x.cle).join(',') }}/> : null}

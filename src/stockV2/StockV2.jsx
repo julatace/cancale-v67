@@ -438,11 +438,14 @@ function SortisCarPartis({ s }) {
   const sous = (x) => [x.itemName && x.itemName !== 'Meuble supprimé' ? x.itemName : '', x.jour, `${x.plateforme || 'Vinted'} : ${x.statut || tr('stock.colisParti')}`].filter(Boolean).join(' · ');
   return (
     <div className="sm-bloc" data-stock-sortis-meubles={liste.length}>
-      <Groupe titre={tr('stp.sortis.titre', { n: liste.length })} pied={tr('stp.sortis.pied')} attrs={{ 'data-sr-groupe': 'sortis' }}>
+      {/* (14 déc., N° 213) Une ligne discrète, jamais une carte : combien sont sorties SEULES aujourd'hui. */}
+      <Groupe titre={tr('stp.sortis.titre', { n: liste.length })} pied={s.sortisDuJour ? tr('stp.sortis.duJour', { n: s.sortisDuJour }) : tr('stp.sortis.pied')} attrs={{ 'data-sr-groupe': 'sortis', 'data-stock-sortis-jour': s.sortisDuJour || 0 }}>
         {vus.map((x) => (
-          <Rangee key={x.cle} titre={x.titre || tr('stp.sortis.sansTitre')} lignes={2} plaque={<Plaque numero={x.num}/>} sousTitre={x.peut ? sous(x) : tr('stp.sortis.chezAcheteur')}
-            fin={x.peut ? <Bouton variante="teinte" attrs={{ 'data-stock-remettre-meuble': x.cle, 'aria-label': tr('stp.sortis.remettreN', { num: String(x.num) }) }} onClick={() => s.remettreSorti(x)}>{tr('stock.remettre')}</Bouton> : null}
-            attrs={{ 'data-stock-sorti-meuble': x.cle, 'data-stock-sorti-peut': x.peut ? '1' : '0' }}/>
+          // (14 déc.) Une sortie SEULE d'un vendu dit sa preuve (« Sortie seule · colis déposé · 12 déc. ») et porte « Annuler ».
+          <Rangee key={x.cle} titre={x.titre || tr('stp.sortis.sansTitre')} lignes={2} plaque={<Plaque numero={x.num}/>} sousTitre={x.peut ? sous(x) : (x.annulable ? tr('stp.sortis.seule', { quoi: x.statut || tr('stock.colisParti'), jour: x.jourDepot || x.jour }) : tr('stp.sortis.chezAcheteur'))}
+            fin={x.peut ? <Bouton variante="teinte" attrs={{ 'data-stock-remettre-meuble': x.cle, 'aria-label': tr('stp.sortis.remettreN', { num: String(x.num) }) }} onClick={() => s.remettreSorti(x)}>{tr('stock.remettre')}</Bouton>
+              : (x.annulable && s.annulerSortie ? <Bouton variante="texte" attrs={{ 'data-stock-annuler-sortie': x.cle, 'aria-label': tr('stp.sortis.annulerN', { num: String(x.num) }) }} onClick={() => s.annulerSortie(x)}>{tr('stp.sortis.annuler')}</Bouton> : null)}
+            attrs={{ 'data-stock-sorti-meuble': x.cle, 'data-stock-sorti-peut': x.peut ? '1' : '0', 'data-stock-sorti-auto': x.annulable ? '1' : '0' }}/>
         ))}
       </Groupe>
       {liste.length > vus.length ? <div className="sm-gestes"><Bouton variante="texte" attrs={{ 'data-stock-sortis-tous': '' }} onClick={() => setTous(true)}>{tr('sm.voirAutres', { n: liste.length - vus.length })}</Bouton></div> : null}
@@ -1077,7 +1080,7 @@ export default function StockV2({ s }) {
         {/* LE geste de l'écran, compact sur la ligne du titre (comme Annonces) : visible au premier écran, même à 375 px
             en « Très grand », sans repousser la liste ; il reste posé pendant la séance (rien ne bouge sous la feuille). */}
         {nPlein ? <Bouton variante="teinte" icone={<Icon name="box" size={18}/>} attrs={{ 'data-sr-lancer': nPlein, 'aria-label': tr('sr.lancer', { n: nPlein, mot: nPlein > 1 ? mots.noms : mots.nom }) }}
-          onClick={() => lancer(aRangerCles)}>{tr('sr.lancerCourt', { n: nPlein })}</Bouton> : null}
+          onClick={() => lancer(aRangerCles)}>{chercheVide && !litStock && nonRangees.length === nPlein ? tr('sm.ranger') : tr('sr.lancerCourt', { n: nPlein })}</Bouton> : null}
         <BoutonIcone libelle={tr('stp.aide.ouvrir')} icone={<Icon name="help" size={22}/>} onClick={() => setAide(true)} attrs={{ 'data-stp-aide-ouvrir': '' }}/>
         <BoutonIcone libelle={tr('sr.menu.ouvrir')} icone={<Icon name="more" size={22}/>} onClick={() => setPlus(true)} attrs={{ 'data-sr-plus-ouvrir': '', 'data-sr-etats': s.etats.length || undefined }}/>
         </span>

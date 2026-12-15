@@ -136,7 +136,7 @@ export default function HistoriqueSites() {
             if (st.etat === 'fini' || e.corps.deja) { o.etape('suite'); o.noter(`${Number(v.lus) || 0} commandes eBay lues.`, 'ok'); return { etat: 'ok' }; }
             await new Promise((ok) => setTimeout(ok, 1200));
           }
-          return { etat: 'main', raison: 'Lecture longue : elle continue carte ouverte.', geste: 'Garde Paramètres → Mon historique ouvert.' };
+          return { etat: 'main', raison: 'Lecture longue : elle continue carte ouverte.', geste: 'Garde Paramètres → Plateformes → Mon historique ouvert.' };
         }
         if (!vmrExtPresent()) return { etat: 'refus', raison: 'L’extension ne répond pas ici : rien n’est parti.', geste: 'Ouvre VRM dans le navigateur où l’extension est installée.' };
         let c = null; try { c = await vmrCmd({ cmd: 'importSiteTout', site: l.site, compte: l.compte }, 20000); } catch (_) { c = null; }

@@ -162,7 +162,7 @@ console.log('E. Marquer mes photos : le réglage est suivi, « Réessayer » ré
     const deps = {
       numeroEcritActif: () => false, numerotationPermise: () => true, isCloudReady: () => true, assurerVersionNumerotation: async () => true,
       numerosServisLus: async () => ({ cles: new Set(['1']), int: [1] }), cleNum: (x) => String(x), prochainLibre: () => 2, prefixeNumeros: () => '',
-      load: (k, d) => (k in j.store ? j.store[k] : d), save: (k, v) => { j.store[k] = v; }, entreePool: (n) => n, triPool: () => 0, emettreClesRelues: () => {},
+      load: (k, d) => (k in j.store ? j.store[k] : d), chargerPublie: (k, d) => (k in j.store ? j.store[k] : d), save: (k, v) => { j.store[k] = v; }, entreePool: (n) => n, triPool: () => 0, emettreClesRelues: () => {},
       cleMarqueVendeur: () => { j.cle++; return 'cle-vendeur'; }, STUDIO_BASE: {}, window: { dispatchEvent: () => {} }, CustomEvent: class {},
       __imp: async (m) => m.includes('filigraneCle') ? { nouvelId: () => 4242 }
         : m.includes('photos.js') ? { marquerPhotosCle: async (ph) => { j.marque++; return ph.map((x) => x + '#M'); } }
