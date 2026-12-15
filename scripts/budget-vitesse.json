@@ -9,7 +9,7 @@
     "octets": 3418418,
     "doublons": 27,
     "entieres": 0,
-    "js": 2043,
+    "js": 2060,
     "doublonsParAdresse": {
      "app_data?id=eq.lbc_accounts&select=a:data->accounts|": 2,
      "app_data?id=eq.lbc_listings&select=l:data->lectures|": 2,
@@ -735,7 +735,7 @@
     "compta",
     "emails"
    ],
-   "raison": "ordi-sobre (#2094, validé par Julien le 14 déc. : l’ordinateur au langage du téléphone) : le JS+CSS « appareil neuf » d’Achats mesuré 1 973 Ko en CI contre un plafond de 1 966 (+7 Ko). Cause : src/natif/ordi-sobre.css, 8 Ko compressés, chargé AU DÉMARRAGE comme v3.css (le relevé du 8 déc.) — ses règles déplacées dans la feuille de leur écran arriveraient après la première image (onglets-v3 V1) — et ≈ 2 Ko de JS (Ile.jsx, Aujourd’hui v4 à l’ordinateur, textes en 5 langues). La mesure reste bimodale (1 546 / 1 973 Ko selon les morceaux chargés dans la fenêtre) : chaque plafond « appareil neuf » monte de 10 Ko (≈ +0,5 %), la même cause pour tous les écrans. Rien d’autre ne bouge (lectures, octets, doublons, 2ᵉ ouverture inchangés)."
+   "raison": "ordi-sobre (#2094, validé par Julien le 14 déc. : l’ordinateur au langage du téléphone) : le JS+CSS « appareil neuf » d’Achats mesuré 1 973 Ko en CI contre un plafond de 1 966 (+7 Ko). Cause : src/natif/ordi-sobre.css, 8 Ko compressés, chargé AU DÉMARRAGE comme v3.css (le relevé du 8 déc.) — ses règles déplacées dans la feuille de leur écran arriveraient après la première image (onglets-v3 V1) — et ≈ 2 Ko de JS (Ile.jsx, Aujourd’hui v4 à l’ordinateur, textes en 5 langues). La mesure reste bimodale (1 546 / 1 973 Ko selon les morceaux chargés dans la fenêtre) : chaque plafond « appareil neuf » monte de 10 Ko (≈ +0,5 %), la même cause pour tous les écrans ; Ma journée, mesurée ensuite 2 050 Ko en CI (sa fenêtre charge aussi ses propres morceaux), passe à 2 050 + 10 = 2 060. Rien d’autre ne bouge (lectures, octets, doublons, 2ᵉ ouverture inchangés)."
   }
  ]
 }
