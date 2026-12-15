@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica a mano: più articoli', 'Articolo per articolo, le sue foto; niente angoli bianchi.'],
     de: ['Von Hand neu einstellen: mehrere Artikel', 'Artikel für Artikel, seine Fotos; keine weißen Ecken mehr.'],
   },
+  'boutons-parfaits': {
+    en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
+    es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
+    it: ['Ogni pulsante risponde al tuo dito', 'Caselle, pillole, righe e barre si abbassano; niente si sovrappone.'],
+    de: ['Jede Taste reagiert auf deinen Finger', 'Kacheln, Pillen, Zeilen und Balken geben nach; nichts überlappt.'],
+  },
   'orion-mini-panneau': {
     en: ['iPhone: a tiny panel', 'The time of the update and what was read.'],
     es: ['iPhone: un panel muy pequeño', 'La hora de la actualización y lo leído.'],
