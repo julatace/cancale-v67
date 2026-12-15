@@ -67,21 +67,46 @@ export function filtrePhoto(r) {
   const x = bornerPhoto(r);
   return { filtre: `brightness(${x.bright}) contrast(${x.contrast}) saturate(${x.sat})`, rot: x.rot, zoom: x.zoom };
 }
-export function cssApercuPhoto(r) {
-  const f = filtrePhoto(r);
-  return { filter: f.filtre, transform: `rotate(${f.rot}deg) scale(${f.zoom})`, transformOrigin: 'center center' };
+// (15 déc., repub-main-photos — Julien, capture iPhone : « c'est atroce quand ça modifie les photos, ça fait un gros blanc »)
+// Une photo TOURNÉE dans son propre cadre laisse quatre triangles vides dans les coins (le fond blanc de la toile). Désormais
+// la photo est agrandie JUSTE ASSEZ pour couvrir tout le cadre : le plus grand rectangle de rapport w/h inscrit dans l'image
+// tournée de `a` est le cadre réduit de 1 / (cos|a| + sin|a| × max(w/h, h/w)). Le zoom effectif est donc
+// max(zoom choisi, ce facteur) — un zoom déjà suffisant n'est pas grossi davantage. `marge` : un pixel de plus de chaque côté
+// (`MARGE_COUVRIR_PX`), pour que le lissage du bord de l'image tournée ne teinte jamais le pixel du coin.
+// Aucun bord vide, ni blanc, ni noir, ni transparent, quels que soient l'angle (±15°) et le format (portrait, carré, paysage).
+// Le même facteur dans l'aperçu (CSS), la toile (« à la main ») et l'extension (`photoReglee`, `couvrirRotation`).
+export const MARGE_COUVRIR_PX = 1;
+export function couvrirRotation(rotDeg, w, h, marge = 0) {
+  const a = Math.abs(Number(rotDeg) || 0) * Math.PI / 180;
+  const W = Number(w) > 0 ? Number(w) : 1, H = Number(h) > 0 ? Number(h) : 1;
+  if (!a) return 1;
+  const k = Math.cos(a) + Math.sin(a) * Math.max(W / H, H / W);
+  return k * (1 + (2 * (Number(marge) || 0)) / Math.min(W, H));
 }
-// Le dessin d'une photo réglée sur une toile 2D : fond blanc, filtre, rotation et
-// zoom autour du centre, l'original dessiné à sa taille (l'extension fait de même,
-// en pixels, dans `photoReglee`). `ctx` : un contexte 2D (ou un faux, au banc).
-// Rend 'filtre' (le navigateur a filtré) ou 'pixels' (Safari : il faut appeler
-// `appliquerCouleursPixels` sur l'image ensuite).
+// Le zoom réellement appliqué : jamais en dessous de ce qu'il faut pour couvrir le cadre.
+export function zoomCouvrant(r, w, h, marge = MARGE_COUVRIR_PX) {
+  const x = bornerPhoto(r);
+  return Math.max(x.zoom, couvrirRotation(x.rot, w, h, x.rot ? marge : 0));
+}
+// L'aperçu CSS : `rapport` = largeur / hauteur du CADRE de l'aperçu (4/5 par défaut : les aperçus de Republier) — le même
+// facteur que la toile, pour que l'aperçu ne montre jamais un coin vide que la photo n'aura pas (ni l'inverse).
+export function cssApercuPhoto(r, rapport = 4 / 5) {
+  const f = filtrePhoto(r);
+  const z = zoomCouvrant(r, rapport, 1, 0);
+  return { filter: f.filtre, transform: `rotate(${f.rot}deg) scale(${Math.round(z * 10000) / 10000})`, transformOrigin: 'center center' };
+}
+// Le dessin d'une photo réglée sur une toile 2D : filtre, rotation et zoom autour du centre, la photo agrandie juste assez
+// pour couvrir tout le cadre (`zoomCouvrant` : aucun coin vide), l'original dessiné à sa taille (l'extension fait de même,
+// en pixels, dans `photoReglee`). Le fond blanc posé d'abord ne se voit plus nulle part (il reste un filet de sûreté).
+// `ctx` : un contexte 2D (ou un faux, au banc). Rend 'filtre' (le navigateur a filtré) ou 'pixels' (Safari : il faut
+// appeler `appliquerCouleursPixels` sur l'image ensuite).
 export function dessinerPhotoReglee(ctx, img, w, h, r) {
   const x = bornerPhoto(r); const f = filtrePhoto(x);
   const natif = typeof ctx.filter === 'string';
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
   if (natif) ctx.filter = f.filtre;
-  ctx.translate(w / 2, h / 2); ctx.rotate(f.rot * Math.PI / 180); ctx.scale(f.zoom, f.zoom);
+  const z = zoomCouvrant(x, w, h);
+  ctx.translate(w / 2, h / 2); ctx.rotate(f.rot * Math.PI / 180); ctx.scale(z, z);
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   return natif ? 'filtre' : 'pixels';
 }

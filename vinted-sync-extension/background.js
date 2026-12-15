@@ -20329,6 +20329,16 @@ function reglagesPhotoSurs(r) {
   o.crop = Object.prototype.hasOwnProperty.call(RAPPORTS_RECADRAGE, String(r.crop)) ? String(r.crop) : 'aucun';
   return o;
 }
+// (15 déc., repub-main-photos) Le facteur qui fait couvrir tout le cadre à une photo tournée de `rotDeg` : le plus grand
+// rectangle de rapport w/h inscrit dans l'image tournée (cos|a| + sin|a| × max(w/h, h/w)), plus `marge` pixel(s) de chaque
+// côté contre le lissage du bord. COPIE de `couvrirRotation` (src/republierReglages.js) — audit-repub-photos-bords les compare.
+function couvrirRotation(rotDeg, w, h, marge = 0) {
+  const a = Math.abs(Number(rotDeg) || 0) * Math.PI / 180;
+  const W = Number(w) > 0 ? Number(w) : 1, H = Number(h) > 0 ? Number(h) : 1;
+  if (!a) return 1;
+  const k = Math.cos(a) + Math.sin(a) * Math.max(W / H, H / W);
+  return k * (1 + (2 * (Number(marge) || 0)) / Math.min(W, H));
+}
 function reglagesNeutres(r) { return r.rot === 0 && r.bright === 1 && r.contrast === 1 && r.sat === 1 && r.zoom === 1 && !r.flipH && !r.flipV && !r.cadre && (!r.crop || r.crop === 'aucun'); }
 // La zone de l'original gardée par le recadrage (centrée, la plus grande au bon rapport) : { sx, sy, sw, sh }.
 function zoneRecadrage(w, h, crop) {
@@ -20368,7 +20378,12 @@ async function photoReglee(blob, r) {
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
   ctx.filter = `brightness(${r.bright}) contrast(${r.contrast}) saturate(${r.sat})`;
   const m = r.cadre ? 1 - 2 * CADRE_PART : 1;
-  ctx.translate(w / 2, h / 2); ctx.rotate(r.rot * Math.PI / 180); ctx.scale(r.zoom * m * (r.flipH ? -1 : 1), r.zoom * m * (r.flipV ? -1 : 1));
+  // 5.658 (15 déc., repub-main-photos — Julien : « c'est atroce, ça fait un gros blanc ») Tournée, la photo est agrandie JUSTE
+  //    ASSEZ pour couvrir tout son cadre (`couvrirRotation`, la règle de l'app src/republierReglages.js) : plus aucun triangle
+  //    blanc dans les coins. Avec le cadre blanc (SON choix), l'intérieur du cadre est couvert de même (découpé au cadre).
+  const zc = Math.max(r.zoom, couvrirRotation(r.rot, w * m, h * m, r.rot ? 1 : 0));
+  if (r.cadre) { ctx.beginPath(); ctx.rect(w * CADRE_PART, h * CADRE_PART, w * m, h * m); ctx.clip(); }
+  ctx.translate(w / 2, h / 2); ctx.rotate(r.rot * Math.PI / 180); ctx.scale(zc * m * (r.flipH ? -1 : 1), zc * m * (r.flipV ? -1 : 1));
   // Sans recadrage : le MÊME geste que la toile de l'app (`republierReglages.js`, audit-republier-main A4) ; recadrée : la zone gardée.
   if (z.sx === 0 && z.sy === 0 && z.sw === bmp.width && z.sh === bmp.height) ctx.drawImage(bmp, -w / 2, -h / 2, w, h);
   else ctx.drawImage(bmp, z.sx, z.sy, z.sw, z.sh, -w / 2, -h / 2, w, h);
