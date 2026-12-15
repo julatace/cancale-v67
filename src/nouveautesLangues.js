@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'favoris-auto-lots': {
+    en: ['Favourites: a bundle, and the robot tells you', 'Several items liked: one message. The robot says where it’s at.'],
+    es: ['Favoritos: un lote, y el robot avisa', 'Varios artículos con me gusta: un solo mensaje. El robot dice cómo va.'],
+    it: ['Preferiti: un lotto, e il robot avvisa', 'Più articoli piaciuti: un solo messaggio. Il robot dice a che punto è.'],
+    de: ['Favoriten: ein Paket, und der Roboter sagt Bescheid', 'Mehrere Artikel gemerkt: eine Nachricht. Der Roboter sagt, wo er steht.'],
+  },
   'reprise-rechargement': {
     en: ['After a reload, everything comes back', 'Same screen, same sheet, the running action in the island.'],
     es: ['Tras recargar, todo vuelve', 'Misma pantalla, misma hoja, la acción en curso en la isla.'],
