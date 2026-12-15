@@ -659,8 +659,11 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
   // quand elle cache des colis à envoyer, une ligne neutre le dit sous la liste (« N autres colis… · Tout voir »).
   const [choixS, poserSites] = useFiltreSites('ventes');
   const [choixC, poserComptes] = useFiltreComptes('ventes', m.vendeur || '');
-  const baseP = !surRoute ? ((E.lu || E.rangs.length) ? E.rangs : null) : R && R.lu ? R.rangs : null;
   const pasLusP = usePasLus('ventes');   // (3 déc.) les sites dont les ventes n'ont pas pu être lues : « — pas lu », jamais 0
+  // (14 déc.) La rangée attend la lecture de Vinted (E.lu) : avant, elle naissait avec Leboncoin · Vestiaire · eBay, puis « Vinted »
+  // s'insérait devant — chaque pilule glissait d'un cran sous le doigt (un toucher sur eBay choisissait Vestiaire, banc onglets-sites).
+  // Une lecture ratée (un site « pas lu ») ne fait pas attendre : la rangée le dit.
+  const baseP = !surRoute ? ((E.lu || (E.rangs.length && pasLusP.length)) ? E.rangs : null) : R && R.lu ? R.rangs : null;
   const optionsS = React.useMemo(() => optionsSites(Array.isArray(baseP) ? baseP : [], { pasLus: pasLusP }), [baseP, pasLusP]);
   const sitesP = sitesEffectifs(choixS.join(','), optionsS);
   const optionsC = React.useMemo(() => optionsComptes(filtrerSites(Array.isArray(baseP) ? baseP : [], sitesP)), [baseP, sitesP.join(',')]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -924,6 +927,9 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
       <>
         <Page titre={tr('vn.titre')} attrs={{ 'data-vn': 'ventes', 'data-vn-onglet': m.onglet, 'data-vn-v3': '', 'data-vn-v4': '' }}
           recherche={cherche ? <ChampRecherche valeur={q} onChange={setQ} placeholder={tr('v2v.rechercher')} libelle={tr('v2v.rechercher')} onScanner={g.retrouver} attrs={{ 'data-vn-champ': '' }}/> : null}>
+          {/* (14 déc.) 6 px de plus que la rangée (16) : la gouttière v4 de 22. (Julien : « on ne peut pas cliquer sur les onglets ») La rangée des sites en haut de la page, comme sous « Toutes »
+              et à l'ordinateur (elle n'était que dans « ⋯ ») : elle filtre la liste, les nombres et le plein. */}
+          {barre ? <div className="n-fsc-colle" style={{ paddingLeft: 6, paddingRight: 6 }} data-fsc-haut="" data-vn-v3-barre="">{barre}</div> : null}
           <div className="vq-cases-tel" data-vn-colle="" aria-busy={comptesPrets ? undefined : 'true'}>{segTel}</div>
           <NoteVentesPasRelues liste={m.pasRelues} lieu="ventes"/>
           {surEnvoyer && boutonImprimerVu ? <div className="n-v4-col">
@@ -1031,7 +1037,6 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
               attrs={{ 'data-bords-faits': String(g.bordsFaits.n), 'data-bords-faits-voir': '', 'aria-expanded': g.bordsFaits.ouvert ? 'true' : 'false' }}/> : null}
             <LigneListe fin="chevron" icone={<IconeV3 nom="points" taille={18}/>} titre={tr('v4.menu')} onClick={() => { setFeuilleGestes(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-v4-vers-menu': '', 'data-vn-v4-menu': '' }}/>
           </ListeGroupee>
-          {barre ? <div className="n-vn-v3-barre" data-vn-v3-barre="">{barre}</div> : null}
         </Feuille>
         {g.sections ? <Feuille ouverte={feuilleEbay && cssV4} onFermer={() => setFeuilleEbay(false)} titre={Logo && Logo.nom ? Logo.nom('ebay') : 'eBay'} detente="moitie">
           <ListeGroupee className="n-v4a-liste" attrs={{ 'data-tache-sections': 'ebay' }}>

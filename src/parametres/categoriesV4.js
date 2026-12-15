@@ -40,7 +40,7 @@ export const PAGES_V4 = {
   notifications: [{ items: ['push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda'] }],
   apparence: [
     { items: ['langue', 'taille-texte', 'zoom'] },
-    { titre: 'v4.pm.g.ecrans', items: ['affichage-mode', 'onglets-barre', 'ma-journee', 'atelier'] },
+    { titre: 'v4.pm.g.ecrans', items: ['onglets-par-site', 'affichage-mode', 'onglets-barre', 'ma-journee', 'atelier'] },
     { items: ['@quand-filmes', '@raccourcis'] },
   ],
   'securite-donnees': [

@@ -16427,6 +16427,7 @@ const ICON_PATHS = {
   // N'ajoute pas un dessin à la main d'une autre graisse : prends l'icône Lucide la plus proche (ou dessine-la sur la grille).
   // ⚠️ CHAQUE ENTRÉE EST DU JSX, PAS UNE CHAÎNE : `Icon` fait `{d}` dans la <svg> ; une chaîne y deviendrait du TEXTE.
   agrandir: <><circle cx="11" cy="11" r="8"/><line x1="21" x2="16.65" y1="21" y2="16.65"/><line x1="11" x2="11" y1="8" y2="14"/><line x1="8" x2="14" y1="11" y2="11"/></>,
+  plateformes: <><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/></>,   // (14 déc.) « Ranger les onglets par site »
   menu: <><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></>,
   trier: <><path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/></>,
   sortir: <><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></>,

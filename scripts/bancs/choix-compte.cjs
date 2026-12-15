@@ -211,7 +211,14 @@ async function partieB(nav, viewport, tactile, sombre) {
           await pg.waitForTimeout(800);
           // (10 déc.) Le bouton relu AU MOMENT du toucher (un écran qui se re-rend après sa lecture remplace son nœud : « not attached »,
           // CI de #1918 sur Stock) — la règle jugée ensuite est la même.
-          const visible = () => pg.evaluateHandle((s) => [...document.querySelectorAll(s)].find((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0), SEL);
+          // (14 déc., onglets-sites) Le bouton que le doigt PEUT toucher : au téléphone, Annonces porte « Comptes » deux fois (la rangée
+          // des sites en haut de la page, et la rangée « Compte » de la feuille Filtres) ; feuille ouverte, celui de la page est sous son
+          // voile. On prend celui qui est au-dessus à son centre (`elementFromPoint`), sinon le premier visible comme avant.
+          const visible = () => pg.evaluateHandle((s) => {
+            const vus = [...document.querySelectorAll(s)].filter((x) => x.getClientRects().length && x.getBoundingClientRect().width > 0);
+            const dessus = vus.find((x) => { const r = x.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!h && (h === x || x.contains(h)); });
+            return dessus || vus[0];
+          }, SEL);
           let b = await visible();
           try { await b.asElement().click(); } catch (_) { await pg.waitForTimeout(800); b = await visible(); await b.asElement().click(); }
           const fsc = await b.asElement().evaluate((x) => x.hasAttribute('data-fsc-ouvrir'));
