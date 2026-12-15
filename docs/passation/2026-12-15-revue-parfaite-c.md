@@ -44,8 +44,10 @@ Banc : `scripts/bancs/revue-parfaite-c.cjs` (C1–C10, 4 vues) — 14 rouges sur
 | 18 | Aujourd'hui (ligne d'alertes) | « Tout va bien » alors que « Tout va bien ? » n'a jamais vérifié (l'extension peut n'avoir jamais été vue) | pas de nombre publié ⇒ « À vérifier », qui ouvre « Tout va bien ? » ; C17 |
 | 19 | Menu (390) | « Une question ? » sur deux lignes dans la tuile | « Questions » (5 langues) ; C18 |
 | 20 | Fraîcheur (coque, « Tout va bien ? ») | toutes les phrases en français dans toutes les langues ; « masqué » reconnu en lisant le TEXTE | `src/fraicheurTextes.js` (`tf`, `ageTraduit`) : clés `fraiche.*`, `tvb.l.*` ; hors de l'app (audits Node), le français tel quel ; `ligneFraicheur` rend le drapeau `masque`, lu par fraicheur.js, ToutVaBien, fiabilite/regles.js, toutVaBienSondes.js. `src/comptesLies.js` (`ageLecture`) est partagé avec api/ : pas touché. |
+| 21 | E-mails (390, panne) | la rangée « Ma boîte e-mail » collée à la carte d'au-dessus (0 px) | `src/boite-emails.css` : 12 px d'air au-dessus ; banc C19. |
+| 22 | Audits | `audit-une-question` lisait l'ancien libellé de la tuile, et sa mutation « entrée retirée du Menu » ne trouvait plus son motif (déjà cassée sur main) ; `audit-francais-differe` : +1 Ko au démarrage (la fraîcheur traduite, texte déplacé) | motif `question.(titre\|tuile)`, mutation réparée (7/7 rougissent) ; budget 86 → 87 Ko, raison écrite. |
 
-Banc `revue-parfaite-c` : C1–C18, 4 vues — sur origin/main 2 verts / 29 rouges (tel+ordi), après 0 rouge.
+Banc `revue-parfaite-c` : C1–C19, 4 vues — sur origin/main 2 verts / 29 rouges (tel+ordi), après 0 rouge.
 
 ## Laissés, avec la raison
 
@@ -56,6 +58,12 @@ Banc `revue-parfaite-c` : C1–C18, 4 vues — sur origin/main 2 verts / 29 roug
   (jusqu'à 40 mots, « rappels ») : ce sont les explications qu'il ouvre ; les raccourcir est un lot de texte
   (15 types × 5 langues).
 - « Supprimer mon compte » (Paramètres → Mon compte) : son titre et sa phrase sont en dur en français.
+- `abonnement-propre` : 15 rouges restants, les mêmes que sur main (18 sur main, dont le plantage) : lecture du
+  texte de la page vide alors que la capture la montre pleine, « Gérer » qui lit la page encore « chargement »,
+  « compte neuf » et « Page crashed » sur une machine chargée — attentes du banc, pas l'app ; le plantage
+  `PartageAidant` n'y est plus (C11).
+- `tout-va-bien` : 8 rouges, les MÊMES sur main et ici (scénarios « panne »/« forme » qui ne trouvent plus leur
+  bouton, « ok » qui attend « Tout va bien » d'un état pas vérifié).
 - Bancs périmés observés sur origin/main (attentes d'avant le v4, pas des défauts) : `messages-parfaits`
   (filtres rangés dans « ⋯ », initiales à deux lettres), `emails-propre` (badges M5, « ? » M4),
   `reglages-13dec` (titre « Classement »), `communaute` (l'email et le login du vendeur CONNECTÉ dans la

@@ -21,7 +21,8 @@
 //   C15 Notifications : aucun glyphe « ▾ » (le chevron du jeu d'icônes) ;
 //   C16 Parrainage : UN geste « copier » (la tuile), le lien lu une fois ;
 //   C17 Aujourd'hui (1512) : « Tout va bien ? » jamais vérifié ⇒ la ligne d'alertes ne dit pas « Tout va bien » (§5) ;
-//   C18 Menu (390) : la tuile « Questions » tient sur une ligne.
+//   C18 Menu (390) : la tuile « Questions » tient sur une ligne ;
+//   C19 E-mails (390) : « Ma boîte e-mail » ne colle pas à la carte d'au-dessus.
 //  BANC_DIST=<dist d'avant> : rouge (prouvé sur 37cb30cc26). VUES=tel,ordi,tel-sombre,ordi-sombre (défaut : les quatre).
 // ═════════════════════════════════════════════════════════════════════════════
 const B = require('./_bt-commun.cjs');
@@ -129,6 +130,9 @@ const xDe = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s
         const r = await pg.evaluate(() => { const vis = (e) => e.getClientRects().length; const re = [...document.querySelectorAll('#vrm-contenu button')].filter((b) => vis(b) && /^Réessayer$/.test(b.innerText.trim())).length; const puces = [...document.querySelectorAll('#vrm-contenu button, #vrm-contenu [role=tab], #vrm-contenu [role=radio]')].filter(vis).map((b) => b.innerText.trim()); return { re, tous: puces.includes('Tous'), tout: puces.includes('Tout') }; }).catch(() => null);
         J.dit(vue, 'C14 E-mails en panne : un seul « Réessayer »', r && r.re === 1, JSON.stringify(r));
         J.dit(vue, 'C14 E-mails : « Tout », jamais « Tous »', r && r.tout && !r.tous, JSON.stringify(r));
+        // C19 — au téléphone, « Ma boîte e-mail » ne colle pas à la carte d'au-dessus (au moins 8 px d'air)
+        const ec = await pg.evaluate(() => { const b = document.querySelector('[data-mail-v4-boite]'); if (!b || !b.getClientRects().length) return null; const h = b.getBoundingClientRect().top; let p = b.previousElementSibling; while (p && !p.getClientRects().length) p = p.previousElementSibling; return p ? Math.round(h - p.getBoundingClientRect().bottom) : null; }).catch(() => null);
+        if (ec != null) J.dit(vue, 'C19 E-mails : « Ma boîte e-mail » séparée de la carte d’au-dessus (≥ 8 px)', ec >= 8, ec + ' px');
         await ctx.close(); }
       // C15 — Notifications : pas de « ▾ »
       { const { ctx, pg } = await page(nav, ICI, vue, 'settings');
