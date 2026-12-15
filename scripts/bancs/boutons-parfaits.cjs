@@ -52,7 +52,10 @@ const TOUS = [
   { cle: 'messages', url: '?tab=messages' },
   { cle: 'stock', url: '?tab=garage' },
   { cle: 'parametres', url: '?tab=settings', sousPages: true },
-  { cle: 'republier', url: '?tab=republier' },
+  // Republier : le geste de la feuille « ⋯ » au téléphone (maquette v4 47), « Choisir une action › Republier » à l'ordinateur.
+  { cle: 'republier', url: '?tab=annonces', clics: { tel: ['[data-v4-rond="menu"]', '[data-ad-v4-geste="recreer"]'], ordi: ['[data-tt-ouvre="action"]', '[data-tt-action="recreer"]'] } },
+  // Nouvel article (Publier) : la feuille de création d'un article.
+  { cle: 'nouvel-article', url: '?tab=annonces', clics: { tel: ['[data-v4-rond="menu"]', '[data-eg-publier]'], ordi: ['[data-eg-publier]'] }, feuille: true },
   { cle: 'publier', url: '?tab=annonces', evt: ev('vrm:publier-ailleurs', { site: 'leboncoin' }) },
   { cle: 'fiche', url: '?tab=annonces', evt: ev('vrm:fiche-paire', NUM_FICHE) },
   { cle: 'changer-prix', url: '?tab=annonces', evt: ev('vrm:prix-partout', NUM_FICHE) },
@@ -131,13 +134,23 @@ async function stable(pg) {
 async function ouvrirEcran(nav, W, sombre, ec) {
   const o = await P.ouvrir(nav, { W, sombre, b: E.baseFiches(), url: '/' + ec.url, api: B.apiVolume });
   await o.pg.evaluate(() => { try { localStorage.setItem('vrm_design_v2', '1'); } catch (_) {} });
-  await o.pg.reload({ waitUntil: 'domcontentloaded' });
+  // Rechargé À SON ADRESSE (l'app retire `?tab=` et `vue=` de la barre d'adresse : un simple rechargement perdait la vue
+  // « Republier » et rouvrait Annonces).
+  await o.pg.goto(new URL('/' + ec.url, o.pg.url()).href, { waitUntil: 'domcontentloaded' });
   await P.pret(o.pg);
   await stable(o.pg);
   // Les feuilles et pages poussées : l'événement est rejoué tant que rien ne s'est ouvert (l'écouteur de l'app peut se
   // poser après le premier envoi sur une machine chargée) ; un écran mesuré sans sa feuille ne prouverait rien.
   const ouvert = () => o.pg.evaluate(() => [...document.querySelectorAll('[role="dialog"], [aria-modal="true"], .n-feuille, .n-poussee, [data-fiche-paire], .nf')].some((d) => d.getClientRects().length && getComputedStyle(d).visibility !== 'hidden')).catch(() => false);
-  if (ec.evt) {
+  if (ec.clics) {
+    for (const sel of ec.clics[W < 600 ? 'tel' : 'ordi']) {
+      const l = o.pg.locator(sel).filter({ visible: true }).first();
+      try { await l.waitFor({ state: 'visible', timeout: 10000 }); } catch (_) { throw new Error(`${ec.cle} : « ${sel} » introuvable`); }
+      await l.click({ timeout: 5000 }); await o.pg.waitForTimeout(1200);
+    }
+    await stable(o.pg);
+    if (ec.feuille && !(await ouvert())) throw new Error('la feuille ' + ec.cle + ' ne s’est pas ouverte');
+  } else if (ec.evt) {
     for (let k = 0; k < 4 && !(await ouvert()); k++) { await o.pg.evaluate((x) => window.dispatchEvent(new CustomEvent(x.nom, { detail: x.detail })), ec.evt); await o.pg.waitForTimeout(ATTENTE); }
     if (!(await ouvert())) throw new Error('la feuille ' + ec.cle + ' ne s’est pas ouverte');
   } else {
@@ -161,6 +174,8 @@ async function releve(o, nom, W, th, tel) {
   // Le focus « au repos » se lit sans focus : un bouton déjà focalisé (la croix d'une feuille qui prend le focus à
   // l'ouverture) aurait le même style au repos et au focus, et passerait pour « focus invisible ».
   await pg.evaluate(() => { const a = document.activeElement; if (a && a !== document.body && a.blur) a.blur(); }).catch(() => {});
+  // La capture d'abord : la mesure amène chaque bouton hors de la fenêtre au centre (une feuille qui défile reste défilée).
+  await pg.screenshot({ path: path.join(SORTIE, 'ecrans', `${nom}-${W}-${th}.png`) }).catch(() => {});
   if (MUT === 'plein') await pg.evaluate(() => { const b = [...document.querySelectorAll('#vrm-contenu button, .vrm-main button')].filter((e) => e.getClientRects().length).slice(0, 2); for (const e of b) e.classList.add('sb-btn-plein'); });
   if (MUT === 'retour') await pg.addStyleTag({ content: '#vrm-contenu button, .vrm-main button, #vrm-contenu [role="button"], .vrm-main [role="button"], #vrm-contenu button *, .vrm-main button * { transition: none !important; } #vrm-contenu button:active, .vrm-main button:active, #vrm-contenu button:hover, .vrm-main button:hover { all: revert-layer; }' });
   const m = await pg.evaluate(mesurer, { tel, mut: '' });
@@ -184,8 +199,6 @@ async function releve(o, nom, W, th, tel) {
     }
     await cdp.detach().catch(() => {});
   } catch (e) { m.erreurB4 = String(e.message || e).slice(0, 120); }
-  const shot = path.join(SORTIE, 'ecrans', `${nom}-${W}-${th}.png`);
-  await pg.screenshot({ path: shot }).catch(() => {});
   // Un CHOIX (segment, pilule de filtre, onglet de navigation, radio) n'est pas une action : « Année » de la navigation
   // d'Argent et « Année » de la période d'un graphique ne sont pas un doublon.
   const choix = new Set(await pg.evaluate(() => [...document.querySelectorAll('[data-banc-bouton]')].filter((e) => e.matches('[aria-pressed], [aria-selected], [aria-current], [aria-checked], [role="tab"], [role="radio"], .n-segmente-choix, .n-v3-pilule, .n-onglet, .n-puce')).map((e) => e.getAttribute('data-banc-bouton'))));
@@ -204,6 +217,9 @@ async function releve(o, nom, W, th, tel) {
   return { ecran: nom, W, theme: th, n: m.boutons.length, nVus: plus.nVus, erreurs: o.erreurs.slice(0, 5), fautes };
 }
 
+// Un écran qui ne rend pas la main en 4 min (machine saturée, navigateur figé) est rejoué sur un navigateur neuf.
+const borne = (p, quoi) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error(quoi + ' : plus de 4 min')), Number(process.env.BORNE_MS || 240000)).unref())]);
+
 if (require.main === module) (async () => {
   await new Promise((r) => P.srv.listen(P.PORT, r));
   const lancer = () => P.chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--no-proxy-server'] });
@@ -215,11 +231,13 @@ if (require.main === module) (async () => {
   try {
     for (const W of LARGEURS) for (const th of THEMES) for (const ec of ECRANS) {
       const tel = W < 600; const sombre = th === 'sombre';
+      const depart = resultats.length;
       for (let essai = 0; essai < 2; essai++) {
         let o;
+        resultats.length = depart;
         try {
-          o = await ouvrirEcran(await frais(), W, sombre, ec);
-          const r = await releve(o, ec.cle, W, th, tel); resultats.push(r); ecrire(); dire(r);
+          o = await borne(ouvrirEcran(await frais(), W, sombre, ec), 'ouverture');
+          const r = await borne(releve(o, ec.cle, W, th, tel), 'mesure'); resultats.push(r); ecrire(); dire(r);
           if (ec.sousPages) {
             const SEL_SOUS = '#vrm-contenu .n-rangee[data-n-fin="chevron"], #vrm-contenu [data-reglages-entree], #vrm-contenu [data-param-section], #vrm-contenu .v2-pm-rangee, #vrm-contenu .vrm-pm-cat-ligne';
             const n = await o.pg.evaluate((sel) => [...document.querySelectorAll(sel)].filter((x) => x.getClientRects().length).length, SEL_SOUS);
@@ -228,7 +246,7 @@ if (require.main === module) (async () => {
               const cible = o2.pg.locator(SEL_SOUS).nth(i);
               const nomSous = ((await cible.innerText().catch(() => '')) || String(i)).split('\n')[0].trim().toLowerCase().replace(/[^a-z0-9àâçéèêëîïôûùüÿœ]+/g, '-').slice(0, 24);
               await cible.click({ timeout: 4000 }).catch(() => {}); await o2.pg.waitForTimeout(ATTENTE);
-              const r2 = await releve(o2, 'parametres.' + nomSous, W, th, tel); resultats.push(r2); ecrire(); dire(r2);
+              const r2 = await borne(releve(o2, 'parametres.' + nomSous, W, th, tel), 'mesure'); resultats.push(r2); ecrire(); dire(r2);
               await o2.ctx.close().catch(() => {});
             }
           }
