@@ -18,5 +18,17 @@ Chaque défaut a été retrouvé dans le vrai code, sa cause nommée, corrigé, 
 - Mutations (chacune rebâtie, banc rejoué) : tout-site ≠ « Tous », N° Vinted vide, suspendue ⇒ Annulées, défileur sans `overflow-y`, case choisie jamais amenée, date remise en dernier : chacune rougit.
 - Captures regardées : `tel-sombre-annulees`, `tel-sombre-terminees`, `tel-sombre-retours`, `tel-terminees`, `ordi-sombre-annulees`.
 
+## Ajout du soir — revue A (#2109)
+La revue « parfaite » A a relevé sur Ventes à 390 : « Annulées » coupé à droite dans les cases, la loupe touchée une 2e fois qui ne
+fait rien, la pastille « Comptes Tous ».
+
+| défaut | cause | correction |
+|---|---|---|
+| une case coupée au bord (« Annul… ») | une ligne de quatre pilules de 44 fait ~640 px pour 346 : elle défilait de côté, la dernière toujours coupée | les cases PASSENT À LA LIGNE (deux lignes à 390 en français), dans la gouttière de 22 ; plus de défilement ni de fondu ; le nombre garde sa place réservée (deux chiffres) |
+| la loupe ne refermait pas | `vrm:vn-chercher` posait `cherche = true`, toujours | la loupe bascule ; refermée, le mot tapé part avec elle (aucun filtre caché) |
+| « Comptes Tous » | la valeur au repos était écrite à côté du nom | sans choix : « Comptes » seul (« Tous » reste dans `aria-label`) ; un choix posé se lit à côté |
+
+Banc : D3 réécrit (les quatre cases entières dans la gouttière, la rangée ne défile pas), D7 (« Comptes » seul), D8 (la loupe ouvre puis referme).
+
 ## Geste de Julien
 Aucun.
