@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., rendu-sites) docs/passation/2026-12-15-rendu-sites.md : une seule marque par site, son état dit par un mot, l'aperçu d'annonce.
+  { id: 'rendu-sites', date: '2026-12-15', titre: 'Les sites, dessinés pareil partout', phrase: 'Un logo net, l’état en un mot, l’annonce comme sur le site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., boutons-parfaits) docs/passation/2026-12-15-boutons-parfaits.md : chaque bouton répond au toucher, aucune cible sous une autre.
   { id: 'boutons-parfaits', date: '2026-12-15', titre: 'Chaque bouton répond à ton doigt', phrase: 'Cases, pilules, rangées et barres s’enfoncent ; rien ne se chevauche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).

@@ -54,7 +54,7 @@ const MUTATIONS = {
   'icone-achats': ['app', "    {id:'achats',     icon:'cart', label:'Achats'},", "    {id:'achats',     icon:'bag', label:'Achats'},"],
   // Les sites perdent leur logo (Leboncoin redevient l'étiquette de « Prix à baisser »).
   // (15 déc., rendu-sites) L'entrée de site porte la marque UNIQUE (BrandIcon → MarqueSite), plus le masque `.vrm-nav-logo`.
-  'logo-sites': ['app', "  if(item.site&&['vinted','leboncoin','ebay','vestiaire'].includes(item.site)) return <BrandIcon", "  if(false) return <BrandIcon"],
+  'logo-sites': ['app', "  if(item.site&&SITES_MARQUE.includes(item.site)) return <BrandIcon", "  if(false) return <BrandIcon"],
   // Deux lignes de Paramètres avec la même icône (Sécurité reprend l'enveloppe des E-mails).
   'icone-reglage': ['app', "{ id:'securite', type:'panneau', ic:'shield',", "{ id:'securite', type:'panneau', ic:'mail',"],
   // « Organisation » redevient une ligne.
@@ -152,7 +152,7 @@ if (arg.includes('--prouve')) {
   const ic = { ventes: icone(/\{id:'ventes',\s*icon:'(\w+)'/), achats: icone(/\{id:'achats',\s*icon:'(\w+)'/), annonces: icone(/\{id:'annonces',\s*icon:'(\w+)'/) };
   dit(ic.ventes && ic.achats && ic.ventes !== ic.achats, 'Ventes et Achats n’ont pas la même icône', ic);
   const nav = /function NavigationIcon\(\{item,size=20,style\}\) \{([\s\S]*?)\n\}/.exec(A);
-  dit(nav && /if\(item\.site&&\['vinted','leboncoin','ebay','vestiaire'\]\.includes\(item\.site\)\) return <BrandIcon plateforme=\{item\.site\}/.test(nav[1]) && /function BrandIcon[^]*?<MarqueSite site=\{plateforme\}/.test(A), 'une entrée de site (Leboncoin, eBay, Vestiaire) porte le logo du site (≠ « Prix à baisser », ≠ Annonces, ≠ Ventes)');
+  dit(nav && /if\(item\.site&&SITES_MARQUE\.includes\(item\.site\)\) return <BrandIcon plateforme=\{item\.site\}/.test(nav[1]) && /function BrandIcon[^]*?<MarqueSite site=\{plateforme\}/.test(A), 'une entrée de site (Leboncoin, eBay, Vestiaire) porte le logo du site (≠ « Prix à baisser », ≠ Annonces, ≠ Ventes)');
   // Paramètres : une icône par ligne, dans chaque onglet.
   const bloc = (debut, fin) => { const i = A.indexOf(debut), j = A.indexOf(fin, i + 1); return i >= 0 && j > i ? A.slice(i, j) : ''; };
   for (const [nom, debut, fin] of [['Réglages', 'const GROUPES_REGLAGES = [', 'const GROUPES_COMPTE'], ['Mon compte', 'const GROUPES_COMPTE = ', '  const groupes = [...GROUPES_COMPTE']]) {

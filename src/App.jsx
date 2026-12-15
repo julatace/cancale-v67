@@ -1888,7 +1888,7 @@ import { CLE_NUMERO_ECRIT, lireReglageNumeroEcrit, lireNumeroTexte, lireNumeroEc
 // ⟦→ ecrans/Comptabilite.jsx #99⟧
 // (6 nov., vitesse 2) PrixPartout : à la demande (sa feuille de style est déjà plus haut).
 import SelecteurSites, { LogoSite } from "./SelecteurSites.jsx";
-import { MarqueSite } from "./plateformes/MarqueSite.jsx";   // (15 déc., rendu-sites) la marque unique d'un site
+import { MarqueSite, SITES_MARQUE } from "./plateformes/MarqueSite.jsx";   // (15 déc., rendu-sites) la marque unique d'un site
 import EtatComptes from "./EtatComptes.jsx";
 // ⟦→ ecrans/PanneauRecherche.jsx #3⟧
 import './natif/logo-site.css'; // (8 nov.) style de ./natif/LogoSite.jsx, gardé à sa place (son écran est chargé à la demande)
@@ -16143,7 +16143,7 @@ function BrandIcon({plateforme,size=24,style}) {
 function NavigationIcon({item,size=20,style}) {
   const marque={plat_vinted:'vinted',plat_leboncoin:'leboncoin',plat_ebay:'ebay'}[item.id];
   if(marque) return <BrandIcon plateforme={marque} size={size} style={style}/>;
-  if(item.site&&['vinted','leboncoin','ebay','vestiaire'].includes(item.site)) return <BrandIcon plateforme={item.site} size={size} style={style}/>;
+  if(item.site&&SITES_MARQUE.includes(item.site)) return <BrandIcon plateforme={item.site} size={size} style={style}/>;
   return <Icon name={item.icon} size={size} style={style}/>;
 }
 function StatBox({label,value,color=C.text,sub=null,subColor=null,onClick=null,title=null,compact=false}) {
