@@ -50,6 +50,31 @@ sous 1 éclaircirait le noir), saturation 0,9–1,1, zoom 1. Rien que l'extensio
 cochée ; les curseurs restent dessous, repliés (« Réglages fins »). Le choix est gardé (`vrm_republier_reglages`, synchronisé) : il
 vaut pour les articles suivants de la série, modifiable sur chacun.
 
+## 4. Suite du même jour (demandes de Julien relayées)
+
+- **« Les N d'un coup » (le kit) pose le filigrane, sans exception** : chaque article reçoit SA marque (son suivi, sinon celle de
+  l'annonce de départ, sinon une neuve, jamais une déjà donnée) ; ses photos sont marquées et RELUES ; le suivi porte la marque
+  (`onMarque`). Pas de clé ⇒ rien n'est préparé, c'est dit. La même marque que le parcours article par article.
+- **L'en-tête de l'article** : « Les 3 d'un coup » sort de la ligne du titre (il le coupait à 390 px) ; petite touche sous la file.
+- **Visuel au langage v4** (« que ça ressemble à l'application ») : jetons `--n-v3-*` (fond, surface, bord, encre, gris, actif) ;
+  les jetons `--n-*` d'avant sont ramenés à ceux-là DANS la feuille (en sombre : le noir du v4, plus d'ardoise #2E3339) ;
+  l'article en rangée-carte (vignette 48, plaque du N°), cartes à contour fin rayon 14, UN plein d'encre rond 54 px, pied sur le
+  fond (plus de bande blanche).
+- **Moins d'étapes visibles** (`EtapesGuide`) : quatre traits fins, « Étape 2 sur 4 · Supprimer », les faites repliées en UNE
+  ligne cochée, les suivantes discrètes ; chaque mot reste touchable.
+- **Avant / après** (`ChoixRetouche`) : SA photo d'origine et la retouchée en grand, curseur à glisser ; toucher une vignette la
+  choisit et la montre ici. Le même dessin que les photos préparées.
+- **Tout préparer d'avance** (`PrepFond`, `PREP_FOND`) : les marques de la file sont tirées d'avance (`repubMarquesFile`) ; pendant
+  l'article en cours, les DEUX suivants lisent leurs photos (coffre, fiche de la page — par SON id) et les préparent avec SA marque,
+  relue ; le résultat attend dans le navigateur (12 au plus), rien n'est écrit (le registre des photos part quand l'article s'ouvre),
+  aucune action Vinted. Ouvert, l'article reprend ses photos prêtes (`data-rgm-fond`).
+- **Le compteur** (`src/republierCompteur.js`) : « 1 sur 3 republiés · environ 4 min » sous « Article 2/3 · N° 13 » ; republiés =
+  PROUVÉS (état du suivi) ; le temps est MESURÉ de l'ouverture d'un article à « Article suivant » (une fois), moyenne × articles
+  restants ; avant le premier passé, aucun temps. Gardé dans ce navigateur (`vrm_rgm_temps`), par la file d'identités.
+- **Rouvrir exactement là où il était** : feuille, article, étape et file (déjà, `src/reprise/`) ; la retouche (réglage synchronisé) ;
+  l'ordre et les photos retirées de CHAQUE article (`vrm_rgm_photos`, ce navigateur) ; le compteur (`vrm_rgm_temps`). Les photos
+  se refont seules après un rechargement ; rien n'est rejoué côté Vinted, l'état se relit.
+
 ## Preuves
 
 - `node scripts/bancs/repub-photos-bords.cjs` (Chromium) : B bords (7 angles × 4 formats, app ET extension, 0 pixel vide sur
@@ -62,14 +87,18 @@ vaut pour les articles suivants de la série, modifiable sur chacun.
   « À la main » ; « Article i/3 · N° x », les retouches rendues, « Légère » gardée pour la série, SES 3 photos par article
   (filigrane relu par le vrai décodeur = SON identifiant), rechargement au milieu ⇒ « Article 2/3 » et la file reviennent.
 - `audit-reprise-rechargement` : l'ancre de sa mutation `titre` suit la nouvelle liste blanche.
+- Suite : `audit-repub-main-file` F4 (compteur : aucun temps avant le premier, mesuré une fois ; mutation `temps`), C4 (kit marqué ;
+  mutation `kitsans`), C5 (touche sous la file ; mutation `entete`). Banc `republier-main-file` : F7 titre entier, F8 kit (3 marques
+  distinctes, photos relues = SA marque, suivi, MÊME marque que le parcours), P1 étapes repliées, P2 avant/après + curseur, P3 article 2
+  prêt d'avance (`data-rgm-fond`), P4 compteur (rien avant, mesuré après), R rechargé à CHAQUE étape de l'article 3 (article, étape,
+  retouche, file, compteur, photo retirée), G ni orange, ni violet, ni ardoise.
 
 ## Fichiers
 
 src/republierReglages.js · src/ecrans/Republier.jsx · src/ecrans/Comptabilite.jsx · src/reprise/feuilles.js ·
-src/ecrans/PhotoEditor.jsx · src/republier-feuille.css · src/i18n/langues/*/republierGuide.js · vinted-sync-extension/background.js
+src/ecrans/PhotoEditor.jsx · src/republierCompteur.js · src/republier-feuille.css · src/i18n/langues/*/republierGuide.js · vinted-sync-extension/background.js
 (5.658.0) · src/nouveautes.js · src/nouveautesLangues.js.
 
 ## Reste
 
-- Le kit « Les N d'un coup » (`PreparerALaMain`) prépare encore ses photos SANS marque : la reconnaissance passe alors par la
-  question « N° X republiée ? ». Le parcours article par article, lui, marque tout.
+- Les photos préparées en fond vivent en mémoire : un rechargement les perd (elles se refont seules à l'ouverture de l'article).
