@@ -60,7 +60,7 @@ const sonde = (pg) => pg.evaluate(() => {
   const p = document.querySelector('[data-premiers-pas]');
   if (!p) return null;
   const etapes = Object.fromEntries([...p.querySelectorAll('[data-pp-etape]')].map((r) => [r.getAttribute('data-pp-etape'), r.getAttribute('data-pp-etat')]));
-  const pleins = [...document.querySelectorAll('.n-page-contenu [data-n-action], [data-premiers-pas] .n-bouton-plein, [data-premiers-pas] [data-variante="plein"]')].filter((b) => b.closest('[data-premiers-pas]') && (b.matches('[data-variante="plein"], .n-bouton-plein') || /plein/.test(b.className))).length;
+  const pleins = [...p.querySelectorAll('[data-n-variante="plein"], .sb-btn-plein')].filter((b) => b.getBoundingClientRect().height > 0).length;
   return { n: p.getAttribute('data-premiers-pas'), fini: p.getAttribute('data-pp-fini'), etapes, courante: (document.querySelector('[data-pp-courante]') || {}).getAttribute ? document.querySelector('[data-pp-courante]').getAttribute('data-pp-courante') : null, pleins,
     texte: (p.innerText || '').slice(0, 1200) };
 });
@@ -80,15 +80,19 @@ const instrumenter = (pg) => pg.addInitScript(() => {
   } catch (_) {}
   const voir = () => {
     const P = window.__pp;
-    if (P.vuPage == null && document.querySelector('[data-premiers-pas]')) P.vuPage = performance.now();
+    const pg = document.querySelector('[data-premiers-pas]');
+    if (P.vuPage == null && pg && !pg.closest('.vrm-attente-cache') && pg.getBoundingClientRect().height > 0) P.vuPage = performance.now();
     const c = document.querySelector('[data-pp-carte],[data-pp-carte-place]');
     if (c) { if (P.vuCarte == null) P.vuCarte = performance.now(); const h = Math.round(c.getBoundingClientRect().height); if (P.hCarte[P.hCarte.length - 1] !== h) P.hCarte.push(h); }
     requestAnimationFrame(voir);
   };
   requestAnimationFrame(voir);
 });
+// Le CLS DE LA PAGE : les décalages dont un élément déplacé est DANS « Premiers pas », depuis qu'elle est visible (la brique
+// d'attente de la coque, commune à tous les écrans, est rapportée à part : `coque`, pour information).
 const clsPage = (pg) => pg.evaluate(() => { const P = window.__pp; if (!P || P.vuPage == null) return null;
-  const l = P.shifts.filter((x) => !x.input && x.t >= P.vuPage - 1); return { cls: +l.reduce((a, x) => a + x.v, 0).toFixed(4), l: l.map((x) => x.quoi + ' ' + x.v.toFixed(4)) }; });
+  const apres = P.shifts.filter((x) => !x.input && x.t >= P.vuPage - 1), l = apres.filter((x) => x.page);
+  return { cls: +l.reduce((a, x) => a + x.v, 0).toFixed(4), l: l.map((x) => x.quoi + ' ' + x.v.toFixed(4)), coque: +apres.filter((x) => !x.page).reduce((a, x) => a + x.v, 0).toFixed(4) }; });
 const clsCarte = (pg) => pg.evaluate(() => { const P = window.__pp; if (!P || P.vuCarte == null) return null;
   const l = P.shifts.filter((x) => !x.input && x.t >= P.vuCarte - 1 && x.carte); return { cls: +l.reduce((a, x) => a + x.v, 0).toFixed(4), hauteurs: P.hCarte.slice(), l: l.map((x) => x.quoi + ' ' + x.v.toFixed(4)) }; });
 // Les touchables d'un bloc : chacun ≥ 44 px (ce qui est affiché ; un élément caché ne compte pas).
