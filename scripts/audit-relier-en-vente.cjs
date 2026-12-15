@@ -47,6 +47,8 @@ const MUTATIONS = {
   horsVenteMele: [D, "      (statut === 'vendu' || statut === 'aConfirmer' ? horsVente : out).push(p);", '      out.push({ ...p, statut: \'enVente\' });'],
   horsVentePerdu: [A, 'horsVente: vin && Array.isArray(vin.horsVente) ? vin.horsVente : [],', 'horsVente: [],'],
   // Le câblage de l'app.
+  // Les preuves de vente lues même parcours fermé (budget-vitesse).
+  preuvesToujours: [D, "    const voulus = typeof vendusVoulus !== 'function' || vendusVoulus();", '    const voulus = true;'],
   appSansPreuves: [APP, 'ouDansMeubles, lireBaseRelue, SUPABASE_URL, lirePreuvesVenteVinted,', 'ouDansMeubles, lireBaseRelue, SUPABASE_URL,'],
   ebaySansConfirmer: [APP, "      if (!ok) return { ok: false, annule: true };\n      if (__retraitEbayAutoTentes.has(String(annonce.id))) return { ok: false, texte: tr('lia.vendu.ebayDeja') };", "      if (__retraitEbayAutoTentes.has(String(annonce.id))) return { ok: false, texte: tr('lia.vendu.ebayDeja') };"],
   ecranSansGroupes: [U, '  const groupes = grouperCandidates(candidates);', "  const groupes = { enVente: candidates, aConfirmer: [], pasEnLigne: [], vendu: [] };"],
@@ -199,6 +201,15 @@ const cle = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().rep
     const r2 = await donnees(null).pairesVinted();
     dit(!(r2.horsVente || []).some((p) => p.statut === 'vendu') && r2.vendusLus === false && st(r2.paires)['2'] === 'enVente',
       'E2 · preuves de vente pas lues ⇒ aucune « vendue », et c’est dit (`vendusLus: false`)', { horsVente: st(r2.horsVente), vendusLus: r2.vendusLus });
+
+    // E3 (budget-vitesse) : parcours FERMÉ (le calcul de fond de Ma journée, d'Annonces) ⇒ les preuves de vente ne sont PAS lues.
+    let lues = 0;
+    const DF = DD.creerDonneesLiaison({ load: (k) => (k === 'vinted_accounts' ? [{ vinted_user_id: '111', login: 'un' }] : k === 'vinted_annonce_numeros' ? fiches : null),
+      lireAnnoncesVintedEnLigne: async () => lu, chezMoiProposables: () => new Set(['5']), chezMoiEntrees: () => ({}), placesAnnonces: () => ({ meubles: [], slots: {} }), ouDansMeubles: () => null,
+      lireBaseRelue: async () => [], SUPABASE_URL: '', lirePreuvesVenteVinted: async () => { lues++; return { vendus: new Set(['2']) }; }, vendusVoulus: () => false });
+    const r3 = await DF.pairesVinted();
+    dit(lues === 0 && r3.vendusLus === null && st(r3.paires)['1'] === 'enVente', 'E3 · parcours fermé : aucune lecture des preuves de vente (le fond reste léger), rien dit « pas lu »', { lues, vendusLus: r3.vendusLus });
+    dit(/vendusVoulus: \(\) => _liaisonOuverte/.test(lireSrc(APP)) && /_liaisonOuverte = true; setCible/.test(lireSrc(APP)), 'E4 · l’app ne demande les ventes que parcours ouvert', '');
 
     // ── F · le câblage ──
     const app = lireSrc(APP), ecran = lireSrc(U), actions = lireSrc(A);

@@ -48,6 +48,9 @@ Chaque candidate porte un STATUT, par identité (jamais par titre) :
   `audit-agir-boutons` (App.jsx : 5 départs).
 - La mise en avant (« sûre », un toucher) n'est donnée qu'à un article EN VENTE ; les propositions sous une annonce
   (`propositionsDe`) et le lot n'en proposent que des « en vente ». Jamais un lien posé par ressemblance.
+- Les preuves de vente (transactions + bordereaux) ne se lisent que parcours OUVERT (`_liaisonOuverte`, `vendusVoulus`) :
+  le calcul de fond (« à relier » de Ma journée, d'Annonces) n'en a pas besoin — mesuré par `budget-vitesse` en CI
+  (+455 Ko à la 2ᵉ ouverture de Ma journée sans cette garde), contrôlé par `audit-relier-en-vente` E3/E4.
 - Preuves de vente pas lues ⇒ aucune « vendue » inventée, la ligne « Ventes pas encore lues » le dit (`vendusPasLus`).
 
 ## Fichiers

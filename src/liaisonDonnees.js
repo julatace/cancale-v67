@@ -4,7 +4,7 @@
 import { statutVinted } from './relierEnVente.js';   // (15 déc.) le statut d'une annonce Vinted, par identifiant
 
 export function creerDonneesLiaison(d) {
-  const { load, lireAnnoncesVintedEnLigne, chezMoiProposables, chezMoiEntrees, placesAnnonces, ouDansMeubles, lireBaseRelue, SUPABASE_URL, lirePreuvesVenteVinted } = d;
+  const { load, lireAnnoncesVintedEnLigne, chezMoiProposables, chezMoiEntrees, placesAnnonces, ouDansMeubles, lireBaseRelue, SUPABASE_URL, lirePreuvesVenteVinted, vendusVoulus } = d;
   // Pour `donnerNumero` (la règle des numéros, §5) : tout vient d'App.jsx, rien n'est recopié ici.
   const { numeroEcritActif, numerotationPermise, isCloudReady, lireEnVol, CLES_ECRITURE_NUMEROS, saveTimers, cleNum, numerosReserves, ajouterNumerosHorsEcran, prochainLibre, prefixeNumeros, entreePool, save, triPool, emettreClesRelues } = d;
   // Ses paires Vinted PRÉSENTES qui portent un N° : en ligne (la lecture de `lireAnnoncesVintedEnLigne`, celle de
@@ -21,8 +21,10 @@ export function creerDonneesLiaison(d) {
     if (!Array.isArray(comptes)) return { paires: null, horsVente: [], toutesLues: false, sansNumero: 0, vendusLus: false };
     // Aucun compte Vinted relié : c'est SU (pas « pas su ») — ses annonces des autres sites se relient entre elles.
     if (!comptes.length) return { paires: [], horsVente: [], toutesLues: true, sansNumero: 0, vendusLus: true };
+    // Les preuves de vente : seulement pour le parcours OUVERT (`vendusVoulus`) — le calcul de fond n'en lit rien (`vendusLus: null`).
+    const voulus = typeof vendusVoulus !== 'function' || vendusVoulus();
     const [lu, pv] = await Promise.all([lireAnnoncesVintedEnLigne(comptes),
-      typeof lirePreuvesVenteVinted === 'function' ? Promise.resolve().then(() => lirePreuvesVenteVinted()).catch(() => null) : Promise.resolve(null)]);
+      voulus && typeof lirePreuvesVenteVinted === 'function' ? Promise.resolve().then(() => lirePreuvesVenteVinted()).catch(() => null) : Promise.resolve(null)]);
     if (!lu.enLigne) return { paires: null, horsVente: [], toutesLues: false, sansNumero: 0, vendusLus: false };
     const vendus = pv && pv.vendus && typeof pv.vendus.has === 'function' ? pv.vendus : null;
     const aConfirmer = lu.aConfirmer && typeof lu.aConfirmer.has === 'function' ? lu.aConfirmer : new Set();
@@ -59,7 +61,7 @@ export function creerDonneesLiaison(d) {
       const p = ligne(id, statut);
       if (p) horsVente.push(p);
     }
-    return { paires: out, horsVente, toutesLues: lu.toutesLues === true, sansNumero, vendusLus: !!vendus };
+    return { paires: out, horsVente, toutesLues: lu.toutesLues === true, sansNumero, vendusLus: voulus ? !!vendus : null };
   }
   // Les paires que VRM a PUBLIÉES sur un site (marque de publication), dont l'annonce créée n'a pas été gardée par
   // son identifiant : un fait (jamais une ressemblance), montré « à vérifier » quand aucune annonce lue ne porte

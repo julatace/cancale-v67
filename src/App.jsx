@@ -23831,7 +23831,11 @@ const lireCarteLiaison = (k) => {
 // exécuté par scripts/audit-liaison-numero.cjs avec la vraie `prochainLibre`) ; ce qu'il lit et écrit lui est passé ici.
 // Les règles et les gestes, chargés à la demande (une fois), avec ce que l'app sait lire et écrire.
 let _liaisonVrm = null;
-const liaisonVrm = () => (_liaisonVrm || (_liaisonVrm = Promise.all([import('./liaisonActions.js'), import('./liaisonDonnees.js')]).then(([m, dd]) => { const D = dd.creerDonneesLiaison({ load, lireAnnoncesVintedEnLigne, chezMoiProposables, chezMoiEntrees, placesAnnonces, ouDansMeubles, lireBaseRelue, SUPABASE_URL, lirePreuvesVenteVinted,
+// (15 déc., relier-en-vente) Les preuves de vente (transactions + bordereaux, la lecture la plus lourde) ne sont lues pour le
+// parcours que quand il est OUVERT : le calcul de fond (le compte « à relier » de Ma journée, d'Annonces) n'en a pas besoin
+// — ses propositions ne viennent que des articles en ligne (budget-vitesse : +450 Ko à la 2ᵉ ouverture sinon).
+let _liaisonOuverte = false;
+const liaisonVrm = () => (_liaisonVrm || (_liaisonVrm = Promise.all([import('./liaisonActions.js'), import('./liaisonDonnees.js')]).then(([m, dd]) => { const D = dd.creerDonneesLiaison({ load, lireAnnoncesVintedEnLigne, chezMoiProposables, chezMoiEntrees, placesAnnonces, ouDansMeubles, lireBaseRelue, SUPABASE_URL, lirePreuvesVenteVinted, vendusVoulus: () => _liaisonOuverte,
     numeroEcritActif, numerotationPermise, isCloudReady, lireEnVol, CLES_ECRITURE_NUMEROS, saveTimers: _saveTimers, cleNum, numerosReserves, ajouterNumerosHorsEcran, prochainLibre, prefixeNumeros, entreePool, save, triPool, emettreClesRelues }); return m.creerLiaison({
   pret: () => isCloudReady(), proprio: () => (AUTH.user && AUTH.user.id) || '',
   lireCarte: lireCarteLiaison,
@@ -23916,7 +23920,7 @@ const LiaisonSitesParesseux = aLaDemandeFeuille(() => import('./LiaisonSites.jsx
 function LiaisonCoque() {
   const [cible, setCible] = React.useState(null);
   React.useEffect(() => {
-    const ouvrir = (e) => { const d = (e && e.detail) || {}; const art = d.article && d.article.id != null ? { id: String(d.article.id), numero: String(d.article.numero || '') } : null; setCible({ site: d.site || null, id: d.id != null ? String(d.id) : null, vue: d.vue || null, article: art, relier: d.relier || null, cles: Array.isArray(d.cles) ? d.cles : null, n: Date.now() }); chargerLiaison(true); };
+    const ouvrir = (e) => { const d = (e && e.detail) || {}; const art = d.article && d.article.id != null ? { id: String(d.article.id), numero: String(d.article.numero || '') } : null; _liaisonOuverte = true; setCible({ site: d.site || null, id: d.id != null ? String(d.id) : null, vue: d.vue || null, article: art, relier: d.relier || null, cles: Array.isArray(d.cles) ? d.cles : null, n: Date.now() }); chargerLiaison(true); };
     const parVc = (e) => { const d = e && e.detail; if (d && d.sens === 'vc' && d.id != null) ouvrir({ detail: { site: 'Vestiaire', id: String(d.id) } }); };
     // (20 nov.) SON toucher sur la proposition d'une rangée (`relierDepuisListe`, `queSurCeSite`) : le geste du parcours,
     // la proposition relue. Tout va bien ⇒ c'est fait (la pilule « Annuler » 10 s) ; une question, un refus, une liste qui a
@@ -23932,7 +23936,7 @@ function LiaisonCoque() {
     return () => { window.removeEventListener(EVT_OUVRIR_LIAISON, ouvrir); window.removeEventListener(EVT_OUVRIR_MEME_PHOTO, ouvrir); window.removeEventListener('vrm:lien-vc', parVc); window.removeEventListener(EVT_RELIER_LISTE, parListe); };
   }, []);
   if (!cible) return null;
-  const fermer = () => setCible(null);
+  const fermer = () => { _liaisonOuverte = false; setCible(null); };
   return <GardeEcran nom="liaison" feuille onFermer={fermer}>
     <LiaisonSitesParesseux key={cible.n} cible={cible} actions={ACTIONS_LIAISON} Photo={photoMemePhoto} Icon={Icon} onFermer={fermer}/>
   </GardeEcran>;
