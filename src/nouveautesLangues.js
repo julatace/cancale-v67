@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ricaricata, l’app torna dov’eri', 'Scheda, passo, conversazione, sottopagina: tutto si riapre.'],
     de: ['Neu geladen, die App kehrt zurück', 'Blatt, Schritt, Unterhaltung, Unterseite: alles öffnet sich wieder.'],
   },
+  'relier-en-vente': {
+    en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
+    es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
+    it: ['Collegare: prima gli articoli in vendita', 'I venduti stanno a parte e dicono cosa eliminare.'],
+    de: ['Verknüpfen: zuerst Artikel im Verkauf', 'Verkaufte stehen getrennt und sagen, was zu löschen ist.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
