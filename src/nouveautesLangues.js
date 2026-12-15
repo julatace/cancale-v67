@@ -54,6 +54,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Soldi: ogni cifra dice il suo periodo', 'Prezzi mancanti datati, soglie micro e DAC7 separate, Fatture stabile.'],
     de: ['Geld: jede Zahl nennt ihren Zeitraum', 'Fehlende Preise datiert, Micro- und DAC7-Schwellen getrennt, Rechnungen ruhig.'],
   },
+  'mentor-recus': {
+    en: ['The robot tells you where your receipt is', 'Purchase without receipt: it says why and leads to the step.'],
+    es: ['El robot te dice dónde está tu recibo', 'Compra sin recibo: dice por qué y lleva al gesto.'],
+    it: ['Il robot ti dice dov’è la ricevuta', 'Acquisto senza ricevuta: dice perché e porta al gesto.'],
+    de: ['Der Roboter sagt, wo dein Beleg ist', 'Kauf ohne Beleg: er sagt warum und führt zum Schritt.'],
+  },
   'reprise-rechargement': {
     en: ['After a reload, everything comes back', 'Same screen, same sheet, the running action in the island.'],
     es: ['Tras recargar, todo vuelve', 'Misma pantalla, misma hoja, la acción en curso en la isla.'],
