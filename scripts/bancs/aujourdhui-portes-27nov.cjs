@@ -88,6 +88,14 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       // régler » et sa feuille vivent EN TÊTE DE MESSAGES (la bulle d'Aujourd'hui y mène, sa pastille compte les alertes). Le banc
       // y va par la bulle, comme Julien, puis juge la même règle. Ailleurs (ordinateur, ancien design), Aujourd'hui.
       const v4tel = W < 760 && !!(await pg.$('[data-v4-rond]'));
+      // (14 déc., ordi-sobre — Julien : « pareil que l'iPhone ») À l'ordinateur aussi, Aujourd'hui est la v4 (maquette 50) : le
+      // bénéfice n'y est plus, sa porte « N prix manquants » se juge dans Argent comme au téléphone. « N choses à régler » reste
+      // SOUS le titre d'Aujourd'hui (la coque de l'ordinateur ne la pose pas en tête de Messages). C'est l'ÉCRAN qui décide.
+      const v4ordi = W >= 760 && !!(await pg.$('[data-v4-journee]'));
+      const v4 = v4tel || v4ordi;
+      const allerOnglet = async (id) => { const sel = v4tel ? `nav[data-n-onglets] [data-nav-entree="${id}"]` : `[data-nav-entree="${id}"]:visible`;
+        await pg.locator(sel).first().click().catch(() => {});
+        await pg.waitForFunction((id) => { const m = document.querySelector('.vrm-main'); return m && m.getAttribute('data-ecran') === id; }, id, { timeout: 15000 }).catch(() => {}); };
       const versAlertes = async (p) => { if (!v4tel) return; await p.locator('[data-n-coque-messages]').first().click().catch(() => {});
         await p.waitForFunction(() => document.querySelector('.vrm-main') && document.querySelector('.vrm-main').getAttribute('data-ecran') === 'messages', null, { timeout: 15000 }).catch(() => {});
         await p.waitForSelector('[data-alertes-ligne]', { timeout: 15000 }).catch(() => {}); };
@@ -102,11 +110,11 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       // dit « aucune vente », juste). On choisit « Mois », et la tuile doit dire le nombre, être un VRAI bouton de 44 px.
       const tel = W < 760;
       let q = r.prix, porteOk = !!(r.prix && r.prix.porte), hDoigt = r.prix ? r.prix.hPorte : 0;
-      if (tel) {
+      if (tel || v4ordi) {
         await fermerAlertes(pg);
         // (9 déc., v4) Le bénéfice n'est plus sur Aujourd'hui (maquette 01) : la porte « N prix manquants » est cherchée dans Argent
         // (la ligne « Bénéfice » du mois, maquette 12), la même règle et les mêmes data-*.
-        if (v4tel) await pg.locator('nav[data-n-onglets] [data-nav-entree="compta"]').first().click().catch(() => {});
+        if (v4) await allerOnglet('compta');
         else await pg.locator(`[data-v2-bloc="chiffres"] .n-segmente-choix >> nth=${1}`).click().catch(() => {});
         // (10 déc.) La porte est jugée VUE : l'écran Argent monte d'abord caché (« vrm-attente-cache », visibility: hidden) le temps
         // de sa lecture ; une porte cachée n'a aucun texte lisible (innerText vide). On attend le FAIT (elle visible), 15 s au plus.
@@ -115,7 +123,7 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
         q = await pg.evaluate(`(() => { const t = (${porteVue.toString()})() || document.querySelector('[data-v2-prix-manquants]'); if (!t) return null; const b = t.getBoundingClientRect();
           return { n: t.getAttribute('data-v2-prix-manquants'), texte: t.innerText.replace(/\\s+/g, ' '), bouton: t.tagName === 'BUTTON' && t.getAttribute('data-v2-porte') === 'prix', h: Math.round(b.height), w: Math.round(b.width) }; })()`);
         porteOk = !!(q && q.bouton); hDoigt = q ? Math.min(q.h, q.w) : 0;
-        if (v4tel) { await pg.locator('nav[data-n-onglets] [data-nav-entree="journee"]').first().click().catch(() => {}); await pg.waitForTimeout(800); await versAlertes(pg); }
+        if (v4) { await allerOnglet('journee'); await pg.waitForTimeout(800); await versAlertes(pg); }
         await ouvrirAlertes(pg);
       }
       const n = q ? Number(q.n) : NaN;
@@ -139,10 +147,10 @@ const fermerAlertes = async (p) => { await p.keyboard.press('Escape').catch(() =
       if (th === 'clair') {
         // (8 déc.) Avant et après se lisent sous la MÊME forme (avant, « après » portait un champ de plus : le contrôle ne pouvait pas échouer).
         const lireEtat = () => pg.evaluate(() => location.search + '|' + (document.querySelector('[data-v2-ecran]') || { getAttribute: () => '' }).getAttribute('data-v2-ecran') + '|' + !!document.querySelector('[data-cout-serie], [data-saisie-serie], [data-prix-achat-serie], .vrm-cout-serie, [data-fillbuy-feuille]'));
-        if (v4tel) { await pg.locator('nav[data-n-onglets] [data-nav-entree="compta"]').first().click().catch(() => {}); await pg.waitForSelector('[data-v2-prix-manquants]', { timeout: 15000 }).catch(() => {}); }
+        if (v4) { await allerOnglet('compta'); await pg.waitForSelector('[data-v2-prix-manquants]', { timeout: 15000 }).catch(() => {}); }
         // (9 déc., v4) Au téléphone l'onglet ne s'écrit pas dans l'adresse : la saisie se juge sur SA feuille (`data-fillbuy-feuille`), la vraie.
         const avant = await lireEtat();
-        const p = pg.locator(W < 760 ? '[data-v2-prix-manquants][data-v2-porte="prix"]' : '[data-pil-prix-manquants] [data-heros-porte]').first();
+        const p = pg.locator(W < 760 || v4ordi ? '[data-v2-prix-manquants][data-v2-porte="prix"]' : '[data-pil-prix-manquants] [data-heros-porte]').first();
         if (await p.count()) { await p.click().catch(() => {}); await pg.waitForTimeout(2500); }
         const apres = await lireEtat();
         dit(apres !== avant, `${nom} : 2 toucher « N prix manquants » ouvre la saisie des prix`, { avant, apres });

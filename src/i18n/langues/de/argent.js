@@ -108,4 +108,6 @@ export default {
   "ac.dr.commentOui": "Pauschale Steuerzahlung: Der Umsatz wird nur zur Information eingetragen, die Steuer ist mit den Beiträgen bezahlt. Merkblatt 2042-C-PRO gelesen am 29. Oktober 2026.",
   "ac.dr.commentDate": "Ein Verkauf zählt im Jahr seiner Auszahlung („Bestellung abgeschlossen“). Ohne Auszahlungsdatum ist er in keinem Monat: Er wird extra genannt, nie geraten.",
   "ac.dr.voir": "Betrag, Feld und Quelle: „Deine Einkommensteuererklärung“, weiter oben.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ac.qr.peuCourt": "Noch nicht genug verknüpfte Verkäufe",
 };
