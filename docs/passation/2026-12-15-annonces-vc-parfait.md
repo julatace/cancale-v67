@@ -22,15 +22,17 @@ l'ordinateur 1512, sombre et clair, sur une base INVENTÉE de volume réaliste (
 | D7 | Vestiaire : titres coupés à une ligne | 2 lignes |
 | D8 | **« À confirmer » (lecture du dressing > 24 h) compté dans « En ligne »** (`ETATS_FILTRE.enligne` le contenait ; les statuts par défaut du tableau aussi) — contraire à §5 | `src/articles/modele.js` : `enligne = ['enligne','masquee','pause']` ; une annonce « à confirmer » ne passe pas non plus dans « Brouillons » ; elle reste dans « Toutes » et sous sa puce « à confirmer » (rien n'est retiré) |
 | D9 | Fiche d'une annonce Vestiaire : le geste « Relier à Vinted » rangé dans la fiche gardait les marges négatives de la rangée — collé au bord haut d'une carte vide | `plateformes.css` : `[data-fiche-actions-ligne] .vrm-vcx-geste` sans marge, 44 px, dans sa carte |
+| D11 | Ordinateur, après la fusion d'`ordi-sobre` (rangée d'outils du tableau sur UNE ligne) : chaque outil rogné en « … » — « Statut … » perdait son nombre, « Liais… », « Nouvel arti… » (37 px de trop à 1512) | `v4-annonces.css` : les boutons gardent leur largeur, la recherche cède (200 px, 160 au moins) ; de 1024 à 1399 px la rangée passe à la ligne plutôt que de couper un mot. `ordi-sobre` W reste vert. Banc O6 (rouge avant, vert après) |
 | D10 | Leboncoin illisible (500) : la panne était dite, mais sans marque machine | `data-lbc-catalog="pas-su"` sur la phrase (même convention que Vestiaire) |
 
-## Invariants mesurés (banc `scripts/bancs/annonces-vc-parfait.cjs`, 130 contrôles)
+## Invariants mesurés (banc `scripts/bancs/annonces-vc-parfait.cjs`, 132 contrôles)
 
 Jugés sur les `data-*` et les nombres rendus :
 - T (390, chaque vue, sombre et clair, en haut et après défilement) : rien hors de la gouttière de 16 px ; aucun texte en colonne d'une
   lettre ; aucune pilule tranchée (ou la rangée dit qu'elle défile) ; une seule choisie par rangée ; prix, N°, état jamais rognés.
 - N : chaque pilule « En ligne · Brouillons · Toutes » peinte = `data-eg-segment-n` = somme des groupes de sa liste.
-- O (1512) : chaque site = rangées du tableau quand on le choisit, choisi seul ; Tous = somme des sites = rangées = « En ligne » du téléphone.
+- O (1512) : chaque site = rangées du tableau quand on le choisit, choisi seul ; Tous = somme des sites = rangées = « En ligne » du téléphone ;
+  aucun outil du tableau rogné en « … ».
 - A : un compte Vinted et un compte Leboncoin lus il y a 30 h ⇒ En ligne baisse d'exactement le nombre « à confirmer » (56), Toutes
   et Brouillons inchangés ; à l'ordinateur pareil.
 - P : `lbc_listings` en 500 ⇒ pastille « pas lu » (jamais 0), écran Leboncoin qui le dit, aucune rangée ; `vc_listings` en 500 ⇒ `pas-su`.
@@ -39,7 +41,7 @@ Jugés sur les `data-*` et les nombres rendus :
   l'ordinateur = rangées « en ligne » de l'écran Vestiaire ; gestes de la fiche dans leur carte, 44 px.
 
 Preuves : **rouge sur `origin/main` (40062c26a4) : 31 défauts** (arbre `git archive`, banc copié dedans) ; **mutations** — remettre
-`aconfirmer` dans `ETATS_FILTRE.enligne` ⇒ A1, A4 rouges ; `nRangeesSite` qui ignore les statuts ⇒ O2, O3, V5 rouges. Vert après (130/130).
+`aconfirmer` dans `ETATS_FILTRE.enligne` ⇒ A1, A4 rouges ; `nRangeesSite` qui ignore les statuts ⇒ O2, O3, V5 rouges. Vert après.
 
 ## Vu, pas touché (autres lots)
 - Ventes → Vestiaire au téléphone : pilules « En cours — · Terminées — » et « Rien à envoyer » alors que la base a des ventes en cours —

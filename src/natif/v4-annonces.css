@@ -321,3 +321,17 @@
     :root:root body [data-ad-v4] [data-ad-v4-pilules][data-ad-pilules-deborde="milieu"] { -webkit-mask: linear-gradient(90deg, #000 84%, transparent) !important; mask: linear-gradient(90deg, #000 84%, transparent) !important; }
   }
 }
+
+/* (15 déc., annonces-vc-parfait) Ordinateur, Annonces : la rangée d'outils du tableau tient sur une ligne (ordi-sobre) mais
+   rognait CHAQUE bouton en « … » (« Statut … » perdait son nombre, « Liais… », « Nouvel arti… ») : 37 px de trop à 1512.
+   Les boutons gardent leur largeur, c'est la recherche qui cède (200 px, 160 au moins) ; plus étroit qu'il ne faut pour tout
+   écrire, la rangée passe à la ligne plutôt que de couper un mot. Banc annonces-vc-parfait O6. */
+@layer vrm-v3 {
+@media (min-width: 1024px) {
+  html:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils > :is(.n-tt-ancre, .n-tt-bouton) { flex-shrink: 0 !important; }
+  html:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils > .n-tt-recherche { flex: 1 1 200px !important; min-width: 160px !important; }
+}
+@media (min-width: 1024px) and (max-width: 1399px) {
+  html:root:root:root:root:root:root body .vrm-main[data-ecran="annonces"] .n-tt-outils { flex-wrap: wrap !important; }
+}
+}

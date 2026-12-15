@@ -21,7 +21,8 @@
 //   N · les pilules « En ligne · Brouillons · Toutes » : le nombre peint = `data-eg-segment-n` = la somme des groupes de la liste
 //       ouverte par la pilule ;
 //   O · ORDINATEUR : chaque site de la rangée (`data-fsc-n`) = les rangées du tableau quand on le choisit (`data-tt-nombre`),
-//       une seule pastille choisie, « Tous les sites » = la somme des sites = « En ligne » du téléphone ;
+//       une seule pastille choisie, « Tous les sites » = la somme des sites = « En ligne » du téléphone ; aucun outil du tableau
+//       rogné en « … » (« Statut · 4 » garde son nombre) ;
 //   A · « À CONFIRMER » (lecture de plus de 24 h : un compte Vinted, un compte Leboncoin) jamais compté en ligne : En ligne(vieille)
 //       = En ligne(fraîche) − « à confirmer », Toutes inchangé ; à l'ordinateur, Tous(vieille) = Tous(fraîche) − « à confirmer » ;
 //   P · PANNE : la lecture des annonces Leboncoin (500) ⇒ « pas lu » sur sa pastille, jamais 0 ; l'écran Leboncoin le dit, sans
@@ -255,6 +256,11 @@ if (require.main === module) (async () => {
         dire(s.n === s.rangees, `O3 1512 ${theme} : « ${s.s} » ${s.n} = rangées du tableau quand on le choisit ${s.rangees}`);
         dire(s.presses.length === 1 && s.presses[0] === s.s, `O4 1512 ${theme} : « ${s.s} » choisi seul (${s.presses.join(', ') || 'aucune'})`);
       }
+      const rog = await o.pg.evaluate(() => [...document.querySelectorAll('[data-tt-outils] *')].filter((e) => {
+        const cs = getComputedStyle(e); const t = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+        return t && e.getBoundingClientRect().width > 0 && (cs.textOverflow === 'ellipsis' || cs.overflow === 'hidden' || cs.overflowX === 'hidden') && e.scrollWidth > e.clientWidth + 1 && !e.closest('.n-tt-recherche');
+      }).map((e) => (e.textContent || '').trim().slice(0, 24) + ` ${e.scrollWidth}/${e.clientWidth}`));
+      dire(!rog.length, `O6 1512 ${theme} : aucun outil du tableau rogné en « … »${rog.length ? ' — ' + rog.join(' | ') : ''}`);
       if (enLigneTel != null) dire(Number(r.tous) === enLigneTel, `O5 1512 ${theme} : « Tous les sites » ${r.tous} = « En ligne » du téléphone ${enLigneTel}`);
       if (theme === THEMES[0]) {   // Vestiaire à l'ordinateur, regardé
         await o.pg.goto(`http://localhost:${P.PORT}/?tab=annonces&site=vestiaire`, { waitUntil: 'domcontentloaded' }); await P.pret(o.pg);
