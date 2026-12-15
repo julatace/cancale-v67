@@ -1600,6 +1600,11 @@ Vu par Julien sur iPhone (Ventes) : « Dernières ventes » trompeuses, « À en
 | `favorispage` | `lireConversationPage` | **5.476.0** (1er déc. ; remplace `favorisrequetes` et `favorislisteentiere`, retirées) | favoris PAR LA PAGE seulement : aucune requête de VRM ; cloche, conversation, prix lus par la page ; « envoyé » VU ; « à vérifier » relu par la page |
 | `vcfavmessages` | `envoyerVcFav` | **5.562.0** (7 déc.) | Vestiaire · J'aime : cloche lue par la page, message (Stream) et offre bornée minOffer/maxOffer aux personnes qui ont aimé, tableau du panneau, sur SON clic ; Leboncoin « Leur écrire » respecte `vrm_crm_exclus` — `2026-11-28-vestiaire-favoris.md` |
 
+(Déplacées de CLAUDE.md §8 le 14 déc., intégration)
+| `averifierseul` | `issueRelectureFavori` | **5.552.0** (5 déc.) | favori « à vérifier » (requêtes de la page) relu SEUL après la pause, même lecture que la relecture d'après l'envoi, budget de lecture : SON texte ⇒ Envoyé ; lue en entier sans lui ⇒ Pas parti + registre `m` effacé ; sinon rien, 5 relectures au plus puis la raison sur la rangée |
+| `compterestreint` | `restrictionCompteDit` | **5.553.0** (5 déc.) | compte Vinted RESTREINT (date de fin) ou SUSPENDU lu sur le BANDEAU de la page (`vrm-restriction.js`, compte de l'onglet, 5 langues ; aucun champ du profil prouvé : `formeInconnue` notée, jamais conclue) ou BANNI (profil) ⇒ rien d'automatique, clics interdits par Vinted refusés, `peutAgir` dit pourquoi ; levée = SA page de profil sans bandeau après la date ⇒ tout repart seul ; push une fois — `src/compteRestreint.js`, `historique-vinted-extension.md` |
+| `travailtenu` | `ongletTravailBouge` | **5.559.0** (5 déc. ; refait de #1596, 5.479 jamais servie) | l'onglet de travail n'est « fermé » que fermé PAR LUI hors des gestes de VRM : déchargé ⇒ rechargé, parti ⇒ ramené, renuméroté ⇒ suivi, remplacé par VRM ⇒ rien, perdu pendant un geste ⇒ rouvert une fois ; tenu (`autoDiscardable: false`) pendant la série ; fermé par lui ⇒ « Reprendre » — `audit-onglet-travail-tenu` |
+
 ## 14 déc. 2026 — Orion lit toutes les annonces (extension 5.648.0, `<dressing-pages>`, branche `claude/orion-annonces`)
 
 Julien : « L'extension sur Orion lit mal les annonces, c'est une catastrophe. » — « Il en manque. »

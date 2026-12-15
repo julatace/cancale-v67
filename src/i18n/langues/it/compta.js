@@ -236,7 +236,7 @@ export default {
   "compta.detailCompteCompte": "(il dettaglio, account per account, è in Soldi → Dichiarare → Registri). Se compri per rivendere, è un’attività: scegli «Microimprenditore» o «Società» (Soldi → Dichiarare).",
   "compta.regimeMargeVrm": "Regime del margine: VRM calcola l’IVA sul margine nel report contabile (Soldi → Dichiarare → Per il mio commercialista). I tuoi contributi non si calcolano sul fatturato: VRM non li stima — se ne occupa il commercialista.",
   "compta.societeImpotsCotisations": "In società, imposte e contributi non si calcolano sul fatturato: VRM non li stima e non invia promemoria URSSAF. Fatturato e profitto restano in questa schermata, per il commercialista.",
-  "compta.tvaDiteChoisis": "La tua IVA non è indicata: sceglila in Impostazioni → Aspetto e lingua → La mia configurazione.",
+  "compta.tvaDiteChoisis": "La tua IVA non è indicata: sceglila in Impostazioni → Aiuto → Rivedi le guide → La mia configurazione.",
   "compta.livreRegistreExport": "Libro, registro ed esportazione: subito sotto.",
   "compta.dac7": "DAC7",
   "compta.30VentesPlus": "30 vendite o più di 2.000 €",

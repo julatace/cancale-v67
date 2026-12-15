@@ -124,7 +124,7 @@ export default {
   "crm.litiges.pied": "Die nächste Frist zuerst. Jede Aktion geht erst auf dein Tippen raus, nach Bestätigung.",
   "crm.litiges.vide": "Keine Rücksendungen oder Fälle.",
   "crm.litiges.manque": "Nicht gelesen: {quoi}. Das heißt nicht „keine“.",
-  "crm.litiges.scope": "Um Zahlungskonflikte zu lesen, verbinde dein eBay-Konto neu (Einstellungen → eBay).",
+  "crm.litiges.scope": "Um Zahlungskonflikte zu lesen, verbinde dein eBay-Konto neu (Einstellungen → Plattformen → eBay-Konten).",
   "crm.litiges.avant": "Antworten bis {date}",
   "crm.litiges.sansDate": "Frist nicht gelesen",
   "crm.litiges.clos": "Geschlossen",

@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « COMPTE PRO » SUR LA CARTE D'UN COMPTE VINTED (Paramètres → Mes comptes)
+//  « COMPTE PRO » SUR LA CARTE D'UN COMPTE VINTED (Paramètres → Plateformes → Mes comptes)
 // ════════════════════════════════════════════════════════════════════════════
 // (11 nov., lot vinted-pro) Une phrase sous la pastille, et — pour un compte Pro —
 // un repli « L'argent de tes ventes Pro » lu À L'OUVERTURE seulement (scalaires des

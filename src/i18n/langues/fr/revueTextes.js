@@ -118,7 +118,7 @@ export default {
   "rt.verif.continuer": "Continuer",
   "rt.verif.envoyerQuandMeme": "Envoyer quand même",
   "rt.cap.maj": "À mettre à jour en {v}",
-  "rt.cap.ou": "Sur l’ordinateur où elle est installée (Paramètres → État des connexions).",
+  "rt.cap.ou": "Sur l’ordinateur où elle est installée (Paramètres → Aide → Tout va bien ? → État des connexions).",
   "rt.cap.manque": "Celle-ci ne sait pas encore {liste}.",
   "rt.cap.commande": "générer un bordereau depuis VRM",
   "rt.cap.messagerie": "répondre et faire une offre depuis VRM",

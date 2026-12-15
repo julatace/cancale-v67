@@ -246,7 +246,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
         ? 'VRM vérifiera la taille et la marque avant de publier.'
         : mot === 'article'
           ? 'VRM dira « article » ; la taille et la marque sont facultatives.'
-          : 'Plusieurs choix possibles. Tu pourras changer dans Paramètres → Affichage → Je vends.'}</p>
+          : 'Plusieurs choix possibles. Tu pourras changer dans Paramètres → Ventes et colis → Je vends.'}</p>
     </>);
   }
   if (cle === 'plateformes') {
@@ -352,7 +352,7 @@ function corpsEtape(cle, { choix: c, poser, poserEtSuivre = poser, lus, aller, c
   }
   if (cle === 'notifs') {
     if (lus.pushPrefs === undefined) return <p className="vrm-cfg-note" data-configuration-notifs="encours">Je lis tes réglages de notifications…</p>;
-    if (!lus.pushPrefs || !c.familles) return <p className="vrm-cfg-note" data-configuration-notifs="passu">Notifications pas lues : rien changé. Elles sont dans Réglages → Notifications.</p>;
+    if (!lus.pushPrefs || !c.familles) return <p className="vrm-cfg-note" data-configuration-notifs="passu">Notifications pas lues : rien changé. Elles sont dans Paramètres → Notifications.</p>;
     const micro = c.statut === 'micro-vente' || c.statut === 'micro-services';
     return (
       <Groupe label={tr('pop.region')} multi colonnes="2">

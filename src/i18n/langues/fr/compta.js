@@ -236,7 +236,7 @@ export default {
   "compta.detailCompteCompte": "(le détail, compte par compte, est dans Argent → Déclarer → Registres). Si tu achètes pour revendre, c'est une activité : choisis « Micro-entrepreneur » ou « Société » (Argent → Déclarer).",
   "compta.regimeMargeVrm": "Régime de la marge : VRM calcule la TVA sur ta marge dans le rapport comptable (Argent → Déclarer → Pour mon comptable). Tes cotisations ne se calculent pas sur ton chiffre d'affaires : VRM ne les estime pas — ton comptable s'en charge.",
   "compta.societeImpotsCotisations": "En société, tes impôts et tes cotisations ne se calculent pas sur ton chiffre d'affaires : VRM ne les estime pas et ne t'envoie aucun rappel URSSAF. Ton chiffre d'affaires et ton bénéfice restent sur cet écran, pour ton comptable.",
-  "compta.tvaDiteChoisis": "Ta TVA n’est pas dite : choisis-la dans Paramètres → Apparence et langue → Ma configuration.",
+  "compta.tvaDiteChoisis": "Ta TVA n’est pas dite : choisis-la dans Paramètres → Aide → Revoir les guides → Ma configuration.",
   "compta.livreRegistreExport": "Livre, registre et export : juste en dessous.",
   "compta.dac7": "DAC7",
   "compta.30VentesPlus": "30 ventes ou plus de 2 000 €",

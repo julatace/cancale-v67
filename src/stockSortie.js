@@ -42,7 +42,11 @@ const cleDefaut = (n) => {
 //     colis coché peut ne jamais être parti) — la case reste allumée, son toucher la sort ;
 //   · rien lu (raison absente, lecture ratée ⇒ `null`) ⇒ NON : une absence ne sort jamais une paire.
 // (1er déc.) + 'vinted' : le détail de SA transaction, lu côté vendeur, dit le colis parti (le statut de la plateforme).
-export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur', 'vinted']);
+// (14 déc., N° 213 — Julien : « elle doit l'enlever toute seule ») + les preuves par le N° DE TRANSACTION, l'identité de la
+// vente elle-même (api/_lib/depart-vente.js) : 'email-tx' (l'e-mail qui constate le départ porte SON n°), 'finalisee'
+// (CETTE transaction finalisée : le colis est arrivé), 'recue' (l'acheteur a reçu CETTE commande, reliée par identité).
+// Les déclarations ('colis-fait', 'expedie-main', 'panneau') restent refusées (27 oct.) — src/sortieExpedition.js.
+export const PREUVES_DEPART_STOCK = Object.freeze(['email', 'transporteur', 'vinted', 'email-tx', 'finalisee', 'recue']);
 export function partieDuStock({ statutParti = false, annulee = false, raison = null } = {}) {
   if (annulee) return false;
   if (statutParti === true) return true;
@@ -109,6 +113,14 @@ export function remettreCase({ slots, meubles, sorti, vendus, cle = cleDefaut } 
   const n = Object.keys(slots).filter((c) => slots[c] && String(slots[c].m) === String(m.id) && Number(slots[c].i) === i).length;
   if (n >= placesCase(m, i)) return { slots, remise: false, raison: placesCase(m, i) ? 'sa case est prise' : 'sa case est hors service' };
   return { slots: { ...slots, [k]: { m: m.id, i } }, remise: true, raison: '' };
+}
+
+// (14 déc.) « ANNULER » UNE SORTIE SEULE (sur SON clic, si VRM s'est trompé) : seulement une entrée du journal posée par
+// la sortie automatique (`auto: true`) ; la même pose que « Remettre » (SA case si elle a de la place, sinon rien n'est
+// posé), MÊME pour un article vendu — il a dit qu'il est chez lui. L'écran pose aussi `garder` : plus jamais sortie seule.
+export function annulerSortieSeule({ slots, meubles, sorti, cle = cleDefaut } = {}) {
+  if (!sorti || sorti.auto !== true) return { slots, remise: false, raison: 'pas une sortie automatique' };
+  return remettreCase({ slots, meubles, sorti, vendus: null, cle });
 }
 
 // Un article reste-t-il montré dans le Stock 2D ?

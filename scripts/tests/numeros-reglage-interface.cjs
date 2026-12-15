@@ -13,6 +13,9 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{chr
   window.Segmente=({label,value,onChange,options})=>React.createElement('div',{role:'group','aria-label':label},options.map(o=>React.createElement('button',{key:o.v,type:'button','aria-pressed':value===o.v,onClick:()=>onChange(o.v)},o.l)));});
  const s=fs.readFileSync('src/App.jsx','utf8');const copie=s.slice(s.indexOf('const _avantCopieLocale = {};'),s.indexOf('const save = (k,v,quand) =>'));assert.ok(copie.includes('const ecrireCopieLocale'));
  const code=copie+'\n'+s.slice(s.indexOf('function NumerosSetting('),s.indexOf("// ── LE N° DANS LE TEXTE DE L'ANNONCE VINTED"));
+ // (14 déc., intégration) Le VRAI tr() avec le français de l'app, comme App.jsx le pose : la lecture « en français » de _source-app laisse un appel
+ // dont l'objet est en raccourci (`tr('l13.nu.optLettre', { ex })`, fix-reglages-13dec) ; sans lui, « tr is not defined » et le panneau ne se dessine pas.
+ await p.addScriptTag({content:(await esbuild.build({stdin:{resolveDir:path.resolve('.'),contents:"import fr from './src/i18n/langues/fr.js';import{ajouterSourceApp,tr}from'./src/i18n/index.js';ajouterSourceApp(fr);window.tr=tr;"},bundle:true,write:false,format:'iife',logLevel:'silent'})).outputFiles[0].text});
  await p.addScriptTag({content:esbuild.transformSync(code+';window.NumerosSetting=NumerosSetting;',{loader:'jsx'}).code});
  await p.evaluate(()=>ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(NumerosSetting,{nu:true})));
  const input=p.getByRole('textbox',{name:'Lettres de la série'});

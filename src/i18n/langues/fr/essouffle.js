@@ -1,4 +1,4 @@
-// fr · « S’essouffle » (28 nov.) : src/essoufflement.js, src/natif/ecrans/RepublierPriorite.jsx, Réglages → Notifications.
+// fr · « S’essouffle » (28 nov.) : src/essoufflement.js, src/natif/ecrans/RepublierPriorite.jsx, Paramètres → Notifications.
 export default {
   "ess.ligne": {
     "one": "Presque aucune vue depuis {n} jour",

@@ -113,7 +113,7 @@ export default {
   "tableau.chercherAchat": "Search a purchase, a No., a code…",
   "tableau.videAchats": "No purchase here yet.",
   "ext.groupe.lies": "Detected and linked accounts",
-  "ext.lies.pied": "To unlink an account: Settings → My accounts.",
+  "ext.lies.pied": "To unlink an account: Settings → Platforms → My accounts.",
   "ext.lies.ici": "seen by this browser",
   "ext.lies.version": "extension {v}",
   "ext.lies.lie": "Linked",
@@ -403,4 +403,5 @@ export default {
   "la.inv.lot": "Bundle · linked: {k} of {n} — pick the next item",
   "la.inv.lotSans": "Bundle · {k} linked: pick the next item",
   "tableau.pilule.tous": "All",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
+  "av.arriveA": "Arriving at {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
 };
