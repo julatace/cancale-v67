@@ -30,7 +30,8 @@
 /* Dans la couche du dessin v3/v4 (elle l'emporte sur vrm-natif) : la carte d'Aujourd'hui v4 suit la gouttière de la grille (pas une
    seconde marge), toute la largeur à l'ordinateur ; la place d'icône de sa rangée tient le robot entier (v3 la réduit à 15 px). */
 @layer vrm-v3 {
-  :root:root body .vrm-main .n-v4-journee > .n-v4-pp { grid-column: 1 / -1; margin-top: 4px; }
+  :root:root body .vrm-main .n-v4-journee > .n-v4-pp { grid-column: 1 / -1; margin-top: 16px; }
   :root:root body .vrm-main:not([data-espace="autres"]) .n-v4-journee > .n-v4-pp > .n-groupe { margin: 0 !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) :is([data-pp-carte], [data-pp-carte-place]) .n-rangee-icone { flex: 0 0 28px !important; width: 28px !important; height: 28px !important; }
+  :root:root body .vrm-main:not([data-espace="autres"]) :is([data-pp-carte], [data-pp-carte-place]) .n-rangee-icone svg.mentor-robot { width: 28px !important; height: 28px !important; }
 }
