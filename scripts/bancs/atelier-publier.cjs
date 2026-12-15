@@ -5,8 +5,9 @@
 //  src/atelier/Publier.jsx sur une base INVENTÉE ; derrière la file `vrm_aussi_file`, le VRAI fond de l'extension
 //  (background.js dans une VM, scripts/_fond-vm.cjs) : la page écrit la file par la vraie règle (`faDemande`), le banc fait
 //  tourner `aussiFileTick` du fond, la page relit. eBay : son API simulée. Mesures (data-* et nombres, jamais un libellé) :
-//   0. extension absente (aucun compte servi par la porte) : chaque compte éteint avec sa raison, « Publier sur 0 site » éteint,
-//      un toucher n'écrit RIEN dans la file ;
+//   0. extension absente (aucun compte servi par la porte) : (14 déc., publier-article — Julien : « l'extension n'est pas allumée
+//      mais je peux enregistrer ça ») Vinted, Leboncoin, Vestiaire restent choisissables « plus tard », eBay (son API, jeton absent)
+//      éteint avec sa raison ; le bouton dit « Enregistrer pour plus tard » ; rien n'est écrit sans SON toucher ;
 //   1. « Où vendre » : un compte par site (photo + pseudo), Vestiaire éteint (porte), N° · case du Stock · prix · prix mini ;
 //      un prix sous le plancher ⇒ rien n'est écrit, la confirmation du CHIFFRE est demandée ;
 //   2. « Publier sur 3 sites » : la file reçoit Vinted seulement (Leboncoin a sa catégorie à choisir ⇒ « Choisir », rien n'est
@@ -41,7 +42,7 @@ const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().
 const MUTATIONS = {   // [fichier, [[avant, après], …]] — chaque remplacement doit s'appliquer
   'en-ligne-sans-lecture': ['src/atelier/publier.js', [["if (t.etat === 'fait') return { etat: 'cours', code: 'lecture' };", "if (t.etat === 'fait') return { etat: 'enligne', code: 'lecture' };"]]],
   // la porte est tenue deux fois (le choix par défaut ET avant l'envoi) : les deux verrous retirés ⇒ le banc rougit
-  'porte-ignoree': ['src/atelier/Publier.jsx', [["if (!v.ok) return { code: 'porte', verdict: v };", ''], ["(s, u) => verdict(s, u).ok)", '() => true)'], ['disabled={!v.ok && !on}', '']]],
+  'porte-ignoree': ['src/atelier/Publier.jsx', [["if (!v.ok && !plusTardPossible(site, v)) return { code: 'porte', verdict: v };", ''], ["(s, u) => modeDe(s, u) !== '')", '() => true)'], ['disabled={!md && !on}', '']]],
   'garde-ignoree': ['src/atelier/Publier.jsx', [["if (g && g.bloque) {", 'if (false) {'], ["if (g && g.aConfirmer) { setConfirmeC(prixC);", 'if (false) { setConfirmeC(prixC);']]],
   'ebay-sans-sa-categorie': ['src/atelier/Publier.jsx', [["if (!cat) { const e = { etat: 'choisir' }; setEbay(e); ecrirePub({ ebay: e }); return; }", '']]],
 };
@@ -161,7 +162,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
     await page.waitForFunction(() => { const e = document.querySelector('[data-atvp-comptes], [data-atvp-suivi]'); return e && !e.getAttribute('aria-busy'); }, null, { timeout: 6000 }).catch(() => {});
     await page.waitForTimeout(300);
   };
-  const lignes = () => page.evaluate(() => [...document.querySelectorAll('[data-atvp-compte]')].map((e) => ({ c: e.getAttribute('data-atvp-compte'), on: e.getAttribute('data-atvp-on'), porte: e.getAttribute('data-atvp-porte'), off: e.disabled })));
+  const lignes = () => page.evaluate(() => [...document.querySelectorAll('[data-atvp-compte]')].map((e) => ({ c: e.getAttribute('data-atvp-compte'), on: e.getAttribute('data-atvp-on'), porte: e.getAttribute('data-atvp-porte'), mode: e.getAttribute('data-atvp-mode'), off: e.disabled })));
   const suivi = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-atvp-site]')].map((e) => [e.getAttribute('data-atvp-site'), { etat: e.getAttribute('data-atvp-etat'), geste: e.getAttribute('data-atvp-geste'), code: e.getAttribute('data-atvp-code') }])));
   const tete = () => page.evaluate(() => { const e = document.querySelector('[data-atv-ecran="publication"]'); return e ? { k: e.getAttribute('data-atvp-k'), n: e.getAttribute('data-atvp-n'), partout: e.getAttribute('data-atvp-partout') } : null; });
   const signal = async () => { await page.evaluate(() => window.__signal()); await page.waitForTimeout(400); };
@@ -169,11 +170,11 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   // ── 0. Extension absente ──
   await ouvrir('ou-vendre', {});
   const l0 = await lignes();
-  const b0 = await page.evaluate(() => { const b = document.querySelector('[data-atvp-publier]'); return b ? { n: b.getAttribute('data-atvp-publier'), off: b.disabled } : null; });
-  dit(l0.length === 5 && l0.every((x) => x.on === '0' && x.porte !== 'ok' && x.off), `${nom} 0. extension absente : chaque compte éteint, sa raison dite`, l0);
-  await page.evaluate(() => { const b = document.querySelector('[data-atvp-publier]'); if (b) { b.disabled = false; b.click(); } });
+  const b0 = await page.evaluate(() => { const b = document.querySelector('[data-atvp-publier]'); return b ? { n: b.getAttribute('data-atvp-publier'), off: b.disabled, k: b.getAttribute('data-atvp-bouton'), carte: !!document.querySelector('[data-atvp-eteinte]') } : null; });
+  const eb0 = l0.find((x) => x.c === 'ebay:principal'), aut0 = l0.filter((x) => x.c !== 'ebay:principal');
+  dit(l0.length === 5 && l0.every((x) => x.porte !== 'ok') && eb0 && eb0.off && eb0.on === '0' && aut0.every((x) => !x.off && x.mode === 'plustard'), `${nom} 0. extension absente : eBay éteint (sa raison), les autres choisissables « plus tard »`, l0);
   await page.waitForTimeout(300);
-  dit(b0 && b0.n === '0' && b0.off && !fond.S.demandes.length && !(await page.evaluate(() => window.__ebay.length)), `${nom} 0. … « Publier » éteint, et même forcé : rien n'est écrit dans la file, rien n'est envoyé à eBay`, { b0, d: fond.S.demandes, ebay: await page.evaluate(() => window.__ebay) });
+  dit(b0 && b0.k === 'plustard' && !b0.off && b0.carte && !fond.S.demandes.length && !(await page.evaluate(() => window.__ebay.length)), `${nom} 0. … « Enregistrer pour plus tard », « l'extension n'est pas allumée » dit ; rien n'est écrit sans SON toucher`, { b0, d: fond.S.demandes, ebay: await page.evaluate(() => window.__ebay) });
   await shot('P0-absente');
 
   // ── 1. Où vendre ──
@@ -181,7 +182,9 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await ouvrir('ou-vendre', { 'vinted:111': true, 'vinted:222': true, 'leboncoin:lbc-1': true, 'ebay:principal': true });
   const l1 = await lignes();
   const on = l1.filter((x) => x.on === '1').map((x) => x.c);
-  dit(on.join(',') === 'vinted:111,leboncoin:lbc-1,ebay:principal' && l1.find((x) => x.c === 'vestiaire:vc-1').porte !== 'ok', `${nom} 1. un compte par site (le premier), Vestiaire éteint par la porte`, l1);
+  const vc1 = l1.find((x) => x.c === 'vestiaire:vc-1');
+  dit(on.join(',') === 'vinted:111,leboncoin:lbc-1,ebay:principal,vestiaire:vc-1' && vc1.porte !== 'ok' && vc1.mode === 'plustard', `${nom} 1. un compte par site (le premier) ; Vestiaire, refusé par la porte, part « plus tard »`, l1);
+  await toucher(page, tactile, '[data-atvp-compte="vestiaire:vc-1"]');   // il l'éteint (le reste du parcours : 3 sites)
   const t1 = await page.evaluate(() => ({ prix: document.querySelector('[data-atvp-prix]').value, mini: document.querySelector('[data-atvp-mini]').value, kase: document.querySelector('[data-atvp-case]').getAttribute('data-atvp-case'), n: document.querySelector('[data-atvp-publier]').getAttribute('data-atvp-publier'), av: document.querySelectorAll('[data-atvp-comptes] .n-v4-av').length }));
   dit(t1.prix === '65' && t1.mini === '55' && t1.kase === 'A8' && t1.n === '3' && t1.av === 5, `${nom} 1. N° · case du Stock (A8) · prix · prix mini ; « Publier sur 3 sites » ; une photo de profil par compte`, t1);
   await shot('A9-ou-vendre');
