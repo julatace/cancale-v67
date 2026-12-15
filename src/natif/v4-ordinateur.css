@@ -331,3 +331,96 @@
   html:root:root:root:root body .n-lat-menu .n-lat-menu-filet { height: 1px; margin: 4px 4px; background: var(--n-v3-trait); }
 }
 }
+
+/* ── (13 déc., Julien, captures d'Achats à l'ordinateur : « j'ai honte », « c'est brouillon ») À L'ORDINATEUR, RIEN NE SE COLLE
+   AU DÉFILEMENT : la rangée des sites (`.n-fsc-colle`) et la barre d'outils d'un tableau (`.n-tt-colle`) collaient à ~70 px du haut
+   (la barre de titre, elle, ne colle pas ici) ; le contenu passait AU-DESSUS d'elles et à leurs côtés (des moitiés de rangées entre
+   deux bandes). Elles défilent avec la page ; le téléphone garde ses barres collées (v3.css). Banc : achats-ordi-propre. ── */
+@media (min-width: 760px) {
+  html:root:root body .vrm-main :is(.n-fsc-colle, .n-tt-colle, .n-vn-colle) { position: static !important; top: auto !important; box-shadow: none !important; }
+}
+
+/* ── (13 déc., Julien : « les boutons, c'est de la merde sur ordi ») UNE forme de bouton secondaire à l'ordinateur.
+   Avant : Calculette / Relier / Priorité avaient un bord de 6 px coloré (achats-v3.css lui donnait `border-color` sans réduire
+   son épaisseur ⇒ un double contour décalé) ; la cloche et « Relire » étaient des carrés de 8 px à côté de « ⋯ » rond ; Statut,
+   Colonnes, Choisir une action des rectangles. Maintenant : un geste avec du texte = une pilule PLEINE (plaque du thème, 36 dessinés
+   dans 44 au doigt grâce à 4 px transparents), un geste icône seule = un ROND plein de la même plaque ; aucun contour. L'action
+   principale (« Imprimer… ») reste la pilule d'encre. Le noir reste le noir (« Non laisse en noir »). Banc : boutons-ordi. ── */
+@layer vrm-v3 {
+@media (min-width: 760px) {
+  html:root:root:root:root body .vrm-app-shell :is(.vrm-achats-scan .n-v3-pilule:not(.n-v3-rond), .av3-tri.n-v3-pilule, .n-tt-bouton:not(.n-tt-bouton-icone)) {
+    box-sizing: border-box !important; height: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 16px !important; gap: 8px !important;
+    border: 4px solid transparent !important; border-radius: 999px !important; background: var(--n-v3-plaque) !important; background-clip: padding-box !important;
+    box-shadow: none !important; outline-offset: -2px; color: var(--n-v3-encre) !important; font: 500 14px/18px var(--n-police) !important; }
+  html:root:root:root:root body .vrm-app-shell :is(.n-bouton-icone-seule.n-tb-rond, .n-tt-bouton-icone, .vrm-achats-scan ~ .n-v3-pilule.n-v3-rond, .n-v3-pilule.n-v3-rond, .n-bouton-icone-seule[aria-label]) {
+    box-sizing: border-box !important; width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; margin: 0 !important; padding: 0 !important;
+    border: 4px solid transparent !important; border-radius: 50% !important; background: var(--n-v3-plaque) !important; background-clip: padding-box !important;
+    box-shadow: none !important; outline-offset: -2px; color: var(--n-v3-encre) !important; }
+  html:root:root:root:root body .vrm-app-shell :is(.vrm-achats-scan .n-v3-pilule, .av3-tri.n-v3-pilule, .n-tt-bouton, .n-bouton-icone-seule.n-tb-rond, .n-v3-pilule.n-v3-rond, .n-bouton-icone-seule[aria-label]):hover {
+    background: var(--n-v3-bord) !important; background-clip: padding-box !important; }
+  /* le « ⋯ » d'une ligne de titre (sb-rond) : le même rond plein ; « Retiré » et les autres touches (sb-touche) : la même pilule pleine */
+  html:root:root:root:root body .vrm-app-shell .vrm-main :is(.v2-titre-ligne > .sb-rond, .n-tb-droite .sb-rond) {
+    box-sizing: border-box !important; width: 44px !important; height: 44px !important; border: 4px solid transparent !important; border-radius: 50% !important;
+    background: var(--n-v3-plaque) !important; background-clip: padding-box !important; box-shadow: none !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main .sb-touche {
+    box-sizing: border-box !important; min-height: 44px !important; padding: 0 16px !important; border: 4px solid transparent !important; border-radius: 999px !important;
+    background: var(--n-v3-plaque) !important; background-clip: padding-box !important; box-shadow: none !important; color: var(--n-v3-encre) !important; font-weight: 500 !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main :is(.sb-touche, .v2-titre-ligne > .sb-rond):hover { background: var(--n-v3-bord) !important; background-clip: padding-box !important; }
+  /* Le « ⋯ » d'une RANGÉE de tableau reste discret (aucun fond) : un rond plein par ligne, c'est 30 ronds à l'écran ; il apparaît au survol. */
+  html:root:root:root:root:root body .vrm-app-shell .n-tt-tr .n-tt-bouton-icone.n-tt-plus { background: transparent !important; }
+  html:root:root:root:root:root body .vrm-app-shell .n-tt-tr:hover .n-tt-bouton-icone.n-tt-plus { background: var(--n-v3-plaque) !important; background-clip: padding-box !important; }
+  /* « Priorité » est un <select> posé sur la pilule : il prend toute la pilule, sans fond propre */
+  html:root:root:root:root body .vrm-app-shell .av3-tri.n-v3-pilule > select { background: transparent !important; }
+}
+}
+
+/* ── (13 déc., Julien : « reprends toute l'application… tout doit être parfait, minimaliste, sobre, comme sur l'iPhone ») LE TITRE
+   DE CHAQUE ÉCRAN AU MÊME ENDROIT à l'ordinateur. Mesuré avant : x de 272 à 304, y de 16 à 66 selon l'écran (sept familles de
+   têtes, chacune ses marges). Maintenant : le grand titre commence à 32 px de la colonne (x = colonne + 32) et à 28 px du haut ;
+   la cloche (`.vrm-barre-haut`) est à droite, sur la ligne du titre, sur TOUS les écrans ; la barre de titre vide (52 px) d'Annonces,
+   Ventes, Automatismes n'existe plus. Banc : titres-ordi. ── */
+@layer vrm-v3 {
+@media (min-width: 760px) {
+  html:root:root:root:root body .vrm-app-shell .vrm-main { position: relative !important; }
+  /* la barre de titre du téléphone, vide à l'ordinateur */
+  html:root:root:root:root body .vrm-app-shell .vrm-main.n-coque-ecran:has(> h1.n-grand-titre) > .n-barre-titre { display: none !important; }
+  /* la cloche (et ses ronds) : en haut à droite, centrée sur la ligne du titre (titre 28 + 41/2 ≈ 48 ; rond 44 ⇒ 26) */
+  html:root:root:root:root:root body .vrm-app-shell .vrm-main > .vrm-barre-haut,
+  html:root:root:root:root:root body .vrm-app-shell .vrm-main .n-coque-ecran > .vrm-barre-haut {
+    position: absolute !important; top: 26px !important; right: 32px !important; left: auto !important; z-index: 5 !important;
+    margin: 0 !important; padding: 0 !important; width: auto !important; min-height: 0 !important; height: 44px !important;
+    background: transparent !important; box-shadow: none !important; border: 0 !important; }
+  /* Annonces, Ventes, Automatismes (grand titre natif) */
+  html:root:root:root:root body .vrm-app-shell .vrm-main.n-coque-ecran > h1.n-grand-titre { margin-top: 0 !important; padding-top: 14px !important; padding-left: 0 !important; margin-left: 0 !important; }
+  /* Aujourd'hui */
+  html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="journee"] .n-tb-tete { padding-top: 2px !important; padding-left: 16px !important; }
+  /* Messages, E-mails (tête v2) : comme Achats */
+  html:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="messages"], [data-ecran="cat_msg"]) .v2-tete-tache { padding-top: 14px !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main:is([data-ecran="messages"], [data-ecran="cat_msg"]) .v2-tete-tache > .v2-titre-ligne { margin-left: -16px !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main[data-ecran="emails"] .v2-tete-tache { padding-top: 12px !important; }
+  /* Argent */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-finance-page.vrm-fu-ecran { padding-top: 4px !important; padding-left: 0 !important; }
+  /* Stock */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-ms-stock.sr-hote { padding-top: 3px !important; padding-left: 0 !important; }
+  /* Brancher VRM, Mes comptes, État des actions, Communauté… (page natif) */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-page-contenu > h1.n-grand-titre { padding-top: 10px !important; padding-left: 16px !important; }
+  /* Le CONTENU au même bord que le titre : les pages natives posent 16 px (`--n-marge`) devant chaque bloc, les autres écrans rien.
+     Leur conteneur recule de 16 px (la variable sert aussi DANS les cartes : on ne la touche pas). */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-page-contenu { margin-left: -16px !important; margin-right: -16px !important; }
+  /* Communauté (tête « vrm-market-heading », titre 26 px) : le grand titre v4 au même endroit ; la carte sous lui, à la même marge */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-market-heading { padding: 14px 0 0 !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-market-heading > h1 { font: 700 34px/41px var(--n-police) !important; letter-spacing: -.8px !important; margin: 0 !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main section.vrm-communaute { margin-left: 0 !important; padding-left: 0 !important; }
+  /* les puces des sites (Tous les sites · Vinted) : au bord, comme le titre */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-fsc-colle > .n-fsc, html:root:root:root:root body .vrm-app-shell .vrm-main .n-fsc-colle .n-fsc { padding-left: 0 !important; }
+  /* Aujourd'hui : « 1 alerte » et « Ce matin » de la même largeur que la carte du chiffre au-dessus (8 px de moins de chaque côté avant) */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-colonnes-tb .n-groupe { margin-left: 8px !important; margin-right: 8px !important; }
+  /* Mes comptes et les pages v4 : le groupe à 16 (22 ailleurs), donc au bord du titre */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .n-page-contenu > .n-groupe { margin-left: 16px !important; margin-right: 16px !important; }
+  /* Paramètres : comme Réglages sur iPad — le sommaire à gauche (340), le détail occupe TOUT le reste (avant : 620 px, 200 px vides à droite) */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set.vrm-pm[data-reglages-disposition="ordinateur"][data-sous-ecran-ouvert=""] { grid-template-columns: 340px minmax(0, 1fr) !important; }
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set[data-reglages-disposition="ordinateur"] .vrm-pm-contenu { max-width: none !important; }
+  /* Paramètres */
+  html:root:root:root:root body .vrm-app-shell .vrm-main .vrm-set > .vrm-set-tete { padding-top: 12px !important; }
+}
+}

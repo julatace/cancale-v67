@@ -5,7 +5,7 @@ export default {
   "eplus.reessayer": "Riprova",
   "eplus.envoi": "Invio a eBay…",
   "eplus.scope.titre": "Ricollega eBay",
-  "eplus.scope.sous": "Impostazioni → eBay → Ricollega: eBay chiederà questo permesso.",
+  "eplus.scope.sous": "Impostazioni → Piattaforme → Account eBay → Ricollega: eBay chiederà questo permesso.",
   "eplus.scope.court": "Dopo aver ricollegato eBay.",
   "eplus.ventes.titre": "Vendite riuscite · 90 giorni",
   "eplus.ventes.modele": "Modello",

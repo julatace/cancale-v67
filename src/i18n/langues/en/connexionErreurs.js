@@ -37,7 +37,7 @@ export default {
   "cx.mfa.verification": "Checking…",
   "cx.mfa.valider": "Confirm",
   "cx.mfa.perduTitre": "Lost or changed a device?",
-  "cx.mfa.perduTexte": "Sign in with ANOTHER device, then remove the lost one (Settings → Two-step verification).",
+  "cx.mfa.perduTexte": "Sign in with ANOTHER device, then remove the lost one (Settings → My account → Sign-in and security → Two-step verification).",
   "cx.mfa.plusAccesTitre": "No access to your app (phone lost or changed)?",
   "cx.mfa.plusAccesTexte": "Two-step verification can’t be removed from this screen. Write to VRM from your account’s email address:",
   "cx.mfa.deconnexion": "Sign out",

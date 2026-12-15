@@ -79,6 +79,31 @@ export function chiffresAujourdhui({ valeur, etatVendu = 'encours', sansCompte =
 //   écart           seulement entre deux vendus lus en entier, et une période d'avant qui a vendu (pas de « +∞ % »).
 // `precedente(p)` → { de, a } : la période d'avant, coupée au même moment (fourni par l'app : ses règles de période).
 export const PERIODES_STATS = ['jour', 'semaine', 'mois'];
+// (14 déc., vérification indépendante des bâtons — décision : UNE population partout) LE BÉNÉFICE BRUT D'UNE FENÊTRE, pour Ma journée
+// (les cases Jour / Semaine / Mois ET chaque bâton) : les ventes FAITES (finalisées + en cours, `Br.vendus`, la même publication et le
+// même prix d'achat par identité), comme le CA « vendu » — sinon le mois ne contenait pas le jour et une semaine passée perdait son
+// bénéfice dès qu'une vente était en cours. Sans `encours` publié : les finalisées (`Br.n`). Rien n'est recalculé : `Br` vient du
+// propriétaire (`valeur('brut', p)`, src/design/carteChiffres.js).
+//   pas de publication, ou aucune vente comptée alors que la période a vendu (ou que ses ventes ne sont pas toutes lues) ⇒ null (jamais 0) ;
+//   aucun prix d'achat connu ⇒ null ;
+//   partiel quand un prix d'achat manque (k < n), quand des ventes ne sont pas comptées (n < ventes) OU quand les ventes elles-mêmes
+//   sont « au moins » (un compte pas relu, un montant pas lu : B1) — `couverture` « k/n » sur le total connu, `auMoins` dit le reste.
+// Argent et Ma semaine gardent leur règle (« Bénéfice brut » des finalisées).
+export function beneficeBrutFenetre(Br, N) {
+  const B = Br || {}, V = N || {};
+  if (B.valeur == null && !B.vendus) return { valeur: null, partiel: false, auMoins: false, couverture: '', k: null, n: null, raison: B.raison || 'publication' };
+  const T = B.vendus && Number.isFinite(B.vendus.n) ? { n: B.vendus.n, nCout: B.vendus.nCout, brut: B.vendus.brut }
+    : { n: Number.isFinite(B.n) ? B.n : null, nCout: Number.isFinite(B.nCout) ? B.nCout : (/^(\d+) sur (\d+)$/.exec(String(B.couverture || '')) || [])[1] != null ? +(/^(\d+) sur/.exec(B.couverture)[1]) : null, brut: B.valeur };
+  const ventesEntier = V.valeur != null && !V.partiel;
+  if (!Number.isFinite(T.n)) return { valeur: T.brut == null ? null : T.brut, partiel: !!B.partiel || !ventesEntier, auMoins: !ventesEntier, couverture: '', k: null, n: null, raison: '' };
+  if (T.n === 0 && (!ventesEntier || V.valeur > 0)) return { valeur: null, partiel: false, auMoins: false, couverture: '', k: null, n: null, raison: 'publication' };
+  if (T.brut == null) return { valeur: null, partiel: false, auMoins: false, couverture: '', k: null, n: null, raison: 'achats' };
+  const total = Math.max(V.valeur == null ? 0 : V.valeur, T.n);
+  const k = Number.isFinite(T.nCout) ? T.nCout : T.n;
+  const manque = k < total;
+  return { valeur: T.brut, partiel: manque || !ventesEntier, auMoins: !ventesEntier, couverture: manque ? `${k}/${total}` : '', k, n: total, raison: '', enCours: B.vendus ? B.vendus.enCours : 0 };
+}
+
 export function statsPeriodes({ valeur, precedente = null, raisonCourte = () => '', beneficeMois = null, periodes = PERIODES_STATS }) {
   const lu = (x) => !!x && x.valeur != null;
   const out = {};
@@ -125,10 +150,11 @@ export function statsPeriodes({ valeur, precedente = null, raisonCourte = () => 
     const mB = /^(\d+) sur (\d+)$/.exec(String(Br.couverture || ''));
     // (27 nov.) `prixManquants` : les ventes de la période sans prix d'achat (la publication, jamais deviné) — la porte de la tuile.
     const pmB = Number.isFinite(Br.prixManquants) ? Br.prixManquants : null;
-    let brut = lu(Br) ? { valeur: Br.valeur, partiel: !!Br.partiel, couverture: mB ? `${mB[1]}/${mB[2]}` : '', note: '', raison: '', prixManquants: pmB } : { valeur: null, partiel: false, couverture: '', note: raisonCourte(Br) || '', raison: Br.raison || '', prixManquants: pmB };
-    if (brut.valeur != null && Number.isFinite(Br.n) && pasCouvertes(Br.n)) {
-      brut = Br.n === 0 ? { valeur: null, partiel: false, couverture: '', note: raisonCourte({ valeur: null, raison: 'publication' }) || '', raison: 'publication' } : { ...brut, partiel: true, couverture: brut.couverture || `${Br.n}/${ventes.valeur}` };
-    }
+    // (14 déc.) UNE population (finalisées + en cours) pour toutes les périodes : `beneficeBrutFenetre` (ci-dessus).
+    const bF = beneficeBrutFenetre(Br, N);
+    const pmV0 = Br.vendus && Number.isFinite(Br.vendus.prixManquants) ? Br.vendus.prixManquants : pmB;
+    const brut = bF.valeur != null ? { valeur: bF.valeur, partiel: bF.partiel, auMoins: bF.auMoins, couverture: bF.couverture, note: '', raison: '', enCours: bF.enCours, prixManquants: pmV0 }
+      : { valeur: null, partiel: false, couverture: '', note: raisonCourte({ valeur: null, raison: bF.raison }) || '', raison: bF.raison, prixManquants: pmV0 };
     const Nt = valeur('benefice', p) || {};
     let net = { valeur: lu(Nt) ? Nt.valeur : null, note: lu(Nt) ? '' : (raisonCourte(Nt) || ''), raison: lu(Nt) ? '' : (Nt.raison || ''),
       avantDepenses: !!(Nt.B && (Nt.B.chargesAuMois || Nt.B.depenses === 'jamais')), auMois: !!(Nt.B && Nt.B.chargesAuMois),
@@ -147,8 +173,6 @@ export function statsPeriodes({ valeur, precedente = null, raisonCourte = () => 
       const total = Math.max(ventes.valeur == null ? 0 : ventes.valeur, Vd.n);
       const manque = Vd.partiel || total > Vd.n || !entier(ventes);
       const pmV = Number.isFinite(Vd.prixManquants) ? Vd.prixManquants : pmB;
-      brut = Vd.brut != null ? { valeur: Vd.brut, partiel: manque, couverture: manque ? `${Vd.nCout}/${total}` : '', note: '', raison: '', enCours: Vd.enCours, prixManquants: pmV }
-        : { valeur: null, partiel: false, couverture: '', note: raisonCourte({ valeur: null, raison: 'achats' }) || '', raison: 'achats', prixManquants: pmV };
       if (!lu(Nt) || !(Nt.B && Number.isFinite(Nt.B.n) && Nt.B.n >= Vd.n)) {
         netRepli = true;
         net = Vd.net != null ? { valeur: Vd.net, note: '', raison: '', avantDepenses: true, auMois: false, duJour: false, enCours: Vd.enCours }
@@ -211,20 +235,22 @@ export function trenteJours(maintenant = Date.now(), n = 30) {
   }
   return out;
 }
-export function courbe30({ valeur, maintenant = Date.now(), jours = 30 }) {
-  return trenteJours(maintenant, jours).map((j) => {
-    const p = { de: j.de, a: j.a, label: '' };
+// (14 déc., bâtons de Ma journée) Le point d'UNE fenêtre { de, a } — sorti de courbe30 pour servir AUSSI aux semaines et aux mois
+// passés (src/aujourdhui/Branche.jsx `courbe.passees`) : la même règle de couverture du bénéfice, une seule copie.
+export function pointFenetre(valeur, p) {
+  {
     const V = valeur('vendu', p) || {}, N = valeur('ventes', p) || {};
     // (22 nov., style-clarte — le graphique d'Aujourd'hui) Le bénéfice brut du jour, DEMANDÉ au même propriétaire que la
     // tuile (`valeur('brut', …)` = `chiffreBrut` sur `vrm_benefice_jours`), avec SA règle de statsPeriodes : moins de ventes
     // comptées que vendues ⇒ pas su (null) — jamais un 0 sur une journée qui a vendu.
     const B = valeur('brut', p) || {};
-    const nV = N.valeur == null || N.partiel ? null : N.valeur;
-    // (7 déc., jour-ventes) Ventes « au moins » ou pas sues : rien ne prouve que les comptées les couvrent ⇒ 0 compté = pas su.
-    const pasCouv = Number.isFinite(B.n) && (nV != null ? nV > B.n : (B.n === 0 || (N.valeur != null && N.valeur > B.n)));
-    const b = B.valeur == null ? null : (pasCouv ? null : B.valeur);
-    return { ...j, v: V.valeur == null ? null : V.valeur, partiel: !!V.partiel, n: N.valeur == null ? null : N.valeur, b, bp: b != null && !!B.partiel };
-  });
+    // (14 déc.) La règle des cases (`beneficeBrutFenetre`) : finalisées + en cours, partiel nommé (k < n, ventes pas comptées ou « au moins »).
+    const bF = beneficeBrutFenetre(B, N);
+    return { v: V.valeur == null ? null : V.valeur, partiel: !!V.partiel, n: N.valeur == null ? null : N.valeur, b: bF.valeur, bp: bF.valeur != null && bF.partiel };
+  }
+}
+export function courbe30({ valeur, maintenant = Date.now(), jours = 30 }) {
+  return trenteJours(maintenant, jours).map((j) => ({ ...j, ...pointFenetre(valeur, { de: j.de, a: j.a, label: '' }) }));
 }
 
 // (7 déc., jour-ventes) LES JOURS DU MOIS du graphique « Mois » : du 1er à aujourd'hui, TOUS (le 31 d'un mois de 31 jours, les

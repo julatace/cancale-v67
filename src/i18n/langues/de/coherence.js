@@ -111,6 +111,6 @@ export default {
     "one": "{n} Widerspruch in deinen Daten",
     "other": "{n} Widersprüche in deinen Daten"
   },
-  "fiab.ctl.d.coherence-donnees": "Nichts wurde geändert. Öffne Einstellungen → Datensicherheit für Details.",
+  "fiab.ctl.d.coherence-donnees": "Nichts wurde geändert. Öffne Einstellungen → Daten → Datensicherheit für Details.",
   "fiab.ctl.g.coherence-donnees": "Ansehen"
 };

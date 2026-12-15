@@ -12,6 +12,7 @@
 //   · `actions_compte_*` (le plafond, la prudence, la vérification, « Tout arrêter ») — src/JaugeActions.jsx ;
 //   · les comptes reliés (Vinted, Leboncoin, Vestiaire) et la fraîcheur des lectures (`harvest_*`).
 // ═══════════════════════════════════════════════════════════════════════════
+import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
 import React from 'react';
 import { tr, heure as heureLoc, dateRelative, date as dateLangue } from '../i18n/index.js';
 import { Page, Groupe, Rangee, Bouton, Attente, poserIcone, iconePosee } from '../natif/index.js';
@@ -194,13 +195,14 @@ export default function EcranExtension({ comptesVinted, ecarte = () => false, fa
     if (g === 'ouvrir-vestiaire') { ouvrir(URLS_SITES.vestiaire); return; }
     if (g === 'reprendre') { const c = x && (x.compte || (x.vars && x.vars.compte && etat.comptes.find((k) => k.etat === 'verif'))); if (c && c.id) reprendre(c.id); return; }
     if (g === 'reprendre-tout') { reprendreTout(); return; }
-    if (g === 'relier-ebay') { if (onNav) onNav('adistance'); return; }
+    // (13 déc., fix-liens-13dec) « Relier eBay » : UN endroit, celui de « Reconnecter » (src/liensEcrans.js), d'où que vienne le toucher.
+    if (g === 'relier-ebay') { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: LIEN_RELIER_EBAY })); } catch (_) {} return; }
     if (g === 'serveur') { if (onNav) onNav('serveur'); }
   };
   // Le geste d'une carte d'« État des comptes » : le même chemin que la page, eBay mène à SON espace (« Reconnecter »).
   const gesteTableau = (g, l) => {
     // Le compte eBay se relie dans Paramètres → eBay (lien profond `reglage=ebay`, src/parametres/categories.js), où est « Reconnecter ».
-    if (g === 'relier-ebay') { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: '?tab=settings&reglage=ebay' })); } catch (_) {} return; }
+    if (g === 'relier-ebay') { geste(g, l); return; }
     if (g === 'reprendre') { if (l && l.id) reprendre(l.id); return; }
     if (g === 'voir-vinted') { try { window.open('https://www.vinted.fr/member/' + encodeURIComponent(String((l && l.id) || '')), '_blank', 'noopener'); } catch (_) {} return; }
     geste(g, l);

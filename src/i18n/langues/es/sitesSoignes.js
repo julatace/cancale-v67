@@ -54,7 +54,7 @@ export default {
   "ss.manque.ouvrir": "Abrir {site}",
   "ss.manque.note": "Nada leído no significa nada: VRM espera la primera lectura.",
   "ss.manque.relierEbay": "Vincular mi cuenta de eBay",
-  "ss.manque.ebay.note": "¿Varias cuentas de eBay? Vincula la primera y luego las demás desde Ajustes › Cuentas de eBay.",
+  "ss.manque.ebay.note": "¿Varias cuentas de eBay? Vincula la primera y luego las demás desde Ajustes › Plataformas › Cuentas de eBay.",
   "ss.msg.jamais.titre": "Tus mensajes de {site} llegan aquí",
   "ss.msg.lbc.etape.1": "Abre tu mensajería en leboncoin.fr, en el navegador donde está instalada la extensión.",
   "ss.msg.vc.etape.1": "Abre la mensajería de Vestiaire Collective, en el navegador donde está instalada la extensión.",

@@ -113,7 +113,7 @@ export default {
   "tableau.chercherAchat": "Buscar una compra, un N.º, un código…",
   "tableau.videAchats": "Aún no hay compras aquí.",
   "ext.groupe.lies": "Cuentas detectadas y vinculadas",
-  "ext.lies.pied": "Para desvincular una cuenta: Ajustes → Mis cuentas.",
+  "ext.lies.pied": "Para desvincular una cuenta: Ajustes → Plataformas → Mis cuentas.",
   "ext.lies.ici": "visto por este navegador",
   "ext.lies.version": "extensión {v}",
   "ext.lies.lie": "Vinculada",
@@ -403,4 +403,5 @@ export default {
   "la.inv.lot": "Lote · vinculados: {k} de {n}; elige el siguiente artículo",
   "la.inv.lotSans": "Lote · {k} vinculado(s): elige el siguiente artículo",
   "tableau.pilule.tous": "Todos",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
+  "av.arriveA": "Llega a {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
 };
