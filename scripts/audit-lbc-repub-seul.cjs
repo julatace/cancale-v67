@@ -83,9 +83,14 @@ const annonceBase = (id, extra = {}) => Object.assign({ id, status: 'active', su
 const pageAnnonce = (id, extra = {}) => Object.assign({
   list_id: Number(id), subject: 'Baskets montantes T42', body: TEXTE, price: [80], status: 'active', category_id: '53', category_name: 'Chaussures',
   images: { urls_large: ['https://img.leboncoin.fr/api/v1/lbcpb1/images/' + id + '-1.jpg?rule=ad-large', 'https://img.leboncoin.fr/api/v1/lbcpb1/images/' + id + '-2.jpg?rule=ad-large'], urls: [] },
-  attributes: [{ key: 'shoe_size', value: '42', value_label: '42' }, { key: 'condition', value: '2', value_label: 'Très bon état' }, { key: 'shoe_brand', value: 'x', value_label: 'Marque' }],
+  attributes: [{ key: 'shoe_type', value: 'homme', value_label: 'Homme' }, { key: 'shoe_size', value: '42', value_label: '42' }, { key: 'condition', value: '2', value_label: 'Très bon état' }, { key: 'shoe_brand', value: 'x', value_label: 'Marque' }],
   owner: { user_id: MON, type: 'private' }, location: { city: 'Vannes', zipcode: '56000' },
 }, extra);
+const GRILLE_53 = require('./_grille-lbc-fixture.cjs').configGrille([
+  { cle: 'shoe_type', label: 'Univers', obligatoire: true, choix: [['femme', 'Femme'], ['homme', 'Homme']] },
+  { cle: 'shoe_size', label: 'Pointure', obligatoire: true, choix: [['41', '41'], ['42', '42']] },
+  { cle: 'shoe_brand', label: 'Marque', choix: [['x', 'Marque']] },
+]);
 const ONGLET_DEPOT = (tabId) => ({ tab: { id: tabId, url: 'https://www.leboncoin.fr/deposer-une-annonce/confirmation' }, frameId: 0, id: 'ext' });
 
 function banc({ items = null, numeros = {}, lost = {}, page = (id) => ({ ok: true, annonce: JSON.stringify(pageAnnonce(id)) }), queue = [], ventes = {}, suppr = () => ({ accepte: true, etape: 'fait' }) } = {}) {
@@ -114,7 +119,8 @@ function banc({ items = null, numeros = {}, lost = {}, page = (id) => ({ ok: tru
     if (rid) { const ad = lignes.lbc_listings.items[rid]; out.repub = { id: rid, vue: true, cles: ad && ad.ref ? [String(ad.ref)] : [] }; }
     return out;
   };
-  ctx.lbcLecture = async (compte, quoi, id) => { evts.push({ quoi: 'lecture', compte, sorte: quoi, id }); return page(id); };
+  // 5.662 (`lbcgrille`) : la grille de la catégorie (forme mesurée, contenu inventé) — Univers et Pointure obligatoires.
+  ctx.lbcLecture = async (compte, quoi, id) => { if (quoi === 'grille') return { ok: true, grille: JSON.stringify(GRILLE_53) }; evts.push({ quoi: 'lecture', compte, sorte: quoi, id }); return page(id); };
   ctx.supprimeLbcDepuisApp = async (m) => {
     const x = (store.vrmLbcRepub || {})[m.id] || null;
     evts.push({ quoi: 'supprime', id: m.id, copie: x && x.copie ? JSON.parse(JSON.stringify(x.copie)) : null });
