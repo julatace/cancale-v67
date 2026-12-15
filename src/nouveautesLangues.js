@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
     de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
   },
+  'relier-en-vente': {
+    en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
+    es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
+    it: ['Collegare: prima gli articoli in vendita', 'I venduti stanno a parte e dicono cosa eliminare.'],
+    de: ['Verknüpfen: zuerst Artikel im Verkauf', 'Verkaufte stehen getrennt und sagen, was zu löschen ist.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
