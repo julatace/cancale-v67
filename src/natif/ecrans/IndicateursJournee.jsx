@@ -36,7 +36,8 @@ function Batons({ p, serie, eur }) {
     } catch (_) { return ''; }
   };
   const quand = (b) => (p === 'jour' ? dateLoc(b.de, { weekday: 'short', day: 'numeric' })
-    : p === 'semaine' ? tr('v4.ind.semaineDu', { date: dateLoc(b.de, { day: 'numeric', month: 'short' }) })
+    // (15 déc., #2080) un bâton = 7 jours glissants (du jour `de` au 6e jour suivant), plus une semaine du calendrier.
+    : p === 'semaine' ? tr('v4.ind.septDu', { de: dateLoc(b.de, { day: 'numeric', month: 'short' }), a: dateLoc(new Date(b.de).setDate(new Date(b.de).getDate() + 6), { day: 'numeric', month: 'short' }) })
       : dateLoc(b.de, { month: 'long', year: 'numeric' }));
   const tb = ti != null ? L[ti] : null;
   const passu = L.filter((b) => b.v == null).length;
@@ -104,11 +105,12 @@ function BlocPeriode({ p, P, serie, eur, barreMois, onNav, cote }) {
           const x = P[cle];
           const v = val(cle, x);
           const barre = p === 'mois' && cle === 'ca' && Number.isFinite(barreMois) ? barreMois : null;
-          const Tag = onNav && cle === 'benefice' ? 'button' : 'div';
+          // (15 déc., #2080) Les 7 derniers jours ne sont ni Ma semaine (semaine du calendrier) ni le mois d'Argent : leur bénéfice
+          // n'ouvre rien d'autre (une autre notion dirait un autre nombre) ; les prix manquants gardent leur rangée-porte.
+          const Tag = onNav && cle === 'benefice' && p !== 'semaine' ? 'button' : 'div';
           return (
             <Tag key={cle} type={Tag === 'button' ? 'button' : undefined} className={'n-v4-ind-c' + (cle === 'ca' ? ' is-grand' : '')}
-              // (14 déc., fix-chiffres n° 17) Le bénéfice de la SEMAINE ouvre Ma semaine (la même semaine, la même règle), jamais le mois d'Argent.
-              onClick={Tag === 'button' ? () => onNav(p === 'semaine' ? 'semaine' : 'compta') : undefined}
+              onClick={Tag === 'button' ? () => onNav('compta') : undefined}
               data-v4-partiel={x && (x.auMoins || x.sur) ? '1' : undefined} title={titreCase(cle, x)}
               data-v4-ind-cle={cle} data-v4-ind-v={x && x.valeur != null ? String(x.valeur) : ''} data-v4-ind-etat={etatDe(x)}>
               <span className="n-v4-ind-l">{tr('v4.ind.' + cle)}</span>

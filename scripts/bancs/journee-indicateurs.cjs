@@ -9,7 +9,8 @@
 //  (14 déc., « fais plutôt graphique en bâton », « une barre pour le CA et le bénéfice … superposé ») : au téléphone un sélecteur
 //  Jour · Semaine · Mois, CA · panier · bénéfice, et les bâtons CA + bénéfice ; à l'ordinateur les trois périodes côte à côte.
 //    I1 · le sélecteur et les trois cases (téléphone) ; trois périodes, panier · bénéfice (ordinateur) ;
-//    I2 · le CA de la semaine = le vendu du grand chiffre (`data-v4-vendu`, la même source) ; aucune case « lue » ne dit « — » ;
+//    I2 · le CA des 7 derniers jours (case du milieu, 15 déc. #2080 : plus la semaine du calendrier) = le vendu du grand chiffre
+//         (`data-v4-vendu`, la même source) ; aucune case « lue » ne dit « — » ;
 //    I3 · le panier moyen = CA ÷ ventes quand les deux sont lus en entier (la règle de statsPeriodes), sinon pas de panier ;
 //    I5 · « pas su » s'écrit « — », jamais 0 ; une case partielle porte sa couverture k/n ou son manque nommé (jamais « ≥ », fix-chiffres n° 21) ;
 //    I6 · cases de même hauteur, rien qui déborde de la gouttière ;
@@ -103,7 +104,7 @@ const relever = () => {
       const refC = R.venduSemaine != null && R.venduSemaine !== '' ? Number(R.venduSemaine) : refSemaine;
       if (R.venduSemaine) refSemaine = Number(R.venduSemaine);
       dire(!!caS && caS.etat !== 'lecture' && refC != null && Math.round(Number(caS.v) * 100) === refC,
-        `${tag} · I2 CA de la semaine = le grand chiffre du téléphone (${caS && caS.v} € · ${refC} c)`);
+        `${tag} · I2 CA des 7 derniers jours = le grand chiffre du téléphone (${caS && caS.v} € · ${refC} c)`);
       // Toutes les périodes, toutes les cases : au téléphone, chaque période choisie à son tour (un toucher).
       const vues = []; const pastilles = [];
       for (const p of (tel ? ['jour', 'semaine', 'mois'] : [null])) {

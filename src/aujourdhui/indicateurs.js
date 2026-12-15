@@ -8,6 +8,10 @@
 // du mois, aujourd'hui compris) — « au moins » quand le vendu l'est, rien quand il n'est pas su.
 // Trois états (§5) : `undefined` en lecture · `null` pas su (« — ») · la valeur lue. Jamais 0 pour « pas su ».
 export const PERIODES_INDICATEURS = ['jour', 'semaine', 'mois'];
+// (15 déc., #2080 — « une seule règle par notion ») LA PÉRIODE LUE derrière chaque case : la case du milieu (clé d'écran `semaine`, gardée
+// pour le choix déjà retenu `vrm_v4_ind_periode`) dit « 7 derniers jours » et lit la fenêtre `'7j'` — celle du grand chiffre et de la
+// courbe (`bornesFenetre(7)`), jamais la semaine calendaire : le même nombre ne s'écrit jamais deux fois différemment.
+export const SOURCE_PERIODE = Object.freeze({ jour: 'jour', semaine: '7j', mois: 'mois' });
 const JOUR = 86400000;
 
 const lu = (x) => !!x && x.valeur != null;
@@ -24,7 +28,7 @@ export function joursEcoules(bornes, maintenant = Date.now()) {
 export function indicateursPeriodes({ stats = null, parPeriode, ecoulement = null, bornes = null, maintenant = Date.now(), enLecture = false }) {
   const out = {};
   for (const p of PERIODES_INDICATEURS) {
-    const S = stats && stats[p] ? stats[p] : null;
+    const S = stats && stats[SOURCE_PERIODE[p]] ? stats[SOURCE_PERIODE[p]] : null;
     // en lecture : la case en squelette, jamais « — » trop tôt — (14 déc.) même quand les stats existent déjà mais que la valeur n'est
     // pas encore lue (le graphique disait « 7 barres pas sues » pendant le chargement).
     const att = (v) => (!enLecture ? v : undefined);
@@ -36,7 +40,7 @@ export function indicateursPeriodes({ stats = null, parPeriode, ecoulement = nul
     // (14 déc.) « au moins » quand les ventes de la période ne sont pas toutes lues (B1), même si chaque vente lue a son prix d'achat.
     const benefice = lu(Br) ? { valeur: Br.valeur, sur: mC ? kn(+mC[1], +mC[2]) : null, auMoins: !!Br.auMoins } : att(null);
     // Le relevé : `undefined` = pas encore lu, `null` = pas lu (raison ailleurs), sinon la période.
-    const R = parPeriode === undefined ? undefined : parPeriode && parPeriode[p] ? parPeriode[p] : null;
+    const R = parPeriode === undefined ? undefined : parPeriode && parPeriode[SOURCE_PERIODE[p]] ? parPeriode[SOURCE_PERIODE[p]] : null;
     const rel = (f) => (R === undefined ? undefined : R ? f(R) : null);
     const delai = rel((r) => (r.vitesse && r.vitesse.mediane != null ? { valeur: Math.round(r.vitesse.mediane), sur: kn(r.vitesse.nDelai, r.vitesse.n) } : null));
     const marge = rel((r) => (r.marge && r.marge.pct != null ? { valeur: Math.round(r.marge.pct), sur: kn(r.marge.nCout, r.marge.n) } : null));
@@ -57,7 +61,8 @@ export function indicateursPeriodes({ stats = null, parPeriode, ecoulement = nul
 
 // (14 déc., Julien : « c'est un peu trop bloc et pas esthétique … fais plutôt graphique en bâton ») LES BÂTONS DU CA, par période :
 //   jour     les 7 derniers jours   — `courbe.jours` (courbe30 : `valeur('vendu', { de, a })` jour par jour)
-//   semaine  les 8 dernières semaines — `courbe.passees.semaine` (src/aujourdhui/Branche.jsx, chaque semaine CLOSE demandée au propriétaire)
+//   semaine  les 8 dernières fenêtres de 7 jours — `courbe.passees['7j']` (src/aujourdhui/Branche.jsx, chacune demandée au propriétaire ;
+//            15 déc., #2080 : la notion du grand chiffre, plus la semaine calendaire)
 //   mois     les 6 derniers mois     — `courbe.passees.mois` (idem, mois du calendrier)
 // Le DERNIER bâton (la période en cours) est le CA de la case (`ind[p].ca`) : la même source, jamais deux chiffres pour un.
 // Trois états (§5) : `undefined` en lecture (bâtons en attente, place tenue) · `null` pas su (aucun bâton dessiné, dit) · la série.
@@ -71,7 +76,7 @@ export function seriesBatons({ ind, courbe, enLecture = false }) {
   for (const p of PERIODES_INDICATEURS) {
     const ca = ind && ind[p] ? ind[p].ca : undefined;
     const passees = !courbe ? null : p === 'jour' ? (Array.isArray(courbe.jours) && courbe.jours.length >= BATONS.jour ? courbe.jours.slice(-BATONS.jour, -1) : null)
-      : courbe.passees && Array.isArray(courbe.passees[p]) ? courbe.passees[p].slice(-(BATONS[p] - 1)) : null;
+      : courbe.passees && Array.isArray(courbe.passees[SOURCE_PERIODE[p]]) ? courbe.passees[SOURCE_PERIODE[p]].slice(-(BATONS[p] - 1)) : null;
     // (14 déc.) Pendant la lecture, le squelette tant que la case ET chaque bâton ne sont pas lus : jamais « — » trop tôt.
     if (ca === undefined || (enLecture && (!ca || !passees || passees.some((x) => x.v == null)))) { out[p] = undefined; continue; }
     if (!passees || passees.length !== BATONS[p] - 1) { out[p] = null; continue; }
