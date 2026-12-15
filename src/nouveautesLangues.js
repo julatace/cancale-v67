@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Collegare: prima gli articoli in vendita', 'I venduti stanno a parte e dicono cosa eliminare.'],
     de: ['Verknüpfen: zuerst Artikel im Verkauf', 'Verkaufte stehen getrennt und sagen, was zu löschen ist.'],
   },
+  'boutons-parfaits': {
+    en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
+    es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
+    it: ['Ogni pulsante risponde al tuo dito', 'Caselle, pillole, righe e barre si abbassano; niente si sovrappone.'],
+    de: ['Jede Taste reagiert auf deinen Finger', 'Kacheln, Pillen, Zeilen und Balken geben nach; nichts überlappt.'],
+  },
+  'orion-mini-panneau': {
+    en: ['iPhone: a tiny panel', 'The time of the update and what was read.'],
+    es: ['iPhone: un panel muy pequeño', 'La hora de la actualización y lo leído.'],
+    it: ['iPhone: un pannello piccolissimo', 'L’ora dell’aggiornamento e ciò che è stato letto.'],
+    de: ['iPhone: ein ganz kleines Feld', 'Die Uhrzeit der Aktualisierung und was gelesen wurde.'],
+  },
   'favoris-direct': {
     en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
     es: ['Favoritos: el primer mensaje sale enseguida', 'Primer mensaje enseguida, luego uno cada 1 a 2 min.'],
