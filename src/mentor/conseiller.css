@@ -33,11 +33,11 @@
 .mentor-pied .n-pourquoi { margin: 0; }
 .mentor-touche { flex: none; min-height: 44px; }
 /* La touche se voit sur toute surface (la bulle est grise le jour, ardoise ou noire la nuit selon l'écran) : son contour fin
-   de contrôle (--n-bord-controle, ≥ 3:1), jamais un second plein (« Un seul plein par écran »). */
-html:root:root:root:root:root:root:root:root:root body .mentor .n-bouton.mentor-touche {
-  box-shadow: inset 0 0 0 1px var(--n-bord-controle, #8A8A8A) !important;
-  background: transparent !important;
-}
+   de contrôle (--n-bord-controle, ≥ 3:1), jamais un second plein (« Un seul plein par écran »). Un CONTOUR (outline) : le
+   fond et l'ombre des boutons sont tenus en !important dans les couches (@layer vrm-v3…), qui l'emportent sur une feuille
+   hors couche ; aucune couche ne pose de contour sur un bouton au repos. */
+.mentor .mentor-touche { outline: 1px solid var(--n-bord-controle, #8A8A8A) !important; outline-offset: -1px !important; }
+.mentor .mentor-touche:focus-visible { outline-width: 2px !important; outline-color: var(--n-encre, #16181D) !important; }
 .mentor-mention { color: var(--n-encre-2, #52525B); white-space: nowrap; }
 
 /* L'entrée : le robot se pose (opacité + 4 px), la bulle apparaît (opacité seule). Aucune hauteur ne bouge. */
