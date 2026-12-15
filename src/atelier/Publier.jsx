@@ -15,6 +15,9 @@
 //    `atelierPub`, la file garde ses tâches) et se reprend depuis l'article (« En attente »).
 import React from 'react';
 import { tr } from '../i18n/index.js';
+import { estIOS } from '../navigateurExtension.js';
+// (15 déc.) Julien : « l’extension sur iPhone ne permet pas de publier » ⇒ sur iPhone, jamais « le robot te demandera » : « depuis l’ordinateur ».
+const TEL = (c) => (estIOS() ? c + 'Tel' : c);
 import { Glyphe } from '../natif/icones.jsx';
 import { CompteV4, poserLecteurAvatars, avatarsDepuisProfils } from '../natif/CompteV4.jsx';
 import { useFaitsAgir, agirMaintenant } from '../agir/porte.js';
@@ -248,7 +251,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       if (!r.ok) { setDit(tr('atvp.pasEcrit')); return; }
       // (14 déc.) Jamais un toucher muet : ce qui vient de se passer, dit en tête du suivi (envoyé · enregistré pour plus tard).
       const pt = choisis.filter((x) => !av[x] && modeDe(x, choix[x]) === 'plustard').length;
-      setDit(pt && pt === choisis.filter((x) => !av[x]).length ? tr('atvp.ditEnregistre') : pt ? tr('atvp.ditEnvoyePlusTard', { n: pt }) : tr('atvp.ditEnvoye'));
+      setDit(pt && pt === choisis.filter((x) => !av[x]).length ? tr(TEL('atvp.ditEnregistre')) : pt ? tr(TEL('atvp.ditEnvoyePlusTard'), { n: pt }) : tr('atvp.ditEnvoye'));
       onVue('publication');
       if (choix.ebay && !av.ebay && !(ebay && ebay.etat === 'en-ligne')) lancerEbay();
     } finally { setEnvoi(false); }
@@ -375,7 +378,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
       {choisis.map((s) => { const e = etats[s]; const gs = geste(s); const t = tacheDe(s);
         // La ligne sous le compte : ce qui se passe (« Enregistré · part à l'allumage », « Publication en cours… », « En ligne »), puis,
         // pour un refus, la raison PRÉCISE rendue par l'extension (sa phrase, telle quelle) — et UN geste à droite.
-        const sous = e.etat === 'file' ? (e.code === 'plustard' ? tr('atvp.e.plusTardSous') : e.code === 'accord' ? tr('atvp.e.accordSous', { site: NOMS[s] }) : e.code === 'eteinte' ? tr('atvp.e.fileVinted', { site: NOMS[s] }) : gs ? phrase(s) : tr('atvp.e.envoyeSous', { site: NOMS[s] })) : e.etat === 'geste' || e.etat === 'arret' || gs ? phrase(s) : '';
+        const sous = e.etat === 'file' ? (e.code === 'plustard' ? tr(TEL('atvp.e.plusTardSous')) : e.code === 'accord' ? tr('atvp.e.accordSous', { site: NOMS[s] }) : e.code === 'eteinte' ? tr('atvp.e.fileVinted', { site: NOMS[s] }) : gs ? phrase(s) : tr('atvp.e.envoyeSous', { site: NOMS[s] })) : e.etat === 'geste' || e.etat === 'arret' || gs ? phrase(s) : '';
         const precis = (e.etat === 'arret' || (e.etat === 'geste' && (e.geste === 'verifier' || e.geste === 'enligne'))) && t && String(t.raison || '').trim() ? String(t.raison).trim().slice(0, 160) : '';
         return (
           <div key={s} className="atvp-ligne" data-atvp-site={s} data-atvp-etat={e.etat} data-atvp-geste={e.geste || ''} data-atvp-code={e.code || ''}>
@@ -403,7 +406,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     const eteinte = lb.plusTard > 0 ? (
       <div className="atv-carte atv-ligne atvp-eteinte" role="status" data-atvp-eteinte={String(lb.plusTard)}>
         <span className="atv-ligne-ic"><Glyphe nom="save" taille={14}/></span>
-        <span className="atv-ligne-txt"><b>{tr('atvp.eteinte')}</b><small>{lb.cle === 'plustard' ? tr('atvp.eteinteSous') : tr('atvp.eteinteSousN', { n: lb.plusTard })}</small></span>
+        <span className="atv-ligne-txt"><b>{tr('atvp.eteinte')}</b><small>{lb.cle === 'plustard' ? tr(TEL('atvp.eteinteSous')) : tr(TEL('atvp.eteinteSousN'), { n: lb.plusTard })}</small></span>
       </div>) : null;
     return (
       <div className="atv-ecran" data-atv-ecran="ou-vendre">

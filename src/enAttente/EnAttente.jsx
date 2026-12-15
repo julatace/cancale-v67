@@ -7,6 +7,7 @@
 // « À confirmer » : les annonces / ventes que la numérotation retient faute d'identité (src/enAttente/store.js) — chaque
 // candidate avec sa photo, AUCUNE pré-choisie ; SON toucher relie (« C'est N°217 »), ou « Aucune » (règle normale).
 // Les règles : src/enAttente.js (§5 : jamais le titre, jamais une ressemblance sans SON toucher). Tout texte par tr().
+import { estIOS } from '../navigateurExtension.js';
 import React from 'react';
 import PlaceDossier from './PlaceDossier.jsx';   // (8 déc., cases-fixes) la place de la rangée pendant l'arrivée du module
 import { Feuille, Groupe, Rangee, Bouton, Plaque, Vignette, Champ, Vide, useOrdinateur, Actions, Pourquoi, Pastille, EnteteArticle, Glyphe, LigneAlerte, IconeV3 } from '../natif/index.js';
@@ -255,7 +256,7 @@ function Dossier({ M, ouvert, onFermer, d, conf, etat, maj, rouvrir = '', onRouv
   const pretDe = (f) => (f._etat === 'a-poster' && !resume(f) ? prEtat(f, prNPhotos(f) || nPh(f)) : null);
   const ouvrirSurChamp = async (f, champ) => { try { const { ouvrirAtelierVente } = await import('../atelier/ouvrir.js'); ouvrirAtelierVente({ ficheId: f.id, vue: champ === 'prix' ? 'ou-vendre' : 'publier', champ }); if (onFermer) onFermer(); } catch (_) { setFiche(f); } };
   const rangeeFiche = (f, sousTitre0, ton0 = 'neutre') => { const rs = resume(f); const pe = pretDe(f);
-    const sousTitre = rs ? tr('atvp.resume.' + rs) : pe ? (pe.prete ? tr('ea.pret.prete') : tr('ea.pret.manque', { l: tr('ea.pret.champ.' + pe.premier) })) : sousTitre0;
+    const sousTitre = rs ? tr('atvp.resume.' + rs + (rs === 'robot' && estIOS() ? 'Tel' : '')) : pe ? (pe.prete ? tr('ea.pret.prete') : tr('ea.pret.manque', { l: tr('ea.pret.champ.' + pe.premier) })) : sousTitre0;
     const ton = rs === 'geste' ? 'ambre' : rs ? 'neutre' : pe ? (pe.prete ? 'neutre' : 'ambre') : ton0; return (
     <Rangee key={f.id} titre={f.titre || tr('ea.sansTitre')} sousTitre={nPh(f) ? `${sousTitre} · ${tr('ea.raf.nPhotos', { n: nPh(f) })}` : sousTitre} ton={ton} plaque={<Plaque numero={f.numero}/>}
       pastilleSous={<Pastilles parcours={parcoursDe(f)}/>}

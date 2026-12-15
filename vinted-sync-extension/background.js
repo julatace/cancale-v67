@@ -5381,9 +5381,10 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       return true;
     }
     // 5.656 (`publierpret`) : le robot qui demande — ce qui attend SON accord sur le compte de L'ONGLET (jamais celui du message).
-    if (msg && msg.from === 'vrm-capte' && ['publierPrets', 'publierOui', 'publierPlusTard', 'publierSuivre', 'publierPause', 'publierReprendre', 'publierArreter', 'publierEnLigne'].includes(msg.action) && sender && sender.id === chrome.runtime.id && sender.tab) {
+    if (msg && msg.from === 'vrm-capte' && ['publierPrets', 'publierOui', 'publierPlusTard', 'publierSuivre', 'publierPause', 'publierReprendre', 'publierArreter', 'publierEnLigne', 'publierVignette'].includes(msg.action) && sender && sender.id === chrome.runtime.id && sender.tab) {
       const u = sender.tab.url, tid = sender.tab.id;
-      const p = msg.action === 'publierPrets' ? prRobotEtat(u, tid) : msg.action === 'publierOui' ? prRobotOui(u, tid, Array.isArray(msg.cles) ? msg.cles.slice(0, 30) : []) : msg.action === 'publierPlusTard' ? prRobotPlusTard(u, tid)
+      const p = msg.action === 'publierPrets' ? prRobotEtat(u, tid) : msg.action === 'publierOui' ? prRobotOui(u, tid, Array.isArray(msg.cles) ? msg.cles.slice(0, 30) : [], Array.isArray(msg.ecartes) ? msg.ecartes.slice(0, 30) : []) :
+        msg.action === 'publierVignette' ? prRobotVignette(msg.numero) : msg.action === 'publierPlusTard' ? prRobotPlusTard(u, tid)
         : msg.action === 'publierPause' ? prRobotPause(u, tid, true) : msg.action === 'publierReprendre' ? prRobotPause(u, tid, false) : msg.action === 'publierArreter' ? prRobotArreter(u, tid)
         : msg.action === 'publierEnLigne' ? prMettreEnLigne(msg, sender) : prRobotSuivre(u, tid);
       p.then(sendResponse, () => sendResponse({ ok: false, code: 'erreur' }));
@@ -32094,6 +32095,14 @@ async function faVintedTache(p, main) {
 //     l'onglet, 50/h et SA cadence, une requête à la fois, pause 429/403, arrêt au captcha) ; entre deux, 1 à 3 min au hasard.
 const PR_SERIE = 'vrmRobotPub';
 const PR_PLUS_TARD = 'vrmRobotPubPlusTard';
+// 5.656 (15 déc., Julien : « je vais publier que 1 […] je dis lequel je veux publier ou pas ») : ce qu'il a DÉCOCHÉ dans la
+//   liste du robot reste en attente (rien d'annulé) et n'est pas reproposé avant la prochaine ouverture du navigateur.
+const PR_ECARTES = 'vrmRobotPubEcartes';
+// <robot-ordinateur-regle> 5.656 (Julien : « ça doit être que sur ordi parce que l'extension sur iPhone ne permet pas de
+//   publier ») : le paquet Orion (`__vrmOrionCompat`) ne propose JAMAIS de publier — aucune question, aucune liste, aucun
+//   « Publier » ni « Mettre en ligne » ; un appel quand même est refusé (`telephone`). Le petit panneau (5.655) reste tel quel.
+const prTelephone = () => { try { return globalThis.__vrmOrionCompat === true; } catch (_) { return false; } };
+// </robot-ordinateur-regle>
 const PR_SITES = ['vinted', 'leboncoin', 'vestiaire'];
 async function lireModifsFichesExt() {
   let r; try { r = await sbGet(`app_data?id=eq.${GARDES_APP.PR_ID}&select=fiches:data->fiches`); } catch (_) { r = null; }
@@ -32162,6 +32171,7 @@ async function prFileLue() {
 async function prRobotEtat(url, tabId) {
   const ici = await prCompteIci(url, tabId);
   if (!ici.site) return { ok: true, site: '', prets: [] };
+  if (prTelephone()) return { ok: true, site: ici.site, compte: ici.compte || '', telephone: true, prets: [], attendent: [], nAttendent: 0, brouillons: [], serie: null };
   const jobs = await prFileLue();
   if (jobs === null) return { ok: false, code: 'lecture' };
   let serie = await prSerieLue();
@@ -32171,6 +32181,7 @@ async function prRobotEtat(url, tabId) {
   if (!ici.compte) return { ok: true, site: ici.site, compte: '', prets: [], serie: null };
   const l = GARDES_APP.prPretsPour(jobs, ici.site, ici.compte);
   let plusTard = false; try { const m = (await chrome.storage.session.get(PR_PLUS_TARD))[PR_PLUS_TARD] || {}; plusTard = !!m[ici.site + ':' + ici.compte]; } catch (_) { plusTard = false; }
+  let ecartes = []; try { const m = (await chrome.storage.session.get(PR_ECARTES))[PR_ECARTES] || {}; ecartes = Array.isArray(m[ici.site + ':' + ici.compte]) ? m[ici.site + ':' + ici.compte] : []; } catch (_) { ecartes = []; }
   let prets = [];
   // « Fiche prête à 100 % » (`prEtat`) : le robot ne propose QUE les articles « Prête » ; les autres sont comptés et le
   // premier champ qui manque est nommé (SON geste : le panneau ouvre la fiche sur ce champ).
@@ -32186,6 +32197,7 @@ async function prRobotEtat(url, tabId) {
       if (!f || f.retireeAt || cleNum(f.numero) !== cleNum(job.numero)) continue;
       const e = GARDES_APP.prEtat(f, GARDES_APP.prNPhotos(f));
       if (!e.prete) { attendent.push({ id: String(f.id), numero: String(job.numero), premier: e.premier }); continue; }
+      if (ecartes.includes(cle)) continue;   // décoché dans la liste : reste en attente, pas reproposé avant la prochaine ouverture
       prets.push({ cle, numero: String(job.numero), titre: String(f.titre || '').slice(0, 120), prix: Number(f.prix) > 0 ? Math.round(Number(f.prix) * 100) / 100 : null, photo: prets.length < 3 ? await prVignette(job.numero) : '' });
     }
   }
@@ -32196,13 +32208,16 @@ async function prRobotEtat(url, tabId) {
     serie: serie && suite ? { id: serie.id, n: suite.n, enLigne: suite.enLigne, enBrouillon: suite.enBrouillon, enCours: suite.enCours, attente: suite.attente, arretes: suite.arretes, fini: suite.fini, prochain: Number(serie.prochain) || 0, pause: serie.pause === true, arrete: serie.arrete === true, long: serie.long === true } : null };
 }
 // SON « Publier » au robot : les tâches nommées, encore en attente de son accord, pour le compte de l'onglet.
-async function prRobotOui(url, tabId, cles) {
+async function prRobotOui(url, tabId, cles, ecartes) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
   const ici = await prCompteIci(url, tabId);
   if (!ici.site || !ici.compte) return { ok: false, code: 'compte' };
+  const choisies = (Array.isArray(cles) ? cles : []).map(String).filter((c) => /^[\w:.-]{1,80}$/.test(c));
+  if (!choisies.length) return { ok: false, code: 'rien' };
   let n = 0, voulues = [];
   const r = await modifierLigneCas(FA_ID, (d) => {
     const L = faLigne(d);
-    const x = GARDES_APP.prConfirmer(L.jobs, cles, Date.now(), ici.site, ici.compte);
+    const x = GARDES_APP.prConfirmer(L.jobs, choisies, Date.now(), ici.site, ici.compte);
     if (!x.ok) { n = 0; return undefined; }
     n = x.n; voulues = Object.keys(x.jobs).filter((k) => x.jobs[k].confirme && !(L.jobs[k] && L.jobs[k].confirme));
     return Object.assign({}, d || {}, { v: 1, jobs: x.jobs, at: Date.now() });
@@ -32211,10 +32226,20 @@ async function prRobotOui(url, tabId, cles) {
   const id = 'rp' + Date.now().toString(36);
   await prSeriePoser({ v: 1, id, at: Date.now(), site: ici.site, compte: ici.compte, cles: voulues, prochain: 0 });
   try { await chrome.storage.session.remove(PR_PLUS_TARD); } catch (_) {}
+  // Les décochées : notées pour CE compte (jamais une choisie), rien d'écrit dans la file — elles restent « en attente ».
+  const dec = (Array.isArray(ecartes) ? ecartes : []).map(String).filter((c) => /^[\w:.-]{1,80}$/.test(c) && !choisies.includes(c));
+  if (dec.length) { try { const m = (await chrome.storage.session.get(PR_ECARTES))[PR_ECARTES] || {}; const k = ici.site + ':' + ici.compte; m[k] = Array.from(new Set([...(Array.isArray(m[k]) ? m[k] : []), ...dec])).slice(-60); await chrome.storage.session.set({ [PR_ECARTES]: m }); } catch (_) {} }
   try { logActivity(`Robot : « Publier » accordé pour ${n} article${n > 1 ? 's' : ''} sur ${GARDES_APP.NOM_SITE_AUSSI[ici.site] || ici.site}`); } catch (_) {}
   try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
   try { Promise.resolve(aussiFileTick('robot')).catch(() => {}); } catch (_) {}
   return { ok: true, n, id };
+}
+// La vignette d'UNE ligne de la liste du robot, demandée quand il la déroule (la question n'en porte que 3).
+async function prRobotVignette(numero) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
+  const n = String(numero || '');
+  if (!/^[A-Za-z0-9]{1,12}$/.test(n)) return { ok: false };
+  return { ok: true, photo: await prVignette(n) };
 }
 async function prRobotPlusTard(url, tabId) {
   const ici = await prCompteIci(url, tabId);
@@ -32252,6 +32277,7 @@ async function prRobotArreter(url, tabId) {
 // (`depotPublierUn` : la fiche relue, rien ne manque, son prix mini, `publierBrouillon` par les requêtes de la page comme
 // Vintex), au nom du compte de L'ONGLET. « Faite » seulement avec l'identifiant rendu par Vinted (jamais avant).
 async function prMettreEnLigne(msg, sender) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
   const o = ongletCarte(sender);
   if (!o || plateformeDe(o.url) !== 'vinted') return { ok: false, code: 'onglet' };
   if (msg.confirme !== true) return { ok: false, code: 'confirmation' };
@@ -32356,6 +32382,7 @@ async function prCategories(msg) {
 // SON « Publier » dans le panneau (le site et le compte de L'ONGLET) : maintenant (l'extension est allumée : elle part, son
 // toucher) ou « Plus tard » (le robot redemandera). Une tâche active pour ce site et ce N° ⇒ refus (jamais deux).
 async function prPublierPanneau(msg, sender) {
+  if (prTelephone()) return { ok: false, code: 'telephone' };
   const o = ongletCarte(sender);
   if (!o || o.fenetre) return { ok: false, code: 'onglet' };
   const ici = await prCompteIci(o.url, sender && sender.tab ? sender.tab.id : null);

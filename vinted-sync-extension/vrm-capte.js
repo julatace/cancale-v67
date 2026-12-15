@@ -93,6 +93,11 @@
     pub_oui: { fr: 'Publier', en: 'Publish', es: 'Publicar', it: 'Pubblica', de: 'Veröffentlichen' },
     pub_tard: { fr: 'Plus tard', en: 'Later', es: 'Más tarde', it: 'Più tardi', de: 'Später' },
     pub_voir: { fr: 'Voir', en: 'See', es: 'Ver', it: 'Vedi', de: 'Ansehen' },
+    pub_replier: { fr: 'Replier', en: 'Hide', es: 'Ocultar', it: 'Chiudi', de: 'Einklappen' },
+    pub_oui_n: { fr: 'Publier {k}', en: 'Publish {k}', es: 'Publicar {k}', it: 'Pubblica {k}', de: '{k} veröffentlichen' },
+    pub_aucun: { fr: 'Coche au moins un article.', en: 'Tick at least one item.', es: 'Marca al menos un artículo.', it: 'Seleziona almeno un articolo.', de: 'Wähle mindestens einen Artikel.' },
+    pub_reste: { fr: ['1 autre reste en attente.', '{n} autres restent en attente.'], en: ['1 more stays on hold.', '{n} more stay on hold.'], es: ['1 más queda en espera.', '{n} más quedan en espera.'], it: ['1 altro resta in attesa.', 'Altri {n} restano in attesa.'], de: ['1 weiterer bleibt wartend.', '{n} weitere bleiben wartend.'] },
+    pub_liste: { fr: 'Articles prêts', en: 'Ready items', es: 'Artículos listos', it: 'Articoli pronti', de: 'Bereite Artikel' },
     pub_num: { fr: 'N° {num}', en: 'No. {num}', es: 'N.º {num}', it: 'N. {num}', de: 'Nr. {num}' },
     pub_tard_ok: { fr: 'D’accord. Je redemanderai à la prochaine ouverture.', en: 'OK. I’ll ask again next time you open it.', es: 'De acuerdo. Volveré a preguntar la próxima vez.', it: 'D’accordo. Lo richiederò alla prossima apertura.', de: 'Okay. Ich frage beim nächsten Öffnen wieder.' },
     pub_parti: { fr: ['C’est parti : je publie l’article.', 'C’est parti : je les publie un par un.'], en: ['Here we go: publishing it.', 'Here we go: one at a time.'], es: ['Vamos: lo publico.', 'Vamos: uno por uno.'], it: ['Si parte: lo pubblico.', 'Si parte: uno alla volta.'], de: ['Los geht’s: ich veröffentliche ihn.', 'Los geht’s: einer nach dem anderen.'] },
@@ -210,6 +215,24 @@
     .act.sec{background:#202024;color:#F5F5F7;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
     .act:disabled{opacity:.55;cursor:default}
     .acts{flex-wrap:wrap}
+    /* 5.656 : la liste qui se déroule sur place (une case par article, toutes cochées ; il décoche ce qu'il ne veut pas). */
+    .coin[data-liste] .bulle{max-width:min(380px,calc(100vw - 90px))}
+    .fiches[data-ouvrable]{cursor:pointer}
+    .liste{margin:10px -4px 0;padding:0 4px;max-height:min(330px,48vh);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+    .ligne{display:flex;align-items:center;gap:10px;min-height:60px;padding:7px 10px 7px 8px;border-radius:16px;background:#17171A;box-shadow:0 0 0 1px rgba(255,255,255,.06);cursor:pointer;transition:opacity 160ms ease}
+    .ligne[data-coche="0"]{opacity:.55}
+    .ligne input{appearance:none;-webkit-appearance:none;flex:none;width:22px;height:22px;margin:0;border-radius:7px;box-shadow:inset 0 0 0 1.5px #8E8E95;background:transparent;cursor:pointer;display:grid;place-items:center}
+    .ligne input:checked{background:#F5F5F7 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/14px no-repeat;box-shadow:none}
+    .ligne input:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
+    .ligne img,.ligne .ph{width:46px;height:46px;border-radius:11px;object-fit:cover;flex:none;background:#202024}
+    .ligne .ph{display:block;background:#202024 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 16c2-.3 4-1.6 5.3-3.6.6-1 1.9-1.3 2.9-.7l1.5 1c1.3.8 3 1.3 5 1.3 1 0 1.8.7 1.8 1.6V17H3z'/%3E%3Cpath d='M3 17v1.5h18V17'/%3E%3C/svg%3E") center/26px no-repeat}
+    .ligne .txt{display:flex;flex-direction:column;min-width:0;gap:1px;flex:1}
+    .ligne .sur{display:flex;align-items:center;gap:5px;font-size:12px;color:#8E8E95;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ligne .sur svg{width:12px;height:12px;display:block}.ligne .sur i{display:inline-grid;font-style:normal}
+    .ligne .sur i[data-site="vinted"]{color:#2FB4BE}.ligne .sur i[data-site="leboncoin"]{color:#FF7A3D}.ligne .sur i[data-site="vestiaire"]{color:#F5F5F7}
+    .ligne b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ligne small{font-size:13px;color:#C9C9CF;font-weight:500;font-variant-numeric:tabular-nums}
+    .note{margin-top:8px;font-size:13px;color:#C9C9CF}
     .ok{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:6px;border-radius:50%;background:#F5F5F7;color:#000;vertical-align:-3px}
     .vol{position:fixed;left:0;top:0;pointer-events:none;z-index:2}
     .bandeaux{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:min(380px,calc(100vw - 24px));pointer-events:none}
@@ -227,10 +250,11 @@
       <g class="yeux"><rect class="oeil" x="13.5" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/><rect class="oeil" x="25" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/></g>
       <g class="joie" fill="none" stroke="#F5F5F7" stroke-width="2.4" stroke-linecap="round"><path d="M13 24.5q3-4.2 6 0"/><path d="M25 24.5q3-4.2 6 0"/><path d="M18.5 31q3.5 2.6 7 0"/></g>
     </svg></button>
-    <div class="bulle" role="status" aria-live="polite" data-bulle><div class="dit" data-dit></div><div class="fiches" data-fiches hidden></div><div class="acts" data-acts hidden></div></div>
+    <div class="bulle" role="status" aria-live="polite" data-bulle><div class="dit" data-dit></div><div class="fiches" data-fiches hidden></div><div class="liste" data-liste role="group" hidden></div><div class="note" data-note hidden></div><div class="acts" data-acts hidden></div></div>
   </div>`;
   const coin = ombre.querySelector('[data-coin]'), bot = ombre.querySelector('[data-bot]'), bulle = ombre.querySelector('[data-bulle]');
   const dit = ombre.querySelector('[data-dit]'), fiches = ombre.querySelector('[data-fiches]'), acts = ombre.querySelector('[data-acts]'), bandeaux = ombre.querySelector('[data-bandeaux]');
+  const liste = ombre.querySelector('[data-liste]'), note = ombre.querySelector('[data-note]');
   const poser = () => { if (!hote.isConnected) (document.body || document.documentElement).appendChild(hote); };
   if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser, { once: true });
 
@@ -241,7 +265,8 @@
   bulle.addEventListener('pointerenter', () => { survol = true; });
   bulle.addEventListener('pointerleave', () => { survol = false; });
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  async function tenir(ms) { const fin = Date.now() + ms; while (Date.now() < fin || survol) await attendre(120); }
+  // 5.656 : une question dont il a DÉROULÉ la liste reste tant qu'il n'a pas répondu (`e.tenir`).
+  async function tenir(ms, e) { const fin = Date.now() + ms; while (Date.now() < fin || survol || (e && e.tenir && e.tenir())) await attendre(120); }
   function taper(texte) {
     coin.setAttribute('data-parle', '');
     if (!reduit() && bot.animate) bot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
@@ -252,19 +277,19 @@
       const t = setInterval(() => { i += 2; dit.textContent = texte.slice(0, i); if (i >= texte.length) { clearInterval(t); ok(); } }, pas);
     });
   }
-  function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); }
+  function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); coin.removeAttribute('data-liste'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); fiches.onclick = null; fiches.removeAttribute('data-ouvrable'); liste.hidden = true; liste.replaceChildren(); note.hidden = true; note.textContent = ''; }
   function dire(etapes) {
     if (reglage === 'non' && !(etapes && etapes.some((e) => e && e.force))) return file;   // 5.656 : SA question (« Je les publie ? ») passe même muet
     file = file.then(async () => {
       for (const e of etapes) {
-        if (e.fiches) poserFiches(e.fiches, e.site, e.total); else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
+        if (e.fiches) { poserFiches(e.fiches, e.site, e.total); if (e.surFiches) { fiches.setAttribute('data-ouvrable', ''); fiches.onclick = e.surFiches; } } else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
         if (e.humeur) coin.setAttribute('data-humeur', e.humeur); else coin.removeAttribute('data-humeur');
         if (e.actes) { acts.replaceChildren(...e.actes); acts.hidden = false; } else { acts.hidden = true; acts.replaceChildren(); }
         await taper(e.texte, e.coche);
         if (e.coche) { const s = document.createElement('span'); s.className = 'ok'; s.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; dit.prepend(s); }
         if (e.vol) await voler();
         // 5.656 : une QUESTION reste tant qu'il n'a pas répondu (au plus `ms`) ; sa réponse la ferme aussitôt.
-        if (e.attente) await Promise.race([e.attente, tenir(e.ms || 1600)]); else await tenir(e.ms || 1600);
+        if (e.attente) await Promise.race([e.attente, tenir(e.ms || 1600, e)]); else await tenir(e.ms || 1600);
       }
       taire();
       await attendre(360);
@@ -584,14 +609,18 @@
   const PUB_DEMANDE = 'vrmRobotPubDemande', PUB_FIN = 'vrmRobotPubFin';
   let pubEnVol = false, pubMinute = null, pubSerieVue = null;
   const pubDits = new Set();
-  const ouvrirPanneauPub = () => { try { const u = new URL(location.href); u.searchParams.set('vrm', 'panneau'); u.searchParams.set('page', 'publier'); location.href = u.toString(); } catch (_) {} };
+  const surTelephone = () => { try { return !!(globalThis.VRM_UI && globalThis.VRM_UI.telephone && globalThis.VRM_UI.telephone()); } catch (_) { return false; } };
   const ouvrirVrmPub = () => { try { window.open('https://vrm.center/?tab=annonces', '_blank', 'noopener'); } catch (_) {} };
   async function lirePublierRobot(retour) {
     if (pubEnVol || !ici || !['vinted', 'leboncoin', 'vestiaire'].includes(ici.site) || ici.outil || document.visibilityState !== 'visible') return;
+    // <robot-ordinateur-regle> L'iPhone (paquet Orion) : le robot ne pose JAMAIS la question de publier (ordinateur seulement).
+    if (surTelephone()) { coin.setAttribute('data-pub', 'telephone'); return; }
+    // </robot-ordinateur-regle>
     pubEnVol = true;
     try {
       const r = await envoyer('publierPrets');
       if (!r || !r.ok || r.site !== ici.site) return;
+      if (r.telephone) { coin.setAttribute('data-pub', 'telephone'); return; }
       if (r.serie && !r.serie.fini) { suivreSerie(r, retour); return; }
       if (r.serie && r.serie.fini && pubSerieVue !== r.serie.id) {   // finie pendant qu'il était sur une autre page : le bilan, une fois
         let fin = ''; try { fin = (await chrome.storage.local.get(PUB_FIN))[PUB_FIN] || ''; } catch (_) { fin = r.serie.id; }
@@ -640,26 +669,69 @@
     coin.setAttribute('data-pub-brouillon', 'question');
     dire([{ texte: T('pub_brouillon', { num: b.numero }), humeur: 'regarde', actes: [relire, mettre], ms: 30000, force: true }]);
   }
+  // 5.656 (15 déc., Julien : « je vais publier que 1. Je dois avoir la liste qui déroule, comme ça je dis lequel je veux
+  //   publier ou pas ») : « Voir » (ou la carte) déroule SUR PLACE la liste de CHAQUE article prêt — vignette, site · compte,
+  //   titre, N° · prix — une case par article, TOUTES cochées ; il décoche ce qu'il ne veut pas. Le bouton dit « Publier 3 »
+  //   selon SA sélection ; 0 ⇒ éteint, et c'est dit. La série ne publie QUE les cochés ; les décochés restent en attente
+  //   (rien d'annulé) et ne sont pas reproposés avant la prochaine ouverture du navigateur (`PR_ECARTES`, le fond).
   function demanderPublier(r, prets) {
     let repondre; const attente = new Promise((ok) => { repondre = ok; });
-    let reponse = '';
-    const choisir = (x) => () => { if (reponse) return; reponse = x; acts.querySelectorAll('button').forEach((b) => { b.disabled = true; }); repondre(); };
-    const bOui = bouton(T('pub_oui'), choisir('oui')); bOui.setAttribute('data-pub-oui', '');
+    let reponse = '', ouvert = false;
+    const coches = new Set(prets.map((p) => p.cle));
+    const choisir = (x) => () => {
+      if (reponse || (x === 'oui' && !coches.size)) return;
+      reponse = x; acts.querySelectorAll('button').forEach((b) => { b.disabled = true; }); liste.querySelectorAll('input').forEach((c) => { c.disabled = true; }); repondre();
+    };
+    const bOui = bouton(T('pub_oui_n', { k: prets.length }), choisir('oui')); bOui.setAttribute('data-pub-oui', '');
     const bTard = bouton(T('pub_tard'), choisir('tard')); bTard.setAttribute('data-pub-tard', ''); bTard.className = 'act sec';
-    const bVoir = bouton(T('pub_voir'), choisir('voir')); bVoir.setAttribute('data-pub-voir', ''); bVoir.className = 'act sec';
-    coin.setAttribute('data-pub', 'question');
+    const bVoir = bouton(T('pub_voir'), () => basculer()); bVoir.setAttribute('data-pub-voir', ''); bVoir.className = 'act sec'; bVoir.setAttribute('aria-expanded', 'false');
+    const majOui = () => {
+      bOui.textContent = T('pub_oui_n', { k: coches.size }); bOui.disabled = !coches.size || !!reponse; bOui.setAttribute('data-pub-n', String(coches.size));
+      note.textContent = coches.size ? '' : T('pub_aucun'); note.hidden = !!coches.size; coin.setAttribute('data-pub-coches', String(coches.size));
+    };
+    const ligne = (p) => {
+      const l = document.createElement('label'); l.className = 'ligne'; l.setAttribute('data-pub-ligne', p.cle); l.setAttribute('data-coche', '1');
+      const c = document.createElement('input'); c.type = 'checkbox'; c.checked = true; c.setAttribute('aria-label', T('pub_num', { num: p.numero }) + (p.titre ? ' · ' + p.titre : ''));
+      c.addEventListener('change', () => { if (c.checked) coches.add(p.cle); else coches.delete(p.cle); l.setAttribute('data-coche', c.checked ? '1' : '0'); majOui(); });
+      const vide = () => { const x = document.createElement('i'); x.className = 'ph'; x.setAttribute('data-ph-vide', ''); return x; };
+      const photo = (src) => { const im = document.createElement('img'); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.addEventListener('error', () => { try { im.replaceWith(vide()); } catch (_) {} }, { once: true }); im.src = src; return im; };
+      let vg = p.photo ? photo(p.photo) : vide();
+      if (!p.photo) envoyer('publierVignette', { numero: p.numero }).then((x) => { if (x && x.ok && x.photo && vg.isConnected) { const n = photo(x.photo); vg.replaceWith(n); vg = n; } });
+      const t = document.createElement('span'); t.className = 'txt';
+      const sur = document.createElement('span'); sur.className = 'sur';
+      const A = window.VRM_ACCUEIL; const lg = document.createElement('i'); lg.setAttribute('data-site', r.site || ''); if (A && A.LOGOS && A.LOGOS[r.site]) lg.innerHTML = A.LOGOS[r.site];
+      sur.append(lg, document.createTextNode([NOM_SITE[r.site] || '', r.nom || ''].filter(Boolean).join(' · ')));
+      const b = document.createElement('b'); b.textContent = p.titre || T('pub_num', { num: p.numero });
+      const m = document.createElement('small'); m.textContent = [T('pub_num', { num: p.numero }), p.prix != null ? euros(p.prix) : ''].filter(Boolean).join(' · ');
+      t.append(sur, b, m); l.append(c, vg, t);
+      return l;
+    };
+    const basculer = () => {
+      if (reponse) return;
+      ouvert = !ouvert;
+      if (ouvert && !liste.childElementCount) { liste.setAttribute('aria-label', T('pub_liste')); liste.replaceChildren(...prets.map(ligne)); }
+      liste.hidden = !ouvert; fiches.hidden = ouvert;
+      if (ouvert) coin.setAttribute('data-liste', ''); else coin.removeAttribute('data-liste');
+      bVoir.textContent = T(ouvert ? 'pub_replier' : 'pub_voir'); bVoir.setAttribute('aria-expanded', String(ouvert));
+      coin.setAttribute('data-pub-liste', ouvert ? 'ouverte' : 'fermee');
+      majOui();
+    };
+    coin.setAttribute('data-pub', 'question'); coin.removeAttribute('data-pub-liste'); coin.setAttribute('data-pub-coches', String(prets.length));
     const fichesP = prets.slice(0, 3).map((p) => ({ id: p.cle, numero: p.numero, titre: p.titre || '', prix: p.prix, photo: p.photo || '' }));
     const nAtt = Number(r.nAttendent) || 0;
-    dire([{ texte: T('pub_q', { n: prets.length }), fiches: fichesP, site: r.site, total: prets.length, humeur: 'regarde', actes: [bOui, bTard, bVoir], attente, ms: 90000, force: true }]).then(async () => {
-      coin.removeAttribute('data-pub');
-      if (nAtt && reponse !== 'voir') setTimeout(() => direAttendent(r.attendent || [], nAtt, true), 2600);
-      if (reponse === 'voir') { ouvrirPanneauPub(); return; }
+    const q = { texte: T('pub_q', { n: prets.length }), fiches: fichesP, site: r.site, total: prets.length, humeur: 'regarde', actes: [bOui, bTard, bVoir], attente, ms: 90000, force: true, tenir: () => ouvert && !reponse, surFiches: () => { if (!ouvert) basculer(); } };   // la carte (la pile) déroule aussi
+    dire([q]).then(async () => {
+      coin.removeAttribute('data-pub'); coin.removeAttribute('data-pub-liste');
+      if (nAtt) setTimeout(() => direAttendent(r.attendent || [], nAtt, true), 2600);
       if (reponse === 'tard') { await envoyer('publierPlusTard'); coin.setAttribute('data-pub', 'plus-tard'); dire([{ texte: T('pub_tard_ok'), humeur: 'content', ms: 2600, force: true }]); return; }
       if (reponse !== 'oui') return;   // pas de réponse : rien ne part (redemandé dans 20 min ou si la liste change)
-      const x = await envoyer('publierOui', { cles: prets.map((p) => p.cle) });
+      const cles = prets.filter((p) => coches.has(p.cle)).map((p) => p.cle), ecartes = prets.filter((p) => !coches.has(p.cle)).map((p) => p.cle);
+      const x = await envoyer('publierOui', { cles, ecartes });
       if (!x || !x.ok) { coin.setAttribute('data-pub', 'ko'); dire([{ texte: T('pub_ko'), humeur: 'souci', ms: 3600, force: true }]); return; }
-      pubSerieVue = x.id; coin.setAttribute('data-pub', 'serie');
-      dire([{ texte: T('pub_parti', { n: x.n }), humeur: 'content', actes: x.n > 1 ? gestesSerie(false) : [], ms: x.n > 1 ? 4200 : 2200, force: true }]);
+      pubSerieVue = x.id; coin.setAttribute('data-pub', 'serie'); coin.setAttribute('data-pub-parti', String(x.n));
+      const et = [{ texte: T('pub_parti', { n: x.n }), humeur: 'content', actes: x.n > 1 ? gestesSerie(false) : [], ms: x.n > 1 ? 4200 : 2200, force: true }];
+      if (ecartes.length) et.push({ texte: T('pub_reste', { n: ecartes.length }), humeur: 'content', ms: 2600, force: true });
+      dire(et);
       clearInterval(pubMinute); pubMinute = setInterval(() => suivreUnPas(), 4000);
       setTimeout(() => suivreUnPas(), 1500);
     });

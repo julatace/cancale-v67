@@ -14,6 +14,12 @@
 //   R2  « Publier » : « C'est parti… », puis « 1/2 en ligne · N° 41 » (sur l'identifiant rendu), « La suivante vers… »,
 //       puis le bilan « Fini : 2 sur 2 en ligne. » ;
 //   R3  « Plus tard » : « D'accord. Je redemanderai… », la question ne revient pas à la page suivante ;
+//   L1-L5 (15 déc., Julien : « je vais publier que 1. Je dois avoir la liste qui déroule ») : « Voir » déroule SUR PLACE la
+//       liste des 3 articles prêts (vignette, site · compte, titre, N° · prix), toutes les cases cochées ; il en décoche 2 ⇒
+//       « Publier 1 » ; 0 coché ⇒ éteint + « Coche au moins un article. » ; SEUL le coché part ; les 2 autres restent en
+//       attente et ne sont pas reproposés à la page suivante ;
+//   T1-T3 ordinateur SEULEMENT : le paquet Orion (iPhone) ne pose jamais la question (ni liste ni « Publier »), et un
+//       « Publier » envoyé quand même au fond est refusé (`telephone`) ;
 //   cibles ≥ 44 px dans la fiche, rien ne déborde, aucune erreur de page.
 //  Images : 390 (tactile) et 1512, clair et sombre. `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant ⇒ rouge.
 // ════════════════════════════════════════════════════════════════════════════
@@ -39,34 +45,39 @@ const ARBRE = { catalogs: [
   { id: 1904, title: 'Femmes', catalogs: [{ id: 16, title: 'Chaussures', catalogs: [{ id: 2632, title: 'Baskets', catalogs: [] }] }] },
 ] };
 const fiche = (id, numero, o = {}) => Object.assign({ id, numero, origine: 'en-attente', titre: '', description: '', categorie: '', marque: '', taille: '', etat: '', couleurs: [], colis: '', prix: null, creeAt: new Date(Date.now() - Number(numero) * 60000).toISOString(), depot: { photos: ['p1', 'p2'], couverture: 'p1' } }, o);
-function lignesBanc(FA, cleNum) {
+function lignesBanc(FA, cleNum, avec46) {
   const f41 = fiche('ea41aaaaa', '41', { titre: 'Nike Air Max 90 blanches 42', description: 'Portées deux fois, semelle propre, boîte d’origine.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Nike', taille: '42', etat: 'Très bon état', couleurs: ['Blanc'], colis: 'moyen', prix: 65 });
   const f42 = fiche('ea42aaaaa', '42', { titre: 'Adidas Samba OG noires 41', description: 'Très bon état, lacets neufs, aucune trace.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Adidas', taille: '41', etat: 'Très bon état', couleurs: ['Noir'], colis: 'moyen', prix: 70 });
   const f43 = fiche('ea43aaaaa', '43', { titre: 'New Balance 550 crème', marque: 'New Balance', taille: '43' });
   const f44 = fiche('ea44aaaaa', '44', { titre: 'Puma Suede bleues 40', description: 'Bon état, quelques marques sur le daim.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Puma', taille: '40', etat: 'Bon état', couleurs: ['Bleu'], colis: 'moyen', prix: 45 });
   const f45 = fiche('ea45aaaaa', '45', { titre: 'Asics Gel-Lyte III grises 44', description: 'Bon état, semelle propre.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Asics', taille: '44', etat: 'Bon état', couleurs: ['Gris'], colis: 'moyen', prix: null });
+  const f46 = fiche('ea46aaaaa', '46', { titre: 'Converse Chuck 70 hautes écru 42', description: 'Très bon état, toile propre.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Converse', taille: '42', etat: 'Très bon état', couleurs: ['Beige'], colis: 'moyen', prix: 55 });
   const t = Date.now() - 3 * 3600e3;
+  const j46 = avec46 ? FA.faDemande({ site: 'vinted', brouillon: f46.id, numero: '46', compte: P.UID, attendre: true }, null, t + 4000, cleNum) : null;
   const j41 = FA.faDemande({ site: 'vinted', brouillon: f41.id, numero: '41', compte: P.UID, attendre: true }, null, t, cleNum);
   const j42 = FA.faDemande({ site: 'vinted', brouillon: f42.id, numero: '42', compte: P.UID, attendre: true }, null, t + 1000, cleNum);
   const j44 = FA.faDemande({ site: 'vinted', brouillon: f44.id, numero: '44', compte: '222', attendre: true }, null, t + 2000, cleNum);
   const j45 = FA.faDemande({ site: 'vinted', brouillon: f45.id, numero: '45', compte: P.UID, attendre: true }, null, t + 3000, cleNum);
   return { lignes: {
     vrm_fiches_neuves_banc: null,
-    vrm_aussi_file: { v: 1, rev: 1, jobs: { [j41.cle]: j41.job, [j42.cle]: j42.job, [j44.cle]: j44.job, [j45.cle]: j45.job } },
+    vrm_aussi_file: { v: 1, rev: 1, jobs: Object.assign({ [j41.cle]: j41.job, [j42.cle]: j42.job, [j44.cle]: j44.job, [j45.cle]: j45.job }, j46 ? { [j46.cle]: j46.job } : {}) },
     vinted_catalogue: { corps: JSON.stringify(ARBRE) },
     studio_photos_41: { numero: '41', photos: [{ id: 'p1', img: PHOTO_404 }] }, studio_photos_42: { numero: '42', photos: [{ id: 'p1', img: IMG_JPEG }] },
     studio_photos_43: { numero: '43', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_44: { numero: '44', photos: [{ id: 'p1', img: IMG_JPEG }] },
-    studio_photos_45: { numero: '45', photos: [{ id: 'p1', img: IMG_JPEG }] },
-  }, fiches: { [f41.id]: f41, [f42.id]: f42, [f43.id]: f43, [f44.id]: f44, [f45.id]: f45 }, cles: [j41.cle, j42.cle, j44.cle, j45.cle] };
+    studio_photos_45: { numero: '45', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_46: { numero: '46', photos: [{ id: 'p1', img: IMG_JPEG }] },
+  }, fiches: Object.assign({ [f41.id]: f41, [f42.id]: f42, [f43.id]: f43, [f44.id]: f44, [f45.id]: f45 }, avec46 ? { [f46.id]: f46 } : {}), cles: [j41.cle, j42.cle, j44.cle, j45.cle] };
 }
-async function monde(FA, cleNum) {
-  const L = lignesBanc(FA, cleNum);
+async function monde(FA, cleNum, avec46) {
+  const L = lignesBanc(FA, cleNum, avec46);
   delete L.lignes.vrm_fiches_neuves_banc;
   const m = await P.monde({ lignes: L.lignes, store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } });
   const main = m.f.lignes.main.data || m.f.lignes.main; main.vrm_fiches_neuves = L.fiches;
   // La publication sur Vinted elle-même (le dépôt du formulaire) est jugée ailleurs (audit-atelier-publier, banc publier-article) :
   // ici elle rend l'issue qu'un site rendrait, par le MÊME chemin d'écriture de la file (`faEcrire`, `faApres`, `prApresTache`).
   const C = m.f.ctx; m.publies = [];
+  // `chrome.storage.session` (« Plus tard », les décochés : jusqu'à la prochaine ouverture du navigateur), comme Chrome.
+  if (!C.chrome.storage.session) { const ses = {}; const cl = (k) => (Array.isArray(k) ? k : typeof k === 'string' ? [k] : Object.keys(k || {}));
+    C.chrome.storage.session = { get: async (k) => { const o = {}; for (const c of cl(k)) if (ses[c] !== undefined) o[c] = JSON.parse(JSON.stringify(ses[c])); return o; }, set: async (o) => { Object.assign(ses, JSON.parse(JSON.stringify(o))); }, remove: async (k) => { for (const c of [].concat(k)) delete ses[c]; } }; }
   C.relaisSessionOwner = async () => P.OWNER;   // la session VRM du banc (la base cloisonnée n'est pas sondée ici)
   C.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() });
   C.faVintedTache = async (p) => {
@@ -86,7 +97,12 @@ const LIRE_ROBOT = () => {
   return { pub: c ? c.getAttribute('data-pub') || '' : '', k: c ? c.getAttribute('data-pub-k') || '' : '', prets: c ? c.getAttribute('data-pub-prets') || '' : '', dit: ((r.querySelector('[data-dit]') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
     fiches: Array.from(r.querySelectorAll('[data-fiches] .fiche')).map((f) => f.textContent.replace(/\s+/g, ' ').trim()),
     boutons: Array.from(r.querySelectorAll('[data-dit] button, .acts button')).map((b) => (b.textContent || '').trim()),
-    casses: Array.from(r.querySelectorAll('[data-fiches] img')).filter((i) => i.complete && i.naturalWidth === 0).length, vides: r.querySelectorAll('[data-fiches] [data-ph-vide]').length };
+    casses: Array.from(r.querySelectorAll('[data-fiches] img')).filter((i) => i.complete && i.naturalWidth === 0).length, vides: r.querySelectorAll('[data-fiches] [data-ph-vide]').length,
+    liste: c ? c.getAttribute('data-pub-liste') || '' : '', listeVue: !!(r.querySelector('[data-liste]') && !r.querySelector('[data-liste]').hidden),
+    lignes: Array.from(r.querySelectorAll('[data-liste] [data-pub-ligne]')).map((l) => ({ cle: l.getAttribute('data-pub-ligne'), coche: !!(l.querySelector('input') || {}).checked, t: l.textContent.replace(/\s+/g, ' ').trim(), img: !!l.querySelector('img,[data-ph-vide]'), h: Math.round(l.getBoundingClientRect().height) })),
+    oui: (() => { const b = r.querySelector('[data-pub-oui]'); return b ? { t: b.textContent.trim(), off: b.disabled, n: b.getAttribute('data-pub-n') } : null; })(),
+    note: (() => { const n = r.querySelector('[data-note]'); return n && !n.hidden ? n.textContent.trim() : ''; })(),
+    debord: (() => { const b = r.querySelector('[data-bulle]'); if (!b) return false; const q = b.getBoundingClientRect(); return q.right > window.innerWidth + 1 || q.left < -1; })() };
 };
 const LIRE_PANNEAU = () => {
   const h = document.getElementById('vrm-badge'); const r = h && h.shadowRoot; if (!r) return null;
@@ -131,7 +147,7 @@ async function sceneRobot(nav, FA, cleNum, cfg, theme, photos) {
     const e1 = await attendre(t.pg, LIRE_ROBOT, (e) => e.pub === 'question' && e.fiches.length > 0 && /\?$/.test(e.dit), 15000);
     dit(!!e1 && e1.pub === 'question' && /^2 articles prêts à publier\. Je les publie \?/.test(e1.dit) && e1.fiches.length === 2 && /N° 41/.test(e1.fiches.join(' ')) && !/N° 4[45]/.test(e1.fiches.join(' ')),
       `${nom} · R1 à l'allumage : « 2 articles prêts à publier. Je les publie ? », la pile (N° 41, 42), jamais l'article d'un autre compte`, JSON.stringify(e1));
-    dit(!!e1 && ['Publier', 'Plus tard', 'Voir'].every((b) => e1.boutons.includes(b)), `${nom} · R1 trois gestes : Publier · Plus tard · Voir`, e1 && JSON.stringify(e1.boutons));
+    dit(!!e1 && ['Publier 2', 'Plus tard', 'Voir'].every((b) => e1.boutons.includes(b)), `${nom} · R1 trois gestes : Publier 2 · Plus tard · Voir`, e1 && JSON.stringify(e1.boutons));
     dit(!m.publies.length, `${nom} · R1 rien ne part avant SON « Publier »`, JSON.stringify(m.publies));
     await t.pg.waitForTimeout(800);
     const ev = await t.pg.evaluate(LIRE_ROBOT);
@@ -176,6 +192,70 @@ async function sceneRobotTard(nav, FA, cleNum, cfg, theme, photos) {
       dit(!e2 || e2.pub !== 'question', `${nom} · R3 la page suivante : la question ne revient pas`, JSON.stringify(e2));
     } finally { await t2.fermer(); }
   } catch (x) { await t.fermer(); throw x; }
+}
+// L1-L5 : la liste qui se déroule, 1 coché sur 3, SEUL le coché part.
+const cocher = (pg, cle, v) => pg.evaluate(({ cle, v }) => { const h = document.querySelector('vrm-robot'); const l = h && h.shadowRoot && h.shadowRoot.querySelector(`[data-pub-ligne="${cle}"] input`); if (!l) return false; if (l.checked !== v) l.click(); return true; }, { cle, v });
+async function sceneListe(nav, FA, cleNum, cfg, theme, photos) {
+  const { m } = await monde(FA, cleNum, true);
+  const t = await P.ouvrir(nav, m, Object.assign({}, cfg, { robot: true, scheme: theme === 'sombre' ? 'dark' : 'light' }));
+  const nom = `${cfg.largeur} ${theme}`;
+  const photo = async (n) => { if (!photos) return; fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-${n}.png`) }); };
+  try {
+    await teinter(t.pg, theme);
+    const e1 = await attendre(t.pg, LIRE_ROBOT, (e) => e.pub === 'question' && /\?$/.test(e.dit), 15000);
+    dit(!!e1 && /^3 articles prêts/.test(e1.dit) && e1.oui && e1.oui.t === 'Publier 3' && !e1.listeVue, `${nom} · L1 « 3 articles prêts » + « Publier 3 », la liste repliée`, JSON.stringify(e1 && { d: e1.dit, o: e1.oui, l: e1.listeVue }));
+    await clicRobot(t.pg, '[data-pub-voir]');
+    let e = await attendre(t.pg, LIRE_ROBOT, (x) => x.listeVue && x.lignes.length === 3 && x.lignes.every((l) => l.img), 6000);
+    const cles = e ? e.lignes.map((l) => l.cle) : [];
+    dit(!!e && e.liste === 'ouverte' && e.lignes.length === 3 && e.lignes.every((l) => l.coche) && ['41', '42', '46'].every((n) => e.lignes.some((l) => new RegExp('N° ' + n + '\\b').test(l.t)))
+      && e.lignes.every((l) => /Vinted/.test(l.t) && /€/.test(l.t)) && e.boutons.includes('Replier'),
+      `${nom} · L2 « Voir » déroule SUR PLACE : 3 lignes (vignette, Vinted · compte, titre, N° · prix), toutes cochées`, JSON.stringify(e && e.lignes));
+    dit(!!e && e.lignes.every((l) => l.h >= 44) && !e.debord, `${nom} · L2 lignes ≥ 44 px, la bulle ne déborde pas`, JSON.stringify(e && { h: e.lignes.map((l) => l.h), d: e.debord }));
+    const c41 = cles.find((c) => /41$/.test(c)), c42 = cles.find((c) => /42$/.test(c)), c46 = cles.find((c) => /46$/.test(c));
+    await cocher(t.pg, c41, false); await cocher(t.pg, c42, false); await cocher(t.pg, c46, false);
+    e = await attendre(t.pg, LIRE_ROBOT, (x) => x.oui && x.oui.off, 3000);
+    dit(!!e && e.oui.off && e.oui.t === 'Publier 0' && e.note === 'Coche au moins un article.', `${nom} · L3 rien de coché ⇒ « Publier » éteint, la raison dite`, JSON.stringify(e && { o: e.oui, n: e.note }));
+    await cocher(t.pg, c41, true);
+    e = await attendre(t.pg, LIRE_ROBOT, (x) => x.oui && x.oui.t === 'Publier 1', 3000);
+    dit(!!e && !e.oui.off && e.oui.n === '1' && !e.note && e.lignes.filter((l) => l.coche).length === 1, `${nom} · L3 1 coché sur 3 ⇒ « Publier 1 »`, JSON.stringify(e && { o: e.oui, n: e.note }));
+    await t.pg.waitForTimeout(400); await photo('7-liste-1-sur-3');
+    await t.pg.waitForTimeout(1500);
+    const e15 = await t.pg.evaluate(LIRE_ROBOT);
+    dit(!!e15 && e15.pub === 'question' && e15.listeVue && !m.publies.length, `${nom} · L3 la liste dépliée reste, rien ne part avant SON « Publier 1 »`, JSON.stringify(e15 && { p: e15.pub, l: e15.listeVue, x: m.publies }));
+    await clicRobot(t.pg, '[data-pub-oui]');
+    e = await attendre(t.pg, LIRE_ROBOT, (x) => /restent en attente\.$/.test(x.dit), 9000);
+    dit(!!e && /^2 autres restent en attente\.$/.test(e.dit), `${nom} · L4 « 2 autres restent en attente. »`, e && e.dit);
+    e = await attendre(t.pg, LIRE_ROBOT, (x) => /Fini : 1 en ligne\./.test(x.dit), 20000);
+    const J = ligneBase(m, 'vrm_aussi_file').jobs;
+    dit(!!e && m.publies.join(',') === '41' && J['vinted:42'].etat === 'attente' && !J['vinted:42'].confirme && J['vinted:46'].etat === 'attente' && !J['vinted:46'].confirme,
+      `${nom} · L4 SEUL le coché part (N° 41) ; 42 et 46 restent en attente, sans accord`, JSON.stringify({ p: m.publies, j42: J['vinted:42'], j46: J['vinted:46'] }));
+    await t.fermer();
+    const t2 = await P.ouvrir(nav, m, Object.assign({}, cfg, { robot: true, scheme: theme === 'sombre' ? 'dark' : 'light' }));
+    try {
+      const e2 = await attendre(t2.pg, LIRE_ROBOT, (x) => x.pub === 'question', 4500);
+      dit(!e2 || e2.pub !== 'question', `${nom} · L5 les décochés ne sont pas reproposés avant la prochaine ouverture`, JSON.stringify(e2));
+      dit(!t.erreurs.length && !t2.erreurs.length, `${nom} · aucune erreur de page`, JSON.stringify([t.erreurs, t2.erreurs]));
+    } finally { await t2.fermer(); }
+  } catch (x) { await t.fermer().catch(() => {}); throw x; }
+}
+// T1-T3 : l'iPhone (paquet Orion) — jamais de question, jamais de liste, un « Publier » envoyé quand même est refusé.
+async function sceneTelephone(nav, FA, cleNum, cfg, theme, photos, pageAussi) {
+  const { m } = await monde(FA, cleNum, true);
+  m.f.ctx.__vrmOrionCompat = true;   // le paquet Orion pose ce drapeau dans le fond ET (pageAussi) dans la page
+  const t = await P.ouvrir(nav, m, Object.assign({}, cfg, { robot: true, telephone: pageAussi, scheme: theme === 'sombre' ? 'dark' : 'light' }));
+  const nom = `${cfg.largeur} ${theme} ${pageAussi ? 'Orion' : 'fond Orion seul'}`;
+  try {
+    await teinter(t.pg, theme);
+    const e = await attendre(t.pg, LIRE_ROBOT, (x) => x.pub === 'telephone' || x.pub === 'question', 15000);
+    await t.pg.waitForTimeout(1500);
+    const e2 = await t.pg.evaluate(LIRE_ROBOT);
+    dit(!!e && e.pub === 'telephone' && e2.pub !== 'question' && !e2.lignes.length && !e2.oui, `${nom} · T1 aucune question de publier, aucune liste, aucun « Publier »`, JSON.stringify({ e, e2 }));
+    const r = await m.f.ctx.prRobotOui('https://www.vinted.fr/catalog', 1, ['vinted:41'], []);
+    const J = ligneBase(m, 'vrm_aussi_file').jobs;
+    dit(r && r.ok === false && r.code === 'telephone' && !J['vinted:41'].confirme && !m.publies.length, `${nom} · T2 un « Publier » envoyé quand même au fond : refusé (telephone), rien d'accordé`, JSON.stringify({ r, j: J['vinted:41'] }));
+    if (photos) { fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-8-iphone.png`) }); }
+    dit(!t.erreurs.length, `${nom} · aucune erreur de page`, JSON.stringify(t.erreurs));
+  } finally { await t.fermer(); }
 }
 async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
   const { m } = await monde(FA, cleNum);
@@ -251,6 +331,8 @@ async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
       try { await sceneRobot(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène robot`, e && e.stack); }
       try { await sceneRobotTard(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène « Plus tard »`, e && e.stack); }
       try { await scenePanneau(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène panneau`, e && e.stack); }
+      try { await sceneListe(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène liste`, e && e.stack); }
+      if (larg === '390') for (const pageAussi of [true, false]) { try { await sceneTelephone(nav, FA, cleNum, Object.assign({}, cfg, { orion: true }), theme, pageAussi, pageAussi); } catch (e) { dit(false, `${larg} ${theme} · scène iPhone`, e && e.stack); } }
     }
   } finally { await nav.close(); }
   console.log(`\n${ko ? '❌' : '✅'} banc publier-pret : ${ok} verts, ${ko} rouge(s) — captures : ${SORTIE}`);

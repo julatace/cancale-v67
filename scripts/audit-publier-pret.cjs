@@ -157,6 +157,35 @@ async function controles(src, bavard, racine = R, enChemin = '') {
   const oui = await F.envoyer({ from: 'vrm-capte', action: 'publierOui', cles: [dA.cle, dB.cle, dC.cle] }, onglet);
   dit(oui && oui.ok && oui.n === 2 && Number(etat(dA.cle).confirme) > 0 && !(Number(etat(dC.cle).confirme) > 0), '« Publier » accorde ces 2-là, jamais celle de l’autre compte (même nommée)', JSON.stringify({ oui, c: etat(dC.cle) }));
 
+  // 4 bis (15 déc., « je vais publier que 1 ») : la liste du robot — SEUL le coché est accordé ; les décochés restent en
+  //   attente et ne sont pas reproposés avant la prochaine ouverture (`chrome.storage.session`).
+  // 4 ter (« que sur ordi ») : le paquet Orion (iPhone) ne propose rien et refuse un « Publier » envoyé quand même.
+  {
+    const sessionFausse = (ctx) => { const ses = {}; const cl = (k) => (Array.isArray(k) ? k : typeof k === 'string' ? [k] : Object.keys(k || {}));
+      ctx.chrome.storage.session = { get: async (k) => { const o = {}; for (const c of cl(k)) if (ses[c] !== undefined) o[c] = copie(ses[c]); return o; }, set: async (o) => { Object.assign(ses, copie(o)); }, remove: async (k) => { for (const c of [].concat(k)) delete ses[c]; } }; };
+    const fond = (orion) => { const X = faireFond({ src, connecte: UID, lignes: copie({ ...lignes0, vrm_aussi_file: { v: 1, rev: 1, jobs: { [dA.cle]: dA.job, [dB.cle]: dB.job } } }), onglets: copie(onglets) });
+      X.ctx.relaisSessionOwner = async () => 'owner-banc'; X.ctx.compteUniqueOnglets = async () => ({ ok: true, compte: LBC }); X.ctx.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() }); X.ctx.nomCompteCapte = async () => 'boutique-banc';
+      X.ctx.prPousserEnLigne = () => {}; X.parties = []; X.ctx.publierUnAussi = async (j, u, art) => { X.parties.push(art.numero); return { etat: 'publiee', id: '3' + X.parties.length }; };
+      if (!X.ctx.chrome.storage.session) sessionFausse(X.ctx); if (orion) X.ctx.__vrmOrionCompat = true; return X; };
+    const jobsDe = (X) => (X.lignes.vrm_aussi_file.data || X.lignes.vrm_aussi_file).jobs;
+    const FS = fond(false);
+    const un = await FS.envoyer({ from: 'vrm-capte', action: 'publierOui', cles: [dA.cle], ecartes: [dB.cle] }, onglet);
+    dit(un && un.ok && un.n === 1 && Number(jobsDe(FS)[dA.cle].confirme) > 0 && !(Number(jobsDe(FS)[dB.cle].confirme) > 0) && jobsDe(FS)[dB.cle].etat === 'attente', 'liste : 1 coché sur 2 ⇒ SEUL lui est accordé ; le décoché reste en attente, sans accord', JSON.stringify({ un, b: jobsDe(FS)[dB.cle] }));
+    await FS.ctx.aussiFileTickUn(); await FS.ctx.aussiFileTickUn();
+    dit(FS.parties.join(',') === '217', 'liste : seul le coché part (N° 217), jamais le décoché', JSON.stringify(FS.parties));
+    const re = await FS.envoyer({ from: 'vrm-capte', action: 'publierPrets' }, onglet);
+    dit(re && re.ok && !(re.prets || []).some((p) => p.cle === dB.cle), 'liste : le décoché n’est pas reproposé avant la prochaine ouverture', JSON.stringify(re && re.prets));
+    const zero = await FS.envoyer({ from: 'vrm-capte', action: 'publierOui', cles: [], ecartes: [dB.cle] }, onglet);
+    dit(zero && !zero.ok && !(Number(jobsDe(FS)[dB.cle].confirme) > 0), 'liste : 0 coché ⇒ rien d’accordé', JSON.stringify(zero));
+    const FO = fond(true);
+    const eo = await FO.envoyer({ from: 'vrm-capte', action: 'publierPrets' }, onglet);
+    dit(eo && eo.ok && eo.telephone === true && !(eo.prets || []).length && !(eo.brouillons || []).length, 'iPhone (paquet Orion) : le robot ne propose rien à publier', JSON.stringify(eo));
+    const oo = await FO.envoyer({ from: 'vrm-capte', action: 'publierOui', cles: [dA.cle, dB.cle] }, onglet);
+    const po = await FO.envoyer({ from: 'vrm-badge', action: 'pretPublier', id: 'eabc12346', quand: 'maintenant', confirme: true }, onglet);
+    await FO.ctx.aussiFileTickUn();
+    dit(oo && !oo.ok && oo.code === 'telephone' && po && !po.ok && po.code === 'telephone' && !Object.values(jobsDe(FO)).some((j) => Number(j.confirme) > 0) && !FO.parties.length, 'iPhone : un « Publier » envoyé quand même (robot ou panneau) est refusé, rien d’accordé, rien ne part', JSON.stringify({ oo, po }));
+  }
+
   // 5. Accordée : elle part avec la fiche VUE, une fois ; la suivante attend son tour (1 à 3 min).
   await C.aussiFileTickUn();
   dit(appels.length === 1 && appels[0].num === '217' && [95.5, 96].includes(Number(appels[0].prix)), 'accordée : la première part avec le prix saisi dans le panneau (Leboncoin : à l’euro)', JSON.stringify(appels));
@@ -266,7 +295,10 @@ const MUTATIONS = [
   ["j.etat === 'attente' && !(j.attendre === true && !(Number(j.confirme) > 0))).sort", "j.etat === 'attente').sort", 'une tâche « plus tard » part sans accord'],
   ["if (!(await prTourVenu(p.job))) continue;", "", 'deux d’affilée sans écart'],
   ["{ const eff = await fichesEffectivesExt(main.vrm_fiches_neuves || {}); if (eff === null) return { lu: false }; main.vrm_fiches_neuves = eff; }", "", 'part avec la fiche d’avant (la saisie du panneau ignorée)'],
-  ["const x = GARDES_APP.prConfirmer(L.jobs, cles, Date.now(), ici.site, ici.compte);", "const x = GARDES_APP.prConfirmer(L.jobs, cles, Date.now(), ici.site, '');", 'accorde aussi l’autre compte'],
+  ["const x = GARDES_APP.prConfirmer(L.jobs, choisies, Date.now(), ici.site, ici.compte);", "const x = GARDES_APP.prConfirmer(L.jobs, choisies, Date.now(), ici.site, '');", 'accorde aussi l’autre compte'],
+  ["const x = GARDES_APP.prConfirmer(L.jobs, choisies, Date.now(),", "const x = GARDES_APP.prConfirmer(L.jobs, choisies.concat(Object.keys(L.jobs)), Date.now(),", 'les décochés accordés aussi'],
+  ["if (ecartes.includes(cle)) continue;", "", 'un décoché reproposé aussitôt'],
+  ["const prTelephone = () => { try { return globalThis.__vrmOrionCompat === true; } catch (_) { return false; } };", "const prTelephone = () => false;", 'l’iPhone propose et publie'],
   ["if (typeof v === 'string' && q.choix.includes(v)) out[q.cle] = v;", "if (typeof v === 'string') out[q.cle] = v;", 'réponse hors de la liste du site acceptée'],
   ["if (msg.confirme !== true) return { ok: false, code: 'confirmation' };", "", 'le panneau pose sans confirmation'],
 ];
