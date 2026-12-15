@@ -114,7 +114,25 @@ function relever() {
   const etats = [...document.querySelectorAll('[data-etat-site]')].filter(vis).map((e) => ({ site: e.getAttribute('data-etat-site-de') || '', etat: e.getAttribute('data-etat-site'), mot: (e.querySelector('[data-etat-site-mot]') || {}).textContent || '', marque: !!e.querySelector('[data-marque-site]') }));
   // Une marque PÂLIE sans mot (l'état dit par l'opacité seule) : un défaut d'état mal dit.
   const palies = racines.filter((e) => { let o = 1; for (let p = e; p && p !== document.body; p = p.parentElement) o *= Number(getComputedStyle(p).opacity || 1); return o < 0.7 && !e.closest('[data-etat-site]') && !e.closest('[disabled], [aria-disabled="true"]'); }).length;
-  return { marques, pastilles, etats, palies, debord: document.documentElement.scrollWidth > innerWidth + 1 };
+  // Les nombres de la rangée des sites s'écrivent comme ceux des segments (« 1 073 », espace fine) ; une somme des sites
+  // plus grande que « Tous » est DITE (un article sur plusieurs sites compte pour chacun) — jamais un écart muet.
+  const nombres = [...document.querySelectorAll('.n-fsc-n-site, [data-pastille-n]')].filter(vis).map((e) => {
+    const brut = Number((e.closest('[data-fsc-n]') || {}).getAttribute ? e.closest('[data-fsc-n]') && e.closest('[data-fsc-n]').getAttribute('data-fsc-n') : NaN);
+    const t = e.textContent.trim(); const n = Number(t.replace(/\D/g, ''));
+    return { t, n: Number.isFinite(brut) && brut ? brut : n, fr: n < 1000 || /\u202f/.test(t) };
+  });
+  const sommes = [...document.querySelectorAll('[data-fsc-options]')].filter(vis).map((b) => {
+    const o = b.getAttribute('data-fsc-options').split('|').map((x) => x.split(':'));
+    const tous = o.find((x) => x[0] === 'toutes'); const nT = tous && tous[1] !== '' ? Number(tous[1]) : null;
+    const somme = o.filter((x) => x[0] !== 'toutes' && /^\d+$/.test(x[1])).reduce((a, x) => a + Number(x[1]), 0);
+    const p = b.parentElement && b.parentElement.querySelector('[data-fsc-plusieurs]');
+    return { nT, somme, dit: !!(p && vis(p)) };
+  });
+  // Publier ailleurs : « N° · [V] • Vinted » sur une ligne ; « Avant de publier » aligné sur la carte de l'article.
+  const ligne = document.querySelector('.vrm-pa-partout-ligne');
+  const art = document.querySelector('[data-pa-article]'), av = document.querySelector('[data-pa-avant] > .n-groupe');
+  const pa = { uneLigne: !ligne || ligne.getBoundingClientRect().height <= 24, aligne: !art || !av || Math.abs(art.getBoundingClientRect().left - av.getBoundingClientRect().left) <= 1 };
+  return { marques, pastilles, etats, palies, nombres, sommes, pa, debord: document.documentElement.scrollWidth > innerWidth + 1 };
 }
 
 let rouges = 0, verts = 0;
@@ -144,6 +162,11 @@ async function ecran(nav, W, theme, e) {
       dit(!pBad.length, `M4 ${ou} : pastilles de site — marque + nombre aligné, jamais coupé`, pBad.slice(0, 4));
       const eBad = m.etats.filter((x) => !ETATS.includes(x.etat) || !x.mot.trim());
       dit(!eBad.length && !m.palies, `M5 ${ou} : états de site dits par un mot (aucune marque pâlie sans mot)`, { eBad: eBad.slice(0, 4), palies: m.palies });
+      const nBad = m.nombres.filter((x) => !x.fr);
+      dit(!nBad.length, `M7 ${ou} : nombres des sites au format des segments (« 1 073 »)`, nBad.slice(0, 4));
+      const sBad = m.sommes.filter((x) => x.nT != null && x.somme > x.nT && !x.dit);
+      dit(!sBad.length, `M8 ${ou} : somme des sites > « Tous » ⇒ la rangée le dit`, sBad);
+      dit(m.pa.uneLigne && m.pa.aligne, `M9 ${ou} : Publier ailleurs — N° et sites sur une ligne, « Avant de publier » aligné`, m.pa);
       dit(!m.debord && !o.erreurs.length, `M6 ${ou} : rien ne déborde, aucune erreur`, { debord: m.debord, erreurs: o.erreurs.slice(0, 2) });
     }
   } catch (err) {

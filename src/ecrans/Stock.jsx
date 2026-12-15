@@ -933,7 +933,7 @@ function StockMeubles({ locate = null, placeNum = null, onPlaced = null, account
     const compteVu = zoom === 'pres' && compteTxt && compteTxt.length <= 14;
     return (
       <span className="vrm-etag-sites" data-case-sites={plats.map((x) => x.plat + ':' + x.etat).join(',')} data-case-compte={pseudos[0] || undefined} data-sites-vus={utiles || compteVu ? '' : undefined} aria-hidden="true">
-        {utiles ? plats.map((x) => (x.etat === 'enligne' ? <MarqueSite key={x.plat} site={x.plat} taille={14} className="vrm-etag-site"/> : <EtatSite key={x.plat} site={x.plat} etat={x.etat === 'aconfirmer' ? 'a-confirmer' : x.etat} attrs={{ className: 'vrm-etat-site vrm-etag-site' }}/>)) : null}
+        {utiles ? plats.map((x) => (x.etat === 'enligne' ? <MarqueSite key={x.plat} site={x.plat} taille={14} className="vrm-etag-site"/> : <EtatSite key={x.plat} site={x.plat} etat={x.etat === 'aconfirmer' ? 'a-confirmer' : x.etat} className="vrm-etag-site"/>)) : null}
         {compteVu ? <span className="vrm-etag-compte">{compteTxt}</span> : null}
       </span>);
   };

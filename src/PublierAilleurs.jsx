@@ -145,7 +145,7 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
             <div className="vrm-pa-article" data-pa-article={paire.id}>
               <span className="vrm-pa-paire-photo">{paire.cover && Photo ? Photo(paire.cover) : null}</span>
               <span className="vrm-pa-paire-txt"><b>{paire.title || '—'}</b>
-                <span data-pa-partout={partout.join(',')}>{partout.length ? <>N°{paire.num} en ligne sur {partout.map((s) => <span key={s} className="vrm-pa-partout"><LogoSite site={s}/>{nomPlateforme(s)}</span>)}</> : lecture ? '…' : `N°${paire.num} · le même N° sur chaque site`}</span>
+                <span data-pa-partout={partout.join(',')} className={partout.length ? 'vrm-pa-partout-ligne' : undefined}>{partout.length ? <>N°{paire.num}{partout.map((s) => <EtatSite key={s} site={s} etat="en-ligne" mot={nomPlateforme(s)} className="vrm-pa-partout" attrs={{ title: tr('a11y.enLigneSur', { site: nomPlateforme(s) }), 'aria-label': tr('a11y.enLigneSur', { site: nomPlateforme(s) }) }}/>)}</> : lecture ? '…' : `N°${paire.num} · le même N° sur chaque site`}</span>
               </span>
               {onChanger ? <button type="button" className="vrm-ao-second" data-pa-changer="" onClick={onChanger}>Changer</button> : null}
             </div>

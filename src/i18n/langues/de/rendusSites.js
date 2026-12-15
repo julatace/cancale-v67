@@ -10,4 +10,5 @@ export default {
   "site.apercu.photos": {"one": "{n} Foto", "other": "{n} Fotos"},
   "site.apercu.longueur": "Länge",
   "site.apercu.photosCourt": "Fotos",
+  "site.plusieurs": "Ein Artikel auf zwei Seiten zählt für jede.",
 };

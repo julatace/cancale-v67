@@ -69,14 +69,15 @@ export function MarqueSite({ site, taille = 16, forme = 'seule', ton = 'doux', n
   );
 }
 
-// La pastille d'un site : la marque (14) et un nombre. Un nombre absent ne s'écrit pas (jamais deviné) ; au-delà de 999, « 999+ ».
+// La pastille d'un site : la marque (14) et un nombre. Un nombre absent ne s'écrit pas (jamais deviné) ; le nombre s'écrit
+// comme ceux des segments (« 1 073 », espace fine insécable des milliers).
 export function PastilleSite({ site, n = null, nom = '', attrs = null }) {
   if (!marque(site)) return null;
   const a = Number.isFinite(n) ? n : null;
   return (
     <span className="vrm-pastille-site" data-pastille-site={site} aria-label={nom || undefined} role={nom ? 'img' : undefined} {...(attrs || {})}>
       <MarqueSite site={site} taille={14} forme="serree"/>
-      {a != null ? <span className="vrm-ps-n" data-pastille-n="" aria-hidden={nom ? 'true' : undefined}>{a > 999 ? '999+' : a}</span> : null}
+      {a != null ? <span className="vrm-ps-n" data-pastille-n="" aria-hidden={nom ? 'true' : undefined}>{a.toLocaleString('fr-FR')}</span> : null}
     </span>
   );
 }
@@ -97,13 +98,13 @@ const VERS_ETAT = {
 export const etatVisuelSite = (etat) => VERS_ETAT[String(etat || '')] || null;
 
 // Props : site, etat (un mot de la règle ou un des six états), mot (le texte de l'écran, sinon le mot de l'état), taille.
-export function EtatSite({ site, etat, mot = '', avecMarque = true, attrs = null }) {
+export function EtatSite({ site, etat, mot = '', avecMarque = true, className = '', attrs = null }) {
   const e = etatVisuelSite(etat);
   if (!e) return null;
   const texte = mot || tr('site.etat.' + e);
   return (
-    <span className="vrm-etat-site" data-etat-site={e} data-etat-site-de={site || undefined} {...(attrs || {})}>
-      {avecMarque && marque(site) ? <MarqueSite site={site} taille={14}/> : null}
+    <span {...(attrs || {})} className={'vrm-etat-site' + (className ? ' ' + className : '')} data-etat-site={e} data-etat-site-de={site || undefined}>
+      {avecMarque && marque(site) ? <MarqueSite site={site} taille={14} forme="serree"/> : null}
       <span className="vrm-es-point" aria-hidden="true"/>
       <span className="vrm-es-mot" data-etat-site-mot="">{texte}</span>
     </span>
