@@ -102,6 +102,16 @@ vaut pour les articles suivants de la série, modifiable sur chacun.
 - La file des N° tombait à 0 px de haut au téléphone (liste qui défile dans la colonne flexible du corps) : invisible, et
   « Les 3 d'un coup » passait dessus. `flex-shrink: 0` sur les blocs du corps ; F7 vérifie que chaque N° se voit et se touche.
 
+- Revue « zéro défaut » (15 déc., soir) : un nombre une fois — la tête ne dit que « X sur N republiés » (plus « Article i/n · N° x »),
+  le N° de l'article seulement sur sa plaque (sa pastille dans la file est un point d'encre, le récapitulatif des photos ne le
+  réécrit plus), « Article suivant » sans rang ; l'étape une fois — la barre en segments touchables, « Étape i sur 4 » en petit,
+  le NOM en grand (la consigne de la section passe à 17 px), plus de ligne des étapes restantes ; rythme 16–20 px entre carte,
+  file et étapes, « Tous d'un coup » à droite de la file ; un filet et une ombre douce sous la tête dès qu'on défile (fond
+  `local` du corps) ; le bouton du bas dit « Préparation… » sans recompter (l'avancement est dans le bloc) ; le compteur ne
+  compte que les articles REPUBLIÉS — un article passé est dit à part (« 1 passé ») et ne donne aucun temps. Banc : F1 (N° une
+  fois, aucun « Article i/3 »), F5, F9 (rythme), F10 (bouton neutre), F11 (filet), P1 (étape dite une fois), P4 (« 1 passé »,
+  aucun temps) ; audit F4 (mutation `passe`), C2.
+
 ## Fichiers
 
 src/republierReglages.js · src/ecrans/Republier.jsx · src/ecrans/Comptabilite.jsx · src/reprise/feuilles.js ·
