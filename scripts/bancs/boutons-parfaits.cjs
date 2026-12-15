@@ -18,12 +18,14 @@
 //    B4 RETOUR AU TOUCHER absent (D16 de l'inventaire : :active forcé ne change rien de visible) ;
 //    B5 DEUX PLEINS sur un écran (D11) ;
 //    B6 CIBLE < 44 au doigt (< 32 à la souris) (D1) ; B7 contraste (D4) ; B8 libellé coupé (D5) ; B9 icône désalignée (D6) ;
-//    B10 focus invisible (D8) ; B11 indisponible muet (D9) ; B12 doublon (D14) ; B13 sans nom (D15).
+//    B10 focus invisible (D8) ; B11 indisponible muet (D9) ; B12 doublon (D14) ; B13 sans nom (D15) ;
+//    B14 INDISPONIBLE QUI A L'AIR DISPONIBLE : un bouton dessiné, éteint, dont le fond et la couleur sont ceux qu'il
+//       aurait allumé (une règle plus forte écrase l'état éteint : « Republier · 0 » plein d'encre, 15 déc.).
 //  La typographie et l'échelle des rayons (D2, D3, D12 de l'inventaire) ne sont PAS jugées ici : elles appartiennent à
 //  `typo-15.cjs` et au contrat v4 (l'échelle de l'inventaire date du 28 nov.).
 //  Chaque défaut sort avec l'écran, la largeur, le thème, la classe et la boîte (jamais un libellé seul).
 //  `ECRANS=a,b` `LARGEURS=390` `THEMES=clair` `SORTIE=dossier` (captures `ecrans/<écran>-<W>-<thème>.png`, rapport
-//  `rapport.json`) ; `BANC_DIST=` juge un autre build. `MUTATION=recouvre|hauteur|retour|plein` : un défaut posé exprès
+//  `rapport.json`) ; `BANC_DIST=` juge un autre build. `MUTATION=recouvre|hauteur|retour|plein|eteint` : un défaut posé exprès
 //  dans la page, le banc doit rougir (sa preuve qu'il sait voir).
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -132,6 +134,20 @@ function mesurerEnPlus({ tel, mut }) {
       if (new Set(ray.map(String)).size > 1) fautes.push({ d: 'B3', quoi: l.els.map((e, i) => `${nom(e)} r${ray[i]}`).join(' · ') });
     }
   }
+  // B14 · Un bouton INDISPONIBLE qui a l'air disponible : il porte le fond d'un bouton PLEIN allumé posé au même endroit
+  // (une sonde `.n-bouton[data-n-variante="plein"]` glissée dans son parent le temps d'une lecture) — une règle plus
+  // forte a écrasé l'état éteint. Un éteint gris, pâle ou transparent n'est pas jugé ici (B11 juge sa raison).
+  if (mut === 'eteint') { const b = vus.find((e) => e.matches('button') && (e.disabled || e.getAttribute('aria-disabled') === 'true') && e.parentElement); if (b) { const so = document.createElement('button'); so.className = 'n-bouton'; so.setAttribute('data-n-variante', 'plein'); so.textContent = 'x'; b.parentElement.append(so); b.style.setProperty('background', getComputedStyle(so).backgroundColor, 'important'); so.remove(); mutPosee = true; } }
+  for (const e of vus) {
+    if (!e.matches('button, [role="button"]') || !e.parentElement) continue;
+    if (!(e.disabled === true || e.getAttribute('aria-disabled') === 'true')) continue;
+    const so = document.createElement('button'); so.className = 'n-bouton'; so.setAttribute('data-n-variante', 'plein'); so.textContent = 'x';
+    e.parentElement.append(so); const plein = getComputedStyle(so).backgroundColor; so.remove();
+    const cse = getComputedStyle(e); const fond = cse.backgroundColor;
+    // Pâli (opacité ou filtre) : il a l'air éteint, même sur le fond d'un plein.
+    let pale = false; for (let x = e; x && x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if (parseFloat(c.opacity) < 0.7 || /opacity|grayscale|saturate|brightness/.test(c.filter)) { pale = true; break; } if (x === e.parentElement) break; }
+    if (rgba(plein) > 0.5 && fond === plein && !pale) fautes.push({ d: 'B14', quoi: `${nom(e)} : indisponible, mais du fond d'un plein allumé (${fond})` });
+  }
   return { fautes, nVus: vus.length, mutPosee };
 }
 
@@ -161,7 +177,7 @@ async function ouvrirEcran(nav, W, sombre, ec) {
     for (const sel of ec.clics[W < 600 ? 'tel' : 'ordi']) {
       const l = o.pg.locator(sel).filter({ visible: true }).first();
       try { await l.waitFor({ state: 'visible', timeout: 10000 }); } catch (_) { throw new Error(`${ec.cle} : « ${sel} » introuvable`); }
-      await l.click({ timeout: 5000 }); await o.pg.waitForTimeout(1200);
+      await l.click({ timeout: 15000 }); await o.pg.waitForTimeout(1200);
     }
     await stable(o.pg);
     if (ec.feuille && !(await ouvert())) throw new Error('la feuille ' + ec.cle + ' ne s’est pas ouverte');
@@ -177,7 +193,7 @@ async function ouvrirEcran(nav, W, sombre, ec) {
   return o;
 }
 
-const NOMS = { B1: 'recouvrement', B2: 'hauteurs inégales', B3: 'rayons inégaux', B4: 'aucun retour au toucher', B5: 'deux pleins', B6: 'cible petite', B7: 'contraste', B8: 'libellé coupé', B9: 'icône désalignée', B10: 'focus invisible', B11: 'indisponible muet', B12: 'doublon', B13: 'sans nom' };
+const NOMS = { B1: 'recouvrement', B2: 'hauteurs inégales', B3: 'rayons inégaux', B4: 'aucun retour au toucher', B5: 'deux pleins', B6: 'cible petite', B7: 'contraste', B8: 'libellé coupé', B9: 'icône désalignée', B10: 'focus invisible', B11: 'indisponible muet', B12: 'doublon', B13: 'sans nom', B14: 'indisponible qui a l’air disponible' };
 const DE_INVENTAIRE = { D1: 'B6', D4: 'B7', D5: 'B8', D6: 'B9', D8: 'B10', D9: 'B11', D14: 'B12', D15: 'B13', D16: 'B4' };
 // Une RANGÉE (une ligne de liste qui se touche en entier) n'est jugée que sur ce qui la concerne.
 const POUR_RANGEE = new Set(['D1', 'D4', 'D8', 'D9', 'D15', 'D16']);

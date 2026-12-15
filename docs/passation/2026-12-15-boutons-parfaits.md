@@ -18,6 +18,7 @@ styles calculés — jamais un libellé) :
 | B2 / B3 | des boutons dessinés côte à côte (même parent, même ligne) de hauteurs ou d'arrondis différents |
 | B4 retour au toucher | `:active` + `:hover` forcés par le protocole du navigateur ne changent rien de visible (fond, image, transformation, `scale`, `translate`, filtre, opacité, ombre, couleur, contour, pseudo-éléments) |
 | B5 | deux pleins sur un écran |
+| B14 | un bouton indisponible qui porte le fond d'un plein allumé (sonde `.n-bouton[data-n-variante="plein"]` glissée dans son parent), sans être pâli |
 | B6–B13 | cible < 44 au doigt (32 à la souris), contraste (sauf indisponible : WCAG 1.4.3), libellé coupé (hors lignes de liste), icône désalignée, focus clavier invisible (lu sans focus préalable), indisponible muet, doublon (hors choix : segments, pilules, onglets), sans nom |
 
 Robustesse : l'écran est mesuré quand le nombre de touchables ne bouge plus depuis 1,5 s ; une feuille est rouverte tant
@@ -46,6 +47,11 @@ après `v4.css`), sauf la poignée (`src/natif/Feuille.jsx`, une clé `natif.feu
 5. **Gestes de la fiche au clair** — Prix, Écrire, Retirer, Republier et le bandeau « Leboncoin : compte pas relié »
    restaient en ardoise bleutée #2E3339 « jour comme nuit » (fiche.css) : seuls blocs sombres d'un écran clair, et
    l'ardoise est refusée. Au clair : surface v3 et encre, mêmes formes (la nuit était déjà corrigée par v4-ordinateur.css).
+
+6. **Un plein éteint qui avait l'air prêt (B14, apparu avec `ordi-sobre.css` de main le 15 déc.)** — à l'ordinateur,
+   « Republier · 0 » (rien de coché, aria-disabled) était peint à l'encre comme un bouton prêt : la règle d'ordi-sobre
+   (six `:root`) écrasait l'état éteint de la v3. L'état éteint repasse devant (surface 2, gris faible ; un plein
+   « occupé » garde son encre). `MUTATION=eteint` ⇒ B14.
 
 Le banc corrigé de ses propres faux positifs avant de juger : une rangée qui défile sous la barre d'onglets fixe n'est pas
 un recouvrement (couches) ; un bouton plein indisponible n'a pas d'exigence de contraste ; « Année » de la navigation

@@ -22,6 +22,15 @@
   }
   html:root:root:root body button.n-v3-lien:not(:disabled):not([aria-disabled="true"]):active { opacity: .55 !important; }
 
+  /* ── B14 · Un plein éteint reste éteint ──────────────────────────────────────
+     `ordi-sobre.css` (main, 15 déc.) peint TOUT plein de l'écran à l'encre avec six `:root` : « Republier · 0 » (rien
+     de coché, aria-disabled) avait l'air prêt à l'ordinateur. L'état éteint de la v3 (surface 2, gris faible) repasse
+     devant, avec un `:root` de plus ; un plein « occupé » (aria-busy) garde son encre. */
+  html:root:root:root:root:root:root:root body .vrm-main .n-bouton[data-n-variante="plein"]:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]),
+  html:root:root:root:root:root:root:root body .n-v3-pilule.n-v3-grand:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
+    background: var(--n-v3-surface-2) !important; color: var(--n-v3-faible) !important; box-shadow: none !important; cursor: default !important;
+  }
+
   /* ── B1 · La poignée d'une feuille ne passe plus sous la croix ─────────────────
      Elle couvrait toute la tête (374 × 60 au téléphone) : la croix (« Fermer ») était posée DANS une autre cible
      « Fermer ». Elle garde le centre de la tête (le trait, le glissement, le toucher du milieu) et laisse les deux
