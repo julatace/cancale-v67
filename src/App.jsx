@@ -31,7 +31,7 @@ import { estCommandePlateforme, estEcriturePlateforme, refusPanneau, ACTIONS_EXT
 import { poserExtensionIci, poserPanneauRetard, ouvrirPanneau } from './ouvrirPanneau.js';
 import { poserFaitsAgir, poserEnvoiAgir, poserReverifAgir } from './agir/porte.js';
 import { poserSourcesSneakers } from './sneakers/sources.js';   // (28 nov., lot sneakers-cote) les lectures de la feuille Sneakers, à la demande (main-vert : le registre seul au démarrage)
-import { texteRaison as texteRaisonAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
+import { texteRaison as texteRaisonAgir, texteCourt as texteCourtAgir, CreerVintedAgir, publierLbcDepuisVrm, EbayLectureSeule, supprimerLbcAgir, compteLbcDe } from './agir/Agir.jsx';   // (24 nov., lot agir-si-connecte) LA porte de tous les gestes
 // (25 nov.) `requeteConnexions` chargé À LA DEMANDE (src/connexions/connexions.js n'est plus dans le premier JS de chaque écran).
 import { lirePresences as lirePresencesAgir, nouvelleCommandeDistance as commandeDistanceAgir, deposerCommandeDistance as deposerDistanceAgir, lireUneCommande as lireUneCommandeAgir } from './aDistance.js';
 import { CLE_DISCRETION as CLE_DISCRETION_AGIR } from './discretion.js';
@@ -23317,18 +23317,29 @@ const achatDuNumeroLu = (num) => {
 //   l'affichage, pas ce qui est en vente sur Vinted). `toutesLues` : chaque
 //   compte a répondu — sans ça, le retrait automatique ne part pas.
 const lireAnnoncesVintedEnLigne = async (comptes) => {
-  if (!Array.isArray(comptes)) return { enLigne: null, toutesLues: false, nPhotos: {}, prix: {}, compte: {}, couv: {}, titre: {}, etat: {}, marque: {}, taille: {}, catalogue: {}, couleur: {}, cree: {} };
-  if (!comptes.length) return { enLigne: new Set(), toutesLues: true, nPhotos: {}, prix: {}, compte: {}, couv: {}, titre: {}, etat: {}, marque: {}, taille: {}, catalogue: {}, couleur: {}, cree: {} };
+  if (!Array.isArray(comptes)) return { enLigne: null, toutesLues: false, nPhotos: {}, prix: {}, compte: {}, couv: {}, titre: {}, etat: {}, marque: {}, taille: {}, catalogue: {}, couleur: {}, cree: {}, aConfirmer: new Set(), infoAConfirmer: {} };
+  if (!comptes.length) return { enLigne: new Set(), toutesLues: true, nPhotos: {}, prix: {}, compte: {}, couv: {}, titre: {}, etat: {}, marque: {}, taille: {}, catalogue: {}, couleur: {}, cree: {}, aConfirmer: new Set(), infoAConfirmer: {} };
   const lus = await Promise.all(comptes.map((a) => fetchHarvest(a && a.vinted_user_id, 'listings').catch(() => null)));
   // (16 oct.) Avec le PRIX de l'annonce en ligne (« le même prix d'une plateforme
   // à l'autre »), son COMPTE (l'extension ne lit que celui connecté dans Chrome)
   // et sa couverture — la même lecture, rien de plus n'est lu.
   const enLigne = new Set(), nPhotos = {}, prix = {}, compte = {}, couv = {}, titre = {}, etat = {}, marque = {}, taille = {}, catalogue = {}, couleur = {}, cree = {};
+  // (15 déc., relier-en-vente) Les annonces « à confirmer » de la règle (`_vrmAConfirmer` : lues il y a plus de 24 h), à
+  // PART (jamais dans `enLigne` ni dans les cartes ci-dessus, que d'autres écrans lisent) : « Relier » les montre sous leur titre.
+  const aConfirmer = new Set(), infoAConfirmer = {};
   let okAny = false, toutes = true;
   lus.forEach((L, k) => {
     if (!(L && Array.isArray(L.items))) { toutes = false; return; }
     okAny = true;
     const uid = String((comptes[k] && comptes[k].vinted_user_id) || '');
+    for (const it of (Array.isArray(L._vrmAConfirmer) ? L._vrmAConfirmer : [])) {
+      if (!it || it.id == null) continue;
+      const id = String(it.id); aConfirmer.add(id);
+      const p = Number(it.price && typeof it.price === 'object' ? it.price.amount : it.price);
+      const tl = it.size_title || it.size, mq = it.brand_title || it.brand;
+      infoAConfirmer[id] = { compte: uid, titre: typeof it.title === 'string' ? it.title.trim() : '', photo: (it.photo && it.photo.url) || null, prix: Number.isFinite(p) && p > 0 ? p : null,
+        taille: typeof tl === 'string' ? tl.trim() : '', marque: typeof mq === 'string' ? mq.trim() : '' };
+    }
     for (const it of L.items) {
       if (!it) continue;
       const id = String(it.id);
@@ -23362,7 +23373,7 @@ const lireAnnoncesVintedEnLigne = async (comptes) => {
       { const c = dateMiseEnLigneMs({ createdTs: Number.isFinite(it.created_at_ts) ? it.created_at_ts : (Number.isFinite(it.createdTs) ? it.createdTs : (it.photo && it.photo.high_resolution && Number.isFinite(it.photo.high_resolution.timestamp) ? it.photo.high_resolution.timestamp : null)), id }, null); if (c != null) cree[id] = c; }
     }
   });
-  return { enLigne: okAny ? enLigne : null, toutesLues: okAny && toutes, nPhotos, prix, compte, couv, titre, etat, marque, taille, catalogue, couleur, cree };
+  return { enLigne: okAny ? enLigne : null, toutesLues: okAny && toutes, nPhotos, prix, compte, couv, titre, etat, marque, taille, catalogue, couleur, cree, aConfirmer, infoAConfirmer };
 };
 // ⟦→ ecrans/Ebay.jsx #21⟧
 function jumellesParPhoto(paires, estPris) {
@@ -23842,7 +23853,11 @@ const lireCarteLiaison = (k) => {
 // exécuté par scripts/audit-liaison-numero.cjs avec la vraie `prochainLibre`) ; ce qu'il lit et écrit lui est passé ici.
 // Les règles et les gestes, chargés à la demande (une fois), avec ce que l'app sait lire et écrire.
 let _liaisonVrm = null;
-const liaisonVrm = () => (_liaisonVrm || (_liaisonVrm = Promise.all([import('./liaisonActions.js'), import('./liaisonDonnees.js')]).then(([m, dd]) => { const D = dd.creerDonneesLiaison({ load, lireAnnoncesVintedEnLigne, chezMoiProposables, chezMoiEntrees, placesAnnonces, ouDansMeubles, lireBaseRelue, SUPABASE_URL,
+// (15 déc., relier-en-vente) Les preuves de vente (transactions + bordereaux, la lecture la plus lourde) ne sont lues pour le
+// parcours que quand il est OUVERT : le calcul de fond (le compte « à relier » de Ma journée, d'Annonces) n'en a pas besoin
+// — ses propositions ne viennent que des articles en ligne (budget-vitesse : +450 Ko à la 2ᵉ ouverture sinon).
+let _liaisonOuverte = false;
+const liaisonVrm = () => (_liaisonVrm || (_liaisonVrm = Promise.all([import('./liaisonActions.js'), import('./liaisonDonnees.js')]).then(([m, dd]) => { const D = dd.creerDonneesLiaison({ load, lireAnnoncesVintedEnLigne, chezMoiProposables, chezMoiEntrees, placesAnnonces, ouDansMeubles, lireBaseRelue, SUPABASE_URL, lirePreuvesVenteVinted, vendusVoulus: () => _liaisonOuverte,
     numeroEcritActif, numerotationPermise, isCloudReady, lireEnVol, CLES_ECRITURE_NUMEROS, saveTimers: _saveTimers, cleNum, numerosReserves, ajouterNumerosHorsEcran, prochainLibre, prefixeNumeros, entreePool, save, triPool, emettreClesRelues }); return m.creerLiaison({
   pret: () => isCloudReady(), proprio: () => (AUTH.user && AUTH.user.id) || '',
   lireCarte: lireCarteLiaison,
@@ -23885,6 +23900,40 @@ const ACTIONS_LIAISON = {
   propreDepuisListe: (x) => liaisonVrm().then((L) => L.propreDepuisListe(x)),
   // (19 nov.) Après SON lien eBay, sur SON clic CONFIRMÉ : « VRM-{n°} » écrit comme SKU chez eBay (route existante `sku`,
   // qui refuse un N° ambigu de la remise à zéro). Le lien tient alors tout seul. Aucun appel sans ce clic.
+  // (15 déc., relier-en-vente) Après SON lien vers un article VENDU : supprimer l'annonce de CE site, par le geste qui
+  // existait — Leboncoin « Supprimer » (`supprimerLbcAgir`, SA confirmation « sans retour », extension ou panneau), eBay
+  // la route `retirer` après SA confirmation (comme « À retirer ailleurs »), Vestiaire : l'annonce s'ouvre (à faire là-bas).
+  // Rien ne part sans SON toucher ET sa confirmation. Rend { ok, texte } (le texte se lit sous le bouton).
+  // La ligne courte d'une porte fermée (`texteCourt`, src/agir/Agir.jsx) : le bouton « Supprimer » du parcours est éteint
+  // d'avance quand la porte du compte de CETTE annonce dit non (src/agir/porte.js `useJugerCibles`, audit-agir-boutons).
+  texteCourtPorte: (v) => texteCourtAgir(v),
+  supprimerAnnonce: async ({ annonce, numero }) => {
+    if (!annonce || annonce.id == null) return { ok: false };
+    const n = String(numero || '');
+    if (annonce.plateforme === 'Leboncoin') {
+      const r = { id: String(annonce.id), compte: annonce.compte || '', numero: n, titre: annonce.titre || '' };
+      // Son issue : file acceptée ou panneau ouvert ⇒ fait ici ; annulé (SA confirmation refusée) ⇒ rien, on reste.
+      let res = null;
+      try { res = await supprimerLbcAgir(r, { confirmer: askConfirm, panneau: () => ouvrirPanneau({ site: 'leboncoin', compte: compteLbcDe(r) || '*', page: 'annonces', ids: [String(r.id)], action: 'supprimer' }) }); } catch (_) { return { ok: false }; }
+      return { ok: !!(res && (res.ok || res.panneau)) };
+    }
+    if (annonce.plateforme === 'eBay') {
+      const ok = await askConfirm({ title: tr('lia.vendu.ebayTitre', { numero: n }), desc: tr('lia.vendu.ebayDesc'), ok: tr('lia.vendu.ebayOui'), cancel: tr('lia.q.non'), danger: true, irreversible: true });
+      if (!ok) return { ok: false, annule: true };
+      if (__retraitEbayAutoTentes.has(String(annonce.id))) return { ok: false, texte: tr('lia.vendu.ebayDeja') };
+      __retraitEbayAutoTentes.add(String(annonce.id));
+      let code = 0, j = null;
+      try {
+        const r = await fetch('/api/ebay', { method: 'POST', headers: { 'content-type': 'application/json', ...enTeteSession() }, body: JSON.stringify({ action: 'retirer', itemId: String(annonce.id), confirme: true, ...corpsCompteEbay(annonce.compte) }) });
+        code = r && Number.isFinite(r.status) ? r.status : 0; j = await r.json().catch(() => null);
+      } catch (_) { code = 0; j = null; }
+      const issue = issueEbay(code, j);
+      if (issue.statut === 'refuse') __retraitEbayAutoTentes.delete(String(annonce.id));
+      return { ok: issue.statut === 'retire', texte: issue.texte || '' };
+    }
+    if (annonce.plateforme === 'Vestiaire' && annonce.lien) { try { window.open(String(annonce.lien), '_blank', 'noopener'); } catch (_) {} return { ok: true }; }
+    return { ok: false };
+  },
   ecrireSku: async ({ itemId, numero, compte }) => { try { const { j } = await appelEbay({ action: 'sku', itemId: String(itemId), numero: String(numero), ...corpsCompteEbay(compte || 'principal') }); _fichesEbayMemo.at = 0; return j && j.ok ? { ok: true, sku: j.sku || '' } : { ok: false, raison: (j && j.error) || '' }; } catch (_) { return { ok: false, raison: '' }; } },
 };
 const LiaisonSitesParesseux = aLaDemandeFeuille(() => import('./LiaisonSites.jsx'));
@@ -23893,7 +23942,7 @@ const LiaisonSitesParesseux = aLaDemandeFeuille(() => import('./LiaisonSites.jsx
 function LiaisonCoque() {
   const [cible, setCible] = React.useState(null);
   React.useEffect(() => {
-    const ouvrir = (e) => { const d = (e && e.detail) || {}; const art = d.article && d.article.id != null ? { id: String(d.article.id), numero: String(d.article.numero || '') } : null; setCible({ site: d.site || null, id: d.id != null ? String(d.id) : null, vue: d.vue || null, article: art, relier: d.relier || null, cles: Array.isArray(d.cles) ? d.cles : null, n: Date.now() }); chargerLiaison(true); };
+    const ouvrir = (e) => { const d = (e && e.detail) || {}; const art = d.article && d.article.id != null ? { id: String(d.article.id), numero: String(d.article.numero || '') } : null; _liaisonOuverte = true; setCible({ site: d.site || null, id: d.id != null ? String(d.id) : null, vue: d.vue || null, article: art, relier: d.relier || null, cles: Array.isArray(d.cles) ? d.cles : null, n: Date.now() }); chargerLiaison(true); };
     const parVc = (e) => { const d = e && e.detail; if (d && d.sens === 'vc' && d.id != null) ouvrir({ detail: { site: 'Vestiaire', id: String(d.id) } }); };
     // (20 nov.) SON toucher sur la proposition d'une rangée (`relierDepuisListe`, `queSurCeSite`) : le geste du parcours,
     // la proposition relue. Tout va bien ⇒ c'est fait (la pilule « Annuler » 10 s) ; une question, un refus, une liste qui a
@@ -23909,7 +23958,7 @@ function LiaisonCoque() {
     return () => { window.removeEventListener(EVT_OUVRIR_LIAISON, ouvrir); window.removeEventListener(EVT_OUVRIR_MEME_PHOTO, ouvrir); window.removeEventListener('vrm:lien-vc', parVc); window.removeEventListener(EVT_RELIER_LISTE, parListe); };
   }, []);
   if (!cible) return null;
-  const fermer = () => setCible(null);
+  const fermer = () => { _liaisonOuverte = false; setCible(null); };
   return <GardeEcran nom="liaison" feuille onFermer={fermer}>
     <LiaisonSitesParesseux key={cible.n} cible={cible} actions={ACTIONS_LIAISON} Photo={photoMemePhoto} Icon={Icon} onFermer={fermer}/>
   </GardeEcran>;

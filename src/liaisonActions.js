@@ -16,6 +16,8 @@
 //   memePhoto(force)       les propositions « même photo » (src/memePhoto.js), avec `autres`
 //   annoncesAutres()       { autres, illisibles } — ses annonces Leboncoin / eBay / Vestiaire
 //   pairesVinted()         { paires | null, toutesLues, sansNumero } — `[]` : un vendeur sans Vinted (ses annonces se relient entre elles)
+//                          + (15 déc.) `horsVente` : ses annonces « à confirmer » et VENDUES (vente prouvée), chacune avec son
+//                          `statut` (src/relierEnVente.js) ; `vendusLus: false` : les preuves de vente pas lues (dit)
 //   pistes()               { Leboncoin: [N°], Vestiaire: [N°] } publiées par VRM, annonce pas retrouvée
 //   douteux()              Set des N° portés par deux paires présentes
 //   numerosConnus()        Set de tous les N° de fiches connus (null = pas su)
@@ -53,11 +55,11 @@ export function creerLiaison(deps) {
       const ext = mp && Array.isArray(mp.autres) ? { autres: mp.autres, illisibles: mp.illisibles || [] } : await annoncesAutres().catch(() => null);
       if (proprio() !== qui) return null;
       const journal = lireCarte(CLE_LIAISON), faits = lireCarte(CLE_FAITS);
-      const res = construireLiaison({ autres: ext ? ext.autres : null, paires: vin ? vin.paires : null, memePhoto: mp, journal: journal || {}, faits: faits || {}, numerosDouteux: sur(douteux, new Set()), numerosConnus: sur(numerosConnus, null), cle: cleNum, marqueDe, pistes: pi });
+      const res = construireLiaison({ autres: ext ? ext.autres : null, paires: vin ? vin.paires : null, horsVente: vin && Array.isArray(vin.horsVente) ? vin.horsVente : [], memePhoto: mp, journal: journal || {}, faits: faits || {}, numerosDouteux: sur(douteux, new Set()), numerosConnus: sur(numerosConnus, null), cle: cleNum, marqueDe, pistes: pi });
       // (20 nov.) LA proposition de chaque annonce « à relier », montrée sur sa rangée (src/liaisonSites.js `propositionsDe`).
       const propositions = Object.fromEntries(propositionsDe(res, { cle: cleNum, marqueDe, numerosDouteux: sur(douteux, new Set()) }));
       const etat = { ...res, propositions, compteurEntree: journal === undefined ? null : compteurLiaison(res), autres: ext ? ext.autres : null, paires: vin ? vin.paires : null, illisibles: ext ? ext.illisibles || [] : ['Leboncoin', 'eBay', 'Vestiaire'],
-        vintedPartiel: !!(vin && vin.paires && vin.toutesLues === false), pairesSansNumero: (vin && vin.sansNumero) || 0, photosLues: !!(mp && mp.lu), at: Date.now(), gen: depart };
+        vintedPartiel: !!(vin && vin.paires && vin.toutesLues === false), vendusPasLus: !!(vin && vin.paires && vin.vendusLus === false), pairesSansNumero: (vin && vin.sansNumero) || 0, photosLues: !!(mp && mp.lu), at: Date.now(), gen: depart };
       at = Date.now();
       publier(etat);
       return etat;
