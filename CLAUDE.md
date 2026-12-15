@@ -477,12 +477,12 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **15 déc. · Ventes sur iPhone (ventes-iphone)** : rangée des sites entière (plus de défilement en hauteur), chaque site coché = « Tous », case choisie entière à l'écran, date d'abord, N° des ventes Vinted par identité (« N° ? » sinon), « Suspendue » (430) ⇒ Retours et litiges · `docs/passation/2026-12-15-ventes-iphone.md` · geste : aucun.
 - **15 déc. · Zéro défaut (zero-defaut-15dec)** : revue des écrans 390/1512 clair/sombre ; textes (… , « ex. », apostrophes, « » insécables, Retours traduit), Organisation, guichet, titres · `2026-12-15-zero-defaut.md` · geste : aucun.
 - **15 déc. · Favoris auto : le premier tout de suite (20 à 60 s), puis 1 à 2 min (favoris-direct, 5.653.0)** : Julien « Pk 25 mins fait direct », « Fait 1 a 2 mins » ; plafonds et gardes inchangés, le robot dit « J’envoie le premier maintenant » · `2026-12-15-favoris-direct.md` · geste : installer 5.653.0.
 - **15 déc. · N° suit l'article, filigrane sans éclaircir (numeros-filigrane)** : republiée à la main ⇒ attend son lien ; illisible ⇒ « N° X republiée ? » · `2026-12-15-numeros-filigrane.md` · geste : extension 5.652.0.
 - **15 déc. · Favoris auto : un lot au lieu du message seul, le robot dit tout (favoris-auto-lots, 5.651.0)** : agent (éteint par défaut) ⇒ 2 articles aimés ou plus par la même personne = UN message de lot (jamais sous les planchers, sinon invitation sans prix) ; « Tu as 4 nouveaux favoris… » → « 2/4 envoyés » → « Fait : … », arrêt = raison + geste, même phrase dans l'app · `2026-12-15-favoris-auto-lots.md` · geste : installer 5.651.0.
 - **14 déc. · Ordinateur sobre comme l'iPhone : colonne centrée, boutons du téléphone** · `historique-interface-stock.md` · geste : aucun.
-- **14 déc. · Republier : un bouton, puis le choix (republier-main-cote)** : « Avec l'extension » (porte dite, éteinte + geste) ou « À la main » (`ChoixRepublier`) ; filigrane posé photo par photo ; galerie : toutes en un partage ; retouche en direct (grand aperçu). `docs/passation/2026-12-14-republier-main-cote.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
