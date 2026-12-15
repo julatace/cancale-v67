@@ -3615,7 +3615,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **14 déc. · Fausse alerte « adresse de Vinted » coupée (sonde-fausse-alerte)** : une adresse en 404 ne sonne que si une donnée manque · `historique-securite-base-serveur.md` · geste : aucun.
 - **14 déc. · Achats remboursés ⇒ Annulés (prouvé), colis Irlande sans code : « n° + pièce d'identité »** · `2026-12-14-achats-rembourses.md` · geste : aucun.
 
-## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, chiffres-coherents)
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, republier-main-cote et chiffres-coherents)
 
 - **14 déc. · Publier un article pas encore posté (publier-article)** : « Publier » sur l'article d'En attente → site → fiche complète ; extension éteinte ⇒ « Enregistrer pour plus tard » (file `vrm_aussi_file`, part seule), annulable, lien « Voir » · `docs/passation/2026-12-14-publier-un-article.md` · geste : aucun.
 - **14 déc. · Orion lit toutes les annonces (pages du dressing assemblées jusqu'au total de Vinted)** · `historique-vinted-extension.md` · geste : ouvrir son dressing sur Orion, défiler jusqu'en bas.
@@ -3631,4 +3631,5 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 
 ## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, favoris-direct)
 
+- **14 déc. · Chiffres cohérents (audit #7 #9 #11 #20 #27)** : « prix manquants » nomme sa période (7 j · décembre · novembre · 2026 : une notion) ; seuils micro ≠ DAC7 (statut pas choisi : jamais « Fait ») ; jamais « au moins 0 % » ; Reçu en montant ; Factures/Déclarer sans saut. `docs/passation/2026-12-14-chiffres-coherents.md`. Geste : aucun.
 - **14 déc. · Vinted « <titre> a été livré » + « Ou utilise ce code : » lu (vinted-go-codes)** : code (ligne suivante, 5 langues), lieu, n° du lien de suivi, à retirer — jamais « retiré » ; même ligne que Vinted Go · `historique-colis-retraits.md` · geste : aucun.

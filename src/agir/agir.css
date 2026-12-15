@@ -142,3 +142,9 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 /* (7 déc., banc modifier-annonces) « Éditer les annonces » : « Annuler » ne se coupe jamais en deux lignes (« Annu / ler » à 390). */
 [data-modif-pied] [data-modif-annuler][data-modif-annuler] { white-space: nowrap !important; }
 [data-modif-tout] [data-modif-appliquer][data-modif-appliquer] { white-space: nowrap !important; flex: 1 0 auto; }
+
+/* (14 déc., republier-main-cote) LE CHOIX « Republier » : src/agir/ChoixRepublier.jsx — une phrase, deux rangées. La raison
+   d'une option éteinte : la ligne courte (cadenas) puis le geste à faire, en gris lisible (encre 2), jamais en couleur. */
+.vrm-crp-phrase { margin: 0 var(--n-marge, 16px) 12px; font-size: 14px; line-height: 20px; color: var(--n-encre-2, #6e6e73); }
+.vrm-crp-raison { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vrm-crp-geste { font-size: 12px; line-height: 16px; color: var(--n-encre-2, #6e6e73); white-space: normal; }

@@ -480,8 +480,8 @@ sans la fonction.
 ## 9. État actuel et décisions récentes
 - **15 déc. · Favoris auto : le premier tout de suite (20 à 60 s), puis 1 à 2 min (favoris-direct, 5.653.0)** : Julien « Pk 25 mins fait direct », « Fait 1 a 2 mins » ; plafonds et gardes inchangés, le robot dit « J’envoie le premier maintenant » · `2026-12-15-favoris-direct.md` · geste : installer 5.653.0.
 - **15 déc. · Favoris auto : un lot au lieu du message seul, le robot dit tout (favoris-auto-lots, 5.651.0)** : agent (éteint par défaut) ⇒ 2 articles aimés ou plus par la même personne = UN message de lot (jamais sous les planchers, sinon invitation sans prix) ; « Tu as 4 nouveaux favoris… » → « 2/4 envoyés » → « Fait : … », arrêt = raison + geste, même phrase dans l'app · `2026-12-15-favoris-auto-lots.md` · geste : installer 5.651.0.
+- **14 déc. · Republier : un bouton, puis le choix (republier-main-cote)** : « Avec l'extension » (porte dite, éteinte + geste) ou « À la main » (`ChoixRepublier`) ; filigrane posé photo par photo ; galerie : toutes en un partage ; retouche en direct (grand aperçu). `docs/passation/2026-12-14-republier-main-cote.md`. Geste : aucun.
 - **14 déc. · Observateur des recettes (ext. 5.650.0)** : SA publication / SON message aux favoris comparés à la recette de VRM (lecture seule). `2026-12-14-extension-favoris-vc.md`.
-- **14 déc. · Chiffres cohérents (audit #7 #9 #11 #20 #27)** : « prix manquants » nomme sa période (7 j · décembre · novembre · 2026 : une notion) ; seuils micro ≠ DAC7 (statut pas choisi : jamais « Fait ») ; jamais « au moins 0 % » ; Reçu en montant ; Factures/Déclarer sans saut. `docs/passation/2026-12-14-chiffres-coherents.md`. Geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
