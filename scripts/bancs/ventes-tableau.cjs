@@ -174,7 +174,10 @@ function verifierCases(m) {
       dit(!m.desactives, 'aucun bouton « Imprimer » désactivé');
       if (!tel) {
         dit(!!m.table && m.table.larg >= 0.85 * (m.zone - 48), `un tableau pleine largeur (${m.table && m.table.larg} / ${m.zone})`, m.texte);
-        dit(['numero', 'prix', 'date', 'transporteur', 'statut', 'limite'].every((c) => m.entetes.includes(c)) && m.entetes.indexOf('statut') < m.entetes.indexOf('limite'), 'colonnes N° · Prix · Date · Transporteur · Statut · Date limite', m.entetes);
+        // (14 déc., « simplifie ») La colonne Statut se tait quand elle dirait « À envoyer » sur CHAQUE ligne (c'est le segment choisi) ;
+        // présente, elle reste avant la date limite. Qu'elle revienne dès qu'une ligne diffère : banc ventes-email-sites (« Reçue par e-mail »).
+        const statutVu = m.entetes.includes('statut'), uniforme = m.lignes.length > 0 && m.lignes.every((l) => l.statut === 'envoyer');
+        dit(['numero', 'prix', 'date', 'transporteur', 'limite'].every((c) => m.entetes.includes(c)) && (statutVu ? m.entetes.indexOf('statut') < m.entetes.indexOf('limite') : uniforme), 'colonnes N° · Prix · Date · Transporteur · (Statut si les lignes diffèrent) · Date limite', m.entetes);
         dit(m.recherches === 1, `UNE recherche (${m.recherches})`);
         dit(!m.teteAncienne, 'plus de phrase-en-tête « … À ENVOYER · … SANS BORDEREAU »');
         dit(m.lignes.length > 0 && m.segN0 === m.lignes.length && String(m.segN0) === m.affiche && m.nombre === String(m.lignes.length), `les chiffres ne changent pas : segment ${m.segN0} = lignes ${m.lignes.length} = publié ${m.affiche}`);
@@ -183,7 +186,7 @@ function verifierCases(m) {
         dit(marques.size >= 8, `chaque transporteur représenté (${marques.size} logos : ${[...marques].join(', ')})`);
         dit(m.lignes.some((l) => !l.trCle), 'au moins une ligne sans transporteur lu (« — »)');
         // (4 déc.) le mot de la règle (`commande.statut.a_expedier`, celui de l'onglet et du panneau) : « À envoyer ».
-        dit(m.lignes.every((l) => /^À envoyer$/i.test(l.etiquette) && l.ton === 'ambre'), '« À envoyer » en étiquette ambre sur chaque ligne', m.lignes.slice(0, 3).map((l) => l.etiquette + ':' + l.ton));
+        dit(statutVu ? m.lignes.every((l) => /^À envoyer$/i.test(l.etiquette) && l.ton === 'ambre') : m.lignes.every((l) => !l.etiquette && l.statut === 'envoyer'), '« À envoyer » : étiquette ambre sur chaque ligne, ou dit une fois par le segment', m.lignes.slice(0, 3).map((l) => l.etiquette + ':' + l.ton + ':' + l.statut));
         const r = m.lignes;
         dit(r.every((x) => x.coche !== null) && r.filter((x) => x.bord === 'attente').every((x) => !x.coche && !x.dispo) && r.some((x) => x.coche === 1), 'cases = le lot : cochées d’office là où le bordereau est prêt, jamais sans bordereau', r.filter((x) => x.bord === 'attente' && x.coche).map((x) => x.cle));
         const nC = r.filter((x) => x.coche === 1).length;
