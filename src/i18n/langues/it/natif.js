@@ -12,6 +12,7 @@ export default {
   "natif.rangee.aideActions": "Freccia sinistra o clic destro: azioni",
   "natif.feuille.nom": "Foglio",
   "natif.feuille.agrandir": "Ingrandisci o riduci il foglio",
+  "natif.feuille.poignee": "Trascina in basso per chiudere",
   "natif.fermer": "Chiudi",
   "natif.annuler": "Annulla",
   "natif.recherche.nom": "Cerca",
