@@ -187,8 +187,14 @@ const ouvrirMain = async (pg, id) => {
     }
     await pg.waitForTimeout(300);
     if (process.env.DEBUG_RM) console.log('    menu ' + id + ' : ' + JSON.stringify(await pg.evaluate((g) => ({ ouvert: [...document.querySelectorAll('[data-ad-rangee]')].filter((x) => x.getAttribute('data-ad-ouvert') === '1').length, gestes: [...document.querySelectorAll('[data-ad-geste]')].map((x) => x.getAttribute('data-ad-geste') + (x.getBoundingClientRect().height ? '' : '(caché)')), url: location.href, feuilles: [...document.querySelectorAll('[role=dialog]')].map((x) => (x.getAttribute('aria-label') || x.textContent).slice(0, 40)) }), g)));
-    if (await pg.$('[data-ad-geste="action:recreer"]')) await clic(pg, '[data-ad-geste="action:recreer"]');
-    const vu = await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000);
+    // La fiche glisse encore en place : un toucher peut tomber à côté ⇒ on retouche (jamais deux choix).
+    let vu = null;
+    for (let essai = 0; essai < 3 && !vu && (await pg.$('[data-ad-geste="action:recreer"]')); essai++) {
+      if (essai) await pg.waitForTimeout(600);
+      await clic(pg, '[data-ad-geste="action:recreer"]');
+      vu = await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000);
+    }
+    if (!vu) vu = await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 1000);
     if (vu) await clic(pg, '[data-choix-republier-option="main"]');
     else { const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last(); await r.click({ timeout: 5000 }).catch(() => {}); }   // le code d'avant
   } else {
