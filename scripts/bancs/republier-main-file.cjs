@@ -295,7 +295,7 @@ async function enregistrer(pg, F, tel, dls) {
             const recVu = rec ? [...rec.childNodes].filter((n) => !(n.nodeType === 1 && n.classList.contains('vrm-sr'))).map((n) => n.textContent).join('').trim() : '';
             return { anneauVert: an ? vert(getComputedStyle(an).stroke) : null, etatsVerts: et.filter((e) => vert(getComputedStyle(e).color)).length, recap: recVu, bouton: bt ? bt.innerText.trim() : null }; }, F);
           dit(vp && vp.anneauVert === false && vp.etatsVerts === 0, `V ${T} article ${k + 1} : aucun vert sur l’étape Photos (anneau, « Vérifiée »)`, vp);
-          dit(vp && !/\d/.test(vp.recap) && vp.bouton && !/\d/.test(vp.bouton), `V ${T} article ${k + 1} : le nombre de photos dit une fois (ligne « ${vp && vp.recap} », bouton « ${vp && vp.bouton} »)`, vp);
+          dit(vp && vp.recap && !/\d/.test(vp.recap) && !(vp.bouton && /\d/.test(vp.bouton)), `V ${T} article ${k + 1} : le nombre de photos dit une fois (ligne « ${vp && vp.recap} », bouton « ${vp && vp.bouton} »)`, vp);
           const fichiers = await enregistrer(pg, F, tel, dls);
           const lus = []; for (const f of fichiers) lus.push(await lire(f.octets));
           const suivi = await attendre(pg, (id) => { const r = JSON.parse(localStorage.getItem('vrm_repub_main') || '{}')[id]; return r && r.marqueId && r.photosAt ? r : null; }, 6000, IDS[k]);
