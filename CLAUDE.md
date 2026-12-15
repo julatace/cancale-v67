@@ -477,11 +477,11 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **15 déc. · Relier : d'abord les articles en vente (relier-en-vente)** : en vente seuls par défaut ; « à confirmer » (> 24 h) à part ; vendus (PROUVÉS) repliés, « Vendu sur Vinted — supprime l'annonce Leboncoin », relier un vendu = question, puis SON geste de suppression · `2026-12-15-relier-en-vente.md` · geste : aucun.
 - **15 déc. · N° suit l'article, filigrane sans éclaircir (numeros-filigrane)** : republiée à la main ⇒ attend son lien ; illisible ⇒ « N° X republiée ? » · `2026-12-15-numeros-filigrane.md` · geste : extension 5.652.0.
 - **15 déc. · Favoris auto : un lot au lieu du message seul, le robot dit tout (favoris-auto-lots, 5.651.0)** : agent (éteint par défaut) ⇒ 2 articles aimés ou plus par la même personne = UN message de lot (jamais sous les planchers, sinon invitation sans prix) ; « Tu as 4 nouveaux favoris… » → « 2/4 envoyés » → « Fait : … », arrêt = raison + geste, même phrase dans l'app · `2026-12-15-favoris-auto-lots.md` · geste : installer 5.651.0.
 - **14 déc. · Ordinateur sobre comme l'iPhone : colonne centrée, boutons du téléphone** · `historique-interface-stock.md` · geste : aucun.
 - **14 déc. · Republier : un bouton, puis le choix (republier-main-cote)** : « Avec l'extension » (porte dite, éteinte + geste) ou « À la main » (`ChoixRepublier`) ; filigrane posé photo par photo ; galerie : toutes en un partage ; retouche en direct (grand aperçu). `docs/passation/2026-12-14-republier-main-cote.md`. Geste : aucun.
-- **14 déc. · Observateur des recettes (ext. 5.650.0)** : SA publication / SON message aux favoris comparés à la recette de VRM (lecture seule). `2026-12-14-extension-favoris-vc.md`.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
