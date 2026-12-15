@@ -1,0 +1,243 @@
+// ════════════════════════════════════════════════════════════════════════════
+//  BANC — PRÉPARER À L'AVANCE, LE ROBOT DEMANDE, ON PUBLIE (15 déc., ext. 5.656.0 `publierpret`)
+//
+//  Julien : « On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans l'extension et dans VRM […] préparer
+//  ça à l'avance. Dès qu'on allume l'extension, le robot demande pour publier et on publie. » Le VRAI panneau (vrm-badge.js +
+//  vrm-publier.js), le VRAI robot (vrm-capte.js) et le VRAI fond (background.js en vm, `_pont-panneau.cjs`), base inventée.
+//   P1  « ?vrm=panneau&page=publier » : la carte « À publier » s'ouvre, les articles numérotés (photo, N°, titre, état) ;
+//   P2  la fiche : chaque champ (titre, catégorie, prix, prix mini, marque, taille, état, couleurs, matière, colis,
+//       description) ; une saisie part au fond et revient « Enregistré dans VRM » ; la base a la saisie (`vrm_fiches_modifs`) ;
+//   P3  la catégorie : l'ARBRE servi par Vinted (`vinted_catalogue`), du haut à la feuille ; la recherche ;
+//   P4  « Plus tard » : la tâche attend le robot (rien ne part) ;
+//   R1  le robot, à l'allumage : « 2 articles prêts à publier. Je les publie ? » + la pile + [Publier] [Plus tard] [Voir] ;
+//       celui d'un autre compte n'est pas proposé ;
+//   R2  « Publier » : « C'est parti… », puis « 1/2 en ligne · N° 41 » (sur l'identifiant rendu), « La suivante vers… »,
+//       puis le bilan « Fini : 2 sur 2 en ligne. » ;
+//   R3  « Plus tard » : « D'accord. Je redemanderai… », la question ne revient pas à la page suivante ;
+//   cibles ≥ 44 px dans la fiche, rien ne déborde, aucune erreur de page.
+//  Images : 390 (tactile) et 1512, clair et sombre. `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant ⇒ rouge.
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+require('./_porte-banc.cjs');
+const { chromium } = require('playwright');
+const path = require('path'), fs = require('fs');
+const P = require('./_pont-panneau.cjs');
+const arg = (n) => { const a = process.argv.find((x) => x.startsWith('--' + n + '=')); return a ? a.slice(n.length + 3) : null; };
+const SORTIE = arg('sortie') || (process.env.BANC_CAPTURES ? path.join(process.env.BANC_CAPTURES, 'publier-pret') : path.join(__dirname, 'captures', 'publier-pret'));
+const TAILLES = (arg('tailles') || '390,1512').split(',');
+const THEMES = (arg('themes') || 'clair,sombre').split(',');
+let ko = 0, ok = 0;
+const dit = (bon, quoi, detail) => { if (bon) { ok++; console.log(`  ✅ ${quoi}`); } else { ko++; console.log(`  ❌ ${quoi}${detail ? ' — ' + String(detail).slice(0, 500) : ''}`); } };
+const VIGNETTE = (teinte) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="#EDEBE7"/><path d="M14 78c10-2 22-10 30-22 4-6 12-8 18-4l10 7c8 5 18 8 30 8 6 0 8 4 8 9v6H14z" fill="${teinte}"/><path d="M14 84h96v8H14z" fill="#fff"/></svg>`;
+const IMG = (t) => 'data:image/svg+xml;base64,' + Buffer.from(VIGNETTE(t)).toString('base64');
+const IMG_JPEG = 'data:image/jpeg;base64,' + Buffer.from('vignette-inventee').toString('base64');
+
+// Un arbre de catégories INVENTÉ, de la forme que Vinted sert (`catalogs` imbriqués).
+const ARBRE = { catalogs: [
+  { id: 5, title: 'Hommes', catalogs: [{ id: 1231, title: 'Chaussures', catalogs: [{ id: 1242, title: 'Baskets', catalogs: [] }, { id: 1238, title: 'Bottes', catalogs: [] }, { id: 1233, title: 'Sandales', catalogs: [] }] }, { id: 2050, title: 'Vêtements', catalogs: [{ id: 76, title: 'Sweats', catalogs: [] }] }] },
+  { id: 1904, title: 'Femmes', catalogs: [{ id: 16, title: 'Chaussures', catalogs: [{ id: 2632, title: 'Baskets', catalogs: [] }] }] },
+] };
+const fiche = (id, numero, o = {}) => Object.assign({ id, numero, origine: 'en-attente', titre: '', description: '', categorie: '', marque: '', taille: '', etat: '', couleurs: [], colis: '', prix: null, creeAt: new Date(Date.now() - Number(numero) * 60000).toISOString(), depot: { photos: ['p1', 'p2'], couverture: 'p1' } }, o);
+function lignesBanc(FA, cleNum) {
+  const f41 = fiche('ea41aaaaa', '41', { titre: 'Nike Air Max 90 blanches 42', description: 'Portées deux fois, semelle propre, boîte d’origine.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Nike', taille: '42', etat: 'Très bon état', couleurs: ['Blanc'], colis: 'moyen', prix: 65 });
+  const f42 = fiche('ea42aaaaa', '42', { titre: 'Adidas Samba OG noires 41', description: 'Très bon état, lacets neufs, aucune trace.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Adidas', taille: '41', etat: 'Très bon état', couleurs: ['Noir'], colis: 'moyen', prix: 70 });
+  const f43 = fiche('ea43aaaaa', '43', { titre: 'New Balance 550 crème', marque: 'New Balance', taille: '43' });
+  const f44 = fiche('ea44aaaaa', '44', { titre: 'Puma Suede bleues 40', description: 'Bon état, quelques marques sur le daim.', categorie: 'Hommes > Chaussures > Baskets', marque: 'Puma', taille: '40', etat: 'Bon état', couleurs: ['Bleu'], colis: 'moyen', prix: 45 });
+  const t = Date.now() - 3 * 3600e3;
+  const j41 = FA.faDemande({ site: 'vinted', brouillon: f41.id, numero: '41', compte: P.UID, attendre: true }, null, t, cleNum);
+  const j42 = FA.faDemande({ site: 'vinted', brouillon: f42.id, numero: '42', compte: P.UID, attendre: true }, null, t + 1000, cleNum);
+  const j44 = FA.faDemande({ site: 'vinted', brouillon: f44.id, numero: '44', compte: '222', attendre: true }, null, t + 2000, cleNum);
+  return { lignes: {
+    vrm_fiches_neuves_banc: null,
+    vrm_aussi_file: { v: 1, rev: 1, jobs: { [j41.cle]: j41.job, [j42.cle]: j42.job, [j44.cle]: j44.job } },
+    vinted_catalogue: { corps: JSON.stringify(ARBRE) },
+    studio_photos_41: { numero: '41', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_42: { numero: '42', photos: [{ id: 'p1', img: IMG_JPEG }] },
+    studio_photos_43: { numero: '43', photos: [{ id: 'p1', img: IMG_JPEG }] }, studio_photos_44: { numero: '44', photos: [{ id: 'p1', img: IMG_JPEG }] },
+  }, fiches: { [f41.id]: f41, [f42.id]: f42, [f43.id]: f43, [f44.id]: f44 }, cles: [j41.cle, j42.cle, j44.cle] };
+}
+async function monde(FA, cleNum) {
+  const L = lignesBanc(FA, cleNum);
+  delete L.lignes.vrm_fiches_neuves_banc;
+  const m = await P.monde({ lignes: L.lignes, store: { vrmChoixComptes: { [P.UID]: { choix: 'oui', login: 'shop_sophie', at: Date.now() - P.J } } } });
+  const main = m.f.lignes.main.data || m.f.lignes.main; main.vrm_fiches_neuves = L.fiches;
+  // La publication sur Vinted elle-même (le dépôt du formulaire) est jugée ailleurs (audit-atelier-publier, banc publier-article) :
+  // ici elle rend l'issue qu'un site rendrait, par le MÊME chemin d'écriture de la file (`faEcrire`, `faApres`, `prApresTache`).
+  const C = m.f.ctx; m.publies = [];
+  C.relaisSessionOwner = async () => P.OWNER;   // la session VRM du banc (la base cloisonnée n'est pas sondée ici)
+  C.lireVentesProuvees = async () => ({ echec: false, vendus: new Set() });
+  C.faVintedTache = async (p) => {
+    m.publies.push(p.job.numero);
+    await C.faEcrire(p.cle, (x) => (x.etat === 'attente' ? Object.assign(x, { etat: 'en-cours', maj: Date.now() }) : null));
+    const r = { etat: 'publiee', id: '77' + p.job.numero + '000', lien: 'https://www.vinted.fr/items/77' + p.job.numero + '000' };
+    await C.faEcrire(p.cle, (x) => C.faApres(x, r, Date.now()));
+    await C.prApresTache(p.job, r);
+    return { fait: p.cle };
+  };
+  return { m, L };
+}
+// Dans la page : le robot (racine ouverte par le pont) et la carte « À publier » du panneau.
+const LIRE_ROBOT = () => {
+  const h = document.querySelector('vrm-robot'); const r = h && h.shadowRoot; if (!r) return null;
+  const c = r.querySelector('[data-coin]');
+  return { pub: c ? c.getAttribute('data-pub') || '' : '', k: c ? c.getAttribute('data-pub-k') || '' : '', prets: c ? c.getAttribute('data-pub-prets') || '' : '', dit: ((r.querySelector('[data-dit]') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+    fiches: Array.from(r.querySelectorAll('[data-fiches] .fiche')).map((f) => f.textContent.replace(/\s+/g, ' ').trim()),
+    boutons: Array.from(r.querySelectorAll('[data-dit] button, .acts button')).map((b) => (b.textContent || '').trim()) };
+};
+const LIRE_PANNEAU = () => {
+  const h = document.getElementById('vrm-badge'); const r = h && h.shadowRoot; if (!r) return null;
+  const q = (s) => r.querySelector(s);
+  const vis = (el) => !!(el && el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).display !== 'none');
+  const sec = q('[data-pret]'); const carte = q('.carte');
+  const ctl = Array.from(r.querySelectorAll('[data-pret] button, [data-pret] input, [data-pret] select, [data-pret] textarea')).filter(vis).filter((b) => !b.closest('.pb-fil') && !b.closest('summary'));
+  return { pret: sec ? sec.getAttribute('data-pret') : null, n: sec ? sec.getAttribute('data-pret-n') : null,
+    lignes: Array.from(r.querySelectorAll('[data-pret-ouvrir]')).map((b) => b.textContent.replace(/\s+/g, ' ').trim()),
+    fiche: q('[data-pret-fiche]') ? q('[data-pret-fiche]').getAttribute('data-pret-fiche') : null,
+    manque: q('[data-pret-fiche]') ? q('[data-pret-fiche]').getAttribute('data-pret-manque') : null,
+    champs: Array.from(r.querySelectorAll('[data-pret-ligne]')).map((x) => x.getAttribute('data-pret-ligne')),
+    cat: (q('[data-pret-cat]') || {}).textContent || '',
+    noeuds: Array.from(r.querySelectorAll('[data-pret-noeud],[data-pret-feuille]')).map((b) => b.getAttribute('data-pret-noeud') || b.getAttribute('data-pret-feuille')),
+    absent: !!q('[data-pret-cat-absent]'),
+    statut: q('[data-pret-statut]') ? { k: q('[data-pret-statut]').getAttribute('data-pret-statut'), t: q('[data-pret-statut]').textContent } : null,
+    publier: q('[data-pret-publier="maintenant"]') ? { off: q('[data-pret-publier="maintenant"]').disabled } : null,
+    petits: ctl.filter((b) => b.getBoundingClientRect().height < 40).map((b) => (b.getAttribute('data-pret-champ') || b.className || b.tagName) + ':' + Math.round(b.getBoundingClientRect().height)),
+    debord: document.documentElement.scrollWidth > window.innerWidth || !!(carte && carte.scrollWidth > carte.clientWidth + 1) };
+};
+async function attendre(pg, lire, cond, max = 8000) {
+  const fin = Date.now() + max; let e = null;
+  while (Date.now() < fin) { e = await pg.evaluate(lire).catch(() => null); if (e && cond(e)) return e; await pg.waitForTimeout(80); }
+  return e;
+}
+const sr = (pg, sel, fn) => pg.evaluate(({ sel, fn }) => { const h = document.getElementById('vrm-badge'); const el = h && h.shadowRoot && h.shadowRoot.querySelector(sel); if (!el) return false; new Function('el', fn)(el); return true; }, { sel, fn });
+const clic = async (pg, sel) => { const r = await sr(pg, sel, 'el.click()'); await pg.waitForTimeout(250); return r; };
+const poser = async (pg, sel, v) => { const r = await sr(pg, sel, `el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));`); await pg.waitForTimeout(250); return r; };
+const clicRobot = (pg, sel) => pg.evaluate((s) => { const h = document.querySelector('vrm-robot'); const b = h && h.shadowRoot && h.shadowRoot.querySelector(s); if (b) b.click(); return !!b; }, sel);
+async function teinter(pg, theme) { if (theme === 'sombre') await pg.evaluate(() => { document.body.style.background = '#121212'; document.body.style.color = '#ddd'; }); }
+const ligneBase = (m, id) => { const l = m.f.lignes[id]; return l && l.data ? l.data : l; };
+
+async function sceneRobot(nav, FA, cleNum, cfg, theme, photos) {
+  const { m } = await monde(FA, cleNum);
+  const t = await P.ouvrir(nav, m, Object.assign({}, cfg, { robot: true, scheme: theme === 'sombre' ? 'dark' : 'light' }));
+  const nom = `${cfg.largeur} ${theme}`;
+  const photo = async (n) => { if (!photos) return; fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-${n}.png`) }); };
+  try {
+    await teinter(t.pg, theme);
+    const e1 = await attendre(t.pg, LIRE_ROBOT, (e) => e.pub === 'question' && e.fiches.length > 0 && /\?$/.test(e.dit), 15000);
+    dit(!!e1 && e1.pub === 'question' && /^2 articles prêts à publier\. Je les publie \?/.test(e1.dit) && e1.fiches.length === 2 && /N° 41/.test(e1.fiches.join(' ')) && !/N° 44/.test(e1.fiches.join(' ')),
+      `${nom} · R1 à l'allumage : « 2 articles prêts à publier. Je les publie ? », la pile (N° 41, 42), jamais l'article d'un autre compte`, JSON.stringify(e1));
+    dit(!!e1 && ['Publier', 'Plus tard', 'Voir'].every((b) => e1.boutons.includes(b)), `${nom} · R1 trois gestes : Publier · Plus tard · Voir`, e1 && JSON.stringify(e1.boutons));
+    dit(!m.publies.length, `${nom} · R1 rien ne part avant SON « Publier »`, JSON.stringify(m.publies));
+    await t.pg.waitForTimeout(500); await photo('1-question');
+    await clicRobot(t.pg, '[data-pub-oui]');
+    const e2 = await attendre(t.pg, LIRE_ROBOT, (e) => /un par un\.$/.test(e.dit), 8000);
+    dit(!!e2 && /C’est parti : je les publie un par un\./.test(e2.dit), `${nom} · R2 « C'est parti : je les publie un par un. »`, e2 && e2.dit);
+    await photo('2-parti');
+    const e3 = await attendre(t.pg, LIRE_ROBOT, (e) => /1\/2 en ligne · N° 41/.test(e.dit), 15000);
+    dit(!!e3 && m.publies.join(',') === '41', `${nom} · R2 « 1/2 en ligne · N° 41 » (l'identifiant rendu par le site), une seule partie`, JSON.stringify({ e3, p: m.publies }));
+    await t.pg.waitForTimeout(300); await photo('3-un-en-ligne');
+    const e4 = await attendre(t.pg, LIRE_ROBOT, (e) => /La suivante vers/.test(e.dit), 15000);
+    dit(!!e4 && m.publies.length === 1, `${nom} · R2 « La suivante vers HH:MM. » (1 à 3 min au hasard), la suivante attend`, JSON.stringify({ e4, p: m.publies }));
+    await photo('4-suivante');
+    const sl = m.f.ctx.chrome.storage.local; const s = (await sl.get('vrmRobotPub')).vrmRobotPub; if (s) { s.prochain = Date.now() - 1; await sl.set({ vrmRobotPub: s }); }
+    const e5 = await attendre(t.pg, LIRE_ROBOT, (e) => /Fini : 2 sur 2 en ligne\./.test(e.dit), 20000);
+    dit(!!e5 && m.publies.join(',') === '41,42' && e5.pub === 'fini' && e5.k === '2/2', `${nom} · R2 le bilan « Fini : 2 sur 2 en ligne. »`, JSON.stringify({ e5, p: m.publies }));
+    await t.pg.waitForTimeout(300); await photo('5-fini');
+    const j44 = ligneBase(m, 'vrm_aussi_file').jobs['vinted:44'];
+    dit(j44 && j44.etat === 'attente' && !j44.confirme, `${nom} · R2 l'article de l'autre compte attend toujours`, JSON.stringify(j44));
+    dit(!t.erreurs.length, `${nom} · aucune erreur de page`, JSON.stringify(t.erreurs));
+  } finally { await t.fermer(); }
+}
+async function sceneRobotTard(nav, FA, cleNum, cfg, theme, photos) {
+  const { m } = await monde(FA, cleNum);
+  const t = await P.ouvrir(nav, m, Object.assign({}, cfg, { robot: true, scheme: theme === 'sombre' ? 'dark' : 'light' }));
+  const nom = `${cfg.largeur} ${theme}`;
+  try {
+    await teinter(t.pg, theme);
+    await attendre(t.pg, LIRE_ROBOT, (e) => e.pub === 'question', 12000);
+    await clicRobot(t.pg, '[data-pub-tard]');
+    const e = await attendre(t.pg, LIRE_ROBOT, (x) => /Je redemanderai/.test(x.dit), 6000);
+    dit(!!e && e.pub === 'plus-tard' && !m.publies.length, `${nom} · R3 « Plus tard » : « D'accord. Je redemanderai à la prochaine ouverture. », rien ne part`, JSON.stringify(e));
+    if (photos) { fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.waitForTimeout(300); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-6-plus-tard.png`) }); }
+    await t.pg.reload(); await t.fermer();
+    const t2 = await P.ouvrir(nav, m, Object.assign({}, cfg, { robot: true, scheme: theme === 'sombre' ? 'dark' : 'light' }));
+    try {
+      const e2 = await attendre(t2.pg, LIRE_ROBOT, (x) => x.pub === 'question', 4000);
+      dit(!e2 || e2.pub !== 'question', `${nom} · R3 la page suivante : la question ne revient pas`, JSON.stringify(e2));
+    } finally { await t2.fermer(); }
+  } catch (x) { await t.fermer(); throw x; }
+}
+async function scenePanneau(nav, FA, cleNum, cfg, theme, photos) {
+  const { m } = await monde(FA, cleNum);
+  const t = await P.ouvrir(nav, m, Object.assign({}, cfg, { scheme: theme === 'sombre' ? 'dark' : 'light', url: 'https://www.vinted.fr/catalog?vrm=panneau&page=publier' }));
+  const nom = `${cfg.largeur} ${theme}`;
+  const photo = async (n) => { if (!photos) return; fs.mkdirSync(SORTIE, { recursive: true }); await t.pg.waitForTimeout(250); await t.pg.screenshot({ path: path.join(SORTIE, `${cfg.largeur}-${theme}-${n}.png`) }); };
+  try {
+    await teinter(t.pg, theme);
+    let a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 10000);
+    if (!a || a.pret !== 'liste') { await t.montrer(); a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'liste', 8000); }
+    dit(!!a && a.pret === 'liste' && a.lignes.length === 4 && /N°\s*43/.test(a.lignes.join(' | ')) && /Manque/.test(a.lignes.join(' ')) && /le robot demandera/.test(a.lignes.join(' ')),
+      `${nom} · P1 « page=publier » ouvre « À publier » : 4 articles numérotés, ce qui manque nommé, « le robot demandera »`, JSON.stringify(a));
+    await photo('p1-liste');
+    await clic(t.pg, '[data-pret-ouvrir="ea43aaaaa"]');
+    a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.pret === 'fiche', 4000);
+    const attendus = ['titre', 'categorie', 'prix', 'min', 'marque', 'taille', 'etat', 'couleur', 'couleur2', 'matiere', 'colis', 'description'];
+    dit(!!a && a.fiche === 'ea43aaaaa' && attendus.every((k) => a.champs.includes(k)) && /categorie/.test(a.manque) && a.publier && a.publier.off,
+      `${nom} · P2 la fiche N° 43 : tous les champs, le manque dit, « Publier maintenant » éteint tant qu'il manque`, JSON.stringify(a));
+    await photo('p2-fiche');
+    dit(!a.petits.length && !a.debord, `${nom} · P2 cibles ≥ 40 px, rien ne déborde`, JSON.stringify({ p: a.petits, d: a.debord }));
+    await poser(t.pg, '[data-pret-champ="prix"]', '89,90');
+    a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.statut && e.statut.k === 'ok', 6000);
+    const mods = ligneBase(m, 'vrm_fiches_modifs');
+    dit(!!a && /Enregistré dans VRM/.test(a.statut.t) && mods && mods.fiches && mods.fiches.ea43aaaaa && mods.fiches.ea43aaaaa.prix && mods.fiches.ea43aaaaa.prix.v === 89.9,
+      `${nom} · P2 le prix saisi ⇒ « ✓ Enregistré dans VRM », la base l'a (89,90 €)`, JSON.stringify({ s: a && a.statut, mods }));
+    await photo('p2b-enregistre');
+    // P3 : la catégorie dans l'arbre servi par Vinted.
+    await clic(t.pg, '[data-pret-cat-choisir]');
+    a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.length > 0 || e.absent, 5000);
+    dit(!!a && JSON.stringify(a.noeuds) === '["Hommes","Femmes"]', `${nom} · P3 « Choisir » : le haut de l'arbre de Vinted`, JSON.stringify(a && a.noeuds));
+    await clic(t.pg, '[data-pret-noeud="Hommes"]'); await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.includes('Chaussures'), 4000);
+    await clic(t.pg, '[data-pret-noeud="Chaussures"]'); a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.includes('Baskets'), 4000);
+    await photo('p3-arbre');
+    await clic(t.pg, '[data-pret-noeud="Baskets"]');
+    a = await attendre(t.pg, LIRE_PANNEAU, (e) => /Hommes > Chaussures > Baskets/.test(e.cat) && e.statut && e.statut.k === 'ok', 6000);
+    const mods2 = ligneBase(m, 'vrm_fiches_modifs');
+    dit(!!a && mods2.fiches.ea43aaaaa.categorie && mods2.fiches.ea43aaaaa.categorie.v === 'Hommes > Chaussures > Baskets', `${nom} · P3 la feuille choisie : « Hommes > Chaussures > Baskets », enregistrée`, JSON.stringify(a && a.cat));
+    await clic(t.pg, '[data-pret-cat-choisir]');
+    await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.length > 0, 4000);
+    await t.pg.waitForTimeout(700);   // les réponses des saisies précédentes reviennent (le panneau se redessine)
+    await sr(t.pg, '[data-pret-cat-q]', "el.value = 'bask'; el.dispatchEvent(new Event('input', { bubbles: true }));");
+    a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.noeuds.length === 2, 4000);
+    dit(!!a && a.noeuds.every((x) => /Baskets/.test(x)), `${nom} · P3 la recherche « bask » : les deux feuilles « Baskets »`, JSON.stringify(a && a.noeuds));
+    await clic(t.pg, '[data-pret-cat-choisir]');
+    // Le reste, puis « Plus tard ».
+    for (const [k, v] of [['description', 'Crème, très propres, semelle intacte.'], ['etat', 'Très bon état']]) await poser(t.pg, `[data-pret-champ="${k}"]`, v);
+    await poser(t.pg, '[data-pret-couleur="0"]', 'Beige');
+    await clic(t.pg, '[data-pret-colis="moyen"]');
+    a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.manque === '' && e.publier && !e.publier.off, 8000);
+    dit(!!a && a.manque === '' && a.publier && !a.publier.off, `${nom} · P2 tout rempli : plus rien ne manque, « Publier maintenant » s'allume`, JSON.stringify(a));
+    await photo('p4-prete');
+    await clic(t.pg, '[data-pret-publier="robot"]');
+    a = await attendre(t.pg, LIRE_PANNEAU, (e) => e.statut && e.statut.k === 'garde', 6000);
+    const j43 = ligneBase(m, 'vrm_aussi_file').jobs['vinted:43'];
+    dit(!!a && j43 && j43.attendre === true && !j43.confirme && j43.compte === P.UID && !m.publies.length, `${nom} · P4 « Plus tard » : « Prêt. Le robot te demandera à l'ouverture. », la tâche attend (compte de l'onglet)`, JSON.stringify({ s: a && a.statut, j43 }));
+    await photo('p5-plus-tard');
+    dit(!t.erreurs.length, `${nom} · aucune erreur de page`, JSON.stringify(t.erreurs));
+  } finally { await t.fermer(); }
+}
+
+(async () => {
+  const R = P.RACINE;
+  const FA = await import('file://' + path.join(R, 'src/enAttente/fileAussi.js'));
+  const cleNum = (v) => { let s = String(v == null ? '' : v).trim().toUpperCase().replace(/[\s\-_.]/g, ''); if (/^\d+$/.test(s)) s = String(parseInt(s, 10)); return s; };
+  const nav = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox', '--no-proxy-server'] });
+  try {
+    for (const larg of TAILLES) for (const theme of THEMES) {
+      const cfg = larg === '390' ? { largeur: 390, hauteur: 844, mobile: true, orion: true } : { largeur: 1512, hauteur: 900 };
+      console.log(`— ${larg} ${theme}`);
+      try { await sceneRobot(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène robot`, e && e.stack); }
+      try { await sceneRobotTard(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène « Plus tard »`, e && e.stack); }
+      try { await scenePanneau(nav, FA, cleNum, cfg, theme, true); } catch (e) { dit(false, `${larg} ${theme} · scène panneau`, e && e.stack); }
+    }
+  } finally { await nav.close(); }
+  console.log(`\n${ko ? '❌' : '✅'} banc publier-pret : ${ok} verts, ${ko} rouge(s) — captures : ${SORTIE}`);
+  process.exit(ko ? 1 : 0);
+})().catch((e) => { console.log('❌ ' + (e && e.stack || e)); process.exit(1); });

@@ -21,6 +21,8 @@
 // 3. LA SÉRIE. Après « Publier », la série dit où elle en est (`prSerie`) : en ligne (identifiant rendu par le site), en
 //    cours, en attente, arrêtée (avec SA raison) — jamais « en ligne » sans l'identifiant.
 
+import { manquesDepot } from '../depot/regles.js';
+
 const PR_ID = 'vrm_fiches_modifs';
 const PR_CHAMPS = ['titre', 'description', 'categorie', 'marque', 'modele', 'taille', 'etat', 'couleurs', 'matieres', 'colis', 'prix', 'min'];
 const PR_COLIS = ['petit', 'moyen', 'grand'];
@@ -81,6 +83,9 @@ const heureChamp = (f, k) => { const m = f && f.majChamps && typeof f.majChamps 
 // LA fiche vue partout : la fiche de l'app, et chaque champ du panneau PLUS RÉCENT que la dernière saisie de l'app.
 function prFicheEffective(fiche, entree) {
   if (!fiche || typeof fiche !== 'object') return fiche;
+  return prAvecDescriptionType(prFusion(fiche, entree));
+}
+function prFusion(fiche, entree) {
   const e = entree && typeof entree === 'object' ? entree : null;
   if (!e) return fiche;
   let f = null;
@@ -162,11 +167,12 @@ function prConfirmer(jobs, cles, maintenant, site, compte) {
 function prSerie(jobs, cles) {
   const J = jobs && typeof jobs === 'object' ? jobs : {};
   const l = (Array.isArray(cles) ? cles : []).map((c) => ({ cle: s(c), j: J[s(c)] || null }));
-  const r = { n: l.length, enLigne: [], enCours: [], attente: [], arretes: [], fini: false };
+  const r = { n: l.length, enLigne: [], enBrouillon: [], enCours: [], attente: [], arretes: [], fini: false };
   for (const { cle, j } of l) {
     const num = s(j && j.numero) || s(cle.split(':')[1]);
     if (!j) { r.arretes.push({ numero: num, code: 'absente', raison: '' }); continue; }
     if (j.etat === 'fait' && /^[\w-]{1,40}$/.test(s(j.id))) r.enLigne.push({ numero: num, lien: s(j.lien) });
+    else if (j.etat === 'brouillon') r.enBrouillon.push({ numero: num, lien: s(j.lien), id: s(j.id) });
     else if (j.etat === 'en-cours') r.enCours.push({ numero: num });
     else if (j.etat === 'attente') r.attente.push({ numero: num, raison: s(j.raison) });
     else r.arretes.push({ numero: num, code: s(j.code) || s(j.etat), etat: s(j.etat), raison: s(j.raison) });
@@ -175,4 +181,81 @@ function prSerie(jobs, cles) {
   return r;
 }
 
-export { PR_ID, PR_CHAMPS, PR_COLIS, prValeur, prLigne, prModifier, prFicheEffective, prEffectives, prReplie, prRetirer, prAttend, prPretsPour, prConfirmer, prSerie };
+
+// ── 4. « FICHE PRÊTE À 100 % » (15 déc., choix de Julien) ─────────────────────────────────────────────────────────────
+// Ce que le SITE exige vraiment pour publier (src/depot/regles.js `manquesDepot` : photos, catégorie, prix, taille si la
+// catégorie en a une, état, marque, titre, description sans case vide, couleur, colis), rangé dans l'ordre où il le
+// remplit : le PREMIER champ manquant est nommé (« Il manque : la taille »), les autres sous « Pourquoi ? ».
+const PR_ORDRE = ['photos', 'categorie', 'prix', 'taille', 'etat', 'marque', 'titre', 'description', 'couleurs', 'colis'];
+function prEtat(fiche, nPhotos) {
+  const m = manquesDepot(fiche || {}, Number(nPhotos) || 0, 'publier').manque;
+  const manque = PR_ORDRE.filter((k) => m.includes(k)).concat(m.filter((k) => !PR_ORDRE.includes(k)));
+  return { prete: !manque.length, manque, premier: manque[0] || '' };
+}
+// Les photos rangées pour le dépôt (le nombre posé sur la fiche), la même lecture partout.
+const prNPhotos = (f) => (f && f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0);
+
+// ── 5. TA DESCRIPTION TYPE (15 déc., choix de Julien) ─────────────────────────────────────────────────────────────────
+// SON texte habituel, écrit une fois (`vrm_description_type`), avec des cases {marque} {modèle} {taille} {état} {N°}.
+// Simple remplacement (aucune IA). Une case dont la valeur manque reste écrite (sans accent : « {etat} ») : la règle du
+// dépôt la voit et la NOMME (« Il manque : la description ») — jamais une valeur inventée. {N°} : une seule fois (la
+// suivante est ôtée : jamais deux N° dans une description, la règle `numerodescription` lit LE N° de la fin).
+// La fiche garde le modèle et le dernier rendu (`descType`) : tant que la description EST ce rendu (il n'y a pas
+// touché), elle suit les champs ; dès qu'il la retouche, elle est à lui et n'est plus jamais réécrite.
+const PR_CASES = { marque: 'marque', modele: 'modele', taille: 'taille', etat: 'etat', 'n°': 'numero', no: 'numero', num: 'numero' };
+const sansAccent = (x) => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function prDescriptionType(modele, fiche) {
+  const f = fiche && typeof fiche === 'object' ? fiche : {};
+  let n = 0;
+  return String(modele == null ? '' : modele).replace(/\r/g, '').slice(0, 5000).replace(/\{\s*(N°|[A-Za-zÀ-ÿ_]{2,20})\s*\}/g, (tout, k0) => {
+    const k = PR_CASES[k0 === 'N°' ? 'n°' : sansAccent(k0)];
+    if (!k) return tout;
+    if (k === 'numero') { n++; if (n > 1) return ''; return s(f.numero) || '{N°}'; }
+    return s(f[k]) || `{${k}}`;
+  }).replace(/[ \t]+\n/g, '\n').trim();
+}
+function prAvecDescriptionType(fiche) {
+  const f = fiche;
+  const d = f && f.descType && typeof f.descType === 'object' && typeof f.descType.modele === 'string' ? f.descType : null;
+  if (!d) return f;
+  const actuelle = String(f.description == null ? '' : f.description);
+  if (actuelle.trim() && actuelle !== d.rendu) return f;   // retouchée par lui : à lui
+  const rendu = prDescriptionType(d.modele, f);
+  if (rendu === actuelle && rendu === d.rendu) return f;
+  return Object.assign({}, f, { description: rendu, descType: { modele: d.modele, rendu } });
+}
+// À la création d'un article : SA description type posée, seulement si la description est vide (jamais écrasée).
+function prPoserDescriptionType(fiche, modele) {
+  if (!fiche || typeof fiche !== 'object' || !s(modele) || s(fiche.description)) return fiche;
+  return prAvecDescriptionType(Object.assign({}, fiche, { description: '', descType: { modele: String(modele).slice(0, 5000), rendu: '' } }));
+}
+
+// ── 6. LA SÉRIE AU HASARD, PAR PETITS GROUPES (15 déc., choix de Julien ; règle Discrétion du 12 nov.) ──────────────────
+// Entre deux articles : 60 à 180 s au hasard, jamais deux fois le même délai dans une série ; après un petit groupe
+// (3 à 5 articles, tiré), une pause plus longue (8 à 15 min). `alea()` ∈ [0, 1[ (Math.random dans l'extension).
+function prProchainDelai(serie, alea = Math.random) {
+  const S = serie && typeof serie === 'object' ? serie : {};
+  const deja = new Set((Array.isArray(S.delais) ? S.delais : []).map(Number));
+  const groupe = Number(S.groupe) >= 3 && Number(S.groupe) <= 5 ? Number(S.groupe) : 3 + Math.floor(alea() * 3);
+  const faits = (Number(S.dansGroupe) || 0) + 1;
+  const long = faits >= groupe;
+  const [a, b] = long ? [480, 900] : [60, 180];
+  let sec = a + Math.floor(alea() * (b - a + 1));
+  for (let i = 0; deja.has(sec) && i < 400; i++) sec = sec >= b ? a : sec + 1;
+  return { ms: sec * 1000, sec, long, delais: [...deja, sec].slice(-60), groupe: long ? 3 + Math.floor(alea() * 3) : groupe, dansGroupe: long ? 0 : faits };
+}
+// SON « Arrêter » : les articles de la série pas encore partis reviennent « en attente de son accord » (rien n'est annulé,
+// rien ne part) ; ce qui est en cours finit (un dépôt n'est jamais coupé au milieu).
+function prArreter(jobs, cles, maintenant) {
+  const J = Object.assign({}, jobs && typeof jobs === 'object' ? jobs : {});
+  let n = 0;
+  for (const c of Array.isArray(cles) ? cles : []) {
+    const j = J[s(c)];
+    if (!j || j.etat !== 'attente' || !(Number(j.confirme) > 0)) continue;
+    const x = Object.assign({}, j, { attendre: true, maj: Number(maintenant) || 0 }); delete x.confirme; delete x.confirmePar;
+    J[s(c)] = x; n++;
+  }
+  return { jobs: J, n };
+}
+
+export { PR_ORDRE, prEtat, prNPhotos, prDescriptionType, prAvecDescriptionType, prPoserDescriptionType, prProchainDelai, prArreter, PR_ID, PR_CHAMPS, PR_COLIS, prValeur, prLigne, prModifier, prFicheEffective, prEffectives, prReplie, prRetirer, prAttend, prPretsPour, prConfirmer, prSerie };

@@ -9358,9 +9358,10 @@ function vrmVerifVisible(sel) {
       const page = PAGES_LIEN[String(p.get('page') || '').toLowerCase()] || 'accueil';
       const ids = String(p.get('ids') || '').split(',').map((x) => x.trim()).filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 200);
       let action = String(p.get('action') || '').toLowerCase();
+      const publier = String(p.get('page') || '').toLowerCase() === 'publier' || action === 'publier';   // 5.656 : lu AVANT que l'adresse soit nettoyée
       if (!ACTIONS_LIEN.includes(action)) action = p.get('page') === 'republier' ? 'republier' : p.get('page') === 'prix' ? 'baisser' : '';
       try { for (const k of ['vrm', 'page', 'ids', 'action']) p.delete(k); const q = p.toString(); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
-      return { page, ids, action, publier: String(p.get('page') || '').toLowerCase() === 'publier' || String(p.get('action') || '').toLowerCase() === 'publier' };
+      return { page, ids, action, publier };
     } catch (_) { return null; }
   }
   const lienPanneau = lireLienPanneau();

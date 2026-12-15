@@ -61,6 +61,11 @@ export function photosDepot(fiche, studio) {
   return { photos: out, erreur: '' };
 }
 
+// (15 déc., « Fiche prête à 100 % ») La taille n'est demandée que si la catégorie en a une. Une catégorie inconnue (vide)
+// la DEMANDE (pas su ≠ non). Les catégories sans taille de Vinted : sacs, bijoux, montres, lunettes, petite maroquinerie,
+// maison, beauté, livres, jouets — lues sur le chemin de la catégorie (« Femmes > Sacs > Sacs à main »).
+const RE_SANS_TAILLE = /(^|[\s>/])(sacs?|bijoux|montres?|lunettes(?: de soleil)?|portefeuilles?|porte-?cles|maroquinerie|maison|beaute|parfums?|livres?|jouets?|jeux)(\s|$|>|\/)/;
+export const tailleDemandee = (categorie) => { const c = plat(categorie).replace(/[-]/g, '-'); return !c || !RE_SANS_TAILLE.test(c); };
 // Ce qui manque pour déposer : les champs (clés de CHAMPS_DEPOT) — pour `mode` 'publier' TOUS, pour 'brouillon' ceux que
 // VRM exige (photos, titre, prix). `nPhotos` : les photos rangées pour le dépôt. Une description qui garde une variable
 // de modèle sans valeur (« {taille} ») MANQUE (nommée par `variables`).
@@ -75,7 +80,7 @@ export function manquesDepot(fiche, nPhotos, mode = 'publier') {
     description: desc.length >= DESCRIPTION_DEPOT_MIN && !variablesRestantes(desc).length,
     categorie: !!str(f.categorie),
     marque: !!str(f.marque),
-    taille: !!str(f.taille),
+    taille: !!str(f.taille) || !tailleDemandee(f.categorie),   // (15 déc.) une catégorie sans taille (sac, bijou…) ne la demande pas
     etat: ETATS_DEPOT.some((e) => plat(e) === plat(f.etat)),
     couleurs: couleursDe(f).length > 0,
     colis: Object.prototype.hasOwnProperty.call(COLIS_DEPOT, str(f.colis)),

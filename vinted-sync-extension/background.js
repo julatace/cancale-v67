@@ -47201,6 +47201,7 @@ var __gardesApp = (() => {
     PR_CHAMPS: () => PR_CHAMPS,
     PR_COLIS: () => PR_COLIS,
     PR_ID: () => PR_ID,
+    PR_ORDRE: () => PR_ORDRE,
     RAISONS_SAUT: () => RAISONS_SAUT,
     RF_CODES_ARRET: () => RF_CODES_ARRET,
     RF_ECART_MIN: () => RF_ECART_MIN,
@@ -47237,13 +47238,20 @@ var __gardesApp = (() => {
     planSite: () => planSite,
     pointureExacte: () => pointureExacte,
     poserSourceVend: () => poserSourceVend,
+    prArreter: () => prArreter,
     prAttend: () => prAttend,
+    prAvecDescriptionType: () => prAvecDescriptionType,
     prConfirmer: () => prConfirmer,
+    prDescriptionType: () => prDescriptionType,
     prEffectives: () => prEffectives,
+    prEtat: () => prEtat,
     prFicheEffective: () => prFicheEffective,
     prLigne: () => prLigne,
     prModifier: () => prModifier,
+    prNPhotos: () => prNPhotos,
+    prPoserDescriptionType: () => prPoserDescriptionType,
     prPretsPour: () => prPretsPour,
+    prProchainDelai: () => prProchainDelai,
     prSerie: () => prSerie,
     prValeur: () => prValeur,
     prendreDepart: () => prendreDepart,
@@ -49945,6 +49953,11 @@ ${lettre[1]}`;
     }
     return { photos: out, erreur: "" };
   }
+  var RE_SANS_TAILLE = /(^|[\s>/])(sacs?|bijoux|montres?|lunettes(?: de soleil)?|portefeuilles?|porte-?cles|maroquinerie|maison|beaute|parfums?|livres?|jouets?|jeux)(\s|$|>|\/)/;
+  var tailleDemandee = (categorie) => {
+    const c = plat(categorie).replace(/[-]/g, "-");
+    return !c || !RE_SANS_TAILLE.test(c);
+  };
   function manquesDepot(fiche, nPhotos, mode = "publier") {
     const f = fiche || {};
     const m = [];
@@ -49957,7 +49970,8 @@ ${desc}`);
       description: desc.length >= DESCRIPTION_DEPOT_MIN && !variablesRestantes(desc).length,
       categorie: !!str8(f.categorie),
       marque: !!str8(f.marque),
-      taille: !!str8(f.taille),
+      taille: !!str8(f.taille) || !tailleDemandee(f.categorie),
+      // (15 déc.) une catégorie sans taille (sac, bijou…) ne la demande pas
       etat: ETATS_DEPOT.some((e) => plat(e) === plat(f.etat)),
       couleurs: couleursDe(f).length > 0,
       colis: Object.prototype.hasOwnProperty.call(COLIS_DEPOT, str8(f.colis)),
@@ -50208,6 +50222,9 @@ ${desc}`);
   };
   function prFicheEffective(fiche, entree) {
     if (!fiche || typeof fiche !== "object") return fiche;
+    return prAvecDescriptionType(prFusion(fiche, entree));
+  }
+  function prFusion(fiche, entree) {
     const e = entree && typeof entree === "object" ? entree : null;
     if (!e) return fiche;
     let f = null;
@@ -50256,7 +50273,7 @@ ${desc}`);
   function prSerie(jobs, cles) {
     const J = jobs && typeof jobs === "object" ? jobs : {};
     const l = (Array.isArray(cles) ? cles : []).map((c) => ({ cle: s(c), j: J[s(c)] || null }));
-    const r = { n: l.length, enLigne: [], enCours: [], attente: [], arretes: [], fini: false };
+    const r = { n: l.length, enLigne: [], enBrouillon: [], enCours: [], attente: [], arretes: [], fini: false };
     for (const { cle, j } of l) {
       const num2 = s(j && j.numero) || s(cle.split(":")[1]);
       if (!j) {
@@ -50264,12 +50281,75 @@ ${desc}`);
         continue;
       }
       if (j.etat === "fait" && /^[\w-]{1,40}$/.test(s(j.id))) r.enLigne.push({ numero: num2, lien: s(j.lien) });
+      else if (j.etat === "brouillon") r.enBrouillon.push({ numero: num2, lien: s(j.lien), id: s(j.id) });
       else if (j.etat === "en-cours") r.enCours.push({ numero: num2 });
       else if (j.etat === "attente") r.attente.push({ numero: num2, raison: s(j.raison) });
       else r.arretes.push({ numero: num2, code: s(j.code) || s(j.etat), etat: s(j.etat), raison: s(j.raison) });
     }
     r.fini = r.n > 0 && !r.enCours.length && !r.attente.length;
     return r;
+  }
+  var PR_ORDRE = ["photos", "categorie", "prix", "taille", "etat", "marque", "titre", "description", "couleurs", "colis"];
+  function prEtat(fiche, nPhotos) {
+    const m = manquesDepot(fiche || {}, Number(nPhotos) || 0, "publier").manque;
+    const manque = PR_ORDRE.filter((k) => m.includes(k)).concat(m.filter((k) => !PR_ORDRE.includes(k)));
+    return { prete: !manque.length, manque, premier: manque[0] || "" };
+  }
+  var prNPhotos = (f) => f && f.depot && Array.isArray(f.depot.photos) ? f.depot.photos.length : 0;
+  var PR_CASES = { marque: "marque", modele: "modele", taille: "taille", etat: "etat", "n°": "numero", no: "numero", num: "numero" };
+  var sansAccent = (x) => String(x).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function prDescriptionType(modele, fiche) {
+    const f = fiche && typeof fiche === "object" ? fiche : {};
+    let n = 0;
+    return String(modele == null ? "" : modele).replace(/\r/g, "").slice(0, 5e3).replace(/\{\s*(N°|[A-Za-zÀ-ÿ_]{2,20})\s*\}/g, (tout, k0) => {
+      const k = PR_CASES[k0 === "N°" ? "n°" : sansAccent(k0)];
+      if (!k) return tout;
+      if (k === "numero") {
+        n++;
+        if (n > 1) return "";
+        return s(f.numero) || "{N°}";
+      }
+      return s(f[k]) || `{${k}}`;
+    }).replace(/[ \t]+\n/g, "\n").trim();
+  }
+  function prAvecDescriptionType(fiche) {
+    const f = fiche;
+    const d = f && f.descType && typeof f.descType === "object" && typeof f.descType.modele === "string" ? f.descType : null;
+    if (!d) return f;
+    const actuelle = String(f.description == null ? "" : f.description);
+    if (actuelle.trim() && actuelle !== d.rendu) return f;
+    const rendu = prDescriptionType(d.modele, f);
+    if (rendu === actuelle && rendu === d.rendu) return f;
+    return Object.assign({}, f, { description: rendu, descType: { modele: d.modele, rendu } });
+  }
+  function prPoserDescriptionType(fiche, modele) {
+    if (!fiche || typeof fiche !== "object" || !s(modele) || s(fiche.description)) return fiche;
+    return prAvecDescriptionType(Object.assign({}, fiche, { description: "", descType: { modele: String(modele).slice(0, 5e3), rendu: "" } }));
+  }
+  function prProchainDelai(serie, alea = Math.random) {
+    const S = serie && typeof serie === "object" ? serie : {};
+    const deja = new Set((Array.isArray(S.delais) ? S.delais : []).map(Number));
+    const groupe = Number(S.groupe) >= 3 && Number(S.groupe) <= 5 ? Number(S.groupe) : 3 + Math.floor(alea() * 3);
+    const faits = (Number(S.dansGroupe) || 0) + 1;
+    const long = faits >= groupe;
+    const [a, b] = long ? [480, 900] : [60, 180];
+    let sec = a + Math.floor(alea() * (b - a + 1));
+    for (let i = 0; deja.has(sec) && i < 400; i++) sec = sec >= b ? a : sec + 1;
+    return { ms: sec * 1e3, sec, long, delais: [...deja, sec].slice(-60), groupe: long ? 3 + Math.floor(alea() * 3) : groupe, dansGroupe: long ? 0 : faits };
+  }
+  function prArreter(jobs, cles, maintenant) {
+    const J = Object.assign({}, jobs && typeof jobs === "object" ? jobs : {});
+    let n = 0;
+    for (const c of Array.isArray(cles) ? cles : []) {
+      const j = J[s(c)];
+      if (!j || j.etat !== "attente" || !(Number(j.confirme) > 0)) continue;
+      const x = Object.assign({}, j, { attendre: true, maj: Number(maintenant) || 0 });
+      delete x.confirme;
+      delete x.confirmePar;
+      J[s(c)] = x;
+      n++;
+    }
+    return { jobs: J, n };
   }
   return __toCommonJS(stdin_exports);
 })();
