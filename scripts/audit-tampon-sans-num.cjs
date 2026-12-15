@@ -3,7 +3,7 @@
 // Julien : « reconnaissance par le numéro d'identifiant de l'annonce, jamais par le titre, j'ai plusieurs fois le même article ».
 // Exécute les VRAIES règles (src/impression/tampons.js, src/lotSelection.js) et lit le branchement de l'aperçu
 // (src/impression/ApercuAvantImpression.jsx, commentaires retirés). Ce qu'il exige :
-//   S1 sans N° prouvé, le cartouche écrit l'ÉTAT donné, jamais le titre (toutes cases cochées comprises) ;
+//   S1 (13 déc., remplace le 5 déc.) sans N° prouvé, le cartouche écrit « N° ? » et le titre (cases du réglage) ;
 //   S2 avec un N°, le titre reste à côté de lui (cases du réglage) ;
 //   S3 chaque ligne du lot d'un AUTRE site porte l'identité de SON annonce (`annonceId`) — jamais déduite du titre ;
 //   S4 l'aperçu : « Relier » seulement HORS Vinted (décision du 2 déc.), par `ouvrirLiaison` sur `annonceId` ;
@@ -25,12 +25,13 @@ const sans = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/[
 const lire = (f) => { try { return fs.readFileSync(path.join(SRC, f), 'utf8'); } catch (_) { return ''; } };
 
 const MUTATIONS = [
-  ['src/impression/tampons.js', "  if (!n) return { numero: '', titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true };", '', 'S1 titre seul remis'],
-  ['src/impression/tampons.js', "titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true }", "titre: String(sansNum == null ? '' : sansNum).trim(), sansNum: true }", 'S1b état imprimé case N° éteinte'],
+  ['src/impression/tampons.js', "  if (sansN) return { numero: cc.num ? '?' : '', titre: titreOut, sansNum: true };", "  if (sansN) return { numero: '', titre: titreOut, sansNum: true };", 'S1 « N° ? » retiré'],
+  ['src/impression/tampons.js', "  if (sansN) return { numero: cc.num ? '?' : '', titre: titreOut, sansNum: true };", "  if (sansN) return { numero: cc.num ? '?' : '', titre: '', sansNum: true };", 'S1 titre retiré (le 5 déc.)'],
   ['src/lotSelection.js', "      annonceId: String((x.x && x.x.itemId) || o.itemId || '') };", "      annonceId: '' };", 'S3 Leboncoin sans identité'],
   ['src/impression/ApercuAvantImpression.jsx', "{!attenteVinted(itCourant) && NOM_SITE_APX[itCourant.site] ? (", "{NOM_SITE_APX[itCourant.site] || itCourant.site === 'vinted' ? (", 'S4 « Relier » sur Vinted'],
   ['src/ecrans/Impression.js', "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille, sansNum: sansNumTampon(imp.site, title) });", "const contenu = texteDuCartouche(imp.ts.contenu, { numero, titre: title, taille: imp.taille });", 'S5 chemin A4 sans état'],
   ['src/App.jsx', "const sansNumTampon = (site, titre = '') => etiquetteSansNum(titre, { avec: (t) => tr('tampons.apx.titreNumQ', { titre: t }), seul: tr('tampons.apx.numQ') });", "const sansNumTampon = (site) => (site === 'vinted' ? tr('vl.attenteVinted') : tr('tampons.apx.sansNum'));", 'S6 « Attente Vinted » remis'],
+  ['src/impression/tampons.js', "  if (etiquetteSans) return { numero: '', titre: etiquetteSans, sansNum: true };", "", 'S6 l’étiquette de l’appelant ignorée'],
   ['src/impression/tampons.js', "  if (t.length <= max) return t;", "  return t;", 'S6 titre jamais coupé'],
   ['src/ecrans/Impression.js', "sansNum: sansNumTampon(imp && imp.site, titre) })", "sansNum: sansNumTampon(imp && imp.site) })", 'S6 chemin thermique sans le titre'],
   ['src/impression/ApercuAvantImpression.jsx', "<b data-impr-apercu-etiquette=\"\">{etiquetteDe(itCourant)}</b>", "<b>{tr('vl.attenteVinted')}</b>", 'S6 l’aperçu redit « Attente Vinted »'],
@@ -44,11 +45,15 @@ async function principal() {
   const T = await import(pathToFileURL(path.join(SRC, 'src/impression/tampons.js')).href + '?t=' + Date.now());
   const L = await import(pathToFileURL(path.join(SRC, 'src/lotSelection.js')).href + '?t=' + Date.now());
   const tout = { num: true, titre: true, taille: true };
-  const a = T.texteDuCartouche(tout, { numero: '', titre: 'Adidas Handball Spezial marron', taille: '38', sansNum: 'Attente Vinted' });
+  // (14 déc., intégration) sans étiquette de l'appelant : la règle du 13 déc. ; avec l'étiquette « <titre> · N° ? » : S6.
+  const a = T.texteDuCartouche(tout, { numero: '', titre: 'Adidas Handball Spezial marron', taille: '38', sansNum: '' });
   const b = T.texteDuCartouche(tout, { numero: ' ', titre: 'Adidas Handball Spezial marron', taille: '38' });
-  dit(a.numero === '' && a.titre === 'Attente Vinted' && b.titre === '' && !/Adidas/.test(a.titre + b.titre), 'S1 sans N° : l’état, jamais le titre', { a, b });
+  // ⚠️ (13 déc., Julien : « tu mets simplement le titre et le numéro point d'interrogation ») REMPLACE le 5 déc. : « N° ? » + le titre.
+  dit(a.numero === '?' && /^Adidas Handball Spezial marron/.test(a.titre) && a.titre !== 'Attente Vinted' && b.numero === '?' && /Adidas/.test(b.titre) && a.sansNum === true, 'S1 sans N° : « N° ? » et le titre, jamais un N° deviné', { a, b });
   const eteint = T.texteDuCartouche({ num: false, titre: true, taille: true }, { numero: '', titre: 'Adidas Handball Spezial marron', taille: '38', sansNum: 'Attente Vinted' });
-  dit(eteint.numero === '' && eteint.titre === '', 'S1b case N° éteinte : ni l’état ni le titre (le bordereau reste tel quel)', eteint);
+  dit(eteint.numero === '' && /Adidas/.test(eteint.titre), 'S1b case N° éteinte : pas de « N° ? », le titre seul (ses cases)', eteint);
+  const sansTitre = T.texteDuCartouche({ num: true, titre: false, taille: false }, { numero: '', titre: 'Adidas Handball Spezial marron' });
+  dit(sansTitre.numero === '?' && sansTitre.titre === '', 'S1c case titre éteinte : « N° ? » seul', sansTitre);
   const c = T.texteDuCartouche(tout, { numero: '261', titre: 'Adidas Handball Spezial marron', taille: '38' });
   dit(c.numero === '261' && /Adidas Handball Spezial marron/.test(c.titre), 'S2 avec un N° : le titre à côté de lui', c);
   const lbc = L.ligneLotAutre({ __autre: 'lbc', key: 'k1', x: { itemId: 3200000001, titre: 'Air Max' }, o: {} }, 0, {});

@@ -134,7 +134,9 @@ const vgJson = (evs) => JSON.stringify({ tracking_events: evs.map((e, i) => ({ i
   const app = lit('src/App.jsx'), widget = lit('api/widget.js'), rappels = lit('api/ship-reminders.js'), lecture = lit('api/_lib/transporteurs-lecture.js');
   dit(/avecNumerosVc = \(d\)[^\n]*departs: departsCarte\(\)/.test(app), 'app : chaque lecture Vestiaire porte les départs (`avecNumerosVc`) — Colis, Ma journée, la cloche, Ventes');
   // (8 nov., « à envoyer » prouvé) La règle Vinted vit dans api/_lib/depart-vente.js (`ventesPartiesParPreuve`, qui appelle `departProuve`).
-  dit(/partisVinted\.get\(String\(b\.transaction\)\)/.test(app) && /ventesPartiesParPreuve\(\{[\s\S]{0,400}departs: vcLoc0\.departs/.test(app), 'app : Vinted, `bordShipped` lit la même règle (`ventesPartiesParPreuve` → `departProuve`)');
+  // (14 déc., stock-sortie-auto N° 213) les arguments sont posés une fois (`args`) et servis à `ventesPartiesParPreuve` ET à
+  // `preuvesDepartStock` (la sortie du Stock) : la même règle, la même source des départs.
+  dit(/partisVinted\.get\(String\(b\.transaction\)\)/.test(app) && (/ventesPartiesParPreuve\(\{[\s\S]{0,400}departs: vcLoc0\.departs/.test(app) || /const args = \{[\s\S]{0,400}departs: vcLoc0\.departs[\s\S]{0,2000}?const m = ventesPartiesParPreuve\(args\)/.test(app)), 'app : Vinted, `bordShipped` lit la même règle (`ventesPartiesParPreuve` → `departProuve`)');
   dit(/ventesPartiesParPreuve\([^)]*departs,/.test(widget) && /departs \}/.test(widget) && /like\.depart_\*/.test(widget), 'widget : Vinted et Vestiaire lisent les départs');
   dit(/ventesPartiesParPreuve\([\s\S]{0,300}departs: d\.departs/.test(rappels) && (rappels.match(/like\.depart_\*/g) || []).length >= 2, 'rappels (matin, soir, bilan) : Vinted et Vestiaire lisent les départs');
   dit(/passageDeparts\(/.test(lecture) && /MAX_DEPARTS_CRON/.test(rappels), 'le serveur lit les départs au passage de l’app ET au cron');

@@ -26,7 +26,7 @@ export default {
   "tsc.compta.oui": "Para tu contabilidad, fuera de tus totales.",
   "tsc.compta.non": "Sus ventas declaradas ya no podrán probarse.",
   "tsc.extension": "La extensión no lo volverá a captar.",
-  "tsc.pourquoi": "La cuenta se aparta antes de borrar: la extensión deja de captarla, aunque siga abierta en tu navegador. Para recuperarla: Cuentas vinculadas → «Mostrar todo». Lo que la extensión haya reescrito en los últimos 5 minutos se borra en el siguiente inicio. No se borra nada en Vinted.",
+  "tsc.pourquoi": "La cuenta se aparta antes de borrar: la extensión deja de captarla, aunque siga abierta en tu navegador. Para recuperarla: Mis cuentas → «Mostrar todo». Lo que la extensión haya reescrito en los últimos 5 minutos se borra en el siguiente inicio. No se borra nada en Vinted.",
   "tsc.rallume": "Esta cuenta está reactivada en el panel de la extensión. Ocúltala allí primero (✕).",
   "tsc.rallumePasSu": "No se sabe si la extensión la volvería a captar. Reinténtalo.",
   "tsc.copie": "Descargar una copia antes",

@@ -3548,25 +3548,45 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **12 déc. · Vestiaire comme Vinted, brouillon qui attend (vc-favoris-comme-vinted-12dec)** : « J'aime » Vestiaire dans la fenêtre de Vinted (`vrmActionVc`) ; Favoris, lots lisibles ; republier avec mise en ligne planifiée ⇒ l'écran reste et dit l'heure. `2026-12-12-vc-favoris-comme-vinted.md`. Geste : installer l'extension.
 - **13 déc. · Tuto « Relier ma boîte » avec voix (tuto-boite-13dec)** : feuille animée qui joue les étapes de SA messagerie, voix du navigateur (jamais compacte), légende toujours écrite ; iCloud + étape transporteurs. `2026-12-13-tuto-boite.md`. Geste : aucun.
 - **13 déc. · Publiée sans filigrane ⇒ VRM propose un N° (sans-filigrane-13dec)** : SA décision remplace, pour CE cas, le N° neuf muet et « aucune suggestion » du 11 déc. ; Ma journée demande, SON « Oui » (ou SON N°, refusé si pris ⇒ autre N° proposé, ou « B… ») le pose. `2026-12-13-sans-filigrane.md`. Geste : aucun.
-
-(Déplacée de CLAUDE.md §9 le 14 déc.)
 - **13 déc. · Leboncoin : boîte entière, catégories par chemin (ext. 5.643.0, lbc-boite-categories-13dec)** : toute la liste de la messagerie dans Messages (plus seulement les fils ouverts), plus jamais en `lbcraw` ; chemin Vinted → catégorie Leboncoin mesurée, rubrique tenue au dépôt. `2026-12-13-lbc-boite-categories.md`. Geste : installer l'extension.
-
-(Déplacée de CLAUDE.md §9 le 14 déc., ext-automatismes)
-- **13 déc. · « L'acheteur a annulé » lu dans l'e-mail (annulation-email-13dec)** : SA décision fait l'exception à « Commande mise à jour sans action » : annulation CONSTATÉE, reliée par la conversation du lien (jamais le titre) ⇒ `vente_annulee_email_{tx}` ; l'app la voit revenue (stock, hors à expédier et CA) sauf liste relue après. `2026-12-13-annulation-email.md`. Geste : aucun.
 - **13 déc. · Pop-up en île, aux couleurs du thème (ile-retour-13dec)** : SA décision (« c'est des pop-up comme ça. Parfait ») : la capsule fine d'avant le 12 déc. revient pour TOUTES les notifications (une file, `src/natif/ile.js`), fond = carte du thème, texte = son encre ; remplace la carte d'iPhone du 12 déc. `2026-12-13-ile-retour.md`. Geste : aucun.
-(Déplacée de CLAUDE.md §9 le 14 déc., argent-recu-encaissement)
+- **13 déc. · Sortir de Paramètres ramène à l'accueil (sortir-parametres-13dec)** : la croix du Menu ne ramène plus dans Paramètres (boucle de sa vidéo), le prénom partout, « Enregistrement… » seulement après SON geste. `2026-12-13-sortir-parametres.md`. Geste : aucun.
+- **13 déc. · « L'acheteur a annulé » lu dans l'e-mail (annulation-email-13dec)** : SA décision fait l'exception à « Commande mise à jour sans action » : annulation CONSTATÉE, reliée par la conversation du lien (jamais le titre) ⇒ `vente_annulee_email_{tx}` ; l'app la voit revenue (stock, hors à expédier et CA) sauf liste relue après. `2026-12-13-annulation-email.md`. Geste : aucun.
+- **13 déc. · Ma journée : indicateurs jour · semaine · mois (stats-journee-13dec)** : CA, ventes, panier, bénéfice, délai, marge, top marque ; au mois CA/jour, ventes/jour, écoulement — chacun de son propriétaire, « — » si pas su. `2026-12-13-stats-journee.md`. Geste : aucun.
+- **13 déc. · Statistiques d'achats (stats-achats-13dec)** : SA demande (« combien je dépense par jour, par marque ») : Achats ⋯ et Argent → Statistiques, une source `vrm_achats_stats` (annulés écartés, prix manquant ⇒ « au moins », marque lue ou « pas lue »). `2026-12-13-stats-achats.md`. Geste : aucun.
+- **13 déc. · Compta : chaque année, lecture des dates + estimation (compta-estimation-13dec)** : SA décision : « 12 ventes datées sur 67 · lecture en cours » par année ; vente Vinted pas encore datée placée au mois de VENTE, « dont X € estimés » à part ; URSSAF à déclarer et registre STRICTS, l'estimation dite à côté. `2026-12-13-compta-estimation.md`. Geste : aucun.
 
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **13 déc. · Ventes et Achats comme Kops (ligne-transport)** : sous chaque vente SON transporteur (logo + nom, JAMAIS le point relais — sa décision), sous chaque achat en route le transporteur et SON point d'arrivée (suivi de SA transaction) ; statuts sur une ligne ; ext. 5.645 : le point de « Détails » (nouvelle adresse de Vinted) lu, l'adresse APPRISE de sa page. `2026-12-13-ligne-transport.md`. Geste : installer l'extension.
 
-## Déplacé de CLAUDE.md §9 le 14 déc. 2026 (tel quel)
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **13 déc. · Bordereau sans N° ⇒ « N° ? » + le titre (tampon-n-inconnu)** : SA décision remplace le 5 déc. (« l'état, jamais le titre ») ; `texteDuCartouche`, `audit-tampon-sans-num`. Geste : aucun.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
 - **14 déc. · E-mails et notifications des bilans (fix-mails-bilan-masse)** : part des bilans prise sur le plafond Brevo du JOUR, tenu en base (`vrm_emails_jour`), dimanche Leboncoin seul + langue, colis à retirer relus comme le widget, clients partis/cycle bornés · `historique-securite-base-serveur.md` · geste : aucun.
-(Déplacée de CLAUDE.md §9 le 14 déc., train)
-- **14 déc. · Automatismes de l'extension réparés, ext. 5.647.0 (ext-automatismes-14dec)** : sept lots fusionnés en une version — favoris (cloche relue par l'agent `agentcloche`, famine, refus passagers, « à vérifier » relus), republication (prix, coffre, planifiées), offres (gardes au geste, relectures), baisses coupées, cadence, coupures, captures en CAS · `docs/passation/2026-12-14-ext-automatismes-*.md` · geste : installer 5.647.0.
 
-## Déplacé de CLAUDE.md §9 le 14 déc. 2026 (tel quel, orion-annonces)
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · Extension sobre (ext. 5.646.0) + intégration des lots du 13 déc. (`claude/integration-14dec`)** : panneau sobre, aucun garde-fou touché ; indicateurs d'Aujourd'hui sans « ≥ » (manque nommé, bénéfice semaine ⇒ Ma semaine). `2026-12-14-extension-sobre.md`. Geste : installer l'extension.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · Filigrane « 0/4 » réparé, « Mes articles », île « Reconnu » (filigrane-dossiers-14dec)** : `creerArticleEnAttente` relit par `chargerPublie` (plus de fiche perdue avant 500 ms), dossiers marqués relus une fois ; « + » → Mes articles (photo, prix, sites, état) · `2026-12-14-filigrane-dossiers.md` · geste : aucun.
+- **14 déc. · Stock : vendue ET expédiée (prouvée par identité) ⇒ sortie seule (N° 213)** : la vente ne se bloque plus elle-même, « Colis fait » ne masque plus le dépôt, relais/en route lus ; « Annuler » ; `audit-sortie-seule`. `historique-interface-stock.md`. Geste : aucun.
+
+(Raccourcies dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Automatismes de l'extension réparés, ext. 5.647.0 (ext-automatismes-14dec)** : sept lots fusionnés en une version — favoris (cloche relue par l'agent `agentcloche`, famine, refus passagers, « à vérifier » relus), republication (prix, coffre, planifiées), offres (gardes au geste, relectures), baisses coupées, cadence, coupures, captures en CAS · `docs/passation/2026-12-14-ext-automatismes-*.md` · geste : installer 5.647.0.
+- **14 déc. · Comptes vus seulement dans ses mails (comptes-par-mails-14dec)** : `api/_lib/compte-mail-vu.js` (dans `email-inbound`, 12 fonctions), Mes comptes « à connecter » (extension, Kops, VTools, plus tard, pas à moi), une suggestion en bas d'Aujourd'hui au téléphone si la liste des comptes est LUE · `src/comptesParMails.js`, banc et audit `comptes-par-mails` · geste : aucun.
+
+(Raccourcie dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
 - **14 déc. · Factures simples** : « Envoyée le … à … » seulement depuis la trace du serveur d'envoi (`traceEnvoi`), pilules À envoyer · Envoyées · Toutes ; facture PDF/aperçu CARRÉE noir sur blanc, une police, toutes les mentions ; e-mail court par défaut + SON objet/texte ({prénom} {numéro} {montant}, refus d'une variable inconnue) dans Ma facture. `docs/passation/2026-12-14-factures.md`. Geste : aucun.
 
-### « Extension servie » : versions déplacées le 14 déc. (numeros-partout, telles quelles)
-- 5.625 = 5.624 + gris faible du panneau en clair = celui de l’app (#6E6E76, mode-clair) ; 5.624 = 5.622 + état des dates de versement (`datesetat`) ;
-- 5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610)
+(Raccourcies dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Achats remboursés** : remboursé prouvé (`achatRembourse`) ⇒ Annulés, une seule place ; colis Irlande sans code : carte « n° + pièce d'identité » ; MR « en cours de retour » = retour prouvé. `docs/passation/2026-12-14-achats-rembourses.md`. Geste : aucun.
 - **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (argent-recu-encaissement)** : barres, bénéfice du mois, case « Ventes finalisées » et bilan e-mail au jour du VERSEMENT (`versees`, `joursAuVersement`), plus au jour de la vente ; sans date ⇒ à dater. `docs/passation/2026-12-14-argent-recu.md`. Geste : ouvrir Ventes une fois.
+
+(Raccourcie dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Orion lit toutes les annonces, ext. 5.648.0 (orion-annonces)** : pages du dressing assemblées jusqu'au total de Vinted (`<dressing-pages>`), relais attendu, rien de partiel rangé · `historique-vinted-extension.md` · geste : installer 5.648.0 sur Orion, faire défiler son dressing.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, numeros-partout)
+
+- **14 déc. · Stock : vendue ET expédiée (prouvée) ⇒ sortie seule, « Annuler » possible** · `historique-divers.md` (N° 213) · geste : aucun.
+- **14 déc. · Ma journée : chiffres en bâtons (jour · semaine · mois, CA, panier, bénéfice)** · `src/aujourdhui/`, `audit-journee-stats` · geste : aucun.

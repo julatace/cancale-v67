@@ -111,6 +111,6 @@ export default {
     "one": "{n} inconsistency in your data",
     "other": "{n} inconsistencies in your data"
   },
-  "fiab.ctl.d.coherence-donnees": "Nothing was changed. Open Settings → Data security for details.",
+  "fiab.ctl.d.coherence-donnees": "Nothing was changed. Open Settings → Data → Data security for details.",
   "fiab.ctl.g.coherence-donnees": "View"
 };

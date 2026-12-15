@@ -183,15 +183,16 @@ export const placesDeForme = (reg, cle) => { const f = reg && reg.formes && reg.
 
 // Ce que le cartouche écrit, d'après les cases. `taille` : lue sur la vente (jamais
 // devinée) ; pas répétée si le titre la porte déjà.
-// (5 déc., Julien : « reconnaissance par le numéro d'identifiant de l'annonce, jamais par le titre, j'ai plusieurs fois le même
-// article ») SANS N° PROUVÉ, le cartouche n'écrit JAMAIS le titre seul — un titre seul se lit comme une paire reconnue par son
-// titre. Il écrit `sansNum` donné par l'appelant — depuis le 14 déc. « <titre> · N° ? » (`etiquetteSansNum`, plus bas) ;
+// (5 déc., remplacé le 13 déc. — voir plus bas) SANS N° PROUVÉ, le cartouche n'écrivait JAMAIS le titre seul — un titre seul se lit comme une paire reconnue par son
+// titre. Il écrit l'ÉTAT (`sansNum` : « Attente Vinted » pour une vente Vinted, « Sans N° » ailleurs), donné par l'appelant ;
 // sans `sansNum`, rien du titre non plus. Le titre ne paraît qu'À CÔTÉ d'un N° (et seulement si sa case est cochée).
 export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sansNum = '' } = {}) {
   const n = String(numero == null ? '' : numero).trim(), t = String(titre == null ? '' : titre).trim(), tl = String(taille == null ? '' : taille).trim();
   const cc = c || C_A4;
-  // (5 déc.) L'état tient la place du N° : la case N° éteinte, rien ne s'imprime (jamais le titre seul).
-  if (!n) return { numero: '', titre: cc.num ? String(sansNum == null ? '' : sansNum).trim() : '', sansNum: true };
+  // ⚠️ (13 déc., Julien : « quand VRM n'a pas encore de numéro pour le bordereau, tu mets simplement le titre et le numéro
+  // point d'interrogation ») REMPLACE le 5 déc. : sans N° prouvé, le cartouche écrit « N° ? » (le manque se voit sur le colis,
+  // jamais un N° deviné) et le TITRE dessous (cases du réglage). L'état `sansNum` n'est plus imprimé ; `sansNum: true` reste dit.
+  const sansN = !n;
   const tt = cc.titre ? t : '';
   let titreOut = tt;
   if (cc.taille && tl) {
@@ -199,6 +200,11 @@ export function texteDuCartouche(c, { numero = '', titre = '', taille = '', sans
     const dejaLa = !!tt && !!tn && new RegExp(`(^|[^\\d])${tn.replace(/[.,]/g, '[.,]')}([^\\d]|$)`).test(tt);
     if (!dejaLa) titreOut = tt ? `${tt} · T ${tl}` : `T ${tl}`;
   }
+  // (14 déc., numeros-partout — intégration) L'appelant donne l'étiquette « <titre coupé> · N° ? » (`etiquetteSansNum`, plus bas) :
+  // c'est ELLE qui s'écrit, en entier (le « N° ? » jamais coupé). Sans étiquette, la règle du 13 déc. : « ? » à la place du N° et le titre.
+  const etiquetteSans = sansN && cc.num ? String(sansNum == null ? '' : sansNum).trim() : '';
+  if (etiquetteSans) return { numero: '', titre: etiquetteSans, sansNum: true };
+  if (sansN) return { numero: cc.num ? '?' : '', titre: titreOut, sansNum: true };
   return { numero: cc.num ? n : '', titre: titreOut };
 }
 

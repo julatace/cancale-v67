@@ -302,7 +302,7 @@ export default {
   "eauto.raison.agent-sans-titre": "título no leído",
   "eauto.raison.agent-prix-pas-lu": "precio no leído",
   "eauto.raison.agent-sans-numero": "el anuncio de Vinted no tiene número",
-  "eauto.raison.parametres": "ajustes de publicación de eBay por revisar (Ajustes › eBay)",
+  "eauto.raison.parametres": "ajustes de publicación de eBay por revisar (Ajustes › Plataformas › Cuentas de eBay)",
   "eauto.raison.verification-sans-reponse": "eBay no respondió a la verificación: nuevo intento en la próxima pasada",
   "eauto.raison.marche-hors-fr": "solo para una cuenta de eBay.fr",
   "eauto.raison.annonces-pas-sues": "anuncios de Vinted no leídos",

@@ -75,7 +75,9 @@ import { tr, nombre as nombreI18n } from '../i18n/index.js';
 import { useLectureBornee } from '../attenteBornee.js';
 import { trj } from '../i18n/react.js';
 import ObjectifDuMois from './ObjectifDuMois.jsx';
-import { StatsV4 } from '../natif/ecrans/ArgentV4.jsx';   // (9 déc.) maquette v4 16 au téléphone
+import { StatsV4 } from '../natif/ecrans/ArgentV4.jsx';
+import { ListeGroupee as ListeV3, LigneListe as LigneV3 } from '../natif/v3.jsx';   // (13 déc., lot stats-achats) l'entrée « Statistiques d'achats »
+import { EVT_OUVRIR_STATS_ACHATS } from '../achats/statsAchats.js';   // (9 déc.) maquette v4 16 au téléphone
 import { useArgentLarge } from '../natif/ecrans/argentQuestion.js';
 import { useOrdinateur, Feuille as NFeuilleSt } from '../natif/index.js';   // (5 déc.) rendu dans Argent · Mois ; ici seulement l'écran d'avant le natif
 import ComptesVinted from '../ComptesVinted.jsx';
@@ -289,7 +291,7 @@ const caVestiaireFinalise = (ventesVc) => {
   if (r.etat === 'au-moins') return { ca: r.ca, auMoins: true, note: tr('stats.vcFin.auMoins', { n: r.pasSur }) };
   return { ca: r.ca, note: tr('stats.vcFin.lu') };
 };
-// (11 nov., parité) `excluAutre` : le prédicat des comptes écartés (Paramètres → Comptes liés,
+// (11 nov., parité) `excluAutre` : le prédicat des comptes écartés (Paramètres → Plateformes → Mes comptes,
 // et l'offre Solo) — le MÊME que `ventesFaites`/`ventesDeclarables`. Avant, cette carte
 // comptait encore les ventes d'un compte Leboncoin, eBay ou Vestiaire écarté de tous
 // les autres totaux.
@@ -2277,6 +2279,10 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       </section>}
       {/* (14 nov., lot argent-choix — 81) L'objectif du mois juste sous les tuiles : il était à ~6 écrans de défilement. */}
       {apresTuiles}
+      {/* (13 déc., lot stats-achats) Statistiques d'achats : la feuille de l'app (src/natif/ecrans/StatsAchats.jsx), la même qu'Achats → « ⋯ ». */}
+      <div className="vrm-sv-achats-entree" data-sa-entree="">
+        <ListeV3 plate><LigneV3 titre={tr('sa.titre')} fin="chevron" onClick={() => { try { window.dispatchEvent(new Event(EVT_OUVRIR_STATS_ACHATS)); } catch (_) { /* rien */ } }} attrs={{ 'data-sa-ouvrir': 'stats' }}/></ListeV3>
+      </div>
       {/* (11 nov., lot stats-plus) En bref (ventes, panier moyen, marge connue), puis « Plus de chiffres ». */}
       <StatsPlus natif={sansPanorama} evolution={sansPanorama ? evolutionCarte : null} V={vendu === undefined ? undefined : V} partielVendu={partielVendu} lp={lignes === null ? null : lp} stock={stockPlus}
         nomPrec={nomPrec} auMemePoint={auMemePoint}

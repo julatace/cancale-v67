@@ -302,7 +302,7 @@ export default {
   "eauto.raison.agent-sans-titre": "titre pas lu",
   "eauto.raison.agent-prix-pas-lu": "prix pas lu",
   "eauto.raison.agent-sans-numero": "l'annonce Vinted n'a pas de N°",
-  "eauto.raison.parametres": "réglages de publication eBay à revoir (Paramètres › eBay)",
+  "eauto.raison.parametres": "réglages de publication eBay à revoir (Paramètres › Plateformes › Comptes eBay)",
   "eauto.raison.verification-sans-reponse": "eBay n'a pas répondu à la vérification : nouvel essai au prochain passage",
   "eauto.raison.marche-hors-fr": "seulement pour un compte eBay.fr",
   "eauto.raison.annonces-pas-sues": "annonces Vinted pas relues",

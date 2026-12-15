@@ -404,7 +404,7 @@ const MK = { version: 2, coupure: T, appliqueLe: '2026-10-10T08:00:00.000Z', arc
     const reglage = corps('function NumerosSetting(', '\n}\n');
     dit(/if \(n && arch && n === arch\) \{ setRefusee\(n\);[^}]*return; \}/.test(reglage) && /arch === 'B' \? 'C' : 'B'/.test(reglage), 'Réglages n\'enregistre jamais la lettre des anciens numéros pour les nouveaux (et ne la propose pas par défaut)');
     dit(/const choix = \(m\) => \{ setMode\(m\); setRefusee\(''\); if \(m === 'chiffres'\) poser\(''\); \};/.test(reglage), '« Avec une lettre » n\'enregistre RIEN tout seul : la série ne change qu\'à la lettre tapée et acceptée');
-    dit(/const lettreEx = arch \? \(arch === 'C' \? 'D' : 'C'\) : 'B';/.test(reglage) && /Les anciens numéros/.test(reglage), 'ses exemples ne citent pas la lettre des anciens (et disent qu\'ils ne se redonnent pas)');
+    dit(/const lettreEx = arch \? \(arch === 'C' \? 'D' : 'C'\) : 'B';/.test(reglage) && /Les anciens numéros|tr\('l13\.nu\.anciens'/.test(reglage), 'ses exemples ne citent pas la lettre des anciens (et disent qu\'ils ne se redonnent pas)');
     // (relecture du 11 octobre, mutations du relecteur) Ce qui était prouvé par RIEN :
     const numForBord = corps('const numForBord = (b) => {', '\n  };');
     dit(/if \(b\.numero && numeroEmailAdmis\(b, numeros\)\) return String\(b\.numero\);/.test(numForBord) && !/if \(b\.numero\) return/.test(numForBord), 'le N° TAMPONNÉ sur un bordereau ne reprend celui d\'un email qu\'après `numeroEmailAdmis`');
