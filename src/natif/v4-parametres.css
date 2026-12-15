@@ -146,4 +146,8 @@
 /* Une catégorie ou une page ouverte (téléphone) : 28 sous le grand titre de la barre, comme la maquette (26 à 45). */
 :root:root body .vrm-set[data-reglages-disposition="telephone"]:is([data-categorie-ouverte]:not([data-categorie-ouverte=""]), [data-sous-ecran-ouvert]:not([data-sous-ecran-ouvert=""])) { padding-top: 22px !important; }
 
+/* (15 déc., zéro défaut) « Offres acceptées seules » : ses groupes sont DANS la carte de la page — sans la marge de page en plus,
+   « Tous tes comptes Vinted » se lit en entier (avant : 32 px perdus, « Tous tes comptes Vi… »). */
+:root:root body .vrm-main .vrm-set [data-sous-ecran] .vrm-oas .n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
+
 }

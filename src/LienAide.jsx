@@ -148,7 +148,7 @@ export function ReglageLienAide({ uid, entetes, toast = () => {}, Photo = null }
           <Bouton variante="texte" onClick={() => couper(l.id)} attrs={{ 'data-lien-aide-couper': l.id }}>{tr('confort.aide.r.couper')}</Bouton>
         </div>))}
       {liens === undefined ? <p className="vrm-lar-doux" role="status">{tr('confort.lecture')}</p>
-        : liens === null ? <p className="vrm-lar-doux" data-lien-aide-pas-su="">— {tr('confort.erreur')}</p> : null}
+        : liens === null ? <p className="vrm-lar-doux" data-lien-aide-pas-su="">{tr('confort.erreur')}</p> : null}
       {anciens.length ? <details className="n-pourquoi vrm-lar-anciens" data-lien-aide-anciens={anciens.length}>
         <summary>{tr('confort.aide.r.precedents')} · {anciens.length}</summary>
         <ul className="vrm-lar-anciens-liste">{anciens.map((l) => (

@@ -251,4 +251,9 @@ export default {
   "rt.reg.marge.d": "VRM calcola l’IVA sul tuo margine.",
   "rt.reg.aucun": "Stato non ancora scelto",
   "rt.reg.aChoisir": "Da scegliere",
+  // (15 déc., zéro défaut) Retours › « Ce que VRM lit » : la raison d’un site, courte et traduite
+  "rt.lit.lecture": "lettura…",
+  "rt.lit.pasLu": "non letto: {quoi}",
+  "rt.lit.ebayPasLu": "non è stato letto",
+  "rt.lit.jamaisVu": "VRM non lo legge ancora",
 };
