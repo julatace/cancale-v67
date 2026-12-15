@@ -131,7 +131,7 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
     // (10 déc., VRM eBay seul) eBay passe par sa connexion officielle, jamais par l'extension : un vendeur qui n'a QUE des comptes eBay
     // ne se fait pas dire « extension jamais vue ».
     if (comptesActifs.some((l) => !/^ebay$/i.test(String(l.plateforme || '')))) retards.push({ cle: 'extension:jamais', source: 'extension', gravite: GRAVITE.extension, depuisMs: 0, nom: 'Extension', texte: 'jamais vue sur tes comptes',
-      geste: 'installe l’extension VRM dans le navigateur où tu ouvres Vinted (Réglages → État des connexions)', gesteCourt: 'installe-la (Réglages)', vers: 'settings' });
+      geste: 'installe l’extension VRM dans le navigateur où tu ouvres Vinted (Paramètres → Aide → Tout va bien ? → État des connexions)', gesteCourt: 'installe-la (Réglages)', vers: 'settings' });
   } else if (maintenant - sig.at > ACTIF_MS) {
     retards.push({ cle: 'extension:muette', source: 'extension', gravite: GRAVITE.extension, depuisMs: sig.at, nom: 'Extension', texte: `pas vue depuis ${depuis(sig.at, maintenant)}`,
       geste: 'ouvre, sur ton ordinateur, le navigateur où est l’extension VRM : elle se réveille toute seule et relit tes comptes', gesteCourt: 'ouvre le navigateur où elle est', vers: 'toutvabien' });
@@ -175,7 +175,7 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
     const d = ts(m.depuis);
     retards.push({ cle: `emails:${m.uid}`, source: 'emails', plateforme: 'vinted', id: String(m.uid), gravite: GRAVITE.emails, depuisMs: d || 0, nom: m.login,
       texte: m.jamais ? 'aucun e-mail reçu' : `e-mails : rien reçu depuis ${depuis(d, maintenant)}`,
-      geste: 'sur Vinted, connecté sur ce compte : Paramètres → Notifications, active les e-mails ; puis vérifie que sa boîte les fait suivre (Comptes liés → E-mails)', gesteCourt: 'relie sa boîte', vers: 'vintedaccounts' });
+      geste: 'sur Vinted, connecté sur ce compte : Paramètres → Notifications, active les e-mails ; puis vérifie que sa boîte les fait suivre (Mes comptes)', gesteCourt: 'relie sa boîte', vers: 'vintedaccounts' });
   }
 
   // 6 bis. L'extension de CE navigateur (la plus actionnable : on est dessus).
@@ -186,7 +186,7 @@ export function fraicheurUnique({ baseKO = false, horsLigne = false, capture, ac
     if (!a || maintenant - a.at > ACTIF_MS || etatVersion(a, attendue) !== 'ancienne') continue;
     if (ici && ici.version && versionCourte(a.code || a.ver) === ici.version) continue;
     retards.push({ cle: `version:${a.id}`, source: 'version', gravite: GRAVITE.version, depuisMs: a.at, nom: `Extension ${versionCourte(a.code || a.ver)}`,
-      texte: `sur ${a.nom}`, geste: `installe la ${versionCourte(attendue)} sur ${a.nom} (Réglages → Tout va bien ?)`, gesteCourt: `installe la ${versionCourte(attendue)}`, vers: 'toutvabien' });
+      texte: `sur ${a.nom}`, geste: `installe la ${versionCourte(attendue)} sur ${a.nom} (Paramètres → Aide → Tout va bien ?)`, gesteCourt: `installe la ${versionCourte(attendue)}`, vers: 'toutvabien' });
   }
 
   // La plus grave d'abord ; à gravité égale, la plus ancienne (jamais = 0 en tête).

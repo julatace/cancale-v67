@@ -85,7 +85,7 @@ export function ChoixNumerotation({ choix, onChoisir, onPlusTard, mot = 'paires'
         ))}
       </div>
       <div className="vrm-guide-question-pied">
-        <span>Modifiable ensuite dans Paramètres → Numéros de rangement.</span>
+        <span>Modifiable ensuite dans Paramètres → Ventes et colis → Numéros de rangement.</span>
         {onPlusTard ? <BoutonBase variante="discret"  data-guide-numerotation-plus-tard="" onClick={onPlusTard}>Plus tard</BoutonBase> : null}
       </div>
     </div>

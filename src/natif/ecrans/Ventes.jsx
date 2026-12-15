@@ -25,6 +25,7 @@ import { FermeAuRetourUi } from '../../ui/retour.jsx';
 import { Pastille } from '../Pastille.jsx';
 import { AvatarPersonne } from '../../messages/AvatarPersonne.jsx';   // (11 déc., vestiaire-egalite) l'acheteur Vestiaire : photo ou initiales
 import { LogoTransporteur } from '../../PastilleTransporteur.jsx';
+import { nomDuTransporteur } from '../../transporteursVisuels.js';
 import { LogoSite } from '../LogoSite.jsx';   // (20 nov. soir) tout est mélangé : le logo du site de chaque vente
 import { celluleAchat, GestesAchat } from './celluleAchat.jsx';
 import { morceauxMarqueTaille } from '../../ventes/marqueTaille.js';
@@ -266,6 +267,14 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false }) {
   // Un autre état (Livré, Terminée, un retour) garde son mot.
   const ech = route ? String((r.etat && r.etat.texte) || motStatut(r) || '').replace(/^En route · /, '') : echeanceCourte(r.echeance);
   const tC = r.transporteur || '';
+  // (13 déc., Julien, capture de Kops : « il met le logo Mondial Relay … comme ici » puis « pour les ventes, simplement Mondial Relay,
+  // Chronopost, pas le point relais où on va déposer ») LA LIGNE DU TRANSPORT sous chaque vente : le logo et le nom du transporteur.
+  // Toujours posée (« Transporteur inconnu » en gris s'il n'est pas su) : les rangées d'une liste gardent la même hauteur (onglets-v3 V11).
+  const trCle = r.transporteurCle || '';
+  const trNom = (trCle && nomDuTransporteur(trCle)) || r.transporteur || '';
+  const transport = <span className="n-v4-transport" data-vr-transport={trCle || ''}>
+    <span className="n-v4-transport-tr">{trCle ? <LogoTransporteur cle={trCle} taille={18}/> : null}{trNom ? <span className="n-v4-transport-nom">{trNom}</span> : <span className="n-v4-transport-nom n-v4-transport-inconnu">{tr('v2.pt.inconnu')}</span>}</span>
+  </span>;
   const num = r.num ? <span className="n-v3-n" data-vn-plaque="">{r.num}</span>
     : !route && r.numAttendu ? <b className="n-v3-a-poser" data-vn-num-a-poser={r.site || 'vinted'}
       {...(r.site && r.site !== 'vinted' ? { 'data-vl-sans-num': r.site } : { 'data-vl-attente-vinted': '' })}>{tr('vn.numAPoser')}</b> : null;
@@ -289,6 +298,7 @@ function RangeeV3Vente({ r, g = null, Photo, onOuvrir, route = false }) {
       // (11 déc., banc vestiaire-messages-comptes B) Les ventes de TOUS les sites sont mélangées : la rangée porte le logo de SON
       // site avant la plaque (§2.11, LogoSite du 20 nov.), comme la colonne « Site » de l'ordinateur — nommé pour le lecteur d'écran.
       sous={<span className="n-v3-sous-bloc" data-vr-attente={r.numPasSu ? '' : undefined} style={r.numPasSu ? { visibility: 'hidden', display: 'contents' } : { display: 'contents' }}>{r.site ? <span className="n-vt-site-tel" data-vt-logo-site={r.site}><LogoSite site={r.site} taille={16} nom={NOMS_SITE_V3[r.site] || r.site}/></span> : null}{num}{imprimeMarque}<span className="n-v3-sous-texte" data-vn-transporteur={tC || undefined} data-vn-sans-bord={sansBordereau(r) ? '1' : undefined} data-vn-par-email={r.parEmail ? '' : undefined}>{!route && r.delai && r.delai.lu ? <span className="n-v4-ech" data-vn-echeance="" data-vt-delai-ebay={String(r.delai.ms)}>{r.delai.texte}</span> : ech ? (route ? ech : <span className="n-v4-ech" data-vn-echeance="">{ech}</span>) : ech}{r.parEmail ? <span className="n-v4-sous-reste">{(ech || (!route && r.delai && r.delai.lu)) ? ' · ' + tr('vem.recueCourt') : tr('vem.recue')}</span> : null}{etatChoix}</span></span>}
+      sous2={transport}
       className="n-vt-rang"
       attrs={route ? { 'data-vn-route': r.cle, 'data-vn-num': r.num, 'data-vt-statut': statutRangee(r) }
         : { 'data-vn-rang': r.cle, 'data-vn-bordereau': r.bordereau || '', 'data-vn-limite': r.echeance ? r.echeance.sorte : '', 'data-vn-limite-code': r.echeance ? r.echeance.code : '',
@@ -809,8 +819,10 @@ export default function VentesNatif({ m, g, Icon, Logo = null, Photo = null, Gen
         { cle: 'envoyes', libelle: tr('vv.seg.route'), n: nRouteMontre || undefined, attrs: { 'data-vq-sous': 'envoyes', 'data-colis-onglet-choix': 'envoyes', 'data-colis-onglet-n': nRouteP != null ? String(nRouteP) : '', 'data-fp-filtre': filtreP ? effP : undefined } }]}/> : null}
   </>;
   // (10 déc. après-midi) Les quatre cases en DEUX rangées de deux (le nom entier de chaque case, dans les cinq langues), comme Achats.
+  // (13 déc., Julien : « en route, litige, annulé, essaye de faire ça sur une seule ligne ») UNE ligne de pilules (le nom entier et
+  // son nombre dans une pastille, comme les onglets de Kops) qui défile de côté si la langue est longue ; les mêmes boutons, les mêmes repères.
   const tuilesCases = <>
-    <Tuiles colonnes={4} className="vq-tuiles n-cases4">
+    <Tuiles colonnes={4} className="vq-tuiles n-cases4 vq-une-ligne">
       {CASES_V.map(([c, o, lib, n]) => <Tuile key={c} libelle={lib} valeur={n != null ? n.toLocaleString() : null} onClick={() => g.onglet && g.onglet(o)} actif={caseActive === c} attrs={attrsCaseV(c, o, n)}/>)}
     </Tuiles>
     {/* « Toutes les ventes » (la somme des quatre cases) : un lien discret sous les cases, la liste entière. */}

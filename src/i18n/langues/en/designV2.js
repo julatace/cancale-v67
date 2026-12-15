@@ -353,6 +353,7 @@ export default {
   "v2.st.marge.titre": "Margin",
   "v2.st.marge.pct": "Margin",
   "v2.st.marge.sur": "on {k} sales with known cost (of {n})",
+  "v2.st.marge.fin": "{n} completed of {t} · known cost {k}",
   "v2.st.marques.titre": "Brands",
   "v2.st.marques.aucune": "No completed sale in this period",
   "v2.st.marques.sans": {

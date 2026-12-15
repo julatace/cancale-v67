@@ -30,7 +30,7 @@ export default {
   "pn.bienvenue.compte": "Your account is created: what VRM stores is yours alone.",
 
   "pn.plateformes.titre": "Where do you sell?",
-  "pn.plateformes.phrase": "VRM only shows your sites. You can change this in Settings → My platforms.",
+  "pn.plateformes.phrase": "VRM only shows your sites. You can change this in Settings → Platforms → Sites shown.",
   "pn.plateformes.aucun": "Pick at least one site.",
   "pn.plateformes.pasEcrit": "Not saved: try again in a moment.",
 
@@ -56,7 +56,7 @@ export default {
   "pn.comptes.phrase": "Open each site once, signed in, with the extension: VRM reads your listings and sales.",
   "pn.comptes.ouvrir": "Open {site}",
   "pn.comptes.ebay": "Link eBay",
-  "pn.comptes.ebayChemin": "Settings → My platforms → eBay accounts",
+  "pn.comptes.ebayChemin": "Settings → Platforms → eBay accounts",
   "pn.comptes.fait": "Read ✓",
   "pn.comptes.afaire": "Not read yet",
   "pn.comptes.vu": "Account seen, reading in progress",
@@ -74,7 +74,7 @@ export default {
   "pn.numeros.moi.desc": "End your description with “N° 123”: VRM reads yours.",
   "pn.numeros.cartons": "My numbers are already on my boxes",
   "pn.numeros.cartons.desc": "VRM gives no new numbers: it reads yours and asks you to confirm them.",
-  "pn.numeros.change": "You can change this in Settings → Sales, parcels and stock.",
+  "pn.numeros.change": "You can change this in Settings → Sales and parcels.",
 
   "pn.historique.titre": "Your history comes on its own",
   "pn.historique.phrase": "Once Vinted is open, VRM reads your last 12 months of sales and purchases, bit by bit, without blocking you.",
@@ -98,7 +98,7 @@ export default {
   "pn.abonnement.offert": "VRM is free for now: everything is open.",
   "pn.abonnement.essai": { one: "Free trial: {n} day left.", other: "Free trial: {n} days left." },
   "pn.abonnement.actif": "Your subscription is active.",
-  "pn.abonnement.passu": "Subscription status: not read. Settings → My account → My subscription.",
+  "pn.abonnement.passu": "Subscription status: not read. Settings → My account → Subscription.",
   "pn.abonnement.solo": "Solo",
   "pn.abonnement.solo.desc": "1 seller account per platform",
   "pn.abonnement.pro": "Pro",

@@ -236,7 +236,7 @@ export default {
   "compta.detailCompteCompte": "(die Aufteilung pro Konto steht in Finanzen → Melden → Register). Kaufst du zum Weiterverkauf, ist das eine Tätigkeit: Wähle „Kleinunternehmer“ oder „Gesellschaft“ (Finanzen → Melden).",
   "compta.regimeMargeVrm": "Differenzbesteuerung: VRM berechnet die MwSt. auf deine Marge im Buchhaltungsbericht (Finanzen → Melden → Für meinen Steuerberater). Deine Beiträge richten sich nicht nach dem Umsatz: VRM schätzt sie nicht — das macht dein Steuerberater.",
   "compta.societeImpotsCotisations": "Als Gesellschaft richten sich Steuern und Beiträge nicht nach dem Umsatz: VRM schätzt sie nicht und schickt keine URSSAF-Erinnerung. Umsatz und Gewinn bleiben auf diesem Bildschirm für deinen Steuerberater.",
-  "compta.tvaDiteChoisis": "Deine MwSt. ist nicht angegeben: Wähle sie in Einstellungen → Darstellung und Sprache → Meine Einrichtung.",
+  "compta.tvaDiteChoisis": "Deine MwSt. ist nicht angegeben: Wähle sie in Einstellungen → Hilfe → Anleitungen erneut ansehen → Meine Einrichtung.",
   "compta.livreRegistreExport": "Buch, Register und Export: direkt darunter.",
   "compta.dac7": "DAC7",
   "compta.30VentesPlus": "30 Verkäufe oder mehr als 2.000 €",

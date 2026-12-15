@@ -16,7 +16,7 @@ import { tr, localeCourante } from './i18n/index.js';
 import { LogoSite } from './natif/LogoSite.jsx';
 import './etatComptes.css';
 
-// L'adresse où le geste se fait (l'extension relit en passant) ; eBay : Paramètres → Comptes liés (`onEbay`).
+// L'adresse où le geste se fait (l'extension relit en passant) ; eBay : Paramètres → Plateformes → Mes comptes (`onEbay`).
 export const PAGE_RELIRE = {
   vinted: 'https://www.vinted.fr/',
   leboncoin: 'https://www.leboncoin.fr/compte/part/mes-annonces',

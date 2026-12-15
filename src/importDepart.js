@@ -5,7 +5,7 @@
 // le premier jour. L'extension lit la suite des pages, sous ses garde-fous, et
 // publie sa progression dans SA ligne `import_vinted_{uid}` (jamais `main`).
 // Ce fichier est la seule lecture de cette ligne côté app : la barre de « Ma
-// journée », celle de Paramètres → Mes comptes, et le lot « accompagnement
+// journée », celle de Paramètres → Plateformes → Mes comptes, et le lot « accompagnement
 // nouveau vendeur » (étape « premier compte lu ») passent par ici.
 //
 // L'ÉTAT SIMPLE (`etatSimpleImport`) — à lire par les autres écrans :

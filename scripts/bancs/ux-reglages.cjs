@@ -125,6 +125,16 @@ async function partieP(nav, W, th) {
   dit(vuFait, `${T} P8 puis « Enregistré »`);
   await pg.waitForTimeout(2600);
   dit(await visibles(pg, '[data-statut-reglages]') === 0, `${T} P8 puis plus rien (1,5 s)`);
+  // P9 · (13 déc., vidéo de Julien : à chaque ouverture de Paramètres, « Enregistrement… » apparaissait sans rien toucher et poussait
+  // l'écran de 40 px) une écriture SANS geste de sa part dans l'écran (une écriture de fond : ici le même réglage écrit par un
+  // `.click()` de script, sans toucher ni touche) ne dit RIEN et ne déplace rien ; l'écriture tenue part bien (base.lent).
+  const yAvant = await pg.evaluate(() => { const e = document.querySelector('[data-apparence]'); return e ? Math.round(e.getBoundingClientRect().top) : null; });
+  await pg.evaluate((a) => { const e = document.querySelector(`[data-apparence="${a}"] button, [data-apparence="${a}"]`); if (e) e.click(); }, th);
+  let vuFond = false; const t9 = Date.now();
+  while (Date.now() - t9 < 4000) { if ((await visibles(pg, '[data-statut-reglages="encours"], [data-statut-reglages="enregistre"]')) > 0) { vuFond = true; break; } await pg.waitForTimeout(100); }
+  const yApres = await pg.evaluate(() => { const e = document.querySelector('[data-apparence]'); return e ? Math.round(e.getBoundingClientRect().top) : null; });
+  dit(!vuFond && yAvant != null && yAvant === yApres, `${T} P9 une écriture de fond (aucun geste ici) : rien dit, rien ne bouge`, { vuFond, yAvant, yApres });
+  await pg.waitForTimeout(3000);
   dit(!o.journal.erreurs.length, `${T} aucune erreur JS`, o.journal.erreurs.join(' ¦ '));
   await o.ctx.close();
 }
