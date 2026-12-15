@@ -25,7 +25,11 @@
 import { motsVendeur } from './profilVendeur.js';
 // 5.437 (22 nov., Julien : « le blocage automatique la nuit est refusé ») : la plage PAR DÉFAUT est toute la journée
 // (0 h → 24 h) ; une plage qu'IL a choisie reste la sienne.
-export const AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 12 });
+export const AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 12, lot: true });
+// 15 déc. (Julien : « si une personne met plusieurs articles en favori, proposer un lot ») : `lot` — quand la personne d'un
+// favori aime AU MOINS DEUX de ses articles en vente (identité : son id Vinted + les id des articles, jamais un titre), l'agent
+// lui envoie UN message qui propose le lot au lieu des messages un par un. Allumé avec l'agent (l'agent reste éteint par défaut) ;
+// son interrupteur « Proposer un lot » (panneau → Automatismes → Favoris) le coupe.
 export const AUTO_JOUR_MS = 24 * 3600 * 1000;
 export const AUTO_HEURE_MS = 3600 * 1000;
 export const AUTO_PAUSE_MS = 24 * 3600 * 1000;
@@ -47,11 +51,13 @@ export const AUTO_FREINS = ['pause_vinted', 'vinted_frein', 'vinted_robot'];
 // autorisation, plafond de l'extension) : rien n'est parti chez Vinted, ils n'usent AUCUN essai — le favori reste borné par
 // ses 72 h (`AUTO_FAVORI_MAX_MS`). Avant : deux refus passagers (autorisation expirée pendant une veille, puis session) et ce
 // favori n'était plus jamais écrit. Un refus propre à l'article (vendu, annonce indisponible) use toujours un essai.
-export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree'];
+// 15 déc. : `lot_pas_su` — la liste des favoris de la personne (pour savoir s'il y a un lot) n'a pas pu être relue : rien
+// n'est parti, le favori revient (jamais un message seul envoyé à quelqu'un qui en aime peut-être plusieurs).
+export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su'];
 // (14 déc.) La cloche lue il y a plus de 2 h (archive ET capture) : « rien lu » n'est pas « rien » — l'agent ne dit plus
 // « en attente d'un nouveau favori » mais `capture_ancienne` (l'extension la relit elle-même toutes les 15 à 40 min).
 export const AUTO_CAPTURE_MAX_MS = 2 * 3600000;
-export const AUTO_AVANT_ECRITURE = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'article_vendu', 'annonce_indisponible'];
+export const AUTO_AVANT_ECRITURE = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su', 'article_vendu', 'annonce_indisponible'];
 export const JOURS_AUTO = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [7, 'Dim']];
 
 const entier = (v, min, max, msg) => {
@@ -75,7 +81,7 @@ export function validerAutoFavoris(a = {}) {
   const parJour = entier(v.parJour, 1, 50, 'Messages par 24 h : entre 1 et 50.');
   const parHeure = entier(v.parHeure, 1, 15, 'Messages par heure : entre 1 et 15 (la limite de Vinted).');   // 22 nov. (Julien) : 15/h au plus
   if (parHeure > parJour) throw Error('Le nombre par heure ne peut pas dépasser le nombre par 24 h.');
-  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure };
+  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, lot: v.lot !== false };
 }
 
 // L'heure et le jour (1 = lundi … 7 = dimanche) à Paris, été comme hiver.
@@ -170,6 +176,10 @@ export const RAISONS_AUTO = {
   vinted_frein: 'Vinted a demandé de ralentir : mode auto en pause 24 h sur ce compte.',
   vinted_robot: 'Vinted a parlé d’activité automatisée (ou d’un captcha) : mode auto en pause 24 h sur ce compte.',
   pause_vinted: 'Vinted demande de ralentir : mode auto en pause 24 h sur ce compte.',
+  // 15 déc. (lots) : la personne aime plusieurs articles ⇒ UN message qui propose le lot.
+  lot_propose: 'Cette personne aime plusieurs de tes articles : VRM lui a proposé un lot (un seul message).',
+  lot_deja: 'Un lot a déjà été proposé à cette personne ces 30 derniers jours : rien de plus.',
+  lot_pas_su: 'Ses autres favoris n’ont pas pu être relus : rien n’est parti, VRM réessaie seul.',
 };
 // (2 nov., 13 h — Julien : « il doit pouvoir régler tous les problèmes lui-même, ou
 // demander s'il en a un ») Le mode auto ne BOUCLE JAMAIS : un favori qui n'a pas pu
