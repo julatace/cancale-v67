@@ -36,4 +36,7 @@ export default {
   "vq.numInconnu": "Nr. ?",
   "vq.numInconnuAria": "Nr. unbekannt",
   "fsc.sansSite": "Ohne Website {n}",
+  "fsc.rangement.lib": "Tabs nach Plattform ordnen",
+  "fsc.rangement.site": "Alle Seiten · Vinted · Leboncoin · eBay · Vestiaire oben in jedem Tab",
+  "fsc.rangement.ensemble": "Alles zusammen: jeder Tab zeigt alle Seiten, das Logo der Seite auf jeder Karte",
 };

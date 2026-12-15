@@ -36,4 +36,7 @@ export default {
   "vq.numInconnu": "N.º ?",
   "vq.numInconnuAria": "N.º desconocido",
   "fsc.sansSite": "Sin sitio {n}",
+  "fsc.rangement.lib": "Ordenar pestañas por sitio",
+  "fsc.rangement.site": "Todos los sitios · Vinted · Leboncoin · eBay · Vestiaire arriba de cada pestaña",
+  "fsc.rangement.ensemble": "Todo junto: cada pestaña muestra todos tus sitios, con el logo del sitio en cada tarjeta",
 };

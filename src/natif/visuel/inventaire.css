@@ -149,7 +149,7 @@
   .n-fsc .n-fsc-court { display: none; }
   .n-fsc[data-fsc-serre] .n-fsc-court { display: inline; }
   .n-fsc[data-fsc-serre] .n-fsc-nom { display: none; }
-  .n-fsc[data-fsc-deborde="milieu"] > .n-fsc-defile { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .n-fsc[data-fsc-deborde="milieu"] > .n-fsc-defile { -webkit-mask-image: linear-gradient(to right, #000 var(--n-fsc-fondu, calc(100% - 28px)), transparent); mask-image: linear-gradient(to right, #000 var(--n-fsc-fondu, calc(100% - 28px)), transparent); }   /* (14 déc.) le fondu commence après la pilule choisie */
   .n-fsc-b .n-fsc-ic { flex: none; }
   /* eBay : un logo-mot ; à la hauteur des autres, il lui faut sa largeur (sinon « ebay » de 4 px). */
   .n-fsc .n-logo-site[data-site="ebay"] { width: 40px; height: 18px; -webkit-mask-size: 40px 40px; mask-size: 40px 40px; }   /* le logo-mot occupe le milieu d'un carré 24 × 24 : agrandi à la largeur */
@@ -198,3 +198,37 @@
 .n-fsc > .n-fsc-defile { padding-top: 6px; padding-bottom: 6px; margin-top: -6px; margin-bottom: -6px; overflow-y: hidden; overscroll-behavior: contain; }
 /* (15 déc., ventes-iphone) Sous une case de Ventes, une rangée qui dit un état autre que celui de la case passe sur deux lignes (jamais « Suspen… »). */
 @layer vrm-v3 { :root:root:root body .n-v3-sous-texte.n-vt-meta-deux.n-vt-meta-deux { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; overflow: hidden !important; } }
+/* ── (14 déc., revue des captures : « clair, net, précis ») LA RANGÉE DES SITES, SECONDAIRE (`.n-fsc-sec`, BarreSitesComptes) ──
+   Sous elle viennent les pilules d'état (En ligne · Brouillons, En cours · Terminées…) : elle se lit en second. Le LOGO et le
+   nombre seulement, sans contour au repos, plus serrée ; la pilule CHOISIE reste pleine d'encre (la règle v3 de l'actif,
+   onglets-v3 V7) ; « Comptes » garde son dessin. Les 44 px au doigt (téléphone) ne changent pas : seul le dessin s'allège. */
+/* Dans la couche vrm-v3 (celle du dessin des pilules) : un !important hors couche y perd toujours ; ici la spécificité tranche. */
+@layer vrm-v3 {
+html:root:root body .n-fsc-sec .n-fsc-defile { gap: 0 !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { padding: 0 6px !important; gap: 4px !important; font-size: 14px !important; }
+/* (14 déc., CI accessibilite 390 · nouveau-vendeur · ventes-e2 V9) Plus serrée, jamais sous les 44 px au doigt : un logo et un nombre
+   d'un chiffre faisaient 42 px de large. */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour { min-width: 44px !important; justify-content: center !important; }
+/* Sans fond au repos, le nombre gris À 70 % (contour.css) tombait à 3,3:1 sur la page claire (accessibilite E1) : l'encre
+   secondaire suffit à le dire second ; la pilule choisie garde le sien. */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) .n-ad-puce-n { opacity: 1 !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif) { background: transparent !important; box-shadow: none !important; color: var(--n-encre-2, var(--n-v3-pilule-texte)) !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour .n-ad-puce-n { font-size: 13px !important; min-width: 0 !important; }
+html:root:root body .n-fsc-sec .n-logo-site[data-site="ebay"] { width: 34px !important; -webkit-mask-size: 34px 34px !important; mask-size: 34px 34px !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:not([aria-pressed="true"]):not(.is-actif)::before { border-color: transparent !important; }
+html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-site, html:root:root body .n-fsc-sec .n-ad-puce-n.n-fsc-n-toutes { min-width: 0 !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile .n-logo-site { opacity: .9; }
+html:root:root body .n-fsc-sec > .n-fsc-b { padding: 0 9px !important; }
+/* « Tous » sans son nombre : c'est la somme des sites montrés juste à côté (dit dans `aria-label`, jamais deux fois à l'écran, §7). */
+html:root:root body .n-fsc-sec .n-fsc-n-toutes { display: none !important; }
+/* Un site PAS LU : son logo et « — » (« pas lu » dans `aria-label` et `title`), au dessin des autres sites au repos (sans fond). */
+html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { padding: 0 6px !important; gap: 4px !important; font-size: 14px !important; background: transparent !important; }
+html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu .n-fsc-nom { display: none !important; }
+/* (15 déc., intégration avec `seulSansNombre` de main) Un SEUL site sans son nombre (Stock) : sa pilule choisie dit le NOM du site
+   (« Vinted »), jamais une pastille d'encre muette ; le logo d'une pilule choisie prend l'encre de son texte (gris sur noir, il ne se
+   voyait pas — mode-clair N). */
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour[data-fsc-seul] .n-fsc-nom { display: inline !important; }
+html:root:root body .n-fsc-sec .n-fsc-defile > .n-contour:is([aria-pressed="true"], .is-actif) .n-logo-site { background: currentColor !important; opacity: 1 !important; }
+html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule { box-shadow: none !important; border-color: transparent !important; outline: 0 !important; }
+html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu > .n-ad-puce-pilule::before, html:root:root body .n-fsc-sec .n-ad-puce.n-fp-paslu::before { border-color: transparent !important; box-shadow: none !important; }
+}

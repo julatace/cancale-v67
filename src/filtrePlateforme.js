@@ -220,3 +220,22 @@ export function ecrireChoixComptes(ecran, vendeur, comptes) {
   if (!ECRANS_FILTRE.includes(ecran) || !vendeur || !Array.isArray(comptes)) return false;
   return ecrireLocal(CLE_FILTRE_PLATEFORMES, { ...tous(), [cleComptes(ecran)]: { vendeur: String(vendeur), comptes: comptes.filter((k) => typeof k === 'string' && k) } });
 }
+
+// ── (14 déc., Julien : « l'utilisateur choisit de trier les onglets par app ou non […] ça ne doit pas casser les liens entre les
+// annonces du même article sur plusieurs plateformes ») LE RANGEMENT DES ONGLETS, un réglage de Paramètres :
+//   · 'site' (défaut) : chaque onglet porte la rangée « Tous les sites · Vinted · Leboncoin · eBay · Vestiaire », le choix est
+//     retenu PAR ÉCRAN (`vrm_filtre_plateformes`, ci-dessus) ;
+//   · 'ensemble' : aucune rangée de sites, chaque liste montre TOUT (le choix retenu par écran est GARDÉ, pas effacé : il revient
+//     tel quel en repassant à « Ranger par site »). Les pastilles de sites de chaque carte restent : l'identité d'une paire (N°,
+//     annonce, photo, §5) ne dépend jamais de ce réglage, il ne touche à aucune donnée.
+// Cet appareil seulement (`vrm_onglets_rangement`), comme le choix par écran.
+export const CLE_RANGEMENT = 'vrm_onglets_rangement';
+export const RANGEMENTS = Object.freeze(['site', 'ensemble']);
+export function lireRangement() {
+  const v = lireLocal(CLE_RANGEMENT, null);
+  return v === 'ensemble' ? 'ensemble' : 'site';
+}
+export function ecrireRangement(v) {
+  if (!RANGEMENTS.includes(v)) return false;
+  return ecrireLocal(CLE_RANGEMENT, v);
+}
