@@ -181,7 +181,7 @@ const PARCOURS = [
   { nom: 'atelier-vente', tab: 'journee', sorte: 'feuille', ouvrir: evenement('vrm:atelier-vente', { publier: true }) },
   { nom: 'seance', tab: 'garage', sorte: 'feuille', ouvrir: evenement('vrm:atelier', { quoi: 'seance' }) },
   { nom: 'stock-inventaire', tab: 'garage', sorte: 'feuille', ouvrir: evenement('vrm:inventaire-ouvrir') },
-  { nom: 'scanner', tab: 'colis', sorte: 'feuille', ouvrir: async (pg) => { await clic(pg, '[data-vn-outil="scanner"], .vrm-colis-scanner, [data-achats-scanner]'); } },
+  { nom: 'scanner', tab: 'cat_bord', sorte: 'feuille', ouvrir: async (pg) => { await pg.waitForSelector('[data-colis-scanner]', { timeout: 20000 }).catch(() => {}); await clic(pg, '[data-colis-scanner]'); } },
   { nom: 'reglages', tab: 'settings', sorte: 'ecran',
     sig: (pg) => pg.evaluate(() => { const r = document.querySelector('[data-parametres]'); const c = r && r.getAttribute('data-categorie-ouverte'); return c ? c + '|' + (window.__vrmPageReglages || '') : null; }),
     etapes: [
