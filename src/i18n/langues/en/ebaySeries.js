@@ -84,4 +84,6 @@ export default {
   "ebayPhotos.refus": "eBay refused — nothing changed.",
   "ebt.journal.photosannonce": "Photos changed",
   "ebaySeries.offres.message": "Message to the buyer (optional)",
+  "ebaySeries.relance.avecFrais": "With fees: tick them yourself.",
+  "ebaySeries.relance.compteur": "{f} / {n} relisted",
 };

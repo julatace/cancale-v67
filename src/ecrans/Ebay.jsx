@@ -40,6 +40,7 @@ import {formaterMontantEbay} from '../montantsEbay.js';
 // ⟦← App.jsx #5⟧
 import { relanceProposable, numeroSorti } from '../ebayRelance.js';
 import { FeuilleOffresEbay, FeuilleRelanceEbay, lignesOffres } from '../ebay/SeriesEbay.jsx';   // (23 nov.) eBay en série, sur SON clic
+import { useFeuilleReprise, useReprendreFeuille } from '../reprise/useReprise.js';   // (15 déc., repub-sites) « Remettre en vente » revient après un rechargement
 import { FeuilleVariantesEbay, FeuilleStockEbay, lignesStock } from '../ebay/VariationsEbay.jsx';   // (9 déc.) une annonce, plusieurs variantes · le stock relu
 import { majorationDe, prixMajore, MAJORATION_CLE, planchersAPublier } from '../ebay/automatismes.js';   // (28 nov., lot ebay-automatismes) « +x % sur eBay »
 // (9 déc., lot ebay-import-reussite) « Importer mes annonces Vinted » : brouillons seulement, publiés sur SON toucher.
@@ -4131,6 +4132,10 @@ function EbayInactives({ comptesEbay, tick, vue = '*', connected, ventes, dejaSu
   attenteVerif = 0;   // compté sur la page affichée seulement (comme avant)
   const rendues = vues.map(rendre);
   const aRelancer = [...proposables.values()].filter((x) => !(infos[x.itemId] && infos[x.itemId].ton === 'ok'));
+  // (15 déc., repub-sites) La feuille « Remettre en vente » revient après un rechargement (src/reprise/) : rouverte quand les
+  // inactives sont lues, lignes revérifiées chez eBay ; plus rien à remettre ⇒ oubliée, la phrase courte le dit.
+  useFeuilleReprise('ebay-relance', serieRelance ? { quoi: 'relance' } : null);
+  useReprendreFeuille('ebay-relance', !!(lu && lu.lignes), () => { if (aRelancer.length) { setSerieRelance(true); return true; } return false; });
   // Pas d'eBay relié (ou pas encore su) et rien de rangé : on ne promet pas une
   // relecture qui n'aura pas lieu. (Après les crochets : un retour anticipé
   // avant eux changerait leur nombre d'un rendu à l'autre.)

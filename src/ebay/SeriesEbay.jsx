@@ -103,7 +103,9 @@ export function FeuilleRelanceEbay({ lignes = [], onFermer, appel, corpsCompte =
         const ok = !!(v && v.j && v.j.ok === true);
         const f = ok && v.j.frais && v.j.frais.total != null && Number.isFinite(Number(v.j.frais.total)) ? Math.round(Number(v.j.frais.total) * 100) : null;
         setVerifs((m) => ({ ...m, [l.cle]: ok ? { etat: 'ok', frais: f, devise: (v.j.frais && v.j.frais.devise) || l.devise || 'EUR' } : { etat: 'refuse', texte: (v && v.j && v.j.error) || tr('ebaySeries.issue.incertain') } }));
-        if (ok) setCoches((s) => new Set(s).add(l.cle));
+        // (15 déc., repub-sites) SANS FRAIS PAR DÉFAUT : seule une remise que eBay dit gratuite (frais lus = 0) est
+        // cochée d'office ; avec frais, ou frais pas lus, c'est SON toucher qui la coche (la confirmation dit la somme).
+        if (ok && f === 0) setCoches((s) => new Set(s).add(l.cle));
       }
     })();
     return () => { stop = true; };
@@ -115,6 +117,8 @@ export function FeuilleRelanceEbay({ lignes = [], onFermer, appel, corpsCompte =
   const total = fraisLus.reduce((s, l) => s + verifs[l.cle].frais, 0);
   const manque = choisies.length - fraisLus.length;
   const totalTxt = !choisies.length ? '' : manque ? tr('ebaySeries.relance.totalPartiel', { total: eur(total), m: manque }) : tr('ebaySeries.relance.total', { total: eur(total) });
+  const avecFrais = pretes.some((l) => verifs[l.cle].frais !== 0);
+  const faitesRel = Object.values(issues).filter((i) => i && i.etat === 'fait').length;
   const lancer = async () => {
     if (enCours || verifEnCours || !choisies.length) return;
     const ok = await confirmer({ title: tr('ebaySeries.relance.confTitre', { n: choisies.length }), desc: tr('ebaySeries.relance.confDesc') + '\n' + totalTxt, ok: tr('ebaySeries.relance.confOk'), cancel: tr('ebaySeries.annuler') });
@@ -132,6 +136,8 @@ export function FeuilleRelanceEbay({ lignes = [], onFermer, appel, corpsCompte =
         : <Bouton variante="plein" large indisponible={verifEnCours || !choisies.length} chargement={verifEnCours} onClick={lancer} attrs={{ 'data-ebay-serie-lancer': String(choisies.length) }}>{tr('ebaySeries.relance.lancer', { n: choisies.length })}</Bouton>}>
       <p style={{ margin: '0 var(--n-marge, 16px) 12px', color: 'var(--n-encre-2)' }}>{tr('ebaySeries.relance.explique')}</p>
       {totalTxt ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre-2)' }} data-ebay-serie-frais={manque ? 'partiel' : String(total)}>{totalTxt}</p> : null}
+      {avecFrais && !enCours ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre-2)' }} data-ebay-serie-avec-frais="">{tr('ebaySeries.relance.avecFrais')}</p> : null}
+      {enCours || faitesRel ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre)', fontWeight: 600 }} data-ebay-serie-compteur={faitesRel + '/' + (choisies.length + faitesRel)}>{tr('ebaySeries.relance.compteur', { f: faitesRel, n: choisies.length + faitesRel })}</p> : null}
       <Groupe>
         {lignes.map((l) => {
           const v = verifs[l.cle];

@@ -84,4 +84,6 @@ export default {
   "ebayPhotos.refus": "eBay lo ha rechazado — no ha cambiado nada.",
   "ebt.journal.photosannonce": "Fotos cambiadas",
   "ebaySeries.offres.message": "Mensaje al comprador (opcional)",
+  "ebaySeries.relance.avecFrais": "Con gastos: márcalos tú.",
+  "ebaySeries.relance.compteur": "{f} / {n} republicados",
 };

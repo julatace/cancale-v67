@@ -84,4 +84,6 @@ export default {
   "ebayPhotos.refus": "eBay hat abgelehnt — nichts wurde geändert.",
   "ebt.journal.photosannonce": "Fotos geändert",
   "ebaySeries.offres.message": "Nachricht an den Käufer (optional)",
+  "ebaySeries.relance.avecFrais": "Mit Gebühren: selbst ankreuzen.",
+  "ebaySeries.relance.compteur": "{f} / {n} neu eingestellt",
 };

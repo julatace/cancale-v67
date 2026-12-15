@@ -38,6 +38,9 @@ export const FEUILLES_REPRENABLES = Object.freeze({
   fiche: { num: [true, RE_NUM] },
   // « Publier ailleurs » (App.jsx `pubAil`) : le N°, et le site s'il était choisi.
   publier: { num: [true, RE_NUM], site: [false, /^(leboncoin|vestiaire|ebay)$/] },
+  // (15 déc., repub-sites) « Remettre en vente » eBay en série (src/ebay/SeriesEbay.jsx `FeuilleRelanceEbay`) : la feuille
+  // revient ; ses lignes sont RELUES (vérification à blanc chez eBay), rien n'est relancé.
+  'ebay-relance': { quoi: [true, /^relance$/] },
 });
 export const NOMS_FEUILLES = Object.freeze(Object.keys(FEUILLES_REPRENABLES));
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
