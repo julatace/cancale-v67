@@ -679,6 +679,8 @@
     rf_arret_onglet: { fr: "En attente : garde un onglet vinted.fr ouvert sur ce compte.", en: "Waiting: keep a vinted.fr tab open on this account.", es: "En espera: deja una pestaña de vinted.fr abierta con esta cuenta.", it: "In attesa: tieni aperta una scheda vinted.fr su questo account.", de: "Wartet: Lass einen vinted.fr-Tab mit diesem Konto offen." },
     rf_arret_geste: { fr: "Arrêté : un geste t’attend dans le panneau VRM → Favoris.", en: "Stopped: an action awaits you in the VRM panel → Favourites.", es: "Parado: te espera una acción en el panel de VRM → Favoritos.", it: "Fermo: ti aspetta un’azione nel pannello VRM → Preferiti.", de: "Gestoppt: Im VRM-Panel → Favoriten wartet ein Schritt auf dich." },
     rf_arret_eteint: { fr: "Arrêté : envoi automatique éteint.", en: "Stopped: automatic sending is off.", es: "Parado: envío automático desactivado.", it: "Fermo: invio automatico spento.", de: "Gestoppt: automatisches Senden ist aus." },
+    rf_rien: { fr: "Rien en cours : aucun nouveau favori à écrire.", en: "Nothing going on: no new favourite to message.", es: "Nada en curso: ningún favorito nuevo al que escribir.", it: "Niente in corso: nessun nuovo preferito a cui scrivere.", de: "Nichts läuft: kein neuer Favorit zum Anschreiben." },
+    rf_ouvrir: { fr: "Ouvrir", en: "Open", es: "Abrir", it: "Apri", de: "Öffnen" },
     afv_lot: { fr: "Proposer un lot", en: "Offer a bundle", es: "Proponer un lote", it: "Proporre un lotto", de: "Paket anbieten" },
     afv_lot_d: { fr: "Si une personne aime plusieurs articles : un seul message, prix jamais sous tes planchers.", en: "If someone likes several items: one message, price never below your floors.", es: "Si alguien marca varios artículos: un solo mensaje, precio nunca bajo tus mínimos.", it: "Se qualcuno ama più articoli: un solo messaggio, prezzo mai sotto i tuoi minimi.", de: "Wenn jemand mehrere Artikel mag: eine Nachricht, Preis nie unter deinen Untergrenzen." },
     afv_robot: { fr: "Le robot", en: "The robot", es: "El robot", it: "Il robot", de: "Der Roboter" },
@@ -3638,5 +3640,19 @@
   const heureRetour = (ms) => { try { return new Date(Number(ms)).toLocaleTimeString(LANGUE, { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   const eurosRetour = (n) => { try { return Number(n).toLocaleString(LANGUE, { style: 'currency', currency: 'EUR', maximumFractionDigits: Number(n) % 1 ? 2 : 0 }); } catch (_) { return n + ' €'; } };
   const retour = (r) => retourTextes(r, T, { heure: heureRetour, euros: eurosRetour });
-  globalThis.VRM_UI = Object.freeze({ telephone, retour, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
+  // 15 déc. (`robotfavoris`) : une phrase de la série de l'agent des favoris ({ cle, v }, règle src/robotFavoris.js recopiée dans
+  //    le fond) dans la langue de l'écran ; l'heure de reprise (`h`, en ms) s'écrit « 14:05 » aujourd'hui, « mar. 08:00 » un autre
+  //    jour. Une clé inconnue ⇒ '' (jamais une phrase inventée).
+  const rfTexte = (p) => {
+    if (!p || !MOTS['rf_' + String(p.cle || '')]) return '';
+    const v = Object.assign({}, p.v || {});
+    if (v.h != null) {
+      const d = new Date(Number(v.h));
+      if (!Number.isFinite(d.getTime())) return '';
+      const auj = new Date().toDateString() === d.toDateString();
+      try { v.h = new Intl.DateTimeFormat(LANGUE, auj ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(d); } catch (_) { v.h = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+    }
+    return T('rf_' + p.cle, v);
+  };
+  globalThis.VRM_UI = Object.freeze({ telephone, retour, rfTexte, segs, ile, ileHtml, ileOuvrir, ileFermer, ileMesurer, CSS_ILE, T, raisonFileFav, MOTS, LANGUES, langue: () => LANGUE, duree, esc, CSS, CSS_PAGE, CSS_COULEURS_APP, APP_CLAIR, APP_SOMBRE, couleursApp, monter, police, habiller, etiquette, barre, logoTransp, nomTransp, MODIF, noteAcheteur, nomLangue, traduction, PRIX_MINI });
 })();

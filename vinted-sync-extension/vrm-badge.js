@@ -981,6 +981,8 @@ function vrmVerifVisible(sel) {
   .ag6-conf p { margin: 0 0 8px; }
   .ag6-b { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
   .ag6-l { margin: 6px 0 2px; } .ag6-l b { display: inline; }
+  .ag7-robot { margin: 4px 0 8px; } .ag7-robot b { display: block; font-weight: 600; } .ag7-robot small { display: block; margin-top: 2px; font: 400 13px/18px -apple-system, Inter, system-ui, sans-serif; color: var(--n-encre-2); }
+  .ag7-g { display: flex; gap: 8px; } .ag7-g:empty { display: none; } .ag7-g .vu-btn { min-height: 44px; padding: 0 18px; }
   .ag6-j summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
   .ag6-j ul { margin: 0; padding-left: 18px; }
   .ag6-j li { margin: 4px 0; overflow-wrap: anywhere; }
@@ -6864,6 +6866,27 @@ function vrmVerifVisible(sel) {
     const autres = blocs.map(([k, l]) => { const r = l.filter((x) => x.h); return r.length ? `<section class="grp5" data-par-groupe="${k}"><h3>${esc(TU('par6_' + k))}</h3>${r.map((x) => rangee(`data-par-sous-b="${esc(x.k)}"`, titreDe(x), '')).join('')}</section>` : ''; }).join('');
     return `<div class="par5" data-parametres data-par-menu>${autoH}${autres}${apres || ''}</div>`;
   }
+  // ══ 15 déc. (`robotfavoris`, `favorislot`, Julien : « il faut que ça prévienne… tout clair, net, précis ») ═══════════════
+  //  Ce que fait l'agent des favoris MAINTENANT : la même série que dit le robot de la page (`rfSerieDe` du fond, règle
+  //  src/robotFavoris.js), « Pause » / « Reprendre » (la pause vit chez VRM, `agentFavoris`) ; et « Proposer un lot » : une
+  //  personne qui aime plusieurs articles reçoit UN message (le lot), jamais un par article. Pas lu ⇒ « — ».
+  function agentRobotHtml6() {
+    const ag = favAgent6 || {};
+    const s = ag.serie && ag.serie.serie && Array.isArray(ag.serie.phrases) ? ag.serie : null;
+    const rf = (p) => { try { return (window.VRM_UI && window.VRM_UI.rfTexte) ? window.VRM_UI.rfTexte(p) : ''; } catch (_) { return ''; } };
+    const ph = s ? s.phrases.map(rf).filter(Boolean) : [];
+    const ligne = ph.length ? `<p class="ag7-robot" data-ag-robot="${esc(s.serie.etat)}" data-ag-robot-n="${Number(s.serie.n) || 0}" role="status" aria-live="polite"><b>${esc(ph[0])}</b>${ph[1] ? `<small>${esc(ph[1])}</small>` : ''}</p>`
+      : `<p class="note5 ag7-robot" data-ag-robot="rien" role="status">${esc(TU('rf_rien'))}</p>`;
+    const bouton = ag.pause ? `<button type="button" class="vu-btn ag7-b" data-ag7-geste="reprendre"${agEnVol ? ' disabled' : ''}>${esc(TU('afv_reprendre'))}</button>`
+      : `<button type="button" class="vu-btn ag7-b" data-ag7-geste="pause"${agEnVol ? ' disabled' : ''}>${esc(TU('afv_pause'))}</button>`;
+    return `<section class="sec6 ag7" data-ag7><h3>${esc(TU('afv_robot'))}</h3>${ligne}<div class="ag7-g">${ag.actif === true || ag.actif === null ? bouton : ''}</div></section>`;
+  }
+  function lotRangee6(fa) {
+    const on = fa && typeof fa.lot === 'boolean' ? fa.lot : null;
+    const sw = on == null ? `<span class="v6" data-au7-lot-pas-su>—</span>`
+      : `<button type="button" class="sw7 sw7-b" role="switch" aria-checked="${on}" aria-pressed="${on}" aria-label="${esc(TU('afv_lot'))}" data-rf-lot="${on ? 'on' : 'off'}"${raEnVol ? ' disabled' : ''}></button>`;
+    return `<div class="rg6" data-au7-lot="${on == null ? '' : on ? 'on' : 'off'}"><span><b>${esc(TU('afv_lot'))}</b><small>${esc(TU('afv_lot_d'))}</small></span>${sw}</div>`;
+  }
   function automatisationsHtml() {
     if (!(raConfirme && raConfirme.auto === 'favoris')) autoRecap = null;
     if (listesErreur) return `<div class="val gris" role="status">${esc(listesErreur)}</div>`;
@@ -6913,12 +6936,13 @@ function vrmVerifVisible(sel) {
       const taux = f && f.offre && f.offre.mode === 'pct' ? Number(f.offre.pct) : null;
       const val7 = (k, v, attr) => `<div class="rg6"${attr || ''}><span><b>${esc(TU(k))}</b></span><span class="v6">${v == null || v === '' ? '—' : esc(v)}</span></div>`;
       droite = tete + conf + etat
-        + (autoOn ? `<section class="sec6 au7-on">${bilanAutoFavHtml()}</section>` : '')
+        + (autoOn ? `<section class="sec6 au7-on">${bilanAutoFavHtml()}</section>` + agentRobotHtml6() : '')
         + section('au7_reglages', `<div class="rg6" data-au7-rythme><span><b>${esc(TU('f5_rythme'))}</b><small data-rf-hasard>${esc(ry === 'prudent' ? TU('au7_rythme_prudent') : cadSue ? TU('au7_rythme_hasard', { a: pA, b: pB }) : '—')}</small></span><div class="vu-seg vue5" role="group" aria-label="${esc(TU('f5_rythme'))}">${['normal', 'prudent'].map((k) => `<button type="button" data-rf-rythme="${k}" aria-pressed="${ry === k}">${esc(TU(k === 'prudent' ? 'au7_prudent' : 'au7_normal'))}</button>`).join('')}</div></div>`
           + val7('au7_heure', fa && fa.parHeure ? TU('cd_par_heure', { n: fa.parHeure }) : null, ' data-au7-heure')
           + val7('au7_jour', fa && fa.parJour ? TU('cd_par_jour', { n: fa.parJour }) : null, ' data-au7-jour')
           + val7('e10_reduction', taux ? TU('au7_taux', { t: taux }) : TU('fr_sans_offre'), ' data-au7-reduction')
-          + val7('au_horaires', fa && fa.heureDebut != null ? `${fa.heureDebut} h – ${fa.heureFin} h` : null))
+          + val7('au_horaires', fa && fa.heureDebut != null ? `${fa.heureDebut} h – ${fa.heureFin} h` : null)
+          + lotRangee6(fa))
         + `<details class="mess7" data-au7-messages><summary><b>${esc(TU('au6_messages'))}</b><span>${esc(TU('au7_versions', { n: tx.filter(Boolean).length }))}</span></summary>${tx.map((t, i) => `<label class="champ6"><b>${esc(TU('rf_version', { n: i + 1 }))}</b><textarea data-rf-texte="${i}" maxlength="2000" rows="2">${esc(t)}</textarea></label>`).join('')}</details>`
         + pq7(`<p>${esc(TU('rf_mode_auto_note'))}</p><p>${esc(TU('au6_messages_note'))}</p><p>${esc(TU('au7_hasard_pq'))}</p><p>${esc(TU('au_attente'))} : ${esc(fa && fa.attenteMin ? TU('au_minutes', { a: fa.attenteMin, b: fa.attenteMax || fa.attenteMin }) : '—')} · ${esc(TU('au6_attente_note'))}</p><p>${esc(TU('cd_fav_limite'))}</p><p>${esc(TU('e9_plancher'))}</p>`, ' data-au7-pourquoi')
         ;
@@ -7879,7 +7903,7 @@ function vrmVerifVisible(sel) {
     else if (!vinted) panneau = `<div class="val gris" data-liste-site="${esc(e.plateforme)}">${esc(TU('m_site', { site: nomSite }))}</div>`;
     else if (ongletListe === 'parametres') panneau = parametres || `<div class="val gris">${esc(TU('r_rien'))}</div>`;
     else if (ongletListe === 'sante') panneau = santeHtml();
-    else if (ongletListe === 'automatisations') panneau = !vinted ? `<div class="val gris">${esc(TU('m_site', { site: nomSite }))}</div>` : automatisationsHtml();
+    else if (ongletListe === 'automatisations') panneau = !vinted ? `<div class="val gris">${esc(TU('m_site', { site: nomSite }))}</div>` : (fileVue6(e), automatisationsHtml());
     else if (ongletListe === 'messages') panneau = !vinted && !(carte.hasAttribute('data-grand') && listes && listes.plateforme === e.plateforme && listes.messages) ? `<div class="val gris" data-liste-site="${esc(e.plateforme)}">${esc(TU('m_site', { site: nomSite }))}</div>` : messagesHtml();
     else panneau = ongletListe === 'annonces' ? annoncesHtml(e) : ventesHtml(e);
     const tab = (k, t) => `<button role="tab" data-onglet-b="${k}" aria-selected="${ongletListe === k ? 'true' : 'false'}"${ongletListe === k ? ' data-actif' : ''}>${t}${badge8(k)}</button>`;
@@ -8048,6 +8072,10 @@ function vrmVerifVisible(sel) {
       rfEnvoyer('reglagesFavoris', { message: t[0] || '', variantes: t.slice(1, 5), ...(b.rythme ? { rythme: b.rythme } : {}) });
     };
     const rfA = racine.querySelector('[data-rf-auto]'); if (rfA) rfA.addEventListener('click', () => { const on = rfA.getAttribute('aria-pressed') === 'true'; rfEnvoyer('favorisAuto', { actif: !on }); });
+    // 15 déc. (`favorislot`) : « Proposer un lot » s'enregistre tout de suite (l'agent garde SON état : allumé ou éteint, rien
+    //    n'est allumé ici) ; « Pause » / « Reprendre » de l'agent (`agentFavoris`, compte de l'onglet).
+    const rfL = racine.querySelector('[data-rf-lot]'); if (rfL) rfL.addEventListener('click', () => { const fa0 = listes && listes.automatisations && listes.automatisations.favoris && listes.automatisations.favoris.auto; if (!fa0 || typeof fa0.actif !== 'boolean') return; rfEnvoyer('favorisAuto', { actif: fa0.actif === true, reglages: { lot: rfL.getAttribute('data-rf-lot') !== 'on' } }); });
+    racine.querySelectorAll('[data-ag7-geste]').forEach((b) => b.addEventListener('click', () => { if (agEnVol) return; agEnVol = true; rendre(); try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'agentFavoris', quoi: b.getAttribute('data-ag7-geste') }, (x) => { void chrome.runtime.lastError; agEnVol = false; raEtat = x && x.ok ? null : { auto: 'favoris', ok: false, texte: (x && x.raison) || TU('ra_ko') }; rafraichir(); }); } catch (_) { agEnVol = false; rendre(); } }));
     const raOuiF = racine.querySelector('[data-ra-confirme="favoris-auto"] [data-ra-oui]'); if (raOuiF) raOuiF.addEventListener('click', (ev) => { ev.stopImmediatePropagation(); const c = raConfirme; raConfirme = null; if (c) rfEnvoyer('favorisAuto', Object.assign({}, c.valeur, { confirme: true })); }, true);
     brancherBleam(racine);   // 5.410.4
     brancher5421(racine);   // 5.421 : réponses rapides, lots, relances, agent

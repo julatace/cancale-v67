@@ -5336,6 +5336,13 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       p.then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
+    // 15 déc. (`robotfavoris`) : la série de l'agent des favoris du compte de L'ONGLET (jamais celui du message), pour le robot.
+    if (msg && msg.from === 'vrm-capte' && msg.action === 'capteFavoris') {
+      const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
+      (async () => { const o = await compteOngletCapte(u, tid).catch(() => null); if (!o || o.p !== 'vinted' || !/^\d{1,20}$/.test(String(o.id || ''))) return { ok: true, compte: '', serie: null };
+        const r = await rfSerieDe(String(o.id)); return { ok: true, compte: String(o.id), serie: r ? r.serie : null, phrases: r ? r.phrases : null }; })().then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     if (msg && msg.from === 'vrm-badge' && msg.action === 'capteVu') {
       capteLotVu(sender && sender.tab && sender.tab.url, sender && sender.tab ? sender.tab.id : null, msg.lot).then(sendResponse, () => sendResponse({ ok: false }));
       return true;
@@ -36012,7 +36019,7 @@ async function automatisationsCarte(u, owner) {
     const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(u))))].map((b) => b.toString(16).padStart(2, '0')).join('');
     if (/^[0-9a-f-]{36}$/.test(String(owner || ''))) {
       const f = await sbGet(`app_data?id=eq.favoris_file_${h}&select=a:data->groupes->"${owner}"->auto->reglages`);
-      if (Array.isArray(f)) { const a = f[0] && f[0].a; auto = a && typeof a === 'object' ? { actif: a.actif === true, attenteMin: Number(a.attenteMin) || null, attenteMax: Number(a.attenteMax) || null, parJour: Number(a.parJour) || null, parHeure: Number(a.parHeure) || null, heureDebut: Number.isFinite(Number(a.heureDebut)) ? Number(a.heureDebut) : null, heureFin: Number.isFinite(Number(a.heureFin)) ? Number(a.heureFin) : null } : { actif: false }; }
+      if (Array.isArray(f)) { const a = f[0] && f[0].a; auto = a && typeof a === 'object' ? { actif: a.actif === true, attenteMin: Number(a.attenteMin) || null, attenteMax: Number(a.attenteMax) || null, parJour: Number(a.parJour) || null, parHeure: Number(a.parHeure) || null, heureDebut: Number.isFinite(Number(a.heureDebut)) ? Number(a.heureDebut) : null, heureFin: Number.isFinite(Number(a.heureFin)) ? Number(a.heureFin) : null, lot: a.lot !== false } : { actif: false }; }
     }
   } catch (_) { auto = null; }
   const r0 = Array.isArray(rg) ? (rg[0] || null) : undefined;
@@ -45873,11 +45880,14 @@ async function envoyerLotFavori(o, msg, receiver, suivi = { ecrits: 0, recu: {},
   const premier = g.items[0];
   const lien = (g.liens.find((x) => x[0] === premier.itemId) || [])[1] || '';
   suivi.ecrits = 1;
-  const ouv = await interfaceVinted(acc, 'favoriOuvrir', { lien, itemId: premier.itemId, receiverId: receiver });
+  // 15 déc. (`favorislot`) : un lot de l'AGENT part pendant SON favori (bail tenu chez VRM) : ses deux gestes sont des gestes de
+  //    favori (`favori` : le sas les laisse passer, le bail est revérifié au départ) ; sinon le sas les refuserait.
+  const deFav = msg && msg.agent === true ? { favori: true } : {};
+  const ouv = await interfaceVinted(acc, 'favoriOuvrir', { lien, itemId: premier.itemId, receiverId: receiver, ...deFav });
   if (ouv && ouv.rienParti === true) { suivi.ecrits = 0; suivi.rienParti = true; }
   if (!ouv || !ouv.ok || !ouv.conv) { noterDiag('lot_ouverture_' + (ouv && (ouv.rienParti ? 'rien' : ouv.incertain ? 'incertain' : ouv.status)) ); return { ok: false, code: ouv && ouv.incertain ? 'incertain' : 'ouverture', raison: ouv && ouv.incertain ? 'La conversation ne s’est peut-être pas ouverte : regarde sur Vinted (rien ne sera renvoyé).' : 'La conversation n’a pas pu s’ouvrir : rien n’est parti.' }; }
   suivi.ecrits = 2;
-  const r = await interfaceVinted(acc, 'message', { conv: ouv.conv, texte });
+  const r = await interfaceVinted(acc, 'message', { conv: ouv.conv, texte, ...deFav });
   if (r && r.rienParti === true) suivi.ecrits = 1;
   const etat = etatGesteVinted(r);
   noterDiag('lot_message_' + etat);

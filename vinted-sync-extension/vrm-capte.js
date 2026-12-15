@@ -353,12 +353,12 @@
     lireDits(null);
     lireLus(null);
     gardeAvant = Number.isFinite(r.garde) ? r.garde : null;
-    if (r.coupe === true || !r.premier) return;
+    if (r.coupe === true || !r.premier) { setTimeout(() => lireFavorisRobot(false), 1500); return; }
     if (r.relie !== true && r.relie !== false) {
       // Pas su (jeton à renouveler, fond réveillé à froid) : on redemande UNE fois ; toujours pas su ⇒ rien n'est dit.
       await attendre(5000);
       const r2 = await envoyer('capteLien');
-      if (r2 && r2.ok && (r2.relie === true || r2.relie === false)) { ici.relie = r2.relie; ici.lien = r2.lien; } else return;
+      if (r2 && r2.ok && (r2.relie === true || r2.relie === false)) { ici.relie = r2.relie; ici.lien = r2.lien; } else { lireFavorisRobot(true); return; }
     }
     coin.setAttribute('data-reveil', '');
     const etapes = [etapeLien(ici, 2400)];
@@ -379,6 +379,7 @@
     }
     await dire(etapes);
     coin.removeAttribute('data-reveil');
+    lireFavorisRobot(true);
   }
   // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater).
   bot.addEventListener('click', async () => {
@@ -444,6 +445,41 @@
       dire([{ texte: T('lu', { x: morceaux.join(', ') }), coche: true, humeur: 'content', ms: 3000 }]);
     }, 1200);
   }
+  // 15 déc. (`robotfavoris`, Julien : « le petit robot qui met, lorsque l'on se reconnecte, je vois que tu as des nouveaux
+  //   favoris, je vais les envoyer… Si l'envoi des favoris a été fait… tout clair, net, précis ») — LA SÉRIE DE L'AGENT DES
+  //   FAVORIS du compte de L'ONGLET (`capteFavoris` : le fond la tient, règle src/robotFavoris.js) : « Tu as 4 nouveaux
+  //   favoris. Je les envoie un par un, toutes les 3 à 12 min. » → « 2/4 envoyés » → « Fait : 3 messages, dont 1 lot pour @x » ;
+  //   un arrêt dit sa raison et le geste. Chaque version (id + n) est dite UNE fois, dans l'onglet visible (marque partagée
+  //   `vrmRobotFavDits`, par compte) ; à la première page de Vinted (le retour), une série EN COURS se redit. Réglage
+  //   « Seulement les ventes » ou « Non » ⇒ il se tait. Rien n'est deviné : pas de série lue ⇒ rien.
+  const RF_DITS = 'vrmRobotFavDits';
+  let rfEnVol = false;
+  const rfHumeur = (etat, code) => (etat === 'fini' || etat === 'cours' ? 'content' : etat === 'annonce' ? 'regarde' : ['pause', 'eteint', 'horaires', 'onglet'].includes(code) ? 'doute' : 'souci');
+  // Le geste de l'arrêt, dans le panneau (le lien de l'app, 5.410 : rien ne part, la page s'ouvre) : « Reprendre » de « Tout
+  //   arrêter » (Paramètres), « Reprendre » de l'agent ou SON interrupteur (Automatisations → Favoris), un favori « à vérifier » (Favoris).
+  const PAGE_GESTE_RF = { tout: 'parametres', pause: 'automatisations', eteint: 'automatisations', geste: 'favoris' };
+  const ouvrirPanneauFav = (code) => { try { const u = new URL(location.href); u.searchParams.set('vrm', 'panneau'); u.searchParams.set('page', PAGE_GESTE_RF[code] || 'automatisations'); location.href = u.toString(); } catch (_) {} };
+  async function lireFavorisRobot(retour) {
+    if (rfEnVol || !ici || ici.site !== 'vinted' || ici.outil || reglage === 'non' || reglage === 'ventes' || document.visibilityState !== 'visible') return;
+    rfEnVol = true;
+    try {
+      const r = await envoyer('capteFavoris');
+      if (!r || !r.ok || !r.serie || !Array.isArray(r.phrases) || !r.phrases.length || String(r.compte || '') !== String(ici.compte || '')) return;
+      const s = r.serie, cle = String(s.id) + ':' + String(s.n), active = s.etat !== 'fini';
+      let m = {}; try { m = (await chrome.storage.local.get(RF_DITS))[RF_DITS] || {}; } catch (_) { return; }
+      if (m[r.compte] === cle && !(retour && active)) return;
+      m[r.compte] = cle;
+      const garde = {}; for (const k of Object.keys(m).slice(-10)) garde[k] = m[k];
+      try { await chrome.storage.local.set({ [RF_DITS]: garde }); } catch (_) { return; }   // marque pas posée ⇒ rien n'est dit (jamais deux fois)
+      const UIx = window.VRM_UI;
+      const textes = r.phrases.map((p) => { try { return UIx && UIx.rfTexte ? UIx.rfTexte(p) : ''; } catch (_) { return ''; } }).filter(Boolean);
+      if (!textes.length) return;
+      const geste = s.etat === 'arret' && Object.prototype.hasOwnProperty.call(PAGE_GESTE_RF, s.code);
+      coin.setAttribute('data-rf', s.etat + (s.code ? ':' + s.code : '') + ':' + s.n);
+      dire(textes.map((texte, i) => ({ texte, humeur: rfHumeur(s.etat, s.code), coche: s.etat === 'fini' && i === 0,
+        ...(geste && i === 0 ? { actes: [bouton(UIx && UIx.T ? UIx.T('rf_ouvrir') : 'Ouvrir', () => ouvrirPanneauFav(s.code))] } : {}), ms: i === 0 ? (geste ? 5200 : 3400) : 2400 })));
+    } finally { rfEnVol = false; }
+  }
   // Le réglage, puis le bonjour ; les lots et les bandeaux suivent le stockage (aucune minuterie qui tourne pour rien).
   const BANDEAUX_VUS = new Set();
   function lireBandeaux(liste) {
@@ -468,9 +504,10 @@
       if (ch.vrmCapteLots || ch.vrmFileCaptures) setTimeout(lireLot, 300);
       if (ch.vrmBandeaux) lireBandeaux(ch.vrmBandeaux.newValue);
       if (ch.vrmRobotDits) lireDits(ch.vrmRobotDits.newValue);
+      if (ch.vrmRobotFavoris) setTimeout(() => lireFavorisRobot(false), 400);
     });
   } catch (_) {}
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); setTimeout(() => lireFavorisRobot(false), 900); } });
   // 5.619 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
   //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
   //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un
