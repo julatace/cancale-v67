@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  LA SANTÉ DE CHAQUE COMPTE VINTED (11 nov., lot sante-comptes) — L'ÉCRAN
-//  Une forme, trois places : Paramètres → Mes comptes (`variante="reglages"`),
+//  Une forme, trois places : Paramètres → Plateformes → Mes comptes (`variante="reglages"`),
 //  une carte de Statistiques (`variante="stats"`), et — seulement quand un
 //  compte GLISSE — une ligne ambre de Ma journée (`useSanteComptes` +
 //  `titreJournee`, posée par l'écran lui-même).
@@ -219,7 +219,7 @@ function Compte({ c }) {
   );
 }
 
-// La carte (Statistiques) ou le panneau (Paramètres → Mes comptes).
+// La carte (Statistiques) ou le panneau (Paramètres → Plateformes → Mes comptes).
 // (28 nov., boutons-donnees) `sansCompte` : l'absence de tout compte PROUVÉE par la coque. Sans cette preuve, une liste
 // vide est « pas su » (base injoignable, comptes pas encore lus), jamais « Aucun compte relié » (§5 : « rien lu » ≠ « rien »).
 export default function SanteComptes({ variante = 'stats', comptes = null, sansCompte = undefined }) {

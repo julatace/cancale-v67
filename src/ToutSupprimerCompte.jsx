@@ -1,6 +1,6 @@
 // ════════════════════════════════════════════════════════════════════════════
 //  « TOUT SUPPRIMER » UN COMPTE VINTED — LA FEUILLE (1er déc. 2026)
-//  Paramètres → Comptes liés → la carte du compte → Gérer → « Tout supprimer ».
+//  Paramètres → Plateformes → Mes comptes → la carte du compte → Gérer → « Tout supprimer ».
 //  La règle : src/compteToutSupprimer.js (exécutée par scripts/audit-compte-tout-supprimer.cjs).
 //  Deux temps, sur SON toucher seulement (aucun chemin automatique) :
 //    1. ce qui part (les nombres LUS, « — » si pas su) et ce qui reste (N°, déclarations,

@@ -275,6 +275,8 @@ export default {
   "nv.publierSous": "Una cartella salvata",
   "nv.scanner": "Scansiona",
   "nv.scannerSous": "Un pacco, un codice",
+  "nv.articles": "I miei articoli",
+  "nv.articlesSous": "Dove è pubblicata ogni cartella",
   "nv.relier": "Collega",
   "nv.relierSous": "Acquisti e vendite",
   "nv.galerie": "Dalle mie foto",

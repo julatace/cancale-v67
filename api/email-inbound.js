@@ -1,6 +1,7 @@
 import './_lib/sans-bruit.js';
 import {etatColisDepuisTexte,conserverRetrait,retraitTenu,annonceArriveeFuture,changementDeRelais} from './_lib/etat-colis-email.js';
 import { urlQrPropre } from './_lib/qr-retrait.js';
+import { marqueCompteMail } from './_lib/compte-mail-vu.js';   // (14 déc., lot comptes-par-mails)
 import { accuseEmail, empreinteEmail, idReceptionDeLigne, ID_RECEPTION_RE } from "./_lib/accuse-email.js";
 import { resumeClassement, texteBorne } from "./_lib/resume-email.js";
 import { listePieces } from "./_lib/boite-email.js";
@@ -2954,6 +2955,18 @@ export async function traiterEmail(req, res) {
   const rawForDetect = `${mail.from}\n${mail.to}\n${subject}\n${corpsTexte}`;
   const acc = await detectAccount(rawForDetect);
   if (acc === null) { await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu lire tes comptes : rien n'est rangé, renvoie-le." }); return; }
+  // (14 déc., lot comptes-par-mails) LA MARQUE DU COMPTE VINTED de cet e-mail sur SA ligne de suivi (api/_lib/compte-mail-vu.js) :
+  // l'adresse à laquelle Vinted a écrit (unique, jamais une boîte partagée), le compte reconnu par la règle ci-dessus et le
+  // pseudo salué (un nom, jamais une identité). L'app y voit les comptes « vus dans tes mails » que l'extension n'a jamais vus.
+  { const st = contexteVendeur.getStore();
+    if (st && st.reception) {
+      try {
+        const dom = domaineReception();
+        const cv = marqueCompteMail({ mail, acc, texte: corpsTexte, reception: st.reception.adresses,
+          estPartagee: (a) => estAdresseCollectrice(a) || (!!dom && String(a).toLowerCase().endsWith('@' + dom)) });
+        if (cv) st.reception.cv = cv;
+      } catch (_) {}
+    } }
   // Date de RÉCEPTION de l'email : celle d'origine si on rejoue un email conservé
   // (voir api/email-rattacher.js), sinon maintenant.
   const now = (req && req.__recuLe) ? String(req.__recuLe) : new Date().toISOString();

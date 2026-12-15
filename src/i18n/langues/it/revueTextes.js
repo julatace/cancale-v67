@@ -118,7 +118,7 @@ export default {
   "rt.verif.continuer": "Continua",
   "rt.verif.envoyerQuandMeme": "Invia comunque",
   "rt.cap.maj": "Da aggiornare alla {v}",
-  "rt.cap.ou": "Sul computer dove è installata (Impostazioni → Stato delle connessioni).",
+  "rt.cap.ou": "Sul computer dove è installata (Impostazioni → Aiuto → Tutto bene? → Stato delle connessioni).",
   "rt.cap.manque": "Questa non sa ancora {liste}.",
   "rt.cap.commande": "generare un’etichetta da VRM",
   "rt.cap.messagerie": "rispondere e fare un’offerta da VRM",

@@ -955,7 +955,7 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
   const [pairQ, setPairQ] = React.useState('');        // recherche dans le sélecteur de paires
   const [plusAttr, setPlusAttr] = React.useState(false);  // afficher les caractéristiques facultatives
   // (11 nov., ebay-complet) TOUS LES RÉGLAGES eBAY de cette annonce : ses choix
-  // (`reglagesA`) par-dessus ses défauts (Paramètres → Comptes eBay).
+  // (`reglagesA`) par-dessus ses défauts (Paramètres → Plateformes → Comptes eBay).
   const [reglagesA, setReglagesA] = React.useState({});
   const [feuilleReglages, setFeuilleReglages] = React.useState(false);
   const [compteParamsPub, setCompteParamsPub] = React.useState(undefined);
@@ -1582,11 +1582,11 @@ function EbayPublier({ onPublie, paires = [], dejaSurEbay = null, brouillon = nu
       // Publiée depuis un brouillon : il sort de la liste des brouillons.
       if (brouillonId) { const id = brouillonId; modifierBrouillonsEbay((items) => { if (items[id]) items[id] = { ...items[id], etatBrouillon: prog && j.demande && !j.enLigneMaintenant ? 'programmee' : 'en-ligne', programme: { itemId: j.itemId, debut: (prog && j.debut) || null, fin: (prog && j.fin) || null, demande: (prog && j.demande) || null, sku: j.sku || null, enLigneMaintenant: !!j.enLigneMaintenant, at: Date.now() } }; return items; }).then((w) => { if (w.ok && onBrouillon) onBrouillon(w.items); }); }
     }
-    else if (code === 0 || !j || code === 504 || (j && j.reason === 'incertain')) setRes({ err: (j && j.error) || 'eBay n\'a pas répondu — je ne sais pas si l\'annonce est partie. Rafraîchis depuis eBay (Paramètres → Comptes eBay) avant de recommencer.' });
+    else if (code === 0 || !j || code === 504 || (j && j.reason === 'incertain')) setRes({ err: (j && j.error) || 'eBay n\'a pas répondu — je ne sais pas si l\'annonce est partie. Rafraîchis depuis eBay (Paramètres → Plateformes → Comptes eBay) avant de recommencer.' });
     else setRes({ err: (j && j.error) || 'eBay a refusé la publication.', ebay: erreurEbay(j) });
     if (t) {
       if (j && j.ok) { t.etape('ebay', 'accepte'); t.fin('ebay', { etat: 'ok', lien: j.url || '' }); }
-      else if (code === 0 || !j || code === 504 || (j && j.reason === 'incertain')) t.fin('ebay', { etat: 'main', raison: 'eBay n’a pas répondu : l’annonce est peut-être partie', geste: 'Rafraîchis depuis eBay (Paramètres → Comptes eBay) avant de recommencer' });
+      else if (code === 0 || !j || code === 504 || (j && j.reason === 'incertain')) t.fin('ebay', { etat: 'main', raison: 'eBay n’a pas répondu : l’annonce est peut-être partie', geste: 'Rafraîchis depuis eBay (Paramètres → Plateformes → Comptes eBay) avant de recommencer' });
       else t.fin('ebay', { etat: 'refus', raison: (j && j.error) || 'eBay a refusé la publication' });
       t.terminer('');
       // (intégration g1) Comme « Imprimer les bordereaux » : une publication réussie en moins d'une seconde
@@ -2066,7 +2066,7 @@ function EbayConnexion({ onAnnonces, vue = '*', comptesEbay }) {
   const [busy, setBusy] = React.useState(false);
   const [retour, setRetour] = React.useState('');
   const [retourCx, setRetourCx] = React.useState(null);   // { statut, raison, compte, nouveau } lus au retour d'eBay
-  // (11 nov.) Les réglages de publication PAR DÉFAUT (Paramètres → Comptes eBay) :
+  // (11 nov.) Les réglages de publication PAR DÉFAUT (Paramètres → Plateformes → Comptes eBay) :
   // chaque nouvelle annonce les reprend (synchronisés, `vrm_ebay_publication_defaut`).
   const [feuilleDefauts, setFeuilleDefauts] = React.useState(false);
   const [defautsEbay, setDefautsEbay] = React.useState(() => defautsDepuis(load(CLE_DEFAUTS_EBAY, null)));
@@ -3326,7 +3326,7 @@ function EbayBrouillons({ brouillons, connected, paires = [], onModifier, onPlan
         appel={appelEbay} corpsCompte={corpsCompteEbay} confirmer={askConfirm} uuid={uuidEnvoiEbay}
         surFini={(j, ids) => { modifierBrouillonsEbay((items) => { for (const id of ids) if (items[id]) items[id] = { ...items[id], etatBrouillon: 'en-ligne', programme: { itemId: j.itemId, variantes: true, debut: null, demande: null, at: Date.now() } }; return items; })
           .then((w) => { if (w.ok) { setChoix(new Set()); if (onBrouillons) onBrouillons(w.items); } }); }}/>}
-      {liste.length > 0 && connected !== true && <div style={{ fontSize: 12, color: E.muted, marginTop: 6 }}>{connected === false ? 'Relie ton compte eBay (Paramètres → Comptes eBay) pour vérifier et programmer.' : connected === null ? 'Je n\'ai pas pu savoir si ton compte eBay est relié — rouvre l\'écran dans un moment.' : ''}</div>}
+      {liste.length > 0 && connected !== true && <div style={{ fontSize: 12, color: E.muted, marginTop: 6 }}>{connected === false ? 'Relie ton compte eBay (Paramètres → Plateformes → Comptes eBay) pour vérifier et programmer.' : connected === null ? 'Je n\'ai pas pu savoir si ton compte eBay est relié — rouvre l\'écran dans un moment.' : ''}</div>}
       {msg && <div style={{ fontSize: 12, color: E.warn, marginTop: 8, lineHeight: 1.45 }}>{msg}</div>}
     </div>
   );

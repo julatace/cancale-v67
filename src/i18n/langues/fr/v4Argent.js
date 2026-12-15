@@ -16,6 +16,8 @@ export default {
   "v4a.dec.gesteVentes": "Ouvrir Ventes",
   "v4a.dec.detail": "Déclaration",
   "v4a.fac.emises": "Émises",
+  "v4a.fac.aucune": "Aucune facture émise",
+  "v4a.fac.autres": "Autres factures",
   "v4a.fac.abonnement": "Abonnement",
   "v4a.fac.pasLues": "pas lues",
   "v4a.fac.siret": "SIRET, TVA",
