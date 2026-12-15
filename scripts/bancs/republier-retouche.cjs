@@ -170,14 +170,18 @@ const ouvrirChoix = async (pg, id) => {
 };
 
 
+const PAS = [];   // ce que l'ouverture a vu, dit quand elle échoue
 const ouvrirMain = async (pg, id) => {
+  PAS.length = 0;
   await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' });
   const g = `[data-ad-gestes="vinted#${id}"]`, coche = `[data-tt-ligne*="${id}"] input.n-tt-coche`;
   await pg.waitForSelector(`${g}, ${coche}`, { timeout: 30000 });
   await attendre(pg, () => (/Dernière copie de cet écran/.test(document.body.innerText) ? null : 1), 15000);
   await pg.waitForTimeout(800);
+  await pg.waitForSelector(`${g}, ${coche}`, { timeout: 20000 }).catch(() => {});   // la liste fraîche remplace la copie gardée
+  PAS.push('rangee:' + (!!(await pg.$(g))) + '/' + (!!(await pg.$(coche))));
   if (await pg.$(g)) {
-    await decouvrirGestes(pg, g); await clic(pg, g);
+    PAS.push('glisse:' + (await decouvrirGestes(pg, g))); await clic(pg, g);
     // Le toucher a pu tomber sur la rangée (le glissement se referme) : on repart de la liste, une fois (comme le banc parcours).
     if (!(await pg.waitForSelector('[data-ad-geste="action:recreer"]', { timeout: 4000 }).catch(() => null))) {
       await pg.goto(`http://localhost:${PORT}/?tab=annonces`, { waitUntil: 'domcontentloaded' }); await pg.waitForSelector(g, { timeout: 30000 }).catch(() => {});
@@ -193,9 +197,11 @@ const ouvrirMain = async (pg, id) => {
       if (essai) await pg.waitForTimeout(600);
       await clic(pg, '[data-ad-geste="action:recreer"]');
       vu = await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 4000);
+      PAS.push('recreer' + essai + ':' + (vu ? 'choix' : 'rien'));
     }
+    PAS.push('menu:' + JSON.stringify(await pg.$$eval('[data-ad-geste]', (l) => l.map((x) => x.getAttribute('data-ad-geste')).slice(0, 4))));
     if (!vu) vu = await attendre(pg, () => (document.querySelector('[data-choix-republier]') ? 1 : null), 1000);
-    if (vu) await clic(pg, '[data-choix-republier-option="main"]');
+    if (vu) { await clic(pg, '[data-choix-republier-option="main"]'); PAS.push('main'); }
     else { const r = pg.locator('button.n-rangee-corps:visible', { hasText: 'Republier à la main' }).last(); await r.click({ timeout: 5000 }).catch(() => {}); }   // le code d'avant
   } else {
     await pg.locator(coche).first().check({ force: true, timeout: 5000 }).catch(() => {});
@@ -297,7 +303,7 @@ const prepFinie = (pg, F, ms = 120000) => attendre(pg, (f) => { const p = docume
           await clic(pg, `${F} button[aria-label="Fermer"]`); await pg.waitForTimeout(400);
           await pg.evaluate(() => { window.__partages = []; });
           FQ = await ouvrirMain(pg, 9303);
-          if (!FQ) { await pg.screenshot({ path: cap('w6-echec') }); dit(false, `W6 ${T} la feuille des 14 photos s'ouvre`, await pg.evaluate(() => ({ choix: !!document.querySelector('[data-choix-republier]'), feuilles: [...document.querySelectorAll('[data-repub-main]')].map((x) => x.getAttribute('data-repub-main')), barre: !!document.querySelector('[data-tt-barre-sel]'), gestes: [...document.querySelectorAll('[data-ad-gestes]')].map((x) => x.getAttribute('data-ad-gestes')).slice(0, 20) }))); }
+          if (!FQ) { await pg.screenshot({ path: cap('w6-echec') }); dit(false, `W6 ${T} la feuille des 14 photos s'ouvre`, await pg.evaluate((pas) => ({ pas, choix: !!document.querySelector('[data-choix-republier]'), feuilles: [...document.querySelectorAll('[data-repub-main]')].map((x) => x.getAttribute('data-repub-main')), barre: !!document.querySelector('[data-tt-barre-sel]'), gestes: [...document.querySelectorAll('[data-ad-gestes]')].map((x) => x.getAttribute('data-ad-gestes')).slice(0, 20) }), PAS.slice())); }
           else {
             await prepFinie(pg, FQ, 240000);
             await pg.waitForTimeout(2200);
