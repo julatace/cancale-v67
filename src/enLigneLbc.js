@@ -66,6 +66,23 @@ export function lectureCompleteLbc(lectures, compte) {
   return best;
 }
 
+// (14 déc., numeros-partout — mesuré : `lbc_listings` de Julien = 194 annonces dont 192 « active », 9 vues à la dernière
+// lecture complète, les autres vues en septembre-octobre et jamais revues ; il en a 8) LA PRÉSENCE DANS LA DERNIÈRE LECTURE
+// COMPLÈTE DE SON COMPTE, en trois états : true (dans ses `ids`, ou revue par une capture APRÈS elle) · false (absente d'une
+// lecture qui porte ses `ids`) · null (pas su : aucun compte, jamais lue en entier, lecture sans `ids`). « Pas su » ne vaut
+// pas « oui » : seule `true` donne un N° neuf à une annonce « à confirmer » (src/articles/numerosSites.js) ; `false` ⇒ elle
+// n'est plus en ligne (passée, jamais supprimée, hors totaux) — la liaison ne la propose plus.
+export function vueDansLectureLbc(ad, lectures) {
+  const compte = idCompteLbcPur(ad && (ad.account || ad.lbcUser));
+  if (!ad || ad.id == null || !compte) return null;
+  const L = lectureCompleteLbc(lectures, compte);
+  if (!L) return null;
+  const vu = Date.parse(String(ad.seenAt || ''));
+  if (Number.isFinite(vu) && vu > L.at) return true;
+  if (!L.ids) return null;
+  return L.ids.has(String(ad.id));
+}
+
 // L'état « en ligne » d'UNE annonce.
 //   ctx.enVente(ad)   : la règle partagée `<lbc-en-vente-regle>` (App.jsx)
 //   ctx.lectures      : `lbc_listings.lectures` (objet ; absent = jamais lue)
