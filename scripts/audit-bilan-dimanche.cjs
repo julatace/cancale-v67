@@ -16,7 +16,7 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 //      règle de Ma semaine) AVEC sa couverture « (2 sur 3) », jamais « au moins » ;
 //   2. la couverture tient aussi quand la publication est en retard sur les
 //      ventes (2 ventes publiées, 3 vendues ⇒ « sur 3 », jamais présenté complet) ;
-//   3. « 3 gestes à faire », tirés de faits LUS (colis, prix d'achat, qui dorment),
+//   3. « 2 colis à envoyer · +2 gestes », tirés de faits LUS (colis, prix d'achat, qui dorment),
 //      et la réponse du cron les nomme (sans montant) ;
 //   4. publication absente ⇒ PAS de bénéfice écrit (jamais « 0 € ») ;
 //   5. `main` illisible ⇒ ni bénéfice ni geste tiré d'elle ;
@@ -180,7 +180,7 @@ const vraiNow = Date.now;
     dit(/3 ventes/.test(c), 'vendu : les 3 ventes de la semaine (ventesFaites)', c);
     dit(/bénéfice brut 39 € \(2 sur 3\)/.test(c), 'bénéfice brut 39 € (41 − 20 + 30 − 12), sa couverture « (2 sur 3) » — la vente d’avant la semaine n’y est pas', c);
     dit(!/au moins[^·]*bénéfice|bénéfice[^·]*au moins/i.test(c), 'jamais « au moins » devant un bénéfice (src/beneficeNoms.js)');
-    dit(/3 gestes à faire/.test(c), '« 3 gestes à faire » : colis, prix d’achat, qui dorment', c);
+    dit(/2 colis à envoyer · \+2 gestes/.test(c), 'les gestes : les 2 colis d’abord (le plus urgent, la règle du 7 déc.), puis « +2 gestes » (prix d’achat, qui dorment)', c);
     dit(c.length <= 90, 'le corps tient en 90 caractères (la règle de rédaction)', String(c.length));
     dit(a[0] && a[0].url === '/?tab=semaine&lundi=2026-12-07', 'le toucher ouvre « Ma semaine » sur CETTE semaine (lundi 7 déc.)', a[0] && a[0].url);
     const b = reponseDe(r, 'A');
