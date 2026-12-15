@@ -4,6 +4,7 @@ require('./_porte-banc.cjs');
 // Outil de regard (pas un banc) — revue parfaite A (15 déc.) : Aujourd'hui, Ventes, Colis, Achats, en 390 tactile et 1512,
 // clair et sombre, états rempli / vide / chargement / panne. Données INVENTÉES (`_base-volume`), rien ne sort.
 const path = require('path'), fs = require('fs');
+process.env.BANC_DESIGN_V2 = process.env.BANC_DESIGN_V2 || 'defaut';   // le design que voit le vendeur (sans lui, _garde-reseau sert le DOM d'avant le 17 nov.)
 const P = require('./design-passe.cjs');
 const SHOTS = process.env.SHOTS || path.join(require('os').tmpdir(), 'revue-a'); fs.mkdirSync(SHOTS, { recursive: true });
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);

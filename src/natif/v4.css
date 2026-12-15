@@ -456,10 +456,7 @@
      tout ce qui lit `--n-marge`) étaient à 16 : la gouttière v4 de 22 pour tout ce qui les compose. */
   :root:root body .vrm-main:is([data-ecran="extension"], [data-ecran="automatisations"], [data-ecran="emails"], [data-ecran="semaine"], [data-ecran="litiges"], [data-ecran="adistance"], [data-ecran="communaute"], [data-ecran="vintedaccounts"], [data-ecran="connexions"]) { --n-marge: 22px; }
   /* Ma semaine et Retours posent leur propre marge de 16 (`.vrm-ms`, `.vrm-lit`) : la même gouttière de 22. */
-  :root:root body .vrm-main[data-ecran="semaine"] .vrm-ms { padding-left: 22px !important; padding-right: 22px !important; }
-  /* (15 déc., revue-parfaite-a) Retours : `.vrm-lit` est DANS l'enveloppe de l'écran, qui porte déjà la gouttière (--n-marge, 22) ; ses
-     22 de plus mettaient la carte et les segments à 44 (le titre à 22). Banc revue-parfaite-a A4. */
-  :root:root body .vrm-main[data-ecran="litiges"] .vrm-lit { padding-left: 0 !important; padding-right: 0 !important; }
+  :root:root body .vrm-main[data-ecran="semaine"] .vrm-ms, :root:root body .vrm-main[data-ecran="litiges"] .vrm-lit { padding-left: 22px !important; padding-right: 22px !important; }
   :root:root body [data-v4-page] + .n-v3-titre-ligne > h1.n-v3-titre-dessous { font: 700 34px/41px var(--n-police) !important; letter-spacing: -.85px !important; color: var(--n-v3-encre) !important; }
   :root:root body .vrm-main .vrm-screen-head-doublon .vrm-display, :root:root body .vrm-main .vrm-screen-head-doublon .vrm-screen-repere { display: none !important; }
   :root:root body .vrm-main header.vrm-tache-tete[data-titre-ecran-grand] > h1 { display: none !important; }   /* Communauté : la tête générique d'App, le même mot */
