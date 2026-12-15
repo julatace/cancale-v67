@@ -241,6 +241,21 @@ export const CHIPS_V2 = 64;
 export const CASE_LUE_V2 = 4;
 export const POIDS_SYNC_V2 = 4;
 export const AMPLITUDE_V2 = 3.2;
+// (15 déc., numeros-filigrane — Julien : « le filigrane ne doit pas rendre la photo plus claire, ça doit vraiment être
+// invisible et seulement détectable par VRM ») Mesuré (scripts/audit-numeros-filigrane.cjs) : la marque d'avant ÉCLAIRCISSAIT
+// le noir — sa moitié négative écrêtée à 0, seule la positive restait (fond noir pur : +0,46 niveau en moyenne, jusqu'à +5 par
+// point). Elle est désormais bornée, près du noir, des DEUX côtés par le canal le plus sombre : le noir reste noir, aucune
+// zone ne s'éclaircit (luminance moyenne déplacée de moins de 0,1 %, jamais vers le clair). Ce que le noir pur (et, à moitié,
+// le blanc pur) ne porte plus, l'ARTICLE le porte : l'amplitude y monte de 1/√(part porteuse), au plus ×RENFORT_V2, là où son
+// grain la cache. L'amplitude d'ensemble ne baisse PAS : mesuré, à 2,6 ou moins la vignette de 300 px (WebP, e-mails de
+// Vinted) ne se lit plus — la reconnaissance passe d'abord (sa priorité). La LECTURE ne change pas.
+export const RENFORT_V2 = 3;
+export function renfortV2(rgba, w, h) {
+  const n = w * h; let p = 0;
+  for (let i = 0; i < n; i++) { const o = i * 4, lo = Math.min(rgba[o], rgba[o + 1], rgba[o + 2]), hi = Math.max(rgba[o], rgba[o + 1], rgba[o + 2]); if (lo >= 2) p += hi <= 253 ? 1 : 0.5; }
+  p = n ? p / n : 1;
+  return Math.min(RENFORT_V2, 1 / Math.sqrt(Math.max(p, 1e-6)));
+}
 export const SEUIL_Z_V2 = 8;
 export const ECART_Z_V2 = 1.5;
 // Recadrage de 0 à 12 % par pas de 0,75 % (le petit côté a rétréci de ce facteur). (11 déc., studio-photo-11dec) Le pas était
@@ -300,6 +315,10 @@ export function poserMarqueV2(rgba, w, h, { cle, id, amplitude = AMPLITUDE_V2 } 
   const t = tuileV2(f, id), G = f.grille;
   const pasCase = f.cas * Math.min(w, h) / COTE_NORME_CLE;
   const lum = luminance(rgba, w, h);
+  // (15 déc.) La part de la photo qui PEUT porter la marque : le noir pur (rien n'y est posé, il ne s'éclaircit jamais) n'en
+  // porte rien, le blanc pur la moitié (écrêtée). Un fond noir ou blanc uni laisse l'article seul la porter : l'amplitude y
+  // monte d'autant (1/√part, au plus ×RENFORT_V2), là où le grain de l'article la cache — la lecture reste celle d'avant.
+  const amp = amplitude * renfortV2(rgba, w, h);
   for (let y = 0; y < h; y++) {
     const gy = y / pasCase - 0.5, y0 = Math.floor(gy), fy = gy - y0;
     const r0 = ((y0 % G) + G) % G, r1 = (r0 + 1) % G;
@@ -311,7 +330,9 @@ export function poserMarqueV2(rgba, w, h, { cle, id, amplitude = AMPLITUDE_V2 } 
       if (x > 0) { s += Math.abs(lum[i] - lum[i - 1]); m++; } if (x < w - 1) { s += Math.abs(lum[i] - lum[i + 1]); m++; }
       if (y > 0) { s += Math.abs(lum[i] - lum[i - w]); m++; } if (y < h - 1) { s += Math.abs(lum[i] - lum[i + w]); m++; }
       const mod = Math.max(0.6, Math.min(1.6, 0.6 + (m ? s / m : 0) / 6));
-      const d = amplitude * mod * v, o = i * 4;
+      const o = i * 4; let d = amp * mod * v;
+      // Près du noir, bornée des DEUX côtés par le canal le plus sombre : rien n'est écrêté à 0, donc rien ne remonte.
+      const b = Math.min(rgba[o], rgba[o + 1], rgba[o + 2]); if (d > b) d = b; else if (d < -b) d = -b;
       for (let c = 0; c < 3; c++) { const z = rgba[o + c] + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
     }
   }
