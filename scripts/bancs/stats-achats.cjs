@@ -102,7 +102,7 @@ function inventee(owner) {
       await capture(pg, `stats-achats-${vue}-m12`);
       if (vue.startsWith('tel')) {
         const h = await pg.$$eval('[data-sa-periode]', (l) => l.map((e) => Math.round(e.getBoundingClientRect().height)));
-        J.dit(vue, 'A4 chaque pilule de période ≥ 44 px au doigt', h.length === 3 && h.every((x) => x >= 44), h.join(','));
+        J.dit(vue, 'A4 chaque pilule de période ≥ 44 px au doigt', h.length === 4 && h.every((x) => x >= 44), h.join(','));
       }
       await pg.locator('[data-sa-periode="j30"]').click(); await pg.waitForTimeout(200);
       const d = await deborde(pg);
