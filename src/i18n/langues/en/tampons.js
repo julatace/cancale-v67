@@ -130,8 +130,10 @@ export default {
   "tampons.apx.sansNum": "No number",
   "tampons.apx.streamFlou": "Stream mode: preview blurred.",
   "tampons.apx.streamMontrer": "Show",
-  "tampons.apx.attenteVintedNote": "The number will come with the Vinted read.",
-  "tampons.apx.sansNumNote": "No number: link the listing.",
-  "tampons.apx.sansNumPourquoi": "The stamp says “Waiting for Vinted” or “No number”, never the title alone: an item is recognised by its listing ID, never by its title.",
+  "tampons.apx.attenteVintedNote": "The number is set as soon as VRM reads this sale.",
+  "tampons.apx.sansNumNote": "Number not certain yet: link the listing.",
+  "tampons.apx.sansNumPourquoi": "Without a certain number, the stamp prints the title of this sale’s listing followed by “No. ?”. The title helps you find the item; it does not identify it: an item is recognised by its listing ID, never by its title.",
+  "tampons.apx.titreNumQ": "{titre} · No. ?",
+  "tampons.apx.numQ": "No. ?",
   "tampons.apx.relier": "Link",
 };
