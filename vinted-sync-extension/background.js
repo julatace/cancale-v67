@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.651.0';
+const CODE_VERSION = '5.653.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -11383,6 +11383,21 @@ const CHIPS_V2 = 64;
 const CASE_LUE_V2 = 4;
 const POIDS_SYNC_V2 = 4;
 const AMPLITUDE_V2 = 3.2;
+// (15 déc., numeros-filigrane — Julien : « le filigrane ne doit pas rendre la photo plus claire, ça doit vraiment être
+// invisible et seulement détectable par VRM ») Mesuré (scripts/audit-numeros-filigrane.cjs) : la marque d'avant ÉCLAIRCISSAIT
+// le noir — sa moitié négative écrêtée à 0, seule la positive restait (fond noir pur : +0,46 niveau en moyenne, jusqu'à +5 par
+// point). Elle est désormais bornée, près du noir, des DEUX côtés par le canal le plus sombre : le noir reste noir, aucune
+// zone ne s'éclaircit (luminance moyenne déplacée de moins de 0,1 %, jamais vers le clair). Ce que le noir pur (et, à moitié,
+// le blanc pur) ne porte plus, l'ARTICLE le porte : l'amplitude y monte de 1/√(part porteuse), au plus ×RENFORT_V2, là où son
+// grain la cache. L'amplitude d'ensemble ne baisse PAS : mesuré, à 2,6 ou moins la vignette de 300 px (WebP, e-mails de
+// Vinted) ne se lit plus — la reconnaissance passe d'abord (sa priorité). La LECTURE ne change pas.
+const RENFORT_V2 = 3;
+function renfortV2(rgba, w, h) {
+  const n = w * h; let p = 0;
+  for (let i = 0; i < n; i++) { const o = i * 4, lo = Math.min(rgba[o], rgba[o + 1], rgba[o + 2]), hi = Math.max(rgba[o], rgba[o + 1], rgba[o + 2]); if (lo >= 2) p += hi <= 253 ? 1 : 0.5; }
+  p = n ? p / n : 1;
+  return Math.min(RENFORT_V2, 1 / Math.sqrt(Math.max(p, 1e-6)));
+}
 const SEUIL_Z_V2 = 8;
 const ECART_Z_V2 = 1.5;
 // Recadrage de 0 à 12 % par pas de 0,75 % (le petit côté a rétréci de ce facteur). (11 déc., studio-photo-11dec) Le pas était
@@ -11442,6 +11457,10 @@ function poserMarqueV2(rgba, w, h, { cle, id, amplitude = AMPLITUDE_V2 } = {}) {
   const t = tuileV2(f, id), G = f.grille;
   const pasCase = f.cas * Math.min(w, h) / COTE_NORME_CLE;
   const lum = luminance(rgba, w, h);
+  // (15 déc.) La part de la photo qui PEUT porter la marque : le noir pur (rien n'y est posé, il ne s'éclaircit jamais) n'en
+  // porte rien, le blanc pur la moitié (écrêtée). Un fond noir ou blanc uni laisse l'article seul la porter : l'amplitude y
+  // monte d'autant (1/√part, au plus ×RENFORT_V2), là où le grain de l'article la cache — la lecture reste celle d'avant.
+  const amp = amplitude * renfortV2(rgba, w, h);
   for (let y = 0; y < h; y++) {
     const gy = y / pasCase - 0.5, y0 = Math.floor(gy), fy = gy - y0;
     const r0 = ((y0 % G) + G) % G, r1 = (r0 + 1) % G;
@@ -11453,7 +11472,9 @@ function poserMarqueV2(rgba, w, h, { cle, id, amplitude = AMPLITUDE_V2 } = {}) {
       if (x > 0) { s += Math.abs(lum[i] - lum[i - 1]); m++; } if (x < w - 1) { s += Math.abs(lum[i] - lum[i + 1]); m++; }
       if (y > 0) { s += Math.abs(lum[i] - lum[i - w]); m++; } if (y < h - 1) { s += Math.abs(lum[i] - lum[i + w]); m++; }
       const mod = Math.max(0.6, Math.min(1.6, 0.6 + (m ? s / m : 0) / 6));
-      const d = amplitude * mod * v, o = i * 4;
+      const o = i * 4; let d = amp * mod * v;
+      // Près du noir, bornée des DEUX côtés par le canal le plus sombre : rien n'est écrêté à 0, donc rien ne remonte.
+      const b = Math.min(rgba[o], rgba[o + 1], rgba[o + 2]); if (d > b) d = b; else if (d < -b) d = -b;
       for (let c = 0; c < 3; c++) { const z = rgba[o + c] + d; rgba[o + c] = z < 0 ? 0 : z > 255 ? 255 : Math.round(z); }
     }
   }
@@ -11780,7 +11801,9 @@ async function horizonMarques() {
   // dont la nouvelle annonce n'est pas encore désignée — ses photos enregistrées (`photosAt`) ouvrent l'horizon, 14 jours.
   for (const s of Object.values((m && m.vrm_repub_main) || {})) {
     if (!s || !s.marquees || !s.marqueId || s.nouvelId) continue;
-    const t = dateMs(s.photosAt || s.photosOuiAt);
+    // 5.65x (numeros-filigrane, 15 déc.) : aussi dès que ses photos sont marquées et VÉRIFIÉES (`marqueesAt`), avant qu'il ait
+    // tout enregistré — il peut publier la nouvelle avant : elle est lue, sa marque la relie (jamais un N° neuf entre-temps).
+    const t = dateMs(s.photosAt || s.photosOuiAt || s.marqueesAt);
     if (t == null || Date.now() - t > 14 * 24 * 3600 * 1000) continue;
     if (min == null || t < min) min = t;
   }
@@ -32418,7 +32441,7 @@ async function agentFavorisPour(uid) {
     prochain: Number(st.prochain) || null, dernier: st.dernier && String(st.dernier.uid || '') === u ? { etat: String(st.dernier.etat || ''), at: Number(st.dernier.at) || 0, ...(st.dernier.jusqua ? { jusqua: Number(st.dernier.jusqua) } : {}) } : null,
     journal: st.journal && Array.isArray(st.journal[u]) ? st.journal[u].slice(0, 20) : [],
     // 15 déc. (`robotfavoris`) : la série que dit le robot, et l'interrupteur « Proposer un lot » (lu chez VRM ; null = pas su).
-    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice() };
+    serie: (await rfSerieDe(u)) || null, lot: r && typeof r.lot === 'boolean' ? r.lot : null, ecart: GARDES_APP.RF_ECART_MIN.slice(), premier: GARDES_APP.RF_PREMIER_S.slice() };
 }
 // « Pause » / « Reprendre » de l'agent (SON toucher, compte de l'onglet seulement).
 async function agentFavorisGeste(msg, sender) {
@@ -32529,7 +32552,7 @@ function rfNoter(uid, ev) {
 }
 // La série d'un compte (lue, remise en forme) et ses phrases ; `null` : rien à dire.
 async function rfSerieDe(uid) {
-  try { const m = (await chrome.storage.local.get(ROBOT_FAVORIS))[ROBOT_FAVORIS] || {}; const s = GARDES_APP.rfLue(m[String(uid)]); return s ? { serie: s, phrases: GARDES_APP.rfPhrases(s) } : null; } catch (_) { return null; }
+  try { const m = (await chrome.storage.local.get(ROBOT_FAVORIS))[ROBOT_FAVORIS] || {}; const s = GARDES_APP.rfLue(m[String(uid)]); return s ? { serie: s, phrases: GARDES_APP.rfPhrases(s, Date.now()) } : null; } catch (_) { return null; }
 }
 // Pour la présence (l'app la lit) : les séries de ce navigateur, 5 comptes au plus.
 async function agentPourPresence() {
@@ -46927,6 +46950,8 @@ var __gardesApp = (() => {
     RAISONS_SAUT: () => RAISONS_SAUT,
     RF_CODES_ARRET: () => RF_CODES_ARRET,
     RF_ECART_MIN: () => RF_ECART_MIN,
+    RF_MAINTENANT_MS: () => RF_MAINTENANT_MS,
+    RF_PREMIER_S: () => RF_PREMIER_S,
     SITES_AUSSI: () => SITES_AUSSI,
     apercuRepub: () => apercuRepub,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
@@ -48033,7 +48058,8 @@ ${lettre[1]}`;
   var AUTO_PAUSE_MS = 24 * 3600 * 1e3;
   var AUTO_FAVORI_MAX_MS = 72 * 3600 * 1e3;
   var AUTO_RECONTACT_MS = 30 * 24 * 3600 * 1e3;
-  var AUTO_ECART_MS = [3 * 6e4, 12 * 6e4];
+  var AUTO_ECART_MS = [6e4, 12e4];
+  var AUTO_PREMIER_MS = [2e4, 6e4];
   var AUTO_CAPTURE_MAX_MS = 2 * 36e5;
   var entier = (v2, min, max, msg) => {
     const s = String(v2 ?? "").trim();
@@ -49719,6 +49745,8 @@ ${desc}`);
 
   // src/robotFavoris.js
   var RF_ECART_MIN = [Math.round(AUTO_ECART_MS[0] / 6e4), Math.round(AUTO_ECART_MS[1] / 6e4)];
+  var RF_MAINTENANT_MS = AUTO_ECART_MS[1];
+  var RF_PREMIER_S = [Math.round(AUTO_PREMIER_MS[0] / 1e3), Math.round(AUTO_PREMIER_MS[1] / 1e3)];
   var RF_CODES_ARRET = ["vinted", "captcha", "tout", "pause", "quota", "jour", "horaires", "precieux", "onglet", "geste", "eteint"];
   var RF_FINI_GARDE_MS = 30 * 6e4;
   var RF_VIE_MS = 24 * 36e5;
@@ -49799,12 +49827,15 @@ ${desc}`);
     if (q === "eteint") return rfActive(s) ? pose(Object.assign({}, s, { etat: "arret", code: "eteint", jusqua: 0 })) : avant;
     return avant;
   }
-  function rfPhrases(serie) {
+  function rfPhrases(serie, maintenant) {
     const s = rfLue(serie);
     if (!s) return null;
     if (s.etat === "annonce") {
       const d = s.premier ? { d: s.premier } : null;
-      return s.total === 1 ? [{ cle: d ? "annonce_1" : "annonce_1_0", v: d || {} }] : [{ cle: d ? "annonce" : "annonce_0", v: Object.assign({ n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {}) }];
+      const t = Number(maintenant), tout = d && Number.isFinite(t) && t > 0 && s.premier - t <= RF_MAINTENANT_MS;
+      const v2 = Object.assign({ n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] }, d || {});
+      if (s.total === 1) return [{ cle: tout ? "annonce_1_maintenant" : d ? "annonce_1" : "annonce_1_0", v: tout ? {} : d || {} }];
+      return [{ cle: tout ? "annonce_maintenant" : d ? "annonce" : "annonce_0", v: tout ? { n: s.total, a: RF_ECART_MIN[0], b: RF_ECART_MIN[1] } : v2 }];
     }
     if (s.etat === "cours") return [{ cle: "cours", v: { f: s.faits, n: s.total } }];
     if (s.etat === "arret") {

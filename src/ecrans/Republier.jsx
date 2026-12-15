@@ -1213,7 +1213,7 @@ function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', 
 // ('ext' · 'differe' · 'moi' — SON clic, confirmé « sans retour » par l'appelant). L'ORDRE (§3) : la suppression n'est
 // proposée qu'une fois ses photos chez lui (`photosChezLui`).
 function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebut, onLier, onDelier, onRelire, onFini, onClose, onToutes = null, rang = null, onSuivante = null, encours = null,
-  comptes = null, dest = '', onDest = null, filigrane = null, onPhotos = null, onPhotosOui = null, onSupprimer = null }) {
+  comptes = null, dest = '', onDest = null, filigrane = null, onMarquees = null, onPhotos = null, onPhotosOui = null, onSupprimer = null }) {
   useLangue();
   const mode = paire.annulee ? 'remettre' : 'republier';
   const [fiche, setFiche] = useState(undefined);   // undefined lecture · null pas su · objet lu (vide si rien rangé)
@@ -1296,6 +1296,12 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     if (!ph || !ph.enregistre || !ph.marquees || enregistreRef.current || typeof onPhotos !== 'function') return;
     enregistreRef.current = true; onPhotos({ n: ph.envoyees || ph.fichiers.length, voie: ph.enregistre });
   }, [ph && ph.enregistre, ph && ph.marquees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (15 déc., numeros-filigrane) Ses photos marquées ET relues : dit tout de suite (le suivi porte la marque avant l'enregistrement).
+  const marqueesRef = useRef(false);
+  useEffect(() => {
+    if (!ph || !ph.marquees || marqueesRef.current || typeof onMarquees !== 'function') return;
+    marqueesRef.current = true; onMarquees();
+  }, [ph && ph.marquees]);   // eslint-disable-line react-hooks/exhaustive-deps
   const photosOk = photosChezLui(suivi) || !!(ph && ph.enregistre && ph.marquees);
   // La suppression : la voie (extension connectée à CE compte ⇒ tout de suite ; sinon différée) et son état relu.
   const porteSupp = usePeutAgir('vinted', paire.uid, 'supprimer', 'file');

@@ -251,4 +251,9 @@ export default {
   "rt.reg.marge.d": "VRM calculates the VAT on your margin.",
   "rt.reg.aucun": "Status not chosen yet",
   "rt.reg.aChoisir": "To choose",
+  // (15 déc., zéro défaut) Retours › « Ce que VRM lit » : la raison d’un site, courte et traduite
+  "rt.lit.lecture": "reading…",
+  "rt.lit.pasLu": "not read: {quoi}",
+  "rt.lit.ebayPasLu": "could not be read",
+  "rt.lit.jamaisVu": "not read by VRM yet",
 };

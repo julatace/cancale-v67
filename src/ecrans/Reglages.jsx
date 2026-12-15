@@ -7,7 +7,7 @@ const regleToutSupprimer = () => import('../compteToutSupprimer.js');
 import { CLE_SUPPRIMES } from '../comptesSupprimes.js';
 import { jourParis } from '../dateParis.js';
 // (5 déc.) La version de CET appareil : date de compilation · code court du fichier principal (`/assets/index-<code>.js`).
-const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8) : ''; return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: BUILD_ID, code }) : BUILD_ID; };
+const texteVersionApp = () => { const m = /index-([\w-]+)\.js/.exec(versionChargee() || ''); const code = m ? m[1].slice(0, 8).replace(/[-_]+$/, '') : ''; /* (15 déc.) jamais « Df66Axq- » : le code court ne finit pas par un tiret */ return BUILD_ID === 'inconnue' ? tr('version.inconnue') : code ? tr('version.desc', { date: BUILD_ID, code }) : BUILD_ID; };
 const EspaceDemoParesseux = lazySur(() => import('../natif/EspaceDemo.jsx'));   // (5 déc., audit-site-3) l'espace démo du propriétaire
 const OffresAutoUnEcran = lazySur(() => import('../offres/OffresAutoUnEcran.jsx'));   // (4 déc., chantier F1) « Offres acceptées seules »
 const VacancesPartout = lazySur(() => import('../vacances/VacancesPartout.jsx'));   // (9 déc., lot mode-vacances) partout en un geste ; remplace `VacancesAgir` (24 nov.)
@@ -2664,7 +2664,7 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // (11 nov., lot journee-perso) Ma journée : montrer, cacher, ranger ses cartes (src/journeePerso.js) — synchronisé.
       // (9 déc., onglets-au-choix) Les onglets de la barre du bas (téléphone) et l'ordre de la colonne (ordinateur) : la feuille « Modifier ».
       { id:'onglets-barre', type:'action', ic:'ongletsBas', lib:tr('onglets.reglage.lib'), desc:tr('onglets.reglage.desc'), onClick:()=>{ try { window.dispatchEvent(new Event('vrm:onglets-modifier')); } catch (_) {} }, data:{ 'data-onglets-modifier-ouvrir':'reglages' } },
-      { id:'ma-journee', type:'panneau', nu:true, ic:'soleilLevant', lib:tr('reglages.ma-journee.lib'), desc:tr('reglages.ma-journee.desc'), data:{ 'data-reglage-journee-perso':'' }, el:<JourneePersoSetting/> },
+      { id:'ma-journee', type:'panneau', nu:false,   /* (15 déc., zéro défaut) ses listes sont déjà des cartes : sans carte autour, le nom tient sur une ligne */ ic:'soleilLevant', lib:tr('reglages.ma-journee.lib'), desc:tr('reglages.ma-journee.desc'), data:{ 'data-reglage-journee-perso':'' }, el:<JourneePersoSetting/> },
       { id:'objectif-mois', type:'panneau', nu:true, ic:'chart', lib:tr('reglages.objectif-mois.lib'), desc:tr('reglages.objectif-mois.desc'), val: valObjectif, data:{ 'data-reglage-objectif': objectifR ? objectifR.type : 'aucun' }, el:<ObjectifMoisSetting/> },
       // (11 nov., lot traduction) La langue de VRM (src/i18n/) : Français · English · Español · Italiano · Deutsch.
       { id:'langue', type:'panneau', nu:true, ic:'langue', lib:tr('reglages.langue.lib'), desc:tr('reglages.langue.desc'), val: NOMS_LANGUES[langueCourante()] || '', data:{ 'data-reglage-langue': langueCourante() }, el:<LangueSetting/> },

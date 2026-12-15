@@ -251,4 +251,9 @@ export default {
   "rt.reg.marge.d": "VRM calcule la TVA sur ta marge.",
   "rt.reg.aucun": "Statut pas encore choisi",
   "rt.reg.aChoisir": "À choisir",
+  // (15 déc., zéro défaut) Retours › « Ce que VRM lit » : la raison d’un site, courte et traduite
+  "rt.lit.lecture": "lecture…",
+  "rt.lit.pasLu": "pas lu : {quoi}",
+  "rt.lit.ebayPasLu": "pas pu être lu",
+  "rt.lit.jamaisVu": "pas encore lu par VRM",
 };
