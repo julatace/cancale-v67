@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
     de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
   },
+  'repub-main-photos': {
+    en: ['Relist by hand: several items', 'Before / after, photos ready in advance, counter; no white corners.'],
+    es: ['Republicar a mano: varios artículos', 'Antes / después, fotos listas de antemano, contador; sin esquinas blancas.'],
+    it: ['Ripubblica a mano: più articoli', 'Prima / dopo, foto pronte in anticipo, contatore; niente angoli bianchi.'],
+    de: ['Von Hand neu einstellen: mehrere Artikel', 'Vorher / nachher, Fotos vorab bereit, Zähler; keine weißen Ecken.'],
+  },
   'reprise-partout': {
     en: ['Reloaded, the app returns where you were', 'Sheet, step, conversation, sub-page: everything reopens.'],
     es: ['Recargada, la app vuelve donde estabas', 'Hoja, paso, conversación, subpágina: todo se reabre.'],
