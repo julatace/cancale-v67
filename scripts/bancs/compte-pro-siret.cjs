@@ -108,10 +108,54 @@ async function jusquaRevue(o) {
         dit(/INSEE\/SIRENE/.test(pied) && /2026/.test(pied), `${T('remplir')} K3 « Source : registre officiel (INSEE/SIRENE), lu le … »`);
         dit(ligne(b, 'vrm_pro_facture') === null, `${T('remplir')} K3 rien écrit avant « C'est bien moi »`, ligne(b, 'vrm_pro_facture'));
         await capture(o.pg, `${W}-${theme}-3-revue`);
+        await o.pg.fill('[data-cps-champ="email"] input', 'factures@exemple.fr').catch(() => {});
+        await o.pg.waitForTimeout(200).catch(() => {});
+        // K7 (retour de main) : un seul anneau au focus du champ — l'input ne dessine aucun cadre à lui.
+        const foc = await o.pg.evaluate(() => {
+          const i = document.querySelector('[data-cps-champ="email"] input'); if (!i || document.activeElement !== i) return { focus: false };
+          const cs = getComputedStyle(i), ln = getComputedStyle(i.closest('.n-champ-ligne'));
+          return { focus: true, outline: cs.outlineStyle === 'none' ? 'none' : cs.outlineStyle + ' ' + cs.outlineWidth, ombre: cs.boxShadow, bord: cs.borderTopWidth, ligne: ln.boxShadow };
+        }).catch((e) => ({ err: String(e) }));
+        dit(foc.focus && foc.outline === 'none' && (foc.ombre === 'none' || !foc.ombre) && parseFloat(foc.bord) === 0 && /2px/.test(foc.ligne || ''),
+          `${T('remplir')} K7 champ e-mail au focus : un seul anneau (celui de la ligne), aucun cadre de l'input`, foc);
+        await capture(o.pg, `${W}-${theme}-4b-email`);
+        // K8 (retour de main) : « Répondre » ouvre les questions sur leur titre, visible en haut sans défiler.
+        await o.pg.click('[data-cps-geste="regime"]', { timeout: 1500 }).catch(() => {});
+        await o.pg.waitForTimeout(900).catch(() => {});
+        const leg = await o.pg.evaluate(() => {
+          const l = document.querySelector('[data-cps-question] legend'); if (!l) return { ok: false, raison: 'pas de question' };
+          let sc = l.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+          const r = l.getBoundingClientRect(), z = sc ? sc.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+          const pied = document.querySelector('[data-cps-cestmoi]'); const bas = pied ? Math.min(z.bottom, pied.getBoundingClientRect().top) : z.bottom;
+          return { ok: r.height > 0 && r.top >= z.top - 1 && r.bottom <= bas + 1 && r.top - z.top < 160, haut: Math.round(r.top - z.top), texte: l.textContent };
+        }).catch((e) => ({ ok: false, err: String(e) }));
+        dit(leg.ok, `${T('remplir')} K8 « Répondre » : le titre de la 1re question visible en haut, sans défiler`, leg);
         await o.pg.click('[data-cps-regime="micro"]').catch(() => {});
         await o.pg.click('[data-cps-tvaregime="franchise"]').catch(() => {});
-        await o.pg.fill('[data-cps-champ="email"] input', 'factures@exemple.fr').catch(() => {});
         await o.pg.waitForTimeout(300).catch(() => {});
+        // K9 (retour de main) : aucun texte de la feuille avec un trait d'union élargi (U+2011, ou chiffres à chasse fixe d'Inter).
+        const tirets = await o.pg.evaluate(() => {
+          const f = document.querySelector('[data-cps-feuille]'); if (!f) return ['pas de feuille'];
+          const mal = []; const w = document.createTreeWalker(f, NodeFilter.SHOW_TEXT);
+          for (let n = w.nextNode(); n; n = w.nextNode()) {
+            const t = n.nodeValue; if (/\u2011|\u2010/.test(t)) { mal.push('U+2011 : ' + t.trim()); continue; }
+            if (/\p{L}-\p{L}/u.test(t) && /tabular-nums/.test(getComputedStyle(n.parentElement).fontVariantNumeric)) mal.push('chasse fixe : ' + t.trim());
+          }
+          return mal;
+        }).catch((e) => [String(e)]);
+        dit(tirets.length === 0, `${T('remplir')} K9 traits d'union dessinés serrés (« Micro-entreprise », « E-mail »)`, tirets);
+        // K9b : la MESURE — « Micro-entreprise » tel que rendu, contre une sonde dans la même police sans chiffres à chasse fixe.
+        const sonde = await o.pg.evaluate(() => {
+          const t = document.querySelector('[data-cps-regime="micro"]'); if (!t) return { ok: false, raison: 'pas de tuile' };
+          const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT); let n = w.nextNode(); while (n && !/-/.test(n.nodeValue)) n = w.nextNode();
+          if (!n) return { ok: false, raison: 'pas de trait d’union' };
+          const r = document.createRange(); r.selectNodeContents(n); const rendu = r.getBoundingClientRect().width;
+          const cs = getComputedStyle(n.parentElement), s = document.createElement('span');
+          s.textContent = n.nodeValue; s.style.cssText = `position:fixed;left:-9999px;white-space:pre;font:${cs.font};letter-spacing:${cs.letterSpacing};font-variant-numeric:normal;font-feature-settings:normal`;
+          document.body.appendChild(s); const ref = s.getBoundingClientRect().width; s.remove();
+          return { ok: Math.abs(rendu - ref) < 1, rendu: Math.round(rendu * 10) / 10, sonde: Math.round(ref * 10) / 10 };
+        }).catch((e) => ({ ok: false, err: String(e) }));
+        dit(sonde.ok, `${T('remplir')} K9b « Micro-entreprise » mesuré = sonde de la même police (écart < 1 px)`, sonde);
         await capture(o.pg, `${W}-${theme}-4-questions`);
         await o.pg.click('[data-cps-cestmoi]', { timeout: 8000 }).catch(() => {});
         await o.pg.waitForSelector('[data-cps-etape="fait"]', { timeout: 12000 }).catch(() => {});

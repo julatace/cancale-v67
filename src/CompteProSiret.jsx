@@ -123,7 +123,7 @@ export function FeuilleComptePro({ compte, deps, ouverte = true, onFermer }) {
   const geste = (g) => {
     if (g === 'facture') { onFermer && onFermer(); deps.ouvrirFactures && deps.ouvrirFactures(); return; }
     const el = g === 'email' ? refEmail.current : refQuestions.current;
-    if (el) { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); const i = el.querySelector('input,button'); if (i) i.focus({ preventScroll: true }); } catch (_) {} }
+    if (el) { try { el.scrollIntoView({ block: g === 'email' ? 'center' : 'start', behavior: 'smooth' }); const i = el.querySelector('input,button'); if (i) i.focus({ preventScroll: true }); } catch (_) {} }
   };
 
   let titre = tr('cps.titre.bravo'), corps = null, pied = null;

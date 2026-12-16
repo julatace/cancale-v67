@@ -138,6 +138,20 @@ async function verifier(racine, { muet = false } = {}) {
   dit(/import\('\.\/CompteProSiret\.jsx'\)/.test(app) && /<CompteProSiretHote\b/.test(app), 'A1 l’app charge et rend la feuille (à la demande)');
   dit(!/impots\.gouv\.fr\/[a-z]/i.test(fs.readFileSync(path.join(racine, 'src/CompteProSiret.jsx'), 'utf8')) && !/fetch\(/.test(fs.readFileSync(path.join(racine, 'src/CompteProSiret.jsx'), 'utf8')),
     'A2 la feuille n’appelle aucun site elle-même (ni impots.gouv, ni API) : la route du serveur seulement');
+
+  // ── X (retour de main, 16 déc.) : un trait d'union ordinaire dans les textes de la feuille, 5 langues ──
+  // U+2011 (insécable) et U+2010 sont mal dessinés par la police système (« Micro - entreprise ») : jamais dans ces clés.
+  const malTirets = [];
+  for (const lg of ['fr', 'en', 'es', 'it', 'de']) {
+    const fic = path.join(racine, 'src/i18n/langues', lg, 'compteProSiret.js');
+    if (!fs.existsSync(fic)) { malTirets.push(lg + ' : fichier absent'); continue; }
+    for (const [k, v] of Object.entries(require(fic).default || require(fic))) if (/[\u2010\u2011]/.test(String(v))) malTirets.push(`${lg} ${k}`);
+  }
+  for (const f of ['src/nouveautes.js', 'src/nouveautesLangues.js']) {
+    const t = fs.readFileSync(path.join(racine, f), 'utf8'); const i = t.indexOf('compte-pro-siret');
+    if (i >= 0 && /[\u2010\u2011]/.test(t.slice(i, i + 1500))) malTirets.push(f);
+  }
+  dit(malTirets.length === 0, 'X1 aucun trait d’union U+2010/U+2011 dans les textes cps.* (5 langues) ni dans « Quoi de neuf »', malTirets);
   return ko;
 }
 

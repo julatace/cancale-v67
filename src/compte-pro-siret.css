@@ -25,3 +25,16 @@
 /* Le texte et les boutons de la feuille, hors des groupes (qui posent leur propre marge) : la même gouttière. */
 .vrm-cps > .vrm-cps-grand, .vrm-cps > .vrm-cps-note, .vrm-cps > .vrm-cps-gestes, .vrm-cps > .vrm-cps-questions, .vrm-cps > .vrm-cps-refus, .vrm-cps > .n-champ { margin-left: 16px; margin-right: 16px; }
 .vrm-cps-questions .vrm-cps-note { margin: 0; }
+/* (16 déc., retour de main) Les chiffres à chasse fixe (tabular-nums, posé par .n-rangee et .n-champ-saisie) élargissent
+   le trait d'union d'Inter : « Micro - entreprise », « E - mail ». Dans cette feuille, le texte garde des chiffres ordinaires. */
+.vrm-cps, .vrm-cps * { font-variant-numeric: normal; font-feature-settings: normal; }
+/* Les chiffres qu'on compare d'une ligne à l'autre (SIREN, SIRET, n° de TVA) gardent leur chasse fixe : aucun trait d'union dedans. */
+.vrm-cps :is([data-cps-montre="siren"], [data-cps-montre="siret"]) .n-rangee-sous, .vrm-cps [data-cps-siret] { font-variant-numeric: tabular-nums; }
+/* (16 déc., retour de main : double cadre autour de « E-mail de facturation ») Un seul anneau au focus, celui de la LIGNE du
+   champ (comme les champs de recherche, src/design/accessibilite.css) : l'anneau global :focus-visible de la couche vrm-a11y
+   dessinait un second cadre, décalé, autour de la seule zone de saisie. Même couche, sinon son !important gagne. */
+@layer vrm-a11y {
+  :root:root .vrm-cps .n-champ-ligne > .n-champ-saisie:is(:focus, :focus-visible) { outline: none !important; box-shadow: none !important; }
+}
+:root:root body .vrm-cps .n-champ-ligne:focus-within { box-shadow: inset 0 0 0 2px var(--n-accent); }
+.vrm-cps-questions { scroll-margin-top: 12px; }

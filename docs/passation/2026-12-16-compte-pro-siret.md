@@ -47,3 +47,16 @@ L'extension n'a pas été touchée.
 - `scripts/bancs/compte-pro-siret.cjs` : l'app entière, la VRAIE route serveur nourrie d'une réponse à la forme réelle
   du registre (valeurs inventées) ; 390 tactile et 1512, clair et sombre ; scénarios remplir, saisie, cessee, nom,
   plustard (`SCENARIOS`, `LARGEURS`, `THEMES`, `SHOTS`).
+
+## Retouches après la revue de main (16 déc.)
+- **« Micro - entreprise », « E - mail »** : ce n'était PAS U+2011 (aucun dans les textes). Cause mesurée : les chiffres à chasse
+  fixe (`tabular-nums`, posés par `.n-rangee` et `.n-champ-saisie`) élargissent le trait d'union d'Inter. La feuille remet
+  `font-variant-numeric: normal` (et `font-feature-settings: normal`) sur son texte ; SIREN, SIRET gardent la chasse fixe.
+  Banc K9 (aucun texte à trait d'union en chasse fixe ni U+2010/2011) + K9b (« Micro-entreprise » mesuré = sonde même police) ;
+  audit X1 (aucun U+2010/U+2011 dans les clés cps.* des 5 langues ni dans « Quoi de neuf »).
+- **Double cadre du champ e-mail** : l'anneau global `:focus-visible` de la couche `vrm-a11y` (src/design/accessibilite.css)
+  se dessinait sur l'input en plus de la ligne. Retiré pour les champs de la feuille DANS la même couche (sinon son !important
+  gagne) ; un seul anneau, celui de la ligne. Banc K7.
+- **Titre de la 1re question** : « Choisir » (Tout renseigner) amène les questions par leur haut (`block: 'start'`), « Ton statut
+  pour l'URSSAF ? » visible sans défiler. Banc K8.
+- K7, K8, K9, K9b rouges sur la construction d'avant ces retouches, verts après.
