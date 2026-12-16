@@ -86,6 +86,8 @@ async function juger(src, dire, opts = {}) {
   // (12 déc., langues-12dec) 80 → 86 Ko : ~300 textes du démarrage (aria-label, title, toasts d'App.jsx et de Comptabilite.jsx)
   // écrits jusque-là EN DUR dans le code passent par tr() : leur français quitte le morceau App et entre ici (6,9 Ko gz mesurés,
   // 84,4 Ko au total) — rien n'est chargé en plus, le texte a changé de fichier.
+  // (15 déc., revue-parfaite-c) La limite ne bouge pas : la fraîcheur traduite (`fraiche.*`, +1 Ko mesuré) est compensée en
+  // sortant les phrases de la ligne (src/fraicheur.js) du démarrage — la coque ne lit que la publication (src/fraicheurPublie.js).
   dit(gB <= 86 * 1024, `la part du démarrage pèse au plus 86 Ko compressés`, (gB / 1024).toFixed(1) + ' Ko');
   dit(gR >= 60 * 1024, `le reste (chargé avec les écrans) pèse au moins 60 Ko compressés`, Math.round(gR / 1024) + ' Ko');
   const vite = opts.vite != null ? opts.vite : lireR('vite.config.js');

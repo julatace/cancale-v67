@@ -1,6 +1,9 @@
 // de · E-mails comme Mail et « Relier ma boîte » accompagné (19 nov., lot emails-mail) : src/BoiteEmails.jsx, src/RelierMaBoite.jsx, src/boiteEmails.js (`enClair`).
 export default {
-  "mail.passu": "{quoi}: noch nicht geladen",
+  "mail.passu.email": "Diese E-Mail: noch nicht geladen",
+  "mail.passu.boite": "Dein VRM-Postfach: noch nicht geladen",
+  "mail.passu.suite": "Der Rest deines Postfachs: noch nicht geladen",
+  "mail.passu.rattacher": "Zuzuordnende E-Mails: noch nicht geladen",
   "mail.compris": "Was VRM verstanden hat",
   "mail.colisRetirer": "Paket abholen",
   "mail.codeRetrait": "Abholcode",
@@ -17,7 +20,6 @@ export default {
   "mail.origine.vieux": "Das Originallayout wird nur 30 Tage behalten: Hier ist der Text.",
   "mail.pdfRecu": "Das angehängte PDF wird mit dem Kaufbeleg gespeichert.",
   "mail.pdfBordereau": "Das angehängte PDF wird mit dem Versandetikett gespeichert.",
-  "mail.cetEmail": "Diese E-Mail",
   "mail.lecturePasAboutie": "Lesen fehlgeschlagen. Nichts geht verloren: Sie bleibt abgelegt.",
   "mail.nonLuPoint": "Ungelesen. ",
   "mail.pile": {
@@ -33,9 +35,7 @@ export default {
     "other": "{n} E-Mails als gelesen markiert"
   },
   "mail.toutLu": "Alles ist als gelesen markiert",
-  "mail.taBoite": "Dein VRM-Postfach",
   "mail.rienPerdu": "Nichts geht verloren: Deine E-Mails bleiben abgelegt.",
-  "mail.laSuite": "Der Rest deines Postfachs",
   "mail.suiteRestent": "Die E-Mails oben bleiben geladen.",
   "mail.fin": {
     "one": "{n} E-Mail · das ist alles",
