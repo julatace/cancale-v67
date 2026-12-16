@@ -291,6 +291,8 @@ export default {
   "nv.articlesSous": "Where each folder is listed",
   "nv.relier": "Link",
   "nv.relierSous": "Purchases and sales",
+  "nv.depense": "Expense",
+  "nv.depenseSous": "An expense note",
   "nv.galerie": "From my photos",
   "nv.galerieSous": "Several at once",
   "nv.enAttente": "My waiting Nos.",

@@ -63,7 +63,7 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
     pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0 };
-  // (15 déc., publier-prepare-robot, ext. 5.656.0 `publierpret`) Enregistrée « pour plus tard » (l'extension était éteinte) :
+  // (15 déc., publier-prepare-robot, ext. 5.666.0 `publierpret`) Enregistrée « pour plus tard » (l'extension était éteinte) :
   // elle ATTEND son « Publier » au robot (`confirme`, src/publier/pretRobot.js) — l'extension ne la prend jamais seule.
   if (x.attendre === true) job.attendre = true;
   // (15 déc.) « Brouillon d'abord » (SON réglage, Vinted seul) : la fiche part en BROUILLON ; « Mettre en ligne » est SON toucher.

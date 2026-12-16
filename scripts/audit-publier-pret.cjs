@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — PRÉPARER À L'AVANCE, LE ROBOT DEMANDE, ON PUBLIE (15 déc., ext. 5.656.0 `publierpret`)
+//  AUDIT — PRÉPARER À L'AVANCE, LE ROBOT DEMANDE, ON PUBLIE (15 déc., ext. 5.666.0 `publierpret`)
 //  Julien : « On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans l'extension et dans VRM […] préparer
 //  ça à l'avance. Dès qu'on allume l'extension, le robot demande pour publier et on publie. »
 //  La règle pure (src/publier/pretRobot.js) PUIS le VRAI background.js (scripts/_fond-vm.cjs) :

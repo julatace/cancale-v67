@@ -140,7 +140,12 @@ const ouvrirToutVaBien = () => { poserOuverte(false); try { window.dispatchEvent
 // LA ligne : toujours là, à la même place, la même hauteur.
 export function LigneAlertes({ Icon = null }) {
   const n = React.useSyncExternalStore(sAbonner, nombreAlertes, () => 0);
-  const ailleurs = aReglerAilleurs(useARegler());
+  const pub = useARegler();
+  const ailleurs = aReglerAilleurs(pub);
+  // (15 déc., revue-parfaite-c) « Tout va bien ? » n'a pas publié son nombre (jamais ouvert, plus vieux que 24 h) : on NE SAIT PAS
+  // s'il y a quelque chose à régler (l'extension peut n'avoir jamais été vue). « Tout va bien » serait un oui sur un pas su (§5) :
+  // la ligne dit « À vérifier » et mène à « Tout va bien ? », qui vérifie et publie.
+  const inconnu = pub === null;
   // (12 déc., premier-contact) Un compte NEUF, aucun site relié (prouvé, src/aucunCompte.js) : « Tout va bien » mentait (rien
   // n'est relu) — la ligne dit « Aucun compte relié », à la même place, de la même hauteur.
   const aucun = useAucunCompte() === true;
@@ -150,11 +155,11 @@ export function LigneAlertes({ Icon = null }) {
   // (12 déc., revue) …et la ligne se TAIT : l'état vide de l'écran (« Relie ton premier compte ») le dit déjà, une seule fois.
   if (!n && aucun) return null;
   if (pasSu && n === 0) return null;
-  const versTvb = !n && !aucun && ailleurs > 0;
-  const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : versTvb ? tr('tvb.resume.points', { n: ailleurs }) : tr('alertesG.rien');
+  const versTvb = !n && !aucun && (ailleurs > 0 || inconnu);
+  const titre = n > 0 ? tr('alertesG.n', { n }) : aucun ? tr('tvb.resume.aucun') : ailleurs > 0 ? tr('tvb.resume.points', { n: ailleurs }) : inconnu ? tr('uv.aVerifier') : tr('alertesG.rien');
   return (
-    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}), ...(versTvb ? { 'data-alertes-tvb': String(ailleurs) } : {}) }}>
-      <Rangee icone={Icon ? <Icon name={n > 0 || versTvb ? 'alert' : aucun ? 'link' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 || versTvb ? 'ambre' : 'neutre'} fin="chevron"
+    <Groupe attrs={{ 'data-alertes-ligne': String(n), 'data-v2-bloc': 'alertes', ...(aucun && !n ? { 'data-alertes-aucun': '' } : {}), ...(versTvb ? { 'data-alertes-tvb': inconnu && !ailleurs ? 'passu' : String(ailleurs) } : {}) }}>
+      <Rangee icone={Icon ? <Icon name={n > 0 || ailleurs > 0 ? 'alert' : inconnu && !aucun ? 'help' : aucun ? 'link' : 'check'} size={22}/> : null} titre={titre} ton={n > 0 || ailleurs > 0 ? 'ambre' : 'neutre'} fin="chevron"
         onClick={versTvb ? ouvrirToutVaBien : () => poserOuverte(true)} attrs={versTvb ? { 'data-alertes-vers-tvb': '', 'aria-label': titre + ' · ' + tr('parametres.alerte.voir') } : { 'data-alertes-ouvrir': '', 'aria-haspopup': 'dialog', 'aria-label': titre + ' · ' + tr('alertesG.voir') }}/>
     </Groupe>
   );

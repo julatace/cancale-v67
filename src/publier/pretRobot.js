@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  PRÉPARER À L'AVANCE, PUBLIER QUAND LE ROBOT DEMANDE (15 déc. 2026, ext. 5.656.0 — `publierpret`)
+//  PRÉPARER À L'AVANCE, PUBLIER QUAND LE ROBOT DEMANDE (15 déc. 2026, ext. 5.666.0 — `publierpret`)
 // ════════════════════════════════════════════════════════════════════════════
 // Julien (15 déc.) : « On doit pouvoir mettre en ligne un article qu'on a juste pris en photo et que VRM m'a attribué un
 // numéro. On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans l'extension et dans VRM. Comme ça […] on
@@ -208,16 +208,18 @@ const prNPhotos = (f) => (f && f.depot && Array.isArray(f.depot.photos) ? f.depo
 // fr {marque} {modèle} {taille} {état} {N°} · en {brand} {model} {size} {condition} {No.} · es {marca} {modelo} {talla} {estado} {N.º}
 // · it {marca} {modello} {taglia} {condizione} {N.} · de {Marke} {Modell} {Größe} {Zustand} {Nr.}.
 const PR_CASES = { marque: 'marque', modele: 'modele', taille: 'taille', etat: 'etat', 'n°': 'numero', no: 'numero', num: 'numero',
-  brand: 'marque', model: 'modele', size: 'taille', condition: 'etat', 'no.': 'numero', number: 'numero',
+  brand: 'marque', model: 'modele', size: 'taille', condition: 'etat', number: 'numero',
   marca: 'marque', modelo: 'modele', talla: 'taille', estado: 'etat', 'n.º': 'numero', 'n.o': 'numero',
-  modello: 'modele', taglia: 'taille', condizione: 'etat', 'n.': 'numero',
-  marke: 'marque', modell: 'modele', 'große': 'taille', grosse: 'taille', zustand: 'etat', 'nr.': 'numero', nr: 'numero' };
+  modello: 'modele', taglia: 'taille', condizione: 'etat', n: 'numero',
+  marke: 'marque', modell: 'modele', 'große': 'taille', grosse: 'taille', zustand: 'etat', nr: 'numero' };
+// (16 déc.) « No. », « Nr. », « N. » : lus sans leur point final (`sansPoint`). Écrits avec leur point, ces littéraux faisaient
+// passer toutes les clés `nr.*` / `no.*` dans la part du démarrage (scripts/audit-francais-differe.cjs les lit comme un préfixe).
 const sansAccent = (x) => String(x).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function prDescriptionType(modele, fiche) {
   const f = fiche && typeof fiche === 'object' ? fiche : {};
   let n = 0;
   return String(modele == null ? '' : modele).replace(/\r/g, '').slice(0, 5000).replace(/\{\s*(N°|N\.º|N\.o|No\.|Nr\.|N\.|[A-Za-zÀ-ÿ_]{2,20})\s*\}/g, (tout, k0) => {
-    const k = PR_CASES[k0 === 'N°' ? 'n°' : k0 === 'N.º' ? 'n.º' : sansAccent(k0)];
+    const k = PR_CASES[k0 === 'N°' ? 'n°' : k0 === 'N.º' ? 'n.º' : sansAccent(k0).replace(/\.$/, '')];
     if (!k) return tout;
     if (k === 'numero') { n++; if (n > 1) return ''; return s(f.numero) || '{N°}'; }
     return s(f[k]) || `{${k}}`;   // vide : la case canonique (« {taille} »), que la règle du dépôt voit et nomme

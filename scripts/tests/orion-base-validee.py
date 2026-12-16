@@ -78,7 +78,7 @@ nommément (un autre ajout reste refusé) :
     sur l'outil des comptes d'achat, enregistrés par background.js (`vrm-tiers-robot`) — rien d'autre.
   · 5.610.0 (11 déc., vestiaire-egalite) : `vc-infos.js` (la plaque N° sur les pages Vestiaire, lecture seule, aucun clic
     ni requête) À LA FIN du bloc Vestiaire, APRÈS vc-favoris-panneau.js — rien d'autre.
-  · 5.656.0 (15 déc., publier-prepare-robot) : `vrm-publier.js` (la carte « À publier » du grand panneau, ombre du panneau)
+  · 5.666.0 (15 déc., publier-prepare-robot) : `vrm-publier.js` (la carte « À publier » du grand panneau, ombre du panneau)
     dans le bloc du panneau, APRÈS vrm-depot.js et AVANT vrm-accueil.js. Sur Orion il est livré mais muet : le petit
     panneau (5.655) ne l'ouvre pas et le fond refuse toute publication (`<robot-ordinateur-regle>`) — rien d'autre.
 """

@@ -1,4 +1,4 @@
-// ── LA FICHE PRÉPARÉE DANS LE PANNEAU, REPLIÉE DANS VRM (15 déc., ext. 5.656.0 `publierpret`) ───────────────────────
+// ── LA FICHE PRÉPARÉE DANS LE PANNEAU, REPLIÉE DANS VRM (15 déc., ext. 5.666.0 `publierpret`) ───────────────────────
 // La règle est src/publier/pretRobot.js. Le panneau de l'extension n'écrit jamais `main` : ce qu'il change sur une fiche
 // « En attente » entre dans la ligne dédiée `vrm_fiches_modifs` (champ par champ, daté). Ici l'app REPLIE ces champs dans
 // SA fiche (`vrm_fiches_neuves`) quand ils sont plus récents que SA dernière saisie (`majChamps`), puis les retire de la

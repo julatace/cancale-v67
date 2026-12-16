@@ -291,6 +291,8 @@ export default {
   "nv.articlesSous": "Où chaque dossier est publié",
   "nv.relier": "Relier",
   "nv.relierSous": "Achats et ventes",
+  "nv.depense": "Dépense",
+  "nv.depenseSous": "Une note de frais",
   "nv.galerie": "Depuis mes photos",
   "nv.galerieSous": "Plusieurs d’un coup",
   "nv.enAttente": "Mes N° en attente",

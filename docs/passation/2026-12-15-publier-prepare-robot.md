@@ -1,4 +1,4 @@
-# 15 déc. 2026 — Préparer à l'avance, le robot demande, on publie (`publier-prepare-robot`, ext. 5.656.0)
+# 15 déc. 2026 — Préparer à l'avance, le robot demande, on publie (`publier-prepare-robot`, ext. 5.666.0)
 
 Julien : « On doit pouvoir mettre en ligne un article qu'on a juste pris en photo et que VRM m'a attribué un numéro.
 On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans l'extension et dans VRM […] préparer ça à
@@ -120,4 +120,4 @@ toutes les catégories, absolument tout. On peut préparer, absolument tout fair
   banc `publier-pret` C1-C4 (`--scenes=categories`). Captures regardées.
 
 ## Geste de Julien
-Installer l'extension 5.656.0.
+Installer l'extension 5.666.0.

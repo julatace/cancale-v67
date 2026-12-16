@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// « N° 12 EN LIGNE SUR VINTED » — LA NOTIFICATION (15 déc. 2026, lot publier-prepare-robot, ext. 5.656.0)
+// « N° 12 EN LIGNE SUR VINTED » — LA NOTIFICATION (15 déc. 2026, lot publier-prepare-robot, ext. 5.666.0)
 // ═══════════════════════════════════════════════════════════════════════════
 // Julien veut savoir sur son iPhone quand un article qu'il a préparé est VU en ligne (pas au simple envoi).
 // L'extension, après une tâche de la file « publier » passée « faite », appelle `/api/push` (action `enligne`) avec la

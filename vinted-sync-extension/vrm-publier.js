@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « À PUBLIER » — PRÉPARER UN ARTICLE DANS LE PANNEAU, LA MÊME FICHE QUE VRM (ext. 5.656.0, 15 déc. — `publierpret`)
+//  « À PUBLIER » — PRÉPARER UN ARTICLE DANS LE PANNEAU, LA MÊME FICHE QUE VRM (ext. 5.666.0, 15 déc. — `publierpret`)
 //
 //  Julien (15 déc.) : « On doit pouvoir mettre en ligne un article qu'on a juste pris en photo et que VRM m'a attribué un
 //  numéro. On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans l'extension et dans VRM. Comme ça […] on

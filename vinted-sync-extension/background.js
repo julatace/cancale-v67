@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.656.0';
+const CODE_VERSION = '5.666.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -31767,7 +31767,7 @@ function faDemande(d, actuelle, maintenant, cleNumF) {
   const pct = Number(x.pct);
   const job = { site: x.site, brouillon: String(x.brouillon), numero: n, compte: typeof x.compte === 'string' ? x.compte.slice(0, 64) : '', reponses: Object.fromEntries(Object.entries(rep).slice(0, 30).map(([k, v]) => [String(k).slice(0, 60), String(v == null ? '' : v).slice(0, 200)])),
     pct: [0, 5, 10, 15, 20].includes(pct) ? pct : 0, etat: 'attente', at: Number(maintenant) || 0, maj: Number(maintenant) || 0 };
-  // (15 déc., publier-prepare-robot, ext. 5.656.0 `publierpret`) Enregistrée « pour plus tard » (l'extension était éteinte) :
+  // (15 déc., publier-prepare-robot, ext. 5.666.0 `publierpret`) Enregistrée « pour plus tard » (l'extension était éteinte) :
   // elle ATTEND son « Publier » au robot (`confirme`, src/publier/pretRobot.js) — l'extension ne la prend jamais seule.
   if (x.attendre === true) job.attendre = true;
   // (15 déc.) « Brouillon d'abord » (SON réglage, Vinted seul) : la fiche part en BROUILLON ; « Mettre en ligne » est SON toucher.
@@ -32086,7 +32086,7 @@ async function faVintedTache(p, main) {
   try { notifierApp({ type: 'maj', quoi: 'aussifile' }); } catch (_) {}
   return { site: 'vinted', etat: r.etat || r.code };
 }
-// ══ 5.656.0 (`publierpret`, 15 déc. — Julien : « On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans
+// ══ 5.666.0 (`publierpret`, 15 déc. — Julien : « On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans
 // l'extension et dans VRM. Comme ça […] on peut préparer ça à l'avance. Dès qu'on allume l'extension, le robot demande pour
 // publier et on publie. ») ═══ LA FICHE PRÉPARÉE, LE ROBOT QUI DEMANDE ════════════════════════════════════════════════════
 // Règle : src/publier/pretRobot.js (copie empaquetée dans <gardes-app>, jamais réécrite ici).
@@ -50614,7 +50614,6 @@ ${desc}`);
     model: "modele",
     size: "taille",
     condition: "etat",
-    "no.": "numero",
     number: "numero",
     marca: "marque",
     modelo: "modele",
@@ -50625,13 +50624,12 @@ ${desc}`);
     modello: "modele",
     taglia: "taille",
     condizione: "etat",
-    "n.": "numero",
+    n: "numero",
     marke: "marque",
     modell: "modele",
     "große": "taille",
     grosse: "taille",
     zustand: "etat",
-    "nr.": "numero",
     nr: "numero"
   };
   var sansAccent = (x) => String(x).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -50639,7 +50637,7 @@ ${desc}`);
     const f = fiche && typeof fiche === "object" ? fiche : {};
     let n = 0;
     return String(modele == null ? "" : modele).replace(/\r/g, "").slice(0, 5e3).replace(/\{\s*(N°|N\.º|N\.o|No\.|Nr\.|N\.|[A-Za-zÀ-ÿ_]{2,20})\s*\}/g, (tout, k0) => {
-      const k = PR_CASES[k0 === "N°" ? "n°" : k0 === "N.º" ? "n.º" : sansAccent(k0)];
+      const k = PR_CASES[k0 === "N°" ? "n°" : k0 === "N.º" ? "n.º" : sansAccent(k0).replace(/\.$/, "")];
       if (!k) return tout;
       if (k === "numero") {
         n++;

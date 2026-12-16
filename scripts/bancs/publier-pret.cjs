@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  BANC — PRÉPARER À L'AVANCE, LE ROBOT DEMANDE, ON PUBLIE (15 déc., ext. 5.656.0 `publierpret`)
+//  BANC — PRÉPARER À L'AVANCE, LE ROBOT DEMANDE, ON PUBLIE (15 déc., ext. 5.666.0 `publierpret`)
 //
 //  Julien : « On doit pouvoir sélectionner la catégorie, le prix, absolument tout dans l'extension et dans VRM […] préparer
 //  ça à l'avance. Dès qu'on allume l'extension, le robot demande pour publier et on publie. » Le VRAI panneau (vrm-badge.js +
