@@ -275,7 +275,7 @@ if (process.argv.includes('--recopie')) {
   await essaie('à dater', async () => {
     const e = base(); delete e.versements[201];
     const b = bil.calculerBilan(e);
-    dit(b.recu.etat === 'partiel' && b.recu.eur === 140 && b.recu.manque.some((m) => /sans date de versement/.test(m)), 'une vente finalisée sans date de versement ⇒ reçu « au moins », jamais daté au hasard', JSON.stringify(b.recu));
+    dit(b.recu.etat === 'partiel' && b.recu.eur === 140 && b.recu.manque.some((m) => /sans date de réception/.test(m)), 'une vente finalisée sans date de versement ⇒ reçu « au moins », jamais daté au hasard', JSON.stringify(b.recu));
     dit(/au moins/i.test(bil.texteBilan(b, sem).corps), '… et le texte dit « au moins »');
   });
   await essaie('versements illisibles', async () => {

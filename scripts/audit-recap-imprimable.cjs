@@ -111,7 +111,7 @@ const ligneDe = (html, k) => { const m = new RegExp(`<tr data-recap-l="${k}">([\
   const cle = (k) => d.cles.find((x) => x.cle === k);
   dit(ligneDe(html, 'ventes') && ligneDe(html, 'ventes').includes(cle('ventes').texte.replace(/ /g, ' ')), 'ventes du mois = le bilan (au moins : un compte pas lu)', ligneDe(html, 'ventes'));
   dit(/au moins/.test(cle('vendu').texte) && ligneDe(html, 'vendu').includes(`au moins ${eur(venduC)}`), 'vendu = bilanDuMois, « au moins » (compte pas lu)', ligneDe(html, 'vendu'));
-  dit(ligneDe(html, 'recu').includes(eur(recuC)) && /versement/.test(ligneDe(html, 'recu')), 'reçu = la ligne publiée, au jour du versement', ligneDe(html, 'recu'));
+  dit(ligneDe(html, 'recu').includes(eur(recuC)) && /finalisation/.test(ligneDe(html, 'recu')), 'reçu = la ligne publiée, à la finalisation de la vente (15 déc.)', ligneDe(html, 'recu'));
   dit(ligneDe(html, 'achats').includes(`au moins ${eur(15240)}`) && /3 achats/.test(ligneDe(html, 'achats')), 'achats = le registre du mois, « au moins » (un montant pas lu)', ligneDe(html, 'achats'));
   dit(ligneDe(html, 'depenses').includes(eur(4250)), 'dépenses = comptaChargesMois (via le bilan)', ligneDe(html, 'depenses'));
   dit(ligneDe(html, 'benefice').includes(eur(15160)) && !/au moins/.test(ligneDe(html, 'benefice')), 'bénéfice = chiffreBenefice, jamais « au moins »', ligneDe(html, 'benefice'));

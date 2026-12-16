@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.655.0';
+const CODE_VERSION = '5.665.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -20329,6 +20329,16 @@ function reglagesPhotoSurs(r) {
   o.crop = Object.prototype.hasOwnProperty.call(RAPPORTS_RECADRAGE, String(r.crop)) ? String(r.crop) : 'aucun';
   return o;
 }
+// (15 déc., repub-main-photos) Le facteur qui fait couvrir tout le cadre à une photo tournée de `rotDeg` : le plus grand
+// rectangle de rapport w/h inscrit dans l'image tournée (cos|a| + sin|a| × max(w/h, h/w)), plus `marge` pixel(s) de chaque
+// côté contre le lissage du bord. COPIE de `couvrirRotation` (src/republierReglages.js) — audit-repub-photos-bords les compare.
+function couvrirRotation(rotDeg, w, h, marge = 0) {
+  const a = Math.abs(Number(rotDeg) || 0) * Math.PI / 180;
+  const W = Number(w) > 0 ? Number(w) : 1, H = Number(h) > 0 ? Number(h) : 1;
+  if (!a) return 1;
+  const k = Math.cos(a) + Math.sin(a) * Math.max(W / H, H / W);
+  return k * (1 + (2 * (Number(marge) || 0)) / Math.min(W, H));
+}
 function reglagesNeutres(r) { return r.rot === 0 && r.bright === 1 && r.contrast === 1 && r.sat === 1 && r.zoom === 1 && !r.flipH && !r.flipV && !r.cadre && (!r.crop || r.crop === 'aucun'); }
 // La zone de l'original gardée par le recadrage (centrée, la plus grande au bon rapport) : { sx, sy, sw, sh }.
 function zoneRecadrage(w, h, crop) {
@@ -20368,12 +20378,29 @@ async function photoReglee(blob, r) {
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
   ctx.filter = `brightness(${r.bright}) contrast(${r.contrast}) saturate(${r.sat})`;
   const m = r.cadre ? 1 - 2 * CADRE_PART : 1;
-  ctx.translate(w / 2, h / 2); ctx.rotate(r.rot * Math.PI / 180); ctx.scale(r.zoom * m * (r.flipH ? -1 : 1), r.zoom * m * (r.flipV ? -1 : 1));
+  // 5.658 (15 déc., repub-main-photos — Julien : « c'est atroce, ça fait un gros blanc ») Tournée, la photo est agrandie JUSTE
+  //    ASSEZ pour couvrir tout son cadre (`couvrirRotation`, la règle de l'app src/republierReglages.js) : plus aucun triangle
+  //    blanc dans les coins. Avec le cadre blanc (SON choix), l'intérieur du cadre est couvert de même (découpé au cadre).
+  // 5.664 (16 déc., photo Adidas de Julien : « ça ne doit pas dégrader la qualité ») Sans cadre ni miroir : la toile dessine les
+  //    couleurs SANS géométrie, puis la rotation et le zoom sont refaits en PIXELS par le filtre de Lanczos
+  //    (GARDES_APP.reechantillonnerNet, la règle de l'app, le même geste que « à la main ») — la toile les ferait en bilinéaire
+  //    (le lettrage perdait la moitié de son détail). Avec cadre ou miroir : la toile, lissage haute qualité.
+  const net = !r.cadre && !r.flipH && !r.flipV && (r.rot !== 0 || r.zoom !== 1);
+  const zc = net ? 1 : Math.max(r.zoom, couvrirRotation(r.rot, w * m, h * m, r.rot ? 1 : 0));
+  try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+  if (r.cadre) { ctx.beginPath(); ctx.rect(w * CADRE_PART, h * CADRE_PART, w * m, h * m); ctx.clip(); }
+  ctx.translate(w / 2, h / 2); ctx.rotate((net ? 0 : r.rot) * Math.PI / 180); ctx.scale(zc * m * (r.flipH ? -1 : 1), zc * m * (r.flipV ? -1 : 1));
   // Sans recadrage : le MÊME geste que la toile de l'app (`republierReglages.js`, audit-republier-main A4) ; recadrée : la zone gardée.
   if (z.sx === 0 && z.sy === 0 && z.sw === bmp.width && z.sh === bmp.height) ctx.drawImage(bmp, -w / 2, -h / 2, w, h);
   else ctx.drawImage(bmp, z.sx, z.sy, z.sw, z.sh, -w / 2, -h / 2, w, h);
   try { bmp.close(); } catch (_) {}
-  return await cv.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
+  if (net) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const id = ctx.getImageData(0, 0, w, h);
+    const px = GARDES_APP.reechantillonnerNet(id.data, w, h, { rot: r.rot, zoom: r.zoom });
+    if (px) { id.data.set(px); ctx.putImageData(id, 0, 0); }
+  }
+  return await cv.convertToBlob({ type: 'image/jpeg', quality: 0.95 });
 }
 // ══════════════════════════════════════════════════════════════════════════
 // REPUBLIER DEPUIS LA PAGE VINTED, COMME LE SITE (29 octobre, sa décision :
@@ -21267,6 +21294,14 @@ async function publierBrouillon(msg) {
   // (29 oct., revue) Sa mise en ligne est déjà PLANIFIÉE par Republier : jamais deux.
   const plan = await brouillonPlanifie(id);
   if (plan) return { accepte: false, code: 'planifiee', raison: `VRM met déjà ce brouillon en ligne${plan.du ? ` vers ${new Date(plan.du).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''} — rien à faire.` };
+  // 5.657 (`repubmodes`) : un brouillon « En ligne → brouillon » (l'ancienne TOUJOURS en ligne, il attend SA validation) mis
+  //    en ligne depuis « Publier les brouillons » : c'est SA validation — le chemin de « Valider » (`reprendreRepub`), dans
+  //    l'ordre : l'ancienne relue et retirée, PUIS ce brouillon. Jamais la mise en ligne seule (deux annonces, un N°).
+  if (b.parVRM && /^\d{4,15}$/.test(String(b.ancienId || ''))) {
+    let cv; try { cv = await sbGet(`app_data?id=eq.coffre_${uid}_${b.ancienId}&select=a:data->versBrouillon->>attente,d:data->versBrouillon->>draftId,s:data->versBrouillon->>supprime`); } catch (_) { cv = null; }
+    const x = cv && cv[0];
+    if (x && x.a === 'true' && String(x.d || '') === id && x.s !== 'true') { noterDiag('brouillon_publier_valide'); return reprendreRepub({ uid, id: String(b.ancienId), confirme: true, valider: true, ...(msg.num ? { num: msg.num } : {}), ...(msg.couleur != null ? { couleur: msg.couleur } : {}), ...(msg.reponses ? { reponses: msg.reponses } : {}) }); }
+  }
   if (!b.parVRM) {
     let dr; try { dr = await sbGet(`app_data?id=eq.harvest_${uid}_listings&select=items:data->payload->items`); } catch (_) { dr = null; }
     if (dr === null) return { accepte: false, code: 'lecture', raison: "je n'ai pas pu relire ton dressing — on ne touche à rien" };
@@ -21587,6 +21622,8 @@ function etatRepub(vb0) {
   if (vb.etat === 'fait' && !enVol) {
     if (vb.intacte === true && !draftId && !supprime) return { etat: 'intacte', derniere: 'coffre', enVol: '', cachee: false, geste: 'relancer', bloque: false, peutExister: vb.peutExister === true };
     if (vb.publier !== true && draftId && (supprime || vb.dupliquee === true)) return { etat: 'brouillon', derniere, enVol: '', cachee: false, geste: '', bloque: false };
+    // 5.657 (`repubmodes`) : « En ligne → brouillon » — le brouillon est prêt, l'ancienne TOUJOURS en ligne : il attend SA validation.
+    if (vb.attente === true && vb.publier !== true && draftId && !supprime) return { etat: 'a-valider', derniere: 'brouillon', enVol: '', cachee: false, geste: 'valider', bloque: false };
     return { etat: 'finie', derniere, enVol: '', cachee: false, geste: '', bloque: false };
   }
   const cachee = supprime && vb.dupliquee !== true && vb.publier === true;
@@ -21800,6 +21837,19 @@ async function reprendreRepub(msg) {
   //    quand l'appelant sait qu'elle a été arrêtée (`relancer` : l'atelier, l'écran plein), jamais sur une annonce inconnue.
   if (!vb) return msg.relancer === true ? relancerRepub(msg, null) : { accepte: false, code: 'rien', raison: "VRM n'a rien enregistré pour cette republication — rien n'a été touché" };
   if (vb.uid && String(vb.uid) !== uid) return { accepte: false, code: 'autre-compte', raison: "cette republication n'est pas sur ce compte — rien n'a été touché" };
+  // 5.657 (`repubmodes`, 15 déc. — Julien : « mettre en brouillon et après on valide à la main ») : SON « Valider » sur un
+  //    brouillon « En ligne → brouillon ». Seulement un brouillon qui ATTEND (prêt, l'ancienne pas retirée) ; sinon rien ne part.
+  //    Puis le chemin gardé de « Reprendre », dans l'ordre de toujours : l'ancienne RELUE, retirée (SON clic), PUIS le brouillon
+  //    en ligne — jamais deux en ligne, jamais une suppression sans brouillon prêt. En mémoire seulement : la base garde
+  //    « à valider » tant que l'ancienne n'est pas prouvée retirée (un refus laisse tout comme avant, il revalide plus tard).
+  const valider = msg.valider === true;
+  if (valider) {
+    const ev0 = etatRepub(vb);
+    if (ev0.etat === 'en-ligne') return { accepte: true, etape: 'fait', deja: true, draftId: vb.draftId || undefined, nouvelId: vb.nouvelId || undefined, raison: 'déjà en ligne — rien n’a été renvoyé.' };
+    if (ev0.etat !== 'a-valider') { noterDiag('valider_pas_en_attente'); return { accepte: false, code: 'pas-a-valider', raison: "aucun brouillon de cette annonce n'attend ta validation — rien n'a été touché." }; }
+    vb.publier = true; vb.etat = 'a-publier';
+  }
+  const valP = valider ? { publier: true, attente: false } : {};
   await semerPreuvesRepub(id, vb);   // 5.423 : la frise part de ce qui est DÉJÀ prouvé (daté dans le coffre), rien d'autre
   const er = etatRepub(vb);
   // 5.464 : arrêtée avant tout geste (« intacte ») ⇒ relancée entière ; un « fait » qui n'est pas une paire en ligne n'est plus « déjà fait ».
@@ -21848,7 +21898,7 @@ async function reprendreRepub(msg) {
     if (ra && ra.sansPage) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage(ra) };
     if (ra && (ra.status === 404 || ra.status === 410)) {
       noterDiag('reprise_ancienne_partie');
-      await majVersBrouillon(uid, id, { supprime: true, supprimeLe: new Date().toISOString(), ...(draftId ? { etat: 'a-publier' } : {}) });
+      await majVersBrouillon(uid, id, { supprime: true, supprimeLe: new Date().toISOString(), ...(draftId ? { etat: 'a-publier' } : {}), ...valP });
     } else if (ra && ra.ok) {
       // ⚠️ 14 déc. : un brouillon PARTI sans réponse lue (`envoi: brouillon`, le fond tué pendant l'envoi) n'est pas « rien » :
       //    il est peut-être dans ses brouillons Vinted. Jamais « intacte » : il le regarde avant de relancer (30 min bloquées).
@@ -21869,14 +21919,22 @@ async function reprendreRepub(msg) {
       const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, actions: 1, recu, sorte: 'republier', secu: { sorte: 'republication', mode: 'clic' } });
       if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) };
       // 5.414 (`toutinterface`) : « Supprimer » + la confirmation de Vinted, sur la page de CETTE annonce (son identifiant).
-      const rd = await avecVinted(async () => { await pauseRepub('suppression', uid); etapeRepub(id, 'suppression'); return interfaceVinted(acc, 'supprimer', { id }); });
+      // 5.657 (`repubmodes`) : SA validation d'un brouillon fait par les requêtes de la page (« comme Vintex ») retire l'ancienne
+      //    par la MÊME requête de la page (liste blanche `ECRITURES_REPUB`, « parti » noté avant) ; sinon le clic de toujours.
+      const parPage = valider && vb.methode === 'requetes';
+      if (parPage && !(await noterEnvoi(uid, id, 'suppression'))) { if (recu.at) await rendreActions(uid, recu.at, 1); return { accepte: false, code: 'envoi-pas-note', raison: "VRM n'a pas pu noter l'étape avant la suppression : rien n'a été supprimé, ton annonce est toujours en ligne, le brouillon attend." }; }
+      const rd = parPage
+        ? await avecVinted(async () => { etapeRepub(id, 'suppression'); await pauseRepubPage('suppression', uid); return vintedPageRepub(acc, `/api/v2/items/${id}/delete`, null, { timeoutMs: 60000 }); })
+        : await avecVinted(async () => { await pauseRepub('suppression', uid); etapeRepub(id, 'suppression'); return interfaceVinted(acc, 'supprimer', { id }); });
+      if (parPage && (pasParti(rd) || (rd && rd.rienParti))) { await majVersBrouillon(uid, id, { envoi: null }); if (recu.at) await rendreActions(uid, recu.at, 1); return { accepte: false, code: rd && rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd && rd.sansPage ? raisonSansPage(rd) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — rien n'a été supprimé, ton annonce est toujours en ligne ; le brouillon attend.` }; }
+      if (parPage && rd && rd.ok) await preuveModif(id, 'supprimee');
       if (rd && rd.incertain) { await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine' }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
       if (pasParti(rd)) { if (recu.at) await rendreActions(uid, recu.at, 1); return { accepte: false, code: rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd.sansPage ? raisonSansPage(rd) : (rd.raison || 'Vinted demande de ralentir')} — rien n'a été supprimé.` }; }
       if (!rd || rd.status === 0 || rd.status >= 500) { await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine' }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
       if (!rd.ok) { await poserFreinRepub(uid, rd); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}` }); return { accepte: true, etape: 'echec', draftId, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
       await noterRepubJour(uid);
       try { await noterSuppressionCompte(uid, id, new Date().toISOString()); } catch (_) {}
-      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: true, supprimeLe: new Date().toISOString() });
+      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: true, supprimeLe: new Date().toISOString(), ...valP });
     } else {
       return { accepte: false, code: 'ancienne-pas-sure', raison: `Vinted n'a pas répondu en relisant l'ancienne annonce (${(ra && ra.status) || 'pas de réponse'}) — VRM ne sait pas si elle est encore en ligne. Rien n'a été touché, réessaie dans un moment.` };
     }
@@ -22190,12 +22248,15 @@ async function recreerVinted(msg) {
   //    supprimée, ou un geste parti sans réponse lue) — à n'importe quel âge : une nouvelle ferait un second brouillon, ou
   //    dirait « elle n'existe plus » d'une annonce que VRM a lui-même retirée. Rien ne part : « Reprendre » la finit.
   { const ev = etatRepub(vbAvecJournal(vb, await lireJournalRepub(uid, id)));
+    // 5.657 (`repubmodes`) : un brouillon « En ligne → brouillon » de CETTE annonce attend déjà SA validation : un second
+    //    brouillon ne part pas (« Valider » le met en ligne, l'ancienne retirée d'abord). Rien n'a été touché.
+    if (ev.etat === 'a-valider' && msg.dupliquer !== true) { noterDiag('repub_brouillon_attend'); return { accepte: false, code: 'brouillon-attend', draftId: String(vb.draftId || ''), raison: "un brouillon de cette annonce est déjà prêt et attend ta validation : « Valider » le met en ligne (l'ancienne retirée d'abord). Rien n'a été touché." }; }
     if (ev.bloque && msg.dupliquer !== true) { noterDiag('repub_a_reprendre_tenue'); return { accepte: false, code: 'a-reprendre', derniere: ev.derniere, raison: ev.cachee ? "la republication d'avant de cette annonce s'est arrêtée après la suppression : l'annonce n'est plus visible. « Reprendre » la remet en ligne, sans rien refaire." : "la republication d'avant de cette annonce n'est pas allée au bout : « Reprendre » la finit, sans rien refaire. Rien n'a été touché." }; } }
   // (2 nov., 5.311) Les refus qui ne demandent RIEN à Vinted passent AVANT la lecture
   // de l'annonce : quota du jour, et place dans l'heure pour toute la paire (regardée
   // sans rien réserver ; la réservation reste plus bas, juste avant les gestes).
   { const jour0 = await gardeJourRepub(uid); if (jour0) return { accepte: false, code: jour0.code, raison: jour0.raison }; }
-  { const nA0 = msg.versBrouillon === true ? 2 : 3;
+  { const nA0 = msg.attendreValidation === true ? 1 : msg.versBrouillon === true ? 2 : 3;
     let n0 = 0; try { const l = ((await chrome.storage.local.get('vrmActions')).vrmActions || {})[uid]; n0 = Array.isArray(l) ? l.filter((t) => Date.now() - Number(t) < 3600000).length : 0; } catch (_) {}
     if (n0 + nA0 > ACTIONS_MAX_HEURE - RESERVE_GESTES) {
       const recu0 = {};
@@ -22309,7 +22370,8 @@ async function recreerVinted(msg) {
   //    et la mise en ligne planifiée était REFUSÉE par le plafond quand d'autres
   //    paires étaient passées entre-temps — l'ancienne annonce déjà supprimée, il ne
   //    restait qu'un brouillon. Plus de place pour toute la paire ⇒ rien ne part.
-  const nA = msg.versBrouillon === true ? 2 : 3;
+  // 5.657 (`repubmodes`) : « En ligne → brouillon » (`attendreValidation`) = le brouillon seul (aucune suppression) : UN geste.
+  const nA = msg.attendreValidation === true ? 1 : msg.versBrouillon === true ? 2 : 3;
   const recu = {};
   const tAvant = Date.now();
   // (intégration 11nov-g2) La réservation de la paire passe par la sécurité des comptes comme republication
@@ -22339,7 +22401,10 @@ async function recreerVinted(msg) {
     // photos, plus de nouvel essai en rafale (§3 : c'est la forme d'un robot).
     // La création directe (sans brouillon) n'est plus proposée : Vintex ne la fait
     // pas, et c'est elle qui demandait les nouveaux essais.
-    const versB = msg.versBrouillon === true;
+    // 5.657 (`repubmodes`, 15 déc.) « En ligne → brouillon » : coffre, brouillon, puis RIEN — l'ancienne reste en ligne
+    //    (`sansSuppression`), le brouillon attend SA validation (`attente`, « Valider » ⇒ `reprendreRepub` avec `valider`).
+    const attente = msg.attendreValidation === true && msg.dupliquer !== true;
+    const versB = msg.versBrouillon === true || attente;
     // 1. La page de l'annonce, lue comme le site (une lecture). Elle dit aussi si
     //    l'onglet Vinted est là : sans lui, rien ne part.
     etapeRepub(id, 'lecture');
@@ -22361,7 +22426,7 @@ async function recreerVinted(msg) {
     // ⚠️ 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : par les REQUÊTES DE LA PAGE, par défaut ;
     //    le formulaire seulement s'il l'a choisi (Paramètres du panneau, `vrmRepubChemin`) ou si l'appel le demande.
     if (msg.methode !== 'formulaire' && (await cheminRepub()) === 'requetes') {
-      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}) });
+      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
       envoyes += Number(rq.envoyes) || 0;
       if (rq.confie) confie = true;
       return rq.r;
@@ -22370,7 +22435,7 @@ async function recreerVinted(msg) {
       const essaiF = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x', partiel: !!manqueRecette });
       if (essaiF.item && corrige) for (const k of Object.keys(corrige)) if (corrige[k] != null) essaiF.item[k] = corrige[k];
       const dupliquer = msg.dupliquer === true;   // 5.410.4 « Stock auto » : l'annonce VENDUE reste, rien n'est supprimé
-      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, item: essaiF.item, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}) });
+      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, item: essaiF.item, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
       envoyes += Number(rf.envoyes) || 0;
       return rf.r;
     }
@@ -23486,7 +23551,7 @@ async function recreerParRequetes(c) {
   const cloud = msg.sauverCloud !== false;
   const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid,
     ...(cloud ? { title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run } : {}),
-    versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), ...(dejaSupp ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(dejaSupp && sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee ? { supprimee: sauve.versBrouillon.etapes.supprimee } : {}) } } } }], 'id'));
+    versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), ...(c.attente === true ? { attente: true } : { attente: false }), ...(dejaSupp ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(dejaSupp && sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee ? { supprimee: sauve.versBrouillon.etapes.supprimee } : {}) } } } }], 'id'));
   if (okCoffre !== true) { noterDiag('repub_req_coffre_rate'); return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" }); }
   await preuveModif(id, 'coffre');
   const intacte = (cause) => majVersBrouillon(uid, id, { etat: 'fait', cause, intacte: true, envoi: null });
@@ -23647,7 +23712,7 @@ async function recreerParFormulaire(c) {
   const run = new Date().toISOString();
   await journalRepubLocal(uid, id, { run, ...(c.dejaSupprimee ? { supprime: true } : {}) });
   const supAvant = (sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee) || '';
-  const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid, title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run, versBrouillon: { corps: JSON.stringify({ draft: brouillonV, feedback_id: null, parcel: null }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'formulaire', suivi: 2, num: num ? num.slice(0, 12) : undefined, ...(c.dupliquee ? { dupliquee: true } : {}), ...(c.dejaSupprimee ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(c.dejaSupprimee && supAvant ? { supprimee: supAvant } : {}) } } } }], 'id'));
+  const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid, title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run, versBrouillon: { corps: JSON.stringify({ draft: brouillonV, feedback_id: null, parcel: null }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'formulaire', suivi: 2, num: num ? num.slice(0, 12) : undefined, ...(c.dupliquee ? { dupliquee: true } : {}), ...(c.attente === true ? { attente: true } : { attente: false }), ...(c.dejaSupprimee ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(c.dejaSupprimee && supAvant ? { supprimee: supAvant } : {}) } } } }], 'id'));
   if (okCoffre !== true) return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" });
   await preuveModif(id, 'coffre');   // 5.423 : l'écriture du coffre est vérifiée (`okCoffre`)
   const marquer = (etat, extra) => majVersBrouillon(uid, id, { etat, ...(extra || {}) });
@@ -23737,6 +23802,8 @@ async function recreerParFormulaire(c) {
   if (sansSupp) {
     // 5.414 : pas de suppression (Stock auto : l'annonce vendue reste ; brouillon refait : l'ancienne est déjà partie).
     await marquer('brouillon-range', { draftId, ...(c.dejaSupprimee ? { supprime: true } : { supprime: false }) });
+    // 5.657 (`repubmodes`) : « En ligne → brouillon » — le brouillon est prêt, l'ancienne en ligne : fini, il attend SA validation.
+    if (versB && c.attente === true) await marquer('fait', { draftId, supprime: false, envoi: null });
     if (versB) return fin({ accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, nouveauTitre: titre });
     etapeRepub(id, 'attente');
     await pauseFormulaire('apresSuppression', uid);
@@ -39161,6 +39228,15 @@ function adistCommande(d) {
   if (geste === 'masquer' || geste === 'afficher' || geste === 'republier') {
     const id = String(a.id == null ? '' : a.id);
     if (!/^\d{4,15}$/.test(id)) return { refus: 'arguments' };
+    // 5.657 (15 déc., republier-modes — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne ») : `mode` de
+    //    la republication — absent = en ligne → en ligne (la séquence entière) ; « brouillon » = coffre puis brouillon, RIEN
+    //    supprimé, l'ancienne reste en ligne ; « valider » = SON clic sur ce brouillon : l'ancienne retirée PUIS le brouillon
+    //    en ligne. Tout autre mode est refusé (jamais deviné). Clé = l'annonce ET le mode (valider ≠ créer le brouillon).
+    if (geste === 'republier' && a.mode != null) {
+      const mode = String(a.mode);
+      if (mode !== 'brouillon' && mode !== 'valider') return { refus: 'arguments' };
+      return out({ id, mode }, id + ':' + mode);
+    }
     return out({ id }, id);
   }
   // 5.569 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)
@@ -39493,6 +39569,15 @@ async function distAttendreJob(jobId, finis, maxMs = 120000) {
   }
   return null;
 }
+// 5.657 (`repubmodes`) : la commande d'UNE republication selon SON mode — « valider » ⇒ `reprendreRepub` (`valider` : l'ancienne
+//    relue, retirée, PUIS le brouillon en ligne) ; « brouillon » ⇒ `recreerVinted` (`attendreValidation` : coffre, brouillon, rien
+//    supprimé) ; sans mode ⇒ `recreerVinted`, la séquence entière (en ligne → en ligne). Un autre mode n'arrive jamais ici
+//    (`adistCommande` le refuse).
+function commandeRepubMode(uid, a, d) {
+  const num = d && d.num ? { num: String(d.num) } : {};
+  if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub', uid, id: a.id, confirme: true, valider: true }, num);
+  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : {}, num);
+}
 // Le geste, par le chemin du clic EXISTANT (aucun nouvel endpoint, aucune requête d'écriture fabriquée ici).
 async function distanceExecuter(c, d) {
   const a = c.args, uid = c.compte;
@@ -39511,7 +39596,10 @@ async function distanceExecuter(c, d) {
       const x = r && Array.isArray(r.faits) && r.faits[0] ? r.faits[0] : r;
       return distSens(x && x.ok ? { accepte: true } : Object.assign({ accepte: false }, x || {}));
     }
-    if (c.geste === 'republier') return distSens(await executerCommande(Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, d.num ? { num: String(d.num) } : {})));
+    // 5.657 (15 déc., `repubmodes` — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne », « on valide à la
+    //    main ») : `mode` « brouillon » = coffre puis brouillon, l'ancienne RESTE en ligne (`attendreValidation`) ; « valider »
+    //    = SON clic sur ce brouillon : `reprendreRepub` (l'ancienne relue, retirée, PUIS le brouillon en ligne, ses gardes).
+    if (c.geste === 'republier') return distSens(await executerCommande(commandeRepubMode(uid, a, d)));
     // 5.483 (`repubmain`) : la suppression de l'ancienne annonce d'une republication À LA MAIN — SON clic confirmé « sans
     // retour » dans VRM (ADIST_CONFIRMER exige `confirme`), APRÈS ses photos enregistrées. Le compte de la commande doit être
     // celui que ce Chrome a ouvert sur Vinted : sinon rien ne part et la commande attend (`vinted-autre`).
@@ -47100,6 +47188,7 @@ var __gardesApp = (() => {
     prixAussi: () => prixAussi,
     problemesAnnonce: () => problemesAnnonce,
     programmesDe: () => programmesDe,
+    reechantillonnerNet: () => reechantillonnerNet,
     relireFormulaire: () => relireFormulaire,
     reponsesAgent: () => reponsesAgent,
     reponsesDe: () => reponsesDe,
@@ -47860,6 +47949,90 @@ ${lettre[1]}`;
     const x = bornerPhoto(r);
     return Object.keys(PHOTO_NEUTRE).every((k) => x[k] === PHOTO_NEUTRE[k]);
   }
+  var MARGE_COUVRIR_PX = 1;
+  function couvrirRotation(rotDeg, w, h, marge = 0) {
+    const a = Math.abs(Number(rotDeg) || 0) * Math.PI / 180;
+    const W = Number(w) > 0 ? Number(w) : 1, H = Number(h) > 0 ? Number(h) : 1;
+    if (!a) return 1;
+    const k = Math.cos(a) + Math.sin(a) * Math.max(W / H, H / W);
+    return k * (1 + 2 * (Number(marge) || 0) / Math.min(W, H));
+  }
+  function zoomCouvrant(r, w, h, marge = MARGE_COUVRIR_PX) {
+    const x = bornerPhoto(r);
+    return Math.max(x.zoom, couvrirRotation(x.rot, w, h, x.rot ? marge : 0));
+  }
+  function geometriePhoto(r, w, h) {
+    const x = bornerPhoto(r);
+    const z = zoomCouvrant(x, w, h);
+    return x.rot === 0 && z === 1 ? null : { rot: x.rot, zoom: z };
+  }
+  var _lutLanczos = null;
+  var LUT_PAS = 1024;
+  function lutLanczos() {
+    if (_lutLanczos) return _lutLanczos;
+    const t = new Float32Array(3 * LUT_PAS + 1);
+    for (let i = 0; i <= 3 * LUT_PAS; i++) {
+      const v2 = i / LUT_PAS;
+      t[i] = v2 === 0 ? 1 : v2 >= 3 ? 0 : 3 * Math.sin(Math.PI * v2) * Math.sin(Math.PI * v2 / 3) / (Math.PI * Math.PI * v2 * v2);
+    }
+    return _lutLanczos = t;
+  }
+  function reechantillonnerNet(src, w, h, r) {
+    const g = geometriePhoto(r, w, h);
+    if (!g) return null;
+    const L2 = lutLanczos();
+    const out = new Uint8ClampedArray(w * h * 4);
+    const a = -g.rot * Math.PI / 180, ca = Math.cos(a) / g.zoom, sa = Math.sin(a) / g.zoom;
+    const cx = w / 2, cy = h / 2;
+    const wx = new Float32Array(6), wy = new Float32Array(6);
+    for (let y = 0; y < h; y++) {
+      const dy = y + 0.5 - cy;
+      for (let x = 0; x < w; x++) {
+        const dx = x + 0.5 - cx;
+        const sx = cx + ca * dx - sa * dy - 0.5, sy = cy + sa * dx + ca * dy - 0.5;
+        const ix = Math.floor(sx), iy = Math.floor(sy), fx = sx - ix, fy = sy - iy;
+        let sx_ = 0, sy_ = 0;
+        for (let k = 0; k < 6; k++) {
+          const ex = Math.abs(fx - (k - 2)), ey = Math.abs(fy - (k - 2));
+          wx[k] = ex >= 3 ? 0 : L2[Math.round(ex * LUT_PAS)];
+          sx_ += wx[k];
+          wy[k] = ey >= 3 ? 0 : L2[Math.round(ey * LUT_PAS)];
+          sy_ += wy[k];
+        }
+        let R = 0, G = 0, B = 0, A = 0;
+        for (let j = 0; j < 6; j++) {
+          let yy = iy + j - 2;
+          yy = yy < 0 ? 0 : yy >= h ? h - 1 : yy;
+          const ligne = yy * w, kj = wy[j] / sy_;
+          if (!kj) continue;
+          for (let k = 0; k < 6; k++) {
+            const kk = wx[k] / sx_ * kj;
+            if (!kk) continue;
+            let xx = ix + k - 2;
+            xx = xx < 0 ? 0 : xx >= w ? w - 1 : xx;
+            const p = (ligne + xx) * 4;
+            R += src[p] * kk;
+            G += src[p + 1] * kk;
+            B += src[p + 2] * kk;
+            A += src[p + 3] * kk;
+          }
+        }
+        const o = (y * w + x) * 4;
+        out[o] = R;
+        out[o + 1] = G;
+        out[o + 2] = B;
+        out[o + 3] = A;
+      }
+    }
+    return out;
+  }
+  var RETOUCHES_PHOTO = Object.freeze([
+    { cle: "aucune", r: Object.freeze({ rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 }) },
+    { cle: "legere", r: Object.freeze({ rot: 1.5, bright: 1.02, contrast: 1.03, sat: 1, zoom: 1 }) },
+    { cle: "lumineuse", r: Object.freeze({ rot: 0, bright: 1.05, contrast: 1.02, sat: 1.02, zoom: 1 }) },
+    { cle: "nette", r: Object.freeze({ rot: 0, bright: 1, contrast: 1.06, sat: 1.06, zoom: 1 }) },
+    { cle: "douce", r: Object.freeze({ rot: -1, bright: 0.99, contrast: 1, sat: 0.92, zoom: 1 }) }
+  ]);
   var REDUCTIONS_RAPIDES = Object.freeze(["-5", "-10", "-15", "-20"]);
   var PRIX_NEUTRE = Object.freeze({ base: "aucun", delta: "", commun: "", arrondi: "aucun", sens: "proche", fin: "aucune" });
   function lotAppliquePrix(base, op, floor) {
@@ -56026,6 +56199,107 @@ async function supprimeLbcDepuisApp(msg) {
     if (ouvert && ouvert.id != null) { try { await chrome.tabs.remove(ouvert.id); } catch (_) {} }
   }
 }
+// <repub-grille-lbc-regle> — LA MÊME RÈGLE DANS L'APP ET L'EXTENSION (15 déc., `lbcgrille`) ; ne pas réécrire à la main d'un côté.
+const GRILLE_LBC_MAX_QUESTIONS = 40;
+const GRILLE_LBC_MAX_CHOIX = 1500;
+const GRILLE_LBC_CLE = /^[a-z][a-z0-9_]{0,59}$/;
+const grilleTexte = (v, max) => { const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return t && t.length <= max && !/[<>\u0000-\u001f]/.test(t) ? t : ''; };
+// La configuration du dépôt (objet ou texte JSON) ⇒ { questions: [{ cle, libelle, obligatoire, choix: [{ id, label }] }] },
+// ou null (forme inconnue : la grille n'est pas lue, rien ne sera supprimé sur elle).
+function grilleDepotLbc(config) {
+  let o = config;
+  if (typeof o === 'string') { try { o = JSON.parse(o); } catch (_) { return null; } }
+  const items = o && typeof o === 'object' && o.definitions && Array.isArray(o.definitions.items) ? o.definitions.items : null;
+  if (!items) return null;
+  const questions = [];
+  for (const it of items.slice(0, 400)) {
+    if (!it || typeof it !== 'object' || it.type !== 'ITEM_TYPE_QUESTION') continue;
+    const am = it.answer_modelization && typeof it.answer_modelization === 'object' ? it.answer_modelization : {};
+    const rep = am.representation && typeof am.representation === 'object' ? am.representation : {};
+    if (rep.codec_type !== 'CODEC_TYPE_ATTRIBUTES') continue;              // titre, texte, prix, photos : la copie les porte
+    const dec = it.decoration && typeof it.decoration === 'object' ? it.decoration : {};
+    if (!/SELECT/.test(String(dec.visual_representation || ''))) continue; // un menu de Leboncoin ; caché, bascule, don : non
+    const cle = String(rep.associated_key || '');
+    const libelle = grilleTexte(dec.label, 80);
+    const brut = am.multiple_answers && Array.isArray(am.multiple_answers.choices) ? am.multiple_answers.choices : null;
+    if (!GRILLE_LBC_CLE.test(cle) || !libelle || !brut) continue;
+    const choix = [];
+    for (const c of brut.slice(0, GRILLE_LBC_MAX_CHOIX)) {
+      const id = grilleTexte(c && c.identifier, 80), label = grilleTexte(c && c.label, 80);
+      if (id && label && !choix.some((x) => x.id === id)) choix.push({ id, label });
+    }
+    if (!choix.length || questions.some((q) => q.cle === cle)) continue;
+    questions.push({ cle, libelle, obligatoire: !!(it.static_rules && typeof it.static_rules === 'object' && it.static_rules.mandatory), choix });
+    if (questions.length >= GRILLE_LBC_MAX_QUESTIONS) break;
+  }
+  return { questions };
+}
+// La grille + les attributs de l'annonce d'origine + SES réponses ({ [cle]: identifiant }) ⇒
+//   { remplie: [{ cle, champ, option, id }], manque: [{ cle, libelle, obligatoire, choix, raison }] }.
+// `manque` non vide ⇒ rien n'est supprimé (le panneau demande). Une réponse hors grille n'est jamais posée.
+function remplirGrilleLbc(grille, attributs, reponses) {
+  const qs = grille && Array.isArray(grille.questions) ? grille.questions : [];
+  const attrs = (Array.isArray(attributs) ? attributs : []).filter((a) => a && typeof a === 'object' && GRILLE_LBC_CLE.test(String(a.key || '')));
+  const rep = reponses && typeof reponses === 'object' && !Array.isArray(reponses) ? reponses : {};
+  const remplie = [], manque = [];
+  for (const q of qs) {
+    let c = null, raison = '';
+    if (Object.prototype.hasOwnProperty.call(rep, q.cle) && String(rep[q.cle] == null ? '' : rep[q.cle]) !== '') {
+      c = q.choix.find((x) => x.id === String(rep[q.cle])) || null;
+      if (!c) raison = 'reponse';                                            // une réponse qui n'est pas une option : refusée
+    } else {
+      const a = attrs.find((x) => String(x.key) === q.cle);
+      if (a) {
+        const parId = q.choix.find((x) => x.id === String(a.value == null ? '' : a.value));
+        const lib = grilleTexte(a.value_label, 80);
+        const parLib = lib ? q.choix.filter((x) => x.label === lib) : [];
+        c = parId || (parLib.length === 1 ? parLib[0] : null);
+        if (!c) raison = 'inconnue';                                         // la valeur de l'annonce n'est plus une option
+      } else raison = 'absente';
+    }
+    if (c) remplie.push({ cle: q.cle, champ: q.libelle, option: c.label, id: c.id });
+    else if (q.obligatoire || raison === 'reponse') manque.push({ cle: q.cle, libelle: q.libelle, obligatoire: !!q.obligatoire, choix: q.choix, raison });
+  }
+  return { remplie, manque };
+}
+// Les plages d'espacement proposées (secondes), toujours AU HASARD ; 15 s au moins (le plancher du fond).
+const ESPACEMENT_LOT_LBC = { court: [15, 40], moyen: [60, 180], long: [300, 600] };
+// n annonces ⇒ n-1 attentes (ms), au hasard dans la plage, jamais deux fois la même d'affilée. `hasard` : () => [0,1).
+function espacementLotLbc(plage, n, hasard) {
+  const p = ESPACEMENT_LOT_LBC[plage] || ESPACEMENT_LOT_LBC.court;
+  const h = typeof hasard === 'function' ? hasard : Math.random;
+  const out = [];
+  for (let i = 0; i < Math.max(0, Number(n) - 1); i++) {
+    let ms = 0;
+    for (let k = 0; k < 6; k++) { ms = Math.round((p[0] + h() * (p[1] - p[0])) * 1000); if (!out.length || ms !== out[out.length - 1]) break; }
+    if (out.length && ms === out[out.length - 1]) ms = ms + (ms + 1000 <= p[1] * 1000 ? 1000 : -1000);
+    out.push(Math.min(p[1] * 1000, Math.max(p[0] * 1000, ms)));
+  }
+  return out;
+}
+// Où en est le lot : { total, faites, arretees, restantes: [ids jamais touchés], prochaineA } — `etat` = vrmLbcRepub.
+function progressionLotLbc(lot, etat) {
+  const ids = lot && Array.isArray(lot.ids) ? lot.ids.map(String) : [];
+  const e = etat && typeof etat === 'object' ? etat : {};
+  const depuis = Number(lot && lot.at) || 0;
+  const touche = (id) => e[id] && Number(e[id].at || 0) >= depuis;
+  const faites = ids.filter((id) => touche(id) && e[id].etape === 'fait').length;
+  const arretees = ids.filter((id) => touche(id) && ['refuse', 'incertain', 'a-remettre'].includes(e[id].etape)).length;
+  const restantes = ids.filter((id) => !touche(id));
+  return { total: ids.length, faites, arretees, restantes, prochaineA: lot && lot.fini !== true && Number(lot.prochaineA) > 0 ? Number(lot.prochaineA) : null };
+}
+// La copie ⇒ la fiche, aux noms de champs de la fiche « En attente » (un seul modèle d'article) + TOUS les attributs du site.
+function ficheRepubLbc(copie, remplie) {
+  const c = copie && typeof copie === 'object' ? copie : {};
+  const opt = (re) => { const x = (Array.isArray(remplie) ? remplie : []).find((r) => re.test(r.cle)); return x ? x.option : ''; };
+  return {
+    titre: String(c.titre || ''), description: String(c.description || ''), categorie: String(c.categorie || ''),
+    marque: opt(/brand/), taille: opt(/size/), etat: opt(/condition/), couleurs: opt(/colou?r/) ? [opt(/colou?r/)] : [],
+    prix: Number.isFinite(Number(c.prix)) ? Number(c.prix) : null,
+    attributs: (Array.isArray(remplie) ? remplie : []).map((r) => ({ cle: r.cle, champ: r.champ, option: r.option, id: r.id })),
+  };
+}
+// </repub-grille-lbc-regle>
 // ══════════════════════════════════════════════════════════════════════════
 // 5.539 (`lbcrepublier`, 4 déc.) — REPUBLIER SUR LEBONCOIN, SUR SON CLIC
 // ══════════════════════════════════════════════════════════════════════════
@@ -56093,9 +56367,12 @@ const RAISONS_REPUB_LBC = {
   'vendue': "cette annonce est vendue sur Leboncoin — rien n'est supprimé",
   'deux-lbc': "une autre annonce Leboncoin porte ce N° — VRM ne choisit pas, rien n'est supprimé",
   'lecture-lbc': "je n'ai pas pu relire l'annonce sur Leboncoin (garde un onglet leboncoin.fr ouvert sur ce compte) — rien n'est supprimé",
+  // 5.662 (`lbcgrille`) : la grille du dépôt de SA catégorie, lue chez Leboncoin AVANT toute suppression.
+  'grille-lecture': "je n'ai pas pu lire chez Leboncoin les critères de sa catégorie — rien n'est supprimé",
+  'grille': "un critère obligatoire de sa catégorie n'est pas sûr — réponds dans le panneau, rien n'est supprimé",
 };
 // 1. LA COPIE (lecture seule). Rend { ok, copie } ou { ok: false, code, raison, manque? }.
-async function copieRepubLbc(id) {
+async function copieRepubLbc(id, reponses) {
   const rows = await sbGet(`app_data?id=eq.lbc_listings&select=a:data->items->"${id}"`);
   if (rows === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
   const ad = rows[0] && rows[0].a;
@@ -56112,7 +56389,7 @@ async function copieRepubLbc(id) {
   // 5.640 (`lbcrepubseul`) : AUCUNE SOURCE VINTED (« Vinted n'est pas la plateforme principale des autres vendeurs », 19 nov.)
   //    ⇒ la copie se prend sur l'annonce Leboncoin ELLE-MÊME, relue sur Leboncoin. `null` = son N° est connu de Vinted :
   //    la source Vinted existe, le chemin d'avant décide (inchangé).
-  if (!items.length) { const seule = await copieRepubLbcSeule(id, ad, compte, cles[0] || ''); if (seule) return seule; }
+  if (!items.length) { const seule = await copieRepubLbcSeule(id, ad, compte, cles[0] || '', reponses); if (seule) return seule; }
   if (!cles.length) return { ok: false, code: 'sans-numero', raison: RAISONS_REPUB_LBC['sans-numero'] };
   if (items.length !== 1) return { ok: false, code: items.length ? 'plusieurs' : 'pas-sur-vinted', raison: RAISONS_REPUB_LBC[items.length ? 'plusieurs' : 'pas-sur-vinted'] };
   const it = items[0];
@@ -56174,6 +56451,11 @@ function copieDepuisAnnonceLbc(texte, id, compte) {
   const urls = Array.isArray(im.urls_large) && im.urls_large.length ? im.urls_large : (Array.isArray(im.urls) ? im.urls : []);
   const photos = [...new Set(urls.map(String).filter((u) => LBC_HOTE_PHOTO.test(u)))].slice(0, 20);
   const categorie = texteCourtLbc(o.category_name, 80);
+  // 5.662 (`lbcgrille`) : l'identifiant de SA catégorie (la grille se lit dessus) et TOUS ses attributs (clé, identifiant,
+  //    libellé de Leboncoin) — plus seulement six critères : une console, un meuble, un vélo gardent les leurs.
+  const categorieId = /^\d{1,5}$/.test(String(o.category_id == null ? '' : o.category_id)) ? String(o.category_id) : '';
+  const attributs = (Array.isArray(o.attributes) ? o.attributes : []).slice(0, 60).filter((a) => a && typeof a === 'object' && GRILLE_LBC_CLE.test(String(a.key || '')))
+    .map((a) => ({ key: String(a.key), value: texteCourtLbc(a.value, 80), value_label: texteCourtLbc(a.value_label, 80) })).filter((a) => a.value || a.value_label);
   if (!titre) manque.push('titre');
   if (!description.trim()) manque.push('description');
   if (!(Number.isFinite(prix) && prix >= 1)) manque.push('prix');
@@ -56182,7 +56464,7 @@ function copieDepuisAnnonceLbc(texte, id, compte) {
   if (manque.length) return { ok: false, manque };
   const loc = o.location && typeof o.location === 'object' ? o.location : {};
   const ville = texteCourtLbc([loc.city, loc.zipcode].filter(Boolean).join(' '), 80);
-  return { ok: true, titre: titre.slice(0, 200), description: description.slice(0, 8000), prix, photos, categorie, criteres: criteresDepuisAttributsLbc(o.attributes), ville };
+  return { ok: true, titre: titre.slice(0, 200), description: description.slice(0, 8000), prix, photos, categorie, categorieId, attributs, pro: !!(o.owner && o.owner.type === 'pro'), criteres: criteresDepuisAttributsLbc(o.attributes), ville };
 }
 // Les clés d'IDENTITÉ d'une annonce Leboncoin (sans le titre) : `adRefKeys` moins le « n°… » / « VRM-… » du titre.
 function clesIdentiteLbc(ad, liens, mk) {
@@ -56195,7 +56477,7 @@ function clesIdentiteLbc(ad, liens, mk) {
   return keys;
 }
 // `null` : le N° est connu d'une fiche Vinted — la source Vinted existe, le chemin d'avant décide (inchangé).
-async function copieRepubLbcSeule(id, ad, compte, cle) {
+async function copieRepubLbcSeule(id, ad, compte, cle, reponses) {
   const main = await lireMain(['vinted_annonce_numeros', 'vinted_pairs_lost', 'vrm_ville', 'vrm_lbc_liens', 'vrm_numerotation']);
   if (main === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
   const numeros = main.vinted_annonce_numeros || {};
@@ -56221,11 +56503,26 @@ async function copieRepubLbcSeule(id, ad, compte, cle) {
   if (!l || !l.ok) return { ok: false, code: 'lecture-lbc', raison: `${RAISONS_REPUB_LBC['lecture-lbc']} (${String((l && l.code) || 'muet').slice(0, 30)})` };
   const c = copieDepuisAnnonceLbc(l.annonce, id, compte);
   if (!c.ok) return { ok: false, code: 'copie-incomplete', manque: c.manque, raison: `${RAISONS_REPUB_LBC['copie-incomplete']} (manque : ${c.manque.join(', ')})` };
+  // 5.662 (`lbcgrille`) : LA GRILLE DE SA CATÉGORIE, lue chez Leboncoin (jamais devinée), AVANT toute suppression. Chaque
+  //    critère prend l'option de l'annonce d'origine (son identifiant) ou SA réponse ; un critère obligatoire pas sûr ⇒ rien
+  //    n'est supprimé, la question part au panneau avec les options de Leboncoin. Compte pro : la grille pro n'est pas
+  //    mesurée ⇒ le dépôt dit le champ qui manque, comme en 5.640.
+  let grille = null;
+  if (!c.pro) {
+    if (!c.categorieId) return { ok: false, code: 'copie-incomplete', manque: ['categorie'], raison: `${RAISONS_REPUB_LBC['copie-incomplete']} (manque : categorie)` };
+    const lg = await lbcLecture(compte, 'grille', c.categorieId);
+    const g = lg && lg.ok ? grilleDepotLbc(lg.grille) : null;
+    if (!g) return { ok: false, code: 'grille-lecture', raison: `${RAISONS_REPUB_LBC['grille-lecture']} (${String((lg && (lg.code || (lg.ok ? 'forme' : ''))) || 'muet').slice(0, 30)})` };
+    const r = remplirGrilleLbc(g, c.attributs, reponses);
+    if (r.manque.length) return { ok: false, code: 'grille', raison: `${RAISONS_REPUB_LBC.grille} (${r.manque.map((q) => q.libelle).join(', ')})`, titre: c.titre, questions: r.manque.slice(0, 8).map((q) => ({ cle: q.cle, libelle: q.libelle, choix: q.choix.slice(0, GRILLE_LBC_MAX_CHOIX) })) };
+    grille = r.remplie;
+  }
   const numero = cle || '';
   const images = (Array.isArray(ad.images) ? ad.images : []).map(String).filter((u) => /^https:\/\//i.test(u)).slice(0, 20);
   return { ok: true, copie: {
     lbcId: String(id), compte, source: 'lbc', vintedId: '', numero, ref: numero ? 'VRM-' + numero : '',
     titre: c.titre, description: c.description, prix: c.prix, photos: c.photos, categorie: c.categorie, criteres: c.criteres,
+    ...(grille ? { categorieId: c.categorieId, grille, fiche: ficheRepubLbc(c, grille) } : {}),
     ville: String(main.vrm_ville || '').trim() || c.ville,
     lbc: { titre: String(ad.subject || ad.title || '').slice(0, 200), prix: ad.price != null && Number.isFinite(Number(ad.price)) ? Number(ad.price) : null, images, url: /^https:\/\/(?:www\.)?leboncoin\.fr\//i.test(String(ad.url || '')) ? String(ad.url) : '' },
     at: new Date().toISOString(),
@@ -56253,6 +56550,9 @@ async function deposerCopieLbc(copie) {
     category: copie.categorie, marque: cr.marque || '', taille: cr.taille || '', etat: cr.etat || '', couleur: cr.couleur || '', photos: copie.photos.slice(0, 20),
     aDescription: true, ville: copie.ville || '', source: 'lbc', publier: true };
   if (copie.criteres) ad.criteres = Object.assign({}, copie.criteres);
+  // 5.662 (`lbcgrille`) : chaque critère de la grille, au libellé EXACT du champ et de l'option de Leboncoin (lbc.js les pose
+  //    et ne publie pas tant qu'un seul manque).
+  if (Array.isArray(copie.grille) && copie.grille.length) ad.grille = copie.grille.slice(0, GRILLE_LBC_MAX_QUESTIONS).map((g) => ({ cle: g.cle, champ: g.champ, option: g.option }));
   try { await chrome.storage.local.set({ vrmPendingAd: { ad, at: Date.now() } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   let tab = null;
   try { tab = await chrome.tabs.create({ url: 'https://www.leboncoin.fr/deposer-une-annonce', active: true }); } catch (_) { tab = null; }
@@ -56279,6 +56579,18 @@ async function republierLbcLot(msg) {
   const ids = [...new Set((Array.isArray(msg && msg.ids) ? msg.ids : []).map(String))].filter((x) => /^\d{6,12}$/.test(x));
   if (!ids.length) return { accepte: false, code: 'invalide', raison: 'aucune annonce choisie' };
   if (ids.length > LBC_REPUB_MAX_TOUCHER) return { accepte: false, code: 'trop', raison: `${LBC_REPUB_MAX_TOUCHER} annonces au plus par toucher (le plafond des suppressions de l'heure)` };
+  // 5.662 (`lbcgrille`) : SON espacement (une plage, toujours au hasard) et SES réponses aux critères demandés
+  //    ({ [id]: { [clé]: identifiant d'option } } — revérifiées contre la grille relue, jamais posées telles quelles).
+  const espacement = Object.prototype.hasOwnProperty.call(ESPACEMENT_LOT_LBC, String(msg && msg.espacement)) ? String(msg.espacement) : 'court';
+  const reponses = {};
+  if (msg && msg.reponses && typeof msg.reponses === 'object' && !Array.isArray(msg.reponses)) {
+    for (const id of ids) {
+      const r = msg.reponses[id];
+      if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+      const x = {}; for (const [k, v] of Object.entries(r).slice(0, GRILLE_LBC_MAX_QUESTIONS)) if (GRILLE_LBC_CLE.test(k) && /^[^<>\u0000-\u001f]{1,80}$/.test(String(v == null ? '' : v))) x[k] = String(v);
+      if (Object.keys(x).length) reponses[id] = x;
+    }
+  }
   if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: "la republication n'a pas été confirmée — rien n'est parti" };
   if (LBC_REPUB_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une republication Leboncoin est déjà en cours — une à la fois' };
   LBC_REPUB_EN_VOL = true;
@@ -56296,11 +56608,12 @@ async function republierLbcLot(msg) {
       const items = (rows && rows[0] && rows[0].items) || {};
       return { accepte: false, code: 'sans-retour', confirmation: confirmationRepubLbc(ids.map((id) => ({ id, titre: String((items[id] && (items[id].subject || items[id].title)) || '').slice(0, 80), numero: '' }))), raison: 'Republier supprime l’annonce : confirme d’abord — rien n’est parti.' };
     }
-    try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: Date.now(), ids, fini: false } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    const lotAt = Date.now();
+    try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: lotAt, ids, fini: false, espacement } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
     lance = true;
-    const run = republierLbcSuite(ids).finally(async () => {
+    const run = republierLbcSuite(ids, { espacement, reponses, lotAt }).finally(async () => {
       LBC_REPUB_EN_VOL = false;
-      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: Date.now(), ids, fini: true } }); } catch (_) {}
+      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: lotAt, ids, fini: true, espacement } }); } catch (_) {}
       try { notifierApp({ type: 'maj', quoi: 'lbc' }); } catch (_) {}
     });
     if (msg.attendre === true) return await run;
@@ -56308,22 +56621,30 @@ async function republierLbcLot(msg) {
     return { accepte: true, etape: 'lance', ids };
   } finally { if (!lance) LBC_REPUB_EN_VOL = false; }
 }
-async function republierLbcSuite(ids) {
+async function republierLbcSuite(ids, opts) {
+  const o = opts || {};
   const resultats = [];
+  // SON ordre (celui des ids, l'ordre où il les a cochées), et un espacement AU HASARD dans SA plage (jamais deux fois le même).
+  const attentes = espacementLotLbc(o.espacement || 'court', ids.length);
   for (let i = 0; i < ids.length; i++) {
     let r;
-    try { r = await republierUneLbc(ids[i]); } catch (_) { r = { id: ids[i], etape: 'incertain', raison: "la republication a été coupée — regarde l'annonce sur Leboncoin" }; await majRepubLbc(ids[i], { etape: 'incertain', raison: r.raison }).catch(() => {}); }
+    try { r = await republierUneLbc(ids[i], (o.reponses || {})[ids[i]]); } catch (_) { r = { id: ids[i], etape: 'incertain', raison: "la republication a été coupée — regarde l'annonce sur Leboncoin" }; await majRepubLbc(ids[i], { etape: 'incertain', raison: r.raison }).catch(() => {}); }
     resultats.push(r);
     // Tout ce qui n'est pas « fait » arrête le lot : la suivante n'est pas touchée (plafond, compte, contrôle… elle échouerait pareil).
     if (r.etape !== 'fait') break;
-    if (i < ids.length - 1) await lbcRepubPause(LBC_REPUB_PAUSE_MS[0] + Math.floor(Math.random() * (LBC_REPUB_PAUSE_MS[1] - LBC_REPUB_PAUSE_MS[0])));
+    if (i < ids.length - 1) {
+      // Le compteur du panneau dit l'heure de la prochaine (« prochaine vers 14:32 ») : rangée avec le lot.
+      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: o.lotAt || Date.now(), ids, fini: false, espacement: o.espacement || 'court', prochaineA: Date.now() + attentes[i] } }); } catch (_) {}
+      await lbcRepubPause(attentes[i]);
+    }
   }
   return { accepte: true, etape: resultats.length === ids.length && resultats.every((x) => x.etape === 'fait') ? 'fait' : 'arret', resultats };
 }
-async function republierUneLbc(id) {
+async function republierUneLbc(id, reponses) {
   // 1. LA COPIE, D'ABORD — sans elle, rien n'est supprimé.
-  const c = await copieRepubLbc(id);
-  if (!c.ok) { await majRepubLbc(id, { etape: 'refuse', code: c.code, raison: c.raison }); return { id, etape: 'refuse', code: c.code, raison: c.raison }; }
+  const c = await copieRepubLbc(id, reponses);
+  // 5.662 : une question de la grille (critère obligatoire pas sûr) reste avec l'annonce pour le panneau.
+  if (!c.ok) { await majRepubLbc(id, { etape: 'refuse', code: c.code, raison: c.raison, questions: c.code === 'grille' && Array.isArray(c.questions) ? c.questions : null, titreQ: c.code === 'grille' ? String(c.titre || '').slice(0, 120) : null }); return { id, etape: 'refuse', code: c.code, raison: c.raison, ...(c.questions ? { questions: c.questions } : {}) }; }
   const copie = c.copie;
   // 2. Deux places dans l'heure du compte (la suppression et la remise), essayées sans rien prendre.
   const pl = await compterAction('lbc:' + copie.compte, ACTIONS_MAX_HEURE, 2, true);
@@ -56332,7 +56653,7 @@ async function republierUneLbc(id) {
     await majRepubLbc(id, { etape: 'refuse', code: 'plafond', raison }); return { id, etape: 'refuse', code: 'plafond', raison };
   }
   // LA COPIE EST RANGÉE AVANT LA SUPPRESSION, puis RELUE (un worker tué juste après la suppression la retrouve : « à remettre »).
-  try { await majRepubLbc(id, { etape: 'copie', copie, code: null, raison: null }); } catch (_) { return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
+  try { await majRepubLbc(id, { etape: 'copie', copie, code: null, raison: null, questions: null }); } catch (_) { return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
   const rel = await lireRepubLbc();
   if (!rel || !rel[id] || !rel[id].copie || rel[id].copie.numero !== copie.numero) { await majRepubLbc(id, null).catch(() => {}); return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
   await majRepubLbc(id, { etape: 'suppression' });
@@ -56440,7 +56761,13 @@ async function remettreCopieSeuleLbc(id, copie, aRemettre) {
 async function etatRepubLbc() {
   const x = await lireRepubLbc();
   if (x === null) return { ok: false };
-  return { ok: true, enCours: LBC_REPUB_EN_VOL, annonces: Object.entries(x).map(([id, e]) => ({ id, etape: e.etape, numero: e.copie ? e.copie.numero : '', titre: e.copie ? (e.copie.lbc.titre || e.copie.titre) : '', raison: e.raison || '', at: e.at })).sort((a, b) => b.at - a.at).slice(0, 20) };
+  // 5.662 : le COMPTEUR du lot (faites / total, prochaine vers…) et les annonces jamais touchées (« Reprendre », SON toucher :
+  //    rien n'est relancé tout seul après un réveil du service).
+  let lot = null; try { lot = (await chrome.storage.local.get(LBC_REPUB_LOT))[LBC_REPUB_LOT] || null; } catch (_) { lot = null; }
+  const prog = lot && Array.isArray(lot.ids) ? progressionLotLbc(lot, x) : null;
+  const coupe = !!(prog && lot.fini !== true && !LBC_REPUB_EN_VOL);
+  return { ok: true, enCours: LBC_REPUB_EN_VOL, lot: prog ? { total: prog.total, faites: prog.faites, arretees: prog.arretees, restantes: prog.restantes, prochaineA: LBC_REPUB_EN_VOL ? prog.prochaineA : null, coupe, espacement: lot.espacement || 'court', at: Number(lot.at) || 0 } : null,
+    annonces: Object.entries(x).map(([id, e]) => ({ id, etape: e.etape, code: e.code || '', numero: e.copie ? e.copie.numero : '', titre: e.copie ? (e.copie.lbc.titre || e.copie.titre) : (e.titreQ || ''), raison: e.raison || '', at: e.at, ...(e.code === 'grille' && Array.isArray(e.questions) ? { questions: e.questions } : {}) })).sort((a, b) => b.at - a.at).slice(0, 20) };
 }
 async function remettreLbcCarte(msg, sender) {
   const o = ongletCarte(sender);
