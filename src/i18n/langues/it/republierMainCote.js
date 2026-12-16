@@ -89,6 +89,7 @@ export default {
   "rgm.suivi.nouvelle.attente": "Non ancora letto",
   "rgm.suivi.nouvelle.a-faire": "Non ancora letto · dopo la pubblicazione",
   "rgm.suivi.nouvelle.lecture": "Lettura in corso…",
+  "rgm.suivi.ouvrir": "Apri su Vinted",
   "rgm.titre.photos": "Salva le tue foto",
   "rgm.titre.supprimer": "Elimina il vecchio annuncio",
   "rgm.titre.creer": "Crea l’annuncio su Vinted",

@@ -451,3 +451,10 @@ html body .rg2-feuille .rgm-suivi-texte .rg2-muet { font-size: 13px; overflow-wr
   html body .rg2-feuille .rgm-suivi-point, html body .rg2-feuille .rgm-suivi-point::after, html body .rg2-feuille .rgm-anneau-icone,
   html body .rg2-feuille .rgm-tuile[data-rgm-tuile-galerie] .rgm-tuile-etat, html body .rg2-feuille .rgm-prep-compte { animation: none !important; }
 }
+/* (16 déc., revue 3) La rangée en cours du suivi porte son geste : toute la rangée se touche, « Ouvrir sur Vinted ↗ » discret. */
+html body .rg2-feuille a.rgm-suivi-lien { grid-column: 1 / -1; display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start;
+  min-height: 44px; margin: -4px -8px; padding: 4px 8px; border-radius: 10px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+html body .rg2-feuille a.rgm-suivi-lien:active { background: var(--n-v3-surface-2, rgb(127 127 127 / .10)); }
+html body .rg2-feuille a.rgm-suivi-lien:focus-visible { outline: 2px solid var(--n-v3-actif, #16181D); outline-offset: 2px; }
+html body .rg2-feuille .rgm-suivi-pas[data-rgm-suivi-ici] .rgm-suivi-texte > b { color: var(--n-v3-encre, var(--n-encre, #16181D)); }
+html body .rg2-feuille .rgm-suivi-geste { margin-top: 4px; font: 600 13px/18px system-ui, -apple-system, sans-serif; color: var(--n-v3-encre, var(--n-encre, #16181D)); }

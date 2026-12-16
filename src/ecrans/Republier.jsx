@@ -999,7 +999,7 @@ function EtapesGuide({ mode, etape, etats, aller }) {
         {l.map((k, j) => (
           <BoutonN key={k} variante="texte" bloc="contenu" className="rg2-seg rg3-seg" onClick={() => aller(k)}
             attrs={{ 'data-main-aller': k, 'data-main-etape-fait': fait(k) ? '1' : undefined, 'data-rg-etat': etats[k], 'data-rg-seg': j < i ? 'avant' : j === i ? 'ici' : 'apres', 'aria-current': etape === k ? 'step' : undefined, 'aria-label': tr(`rg.mot.${k}`) }}>
-            <span className="rg2-trait" data-rg-trait={j < prouvees ? 'fait' : j === i ? 'ici' : 'apres'}/>
+            <span className="rg2-trait" data-rg-trait={j < prouvees ? 'fait' : j === kT ? 'ici' : 'apres'}/>
           </BoutonN>))}
       </div>
       <div className="rg3-ici"><span className="rg3-ici-rang" data-rg3-rang={kT + 1}>{tr('rg3.etape', { i: kT + 1, n: l.length })}</span><span className="rg3-ici-nom" data-rg3-ici={etape} data-rg3-prouve={fait(etape) ? '1' : undefined}>{nom}</span></div>
@@ -1354,17 +1354,26 @@ function PrepFond({ paire, reglage, marque }) {
 // src/republierGuide.js) : fait (coche), en cours (point qui respire), à faire (rond vide). « En attente de lecture » se dit tel
 // quel : VRM ne dit jamais « publiée » avant d'avoir RELU la nouvelle annonce. Mouvement réduit : le point ne respire pas.
 const RELECTURES_AUTO_MAX = 20, RELECTURE_AUTO_MS = 45000;
-function SuiviPublication({ lignes, numero = '', compte = '' }) {
+// (16 déc., revue 3) LA RANGÉE EN COURS porte SON geste : la première rangée non prouvée, si elle a un lien (l'ancienne
+// annonce sur Vinted, la page « Vendre »), se touche en entier et dit « Ouvrir sur Vinted ↗ » — les MÊMES liens et le MÊME
+// effet que les boutons de ses étapes (`ouvrirAncienne`, `ouvrirVinted`). Les autres rangées restent du texte.
+function SuiviPublication({ lignes, numero = '', compte = '', liens = {} }) {
+  const ici = lignes.findIndex((x) => x.etat !== 'fait' && x.etat !== 'sans');
   return (
     <ol className="rgm-suivi" data-rgm-suivi="" aria-label={tr('rgm.suivi.aria')}>
-      {lignes.map((x) => (
-        <li key={x.k} className="rgm-suivi-pas" data-rgm-suivi-pas={x.k} data-rgm-suivi-etat={x.etat}>
+      {lignes.map((x, j) => {
+        const lien = j === ici ? liens[x.k] : null;
+        const corps = <>
           <span className="rgm-suivi-point" aria-hidden="true">{x.etat === 'fait' ? <Icon name="check" size={12}/> : null}</span>
           <span className="rgm-suivi-texte">
             <b>{tr(`rgm.suivi.${x.k}`)}</b>
             <span className="rg2-muet">{tr(x.k === 'photos' && x.etat === 'fait' && !x.n ? 'rgm.suivi.photos.faitSans' : `rgm.suivi.${x.k}.${x.etat}`, { n: x.n, m: x.m, num: numero, compte })}</span>
-          </span>
-        </li>))}
+            {lien ? <span className="rgm-suivi-geste">{tr('rgm.suivi.ouvrir')}<span aria-hidden="true"> ↗</span></span> : null}
+          </span></>;
+        return (
+          <li key={x.k} className="rgm-suivi-pas" data-rgm-suivi-pas={x.k} data-rgm-suivi-etat={x.etat} data-rgm-suivi-ici={j === ici ? '1' : undefined}>
+            {lien ? <a className="rgm-suivi-lien" href={lien.href} target="_blank" rel="noopener noreferrer" data-rgm-suivi-ouvrir={x.k} onClick={lien.onClick}>{corps}</a> : corps}
+          </li>); })}
     </ol>);
 }
 function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebut, onLier, onDelier, onRelire, onFini, onClose, onToutes = null, rang = null, onSuivante = null, encours = null,
@@ -1697,7 +1706,8 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
       </>)}
 
       {section('fini', <>
-        <SuiviPublication lignes={lignesSuivi} numero={paire.numero || ''} compte={(compteDest && compteDest.nom) || paire.compte || ''}/>
+        <SuiviPublication lignes={lignesSuivi} numero={paire.numero || ''} compte={(compteDest && compteDest.nom) || paire.compte || ''}
+          liens={{ ...(mode === 'republier' ? { ancienne: { href: ancienneUrl, onClick: ouvrirAncienne } } : {}), creer: { href: nouvelleUrl, onClick: ouvrirVinted } }}/>
         <div data-rg-fin={fin.etat} data-rg-fin-cle={fin.cle}>
           {nouvelle === 'fait' ? <AccApres geste="republier.main" ensuite={null} texte={tr(`rg2.${fin.cle.slice(3)}`, { num: paire.numero || '' })}/>
             : null /* (16 déc., revue) pas encore lue : la rangée « Relue par VRM » le dit, UNE fois */}

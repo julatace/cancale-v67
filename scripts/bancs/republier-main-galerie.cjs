@@ -306,8 +306,10 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
             const fin = x.querySelector('[data-rg-fin]');
             const txt = x.innerText;
             const rang = x.querySelector('[data-rg3-rang]'); const sec = x.querySelector('[data-main-section="fini"]');
+            const lien = x.querySelector('[data-rgm-suivi-ouvrir]'); const lr = lien ? lien.getBoundingClientRect() : null;
             return { traits, titre: nom ? nom.textContent.trim() : null, prouve: nom ? nom.getAttribute('data-rg3-prouve') : null,
               rang: rang ? rang.getAttribute('data-rg3-rang') : null, sousTitre: sec ? !!sec.querySelector('h3') : null,
+              lien: lien ? { k: lien.getAttribute('data-rgm-suivi-ouvrir'), href: lien.getAttribute('href'), h: Math.round(lr.height), n: x.querySelectorAll('[data-rgm-suivi-ouvrir]').length } : null,
               finTexte: fin ? fin.textContent.trim() : null, aucune: !!x.querySelector('[data-main-aucun-candidat]'),
               pasEncore: (txt.match(/pas encore (?:lue|vue)|aucune nouvelle annonce/gi) || []).length }; }, F);
           const pleins = r2 ? r2.traits.filter((t) => t === 'fait').length : -1;
@@ -315,6 +317,9 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
             `R2 ${T} la barre : 1 trait plein (photos prouvées), le titre « ${r2 && r2.titre} » (pas « Fini »)`, r2);
           // (revue 2) le titre et le rang nomment la PREMIÈRE rangée non prouvée (l'ancienne annonce, encore en ligne), dans l'ordre du guide.
           dit(r2 && r2.rang === '2' && /ancienne annonce/i.test(r2.titre || '') && r2.sousTitre === false, `R2 ${T} « Étape 2 sur 4 · ${r2 && r2.titre} » : la 1re rangée non prouvée, sans sous-titre redondant`, r2);
+          // (revue 3) le trait à mi-teinte est celui de l'étape nommée (2), les suivants vides ; la rangée en cours ouvre l'ancienne annonce.
+          dit(r2 && r2.traits.join(',') === 'fait,ici,apres,apres', `R2 ${T} la barre : 1 plein, le 2 à mi-teinte, 3 et 4 vides`, r2 && r2.traits);
+          dit(r2 && r2.lien && r2.lien.n === 1 && r2.lien.k === 'ancienne' && /^https:\/\/www\.vinted\.fr\/items\/\d+$/.test(r2.lien.href) && r2.lien.h >= 44, `R4 ${T} la rangée en cours (l'ancienne annonce) se touche et l'ouvre sur Vinted`, r2 && r2.lien);
           dit(r2 && !r2.finTexte && !r2.aucune && r2.pasEncore === 1, `R2 ${T} « pas encore lue » dit une fois, sur la rangée du suivi`, r2);
           await pg.waitForTimeout(500);
           await pg.screenshot({ path: cap('3-suivi') });
