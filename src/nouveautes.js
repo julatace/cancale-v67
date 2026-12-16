@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
+  { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., premier-jour) docs/passation/2026-12-15-premier-jour.md : « Premiers pas », chaque case cochée sur une donnée reçue.
   { id: 'premier-jour', date: '2026-12-15', titre: 'Premiers pas : tout capter, pas à pas', phrase: 'Chaque case se coche seule quand VRM reçoit la donnée.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-premiers-pas]' },
   // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.

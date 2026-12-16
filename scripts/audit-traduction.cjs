@@ -104,6 +104,7 @@ const MIGRES = [
   ['src/ParcoursVestiaire.jsx', ['*']],
   ['src/PhotosVestiaire.jsx', ['*']],
   ['src/OffresVestiaire.jsx', ['*']],
+  ['src/ecrans/Vestiaire.jsx', ['AnnoncesVestiaire', 'PublierVestiaire']],   // (15 déc., annonces-vc-parfait, revue B) annonces et « Mettre en vente »
   ['src/composants/SuiviTravail.jsx', ['*']],   // (11 nov., lot suivi-travail)
   ['src/MainsLibres.jsx', ['*']],   // (14 nov., lot colis-plus 100) mains libres
   ['src/TempsColis.jsx', ['*']],    // (14 nov., lot colis-plus 101) le temps par colis
