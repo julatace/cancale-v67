@@ -7,6 +7,7 @@ import ecran_compta_estimation from './es/comptaEstimation.js';   // (13 déc., 
 import ecran_agent_favoris_14dec from './es/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
 import ecran_bilan_dimanche from './es/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './es/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
+import ecran_robot_journal from './es/robotJournal.js';   // (16 déc., robot-infos) le robot dit tout : maintenant, pourquoi, ce qu’il a fait
 import ecran_une_verite from './es/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_stats_achats from './es/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
 import ecran_decisions from './es/decisions.js';   // (11 déc.) « VRM a décidé »
@@ -2827,6 +2828,7 @@ export default {
   ...ecran_agent_favoris_14dec,
   ...ecran_republier_main_cote,
   ...ecran_robot_favoris_15dec,
+  ...ecran_robot_journal,
   ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_vitesse_sites,
