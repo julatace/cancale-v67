@@ -89,6 +89,8 @@ export default {
   "rgm.suivi.nouvelle.attente": "Not read yet",
   "rgm.suivi.nouvelle.a-faire": "Not read yet · after you publish it",
   "rgm.suivi.nouvelle.lecture": "Reading…",
+  "rgm.titre.photos": "Save your photos",
+  "rgm.titre.supprimer": "Delete the old listing",
   "rgm.titre.creer": "Create the listing on Vinted",
-  "rgm.titre.attente": "Waiting for your new listing",
+  "rgm.titre.fini": "Waiting for your new listing",
 };

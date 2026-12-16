@@ -988,7 +988,11 @@ function EtapesGuide({ mode, etape, etats, aller }) {
   // est à mi-teinte. Et le titre dit l'état VRAI : « Fini » seulement quand la nouvelle annonce est relue avec son N°.
   const k0 = l.findIndex((k) => !fait(k));
   const prouvees = k0 < 0 ? l.length : k0;
-  const nom = etape === 'fini' && !fait('fini') ? tr(etats.creer === 'fait' ? 'rgm.titre.attente' : 'rgm.titre.creer') : tr(`rg.mot.${etape}`);
+  // (16 déc., revue 2) Sur « Fini » pas prouvée, le titre ET le rang suivent la PREMIÈRE rangée non prouvée, dans l'ordre du
+  // guide (ETAPES_GUIDE : photos → supprimer → créer → fini) : « Étape 2 sur 4 · Supprime l'ancienne annonce ».
+  const finOuvert = etape === 'fini' && !fait('fini');
+  const kT = finOuvert ? Math.min(prouvees, l.length - 1) : i;
+  const nom = finOuvert ? tr(`rgm.titre.${l[kT]}`) : tr(`rg.mot.${etape}`);
   return (
     <nav className="rg2-progres rg3-etapes" aria-label={tr('rg.etape.surN', { i: i + 1, n: l.length })} data-main-fait={nFaites(mode, etats)} data-rg-etapes={l.join(',')}>
       <div className="rg3-traits" data-rg3-faites={faites.join(',')} data-rg3-reste={reste.join(',')}>
@@ -998,7 +1002,7 @@ function EtapesGuide({ mode, etape, etats, aller }) {
             <span className="rg2-trait" data-rg-trait={j < prouvees ? 'fait' : j === i ? 'ici' : 'apres'}/>
           </BoutonN>))}
       </div>
-      <div className="rg3-ici"><span className="rg3-ici-rang">{tr('rg3.etape', { i: i + 1, n: l.length })}</span><span className="rg3-ici-nom" data-rg3-ici={etape} data-rg3-prouve={fait(etape) ? '1' : undefined}>{nom}</span></div>
+      <div className="rg3-ici"><span className="rg3-ici-rang" data-rg3-rang={kT + 1}>{tr('rg3.etape', { i: kT + 1, n: l.length })}</span><span className="rg3-ici-nom" data-rg3-ici={etape} data-rg3-prouve={fait(etape) ? '1' : undefined}>{nom}</span></div>
     </nav>
   );
 }
@@ -1526,7 +1530,8 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   }, [lectureAuto, relectures]);   // eslint-disable-line react-hooks/exhaustive-deps
   const lignesSuivi = suiviPublication(mode, { etats, envoyees: ph && ph.envoyees ? Math.min(ph.envoyees, ph.fichiers.length) : 0, pretes: ph && ph.fichiers ? ph.fichiers.length : nPh, supp: etatSupp, nouvelle, lecture: lectureAuto });
   // UNE étape à la fois : son titre, UNE ligne courte, son contenu ; le détail sous « Pourquoi ? » (23 nov.).
-  const section = (k, enfants) => <section className="vrm-rm-section rg2-section" data-main-section={k} hidden={etape !== k} aria-labelledby={`vrm-rm-t-${k}`}><h3 className="rg2-titre" id={`vrm-rm-t-${k}`}>{tr(`rg.titre.${k}.${mode}`)}</h3>{enfants}</section>;
+  // (16 déc., revue 2) « C'est republié ? » sous le titre d'état était redondant : la section Fini se nomme sans titre visible.
+  const section = (k, enfants) => <section className="vrm-rm-section rg2-section" data-main-section={k} hidden={etape !== k} {...(k === 'fini' ? { 'aria-label': tr(`rg.titre.${k}.${mode}`) } : { 'aria-labelledby': `vrm-rm-t-${k}` })}>{k === 'fini' ? null : <h3 className="rg2-titre" id={`vrm-rm-t-${k}`}>{tr(`rg.titre.${k}.${mode}`)}</h3>}{enfants}</section>;
   // La retouche, repliée : « Retouche · Aucune / Retouchée » ; un réglage pour toutes (aucun « Varier », aucun réglage par annonce).
   // (15 déc., repub-main-photos) Il CHOISIT sa retouche en voyant le rendu de SA photo (`ChoixRetouche`) ; les curseurs restent
   // dessous, repliés (« Réglages fins »). Le choix est gardé (synchronisé) : il vaut pour les articles suivants de la série.
