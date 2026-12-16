@@ -7,10 +7,10 @@
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
   'nouveau-compte-propre': {
-    en: ['Clearer first steps', 'Wrong code said plainly; empty screens: “Link an account”.'],
-    es: ['Primeros pasos más claros', 'Código erróneo dicho tal cual; pantallas vacías: «Vincular una cuenta».'],
-    it: ['Primi passi più chiari', 'Codice errato detto chiaramente; schermate vuote: «Collega un account».'],
-    de: ['Klarere erste Schritte', 'Falscher Code klar benannt; leere Seiten: „Konto verknüpfen“.'],
+    en: ['Clearer first steps', 'The email code in six boxes, checked on its own.'],
+    es: ['Primeros pasos más claros', 'El código del correo en seis casillas, validado solo.'],
+    it: ['Primi passi più chiari', 'Il codice dell’e-mail in sei caselle, verificato da solo.'],
+    de: ['Klarere erste Schritte', 'Der E-Mail-Code in sechs Feldern, prüft sich selbst.'],
   },
   'repub-relie-par': {
     en: ['The robot says what links the No.', 'Watermark, photo, listing, e-mail or you: said on the listing.'],

@@ -17,6 +17,7 @@ import { SqLignes } from './Squelette.jsx';
 // (9 nov., soir) Le rendu commun des instantanés (Ma journée, Colis, Ventes).
 import { useInerte, useMaintenant, MentionInstantane, CasesInstantanees, progObjectif } from './InstantaneCommun.jsx';
 import { tr } from './i18n/index.js';
+import { salutation } from './salutation.js';
 import { MQ_ORDINATEUR } from './coque.js';
 // (14 nov., Studio) La grille d'ordinateur ou de téléphone, comme l'écran vrai (`useOrdinateur`).
 const ordiJI = () => { try { return window.matchMedia(MQ_ORDINATEUR).matches; } catch (_) { return false; } };
@@ -41,7 +42,7 @@ export function JourneeInstantanee({ snap, maintenant = null, ScreenHead = null,
   const M = instantaneMontrable(snap, now);
   if (!M) return null;
   const h = new Date(now).getHours();
-  const hello = h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir';
+  const hello = salutation(h);   // (16 déc., onboarding) dans sa langue
   const largeurOk = typeof window !== 'undefined' && M.largeur && Math.abs((window.innerWidth || 0) - M.largeur) < 2;
   const F = M.frise;
   const max = F ? Math.max(0, ...F.jours.map((j) => j.v || 0)) : 0;

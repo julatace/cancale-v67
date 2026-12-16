@@ -50,6 +50,7 @@ import { publierSiNeuf as publierSiNeufPur } from '../publierSiNeuf.js';
 import { montantSeuil } from '../offresSures.js';
 import { jugerBrouillon } from '../brouillonsProposables.js';
 import { trierRecents, sansDate as convsSansDate, sansDoublons as convsSansDoublons, heureListe } from '../ordreConversations.js';
+import { salutation, dateDuJour } from '../salutation.js';   // (16 déc., onboarding) le bonjour d'Aujourd'hui dans sa langue
 import { nomFormatImpression } from '../impression/nomFormat.js';   // (9 déc., lot thermique-imprimante) le VRAI papier
 import { erreurMessageAuto } from '../messageSur.js';
 import { problemesAnnonce, champsNonJuges } from '../verifAnnonce.js';
@@ -24580,9 +24581,10 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
           en local (aucun appel Vinted en plus). */}
       {curSub==='journee' && journeeGelee(()=>{
         const h = new Date().getHours();
-        const hello = h<12?'Bonjour':h<18?'Bon après-midi':'Bonsoir';
+        // (16 déc., onboarding) Le bonjour et la date dans SA langue (src/salutation.js) ; « dimanche 1er novembre » en français.
+        const hello = salutation(h);
         // (2 nov., audit des données G2) « dimanche 1er novembre », jamais « 1 novembre ».
-        const dateStr = dateJourFr(new Date());
+        const dateStr = dateDuJour(new Date(), dateJourFr);
         // ⚠️ (16 oct., Julien : « enlève répondre à 112 messages, c'est
         //    incohérent »). Mesuré sur sa base : 159 conversations marquées non
         //    lues, dont 21 seulement ont bougé ces 7 derniers jours — le reste

@@ -56,8 +56,8 @@ const ecouter = () => new Promise((res, rej) => {
 
 // Rend un écran pour Sophie (ou le propriétaire) et renvoie le texte, les
 // attributs utiles et les erreurs JS.
-async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephone = false, apres = null }) {
-  const ctx = await nav.newContext(telephone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1512, height: 950 } });
+async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephone = false, apres = null, largeur = 1512 }) {
+  const ctx = await nav.newContext(telephone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: largeur, height: 950 } });
   const pg = await ctx.newPage();
   await pg.addInitScript((s) => { try { localStorage.setItem('vrm_session', JSON.stringify(s)); localStorage.setItem('vrm_local_owner', s.user.id); localStorage.setItem('vrm_base_ko_depuis', new Date(Date.now() - 3 * 3600e3).toISOString()); } catch (_) {} }, SESSION);
   await pg.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -66,7 +66,15 @@ async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephon
     const u = decodeURIComponent(r.request().url());
     if (/\/rpc\//.test(u)) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ obligatoire: false, proprietaire, acces: true }) });
     if (baseKO) return r.fulfill({ status: 522, contentType: 'text/html', body: '<html>522</html>' });
-    if (r.request().method() !== 'GET') return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
+    // (16 déc., onboarding) Une écriture répond comme PostgREST (`Prefer: return=representation`) : la ligne écrite. Le banc
+    // répondait `[]` (« aucune ligne écrite ») : l'app y voyait une écriture refusée et la vendeuse lisait « Pas enregistré ·
+    // 11 changements en attente » — un artefact du banc. BANC_ECRITURE_VIDE=1 rejoue l'ancien faux pour le prouver.
+    if (r.request().method() !== 'GET') {
+      if (process.env.BANC_ECRITURE_VIDE) return r.fulfill({ status: 201, contentType: 'application/json', body: '[]' });
+      let corps = null; try { corps = JSON.parse(r.request().postData() || 'null'); } catch (_) {}
+      const lignes = (Array.isArray(corps) ? corps : corps ? [corps] : []).map((l) => ({ owner: SESSION.user.id, ...l }));
+      return r.fulfill({ status: r.request().method() === 'POST' ? 201 : 200, contentType: 'application/json', body: JSON.stringify(lignes) });
+    }
     return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'content-range': '*/0' }, body: '[]' });
   });
   await pg.route('**/api/**', (r) => {
@@ -101,6 +109,8 @@ async function rendre(nav, { tab, proprietaire = false, baseKO = false, telephon
     ttRelier: !!document.querySelector('[data-tt-vide="relier"] [data-tt-relier]'),
     ttFiltreVide: /Rien ne correspond/.test(document.body.innerText),
     ventesVide: (document.querySelector('[data-ux-vide-ecran="ventes"] [data-vide-geste]') || { getAttribute: () => null }).getAttribute('data-vide-geste'),
+    envoiAttente: (document.querySelector('[data-file-envoi]') || { getAttribute: () => null }).getAttribute('data-file-envoi'),
+    pasEnregistre: /Pas enregistré\b(?! :)/.test(document.body.innerText),
     filsPasLus: (document.querySelector('[data-fils-pas-lus]') || { getAttribute: () => null }).getAttribute('data-fils-pas-lus'),
     filsVide: !!document.querySelector('[data-fils-vide]'),
     pastille: ((document.querySelector('.vrm-etat-pastille') || {}).innerText || '').trim(),
@@ -128,6 +138,33 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
       dit(!ADMIN.test(ecrans[tab].texte), `${tab} : aucune consigne d'administrateur à l'écran d'une vendeuse`, (ecrans[tab].texte.match(ADMIN) || [''])[0]);
       dit(!JULIEN.test(ecrans[tab].texte), `${tab} : ni « Julien » ni « Cancale »`, (ecrans[tab].texte.match(JULIEN) || [''])[0]);
     }
+    console.log('— 0. Un compte neuf est enregistré');
+    for (const t of ['journee', 'annonces', 'messages']) dit(!ecrans[t].envoiAttente && !ecrans[t].pasEnregistre, `${t} : ni « Pas enregistré » ni « N changements en attente » pour un compte neuf`, JSON.stringify({ attente: ecrans[t].envoiAttente, pasEnregistre: ecrans[t].pasEnregistre }));
+    // (16 déc.) La notification « L'extension n'est pas dans ce navigateur » (l'île du haut) ne couvre ni le titre ni un bouton.
+    for (const largeur of [1512, 1280, 1024]) {
+      let mesure = null;
+      await rendre(nav, { tab: 'annonces', largeur, apres: async (pg) => {
+        await pg.waitForSelector('[data-robot-conseil]', { timeout: 12000 }).catch(() => {});
+        mesure = await pg.evaluate(() => {
+          const ile = document.querySelector('[data-robot-conseil]'); if (!ile) return { ile: false };
+          const a = ile.getBoundingClientRect();
+          const couverts = [...document.querySelectorAll('.vrm-main h1, .vrm-main button, .vrm-main input, .vrm-main [role=button]')].filter((e) => {
+            if (ile.contains(e) || e.contains(ile)) return false;
+            // Un titre se mesure à son TEXTE (un h1 bloc couvre toute la largeur, vide à droite).
+            let b = e.getBoundingClientRect();
+            if (e.tagName === 'H1') { const r = document.createRange(); r.selectNodeContents(e); b = r.getBoundingClientRect(); }
+            if (!b.width || !b.height) return false;
+            return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+          }).map((e) => (e.innerText || e.getAttribute('aria-label') || e.tagName).trim().slice(0, 30));
+          return { ile: true, couverts };
+        });
+        if (!fs.existsSync(SORTIE)) fs.mkdirSync(SORTIE, { recursive: true });
+        await pg.screenshot({ path: path.join(SORTIE, `annonces-ile-${largeur}.png`) });
+      } });
+      dit(mesure && (!mesure.ile || !mesure.couverts.length), `${largeur} px : la notification du haut ne couvre ni le titre ni un bouton`, JSON.stringify(mesure));
+    }
+    const comptesTxt = ecrans.vintedaccounts.texte;
+    dit(!/dans les totaux/.test(comptesTxt), 'Mes comptes, aucun compte : pas de « Vinted · dans les totaux »');
     console.log('— 1. Colis sans compte relié');
     const c = ecrans.cat_bord;
     dit(c.sansCompteColis && c.relierColis, 'Colis dit « Relie ton compte Vinted pour voir tes colis » avec le geste', JSON.stringify({ sansCompte: c.sansCompteColis, geste: c.relierColis }));
@@ -151,7 +188,7 @@ const JULIEN = /Julien|Cancale|hopcancale|vanessa5723|angeled92/i;
     dit(a.ttRelier, 'Annonces sans compte : « Aucune annonce ici » + « Relier un compte »');
     let ecranApres = null;
     const rAp = await rendre(nav, { tab: 'annonces', apres: async (pg) => { await pg.$eval('[data-tt-relier]', (b) => b.click());   /* la feuille « Ma configuration » du banc couvre l'écran : on juge la navigation */ await pg.waitForTimeout(2500); ecranApres = await pg.evaluate(() => document.body.innerText.slice(0, 600)); } });
-    dit(ecranApres != null && /Comptes|Relier ton compte|Vinted/.test(ecranApres) && !/Aucune annonce ici|Rien à montrer ici/.test(ecranApres), '« Relier un compte » mène aux comptes', (ecranApres || rAp.erreurs.join(' | ')).slice(0, 200).replace(/\s+/g, ' '));
+    dit(ecranApres != null && /Mes comptes|Comptes|Relier ton compte|Ajoute ton premier|Vinted/i.test(ecranApres) && !/Aucune annonce ici|Rien à montrer ici/.test(ecranApres), '« Relier un compte » mène aux comptes', (ecranApres || rAp.erreurs.join(' | ')).slice(0, 200).replace(/\s+/g, ' '));
     console.log('— 3 bis. Messages sans aucun compte');
     // (16 déc., onboarding) eBay jamais relié n'est pas une lecture ratée : « Je n'ai pas pu lire eBay » était dit à tout nouveau.
     const m = ecrans.messages;

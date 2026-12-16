@@ -10,7 +10,7 @@ export default {
   "cx.lien.recuperation": "This link is for changing your password: open it straight from the email, on this device. Otherwise, request a new email below.",
   "cx.lien.sansJeton": "This link has no confirmation token.",
   "cx.lien.expire": "Link expired or already used. Request a new email and paste the MOST RECENT one.",
-  "cx.lien.codeFaux": "Wrong or expired code. Check the digits, or resend the email and use the newest code.",
+  "cx.lien.codeFaux": "Wrong or expired code. Check the digits.",
   "cx.lien.pasVerifiee": "The confirmation couldn’t be checked. Try again with the most recent link.",
   "cx.up.existe": "An account already exists with this email.",
   "cx.up.adresseRefusee": "The server refuses this email address.",

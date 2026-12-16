@@ -784,7 +784,9 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
     // dans les totaux » vide (on ne parle pas de Vinted à un vendeur eBay seul) ; « + Relier un compte » reste en haut.
     const sansVinted = !vinted.length && autresS.length > 0 && !achatOutil.length && ajoutes !== null;
     return <>
-      {sansVinted ? null : <Groupe titre={tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
+      {/* (16 déc., onboarding) AUCUN compte du tout : « Vinted · dans les totaux » ne veut rien dire à qui n'a rien relié —
+          le vide parle seul, sans titre de groupe. */}
+      {sansVinted ? null : <Groupe titre={!toutes.length && ajoutes !== null ? undefined : tr('v4.comptes.vinted')} attrs={{ 'data-adist-groupe': 'comptes', 'data-v4-comptes': 'vinted' }}>
         {vinted.length ? vinted.map(ligneCompteV4) : !toutes.length && ajoutes !== null ? (
           <div className="n-aj-vide" data-adist-comptes-vide="" data-aj-vide="">
             <IllustrationVide/>
