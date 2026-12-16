@@ -815,7 +815,10 @@ import { poserNumerotationReglee } from '../numerotationEtat.js';   // (3 déc.,
 import { useFeuilleReprise, useReprendreFeuille } from '../reprise/useReprise.js';
 import { useBoiteRecus } from '../mentor/useBoite.js';   // (15 déc., mentor) la boîte e-mail est-elle reliée ? (le reçu d'un achat)
 import { etatRecuAchat } from '../mentor/regle.js';
-import { MentorRecuFiche } from '../mentor/RecuAchat.jsx';   // (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement
+// (14 déc., reprise-apres-rechargement) la feuille ouverte revient après un rechargement. (16 déc.) Chargé à la demande : les
+// phrases du conseiller (« Pourquoi ? » des reçus) quittent la part du démarrage (audit-francais-differe, 86 Ko).
+const MentorRecuFicheParesseux = lazySur(() => import('../mentor/RecuAchat.jsx').then((m) => ({ default: m.MentorRecuFiche })));
+const MentorRecuFiche = (props) => <Suspense fallback={null}><MentorRecuFicheParesseux {...props}/></Suspense>;
 // (1er déc., garde-fraicheur) « données du 23 nov. » quand un flux est cassé — À LA DEMANDE (ce morceau part au démarrage).
 const DonneesDu = aLaDemandeDiscret(() => import('../DonneesDu.jsx'));
 // ⟦← App.jsx #39⟧
