@@ -237,9 +237,9 @@ export const recapEReporting = ({ lignes, aDater, ym, ymDe, manque = [], attente
   const manques = [];
   for (const m of manque) manques.push(`les ventes de ${m} (pas pu les lire)`);
   if (attente) manques.push('une source encore en lecture (Leboncoin ou eBay)');
-  if (!versementsLus) manques.push('les ventes Vinted (dates de versement illisibles)');
+  if (!versementsLus) manques.push('les ventes Vinted (dates de réception illisibles)');
   const nADater = (aDater || []).length, cADater = (aDater || []).reduce((s, l) => s + (centimesDe(l.eur) || 0), 0);
-  if (nADater) manques.push(`${nADater} vente${nADater > 1 ? 's' : ''} finalisée${nADater > 1 ? 's' : ''} sans date de versement (${eurDe(cADater).replace('.', ',')}\u00a0€) — elles peuvent appartenir à ce mois`);
+  if (nADater) manques.push(`${nADater} vente${nADater > 1 ? 's' : ''} finalisée${nADater > 1 ? 's' : ''} sans date de réception (${eurDe(cADater).replace('.', ',')}\u00a0€) — elles peuvent appartenir à ce mois`);
   return { ym, lignes: duMois, n: duMois.length, centimes: total, parPlateforme, parJour, partiel: manques.length > 0, manques, nADater, cADater };
 };
 
@@ -248,7 +248,7 @@ export const recapCsv = (r, vendeur) => {
   const L = [
     ['Recapitulatif e-reporting (ventes a des particuliers)', r.ym],
     ['Vendeur', vendeur ? `${vendeur.nom} - SIREN ${vendeur.siren}` : 'profil fiscal incomplet'],
-    ['Datation', 'au jour du versement (Vinted), de la vente (Leboncoin), de la commande payee (eBay)'],
+    ['Datation', 'au jour où l’argent est reçu (Vinted), de la vente (Leboncoin), de la commande payee (eBay)'],
     ['Statut', r.partiel ? 'PARTIEL - total = AU MOINS' : 'complet'],
     ...r.manques.map((m) => ['Manque', m]),
     [],
@@ -265,7 +265,7 @@ export const recapJson = (r, vendeur) => JSON.stringify({
   periode: r.ym,
   devise: 'EUR',
   vendeur: vendeur ? { nom: vendeur.nom, siren: vendeur.siren } : null,
-  datation: 'versement (Vinted), vente (Leboncoin), commande payee (eBay)',
+  datation: 'argent recu (Vinted), vente (Leboncoin), commande payee (eBay)',
   complet: !r.partiel,
   total_au_moins: r.partiel,
   manque: r.manques,

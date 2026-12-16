@@ -97,7 +97,7 @@ export const FICHES_AIDE = [
   { id: 'stock-rouge', ecran: 'garage', q: 'Comprendre un N° en rouge', etapes: ['Deux {noms} présent{es} sous le même N°.', 'Vérifie les deux à leur place.'], aller: { lien: '?tab=garage' }, mots: ['rouge', 'doublon', 'deux', 'meme', 'numero'] },
 
   // Argent
-  { id: 'argent-urssaf', ecran: 'compta', q: 'Savoir combien déclarer à l’URSSAF', etapes: ['Argent → Déclarer.', 'Le montant du mois, daté au versement.'], aller: { lien: '?tab=argent_declarer' }, mots: ['urssaf', 'declarer', 'declaration', 'impot', 'chiffre', 'affaires'] },
+  { id: 'argent-urssaf', ecran: 'compta', q: 'Savoir combien déclarer à l’URSSAF', etapes: ['Argent → Déclarer.', 'Le montant du mois, daté à l’argent reçu.'], aller: { lien: '?tab=argent_declarer' }, mots: ['urssaf', 'declarer', 'declaration', 'impot', 'chiffre', 'affaires'] },
   { id: 'argent-declare', ecran: 'compta', q: 'Noter que j’ai déclaré un mois', etapes: ['Argent → Déclarer.', 'Touche « J’ai déclaré ce mois ».'], aller: { lien: '?tab=argent_declarer' }, mots: ['declare', 'fait', 'mois', 'marquer', 'urssaf'] },
   { id: 'argent-regime', ecran: 'compta', q: 'Choisir mon statut fiscal', etapes: ['Paramètres → Argent → Statut.', 'Choisis ton régime : VRM ne le devine pas.'], aller: { lien: '?tab=settings&reglage=regime' }, mots: ['statut', 'regime', 'micro', 'entreprise', 'taux', 'fiscal'] },
   { id: 'argent-export', ecran: 'compta', niveau: 'complet', q: 'Exporter pour mon comptable', etapes: ['Ouvre Argent.', 'Touche « Exporter ».', 'Choisis la période : tableur et PDF.'], aller: { lien: '?tab=argent' }, mots: ['exporter', 'export', 'comptable', 'tableur', 'excel', 'pdf', 'csv'] },

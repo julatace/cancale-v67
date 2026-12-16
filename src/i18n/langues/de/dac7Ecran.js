@@ -9,7 +9,7 @@ export default {
   "d7.comptes": {"one": "{n} Konto", "other": "{n} Konten"},
   "d7.exclus": "Nicht gezählt, aus deinen Summen ausgeschlossen: {liste}",
   "d7.v.atteint": "Über der Schwelle",
-  "d7.v.atteintSi": "Darüber, wenn Verkäufe ohne Auszahlungsdatum zählen",
+  "d7.v.atteintSi": "Darüber, wenn Verkäufe ohne Eingangsdatum zählen",
   "d7.v.sous": "Unter der Schwelle",
   "d7.v.pasSur": "Noch nicht sicher",
   "d7.v.pasLues": "Verkäufe nicht gelesen",

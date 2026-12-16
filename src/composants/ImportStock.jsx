@@ -29,7 +29,7 @@ function MetaLigne({ mode, l }) {
   if (l.etat !== 'ok' && l.etat !== 'averifier') return <span className="vrm-imps-meta">{l.raison}</span>;
   const r = l.rec || {};
   const morceaux = mode === 'ventes'
-    ? [dateTexte(r.date), r.plateforme && r.plateforme !== 'Autre' ? r.plateforme : r.site, r.versement ? 'versée le ' + dateTexte(r.versement) : '', r.ref ? 'n° ' + r.ref : '']
+    ? [dateTexte(r.date), r.plateforme && r.plateforme !== 'Autre' ? r.plateforme : r.site, r.versement ? 'reçue le ' + dateTexte(r.versement) : '', r.ref ? 'n° ' + r.ref : '']
     : [r.marque, r.taille ? tr('imps.taille', { t: r.taille }) : '', r.date ? 'acheté le ' + dateTexte(r.date) : '', r.emplacement, r.identites && r.identites.length ? tr('imps.annonceIdentifiee') : '', r.notes];
   if (l.etat === 'averifier') morceaux.push(l.raison);
   return (
@@ -178,7 +178,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
             {champsDe(mode).map((c) => <li key={c} data-imps-attendue={c}>{nomDe(c)}{OBLIGATOIRES[mode].includes(c) || (mode === 'stock' && c === 'numero') ? '' : ' · facultatif'}</li>)}
           </ul>
           <p className="vrm-imps-note">{mode === 'ventes'
-            ? 'Le chiffre d’affaires déclaré reste daté au jour du versement : une vente sans date de versement n’est dans aucun mois tant que la date n’est pas lue.'
+            ? 'Le chiffre d’affaires déclaré reste daté au jour où l’argent est reçu : une vente sans date de réception n’est dans aucun mois tant que la date n’est pas lue.'
             : `${tr('imps.regleStock')}`} Rien n’est enregistré avant ton «&nbsp;Importer&nbsp;».</p>
         </>
       )}
@@ -221,7 +221,7 @@ export function ImportStockReglage({ outils, Bouton, Segmente }) {
                 {res.ecartees > 0 && <span className="vrm-imps-pastille vrm-imps-ambre"><b>{res.ecartees.toLocaleString('fr-FR')}</b> ignorée{res.ecartees > 1 ? 's' : ''}</span>}
               </div>
               {mode === 'stock' && res.ok > 0 ? <p className="vrm-imps-note" data-imps-photos="">{tr('imps.photos')}</p> : null}
-              {mode === 'ventes' && res.aDater > 0 && <p className="vrm-imps-note" data-imps-note-adater={res.aDater}>{pl(res.aDater, 'vente sans date de versement', 'ventes sans date de versement')} : à dater, dans aucun mois déclaré.</p>}
+              {mode === 'ventes' && res.aDater > 0 && <p className="vrm-imps-note" data-imps-note-adater={res.aDater}>{pl(res.aDater, 'vente sans date de réception', 'ventes sans date de réception')} : à dater, dans aucun mois déclaré.</p>}
               {(res.averifier > 0 || avecSansRef) && (
                 <label className="vrm-imps-case" data-imps-sans-ref={avecSansRef ? 'on' : 'off'}>
                   <input type="checkbox" checked={avecSansRef} onChange={(e) => setAvecSansRef(e.target.checked)} data-imps-sans-ref-case=""/>

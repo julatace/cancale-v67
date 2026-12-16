@@ -15,7 +15,7 @@ export default {
   "tsc.bordereaux": "Etichette di spedizione",
   "tsc.ventes": "Vendite",
   "tsc.achats": "Acquisti",
-  "tsc.versements": "Estratti dei pagamenti",
+  "tsc.versements": "Estratti dei soldi ricevuti",
   "tsc.reglages": "Token, impostazioni e cronologia",
   "tsc.lignes": "{n} elementi in tutto",
   "tsc.numeros": "I tuoi numeri e le schede",

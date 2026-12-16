@@ -47,7 +47,7 @@ export default {
   "vv.fiche.adeposer": "Abzugeben",
   "vv.fiche.enroute": "Unterwegs",
   "vv.fiche.livree": "Zugestellt",
-  "vv.fiche.versement": "Auszahlung",
+  "vv.fiche.versement": "Geld erhalten am",
   "vv.fiche.vendu": "Verkauft",
   "vv.fiche.pourToi": "Für dich",
   "vv.fiche.sansFrais": "0 € Gebühren",
