@@ -361,6 +361,8 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         // (29 nov., lot factures-acheteur) « Envoyer la facture à l'acheteur » de CETTE vente (compte Pro seulement).
         facture: ctx === 'vente' ? facture : null,
         questions: p && plus && plus.questions ? plus.questions : null,
+        // (16 déc., <pourquoi-regle>) ce qui a relié l'annonce à son N° (« N° 117 · relié par … »), sous le titre.
+        relie: p && plus && plus.relie ? plus.relie : null,
         // Les places de la LIGNE (`poserSlot`, src/DansFiche.jsx) : son contexte (le Stock : où est la paire ; l'annonce : son état,
         // ses seuils ; la vente : son récapitulatif) et ses gestes — SUR la fiche, toujours montés (la ligne y pose ses éléments).
         contexte: depuis ? <Herite ref={slotCtx} attrs={{ 'data-fiche-contexte': ctx, 'aria-label': tr(CLE_CTX[ctx] || 'fiche.ctx.vente') }}/> : null,

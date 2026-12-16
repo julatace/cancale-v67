@@ -354,6 +354,7 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
             <div className="n-v4f-tete-t">
               <h2 className="n-v4f-titre" data-fd-titre="">{modele}</h2>
               {sousT ? <p className="n-v4f-sous" data-fd-v4-sous="">{sousT}</p> : null}
+              {blocs.relie ? <div data-fd-relie-par="">{blocs.relie}</div> : null}
             </div>
             {A ? <span className="n-v4f-plaque" data-fiche-grand-num=""><Plaque numero={A.num} doublon={A.double} grand/></span>
               : sansNumero ? <span className="n-v4f-plaque" data-fiche-grand-num="" data-fiche-sans-num="">{sansNumero}</span> : null}
@@ -414,6 +415,8 @@ function FicheDessinee({ article: A, numero = '', sans = null, titreBarre = '', 
               {suiteEtat}
               {etat && etat.pourquoi && T.pourquoi ? <Bouton variante="texte" className="nf-pourquoi" onClick={() => setPourquoi((v) => !v)} attrs={{ 'aria-expanded': pourquoi ? 'true' : 'false', 'data-fd-pourquoi': etat.pourquoi }}>{T.pourquoi}</Bouton> : null}
             </div>
+            {/* (16 déc., <pourquoi-regle>) « N° 117 · relié par le filigrane de la photo » : ce qui a relié l'annonce à son N°. */}
+            {blocs.relie ? <div data-fd-relie-par="">{blocs.relie}</div> : null}
             {/* (24 nov., vente-mail-annonce) La raison du « pas su », UNE fois, sur demande — gris clair, jamais orange. */}
             {etat && etat.pourquoi && pourquoi ? <p className="nf-pourquoi-texte" data-fd-pourquoi-texte="">{T.raison(etat.pourquoi)}</p> : null}
           </header> : null}
