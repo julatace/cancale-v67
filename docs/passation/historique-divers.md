@@ -3748,7 +3748,3 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
 
 - **15 déc. · Délai de vente par site (vitesse-par-site)** : par MODÈLE (statistique, jamais une identité), médiane mise en ligne → vente de SES ventes, Vinted · Leboncoin · eBay · Vestiaire, « sur N », « — » sous 3, « pas lu » ≠ 0, aucun prix ; fiche, Publier ailleurs, Argent → Statistiques (`src/vitesseSites.js`) · `2026-12-15-vitesse-par-site.md` · geste : aucun.
-
-- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
-
-- **15 déc. · Préparer à l'avance, le robot publie (publier-prepare-robot, ext. 5.666.0)** : fiche « Prête / Il manque : … » (une règle `prEtat`, VRM = panneau), le robot ne propose que les prêtes, série 1–3 min au hasard + Pause/Arrêter, « N° 12 en ligne » sur l'iPhone (vu seulement), Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type) · `docs/passation/2026-12-15-publier-prepare-robot.md` · geste : installer 5.666.0.
