@@ -52,6 +52,8 @@ export const CARTE_JOURS = 7;
 export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
+  // (15 déc., repub-main-photos) docs/passation/2026-12-15-repub-main-photos.md : plus de coins blancs, la file des articles, les retouches montrées, avant / après, photos préparées d'avance, compteur, reprise à chaque étape (ext. 5.664.0).
+  { id: 'repub-main-photos', date: '2026-12-15', titre: 'Republier à la main : plusieurs articles', phrase: 'Avant / après, photos prêtes d’avance, compteur ; plus de coins blancs.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (15 déc., dates-argent) docs/passation/2026-12-15-dates-argent.md : « argent reçu » remplace « versement » ; eBay daté à la commande payée.
   { id: 'argent-recu-mots', date: '2026-12-15', titre: 'Vendue le, argent reçu le', phrase: 'Le mois compte les ventes finalisées, jamais les virements.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., republier-modes) docs/passation/2026-12-15-republier-modes.md : à la main, ou automatique (en ligne → brouillon à valider, ou en ligne → en ligne) — ext. 5.663.0.
@@ -64,6 +66,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'depense-plus', date: '2026-12-15', titre: 'Une dépense depuis le « + »', phrase: 'Montant, date, catégorie : comptée dans le bénéfice du mois.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
   { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., repub-sites) docs/passation/2026-12-15-repub-sites.md : Leboncoin toutes catégories (critères lus chez Leboncoin), eBay sans frais par défaut (ext. 5.665.0).
+  { id: 'repub-sites', date: '2026-12-15', titre: 'Republier sur Leboncoin et eBay, toutes catégories', phrase: 'Critères lus chez Leboncoin, aucune remise eBay payante sans ton choix.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay'] },
   // (15 déc., reprise-partout) docs/passation/2026-12-15-reprise-partout.md : rechargée, l'app rouvre la feuille, l'étape, la conversation…
   { id: 'reprise-partout', date: '2026-12-15', titre: 'Rechargée, l’app revient où tu étais', phrase: 'Feuille, étape, conversation, sous-page : tout se rouvre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.

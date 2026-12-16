@@ -84,4 +84,15 @@ export default {
   "ebayPhotos.refus": "eBay ha rifiutato — non è cambiato nulla.",
   "ebt.journal.photosannonce": "Foto cambiate",
   "ebaySeries.offres.message": "Messaggio all’acquirente (facoltativo)",
+  "ebaySeries.relance.avecFrais": {
+    "one": "{n} con costi: spuntalo tu",
+    "other": "{n} con costi: spuntali tu"
+  },
+  "ebaySeries.relance.compteur": {
+    "one": "{f} / {n} rimesso in vendita",
+    "other": "{f} / {n} rimessi in vendita"
+  },
+  "ebaySeries.relance.court": "Stesso prezzo, stesso riferimento VRM.",
+  "ebaySeries.relance.cocher": "Spunta un annuncio",
+  "ebaySeries.relance.termine": "Fatto",
 };
