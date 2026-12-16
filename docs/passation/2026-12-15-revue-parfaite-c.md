@@ -70,3 +70,15 @@ Banc `revue-parfaite-c` : C1–C19 et C15b, 4 vues — sur origin/main 2 verts /
   carte du compte — ses propres données, pas une fuite).
 
 Captures : avant / après dans le dossier de travail de la session (non versionnées).
+
+## CI de #2108 (16 déc.)
+
+- **onglets-v3 V1 argent 1512 (layout-shift 0,0010, « Le détail » 914→878)** : venait de la ligne #13 — la ligne vide sous
+  « — 42 prix manquants » était RETIRÉE (`display:none`) alors que l'attente la réserve (géométrie de l'attente, 14 déc.) :
+  la page remontait de 36 px à la lecture. Prouvé : le build de la branche ⇒ 2 rouges ; le même build sans cette seule règle ⇒ 0.
+  Correction : la ligne reste et n'est plus vide — elle dit « Saisis-les pour connaître ton bénéfice. » (`v4g.manqueSous`,
+  5 langues). onglets-v3 argent (5 vues) 0 défaut ; C12 juge « pas de ligne vide » (rouge sur main : ligne vide, 58 px).
+- **argent-ecrans C1 390** (« Choisis ton statut… » au lieu de « Ouvre Ventes une fois ») : course préexistante — même rouge
+  sur un build de main (1 fois sur 5 en local) ; branche 1 sur 7. Rien de cette branche n'y touche.
+- **espace-demo D4** (`vrm_copies_vu` posée pendant la démo, 1512 sombre) : vert en local sur la branche ; la clé est écrite par
+  `src/copieLignes.js` (non modifié ici) : même nature (moment où la vérification des copies tombe).

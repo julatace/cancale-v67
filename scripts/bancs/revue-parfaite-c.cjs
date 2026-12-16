@@ -15,7 +15,7 @@
 //   C10 Paramètres → Extension : jamais « 0 automatisme actif » quand l'écran « Automatismes » dit « pas encore lu » (une règle).
 //   C11 Paramètres → « Partager le stock avec un aidant » : la route répond `{ok:true}` SANS `liens` ⇒ « pas su », jamais un
 //       plantage (origin/main : « Cannot read properties of undefined (reading 'length') », Paramètres tombait au garde-fou).
-//   C12 Argent (390), bénéfice pas su : pas de grand vide sous « — 42 prix manquants » (la carte suivante ≤ 40 px dessous) ;
+//   C12 Argent (390), bénéfice pas su : pas de ligne vide sous « — 42 prix manquants » (la ligne gardée est dite, la carte suivante ≤ 40 px dessous) ;
 //   C13 Paramètres (1512) : l'adresse du compte écrite UNE fois ; l'état « Sur cet appareil seulement » SOUS le titre, pas à côté ;
 //   C14 E-mails en panne : UN « Réessayer » (pas deux cartes) ; « Tout » au téléphone comme à l'ordinateur ;
 //   C15 Notifications : aucun glyphe « ▾ » (le chevron du jeu d'icônes) ; C15b « Ce que tu reçois » : ≤ 8 mots visibles par type ;
@@ -115,8 +115,13 @@ const xDe = (pg, sel) => pg.evaluate((s) => { const e = document.querySelector(s
         await o.ctx.close(); }
       // C12 — Argent au téléphone : pas de grand vide sous le bénéfice pas su
       if (tel) { const o = await B.ouvrir(nav, vue, B.fabriquer()); await B.demarrer(o.pg, ICI, 'messages'); await B.aller(o.pg, 'compta', 3500);
-        const r = await o.pg.evaluate(() => { const h = document.querySelector('[data-arg-heros-inconnu]'); if (!h) return null; const pil = h.querySelector('.n-v4a-manque, .n-v4-gros'); const b = pil.getBoundingClientRect(); let n = h.nextElementSibling; while (n && !n.getClientRects().length) n = n.nextElementSibling; const hb = h.getBoundingClientRect(); return { bas: Math.round(b.bottom), heros: Math.round(hb.bottom), suite: n ? Math.round(n.getBoundingClientRect().top) : null }; }).catch(() => null);
-        if (r) J.dit(vue, 'C12 Argent : pas de vide sous « — N prix manquants » (≤ 40 px)', r.suite != null && r.suite - r.bas <= 40, JSON.stringify(r));
+        const r = await o.pg.evaluate(() => { const h = document.querySelector('[data-arg-heros-inconnu]'); if (!h) return null; const pil = h.querySelector('.n-v4a-manque, .n-v4-gros'); const b = pil.getBoundingClientRect(); let n = h.nextElementSibling; while (n && !n.getClientRects().length) n = n.nextElementSibling;
+          // (16 déc.) La ligne du dessous est GARDÉE (géométrie de l'attente, onglets-v3 V1) : elle ne doit pas être vide.
+          const sous = h.querySelector('.n-v4-sous'); const sb = sous && sous.getClientRects().length ? sous.getBoundingClientRect() : null;
+          const bas = sb && (sous.innerText || '').trim() ? Math.round(sb.bottom) : Math.round(b.bottom);
+          return { bas, sous: sous ? (sous.innerText || '').trim().slice(0, 60) : null, suite: n ? Math.round(n.getBoundingClientRect().top) : null }; }).catch(() => null);
+        if (process.env.SHOTS) { require('fs').mkdirSync(process.env.SHOTS, { recursive: true }); await o.pg.screenshot({ path: require('path').join(process.env.SHOTS, `c12-argent-${vue}.png`) }).catch(() => {}); }
+        if (r) J.dit(vue, 'C12 Argent : pas de ligne vide sous « — N prix manquants » (ligne dite, suite ≤ 40 px)', r.suite != null && r.suite - r.bas <= 40 && (r.sous === null || r.sous.length > 0), JSON.stringify(r));
         await o.ctx.close(); }
       // C13 — Paramètres à l'ordinateur : le compte une fois, l'état sous le titre
       if (!tel) { const { ctx, pg } = await page(nav, ICI, vue, 'settings'); await pg.waitForTimeout(1500);

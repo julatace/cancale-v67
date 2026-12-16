@@ -79,7 +79,9 @@ export function VueArgentV4({ V, montant, avant = null }) {
   // Les prix manquants gardent leur pilule sur la ligne du grand chiffre (chiffres-coherents).
   const raisonEl = raison ? <Pourquoi attrs={{ 'data-arg-raison': H.raison || 'rien' }}>{raison.charAt(0).toUpperCase() + raison.slice(1)}</Pourquoi> : null;
   const pilEnHaut = lu && hv == null && !!pilManque;
-  const sous = !lu ? '' : pilEnHaut ? marge : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
+  // (16 déc., revue-parfaite-c) Pas su avec la pilule en haut : la ligne du dessous GARDE sa place (la géométrie de l'attente,
+  // onglets-v3 V1 : rien ne bouge à la lecture) et dit, en une phrase, ce que la pilule ouvre — plus de ligne vide.
+  const sous = !lu ? '' : pilEnHaut ? (marge || <span data-arg-manque-sous="">{tr('v4g.manqueSous')}</span>) : <>{marge}{marge && (manque || raison) ? ' · ' : ''}
     {pilManque}
     {raisonEl}</>;
   const R = V ? V.recu : null;
