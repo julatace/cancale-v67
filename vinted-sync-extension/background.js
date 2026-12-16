@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.670.0';
+const CODE_VERSION = '5.671.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -8085,7 +8085,7 @@ function noterRestriction(uid, vu, maintenant = Date.now()) {
         try { await chrome.storage.local.remove(CB_MEMOIRE); } catch (_) {}
         try { notifierApp({ type: 'maj', quoi: 'etatcompte', uid: k }); } catch (_) {}
         const e = f.r;
-        if (f.quoi !== 'levee') { const fin = e.jusqua ? Date.parse(String(e.jusqua)) : NaN; sansRejet(noterRobot('restreint', Number.isFinite(fin) ? { h: fin } : {}, 'vinted', k), 'robot_journal'); }   // 5.670
+        if (f.quoi !== 'levee') { const fin = e.jusqua ? Date.parse(String(e.jusqua)) : NaN; sansRejet(noterRobot('restreint', Number.isFinite(fin) ? { d: fin } : {}, 'vinted', k), 'robot_journal'); }   // 5.670
         const quand = e.jusqua ? ` jusqu'au ${e.jusqua.slice(8, 10)}/${e.jusqua.slice(5, 7)}/${e.jusqua.slice(0, 4)}` : '';
         logActivity(f.quoi === 'levee' ? `✅ Restriction Vinted levée sur ce compte : l'automatique reprend selon tes réglages`
           : e.sorte === 'restreint' ? `⚠ Vinted a restreint ce compte${quand} : plus rien d'automatique dessus` : `⛔ Vinted a suspendu ce compte : plus rien d'automatique dessus`);
@@ -51032,6 +51032,7 @@ ${desc}`);
     const x = v2 && typeof v2 === "object" ? v2 : {};
     const o = {};
     if (x.h != null && rjMs(x.h)) o.h = rjMs(x.h);
+    if (x.d != null && rjMs(x.d)) o.d = rjMs(x.d);
     if (x.st != null && [403, 429].includes(Number(x.st))) o.st = Number(x.st);
     if (x.n != null) {
       const n = rjNum(x.n);
@@ -51108,8 +51109,11 @@ ${desc}`);
         return { cle: v2.h ? "e_prudence" : "e_prudence_0", v: v2.h ? { h: v2.h } : {} };
       case "plafond":
         return { cle: v2.h ? "e_plafond" : "e_plafond_0", v: v2.h ? { h: v2.h } : {} };
-      case "restreint":
-        return { cle: v2.h ? "e_restreint" : "e_restreint_0", v: v2.h ? { h: v2.h } : {} };
+      // 5.671 : la fin d'une restriction est une DATE (« jusqu'au 09/12/2026 ») ; une ancienne entrée (`h`) se dit pareil.
+      case "restreint": {
+        const d = v2.d || v2.h;
+        return { cle: d ? "e_restreint" : "e_restreint_0", v: d ? { d } : {} };
+      }
       case "action": {
         const base = "e_action_" + v2.i.replace("-", "_");
         const vv = { s: v2.s };
@@ -51139,8 +51143,8 @@ ${desc}`);
     if (s2 && typeof s2 === "object") {
       if (s2.raison === "bloque") return { cle: "m_banni", v: {}, ton: "geste" };
       if (s2.raison === "restreint" || s2.raison === "suspendu") {
-        const d = h(s2.date);
-        return { cle: "m_" + s2.raison + (d ? "" : "_0"), v: d || {}, ton: "attente" };
+        const fin = rjMs(s2.date), d = fin && fin + 864e5 > t ? fin : null;
+        return { cle: "m_" + s2.raison + (d ? "" : "_0"), v: d ? { d } : {}, ton: "attente" };
       }
       if (s2.raison === "captcha") return { cle: "m_verification", v: {}, ton: "geste" };
       if (s2.raison === "moderation") return { cle: "m_moderation", v: {}, ton: "geste" };
@@ -51208,12 +51212,25 @@ ${desc}`);
       return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     }
   }
+  function rjDate(ms2, locale) {
+    const d = new Date(Number(ms2));
+    if (!Number.isFinite(d.getTime()) || !(Number(ms2) > 0)) return "";
+    try {
+      return new Intl.DateTimeFormat(locale || "fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(d);
+    } catch (_) {
+      return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+    }
+  }
   function rjTexte(p, traduire, locale, maintenant) {
     if (!p || !p.cle || typeof traduire !== "function") return "";
     const v2 = Object.assign({}, p.v || {});
     if (v2.h != null) {
       v2.h = rjHeure(v2.h, locale, maintenant);
       if (!v2.h) return "";
+    }
+    if (v2.d != null) {
+      v2.d = rjDate(v2.d, locale);
+      if (!v2.d) return "";
     }
     const tx = (k, vv) => {
       const t2 = traduire("rj." + k, vv);
@@ -51254,7 +51271,7 @@ ${desc}`);
     "e_verif_passee": "Vérification passée : je reprends doucement",
     "e_arret": "Tout arrêté (ton choix)",
     "e_reprise": "Tout reprend (ton choix)",
-    "e_restreint": "Vinted restreint ce compte jusqu’à {h}",
+    "e_restreint": "Vinted restreint ce compte jusqu’au {d}",
     "e_restreint_0": "Vinted restreint ce compte",
     "e_plafond": "Limite de l’heure atteinte · reprise à {h}",
     "e_plafond_0": "Limite de l’heure atteinte",
@@ -51280,10 +51297,10 @@ ${desc}`);
     "m_pas_relie": "Pas relié à VRM : connecte-moi",
     "m_arrete": "Tout est arrêté : touche Reprendre",
     "m_banni": "Compte banni par Vinted : rien ne part",
-    "m_restreint": "Compte restreint jusqu’à {h} : j’attends",
-    "m_restreint_0": "Compte restreint par Vinted : j’attends",
-    "m_suspendu": "Compte suspendu jusqu’à {h} : j’attends",
-    "m_suspendu_0": "Compte suspendu par Vinted : j’attends",
+    "m_restreint": "Compte restreint par Vinted jusqu’au {d} · rien d’automatique, répondre reste possible",
+    "m_restreint_0": "Compte restreint par Vinted · rien d’automatique, répondre reste possible",
+    "m_suspendu": "Compte suspendu par Vinted jusqu’au {d} · rien d’automatique, répondre reste possible",
+    "m_suspendu_0": "Compte suspendu par Vinted · rien d’automatique, répondre reste possible",
     "m_verification": "Vinted demande une vérification : fais-la",
     "m_moderation": "Vinted a modéré ce compte : regarde",
     "m_deconnecte": "Reconnecte-toi sur vinted.fr",
@@ -51404,7 +51421,7 @@ ${desc}`);
     "e_verif_passee": "Check passed: resuming gently",
     "e_arret": "Everything stopped (your choice)",
     "e_reprise": "Everything resumes (your choice)",
-    "e_restreint": "Vinted restricts this account until {h}",
+    "e_restreint": "Vinted restricts this account until {d}",
     "e_restreint_0": "Vinted restricts this account",
     "e_plafond": "Hourly limit reached · resumes at {h}",
     "e_plafond_0": "Hourly limit reached",
@@ -51430,10 +51447,10 @@ ${desc}`);
     "m_pas_relie": "Not linked to VRM: connect me",
     "m_arrete": "Everything is stopped: tap Resume",
     "m_banni": "Account banned by Vinted: nothing is sent",
-    "m_restreint": "Account restricted until {h}: I’m waiting",
-    "m_restreint_0": "Account restricted by Vinted: I’m waiting",
-    "m_suspendu": "Account suspended until {h}: I’m waiting",
-    "m_suspendu_0": "Account suspended by Vinted: I’m waiting",
+    "m_restreint": "Account restricted by Vinted until {d} · nothing automatic, replying still works",
+    "m_restreint_0": "Account restricted by Vinted · nothing automatic, replying still works",
+    "m_suspendu": "Account suspended by Vinted until {d} · nothing automatic, replying still works",
+    "m_suspendu_0": "Account suspended by Vinted · nothing automatic, replying still works",
     "m_verification": "Vinted asks for a check: do it",
     "m_moderation": "Vinted moderated this account: take a look",
     "m_deconnecte": "Sign back in on vinted.fr",
@@ -51554,7 +51571,7 @@ ${desc}`);
     "e_verif_passee": "Verificación superada: retomo despacio",
     "e_arret": "Todo parado (tu elección)",
     "e_reprise": "Todo se reanuda (tu elección)",
-    "e_restreint": "Vinted restringe esta cuenta hasta las {h}",
+    "e_restreint": "Vinted restringe esta cuenta hasta el {d}",
     "e_restreint_0": "Vinted restringe esta cuenta",
     "e_plafond": "Límite por hora alcanzado · sigue a las {h}",
     "e_plafond_0": "Límite por hora alcanzado",
@@ -51580,10 +51597,10 @@ ${desc}`);
     "m_pas_relie": "Sin vincular a VRM: conéctame",
     "m_arrete": "Todo está parado: toca Reanudar",
     "m_banni": "Cuenta bloqueada por Vinted: no sale nada",
-    "m_restreint": "Cuenta restringida hasta las {h}: espero",
-    "m_restreint_0": "Cuenta restringida por Vinted: espero",
-    "m_suspendu": "Cuenta suspendida hasta las {h}: espero",
-    "m_suspendu_0": "Cuenta suspendida por Vinted: espero",
+    "m_restreint": "Cuenta restringida por Vinted hasta el {d} · nada automático, responder sigue siendo posible",
+    "m_restreint_0": "Cuenta restringida por Vinted · nada automático, responder sigue siendo posible",
+    "m_suspendu": "Cuenta suspendida por Vinted hasta el {d} · nada automático, responder sigue siendo posible",
+    "m_suspendu_0": "Cuenta suspendida por Vinted · nada automático, responder sigue siendo posible",
     "m_verification": "Vinted pide una verificación: hazla",
     "m_moderation": "Vinted moderó esta cuenta: échale un ojo",
     "m_deconnecte": "Vuelve a iniciar sesión en vinted.fr",
@@ -51704,7 +51721,7 @@ ${desc}`);
     "e_verif_passee": "Verifica superata: riprendo piano",
     "e_arret": "Tutto fermo (tua scelta)",
     "e_reprise": "Tutto riprende (tua scelta)",
-    "e_restreint": "Vinted limita questo account fino alle {h}",
+    "e_restreint": "Vinted limita questo account fino al {d}",
     "e_restreint_0": "Vinted limita questo account",
     "e_plafond": "Limite orario raggiunto · riprende alle {h}",
     "e_plafond_0": "Limite orario raggiunto",
@@ -51730,10 +51747,10 @@ ${desc}`);
     "m_pas_relie": "Non collegato a VRM: collegami",
     "m_arrete": "Tutto è fermo: tocca Riprendi",
     "m_banni": "Account bannato da Vinted: non parte nulla",
-    "m_restreint": "Account limitato fino alle {h}: aspetto",
-    "m_restreint_0": "Account limitato da Vinted: aspetto",
-    "m_suspendu": "Account sospeso fino alle {h}: aspetto",
-    "m_suspendu_0": "Account sospeso da Vinted: aspetto",
+    "m_restreint": "Account limitato da Vinted fino al {d} · niente di automatico, rispondere resta possibile",
+    "m_restreint_0": "Account limitato da Vinted · niente di automatico, rispondere resta possibile",
+    "m_suspendu": "Account sospeso da Vinted fino al {d} · niente di automatico, rispondere resta possibile",
+    "m_suspendu_0": "Account sospeso da Vinted · niente di automatico, rispondere resta possibile",
     "m_verification": "Vinted chiede una verifica: falla",
     "m_moderation": "Vinted ha moderato l’account: controlla",
     "m_deconnecte": "Rientra su vinted.fr",
@@ -51854,7 +51871,7 @@ ${desc}`);
     "e_verif_passee": "Prüfung bestanden: ich mache langsam weiter",
     "e_arret": "Alles gestoppt (deine Wahl)",
     "e_reprise": "Alles läuft wieder (deine Wahl)",
-    "e_restreint": "Vinted schränkt dieses Konto bis {h} ein",
+    "e_restreint": "Vinted schränkt dieses Konto bis {d} ein",
     "e_restreint_0": "Vinted schränkt dieses Konto ein",
     "e_plafond": "Stundenlimit erreicht · weiter um {h}",
     "e_plafond_0": "Stundenlimit erreicht",
@@ -51880,10 +51897,10 @@ ${desc}`);
     "m_pas_relie": "Nicht mit VRM verbunden: verbinde mich",
     "m_arrete": "Alles gestoppt: tippe auf Fortsetzen",
     "m_banni": "Konto von Vinted gesperrt: nichts geht raus",
-    "m_restreint": "Konto bis {h} eingeschränkt: ich warte",
-    "m_restreint_0": "Konto von Vinted eingeschränkt: ich warte",
-    "m_suspendu": "Konto bis {h} gesperrt: ich warte",
-    "m_suspendu_0": "Konto von Vinted gesperrt: ich warte",
+    "m_restreint": "Konto von Vinted eingeschränkt bis {d} · nichts Automatisches, Antworten geht weiter",
+    "m_restreint_0": "Konto von Vinted eingeschränkt · nichts Automatisches, Antworten geht weiter",
+    "m_suspendu": "Konto von Vinted gesperrt bis {d} · nichts Automatisches, Antworten geht weiter",
+    "m_suspendu_0": "Konto von Vinted gesperrt · nichts Automatisches, Antworten geht weiter",
     "m_verification": "Vinted verlangt eine Prüfung: mach sie",
     "m_moderation": "Vinted hat das Konto moderiert: schau nach",
     "m_deconnecte": "Melde dich wieder auf vinted.fr an",
