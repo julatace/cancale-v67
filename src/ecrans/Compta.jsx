@@ -1195,7 +1195,10 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
     </div>
   );
   if (designV2 && argentNav) return (
-    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:16}}>
+    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:ordiFac?'6px 0 0':16}}>
+      {/* (15 déc., revue parfaite C) À l'ordinateur, « Argent » et ses onglets restent à LEUR place en passant de « Mois » à
+          « Factures » (avant : +16 px à droite et +10 px en bas, le titre sautait ; les cartes du dessous restaient, elles, au bord). Les 6 px du haut
+          sont l'air de la tête de « Mois » (ScreenHead) : banc revue-parfaite-c C8. */}
       <header className="v2-tete-tache v2-tete-argent" data-v2-factures-tete="">
         {/* (1er déc., lot argent-simple) Le plein « Nouvelle facture » seulement s'il y a une vente Pro (`SiVentePro`) ; sinon le
             geste vit dans l'état vide et dans « ⋯ ». */}
@@ -5378,8 +5381,11 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // l'écriture viennent de src/depensesRapides.js ; la ligne écrite est `vrm_compta` (la même que ce formulaire, la même
   // règle des charges : `comptaChargesMois`). Le nuage pas arrivé, ou la ligne illisible ⇒ RIEN n'est écrit, c'est dit.
   // La photo du ticket a sa ligne (`ecrireTicket`), rangée sans lecture (§2.9).
-  const [demandeRapide, setDemandeRapide] = React.useState(0);
-  React.useEffect(() => { const f = () => setDemandeRapide(Date.now()); window.addEventListener('vrm:depense-rapide', f); return () => window.removeEventListener('vrm:depense-rapide', f); }, []);
+  // (15 déc., lot stats-achats-2) « Dépense » du « + » (src/App.jsx `ouvrirDepenseDepuisPlus`) : la demande posée il y a moins de 15 s
+  // ouvre la feuille au montage ; prise une fois (le signal qui suit, déjà ouverte, ne change rien).
+  const demandeEnAttente = () => { try { const t = Number(window.__vrmDepenseDemandee) || 0; window.__vrmDepenseDemandee = 0; return t && Date.now() - t < 15000 ? Date.now() : 0; } catch (_) { return 0; } };
+  const [demandeRapide, setDemandeRapide] = React.useState(demandeEnAttente);
+  React.useEffect(() => { const f = () => { demandeEnAttente(); setDemandeRapide(Date.now()); }; window.addEventListener('vrm:depense-rapide', f); return () => window.removeEventListener('vrm:depense-rapide', f); }, []);
   const enregistrerRapide = async ({ id, cat, montant: mt, date, note, photo }) => {
     if (!isCloudReady()) return { ok: false, raison: 'pas-lu' };
     const nid = id || rCompId();
