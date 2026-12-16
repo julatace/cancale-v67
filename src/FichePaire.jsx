@@ -23,7 +23,8 @@ import { demanderOuEst } from './ouEstLaPaire.js';   // (1er déc., lot ou-est-l
 import { calculMini as calculerMini, calculetteVisible, texteAPoser, margeDe, MARGES } from './idees29/prixMiniCalcul.js';   // (29 nov., idees-29) la calculette du prix mini
 import Fiche from './natif/ecrans/Fiche.jsx';
 import CourbeAnnonce from './natif/CourbeAnnonce.jsx';   // (21 nov., ext. 5.428) la courbe de son annonce
-import { lireTout, load as chargerCle, save as ecrireCle, lbcListingsSession, lireBaseRelue, SUPABASE_URL } from './App.jsx';
+import { lireTout, load as chargerCle, save as ecrireCle, lbcListingsSession, lireBaseRelue, SUPABASE_URL, RELIER_VENTES } from './App.jsx';
+import RembAchat from './natif/RembAchat.jsx';   // (16 déc., lot litiges-cout) l'indemnisation de l'achat de CETTE vente
 import CourbeAutreSite from './natif/CourbeAutreSite.jsx';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : ce qui a été relevé
 // (4 déc., lot parite-app) L'annonce Leboncoin ou Vestiaire de la fiche, par SON identifiant (lectures projetées, §4.4) ;
 // `null` = pas lue (la fiche dit « — »), jamais un objet vide.
@@ -186,6 +187,12 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   const lignesSites = Array.isArray(sites) ? sites : [];
   const depuis = ligne && ligne.cle ? ligne : null;
   const ctx = depuis ? depuis.contexte : '';
+  // (16 déc., lot litiges-cout) Une vente Vinted sans N° : l'achat de CETTE vente par SON n° de transaction (`RELIER_VENTES.de`, la
+  // règle de Ventes) — son indemnisation prouvée (« 20 € − 5 € remboursés = 15 € ») et SON toucher ; relu à chaque écriture.
+  const [, setRembTic] = React.useState(0);
+  React.useEffect(() => { const f = () => setRembTic((x) => x + 1); window.addEventListener('vrm:relier-ventes', f); return () => window.removeEventListener('vrm:relier-ventes', f); }, []);
+  let rembVente = null;
+  if (ctx === 'vente' && depuis && depuis.site === 'vinted' && depuis.tx && typeof RELIER_VENTES.de === 'function') { try { const a = RELIER_VENTES.de(depuis.tx); rembVente = a && a.remb ? a.remb : null; } catch (_) { rembVente = null; } }
   const double = !!(p && p.double);
   const taille = p ? (String(tailleLue || '') || (neuve && neuve.taille) || p.taille || '') : '';
   const ctxHeros = ctx ? tr(CLE_CTX[ctx] || 'fiche.ctx.vente') : '';
@@ -363,7 +370,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
         questions: p && plus && plus.questions ? plus.questions : null,
         // Les places de la LIGNE (`poserSlot`, src/DansFiche.jsx) : son contexte (le Stock : où est la paire ; l'annonce : son état,
         // ses seuils ; la vente : son récapitulatif) et ses gestes — SUR la fiche, toujours montés (la ligne y pose ses éléments).
-        contexte: depuis ? <Herite ref={slotCtx} attrs={{ 'data-fiche-contexte': ctx, 'aria-label': tr(CLE_CTX[ctx] || 'fiche.ctx.vente') }}/> : null,
+        contexte: depuis ? <>{rembVente ? <RembAchat remb={rembVente}/> : null}<Herite ref={slotCtx} attrs={{ 'data-fiche-contexte': ctx, 'aria-label': tr(CLE_CTX[ctx] || 'fiche.ctx.vente') }}/></> : null,
         actions: depuis ? <Herite attrs={{ 'data-fiche-actions': ctx, 'aria-label': tr('fiche.actions') }}><div className="vrm-fp-actions-ligne" ref={slotAct} data-fiche-actions-ligne=""/></Herite> : null,
         // (3 déc., lot gestes-partout) les annonces de CE N° (par identité) et leurs gestes ; le prix ouvre la feuille existante.
         partout: p && partout && !double && !p.ancienNumero ? <GestesPartout annonces={partout.annonces} pasLus={partout.pasLus} enCours={!!partout.enCours} num={String(p.num || '')} lecture={lecture}

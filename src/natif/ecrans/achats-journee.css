@@ -17,3 +17,7 @@
 :root:root body .n-aj-batons .n-v4-ind-col-zone > i.n-aj-a.is-partiel { background: repeating-linear-gradient(135deg, var(--n-v3-encre) 0 3px, color-mix(in srgb, var(--n-v3-encre) 45%, transparent) 3px 6px) !important; }
 :root:root body .n-aj-batons .n-v4-ind-col-zone > i.n-aj-rien { visibility: hidden !important; }
 :root:root body .n-aj-batons.is-touche .n-v4-ind-col:not(.touche) .n-v4-ind-col-zone > i { opacity: .4 !important; }
+/* (16 déc., « pareil camembert pour les marques ») Par marque : le titre et « Nombre · Montant » sur une ligne, l'anneau dessous. */
+.n-aj-marques { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--n-bord); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+:root:root body .n-aj-marques .n-aj-marques-tete { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; flex-wrap: wrap !important; }
+:root:root body .n-aj-marques .n-v4-ind-seg.n-aj-mesure { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; width: 190px !important; max-width: 100% !important; margin: 0 !important; }

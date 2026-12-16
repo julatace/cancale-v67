@@ -18,7 +18,8 @@
 import React from 'react';
 import { tr, nombre, monnaie, localeCourante, date as dateLoc } from '../../i18n/index.js';
 import { Lab, ListeChiffres, useToucheGraphe } from '../v4.jsx';
-import { indicateursAchats, BATONS_ACHATS, EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE } from '../../achats/statsAchats.js';
+import { indicateursAchats, BATONS_ACHATS, EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE, partsMarques, fenetresAchats, MARQUE_INCONNUE, MARQUE_AUTRES } from '../../achats/statsAchats.js';
+import Donut from '../Donut.jsx';   // (16 déc.) « pareil camembert pour les marques »
 import { ownerAchats } from '../../achats/outilsJournee.js';
 import { usePubStatsAchats } from './StatsAchats.jsx';
 import { PlaceAchats, CLE_PERIODE_JOURNEE } from './AchatsJourneePlace.jsx';
@@ -117,7 +118,40 @@ function Case({ cle, x, valeur, sous, grand = false, onClick = null, titre }) {
   );
 }
 
-function BlocAchats({ p, A, serieVentes, ouvrirDetail, ouvrirAchats }) {
+// (16 déc., Julien : « pareil camembert pour les marques ») PAR MARQUE, la période de la section : l'anneau partagé (src/natif/Donut.jsx)
+// sur `partsMarques` (LA règle de « Dépensé » ; marque = le CHAMP marque de l'achat, jamais le titre ; sans elle « Marque non
+// renseignée », une part à elle). « Nombre » ou « Montant » (un toucher, retenu sur cet appareil) ; en euros, un achat sans prix est dit.
+const CLE_MESURE_MARQUES = 'vrm_aj_marques_mesure';
+const lireMesure = () => { try { return localStorage.getItem(CLE_MESURE_MARQUES) === 'eur' ? 'eur' : 'n'; } catch (_) { return 'n'; } };
+function MarquesAchats({ p, pub }) {
+  const [mesure, setMesure] = React.useState(lireMesure);
+  const choisir = (m) => { setMesure(m); try { localStorage.setItem(CLE_MESURE_MARQUES, m); } catch (_) { /* rien */ } };
+  const minute = Math.floor(Date.now() / 60000);
+  const M = React.useMemo(() => { if (!pub) return pub; const F = fenetresAchats(p, Date.now()); const f = F[F.length - 1]; return partsMarques(pub, f.de, f.a, mesure); }, [pub, p, mesure, minute]);
+  if (M === undefined) return null;
+  const nomDe = (g) => (g.k === MARQUE_INCONNUE ? tr('aj.m.inconnue') : g.k === MARQUE_AUTRES ? tr('aj.m.autres', { n: g.nMarques || 0 }) : g.nom);
+  const parts = M ? M.parts.map((g) => ({ ...g, nom: nomDe(g), neutre: g.k === MARQUE_INCONNUE || g.k === MARQUE_AUTRES })) : [];
+  return (
+    <div className="n-aj-marques" data-aj-marques={M == null ? 'passu' : String(parts.length)} data-aj-marques-mesure={mesure}
+      data-aj-marques-parts={M ? JSON.stringify(M.parts.map((g) => [g.k, g.v, g.pct])) : ''} data-aj-marques-sans-prix={M ? String(M.sansPrix) : ''}>
+      <div className="n-v4-ind-tete n-aj-marques-tete">
+        <span className="n-v4-ind-titre">{tr("aj.m.titre")}</span>
+        <div className="n-v4-ind-seg n-aj-mesure" role="radiogroup" aria-label={tr('aj.m.titre')}>
+          {['n', 'eur'].map((m) => <button key={m} type="button" role="radio" aria-checked={m === mesure ? 'true' : 'false'} className="n-v4-ind-seg-c"
+            data-aj-mesure={m} onClick={() => choisir(m)}>{tr(m === 'n' ? 'aj.m.nombre' : 'aj.m.montant')}</button>)}
+        </div>
+      </div>
+      {M == null ? <p className="n-v4-ind-legende">—</p>
+        : !M.total ? <p className="n-v4-ind-legende" data-aj-marques-vide="">{tr(M.sansPrix ? 'aj.m.queSansPrix' : 'aj.m.vide', { n: M.sansPrix })}</p>
+        : <Donut parts={parts} libelle={tr('aj.m.titre')} centre={mesure === 'eur' ? eur(M.total) : nombre(M.total)}
+            sousCentre={mesure === 'eur' ? (M.sansPrix ? tr('aj.auMoins') : '') : tr('aj.m.achats', { n: M.total })}
+            valeurDe={(g) => (mesure === 'eur' ? eur(g.v) : nombre(g.v))}/>}
+      {M && M.total && mesure === 'eur' && M.sansPrix ? <p className="n-v4-ind-legende" data-aj-marques-note="">{tr('aj.m.sansPrix', { n: M.sansPrix })}</p> : null}
+    </div>
+  );
+}
+
+function BlocAchats({ p, A, serieVentes, ouvrirDetail, ouvrirAchats, pub }) {
   const D = A.depense, N = A.achats, P = A.panier, Pc = A.partCa, E = A.ecartPanier;
   const sp = D ? D.sansPrix : N ? N.sansPrix : 0;
   // Un prix manque : la case le NOMME (« au moins · 2 sans prix › ») et ouvre Achats, où il se complète ; sinon le détail.
@@ -135,6 +169,7 @@ function BlocAchats({ p, A, serieVentes, ouvrirDetail, ouvrirAchats }) {
         <Case cle="ecart" x={E} valeur={E ? signe(E.valeur) : ''} sous={partielCourt(E) || tr('aj.s.ecart')} titre={tr('aj.t.ecart')}/>
       </div>
       <BatonsAchats p={p} serie={A.serie} ventes={serieVentes}/>
+      <MarquesAchats p={p} pub={pub}/>
     </section>
   );
 }
@@ -162,7 +197,7 @@ export default function AchatsJournee({ ind = null, series = null, cote = false,
           {PERIODES_JOURNEE.map((q) => (
             <div key={q} className="n-v4-ind-col-periode">
               <Lab>{tr(TITRE_IND[q])}</Lab>
-              <BlocAchats p={q} A={A[q]} serieVentes={S[q]} ouvrirDetail={ouvrirDetail} ouvrirAchats={ouvrirAchats}/>
+              <BlocAchats p={q} A={A[q]} serieVentes={S[q]} ouvrirDetail={ouvrirDetail} ouvrirAchats={ouvrirAchats} pub={P}/>
             </div>
           ))}
         </div>
@@ -174,7 +209,7 @@ export default function AchatsJournee({ ind = null, series = null, cote = false,
     <section className="n-sa-journee n-aj" data-sa-journee="indicateurs" data-aj="" data-aj-choix={periode} data-sa-journee-periode={periode} data-aj-valeurs={valeurs} data-aj-pub={P ? 'lue' : 'passu'}>
       <Lab>{tr('aj.titre')}</Lab>
       <div className="n-v4-ind-tout">
-        <BlocAchats key={periode} p={periode} A={A[periode]} serieVentes={S[periode]} ouvrirDetail={ouvrirDetail} ouvrirAchats={ouvrirAchats}/>
+        <BlocAchats key={periode} p={periode} A={A[periode]} serieVentes={S[periode]} ouvrirDetail={ouvrirDetail} ouvrirAchats={ouvrirAchats} pub={P}/>
       </div>
       {detail}
     </section>

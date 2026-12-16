@@ -317,3 +317,39 @@ export function indicateursAchats(pub, { ind = null, maintenant = Date.now() } =
   }
   return out;
 }
+
+// ── (16 déc., lot achats-journee — Julien : « pareil camembert pour les marques ») LA RÉPARTITION PAR MARQUE d'une fenêtre ────────
+// Les achats comptés par LA règle de « Dépensé » (`achatsComptes` : date de l'achat, annulés et autres devises écartés). La marque
+// vient SEULEMENT du champ marque de l'achat (`marqueLue`, [7] = 1) — jamais du titre : sans elle, l'achat va dans « Marque non
+// renseignée », une part à elle (jamais fondue dans « Autres »). mesure 'n' : le nombre d'achats ; 'eur' : les euros payés (un achat
+// sans prix n'entre pas dans les euros, il est COMPTÉ à part : `sansPrix`). Au plus 5 parts (la marque non renseignée comprise),
+// puis « Autres » ; triées par taille, « Autres » en dernier. null : pas su (avant la publication) ; total 0 : rien acheté.
+export const MARQUE_INCONNUE = '∅';
+export const MARQUE_AUTRES = '…';
+export function partsMarques(pub, de, a, mesure = 'n', max = 5) {
+  if (!pub || !Array.isArray(pub.L)) return null;
+  const depuis = Number(pub.depuis);
+  if (Number.isFinite(depuis) && de < depuis) return null;
+  const X = achatsComptes(pub, de, a); if (!X) return null;
+  const G = new Map(); let sansPrix = 0;
+  for (const l of X.comptes) {
+    const k = l.marqueLue ? l.marque.toLocaleLowerCase('fr') : MARQUE_INCONNUE;
+    const v = mesure === 'eur' ? (l.cent == null ? null : l.cent) : 1;
+    if (v == null) { sansPrix++; continue; }
+    const g = G.get(k) || { k, nom: k === MARQUE_INCONNUE ? '' : l.marque, v: 0, n: 0 };
+    g.v += v; g.n += 1; G.set(k, g);
+  }
+  const tous = [...G.values()].sort((x, y) => y.v - x.v || y.n - x.n || String(x.nom).localeCompare(String(y.nom), 'fr'));
+  const inconnue = tous.find((g) => g.k === MARQUE_INCONNUE) || null;
+  const marques = tous.filter((g) => g.k !== MARQUE_INCONNUE);
+  const garde = marques.slice(0, Math.max(0, max - (inconnue ? 1 : 0)));
+  const reste = marques.slice(garde.length);
+  const parts = [...garde, ...(inconnue ? [inconnue] : [])].sort((x, y) => y.v - x.v || y.n - x.n);
+  if (reste.length) parts.push({ k: MARQUE_AUTRES, nom: '', v: reste.reduce((t, g) => t + g.v, 0), n: reste.reduce((t, g) => t + g.n, 0), nMarques: reste.length });
+  const total = parts.reduce((t, g) => t + g.v, 0);
+  // Les pourcentages arrondis somment à 100 (plus grand reste) : la légende ne dit jamais 99 % ou 101 %.
+  const bruts = parts.map((g) => (total ? (g.v * 100) / total : 0));
+  const ent = bruts.map(Math.floor); let manque = total ? 100 - ent.reduce((t, x) => t + x, 0) : 0;
+  bruts.map((b, i) => [b - ent[i], i]).sort((x, y) => y[0] - x[0]).forEach(([, i]) => { if (manque > 0) { ent[i]++; manque--; } });
+  return { mesure, total: mesure === 'eur' ? total / 100 : total, sansPrix, parts: parts.map((g, i) => ({ ...g, v: mesure === 'eur' ? g.v / 100 : g.v, pct: ent[i] })) };
+}

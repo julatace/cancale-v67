@@ -17,6 +17,7 @@ import { beneficeSiVendue, RAISON_SI_VENDUE } from './dormantes.js';
 // (15 nov., lot argent-plus) Le bénéfice réel de l'article vendu, frais du site inclus : la règle
 // qui ASSEMBLE celles du site (versé) et `beneficePaire` (achat, frais saisis) — src/beneficeArticle.js.
 import { beneficeArticle } from './beneficeArticle.js';
+import { entreeAchatNet } from './coutAchatNet.js';   // (16 déc., lot litiges-cout) le coût NET d'une indemnisation prouvée
 const RAISON_ARTICLE = { achat: 'prix d’achat pas saisi', prix: 'prix de vente illisible', illisible: 'frais illisibles', plateforme: '' };
 
 const str = (v) => String(v == null ? '' : v).trim();
@@ -175,9 +176,9 @@ export function parcoursPaire(rn, d = {}, o = {}) {
   let venteC = null, benefice = null, benefPartiel = false, raisonBenef = '', detailBenef = null;
   if (venteV && !annulee(venteV)) {
     const devise = venteV.price && venteV.price.currency_code;
-    const bil = beneficePaire(venteV.price && venteV.price.amount, entree || {});
+    const bil = beneficePaire(venteV.price && venteV.price.amount, entreeAchatNet(entree || {}, centimes) || {});
     venteC = bil.vente;
-    detailBenef = beneficeArticle({ plateforme: 'Vinted', vente: venteV.price && venteV.price.amount, entree: entree || {}, autreDevise: !!(devise && devise !== 'EUR') });
+    detailBenef = beneficeArticle({ plateforme: 'Vinted', vente: venteV.price && venteV.price.amount, entree: entreeAchatNet(entree || {}, centimes) || {}, autreDevise: !!(devise && devise !== 'EUR') });
     if (devise && devise !== 'EUR') raisonBenef = `vente en ${devise} : écartée, jamais convertie`;
     else if (detailBenef.benefice != null) { benefice = detailBenef.benefice; benefPartiel = detailBenef.etat === 'partiel'; }
     else raisonBenef = RAISON_ARTICLE[detailBenef.etat] || 'frais illisibles';

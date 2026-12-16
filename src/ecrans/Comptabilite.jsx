@@ -23016,8 +23016,18 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       return 'ok';
     } : null;
     // (9 déc., v4 07) « bénéfice +26 € » de la fiche : prix de CETTE vente − SON prix d'achat, seulement quand les deux sont sus (pas su ⇒ rien).
-    const pv = !annulee && p != null ? montantCommandeLu(o) : null;
-    return { relie, prix: p != null ? montant(p) : '', marge: pv != null && pv > 0 ? Math.round((pv - p) * 100) / 100 : null, titre: (o && o.title) || '', saisir,
+    // (16 déc., lot litiges-cout) Une indemnisation PROUVÉE par SON n° de transaction (e-mail de remboursement, `rembFiche`) :
+    // le coût affiché est le net (20 € − 5 € = 15 €) ; un prix tapé n'est jamais changé seul — « Retirer du coût » est SON toucher.
+    let remb = null; try { remb = !annulee && p != null ? rembFiche(e, p) : null; } catch (_) { remb = null; }
+    const pn = remb && remb.etat === 'applique' ? remb.net : p;
+    const pv = !annulee && pn != null ? montantCommandeLu(o) : null;
+    const rembGeste = remb && o && o.transaction_id != null ? {
+      ...remb,
+      appliquer: remb.etat === 'propose' ? () => { setSaleOverride(o.transaction_id, { buyPrice: remb.net.toFixed(2).replace('.', ','), buyPriceSource: null, buyPriceRecuTx: null, buyPriceRemb: texteRembPose(remb.tx, remb.montant, remb.avant) }); signalerAchatsVentes(); } : null,
+      defaire: remb.etat === 'applique' && !remb.auto ? () => { setSaleOverride(o.transaction_id, { buyPrice: remb.avant.toFixed(2).replace('.', ','), buyPriceRemb: null }); signalerAchatsVentes(); } : null,
+      texte: tr('remb.calcul', { avant: montant(remb.avant), rembourse: montant(remb.montant), net: montant(remb.net) }),
+    } : null;
+    return { relie, prix: pn != null ? montant(pn) : '', marge: pv != null && pv > 0 ? Math.round((pv - pn) * 100) / 100 : null, titre: (o && o.title) || '', saisir, remb: rembGeste,
       voir: relie ? () => voirRelie(lienDeVente(o)) : null,
       // (2 déc., lot ventes-relier-achat) « Relier un achat » ouvrait « Relier achats et ventes » (deux colonnes, puis « Oui »).
       // (12 déc., lot relier-simple) Il ouvre LA feuille unique sur CETTE vente (`choisirAchatVente` : la fiche de SON annonce par
@@ -23080,7 +23090,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     NET_VENTES.detail = (tx) => {
       const o = parTx.get(String(tx)); if (!o) return null;
       const devise = o.price && o.price.currency_code;
-      return beneficeArticle({ plateforme: 'Vinted', vente: o.price && o.price.amount, entree: entreeVenteLot(o, effEntry(o)), annulee: classifyOrderStatus(o.status) === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
+      return beneficeArticle({ plateforme: 'Vinted', vente: o.price && o.price.amount, entree: entreeAchatNet(entreeVenteLot(o, effEntry(o)), centimes), annulee: classifyOrderStatus(o.status) === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
     };
     NET_VENTES.de = (x) => {
       if (!x || x.id == null) return null;
@@ -27245,7 +27255,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             chaque ligne) : la somme des calculables « sur N de M », « au plus » s'il reste des frais à confirmer, le manque nommé. */}
         {Array.isArray(sales.items) && !sales.error && ventesAffichees.length > 0 && <BeneficeListeResume s={beneficeListe(ventesAffichees.filter(o => o && !isHidden(o)).map(o => {
           const devise = o.price && o.price.currency_code;
-          return beneficeArticle({ plateforme: 'Vinted', vente: o.price?.amount, entree: effEntry(o), annulee: classifyOrderStatus(o.status) === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
+          return beneficeArticle({ plateforme: 'Vinted', vente: o.price?.amount, entree: entreeAchatNet(effEntry(o), centimes), annulee: classifyOrderStatus(o.status) === 'cancelled', autreDevise: !!(devise && devise !== 'EUR') });
         }))} sansAchat />}
         <RaisonBordereauxGrises seulement="relais" ventes={ventesAffichees.filter(o=>o && o.transaction_id!=null && !isHidden(o) && classifyOrderStatus(o.status)!=='cancelled' && aExpedier(o) && !estParti(o) && !labelsCaptes[String(o.transaction_id)] && !bordParTx[String(o.transaction_id)])}/>
         </ARegarder>
