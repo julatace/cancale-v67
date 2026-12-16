@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.655.0';
+const CODE_VERSION = '5.663.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -21267,6 +21267,14 @@ async function publierBrouillon(msg) {
   // (29 oct., revue) Sa mise en ligne est déjà PLANIFIÉE par Republier : jamais deux.
   const plan = await brouillonPlanifie(id);
   if (plan) return { accepte: false, code: 'planifiee', raison: `VRM met déjà ce brouillon en ligne${plan.du ? ` vers ${new Date(plan.du).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''} — rien à faire.` };
+  // 5.657 (`repubmodes`) : un brouillon « En ligne → brouillon » (l'ancienne TOUJOURS en ligne, il attend SA validation) mis
+  //    en ligne depuis « Publier les brouillons » : c'est SA validation — le chemin de « Valider » (`reprendreRepub`), dans
+  //    l'ordre : l'ancienne relue et retirée, PUIS ce brouillon. Jamais la mise en ligne seule (deux annonces, un N°).
+  if (b.parVRM && /^\d{4,15}$/.test(String(b.ancienId || ''))) {
+    let cv; try { cv = await sbGet(`app_data?id=eq.coffre_${uid}_${b.ancienId}&select=a:data->versBrouillon->>attente,d:data->versBrouillon->>draftId,s:data->versBrouillon->>supprime`); } catch (_) { cv = null; }
+    const x = cv && cv[0];
+    if (x && x.a === 'true' && String(x.d || '') === id && x.s !== 'true') { noterDiag('brouillon_publier_valide'); return reprendreRepub({ uid, id: String(b.ancienId), confirme: true, valider: true, ...(msg.num ? { num: msg.num } : {}), ...(msg.couleur != null ? { couleur: msg.couleur } : {}), ...(msg.reponses ? { reponses: msg.reponses } : {}) }); }
+  }
   if (!b.parVRM) {
     let dr; try { dr = await sbGet(`app_data?id=eq.harvest_${uid}_listings&select=items:data->payload->items`); } catch (_) { dr = null; }
     if (dr === null) return { accepte: false, code: 'lecture', raison: "je n'ai pas pu relire ton dressing — on ne touche à rien" };
@@ -21587,6 +21595,8 @@ function etatRepub(vb0) {
   if (vb.etat === 'fait' && !enVol) {
     if (vb.intacte === true && !draftId && !supprime) return { etat: 'intacte', derniere: 'coffre', enVol: '', cachee: false, geste: 'relancer', bloque: false, peutExister: vb.peutExister === true };
     if (vb.publier !== true && draftId && (supprime || vb.dupliquee === true)) return { etat: 'brouillon', derniere, enVol: '', cachee: false, geste: '', bloque: false };
+    // 5.657 (`repubmodes`) : « En ligne → brouillon » — le brouillon est prêt, l'ancienne TOUJOURS en ligne : il attend SA validation.
+    if (vb.attente === true && vb.publier !== true && draftId && !supprime) return { etat: 'a-valider', derniere: 'brouillon', enVol: '', cachee: false, geste: 'valider', bloque: false };
     return { etat: 'finie', derniere, enVol: '', cachee: false, geste: '', bloque: false };
   }
   const cachee = supprime && vb.dupliquee !== true && vb.publier === true;
@@ -21800,6 +21810,19 @@ async function reprendreRepub(msg) {
   //    quand l'appelant sait qu'elle a été arrêtée (`relancer` : l'atelier, l'écran plein), jamais sur une annonce inconnue.
   if (!vb) return msg.relancer === true ? relancerRepub(msg, null) : { accepte: false, code: 'rien', raison: "VRM n'a rien enregistré pour cette republication — rien n'a été touché" };
   if (vb.uid && String(vb.uid) !== uid) return { accepte: false, code: 'autre-compte', raison: "cette republication n'est pas sur ce compte — rien n'a été touché" };
+  // 5.657 (`repubmodes`, 15 déc. — Julien : « mettre en brouillon et après on valide à la main ») : SON « Valider » sur un
+  //    brouillon « En ligne → brouillon ». Seulement un brouillon qui ATTEND (prêt, l'ancienne pas retirée) ; sinon rien ne part.
+  //    Puis le chemin gardé de « Reprendre », dans l'ordre de toujours : l'ancienne RELUE, retirée (SON clic), PUIS le brouillon
+  //    en ligne — jamais deux en ligne, jamais une suppression sans brouillon prêt. En mémoire seulement : la base garde
+  //    « à valider » tant que l'ancienne n'est pas prouvée retirée (un refus laisse tout comme avant, il revalide plus tard).
+  const valider = msg.valider === true;
+  if (valider) {
+    const ev0 = etatRepub(vb);
+    if (ev0.etat === 'en-ligne') return { accepte: true, etape: 'fait', deja: true, draftId: vb.draftId || undefined, nouvelId: vb.nouvelId || undefined, raison: 'déjà en ligne — rien n’a été renvoyé.' };
+    if (ev0.etat !== 'a-valider') { noterDiag('valider_pas_en_attente'); return { accepte: false, code: 'pas-a-valider', raison: "aucun brouillon de cette annonce n'attend ta validation — rien n'a été touché." }; }
+    vb.publier = true; vb.etat = 'a-publier';
+  }
+  const valP = valider ? { publier: true, attente: false } : {};
   await semerPreuvesRepub(id, vb);   // 5.423 : la frise part de ce qui est DÉJÀ prouvé (daté dans le coffre), rien d'autre
   const er = etatRepub(vb);
   // 5.464 : arrêtée avant tout geste (« intacte ») ⇒ relancée entière ; un « fait » qui n'est pas une paire en ligne n'est plus « déjà fait ».
@@ -21848,7 +21871,7 @@ async function reprendreRepub(msg) {
     if (ra && ra.sansPage) return { accepte: false, code: 'onglet-vinted', raison: raisonSansPage(ra) };
     if (ra && (ra.status === 404 || ra.status === 410)) {
       noterDiag('reprise_ancienne_partie');
-      await majVersBrouillon(uid, id, { supprime: true, supprimeLe: new Date().toISOString(), ...(draftId ? { etat: 'a-publier' } : {}) });
+      await majVersBrouillon(uid, id, { supprime: true, supprimeLe: new Date().toISOString(), ...(draftId ? { etat: 'a-publier' } : {}), ...valP });
     } else if (ra && ra.ok) {
       // ⚠️ 14 déc. : un brouillon PARTI sans réponse lue (`envoi: brouillon`, le fond tué pendant l'envoi) n'est pas « rien » :
       //    il est peut-être dans ses brouillons Vinted. Jamais « intacte » : il le regarde avant de relancer (30 min bloquées).
@@ -21869,14 +21892,22 @@ async function reprendreRepub(msg) {
       const stop = await gardeStricte(uid, acc, { reserve: RESERVE_GESTES, actions: 1, recu, sorte: 'republier', secu: { sorte: 'republication', mode: 'clic' } });
       if (stop) return { accepte: false, code: stop.code, raison: stop.error, ...(stop.attendreMs != null ? { attendreMs: stop.attendreMs, jusqua: stop.jusqua } : {}) };
       // 5.414 (`toutinterface`) : « Supprimer » + la confirmation de Vinted, sur la page de CETTE annonce (son identifiant).
-      const rd = await avecVinted(async () => { await pauseRepub('suppression', uid); etapeRepub(id, 'suppression'); return interfaceVinted(acc, 'supprimer', { id }); });
+      // 5.657 (`repubmodes`) : SA validation d'un brouillon fait par les requêtes de la page (« comme Vintex ») retire l'ancienne
+      //    par la MÊME requête de la page (liste blanche `ECRITURES_REPUB`, « parti » noté avant) ; sinon le clic de toujours.
+      const parPage = valider && vb.methode === 'requetes';
+      if (parPage && !(await noterEnvoi(uid, id, 'suppression'))) { if (recu.at) await rendreActions(uid, recu.at, 1); return { accepte: false, code: 'envoi-pas-note', raison: "VRM n'a pas pu noter l'étape avant la suppression : rien n'a été supprimé, ton annonce est toujours en ligne, le brouillon attend." }; }
+      const rd = parPage
+        ? await avecVinted(async () => { etapeRepub(id, 'suppression'); await pauseRepubPage('suppression', uid); return vintedPageRepub(acc, `/api/v2/items/${id}/delete`, null, { timeoutMs: 60000 }); })
+        : await avecVinted(async () => { await pauseRepub('suppression', uid); etapeRepub(id, 'suppression'); return interfaceVinted(acc, 'supprimer', { id }); });
+      if (parPage && (pasParti(rd) || (rd && rd.rienParti))) { await majVersBrouillon(uid, id, { envoi: null }); if (recu.at) await rendreActions(uid, recu.at, 1); return { accepte: false, code: rd && rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd && rd.sansPage ? raisonSansPage(rd) : ((rd && rd.raison) || 'Vinted demande de ralentir')} — rien n'a été supprimé, ton annonce est toujours en ligne ; le brouillon attend.` }; }
+      if (parPage && rd && rd.ok) await preuveModif(id, 'supprimee');
       if (rd && rd.incertain) { await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine' }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
       if (pasParti(rd)) { if (recu.at) await rendreActions(uid, recu.at, 1); return { accepte: false, code: rd.sansPage ? 'onglet-vinted' : 'vinted-pause', raison: `${rd.sansPage ? raisonSansPage(rd) : (rd.raison || 'Vinted demande de ralentir')} — rien n'a été supprimé.` }; }
       if (!rd || rd.status === 0 || rd.status >= 500) { await poserVerrouRecreer(id); await majVersBrouillon(uid, id, { cause: 'suppression-incertaine' }); return { accepte: true, etape: 'incertain', draftId, raison: "Vinted n'a pas répondu clairement à la suppression : l'ancienne annonce est PEUT-ÊTRE encore en ligne. Regarde ton dressing avant de reprendre." }; }
       if (!rd.ok) { await poserFreinRepub(uid, rd); await majVersBrouillon(uid, id, { cause: `suppression-refusee-${rd.status}` }); return { accepte: true, etape: 'echec', draftId, raison: `Vinted a refusé de retirer l'ancienne annonce (${rd.status}) — elle est toujours en ligne, le brouillon attend.` }; }
       await noterRepubJour(uid);
       try { await noterSuppressionCompte(uid, id, new Date().toISOString()); } catch (_) {}
-      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: true, supprimeLe: new Date().toISOString() });
+      await majVersBrouillon(uid, id, { etat: 'a-publier', draftId, supprime: true, supprimeLe: new Date().toISOString(), ...valP });
     } else {
       return { accepte: false, code: 'ancienne-pas-sure', raison: `Vinted n'a pas répondu en relisant l'ancienne annonce (${(ra && ra.status) || 'pas de réponse'}) — VRM ne sait pas si elle est encore en ligne. Rien n'a été touché, réessaie dans un moment.` };
     }
@@ -22190,12 +22221,15 @@ async function recreerVinted(msg) {
   //    supprimée, ou un geste parti sans réponse lue) — à n'importe quel âge : une nouvelle ferait un second brouillon, ou
   //    dirait « elle n'existe plus » d'une annonce que VRM a lui-même retirée. Rien ne part : « Reprendre » la finit.
   { const ev = etatRepub(vbAvecJournal(vb, await lireJournalRepub(uid, id)));
+    // 5.657 (`repubmodes`) : un brouillon « En ligne → brouillon » de CETTE annonce attend déjà SA validation : un second
+    //    brouillon ne part pas (« Valider » le met en ligne, l'ancienne retirée d'abord). Rien n'a été touché.
+    if (ev.etat === 'a-valider' && msg.dupliquer !== true) { noterDiag('repub_brouillon_attend'); return { accepte: false, code: 'brouillon-attend', draftId: String(vb.draftId || ''), raison: "un brouillon de cette annonce est déjà prêt et attend ta validation : « Valider » le met en ligne (l'ancienne retirée d'abord). Rien n'a été touché." }; }
     if (ev.bloque && msg.dupliquer !== true) { noterDiag('repub_a_reprendre_tenue'); return { accepte: false, code: 'a-reprendre', derniere: ev.derniere, raison: ev.cachee ? "la republication d'avant de cette annonce s'est arrêtée après la suppression : l'annonce n'est plus visible. « Reprendre » la remet en ligne, sans rien refaire." : "la republication d'avant de cette annonce n'est pas allée au bout : « Reprendre » la finit, sans rien refaire. Rien n'a été touché." }; } }
   // (2 nov., 5.311) Les refus qui ne demandent RIEN à Vinted passent AVANT la lecture
   // de l'annonce : quota du jour, et place dans l'heure pour toute la paire (regardée
   // sans rien réserver ; la réservation reste plus bas, juste avant les gestes).
   { const jour0 = await gardeJourRepub(uid); if (jour0) return { accepte: false, code: jour0.code, raison: jour0.raison }; }
-  { const nA0 = msg.versBrouillon === true ? 2 : 3;
+  { const nA0 = msg.attendreValidation === true ? 1 : msg.versBrouillon === true ? 2 : 3;
     let n0 = 0; try { const l = ((await chrome.storage.local.get('vrmActions')).vrmActions || {})[uid]; n0 = Array.isArray(l) ? l.filter((t) => Date.now() - Number(t) < 3600000).length : 0; } catch (_) {}
     if (n0 + nA0 > ACTIONS_MAX_HEURE - RESERVE_GESTES) {
       const recu0 = {};
@@ -22309,7 +22343,8 @@ async function recreerVinted(msg) {
   //    et la mise en ligne planifiée était REFUSÉE par le plafond quand d'autres
   //    paires étaient passées entre-temps — l'ancienne annonce déjà supprimée, il ne
   //    restait qu'un brouillon. Plus de place pour toute la paire ⇒ rien ne part.
-  const nA = msg.versBrouillon === true ? 2 : 3;
+  // 5.657 (`repubmodes`) : « En ligne → brouillon » (`attendreValidation`) = le brouillon seul (aucune suppression) : UN geste.
+  const nA = msg.attendreValidation === true ? 1 : msg.versBrouillon === true ? 2 : 3;
   const recu = {};
   const tAvant = Date.now();
   // (intégration 11nov-g2) La réservation de la paire passe par la sécurité des comptes comme republication
@@ -22339,7 +22374,10 @@ async function recreerVinted(msg) {
     // photos, plus de nouvel essai en rafale (§3 : c'est la forme d'un robot).
     // La création directe (sans brouillon) n'est plus proposée : Vintex ne la fait
     // pas, et c'est elle qui demandait les nouveaux essais.
-    const versB = msg.versBrouillon === true;
+    // 5.657 (`repubmodes`, 15 déc.) « En ligne → brouillon » : coffre, brouillon, puis RIEN — l'ancienne reste en ligne
+    //    (`sansSuppression`), le brouillon attend SA validation (`attente`, « Valider » ⇒ `reprendreRepub` avec `valider`).
+    const attente = msg.attendreValidation === true && msg.dupliquer !== true;
+    const versB = msg.versBrouillon === true || attente;
     // 1. La page de l'annonce, lue comme le site (une lecture). Elle dit aussi si
     //    l'onglet Vinted est là : sans lui, rien ne part.
     etapeRepub(id, 'lecture');
@@ -22361,7 +22399,7 @@ async function recreerVinted(msg) {
     // ⚠️ 5.571 (`repubrequetes`, Julien, 7 déc. : « tu fais tout comme Vintex ») : par les REQUÊTES DE LA PAGE, par défaut ;
     //    le formulaire seulement s'il l'a choisi (Paramètres du panneau, `vrmRepubChemin`) ou si l'appel le demande.
     if (msg.methode !== 'formulaire' && (await cheminRepub()) === 'requetes') {
-      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}) });
+      const rq = await recreerParRequetes({ acc, uid, id, msg, urls, second, reglages, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, tRes, modeleCorps: modele && modele.corps, codes: details.codes, vivant, partiel: !!manqueRecette, corrige, ...(msg.dupliquer === true ? { dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
       envoyes += Number(rq.envoyes) || 0;
       if (rq.confie) confie = true;
       return rq.r;
@@ -22370,7 +22408,7 @@ async function recreerVinted(msg) {
       const essaiF = itemPourRecreer({ modeleCorps: modele && modele.corps, codes: details.codes, vivant, recette, titre, prix, description, brand: sauve && sauve.brand, photoIds: [1], temp: 'x', partiel: !!manqueRecette });
       if (essaiF.item && corrige) for (const k of Object.keys(corrige)) if (corrige[k] != null) essaiF.item[k] = corrige[k];
       const dupliquer = msg.dupliquer === true;   // 5.410.4 « Stock auto » : l'annonce VENDUE reste, rien n'est supprimé
-      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, item: essaiF.item, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}) });
+      const rf = await recreerParFormulaire({ acc, uid, id, msg, urls, second, reglages, item: essaiF.item, titre, prix, ...baseLue, description, descBase, sauve, photosC, versB, recette, ...(dupliquer ? { sansSuppression: true, dupliquee: true } : {}), ...(attente ? { sansSuppression: true, attente: true } : {}) });
       envoyes += Number(rf.envoyes) || 0;
       return rf.r;
     }
@@ -23486,7 +23524,7 @@ async function recreerParRequetes(c) {
   const cloud = msg.sauverCloud !== false;
   const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid,
     ...(cloud ? { title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run } : {}),
-    versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), ...(dejaSupp ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(dejaSupp && sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee ? { supprimee: sauve.versBrouillon.etapes.supprimee } : {}) } } } }], 'id'));
+    versBrouillon: { corps: JSON.stringify({ draft: brouillonV0, parcel: null, upload_session_id: temp }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'requetes', num: num ? num.slice(0, 12) : undefined, ...(dupliquer ? { dupliquee: true } : {}), ...(c.attente === true ? { attente: true } : { attente: false }), ...(dejaSupp ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(dejaSupp && sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee ? { supprimee: sauve.versBrouillon.etapes.supprimee } : {}) } } } }], 'id'));
   if (okCoffre !== true) { noterDiag('repub_req_coffre_rate'); return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" }); }
   await preuveModif(id, 'coffre');
   const intacte = (cause) => majVersBrouillon(uid, id, { etat: 'fait', cause, intacte: true, envoi: null });
@@ -23647,7 +23685,7 @@ async function recreerParFormulaire(c) {
   const run = new Date().toISOString();
   await journalRepubLocal(uid, id, { run, ...(c.dejaSupprimee ? { supprime: true } : {}) });
   const supAvant = (sauve && sauve.versBrouillon && sauve.versBrouillon.etapes && sauve.versBrouillon.etapes.supprimee) || '';
-  const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid, title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run, versBrouillon: { corps: JSON.stringify({ draft: brouillonV, feedback_id: null, parcel: null }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'formulaire', suivi: 2, num: num ? num.slice(0, 12) : undefined, ...(c.dupliquee ? { dupliquee: true } : {}), ...(c.dejaSupprimee ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(c.dejaSupprimee && supAvant ? { supprimee: supAvant } : {}) } } } }], 'id'));
+  const okCoffre = await unCoffreALaFois(() => supabaseUpsert('app_data', [{ id: `coffre_${uid}_${id}`, data: { ...(sauve || {}), id, uid, title: c.titreBase || (sauve && sauve.title) || titre, price: c.prixBase || (sauve && sauve.price) || prix, desc: descBase || (sauve && sauve.desc) || description, photos: (photosC.length >= urls.length ? photosC : urls), savedAt: run, firstSavedAt: (sauve && sauve.firstSavedAt) || run, versBrouillon: { corps: JSON.stringify({ draft: brouillonV, feedback_id: null, parcel: null }), at: run, titre, prix, publier: !versB, reglages, etat: 'enregistre', uid, methode: 'formulaire', suivi: 2, num: num ? num.slice(0, 12) : undefined, ...(c.dupliquee ? { dupliquee: true } : {}), ...(c.attente === true ? { attente: true } : { attente: false }), ...(c.dejaSupprimee ? { supprime: true, supprimeLe: (sauve && sauve.versBrouillon && sauve.versBrouillon.supprimeLe) || run } : {}), etapes: { coffre: run, ...(c.dejaSupprimee && supAvant ? { supprimee: supAvant } : {}) } } } }], 'id'));
   if (okCoffre !== true) return fin({ accepte: true, etape: 'echec', raison: "VRM n'a pas pu enregistrer l'annonce avant de la retirer — rien n'a été supprimé, elle est toujours en ligne (réessaie dans un moment)" });
   await preuveModif(id, 'coffre');   // 5.423 : l'écriture du coffre est vérifiée (`okCoffre`)
   const marquer = (etat, extra) => majVersBrouillon(uid, id, { etat, ...(extra || {}) });
@@ -23737,6 +23775,8 @@ async function recreerParFormulaire(c) {
   if (sansSupp) {
     // 5.414 : pas de suppression (Stock auto : l'annonce vendue reste ; brouillon refait : l'ancienne est déjà partie).
     await marquer('brouillon-range', { draftId, ...(c.dejaSupprimee ? { supprime: true } : { supprime: false }) });
+    // 5.657 (`repubmodes`) : « En ligne → brouillon » — le brouillon est prêt, l'ancienne en ligne : fini, il attend SA validation.
+    if (versB && c.attente === true) await marquer('fait', { draftId, supprime: false, envoi: null });
     if (versB) return fin({ accepte: true, etape: 'fait', draftId, brouillon: true, nouveau: prix, nouveauTitre: titre });
     etapeRepub(id, 'attente');
     await pauseFormulaire('apresSuppression', uid);
@@ -39161,6 +39201,15 @@ function adistCommande(d) {
   if (geste === 'masquer' || geste === 'afficher' || geste === 'republier') {
     const id = String(a.id == null ? '' : a.id);
     if (!/^\d{4,15}$/.test(id)) return { refus: 'arguments' };
+    // 5.657 (15 déc., republier-modes — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne ») : `mode` de
+    //    la republication — absent = en ligne → en ligne (la séquence entière) ; « brouillon » = coffre puis brouillon, RIEN
+    //    supprimé, l'ancienne reste en ligne ; « valider » = SON clic sur ce brouillon : l'ancienne retirée PUIS le brouillon
+    //    en ligne. Tout autre mode est refusé (jamais deviné). Clé = l'annonce ET le mode (valider ≠ créer le brouillon).
+    if (geste === 'republier' && a.mode != null) {
+      const mode = String(a.mode);
+      if (mode !== 'brouillon' && mode !== 'valider') return { refus: 'arguments' };
+      return out({ id, mode }, id + ':' + mode);
+    }
     return out({ id }, id);
   }
   // 5.569 : la modification d'UNE annonce (« Éditer les annonces » comme Vintex : titre, description, prix, taille ; couleurs)
@@ -39493,6 +39542,15 @@ async function distAttendreJob(jobId, finis, maxMs = 120000) {
   }
   return null;
 }
+// 5.657 (`repubmodes`) : la commande d'UNE republication selon SON mode — « valider » ⇒ `reprendreRepub` (`valider` : l'ancienne
+//    relue, retirée, PUIS le brouillon en ligne) ; « brouillon » ⇒ `recreerVinted` (`attendreValidation` : coffre, brouillon, rien
+//    supprimé) ; sans mode ⇒ `recreerVinted`, la séquence entière (en ligne → en ligne). Un autre mode n'arrive jamais ici
+//    (`adistCommande` le refuse).
+function commandeRepubMode(uid, a, d) {
+  const num = d && d.num ? { num: String(d.num) } : {};
+  if (a && a.mode === 'valider') return Object.assign({ cmd: 'reprendreRepub', uid, id: a.id, confirme: true, valider: true }, num);
+  return Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, a && a.mode === 'brouillon' ? { attendreValidation: true } : {}, num);
+}
 // Le geste, par le chemin du clic EXISTANT (aucun nouvel endpoint, aucune requête d'écriture fabriquée ici).
 async function distanceExecuter(c, d) {
   const a = c.args, uid = c.compte;
@@ -39511,7 +39569,10 @@ async function distanceExecuter(c, d) {
       const x = r && Array.isArray(r.faits) && r.faits[0] ? r.faits[0] : r;
       return distSens(x && x.ok ? { accepte: true } : Object.assign({ accepte: false }, x || {}));
     }
-    if (c.geste === 'republier') return distSens(await executerCommande(Object.assign({ cmd: 'recreerVinted', uid, id: a.id, confirme: true }, d.num ? { num: String(d.num) } : {})));
+    // 5.657 (15 déc., `repubmodes` — Julien : « soit de en ligne à brouillon, soit de en ligne à en ligne », « on valide à la
+    //    main ») : `mode` « brouillon » = coffre puis brouillon, l'ancienne RESTE en ligne (`attendreValidation`) ; « valider »
+    //    = SON clic sur ce brouillon : `reprendreRepub` (l'ancienne relue, retirée, PUIS le brouillon en ligne, ses gardes).
+    if (c.geste === 'republier') return distSens(await executerCommande(commandeRepubMode(uid, a, d)));
     // 5.483 (`repubmain`) : la suppression de l'ancienne annonce d'une republication À LA MAIN — SON clic confirmé « sans
     // retour » dans VRM (ADIST_CONFIRMER exige `confirme`), APRÈS ses photos enregistrées. Le compte de la commande doit être
     // celui que ce Chrome a ouvert sur Vinted : sinon rien ne part et la commande attend (`vinted-autre`).

@@ -36,7 +36,7 @@ export default {
   "pa.loupe.etapeVc.controle": "control de Vestiaire",
   "pa.loupe.etapeVc.livree": "entregada al comprador",
   "pa.loupe.etapeVc.terminee": "terminada",
-  "pa.loupe.etapeVc.versee": "dinero pagado",
+  "pa.loupe.etapeVc.versee": "dinero recibido",
   "pa.loupe.etapeVc.annulee": "cancelada o devuelta",
   "pa.loupe.etapeVc.pas-dit": "estado no indicado",
   "pa.loupe.etatLbc.active": "en línea",

@@ -62,8 +62,8 @@ export default {
   "vb.aucune": "Nessuna vendita",
   "vb.sansAchat": {"one": "{n} senza prezzo d’acquisto", "other": "{n} senza prezzo d’acquisto"},
   "vb.fraisPasConfirmes": {"one": "{n} con costi non confermati", "other": "{n} con costi non confermati"},
-  "vb.aDater": {"one": "{n} vendita non ancora accreditata: in nessun mese", "other": "{n} vendite non ancora accreditate: in nessun mese"},
+  "vb.aDater": { one: "{n} vendita in attesa", other: "{n} vendite in attesa" },
   "vb.auPlusMot": "al massimo",
   "vb.portRecu": "spedizione dell’acquisto inclusa (ricevuta)",
-  "vb.pourquoi": "Utile reale = prezzo di vendita (eBay, Vestiaire: i soldi ricevuti) − prezzo d’acquisto − commissioni della piattaforma − boost e costi annotati. La spedizione pagata all’acquisto è nel prezzo d’acquisto: la ricevuta Vinted la contiene sempre; se lo scrivi a mano, includila. «Al massimo»: i costi di una vendita non sono confermati, può mancare un boost. Un mese segue la data dell’accredito, come il tuo export contabile: entrambi danno la stessa cifra. Contano solo gli account selezionati.",
+  "vb.pourquoi": "Il vero profitto = prezzo di vendita (eBay, Vestiaire: i soldi ricevuti) − prezzo d’acquisto − commissioni della piattaforma − boost e spese annotate. La spedizione pagata all’acquisto è nel prezzo d’acquisto: quella della ricevuta Vinted la contiene sempre; inserita a mano, contala dentro. «Al massimo»: le commissioni di una vendita non sono confermate, può mancare un boost. Un mese segue il giorno in cui ricevi i soldi, come il tuo export contabile: entrambi dicono la stessa cifra. Contano solo gli account selezionati.",
 };

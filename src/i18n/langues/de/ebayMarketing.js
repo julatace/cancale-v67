@@ -26,7 +26,7 @@ export default {
   "emk.sur": "bei {k}/{n}",
   "emk.achats.manquent": "Einkaufspreise fehlen",
   "emk.ecartees": "Ausgelassen (andere Währung oder nicht gelesen): {n}",
-  "emk.pourquoi": "Die Werbegebühren kommen von eBay (letzte 90 Tage). Gewinn = was eBay dir gezahlt hat − Werbung − Einkaufspreis der Nr., nur wenn bekannt.",
+  "emk.pourquoi": "Die Werbegebühren kommen von eBay (letzte 90 Tage). Gewinn = von eBay erhaltenes Geld − Werbung − Einkaufspreis der Nr., nur wenn bekannt.",
   "emk.audessus": "Über deiner Obergrenze ({taux} %)",
   "emk.remise.aucune": "Alle würden unter ihren Mindestpreis fallen: nichts wurde gesendet.",
   "emk.remise.ecartes": "Ausgelassen ({n}) — unter ihrem Mindestpreis oder Mindestpreis nicht gelesen: {liste}",

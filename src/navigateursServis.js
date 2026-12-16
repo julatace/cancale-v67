@@ -13,9 +13,9 @@
 //    qui n'existe pas encore mène à une erreur 404 — le défaut du pipeline
 //    Factures. À remplir quand chaque boutique a validé la fiche.
 // (12 déc.) La fiche Chrome est LA constante de src/extensionLien.js (le bouton « Ajouter l'extension » partout).
-import { EXTENSION_STORE_URL } from './extensionLien.js';
+import { ficheStore } from './extensionLien.js';
 export const LIENS_BOUTIQUES = {
-  chrome: EXTENSION_STORE_URL,    // https://chromewebstore.google.com/detail/<identifiant>
+  chrome: ficheStore(),    // EXTENSION_STORE_URL validée (src/extensionLien.js) : https://chromewebstore.google.com/detail/<nom>/<identifiant>
   edge: '',      // https://microsoftedge.microsoft.com/addons/detail/<identifiant>
   opera: '',     // https://addons.opera.com/extensions/details/<nom>
   firefox: '',   // https://addons.mozilla.org/firefox/addon/<nom>/
