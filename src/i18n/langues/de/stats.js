@@ -23,7 +23,7 @@ export default {
   "stats.ventesEnregistrees": "Erfasste Verkäufe ·",
   "stats.aujourdHui": "heute",
   "stats.mois": "diesen Monat",
-  "stats.ventesFaitesToutes": "Getätigte Verkäufe, alle Plattformen, vor der Auszahlung. Abgeschlossener Umsatz und erhaltenes Geld bleiben getrennt.",
+  "stats.ventesFaitesToutes": "Getätigte Verkäufe, alle Plattformen, vor dem Geldeingang. Abgeschlossener Umsatz und erhaltenes Geld bleiben getrennt.",
   "stats.ventesOntPu": "Verkäufe konnten nicht gelesen werden. Die Beträge bleiben unbekannt.",
   "stats.totalPartielSans": "Teilsumme ohne {x}: Verkäufe nicht gelesen.",
   "stats.stockVolumeVentes": "Bestand und Verkaufsvolumen",
@@ -308,6 +308,6 @@ export default {
   "stats.vcFin.aucune": "noch kein abgeschlossener Verkauf",
   "stats.vcFin.pasSur": {"one": "{n} abgeschlossener Verkauf mit unsicherem Betrag", "other": "{n} abgeschlossene Verkäufe mit unsicherem Betrag"},
   "stats.vcFin.auMoins": {"one": "mindestens: {n} abgeschlossener Verkauf mit unsicherem Betrag, nicht in der Summe", "other": "mindestens: {n} abgeschlossene Verkäufe mit unsicherem Betrag, nicht in der Summe"},
-  "stats.vcFin.lu": "abgeschlossene Verkäufe (ausgezahlter Betrag)",
+  "stats.vcFin.lu": "abgeschlossene Verkäufe (erhaltener Betrag)",
   "stats.totalAuMoins": "mindestens: Verkäufe mit unsicherem Betrag sind nicht in der Summe",
 };

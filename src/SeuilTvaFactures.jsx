@@ -63,7 +63,7 @@ export default function SeuilTvaFactures({ deps }) {
       ) : null}
       <details className="vrm-stva-pourquoi">
         <summary>{tr('natif.pourquoi')}</summary>
-        <p>Le chiffre : ce que tes plateformes t'ont versé en {a.annee}, comme dans Comptabilité.{a.partiel ? ` C'est un minimum : ${a.raisons.join(' · ')}.` : ''}</p>
+        <p>Le chiffre : l'argent reçu de tes plateformes en {a.annee}, comme dans Comptabilité.{a.partiel ? ` C'est un minimum : ${a.raisons.join(' · ')}.` : ''}</p>
         <p>Franchise de TVA, {activite === 'services' ? 'prestations de services' : 'vente de marchandises'} : {eur(a.seuil)}, seuil majoré {eur(a.majore)} (service-public.fr, F21746). Au-dessus de {eur(a.seuil)}, la TVA s'applique au 1er janvier suivant ; au-dessus de {eur(a.majore)}, le jour même.</p>
       </details>
       {ouvrir ? <div className="vrm-stva-fiche" data-seuil-tva-fiche=""><FicheFacturation deps={deps} focus="tva_regime"/></div> : null}

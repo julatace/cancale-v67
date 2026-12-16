@@ -31,6 +31,25 @@ const allegerIndex = () => ({
       .replace(/\n[ \t]*(?=\n)/g, ''),
   },
 });
+// (16 déc., declare-aide) LA COPIE D'UNE PAGE PUBLIQUE. La page « Combien je déclare ? » (src/declare/) importe les
+// RÈGLES de l'app (profilFiscal, seuilsAnnee, microEntreprise, ouVendre, urssaf-regle, LogoSite) : partagées avec App,
+// Rollup les sortait d'App dans un morceau commun, que chaque ouverture de l'app téléchargeait en plus (≈ +2 Ko
+// compressés, budget-vitesse). Un import marqué `?copie-page` donne à la page SA copie du MÊME fichier source (même
+// code, compilé deux fois), et la marque suit ses imports relatifs (`./microEntreprise.js`…) : App garde ses modules
+// tels quels, la page n'emporte que ce qu'elle lit. Rien d'autre n'est touché : un import sans la marque est résolu
+// comme avant ; les paquets (`react`) restent partagés.
+const MARQUE_COPIE = 'copie-page';
+const copiePage = () => ({
+  name: 'vrm-copie-page',
+  enforce: 'pre',
+  async resolveId(source, importer, opts) {
+    if (!importer || !new RegExp(`[?&]${MARQUE_COPIE}\\b`).test(importer)) return null;
+    if (!/^\.{1,2}\//.test(source) || source.includes('?')) return null;
+    const r = await this.resolve(source, importer.split('?')[0], { ...opts, skipSelf: true });
+    if (!r || r.external) return r;
+    return { ...r, id: r.id + (r.id.includes('?') ? '&' : '?') + MARQUE_COPIE };
+  },
+});
 // (6 nov.) La page d'état publique (public/etat.html) dit la version de
 // l'extension SERVIE. Elle est lue au build dans le manifeste du dossier que le
 // zip publié contient (audit-extension-zip tient zip = dossier), et posée à côté
@@ -42,6 +61,20 @@ const versionEtat = () => ({
     let extension = null;
     try { const v = JSON.parse(readFileSync(new URL('./vinted-sync-extension/manifest.json', import.meta.url), 'utf8')).version; if (/^\d+\.\d+\.\d+$/.test(v)) extension = v; } catch (_) {}
     this.emitFile({ type: 'asset', fileName: 'etat-version.json', source: JSON.stringify({ extension }) });
+  },
+});
+// (15 déc., revue-parfaite-a) LES NOUVEAUTÉS DE L'OUVERTURE. Les îles « Nouveau » et la carte de Ma journée ne montrent que
+// les 7 derniers jours (src/nouveautes.js `nouveautesCarte`) : src/nouveautesRecentes.js est remplacé ici par les lignes des
+// RECENTES_JOURS derniers jours au jour du build (+ leurs traductions), en littéral. Avant, CHAQUE écran téléchargeait la liste
+// entière (67 Ko compressés, ~1 700 lignes) à l'ouverture. Garde : scripts/audit-nouveautes-recentes.cjs.
+const nouveautesRecentes = () => ({
+  name: 'vrm-nouveautes-recentes',
+  async load(id) {
+    if (!/[\\/]src[\\/]nouveautesRecentes\.js$/.test(id.split('?')[0])) return null;
+    const { recentesSource } = await import('./src/nouveautesRecentesBuild.js');
+    const { NOUVEAUTES } = await import('./src/nouveautes.js');
+    const { TRADUCTIONS_NOUVEAUTES } = await import('./src/nouveautesLangues.js');
+    return recentesSource(NOUVEAUTES, TRADUCTIONS_NOUVEAUTES, Date.now());
   },
 });
 // (1er déc., lot nouveautes-publique) LA PAGE PUBLIQUE vrm.center/nouveautes, refaite à CHAQUE build depuis
@@ -291,7 +324,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
+  plugins: [francaisDiffere(), nouveautesRecentes(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },

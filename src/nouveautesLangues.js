@@ -6,6 +6,78 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'fiche-sites-arbres': {
+    en: ['Tap each site’s categories', 'Category, condition, colour: pick from the site’s own list.'],
+    es: ['Categorías de cada sitio, con un toque', 'Categoría, estado, color: se elige en la lista del sitio.'],
+    it: ['Categorie di ogni sito, con un tocco', 'Categoria, condizioni, colore: si sceglie dall’elenco del sito.'],
+    de: ['Kategorien jeder Seite antippen', 'Kategorie, Zustand, Farbe: aus der Liste der Seite wählen.'],
+  },
+  'repub-relie-par': {
+    en: ['The robot says what links the No.', 'Watermark, photo, listing, e-mail or you: said on the listing.'],
+    es: ['El robot dice qué vincula el N.º', 'Marca de agua, foto, anuncio, correo o tú: dicho en el anuncio.'],
+    it: ['Il robot dice cosa collega il N.', 'Filigrana, foto, annuncio, e-mail o tu: detto sull’annuncio.'],
+    de: ['Der Roboter sagt, was die Nr. verknüpft', 'Wasserzeichen, Foto, Anzeige, E-Mail oder du: auf der Anzeige gesagt.'],
+  },
+  'repub-reconnu': {
+    en: ['Relisted: number recognised, old listing flagged', 'VRM tells you if the old listing is still online.'],
+    es: ['Republicado: N.º reconocido, anuncio antiguo avisado', 'VRM te dice si el anuncio antiguo sigue en línea.'],
+    it: ['Ripubblicato: N. riconosciuto, vecchio annuncio segnalato', 'VRM ti dice se il vecchio annuncio è ancora online.'],
+    de: ['Neu eingestellt: Nr. erkannt, alte Anzeige gemeldet', 'VRM sagt dir, ob die alte Anzeige noch online ist.'],
+  },
+  'publier-prepare-robot': {
+    en: ['Get it ready, the robot posts', 'Item ready in VRM or the extension: the robot asks, then posts.'],
+    es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],
+    it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
+    de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
+  },
+  'premier-jour': {
+    en: ['First steps: capture everything, step by step', 'Each box ticks itself when VRM receives the data.'],
+    es: ['Primeros pasos: capturarlo todo, paso a paso', 'Cada casilla se marca sola cuando VRM recibe el dato.'],
+    it: ['Primi passi: acquisire tutto, passo dopo passo', 'Ogni casella si spunta da sola quando VRM riceve il dato.'],
+    de: ['Erste Schritte: alles erfassen, Schritt für Schritt', 'Jedes Kästchen hakt sich ab, wenn VRM die Daten erhält.'],
+  },
+  'repub-sites': {
+    en: ['Relist on Leboncoin and eBay, every category', 'Criteria read from Leboncoin, no paid eBay relist unless you choose.'],
+    es: ['Republicar en Leboncoin y eBay, todas las categorías', 'Criterios leídos en Leboncoin, ninguna republicación eBay de pago sin elegirla.'],
+    it: ['Ripubblica su Leboncoin ed eBay, ogni categoria', 'Criteri letti su Leboncoin, nessuna ripubblicazione eBay a pagamento senza scelta.'],
+    de: ['Neu einstellen auf Leboncoin und eBay, alle Kategorien', 'Kriterien von Leboncoin gelesen, kein kostenpflichtiges eBay-Angebot ohne Wahl.'],
+  },
+  'essai-trois-jours': {
+    en: ['Free trial: three days', 'A trial already started keeps its end date.'],
+    es: ['Prueba gratuita: tres días', 'Una prueba ya empezada conserva su fecha de fin.'],
+    it: ['Prova gratuita: tre giorni', 'Una prova già iniziata mantiene la sua data di fine.'],
+    de: ['Kostenloser Test: drei Tage', 'Ein laufender Test behält sein Enddatum.'],
+  },
+  'telephone-ou-ordinateur': {
+    en: ['Phone or computer: who does what', 'Settings, Help: what each device does.'],
+    es: ['Teléfono u ordenador: quién hace qué', 'Ajustes, Ayuda: lo que hace cada aparato.'],
+    it: ['Telefono o computer: chi fa cosa', 'Impostazioni, Aiuto: cosa fa ogni dispositivo.'],
+    de: ['Telefon oder Computer: wer macht was', 'Einstellungen, Hilfe: was jedes Gerät kann.'],
+  },
+  'combien-je-declare': {
+    en: ['How much do I declare? A page to share', 'Calculator, no account: vrm.center/combien-je-declare.'],
+    es: ['¿Cuánto declaro? Una página para compartir', 'Calculadora sin cuenta: vrm.center/combien-je-declare.'],
+    it: ['Quanto dichiaro? Una pagina da condividere', 'Calcolatore senza account: vrm.center/combien-je-declare.'],
+    de: ['Wie viel melde ich? Eine Seite zum Teilen', 'Rechner ohne Konto: vrm.center/combien-je-declare.'],
+  },
+  'repub-main-photos': {
+    en: ['Relist by hand: several items', 'Before / after, photos ready in advance, counter; no white corners.'],
+    es: ['Republicar a mano: varios artículos', 'Antes / después, fotos listas de antemano, contador; sin esquinas blancas.'],
+    it: ['Ripubblica a mano: più articoli', 'Prima / dopo, foto pronte in anticipo, contatore; niente angoli bianchi.'],
+    de: ['Von Hand neu einstellen: mehrere Artikel', 'Vorher / nachher, Fotos vorab bereit, Zähler; keine weißen Ecken.'],
+  },
+  'reprise-partout': {
+    en: ['Reloaded, the app returns where you were', 'Sheet, step, conversation, sub-page: everything reopens.'],
+    es: ['Recargada, la app vuelve donde estabas', 'Hoja, paso, conversación, subpágina: todo se reabre.'],
+    it: ['Ricaricata, l’app torna dov’eri', 'Scheda, passo, conversazione, sottopagina: tutto si riapre.'],
+    de: ['Neu geladen, die App kehrt zurück', 'Blatt, Schritt, Unterhaltung, Unterseite: alles öffnet sich wieder.'],
+  },
+  'argent-recu-mots': {
+    en: ['Sold on, money received on', 'The month counts completed sales, never bank transfers.'],
+    es: ['Vendida el, dinero recibido el', 'El mes cuenta las ventas finalizadas, nunca las transferencias.'],
+    it: ['Venduta il, soldi ricevuti il', 'Il mese conta le vendite concluse, mai i bonifici.'],
+    de: ['Verkauft am, Geld erhalten am', 'Der Monat zählt abgeschlossene Verkäufe, nie Überweisungen.'],
+  },
   'revue-parfaite-c': {
     en: ['E-mails, Favourites, Settings: small flaws fixed', 'Texts translated, edges aligned, never “0” when unknown.'],
     es: ['Correos, Favoritos, Ajustes: pequeños fallos corregidos', 'Textos traducidos, bordes alineados, nunca «0» si no se sabe.'],
@@ -30,6 +102,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Una spesa dal «+»', 'Importo, data, categoria: conta nell’utile del mese.'],
     de: ['Eine Ausgabe über das „+“', 'Betrag, Datum, Kategorie: im Gewinn des Monats gezählt.'],
   },
+  'vitesse-par-site': {
+    en: ['Time to sell, site by site', 'How many days this model takes to sell, on each site.'],
+    es: ['El tiempo de venta, sitio por sitio', 'Cuántos días tarda este modelo en venderse, en cada sitio.'],
+    it: ['Il tempo di vendita, sito per sito', 'Quanti giorni impiega questo modello a vendersi, su ogni sito.'],
+    de: ['Die Verkaufsdauer, Seite für Seite', 'Wie viele Tage dieses Modell zum Verkauf braucht, auf jeder Seite.'],
+  },
+  'rendu-sites': {
+    en: ['Sites drawn the same everywhere', 'A sharp logo, the status in one word, the listing as on the site.'],
+    es: ['Los sitios, dibujados igual en todas partes', 'Un logo nítido, el estado en una palabra, el anuncio como en el sitio.'],
+    it: ['I siti, disegnati uguali ovunque', 'Un logo nitido, lo stato in una parola, l’annuncio come sul sito.'],
+    de: ['Die Seiten, überall gleich gezeichnet', 'Ein scharfes Logo, der Status in einem Wort, die Anzeige wie auf der Seite.'],
+  },
   'relier-en-vente': {
     en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
     es: ['Vincular: primero los artículos en venta', 'Los vendidos van aparte y dicen qué eliminar.'],
@@ -42,6 +126,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Annunci: i prezzi non si spostano più', 'La colonna dei numeri resta ferma durante la lettura.'],
     de: ['Anzeigen: die Preise springen nicht mehr', 'Die Nummernspalte behält beim Laden ihren Platz.']
   },
+  'bilan-dimanche': {
+    en: ['The Sunday summary, with 3 actions', 'Sold, gross profit, what’s not selling, and what to do this week.'],
+    es: ['El balance del domingo, con 3 tareas', 'Vendido, beneficio bruto, lo que no se vende y qué hacer esta semana.'],
+    it: ['Il bilancio della domenica, con 3 cose da fare', 'Venduto, utile lordo, ciò che è fermo e cosa fare questa settimana.'],
+    de: ['Die Sonntagsbilanz, mit 3 Aufgaben', 'Verkauft, Bruttogewinn, was liegt, und was diese Woche zu tun ist.'],
+  },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],
     es: ['Cada botón responde a tu dedo', 'Casillas, píldoras, filas y barras se hunden; nada se solapa.'],
@@ -53,6 +143,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['iPhone: un panel muy pequeño', 'La hora de la actualización y lo leído.'],
     it: ['iPhone: un pannello piccolissimo', 'L’ora dell’aggiornamento e ciò che è stato letto.'],
     de: ['iPhone: ein ganz kleines Feld', 'Die Uhrzeit der Aktualisierung und was gelesen wurde.'],
+  },
+  'revue-a-leboncoin-lu': {
+    en: ['Leboncoin sales: read, and said clearly', 'A Leboncoin sale already read no longer says “not read yet”.'],
+    es: ['Ventas Leboncoin: leídas, y dicho claro', 'Una venta Leboncoin leída ya no dice «aún sin leer».'],
+    it: ['Vendite Leboncoin: lette, e detto chiaro', 'Una vendita Leboncoin letta non dice più «non ancora lette».'],
+    de: ['Leboncoin-Verkäufe: gelesen, klar gesagt', 'Ein gelesener Leboncoin-Verkauf sagt nicht mehr „noch nicht gelesen“.'],
   },
   'favoris-direct': {
     en: ['Favourites: the first message goes right away', 'First message right away, then one every 1 to 2 min.'],
@@ -77,6 +173,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Republicar: con la extensión o a mano', 'Un botón y eliges; fotos con marca de agua en tu galería.'],
     it: ['Ripubblica: con l’estensione o a mano', 'Un pulsante, poi scegli; foto con filigrana nella galleria.'],
     de: ['Neu einstellen: mit Erweiterung oder von Hand', 'Ein Knopf, dann deine Wahl; Fotos mit Wasserzeichen in der Galerie.'],
+  },
+  'annonces-suite': {
+    en: ['Site listings: nothing cut off', 'Each number once; “To do” in its card.'],
+    es: ['Anuncios por sitio: nada cortado', 'Cada número una vez; «Por hacer» en su tarjeta.'],
+    it: ['Annunci per sito: niente tagliato', 'Ogni numero una volta; «Da fare» nella sua scheda.'],
+    de: ['Anzeigen je Seite: nichts abgeschnitten', 'Jede Zahl einmal; „Zu tun“ in seiner Karte.'],
   },
   'annonces-vc-parfait': {
     en: ['Listings: every number matches its list', 'Sites count what the table shows; clearer rows.'],

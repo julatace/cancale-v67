@@ -36,6 +36,7 @@ import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 dé
 import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4 } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
+import { useFeuilleEtat } from '../../reprise/useReprise.js';   // (15 déc., reprise-partout)
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre.
@@ -279,9 +280,11 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         <div className="n-arg-recu">
           <div className="n-arg-recu-haut" data-arg-recu-pas-calcule={valeur == null && onPasSu ? '1' : undefined}>
             <h2 className="n-arg-recu-lib n-arg-question" data-arg-question-titre="declare">{tr('arq.t.declare')}</h2>
-            <AideArgent titre={tr('arn.comment')} attrs={{ 'data-arg-aide-recu': '' }}>
-              <p>{tr('v2.ar.auVersement')}.</p>
-              <p>{tr('arn.aideRecu')}</p>
+            {/* (15 déc., Julien : « tu prends en compte les ventes finalisées durant le mois en cours ») la règle, en deux phrases courtes ;
+                « au moins » seulement quand le chiffre affiché en est un. La feuille prend la hauteur de son texte. */}
+            <AideArgent titre={tr('arn.comment')} detente="auto" attrs={{ 'data-arg-aide-recu': '' }}>
+              <p data-arg-pourquoi-mois="finalisees">{tr('arq.declare.pourquoi')}</p>
+              {D && D.valeur != null && D.partiel ? <p data-arg-pourquoi-au-moins="">{tr('arq.declare.auMoins')}</p> : null}
             </AideArgent>
           </div>
           <div className="n-arg-recu-ligne">
@@ -439,6 +442,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   const v4Large = !!vues && (ordi || large);
   // (9 déc., maquette 13) « Année » s'ouvre EN PLACE (plus Statistiques) : la vue est partagée avec les pilules de Déclarer.
   const [vueV4, poserVueV4] = useVueArgentV4();
+  useFeuilleEtat('argent-vue', vueV4 === 'annee' ? { v: 'annee' } : null, () => { poserVueV4('annee'); return true; });   // (15 déc., reprise-partout) « Année » revient
   // Le « ⋯ » n'est pris que si Mois est À L'ÉCRAN (la partie Déclarer, montée à côté et cachée, a SA feuille).
   React.useEffect(() => { if (!v4) return undefined; const f = (e) => { if (racine.current && racine.current.closest('[hidden]')) return; if (e && e.detail && e.detail.tab === 'argent') { e.preventDefault(); setFeuilleV4(true); } };
     window.addEventListener('vrm:v4-plus', f); return () => window.removeEventListener('vrm:v4-plus', f); }, [v4]);

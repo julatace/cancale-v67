@@ -7,7 +7,7 @@
 //   I1 la PREMIÈRE fois : la courte explication (3 étapes animées, le robot) AVANT l'île ; « Compris » ⇒ partie pour de bon ;
 //   I2 l'île : le robot LIT puis sourit, « N° 231 reconnu », rien de poussé (le faux écran ne bouge pas), au-dessus de tout ;
 //   I3 dépliée d'un toucher : « Republiée sur Marc », « N° 231 gardé », « Lucie → Marc », Compris / Pas le même article / Voir le dossier, 44 px ;
-//   I4 une fois par événement : le même lot redonné ⇒ rien ; trois événements ⇒ UNE île « +2 » ;
+//   I4 une fois par événement : le même lot redonné ⇒ rien ; trois événements ⇒ UNE île « et 2 autres » ;
 //   I5 « Pas le même article » ⇒ SON refus écrit (synchronisé), l'événement « défait » ; « Voir le dossier » ⇒ Mes articles sur SA fiche ;
 //   I6 glisser vers le haut la ferme ; mouvement réduit ⇒ fondu seul (pas de capsule), le robot à son attitude finale.
 //  Captures (regardées) : pilule, en cours d'étirement, dépliée ; l'explication au milieu et à la fin de son animation.
@@ -164,7 +164,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme, reduit = false }) 
   await page.waitForSelector('.n-ile[data-reconnu-ile="3"]', { timeout: 6000 });
   await page.waitForTimeout(reduit ? 200 : 1300);
   const trois = await page.evaluate(() => ({ iles: document.querySelectorAll('.n-ile').length, ...((() => { const i = document.querySelector('.n-ile'); return { corps: (i.querySelector('[data-n-ile-corps]') || {}).textContent, robot: (i.querySelector('[data-n-ile-robot]') || { getAttribute: () => '' }).getAttribute('data-n-ile-robot') }; })()) }));
-  dit(trois.iles === 1 && trois.corps === '+2' && trois.robot === 'souci', `${nom} I4 trois événements ⇒ UNE île « +2 » (un conflit dedans : le robot plisse les yeux)`, trois);
+  dit(trois.iles === 1 && trois.corps === 'et 2 autres' && trois.robot === 'souci', `${nom} I4 trois événements ⇒ UNE île « et 2 autres » (un conflit dedans : le robot plisse les yeux)`, trois);
   await page.click('.n-ile-toucher');
   await page.waitForSelector('.n-ile [data-reconnu-ligne="conflit"]', { timeout: 4000 });
   await page.waitForTimeout(reduit ? 150 : 450);

@@ -56,6 +56,8 @@ export const VALIDITE_LIEN_JOURS = 45;
 export const MAX_PAR_PASSAGE = 60;
 // (1er déc., ajout validé par Julien) « Pendant ton absence » : en essai, aucune session VRM (app ou extension) active
 // depuis 7 jours de Paris ⇒ UN e-mail (clé par abonnement), seulement sur des chiffres SÛRS (`chiffresSurs`).
+// (15 déc.) Un essai de 3 jours (api/_lib/essai-regle.js) n'a jamais 3 jours d'absence avant ses 2 derniers jours :
+// cet e-mail ne part donc que pour un essai de 7 jours souscrit avant le changement (audit-essai-trois-jours le prouve).
 // (7 déc., fix-mails-cycle) 7 jours d'absence dans un essai de 7 jours : l'e-mail ne pouvait partir que le dernier
 // matin (mesuré : jamais avant 19 h de la fin). Ramené à 3 jours de Paris sans session, et jamais le jour d'un J-3
 // (rappel de prélèvement / essai résilié) ni d'un J-1, ni le dernier jour : il part au milieu de l'essai.
@@ -153,7 +155,7 @@ export function lignesChiffres(ch, langue = 'fr') {
 // transactionnel : un état de SON abonnement (jamais coupé par la désinscription).
 export const MODELES = {
   // (7 déc., fix-mails-cycle) `parIntervalle` : la période du prix LUE chez Stripe — « par mois » (month), « par an »
-  // (year, la formule annuelle a aussi l'essai de 7 jours), sinon la phrase sans période (jamais « par mois » deviné).
+  // (year, la formule annuelle a aussi l'essai gratuit), sinon la phrase sans période (jamais « par mois » deviné).
   'essai-j3': { k: 'e3', bouton: 'c.gerer', action: 'portail', p2: 'e3.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['colis'], parIntervalle: { month: 'e3.p1', year: 'e3.p1an', autre: 'e3.p1nu' } },
   'renouvellement-j3': { k: 'r3', bouton: 'c.gerer', action: 'portail', p2: 'r3.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
   'essai-j3-resilie': { k: 'a3', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['numeros'] },
