@@ -9,7 +9,7 @@ export default {
   "d7.comptes": {"one": "{n} compte", "other": "{n} comptes"},
   "d7.exclus": "Pas comptés, exclus de tes totaux : {liste}",
   "d7.v.atteint": "Au-dessus du seuil",
-  "d7.v.atteintSi": "Au-dessus si les ventes sans date de versement comptent",
+  "d7.v.atteintSi": "Au-dessus si les ventes sans date de réception comptent",
   "d7.v.sous": "Sous le seuil",
   "d7.v.pasSur": "Pas encore sûr",
   "d7.v.pasLues": "Ventes pas lues",

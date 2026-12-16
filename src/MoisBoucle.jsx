@@ -25,7 +25,7 @@ const libelleMois = (ym) => `${NomMois(ym)} ${String(ym).slice(0, 4)}`;
 
 // Les mots de chaque ligne : le nom, ce qui s'affiche réglé, la raison d'un « — ».
 const NOMS = {
-  adater: 'Dates de versement en lecture',   // (15 nov., 5.390) l’extension les récupère : aucune porte
+  adater: 'Dates de réception en lecture',   // (15 nov., 5.390) l’extension les récupère : aucune porte
   prix: 'Prix d’achat à saisir',
   comptes: 'Comptes à relire',
   frais: 'Frais inconnus',

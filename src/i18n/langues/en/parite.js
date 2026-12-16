@@ -36,7 +36,7 @@ export default {
   "pa.loupe.etapeVc.controle": "checked by Vestiaire",
   "pa.loupe.etapeVc.livree": "delivered to buyer",
   "pa.loupe.etapeVc.terminee": "completed",
-  "pa.loupe.etapeVc.versee": "paid out",
+  "pa.loupe.etapeVc.versee": "money received",
   "pa.loupe.etapeVc.annulee": "cancelled or returned",
   "pa.loupe.etapeVc.pas-dit": "status not given",
   "pa.loupe.etatLbc.active": "online",

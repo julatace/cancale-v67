@@ -124,7 +124,7 @@ const MUTATIONS = [
   ['Reçu sans la règle', (s) => s.replace(/const vinted = ventesAuVersement\(vintedListe, versements\);\n(\s*const lignes = \[\], aDater)/, 'const vinted = vintedListe;\n$1')],
   ['identité par titre', (s) => s.replace("const v = versements[String(tx)];", "const v = versements[String(tx)] || Object.values(versements)[0];")],
   ['vente e-mail levée', (s) => s.replace('  if (o._venteEmail) return false;\n', '')],
-  ['statut sans « finalisée »', (s) => s.replace("const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent versé';", "const STATUT_FINALISEE_VERSEMENT = 'Argent versé';")],
+  ['statut sans « finalisée »', (s) => s.replace("const STATUT_FINALISEE_VERSEMENT = 'Commande finalisée - argent reçu';", "const STATUT_FINALISEE_VERSEMENT = 'Argent versé';")],
 ];
 
 (async () => {

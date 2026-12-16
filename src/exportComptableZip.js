@@ -52,7 +52,7 @@ export function feuillesExport(d) {
   if (d.entreprise) resume.push([], [d.entreprise.nom], ...(d.entreprise.siret ? [[`SIRET ${d.entreprise.siret}`]] : []));
   resume.push([], [`Établi le ${d.etabliLe} par VRM`]);
   // (27 nov., lot compta-export) + prix de vente, frais notés, prix d'achat, port, bénéfice, référence de l'achat (relevé de Ventes, par identité).
-  const recettes = [['Date de versement', 'Date de vente', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Montant reçu (€)', 'Frais lus (€)', 'Note', 'Prix de vente (€)', 'Frais notés (€)', 'Prix d’achat (€)', 'dont port (€)', 'Bénéfice (€)', 'Réf. achat']];
+  const recettes = [['Date de réception', 'Date de vente', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Montant reçu (€)', 'Frais lus (€)', 'Note', 'Prix de vente (€)', 'Frais notés (€)', 'Prix d’achat (€)', 'dont port (€)', 'Bénéfice (€)', 'Réf. achat']];
   for (const v of (d.ventes || [])) recettes.push([v.dateVersement, v.dateVente, v.plateforme, v.compte, v.num, v.reference, v.titre, n2(v.montant), n2(v.frais), noteVente(v), n2(v.prixVente), n2(v.fraisNotes), n2(v.achat), n2(v.port), n2(v.benefice), refAchatTexte(v)]);
   if (d.ventes) recettes.push(['', '', '', '', '', '', { t: d.ventesCompletes ? 'Total' : 'Total (au moins)', gras: true }, { n: n2(d.totalVentes) }, null, '', null, null, null, null, d.beneficeVentes == null ? null : { n: n2(d.beneficeVentes) }, d.nBenefice != null && d.nBenefice < d.nVentes ? `bénéfice sur ${d.nBenefice} sur ${d.nVentes}` : '']);
   const aDater = [['Date de vente', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Montant reçu (€)', 'Note']];
@@ -66,7 +66,7 @@ export function feuillesExport(d) {
   if (d.caParMois) ca.push([{ t: d.partielCa ? 'Total (au moins)' : 'Total', gras: true }, null, d.caDeclare == null ? '—' : { n: n2(d.caDeclare) }, micro && d.urssaf != null ? { n: n2(d.urssaf) } : '', '']);
   else ca.push(['CA déclaré pas encore calculé : ouvre Ventes une fois']);
   // (23 nov., lot export-comptable) Le reçu par plateforme et les dépenses notées (src/exportComptable.js).
-  const sites = [['Plateforme', 'Ventes versées', 'Montant reçu (€)', 'Frais lus (€)', 'Note']];
+  const sites = [['Plateforme', 'Ventes reçues', 'Montant reçu (€)', 'Frais lus (€)', 'Note']];
   for (const g of (d.parPlateforme || [])) sites.push([g.plateforme, g.n, n2(g.montant), g.fraisLus ? n2(g.frais) : null, g.sansMontant ? `au moins (${g.sansMontant} montant(s) pas lu(s))` : '']);
   const depenses = [['Date', 'Sorte', 'Catégorie', 'Libellé', 'Montant (€)', 'Ticket joint']];
   for (const x of (d.depenses || [])) depenses.push([x.date, x.sorte === 'pack' ? 'pack' : 'dépense', x.categorie, x.libelle, n2(x.montant), x.ticket ? 'oui' : '']);

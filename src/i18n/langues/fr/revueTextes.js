@@ -124,7 +124,7 @@ export default {
   "rt.cap.messagerie": "répondre et faire une offre depuis VRM",
   "rt.cap.publication": "publier une annonce sur Leboncoin depuis VRM",
   "rt.cap.lbcfiche": "publier sur Leboncoin l’annonce corrigée dans la fiche de VRM",
-  "rt.cap.versement": "relever la date de versement de tes ventes",
+  "rt.cap.versement": "relever la date de réception de tes ventes",
   "rt.cap.lbcmsg": "relever tes messages Leboncoin",
   "rt.cap.lbcpack": "voir si tu as un pack photo Leboncoin",
   "rt.cap.annulee": "retirer tout seul le bordereau d’une vente annulée",
