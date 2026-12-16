@@ -477,8 +477,8 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **15 déc. · Reprise partout (reprise-partout)** : rechargée, l'app rouvre 32 feuilles et parcours (conversation, scanner, séries Relier, Modifier les articles, Paramètres, Stock, Organisation, Favoris…) par identité, lieu, 30 min, rien rejoué · `docs/passation/2026-12-15-reprise-partout.md` · geste : aucun.
 - **15 déc. · Argent reçu, pas « versement » (dates-argent)** : textes en 5 langues « Vendue le · Argent reçu le · en attente » (virement = la banque, « versement libératoire » gardé) ; eBay daté à la commande payée, jamais au virement vers la banque ; « Pourquoi ? » de Combien je déclare ; `audit-argent-recu` · `docs/passation/2026-12-15-dates-argent.md` · geste : aucun.
-- **15 déc. · Republier : « À la main » ou « Automatique » (republier-modes, 5.663.0)** : Automatique = en ligne → brouillon (coffre + brouillon, l'ancienne RESTE ; « Brouillons à valider » → « Valider » supprime PUIS met en ligne) ou en ligne → en ligne (la séquence entière) ; extension absente ⇒ éteint + geste · `2026-12-15-republier-modes.md` · geste : installer 5.663.0.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
