@@ -1,6 +1,6 @@
 require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
-//  « MAINTENANT » DANS L'APP (16 déc., ext. 5.670 `robotjournal`) — src/robot/RobotMaintenant.jsx sous « Ton ordinateur »
+//  « MAINTENANT » DANS L'APP (16 déc., ext. 5.670 `robotjournal`) — src/robot/RobotMaintenant.jsx en tête de « Mes comptes » et sous « Ton ordinateur »
 //
 //  Julien (16 déc.) : « on doit avoir beaucoup plus d'informations avec le robot. On doit tout comprendre parfaitement. »
 //  L'app RENDUE (dist/), base INVENTÉE (dépôt public) : un ordinateur ALLUMÉ dont la présence porte `data.robot` tel que
@@ -12,6 +12,8 @@ require('./_porte-banc.cjs');
 //    A3  une phrase inconnue de la règle (forme d'une autre version) ⇒ « Ce que je fais : pas su », jamais « tout va bien » ;
 //    A4  aucune présence ne porte de robot (extension < 5.670) ⇒ RIEN n'est montré (pas une carte de reproche) ;
 //    A5  la lecture de la base échoue ⇒ « Ce que je fais : pas su » ;
+//    A7  Aujourd'hui : un geste à faire (« Tout est arrêté : touche Reprendre ») compte parmi les « choses à régler » et s'y voit ;
+//        une pause (rien à faire) n'en fabrique pas ;
 //    A6  la lecture est projetée : `select=id,robot:data->robot` des présences allumées seulement (jamais `select=data`).
 //  `SHOTS=<dossier>` : captures 1512 clair, 390 clair, 390 sombre à REGARDER. `BANC_DIST` : un autre build (l'AVANT : rouge).
 // ════════════════════════════════════════════════════════════════════════════
@@ -48,23 +50,25 @@ const ROBOT = (uid, t) => ({ v: 1, at: t,
     { id: 'a2', at: t - 120000, k: 'action', v: { s: 'republier', i: 'refusee', n: 'B12', r: 'plafond' }, p: 'vinted', c: uid, x: 2 },
     { id: 'a3', at: t - 30 * 60000, k: 'envoi', v: { s: 'ventes', q: 3 }, p: 'vinted', c: uid, x: 1 },
   ] });
+const ROBOT_GESTE = (uid, t) => ({ v: 1, at: t, g: { m: { cle: 'm_arrete', v: {}, ton: 'geste' }, d: [] }, comptes: [], j: [] });
 const ROBOT_INCONNU = (uid, t) => ({ v: 1, at: t, g: { m: { cle: 'm_futur_inconnu', v: {}, ton: 'travail' }, d: [] }, comptes: [], j: [] });
 
 const LIRE = () => {
-  const r = document.querySelector('[data-rj-app]');
+  const vu = (e) => !!e && e.getClientRects().length > 0 && e.getBoundingClientRect().width > 1;
+  const r = [...document.querySelectorAll('[data-rj-app]')].find(vu) || null;
   const p = document.querySelector('[data-rj-app-pourquoi]');
-  return { la: !!r, ton: r ? r.getAttribute('data-rj-app-ton') : '', cle: r ? r.getAttribute('data-rj-app-cle') : '', titre: r ? (r.querySelector('.n-rangee-titre') || r).innerText.trim() : '',
+  return { la: !!r, ecran: !!r && !!r.closest('[data-rj-ecran]'), ton: r ? r.getAttribute('data-rj-app-ton') : '', cle: r ? r.getAttribute('data-rj-app-cle') : '', compte: r ? r.getAttribute('data-rj-app-compte') : '', coupe: !!r && [...r.querySelectorAll('.n-rangee-titre')].some((t) => t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1), titre: r ? (r.querySelector('.n-rangee-titre') || r).innerText.trim() : '',
     details: [...document.querySelectorAll('[data-rj-app-detail]')].map((e) => e.innerText.trim()), vu: (document.querySelector('[data-rj-app-vu]') || {}).innerText || '',
-    faits: [...document.querySelectorAll('[data-rj-app-fait]')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()), pourquoi: !!p, ordi: !!document.querySelector('[data-adist-jour="allume"]'),
+    faits: [...document.querySelectorAll('[data-rj-app-fait]')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()), pourquoi: !!p, ordi: !!document.querySelector('[data-adist-jour="allume"]') || !!document.querySelector('[data-ecran-adistance]'),
     debord: document.documentElement.scrollWidth > window.innerWidth + 1 };
 };
-async function ouvrir(nav, { W, sombre, b, lectures }) {
-  const o = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=journee' });
+async function ouvrir(nav, { W, sombre, b, lectures, url = '/?tab=adistance' }) {
+  const o = await P.ouvrir(nav, { W, sombre, b, url });
   if (lectures) o.pg.on('request', (q) => { const u = decodeURIComponent(q.url()); if (/\/rest\/v1\/app_data/.test(u) && /presence_/.test(u)) lectures.push(u); });
-  await o.pg.waitForSelector('[data-v2-ecran="aujourdhui"]', { timeout: 45000 }).catch(() => {});
+  await o.pg.waitForSelector(url.includes('journee') ? '[data-v2-ecran="aujourdhui"]' : '[data-ecran-adistance]', { timeout: 45000 }).catch(() => {});
   await o.pg.waitForTimeout(3500);
-  await ouvrirAlertesJournee(o.pg);
-  await o.pg.waitForSelector('[data-rj-app]', { timeout: 12000 }).catch(() => {});
+  if (url.includes('journee')) await ouvrirAlertesJournee(o.pg);
+  await o.pg.waitForSelector('[data-rj-app]', { state: 'visible', timeout: 12000 }).catch(() => {});
   await o.pg.waitForTimeout(500);
   return o;
 }
@@ -82,8 +86,9 @@ async function ouvrir(nav, { W, sombre, b, lectures }) {
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre, b, lectures });
       try {
         let e = await pg.evaluate(LIRE);
-        const attendu = `shop_sophie · En pause jusqu’à ${hParis(PAUSE_H)} · trop de requêtes`;
-        dit(e.la && e.titre === attendu && e.ton === 'attente', `A1 ${nom} : « ${attendu} » (le plus urgent, l’heure posée)`, e);
+        const attendu = `En pause jusqu’à ${hParis(PAUSE_H)} · trop de requêtes`;
+        dit(e.la && e.ecran && e.titre === attendu && e.compte === 'shop_sophie' && e.ton === 'attente', `A1 ${nom} : Mes comptes, en tête, VISIBLE : « ${attendu} » · shop_sophie (le plus urgent, l’heure posée)`, e);
+        dit(e.la && !e.coupe, `A1 ${nom} : la phrase n’est pas coupée (l’heure se lit)`, e);
         await pg.screenshot({ path: path.join(SHOTS, `a1-${nom}.png`) });
         await pg.locator('[data-rj-app-pourquoi] summary').first().click().catch(() => {});
         await pg.waitForTimeout(400);
@@ -100,6 +105,19 @@ async function ouvrir(nav, { W, sombre, b, lectures }) {
       } catch (x) { dit(false, 'mesure ' + nom, String(x && x.stack || x).slice(0, 400)); }
       await ctx.close();
     }
+    console.log('\n▶ Aujourd’hui : un geste à faire compte parmi les choses à régler');
+    // (Au téléphone, la ligne « choses à régler » n'est pas sur Aujourd'hui : « Maintenant » s'y lit en tête de Mes comptes, A1 390.)
+    for (const [W, sombre] of [[1512, false]]) {
+      const { ctx, pg } = await ouvrir(nav, { W, sombre, b: baseAvec(ROBOT_GESTE), url: '/?tab=journee' });
+      const e = await pg.evaluate(LIRE);
+      dit(e.la && e.titre === 'Tout est arrêté : touche Reprendre' && e.ton === 'geste', `A7 ${W}${sombre ? ' sombre' : ''} : « Tout est arrêté : touche Reprendre » VISIBLE dans « choses à régler »`, e);
+      await pg.screenshot({ path: path.join(SHOTS, `a7-${W}-${sombre ? 'sombre' : 'clair'}-aujourdhui.png`) });
+      await ctx.close();
+    }
+    { const { ctx, pg } = await ouvrir(nav, { W: 1512, sombre: false, b: baseAvec(ROBOT), url: '/?tab=journee' });
+      const e = await pg.evaluate(LIRE);
+      dit(!e.la || e.ton !== 'geste', 'A7 une pause (rien à faire) ne fabrique pas une « chose à régler »', e);
+      await ctx.close(); }
     console.log('\n▶ pas su, absent');
     { const { ctx, pg } = await ouvrir(nav, { W: 1512, sombre: false, b: baseAvec(ROBOT_INCONNU) });
       const e = await pg.evaluate(LIRE);
@@ -110,11 +128,11 @@ async function ouvrir(nav, { W, sombre, b, lectures }) {
       dit(e.ordi && !e.la, 'A4 aucune présence avec robot (extension < 5.670) ⇒ rien de montré, la rangée de l’ordinateur reste', e);
       await ctx.close(); }
     { const b = baseAvec(ROBOT);
-      const o = await P.ouvrir(nav, { W: 1512, sombre: false, b, url: '/?tab=journee' });
+      const o = await P.ouvrir(nav, { W: 1512, sombre: false, b, url: '/?tab=adistance' });
       await o.pg.route(/\/rest\/v1\/app_data.*robot/, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
-      await o.pg.waitForSelector('[data-v2-ecran="aujourdhui"]', { timeout: 45000 }).catch(() => {});
-      await o.pg.waitForTimeout(3500); await ouvrirAlertesJournee(o.pg);
-      await o.pg.waitForSelector('[data-rj-app]', { timeout: 12000 }).catch(() => {});
+      await o.pg.waitForSelector('[data-ecran-adistance]', { timeout: 45000 }).catch(() => {});
+      await o.pg.waitForTimeout(3500);
+      await o.pg.waitForSelector('[data-rj-app]', { state: 'visible', timeout: 12000 }).catch(() => {});
       const e = await o.pg.evaluate(LIRE);
       dit(e.la && e.titre === 'Ce que je fais : pas su' && e.ton === 'passu' && !e.pourquoi, 'A5 lecture ratée ⇒ « Ce que je fais : pas su », rien d’inventé', e);
       await o.ctx.close(); }

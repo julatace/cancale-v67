@@ -32,7 +32,7 @@ export function robotAMontrer(lus, maintenant = Date.now()) {
   return { at: r.at, choix, lignes, j: r.j, maintenant };
 }
 
-export default function RobotMaintenant({ presences, base, entetes, Icon = null }) {
+export default function RobotMaintenant({ presences, base, entetes, Icon = null, onTon = null }) {
   const ids = (Array.isArray(presences) ? presences : []).filter((p) => p && p.allume && /^[A-Za-z0-9_-]{1,80}$/.test(String(p.id || ''))).slice(0, 3).map((p) => 'presence_' + p.id);
   const cle = ids.join(',');
   const [lus, setLus] = React.useState(undefined);
@@ -50,6 +50,8 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null 
     window.addEventListener('vrm:ligne', f);
     return () => { window.removeEventListener('vrm:ligne', f); if (t) clearTimeout(t); };
   }, [lire]);
+  const tonLu = lus === undefined || !cle ? '' : lus === null ? 'passu' : (() => { const x = robotAMontrer(lus); return x && x.choix ? x.choix.m.ton : ''; })();
+  React.useEffect(() => { if (onTon) onTon(tonLu); }, [onTon, tonLu]);
   if (lus === undefined || !cle) return null;
   const loc = localeCourante(), now = Date.now();
   const a = lus === null ? null : robotAMontrer(lus, now);
@@ -57,12 +59,13 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null 
   const phrase = a && a.choix ? rjTexte(a.choix.m, tr, loc, now) : '';
   const texte = phrase || tr('rj.m_passu');
   const ton = phrase && a.choix ? a.choix.m.ton : 'passu';
-  const titre = a && a.choix && a.choix.nom && phrase ? `${a.choix.nom} · ${texte}` : texte;
+  const nom = a && a.choix && a.choix.nom && phrase ? a.choix.nom : '';
+  const titre = texte;
   const faits = a ? a.j.map((e) => ({ id: e.id, heure: rjHeure(e.at, loc, now), x: e.x || 1, texte: rjTexte(rjPhrase(e), tr, loc, now) })).filter((e) => e.texte) : [];
   return (
     <>
-      <Rangee icone={Icon ? <Icon name="pulse" size={22}/> : null} titre={titre} sousTitre={tr('rj.ui.maintenant')} sousLignes={1} ton={ton === 'geste' ? 'ambre' : 'neutre'}
-        attrs={{ 'data-rj-app': '', 'data-rj-app-ton': ton, 'data-rj-app-cle': a && a.choix ? a.choix.m.cle : 'm_passu', 'aria-label': `${tr('rj.ui.maintenant')} · ${titre}` }}/>
+      <Rangee icone={Icon ? <Icon name="pulse" size={22}/> : null} titre={titre} lignes={2} sousTitre={nom ? `${tr('rj.ui.maintenant')} · ${nom}` : tr('rj.ui.maintenant')} sousLignes={1} ton={ton === 'geste' ? 'ambre' : 'neutre'}
+        attrs={{ 'data-rj-app': '', 'data-rj-app-ton': ton, 'data-rj-app-cle': a && a.choix ? a.choix.m.cle : 'm_passu', 'data-rj-app-compte': nom, 'aria-label': [tr('rj.ui.maintenant'), nom, titre].filter(Boolean).join(' · ') }}/>
       {a ? <Pourquoi attrs={{ 'data-rj-app-pourquoi': '' }}>
         <p data-rj-app-vu="">{tr('rj.ui.vu', { h: rjHeure(a.at, loc, now) })}</p>
         {a.lignes.map((l, i) => {
