@@ -62,6 +62,7 @@ import { creerAnalyseEbay } from './_lib/ebay-analyse.js';   // (9 déc., lot eb
 import { creerControleRetourEbay } from './_lib/ebay-retour-controle.js';   // (9 déc., lot ebay-retour-video) le retour contrôlé à l'arrivée, la retenue SAISIE
 import { creerVideoEbay } from './_lib/ebay-video.js';   // (9 déc., lot ebay-retour-video) sa vidéo dans l'annonce (API Media)
 import { cleSignature } from './_lib/ebay-signature.js';
+import { lireArbreEbay } from './_lib/ebay-arbre.js';   // (16 déc., fiche-sites) l'arbre des catégories d'eBay, sur SON clic
 import { optionsPublication, aspectsPropres, xmlOptions, appelTrading, lireAspects, lireConditions, lirePolitiques, lireEmplacements, lirePolitiquesActivees, lireCategories, etatJeton } from './_lib/ebay-parametres.js';
 import { sbCle } from './_lib/cle.js';
 import { creerEbayPlus } from './_lib/ebay-plus.js';   // (9 déc., lot ebay-plus) ventes réussies, mode absence, code promo public
@@ -2749,6 +2750,8 @@ async function handleApp(req, res) {
       revise: (ctx) => handleRevise(b, ctx),
       pubinfo: (ctx) => handlePubInfo(b, ctx),
       parametres: (ctx) => handleParametres(b, ctx),
+      // (16 déc., fiche-sites) LECTURE SEULE : l'arbre des catégories du marché de SON compte (api/_lib/ebay-arbre.js).
+      categories: (ctx) => lireArbreEbay(ctx, { jetonDe, ebayJson, EBAY_API, marche: marcheCourant() }),
       pubverify: (ctx) => handleVerify(b, ctx),
       // (9 déc., ebay-variations-quantite) Une annonce, plusieurs variantes : vérifier à blanc, publier sur SON clic.
       variantesverif: (ctx) => handleVariantes(b, ctx, true),
@@ -2871,7 +2874,7 @@ async function handleApp(req, res) {
     // illisible) ou pas géré par VRM est REFUSÉ : jamais publié en France à la
     // place.
     const marche=marcheDuCompte(rc.compte);
-    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','programmer','relanceverif','relancer','encherefrais','encherelancer','variantesverif','variantespublier','recreer','europeprep','europeverif','europepublier']);
+    const creeAnnonce=new Set(['publish','pubverify','pubinfo','parametres','categories','programmer','relanceverif','relancer','encherefrais','encherelancer','variantesverif','variantespublier','recreer','europeprep','europeverif','europepublier']);
     if(creeAnnonce.has(action)&&(!marche||rc.compte.siteInconnu)){
       res.status(!marche?409:503).json({ok:false,reason:!marche?'marche-non-gere':'marche-pas-su',error:!marche
         ?'Ce compte eBay est inscrit sur un site eBay que VRM ne gère pas encore (VRM gère eBay.fr, eBay.co.uk, eBay.com, eBay.de, eBay.it, eBay.es) — rien n\'a été envoyé.'

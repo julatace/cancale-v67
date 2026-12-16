@@ -2129,7 +2129,7 @@ function PushPrefsSetting({ comptes, onMuets }) {
 // que ces groupes ne connaissent pas (ajoutée plus tard) va dans « Autres » :
 // jamais cachée.
 const GROUPES_NOTIF = [
-  { id: 'argent', titre: 'Ventes, argent et rappels', titreCle: 'l13.np.g.argent', ids: ['ventes', 'doublevente', 'rappels'] },
+  { id: 'argent', titre: 'Ventes, argent et rappels', titreCle: 'l13.np.g.argent', ids: ['ventes', 'doublevente', 'rappels', 'bilan'] },   // (15 déc.) + « Bilan du dimanche »
   { id: 'colis', titre: 'Colis', titreCle: 'l13.np.g.colis', ids: ['poster', 'arrives', 'colisdanger', 'envois'] },
   { id: 'echanges', titre: 'Échanges avec les acheteurs', titreCle: 'l13.np.g.echanges', ids: ['offres', 'messages'] },
   { id: 'comptes', titre: 'Comptes, pannes et avis', titreCle: 'notifFam.groupe.comptes', ids: ['pannes', 'comptes', 'avis'] },   // (7 déc.) + « Pannes et arrêts »

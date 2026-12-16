@@ -27,6 +27,8 @@ import { partEbaySemaine } from './ebay/recapSemaine.js';   // (9 déc.) la part
 // (16 nov., satisfaction-clients, point 6) « Temps gagné » : LA règle du calculateur (src/accueil/tempsGagne.js,
 // durées de RÉFÉRENCE raisonnées, jamais un résultat de client), sur SES ventes de la semaine — une estimation, dite.
 import { tempsGagne, CHAMPS as CHAMPS_TEMPS, arrondiSemaine } from './accueil/tempsGagne.js';
+// (15 déc., « Bilan du dimanche ») Les 3 gestes de la semaine : LA règle de la notification (src/gestesSemaine.js).
+import { gestesSemaine } from './gestesSemaine.js';
 
 // Le temps gagné de la semaine : les gestes « par vente » et le suivi de ses colis, pour `ventes` ventes
 // (`{ valeur, partiel }` de `journalSemaine`). Pas su ⇒ pas su ; au-delà du plafond du calculateur, ou des
@@ -90,7 +92,21 @@ export function ecart(x, y) {
 //   R          { bilanLignes, beneficeDesJours, chiffreBrut } (les fonctions d'App.jsx)
 // (16 nov., satisfaction-clients) `aVenir` : `aVenirPour(liveStats.aVenir)` (src/argentAVenir.js, la règle de la coque) —
 // un chiffre d'AUJOURD'HUI : seulement montré pour la semaine en cours.
-export function maSemaine({ maintenant = Date.now(), lundi = null, vendu, joursBenef, colisFaits = {}, dorment = null, recuEntre = null, aVenir = null, R } = {}) {
+// (15 déc., « Bilan du dimanche ») `colis` : les colis à expédier MAINTENANT (`aExpedierPourCarte` sur la publication de
+// Colis, `vrm_colis_aposter`) — { n (null = pas su), auMoins }. Les gestes ne se montrent que pour la semaine en cours et
+// celle qui vient de finir (la notification du lundi en rattrapage l'ouvre) : ce sont des gestes d'AUJOURD'HUI.
+// `gestesSus` : tous les faits lus — sans lui, « rien d'urgent » ne se dit pas (un fait pas su n'est pas un « rien »).
+export function gestesPourEcran({ colis = null, brut = null, dorment = null } = {}) {
+  const prix = brut && brut.n != null && brut.nCout != null ? Math.max(0, brut.n - brut.nCout) : null;
+  const c = colis && colis.n != null ? colis : null;
+  // (15 déc., relecture) Sur l'écran, le prix d'achat à noter a déjà SA place : la tuile « Bénéfice brut » (« 2 sur 3
+  // prix d'achat · Saisir les prix d'achat »). La rangée le répéterait (§7 : le même nombre jamais deux fois) ⇒ retirée
+  // ici seulement ; la notification la garde. « Rien d'urgent » seulement si aucun prix ne manque.
+  const liste = gestesSemaine({ colis: c, prix, dorment }).filter((g) => g.id !== 'prix');
+  const sus = !!c && prix === 0 && !!dorment && dorment.etat === 'su';
+  return { liste, sus };
+}
+export function maSemaine({ maintenant = Date.now(), lundi = null, vendu, joursBenef, colisFaits = {}, dorment = null, recuEntre = null, aVenir = null, colis = null, R } = {}) {
   const S = bornesSemaine(lundi, maintenant);
   const A = semaineAvant(S, maintenant);
   const lire = (sem) => journalSemaine({ maintenant, vendu, joursBenef, colisFaits, R: { ...R, semainePassee: () => sem } });
@@ -125,5 +141,7 @@ export function maSemaine({ maintenant = Date.now(), lundi = null, vendu, joursB
     dorment: dormentDe(dorment, maintenant),
     aVenir: S.enCours ? (aVenir || { valeur: null, partiel: false, manque: [], raison: 'pasSu' }) : null,
     temps: tempsSemaine(J.ventes),
+    gestes: S.enCours || plusJours(S.lundi, 7) === semaineCourante(maintenant).lundi
+      ? gestesPourEcran({ colis, brut: J.brut, dorment: dormentDe(dorment, maintenant) }) : null,
   };
 }
