@@ -49,8 +49,12 @@ export { default as RJ_ES } from './src/i18n/langues/es/robotJournal.js';
 export { default as RJ_IT } from './src/i18n/langues/it/robotJournal.js';
 export { default as RJ_DE } from './src/i18n/langues/de/robotJournal.js';
 export { PR_ORDRE, prEtat, prNPhotos, prDescriptionType, prAvecDescriptionType, prPoserDescriptionType, prProchainDelai, prArreter, PR_ID, PR_CHAMPS, PR_COLIS, prValeur, prLigne, prModifier, prFicheEffective, prEffectives, prAttend, prPretsPour, prConfirmer, prSerie } from './src/publier/pretRobot.js';`;
+// (16 déc., robot-infos) Les textes du robot (`rj.*`) entrent SANS leur préfixe : le français différé de l'app
+// (scripts/_francais-differe.cjs) lit chaque mot de l'extension comme une clé lue au démarrage — avec le préfixe, les
+// 146 clés `rj.*` pèseraient sur le démarrage de l'app (1,9 Ko gz) alors qu'elles ne servent qu'à des écrans à la demande.
+// Le fond les lit par `rjTraduire` (préfixe retiré). Même contenu, mêmes textes.
 const out = esbuild.buildSync({ stdin: { contents: entree, resolveDir: R, loader: 'js' }, bundle: true, format: 'iife', globalName: '__gardesApp', write: false, platform: 'neutral', target: 'es2020', legalComments: 'none', charset: 'utf8' });
-const code = out.outputFiles[0].text.trim();
+const code = out.outputFiles[0].text.trim().replace(/^(\s*)"rj\./gm, '$1"');   // les clés du dictionnaire du robot, sans « rj. »
 // (27 nov., ext. 5.455.2) LE MOT DU VENDEUR. La copie empaquette SA src/profilVendeur.js : sans source posée, elle dit
 // « paire » à tout le monde (`vendCourant` ⇒ 'sneakers'). Dans l'app, App.jsx pose la source ; ici, c'est le vocabulaire
 // de l'extension (`motsExt()`, d'après `vrm_vend_ext` rangé depuis `vrm_je_vends`) — lu à chaque texte, jamais figé.

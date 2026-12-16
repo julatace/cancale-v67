@@ -113,7 +113,7 @@ export default {
   "rj.l.achats": "Käufe",
   "rj.l.bordereaux": "Etiketten",
   "rj.l.codes": "Abholcodes",
-  "rj.l.versements": "Auszahlungen",
+  "rj.l.versements": "Erhaltenes Geld",
   "rj.l.messages": "Nachrichten",
   "rj.l.offres": "Angebote",
   "rj.l.annonces": "Anzeigen",
