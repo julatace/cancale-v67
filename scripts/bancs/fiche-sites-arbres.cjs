@@ -145,7 +145,7 @@ const CIBLES = () => { const out = []; const box = document.querySelector('[data
   return out; };
 // Le débordement : la page, chaque feuille, et chaque rangée (un état trop long qui sort de SA carte ne se voit pas au scrollWidth).
 const DEBORD = () => Math.max(document.scrollingElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('.fs-feuille, .atv-feuille')].map((f) => f.scrollWidth - f.clientWidth),
-  ...[...document.querySelectorAll('.fs-site, .fs-ligne, .atv-champ')].flatMap((r) => { const rb = r.getBoundingClientRect(); if (rb.width <= 1) return [0]; return [...r.querySelectorAll('*')].map((c) => { const b = c.getBoundingClientRect(); return b.width > 0 ? Math.round(b.right - rb.right) : 0; }); }));
+  ...[...document.querySelectorAll('.fs-site, .fs-ligne, .atv-champ')].flatMap((r) => { const rb = (r.closest('.atv-liste, .atv-carte') || r).getBoundingClientRect(); if (rb.width <= 1) return [0]; return [...r.querySelectorAll('*')].filter((c) => !c.closest('.atv-puces:not(.is-ligne), .fs-fil')).map((c) => { const b = c.getBoundingClientRect(); return b.width > 0 ? Math.round(b.right - rb.right) : 0; }); }));   // (une rangée de puces qui défile n'est pas un débordement)
 const toucher = (page, tactile, sel) => (tactile ? page.tap(sel, { force: true }) : page.click(sel, { force: true }));
 const lire = (page, f, a) => page.evaluate(f, a);
 const ETAT = () => {
@@ -201,7 +201,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }, { seulB = false 
       let x = await attendre(page, (e) => e.sites.vinted);
       dit(x.sites.vinted && x.sites.vinted.pret === '0' && /categorie/.test(x.sites.vinted.manque) && ['leboncoin', 'vestiaire', 'ebay'].every((s) => x.sites[s] && x.sites[s].pret === '0'), `${nom} fiche neuve : « Sur chaque site », chaque site dit ce qui manque`, x.sites);
       dit(!x.saisies.some((s) => ['categorie', 'etat', 'couleur', 'couleur2', 'matiere'].includes(s)), `${nom} A1 plus AUCUNE catégorie, état, couleur ou matière à écrire au clavier`, x.saisies);
-      await auVu('[data-fs-sites]'); await shot('A0-fiche-sites');
+      await auVu('[data-fs-sites]'); await shot('A0-fiche-sites'); await visuel('A0');
 
       // A1 · l'arbre de Vinted
       await auVu('[data-atv-choisir="categorie"]');
