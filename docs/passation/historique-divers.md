@@ -3688,3 +3688,6 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, republier-modes)
 
 - **15 déc. · Achats dans Ma journée (stats-achats-2)** : section « Achats » (tuiles, période de la page), plus de feuille à part ; coefficient ESTIMÉ par marque LUE par défaut (repli < 5 dit), jamais le prix d'un article ; parcours avant le calcul (relier ? comptes ?) ; « Dépense » dans le « + » · `docs/passation/2026-12-15-stats-achats.md` · geste : aucun.
+
+(Déplacé de CLAUDE.md §9 le 16 déc., tel quel.)
+- **15 déc. · Revue parfaite C (revue-parfaite-c)** : Paramètres → Abonnement ne plante plus (aidant sans `liens` ⇒ pas su) ; « pas su » jamais « 0 » ni « Tout va bien » ; fraîcheur traduite (`src/fraicheurTextes.js`, `masque` = drapeau, `ageLecture` serveur intact) ; E-mails, Favoris, Argent, Paramètres, Parrainage, Menu · `2026-12-15-revue-parfaite-c.md` · geste : aucun.

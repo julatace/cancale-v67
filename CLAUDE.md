@@ -477,9 +477,9 @@ sans la fonction.
 ---
 
 ## 9. État actuel et décisions récentes
+- **16 déc. · Vente par e-mail, app ouverte : SON annonce sort d'« En ligne » sans recharger** (photo exacte, 1 sur 50 ; Annonces écoute `ventesmail`, ~7 s ; banc `vente-mail-annonce-direct`) · `historique-interface-stock.md` · geste : aucun.
 - **15 déc. · Republier : « À la main » ou « Automatique » (republier-modes, 5.663.0)** : Automatique = en ligne → brouillon (coffre + brouillon, l'ancienne RESTE ; « Brouillons à valider » → « Valider » supprime PUIS met en ligne) ou en ligne → en ligne (la séquence entière) ; extension absente ⇒ éteint + geste · `2026-12-15-republier-modes.md` · geste : installer 5.663.0.
 - **15 déc. · Chrome Web Store « non répertoriée » (chrome-web-store)** : paquet `public/VRM-extension-webstore.zip` (manifeste à la racine, même code que le zip, refait par `zip-extension.cjs`), aucun changement de l'extension ; fiches FR/EN, images, lien boutique validé (`EXTENSION_STORE_URL` vide ⇒ zip) ; pas de `key` (l'identifiant s'apprend par le pont) ; `audit-web-store` · `docs/web-store/LISEZMOI.md` · geste : publier.
-- **15 déc. · Revue parfaite C (revue-parfaite-c)** : Paramètres → Abonnement ne plante plus (aidant sans `liens` ⇒ pas su) ; « pas su » jamais « 0 » ni « Tout va bien » ; fraîcheur traduite (`src/fraicheurTextes.js`, `masque` = drapeau, `ageLecture` serveur intact) ; E-mails, Favoris, Argent, Paramètres, Parrainage, Menu · `2026-12-15-revue-parfaite-c.md` · geste : aucun.
 
 Une ligne par chantier ou décision, le plus récent d'abord (les lignes du 17 au 22 nov. : `historique-divers.md`, fin). Détail : le fichier
 d'historique du thème (cherche le titre ou la date).
