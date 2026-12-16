@@ -4076,7 +4076,10 @@ function FermerCompte({ onExporter }) {
                   </>
                 )}
                 {(recente || champMdp) && (
-                  <Bouton variante="danger" onClick={valider} disabled={!peutEnvoyer || occupe} data-fermer-bouton="" style={{ marginTop: 12 }}>
+                  // (16 déc., suppression-gras — coordinateur : « on ne voit pas que c'est un bouton ») Le geste final est LE plein de la
+                  // feuille (encre, pleine largeur, 44 px ; éteint en gris tant que le formulaire n'est pas valide) : « danger » le dessinait
+                  // en texte nu, décalé. Jamais rouge (§7 : le rouge est aux doublons de N°).
+                  <Bouton variante="primaire" plein onClick={valider} disabled={!peutEnvoyer || occupe} data-fermer-bouton="" style={{ marginTop: 16 }}>
                     {occupe ? tr('sup.envoi') : info.vide ? tr('sup.maintenant') : tr('sup.dansJours', { n: info.graceJours || 30 })}
                   </Bouton>
                 )}

@@ -81,12 +81,28 @@ const INVENTAIRE = { ok: true, proprietaire: false, nombres: { donnees: 128, fac
       dit(r && r.mot.length >= 1 && r.mot.every((m) => m.t === 'SUPPRIMER' && m.g >= 600), `${tag} : « SUPPRIMER » en gras dans la consigne`, r && r.mot);
       if (tel) dit(r && r.petit >= 43.5, `${tag} : 44 px au doigt`, r && r.petit);
       dit(r && !r.deborde, `${tag} : rien ne déborde`);
+      // (16 déc., suppression-gras) Le geste final a une FORME de bouton : un fond (pas du texte nu), 44 px au moins, toute la
+      // largeur de la carte (ou centré à 2 px près) ; éteint, il se voit éteint (fond ou encre différents de l'allumé).
+      const formeBouton = () => pg.evaluate(() => {
+        const h = [...document.querySelectorAll('[data-fermer-compte]')].find((e) => e.getClientRects().length);
+        const b = h && h.querySelector('[data-fermer-bouton]'); if (!b) return null;
+        const c = b.closest('[data-fermer-etat]') || h; const rb = b.getBoundingClientRect(), rc = c.getBoundingClientRect(); const cs = getComputedStyle(b);
+        const transparent = (x) => !x || x === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(x);
+        return { h: Math.round(rb.height), l: Math.round(rb.width), lc: Math.round(rc.width), g: Math.round(rb.left - rc.left), d: Math.round(rc.right - rb.right), fond: cs.backgroundColor, encre: cs.color, plein: !transparent(cs.backgroundColor),
+          eteint: b.disabled || b.getAttribute('aria-disabled') === 'true', variante: b.getAttribute('data-n-variante') };
+      });
+      const forme = (f) => !!f && f.plein && f.h >= 43.5 && (Math.abs(f.l - f.lc) <= 2 || Math.abs(f.g - f.d) <= 2);
+      const fEteint = await formeBouton();
+      dit(forme(fEteint) && fEteint.eteint, `${tag} : le geste final a une forme de bouton (fond, ≥ 44 px, pleine largeur ou centré), éteint`, fEteint);
       await pg.locator('[data-fermer-confirmation]:visible').first().fill('SUPPRIMER'); await attendre(250);
       // (11 nov., lot suppression-oauth) Connexion pas récente, compte à mot de passe (jeton
       // du jeu illisible ⇒ « pas su ») : il faut AUSSI le mot de passe — le serveur refuserait sinon.
       dit(await pg.locator('[data-fermer-bouton]:visible').first().isDisabled(), `${tag} : « SUPPRIMER » seul, sans connexion récente ⇒ encore éteint`);
       await pg.locator('[data-supprimer-mdp]:visible').first().fill('motdepasse-du-banc'); await attendre(250);
       dit(!(await pg.locator('[data-fermer-bouton]:visible').first().isDisabled()), `${tag} : « SUPPRIMER » + mot de passe ⇒ le bouton s’allume`);
+      const fAllume = await formeBouton();
+      dit(forme(fAllume) && !fAllume.eteint && fEteint && (fAllume.fond !== fEteint.fond || fAllume.encre !== fEteint.encre), `${tag} : allumé, il se distingue de l'éteint (fond ou encre)`, [fEteint && fEteint.fond, fAllume && fAllume.fond]);
+      dit(!!fAllume && !/rgb\(215, 0, 21\)|rgb\(255, 105, 97\)/.test(fAllume.fond + fAllume.encre), `${tag} : jamais le rouge des doublons (§7)`, fAllume);
       const haut = await pg.evaluate(() => { const h = [...document.querySelectorAll('[data-fermer-compte]')].find((e) => e.getClientRects().length); return h ? Math.ceil(h.getBoundingClientRect().bottom + 120) : 0; });
       const vp = pg.viewportSize();
       if (haut > vp.height) { await pg.setViewportSize({ width: vp.width, height: haut }); await attendre(400); }
