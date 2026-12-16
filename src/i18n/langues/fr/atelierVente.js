@@ -390,7 +390,6 @@ export default {
   "fs.lesChamps": "les champs",
   "fs.ilManque": "Il manque : {champ}",
   "fs.ilManqueN": {"one": "Il manque : {champ} et {n} autre", "other": "Il manque : {champ} et {n} autres"},
-  "fs.pasDeCategorie": "Aucune catégorie choisie",
   "fs.ficheDe": "Fiche {site}",
   "fs.categorie": "Catégorie",
   "fs.choisir": "Choisir",

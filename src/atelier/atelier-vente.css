@@ -487,10 +487,11 @@
   .atv-verifier.atv-verifier-puces { position: static; display: inline-block; margin-top: 4px; }
   .fs-titre { margin: 26px 4px 0; font: 600 15px/1.3 var(--n-police); color: var(--n-encre); }
   .fs-sites { margin-top: 8px; }
-  .fs-site .atv-ligne-txt small, .fs-ligne .atv-ligne-txt small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fs-ligne .atv-ligne-txt small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fs-chemin { color: var(--n-encre-2); }
   .fs-site, .fs-ligne { min-width: 0; }
-  .fs-etat { flex: 0 1 auto; min-width: 0; max-width: 48%; font-size: 13px; line-height: 1.3; color: var(--n-encre-2); text-align: right; overflow-wrap: anywhere; }
+  .fs-site > .atv-ligne-txt { flex: 1 0 auto; }
+  .fs-etat { flex: 0 1 auto; min-width: 0; max-width: 72%; font-size: 13px; line-height: 1.3; color: var(--n-encre-2); text-align: right; overflow-wrap: anywhere; }
   .fs-etat.is-pret { color: var(--n-encre); font-weight: 600; }
   .fs-etat-grand { margin: 4px 0 0; font: 600 15px/1.35 var(--n-police); color: var(--n-encre-2); }
   .fs-etat-grand.is-pret { color: var(--n-encre); }

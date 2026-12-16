@@ -59,14 +59,14 @@ export function phraseEtat(e) {
   return e.manque.length > 1 ? tr('fs.ilManqueN', { champ: nom, n: e.manque.length - 1 }) : tr('fs.ilManque', { champ: nom });
 }
 
-// Une rangée de site dans la fiche (le site, sa catégorie choisie, son état), qui se touche.
+// Une rangée de site dans la fiche : UNE ligne (le site, son état à droite), qui se touche — le chemin choisi vit dans la feuille du site
+// (un sous-titre « Aucune catégorie choisie » répétait « Il manque : la catégorie » et se coupait à 390 px, 16 déc.).
 function RangeeSite({ site, s, champs, onOuvrir }) {
   const e = champs === undefined && s && s.categorie ? null : etatSite(s, champs === undefined ? [] : champs);
-  const ch = s && s.categorie ? cheminTexte(s.categorie, ' › ') : '';
   return (
     <button type="button" className="atv-ligne atv-ligne-bouton fs-site" onClick={onOuvrir} data-fs-site={site} data-fs-pret={e ? (e.pret ? '1' : '0') : ''}
       data-fs-manque={e && !e.pret ? e.manque.map((m) => m.cle).join(',') : ''}>
-      <span className="atv-ligne-txt"><b>{NOMS[site]}</b><small className="fs-chemin">{ch || tr('fs.pasDeCategorie')}</small></span>
+      <span className="atv-ligne-txt"><b>{NOMS[site]}</b></span>
       <span className={'fs-etat' + (e && e.pret ? ' is-pret' : '')} data-fs-etat={site}>{e ? phraseEtat(e) : tr('fs.lecture')}</span>
       <Glyphe nom="chevron" taille={14}/>
     </button>);
@@ -84,7 +84,7 @@ export function SectionSites({ M, sites, onSites, vinted, onVinted }) {
       <h3 className="fs-titre" id="fs-titre">{tr('fs.surChaqueSite')}</h3>
       <div className="atv-liste fs-sites" role="group" aria-labelledby="fs-titre" data-fs-sites="">
         <button type="button" className="atv-ligne atv-ligne-bouton fs-site" onClick={onVinted} data-fs-site="vinted" data-fs-pret={vinted && vinted.pret ? '1' : '0'} data-fs-manque={vinted && !vinted.pret ? vinted.manque.join(',') : ''}>
-          <span className="atv-ligne-txt"><b>Vinted</b><small className="fs-chemin">{vinted && vinted.chemin ? vinted.chemin : tr('fs.pasDeCategorie')}</small></span>
+          <span className="atv-ligne-txt"><b>Vinted</b></span>
           <span className={'fs-etat' + (vinted && vinted.pret ? ' is-pret' : '')} data-fs-etat="vinted">{vinted ? (vinted.pret ? tr('fs.prete') : vinted.manque.length > 1 ? tr('fs.ilManqueN', { champ: vinted.nom, n: vinted.manque.length - 1 }) : tr('fs.ilManque', { champ: vinted.nom })) : ''}</span>
           <Glyphe nom="chevron" taille={14}/>
         </button>

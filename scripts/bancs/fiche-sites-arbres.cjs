@@ -62,6 +62,7 @@ const ASPECTS = [{ nom: 'Marque', requis: true, mode: 'FREE_TEXT', valeurs: ['Ni
 
 const MUTATIONS = {
   'tache-sans-choix': ['src/atelier/Publier.jsx', [['reponses: rep, attendre });', 'reponses, attendre });'], ['preparerEbayEnAttente(M, f, { categorie: cat, ...(deFiche', 'preparerEbayEnAttente(M, f, { categorie: ((f0 || {}).atelierPub || {}).ebayCat || cat, ...(false && deFiche']]],
+  'sous-titre-redit': ['src/publier/FicheSites.jsx', [['<span className="atv-ligne-txt"><b>{NOMS[site]}</b></span>', '<span className="atv-ligne-txt"><b>{NOMS[site]}</b><small className="fs-chemin">Aucune catégorie choisie</small></span>']]],
   'arbre-invente': ['src/publier/arbresLecture.js', [["if (!l) return null; if (!l[0] || !l[0].c) return { jamais: true };", "if (!l) return null; if (!l[0] || !l[0].c) return { brut: '{\"catalogs\":[{\"id\":1,\"title\":\"Tout\"}],\"categories\":[{\"id\":\"1\",\"label\":\"Tout\"}],\"data\":[{\"id\":\"1\",\"title\":\"Tout\"}]}', at: '' };"]]],
 };
 async function construire(mutation) {
@@ -201,7 +202,17 @@ async function passe(nav, { largeur, hauteur, tactile, theme }, { seulB = false 
       let x = await attendre(page, (e) => e.sites.vinted);
       dit(x.sites.vinted && x.sites.vinted.pret === '0' && /categorie/.test(x.sites.vinted.manque) && ['leboncoin', 'vestiaire', 'ebay'].every((s) => x.sites[s] && x.sites[s].pret === '0'), `${nom} fiche neuve : « Sur chaque site », chaque site dit ce qui manque`, x.sites);
       dit(!x.saisies.some((s) => ['categorie', 'etat', 'couleur', 'couleur2', 'matiere'].includes(s)), `${nom} A1 plus AUCUNE catégorie, état, couleur ou matière à écrire au clavier`, x.saisies);
-      await auVu('[data-fs-sites]'); await shot('A0-fiche-sites'); await visuel('A0');
+      await auVu('[data-fs-sites]');
+      // (16 déc., revue de la capture A0) UNE ligne par site : le nom, l'état à droite ; aucun sous-titre qui redit « Il manque : la catégorie »,
+      // aucun texte coupé (ellipse) ni sur deux lignes à 390.
+      const lignes = await page.evaluate(() => [...document.querySelectorAll('[data-fs-sites] [data-fs-site]')].map((r) => {
+        const txt = [...r.querySelectorAll('b, small, [data-fs-etat]')]; const h = (el) => el.getBoundingClientRect().height;
+        return { site: r.getAttribute('data-fs-site'), sous: r.querySelectorAll('small').length,
+          coupe: txt.filter((el) => el.scrollWidth > el.clientWidth + 1).length,
+          deuxLignes: txt.filter((el) => h(el) > parseFloat(getComputedStyle(el).lineHeight || '20') * 1.5).length };
+      }));
+      dit(lignes.length === 4 && lignes.every((l) => !l.sous && !l.coupe && !l.deuxLignes), `${nom} A0 « Sur chaque site » : une ligne par site (nom + état), rien de redit ni coupé`, lignes);
+      await shot('A0-fiche-sites'); await visuel('A0');
 
       // A1 · l'arbre de Vinted
       await auVu('[data-atv-choisir="categorie"]');
