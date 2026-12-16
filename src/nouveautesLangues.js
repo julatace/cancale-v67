@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Primi passi più chiari', 'Il codice dell’e-mail in sei caselle, verificato da solo.'],
     de: ['Klarere erste Schritte', 'Der E-Mail-Code in sechs Feldern, prüft sich selbst.'],
   },
+  'fiche-sites-arbres': {
+    en: ['Tap each site’s categories', 'Category, condition, colour: pick from the site’s own list.'],
+    es: ['Categorías de cada sitio, con un toque', 'Categoría, estado, color: se elige en la lista del sitio.'],
+    it: ['Categorie di ogni sito, con un tocco', 'Categoria, condizioni, colore: si sceglie dall’elenco del sito.'],
+    de: ['Kategorien jeder Seite antippen', 'Kategorie, Zustand, Farbe: aus der Liste der Seite wählen.'],
+  },
   'repub-relie-par': {
     en: ['The robot says what links the No.', 'Watermark, photo, listing, e-mail or you: said on the listing.'],
     es: ['El robot dice qué vincula el N.º', 'Marca de agua, foto, anuncio, correo o tú: dicho en el anuncio.'],
@@ -95,6 +101,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Anuncios: los precios ya no se mueven', 'La columna de números guarda su sitio al cargar.'],
     it: ['Annunci: i prezzi non si spostano più', 'La colonna dei numeri resta ferma durante la lettura.'],
     de: ['Anzeigen: die Preise springen nicht mehr', 'Die Nummernspalte behält beim Laden ihren Platz.']
+  },
+  'bilan-dimanche': {
+    en: ['The Sunday summary, with 3 actions', 'Sold, gross profit, what’s not selling, and what to do this week.'],
+    es: ['El balance del domingo, con 3 tareas', 'Vendido, beneficio bruto, lo que no se vende y qué hacer esta semana.'],
+    it: ['Il bilancio della domenica, con 3 cose da fare', 'Venduto, utile lordo, ciò che è fermo e cosa fare questa settimana.'],
+    de: ['Die Sonntagsbilanz, mit 3 Aufgaben', 'Verkauft, Bruttogewinn, was liegt, und was diese Woche zu tun ist.'],
   },
   'boutons-parfaits': {
     en: ['Every button answers your finger', 'Tiles, pills, rows and bars press in; nothing overlaps.'],

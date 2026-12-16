@@ -27,6 +27,10 @@ import { manquesDepot, ETATS_DEPOT, COLIS_DEPOT } from '../depot/regles.js';
 import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (15 déc.) la taille jugée sur la grille servie par Vinted
 import { ecritureMini } from '../publier/avantPublier.js';
 import { feuilleAussi } from '../publier/aussi.js';
+import { reponsesSite, ebayDepuisFiche, champsEbay } from '../publier/arbres.js';   // (16 déc., fiche-sites) SES choix de la fiche, site par site
+import { useChampsSite } from '../publier/FicheSites.jsx';
+import { lireAspectsEbay } from '../publier/arbresLecture.js';
+import { depuisVinted } from '../publier/tables.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
 import { lireFileAussi, mettreEnFileAussi, annulerFileAussi, demanderEnLigneAussi } from '../enAttente/fileAussiApp.js';
 import { replierModifsFiches } from '../publier/fichesModifsApp.js';
@@ -116,6 +120,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const [ebay, setEbay] = React.useState(() => { const e = pub.ebay || null; return e && e.etat === 'cours' ? { ...e, etat: 'incertain' } : e; });   // une coupure pendant l'envoi : « Vérifier » (le même envoi, jamais deux)
   const [choisir, setChoisir] = React.useState(null);      // { site, champ, questions? }
   const [ebayCats, setEbayCats] = React.useState(undefined);
+  // (16 déc., fiche-sites) Les champs du formulaire Leboncoin de SA catégorie (pour porter SES réponses dans la tâche).
+  const [champsLbc] = useChampsSite('leboncoin', (((fiche && fiche.sites) || {}).leboncoin || {}).categorie ? fiche.sites.leboncoin.categorie.id : '', M);
 
   React.useEffect(() => { poserLecteur(M); }, [M]);
   React.useEffect(() => { if (!A) return undefined; let vivant = true; lireComptes(M, faits).then((c) => { if (vivant) setComptes(c); }, () => { if (vivant) setComptes(null); }); return () => { vivant = false; }; }, [A, faits && faits.noms]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -173,6 +179,14 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
   const nPhotos = nPhotosConnu || (fiche.depot && Array.isArray(fiche.depot.photos) ? fiche.depot.photos.length : 0) || (Array.isArray(fiche.vignettes) ? fiche.vignettes.length : 0) || (Array.isArray(fiche.empreintes) ? fiche.empreintes.length : 0) || 1;
 
   // CE QUI RETIENT un site AVANT tout envoi (rien ne part) : la porte, un champ obligatoire, la catégorie eBay.
+  // SES choix de la fiche (« Sur chaque site ») pour un site : catégorie (libellés + identifiant) et champs du formulaire.
+  // + la catégorie de VRM qui correspond à l'IDENTIFIANT Vinted choisi dans l'arbre (la table, par identifiant — jamais par le titre) :
+  // c'est elle que l'agent pose sur Leboncoin et Vestiaire.
+  const repFiche = (f, site) => {
+    if (site !== 'leboncoin' && site !== 'vestiaire') return {};
+    const d = depuisVinted(f && f.catalogId);
+    return { ...(d && d.cle ? { categorie: d.cle } : {}), ...reponsesSite(f, site, site === 'leboncoin' && Array.isArray(champsLbc) ? champsLbc : []) };
+  };
   const avantDe = (site, f = fiche) => {
     const uid = choix && choix[site]; if (!uid) return null;
     const v = verdict(site, uid);
@@ -180,7 +194,7 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     if (site === 'vinted') { const m = manquesDepot(f, nPhotos, 'publier', CV.grilleDe(f.categorie) || null); return m.manque.length ? { code: 'choisir', champs: m.manque } : null; }
     if (site === 'leboncoin' || site === 'vestiaire') {
       const t = tacheDe(site);
-      const fa = feuilleAussi(faEntree(f, photosComptees(nPhotos)), { sites: [site], reponses: { ...((t && t.reponses) || {}), ...((((f.atelierPub || {}).reponses) || {})[site] || {}) }, pct: {}, deja: { [site]: false }, marqueVc: f.marque ? { etat: 'listee', valeur: f.marque } : null });
+      const fa = feuilleAussi(faEntree(f, photosComptees(nPhotos)), { sites: [site], reponses: { ...((t && t.reponses) || {}), ...repFiche(f, site), ...((((f.atelierPub || {}).reponses) || {})[site] || {}) }, pct: {}, deja: { [site]: false }, marqueVc: f.marque ? { etat: 'listee', valeur: f.marque } : null });
       const S = fa && fa.ok ? fa.sites[site] : null;
       if (!S) return { code: 'choisir', champs: ['titre'] };
       if (S.etat === 'refus') return { code: 'refus', refus: (S.refus && S.refus.code) || '' };
@@ -203,11 +217,17 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
 
   const lancerEbay = async (fraisOk = null) => {
     const uid = choix && choix.ebay; if (!uid) return;
-    const cat = (((M.load('vrm_fiches_neuves', {}) || {})[ficheId] || {}).atelierPub || {}).ebayCat || null;
+    const f0 = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
+    // (16 déc., fiche-sites) La catégorie choisie dans la FICHE (l'arbre d'eBay) d'abord, avec SES caractéristiques ; sinon
+    // celle choisie ici parmi les suggestions d'eBay. Aucune ⇒ « à choisir », jamais devinée.
+    let aspectsE = null;
+    if (f0 && f0.sites && f0.sites.ebay && f0.sites.ebay.categorie) { try { const a = await lireAspectsEbay(M, f0.sites.ebay.categorie.id); aspectsE = a === null ? null : champsEbay(a); } catch (_) { aspectsE = null; } }
+    const deFiche = ebayDepuisFiche(f0, aspectsE || []);
+    const cat = (deFiche && deFiche.categorie) || ((f0 || {}).atelierPub || {}).ebayCat || null;
     if (!cat) { const e = { etat: 'choisir' }; setEbay(e); ecrirePub({ ebay: e }); return; }
     const enCours = { etat: 'cours', etape: 'photos', at: Date.now() }; setEbay(enCours); ecrirePub({ ebay: enCours });
     const f = (M.load('vrm_fiches_neuves', {}) || {})[ficheId] || fiche;
-    let x = null; try { const m = typeof M.preparerEbayEnAttente === 'function' ? M : await import('../enAttente/sites.js'); x = await m.preparerEbayEnAttente(M, f, { categorie: cat }); } catch (_) { x = null; }
+    let x = null; try { const m = typeof M.preparerEbayEnAttente === 'function' ? M : await import('../enAttente/sites.js'); x = await m.preparerEbayEnAttente(M, f, { categorie: cat, ...(deFiche && Object.keys(deFiche.aspects).length ? { aspects: deFiche.aspects } : {}) }); } catch (_) { x = null; }
     let e;
     if (!x || !x.ok) e = { etat: 'refus', err: (x && (x.detail || x.raison)) || '' };
     else {
@@ -224,7 +244,8 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
     const ch = Object.fromEntries(Object.entries(choix || {}).filter(([s]) => sites.includes(s)));
     // (15 déc., publier-prepare-robot) Extension éteinte pour ce site : la tâche ATTEND son « Publier » au robot (jamais seule).
     const attendre = Object.fromEntries(Object.keys(ch).filter((s) => modeDe(s, ch[s]) === 'plustard').map((s) => [s, true]));
-    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses, attendre });
+    const rep = Object.fromEntries(Object.keys(ch).map((s) => [s, { ...repFiche(f, s), ...((reponses && reponses[s]) || {}) }]));
+    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses: rep, attendre });
     if (!dem.length) return { ok: true, n: 0 };
     const r = await mettreEnFileAussi(M, dem);
     relireFile();
