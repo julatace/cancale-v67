@@ -54,6 +54,9 @@ export const FEUILLES_REPRENABLES = Object.freeze({
   fiche: { num: [true, RE_NUM] },
   // « Publier ailleurs » (App.jsx `pubAil`) : le N°, et le site s'il était choisi.
   publier: { num: [true, RE_NUM], site: [false, /^(leboncoin|vestiaire|ebay)$/] },
+  // (15 déc., repub-sites) « Remettre en vente » eBay en série (src/ebay/SeriesEbay.jsx `FeuilleRelanceEbay`) : la feuille
+  // revient ; ses lignes sont RELUES (vérification à blanc chez eBay), rien n'est relancé.
+  'ebay-relance': { quoi: [true, /^relance$/] },
   // ── (15 déc., reprise-partout — Julien : « si l'application se recharge, ça doit la rouvrir là où elle a quitté […] un peu
   //    comme pour tous les cas ») Toutes les feuilles et tous les parcours à étapes de l'app. Une identité (N°, id d'annonce,
   //    n° de transaction, id de conversation, id de commande), un nom de vue ou d'étape — jamais un titre, un prix, un code.

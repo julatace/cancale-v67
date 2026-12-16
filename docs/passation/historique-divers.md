@@ -3720,3 +3720,7 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-main-photos-3)
 
 - **15 déc. · Argent reçu, pas « versement » (dates-argent)** : textes en 5 langues « Vendue le · Argent reçu le · en attente » (virement = la banque, « versement libératoire » gardé) ; eBay daté à la commande payée, jamais au virement vers la banque ; « Pourquoi ? » de Combien je déclare ; `audit-argent-recu` · `docs/passation/2026-12-15-dates-argent.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-sites-3)
+
+- **15 déc. · Reprise partout (reprise-partout)** : rechargée, l'app rouvre 32 feuilles et parcours (conversation, scanner, séries Relier, Modifier les articles, Paramètres, Stock, Organisation, Favoris…) par identité, lieu, 30 min, rien rejoué · `docs/passation/2026-12-15-reprise-partout.md` · geste : aucun.

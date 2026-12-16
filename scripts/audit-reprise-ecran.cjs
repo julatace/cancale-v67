@@ -81,6 +81,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     dit(JSON.stringify(R.formeReprise({ tab: 'ventes', sub: 'ebay.commandes', colis: 'retirer', prix: 12, titre: 'Nike' }, OK)) === JSON.stringify({ tab: 'ventes', sub: 'ebay.commandes', colis: 'retirer' }), 'seuls l’écran, la section et l’onglet de Colis sont rangés (aucune donnée)', R.formeReprise({ tab: 'ventes', sub: 'ebay.commandes', colis: 'retirer', prix: 12, titre: 'Nike' }, OK));
     dit(R.formeReprise({ tab: 'inconnu' }, OK) === null && R.formeReprise({ tab: '' }, OK) === null && R.formeReprise(null, OK) === null, 'un écran hors liste blanche ⇒ null');
     dit(!('sub' in (R.formeReprise({ tab: 'ventes', sub: 'javascript:alert(1)' }, OK) || {})) && !('colis' in (R.formeReprise({ tab: 'cat_bord', colis: 'tout' }, OK) || {})), 'une section ou un onglet de forme inconnue n’est pas rangé');
+    // (15 déc., repub-sites) l'écran d'UN site ouvert exprès revient (« Tout l'écran eBay ») ; rien d'autre n'est rangé sous `vue`.
+    dit(OK.includes('annonces') && (R.formeReprise({ tab: 'annonces', sub: 'ebay', vue: 'ebay' }, OK) || {}).vue === 'ebay' && !('vue' in (R.formeReprise({ tab: 'annonces', vue: 'vinted' }, OK) || {})) && !('vue' in (R.formeReprise({ tab: 'annonces', vue: '<x>' }, OK) || {})), 'l’écran d’un site (Leboncoin, eBay, Vestiaire) est rangé, rien d’autre sous « vue »');
   });
   essaie('aller-retour', () => {
     const st = memoire();
@@ -117,7 +119,8 @@ const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[
     // (24 nov., main-vert) Un lien simple (`?tab=…`, ongletLienSimple) passe AVANT ; sans lien ni reprise : Ma journée.
     // (30 nov., bugs-iphone) + un ancien lien de Colis (`ongletColisLien`, la règle de placeDesColis) pris au premier rendu.
     dit(/useState\(\(\)=>\{ (?:\{ const t=ongletLienSimple\(search0\); if\(t\) return t; (?:const pc=ongletColisLien\(search0\); if\(pc\)\{ if\(pc\.onglet==='retirer'\) demanderRetirer\(\); return pc\.tab; \} )?\} )?if\(!reprise0\) return 'journee'; const pl=placeDesColis\(/.test(app), 'sans reprise : Ma journée');
-    dit(/garderReprise\(stockageParcours\(\),[^)]*\{ tab, sub:platSub, colis:ongletColis \}, ONGLETS_LIENS\);[\s\S]{0,200}?\},\[tab,platSub,ongletColis\]\)/.test(app), 'la reprise est rangée à chaque changement d’écran, de section, d’onglet de Colis');
+    // (15 déc., repub-sites) + l'écran d'un site (`vue`, `vueSite`) dans la même écriture.
+    dit(/garderReprise\(stockageParcours\(\),[^)]*\{ tab, sub:platSub, colis:ongletColis(?:, vue:vueSite\?vueSite\.site:undefined)? \}, ONGLETS_LIENS\);[\s\S]{0,260}?\},\[tab,platSub,ongletColis(?:,vueSite)?\]\)/.test(app), 'la reprise est rangée à chaque changement d’écran, de section, d’onglet de Colis');
     dit(/const TABS_OK=ONGLETS_LIENS;/.test(app), 'les liens ?tab= et la reprise partagent la même liste blanche');
     const vue = (app.match(/function useVueSession[\s\S]*?\n\}/) || [''])[0];
     dit(/restaurerVue\(st,owner,nom,initial\)/.test(vue) && /garderParcours\(st,owner,'vue:'\+nom,nouveau\)/.test(vue) && !/sessionStorage/.test(vue) && /stockageParcours\(\)/.test(vue), 'les filtres sont rangés sur l’appareil (stockageParcours), plus dans le sessionStorage');
