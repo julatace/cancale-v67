@@ -41,6 +41,7 @@
 // ══════════════════════════════════════════════════════════════════════════
 import { tailleNorm, MOTS_VIDES } from './suggestionsAchat.js';
 import { poserLienVc, lienDe, produitDeVinted } from './lienVestiaire.js';
+import { statutRelier, statutAutreSite, estEnVente, confirmerVendu } from './relierEnVente.js';   // (15 déc.) d'abord les articles en vente
 
 export const SITES_LIAISON = ['Leboncoin', 'eBay', 'Vestiaire'];
 // La clé synchronisée de CE parcours : { 'lien:Site:id': { numero, vinted, article, par, at, … },
@@ -151,11 +152,16 @@ export function proximite(annonce, article) {
 //  · chaque annonce d'un AUTRE site qui porte un N° qu'aucune annonce Vinted présente ne porte
 //    (son N° à elle, ou son identité) : un article aussi (origine = son site, `vinted: ''`).
 // Rend [{ id, numero, titre, photo, taille, prix, marque, compte, compteNom, place, origine, vinted }].
-export function articlesDe({ paires = [], autres = [], cle = cleDefaut } = {}) {
+// (15 déc., relier-en-vente) Chaque article porte son STATUT (src/relierEnVente.js) : une paire de `paires` sans statut est
+// « en vente » (c'est ce que `paires` veut dire : ses annonces présentes, lues en ligne) ; `horsVente` : ses annonces
+// Vinted « à confirmer » (lues il y a plus de 24 h) et VENDUES (vente prouvée), chacune avec son statut — jamais mêlées
+// aux règles de `paires` (contradictions, même photo) : elles ne servent qu'à la liste des candidates, sous leur titre.
+// Un N° déjà porté par une paire présente ne revient pas en « vendu » (la présente gagne).
+export function articlesDe({ paires = [], autres = [], horsVente = [], cle = cleDefaut } = {}) {
   const out = [], vus = new Set();
   for (const p of arr(paires)) {
     if (!p || p.id == null) continue;
-    out.push({ ...p, id: String(p.id), origine: p.origine || 'Vinted', vinted: p.vinted != null ? String(p.vinted) : String(p.id) });
+    out.push({ ...p, id: String(p.id), origine: p.origine || 'Vinted', vinted: p.vinted != null ? String(p.vinted) : String(p.id), statut: p.statut ? statutRelier(p) : 'enVente' });
     const k = cle(p.numero || ''); if (k) vus.add(k);
   }
   for (const a of arr(autres)) {
@@ -164,7 +170,13 @@ export function articlesDe({ paires = [], autres = [], cle = cleDefaut } = {}) {
     const k = cle(brut); if (!k || vus.has(k)) continue;
     vus.add(k);
     out.push({ id: cleAnnonce(a), numero: brut, titre: a.titre || '', photo: a.photo || null, taille: a.taille || '', prix: a.prix != null ? a.prix : null, marque: a.marque || '',
-      compte: a.compte || '', compteNom: a.compteNom || '', place: a.place || '', origine: a.plateforme, vinted: '' });
+      compte: a.compte || '', compteNom: a.compteNom || '', place: a.place || '', origine: a.plateforme, vinted: '', statut: statutAutreSite(a) || 'aConfirmer' });
+  }
+  for (const p of arr(horsVente)) {
+    if (!p || p.id == null) continue;
+    const k = cle(p.numero || ''); if (!k || vus.has(k)) continue;
+    vus.add(k);
+    out.push({ ...p, id: String(p.id), origine: p.origine || 'Vinted', vinted: p.vinted != null ? String(p.vinted) : String(p.id), statut: statutRelier(p) });
   }
   return out;
 }
@@ -239,8 +251,12 @@ export function jugerLien({ annonce, paire, autres = [], numerosDouteux = null, 
   const ecrits = arr(annonce.identites).filter((i) => i && i.sorte === 'reference' && cle(i.numero || '')).map((i) => cle(i.numero));
   const ecritAutre = ecrits.find((x) => x !== n && x !== a) || '';
   if (ecritAutre) doutes.push('reference');
-  if (doutes.length && !(accepte && accepte.doutes)) return { ok: false, confirmer: doutes, numero: n, tailleAnnonce: t.annonce, taillePaire: t.paire, numeroEcrit: ecritAutre };
-  return { ok: true, numero: n, garde, barre, doutes, plusieurs: !!prise };
+  // (15 déc., relier-en-vente) Un article VENDU (vente prouvée) : SA confirmation, qui dit qu'il est vendu — à part des
+  // autres doutes (un « oui » au prix ne vaut jamais un « oui » à « vendu »).
+  const vendu = confirmerVendu(paire, accepte);
+  const aDouter = doutes.length && !(accepte && accepte.doutes);
+  if (vendu || aDouter) return { ok: false, confirmer: [...(vendu ? ['vendu'] : []), ...(aDouter ? doutes : [])], numero: n, tailleAnnonce: t.annonce, taillePaire: t.paire, numeroEcrit: ecritAutre, venduSur: vendu ? String(paire.venduSur || paire.origine || 'Vinted') : '' };
+  return { ok: true, numero: n, garde, barre, doutes, plusieurs: !!prise, vendu: statutRelier(paire) === 'vendu' };
 }
 
 // ── LES CANDIDATES ET LA FILE ──────────────────────────────────────────────
@@ -264,12 +280,12 @@ export function jugerLien({ annonce, paire, autres = [], numerosDouteux = null, 
 //              ambigu, avant: idArticle | null }
 //   `avant` : la SEULE candidate mise en avant — « même photo · sûr », unique, sans aucun doute,
 //   sans refus, sans deuxième N°. Jamais posée sur une ressemblance, jamais reliée sans son toucher.
-export function construireLiaison({ autres = null, paires = null, memePhoto = null, journal = {}, faits = {}, numerosDouteux = null, numerosConnus = null, cle = cleDefaut, marqueDe = null, pistes = null } = {}) {
+export function construireLiaison({ autres = null, paires = null, horsVente = null, memePhoto = null, journal = {}, faits = {}, numerosDouteux = null, numerosConnus = null, cle = cleDefaut, marqueDe = null, pistes = null } = {}) {
   const vide = { lu: false, entrees: [], file: [], relies: [], propres: [], articles: [], contradictions: [], compteur: { aRelier: 0, surs: 0, aVerifier: 0, plusTard: 0, contradictions: 0 }, parCle: new Map() };
   if (!Array.isArray(autres) || !Array.isArray(paires)) return vide;
   const J = objet(journal) || {};
   autres = autres.map((a) => annonceLue(a, J, cle, faits));
-  const articles = articlesDe({ paires, autres, cle });
+  const articles = articlesDe({ paires, autres, horsVente, cle });
   const parId = new Map(), parNum = new Map();
   for (const p of articles) {
     parId.set(String(p.id), p);
@@ -309,7 +325,8 @@ export function construireLiaison({ autres = null, paires = null, memePhoto = nu
     // Chaque candidate porte SON jugement (la carte montre une taille différente en ambre, sans phrase).
     const candidats = ph ? ph.candidats.map((c) => ({ ...c, jugement: jugerLien({ annonce: a, paire: c.paire, autres, numerosDouteux, cle, marqueDe }) })).filter((c) => !['identite', 'sans-numero', 'annonce-reliee'].includes(c.jugement.refus)) : [];
     let avant = null;
-    if (candidats.length === 1 && !ph.ambigu && candidats[0].niveau === 'sur') {
+    // (15 déc.) Mise en avant : un article EN VENTE seulement (jamais « à confirmer », ni vendu, ni hors ligne).
+    if (candidats.length === 1 && !ph.ambigu && candidats[0].niveau === 'sur' && estEnVente(candidats[0].paire)) {
       const j = candidats[0].jugement;
       if (j.ok && !j.doutes.length && !j.plusieurs && !j.barre) avant = String(candidats[0].paire.id);
     }
@@ -392,7 +409,7 @@ export function candidatesPour(entree, articles, { q = '', taille = '', autres =
       if (!mots.every((m) => texte.includes(m))) continue;
     }
     const rang = exact ? 0 : c ? (c.niveau === 'sur' ? 1 : c.raison === 'publiee' ? 3 : 2) : 4;
-    out.push({ paire: p, exact, niveau: c ? c.niveau : '', raison: c ? c.raison : null, photoAutre: c ? c.photoAutre : '', photoVinted: c ? c.photoVinted : '', rang, proche: proximite(a, p) });
+    out.push({ paire: p, exact, niveau: c ? c.niveau : '', raison: c ? c.raison : null, photoAutre: c ? c.photoAutre : '', photoVinted: c ? c.photoVinted : '', rang, proche: proximite(a, p), statut: statutRelier(p) });
   }
   out.sort((x, y) => x.rang - y.rang || y.proche - x.proche || String(x.paire.numero || '').localeCompare(String(y.paire.numero || ''), 'fr', { numeric: true }) || String(x.paire.id).localeCompare(String(y.paire.id)));
   return out;
@@ -679,7 +696,8 @@ export function propositionsDe(res, { cle = cleDefaut, marqueDe = null, numerosD
     if (!choix) {
       niveau = 'verifier';
       const t = tailleDe(e.annonce);
-      const l = candidatesPour(e, res.articles, { taille: t.taille, autres: res.autres || [], cle });
+      // (15 déc.) La proposition d'une rangée se choisit parmi les articles EN VENTE seulement.
+      const l = candidatesPour(e, res.articles, { taille: t.taille, autres: res.autres || [], cle }).filter((c) => estEnVente(c.paire));
       const p1 = l[0], p2 = l[1];
       if (!p1) continue;
       if (p2 && p2.rang === p1.rang && p2.proche === p1.proche) continue;          // à égalité : aucune présélection
