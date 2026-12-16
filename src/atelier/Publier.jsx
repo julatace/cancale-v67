@@ -30,6 +30,7 @@ import { feuilleAussi } from '../publier/aussi.js';
 import { reponsesSite, ebayDepuisFiche, champsEbay } from '../publier/arbres.js';   // (16 déc., fiche-sites) SES choix de la fiche, site par site
 import { useChampsSite } from '../publier/FicheSites.jsx';
 import { lireAspectsEbay } from '../publier/arbresLecture.js';
+import { depuisVinted } from '../publier/tables.js';
 import { faEntree, faCle } from '../enAttente/fileAussi.js';
 import { lireFileAussi, mettreEnFileAussi, annulerFileAussi, demanderEnLigneAussi } from '../enAttente/fileAussiApp.js';
 import { replierModifsFiches } from '../publier/fichesModifsApp.js';
@@ -179,7 +180,13 @@ export default function PublierAtelier({ M: M0, ficheId, numero, photo = '', nPh
 
   // CE QUI RETIENT un site AVANT tout envoi (rien ne part) : la porte, un champ obligatoire, la catégorie eBay.
   // SES choix de la fiche (« Sur chaque site ») pour un site : catégorie (libellés + identifiant) et champs du formulaire.
-  const repFiche = (f, site) => (site === 'leboncoin' || site === 'vestiaire' ? reponsesSite(f, site, site === 'leboncoin' && Array.isArray(champsLbc) ? champsLbc : []) : {});
+  // + la catégorie de VRM qui correspond à l'IDENTIFIANT Vinted choisi dans l'arbre (la table, par identifiant — jamais par le titre) :
+  // c'est elle que l'agent pose sur Leboncoin et Vestiaire.
+  const repFiche = (f, site) => {
+    if (site !== 'leboncoin' && site !== 'vestiaire') return {};
+    const d = depuisVinted(f && f.catalogId);
+    return { ...(d && d.cle ? { categorie: d.cle } : {}), ...reponsesSite(f, site, site === 'leboncoin' && Array.isArray(champsLbc) ? champsLbc : []) };
+  };
   const avantDe = (site, f = fiche) => {
     const uid = choix && choix[site]; if (!uid) return null;
     const v = verdict(site, uid);

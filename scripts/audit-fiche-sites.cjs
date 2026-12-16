@@ -127,11 +127,22 @@ async function controles(racine, bavard) {
     dit(jl && jl.job.reponses['leboncoin|categorieId'] === '53' && jl.job.reponses['leboncoin|univers'] === 'Homme' && jl.job.reponses['leboncoin|etat'] === 'Très bon état', 'la VRAIE faDemande : la tâche Leboncoin porte l’identifiant et les champs choisis', JSON.stringify(jl));
     dit(jv && jv.job.reponses['vestiaire|categorieId'] === 's1' && jv.job.reponses['vestiaire|sous'] === 'Vestes', 'la VRAIE faDemande : la tâche Vestiaire porte l’identifiant et la sous-catégorie', JSON.stringify(jv));
   } else dit(false, 'src/enAttente/fileAussi.js (faDemande) et src/atelier/publier.js (demandesFile) se chargent');
+  // L'identifiant Vinted choisi dans l'arbre ⇒ la catégorie de VRM (table, par identifiant) ⇒ l'agent sait publier Leboncoin et Vestiaire.
+  const AU = await import('file://' + path.join(R, 'src/publier/aussi.js')).catch(() => null);
+  const TB = await import('file://' + path.join(R, 'src/publier/tables.js')).catch(() => null);
+  if (AU && TB && FA) {
+    const fx = { id: 'eabc12345', numero: '217', titre: 'Baskets blanches', marque: 'Nike', taille: '42', etat: 'Très bon état', couleurs: ['Blanc'], categorie: 'Hommes > Chaussures > Baskets', catalogId: '1242', description: 'Belle paire.', prix: 60 };
+    const ph = [0, 1, 2].map((i) => 'data:image/jpeg;base64,AAAA' + 'A'.repeat(i));
+    const d = TB.depuisVinted(fx.catalogId);
+    const sans = AU.feuilleAussi(FA.faEntree(fx, ph), { sites: ['leboncoin'], reponses: {}, pct: {}, deja: { leboncoin: false } });
+    const avec = AU.feuilleAussi(FA.faEntree(fx, ph), { sites: ['leboncoin'], reponses: d && d.cle ? { categorie: d.cle } : {}, pct: {}, deja: { leboncoin: false } });
+    dit(sans.sites.leboncoin.etat === 'a-choisir' && avec.sites.leboncoin.etat === 'pret', 'l’identifiant Vinted de l’arbre donne à l’agent la catégorie de Leboncoin (sans lui : « à choisir »)', [sans.sites.leboncoin.etat, avec.sites.leboncoin.etat]);
+  }
 
   // ── 7. Le câblage (code sans commentaires) ──
   const P = sansCommentaires(lireTexte(racine, 'src/atelier/Publier.jsx'));
-  dit(/const repFiche = [^\n]*reponsesSite\(/.test(P) && /\.\.\.repFiche\(f, site\)/.test(P) && /\[s, \{ \.\.\.repFiche\(f, s\)/.test(P) && /reponses: rep, attendre/.test(P),
-    'Publier : SES choix de la fiche entrent dans la tâche (avant et à l’envoi), SES réponses aux questions passent devant');
+  dit(/const repFiche = [\s\S]{0,500}reponsesSite\(/.test(P) && /const d = depuisVinted\(f && f\.catalogId\);[\s\S]{0,80}d && d\.cle \? \{ categorie: d\.cle \}/.test(P) && /\.\.\.repFiche\(f, site\)/.test(P) && /\[s, \{ \.\.\.repFiche\(f, s\)/.test(P) && /reponses: rep, attendre/.test(P),
+    'Publier : SES choix de la fiche (et la catégorie VRM de l’identifiant Vinted) entrent dans la tâche, avant et à l’envoi ; SES réponses passent devant');
   dit(/ebayDepuisFiche\(f0, /.test(P) && /preparerEbayEnAttente\(M, f, \{ categorie: cat, \.\.\.\(deFiche && Object\.keys\(deFiche\.aspects\)\.length \? \{ aspects: deFiche\.aspects \}/.test(P) && /const cat = \(deFiche && deFiche\.categorie\) \|\|/.test(P),
     'Publier : eBay prend la catégorie de la fiche et SES caractéristiques');
   const S = sansCommentaires(lireTexte(racine, 'src/enAttente/sites.js'));
@@ -163,6 +174,7 @@ const MUTATIONS = [
   ['api/_lib/ebay-arbre.js', "if (!c) return { status: 502,", "if (false) return { status: 502,"],
   ['src/atelier/Publier.jsx', "    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses: rep, attendre });", '    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses, attendre });'],
   ['src/atelier/Publier.jsx', "const cat = (deFiche && deFiche.categorie) ||", 'const cat ='],
+  ['src/atelier/Publier.jsx', "return { ...(d && d.cle ? { categorie: d.cle } : {}), ...reponsesSite(", 'return { ...reponsesSite('],
   ['src/enAttente/sites.js', "  return brouillon(M, f, prix, urls, categorie, aspects);", '  return brouillon(M, f, prix, urls, categorie);'],
   ['src/ecrans/Ebay.jsx', 'if (n && x) aspects[n] = x;', 'void n; void x;'],
 ];
