@@ -3672,3 +3672,11 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 ## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
 
 - **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, chrome-web-store, fusion)
+
+- **15 déc. · Relier : d'abord les articles en vente (relier-en-vente)** : en vente seuls par défaut ; « à confirmer » (> 24 h) à part ; vendus (PROUVÉS) repliés, « Vendu sur Vinted — supprime l'annonce Leboncoin », relier un vendu = question, puis SON geste de suppression · `2026-12-15-relier-en-vente.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, chrome-web-store, fusion)
+
+- **15 déc. · Annonces et Vestiaire : chaque nombre = sa liste (annonces-vc-parfait)** : sites de l'ordinateur = rangées du tableau (statuts) ; « à confirmer » jamais En ligne (`ETATS_FILTRE`) ; rangées Leboncoin lisibles ; gouttières, pilules entières · `2026-12-15-annonces-vc-parfait.md` · geste : aucun.

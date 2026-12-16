@@ -1,0 +1,123 @@
+# Chrome Web Store listing — texts to paste (English)
+
+> 15 Dec 2026 · extension **5.655.0** · package `public/VRM-extension-webstore.zip`.
+> French texts and the step-by-step guide: `fiche-fr.md`, `LISEZMOI.md`.
+> ⚠️ The package has no `_locales` folder yet, so the Store shows ONE listing language (French, from the manifest).
+> These English texts are used for the **reviewer notes**, the **permission justifications** (English is fine there)
+> and, later, an English listing once a version ships `_locales/en` (that changes the package: a new version).
+> Every permission and site of the manifest has its line below, between backticks: `audit-web-store.cjs` turns red
+> if one is missing.
+
+---
+
+## 1. Store listing
+
+**Name** (read from the package): VRM — outil du revendeur · for an English listing: *VRM — the reseller's toolkit*
+
+**Summary** (≤ 132 characters; 121 here):
+<!-- resume -->
+Connect your Vinted, Leboncoin, eBay and Vestiaire accounts to VRM: listings, sales, parcels and labels, from your browser.
+<!-- /resume -->
+
+**Description**:
+<!-- description -->
+VRM is the management tool for second-hand resellers (https://vrm.center). This extension connects the VRM app to your own Vinted, Leboncoin, eBay and Vestiaire Collective accounts, from your browser: nothing left to copy by hand.
+
+Who it is for: second-hand sellers who run one or more accounts on these sites and want their sales, parcels and figures in one place.
+
+What it does for you
+• It files in your VRM space what these sites already show about your own activity when you open them: listings, sales, purchases, messages, offers, balances, shipping labels.
+• It fetches the shipping labels of your sales, ready to print with the item's storage number.
+• It reads the pickup codes of your parcels and their carrier status.
+• On your click in VRM: fill in or publish a listing on Leboncoin, eBay or Vestiaire Collective, repost or edit a Vinted listing, lower or restore a price, hide or show a listing, set holiday mode, reply to a message, accept, decline or make an offer, generate a shipping label.
+• Only if you switch them on in VRM (off by default): accept Vinted offers above the minimum price you set, answer offers step by step without ever going below your floor, lower a price by YOUR rule after a few days without a sale, hide on Vinted a listing whose sale is proven on another site, send your message to people who favourite your listing.
+• While it acts for you on the site, a screen says so, with "Stop everything".
+
+Its safeguards
+• It only acts for the account signed in to the tab, never another one.
+• At most 50 actions per hour per account (default setting), one request at a time; it stops when the site asks for a pause, and at once at the first anti-bot check.
+• It never reads the password of your reseller accounts nor your browsing history.
+• What it reads goes only to YOUR VRM account. Nothing is sold, nothing is used for advertising.
+
+A VRM account is required (vrm.center). What the extension reads and sends: https://vrm.center/legal/extension.html
+
+VRM is an independent tool, not affiliated with nor endorsed by Vinted, Leboncoin, eBay or Vestiaire Collective.
+<!-- /description -->
+
+**Category**: Productivity → **Tools** (or *Workflow & Planning*). Never "Shopping".
+**Images** (in `docs/web-store/images/`, invented data): `icone-128.png`; screenshots `en-capture-1-journee.png` …
+`en-capture-5-extension.png` (1280 × 800); `en-tuile-440x280.png`; `en-tuile-1400x560.png`.
+
+---
+
+## 2. Privacy practices
+
+### Single purpose
+<!-- objectif -->
+Connect the user's own reseller accounts (Vinted, Leboncoin, eBay, Vestiaire Collective) to their VRM space: file in VRM their selling activity read on these sites, and carry out on these accounts the selling actions they order from VRM.
+<!-- /objectif -->
+
+### Permission justifications
+
+| permission | justification |
+|---|---|
+| `cookies` | Read Vinted session cookies (access_token_web, refresh_token_web, anon_id) to know which Vinted account is signed in and act only on its behalf; these tokens are stored in the user's VRM space to carry out the actions they order. No other cookie is read. |
+| `storage` | Keep the extension state between two service-worker wake-ups: VRM session, hourly action-cap counters, pending commands, task dates. |
+| `unlimitedStorage` | Never lose that state because the 10 MB local storage is full: a refused write would forget a safety pause or cap. Nothing is sent anywhere because of it. |
+| `alarms` | Restart periodic tasks: account reading (every 10 to 20 minutes), pending photos, VRM session renewal. |
+| `scripting` | Run, in the Vinted, Leboncoin or Vestiaire Collective tab the user already opened, the reads and actions they order, from the page itself (same origin, same cookies). Only files and functions of the package are executed. |
+| `tabs` | Find the site or VRM tab already open, open the useful page (VRM, listing form) when the user asks, and tell VRM which reseller sites are open in this browser (yes or no, without their address); tab addresses are neither kept nor sent. |
+| `downloads` | Recognise the PDF of a shipping label the user downloads from Vinted, to file it with the sale, and save the files the user asks for (PDF labels, settings backup); every other download is ignored. |
+| `contextMenus` | Add "Connect to VRM" and "Extension status" to the right-click menu of the extension icon. No other menu, no page reading. |
+| `power` | Keep the computer awake (the screen may turn off) only while an automation the user switched on is running and their "Keep the computer awake" setting is on; released otherwise. |
+| `notifications` | Tell the user on their computer about an event on THEIR accounts (for example Vestiaire Collective approving or rejecting one of their listings, an account paused for safety); a click opens VRM. No advertising. |
+
+### Host permissions (one box: paste this table as text)
+
+| site | justification |
+|---|---|
+| `https://*.vinted.fr/*`, `https://*.vinted.com/*`, `https://*.vinted.it/*`, `https://*.vinted.de/*` | The user's Vinted accounts: read their activity, carry out their actions. |
+| `https://*.vinted.net/*` | The photos of their Vinted listings (Vinted image server), to attach them to the same listing on another site. |
+| `https://*.amazonaws.com/*` | Vinted and Vestiaire Collective serve shipping-label PDFs from Amazon S3 storage; the extension downloads them to file them with the sale. |
+| `https://*.leboncoin.fr/*` | The user's Leboncoin accounts. |
+| `https://*.ebay.fr/*`, `https://*.ebay.com/*` | The user's eBay accounts: prepare a listing from VRM, fetch the label of a sale. |
+| `https://i.ebayimg.com/*` | Public photos of THEIR eBay listings: only a photo fingerprint (never the image, no cookie), to recognise the same photo as a Vinted listing. |
+| `https://*.vestiairecollective.com/*` | The user's Vestiaire Collective accounts: read their activity, publish or re-read the listing they post from VRM. |
+| `https://www.mondialrelay.fr/*`, `https://www.mondialrelay.be/*`, `https://ws.chronopost.fr/*`, `https://carrier.vintedgo.com/*` | Read the public status of parcels the user is waiting for (tracking number) when the VRM server cannot; at most 12 reads per hour per carrier. |
+| `https://www.chronopost.fr/tracking-no-cms/*`, `https://vintedgo.com/*` (content scripts only) | On a tracking page the user opened, read only the page address (the tracking number), never its content. |
+| `https://lgonxzrzjcqthjtbdpzo.supabase.co/*` | VRM's database, where the user's space is stored (European Union). |
+| `https://vrm.center/*` | The VRM app, which drives the extension; the latest version number; a signed configuration made of DATA only (read paths, field names, status translations), read at most every 6 hours. |
+| optional (`optional_host_permissions`): `https://getkops.com/*`, `https://*.getkops.com/*`, `https://v-tools.com/*`, `https://*.v-tools.com/*`, `https://kops.gg/*`, `https://*.kops.gg/*` | Requested ONLY when the user switches it on (extension settings, then Chrome's "Allow"): read, in their own space on the buying tool they use, their purchases and tracking numbers to file them in VRM. Switched off ⇒ permission given back to Chrome. |
+
+### Remote code
+"**No, I am not using remote code**." All code ships in the package; scripts placed in pages (`inject.js`,
+`lbc-inject.js`, `vc-inject.js`, `vrm-badge.js`) are package files; `chrome.scripting` only runs package files and
+functions. What comes from vrm.center (commands, signed configuration) is data checked against an allow-list, never
+executed.
+
+### Data usage (checkboxes)
+
+| category | tick | what it is in VRM |
+|---|---|---|
+| Personally identifiable information | ✅ | VRM account e-mail, reseller account usernames; buyers' name and delivery address on orders |
+| Health information | ❌ | — |
+| Financial and payment information | ✅ | sale and purchase amounts, Vinted wallet balance (never a card number) |
+| Authentication information | ✅ | reseller account session tokens, VRM session; VRM e-mail and password typed in the extension (sent once to VRM's sign-in service, never stored) |
+| Personal communications | ✅ | messages of sale conversations |
+| Location | ❌ | — (a pickup point address is a shop's, stored with the order) |
+| Web history | ❌ | tab addresses are read on the device to find a tab, never kept nor sent |
+| User activity | ✅ | the extension reads the network responses Vinted, Leboncoin and Vestiaire Collective send to the page; no keystrokes, no clicks recorded |
+| Website content | ✅ | listings, orders, photos, labels |
+
+### Certifications (tick all three) · Privacy policy URL
+`https://vrm.center/legal/extension.html`
+
+---
+
+## 3. Test instructions (for Google's reviewer)
+<!-- test -->
+Sign in at https://vrm.center with the demo account below (it holds no real data). Install the extension, then open vinted.fr while signed in to any Vinted seller account: the VRM logo card appears on the page and the VRM app lists that account's listings and sales. Every action on a site is started by the user from VRM; automations are off by default and capped (50 actions per hour, one request at a time, stop at the first captcha). The extension acts only for the account signed in to the tab.
+<!-- /test -->
+
+## 4. Distribution
+Free · **Unlisted** (installable with the link only; same review as a public listing) · all regions.
