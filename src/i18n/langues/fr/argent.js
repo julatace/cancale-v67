@@ -78,10 +78,10 @@ export default {
   "ac.obj.reste": "encore",
   "ac.obj.jours": { one: "jour restant", other: "jours restants" },
   "ac.obj.mesure.ca": "Sur le vendu : la date de la vente compte.",
-  "ac.obj.mesure.recu": "Sur le reçu : la date du versement compte.",
+  "ac.obj.mesure.recu": "Sur le reçu : la date de réception compte.",
   "ac.obj.mesure.benefice": "Sur le bénéfice brut : seules les ventes au prix d’achat connu comptent.",
   "ac.obj.mesure.ventes": "Sur le nombre de ventes du mois.",
-  "ac.obj.aDater": { one: "{n} vente sans date de versement : hors du reçu.", other: "{n} ventes sans date de versement : hors du reçu." },
+  "ac.obj.aDater": { one: "{n} vente finalisée sans date lue : hors du reçu.", other: "{n} ventes finalisées sans date lue : hors du reçu." },
 
   "ac.dr.titre": "Ta déclaration de revenus",
   "ac.dr.titreAnnee": "Ta déclaration de revenus {annee}",
@@ -98,7 +98,7 @@ export default {
   "ac.dr.source": { one: "= ventes reçues en {annee} · {n} vente", other: "= ventes reçues en {annee} · {n} ventes" },
   "ac.dr.ventes": { one: "{n} vente", other: "{n} ventes" },
   "ac.dr.aDaterSur": "Vendues et finalisées cette année",
-  "ac.dr.horsADater": { one: "{n} vente sans date de versement ({x}) : hors total", other: "{n} ventes sans date de versement ({x}) : hors total" },
+  "ac.dr.horsADater": { one: "{n} vente finalisée sans date lue ({x}) : hors total", other: "{n} ventes finalisées sans date lue ({x}) : hors total" },
   "ac.dr.horsPasSu": "{x} pas lu : hors total",
   "ac.dr.horsIllisibles": { one: "{n} mois au chiffre illisible : hors total", other: "{n} mois au chiffre illisible : hors total" },
   "ac.dr.horsNonComptees": { one: "{n} vente dont l’argent ne se lit pas : hors total", other: "{n} ventes dont l’argent ne se lit pas : hors total" },
@@ -106,6 +106,8 @@ export default {
   "ac.dr.comment": "Comment c’est calculé",
   "ac.dr.commentNon": "Régime micro BIC, vente de marchandises : le chiffre d’affaires BRUT, sans abattement (les impôts appliquent eux-mêmes les 71 %). Notice 2042-C-PRO lue le 29 octobre 2026.",
   "ac.dr.commentOui": "Versement libératoire : le chiffre d’affaires se reporte à titre d’information, l’impôt est déjà payé avec tes cotisations. Notice 2042-C-PRO lue le 29 octobre 2026.",
-  "ac.dr.commentDate": "Une vente compte l’année de son versement (« Commande finalisée »). Sans date de versement, elle n’est dans aucun mois : elle est dite à part, jamais devinée.",
+  "ac.dr.commentDate": "Une vente compte l’année où l’argent est reçu (« Commande finalisée »). Sans date lue, elle n’est dans aucun mois : elle est dite à part, jamais devinée.",
   "ac.dr.voir": "Le montant, la case et sa source : « Ta déclaration de revenus », plus haut.",
+  // (14 déc., ordi-sobre) une ligne courte par rangée, le détail au toucher
+  "ac.qr.peuCourt": "Pas encore assez de ventes reliées",
 };

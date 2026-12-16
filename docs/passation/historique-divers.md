@@ -3547,6 +3547,226 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **12 déc. · Favoris Vestiaire + robot (ext. 5.627.0, ext-vc-favoris-robot-12dec)** : Stream de la page muet > 2 min ⇒ SA connexion avant le fil (cause probable du 400) ; refus court + « Pourquoi ? », dernier refus dans Santé ; pseudos lus au passage (local) ; robot « Lu, dans VRM : … » (`robotlu`, défaut « tout »). `2026-12-12-ext-vc-favoris-robot.md`. Geste : installer 5.627.0.
 - **12 déc. · Vestiaire comme Vinted, brouillon qui attend (vc-favoris-comme-vinted-12dec)** : « J'aime » Vestiaire dans la fenêtre de Vinted (`vrmActionVc`) ; Favoris, lots lisibles ; republier avec mise en ligne planifiée ⇒ l'écran reste et dit l'heure. `2026-12-12-vc-favoris-comme-vinted.md`. Geste : installer l'extension.
 - **13 déc. · Tuto « Relier ma boîte » avec voix (tuto-boite-13dec)** : feuille animée qui joue les étapes de SA messagerie, voix du navigateur (jamais compacte), légende toujours écrite ; iCloud + étape transporteurs. `2026-12-13-tuto-boite.md`. Geste : aucun.
+- **13 déc. · Publiée sans filigrane ⇒ VRM propose un N° (sans-filigrane-13dec)** : SA décision remplace, pour CE cas, le N° neuf muet et « aucune suggestion » du 11 déc. ; Ma journée demande, SON « Oui » (ou SON N°, refusé si pris ⇒ autre N° proposé, ou « B… ») le pose. `2026-12-13-sans-filigrane.md`. Geste : aucun.
+- **13 déc. · Leboncoin : boîte entière, catégories par chemin (ext. 5.643.0, lbc-boite-categories-13dec)** : toute la liste de la messagerie dans Messages (plus seulement les fils ouverts), plus jamais en `lbcraw` ; chemin Vinted → catégorie Leboncoin mesurée, rubrique tenue au dépôt. `2026-12-13-lbc-boite-categories.md`. Geste : installer l'extension.
+- **13 déc. · Pop-up en île, aux couleurs du thème (ile-retour-13dec)** : SA décision (« c'est des pop-up comme ça. Parfait ») : la capsule fine d'avant le 12 déc. revient pour TOUTES les notifications (une file, `src/natif/ile.js`), fond = carte du thème, texte = son encre ; remplace la carte d'iPhone du 12 déc. `2026-12-13-ile-retour.md`. Geste : aucun.
+- **13 déc. · Sortir de Paramètres ramène à l'accueil (sortir-parametres-13dec)** : la croix du Menu ne ramène plus dans Paramètres (boucle de sa vidéo), le prénom partout, « Enregistrement… » seulement après SON geste. `2026-12-13-sortir-parametres.md`. Geste : aucun.
+- **13 déc. · « L'acheteur a annulé » lu dans l'e-mail (annulation-email-13dec)** : SA décision fait l'exception à « Commande mise à jour sans action » : annulation CONSTATÉE, reliée par la conversation du lien (jamais le titre) ⇒ `vente_annulee_email_{tx}` ; l'app la voit revenue (stock, hors à expédier et CA) sauf liste relue après. `2026-12-13-annulation-email.md`. Geste : aucun.
+- **13 déc. · Ma journée : indicateurs jour · semaine · mois (stats-journee-13dec)** : CA, ventes, panier, bénéfice, délai, marge, top marque ; au mois CA/jour, ventes/jour, écoulement — chacun de son propriétaire, « — » si pas su. `2026-12-13-stats-journee.md`. Geste : aucun.
+- **13 déc. · Statistiques d'achats (stats-achats-13dec)** : SA demande (« combien je dépense par jour, par marque ») : Achats ⋯ et Argent → Statistiques, une source `vrm_achats_stats` (annulés écartés, prix manquant ⇒ « au moins », marque lue ou « pas lue »). `2026-12-13-stats-achats.md`. Geste : aucun.
+- **13 déc. · Compta : chaque année, lecture des dates + estimation (compta-estimation-13dec)** : SA décision : « 12 ventes datées sur 67 · lecture en cours » par année ; vente Vinted pas encore datée placée au mois de VENTE, « dont X € estimés » à part ; URSSAF à déclarer et registre STRICTS, l'estimation dite à côté. `2026-12-13-compta-estimation.md`. Geste : aucun.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **13 déc. · Ventes et Achats comme Kops (ligne-transport)** : sous chaque vente SON transporteur (logo + nom, JAMAIS le point relais — sa décision), sous chaque achat en route le transporteur et SON point d'arrivée (suivi de SA transaction) ; statuts sur une ligne ; ext. 5.645 : le point de « Détails » (nouvelle adresse de Vinted) lu, l'adresse APPRISE de sa page. `2026-12-13-ligne-transport.md`. Geste : installer l'extension.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **13 déc. · Bordereau sans N° ⇒ « N° ? » + le titre (tampon-n-inconnu)** : SA décision remplace le 5 déc. (« l'état, jamais le titre ») ; `texteDuCartouche`, `audit-tampon-sans-num`. Geste : aucun.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · E-mails et notifications des bilans (fix-mails-bilan-masse)** : part des bilans prise sur le plafond Brevo du JOUR, tenu en base (`vrm_emails_jour`), dimanche Leboncoin seul + langue, colis à retirer relus comme le widget, clients partis/cycle bornés · `historique-securite-base-serveur.md` · geste : aucun.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · Extension sobre (ext. 5.646.0) + intégration des lots du 13 déc. (`claude/integration-14dec`)** : panneau sobre, aucun garde-fou touché ; indicateurs d'Aujourd'hui sans « ≥ » (manque nommé, bénéfice semaine ⇒ Ma semaine). `2026-12-14-extension-sobre.md`. Geste : installer l'extension.
+
+(Déplacée de CLAUDE.md §9 le 14 déc., intégration)
+- **14 déc. · Filigrane « 0/4 » réparé, « Mes articles », île « Reconnu » (filigrane-dossiers-14dec)** : `creerArticleEnAttente` relit par `chargerPublie` (plus de fiche perdue avant 500 ms), dossiers marqués relus une fois ; « + » → Mes articles (photo, prix, sites, état) · `2026-12-14-filigrane-dossiers.md` · geste : aucun.
+- **14 déc. · Stock : vendue ET expédiée (prouvée par identité) ⇒ sortie seule (N° 213)** : la vente ne se bloque plus elle-même, « Colis fait » ne masque plus le dépôt, relais/en route lus ; « Annuler » ; `audit-sortie-seule`. `historique-interface-stock.md`. Geste : aucun.
+
+(Raccourcies dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Automatismes de l'extension réparés, ext. 5.647.0 (ext-automatismes-14dec)** : sept lots fusionnés en une version — favoris (cloche relue par l'agent `agentcloche`, famine, refus passagers, « à vérifier » relus), republication (prix, coffre, planifiées), offres (gardes au geste, relectures), baisses coupées, cadence, coupures, captures en CAS · `docs/passation/2026-12-14-ext-automatismes-*.md` · geste : installer 5.647.0.
+- **14 déc. · Comptes vus seulement dans ses mails (comptes-par-mails-14dec)** : `api/_lib/compte-mail-vu.js` (dans `email-inbound`, 12 fonctions), Mes comptes « à connecter » (extension, Kops, VTools, plus tard, pas à moi), une suggestion en bas d'Aujourd'hui au téléphone si la liste des comptes est LUE · `src/comptesParMails.js`, banc et audit `comptes-par-mails` · geste : aucun.
+
+(Raccourcie dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Factures simples** : « Envoyée le … à … » seulement depuis la trace du serveur d'envoi (`traceEnvoi`), pilules À envoyer · Envoyées · Toutes ; facture PDF/aperçu CARRÉE noir sur blanc, une police, toutes les mentions ; e-mail court par défaut + SON objet/texte ({prénom} {numéro} {montant}, refus d'une variable inconnue) dans Ma facture. `docs/passation/2026-12-14-factures.md`. Geste : aucun.
+
+(Raccourcies dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Achats remboursés** : remboursé prouvé (`achatRembourse`) ⇒ Annulés, une seule place ; colis Irlande sans code : carte « n° + pièce d'identité » ; MR « en cours de retour » = retour prouvé. `docs/passation/2026-12-14-achats-rembourses.md`. Geste : aucun.
+- **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (argent-recu-encaissement)** : barres, bénéfice du mois, case « Ventes finalisées » et bilan e-mail au jour du VERSEMENT (`versees`, `joursAuVersement`), plus au jour de la vente ; sans date ⇒ à dater. `docs/passation/2026-12-14-argent-recu.md`. Geste : ouvrir Ventes une fois.
+
+
+### Extension servie — déplacé de CLAUDE.md §9 le 14 déc. (tel quel)
+
+5.622 republier clair ; 5.620 = 5.619 (robot relié + Kops, sur 5.618 colis déduits) + studio photo (`marquetoutes`, codée en 5.603) + Vestiaire comme Vinted (N° sur les pages, acheteurs ; codée en 5.610)
+(Raccourcie dans CLAUDE.md §9 le 14 déc., intégration : texte complet)
+- **14 déc. · Orion lit toutes les annonces, ext. 5.648.0 (orion-annonces)** : pages du dressing assemblées jusqu'au total de Vinted (`<dressing-pages>`), relais attendu, rien de partiel rangé · `historique-vinted-extension.md` · geste : installer 5.648.0 sur Orion, faire défiler son dressing.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, publier-article)
+
+- **14 déc. · Stock : vendue ET expédiée (prouvée) ⇒ sortie seule, « Annuler » possible** · `historique-divers.md` (N° 213) · geste : aucun.
+- **14 déc. · Ma journée : chiffres en bâtons (jour · semaine · mois, CA, panier, bénéfice)** · `src/aujourdhui/`, `audit-journee-stats` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, barre-laterale)
+
+- **14 déc. · Comptes vus seulement dans ses mails : « à connecter » dans Mes comptes** · `historique-divers.md`, `src/comptesParMails.js` · geste : aucun.
+- **14 déc. · Filigrane « 0/4 » réparé, « Mes articles », île « Reconnu »** · `2026-12-14-filigrane-dossiers.md`, `historique-divers.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, numeros-partout)
+
+- **14 déc. · Extension 5.649.0 = 5.648 de main (Orion) + 5.646 (panneau sobre) + point des achats appris** · `historique-vinted-extension.md` · geste : installer 5.649.0.
+- **14 déc. · Automatismes de l'extension réparés (favoris, republication, offres, baisses, cadence, coupures, captures)** · `2026-12-14-ext-automatismes-*.md`, `historique-divers.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, reprise-apres-rechargement)
+
+- **14 déc. · Argent : « finalisées » = VERSÉES dans le mois (barres, bénéfice, bilan e-mail)** · `2026-12-14-argent-recu.md` · geste : ouvrir Ventes une fois.
+- **14 déc. · Factures simples : « Envoyée le … » lu de la trace d'envoi, pilules À envoyer · Envoyées · Toutes** · `historique-divers.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, vinted-go-codes)
+
+- **14 déc. · Fausse alerte « adresse de Vinted » coupée (sonde-fausse-alerte)** : une adresse en 404 ne sonne que si une donnée manque · `historique-securite-base-serveur.md` · geste : aucun.
+- **14 déc. · Achats remboursés ⇒ Annulés (prouvé), colis Irlande sans code : « n° + pièce d'identité »** · `2026-12-14-achats-rembourses.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, republier-main-cote et chiffres-coherents)
+
+- **14 déc. · Publier un article pas encore posté (publier-article)** : « Publier » sur l'article d'En attente → site → fiche complète ; extension éteinte ⇒ « Enregistrer pour plus tard » (file `vrm_aussi_file`, part seule), annulable, lien « Voir » · `docs/passation/2026-12-14-publier-un-article.md` · geste : aucun.
+- **14 déc. · Orion lit toutes les annonces (pages du dressing assemblées jusqu'au total de Vinted)** · `historique-vinted-extension.md` · geste : ouvrir son dressing sur Orion, défiler jusqu'en bas.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, extension-favoris-vc)
+
+- **14 déc. · Barre latérale de l'ordinateur** : onglets · Gestion · Outils (« Dans l'extension » retiré) ; la carte du compte ouvre un MENU (Mes comptes, Brancher VRM, Paramètres, Communauté, Aide + Scanner, Montants, Présentation nommés) ; un rythme, réduite avec bulles · `docs/passation/2026-12-14-barre-laterale.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, favoris-auto-lots)
+
+- **14 déc. · Reprise après rechargement (reprise-apres-rechargement)** : rechargé ⇒ même écran ET feuille ouverte (Republier/Publier à la main à SON étape, fiche, Publier ailleurs ; `src/reprise/`, identités seules, 30 min) ; l'action en cours revient dans l'île, état RELU dans la file, rien rejoué · `docs/passation/2026-12-14-reprise-apres-rechargement.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, boutons-parfaits)
+
+- **14 déc. · Numéros partout + tampon « <titre> · N° ? » (numeros-partout)** : questions 24 h au plus ; ventes d'après la coupure numérotées (e-mail compris, par SON n°) ; Leboncoin jugé sur la dernière lecture complète de SON compte, « à relier » attend sa liaison ; sans N° sûr le tampon écrit « titre · N° ? » · `historique-numeros.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, numeros-filigrane)
+
+- **14 déc. · Chiffres cohérents (audit #7 #9 #11 #20 #27)** : « prix manquants » nomme sa période (7 j · décembre · novembre · 2026 : une notion) ; seuils micro ≠ DAC7 (statut pas choisi : jamais « Fait ») ; jamais « au moins 0 % » ; Reçu en montant ; Factures/Déclarer sans saut. `docs/passation/2026-12-14-chiffres-coherents.md`. Geste : aucun.
+- **14 déc. · Vinted « <titre> a été livré » + « Ou utilise ce code : » lu (vinted-go-codes)** : code (ligne suivante, 5 langues), lieu, n° du lien de suivi, à retirer — jamais « retiré » ; même ligne que Vinted Go · `historique-colis-retraits.md` · geste : aucun.
+- **14 déc. · Observateur des recettes (ext. 5.650.0)** : SA publication / SON message aux favoris comparés à la recette de VRM (lecture seule). `2026-12-14-extension-favoris-vc.md`.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, annonces-finition-barre)
+
+- **15 déc. · Favoris auto : un lot au lieu du message seul, le robot dit tout (favoris-auto-lots, 5.651.0)** : agent (éteint par défaut) ⇒ 2 articles aimés ou plus par la même personne = UN message de lot (jamais sous les planchers, sinon invitation sans prix) ; « Tu as 4 nouveaux favoris… » → « 2/4 envoyés » → « Fait : … », arrêt = raison + geste, même phrase dans l'app · `2026-12-15-favoris-auto-lots.md` · geste : installer 5.651.0.
+- **14 déc. · Ordinateur sobre comme l'iPhone : colonne centrée, boutons du téléphone** · `historique-interface-stock.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, boutons-parfaits)
+
+- **14 déc. · Republier : un bouton, puis le choix (republier-main-cote)** : « Avec l'extension » (porte dite, éteinte + geste) ou « À la main » (`ChoixRepublier`) ; filigrane posé photo par photo ; galerie : toutes en un partage ; retouche en direct (grand aperçu). `docs/passation/2026-12-14-republier-main-cote.md`. Geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, onglets-sites-partout)
+
+- **15 déc. · N° suit l'article, filigrane sans éclaircir (numeros-filigrane)** : republiée à la main ⇒ attend son lien ; illisible ⇒ « N° X republiée ? » · `2026-12-15-numeros-filigrane.md` · geste : extension 5.652.0.
+- **15 déc. · Favoris auto : le premier tout de suite (20 à 60 s), puis 1 à 2 min (favoris-direct, 5.653.0)** : Julien « Pk 25 mins fait direct », « Fait 1 a 2 mins » ; plafonds et gardes inchangés, le robot dit « J’envoie le premier maintenant » · `2026-12-15-favoris-direct.md` · geste : installer 5.653.0.
+
+(15 déc., déplacée telle quelle de CLAUDE.md §9 — CLAUDE.md sous 60 Ko)
+- **14 déc. · Annonces : barre du bas et finition (annonces-finition-barre)** : la barre d'onglets ne se cache plus que si le clavier est VRAIMENT là (`visualViewport` −120 px) — un champ qui garde le focus sans clavier la cachait pour de bon ; pilules « En ligne · Brouillons · Toutes » avec leur nombre (su seulement sur liste lue), case de 2 chiffres ; titre sur 2 lignes, prix sur la ligne du titre, logo du site au lieu de son nom, cœur seulement s'il y a des favoris. `docs/passation/2026-12-14-annonces-finition.md`. Geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, annonces-vc-parfait et relier-en-vente)
+
+- **14 déc. · Onglets par site** : la rangée « Tous les sites · Vinted · Leboncoin · eBay · Vestiaire » est en haut d'Annonces et Ventes au téléphone (elle n'était que dans une feuille) ; Ventes ordinateur n'insère plus Vinted devant les pilules après coup (un clic sur eBay choisissait Vestiaire) ; un seul site ⇒ sa pilule seule ; Paramètres → « Ranger les onglets par site » / Tout ensemble (cet appareil, choix par écran gardé, pastilles de site intactes). `docs/passation/2026-12-14-onglets-sites.md`. Geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, annonces-vc-parfait et revue-parfaite-b)
+
+- **15 déc. · Zéro défaut (zero-defaut-15dec)** : revue des écrans 390/1512 clair/sombre ; textes (… , « ex. », apostrophes, « » insécables, Retours traduit), Organisation, guichet, titres · `2026-12-15-zero-defaut.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent)
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, republier-modes, 2)
+
+- **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, annonces-vc-parfait, 3e fusion)
+
+- **15 déc. · iPhone : un tout petit panneau ; le robot dit les bordereaux (orion-mini-panneau, 5.655.0)** : iPhone ⇒ plus de grand panneau, « Mis à jour à HH:MM · N annonces · N ventes · N bordereaux » (écritures acceptées, « pas su » = —, jetons du panneau) ; ordinateur : « Lu, dans VRM : 1 bordereau » ; coffre Orion des pages assemblées réparé · `docs/passation/2026-12-15-orion-mini-panneau.md` · geste : installer 5.655.0.
+## Déplacé de CLAUDE.md §9 le 15 déc. 2026 (tel quel, annonces-vc-parfait, 3e fusion)
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, reprise-partout)
+
+- **15 déc. · Boutons parfaits (boutons-parfaits)** : chaque touchable répond à l'appui (cases, pilules, barres 0,97 ; rangées, cellules gris d'appui), aucune cible sous une autre (poignée des feuilles, Stock, fiche), gestes de la fiche sans ardoise au clair ; banc `boutons-parfaits.cjs` · `docs/passation/2026-12-15-boutons-parfaits.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, bilan-dimanche)
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, import-vitesse)
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, revue-parfaite-c, cinquième merge)
+
+- **15 déc. · Revue parfaite B (Annonces, Stock, sites)** : colonne N° d'Annonces réservée (les prix ne bougent plus, banc en CI) ; capsule de choix dans l'écran au téléphone ; Stock Vinted et Catalogue : N° à lettres triés, « 007 » retirable · `2026-12-15-revue-parfaite-b.md` · geste : aucun.
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, bilan-dimanche, fusion)
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, vitesse-par-site, fusion)
+
+- **15 déc. · Relier : d'abord les articles en vente (relier-en-vente)** : en vente seuls par défaut ; « à confirmer » (> 24 h) à part ; vendus (PROUVÉS) repliés, « Vendu sur Vinted — supprime l'annonce Leboncoin », relier un vendu = question, puis SON geste de suppression · `2026-12-15-relier-en-vente.md` · geste : aucun.
+
+- **15 déc. · Annonces et Vestiaire : chaque nombre = sa liste (annonces-vc-parfait)** : sites de l'ordinateur = rangées du tableau (statuts) ; « à confirmer » jamais En ligne (`ETATS_FILTRE`) ; rangées Leboncoin lisibles ; gouttières, pilules entières · `2026-12-15-annonces-vc-parfait.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, reprise-partout, fusion)
+
+- **15 déc. · Achats dans Ma journée (stats-achats-2)** : section « Achats » (tuiles, période de la page), plus de feuille à part ; coefficient ESTIMÉ par marque LUE par défaut (repli < 5 dit), jamais le prix d'un article ; parcours avant le calcul (relier ? comptes ?) ; « Dépense » dans le « + » · `docs/passation/2026-12-15-stats-achats.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, reprise-partout, fusion)
+
+
+- **15 déc. · Revue parfaite C (revue-parfaite-c)** : Paramètres → Abonnement ne plante plus (aidant sans `liens` ⇒ pas su) ; « pas su » jamais « 0 » ni « Tout va bien » ; fraîcheur traduite (`src/fraicheurTextes.js`, `masque` = drapeau, `ageLecture` serveur intact) ; E-mails, Favoris, Argent, Paramètres, Parrainage, Menu · `2026-12-15-revue-parfaite-c.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent, fusion)
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, chrome-web-store, fusion)
+
+
+
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent, fusion 2)
+
+
+- **15 déc. · Chrome Web Store « non répertoriée » (chrome-web-store)** : paquet `public/VRM-extension-webstore.zip` (manifeste à la racine, même code que le zip, refait par `zip-extension.cjs`), aucun changement de l'extension ; fiches FR/EN, images, lien boutique validé (`EXTENSION_STORE_URL` vide ⇒ zip) ; pas de `key` (l'identifiant s'apprend par le pont) ; `audit-web-store` · `docs/web-store/LISEZMOI.md` · geste : publier.
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, republier-modes)
+
+- **15 déc. · Achats dans Ma journée (stats-achats-2)** : section « Achats » (tuiles, période de la page), plus de feuille à part ; coefficient ESTIMÉ par marque LUE par défaut (repli < 5 dit), jamais le prix d'un article ; parcours avant le calcul (relier ? comptes ?) ; « Dépense » dans le « + » · `docs/passation/2026-12-15-stats-achats.md` · geste : aucun.
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent, fusion 3)
+
+
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
+
+- **15 déc. · Republier : « À la main » ou « Automatique » (republier-modes, 5.663.0)** : Automatique = en ligne → brouillon (coffre + brouillon, l'ancienne RESTE ; « Brouillons à valider » → « Valider » supprime PUIS met en ligne) ou en ligne → en ligne (la séquence entière) ; extension absente ⇒ éteint + geste · `2026-12-15-republier-modes.md` · geste : installer 5.663.0.
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
+
+- **15 déc. · Argent reçu, pas « versement » (dates-argent)** : textes en 5 langues « Vendue le · Argent reçu le · en attente » (virement = la banque, « versement libératoire » gardé) ; eBay daté à la commande payée, jamais au virement vers la banque ; « Pourquoi ? » de Combien je déclare ; `audit-argent-recu` · `docs/passation/2026-12-15-dates-argent.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-main-photos-3)
+
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, fusion de main)
+
+- **15 déc. · Reprise partout (reprise-partout)** : rechargée, l'app rouvre 32 feuilles et parcours (conversation, scanner, séries Relier, Modifier les articles, Paramètres, Stock, Organisation, Favoris…) par identité, lieu, 30 min, rien rejoué · `docs/passation/2026-12-15-reprise-partout.md` · geste : aucun.
+
+- **15 déc. · Republier à la main : plus de coins blancs, plusieurs articles guidés, retouches montrées (repub-main-photos)** : photo tournée agrandie juste assez (`couvrirRotation`, app = extension 5.658) ; la file des articles gardée au rechargement (identités) et visible « Article 2/3 · N° 13 » ; 5 retouches modérées rendues sur SA photo, filigrane toujours relu ; feuille au langage v4, étapes repliées, avant/après, photos des suivants préparées d'avance, compteur mesuré, kit marqué, reprise à chaque étape · `docs/passation/2026-12-15-repub-main-photos.md` · geste : installer 5.664.0.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-sites-3)
+
+
+
+
+
+- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, publier-prepare-robot-4)
+
+
+
+
+- **15 déc. · Délai de vente par site (vitesse-par-site)** : par MODÈLE (statistique, jamais une identité), médiane mise en ligne → vente de SES ventes, Vinted · Leboncoin · eBay · Vestiaire, « sur N », « — » sous 3, « pas lu » ≠ 0, aucun prix ; fiche, Publier ailleurs, Argent → Statistiques (`src/vitesseSites.js`) · `2026-12-15-vitesse-par-site.md` · geste : aucun.
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/bilan-dimanche-15dec, fusion de main)
+
+- **15 déc. · Bilan du dimanche (bilan-dimanche)** : la notification du dimanche soir (cron du soir existant, AUCUN second cron) dit vendu · bénéfice brut « (2 sur 3) » · colis · « +N gestes » · qui dorment (90 car., par priorité) ; Ma semaine les nomme (`src/gestesSemaine.js` : colis, prix d'achat, qui dorment) ; sa ligne « Bilan du dimanche » dans Notifications · `docs/passation/2026-12-15-bilan-dimanche.md` · geste : aucun.
+
+- **15 déc. · Republier sur Leboncoin et eBay (repub-sites, 5.665.0)** : Leboncoin toutes catégories, critères relus chez Leboncoin AVANT de supprimer (pas sûr ⇒ SA réponse, rien supprimé), ordre, espacement au hasard, compteur, « Reprendre » ; eBay sans frais par défaut, compteur, reprise ; Vestiaire : rien (revue) · `docs/passation/2026-12-15-repub-sites.md` · geste : extension 5.665.0.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, repub-reconnu-3)
+
+
+- **15 déc. · Préparer à l'avance, le robot publie (publier-prepare-robot, ext. 5.666.0)** : fiche « Prête / Il manque : … » (une règle `prEtat`, VRM = panneau), le robot ne propose que les prêtes, série 1–3 min au hasard + Pause/Arrêter, « N° 12 en ligne » sur l'iPhone (vu seulement), Réglages → Mise en ligne (brouillon d'abord, sites par défaut, description type) · `docs/passation/2026-12-15-publier-prepare-robot.md` · geste : installer 5.666.0.
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, claude/bilan-dimanche-15dec, fusion de main)
+
+- **16 déc. · Vente par e-mail : Annonces écoute le signal et sort SON annonce d'« En ligne » sans rechargement (7 s, 50 identiques, identité photo/marque, jamais le titre), #2126** · `historique-interface-stock.md` · geste : aucun.
 
 ### Lignes de CLAUDE.md §9 déplacées le 13 déc. (rattrapage vitesse-12dec)
 

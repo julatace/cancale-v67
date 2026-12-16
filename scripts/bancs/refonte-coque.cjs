@@ -168,7 +168,7 @@ async function regles(nav) {
     await toucher(pg, '[data-profil-menu="etat-actions"]');
     await attendre(pg, async () => (await visibles(pg, '[data-etat-panneau]')) >= 1, 5000);
     dit(await visibles(pg, '[data-etat-panneau]') >= 1, 'F « Actions Vinted » ouvre le panneau d\'état de la pastille d\'hier');
-    await toucher(pg, '[data-etat-fermer]'); await pg.waitForTimeout(400);
+    await toucher(pg, '[data-etat-feuille] .n-feuille-croix'); await pg.waitForTimeout(400);
     await neuf();
     await toucher(pg, '[data-profil-tete]'); await pg.waitForSelector('[data-menu-profil] [data-profil-menu="montants"]', { timeout: 8000 }).catch(() => {}); await pg.waitForTimeout(300);
     await toucher(pg, '[data-profil-menu="montants"] input');

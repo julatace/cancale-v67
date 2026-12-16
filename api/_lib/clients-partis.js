@@ -31,6 +31,7 @@ import { inventaire, lireProprietaire, noterJournal, mailSuppression } from './s
 import { effacerCompte, purgerFacturesGardees } from './effacer-compte.js';
 import { PROPRIETAIRE_NEUTRE } from './proprietaire-email.js';
 import { fetchAvecDelai } from './fetch-delai.js';   // (11 nov.) chaque appel sortant a un délai
+import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 67) l'ordre tourne chaque jour
 
 const URL_BASE = () => process.env.SUPABASE_URL || 'https://lgonxzrzjcqthjtbdpzo.supabase.co';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -147,7 +148,7 @@ export async function listerFinis(url, service) {
 }
 
 // Le passage. `stripe`, `envoyer`, `adresse` : remplaçables par un banc.
-export async function passageClientsPartis({ maintenant = Date.now(), env = process.env, stripe = stripeApiReel, envoyer = envoyerSmtp, adresse = adresseReelle, maxAvis = MAX_AVIS, maxSuppressions = MAX_SUPPRESSIONS } = {}) {
+export async function passageClientsPartis({ maintenant = Date.now(), env = process.env, stripe = stripeApiReel, envoyer = envoyerSmtp, adresse = adresseReelle, maxAvis = MAX_AVIS, maxSuppressions = MAX_SUPPRESSIONS, jusqua = Infinity, horloge = Date.now } = {}) {
   const url = URL_BASE(), service = env.SUPABASE_SERVICE_KEY || '';
   if (!service) return { fait: false, arret: 'non-configure' };
   if (stripe === stripeApiReel && !stripePret()) return { fait: false, arret: 'stripe non configure' };
@@ -162,7 +163,16 @@ export async function passageClientsPartis({ maintenant = Date.now(), env = proc
   let avis = 0, supprimes = 0, incomplets = 0;
   let mentionsLues = false, mentionsOk = false;
   const mailsSuppression = { envoye: 0, refuse: 0, incertain: 0, sansAdresse: 0 };
-  for (const a of finis) {
+  // (14 déc., fix-mails-bilan-masse, défaut 67) Deux lectures Stripe par ligne, sans limite de temps et toujours dans
+  // l'ordre `owner.asc` : avec des milliers d'abonnements finis, le passage dépassait les 300 s de la fonction
+  // (coupée, 504) et la coupe tombait chaque jour au même endroit — les comptes du bout ne recevaient jamais l'avis.
+  // `jusqua` : passé cette heure, plus aucune ligne ne COMMENCE ; l'ordre tourne chaque jour (`ordreDuJour`).
+  const parOwner = new Map();
+  for (const a of finis) { const o = String((a && a.owner) || '').toLowerCase(); if (!parOwner.has(o)) parOwner.set(o, []); parOwner.get(o).push(a); }
+  const jourPassage = new Date(maintenant).toISOString().slice(0, 10);
+  const ordre = ordreDuJour([...parOwner.keys()], 'partis|' + jourPassage).flatMap((o) => parOwner.get(o) || []);
+  for (const a of ordre) {
+    if (horloge() >= jusqua) { ign('temps du passage'); continue; }
     const owner = String((a && a.owner) || '').toLowerCase();
     if (!UUID.test(owner) || owner === PROPRIETAIRE_NEUTRE) { ign('identifiant'); continue; }
     if (owner === proprio || owner === envProprio) { ign('proprietaire'); continue; }

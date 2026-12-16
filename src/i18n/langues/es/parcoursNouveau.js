@@ -30,7 +30,7 @@ export default {
   "pn.bienvenue.compte": "Tu cuenta está creada: lo que VRM guarda es solo tuyo.",
 
   "pn.plateformes.titre": "¿Dónde vendes?",
-  "pn.plateformes.phrase": "VRM solo muestra tus sitios. Puedes cambiarlo en Ajustes → Mis plataformas.",
+  "pn.plateformes.phrase": "VRM solo muestra tus sitios. Puedes cambiarlo en Ajustes → Plataformas → Sitios mostrados.",
   "pn.plateformes.aucun": "Elige al menos un sitio.",
   "pn.plateformes.pasEcrit": "No guardado: inténtalo de nuevo en un momento.",
 
@@ -56,7 +56,7 @@ export default {
   "pn.comptes.phrase": "Abre cada sitio una vez, conectado, con la extensión: VRM lee tus anuncios y tus ventas.",
   "pn.comptes.ouvrir": "Abrir {site}",
   "pn.comptes.ebay": "Vincular eBay",
-  "pn.comptes.ebayChemin": "Ajustes → Mis plataformas → Cuentas de eBay",
+  "pn.comptes.ebayChemin": "Ajustes → Plataformas → Cuentas de eBay",
   "pn.comptes.fait": "Leído ✓",
   "pn.comptes.afaire": "Aún no leído",
   "pn.comptes.vu": "Cuenta vista, lectura en curso",
@@ -74,7 +74,7 @@ export default {
   "pn.numeros.moi.desc": "Termina tu descripción con «N° 123»: VRM lee el tuyo.",
   "pn.numeros.cartons": "Ya tengo mis números en las cajas",
   "pn.numeros.cartons.desc": "VRM no da números nuevos: lee los tuyos y te pide confirmarlos.",
-  "pn.numeros.change": "Se cambia en Ajustes → Ventas, paquetes y stock.",
+  "pn.numeros.change": "Se cambia en Ajustes → Ventas y paquetes.",
 
   "pn.historique.titre": "Tu historial llega solo",
   "pn.historique.phrase": "Con Vinted abierto, VRM lee tus últimos 12 meses de ventas y compras, poco a poco, sin bloquearte.",
@@ -98,7 +98,7 @@ export default {
   "pn.abonnement.offert": "Por ahora VRM es gratis: todo está abierto.",
   "pn.abonnement.essai": { one: "Prueba gratis: queda {n} día.", other: "Prueba gratis: quedan {n} días." },
   "pn.abonnement.actif": "Tu suscripción está activa.",
-  "pn.abonnement.passu": "Estado de tu suscripción: no leído. Ajustes → Mi cuenta → Mi suscripción.",
+  "pn.abonnement.passu": "Estado de tu suscripción: no leído. Ajustes → Mi cuenta → Suscripción.",
   "pn.abonnement.solo": "Solo",
   "pn.abonnement.solo.desc": "1 cuenta de vendedor por plataforma",
   "pn.abonnement.pro": "Pro",

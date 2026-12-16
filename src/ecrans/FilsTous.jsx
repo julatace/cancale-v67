@@ -565,7 +565,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   return (
     <div data-fils-tous={chargement ? 'charge' : String(fils.length)} data-fils-sources={sources.map(([p, s]) => p + ':' + s).join(',')}>
       {telV4 ? null : fils.length ? <div className="n-fsc-colle vrm-ms-fsc" data-fsc-haut="" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'}>
-        <BarreSitesComptes ecran="messages" total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+        <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
           comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
       </div>
       // (8 déc., cases-fixes-2) Pendant la lecture, la MÊME rangée (Toutes · Comptes) tient sa place : elle naissait au-dessus
@@ -740,7 +740,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
           <RangeeNatif titre={tr('v4.menu')} icone={<Icon name="grid" size={20}/>} fin="chevron" onClick={() => { setFeuilleV4(false); try { window.dispatchEvent(new CustomEvent('vrm:v4-menu')); } catch (_) {} }} attrs={{ 'data-msg-v4-menu': '' }}/>
         </GroupeNatif>
         {fils.length ? <div className="vrm-ms-fsc" data-msg-site={sitesF.join(',') || 'tous'} data-msg-compte={comptesF.join(',') || 'tous'} data-msg-v4-filtres="">
-          <BarreSitesComptes ecran="messages" total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
+          <BarreSitesComptes ecran="messages" seulSansToutes total={fils.length} sites={optionsSites} choixSites={sitesF} onSites={poserSites}
             comptes={comptesFils.map((x) => ({ cle: x.cle, libelle: x.libelle, site: x.site, n: x.n }))} choixComptes={comptesF} onComptes={poserComptes}/>
         </div> : null}
         <StatutExtensionMessages/>

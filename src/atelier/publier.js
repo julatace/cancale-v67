@@ -94,11 +94,21 @@ export function etatSite(site, x = {}) {
   }
   const t = v.tache;
   if (!t) return { etat: 'attente', code: 'rien' };
-  if (t.etat === 'attente') return { etat: 'file', code: str(t.raison) ? 'attend' : 'file' };
+  // (15 déc., publier-prepare-robot) Enregistrée « pour plus tard » : elle attend SON accord au robot (`plustard`), puis, accordée,
+  // son tour dans l'onglet du site (`accord`). Une tâche sans `attendre` (envoyée extension allumée) part seule : extension éteinte
+  // depuis ⇒ « en file » (elle repart à l'allumage, comme avant).
+  if (t.etat === 'attente' && t.attendre === true) return { etat: 'file', code: Number(t.confirme) > 0 ? 'accord' : 'plustard' };
+  if (t.etat === 'attente') return { etat: 'file', code: v.plusTard ? 'eteinte' : str(t.raison) ? 'attend' : 'file' };   // (14 déc.) plusTard : la porte refuse MAINTENANT (extension éteinte) — la tâche attend l'allumage
   if (t.etat === 'en-cours') return { etat: 'cours', code: 'envoi' };
+  // (15 déc.) « Brouillon d'abord » : rangé en brouillon sur Vinted, il attend SON « Mettre en ligne » ; touché ⇒ en cours.
+  if (t.etat === 'brouillon') {
+    const touche = Number(t.enLigne) > 0 && (Number(t.enLigne) > Number(t.enLignePris || 0) || (Number(t.enLignePris) >= Number(t.enLigne) && !str(t.raison)));
+    return touche ? { etat: 'cours', code: 'enligne' } : { etat: 'geste', geste: 'enligne', code: 'brouillon', lien: /^https:\/\/www\.vinted\.fr\/items\/\d{4,15}\/edit$/.test(str(t.lien)) ? str(t.lien) : '' };
+  }
   if (t.etat === 'fait') return { etat: 'cours', code: 'lecture' };          // publiée : « En ligne » seulement relue
   if (t.etat === 'a-choisir') { const q = (Array.isArray(t.questions) ? t.questions : [])[0]; return { etat: 'geste', geste: 'choisir', champ: str(q && q.champ) || 'categorie', code: 'a-choisir' }; }
   if (t.etat === 'pas-su') return { etat: 'geste', geste: 'verifier', code: 'pas-su' };
+  if (t.etat === 'annule' && t.code === 'lui') return { etat: 'attente', code: 'annule' };   // (14 déc.) SON « Annuler » : rien n'est parti, rien n'est dit « vendue »
   if (t.etat === 'annule') return { etat: 'arret', code: 'vendue' };
   if (t.etat === 'arrete' && t.code === 'brouillon-arret') return { etat: 'geste', geste: 'finir', code: 'brouillon' };
   return { etat: 'arret', geste: 'remettre', code: str(t.code) || 'arrete' };
@@ -117,7 +127,8 @@ export function reconnuePartout(choisis, etats) {
 // Ce qui doit partir par la file : une demande par site choisi (Vinted, Leboncoin, Vestiaire), sauf ceux qui ont déjà une tâche
 // ACTIVE pour ce N° (jamais deux : la file le refuserait) ou qu'un champ retient AVANT. `taches` : { 'site:N°': tâche }.
 const ACTIVES = ['attente', 'en-cours', 'fait', 'pas-su'];
-export function demandesFile({ fiche, choix, taches = {}, avant = {}, cle, reponses = {} }) {
+// (15 déc.) `attendre` : { [site]: true } — enregistrée pour plus tard (extension éteinte) ⇒ elle attend SON accord au robot.
+export function demandesFile({ fiche, choix, taches = {}, avant = {}, cle, reponses = {}, attendre = {} }) {
   const f = fiche || {};
   const out = [];
   for (const site of ['vinted', 'leboncoin', 'vestiaire']) {
@@ -125,7 +136,7 @@ export function demandesFile({ fiche, choix, taches = {}, avant = {}, cle, repon
     if (avant[site]) continue;
     const t = taches[site + ':' + cle(f.numero)];
     if (t && ACTIVES.includes(t.etat)) continue;
-    out.push({ site, brouillon: str(f.id), numero: str(f.numero), compte: str(choix[site]), reponses: { ...((t && t.reponses) || {}), ...((reponses && reponses[site]) || {}) }, pct: 0 });
+    out.push({ site, brouillon: str(f.id), numero: str(f.numero), compte: str(choix[site]), reponses: { ...((t && t.reponses) || {}), ...((reponses && reponses[site]) || {}) }, pct: 0, ...(attendre && attendre[site] ? { attendre: true } : {}) });
   }
   return out;
 }
@@ -147,4 +158,58 @@ export function vusEnLigne(fiche, lu = {}, cle, idVinted = '') {
     vestiaire: !!(f.lienVc && dans(lu.vestiaire, f.lienVc.productId)),
     ebay: !!k && dans(lu.ebay, k),
   };
+}
+
+// ── « ENREGISTRER POUR PLUS TARD » (14 déc., lot publier-article) ───────────────────────────────────────────────────
+// Julien : « Il suffit de dire : l'extension n'est pas allumée mais je peux enregistrer ça si tu le veux. » — un compte que
+// la porte refuse pour une raison PASSAGÈRE (extension absente, onglet pas ouvert, autre compte dans l'onglet, version à
+// mettre à jour, pause, lecture en cours) reste CHOISISSABLE : sa tâche entre dans la file `vrm_aussi_file` (synchronisée, en
+// base) et l'extension la lance SEULE quand CE compte est ouvert — ses gardes à elle (compte de l'onglet, 50/h, une requête à
+// la fois, pause 429/403) s'appliquent à ce moment-là, rien n'est contourné. JAMAIS « plus tard » : eBay (son API, pas
+// l'extension), un compte qui n'est pas une identité, « Tout arrêter » posé par lui, un compte Vinted restreint / suspendu /
+// banni (Vinted l'interdit), un geste inconnu.
+const PASSAGERES = /^(aucune|pas-ouvert|autre-compte|ici-absente|ici-seulement|nav-[a-z-]+|retard|version-passu|depassee|captcha|pause|session|lecture|passu)$/;
+export function plusTardPossible(site, v) {
+  if (!v || v.ok || site === 'ebay' || !SITES_PUB.includes(site)) return false;
+  return PASSAGERES.test(str(v.raison));
+}
+// Le verdict d'un compte pour « Où vendre » : 'ok' (part maintenant) · 'plustard' (enregistré, part à l'allumage) · '' (non).
+export function modeCompte(site, v) { return v && v.ok ? 'ok' : plusTardPossible(site, v) ? 'plustard' : ''; }
+// Le bouton plein : « Publier » si au moins un site part maintenant, « Enregistrer pour plus tard » si TOUS attendent l'extension.
+export function libellePublier(choisis, modes) {
+  const l = (choisis || []).filter((s) => SITES_PUB.includes(s));
+  if (!l.length) return { cle: 'rien', n: 0, plusTard: 0 };
+  const pt = l.filter((s) => modes && modes[s] === 'plustard').length;
+  return { cle: pt === l.length ? 'plustard' : 'publier', n: l.length, plusTard: pt };
+}
+// Une tâche de la file qu'il peut encore ANNULER : rien n'est parti (en attente, ou un champ à choisir). En cours / faite : trop tard.
+export const annulable = (t) => !!t && (t.etat === 'attente' || t.etat === 'a-choisir');
+// Le lien de l'annonce EN LIGNE (vue par identité) : rendu par le site à la tâche, sinon bâti de SON identifiant. Jamais deviné.
+export function lienAnnonce(site, { tache = null, ebay = null, fiche = null, idVinted = '' } = {}) {
+  const t = tache || {};
+  if (site === 'ebay') { const id = str(ebay && ebay.itemId); return /^\d{6,20}$/.test(id) ? 'https://www.ebay.fr/itm/' + id : ''; }
+  if (/^https:\/\/([a-z0-9-]+\.)*(vinted\.fr|leboncoin\.fr|vestiairecollective\.com)\//i.test(str(t.lien))) return str(t.lien);
+  if (site === 'vinted') { const id = str(t.id) || str(idVinted); return /^\d{4,15}$/.test(id) ? 'https://www.vinted.fr/items/' + id : ''; }
+  if (site === 'leboncoin') { const id = str(fiche && fiche.lienLbc && fiche.lienLbc.adId) || str(t.id); return /^\d{6,14}$/.test(id) ? 'https://www.leboncoin.fr/ad/x/' + id : ''; }
+  return '';
+}
+// La ligne de l'article dans « À publier » (le dossier En attente) : où en est SA publication lancée, d'un mot.
+// '' (pas lancée, ou rien de lu) · 'geste' (un site attend SON toucher) · 'cours' · 'file' (enregistrée, part seule) · 'publiee'.
+// eBay suit son API (l'état est sur la fiche) ; les autres sites, leur tâche de la file. « Pas su » (file pas lue) ⇒ ''.
+export function resumePublication(fiche, taches, cle) {
+  const f = fiche || {}, p = f.atelierPub || {};
+  if (!p.lance || !p.sites || typeof p.sites !== 'object') return '';
+  const sites = Object.keys(p.sites).filter((s) => SITES_PUB.includes(s));
+  if (!sites.length) return '';
+  const etats = [];
+  for (const s of sites) {
+    if (p.avant && p.avant[s]) { etats.push('geste'); continue; }
+    if (s === 'ebay') { const e = p.ebay || {}; etats.push(e.etat === 'en-ligne' ? 'publiee' : e.etat === 'cours' ? 'cours' : e.etat ? 'geste' : 'file'); continue; }
+    if (!taches || typeof taches !== 'object') return '';
+    const t = taches[s + ':' + cle(f.numero)];
+    if (!t) { etats.push('file'); continue; }
+    etats.push(t.etat === 'attente' && t.attendre === true && !(Number(t.confirme) > 0) ? 'robot' : t.etat === 'attente' ? 'file' : t.etat === 'en-cours' ? 'cours' : t.etat === 'fait' ? 'publiee' : t.etat === 'annule' && t.code === 'lui' ? 'publiee' : 'geste');
+  }
+  for (const k of ['geste', 'cours', 'robot', 'file']) if (etats.includes(k)) return k;   // (15 déc.) 'robot' : prêt, attend SON accord au robot
+  return 'publiee';
 }

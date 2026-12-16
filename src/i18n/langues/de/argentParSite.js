@@ -1,6 +1,6 @@
 // de · Argent « Par site » (10 déc., lot argent-benefice). La source : fr/argentParSite.js. Mêmes clés, mêmes {variables}.
 export default {
-  "v4ps.base": "Abgeschlossene Verkäufe, nach Verkaufstag",
+  "v4ps.base": "Abgeschlossene Verkäufe, am Tag des Geldeingangs",
   "v4ps.titre": "Nach Plattform",
   "v4ps.titreDe": "Nach Plattform · {p}",
   "v4ps.ailleurs": "Anderswo",
@@ -8,7 +8,7 @@ export default {
   "v4ps.benefSur": "Gewinn {m} · Preis bekannt {k}/{n}",
   "v4ps.benefPasSu": "Gewinn —",
   "v4ps.saisir": "{site}: {n} Einkaufspreise eingeben",
-  "v4ps.pourquoi": "Dieselben Verkäufe wie „Verkäufe“: abgeschlossen, zum Verkaufstag datiert („Erhalten“ ist zur Auszahlung datiert). Gewinn einer Plattform: ihre Verkäufe mit bekanntem Einkaufspreis, minus Einkauf, Gebühren und URSSAF. Deine Ausgaben gehören zu keiner Plattform: sie stecken im Gesamtgewinn. „Preis bekannt 3/5“: 3 von 5 Verkäufen haben ihren Einkaufspreis; das ist kein Minimum (ein Artikel mit unbekanntem Preis kann mit Verlust verkauft sein); tippe auf die Zeile, um die anderen einzugeben.",
+  "v4ps.pourquoi": "Dieselben Verkäufe wie unter „Verkäufe“: abgeschlossen, auf den Verkaufstag datiert („Erhalten“ ist auf den Tag des Geldeingangs datiert). Der Gewinn einer Seite: ihre Verkäufe mit bekanntem Einkaufspreis, minus Einkauf, Gebühren und URSSAF. Deine Ausgaben gehören zu keiner Seite: Sie sind im Gesamtgewinn. „Preis bekannt 3/5“: 3 von 5 Verkäufen haben ihren Einkaufspreis; das ist kein Minimum (ein Artikel mit unbekanntem Preis kann Verlust sein); tippe auf die Zeile, um die anderen einzugeben.",
   "v4ps.pasPublie": "Öffne Verkäufe einmal: Dort werden die Beträge pro Plattform berechnet.",
   "v4ps.pourquoiSite": "{site}: Gewinn — ({raison}).",
   "v4ps.raisonPrix": "kein Einkaufspreis für ihre Verkäufe bekannt; tippe auf die Zeile, um sie einzugeben",
@@ -34,8 +34,12 @@ export default {
   "v4g.colJour": "Tag",
   "v4g.colVentes": "Verkäufe",
   "v4g.venduEn": "Abgeschlossene Verkäufe im {p}",
+  "v4g.venduMois": "Verkauft im {p}",
+  "v4g.pasFinalisees": {"one": "{n} noch nicht abgeschlossen", "other": "{n} noch nicht abgeschlossen"},
+  "v4ns.partielCourt": "teilweise gelesen",
   "v4g.beneficeEn": "Gewinn im {p}",
   "v4g.brutEn": "Bruttogewinn im {p}",
+  "v4g.manqueSous": "Trag sie ein, um deinen Gewinn zu sehen.",
   "v4g.raison.rien": "kein Verkauf",
   "v4g.raison.achats": "Einkaufspreise fehlen",
   "v4g.raison.frais": "Verkaufsgebühren noch nicht gelesen",
@@ -56,6 +60,7 @@ export default {
   "v4g.beneficeParMois": "Gewinn pro Monat",
   "v4g.avantDep": "Gewinn vor deinen Ausgaben",
   "v4g.memeQueVendu": "wie verkauft",
+  "v4g.memeQueFinalisees": "= abgeschlossen",
   "v4g.choixMois": "Monat wählen",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Nach Konto",

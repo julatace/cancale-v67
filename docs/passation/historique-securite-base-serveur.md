@@ -2707,3 +2707,41 @@ nouvelle signature : `tests/lien-email-session`, `tests/inscription-parcours`, `
 `audit-lancement`. Verts : build, audit-coherence, audit-connexion-mfa, audit-mfa-gratuite,
 audit-confort-securite, audit-entetes, audit-stock/inventaire-hors-ligne, tests connexion-session,
 langue-compte, connexion-actions-interface (320/390/1512), banc double-verification (63 verts).
+
+## 14 déc. — Bilans par e-mail et notification, envoi en masse (branche `claude/fix-mails-bilan-masse`)
+
+Défauts confirmés de la revue des e-mails (`mails-confirmes.json`, indices 0-7, 14, 62-63, 66-69), tous revérifiés
+rouges sur `origin/main` du 14 déc. (21baf23ce) avant correction. Preuve : `node scripts/audit-mails-bilan-masse.cjs --prouve`
+(le vrai code serveur sur une fausse base PostgREST ; rouge sur main, puis 23 mutations rouges).
+
+- **Bilan du mois / « Ta semaine » par e-mail** : un compte sans rien de relié (aucun Vinted, Leboncoin, eBay, Vestiaire)
+  ne reçoit plus « 0 vente » (`aucuneSourceDeVente`) ; client parti (accès `false`) ⇒ rien, aucune lecture (« pas su » ne
+  coupe pas, comme `sendPushToAll`) ; une lecture d'avant la fin du mois attend (réessai jusqu'au 7) ; « ce n'est pas un
+  minimum » seulement si des prix d'achat manquent ; la ligne URSSAF du rattrapage (4-7) est celle du 1er ; la raison du
+  bénéfice jamais publié dans les 5 langues (`bilan.raisonJamais`) ; deux passages simultanés ⇒ un seul e-mail
+  (réservation comparer-et-échanger `reserverMoisOuSemaine`).
+- **Notification du dimanche** : un vendeur Leboncoin seul la reçoit ; rédigée dans la langue du compte
+  (`redigerBilanSemaine`, sorte `bilanSemaine`), les colis à envoyer en tête du corps ≤ 90 ; appareils illisibles ⇒ le
+  mémo de la semaine est rendu et le lundi rattrape une fois.
+- **Colis à retirer** (« Ta semaine », « pendant ton absence ») : la photo de l'app relue comme le widget
+  (`relectureRetraits` dans api/widget.js : `sorti`, `leve`) ; une photo non relue de plus de 24 h ⇒ « au moins ».
+- **Plafond Brevo** : la part du bilan (150/jour au plus, 300 au total) est prise sur une ligne neutre `vrm_emails_jour`
+  (jour de Paris, `autres`, `bilan`) et la part non utilisée rendue ; ligne illisible ⇒ 0 ce passage. Avant : 150 par
+  APPEL (sept relances GitHub le matin).
+- **Clients partis** : `jusqua` (40 s, `CLIENTS_PARTIS_MS`), ordre qui tourne chaque jour, et les suppressions DEMANDÉES
+  passent avant eux. **Cycle de paiement** : les échéances (essai qui finit sous 4 jours, impayé, fini depuis < 15 jours)
+  d'abord, puis un ordre qui change chaque jour (`ordreCycle`).
+- **Pas fait** : la même rotation pour `relances-essai.js` et `rappel-prelevement.js` (même forme, plus douce : ils
+  filtrent déjà les lignes dues) — à faire avec son propre banc.
+
+## 14 déc. 2026 — Sonde des captures : plus d'alerte « Une adresse de Vinted a changé » quand rien ne manque
+
+Julien a reçu (deux fois, 19:00) « Vinted a changé une adresse : /api/v2/my_orders répond 404 sur 6 comptes » et a demandé
+« pourquoi je reçois ça ». Cause : `my_orders` est retiré par Vinted depuis le 23 nov. ; ventes et achats sont lus par un
+autre chemin et arrivent (aucun type en panne). La règle « adresse morte » sonnait quand même.
+Règle (`api/_lib/sonde-captures.js`, `manque`) : une adresse en 404/410 n'est un PROBLÈME que si l'un des types qu'elle
+sert n'est pas « ok » OU n'a rien reçu depuis sa dernière erreur (l'alerte précoce d'avant 24 h reste). Une adresse qui
+ne sert aucun type suivi ne sonne plus. Elle reste visible dans Paramètres → Tout va bien ?.
+Preuve : `scripts/audit-sonde-captures.cjs` 29 OK ; sur l'ancien code S8 et S10 rouges avec le texte exact reçu par
+Julien ; S8b/S10b (plus rien reçu ⇒ sonne) ; mutation `rien-ne-manque` ajoutée, 10/10 rouges.
+Non traité : la cause du double envoi (deux e-mails identiques à 19:00) n'est pas mesurée.

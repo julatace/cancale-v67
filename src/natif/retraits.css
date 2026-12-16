@@ -375,6 +375,8 @@
   .n-rp-longue-titre { font: var(--n-t-corps); font-weight: 600; color: var(--n-encre); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .n-rp-longue-num { margin-right: 6px; vertical-align: middle; }
   .n-rp-longue-sous { font: var(--n-t-second); color: var(--n-encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* (14 déc.) Le n° qui sert à retirer un colis sans code ne se coupe jamais : il passe à la ligne plutôt qu'en « … ». */
+  .n-rp-longue-sous.is-numero { white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
   /* (5 déc., audit-site-3 — capture à 390 : « Date limite dépassée · à vérifier » coupée sous la pastille du code) L'étiquette reste dans
      SA colonne : elle passe à la ligne au lieu de déborder sur le code (la colonne du texte a `min-width: 0`). */
   .n-rp-longue-mention { align-self: flex-start; max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; box-sizing: border-box; }

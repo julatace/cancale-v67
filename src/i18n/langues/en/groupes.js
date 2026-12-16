@@ -64,7 +64,7 @@ export default {
   "grp.vue.moitieVentesLui": "Sales not yet published from their VRM: “—”, never 0.",
   "grp.vue.moitieAchatsMoi": "Purchases not yet published from your VRM: “—”, never 0.",
   "grp.vue.moitieAchatsLui": "Purchases not yet published from their VRM: “—”, never 0.",
-  "grp.vue.horsVc": {"one": "Without {n} Vestiaire sale: its paid-out amount is not known yet, so it is counted neither in sales nor in sold.", "other": "Without {n} Vestiaire sales: their paid-out amount is not known yet, so they are counted neither in sales nor in sold."},
+  "grp.vue.horsVc": { one: "Without {n} Vestiaire sale: its amount received is not known yet, it is counted neither in sales nor in sold.", other: "Without {n} Vestiaire sales: their amount received is not known yet, they are counted neither in sales nor in sold." },
   "grp.vue.publieLe": "Published on {quand}.",
   "grp.vue.pourquoi": "Completed sales, all platforms, dated on the day of the sale; Vinted purchases excluding cancelled ones.",
   "grp.vue.venteRecente": "Sales · the latest",

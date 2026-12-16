@@ -3,7 +3,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Proposition 16, validée par Julien : « mode vacances sur tous les comptes en
 // un clic, puis retour en un clic » — SON clic, compte par compte, dans les
-// 50 actions/h. La forme (Paramètres → Mes comptes → Mode vacances) :
+// 50 actions/h. La forme (Paramètres → Plateformes → Mes comptes → Mode vacances) :
 // src/ModeVacances.jsx. Le geste : `mettreVacancesVinted` (background.js).
 //
 // L'ÉTAT D'UN COMPTE, trois états, jamais deux : true (en vacances) · false

@@ -112,7 +112,8 @@ async function verifier(racine, { muet = false } = {}) {
   dit(!!fHook && /inscritLe:\s*AUTH\.user\?\.created_at/.test(fHook[1]), 'la date d’inscription vient du compte VRM (AUTH.user.created_at)');
   dit(!!fHook && /p\.mode === 'simple'/.test(fHook[1]) && /categories/.test(fHook[1]) && /regimeFiscal\(\)/.test(fHook[1]) && /save\(CLE_NOUVEAUTES_VUES/.test(fHook[1]), 'le contexte : Simple/Complet, ce qu’il vend, son statut ; « Vu » enregistré par save (synchronisé)');
   dit(!!fHook && /reg == null \? null/.test(fHook[1]), 'statut pas choisi ⇒ « pas su » (null), jamais « pas pro »');
-  dit(!!fHook && /aVoir: pret \? nouveautesCarte\(nouveautesAVoir\(ctx, vues\)\) : \[\]/.test(fHook[1]) && /const pret = p\.uid === \(AUTH\.user\?\.id \|\| ''\) && !!p\.uid && isCloudReady\(\);/.test(fHook[1]), 'profil pas posé ou nuage pas lu ⇒ aucune carte (pas un compte qui change sous ses yeux)');
+  // (13 déc., fix-liens-13dec) `actuel(…)` : la même liste, chaque écran d'avant (`sales`) remplacé par celui d'aujourd'hui.
+  dit(!!fHook && /aVoir: pret \? (?:actuel\()?nouveautesCarte\(nouveautesAVoir\(ctx, vues\)\)\)? : \[\]/.test(fHook[1]) && /const pret = p\.uid === \(AUTH\.user\?\.id \|\| ''\) && !!p\.uid && isCloudReady\(\);/.test(fHook[1]), 'profil pas posé ou nuage pas lu ⇒ aucune carte (pas un compte qui change sous ses yeux)');
   // (16 nov.) le titre passe par tr() et « À faire » se pose `… : AF.section}` (sur ordinateur dans sa colonne) : la règle reste « la carte avant À faire ».
   const jour = /<ScreenHead icon="soleilLevant" title=(?:"Ma journée"|\{tr\('reglages\.ma-journee\.lib'\)\})\/>([\s\S]*?)[{:] ?AF\.section\}/.exec(A);
   dit(!!jour && /<QuoiDeNeufJournee onNav=\{onNav\}\/>/.test(jour[1]), 'la carte est en haut de Ma journée (avant « À faire »)');

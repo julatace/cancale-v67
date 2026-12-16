@@ -1,5 +1,9 @@
 // fr · « Clôturer l'année » simple (1er déc., lot cloture-simple) — src/ClotureVue.jsx
 export default {
+  // (14 déc., chiffres-coherents) Seuils de la micro-entreprise (TVA, plafond) ≠ seuil de déclaration DAC7 de la plateforme.
+  "clo.seuilsMicroOk": "Sous les seuils TVA et micro",
+  "clo.dac7Transmis": "DAC7 : {site} transmet tes ventes au fisc",
+  "clo.dac7Pourquoi": "DAC7 n’est pas un seuil d’impôt : au-delà de 30 ventes ou 2 000 € dans l’année sur une plateforme, elle envoie le relevé de tes ventes à l’administration fiscale. Ça ne change ni ton régime ni ta TVA.",
   "clo.titre": "Clôturer {annee}",
   "clo.progres": {
     "one": "{n} étape faite sur {sur}",
@@ -33,7 +37,7 @@ export default {
   "clo.vVoir": "Voir",
   "clo.vDeclarer": "Déclarer",
   "clo.vExporter": "Exporter",
-  "clo.nAdater": "Dates de versement",
+  "clo.nAdater": "Dates de réception",
   "clo.nPrix": "Saisir tes prix d’achat",
   "clo.nInventaire": "Compter ton stock le 31",
   "clo.nCa": "Chiffre d’affaires {annee}",
@@ -45,7 +49,7 @@ export default {
     "one": "{n} vente",
     "other": "{n} ventes"
   },
-  "clo.adaterSous": "sans mois de versement",
+  "clo.adaterSous": "sans date de réception",
   "clo.adaterToutes": "Toutes tes ventes ont leur date",
   "clo.adaterDont": "Dont {n} vendues en {annee} : déjà comptées dans ton chiffre {annee}, sans mois précis.",
   "clo.adaterReste": {
@@ -88,13 +92,13 @@ export default {
     "other": "{n} mois illisibles"
   },
   "clo.caAvantFin": "année pas finie",
-  "clo.caGraphe": "Chiffre d’affaires {annee} par mois, daté au versement",
+  "clo.caGraphe": "Chiffre d’affaires {annee} par mois, au jour où l’argent est reçu",
   "clo.caMoisPasLu": "{mois} : pas encore lu",
   "clo.caMoisVal": "{mois} : {montant}",
   "clo.caMeilleur": "Meilleur mois : {mois}, {montant}",
   "clo.caDouzeMois": "Voir les 12 mois",
-  "clo.caPourquoi": "Daté au jour du versement : c’est ce que tu déclares. Une vente sans date de versement n’est dans aucun mois.",
-  "clo.caDont": "Dont {montant} de ventes de {annee} versées en {annee}, sans mois précis.",
+  "clo.caPourquoi": "Daté au jour où la vente est finalisée : c’est ce que tu déclares. Une vente sans date lue n’est dans aucun mois.",
+  "clo.caDont": "Dont {montant} de ventes de {annee} reçues en {annee}, sans mois précis.",
   "clo.urssafSousMois": "mois notés déclarés",
   "clo.urssafSousTrim": "trimestres notés déclarés",
   "clo.urssafReste": "reste ≈ {montant} (estimé)",

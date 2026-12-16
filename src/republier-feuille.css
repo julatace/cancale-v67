@@ -79,10 +79,25 @@ html body .rg2-feuille button.rg2-tuile-b {
 .rg2-repli[open] > :not(summary) + :not(summary) { margin-top: 12px; }
 
 .rg2-retouche { display: flex; flex-direction: column; gap: 4px; }
-.rg2-avant-apres { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
-.rg2-avant-apres figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
-.rg2-ap-photo { display: block; aspect-ratio: 4 / 5; max-height: 220px; border-radius: 12px; overflow: hidden; background: var(--n-carte, #fff); }
-.rg2-avant-apres figcaption { text-align: center; font: var(--n-t-legende, 400 12px/1.3 system-ui); color: var(--n-encre-2, #5F636A); }
+/* (14 déc., republier-main-cote) UN grand aperçu « Après », redessiné pendant le glisser ; maintenu = l'avant. */
+.rg2-avant-apres {
+  position: relative; display: block; width: 100%; max-width: 360px; margin: 0 auto 8px; aspect-ratio: 4 / 5; max-height: min(52vh, 450px);
+  border-radius: 16px; overflow: hidden; background: var(--n-fond, #F1F3F6); border: 1px solid var(--n-trait, #E4E4E7);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer;
+}
+.rg2-ap-calque { position: absolute; inset: 0; display: block; overflow: hidden; background: #fff; }   /* le blanc de la toile exportée (dessinerPhotoReglee) */
+.rg2-ap-calque img { display: block; will-change: filter, transform; -webkit-user-drag: none; }
+.rg2-ap-avant { opacity: 0; transition: opacity 120ms ease-out; }
+.rg2-avant-apres[data-rg-vue="avant"] .rg2-ap-avant { opacity: 1; }
+.rg2-ap-etiquette, .rg2-ap-aide {
+  position: absolute; left: 10px; padding: 3px 9px; border-radius: 999px; font: 600 12px/1.4 var(--n-police, system-ui);
+  color: #fff; background: rgb(0 0 0 / .55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: none;
+}
+.rg2-ap-etiquette { top: 10px; }
+.rg2-ap-aide { bottom: 10px; font-weight: 500; }
+.rg2-curseurs { display: flex; flex-direction: column; gap: 2px; padding: 4px 0; }
+.rg2-curseur[data-rg-curseur-vif] output { color: var(--n-encre, #16181D); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .rg2-ap-avant { transition: none; } }
 .rg2-puces { margin: 4px 0; }
 
 /* UN curseur : nom à gauche · UNE piste (le trait plein va du zéro à la valeur) avec sa poignée ronde · valeur à droite.
@@ -92,7 +107,7 @@ html body .rg2-feuille button.rg2-tuile-b {
 .rg2-curseur label { font: var(--n-t-corps, 400 15px/1.3 system-ui); color: var(--n-encre, #16181D); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rg2-curseur output { text-align: right; font: 600 14px/1.3 var(--n-police, system-ui); font-variant-numeric: tabular-nums; color: var(--n-encre, #16181D); }
 .rg2-curseur[data-rg-curseur-neutre] output { font-weight: 500; color: var(--n-encre-2, #5F636A); }
-.rg2-zone { position: relative; display: block; height: 44px; }
+.rg2-zone { position: relative; display: block; height: 44px; touch-action: pan-y; cursor: pointer; }
 .rg2-piste { position: absolute; left: 14px; right: 14px; top: 50%; height: 4px; margin-top: -2px; border-radius: 999px; background: var(--n-trait, #E4E4E0); }
 .rg2-rempli { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--n-accent, #16181D); }
 .rg2-zero { position: absolute; top: -4px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--n-encre-3, #8E9197); }
@@ -168,10 +183,225 @@ html body .rg2-feuille input.rg2-natif::-moz-range-thumb { width: 28px; height: 
 @keyframes rgm-entre { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes rgm-fondu { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rgm-souffle { 0%, 100% { opacity: 1; } 50% { opacity: .7; } }
+/* (14 déc., republier-main-cote) LA POSE DU FILIGRANE, à chaque préparation finie (`data-rgm-revele`) : sur chaque photo
+   produite, le trait de lumière descend (translateY) et DÉCOUVRE la photo filigranée (clip-path, du haut vers le bas), puis le
+   sceau « Filigrane » se pose (opacity + scale .92 → 1, sans rebond). Une photo après l'autre (`--rgm-pas`, réglé par
+   `animPose`). Le sceau est neutre (encre translucide, texte blanc) : posé sur une photo, jamais une couleur d'accent. */
+.rg2-feuille .rgm-prep-grille[data-rgm-revele] .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-apres {
+  animation: rgm-decouvre 520ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms)); }
+.rg2-feuille .rgm-scan { position: absolute; left: 0; right: 0; top: 0; height: 36%; pointer-events: none;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0) 0%, rgb(255 255 255 / .28) 78%, rgb(255 255 255 / .95) 100%);
+  transform: translateY(-100%); opacity: 0; will-change: transform, opacity;
+  animation: rgm-balaye 520ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms)); }
+.rg2-feuille .rgm-sceau { position: absolute; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 3px; max-width: calc(100% - 12px);
+  padding: 2px 7px 2px 5px; border-radius: 999px; background: rgb(0 0 0 / .62); color: #fff; font: 600 11px/16px system-ui;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  animation: rgm-sceau 260ms cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * var(--rgm-pas, 120ms) + 400ms); }
+@keyframes rgm-decouvre { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rgm-balaye { 0% { transform: translateY(-100%); opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(180%); opacity: 0; } }
+@keyframes rgm-sceau { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
+  .rg2-feuille .rgm-scan { display: none; }
+  .rg2-feuille .rgm-prep-grille[data-rgm-revele] .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-apres { animation: none !important; }
+  .rg2-feuille .rgm-sceau { animation: rgm-fondu 200ms ease-out both !important; animation-delay: 0ms !important; }
   .rg2-feuille .rgm-tuile, .rg2-feuille .rgm-tuile-apres, .rg2-feuille .rgm-tuile-img { animation: none !important; }
   .rg2-feuille .rgm-anneau-plein { transition: none; }
 }
 /* (1er déc.) « Retour » et « Passer » côte à côte ne se touchent plus (vu sur la capture 390 de l'étape Supprimer). */
 .rg2-feuille .rg2-pied > :not(:last-child) + :not(:last-child) { margin-left: 6px; }
 .rg2-feuille .rg2-pied > :last-child .n-bouton-libelle { overflow: hidden; text-overflow: ellipsis; }
+/* (14 déc., republier-main-cote) À 390, « Retour » et « Passer » se chevauchaient au pied : chaque bouton garde sa place
+   (aucun ne rétrécit sous son libellé), « Retour » devient la flèche seule (son nom reste dit), le geste prend le reste. */
+.rg2-feuille .rg2-pied > :not(:last-child) { flex: none; margin: 0; width: auto; max-width: none; overflow: visible; }
+.rg2-feuille .rg2-pied > :not(:last-child) + :not(:last-child) { margin-left: 0; }
+/* Le bloc d'un `Bouton` est `display: contents` : les vrais éléments du pied sont les BOUTONS. Chacun garde sa largeur
+   (jamais rétréci sous son libellé), seul le geste plein (le dernier) prend le reste ; l'écart (gap) les sépare. */
+.rg2-feuille .rg2-pied .n-bouton { flex: none; min-width: 44px; }
+.rg2-feuille .rg2-pied > :last-child > .n-bouton, .rg2-feuille .rg2-pied > .n-bouton:last-child { flex: 1 1 0; min-width: 0; }
+@media (max-width: 520px) {
+  .rg2-feuille .rg2-pied [data-main-retour] { min-width: 44px; padding-inline: 10px; }
+  .rg2-feuille .rg2-pied [data-main-retour] .n-bouton-libelle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* (15 déc., repub-main-photos) La FILE des articles choisis : un pas par article, par SON N° ; celui-ci en encre, les faits cochés. */
+.rg2-file { list-style: none; margin: 10px 0 2px; padding: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.rg2-file::-webkit-scrollbar { display: none; }
+.rg2-file-pas { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 10px 4px 4px; border-radius: 999px;
+  background: var(--n-carte-2, #F1F1EF); color: var(--n-encre-2, #555555); font: var(--n-t-legende-fort, 600 13px/1.2 system-ui); font-variant-numeric: tabular-nums; }
+.rg2-file-pas[data-main-file-etat="ici"] { background: var(--n-encre, #16181D); color: var(--n-fond, #FFFFFF); }
+.rg2-file-pas[data-main-file-etat="fait"] { color: var(--n-encre, #16181D); }
+.rg2-file-bouton { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+@media (pointer: coarse) { .rg2-file-pas { min-height: 44px; } }
+
+/* (15 déc., repub-main-photos) Les retouches MONTRÉES : chaque préréglage rendu sur SA photo ; la choisie cochée, cadre d'encre. */
+.rg2-ret { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px; }
+.rg2-ret-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rg2-ret-titre { font: var(--n-t-corps-fort, 600 15px/1.3 system-ui); color: var(--n-encre, #16181D); }
+.rg2-ret-rangee { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.rg2-ret-choix { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 0; margin: 0; border: 0; background: none; color: var(--n-encre-2, #555555); font: var(--n-t-legende-fort, 600 12px/1.2 system-ui); cursor: pointer; min-width: 0; -webkit-tap-highlight-color: transparent; }
+.rg2-ret-img { position: relative; display: block; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: var(--n-carte-2, #E9E9E9); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); transition: box-shadow 160ms ease-out, transform 160ms ease-out; }
+.rg2-ret-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rg2-ret-attente { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.18) 50%, transparent 70%) var(--n-carte-2, #E9E9E9); background-size: 200% 100%; animation: rg2-ret-luit 1.2s linear infinite; }
+@keyframes rg2-ret-luit { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+.rg2-ret-choix[aria-checked="true"] { color: var(--n-encre, #16181D); }
+.rg2-ret-choix[aria-checked="true"] .rg2-ret-img { box-shadow: 0 0 0 2px var(--n-encre, #16181D); }
+.rg2-ret-choix:active .rg2-ret-img { transform: scale(.97); }
+.rg2-ret-choix:focus-visible { outline: none; }
+.rg2-ret-choix:focus-visible .rg2-ret-img { box-shadow: 0 0 0 3px var(--n-encre, #16181D); }
+.rg2-ret-nom { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rg2-ret-coche { position: absolute; right: 5px; top: 5px; width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--n-encre, #16181D); color: var(--n-fond, #FFFFFF); }
+@media (prefers-reduced-motion: reduce) { .rg2-ret-attente { animation: none; } .rg2-ret-img { transition: none; } }
+/* (15 déc.) « Les N d'un coup » : une petite touche sous la file, alignée à gauche (le titre de l'article garde toute la ligne). */
+.rg2-file-plus { display: flex; justify-content: flex-start; margin: 2px 0 0 -8px; }
+.rg2-file-plus .sb-btn, .rg2-file-plus button { min-height: 32px; font: var(--n-t-legende-fort, 600 13px/1.2 system-ui); }
+@media (pointer: coarse) { .rg2-file-plus .sb-btn, .rg2-file-plus button { min-height: 44px; } }
+
+/* ══ (15 déc., repub-main-photos — Julien : « beaucoup plus beau, que ça ressemble à l'application ») LA FEUILLE AU LANGAGE v4 ══
+   Les jetons de l'app (`--n-v3-*` : fond, surface, bord, encre, gris, actif) — les mêmes que Annonces, Ventes et Publier ailleurs :
+   fond de page uni, cartes-surfaces à contour fin (rayon 14), UN plein d'encre (rond, 54 px), textes 15/13, aucune couleur en dur.
+   Aucun orange, aucun violet, aucun des gris d'ardoise (#2E3339, #22262B, #383E45) : en sombre, le noir du v4. */
+html body .rg2-feuille { --rg2-r: 14px; background: var(--n-v3-fond, #F2F2F4) !important; color: var(--n-v3-encre, #16181D);
+  /* Les jetons natifs d'avant, ramenés à ceux du v4 DANS la feuille (en sombre, plus d'ardoise : le noir du v4). */
+  --n-fond: var(--n-v3-fond, #F2F2F4); --n-carte: var(--n-v3-surface, #FFFFFF); --n-carte-2: var(--n-v3-surface-2, #EDEDF0); --n-bord: var(--n-v3-bord, #E4E4E8);
+  --n-trait: var(--n-v3-trait, #E6E6EA); --n-encre: var(--n-v3-encre, #16181D); --n-encre-2: var(--n-v3-gris, #6B6B73); --n-encre-3: var(--n-v3-faible, #6E6E76);
+  --n-plein: var(--n-v3-actif, #16181D); --n-sur-plein: var(--n-v3-sur-actif, #FFFFFF); --n-accent: var(--n-v3-actif, #16181D); --n-appui: var(--n-v3-surface-2, #EDEDF0); --n-inactif: var(--n-v3-surface-2, #EDEDF0); }
+html body .rg2-feuille .vrm-fs-titre { font: 700 22px/28px var(--n-police, system-ui); letter-spacing: -.01em; color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .vrm-fs-sous-titre { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); font-variant-numeric: tabular-nums; }
+/* Le compteur de la série : sous « Article 2/3 · N° 13 », en encre, toujours visible (la tête de la feuille ne défile pas). */
+html body .rg2-feuille .rg3-compteur { display: block; margin-top: 2px; font: 600 13px/18px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+
+/* L'article : UNE rangée-carte (vignette 48 rayon 10 · plaque du N° · titre · compte), comme une rangée d'Annonces. */
+html body .rg2-feuille .rg2-paire { padding: 10px 12px; min-height: 68px; box-sizing: border-box; border-radius: 14px; background: var(--n-v3-surface, #FFFFFF); border: 1px solid var(--n-v3-bord, #E4E4E8); }
+html body .rg2-feuille .rg2-paire-photo { width: 48px; height: 48px; border-radius: 10px; background: var(--n-v3-surface-2, #EDEDF0); }
+html body .rg2-feuille .rg2-paire-nom { font: 600 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rg2-paire .rg2-muet { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); }
+
+/* La file : des pastilles sobres (surface 2), l'article en cours à l'encre. */
+html body .rg2-feuille .rg2-file { margin: 12px 0 0; gap: 8px; flex: none; min-height: max-content; }
+html body .rg2-feuille .rg2-file-pas { background: var(--n-v3-surface, #FFFFFF); border: 1px solid var(--n-v3-bord, #E4E4E8); color: var(--n-v3-gris, #6B6B73); font: 600 13px/18px var(--n-police, system-ui); }
+html body .rg2-feuille .rg2-file-pas[data-main-file-etat="ici"] { background: var(--n-v3-actif, #16181D); border-color: transparent; color: var(--n-v3-sur-actif, #FFFFFF); }
+html body .rg2-feuille .rg2-file-pas[data-main-file-etat="fait"], html body .rg2-feuille .rg2-file-pas[data-main-file-etat="photos"] { color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rg2-file-plus { margin: 4px 0 0 -6px; }
+html body .rg2-feuille .rg2-file-plus button { color: var(--n-v3-gris, #6B6B73); font: 600 13px/18px var(--n-police, system-ui); }
+
+/* Les étapes, sobres : quatre traits fins, « Étape 2 sur 4 · Supprimer », les faites en UNE ligne cochée, les suivantes discrètes. */
+html body .rg2-feuille .rg3-etapes { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 2px; }
+html body .rg2-feuille .rg3-traits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+html body .rg2-feuille .rg3-traits .rg2-trait { height: 3px; border-radius: 2px; background: var(--n-v3-trait, #E6E6EA); }
+html body .rg2-feuille .rg3-traits .rg2-trait[data-rg-trait="fait"], html body .rg2-feuille .rg3-traits .rg2-trait[data-rg-trait="ici"] { background: var(--n-v3-actif, #16181D); }
+html body .rg2-feuille .rg2-titre { margin: 6px 0 2px; font: 700 22px/28px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rg2-ligne { font: 400 15px/22px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rg2-muet { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); }
+
+/* Les cartes du contenu (préparation, champs à copier, replis, compte) : surface, contour fin, rayon 14, pas d'ombre. */
+html body .rg2-feuille .rgm-prep, html body .rg2-feuille .rg2-repli, html body .rg2-feuille .rg2-dest, html body .rg2-feuille .vrm-rg-champ,
+html body .rg2-feuille .vrm-acc-apres, html body .rg2-feuille .vrm-sel-ligne { background: var(--n-v3-surface, #FFFFFF) !important; border: 1px solid var(--n-v3-bord, #E4E4E8) !important; border-radius: 14px !important; box-shadow: none !important; }
+html body .rg2-feuille .rg2-repli > summary { min-height: 52px; font: 600 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rg2-repli-etat { color: var(--n-v3-gris, #6B6B73); font-weight: 400; }
+
+/* Les tuiles de photos et les vignettes de retouche : rayon 12, contour fin, la choisie cerclée d'encre. */
+html body .rg2-feuille .rg2-tuile, html body .rg2-feuille .rg2-tuile-b, html body .rg2-feuille .rgm-tuile-img { border-radius: 12px !important; }
+html body .rg2-feuille .rg2-ret-img { border-radius: 12px; background: var(--n-v3-surface-2, #EDEDF0); box-shadow: inset 0 0 0 1px var(--n-v3-bord, #E4E4E8); }
+html body .rg2-feuille .rg2-ret-choix { color: var(--n-v3-gris, #6B6B73); font: 600 12px/16px var(--n-police, system-ui); }
+html body .rg2-feuille .rg2-ret-choix[aria-checked="true"] { color: var(--n-v3-encre, #16181D); }
+html body .rg2-feuille .rg2-ret-choix[aria-checked="true"] .rg2-ret-img { box-shadow: 0 0 0 2px var(--n-v3-actif, #16181D); }
+html body .rg2-feuille .rg2-ret-coche { background: var(--n-v3-actif, #16181D); color: var(--n-v3-sur-actif, #FFFFFF); }
+html body .rg2-feuille .rg2-ret-titre { font: 600 15px/20px var(--n-police, system-ui); color: var(--n-v3-encre, #16181D); }
+
+/* Avant / après : SA photo en grand, le curseur à glisser (le trait et sa poignée ; la piste native, invisible, prend le doigt). */
+html body .rg2-feuille .rg3-aa { position: relative; width: 100%; max-height: 420px; border-radius: 14px; overflow: hidden; background: var(--n-v3-surface-2, #EDEDF0); border: 1px solid var(--n-v3-bord, #E4E4E8); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+html body .rg2-feuille .rg3-aa-vide { aspect-ratio: 4 / 5; max-height: 320px; }
+html body .rg2-feuille .rg3-aa-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+html body .rg2-feuille .rg3-aa-trait { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--n-v3-surface, #FFFFFF); box-shadow: 0 0 0 .5px rgb(0 0 0 / .25); pointer-events: none; }
+html body .rg2-feuille .rg3-aa-poignee { position: absolute; top: 50%; left: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--n-v3-surface, #FFFFFF); color: var(--n-v3-encre, #16181D); box-shadow: 0 1px 4px rgb(0 0 0 / .25); }
+html body .rg2-feuille .rg3-aa-mot { position: absolute; top: 10px; padding: 3px 8px; border-radius: 8px; font: 600 12px/16px var(--n-police, system-ui); background: rgb(0 0 0 / .55); color: #FFFFFF; pointer-events: none; }
+html body .rg2-feuille .rg3-aa-mot-g { left: 10px; }
+html body .rg2-feuille .rg3-aa-mot-d { right: 10px; }
+html body .rg2-feuille input.rg3-aa-curseur { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; background: transparent; }
+html body .rg2-feuille input.rg3-aa-curseur:focus-visible + * { outline: none; }
+html body .rg2-feuille .rg3-aa:focus-within { box-shadow: 0 0 0 2px var(--n-v3-actif, #16181D); }
+
+/* Le pied : sur le fond de la feuille (plus de bande blanche), UN plein d'encre rond de 54 px, comme `.n-v4-plein`. */
+html body .rg2-feuille .rg2-pied { background: var(--n-v3-fond, #F2F2F4) !important; border-top: 1px solid var(--n-v3-trait, #E6E6EA) !important; }
+html body .rg2-feuille .rg2-pied > :last-child .n-bouton, html body .rg2-feuille .rg2-pied > .n-bouton:last-child { min-height: 54px; border-radius: 27px; }
+html body .rg2-feuille .rg2-pied .n-bouton[data-n-variante="plein"], html body .rg2-feuille .rg2-pied .n-bouton.is-plein,
+html body .rg2-feuille .rg2-pied [data-variante="primaire"], html body .rg2-feuille .rg2-pied .sb-btn-plein { background: var(--n-v3-actif, #16181D) !important; color: var(--n-v3-sur-actif, #FFFFFF) !important; border-color: transparent !important; }
+
+/* (15 déc.) Le titre de l'article tient : deux lignes au plus, jamais coupé d'un « … » sur une seule. */
+html body .rg2-feuille .rg2-paire-nom { align-items: flex-start; }
+html body .rg2-feuille .rg2-paire-nom > span:last-child { white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+/* « Les 3 d'un coup » : un lien sobre sous la file (`.sb-lien`), 44 px au doigt, sans fond. */
+html body .rg2-feuille .rg2-file-plus { position: relative; margin: 2px 0 0; }
+/* La ligne des étapes : chaque morceau centré sur la même ligne (le mot touchable garde ses 44 px au doigt). */
+/* 15 déc. : le corps de la feuille est une colonne flexible ; une liste qui défile (la file des N°) y retombait à 0 px de
+   haut (min-height:auto d'un conteneur qui défile). Aucun bloc du corps ne se tasse : c'est le corps qui défile. */
+html body .rg2-feuille .vrm-fs-corps > * { flex-shrink: 0; }
+/* L'étape en cours GRANDE sur sa ligne ; les faites (cochées) et celles à venir, discrètes, dessous. */
+html body .rg2-feuille .rg3-etapes { margin-top: 10px; }
+/* Le trait et la poignée sont posés SUR la photo : blancs dans les deux apparences (comme les mots Avant/Après). */
+html body .rg2-feuille .rg3-aa-trait { background: #FFFFFF; box-shadow: 0 0 0 .5px rgb(0 0 0 / .3); }
+html body .rg2-feuille .rg3-aa-poignee { background: #FFFFFF; color: #16181D; box-shadow: 0 1px 4px rgb(0 0 0 / .3); }
+
+/* ── (15 déc., revue « zéro défaut ») un nombre une fois, l'étape une fois, un rythme régulier ───────────────────────── */
+/* La file et « Tous d'un coup » sur UNE ligne (dessous, serré, si elle ne tient pas). */
+html body .rg2-feuille .rg3-file-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 0; }   /* + l'écart du corps (14 px) */
+html body .rg2-feuille .rg3-file-ligne:empty { display: none; }
+html body .rg2-feuille .rg3-file-ligne .rg2-file { margin: 0; flex: 0 1 auto; min-width: 0; }
+html body .rg2-feuille .rg3-file-ligne .rg2-file-plus { margin: 0 0 0 auto; }
+html body .rg2-feuille .rg2-file-pas { padding: 4px 12px; gap: 4px; }
+html body .rg2-feuille .rg2-file-bouton { gap: 4px; }
+/* L'article en cours : une pastille d'encre avec un point (son N° est sur la plaque, au-dessus). */
+html body .rg2-feuille .rg2-file-pas[data-main-file-etat="ici"] { min-width: 44px; justify-content: center; padding: 4px 14px; }
+/* Les étapes : la barre en segments touchables, puis « Étape i sur n » en petit et le NOM en grand. */
+html body .rg2-feuille .rg3-etapes { margin: 6px 0 0; gap: 6px; }
+html body .rg2-feuille .rg3-traits { display: flex; gap: 4px; }
+html body .rg2-feuille button.rg2-seg.rg3-seg { all: unset; box-sizing: border-box; flex: 1 1 0; min-width: 0; height: 20px; display: flex; align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) { html body .rg2-feuille button.rg2-seg.rg3-seg { height: 44px; margin: -12px 0; } }
+html body .rg2-feuille button.rg3-seg .rg2-trait { display: block; width: 100%; height: 4px; border-radius: 2px; }
+html body .rg2-feuille button.rg3-seg:focus-visible .rg2-trait { box-shadow: 0 0 0 2px var(--n-v3-actif, #16181D); }
+html body .rg2-feuille .rg3-ici { display: flex; flex-direction: column; align-items: flex-start; gap: 0; flex: none; white-space: normal; }
+html body .rg2-feuille .rg3-ici-rang { font: 400 13px/18px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); font-variant-numeric: tabular-nums; }
+html body .rg2-feuille .rg3-ici-nom { font: 700 22px/28px var(--n-police, system-ui); letter-spacing: -.01em; color: var(--n-v3-encre, #16181D); }
+/* La tête : le compteur seul, en encre. */
+html body .rg2-feuille .rg3-compteur { display: inline; margin: 0; }
+/* Ce qui défile passe sous la tête avec un filet et une ombre douce — seulement une fois qu'on a défilé (fond « local »
+   qui recouvre le filet tant qu'on est en haut). */
+html body .rg2-feuille .vrm-fs-corps {
+  background:
+    linear-gradient(var(--n-v3-fond, #F2F2F4) 40%, transparent) center top / 100% 20px no-repeat local,
+    linear-gradient(var(--n-v3-trait, #E6E6EA), var(--n-v3-trait, #E6E6EA)) center top / 100% 1px no-repeat scroll,
+    linear-gradient(rgb(0 0 0 / .10), rgb(0 0 0 / 0)) center top / 100% 8px no-repeat scroll;
+  background-color: var(--n-v3-fond, #F2F2F4);
+}
+/* L'étape est LE titre (au-dessus) ; la phrase de la section devient sa consigne, plus petite (pas deux grands titres). */
+html body .rg2-feuille .rg2-titre { margin: 2px 0 0; font: 600 17px/22px var(--n-police, system-ui); letter-spacing: 0; }
+/* (15 déc., revue) Pas de vert ici (le vert est pour une hausse) : l'anneau fini est à l'encre, « Vérifiée » neutre. */
+html body .rg2-feuille .rgm-prep[data-rgm-prep="pret"] .rgm-anneau-plein { stroke: var(--n-v3-actif, #16181D); }
+html body .rg2-feuille .rgm-tuile[data-rgm-tuile="verifie"] .rgm-tuile-etat, html body .rg2-feuille .rgm-tuile[data-rgm-tuile="pret"] .rgm-tuile-etat { color: var(--n-v3-gris, #6B6B73); }
+/* La phrase de la section, sous le nom de l'étape : une phrase, pas un second titre. */
+html body .rg2-feuille .rg2-titre { font: 400 15px/20px var(--n-police, system-ui); color: var(--n-v3-gris, #6B6B73); }
+/* (16 déc.) Ces touches passent par le bouton natif : son libellé enveloppe le contenu, sans changer le dessin. */
+html body .rg2-feuille button.n-bouton.rg3-seg .n-bouton-libelle { display: block; width: 100%; }
+html body .rg2-feuille button.n-bouton.rg2-file-bouton { min-height: 0; height: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; box-shadow: none; }
+html body .rg2-feuille button.n-bouton.rg2-file-bouton .n-bouton-libelle { display: inline-flex; align-items: center; gap: 4px; }
+/* « Tous d’un coup » : un bouton natif « texte » compact (13 px, la couche v3 le tient en !important), sans soulignement. */
+html body .rg2-feuille button.n-bouton.rg3-toutes { min-height: 36px; background: none; box-shadow: none; text-decoration: none; }
+@media (pointer: coarse) { html body .rg2-feuille button.n-bouton.rg3-toutes { min-height: 44px; } }
+
+/* (16 déc., revue) La file et « Tous d'un coup » sur UNE ligne, même à 390 px : la file défile si elle ne tient pas, le lien reste à
+   droite ; plus de ligne à part qui laissait ~80 px de vide avant la barre des étapes. Pastilles : même corps que les boutons natifs. */
+html body .rg2-feuille .rg3-file-ligne { flex-wrap: nowrap; gap: 12px; }
+html body .rg2-feuille .rg3-file-ligne .rg2-file { flex: 1 1 auto; min-width: 0; overflow-x: auto; }
+html body .rg2-feuille .rg3-file-ligne .rg2-file-plus { flex: none; margin: 0 0 0 auto; }
+html body .rg2-feuille .rg2-file-pas .rg2-file-num { white-space: nowrap; }
+html body .rg2-feuille .rg2-file-pas[data-main-file-etat="ici"] span.rg2-file-bouton { font: 600 15px/20px var(--n-police, system-ui); }
+html body .rg2-feuille .rg3-etapes { margin-top: -4px; gap: 10px; }   /* + l’écart du corps (14 px) + 8 px au-dessus du trait = 18 px des pastilles au trait, 18 du trait à « Étape » */
+/* La pastille qui porte un bouton natif : le bouton donne SA marge (12 px, tenue par la couche v3) et SES 44 px ; la pastille n'en ajoute pas.
+   Trois pastilles + « Tous d'un coup » tiennent ainsi sur la ligne à 390 px. */
+html body .rg2-feuille .rg3-file-ligne { gap: 8px; }
+html body .rg2-feuille .rg3-file-ligne .rg2-file { gap: 6px; }
+html body .rg2-feuille .rg2-file-pas:has(> .n-bouton-bloc) { padding: 0; }
+html body .rg2-feuille .rg2-file-pas[data-main-file-etat="ici"] { padding: 0 12px; }
+/* Le segment est un bouton natif : la couche v3 lui impose 44 px de haut (!important) même à la souris ; on le recentre partout. */
+html body .rg2-feuille button.n-bouton.rg2-seg.rg3-seg { margin: -12px 0; }

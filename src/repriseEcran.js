@@ -32,6 +32,7 @@ const FORME_SUB = /^[a-z_]{2,20}(\.[a-z_]{2,20})?$/;
 // (26 nov., banc iphone-reprise R1) `toutes` : « Terminées » de Ventes (le segmenté natif, src/natif/ecrans/Ventes.jsx) est
 // un onglet choisi À LA MAIN comme les autres — sans lui, rouvrir Ventes rendait « À envoyer » et perdait le filtre de site
 // posé sous « Terminées ».
+const VUES_OK = ['leboncoin', 'ebay', 'vestiaire'];
 const COLIS_OK = ['envoyer', 'envoyes', 'retirer', 'toutes', 'annulees'];   // (5 déc.) « Annulées » de Ventes
 
 // Le stockage de la reprise : celui de l'appareil. Absent ou bloqué (navigation
@@ -40,7 +41,7 @@ export function stockageParcours() {
   try { const s = window.localStorage; const k = '__vrm_essai__'; s.setItem(k, '1'); s.removeItem(k); return s; } catch (_) { return null; }
 }
 
-// Ce qu'on range, nettoyé (jamais plus que ces trois champs).
+// Ce qu'on range, nettoyé (jamais plus que ces quatre champs : écran, section, onglet de Colis, écran d'un site).
 export function formeReprise(etat, ongletsOk) {
   if (!etat || typeof etat !== 'object') return null;
   const tab = typeof etat.tab === 'string' ? etat.tab : '';
@@ -48,6 +49,9 @@ export function formeReprise(etat, ongletsOk) {
   const r = { tab };
   if (typeof etat.sub === 'string' && FORME_SUB.test(etat.sub)) r.sub = etat.sub;
   if (COLIS_OK.includes(etat.colis)) r.colis = etat.colis;
+  // (15 déc., repub-sites) L'écran d'UN site ouvert exprès (« Tout l'écran eBay », `vueSite` d'App.jsx) : sans lui, un
+  // rechargement rendait la liste de tous les sites et la feuille de cet écran (« Remettre en vente ») ne pouvait pas revenir.
+  if (VUES_OK.includes(etat.vue)) r.vue = etat.vue;
   return r;
 }
 

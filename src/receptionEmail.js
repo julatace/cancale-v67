@@ -16,7 +16,7 @@ export function destinationEmail(email){
  if(email?.etat==='erreur')return 'Le traitement doit être réessayé. Aucune intégration complète n’est confirmée par ce suivi.';
  if(email?.etat==='a-verifier')return 'E-mail conservé pour vérification. Consulte les e-mails mis de côté et l’original dans ta messagerie.';
  if(email?.type==='connu-sans-action')return 'E-mail reconnu et traité sans action métier supplémentaire.';
- const rubriques={achat:'Vinted → Achats → Reçus d’achat par e-mail',vente:'Ventes',bordereau:'Colis → Bordereaux',finalisation:'Ventes et versements',suivi:'Achats et retrait des colis',offre:'Messages et offres',message:'Messages',favori:'Messages → Favoris'};
+ const rubriques={achat:'Vinted → Achats → Reçus d’achat par e-mail',vente:'Ventes',bordereau:'Colis → Bordereaux',finalisation:'Ventes et argent reçu',suivi:'Achats et retrait des colis',offre:'Messages et offres',message:'Messages',favori:'Messages → Favoris'};
  return rubriques[email?.type]?`Rubrique à consulter : ${rubriques[email.type]}. Ce suivi ne certifie pas que toutes les pièces jointes y sont disponibles.`:'E-mail traité. Consulte son détail et l’original : aucune rubrique métier précise n’est confirmée.';
 }
 // Synthèse de l'historique réellement reçu, pas de la boîte Gmail entière.
@@ -29,7 +29,7 @@ export function resumeReceptionComptes(adresses,emails,maintenant=Date.now()){
   const compteEtat=etat=>lignes.filter(e=>e.etat===etat).length;
   const erreurs=compteEtat('erreur'),aVerifier=compteEtat('a-verifier');
   return {adresse,nom:compte?.nom|| (comptes.length>1?'Association à corriger':'Compte à associer'),total:lignes.length,integres:compteEtat('integre'),erreurs,aVerifier,sansAction:lignes.filter(e=>e.etat==='integre'&&e.type==='connu-sans-action').length,dernier,
-   action:comptes.length>1?'Corrige l’association dans Comptes liés.':a.declaree===false?'Déclare puis confirme cette adresse.':!compte?'Associe cette adresse à son compte Vinted.':erreurs?'Consulte les e-mails à réessayer.':aVerifier?'Consulte les e-mails à vérifier.':!dernier?'Vérifie le transfert et la confirmation de cette adresse.':'Voir les e-mails de cette adresse.'};
+   action:comptes.length>1?'Corrige l’association dans Mes comptes.':a.declaree===false?'Déclare puis confirme cette adresse.':!compte?'Associe cette adresse à son compte Vinted.':erreurs?'Consulte les e-mails à réessayer.':aVerifier?'Consulte les e-mails à vérifier.':!dernier?'Vérifie le transfert et la confirmation de cette adresse.':'Voir les e-mails de cette adresse.'};
  });
 }
 // Une adresse personnelle n’est associée qu’à un compte Vinted dans le formulaire.

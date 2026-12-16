@@ -36,6 +36,12 @@ const MUTATIONS = {
   sansEtape: ["    const relaisNeuf = !!rel && (!r0 || lieuChange);", "    const relaisNeuf = false;"],
   // la voie active ne lit plus l'expédition
   actif: ["        const oid = await commandeDeTx(uid, tx);", "        const oid = '';"],
+  // 5.645 : l'adresse apprise n'est plus retenue (le code d'avant : l'ancienne adresse, point toujours null)
+  appris: ["    if (quoi === 'escrow' && relaisPage) await apprendreModeleExpedition(msg.modele);", "    if (false) {}"],
+  // 5.645 : la lecture active n'utilise plus l'adresse apprise
+  apprise: ["            const apprise = await adresseExpeditionApprise(acc, oid);", "            const apprise = '';"],
+  // 5.645 : n'importe quelle adresse serait apprise (même hors de l'expédition)
+  nimporte: ["!/\\/escrow[_-]orders\\/\\{id\\}\\/shipment\\/?$/.test(chemin)) return null;", "false) return null;"],
 };
 const iM = process.argv.indexOf('--mutation');
 const MUT = iM > 0 ? process.argv[iM + 1] : '';
@@ -74,6 +80,19 @@ const expedition = ({ nom = 'Tabac du Banc', adresse = '12 Rue du Banc, 35000 Re
   carrier: { icon: 'https://exemple.test/i.png', name: transp, reservation_link: null, drop_off_point_url: null, drop_off_map_available: false },
   to_address_id: null, pickup_point_name: nom, shipping_order_id: 6600000001, pickup_point_address: adresse,
 });
+// 5.645 (13 déc.) La NOUVELLE adresse de « Détails » (`api.vinted.fr/escrow-order-fulfilment/app/v1/escrow_orders/{id}/shipment`),
+//    forme MESURÉE (noms et types, `harvest_*_seen_urls`) : le point dans un OBJET `pickup_point {name, address}` ; l'adresse
+//    écrite comme sur sa capture (« RUE, CP, VILLE », virgule après le code postal). Valeurs inventées.
+const expeditionNouvelle = ({ receveur = Number(UID) } = {}) => ({
+  id: 5500000009, type: 'parcel', status: 'in_transit', ship_by: H(-48), flow_type: 'standard', sender_id: 222, pickup_type: 'pickup_point', receiver_id: receveur,
+  carrier: { name: 'Relais Banc', icon_url: 'https://exemple.test/i.png', reservation_link: null },
+  pickup_point: { name: 'CASIER 24/7 DU BANC', address: 'LE BANC, 35350, SAINT BANC DES ONDES' },
+  shipping_order_id: 6600000009, delivery_period: { from_days: 2, to_days: 4 },
+});
+const NOUV = (oid) => `https://api.vinted.fr/escrow-order-fulfilment/app/v1/escrow_orders/${oid}/shipment`;
+// Les adresses reconnues par la page (le vrai `RE_SUIVI` d'inject.js).
+const RE_SUIVI = (() => { try { const t = fs.readFileSync(INJ, 'utf8'); const i = t.indexOf('const RE_SUIVI = ['); const j = t.indexOf('];', i); return i < 0 ? null : vm.runInNewContext('(' + t.slice(i + 'const RE_SUIVI = '.length, j + 1) + ')'); } catch (_) { return null; } })();
+const quoiDe = (url) => { const p = new URL(url).pathname; for (const [re, q] of RE_SUIVI || []) { const m = re.exec(p); if (m) return q + ':' + m[1]; } return ''; };
 // Le suivi (`journey_summary`), forme mesurée (valeurs inventées) : étapes, transporteurs, `estimated_detail`.
 const trajet = (periode = '24 – 26 nov.') => ({ code: 0, journey_summary: {
   status: 'in_transit', user_side: 'buyer', actions: [],
@@ -105,6 +124,54 @@ const msgEscrow = (oid, j) => {
       dit(RI.relaisDestination({ sender: expedition() }) === null, 'un point sous l’EXPÉDITEUR ⇒ rien');
       dit(typeof RI.periodeEstimeeSuivi === 'function' && RI.periodeEstimeeSuivi(trajet()) === '24 – 26 nov.', 'la période d’arrivée `estimated_detail.time_period` est lue', RI.periodeEstimeeSuivi && RI.periodeEstimeeSuivi(trajet()));
       dit(typeof RI.periodeEstimeeSuivi === 'function' && RI.periodeEstimeeSuivi(trajet(null)) === null, 'sans période ⇒ rien');
+    });
+
+    console.log('\n── N. 5.645 : la NOUVELLE adresse de « Détails » (Vinted a changé) est suivie seule');
+    await essaie('N', async () => {
+      dit(!!RE_SUIVI, 'les adresses de la page (`RE_SUIVI` d’inject.js) se chargent');
+      dit(quoiDe(NOUV(OID)) === 'escrow:' + OID, 'nouvelle adresse (api.vinted.fr/escrow-order-fulfilment/app/v1) reconnue', quoiDe(NOUV(OID)));
+      dit(quoiDe(`https://api.vinted.fr/escrow-order-fulfilment/app/v1/escrow_orders/${OID}/shipment_journey`) === 'escrow:' + OID, '`shipment_journey` reconnue');
+      dit(quoiDe(`https://www.vinted.fr/api/v2/escrow_orders/${OID}/shipment`) === 'escrow:' + OID, 'l’ancienne adresse toujours reconnue');
+      dit(quoiDe(`https://api.vinted.fr/un-autre/app/v9/escrow-orders/${OID}/shipment`) === 'escrow:' + OID, 'une adresse FUTURE (autre préfixe, autre version) reconnue par sa fin');
+      dit(quoiDe(`https://core.vinted.fr/api/v2/transactions/${TX}/shipment/journey_summary`) === 'journey:' + TX, 'le suivi reconnu sur l’hôte core');
+      dit(quoiDe(`https://www.vinted.fr/api/v2/shipments/${OID}/label_url`) === '' && quoiDe(`https://api.vinted.fr/escrow-order-fulfilment/app/v1/escrow_orders/${OID}/shipment/carrier_disruptions`) === '', 'les autres adresses ne sont pas prises pour une expédition');
+      const r = RI.relaisDestination(expeditionNouvelle());
+      dit(!!r && r.nom === 'CASIER 24/7 DU BANC' && r.cp === '35350' && r.ville === 'SAINT BANC DES ONDES', 'point lu dans l’objet `pickup_point` (nom, code postal, ville)', JSON.stringify(r));
+    });
+    await essaie('N2', async () => {
+      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
+      const f = faireFond({ src: BG, lignes });
+      const m = msgEscrow(OID, expeditionNouvelle()); m.modele = { hote: 'api.vinted.fr', chemin: '/escrow-order-fulfilment/app/v1/escrow_orders/{id}/shipment' };
+      await f.envoyer(m, TAB);
+      await pause(300);
+      const d = ligne(lignes, TX);
+      dit(!!d && d.relaisNom === 'CASIER 24/7 DU BANC' && d.relaisCp === '35350', 'voie passive : le point de la nouvelle forme est rangé sur SON achat', d && JSON.stringify([d.relaisNom, d.relaisCp, d.relaisVille]));
+      const mo = f.store.vrmModeleExpedition;
+      dit(!!mo && mo.sous === 'api' && mo.chemin === '/escrow-order-fulfilment/app/v1/escrow_orders/{id}/shipment', 'l’adresse qui a donné un point est APPRISE', JSON.stringify(mo));
+      dit(f.j.vinted.length === 0, 'voie passive : aucune requête', f.j.vinted.length);
+      const f2 = faireFond({ src: BG, lignes: { [`harvest_${UID}_orders_purchased`]: lignes[`harvest_${UID}_orders_purchased`], [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) } });
+      const m2 = msgEscrow(OID, expeditionNouvelle()); m2.modele = { hote: 'evil.example.test', chemin: '/escrow_orders/{id}/shipment' };
+      await f2.envoyer(m2, TAB); const m3 = msgEscrow(OID, expeditionNouvelle()); m3.modele = { hote: 'api.vinted.fr', chemin: '/api/v2/users/{id}' };
+      await f2.envoyer(m3, TAB); await pause(300);
+      dit(!f2.store.vrmModeleExpedition, 'un hôte qui n’est pas vinted, ou une adresse qui n’est pas une expédition, n’est jamais apprise', JSON.stringify(f2.store.vrmModeleExpedition));
+    });
+    await essaie('N3', async () => {
+      const lignes = { [`harvest_${UID}_orders_purchased`]: { type: 'orders_purchased', payload: { my_orders: [commande(TX, 'Colis expédié', 'waiting')] } }, [`harvest_${UID}_txn_${TX}`]: txn(TX, OID) };
+      const vinted = (req) => {
+        if (/\/journey_summary$/.test(req.chemin)) return { status: 200, body: trajet() };
+        if (req.hote === 'api.vinted.fr' && req.chemin === `/escrow-order-fulfilment/app/v1/escrow_orders/${OID}/shipment`) return { status: 200, body: expeditionNouvelle() };
+        if (new RegExp(`/escrow_orders/${OID}/shipment$`).test(req.chemin)) return { status: 200, body: { ...expedition(), pickup_point_name: null, pickup_point_address: null } };
+        if (/\/transactions\/\d+$/.test(req.chemin)) return { status: 200, body: { transaction: { id: Number(TX) } } };
+        return { status: 404, body: {} };
+      };
+      const f = faireFond({ src: BG, lignes, vinted, store: { vrmModeleExpedition: { sous: 'api', chemin: '/escrow-order-fulfilment/app/v1/escrow_orders/{id}/shipment', at: Date.now() } } });
+      await f.ctx.capterSuivisAchats(UID);
+      const d = ligne(lignes, TX);
+      const lus = f.j.vinted.map((v) => v.hote + v.chemin);
+      dit(lus.some((c) => c === `api.vinted.fr/escrow-order-fulfilment/app/v1/escrow_orders/${OID}/shipment`), 'voie active : l’expédition est lue par l’adresse APPRISE, sur l’hôte de Vinted', lus.join(' '));
+      dit(!lus.some((c) => /\/api\/v2\/escrow_orders\//.test(c)), 'et pas par l’ancienne (point toujours vide)', lus.join(' '));
+      dit(!!d && d.relaisNom === 'CASIER 24/7 DU BANC', 'le point est rangé', d && d.relaisNom);
+      dit(f.j.maxEnVol <= 1 && f.j.vinted.every((v) => !v.methode || v.methode === 'GET'), 'une lecture à la fois, GET seulement', f.j.maxEnVol);
     });
 
     console.log('\n── P. Voie passive : la page d’une commande range le point de l’ACHAT');

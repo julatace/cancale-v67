@@ -121,7 +121,7 @@ export default function Bienvenue({ prenom = '', dark = false, onTheme, onTermin
           <div className="vrm-bienvenue-corps" key="univers">
             <p className="vrm-bienvenue-sur">Bienvenue{prenom ? `, ${prenom}` : ''}</p>
             <h2 id="vrm-bienvenue-titre">Choisis ton univers</h2>
-            <p className="vrm-bienvenue-texte">Un clic, et VRM prend ses couleurs. À changer dans Paramètres → Affichage.</p>
+            <p className="vrm-bienvenue-texte">Un clic, et VRM prend ses couleurs. À changer dans Paramètres → Apparence.</p>
             <div className="vrm-bienvenue-univers" role="radiogroup" aria-label={tr('fa.champ.univers')}>
               {[['clair', 'Clair', 'Lumineux, pour la journée', false], ['nuit', 'Nuit', 'Sombre, reposant le soir', true]].map(([k, t, s, d]) => (
                 <button key={k} type="button" role="radio" aria-checked={dark === d} data-univers={k} data-choisi={dark === d ? '1' : '0'} onClick={() => onTheme && onTheme(d)}>

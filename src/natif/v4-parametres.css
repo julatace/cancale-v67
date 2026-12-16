@@ -24,7 +24,9 @@
 :root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche { box-sizing: border-box !important; display: flex !important; align-items: center !important; height: 44px !important; min-height: 44px !important;
   margin: -2px 0 16px !important; padding: 0 15px !important; gap: 9px !important; border: solid transparent !important; border-width: 2px 0 !important; border-radius: 22px !important;
   background: var(--n-v3-surface) !important; background-clip: padding-box !important; box-shadow: none !important; outline: 0 !important; }
-:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche:focus-within { box-shadow: inset 0 0 0 2px var(--n-v3-trait) !important; }
+/* (14 déc.) Le SEUL contour du champ focalisé (accessibilite.css n'en dessine plus autour de la zone de saisie) : à l'encre, net
+   la nuit aussi — le filet `--n-v3-trait` (#26262B sur #1C1C20) ne se voyait pas. Banc champ-recherche-un-contour. */
+:root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche:focus-within { box-shadow: inset 0 0 0 2px var(--n-v3-encre) !important; }
 :root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche .vrm-champ-recherche-saisie { height: 44px !important; min-height: 44px !important; border: 0 !important; background: transparent !important;
   font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; padding: 0 !important; box-shadow: none !important; }
 :root:root body .vrm-set .vrm-champ-recherche.vrm-set-recherche .vrm-champ-recherche-saisie::placeholder { color: var(--n-v3-faible) !important; opacity: 1 !important; }
@@ -143,5 +145,9 @@
 
 /* Une catégorie ou une page ouverte (téléphone) : 28 sous le grand titre de la barre, comme la maquette (26 à 45). */
 :root:root body .vrm-set[data-reglages-disposition="telephone"]:is([data-categorie-ouverte]:not([data-categorie-ouverte=""]), [data-sous-ecran-ouvert]:not([data-sous-ecran-ouvert=""])) { padding-top: 22px !important; }
+
+/* (15 déc., zéro défaut) « Offres acceptées seules » : ses groupes sont DANS la carte de la page — sans la marge de page en plus,
+   « Tous tes comptes Vinted » se lit en entier (avant : 32 px perdus, « Tous tes comptes Vi… »). */
+:root:root body .vrm-main .vrm-set [data-sous-ecran] .vrm-oas .n-groupe { margin-left: 0 !important; margin-right: 0 !important; }
 
 }

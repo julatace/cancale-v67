@@ -37,7 +37,7 @@ export default {
   "cx.mfa.verification": "Prüfung…",
   "cx.mfa.valider": "Bestätigen",
   "cx.mfa.perduTitre": "Gerät verloren oder gewechselt?",
-  "cx.mfa.perduTexte": "Melde dich mit einem ANDEREN Gerät an und entferne das verlorene (Einstellungen → Zwei-Faktor-Prüfung).",
+  "cx.mfa.perduTexte": "Melde dich mit einem ANDEREN Gerät an und entferne das verlorene (Einstellungen → Mein Konto → Anmeldung und Sicherheit → Zwei-Schritt-Bestätigung).",
   "cx.mfa.plusAccesTitre": "Kein Zugriff auf deine App (Handy verloren oder gewechselt)?",
   "cx.mfa.plusAccesTexte": "Die Zwei-Faktor-Prüfung lässt sich hier nicht entfernen. Schreib VRM von der E-Mail-Adresse deines Kontos:",
   "cx.mfa.deconnexion": "Abmelden",

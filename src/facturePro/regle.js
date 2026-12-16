@@ -306,9 +306,56 @@ export const LOGO_MAX = 200 * 1024;
 export const nomFichier = (contenu) => `${contenu.type === 'avoir' ? 'Avoir' : 'Facture'}-${String(contenu.numero).replace(/[^\w-]/g, '')}.pdf`;
 
 // ── L'E-MAIL À L'ACHETEUR ───────────────────────────────────────────────────
-// Le texte par défaut ; le vendeur peut le réécrire (`cfg.message`). Les seuls
-// remplacements : {numero}, {acheteur}, {article}, {boutique}.
-export const MESSAGE_DEFAUT = 'Bonjour {acheteur},\n\nVous trouverez ci-joint la facture {numero} pour votre achat « {article} ».\n\nMerci pour votre confiance,\n{boutique}';
+// (14 déc. — Julien : « Le mail des factures aussi doit pouvoir être personnalisable parce qu'il est vraiment
+// dégueulasse ») Un e-mail par défaut COURT (le bonjour, une phrase avec le n° et le montant, la signature) et, dans
+// « Ma facture », SON objet (`cfg.sujet`) et SON texte (`cfg.message`), rangés dans sa fiche `vrm_pro_facture`
+// (app_data, côté serveur : l'envoi automatique les lit là).
+// Les variables, et SEULEMENT elles (accents permis : {prénom} = {prenom}, {numéro} = {numero}) :
+//   {prénom}   le premier mot du nom de l'acheteur sur la facture (vide ⇒ retiré avec son espace) ;
+//   {numéro}   le n° de la pièce ; {montant} le total de la pièce (positif, « 129,50 € ») ;
+//   {acheteur} le nom entier ; {article} la 1re désignation ; {boutique} son nom ; {origine} la facture qu'un avoir annule.
+// Une variable inconnue, une accolade seule, un texte trop long : REFUSÉ à l'enregistrement (`refusModeleMail`, dit
+// sous le champ). Un modèle refusé qui serait quand même en base n'est jamais envoyé tel quel (jamais « {nom} » chez
+// l'acheteur) : le texte proposé part à sa place et `modeleRefuse` le dit (l'aperçu de l'app l'écrit).
+export const VARIABLES_MAIL = ['prenom', 'numero', 'montant', 'acheteur', 'article', 'boutique', 'origine'];
+export const SUJET_MAX = 150;
+export const MESSAGE_MAX = 2000;
+const cleVariable = (k) => String(k || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
+export function refusModeleMail(texte, { max = MESSAGE_MAX, sujet = false } = {}) {
+  const t = String(texte == null ? '' : texte);
+  if (!t.trim()) return null;                                           // vide = le texte proposé
+  if (t.length > max) return { code: 'long', max };
+  if (sujet && /[\r\n]/.test(t)) return { code: 'ligne' };
+  const inconnues = [...t.matchAll(/\{([^{}]*)\}/g)].map((m) => m[1]).filter((k) => !VARIABLES_MAIL.includes(cleVariable(k)));
+  if (inconnues.length) return { code: 'inconnue', inconnues: [...new Set(inconnues)] };
+  if (/[{}]/.test(t.replace(/\{[^{}]*\}/g, ''))) return { code: 'accolade' };
+  return null;
+}
+// La phrase du refus (français : l'écran l'écrit sous le champ).
+export function phraseRefusModele(r) {
+  if (!r) return '';
+  if (r.code === 'long') return `Trop long : ${r.max} caractères au plus.`;
+  if (r.code === 'ligne') return 'L’objet tient sur une seule ligne.';
+  if (r.code === 'inconnue') return `${r.inconnues.map((k) => `{${k}}`).join(', ')} n’existe pas. Utilise {prénom}, {numéro}, {montant}.`;
+  return 'Une accolade { ou } est seule : écris {prénom}, {numéro} ou {montant}.';
+}
+// Remplir un modèle (déjà accepté) avec les valeurs de LA pièce.
+export function remplirModeleMail(modele, vals) {
+  return String(modele || '')
+    .replace(/ ?\{([^{}]*)\}/g, (tout, k) => {
+      const c = cleVariable(k);
+      const v = String(vals[c] == null ? '' : vals[c]);
+      if (!v && c === 'prenom') return '';                              // « Bonjour {prénom}, » ⇒ « Bonjour, »
+      return (tout.startsWith(' ') ? ' ' : '') + v;
+    });
+}
+export function valeursMail(contenu) {
+  const T = contenu && contenu.totaux;
+  const nom = String((contenu && contenu.acheteur && contenu.acheteur.nom) || '').trim();
+  return { prenom: nom.split(/\s+/)[0] || '', numero: contenu.numero, montant: T && Number.isInteger(T.ttc) ? euros(Math.abs(T.ttc)) : '',
+    acheteur: nom, article: (contenu.lignes[0] || {}).designation || '', boutique: contenu.vendeur.nom, origine: contenu.origine || '' };
+}
+export const MESSAGE_DEFAUT = 'Bonjour {prenom},\nVoici votre facture {numero} de {montant}, en pièce jointe.\n\nMerci et à bientôt,\n{boutique}';
 export function messageEmail(cfg, contenu) {
   // (10 nov.) Facture en anglais : le message par défaut est anglais PUIS français ;
   // un message écrit par le vendeur reste le sien, jamais traduit.
@@ -318,12 +365,17 @@ export function messageEmail(cfg, contenu) {
   const avoir = contenu.type === 'avoir';
   const baseFr = avoir ? MESSAGE_DEFAUT_AVOIR_L.fr : MESSAGE_DEFAUT;
   const defautL = avoir ? (lg !== 'fr' ? MESSAGE_DEFAUT_AVOIR_L[lg] || '' : '') : lg === 'en' ? MESSAGE_DEFAUT_EN : MESSAGE_DEFAUT_L[lg] || '';
-  const modele = String((cfg && cfg.message) || '').trim() || (defautL ? `${defautL}\n\n—\n\n${baseFr}` : baseFr);
-  const r = { numero: contenu.numero, acheteur: contenu.acheteur.nom, article: (contenu.lignes[0] || {}).designation || '', boutique: contenu.vendeur.nom, origine: contenu.origine || '' };
-  const corps = modele.replace(/\{(numero|acheteur|article|boutique|origine)\}/g, (_, k) => r[k] || '').slice(0, 3000);
+  const defaut = defautL ? `${defautL}\n\n—\n\n${baseFr}` : baseFr;
+  const sien = String((cfg && cfg.message) || '').trim();
+  const sienSujet = String((cfg && cfg.sujet) || '').trim();
+  const refusM = sien ? refusModeleMail(sien) : null;
+  const refusS = sienSujet ? refusModeleMail(sienSujet, { max: SUJET_MAX, sujet: true }) : null;
+  const vals = valeursMail(contenu);
+  const corps = remplirModeleMail(sien && !refusM ? sien : defaut, vals).slice(0, 3000);
   const libDoc = contenu.type === 'avoir' ? 'Avoir' : 'Facture';
-  const sujet = `${lg !== 'fr' ? `${libDoc} / ${mot(libDoc, lg)}` : libDoc} ${contenu.numero} — ${contenu.vendeur.nom}`.slice(0, 200);
-  return { sujet, corps };
+  const sujetDefaut = `${lg !== 'fr' ? `${libDoc} / ${mot(libDoc, lg)}` : libDoc} ${contenu.numero} — ${contenu.vendeur.nom}`;
+  const sujet = (sienSujet && !refusS ? remplirModeleMail(sienSujet, vals).replace(/\s+/g, ' ').trim() || sujetDefaut : sujetDefaut).slice(0, 200);
+  return { sujet, corps, modeleRefuse: !!(refusM || refusS) };
 }
 
 // ── L'ADRESSE DE L'ACHETEUR, TELLE QUE VINTED L'ÉCRIT DANS L'E-MAIL PRO ─────
@@ -451,48 +503,28 @@ export function totalDocument(contenu) {
 // pas expiré ⇒ UN bouton « Voir ma facture » (le PDF reste joint). Jamais créé ici ; absent ⇒ aucun bouton, comme avant.
 // Aucune règle de calcul ni de numérotation ne change : le numéro et le total viennent toujours du contenu.
 export function emailFacture(cfg, contenu, { via = 'vrm', lien = '' } = {}) {
-  const { sujet, corps } = messageEmail(cfg, contenu);
+  const { sujet, corps, modeleRefuse } = messageEmail(cfg, contenu);
   const nom = contenu.vendeur.nom;
-  // (11 nov., lot DJ1 — Julien : « Cette facture vous est envoyée par VRM pour le compte
-  // de … Pour toute question, répondez simplement à cet e-mail … Je veux pas de ce
-  // message. ») PLUS AUCUN PIED : l'e-mail ne garde que SON texte (signé de sa boutique)
-  // et la pièce jointe. La réponse de l'acheteur arrive toujours chez lui, sans le dire :
-  // c'est l'en-tête Reply-To (= l'e-mail du vendeur, api/_lib/facture-pro.js) qui le tient.
+  // (11 nov., lot DJ1) PLUS AUCUN PIED : l'e-mail ne garde que SON texte (signé de sa boutique) et la pièce jointe ; la
+  // réponse de l'acheteur arrive chez lui par l'en-tête Reply-To (api/_lib/facture-pro.js).
   const texte = corps;
-  // (8 nov.) Le HTML passe par le gabarit commun des e-mails (api/_lib/mail-gabarit.js) :
-  // le NOM du vendeur en tête (c'est SA facture, pas un e-mail de VRM), son texte
-  // échappé, la pièce jointe dite, aucun bouton, aucun pied (`marque` : pas de mentions de VRM).
+  // (14 déc. — « vraiment dégueulasse ») LE HTML SIMPLE : le gabarit commun (api/_lib/mail-gabarit.js, aucun bouton
+  // sauf le lien signé s'il existe), le NOM de la boutique en tête, le titre « Facture FA-… », SON texte tel quel, puis
+  // en petit le nom du PDF joint. Plus de grand encadré « Total payé » coincé entre « Bonjour » et le texte : le n° et
+  // le montant sont DANS le texte par défaut ({numéro}, {montant}). Le texte brut reste exactement SON message.
   const lg = langueDe(contenu);
   const libDoc = contenu.type === 'avoir' ? 'Avoir' : 'Facture';
   const doc = lg !== 'fr' ? `${libDoc} / ${mot(libDoc, lg)}` : libDoc;
-  // (11 nov., lot emails-envoyes) Sous son message, l'essentiel du document d'un coup
-  // d'œil : son numéro et le montant — le MÊME chiffre et le même libellé que la
-  // dernière ligne du PDF (`totalDocument`), jamais recalculé ici — puis le nom du
-  // PDF joint. Aucun bouton (le document EST la pièce jointe), rien de VRM.
-  // Le texte brut reste exactement SON message (l'aperçu « Message » de l'app).
-  const total = totalDocument(contenu);
   const en = (fr) => (lg !== 'fr' ? `${fr} / ${mot(fr, lg)}` : fr);   // deux mots que le PDF n'a pas
-  // (7 déc., fix-mails-cycle) Dans l'E-MAIL, le montant dit ce qu'il est : une facture est DÉJÀ payée (« Total payé » et
-  // « Payée le <date> via <plateforme> », lus dans la mention de paiement du document), un avoir dit « Montant remboursé »
-  // en valeur positive. Avant : « Total à payer 85,00 € » sous un gros bouton. Le PDF (`totalDocument`) ne change pas.
-  const T = contenu.totaux;
-  const montant = total && T && Number.isInteger(T.ttc) ? euros(Math.abs(T.ttc)) : null;
-  const paye = contenu.type !== 'avoir' ? /payée le (\d{2}\/\d{2}\/\d{4})(?: via ([^.]+))?/.exec(String(contenu.paiement || '')) : null;
-  const lignesMontant = !montant ? []
-    : contenu.type === 'avoir' ? [[en('Montant remboursé'), montant]]
-    : [[en('Total payé'), montant], ...(paye ? [[en('Payée le'), paye[2] ? `${paye[1]} · ${paye[2]}` : paye[1]]] : [])];
   const { html } = gabaritMail({
     titre: `${doc} ${contenu.numero}`,
     preentete: `${doc} ${contenu.numero} en pièce jointe (PDF)${lg !== 'fr' ? ` / ${mot('en pièce jointe (PDF)', lg)}` : ''}.`,
-    paras: corps.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean),
-    chiffres: [
-      [en('Numéro'), String(contenu.numero)],
-      ...lignesMontant,
-    ],
+    // Tout SON texte à la même taille (`suite` : aucune 1re phrase agrandie), le lien signé éventuel sous le titre.
+    suite: corps.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean),
     apres: `${en('Pièce jointe')} : ${nomFichier(contenu)}`,
     ...(/^https:\/\/vrm\.center\/f\/[A-Za-z0-9_.-]{40,80}$/.test(String(lien || '')) ? { bouton: { mot: en('Voir ma facture'), url: lien } } : {}),
     pied: null,
     marque: { nom },
   });
-  return { sujet, texte, html, nomExpediteur: via === 'vrm' ? `${nom} via VRM`.slice(0, 120) : nom };
+  return { sujet, texte, html, modeleRefuse, nomExpediteur: via === 'vrm' ? `${nom} via VRM`.slice(0, 120) : nom };
 }

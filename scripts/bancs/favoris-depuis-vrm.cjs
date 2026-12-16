@@ -12,6 +12,8 @@
 //   P3 SA pause publiée ⇒ « ⏸ Pause » et Reprendre à la place de Pause ;
 //   P4 pas d'extension ⇒ gestes visibles, éteints, « Extension pas connectée », un toucher n'envoie RIEN ;
 //   P5 extension 5.551 ⇒ « Mets l'extension à jour », rien n'est envoyé ;
+//   P7 (15 déc., ext. 5.651 `robotfavoris`) la série de l'agent publiée dans la présence (`agentFavoris`) ⇒ la MÊME phrase que le
+//      robot de vinted.fr (« Fait : 3 messages, dont 1 lot pour @camille_banc. »), sans débordement ; aucune série ⇒ rien n'est dit ;
 //   T  aucune phrase d'explication dans le bloc (chaque texte ≤ 5 mots, sauf le titre de l'article), aucun débordement.
 //    node scripts/bancs/favoris-depuis-vrm.cjs                 (après npm run build)
 //    BANC_CAPTURE=/tmp/x node scripts/bancs/favoris-depuis-vrm.cjs
@@ -83,13 +85,18 @@ const TOUS = [
 let ETAT = {};
 function vue() {
   const t = Date.now();
+  // P7 : la file ne porte que l'envoi AUTOMATIQUE de l'agent (lot « auto », aucun envoi lancé à la main) — 1 écrit, 3 à venir.
+  if (DATES) return { active: true, lot: '', prochain: t + 45000, raison: '', jobs: [
+    { notificationId: 'n1', etat: 'envoye', lot: 'auto', auto: true, envoyeLe: t - 6 * 60000 },
+    { notificationId: 'n3', etat: 'attente', lot: 'auto', auto: true }, { notificationId: 'n7', etat: 'attente', lot: 'auto', auto: true }, { notificationId: 'n6', etat: 'attente', lot: 'auto', auto: true }] };
   return { active: ETAT.actif !== false, lot: 'L1', prochain: t + 45000, raison: '', jobs: [
     { notificationId: 'n1', etat: 'envoye', lot: 'L1', envoyeLe: ETAT.heure },
     { notificationId: 'n3', etat: 'attente', lot: 'L1' },
     { notificationId: 'n7', etat: 'attente', lot: 'L1' },
     { notificationId: 'n4', etat: 'refuse', raison: 'offre_refusee', aucunEnvoi: true, lot: 'L1' }] };
 }
-function semer({ presence = 'ok', pause = '', vinted = true } = {}) {
+let DATES = false;   // P7 : les favoris datés de cette semaine (la case « Cette semaine » les compte)
+function semer({ presence = 'ok', pause = '', vinted = true, agent = null, pilote = true } = {}) {
   const t = Date.now();
   ETAT = { heure: t - 6 * 60000, actif: true };
   const iso = (ms) => new Date(ms).toISOString();
@@ -98,8 +105,8 @@ function semer({ presence = 'ok', pause = '', vinted = true } = {}) {
   if (presence) {
     const ver = presence === 'vieille' ? '5.551.0' : '5.560.0';
     app.push({ id: 'presence_' + APP, owner: U.id, updated_at: iso(t), data: { v: 1, at: iso(t), atMs: t, ver, code: ver, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
-      comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {},
-      ...(presence === 'vieille' ? {} : { favoris: { uid: A, actif: true, fait: 1, total: 4, cours: 'n3', pause, vintedJusqua: vinted ? t + 14 * 60000 + 20000 : 0, verification: false, attente: vinted ? 'pause' : '', prochain: t + 45000, fin: '', finAt: 0, maj: t } }) } });
+      comptes: [{ site: 'vinted', id: A, nom: 'boutique_a' }], retenues: [], enCours: '', rt: 'joint', lus: {}, ...(agent ? { agentFavoris: [{ uid: A, serie: agent }] } : {}),
+      ...(presence === 'vieille' || !pilote ? {} : { favoris: { uid: A, actif: true, fait: 1, total: 4, cours: 'n3', pause, vintedJusqua: vinted ? t + 14 * 60000 + 20000 : 0, verification: false, attente: vinted ? 'pause' : '', prochain: t + 45000, fin: '', finAt: 0, maj: t } }) } });
   }
 }
 function presenceFraiche() { const r = (M.st.tables.app_data || []).find((x) => x.id === 'presence_' + APP); if (r) { r.data.atMs = Date.now(); r.data.at = new Date().toISOString(); if (r.data.favoris) r.data.favoris.maj = Date.now(); } }
@@ -119,7 +126,7 @@ async function contexte(nav, { mobile, sombre }) {
   await ctx.route('https://images1.vinted.net/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><rect width="60" height="60" fill="#9aa0a8"/></svg>' }));
   await ctx.route(/https:\/\/vrm\.center\/api\/compte\?mode=favoris.*/, async (r) => {
     const req = r.request(); let corps = null; try { corps = req.postDataJSON(); } catch (_) {}
-    if (req.method() === 'POST' && corps && corps.action === 'apercu') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: A, apercu: { etat: 'pret', tous: TOUS, total: 2, reglages: { version: 1 } }, serveur: Date.now() }) });
+    if (req.method() === 'POST' && corps && corps.action === 'apercu') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: A, apercu: { etat: 'pret', tous: DATES ? TOUS.map((x, i) => Object.assign({}, x, { date: new Date(Date.now() - (i + 1) * 3600000).toISOString() })) : TOUS, total: 2, reglages: { version: 1 } }, serveur: Date.now() }) });
     if (req.method() === 'GET') return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, uid: A, vue: vue(), serveur: Date.now() }) });
     return r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'refusé par le banc' }) });
   });
@@ -203,6 +210,35 @@ async function toucher(pg, sel) { await pg.evaluate((s) => { const b = document.
       dit(rel.length === 1, 'P2 Relancer · 1 ⇒ UNE commande avec le « Pas parti » seul', JSON.stringify(commandes().filter((c) => c.geste === 'favoris').map((c) => c.args)));
       dit(!commandes().some((c) => c.geste === 'favoris' && (c.args.ids || []).some((x) => ['n2', 'n5', 'n1'].includes(x))), 'P2 jamais un déjà contacté ni un envoyé dans une commande');
       await ctx.close();
+      // ── P7 (15 déc.) : ce que fait l'agent des favoris, dit dans VRM (la série publiée par l'extension, mise en mots par la règle partagée).
+      dit(!(await (async () => { semer({ presence: 'ok', vinted: true }); const c = await contexte(nav, { mobile, sombre }); const p = await ouvrir(c); await pret(p, 'ok'); await attendre(900); const r = await p.$('[data-fp-robot]'); await c.close(); return r; })()),
+        'P7 aucune série publiée ⇒ le robot ne dit rien dans VRM');
+      {
+        const R = await import(require('url').pathToFileURL(path.join(RACINE, 'src', 'robotFavoris.js')).href);
+        const t0 = Date.now();
+        // UN monde cohérent (revue du 15 déc. : « aucune contradiction visible ») : la série de l'agent part des MÊMES favoris
+        //    que l'écran — 4 nouveaux, datés de cette semaine, dont 1 écrit (n1, « Envoyé » dans la file) ⇒ « 1/4 envoyés ».
+        let s7 = R.rfSuivante(null, { quoi: 'tour', aVenir: 4, premierA: t0 - 7 * 60000 }, t0 - 9 * 60000);
+        s7 = R.rfSuivante(s7, { quoi: 'envoye', couverts: 1 }, t0 - 6 * 60000);
+        DATES = true;
+        semer({ presence: 'ok', vinted: true, agent: s7, pilote: false });
+        const c7 = await contexte(nav, { mobile, sombre }); const p7 = await ouvrir(c7);
+        await pret(p7, 'ok');
+        const r7 = await attendreQue(p7, (mob) => { const e = document.querySelector('[data-fp-robot]'); if (!e || !e.innerText.trim()) return null; const b = e.getBoundingClientRect(); const nb = (k) => { const c = document.querySelector(`[data-fp-v4-case="${k}"]`); const m = c && /\d+/.exec(c.innerText); return m ? +m[0] : null; };
+          const r = { etat: e.getAttribute('data-fp-robot'), texte: e.innerText.replace(/\u00a0/g, ' ').trim(), w: b.width, droite: b.right, vw: document.documentElement.clientWidth, deb: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            semaine: nb('semaine'), ecrits: nb('ecrits'), compteurs: [...document.querySelectorAll('[data-favoris-pilote] *')].filter((x) => !x.children.length && /^\d+\/\d+ envoyés$/.test(x.textContent.trim())).length };
+          return mob && (r.semaine == null || r.ecrits == null) ? null : r; }, mobile, 20000);
+        if (r7) await p7.evaluate(() => document.querySelector('[data-fp-robot]').scrollIntoView({ block: 'center' })).catch(() => {});
+        await attendre(300);
+        if (CAPT) { try { fs.mkdirSync(CAPT, { recursive: true }); await p7.screenshot({ path: path.join(CAPT, `robot-agent-${nom}.png`) }); } catch (_) {} }
+        dit(r7 && r7.etat === 'cours' && r7.texte === '1/4 envoyés' && r7.droite <= r7.vw && r7.deb <= 0,
+          'P7 la série publiée ⇒ « 1/4 envoyés » (la phrase du robot de vinted.fr), sans débordement', JSON.stringify(r7));
+        // Aucune contradiction : au téléphone, « Écrits » compte au moins les messages de la série, « Cette semaine » au moins ses favoris ;
+        //    « n/N envoyés » n'est écrit qu'une fois sur l'écran.
+        dit(r7 && (!mobile || (r7.semaine >= 4 && r7.ecrits >= 1)) && r7.compteurs === 1, 'P7 les cases de l’écran et le robot disent la même chose (Cette semaine ≥ 4, Écrits ≥ 1, « 1/4 envoyés » une fois)', JSON.stringify(r7 && { semaine: r7.semaine, ecrits: r7.ecrits, compteurs: r7.compteurs }));
+        DATES = false;
+        await c7.close();
+      }
       if (!mobile) {
         // ── P6 (7 déc., tableaux-de-bord — « fais comme Vintex ») : à l'ordinateur, les favoris en TABLEAU. Statut Traitée / Non traitée à
         //    compteurs (= les lignes montrées), « Choisir une action ▾ → Répondre aux favoris · 1 » sur la case cochée ⇒ SA confirmation

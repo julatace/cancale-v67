@@ -153,7 +153,7 @@ const CLES_NUM = ['vinted_annonce_numeros', 'vinted_used_numeros', 'vrm_num_doub
         `${T} : V1 — vue d'ensemble : 30 · 3, cases libres par meuble, chaque case SON adresse, les libres vides`, JSON.stringify(v1 && { p: v1.paires, a: v1.aRanger, A: v1.A, B: v1.B, P: v1.P, libres, vides, planche: v1.planche.slice(0, 4) }));
       const tete = await pg.evaluate(() => { const h = document.querySelector('[data-tete-native="v3"]'); const t = document.querySelector('.n-v3-titre-dessous');
         return { retour: !!(h && h.querySelector('[data-v4st-retour]')), loupe: !!(h && h.querySelector('[data-v4st-loupe]')), plus: !!(h && h.querySelector('[data-v4-rond="menu"]')), titre: t ? t.textContent.trim() : null, onglet: (document.querySelector('[data-n-onglet][aria-current="page"]') || { getAttribute: () => null }).getAttribute('data-n-onglet') }; });
-      dit(tete.retour && tete.loupe && tete.plus && tete.titre === 'Stock' && tete.onglet === 'paires', `${T} : V2 — la tête : retour, loupe, « ⋯ », « Stock » dessous ; la barre allume « Annonces »`, JSON.stringify(tete));
+      dit(tete.retour && tete.loupe && tete.plus && tete.titre === 'Stock' && tete.onglet !== 'paires', `${T} : V2 — la tête : retour, loupe, « ⋯ », « Stock » dessous ; la barre n'allume PAS « Annonces » (14 déc.)`, JSON.stringify(tete));
       await sh('17a');
       // V3
       await pg.locator('[data-v4st-ouvrir="mA"]').first().tap({ timeout: 5000 }).catch(() => {});
