@@ -23,7 +23,7 @@ export default function Robot({ taille = 32, humeur = 'regarde', className = '' 
       {humeur === 'content'
         ? <g className="mentor-robot-joie" fill="none" strokeWidth="2.4" strokeLinecap="round"><path d="M13 24.5q3-4.2 6 0"/><path d="M25 24.5q3-4.2 6 0"/><path d="M18.5 31q3.5 2.6 7 0"/></g>
         : <g className="mentor-robot-yeux" transform={humeur === 'regarde' ? 'translate(2.5 -1)' : undefined}>
-          {ROBOT_FORMES.yeux.map((o, i) => <rect key={i} {...o} className="mentor-robot-oeil"/>)}
+          {ROBOT_FORMES.yeux.map((o) => <rect key={o.x} {...o} className="mentor-robot-oeil"/>)}
         </g>}
     </svg>
   );
