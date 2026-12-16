@@ -1,0 +1,86 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// « MAINTENANT » DANS L'APP (16 déc., ext. 5.670 `robotjournal`) — ce que fait l'extension, dit par elle
+// ═══════════════════════════════════════════════════════════════════════════
+// Julien (16 déc.) : « on doit avoir beaucoup plus d'informations avec le robot. On doit tout comprendre parfaitement. »
+// Sous « Ton ordinateur · allumé » : UNE phrase (« En pause jusqu'à 14:32 · trop de requêtes », « Republier en cours ·
+// N° B12 », « Rien en cours · tout va bien »), et sous « Pourquoi ? » les chiffres (actions de l'heure, pause, dressing lu,
+// file, dernier envoi, version) et les 20 derniers faits avec leur heure. La SOURCE est ce que l'extension a posé dans SA
+// présence (`data.robot`, `robotPourPresence`), relu par la règle partagée (src/robotJournal.js `rjPresenceLue`) : des
+// CODES traduits ici par tr(), jamais une phrase inventée. Lecture projetée (`data->robot` des présences ALLUMÉES, rien
+// d'autre), toutes les 60 s onglet visible. Aucune présence ne porte de robot (extension < 5.670) ⇒ rien n'est montré ;
+// une phrase que la règle ne sait pas dire ⇒ « Ce que je fais : pas su », jamais « tout va bien ».
+import React from 'react';
+import { tr, localeCourante } from '../i18n/index.js';
+import { Rangee } from '../natif/index.js';
+import { Pourquoi } from '../natif/Actions.jsx';
+import { relireSiVisible } from '../rythmeLectures.js';
+import { signalFrais } from '../aDistance.js';
+import { rjPresenceLue, rjTexte, rjPhrase, rjHeure } from '../robotJournal.js';
+
+// Le plus urgent d'abord : un geste à faire, puis une attente, puis un travail, puis « pas su », puis le repos.
+const RANG = { geste: 0, attente: 1, travail: 2, passu: 3, repos: 4 };
+const SITES = { vinted: 'Vinted', leboncoin: 'Leboncoin', vestiaire: 'Vestiaire' };
+
+export function robotAMontrer(lus, maintenant = Date.now()) {
+  const l = (Array.isArray(lus) ? lus : []).filter(Boolean).sort((a, b) => b.at - a.at);
+  if (!l.length) return null;
+  const r = l[0];
+  const lignes = [];
+  if (r.g) lignes.push({ m: r.g.m, d: r.g.d, nom: '' });
+  for (const c of r.comptes) lignes.push({ m: c.m, d: c.d, nom: c.nom || SITES[c.p] || '' });
+  const choix = lignes.slice().sort((a, b) => (RANG[a.m.ton] ?? 3) - (RANG[b.m.ton] ?? 3))[0] || null;
+  return { at: r.at, choix, lignes, j: r.j, maintenant };
+}
+
+export default function RobotMaintenant({ presences, base, entetes, Icon = null }) {
+  const ids = (Array.isArray(presences) ? presences : []).filter((p) => p && p.allume && /^[A-Za-z0-9_-]{1,80}$/.test(String(p.id || ''))).slice(0, 3).map((p) => 'presence_' + p.id);
+  const cle = ids.join(',');
+  const [lus, setLus] = React.useState(undefined);
+  const lire = React.useCallback(() => {
+    if (!cle) { setLus([]); return; }
+    fetch(`${base}/app_data?id=in.(${cle.split(',').map(encodeURIComponent).join(',')})&select=id,robot:data->robot`, { headers: entetes(), cache: 'no-store', signal: signalFrais() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((x) => setLus(Array.isArray(x) ? x.map((l) => rjPresenceLue(l && l.robot, Date.now())).filter(Boolean) : null))
+      .catch(() => setLus(null));
+  }, [cle, base, entetes]);
+  React.useEffect(() => { lire(); return relireSiVisible(lire, 60000, { signal: 'presence' }); }, [lire]);
+  React.useEffect(() => {
+    let t = null;
+    const f = (e) => { const id = String((e && e.detail && e.detail.id) || ''); if (id.startsWith('presence_') && !t) t = setTimeout(() => { t = null; lire(); }, 300); };
+    window.addEventListener('vrm:ligne', f);
+    return () => { window.removeEventListener('vrm:ligne', f); if (t) clearTimeout(t); };
+  }, [lire]);
+  if (lus === undefined || !cle) return null;
+  const loc = localeCourante(), now = Date.now();
+  const a = lus === null ? null : robotAMontrer(lus, now);
+  if (lus !== null && !a) return null;   // aucune extension 5.670 : rien à dire (jamais une carte de reproche)
+  const phrase = a && a.choix ? rjTexte(a.choix.m, tr, loc, now) : '';
+  const texte = phrase || tr('rj.m_passu');
+  const ton = phrase && a.choix ? a.choix.m.ton : 'passu';
+  const titre = a && a.choix && a.choix.nom && phrase ? `${a.choix.nom} · ${texte}` : texte;
+  const faits = a ? a.j.map((e) => ({ id: e.id, heure: rjHeure(e.at, loc, now), x: e.x || 1, texte: rjTexte(rjPhrase(e), tr, loc, now) })).filter((e) => e.texte) : [];
+  return (
+    <>
+      <Rangee icone={Icon ? <Icon name="pulse" size={22}/> : null} titre={titre} sousTitre={tr('rj.ui.maintenant')} sousLignes={1} ton={ton === 'geste' ? 'ambre' : 'neutre'}
+        attrs={{ 'data-rj-app': '', 'data-rj-app-ton': ton, 'data-rj-app-cle': a && a.choix ? a.choix.m.cle : 'm_passu', 'aria-label': `${tr('rj.ui.maintenant')} · ${titre}` }}/>
+      {a ? <Pourquoi attrs={{ 'data-rj-app-pourquoi': '' }}>
+        <p data-rj-app-vu="">{tr('rj.ui.vu', { h: rjHeure(a.at, loc, now) })}</p>
+        {a.lignes.map((l, i) => {
+          const d = l.d.map((x) => rjTexte(x, tr, loc, now)).filter(Boolean);
+          if (!d.length) return null;
+          return <div key={i} data-rj-app-bloc={l.nom || ''}>
+            {l.nom ? <p data-rj-app-nom=""><strong>{l.nom}</strong></p> : null}
+            {d.map((t, k) => <p key={k} data-rj-app-detail="">{t}</p>)}
+          </div>;
+        })}
+        <p data-rj-app-journal-titre=""><strong>{tr('rj.ui.journal')}</strong></p>
+        {faits.length ? <ol data-rj-app-journal={String(faits.length)} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          {faits.map((e) => <li key={e.id} data-rj-app-fait="" style={{ display: 'flex', gap: 10 }}>
+            <span style={{ minWidth: 44, fontVariantNumeric: 'tabular-nums', color: 'var(--n-t-second)' }}>{e.heure}</span>
+            <span>{e.texte}{e.x > 1 ? ' ' + tr('rj.ui.fois', { x: e.x }) : ''}</span>
+          </li>)}
+        </ol> : <p data-rj-app-journal="vide">{tr('rj.ui.vide')}</p>}
+      </Pourquoi> : null}
+    </>
+  );
+}

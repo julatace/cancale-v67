@@ -1,0 +1,123 @@
+require('./_porte-banc.cjs');
+// ════════════════════════════════════════════════════════════════════════════
+//  « MAINTENANT » DANS L'APP (16 déc., ext. 5.670 `robotjournal`) — src/robot/RobotMaintenant.jsx sous « Ton ordinateur »
+//
+//  Julien (16 déc.) : « on doit avoir beaucoup plus d'informations avec le robot. On doit tout comprendre parfaitement. »
+//  L'app RENDUE (dist/), base INVENTÉE (dépôt public) : un ordinateur ALLUMÉ dont la présence porte `data.robot` tel que
+//  l'extension le pose (`robotPourPresence`). Il juge (data-* et nombres rendus) :
+//    A1  la phrase la plus urgente : un compte EN PAUSE l'emporte sur « rien en cours » ⇒ « shop_sophie · En pause jusqu’à
+//        HH:MM · trop de requêtes » (l'heure = `v.h` posé, en heure de Paris) ; data-rj-app-ton = attente ;
+//    A2  « Pourquoi ? » : les chiffres (« Actions cette heure : 3/50 », « Pause Vinted (trop de requêtes) jusqu’à HH:MM »),
+//        « Vu à HH:MM », et « Ce qu’il a fait » : les faits avec LEUR heure (« Refusé : Republier · N° B12 · limite de l’heure »)
+//    A3  une phrase inconnue de la règle (forme d'une autre version) ⇒ « Ce que je fais : pas su », jamais « tout va bien » ;
+//    A4  aucune présence ne porte de robot (extension < 5.670) ⇒ RIEN n'est montré (pas une carte de reproche) ;
+//    A5  la lecture de la base échoue ⇒ « Ce que je fais : pas su » ;
+//    A6  la lecture est projetée : `select=id,robot:data->robot` des présences allumées seulement (jamais `select=data`).
+//  `SHOTS=<dossier>` : captures 1512 clair, 390 clair, 390 sombre à REGARDER. `BANC_DIST` : un autre build (l'AVANT : rouge).
+// ════════════════════════════════════════════════════════════════════════════
+'use strict';
+process.env.TZ = 'Europe/Paris';
+const path = require('path'), fs = require('fs');
+const P = require('./design-passe.cjs');
+const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');
+const SHOTS = process.env.SHOTS || path.join(__dirname, 'captures', 'robot-maintenant-app');
+let ok = 0, ko = 0;
+const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } return c; };
+const APPAREIL = '0123456789abcdef';
+const VERSION_EXT = (/EXT_ATTENDUE = '([\d.]+)'/.exec(fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8')) || [])[1] || '5.670.0';
+const hParis = (ms) => new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(ms));
+
+function baseAvec(robot) {
+  const b = P.base({ comptes: 1 });
+  const a = b.accounts[0], uid = String(a.vinted_user_id);
+  for (const r of b.rows) if (r.id.startsWith('ext_appareil_')) { r.data.ver = VERSION_EXT; r.data.code = VERSION_EXT; }
+  const t = Date.now() - 30000;
+  b.rows.push({ id: 'presence_' + APPAREIL, data: { v: 1, at: new Date(t).toISOString(), atMs: t, ver: VERSION_EXT, code: VERSION_EXT, appareil: { paquet: 'chromium', nav: 'chrome', systeme: 'mac' },
+    comptes: [{ site: 'vinted', id: uid, nom: 'shop_sophie' }], retenues: [], enCours: '', rt: 'joint', lus: {}, ...(robot ? { robot: robot(uid, t) } : {}) } });
+  b.uid = uid; b.t = t;
+  return b;
+}
+const PAUSE_H = Date.now() + 14 * 60000;
+const ROBOT = (uid, t) => ({ v: 1, at: t,
+  g: { m: { cle: 'm_repos', v: {}, ton: 'repos' }, d: [{ cle: 'd_file_vide', v: {} }, { cle: 'd_version_ok', v: { v: VERSION_EXT } }] },
+  comptes: [{ p: 'vinted', c: uid, nom: 'shop_sophie', m: { cle: 'm_pause_429', v: { h: PAUSE_H }, ton: 'attente' },
+    d: [{ cle: 'd_actions', v: { a: 3, b: 50 } }, { cle: 'd_pause_429', v: { h: PAUSE_H } }, { cle: 'd_dressing', v: { h: t - 25 * 60000 } }] }],
+  j: [
+    { id: 'a1', at: t - 60000, k: 'pause', v: { st: 429, h: PAUSE_H }, p: 'vinted', c: uid, x: 1 },
+    { id: 'a2', at: t - 120000, k: 'action', v: { s: 'republier', i: 'refusee', n: 'B12', r: 'plafond' }, p: 'vinted', c: uid, x: 2 },
+    { id: 'a3', at: t - 30 * 60000, k: 'envoi', v: { s: 'ventes', q: 3 }, p: 'vinted', c: uid, x: 1 },
+  ] });
+const ROBOT_INCONNU = (uid, t) => ({ v: 1, at: t, g: { m: { cle: 'm_futur_inconnu', v: {}, ton: 'travail' }, d: [] }, comptes: [], j: [] });
+
+const LIRE = () => {
+  const r = document.querySelector('[data-rj-app]');
+  const p = document.querySelector('[data-rj-app-pourquoi]');
+  return { la: !!r, ton: r ? r.getAttribute('data-rj-app-ton') : '', cle: r ? r.getAttribute('data-rj-app-cle') : '', titre: r ? (r.querySelector('.n-rangee-titre') || r).innerText.trim() : '',
+    details: [...document.querySelectorAll('[data-rj-app-detail]')].map((e) => e.innerText.trim()), vu: (document.querySelector('[data-rj-app-vu]') || {}).innerText || '',
+    faits: [...document.querySelectorAll('[data-rj-app-fait]')].map((e) => e.innerText.replace(/\s+/g, ' ').trim()), pourquoi: !!p, ordi: !!document.querySelector('[data-adist-jour="allume"]'),
+    debord: document.documentElement.scrollWidth > window.innerWidth + 1 };
+};
+async function ouvrir(nav, { W, sombre, b, lectures }) {
+  const o = await P.ouvrir(nav, { W, sombre, b, url: '/?tab=journee' });
+  if (lectures) o.pg.on('request', (q) => { const u = decodeURIComponent(q.url()); if (/\/rest\/v1\/app_data/.test(u) && /presence_/.test(u)) lectures.push(u); });
+  await o.pg.waitForSelector('[data-v2-ecran="aujourdhui"]', { timeout: 45000 }).catch(() => {});
+  await o.pg.waitForTimeout(3500);
+  await ouvrirAlertesJournee(o.pg);
+  await o.pg.waitForSelector('[data-rj-app]', { timeout: 12000 }).catch(() => {});
+  await o.pg.waitForTimeout(500);
+  return o;
+}
+
+(async () => {
+  await new Promise((r) => P.srv.listen(P.PORT, r));
+  const nav = await P.chromium.launch({ executablePath: process.env.VRM_CHROMIUM_PATH || '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--no-sandbox'] });
+  fs.mkdirSync(SHOTS, { recursive: true });
+  try {
+    for (const [W, sombre] of [[1512, false], [390, false], [390, true]]) {
+      const nom = `${W}-${sombre ? 'sombre' : 'clair'}`;
+      console.log(`\n▶ ${nom}`);
+      const lectures = [];
+      const b = baseAvec(ROBOT);
+      const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre, b, lectures });
+      try {
+        let e = await pg.evaluate(LIRE);
+        const attendu = `shop_sophie · En pause jusqu’à ${hParis(PAUSE_H)} · trop de requêtes`;
+        dit(e.la && e.titre === attendu && e.ton === 'attente', `A1 ${nom} : « ${attendu} » (le plus urgent, l’heure posée)`, e);
+        await pg.screenshot({ path: path.join(SHOTS, `a1-${nom}.png`) });
+        await pg.locator('[data-rj-app-pourquoi] summary').first().click().catch(() => {});
+        await pg.waitForTimeout(400);
+        await pg.locator('[data-rj-app-pourquoi]').first().scrollIntoViewIfNeeded().catch(() => {});
+        e = await pg.evaluate(LIRE);
+        dit(e.details.includes('Actions cette heure : 3/50') && e.details.includes(`Pause Vinted (trop de requêtes) jusqu’à ${hParis(PAUSE_H)}`), `A2 ${nom} : « Pourquoi ? » ⇒ les chiffres du compte`, e.details);
+        dit(e.vu === `Vu à ${hParis(b.t)}`, `A2 ${nom} : « Vu à HH:MM » (l’heure de la présence)`, e.vu);
+        dit(e.faits.includes(`${hParis(b.t - 120000)} Refusé : Republier · N° B12 · limite de l’heure ×2`) && e.faits.includes(`${hParis(b.t - 30 * 60000)} Envoyé à VRM · Ventes : 3`) && e.faits.length === 3, `A2 ${nom} : « Ce qu’il a fait » avec l’heure de chaque fait (×2 compté)`, e.faits);
+        dit(!erreurs.length && !e.debord, `${nom} : aucune erreur, aucun défilement de côté`, erreurs);
+        await pg.screenshot({ path: path.join(SHOTS, `a2-${nom}-pourquoi.png`) });
+        const proj = lectures.filter((u) => /robot/.test(u));
+        dit(proj.length > 0 && proj.every((u) => /select=id,robot:data->robot/.test(u) && /id=in\.\(presence_0123456789abcdef\)/.test(u)), `A6 ${nom} : lecture projetée (data->robot des présences allumées)`, proj.slice(0, 2));
+        dit(!lectures.some((u) => /select=data(&|$)/.test(u)), `A6 ${nom} : jamais select=data sur une présence`, lectures.filter((u) => /select=data(&|$)/.test(u)).slice(0, 2));
+      } catch (x) { dit(false, 'mesure ' + nom, String(x && x.stack || x).slice(0, 400)); }
+      await ctx.close();
+    }
+    console.log('\n▶ pas su, absent');
+    { const { ctx, pg } = await ouvrir(nav, { W: 1512, sombre: false, b: baseAvec(ROBOT_INCONNU) });
+      const e = await pg.evaluate(LIRE);
+      dit(e.la && e.titre === 'Ce que je fais : pas su' && e.ton === 'passu', 'A3 phrase inconnue ⇒ « Ce que je fais : pas su »', e);
+      await ctx.close(); }
+    { const { ctx, pg } = await ouvrir(nav, { W: 1512, sombre: false, b: baseAvec(null) });
+      const e = await pg.evaluate(LIRE);
+      dit(e.ordi && !e.la, 'A4 aucune présence avec robot (extension < 5.670) ⇒ rien de montré, la rangée de l’ordinateur reste', e);
+      await ctx.close(); }
+    { const b = baseAvec(ROBOT);
+      const o = await P.ouvrir(nav, { W: 1512, sombre: false, b, url: '/?tab=journee' });
+      await o.pg.route(/\/rest\/v1\/app_data.*robot/, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{}' }));
+      await o.pg.waitForSelector('[data-v2-ecran="aujourdhui"]', { timeout: 45000 }).catch(() => {});
+      await o.pg.waitForTimeout(3500); await ouvrirAlertesJournee(o.pg);
+      await o.pg.waitForSelector('[data-rj-app]', { timeout: 12000 }).catch(() => {});
+      const e = await o.pg.evaluate(LIRE);
+      dit(e.la && e.titre === 'Ce que je fais : pas su' && e.ton === 'passu' && !e.pourquoi, 'A5 lecture ratée ⇒ « Ce que je fais : pas su », rien d’inventé', e);
+      await o.ctx.close(); }
+  } finally { await nav.close(); P.srv.close(); }
+  console.log(`\n${ko ? '❌' : '✅'} robot-maintenant-app : ${ok} vert(s), ${ko} rouge(s) — images : ${SHOTS}`);
+  process.exit(ko ? 1 : 0);
+})();

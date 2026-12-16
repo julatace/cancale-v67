@@ -146,6 +146,5 @@ export default {
   "rj.ui.journal_0": "Journal : pas su",
   "rj.ui.fois": "×{x}",
   "rj.ui.fermer": "Fermer",
-  "rj.ui.ouvrir": "Ce que fait le robot",
   "rj.ui.vu": "Vu à {h}"
 };

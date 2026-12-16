@@ -146,6 +146,5 @@ export default {
   "rj.ui.journal_0": "Registro: no se sabe",
   "rj.ui.fois": "×{x}",
   "rj.ui.fermer": "Cerrar",
-  "rj.ui.ouvrir": "Lo que hace el robot",
   "rj.ui.vu": "Visto a las {h}"
 };

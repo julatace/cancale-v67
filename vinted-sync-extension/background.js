@@ -50780,7 +50780,6 @@ ${desc}`);
     "rj.ui.journal_0": "Journal : pas su",
     "rj.ui.fois": "×{x}",
     "rj.ui.fermer": "Fermer",
-    "rj.ui.ouvrir": "Ce que fait le robot",
     "rj.ui.vu": "Vu à {h}"
   };
 
@@ -50931,7 +50930,6 @@ ${desc}`);
     "rj.ui.journal_0": "Log: unknown",
     "rj.ui.fois": "×{x}",
     "rj.ui.fermer": "Close",
-    "rj.ui.ouvrir": "What the robot is doing",
     "rj.ui.vu": "Seen at {h}"
   };
 
@@ -51082,7 +51080,6 @@ ${desc}`);
     "rj.ui.journal_0": "Registro: no se sabe",
     "rj.ui.fois": "×{x}",
     "rj.ui.fermer": "Cerrar",
-    "rj.ui.ouvrir": "Lo que hace el robot",
     "rj.ui.vu": "Visto a las {h}"
   };
 
@@ -51233,7 +51230,6 @@ ${desc}`);
     "rj.ui.journal_0": "Registro: non si sa",
     "rj.ui.fois": "×{x}",
     "rj.ui.fermer": "Chiudi",
-    "rj.ui.ouvrir": "Cosa fa il robot",
     "rj.ui.vu": "Visto alle {h}"
   };
 
@@ -51384,7 +51380,6 @@ ${desc}`);
     "rj.ui.journal_0": "Protokoll: unbekannt",
     "rj.ui.fois": "×{x}",
     "rj.ui.fermer": "Schließen",
-    "rj.ui.ouvrir": "Was der Roboter tut",
     "rj.ui.vu": "Gesehen um {h}"
   };
   return __toCommonJS(stdin_exports);

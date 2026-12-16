@@ -12,6 +12,7 @@ import { relireSiVisible } from '../rythmeLectures.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { lirePresences, etatOrdinateurs, signalFrais } from '../aDistance.js';
 import { SUPABASE_URL, sbAuth } from '../App.jsx';
+import RobotMaintenant from '../robot/RobotMaintenant.jsx';   // (16 déc., ext. 5.670) « Maintenant » : ce que fait l'extension, dit par elle
 
 const NOMS_NAV = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', firefox: 'Firefox', orion: 'Orion' };
 const NOMS_SYS = { mac: 'Mac', windows: 'Windows', linux: 'Linux', iphone: 'iPhone', ipad: 'iPad', android: 'Android', chromeos: 'Chromebook' };
@@ -49,6 +50,7 @@ export default function LigneOrdinateur({ onNav, Icon = null, base = `${SUPABASE
     <Groupe attrs={{ 'data-adist-jour': e.niveau, 'data-info-seule': eteint ? undefined : '' }}>
       <Rangee icone={Icon ? <Icon name="link" size={22}/> : null} titre={titre} sousTitre={sous} sousLignes={2} ton={eteint && attente ? 'ambre' : 'neutre'} fin="chevron"
         onClick={() => { try { onNav && onNav('adistance'); } catch (_) {} }} attrs={{ 'data-adist-jour-rangee': '', 'data-adist-jour-attente': attente == null ? '' : String(attente), 'data-adist-jour-phrase': sous ? '' : undefined, 'aria-label': [titre, nomOrdi(p), sous || tr('adist.jour.sous')].filter(Boolean).join(' · ') }}/>
+      {!eteint ? <RobotMaintenant presences={e.allumes} base={base} entetes={entetes} Icon={Icon}/> : null}
       {eteint ? <Pourquoi attrs={{ 'data-adist-jour-pourquoi': '' }}>
         <p data-adist-pourquoi="manque">{tr('adist.jour.pqManque')}</p>
         <p data-adist-pourquoi="geste">{tr('adist.jour.pqGeste')}</p>

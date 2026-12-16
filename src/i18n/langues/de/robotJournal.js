@@ -146,6 +146,5 @@ export default {
   "rj.ui.journal_0": "Protokoll: unbekannt",
   "rj.ui.fois": "×{x}",
   "rj.ui.fermer": "Schließen",
-  "rj.ui.ouvrir": "Was der Roboter tut",
   "rj.ui.vu": "Gesehen um {h}"
 };
