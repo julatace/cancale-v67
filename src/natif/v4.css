@@ -668,7 +668,3 @@
 /* (13 déc.) À retirer : le logo du transporteur devant « Mondial Relay · 17 déc. » (AchatsV3.jsx `RangeeCode`). */
 .av3-sous-logo { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .av3-sous-logo > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* (12 déc., onglets-justes P17) « Modèle · taille » : le modèle se coupe, la taille reste visible (TitreTaille, v4.jsx). */
-.n-tt { display: flex; min-width: 0; max-width: 100%; }
-.n-tt-m { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.n-tt-t { flex: none; white-space: pre; }

@@ -6,11 +6,11 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
-  'un-article-un-numero': {
-    en: ['One item, the same number everywhere', 'Sales, printing, Today and the item card show the same number.'],
-    es: ['Un artículo, el mismo N.º en todas partes', 'Ventas, impresión, Hoy y la ficha muestran el mismo N.º.'],
-    it: ['Un articolo, lo stesso N. ovunque', 'Vendite, stampa, Oggi e la scheda mostrano lo stesso N.'],
-    de: ['Ein Artikel, überall dieselbe Nr.', 'Verkäufe, Druck, Heute und die Karte zeigen dieselbe Nr.'],
+  'favoris-toujours': {
+    en: ['Favourites always open, even without the extension', 'Read-only; “Retry” says why, once.'],
+    es: ['Favoritos se abre siempre, incluso sin la extensión', 'Solo lectura; «Reintentar» dice por qué, una vez.'],
+    it: ['Preferiti si apre sempre, anche senza l’estensione', 'Sola lettura; «Riprova» dice perché, una volta.'],
+    de: ['Favoriten öffnet immer, auch ohne Erweiterung', 'Nur lesen; „Erneut“ sagt einmal, warum.'],
   },
   'robot-infos': {
     en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],

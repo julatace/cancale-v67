@@ -41,8 +41,8 @@ export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CART
 
 
 export const NOUVEAUTES = Object.freeze([
-  // (12 déc., onglets-justes) docs/passation/2026-12-12-onglets-justes.md : un article, un N° sur chaque écran ; Favoris s'ouvre toujours.
-  { id: 'un-article-un-numero', date: '2026-12-12', titre: 'Un article, le même N° partout', phrase: 'Ventes, impression, Ma journée et la fiche disent le même N°.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (16 déc., onglets-justes-suite) repris de #2034 : Favoris s'ouvre toujours (lecture seule sans extension), « Relancer » dit pourquoi une fois.
+  { id: 'favoris-toujours', date: '2026-12-16', titre: 'Favoris s’ouvre toujours, même sans extension', phrase: 'En lecture seule ; « Relancer » dit pourquoi, une fois.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
   { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
