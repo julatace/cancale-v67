@@ -12,6 +12,8 @@ import { createPortal } from 'react-dom';
 import { ETATS_PUBLIER, frisePublication, etapeCourante } from './publierAilleurs.js';
 import { TITRE_MAX } from './verifAnnonce.js';
 import { LogoSite } from './SelecteurSites.jsx';
+import { EtatSite, etatVisuelSite } from './plateformes/MarqueSite.jsx';
+import { ApercuAnnonce } from './plateformes/ApercuSite.jsx';   // (15 déc., rendu-sites) l'aperçu à la manière du site, l'état dit par un mot
 import { nomPlateforme } from './plateformes.js';
 import './styles-annonces-outils.css';
 import './styles-publier-ailleurs.css';
@@ -50,7 +52,7 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
     <section className="vrm-pa-site" data-pa-site={c.site} data-pa-etat={c.etat} data-pa-etape={ici} aria-label={nom}>
       <header className="vrm-pa-site-tete">
         <span className="vrm-pa-site-nom"><LogoSite site={c.site}/>{nom}</span>
-        <span className="vrm-pa-etat" data-pa-etat-libelle={c.etat} data-ton={bloque && !fini ? 'geste' : undefined}>{ETATS_PUBLIER[c.etat] || ''}</span>
+        <span className="vrm-pa-etat" data-pa-etat-libelle={c.etat} data-ton={bloque && !fini ? 'geste' : undefined}>{etatVisuelSite(c.etat) && !(bloque && !fini) ? <EtatSite site={c.site} etat={c.etat} mot={ETATS_PUBLIER[c.etat] || ''} avecMarque={false}/> : ETATS_PUBLIER[c.etat] || ''}</span>
       </header>
       <ol className="vrm-pa-frise" aria-label={`Étapes sur ${nom}`}>
         {frise.map((e, i) => (
@@ -74,16 +76,20 @@ function CarteSite({ c, ouvertDefaut, onPublier, Photo }) {
           <span>Ce qui part</span><span aria-hidden="true">{ouvert ? '−' : '+'}</span>
         </button>
         {ouvert ? (
+          <>
+          {/* (15 déc., rendu-sites) L'annonce telle qu'elle apparaîtra sur le site (src/plateformes/MarqueSite.jsx `ApercuAnnonce`) :
+              la disposition du site, dans les jetons de VRM. Titre, prix et photos y gardent leurs `data-pa-*`. */}
+          <ApercuAnnonce site={c.site} ap={ap} Photo={Photo} parts={{ titre: { 'data-pa-titre': '' }, prix: { 'data-pa-prix': ap.prix == null ? '' : String(ap.prix) }, photos: { 'data-pa-photos': ap.nPhotos || 0 } }}/>
           <dl className="vrm-pa-dl">
-            <div><dt>Titre</dt><dd data-pa-titre="">{ap.titre || '—'}{max && ap.titre ? <small data-pa-titre-long={ap.titre.length}> · {ap.titre.length}/{max}</small> : null}</dd></div>
-            <div><dt>Prix</dt><dd data-pa-prix={ap.prix == null ? '' : String(ap.prix)}>{eur(ap.prix)}</dd></div>
-            <div><dt>Photos</dt><dd data-pa-photos={ap.nPhotos || 0}>
+            {max && ap.titre ? <div><dt>{tr('site.apercu.longueur')}</dt><dd><small data-pa-titre-long={ap.titre.length}>{ap.titre.length}/{max}</small></dd></div> : null}
+            {ap.nPhotos > 1 || ap.photosEcartees > 0 ? <div><dt>{tr('site.apercu.photosCourt')}</dt><dd>
               {ap.nPhotos ? <span className="vrm-pa-vignettes">{ap.photos.slice(0, 6).map((u) => <span key={u} className="vrm-pa-vignette">{Photo ? Photo(u) : null}</span>)}{ap.nPhotos > 6 ? <span className="vrm-pa-plus">+{ap.nPhotos - 6}</span> : null}</span> : 'Aucune'}
               {ap.photosEcartees > 0 ? <small> · {ap.photosEcartees} de trop, pas envoyées</small> : null}
-            </dd></div>
+            </dd></div> : null}
             <div><dt>N°</dt><dd data-pa-identite={ap.identite ? ap.identite.valeur : ''}>{ap.identite ? <><b>{ap.identite.valeur}</b> <small>{ap.identite.quoi.toLowerCase()} {ap.identite.ou}</small></> : '—'}</dd></div>
             <div className="vrm-pa-desc"><dt>Description</dt><dd data-pa-description="">{ap.description || '—'}</dd></div>
           </dl>
+          </>
         ) : null}
       </div>
       <div className="vrm-pa-actions">
@@ -141,7 +147,7 @@ export default function PublierAilleurs({ paire = null, paires, lecture = false,
             <div className="vrm-pa-article" data-pa-article={paire.id}>
               <span className="vrm-pa-paire-photo">{paire.cover && Photo ? Photo(paire.cover) : null}</span>
               <span className="vrm-pa-paire-txt"><b>{paire.title || '—'}</b>
-                <span data-pa-partout={partout.join(',')}>{partout.length ? <>N°{paire.num} en ligne sur {partout.map((s) => <span key={s} className="vrm-pa-partout"><LogoSite site={s}/>{nomPlateforme(s)}</span>)}</> : lecture ? '…' : `N°${paire.num} · le même N° sur chaque site`}</span>
+                <span data-pa-partout={partout.join(',')} className={partout.length ? 'vrm-pa-partout-ligne' : undefined}>{partout.length ? <>N°{paire.num}{partout.map((s) => <EtatSite key={s} site={s} etat="en-ligne" mot={nomPlateforme(s)} className="vrm-pa-partout" attrs={{ title: tr('a11y.enLigneSur', { site: nomPlateforme(s) }), 'aria-label': tr('a11y.enLigneSur', { site: nomPlateforme(s) }) }}/>)}</> : lecture ? '…' : `N°${paire.num} · le même N° sur chaque site`}</span>
               </span>
               {onChanger ? <button type="button" className="vrm-ao-second" data-pa-changer="" onClick={onChanger}>Changer</button> : null}
             </div>

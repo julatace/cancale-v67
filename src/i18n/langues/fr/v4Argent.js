@@ -53,4 +53,11 @@ export default {
   "v4h.demain": "Arrivent demain · {n}",
   "v4h.plusTard": "Plus tard · {n}",
   "v4h.arrivee": "Arrivée d’un colis",
+  // (15 déc., combien-je-declare dans l’app) Déclarer → Par site : lu sur chaque site, rien à saisir.
+  "v4a.ds.titre": "Par site",
+  "v4a.ds.ventes": "{n} ventes",
+  "v4a.ds.vente": "{n} vente",
+  "v4a.ds.pasLu": "Pas lu : non compté",
+  "v4a.ds.ouvrir": "Ouvrir {site}",
+  "v4a.ds.pq": "Chaque montant est l’argent reçu sur ce site pendant la période, lu par VRM, rien à saisir. Un site pas encore lu n’est pas compté : ouvre-le une fois et VRM le relit.",
 };
