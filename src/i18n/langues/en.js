@@ -1,5 +1,6 @@
 // ENGLISH — translation of fr.js (the source). Same keys, same {variables}.
 import ecran_republier_main_cote from './en/republierMainCote.js';   // (14 déc.) republier : le choix, le filigrane animé, la galerie
+import ecran_vitesse_sites from './en/vitesseSites.js';   // (15 déc., lot vitesse-par-site) le délai de vente d’un modèle, site par site
 import ecran_reprise_rechargement from './en/repriseRechargement.js';   // (14 déc.) la feuille et l’action reprises après un rechargement
 import ecran_comptes_mails from './en/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './en/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
@@ -1345,10 +1346,10 @@ export default {
   "vcParcours.etat.avenir": "not yet",
   "vcParcours.etat.passuMot": "— Vestiaire says “{mot}”",
   "vcParcours.etat.passu": "— not read yet",
-  "vcParcours.argent.titre": "Payout",
-  "vcParcours.argent.verse": "paid out on {jour} · in {mois} revenue",
+  "vcParcours.argent.titre": "Money received",
+  "vcParcours.argent.verse": "received on {jour} · in {mois} revenue",
   "vcParcours.argent.estime": "Vestiaire estimates: {quand} · not in revenue yet",
-  "vcParcours.argent.passu": "— payout date not read: in no revenue month",
+  "vcParcours.argent.passu": "— receipt date not read: in no revenue month",
   "vcPhotos.titre": "Vestiaire photos",
   "vcPhotos.resume.manque": {"one": "{n} missing", "other": "{n} missing"},
   "vcPhotos.resume.rienManque": "nothing missing",
@@ -1602,7 +1603,7 @@ export default {
   "tvaMarge.aDater": {"one": "{n} sale without a date: in no period.", "other": "{n} sales without a date: in no period."},
   "tvaMarge.partiel": "Not read yet: {sources}.",
   "tvaMarge.source.vinted": "a Vinted account",
-  "tvaMarge.source.versements": "Vinted payout dates",
+  "tvaMarge.source.versements": "Vinted receipt dates",
   "tvaMarge.source.achats": "Leboncoin, eBay, Vestiaire purchase prices",
   "tvaMarge.pasPublie": "— Open My day once: VRM links your sales to their purchase prices there.",
   "tvaMarge.calcule": "Calculated at {heure}",
@@ -1650,7 +1651,7 @@ export default {
   // (11 nov., ebay-complet) eBay : connexion guidée, tous les réglages de publication, questions, fenêtres guidées, erreurs.
   "ebay.cx.titre": "Link your eBay account",
   "ebay.cx.etape.1": "eBay opens: sign in on eBay. Your password never goes through VRM.",
-  "ebay.cx.etape.2": "Allow VRM access: listings, sales, messages and payouts.",
+  "ebay.cx.etape.2": "Accept VRM’s access: listings, sales, messages and money.",
   "ebay.cx.etape.3": "Back here, VRM checks which account was linked and names it.",
   "ebay.cx.bouton": "Connect my eBay account",
   "ebay.cx.ouverture": "Opening eBay…",
@@ -2189,7 +2190,7 @@ export default {
   "registres.nRecettes": {"one": "{n} sale", "other": "{n} sales"},
   "registres.nAchats": {"one": "{n} purchase", "other": "{n} purchases"},
   "registres.aucune": "No line in this period.",
-  "registres.horsRecettes": {"one": "In no month · no payout date ({n})", "other": "In no month · no payout date ({n})"},
+  "registres.horsRecettes": { one: "In no month · no receipt date ({n})", other: "In no month · no receipt date ({n})" },
   "registres.horsAchats": {"one": "No date ({n})", "other": "No date ({n})"},
   "registres.loi": "What the law says",
   "registres.aVerifier": "to check",
@@ -2203,8 +2204,8 @@ export default {
   "registres.geste.vinted": "Open Vinted",
   "registres.geste.fichier": "write it on the exported file",
   "registres.mq.pasLu": "Not read: {quoi}",
-  "registres.mq.recettes.a-dater": {"one": "{n} sale without payout date: in no month", "other": "{n} sales without payout date: in no month"},
-  "registres.mq.recettes.date": {"one": "{n} declared sale without payout date", "other": "{n} declared sales without payout date"},
+  "registres.mq.recettes.a-dater": { one: "{n} receipt with no receipt date: in no month", other: "{n} receipts with no receipt date: in no month" },
+  "registres.mq.recettes.date": { one: "{n} declared receipt with no receipt date", other: "{n} declared receipts with no receipt date" },
   "registres.mq.recettes.montant": {"one": "{n} sale without amount read", "other": "{n} sales without amount read"},
   "registres.mq.recettes.reglement": {"one": "{n} sale without payment method", "other": "{n} sales without payment method"},
   "registres.mq.recettes.piece": {"one": "{n} sale without supporting document", "other": "{n} sales without supporting document"},
@@ -2826,4 +2827,5 @@ export default {
   ...ecran_republier_main_cote,
   ...ecran_robot_favoris_15dec,
   ...ecran_reprise_rechargement,
+  ...ecran_vitesse_sites,
 };

@@ -266,9 +266,9 @@ export function recuParPlateforme(ventes) {
 export function resumeExport(d) {
   const L = [];
   L.push(['Statut', d.regimeTexte || '—', 'statut']);
-  L.push(['Ventes versées sur la période', d.nVentes == null ? '—' : String(d.nVentes), 'n-ventes']);
+  L.push(['Ventes reçues sur la période', d.nVentes == null ? '—' : String(d.nVentes), 'n-ventes']);
   L.push(['Montant reçu de ces ventes', d.totalVentes == null ? '—' : `${d.ventesCompletes ? '' : 'au moins '}${eurosTexte(d.totalVentes)}`, 'total-ventes']);
-  L.push(['CA déclaré (daté au versement)', d.caDeclare == null ? '—' : `${d.partielCa ? 'au moins ' : ''}${eurosTexte(d.caDeclare)}`, 'ca']);
+  L.push(['CA déclaré (au jour où l’argent est reçu)', d.caDeclare == null ? '—' : `${d.partielCa ? 'au moins ' : ''}${eurosTexte(d.caDeclare)}`, 'ca']);
   if (d.regime === 'micro') L.push([`URSSAF à payer (${String(d.taux).replace('.', ',')} %)`, d.urssaf == null ? '—' : `${d.partielCa ? 'au moins ' : ''}${eurosTexte(d.urssaf)}`, 'urssaf']);
   else L.push(['URSSAF', 'non calculée', 'urssaf']);
   // (27 nov.) Le bénéfice des ventes listées (avant URSSAF et dépenses), sa couverture À CÔTÉ.
@@ -284,7 +284,7 @@ export function resumeExport(d) {
 export function couvertureExport(d) {
   const L = [];
   if (d.sansCout) L.push(`${d.sansCout} achat${d.sansCout > 1 ? 's' : ''} sans coût saisi`);
-  if (d.nADater) L.push(`${d.nADater} vente${d.nADater > 1 ? 's' : ''} à dater (sans date de versement : dans aucun mois)`);
+  if (d.nADater) L.push(`${d.nADater} vente${d.nADater > 1 ? 's' : ''} à dater (sans date de réception : dans aucun mois)`);
   if (d.nHorsEuro) L.push(`${d.nHorsEuro} vente${d.nHorsEuro > 1 ? 's' : ''} dans une autre devise : écartée${d.nHorsEuro > 1 ? 's' : ''}, jamais convertie${d.nHorsEuro > 1 ? 's' : ''} (listée${d.nHorsEuro > 1 ? 's' : ''} à part)`);
   if (d.detaille && d.nVentes && d.nBenefice < d.nVentes) L.push(`${d.nVentes - d.nBenefice} vente${d.nVentes - d.nBenefice > 1 ? 's' : ''} sans bénéfice calculé (prix d’achat ou frais pas sus)`);
   if (d.detaille && !d.releveLu) L.push('détail des ventes pas lu (prix d’achat, frais) : ouvre Ventes une fois');
@@ -294,7 +294,7 @@ export function couvertureExport(d) {
   for (const m of [...(d.manqueVentes || []), ...(d.manqueAchats || [])]) L.push(`pas lu : ${m}`);
   if (d.nDepenses === null) L.push('dépenses notées pas lues (Comptabilité)');
   if (d.fixesNonDetailles) L.push(`${d.fixesNonDetailles} coût${d.fixesNonDetailles > 1 ? 's' : ''} fixe${d.fixesNonDetailles > 1 ? 's' : ''} ou abonnement${d.fixesNonDetailles > 1 ? 's' : ''} : pas détaillé${d.fixesNonDetailles > 1 ? 's' : ''} ici (historique pas connu, voir Comptabilité)`);
-  for (const g of (d.parPlateforme || [])) if (g.sansMontant) L.push(`${g.plateforme} : ${g.sansMontant} vente${g.sansMontant > 1 ? 's' : ''} versée${g.sansMontant > 1 ? 's' : ''} au montant pas lu`);
+  for (const g of (d.parPlateforme || [])) if (g.sansMontant) L.push(`${g.plateforme} : ${g.sansMontant} vente${g.sansMontant > 1 ? 's' : ''} reçue${g.sansMontant > 1 ? 's' : ''} au montant pas lu`);
   if (d.raisonUrssaf) L.push(d.raisonUrssaf);
   if (d.totalVentes != null && d.caDeclare != null && Math.round(d.totalVentes * 100) !== Math.round(d.caDeclare * 100)) L.push('Ventes listées et CA déclaré diffèrent (vente déclarée dans un autre mois, ou Ventes relu depuis)');
   return L;
@@ -315,23 +315,23 @@ export function csvExportComptable(d) {
   const cv = couvertureExport(d);
   if (cv.length) { L.push([]); L.push(['CE QUI MANQUE']); for (const c of cv) L.push([c]); }
   L.push([]);
-  L.push(['CA DÉCLARÉ PAR MOIS (daté au versement)']);
+  L.push(['CA DÉCLARÉ PAR MOIS (au jour où l’argent est reçu)']);
   L.push(['Mois', 'Ventes', 'CA déclaré (€)', d.regime === 'micro' ? 'URSSAF à payer (€)' : 'URSSAF', 'Noté déclaré']);
   if (d.caParMois) for (const m of d.caParMois) L.push([m.mois, String(m.n), nbT(m.ca), d.regime === 'micro' ? nbT(m.urssaf) : 'non calculée', m.declare ? 'oui' : '']);
   else L.push(['—', 'CA déclaré pas encore calculé : ouvre Ventes une fois']);
   L.push(['Total', '', nbT(d.caDeclare), d.regime === 'micro' ? nbT(d.urssaf) : '', '']);
   L.push([]);
-  L.push(['VENTES VERSÉES SUR LA PÉRIODE']);
-  L.push(['Date de vente', 'Date de versement', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Prix de vente (€)', 'Montant reçu (€)', 'Frais lus (€)', 'Frais notés (€)', 'Prix d’achat (€)', 'dont port (€)', 'Bénéfice (€)', 'Réf. achat', 'Note']);
+  L.push(['VENTES REÇUES SUR LA PÉRIODE']);
+  L.push(['Date de vente', 'Date de réception', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Prix de vente (€)', 'Montant reçu (€)', 'Frais lus (€)', 'Frais notés (€)', 'Prix d’achat (€)', 'dont port (€)', 'Bénéfice (€)', 'Réf. achat', 'Note']);
   if (d.ventes) { for (const v of d.ventes) L.push([v.dateVente, v.dateVersement, v.plateforme, v.compte, v.num, v.reference, v.titre, nbT(v.prixVente), nbT(v.montant), nbT(v.frais), nbT(v.fraisNotes), nbT(v.achat), nbT(v.port), nbT(v.benefice), refAchatTexte(v), noteVente(v)]); L.push(['', '', '', '', '', '', 'Total', '', nbT(d.totalVentes), '', '', '', '', nbT(d.beneficeVentes), '', [d.ventesCompletes ? '' : 'au moins', d.detaille && d.nBenefice != null && d.nBenefice < d.nVentes ? `bénéfice sur ${d.nBenefice} vente${d.nBenefice > 1 ? 's' : ''} sur ${d.nVentes}` : ''].filter(Boolean).join(' · ')]); }
   else L.push(['—', 'ventes pas lues']);
   L.push([]);
-  L.push(['REÇU PAR PLATEFORME (ventes versées sur la période)']);
-  L.push(['Plateforme', 'Ventes versées', 'Montant reçu (€)', 'Frais lus (€)', 'Note']);
+  L.push(['REÇU PAR PLATEFORME (ventes reçues sur la période)']);
+  L.push(['Plateforme', 'Ventes reçues', 'Montant reçu (€)', 'Frais lus (€)', 'Note']);
   if (d.parPlateforme) for (const g of d.parPlateforme) L.push([g.plateforme, String(g.n), nbT(g.montant), g.fraisLus ? nbT(g.frais) : '', [g.sansMontant ? `au moins (${g.sansMontant} montant${g.sansMontant > 1 ? 's' : ''} pas lu${g.sansMontant > 1 ? 's' : ''})` : '', g.fraisLus && g.fraisLus < g.n ? `frais lus sur ${g.fraisLus} vente${g.fraisLus > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ')]);
   else L.push(['—', 'ventes pas lues']);
   L.push([]);
-  L.push(['VENTES À DATER (sans date de versement : dans aucun mois)']);
+  L.push(['VENTES À DATER (sans date de réception : dans aucun mois)']);
   L.push(['Date de vente', 'Plateforme', 'Compte', 'N°', 'Référence', 'Titre', 'Montant reçu (€)', 'Note']);
   if (d.aDater) for (const v of d.aDater) L.push([v.dateVente, v.plateforme, v.compte, v.num, v.reference, v.titre, nbT(v.montant), v.note]);
   else L.push(['—']);
@@ -404,7 +404,7 @@ export async function pdfExportComptable(d, { PDFLib = null } = {}) {
     y -= 6; filet(y); y -= 13;
   }
   y -= 8;
-  txt('CA déclaré par mois (daté au versement)', M, y, { font: fb, t: 11 }); y -= 15;
+  txt('CA déclaré par mois (au jour où l’argent est reçu)', M, y, { font: fb, t: 11 }); y -= 15;
   const xs = { mois: M, n: M + 230, ca: M + 340, urs: W - M };
   txt('Mois', xs.mois, y, { font: fb, t: 8, c: GRIS }); txt('Ventes', xs.n, y, { font: fb, t: 8, c: GRIS, droite: true }); txt('CA déclaré', xs.ca, y, { font: fb, t: 8, c: GRIS, droite: true });
   txt(d.regime === 'micro' ? 'URSSAF à payer' : 'URSSAF', xs.urs, y, { font: fb, t: 8, c: GRIS, droite: true }); y -= 5; filet(y); y -= 11;
@@ -420,7 +420,7 @@ export async function pdfExportComptable(d, { PDFLib = null } = {}) {
     for (const c of cv.slice(0, 10)) { txt(`· ${c}`, M, y, { t: 9 }); y -= 13; }
   }
   y -= 8;
-  txt('Ventes datées au jour où la plateforme a versé l’argent (Vinted, Vestiaire), de la vente (Leboncoin), de la commande payée (eBay).', M, y, { t: 7.5, c: GRIS }); y -= 10;
+  txt('Ventes datées au jour où la vente est finalisée (Vinted, Vestiaire), de la vente (Leboncoin), de la commande payée (eBay).', M, y, { t: 7.5, c: GRIS }); y -= 10;
   txt('Comptes écartés par le vendeur : hors de tous les totaux.', M, y, { t: 7.5, c: GRIS }); y -= 10;
   txt('Vérifie ton taux et ton chiffre sur autoentrepreneur.urssaf.fr — VRM ne remplace pas un comptable.', M, y, { t: 7.5, c: GRIS });
   // (11 nov.) Les pièces rangées dans le zip, et celles qui n'ont pas pu l'être (nommées).
@@ -433,7 +433,7 @@ export async function pdfExportComptable(d, { PDFLib = null } = {}) {
   }
   // Les manques nommés, une ligne chacun (pages suivantes).
   const listes = [
-    ['Ventes à dater — dans aucun mois', 'Sans date de versement : à dater avant de les déclarer.', (d.aDater || []).map((v) => [v.dateVente || '—', v.plateforme, [v.num ? `N°${v.num}` : '', v.reference, v.titre].filter(Boolean).join(' · '), v.montant == null ? '—' : eurosTexte(v.montant)])],
+    ['Ventes à dater — dans aucun mois', 'Sans date de réception : à dater avant de les déclarer.', (d.aDater || []).map((v) => [v.dateVente || '—', v.plateforme, [v.num ? `N°${v.num}` : '', v.reference, v.titre].filter(Boolean).join(' · '), v.montant == null ? '—' : eurosTexte(v.montant)])],
     ['Ventes dans une autre devise — jamais converties', 'Hors de tous les totaux : à voir avec ton comptable.', (d.horsEuro || []).map((v) => [v.dateVente || '—', v.plateforme, [v.num ? `N°${v.num}` : '', v.reference, v.titre].filter(Boolean).join(' · '), v.devise])],
     ['Achats sans coût saisi', 'Saisis leur prix dans VRM (Achats), ou joins la facture.', (d.achats || []).filter((a) => a.saisi == null).map((a) => [a.date || '—', a.plateforme, [a.num ? `N°${a.num}` : '', a.reference, a.titre].filter(Boolean).join(' · '), a.lu == null ? '—' : `lu : ${eurosTexte(a.lu)}`])],
   ];

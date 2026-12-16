@@ -990,6 +990,28 @@ function vrmVerifVisible(sel) {
   .conf5 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 10px 12px; border-radius: 12px; background: var(--n-carte-2); color: var(--n-encre); font: 600 15px/20px -apple-system, Inter, system-ui, sans-serif; }
   .conf5 span { flex: 1 1 200px; }
   .conf5 .vu-btn { min-height: 44px; padding: 0 16px; border-radius: 12px; }
+  /* 5.662 (lbcgrille) : la question de Leboncoin (un menu par critère, ses options), le compteur, l'espacement. */
+  .conf5 .q6 { flex: 1 1 100%; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .conf5 .q6-l { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 500; }
+  .conf5 .q6-l span { flex: 1 1 120px; }
+  .conf5 .q6-l select { flex: 1 1 180px; min-height: 44px; border-radius: 12px; border: 1px solid var(--n-trait, rgba(127,127,127,.35)); background: var(--n-carte); color: var(--n-encre); font: inherit; padding: 0 10px; }
+  .conf5 .rangs li { flex-wrap: wrap; }
+  .conf5 [data-lbc-repub-compteur] { flex: 1 1 100%; margin: 0; }
+  /* 15 déc. (revue) — le bloc Republier Leboncoin : la marge des listes de l'app, rien de collé au bord, « Reprendre » sur sa ligne. */
+  .carte .conf5[data-lbc-repub] { padding: 14px 16px 16px; }
+  .carte .conf5[data-lbc-repub] .lr6-cpt { margin: 2px 0 0; padding: 0; color: var(--n-encre-2); font: 500 14px/20px var(--n-police, -apple-system, Inter, system-ui, sans-serif); }
+  .carte .conf5[data-lbc-repub] .lr6-coupe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .carte .conf5[data-lbc-repub] .lr6-coupe .note5 { flex: 1 1 180px; margin: 0; }
+  .carte .conf5[data-lbc-repub] .lr6-coupe .vu-btn { flex: 0 0 auto; }
+  .carte .conf5[data-lbc-repub] .rangs.lr6-l { max-height: none; min-height: 0; overflow: visible; padding: 0; border: .5px solid var(--n-trait); border-radius: 12px; background: var(--n-carte-2, transparent); }
+  .carte .conf5[data-lbc-repub] .rangs.lr6-l > li { display: block; padding: 12px 14px; }
+  .carte .conf5[data-lbc-repub] .rangs.lr6-l .q6 { margin-top: 10px; }
+  .carte .conf5[data-lbc-repub] .rangs.lr6-l .q6 .vu-btn { align-self: stretch; }
+  .carte .conf5[data-ann-confirme="republier_lbc"] .pq6 { margin: 0; }
+  .carte .conf5[data-ann-confirme="republier_lbc"] .outils, .carte[data-grand] .conf5[data-ann-confirme="republier_lbc"] .outils { display: flex; flex-direction: row-reverse; flex-wrap: nowrap; align-items: stretch; gap: 8px; justify-content: flex-start; }
+  .carte .conf5[data-ann-confirme="republier_lbc"] .outils .vu-btn, .carte[data-grand] .conf5[data-ann-confirme="republier_lbc"] .outils .vu-btn { flex: 1 1 0; width: auto; min-width: 0; min-height: 44px; margin: 0; }
+  .conf5[data-lbc-repub] { display: block; } .conf5[data-lbc-repub] > * + * { margin-top: 8px; } .conf5[data-lbc-repub] p { margin: 0; } .conf5[data-lbc-repub] .rangs { width: 100%; } .carte .conf5[data-lbc-repub] [data-lbc-repub-compteur], .carte[data-grand] .conf5[data-lbc-repub] [data-lbc-repub-compteur] { padding: 0; } .conf5[data-lbc-repub] [data-lbc-repub-coupe] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .conf5 [data-lbc-esp-choix] { flex: 1 1 100%; }
 
   /* ══ 5.410 — LE GRAND PANNEAU (Julien, 20 nov. : « tu fais pareil que [l’outil qu’il cite] ») : presque plein écran à
      l'ordinateur, barre latérale fixe 232 px (réductible à 64), en-tête 56, la page en tableau sur fond blanc, filets fins,
@@ -4486,13 +4508,27 @@ function vrmVerifVisible(sel) {
     if (!force && Date.now() - lbcRepubLu6 < 5000) return; lbcRepubLu6 = Date.now();
     try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'lbcRepubEtat' }, (r) => { void chrome.runtime.lastError; lbcRepub6 = r && r.ok ? r : null; rendre(); if (r && r.enCours) setTimeout(() => chargerLbcRepub6(true), 5000); }); } catch (_) {}
   }
-  function demanderRepubLbc6(ids) {
-    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'republierLbcCarte', ids: ids.slice(0, 10), confirme: true }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'republier_lbc', ids: ids.slice(0, 10), conf: r.confirmation }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
+  // 5.662 (`lbcgrille`) : SES réponses aux critères que Leboncoin exige ({ [id]: { [clé]: identifiant } }) partent avec la demande ;
+  //    le fond les revérifie contre la grille relue. SON ordre = celui des cases cochées ; SON espacement, toujours au hasard.
+  function demanderRepubLbc6(ids, reponses) {
+    const rep = reponses && typeof reponses === 'object' ? reponses : null;
+    try { chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'republierLbcCarte', ids: ids.slice(0, 10), confirme: true, ...(rep ? { reponses: rep } : {}) }, (r) => { void chrome.runtime.lastError; if (r && r.code === 'sans-retour' && r.confirmation) { annConfirme = { k: 'republier_lbc', ids: ids.slice(0, 10), conf: r.confirmation, espacement: 'court', ...(rep ? { reponses: rep } : {}) }; annResultat = null; } else annResultat = { ok: false, texte: (r && r.raison) || TU('ra_ko') }; rendre(); }); } catch (_) {}
   }
+  const lbcRep6 = {};   // SES choix en cours (« id|clé » ⇒ identifiant), gardés d'un rendu à l'autre
+  const heureCourte6 = (ms) => { try { return new Date(ms).toLocaleTimeString(navigator.language || 'fr-FR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
   function lbcRepubHtml6() {
-    const r = lbcRepub6; if (!r || !Array.isArray(r.annonces) || !r.annonces.length) return '';
-    const l = r.annonces.slice(0, 10);
-    return `<div class="conf5" data-lbc-repub="${l.length}"${r.enCours ? ' data-en-cours' : ''}><p><b>${esc(TU('lr_titre'))}</b></p><ul class="rangs">${l.map((x) => `<li data-lbc-repub-id="${esc(x.id)}" data-etape="${esc(x.etape || '')}"><span>${x.numero ? plaque(x.numero) + ' ' : ''}${esc(x.titre || '')}</span> · <b>${esc(TU('lr_' + String(x.etape || 'refuse').replace('-', '_')))}</b>${x.raison ? ` <small class="note5">${esc(x.raison)}</small>` : ''}${x.etape === 'a-remettre' ? ` <button type="button" class="vu-btn vu-sec" data-lbc-remettre="${esc(x.id)}"${lbcRemettreEnVol6 ? ' disabled' : ''}>${esc(TU('lr_remettre'))}</button>` : ''}</li>`).join('')}</ul></div>`;
+    const r = lbcRepub6; if (!r) return '';
+    const l = Array.isArray(r.annonces) ? r.annonces.slice(0, 10) : [];
+    const lot = r.lot && r.lot.total ? r.lot : null;
+    if (!l.length && !lot) return '';
+    // Le compteur du lot (comme l'atelier de Vinted) et « Reprendre » quand le lot a été coupé (SON toucher, jamais tout seul).
+    //    (15 déc., revue) le compteur sur la marge du titre ; « 1 pas encore faite » / « 2 pas encore faites » ; « Reprendre » sur SA ligne.
+    const nR = lot && Array.isArray(lot.restantes) ? lot.restantes.length : 0;
+    const compteur = lot ? `<p class="lr6-cpt" data-lbc-repub-compteur="${lot.faites}/${lot.total}"><b>${esc(TU('lr_compteur', { f: lot.faites, n: lot.total }))}</b>${r.enCours && lot.prochaineA ? ` · <span data-lbc-repub-prochaine>${esc(TU('lr_prochaine', { h: heureCourte6(lot.prochaineA) }))}</span>` : ''}</p>`
+      + (lot.coupe && nR ? `<div class="lr6-coupe" data-lbc-repub-coupe="${nR}"><p class="note5">${esc(TU(nR === 1 ? 'lr_coupe_1' : 'lr_coupe', { n: nR }))}</p><button type="button" class="vu-btn vu-sec" data-lbc-reprendre="${esc(lot.restantes.join(','))}">${esc(TU('lr_reprendre', { n: nR }))}</button></div>` : '') : '';
+    // Un critère obligatoire pas sûr : la question de Leboncoin, SES options (jamais une liste à nous) ; rien n'est supprimé avant.
+    const questions = (x) => (x.code === 'grille' && Array.isArray(x.questions) && x.questions.length ? `<div class="q6" data-lbc-questions="${esc(x.id)}"><small class="note5">${esc(TU('lr_question'))}</small>${x.questions.map((q) => `<label class="q6-l"><span>${esc(q.libelle)}</span><select data-lbc-q="${esc(x.id)}|${esc(q.cle)}"><option value="">${esc(TU('lr_choisir'))}</option>${(q.choix || []).map((c) => `<option value="${esc(c.id)}"${lbcRep6[x.id + '|' + q.cle] === c.id ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select></label>`).join('')}<button type="button" class="vu-btn vu-sec" data-lbc-repondre="${esc(x.id)}">${esc(TU('lr_repondre'))}</button></div>` : '');
+    return `<div class="conf5" data-lbc-repub="${l.length}"${r.enCours ? ' data-en-cours' : ''}><p><b>${esc(TU('lr_titre'))}</b></p>${compteur}<ul class="rangs lr6-l">${l.map((x) => `<li data-lbc-repub-id="${esc(x.id)}" data-etape="${esc(x.etape || '')}"${x.code ? ` data-code="${esc(x.code)}"` : ''}><span>${x.numero ? plaque(x.numero) + ' ' : ''}${esc(x.titre || '')}</span> · <b>${esc(TU('lr_' + String(x.etape || 'refuse').replace('-', '_')))}</b>${x.raison ? ` <small class="note5">${esc(x.raison)}</small>` : ''}${x.etape === 'a-remettre' ? ` <button type="button" class="vu-btn vu-sec" data-lbc-remettre="${esc(x.id)}"${lbcRemettreEnVol6 ? ' disabled' : ''}>${esc(TU('lr_remettre'))}</button>` : ''}${questions(x)}</li>`).join('')}</ul></div>`;
   }
   function demanderSuppression6(ids) {
     const x = ((listes && listes.annonces && listes.annonces.toutes) || []).find((y) => y.id === ids[0]) || {};
@@ -5289,6 +5325,7 @@ function vrmVerifVisible(sel) {
     try { brancherVcOff(R); } catch (_) {}   // 5.474
     try { brancherOffreAch(R); } catch (_) {}   // 5.474
     try { const dv = depotVue(); if (dv) dv.lier(R); } catch (_) {}   // 5.429
+    try { const pv = publierVue(); if (pv) pv.lier(R); } catch (_) {}   // 5.656
     R.querySelectorAll('[data-repub-direct-b]').forEach((b) => b.addEventListener('click', () => republierDirect6([b.getAttribute('data-repub-direct-b')])));   // 5.429
     try { brancherModif6(R); } catch (_) {}
     try { brancherAussi6(R); } catch (_) {}
@@ -5536,13 +5573,16 @@ function vrmVerifVisible(sel) {
     // 5.410 : supprimer sur Leboncoin — LA confirmation de l'app (recopiée dans le fond : titre, l'annonce, ce qui reste,
     //    « sans retour »), rendue par le fond lui-même ; « Oui, supprimer de Leboncoin » renvoie avec `sansRetour`.
     const cs = annConfirme && (annConfirme.k === 'supprimer' || annConfirme.k === 'republier_lbc') && annConfirme.conf ? annConfirme.conf : null;
-    const conf = cs ? `<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}" data-irreversible><p><b>${esc(cs.titre)}</b></p>${(cs.lignes || []).map((l) => `<p>${esc(l)}</p>`).join('')}<p class="note5">${esc(cs.reste || '')}</p><p><b>${esc(cs.sansRetour || '')}</b></p><div class="outils"><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(cs.ok)}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div></div>`
+    const espLbc = annConfirme && annConfirme.k === 'republier_lbc' ? `<p class="note5">${esc(TU('lr_ordre'))}</p><p class="note5">${esc(TU('lr_espacement'))}</p><span class="vu-seg" role="group" aria-label="${esc(TU('lr_espacement'))}" data-lbc-esp-choix="${esc(annConfirme.espacement || 'court')}">${['court', 'moyen', 'long'].map((k) => `<button type="button" data-lbc-esp="${k}" aria-pressed="${(annConfirme.espacement || 'court') === k}">${esc(TU('lr_esp_' + k))}</button>`).join('')}</span>` : '';
+    const conf = cs ? `<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}" data-irreversible><p><b>${esc(cs.titre)}</b></p>${(cs.lignes || []).map((l) => `<p>${esc(l)}</p>`).join('')}${annConfirme.k === 'republier_lbc' ? `<p class="note5" data-lr-court>${esc(TU('lr_court'))}</p>` : `<p class="note5">${esc(cs.reste || '')}</p>`}${espLbc}<p><b>${esc(cs.sansRetour || '')}</b></p>${annConfirme.k === 'republier_lbc' && cs.reste ? `<details class="pq6" data-lr-pourquoi><summary><span class="pq6-l">${esc(TU('f6_pourquoi'))}</span></summary><p class="note5">${esc(cs.reste)}</p></details>` : ''}<div class="outils"><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(cs.ok)}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div></div>`
       : annConfirme ? `${U.MODIF && (annConfirme.k === 'masquer' || annConfirme.k === 'afficher') ? `<div class="aa6" data-ann-aa>${U.MODIF.avantApresHtml(lignesMasquer6(annConfirme))}</div>` : ''}<div class="conf5" role="alertdialog" data-ann-confirme="${esc(annConfirme.k)}"><span>${esc(TU(annConfirme.k === 'masquer' ? 'a_conf_masquer' : annConfirme.k === 'publier_brouillons' ? 'a_conf_brouillons' : 'a_conf_afficher', { n: annConfirme.ids.length }))}</span><button type="button" class="vu-btn vu-plein" data-ann-confirme-ok${annEnVol ? ' disabled' : ''}>${esc(TU(annConfirme.k === 'masquer' ? 'ac_masquer' : annConfirme.k === 'publier_brouillons' ? 'ac_publier_brouillons' : 'ac_afficher'))}</button><button type="button" class="vu-btn vu-sec" data-ann-confirme-non>${esc(TU('a_annuler'))}</button></div>` : '';   // 5.423 : l'avant / après de chaque annonce AVANT les boutons
     const res = annResultat ? `<div class="${annResultat.ok ? 'val' : 'err'}" role="status" data-ann-resultat="${annResultat.ok ? 'ok' : 'ko'}">${esc(annResultat.texte)}</div>` : '';
     const tout = vus.length && vus.every((x) => annSel.has(x.id));
     const depot = depotVue();
     if (depot && site === 'vinted') depot.charger(false);
-    const haut = (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + actions + vcPasAppris + aussiIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
+    const pubV = publierVue();
+    if (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site)) pubV.charger(false);
+    const haut = (pubV && ['vinted', 'leboncoin', 'vestiaire'].includes(site) ? pubV.html() : '') + (depot && site === 'vinted' ? depot.depotHtml(site) : '') + outils + actions + vcPasAppris + aussiIciHtml6() + conf + res + (site === 'leboncoin' ? lbcRepubHtml6() : '') + suiviModif6Html(!!(listes && listes.atelier && Array.isArray(listes.atelier.ids))) + atelierEtatHtml() + geste6Html() + offresLbcHtml() + offresVcHtml() + interessesLbcHtml() + ligneN;
     if (!vus.length) return haut + `<div class="val gris vide6" data-annonces-filtre="0">${esc(TU('a_aucune'))}</div>`;
     if (annVue === 'grille') {
       return haut + `<label class="tout5"><input type="checkbox" data-ann-tout${tout ? ' checked' : ''}> ${esc(TU('a_tout'))}</label><ul class="grille5" data-annonces="${vus.length}" data-vue="grille">${vus.map((x) => `<li${annSel.has(x.id) ? ' data-coche' : ''}><label class="case5"><input type="checkbox" data-ann-sel="${esc(x.id)}"${annSel.has(x.id) ? ' checked' : ''} aria-label="${esc(x.titre || '')}"></label><button type="button" class="carte5" data-annonce="${esc(x.id)}" data-fiche-b="a:${esc(x.id)}">${x.photo ? `<img src="${esc(x.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="vig"></span>'}<span class="ti">${esc(x.titre || '')}</span><span class="me">${x.num ? plaque(x.num) : ''} ${esc(eurosL(x.prix))} · ${etiquette5(x.statut || '', TU('s_' + (x.statut || 'a_confirmer')))}</span></button></li>`).join('')}</ul>`
@@ -5963,6 +6003,17 @@ function vrmVerifVisible(sel) {
     const t = racine.querySelector('[data-ann-tout]'); if (t) t.addEventListener('change', () => { racine.querySelectorAll('[data-ann-sel]').forEach((c) => { const k = c.getAttribute('data-ann-sel'); if (t.checked) annSel.add(k); else annSel.delete(k); }); rendre(); });
     const ch = racine.querySelector('[data-ann-cherche]'); if (ch) ch.addEventListener('input', () => { annCherche = ch.value; const pos = ch.selectionStart; rendre(); const n = carte.querySelector('[data-ann-cherche]'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } });
     const cnon = racine.querySelector('[data-ann-confirme-non]'); if (cnon) cnon.addEventListener('click', () => { annConfirme = null; rendre(); });
+    // 5.662 (`lbcgrille`) : l'espacement choisi, « Reprendre » un lot coupé, SES réponses aux critères de Leboncoin.
+    racine.querySelectorAll('[data-lbc-esp]').forEach((b) => b.addEventListener('click', () => { if (annConfirme && annConfirme.k === 'republier_lbc') { annConfirme.espacement = b.getAttribute('data-lbc-esp'); rendre(); } }));
+    racine.querySelectorAll('[data-lbc-reprendre]').forEach((b) => b.addEventListener('click', () => { const ids = String(b.getAttribute('data-lbc-reprendre') || '').split(',').filter((x) => /^\d{6,12}$/.test(x)); if (ids.length) demanderRepubLbc6(ids); }));
+    racine.querySelectorAll('[data-lbc-q]').forEach((sel) => sel.addEventListener('change', () => { lbcRep6[sel.getAttribute('data-lbc-q')] = sel.value; }));
+    racine.querySelectorAll('[data-lbc-repondre]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.getAttribute('data-lbc-repondre'); if (!/^\d{6,12}$/.test(String(id || ''))) return;
+      const x = {}; let vide = false;
+      racine.querySelectorAll('[data-lbc-q]').forEach((sel) => { const [i, cle] = String(sel.getAttribute('data-lbc-q') || '').split('|'); if (i !== id || !cle) return; if (sel.value) x[cle] = sel.value; else vide = true; });
+      if (vide || !Object.keys(x).length) { annResultat = { ok: false, texte: TU('lr_question') + ' ' + TU('lr_choisir') }; rendre(); return; }
+      demanderRepubLbc6([id], { [id]: x });
+    }));
     // 5.539 : « Remettre en ligne » une annonce Leboncoin supprimée par la republication et pas encore remise (sa copie gardée).
     racine.querySelectorAll('[data-lbc-remettre]').forEach((b) => b.addEventListener('click', () => {
       const id = b.getAttribute('data-lbc-remettre'); if (!id || lbcRemettreEnVol6) return;
@@ -5996,7 +6047,7 @@ function vrmVerifVisible(sel) {
       if (c.k === 'republier_lbc') {
         annEnVol = true; rendre();
         try {
-          chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'republierLbcCarte', ids: c.ids.slice(0, 10), confirme: true, sansRetour: true }, (r) => {
+          chrome.runtime.sendMessage({ from: 'vrm-badge', action: 'republierLbcCarte', ids: c.ids.slice(0, 10), confirme: true, sansRetour: true, espacement: c.espacement || 'court', ...(c.reponses ? { reponses: c.reponses } : {}) }, (r) => {
             void chrome.runtime.lastError; annEnVol = false; annConfirme = null;
             annResultat = r && r.accepte ? { ok: true, texte: TU('a_repub_lbc_lance') } : { ok: false, texte: (r && r.raison) || TU('ra_ko') };
             if (r && r.accepte) { annSel.clear(); chargerLbcRepub6(true); }
@@ -9438,9 +9489,11 @@ function vrmVerifVisible(sel) {
       const page = PAGES_LIEN[String(p.get('page') || '').toLowerCase()] || 'accueil';
       const ids = String(p.get('ids') || '').split(',').map((x) => x.trim()).filter((x) => /^[\w-]{1,40}$/.test(x)).slice(0, 200);
       let action = String(p.get('action') || '').toLowerCase();
+      const publier = String(p.get('page') || '').toLowerCase() === 'publier' || action === 'publier';   // 5.656 : lu AVANT que l'adresse soit nettoyée
+      const champ = /^[a-z]{2,20}$/.test(String(p.get('champ') || '')) ? String(p.get('champ')) : '';
       if (!ACTIONS_LIEN.includes(action)) action = p.get('page') === 'republier' ? 'republier' : p.get('page') === 'prix' ? 'baisser' : '';
-      try { for (const k of ['vrm', 'page', 'ids', 'action']) p.delete(k); const q = p.toString(); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
-      return { page, ids, action };
+      try { for (const k of ['vrm', 'page', 'ids', 'action', 'champ']) p.delete(k); const q = p.toString(); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
+      return { page, ids, action, publier, champ };
     } catch (_) { return null; }
   }
   const lienPanneau = lireLienPanneau();
@@ -9448,9 +9501,15 @@ function vrmVerifVisible(sel) {
   //    refait toutes les gardes). Absent (ancienne page, banc qui ne le charge pas) ⇒ rien n'est montré.
   // (`var` + fonction : lue par le rendu qui peut tourner AVANT cette ligne — jamais une zone morte temporelle, §4.6.)
   var _depotV;
+  // 5.656 (`publierpret`) : « À publier » — les articles numérotés préparés DANS le panneau, la même fiche que VRM
+  //    (vrm-publier.js, la vue ; le fond lit, enregistre et refait toutes les gardes). Absent ⇒ rien n'est montré.
+  var _publierV;
+  function publierVue() { if (_publierV === undefined) _publierV = !CADRE && !LISTES && globalThis.VRM_PUBLIER ? globalThis.VRM_PUBLIER.creer({ demander: (m, cb) => demanderAuFond(m, (r) => cb(r)), rendre: () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} } }) : null; return _publierV; }
   function depotVue() { if (_depotV === undefined) _depotV = !CADRE && !LISTES && globalThis.VRM_DEPOT ? globalThis.VRM_DEPOT.creer({ demander: (m, cb) => demanderAuFond(m, (r) => cb(r)), rendre: () => { try { if (carte.classList.contains('on')) rendre(); } catch (_) {} } }) : null; return _depotV; }
   if (lienPanneau) {
     ongletListe = lienPanneau.page;
+    // 5.656 (`publierpret`) : « Voir » du robot, ou un lien « page=publier » de l'app ⇒ la carte « À publier » s'ouvre.
+    if (lienPanneau.publier && publierVue()) publierVue().ouvrir(lienPanneau.ids && lienPanneau.ids.length === 1 ? lienPanneau.ids[0] : '', lienPanneau.champ);
     // Un lien « Déposer » porte des FICHES de l'app (jamais des annonces) : elles sont pré-cochées dans « Brouillons préparés ».
     if ((lienPanneau.action === 'deposer' || lienPanneau.action === 'creer') && depotVue()) depotVue().ouvrir(lienPanneau.ids);
     else if (lienPanneau.action === 'republier-direct' && lienPanneau.ids.length) { for (const id of lienPanneau.ids) annSel.add(id); setTimeout(() => { try { republierDirect6(lienPanneau.ids); } catch (_) {} }, 450); }

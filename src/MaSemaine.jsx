@@ -148,7 +148,7 @@ export default function MaSemaine({ M, entete = null, onSemaine, onNav, vitesse 
         {vitesse}
       </div>
       {M.ebay && M.ebay.etat !== 'rien' ? <p className="vrm-ms-pied" data-ms-ebay-hors="">{tr('eimp.semaine.hors')}</p> : null}
-      <p className="vrm-ms-pied">Vendu : jour de la vente. Reçu : jour du versement.</p>
+      <p className="vrm-ms-pied">Vendu : jour de la vente. Reçu : jour où l’argent arrive.</p>
     </div>
   );
 }

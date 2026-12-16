@@ -164,6 +164,8 @@ console.log('E. Marquer mes photos : le réglage est suivi, « Réessayer » ré
       numerosServisLus: async () => ({ cles: new Set(['1']), int: [1] }), cleNum: (x) => String(x), prochainLibre: () => 2, prefixeNumeros: () => '',
       load: (k, d) => (k in j.store ? j.store[k] : d), chargerPublie: (k, d) => (k in j.store ? j.store[k] : d), save: (k, v) => { j.store[k] = v; }, entreePool: (n) => n, triPool: () => 0, emettreClesRelues: () => {},
       cleMarqueVendeur: () => { j.cle++; return 'cle-vendeur'; }, STUDIO_BASE: {}, window: { dispatchEvent: () => {} }, CustomEvent: class {},
+      // (15 déc., publier-prepare-robot) la description type posée à la création : voisins neutres (aucune description type réglée).
+      CLE_PUBLIER_REGLAGES: 'vrm_publier_reglages', descriptionTypePour: () => '', prPoserDescriptionType: (f) => f,
       __imp: async (m) => m.includes('filigraneCle') ? { nouvelId: () => 4242 }
         : m.includes('photos.js') ? { marquerPhotosCle: async (ph) => { j.marque++; return ph.map((x) => x + '#M'); } }
         : m.includes('studioPhoto') ? { ajouterPhotosDossier: async (_b, _c, _n, l) => { j.ecrit = l.map((x) => x.img); return { ok: ecritOk }; } } : {},

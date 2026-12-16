@@ -98,7 +98,7 @@ const remplacer = (src, a, b) => { if (!src.includes(a)) { console.error('ancre 
       aDater: { n: 6, ca: 220.5, par: { Vinted: { n: 5, ca: 170.5 }, Leboncoin: { n: 1, ca: 50 } }, annees: P.annees, de: P.de, a: P.a } };
     const C = M.caAnnee(ligne, 2026);
     dit(C && Math.round(C.ca * 100) === 62550, 'A3 · CA 2026 = 500 € datés + 125,50 € vendus en 2026 pas encore datés = 625,50 €', C && C.ca);
-    dit(C && C.partiel && C.raisons.some((r) => /^3 ventes sans date de versement$/.test(r)), 'A3 · les 3 autres (vendues en 2025, sans date) restent NOMMÉES : « au moins »', C && C.raisons.join(' | '));
+    dit(C && C.partiel && C.raisons.some((r) => /^3 ventes sans date de réception$/.test(r)), 'A3 · les 3 autres (vendues en 2025, sans date) restent NOMMÉES : « au moins »', C && C.raisons.join(' | '));
     dit(C && C.aDaterSur && C.aDaterSur.n === 3, 'A3 · la part prouvée est rendue pour être DITE à l’écran', C && JSON.stringify(C.aDaterSur));
     const C25 = M.caAnnee(ligne, 2025);
     dit(C25 && C25.ca === 0 && !C25.aDaterSur, 'A3 · une année passée n’y gagne rien (le versement d’une vente de 2025 peut être de 2026)', C25 && JSON.stringify(C25));

@@ -37,7 +37,7 @@ export const GESTES = [
   },
   {
     id: 'urssaf', par: 'vente', sans: 30, avec: 0, nature: 'raisonnée',
-    pourquoi: "À la main : recopier chaque vente et la date de son versement dans un tableau pour la déclaration du mois (≈ 30 s par vente). Avec VRM : les ventes sont datées au versement et totalisées par mois ; rien à recopier.",
+    pourquoi: "À la main : recopier chaque vente et la date où l’argent est reçu dans un tableau pour la déclaration du mois (≈ 30 s par vente). Avec VRM : les ventes sont datées à l’argent reçu et totalisées par mois ; rien à recopier.",
   },
   {
     id: 'suivi', par: 'colis', sans: 60, avec: 10, nature: 'raisonnée',

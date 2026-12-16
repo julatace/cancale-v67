@@ -26,7 +26,7 @@ export default {
   "emk.sur": "de {k}/{n}",
   "emk.achats.manquent": "faltan precios de compra",
   "emk.ecartees": "Apartadas (otra moneda o no leídas): {n}",
-  "emk.pourquoi": "Las tarifas de promoción vienen de eBay (últimos 90 días). Beneficio = lo que eBay te pagó − la promoción − el precio de compra del N.º, solo si se conoce.",
+  "emk.pourquoi": "Las comisiones de promoción vienen de eBay (últimos 90 días). Beneficio = dinero recibido de eBay − la promoción − el precio de compra del N.º, solo cuando se conoce.",
   "emk.audessus": "Por encima de tu tope ({taux} %)",
   "emk.remise.aucune": "Todos quedarían por debajo de su precio mínimo: no se ha enviado nada.",
   "emk.remise.ecartes": "Apartados ({n}) — por debajo de su precio mínimo, o mínimo no leído: {liste}",

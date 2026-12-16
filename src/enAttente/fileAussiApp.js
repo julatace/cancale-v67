@@ -5,6 +5,7 @@
 // `M` : ce que l'app fournit (SUPABASE_URL, sbAuth, withOwner, cleNum, AUTH) — absent (banc sans base) ⇒ rien lu, rien écrit.
 import React from 'react';
 import { FA_ID, faLigne, faDemande, faAnnuler } from './fileAussi.js';
+import { replierModifsFiches } from '../publier/fichesModifsApp.js';
 
 const proprio = (M) => (M && M.AUTH && M.AUTH.user && M.AUTH.user.id) || '';
 const filtreDe = (M) => { const o = proprio(M); return o ? `&owner=eq.${encodeURIComponent(o)}` : ''; };
@@ -50,15 +51,31 @@ export async function annulerFileAussi(M, cles) {
   return { ok: true };
 }
 
+// (15 déc., publier-prepare-robot) SON « Mettre en ligne » d'un brouillon rangé par la file (« Brouillon d'abord ») : l'heure de son
+// toucher (`enLigne`) sur la tâche « brouillon » ; l'extension la met en ligne quand CE compte est ouvert dans un onglet vinted.fr
+// (requêtes de la page, ses plafonds), « en ligne » seulement VU. Une tâche qui n'est plus « brouillon » ⇒ refus, rien n'est écrit.
+export async function demanderEnLigneAussi(M, cle) {
+  if (M && typeof M.demanderEnLigneAussi === 'function') return M.demanderEnLigneAussi(cle);   // le banc (base inventée)
+  if (!M || !M.SUPABASE_URL || typeof M.sbAuth !== 'function' || !proprio(M)) return { ok: false, raison: 'session' };
+  const { modifierLigneCas } = await import('../ligneCas.js');
+  let refus = '';
+  const r = await modifierLigneCas({ base: M.SUPABASE_URL, id: FA_ID, filtre: filtreDe(M), entetes: (x) => M.sbAuth(x), estampille: (o) => (typeof M.withOwner === 'function' ? M.withOwner(o) : o),
+    modifier: (actuel) => { const L = faLigne(actuel); const j = L.jobs[String(cle)]; if (!j || j.etat !== 'brouillon') { refus = 'pas-brouillon'; return undefined; } refus = ''; L.jobs[String(cle)] = { ...j, enLigne: Date.now(), raison: '' }; return { ...(actuel || {}), v: 1, jobs: L.jobs, at: Date.now() }; } });
+  if (refus) return { ok: false, raison: refus };
+  if (!r || !r.ok) return { ok: false, raison: (r && r.raison) || 'ecriture' };
+  return { ok: true };
+}
+
 // Les tâches, relues à l'ouverture, au retour sur l'onglet et quand l'extension dit qu'une tâche a bougé.
 // undefined : en cours · null : pas su · { [cle]: tâche }.
 export function useFileAussi(M) {
   const [taches, setTaches] = React.useState(undefined);
-  const relire = React.useCallback(() => { lireFileAussi(M).then((t) => setTaches(t)); }, [M]);
+  // (15 déc., publier-prepare-robot) Ce que le panneau de l'extension a préparé sur une fiche est replié dans VRM au passage.
+  const relire = React.useCallback(() => { replierModifsFiches(M); lireFileAussi(M).then((t) => setTaches(t)); }, [M]);
   React.useEffect(() => {
     relire();
     const v = () => { if (document.visibilityState === 'visible') relire(); };
-    const e = (ev) => { const x = ev && ev.detail; if (x && x.quoi === 'aussifile') relire(); };
+    const e = (ev) => { const x = ev && ev.detail; if (x && (x.quoi === 'aussifile' || x.quoi === 'fichemodif')) relire(); };
     document.addEventListener('visibilitychange', v); window.addEventListener('vrm:ext', e);
     return () => { document.removeEventListener('visibilitychange', v); window.removeEventListener('vrm:ext', e); };
   }, [relire]);
