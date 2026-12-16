@@ -10,6 +10,9 @@ import { codePartenaireGarde } from '../partenaires/lien.js';
 import { langueNavigateur, LANGUES_COMPTE } from '../langueCompte.js';
 import { tr, langueCourante } from '../i18n/index.js';
 import { noterLienDemande } from '../lienEmail.js';
+// (16 déc., securite-connexion) UNE règle du mot de passe (10 signes, lettres et chiffres, pas un des plus courants).
+import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
+import { compteInconnuOtp } from '../auth/reponsesNeutres.js';
 import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, Bouton, BrandMark, C, CLOISONNE, DOCS_LEGAUX, Icon, MAIL_QUOTA, NAV, OAUTH_PROVIDERS, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, RECOVERY_PENDING, SCHEMA_MESURE, THEMES, VrmLogo, __lier, __lierConnexion, __lierRetourPerime, authCall, authSetPassword, authSignOut, avecRetour, delaiDemandeEmail, enTeteSession, etatMfa, loadAuthSettings, mapMailError, erreurAuthLisible, mfaLireFacteurs, mfaVerifierCodeParmi, oauthStart, nomFournisseurOAuth, oublierLierConnexion, providerEnabled, save, sessionFrom, sondeLectureSansCompte, texteDelaiEmail, totpNoms, useSecondesRestantes, writeSession } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
@@ -105,6 +108,9 @@ const authResendConfirm = async (email) => {
 // COLLER dans l'app, qui le vérifie elle-même.
 const authMagicLink = async (email) => {
   const r = await authCall(avecRetour('otp'), { email: String(email).trim().toLowerCase(), create_user: false });
+  // (16 déc., securite-connexion) « Signups not allowed for otp » = aucun compte à cette adresse : la réponse est
+  // la MÊME qu'un envoi réussi, sinon ce bouton dirait à n'importe qui quelles adresses sont inscrites.
+  if (!r.ok && !r.captcha && compteInconnuOtp(r)) return { ok: true };
   if (!r.ok) return { ok: false, error: mapMailError(r.error), attente: delaiDemandeEmail(r.error) };
   noterLienDemande(localStorage);
   return { ok: true };
@@ -503,9 +509,8 @@ function AuthScreen() {
     setErr(''); setInfo('');
     if (mode !== 'newpw' && !email.trim()) { setErr(tr('auth.err.email')); return; }
     if (mode !== 'reset' && !pw) {setErr(tr('auth.err.motDePasse'));return;}
-    if ((mode === 'up' || mode === 'newpw') && pw.length < 8) { setErr(tr('auth.err.court')); return; }
-    // Un mot de passe qui protège une comptabilité mérite mieux que « 12345678 ».
-    if ((mode === 'up' || mode === 'newpw') && /^(\d+|[a-z]+)$/i.test(pw)) { setErr(tr('auth.err.melange')); return; }
+    // Un mot de passe qui protège une comptabilité mérite mieux que « 12345678 » (16 déc. : 10 signes, src/auth/regleMotDePasse.js).
+    if (mode === 'up' || mode === 'newpw') { const raison = raisonMotDePasse(pw, mode === 'up' ? email : ((AUTH.user && AUTH.user.email) || '')); if (raison) { setErr(tr(CLE_RAISON[raison], { n: MDP_MIN })); return; } }
     demandeEnCours.current=true;setBusy(true);
     try {
       if (mode === 'newpw') {
@@ -773,8 +778,8 @@ function AuthScreen() {
             </div>
           )}
           {(mode==='up'||mode==='newpw') && <ul id="vrm-cx-regles" className="vrm-cx-regles" aria-label={tr('auth.regles.label')}>
-            <li data-valide={pw.length>=8}>{tr('auth.regles.huit')}</li>
-            <li data-valide={pw.length>0&&!/^(\d+|[a-z]+)$/i.test(pw)}>{tr('auth.regles.melange')}</li>
+            <li data-valide={pw.length>=MDP_MIN}>{tr('auth.regles.longueur', { n: MDP_MIN })}</li>
+            <li data-valide={/[\p{L}]/u.test(pw)&&/[\p{N}]/u.test(pw)}>{tr('auth.regles.melange')}</li>
           </ul>}
 
           {mode!=='newpw' && <CaptchaConnexion etat={captcha}/>}

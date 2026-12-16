@@ -1,4 +1,5 @@
 import { useRangement, poserRangement } from '../natif/FiltrePlateformes.jsx';
+import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
 import { PlateformesSetting } from '../App.jsx';
 import { lazySur, versionChargee } from '../chargementSur.js';
 // (1er déc.) « Tout supprimer » un compte Vinted : la feuille et la règle chargées à la demande.
@@ -2297,8 +2298,8 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
       // Un temps pour que le message à l'extension parte avant le rechargement.
       if (M === 'out') { if (!(await seDeconnecter({ question: false }))) setAcct(a => (a ? { ...a, busy: false } : a)); return; }
       if (M === 'pw') {
-        if (acct.val.length < 8) { setAcct(a=>({...a,busy:false,err:'8 caractères minimum.'})); return; }
-        if (/^(\d+|[a-zA-Z]+)$/.test(acct.val)) { setAcct(a=>({...a,busy:false,err:'Mélange lettres et chiffres — ce mot de passe protège ta compta.'})); return; }
+        // (16 déc., securite-connexion) LA règle de l'inscription (src/auth/regleMotDePasse.js), plus « 8 » écrit ici.
+        { const raison = raisonMotDePasse(acct.val, (AUTH.user && AUTH.user.email) || ''); if (raison) { setAcct(a=>({...a,busy:false,err:tr(CLE_RAISON[raison], { n: MDP_MIN })})); return; } }
         const r = await authSetPassword(acct.val);
         if (!r.ok) { setAcct(a=>({...a,busy:false,err:r.error})); return; }
         close(); toast(tr('td.motPasseChange'));
