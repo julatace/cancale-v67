@@ -28,16 +28,17 @@ function juger() {
     AP = src('App.jsx'), AC = src('annulerCommandes.js'), RP = src('ecrans/Republier.jsx'), CSS = lire('republier-feuille.css');
   // ── C. le choix ────────────────────────────────────────────────────────────────────────────────────────────────
   dit(/export function ChoixRepublier\(/.test(CH), 'C1 le composant du choix existe (src/agir/ChoixRepublier.jsx)');
-  dit(/data-choix-republier-option': 'extension'/.test(CH) && /data-choix-republier-option': 'main'/.test(CH), 'C2 deux voies : « Avec l\'extension » et « À la main »');
-  dit(/useJugerCibles\(cibles, 'republier'\)/.test(CH) && /const extOk = !!\(ext && ext\.ok && j\.ok && typeof onExtension === 'function'\)/.test(CH),
-    'C3 la voie de l\'extension passe la PORTE de ses comptes (et la règle de la sélection)');
-  dit(/onClick=\{extOk \? onExtension : null\}/.test(CH) && /onClick=\{mainOk \? onMain : null\}/.test(CH), 'C4 une voie éteinte n\'appelle rien (jamais un chemin lancé sans son « oui »)');
+  // (15 déc., republier-modes) « Avec l'extension » devient « Automatique » : en ligne → brouillon · en ligne → en ligne.
+  dit(/data-choix-republier-option': 'auto-brouillon'/.test(CH) && /data-choix-republier-option': 'auto-enligne'/.test(CH) && /data-choix-republier-option': 'main'/.test(CH), 'C2 trois voies : « À la main » ; « Automatique » en ligne → brouillon et en ligne → en ligne');
+  dit(/useJugerCibles\(cibles, 'republier'\)/.test(CH) && /useJugerCibles\(cibles, 'republierBrouillon'\)/.test(CH) && /const autoOk = !!\(ext && ext\.ok && j\.ok && typeof onExtension === 'function'\)/.test(CH) && /const brouillonOk = autoOk && jB\.ok;/.test(CH),
+    'C3 les voies automatiques passent la PORTE de leurs comptes (et la règle de la sélection) ; « brouillon » la sienne en plus');
+  dit(/onClick=\{brouillonOk \? prendre\('auto-brouillon', \(\) => onExtension\('brouillon'\)\) : null\}/.test(CH) && /onClick=\{autoOk \? prendre\('auto-enligne', \(\) => onExtension\('enligne'\)\) : null\}/.test(CH) && /onClick=\{mainOk \? prendre\('main', onMain\) : null\}/.test(CH), 'C4 une voie éteinte n\'appelle rien (jamais un chemin lancé sans son « oui »)');
   dit(/<PasConnectee verdict=\{j\.verdict\}\/>/.test(CH) && /texteRaison\(j\.verdict\)/.test(CH), 'C5 éteinte : la ligne courte ET le geste à faire sont dits');
   dit(/<Feuille [^>]*z=\{Z_CHOIX_REPUBLIER\}/.test(CH) && /Z_CHOIX_REPUBLIER = 20000/.test(CH), 'C6 une feuille (portail, retour) au plan des confirmations');
   // ── R. aucun « Republier » sans le choix ─────────────────────────────────────────────────────────────────────────
-  const lancer = tranche(CPT, 'const lancerActionSel=(k, choisies)=>{', '\n  };');
+  const lancer = tranche(CPT, "const lancerActionSel=(k, choisies, modeRepub='')=>{", '\n  };');
   dit(/if \(k==='republier'\) \{[^}]*setChoixRepub\(choisies\)/.test(lancer), "R1 `lancerActionSel('republier')` ouvre le choix");
-  dit(/<ChoixRepublier [\s\S]{0,600}onExtension=\{\(\)=>\{ setChoixRepub\(null\); lancerActionSel\('recreer', ch\); \}\}[\s\S]{0,200}onMain=\{\(\)=>\{ setChoixRepub\(null\); lancerActionSel\('main', ch\); \}\}/.test(CPT),
+  dit(/<ChoixRepublier [\s\S]{0,600}onExtension=\{\(mode\)=>\{ setChoixRepub\(null\); lancerActionSel\('recreer', ch, mode==='brouillon' \? 'brouillon' : ''\); \}\}[\s\S]{0,200}onMain=\{\(\)=>\{ setChoixRepub\(null\); lancerActionSel\('main', ch\); \}\}/.test(CPT),
     'R2 le choix est rendu ; ses voies rappellent les chemins existants (recreer, main)');
   dit((CPT.match(/republierAgir\(/g) || []).length === 2, "R3 `republierAgir` (l'automatique) n'est lancé QUE par la voie « extension » du choix", String((CPT.match(/republierAgir\(/g) || []).length));
   const vue = tranche(CPT, 'function ChoixAnnoncesVinted(', '\nfunction ActionsSelectionFeuille(');
