@@ -18,6 +18,7 @@
 //   · poserSourceVend (src/profilVendeur.js, 5.455.2) — la copie dit « article » hors Sneakers, comme l'extension ;
 //   · defautsFavorisSansOffre (src/favorisDefauts.js, 5.534) — les versions par défaut SANS offre (page de la demande) ;
 //   · la série du robot des favoris (src/robotFavoris.js, 15 déc. : rfSuivante, rfPhrases, rfLue, rfCodeArret) ;
+//   · « N° 12 reconnu » et l'ancienne encore en ligne (src/reconnu/ancienne.js, 16 déc. : dossierReconnu, aDire — 5.667) ;
 //   · la fiche préparée et le robot qui demande (src/publier/pretRobot.js, 15 déc., 5.656 : prFicheEffective, prPretsPour, prConfirmer, prSerie…) ;
 // et les pose dans background.js entre `// <gardes-app>` et `// </gardes-app>` (`const GARDES_APP`).
 // `--verifie` : rouge si la copie n'est plus celle de l'app.
@@ -41,6 +42,8 @@ export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grille
 export { poserSourceVend } from './src/profilVendeur.js';
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
 export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
+export { dossierReconnu, aDire as aDireReconnu } from './src/reconnu/ancienne.js';
+export { pourquoiAnnonce, clesPourquoi } from './src/reconnu/pourquoi.js';   // (16 déc.) « N° 117 · relié par … » (5.667)
 export { PR_ORDRE, prEtat, prNPhotos, prDescriptionType, prAvecDescriptionType, prPoserDescriptionType, prProchainDelai, prArreter, PR_ID, PR_CHAMPS, PR_COLIS, prValeur, prLigne, prModifier, prFicheEffective, prEffectives, prAttend, prPretsPour, prConfirmer, prSerie } from './src/publier/pretRobot.js';`;
 const out = esbuild.buildSync({ stdin: { contents: entree, resolveDir: R, loader: 'js' }, bundle: true, format: 'iife', globalName: '__gardesApp', write: false, platform: 'neutral', target: 'es2020', legalComments: 'none', charset: 'utf8' });
 const code = out.outputFiles[0].text.trim();
