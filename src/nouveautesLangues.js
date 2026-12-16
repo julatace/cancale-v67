@@ -6,6 +6,18 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'robot-infos': {
+    en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
+    es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
+    it: ['Il robot dice cosa sta facendo ora', 'Toccalo: pausa e ora, coda, cosa ha fatto.'],
+    de: ['Der Roboter sagt, was er gerade tut', 'Tippe ihn an: Pause und Uhrzeit, Warteschlange, was er tat.'],
+  },
+  'publier-prepare-robot': {
+    en: ['Get it ready, the robot posts', 'Item ready in VRM or the extension: the robot asks, then posts.'],
+    es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],
+    it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
+    de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
+  },
   'repub-sites': {
     en: ['Relist on Leboncoin and eBay, every category', 'Criteria read from Leboncoin, no paid eBay relist unless you choose.'],
     es: ['Republicar en Leboncoin y eBay, todas las categorías', 'Criterios leídos en Leboncoin, ninguna republicación eBay de pago sin elegirla.'],

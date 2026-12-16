@@ -1671,3 +1671,16 @@ jusqu'en bas une fois.
 | `formetiers` | `tiersRecevoirForme` | **5.565.0** (7 déc., train #1675 ; codée en 5.486, jamais servie) | achats d'un autre outil Vinted : la FORME de ses pages apprise en passant, éteint par défaut, droits facultatifs — `2026-12-03-train-extension.md` |
 | `repubrequetes` | `vintedPageRepub` | **5.576.0** (7 déc. ; 5.571 jamais servie) | republier comme Vintex par les requêtes de la page (liste blanche `ECRITURES_REPUB`), formulaire en réserve ; menu : Publier les brouillons, Sauvegarder dans le cloud — `2026-12-07-republier-vintex.md` |
 | `modifannonce` | `modifEnPlacePage` | **5.575.0** (7 déc.) | « Éditer les annonces » (Annonces → Modifier les articles) : titre, description, prix, taille (grille servie par Vinted, `vinted_tailles_{cat}`), Champ/Action/« Appliquer à tout » ; une commande `modifier` par annonce, au nom de SON compte — `2026-12-07-modifier-annonce-vintex.md` |
+
+## 16 déc. 2026 — « Valider » refusé ou sans réponse : la paire reste finissable (ext. 5.666)
+
+Défaut trouvé par une vérification indépendante de la 5.664 (`reprendreRepub`, branche « valider ») : quand la suppression de
+l'ancienne échouait pendant SA validation, la paire restait coincée — `envoi` jamais effacé au refus (403/429), SA validation
+(`publier`) jamais gardée au « peut-être » (5xx, pas de réponse). L'app proposait encore « Valider », l'extension refusait ;
+au 5xx l'ancienne pouvait être partie sans que le brouillon parte. Corrigé :
+- refus (403/429) : `envoi: null` — l'ancienne est toujours en ligne, le brouillon attend SA prochaine validation ;
+- « peut-être » (5xx, rien) : SA validation gardée (`publier: true, attente: false`) ⇒ le geste dit est « Reprendre », qui RELIT
+  l'ancienne : partie (404) ⇒ le brouillon en ligne ; toujours là ⇒ retirée d'abord, PUIS le brouillon ; relecture sans
+  réponse ⇒ rien ne part, la raison est dite. Jamais deux annonces en ligne pour une paire, jamais zéro.
+- l'app (`src/agir/BrouillonsAValider.jsx`) : un geste en vol (`envoi`) n'est plus « à valider » — la même règle que `etatRepub`.
+Preuve : `scripts/audit-repub-valider-refus.cjs` (10/10 ; 9 rouges sur `main` à a686f1e073 ; trois mutations attrapées).
