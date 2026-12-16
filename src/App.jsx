@@ -862,6 +862,9 @@ const EcranExtension = lazySur(() => import('./extension/EcranExtension.jsx'));
 const EcranConnexions = lazySur(() => import('./connexions/EcranConnexions.jsx'));   // (24 nov.) « Connexions de l'extension » : chaque navigateur, chaque compte
 const LigneConnexionsJournee = lazySur(() => import('./connexions/EcranConnexions.jsx').then((m) => ({ default: m.LigneConnexionsJournee })));
 const EcranParrainage = lazySur(() => import('./parrainage/EcranParrainage.jsx'));   // (25 nov.) le parrainage à 20 % : un VRAI écran (Julien : « Tu dois faire un vrai interface »)
+// (15 déc., premier-jour) « Premiers pas » : la page (menu du compte) et la carte d'Aujourd'hui, chargées à la demande.
+const EcranPremiersPas = lazySur(() => import('./premiersPas/PremiersPas.jsx'));
+const CartePremiersPas = aLaDemandeDiscret(() => import('./premiersPas/PremiersPas.jsx').then((m) => ({ default: m.CartePremiersPas })));
 const EcranADistance = lazySur(() => import('./aDistance/EcranADistance.jsx'));
 const EcranServeur = lazySur(() => import('./serveur/EcranServeur.jsx'));   // (28 nov., ext. 5.469 `serveur`) « Ordinateur serveur » : une ligne par compte de l'ordinateur allumé   // (22 nov., ext. 5.436 `adistance`) « Mes comptes » : tes comptes à distance, ton ordinateur exécute   // (19 nov., demande H) LE seul endroit « Extension »   // (11 nov., ext. 5.350) « Vinted a masqué / fait disparaître / limite »
 // ⟦→ ecrans/Feuilles2.jsx #1⟧
@@ -1825,6 +1828,7 @@ import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé �
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
 import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
+import { DEBUT_PREMIERS_PAS } from './premiersPas/debut.js';   // (16 déc., premier-jour) UN accueil : la carte du parcours d'un nouveau se tait une fois « Premiers pas » en place
 import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
 // (1er déc., lot parrainage-visible) « Invite un vendeur » — (2 déc., main-vert) chargée à la demande (budget de vitesse : la carte
 // et parrainage.css hors du morceau App) ; l'attente ne montre rien (la carte arrive à sa place, en bas d'Aujourd'hui).
@@ -17007,7 +17011,8 @@ function titreEcran(tab) {
   if (tab === 'journee') return tr('nav.journee');
   if (tab === 'semaine') return tr('ecran.semaine');
   if (tab === 'menu') return tr('menu.titre');
-  if (tab === 'connexions') return tr('cnx.titre');   // (24 nov.) Paramètres → Connexions de l'extension
+  if (tab === 'connexions') return tr('cnx.titre');
+  if (tab === 'premierspas') return tr('pp.titre');   // (15 déc., premier-jour)   // (24 nov.) Paramètres → Connexions de l'extension
   if (tab === 'ebay') return tr('ebe.titre');   // (9 déc., lot espace-ebay) l'onglet eBay
   const t = [...NAV_TACHES, ...PLUS_TABS].find(x => x.id === tab && !x.vue);
   if (t) return t.label;
@@ -17036,7 +17041,7 @@ function TitreMessages({ titre = '' }) {
   return <h1 data-msg-titre-zone={zone || 'conversations'}>{zone === 'favoris' ? tr('menu.favorisCourt') : titre}</h1>;
 }
 const VUES_DEPLACEES = { republier: ['cat_annonces', 'republier'], favoris: ['cat_msg', 'favoris'] };
-const ONGLETS_LIENS=['menu','espace_ebay','espace_vinted','espace_leboncoin','espace_vestiaire','extension','connexions','adistance','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces','inventory'];
+const ONGLETS_LIENS=['menu','premierspas','espace_ebay','espace_vinted','espace_leboncoin','espace_vestiaire','extension','connexions','adistance','serveur',...Object.keys(CHEMINS_ARGENT),'litiges','republier','favoris','ventes','annonces','messages','achats','retraits','journee','trancher','semaine','collectif','plat_vinted','plat_leboncoin','plat_ebay','plat_vestiaire','ebay','prixmarche','dashboard','compta','cat_annonces','cat_ventes','cat_achats','cat_bord','colis','cat_msg','cat_expedition','garage','organisation','communaute','parrainage','emails','invoices','masques','automatisations','settings','vintedaccounts','catalog','sales','stockvinted','leboncoin','ebay_annonces','ebay_ventes','ebay_agent','ebay_messages','vinted_annonces','inventory'];
 const ONGLETS_DEPLACES = {
   // (15 déc., revue-parfaite-a) `?tab=inventory` (l'ancien écran Inventaire, retiré du menu au lot DJ4, 11 nov.) ouvrait Aujourd'hui :
   // un ancien lien mène au Stock, qui l'a remplacé. L'écran reste dans le code (rien supprimé), joignable par aucun lien.
@@ -17915,9 +17920,23 @@ const BarreHautSlot = React.createContext(null);
 // (21 nov., ux-reglages, audit design n° 2 / 33 / 32) Paramètres et E-mails ont LEUR recherche sous le grand titre : à l'ordinateur
 // la barre du haut n'en pose pas une seconde (un écran, une recherche ; la loupe globale reste au clavier ailleurs).
 const ECRANS_RECHERCHE_PROPRE = ['settings', 'emails', 'annonces', 'cat_annonces'];   // (22 nov. soir) Annonces porte SA recherche : une seule à l'écran (⌘K et « / » ouvrent toujours celle de la coque)
+// (16 déc., premier-jour — revue de #2117) RIEN NE PASSE SOUS L'ÎLE FLOTTANTE. Quand cette barre flotte sur la ligne du titre
+// (ordinateur, studio-finition.css), les bandeaux de la coque posés AU-DESSUS du titre (essai, fraîcheur…) commençaient à sa
+// hauteur : leur « Gérer » passait sous la loupe et la cloche (« Gé… », vu sur Premiers pas, Brancher VRM, Paramètres). Ici, un
+// bandeau qui croise l'île s'arrête 12 px avant elle (son bord gauche ne bouge pas : il reste aligné sur la colonne de l'écran,
+// centrée ou non). Relu quand l'île, l'écran ou les bandeaux changent. Banc premiers-pas G2 (trois écrans). Le code vit dans
+// src/barreHautIle.js, chargé au montage de la barre (ordinateur seul) : hors du morceau App (budget de vitesse).
 function BarreHaut({ champ, poserSlot, ronds = null }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || !el.parentElement || typeof ResizeObserver === 'undefined') return undefined;
+    let arret = null, fini = false;
+    import('./barreHautIle.js').then((m) => { if (!fini) arret = m.suivreIle(el); }).catch(() => {});
+    return () => { fini = true; if (arret) arret(); };
+  }, []);
   return (
-    <div className="vrm-barre-haut" data-barre-haut="">
+    <div className="vrm-barre-haut" data-barre-haut="" ref={ref}>
       {champ}
       <div className="vrm-barre-haut-droite" ref={poserSlot} style={champ ? undefined : { marginLeft: 'auto' }}/>
       {ronds}
@@ -18509,6 +18528,12 @@ function MenuProfilCoque({ setTab, entreprise, badges = null, sites = null }) {
       {etatVu ? <span className="vrm-hdr-profil-etat vrm-profil-ligne-point" data-etat-point={etatVu.ton} aria-hidden="true" style={{ '--etat-point': etatVu.point }}/> : null}
       <span aria-hidden="true" className="vrm-profil-ligne-fin"><Icon name="chevron" size={15}/></span>
     </button> : null}
+    {/* (15 déc., premier-jour) « Premiers pas » : la liste de démarrage, cochée sur des preuves (src/premiersPas/). */}
+    <button type="button" className="vrm-profil-ligne" data-profil-menu="premierspas" data-pp-menu="" onClick={() => { setOuvert(false); setTab('premierspas'); }}>
+      <span className="vrm-profil-ligne-ic" aria-hidden="true"><Icon name="check" size={18}/></span>
+      <span className="vrm-profil-ligne-lib">{tr('pp.titre')}</span>
+      <span aria-hidden="true" className="vrm-profil-ligne-fin"><Icon name="chevron" size={15}/></span>
+    </button>
     <label className="vrm-profil-ligne vrm-profil-bascule" data-profil-menu="montants">
       <span className="vrm-profil-ligne-ic" aria-hidden="true"><Icon name={montantsCachesMenu ? 'eyeOff' : 'eye'} size={18}/></span>
       <span className="vrm-profil-ligne-lib">{tr('coque.cacherMontants')}</span>
@@ -18733,7 +18758,7 @@ const CONTEXTE_COQUE_NATIVE = Object.freeze({ titreRendu: true, voletDetail: nul
 const CONTEXTE_COQUE_TITRE_ORDI = Object.freeze({ titreRendu: true, voletDetail: null, titreOrdi: true });
 // (1er déc., lot debutant-1) Les écrans en `<Page titre=…>` dont la coque dessine le grand titre au téléphone : à l'ordinateur
 // (pas de tête native), leur Page pose le h1 elle-même.
-const ECRANS_TITRE_PAGE_ORDI = new Set(['extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions', 'catalog', 'stockvinted']);   // (14 déc.) + Catalogue et Stock Vinted (natifs)   // (11 déc.) + « Mes comptes » : il s'ouvrait sans titre, l'île sur le 1er interrupteur
+const ECRANS_TITRE_PAGE_ORDI = new Set(['premierspas', 'extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions', 'catalog', 'stockvinted']);   // (14 déc.) + Catalogue et Stock Vinted (natifs)   // (11 déc.) + « Mes comptes » : il s'ouvrait sans titre, l'île sur le 1er interrupteur
 // (21 nov., onglets-menu — audit du 20 nov. §1.3 « deux recherches sur le même écran ») Les écrans qui portent LEUR recherche :
 // la coque n'y pose pas sa loupe (une seule recherche à l'écran).
 // (11 déc.) La rangée d'Argent dès 760 px, la même sur chaque page d'Argent (voir ArgentNav).
@@ -18858,7 +18883,7 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
   const [menu, poserMenu] = React.useState(false);
   const carteRef = React.useRef(null);
   const fermerMenu = React.useCallback((rendreFocus) => { poserMenu(false); if (rendreFocus && carteRef.current) try { carteRef.current.focus(); } catch (_) {} }, []);
-  const DU_MENU = ['settings', 'vintedaccounts', 'extension', 'communaute', 'parrainage'];
+  const DU_MENU = ['settings', 'vintedaccounts', 'extension', 'premierspas', 'communaute', 'parrainage'];
   // « Mes comptes » n'est pas une entrée de navigation (ENTREE_NAV) : l'écran `vintedaccounts` s'ouvre directement (12 déc., une-verite).
   const entreeMenu = (id) => (id === 'settings' ? ONGLET_PARAMETRES : id === 'vintedaccounts' ? { id, label: tr('v4.pm.l.mes-comptes') } : ENTREE_NAV(id));
   const aller = (id) => { const t = entreeMenu(id); if (!t) return; revenirSurOnglet(); if (id === 'vintedaccounts') setTab('vintedaccounts'); else ouvrirEntree(t, setTab); };
@@ -18892,6 +18917,9 @@ function LateraleNative({ tab, setTab, entreprise, sites, badges, outils = null,
         <MenuCompteLateral ouvert={menu} ancre={carteRef} reduite={reduite} onFermer={fermerMenu} libelle={tr('menu.ouvrirCompte')}>
           {ligneNav('vintedaccounts', tr('v4.pm.l.mes-comptes'), <Icon name="users" size={20}/>)}
           {ligneNav('extension')}
+          {/* (15 déc., premier-jour) « Premiers pas » : la liste de démarrage, cochée sur des preuves (src/premiersPas/). */}
+          <LigneMenuLat icone={<Icon name="check" size={20}/>} libelle={tr('pp.titre')} onClick={() => { revenirSurOnglet(); setTab('premierspas'); }}
+            attrs={{ 'data-nav-entree': 'premierspas', 'data-pp-menu': '', 'aria-current': tab === 'premierspas' ? 'page' : undefined }}/>
           {ligneNav('settings', tr('menu.parametres'), <Icon name="gear" size={20}/>)}
           {visibles.has('communaute') || tab === 'communaute' ? ligneNav('communaute') : null}
           {visibles.has('parrainage') ? ligneNav('parrainage') : null}
@@ -21211,6 +21239,11 @@ function GuideDemarrageApp(props) {
 // les PREUVES, lues par les chemins de toujours (aucune nouvelle requête) — l'extension de CE navigateur (`useExtVivante`),
 // la liste des comptes LUE, le dressing ou les ventes LUS, le pool de N°, le statut fiscal (`useRegimeFiscal`). Rien n'est
 // coché par un toucher. Le « × » range `vrm_bien_demarrer` (SYNC_KEYS). Julien (propriétaire, compte d'avant) ne la voit pas.
+// (15 déc., premier-jour) La carte « Premiers pas » sur Aujourd'hui quand des comptes sont reliés (la grille v4 ne pose pas `haut`) :
+// en bas de l'écran. Elle ne lit rien pour Julien, un compte d'avant ou une carte fermée (src/premiersPas/PremiersPas.jsx).
+function CartePremiersPasApp({ comptes, comptesLus }) {
+  return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
+}
 function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
   useLangue();
   const proprio = useEstProprietaire();
@@ -21246,7 +21279,9 @@ function BienDemarrerApp({ comptes, comptesLus, lecture, onNav }) {
     return () => clearTimeout(t);
   }, [toutFait]);
   if (fini) return <BienDemarrer etapes={etapes} fini/>;
-  if (!montrer) return null;
+  // (15 déc., premier-jour) « Bien démarrer » fini (ou pas pour lui) : la carte « Premiers pas » prend sa place — UNE carte à
+  // la fois, le même « × » (pour de bon). Elle ne lit rien pour Julien, un compte d'avant ou une carte fermée.
+  if (!montrer) return <CartePremiersPas comptesVinted={comptesLus ? comptes : undefined}/>;
   const allerA = (cle) => {
     if (!onNav) return;
     if (cle === 'extension' || cle === 'lecture') return onNav('extension');
@@ -21549,6 +21584,9 @@ function CarteParcoursApp({ comptes, plein = false, sinon = null }) {
     // (11 déc., accueil-vendeurs) Écarté (« Plus tard ») : plus de carte non plus — il se reprend dans Réglages → Bien démarrer.
     if (!pn.fini && pn.plusTard) return sinon;
     if (!pn.fini) return <><CarteParcoursNouveau pos={pn}/>{sinon}</>;
+    // (16 déc., premier-jour) Fini : « Premiers pas » (sa carte, sa page) dit ce qui manque encore — la carte du parcours ne
+    // revient plus à côté d'elle (UN accueil). Un compte d'avant « Premiers pas » garde cette carte comme avant.
+    if (String((AUTH.user && AUTH.user.created_at) || '').slice(0, 10) >= DEBUT_PREMIERS_PAS) return sinon;
     const manque = etat && !etat.fini && etat.courante ? (etat.courante === 'extension' ? 'extension' : etat.courante === 'compte' ? null : 'comptes') : null;
     return <>{manque ? <CarteParcoursNouveau pos={{ ...pn, etape: manque }}/> : null}{sinon}</>;
   }
@@ -33750,7 +33788,10 @@ function AppCoeur() {
     // L'étape 7 a montré Ma journée : ses bulles ne repartent pas dès la fermeture (rejouables par son « ? »).
     // (11 déc., accueil-vendeurs) Écarté (« Plus tard ») non plus : il vient de dire « pas maintenant », aucune bulle ne surgit derrière.
     if(comment==='fin'||comment==='plusTard'){ try{ save(CLE_AIDES_PN, noterVisiteVuePN(load(CLE_AIDES_PN,null),'journee')); }catch(_){} }
-    if(comment==='fin'&&tab!=='journee') setTab('journee'); };
+    // (16 déc., premier-jour — revue de #2117 : « un nouveau compte ne voit qu'UN accueil ») Sa fin MÈNE à « Premiers pas » (la
+    // liste de ce qui reste, prouvé) ; la carte d'Aujourd'hui s'était tue pendant le parcours (src/premiersPas/regle.js). Rien
+    // d'autre ne s'ouvre : c'est la page de la fin du parcours, à la place d'Aujourd'hui.
+    if(comment==='fin'&&tab!=='premierspas') setTab('premierspas'); };
   const [configSeule,setConfigSeule]=useState(null);   // (11 nov., lot DJ2) 'vends' : la question seule
   useEffect(()=>{
     if(bienvenue||pnOuvert||!accountsLoaded||baseKO||bacASableEtape()) return undefined;
@@ -37640,6 +37681,7 @@ function AppCoeur() {
         {tab==='menu'&&<GardeEcran nom="menu"><EcranMenu tab={tab} setTab={setTab} badges={badgesStables} sites={sitesPresents} entreprise={entreprise} streamVisible={!!reglesStream.bouton} sombre={dark} basculerSombre={toggleDark} etats={<span className="vrm-hdr-sync" style={{position:'relative',display:'inline-flex'}}><BoutonSync ouvert={syncOuvert} onBasculer={()=>setSyncOuvert(v=>!v)}/>{syncOuvert && <GardeEcran nom="sync" feuille onFermer={()=>setSyncOuvert(false)}><PanneauSync onFermer={()=>setSyncOuvert(false)} onReglages={()=>{ setSyncOuvert(false); setTab('settings'); }}/></GardeEcran>}</span>}/></GardeEcran>}
         {tab==='extension'&&<GardeEcran nom="extension"><Suspense fallback={<Squelette ecran="extension"/>}><EcranExtension onNav={setTab} comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='connexions'&&<GardeEcran nom="connexions"><Suspense fallback={<Squelette ecran="connexions"/>}><EcranConnexions comptesVinted={!accountsLoaded ? undefined : baseKO ? [] : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
+        {tab==='premierspas'&&<GardeEcran nom="premierspas"><Suspense fallback={<Squelette ecran="extension"/>}><EcranPremiersPas comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})}/></Suspense></GardeEcran>}
         {tab==='parrainage'&&<GardeEcran nom="parrainage"><Suspense fallback={<Squelette ecran="parrainage"/>}><EcranParrainage/></Suspense></GardeEcran>}
         {tab==='serveur'&&<GardeEcran nom="serveur"><Suspense fallback={<Squelette ecran="serveur"/>}><EcranServeur onNav={setTab}/></Suspense></GardeEcran>}
         {tab==='adistance'&&<GardeEcran nom="adistance"><Suspense fallback={<Squelette ecran="adistance"/>}><EcranADistance comptesVinted={!accountsLoaded ? undefined : baseKO ? null : vintedAccounts} setComptesVinted={setVintedAccounts} baseKO={baseKO} ecarte={(u) => compteEcarte(u, new Set(hAccCoqueCle ? hAccCoqueCle.split(',') : []), panelOffCoque || {})} onNav={(x, quoi) => { setTab(x); if (x === 'ventes' && quoi) choisirOngletColis(quoi); }}/></Suspense></GardeEcran>}
@@ -37790,7 +37832,7 @@ export { oublierReglageMontage };   // (11 nov., intégration) la lecture gardé
 export { poserPresentation, usePresentation };
 export { lireAchatsImportes, lireAchatsTiersRelies, lireSuiviTiers, lireLignesTiers, lireLecteurKops, lireComptesTiers, resumeTiers, ecrireAchatsImportes, signalerDemandeSite, annoncerFicheAPublier, sortieCaseStock, texteAvecDescentes, pushNotif, ANNONCES_RETIREES, AUTH_REDIRECT, RECHERCHE_OUVERTURE, BUILD_ID, Badge, BrandMark, Btn, CE_QUE_VOIT_UN_MEMBRE, COL_H, COMPTA_DEFAUT, CadreFil, Card, CaseCgv, ChipsModeles, ChoixDepenses, ChoixPlanches, ComposeConv, DATE_LBC_OK, DEMANDE_ADRESSES, DEMANDE_DEPENSE, DEMANDE_LBC_CIBLE, DEMANDE_REGLAGE_SOUS, DEMANDE_SIGNALEMENTS, DEMANDE_STOCK_CASE, INVENTAIRE_FEUILLE, DICTEE_OK, DOCS_LEGAUX, EBAY_SKIN, EQUIPE_NON_INSTALLE_TXT, EbayCommande, FiltresVentes, GuideReglage, IMPR_MODES, IconeReglage, KpiVentes, LAYOUT, LBC_DESC_MAX, LBC_ETATS, LBC_PHOTOS_MAX, LBC_TITRE_MAX, LIENS_EBAY, LISTE_VENTES_FRAICHE_MS, LigneVente, ListeComptes, MESSAGES_RETIRES, MFA_TROP, MM_PT, MOIS_COMPTA, MOIS_COURTS, NOM_PLAT_STOCK, OAUTH_PROVIDERS, PRIX_CGV_LISIBLE, PhotoVc, PiedSansEnvoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, REGLAGE_PAS_LU, RapidesConv, RecapFrise, SEL_EBAY_ANNONCES, SUPABASE_KEY, TAUX_URSSAF_DEFAUT, TEXTE_DELAI_EMAIL_BOUTON, URL_ITEM_EBAY, ZOOM_KEY, __vmrNotifier, _failedLocalSaves, _fichesEbayMemo, _reglagesEcoute, _reglagesRates, _saveTimers, _settingsConfirmed, _settingsRevision, _startOfDay, _syncInfo, aRetirerDeLbcEbay, aRetirerDeLbcVinted, actionEquipe, ageCourtVc, allerComptesEbay, annonceLbcALui, applyZoom, authSetPassword, authSignOut, avecRetour, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, brouillonsParametres, caEbayPayees, casesCgvCochees, categorieLbcDe, centimesRecu, centsR, chargeAbonnement, cheminCatalogueVinted, chercherEntreprise, choisirVueEquipe, clePhotoLbc, clesAnnonceLbc, clesVenteStats, cloudPush, comptaChargesMois, compteEcarte, compteVenteEbay, compterReglesEbay, comptesBloquesVinted, comptesStockEcartes, contexteSignalement, EcrireSupportFeuille, dansVueEbay, dateCourteVc, debutPeriode, decalerPeriode, delaiDemandeEmail, demanderQuestionRepub, descriptionDeFaits, descriptionEbayPropre, descriptionLbcDe, doublesVenteEbay, ebayTitre, echeancesAbonnement, ecouterFenetreCsp, ecrireAchatsMasques, ecrireLigneAccompagnement, estRelaisApple, etatEnClair, eurEbay, extEnRetard, fetchHarvestOrders, fetchProInvoices, fetchVintedAccounts, fichesPourEbay, fmtDate, ilYaBr, ilYaCourt, imprimanteChoisie, jumellesParPhoto, lbcDescription, lbcEuro, lbcSortieDe, lbcTitre, lectureEcriteLbc, libellePeriodeCa, lienEbay, lignesRecu, lireAbonnement, lireAchatsLies, lireCapturesDetail, lireComptaSynchro, lireComptesEbay, lireDressings, lireEquipe, lireLigneAccompagnement, lireLignesDuCompte, lireLignesEnLigne, lireModelesRanges, lirePreuvesVenteVinted, lireReglage, lireReglageMontage, lireVentesVestiaire, logoFacture, makeChallenge, makeVerifier, mapMailError, erreurAuthLisible, marquerEbay, mfaAppel, mfaInjoignable, mfaLireFacteurs, mfaVerifierCode, mfaVerifierCodeParmi, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, nomAppareil, numerosDejaVendus, numerosVendusEbay, numerosVendusVc, onSyncChange, ouVenduesTexte, ouvrirRecherchePhoto, ouvrirStripe, placeDansMeubles, poserReglesStreamEnAttente, poserRepubVivant, poserStream, prixLisible, providerEnabled, questionRepubOk, readZoom, rechercheParNumero, recuAvecADater, refLbcPresente, regleEngage, reglesEngagees, repondreSansDepenses, reponsesRapidesPartagees, retraitsEbayAutoPermis, seuilTropBas, signalerComptesEbay, signalerVc, siteCompteEbayTexte, skuEbayDe, sondeLectureSansCompte, texteCentimesRecu, textePerime, texteReglesQuiRestent, tod, typeBordereau, typeCompteEbayTexte, typeCompteVinted, uid, uidsLies, useBeneficeCalcul, useCompteLbcOuvert, useCompteVcOuvert, useComptesAutresSites, useComptesExclus, useEbayPaires, useRegimeFiscal, useReglesStream, useSecondesRestantes, useStream, useVentesCoque, useVentesVestiaire, useMotsArticle, useExemplesVendeur, poserProfilVendeur, proprioTri, valideAnnonceLbc, vcSetter, verifierAvantPublication, vmrAuthEtat, writeSession, xmlEsc, ymCompta, ymCourant, zoneEtiquette, masquerPourEnvoi, oauthStart, dejaEnLigneEbay, dejaEnLigneLbc, DEMANDE_RETOUR_EBAY, seDeconnecter, ecrireCopieLocale, verifierMessageAvantEnvoi, demanderActionAnnonces, confirmerOffresAuto, regimesFiscaux, nomFournisseurOAuth, reponsesParDefaut };
 export { useReceptionEmails };   // (2 déc., budget-demarrage) lu par ecrans/ReglagesPanneaux.jsx (Vérifier l'installation)
-export { BienDemarrerApp, CarteParrainageApp, QuestionAvisApp, MonAvisApp, AvisProprioApp };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
+export { BienDemarrerApp, CartePremiersPasApp, CarteParrainageApp, QuestionAvisApp, MonAvisApp, AvisProprioApp, useAbonnementLu };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { RepriseAppareil };   // (22 nov., choix n° 23) lu par ecrans/Comptabilite.jsx (Aujourd'hui)
 export { NET_VENTES };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx
 export { CLE_FORFAIT_EMBALLAGE };   // (22 nov., intégration finale) lu par ecrans/Comptabilite.jsx

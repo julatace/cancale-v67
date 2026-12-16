@@ -10,6 +10,7 @@ import ecran_reprise_rechargement from './fr/repriseRechargement.js';   // (14 d
 import ecran_comptes_mails from './fr/comptesMails.js';   // (14 déc., comptes-par-mails) les comptes vus dans tes mails
 import ecran_compta_estimation from './fr/comptaEstimation.js';   // (13 déc., compta-estimation) ventes par année, estimation
 import ecran_agent_favoris_14dec from './fr/agentFavoris14dec.js';   // (14 déc.) agent des favoris : la cloche pas relue
+import ecran_bilan_dimanche from './fr/bilanDimanche.js';   // (15 déc.) « Bilan du dimanche » : les gestes de la semaine
 import ecran_robot_favoris_15dec from './fr/robotFavoris15dec.js';   // (15 déc.) le robot de l’agent des favoris
 import ecran_une_verite from './fr/uneVerite.js';   // (12 déc., une-verite) un nom par écran, un verbe, un nombre
 import ecran_stats_achats from './fr/statsAchats.js';   // (13 déc., stats-achats) Statistiques d’achats
@@ -87,6 +88,7 @@ import ecran_file_actions from './fr/fileActions.js';   // (21 nov., ext. 5.433)
 import ecran_a_distance from './fr/aDistance.js';
 import ecran_serveur from './fr/serveur.js';
 import ecran_etat_comptes from './fr/etatComptes.js';   // (5 déc., sante-comptes) « État des comptes »
+import ecran_premiersPas from './fr/premiersPas.js';   // (15 déc.) « Premiers pas » : le premier jour guidé
 import ecran_brancher from './fr/brancher.js';   // (1er déc.) « Brancher VRM » : un parcours, un état   // (28 nov., ext. 5.469) « Ordinateur serveur »
 import ecran_agir from './fr/agir.js';
 import ecran_favoris_pilote from './fr/favorisPilote.js';   // (5 déc., ext. 5.560) les favoris pilotés depuis VRM
@@ -2705,6 +2707,7 @@ export default {
   ...ecran_a_distance,
   ...ecran_serveur,
   ...ecran_brancher,
+  ...ecran_premiersPas,
   ...ecran_etat_comptes,
   ...ecran_connexions_ext,
   ...tout_supprimer,
@@ -2831,6 +2834,7 @@ export default {
   ...ecran_agent_favoris_14dec,
   ...ecran_republier_main_cote,
   ...ecran_robot_favoris_15dec,
+  ...ecran_bilan_dimanche,
   ...ecran_reprise_rechargement,
   ...ecran_vitesse_sites,
 };

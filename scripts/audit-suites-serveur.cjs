@@ -36,6 +36,9 @@ require(require('path').join(__dirname, '_horloge-notif.cjs'));   // heures calm
 // DOIT sortir rouge. --prouve les joue toutes et exige que chacune soit rouge.
 // Aucune donnée réelle : tout est inventé ici, rien ne quitte la machine.
 const path = require('path'), fs = require('fs'), os = require('os'), vm = require('vm'), cp = require('child_process');
+// (15 déc., bilan du dimanche) Le corps commence désormais par « Vendu … » (vendu avant les colis) : seule la MAJUSCULE
+// de tête change, la règle jugée (montant, nombre, aucun « au moins ») est la même.
+const minusculeTete = (x, i) => (i === 0 ? x.charAt(0).toLowerCase() + x.slice(1) : x);
 let RACINE = path.join(__dirname, '..');
 const MUTS = {
   bilan: ['api/_lib/bilan-semaine.js', /e\.panneau, e\.regle\)/g, 'e.panneau)'],
@@ -280,8 +283,8 @@ async function regleApp() {
       // (14 déc., fix-mails-bilan-masse) la notification du dimanche est rédigée par `redigerBilanSemaine` (colis en tête,
       // puis « vendu X € (N ventes) · reçu Y € ») : la RÈGLE jugée ne change pas (montant et nombre sans « au moins »).
       const vendu = `vendu ${euros(e.eur)} (${e.n} vente${e.n > 1 ? 's' : ''})`;
-      dit(b.length === 1 && corps.split(' · ').includes(vendu), `${L} — ${nom} : « ${vendu} », sans réserve`, corps || `${b.length} bilan(s)`);
-      dit(corps.split(' · ').includes(`reçu ${euros(e.eur)}`), `${L} — « Reçu : ${euros(e.eur)}. » (même règle, au jour du versement)`);
+      dit(b.length === 1 && corps.split(' · ').map(minusculeTete).includes(vendu), `${L} — ${nom} : « ${vendu} », sans réserve`, corps || `${b.length} bilan(s)`);
+      dit(corps.split(' · ').map(minusculeTete).includes(`reçu ${euros(e.eur)}`), `${L} — « Reçu : ${euros(e.eur)}. » (même règle, au jour du versement)`);
     }
     const lAbo = lus.filter((u) => /\/rest\/v1\/abonnements\?.*compte_vendeur/.test(u));
     dit(lAbo.length > 0 && lAbo.every((u) => /owner=eq\.[0-9a-f-]{36}/.test(u) && /select=statut,plan,compte_vendeur/.test(u) && !/select=\*|select=data/.test(u)), 'l’offre est lue par vendeur (owner=eq.), projetée (statut, plan, compte_vendeur) — jamais select=data', `${lAbo.length} lecture(s)`);
@@ -307,7 +310,7 @@ async function regleApp() {
     finally { Date.now = vraiNow; global.fetch = orig; }
     const corpsDe = (L) => String((pushes.find((p) => /^bilan-(?!mois-)/.test(p.tag || '') && p.endpoint.endsWith('/' + L + '1')) || {}).body || '').replace(/\s+/g, ' ');
     const s = corpsDe('S'), pp = corpsDe('P');
-    dit(s.split(' · ').includes('vendu 40 € (1 vente)') && !/au moins|achats/.test(s), 'S (Solo) : le compte d’achat lu jeudi n’est pas réclamé — aucun « au moins », aucun nom', s);
+    dit(s.split(' · ').map(minusculeTete).includes('vendu 40 € (1 vente)') && !/au moins|achats/.test(s), 'S (Solo) : le compte d’achat lu jeudi n’est pas réclamé — aucun « au moins », aucun nom', s);
     // (14 déc., fix-mails-bilan-masse, défaut 4) le NOM du compte pas relu n'est plus dans le corps de la notification (il
     // mangeait la ligne des colis) : l'écran « Ma semaine » le nomme. La règle jugée : Pro ⇒ « au moins ».
     dit(/au moins/.test(pp), 'P (Pro) : le même compte lu jeudi ⇒ « au moins » (témoin : la donnée déclenche)', pp);
@@ -369,8 +372,8 @@ async function regleApp() {
       const b = pushes.filter((p) => /^bilan-(?!mois-)/.test(p.tag || '') && p.endpoint.endsWith('/' + L + '1'));
       const corps = String((b[0] && b[0].body) || '').replace(/\s+/g, ' ');
       const vendu = `vendu ${euros(eur)} (${n} vente${n > 1 ? 's' : ''})`;   // (14 déc.) la forme de `redigerBilanSemaine`
-      dit(b.length === 1 && corps.split(' · ').includes(vendu), `${L} — ${nom} : « ${vendu} »`, corps || `${b.length} bilan(s)`);
-      dit(corps.split(' · ').includes(`reçu ${euros(recu)}`), `${L} — « Reçu : ${euros(recu)}. » (même règle, au versement)`);
+      dit(b.length === 1 && corps.split(' · ').map(minusculeTete).includes(vendu), `${L} — ${nom} : « ${vendu} »`, corps || `${b.length} bilan(s)`);
+      dit(corps.split(' · ').map(minusculeTete).includes(`reçu ${euros(recu)}`), `${L} — « Reçu : ${euros(recu)}. » (même règle, au versement)`);
     }
     // Le bilan du mois : les mêmes lectures, le même calcul.
     for (const [L, o] of Object.entries(VENDEURS2)) {
