@@ -67,23 +67,109 @@ export function filtrePhoto(r) {
   const x = bornerPhoto(r);
   return { filtre: `brightness(${x.bright}) contrast(${x.contrast}) saturate(${x.sat})`, rot: x.rot, zoom: x.zoom };
 }
-export function cssApercuPhoto(r) {
-  const f = filtrePhoto(r);
-  return { filter: f.filtre, transform: `rotate(${f.rot}deg) scale(${f.zoom})`, transformOrigin: 'center center' };
+// (15 déc., repub-main-photos — Julien, capture iPhone : « c'est atroce quand ça modifie les photos, ça fait un gros blanc »)
+// Une photo TOURNÉE dans son propre cadre laisse quatre triangles vides dans les coins (le fond blanc de la toile). Désormais
+// la photo est agrandie JUSTE ASSEZ pour couvrir tout le cadre : le plus grand rectangle de rapport w/h inscrit dans l'image
+// tournée de `a` est le cadre réduit de 1 / (cos|a| + sin|a| × max(w/h, h/w)). Le zoom effectif est donc
+// max(zoom choisi, ce facteur) — un zoom déjà suffisant n'est pas grossi davantage. `marge` : un pixel de plus de chaque côté
+// (`MARGE_COUVRIR_PX`), pour que le lissage du bord de l'image tournée ne teinte jamais le pixel du coin.
+// Aucun bord vide, ni blanc, ni noir, ni transparent, quels que soient l'angle (±15°) et le format (portrait, carré, paysage).
+// Le même facteur dans l'aperçu (CSS), la toile (« à la main ») et l'extension (`photoReglee`, `couvrirRotation`).
+export const MARGE_COUVRIR_PX = 1;
+export function couvrirRotation(rotDeg, w, h, marge = 0) {
+  const a = Math.abs(Number(rotDeg) || 0) * Math.PI / 180;
+  const W = Number(w) > 0 ? Number(w) : 1, H = Number(h) > 0 ? Number(h) : 1;
+  if (!a) return 1;
+  const k = Math.cos(a) + Math.sin(a) * Math.max(W / H, H / W);
+  return k * (1 + (2 * (Number(marge) || 0)) / Math.min(W, H));
 }
-// Le dessin d'une photo réglée sur une toile 2D : fond blanc, filtre, rotation et
-// zoom autour du centre, l'original dessiné à sa taille (l'extension fait de même,
-// en pixels, dans `photoReglee`). `ctx` : un contexte 2D (ou un faux, au banc).
-// Rend 'filtre' (le navigateur a filtré) ou 'pixels' (Safari : il faut appeler
-// `appliquerCouleursPixels` sur l'image ensuite).
+// Le zoom réellement appliqué : jamais en dessous de ce qu'il faut pour couvrir le cadre.
+export function zoomCouvrant(r, w, h, marge = MARGE_COUVRIR_PX) {
+  const x = bornerPhoto(r);
+  return Math.max(x.zoom, couvrirRotation(x.rot, w, h, x.rot ? marge : 0));
+}
+// L'aperçu CSS : `rapport` = largeur / hauteur du CADRE de l'aperçu (4/5 par défaut : les aperçus de Republier) — le même
+// facteur que la toile, pour que l'aperçu ne montre jamais un coin vide que la photo n'aura pas (ni l'inverse).
+export function cssApercuPhoto(r, rapport = 4 / 5) {
+  const f = filtrePhoto(r);
+  const z = zoomCouvrant(r, rapport, 1, 0);
+  return { filter: f.filtre, transform: `rotate(${f.rot}deg) scale(${Math.round(z * 10000) / 10000})`, transformOrigin: 'center center' };
+}
+// Le dessin d'une photo réglée sur une toile 2D : filtre, rotation et zoom autour du centre, la photo agrandie juste assez
+// pour couvrir tout le cadre (`zoomCouvrant` : aucun coin vide), l'original dessiné à sa taille (l'extension fait de même,
+// en pixels, dans `photoReglee`). Le fond blanc posé d'abord ne se voit plus nulle part (il reste un filet de sûreté).
+// `ctx` : un contexte 2D (ou un faux, au banc). Rend 'filtre' (le navigateur a filtré) ou 'pixels' (Safari : il faut
+// appeler `appliquerCouleursPixels` sur l'image ensuite).
 export function dessinerPhotoReglee(ctx, img, w, h, r) {
   const x = bornerPhoto(r); const f = filtrePhoto(x);
   const natif = typeof ctx.filter === 'string';
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
   if (natif) ctx.filter = f.filtre;
-  ctx.translate(w / 2, h / 2); ctx.rotate(f.rot * Math.PI / 180); ctx.scale(f.zoom, f.zoom);
+  const z = zoomCouvrant(x, w, h);
+  ctx.translate(w / 2, h / 2); ctx.rotate(f.rot * Math.PI / 180); ctx.scale(z, z);
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   return natif ? 'filtre' : 'pixels';
+}
+// (16 déc., photo Adidas de Julien : « ça ne doit pas dégrader la qualité de la photo ») LA ROTATION ET LE ZOOM SANS FLOU.
+// La toile du navigateur tourne et agrandit en BILINÉAIRE (`imageSmoothingQuality` ne vaut que pour une réduction) : mesuré
+// sur sa photo, un zoom de 2 % ou une rotation de 1° gardaient 45 % du détail du lettrage « SPEZIAL » (Lanczos : 86 %, 95 %).
+// Désormais la géométrie se refait en PIXELS, filtre de Lanczos (a = 3), le MÊME geste que `dessinerPhotoReglee` (rotation
+// autour du centre, zoom `zoomCouvrant`) : d = C + R(rot)·z·(s − C), lu à l'envers pour chaque pixel. Un point lu hors de
+// l'image prend le pixel du bord le plus proche (jamais un fond blanc). `src` RGBA w×h (la photo déjà filtrée, sans géométrie),
+// rend un nouveau Uint8ClampedArray de même taille. Aucune géométrie ⇒ null (rien à refaire).
+export function geometriePhoto(r, w, h) {
+  const x = bornerPhoto(r);
+  const z = zoomCouvrant(x, w, h);
+  return x.rot === 0 && z === 1 ? null : { rot: x.rot, zoom: z };
+}
+let _lutLanczos = null;
+const LUT_PAS = 1024;
+function lutLanczos() {
+  if (_lutLanczos) return _lutLanczos;
+  const t = new Float32Array(3 * LUT_PAS + 1);
+  for (let i = 0; i <= 3 * LUT_PAS; i++) {
+    const v = i / LUT_PAS;
+    t[i] = v === 0 ? 1 : v >= 3 ? 0 : (3 * Math.sin(Math.PI * v) * Math.sin(Math.PI * v / 3)) / (Math.PI * Math.PI * v * v);
+  }
+  return (_lutLanczos = t);
+}
+export function reechantillonnerNet(src, w, h, r) {
+  const g = geometriePhoto(r, w, h);
+  if (!g) return null;
+  const L = lutLanczos();
+  const out = new Uint8ClampedArray(w * h * 4);
+  const a = -g.rot * Math.PI / 180, ca = Math.cos(a) / g.zoom, sa = Math.sin(a) / g.zoom;
+  const cx = w / 2, cy = h / 2;
+  const wx = new Float32Array(6), wy = new Float32Array(6);
+  for (let y = 0; y < h; y++) {
+    const dy = y + 0.5 - cy;
+    for (let x = 0; x < w; x++) {
+      const dx = x + 0.5 - cx;
+      const sx = cx + ca * dx - sa * dy - 0.5, sy = cy + sa * dx + ca * dy - 0.5;
+      const ix = Math.floor(sx), iy = Math.floor(sy), fx = sx - ix, fy = sy - iy;
+      let sx_ = 0, sy_ = 0;
+      for (let k = 0; k < 6; k++) {
+        const ex = Math.abs(fx - (k - 2)), ey = Math.abs(fy - (k - 2));
+        wx[k] = ex >= 3 ? 0 : L[Math.round(ex * LUT_PAS)]; sx_ += wx[k];
+        wy[k] = ey >= 3 ? 0 : L[Math.round(ey * LUT_PAS)]; sy_ += wy[k];
+      }
+      let R = 0, G = 0, B = 0, A = 0;
+      for (let j = 0; j < 6; j++) {
+        let yy = iy + j - 2; yy = yy < 0 ? 0 : yy >= h ? h - 1 : yy;
+        const ligne = yy * w, kj = wy[j] / sy_;
+        if (!kj) continue;
+        for (let k = 0; k < 6; k++) {
+          const kk = wx[k] / sx_ * kj; if (!kk) continue;
+          let xx = ix + k - 2; xx = xx < 0 ? 0 : xx >= w ? w - 1 : xx;
+          const p = (ligne + xx) * 4;
+          R += src[p] * kk; G += src[p + 1] * kk; B += src[p + 2] * kk; A += src[p + 3] * kk;
+        }
+      }
+      const o = (y * w + x) * 4;
+      out[o] = R; out[o + 1] = G; out[o + 2] = B; out[o + 3] = A;
+    }
+  }
+  return out;
 }
 // Repli quand la toile ne sait pas filtrer (`ctx.filter` absent : Safari) : la
 // même lumière, le même contraste, la même saturation, pixel par pixel (formules
@@ -101,6 +187,25 @@ export function appliquerCouleursPixels(data, r) {
     data[i] = R * 255; data[i + 1] = G * 255; data[i + 2] = B * 255;
   }
   return data;
+}
+// (15 déc., repub-main-photos — Julien : « laisse-moi modifier avec mes filtres, des rendus qui sont montrés, sans que ça soit
+// abusé ») LES RETOUCHES PROPOSÉES : quelques préréglages MODÉRÉS, chacun montré sur SA photo avant de choisir. Uniquement les
+// réglages que l'extension sait refaire (`reglagesPhotoSurs`) : une photo enregistrée à la main = celle que l'extension enverrait.
+// Bornes tenues ici (audit-repub-photos : rotation ≤ 1,5°, lumière ±5 %, contraste ≥ 1 — un contraste sous 1 éclaircit le noir —,
+// saturation 0,9–1,1, zoom 1 ; le zoom qui couvre le cadre après rotation est ajouté par le dessin, jamais un bord vide).
+// Le filigrane du N° est posé et RELU après le réglage, quel que soit le préréglage (src/ecrans/Republier.jsx `usePhotosReglees`).
+export const RETOUCHES_PHOTO = Object.freeze([
+  { cle: 'aucune', r: Object.freeze({ rot: 0, bright: 1, contrast: 1, sat: 1, zoom: 1 }) },
+  { cle: 'legere', r: Object.freeze({ rot: 1.5, bright: 1.02, contrast: 1.03, sat: 1, zoom: 1 }) },
+  { cle: 'lumineuse', r: Object.freeze({ rot: 0, bright: 1.05, contrast: 1.02, sat: 1.02, zoom: 1 }) },
+  { cle: 'nette', r: Object.freeze({ rot: 0, bright: 1, contrast: 1.06, sat: 1.06, zoom: 1 }) },
+  { cle: 'douce', r: Object.freeze({ rot: -1, bright: 0.99, contrast: 1, sat: 0.92, zoom: 1 }) },
+]);
+// Le préréglage que porte un réglage (exactement), ou '' (un réglage fin à lui).
+export function retoucheDe(r) {
+  const x = bornerPhoto(r);
+  const t = RETOUCHES_PHOTO.find((p) => Object.keys(p.r).every((k) => Math.abs(x[k] - p.r[k]) < 1e-6));
+  return t ? t.cle : '';
 }
 export function nomPhotoReglee(num, i) {
   const n = String(num || '').replace(/[^0-9A-Za-z]/g, '');

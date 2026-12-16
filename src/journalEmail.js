@@ -27,7 +27,7 @@ export const FILTRES_TYPE = [
   ['', 'Tous les types'],
   ['colis', 'Colis et retraits'],
   ['bordereau', 'Bordereaux'],
-  ['vente', 'Ventes et versements'],
+  ['vente', 'Ventes et argent reçu'],
   ['achat', 'Reçus d’achat'],
   ['messages', 'Offres, messages, favoris'],
   ['incompris', 'Pas compris'],
@@ -148,7 +148,7 @@ export function lectureEmail(e, delies = {}) {
       break;
     }
     case 'finalisation':
-      o = { quoi: `Argent reçu${r.mt ? ` : ${euros(r.mt)}` : ''}${r.a ? ` · ${r.a}` : ''}`, fait: 'Gardé avec tes versements Vinted', lien: lien('cat_ventes') };
+      o = { quoi: `Argent reçu${r.mt ? ` : ${euros(r.mt)}` : ''}${r.a ? ` · ${r.a}` : ''}`, fait: 'Gardé avec ton argent reçu Vinted', lien: lien('cat_ventes') };
       break;
     case 'achat': {
       const d = r.id && delies && delies[r.id];

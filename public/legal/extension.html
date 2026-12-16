@@ -15,7 +15,7 @@
 <nav aria-label="Documents légaux"><a href="/legal/mentions-legales.html">Mentions légales</a><a href="/legal/cgu.html">Conditions d’utilisation</a><a href="/legal/cgv.html">Conditions de vente</a><a href="/legal/confidentialite.html">Confidentialité</a><a href="/legal/extension.html" aria-current="page">Extension</a><a href="/legal/cookies.html">Cookies et traceurs</a></nav>
 <main>
 <h1>Confidentialité de l’extension VRM</h1>
-<p class="maj">Dernière mise à jour : 20 novembre 2026</p>
+<p class="maj">Dernière mise à jour : 15 décembre 2026</p>
 
 <!-- Cette page décrit le CODE de l'extension (vinted-sync-extension/), rien de plus.
      Toute nouvelle lecture, tout nouveau site ou destinataire se déclare ICI avant
@@ -45,6 +45,7 @@
 <tr><td>mondialrelay.fr, mondialrelay.be, ws.chronopost.fr, carrier.vintedgo.com ; et les pages de suivi chronopost.fr et vintedgo.com</td><td>Lire le statut public des colis que tu attends. Sur les pages de suivi, l’extension lit seulement l’<b>adresse</b> de la page (le n° de suivi), jamais son contenu.</td></tr>
 <tr><td>vrm.center (et son ancienne adresse cancale-v67-ten.vercel.app)</td><td>L’app VRM, qui commande l’extension.</td></tr>
 <tr><td>lgonxzrzjcqthjtbdpzo.supabase.co</td><td>La base de données de VRM, où ton espace est rangé (Union européenne, Irlande).</td></tr>
+<tr><td>Facultatif, seulement si tu l’allumes : getkops.com, kops.gg, v-tools.com</td><td>L’outil d’achat Vinted que tu utilises peut-être. Chrome te demande d’abord l’autorisation (« Autoriser ») ; l’extension lit alors, dans <b>ton</b> espace sur cet outil, tes achats et leurs n° de suivi pour les ranger dans VRM. Éteint ⇒ l’autorisation est rendue à Chrome.</td></tr>
 </table>
 <p>Sur tout autre site, l’extension ne s’exécute pas et ne lit rien.</p>
 
@@ -79,6 +80,8 @@
 <li><b>Pendant qu’elle agit</b> sur le site pour toi, un écran le dit, avec « Tout arrêter ». Si VRM sait que Vinted a bloqué un compte et que tu as choisi la pause, elle n’y fait plus rien d’automatique jusqu’au déblocage.</li>
 <li><b>Ses garde-fous</b> : elle n’agit qu’au nom du compte connecté dans l’onglet ; au plus 50 actions par heure et 200 par jour (réglage par défaut) et par compte ; une requête à la fois ; elle s’arrête quand le site demande une pause, et s’arrête net à la première vérification anti-robot jusqu’à ce que tu la relances.</li>
 </ul>
+
+<p>Sur ton ordinateur seulement : une <b>notification</b> quand un évènement touche un de tes comptes (une annonce Vestiaire Collective validée ou refusée, un compte mis en pause par sécurité) ; l’ordinateur gardé <b>éveillé</b> tant qu’une automatisation que tu as allumée tourne et que ton réglage « Garde l’ordinateur éveillé » est allumé ; deux entrées au clic droit sur l’icône (« Connexion à VRM », « État de l’extension »).</p>
 
 <h2>6. Ce qu’elle garde sur ton appareil</h2>
 <p>Dans le stockage de l’extension (<code>storage.local</code>) : ta session VRM, les compteurs du plafond d’actions, les commandes en attente et les dates de ses tâches. Tout disparaît quand tu désinstalles l’extension.</p>

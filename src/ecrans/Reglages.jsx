@@ -210,7 +210,7 @@ import { ligneEmailsCompte } from "../emailsCompteLie.js";
 // (11 nov., lot traduction) Les textes de Paramètres passent par `tr()` (src/i18n/index.js).
 import { tr, monnaie, LANGUES, NOMS_LANGUES, langueCourante, choisirLangue, date as dateI18n } from '../i18n/index.js';
 import { ModaleAccessible } from '../natif/modaleAccessible.js';   // (28 nov., audit a11y O1) les fenêtres faites main
-import { useLangue } from '../i18n/react.js';
+import { useLangue, trj } from '../i18n/react.js';
 import { ReglagesAidesAccueil } from '../accueilReste/AccueilReste.jsx';   // (14 nov., idées 136 139 140 147)
 import MIGRATION_SQL from "../../supabase/migrations/001-multi-utilisateurs.sql?raw";
 import { accompagner } from '../accompagnement.js';   // (14 nov.) pendant, après, échec d'un geste (src/ui/Accompagne.jsx)
@@ -227,6 +227,7 @@ import { Rangee as RangeeNatif } from '../natif/Rangee.jsx';
 import { STYLES as STYLES_CHOIX, styleLu, choisirStyle } from '../natif/styleChoix.js';   // (24 nov., style-graphite) les dix styles à essayer
 import { prefixeLike } from '../motifLike.js';
 import CoherencePanneau from '../coherence/CoherencePanneau.jsx';   // (11 déc., lot coherence-donnees) la liste des invariants
+import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 // (21 nov., ux-reglages) « Comme l'iPhone » sur un iPhone, « Comme l'appareil » ailleurs (le même mode `auto`).
 const surIphone = () => { try { return /iP(hone|od)/.test(navigator.userAgent); } catch (_) { return false; } };
 const libelleApparence = (m) => (m === 'auto' ? tr(surIphone() ? 'uxr.apparence.autoIphone' : 'uxr.apparence.auto') : tr('uxr.apparence.' + m));
@@ -336,7 +337,7 @@ const familiesDeCompte = (uid, id, scopes) => {
   const r = id.slice(hp.length);
   if (/^(listings$|enligne$|item_)/.test(r)) return scopes.annonces;   // `enligne` : la relecture publique (5.170)
   if (/^label/.test(r)) return scopes.bordereaux;          // les bordereaux captés (PDF) — séparés des ventes (26 oct.)
-  if (/^releve_/.test(r)) return scopes.releves;           // les relevés de versement — séparés des ventes
+  if (/^releve_/.test(r)) return scopes.releves;           // les relevés du porte-monnaie — séparés des ventes
   if (/^(orders_sold$|txn_|billing$)/.test(r)) return scopes.ventes;
   if (/^(orders_purchased$)/.test(r)) return scopes.achats;
   if (/^(conv_)/.test(r)) return scopes.messages;
@@ -1512,7 +1513,7 @@ function VintedAccounts({ accounts, setAccounts, baseKO, onRetour, mode = 'compl
               <Case k="annonces" titre={tr('fpx.src.cat_annonces')} sous="Le dressing capté, les photos et descriptions, le coffre."/>
               <Case k="ventes" titre={tr('fpx.src.ventes')} sous="Les ventes, transactions et porte-monnaie. La compta (CA, URSSAF) se recalcule dessus : la retirer la met à jour."/>
               <Case k="bordereaux" titre={tr('tsc.bordereaux')} sous="Les étiquettes d'envoi (PDF) captées sur ce compte. Les ventes et la compta ne bougent pas."/>
-              <Case k="releves" titre={tr('td.t.releves')} sous="Les relevés de versement captés sur ce compte. Les ventes et la compta ne bougent pas."/>
+              <Case k="releves" titre={tr('td.t.releves')} sous="Les relevés du porte-monnaie captés sur ce compte. Les ventes et la compta ne bougent pas."/>
               <Case k="achats" titre={tr('fpx.src.achats')} sous="Les commandes achetées sur ce compte."/>
               <Case k="messages" titre={tr('jp.carte.messages')} sous="Les conversations captées de ce compte."/>
               <Case k="compte" titre={tr('td.t.leCompteEtSes')} sous="Retire le compte de la liste. Tu le récupères en reconnectant l'extension dessus sur Vinted."/>
@@ -2381,6 +2382,15 @@ function SettingsScreen({ setTab, onPlateforme, comptes, onExport, onImport, dar
   // (23 nov.) Ce que le TOUCHER a ouvert ici (catégorie, panneau) prend une entrée d'historique (le retour le referme) ; ce
   // qu'un lien a ouvert directement (Menu → « Langue », un conseil, la cloche) n'en prend pas : le retour ramène d'où l'on vient.
   const [pousse, setPousse] = React.useState({ cat: false, sous: false });
+  // (15 déc., reprise-partout) La catégorie et la sous-page ouvertes reviennent après un rechargement (des noms de réglage, rien d'autre).
+  // À l'ordinateur, le sommaire pose `catActive` (la catégorie montrée à droite) : c'est elle qu'on note, et elle revient
+  // à sa place (le sommaire la marque, la colonne de droite y défile). Au téléphone, `cat` seule (la page ouverte).
+  const catNotee = etroit ? cat : (catActive || cat);
+  useFeuilleEtat('reglages', catNotee ? { cat: String(catNotee), sous: sous ? String(sous) : '' } : null, (p) => {
+    setPousse({ cat: false, sous: false }); setCat(p.cat); setSous(p.sous || null);
+    if (!etroit) { setCatActive(p.cat); setTimeout(() => { try { const el = document.getElementById(`parametres-${p.cat}`); if (el) el.scrollIntoView({ block: 'start' }); } catch (_) {} }, 200); }
+    return true;
+  });
   const ouvrirSous = (id, lien = false) => { setPousse((p) => ({ ...p, sous: !lien })); setSous(id); try { racine.current && racine.current.scrollIntoView({ block: 'start' }); } catch (_) {} };
   // La catégorie qui range une rangée : lue dans le rangement du DERNIER rendu (un réglage ajouté
   // ailleurs, rangé par le filet de son groupe d'avant, se trouve aussi).
@@ -4034,7 +4044,7 @@ function FermerCompte({ onExporter }) {
               <div data-supprimer-quand={info.vide ? 'tout-de-suite' : 'dans-30-jours'} style={txt}>
                 {info.vide
                   ? tr('sup.vide')
-                  : tr('sup.grace', { n: info.graceJours || 30 })}
+                  : trj('sup.grace', { duree: <strong data-supprimer-duree={info.graceJours || 30} style={{ color: C.text, fontWeight: 600 }}>{tr('sup.graceDuree', { n: info.graceJours || 30 })}</strong> })}
               </div>
               {info.prevueSu === false && <div data-supprimer-prevue="pas-su" style={{ ...txt, marginTop: 6, color: C.warn }}>{tr('sup.prevuePasSu')}</div>}
 
@@ -4043,7 +4053,7 @@ function FermerCompte({ onExporter }) {
               <div data-supprimer-preuve={preuve.cas}>
                 {recente && (
                   <div data-supprimer-recent="" style={{ ...txt, color: C.text, marginTop: 4 }}>
-                    {preuve.cas === 'oauth-recent' && preuve.oauth.length === 1 ? tr('sup.recentAvec', { nom: nomFournisseur(preuve.oauth[0]) }) : tr('sup.recent')} {tr('sup.taper', { mot: MOT_SUPPRIMER })}
+                    {preuve.cas === 'oauth-recent' && preuve.oauth.length === 1 ? tr('sup.recentAvec', { nom: nomFournisseur(preuve.oauth[0]) }) : tr('sup.recent')} {trj('sup.taper', { mot: <strong data-supprimer-mot="" style={{ color: C.text, fontWeight: 600 }}>{MOT_SUPPRIMER}</strong> })}
                     <div data-supprimer-reste={Math.ceil(preuve.resteMs / 60000)} style={{ ...txt, fontSize: 12, marginTop: 2 }}>{tr('sup.reste', { n: Math.max(1, Math.ceil(preuve.resteMs / 60000)) })}</div>
                   </div>
                 )}
@@ -4063,7 +4073,7 @@ function FermerCompte({ onExporter }) {
                 )}
                 {(recente || champMdp) && (
                   <label style={{ display: 'block', ...txt, marginTop: 10 }}>
-                    {tr('sup.taperMaj', { mot: MOT_SUPPRIMER })}
+                    {trj('sup.taperMaj', { mot: <strong data-supprimer-mot="" style={{ color: C.text, fontWeight: 600 }}>{MOT_SUPPRIMER}</strong> })}
                     <input type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={tape} onChange={(e) => setTape(e.target.value)}
                       data-fermer-confirmation="" aria-label={tr('sup.taperAria', { mot: MOT_SUPPRIMER })} style={champ}/>
                   </label>
@@ -4079,7 +4089,10 @@ function FermerCompte({ onExporter }) {
                   </>
                 )}
                 {(recente || champMdp) && (
-                  <Bouton variante="danger" onClick={valider} disabled={!peutEnvoyer || occupe} data-fermer-bouton="" style={{ marginTop: 12 }}>
+                  // (16 déc., suppression-gras — coordinateur : « on ne voit pas que c'est un bouton ») Le geste final est LE plein de la
+                  // feuille (encre, pleine largeur, 44 px ; éteint en gris tant que le formulaire n'est pas valide) : « danger » le dessinait
+                  // en texte nu, décalé. Jamais rouge (§7 : le rouge est aux doublons de N°).
+                  <Bouton variante="primaire" plein onClick={valider} disabled={!peutEnvoyer || occupe} data-fermer-bouton="" style={{ marginTop: 16, width: '100%' }}>
                     {occupe ? tr('sup.envoi') : info.vide ? tr('sup.maintenant') : tr('sup.dansJours', { n: info.graceJours || 30 })}
                   </Bouton>
                 )}

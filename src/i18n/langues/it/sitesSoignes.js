@@ -38,7 +38,7 @@ export default {
   "ss.tete.offres": "Offerte eBay",
   "ss.tete.offres.ligne": "Offerte ricevute: accetta, rifiuta o controproponi.",
   "ss.tete.argent": "Soldi eBay",
-  "ss.tete.argent.ligne": "Saldo, pagamenti e commissioni reali, ordine per ordine.",
+  "ss.tete.argent.ligne": "Saldo, bonifici e commissioni reali, ordine per ordine.",
   "ss.tete.sante": "Salute dell’account eBay",
   "ss.tete.sante.ligne": "Il tuo livello venditore, inserzioni da correggere e controversie.",
   "ss.tete.trafic": "Traffico eBay",

@@ -5,7 +5,7 @@ export default {
   "epub.panne": "Non ho potuto leggere la tua pubblicità eBay",
   "epub.scope": "eBay non ha dato il permesso: ricollega eBay",
   "epub.reessayer": "Riprova",
-  "epub.pied": "Ultimi 90 giorni, commissioni lette nei tuoi pagamenti",
+  "epub.pied": "Ultimi 90 giorni, commissioni lette su eBay",
   "epub.pied.partiel": "Ultimi 90 giorni · più di 600 operazioni: almeno",
   "epub.aumoins": "almeno",
   "epub.ventes": "Vendite portate dalla pubblicità",
@@ -37,5 +37,5 @@ export default {
   "epub.arrete.fait": "Campagna fermata, riletta su eBay.",
   "epub.arrete.envoye": "Arresto inviato; eBay non lo mostra ancora. Aggiorna tra un momento.",
   "epub.erreur": "Non ha funzionato — nulla è cambiato. Riprova.",
-  "epub.pourquoi": "eBay addebita una vendita sponsorizzata solo se la pubblicità l’ha portata: ogni commissione letta nei tuoi pagamenti prova una vendita, ordine per ordine. Utile = denaro ricevuto − commissioni pubblicità − prezzo d’acquisto di QUESTO articolo (dal suo N°). Una vendita rimborsata, un carrello di più annunci o un prezzo d’acquisto mancante non sono contati: sono nominati."
+  "epub.pourquoi": "eBay addebita una vendita sponsorizzata solo se la pubblicità l’ha portata: ogni commissione pubblicitaria letta su eBay prova una vendita, ordine per ordine. Profitto = soldi ricevuti dalla vendita − commissioni pubblicitarie − prezzo d’acquisto di QUESTO articolo (dal suo N°). Una vendita rimborsata, un carrello di più annunci o un prezzo d’acquisto non inserito non sono contati: sono nominati."
 };

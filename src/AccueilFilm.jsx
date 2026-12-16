@@ -511,7 +511,7 @@ function PrixVole({ t, cibles, versEcran, W, H, portrait, k, mois, compact }) {
   else { c = { x: mix(dep.x, milieu.x, trajet(part)), y: mix(dep.y, milieu.y, sortie(part)) }; s = mix(sDep, 1, sortie(part)); }
   const fondA = seg(t, 24.12, 24.36);
   const ouvre = sortie(seg(t, 24.05, 24.4));
-  const texte = `+${euros(V.prix)} · N°${V.n} · ${compact ? 'versé' : `${V.titre} · versé`}`;
+  const texte = `+${euros(V.prix)} · N°${V.n} · ${compact ? 'reçu' : `${V.titre} · reçu`}`;
   return (
     <>
       <span ref={m} style={{ position: 'absolute', left: c.x, top: c.y, transform: `translate(-50%, -50%) scale(${s.toFixed(4)})`, fontFamily: POLICE_TITRE, fontSize: BASE, fontWeight: 600,

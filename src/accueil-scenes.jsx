@@ -488,7 +488,7 @@ export function EcranMois({ s, etat = 'joue', compact, libelle, cible, pastilleE
   const parts = [[M.vinted, 0.7], [M.leboncoin, 0.4], [M.ebay, 0.22]];
   const somme = M.vinted + M.leboncoin + M.ebay;
   const leg = [['vinted', vin], ['leboncoin', M.leboncoin], ['ebay', M.ebay]];
-  const pastille = `+${euros(V.prix)} · N°${V.n} · ${compact ? 'versé' : `${V.titre} · versé`}`;
+  const pastille = `+${euros(V.prix)} · N°${V.n} · ${compact ? 'reçu' : `${V.titre} · reçu`}`;
   let pastilleStyle = null;
   // Dans le film, la pastille ARRIVE d'ailleurs (le prix de la tuile Vinted) :
   // l'écran ne dessine pas sa propre entrée, seulement la plongée (s ≥ 0,9).

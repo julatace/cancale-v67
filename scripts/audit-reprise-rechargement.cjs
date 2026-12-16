@@ -26,10 +26,13 @@ class Stock { constructor(casse = false) { this.m = new Map(); this.casse = cass
 
 // Une copie du dossier (et de parcoursQuotidien.js) dans un dossier temporaire, avec la mutation demandée.
 const MUTATIONS = {
-  titre: ['feuilles.js', "'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED] },", "'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED], titre: [false, /^.{1,200}$/] },"],
+  titre: ['feuilles.js', "'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED], file: [false, RE_FILE] },", "'repub-main': { uid: [true, RE_COMPTE], id: [true, RE_ID_VINTED], file: [false, RE_FILE], titre: [false, /^.{1,200}$/] },"],
   duree: ['feuilles.js', 'export const DUREE_FEUILLE_MS = 30 * 60000;', 'export const DUREE_FEUILLE_MS = 30 * 86400000;'],
   lien: ['feuilles.js', 'instant = deps.lien ? {} : lireCarte(o);', 'instant = lireCarte(o);'],
   deuxfois: ['feuilles.js', '  if (pris.has(nom)) return null;\n', ''],
+  attente: ['feuilles.js', 'return att && r[nom] && !r[nom].e && memeIdentite(r[nom].p, att.id) ? etapeDans(r, nom, att.id, att.e) : r;', 'return r;'],
+  plancher: ['feuilles.js', 'const i = l.indexOf(plancher === undefined ? initiale : plancher);', 'const i = l.indexOf(initiale);'],
+  remonte: ['feuilles.js', "  if (!pris.has(nom)) return null;\n  const x = instant && instant[nom]; const id", "  if (etapesPrises.has(nom) || !pris.has(nom)) return null;\n  const x = instant && instant[nom]; const id"],
   arriere: ['feuilles.js', 'return i >= 0 && l.indexOf(notee) < i ? initiale : notee;', 'return notee;'],
   invente: ['actions.js', "    case 'pris': return { etat: 'encours' };", "    case 'pris': return { etat: 'fait' };"],
   geste: ['actions.js', "if (entree.k === 'geste') return { etat: 'passu', interrompu: true };", "if (entree.k === 'geste') return { etat: 'encours' };"],
@@ -72,7 +75,17 @@ fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   const x = F.prendreFeuille('repub-main');
   dit(x && x.p.id === '9210' && x.e === 'supprimer', 'F3 au chargement suivant : la feuille et son étape', x);
   dit(F.prendreFeuille('repub-main') === null, 'F3 une seule fois par chargement');
-  dit(F.prendreEtape('repub-main', { uid: '111', id: '9210' }) === 'supprimer' && F.prendreEtape('repub-main', { uid: '111', id: '9210' }) === null, 'F3 l’étape aussi, une fois');
+  // 15 déc. : la feuille REMONTÉE dans le même chargement (file rebâtie, suivi relu) relit SON étape — celle où elle est
+  // maintenant ; une autre identité n'en reçoit jamais.
+  const eA = F.prendreEtape('repub-main', { uid: '111', id: '9210' }), e2 = F.prendreEtape('repub-main', { uid: '111', id: '9210' });
+  F.noterEtapeFeuille('repub-main', { uid: '111', id: '9210' }, 'creer');
+  const e3 = F.prendreEtape('repub-main', { uid: '111', id: '9210' }), eAutre = F.prendreEtape('repub-main', { uid: '111', id: '9299' });
+  dit(eA === 'supprimer' && e2 === 'supprimer' && e3 === 'creer' && eAutre === null, 'F3 l’étape aussi : relue à chaque montée de la MÊME feuille, la dernière notée ; jamais pour une autre', { eA, e2, e3, eAutre });
+  // 15 déc. : l'article suivant de la file note son étape AVANT que l'écran note l'article ⇒ l'étape n'est pas perdue.
+  F.noterEtapeFeuille('repub-main', { uid: '111', id: '9220' }, 'photos');
+  F.noterFeuille('repub-main', { uid: '111', id: '9220', file: '111:9210,111:9220' });
+  F._oublierInstantane(); const xs = F.prendreFeuille('repub-main');
+  dit(xs && xs.p.id === '9220' && xs.e === 'photos', 'F3 l’étape notée par l’article avant que l’écran le note : gardée au rechargement', xs);
   F._oublierInstantane(); owner = 'u2';
   dit(F.prendreFeuille('repub-main') === null, 'F2 un autre vendeur ne la lit pas');
   owner = 'u1'; F._oublierInstantane(); lien = true;
@@ -91,6 +104,8 @@ fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
   // F4
   const l = ['photos', 'supprimer', 'creer', 'fini'];
   dit(F.etapeAReprendre('supprimer', 'photos', l) === 'supprimer' && F.etapeAReprendre('photos', 'creer', l) === 'creer' && F.etapeAReprendre('autre', 'photos', l) === 'photos', 'F4 l’étape notée, jamais avant une étape prouvée, jamais une étape inconnue');
+  // F4 plancher : « Créer » n'est qu'une supposition (photos faites) ; ce qui est PROUVÉ est le plancher.
+  dit(F.etapeAReprendre('photos', 'creer', l, 'photos') === 'photos' && F.etapeAReprendre('supprimer', 'creer', l, 'photos') === 'supprimer' && F.etapeAReprendre('creer', 'fini', l, 'fini') === 'fini' && F.etapeAReprendre('fini', 'creer', l, 'photos') === 'fini', 'F4 avec un plancher prouvé : l’étape notée revient (« Photos », « Supprimer »), jamais avant « Fini » prouvé');
   // A1
   dit(!!A.entreeAction({ k: 'cmd', id: 'cmd_dist_abcdefgh12', g: 'republier', s: 'vinted', n: '127', at: T }, T) && !A.entreeAction({ k: 'cmd', id: 'x', g: 'republier', at: T }, T) && !A.entreeAction({ k: 'autre', id: 'cmd_dist_abcdefgh12', g: 'a', at: T }, T), 'A1 seulement une commande de la file ou un geste de la page');
   dit(A.listeActions([{ k: 'cmd', id: 'cmd_dist_abcdefgh12', g: 'republier', at: T - 31 * 60000 }], T).length === 0, 'A1 30 min au plus');
