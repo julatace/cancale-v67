@@ -65,6 +65,8 @@ function sousTitre(r, numeroDeItem) {
 // « Aujourd'hui : Messages aux favoris · 14 · Accepter les offres · 3 » — chaque morceau ouvre SON journal filtré.
 function ResumeJour({ jour, ouvrir }) {
   const etat = jour === undefined ? 'lecture' : jour === null ? 'passu' : jour.length ? 'lu' : 'rien';
+  // (16 déc., tri des PR) Journal pas lu : la ligne se tait (plus de « — (journal pas lu) »).
+  if (etat === 'passu') return <div hidden data-auto-jour="passu"/>;
   return (
     <div style={{ padding: '0 var(--n-marge, 22px) 12px' }} data-auto-jour={etat}>
       {etat === 'lecture' ? <p style={{ margin: 0 }}>{tr('autoJour.lecture')}</p>
