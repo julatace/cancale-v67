@@ -18,8 +18,7 @@
 import React from 'react';
 import { tr, nombre, monnaie, localeCourante, date as dateLoc } from '../../i18n/index.js';
 import { Lab, ListeChiffres, useToucheGraphe } from '../v4.jsx';
-import { indicateursAchats, BATONS_ACHATS, EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE, partsMarques, partsMarquesVentes, fenetresAchats, MARQUE_INCONNUE, MARQUE_AUTRES } from '../../achats/statsAchats.js';
-import { lirePubVentesMarques, EVT_VENTES_MARQUES } from '../../ventes/marquesVentes.js';   // (16 déc.) la marque de chaque vente, par identité
+import { indicateursAchats, BATONS_ACHATS, EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE, partsMarques, partsMarquesReleve, fenetresAchats, MARQUE_INCONNUE, MARQUE_AUTRES } from '../../achats/statsAchats.js';
 import Donut from '../Donut.jsx';   // (16 déc.) « pareil camembert pour les marques »
 import { detailMarques } from '../../achats/detailMarques.js';   // (16 déc.) « fais plus qualitatif » : le détail par marque
 import { lignesReleve } from '../../aujourdhui/lectures.js';
@@ -128,17 +127,6 @@ const CLE_MESURE_MARQUES = 'vrm_aj_marques_mesure';
 const CLE_QUI_MARQUES = 'vrm_aj_marques_qui';
 const lireMesure = () => { try { return localStorage.getItem(CLE_MESURE_MARQUES) === 'eur' ? 'eur' : 'n'; } catch (_) { return 'n'; } };
 const lireQui = () => { try { return localStorage.getItem(CLE_QUI_MARQUES) === 'ventes' ? 'ventes' : 'achats'; } catch (_) { return 'achats'; } };
-// La publication des marques des VENTES (src/ventes/marquesVentes.js, écrite par Ventes) relue sur CET appareil, de CE compte VRM.
-function usePubVentesMarques() {
-  const owner = ownerAchats();
-  const [P, setP] = React.useState(() => lirePubVentesMarques(owner));
-  React.useEffect(() => {
-    const lire = () => setP(lirePubVentesMarques(owner));
-    lire(); window.addEventListener(EVT_VENTES_MARQUES, lire); window.addEventListener('storage', lire);
-    return () => { window.removeEventListener(EVT_VENTES_MARQUES, lire); window.removeEventListener('storage', lire); };
-  }, [owner]);
-  return P;
-}
 function Choix({ valeurs, valeur, onChoix, libelle, attr }) {
   return (
     <div className="n-v4-ind-seg n-aj-mesure" role="radiogroup" aria-label={libelle}>
@@ -194,7 +182,7 @@ function DetailMarques({ D }) {
           {D.lignes.map((l) => (
             <React.Fragment key={l.k}>
               <tr data-aj-det-ligne={l.k} className={'n-aj-det-l1' + (l.nom ? '' : ' is-sans')}>
-                <th scope="row"><span className="n-aj-det-nom">{l.nom || tr('aj.d.sans')}</span></th>
+                <th scope="row"><span className="n-aj-det-nom">{l.nom || tr('aj.m.inconnue')}</span></th>
                 <td>{v(l.achatMoy, eur)}</td>
                 <td>{v(l.venteMoy, eur)}</td>
                 <td>{l.brutPaire == null ? v(null) : signe(l.brutPaire)}</td>
@@ -209,23 +197,23 @@ function DetailMarques({ D }) {
           ))}
         </tbody>
       </table>
-      <p className="n-aj-det-note" data-aj-det-note="">{tr('aj.d.couv', { c: D.nCout, n: D.n })}{D.nDelai < D.n ? ' · ' + tr('aj.d.couvDelai', { c: D.nDelai }) : ''}</p>
+      <p className="n-aj-det-note" data-aj-det-note="">{tr('aj.d.couv', { c: D.nCout, n: D.n })}{D.nDelai < D.n ? ' · ' + tr('aj.d.couvDelai', { c: D.nDelai }) : ''}{D.autres > 0 ? ' · ' + tr('aj.d.autres', { n: D.autres }) : ''}</p>
     </div>
   );
 }
 
 function MarquesAchats({ p, pub, lignesV }) {
-  const pubV = usePubVentesMarques();
   const [mesure, setMesure] = React.useState(lireMesure);
   const [qui, setQui] = React.useState(lireQui);
   const choisirQui = (m) => { setQui(m); try { localStorage.setItem(CLE_QUI_MARQUES, m); } catch (_) { /* rien */ } };
   const choisirMesure = (m) => { setMesure(m); try { localStorage.setItem(CLE_MESURE_MARQUES, m); } catch (_) { /* rien */ } };
   const minute = Math.floor(Date.now() / 60000);
-  const src = qui === 'ventes' ? pubV : pub;
+  // (16 déc., revue) Les VENTES : les lignes de Statistiques (`lignesV`), LA source du détail dessous — même fenêtre, même clé.
+  const src = qui === 'ventes' ? lignesV : pub;
   const F = React.useMemo(() => { const W = fenetresAchats(p, Date.now()); return W[W.length - 1]; }, [p, minute]);
   const M = React.useMemo(() => {
     if (!src) return src;
-    return qui === 'ventes' ? partsMarquesVentes(src, F.de, F.a, mesure) : partsMarques(src, F.de, F.a, mesure);
+    return qui === 'ventes' ? partsMarquesReleve(src, F.de, F.a, mesure) : partsMarques(src, F.de, F.a, mesure);
   }, [src, qui, F, mesure]);
   const D = React.useMemo(() => (lignesV === undefined ? undefined : detailMarques({ ventes: lignesV, pub, de: F.de, a: F.a })), [lignesV, pub, F]);
   if (M === undefined) return null;

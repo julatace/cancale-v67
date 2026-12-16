@@ -81,20 +81,24 @@ async function main() {
   dit(/n-v4-ind-bloc/.test(sec) && /n-v4-ind-batons/.test(sec) && /n-v4-ind-c/.test(sec) && !/<Segmente|sb-btn-plein/.test(sec)
     // (16 déc., camembert par marque) le seul choix à elle est « Nombre · Montant » de Par marque — jamais une période
     && (sec.match(/role="radiogroup"/g) || []).length === 1 && /<Choix valeurs=\{\[\['achats'/.test(sec) && /<Choix valeurs=\{\[\['n'/.test(sec) && !/<Choix valeurs=\{\[\['(jour|semaine|mois)'/.test(sec), 'A5 les cases et les bâtons des indicateurs ; aucun sélecteur de période à elle');
-  // A7 (16 déc.) la marque d'une VENTE par IDENTITÉ : deux ventes au MÊME titre, deux annonces de marques différentes ⇒ deux
-  // marques ; une vente sans identité (ni annonce lue, ni champ marque) ⇒ non renseignée, même si son titre dit « Nike ».
+  // A7 (16 déc., revue) l'anneau des VENTES et le détail dessous : UNE source (les lignes de Statistiques, marque LUE de l'annonce
+  // par identité), UNE fenêtre, UNE clé de marque ⇒ pour chaque marque, le nombre de l'anneau = les « vendues » du tableau, prix pas
+  // lu compris (« New Balance » = « newbalance », une marque sans aucun prix lu reste une part ET une rangée, la non renseignée aussi).
   {
-    const MV = await imp('src/ventes/marquesVentes.js'); const S = await imp('src/achats/statsAchats.js');
-    const t0 = Date.now();
-    const lignes = [{ plateforme: 'Vinted', ts: t0 - 1000, eur: 90, tx: '1' }, { plateforme: 'Vinted', ts: t0 - 2000, eur: 110, tx: '2' }, { plateforme: 'Vinted', ts: t0 - 3000, eur: 70, tx: '3' }, { plateforme: 'Leboncoin', ts: t0 - 4000, eur: 50, tx: 'l9' }];
-    const ordres = { 1: { transaction_id: 1, title: 'Air Force 1 blanche 42', item_id: 501 }, 2: { transaction_id: 2, title: 'Air Force 1 blanche 42', item_id: 502 }, 3: { transaction_id: 3, title: 'Nike Air Force 1 blanche 42' } };
-    const L = MV.lignesVentesMarques({ lignes, ordreDe: (tx) => ordres[tx] || null, idAnnonce: (o) => o.item_id || null, marqueAnnonce: (id) => ({ 501: 'Nike', 502: 'Jordan' })[id] || '' });
-    const R = S.partsMarquesVentes({ depuis: 0, L }, t0 - 864e5, t0 + 1, 'n');
-    dit(JSON.stringify(L.map((r) => [r[1], r[2]])) === JSON.stringify([['Nike', 1], ['Jordan', 1], ['', 0], ['', 0]]) && R && JSON.stringify(R.parts.map((g) => [g.k, g.v])) === JSON.stringify([['∅', 2], ['jordan', 1], ['nike', 1]]),
-      'A7 ventes : même titre, deux annonces ⇒ Nike et Jordan ; sans identité (titre « Nike ») ⇒ non renseignée', JSON.stringify([L, R && R.parts]));
-    const ac = sansCom(lire('src/ecrans/Comptabilite.jsx'));
-    dit(/lignesVentesMarques\(\{ lignes: vendus\.lignes, ordreDe: [^}]*idAnnonce: identiteAnnonce, marqueAnnonce/.test(ac) && !/extractBrand/.test(sansCom(lire('src/ventes/marquesVentes.js'))), 'A7 Ventes publie sur `ventesFaites` par `identiteAnnonce`, sans lire le titre');
-    dit(/partsMarquesVentes\(src, F\.de, F\.a, mesure\)/.test(sec), 'A7 l’anneau des ventes lit LA règle');
+    const DM = await imp('src/achats/detailMarques.js'); const S = await imp('src/achats/statsAchats.js');
+    const t0 = Date.now(), J = 864e5;
+    const v = (m, eur, achat) => ({ plateforme: 'Vinted', ts: t0 - 3600e3, eur, achat, frais: null, marqueLue: m, enLigne: null });
+    const L = [v('Nike', 100, 50), v('Nike', null, null), v('New Balance', 90, 40), v('newbalance', 80, null), v('Asics', null, null), v('', 70, null), v('', null, null), v('Vans', 60, 20)];
+    const R = typeof S.partsMarquesReleve === 'function' ? S.partsMarquesReleve(L, t0 - J, t0 + 1, 'n') : null;
+    const D = DM.detailMarques({ ventes: L, pub: null, de: t0 - J, a: t0 + 1 });
+    const anneau = R ? Object.fromEntries(R.parts.filter((g) => g.k !== S.MARQUE_AUTRES).map((g) => [g.k, g.v])) : null;
+    const table = D ? Object.fromEntries(D.lignes.map((l) => [l.k, l.ventes])) : null;
+    dit(!!anneau && !!table && JSON.stringify(Object.keys(anneau).sort()) === JSON.stringify(Object.keys(table).sort()) && Object.keys(anneau).every((k) => anneau[k] === table[k])
+      && anneau.newbalance === 2 && anneau.nike === 2 && anneau.asics === 1 && anneau[S.MARQUE_INCONNUE] === 2 && R.total === D.n,
+      'A7 anneau des ventes = tableau : mêmes marques, même nombre par marque (prix pas lu compris), même total', JSON.stringify([anneau, table, R && R.total, D && D.n]));
+    const nk = D && D.lignes.find((l) => l.k === 'nike'), as = D && D.lignes.find((l) => l.k === 'asics');
+    dit(!!nk && nk.venteMoy === 100 && !!as && as.venteMoy === null && as.ventes === 1, 'A7 un prix pas lu ne fait jamais une vente à 0 € dans la moyenne ; aucune ⇒ « — »', JSON.stringify([nk, as]));
+    dit(/partsMarquesReleve\(src, F\.de, F\.a, mesure\)/.test(sec) && /const src = qui === 'ventes' \? lignesV : pub;/.test(sec) && !/marquesVentes|vrm_ventes_marques/.test(sec), 'A7 l’anneau des ventes lit les MÊMES lignes que le tableau (lignes de Statistiques)');
   }
   // A8 (16 déc., « fais plus qualitatif ») LE DÉTAIL PAR MARQUE : les ventes de Statistiques (marque LUE par identité, achat RELIÉ),
   // la marge et l'achat moyen sur les ventes reliées seulement (jamais 0), le délai sur les ventes datées, la marque non renseignée à
@@ -174,11 +178,15 @@ function prouver() {
     ['src/achats/detailMarques.js', 'achatMoy: g.nCout ? r2(g.cout / g.nCout) : null', 'achatMoy: g.n ? r2(g.cout / g.n) : 0'],
     ['src/achats/detailMarques.js', 'parCoef.length >= 2 && parCoef[0].coef > parCoef[1].coef', 'parCoef.length >= 1'],
     ['src/achats/detailMarques.js', "const k = l.marqueLue ? cle(l.marque) : '';", 'const k = cle(l.marque);'],
+    ['src/achats/detailMarques.js', 'ventes: nTous[g.k] || g.n,', 'ventes: g.n,'],
+    ['src/achats/detailMarques.js', 'const M = margesPar(V.filter(aPrix), kDe);', 'const M = margesPar(V, kDe);'],
+    ['src/achats/statsAchats.js', "const k = l.marque && cleMarqueStats(l.marque) ? cleMarqueStats(l.marque) : MARQUE_INCONNUE;", "const k = l.marque ? l.marque.toLocaleLowerCase('fr') : MARQUE_INCONNUE;"],
+    ['src/natif/ecrans/AchatsJournee.jsx', "const src = qui === 'ventes' ? lignesV : pub;", "const src = qui === 'ventes' ? lirePubVentes() : pub;"],
   ];
   let bon = 0;
   for (const [f, a, b] of MUT) {
     const t = fs.mkdtempSync(path.join(os.tmpdir(), 'aj-mut-'));
-    const fich = ['src/achats/statsAchats.js', 'src/achats/detailMarques.js', 'src/statsVentes.js', 'src/ventes/marquesVentes.js', 'src/coutAchatNet.js', 'src/natif/ecrans/AchatsJournee.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/ecrans/Comptabilite.jsx', 'src/fichePaire.js'];
+    const fich = ['src/achats/statsAchats.js', 'src/achats/detailMarques.js', 'src/statsVentes.js', 'src/coutAchatNet.js', 'src/natif/ecrans/AchatsJournee.jsx', 'src/natif/ecrans/Aujourdhui.jsx', 'src/ecrans/Comptabilite.jsx', 'src/fichePaire.js'];
     for (const g of fich) { fs.mkdirSync(path.dirname(path.join(t, g)), { recursive: true }); fs.copyFileSync(path.join(RACINE, g), path.join(t, g)); }
     fs.writeFileSync(path.join(t, 'package.json'), JSON.stringify({ type: 'module' }));
     const p = path.join(t, f), s = fs.readFileSync(p, 'utf8');

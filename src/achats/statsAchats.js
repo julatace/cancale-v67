@@ -333,20 +333,23 @@ export function partsMarques(pub, de, a, mesure = 'n', max = 5) {
   const X = achatsComptes(pub, de, a); if (!X) return null;
   return repartirMarques(X.comptes.map((l) => ({ marque: l.marqueLue ? l.marque : '', cent: l.cent })), mesure, max);
 }
-// Les VENTES de la fenêtre (la publication `vrm_ventes_marques`, src/ventes/marquesVentes.js : [t, marque, lue, centimes]).
-export function partsMarquesVentes(pubV, de, a, mesure = 'n', max = 5) {
-  if (!pubV || !Array.isArray(pubV.L)) return null;
-  const depuis = Number(pubV.depuis);
-  if (Number.isFinite(depuis) && de < depuis) return null;
-  const rows = pubV.L.filter((r) => Array.isArray(r) && Number(r[0]) >= de && Number(r[0]) < a)
-    .map((r) => ({ marque: r[2] === 1 ? String(r[1] || '') : '', cent: Number.isInteger(r[3]) ? r[3] : null }));
+// (16 déc., revue) Les VENTES de la fenêtre : les lignes de Statistiques (`lignesReleve`, src/aujourdhui/lectures.js — le relevé de
+// Ventes, ventes FINALISÉES, lots éclatés, la marque LUE de l'annonce reliée par SA transaction, jamais le titre). LA MÊME source,
+// la même fenêtre et la même clé de marque que le détail par marque dessous (src/achats/detailMarques.js) : l'anneau et le tableau
+// ne peuvent pas se contredire. Un prix pas lu (`eur` null) compte en nombre, jamais en euros (`sansPrix`). null : relevé pas lu.
+export function partsMarquesReleve(lignes, de, a, mesure = 'n', max = 5) {
+  if (!Array.isArray(lignes)) return null;
+  const rows = lignes.filter((l) => l && Number.isFinite(l.ts) && l.ts >= de && l.ts < a)
+    .map((l) => ({ marque: String(l.marqueLue || '').trim(), cent: l.eur != null && Number.isFinite(Number(l.eur)) ? Math.round(Number(l.eur) * 100) : null }));
   return repartirMarques(rows, mesure, max);
 }
+// LA CLÉ D'UNE MARQUE (une pour l'anneau et le tableau) : sans casse ni espaces (« New Balance » = « newbalance »).
+export const cleMarqueStats = (s) => String(s == null ? '' : s).replace(/\s+/g, '').toLocaleLowerCase('fr');
 // LA répartition (achats comme ventes) : rows = [{ marque ('' = non renseignée), cent | null }].
 export function repartirMarques(rows, mesure = 'n', max = 5) {
   const G = new Map(); let sansPrix = 0;
   for (const l of rows) {
-    const k = l.marque ? l.marque.toLocaleLowerCase('fr') : MARQUE_INCONNUE;
+    const k = l.marque && cleMarqueStats(l.marque) ? cleMarqueStats(l.marque) : MARQUE_INCONNUE;
     const v = mesure === 'eur' ? (l.cent == null ? null : l.cent) : 1;
     if (v == null) { sansPrix++; continue; }
     const g = G.get(k) || { k, nom: k === MARQUE_INCONNUE ? '' : l.marque, v: 0, n: 0 };

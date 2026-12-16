@@ -17,16 +17,20 @@ Branche `claude/achats-stats-litiges`. Aucune extension touchée, aucune écritu
   la marque = le CHAMP marque de l'achat (`marqueLue`, [7] = 1), jamais le titre ⇒ sinon « Marque non renseignée », une part à elle ;
   au plus 5 parts + « Autres », triées par taille, midi, 2 px entre deux parts, total au centre, légende nom · valeur · % (somme 100) ;
   Nombre · Montant (un achat sans prix est dit, hors montant) ; toucher une part la met en avant. Couleurs : marches de l'ardoise.
-- **Ventes par marque** (revue du 16 déc. : « fais pour achat et vente le camembert ») : un rail Achats · Ventes au-dessus de
-  Nombre · Montant. La marque d'une vente vient de SON annonce, par identité (`src/ventes/marquesVentes.js` `lignesVentesMarques` :
-  tx → commande → `identiteAnnonce` → l'annonce lue au dressing, sinon le champ `brand_title` de la commande ; jamais le titre) ;
-  publiée par Ventes (`src/ecrans/Comptabilite.jsx`, `vrm_ventes_marques`, sur `ventesFaites`). Leboncoin, eBay, Vestiaire : aucun
-  champ marque lu ⇒ « non renseignée ». Banc J7 : deux ventes au MÊME titre, deux annonces de marques différentes ⇒ deux parts.
+- **Ventes par marque** (« fais pour achat et vente le camembert ») : un rail Achats · Ventes au-dessus de Nombre · Montant.
+  Revue du 16 déc. : l'anneau des ventes et le tableau dessous se contredisaient (deux sources : `ventesFaites` d'un côté, le relevé
+  de l'autre). **Une seule source désormais** : les lignes de Statistiques (`lignesReleve` sur `vrm_stats_ventes` — ventes
+  FINALISÉES, lots éclatés, marque LUE de l'annonce reliée par SA transaction, jamais le titre), la même fenêtre, la même clé de
+  marque (`cleMarqueStats`, src/achats/statsAchats.js) : `partsMarquesReleve` pour l'anneau, `detailMarques` pour le tableau.
+  Pour chaque marque, le nombre de l'anneau = « vendues » du tableau, un prix pas lu compris (audit A7 exécuté + mutations ; banc
+  J7 `accord`). La publication `vrm_ventes_marques` et `src/ventes/marquesVentes.js` sont retirées. Un seul nom : « Marque non
+  renseignée ». Leboncoin, eBay, Vestiaire : aucun champ marque lu ⇒ « non renseignée ».
 - **Détail par marque** (« fais plus qualitatif », `src/achats/detailMarques.js`, PUR) sous l'anneau : un tableau aligné — marque
   (vendues · achetées), achat moyen, vente moyenne, marge brute par paire et coefficient (×), délai moyen. Source : les lignes de
   Statistiques (`lignesReleve` sur `vrm_stats_ventes` : marque LUE de l'annonce reliée par SA transaction, prix d'achat RELIÉ par
   identité, date de mise en ligne lue) groupées par `margesPar` / `delaisPar` (les règles de Statistiques). Marge et achat moyen sur
-  les ventes reliées seulement (« Achat et marge : N ventes reliées sur M »), « — » sinon, jamais 0 ; « achetées » = le nombre
+  les ventes reliées seulement (« N sur M reliées à leur achat »), « — » sinon, jamais 0 ; la vente moyenne sur les prix LUS
+  (`margesPar` prend un prix absent pour 0 € : filtré ici) ; colonnes « Achat moyen » / « Vente moyenne » ; « achetées » = le nombre
   d'achats au CHAMP marque. Une phrase (« Nike : ta meilleure marge, ×2,2 ») seulement si deux marques ont chacune 3 ventes reliées ;
   sinon la plus rapide (3 ventes datées) ; sinon rien. Relevé jamais publié sur l'appareil ⇒ « ouvre Ventes une fois ».
 - Visuel (skills vrm-design + impeccable) : anneau plus fin (8/100), centre en police système 600, légende en colonnes à chiffres

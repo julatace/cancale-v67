@@ -665,8 +665,7 @@ import { SqueletteRangees as SqueletteRangeesV2, QuandLu as QuandLuV2 } from "..
 import { offresVestiaire, offresJourneeVc, euros as eurosOffre, resteAvant as resteAvantOffre } from '../offresVestiaire.js';
 // ⟦← App.jsx #114⟧
 import { achatsAutresPourRelier, siteDeAchat, EBAY_ANNULE } from "../achatsAutresRelier.js";
-import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, ligneStatsAchat, depuisPublication } from '../achats/statsAchats.js';
-import { lignesVentesMarques, CLE_VENTES_MARQUES, EVT_VENTES_MARQUES } from '../ventes/marquesVentes.js';   // (16 déc.) la marque de chaque vente, par identité   // (13 déc., lot stats-achats) la publication des Statistiques d'achats
+import { CLE_STATS_ACHATS, EVT_STATS_ACHATS, ligneStatsAchat, depuisPublication } from '../achats/statsAchats.js';   // (13 déc., lot stats-achats) la publication des Statistiques d'achats
 import { numerosVendusSites, stockVendusPublie } from "../stockVendus.js";
 const NOM_SITE_ACHAT = { leboncoin: 'Leboncoin', ebay: 'eBay', vestiaire: 'Vestiaire' };   // (1er déc., tout-compter-2) le site d'un achat dans « Relier un achat »   // (1er déc., tout-compter-2) halo « vendue » sur chaque site
 // ⟦← App.jsx #115⟧   // (11 nov., lot vinted-pro)
@@ -11736,25 +11735,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   // que le graphique : la carte et la colonne du jour ne peuvent pas diverger.
   const bilanVentes = React.useCallback((depuisTs, jusquaTs) => bilanLignes(vendus.lignes, depuisTs, jusquaTs), [vendus]);
   // (11 déc., lot coherence-donnees) Le VENDU du mois que Ventes affiche, déposé pour la garde (le même que Ma journée et Argent).
-  // (16 déc., lot achats-journee — « pareil camembert pour les marques ») LA MARQUE de chaque vente, par IDENTITÉ (src/ventes/
-  // marquesVentes.js : son annonce lue au dressing, jamais son titre), publiée pour Ma journée (`vrm_ventes_marques`, CE compte VRM,
-  // 24 mois) sur la liste `ventesFaites` — la même que le VENDU. Ventes pas lues (liste absente) ⇒ rien n'est publié.
-  useEffect(() => {
-    try {
-      const owner = AUTH.user?.id || ''; if (!owner || !Array.isArray(ventesListe)) return;
-      const parTxV = new Map(); for (const o of ventesListe) if (o && o.transaction_id != null) parTxV.set(String(o.transaction_id), o);
-      const brandParId = {};
-      for (const it of (listings.items || [])) if (it && it.id != null && it.brand) brandParId[String(it.id)] = String(it.brand);
-      for (const [id, v] of Object.entries(listings.vendus || {})) if (v && v.brand) brandParId[String(id)] = String(v.brand);
-      const depuis = depuisPublication(Date.now());
-      const L = lignesVentesMarques({ lignes: vendus.lignes, ordreDe: (tx) => parTxV.get(tx) || null, idAnnonce: identiteAnnonce, marqueAnnonce: (id) => brandParId[id] || '', depuis });
-      const s0 = load(CLE_VENTES_MARQUES, null);
-      if (!(s0 && s0.owner === owner && JSON.stringify(s0.L) === JSON.stringify(L))) {
-        save(CLE_VENTES_MARQUES, { v: 1, owner, depuis, L, at: Date.now() });
-        try { window.dispatchEvent(new Event(EVT_VENTES_MARQUES)); } catch (_) {}
-      }
-    } catch (_) {}
-  }, [vendus, ventesListe, listings.items, listings.vendus]);
   useEffect(() => { try { deposerTotal('ventes', { lignes: vendus.lignes, complet: Array.isArray(ventesListe) && !!lbcLu && Array.isArray(ebayCmd) && Array.isArray(ventesVc) }); } catch (_) {} }, [vendus, ventesListe, lbcLu, ebayCmd, ventesVc]);
   // Les 14 derniers jours, VENDU et REÇU côte à côte (`joursVenduRecu`).
   const jours14 = useMemo(() => joursVenduRecu(vendus.lignes, declarables ? declarables.lignes : null, 14), [vendus, declarables]);
