@@ -94,6 +94,15 @@ export function rjNoter(journal, ev, maintenant, id) {
   return { journal: [f, ...l].slice(0, RJ_MAX), fait: f, neuf: true };
 }
 export const rjParle = (e) => !!e && RJ_PARLE.includes(e.k);
+// 16 déc. (revue #2128) : la raison d'un refus, de la MÊME source que la pause. Pendant une pause posée par Vinted (429/403),
+// rien ne peut partir : un refus y est dit « pause Vinted », jamais « limite de l'heure » (le compteur de l'heure peut être à 0).
+// Les raisons qui ne dépendent pas de la pause (son geste, un arrêt, une vérification, le compte de l'onglet) restent les siennes.
+const RJ_RAISONS_PROPRES = ['retiree', 'file-pause', 'tout-arrete', 'verification', 'secu-robot', 'restreint', 'compte', 'onglet', 'stockage'];
+export function rjRaisonRefus(code, pauseVintedActive) {
+  const c = typeof code === 'string' ? code : '';
+  if (pauseVintedActive === true && !RJ_RAISONS_PROPRES.includes(c)) return 'pause';
+  return c;
+}
 // La phrase d'un fait du journal : { cle, v } (des codes `s` / `r` que chacun traduit : `rj.s.*`, `rj.l.*`, `rj.r.*`).
 export function rjPhrase(e) {
   const f = rjFait(e);

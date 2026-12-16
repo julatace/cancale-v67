@@ -1,9 +1,9 @@
 // de · le robot dit tout : ce que fait VRM, ce qu’il a fait, ce qu’il attend (16 déc., ext. 5.670 `robotjournal`) — src/robotJournal.js
 // Les mêmes textes servent l’extension (recopiés dans background.js par scripts/recopier-gardes-extension.cjs).
 export default {
-  "rj.e_pause_429": "Vinted: zu viele Anfragen · Pause bis {h}",
-  "rj.e_pause_403": "Vinted hat abgelehnt (403) · Pause bis {h}",
-  "rj.e_pause": "Vinted verlangt eine Pause bis {h}",
+  "rj.e_pause_429": "Vinted: zu viele Anfragen · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
+  "rj.e_pause_403": "Vinted hat abgelehnt (403) · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
+  "rj.e_pause": "Vinted verlangt eine Pause bis {h} · nichts zu tun, es geht von selbst weiter",
   "rj.e_pause_429_0": "Vinted: zu viele Anfragen · pausiert",
   "rj.e_pause_403_0": "Vinted hat abgelehnt (403) · pausiert",
   "rj.e_pause_0": "Vinted verlangt eine Pause",
@@ -48,9 +48,9 @@ export default {
   "rj.m_verification": "Vinted verlangt eine Prüfung: mach sie",
   "rj.m_moderation": "Vinted hat das Konto moderiert: schau nach",
   "rj.m_deconnecte": "Melde dich wieder auf vinted.fr an",
-  "rj.m_pause_429": "Pause bis {h} · zu viele Anfragen",
-  "rj.m_pause_403": "Pause bis {h} · Vinted hat abgelehnt",
-  "rj.m_pause": "Pause bis {h} · von Vinted verlangt",
+  "rj.m_pause_429": "Pause bis {h} · zu viele Anfragen · nichts zu tun, es geht von selbst weiter",
+  "rj.m_pause_403": "Pause bis {h} · Vinted hat abgelehnt · nichts zu tun, es geht von selbst weiter",
+  "rj.m_pause": "Pause bis {h} · von Vinted verlangt · nichts zu tun, es geht von selbst weiter",
   "rj.m_plafond": "Stundenlimit · weiter um {h}",
   "rj.m_plafond_0": "Stundenlimit · ich mache selbst weiter",
   "rj.m_plafond_jour": "Tageslimit · weiter morgen",

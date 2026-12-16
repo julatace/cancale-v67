@@ -255,6 +255,7 @@
     .fiche-rj .pq:active,.fiche-rj .x:active{transform:scale(.97)}
     .fiche-rj .pq svg{width:12px;height:12px;display:block}
     .fiche-rj button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
+    .fiche-rj:focus{outline:none}
     .fiche-rj .plus{overflow:auto;margin-top:10px;padding-right:10px;overscroll-behavior:contain}
     .fiche-rj ul{list-style:none;margin:0;padding:0}
     .fiche-rj .det li{font-size:13px;line-height:1.4;color:#C9C9CF;padding:3px 0;font-variant-numeric:tabular-nums}
@@ -281,6 +282,13 @@
   const coin = ombre.querySelector('[data-coin]'), bot = ombre.querySelector('[data-bot]'), bulle = ombre.querySelector('[data-bulle]');
   const dit = ombre.querySelector('[data-dit]'), fiches = ombre.querySelector('[data-fiches]'), acts = ombre.querySelector('[data-acts]'), bandeaux = ombre.querySelector('[data-bandeaux]');
   const ficheRj = ombre.querySelector('[data-rj]');
+  // 16 déc. (revue #2128) : l'anneau de focus seulement au clavier. Après un toucher (souris, doigt), le focus va à la fiche
+  //    elle-même (sans anneau) ; au clavier (Entrée, Espace), il reste sur « Pourquoi ? » (anneau `:focus-visible`).
+  let rjPointeur = false;
+  ficheRj.tabIndex = -1;
+  ficheRj.addEventListener('pointerdown', () => { rjPointeur = true; }, true);
+  ficheRj.addEventListener('keydown', () => { rjPointeur = false; }, true);
+  const focusRj = (parPointeur) => { try { if (parPointeur) ficheRj.focus({ preventScroll: true }); else ficheRj.querySelector('[data-rj-pourquoi]').focus({ preventScroll: true }); } catch (_) {} };
   const liste = ombre.querySelector('[data-liste]'), note = ombre.querySelector('[data-note]');
   const poser = () => { if (!hote.isConnected) (document.body || document.documentElement).appendChild(hote); };
   if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser, { once: true });
@@ -498,13 +506,14 @@
   }
   // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater). 5.670 (`robotjournal`) : relié ⇒ SA FICHE
   //   (« Maintenant », « Pourquoi ? », ce qu'il a fait) ; pas relié ou pas su ⇒ il le dit, comme avant (le geste « Me connecter »).
-  bot.addEventListener('click', async () => {
+  bot.addEventListener('click', async (ev) => {
+    const parPointeur = !!(ev && ev.detail > 0);
     if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
     if (!ficheRj.hidden) { fermerFicheRj(); return; }
     if (!(ici && ici.site)) return;
     const r = await envoyer('capteLien');
     if (r && r.ok) { ici.relie = r.relie; ici.lien = r.lien; } else ici.relie = null;
-    if (ici.relie === true && !ici.outil) { ouvrirFicheRj(); return; }
+    if (ici.relie === true && !ici.outil) { ouvrirFicheRj(parPointeur); return; }
     dire([etapeLien(ici, 2200)]);
   });
 
@@ -650,7 +659,15 @@
   const humeurRj = (ton) => (ton === 'geste' ? 'souci' : ton === 'attente' || ton === 'passu' ? 'doute' : ton === 'travail' ? 'regarde' : 'content');
   let rjOuverte = false, rjDeplie = false, rjMinuteur = null, rjEtat = null;
   const CROIX_RJ = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  // 16 déc. (revue #2128) : une fiche redessinée (relecture toutes les 15 s, un fait neuf) GARDE le focus là où il était
+  //    (« Pourquoi ? », la croix, la fiche) — jamais perdu en plein milieu d'une lecture au clavier.
   function rendreFicheRj() {
+    const a = ombre.activeElement;
+    const sur = !a ? '' : a.hasAttribute('data-rj-pourquoi') ? '[data-rj-pourquoi]' : a.hasAttribute('data-rj-fermer') ? '[data-rj-fermer]' : a === ficheRj ? 'fiche' : '';
+    rendreFicheRjCorps();
+    if (sur) { try { (sur === 'fiche' ? ficheRj : ficheRj.querySelector(sur)).focus({ preventScroll: true }); } catch (_) {} }
+  }
+  function rendreFicheRjCorps() {
     const e = rjEtat; if (!e || !e.ok || !e.maintenant) return;
     const u = e.ui || {};
     ficheRj.textContent = '';
@@ -666,7 +683,7 @@
     const pq = document.createElement('button'); pq.type = 'button'; pq.className = 'pq'; pq.setAttribute('data-rj-pourquoi', ''); pq.setAttribute('aria-expanded', rjDeplie ? 'true' : 'false');
     pq.textContent = u.pourquoi || '';
     pq.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${rjDeplie ? 'M3 7.5l3-3 3 3' : 'M3 4.5l3 3 3-3'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
-    pq.addEventListener('click', () => { rjDeplie = !rjDeplie; rendreFicheRj(); try { ficheRj.querySelector('[data-rj-pourquoi]').focus({ preventScroll: true }); } catch (_) {} });
+    pq.addEventListener('click', (ev) => { const parPointeur = rjPointeur || (ev && ev.detail > 0); rjDeplie = !rjDeplie; rendreFicheRj(); focusRj(parPointeur); });
     ficheRj.appendChild(pq);
     if (rjDeplie) {
       const plus = document.createElement('div'); plus.className = 'plus'; plus.setAttribute('data-rj-plus', '');
@@ -692,12 +709,12 @@
     }
   }
   async function lireEtatRj() { const e = await envoyer('robotEtat', { langue: langue() }); if (e && e.ok && e.maintenant) rjEtat = e; return rjEtat; }
-  async function ouvrirFicheRj() {
+  async function ouvrirFicheRj(parPointeur) {
     if (!(await lireEtatRj())) return;
     rjOuverte = true; rendreFicheRj();
     ficheRj.hidden = false; coin.setAttribute('data-humeur', humeurRj(rjEtat.maintenant.ton));
     if (!reduit() && ficheRj.animate) ficheRj.animate([{ transform: 'translateY(10px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
-    try { ficheRj.querySelector('[data-rj-pourquoi]').focus({ preventScroll: true }); } catch (_) {}
+    focusRj(parPointeur);
     clearInterval(rjMinuteur); rjMinuteur = setInterval(() => { if (rjOuverte && document.visibilityState === 'visible') lireEtatRj().then(() => { if (rjOuverte) rendreFicheRj(); }); }, 15000);
   }
   function fermerFicheRj() {

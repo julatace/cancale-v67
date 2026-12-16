@@ -30281,13 +30281,18 @@ function entreeDe(meta, id, etat) {
 }
 const issueFile = (r, err) => (err ? 'erreur' : !r ? 'incertaine' : (r.ok === true || r.accepte === true) && !(r.etape && ['echec', 'incertain'].includes(r.etape)) ? 'faite' : r.rienParti || r.rien || r.sansPage ? 'pas-partie' : r.incertain ? 'incertaine' : 'refusee');
 async function finirEntreeFile(id, e0, r, err) {
+  // 16 déc. (revue #2128) : une pause posée par Vinted EN COURS au moment du refus ⇒ la raison dite est la pause (même source
+  //    que la ligne « En pause jusqu'à … »), jamais « limite de l'heure ». Pas su (lecture ratée) ⇒ le code de la porte.
+  let pauseIci = null;
+  if (e0 && e0.site === 'vinted') { try { pauseIci = !!(await pauseVinted()); } catch (_) { pauseIci = null; } }
   await modifierFile((f) => {
     const e = f.entrees.find((x) => x.id === id) || e0;
     f.entrees = f.entrees.filter((x) => x.id !== id);
     f.faites.push(Object.assign(resumeEntree(e), { fin: Date.now(), issue: issueFile(r, err), raison: String((r && (r.raison || r.error)) || '').slice(0, 200), ...(e.essai ? { essai: e.essai } : {}) }));
     // 5.670 (`robotjournal`) : l'issue de CETTE action, telle que la file l'a jugée, et le CODE de sa raison (jamais son texte).
     const iss = issueFile(r, err), code = r && typeof r.rjCode === 'string' ? r.rjCode : r && typeof r.code === 'string' ? r.code : r && typeof r.file === 'string' ? r.file : '';
-    sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', ...(iss !== 'faite' ? { r: code || '?' } : {}) }, e.site, e.uid || ''), 'robot_journal');
+    const rj = iss !== 'faite' ? (GARDES_APP.rjRaisonRefus(code, e.site === 'vinted' && pauseIci === true) || '?') : '';
+    sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', ...(iss !== 'faite' ? { r: rj } : {}) }, e.site, e.uid || ''), 'robot_journal');
     // « Pause après celle-ci » : l'action vient de finir jusqu'à sa dernière preuve ⇒ la file passe en pause.
     if (f.pause === 'apres') { f.pause = 'oui'; f.pauseAt = Date.now(); }
   });
@@ -37798,6 +37803,9 @@ async function robotFaits(site, compte, relie, journal) {
   if (site === 'vinted') {
     f.sante = null;
     if (/^\d{1,20}$/.test(String(compte || ''))) {
+      // 16 déc. (revue #2128) : la fiche lit les compteurs MAINTENANT (jamais la mémoire de 30 s) — sinon « Actions cette
+      //    heure : 0/50 » à côté d'un refus « limite de l'heure » posé il y a 5 s. Même source que le refus : `vrmActions`.
+      _santeMemo = null;
       const s = await avecDelai(santeComptes(), 6000, null).catch(() => null);
       const e = s && Array.isArray(s.comptes) ? s.comptes.find((x) => x && x.uid === String(compte)) : null;
       if (e && e.sante) {
@@ -47850,6 +47858,7 @@ var __gardesApp = (() => {
     rjNoter: () => rjNoter,
     rjParle: () => rjParle,
     rjPhrase: () => rjPhrase,
+    rjRaisonRefus: () => rjRaisonRefus,
     rjTexte: () => rjTexte,
     tailleOk: () => tailleOk,
     validerAutoFavoris: () => validerAutoFavoris,
@@ -50965,6 +50974,12 @@ ${desc}`);
     return { journal: [f, ...l].slice(0, RJ_MAX), fait: f, neuf: true };
   }
   var rjParle = (e) => !!e && RJ_PARLE.includes(e.k);
+  var RJ_RAISONS_PROPRES = ["retiree", "file-pause", "tout-arrete", "verification", "secu-robot", "restreint", "compte", "onglet", "stockage"];
+  function rjRaisonRefus(code, pauseVintedActive) {
+    const c = typeof code === "string" ? code : "";
+    if (pauseVintedActive === true && !RJ_RAISONS_PROPRES.includes(c)) return "pause";
+    return c;
+  }
   function rjPhrase(e) {
     const f = rjFait(e);
     if (!f) return null;
@@ -51108,9 +51123,9 @@ ${desc}`);
 
   // src/i18n/langues/fr/robotJournal.js
   var robotJournal_default = {
-    "rj.e_pause_429": "Vinted : trop de requêtes · pause jusqu’à {h}",
-    "rj.e_pause_403": "Vinted a refusé (403) · pause jusqu’à {h}",
-    "rj.e_pause": "Vinted demande une pause jusqu’à {h}",
+    "rj.e_pause_429": "Vinted : trop de requêtes · pause jusqu’à {h} · rien à faire, ça reprend seul",
+    "rj.e_pause_403": "Vinted a refusé (403) · pause jusqu’à {h} · rien à faire, ça reprend seul",
+    "rj.e_pause": "Vinted demande une pause jusqu’à {h} · rien à faire, ça reprend seul",
     "rj.e_pause_429_0": "Vinted : trop de requêtes · pause posée",
     "rj.e_pause_403_0": "Vinted a refusé (403) · pause posée",
     "rj.e_pause_0": "Vinted demande une pause",
@@ -51155,9 +51170,9 @@ ${desc}`);
     "rj.m_verification": "Vinted demande une vérification : fais-la",
     "rj.m_moderation": "Vinted a modéré ce compte : regarde",
     "rj.m_deconnecte": "Reconnecte-toi sur vinted.fr",
-    "rj.m_pause_429": "En pause jusqu’à {h} · trop de requêtes",
-    "rj.m_pause_403": "En pause jusqu’à {h} · Vinted a refusé",
-    "rj.m_pause": "En pause jusqu’à {h} · demandé par Vinted",
+    "rj.m_pause_429": "En pause jusqu’à {h} · trop de requêtes · rien à faire, ça reprend seul",
+    "rj.m_pause_403": "En pause jusqu’à {h} · Vinted a refusé · rien à faire, ça reprend seul",
+    "rj.m_pause": "En pause jusqu’à {h} · demandé par Vinted · rien à faire, ça reprend seul",
     "rj.m_plafond": "Limite de l’heure · je reprends à {h}",
     "rj.m_plafond_0": "Limite de l’heure · je reprends seul",
     "rj.m_plafond_jour": "Limite du jour · je reprends demain",
@@ -51258,9 +51273,9 @@ ${desc}`);
 
   // src/i18n/langues/en/robotJournal.js
   var robotJournal_default2 = {
-    "rj.e_pause_429": "Vinted: too many requests · paused until {h}",
-    "rj.e_pause_403": "Vinted refused (403) · paused until {h}",
-    "rj.e_pause": "Vinted asks for a pause until {h}",
+    "rj.e_pause_429": "Vinted: too many requests · paused until {h} · nothing to do, it resumes by itself",
+    "rj.e_pause_403": "Vinted refused (403) · paused until {h} · nothing to do, it resumes by itself",
+    "rj.e_pause": "Vinted asks for a pause until {h} · nothing to do, it resumes by itself",
     "rj.e_pause_429_0": "Vinted: too many requests · paused",
     "rj.e_pause_403_0": "Vinted refused (403) · paused",
     "rj.e_pause_0": "Vinted asks for a pause",
@@ -51305,9 +51320,9 @@ ${desc}`);
     "rj.m_verification": "Vinted asks for a check: do it",
     "rj.m_moderation": "Vinted moderated this account: take a look",
     "rj.m_deconnecte": "Sign back in on vinted.fr",
-    "rj.m_pause_429": "Paused until {h} · too many requests",
-    "rj.m_pause_403": "Paused until {h} · Vinted refused",
-    "rj.m_pause": "Paused until {h} · asked by Vinted",
+    "rj.m_pause_429": "Paused until {h} · too many requests · nothing to do, it resumes by itself",
+    "rj.m_pause_403": "Paused until {h} · Vinted refused · nothing to do, it resumes by itself",
+    "rj.m_pause": "Paused until {h} · asked by Vinted · nothing to do, it resumes by itself",
     "rj.m_plafond": "Hourly limit · resuming at {h}",
     "rj.m_plafond_0": "Hourly limit · I’ll resume on my own",
     "rj.m_plafond_jour": "Daily limit · resuming tomorrow",
@@ -51408,9 +51423,9 @@ ${desc}`);
 
   // src/i18n/langues/es/robotJournal.js
   var robotJournal_default3 = {
-    "rj.e_pause_429": "Vinted: demasiadas solicitudes · pausa hasta las {h}",
-    "rj.e_pause_403": "Vinted rechazó (403) · pausa hasta las {h}",
-    "rj.e_pause": "Vinted pide una pausa hasta las {h}",
+    "rj.e_pause_429": "Vinted: demasiadas solicitudes · pausa hasta las {h} · nada que hacer, se reanuda solo",
+    "rj.e_pause_403": "Vinted rechazó (403) · pausa hasta las {h} · nada que hacer, se reanuda solo",
+    "rj.e_pause": "Vinted pide una pausa hasta las {h} · nada que hacer, se reanuda solo",
     "rj.e_pause_429_0": "Vinted: demasiadas solicitudes · en pausa",
     "rj.e_pause_403_0": "Vinted rechazó (403) · en pausa",
     "rj.e_pause_0": "Vinted pide una pausa",
@@ -51455,9 +51470,9 @@ ${desc}`);
     "rj.m_verification": "Vinted pide una verificación: hazla",
     "rj.m_moderation": "Vinted moderó esta cuenta: échale un ojo",
     "rj.m_deconnecte": "Vuelve a iniciar sesión en vinted.fr",
-    "rj.m_pause_429": "En pausa hasta las {h} · demasiadas solicitudes",
-    "rj.m_pause_403": "En pausa hasta las {h} · Vinted rechazó",
-    "rj.m_pause": "En pausa hasta las {h} · lo pide Vinted",
+    "rj.m_pause_429": "En pausa hasta las {h} · demasiadas solicitudes · nada que hacer, se reanuda solo",
+    "rj.m_pause_403": "En pausa hasta las {h} · Vinted rechazó · nada que hacer, se reanuda solo",
+    "rj.m_pause": "En pausa hasta las {h} · lo pide Vinted · nada que hacer, se reanuda solo",
     "rj.m_plafond": "Límite por hora · sigo a las {h}",
     "rj.m_plafond_0": "Límite por hora · sigo solo",
     "rj.m_plafond_jour": "Límite diario · sigo mañana",
@@ -51558,9 +51573,9 @@ ${desc}`);
 
   // src/i18n/langues/it/robotJournal.js
   var robotJournal_default4 = {
-    "rj.e_pause_429": "Vinted: troppe richieste · pausa fino alle {h}",
-    "rj.e_pause_403": "Vinted ha rifiutato (403) · pausa fino alle {h}",
-    "rj.e_pause": "Vinted chiede una pausa fino alle {h}",
+    "rj.e_pause_429": "Vinted: troppe richieste · pausa fino alle {h} · niente da fare, riprende da solo",
+    "rj.e_pause_403": "Vinted ha rifiutato (403) · pausa fino alle {h} · niente da fare, riprende da solo",
+    "rj.e_pause": "Vinted chiede una pausa fino alle {h} · niente da fare, riprende da solo",
     "rj.e_pause_429_0": "Vinted: troppe richieste · in pausa",
     "rj.e_pause_403_0": "Vinted ha rifiutato (403) · in pausa",
     "rj.e_pause_0": "Vinted chiede una pausa",
@@ -51605,9 +51620,9 @@ ${desc}`);
     "rj.m_verification": "Vinted chiede una verifica: falla",
     "rj.m_moderation": "Vinted ha moderato l’account: controlla",
     "rj.m_deconnecte": "Rientra su vinted.fr",
-    "rj.m_pause_429": "In pausa fino alle {h} · troppe richieste",
-    "rj.m_pause_403": "In pausa fino alle {h} · Vinted ha rifiutato",
-    "rj.m_pause": "In pausa fino alle {h} · chiesto da Vinted",
+    "rj.m_pause_429": "In pausa fino alle {h} · troppe richieste · niente da fare, riprende da solo",
+    "rj.m_pause_403": "In pausa fino alle {h} · Vinted ha rifiutato · niente da fare, riprende da solo",
+    "rj.m_pause": "In pausa fino alle {h} · chiesto da Vinted · niente da fare, riprende da solo",
     "rj.m_plafond": "Limite orario · riprendo alle {h}",
     "rj.m_plafond_0": "Limite orario · riprendo da solo",
     "rj.m_plafond_jour": "Limite giornaliero · riprendo domani",
@@ -51708,9 +51723,9 @@ ${desc}`);
 
   // src/i18n/langues/de/robotJournal.js
   var robotJournal_default5 = {
-    "rj.e_pause_429": "Vinted: zu viele Anfragen · Pause bis {h}",
-    "rj.e_pause_403": "Vinted hat abgelehnt (403) · Pause bis {h}",
-    "rj.e_pause": "Vinted verlangt eine Pause bis {h}",
+    "rj.e_pause_429": "Vinted: zu viele Anfragen · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
+    "rj.e_pause_403": "Vinted hat abgelehnt (403) · Pause bis {h} · nichts zu tun, es geht von selbst weiter",
+    "rj.e_pause": "Vinted verlangt eine Pause bis {h} · nichts zu tun, es geht von selbst weiter",
     "rj.e_pause_429_0": "Vinted: zu viele Anfragen · pausiert",
     "rj.e_pause_403_0": "Vinted hat abgelehnt (403) · pausiert",
     "rj.e_pause_0": "Vinted verlangt eine Pause",
@@ -51755,9 +51770,9 @@ ${desc}`);
     "rj.m_verification": "Vinted verlangt eine Prüfung: mach sie",
     "rj.m_moderation": "Vinted hat das Konto moderiert: schau nach",
     "rj.m_deconnecte": "Melde dich wieder auf vinted.fr an",
-    "rj.m_pause_429": "Pause bis {h} · zu viele Anfragen",
-    "rj.m_pause_403": "Pause bis {h} · Vinted hat abgelehnt",
-    "rj.m_pause": "Pause bis {h} · von Vinted verlangt",
+    "rj.m_pause_429": "Pause bis {h} · zu viele Anfragen · nichts zu tun, es geht von selbst weiter",
+    "rj.m_pause_403": "Pause bis {h} · Vinted hat abgelehnt · nichts zu tun, es geht von selbst weiter",
+    "rj.m_pause": "Pause bis {h} · von Vinted verlangt · nichts zu tun, es geht von selbst weiter",
     "rj.m_plafond": "Stundenlimit · weiter um {h}",
     "rj.m_plafond_0": "Stundenlimit · ich mache selbst weiter",
     "rj.m_plafond_jour": "Tageslimit · weiter morgen",

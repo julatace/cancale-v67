@@ -7,9 +7,13 @@
 //   R1  rien en cours : son toucher ⇒ la fiche « Maintenant · Rien en cours · tout va bien » ; « Pourquoi ? » ⇒ les chiffres
 //       (« Actions cette heure : 0/50 », « Dressing lu en entier : … », « File d'actions : vide », « Version … ») ;
 //   R2  Vinted répond 429 (`poserPauseVinted`) ⇒ il le DIT une fois (« Vinted : trop de requêtes · pause jusqu'à HH:MM »),
-//       la fiche dit « En pause jusqu'à HH:MM · trop de requêtes », l'heure est celle POSÉE ; le même refus ne se redit pas ;
-//   R3  une action de la file refusée par la limite (`dansFile`) ⇒ « Refusé : Republier · N° B12 · limite de l'heure » dans
-//       « Ce qu'il a fait », jamais dit à voix haute ;
+//       la fiche dit « En pause jusqu'à HH:MM · trop de requêtes · rien à faire, ça reprend seul », l'heure est celle POSÉE ;
+//       le même refus ne se redit pas ;
+//   R3  une action de la file refusée PENDANT la pause 429 (`dansFile`) ⇒ « Refusé : Republier · N° B12 · pause Vinted » (jamais
+//       « limite de l'heure » : le compteur est à 0/50, revue #2128), jamais dit à voix haute ; hors pause, le compteur
+//       VRAIMENT plein (`compterActionUn`, 50 places) ⇒ « limite de l'heure » ET « Actions cette heure : 50/50 » (R3b) ;
+//   R9  l'anneau de focus : « Pourquoi ? » touché au doigt/à la souris ⇒ aucun anneau (`:focus-visible` faux) ; au clavier
+//       (Entrée) ⇒ l'anneau (revue #2128) ;
 //   R4  « Tout arrêter » (`poserToutArrete`) ⇒ dit, et « Tout est arrêté : touche Reprendre » ;
 //   R5  PAS SU : la santé du compte illisible ⇒ « Ce que je fais : pas su » et « Actions cette heure : pas su » (jamais « tout
 //       va bien », jamais « 0/50 ») ; le journal illisible ⇒ « Journal : pas su » ;
@@ -55,7 +59,10 @@ async function ecouter(pg, ms) {
 }
 const photo = async (pg, n) => { fs.mkdirSync(SORTIE, { recursive: true }); await pg.screenshot({ path: path.join(SORTIE, n + '.png') }); };
 const toucherRobot = (pg) => pg.evaluate(() => { const r = document.querySelector('vrm-robot').shadowRoot; r.querySelector('[data-bot]').click(); });
-const toucher = (pg, sel) => pg.evaluate((s) => { const r = document.querySelector('vrm-robot').shadowRoot; const b = r.querySelector(s); if (b) b.click(); return !!b; }, sel);
+const toucherJs = (pg, sel) => pg.evaluate((s) => { const r = document.querySelector('vrm-robot').shadowRoot; const b = r.querySelector(s); if (b) b.click(); return !!b; }, sel);
+// Un VRAI toucher (pointeur : mousedown/up au centre du bouton), comme son doigt — pas un `.click()` de script.
+const toucher = async (pg, sel) => { try { await pg.locator('vrm-robot ' + sel).first().click({ timeout: 3000 }); return true; } catch (_) { return toucherJs(pg, sel); } };
+const anneau = (pg) => pg.evaluate(() => { const r = document.querySelector('vrm-robot').shadowRoot; const a = r.activeElement; return { sur: a ? (a.getAttribute('data-rj-pourquoi') != null ? 'pourquoi' : a.hasAttribute('data-rj') ? 'fiche' : a.tagName) : '', visible: !!(a && a.matches(':focus-visible') && getComputedStyle(a).outlineStyle !== 'none') }; });
 let VERSION = '';
 const hm = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 
@@ -109,7 +116,7 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           await attendre(t.pg, (x) => x.dit === 'Allumé sur Vinted · shop_sophie', 9000); await attendre(t.pg, (x) => !x.parle, 9000);
           await m.f.ctx.poserPauseVinted(429, 'api');
           const p = (await m.f.ctx.chrome.storage.local.get('vrmPauseVinted')).vrmPauseVinted || {};
-          const attendu = `Vinted : trop de requêtes · pause jusqu’à ${hm(p.jusqua)}`;
+          const attendu = `Vinted : trop de requêtes · pause jusqu’à ${hm(p.jusqua)} · rien à faire, ça reprend seul`;
           const e = await attendre(t.pg, (x) => x.dit === attendu, 8000);
           dit(!!e && e.dit === attendu, `R2 ${V.nom} : 429 ⇒ il le dit : « ${attendu} »`, e && e.dit);
           await t.pg.waitForTimeout(250); await photo(t.pg, `r2-${V.nom}-pause-dite`);
@@ -118,18 +125,21 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
           await m.f.ctx.poserPauseVinted(429, 'api');
           const vus = await ecouter(t.pg, 2500);
           dit(!vus.some((x) => /trop de requêtes/.test(x)), `R2 ${V.nom} : le même refus ne se redit pas`, JSON.stringify(vus));
-          // R3 une action de la file refusée par la limite
+          // R3 une action de la file refusée PENDANT la pause (la porte répond « plafond » : la raison dite est la pause)
           await m.f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: P.UID, num: 'B12' }, async () => ({ ok: false, code: 'plafond', error: '50 actions sur ce compte dans l’heure' }));
           const vus3 = await ecouter(t.pg, 2000);
           dit(!vus3.some((x) => /Refusé/.test(x)), `R3 ${V.nom} : une action refusée n'est pas dite à voix haute`, JSON.stringify(vus3));
           await toucherRobot(t.pg);
           const f = await attendre(t.pg, (x) => x.fiche && !!x.maintenant, 8000);
-          const mt = `En pause jusqu’à ${hm(p.jusqua)} · trop de requêtes`;
+          const mt = `En pause jusqu’à ${hm(p.jusqua)} · trop de requêtes · rien à faire, ça reprend seul`;
           dit(!!f && f.maintenant === mt, `R2 ${V.nom} : la fiche ⇒ « ${mt} »`, f && f.maintenant);
           await toucher(t.pg, '[data-rj-pourquoi]');
           const f2 = await attendre(t.pg, (x) => x.journal.length >= 2, 4000);
           const j = f2 ? f2.journal : [];
-          dit(j.some((x) => /Refusé : Republier · N° B12 · limite de l’heure/.test(x)), `R3 ${V.nom} : « Refusé : Republier · N° B12 · limite de l'heure » dans « Ce qu'il a fait »`, JSON.stringify(j));
+          dit(j.some((x) => /Refusé : Republier · N° B12 · pause Vinted/.test(x)), `R3 ${V.nom} : refus pendant la pause 429 ⇒ « Refusé : Republier · N° B12 · pause Vinted »`, JSON.stringify(j));
+          dit(!j.some((x) => /limite de l’heure/.test(x)) && f2 && f2.details.includes('Actions cette heure : 0/50'), `R3 ${V.nom} : jamais « limite de l'heure » à côté de « Actions cette heure : 0/50 »`, f2 && JSON.stringify([j, f2.details]));
+          const an = await anneau(t.pg);
+          dit(!an.visible, `R9 ${V.nom} : « Pourquoi ? » touché ⇒ aucun anneau de focus`, JSON.stringify(an));
           dit(j.some((x) => x.includes(attendu)), `R2 ${V.nom} : la pause est dans « Ce qu'il a fait », avec son heure`, JSON.stringify(j));
           dit(f2 && f2.details.includes(`Pause Vinted (trop de requêtes) jusqu’à ${hm(p.jusqua)}`), `R2 ${V.nom} : « Pourquoi ? » ⇒ la pause et son heure`, f2 && JSON.stringify(f2.details));
           await t.pg.waitForTimeout(250); await photo(t.pg, `r2-${V.nom}-pourquoi`);
@@ -167,6 +177,32 @@ const VUES = [{ nom: '1512', largeur: 1512, hauteur: 900 }, { nom: '390-orion', 
         await toucherRobot(t.pg); await attendre(t.pg, (x) => x.fiche, 8000); await toucher(t.pg, '[data-rj-pourquoi]');
         const e = await attendre(t.pg, (x) => x.journalEtat === 'passu', 4000);
         dit(!!e && e.journalEtat === 'passu', 'R5 journal illisible ⇒ « Journal : pas su » (jamais « Rien noté »)', e && e.journalEtat);
+      } finally { await t.fermer(); } }
+    // ── R3b hors pause, le compteur VRAIMENT plein ⇒ « limite de l'heure » et « 50/50 » ; R9 l'anneau au clavier seulement
+    { const m = await monde(); const t = await P.ouvrir(nav, m, Object.assign({}, CFG));
+      try {
+        await attendre(t.pg, (x) => x.dit === 'Allumé sur Vinted · shop_sophie', 9000); await attendre(t.pg, (x) => !x.parle, 9000);
+        const c = await m.f.ctx.compterActionUn(P.UID, 50, 50);
+        dit(!!c && c.ok === true, 'R3b le compteur de l’heure rempli par la VRAIE porte (50 places)', JSON.stringify(c));
+        await m.f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: P.UID, num: 'B12' }, async () => ({ ok: false, code: 'plafond', error: '50 actions sur ce compte dans l’heure' }));
+        await toucher(t.pg, '[data-bot]');
+        await attendre(t.pg, (x) => x.fiche && !!x.maintenant, 8000);
+        const a0 = await anneau(t.pg);
+        dit(!a0.visible, 'R9 la fiche ouverte d’un toucher ⇒ aucun anneau de focus', JSON.stringify(a0));
+        await toucher(t.pg, '[data-rj-pourquoi]');
+        const f = await attendre(t.pg, (x) => x.journal.length >= 1 && x.details.length > 0, 4000);
+        dit(!!f && f.journal.some((x) => /Refusé : Republier · N° B12 · limite de l’heure/.test(x)), 'R3b hors pause ⇒ « Refusé : Republier · N° B12 · limite de l’heure »', f && JSON.stringify(f.journal));
+        dit(!!f && f.details.includes('Actions cette heure : 50/50'), 'R3b … et « Actions cette heure : 50/50 » (la même source)', f && JSON.stringify(f.details));
+        const a1 = await anneau(t.pg);
+        dit(!a1.visible, 'R9 « Pourquoi ? » touché ⇒ aucun anneau de focus', JSON.stringify(a1));
+        await photo(t.pg, 'r3b-1512-limite');
+        // Au clavier : « Pourquoi ? » pris au clavier et Entrée ⇒ l'anneau est là (et le focus reste sur « Pourquoi ? »).
+        await t.pg.evaluate(() => { document.querySelector('vrm-robot').shadowRoot.querySelector('[data-rj-pourquoi]').focus(); });
+        await t.pg.keyboard.press('Enter');
+        await t.pg.waitForTimeout(700);   // après le redessin de la fiche (relecture) : le focus et l'anneau restent
+        const a2 = await anneau(t.pg);
+        dit(a2.sur === 'pourquoi' && a2.visible, 'R9 au clavier (Entrée) ⇒ l’anneau de focus sur « Pourquoi ? »', JSON.stringify(a2));
+        await photo(t.pg, 'r9-1512-clavier');
       } finally { await t.fermer(); } }
     // ── R6 « Seulement les ventes » ⇒ il se tait
     { const m = await monde({ store: { vrmRobot: 'ventes' } }); const t = await P.ouvrir(nav, m, Object.assign({}, CFG));

@@ -42,7 +42,7 @@ export { manquesDepot, photosDepot, payloadDepot, ordreRelu, ordrePhotos, grille
 export { poserSourceVend } from './src/profilVendeur.js';
 export { defautsFavorisSansOffre } from './src/favorisDefauts.js';
 export { rfSuivante, rfPhrases, rfLue, rfCodeArret, rfDans, RF_ECART_MIN, RF_MAINTENANT_MS, RF_PREMIER_S, RF_CODES_ARRET } from './src/robotFavoris.js';
-export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX } from './src/robotJournal.js';
+export { rjNoter, rjLu, rjFait, rjPhrase, rjParle, rjRaisonRefus, rjMaintenant, rjDetails, rjTexte, rjHeure, RJ_VUS, RJ_MAX } from './src/robotJournal.js';
 export { default as RJ_FR } from './src/i18n/langues/fr/robotJournal.js';
 export { default as RJ_EN } from './src/i18n/langues/en/robotJournal.js';
 export { default as RJ_ES } from './src/i18n/langues/es/robotJournal.js';

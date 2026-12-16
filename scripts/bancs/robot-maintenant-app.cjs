@@ -6,7 +6,7 @@ require('./_porte-banc.cjs');
 //  L'app RENDUE (dist/), base INVENTÉE (dépôt public) : un ordinateur ALLUMÉ dont la présence porte `data.robot` tel que
 //  l'extension le pose (`robotPourPresence`). Il juge (data-* et nombres rendus) :
 //    A1  la phrase la plus urgente : un compte EN PAUSE l'emporte sur « rien en cours » ⇒ « shop_sophie · En pause jusqu’à
-//        HH:MM · trop de requêtes » (l'heure = `v.h` posé, en heure de Paris) ; data-rj-app-ton = attente ;
+//        HH:MM · trop de requêtes · rien à faire, ça reprend seul » (l'heure = `v.h` posé, en heure de Paris) ; data-rj-app-ton = attente ;
 //    A2  « Pourquoi ? » : les chiffres (« Actions cette heure : 3/50 », « Pause Vinted (trop de requêtes) jusqu’à HH:MM »),
 //        « Vu à HH:MM », et « Ce qu’il a fait » : les faits avec LEUR heure (« Refusé : Republier · N° B12 · limite de l’heure »)
 //    A3  une phrase inconnue de la règle (forme d'une autre version) ⇒ « Ce que je fais : pas su », jamais « tout va bien » ;
@@ -86,7 +86,7 @@ async function ouvrir(nav, { W, sombre, b, lectures, url = '/?tab=adistance' }) 
       const { ctx, pg, erreurs } = await ouvrir(nav, { W, sombre, b, lectures });
       try {
         let e = await pg.evaluate(LIRE);
-        const attendu = `En pause jusqu’à ${hParis(PAUSE_H)} · trop de requêtes`;
+        const attendu = `En pause jusqu’à ${hParis(PAUSE_H)} · trop de requêtes · rien à faire, ça reprend seul`;
         dit(e.la && e.ecran && e.titre === attendu && e.compte === 'shop_sophie' && e.ton === 'attente', `A1 ${nom} : Mes comptes, en tête, VISIBLE : « ${attendu} » · shop_sophie (le plus urgent, l’heure posée)`, e);
         dit(e.la && !e.coupe, `A1 ${nom} : la phrase n’est pas coupée (l’heure se lit)`, e);
         await pg.screenshot({ path: path.join(SHOTS, `a1-${nom}.png`) });

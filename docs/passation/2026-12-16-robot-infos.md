@@ -64,3 +64,21 @@ Les ventes détectées par e-mail sont côté serveur (`api/email-inbound`) : pa
 ## 5. Geste de Julien
 
 Installer l'extension 5.670.0 (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`).
+
+## Revue de la PR #2128 (16 déc., coordinateur) — corrigé avant la fusion
+
+1. **Contradiction « 0/50 » à côté de « limite de l'heure »** : deux causes. (a) Un refus PENDANT une pause 429/403 se disait
+   « limite de l'heure » (le code de la porte) : la raison vient maintenant de la même source que la pause
+   (`rjRaisonRefus` dans `src/robotJournal.js`, appelée par `finirEntreeFile` avec `pauseVinted()` lue au moment du refus) ⇒
+   « pause Vinted ». Les raisons propres (son geste, arrêt, vérification, compte de l'onglet) restent les siennes. (b) La fiche
+   lisait les compteurs par la mémoire de 30 s de `santeComptes` : `robotEtat` la vide avant de lire (« 50/50 » à côté du
+   refus « limite de l'heure »). Bancs : R3 (refus pendant la pause ⇒ « pause Vinted », jamais « limite de l'heure ») et R3b
+   (compteur VRAIMENT plein par `compterActionUn` ⇒ « limite de l'heure » ET « 50/50 ») ; audit J3 + mutation
+   `refus-pause-oublie`.
+2. **La pause dit quoi faire** : « En pause jusqu'à HH:MM · trop de requêtes · rien à faire, ça reprend seul » (fiche, bulle,
+   journal ; 5 langues).
+3. **Anneau de focus au clavier seulement** : après un toucher, le focus va à la fiche (sans anneau) ; au clavier il reste sur
+   « Pourquoi ? » ; une fiche redessinée (relecture 15 s) garde le focus. Banc R9 (toucher réel ⇒ pas d'anneau ; Entrée ⇒ anneau).
+4. « Le temps réel ne répond pas : VRM regarde toutes les 2 s pendant un geste » (À distance) **n'est pas de cette PR** (déjà sur
+   `main`, `adist.rt.sondage`) : laissé tel quel, signalé.
+Preuve : le banc complet sur l'extension d'avant ces corrections ⇒ 20 rouges ; après ⇒ 70 verts.

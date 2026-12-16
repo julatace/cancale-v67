@@ -6,8 +6,10 @@
 // Cet audit EXÉCUTE le vrai background.js (scripts/_fond-vm.cjs), sans navigateur (le rendu : scripts/bancs/robot-journal.cjs) :
 //   J1  Vinted répond 429 (`poserPauseVinted`) ⇒ UN fait `pause` dont l'heure EST celle de la pause posée ; la même pause
 //       reposée ne fait pas un second fait (×2, même id) ;
-//   J2  « Maintenant » (`robotEtat`) ⇒ « En pause jusqu'à HH:MM · trop de requêtes » (l'heure de la pause) ; à dire une fois ;
-//   J3  une action de la file refusée par la limite (`dansFile`) ⇒ fait `action` {refusee, N°, plafond} ; jamais à dire ;
+//   J2  « Maintenant » (`robotEtat`) ⇒ « En pause jusqu'à HH:MM · trop de requêtes · rien à faire, ça reprend seul » (l'heure de
+//       la pause) ; à dire une fois ;
+//   J3  une action de la file refusée PENDANT la pause (la porte dit `plafond`) ⇒ fait `action` {refusee, N°, pause} — la raison
+//       vient de la même source que la pause (revue #2128), jamais « limite de l'heure » ; jamais à dire ;
 //   J4  santé illisible ⇒ « Ce que je fais : pas su » et « Actions cette heure : pas su » (jamais « tout va bien », jamais 0) ;
 //   J5  journal illisible ⇒ journal `null` (« Journal : pas su »), aucun fait inventé ;
 //   J6  la présence (`robotPourPresence`) se relit par la règle de l'app (`rjPresenceLue`) SANS rien perdre : la phrase du
@@ -21,7 +23,10 @@ const arg = (n) => { const i = process.argv.indexOf('--' + n); return i >= 0 ? p
 let BG = arg('src') || process.env.AUDIT_BG || path.join(__dirname, '..', 'vinted-sync-extension', 'background.js');
 const MUTATIONS = {
   'pause-muette': ["sansRejet(noterRobot('pause',", "if (false) sansRejet(noterRobot('pause',"],
-  'tout-va-bien': ['if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (s === null || s === void 0 || x.pause === void 0)) return { cle: "m_passu", v: {}, ton: "passu" };', 'if (!fi) return { cle: "m_passu", v: {}, ton: "passu" };'],
+  // (indépendant du nom que l'empaqueteur donne aux variables : « s », « s2 »…)
+  'tout-va-bien': ['if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (', 'if (!fi || false && ('],
+  // Le refus pendant la pause redevient « limite de l'heure » (revue #2128).
+  'refus-pause-oublie': ["e.site === 'vinted' && pauseIci === true", 'false'],
   'parle-tout': ['var rjParle = (e) => !!e && RJ_PARLE.includes(e.k);', 'var rjParle = (e) => !!e;'],
   // La règle de l'APP (src/robotJournal.js, celle qui relit la présence) : une clé à chiffres (« m_pause_429 ») refusée.
   'cle-sans-chiffre': ["/^[a-z][a-z0-9_]{1,40}$/.test(String(p.cle || ''))", "/^[a-z_]{2,40}$/.test(String(p.cle || ''))", 'src'],
@@ -79,14 +84,14 @@ const journal = async (f) => { for (let i = 0; i < 30; i++) { const j = await f.
     dit(j2.length === 1 && j2[0].id === (e[0] || {}).id, 'J1 la même pause reposée ⇒ même fait (même id : jamais redit)', j2);
     const r = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
     const pp = await f.ctx.pauseVinted();
-    dit(r && r.maintenant && r.maintenant.texte === `En pause jusqu’à ${hm(pp.jusqua)} · trop de requêtes`, 'J2 « Maintenant » ⇒ « En pause jusqu’à HH:MM · trop de requêtes » (l’heure de la pause)', r && r.maintenant);
-    dit(r && r.aDire.length === 1 && r.aDire[0].texte === `Vinted : trop de requêtes · pause jusqu’à ${hm(Number(e[0] && e[0].v.h))}`, 'J2 la pause est à dire, une fois', r && r.aDire);
+    dit(r && r.maintenant && r.maintenant.texte === `En pause jusqu’à ${hm(pp.jusqua)} · trop de requêtes · rien à faire, ça reprend seul`, 'J2 « Maintenant » ⇒ « En pause jusqu’à HH:MM · trop de requêtes · rien à faire, ça reprend seul »', r && r.maintenant);
+    dit(r && r.aDire.length === 1 && r.aDire[0].texte === `Vinted : trop de requêtes · pause jusqu’à ${hm(Number(e[0] && e[0].v.h))} · rien à faire, ça reprend seul`, 'J2 la pause est à dire, une fois', r && r.aDire);
     await f.ctx.dansFile({ sorte: 'republier', site: 'vinted', uid: UID, num: 'B12' }, async () => ({ ok: false, code: 'plafond', error: 'limite' }));
     const j3 = await f.ctx.lireJournalRobot();
     const a = j3.find((x) => x.k === 'action');
-    dit(!!a && a.v.s === 'republier' && a.v.i === 'refusee' && a.v.n === 'B12' && a.v.r === 'plafond', 'J3 action refusée ⇒ fait « action » {republier, refusee, B12, plafond}', a);
+    dit(!!a && a.v.s === 'republier' && a.v.i === 'refusee' && a.v.n === 'B12' && a.v.r === 'pause', 'J3 action refusée pendant la pause ⇒ fait « action » {republier, refusee, B12, pause}', a);
     const r3 = await f.ctx.robotEtat('https://www.vinted.fr/member/' + UID, 1, 'fr');
-    dit(!!r3 && !r3.aDire.some((x) => x.k === 'action') && r3.journal.some((x) => x.texte === 'Refusé : Republier · N° B12 · limite de l’heure'), 'J3 jamais à dire, mais dans « Ce qu’il a fait »', r3 && { aDire: r3.aDire, journal: r3.journal.map((x) => x.texte) });
+    dit(!!r3 && !r3.aDire.some((x) => x.k === 'action') && r3.journal.some((x) => x.texte === 'Refusé : Republier · N° B12 · pause Vinted'), 'J3 jamais à dire, mais dans « Ce qu’il a fait » (« pause Vinted »)', r3 && { aDire: r3.aDire, journal: r3.journal.map((x) => x.texte) });
     // J6 la présence relue par la règle de l'app.
     const pres = await f.ctx.robotPourPresence([{ site: 'vinted', id: UID, nom: 'banc_sophie' }]);
     const { rjPresenceLue } = await import(REGLE);
