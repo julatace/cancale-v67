@@ -9874,6 +9874,8 @@ const carrierKey = (raw) => {
   if (/\bdhl\b/.test(s)) return 'dhl';
   if (/\bfedex\b/.test(s)) return 'fedex';
   if (/amazon/.test(s)) return 'amazon';
+  // (16 déc.) « Pickup » seul = le réseau Chronopost (la règle commune `cleTransporteur`, src/transporteursVisuels.js) ; après les marques.
+  if (/pickup/.test(s)) return 'chronopost';
   if (/autre|generic/.test(s)) return 'autre';
   return null;
 };

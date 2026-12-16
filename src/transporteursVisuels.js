@@ -155,7 +155,7 @@ export function cleTransporteur(raw) {
   // Relay). Le logo montré est celui du bordereau : Mondial Relay. Une clé `inpost` rangée avant est relue ici.
   if (/mondial|inpost/.test(s)) return 'mondialrelay';
   if (/shop ?2 ?shop/.test(s)) return 'shop2shop';
-  if (/chrono|pickup/.test(s)) return 'chronopost';
+  if (/chrono/.test(s)) return 'chronopost';
   if (/relais ?colis/.test(s)) return 'relaiscolis';
   if (/colis ?prive/.test(s)) return 'colisprive';
   if (/coliss|la ?poste|laposte/.test(s)) return 'colissimo';
@@ -171,6 +171,10 @@ export function cleTransporteur(raw) {
   // (1er déc., achats-suivi-complet) Les codes de trajet Vinted d'un achat venu d'ailleurs (mesurés : « BRT-SHOP-IT », « SEUR-SHOP-ES »).
   if (/^brt\b/.test(s)) return 'brt';
   if (/^seur\b/.test(s)) return 'seur';
+  // (16 déc., transporteurs des achats) « Pickup » SEUL est le réseau de Chronopost (Chronopost Pickup) ; il passait AVANT les autres
+  // marques et « DPD Pickup » (le réseau de relais de DPD, écrit par Vinted pour un achat venu d'Allemagne ou de Belgique) devenait
+  // Chronopost. Une marque nommée gagne toujours ; « pickup » ne décide qu'en dernier.
+  if (/pickup/.test(s)) return 'chronopost';
   return null;
 }
 

@@ -306,5 +306,7 @@ html:root:root body .av3-tt .av3-tt-rangee { display: grid !important; grid-temp
 .av3-tt-date, .av3-tt-etat { color: var(--n-encre-2); }
 .av3-tt-point .n-v4-relais-ic { flex: none; color: var(--n-encre-2); }
 .av3-tt-point .n-v4-relais-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* (16 déc.) « Pas encore dit » / « Point pas encore connu » : écrits, discrets (la raison au survol). */
+.av3-tt-pas-dit { color: var(--n-encre-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 1279px) { .av3-tt-tete, html:root:root body .av3-tt .av3-tt-rangee { grid-template-columns: minmax(0, 3fr) 84px minmax(0, 1.5fr) minmax(0, 1.4fr) 72px !important; } .av3-tt-etat { display: none !important; } }
 }

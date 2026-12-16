@@ -24,6 +24,7 @@ export default {
   "av.codeRetrait": "Code de retrait",
   "av.codePasLu": "Code pas encore lu",
   "av.pointRelais": "Point relais",
+  "av.pointPasConnu": "Ni Vinted ni le transporteur n’ont encore donné le point de ce colis : il s’affiche dès qu’il est lu, jamais deviné.",
   "av.aVerifier": {"one": "{n} colis à vérifier", "other": "{n} colis à vérifier"},
   "av.aVerifier.art": {"one": "{n} colis à vérifier", "other": "{n} colis à vérifier"},
   "av.rienIci": "Rien ici pour l’instant.",

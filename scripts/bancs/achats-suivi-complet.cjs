@@ -129,34 +129,45 @@ const relevePR = (sel) => {
       const tel = W < 600;
       const { ctx, pg, erreurs } = await monter(nav, W, th, b, '/?tab=achats');
       if (!tel) {
-        const vu = await attendre(pg, (tx) => !!document.querySelector(`[data-achats-tableau] [data-achat-tx="${tx}"]`), 45000, String(A.brt.tx));
+        // (16 déc.) Depuis le 13 déc. la « Liste » de l'ordinateur est le tableau d'AchatsV3 (`[data-av-tt-rangee]`, une rangée par
+        // achat de la case ouverte : « En cours »). Chaque rangée dit SON transporteur (logo + nom) ou « Pas encore dit » + SA raison,
+        // et SON point : celui que Vinted écrit pour l'expédition (`vinted`), celui du COLIS lu chez le transporteur par SON n°
+        // (`colis`), sinon « Point pas encore connu » — jamais une case muette.
+        const COURS = ['brt', 'seur', 'pro', 'mr1', 'chrono', 'rien', 'paye'];
+        const vu = await attendre(pg, (tx) => !!document.querySelector(`[data-av-tt-rangee][data-av-tuile="${tx}"]`), 45000, String(A.brt.tx));
         await pg.waitForTimeout(1200);
-        const T = await pg.evaluate((txs) => txs.map((tx) => { const r = document.querySelector(`[data-achats-tableau] [data-achat-tx="${tx}"]`); if (!r) return { tx, absent: true };
-          const c = r.querySelector('[data-tt-col="transporteur"]'); const t = c && c.querySelector('[data-achat-transporteur]');
-          return { tx, cle: t ? t.getAttribute('data-achat-transporteur') : null, raison: t ? t.getAttribute('data-achat-transporteur-raison') : null, logo: !!(t && t.querySelector('svg')), txt: c ? c.textContent.replace(/\s+/g, ' ').trim() : '' }; }),
-          Object.keys(A).filter((k) => k !== 'remb').map((k) => String(A[k].tx)));   // le remboursé est « Annulé » : caché par défaut (filtre Statut)
+        const T = await pg.evaluate((txs) => txs.map((tx) => { const r = document.querySelector(`[data-av-tt-rangee][data-av-tuile="${tx}"]`); if (!r) return { tx, absent: true };
+          const c = r.querySelector('.av3-tt-transp'); const p = r.querySelector('.av3-tt-point');
+          return { tx, cle: c ? c.getAttribute('data-av-transport') : null, raison: c ? c.getAttribute('data-av-transport-raison') : null, logo: !!(c && c.querySelector('svg')), txt: c ? c.textContent.replace(/\s+/g, ' ').trim() : '',
+            point: p ? p.getAttribute('data-av-relais') : null, pointTxt: p ? p.textContent.replace(/\s+/g, ' ').trim() : '', pointTitre: p ? (p.getAttribute('title') || '') : '' }; }),
+          COURS.map((k) => String(A[k].tx)));
         const de = (k) => T.find((x) => x.tx === String(A[k].tx)) || {};
-        dit(vu && T.every((x) => !x.absent && x.cle && x.logo && x.txt), `C1 les 12 achats visibles du tableau disent leur transporteur (logo + mot), aucune case vide (${T.filter((x) => x.cle).length}/12 visibles ; le remboursé est rangé « Annulé »)`, T.filter((x) => !(x.cle && x.logo && x.txt)));
-        dit(de('brt').cle === 'brt' && /BRT/.test(de('brt').txt) && de('seur').cle === 'seur' && /SEUR/.test(de('seur').txt), `C1 codes Vinted : BRT et SEUR avec leur logo (« ${de('brt').txt} », « ${de('seur').txt} »)`, [de('brt'), de('seur')]);
+        dit(vu && T.every((x) => !x.absent && x.txt), `C1 les ${COURS.length} achats en cours de la Liste disent leur transporteur, aucune case vide`, T.filter((x) => x.absent || !x.txt));
+        dit(de('brt').cle === 'brt' && de('brt').logo && /BRT/.test(de('brt').txt) && de('seur').cle === 'seur' && de('seur').logo && /SEUR/.test(de('seur').txt), `C1 codes Vinted : BRT et SEUR avec leur logo (« ${de('brt').txt} », « ${de('seur').txt} »)`, [de('brt'), de('seur')]);
         dit(!T.some((x) => /PRO-CARRIER/i.test(x.txt)) && /Irlande/.test(de('pro').txt), `C1 « PRO-CARRIER » jamais écrit : « ${de('pro').txt} »`, de('pro'));
-        dit(de('vg1').cle === 'vinted' && de('mr1').cle === 'mondialrelay' && de('chrono').cle === 'chronopost', 'C1 Vinted Go (le transporteur qui a répondu), Mondial Relay, Chronopost', [de('vg1'), de('mr1'), de('chrono')]);
-        dit(de('rien').cle === 'pas-dit' && de('rien').raison === 'suivi-pas-lu' && de('paye').cle === 'pas-dit' && de('paye').raison === 'pas-expedie', 'C1 « Pas encore dit » et SA raison (suivi pas lu · pas expédié)', [de('rien'), de('paye')]);
-        await pg.evaluate(() => { const t = document.querySelector('[data-achats-tableau]'); if (t) t.scrollIntoView({ block: 'start' }); });
+        dit(de('mr1').cle === 'mondialrelay' && de('chrono').cle === 'chronopost', 'C1 Mondial Relay, Chronopost', [de('mr1'), de('chrono')]);
+        dit(de('rien').cle === 'pas-dit' && de('rien').raison === 'suivi-pas-lu' && /pas encore dit/i.test(de('rien').txt) && de('paye').cle === 'pas-dit' && de('paye').raison === 'pas-expedie', 'C1 « Pas encore dit » et SA raison (suivi pas lu · pas expédié)', [de('rien'), de('paye')]);
+        dit(de('chrono').point === 'vinted' && /Relais Banc/.test(de('chrono').pointTxt) && /35000 Rennes/.test(de('chrono').pointTxt), `C1 point d'arrivée écrit par Vinted pour SA commande, avec sa ville : « ${de('chrono').pointTxt} »`, de('chrono'));
+        dit(de('mr1').point === 'colis' && /tabac du banc/i.test(de('mr1').pointTxt) && /22100/.test(de('mr1').pointTxt), `C1 point lu chez le transporteur par SON n° (aucun e-mail) : « ${de('mr1').pointTxt} »`, de('mr1'));
+        dit(de('rien').point === 'inconnu' && /pas encore connu/i.test(de('rien').pointTxt) && de('rien').pointTitre.length > 20 && de('brt').point === 'inconnu', `C1 point inconnu ⇒ « ${de('rien').pointTxt} », la raison au survol — jamais deviné`, [de('rien'), de('brt')]);
+        await pg.evaluate((tx) => { const t = document.querySelector(`[data-av-tt-rangee][data-av-tuile="${tx}"]`); if (t) t.scrollIntoView({ block: 'center' }); }, String(A.mr1.tx));
         await pg.waitForTimeout(400);
         await pg.screenshot({ path: path.join(SHOTS, `tableau-${W}-${th}.png`) });
       } else {
-        // (3 déc., train) Depuis #1664 (« Achats comme Kops ») le téléphone montre une CARTE par achat (`.ak-carte-tel`) : on y lit
-        // le même transporteur et la même raison (la rangée d'avant reste acceptée).
-        const trouve = async (tx) => { for (let i = 0; i < 30; i++) { const okk = await pg.evaluate((t) => { const e = document.querySelector(`.ak-carte-tel[data-achat-tx="${t}"], .vrm-buy-row[data-achat-tx="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } window.scrollBy(0, 600); document.querySelectorAll('*').forEach((x) => { if (x.scrollHeight > x.clientHeight + 50 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) x.scrollTop += 600; }); return false; }, tx); if (okk) return true; await pg.waitForTimeout(250); } return false; };
-        const ligne = (tx) => pg.evaluate((t) => { const e = document.querySelector(`.ak-carte-tel[data-achat-tx="${t}"], .vrm-buy-row[data-achat-tx="${t}"]`); const q = e && e.querySelector('[data-achat-transporteur]'); return q ? { cle: q.getAttribute('data-achat-transporteur'), raison: q.getAttribute('data-achat-transporteur-raison'), txt: q.textContent.replace(/\s+/g, ' ').trim(), logo: !!q.querySelector('svg') } : null; }, tx);
+        // (16 déc.) Au téléphone, la rangée v4 d'Achats (`[data-av-tuile]`) porte la ligne du transport : logo + transporteur
+        // (« Transporteur inconnu » sinon) et le point d'arrivée (« Point pas encore connu » pour un achat en route sans point lu).
+        const trouve = async (tx) => { for (let i = 0; i < 30; i++) { const okk = await pg.evaluate((t) => { const e = document.querySelector(`[data-av-tuile="${t}"]`); if (e) { e.scrollIntoView({ block: 'center' }); return true; } window.scrollBy(0, 600); return false; }, tx).catch(() => false); if (okk) return true; await pg.waitForTimeout(400); } return false; };
+        const ligne = (tx) => pg.evaluate((t) => { const e = document.querySelector(`[data-av-tuile="${t}"]`); const q = e && e.querySelector('[data-av-transport]'); const r = e && e.querySelector('[data-av-relais]');
+          return q ? { cle: q.getAttribute('data-av-transport'), txt: q.textContent.replace(/\s+/g, ' ').trim(), logo: !!q.querySelector('svg'), point: r ? (r.getAttribute('data-av-relais') || 'lu') : '', pointTxt: r ? r.textContent.replace(/\s+/g, ' ').trim() : '' } : null; }, tx);
         const R = {};
-        for (const k of ['brt', 'seur', 'rien', 'paye', 'pro']) { await trouve(String(A[k].tx)); R[k] = await ligne(String(A[k].tx)); }
+        for (const k of ['brt', 'seur', 'rien', 'chrono', 'pro']) { await trouve(String(A[k].tx)); R[k] = await ligne(String(A[k].tx)); }
         dit(R.brt && R.brt.cle === 'brt' && R.brt.logo && R.seur && R.seur.cle === 'seur', `C2 tél. : BRT et SEUR sur la rangée (« ${R.brt && R.brt.txt} »)`, R);
-        dit(R.rien && R.rien.cle === 'pas-dit' && /pas encore dit/i.test(R.rien.txt) && R.paye && R.paye.raison === 'pas-expedie', `C2 tél. : « ${R.rien && R.rien.txt} » sur la rangée sans suivi (raison dite)`, R);
+        dit(R.rien && R.rien.cle === '' && /inconnu/i.test(R.rien.txt) && R.rien.point === 'inconnu' && /pas encore connu/i.test(R.rien.pointTxt), `C2 tél. : « ${R.rien && R.rien.txt} » sur la rangée sans suivi, point pas encore connu`, R.rien);
+        dit(R.chrono && R.chrono.point === 'lu' && /Relais Banc/.test(R.chrono.pointTxt), `C2 tél. : le point d'arrivée de SA commande (« ${R.chrono && R.chrono.pointTxt} »)`, R.chrono);
         dit(R.pro && !/PRO-CARRIER/i.test(R.pro.txt), 'C2 tél. : « PRO-CARRIER » jamais écrit', R.pro);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth);
         dit(deb <= 0, `tél. : aucun défilement horizontal (${deb})`);
-        await pg.evaluate((t) => { const e = document.querySelector(`.ak-carte-tel[data-achat-tx="${t}"], .vrm-buy-row[data-achat-tx="${t}"]`); if (e) e.scrollIntoView({ block: 'center' }); }, String(A.rien.tx));
+        await pg.evaluate((t) => { const e = document.querySelector(`[data-av-tuile="${t}"]`); if (e) e.scrollIntoView({ block: 'center' }); }, String(A.rien.tx));
         await pg.waitForTimeout(300);
         await pg.screenshot({ path: path.join(SHOTS, `rangees-${W}-${th}.png`) });
       }

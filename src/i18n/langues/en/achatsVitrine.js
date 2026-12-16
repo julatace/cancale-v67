@@ -24,6 +24,7 @@ export default {
   "av.codeRetrait": "Pickup code",
   "av.codePasLu": "Code not read yet",
   "av.pointRelais": "Pickup point",
+  "av.pointPasConnu": "Neither Vinted nor the carrier has given this parcel’s point yet: it shows as soon as it is read, never guessed.",
   "av.aVerifier": {"one": "{n} parcel to check", "other": "{n} parcels to check"},
   "av.aVerifier.art": {"one": "{n} parcel to check", "other": "{n} parcels to check"},
   "av.rienIci": "Nothing here for now.",

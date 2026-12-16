@@ -24,6 +24,7 @@ export default {
   "av.codeRetrait": "Codice di ritiro",
   "av.codePasLu": "Codice non ancora letto",
   "av.pointRelais": "Punto di ritiro",
+  "av.pointPasConnu": "Né Vinted né il corriere hanno ancora indicato il punto di questo pacco: appare appena viene letto, mai indovinato.",
   "av.aVerifier": {"one": "{n} pacco da verificare", "other": "{n} pacchi da verificare"},
   "av.aVerifier.art": {"one": "{n} pacco da verificare", "other": "{n} pacchi da verificare"},
   "av.rienIci": "Niente qui per ora.",

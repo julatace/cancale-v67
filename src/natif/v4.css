@@ -631,6 +631,7 @@
   :root:root body .n-v4-transport-tr { display: flex !important; align-items: center !important; gap: 8px !important; flex: 0 1 auto !important; min-width: 0 !important; }
   :root:root body .n-v4-transport-tr > :first-child { flex: none !important; }
   :root:root body .n-v4-transport-inconnu { color: var(--n-v3-gris) !important; font-weight: 400 !important; }
+  :root:root body .n-v4-relais-inconnu .n-v4-relais-nom { color: var(--n-v3-gris) !important; font-weight: 400 !important; }   /* (16 déc.) « Point pas encore connu » : écrit, discret */
   :root:root body .n-v4-relais { display: flex !important; align-items: center !important; gap: 6px !important; flex: 0 1 auto !important; min-width: 0 !important; font-weight: 600 !important; }
   :root:root body .n-v4-relais-ic { flex: none !important; color: var(--n-v3-gris) !important; }
   :root:root body .n-v4-transport-nom, :root:root body .n-v4-relais-nom { min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }

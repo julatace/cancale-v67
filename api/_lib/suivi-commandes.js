@@ -258,7 +258,7 @@ export function lienPublic(lienSuivi, transporteur, suivi, codePostal = '') {
   const s = encodeURIComponent(n);
   const tr = String(transporteur || '').toLowerCase();
   if (/inpost/.test(tr)) return lienSuivi('mondialrelay', n, codePostal);
-  if (/shop2shop|pickup/.test(tr)) return lienSuivi('chronopost', n, codePostal);
+  if (/shop2shop|chrono/.test(tr) || (/pickup/.test(tr) && !/\b(?:dpd|ups|gls|dhl)\b/.test(tr))) return lienSuivi('chronopost', n, codePostal);   // (16 déc.) « DPD Pickup » n'est pas Chronopost
   if (/colissimo|la ?poste|laposte/.test(tr)) return { url: `https://www.laposte.fr/outils/suivre-vos-envois?code=${s}`, site: true, codePostal: '' };
   if (/\bups\b/.test(tr)) return { url: `https://www.ups.com/track?loc=fr_FR&tracknum=${s}`, site: true, codePostal: '' };
   return lienSuivi(transporteur, n, codePostal);
