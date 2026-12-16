@@ -62,6 +62,9 @@ const BOUTONS = [
   // (6 déc., favoris-depuis-vrm) Le pilote des favoris : envoyer, pause, reprendre, arrêter, relancer — permis seulement quand la porte dit oui.
   ['Favoris pilotés depuis VRM', 'favorisPilote/pilote.js', "const ok = !!(porte && porte.ok);", 'const ok = true;'],
   ['Ventes : À relancer (porte passée)', 'ecrans/Comptabilite.jsx', "porte={(uid) => { const v = agirMaintenantC('vinted'", "porteX={(uid) => { const v = agirMaintenantC('vinted'"],
+  // (15 déc., relier-en-vente) Après SON lien vers un article vendu : « Supprimer l'annonce Leboncoin / eBay » du parcours
+  // (App.jsx `ACTIONS_LIAISON.supprimerAnnonce` ⇒ `supprimerLbcAgir`, panneau sinon) — la porte du compte de CETTE annonce.
+  ['Relier : supprimer l\'annonce d\'un article vendu', 'LiaisonSites.jsx', "const ok = !site || j.ok;", 'const ok = true;'],
   ['Leboncoin : Supprimer', 'AnnoncesLeboncoin.jsx', "onClick={j.ok?()=>onSupprimer(", 'onClick={(()=>onSupprimer('],
   ['Publier ailleurs : Leboncoin / Vestiaire', 'PublierAilleurs.jsx', "const bloque = c.manques.some((m) => m.bloque) || !vP.ok;", 'const bloque = c.manques.some((m) => m.bloque);'],
   ['Sneakers : lien du panneau', 'sneakers/FeuilleSneakers.jsx', "<BoutonCibles key={x.site + x.compte}", '<Bouton key={x.site + x.compte}'],
@@ -103,7 +106,7 @@ const BOUTONS = [
 // Les départs comptés par fichier (src/agir/porte.js et src/ouvrirPanneau.js, qui les DÉFINISSENT, sont hors compte). Un appel
 // neuf ⇒ ce nombre change ⇒ rouge : inventorier son bouton (BOUTONS) puis mettre le compte à jour.
 const DEPARTS = {
-  'AimesVestiaire.jsx': 1, 'App.jsx': 4, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
+  'AimesVestiaire.jsx': 1, 'App.jsx': 5, 'GestesPartout.jsx': 5, 'BoutonExtension.jsx': 2, 'OffresVestiaire.jsx': 2, 'PrixPartout.jsx': 3, 'agir/Agir.jsx': 13, 'agir/BaisseSerie.jsx': 1, 'agir/ModifierAnnonces.jsx': 1, 'agir/BrouillonsAValider.jsx': 1,
   'ecrans/AnnoncesEgalite.jsx': 6, 'ecrans/Comptabilite.jsx': 11,   /* (14 déc.) « Republier » : le choix (src/agir/ChoixRepublier.jsx) */ 'ecrans/Feuilles2.jsx': 2, 'ecrans/Leboncoin.jsx': 3, 'ecrans/Reglages.jsx': 1, 'retrait/FeuilleRetrait.jsx': 1,
   'facturePro/EnvoiConversation.jsx': 1, 'favorisPilote/PiloteFavoris.jsx': 1, 'sneakers/FeuilleSneakers.jsx': 1,
   'vacances/VacancesPartout.jsx': 3, 'retourAction/RetoursAction.jsx': 1, 'decisions/DecisionsPorte.jsx': 1,
