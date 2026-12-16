@@ -78,6 +78,8 @@ import { modifierCas } from './_lib/suivi-vinted.js';
 import { estEmailVestiaire, lireEmailVenteVc, fusionnerVenteEmailVc } from './_lib/vestiaire-email.js';
 // (9 nov.) Les autres e-mails Vestiaire (rappel d'envoi, annonce en attente / en ligne, offres, marketing).
 import { lireEmailVcAutre, fusionAnnonceVc, fusionOffreVc } from './_lib/vestiaire-email-autres.js';
+// (16 déc., vestiaire-suivi) L'e-mail « article expédié » de Vestiaire, relié à SA vente par identité.
+import { lireEmailExpeditionVc, rangerExpeditionVc } from './_lib/vestiaire-expedition.js';
 import { lireArriveeAchat, cleArrivee, ligneArrivee, conversationVinted } from './_lib/achat-arrive-relais.js';
 import { lireLivreAuPoint, suiviDesLiens, codeApresUtilise, lieuAdresseSuivante } from './_lib/livre-au-point.js';   // (14 déc.) « <titre> a été livré » + « Ou utilise ce code : »
 import { lireCommandeRecue, cleRecue, ligneRecue } from './_lib/commande-recue.js';
@@ -3165,6 +3167,28 @@ export async function traiterEmail(req, res) {
         if (r === null) { await ko503(); return; }
         await logEmail({ type: 'offre-vestiaire', subject: au.type === 'contre_offre' ? 'Contre-offre reçue (Vestiaire)' : 'Offre acceptée (Vestiaire)', from: mail.from, montant: au.montant });
         await repondre(res, 200, { ok: true, type: 'offre-vestiaire', offre: au.type, montant: au.montant, echeance: au.echeance });
+        return;
+      }
+      // (16 déc., vestiaire-suivi) L'E-MAIL D'EXPÉDITION : relié à SA vente par identité (réf, ou n° de suivi exact rangé
+      // sur elle) ⇒ `expedieEmail` sur cette vente (la règle `expeditionVc` la dit envoyée). Aucune vente sûre ⇒ un achat
+      // Vestiaire peut-être (son chemin), sinon gardé ENTIER « à vérifier » avec la raison. Lecture ou écriture ratée ⇒ 503.
+      const ex = lireEmailExpeditionVc(mail, corpsTexte);
+      if (ex) {
+        let rg = null;
+        if (ex.ok) {
+          const r = await modifierCas('vc_ventes', (cur) => { rg = rangerExpeditionVc(cur, ex, emailAt, now); return rg.change ? rg.data : undefined; });
+          if (r === null) { marquerEcritureRatee(); await repondre(res, 503, { ok: false, erreur: 'base-injoignable', message: "Je n'ai pas pu ranger cet e-mail Vestiaire : renvoie-le." }); return; }
+          if (rg && rg.statut === 'rangee') {
+            await logEmail({ type: 'expedition-vestiaire', subject, from: mail.from, productId: rg.id });
+            await repondre(res, 200, { ok: true, type: 'expedition-vestiaire', productId: rg.id, change: !!rg.change });
+            return;
+          }
+          if (rg && rg.statut === 'aucune' && await traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now)) return;
+        }
+        const raison = ex.ok ? ((rg && rg.raison) || 'expédition : aucune vente reconnue') : ex.raison;
+        await garderInconnu(corpsBrut, mail, 'Vestiaire : ' + raison, '', true);
+        await logEmail({ type: 'ignoré', subject, from: mail.from, famille: '' });
+        await repondre(res, 200, { ok: false, type: 'expedition-vestiaire', garde: true, raison });
         return;
       }
       // Un AUTRE email de Vestiaire (expédition, paiement, annulation…) : sa
