@@ -161,7 +161,7 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
         J.dit(vue, 'J8 détail : Nike 3 vendues, achat moy. 50 €, vente moy. 110 €, +60 €, ×2,2 ; Adidas ×1,5 (marque de L’ANNONCE, pas du titre)',
           !!nk && nk[1] === 3 && nk[3] === 50 && nk[4] === 110 && nk[5] === 60 && nk[6] === 2.2 && nk[7] != null && !!ad && ad[1] === 3 && ad[3] === 100 && ad[4] === 150 && ad[6] === 1.5, JSON.stringify(d));
         J.dit(vue, 'J8 Salomon sans prix d’achat relié : « — » (jamais 0) ; l’annonce inconnue en « non renseignée », à part',
-          !!sa && sa[3] === null && sa[5] === null && sa[6] === null && !!d.salomon && d.salomon[0] === '—' && d.salomon[2] === '—' && !!der && der[0] === '∅' && d.couv === '6/7', JSON.stringify(d && [d.L, d.salomon, d.couv]));
+          !!sa && sa[3] === null && sa[5] === null && sa[6] === null && !!d.salomon && d.salomon[0] === '—' && d.salomon[2] === '—' && !!der && der[0] === '∅' && d.couv === '7/8', JSON.stringify(d && [d.L, d.salomon, d.couv]));
         J.dit(vue, 'J8 la phrase vient des données : « Nike : ta meilleure marge, ×2,2 »', !!d && d.phrase === 'marge:nike' && /Nike/.test(d.texte) && /2,2/.test(d.texte), JSON.stringify(d && d.texte));
         const deb2 = await pg.evaluate(() => { const e = document.querySelector('[data-aj-periode="jour"] .n-aj-det'); if (!e) return ['absent']; const r0 = e.closest('.n-aj-marques').getBoundingClientRect(); const r = e.getBoundingClientRect(); return r.right > r0.right + 1 || r.left < r0.left - 1 ? ['déborde ' + Math.round(r.width)] : []; });
         J.dit(vue, 'J8 le tableau tient dans sa carte', !deb2.length, deb2.join(' '));

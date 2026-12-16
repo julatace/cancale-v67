@@ -192,16 +192,20 @@ function DetailMarques({ D }) {
         </tr></thead>
         <tbody>
           {D.lignes.map((l) => (
-            <tr key={l.k} data-aj-det-ligne={l.k} className={l.nom ? undefined : 'is-sans'}>
-              <th scope="row">
-                <span className="n-aj-det-nom">{l.nom || tr('aj.m.inconnue')}</span>
-                <span className="n-aj-det-sous">{[tr('aj.d.vendues', { n: l.ventes }), l.achats != null ? tr('aj.d.achetees', { n: l.achats }) : ''].filter(Boolean).join(' · ')}</span>
-              </th>
-              <td>{v(l.achatMoy, eur)}</td>
-              <td>{v(l.venteMoy, eur)}</td>
-              <td>{l.brutPaire == null ? v(null) : <><span>{signe(l.brutPaire)}</span><span className="n-aj-det-sous">{l.coef != null ? coef(l.coef) : ' '}</span></>}</td>
-              <td>{v(l.jours, DUREE_JOURS)}</td>
-            </tr>
+            <React.Fragment key={l.k}>
+              <tr data-aj-det-ligne={l.k} className={'n-aj-det-l1' + (l.nom ? '' : ' is-sans')}>
+                <th scope="row"><span className="n-aj-det-nom">{l.nom || tr('aj.d.sans')}</span></th>
+                <td>{v(l.achatMoy, eur)}</td>
+                <td>{v(l.venteMoy, eur)}</td>
+                <td>{l.brutPaire == null ? v(null) : signe(l.brutPaire)}</td>
+                <td>{v(l.jours, DUREE_JOURS)}</td>
+              </tr>
+              <tr className={'n-aj-det-l2' + (l.nom ? '' : ' is-sans')}>
+                <td colSpan={3}>{[tr('aj.d.vendues', { n: l.ventes }), l.achats != null ? tr('aj.d.achetees', { n: l.achats }) : ''].filter(Boolean).join(' · ')}</td>
+                <td>{l.coef != null ? coef(l.coef) : ''}</td>
+                <td/>
+              </tr>
+            </React.Fragment>
           ))}
         </tbody>
       </table>
