@@ -52,12 +52,13 @@ function resume(e, numeroDeItem) {
 
 function sousTitre(r, numeroDeItem) {
   const phrase = tr('autoCle.' + r.a.cle + '.p');
-  let ligne;
+  // (16 déc., fusion — demande du tri) « Dernier geste » n'est écrit que s'il est SU (un geste, ou « Rien fait encore ») ou si
+  // l'automatisme est arrêté ; en lecture ou pas lu, la rangée ne dit que sa phrase (le « pas lu » est dit une fois : le jour en tête).
+  let ligne = null;
   if (r.arret) ligne = tr('autoT.arret', { raison: tr('autoRaison.' + (r.arret.raison || 'autre')) });
-  else if (r.dernier === undefined) ligne = tr('autoT.lecture');
-  else if (r.dernier === null) ligne = tr('autoT.passu');
   else if (r.dernier === false) ligne = tr('autoT.rien');
-  else ligne = tr('autoT.dernier', { quand: quand(r.dernier.at) }) + ' · ' + resume(r.dernier, numeroDeItem);
+  else if (r.dernier && typeof r.dernier === 'object') ligne = tr('autoT.dernier', { quand: quand(r.dernier.at) }) + ' · ' + resume(r.dernier, numeroDeItem);
+  if (ligne == null) return <span data-auto-p="">{phrase}</span>;
   return <><span data-auto-p="">{phrase}</span><br/><span data-auto-ligne="">{ligne}</span></>;
 }
 
@@ -65,7 +66,7 @@ function sousTitre(r, numeroDeItem) {
 function ResumeJour({ jour, ouvrir }) {
   const etat = jour === undefined ? 'lecture' : jour === null ? 'passu' : jour.length ? 'lu' : 'rien';
   return (
-    <div style={{ padding: '0 16px 12px' }} data-auto-jour={etat}>
+    <div style={{ padding: '0 var(--n-marge, 22px) 12px' }} data-auto-jour={etat}>
       {etat === 'lecture' ? <p style={{ margin: 0 }}>{tr('autoJour.lecture')}</p>
         : etat === 'passu' ? <p style={{ margin: 0 }}>{tr('autoJour.passu')}</p>
         : etat === 'rien' ? <p style={{ margin: 0 }}>{tr('autoJour.rien')}</p>
@@ -101,7 +102,9 @@ export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = nu
     groupes = tableauAutomatismes({ load, bleam: bleamLu(load), paliersActif: (x) => reglagesPaliers(x).actif, journal, sites: pl && pl.sites.length ? pl.sites : null,
       etatsAuto: journal === undefined ? undefined : journal ? journal.etatsAuto : null });
   } catch (_) { groupes = []; }
-  const valeur = (etat) => (etat === true ? tr('auto.e.on') : etat === false ? tr('auto.e.off') : etat === 'toujours' ? tr('autoT.toujours') : '—');
+  // (16 déc.) Un état pas lu n'a plus de « — » à droite : le groupe le dit UNE fois en pied (« Pas encore lu par l'extension »).
+  const valeur = (etat) => (etat === true ? tr('auto.e.on') : etat === false ? tr('auto.e.off') : etat === 'toujours' ? tr('autoT.toujours') : '');
+  const piedGroupe = (g) => (g.rangees.some((r) => nomEtat(r.etat) === 'passu') ? tr('auto.e.passuTous') : '');
   const nomEtat = (etat) => (etat === true ? 'on' : etat === false ? 'off' : etat === 'toujours' ? 'toujours' : 'passu');
   let jour = null; try { jour = resumeDuJour(journal); } catch (_) { jour = null; }
   const n = groupes.reduce((k, g) => k + g.rangees.filter((r) => r.etat === true).length, 0);
@@ -117,14 +120,14 @@ export function EcranAutomatismes({ load, lireJournal = null, ouvrirReglage = nu
   return (
     <Page titre={tr('auto.titre')} attrs={{ 'data-ecran-automatismes': '', 'data-auto-actives': String(n), 'data-auto-journal': journal === undefined ? 'lecture' : journal ? 'lu' : 'passu' }}>
       <div className="n-auto-colonne">
-      <div style={{ padding: '0 16px 8px' }}>
+      <div style={{ padding: '0 var(--n-marge, 22px) 8px' }}>
         <p style={{ margin: '0 0 6px' }} data-auto-phrase="">{tr('autoT.phrase')}</p>
         <Pourquoi>{tr('autoT.pourquoi')}{ancien ? <><br/>{tr('autoT.ancien')}</> : null}</Pourquoi>
       </div>
       {/* (13 déc.) Ici, une rangée d'action en tête (« Tout arrêter », posée par l'extension — session N3). */}
       <ResumeJour jour={jour} ouvrir={setOuvert}/>
       {groupes.map((g) => (
-        <Groupe key={g.groupe} titre={tr('autoGrp.' + g.groupe)} action={regler(g)} attrs={{ 'data-auto-groupe': g.groupe }}>
+        <Groupe key={g.groupe} titre={tr('autoGrp.' + g.groupe)} action={regler(g)} pied={piedGroupe(g)} attrs={{ 'data-auto-groupe': g.groupe }}>
           {g.rangees.map((r) => (
             <Rangee key={r.a.cle} titre={tr('autoCle.' + r.a.cle)} sousTitre={sousTitre(r, numeroDeItem)} sousLignes={2} valeur={valeur(r.etat)}
               fin="chevron" onClick={() => setOuvert(r.a.cle)}
