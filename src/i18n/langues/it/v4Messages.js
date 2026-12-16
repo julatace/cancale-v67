@@ -19,7 +19,7 @@ export default {
   "v4.msg.contrer": "Controproposta",
   "v4.ret.anciens": "Precedenti",
   "v4.msg.actualiser": "Aggiorna",
-  "v4.em.tous": "Tutti",
+  "v4.em.tous": "Tutto",
   "v4.em.colis": "Pacchi",
   "v4.em.verifier": "Da verificare",
   "v4.em.boite": "La mia casella",

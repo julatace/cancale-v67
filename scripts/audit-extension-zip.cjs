@@ -259,6 +259,26 @@ dit((APP.match(/VRM-extension\.zip/g) || []).length >= 2,
   }
 }
 
+// 8) LE PAQUET DU CHROME WEB STORE (15 déc., décision de Julien : « non répertoriée », mises à jour toutes seules ; le zip
+//    « un dossier » ci-dessus RESTE) : public/VRM-extension-webstore.zip, manifest.json À LA RACINE (la boutique l'exige),
+//    les MÊMES fichiers que la source — donc que le zip servi —, octet pour octet, README.md mis à part, même version.
+//    Le reste (code distant, autorisations, fiches, chargement dans Chromium) : scripts/audit-web-store.cjs.
+{
+  const ZW = path.join(RACINE, 'public/VRM-extension-webstore.zip');
+  dit(fs.existsSync(ZW), 'le paquet du Chrome Web Store est livré à côté du zip', fs.existsSync(ZW) ? '' : 'public/VRM-extension-webstore.zip introuvable — node scripts/zip-extension.cjs');
+  if (fs.existsSync(ZW)) {
+    const w = lireZip(fs.readFileSync(ZW));
+    const nw = Object.keys(w).filter((n) => !n.endsWith('/'));
+    const attendusW = attendus.filter((f) => f !== 'README.md');
+    dit(nw.every((n) => !n.includes('/')) && !!w['manifest.json'], 'le paquet du Web Store a manifest.json À LA RACINE (aucun dossier autour)', nw.filter((n) => n.includes('/')).slice(0, 3).join(', '));
+    const autres = attendusW.filter((f) => !w[f] || !w[f].contenu || !Buffer.from(w[f].contenu).equals(fs.readFileSync(path.join(SRC, f))));
+    const enTrop = nw.filter((n) => !attendusW.includes(n));
+    dit(autres.length === 0 && enTrop.length === 0, 'les deux paquets portent le même code (Web Store = source = zip servi, octet pour octet, sans README)', [...autres, ...enTrop.map((n) => n + ' (en trop)')].join(', ') + (autres.length || enTrop.length ? ' — node scripts/zip-extension.cjs' : ''));
+    let vw = null; try { vw = JSON.parse(w['manifest.json'].contenu.toString('utf8')).version; } catch (_) {}
+    dit(vw === vSrc && vw === vZip, 'le paquet du Web Store porte la même version que le zip servi', `web store ${vw || '?'} · zip ${vZip || '?'} · source ${vSrc}`);
+  }
+}
+
 // 5) AUCUN ZIP PÉRIMÉ À CÔTÉ
 const traine = fs.readdirSync(RACINE).filter(f => /\.zip$/i.test(f));
 dit(traine.length === 0, 'aucun zip périmé ne traîne à la racine', traine.join(', '));
