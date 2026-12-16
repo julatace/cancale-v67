@@ -54,6 +54,10 @@ export const CARTE_MAX = 10;
 export const NOUVEAUTES = Object.freeze([
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
   { id: 'fiche-sites-arbres', date: '2026-12-16', titre: 'Catégories de chaque site à toucher', phrase: 'Catégorie, état, couleur : on choisit dans la liste du site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
+  // (16 déc., repub-reconnu) src/reconnu/pourquoi.js : ce qui a relié l'annonce à son N°, sur la page Vinted (robot) et sur la fiche.
+  { id: 'repub-relie-par', date: '2026-12-16', titre: 'Le robot dit ce qui relie le N°', phrase: 'Filigrane, photo, annonce, e-mail ou toi : dit sur l’annonce.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (16 déc., repub-reconnu) src/reconnu/ancienne.js : « N° X reconnu » et l'ancienne encore en ligne, dans l'app et par le robot (ext. 5.667).
+  { id: 'repub-reconnu', date: '2026-12-16', titre: 'Republiée : N° reconnu, ancienne signalée', phrase: 'VRM te dit si l’ancienne annonce est encore en ligne.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (15 déc., publier-prepare-robot) docs/passation/2026-12-15-publier-prepare-robot.md : préparer à l'avance, le robot demande (ext. 5.666.0).
   { id: 'publier-prepare-robot', date: '2026-12-15', titre: 'Prépare, le robot publie', phrase: 'Article prêt dans VRM ou l’extension : le robot demande, puis publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'] },
   // (15 déc., repub-main-photos) docs/passation/2026-12-15-repub-main-photos.md : plus de coins blancs, la file des articles, les retouches montrées, avant / après, photos préparées d'avance, compteur, reprise à chaque étape (ext. 5.664.0).
