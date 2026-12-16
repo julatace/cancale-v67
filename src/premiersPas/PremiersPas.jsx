@@ -1,0 +1,157 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// « PREMIERS PAS » — LA PAGE ET LA CARTE (15 déc. 2026)
+// ═══════════════════════════════════════════════════════════════════════════
+// La règle (étapes, preuves, qui voit la carte) : ./regle.js ; les lectures : ./usePremiersPas.js. Ici seulement ce qui se
+// dessine, en composants natifs (docs/design/NATIF.md) :
+//   · `EcranPremiersPas` (`?tab=premierspas`, menu du compte) : la progression, l'étape en cours (une petite scène,
+//     UN bouton plein qui mène au geste), puis toutes les étapes — une coche SEULEMENT quand VRM l'a constaté ;
+//   · `CartePremiersPas` (Aujourd'hui) : « Premiers pas · 6 sur 9 », l'étape suivante, son « × » (pour de bon).
+// Rien n'est coché par un toucher : un toucher OUVRE le geste (extension, vinted.fr, Mes comptes…). Rien ne s'ouvre seul.
+// Le mouvement : la scène de l'étape en cours se dessine une fois (≤ 900 ms), une coche qui vient d'être PROUVÉE entre en
+// douceur ; `prefers-reduced-motion` ⇒ tout est posé.
+// ═══════════════════════════════════════════════════════════════════════════
+import React from 'react';
+import { tr } from '../i18n/index.js';
+import { useLangue } from '../i18n/react.js';
+import { Page, Groupe, Rangee, Progression, Actions, Pourquoi, BoutonIcone, Glyphe, LogoSite } from '../natif/index.js';
+import { Icon, load, save, useStateCle, useEstProprietaire, AUTH, ouvrirEmailsRelier } from '../App.jsx';
+import { LIEN_RELIER_EBAY } from '../liensEcrans.js';
+import { CLE_BIEN_DEMARRER, reglageMasque } from '../bienDemarrer/regle.js';
+import { exempleActif } from '../modeExemple.js';
+import { usePremiersPas } from './usePremiersPas.js';
+// Le robot de l'extension, composant UNIQUE de l'app (chantier « mentor », src/mentor/Robot.jsx, recopié tel quel).
+import Robot from '../mentor/Robot.jsx';
+import '../mentor/conseiller.css';
+import { LIENS_PREMIERS_PAS, carteAMontrer, clePhrase, requise } from './regle.js';
+import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
+import './premiers-pas.css';
+
+const SITES = new Set(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
+const ICONES = { extension: 'device', brancher: 'link', achats: 'cart', kops: 'pulse', emails: 'mail', abonnement: 'wallet' };
+
+const aller = (q) => { try { window.dispatchEvent(new CustomEvent('vrm:aller', { detail: q })); } catch (_) {} };
+const ouvrirSite = (url) => { try { window.open(url, '_blank', 'noopener'); } catch (_) {} };
+// LE geste d'une étape : il OUVRE, il ne coche rien.
+export function faireGeste(geste) {
+  if (geste === 'brancher') return aller('?tab=extension');
+  if (geste === 'comptes') return aller('?tab=vintedaccounts');
+  if (geste === 'ebay') return aller(LIEN_RELIER_EBAY);
+  if (geste === 'emails') { try { ouvrirEmailsRelier('adresses'); } catch (_) {} return aller('?tab=emails'); }
+  if (geste === 'abonnement') return aller('?tab=settings&reglage=abonnement');
+  if (LIENS_PREMIERS_PAS[geste]) return ouvrirSite(LIENS_PREMIERS_PAS[geste]);
+  return undefined;
+}
+
+const iconeEtape = (cle, taille = 22) => (SITES.has(cle) ? <span className="pp-logo"><LogoSite site={cle} taille={taille}/></span> : <Icon name={ICONES[cle] || 'check'} size={taille}/>);
+const phrase = (x) => tr(clePhrase(x), { n: x.n || 0, total: x.total || 0, compte: x.compte || '', jours: x.jours == null ? '' : x.jours });
+
+// Les coches qui viennent de passer « faites » SOUS SES YEUX (pas celles déjà faites à l'ouverture).
+function useNeuves(etapes) {
+  const avant = React.useRef(null);
+  const [neuves, setNeuves] = React.useState(() => new Set());
+  const cle = etapes.map((x) => x.cle + ':' + x.etat).join('|');
+  React.useEffect(() => {
+    const prec = avant.current;
+    avant.current = new Map(etapes.map((x) => [x.cle, x.etat]));
+    if (!prec) return;
+    const n = etapes.filter((x) => x.etat === 'fait' && prec.get(x.cle) && prec.get(x.cle) !== 'fait').map((x) => x.cle);
+    if (n.length) setNeuves((s) => new Set([...s, ...n]));
+  }, [cle]); // eslint-disable-line react-hooks/exhaustive-deps
+  return neuves;
+}
+
+// ── LA PAGE ──────────────────────────────────────────────────────────────────
+export function EcranPremiersPas({ comptesVinted, ecarte }) {
+  useLangue();
+  const etat = usePremiersPas({ comptesVinted, ecarte });
+  const neuves = useNeuves(etat.etapes);
+  const req = etat.etapes.filter(requise);
+  // Un site qu'il n'a pas choisi (« inutile ») n'est PAS une rangée éteinte sans geste : il n'est pas dans la liste.
+  const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
+  const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
+  const pct = etat.total ? Math.round((etat.faites / etat.total) * 100) : 0;
+  const ligne = (x) => {
+    const fait = x.etat === 'fait';
+    const peut = !fait && x.etat !== 'lecture' && x.etat !== 'attend';
+    // L'étape en cours est DITE par le robot, au-dessus : ici sa rangée est seulement marquée (fond d'appui, « Maintenant »),
+    // sans redire sa phrase. Même hauteur que les autres rangées (une ligne de sous-titre) : rien ne saute quand elle change.
+    const maintenant = !etat.fini && cour && cour.cle === x.cle;
+    return (
+      <Rangee key={x.cle} icone={iconeEtape(x.cle)} titre={tr('pp.t.' + x.cle)} sousTitre={maintenant ? tr('pp.maintenant') : phrase(x)}
+        fin={fait ? 'coche' : peut ? 'chevron' : undefined} onClick={peut ? () => faireGeste(x.geste) : undefined}
+        className={maintenant ? 'pp-maintenant' : ''}
+        attrs={{ 'data-pp-etape': x.cle, 'data-pp-etat': x.etat, ...(maintenant ? { 'data-pp-maintenant': '' } : {}), ...(fait && neuves.has(x.cle) ? { 'data-pp-neuf': '' } : {}) }}/>
+    );
+  };
+  return (
+    <Page titre={tr('pp.titre')} attrs={{ 'data-premiers-pas': `${etat.faites}/${etat.total}`, 'data-pp-fini': etat.fini ? '1' : '0' }}>
+      <Progression pct={etat.enLecture && !etat.faites ? null : pct} texte={etat.enLecture ? tr('pp.s.lecture') : tr('pp.rang', { n: etat.faites, total: etat.total })}
+        attrs={{ 'data-pp-progression': String(etat.faites) }}/>
+      {/* LE ROBOT de VRM (le dessin de l'extension) dit l'étape en cours. Le bloc a UNE hauteur, quel que soit son contenu
+          (lecture, étape, fini) : rien ne saute quand une étape arrive ou part (CLS 0, banc premiers-pas). */}
+      <Groupe attrs={{ 'data-pp-courante': etat.fini ? 'fini' : cour ? cour.cle : '' }}>
+        <div className={'pp-courante' + (etat.fini ? ' pp-fini' : '')} role="status" aria-live="polite">
+          <div className="pp-conseil">
+            <span className="pp-tete"><Robot taille={44} humeur={etat.fini ? 'content' : 'regarde'}/></span>
+            <div className="pp-bulle" key={etat.fini ? 'fini' : cour ? cour.cle : 'lecture'}>
+              <h2 className="pp-courante-titre">{etat.fini ? tr('pp.fini') : cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}</h2>
+              {!etat.fini && cour ? <p className="pp-courante-phrase">{phrase(cour)}</p> : null}
+            </div>
+          </div>
+          {!etat.fini && cour ? (
+            <Actions elements={[{ cle: 'geste', plein: true, icone: <Icon name="chevron" size={18}/>, libelle: tr('pp.b.' + cour.geste), onClick: () => faireGeste(cour.geste), attrs: { 'data-pp-geste': cour.geste } }]}/>
+          ) : <div className="pp-geste-place" aria-hidden="true"/>}
+        </div>
+      </Groupe>
+      <Groupe titre={tr('pp.g.etapes')} attrs={{ 'data-pp-liste': '' }}>{req.map(ligne)}</Groupe>
+      {autres.length ? <Groupe titre={tr('pp.g.autres')} attrs={{ 'data-pp-autres': '' }}>{autres.map(ligne)}</Groupe> : null}
+      <Pourquoi>{tr('pp.pourquoi')}</Pourquoi>
+    </Page>
+  );
+}
+
+// ── LA CARTE D'AUJOURD'HUI ───────────────────────────────────────────────────
+// Montée seulement pour un compte NOUVEAU (la coque l'a déjà vérifié) : les lectures ne partent que là.
+function CarteLue({ comptesVinted, onMasquer, onFini }) {
+  useLangue();
+  const etat = usePremiersPas({ comptesVinted });
+  const proprio = useEstProprietaire();
+  const base = { reglage: load(CLE_BIEN_DEMARRER, null), proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), parcours: lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null)) };
+  const montrer = carteAMontrer({ etat, ...base });
+  // Pendant la lecture, la carte tient DÉJÀ sa place (même hauteur, le robot qui regarde) : rien ne saute quand elle se
+  // remplit (CLS 0). Rien n'est coché ni compté pendant ce temps (« Je vérifie… »).
+  const enPlace = !montrer && etat.enLecture && carteAMontrer({ etat: { ...etat, enLecture: false, fini: false, total: etat.total || 1 }, ...base });
+  // Tout capté : la carte s'en va pour de bon (la page reste dans le menu du compte) — elle ne reviendra pas « tenir sa place »
+  // pour rien à chaque visite.
+  React.useEffect(() => { if (etat.fini && !etat.enLecture && onFini) onFini(); }, [etat.fini, etat.enLecture]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!montrer && !enPlace) return null;
+  const cour = montrer ? etat.etapes.find((x) => x.cle === etat.courante) || null : null;
+  return (
+    // Le titre et le « × » sont DANS la carte (revue de #2117 : posés au-dessus, ils flottaient hors d'elle, collés au bloc
+    // d'avant) ; l'écart au bloc d'avant est celui de la page (premiers-pas.css, banc premiers-pas S8).
+    <Groupe className="pp-carte" attrs={montrer ? { 'data-pp-carte': `${etat.faites}/${etat.total}` } : { 'data-pp-carte-place': '' }}>
+      <div className="pp-carte-tete">
+        <h2 className="pp-carte-titre">{tr('pp.titre') + ' · ' + (montrer ? tr('pp.rang', { n: etat.faites, total: etat.total }) : '…')}</h2>
+        <BoutonIcone libelle={tr('pp.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-pp-masquer': '' }}/>
+      </div>
+      <Progression pct={montrer && etat.total ? Math.round((etat.faites / etat.total) * 100) : null}/>
+      <Rangee icone={<span className="pp-tete pp-tete-carte"><Robot taille={28} humeur="regarde"/></span>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
+        sousTitre={cour ? phrase(cour) : '\u00a0'} fin="chevron"
+        onClick={() => aller('?tab=premierspas')} attrs={cour ? { 'data-pp-carte-suivante': cour.cle } : { 'data-pp-carte-attente': '' }}/>
+    </Groupe>
+  );
+}
+export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
+  const proprio = useEstProprietaire();
+  const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
+  // Les conditions qui ne demandent aucune lecture, d'abord : rien n'est lu pour Julien, un compte d'avant ou une carte fermée.
+  // Le parcours plein écran d'un nouveau, relu quand il avance (sa fin rend la main à la carte sans recharger).
+  const [, majParcours] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === CLE_PARCOURS_NOUVEAU) majParcours(); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  const parcours = load(CLE_PARCOURS_NOUVEAU, null);
+  const avant = carteAMontrer({ etat: { total: 1 }, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), bienDemarrer, parcours: lireParcoursNouveau(parcours) });
+  if (!avant) return null;
+  const fermer = () => { const v = reglageMasque(); save(CLE_BIEN_DEMARRER, v); setReglage(v); };
+  return <CarteLue comptesVinted={comptesVinted} onMasquer={fermer} onFini={fermer}/>;
+}
+export default EcranPremiersPas;

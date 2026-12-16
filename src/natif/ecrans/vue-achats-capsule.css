@@ -2,4 +2,9 @@
 @layer vrm-v3 {
 :root body [data-achats-barre-fin] > .av3-vue { flex: none !important; width: auto !important; margin: 0 !important; }
 :root body [data-achats-barre-fin] > .av3-vue .n-v3-capsule-choix { flex: none !important; padding: 0 14px !important; }
+/* (15 déc., revue A) La règle des 44 px (v4-ordinateur 3c) haussait les deux choix à 44 dans une capsule de 40 : la pilule noire
+   « Photos » débordait de 8 px sous le bord. La capsule fait 46 (44 + son filet) ; chaque choix garde ses 44 au doigt et se peint en retrait
+   (bord transparent de 4 px, `padding-box`), comme les capsules de la v4. Banc revue-parfaite-a (A4). */
+html:root:root body .vrm-app-shell [data-achats-barre-fin] > .av3-vue { height: 46px !important; min-height: 46px !important; padding: 0 2px !important; align-items: center !important; }
+html:root:root body .vrm-app-shell [data-achats-barre-fin] > .av3-vue .n-v3-capsule-choix { height: 44px !important; min-height: 44px !important; border: solid transparent !important; border-width: 4px 0 !important; background-clip: padding-box !important; }
 }
