@@ -223,8 +223,11 @@ async function enregistrer(pg, F, tel, dls) {
         await pg.screenshot({ path: cap('0-tete') });
         // F9 (revue) un rythme régulier : carte → file → étapes à 16–24 px, jamais 80.
         const rythme = await pg.evaluate((f) => { const x = document.querySelector(f); const r = (s) => { const e = x && x.querySelector(s); return e ? e.getBoundingClientRect() : null; };
-          const a = r('.rg2-paire'), b = r('.rg3-file-ligne'), c = r('.rg3-traits'); return a && b && c ? [Math.round(b.top - a.bottom), Math.round(c.top - b.bottom)] : null; }, F0);
-        dit(Array.isArray(rythme) && rythme.every((v) => v >= 8 && v <= 28), `F9 ${T} carte, file, étapes : un rythme régulier (${rythme && rythme.join(' / ')} px)`, rythme);
+          // (16 déc., revue) Mesuré sur ce qui SE VOIT : le bas des pastilles et du lien « Tous d'un coup » (son texte), le trait, « Étape i sur n ».
+          const bas = Math.max(...[...x.querySelectorAll('.rg2-file-pas, [data-main-toutes] .n-bouton-libelle')].map((e) => e.getBoundingClientRect().bottom));
+          const a = r('.rg2-paire'), b = r('.rg3-file-ligne'), c = r('.rg3-traits .rg2-trait'), d = r('.rg3-ici-rang'), tt = r('[data-main-toutes]'), p1 = r('.rg2-file-pas');
+          return a && b && c && d && tt && p1 ? { v: [Math.round(b.top - a.bottom), Math.round(c.top - bas), Math.round(d.top - c.bottom)], memeLigne: Math.abs((tt.top + tt.bottom) / 2 - (p1.top + p1.bottom) / 2) <= 2 } : null; }, F0);
+        dit(rythme && rythme.memeLigne && rythme.v[0] >= 8 && rythme.v[0] <= 28 && rythme.v.slice(1).every((v) => v >= 12 && v <= 24), `F9 ${T} carte, file, étapes : « Tous d’un coup » sur la ligne de la file, un rythme régulier (${rythme && rythme.v.join(' / ')} px)`, rythme);
         // F10 (revue) l'avancement de la préparation dit UNE fois : le bouton du bas reste neutre (aucun nombre) pendant qu'elle tourne.
         const pendant = await attendre(pg, (f) => { const b = document.querySelector(`${f} [data-main-telecharger]`); const p = document.querySelector(`${f} [data-rgm-prep]`);
           return b && p && p.getAttribute('data-rgm-prep') === 'encours' ? b.innerText.trim() : null; }, 3000, F0);
@@ -242,9 +245,12 @@ async function enregistrer(pg, F, tel, dls) {
           const tete = await pg.evaluate((f) => { const x = document.querySelector(f); const fl = x.querySelector('[data-main-file]'); return { rang: x.getAttribute('data-main-rang'), file: fl ? fl.getAttribute('data-main-file') : null, nums: fl ? [...fl.querySelectorAll('[data-main-file-num]')].map((p) => p.getAttribute('data-main-file-num')) : [] }; }, F);
           // F1 (revue « un nombre ne s'écrit jamais deux fois ») : le N° de l'article UNE fois dans la feuille (la plaque), le rang
           // nulle part en toutes lettres ; la file porte les 3 identités.
-          const vus = await pg.evaluate(({ f, num }) => { const x = document.querySelector(f); const d = (x && x.closest('[role="dialog"]')) || x; const t = d ? d.innerText : '';
-            return { n: (t.match(new RegExp('N°\\s*' + num + '(?!\\d)', 'g')) || []).length, rang: /Article\s+\d+\s*\/\s*\d+/.test(t), ou: t.split('\n').filter((l) => new RegExp('N°\\s*' + num + '(?!\\d)').test(l)).slice(0, 4) }; }, { f: F, num: NUMS[k] });
-          dit(tete.rang === `${k + 1}/3` && tete.file === `${k + 1}/3` && tete.nums.join(',') === NUMS.join(',') && vus.n === 1 && !vus.rang, `F1 ${T} article ${k + 1} : son N° écrit une seule fois, aucun « Article i/3 », la file des 3 N°`, { ...tete, ...vus });
+          // (16 déc., revue) La pastille EN COURS dit aussi SON N° (une pastille vide se lisait « rien ») : hors de la file, le N° une fois.
+          const vus = await pg.evaluate(({ f, num }) => { const x = document.querySelector(f); const d = (x && x.closest('[role="dialog"]')) || x; if (!d) return null;
+            const c = d.cloneNode(true); c.querySelectorAll('[data-main-file]').forEach((o) => o.remove()); document.body.appendChild(c); const t = c.innerText; c.remove();
+            const re = new RegExp('N°\\s*' + num + '(?!\\d)', 'g'); const ici = d.querySelector('[data-main-file-etat="ici"]');
+            return { n: (t.match(re) || []).length, rang: /Article\s+\d+\s*\/\s*\d+/.test(d.innerText), ici: ici ? ici.innerText.trim() : null, ou: t.split('\n').filter((l) => re.test(l)).slice(0, 4) }; }, { f: F, num: NUMS[k] });
+          dit(vus && tete.rang === `${k + 1}/3` && tete.file === `${k + 1}/3` && tete.nums.join(',') === NUMS.join(',') && vus.n === 1 && !vus.rang && new RegExp('^N°\\s*' + NUMS[k] + '$').test(vus.ici || ''), `F1 ${T} article ${k + 1} : son N° une fois hors de la file, SA pastille dit « N° ${NUMS[k]} », aucun « Article i/3 »`, { ...tete, ...vus });
           if (k === 1) {
             // P3 préparées d'avance : à l'ouverture de l'article 2, SES photos sont déjà prêtes (en fond, SA marque, relue).
             const t0 = Date.now();

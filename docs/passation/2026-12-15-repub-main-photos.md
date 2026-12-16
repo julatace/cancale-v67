@@ -126,3 +126,13 @@ src/ecrans/PhotoEditor.jsx · src/republierCompteur.js · src/republier-feuille.
 ## Reste
 
 - Les photos préparées en fond vivent en mémoire : un rechargement les perd (elles se refont seules à l'ouverture de l'article).
+
+## 16 déc. — revue visuelle (deux défauts)
+
+- La pastille de l'article EN COURS dit son « N° 12 » (pleine, encre) : la pastille vide se lisait « rien ». Le N° reste écrit une
+  seule fois HORS de la file (la plaque) ; banc F1 : « SA pastille dit N° x » (rouge sur le code d'avant : `ici: ""`).
+- « Tous d'un coup » sur la ligne des pastilles, à 390 px aussi (la file défile si elle ne tient pas) ; plus de ligne à part et
+  ses ~80 px de vide. Pastille qui porte un bouton natif : pas de marge en plus (le bouton tient déjà 12 px, couche v3).
+  Le segment d'étape (bouton natif, 44 px imposés par la v3 même à la souris) est recentré partout.
+  Rythme mesuré sur ce qui se voit : carte → pastilles 18, pastilles → trait 18, trait → « Étape i sur n » 18 (390 et 1512).
+  Banc F9 : même ligne + 12–24 px (rouge sur le code d'avant : 18 / 40 / 14, `memeLigne: false`).

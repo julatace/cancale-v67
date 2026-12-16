@@ -1541,11 +1541,9 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
           {file.map((x, k) => {
             // L'état de CHAQUE article vient de SON suivi (jamais de sa place dans la file) : republié · photos enregistrées · à faire.
             const e = k === rang.i ? 'ici' : x.etat === 'fait' ? 'fait' : x.etat === 'photos' ? 'photos' : 'reste';
-            // (15 déc., revue) Le N° une seule fois : la pastille de l'article EN COURS n'en écrit pas (sa plaque est dans la carte
-            // au-dessus) ; les autres disent leur N°, cochées si republiées. Plus de rang 1/2/3 (le compteur le dit).
-            const corps = k === rang.i
-              ? <span className="rg2-file-ici" aria-hidden="true"/>
-              : <>{x.etat === 'fait' ? <Icon name="check" size={12}/> : null}<span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span></>;
+            // (16 déc., revue) Chaque pastille dit SON N° — celle de l'article EN COURS aussi, pleine (une pastille vide se lisait
+            // « rien ») ; les republiées cochées. Plus de rang 1/2/3 (le compteur le dit).
+            const corps = <>{k !== rang.i && x.etat === 'fait' ? <Icon name="check" size={12}/> : null}<span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span></>;
             return (
               <li key={x.cle || k} className="rg2-file-pas" data-main-file-pas={k + 1} data-main-file-etat={e} data-main-file-fait={x.etat || 'reste'} data-main-file-num={x.num || ''}>
                 {k !== rang.i && typeof onAllerFile === 'function'

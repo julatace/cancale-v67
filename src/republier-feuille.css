@@ -353,7 +353,6 @@ html body .rg2-feuille .rg2-file-pas { padding: 4px 12px; gap: 4px; }
 html body .rg2-feuille .rg2-file-bouton { gap: 4px; }
 /* L'article en cours : une pastille d'encre avec un point (son N° est sur la plaque, au-dessus). */
 html body .rg2-feuille .rg2-file-pas[data-main-file-etat="ici"] { min-width: 44px; justify-content: center; padding: 4px 14px; }
-html body .rg2-feuille .rg2-file-ici { display: block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 /* Les étapes : la barre en segments touchables, puis « Étape i sur n » en petit et le NOM en grand. */
 html body .rg2-feuille .rg3-etapes { margin: 6px 0 0; gap: 6px; }
 html body .rg2-feuille .rg3-traits { display: flex; gap: 4px; }
@@ -389,3 +388,20 @@ html body .rg2-feuille button.n-bouton.rg2-file-bouton .n-bouton-libelle { displ
 /* « Tous d’un coup » : un bouton natif « texte » compact (13 px, la couche v3 le tient en !important), sans soulignement. */
 html body .rg2-feuille button.n-bouton.rg3-toutes { min-height: 36px; background: none; box-shadow: none; text-decoration: none; }
 @media (pointer: coarse) { html body .rg2-feuille button.n-bouton.rg3-toutes { min-height: 44px; } }
+
+/* (16 déc., revue) La file et « Tous d'un coup » sur UNE ligne, même à 390 px : la file défile si elle ne tient pas, le lien reste à
+   droite ; plus de ligne à part qui laissait ~80 px de vide avant la barre des étapes. Pastilles : même corps que les boutons natifs. */
+html body .rg2-feuille .rg3-file-ligne { flex-wrap: nowrap; gap: 12px; }
+html body .rg2-feuille .rg3-file-ligne .rg2-file { flex: 1 1 auto; min-width: 0; overflow-x: auto; }
+html body .rg2-feuille .rg3-file-ligne .rg2-file-plus { flex: none; margin: 0 0 0 auto; }
+html body .rg2-feuille .rg2-file-pas .rg2-file-num { white-space: nowrap; }
+html body .rg2-feuille .rg2-file-pas[data-main-file-etat="ici"] span.rg2-file-bouton { font: 600 15px/20px var(--n-police, system-ui); }
+html body .rg2-feuille .rg3-etapes { margin-top: -4px; gap: 10px; }   /* + l’écart du corps (14 px) + 8 px au-dessus du trait = 18 px des pastilles au trait, 18 du trait à « Étape » */
+/* La pastille qui porte un bouton natif : le bouton donne SA marge (12 px, tenue par la couche v3) et SES 44 px ; la pastille n'en ajoute pas.
+   Trois pastilles + « Tous d'un coup » tiennent ainsi sur la ligne à 390 px. */
+html body .rg2-feuille .rg3-file-ligne { gap: 8px; }
+html body .rg2-feuille .rg3-file-ligne .rg2-file { gap: 6px; }
+html body .rg2-feuille .rg2-file-pas:has(> .n-bouton-bloc) { padding: 0; }
+html body .rg2-feuille .rg2-file-pas[data-main-file-etat="ici"] { padding: 0 12px; }
+/* Le segment est un bouton natif : la couche v3 lui impose 44 px de haut (!important) même à la souris ; on le recentre partout. */
+html body .rg2-feuille button.n-bouton.rg2-seg.rg3-seg { margin: -12px 0; }
