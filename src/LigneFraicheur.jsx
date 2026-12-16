@@ -163,7 +163,7 @@ export default function LigneFraicheur({ baseKO = false, comptes, onNav, publier
   // place de la phrase, dans la MÊME ligne (hauteur 44 px tenue par `.vrm-fraicheur-texte`) — la phrase vient à sa place.
   const texte = f.etat === 'encours' ? <><span className="n-os vrm-fraicheur-os" aria-hidden="true"/><span className="vrm-sr-seul">{tr('fraicheur.verification')}</span></>
     : f.etat === 'a-jour' ? <>{tr('commun.toutJour')}{quand ? <span className="vrm-fraicheur-quand">{trj('commun.verifie', { quand: quand })}</span> : null}</>
-    : f.etat === 'passu' ? <>{tr('commun.puToutVerifier')} {f.passu.join(', ')} {tr('commun.rienAffirme')} {f.passu.length > 1 ? 'eux' : tr('commun.ca')}.</>
+    : f.etat === 'passu' ? <>{tr('commun.puToutVerifier')} {f.passu.join(', ')} {tr('commun.rienAffirme')} {f.passu.length > 1 ? tr('fraiche.eux') : tr('commun.ca')}.</>
     // (10 nov., Julien : « je trouve ça moche ») La ligne ne porte plus de phrase d'instruction : le nom et
     // l'état court, ou « N choses à revoir » ; le geste vit dans le détail, rangée touchée.
     : f.retards.length > 1 ? <><b>{trj('commun.chosesRevoir', { x: f.retards.length })}</b></>
