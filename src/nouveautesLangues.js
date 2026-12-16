@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'repub-main-galerie': {
+    en: ['Photos in your gallery, in one tap', 'Relist by hand: the iPhone saves them, progress says it all.'],
+    es: ['Fotos en tu galería, en un toque', 'Republicar a mano: el iPhone las guarda, el seguimiento lo dice todo.'],
+    it: ['Foto nella galleria, con un tocco', 'Ripubblica a mano: l’iPhone le salva, l’avanzamento dice tutto.'],
+    de: ['Fotos in deiner Galerie, mit einem Tippen', 'Von Hand neu einstellen: das iPhone sichert sie, der Stand sagt alles.'],
+  },
   'repub-relie-par': {
     en: ['The robot says what links the No.', 'Watermark, photo, listing, e-mail or you: said on the listing.'],
     es: ['El robot dice qué vincula el N.º', 'Marca de agua, foto, anuncio, correo o tú: dicho en el anuncio.'],
