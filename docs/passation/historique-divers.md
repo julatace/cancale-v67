@@ -3681,3 +3681,15 @@ Geste d’installation d’avant : - Installer l’extension **5.521.0** (favori
 - **15 déc. · Annonces et Vestiaire : chaque nombre = sa liste (annonces-vc-parfait)** : sites de l'ordinateur = rangées du tableau (statuts) ; « à confirmer » jamais En ligne (`ETATS_FILTRE`) ; rangées Leboncoin lisibles ; gouttières, pilules entières · `2026-12-15-annonces-vc-parfait.md` · geste : aucun.
 
 - **15 déc. · Achats dans Ma journée (stats-achats-2)** : section « Achats » (tuiles, période de la page), plus de feuille à part ; coefficient ESTIMÉ par marque LUE par défaut (repli < 5 dit), jamais le prix d'un article ; parcours avant le calcul (relier ? comptes ?) ; « Dépense » dans le « + » · `docs/passation/2026-12-15-stats-achats.md` · geste : aucun.
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, chrome-web-store, fusion)
+
+- **15 déc. · Relier : d'abord les articles en vente (relier-en-vente)** : en vente seuls par défaut ; « à confirmer » (> 24 h) à part ; vendus (PROUVÉS) repliés, « Vendu sur Vinted — supprime l'annonce Leboncoin », relier un vendu = question, puis SON geste de suppression · `2026-12-15-relier-en-vente.md` · geste : aucun.
+
+
+
+
+## Déplacé de CLAUDE.md §9 le 16 déc. 2026 (tel quel, dates-argent, fusion 2)
+
+- **15 déc. · Achats dans Ma journée (stats-achats-2)** : section « Achats » (tuiles, période de la page), plus de feuille à part ; coefficient ESTIMÉ par marque LUE par défaut (repli < 5 dit), jamais le prix d'un article ; parcours avant le calcul (relier ? comptes ?) ; « Dépense » dans le « + » · `docs/passation/2026-12-15-stats-achats.md` · geste : aucun.
+
+- **15 déc. · Chrome Web Store « non répertoriée » (chrome-web-store)** : paquet `public/VRM-extension-webstore.zip` (manifeste à la racine, même code que le zip, refait par `zip-extension.cjs`), aucun changement de l'extension ; fiches FR/EN, images, lien boutique validé (`EXTENSION_STORE_URL` vide ⇒ zip) ; pas de `key` (l'identifiant s'apprend par le pont) ; `audit-web-store` · `docs/web-store/LISEZMOI.md` · geste : publier.
