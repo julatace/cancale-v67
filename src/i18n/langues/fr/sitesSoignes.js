@@ -38,7 +38,7 @@ export default {
   "ss.tete.offres": "Offres eBay",
   "ss.tete.offres.ligne": "Les offres reçues : accepter, refuser ou contre-proposer.",
   "ss.tete.argent": "Argent eBay",
-  "ss.tete.argent.ligne": "Solde, versements et frais réels, commande par commande.",
+  "ss.tete.argent.ligne": "Solde, virements et frais réels, commande par commande.",
   "ss.tete.sante": "Santé du compte eBay",
   "ss.tete.sante.ligne": "Ton niveau vendeur, les annonces à corriger et les litiges.",
   "ss.tete.trafic": "Trafic eBay",

@@ -39,7 +39,7 @@ export const EVT_TVA_MARGE = 'vrm:tva-marge';
 //   Leboncoin : la date de vente relevée ; eBay : la date de la commande.
 export const DATE_PAR_PLATEFORME = {
   Vinted: 'commande finalisée (réception confirmée)',
-  Vestiaire: 'vente versée (réception confirmée)',
+  Vestiaire: 'vente reçue (réception confirmée)',
   Leboncoin: 'date de vente',
   eBay: 'date de la commande',
 };

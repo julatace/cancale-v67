@@ -22,7 +22,7 @@ export const VIDEOS_AIDE = {
   achats: { titre: 'Ajouter un achat', geste: 'Une brocante, un magasin : titre, prix, N°', duree: 15 },
   annonces: { titre: 'Tes annonces', geste: 'Chaque annonce et son N°, prix d’achat et marge', duree: 13 },
   garage: { get titre() { return `Retrouver ${motsVendeur().un}`; }, geste: 'Tape son N° : le meuble et la case', duree: 14 },
-  compta: { titre: 'Déclarer le mois', geste: 'Le montant daté au versement, copié pour l’URSSAF', duree: 14 },
+  compta: { titre: 'Déclarer le mois', geste: 'Le montant daté à l’argent reçu, copié pour l’URSSAF', duree: 14 },
   messages: { titre: 'Lire un message et son offre', get geste() { return `${motsVendeur().Le}, son N°, l’offre et ce qu’elle te laisse`; }, duree: 13 },
   emails: { titre: 'Tes e-mails rangés', geste: 'Un code copié d’un geste, les colis seulement', duree: 11 },
   settings: { titre: 'Trouver un réglage', geste: 'Cherche-le par son nom, il s’ouvre', duree: 11 },

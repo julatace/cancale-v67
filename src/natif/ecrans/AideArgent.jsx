@@ -9,13 +9,13 @@ import { Feuille } from '../Feuille.jsx';
 import { BoutonIcone } from '../Bouton.jsx';
 import './argent.css';
 
-export function AideArgent({ titre = '', children, attrs = null }) {
+export function AideArgent({ titre = '', children, attrs = null, detente = 'moitie' }) {
   const [ouvert, setOuvert] = React.useState(false);
   return (
     <>
       <BoutonIcone libelle={titre || tr('arn.comment')} icone={<span className="n-arg-q" aria-hidden="true">?</span>} onClick={() => setOuvert(true)}
         attrs={{ 'data-arg-aide': '', 'aria-haspopup': 'dialog', ...(attrs || {}) }}/>
-      <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={titre || tr('arn.comment')} detente="moitie">
+      <Feuille ouverte={ouvert} onFermer={() => setOuvert(false)} titre={titre || tr('arn.comment')} detente={detente}>
         <div className="n-arg-aide-texte">{children}</div>
       </Feuille>
     </>
