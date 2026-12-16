@@ -418,6 +418,73 @@
   /* La nuit, la feuille a la couleur d'une carte : les listes et les cases prennent la surface d'au-dessus pour se détacher. */
   :root[data-theme="dark"]:root body .n-sa .n-v3-liste, :root[data-theme="dark"]:root body .n-sa .n-v4-case { background: var(--n-v3-surface-2) !important; }
 }
+/* (15 déc., lot stats-achats-2) La feuille gagne deux vues (Achats · Coefficient), le rythme, « Quand tu achètes » et le coefficient
+   moyen. Mêmes jetons --n-v3-* ; les barres de « Quand » sont celles d'Argent (`.n-v4-barres`) à 7 ou 24 colonnes, une seule teinte,
+   la plus haute à l'encre pleine. Les trois étapes de la première ouverture : une carte calme, numéros gris, « Compris » blanc. */
+@layer vrm-v3 {
+  :root:root body .n-sa > .n-sa-vues { padding: 0 0 14px !important; margin: 0 !important; }
+  :root:root body .n-sa .n-sa-niveaux { padding: 0 0 18px !important; margin: 0 !important; }
+  :root:root body .n-sa .n-sa-quand { grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 8px !important; height: 120px !important; margin: 30px 0 8px !important; }
+  :root:root body .n-sa .n-sa-quand.n-sa-quand-24 { grid-template-columns: repeat(24, minmax(0, 1fr)) !important; gap: 2px !important; height: 100px !important; }
+  :root:root body .n-sa .n-sa-quand.n-sa-quand-24 i { border-radius: 3px !important; }
+  :root:root body .n-sa .n-sa-quand.n-sa-quand-24 span { overflow: visible !important; }
+  :root:root body .n-sa .n-sa-quand-phrase { margin: 0 0 18px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-sa .n-v4-rep { margin: 0 0 28px !important; }
+  :root:root body .n-sa .n-sa-coef .n-v4-duo + .n-v4-duo { margin-top: -6px !important; }
+  :root:root body .n-sa .n-sa-marques .n-v3-ligne-sous { display: flex !important; flex-direction: column !important; gap: 2px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+  :root:root body .n-sa .n-sa-etapes { margin: 0 0 22px !important; padding: 16px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; }
+  :root:root body .n-sa .n-sa-etapes-titre { margin: 0 0 10px !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-sa .n-sa-etapes ol { list-style: none !important; margin: 0 0 14px !important; padding: 0 !important; display: grid !important; gap: 10px !important; }
+  :root:root body .n-sa .n-sa-etapes li { display: flex !important; align-items: center !important; gap: 12px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-sa .n-sa-etapes li b { flex: none !important; width: 26px !important; height: 26px !important; display: grid !important; place-items: center !important; border-radius: 50% !important; background: var(--n-v3-surface-2) !important; font: 600 13px/1 var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+  :root[data-theme="dark"]:root body .n-sa .n-sa-etapes, :root[data-theme="dark"]:root body .n-sa .n-v4-rep { background: var(--n-v3-surface-2) !important; }
+}
+/* (15 déc., lot stats-achats-2) LE PARCOURS AVANT LE COEFFICIENT (src/natif/ecrans/CoefParcours.jsx) : lecture · « relier toi-même ? »
+   avec l'EXEMPLE ANIMÉ (une vente et son achat se rejoignent par le n° de transaction, le prix d'achat se pose, le bénéfice paraît)
+   · « tous tes comptes d'achat ? » · on attend. Aucune couleur neuve : encre, gris, surfaces ; le vert seulement sur le bénéfice
+   positif de l'exemple (vert = hausse). Mouvement réduit : l'état final, sans boucle. */
+@layer vrm-v3 {
+  :root:root body .n-sa .n-sa-parcours { display: grid !important; gap: 14px !important; margin: 0 0 18px !important; }
+  :root:root body .n-sa .n-sa-parcours-etape { margin: 0 !important; font: 500 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .n-sa .n-sa-parcours-titre { margin: 0 !important; font: 700 20px/26px var(--n-police) !important; letter-spacing: -0.01em !important; color: var(--n-v3-encre) !important; text-wrap: balance; }
+  :root:root body .n-sa .n-sa-parcours-ligne, :root:root body .n-sa .n-sa-parcours-sous { margin: 0 !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-sa .n-sa-parcours-sous { color: var(--n-v3-encre) !important; font-weight: 600 !important; }
+  :root:root body .n-sa .n-sa-parcours-liste { margin: 0 !important; padding: 0 0 0 20px !important; display: grid !important; gap: 6px !important; font: 400 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; }
+  :root:root body .n-sa .n-sa-parcours-gestes { display: grid !important; gap: 8px !important; justify-items: stretch !important; }
+  :root:root body .n-sa .n-sa-parcours-lien { min-height: 44px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; padding: 0 12px !important; border: 0 !important; background: none !important; font: 600 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; text-decoration: underline !important; text-underline-offset: 3px !important; cursor: pointer !important; }
+  :root:root body .n-sa .n-sa-kops { justify-self: start !important; padding: 0 !important; }
+  :root:root body .n-sa .n-sa-rappel { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px !important; margin: 0 0 12px !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-sa .n-sa-rappel .n-sa-parcours-lien { min-height: 44px !important; padding: 0 4px !important; font-size: 13px !important; }
+  /* L'exemple : deux cartes et le lien entre elles. */
+  :root:root body .n-sa .n-sa-ex { position: relative !important; margin: 0 !important; padding: 16px !important; border-radius: 22px !important; background: var(--n-v3-surface) !important; display: grid !important; gap: 0 !important; overflow: hidden !important; }
+  :root:root body .n-sa .n-sa-ex-badge { justify-self: start !important; margin: 0 0 10px !important; padding: 2px 8px !important; border-radius: 999px !important; background: var(--n-v3-surface-2) !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-sa .n-sa-ex-carte { display: grid !important; grid-template-columns: 1fr auto !important; gap: 2px 12px !important; padding: 12px 14px !important; border-radius: 14px !important; border: 1px solid var(--n-v3-trait) !important; background: var(--n-v3-fond) !important; }
+  :root:root body .n-sa .n-sa-ex-l { grid-column: 1 / -1 !important; font: 600 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-sa .n-sa-ex-t { font: 500 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; min-width: 0 !important; overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important; }
+  :root:root body .n-sa .n-sa-ex-v { font: 700 15px/20px var(--n-police) !important; color: var(--n-v3-encre) !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .n-sa .n-sa-ex-achat, :root:root body .n-sa .n-sa-ex-benef { grid-column: 1 / -1 !important; display: flex !important; justify-content: space-between !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; font-variant-numeric: tabular-nums !important; }
+  :root:root body .n-sa .n-sa-ex-achat b { color: var(--n-v3-encre) !important; font-weight: 700 !important; }
+  :root:root body .n-sa .n-sa-ex-benef b { color: var(--n-v3-vert) !important; font-weight: 700 !important; }
+  :root:root body .n-sa .n-sa-ex-lien { display: flex !important; align-items: center !important; gap: 8px !important; height: 34px !important; padding: 0 0 0 22px !important; font: 500 12px/16px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  :root:root body .n-sa .n-sa-ex-lien i { width: 2px !important; height: 100% !important; background: var(--n-v3-encre) !important; border-radius: 2px !important; transform-origin: top !important; }
+  :root:root body .n-sa .n-sa-ex-leg { margin: 10px 0 0 !important; font: 400 13px/18px var(--n-police) !important; color: var(--n-v3-gris) !important; }
+  /* L'exemple se JOUE UNE FOIS à son apparition (2,4 s) puis reste au repos, entier : la vente ET son achat, le prix d'achat
+     posé, le bénéfice — jamais un trou laissé par une ligne encore invisible (capture de l'ordinateur, 15 déc.). */
+  @media (prefers-reduced-motion: no-preference) {
+    :root:root body .n-sa .n-sa-ex-achatcarte { animation: n-sa-ex-monte 520ms cubic-bezier(.2,.8,.2,1) 200ms both !important; }
+    :root:root body .n-sa .n-sa-ex-lien { animation: n-sa-ex-fondu 320ms ease-out 700ms both !important; }
+    :root:root body .n-sa .n-sa-ex-lien i { animation: n-sa-ex-trait 420ms ease-out 700ms both !important; }
+    :root:root body .n-sa .n-sa-ex-achat { animation: n-sa-ex-pose 360ms ease-out 1250ms both !important; }
+    :root:root body .n-sa .n-sa-ex-benef { animation: n-sa-ex-fondu 360ms ease-out 1800ms both !important; }
+  }
+  @keyframes n-sa-ex-monte { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes n-sa-ex-fondu { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes n-sa-ex-trait { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes n-sa-ex-pose { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  /* Les gestes d'une étape : collés l'un sous l'autre (le plein et son lien), sans la marge propre du plein. */
+  :root:root body .n-sa .n-sa-parcours-gestes > * { margin: 0 !important; }
+  :root[data-theme="dark"]:root body .n-sa .n-sa-ex { background: var(--n-v3-surface-2) !important; }
+}
 /* (13 déc., compta-estimation) « Tes ventes par année » : le statut de l'année (« 12 ventes datées sur 67 · lecture en cours »)
    se lit EN ENTIER, sur deux lignes au téléphone — coupé, il ne disait plus où en est la lecture. */
 @layer vrm-v3 {
@@ -432,3 +499,4 @@
   :root:root body .n-v4a-envoyee { display: block !important; margin-top: 2px !important; color: var(--n-v3-encre) !important; font-weight: 500 !important; }
   :root:root body .vrm-fa-envoyee { color: var(--n-v3-encre, var(--vrm-ink)); font-weight: 500; }
 }
+
