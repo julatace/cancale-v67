@@ -259,6 +259,10 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
     catch (err) { libererOngletPdf(); if (!estTamponAnnule(err)) toast(messageErreurPdf(err)); }
   };
   const ventes = lbcVentes.ventes || [];
+  // (15 déc., revue-parfaite-a — revue B : « Colis Leboncoin : pas encore lus » alors qu'une vente payée était lue) LU se dit dès
+  // qu'une transaction Leboncoin est là (vente, achat, ou rôle pas su) — pas seulement quand l'une porte sa date de capture `at`
+  // (`maj`) : une vente lue sans `at` (ancienne forme) faisait dire « jamais lu ». « Pas su » ≠ « rien », mais « lu » se dit.
+  const luLbc = !!lbcVentes.maj || ventes.length > 0 || (lbcVentes.achats || []).length > 0 || (Number(lbcVentes.inconnues) || 0) > 0;
   const aLabel = (o) => !!(o.label && (o.label.voucherUrl || o.label.qrUrl || o.label.reference));
   // Un COLIS vendeur : vente prouvée (isSeller) OU un bordereau existe (un
   // bordereau n'existe que pour le vendeur). On exclut les achats / côté inconnu.
@@ -387,7 +391,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
             ...(onOnglet ? [{ cle: 'toutes', libelle: tr('vn.terminees'), attrs: { 'data-lbc-seg': 'toutes' } }] : [])]}/>
         {ongletLbc === 'toutes' ? null : avant}
         {ongletLbc === 'toutes' ? null : colis.length === 0
-          ? <GroupeN attrs={{ 'data-lbc-colis-vide': lbcVentes.maj ? 'lu' : 'jamais' }}><RangeeN titre={lbcVentes.maj ? tr('vn.lbc.rien') : tr('vn.lbc.pasLu')} sousTitre={lbcVentes.maj ? ilYaCourt(lbcVentes.maj) : ''}/></GroupeN>
+          ? <GroupeN attrs={{ 'data-lbc-colis-vide': luLbc ? 'lu' : 'jamais' }}><RangeeN titre={luLbc ? tr('vn.lbc.rien') : tr('vn.lbc.pasLu')} sousTitre={lbcVentes.maj ? ilYaCourt(lbcVentes.maj) : ''}/></GroupeN>
           : ongletLbc === 'envoyer' ? (<>
             {aGenerer.length > 0 ? <GroupeN titre={`${tr('vn.lbc.aGenerer')} · ${aGenerer.length}`} pied={tr('vn.lbc.limite')}
               action={aGenerer.length > 1 ? <BoutonN variante="texte" taille="compact" onClick={() => { if (aGenerer.length > 4 && !window.confirm(`${tr('vn.lbc.genererTous')} · ${aGenerer.length} ?`)) return; aGenerer.forEach(ouvrirLbc); }} attrs={{ 'data-lbc-generer-tous': '' }}>{tr('vn.lbc.genererTous')}</BoutonN> : null}
@@ -412,8 +416,8 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
         // (20 oct., revue) Jamais lu n'est pas « aucun colis » : Ventes dit « — »
         // tant que « Mes transactions » n'a pas été relue, Colis disait « Aucun
         // colis » sur la même absence de lecture (« rien lu » ne vaut pas « rien »).
-        <Card><div data-lbc-colis-vide={lbcVentes.maj ? 'lu' : 'jamais'} style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{lbcVentes.maj
-          ? <>Aucun colis Leboncoin à envoyer dans ta dernière lecture ({ilYaCourt(lbcVentes.maj)}).</>
+        <Card><div data-lbc-colis-vide={luLbc ? 'lu' : 'jamais'} style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{luLbc
+          ? <>Aucun colis Leboncoin à envoyer dans ta dernière lecture{lbcVentes.maj ? <> ({ilYaCourt(lbcVentes.maj)})</> : null}.</>
           // (12 nov., finitions) En section de Ventes, la carte « Tes ventes Leboncoin ne sont pas encore lues »
           // juste dessous dit déjà le geste (« Ouvre « Mes transactions »… », avec son bouton) : une fois (§7).
           : enSection ? <>Colis Leboncoin : pas encore lus.</> : <>Pas encore lu : ouvre « Mes transactions » sur leboncoin.fr.</>}</div></Card>

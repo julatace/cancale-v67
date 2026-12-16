@@ -131,6 +131,7 @@ const COUPLES = {
   'src/gestesSites.js|www.vinted.fr': ['lien', LIEN + ' — « Partout » : l’annonce Vinted MASQUÉE de CE N° (par identité), ouverte dehors sur SON toucher (3 déc., gestes-partout)'],
   'src/accompagnement.js|www.vinted.fr': ['lien', LIEN + ' — « Créer sur Vinted » (brouillons), ouvert dehors'],
   'src/alertesSeuils.js|entreprendre.service-public.gouv.fr': ['lien', LIEN + ' — la source officielle d’un seuil'],
+  'src/declare/regleDeclare.js|entreprendre.service-public.gouv.fr': ['lien', LIEN + ' — les fiches officielles des seuils, citées sous « Pourquoi ? » de la page publique « Combien je déclare ? »'],
   'src/alertesSeuils.js|eur-lex.europa.eu': ['lien', LIEN + ' — la source officielle d’un seuil (DAC7)'],
   'src/deuxComptes.js|www.vinted.fr': ['lien', LIEN + ' — l’annonce sur Vinted'],
   'src/litigesTousSites.js|www.vinted.fr': ['lien', LIEN + ' — « Litiges et retours » : la conversation ou la transaction d’un retour d’achat, ouverte dehors (23 nov., lot A)'],
@@ -339,6 +340,10 @@ const COUPLES = {
   'src/deuxComptes.js|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir sur Vinted » une des deux annonces (deux comptes, même paire)'],
   'src/kops/KopsResume.jsx|kops.gg': ['lien', LIEN + ' — « Ouvrir mes achats » sur l’outil de ses comptes d’achat (un onglet à lui, jamais appelé par VRM)'],
   'src/outilSuivi.js|kops.gg': ['lien', LIEN + ' — « Ouvrir Kops » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
+  'src/premiersPas/regle.js|www.vinted.fr': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Vinted » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
+  'src/premiersPas/regle.js|www.leboncoin.fr': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Leboncoin » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
+  'src/premiersPas/regle.js|www.vestiairecollective.com': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Vestiaire » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
+  'src/premiersPas/regle.js|kops.gg': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Kops » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/outilSuivi.js|v-tools.com': ['lien', LIEN + ' — « Ouvrir VTools » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
   // (24 oct.) Le SERVEUR lit le statut public des colis (api/_lib/transporteurs-lecture.js).
   'api/_lib/transporteurs-lecture.js|ws.chronopost.fr': ['politique', 'transp'],

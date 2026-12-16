@@ -46,10 +46,10 @@ export const PREFIXE_ABO_DERNIER = 'vrm_abo_dernier_';
 //   · le hors connexion sert une tournée, un week-end, un dépôt sans 4G — au-delà
 //     les données gardées sont vieilles (Ma journée hors ligne passe déjà en
 //     ambre après un jour) ;
-//   · c'est l'essai gratuit (7 jours) et la plus courte période qui puisse finir
-//     sans que l'appareil le sache : au pire, un abonnement fini (ou un compte
-//     supprimé, une session révoquée ailleurs) laisse revoir SES données déjà
-//     sur l'appareil 7 jours de plus, sans rien pouvoir écrire ;
+//   · au pire, un abonnement fini (ou un compte supprimé, une session révoquée
+//     ailleurs) laisse revoir SES données déjà sur l'appareil 7 jours de plus,
+//     sans rien pouvoir écrire (l'essai gratuit dure 3 jours depuis le 15 déc. :
+//     cette borne n'en dépend pas — elle ne montre que ce qui est déjà ici) ;
 //   · la même borne que « Plus tard » de la double vérification (MFA_PLUS_TARD_MS).
 export const DUREE_LAISSEZ_PASSER_MS = 7 * 86400000;
 // Une horloge d'appareil un peu en avance n'invente pas un laissez-passer futur.
