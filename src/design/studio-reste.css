@@ -143,6 +143,8 @@
   :root:root:root:root:root:root body .vrm-cx .vrm-cx-apercu > span { display: block; background: #1C1C20; padding: 6px; border-radius: 40px; box-shadow: var(--sb-ombre-avant); }
   :root:root:root:root:root:root body .vrm-cx .vrm-cx-apercu img { display: block; width: 100%; height: auto; border-radius: 34px; }
   :root:root:root:root:root:root body .vrm-cx .vrm-cx-apercu figcaption { margin-top: 12px; font-size: 12px; line-height: 1.4; color: var(--sb-encre-2) !important; text-align: center; }
+  /* (15 déc., zéro défaut) Le titre ne passe plus sous l'aperçu du téléphone (« Ton espace de revendeu[r] » recouvert à 1512) : 460 px, avant l’aperçu. */
+  :root:root:root:root:root:root body .vrm-cx .vrm-cx-titre { max-width: 460px !important; }
 }
 @media (min-width: 900px) {
   :root:root:root:root:root:root body .vrm-cx .vrm-cx-marque { justify-content: flex-start !important; }
@@ -252,8 +254,9 @@
 :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) :is(.vrm-champ-recherche, .vrm-ui-outils-champ) input { background: transparent !important; color: var(--sb-encre) !important; font: 500 16px/1.2 var(--sb-police-texte) !important; }   /* (22 nov., bugs-totale) 16 px : en dessous, Safari zoome la page au toucher du champ */
 :root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"], [data-tache="messages"], .vrm-chat-panel) :is(.vrm-champ-recherche, .vrm-ui-outils-champ) input::placeholder { color: var(--sb-encre-2) !important; opacity: 1 !important; }
 
-/* Champs de saisie : creux. */
-:root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"]) :is(input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], input:not([type]), select, textarea):not(.vrm-champ-recherche-saisie):not([data-msg-recherche]) {
+/* Champs de saisie : creux. (14 déc., finition-vieux-ecrans) Sauf la saisie d'un champ natif de Catalogue / Stock Vinted :
+   sa ligne porte déjà le fond, un second creux DEDANS faisait un champ dans le champ. */
+:root:root:root:root:root:root body :is([data-espace="argent"], [data-espace="autres"]) :is(input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], input:not([type]), select, textarea):not(.vrm-champ-recherche-saisie):not([data-msg-recherche]):not(.vrm-vieux .n-champ-saisie) {
   background: var(--sb-creux) !important; border: 0 !important; box-shadow: none !important; border-radius: 12px !important; color: var(--sb-encre) !important;
 }
 

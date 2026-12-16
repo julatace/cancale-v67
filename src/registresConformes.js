@@ -222,9 +222,9 @@ export function manquesNommes(R) {
   if (R.type === 'recettes') {
     const aDater = R.horsPeriode.filter((l) => l.raison === 'à dater').length;
     const sansMontantHors = R.horsPeriode.length - aDater;
-    if (aDater) out.push({ cle: 'a-dater', n: aDater, texte: `${pl(aDater, 'recette', 'recettes')} sans date de versement : dans aucun mois`, geste: 'vinted' });
+    if (aDater) out.push({ cle: 'a-dater', n: aDater, texte: `${pl(aDater, 'recette', 'recettes')} sans date de réception : dans aucun mois`, geste: 'vinted' });
     if (R.sansMontant + sansMontantHors) out.push({ cle: 'montant', n: R.sansMontant + sansMontantHors, texte: `${pl(R.sansMontant + sansMontantHors, 'recette', 'recettes')} sans montant lu`, geste: 'fichier' });
-    const sd = compte('date'); if (sd) out.push({ cle: 'date', n: sd, texte: `${pl(sd, 'recette déclarée', 'recettes déclarées')} sans date de versement`, geste: 'vinted' });
+    const sd = compte('date'); if (sd) out.push({ cle: 'date', n: sd, texte: `${pl(sd, 'recette déclarée', 'recettes déclarées')} sans date de réception`, geste: 'vinted' });
     const reg = compte('reglement'); if (reg) out.push({ cle: 'reglement', n: reg, texte: `${pl(reg, 'recette', 'recettes')} sans mode de règlement`, geste: 'fichier' });
     const pc = compte('piece'); if (pc) out.push({ cle: 'piece', n: pc, texte: `${pl(pc, 'recette', 'recettes')} sans pièce justificative`, geste: 'fichier' });
     const ar = compte('article'); if (ar) out.push({ cle: 'article', n: ar, texte: `${pl(ar, 'recette', 'recettes')} sans le nom de l’article`, geste: '' });
@@ -293,7 +293,7 @@ const SOURCE_MONTANT = { recu: 'Reçu', saisi: 'Saisi', article: 'Article seul',
 const MANQUE_TXT = { montant: 'montant', reglement: 'mode de règlement', piece: 'pièce', fournisseur: 'fournisseur', date: 'date', article: 'article' };
 export const noteLigne = (l) => {
   const m = (l.manques || []).filter((x) => x !== 'article' && x !== 'date').map((x) => MANQUE_TXT[x]);
-  return [l.raison || (!l.date && l.ym ? 'déclarée, date de versement pas lue' : ''), m.length ? `à compléter : ${m.join(', ')}` : ''].filter(Boolean).join(' · ');
+  return [l.raison || (!l.date && l.ym ? 'déclarée, date de réception pas lue' : ''), m.length ? `à compléter : ${m.join(', ')}` : ''].filter(Boolean).join(' · ');
 };
 const nb2 = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : (Math.round(Number(x) * 100) / 100).toFixed(2).replace('.', ','));
 export function valeurCellule(l, k, forme = 'texte') {
@@ -313,7 +313,7 @@ function enTete(R, { entreprise, maintenant }) {
   const L = [[titreConforme(R)]];
   if (entreprise && entreprise.nom) { L.push([entreprise.nom]); if (entreprise.siret) L.push([`SIRET ${entreprise.siret}`]); }
   L.push([`Établi le ${horodatage(maintenant)}`]);
-  L.push([R.type === 'recettes' ? 'Recettes datées au versement (Vinted, Vestiaire), à la vente (Leboncoin), à la commande payée (eBay).' : 'Achats de marchandise, hors annulés et remboursés.']);
+  L.push([R.type === 'recettes' ? 'Recettes datées à l’argent reçu (Vinted, Vestiaire), à la vente (Leboncoin), à la commande payée (eBay).' : 'Achats de marchandise, hors annulés et remboursés.']);
   return L;
 }
 const lignesTotaux = (R) => totauxPeriodes(R).map((t) => [t.libelle, `${t.partiel ? 'au moins ' : ''}${nb2(t.total)}`, `${t.n} ligne${t.n > 1 ? 's' : ''}`]);

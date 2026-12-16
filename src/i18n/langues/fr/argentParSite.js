@@ -1,6 +1,6 @@
 // fr · Argent « Par site » (10 déc., lot argent-benefice). La source : fr/argentParSite.js. Mêmes clés, mêmes {variables}.
 export default {
-  "v4ps.base": "Ventes finalisées, au jour de la vente",
+  "v4ps.base": "Ventes finalisées, au jour où l’argent est reçu",
   "v4ps.titre": "Par site",
   "v4ps.titreDe": "Par site · {p}",
   "v4ps.ailleurs": "Ailleurs",
@@ -8,7 +8,7 @@ export default {
   "v4ps.benefSur": "bénéfice {m} · prix connu {k}/{n}",
   "v4ps.benefPasSu": "bénéfice —",
   "v4ps.saisir": "{site} : saisir {n} prix d’achat",
-  "v4ps.pourquoi": "Les mêmes ventes que « Ventes » : finalisées, datées au jour de la vente (« Reçu » est daté au versement). Le bénéfice d’un site : ses ventes au prix d’achat connu, moins leur achat, leurs frais et leur URSSAF. Tes dépenses ne sont rangées sous aucun site : elles sont dans le bénéfice total. « prix connu 3/5 » : 3 ventes sur 5 ont leur prix d’achat ; ce n’est pas un minimum (un article au prix inconnu peut être à perte) ; touche la ligne pour saisir les autres.",
+  "v4ps.pourquoi": "Les mêmes ventes que « Ventes » : finalisées, datées au jour de la vente (« Reçu » est daté au jour où l’argent est reçu). Le bénéfice d’un site : ses ventes au prix d’achat connu, moins leur achat, leurs frais et leur URSSAF. Tes dépenses ne sont rangées sous aucun site : elles sont dans le bénéfice total. « prix connu 3/5 » : 3 ventes sur 5 ont leur prix d’achat ; ce n’est pas un minimum (un article au prix inconnu peut être à perte) ; touche la ligne pour saisir les autres.",
   "v4ps.pasPublie": "Ouvre Ventes une fois : les montants par site s’y calculent.",
   "v4ps.pourquoiSite": "{site} : bénéfice — ({raison}).",
   "v4ps.raisonPrix": "aucun prix d’achat connu pour ses ventes ; touche la ligne pour les saisir",
@@ -34,8 +34,12 @@ export default {
   "v4g.colJour": "Jour",
   "v4g.colVentes": "Ventes",
   "v4g.venduEn": "Ventes finalisées en {p}",
+  "v4g.venduMois": "Vendu en {p}",
+  "v4g.pasFinalisees": {"one": "{n} pas encore finalisée", "other": "{n} pas encore finalisées"},
+  "v4ns.partielCourt": "en partie lu",
   "v4g.beneficeEn": "Bénéfice en {p}",
   "v4g.brutEn": "Bénéfice brut en {p}",
+  "v4g.manqueSous": "Saisis-les pour connaître ton bénéfice.",
   "v4g.raison.rien": "aucune vente",
   "v4g.raison.achats": "prix d’achat manquants",
   "v4g.raison.frais": "frais de vente pas encore lus",
@@ -56,6 +60,7 @@ export default {
   "v4g.beneficeParMois": "Bénéfice par mois",
   "v4g.avantDep": "bénéfice avant tes dépenses",
   "v4g.memeQueVendu": "comme le vendu",
+  "v4g.memeQueFinalisees": "= les finalisées",
   "v4g.choixMois": "Choisir le mois",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Par compte",

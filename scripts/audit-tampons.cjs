@@ -56,10 +56,10 @@ function juger(src) {
     dit(T.estOrigine(T.reglageOrigine()) && !T.estOrigine(T.avecPlace(T.reglageOrigine(), 'k', 'n', { vx: 0.1, vy: 0.1, vw: 0.2 })), 'T7 « Revenir au réglage d’origine »');
     const c = T.texteDuCartouche({ num: true, titre: false, taille: true }, { numero: '7', titre: 'Veste 42', taille: '42' });
     dit(c.numero === '7' && c.titre === 'T 42', 'T7 cases : N° + taille sans le titre');
-    // (5 déc., Julien : « jamais par le titre ») Sans N° prouvé, le cartouche n'écrit JAMAIS le titre seul : l'état donné.
-    const s1 = T.texteDuCartouche({ num: true, titre: true, taille: true }, { numero: '', titre: 'Adidas Handball Spezial', taille: '38', sansNum: 'Attente Vinted' });
+    // ⚠️ (13 déc., Julien : « tu mets simplement le titre et le numéro point d'interrogation ») REMPLACE le 5 déc. : « N° ? » + le titre.
+    const s1 = T.texteDuCartouche({ num: true, titre: true, taille: true }, { numero: '', titre: 'Adidas Handball Spezial', taille: '38', sansNum: '' });   // (14 déc.) l'étiquette « <titre> · N° ? » de l'appelant : audit-tampon-sans-num S6
     const s2 = T.texteDuCartouche({ num: true, titre: true, taille: false }, { numero: '  ', titre: 'Adidas Handball Spezial' });
-    dit(s1.numero === '' && s1.titre === 'Attente Vinted' && s2.titre === '' && !/Adidas/.test(s1.titre + s2.titre), 'T7 sans N° : l’état, jamais le titre seul');
+    dit(s1.numero === '?' && /^Adidas Handball Spezial/.test(s1.titre) && s2.numero === '?' && s2.titre === 'Adidas Handball Spezial', 'T7 sans N° : « N° ? » et le titre, jamais un N° deviné');
     dit(JSON.stringify(T.contenuDuMode('rien')) === JSON.stringify({ num: false, titre: false, taille: false, mention: true }), 'T7 « Sans N° » : rien d’écrit que « Créé par vrm.center » (17 nov. : elle ne s’enlève plus)');
   } catch (e2) { dit(false, 'T7 règles pures : ' + String(e2.message || e2).slice(0, 120)); }
   // T8 — textes

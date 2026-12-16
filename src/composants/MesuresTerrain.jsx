@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  « TEMPS RÉELS DES VENDEURS » — Réglages → Sécurité des données (6 nov., v36)
+//  « TEMPS RÉELS DES VENDEURS » — Paramètres → Données → Sécurité des données (6 nov., v36)
 // ════════════════════════════════════════════════════════════════════════════
 // Au PROPRIÉTAIRE de l'installation seulement (la route refuse les autres, 403) :
 // les agrégats journaliers rangés par `/api/compte?mode=mesures`

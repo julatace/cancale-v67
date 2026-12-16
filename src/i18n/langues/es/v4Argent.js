@@ -16,6 +16,8 @@ export default {
   "v4a.dec.gesteVentes": "Abrir Ventas",
   "v4a.dec.detail": "Declaración",
   "v4a.fac.emises": "Emitidas",
+  "v4a.fac.aucune": "Ninguna factura emitida",
+  "v4a.fac.autres": "Otras facturas",
   "v4a.fac.abonnement": "Suscripción",
   "v4a.fac.pasLues": "no leídas",
   "v4a.fac.siret": "SIRET, IVA",
@@ -51,4 +53,11 @@ export default {
   "v4h.demain": "Llegan mañana · {n}",
   "v4h.plusTard": "Más tarde · {n}",
   "v4h.arrivee": "Llegada de un paquete",
+  // (15 déc., combien-je-declare dans l’app) Déclarer → Par site : lu sur chaque site, rien à saisir.
+  "v4a.ds.titre": "Por sitio",
+  "v4a.ds.ventes": "{n} ventas",
+  "v4a.ds.vente": "{n} venta",
+  "v4a.ds.pasLu": "No leído: no contado",
+  "v4a.ds.ouvrir": "Abrir {site}",
+  "v4a.ds.pq": "Cada importe es el dinero recibido en ese sitio durante el periodo, leído por VRM, nada que escribir. Un sitio aún no leído no se cuenta: ábrelo una vez y VRM lo lee.",
 };

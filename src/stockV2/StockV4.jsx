@@ -382,9 +382,14 @@ export default function StockV4({ s, aRangerCles, nAffiche, ouvrirFiche, ouvrirP
 
   // 17a — la vue d'ensemble.
   const lit = s.nombres.attente && s.nombres.enLigne == null;
+  const memeNombre = !lit && nAffiche != null && nAffiche > 0 && nAffiche === aRangerCles.length;
   return (
     <section className="v4st" data-v4st-vue="ensemble" data-v4st-meubles={String(s.meubles.length)}>
-      <DuoCases attrs={{ 'data-v4st-duo': '' }} cases={[
+      {/* (13 déc., chiffres incohérents n° 22 — §7 : le même nombre ne s'écrit jamais deux fois sur un écran) Tout est à ranger :
+          UNE case (« 214 · Articles · Aucun rangé »), le geste « Ranger » dessus ; sinon les deux cases d'avant. */}
+      <DuoCases attrs={{ 'data-v4st-duo': '', 'data-v4st-un': memeNombre ? '' : undefined }} cases={memeNombre ? [
+        { cle: 'paires', valeur: nombre(nAffiche), libelle: s.mots.Noms + ' · ' + tr('v4st.aucunRange'), onClick: lancerRanger, attrs: { 'data-v4st-paires': String(nAffiche), 'data-v4st-a-ranger': String(aRangerCles.length) } },
+      ] : [
         { cle: 'paires', valeur: lit ? undefined : (nAffiche == null ? null : nombre(nAffiche)), libelle: s.mots.Noms, attrs: { 'data-v4st-paires': nAffiche == null ? '' : String(nAffiche) } },
         { cle: 'aranger', valeur: lit ? undefined : nombre(aRangerCles.length), libelle: tr('v4st.aRanger'), onClick: aRangerCles.length ? lancerRanger : null, attrs: { 'data-v4st-a-ranger': String(aRangerCles.length) } },
       ]}/>

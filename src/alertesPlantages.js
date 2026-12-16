@@ -145,7 +145,7 @@ export function jourApresEvenements(avant, evts, empreinte, maintenant = Date.no
 // Les types pas encore dits, et si l'heure de la notification groupée est venue.
 // (15 nov., lot fiabilite-auto) Seul un type À DIRE (`typeADire` : ≥ 3 personnes, ou l'ouverture
 // bloquée) attend une notification, et UNE fois par jour (`notifie` posé ⇒ dit). Les autres
-// restent dans le rapport (Réglages → Tout va bien ? → Plantages chez les vendeurs).
+// restent dans le rapport (Paramètres → Aide → Tout va bien ? → Plantages chez les vendeurs).
 export function alerteDue(data, maintenant = Date.now()) {
   const types = data && data.types && typeof data.types === 'object' ? data.types : {};
   const enAttente = Object.entries(types).filter(([, t]) => t && typeADire(t) && !((Number(t.notifie) || 0) > 0))
@@ -172,6 +172,6 @@ export function texteAlerte(enAttente, nomEcran = (e) => e) {
   const ou = (t) => (t.ecrans.length ? t.ecrans.slice(0, 2).map(nomEcran).join(', ') : 'l’app');
   const title = enAttente.length > 1 ? `${enAttente.length} plantages chez des vendeurs`
     : t0.bloque ? `L’app ne s’ouvre plus chez ${pers(Math.max(1, t0.appareils))}` : `Un plantage touche ${pers(t0.appareils)}`;
-  const corps = `${ou(t0)} ×${t0.n}${enAttente.length > 1 ? ` · +${enAttente.length - 1} autre${enAttente.length > 2 ? 's' : ''}` : ''}. Détail : Réglages → Tout va bien ?`;
+  const corps = `${ou(t0)} ×${t0.n}${enAttente.length > 1 ? ` · +${enAttente.length - 1} autre${enAttente.length > 2 ? 's' : ''}` : ''}. Détail : Paramètres → Aide → Tout va bien ?`;
   return { title: title.length <= 40 ? title : title.slice(0, 39) + '…', body: corps.length <= 90 ? corps : corps.slice(0, 89) + '…' };
 }

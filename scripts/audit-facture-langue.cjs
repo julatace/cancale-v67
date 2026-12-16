@@ -168,7 +168,7 @@ async function textePdf(octets) {
   const premier = { fr: /^Bonjour Lucía/, en: /^Hello Lucía/, es: /^Hola Lucía/, it: /^Buongiorno Lucía/, de: /^Hallo Lucía/ };
   for (const lg of L.LANGUES_FACTURE) {
     const m = regle.emailFacture(CFG, C[lg], { via: 'vrm' });
-    dit(objets[lg].test(m.sujet) && premier[lg].test(m.texte) && (lg === 'fr' || /Vous trouverez ci-joint la facture FA-2026-0042/.test(m.texte)) && /89,50/.test(m.html), `E1 ${lg} : objet, message par défaut dans SA langue${lg === 'fr' ? '' : ' puis en français'}, montant`, m.sujet);
+    dit(objets[lg].test(m.sujet) && premier[lg].test(m.texte) && (lg === 'fr' || /Voici votre facture FA-2026-0042/.test(m.texte)) && /89,50/.test(m.html), `E1 ${lg} : objet, message par défaut dans SA langue${lg === 'fr' ? '' : ' puis en français'}, montant`, m.sujet);
   }
   const perso = regle.emailFacture({ ...CFG, message: 'Merci {acheteur} !' }, C.de, { via: 'boite' });
   dit(perso.texte === 'Merci Lucía Ejemplo-Fernández !', 'E2 un message écrit par le vendeur reste le sien (jamais traduit)', perso.texte);

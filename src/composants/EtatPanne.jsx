@@ -17,8 +17,9 @@
 // API : <EtatPanne quoi raison? onReessayer? compact? className? {...data-*}>
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { PAS_SU, VERBES } from '../libelles.js';
-import { BoutonBase } from './Bouton.jsx';   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
+// (15 déc.) Les mots « pas su » de libelles.js (PAS_SU, VERBES) restent la règle du serveur ; l'écran les dit par tr() (5 langues).
+import { BoutonBase } from './Bouton.jsx';
+import { tr } from '../i18n/index.js';   // (15 déc., revue parfaite C) la phrase, la raison et le bouton dans SA langue   // (20 nov.) le bouton natif (src/natif/Bouton.jsx) par son relais
 
 export function EtatPanne({ quoi, raison, onReessayer, compact = false, className = '', ...rest }) {
   const [occupe, setOccupe] = React.useState(false);
@@ -38,13 +39,13 @@ export function EtatPanne({ quoi, raison, onReessayer, compact = false, classNam
     <div role="status" className={`vrm-etat-panne${compact ? ' vrm-etat-panne-compact' : ''}${className ? ' ' + className : ''}`} data-etat-panne="" {...rest}>
       <span className="vrm-etat-panne-repere" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M19 11a7 7 0 1 0-2 6M19 5v6h-6" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
       <div className="vrm-etat-panne-texte">
-        <p className="vrm-etat-panne-phrase">{PAS_SU.phrase(quoi || 'Cette lecture')}</p>
-        <p className="vrm-etat-panne-raison">{raison || PAS_SU.sansRaison}</p>
+        <p className="vrm-etat-panne-phrase">{tr('panne.passu', { quoi: quoi || tr('panne.cetteLecture') })}</p>
+        <p className="vrm-etat-panne-raison">{raison || tr('panne.sansRaison')}</p>
       </div>
       {onReessayer ? (
         <BoutonBase variante="discret" className="vrm-etat-panne-bouton" data-etat-panne-reessayer="" onClick={relire}
           disabled={occupe} aria-busy={occupe ? 'true' : undefined}>
-          {occupe ? PAS_SU.enCours : VERBES.reessayer}
+          {occupe ? tr('panne.enCours') : tr('commun.reessayer')}
         </BoutonBase>
       ) : null}
     </div>

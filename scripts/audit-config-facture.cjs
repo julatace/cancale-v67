@@ -116,7 +116,13 @@ async function verifier(racine, { muet = false } = {}) {
   const libDe = (re) => { const m = re.exec(reg); if (!m) return null; return m[1] != null ? m[1] : frDe(m[2]); };
   const titreGroupe = libDe(/\{ id:'affichage', titre:(?:'([^']*)'|tr\('([^']+)'\))/);
   const libMode = libDe(/id:'affichage-mode'[^\n]*?lib:(?:'([^']*)'|tr\('([^']+)'\))/);
-  dit(G.CHEMIN_REGLAGE_AFFICHAGE === 'Paramètres → ' + titreGroupe && titreGroupe === 'Affichage' && libMode === 'Affichage', 'A3 le chemin dit existe (Paramètres, groupe « Affichage »)');
+  // (13 déc., fix-liens-13dec) Paramètres en v4 (9 déc.) : la rangée « Affichage » vit dans la catégorie « Apparence »
+  // (src/parametres/categoriesV4.js) — le chemin dit est celui qui S'AFFICHE, catégorie comprise (audit-liens-ecrans).
+  const v4Txt = fs.readFileSync(path.join(racine, 'src', 'parametres', 'categoriesV4.js'), 'utf8');
+  const frV4 = fs.readFileSync(path.join(racine, 'src', 'i18n', 'langues', 'fr', 'parametresV4.js'), 'utf8');
+  const catApparence = (/"v4\.pm\.cat\.apparence":\s*"([^"]*)"/.exec(frV4) || [])[1];
+  const dansApparence = /apparence:\s*\[[\s\S]*?'affichage-mode'[\s\S]*?\],\n\s*'securite-donnees'/.test(v4Txt);
+  dit(G.CHEMIN_REGLAGE_AFFICHAGE === 'Paramètres → ' + catApparence + ' → ' + libMode && catApparence === 'Apparence' && libMode === 'Affichage' && dansApparence && titreGroupe != null, 'A3 le chemin dit existe (Paramètres → Apparence → Affichage)');
 
   // ── T : les textes ──
   const sansCommentaires = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').filter((l) => !/^\s*\/\//.test(l)).map((l) => l.replace(/\s\/\/\s.*$/, '')).join('\n');

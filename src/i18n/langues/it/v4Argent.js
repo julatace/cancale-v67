@@ -16,6 +16,8 @@ export default {
   "v4a.dec.gesteVentes": "Apri Vendite",
   "v4a.dec.detail": "Dichiarazione",
   "v4a.fac.emises": "Emesse",
+  "v4a.fac.aucune": "Nessuna fattura emessa",
+  "v4a.fac.autres": "Altre fatture",
   "v4a.fac.abonnement": "Abbonamento",
   "v4a.fac.pasLues": "non lette",
   "v4a.fac.siret": "SIRET, IVA",
@@ -51,4 +53,11 @@ export default {
   "v4h.demain": "Arrivano domani · {n}",
   "v4h.plusTard": "Più tardi · {n}",
   "v4h.arrivee": "Arrivo di un pacco",
+  // (15 déc., combien-je-declare dans l’app) Déclarer → Par site : lu sur chaque site, rien à saisir.
+  "v4a.ds.titre": "Per sito",
+  "v4a.ds.ventes": "{n} vendite",
+  "v4a.ds.vente": "{n} vendita",
+  "v4a.ds.pasLu": "Non letto: non contato",
+  "v4a.ds.ouvrir": "Apri {site}",
+  "v4a.ds.pq": "Ogni importo è il denaro ricevuto su quel sito nel periodo, letto da VRM, niente da scrivere. Un sito non ancora letto non è contato: aprilo una volta e VRM lo legge.",
 };

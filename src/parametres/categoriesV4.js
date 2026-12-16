@@ -12,6 +12,9 @@
 export const ORDRE_V4 = ['plateformes', 'extension', 'ventes', 'argent', 'notifications', 'apparence', 'securite-donnees', 'aide'];
 // La valeur dite à droite d'une catégorie sur le premier écran v4 (maquette 25) : celle d'UNE rangée, telle qu'elle est dite sur sa ligne.
 export const VALEUR_V4 = { extension: 'automatisations-ext', apparence: 'apparence' };
+// (14 déc., simplifier-reglages — Julien : « vraiment tout le nécessaire ») Plus de rangée SEULE dans sa carte en bas de page
+// (« Comptes eBay », « Recevoir tes ventes par e-mail », « Réglages de vente », « Partager le stock avec un aidant », « Onglets de la
+// barre », « Me dire ce que VRM décide », « Mesure du démarrage ») : chacune est nommée dans le groupe de ce qu'elle fait.
 export const PAGES_V4 = {
   compte: [
     { items: ['@mon-profil'] },
@@ -20,35 +23,34 @@ export const PAGES_V4 = {
     { items: ['fermer'] },
   ],
   plateformes: [
-    { items: ['liens', 'mes-plateformes', 'historique'] },
-    { titre: 'v4.pm.g.lit', items: ['adresse-vrm', 'adresses', 'sms-colis', 'import'] },
-    { items: ['ebay'] },
+    { items: ['liens', 'ebay', 'mes-plateformes', 'historique'] },
+    { titre: 'v4.pm.g.lit', items: ['adresse-vrm', 'adresses', 'ventes-email', 'sms-colis', 'import'] },
   ],
   extension: [
     { items: ['connexionsext', 'adistance', 'capte'] },
-    { titre: 'v4.pm.g.auto', items: ['automatisations-ext', 'ebay-automatismes', 'offres-auto-sites', 'ebay-recherches'] },
+    { titre: 'v4.pm.g.auto', items: ['automatisations-ext', 'offres-auto-sites', 'ebay-automatismes', 'ebay-vente', 'ebay-recherches'] },
     { items: ['@prudence'] },
   ],
   ventes: [
     { titre: 'v4.pm.g.colis', items: ['imprimante', 'carte-merci'] },
-    { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4'] },
+    { titre: 'v4.pm.g.stock', items: ['numeros', 'etiquetage', 'je-vends', 'organisation-v4', 'aidant'] },
     { titre: 'v4.pm.g.annonces', items: ['modeles'] },
   ],
   argent: [{ items: ['regime', 'objectif-mois', 'prixachat', 'masques'] }],
-  notifications: [{ items: ['push', 'alertes', 'rappels', 'agenda'] }],
+  notifications: [{ items: ['push', 'alertes', 'decisions', 'centre-notifs', 'rappels', 'agenda'] }],
   apparence: [
     { items: ['langue', 'taille-texte', 'zoom'] },
-    { titre: 'v4.pm.g.ecrans', items: ['affichage-mode', 'ma-journee', 'atelier'] },
+    { titre: 'v4.pm.g.ecrans', items: ['onglets-par-site', 'affichage-mode', 'onglets-barre', 'ma-journee', 'atelier'] },
     { items: ['@quand-filmes', '@raccourcis'] },
   ],
   'securite-donnees': [
     { items: ['securite'] },
     { titre: 'v4.pm.g.sauvegarde', items: ['export', 'restaurer', 'revenir', 'corbeille'] },
-    { titre: 'v4.pm.g.fichiers', items: ['donnees', 'copieannonces', 'importer', 'tes-donnees', 'journal-vrm', 'conditions'] },
+    { titre: 'v4.pm.g.fichiers', items: ['donnees', 'copieannonces', 'importer', 'tes-donnees', 'journal-vrm', 'mesure-demarrage', 'conditions'] },
   ],
   aide: [
     { items: ['toutvabien'] },
-    { items: ['depannage', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
+    { items: ['depannage', 'telephone-ordinateur', 'centre-aide', 'support', 'signaler', 'mes-signalements'] },
     { items: ['quoi-de-neuf', 'mon-avis', 'version'] },
     { items: ['@aide-revoir', '@aide-admin'] },
   ],
@@ -79,7 +81,7 @@ export const PARENT_V4 = (() => {
 })();
 // Les noms courts des maquettes (`v4.pm.l.<id>`) ; une rangée dont le nom d'hier est celui de la maquette garde le sien.
 export const NOMS_V4 = ['abonnement', 'email', 'motdepasse', 'mes-plateformes', 'adresses', 'connexionsext', 'capte', 'automatisations-ext',
-  'ebay-automatismes', 'ebay-recherches', 'imprimante', 'etiquetage', 'modeles', 'prixachat', 'push', 'agenda', 'ma-journee', 'restaurer',
+  'ebay-automatismes', 'ebay-vente', 'ebay-recherches', 'imprimante', 'etiquetage', 'modeles', 'prixachat', 'push', 'agenda', 'ma-journee', 'restaurer',
   'tes-donnees', 'version', 'parrainage-v4', 'organisation-v4'];
 
 // Une catégorie au rangement v4 : ses groupes de rangées (les objets de `items`), les sous-pages remplacées par leur

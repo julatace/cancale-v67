@@ -259,6 +259,10 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
     catch (err) { libererOngletPdf(); if (!estTamponAnnule(err)) toast(messageErreurPdf(err)); }
   };
   const ventes = lbcVentes.ventes || [];
+  // (15 déc., revue-parfaite-a — revue B : « Colis Leboncoin : pas encore lus » alors qu'une vente payée était lue) LU se dit dès
+  // qu'une transaction Leboncoin est là (vente, achat, ou rôle pas su) — pas seulement quand l'une porte sa date de capture `at`
+  // (`maj`) : une vente lue sans `at` (ancienne forme) faisait dire « jamais lu ». « Pas su » ≠ « rien », mais « lu » se dit.
+  const luLbc = !!lbcVentes.maj || ventes.length > 0 || (lbcVentes.achats || []).length > 0 || (Number(lbcVentes.inconnues) || 0) > 0;
   const aLabel = (o) => !!(o.label && (o.label.voucherUrl || o.label.qrUrl || o.label.reference));
   // Un COLIS vendeur : vente prouvée (isSeller) OU un bordereau existe (un
   // bordereau n'existe que pour le vendeur). On exclut les achats / côté inconnu.
@@ -387,7 +391,7 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
             ...(onOnglet ? [{ cle: 'toutes', libelle: tr('vn.terminees'), attrs: { 'data-lbc-seg': 'toutes' } }] : [])]}/>
         {ongletLbc === 'toutes' ? null : avant}
         {ongletLbc === 'toutes' ? null : colis.length === 0
-          ? <GroupeN attrs={{ 'data-lbc-colis-vide': lbcVentes.maj ? 'lu' : 'jamais' }}><RangeeN titre={lbcVentes.maj ? tr('vn.lbc.rien') : tr('vn.lbc.pasLu')} sousTitre={lbcVentes.maj ? ilYaCourt(lbcVentes.maj) : ''}/></GroupeN>
+          ? <GroupeN attrs={{ 'data-lbc-colis-vide': luLbc ? 'lu' : 'jamais' }}><RangeeN titre={luLbc ? tr('vn.lbc.rien') : tr('vn.lbc.pasLu')} sousTitre={lbcVentes.maj ? ilYaCourt(lbcVentes.maj) : ''}/></GroupeN>
           : ongletLbc === 'envoyer' ? (<>
             {aGenerer.length > 0 ? <GroupeN titre={`${tr('vn.lbc.aGenerer')} · ${aGenerer.length}`} pied={tr('vn.lbc.limite')}
               action={aGenerer.length > 1 ? <BoutonN variante="texte" taille="compact" onClick={() => { if (aGenerer.length > 4 && !window.confirm(`${tr('vn.lbc.genererTous')} · ${aGenerer.length} ?`)) return; aGenerer.forEach(ouvrirLbc); }} attrs={{ 'data-lbc-generer-tous': '' }}>{tr('vn.lbc.genererTous')}</BoutonN> : null}
@@ -412,8 +416,8 @@ function LeboncoinColis({ lbcVentes = { ventes: [] }, enSection = false, onglet 
         // (20 oct., revue) Jamais lu n'est pas « aucun colis » : Ventes dit « — »
         // tant que « Mes transactions » n'a pas été relue, Colis disait « Aucun
         // colis » sur la même absence de lecture (« rien lu » ne vaut pas « rien »).
-        <Card><div data-lbc-colis-vide={lbcVentes.maj ? 'lu' : 'jamais'} style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{lbcVentes.maj
-          ? <>Aucun colis Leboncoin à envoyer dans ta dernière lecture ({ilYaCourt(lbcVentes.maj)}).</>
+        <Card><div data-lbc-colis-vide={luLbc ? 'lu' : 'jamais'} style={{ fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{luLbc
+          ? <>Aucun colis Leboncoin à envoyer dans ta dernière lecture{lbcVentes.maj ? <> ({ilYaCourt(lbcVentes.maj)})</> : null}.</>
           // (12 nov., finitions) En section de Ventes, la carte « Tes ventes Leboncoin ne sont pas encore lues »
           // juste dessous dit déjà le geste (« Ouvre « Mes transactions »… », avec son bouton) : une fois (§7).
           : enSection ? <>Colis Leboncoin : pas encore lus.</> : <>Pas encore lu : ouvre « Mes transactions » sur leboncoin.fr.</>}</div></Card>
@@ -1776,7 +1780,7 @@ function LeboncoinScreen() {
                 <div style={{ fontSize: 11, color: C.muted, marginBottom: 8 }}>Vente <b>certaine</b> : retire-{vendues.length > 1 ? 'les' : 'la'} de Leboncoin (référence <b>VRM-N°</b> dans l'annonce).
                   {pausables && se === 'ok' ? <> <span data-lbc-supprimer-geste="ok">Tu peux {vendues.length > 1 ? 'les' : 'la'} supprimer d'ici (sans retour) ou {vendues.length > 1 ? 'les' : 'la'} mettre en pause (elle se remet en ligne depuis « Mes annonces »), une à la fois.</span></>
                     : pausables && pe === 'ok' ? <> <span data-lbc-pause-geste="ok">Ou mets-{vendues.length > 1 ? 'les' : 'la'} en pause d'ici (réversible).</span></> : null}
-                  {pausables && pe === 'retard' ? <> <span data-lbc-pause-geste="retard">Pour {vendues.length > 1 ? 'les' : 'la'} mettre en pause d'ici, mets l'extension à jour (Paramètres → État des connexions).</span></> : null}
+                  {pausables && pe === 'retard' ? <> <span data-lbc-pause-geste="retard">Pour {vendues.length > 1 ? 'les' : 'la'} mettre en pause d'ici, mets l'extension à jour (Paramètres → Aide → Tout va bien ? → État des connexions).</span></> : null}
                   {' '}<Pourquoi>La vente est certaine (la transaction Vinted désigne cette annonce). Retire-{vendues.length > 1 ? 'les' : 'la'} de Leboncoin pour ne pas vendre le même article deux fois — cherche la référence VRM-N° dans l'annonce. Le numéro de l'article ne change pas.</Pourquoi>
                 </div>
                 {vendues.slice(0, 30).map((r, i) => Ligne(r, i, C.danger, true))}
@@ -1789,7 +1793,7 @@ function LeboncoinScreen() {
                 <div data-lbc-retirer-ebay={venduesEbay.length} style={{ fontSize: 11, color: C.muted, marginBottom: 8 }}>Vente eBay <b>certaine</b> (SKU <b>VRM-N°</b>) : retire-{venduesEbay.length > 1 ? 'les' : 'la'} de Leboncoin.
                   {venduesEbay.some((r) => r.ident && r.lbc && r.id) && se === 'ok' ? <> <span data-lbc-supprimer-geste-ebay="ok">Tu peux {venduesEbay.length > 1 ? 'les' : 'la'} supprimer d'ici (sans retour) ou {venduesEbay.length > 1 ? 'les' : 'la'} mettre en pause, une à la fois.</span></>
                     : venduesEbay.some((r) => r.ident && r.lbc && r.id) && pe === 'ok' ? <> <span data-lbc-pause-geste-ebay="ok">Ou mets-{venduesEbay.length > 1 ? 'les' : 'la'} en pause d'ici, une à la fois : ce n'est pas une suppression.</span></> : null}
-                  {venduesEbay.some((r) => r.ident && r.lbc && r.id) && pe === 'retard' ? <> <span data-lbc-pause-geste-ebay="retard">Pour {venduesEbay.length > 1 ? 'les' : 'la'} mettre en pause d'ici, mets l'extension à jour (Paramètres → État des connexions).</span></> : null}
+                  {venduesEbay.some((r) => r.ident && r.lbc && r.id) && pe === 'retard' ? <> <span data-lbc-pause-geste-ebay="retard">Pour {venduesEbay.length > 1 ? 'les' : 'la'} mettre en pause d'ici, mets l'extension à jour (Paramètres → Aide → Tout va bien ? → État des connexions).</span></> : null}
                   {venduesEbay.some((r) => !r.ident) ? <> <span data-lbc-ebay-sans-ident={venduesEbay.filter((r) => !r.ident).length}>{(() => { const sans = venduesEbay.filter((r) => !r.ident); const ns = sans.map((r) => 'N°' + r.numero).join(', '); return sans.length > 1 ? `${ns} : annonces inconnues, retire-les toi-même dans « Mes annonces ».` : `${ns} : annonce inconnue, retire-la toi-même dans « Mes annonces ».`; })()}</span></> : null}
                 </div>
                 {venduesEbay.slice(0, 30).map((r, i) => Ligne(r, i, C.danger, true))}
@@ -1941,7 +1945,7 @@ function LeboncoinScreen() {
                      ordinateur » était dit ici ET dans la ligne juste dessous
                      (`RaisonPublication`) — une cause, une phrase (§7). */
                   ? <Pourquoi ecrit label={tr('td.vrmPublie')}>Voici le titre <b>que VRM proposera</b> sur Leboncoin (50 caractères max, la taille à la fin).</Pourquoi>
-                  : <>Voici le titre <b>que VRM propose</b>. ⚠️ <b>Ton extension est plus ancienne que la {EXT_CAPACITES.lbctitre}</b> : elle publiera encore l'ancien titre (coupé en plein mot). Mets-la à jour (Paramètres → État des connexions).</>}
+                  : <>Voici le titre <b>que VRM propose</b>. ⚠️ <b>Ton extension est plus ancienne que la {EXT_CAPACITES.lbctitre}</b> : elle publiera encore l'ancien titre (coupé en plein mot). Mets-la à jour (Paramètres → Aide → Tout va bien ? → État des connexions).</>}
             </div>
             {/* ⚠️ LA LISTE SE GROUPE SUR CE QU'IL PEUT FAIRE, pas sur le numéro.
                 C'est la loi de l'écran Colis : mesuré ici, 54 des 59 annonces
@@ -2151,7 +2155,7 @@ function LeboncoinScreen() {
         // INSTALLÉE : c'est l'extension qui publie, avec SA règle.
         const e = extSait('publication');
         if (e === 'ok') return <>{motsVendeur().chaque} a son bouton <b>« Publier sur Leboncoin »</b> : l'extension ouvre le dépôt, attache les photos, remplit tout et publie <b>sans option payante</b>.</>;
-        if (e === 'retard') return <>Le bouton <b>« Publier sur Leboncoin »</b> arrive avec l'extension <b>{EXT_CAPACITES.publication}</b> : mets-la à jour depuis <b>Paramètres → État des connexions</b>. En attendant, celle installée publie encore depuis son panneau sur leboncoin.fr.</>;
+        if (e === 'retard') return <>Le bouton <b>« Publier sur Leboncoin »</b> arrive avec l'extension <b>{EXT_CAPACITES.publication}</b> : mets-la à jour depuis <b>Paramètres → Aide → Tout va bien ? → État des connexions</b>. En attendant, celle installée publie encore depuis son panneau sur leboncoin.fr.</>;
         return <>Publie depuis l'ordinateur où est l'extension.</>;
       })()}</Pourquoi></div>
 

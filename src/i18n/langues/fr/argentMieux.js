@@ -50,7 +50,7 @@ export default {
   "nc.geste.proPasLu": "Ouvre Vinted sur ce compte : l’extension lira leur prix.",
   "nc.geste.prixPasLu": "Ouvre Ventes une fois : VRM relira leur prix.",
   "nc.geste.montant": "Vérifie le montant sur la page de la vente.",
-  "nc.geste.fraisEbay": "eBay donne ses frais au versement : rien à faire.",
+  "nc.geste.fraisEbay": "eBay donne ses frais avec chaque vente : rien à faire.",
   "nc.voir": "Voir le détail ({n})",
   "nc.releve": "relevé {x}",
   "nc.pourquoi": "Pourquoi ?",

@@ -36,6 +36,9 @@
    l'action de l'écran (« Imprimer les N prêts ») se range au bord droit. */
 @media (min-width: 1024px), (min-width: 768px) and (hover: hover) and (pointer: fine), (min-width: 744px) and (min-height: 600px) and (hover: none), (min-width: 744px) and (min-height: 600px) and (pointer: coarse), (min-width: 744px) and (min-height: 600px) and (pointer: none) {
   .vrm-main[data-vrm-d2] :is(.vrm-tete-row, .vrm-sous-ile) { padding-right: 0; }
+  /* (14 déc., simplifier-reglages — revue visuelle #5) La phrase des photos de Vinted est posée AU-DESSUS du titre (Aujourd'hui,
+     Brancher VRM), à la hauteur de l'île (loupe, cloche) : elle lui laisse sa place, sinon son texte passe dessous. */
+  .vrm-main .vrm-sous-ile.vrm-photos-bloquees { padding-right: var(--vrm-ile, 208px); }
 }
 
 /* ── (5 nov., chantier H — revue 2.32) Le logo d'un SITE dans la navigation :
@@ -61,3 +64,4 @@
   .vrm-main > .vrm-barre-haut > .vrm-recherche { min-width: 140px; }
   .vrm-main > .vrm-barre-haut .vrm-barre-recherche { min-width: 0; }
 }
+

@@ -12,6 +12,7 @@ export default {
   "v4st.crochetX": "{m} · Haken {n}",
   "v4st.caseX": "{m} · Fach {n}",
   "v4st.aRanger": "Einzuräumen",
+  "v4st.aucunRange": "Keiner eingeräumt",
   "v4st.vide.titre": "Noch kein Regal",
   "v4st.vide.ligne": "Leg eins an für deine Artikel.",
   "v4st.vide.creer": "Regal anlegen",

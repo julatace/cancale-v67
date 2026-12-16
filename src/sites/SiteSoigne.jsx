@@ -26,7 +26,7 @@ export const nomSite = (site) => NOMS[site] || '';
 export function TuileSite({ site, taille = 40 }) {
   return (
     <span className="ss-tuile" data-ss-site={site} data-ss-taille={taille} aria-hidden="true">
-      <LogoSite site={site} taille={taille >= 44 ? 20 : 18}/>
+      <LogoSite site={site} taille={taille >= 44 ? 24 : 20}/>
     </span>
   );
 }

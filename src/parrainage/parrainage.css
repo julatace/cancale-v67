@@ -32,6 +32,7 @@
 .vrm-pr-lien-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--n-carte); color: var(--n-encre-2); flex: none; }
 .vrm-pr-lien:focus-visible { outline: 2px solid var(--n-accent); outline-offset: 2px; }
 .vrm-pr-lien:active { transform: scale(.99); }
+p.vrm-pr-lien { cursor: auto; margin: 0; user-select: all; -webkit-user-select: all; }   /* (15 déc.) le lien LU, pas un bouton : la tuile « Copier » copie */
 
 /* Comment ça marche : trois étapes, une ligne chacune. */
 .vrm-pr-etapes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; position: relative; }

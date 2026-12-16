@@ -13,7 +13,7 @@
 //      personne déjà contactée dans les 30 derniers jours (tous articles) ;
 //   2. un seul message par personne et par article, pour toujours ;
 //   3. jamais une paire réservée, vendue, en pause, masquée ou vendue ailleurs ;
-//   4. une attente tirée au hasard après le favori (10–60 min par défaut) ;
+//   4. une attente tirée au hasard après le favori (15 déc., Julien « Pk 25 mins fait direct » : 20 à 60 s, `AUTO_PREMIER_MS`) ;
 //   5. des plages horaires (9 h–21 h, heure de Paris) et des jours au choix ;
 //   6. 30 messages / 24 h glissantes et 12 / heure par compte Vinted, EN PLUS du
 //      plafond d'actions de l'extension ; montée progressive 10 → 20 → réglage ;
@@ -25,7 +25,11 @@
 import { motsVendeur } from './profilVendeur.js';
 // 5.437 (22 nov., Julien : « le blocage automatique la nuit est refusé ») : la plage PAR DÉFAUT est toute la journée
 // (0 h → 24 h) ; une plage qu'IL a choisie reste la sienne.
-export const AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 12 });
+export const AUTO_DEFAUT = Object.freeze({ actif: false, attenteMin: 10, attenteMax: 60, heureDebut: 0, heureFin: 24, jours: [1, 2, 3, 4, 5, 6, 7], parJour: 30, parHeure: 12, lot: true });
+// 15 déc. (Julien : « si une personne met plusieurs articles en favori, proposer un lot ») : `lot` — quand la personne d'un
+// favori aime AU MOINS DEUX de ses articles en vente (identité : son id Vinted + les id des articles, jamais un titre), l'agent
+// lui envoie UN message qui propose le lot au lieu des messages un par un. Allumé avec l'agent (l'agent reste éteint par défaut) ;
+// son interrupteur « Proposer un lot » (panneau → Automatismes → Favoris) le coupe.
 export const AUTO_JOUR_MS = 24 * 3600 * 1000;
 export const AUTO_HEURE_MS = 3600 * 1000;
 export const AUTO_PAUSE_MS = 24 * 3600 * 1000;
@@ -33,17 +37,33 @@ export const AUTO_PAUSE_MS = 24 * 3600 * 1000;
 export const AUTO_FAVORI_MAX_MS = 72 * 3600 * 1000;
 // 30 jours : une personne déjà contactée (tous articles) n'est pas recontactée.
 export const AUTO_RECONTACT_MS = 30 * 24 * 3600 * 1000;
-// Entre deux messages automatiques d'un même compte : 3 à 12 min, tiré au hasard
+// Entre deux messages automatiques d'un même compte : tiré au hasard, à la seconde, jamais deux fois de suite le même
 // (déterministe sur le jeton : un comparer-et-échanger rejoué tire le même).
-// ⚠️ 5.459.1 : un défaut PROTÉGÉ (CLAUDE.md §3 « Ne PAS changer les défauts sans qu'il le demande ») — l'agent autonome le garde ;
-//    seule la pause de SES envois à la main est de 20 à 60 s. `audit-favoris-agent` le vérifie (mutation « ecart-20-60 »).
-export const AUTO_ECART_MS = [3 * 60000, 12 * 60000];
+// ⚠️ 15 déc. (Julien : « Fait 1 a 2 mins ») : 1 à 2 min (3 à 12 min avant, défaut protégé changé SUR SA DEMANDE). Les plafonds
+//    (favoris par heure, actions par heure, jour), la garde du compte de l'onglet, la pause 403/429 et l'arrêt au captcha ne
+//    changent pas : le plafond de l'heure atteint, l'agent attend et le robot dit l'heure de reprise.
+//    `audit-favoris-agent` (mutation « ecart-3-12 ») et `audit-favoris-auto-lots` le vérifient.
+export const AUTO_ECART_MS = [60000, 120000];
+// 15 déc. (Julien : « Pk 25 mins fait direct ») : le PREMIER message d'un favori part 20 à 60 s après le favori (tiré au hasard,
+//    déterministe sur le favori), plus le temps d'écriture de l'extension — plus 10 à 60 min. Les réglages `attenteMin` /
+//    `attenteMax` restent lus et validés (réglages déjà posés) mais ne décident plus de rien.
+export const AUTO_PREMIER_MS = [20000, 60000];
 // Les réponses qui disent « ralentis » ou « robot » : le mode auto se met en
 // pause 24 h sur ce compte (dite dans l'app avec l'heure de reprise).
 export const AUTO_FREINS = ['pause_vinted', 'vinted_frein', 'vinted_robot'];
 // Refus survenus AVANT toute écriture chez Vinted : ce favori peut être retenté
 // (rien n'est parti). Tout autre résultat compte pour « déjà contacté », à vie.
-export const AUTO_AVANT_ECRITURE = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'article_vendu', 'annonce_indisponible'];
+// (14 déc., audit des automatismes) Les refus d'un envoi AUTOMATIQUE qui ne tiennent pas au favori (onglet, compte, session,
+// autorisation, plafond de l'extension) : rien n'est parti chez Vinted, ils n'usent AUCUN essai — le favori reste borné par
+// ses 72 h (`AUTO_FAVORI_MAX_MS`). Avant : deux refus passagers (autorisation expirée pendant une veille, puis session) et ce
+// favori n'était plus jamais écrit. Un refus propre à l'article (vendu, annonce indisponible) use toujours un essai.
+// 15 déc. : `lot_pas_su` — la liste des favoris de la personne (pour savoir s'il y a un lot) n'a pas pu être relue : rien
+// n'est parti, le favori revient (jamais un message seul envoyé à quelqu'un qui en aime peut-être plusieurs).
+export const AUTO_ATTENTES = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su'];
+// (14 déc.) La cloche lue il y a plus de 2 h (archive ET capture) : « rien lu » n'est pas « rien » — l'agent ne dit plus
+// « en attente d'un nouveau favori » mais `capture_ancienne` (l'extension la relit elle-même toutes les 15 à 40 min).
+export const AUTO_CAPTURE_MAX_MS = 2 * 3600000;
+export const AUTO_AVANT_ECRITURE = ['onglet_vinted', 'compte_vinted_absent', 'compte_vinted_different', 'quota_extension', 'extension_indisponible', 'session_extension', 'autorisation_expiree', 'lot_pas_su', 'article_vendu', 'annonce_indisponible'];
 export const JOURS_AUTO = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [7, 'Dim']];
 
 const entier = (v, min, max, msg) => {
@@ -67,7 +87,7 @@ export function validerAutoFavoris(a = {}) {
   const parJour = entier(v.parJour, 1, 50, 'Messages par 24 h : entre 1 et 50.');
   const parHeure = entier(v.parHeure, 1, 15, 'Messages par heure : entre 1 et 15 (la limite de Vinted).');   // 22 nov. (Julien) : 15/h au plus
   if (parHeure > parJour) throw Error('Le nombre par heure ne peut pas dépasser le nombre par 24 h.');
-  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure };
+  return { version: 1, actif: v.actif === true, attenteMin, attenteMax, heureDebut, heureFin, jours, parJour, parHeure, lot: v.lot !== false };
 }
 
 // L'heure et le jour (1 = lundi … 7 = dimanche) à Paris, été comme hiver.
@@ -103,14 +123,21 @@ export function hasardAuto(graine) {
   h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35) >>> 0; h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
 }
-// L'attente après le favori, en ms, tirée entre le minimum et le maximum
-// (déterministe sur le favori : le même favori garde la même heure prévue).
-export function attenteFavoriMs(notificationId, reglages) {
-  const a = Number(reglages?.attenteMin), b = Number(reglages?.attenteMax);
-  return Math.round((a + hasardAuto('attente:' + notificationId) * (b - a)) * 60000);
+// Tirer à la seconde dans [a, b] ms, jamais `precedent` (deux tirages de suite ne tombent jamais sur la même valeur).
+function tirageSecondes(bornes, graine, precedent) {
+  const pas = Math.round((bornes[1] - bornes[0]) / 1000) + 1;
+  let k = Math.floor(hasardAuto(graine) * pas);
+  if (bornes[0] + k * 1000 === Number(precedent)) k = (k + 1 + Math.floor(hasardAuto('autre:' + graine) * (pas - 1))) % pas;
+  return bornes[0] + k * 1000;
 }
-export function ecartAutoMs(graine) {
-  return Math.round(AUTO_ECART_MS[0] + hasardAuto('ecart:' + graine) * (AUTO_ECART_MS[1] - AUTO_ECART_MS[0]));
+// L'attente après le favori, en ms : 20 à 60 s (`AUTO_PREMIER_MS`), déterministe sur le favori (le même favori garde la même
+// heure prévue). `reglages` n'est plus lu (15 déc.) — la signature reste pour les appelants.
+export function attenteFavoriMs(notificationId, reglages) { // eslint-disable-line no-unused-vars
+  return tirageSecondes(AUTO_PREMIER_MS, 'attente:' + notificationId);
+}
+// L'écart entre deux messages automatiques : 1 à 2 min, jamais le même que le précédent (`precedent`, en ms).
+export function ecartAutoMs(graine, precedent) {
+  return tirageSecondes(AUTO_ECART_MS, 'ecart:' + graine, precedent);
 }
 
 // Pourquoi une annonce ne peut PAS recevoir un message automatique — `null` si
@@ -162,6 +189,10 @@ export const RAISONS_AUTO = {
   vinted_frein: 'Vinted a demandé de ralentir : mode auto en pause 24 h sur ce compte.',
   vinted_robot: 'Vinted a parlé d’activité automatisée (ou d’un captcha) : mode auto en pause 24 h sur ce compte.',
   pause_vinted: 'Vinted demande de ralentir : mode auto en pause 24 h sur ce compte.',
+  // 15 déc. (lots) : la personne aime plusieurs articles ⇒ UN message qui propose le lot.
+  lot_propose: 'Cette personne aime plusieurs de tes articles : VRM lui a proposé un lot (un seul message).',
+  lot_deja: 'Un lot a déjà été proposé à cette personne ces 30 derniers jours : rien de plus.',
+  lot_pas_su: 'Ses autres favoris n’ont pas pu être relus : rien n’est parti, VRM réessaie seul.',
 };
 // (2 nov., 13 h — Julien : « il doit pouvoir régler tous les problèmes lui-même, ou
 // demander s'il en a un ») Le mode auto ne BOUCLE JAMAIS : un favori qui n'a pas pu
@@ -188,6 +219,7 @@ export const DEMANDES_AUTO = {
   dressing_partiel: 'Ouvre ton dressing sur vinted.fr et fais-le défiler jusqu’au bout : VRM n’en a lu qu’une partie.',
   boite_ancienne: 'Ouvre ta messagerie sur vinted.fr avec ce compte : VRM vérifie que personne n’est déjà en conversation avec toi.',
   capture: 'Ouvre la cloche de Vinted avec ce compte : VRM n’a pas encore vu ses favoris.',
+  capture_ancienne: 'La cloche de Vinted n’a pas été relue depuis plus de 2 h sur ce compte : laisse un onglet vinted.fr ouvert sur ce compte (l’extension la relit seule), ou ouvre la cloche.',
   reglages: 'Enregistre ton message : Envoyer un message aux favoris → 2. Message → Enregistrer sans envoyer.',
   a_verifier: 'Un message est « à vérifier » : regarde la conversation sur Vinted, puis « J’ai vérifié » dans la file des favoris. Le mode auto attend.',
   // (12 nov., sécurité des comptes) src/messageSur.js : un numéro, PayPal, « hors Vinted »…

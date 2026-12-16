@@ -1,6 +1,9 @@
 // es · E-mails comme Mail et « Relier ma boîte » accompagné (19 nov., lot emails-mail) : src/BoiteEmails.jsx, src/RelierMaBoite.jsx, src/boiteEmails.js (`enClair`).
 export default {
-  "mail.passu": "{quoi}: aún no cargado",
+  "mail.passu.email": "Este correo: aún no cargado",
+  "mail.passu.boite": "Tu bandeja VRM: aún no cargada",
+  "mail.passu.suite": "El resto de tu bandeja: aún no cargado",
+  "mail.passu.rattacher": "Correos por asignar: aún no cargados",
   "mail.compris": "Lo que VRM ha entendido",
   "mail.colisRetirer": "Paquete por recoger",
   "mail.codeRetrait": "Código de recogida",
@@ -17,7 +20,6 @@ export default {
   "mail.origine.vieux": "El diseño original solo se guarda 30 días: aquí está el texto.",
   "mail.pdfRecu": "El PDF adjunto se guarda con el recibo de compra.",
   "mail.pdfBordereau": "El PDF adjunto se guarda con la etiqueta de envío.",
-  "mail.cetEmail": "Este correo",
   "mail.lecturePasAboutie": "La lectura no ha funcionado. No se pierde nada: sigue archivado.",
   "mail.nonLuPoint": "No leído. ",
   "mail.pile": {
@@ -33,9 +35,7 @@ export default {
     "other": "{n} correos marcados como leídos"
   },
   "mail.toutLu": "Todo está marcado como leído",
-  "mail.taBoite": "Tu bandeja VRM",
   "mail.rienPerdu": "No se pierde nada: tus correos siguen archivados.",
-  "mail.laSuite": "El resto de tu bandeja",
   "mail.suiteRestent": "Los correos de arriba siguen cargados.",
   "mail.fin": {
     "one": "{n} correo · eso es todo",

@@ -37,7 +37,7 @@ export default {
   "cx.mfa.verification": "Verificando…",
   "cx.mfa.valider": "Validar",
   "cx.mfa.perduTitre": "¿Perdiste o cambiaste un dispositivo?",
-  "cx.mfa.perduTexte": "Entra con OTRO dispositivo y quita el perdido (Ajustes → Verificación en dos pasos).",
+  "cx.mfa.perduTexte": "Entra con OTRO dispositivo y quita el perdido (Ajustes → Mi cuenta → Acceso y seguridad → Verificación en dos pasos).",
   "cx.mfa.plusAccesTitre": "¿Sin acceso a tu app (móvil perdido o cambiado)?",
   "cx.mfa.plusAccesTexte": "La verificación no se quita desde esta pantalla. Escribe a VRM desde el correo de tu cuenta:",
   "cx.mfa.deconnexion": "Cerrar sesión",

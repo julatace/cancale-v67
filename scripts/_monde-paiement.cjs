@@ -191,7 +191,7 @@ function creerMonde({ proprio = uuid(9), parrainageOuvert = true, obligatoire = 
     const prix = prixDe(f['line_items[0][price]']);
     const id = M.id('sub'), fin = Math.floor(Date.now() / 1000) + (essai ? essai : 30) * 86400;
     S.subs[id] = { id, object: 'subscription', status: essai ? 'trialing' : 'active', customer: client, metadata: meta, cancel_at_period_end: false,
-      trial_end: essai ? fin : null, livemode: false, items: { data: [{ id: M.id('si'), quantity: 1, price: prix, current_period_end: fin }] } };
+      trial_start: essai ? Math.floor(Date.now() / 1000) : null, trial_end: essai ? fin : null, livemode: false, items: { data: [{ id: M.id('si'), quantity: 1, price: prix, current_period_end: fin }] } };
     s.status = 'complete'; s.subscription = id;
     return { client, sub: id, evenements: [
       ['checkout.session.completed', { id: sessionId, object: 'checkout.session', mode: 'subscription', subscription: id, client_reference_id: f.client_reference_id, customer: client }],

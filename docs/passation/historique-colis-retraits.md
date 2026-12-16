@@ -3175,3 +3175,62 @@ bloc du VRAI background.js exécuté) : 54 verts ; sur origin/main 8 rouges (le 
 les mutations rougissent (dont « transporteur rangé ⇒ n° jamais relu », « ID13 non lu », « app 8 chiffres seulement »).
 `audit-depart-mondialrelay` : ancre de mutation remise sur la règle partagée (et celle de `ambigu`, périmée).
 **Geste de Julien** : installer l'extension 5.584.0 (le panneau) ; l'app et le widget se corrigent seuls après le cron.
+
+## 14 déc. 2026 — Vinted « <titre> a été livré » : le nouvel e-mail du code de retrait (vinted-go-codes)
+
+**Demande de Julien** (capture d'un e-mail Vinted Go) : « Regarde pour les codes de retrait, Vinted Go, j'ai
+l'impression qu'ils ont changé de forme. Donc tu dois être capable de t'adapter à tout type de mail… c'est le nouveau. »
+
+**Mesuré (lecture seule, projections, 14 déc.)** : UN e-mail de cette forme dans la base, reçu le 14 déc. de
+`no-reply@vinted.fr` (pas de `vintedgo.com`), rangé `email_inconnu_*` « aucune règle ne le reconnaît » (journal :
+« ignoré », « à vérifier »). Aucun autre e-mail gardé ne porte « utilise ce code » (0 dans `email_texte_*` à part
+lui). Forme :
+- sujet « <titre de l'article> a été livré » ;
+- corps : préheader « Récupère ton colis à l'adresse suivante : <NOM>, <VILLE>, <CP> » (sans point, suivi de
+  caractères zéro-largeur), titre « Ton colis a été livré », l'article et son prix, la même phrase d'adresse (coupée à
+  76 colonnes, point final), « Code de retrait » + image QR hébergée (alt « Code de retrait »), puis
+  « Ou utilise ce code : », une ligne vide, et le CODE SEUL (forme lettre + 5 chiffres) ; HTML : deux `<p>` ;
+- AUCUN n° de suivi en clair : seulement dans le lien « Consulte les informations de suivi du transporteur »
+  (`links.vinted.com/e/t/<base64>` ⇒ `vintedgo.com/tracking/<n°>`) ; la conversation dans « Accéder à la
+  conversation » (⇒ `vinted.fr/e/conversation?id=<uuid>`, forme nouvelle : l'ancienne était `/inbox/<id>`) ;
+- aucune date limite.
+Le même colis avait déjà sa ligne par l'e-mail Vinted Go « Libère de la place dans la consigne… #<n°> » reçu
+15 min plus tard (code, lieu, date limite) : le colis n'était pas perdu, mais le nouvel e-mail était muet.
+
+**Trois défauts** :
+1. `detecterTransporteur` : un e-mail de Vinted (hors `shipping@`) n'est un colis que si son SUJET dit « colis /
+   point relais / code de retrait… » — « a été livré » non ⇒ « inconnu ».
+2. Rangé colis, il aurait été PIRE : « livré » du sujet ⇒ `delivered` (etat-colis-email.js, le sujet prime) ⇒ « un
+   retiré reste retiré » ⇒ le colis sortait de « À retirer », et `finDeLigne` (sujet + étiquette) l'aurait dit fini.
+3. Ni le n° (dans le lien), ni le lieu (« à l'adresse suivante : ») n'étaient lus.
+
+**Correction** (`api/_lib/livre-au-point.js`, pure, navigateur et Node) :
+- le SUJET d'abord : « … a été livré(e) » et ses sœurs (has been delivered, ha sido entregado, è stato consegnato,
+  wurde zugestellt, is bezorgd, foi entregue, został dostarczony), préfixe TR/Fwd/Re toléré ;
+- le CORPS doit le constater au point : un code après « utilise ce code » (FR, EN, ES, IT, DE, NL, PT, PL ; même
+  ligne ou la prochaine ligne non vide, une ligne faite d'invisibles comptant pour vide ; gras `*…*`, groupes
+  « 731 204 » joints ; forme `estFormeCodeRetrait`) OU l'invitation « récupère ton colis » (et sœurs). Ni l'un ni
+  l'autre (livré à domicile) ⇒ rien, l'e-mail reste gardé comme avant. Deux codes différents ⇒ aucun ;
+- le n° : un seul n° d'un lien de TRANSPORTEUR connu (vintedgo `/tracking/`, mondialrelay, chronopost, laposte),
+  décodé des liens de mesure Vinted (`decoder64`, celui de l'arrivée d'un achat) ; ≥ 6 chiffres ; sinon aucun ;
+- le lieu : après « à l'adresse suivante : » jusqu'au point final / à la ligne vide / au code postal.
+Branchement (`api/email-inbound.js`) : `detecterTransporteur` reconnaît la forme (transporteur = l'hôte du lien,
+sinon « autre ») ; `parseCarrierEmail` prend le n° du lien, force « disponible » (toutes langues), lit le code
+(`codeApresUtilise`, seulement pour un colis disponible — un « Use this code: SAVE20 » d'une pub n'est jamais lu),
+le lieu, et le titre comme LIBELLÉ (`artTitle`). La ligne est `email_track_vinted_<n°>` : LA MÊME que l'e-mail
+Vinted Go du colis (un colis, une ligne, par identité), date limite gardée, un retiré ne redescend jamais.
+`etat-colis-email.js` : un sujet qui ne dit QUE « a été livré » (sans retiré / récupéré / remis / domicile) cède au
+texte quand celui-ci constate l'arrivée (`lire(texte) === 'available'`) — vaut pour l'e-mail ET pour la ligne
+rangée relue (sujet + étiquette « Arrivé au point de retrait », `finDeLigne`, `relireLigneSuivi`) ; « Livré /
+retiré » reste retiré, « livré à votre domicile » reste livré.
+
+**Preuves** : `scripts/audit-vinted-livre-code.cjs` EXÉCUTE la vraie route contre une fausse base, sur des e-mails
+FABRIQUÉS de cette forme (texte ; HTML seul avec deux `<p>`, `&nbsp;`, `&#39;` ; MIME quoted-printable ; majuscules,
+même ligne, astérisques ; insécables et zéro-largeur ; EN/ES/IT/DE ; avec l'e-mail Vinted Go dans les deux ordres ;
+retiré ; domicile ; deux codes ; sans lien ; pub « SAVE20 » ; ancienne forme Vinted Go ; écriture ratée ⇒ 503) :
+30 verts ; sur origin/main (git archive) 21 rouges ; `--prouve` 11/11 mutations rouges.
+
+**Déjà reçu** : un seul e-mail de la forme ; son colis est déjà à retirer par l'e-mail Vinted Go du même n° (code,
+lieu, date limite). Rien à rejouer. Si Julien veut le voir rangé lui aussi, le geste existant est de le refaire
+passer par le script Gmail (le transfert rejoue la route) — aucune écriture SQL.
+**Geste de Julien** : aucun.

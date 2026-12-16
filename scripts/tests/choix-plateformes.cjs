@@ -1,6 +1,7 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');const{build}=require('esbuild'),{chromium}=require('playwright');
 (async()=>{
  const root=path.resolve(__dirname,'../..'); const bundle=await build({stdin:{resolveDir:root,loader:'jsx',contents:`
+ import __vrmFrApp from'./src/i18n/langues/fr.js';import{ajouterSourceApp as __vrmSource}from'./src/i18n/index.js';__vrmSource(__vrmFrApp);/* (14 déc.) le français de l'app, comme App.jsx le pose : ChoixPlateformes passe par tr() depuis fix-reglages-13dec */
  import React from'react';import{createRoot}from'react-dom/client';import Choix from'./src/ChoixPlateformes.jsx';import Champ from'./src/composants/ChampSaisie.jsx';import{RecapSelection}from'./src/OutilsParcours.jsx';
  import *as TH from'./src/themeMineral.js';for(const[k,v]of Object.entries(TH.variablesTheme(TH.MINERAL,false)))document.documentElement.style.setProperty(k,v);
  window.sauves=[];window.refuser=true;window.commits=0;

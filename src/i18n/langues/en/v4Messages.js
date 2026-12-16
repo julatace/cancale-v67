@@ -5,6 +5,8 @@ export default {
   "v4.fav.ecrits": "Written",
   "v4.fav.ecrire": {"one": "Write to {n} person", "other": "Write to {n} people"},
   "v4.fav.aEcrire": "To write",
+  "v4.fav.personne": "No one to write to",
+  "v4.fav.pasLus": "Favourites not read",
   "v4.fav.min": "{n} min",
   "v4.fav.h": "{n} h",
   "v4.fav.j": "{n} d",

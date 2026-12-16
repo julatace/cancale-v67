@@ -6,7 +6,7 @@
 // serveur sont rejouées pour chacune (prix vu relu chez eBay, une offre par annonce en 48 h, SKU, ventes…).
 // Rien ne part sans la confirmation ; « Tout arrêter » coupe avant l'annonce suivante. La règle : src/ebaySeries.js.
 import React from 'react';
-import { Feuille, Groupe, Rangee, Bouton, Champ } from '../natif/index.js';
+import { Feuille, Groupe, Rangee, Bouton, Champ, Pourquoi } from '../natif/index.js';
 import { tr, monnaie, date as dateTr } from '../i18n/index.js';
 import { lignesOffres, offreDe, lireRemise, remiseValide, enSerie } from '../ebaySeries.js';
 
@@ -103,7 +103,9 @@ export function FeuilleRelanceEbay({ lignes = [], onFermer, appel, corpsCompte =
         const ok = !!(v && v.j && v.j.ok === true);
         const f = ok && v.j.frais && v.j.frais.total != null && Number.isFinite(Number(v.j.frais.total)) ? Math.round(Number(v.j.frais.total) * 100) : null;
         setVerifs((m) => ({ ...m, [l.cle]: ok ? { etat: 'ok', frais: f, devise: (v.j.frais && v.j.frais.devise) || l.devise || 'EUR' } : { etat: 'refuse', texte: (v && v.j && v.j.error) || tr('ebaySeries.issue.incertain') } }));
-        if (ok) setCoches((s) => new Set(s).add(l.cle));
+        // (15 déc., repub-sites) SANS FRAIS PAR DÉFAUT : seule une remise que eBay dit gratuite (frais lus = 0) est
+        // cochée d'office ; avec frais, ou frais pas lus, c'est SON toucher qui la coche (la confirmation dit la somme).
+        if (ok && f === 0) setCoches((s) => new Set(s).add(l.cle));
       }
     })();
     return () => { stop = true; };
@@ -115,6 +117,9 @@ export function FeuilleRelanceEbay({ lignes = [], onFermer, appel, corpsCompte =
   const total = fraisLus.reduce((s, l) => s + verifs[l.cle].frais, 0);
   const manque = choisies.length - fraisLus.length;
   const totalTxt = !choisies.length ? '' : manque ? tr('ebaySeries.relance.totalPartiel', { total: eur(total), m: manque }) : tr('ebaySeries.relance.total', { total: eur(total) });
+  // (15 déc., revue) « avec frais » : seulement les remises payantes (ou frais pas lus) prêtes, pas cochées, pas faites.
+  const avecFrais = pretes.filter((l) => verifs[l.cle].frais !== 0 && !coches.has(l.cle) && !(issues[l.cle] && issues[l.cle].etat === 'fait')).length;
+  const faitesRel = Object.values(issues).filter((i) => i && i.etat === 'fait').length;
   const lancer = async () => {
     if (enCours || verifEnCours || !choisies.length) return;
     const ok = await confirmer({ title: tr('ebaySeries.relance.confTitre', { n: choisies.length }), desc: tr('ebaySeries.relance.confDesc') + '\n' + totalTxt, ok: tr('ebaySeries.relance.confOk'), cancel: tr('ebaySeries.annuler') });
@@ -129,9 +134,21 @@ export function FeuilleRelanceEbay({ lignes = [], onFermer, appel, corpsCompte =
     <Feuille ouverte onFermer={enCours ? () => {} : onFermer} titre={tr('ebaySeries.relance.titre')} attrs={{ 'data-ebay-serie': 'relance' }}
       pied={enCours
         ? <Bouton variante="teinte" large onClick={() => { arret.current = true; }} attrs={{ 'data-ebay-serie-arreter': '' }}>{tr('ebaySeries.arreter')}</Bouton>
-        : <Bouton variante="plein" large indisponible={verifEnCours || !choisies.length} chargement={verifEnCours} onClick={lancer} attrs={{ 'data-ebay-serie-lancer': String(choisies.length) }}>{tr('ebaySeries.relance.lancer', { n: choisies.length })}</Bouton>}>
-      <p style={{ margin: '0 var(--n-marge, 16px) 12px', color: 'var(--n-encre-2)' }}>{tr('ebaySeries.relance.explique')}</p>
-      {totalTxt ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre-2)' }} data-ebay-serie-frais={manque ? 'partiel' : String(total)}>{totalTxt}</p> : null}
+        // (15 déc., revue) jamais « Remettre 0 annonce » : rien de coché ⇒ « Coche une annonce » (éteint) ; tout ce qui était
+        //    coché est remis ⇒ « Terminé » (ferme la feuille).
+        : !verifEnCours && !choisies.length && faitesRel
+          ? <Bouton variante="plein" large onClick={onFermer} attrs={{ 'data-ebay-serie-terminer': '' }}>{tr('ebaySeries.relance.termine')}</Bouton>
+          : <Bouton variante="plein" large indisponible={verifEnCours || !choisies.length} chargement={verifEnCours} onClick={lancer} attrs={{ 'data-ebay-serie-lancer': String(choisies.length) }}>{choisies.length ? tr('ebaySeries.relance.lancer', { n: choisies.length }) : verifEnCours ? tr('ebaySeries.relance.verif') : tr('ebaySeries.relance.cocher')}</Bouton>}>
+      {/* (15 déc., revue) UNE phrase courte ; le détail sous « Pourquoi ? ». */}
+      <p style={{ margin: '0 var(--n-marge, 16px) 4px', color: 'var(--n-encre-2)' }} data-ebay-serie-court="">{tr('ebaySeries.relance.court')}</p>
+      <div style={{ margin: '0 var(--n-marge, 16px) 8px' }}><Pourquoi attrs={{ 'data-ebay-serie-pourquoi': '' }}><p>{tr('ebaySeries.relance.explique')}</p></Pourquoi></div>
+      {enCours || faitesRel ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre)', fontWeight: 600 }} data-ebay-serie-compteur={faitesRel + '/' + (choisies.length + faitesRel)}>{tr('ebaySeries.relance.compteur', { f: faitesRel, n: choisies.length + faitesRel })}</p> : null}
+      {/* Les frais et ce qui reste à cocher soi-même : UNE ligne. */}
+      {(totalTxt || (avecFrais && !enCours)) ? <p style={{ margin: '0 var(--n-marge, 16px) 8px', color: 'var(--n-encre-2)' }}>
+        {totalTxt ? <span data-ebay-serie-frais={manque ? 'partiel' : String(total)}>{totalTxt}</span> : null}
+        {totalTxt && avecFrais && !enCours ? ' · ' : null}
+        {avecFrais && !enCours ? <span data-ebay-serie-avec-frais={String(avecFrais)}>{tr('ebaySeries.relance.avecFrais', { n: avecFrais })}</span> : null}
+      </p> : null}
       <Groupe>
         {lignes.map((l) => {
           const v = verifs[l.cle];

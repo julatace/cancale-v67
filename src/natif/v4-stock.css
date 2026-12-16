@@ -13,6 +13,7 @@
   /* l'hôte du Stock (.vrm-ms-stock.sr-hote) pose déjà 4 px en haut et 16 px de côté : 22 px de côté et 28 sous le titre au total (maquette) */
   :root:root body .v4st { display: block !important; padding: 12px 6px 28px !important; margin: 0 !important; }
   :root:root body .v4st .n-v4-duo { margin-bottom: 24px !important; }
+  :root:root body .v4st .n-v4-duo[data-v4st-un] { grid-template-columns: minmax(0, 1fr) !important; }   /* (13 déc., n° 22) une seule case : toute la largeur */
   :root:root body .v4st .n-v4-lab { margin: 0 0 10px !important; }
   :root:root body .v4st-sec { margin-top: 28px !important; }
   :root:root body .v4st-ouvrir { appearance: none !important; display: block !important; width: 100% !important; margin: 0 0 20px !important; padding: 0 !important; border: 0 !important; background: none !important; color: inherit !important; text-align: left !important; cursor: pointer !important; border-radius: 6px !important; }

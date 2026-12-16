@@ -19,7 +19,7 @@ import {preparerMessageFavori} from '../../src/favorisVinted.js';
 import {messageAutoPermis} from '../../src/messageSur.js';
 import {AUTO_FAVORI_MAX_MS} from '../../src/favorisAuto.js';
 import {DEMANDES_AUTO} from '../../src/favorisAuto.js';
-import {demanderAuto,etatAuto,reglerAuto,stopAuto,pauseAgentAuto,trierFavorisAuto,ajouterAuto,notificationsCompletes,favorisDepuisNotifications,etatDressingAuto,etatAnnonceAuto,gardeRefuse} from './favoris-auto.js';
+import {demanderAuto,etatAuto,reglerAuto,stopAuto,pauseAgentAuto,trierFavorisAuto,ajouterAuto,captureAncienneAuto,notificationsCompletes,favorisDepuisNotifications,etatDressingAuto,etatAnnonceAuto,gardeRefuse} from './favoris-auto.js';
 import {apercuCarte,resumeFileCarte} from './favoris-carte.js';
 import {copieAncienne} from '../../src/favorisModeles.js';
 // (8 déc., ext. 5.582 `modelestirage`) SES modèles de messages vivent dans `vrm_reglages_auto` (`vinted_bleam.comptes[uid].favMessages`,
@@ -41,8 +41,8 @@ import {traduireResultatFavori} from '../../src/favorisProgression.js';
 // résolution des cibles et la file lisent (favoris-cibles.js, favoris-auto.js) :
 // la liste des notifications, l'identité de la capture, les traces natives.
 // Les réglages (`vrm_favoris_reglages_{uid}`, une petite ligne) restent lus entiers.
-export const SEL_FAVORIS='id,owner,type:data->type,uid:data->uid,domain:data->domain,notifs:data->payload->notifications,archiveVersion:data->archiveVersion,creations:data->creations,lecturesLiees:data->lecturesLiees,method:data->method,path:data->path,body:data->body,contexteFavori:data->contexteFavori';
-const CHAMPS_FAVORIS=['type','uid','domain','archiveVersion','creations','lecturesLiees','method','path','body','contexteFavori'];
+export const SEL_FAVORIS='id,owner,type:data->type,uid:data->uid,domain:data->domain,notifs:data->payload->notifications,archiveVersion:data->archiveVersion,creations:data->creations,lecturesLiees:data->lecturesLiees,method:data->method,path:data->path,body:data->body,contexteFavori:data->contexteFavori,capturedAt:data->>capturedAt';   // (14 déc.) + l'heure de la lecture (cloche ancienne ?)
+const CHAMPS_FAVORIS=['type','uid','domain','archiveVersion','creations','lecturesLiees','method','path','body','contexteFavori','capturedAt'];
 export function ligneFavorisProjetee(x){
   const d={};for(const k of CHAMPS_FAVORIS)if(x[k]!=null)d[k]=x[k];
   if(x.notifs!=null)d.payload={notifications:x.notifs};
@@ -179,12 +179,16 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null}){
       const drSur=!etatDressingAuto(dr,maintenant);
       const m=await lecture(req,`app_data?owner=eq.${owner}&id=eq.main&select=g:data->vinted_offres_garde`);
       const garde=m[0]?.g||null;
-      for(const pr of tri.prets.slice(0,5)){
+      // (14 déc., famine) La borne de 5 ne compte que les LECTURES réellement faites (boîte, fils) : un favori écarté sur ce
+      //    qui est déjà lu (paire vendue, en pause…) ou à l'identifiant illisible ne prend plus une des 5 places.
+      let lus=0;
+      for(const pr of tri.prets){
         const g0=gardeRefuse(garde,pr.cible.itemId,maintenant),ea0=dr&&Array.isArray(dr.items)?etatAnnonceAuto(pr.cible.itemId,dr,g0):(g0==='vendue-ailleurs'?'vendue':null);
         const ea=ea0==='annonce_absente'&&!drSur?null:ea0;
         if(ea){sauts.push({...pr,raison:ea});continue;}
         // Une conversation avec cette personne (n'importe quel article) : jamais.
         const n=Number(pr.cible.recipientId);if(!Number.isSafeInteger(n))continue;
+        if(lus>=5)break;lus++;
         const dansBoite=await lecture(req,`app_data?owner=eq.${owner}&id=eq.harvest_${uid}_inbox&data->payload->conversations=cs.${encodeURIComponent(JSON.stringify([{opposite_user:{id:n}}]))}&select=id`);
         const fil=await lecture(req,`app_data?owner=eq.${owner}&id=like.harvest_${uid}_conv_*&data->payload->conversation->opposite_user->>id=eq.${n}&select=id&limit=1`);
         if(dansBoite.length||fil.length){sauts.push({...pr,raison:'conversation_existante'});continue;}
@@ -193,8 +197,14 @@ export async function tourAuto(req,{owner,uid,cle,maintenant,extension=null}){
     }
     // Aucun favori prêt, et au moins un sauté faute d'identité prouvée : un geste de
     // Julien (ouvrir un favori depuis la cloche) le réglera — VRM le demande.
-    const demande=!choisi&&sauts.some(x=>x.raison==='destinataire_non_prouve')?'destinataire_non_prouve':null;
-    const r=await modifierNeutre(cle,d=>ajouterAuto(d,{owner,maintenant,choisi,sauts,message,variantes:p.variantes||null,offre,prochainFavori:tri.prochainFavori,extension,demande}));
+    // (14 déc.) La cloche pas relue depuis plus de 2 h : « rien lu » n'est pas « rien » — l'état le dit (`capture_ancienne`) et
+    //    VRM demande le geste une fois, au lieu de « en attente d'un nouveau favori ».
+    const captureAncienne=captureAncienneAuto(archive,capture0,maintenant);
+    const demande=!choisi&&sauts.some(x=>x.raison==='destinataire_non_prouve')?'destinataire_non_prouve':!choisi&&captureAncienne&&!tri.prochainFavori?'capture_ancienne':null;
+    // 15 déc. : les cibles prouvées (date comprise) pour compter les favoris qui attendent encore (`aVenir`, le robot le dit).
+    const datesDe=new Map(lignes.map(l=>[l.id,l.date]));
+    const ciblesLues=[...cibles.entries()].map(([id,c])=>({id,date:datesDe.get(id),itemId:c.itemId,recipientId:c.recipientId}));
+    const r=await modifierNeutre(cle,d=>ajouterAuto(d,{owner,maintenant,choisi,sauts,message,variantes:p.variantes||null,offre,prochainFavori:tri.prochainFavori,extension,demande,captureAncienne,cibles:ciblesLues}));
     if(!r)return await stop('lecture');
     return r.valeur;
   }catch(e){if(e?.auto)return await stop(e.auto);if(e instanceof RefusFavoris)throw e;return await stop('lecture');}

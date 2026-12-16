@@ -48,6 +48,7 @@ import { reserverMemo, modifierLigneCas } from './cas.js';
 import { stripeApi as stripeReel, stripePret } from './stripe.js';
 import { fetchAvecDelai } from './fetch-delai.js';
 import { lignesSemaine, chiffresSurs } from './bilan-semaine-mail.js';
+import { ordreDuJour } from './cron-lots.js';   // (14 déc., défaut 68) l'ordre tourne chaque jour
 
 export const ID_REGISTRE = 'cycle_mails';
 export const JOURS_APERCU = 14;                 // la base ferme l'accès 14 jours après le 1er échec (api/compte.js)
@@ -55,6 +56,8 @@ export const VALIDITE_LIEN_JOURS = 45;
 export const MAX_PAR_PASSAGE = 60;
 // (1er déc., ajout validé par Julien) « Pendant ton absence » : en essai, aucune session VRM (app ou extension) active
 // depuis 7 jours de Paris ⇒ UN e-mail (clé par abonnement), seulement sur des chiffres SÛRS (`chiffresSurs`).
+// (15 déc.) Un essai de 3 jours (api/_lib/essai-regle.js) n'a jamais 3 jours d'absence avant ses 2 derniers jours :
+// cet e-mail ne part donc que pour un essai de 7 jours souscrit avant le changement (audit-essai-trois-jours le prouve).
 // (7 déc., fix-mails-cycle) 7 jours d'absence dans un essai de 7 jours : l'e-mail ne pouvait partir que le dernier
 // matin (mesuré : jamais avant 19 h de la fin). Ramené à 3 jours de Paris sans session, et jamais le jour d'un J-3
 // (rappel de prélèvement / essai résilié) ni d'un J-1, ni le dernier jour : il part au milieu de l'essai.
@@ -152,7 +155,7 @@ export function lignesChiffres(ch, langue = 'fr') {
 // transactionnel : un état de SON abonnement (jamais coupé par la désinscription).
 export const MODELES = {
   // (7 déc., fix-mails-cycle) `parIntervalle` : la période du prix LUE chez Stripe — « par mois » (month), « par an »
-  // (year, la formule annuelle a aussi l'essai de 7 jours), sinon la phrase sans période (jamais « par mois » deviné).
+  // (year, la formule annuelle a aussi l'essai gratuit), sinon la phrase sans période (jamais « par mois » deviné).
   'essai-j3': { k: 'e3', bouton: 'c.gerer', action: 'portail', p2: 'e3.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['colis'], parIntervalle: { month: 'e3.p1', year: 'e3.p1an', autre: 'e3.p1nu' } },
   'renouvellement-j3': { k: 'r3', bouton: 'c.gerer', action: 'portail', p2: 'r3.p2', pied: 'abo', transactionnel: true , visuel: 'abonnement' },
   'essai-j3-resilie': { k: 'a3', bouton: 'c.continuer', action: 'portail', p2: 'a.p2', pied: 'essai', chiffres: true, transactionnel: true , visuel: 'accueil', chap: ['numeros'] },
@@ -438,6 +441,26 @@ async function listerAbonnements() {
   }
   return out;
 }
+// (14 déc., fix-mails-bilan-masse, défaut 68) L'ORDRE DU PASSAGE. Il lisait Stripe ligne par ligne dans l'ordre
+// `owner.asc` et s'arrêtait au temps après une centaine de lignes : toujours les mêmes premières lignes, et un essai
+// qui finit demain (fenêtre d'UN jour) avec un uuid « f… » ne recevait jamais son J-1. D'abord les lignes dont la
+// base dit déjà qu'une échéance approche (essai qui finit dans les 4 jours, impayé, abonnement fini depuis moins de
+// 15 jours) ; puis toutes les autres dans un ordre qui change chaque jour (carte qui expire). Stripe décide toujours.
+export function ordreCycle(lignes, maintenant = Date.now()) {
+  const jour = new Date(maintenant).toISOString().slice(0, 10);
+  const echeance = (a) => {
+    const fin = Date.parse((a && a.fin_periode) || '');
+    if (a && (a.statut === 'past_due' || a.statut === 'unpaid')) return true;
+    if (!Number.isFinite(fin)) return false;
+    if (a.statut === 'trialing') return fin >= maintenant - JOUR && fin <= maintenant + 4 * JOUR;
+    if (!VIVANTS.has(a.statut)) return fin >= maintenant - 15 * JOUR && fin <= maintenant + JOUR;
+    return false;
+  };
+  const tous = (Array.isArray(lignes) ? lignes : []).filter(Boolean);
+  const cle = (a) => String(a.owner || '').toLowerCase();
+  const tri = (liste) => { const par = new Map(); for (const a of liste) { if (!par.has(cle(a))) par.set(cle(a), []); par.get(cle(a)).push(a); } return ordreDuJour([...par.keys()], 'cycle|' + jour).flatMap((o) => par.get(o) || []); };
+  return [...tri(tous.filter(echeance)), ...tri(tous.filter((a) => !echeance(a)))];
+}
 export async function passageCycle({ maintenant = Date.now(), env = process.env, deps = depsReelles(env), stripe = stripeReel, pret = stripePret(), lister = listerAbonnements, proprio, chiffres = async () => null, semaineDe = async () => null, jusqua = Infinity, horloge = Date.now } = {}) {
   if (!deps.cfg.pret) return { pret: false, manque: deps.cfg.manque, envoyes: 0 };
   if (!pret) return { pret: false, manque: ['STRIPE_SECRET_KEY'], envoyes: 0 };
@@ -447,7 +470,7 @@ export async function passageCycle({ maintenant = Date.now(), env = process.env,
   if (!lignes) return { pret: true, envoyes: 0, arret: 'abonnements illisibles' };
   const ignores = {}; const ign = (r) => { ignores[r] = (ignores[r] || 0) + 1; };
   const issues = {}; let envoyes = 0;
-  for (const a of lignes) {
+  for (const a of ordreCycle(lignes, maintenant)) {
     if (envoyes >= MAX_PAR_PASSAGE) { ign('plafond'); continue; }
     if (horloge() >= jusqua) { ign('temps'); continue; }
     const owner = String((a && a.owner) || '').toLowerCase();

@@ -12,6 +12,7 @@ export default {
   "natif.rangee.aideActions": "Pfeil links oder Rechtsklick: Aktionen",
   "natif.feuille.nom": "Blatt",
   "natif.feuille.agrandir": "Blatt vergrößern oder verkleinern",
+  "natif.feuille.poignee": "Nach unten ziehen zum Schließen",
   "natif.fermer": "Schließen",
   "natif.annuler": "Rückgängig",
   "natif.recherche.nom": "Suchen",

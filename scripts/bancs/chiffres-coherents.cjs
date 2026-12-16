@@ -268,11 +268,15 @@ async function widget() {
         // ni « Ce matin » (à envoyer) ni « Imprimer N » n'y sont plus — ils vivent dans Ventes (onglet « À envoyer N », « Imprimer N
         // bordereaux »), où E et I sont jugés plus bas avec les MÊMES nombres (6 et 2), et dans la pastille de Ventes de la barre.
         // On juge donc qu'Aujourd'hui ne les montre PAS au téléphone ; à l'ordinateur, tout est jugé comme avant.
-        if (T < 760) {
+        // (14 déc., ordi-sobre — Julien : « pareil que l'iPhone ») À l'ordinateur aussi, Aujourd'hui est la v4 (maquette 50) : c'est
+        // l'ÉCRAN qui décide (`data-v4-journee`), plus la largeur ; un build d'avant (ancienne grille) garde ses contrôles.
+        if (T >= 760) await attendre(pg, ([ENV]) => !!(document.querySelector('[data-v4-journee]') || document.querySelector(ENV)), [ENV], 40000);
+        const journeeV4 = T < 760 || await pg.evaluate(() => !!document.querySelector('[data-v4-journee]'));
+        if (journeeV4) {
           await attendre(pg, () => !!document.querySelector('[data-v3-journee] [data-v2-bloc="chiffres"]'), null, 40000);
           // (9 déc., maquette v4 01) Aujourd'hui v4 porte de nouveau LE bouton blanc « Imprimer N bordereaux » : N = les reçus pas
           // encore imprimés, exact, le MÊME que Ventes (I) ; « à envoyer » n'y est toujours pas (il est dans Ventes, jugé plus bas).
-          const v4 = await pg.evaluate(() => !!document.querySelector('[data-v4-rond]'));
+          const v4 = T >= 760 || await pg.evaluate(() => !!document.querySelector('[data-v4-rond]'));
           // (11 déc., CI de la PR #1934 : {"n":"2","ex":"0"} sous charge) « exact » arrive avec les bordereaux LUS : on attend l'état
           // RÉEL (§6.5), comme à 1512 — resté « 0 » au bout du délai, le contrôle ci-dessous reste rouge.
           if (v4) await attendre(pg, () => { const a = [...document.querySelectorAll('[data-v2-principal]')].find((x) => x.getClientRects().length); return !!a && a.getAttribute('data-v2-principal-exact') === '1'; }, null, 40000);

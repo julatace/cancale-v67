@@ -34,30 +34,122 @@
 // (20 nov., iphone-rapide) La clé vit dans src/nouveautesCle.js : la coque la lit au démarrage sans emporter la liste.
 export { CLE_NOUVEAUTES_VUES } from './nouveautesCle.js';
 import { TRADUCTIONS_NOUVEAUTES } from './nouveautesLangues.js';
-import { jourParis } from './dateParis.js';
-export const POUR = Object.freeze(['tous', 'sneakers', 'autre', 'pro', 'proprietaire']);
-export const MODES = Object.freeze(['tous', 'complet']);
-export const TITRE_MOTS_MAX = 8;
-export const PHRASE_MOTS_MAX = 12;
-// (7 déc., revue n° 46) Les sites qu'une nouveauté peut viser ; 'extension' sert Vinted, Leboncoin et Vestiaire.
-export const SITES = Object.freeze(['tous', 'vinted', 'leboncoin', 'ebay', 'vestiaire', 'extension']);
-// ⚠️ (11 déc., interface-oublies) La règle est entrée dans main le 11 déc. (reprise de #1848, écrite le 7 déc. pour le 6) : les
-// lignes du 6 au 10 déc. écrites entre-temps sans elle ne sont pas réécrites (sans `sites` = « tous » ; sans traduction = cachée
-// hors français, jamais du français dans une autre langue). Dès le 11 déc., chaque ligne a ses sites et ses quatre langues.
-export const SITES_DEPUIS = '2026-12-11';   // dès ce jour, `sites` et les quatre traductions sont exigés (audit-quoi-de-neuf)
-const SITES_EXTENSION = ['vinted', 'leboncoin', 'vestiaire'];
-// La carte et la feuille : les nouveautés des 7 derniers jours, 10 au plus (les plus récentes). Le reste vit dans
-// Paramètres → Aide → « Quoi de neuf » — un compte neuf ne traîne jamais « 109 nouveautés ».
-export const CARTE_JOURS = 7;
-export const CARTE_MAX = 10;
+// (15 déc., revue-parfaite-a) Les règles vivent dans src/nouveautesRegles.js (les îles de l'ouverture s'en servent sans la liste) ;
+// ici, la liste complète et les mêmes noms qu'avant, la liste et ses traductions par défaut.
+import * as R from './nouveautesRegles.js';
+export { POUR, MODES, TITRE_MOTS_MAX, PHRASE_MOTS_MAX, SITES, SITES_DEPUIS, CARTE_JOURS, CARTE_MAX, motsDe, lienDe, jourDe, lireVues, pourLui, concerneSesSites, nouveautesCarte, pourSonMot, marquerVues, libelleNombre, FEUILLE_MAX, feuilleNouveau, feuilleMontree } from './nouveautesRegles.js';
+
 
 export const NOUVEAUTES = Object.freeze([
+  // (16 déc., robot-infos) docs/passation/2026-12-16-robot-infos.md : le robot dit ce qu'il fait, jusqu'à quand, ce qu'il a fait (ext. 5.670.0).
+  { id: 'robot-infos', date: '2026-12-16', titre: 'Le robot dit ce qu’il fait maintenant', phrase: 'Touche-le : pause et heure, file, ce qu’il a fait.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
+  { id: 'fiche-sites-arbres', date: '2026-12-16', titre: 'Catégories de chaque site à toucher', phrase: 'Catégorie, état, couleur : on choisit dans la liste du site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
+  // (16 déc., repub-reconnu) src/reconnu/pourquoi.js : ce qui a relié l'annonce à son N°, sur la page Vinted (robot) et sur la fiche.
+  { id: 'repub-relie-par', date: '2026-12-16', titre: 'Le robot dit ce qui relie le N°', phrase: 'Filigrane, photo, annonce, e-mail ou toi : dit sur l’annonce.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (16 déc., repub-reconnu) src/reconnu/ancienne.js : « N° X reconnu » et l'ancienne encore en ligne, dans l'app et par le robot (ext. 5.667).
+  { id: 'repub-reconnu', date: '2026-12-16', titre: 'Republiée : N° reconnu, ancienne signalée', phrase: 'VRM te dit si l’ancienne annonce est encore en ligne.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (16 déc., annonces-suite) docs/passation/2026-12-16-annonces-suite.md : un nombre une fois, ligne d'état entière, « À faire » en carte.
+  { id: 'annonces-suite', date: '2026-12-16', titre: 'Annonces des sites : plus rien de coupé', phrase: 'Un nombre une fois ; « À faire » dans sa carte.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., publier-prepare-robot) docs/passation/2026-12-15-publier-prepare-robot.md : préparer à l'avance, le robot demande (ext. 5.666.0).
+  { id: 'publier-prepare-robot', date: '2026-12-15', titre: 'Prépare, le robot publie', phrase: 'Article prêt dans VRM ou l’extension : le robot demande, puis publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'] },
+  // (15 déc., declare-aide-essai) docs/passation/2026-12-15-declare-aide-essai.md : l'essai passe à 3 jours, l'aide téléphone/ordinateur, la calculette publique.
+  { id: 'essai-trois-jours', date: '2026-12-15', titre: 'Essai gratuit : trois jours', phrase: 'Un essai déjà commencé garde sa date de fin.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'telephone-ou-ordinateur', date: '2026-12-15', titre: 'Téléphone ou ordinateur : qui fait quoi', phrase: 'Paramètres, Aide : ce que fait chaque appareil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-telephone-ordinateur]' },
+  { id: 'combien-je-declare', date: '2026-12-15', titre: 'Combien je déclare ? Une page à partager', phrase: 'Calculette sans compte : vrm.center/combien-je-declare.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., repub-main-photos) docs/passation/2026-12-15-repub-main-photos.md : plus de coins blancs, la file des articles, les retouches montrées, avant / après, photos préparées d'avance, compteur, reprise à chaque étape (ext. 5.664.0).
+  { id: 'repub-main-photos', date: '2026-12-15', titre: 'Republier à la main : plusieurs articles', phrase: 'Avant / après, photos prêtes d’avance, compteur ; plus de coins blancs.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (15 déc., dates-argent) docs/passation/2026-12-15-dates-argent.md : « argent reçu » remplace « versement » ; eBay daté à la commande payée.
+  { id: 'argent-recu-mots', date: '2026-12-15', titre: 'Vendue le, argent reçu le', phrase: 'Le mois compte les ventes finalisées, jamais les virements.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., republier-modes) docs/passation/2026-12-15-republier-modes.md : à la main, ou automatique (en ligne → brouillon à valider, ou en ligne → en ligne) — ext. 5.663.0.
+  { id: 'republier-modes', date: '2026-12-15', titre: 'Republier : brouillon à valider ou tout auto', phrase: 'À la main, ou l’extension : brouillon, puis ton « Valider ».', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'extension'] },
+  // (15 déc., revue-parfaite-c) docs/passation/2026-12-15-revue-parfaite-c.md : Messages, E-mails, Argent, Paramètres, Communauté relus.
+  { id: 'revue-parfaite-c', date: '2026-12-15', titre: 'E-mails, Favoris, Paramètres : petits défauts corrigés', phrase: 'Textes traduits, bords alignés, jamais « 0 » quand on ne sait pas.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., stats-achats-2) docs/passation/2026-12-15-stats-achats.md : le coefficient moyen, estimé après SA confirmation des comptes.
+  { id: 'coefficient-moyen', date: '2026-12-15', titre: 'Tes achats dans Ma journée', phrase: 'Coefficient estimé par marque, coût moyen, marques achetées et vendues.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-journee]' },
+  { id: 'achats-rythme', date: '2026-12-15', titre: 'Tes achats : rythme et moment', phrase: 'Par jour, semaine, mois ; le jour et l’heure où tu achètes.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'depense-plus', date: '2026-12-15', titre: 'Une dépense depuis le « + »', phrase: 'Montant, date, catégorie : comptée dans le bénéfice du mois.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., rendu-sites) docs/passation/2026-12-15-rendu-sites.md : une seule marque par site, son état dit par un mot, l'aperçu d'annonce.
+  { id: 'rendu-sites', date: '2026-12-15', titre: 'Les sites, dessinés pareil partout', phrase: 'Un logo net, l’état en un mot, l’annonce comme sur le site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
+  { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., vitesse-par-site) docs/passation/2026-12-15-vitesse-par-site.md : le délai de vente d'un modèle, site par site (fiche, Publier ailleurs, Argent).
+  { id: 'vitesse-par-site', date: '2026-12-15', titre: 'Le délai de vente, site par site', phrase: 'Combien de jours ce modèle met à partir, sur chaque site.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stats-carte="vitesse-sites"]' },
+  // (15 déc., premier-jour) docs/passation/2026-12-15-premier-jour.md : « Premiers pas », chaque case cochée sur une donnée reçue.
+  { id: 'premier-jour', date: '2026-12-15', titre: 'Premiers pas : tout capter, pas à pas', phrase: 'Chaque case se coche seule quand VRM reçoit la donnée.', tab: 'premierspas', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-premiers-pas]' },
+  // (15 déc., repub-sites) docs/passation/2026-12-15-repub-sites.md : Leboncoin toutes catégories (critères lus chez Leboncoin), eBay sans frais par défaut (ext. 5.665.0).
+  { id: 'repub-sites', date: '2026-12-15', titre: 'Republier sur Leboncoin et eBay, toutes catégories', phrase: 'Critères lus chez Leboncoin, aucune remise eBay payante sans ton choix.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay'] },
+  // (15 déc., reprise-partout) docs/passation/2026-12-15-reprise-partout.md : rechargée, l'app rouvre la feuille, l'étape, la conversation…
+  { id: 'reprise-partout', date: '2026-12-15', titre: 'Rechargée, l’app revient où tu étais', phrase: 'Feuille, étape, conversation, sous-page : tout se rouvre.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.
+  { id: 'relier-en-vente', date: '2026-12-15', titre: 'Relier : d’abord les articles en vente', phrase: 'Les vendus sont rangés à part et disent quoi supprimer.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire'], cible: '[data-liaison-groupe-ouvrir]' },
+  // (15 déc., revue-parfaite-b) docs/passation/2026-12-15-revue-parfaite-b.md : la colonne N° d'Annonces réservée, les prix ne bougent plus.
+  { id: 'annonces-prix-immobiles', date: '2026-12-15', titre: 'Annonces : les prix ne bougent plus', phrase: 'La colonne des N° garde sa place pendant la lecture.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., bilan-dimanche) docs/passation/2026-12-15-bilan-dimanche.md : le dimanche soir, vendu, bénéfice brut, ce qui dort, 3 gestes.
+  { id: 'bilan-dimanche', date: '2026-12-15', titre: 'Le bilan du dimanche, avec 3 gestes', phrase: 'Vendu, bénéfice brut, ce qui dort, et quoi faire cette semaine.', tab: 'semaine', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-ms-gestes]' },
+  // (15 déc., boutons-parfaits) docs/passation/2026-12-15-boutons-parfaits.md : chaque bouton répond au toucher, aucune cible sous une autre.
+  { id: 'boutons-parfaits', date: '2026-12-15', titre: 'Chaque bouton répond à ton doigt', phrase: 'Cases, pilules, rangées et barres s’enfoncent ; rien ne se chevauche.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., orion-mini-panneau) docs/passation/2026-12-15-orion-mini-panneau.md : un petit panneau sur l'iPhone, le robot dit les bordereaux (ext. 5.655.0).
+  { id: 'orion-mini-panneau', date: '2026-12-15', titre: 'iPhone : un tout petit panneau', phrase: 'L’heure de la mise à jour et ce qui est lu.', tab: 'extension', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (15 déc., revue-parfaite-a) docs/passation/2026-12-15-revue-parfaite-a.md : une vente Leboncoin lue se dit lue ; l'île jamais vide.
+  { id: 'revue-a-leboncoin-lu', date: '2026-12-15', titre: 'Ventes Leboncoin : lues, et dit clairement', phrase: 'Une vente Leboncoin lue ne dit plus « pas encore lus ».', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
+  // (15 déc., favoris-direct) docs/passation/2026-12-15-favoris-direct.md : le premier message part tout de suite, puis 1 à 2 min (ext. 5.653.0).
+  { id: 'favoris-direct', date: '2026-12-15', titre: 'Favoris : le premier message part tout de suite', phrase: 'Premier message tout de suite, puis toutes les 1 à 2 min.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (15 déc., favoris-auto-lots) docs/passation/2026-12-15-favoris-auto-lots.md : l'agent des favoris propose un lot, le robot dit tout (ext. 5.651.0).
+  { id: 'favoris-auto-lots', date: '2026-12-15', titre: 'Favoris : un lot, et le robot prévient', phrase: 'Plusieurs articles aimés : un lot. Le robot dit où il en est.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (14 déc., ordi-sobre) l'ordinateur au langage du téléphone : colonne centrée, boutons du téléphone, Argent en tuiles.
+  { id: 'ordi-sobre', date: '2026-12-14', titre: 'L’ordinateur, aussi sobre que l’iPhone', phrase: 'Une colonne au centre, les mêmes boutons que le téléphone.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (14 déc., republier-main-cote, capture de Julien) La retouche en direct, le grand aperçu, toutes les photos d'un coup.
+  { id: 'republier-retouche-direct', date: '2026-12-14', titre: 'Retouche en direct, toutes les photos', phrase: 'Le grand aperçu suit ton doigt ; tout part dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (14 déc., republier-main-cote) UN bouton « Republier » partout, puis le choix ; le filigrane qui se pose ; la galerie.
+  { id: 'republier-choix-main', date: '2026-12-14', titre: 'Republier : avec l’extension ou à la main', phrase: 'Un bouton, puis ton choix ; photos filigranées dans ta galerie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  // (14 déc., reprise-apres-rechargement) Après un rechargement : le même écran, la feuille ouverte, l’action en cours dans l’île.
+  { id: 'reprise-rechargement', date: '2026-12-14', titre: 'Après un rechargement, tout revient', phrase: 'Même écran, même feuille, l’action en cours dans l’île.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (14 déc., numeros-partout) Sans N° sûr, le tampon écrit « <titre de la vente> · N° ? » (plus « Attente Vinted »).
+  { id: 'tampon-titre-num', date: '2026-12-14', titre: 'Sans N°, le tampon écrit le titre', phrase: 'Le titre de la vente, puis « N° ? » : plus « Attente Vinted ».', tab: 'sales', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-impr-apercu-etiquette]' },
+  // (14 déc., barre-laterale) docs/passation/2026-12-14-barre-laterale.md : la colonne de l'ordinateur regroupée, le menu du compte.
+  { id: 'barre-laterale-nette', date: '2026-12-14', titre: 'Ordinateur : la colonne de gauche, plus nette', phrase: 'Comptes, aide et outils nommés dans le menu de ton compte.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (14 déc., publier-article) docs/passation/2026-12-14-publier-un-article.md : « Publier » d'un article pas encore posté, extension éteinte ⇒ enregistré.
+  { id: 'publier-un-article', date: '2026-12-14', titre: 'Publier un article, même extension éteinte', phrase: 'Publier, la plateforme, la fiche : enregistré si l’extension dort.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension', 'ebay'], cible: '[data-ea-publier]' },
+  // (14 déc., orion-annonces) docs/passation/historique-vinted-extension.md « Orion lit toutes les annonces » : extension 5.648.0.
+  { id: 'orion-annonces-toutes', date: '2026-12-14', titre: 'iPhone : toutes tes annonces lues', phrase: 'Fais défiler ton dressing sur Orion : tout arrive.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (14 déc., finition-vieux-ecrans) État des actions en feuille, alertes à une source, Catalogue et Stock Vinted au style natif.
+  { id: 'finition-vieux-ecrans', date: '2026-12-14', titre: 'Catalogue et Stock Vinted plus clairs', phrase: 'Une liste nette, une fiche par article, rien de coupé.', tab: 'catalog', pour: 'tous', mode: 'complet', sites: ['tous'] },
+  // (14 déc., simplifier Stock · Messages · Favoris) PR #2079 : les nombres redits et les rangées empilées retirées, une barre de gestes.
+  { id: 'stock-messages-favoris-nets', date: '2026-12-14', titre: 'Stock, Messages et Favoris plus nets', phrase: 'Moins de texte : une seule barre de gestes sur Favoris.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (14 déc., ext-automatismes) docs/passation/2026-12-14-ext-automatismes-*.md : sept lots de corrections des automatismes, extension 5.647.0.
+  { id: 'chiffres-coherents', date: '2026-12-14', titre: 'Argent : chaque chiffre dit sa période', phrase: 'Prix manquants datés, seuils micro et DAC7 séparés, Factures stable.', tab: 'argent', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'ext-automatismes-fiables', date: '2026-12-14', titre: 'Automatismes de l’extension plus fiables', phrase: 'Favoris, offres, baisses, republication : plus rien de bloqué.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['extension'] },
+  // (14 déc., comptes-par-mails) Mes comptes : les comptes Vinted vus seulement dans ses mails, à connecter (extension, Kops, VTools).
+  { id: 'comptes-par-mails', date: '2026-12-14', titre: 'Tes comptes vus dans tes mails', phrase: 'Connecte-les avec l’extension, Kops ou VTools, en un toucher.', tab: 'vintedaccounts', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-cpm-groupe]' },
+  // (14 déc., stock-sortie-auto — N° 213) Vendue ET expédiée prouvée par identité : la case se libère seule (src/sortieExpedition.js).
+  { id: 'stock-sortie-auto', date: '2026-12-14', titre: 'Le Stock se vide quand le colis part', phrase: 'Expédiée et prouvée : la case se libère seule. Annuler possible.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stock-sortis-jour]' },
+  // (14 déc., stats-baton) Ma journée : Jour · Semaine · Mois, CA, panier, bénéfice, et les bâtons CA + bénéfice.
+  { id: 'stats-baton', date: '2026-12-14', titre: 'Tes chiffres en bâtons', phrase: 'Jour, semaine ou mois : CA, panier moyen et bénéfice.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-ind]' },
+  // (14 déc., filigrane-dossiers) Julien : « un dossier où on peut voir les articles qu'on a publiés » ; et le filigrane dit vrai.
+  // (14 déc., filigrane-dossiers) docs/passation/2026-12-14-filigrane-dossiers.md : la marque suit l'article d'un compte à l'autre.
+  { id: 'reconnu-par-vrm', date: '2026-12-14', titre: 'Republiée ailleurs : VRM garde le N°', phrase: 'Le filigrane reconnaît l’article sur tout compte, et le dit.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'mes-articles-dossiers', date: '2026-12-14', titre: 'Mes articles : où chaque dossier est publié', phrase: 'Dans le « + » : photo, prix, sites et état. Le filigrane dit vrai.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (13 déc., sortir-parametres) docs/passation/2026-12-13-sortir-parametres.md : la croix du Menu ne ramène plus dans Paramètres.
+  { id: 'sortir-parametres', date: '2026-12-13', titre: 'Sortir de Paramètres ramène à l’accueil', phrase: 'Un seul nom partout, plus d’« Enregistrement… » pour rien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (13 déc., stats-achats) docs/passation/2026-12-13-stats-achats.md : Achats → « ⋯ » et Argent → Statistiques.
+  { id: 'stats-achats', date: '2026-12-13', titre: 'Tes achats en chiffres', phrase: 'Par jour, par marque, par site : où part ton argent.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-sa-journee]' },
   // (13 déc., tuto-boite) docs/passation/2026-12-13-tuto-boite.md : le tuto animé et lu à voix haute pour relier sa boîte ; iCloud fait aussi suivre les transporteurs.
   // (13 déc., lbc-boite-categories) docs/passation/2026-12-13-lbc-boite-categories.md : extension 5.643.
+  // (13 déc., compta-estimation) docs/passation/2026-12-13-compta-estimation.md : chaque année, la lecture des dates et l'estimation.
+  { id: 'compta-par-annee-estimation', date: '2026-12-13', titre: 'Chaque année, même pas encore datée', phrase: 'Pas encore datées : estimées au mois de vente.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['vinted'], cible: '[data-ca-par-annee]' },
+  // (13 déc., annulation-email) docs/passation/2026-12-13-annulation-email.md : l'e-mail « La transaction a été annulée » met la vente à jour.
+  { id: 'annulation-email', date: '2026-12-13', titre: 'Vente annulée : à jour dès l’e-mail', phrase: 'Plus besoin de capter Vinted : l’article revient en stock.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'ile-retour', date: '2026-12-13', titre: 'Les pop-up en île reviennent', phrase: 'Fines, arrondies, aux couleurs de ton thème.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'journee-indicateurs', date: '2026-12-13', titre: 'Tes chiffres : jour, semaine, mois', phrase: 'CA, panier moyen, délai de vente, top marque.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-v4-ind]' },
+  // (13 déc., achats-liste-ordi) docs/passation/2026-12-13-gris-achats-ordi.md : Achats en liste à l'ordinateur.
+  // (13 déc., ligne-transport) docs/passation/2026-12-13-ligne-transport.md : comme Kops, le transporteur sous chaque colis.
+  { id: 'achats-liste-ordi', date: '2026-12-13', titre: 'Achats à l’ordinateur : une liste nette', phrase: 'Une rangée par achat, rien ne colle en haut.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-rangees="liste"]' },
   { id: 'lbc-boite-entiere', date: '2026-12-13', titre: 'Leboncoin : toutes tes conversations', phrase: 'Même celles jamais ouvertes, avec le non-lu.', tab: 'messages', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'lbc-categories-chemin', date: '2026-12-13', titre: 'Leboncoin : la bonne catégorie, partout', phrase: 'Jouets, maison, high-tech : rubrique comprise.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'] },
   { id: 'sans-filigrane-numero', date: '2026-12-13', titre: 'Publiée sans filigrane : VRM propose un N°', phrase: 'Tu dis oui, ou tu choisis le tien.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['vinted'] },
+  { id: 'tampon-n-inconnu', date: '2026-12-13', titre: 'Bordereau sans N° : « N° ? » et le titre', phrase: 'Le numéro manquant se voit sur le colis.', tab: 'ventes', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  { id: 'ligne-transport', date: '2026-12-13', titre: 'Le transporteur sous chaque colis', phrase: 'Et le point relais où arrive ton achat.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-av-transport]' },
   { id: 'tuto-boite-voix', date: '2026-12-13', titre: 'Relier ta boîte mail : un tuto avec voix', phrase: 'Une minute, animée et lue à voix haute, pour ta messagerie.', tab: 'emails', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tuto-ouvrir]' },
   // (12 déc., lbc-repub-seul) docs/passation/2026-12-12-lbc-repub-seul.md : republier sur Leboncoin sans Vinted (extension 5.640.0).
   { id: 'lbc-repub-sans-vinted', date: '2026-12-12', titre: 'Republier sur Leboncoin, même sans Vinted', phrase: 'La copie vient de ton annonce Leboncoin, relue avant suppression.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin'], cible: '[data-repub-lbc-porte]' },
@@ -75,6 +167,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'stock-plus-rapide', date: '2026-12-12', titre: 'Stock plus rapide avec beaucoup d’articles', phrase: 'La case en double s’ouvre d’elle-même ; « 7 » et « B7 » distingués.', tab: 'garage', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (12 déc., notifs-iphone — Julien : « comme quand je reçois un message ») docs/passation/2026-12-12-notifs-iphone.md : plus de robot.
   { id: 'notifs-iphone', date: '2026-12-12', titre: 'Les pop-up comme les notifications d’iPhone', phrase: 'Icône VRM, un titre, une ligne ; elles partent seules.', tab: 'journee', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (12 déc., annonces-suite) docs/passation/2026-12-12-annonces-suite.md : à l'ordinateur, les gestes d'un article dans le « ⋯ » de sa ligne.
+  { id: 'gestes-ligne-annonce', date: '2026-12-12', titre: 'Les gestes d’un article dans sa ligne', phrase: 'Modifier, baisser, republier : depuis le « ⋯ » de la ligne.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-tt-plus]' },
   // (12 déc., annonces) docs/passation/2026-12-12-annonces.md : « Nouvel article » en tête du « ⋯ », un seul nom, Brouillons vide a son geste.
   { id: 'nouvel-article-un-nom', date: '2026-12-12', titre: '« Nouvel article » en tête du menu', phrase: 'Un seul nom, deux touchers, même depuis Brouillons vide.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-eg-publier]' },
   // (12 déc., messages) docs/passation/2026-12-12-messages.md : tes messages se lisent en clair au téléphone ; mêmes filtres partout.
@@ -394,7 +488,7 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'telephone-moins-texte', date: '2026-12-07', titre: 'Téléphone : moins de texte', phrase: 'Extension 5.574.0 : une phrase par bloc, le reste sous « Pourquoi ? ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., ext. 5.570, `commandesboite`) docs/passation/2026-12-07-ventes-achats-vintex.md : Vinted a retiré sa liste des
   // commandes (404 depuis le 23 nov.) ; l'extension relit tes ventes et tes achats par ta boîte puis le détail de chaque commande.
-  { id: 'ventes-achats-boite', date: '2026-12-07', titre: 'Ventes et achats relus à nouveau', phrase: 'Par ta boîte Vinted, sans ouvrir « Mes commandes ».', tab: 'sales', pour: 'tous', mode: 'tous' },
+  { id: 'ventes-achats-boite', date: '2026-12-07', titre: 'Ventes et achats relus à nouveau', phrase: 'Par ta boîte Vinted, sans ouvrir « Mes commandes ».', tab: 'ventes', pour: 'tous', mode: 'tous' },
   // (7 déc., revue textes/boutons) docs/passation/historique-interface-stock.md : l'offre aux J'aime Vestiaire demande d'abord
   // (prix, nombre de personnes) ; feuilles, rappels, synchronisation, Leboncoin, alertes dans la langue affichée.
   { id: 'revue-textes-boutons', date: '2026-12-07', titre: 'Offre aux J’aime : confirmée avant envoi', phrase: 'Le prix et le nombre de personnes, avant que rien ne parte.', tab: 'plat_vestiaire', pour: 'tous', mode: 'tous' },
@@ -1738,111 +1832,6 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'chercher-photo', date: '2026-11-09', titre: 'Retrouve un article par sa photo', phrase: 'Dans le Stock, l’appareil photo retrouve l’article et son N°.', tab: 'garage', pour: 'tous', mode: 'complet' },
 ]);
 
-export const motsDe = (s) => String(s || '').trim().split(/\s+/).filter((m) => /[\p{L}\p{N}]/u.test(m)).length;
-export const lienDe = (n) => `?tab=${encodeURIComponent(n.tab)}`;
-
-// Le jour civil local (AAAA-MM-JJ) d'une date d'inscription ; illisible ⇒ null (pas su).
-export function jourDe(iso) {
-  const t = Date.parse(iso || '');
-  if (!Number.isFinite(t)) return null;
-  const d = new Date(t);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-export const lireVues = (r) => {
-  const v = r && typeof r === 'object' && r.vues && typeof r.vues === 'object' && !Array.isArray(r.vues) ? r.vues : {};
-  const out = {};
-  for (const k of Object.keys(v)) if (typeof v[k] === 'string') out[k] = v[k];
-  return out;
-};
-
-// Pour qui, selon ce qu'il vend et son statut. « Pas su » (null) ⇒ on ne montre pas
-// une nouveauté qui ne vaut que pour certains (un faux « pour toi » ne sert à rien).
-//   vend        'sneakers' | 'autre' | null
-//   categories  les tuiles de « Tu vends quoi ? » (null = pas répondu)
-//   pro         true | false | null (régime micro, société ou marge)
-//   proprietaire true | false | null (le propriétaire de l'installation ; pas su ⇒ caché)
-//   mode        'simple' | 'complet'
-export function pourLui(n, { vend = null, categories = null, pro = null, proprietaire = null, mode = 'complet', plateformes = null } = {}) {
-  if (!n) return false;
-  if (n.mode === 'complet' && mode === 'simple') return false;
-  if (!concerneSesSites(n, plateformes)) return false;
-  const cats = Array.isArray(categories) ? categories : null;
-  if (n.pour === 'sneakers') return vend === 'sneakers' || !!(cats && cats.includes('sneakers'));
-  if (n.pour === 'autre') return vend === 'autre' && !(cats && cats.length === 1 && cats[0] === 'sneakers');
-  if (n.pour === 'pro') return pro === true;
-  if (n.pour === 'proprietaire') return proprietaire === true;
-  return n.pour === 'tous';
-}
-
-// (7 déc., revue n° 46) Une nouveauté qui vise des sites ne se montre qu'à qui en a un (Vestiaire à un vendeur Vestiaire) ;
-// ses plateformes pas sues ⇒ cachée (« pas su » ne vaut pas « oui »). Sans `sites` (avant le 6 déc.) ou ['tous'] : à tous.
-export function concerneSesSites(n, plateformes) {
-  const s = n && Array.isArray(n.sites) ? n.sites : null;
-  if (!s || s.includes('tous')) return true;
-  if (!Array.isArray(plateformes)) return false;
-  const vises = s.flatMap((x) => (x === 'extension' ? SITES_EXTENSION : [x]));
-  return vises.some((x) => plateformes.includes(x));
-}
-// (7 déc., revue n° 47) Dans SA langue : le titre et la phrase traduits (src/nouveautesLangues.js) ; une langue autre que le
-// français sans traduction ⇒ null (la nouveauté ne se montre pas : jamais du français au milieu d'une autre langue).
-export function dansSaLangue(n, langue, traductions = TRADUCTIONS_NOUVEAUTES) {
-  if (!n || !langue || langue === 'fr') return n;
-  const t = traductions && traductions[n.id] && traductions[n.id][langue];
-  return Array.isArray(t) && t[0] && t[1] ? { ...n, titre: t[0], phrase: t[1], titreArt: undefined, phraseArt: undefined } : null;
-}
-// (7 déc., revue n° 46) La carte et la feuille : les CARTE_JOURS derniers jours, CARTE_MAX au plus, les plus récentes d'abord.
-export function nouveautesCarte(aVoir, maintenant = Date.now()) {
-  const t = Number(maintenant);
-  const depuis = Number.isFinite(t) ? jourParis(t - CARTE_JOURS * 864e5) : '';   // jour de Paris (audit-dates-paris)
-  return (Array.isArray(aVoir) ? aVoir : []).filter((n) => n && (!depuis || n.date >= depuis))
-    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, CARTE_MAX);
-}
-
-// Ce qui le concerne, inscription comprise : un compte ne voit QUE ce qui est arrivé
-// APRÈS le jour de son inscription (jamais l'historique) ; date d'inscription pas sue ⇒ rien.
-export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) {
-  const depuis = jourDe(ctx.inscritLe);
-  if (!depuis) return [];
-  return liste.filter((n) => n && n.date > depuis && pourLui(n, ctx)).map((n) => dansSaLangue(pourSonMot(n, ctx.vend), ctx.langue)).filter(Boolean);
-}
-// (26 nov., lot vocabulaire-article) Hors Sneakers, une nouveauté qui dit « paire » se montre dans sa
-// version « article » (`titreArt`, `phraseArt`, écrites en entier) ; Sneakers (ou pas su) : mot pour mot.
-export function pourSonMot(n, vend) {
-  if (!n || (!n.titreArt && !n.phraseArt)) return n;   // (11 déc.) « article » pour tous, Sneakers compris
-  return { ...n, titre: n.titreArt || n.titre, phrase: n.phraseArt || n.phrase };
-}
-
-// Celles à montrer sur la carte : pas encore vues.
-export function nouveautesAVoir(ctx = {}, vuesBrut = null, liste = NOUVEAUTES) {
-  const vues = lireVues(vuesBrut);
-  return nouveautesDuCompte(ctx, liste).filter((n) => !vues[n.id]);
-}
-
-// L'état à ranger après « Vu » (ou « Voir » sur une ligne) : on AJOUTE, on n'efface rien.
-export function marquerVues(vuesBrut, ids, at = new Date().toISOString()) {
-  const vues = lireVues(vuesBrut);
-  for (const id of ids || []) if (typeof id === 'string' && id && !vues[id]) vues[id] = at;
-  return { vues };
-}
-
-// « 1 nouveauté » / « 3 nouveautés ».
-export const libelleNombre = (k) => `${k} nouveauté${k > 1 ? 's' : ''}`;   // le français des audits ; l'écran dit `tr('popups.qdn.n', { n })`
-
-// (21 nov., ux-reglages — Julien : « ce qui a changé après chaque mise en ligne ») LA FEUILLE « NOUVEAU », UNE FOIS :
-// à la première ouverture après une mise en ligne, les nouveautés pas encore vues ET jamais montrées par la feuille
-// (`deja` = la clé CLE_NOUVEAU_FEUILLE : { ids }), les plus récentes d'abord, 3 au plus. Rien de neuf ⇒ [] (pas de feuille).
-export const FEUILLE_MAX = 3;
-export function feuilleNouveau(aVoir, deja, max = FEUILLE_MAX) {
-  const montrees = new Set(deja && Array.isArray(deja.ids) ? deja.ids.filter((x) => typeof x === 'string') : []);
-  const neuves = (Array.isArray(aVoir) ? aVoir : []).filter((n) => n && typeof n.id === 'string' && !montrees.has(n.id));
-  if (!neuves.length) return [];
-  return [...neuves].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)).slice(0, Math.max(1, max | 0));
-}
-// Ce qu'on range dès que la feuille s'ouvre : TOUTES les nouveautés à voir de ce moment (pas seulement les 3 montrées) —
-// elle ne revient pas pour la 4e. On ajoute, on n'efface rien (borné aux 400 dernières).
-export function feuilleMontree(deja, ids, at = new Date().toISOString()) {
-  const avant = deja && Array.isArray(deja.ids) ? deja.ids.filter((x) => typeof x === 'string') : [];
-  const tout = [...new Set([...avant, ...(ids || []).filter((x) => typeof x === 'string' && x)])];
-  return { ids: tout.slice(-400), at };
-}
+export function dansSaLangue(n, langue, traductions = TRADUCTIONS_NOUVEAUTES) { return R.dansSaLangue(n, langue, traductions); }
+export function nouveautesDuCompte(ctx = {}, liste = NOUVEAUTES) { return R.nouveautesDuCompte(ctx, liste, TRADUCTIONS_NOUVEAUTES); }
+export function nouveautesAVoir(ctx = {}, vuesBrut = null, liste = NOUVEAUTES) { return R.nouveautesAVoir(ctx, vuesBrut, liste, TRADUCTIONS_NOUVEAUTES); }

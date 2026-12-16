@@ -1,5 +1,9 @@
 // it · « Clôturer l'année » simple (1er déc., lot cloture-simple) — src/ClotureVue.jsx
 export default {
+  // (14 déc., chiffres-coherents) Seuils de la micro-entreprise (TVA, plafond) ≠ seuil de déclaration DAC7 de la plateforme.
+  "clo.seuilsMicroOk": "Sotto le soglie IVA e micro",
+  "clo.dac7Transmis": "DAC7: {site} comunica le tue vendite al fisco",
+  "clo.dac7Pourquoi": "DAC7 non è una soglia fiscale: oltre 30 vendite o 2 000 € nell’anno su una piattaforma, questa invia il riepilogo delle tue vendite al fisco. Non cambia né il tuo regime né la tua IVA.",
   "clo.titre": "Chiudi il {annee}",
   "clo.progres": {
     "one": "{n} passo fatto su {sur}",
@@ -33,7 +37,7 @@ export default {
   "clo.vVoir": "Vedi",
   "clo.vDeclarer": "Dichiara",
   "clo.vExporter": "Esporta",
-  "clo.nAdater": "Date di accredito",
+  "clo.nAdater": "Date di ricezione",
   "clo.nPrix": "Inserisci i prezzi d’acquisto",
   "clo.nInventaire": "Conta lo stock il 31",
   "clo.nCa": "Fatturato {annee}",
@@ -45,7 +49,7 @@ export default {
     "one": "{n} vendita",
     "other": "{n} vendite"
   },
-  "clo.adaterSous": "senza mese di accredito",
+  "clo.adaterSous": "senza data di ricezione",
   "clo.adaterToutes": "Tutte le vendite hanno la data",
   "clo.adaterDont": "Di cui {n} vendute nel {annee}: già contate nel fatturato {annee}, senza mese preciso.",
   "clo.adaterReste": {
@@ -88,13 +92,13 @@ export default {
     "other": "{n} mesi illeggibili"
   },
   "clo.caAvantFin": "anno non finito",
-  "clo.caGraphe": "Fatturato {annee} per mese, datato all’accredito",
+  "clo.caGraphe": "Fatturato {annee} per mese, al giorno in cui ricevi i soldi",
   "clo.caMoisPasLu": "{mois}: non ancora letto",
   "clo.caMoisVal": "{mois}: {montant}",
   "clo.caMeilleur": "Mese migliore: {mois}, {montant}",
   "clo.caDouzeMois": "Vedi i 12 mesi",
-  "clo.caPourquoi": "Datato al giorno dell’accredito: è ciò che dichiari. Una vendita senza data di accredito non è in nessun mese.",
-  "clo.caDont": "Di cui {montant} di vendite del {annee} accreditate nel {annee}, senza mese preciso.",
+  "clo.caPourquoi": "Datato al giorno in cui la vendita è conclusa: è ciò che dichiari. Una vendita senza data letta non è in nessun mese.",
+  "clo.caDont": "Di cui {montant} di vendite del {annee} ricevute nel {annee}, senza mese preciso.",
   "clo.urssafSousMois": "mesi segnati dichiarati",
   "clo.urssafSousTrim": "trimestri segnati dichiarati",
   "clo.urssafReste": "resta ≈ {montant} (stima)",

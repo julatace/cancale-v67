@@ -90,6 +90,10 @@ const COUPLES = {
   'src/notifsBonMoment.js|vrm.center': ['vrm', 'VRM lui-même (base pour lire le lien d’une notification, jamais appelé)'],
   // (22 nov., intégration) ext. 5.428 / 5.424 : des liens ouverts d'un clic.
   'src/parrainage/EcranParrainage.jsx|wa.me': ['lien', LIEN + ' — « WhatsApp » du parrainage : le lien de partage (25 nov.)'],
+  // (14 déc., publier-article) « Voir » : l'annonce EN LIGNE (vue par identité), bâtie de SON identifiant (`lienAnnonce`), ouverte sur SON toucher.
+  'src/atelier/publier.js|www.ebay.fr': ['lien', LIEN + ' — « Voir » l’annonce eBay publiée (14 déc., publier-article)'],
+  'src/atelier/publier.js|www.vinted.fr': ['lien', LIEN + ' — « Voir » l’annonce Vinted publiée (14 déc., publier-article)'],
+  'src/atelier/publier.js|www.leboncoin.fr': ['lien', LIEN + ' — « Voir » l’annonce Leboncoin publiée (14 déc., publier-article)'],
   'src/enAttente/PublierAussi.jsx|www.leboncoin.fr': ['lien', LIEN + ' — « Ouvrir Leboncoin » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
   'src/vestiaire/CompteVestiaire.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir sur Vestiaire » des réglages du compte Vestiaire, sur SON toucher (11 déc., vestiaire-tout)'],
   'src/enAttente/PublierAussi.jsx|fr.vestiairecollective.com': ['lien', LIEN + ' — « Ouvrir Vestiaire » : la tâche en file part quand le site est ouvert (28 nov. ; 30 nov., 5.469.0)'],
@@ -98,6 +102,7 @@ const COUPLES = {
   'src/aDistance/AjoutCompte.jsx|www.vestiairecollective.com': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
   'src/aDistance/AjoutCompte.jsx|www.ebay.fr': ['lien', LIEN + ' — « Ajouter un compte » : ouvrir le site du compte ajouté pour que l’extension le voie (le nom de l’hôte est aussi écrit en clair sur la maquette), sur SON toucher (2 déc., #1668 ajout-compte)'],
   // (8 déc., onglets v3) des liens ouverts d'un clic : « Ouvrir Vinted » d'un état de lecture, le porte-monnaie, les ventes.
+  'src/reconnu/annoncer.js|www.vinted.fr': ['lien', LIEN + ' — « Voir l’ancienne » : l’ancienne annonce encore en ligne après une republication, ouverte sur SON toucher ; supprimer reste SON clic confirmé (16 déc., repub-reconnu)'],
   'src/EtatLecture.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Vinted » sous « Pourquoi » d’une lecture pas faite (8 déc.)'],
   'src/natif/ecrans/Aujourdhui.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir mon porte-monnaie » quand rien n’est lu (8 déc.)'],
   'src/ventes/NoteVentesPasRelues.jsx|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir Mes ventes » de la note « Ventes de … lues le … » (11 déc., urgence ventes)'],
@@ -126,6 +131,7 @@ const COUPLES = {
   'src/gestesSites.js|www.vinted.fr': ['lien', LIEN + ' — « Partout » : l’annonce Vinted MASQUÉE de CE N° (par identité), ouverte dehors sur SON toucher (3 déc., gestes-partout)'],
   'src/accompagnement.js|www.vinted.fr': ['lien', LIEN + ' — « Créer sur Vinted » (brouillons), ouvert dehors'],
   'src/alertesSeuils.js|entreprendre.service-public.gouv.fr': ['lien', LIEN + ' — la source officielle d’un seuil'],
+  'src/declare/regleDeclare.js|entreprendre.service-public.gouv.fr': ['lien', LIEN + ' — les fiches officielles des seuils, citées sous « Pourquoi ? » de la page publique « Combien je déclare ? »'],
   'src/alertesSeuils.js|eur-lex.europa.eu': ['lien', LIEN + ' — la source officielle d’un seuil (DAC7)'],
   'src/deuxComptes.js|www.vinted.fr': ['lien', LIEN + ' — l’annonce sur Vinted'],
   'src/litigesTousSites.js|www.vinted.fr': ['lien', LIEN + ' — « Litiges et retours » : la conversation ou la transaction d’un retour d’achat, ouverte dehors (23 nov., lot A)'],
@@ -334,6 +340,10 @@ const COUPLES = {
   'src/deuxComptes.js|www.vinted.fr': ['lien', LIEN + ' — « Ouvrir sur Vinted » une des deux annonces (deux comptes, même paire)'],
   'src/kops/KopsResume.jsx|kops.gg': ['lien', LIEN + ' — « Ouvrir mes achats » sur l’outil de ses comptes d’achat (un onglet à lui, jamais appelé par VRM)'],
   'src/outilSuivi.js|kops.gg': ['lien', LIEN + ' — « Ouvrir Kops » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
+  'src/premiersPas/regle.js|www.vinted.fr': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Vinted » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
+  'src/premiersPas/regle.js|www.leboncoin.fr': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Leboncoin » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
+  'src/premiersPas/regle.js|www.vestiairecollective.com': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Vestiaire » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
+  'src/premiersPas/regle.js|kops.gg': ['lien', LIEN + ' — « Premiers pas » : le geste « Ouvrir Kops » ouvre le site dans un onglet, sur SON toucher (window.open, jamais appelé par VRM ; 15 déc., premier-jour)'],
   'src/outilSuivi.js|v-tools.com': ['lien', LIEN + ' — « Ouvrir VTools » du suivi de connexion (5.578, un onglet à lui, jamais appelé par VRM)'],
   // (24 oct.) Le SERVEUR lit le statut public des colis (api/_lib/transporteurs-lecture.js).
   'api/_lib/transporteurs-lecture.js|ws.chronopost.fr': ['politique', 'transp'],

@@ -8,6 +8,7 @@ const CLES_VERIF_NEUVES = ['numeroLu', 'numeroEcrit', 'ou', 'dejaEnLigne', 'deja
 const pickVerif = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of CLES_VERIF_NEUVES) if (v[k] !== undefined) o[k] = v[k]; return o; };
 import { centimes } from '../beneficePaire.js';
 import React, { useState, useEffect, useRef } from 'react';
+import { useEtapeReprise } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement)
 import { ProgrammerRepub, noterPasPartie, ctxLigne } from '../RepubProgramme.jsx';
 import { LigneHistoriqueRepub } from '../HistoriqueRepub.jsx';
 import { pairesAuDepart, modifierProgrammes, marquerFinie } from '../repubProgramme.js';
@@ -53,7 +54,7 @@ const VoileAtelier = ({ onClick, children }) => {
 
 // ⟦← App.jsx #1⟧
 // (6 nov.) LES réglages de Republier — atelier ET « à la main » : une source, une règle par notion.
-import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, REDUCTIONS_RAPIDES, MODES_TITRE, bornerPhoto, photoNeutre, cssApercuPhoto, dessinerPhotoReglee, appliquerCouleursPixels, nomPhotoReglee, lotAppliquePrix, lotAppliqueTitre, lireReglagesRepub, reglagesGardes, reglagesAOuverture, resumeGardes, apercuRepub, annonceRepubliee, resumeReglages, prixChange, titreChange } from "../republierReglages.js";
+import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, PAS_REDRESSER, REDUCTIONS_RAPIDES, MODES_TITRE, bornerPhoto, photoNeutre, cssApercuPhoto, dessinerPhotoReglee, RETOUCHES_PHOTO, retoucheDe, appliquerCouleursPixels, geometriePhoto, reechantillonnerNet, nomPhotoReglee, lotAppliquePrix, lotAppliqueTitre, lireReglagesRepub, reglagesGardes, reglagesAOuverture, resumeGardes, apercuRepub, annonceRepubliee, resumeReglages, prixChange, titreChange } from "../republierReglages.js";
 
 // ⟦← App.jsx #2⟧
 import { AccAvant, AccApres, AccEchec } from '../ui/Accompagne.jsx';
@@ -64,6 +65,7 @@ import { useOrdinateur, Bouton as BoutonN, BoutonIcone } from '../natif/index.js
 import { CompteV4 } from '../natif/CompteV4.jsx';
 import { GroupeV4, RangV4, FeuilleV4, IcoV4 } from '../natif/ecrans/AnnoncesV4.jsx';
 import { BoutonBlanc, VignetteV4, titreTaille } from '../natif/v4.jsx';   // (9 déc., maquette v4 47) l'atelier au fond v4   // (14 nov.) les quatre moments du geste
+const pasCurseur = (c) => (c && c.cle === 'rot' ? PAS_REDRESSER : c.pas);   // (14 déc.) redresser au dixième (PAS_REDRESSER)
 
 // ── ÉDITEUR DE PHOTO (recadrer / zoomer / redresser / éclaircir) ──────────────
 // Julien choisit une photo DEPUIS SON TÉLÉPHONE (sa photo d'origine, meilleure
@@ -970,24 +972,27 @@ function useCopies() {
 // segments, un par étape ; la courante et celles d'avant pleines ; le mot de chaque étape dessous, la courante en gras.
 // Une étape n'est cochée (✓ après son mot) que FAITE — un geste fait ou une preuve lue (src/republierGuide.js).
 // Chaque segment est un bouton de 44 px qui mène à son étape.
+// (15 déc., repub-main-photos — « moins d'étapes visibles ») LA BARRE D'ÉTAPES, sobre : quatre traits fins (la progression),
+// l'étape en cours nommée (son grand titre est celui de la section), les étapes FAITES repliées en UNE ligne cochée, celles à
+// venir discrètes. Chaque mot reste touchable (revenir, sauter) ; rien n'est déduit, l'état vient de `etats`.
 function EtapesGuide({ mode, etape, etats, aller }) {
+  // (15 déc., revue) L'étape dite UNE fois : la barre en segments (chaque segment touchable mène à son étape, les faites
+  // pleines), puis « Étape i sur n » en petit au-dessus du NOM de l'étape en grand. Plus de ligne des étapes restantes.
   const l = etapesGuide(mode);
   const i = Math.max(0, l.indexOf(etape));
+  const fait = (k) => etats[k] === 'fait' || etats[k] === 'sans';
+  const faites = l.filter((k) => k !== etape && fait(k));
+  const reste = l.filter((k) => k !== etape && !fait(k));
   return (
-    <nav className="rg2-progres" aria-label={tr('rg.etape.surN', { i: i + 1, n: l.length })} data-main-fait={nFaites(mode, etats)} data-rg-etapes={l.join(',')}>
-      <ol style={{ gridTemplateColumns: `repeat(${l.length}, minmax(0, 1fr))` }}>
-        {l.map((k, j) => {
-          const fait = etats[k] === 'fait' || etats[k] === 'sans';
-          return (
-            <li key={k}>
-              <button type="button" className="rg2-seg" data-main-aller={k} data-main-etape-fait={fait ? '1' : undefined} data-rg-etat={etats[k]} data-rg-seg={j < i ? 'avant' : j === i ? 'ici' : 'apres'} aria-current={etape === k ? 'step' : undefined} onClick={() => aller(k)}>
-                <span className="rg2-trait" aria-hidden="true"/>
-                <span className="rg2-mot">{tr(`rg.mot.${k}`)}{fait && etape !== k ? <Icon name="check" size={12}/> : null}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
+    <nav className="rg2-progres rg3-etapes" aria-label={tr('rg.etape.surN', { i: i + 1, n: l.length })} data-main-fait={nFaites(mode, etats)} data-rg-etapes={l.join(',')}>
+      <div className="rg3-traits" data-rg3-faites={faites.join(',')} data-rg3-reste={reste.join(',')}>
+        {l.map((k, j) => (
+          <BoutonN key={k} variante="texte" bloc="contenu" className="rg2-seg rg3-seg" onClick={() => aller(k)}
+            attrs={{ 'data-main-aller': k, 'data-main-etape-fait': fait(k) ? '1' : undefined, 'data-rg-etat': etats[k], 'data-rg-seg': j < i ? 'avant' : j === i ? 'ici' : 'apres', 'aria-current': etape === k ? 'step' : undefined, 'aria-label': tr(`rg.mot.${k}`) }}>
+            <span className="rg2-trait" data-rg-trait={fait(k) ? 'fait' : j === i ? 'ici' : 'apres'}/>
+          </BoutonN>))}
+      </div>
+      <div className="rg3-ici"><span className="rg3-ici-rang">{tr('rg3.etape', { i: i + 1, n: l.length })}</span><span className="rg3-ici-nom" data-rg3-ici={etape}>{tr(`rg.mot.${etape}`)}</span></div>
     </nav>
   );
 }
@@ -1067,7 +1072,7 @@ function GrillePhotos({ photos, choisies, onBasculer, onDeplacer, cssPh }) {
 }
 // L'ÉTAPE PHOTOS : une ligne, la grille, ce qui manque (une ligne, UN bouton), la retouche repliée, le résultat.
 // Le GESTE (« Enregistrer les 13 photos ») est le bouton plein du pied de la feuille, pas ici.
-function SectionPhotos({ photos, choisies = null, onBasculer = null, onDeplacer = null, lecture = null, lienAnnonce = '', onOuvrirAnnonce = null, regsPhoto, ph, pretes, enregistrer, reglage = null, mode }) {
+function SectionPhotos({ photos, choisies = null, onBasculer = null, onDeplacer = null, lecture = null, lienAnnonce = '', onOuvrirAnnonce = null, regsPhoto, ph, pretes, enregistrer, reglage = null, pourquoiReglages = '', mode }) {
   const nPh = photos.length;
   const ch = Array.isArray(choisies) ? choisies : photos;
   const nCh = ch.length;
@@ -1090,8 +1095,12 @@ function SectionPhotos({ photos, choisies = null, onBasculer = null, onDeplacer 
     {ph && ph.envoi === 'telecharge' && envoyees > 0 ? <AccApres geste="republier.main" ensuite={null} texte={trN('rg2.photos.telechargees', envoyees)}/> : null}
     {ph && envoyees > 0 && pretes ? <div className="rg2-rangee"><Bouton variante="discret" icone="restore" data-rg-reenregistrer="" onClick={enregistrer}>{tr('rg2.photos.encore')}</Bouton></div> : null}
     {ph && !ph.encours && ph.rate ? <AccEchec geste="republier.main" lu={{ code: 'pasSu', texte: tr('rg.photos.rate', { n: ph.rate }) }} gesteTexte={tr('rg.photos.rateGeste')}/> : null}
+    {ph && ph.auto === 'envoi' && !envoyees ? <p className="rg2-ligne" role="status" data-rgm-galerie="envoi">{tr('rgm.galerie.envoi')}</p> : null}
+    {ph && ph.auto === 'toucher' && !envoyees ? <p className="rg2-ligne rg2-fort" role="status" data-rgm-galerie="toucher">{tr('rgm.galerie.toucher')}</p> : null}
+    {ph && ph.auto === 'ferme' && !envoyees ? <p className="rg2-ligne" role="status" data-rgm-galerie="ferme">{tr('rgm.galerie.ferme')}</p> : null}
+    {ph && ph.auto === 'lots' ? <p className="rg2-ligne rg2-fort" role="status" data-rgm-galerie="lots">{tr('rgm.galerie.lots')}</p> : null}
     {ph && ph.erreur ? <AccEchec geste="republier.main" lu={{ code: 'inconnu', texte: tr('rg.photos.refusPartage') }} gesteTexte={tr('rg.photos.refusGeste')}/> : null}
-    {nPh ? <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr(photoNeutre(regsPhoto || PHOTO_NEUTRE) ? 'rg2.photos.pourquoiNeutre' : 'rg2.photos.pourquoi')} {tr(partageRepublierPossible() ? 'rg2.photos.pourquoiPartage' : 'rg.photos.noms', { nom: nomPhotoReglee('', 0) })}</Pourquoi> : null}
+    {nPh ? <Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr(photoNeutre(regsPhoto || PHOTO_NEUTRE) ? 'rg2.photos.pourquoiNeutre' : 'rg2.photos.pourquoi')} {tr(partageRepublierPossible() ? 'rg2.photos.pourquoiPartage' : 'rg.photos.noms', { nom: nomPhotoReglee('', 0) })}{pourquoiReglages ? <><br/><br/>{pourquoiReglages}</> : null}</Pourquoi> : null}
   </>);
 }
 // LA RETOUCHE, UN RÉGLAGE POUR TOUTES (15 nov. ; refaite le 23 nov. : « les curseurs dessinés comme deux barres avec un
@@ -1102,48 +1111,176 @@ function SectionPhotos({ photos, choisies = null, onBasculer = null, onDeplacer 
 // aucun réglage par photo.
 const valeurCurseur = (cle, v) => {
   const n = Number(v) || 0;
-  if (cle === 'rot') return n === 0 ? '0°' : `${n > 0 ? '+' : '−'}${String(Math.abs(n)).replace('.', ',')}°`;
+  if (cle === 'rot') { const a = Math.round(Math.abs(n) * 10) / 10; return a === 0 ? '0°' : `${n > 0 ? '+' : '−'}${a.toFixed(1).replace(/\.0$/, '').replace('.', ',')}°`; }
   if (cle === 'zoom') return n <= 1 ? '×1' : `×${n.toFixed(2).replace('.', ',')}`;
   const p = Math.round((n - 1) * 100);
   return p === 0 ? '0 %' : `${p > 0 ? '+' : '−'}${Math.abs(p)} %`;
 };
+// (14 déc., republier-main-cote — Julien : « on doit pouvoir faire et voir en temps réel ce que ça fait », « le curseur
+// doit bouger centimètre par centimètre, pas d'un coup ») : la valeur VIVE (`vif`) suit le doigt et redessine le GRAND
+// aperçu « Après » à chaque image (rAF, un filtre CSS : rien de lourd) ; le réglage n'est ÉCRIT (et les photos refaites)
+// qu'au RELÂCHÉ (`change` natif, fin du glisser, clavier relâché) — sinon chaque pas relançait toute la préparation et le
+// curseur sautait. Le doigt est suivi par la zone (pointeur capturé, toucher n'importe où sur la piste = la valeur sous
+// le doigt), le curseur natif reste dessous pour le clavier et le lecteur d'écran. Maintenir l'aperçu montre l'avant.
+// (15 déc., repub-main-photos — Julien : « laisse-moi modifier avec mes filtres que je veux. Des rendus qui sont montrés, sans
+// que ça soit abusé ») LES RETOUCHES, MONTRÉES : une rangée de préréglages modérés (`RETOUCHES_PHOTO`), chacun rendu sur SA
+// photo par le VRAI dessin (`dessinerPhotoReglee` : la rotation recadrée sans bord blanc, les couleurs), petite taille. Un
+// toucher choisit ; le choix est gardé pour la série. Photo illisible ici (CORS) ⇒ le même rendu en CSS (`cssApercuPhoto`).
+function ChoixRetouche({ couverture, regs, poserRegs }) {
+  const [rendus, setRendus] = useState(null);   // null en cours · {} raté · { cle: dataURL }
+  useEffect(() => {
+    let vivant = true; setRendus(null);
+    (async () => {
+      try {
+        const data = couverture ? await lirePhotoGuide(couverture) : null;
+        if (!data) throw new Error('pas lue');
+        const img = new Image(); img.src = data; await img.decode();
+        const W = 240, H = Math.max(1, Math.round(W * img.naturalHeight / Math.max(1, img.naturalWidth)));
+        const o = {};
+        for (const t of RETOUCHES_PHOTO) {
+          const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+          try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+          if (dessinerPhotoReglee(ctx, img, W, H, t.r) === 'pixels') { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, W, H); appliquerCouleursPixels(id.data, t.r); ctx.putImageData(id, 0, 0); }
+          o[t.cle] = cv.toDataURL('image/jpeg', 0.86);
+        }
+        if (vivant) { setRendus(o); setImg(img); }
+      } catch (_) { if (vivant) setRendus({}); }
+    })();
+    return () => { vivant = false; };
+  }, [couverture]);
+  const actuelle = retoucheDe(regs.photo);
+  // (15 déc., « avant / après ») SA photo d'origine et la retouchée, en grand, avec un curseur à glisser : le rendu de la retouche
+  // CHOISIE (ou de ses réglages fins), par le MÊME dessin que les photos préparées. Toucher une vignette la choisit et la montre ici.
+  const [img, setImg] = useState(null);
+  const [aa, setAa] = useState(null);   // { avant, apres, rapport }
+  const [pos, setPos] = useState(50);
+  const cleR = JSON.stringify(regs.photo || {});
+  useEffect(() => {
+    if (!img) return;
+    try {
+      const W = 720, H = Math.max(1, Math.round(W * img.naturalHeight / Math.max(1, img.naturalWidth)));
+      const dessin = (r) => { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+        try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+        if (dessinerPhotoReglee(ctx, img, W, H, r) === 'pixels') { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, W, H); appliquerCouleursPixels(id.data, r); ctx.putImageData(id, 0, 0); }
+        return cv.toDataURL('image/jpeg', 0.9); };
+      setAa({ avant: dessin(PHOTO_NEUTRE), apres: dessin({ ...PHOTO_NEUTRE, ...(regs.photo || {}) }), rapport: W / H });
+    } catch (_) { setAa(null); }
+  }, [img, cleR]);   // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="rg2-ret" data-rg-retouches={actuelle || 'fine'}>
+      <div className="rg2-ret-tete"><span className="rg2-ret-titre">{tr('rg2.retouche')}</span><span className="rg2-muet">{tr('rg2.ret.phrase')}</span></div>
+      {aa ? (
+        <div className="rg3-aa" data-rg-aa={actuelle || 'fine'} data-rg-aa-pos={pos} data-rg-aa-rendu="toile" style={{ aspectRatio: String(aa.rapport) }}>
+          <img className="rg3-aa-img" src={aa.apres} alt={tr('rg3.aa.apres')} draggable={false} data-rg-aa-apres=""/>
+          <img className="rg3-aa-img rg3-aa-avant" src={aa.avant} alt={tr('rg3.aa.avant')} draggable={false} data-rg-aa-avant="" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}/>
+          <span className="rg3-aa-trait" aria-hidden="true" style={{ left: `${pos}%` }}><span className="rg3-aa-poignee"><Icon name="chevron" size={12}/></span></span>
+          <span className="rg3-aa-mot rg3-aa-mot-g" aria-hidden="true">{tr('rg3.aa.avant')}</span>
+          <span className="rg3-aa-mot rg3-aa-mot-d" aria-hidden="true">{tr('rg3.aa.apres')}</span>
+          <input type="range" className="rg3-aa-curseur" min="0" max="100" step="1" value={pos} aria-label={tr('rg3.aa.curseur')} data-rg-aa-curseur="" onChange={(ev) => setPos(Number(ev.target.value))}/>
+        </div>) : rendus === null ? <div className="rg3-aa rg3-aa-vide" data-rg-aa-rendu="attente" aria-hidden="true"/> : null}
+      <div className="rg2-ret-rangee" role="radiogroup" aria-label={tr('rg2.retouche')}>
+        {RETOUCHES_PHOTO.map((t) => {
+          const choisie = actuelle === t.cle;
+          const src = rendus && rendus[t.cle];
+          return (
+            <button key={t.cle} type="button" role="radio" aria-checked={choisie} className="rg2-ret-choix" data-rg-retouche={t.cle} data-rg-retouche-rendu={src ? 'toile' : rendus ? 'css' : 'attente'}
+              onClick={() => poserRegs((x) => ({ photo: { ...x.photo, ...t.r } }))}>
+              <span className="rg2-ret-img">
+                {src ? <img src={src} alt="" draggable={false}/>
+                  : rendus ? <PhotoVinted src={couverture} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(t.r) }}/>
+                  : <span className="rg2-ret-attente" aria-hidden="true"/>}
+                {choisie ? <span className="rg2-ret-coche" aria-hidden="true"><Icon name="check" size={12}/></span> : null}
+              </span>
+              <span className="rg2-ret-nom">{tr(`rg2.ret.${t.cle}`)}</span>
+            </button>);
+        })}
+      </div>
+    </div>
+  );
+}
 function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', mode }) {
   const derniers = React.useRef({});
-  const neutreCle = (cle) => poserRegs((x) => ({ photo: { ...x.photo, [cle]: PHOTO_NEUTRE[cle] } }));
+  const [vif, setVif] = useState(null);   // { cle: valeur } pendant le geste ; null = la valeur écrite
+  const vifRef = React.useRef(null); const rafRef = React.useRef(0); const enAttente = React.useRef(null);
+  const [avant, setAvant] = useState(false);
+  const photoVue = vif ? { ...regs.photo, ...vif } : regs.photo;
+  const poserVif = (cle, n) => {
+    vifRef.current = { ...(vifRef.current || {}), [cle]: n }; enAttente.current = vifRef.current;
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => { rafRef.current = 0; setVif(enAttente.current ? { ...enAttente.current } : null); });
+  };
+  const ecrire = () => {
+    const v = vifRef.current; if (!v) return;
+    vifRef.current = null; enAttente.current = null;
+    if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }
+    poserRegs((x) => ({ photo: { ...x.photo, ...v } })); setVif(null);
+  };
+  useEffect(() => () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); }, []);
+  const neutreCle = (cle) => { vifRef.current = null; setVif(null); poserRegs((x) => ({ photo: { ...x.photo, [cle]: PHOTO_NEUTRE[cle] } })); };
   // Le double-toucher (iPhone ne rend pas toujours `dblclick` sur une barre) : deux relâchés en 350 ms.
-  const relache = (cle) => { const t = Date.now(); const a = derniers.current[cle] || 0; derniers.current[cle] = t; if (t - a < 350) { derniers.current[cle] = 0; neutreCle(cle); } };
-  const regNeutre = photoNeutre(regs.photo);
-  const img = (r) => (couverture ? <PhotoVinted src={couverture} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(r) }}/> : <PhotoVide remplir/>);
+  const relache = (cle) => { const t = Date.now(); const a = derniers.current[cle] || 0; derniers.current[cle] = t; if (t - a < 350) { derniers.current[cle] = 0; neutreCle(cle); return true; } return false; };
+  // Le `change` NATIF (relâché du curseur, aussi au clavier) : c'est lui qui écrit.
+  const natifs = React.useRef({});
+  useEffect(() => {
+    const off = [];
+    for (const [cle, el] of Object.entries(natifs.current)) { if (!el) continue; const f = () => { const n = Number(el.value); poserVif(cle, n); ecrire(); }; el.addEventListener('change', f); off.push(() => el.removeEventListener('change', f)); }
+    return () => off.forEach((f) => f());
+  });
+  // Le doigt sur la piste : la valeur sous le doigt, au pas du curseur, pointeur capturé jusqu'au relâché.
+  const glisse = React.useRef(null);
+  const valeurSous = (ev, c, zone) => {
+    const r = zone.getBoundingClientRect(); const bord = 14; const larg = Math.max(1, r.width - 2 * bord);
+    const t = Math.max(0, Math.min(1, (ev.clientX - r.left - bord) / larg));
+    const brut = c.min + t * (c.max - c.min); const n = Math.round(brut / pasCurseur(c)) * pasCurseur(c);
+    return Math.max(c.min, Math.min(c.max, Number(n.toFixed(4))));
+  };
+  const surPointeur = (c) => ({
+    onPointerDown: (ev) => { if (ev.button != null && ev.button !== 0) return; const z = ev.currentTarget; if (ev.pointerType === 'mouse') ev.preventDefault(); glisse.current = { cle: c.cle, x: ev.clientX, y: ev.clientY, parti: ev.pointerType !== 'touch' }; try { z.setPointerCapture(ev.pointerId); } catch (_) {} if (glisse.current.parti) poserVif(c.cle, valeurSous(ev, c, z)); },
+    onPointerMove: (ev) => { const g = glisse.current; if (!g || g.cle !== c.cle) return; if (!g.parti) { if (Math.abs(ev.clientX - g.x) < 4) return; g.parti = true; } poserVif(c.cle, valeurSous(ev, c, ev.currentTarget)); },
+    onPointerUp: (ev) => { const g = glisse.current; glisse.current = null; if (!g || g.cle !== c.cle) return; if (!g.parti) poserVif(c.cle, valeurSous(ev, c, ev.currentTarget)); if (!relache(c.cle)) ecrire(); },
+    onPointerCancel: () => { glisse.current = null; ecrire(); },
+  });
+  const regNeutre = photoNeutre(photoVue);
+  const css = (r) => ({ width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(r) });
+  // Maintenir = comparer : un toucher sur l'aperçu n'ouvre jamais la visionneuse de photo
+  // (elle écoute en capture sur le document : seul `data-sans-visionneuse` l'écarte).
+  const montrerAvant = { onPointerDown: () => setAvant(true), onPointerUp: () => setAvant(false), onPointerLeave: () => setAvant(false), onPointerCancel: () => setAvant(false), onContextMenu: (e) => e.preventDefault() };
   return (
     <div className="rg2-retouche" data-rg-presentation="">
-      <div className="rg2-avant-apres" data-rg-avant-apres="">
-        <figure><span className="rg2-ap-photo">{img(PHOTO_NEUTRE)}</span><figcaption>{tr('rg2.avant')}</figcaption></figure>
-        <figure><span className="rg2-ap-photo vrm-rg-pres-couv">{img(regs.photo)}</span><figcaption>{tr('rg2.apres')}</figcaption></figure>
+      <div className="rg2-avant-apres" data-rg-avant-apres="" data-sans-visionneuse="" data-rg-vue={avant ? 'avant' : 'apres'} {...montrerAvant}>
+        {couverture ? <>
+          <span className="rg2-ap-calque" aria-hidden={avant ? 'true' : undefined}><PhotoVinted src={couverture} alt={tr('rg2.apres')} style={css(photoVue)}/></span>
+          <span className="rg2-ap-calque rg2-ap-avant" aria-hidden={avant ? undefined : 'true'}><PhotoVinted src={couverture} alt={tr('rg2.avant')} style={css(PHOTO_NEUTRE)}/></span>
+        </> : <PhotoVide remplir/>}
+        <span className="rg2-ap-etiquette" aria-live="polite">{tr(avant ? 'rg2.avant' : 'rg2.apres')}</span>
+        {couverture && !regNeutre ? <span className="rg2-ap-aide">{tr('rgm.ap.maintiens')}</span> : null}
       </div>
       {presets.length > 0 && <div className="rg2-rangee rg2-puces">{presets.map((x) => <Bouton key={x.nom} variante="secondaire" data-main-preset={x.nom} onClick={() => poserRegs({ photo: { ...PHOTO_NEUTRE, ...x.r } })}>{x.nom}</Bouton>)}</div>}
+      <div className="rg2-curseurs">
       {CURSEURS_PHOTO.map((c) => {
-        const v = Number(regs.photo[c.cle]); const id = `vrm-rg-c-${mode || 'm'}-${c.cle}`;
+        const v = Number(photoVue[c.cle]); const id = `vrm-rg-c-${mode || 'm'}-${c.cle}`;
         const pct = Math.max(0, Math.min(100, ((v - c.min) / (c.max - c.min)) * 100)), zero = ((PHOTO_NEUTRE[c.cle] - c.min) / (c.max - c.min)) * 100;
         const g = Math.min(pct, zero), d = Math.max(pct, zero);
         return (
-          <div key={c.cle} className="rg2-curseur" data-rg-curseur={c.cle} data-rg-curseur-neutre={v === PHOTO_NEUTRE[c.cle] ? '1' : undefined}>
+          <div key={c.cle} className="rg2-curseur" data-rg-curseur={c.cle} data-rg-curseur-neutre={v === PHOTO_NEUTRE[c.cle] ? '1' : undefined} data-rg-curseur-vif={vif && vif[c.cle] != null ? '1' : undefined}>
             <label htmlFor={id}>{tr(`rg.curseur.${c.cle}`)}</label>
-            <span className="rg2-zone">
+            <span className="rg2-zone" data-rg-zone={c.cle} {...surPointeur(c)}>
               <span className="rg2-piste" aria-hidden="true" data-rg-piste="">
                 <span className="rg2-rempli" style={{ left: `${g}%`, width: `${d - g}%` }}/>
                 <span className="rg2-zero" style={{ left: `${zero}%` }}/>
                 <span className="rg2-poignee" style={{ left: `${pct}%` }}/>
               </span>
-              <input id={id} className="rg2-natif" type="range" min={c.min} max={c.max} step={c.pas} value={v} data-main-reglage={c.cle}
+              <input id={id} ref={(el) => { natifs.current[c.cle] = el; }} className="rg2-natif" type="range" min={c.min} max={c.max} step={pasCurseur(c)} value={v} data-main-reglage={c.cle}
                 aria-valuetext={valeurCurseur(c.cle, v)}
-                onChange={(ev) => { const n = Number(ev.target.value); poserRegs((x) => ({ photo: { ...x.photo, [c.cle]: n } })); }}
-                onPointerUp={() => relache(c.cle)} onDoubleClick={() => neutreCle(c.cle)}/>
+                onChange={(ev) => poserVif(c.cle, Number(ev.target.value))}
+                onKeyUp={() => ecrire()} onBlur={() => ecrire()} onDoubleClick={() => neutreCle(c.cle)}/>
             </span>
             <output htmlFor={id} data-rg-valeur={c.cle}>{valeurCurseur(c.cle, v)}</output>
           </div>
         );
       })}
-      {!regNeutre ? <div className="rg2-rangee"><Bouton variante="discret" icone="undo" data-main-neutre="" onClick={() => poserRegs({ photo: { ...PHOTO_NEUTRE } })}>{tr('rg.pres.reinit')}</Bouton></div> : null}
+      </div>
+      {!regNeutre ? <div className="rg2-rangee"><Bouton variante="discret" icone="undo" data-main-neutre="" onClick={() => { vifRef.current = null; setVif(null); poserRegs({ photo: { ...PHOTO_NEUTRE } }); }}>{tr('rg.pres.reinit')}</Bouton></div> : null}
     </div>
   );
 }
@@ -1154,8 +1291,56 @@ function CurseursPresentation({ regs, poserRegs, presets = [], couverture = '', 
 // photos enregistrées : le suivi le retient) et `onPhotosOui` (SA confirmation « j'ai déjà mes photos ») ; `onSupprimer(voie)`
 // ('ext' · 'differe' · 'moi' — SON clic, confirmé « sans retour » par l'appelant). L'ORDRE (§3) : la suppression n'est
 // proposée qu'une fois ses photos chez lui (`photosChezLui`).
+// (15 déc., repub-main-photos — « tout préparer d'avance ») LES PHOTOS D'UN ARTICLE SUIVANT DE LA FILE, préparées EN FOND
+// pendant qu'il travaille sur celui-ci : les MÊMES lectures que sa feuille (fiche du coffre, fiche de la page — par SON id),
+// le MÊME dessin, SA marque (identifiant tiré pour CET article), relue. Rien ne s'affiche, rien ne part, rien ne s'écrit :
+// le résultat attend dans ce navigateur (`PREP_FOND`) que sa feuille s'ouvre. Aucune action Vinted.
+const CLE_CHOIX_PHOTOS = 'vrm_rgm_photos';
+function lireChoixPhotos(cle) {
+  try { const v = JSON.parse(localStorage.getItem(CLE_CHOIX_PHOTOS) || '{}')[cle]; return { o: Array.isArray(v && v.o) ? v.o.filter((u) => typeof u === 'string') : [], x: Array.isArray(v && v.x) ? v.x.filter((u) => typeof u === 'string') : [] }; }
+  catch (_) { return { o: [], x: [] }; }
+}
+function garderChoixPhotos(cle, o, x) {
+  try {
+    const v = JSON.parse(localStorage.getItem(CLE_CHOIX_PHOTOS) || '{}') || {};
+    if (!o.length && !x.length) { if (!(cle in v)) return; delete v[cle]; } else { delete v[cle]; v[cle] = { o: o.slice(0, 20), x: x.slice(0, 20) }; }
+    const k = Object.keys(v); for (const c of k.slice(0, Math.max(0, k.length - 30))) delete v[c];
+    localStorage.setItem(CLE_CHOIX_PHOTOS, JSON.stringify(v));
+  } catch (_) {}
+}
+function PrepFond({ paire, reglage, marque }) {
+  const [fiche, setFiche] = useState(undefined);
+  const [detail, setDetail] = useState(undefined);
+  useEffect(() => {
+    let vivant = true;
+    (async () => {
+      try {
+        if (!/^\d{4,15}$/.test(String(paire.id || ''))) { if (vivant) setDetail([]); return; }
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vinted_item_details&select=ph:data->${encodeURIComponent('"' + paire.id + '"')}->photos`, { headers: sbAuth() });
+        if (!r.ok) throw new Error('lecture'); const j = await r.json(); if (!Array.isArray(j)) throw new Error('forme');
+        if (vivant) setDetail(j[0] && Array.isArray(j[0].ph) ? j[0].ph : []);
+      } catch (_) { if (vivant) setDetail(null); }
+    })();
+    (async () => {
+      try {
+        if (!/^\d{1,15}$/.test(String(paire.uid || '')) || !/^\d{4,15}$/.test(String(paire.id || ''))) { if (vivant) setFiche({}); return; }
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/app_data?id=eq.coffre_${paire.uid}_${paire.id}&select=photos:data->photos`, { headers: sbAuth() });
+        if (!r.ok) throw new Error('lecture'); const j = await r.json(); if (!Array.isArray(j)) throw new Error('forme');
+        if (vivant) setFiche(j[0] || {});
+      } catch (_) { if (vivant) setFiche(null); }
+    })();
+    return () => { vivant = false; };
+  }, [paire.uid, paire.id]);
+  const f = fiche || {};
+  const lecture = photosDeLAnnonce({ coffre: f.photos, detail, liste: paire.photos, couverture: paire.photo, attendu: paire.nPhotos != null ? paire.nPhotos : (paire.verif && paire.verif.nPhotos) });
+  const choisies = photosChoisies(photosRangees(lecture.photos, []), new Set());
+  const ok = !!(marque && typeof marque === 'object' && marque.cle && marque.id);
+  const { ph } = usePhotosReglees(choisies, reglage, paire.numero, { auto: ok && fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid }, marque: ok ? marque : 'manque', fond: true });
+  return <span hidden data-rgm-fond={paire.id} data-rgm-fond-etat={!ok ? 'sans' : !ph ? 'attente' : ph.encours ? 'encours' : ph.marquees ? 'pret' : 'rate'}/>;
+}
 function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebut, onLier, onDelier, onRelire, onFini, onClose, onToutes = null, rang = null, onSuivante = null, encours = null,
-  comptes = null, dest = '', onDest = null, filigrane = null, onPhotos = null, onPhotosOui = null, onSupprimer = null }) {
+  comptes = null, dest = '', onDest = null, filigrane = null, onMarquees = null, onPhotos = null, onPhotosOui = null, onSupprimer = null, file = null, onAllerFile = null,
+  suivantes = null, compteur = null }) {
   useLangue();
   const mode = paire.annulee ? 'remettre' : 'republier';
   const [fiche, setFiche] = useState(undefined);   // undefined lecture · null pas su · objet lu (vide si rien rangé)
@@ -1192,7 +1377,8 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // LES réglages de l'atelier (une source) et l'endroit du N° (Réglages → Numéros).
   const [regs, poserRegs] = useReglagesRepub(encours);
   const [etq, numEcrit] = useReglagesNumero();
-  const [etape, setEtape] = useState(() => (suivi ? (suivi.nouvelId ? 'fini' : 'creer') : 'photos'));
+  // (14 déc., reprise-apres-rechargement) L'étape revient après un rechargement (src/reprise/), jamais avant une étape prouvée.
+  const [etape, setEtape] = useEtapeReprise('repub-main', { uid: paire.uid, id: paire.id }, () => (suivi ? (suivi.nouvelId ? 'fini' : 'creer') : 'photos'), etapesGuide(mode), () => (suivi && suivi.nouvelId ? 'fini' : 'photos'));
   const [ouvertes, setOuvertes] = useState(() => new Set(suivi ? ['vinted'] : []));   // 'ancienne' · 'vinted' : ses liens touchés
   const [copie, copies, copier] = useCopies();
   const presets = (() => { const p = load('vrm_photo_presets', []); return Array.isArray(p) ? p.filter((x) => x && x.nom && x.r) : []; })();
@@ -1201,7 +1387,11 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // dressing, la vignette en dernier — la source qui en porte le plus ; s'il en manque, l'écran le dit.
   const lecturePh = photosDeLAnnonce({ coffre: f.photos, detail, liste: paire.photos, couverture: paire.photo, attendu: paire.nPhotos != null ? paire.nPhotos : (paire.verif && paire.verif.nPhotos) });
   // (23 nov.) SON ordre (glisser) : `photosRangees` garde ses déplacements, une photo lue après coup va à la fin.
-  const [ordre, setOrdre] = useState([]);
+  // (15 déc., « rouvrir exactement là où il était ») SON ordre et SES photos retirées reviennent après un rechargement : gardés
+  // dans ce navigateur pour CET article (compte:id), 30 articles au plus. Rien ne part.
+  const clePh = `${String(paire.uid || '')}:${String(paire.id || '')}`;
+  const choixPh0 = lireChoixPhotos(clePh);
+  const [ordre, setOrdre] = useState(() => choixPh0.o);
   const photos = photosRangees(lecturePh.photos, ordre);
   const deplacer = (de, vers) => setOrdre(deplacerPhoto(photos, de, vers));
   // (23 nov., « le flux oblige à aller sur Vinted puis revenir ») Il en manque : VRM RELIT tout seul ce qu'il connaît
@@ -1217,7 +1407,8 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     const t = attendPhotos ? setInterval(() => { if (Date.now() - attendPhotos > 600000) return; if (document.visibilityState === 'visible') setRelu((x) => x + 1); }, 20000) : null;
     return () => { document.removeEventListener('visibilitychange', vis); if (t) clearInterval(t); };
   }, [manquePh, attendPhotos]);
-  const [exclues, setExclues] = useState(() => new Set());   // les adresses qu'il a retirées (ses touchers)
+  const [exclues, setExclues] = useState(() => new Set(choixPh0.x));   // les adresses qu'il a retirées (ses touchers)
+  useEffect(() => { garderChoixPhotos(clePh, ordre, [...exclues]); }, [clePh, ordre, exclues]);
   const basculerPhoto = (u) => setExclues((e) => { const n = new Set(e); if (n.has(u)) n.delete(u); else n.add(u); return n; });
   const choisies = photosChoisies(photos, exclues);
   const prixLu = f.price != null && f.price !== '' && Number(f.price) > 0 ? Number(f.price) : (paire.prix != null && Number(paire.prix) > 0 ? Number(paire.prix) : null);
@@ -1230,13 +1421,22 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   const placeN = (PLACES_ETIQUETTE.find((x) => x.v === etq.place) || PLACES_ETIQUETTE[0]);
   // ── Les photos : le MÊME dessin que l'atelier (`dessinerPhotoReglee`), préparées dès que la fiche est lue.
   const nPh = choisies.length;
-  const { ph, pretes, enregistrer, libelle: libellePhotos, sansMarque, annuler: annulerPrep, relancer: relancerPrep, annulee: prepAnnulee } = usePhotosReglees(choisies, regs.photo, paire.numero, { auto: fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid }, marque: mode === 'republier' ? (filigrane || 'manque') : null });
+  const { ph, pretes, enregistrer, libelle: libellePhotos, sansMarque, annuler: annulerPrep, relancer: relancerPrep, annulee: prepAnnulee } = usePhotosReglees(choisies, regs.photo, paire.numero, { auto: fiche !== undefined && detail !== undefined, source: { id: paire.id, uid: paire.uid }, marque: mode === 'republier' ? (filigrane || 'manque') : null, autoEnvoi: mode === 'republier' && !!filigrane && filigrane !== 'manque' && !(suivi && suivi.photosAt) });   // (15 déc.) déjà enregistrées (retour à un article de la file, reprise) ⇒ jamais une 2e fois seules dans la galerie
+  // (15 déc., revue) Le nombre de photos est dit UNE fois, dans le bloc (« 3/3 photos ») : le bouton dit le geste sans le recompter.
+  const nLib = pretes ? ph.fichiers.length : choisies.length;
+  const sansNombre = (lib) => (lib === trN('rg.photos.enregistrer', nLib) ? tr('rg3.photos.enregistrer') : lib === trN('rg.photos.telecharger', nLib) ? tr('rg3.photos.telecharger') : lib === trN('rg.photos.encore', nLib) ? tr('rg.photos.encore.un') : lib);
   // Ses photos ENREGISTRÉES (partage réussi ou téléchargées) : le suivi le retient — c'est la clé de l'étape « Supprimer ».
   const enregistreRef = React.useRef(false);
   useEffect(() => {
     if (!ph || !ph.enregistre || !ph.marquees || enregistreRef.current || typeof onPhotos !== 'function') return;
     enregistreRef.current = true; onPhotos({ n: ph.envoyees || ph.fichiers.length, voie: ph.enregistre });
   }, [ph && ph.enregistre, ph && ph.marquees]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // (15 déc., numeros-filigrane) Ses photos marquées ET relues : dit tout de suite (le suivi porte la marque avant l'enregistrement).
+  const marqueesRef = useRef(false);
+  useEffect(() => {
+    if (!ph || !ph.marquees || marqueesRef.current || typeof onMarquees !== 'function') return;
+    marqueesRef.current = true; onMarquees();
+  }, [ph && ph.marquees]);   // eslint-disable-line react-hooks/exhaustive-deps
   const photosOk = photosChezLui(suivi) || !!(ph && ph.enregistre && ph.marquees);
   // La suppression : la voie (extension connectée à CE compte ⇒ tout de suite ; sinon différée) et son état relu.
   const porteSupp = usePeutAgir('vinted', paire.uid, 'supprimer', 'file');
@@ -1287,19 +1487,22 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
   // UNE étape à la fois : son titre, UNE ligne courte, son contenu ; le détail sous « Pourquoi ? » (23 nov.).
   const section = (k, enfants) => <section className="vrm-rm-section rg2-section" data-main-section={k} hidden={etape !== k} aria-labelledby={`vrm-rm-t-${k}`}><h3 className="rg2-titre" id={`vrm-rm-t-${k}`}>{tr(`rg.titre.${k}.${mode}`)}</h3>{enfants}</section>;
   // La retouche, repliée : « Retouche · Aucune / Retouchée » ; un réglage pour toutes (aucun « Varier », aucun réglage par annonce).
-  const reglagePhotos = photos.length > 0 ? (
-    <details className="rg2-repli" data-main-reglages="">
-      <summary><span>{tr('rg2.retouche')}</span><span className="rg2-repli-etat">{tr(regNeutre ? 'rg2.retouche.aucune' : 'rg2.retouche.oui')}</span><Icon name="chevron" size={16}/></summary>
+  // (15 déc., repub-main-photos) Il CHOISIT sa retouche en voyant le rendu de SA photo (`ChoixRetouche`) ; les curseurs restent
+  // dessous, repliés (« Réglages fins »). Le choix est gardé (synchronisé) : il vaut pour les articles suivants de la série.
+  const retoucheVue = retoucheDe(regs.photo);
+  const reglagePhotos = photos.length > 0 ? (<>
+    <ChoixRetouche couverture={choisies[0] || photos[0] || ''} regs={regs} poserRegs={poserRegs}/>
+    <details className="rg2-repli" data-main-reglages="" data-main-memes-reglages={resumeGardes(regs).join(' · ')}>
+      <summary><span>{tr('rg2.ret.fins')}</span><span className="rg2-repli-etat">{retoucheVue ? tr(`rg2.ret.${retoucheVue}`) : tr(regNeutre ? 'rg2.retouche.aucune' : 'rg2.retouche.oui')}</span><Icon name="chevron" size={16}/></summary>
       <CurseursPresentation regs={regs} poserRegs={poserRegs} presets={presets} couverture={choisies[0] || photos[0] || ''} mode={mode}/>
-      {/* Mêmes réglages que Republier (l'atelier) : dit sous « Pourquoi ? », plus en mur de texte. */}
-      <div data-main-memes-reglages={resumeGardes(regs).join(' · ')}><Pourquoi ecrit label={tr('rg2.pourquoi')}>{tr('rg.memes')} {tr('rg.memes.pas')} {tr('rg.pres.aide')}</Pourquoi></div>
-    </details>) : null;
+      {/* Mêmes réglages que Republier (l'atelier) : dit dans LE « Pourquoi ? » de l'étape (14 déc. : un seul, plus deux empilés). */}
+    </details></>) : null;
   // Le gros geste de chaque étape est LE plein du pied tant qu'il n'est pas fait ; fait, c'est « Suivant » qui devient plein.
   const faitIci = etats[etape] === 'fait' || etats[etape] === 'sans';
   const ouvrirAncienne = () => { debut(); setOuvertes((o) => new Set(o).add('ancienne')); };
   const ouvrirVinted = () => { debut(); setOuvertes((o) => new Set(o).add('vinted')); if (ann.titre) copier('titre', ann.titre); };
   const gesteEtape = faitIci ? null
-    : etape === 'photos' ? (nPh > 0 ? <Bouton variante="primaire" plein icone="image" data-main-telecharger={nPh} data-rg-photos-pretes={pretes ? ph.fichiers.length : 0} occupe={!!(ph && ph.encours)} data-rgm-bloque={ph && !ph.encours && ph.echecs > 0 ? ph.echecs : undefined} disabled={!!(ph && ph.encours) || !(ph && ph.fichiers && ph.fichiers.length) && !!(ph && !ph.encours && ph.rate) || !!(ph && !ph.encours && ph.echecs > 0)} onClick={enregistrer}>{libellePhotos}</Bouton> : null)
+    : etape === 'photos' ? (nPh > 0 ? <Bouton variante="primaire" plein icone="image" data-main-telecharger={nPh} data-rg-photos-pretes={pretes ? ph.fichiers.length : 0} occupe={!!(ph && ph.encours)} data-rgm-bloque={ph && !ph.encours && ph.echecs > 0 ? ph.echecs : undefined} disabled={!!(ph && ph.encours) || !(ph && ph.fichiers && ph.fichiers.length) && !!(ph && !ph.encours && ph.rate) || !!(ph && !ph.encours && ph.echecs > 0)} onClick={enregistrer}>{ph && ph.encours ? tr('rg3.prep.bouton') : sansNombre(libellePhotos)}</Bouton> : null)
     // (1er déc.) L'ORDRE (§3) : tant que ses photos ne sont pas chez lui, le seul geste est de les enregistrer ; ensuite
     // « Supprimer » (SON clic, confirmé « sans retour » par l'appelant) : tout de suite si l'extension est connectée à CE
     // compte, sinon à la prochaine ouverture de CE compte avec l'extension. Jamais de suppression sans son toucher.
@@ -1311,12 +1514,15 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
     : etape === 'creer' ? <Bouton variante="primaire" plein icone="link" data-main-ouvrir-vinted="" href={nouvelleUrl} target="_blank" rel="noopener noreferrer" onClick={ouvrirVinted}>{tr('rg2.creer.ouvrir')}</Bouton>
     : null;
   const suite = suivante ? { data: { 'data-main-suivant': suivante }, onClick: () => aller(suivante), lib: tr('rg2.suivant') }
-    : !derniere && onSuivante ? { data: { 'data-main-suivante': `${rang.i + 2}/${rang.n}` }, onClick: () => onSuivante({ prix: regs.prix, titre: regs.titre }), lib: `${motsVendeur().Nom} ${rang.i + 2}/${rang.n}` }
+    : !derniere && onSuivante ? { data: { 'data-main-suivante': `${rang.i + 2}/${rang.n}` }, onClick: () => onSuivante({ prix: regs.prix, titre: regs.titre }), lib: tr('rg2.file.suivant', { i: rang.i + 2, n: rang.n }) }
     : { data: { 'data-main-terminer': '' }, onClick: onClose, lib: tr(faitIci ? 'rg.terminer' : 'rg.fermer') };
   const ligneAncienne = ancienne === 'partie' ? 'rg2.ancienne.partie' : ancienne === 'en-ligne' ? 'rg2.ancienne.enLigne' : 'rg2.ancienne.pasSu';
   return (
     <SheetShell onClose={onClose} maxWidth={600} className="vrm-rm-feuille vrm-rg-feuille rg2-feuille" titre={tr(`rg.feuille.${mode}`)}
-      sousTitre={rang ? `${motsVendeur().Nom} ${rang.i + 1}/${rang.n}` : undefined}
+      // (15 déc., revue — « un nombre ne s'écrit jamais deux fois ») La tête ne dit QUE le compteur de la série : le N° est sur la
+      // plaque de la carte, le rang dans la file. Sans compteur (pas de série), le rang seul.
+      sousTitre={compteur ? <span className="rg3-compteur" data-main-compteur={`${compteur.f}/${compteur.n}`} data-main-compteur-min={compteur.min != null ? compteur.min : undefined} data-main-compteur-passes={compteur.passes || undefined}>{tr('rg3.cpt', { f: compteur.f, n: compteur.n })}{compteur.passes ? ' · ' + (compteur.passes > 1 ? tr('rg3.cpt.passes', { p: compteur.passes }) : tr('rg3.cpt.passe1')) : ''}{compteur.min != null ? ' · ' + tr('rg3.cpt.min', { m: compteur.min }) : ''}</span>
+        : rang && !(Array.isArray(file) && file.length === rang.n) ? tr('rg2.file.rang', { i: rang.i + 1, n: rang.n }) : undefined}
       data-repub-main={paire.id} data-repub-main-etat={etatSuivi} data-main-etape={etape} data-main-rang={rang ? `${rang.i + 1}/${rang.n}` : undefined} data-rg-mode={mode}>
       {/* La paire : sa photo, son N°, son titre, son compte — une ligne, en tête. */}
       <div className="rg2-paire">
@@ -1325,9 +1531,35 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
           <div className="rg2-paire-nom">{numVu ? <Numero n={numVu} data-main-num={numVu}/> : null}<span>{titreLu || tr('rg.sansTitre')}</span></div>
           <div className="rg2-muet">{paire.compte || ''}</div>
         </div>
-        {rang && rang.n > 1 && onToutes ? <Bouton variante="discret" data-main-toutes={rang.n} onClick={onToutes}>{tr('rg2.toutes', { n: rang.n })}</Bouton> : null}
       </div>
+      {/* (15 déc., repub-main-photos — Julien : « j'ai sélectionné plusieurs annonces, ça me propose que les photos pour celle-là »)
+          La FILE, visible : chaque article choisi, dans l'ordre, par SON N° ; celui-ci en encre, les faits cochés. Chaque article a SA
+          feuille, SES photos et SA marque (identité : son id et son compte, jamais un titre) ; « Article 2/3 » au bout du parcours. */}
+      <div className="rg3-file-ligne">
+      {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n ? (
+        <ol className="rg2-file" data-main-file={`${rang.i + 1}/${rang.n}`} aria-label={tr('rg2.file.aria', { n: rang.n })}>
+          {file.map((x, k) => {
+            // L'état de CHAQUE article vient de SON suivi (jamais de sa place dans la file) : republié · photos enregistrées · à faire.
+            const e = k === rang.i ? 'ici' : x.etat === 'fait' ? 'fait' : x.etat === 'photos' ? 'photos' : 'reste';
+            // (16 déc., revue) Chaque pastille dit SON N° — celle de l'article EN COURS aussi, pleine (une pastille vide se lisait
+            // « rien ») ; les republiées cochées. Plus de rang 1/2/3 (le compteur le dit).
+            const corps = <>{k !== rang.i && x.etat === 'fait' ? <Icon name="check" size={12}/> : null}<span className="rg2-file-num">{x.num ? `N° ${x.num}` : tr('rg2.file.sansNum')}</span></>;
+            return (
+              <li key={x.cle || k} className="rg2-file-pas" data-main-file-pas={k + 1} data-main-file-etat={e} data-main-file-fait={x.etat || 'reste'} data-main-file-num={x.num || ''}>
+                {k !== rang.i && typeof onAllerFile === 'function'
+                  ? <BoutonN variante="texte" bloc="contenu" className="rg2-file-bouton" attrs={{ 'aria-label': tr('rg2.file.aller', { i: k + 1, n: rang.n }) }} onClick={() => onAllerFile(k, { prix: regs.prix, titre: regs.titre })}>{corps}</BoutonN>
+                  : <span className="rg2-file-bouton" aria-current={k === rang.i ? 'step' : undefined} aria-label={tr('rg2.file.ici', { num: x.num || '' })}>{corps}</span>}
+              </li>);
+          })}
+        </ol>) : null}
+      {/* (15 déc.) « Tous d'un coup » sur la ligne de la file, à droite (dessous si ça ne tient pas) ; jamais dans l'en-tête de l'article. */}
+      {rang && rang.n > 1 && onToutes ? <div className="rg2-file-plus"><BoutonN variante="texte" taille="compact" bloc="contenu" className="rg3-toutes" attrs={{ 'data-main-toutes': rang.n }} onClick={onToutes}>{tr('rg2.toutes')}</BoutonN></div> : null}
+      </div>
+      {rang && rang.n > 1 && Array.isArray(file) && file.length === rang.n && etape === 'fini' && derniere ? (
+        <p className="rg2-ligne rg2-fort" data-main-file-bilan={`${file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length}/${rang.n}`}>
+          {tr('rg2.file.bilan', { n: file.filter((x, k) => x.etat === 'fait' || (k === rang.i && nouvelle === 'fait')).length, total: rang.n })}</p>) : null}
       <EtapesGuide mode={mode} etape={etape} etats={etats} aller={aller}/>
+      {Array.isArray(suivantes) && (pretes || etape !== 'photos') ? suivantes.map((x) => <PrepFond key={`${x.paire.uid}:${x.paire.id}`} paire={x.paire} reglage={regs.photo} marque={x.marque}/>) : null}
       {fiche === undefined && <p className="rg2-muet" data-main-lecture="">{tr('rg2.lecture')}</p>}
       {fiche === null && <p className="rg2-ligne" data-main-passu="">{tr('rg2.ficheRatee')}</p>}
 
@@ -1339,7 +1571,7 @@ function RepublierALaMain({ paire, suivi, candidats, etatSuivi, ancienne, onDebu
             {comptes.map((c) => <option key={c.uid} value={String(c.uid)}>{c.nom}</option>)}
           </select>
         </label>) : null}
-      {section('photos', <>{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} numero={numVu} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto}/> : null}<SectionPhotos photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} mode={mode}/></>)}
+      {section('photos', <>{sansMarque ? <p className="rg2-ligne rg2-fort" data-rgm-sans-marque="">{tr('rgm.sansMarque')}</p> : null}{mode === 'republier' && filigrane && nPh > 0 ? <PreparationPhotos ph={ph} photos={choisies} annulee={prepAnnulee} onAnnuler={annulerPrep} onRelancer={relancerPrep} onRefaire={() => { annulerPrep(); setTimeout(relancerPrep, 0); }} onRetirer={basculerPhoto}/> : null}<SectionPhotos photos={photos} choisies={choisies} onBasculer={basculerPhoto} onDeplacer={deplacer} lecture={lecturePh} lienAnnonce={ancienneUrl} onOuvrirAnnonce={() => setAttendPhotos(Date.now())} regsPhoto={regs.photo} ph={ph} pretes={pretes} enregistrer={enregistrer} reglage={reglagePhotos} pourquoiReglages={photos.length > 0 ? `${tr('rg.memes')} ${tr('rg.memes.pas')} ${tr('rg.pres.aide')}` : ''} mode={mode}/></>)}
 
       {mode === 'republier' && section('supprimer', <>
         {/* (1er déc.) L'ORDRE : photos chez lui d'abord ; puis SA suppression (VRM ou lui-même), et son état relu. */}
@@ -1470,13 +1702,21 @@ const empreinteToile = (cv) => {
 };
 // (1er déc., republier-main) `marque` : la marque À CLÉ (src/enAttente/filigraneCle.js) posée sur CHAQUE photo APRÈS le réglage —
 // { cle, id } (SA clé, l'identifiant opaque de CETTE republication). OBLIGATOIRE pour « Republier à la main » : 'manque'
-// (pas de clé, pas d'identifiant) ⇒ aucune photo n'est préparée sans elle, l'écran le dit. Absente (null) : le kit et
+// (pas de clé, pas d'identifiant) ⇒ aucune photo n'est préparée sans elle, l'écran le dit. Le kit aussi (15 déc.). Absente (null) :
 // « Publier à la main » restent comme avant. Ce n'est pas une modification « anti-doublon » : c'est NOTRE identité de l'article.
 // (1er déc., republier-main — Julien : « une application belle et pratique : simple, mais belle à la fois ») LA PRÉPARATION
 // EN DIRECT : chaque miniature passe par « réglage » (avant / après en fondu), « filigrane », puis « vérifiée » — la marque
 // RELUE sur le JPEG produit (`relireMarque`), jamais une coche décorative. Un anneau et « 3/6 », la durée réelle ; à la fin le
 // récapitulatif ; une relecture ratée est SIGNALÉE (« Refaire » ou retirer la photo) et l'enregistrement reste bloqué.
 // Animations : opacity / transform seulement, coupées en mouvement réduit (src/republier-feuille.css).
+// (14 déc., republier-main-cote) La durée de la pose du filigrane : un pas entre deux photos (≤ 140 ms, plus court quand il y
+// en a beaucoup, jamais plus de ~0,7 s de décalage en tout) + 560 ms pour une photo. Le même chiffre règle l'envoi dans la
+// galerie (il part quand l'animation est finie) ; mouvement réduit : rien à attendre.
+const POSE_MS = 560;
+export function animPose(n) {
+  const k = Math.max(1, Number(n) || 1); const pas = Math.round(Math.min(140, 700 / k));
+  return { pas, total: pas * (k - 1) + POSE_MS };
+}
 const ETAPE_PREP_ICONE = { attente: '', reglage: 'image', filigrane: 'lock', verification: 'search', verifie: 'check', pret: 'check', echec: 'alert', rate: 'alert' };
 function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer, annulee, onRelancer }) {
   const [maintenant, setMaintenant] = useState(() => Date.now());
@@ -1491,8 +1731,10 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
   const duree = Math.max(0, Math.round(((ph.tFin || maintenant) - (ph.t0 || maintenant)) / 1000));
   const R = 22, L = 2 * Math.PI * R, part = n ? finies / n : 0;
   const etat = encours ? 'encours' : echecs || ph.rate ? 'probleme' : 'pret';
+  const revele = etat === 'pret' && verif > 0;
+  const anim = animPose(n);
   return (
-    <div className="rgm-prep" data-rgm-prep={etat} data-rgm-nb={n} data-rgm-prep-n={`${finies}/${n}`} data-rgm-verifiees={`${verif}/${n}`} aria-live="polite">
+    <div className="rgm-prep" data-rgm-prep={etat} data-rgm-fond={ph.fond ? '1' : undefined} data-rgm-nb={n} data-rgm-prep-n={`${finies}/${n}`} data-rgm-verifiees={`${verif}/${n}`} aria-live="polite">
       <div className="rgm-prep-tete">
         <svg className="rgm-anneau" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
           <circle cx="28" cy="28" r={R} className="rgm-anneau-fond"/>
@@ -1504,18 +1746,24 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
         </div>
         {encours && onAnnuler ? <Bouton variante="discret" data-rgm-prep-annuler="" onClick={onAnnuler}>{tr('rgm.prep.annuler')}</Bouton> : null}
       </div>
-      <ol className="rgm-prep-grille">
+      {/* (14 déc., republier-main-cote — Julien : « à chaque fois l'animation où le filigrane s'applique sur les nouvelles
+          photos ») LA POSE DU FILIGRANE, jouée à CHAQUE préparation finie : sur chaque VRAIE photo produite (le JPEG relu,
+          `apercus`), photo par photo, un trait de lumière descend et découvre la photo filigranée, puis le sceau « Filigrane »
+          se pose. Transform / opacity / clip-path seulement ; ~1,3 s au total (`animPose`) ; mouvement réduit : le sceau en fondu. */}
+      <ol className="rgm-prep-grille" data-rgm-revele={revele ? '1' : undefined} data-rgm-anim-ms={revele ? anim.total : undefined} style={{ '--rgm-pas': anim.pas + 'ms' }}>
         {photos.map((u, i) => { const e = ph.etapes[i] || 'attente'; const ap = ph.apercus && ph.apercus[i];
           return (
             <li key={u + i} className="rgm-tuile" data-rgm-tuile={e} style={{ '--i': i }}>
               <span className="rgm-tuile-img"><PhotoVinted src={u} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }}/>
-                {ap ? <img className="rgm-tuile-apres" src={ap} alt="" decoding="async"/> : null}</span>
+                {ap ? <img className="rgm-tuile-apres" src={ap} alt="" decoding="async" data-rgm-photo-produite=""/> : null}
+                {revele && ap && e === 'verifie' ? <><span className="rgm-scan" aria-hidden="true"/><span className="rgm-sceau" data-rgm-sceau={i}><Icon name="lock" size={11}/>{tr('rgm.anim.sceau')}</span></> : null}</span>
               <span className="rgm-tuile-etat">{ETAPE_PREP_ICONE[e] ? <Icon name={ETAPE_PREP_ICONE[e]} size={12}/> : null}{tr(`rgm.prep.e.${e}`)}</span>
               {e === 'echec' && onRetirer ? <button type="button" className="rgm-tuile-retirer" data-rgm-retirer={i} onClick={() => onRetirer(u)}>{tr('rgm.prep.retirer')}</button> : null}
             </li>); })}
       </ol>
       {!encours ? (etat === 'pret'
-        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{tr(`rgm.prep.recap${ph.fichiers.length === 1 ? 'Une' : ''}${numero ? 'Num' : ''}`, { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
+        // (15 déc., revue) Toutes vérifiées : chaque vignette le dit déjà, la ligne ne recompte pas (« Filigrane vérifié », sans nombre).
+        ? <p className="rg2-ligne rgm-recap" data-rgm-recap="">{verif ? <span className="vrm-sr">{trN('rgm.anim.annonce', verif) + ' '}</span> : null}{verif === n && ph.fichiers.length === n ? tr('rg3.prep.verifie') : tr(ph.fichiers.length === 1 ? (numero ? 'rgm.prep.recapUneNum' : 'rgm.prep.recapUne') : (numero ? 'rgm.prep.recapNum' : 'rgm.prep.recap'), { n: ph.fichiers.length, v: verif, m: n, num: numero })}</p>
         : <div className="rgm-recap-ko" data-rgm-recap-ko={echecs}>
             <p className="rg2-ligne rg2-fort">{echecs ? tr('rgm.prep.echecs', { n: echecs }) : tr('rg.photos.rate', { n: ph.rate })}</p>
             {onRefaire ? <Bouton variante="secondaire" icone="sync" data-rgm-refaire="" onClick={onRefaire}>{tr('rgm.prep.refaire')}</Bouton> : null}
@@ -1543,6 +1791,14 @@ const demanderTravail = (msg, transfert = []) => {
 const souffle = () => new Promise((r) => setTimeout(r, 0));
 // (1er déc.) Jusqu'aux 20 photos de Vinted : des partages de 10 au plus (iOS), un zip au-delà de 4 à l'ordinateur.
 const LOT_PARTAGE = 10;
+export const QUALITE_JPEG = 0.95;
+// (14 déc., republier-main-cote — Julien : « ça me propose d'enregistrer que de 1 à 10 et pas toutes les photos ») TOUTES en
+// un partage ; par 10 seulement si CE téléphone le refuse (`canShare` sur toutes = non, ou partage refusé ⇒ `lotMax`, dit).
+const tailleLot = (ph) => {
+  const f = ph && Array.isArray(ph.fichiers) ? ph.fichiers : [];
+  if (ph && ph.lotMax) return ph.lotMax;
+  return f.length <= LOT_PARTAGE || peutPartagerFichiers(f) ? Math.max(1, f.length) : LOT_PARTAGE;
+};
 const ZIP_AU_DELA = 4;
 // Pose la marque sur les octets (en place) : le Worker d'abord, sinon ici. Rend true si posée.
 async function marquerOctets(id, w, h, marque) {
@@ -1550,6 +1806,12 @@ async function marquerOctets(id, w, h, marque) {
   if (r && r.ok && r.rgba) { id.data.set(new Uint8ClampedArray(r.rgba)); return true; }
   if (r && r.ok === false && r.erreur !== 'worker') return false;
   await souffle(); return poserMarqueCle(id.data, w, h, { cle: marque.cle, id: Number(marque.id) });
+}
+// (16 déc.) La rotation et le zoom NETS (filtre de Lanczos, en pixels, en place) : le Worker d'abord, sinon ici.
+async function geometrieNette(id, w, h, r) {
+  const q = await demanderTravail({ op: 'net', rgba: id.data.buffer.slice(0), w, h, r });
+  if (q && q.ok && q.rgba) { id.data.set(new Uint8ClampedArray(q.rgba)); return; }
+  await souffle(); const px = reechantillonnerNet(id.data, w, h, r); if (px) id.data.set(px);
 }
 // RELIT la marque sur le JPEG produit (décodé de nouveau). Rend l'identifiant lu, ou null (rien de lu : « pas vérifiée »).
 async function relireMarque(blob, cle) {
@@ -1563,7 +1825,17 @@ async function relireMarque(blob, cle) {
     return x && x.etat === 'lu' ? Number(x.id) : null;
   } catch (_) { return null; }
 }
-function usePhotosReglees(photos, reglage, numero, { auto = false, source = null, marque = null } = {}) {
+// (15 déc., repub-main-photos — « tout préparer d'avance ») LES PHOTOS PRÉPARÉES EN FOND, gardées dans CE navigateur seulement :
+// clé = réglage | identifiant de marque | photos (la même que `clePhoto`) — l'article suivant les retrouve par SON identité
+// (son id, sa marque), jamais par un titre. Rien ne part : aucune action Vinted, aucune écriture. 12 préparations au plus.
+const PREP_FOND = new Map();
+const PREP_FOND_MAX = 12;
+function garderPrepFond(cle, vue) {
+  if (!cle || !vue || !vue.fichiers || !vue.fichiers.length || vue.echecs || vue.rate) return;
+  PREP_FOND.delete(cle); PREP_FOND.set(cle, vue);
+  while (PREP_FOND.size > PREP_FOND_MAX) PREP_FOND.delete(PREP_FOND.keys().next().value);
+}
+function usePhotosReglees(photos, reglage, numero, { auto = false, source = null, marque = null, autoEnvoi = false, fond = false } = {}) {
   const [ph, setPh] = useState(null);   // { fichiers, parIndice, unes, fait, rate, total, encours, envoi, envoyees, erreur, pour }
   const marqueOk = !!(marque && typeof marque === 'object' && marque.cle && marque.id);
   const clePhoto = JSON.stringify(reglage || PHOTO_NEUTRE) + '|' + (marqueOk ? 'k' + marque.id : marque === 'manque' ? 'manque' : '') + '|' + photos.join('|');
@@ -1580,6 +1852,10 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
   const preparer = async () => {
     if (enCours.current && enCours.current.pour === clePhoto) return enCours.current.tache;
     if (marque === 'manque') { setPh({ fichiers: [], parIndice: [], unes: new Set(), fait: 0, rate: photos.length, total: photos.length, encours: false, pour: clePhoto, envoyees: 0, sansMarque: true }); return []; }
+    // Déjà préparées en fond (même réglage, même marque, mêmes photos) : prêtes tout de suite, rien n'est refait.
+    const deja = !fond && PREP_FOND.get(clePhoto);
+    if (deja) { if (deja.registre && deja.registre.length) { try { const r = ajouterAuRegistre(load(CLE_PHOTOS_VRM, {}), deja.registre); if (r) save(CLE_PHOTOS_VRM, r); } catch (_) {} }
+      setPh({ ...deja, registre: undefined, unes: new Set(), envoyees: 0, pour: clePhoto, fond: true, marquees: !!marqueOk }); return deja.fichiers; }
     setAnnulee(false); arret.current = false;
     const total = photos.length, pour = clePhoto, r = reglage || PHOTO_NEUTRE; const fichiers = []; const parIndice = []; let rate = 0;
     // (1er déc.) L'avancée, photo par photo : 'attente' · 'reglage' · 'filigrane' · 'verification' · 'verifie' · 'echec' · 'rate'.
@@ -1600,17 +1876,26 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
           const w = img.naturalWidth, h = img.naturalHeight;
           const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
           const ctx = cv.getContext('2d');
-          if (dessinerPhotoReglee(ctx, img, w, h, r) === 'pixels') { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, w, h); appliquerCouleursPixels(id.data, r); ctx.putImageData(id, 0, 0); }
+          // (14 déc., « le filigrane baisse la qualité ») Pleine résolution d'origine (jamais la taille d'affichage), lissage
+          // haute qualité pour la rotation et le zoom, JPEG 0,95 (une seule compression, depuis l'original).
+          try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+          // (16 déc., « ça ne doit pas dégrader la qualité ») Tournée ou zoomée : les couleurs sur la toile, SANS géométrie, puis la
+          // rotation et le zoom refaits en pixels par le filtre de Lanczos (`reechantillonnerNet`, le même geste, aucun bord vide) —
+          // la toile, elle, les ferait en bilinéaire (le lettrage perdait la moitié de son détail). Sans géométrie : rien ne change.
+          const geo = geometriePhoto(r, w, h);
+          const rDessin = geo ? { ...(r || {}), rot: 0, zoom: 1 } : r;
+          const parPixels = dessinerPhotoReglee(ctx, img, w, h, rDessin) === 'pixels';
+          if (parPixels || geo) { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, w, h); if (parPixels) appliquerCouleursPixels(id.data, r); if (geo) await geometrieNette(id, w, h, r); ctx.putImageData(id, 0, 0); }
           // La marque à clé, posée APRÈS le réglage (elle n'est donc jamais tournée ni recadrée par lui) ; pas posée ⇒ photo refusée.
           if (marqueOk) { etape(i, 'filigrane'); ctx.setTransform(1, 0, 0, 1, 0, 0); const dm = ctx.getImageData(0, 0, w, h); if (!(await marquerOctets(dm, w, h, marque))) throw new Error('marque'); ctx.putImageData(dm, 0, 0); }
-          let blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.92));
+          let blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', QUALITE_JPEG));
           if (!blob) throw new Error('toile');
           // VÉRIFIÉE : la marque est RELUE sur le JPEG produit (ce que le téléphone enregistrera). Ratée ⇒ refaite une fois
-          // (qualité 0,96) ; ratée encore ⇒ la photo est SIGNALÉE et l'enregistrement reste bloqué (jamais une photo sans marque).
+          // (qualité 0,98) ; ratée encore ⇒ la photo est SIGNALÉE et l'enregistrement reste bloqué (jamais une photo sans marque).
           if (marqueOk) {
             etape(i, 'verification');
             let lu = await relireMarque(blob, marque.cle);
-            if (lu !== Number(marque.id)) { const b2 = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.96)); if (b2) { blob = b2; lu = await relireMarque(blob, marque.cle); } }
+            if (lu !== Number(marque.id)) { const b2 = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.98)); if (b2) { blob = b2; lu = await relireMarque(blob, marque.cle); } }
             if (lu !== Number(marque.id)) { echecs++; parIndice[i] = null; try { apercus[i] = URL.createObjectURL(blob); } catch (_) {} etape(i, 'echec'); continue; }
           }
           if (numero) { const h = empreinteToile(cv); if (h) registre.push({ h, n: String(numero), src: source && source.id ? String(source.id) : '', uid: source && source.uid ? String(source.uid) : '' }); }
@@ -1623,8 +1908,10 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
         setPh((p) => (p && p.pour !== pour ? p : vue(i < total - 1)));
       }
       // Retour haptique court au succès (Android ; l'iPhone l'ignore) — seulement si tout est vérifié.
-      if (marqueOk && !echecs && !rate && fichiers.length) { try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) {} }
-      if (registre.length) { try { const r = ajouterAuRegistre(load(CLE_PHOTOS_VRM, {}), registre); if (r) save(CLE_PHOTOS_VRM, r); } catch (_) {} }
+      if (marqueOk && !echecs && !rate && fichiers.length && !fond) { try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) {} }
+      if (marqueOk && !echecs && !rate) garderPrepFond(pour, { ...vue(false), registre });
+      // En fond : RIEN n'est écrit (le registre part avec les photos, quand l'article est ouvert).
+      if (registre.length && !fond) { try { const r = ajouterAuRegistre(load(CLE_PHOTOS_VRM, {}), registre); if (r) save(CLE_PHOTOS_VRM, r); } catch (_) {} }
       if (marqueOk) setPh((p) => (p && p.pour === pour ? { ...p, marquees: fichiers.length > 0 && echecs === 0 } : p));
       return fichiers;
     })();
@@ -1660,11 +1947,15 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
   // SUCCESSIFS (« Enregistrer 1 à 10 », puis « 11 à 14 »), chacun dans SON toucher, dans l'ordre ; « enregistrées » seulement
   // quand TOUTES sont passées (c'est ce qui ouvre l'étape « Supprimer »). Rien n'est perdu : le compte reprend où il s'est arrêté.
   const enregistrer = async () => {
+    autoFait.current = true; setPh((p) => (p && (p.auto === 'toucher' || p.auto === 'ferme') ? { ...p, auto: null } : p));
     if (pretes) {
       if (peutPartagerFichiers(ph.fichiers.slice(0, 1))) {
         const n = ph.fichiers.length, debut = (ph.envoyees || 0) >= n ? 0 : (ph.envoyees || 0);
-        const lot = ph.fichiers.slice(debut, debut + LOT_PARTAGE);
-        const m = await envoyer(lot, n > LOT_PARTAGE ? `${titre} · ${debut + 1}–${debut + lot.length}` : titre);
+        const taille = tailleLot(ph);
+        const lot = ph.fichiers.slice(debut, debut + taille);
+        const m = await envoyer(lot, lot.length < n ? `${titre} · ${debut + 1}–${debut + lot.length}` : titre);
+        // Trop de fichiers pour CE téléphone : par 10, chacun dans son toucher, et c'est dit (rien n'est perdu).
+        if (m === 'refus' && lot.length > LOT_PARTAGE) { setPh((p) => (p ? { ...p, lotMax: LOT_PARTAGE, auto: 'lots' } : p)); return; }
         if (m === 'refus') { setPh((p) => (p ? { ...p, erreur: true } : p)); return; }
         if (m) setPh((p) => { if (!p) return p; const env = debut + lot.length; return { ...p, envoi: m, envoyees: env, enregistre: env >= p.fichiers.length ? m : (debut === 0 ? null : p.enregistre), erreur: false }; });
         return;
@@ -1685,11 +1976,44 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
     if (m === 'refus') { setPh((p) => (p ? { ...p, erreur: true } : p)); return; }
     if (m) setPh((p) => (p ? { ...p, unes: new Set(p.unes).add(i) } : p));
   };
+  // (14 déc., republier-main-cote — Julien : « une fois que les photos sont prêtes, ça va directement dans la galerie de
+  // l'utilisateur ») `autoEnvoi` : dès qu'elles sont prêtes (et l'animation du filigrane jouée), VRM les ENVOIE seul, une fois
+  // par feuille : à l'ordinateur (pas de partage de fichiers) ⇒ le téléchargement (un zip au-delà de 4) ; au téléphone ⇒ la
+  // feuille de partage (« Enregistrer N images » ⇒ Photos), SI le navigateur l'autorise encore sans nouveau toucher
+  // (`navigator.userActivation.isActive`). Sinon il le DIT (`auto: 'toucher'`) et le bouton « Enregistrer » reste LE geste.
+  // Chaque issue se dit en une phrase : envoyées (partage / téléchargées), partage fermé (`ferme`), toucher demandé, refus.
+  const autoFait = React.useRef(false);
+  const envoyerAuto = async () => {
+    if (!pretes || autoFait.current) return; autoFait.current = true;
+    const pour = ph.pour, fichiers = ph.fichiers;
+    const poser = (x) => setPh((p) => (p && p.pour === pour ? { ...p, ...x } : p));
+    if (!peutPartagerFichiers(fichiers.slice(0, 1))) {
+      poser({ auto: 'envoi' });
+      await telechargerTout(fichiers);
+      poser({ envoi: 'telecharge', enregistre: 'telecharge', envoyees: fichiers.length, erreur: false, auto: 'telecharge' });
+      return;
+    }
+    let actif = false; try { actif = !!(navigator.userActivation && navigator.userActivation.isActive); } catch (_) { actif = false; }
+    if (!actif) { poser({ auto: 'toucher' }); return; }
+    const lot = fichiers.slice(0, tailleLot(ph));
+    try {
+      poser({ auto: 'envoi' });
+      if (!peutPartagerFichiers(lot)) throw new Error('partage');   // testé plus haut sur la 1re photo ; le lot entier, ici (audit-safari D)
+      await navigator.share({ files: lot, title: lot.length < fichiers.length ? `${titre} · 1–${lot.length}` : titre });
+      poser({ envoi: 'partage', envoyees: lot.length, enregistre: lot.length >= fichiers.length ? 'partage' : null, erreur: false, auto: 'partage' });
+    } catch (e) { poser(e && e.name === 'AbortError' ? { auto: 'ferme' } : lot.length > LOT_PARTAGE && e && e.name !== 'NotAllowedError' ? { auto: 'lots', lotMax: LOT_PARTAGE } : { auto: 'toucher' }); }
+  };
+  useEffect(() => {
+    if (!autoEnvoi || !pretes || autoFait.current || (ph && ph.envoyees)) return undefined;
+    let reduit = false; try { reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
+    const t = setTimeout(() => { envoyerAuto(); }, reduit ? 0 : animPose(ph.total || ph.fichiers.length).total + 120);
+    return () => clearTimeout(t);
+  }, [autoEnvoi, pretes, ph && ph.pour]);   // eslint-disable-line react-hooks/exhaustive-deps
   const nPh = photos.length;
   const nPretes = pretes ? ph.fichiers.length : 0;
-  const parLots = pretes && nPretes > LOT_PARTAGE && peutPartagerFichiers(ph.fichiers.slice(0, 1));
+  const parLots = pretes && nPretes > tailleLot(ph) && peutPartagerFichiers(ph.fichiers.slice(0, 1));
   const libelle = ph && ph.encours ? tr('rg.photos.preparation', { i: Math.min(ph.total, ph.fait + ph.rate + 1), n: ph.total })
-    : parLots && (ph.envoyees || 0) < nPretes ? tr('rgm.photos.lot', { a: (ph.envoyees || 0) + 1, b: Math.min(nPretes, (ph.envoyees || 0) + LOT_PARTAGE), n: nPretes })
+    : parLots && (ph.envoyees || 0) < nPretes ? tr('rgm.photos.lot', { a: (ph.envoyees || 0) + 1, b: Math.min(nPretes, (ph.envoyees || 0) + tailleLot(ph)), n: nPretes })
     : pretes && ph.envoyees ? trN('rg.photos.encore', nPretes)
     : pretes && peutPartagerFichiers(ph.fichiers) ? trN('rg.photos.enregistrer', nPretes)
     : pretes ? trN('rg.photos.telecharger', nPretes)
@@ -1787,17 +2111,27 @@ function PublierALaMain({ fiche, vue, onFini, onClose }) {
 // chaque paire numérotée : la vue Republier demande ensuite de désigner la nouvelle annonce
 // (SON clic : le N° suit la paire, jamais deviné). Rien ne part chez Vinted d'ici.
 // Une fiche pas lue est DITE (« pas lue »), jamais copiée vide.
-function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir }) {
+function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir, onMarque = null }) {
   const { p, ann, photos, lue } = x;
   const nPh = photos.length;
-  const { ph, pretes, enregistrer, libelle } = usePhotosReglees(photos, regs.photo, p.numero, { source: { id: p.id, uid: p.uid } });
+  // (15 déc., repub-main-photos) La marque à clé de CET article, OBLIGATOIRE comme dans la feuille d'un article : posée sur chaque
+  // photo APRÈS la retouche, relue sur le JPEG ; 'manque' ⇒ aucune photo préparée (dit). Jamais un kit sans filigrane.
+  const marqueK = p.marque && typeof p.marque === 'object' && p.marque.cle && p.marque.id ? p.marque : 'manque';
+  const { ph, pretes, enregistrer, libelle, marquees, sansMarque } = usePhotosReglees(photos, regs.photo, p.numero, { source: { id: p.id, uid: p.uid }, marque: marqueK });
+  const vuM = React.useRef(''); 
+  useEffect(() => {
+    if (typeof onMarque !== 'function' || !marquees) return;
+    const quoi = ph && ph.enregistre ? 'photos' : 'marquees';
+    if (vuM.current === quoi || vuM.current === 'photos') return;
+    vuM.current = quoi; onMarque(p, quoi);
+  }, [marquees, ph && ph.enregistre]);   // eslint-disable-line react-hooks/exhaustive-deps
   const num = numeroACopier(p.numero, ann.etiquette);
   const kN = 'num:' + x.k, kD = 'desc:' + x.k;
   const descOk = lue === true;
   const cssPh = { width: '100%', height: '100%', objectFit: 'cover', ...cssApercuPhoto(regs.photo) };
   const bouton = (k, lab, val, icone, extra) => <Bouton variante={copies.has(k) ? 'discret' : 'secondaire'} icone={copie === k ? 'check' : icone} onClick={() => copier(k, val)} {...extra}>{copie === k ? 'Copié' : lab}</Bouton>;
   return (
-    <li className="vrm-kit-carte" data-kit-paire={p.id} data-kit-lue={lue === undefined ? 'encours' : lue ? '1' : '0'}>
+    <li className="vrm-kit-carte" data-kit-paire={p.id} data-kit-lue={lue === undefined ? 'encours' : lue ? '1' : '0'} data-kit-marque={marqueK === 'manque' ? 'manque' : String(marqueK.id)} data-kit-marquees={marquees ? '1' : undefined}>
       <div className="vrm-kit-tete">
         <span className="vrm-kit-photo">{photos[0] ? <PhotoVinted src={photos[0]} alt="" style={cssPh}/> : <PhotoVide remplir/>}{nPh > 1 ? <span className="vrm-rm-apercu-n">{nPh}</span> : null}</span>
         <div className="vrm-kit-texte">
@@ -1821,11 +2155,12 @@ function CarteKit({ x, regs, copie, copies, copier, domaine, ouverte, onOuvrir }
           {descOk ? bouton(kD, 'Description', ann.description, 'copy', { 'data-kit-copier-desc': p.id, 'aria-label': 'Copier la description' }) : null}
         </li>
       </ol>
-      {ph && !ph.encours && ph.rate ? <div className="vrm-rm-ambre vrm-kit-rate">{ph.rate} photo{ph.rate > 1 ? 's' : ''} pas lue{ph.rate > 1 ? 's' : ''} : réessaie.</div> : null}
+      {sansMarque ? <div className="vrm-rm-ambre vrm-kit-rate" data-kit-sans-marque={p.id}>{tr('rgm.sansMarque')}</div> : null}
+      {ph && !ph.encours && ph.rate && !sansMarque ? <div className="vrm-rm-ambre vrm-kit-rate">{ph.rate} photo{ph.rate > 1 ? 's' : ''} pas lue{ph.rate > 1 ? 's' : ''} : réessaie.</div> : null}
     </li>
   );
 }
-function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose }) {
+function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose, onMarque = null }) {
   const liste = Array.isArray(paires) ? paires : [];
   const cle = (p) => String(p.uid || '') + ':' + String(p.id);
   const cles = liste.map(cle).join(',');
@@ -1881,7 +2216,7 @@ function PreparerALaMain({ paires, onUneParUne, onOuvrirVinted, onClose }) {
         <span className="vrm-rm-muet" data-kit-couverture={`${cv.lues}/${cv.n}`}>{cv.enCours ? 'Lecture des fiches…' : cv.lues === cv.n ? `${n} description${n > 1 ? 's' : ''} prête${n > 1 ? 's' : ''}` : `Descriptions lues : ${cv.lues} sur ${cv.n}`}</span>
         {n > 1 ? <Bouton variante={copies.has('tout') ? 'discret' : 'secondaire'} icone={copie === 'tout' ? 'check' : 'copy'} data-kit-tout-copier={n} onClick={() => copier('tout', texteKit(kit))}>{copie === 'tout' ? 'Copié' : 'Tout copier'}</Bouton> : null}
       </div>
-      <ul className="vrm-kit-liste">{items.map((x) => <CarteKit key={x.k} x={x} regs={regs} copie={copie} copies={copies} copier={copier} domaine={x.p.domain || domaine} ouverte={ouvertes.has(x.k)} onOuvrir={() => { setOuvertes((o) => new Set(o).add(x.k)); if (onOuvrirVinted) onOuvrirVinted([x.p]); }}/>)}</ul>
+      <ul className="vrm-kit-liste">{items.map((x) => <CarteKit key={x.k} x={x} regs={regs} copie={copie} copies={copies} copier={copier} domaine={x.p.domain || domaine} ouverte={ouvertes.has(x.k)} onMarque={onMarque} onOuvrir={() => { setOuvertes((o) => new Set(o).add(x.k)); if (onOuvrirVinted) onOuvrirVinted([x.p]); }}/>)}</ul>
       <p className="vrm-rm-muet" data-kit-relier="">Publiée ? Désigne la nouvelle dans Republier : le N° la suit.</p>
       <div className="vrm-rm-pied">
         <Bouton variante="secondaire" data-kit-pas-a-pas={n} onClick={onUneParUne}>Pas à pas</Bouton>
@@ -2503,7 +2838,7 @@ function RepublierVinted({ annonces: toutes, publier, refaire = null, reprendre 
               {/* (30 oct.) Cinq curseurs toujours dépliés pour un réglage rare : repliés. */}
               <details className="vrm-repli" data-republier-retouche={regNeutre ? 'non' : 'oui'}>
                 <summary style={summ}>{regNeutre ? 'Photos telles quelles · retoucher' : 'Photos retouchées · modifier'}</summary>
-                {CURSEURS_PHOTO.map((c) => curseur(c.l, c.cle, c.min, c.max, c.pas))}
+                {CURSEURS_PHOTO.map((c) => curseur(c.l, c.cle, c.min, c.max, pasCurseur(c)))}
                 {(presets.length > 0 || !regNeutre) && <div className="vrm-b-rangee" style={{ justifyContent: 'flex-start', marginTop: 4 }}>
                   {presets.map((p) => <Bouton key={p.nom} className="vrm-b-petit" data-republier-preset={p.nom} onClick={() => setReg({ ...REPUB_REG_DEF, ...p.r })}>{p.nom}</Bouton>)}
                   {!regNeutre && <Bouton variante="discret" data-republier-reglage-zero onClick={() => setReg({ ...REPUB_REG_DEF })}>Photos d'origine</Bouton>}

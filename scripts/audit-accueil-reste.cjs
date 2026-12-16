@@ -27,7 +27,7 @@ const RACINE = path.join(__dirname, '..');
 const sansCom = (s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ').split('\n').map((l) => (/^\s*\/\//.test(l) ? '' : l.replace(/(^|[^:'"`\\])\/\/\s.*$/, '$1'))).join('\n');
 const MODULES = ['src/accueilReste/aides.js', 'src/accueilReste/cartonsNumeros.js', 'src/accueilReste/trouveChezToi.js', 'src/accueilReste/visiteEcrans.js', 'src/accueilReste/glossaire.js',
   'src/accueilReste/conseilDuJour.js', 'src/accueilReste/essaiBilan.js', 'src/accueilReste/appelBienvenue.js', 'src/numeroEcrit.js', 'src/accueil/tempsGagne.js', 'api/_lib/appel-bienvenue.js',
-  'api/_lib/cle.js', 'api/_lib/fetch-delai.js', 'src/i18n/langues/fr/accueilReste.js'];
+  'api/_lib/cle.js', 'api/_lib/fetch-delai.js', 'api/_lib/essai-regle.js', 'src/i18n/langues/fr/accueilReste.js'];
 
 async function verifier(racine, { muet = false, mutation = null } = {}) {
   let ko = 0;
@@ -76,7 +76,9 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   dit(K.propositionCartons({ apercu: ap, reglage: null, poolVide: true, reprenable, exemple: true }).etat === 'cachee', 'N15 jamais en mode exemple');
   // Le branchement : la numérotation d'App.jsx (l'effet qui donne les N°).
   const iEff = appC.indexOf('const retenueCartons = retenirNumerosNeufs(');
-  const iRet = appC.indexOf('if (!num && retenueCartons) continue;');
+  // (14 déc., numeros-partout — Julien : « on ne doit pas retrouver une annonce sans numéro ») la retenue garde 24 h au plus
+  // (`echuQ`, src/numeroPartout.js) : la ligne peut porter `&& !echuQ(it)`, jamais disparaître.
+  const iRet = Math.max(appC.indexOf('if (!num && retenueCartons) continue;'), appC.indexOf('if (!num && retenueCartons && !echuQ(it)) continue;'));
   const iProch = appC.indexOf('if (!num) num = prochainLibre(taken, takenK, prefNum);');
   dit(iEff > 0 && iRet > iEff && iProch > iRet, 'N16 App.jsx : sous la retenue, la numérotation saute le N° NEUF (avant `prochainLibre`)');
   // (16 nov., audits-vert-main) Depuis le 15 nov. (<republie-telephone>), le N° écrit d'une fiche du MÊME compte
@@ -156,6 +158,16 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   dit(E.bilanEssai({ abo: { statut: 'active', finEssai: fin }, imprimes, suivis, maintenant: MAINT }) === null && E.bilanEssai({ abo: null, imprimes, suivis }) === null, 'E3 pas en essai, ou pas su ⇒ aucune carte');
   const bp = E.bilanEssai({ abo, imprimes, suivis: null, maintenant: MAINT });
   dit(bp.colis === null && bp.partiel === true && bp.minutes === E.arrondiMinutes(2 * 100), 'E4 une lecture ratée ⇒ « — » et « au moins », jamais 0');
+  // (15 déc., essai de 3 jours) Le DÉBUT lu chez Stripe fait la fenêtre ; sans lui, à 3 jours ou moins de la fin, rien n'est
+  // deviné : la fenêtre la plus courte (3 j) et « au moins ».
+  const fin3 = new Date(MAINT + 2 * JOUR).toISOString();
+  const b3 = E.bilanEssai({ abo: { statut: 'trialing', finEssai: fin3, debutEssai: new Date(MAINT - 1.2 * JOUR).toISOString() }, imprimes, suivis, maintenant: MAINT });
+  const b7 = E.bilanEssai({ abo: { statut: 'trialing', finEssai: fin3, debutEssai: new Date(MAINT - 5 * JOUR).toISOString() }, imprimes: { ...imprimes, c: new Date(MAINT - 4 * JOUR).toISOString() }, suivis, maintenant: MAINT });
+  const bx = E.bilanEssai({ abo: { statut: 'trialing', finEssai: fin3 }, imprimes, suivis, maintenant: MAINT });
+  dit(b3 && b3.bordereaux === 1 && b3.partiel === false && E.periodeEssai({ statut: 'trialing', finEssai: fin3, debutEssai: new Date(MAINT - JOUR).toISOString() }, MAINT).duree === 3
+    && b7 && b7.bordereaux === 3 && E.periodeEssai({ statut: 'trialing', finEssai: fin3, debutEssai: new Date(MAINT - 5 * JOUR).toISOString() }, MAINT).duree === 7
+    && bx && bx.partiel === true && E.periodeEssai({ statut: 'trialing', finEssai: fin3 }, MAINT).duree === null,
+    'E7 essai de 3 jours : le début LU (Stripe) fait la fenêtre ; un essai de 7 jours d’avant garde ses 7 jours ; sans début, « au moins », aucune durée devinée', [b3, b7, bx]);
   dit(/essai\.estime/.test(lire('src/accueilReste/AccueilReste.jsx')) && /estimation/i.test(FR['essai.regle']) && /\{b\}/.test(FR['essai.regle']), 'E5 la carte dit « estimé » et sa règle (repli « Comment c’est estimé »)');
   dit(/select=suivi:meta->>suivi,at:meta->>receivedAt/.test(lire('src/accueilReste/AccueilReste.jsx')), 'E6 les colis suivis sont lus PROJETÉS (jamais `select=data`)');
 

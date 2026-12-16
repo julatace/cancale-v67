@@ -3,7 +3,7 @@
 // Règles et textes : src/importDepart.js. Deux places :
 //   · Ma journée (`variante="journee"`) : une barre fine par compte en cours,
 //     en pause, arrêté, ou fini depuis moins d'un jour. Rien sinon.
-//   · Paramètres → Mes comptes (`variante="reglages"`) : chaque compte Vinted,
+//   · Paramètres → Plateformes → Mes comptes (`variante="reglages"`) : chaque compte Vinted,
 //     son état, et « Tout récupérer » pour le compte ouvert sur vinted.fr.
 // Une lecture projetée (jamais `select=data`), relue quand l'extension le dit
 // (`vrm:ext` quoi='import'), au retour sur l'écran, et chaque minute en cours.
