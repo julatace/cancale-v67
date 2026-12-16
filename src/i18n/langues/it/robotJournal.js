@@ -108,7 +108,7 @@ export default {
   "rj.s.pause": "Pausa",
   "rj.s.retrait": "Ritiro",
   "rj.s.prix": "Prezzo",
-  "rj.s.autre": "Azione",
+  "rj.s.action": "Azione",
   "rj.l.ventes": "Vendite",
   "rj.l.achats": "Acquisti",
   "rj.l.bordereaux": "Etichette",

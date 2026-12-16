@@ -11,6 +11,7 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
     it: ['Il robot dice cosa sta facendo ora', 'Toccalo: pausa e ora, coda, cosa ha fatto.'],
     de: ['Der Roboter sagt, was er gerade tut', 'Tippe ihn an: Pause und Uhrzeit, Warteschlange, was er tat.'],
+  },
   'repub-relie-par': {
     en: ['The robot says what links the No.', 'Watermark, photo, listing, e-mail or you: said on the listing.'],
     es: ['El robot dice qué vincula el N.º', 'Marca de agua, foto, anuncio, correo o tú: dicho en el anuncio.'],

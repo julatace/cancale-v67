@@ -222,7 +222,8 @@ export function rjTexte(p, traduire, locale, maintenant) {
   const v = Object.assign({}, p.v || {});
   if (v.h != null) { v.h = rjHeure(v.h, locale, maintenant); if (!v.h) return ''; }
   const tx = (k, vv) => { const t = traduire('rj.' + k, vv); return typeof t === 'string' && t && t !== 'rj.' + k ? t : ''; };
-  if (v.s != null) { v.s = tx('s.' + v.s); if (!v.s) return ''; }
+  // (la sorte « autre » se dit par la clé `rj.s.action` : « autre » est lu au démarrage de l'app par un gabarit voisin)
+  if (v.s != null) { v.s = tx('s.' + (v.s === 'autre' ? 'action' : v.s)); if (!v.s) return ''; }
   if (v.l != null) { v.l = tx('l.' + v.l); if (!v.l) return ''; }
   const r = v.r; delete v.r;
   let t = tx(p.cle, v);

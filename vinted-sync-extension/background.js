@@ -51220,7 +51220,7 @@ ${desc}`);
       return typeof t2 === "string" && t2 && t2 !== "rj." + k ? t2 : "";
     };
     if (v2.s != null) {
-      v2.s = tx("s." + v2.s);
+      v2.s = tx("s." + (v2.s === "autre" ? "action" : v2.s));
       if (!v2.s) return "";
     }
     if (v2.l != null) {
@@ -51347,7 +51347,7 @@ ${desc}`);
     "s.pause": "Pause",
     "s.retrait": "Retrait",
     "s.prix": "Prix",
-    "s.autre": "Action",
+    "s.action": "Action",
     "l.ventes": "Ventes",
     "l.achats": "Achats",
     "l.bordereaux": "Bordereaux",
@@ -51497,7 +51497,7 @@ ${desc}`);
     "s.pause": "Pause",
     "s.retrait": "Withdrawal",
     "s.prix": "Price",
-    "s.autre": "Action",
+    "s.action": "Action",
     "l.ventes": "Sales",
     "l.achats": "Purchases",
     "l.bordereaux": "Labels",
@@ -51647,7 +51647,7 @@ ${desc}`);
     "s.pause": "Pausa",
     "s.retrait": "Retirada",
     "s.prix": "Precio",
-    "s.autre": "Acción",
+    "s.action": "Acción",
     "l.ventes": "Ventas",
     "l.achats": "Compras",
     "l.bordereaux": "Etiquetas",
@@ -51797,7 +51797,7 @@ ${desc}`);
     "s.pause": "Pausa",
     "s.retrait": "Ritiro",
     "s.prix": "Prezzo",
-    "s.autre": "Azione",
+    "s.action": "Azione",
     "l.ventes": "Vendite",
     "l.achats": "Acquisti",
     "l.bordereaux": "Etichette",
@@ -51947,7 +51947,7 @@ ${desc}`);
     "s.pause": "Pause",
     "s.retrait": "Rücknahme",
     "s.prix": "Preis",
-    "s.autre": "Aktion",
+    "s.action": "Aktion",
     "l.ventes": "Verkäufe",
     "l.achats": "Käufe",
     "l.bordereaux": "Etiketten",
