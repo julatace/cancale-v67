@@ -177,6 +177,8 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
         J.dit(vue, 'J8 le tableau tient dans sa carte', !deb2.length, deb2.join(' '));
         const coupees = await pg.evaluate(() => [...document.querySelectorAll('[data-aj-periode="jour"] .n-aj-det th, [data-aj-periode="jour"] .n-aj-det td')].filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent.trim()));
         J.dit(vue, 'J8 aucun chiffre ni en-tête coupé (« … »)', !coupees.length, JSON.stringify(coupees));
+        const motsCoupes = await pg.evaluate(() => { const out = []; for (const th of document.querySelectorAll('[data-aj-periode="jour"] .n-aj-det thead th')) { const w = document.createTreeWalker(th, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const re = /\S+/g; let m; while ((m = re.exec(n.data))) { const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); const lignes = new Set([...r.getClientRects()].filter((x) => x.width > 0).map((x) => Math.round(x.top))); if (lignes.size > 1) out.push(m[0]); } } } return out; });
+        J.dit(vue, 'J8 aucun mot d’en-tête coupé en deux (« moyenn / e »)', !motsCoupes.length, JSON.stringify(motsCoupes));
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.locator('[data-aj-periode="jour"] [data-aj-det]').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await pg.waitForTimeout(400); await pg.screenshot({ path: path.join(SHOTS, `achats-journee-${vue}-detail.png`) }); }
       }
       const bA = pg.locator('[data-aj-periode="jour"] [data-aj-qui="achats"]').first(); await touche(bA);
