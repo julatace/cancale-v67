@@ -56,6 +56,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'essai-trois-jours', date: '2026-12-15', titre: 'Essai gratuit : trois jours', phrase: 'Un essai déjà commencé garde sa date de fin.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'] },
   { id: 'telephone-ou-ordinateur', date: '2026-12-15', titre: 'Téléphone ou ordinateur : qui fait quoi', phrase: 'Paramètres, Aide : ce que fait chaque appareil.', tab: 'settings', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-reglage-telephone-ordinateur]' },
   { id: 'combien-je-declare', date: '2026-12-15', titre: 'Combien je déclare ? Une page à partager', phrase: 'Calculette sans compte : vrm.center/combien-je-declare.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
+  { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., relier-en-vente) docs/passation/2026-12-15-relier-en-vente.md : relier propose d'abord les articles en vente ; les vendus, repliés, disent quoi supprimer.
   { id: 'relier-en-vente', date: '2026-12-15', titre: 'Relier : d’abord les articles en vente', phrase: 'Les vendus sont rangés à part et disent quoi supprimer.', tab: 'leboncoin', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay', 'vestiaire'], cible: '[data-liaison-groupe-ouvrir]' },
   // (15 déc., revue-parfaite-b) docs/passation/2026-12-15-revue-parfaite-b.md : la colonne N° d'Annonces réservée, les prix ne bougent plus.
