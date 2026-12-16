@@ -3183,7 +3183,8 @@ export async function traiterEmail(req, res) {
             await repondre(res, 200, { ok: true, type: 'expedition-vestiaire', productId: rg.id, change: !!rg.change });
             return;
           }
-          if (rg && rg.statut === 'aucune' && await traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now)) return;
+          // Aucune de SES ventes : « votre commande / order » peut être un de SES achats (son chemin) ; « votre article » reste ici.
+          if (rg && rg.statut === 'aucune' && /\b(?:commande|order|achat|purchase)\b/i.test(String(subject || '')) && await traiterAchatEmail(res, corpsBrut, mail, corpsTexte, now)) return;
         }
         const raison = ex.ok ? ((rg && rg.raison) || 'expédition : aucune vente reconnue') : ex.raison;
         await garderInconnu(corpsBrut, mail, 'Vestiaire : ' + raison, '', true);
