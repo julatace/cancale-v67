@@ -16,6 +16,7 @@
 //    M  la marque posée APRÈS le réglage se RELIT sur le JPEG 0,95 final (1,5° et 5°, les 4 formats) ;
 //    A  trois articles, trois identifiants : chaque jeu de photos relu donne SON identifiant, jamais celui d'un autre ;
 //    I  la marque SEULE n'éclaircit pas : écart de luminance moyenne < 0,5 niveau, PSNR ≥ 42 dB (dit) ;
+//    N  sans choix posé : « Aucune » (app et extension), la photo sortie = l'original ; « Aucune » en tête des retouches ;
 //    P  chaque retouche proposée (`RETOUCHES_PHOTO`) : modérée, bord plein, noir jamais éclairci, filigrane RELU.
 //  Captures (SHOTS, défaut : dossier temporaire) : avant / après côte à côte (`repub-photos-avant-apres-<format>.png`).
 //  `--src <arbre>` : juge une autre copie (§6.1 : `git archive origin/main | tar -x -C /tmp/x`, puis `--src /tmp/x`).
@@ -175,6 +176,22 @@ const CLE = crypto.randomBytes(32).toString('hex');
         }
         out.invisible.push({ nom, dLum: Math.round((l1 - l0) / (w * h) * 1000) / 1000, psnr: Math.round(10 * Math.log10(255 * 255 / (se / n)) * 10) / 10 });
       }
+      // N (16 déc., Julien : « Retouches à Aucune ») : sans choix posé, le réglage est NEUTRE (« Aucune » : ni lumière, ni
+      // contraste, ni rotation, ni zoom) — l'app (`reglagesAOuverture` sans rien de rangé) et l'extension (`reglagesPhotoSurs`
+      // sans réglage) ; la photo dessinée = l'original (pixel pour pixel à 1 niveau près ; l'extension : un JPEG de même lumière).
+      out.neutre = null;
+      if (typeof R.reglagesAOuverture === 'function') {
+        const [, w, h] = FORMATS[1];
+        const src = photo(w, h, 3); const img = await charger(src); const d0 = src.getContext('2d').getImageData(0, 0, w, h).data;
+        const def = R.reglagesAOuverture(null, null).photo; const cv = await reglee(img, w, h, def);
+        const d1 = cv.getContext('2d').getImageData(0, 0, w, h).data; let mx = 0;
+        for (let i = 0; i < d0.length; i += 4) for (let c = 0; c < 3; c++) mx = Math.max(mx, Math.abs(d1[i + c] - d0[i + c]));
+        const ex = X.reglagesPhotoSurs(null);
+        const blobSrc = await new Promise((ok) => src.toBlob(ok, 'image/png'));
+        const b = await X.photoReglee(blobSrc, ex); const bm = await createImageBitmap(b);
+        const ce = document.createElement('canvas'); ce.width = bm.width; ce.height = bm.height; ce.getContext('2d').drawImage(bm, 0, 0);
+        out.neutre = { def, neutreApp: R.photoNeutre(def), ecartMax: mx, ext: { rot: ex.rot, bright: ex.bright, contrast: ex.contrast, sat: ex.sat, zoom: ex.zoom, crop: ex.crop, cadre: ex.cadre }, dLumExt: Math.round((lum(ce) - lum(src)) * 1000) / 1000, premiere: R.RETOUCHES_PHOTO && R.RETOUCHES_PHOTO[0] && R.RETOUCHES_PHOTO[0].cle };
+      }
       // A : trois articles, trois identifiants, trois jeux de 2 photos — chaque photo relue donne SON identifiant.
       const ids = [101 + Math.floor(Math.random() * 9000), 20000 + Math.floor(Math.random() * 9000), 50000 + Math.floor(Math.random() * 9000)];
       const lus = [];
@@ -228,6 +245,10 @@ const CLE = crypto.randomBytes(32).toString('hex');
       dit(x.lu === x.id, `P « ${x.cle} » : le filigrane se relit sur la photo finale (${x.lu} = ${x.id})`);
     }
     for (const x of res.invisible || []) dit(Math.abs(x.dLum) < 0.5 && x.psnr >= 42, `I ${x.nom} : la marque seule n’éclaircit pas (écart de luminance ${x.dLum}, PSNR ${x.psnr} dB)`);
+    const nt = res.neutre;
+    dit(!!nt && nt.neutreApp && nt.ecartMax <= 1, 'N sans choix posé, l’app dessine la photo telle quelle (« Aucune »)', nt ? { def: nt.def, ecartMax: nt.ecartMax } : 'reglagesAOuverture absent');
+    dit(!!nt && nt.ext.rot === 0 && nt.ext.bright === 1 && nt.ext.contrast === 1 && nt.ext.sat === 1 && nt.ext.zoom === 1 && nt.ext.crop === 'aucun' && !nt.ext.cadre && Math.abs(nt.dLumExt) < 0.5, 'N sans choix posé, l’extension envoie la photo sans retouche (même lumière)', nt ? { ext: nt.ext, dLum: nt.dLumExt } : '');
+    dit(!!nt && nt.premiere === 'aucune', 'N « Aucune » est la première retouche proposée (un toucher)', nt && nt.premiere);
     const ar = res.articles || [];
     dit(ar.length === 6 && ar.every((x) => x.lu === x.attendu) && new Set(ar.map((x) => x.attendu)).size === 3, 'A trois articles : chaque photo relue donne SON identifiant, jamais celui d’un autre', ar);
     for (const [nom, u] of Object.entries(res.captures)) { const f = path.join(SHOTS, `repub-photos-avant-apres-${nom.replace(':', 'x')}.png`); fs.writeFileSync(f, Buffer.from(u.split(',')[1], 'base64')); console.log('    capture : ' + f); }

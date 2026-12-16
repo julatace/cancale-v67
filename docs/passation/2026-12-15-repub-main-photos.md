@@ -153,3 +153,8 @@ src/ecrans/PhotoEditor.jsx · src/republierCompteur.js · src/republier-feuille.
   trancher.
 - Banc `repub-photos-bords.cjs`, contrôle **I** ajouté (la marque seule : écart < 0,5 niveau, PSNR ≥ 42 dB, dit) ;
   le banc est ROUGE sur origin/main (97 rouges : bords, zoom) et vert sur la branche.
+- **« Retouches à Aucune » (sa décision du 16 déc.)** : sans choix posé, c'est déjà « Aucune » partout (app :
+  `PHOTO_NEUTRE` via `reglagesAOuverture` ; extension : `RECREER_DEF`) — aucun code changé, un choix rangé n'est jamais
+  réécrit. « Aucune » est la première vignette de la rangée « Retouche » (Annonces → ⋯ de l'article → Republier → « À la
+  main » → étape Photos). Banc des bords, contrôle **N** : défaut neutre (app : sortie = original à 0 niveau ; extension :
+  même lumière), « Aucune » en tête.
