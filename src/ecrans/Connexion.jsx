@@ -11,7 +11,7 @@ import { langueNavigateur, LANGUES_COMPTE } from '../langueCompte.js';
 import { tr, langueCourante } from '../i18n/index.js';
 import { noterLienDemande } from '../lienEmail.js';
 // (16 déc., securite-connexion) UNE règle du mot de passe (10 signes, lettres et chiffres, pas un des plus courants).
-import { MDP_MIN, raisonMotDePasse, CLE_RAISON } from '../auth/regleMotDePasse.js';
+import { MDP_MIN, raisonMotDePasse, CLE_RAISON, REGLES_AFFICHEES } from '../auth/regleMotDePasse.js';
 import { compteInconnuOtp } from '../auth/reponsesNeutres.js';
 import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, Bouton, BrandMark, C, CLOISONNE, DOCS_LEGAUX, Icon, MAIL_QUOTA, NAV, OAUTH_PROVIDERS, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, RECOVERY_PENDING, SCHEMA_MESURE, THEMES, VrmLogo, __lier, __lierConnexion, __lierRetourPerime, authCall, authSetPassword, authSignOut, avecRetour, delaiDemandeEmail, enTeteSession, etatMfa, loadAuthSettings, mapMailError, erreurAuthLisible, mfaLireFacteurs, mfaVerifierCodeParmi, oauthStart, nomFournisseurOAuth, oublierLierConnexion, providerEnabled, save, sessionFrom, sondeLectureSansCompte, texteDelaiEmail, totpNoms, useSecondesRestantes, writeSession } from '../App.jsx';
 
@@ -778,8 +778,7 @@ function AuthScreen() {
             </div>
           )}
           {(mode==='up'||mode==='newpw') && <ul id="vrm-cx-regles" className="vrm-cx-regles" aria-label={tr('auth.regles.label')}>
-            <li data-valide={pw.length>=MDP_MIN}>{tr('auth.regles.longueur', { n: MDP_MIN })}</li>
-            <li data-valide={/[\p{L}]/u.test(pw)&&/[\p{N}]/u.test(pw)}>{tr('auth.regles.melange')}</li>
+            {REGLES_AFFICHEES.map(r=><li key={r.id} data-regle={r.id} data-valide={r.ok(pw)}>{tr(r.cle, { n: MDP_MIN })}</li>)}
           </ul>}
 
           {mode!=='newpw' && <CaptchaConnexion etat={captcha}/>}

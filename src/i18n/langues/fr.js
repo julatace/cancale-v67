@@ -721,7 +721,7 @@ export default {
   "auth.reessaieDans": "Réessaie dans {s} s",
   "auth.regles.longueur": "{n} caractères minimum",
   "auth.regles.label": "Conditions du mot de passe",
-  "auth.regles.melange": "Mélange de caractères",
+  "auth.regles.lettresChiffres": "Lettres et chiffres",
   "auth.renvoyerDans": "Renvoyer dans {s} s",
   "auth.renvoyerEmail": "Renvoyer l’e-mail",
   "auth.sansCompte.creer": "Créer un nouveau compte avec {nom}",

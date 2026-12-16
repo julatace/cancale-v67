@@ -32,6 +32,17 @@ const TROP_COURANTS = new Set([
   'jordan1234', 'jordan12345', 'football12', 'football123', 'marseille13', 'loulou1234', 'nicolas123',
 ]);
 
+// Au moins une lettre ET un chiffre (toutes langues : \p{L}, \p{N}).
+export const lettresEtChiffres = (p) => /[\p{L}]/u.test(String(p || '')) && /[\p{N}]/u.test(String(p || ''));
+
+// Les conditions AFFICHÉES sous le champ (inscription, nouveau mot de passe) : le texte
+// et le contrôle viennent d'ici, comme MDP_MIN — l'écran ne peut pas dire autre chose
+// que ce que la règle exige (`audit-securite-connexion` §B).
+export const REGLES_AFFICHEES = [
+  { id: 'longueur', cle: 'auth.regles.longueur', ok: (p) => String(p || '').length >= MDP_MIN },
+  { id: 'lettres-chiffres', cle: 'auth.regles.lettresChiffres', ok: lettresEtChiffres },
+];
+
 const minuscules = (s) => String(s || '').toLowerCase();
 
 // `null` si le mot de passe convient, sinon la raison (une clé stable) :
@@ -40,7 +51,7 @@ export function raisonMotDePasse(p, email = '') {
   if (typeof p !== 'string') return 'court';
   if (p.length < MDP_MIN) return 'court';
   if (new TextEncoder().encode(p).length > MDP_MAX) return 'long';
-  if (!/[\p{L}]/u.test(p) || !/[\p{N}]/u.test(p)) return 'melange';
+  if (!lettresEtChiffres(p)) return 'melange';
   const m = minuscules(p);
   if (TROP_COURANTS.has(m)) return 'courant';
   // Un seul signe répété (« aaaaaaaaa1 ») ou une suite simple ne protège rien.
