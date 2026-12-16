@@ -257,9 +257,9 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   }
   for (const [k, v] of Object.entries(fr)) if (/\bpaires?\b/i.test(v)) ko('T1', `« ${k} » dit « paire »`);
   // (15 déc., Julien) La date qui compte est celle où l'argent est REÇU (commande finalisée, argent dans le porte-monnaie),
-  // jamais le virement vers la banque : aucun « versement » dans les textes (sauf le nom légal « versement libératoire »).
+  // jamais le virement vers la banque : aucun « versement » dans les textes — pas même « versement libératoire » (16 déc. : « impôt libératoire », « option libératoire »).
   const VERSEMENT = { fr: /\bvers(ement|é|ée|és|e)\b/i, en: /\bpay(out|s out|ing out)\b|\bpaid out\b/i, es: /\bd[ií]a del pago\b|\blo que pagan\b/i, it: /\bversament|\bversano\b/i, de: /Auszahlung|ausgezahlt/i };
-  for (const lg of LANGUES) if (T[lg]) for (const [k, v] of Object.entries(T[lg])) if (VERSEMENT[lg].test(String(v).replace(/versement libératoire/gi, ''))) ko('T1', `${lg} : « ${k} » parle de versement (la date est celle où l’argent est reçu)`);
+  for (const lg of LANGUES) if (T[lg]) for (const [k, v] of Object.entries(T[lg])) if (VERSEMENT[lg].test(String(v))) ko('T1', `${lg} : « ${k} » parle de versement (la date est celle où l’argent est reçu)`);
   ok(/document\.title = tr\('cd\.titrePage'\)/.test(page) && /meta\[name="description"\]/.test(page) && /tr\('cd\.description'\)/.test(page), 'P1', 'le titre ou la description de la page ne sont pas posés');
 
   // ── A2 : dans l'app (Argent → Déclarer), le même montant SITE PAR SITE, lu sur chaque site, rien à saisir ──
