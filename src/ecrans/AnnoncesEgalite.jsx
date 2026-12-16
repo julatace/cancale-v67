@@ -32,6 +32,7 @@ import { lazySur } from '../chargementSur.js';
 import { tr } from '../i18n/index.js';
 import { poserArticlesSneakers, poserPreselectionSneakers } from '../sneakers/stockage.js';   // (28 nov., lot sneakers-cote)
 import VueAnnonces, { FeuilleFait } from '../natif/ecrans/Annonces.jsx';
+import { BrouillonsAValider } from '../agir/BrouillonsAValider.jsx';   // (15 déc., republier-modes) « Brouillon prêt · à valider »
 // (29 nov., lot en-attente) le dossier « En attente de publication » : chargé à la demande, en tête de la liste.
 import { ouvrirPreparerPhotos } from '../enAttente/preparer.js';   // (1er déc., lot debutant-1) « Publier un article » = un nouvel article
 const DossierEnAttente = lazySur(() => import('../enAttente/EnAttente.jsx'));
@@ -383,8 +384,15 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
     const g = (e) => { const d = e && e.detail; if (d && d.type === 'maj') setTic((t) => t + 1); };
     // Une lecture arrivée après sa borne (`borneLecture`) : une relecture, une seule à la fois (le minuteur les regroupe).
     let tr2 = 0; const h = () => { clearTimeout(tr2); tr2 = setTimeout(() => setTic((t) => t + 1), 300); };
-    window.addEventListener('vrm:save', f); window.addEventListener('vrm:ext', g); window.addEventListener(EVT_RELIRE_ANNONCES, h);
-    return () => { clearTimeout(tr2); window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:ext', g); window.removeEventListener(EVT_RELIRE_ANNONCES, h); };
+    // (16 déc., Julien : « comment l'app sait, sans que je recharge, que la vente par mail c'est le bon article et le retire des
+    // annonces en ligne ? ») Un e-mail de VENTE rangé par le serveur (`email_sale_*`) fait signe (`ventesmail`, src/tempsReel.js) :
+    // l'écran relit les e-mails de vente SANS la garde de 60 s, puis se relit — l'annonce que l'e-mail désigne par SON image
+    // (src/venteMailAnnonce.js, jamais le titre) sort d'« En ligne » à l'écran ouvert. Avant : seulement au prochain montage.
+    let mortN = false;
+    const n = (e) => { const d = e && e.detail; if (!d || !Array.isArray(d.quoi) || !d.quoi.some((q) => q && q.quoi === 'ventesmail')) return;
+      Promise.resolve(lireVentesEmail(0)).catch(() => null).then(() => { if (!mortN) h(); }); };
+    window.addEventListener('vrm:save', f); window.addEventListener('vrm:ext', g); window.addEventListener(EVT_RELIRE_ANNONCES, h); window.addEventListener('vrm:neuf', n);
+    return () => { mortN = true; clearTimeout(tr2); window.removeEventListener('vrm:save', f); window.removeEventListener('vrm:ext', g); window.removeEventListener(EVT_RELIRE_ANNONCES, h); window.removeEventListener('vrm:neuf', n); };
   }, []);
   // (21 nov., prio-recherche) Le seuil de « Dorment » EST l'âge mini d'« À republier » (une règle, un réglage) : un état, relu
   // de cet appareil, réécrit sur SON choix (dans la feuille des réglages d'« À republier »).
@@ -873,7 +881,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
       // (19 nov., fiche directe) Un toucher sur un article numéroté ouvre SA fiche complète (par son N°, l'identité de l'article).
       onFiche={ouvrirFicheArticle}
       // (9 déc., maquette v4 02-04) Au téléphone, les baisses proposées passent dans « ⋯ » (leur feuille) ; Filtres lit les sites et comptes.
-      enAttente={<>{carteBaisses}<React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
+      // (15 déc., republier-modes) « Brouillon prêt · à valider » : les brouillons « En ligne → brouillon » qui attendent SON « Valider ».
+      enAttente={<>{carteBaisses}<BrouillonsAValider lireTout={lireTout} askConfirm={askConfirm} euros={(n) => fmt(n)}/><React.Suspense fallback={<PlaceDossier/>}><DossierEnAttente/></React.Suspense></>}
       sc={{ sites: sitesBarre, choixSites: sitesP, onSites: poserSites, comptes: optionsComptesA, choixComptes: comptesP, onComptes: poserComptes }}
       baisses={{ n: baisses.length, contenu: carteBaisses }} seuilDort={seuil}
       onEcranSite={onEcranSite} ecransRelies={ecransRelies} limites={limites} manque={manque}

@@ -351,6 +351,9 @@ self.addEventListener('notificationclick', event => {
   // la même forme que src/avisNegatif.js, RE_LIEN_AVIS) s'ouvre tel quel, dans une fenêtre
   // à lui — l'app ouverte n'y peut rien (elle ne sait aller que vers ses écrans).
   if (/^https:\/\/www\.vinted\.[a-z]{2,3}(\.[a-z]{2})?\/member\/\d{1,20}\?tab=feedback$/.test(url)) { event.waitUntil(clients.openWindow(url)); return; }
+  // (15 déc., lot publier-prepare-robot) « N° 12 en ligne » : le lien de L'ANNONCE, refait par le serveur depuis le site et
+  // son identifiant (api/_lib/enligne-notif.js, lienAnnonceEnLigne) — ces trois formes seulement.
+  if (/^https:\/\/(www\.vinted\.fr\/items\/\d{4,15}|www\.leboncoin\.fr\/ad\/x\/\d{6,15}|fr\.vestiairecollective\.com\/[\w-]{1,40}\.shtml)$/.test(url)) { event.waitUntil(clients.openWindow(url)); return; }
   event.waitUntil((async () => {
     // (11 nov., lot app-installable) Seule une fenêtre de L'APP (la coquille `/`)
     // sait sauter d'écran : une page statique ouverte (aide, CGU, statut) ne

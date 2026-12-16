@@ -28,6 +28,7 @@ import { useOrdinateur } from '../natif/Coque.jsx';
 import FavorisTableau from './FavorisTableau.jsx';
 import RobotAgent from './RobotAgent.jsx';   // (15 déc., `robotfavoris`) la phrase du robot de vinted.fr, dite ici aussi
 import { lazySur } from '../chargementSur.js';
+import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 // (8 déc., ext. 5.580 `modelestirage`) SES modèles de messages (plusieurs, au hasard ; variables au curseur ; aperçu vrai).
 const ModelesFavoris = lazySur(() => import('./ModelesFavoris.jsx'));   // un morceau qui rate : relancé, jamais un écran blanc (audit-ouverture)
 
@@ -107,6 +108,12 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   const [luLe, setLuLe] = React.useState(undefined);
   const [refus, setRefus] = React.useState(null);   // (7 déc., revue n° 53) le dernier geste REFUSÉ : sa raison, dite
   const suivi = useSuiviCommande(cmd);
+  // (15 déc., reprise-partout) Le compte choisi et l'envoi SUIVI reviennent après un rechargement : la commande est RELUE dans la
+  // file (`useSuiviCommande`), jamais redéposée.
+  const listeIds = liste.map((c) => String(c.uid)).join(',');
+  useFeuilleEtat('favoris', uid && (uidChoisi || cmd) ? { uid: String(uid), cmd: cmd || '' } : null, (p) => {
+    if (!listeIds.split(',').includes(p.uid)) return false;
+    setUid(p.uid); if (p.cmd) setCmd(p.cmd); return true; }, { pret: liste.length > 0 });
 
   // ⚠️ (7 déc., lot reglages-donnees) Le compte AFFICHÉ, lu après chaque attente : une réponse arrivée pour l'ANCIEN compte
   //    (il a touché une autre pastille entre-temps) est jetée — jamais les favoris d'un compte sous le nom d'un autre.
@@ -208,7 +215,8 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
             </div>
           ) : null}
           <div className="vfp-tete" role="status" aria-live="polite">
-            <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span>
+            {/* (15 déc., revue parfaite C) Favoris pas lus (ou en lecture) : jamais « 0 à contacter » — « rien lu » ne vaut pas « rien » (§5). */}
+            {p.total || !(p.pasSu || p.lecture) ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span> : null}
             {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
             {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
             {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}
@@ -238,7 +246,7 @@ export default function PiloteFavoris({ comptes = [], uidInitial = '', v4 = fals
   // L'état de l'envoi : seulement s'il y en a un (au téléphone d'avant, le compteur vide reste) ; la raison d'un geste éteint, UNE fois.
   const etatNoeud = (
     <div className="vfp-tete" role="status" aria-live="polite">
-      {p.total || !ordinateur ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span> : null}
+      {p.total || (!ordinateur && !(p.pasSu || p.lecture)) ? <span className="vfp-pilule vfp-compteur" data-fp-compteur={`${p.fait}/${p.total}`}>{p.total ? tr('fp.compteur', { fait: p.fait, n: p.total }) : tr('fp.compteurVide', { n: p.cochables })}</span> : null}
       {etatTexte ? <span className="vfp-pilule" data-fp-tete={p.etat}>{etatTexte}</span> : null}
       {p.jusqua > maintenant ? <span className="vfp-pilule vfp-rebours" data-fp-rebours="">{rebours(p.jusqua - maintenant)}</span> : null}
       {enCommande ? <span className="vfp-pilule" data-fp-commande={suivi.etat}><span className="vfp-roue" aria-hidden="true"/>{tr('fp.commande.' + suivi.etat)}</span> : null}

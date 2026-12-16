@@ -81,15 +81,20 @@ export function redigerSeuil(d, { langue: lg = 'fr' } = {}) {
 //         recu: { eur, auMoins } | null, dorment: { n, auMoins } | null }
 const TS = {
   fr: { titre: (a, b) => `Ta semaine du ${a} au ${b}`, colis: (n, am) => `${am ? 'au moins ' : ''}${n} colis à envoyer`, rienColis: 'rien à envoyer',
-    vendu: (n, e, am) => `vendu ${am ? 'au moins ' : ''}${e} (${n} vente${n > 1 ? 's' : ''})`, aucune: 'aucune vente', pasLu: 'ventes pas toutes lues' },
+    vendu: (n, e, am) => `vendu ${am ? 'au moins ' : ''}${e} (${n} vente${n > 1 ? 's' : ''})`, aucune: 'aucune vente', pasLu: 'ventes pas toutes lues',
+    benef: (e, c, n) => `bénéfice brut ${e}${c < n ? ` (${c} sur ${n})` : ''}`, gestes: (n) => `${n} geste${n > 1 ? 's' : ''} à faire`, autres: (n) => `+${n} geste${n > 1 ? 's' : ''}` },
   en: { titre: (a, b) => `Your week, ${a} – ${b}`, colis: (n, am) => `${am ? 'at least ' : ''}${n} parcel${n > 1 ? 's' : ''} to send`, rienColis: 'nothing to send',
-    vendu: (n, e, am) => `sold ${am ? 'at least ' : ''}${e} (${n} sale${n > 1 ? 's' : ''})`, aucune: 'no sale', pasLu: 'sales not all read' },
+    vendu: (n, e, am) => `sold ${am ? 'at least ' : ''}${e} (${n} sale${n > 1 ? 's' : ''})`, aucune: 'no sale', pasLu: 'sales not all read',
+    benef: (e, c, n) => `gross profit ${e}${c < n ? ` (${c} of ${n})` : ''}`, gestes: (n) => `${n} thing${n > 1 ? 's' : ''} to do`, autres: (n) => `+${n} to do` },
   es: { titre: (a, b) => `Tu semana del ${a} al ${b}`, colis: (n, am) => `${am ? 'al menos ' : ''}${n} paquete${n > 1 ? 's' : ''} por enviar`, rienColis: 'nada que enviar',
-    vendu: (n, e, am) => `vendido ${am ? 'al menos ' : ''}${e} (${n} venta${n > 1 ? 's' : ''})`, aucune: 'ninguna venta', pasLu: 'ventas no leídas del todo' },
+    vendu: (n, e, am) => `vendido ${am ? 'al menos ' : ''}${e} (${n} venta${n > 1 ? 's' : ''})`, aucune: 'ninguna venta', pasLu: 'ventas no leídas del todo',
+    benef: (e, c, n) => `beneficio bruto ${e}${c < n ? ` (${c} de ${n})` : ''}`, gestes: (n) => `${n} tarea${n > 1 ? 's' : ''} por hacer`, autres: (n) => `+${n} tarea${n > 1 ? 's' : ''}` },
   it: { titre: (a, b) => `La tua settimana ${a} – ${b}`, colis: (n, am) => `${am ? 'almeno ' : ''}${n} pacc${n > 1 ? 'hi' : 'o'} da spedire`, rienColis: 'niente da spedire',
-    vendu: (n, e, am) => `venduto ${am ? 'almeno ' : ''}${e} (${n} vendit${n > 1 ? 'e' : 'a'})`, aucune: 'nessuna vendita', pasLu: 'vendite non tutte lette' },
+    vendu: (n, e, am) => `venduto ${am ? 'almeno ' : ''}${e} (${n} vendit${n > 1 ? 'e' : 'a'})`, aucune: 'nessuna vendita', pasLu: 'vendite non tutte lette',
+    benef: (e, c, n) => `utile lordo ${e}${c < n ? ` (${c} su ${n})` : ''}`, gestes: (n) => `${n} cos${n > 1 ? 'e' : 'a'} da fare`, autres: (n) => `+${n} da fare` },
   de: { titre: (a, b) => `Deine Woche ${a} – ${b}`, colis: (n, am) => `${am ? 'mindestens ' : ''}${n} Paket${n > 1 ? 'e' : ''} zu versenden`, rienColis: 'nichts zu versenden',
-    vendu: (n, e, am) => `verkauft ${am ? 'mindestens ' : ''}${e} (${n} Verk${n > 1 ? 'äufe' : 'auf'})`, aucune: 'kein Verkauf', pasLu: 'Verkäufe nicht alle gelesen' },
+    vendu: (n, e, am) => `verkauft ${am ? 'mindestens ' : ''}${e} (${n} Verk${n > 1 ? 'äufe' : 'auf'})`, aucune: 'kein Verkauf', pasLu: 'Verkäufe nicht alle gelesen',
+    benef: (e, c, n) => `Bruttogewinn ${e}${c < n ? ` (${c} von ${n})` : ''}`, gestes: (n) => `${n} Aufgabe${n > 1 ? 'n' : ''}`, autres: (n) => `+${n} Aufgabe${n > 1 ? 'n' : ''}` },
 };
 const jourCourtNotif = (ymd, l) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || ''))) return '';
@@ -104,13 +109,29 @@ export function redigerBilanSemaine(d, { langue: lg = 'fr', max = 90 } = {}) {
   const n = (x) => (Number.isInteger(Number(x)) && Number(x) >= 0 ? Number(x) : null);
   const c = d.colis && n(d.colis.n) != null ? d.colis : null;
   const v = d.vendu;
-  const parts = [
-    c ? (c.n > 0 ? s.colis(c.n, !!c.auMoins) : (c.auMoins ? '' : s.rienColis)) : '',
-    v && v.pasLu ? s.pasLu : v && n(v.n) != null ? (v.n > 0 ? s.vendu(v.n, e(v.eur), !!v.auMoins) : s.aucune) : '',
+  // (15 déc., « Bilan du dimanche », choix de Julien) À L'ÉCRAN : vendu, bénéfice brut, les colis, les gestes de la semaine
+  // (leur NOMBRE : l'écran qu'ouvre la notification les nomme), ce qui dort, le reçu. À 90 caractères on garde par
+  // PRIORITÉ (§2.7, la règle du 7 déc. « le geste d'abord ») : les colis à envoyer, puis vendu, bénéfice, gestes, qui
+  // dorment, reçu — chaque morceau ENTIER, jamais coupé. Colis nommés ⇒ les autres gestes disent « +2 gestes ».
+  // Le bénéfice : jamais « au moins » (src/beneficeNoms.js), sa couverture « (4 sur 5) » ; absent ⇒ pas écrit (jamais 0 €).
+  const be = d.benefice && Number.isFinite(Number(d.benefice.eur)) && n(d.benefice.n) > 0 && n(d.benefice.nCout) != null ? d.benefice : null;
+  const ng = n(d.gestes);
+  const colisTxt = c ? (c.n > 0 ? s.colis(c.n, !!c.auMoins) : (c.auMoins ? '' : s.rienColis)) : '';
+  const colisNomme = !!(c && c.n > 0);
+  const P = [   // [priorité, ordre à l'écran, texte]
+    [1, 3, colisNomme ? colisTxt : ''],
+    [2, 1, v && v.pasLu ? s.pasLu : v && n(v.n) != null ? (v.n > 0 ? s.vendu(v.n, e(v.eur), !!v.auMoins) : s.aucune) : ''],
+    [3, 2, be ? s.benef(e(be.eur), be.nCout, be.n) : ''],
+    [4, 4, ng > 0 ? (colisNomme ? (ng > 1 ? s.autres(ng - 1) : '') : s.gestes(ng)) : ''],
+    [5, 5, d.dorment && n(d.dorment.n) > 0 ? t.dorment(d.dorment.n, !!d.dorment.auMoins) : ''],
+    [6, 3, colisNomme ? '' : colisTxt],
     // « Au moins 0 € » ne se dit jamais (§5) : un reçu partiel nul n'est pas écrit.
-    d.recu && Number.isFinite(Number(d.recu.eur)) && !(d.recu.auMoins && !(Number(d.recu.eur) > 0)) ? t.recu(e(d.recu.eur), !!d.recu.auMoins) : '',
-    d.dorment && n(d.dorment.n) > 0 ? t.dorment(d.dorment.n, !!d.dorment.auMoins) : '',
-  ];
+    [7, 6, d.recu && Number.isFinite(Number(d.recu.eur)) && !(d.recu.auMoins && !(Number(d.recu.eur) > 0)) ? t.recu(e(d.recu.eur), !!d.recu.auMoins) : ''],
+  ].filter((x) => x[2]);
+  const pris = [];
+  const joint = (xs) => [...xs].sort((a, b) => a[1] - b[1] || a[0] - b[0]).map((x) => x[2]).join(' · ');
+  for (const x of [...P].sort((a, b) => a[0] - b[0])) if (joint([...pris, x]).length <= max) pris.push(x);
+  const parts = [...pris].sort((a, b) => a[1] - b[1] || a[0] - b[0]).map((x) => x[2]);
   const corps = assembler(parts, max);
   if (!corps) return null;
   return { title: s.titre(a, b), body: corps.charAt(0).toUpperCase() + corps.slice(1), ligne: assembler(parts.slice(0, 2), max - 20) };

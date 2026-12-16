@@ -12,6 +12,7 @@ import { tr } from '../i18n/index.js';
 import { vendReel } from '../profilVendeur.js';   // (11 déc.) les fonctions et exemples de Sneakers : ce qu'il vend VRAIMENT (le mot est « article » pour tous)   // (26 nov.) exemples de Sneakers seulement chez qui vend des sneakers
 import { ETATS_DEPOT, COLIS_DEPOT, CHAMPS_DEPOT, manquesDepot, ordrePhotos, couleursDe } from './regles.js';
 import './preparer.css';
+import { useCategoriesVinted } from '../publier/categoriesVinted.js';   // (15 déc.) la taille jugée sur la grille servie par Vinted
 // (28 nov.) « Relier à un achat » et « Prix minimum accepté » AVANT de déposer (src/publier/AvantPublier.jsx).
 import { BlocAvantPublier, RelierAchatFeuille, useOutilsAchat, reglagesOffres } from '../publier/AvantPublier.jsx';
 import { champsLien, ecritureMini } from '../publier/avantPublier.js';
@@ -41,6 +42,7 @@ export default function PreparerFiche({ fiche, lireStudio, modeles = [], onEnreg
   const [ordre, setOrdre] = React.useState(() => (Array.isArray(d0.photos) ? d0.photos.slice() : null));
   const [couv, setCouv] = React.useState(d0.couverture || '');
   const [dit, setDit] = React.useState('');
+  const CV = useCategoriesVinted([v.categorie]);
   React.useEffect(() => { let mort = false; Promise.resolve(lireStudio ? lireStudio() : null).then((r) => { if (mort) return; setStudio(r && Array.isArray(r.photos) ? r.photos.filter((p) => p && p.id && typeof p.img === 'string') : null); }).catch(() => { if (!mort) setStudio(null); }); return () => { mort = true; }; }, [lireStudio]);
   const poser = (k) => (x) => setV((o) => ({ ...o, [k]: typeof x === 'string' ? x : (x && x.target ? x.target.value : '') }));
   // L'ordre : SON ordre s'il l'a posé, sinon celui du studio ; une photo retirée du studio sort de la liste (jamais remplacée).
@@ -51,7 +53,7 @@ export default function PreparerFiche({ fiche, lireStudio, modeles = [], onEnreg
   const prixN = Number(String(v.prix).replace(',', '.'));
   const ficheVue = { ...f0, ...v, prix: Number.isFinite(prixN) && prixN > 0 ? prixN : null, couleurs: [v.couleur, v.couleur2].filter(Boolean) };
   const propose = descriptionPourSite(modeles, ficheVue, 'vinted');
-  const mq = manquesDepot(ficheVue, vues.length, 'publier');
+  const mq = manquesDepot(ficheVue, vues.length, 'publier', CV.grilleDe(ficheVue.categorie) || null);
   const utiliser = () => { if (propose) setV((o) => ({ ...o, description: propose.texte })); };
   // Une description VIDE reçoit le modèle proposé (jamais un texte qu'il a écrit).
   React.useEffect(() => { if (propose && !String(v.description || '').trim()) setV((o) => (String(o.description || '').trim() ? o : { ...o, description: propose.texte })); }, [propose && propose.modeleId]); // eslint-disable-line react-hooks/exhaustive-deps

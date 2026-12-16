@@ -243,7 +243,7 @@ export function fraisVc(v) {
   if (String(pv.cle || '') !== 'sellerPrice' || String(pv.devise || '').toUpperCase() !== 'EUR') return { lu: false, raison: 'prix de vente pas sûr' };
   const recu = montantRecuVc(v);
   if (recu.eur == null) return { lu: false, raison: recu.raison };
-  if (!/earning/i.test(String((m && m.cle) || ''))) return { lu: false, raison: 'montant versé pas sûr' };
+  if (!/earning/i.test(String((m && m.cle) || ''))) return { lu: false, raison: 'montant reçu pas sûr' };
   const cPrix = Math.round(pv.valeur * 100), cVerse = Math.round(recu.eur * 100);
   if (cVerse > cPrix) return { lu: false, raison: 'versé plus haut que le prix' };
   const cFrais = cPrix - cVerse;

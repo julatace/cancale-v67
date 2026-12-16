@@ -22,7 +22,10 @@ let app = require('./_source-app.cjs').sourceApp();
 let compta = fs.readFileSync(path.join(R, 'src', 'ecrans', 'Compta.jsx'), 'utf8');
 const muter = (txt, avant, apres) => { if (!txt.includes(avant)) { console.log('❌ mutation impossible : motif absent — ' + avant.slice(0, 90)); process.exit(2); } return txt.replace(avant, apres); };
 if (MUT === 'vestiaire') app = muter(app, "masquee: false, tsVente: tsVenteV };", 'masquee: false };');
-else if (MUT === 'ebay') app = muter(app, "dateeAu: Number.isFinite(tVers) ? 'versement' : 'commande', tsVente: tsVenteE };", "dateeAu: Number.isFinite(tVers) ? 'versement' : 'commande' };");
+// (15 déc., dates-argent) `ebay` : la recette eBay re-datée au VIREMENT vers la banque (`_versementEbay`, la faute corrigée
+// ce jour-là) — « Reçu » doit rougir. L'ancienne mutation (retirer `tsVente`) ne pouvait plus échouer : vente et reçu eBay
+// tombent désormais le même jour.
+else if (MUT === 'ebay') app = muter(app, "const t = Date.parse(e.creationDate || '');", "const t = Date.parse(e._versementEbay || e.creationDate || '');");
 else if (MUT === 'importee') app = muter(app, 'importee: true, tsVente: tsVenteI };', 'importee: true };');
 else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); }
 
@@ -65,7 +68,7 @@ else if (MUT) { console.log('❌ mutation inconnue : ' + MUT); process.exit(2); 
   dit(!!lv && jour(lv.ts) === '2026-12-04', 'Vestiaire : « Reçu » reste au jour du VERSEMENT (4 déc.)', lv && jour(lv.ts));
   dit(!!lv && jour(tFinalise(lv)) === jour(tVente), 'Vestiaire : « Finalisé » au jour de la VENTE (28 nov.), pas du versement', lv && jour(tFinalise(lv)));
   const le = par['ebay:E1'];
-  dit(!!le && jour(le.ts) === '2026-12-04', 'eBay : « Reçu » reste au jour du versement lu (4 déc.)', le && jour(le.ts));
+  dit(!!le && jour(le.ts) === '2026-11-28', 'eBay : « Reçu » au jour de la COMMANDE (28 nov.) — jamais du virement vers la banque (15 déc.)', le && jour(le.ts));
   dit(!!le && jour(tFinalise(le)) === '2026-11-28', 'eBay : « Finalisé » au jour de la COMMANDE (28 nov.)', le && jour(tFinalise(le)));
   const li = par['importe:I1'];
   dit(!!li && jour(li.ts) === '2026-12-04', 'vente importée : « Reçu » au versement de son fichier (4 déc.)', li && jour(li.ts));

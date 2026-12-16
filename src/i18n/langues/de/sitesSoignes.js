@@ -38,7 +38,7 @@ export default {
   "ss.tete.offres": "eBay-Angebote",
   "ss.tete.offres.ligne": "Erhaltene Angebote: annehmen, ablehnen oder Gegenangebot.",
   "ss.tete.argent": "eBay-Geld",
-  "ss.tete.argent.ligne": "Guthaben, Auszahlungen und echte Gebühren, Bestellung für Bestellung.",
+  "ss.tete.argent.ligne": "Saldo, Überweisungen und echte Gebühren, Bestellung für Bestellung.",
   "ss.tete.sante": "Zustand des eBay-Kontos",
   "ss.tete.sante.ligne": "Dein Verkäuferstatus, zu korrigierende Angebote und Streitfälle.",
   "ss.tete.trafic": "eBay-Zugriffe",

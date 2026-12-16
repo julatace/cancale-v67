@@ -96,6 +96,13 @@
   .n-carte-corps > .n-vignettes { padding-top: 12px; }
   .n-carte-corps > .n-code { margin-top: 12px; }
   .n-carte .n-rangee { background: var(--n-carte); }
+  /* (15 déc., publier-prepare-robot) Réglages → Mise en ligne : alignée sur les autres sous-écrans de Paramètres (cartes au
+     bord du panneau), un seul fond par carte, rangées et « Pourquoi ? » compris (comme Notifications), fermée juste sous sa dernière rangée ; le champ
+     de la description type aux mêmes marges tout autour. */
+  [data-publier-reglages] > .n-groupe { margin-left: 0; margin-right: 0; }
+  [data-publier-reglages] .n-groupe-carte :is(.n-rangee, .n-rangee-corps) { background: transparent; }
+  [data-publier-reglages] .n-pourquoi { padding-bottom: 0; }
+  [data-publier-reglages] .n-champ { margin: 16px; }
 
   /* Tuiles de chiffres : 2 colonnes au téléphone, 4 dès 600 px ; chaque tuile un pavé blanc uni (ni filet ni ombre, §1 bis). */
   .n-tuiles { margin: 0 var(--n-marge) 16px; }

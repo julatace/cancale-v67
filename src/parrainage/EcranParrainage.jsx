@@ -382,10 +382,11 @@ export default function EcranParrainage({ fetcher = fetch }) {
         {/* 2. Partager. */}
         <section className="vrm-pr-carte vrm-pr-partage" aria-label={tr('parrain.partager.libelle')}>
           <h2 className="vrm-pr-titre">{tr('parrain.partager.titre')}</h2>
-          <button type="button" className="vrm-pr-lien" onClick={copier} data-lien-parrainage="" aria-label={`${tr('parrain.partager.copier')} ${lien}`}>
+          {/* (15 déc., revue-parfaite-c — coordinateur : « lien en double, garde la tuile ») Le lien est LU ici ; le copier est la
+              tuile « Copier » dessous (deux boutons « copier » pour le même geste, c'était un doublon). */}
+          <p className="vrm-pr-lien" data-lien-parrainage="">
             <span className="vrm-pr-lien-texte">{lien.replace(/^https:\/\//, '')}</span>
-            <span className="vrm-pr-lien-ic" aria-hidden="true"><Icon name={copie ? 'check' : 'copy'} size={18}/></span>
-          </button>
+          </p>
           {aucun ? <Bouton variante="plein" icone={<Icon name="send" size={18}/>} onClick={partager} attrs={{ 'data-partager-parrainage': '' }}>{tr('parrain.partager.bouton')}</Bouton> : null}
           <ActionsRondes libelle={tr('parrain.partager.libelle')} elements={[
             { cle: 'wa', libelle: tr('parrain.partager.whatsapp'), icone: <Icon name="chat" size={22}/>, onClick: () => ouvrirLien('https://wa.me/?text=' + encodeURIComponent(texte + ' ' + lien)), attrs: { 'data-partager-whatsapp': '' } },

@@ -372,7 +372,7 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     ]);
     const out = { solde: null, versements: null, transactions: null, raison: null, erreur: null };
     if (s.ok) out.solde = soldeEbay(s.data); else Object.assign(out, (() => { const x = raison(s, 'ton solde eBay', true); return { raison: x.raison, erreur: x.erreur }; })());
-    if (p.ok) out.versements = versementsEbay(p.data); else if (!out.raison) { const x = raison(p, 'tes versements eBay', true); out.raison = x.raison; out.erreur = x.erreur; }
+    if (p.ok) out.versements = versementsEbay(p.data); else if (!out.raison) { const x = raison(p, 'tes virements eBay', true); out.raison = x.raison; out.erreur = x.erreur; }
     if (leger || out.raison) return out;
     const tr = [];
     let url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionDate:' + plage)}&limit=200`;
@@ -414,7 +414,7 @@ export function creerTableauEbay({ accessToken, tradingCall, lireXml, apiOrigin 
     const solde = s.ok ? soldeEbay(s.data) : null;
     if (!solde) { const x = s.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour ton solde." } : raison(s, 'ton solde eBay', true); return { status: 200, body: { ok: false, reason: x.raison, error: x.erreur } }; }
     const versements = p.ok ? versementsEbay(p.data) : null;
-    const koVersements = versements ? null : (p.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour tes versements." } : raison(p, 'tes versements eBay', true));
+    const koVersements = versements ? null : (p.ok ? { raison: 'illisible', erreur: "Réponse d'eBay illisible pour tes virements." } : raison(p, 'tes virements eBay', true));
     let retenues = [], koRetenues = null, url = `${apizOrigin}/sell/finances/v1/transaction?filter=${encodeURIComponent('transactionStatus:{FUNDS_ON_HOLD}')}&limit=200`;
     for (let page = 0; page < 3 && url; page++) {
       const r = await json(url, a.token, { signer: true });
