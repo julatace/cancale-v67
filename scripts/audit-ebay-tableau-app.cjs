@@ -25,12 +25,13 @@ async function verifier(racine) {
   try { T = await import(pathToFileURL(path.join(racine, 'src', 'ebay', 'tableau.js')).href + '?t=' + Math.random()); } catch (e) { dit(false, 'src/ebay/tableau.js se charge', e.message); return { ko, out }; }
   try { VR = await import(pathToFileURL(path.join(racine, 'api', '_lib', 'ventes-regle.js')).href + '?t=' + Math.random()); } catch (e) { dit(false, 'api/_lib/ventes-regle.js se charge', e.message); }
 
-  // ── C. le CA eBay daté au versement
+  // ── C. le CA eBay daté à la commande (15 déc. : jamais au virement vers la banque)
   if (VR) {
     const cmd = (id, creation, vers) => ({ orderId: id, orderPaymentStatus: 'PAID', creationDate: creation, ...(vers !== undefined ? { _versementEbay: vers } : {}), paymentSummary: { totalDueSeller: { value: '98.00', currency: 'EUR' } }, totalMarketplaceFee: { value: '12.60', currency: 'EUR' }, pricingSummary: { total: { value: '106.50', currency: 'EUR' } }, lineItems: [{ title: 'x' }] });
     const r = VR.ventesDeclarables({ ebay: [cmd('A', '2026-10-28T10:00:00Z', '2026-11-03'), cmd('B', '2026-10-28T10:00:00Z'), cmd('C', '2026-10-28T10:00:00Z', '3 nov')] });
     const l = Object.fromEntries((r.lignes || []).map((x) => [x.id, x]));
-    dit(l['ebay:A'] && l['ebay:A'].ym === '2026-11' && l['ebay:A'].dateeAu === 'versement', 'C1. versée le 3 nov. (commande du 28 oct.) ⇒ comptée en NOVEMBRE, datée au versement', JSON.stringify(l['ebay:A'] && { ym: l['ebay:A'].ym, d: l['ebay:A'].dateeAu }));
+    // (15 déc., Julien) Le virement d'eBay vers SA banque ne date plus rien : la commande payée fait foi.
+    dit(l['ebay:A'] && l['ebay:A'].ym === '2026-10' && l['ebay:A'].dateeAu === 'commande', 'C1. virée vers la banque le 3 nov. (commande du 28 oct.) ⇒ comptée en OCTOBRE, le mois de la commande', JSON.stringify(l['ebay:A'] && { ym: l['ebay:A'].ym, d: l['ebay:A'].dateeAu }));
     dit(l['ebay:B'] && l['ebay:B'].ym === '2026-10' && l['ebay:B'].dateeAu === 'commande', 'C2. sans date de versement : comme avant, le mois de la commande', JSON.stringify(l['ebay:B'] && l['ebay:B'].ym));
     dit(l['ebay:C'] && l['ebay:C'].ym === '2026-10', 'C3. une date de versement mal formée ne date rien', JSON.stringify(l['ebay:C'] && l['ebay:C'].ym));
     dit(l['ebay:A'] && l['ebay:A'].eur === 85.4, 'C4. le montant reste l’argent reçu (98,00 − 12,60), jamais le total acheteur port compris', String(l['ebay:A'] && l['ebay:A'].eur));

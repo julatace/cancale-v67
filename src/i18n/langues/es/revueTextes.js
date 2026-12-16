@@ -124,7 +124,7 @@ export default {
   "rt.cap.messagerie": "responder y hacer una oferta desde VRM",
   "rt.cap.publication": "publicar un anuncio en Leboncoin desde VRM",
   "rt.cap.lbcfiche": "publicar en Leboncoin el anuncio corregido en la ficha de VRM",
-  "rt.cap.versement": "leer la fecha de pago de tus ventas",
+  "rt.cap.versement": "recoger la fecha de recepción de tus ventas",
   "rt.cap.lbcmsg": "leer tus mensajes de Leboncoin",
   "rt.cap.lbcpack": "ver si tienes un pack de fotos de Leboncoin",
   "rt.cap.annulee": "quitar sola la etiqueta de una venta cancelada",

@@ -15,7 +15,7 @@ export default {
   "tsc.bordereaux": "Shipping labels",
   "tsc.ventes": "Sales",
   "tsc.achats": "Purchases",
-  "tsc.versements": "Payout statements",
+  "tsc.versements": "Money received statements",
   "tsc.reglages": "Tokens, settings and history",
   "tsc.lignes": "{n} items in all",
   "tsc.numeros": "Your numbers and item cards",

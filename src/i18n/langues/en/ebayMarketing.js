@@ -26,7 +26,7 @@ export default {
   "emk.sur": "on {k}/{n}",
   "emk.achats.manquent": "purchase prices missing",
   "emk.ecartees": "Set aside (other currency or not read): {n}",
-  "emk.pourquoi": "Promotion fees come from eBay (last 90 days). Profit = what eBay paid you − promotion − the item's purchase price, only when known.",
+  "emk.pourquoi": "Promotion fees come from eBay (last 90 days). Profit = money received from eBay − promotion − purchase price of the No., only when known.",
   "emk.audessus": "Above your cap ({taux} %)",
   "emk.remise.aucune": "All would go below their floor price: nothing was sent.",
   "emk.remise.ecartes": "Set aside ({n}) — below their floor price, or floor not read: {liste}",
