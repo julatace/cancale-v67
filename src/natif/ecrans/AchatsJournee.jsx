@@ -18,7 +18,8 @@
 import React from 'react';
 import { tr, nombre, monnaie, localeCourante, date as dateLoc } from '../../i18n/index.js';
 import { Lab, ListeChiffres, useToucheGraphe } from '../v4.jsx';
-import { indicateursAchats, BATONS_ACHATS, EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE, partsMarques, fenetresAchats, MARQUE_INCONNUE, MARQUE_AUTRES } from '../../achats/statsAchats.js';
+import { indicateursAchats, BATONS_ACHATS, EVT_OUVRIR_STATS_ACHATS, PERIODES_JOURNEE, partsMarques, partsMarquesVentes, fenetresAchats, MARQUE_INCONNUE, MARQUE_AUTRES } from '../../achats/statsAchats.js';
+import { lirePubVentesMarques, EVT_VENTES_MARQUES } from '../../ventes/marquesVentes.js';   // (16 déc.) la marque de chaque vente, par identité
 import Donut from '../Donut.jsx';   // (16 déc.) « pareil camembert pour les marques »
 import { ownerAchats } from '../../achats/outilsJournee.js';
 import { usePubStatsAchats } from './StatsAchats.jsx';
@@ -122,29 +123,57 @@ function Case({ cle, x, valeur, sous, grand = false, onClick = null, titre }) {
 // sur `partsMarques` (LA règle de « Dépensé » ; marque = le CHAMP marque de l'achat, jamais le titre ; sans elle « Marque non
 // renseignée », une part à elle). « Nombre » ou « Montant » (un toucher, retenu sur cet appareil) ; en euros, un achat sans prix est dit.
 const CLE_MESURE_MARQUES = 'vrm_aj_marques_mesure';
+const CLE_QUI_MARQUES = 'vrm_aj_marques_qui';
 const lireMesure = () => { try { return localStorage.getItem(CLE_MESURE_MARQUES) === 'eur' ? 'eur' : 'n'; } catch (_) { return 'n'; } };
+const lireQui = () => { try { return localStorage.getItem(CLE_QUI_MARQUES) === 'ventes' ? 'ventes' : 'achats'; } catch (_) { return 'achats'; } };
+// La publication des marques des VENTES (src/ventes/marquesVentes.js, écrite par Ventes) relue sur CET appareil, de CE compte VRM.
+function usePubVentesMarques() {
+  const owner = ownerAchats();
+  const [P, setP] = React.useState(() => lirePubVentesMarques(owner));
+  React.useEffect(() => {
+    const lire = () => setP(lirePubVentesMarques(owner));
+    lire(); window.addEventListener(EVT_VENTES_MARQUES, lire); window.addEventListener('storage', lire);
+    return () => { window.removeEventListener(EVT_VENTES_MARQUES, lire); window.removeEventListener('storage', lire); };
+  }, [owner]);
+  return P;
+}
+function Choix({ valeurs, valeur, onChoix, libelle, attr }) {
+  return (
+    <div className="n-v4-ind-seg n-aj-mesure" role="radiogroup" aria-label={libelle}>
+      {valeurs.map(([m, l]) => <button key={m} type="button" role="radio" aria-checked={m === valeur ? 'true' : 'false'} className="n-v4-ind-seg-c"
+        {...{ [attr]: m }} onClick={() => onChoix(m)}>{l}</button>)}
+    </div>
+  );
+}
 function MarquesAchats({ p, pub }) {
+  const pubV = usePubVentesMarques();
   const [mesure, setMesure] = React.useState(lireMesure);
-  const choisir = (m) => { setMesure(m); try { localStorage.setItem(CLE_MESURE_MARQUES, m); } catch (_) { /* rien */ } };
+  const [qui, setQui] = React.useState(lireQui);
+  const garder = (cle, set) => (m) => { set(m); try { localStorage.setItem(cle, m); } catch (_) { /* rien */ } };
   const minute = Math.floor(Date.now() / 60000);
-  const M = React.useMemo(() => { if (!pub) return pub; const F = fenetresAchats(p, Date.now()); const f = F[F.length - 1]; return partsMarques(pub, f.de, f.a, mesure); }, [pub, p, mesure, minute]);
+  const src = qui === 'ventes' ? pubV : pub;
+  const M = React.useMemo(() => {
+    if (!src) return src;
+    const F = fenetresAchats(p, Date.now()); const f = F[F.length - 1];
+    return qui === 'ventes' ? partsMarquesVentes(src, f.de, f.a, mesure) : partsMarques(src, f.de, f.a, mesure);
+  }, [src, qui, p, mesure, minute]);
   if (M === undefined) return null;
   const nomDe = (g) => (g.k === MARQUE_INCONNUE ? tr('aj.m.inconnue') : g.k === MARQUE_AUTRES ? tr('aj.m.autres', { n: g.nMarques || 0 }) : g.nom);
   const parts = M ? M.parts.map((g) => ({ ...g, nom: nomDe(g), neutre: g.k === MARQUE_INCONNUE || g.k === MARQUE_AUTRES })) : [];
   return (
-    <div className="n-aj-marques" data-aj-marques={M == null ? 'passu' : String(parts.length)} data-aj-marques-mesure={mesure}
+    <div className="n-aj-marques" data-aj-marques={M == null ? 'passu' : String(parts.length)} data-aj-marques-mesure={mesure} data-aj-marques-qui={qui}
       data-aj-marques-parts={M ? JSON.stringify(M.parts.map((g) => [g.k, g.v, g.pct])) : ''} data-aj-marques-sans-prix={M ? String(M.sansPrix) : ''}>
       <div className="n-v4-ind-tete n-aj-marques-tete">
         <span className="n-v4-ind-titre">{tr("aj.m.titre")}</span>
-        <div className="n-v4-ind-seg n-aj-mesure" role="radiogroup" aria-label={tr('aj.m.titre')}>
-          {['n', 'eur'].map((m) => <button key={m} type="button" role="radio" aria-checked={m === mesure ? 'true' : 'false'} className="n-v4-ind-seg-c"
-            data-aj-mesure={m} onClick={() => choisir(m)}>{tr(m === 'n' ? 'aj.m.nombre' : 'aj.m.montant')}</button>)}
+        <div className="n-aj-marques-choix">
+          <Choix valeurs={[['achats', tr('aj.achats')], ['ventes', tr('aj.ventes')]]} valeur={qui} onChoix={garder(CLE_QUI_MARQUES, setQui)} libelle={tr('aj.m.titre')} attr="data-aj-qui"/>
+          <Choix valeurs={[['n', tr('aj.m.nombre')], ['eur', tr('aj.m.montant')]]} valeur={mesure} onChoix={garder(CLE_MESURE_MARQUES, setMesure)} libelle={tr('aj.m.titre')} attr="data-aj-mesure"/>
         </div>
       </div>
       {M == null ? <p className="n-v4-ind-legende">—</p>
-        : !M.total ? <p className="n-v4-ind-legende" data-aj-marques-vide="">{tr(M.sansPrix ? 'aj.m.queSansPrix' : 'aj.m.vide', { n: M.sansPrix })}</p>
-        : <Donut parts={parts} libelle={tr('aj.m.titre')} centre={mesure === 'eur' ? eur(M.total) : nombre(M.total)}
-            sousCentre={mesure === 'eur' ? (M.sansPrix ? tr('aj.auMoins') : '') : tr('aj.m.achats', { n: M.total })}
+        : !M.total ? <p className="n-v4-ind-legende" data-aj-marques-vide="">{tr(M.sansPrix ? 'aj.m.queSansPrix' : qui === 'ventes' ? 'aj.m.videV' : 'aj.m.vide', { n: M.sansPrix })}</p>
+        : <Donut key={qui + mesure} parts={parts} libelle={tr('aj.m.titre') + ' · ' + tr(qui === 'ventes' ? 'aj.ventes' : 'aj.achats')} centre={mesure === 'eur' ? eur(M.total) : nombre(M.total)}
+            sousCentre={mesure === 'eur' ? (M.sansPrix ? tr('aj.auMoins') : '') : tr(qui === 'ventes' ? 'aj.m.ventes' : 'aj.m.achats', { n: M.total })}
             valeurDe={(g) => (mesure === 'eur' ? eur(g.v) : nombre(g.v))}/>}
       {M && M.total && mesure === 'eur' && M.sansPrix ? <p className="n-v4-ind-legende" data-aj-marques-note="">{tr('aj.m.sansPrix', { n: M.sansPrix })}</p> : null}
     </div>

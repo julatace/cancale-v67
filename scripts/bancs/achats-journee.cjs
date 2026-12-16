@@ -9,6 +9,8 @@
 //    J4 « N sans prix › » ouvre Achats, où le prix se complète ;
 //    J6 Par marque (le camembert) : la marque du CHAMP seulement (« Vans » du titre ⇒ « Marque non renseignée »), Nombre puis
 //       Montant (un sans prix dit, hors montant), toucher une part la met en avant ;
+//    J7 Par marque · Ventes : la publication des ventes (marque par identité, src/ventes/marquesVentes.js) ; deux ventes au MÊME
+//       titre et deux marques restent deux parts ; une vente sans identité ⇒ non renseignée ;
 //    J5 la comparaison : part du CA et écart de panier présentes ; rien ne déborde, aucune erreur.
 //  SHOTS=<dossier> : les captures. BANC_DIST=<dist d'avant> : doit être ROUGE.
 // ═════════════════════════════════════════════════════════════════════════════
@@ -116,6 +118,21 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
       await pg.waitForTimeout(300);
       const en = await pg.evaluate(() => [...document.querySelectorAll('[data-aj-periode="jour"] [data-donut-part]')].map((e) => [e.getAttribute('data-donut-part'), e.hasAttribute('data-donut-eteinte')]));
       J.dit(vue, 'J6 toucher « Nike » la met en avant, les autres s’effacent', JSON.stringify(en) === JSON.stringify([['nike', false], ['∅', true]]), JSON.stringify(en));
+      // J7 : Par marque · Ventes. Deux ventes au même titre « Air Force 1 blanche 42 », l'une Nike, l'autre « Nike » écrit
+      // seulement dans un titre de contrefaçon ⇒ la règle les publie selon LEUR annonce : Nike et Jordan, + une sans identité.
+      const now = Date.now();
+      const pubV = { v: 1, owner, depuis: P.depuis, at: now, L: [[now - 30e3, 'Nike', 1, 9000], [now - 40e3, 'Jordan', 1, 11000], [now - 50e3, '', 0, 7000]] };
+      await pg.evaluate((p) => { localStorage.setItem('vrm_ventes_marques', JSON.stringify(p)); window.dispatchEvent(new Event('vrm:ventes-marques')); }, pubV);
+      const bV = pg.locator('[data-aj-periode="jour"] [data-aj-qui="ventes"]').first(); await bV.scrollIntoViewIfNeeded().catch(() => {}); if (tel) await bV.tap(); else await bV.click();
+      await pg.waitForFunction(() => { const e = document.querySelector('[data-aj-periode="jour"] [data-aj-marques]'); return e && e.getAttribute('data-aj-marques-qui') === 'ventes'; }, null, { timeout: 4000 }).catch(() => {});
+      const bN = pg.locator('[data-aj-periode="jour"] [data-aj-mesure="n"]').first(); if (tel) await bN.tap(); else await bN.click();
+      await pg.waitForTimeout(300);
+      const m3 = await lireM();
+      J.dit(vue, 'J7 Ventes · Nombre : Nike 1, Jordan 1, non renseignée 1 (même titre, deux marques)', !!m3 && JSON.stringify(m3.parts.map((x) => x[0]).sort()) === JSON.stringify(['jordan', 'nike', '∅']) && m3.centre.trim() === '3', JSON.stringify(m3));
+      if (SHOTS) await pg.screenshot({ path: path.join(SHOTS, `achats-journee-${vue}-ventes-marques.png`) });
+      const bA = pg.locator('[data-aj-periode="jour"] [data-aj-qui="achats"]').first(); if (tel) await bA.tap(); else await bA.click();
+      const bE2 = pg.locator('[data-aj-periode="jour"] [data-aj-mesure="eur"]').first(); if (tel) await bE2.tap(); else await bE2.click();
+      await pg.waitForTimeout(300);
       if (SHOTS) {
         fs.mkdirSync(SHOTS, { recursive: true });
         await pg.locator('[data-aj]').first().scrollIntoViewIfNeeded().catch(() => {}); await pg.waitForTimeout(400);

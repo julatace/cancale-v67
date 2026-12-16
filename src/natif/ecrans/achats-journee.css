@@ -21,3 +21,4 @@
 .n-aj-marques { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--n-bord); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 :root:root body .n-aj-marques .n-aj-marques-tete { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 10px !important; flex-wrap: wrap !important; }
 :root:root body .n-aj-marques .n-v4-ind-seg.n-aj-mesure { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; width: 190px !important; max-width: 100% !important; margin: 0 !important; }
+:root:root body .n-aj-marques .n-aj-marques-choix { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; }

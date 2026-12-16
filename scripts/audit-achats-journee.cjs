@@ -80,8 +80,23 @@ async function main() {
   dit(/indicateursAchats\(P, \{ ind/.test(sec) && !/achatsComptes|\.reduce\(|statsAchats\(/.test(sec), 'A5 l’écran lit LA règle (aucun calcul à lui)');
   dit(/n-v4-ind-bloc/.test(sec) && /n-v4-ind-batons/.test(sec) && /n-v4-ind-c/.test(sec) && !/<Segmente|sb-btn-plein/.test(sec)
     // (16 déc., camembert par marque) le seul choix à elle est « Nombre · Montant » de Par marque — jamais une période
-    && (sec.match(/role="radiogroup"/g) || []).length === 1 && /\['n', 'eur'\]\.map\(\(m\) => <button[^>]*role="radio"/.test(sec), 'A5 les cases et les bâtons des indicateurs ; aucun sélecteur de période à elle');
-  dit(/partsMarques\(pub, f\.de, f\.a, mesure\)/.test(sec) && /<Donut /.test(sec) && /MARQUE_INCONNUE/.test(sec), 'A6 Par marque : LA règle (`partsMarques`) dans l’anneau partagé, la marque non renseignée nommée');
+    && (sec.match(/role="radiogroup"/g) || []).length === 1 && /<Choix valeurs=\{\[\['achats'/.test(sec) && /<Choix valeurs=\{\[\['n'/.test(sec) && !/<Choix valeurs=\{\[\['(jour|semaine|mois)'/.test(sec), 'A5 les cases et les bâtons des indicateurs ; aucun sélecteur de période à elle');
+  // A7 (16 déc.) la marque d'une VENTE par IDENTITÉ : deux ventes au MÊME titre, deux annonces de marques différentes ⇒ deux
+  // marques ; une vente sans identité (ni annonce lue, ni champ marque) ⇒ non renseignée, même si son titre dit « Nike ».
+  {
+    const MV = await imp('src/ventes/marquesVentes.js'); const S = await imp('src/achats/statsAchats.js');
+    const t0 = Date.now();
+    const lignes = [{ plateforme: 'Vinted', ts: t0 - 1000, eur: 90, tx: '1' }, { plateforme: 'Vinted', ts: t0 - 2000, eur: 110, tx: '2' }, { plateforme: 'Vinted', ts: t0 - 3000, eur: 70, tx: '3' }, { plateforme: 'Leboncoin', ts: t0 - 4000, eur: 50, tx: 'l9' }];
+    const ordres = { 1: { transaction_id: 1, title: 'Air Force 1 blanche 42', item_id: 501 }, 2: { transaction_id: 2, title: 'Air Force 1 blanche 42', item_id: 502 }, 3: { transaction_id: 3, title: 'Nike Air Force 1 blanche 42' } };
+    const L = MV.lignesVentesMarques({ lignes, ordreDe: (tx) => ordres[tx] || null, idAnnonce: (o) => o.item_id || null, marqueAnnonce: (id) => ({ 501: 'Nike', 502: 'Jordan' })[id] || '' });
+    const R = S.partsMarquesVentes({ depuis: 0, L }, t0 - 864e5, t0 + 1, 'n');
+    dit(JSON.stringify(L.map((r) => [r[1], r[2]])) === JSON.stringify([['Nike', 1], ['Jordan', 1], ['', 0], ['', 0]]) && R && JSON.stringify(R.parts.map((g) => [g.k, g.v])) === JSON.stringify([['∅', 2], ['jordan', 1], ['nike', 1]]),
+      'A7 ventes : même titre, deux annonces ⇒ Nike et Jordan ; sans identité (titre « Nike ») ⇒ non renseignée', JSON.stringify([L, R && R.parts]));
+    const ac = sansCom(lire('src/ecrans/Comptabilite.jsx'));
+    dit(/lignesVentesMarques\(\{ lignes: vendus\.lignes, ordreDe: [^}]*idAnnonce: identiteAnnonce, marqueAnnonce/.test(ac) && !/extractBrand/.test(sansCom(lire('src/ventes/marquesVentes.js'))), 'A7 Ventes publie sur `ventesFaites` par `identiteAnnonce`, sans lire le titre');
+    dit(/partsMarquesVentes\(src, f\.de, f\.a, mesure\)/.test(sec), 'A7 l’anneau des ventes lit LA règle');
+  }
+  dit(/partsMarques\(src, f\.de, f\.a, mesure\)/.test(sec) && /<Donut /.test(sec) && /MARQUE_INCONNUE/.test(sec), 'A6 Par marque : LA règle (`partsMarques`) dans l’anneau partagé, la marque non renseignée nommée');
   dit(/closest\('\[data-v4-ind-p\]'\)/.test(sec) && /CLE_PERIODE_JOURNEE/.test(sec), 'A5 la période est celle du sélecteur du haut');
   dit(/proche\(Number\(y\.de\), b\.de\)/.test(sec) && /n-aj-v/.test(sec) && /n-aj-a/.test(sec), 'A5 deux barres par période : les ventes (le bâton du haut, même début) et les achats');
   dit(/onClick=\{sp > 0 \? ouvrirAchats : ouvrirDetail\}/.test(sec) && /onNav\('cat_achats'\)/.test(sec) && /aj\.sansPrix/.test(sec), 'A5 « N sans prix › » ouvre Achats');

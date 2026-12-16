@@ -191,8 +191,10 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   // règle de Ventes) — son indemnisation prouvée (« 20 € − 5 € remboursés = 15 € ») et SON toucher ; relu à chaque écriture.
   const [, setRembTic] = React.useState(0);
   React.useEffect(() => { const f = () => setRembTic((x) => x + 1); window.addEventListener('vrm:relier-ventes', f); return () => window.removeEventListener('vrm:relier-ventes', f); }, []);
-  let rembVente = null;
-  if (ctx === 'vente' && depuis && depuis.site === 'vinted' && depuis.tx && typeof RELIER_VENTES.de === 'function') { try { const a = RELIER_VENTES.de(depuis.tx); rembVente = a && a.remb ? a.remb : null; } catch (_) { rembVente = null; } }
+  // La case « Achat » de la fiche dit le MÊME prix que la carte (connu ⇒ lui ; appliqué ⇒ le net, « 20,00 € − 5,00 € » dessous) :
+  // jamais « — » au-dessus d'un calcul qui cite 20 €.
+  let rembVente = null, achatVente = null;
+  if (ctx === 'vente' && depuis && depuis.site === 'vinted' && depuis.tx && typeof RELIER_VENTES.de === 'function') { try { const a = RELIER_VENTES.de(depuis.tx); rembVente = a && a.remb ? a.remb : null; achatVente = a && a.prix ? { prix: a.prix, sous: a.remb && a.remb.etat === 'applique' ? a.remb.detail || '' : undefined } : null; } catch (_) { rembVente = null; achatVente = null; } }
   const double = !!(p && p.double);
   const taille = p ? (String(tailleLue || '') || (neuve && neuve.taille) || p.taille || '') : '';
   const ctxHeros = ctx ? tr(CLE_CTX[ctx] || 'fiche.ctx.vente') : '';
@@ -353,7 +355,7 @@ export default function FichePaire({ owner = '', p, etat = null, histoNum = null
   const rendre = { photo: (src) => (Photo ? Photo(src) : null), icone: I, vignette: (src) => <Vignette src={src || ''} alt="" taille={44}/>,
     logo: (site) => (['vinted', 'ebay', 'leboncoin', 'vestiaire'].includes(site) ? <MarquePlateforme site={site} taille={site === 'ebay' ? 11 : 18}/> : I('tag', 20)) };
   return (
-    <Fiche article={A} numero={String(nomFiche)} sans={!p && depuis ? depuis : null} titreBarre={nomFiche ? `N° ${nomFiche}` : tr('fiche.heros')} libelleRetour={ctxHeros} onRetour={onRetour || onFermer}
+    <Fiche article={A} numero={String(nomFiche)} sans={!p && depuis ? (achatVente ? { ...depuis, achatVente } : depuis) : null} titreBarre={nomFiche ? `N° ${nomFiche}` : tr('fiche.heros')} libelleRetour={ctxHeros} onRetour={onRetour || onFermer}
       contexteBarre={ctx} publierSur={p && onPublierSur ? (site) => onPublierSur(p.num, site) : null} textes={T} rendre={rendre} portes={portes} edition={edition} setEdition={setEdition} calculMini={calculVue} plein={plein} proposition={proposition} ligneAction={ligneAction}
       gestes={gestes} rares={rares} histoire={p ? { lignes: lignesHist, lecture: !ltFiche, pasSu: pasSuFrise, double: !!(A && A.double) } : null} achatRelie={achatRelie}
       sansNumero={!p && depuis ? (ligneRes && ligneRes.etat === 'lot' ? tr('fiche.lotN', { n: String(ligneRes.nums.length) }) : tr('fiche.sansNum')) : ''}

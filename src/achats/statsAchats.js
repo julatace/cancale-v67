@@ -331,9 +331,22 @@ export function partsMarques(pub, de, a, mesure = 'n', max = 5) {
   const depuis = Number(pub.depuis);
   if (Number.isFinite(depuis) && de < depuis) return null;
   const X = achatsComptes(pub, de, a); if (!X) return null;
+  return repartirMarques(X.comptes.map((l) => ({ marque: l.marqueLue ? l.marque : '', cent: l.cent })), mesure, max);
+}
+// Les VENTES de la fenêtre (la publication `vrm_ventes_marques`, src/ventes/marquesVentes.js : [t, marque, lue, centimes]).
+export function partsMarquesVentes(pubV, de, a, mesure = 'n', max = 5) {
+  if (!pubV || !Array.isArray(pubV.L)) return null;
+  const depuis = Number(pubV.depuis);
+  if (Number.isFinite(depuis) && de < depuis) return null;
+  const rows = pubV.L.filter((r) => Array.isArray(r) && Number(r[0]) >= de && Number(r[0]) < a)
+    .map((r) => ({ marque: r[2] === 1 ? String(r[1] || '') : '', cent: Number.isInteger(r[3]) ? r[3] : null }));
+  return repartirMarques(rows, mesure, max);
+}
+// LA répartition (achats comme ventes) : rows = [{ marque ('' = non renseignée), cent | null }].
+export function repartirMarques(rows, mesure = 'n', max = 5) {
   const G = new Map(); let sansPrix = 0;
-  for (const l of X.comptes) {
-    const k = l.marqueLue ? l.marque.toLocaleLowerCase('fr') : MARQUE_INCONNUE;
+  for (const l of rows) {
+    const k = l.marque ? l.marque.toLocaleLowerCase('fr') : MARQUE_INCONNUE;
     const v = mesure === 'eur' ? (l.cent == null ? null : l.cent) : 1;
     if (v == null) { sansPrix++; continue; }
     const g = G.get(k) || { k, nom: k === MARQUE_INCONNUE ? '' : l.marque, v: 0, n: 0 };

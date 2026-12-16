@@ -184,6 +184,8 @@ export default {
   "aj.m.inconnue": "Brand not given",
   "aj.m.autres": "Others ({n} brands)",
   "aj.m.achats": "purchases",
+  "aj.m.ventes": "sales",
+  "aj.m.videV": "No sale in this period",
   "aj.m.vide": "No purchase in this period",
   "aj.m.queSansPrix": "{n} purchases, no price read",
   "aj.m.sansPrix": "{n} without a price, left out of the amount",

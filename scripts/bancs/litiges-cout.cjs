@@ -7,6 +7,8 @@
 //    L2 prix TAPÉ (7101, 20 €) + 5 € remboursés lus ⇒ JAMAIS touché (achat 20 €, bénéfice 100 €), le calcul PROPOSÉ et un bouton ;
 //       SON toucher ⇒ la vente porte 15 € et la trace « 8801:500:2000 » (la fiche garde 20 €) ; achat 15 €, bénéfice 105 €,
 //       « appliqué », plus de bouton ; « Remettre le prix d'avant » le défait ;
+//    L5 au téléphone, la case « Achat » dit le MÊME prix que la carte : reçu ⇒ 20 € (« 30 € − 10 € » dessous), proposé ⇒ 20 €,
+//       appliqué ⇒ 15 € (« 20 € − 5 € » dessous), sans remboursement ⇒ 40 € — jamais « — » au-dessus d'un calcul qui cite un prix ;
 //    L3 aucun remboursement lu (7103) ⇒ rien ne s'affiche, rien ne change ;
 //    L4 aucun débordement, aucune erreur.
 //  SHOTS=<dossier> : les captures. BANC_DIST=<dist d'avant> : doit être ROUGE.
@@ -137,7 +139,10 @@ const lireVente = (pg, tx) => pg.evaluate((tx) => {
   const f = document.querySelector('[data-fiche-ligne-cle]'); const r = f ? f.querySelector('[data-remb-achat]') : null;
   const at = (a) => (r ? r.getAttribute(a) : null);
   const cel = document.querySelector(`[data-tt-ligne="vinted:${tx}"] [data-vt-achat]`);
-  return { ouverte: !!f, remb: at('data-remb-achat'), rembNet: at('data-remb-net'), rembMontant: at('data-remb-montant'), rembAvant: at('data-remb-avant'), geste: at('data-remb-geste'),
+  const cases = f ? [...f.querySelectorAll('[data-fd-v4-cases] .n-v4-case')] : [];
+  const caseA = cases[1] || null;
+  return { tuile: caseA ? (caseA.querySelector('.n-v4-case-v') || {}).textContent : null, tuileSous: caseA && caseA.querySelector('.n-v4-case-s') ? caseA.querySelector('.n-v4-case-s').textContent.trim() : null,
+    ouverte: !!f, remb: at('data-remb-achat'), rembNet: at('data-remb-net'), rembMontant: at('data-remb-montant'), rembAvant: at('data-remb-avant'), geste: at('data-remb-geste'),
     rembTexte: r ? r.innerText.replace(/\s+/g, ' ') : '', cellule: cel ? cel.innerText.replace(/\s+/g, ' ') : null, deb: f ? f.scrollWidth - f.clientWidth : 0 };
 }, tx);
 async function ventes(b, tel, sombre) {
@@ -156,6 +161,7 @@ async function ventes(b, tel, sombre) {
       const v = await lireVente(r.pg, 7102);
       dit(v.remb === 'applique' && v.rembAvant === '3000' && v.rembMontant === '1000' && v.rembNet === '2000' && new RegExp('30' + eur + '.*−.*10' + eur + ' remboursés = 20' + eur).test(v.rembTexte) && !v.geste,
         `${T} L1 reçu 30 € + 10 € remboursés : « 30 € − 10 € remboursés = 20 € », déjà retiré, rien à toucher`, JSON.stringify(v));
+      if (tel) dit(/^20,00\s?€$/.test(String(v.tuile).trim()) && /30,00\s?€ − 10,00\s?€/.test(v.tuileSous || ''), `${T} L5 reçu : case « Achat » 20 €, « 30 € − 10 € » dessous`, JSON.stringify([v.tuile, v.tuileSous]));
       if (!tel) {   // le détail du bénéfice de la fiche compte le MÊME coût net (une seule règle)
         const d = await r.pg.evaluate(() => { const f = document.querySelector('[data-fiche-ligne-cle]'); return f ? f.innerText.replace(/\s+/g, ' ') : ''; });
         dit(/Prix d.achat[^€]*− ?20 €/.test(d) && !/− ?30 €/.test(d) && /Après frais de vente 70 €/.test(d), `${T} L1 le détail de la fiche compte 20 € d’achat : 70 € après frais`, d.slice(0, 400));
@@ -169,6 +175,7 @@ async function ventes(b, tel, sombre) {
       const ov0 = await r.pg.evaluate(() => JSON.parse(localStorage.getItem('vinted_sale_overrides') || '{}')['7101'] || null);
       dit(v.remb === 'propose' && v.geste === 'appliquer' && v.rembNet === '1500' && new RegExp('20' + eur + '.*−.*5' + eur + ' remboursés = 15' + eur).test(v.rembTexte) && ov0 && ov0.buyPrice === '20',
         `${T} L2 prix tapé 20 € : jamais touché, « 20 € − 5 € remboursés = 15 € » proposé`, JSON.stringify([v, ov0]));
+      if (tel) dit(/^20,00\s?€$/.test(String(v.tuile).trim()) && !v.tuileSous, `${T} L5 proposé : case « Achat » 20 € (le prix connu)`, JSON.stringify([v.tuile, v.tuileSous]));
       await r.pg.screenshot({ path: path.join(CAP, `litiges-cout-${N}-propose.png`) });
       await toucher(r.pg, tel, r.pg.locator('[data-fiche-ligne-cle] [data-remb-achat] [data-remb-bouton]'));
       await r.pg.waitForFunction(() => { const e = document.querySelector('[data-fiche-ligne-cle] [data-remb-achat]'); return e && e.getAttribute('data-remb-achat') === 'applique'; }, null, { timeout: 5000 }).catch(() => {});
@@ -177,6 +184,7 @@ async function ventes(b, tel, sombre) {
       dit(ov && ov.buyPrice === '15,00' && ov.buyPriceRemb === '8801:500:2000' && ov.buyFromId === '8801', `${T} L2 SON toucher pose 15 € SUR LA VENTE, avec la trace`, JSON.stringify(ov));
       const v2 = await lireVente(r.pg, 7101);
       dit(v2.remb === 'applique' && v2.geste === 'defaire' && v2.rembNet === '1500', `${T} L2 appliqué : 15 €, « Remettre le prix d’avant »`, JSON.stringify(v2));
+      if (tel) dit(/^15,00\s?€$/.test(String(v2.tuile).trim()) && /20,00\s?€ − 5,00\s?€/.test(v2.tuileSous || ''), `${T} L5 appliqué : case « Achat » 15 €, « 20 € − 5 € » dessous`, JSON.stringify([v2.tuile, v2.tuileSous]));
       await r.pg.screenshot({ path: path.join(CAP, `litiges-cout-${N}-applique.png`) });
       await toucher(r.pg, tel, r.pg.locator('[data-fiche-ligne-cle] [data-remb-achat] [data-remb-bouton]'));
       await r.pg.waitForFunction(() => { const e = document.querySelector('[data-fiche-ligne-cle] [data-remb-achat]'); return e && e.getAttribute('data-remb-achat') === 'propose'; }, null, { timeout: 5000 }).catch(() => {});
@@ -188,7 +196,7 @@ async function ventes(b, tel, sombre) {
     });
     await essaie(`${T} 7103`, async () => {
       await ouvrirVente(r.pg, tel, 7103); const v = await lireVente(r.pg, 7103);
-      dit(v.ouverte && v.remb == null, `${T} L3 aucun remboursement lu : rien ne s’affiche`, JSON.stringify(v));
+      dit(v.ouverte && v.remb == null && (!tel || /^40,00\s?€$/.test(String(v.tuile).trim())), `${T} L3 aucun remboursement lu : rien ne s’affiche, case « Achat » 40 €`, JSON.stringify(v));
     });
     dit(await r.pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${T} L4 aucun débordement horizontal`);
     dit(r.errs.length === 0, `${T} L4 aucune erreur`, r.errs.join(' | '));

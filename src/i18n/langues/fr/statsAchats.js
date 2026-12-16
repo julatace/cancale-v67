@@ -184,6 +184,8 @@ export default {
   "aj.m.inconnue": "Marque non renseignée",
   "aj.m.autres": "Autres ({n} marques)",
   "aj.m.achats": "achats",
+  "aj.m.ventes": "ventes",
+  "aj.m.videV": "Aucune vente sur la période",
   "aj.m.vide": "Aucun achat sur la période",
   "aj.m.queSansPrix": "{n} achats, aucun prix lu",
   "aj.m.sansPrix": "{n} sans prix, hors montant",
