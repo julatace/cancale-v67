@@ -121,7 +121,7 @@ export default {
   "autoJ.m.seuilretire": "Seuil retiré",
   "autoJ.m.vinted": "Publiée sur eBay",
   "autoT.phrase": "Ce que VRM fait seul.",
-  "autoT.pourquoi": "Chaque automatisme est éteint tant que tu ne l'allumes pas. « Allumé » et « Éteint » sont lus dans tes réglages ; « — » veut dire que VRM n'a pas pu le lire (rien n'est deviné). Le dernier geste vient du journal « Ce que VRM a fait » : seuls les gestes notés avec le nom de l'automatisme y comptent. Touche une ligne pour voir tous ses gestes. Les réglages restent où ils sont : l'extension pour Vinted, Leboncoin et Vestiaire, Paramètres → eBay pour eBay.",
+  "autoT.pourquoi": "Chaque automatisme est éteint tant que tu ne l'allumes pas. « Allumé » et « Éteint » sont lus dans tes réglages ; « — » veut dire que VRM n'a pas pu le lire (rien n'est deviné). Le dernier geste vient du journal « Ce que VRM a fait » : seuls les gestes notés avec le nom de l'automatisme y comptent. Touche une ligne pour voir tous ses gestes. Les réglages restent où ils sont : l'extension pour Vinted, Leboncoin et Vestiaire, la page « Automatismes eBay » pour eBay.",
   "autoT.dernier": "Dernier geste · {quand}",
   "autoT.rien": "Rien fait encore",
   "autoT.passu": "Dernier geste : —",

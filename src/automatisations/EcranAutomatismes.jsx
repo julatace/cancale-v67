@@ -8,6 +8,7 @@
 // Les réglages restent où ils sont : « Régler » ouvre le panneau de l'extension, ou Paramètres → eBay. Aucune animation.
 // Les règles (pures) : src/automatisations/tableau.js.
 import React from 'react';
+import { lazySur } from '../chargementSur.js';
 import { Page, Groupe, Rangee, Bouton, Feuille } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
 import { tr } from '../i18n/index.js';
@@ -18,7 +19,7 @@ import { tableauAutomatismes, depuis, resumeDuJour } from './tableau.js';
 import { lirePlateformes, CLE_PLATEFORMES } from '../plateformesAffichage.js';
 import './automatismes.css';   // (14 déc., simplifier-reglages) la colonne de 720 px à l'ordinateur
 
-const JournalVrm = React.lazy(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.JournalVrm })));
+const JournalVrm = lazySur(() => import('../ecrans/Reglages.jsx').then((m) => ({ default: m.JournalVrm })));
 
 // true/false par section `vinted_bleam` sur TOUS ses comptes Vinted ; `null` si la ligne n'est pas lue.
 function bleamLu(load) {

@@ -121,7 +121,7 @@ export default {
   "autoJ.m.seuilretire": "Soglia rimossa",
   "autoJ.m.vinted": "Pubblicato su eBay",
   "autoT.phrase": "Ciò che VRM fa da solo.",
-  "autoT.pourquoi": "Ogni automazione resta spenta finché non la accendi. «Acceso» e «Spento» sono letti nelle tue impostazioni; «—» vuol dire che VRM non ha potuto leggerlo (niente è indovinato). L'ultima azione viene dal registro «Cosa ha fatto VRM»: contano solo le azioni annotate con il nome dell'automazione. Tocca una riga per vedere tutte le sue azioni. Le impostazioni restano dove sono: l'estensione per Vinted, Leboncoin e Vestiaire, Impostazioni → eBay per eBay.",
+  "autoT.pourquoi": "Ogni automazione resta spenta finché non la accendi. «Acceso» e «Spento» sono letti nelle tue impostazioni; «—» vuol dire che VRM non ha potuto leggerlo (niente è indovinato). L'ultima azione viene dal registro «Cosa ha fatto VRM»: contano solo le azioni annotate con il nome dell'automazione. Tocca una riga per vedere tutte le sue azioni. Le impostazioni restano dove sono: l'estensione per Vinted, Leboncoin e Vestiaire, la pagina «Automatismi eBay» per eBay.",
   "autoT.dernier": "Ultima azione · {quand}",
   "autoT.rien": "Ancora niente",
   "autoT.passu": "Ultima azione: —",

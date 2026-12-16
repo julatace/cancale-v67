@@ -121,7 +121,7 @@ export default {
   "autoJ.m.seuilretire": "Schwelle entfernt",
   "autoJ.m.vinted": "Bei eBay eingestellt",
   "autoT.phrase": "Was VRM selbst erledigt.",
-  "autoT.pourquoi": "Jede Automatik bleibt aus, bis du sie einschaltest. „An“ und „Aus“ werden aus deinen Einstellungen gelesen; „—“ heißt, VRM konnte es nicht lesen (nichts wird geraten). Die letzte Aktion stammt aus dem Protokoll „Was VRM getan hat“: Es zählen nur Aktionen, die mit dem Namen der Automatik notiert sind. Tippe auf eine Zeile, um alle Aktionen zu sehen. Die Einstellungen bleiben, wo sie sind: die Erweiterung für Vinted, Leboncoin und Vestiaire, Einstellungen → eBay für eBay.",
+  "autoT.pourquoi": "Jede Automatik bleibt aus, bis du sie einschaltest. „An“ und „Aus“ werden aus deinen Einstellungen gelesen; „—“ heißt, VRM konnte es nicht lesen (nichts wird geraten). Die letzte Aktion stammt aus dem Protokoll „Was VRM getan hat“: Es zählen nur Aktionen, die mit dem Namen der Automatik notiert sind. Tippe auf eine Zeile, um alle Aktionen zu sehen. Die Einstellungen bleiben, wo sie sind: die Erweiterung für Vinted, Leboncoin und Vestiaire, die Seite „eBay-Automatiken“ für eBay.",
   "autoT.dernier": "Letzte Aktion · {quand}",
   "autoT.rien": "Noch nichts getan",
   "autoT.passu": "Letzte Aktion: —",

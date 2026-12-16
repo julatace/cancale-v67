@@ -121,7 +121,7 @@ export default {
   "autoJ.m.seuilretire": "Threshold removed",
   "autoJ.m.vinted": "Listed on eBay",
   "autoT.phrase": "What VRM does on its own.",
-  "autoT.pourquoi": "Each automation stays off until you turn it on. “On” and “Off” are read from your settings; “—” means VRM could not read it (nothing is guessed). The last action comes from the “What VRM did” log: only actions logged with the automation's name count. Tap a row to see all its actions. Settings stay where they are: the extension for Vinted, Leboncoin and Vestiaire, Settings → eBay for eBay.",
+  "autoT.pourquoi": "Each automation stays off until you turn it on. “On” and “Off” are read from your settings; “—” means VRM could not read it (nothing is guessed). The last action comes from the “What VRM did” log: only actions logged with the automation's name count. Tap a row to see all its actions. Settings stay where they are: the extension for Vinted, Leboncoin and Vestiaire, the “eBay automations” page for eBay.",
   "autoT.dernier": "Last action · {quand}",
   "autoT.rien": "Nothing done yet",
   "autoT.passu": "Last action: —",

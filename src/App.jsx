@@ -43,7 +43,8 @@ import { GrilleMenu, CarteCompte } from './natif/GrilleMenu.jsx';   // (21 nov.,
 import { AvecCssConversationV4 } from './messages/v4Messages.js';   // (10 déc., budget de vitesse) la feuille d'une conversation, à son ouverture
 import { chargerCssArgentV4, chargerCssMenuV4, cssMenuV4Pret } from './natif/cssArgentV4.js';   // (9 déc.) la feuille v4 du « ⋯ » d'Achats, à la demande (budget de vitesse)
 import { BoutonExtension, RangeeExtension, FeuilleExtension } from './BoutonExtension.jsx';
-import { EcranAutomatismes } from './automatisations/EcranAutomatismes.jsx';
+// (16 déc., automatismes-clairs fusionné) à la demande : son tableau et ses textes ne pèsent plus sur le démarrage (audit-francais-differe).
+const EcranAutomatismes = aLaDemande(() => import('./automatisations/EcranAutomatismes.jsx').then((m) => ({ default: m.EcranAutomatismes })));
 import { evenementsRetraitsPartout as evenementsRetraitsPartoutJ } from './journalVrmPlus.js';   // (13 déc., automatismes-clairs)   // (12 déc., une-verite) l'écran Automatismes
 // ⟦→ ecrans/Comptabilite.jsx #3⟧
 import {lienAnnonceLeboncoin,etatAnnonceLeboncoin} from './etatAnnonceLeboncoin.js';

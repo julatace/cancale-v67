@@ -121,7 +121,7 @@ export default {
   "autoJ.m.seuilretire": "Umbral quitado",
   "autoJ.m.vinted": "Publicado en eBay",
   "autoT.phrase": "Lo que VRM hace solo.",
-  "autoT.pourquoi": "Cada automatismo está apagado hasta que lo enciendes. «Encendido» y «Apagado» se leen en tus ajustes; «—» significa que VRM no pudo leerlo (nada se adivina). La última acción viene del registro «Lo que hizo VRM»: solo cuentan las acciones anotadas con el nombre del automatismo. Toca una fila para ver todas sus acciones. Los ajustes siguen donde están: la extensión para Vinted, Leboncoin y Vestiaire, Ajustes → eBay para eBay.",
+  "autoT.pourquoi": "Cada automatismo está apagado hasta que lo enciendes. «Encendido» y «Apagado» se leen en tus ajustes; «—» significa que VRM no pudo leerlo (nada se adivina). La última acción viene del registro «Lo que hizo VRM»: solo cuentan las acciones anotadas con el nombre del automatismo. Toca una fila para ver todas sus acciones. Los ajustes siguen donde están: la extensión para Vinted, Leboncoin y Vestiaire, la página «Automatismos de eBay» para eBay.",
   "autoT.dernier": "Última acción · {quand}",
   "autoT.rien": "Nada hecho aún",
   "autoT.passu": "Última acción: —",
