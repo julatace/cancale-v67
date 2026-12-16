@@ -1,4 +1,4 @@
-# 15 déc. — Republier sur Leboncoin, Vestiaire et eBay (repub-sites, ext. 5.662.0)
+# 15 déc. — Republier sur Leboncoin, Vestiaire et eBay (repub-sites, ext. 5.665.0)
 
 Julien (15 déc.) : « La republication sur Leboncoin avec toutes les catégories, la republication sur Vestiaire
 Collective, sur eBay, tout doit être absolument parfait. » Puis : « il faut TOUTES les catégories de chaque site,
@@ -18,7 +18,7 @@ préparer aussi depuis l'extension. » §2.11 : mêmes informations, mêmes gest
 
 ## Avant / après, par site
 
-| | avant (origin/main, 5.661) | après (5.662.0) |
+| | avant (origin/main, 5.661) | après (5.665.0) |
 |---|---|---|
 | **Leboncoin — catégories** | la copie recopiait texte, prix, photos, N° ; les critères hors chaussures (meuble, téléphone, console…) étaient demandés PENDANT le dépôt, l'annonce déjà supprimée | la grille de dépôt de **la catégorie de l'annonce** est relue chez Leboncoin (`lbcLecture(…,'grille', catégorie)`) AVANT toute suppression ; chaque critère obligatoire est rempli par l'**identifiant** lu sur l'annonce (sinon par le libellé exact s'il est unique) ; pas sûr ⇒ rien n'est supprimé, la question de Leboncoin avec SES options s'affiche dans le panneau (`lbcgrille`) |
 | Leboncoin — grille illisible | — | code `grille-lecture`, rien supprimé, dit |
@@ -62,4 +62,4 @@ eBay `RelistFixedPriceItem` garde le SKU. La structure de fiche (`ficheRepubLbc`
 
 ## Geste de Julien
 
-Installer l'extension **5.662.0**.
+Installer l'extension **5.665.0**.

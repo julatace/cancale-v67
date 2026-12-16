@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════════════════
-//  REPUBLIER SUR LEBONCOIN, TOUTES LES CATÉGORIES — LA GRILLE LUE CHEZ LEBONCOIN (15 déc. 2026, ext. 5.662.0 `lbcgrille`)
+//  REPUBLIER SUR LEBONCOIN, TOUTES LES CATÉGORIES — LA GRILLE LUE CHEZ LEBONCOIN (15 déc. 2026, ext. 5.665.0 `lbcgrille`)
 // ════════════════════════════════════════════════════════════════════════════
 // Julien (15 déc.) : « La republication sur Leboncoin avec toutes les catégories […] tout doit être absolument parfait. »
 //

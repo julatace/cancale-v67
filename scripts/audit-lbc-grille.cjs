@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// LEBONCOIN — REPUBLIER, TOUTES LES CATÉGORIES : LA GRILLE LUE CHEZ LEBONCOIN (15 déc., ext. 5.662.0, `lbcgrille`)
+// LEBONCOIN — REPUBLIER, TOUTES LES CATÉGORIES : LA GRILLE LUE CHEZ LEBONCOIN (15 déc., ext. 5.665.0, `lbcgrille`)
 //   node scripts/audit-lbc-grille.cjs [--src background.js] [--lbc lbc.js] [--inject lbc-inject.js] [--relay lbc-relay.js] [--badge vrm-badge.js]
 //   node scripts/audit-lbc-grille.cjs --prouve   (réaffaiblit chaque garde : chacune doit rougir)
 // ═══════════════════════════════════════════════════════════════════════════

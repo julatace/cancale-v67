@@ -404,7 +404,7 @@ const cases = (pg, sel) => pg.evaluate((s) => [...document.querySelectorAll(s + 
         await pg.getByRole('button', { name: 'Remettre en vente', exact: true }).last().click();
         await pg.waitForFunction(() => document.querySelectorAll('[data-ebay-serie="relance"] [data-issue="fait"]').length >= 2, null, { timeout: 10000 }).catch(() => {});
         const rel = envois.slice(n0).filter((x) => x.action === 'relancer');
-        dit(rel.length === 2 && rel.every((x) => x.confirme === true) && rel.map((x) => x.numero + '@' + x.prixVu).join(',') === '21@95.0,24@90.0', `${T} sur SON oui : une remise en vente par annonce, \`confirme:true\`, N° et prix vu`, JSON.stringify(rel));
+        dit(rel.length === 2 && rel.every((x) => x.confirme === true) && rel.map((x) => x.numero + '@' + x.prixVu).sort().join(',') === '21@95.0,24@90.0', `${T} sur SON oui : une remise en vente par annonce, \`confirme:true\`, N° et prix vu`, JSON.stringify(rel));
         await pg.screenshot({ path: path.join(SORTIE_INA, `relance-fait-${vp.width}.png`) }).catch(() => {});
         s = await lireSerie(pg);
         dit(!errs.length && !s.mort, `${T} aucune erreur de page`, errs.join(' | ').slice(0, 160));

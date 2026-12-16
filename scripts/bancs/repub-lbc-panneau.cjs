@@ -32,7 +32,7 @@ const MIN = 60000, H = 3600000, T0 = Date.now();
 const A1 = '3100000001', A2 = '3100000002', A3 = '3100000003', A4 = '3100000004';
 const ANN = [[A1, 'Table basse en chêne', 120], [A2, 'Baskets montantes blanches', 65], [A3, 'Console portable et deux jeux', 140], [A4, 'Lampe de bureau articulée', 35]]
   .map(([id, titre, prix]) => ({ id, titre, prix, statut: 'en_vente', url: 'https://www.leboncoin.fr/ad/' + id, photos: [], photo: '' }));
-const ETAT = { ok: true, plateforme: 'leboncoin', capte: true, version: '5.662.0', code: '5.662.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr' }, site: { id: 'lbc-account:moi', nom: 'Sophie' },
+const ETAT = { ok: true, plateforme: 'leboncoin', capte: true, version: '5.665.0', code: '5.665.0', vrm: { ok: true, connecte: true, email: 'sophie@exemple.fr' }, site: { id: 'lbc-account:moi', nom: 'Sophie' },
   lbc: { compte: { ok: true, texte: 'Sophie' }, annonces: { ok: true, texte: '4 annonces' }, ventes: { ok: true, texte: '0 vente' } }, flux: { okAt: T0 - 3 * MIN }, liens: [], capteCoupe: false };
 const LISTES = { ok: true, plateforme: 'leboncoin', compte: { id: 'moi', nom: 'Sophie' },
   annonces: { lu: T0 - H, aConfirmer: false, total: 4, liste: ANN, toutes: ANN, nTous: 4, statuts: { en_vente: 4, brouillon: 0, masque: 0, reserve: 0, vendu: 0, a_confirmer: 0 }, sansCompte: 0 },

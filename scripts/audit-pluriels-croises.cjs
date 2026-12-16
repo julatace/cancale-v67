@@ -25,6 +25,9 @@ const VERIFIEES = new Set([
   // (14 déc., intégration fix-reglages) vérifiée à la main : « {n} sur {total} activée(s) » (src/ecrans/Reglages.jsx, { n, total }) — le
   // participe s'accorde aux {n} activées (« 1 sur 5 activée », « 2 sur 5 activées »), pas au {total}.
   'l13.np.nSur',
+  // (16 déc., stats-achats) vérifiée à la main : { n: r.n, x: nombre(r.n, { maximumFractionDigits: 1 }) } (src/natif/ecrans/StatsAchats.jsx,
+  // le rythme) — `x` est le MÊME nombre, écrit avec sa décimale (« 0,4 achat », « 2,8 achats »).
+  'sa.nAchatsDec',
 ]);
 const VERIFIEES_PREFIXE = /^nc\.lib\./;   // {site} : un nom de site (« Vinted sale(s) »), pas un nombre
 const fs = require('fs'), path = require('path');
