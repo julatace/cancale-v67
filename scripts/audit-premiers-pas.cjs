@@ -73,6 +73,8 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
   }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'audit-pp-'));
   fs.writeFileSync(path.join(dir, 'regle.mjs'), src);
+  // (16 déc.) la date de début vit dans debut.js (hors du morceau App) : copiée à côté, la règle l'importe.
+  fs.writeFileSync(path.join(dir, 'debut.js'), lire('src/premiersPas/debut.js') || '');
   let R;
   try { R = await import(pathToFileURL(path.join(dir, 'regle.mjs')).href); }
   finally { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (_) {} }

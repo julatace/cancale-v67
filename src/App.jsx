@@ -1812,7 +1812,7 @@ import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé �
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
 import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
-import { DEBUT_PREMIERS_PAS } from './premiersPas/regle.js';   // (16 déc., premier-jour) UN accueil : la carte du parcours d'un nouveau se tait une fois « Premiers pas » en place
+import { DEBUT_PREMIERS_PAS } from './premiersPas/debut.js';   // (16 déc., premier-jour) UN accueil : la carte du parcours d'un nouveau se tait une fois « Premiers pas » en place
 import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
 // (1er déc., lot parrainage-visible) « Invite un vendeur » — (2 déc., main-vert) chargée à la demande (budget de vitesse : la carte
 // et parrainage.css hors du morceau App) ; l'attente ne montre rien (la carte arrive à sa place, en bas d'Aujourd'hui).
@@ -17888,41 +17888,16 @@ const ECRANS_RECHERCHE_PROPRE = ['settings', 'emails', 'annonces', 'cat_annonces
 // (ordinateur, studio-finition.css), les bandeaux de la coque posés AU-DESSUS du titre (essai, fraîcheur…) commençaient à sa
 // hauteur : leur « Gérer » passait sous la loupe et la cloche (« Gé… », vu sur Premiers pas, Brancher VRM, Paramètres). Ici, un
 // bandeau qui croise l'île s'arrête 12 px avant elle (son bord gauche ne bouge pas : il reste aligné sur la colonne de l'écran,
-// centrée ou non). Relu quand l'île, l'écran ou les bandeaux changent. Banc premiers-pas G2 (trois écrans).
-const BANDEAUX_SOUS_ILE = ':scope > .vrm-bandeau-abo, :scope > .vrm-fraicheur-hote';
-function degagerIle(el) {
-  const main = el && el.parentElement;
-  if (!main) return;
-  const bandeaux = [...main.querySelectorAll(BANDEAUX_SOUS_ILE)];
-  for (const b of bandeaux) if (b.hasAttribute('data-sous-ile')) { b.style.removeProperty('margin-left'); b.style.removeProperty('margin-right'); b.removeAttribute('data-sous-ile'); }
-  if (getComputedStyle(el).position !== 'absolute') return;
-  const ile = [...el.querySelectorAll('button, a[href]')].map((x) => x.getBoundingClientRect()).filter((z) => z.width > 0 && z.height > 0);
-  if (!ile.length) return;
-  const gauche = Math.min(...ile.map((z) => z.left)), haut = Math.min(...ile.map((z) => z.top)), bas = Math.max(...ile.map((z) => z.bottom));
-  const z0 = (typeof main.currentCSSZoom === 'number' && main.currentCSSZoom > 0) ? main.currentCSSZoom : 1;
-  for (const b of bandeaux) {
-    const r = b.getBoundingClientRect();
-    if (!r.height || r.top >= bas || r.bottom <= haut || r.right <= gauche - 12) continue;
-    const cs = getComputedStyle(b);
-    b.setAttribute('data-sous-ile', '');
-    b.style.setProperty('margin-left', (parseFloat(cs.marginLeft) || 0) + 'px', 'important');
-    b.style.setProperty('margin-right', Math.ceil((parseFloat(cs.marginRight) || 0) + (r.right - (gauche - 12)) / z0) + 'px', 'important');
-  }
-}
+// centrée ou non). Relu quand l'île, l'écran ou les bandeaux changent. Banc premiers-pas G2 (trois écrans). Le code vit dans
+// src/barreHautIle.js, chargé au montage de la barre (ordinateur seul) : hors du morceau App (budget de vitesse).
 function BarreHaut({ champ, poserSlot, ronds = null }) {
   const ref = React.useRef(null);
   React.useEffect(() => {
-    const el = ref.current, main = el && el.parentElement;
-    if (!el || !main || typeof ResizeObserver === 'undefined') return undefined;
-    let image = 0;
-    const plus_tard = () => { if (image) return; image = requestAnimationFrame(() => { image = 0; try { degagerIle(el); } catch (_) {} }); };
-    const ro = new ResizeObserver(plus_tard); ro.observe(el); ro.observe(main);
-    // Un bandeau qui arrive ou part, un écran qui change (l'île flotte sur l'un, pas sur l'autre).
-    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(plus_tard) : null;
-    if (mo) mo.observe(main, { childList: true, attributes: true, attributeFilter: ['data-ecran'] });
-    plus_tard();
-    return () => { ro.disconnect(); if (mo) mo.disconnect(); if (image) cancelAnimationFrame(image);
-      for (const b of main.querySelectorAll(BANDEAUX_SOUS_ILE)) if (b.hasAttribute('data-sous-ile')) { b.style.removeProperty('margin-left'); b.style.removeProperty('margin-right'); b.removeAttribute('data-sous-ile'); } };
+    const el = ref.current;
+    if (!el || !el.parentElement || typeof ResizeObserver === 'undefined') return undefined;
+    let arret = null, fini = false;
+    import('./barreHautIle.js').then((m) => { if (!fini) arret = m.suivreIle(el); }).catch(() => {});
+    return () => { fini = true; if (arret) arret(); };
   }, []);
   return (
     <div className="vrm-barre-haut" data-barre-haut="" ref={ref}>

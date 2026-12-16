@@ -74,11 +74,13 @@ const sonde = (pg) => pg.evaluate(() => {
 const attendreLu = (pg) => H.attendre(pg, async () => { const s = await sonde(pg); return !!s && !Object.values(s.etapes).includes('lecture'); }, 15000);
 // LES DÉCALAGES (layout-shift) : notés dès le chargement ; l'heure où la page ou la carte apparaît d'abord.
 // MUTATIONS (preuve que les mesures S savent échouer) : `BANC_MUTATION=hauteur` rend au bloc de l'étape en cours une hauteur
-// selon son contenu (S7 doit rougir) ; `BANC_MUTATION=colle` fixe le bouton du geste à l'écran (S3 doit rougir).
+// selon son contenu (S7 doit rougir) ; `BANC_MUTATION=colle` fixe le bouton du geste à l'écran (S3 doit rougir) ;
+// `BANC_MUTATION=ecart` pousse la carte d'Aujourd'hui de 60 px (S9 doit rougir).
 const MUTATION = process.env.BANC_MUTATION || '';
 const CSS_MUTATION = { hauteur: '.pp-courante,.pp-bulle,.pp-conseil{height:auto!important}.pp-courante{grid-template-rows:auto auto!important}.pp-geste-place{height:0!important}',
   colle: '.pp-courante .n-actions{position:fixed!important;left:60px!important;bottom:110px!important;z-index:50!important}',
-  grise: '[data-pp-autres] [data-pp-etape="achats"] .n-rangee-corps{opacity:.45!important}' }[MUTATION] || '';
+  grise: '[data-pp-autres] [data-pp-etape="achats"] .n-rangee-corps{opacity:.45!important}',
+  ecart: ':root:root body .vrm-main .n-v4-journee > .n-v4-pp{margin-top:100px!important}' }[MUTATION] || '';
 const instrumenter = (pg) => pg.addInitScript((css) => {
   if (css) { const pose = () => { const st = document.createElement('style'); st.textContent = css; (document.head || document.documentElement).appendChild(st); }; if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pose); else pose(); }
   window.__pp = { shifts: [], vuPage: null, vuCarte: null, hCarte: [] };
@@ -353,7 +355,14 @@ async function partieC(nav, W, th) {
       blocs.push({ e, top: z.top, bottom: z.bottom });
     }
     blocs.sort((a, b) => a.bottom - b.bottom);
-    const n = blocs.length, d1 = n ? S.top - blocs[n - 1].bottom : null, d0 = n > 1 ? blocs[n - 1].top - blocs[n - 2].bottom : null;
+    // (16 déc., fusion de main) La référence = l'écart entre deux blocs d'avant QU'AUCUN titre de section ne sépare : la section
+    // « Achats » de Ma journée (stats-achats-2) pose son titre de groupe (`.n-v4-lab`) entre deux blocs — cet écart-là est celui
+    // d'un titre (30 + 10 px + le titre), pas celui de la page entre deux blocs. La carte n'a pas de titre au-dessus d'elle.
+    const titres = [...document.querySelectorAll('.n-v4-journee .n-v4-lab')].map((t) => t.getBoundingClientRect()).filter((z) => z.height > 0);
+    const titreEntre = (haut, bas) => titres.some((z) => z.top >= haut - 0.5 && z.bottom <= bas + 0.5);
+    const n = blocs.length, d1 = n ? S.top - blocs[n - 1].bottom : null;
+    let d0 = null;
+    for (let i = n - 1; i > 0 && d0 == null; i--) if (!titreEntre(blocs[i - 1].bottom, blocs[i].top)) d0 = blocs[i].top - blocs[i - 1].bottom;
     return { titreDans: dans(x.querySelector('.pp-carte-titre')), croixDans: dans(x.querySelector('[data-pp-masquer]')), ecart: d1 == null ? null : Math.round(d1), ecartAvant: d0 == null ? null : Math.round(d0) };
   });
   dit(!!g && g.titreDans && g.croixDans, `${T} S8 le titre « Premiers pas · n sur N » et son « × » sont DANS la carte`, g);

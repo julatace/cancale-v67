@@ -31,7 +31,10 @@ export const ETAPES_PREMIERS_PAS = Object.freeze(['extension', 'brancher', 'vint
 export const ETATS_PREMIERS_PAS = Object.freeze(['fait', 'afaire', 'attend', 'lecture', 'passu', 'facultatif', 'inutile']);
 export const HORS_COMPTE = Object.freeze(['facultatif', 'inutile']);
 // La carte d'Aujourd'hui partage le « × » de « Bien démarrer » (src/bienDemarrer/regle.js) : fermée une fois, pour de bon.
-export const DEBUT_PREMIERS_PAS = '2026-11-21';
+// La date de début vit dans ./debut.js (un module de quelques octets) : App.jsx la lit au démarrage sans charger cette règle
+// (budget de vitesse : la règle reste dans le morceau de la page, chargé à la demande).
+import { DEBUT_PREMIERS_PAS } from './debut.js';
+export { DEBUT_PREMIERS_PAS };
 // Les liens des gestes « ouvre le site » (jamais un lien inventé : les adresses que l'extension lit).
 export const LIENS_PREMIERS_PAS = Object.freeze({
   vinted: 'https://www.vinted.fr/',
