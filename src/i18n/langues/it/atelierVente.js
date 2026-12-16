@@ -294,7 +294,8 @@ export default {
   // (14 déc., filigrane-dossiers) « Reconnu par VRM » — src/reconnu/
   "rec.pilule": "N. {n} riconosciuto",
   "rec.pilConflit": "N. {n} doppio",
-  "rec.plus": "+{n}",
+  "rec.plus": "e altri {n}",
+  "rec.plus1": "e 1 altro",
   "rec.republiee": "Ripubblicato su {compte}",
   "rec.garde": "N. {n} mantenuto",
   "rec.publiee": "Pubblicato su {compte}",

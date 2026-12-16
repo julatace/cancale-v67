@@ -108,7 +108,8 @@ export function montrerReconnus(evts, M = null) {
   return montrerIle({
     cle: 'reconnu:' + l.map((e) => e.id).join('|'), sorte: 'reconnu', robot: ['lit', fin],
     t1: conflit && l.length === 1 ? tr('rec.pilConflit', { n: premier.numero }) : tr('rec.pilule', { n: premier.numero }),
-    t2: l.length > 1 ? tr('rec.plus', { n: l.length - 1 }) : '',
+    // (16 déc.) « et 1 autre » / « et 2 autres » : un « +1 » seul ne disait rien à Julien.
+    t2: l.length > 2 ? tr('rec.plus', { n: l.length - 1 }) : l.length === 2 ? tr('rec.plus1') : '',
     // (16 déc.) L'ancienne encore en ligne : l'île reste jusqu'à SON toucher (il a oublié de la supprimer — elle ne part pas seule).
     detail, duree: 6500, ...(ancienne ? { garder: true } : {}),
     attrs: { 'data-reconnu-ile': String(l.length), 'data-reconnu-numero': premier.numero, 'data-reconnu-sorte': premier.sorte },

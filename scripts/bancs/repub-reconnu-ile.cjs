@@ -47,7 +47,7 @@ const LOT = { repub: [
   { id: 'ancienne:30017:117', idReconnu: 'repub:30017:117', item: '30017', uid: '111', numero: '117', par: 'repub', ancien: '20017', titre: 'Nike Air Max 90 blanche 42', photo: 'PHOTO' },
   { id: 'repub:30003:103', idReconnu: 'repub:30003:103', item: '30003', uid: '111', numero: '103', par: 'repub', ancien: '', titre: 'Nike Air Max 90 blanche 42', photo: 'PHOTO' }] };
 const LIRE = () => { const i = document.querySelector('.n-ile'); if (!i) return null; const r = i.getBoundingClientRect();
-  return { n: i.getAttribute('data-reconnu-ile'), titre: (i.querySelector('[data-n-ile-titre]') || {}).textContent || '', robot: (i.querySelector('[data-n-ile-robot]') || { getAttribute: () => '' }).getAttribute('data-n-ile-robot'),
+  return { n: i.getAttribute('data-reconnu-ile'), corps: (i.querySelector('[data-n-ile-corps]') || {}).textContent || '', titre: (i.querySelector('[data-n-ile-titre]') || {}).textContent || '', robot: (i.querySelector('[data-n-ile-robot]') || { getAttribute: () => '' }).getAttribute('data-n-ile-robot'),
     lignes: [...i.querySelectorAll('[data-reconnu-ligne]')].map((x) => ({ sorte: x.getAttribute('data-reconnu-ligne'), n: x.getAttribute('data-reconnu-numero'), txt: x.textContent.replace(/\s+/g, ' ').trim() })),
     gestes: [...i.querySelectorAll('[data-reconnu-ligne] button[data-n-ile-geste]')].map((b) => { const q = b.getBoundingClientRect(); return { t: b.textContent.trim(), h: Math.round(q.height), f: b.getAttribute('data-n-ile-geste') }; }),
     l: Math.round(r.width) }; };
@@ -64,7 +64,7 @@ async function passe(nav, { largeur, hauteur, tactile, theme }) {
   await page.waitForTimeout(1500);
   const pil = await page.evaluate(LIRE);
   await page.screenshot({ path: path.join(SHOTS, `${nom}-1-pilule.png`) });
-  dit(n === 2 && pil && pil.n === '2' && /N° 117 reconnu/.test(pil.titre) && pil.robot === 'souci', `${nom} l’île : « N° 117 reconnu » (+1), le robot inquiet`, pil);
+  dit(n === 2 && pil && pil.n === '2' && /N° 117 reconnu/.test(pil.titre) && pil.robot === 'souci' && pil.corps === 'et 1 autre', `${nom} l’île : « N° 117 reconnu », « et 1 autre » (jamais un « +1 » muet), le robot inquiet`, pil);
   // Elle RESTE (l'avertissement ne part pas seul) : 9 s plus tard, toujours là.
   await page.waitForTimeout(8000);
   dit(await page.evaluate(() => !!document.querySelector('.n-ile')), `${nom} l’avertissement reste jusqu’à SON toucher`);

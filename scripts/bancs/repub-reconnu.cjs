@@ -7,7 +7,8 @@
 //   G1 la marque de la N° 117 lue ⇒ « N° 117 reconnu » (coche), puis « N° 117 : l'ancienne annonce est encore en ligne —
 //      supprime-la » + « Voir l'ancienne » (44 px) ; son toucher OUVRE l'ancienne (/items/20017), rien n'est supprimé ;
 //   G2 la marque d'une autre (N° 103, l'ancienne partie) ⇒ « N° 103 reconnu » seulement, jamais l'avertissement ;
-//   G3 dit une fois : un autre onglet du même compte ne le redit pas.
+//   G3 dit une fois : un autre onglet du même compte ne le redit pas ;
+//   G4 la bulle de l'avertissement porte « × » (44 px) : la page redevient utilisable dessous (Julien la ferme quand il veut).
 //  1512 (Chrome) et 390 (iPhone, Orion). Captures : --sortie=<dossier> (défaut scripts/bancs/captures/repub-reconnu).
 //  `BANC_EXT=<arbre>/vinted-sync-extension` : le code d'avant (rouge).
 // ════════════════════════════════════════════════════════════════════════════
@@ -34,7 +35,7 @@ const LIRE = () => {
   if (!r) return null;
   const q = (s) => r.querySelector(s);
   return { parle: q('[data-coin]').hasAttribute('data-parle'), dit: (q('[data-dit]') || {}).textContent || '', coche: !!q('[data-dit] .ok'), humeur: q('[data-coin]').getAttribute('data-humeur') || '',
-    ancienne: q('[data-coin]').getAttribute('data-ancienne') || '',
+    ancienne: q('[data-coin]').getAttribute('data-ancienne') || '', fermer: (() => { const f = q('[data-fermer]'); if (!f || getComputedStyle(f).display === 'none') return null; const x = f.getBoundingClientRect(); return { w: Math.round(x.width), h: Math.round(x.height), l: f.getAttribute('aria-label') }; })(),
     actes: Array.from(r.querySelectorAll('[data-acts] button')).filter((b) => !b.closest('[hidden]')).map((b) => { const x = b.getBoundingClientRect(); return { t: b.textContent, h: Math.round(x.height), w: Math.round(x.width) }; }) };
 };
 async function attendre(pg, cond, max = 9000) {
@@ -44,7 +45,7 @@ async function attendre(pg, cond, max = 9000) {
 }
 async function ecouter(pg, ms) {
   const vus = new Set(); const fin = Date.now() + ms;
-  while (Date.now() < fin) { const e = await pg.evaluate(LIRE).catch(() => null); if (e && e.dit) vus.add(e.dit); await pg.waitForTimeout(80); }
+  while (Date.now() < fin) { const e = await pg.evaluate(LIRE).catch(() => null); if (e && e.parle && e.dit) vus.add(e.dit); await pg.waitForTimeout(80); }
   return [...vus];
 }
 const photo = async (pg, n) => { fs.mkdirSync(SORTIE, { recursive: true }); await pg.screenshot({ path: path.join(SORTIE, n + '.png') }); };
@@ -91,6 +92,17 @@ async function monde() {
         dit(!!b && b.h >= 44 - 8, `G1 ${c.nom} : un bouton « Voir l’ancienne »`, e2 && e2.actes);
         await t.pg.waitForTimeout(300); await photo(t.pg, `g1-${c.nom}-ancienne-en-ligne`);
         const d = await t.pg.evaluate(() => document.scrollingElement.scrollWidth - innerWidth); dit(d <= 0, `G1 ${c.nom} : aucun débordement`, d);
+        dit(e2 && e2.fermer && e2.fermer.w >= 44 && e2.fermer.h >= 44 && e2.fermer.l === 'Fermer', `G4 ${c.nom} : la bulle de l’avertissement porte « × » (44 px, « Fermer »)`, e2 && e2.fermer);
+        // G4 · « × » : la bulle part tout de suite et le bouton de la page dessous redevient touchable ; puis la rejouer pour le toucher.
+        await t.pg.evaluate(() => document.querySelector('vrm-robot').shadowRoot.querySelector('[data-fermer]').click());
+        const e3 = await attendre(t.pg, (x) => !x.parle, 1500);
+        const libre = await t.pg.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /Modifier/.test(x.textContent)); const r = b.getBoundingClientRect(); const h = document.elementFromPoint(r.left + r.width - 12, r.top + r.height / 2); return h === b || b.contains(h); });
+        dit(!!e3 && !e3.parle && libre, `G4 ${c.nom} : « × » ferme la bulle, « Modifier l’annonce » de la page est à nouveau touchable`, { e3, libre });
+        const vusApres = await ecouter(t.pg, 2000);
+        dit(!vusApres.length, `G4 ${c.nom} : fermée, rien ne revient seul`, vusApres);
+        await photo(t.pg, `g4-${c.nom}-fermee`);
+        await r0({ p: 'vinted', compte: P.UID, quoi: 'reconnu', issue: 'ancienne', num: NUM(VRAIE), ancien: ANC(VRAIE) });   // rejouée pour le toucher (hors du compte des avertissements)
+        await attendre(t.pg, (x) => x.parle && /ancienne annonce/.test(x.dit) && x.actes.length > 0, 12000);
         // son toucher : la page de l'ancienne annonce, et aucune requête d'écriture vers Vinted
         await t.pg.evaluate(() => { const r = document.querySelector('vrm-robot').shadowRoot; const x = Array.from(r.querySelectorAll('[data-acts] button')).find((y) => y.textContent === 'Voir l’ancienne'); if (x) x.click(); });
         await t.pg.waitForURL(/\/items\/20017$/, { timeout: 5000 }).catch(() => {});

@@ -42,6 +42,7 @@
     // 5.667 (`reconnurepub`) : la marque LUE désigne SON dossier ; l'ancienne annonce PROUVÉE encore en ligne (sinon rien).
     reconnu_num: { fr: 'N° {num} reconnu', en: 'No. {num} recognised', es: 'N.º {num} reconocido', it: 'N. {num} riconosciuto', de: 'Nr. {num} erkannt' },
     ancienne_en_ligne: { fr: 'N° {num} : l’ancienne annonce est encore en ligne — supprime-la', en: 'No. {num}: the old listing is still online — delete it', es: 'N.º {num}: el anuncio antiguo sigue en línea — elimínalo', it: 'N. {num}: il vecchio annuncio è ancora online — eliminalo', de: 'Nr. {num}: die alte Anzeige ist noch online — lösche sie' },
+    fermer_b: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
     ancienne_b: { fr: 'Voir l’ancienne', en: 'See the old one', es: 'Ver el antiguo', it: 'Vedi il vecchio', de: 'Alte ansehen' },
     bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
     bord_garde_num: { fr: 'Bordereau pas encore envoyé · N° {num} · je réessaie seul', en: 'Label not sent yet · No. {num} · retrying on my own', es: 'Etiqueta aún no enviada · N.º {num} · reintento solo', it: 'Etichetta non ancora inviata · N. {num} · riprovo da solo', de: 'Etikett noch nicht gesendet · Nr. {num} · ich versuche es selbst' },
@@ -145,6 +146,8 @@
     .antenne{transform-box:fill-box;transform-origin:50% 100%}
     .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 150px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;transition:opacity 220ms ease,transform 260ms ${EASE};visibility:hidden}
     .coin[data-parle] .bulle{opacity:1;transform:none;visibility:visible}
+    .bulle{position:relative}.fermer{display:none;position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;color:#8E8E95;font:400 22px/44px -apple-system,Helvetica,Arial,sans-serif;cursor:pointer;padding:0;border-radius:22px}
+    .fermer:hover{color:#F5F5F7}.coin[data-fermable] .fermer{display:block}.coin[data-fermable] .bulle{padding-right:40px}
     .dit{font-size:14px;line-height:1.4;font-weight:500;letter-spacing:-.005em;min-height:20px}
     .fiches{position:relative;margin-top:10px;padding-bottom:0}
     .fiches[data-pile="2"]{padding-bottom:6px}.fiches[data-pile="3"]{padding-bottom:12px}
@@ -181,7 +184,7 @@
       <g class="yeux"><rect class="oeil" x="13.5" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/><rect class="oeil" x="25" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/></g>
       <g class="joie" fill="none" stroke="#F5F5F7" stroke-width="2.4" stroke-linecap="round"><path d="M13 24.5q3-4.2 6 0"/><path d="M25 24.5q3-4.2 6 0"/><path d="M18.5 31q3.5 2.6 7 0"/></g>
     </svg></button>
-    <div class="bulle" role="status" aria-live="polite" data-bulle><div class="dit" data-dit></div><div class="fiches" data-fiches hidden></div><div class="acts" data-acts hidden></div></div>
+    <div class="bulle" role="status" aria-live="polite" data-bulle><button type="button" class="fermer" data-fermer aria-label="×">×</button><div class="dit" data-dit></div><div class="fiches" data-fiches hidden></div><div class="acts" data-acts hidden></div></div>
   </div>`;
   const coin = ombre.querySelector('[data-coin]'), bot = ombre.querySelector('[data-bot]'), bulle = ombre.querySelector('[data-bulle]');
   const dit = ombre.querySelector('[data-dit]'), fiches = ombre.querySelector('[data-fiches]'), acts = ombre.querySelector('[data-acts]'), bandeaux = ombre.querySelector('[data-bandeaux]');
@@ -195,7 +198,10 @@
   bulle.addEventListener('pointerenter', () => { survol = true; });
   bulle.addEventListener('pointerleave', () => { survol = false; });
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  async function tenir(ms) { const fin = Date.now() + ms; while (Date.now() < fin || survol) await attendre(120); }
+  // 5.667 (`reconnurepub`) : une bulle qui reste longtemps (l'ancienne encore en ligne) porte « × » : son toucher la ferme tout de
+  //   suite (la page redevient utilisable dessous) et coupe la suite de CETTE phrase ; la suivante parle normalement.
+  let coupe = false;
+  async function tenir(ms) { const fin = Date.now() + ms; while ((Date.now() < fin || survol) && !coupe) await attendre(120); }
   function taper(texte) {
     coin.setAttribute('data-parle', '');
     if (!reduit() && bot.animate) bot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
@@ -206,11 +212,16 @@
       const t = setInterval(() => { i += 2; dit.textContent = texte.slice(0, i); if (i >= texte.length) { clearInterval(t); ok(); } }, pas);
     });
   }
-  function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); }
+  function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); coin.removeAttribute('data-fermable'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); }
+  try { ombre.querySelector('[data-fermer]').setAttribute('aria-label', T('fermer_b')); } catch (_) {}
+  ombre.querySelector('[data-fermer]').addEventListener('click', (x) => { x.stopPropagation(); coupe = true; survol = false; taire(); });
   function dire(etapes) {
     if (reglage === 'non') return file;
     file = file.then(async () => {
+      coupe = false;
       for (const e of etapes) {
+        if (coupe) break;
+        if (e.fermable) coin.setAttribute('data-fermable', ''); else coin.removeAttribute('data-fermable');
         if (e.fiches) poserFiches(e.fiches, e.site, e.total); else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
         if (e.humeur) coin.setAttribute('data-humeur', e.humeur); else coin.removeAttribute('data-humeur');
         if (e.actes) { acts.replaceChildren(...e.actes); acts.hidden = false; } else { acts.hidden = true; acts.replaceChildren(); }
@@ -416,7 +427,7 @@
           const etapes = [{ texte: T('reconnu_num', { num }), coche: true, humeur: 'content', ms: 1800 }];
           const anc = /^\d{4,15}$/.test(String(d.ancien || '')) ? String(d.ancien) : '';
           // L'ancienne PROUVÉE encore en ligne : le bouton OUVRE son annonce (la supprimer reste SON clic, confirmé par Vinted).
-          if (d.issue === 'ancienne' && anc) { coin.setAttribute('data-ancienne', anc); etapes.push({ texte: T('ancienne_en_ligne', { num }), humeur: 'souci', ms: 12000, actes: [bouton(T('ancienne_b'), () => { try { location.href = location.origin + '/items/' + anc; } catch (_) {} })] }); }
+          if (d.issue === 'ancienne' && anc) { coin.setAttribute('data-ancienne', anc); etapes.push({ texte: T('ancienne_en_ligne', { num }), humeur: 'souci', ms: 12000, fermable: true, actes: [bouton(T('ancienne_b'), () => { try { location.href = location.origin + '/items/' + anc; } catch (_) {} })] }); }
           dire(etapes);
           continue;
         }
