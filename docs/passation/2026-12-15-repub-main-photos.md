@@ -158,3 +158,19 @@ src/ecrans/PhotoEditor.jsx · src/republierCompteur.js · src/republier-feuille.
   réécrit. « Aucune » est la première vignette de la rangée « Retouche » (Annonces → ⋯ de l'article → Republier → « À la
   main » → étape Photos). Banc des bords, contrôle **N** : défaut neutre (app : sortie = original à 0 niveau ; extension :
   même lumière), « Aucune » en tête.
+
+## 16 déc. — la rotation et le zoom sans flou (photo Adidas de Julien : « ça ne doit pas dégrader la qualité »)
+
+Mesuré sur SA photo (1932×2576, lettrage « SPEZIAL » à 100 %, énergie du laplacien rapportée à l'original) : la toile du
+navigateur tourne et agrandit en BILINÉAIRE (`imageSmoothingQuality` ne vaut que pour une réduction) — zoom 2 % : 0,45 ;
+rotation 1° : 0,44 ; 3,5° : 0,39. Désormais, tournée ou zoomée, la photo est dessinée SANS géométrie (couleurs seulement), puis
+la rotation et le zoom sont refaits en pixels par un filtre de Lanczos (a = 3) : `reechantillonnerNet` /
+`geometriePhoto` (src/republierReglages.js), dans le Worker (`op: 'net'`, repli sur la page), et dans l'extension
+(`photoReglee`, sans cadre ni miroir, par GARDES_APP ; JPEG 0,92 → 0,95 comme l'app). Résultat : 0,86 / 0,84 / 0,73 — le niveau
+du Lanczos de PIL (0,86 pour 2 %), le plafond d'un rééchantillonnage sans accentuation ; sans géométrie (Aucune, lumière,
+couleur) : 0,98 à 1,04. Un point lu hors de l'image prend le pixel du bord (aucun fond) : prouvé par un fond magenta, 0 pixel
+touché. Les « pixels blancs du bord » mesurés sur B/C/D/F sont la manche crème de SA photo (l'original en a 18 ≥ 245 dans les
+20 px du bord gauche), pas du fond.
+Audits : `audit-republier-main` A4 (gestes app = extension, `net(...)`), A4d (netteté ≥ 1,4 × bilinéaire, aucun fond à 15°,
+0,5°, −1°, zoom 1 %), mutations `regle_geometrie_floue`, `regle_coin_blanc`, `app_geometrie_toile` ; banc
+`repub-photos-bords` sur le vrai chemin (mutation `couvrir` = la règle du zoom couvrant). Rendus : `scratchpad/julien/adidas/`.

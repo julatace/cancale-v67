@@ -43,7 +43,8 @@ const dit = (c, m, d) => { if (!c) ko++; console.log((c ? 'OK  ' : 'KO  ') + m +
 function lire(rel) {
   let t = fs.readFileSync(path.join(RACINE, rel), 'utf8');
   if (MUT === 'couvrir' && rel === 'src/republierReglages.js') {
-    const a = t; t = t.replace('const z = zoomCouvrant(x, w, h);', 'const z = x.zoom;');
+    // (16 déc.) la règle du zoom couvrant elle-même : la toile (aperçu), la géométrie nette (« à la main ») et l'extension la lisent
+    const a = t; t = t.replace('return Math.max(x.zoom, couvrirRotation(x.rot, w, h, x.rot ? marge : 0));', 'return x.zoom;');
     if (a === t) { console.log('MUTATION : ancre de l’app introuvable'); process.exit(2); }
   }
   return t;
@@ -54,8 +55,9 @@ function codeExtension() {
   const i = t.indexOf('const RECREER_DEF'); const j = t.indexOf('// ═══', t.indexOf('async function photoReglee'));
   if (i < 0 || j < 0) throw new Error('photoReglee introuvable dans background.js');
   let c = t.slice(i, j);
-  if (MUT === 'couvrir') { const a = c; c = c.replace(/const zc = Math\.max\(r\.zoom, couvrirRotation\([^;]*\);/, 'const zc = r.zoom;'); if (a === c) { console.log('MUTATION : ancre de l’extension introuvable'); process.exit(2); } }
-  return 'const noterDiag = () => {};\n' + c + '\nexport { reglagesPhotoSurs, photoReglee };\n';
+  if (MUT === 'couvrir') { const a = c; c = c.replace(/const zc = net \? 1 : Math\.max\(r\.zoom, couvrirRotation\([^;]*\);/, 'const zc = net ? 1 : r.zoom;'); if (a === c) { console.log('MUTATION : ancre de l’extension introuvable'); process.exit(2); } }
+  // (16 déc.) la géométrie nette de l'extension = la règle de l'app (GARDES_APP.reechantillonnerNet), servie telle quelle
+  return "import { reechantillonnerNet } from '/src/republierReglages.js';\nconst GARDES_APP = { reechantillonnerNet };\nconst noterDiag = () => {};\n" + c + '\nexport { reglagesPhotoSurs, photoReglee };\n';
 }
 const srv = http.createServer((q, r) => {
   const u = decodeURIComponent(q.url.split('?')[0]);
@@ -99,7 +101,11 @@ const CLE = crypto.randomBytes(32).toString('hex');
       const reglee = async (img, w, h, r) => {
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const ctx = cv.getContext('2d');
         try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
-        R.dessinerPhotoReglee(ctx, img, w, h, r);
+        // (16 déc.) le VRAI chemin des photos « à la main » (usePhotosReglees) : tournée ou zoomée, couleurs sur la toile sans
+        // géométrie, puis la géométrie nette en pixels (`reechantillonnerNet`) ; sinon la toile seule.
+        const geo = R.geometriePhoto ? R.geometriePhoto(r, w, h) : null;
+        R.dessinerPhotoReglee(ctx, img, w, h, geo ? { ...r, rot: 0, zoom: 1 } : r);
+        if (geo) { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, w, h); id.data.set(R.reechantillonnerNet(id.data, w, h, r)); ctx.putImageData(id, 0, 0); }
         return cv;
       };
       // Le bord : l'anneau de 2 px et les 4 coins. « Vide » = blanc (≥ 216 sur les 3 canaux), noir pur (≤ 3) ou transparent.

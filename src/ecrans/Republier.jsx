@@ -54,7 +54,7 @@ const VoileAtelier = ({ onClick, children }) => {
 
 // ⟦← App.jsx #1⟧
 // (6 nov.) LES réglages de Republier — atelier ET « à la main » : une source, une règle par notion.
-import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, PAS_REDRESSER, REDUCTIONS_RAPIDES, MODES_TITRE, bornerPhoto, photoNeutre, cssApercuPhoto, dessinerPhotoReglee, RETOUCHES_PHOTO, retoucheDe, appliquerCouleursPixels, nomPhotoReglee, lotAppliquePrix, lotAppliqueTitre, lireReglagesRepub, reglagesGardes, reglagesAOuverture, resumeGardes, apercuRepub, annonceRepubliee, resumeReglages, prixChange, titreChange } from "../republierReglages.js";
+import { CLE_REGLAGES_REPUB, TITRE_VINTED_MAX, PHOTO_NEUTRE, CURSEURS_PHOTO, PAS_REDRESSER, REDUCTIONS_RAPIDES, MODES_TITRE, bornerPhoto, photoNeutre, cssApercuPhoto, dessinerPhotoReglee, RETOUCHES_PHOTO, retoucheDe, appliquerCouleursPixels, geometriePhoto, reechantillonnerNet, nomPhotoReglee, lotAppliquePrix, lotAppliqueTitre, lireReglagesRepub, reglagesGardes, reglagesAOuverture, resumeGardes, apercuRepub, annonceRepubliee, resumeReglages, prixChange, titreChange } from "../republierReglages.js";
 
 // ⟦← App.jsx #2⟧
 import { AccAvant, AccApres, AccEchec } from '../ui/Accompagne.jsx';
@@ -1807,6 +1807,12 @@ async function marquerOctets(id, w, h, marque) {
   if (r && r.ok === false && r.erreur !== 'worker') return false;
   await souffle(); return poserMarqueCle(id.data, w, h, { cle: marque.cle, id: Number(marque.id) });
 }
+// (16 déc.) La rotation et le zoom NETS (filtre de Lanczos, en pixels, en place) : le Worker d'abord, sinon ici.
+async function geometrieNette(id, w, h, r) {
+  const q = await demanderTravail({ op: 'net', rgba: id.data.buffer.slice(0), w, h, r });
+  if (q && q.ok && q.rgba) { id.data.set(new Uint8ClampedArray(q.rgba)); return; }
+  await souffle(); const px = reechantillonnerNet(id.data, w, h, r); if (px) id.data.set(px);
+}
 // RELIT la marque sur le JPEG produit (décodé de nouveau). Rend l'identifiant lu, ou null (rien de lu : « pas vérifiée »).
 async function relireMarque(blob, cle) {
   const r = await demanderTravail({ op: 'verifier', blob, cle });
@@ -1873,7 +1879,13 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
           // (14 déc., « le filigrane baisse la qualité ») Pleine résolution d'origine (jamais la taille d'affichage), lissage
           // haute qualité pour la rotation et le zoom, JPEG 0,95 (une seule compression, depuis l'original).
           try { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; } catch (_) {}
-          if (dessinerPhotoReglee(ctx, img, w, h, r) === 'pixels') { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, w, h); appliquerCouleursPixels(id.data, r); ctx.putImageData(id, 0, 0); }
+          // (16 déc., « ça ne doit pas dégrader la qualité ») Tournée ou zoomée : les couleurs sur la toile, SANS géométrie, puis la
+          // rotation et le zoom refaits en pixels par le filtre de Lanczos (`reechantillonnerNet`, le même geste, aucun bord vide) —
+          // la toile, elle, les ferait en bilinéaire (le lettrage perdait la moitié de son détail). Sans géométrie : rien ne change.
+          const geo = geometriePhoto(r, w, h);
+          const rDessin = geo ? { ...(r || {}), rot: 0, zoom: 1 } : r;
+          const parPixels = dessinerPhotoReglee(ctx, img, w, h, rDessin) === 'pixels';
+          if (parPixels || geo) { ctx.setTransform(1, 0, 0, 1, 0, 0); const id = ctx.getImageData(0, 0, w, h); if (parPixels) appliquerCouleursPixels(id.data, r); if (geo) await geometrieNette(id, w, h, r); ctx.putImageData(id, 0, 0); }
           // La marque à clé, posée APRÈS le réglage (elle n'est donc jamais tournée ni recadrée par lui) ; pas posée ⇒ photo refusée.
           if (marqueOk) { etape(i, 'filigrane'); ctx.setTransform(1, 0, 0, 1, 0, 0); const dm = ctx.getImageData(0, 0, w, h); if (!(await marquerOctets(dm, w, h, marque))) throw new Error('marque'); ctx.putImageData(dm, 0, 0); }
           let blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', QUALITE_JPEG));

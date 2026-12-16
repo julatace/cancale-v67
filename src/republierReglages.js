@@ -110,6 +110,67 @@ export function dessinerPhotoReglee(ctx, img, w, h, r) {
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   return natif ? 'filtre' : 'pixels';
 }
+// (16 déc., photo Adidas de Julien : « ça ne doit pas dégrader la qualité de la photo ») LA ROTATION ET LE ZOOM SANS FLOU.
+// La toile du navigateur tourne et agrandit en BILINÉAIRE (`imageSmoothingQuality` ne vaut que pour une réduction) : mesuré
+// sur sa photo, un zoom de 2 % ou une rotation de 1° gardaient 45 % du détail du lettrage « SPEZIAL » (Lanczos : 86 %, 95 %).
+// Désormais la géométrie se refait en PIXELS, filtre de Lanczos (a = 3), le MÊME geste que `dessinerPhotoReglee` (rotation
+// autour du centre, zoom `zoomCouvrant`) : d = C + R(rot)·z·(s − C), lu à l'envers pour chaque pixel. Un point lu hors de
+// l'image prend le pixel du bord le plus proche (jamais un fond blanc). `src` RGBA w×h (la photo déjà filtrée, sans géométrie),
+// rend un nouveau Uint8ClampedArray de même taille. Aucune géométrie ⇒ null (rien à refaire).
+export function geometriePhoto(r, w, h) {
+  const x = bornerPhoto(r);
+  const z = zoomCouvrant(x, w, h);
+  return x.rot === 0 && z === 1 ? null : { rot: x.rot, zoom: z };
+}
+let _lutLanczos = null;
+const LUT_PAS = 1024;
+function lutLanczos() {
+  if (_lutLanczos) return _lutLanczos;
+  const t = new Float32Array(3 * LUT_PAS + 1);
+  for (let i = 0; i <= 3 * LUT_PAS; i++) {
+    const v = i / LUT_PAS;
+    t[i] = v === 0 ? 1 : v >= 3 ? 0 : (3 * Math.sin(Math.PI * v) * Math.sin(Math.PI * v / 3)) / (Math.PI * Math.PI * v * v);
+  }
+  return (_lutLanczos = t);
+}
+export function reechantillonnerNet(src, w, h, r) {
+  const g = geometriePhoto(r, w, h);
+  if (!g) return null;
+  const L = lutLanczos();
+  const out = new Uint8ClampedArray(w * h * 4);
+  const a = -g.rot * Math.PI / 180, ca = Math.cos(a) / g.zoom, sa = Math.sin(a) / g.zoom;
+  const cx = w / 2, cy = h / 2;
+  const wx = new Float32Array(6), wy = new Float32Array(6);
+  for (let y = 0; y < h; y++) {
+    const dy = y + 0.5 - cy;
+    for (let x = 0; x < w; x++) {
+      const dx = x + 0.5 - cx;
+      const sx = cx + ca * dx - sa * dy - 0.5, sy = cy + sa * dx + ca * dy - 0.5;
+      const ix = Math.floor(sx), iy = Math.floor(sy), fx = sx - ix, fy = sy - iy;
+      let sx_ = 0, sy_ = 0;
+      for (let k = 0; k < 6; k++) {
+        const ex = Math.abs(fx - (k - 2)), ey = Math.abs(fy - (k - 2));
+        wx[k] = ex >= 3 ? 0 : L[Math.round(ex * LUT_PAS)]; sx_ += wx[k];
+        wy[k] = ey >= 3 ? 0 : L[Math.round(ey * LUT_PAS)]; sy_ += wy[k];
+      }
+      let R = 0, G = 0, B = 0, A = 0;
+      for (let j = 0; j < 6; j++) {
+        let yy = iy + j - 2; yy = yy < 0 ? 0 : yy >= h ? h - 1 : yy;
+        const ligne = yy * w, kj = wy[j] / sy_;
+        if (!kj) continue;
+        for (let k = 0; k < 6; k++) {
+          const kk = wx[k] / sx_ * kj; if (!kk) continue;
+          let xx = ix + k - 2; xx = xx < 0 ? 0 : xx >= w ? w - 1 : xx;
+          const p = (ligne + xx) * 4;
+          R += src[p] * kk; G += src[p + 1] * kk; B += src[p + 2] * kk; A += src[p + 3] * kk;
+        }
+      }
+      const o = (y * w + x) * 4;
+      out[o] = R; out[o + 1] = G; out[o + 2] = B; out[o + 3] = A;
+    }
+  }
+  return out;
+}
 // Repli quand la toile ne sait pas filtrer (`ctx.filter` absent : Safari) : la
 // même lumière, le même contraste, la même saturation, pixel par pixel (formules
 // des filtres CSS). `data` = Uint8ClampedArray RGBA, modifié en place.
