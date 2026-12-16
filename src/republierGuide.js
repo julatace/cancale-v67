@@ -186,3 +186,31 @@ export function deplacerPhoto(liste, de, vers) {
   const [x] = l.splice(a, 1); l.splice(b, 0, x);
   return l;
 }
+
+// ═══ (16 déc., republier-galerie — Julien : « ça n'envoie pas les photos dans la galerie », « le suivi n'est pas top ») ═══
+// LE PARTAGE VERS PHOTOS (iPhone). iOS n'ouvre la feuille de partage que DANS un toucher qui vient d'avoir lieu, et refuse
+// parfois beaucoup de fichiers d'un coup sans dire pourquoi (NotAllowedError, comme un geste manquant). L'issue d'un partage
+// raté : 'ferme' (il a fermé la feuille) · 'toucher' (hors geste : il faut SON toucher) · 'refus' (dans SON toucher : c'est
+// le paquet qui ne passe pas ⇒ un lot plus petit). `dansGeste` : appelé depuis son toucher (l'activation est sûre).
+export function issuePartage(e, dansGeste) {
+  const n = e && e.name;
+  if (n === 'AbortError') return 'ferme';
+  if (n === 'NotAllowedError' && !dansGeste) return 'toucher';
+  return 'refus';
+}
+// Le lot suivant après un refus : la moitié (20 → 10 → 5 → 3 → 2 → 1), jamais moins d'une photo.
+export const lotApresRefus = (n) => Math.max(1, Math.ceil((Number(n) || 1) / 2));
+// LE SUIVI DE LA PUBLICATION, une ligne par pas, chacun sur SA preuve (jamais deviné) :
+//   photos   : 'fait' quand toutes les photos prêtes sont parties dans la galerie (ou téléchargées), 'ouvert' en partie ;
+//   ancienne : (republier) 'fait' relue partie ou supprimée prouvée ; 'ouvert' demandée / en attente ; 'a-faire' ;
+//   creer    : 'fait' quand la nouvelle est désignée ou relue ; 'ouvert' Vinted ouvert ou un champ copié ;
+//   nouvelle : 'fait' N° relu sur la nouvelle · 'lie' désignée, N° pas encore relu · 'attente' (en attente de lecture,
+//              seulement une fois créée sur Vinted ou ouverte) · 'a-faire'.
+export function suiviPublication(mode, { etats = {}, envoyees = 0, pretes = 0, supp = '', nouvelle = 'attente' } = {}) {
+  const m = modeGuide(mode);
+  const out = [{ k: 'photos', etat: etats.photos === 'sans' ? 'sans' : etats.photos === 'fait' ? 'fait' : (Number(envoyees) > 0 ? 'ouvert' : 'a-faire'), n: Number(envoyees) || 0, m: Number(pretes) || 0 }];
+  if (m === 'republier') out.push({ k: 'ancienne', etat: etats.supprimer === 'fait' || supp === 'faite' || supp === 'moi' ? 'fait' : supp === 'attente' || etats.supprimer === 'ouvert' ? 'ouvert' : 'a-faire' });
+  out.push({ k: 'creer', etat: etats.creer === 'fait' ? 'fait' : etats.creer === 'ouvert' ? 'ouvert' : 'a-faire' });
+  out.push({ k: 'nouvelle', etat: nouvelle === 'fait' || nouvelle === 'vue' ? 'fait' : nouvelle === 'lie' ? 'lie' : etats.creer === 'ouvert' || etats.creer === 'fait' ? 'attente' : 'a-faire' });
+  return out;
+}
