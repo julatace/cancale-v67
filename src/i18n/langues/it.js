@@ -665,6 +665,8 @@ export default {
   "auth.lienAide.4": " copia il link",
   "auth.lienAide.5": " (pressione lunga → Copia link) e incollalo qui — al resto pensiamo noi.",
   "auth.lienAide.confirmer": "Conferma con questo link",
+  "auth.lienAide.confirmerCode": "Conferma il codice",
+  "auth.lienAide.code": "Scrivi qui sotto il codice dell’e-mail.",
   "auth.lienAide.label": "Codice a 6 cifre o link ricevuto via e-mail",
   "auth.lienAide.placeholder": "Codice a 6 cifre o link dell’e-mail",
   "auth.lienAide.q": "Inserisci il codice dell’e-mail",

@@ -18,6 +18,7 @@ import { motsVendeur } from '../profilVendeur.js';
 import { BarreHautSlot, AUTH, C, Icon, PhotoVinted, LigneConv, CadreFil, TeteFil, BulleConv, PiedSansEnvoi, Bouton, SUPABASE_URL, lireBaseRelue, lireProfilsVestiaire, load, save, onCloudReady, cleNum, urlPhotoVc, appelEbay, corpsCompteEbay, lireComptesEbay, lireEbayTous, numEbayLu, askConfirm, verifierMessageAvantEnvoi, useCompteVcOuvert } from '../App.jsx';
 import { risquesMessage, phraseRisqueMessage } from '../messageSur.js';
 import { tr } from '../i18n/index.js';
+import { useAucunCompte } from '../aucunCompte.js';   // (16 déc., onboarding) aucun site relié : la carte « Relie ton premier compte » parle seule
 import { attrCible } from '../cibleNotif.js';   // (22 nov., ext. 5.435) la loupe mène à CE fil (Vinted, Leboncoin, Vestiaire)
 import { Bouton as BoutonNatif, BoutonIcone } from '../natif/Bouton.jsx';
 import { Segmente } from '../natif/Segmente.jsx';
@@ -225,9 +226,14 @@ function useEbayTous() {
     if (stop) return;
     if (!Array.isArray(comptes)) { setD(null); return; }
     if (!comptes.length) { setD({ items: [], messages: new Map(), aucun: true }); return; }
-    const res = await Promise.all(comptes.map(async (c) => { const ref = c.ref || 'principal'; const { j } = await appelEbay({ action: 'messages', page: 1, ...corpsCompteEbay(ref) }); return { ref, j }; }));
+    const lus = await Promise.all(comptes.map(async (c) => { const ref = c.ref || 'principal'; const { j } = await appelEbay({ action: 'messages', page: 1, ...corpsCompteEbay(ref) }); return { ref, j, implicite: !!c.implicite }; }));
     if (stop) return;
+    // (16 déc., onboarding) Le principal SOUS-ENTENDU (aucun compte eBay au registre) que le serveur dit « aucun compte relié »
+    // n'est pas une lecture ratée : c'est « pas d'eBay » (comme la relecture serveur, api/_lib/ebay-encore-serveur.js). Un
+    // nouveau vendeur lisait « eBay : pas pu lire » sans avoir jamais relié eBay.
+    const res = lus.filter((r) => !(r.implicite && r.j && r.j.ok === false && r.j.reason === 'not-connected'));
     if (res.some((r) => !(r.j && r.j.ok && Array.isArray(r.j.messages)))) { setD(null); return; }
+    if (!res.length) { setD({ items: [], messages: new Map(), aucun: true }); return; }
     // (26 nov.) Les annonces captées de chaque compte (lecture projetée, §4.4) : le N° d'un échange vient de SON ItemID
     // (le SKU `VRM-{n°}` de CETTE annonce, `numEbayLu`), comme l'écran Messages · eBay d'avant. Illisible ⇒ aucun N° (un blanc,
     // jamais un faux) ; les messages restent.
@@ -295,6 +301,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
   React.useEffect(() => { chargerCssConversationV4(); }, []);   // (10 déc.) la feuille d'une conversation, demandée d'avance
   const autres = useAutresSites();
   const [ebayTous, relireEbay] = useEbayTous();
+  const aucunSite = useAucunCompte() === true;
   const [relies, setRelies] = React.useState(lireRelies);
   React.useEffect(() => { const stop = onCloudReady(() => setRelies(lireRelies())); return typeof stop === 'function' ? stop : undefined; }, []);
   const ecrire = (n) => { setRelies(n); save(CLE_FILS_RELIES, n); };
@@ -630,7 +637,7 @@ export function FilsTous({ vinted, vintedOuvert, ouvrirVinted, fermerVinted, ren
               options={[['toutes', tr('v4.msg.tous')], ['offres', tr('verre2.msg.offres')], ['nonlues', tr('v4.msg.nonLus')]].map(([k, l]) => ({ cle: k, libelle: l, attrs: { 'data-msg-vue': k, 'aria-pressed': vue === k ? 'true' : 'false' } }))}/></div>
             {/* (25 nov., chargement propre) La liste en cours de lecture : des rangées de squelette à la place du mot « Lecture… ». */}
             <div key="lecture" data-fils-lecture=""><Attente forme="rangees" n={6} vignette={44}/></div></>
-            : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : <div data-fils-vide="" style={{ ...muted, padding: '12px 16px' }}>{tr('messages.aucuneConversationLue')}</div>)
+            : !fils.length ? (lbcNonLusSeuls ? <LbcNonLus n={lbcNonLusSeuls}/> : (aucunSite ? null : <div data-fils-vide="" style={{ ...muted, padding: '12px 16px' }}>{tr('messages.aucuneConversationLue')}</div>))
             : motCherche && !filsVus.length ? <div data-fils-rien="" className="vrm-ms-rien">{tr('ms.msg.rien', { x: cherche.trim() })}</div>
             : <><CompteurArnaque key="arnaque" n={fils.filter((f) => { const d = f.dernier || f.convs[f.convs.length - 1]; return d && motifDeLApercu(d.apercu, d.deMoi); }).length}/>
               {/* (8 déc., v3 — Julien : « aucun ancien design ») Les trois vues = les PILULES de la v3 (`forme="pilules"`, comme Ventes),

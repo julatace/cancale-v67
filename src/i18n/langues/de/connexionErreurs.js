@@ -10,6 +10,7 @@ export default {
   "cx.lien.recuperation": "Dieser Link ändert dein Passwort: öffne ihn direkt aus der E-Mail, auf diesem Gerät. Sonst fordere unten eine neue E-Mail an.",
   "cx.lien.sansJeton": "Dieser Link enthält kein Bestätigungstoken.",
   "cx.lien.expire": "Link abgelaufen oder schon benutzt. Fordere eine neue E-Mail an und füge die NEUESTE ein.",
+  "cx.lien.codeFaux": "Code falsch oder abgelaufen. Prüfe die Ziffern oder sende die E-Mail erneut und nimm den neuesten Code.",
   "cx.lien.pasVerifiee": "Die Bestätigung wurde nicht geprüft. Versuch es mit dem neuesten Link.",
   "cx.up.existe": "Mit dieser E-Mail gibt es schon ein Konto.",
   "cx.up.adresseRefusee": "Der Server lehnt diese E-Mail-Adresse ab.",

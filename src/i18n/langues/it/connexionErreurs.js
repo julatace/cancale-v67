@@ -10,6 +10,7 @@ export default {
   "cx.lien.recuperation": "Questo link serve a cambiare la password: aprilo dall’e-mail, su questo dispositivo. Altrimenti richiedi un’altra e-mail qui sotto.",
   "cx.lien.sansJeton": "Questo link non contiene un token di conferma.",
   "cx.lien.expire": "Link scaduto o già usato. Richiedi un’altra e-mail e incolla la PIÙ RECENTE.",
+  "cx.lien.codeFaux": "Codice errato o scaduto. Controlla le cifre, oppure rimanda l’e-mail e usa il codice più recente.",
   "cx.lien.pasVerifiee": "Non è stato possibile verificare la conferma. Riprova con il link più recente.",
   "cx.up.existe": "Esiste già un account con questa e-mail.",
   "cx.up.adresseRefusee": "Il server rifiuta questo indirizzo e-mail.",

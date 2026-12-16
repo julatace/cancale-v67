@@ -10,6 +10,7 @@ export default {
   "cx.lien.recuperation": "Este enlace sirve para cambiar tu contraseña: ábrelo desde el correo, en este dispositivo. Si no, pide otro correo abajo.",
   "cx.lien.sansJeton": "Este enlace no contiene token de confirmación.",
   "cx.lien.expire": "Enlace caducado o ya usado. Pide otro correo y pega el MÁS RECIENTE.",
+  "cx.lien.codeFaux": "Código incorrecto o caducado. Revisa las cifras, o reenvía el correo y usa el código más reciente.",
   "cx.lien.pasVerifiee": "No se pudo verificar la confirmación. Reintenta con el enlace más reciente.",
   "cx.up.existe": "Ya existe una cuenta con este correo.",
   "cx.up.adresseRefusee": "El servidor rechaza esta dirección de correo.",

@@ -58,7 +58,9 @@ const authConfirmFromLink = async (raw, email) => {
   let q = null, typeFragment='';
   // (7 déc., fix-mails-cycle) Le code de l'e-mail s'écrit souvent « 123 456 » ou « 123-456 » : chiffres seuls d'abord.
   const chiffres = /^[\d\s-]+$/.test(txt) ? txt.replace(/\D/g, '') : '';
-  if (/^\d{6}$/.test(chiffres)) q = new URLSearchParams({ token: chiffres, type: 'signup' });  // code à 6 chiffres
+  // (16 déc., onboarding) 6 à 10 chiffres : la longueur du code se règle chez Supabase (6 par défaut).
+  const estCode = /^\d{6,10}$/.test(chiffres);
+  if (estCode) q = new URLSearchParams({ token: chiffres, type: 'signup' });  // le code de l'e-mail
   else {
     try { const u=new URL(txt);q=u.searchParams;typeFragment=new URLSearchParams(u.hash.slice(1)).get('type')||''; }
     catch (_) { const i = txt.indexOf('?'); if (i >= 0) q = new URLSearchParams(txt.slice(i + 1)); }
@@ -74,12 +76,13 @@ const authConfirmFromLink = async (raw, email) => {
   // à 6 chiffres (`{token, email}`), le serveur le hache une deuxième fois et le
   // rejette systématiquement. On ne prend ce format QUE pour un vrai code court
   // tapé à la main.
-  const body = (!hash && /^\d{6}$/.test(String(token)))
+  const body = (!hash && /^\d{6,10}$/.test(String(token)))
     ? { type, token, email: String(email || '').trim().toLowerCase() }
     : { type, token_hash: hash || token };
   const r = await authCall('verify', body);
   if (!r.ok) {
-    if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr('cx.lien.expire') };
+    // (16 déc., onboarding) Un CODE tapé faux n'est pas « un lien expiré » : on dit le code, et le geste (relire, ou renvoyer).
+    if (/expired|invalid/i.test(r.error)) return { ok: false, error: tr(estCode ? 'cx.lien.codeFaux' : 'cx.lien.expire') };
     return { ok: false, error: erreurAuthLisible(r.error) };
   }
   const j=r.json;
@@ -807,6 +810,7 @@ function AuthScreen() {
                     resté sur localhost:3000, mesuré dans les journaux), faux dès que
                     Julien règle Supabase. La phrase ne dit plus que ce qui reste vrai
                     dans les deux cas. */}
+                <span data-auth-code-aide="" style={{display:'block',color:C.text,marginBottom:4}}>{tr('auth.lienAide.code')}</span>
                 {tr('auth.lienAide.1')}<i>{tr('auth.lienAide.2')}</i>{tr('auth.lienAide.3')}
                 <b style={{color:C.text}}>{tr('auth.lienAide.4')}</b>{tr('auth.lienAide.5')}
               </div>
@@ -817,7 +821,8 @@ function AuthScreen() {
                   onClick={()=>actionConfirmation('confirmer')}
                   style={{border:'none',background:C.accent,color:C.onAccent||'#fff',borderRadius:12,padding:'9px 13px',
                     fontSize:12,fontWeight:600,cursor:(busy||!confirmLink.trim())?'default':'pointer',opacity:(busy||!confirmLink.trim())?0.5:1,fontFamily:'inherit'}}>
-                  {tr('auth.lienAide.confirmer')}
+                  {/* (16 déc., onboarding) L'e-mail donne d'abord un CODE : le bouton dit « code » tant que le champ n'est pas un lien. */}
+                  {/^[\d\s-]*$/.test(confirmLink) ? tr('auth.lienAide.confirmerCode') : tr('auth.lienAide.confirmer')}
                 </button>
               </details>
             </div>

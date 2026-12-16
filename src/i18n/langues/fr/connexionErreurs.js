@@ -10,6 +10,7 @@ export default {
   "cx.lien.recuperation": "Ce lien sert à changer ton mot de passe : ouvre-le directement depuis l’e-mail, sur cet appareil. Sinon, redemande un e-mail ci-dessous.",
   "cx.lien.sansJeton": "Ce lien ne contient pas de jeton de confirmation.",
   "cx.lien.expire": "Lien expiré ou déjà utilisé. Redemande un e-mail, et colle le PLUS RÉCENT.",
+  "cx.lien.codeFaux": "Code incorrect ou expiré. Vérifie les chiffres, ou renvoie l’e-mail et prends le code le plus récent.",
   "cx.lien.pasVerifiee": "La confirmation n’a pas pu être vérifiée. Réessaie avec le lien le plus récent.",
   "cx.up.existe": "Un compte existe déjà avec cet email.",
   "cx.up.adresseRefusee": "Cette adresse e-mail est refusée par le serveur.",

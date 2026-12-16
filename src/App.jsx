@@ -33666,6 +33666,11 @@ function AppCoeur() {
   const [sitesLus,setSitesLus]=useState(undefined);
   const autreSiteRelie = (Array.isArray(comptesEbay) && comptesEbay.some((c) => c && !c.implicite)) || !!(sitesLus && (sitesLus.leboncoin || sitesLus.vestiaire || sitesLus.ebay));
   const premierJour = accountsLoaded && !baseKO && vintedAccounts.length === 0 && comptesEbay !== undefined && sitesLus !== undefined && !autreSiteRelie;
+  // (16 déc., onboarding — vu en vrai : après « Confirmer » le code de l'e-mail, un compte NEUF recevait l'ANCIENNE « Ma configuration »
+  //    en 7 étapes, en français même en anglais, et jamais le parcours d'un nouveau) « Premier jour » se SAIT seulement quand les
+  //    comptes, le registre eBay et les autres sites sont lus. Avant, `premierJour` valait `false` (pas su) et le parcours se décidait
+  //    sur ce faux « non » : les deux ouvertures ci-dessous attendent `premierJourSu` (« pas su » ne décide rien, §5).
+  const premierJourSu = accountsLoaded && (baseKO || vintedAccounts.length > 0 || autreSiteRelie || (comptesEbay !== undefined && sitesLus !== undefined));
   // (27 oct.) La présentation d'arrivée (src/Bienvenue.jsx) : une fois, pour une
   // nouvelle personne (aucun compte Vinted lié, base lue), seulement quand le
   // nuage est arrivé (« pas su » ne la rouvre pas sur un autre appareil).
@@ -33721,13 +33726,13 @@ function AppCoeur() {
   const [pnOuvert,setPnOuvert]=useState(()=>!!bacASableEtape());
   const [pnEtape,setPnEtape]=useState(()=>bacASableEtape());
   useEffect(()=>{
-    if(!accountsLoaded||baseKO||bacASableEtape()) return undefined;
+    if(!accountsLoaded||baseKO||!premierJourSu||bacASableEtape()) return undefined;
     let vivant=true;
     const stop=onCloudReady(()=>{ lireProprietaire().then((proprio)=>{ if(!vivant) return;
       if(parcoursNouveauAOuvrir({ pret:true, exemple:exempleActif(), proprietaire:proprio, premierJour, valeur:load(CLE_PARCOURS_NOUVEAU,null), bienvenueVue:!!load('vrm_bienvenue_vue',null) })) { setBienvenue(false); setPnOuvert(true); }
     }).catch(()=>{}); });
     return ()=>{ vivant=false; if(typeof stop==='function') stop(); };
-  },[accountsLoaded,baseKO]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[accountsLoaded,baseKO,premierJourSu,premierJour]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{ const o=(e)=>{ setPnEtape(e && typeof e.detail === 'string' ? e.detail : null); setPnOuvert(true); }; window.addEventListener('vrm:parcours-nouveau',o); return ()=>window.removeEventListener('vrm:parcours-nouveau',o); },[]);
   const fermerParcoursNouveau=(comment)=>{ setPnOuvert(false); setPnEtape(null);
     // Le parcours REMPLACE Bienvenue et la visite en bulles : ils ne s'empilent plus derrière.
@@ -33739,7 +33744,7 @@ function AppCoeur() {
     if(comment==='fin'&&tab!=='journee') setTab('journee'); };
   const [configSeule,setConfigSeule]=useState(null);   // (11 nov., lot DJ2) 'vends' : la question seule
   useEffect(()=>{
-    if(bienvenue||pnOuvert||!accountsLoaded||baseKO||bacASableEtape()) return undefined;
+    if(bienvenue||pnOuvert||!accountsLoaded||baseKO||!premierJourSu||bacASableEtape()) return undefined;
     let vivant=true;
     const stop=onCloudReady(()=>{ lireProprietaire().then((proprio)=>{
       if(!vivant) return;
@@ -33750,7 +33755,7 @@ function AppCoeur() {
       else if(questionVendsAOuvrir({ pret:true, baseKO, exemple:exempleActif(), bienvenue, proprietaire:proprio, configuration:load(CLE_CONFIGURATION,null), plateformes:load(CLE_PLATEFORMES,null), jeVends:load(CLE_JE_VENDS,null) })) { setConfigSeule('vends'); setConfigOuverte(true); }
     }).catch(()=>{}); });
     return ()=>{ vivant=false; if(typeof stop==='function') stop(); };
-  },[bienvenue,pnOuvert,accountsLoaded,baseKO]); // eslint-disable-line react-hooks/exhaustive-deps
+  },[bienvenue,pnOuvert,accountsLoaded,baseKO,premierJourSu,premierJour]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(()=>{ const o=(e)=>{ setConfigSeule(e && e.detail && e.detail.seule === 'vends' ? 'vends' : null); setConfigOuverte(true); }; window.addEventListener('vrm:configuration',o); return ()=>window.removeEventListener('vrm:configuration',o); },[]);
 
   const [liveStats,setLiveStats]=useState(null); // résumé Vinted en direct pour l'accueil
