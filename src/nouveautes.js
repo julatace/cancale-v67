@@ -53,7 +53,7 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (16 déc., fiche-sites) docs/passation/2026-12-16-fiche-sites.md : catégories et champs de chaque site se choisissent dans la fiche.
-  { id: 'fiche-sites', date: '2026-12-16', titre: 'Catégories de chaque site à toucher', phrase: 'Catégorie, état, couleur : on choisit dans la liste du site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
+  { id: 'fiche-sites-arbres', date: '2026-12-16', titre: 'Catégories de chaque site à toucher', phrase: 'Catégorie, état, couleur : on choisit dans la liste du site.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire', 'ebay'] },
   // (15 déc., publier-prepare-robot) docs/passation/2026-12-15-publier-prepare-robot.md : préparer à l'avance, le robot demande (ext. 5.666.0).
   { id: 'publier-prepare-robot', date: '2026-12-15', titre: 'Prépare, le robot publie', phrase: 'Article prêt dans VRM ou l’extension : le robot demande, puis publie.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted', 'leboncoin', 'vestiaire'] },
   // (15 déc., repub-main-photos) docs/passation/2026-12-15-repub-main-photos.md : plus de coins blancs, la file des articles, les retouches montrées, avant / après, photos préparées d'avance, compteur, reprise à chaque étape (ext. 5.664.0).

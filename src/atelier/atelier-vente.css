@@ -485,7 +485,7 @@
   .atv-choix:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 6px; }
   .atv-champ-val > .atv-puces + .atv-note, .atv-choix + .atv-puces { margin-top: 4px; }
   .atv-verifier.atv-verifier-puces { position: static; display: inline-block; margin-top: 4px; }
-  .fs-titre { margin: 26px 4px 0; font: 600 13px/1.3 var(--n-police); letter-spacing: .02em; text-transform: uppercase; color: var(--n-encre-2); }
+  .fs-titre { margin: 26px 4px 0; font: 600 15px/1.3 var(--n-police); color: var(--n-encre); }
   .fs-sites { margin-top: 8px; }
   .fs-site .atv-ligne-txt small, .fs-ligne .atv-ligne-txt small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fs-chemin { color: var(--n-encre-2); }

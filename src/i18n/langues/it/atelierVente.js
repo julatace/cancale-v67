@@ -389,7 +389,7 @@ export default {
   "fs.laCategorie": "la categoria",
   "fs.lesChamps": "i campi",
   "fs.ilManque": "Manca: {champ}",
-  "fs.ilManqueN": "Manca: {champ} e altri {n}",
+  "fs.ilManqueN": {"one": "Manca: {champ} e {n} altro", "other": "Manca: {champ} e altri {n}"},
   "fs.pasDeCategorie": "Nessuna categoria scelta",
   "fs.ficheDe": "Scheda {site}",
   "fs.categorie": "Categoria",

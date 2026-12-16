@@ -389,7 +389,7 @@ export default {
   "fs.laCategorie": "die Kategorie",
   "fs.lesChamps": "die Felder",
   "fs.ilManque": "Es fehlt: {champ}",
-  "fs.ilManqueN": "Es fehlt: {champ} und {n} weitere",
+  "fs.ilManqueN": {"one": "Es fehlt: {champ} und {n} weiteres", "other": "Es fehlt: {champ} und {n} weitere"},
   "fs.pasDeCategorie": "Keine Kategorie gewählt",
   "fs.ficheDe": "{site}-Angebot",
   "fs.categorie": "Kategorie",
