@@ -27,11 +27,17 @@ doublons de Vinted (CLAUDE.md §3 le refuse) — le commentaire de `src/enAttent
   - **Accord des photos d'une annonce** (`accordMarques` → `accordV3`) : quand aucune photo ne se lit seule, leurs
     coefficients s'additionnent (tables |Σ ± y| par octet, la borne comptant 2^(20 + 12 n) hypothèses). Banc : vignettes
     JPEG 30, aucune photo lue seule, 8/8 annonces par l'accord, 0 faux. Deux photos qui disent deux identifiants ⇒ rien.
-  - **Photo de 12 Mpx** : calculée sur une copie réduite (≤ 2 Mpx) et rendue à sa taille (bornes et PSNR de la vraie photo).
+  - **Toute photo de plus d'1 Mpx** (`PIX_TRAVAIL_V3`) : masque et pose informée calculés sur une copie réduite (≤ 1 Mpx),
+    puis rendus à sa taille (bornes « le noir reste noir » calculées à la volée, ombres, PSNR de la vraie photo) ; le budget
+    restant à pleine taille va à la couche fine (×1,6 au plus, plancher tenu).
 - **Clé par vendeur** : la même `vrm_cle_marque` qu'avant, aucun nouveau secret. Une photo marquée par A ne se lit
   jamais avec la clé de B (366 essais, même photo, même identifiant).
-- **`src/enAttente/photos.js`** : `marquerPhotosCle` pose dans un Web Worker (le geste `marquer` de
-  `src/republierMainTravail.js`, inchangé) ; sans Worker, ici entre deux photos.
+- **Vitesse** : `src/travailPool.js` — plusieurs Workers (cœurs − 1, 4 au plus, 2 sur iPhone/iPad), un budget de pixels en
+  cours (iPhone 13 Mpx : une photo de 12 Mpx à la fois ; ailleurs 40 Mpx) ; `Republier.jsx` (préparation) et
+  `photos.js` (`marquerPhotosCle`, « n sur N » à chaque photo) préparent les photos EN MÊME TEMPS, rangées dans leur ordre ;
+  toile rendue (`width = 0`) après chaque photo. Ce qui ne dépend que de la clé et de l'identifiant est gardé (forme de la
+  clé, directions fines, motif fin d'un identifiant : les 4 derniers). Boucles : tableaux typés, champ évalué ligne par
+  ligne sans tableau plein, `decaler` et l'estimation du PSNR sur des points de mesure, UNE écriture de l'image.
 - **Extension 5.668.0** : la règle recopiée (`<filigrane-cle-regle>`, `audit-marque-cle-lue --recopie`), `soft3` passé à
   l'accord des photos ; lecture dans le service worker (hors de toute page).
 
@@ -49,10 +55,21 @@ doublons de Vinted (CLAUDE.md §3 le refuse) — le commentaire de `src/enAttent
 | netteté (variance du laplacien) | | ≥ 0,999 |
 | `audit-numeros-filigrane` L (3 photos, 7 chaînes, 2 clés) | 96/98 + noir0 6 % toléré | **98/98** |
 
-**Vitesse (mesurée, Chromium, processeur ralenti ×4)** : 1200 × 1600 : v2 0,45 s, v3 1,9 s par photo ⇒ **+29 s pour 20
-photos** ; 12 Mpx : v2 2,4 s, v3 7,5 s par photo. Hors de l'écran (Worker) : l'interface ne gèle pas, mais c'est plus long
-que la cible (~5 s pour 20). La pose est déjà faite une fois, à la taille finale. Pistes non faites : plusieurs Workers en
-parallèle dans Republier (photos indépendantes), ou poser pendant que la photo suivante se règle.
+**Vitesse (mesurée)** — 20 photos inventées 1200 × 1600, pose + relecture dans des Workers, Chromium sur 4 cœurs
+(`scratchpad`, hors dépôt) :
+
+| | v2 aujourd'hui (1 Worker) | v3, 1 Worker | v3, 3 Workers | v3, 2 Workers (iPhone) |
+|---|---|---|---|---|
+| CPU ×1 | 4,0 s | 7,7 s | **4,5 s (+0,5 s)** | |
+| CPU ×4 (CDP) | 5,4 s | 9,3 s | **8,7 s (+3,3 s)** | 8,5 s (+3,1 s) |
+
+Le ralenti ×4 de Chromium ne ralentit pas pleinement les Workers : sur un téléphone vraiment 4 × plus lent, compter
+≈ ×4 sur la ligne ×1 (v2 ≈ 16 s, v3 en parallèle ≈ 18 s) ; sur un seul cœur, v3 reste ≈ 2 × v2. Node, une photo :
+1200 × 1600 v3 0,22 s (v2 0,09 s), 12 Mpx v3 0,8 s (v2 0,57 s). Mémoire 12 Mpx (pic du Worker) : photo + copie + ombres
+≈ 110 Mo + ≈ 45 Mo de calcul réduit (les bornes et la luminance à pleine taille, 96 Mo, ne sont plus gardées) ; pic du
+processeur de rendu mesuré, 4 photos de 12 Mpx : v2 1 Worker 1,7–2,3 Go, v3 1 Worker 1,5 Go, v3 2 Workers 1,0–2,4 Go
+(mesure bruitée par le ramasse-miettes) ; sur iPhone une seule 12 Mpx à la fois (budget), aucun plantage attendu de plus
+qu'avec la v2 — pas mesuré sur un vrai iPhone.
 
 **Limites mesurées, dites** :
 - L'e-mail ne donne que la vignette 150 × 210 signée ; une autre taille du même fichier n'est **pas** demandable : la

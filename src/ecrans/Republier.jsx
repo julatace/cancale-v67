@@ -8,6 +8,7 @@ const CLES_VERIF_NEUVES = ['numeroLu', 'numeroEcrit', 'ou', 'dejaEnLigne', 'deja
 const pickVerif = (v) => { const o = {}; if (v && typeof v === 'object') for (const k of CLES_VERIF_NEUVES) if (v[k] !== undefined) o[k] = v[k]; return o; };
 import { centimes } from '../beneficePaire.js';
 import React, { useState, useEffect, useRef } from 'react';
+import { demanderTravail, enParallele, reserverPixels, taillePool } from '../travailPool.js';   // (16 déc.) les Workers en parallèle
 import { useEtapeReprise } from '../reprise/useReprise.js';   // (14 déc., reprise-apres-rechargement)
 import { ProgrammerRepub, noterPasPartie, ctxLigne } from '../RepubProgramme.jsx';
 import { LigneHistoriqueRepub } from '../HistoriqueRepub.jsx';
@@ -1773,21 +1774,8 @@ function PreparationPhotos({ ph, photos, numero, onAnnuler, onRefaire, onRetirer
 // (1er déc., republier-main — Julien : « belle et pratique ») LE TRAVAIL LOURD HORS DE L'INTERFACE : un Web Worker (module,
 // src/republierMainTravail.js) pose la marque et la RELIT sur le JPEG produit ; sans Worker, la même règle ici, entre deux
 // images (l'écran respire). Une réponse par message, rien de gardé.
-let _travail = null; let _travailN = 0; const _travailAttentes = new Map();
-function travailRepub() {
-  if (_travail !== null) return _travail;
-  try {
-    if (typeof Worker !== 'function' || typeof OffscreenCanvas === 'undefined') { _travail = false; return _travail; }
-    _travail = new Worker(new URL('../republierMainTravail.js', import.meta.url), { type: 'module' });
-    _travail.onmessage = (e) => { const r = e.data || {}; const f = _travailAttentes.get(r.n); if (f) { _travailAttentes.delete(r.n); f(r); } };
-    _travail.onerror = () => { for (const f of _travailAttentes.values()) f({ ok: false, erreur: 'worker' }); _travailAttentes.clear(); _travail = false; };
-  } catch (_) { _travail = false; }
-  return _travail;
-}
-const demanderTravail = (msg, transfert = []) => {
-  const w = travailRepub(); if (!w) return Promise.resolve(null);
-  return new Promise((ok) => { const n = ++_travailN; _travailAttentes.set(n, ok); try { w.postMessage({ ...msg, n }, transfert); } catch (_) { _travailAttentes.delete(n); ok(null); } });
-};
+// (16 déc., filigrane-irregulier) PLUSIEURS Workers (src/travailPool.js : cœurs − 1, 4 au plus, 2 sur iPhone), et les photos
+// préparées EN MÊME TEMPS (autant que de Workers, dans le budget de pixels du téléphone), rangées dans LEUR ordre.
 const souffle = () => new Promise((r) => setTimeout(r, 0));
 // (1er déc.) Jusqu'aux 20 photos de Vinted : des partages de 10 au plus (iOS), un zip au-delà de 4 à l'ordinateur.
 const LOT_PARTAGE = 10;
@@ -1865,16 +1853,21 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
     const etape = (k, e) => { etapes[k] = e; if (cleCourante.current === pour && !arret.current) setPh((p) => (p && p.pour !== pour ? p : vue(true))); };
     setPh(vue(true));
     const tache = (async () => {
-      const registre = [];
-      for (let i = 0; i < total; i++) {
-        if (arret.current) return [];
+      const registre = []; let abandon = false;
+      // (16 déc.) Plusieurs photos ensemble (une par Worker) ; `fichiers` reste dans l'ORDRE des photos (rebâti de `parIndice`).
+      const ranger = () => { fichiers.length = 0; for (const fi of parIndice) if (fi) fichiers.push(fi); };
+      const unePhoto = async (i) => {
+        if (arret.current || abandon) return;
+        let libere = null, cvLibre = null;
         try {
           etape(i, 'reglage');
           const data = await lirePhotoGuide(photos[i]);
           if (!data) throw new Error('pas lue');
           const img = new Image(); img.src = data; await img.decode();
           const w = img.naturalWidth, h = img.naturalHeight;
-          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          libere = await reserverPixels(w * h);   // la mémoire du téléphone : une grande photo à la fois si besoin
+          if (arret.current || abandon) return;
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cvLibre = cv;
           const ctx = cv.getContext('2d');
           // (14 déc., « le filigrane baisse la qualité ») Pleine résolution d'origine (jamais la taille d'affichage), lissage
           // haute qualité pour la rotation et le zoom, JPEG 0,95 (une seule compression, depuis l'original).
@@ -1896,17 +1889,24 @@ function usePhotosReglees(photos, reglage, numero, { auto = false, source = null
             etape(i, 'verification');
             let lu = await relireMarque(blob, marque.cle);
             if (lu !== Number(marque.id)) { const b2 = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.98)); if (b2) { blob = b2; lu = await relireMarque(blob, marque.cle); } }
-            if (lu !== Number(marque.id)) { echecs++; parIndice[i] = null; try { apercus[i] = URL.createObjectURL(blob); } catch (_) {} etape(i, 'echec'); continue; }
+            if (lu !== Number(marque.id)) { echecs++; parIndice[i] = null; try { apercus[i] = URL.createObjectURL(blob); } catch (_) {} etape(i, 'echec'); return; }
           }
           if (numero) { const h = empreinteToile(cv); if (h) registre.push({ h, n: String(numero), src: source && source.id ? String(source.id) : '', uid: source && source.uid ? String(source.uid) : '' }); }
           const fi = new File([blob], nomPhotoReglee(numero, i), { type: 'image/jpeg' });
-          fichiers.push(fi); parIndice[i] = fi;
+          parIndice[i] = fi; ranger();
           try { apercus[i] = URL.createObjectURL(blob); } catch (_) {}
           etapes[i] = marqueOk ? 'verifie' : 'pret';
-        } catch (_) { rate++; parIndice[i] = null; etapes[i] = 'rate'; }
-        if (cleCourante.current !== pour || arret.current) return [];   // réglage ou choix changé, ou annulée : celle-ci est jetée
-        setPh((p) => (p && p.pour !== pour ? p : vue(i < total - 1)));
-      }
+        } catch (_) { rate++; parIndice[i] = null; etapes[i] = 'rate'; } finally {
+          // la toile rendue tout de suite (iPhone : la mémoire des toiles est comptée jusqu'à leur ramassage)
+          if (cvLibre) { try { cvLibre.width = 0; cvLibre.height = 0; } catch (_) {} }
+          if (libere) libere();
+        }
+        if (cleCourante.current !== pour || arret.current) { abandon = true; return; }   // réglage ou choix changé, ou annulée : jetée
+        setPh((p) => (p && p.pour !== pour ? p : vue(true)));
+      };
+      await enParallele(total, unePhoto, taillePool());
+      if (abandon || arret.current || cleCourante.current !== pour) return [];
+      setPh((p) => (p && p.pour !== pour ? p : vue(false)));
       // Retour haptique court au succès (Android ; l'iPhone l'ignore) — seulement si tout est vérifié.
       if (marqueOk && !echecs && !rate && fichiers.length && !fond) { try { if (navigator.vibrate) navigator.vibrate(18); } catch (_) {} }
       if (marqueOk && !echecs && !rate) garderPrepFond(pour, { ...vue(false), registre });

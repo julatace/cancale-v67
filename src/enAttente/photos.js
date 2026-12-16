@@ -13,6 +13,7 @@
 import { empreinteDepuisPixels, COTE_EMPREINTE } from '../photoEmpreinte.js';
 import { poserFiligrane, lireFiligrane, grisNorme, numeroPortable } from './filigrane.js';
 import { poserMarqueCle, lireMarqueCle, cleValide, idValide } from './filigraneCle.js';
+import { demanderTravail, enParallele, reserverPixels, taillePool } from '../travailPool.js';   // (16 déc.) les Workers en parallèle
 import { preparerAuto } from './autoPhoto.js';   // (2 déc., attente-photos) la préparation automatique prudente   // (1er déc.) la marque À CLÉ du vendeur
 
 export const COTE_MAX = 1200;
@@ -90,44 +91,37 @@ export async function marquerPhotos(imgs, { numero }) {
 
 // (1er déc., etagere-a-poster) Pose la marque À CLÉ (src/enAttente/filigraneCle.js) : la clé du vendeur, l'identifiant opaque
 // du dossier. Rend les nouvelles photos (JPEG du même encodeur, même qualité que les photos non marquées) ou null.
-// (16 déc., filigrane-irregulier) La pose (version 3, ~0,2 s par photo, ~1 s sur un téléphone lent) part dans un Web Worker
-// (src/republierMainTravail.js, son geste 'marquer', inchangé) : l'écran ne gèle jamais ; sans Worker, la même règle ici,
-// entre deux photos (l'écran respire).
-let _travailCle = null; let _travailCleN = 0; const _attentesCle = new Map();
-function travailCle() {
-  if (_travailCle !== null) return _travailCle;
-  try {
-    if (typeof Worker !== 'function' || typeof OffscreenCanvas === 'undefined') { _travailCle = false; return _travailCle; }
-    _travailCle = new Worker(new URL('../republierMainTravail.js', import.meta.url), { type: 'module' });
-    _travailCle.onmessage = (e) => { const r = e.data || {}; const f = _attentesCle.get(r.n); if (f) { _attentesCle.delete(r.n); f(r); } };
-    _travailCle.onerror = () => { for (const f of _attentesCle.values()) f({ ok: false, erreur: 'worker' }); _attentesCle.clear(); _travailCle = false; };
-  } catch (_) { _travailCle = false; }
-  return _travailCle;
-}
+// (16 déc., filigrane-irregulier) La pose (version 3) part dans les Web Workers (src/travailPool.js : src/republierMainTravail.js,
+// son geste 'marquer', inchangé ; cœurs − 1, 4 au plus, 2 sur iPhone) : l'écran ne gèle jamais et les photos d'un article sont
+// marquées EN MÊME TEMPS (dans le budget de pixels du téléphone), rendues dans LEUR ordre. Sans Worker, la même règle ici,
+// entre deux photos (l'écran respire). `surUne(fait, total, photo)` : appelée à chaque photo marquée.
 async function poserCleHorsEcran(data, w, h, cle, id) {
-  const t = travailCle();
-  if (t) {
-    const r = await new Promise((ok) => { const n = ++_travailCleN; _attentesCle.set(n, ok);
-      try { t.postMessage({ op: 'marquer', rgba: data.buffer.slice(0), w, h, cle, id, n }); } catch (_) { _attentesCle.delete(n); ok(null); } });
-    if (r && r.ok && r.rgba) { data.set(new Uint8ClampedArray(r.rgba)); return true; }
-    if (r && r.ok === false && r.erreur !== 'worker') return false;
-  }
-  await new Promise((r) => setTimeout(r, 0));
+  const r = await demanderTravail({ op: 'marquer', rgba: data.buffer.slice(0), w, h, cle, id });
+  if (r && r.ok && r.rgba) { data.set(new Uint8ClampedArray(r.rgba)); return true; }
+  if (r && r.ok === false && r.erreur !== 'worker') return false;
+  await new Promise((ok) => setTimeout(ok, 0));
   return poserMarqueCle(data, w, h, { cle, id });
 }
-export async function marquerPhotosCle(imgs, { cle, id }) {
+export async function marquerPhotosCle(imgs, { cle, id, surUne = null }) {
   if (!cleValide(cle) || !idValide(Number(id))) return null;
-  const out = [];
-  for (const src of imgs) {
-    const im = await chargerImage(src);
-    const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight;
-    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, cv.width, cv.height);
-    if (!await poserCleHorsEcran(d.data, cv.width, cv.height, cle, Number(id))) return null;
-    g.putImageData(d, 0, 0);
-    out.push(cv.toDataURL('image/jpeg', QUALITE));
-  }
-  return out;
+  let rate = false, fait = 0;
+  const out = await enParallele(imgs.length, async (i) => {
+    if (rate) return null;
+    const im = await chargerImage(imgs[i]);
+    const w = im.naturalWidth, h = im.naturalHeight, libere = await reserverPixels(w * h);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    try {
+      if (rate) return null;
+      const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, w, h);
+      if (!await poserCleHorsEcran(d.data, w, h, cle, Number(id))) { rate = true; return null; }
+      g.putImageData(d, 0, 0);
+      const u = cv.toDataURL('image/jpeg', QUALITE);
+      fait++; if (typeof surUne === 'function') { try { surUne(fait, imgs.length, u); } catch (_) {} }
+      return u;
+    } finally { try { cv.width = 0; cv.height = 0; } catch (_) {} libere(); }
+  }, taillePool());
+  return rate || out.some((u) => typeof u !== 'string') ? null : out;
 }
 // LIRE la marque à clé d'une image : { etat: 'lu', id } · { etat: 'rien' } · null (illisible).
 export async function lireMarqueCleImage(source, cle) {

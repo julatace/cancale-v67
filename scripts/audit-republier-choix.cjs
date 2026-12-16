@@ -56,7 +56,7 @@ function juger() {
     && /demanderActionAnnonces\('republier', \[\{ uid: String\(l\.compte/.test(EG) && !/republierDansApp\(/.test(EG), 'R11 liste du jour, plus vues, plan des dormantes : le choix, jamais l\'automatique direct');
   dit(/if \(A\.choix\) return \{ ok: true \};/.test(EG) && /geste === 'republier' \? \{ ok: true \}/.test(EG), 'R12 « Republier » n\'est plus éteint d\'avance par la porte (« à la main » reste possible) : le choix le dit');
   // ── A. la pose du filigrane ─────────────────────────────────────────────────────────────────────────────────────
-  const prep = tranche(RP, 'function PreparationPhotos(', '\nfunction travailRepub(');
+  const prep = tranche(RP, 'function PreparationPhotos(', '\n// (1er déc., republier-main — Julien : « belle et pratique ») LE TRAVAIL LOURD');
   dit(/const revele = etat === 'pret' && verif > 0;/.test(prep) && /data-rgm-revele=\{revele \? '1' : undefined\}/.test(prep), 'A1 la pose se joue quand la préparation est FINIE et vérifiée, à chaque préparation');
   dit(/revele && ap && e === 'verifie' \? <><span className="rgm-scan"/.test(prep) && /className="rgm-tuile-apres" src=\{ap\}/.test(prep), 'A2 sur les VRAIES photos produites (`apercus` : le JPEG filigrané relu), photo par photo');
   dit(/\[data-rgm-revele\][^{]*\.rgm-tuile-apres \{\s*animation: rgm-decouvre/.test(CSS) && /@keyframes rgm-decouvre \{ from \{ clip-path: inset\(0 0 100% 0\)/.test(CSS) && /\.rgm-sceau \{[^}]*animation: rgm-sceau/.test(CSS),
