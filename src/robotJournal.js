@@ -1,0 +1,224 @@
+// ── src/robotJournal.js — LE ROBOT DIT TOUT : CE QUE FAIT VRM, CE QU'IL VIENT DE FAIRE, CE QU'IL ATTEND (16 déc. 2026, ext. 5.670 `robotjournal`)
+// Julien (16 déc.) : « on doit avoir beaucoup plus d'informations avec le robot. On doit tout comprendre parfaitement. »
+//
+// UNE règle pure, la même pour l'extension (recopiée dans background.js par scripts/recopier-gardes-extension.cjs : le fond
+// note chaque fait LÀ où il se produit et calcule « Maintenant » sur ce qu'il a lui-même posé) et pour l'app (Aujourd'hui → la
+// ligne de l'ordinateur la montre, d'après la présence). Rien ici ne lit ni n'écrit : on donne les faits, on reçoit des CODES et
+// des nombres (`{ cle, v }`), traduits par chacun dans sa langue (extension : MOTS `rj_*` de vrm-ui.js ; app : tr('rj.*')).
+//
+// LE JOURNAL : [{ id, at, k, p, c, v, x }] — le plus récent d'abord, 30 au plus, 48 h au plus.
+//   k  le code du fait (RJ_CODES) · p le site · c le compte · v des nombres et des codes (jamais un texte, un titre, un pseudo)
+//   x  combien de fois ce même fait est revenu (le même fait dans les 10 min n'ajoute pas de ligne : il remonte, x + 1).
+// « MAINTENANT » (`rjMaintenant`) : UNE phrase, la plus importante, d'après les faits que le fond a posés (sa pause, sa file,
+//   la santé du compte, son lien avec VRM, sa version). Un fait PAS SU (null) ne vaut jamais « tout va bien » : la phrase le dit.
+// « POURQUOI ? » (`rjDetails`) : les lignes chiffrées, chacune avec son « pas su ».
+// QUI PARLE (`rjParle`) : le robot de la page ne dit à voix haute QUE les arrêts et leurs levées (pause, vérification, limite…),
+//   une fois par fait ; tout le reste se lit dans « Pourquoi ? » (les captures ont déjà leurs phrases, les retours d'action
+//   leurs bulles : rien n'est dit deux fois).
+
+// <robot-journal-regle>
+export const RJ_MAX = 30;
+export const RJ_VUS = 20;
+export const RJ_FUSION_MS = 10 * 60000;
+export const RJ_VIE_MS = 48 * 3600000;
+export const RJ_CODES = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint',
+  'plafond', 'plafond_jour', 'action', 'envoi', 'dressing', 'marque'];
+export const RJ_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools'];
+export const RJ_SORTES = ['republier', 'baisse', 'masquer', 'supprimer', 'publier', 'favori', 'lot', 'message', 'offre', 'reponse', 'agent', 'relance',
+  'bordereau', 'vacances', 'evaluation', 'apresvente', 'pause', 'retrait', 'prix', 'autre'];
+export const RJ_LUS = ['ventes', 'achats', 'bordereaux', 'codes', 'versements', 'messages', 'offres', 'annonces', 'numerotes', 'aimes'];
+export const RJ_ISSUES = ['faite', 'refusee', 'pas-partie', 'incertaine', 'retiree', 'erreur'];
+// Les raisons d'un refus que la règle sait dire (le `code` posé par la porte) ; une autre ⇒ « raison pas sue ».
+export const RJ_RAISONS = ['plafond', 'plafond-jour', 'plafond-bordereaux', 'prudence', 'tour', 'file-pause', 'retiree', 'verification', 'tout-arrete',
+  'pause', 'stockage', 'hors-file', 'occupee', 'secu-robot', 'compte', 'onglet'];
+// Ce que le robot dit à voix haute (les arrêts et leurs levées).
+export const RJ_PARLE = ['pause', 'prudence', 'verification', 'moderation', 'deconnecte', 'verif_passee', 'arret', 'reprise', 'restreint', 'plafond', 'plafond_jour'];
+const rjEnt = (x) => { const n = Number(x); return Number.isSafeInteger(n) && n >= 0 ? n : null; };
+const rjMs = (x) => { const n = Number(x); return Number.isFinite(n) && n > 1e12 && n < 1e13 ? Math.round(n) : null; };
+const rjNum = (x) => (/^[A-Za-z]{0,3}\d{1,7}$/.test(String(x == null ? '' : x)) ? String(x) : '');
+const rjCompte = (x) => String(x == null ? '' : x).replace(/^lbc-account:/i, '').replace(/[^\w:.-]/g, '').slice(0, 60);
+// Les variables d'un fait, remises en forme : seulement les noms connus, des nombres ou des codes de la liste.
+function rjVars(k, v) {
+  const x = v && typeof v === 'object' ? v : {};
+  const o = {};
+  if (x.h != null && rjMs(x.h)) o.h = rjMs(x.h);
+  if (x.st != null && [403, 429].includes(Number(x.st))) o.st = Number(x.st);
+  if (x.n != null) { const n = rjNum(x.n); if (n) o.n = n; }
+  if (x.q != null && rjEnt(x.q) != null) o.q = Math.min(rjEnt(x.q), 99999);
+  if (x.nv != null && rjEnt(x.nv) != null) o.nv = Math.min(rjEnt(x.nv), 99999);
+  if (k === 'action') {
+    if (RJ_SORTES.includes(x.s)) o.s = x.s; else o.s = 'autre';
+    if (RJ_ISSUES.includes(x.i)) o.i = x.i; else return null;
+    if (x.r != null && x.r !== '') o.r = RJ_RAISONS.includes(x.r) ? x.r : '?';
+  }
+  if (k === 'envoi') { if (RJ_LUS.includes(x.s)) o.s = x.s; else return null; if (o.q == null || o.q < 1) return null; }
+  return o;
+}
+// Un fait lu (stockage, présence) remis en forme ; illisible ⇒ null (jamais un fait inventé).
+export function rjFait(e) {
+  if (!e || typeof e !== 'object' || !RJ_CODES.includes(e.k)) return null;
+  const at = rjMs(e.at); if (!at) return null;
+  const v = rjVars(e.k, e.v); if (!v) return null;
+  const id = String(e.id || '').replace(/[^\w-]/g, '').slice(0, 24); if (!id) return null;
+  return { id, at, k: e.k, p: RJ_SITES.includes(e.p) ? e.p : '', c: rjCompte(e.c), v, x: Math.max(1, Math.min(rjEnt(e.x) || 1, 999)) };
+}
+// La signature d'un fait : deux faits de même signature dans les 10 min n'en font qu'un. Ce qui est envoyé à VRM se regroupe par
+// sorte (les nombres de la DERNIÈRE écriture restent : une page relue toutes les minutes ne remplit pas le journal).
+const rjSig = (e) => [e.k, e.p, e.c, e.k === 'envoi' ? e.v.s : JSON.stringify(e.v)].join('|');
+// Le journal lu, propre, le plus récent d'abord ; illisible ⇒ [] (rien) — `null` reste « pas su » chez l'appelant.
+export function rjLu(journal, maintenant) {
+  if (!Array.isArray(journal)) return [];
+  const t = Number(maintenant) || 0;
+  const vus = new Set(), l = [];
+  for (const e of journal) {
+    const f = rjFait(e);
+    if (!f || vus.has(f.id) || (t && (t - f.at > RJ_VIE_MS || f.at > t + 120000))) continue;
+    vus.add(f.id); l.push(f);
+  }
+  return l.sort((a, b) => b.at - a.at).slice(0, RJ_MAX);
+}
+// Ajoute un fait (k, v, p, c) au journal ; rend { journal, fait, neuf }. Le même fait dans les 10 min remonte (x + 1, même id) :
+// le robot ne le redit pas, la ligne dit « ×3 ». `id` : l'identifiant à donner à un fait neuf (le fond le tire au hasard).
+export function rjNoter(journal, ev, maintenant, id) {
+  const t = Number(maintenant) || 0;
+  const l = rjLu(journal, t);
+  const f = rjFait({ id: id || ('j' + t.toString(36)), at: t, k: ev && ev.k, p: ev && ev.p, c: ev && ev.c, v: ev && ev.v, x: 1 });
+  if (!f) return { journal: l, fait: null, neuf: false };
+  const sig = rjSig(f);
+  const i = l.findIndex((e) => rjSig(e) === sig && t - e.at < RJ_FUSION_MS);
+  if (i >= 0) {
+    const e = Object.assign({}, l[i], { at: t, v: f.v, x: Math.min(l[i].x + 1, 999) });
+    const reste = l.filter((_, j) => j !== i);
+    return { journal: [e, ...reste].slice(0, RJ_MAX), fait: e, neuf: false };
+  }
+  return { journal: [f, ...l].slice(0, RJ_MAX), fait: f, neuf: true };
+}
+export const rjParle = (e) => !!e && RJ_PARLE.includes(e.k);
+// La phrase d'un fait du journal : { cle, v } (des codes `s` / `r` que chacun traduit : `rj.s.*`, `rj.l.*`, `rj.r.*`).
+export function rjPhrase(e) {
+  const f = rjFait(e);
+  if (!f) return null;
+  const v = f.v;
+  switch (f.k) {
+    case 'pause': return { cle: 'e_pause' + (v.st ? '_' + v.st : '') + (v.h ? '' : '_0'), v: v.h ? { h: v.h } : {} };
+    case 'prudence': return { cle: v.h ? 'e_prudence' : 'e_prudence_0', v: v.h ? { h: v.h } : {} };
+    case 'plafond': return { cle: v.h ? 'e_plafond' : 'e_plafond_0', v: v.h ? { h: v.h } : {} };
+    case 'restreint': return { cle: v.h ? 'e_restreint' : 'e_restreint_0', v: v.h ? { h: v.h } : {} };
+    case 'action': {
+      const base = 'e_action_' + v.i.replace('-', '_');
+      const vv = { s: v.s }; if (v.n) vv.n = v.n;
+      if (v.r && v.i !== 'faite') vv.r = v.r;
+      return { cle: base + (v.n ? '_n' : ''), v: vv };
+    }
+    case 'envoi': return { cle: v.nv ? 'e_envoi_nv' : 'e_envoi', v: Object.assign({ l: v.s, q: v.q }, v.nv ? { nv: v.nv } : {}) };
+    case 'dressing': return { cle: v.q != null ? 'e_dressing' : 'e_dressing_0', v: v.q != null ? { q: v.q } : {} };
+    case 'marque': return { cle: v.n ? 'e_marque' : 'e_marque_0', v: v.n ? { n: v.n } : {} };
+    default: return { cle: 'e_' + f.k, v: {} };
+  }
+}
+// « MAINTENANT » : la phrase la plus importante, d'après les faits que le fond a posés. `f` :
+//   site       le site de l'onglet ('' : l'app, sans onglet)
+//   relie      true · false (PROUVÉ) · null (pas su)
+//   ta         l'heure de « Tout arrêter » en cours, 0 (pas d'arrêt), null (pas su)
+//   sante      le verdict de santé du compte Vinted (santeCompte : { etat, raison, jusqua, date }) · null (pas su) · undefined (sans objet)
+//   pause      la pause posée par Vinted ({ jusqua, statut }) · null (aucune) · undefined (pas su)
+//   file       { pause: ''|'oui'|'apres', cours: { s, n } | null, prochain: { s, n, h } | null, n } · null (pas su)
+//   depassee   true · false · null (pas su)
+// Rend { cle, v, ton } — ton : 'geste' (il doit faire quelque chose), 'attente' (VRM attend seul), 'travail', 'repos', 'passu'.
+export function rjMaintenant(f, maintenant) {
+  const x = f && typeof f === 'object' ? f : {};
+  const t = Number(maintenant) || 0;
+  const s = x.sante;
+  const vinted = x.site === 'vinted' || x.site === '';
+  const fi = x.file && typeof x.file === 'object' ? x.file : null;
+  const h = (ms) => (rjMs(ms) && rjMs(ms) > t ? { h: rjMs(ms) } : null);
+  if (x.relie === false) return { cle: 'm_pas_relie', v: {}, ton: 'geste' };
+  if (Number(x.ta) > 0) return { cle: 'm_arrete', v: {}, ton: 'geste' };
+  if (s && typeof s === 'object') {
+    if (s.raison === 'bloque') return { cle: 'm_banni', v: {}, ton: 'geste' };
+    if (s.raison === 'restreint' || s.raison === 'suspendu') { const d = h(s.date); return { cle: 'm_' + s.raison + (d ? '' : '_0'), v: d || {}, ton: 'attente' }; }
+    if (s.raison === 'captcha') return { cle: 'm_verification', v: {}, ton: 'geste' };
+    if (s.raison === 'moderation') return { cle: 'm_moderation', v: {}, ton: 'geste' };
+    if (s.raison === 'deconnecte') return { cle: 'm_deconnecte', v: {}, ton: 'geste' };
+  }
+  if (vinted && x.pause && typeof x.pause === 'object') {
+    const d = h(x.pause.jusqua);
+    if (d) { const st = [403, 429].includes(Number(x.pause.statut)) ? '_' + Number(x.pause.statut) : ''; return { cle: 'm_pause' + st, v: d, ton: 'attente' }; }
+  }
+  if (s && typeof s === 'object') {
+    if (s.raison === 'plafond_heure') { const d = h(s.reprise); return { cle: d ? 'm_plafond' : 'm_plafond_0', v: d || {}, ton: 'attente' }; }
+    if (s.raison === 'plafond_jour') return { cle: 'm_plafond_jour', v: {}, ton: 'attente' };
+  }
+  if (fi && fi.pause === 'oui') return { cle: 'm_file_pause', v: {}, ton: 'geste' };
+  if (fi && fi.cours && typeof fi.cours === 'object') {
+    const so = RJ_SORTES.includes(fi.cours.s) ? fi.cours.s : 'autre', n = rjNum(fi.cours.n);
+    return { cle: 'm_cours' + (n ? '_n' : '') + (fi.pause === 'apres' ? '_apres' : ''), v: Object.assign({ s: so }, n ? { n } : {}), ton: 'travail' };
+  }
+  if (fi && fi.prochain && typeof fi.prochain === 'object') {
+    const so = RJ_SORTES.includes(fi.prochain.s) ? fi.prochain.s : 'autre', n = rjNum(fi.prochain.n), d = h(fi.prochain.h);
+    return { cle: 'm_prochaine' + (n ? '_n' : '') + (d ? '' : '_0'), v: Object.assign({ s: so }, n ? { n } : {}, d || {}), ton: 'travail' };
+  }
+  if (x.depassee === true) return { cle: 'm_depassee', v: {}, ton: 'geste' };
+  if (s && typeof s === 'object' && s.raison === 'prudence') { const d = h(s.jusqua); return { cle: d ? 'm_prudence' : 'm_prudence_0', v: d || {}, ton: 'repos' }; }
+  // Rien d'en cours ⇒ « au repos » SEULEMENT si tout ce qui pourrait le contredire a été lu ; un seul « pas su » ⇒ « pas su ».
+  if (!fi || x.relie == null || x.ta == null || (x.site === 'vinted' && (s === null || s === undefined || x.pause === undefined))) return { cle: 'm_passu', v: {}, ton: 'passu' };
+  return { cle: 'm_repos', v: {}, ton: 'repos' };
+}
+// « POURQUOI ? » : les lignes chiffrées, chacune de SA source, chacune avec son « pas su ». `f` : les faits de rjMaintenant, plus
+//   sante.h / maxH / j / maxJ / complet (la jauge), file.n (actions en attente), dressingAt, envoiAt (ms, 0 = jamais, null = pas su),
+//   version (installée), servie.
+export function rjDetails(f) {
+  const x = f && typeof f === 'object' ? f : {};
+  const l = [];
+  const s = x.sante;
+  if (x.site === 'vinted') {
+    if (s && typeof s === 'object' && rjEnt(s.h) != null && rjEnt(s.maxH) > 0) l.push({ cle: s.complet === false ? 'd_actions_min' : 'd_actions', v: { a: rjEnt(s.h), b: rjEnt(s.maxH) } });
+    else l.push({ cle: 'd_actions_0', v: {} });
+    if (s && typeof s === 'object' && rjEnt(s.j) != null && rjEnt(s.maxJ) > 0) l.push({ cle: s.complet === false ? 'd_jour_min' : 'd_jour', v: { a: rjEnt(s.j), b: rjEnt(s.maxJ) } });
+    if (x.pause && typeof x.pause === 'object' && rjMs(x.pause.jusqua)) l.push({ cle: [403, 429].includes(Number(x.pause.statut)) ? 'd_pause_' + Number(x.pause.statut) : 'd_pause', v: { h: rjMs(x.pause.jusqua) } });
+    if (s && typeof s === 'object' && s.raison === 'prudence' && rjMs(s.jusqua)) l.push({ cle: 'd_prudence', v: { h: rjMs(s.jusqua) } });
+    l.push(x.dressingAt === null || x.dressingAt === undefined ? { cle: 'd_dressing_0', v: {} } : rjMs(x.dressingAt) ? { cle: 'd_dressing', v: { h: rjMs(x.dressingAt) } } : { cle: 'd_dressing_jamais', v: {} });
+  }
+  const fi = x.file && typeof x.file === 'object' ? x.file : null;
+  l.push(!fi ? { cle: 'd_file_0', v: {} } : rjEnt(fi.n) ? { cle: 'd_file', v: { q: rjEnt(fi.n) } } : { cle: 'd_file_vide', v: {} });
+  if (x.site !== '') l.push(x.envoiAt === null || x.envoiAt === undefined ? { cle: 'd_envoi_0', v: {} } : rjMs(x.envoiAt) ? { cle: 'd_envoi', v: { h: rjMs(x.envoiAt) } } : { cle: 'd_envoi_jamais', v: {} });
+  const ver = /^\d{1,4}\.\d{1,5}\.\d{1,6}$/.test(String(x.version || '')) ? String(x.version) : '';
+  if (x.depassee === true && /^\d{1,4}\.\d{1,5}\.\d{1,6}$/.test(String(x.servie || ''))) l.push({ cle: 'd_version_vieille', v: { v: ver || '—', w: String(x.servie) } });
+  else if (x.depassee === false && ver) l.push({ cle: 'd_version_ok', v: { v: ver } });
+  else l.push({ cle: 'd_version_0', v: ver ? { v: ver } : { v: '—' } });
+  return l;
+}
+// La présence publiée (le champ `robot` de la ligne d'un navigateur) relue : { at, g: { m, d } (le navigateur, sans compte),
+//   comptes: [{ p, c, nom, m, d }] (chaque compte ouvert), j (le journal) } ; illisible ⇒ null.
+export function rjPresenceLue(r, maintenant) {
+  if (!r || typeof r !== 'object' || r.v !== 1) return null;
+  const at = rjMs(r.at); if (!at) return null;
+  const ligne = (p) => (p && typeof p === 'object' && /^[a-z_]{2,40}$/.test(String(p.cle || '')) ? { cle: String(p.cle), v: p.v && typeof p.v === 'object' ? p.v : {}, ...(p.ton ? { ton: String(p.ton).slice(0, 10) } : {}) } : null);
+  const comptes = (Array.isArray(r.comptes) ? r.comptes : []).slice(0, 6).map((c) => (c && RJ_SITES.includes(c.p) && ligne(c.m) ? { p: c.p, c: rjCompte(c.c), nom: String(c.nom || '').slice(0, 60), m: ligne(c.m), d: (Array.isArray(c.d) ? c.d : []).slice(0, 12).map(ligne).filter(Boolean) } : null)).filter(Boolean);
+  const g = r.g && typeof r.g === 'object' && ligne(r.g.m) ? { m: ligne(r.g.m), d: (Array.isArray(r.g.d) ? r.g.d : []).slice(0, 12).map(ligne).filter(Boolean) } : null;
+  return { at, g, comptes, j: rjLu(r.j, maintenant).slice(0, RJ_VUS) };
+}
+// UNE phrase { cle, v } en texte, dans la langue de celui qui parle : `traduire(cle, vars)` (l'app : tr ; l'extension : ses
+//   dictionnaires recopiés), `locale` pour l'heure, `maintenant` pour dire « 14:05 » aujourd'hui et « mar. 08:00 » un autre jour.
+//   `s` (une sorte d'action), `l` (ce qui est envoyé à VRM) et `r` (la raison d'un refus) sont des CODES traduits ici ; une clé
+//   inconnue ⇒ '' (jamais une phrase inventée).
+export function rjHeure(ms, locale, maintenant) {
+  const d = new Date(Number(ms));
+  if (!Number.isFinite(d.getTime()) || !(Number(ms) > 0)) return '';
+  const auj = new Date(Number(maintenant) || Date.now()).toDateString() === d.toDateString();
+  try { return new Intl.DateTimeFormat(locale || 'fr-FR', auj ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' }).format(d); } catch (_) { return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+}
+export function rjTexte(p, traduire, locale, maintenant) {
+  if (!p || !p.cle || typeof traduire !== 'function') return '';
+  const v = Object.assign({}, p.v || {});
+  if (v.h != null) { v.h = rjHeure(v.h, locale, maintenant); if (!v.h) return ''; }
+  const tx = (k, vv) => { const t = traduire('rj.' + k, vv); return typeof t === 'string' && t && t !== 'rj.' + k ? t : ''; };
+  if (v.s != null) { v.s = tx('s.' + v.s); if (!v.s) return ''; }
+  if (v.l != null) { v.l = tx('l.' + v.l); if (!v.l) return ''; }
+  const r = v.r; delete v.r;
+  let t = tx(p.cle, v);
+  if (!t) return '';
+  if (r) { const rr = tx('r.' + (r === '?' ? 'passu' : String(r).replace(/-/g, '_'))); t += ' · ' + (rr || tx('r.passu')); }
+  return t;
+}
+// </robot-journal-regle>

@@ -5380,6 +5380,13 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       p.then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
+    // 5.670 (`robotjournal`) : « Maintenant », « Pourquoi ? » et le journal du robot, pour le compte de L'ONGLET (jamais celui du message).
+    if (msg && msg.from === 'vrm-capte' && msg.action === 'robotEtat') {
+      const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
+      const l = ['fr', 'en', 'es', 'it', 'de'].includes(msg.langue) ? msg.langue : 'fr';
+      robotEtat(u, tid, l).then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     // 15 déc. (`robotfavoris`) : la série de l'agent des favoris du compte de L'ONGLET (jamais celui du message), pour le robot.
     if (msg && msg.from === 'vrm-capte' && msg.action === 'capteFavoris') {
       const u = sender && sender.tab && sender.tab.url, tid = sender && sender.tab ? sender.tab.id : null;
@@ -8055,6 +8062,7 @@ function noterRestriction(uid, vu, maintenant = Date.now()) {
         try { await chrome.storage.local.remove(CB_MEMOIRE); } catch (_) {}
         try { notifierApp({ type: 'maj', quoi: 'etatcompte', uid: k }); } catch (_) {}
         const e = f.r;
+        if (f.quoi !== 'levee') { const fin = e.jusqua ? Date.parse(String(e.jusqua)) : NaN; sansRejet(noterRobot('restreint', Number.isFinite(fin) ? { h: fin } : {}, 'vinted', k), 'robot_journal'); }   // 5.670
         const quand = e.jusqua ? ` jusqu'au ${e.jusqua.slice(8, 10)}/${e.jusqua.slice(5, 7)}/${e.jusqua.slice(0, 4)}` : '';
         logActivity(f.quoi === 'levee' ? `✅ Restriction Vinted levée sur ce compte : l'automatique reprend selon tes réglages`
           : e.sorte === 'restreint' ? `⚠ Vinted a restreint ce compte${quand} : plus rien d'automatique dessus` : `⛔ Vinted a suspendu ce compte : plus rien d'automatique dessus`);
@@ -8795,6 +8803,7 @@ function poserPauseVinted(statut, quoi, retryMs = 0, req = null) {
     noterDiag(`vinted_pause_palier_${niveau}`);
     majTampon((buf) => { buf.rates.vinted_pause = { statut: Number(statut) || 0, niveau, minutes, quoi: famille, at: new Date(t).toISOString() }; });
     logActivity(`⏸ Vinted demande de ralentir (${statut}${rq ? ` sur ${rq.m} ${rq.h} ${rq.c}` : ''}) — plus aucune requête pendant ${minutes} min`);
+    sansRejet(noterRobot('pause', { st: Number(statut) || 0, h: t + minutes * 60000 }, 'vinted', ''), 'robot_journal');   // 5.670 (`robotjournal`) : l'heure POSÉE
   }).catch(() => {});
   return _pauseChaine;
 }
@@ -8926,6 +8935,7 @@ function poserPrudence(qui, statut, quoi) {
     noterDiag(avant ? 'prudence_prolongee' : 'prudence_posee');
     if (!avant) noterCarnet(String(uid), 'prudence');   // 5.370 : le carnet des 7 jours
     if (!avant) logActivity(`🐢 Vinted a refusé (${Number(statut) || 0}) : ce compte passe 24 h en prudence (${PRUDENCE_ACTIONS_HEURE} actions/heure, lectures de fond suspendues)`);
+    if (!avant) sansRejet(noterRobot('prudence', { h: t + PRUDENCE_MS }, 'vinted', String(uid)), 'robot_journal');   // 5.670
     // La jauge de l'app le dit tout de suite (hors de la file Vinted : rien n'attend).
     Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
   }).catch(() => {});
@@ -12121,6 +12131,7 @@ async function marquesUnTour() {
     file.push(n ? { ligne: ligneMarques(cible), id: String(cible.id), n, at: Date.now() } : { ligne: ligneMarques(cible), id: String(cible.id), sans: true, at: Date.now() });
     try { await chrome.storage.local.set({ [MARQUES_FILE]: file }); } catch (_) {}
     noterDiag(n ? 'marques_lue' : 'marques_annonce_sans');
+    if (n) sansRejet(noterRobot('marque', { n: String(n) }, cible.src === 'lbc' ? 'leboncoin' : cible.src === 'vc' ? 'vestiaire' : cible.src === 'ebay' ? 'ebay' : 'vinted', String(cible.compte || cible.uid || '')), 'robot_journal');   // 5.670
     await rangerMarques();
   } else noterDiag('marques_sans_marque');
   return 1;
@@ -14824,7 +14835,7 @@ async function storeHarvestRow(uid, type, payload, domain, opts) {
   if (ecritRow !== false && type === 'listings') oublierInfosPage(uid);   // 5.440.4 : le panneau relit le dressing qu'on vient de ranger
   // 5.294 : la date de la dernière lecture COMPLÈTE du dressing de ce compte,
   // RANGÉE (le rattrapage au retour sur Vinted la lit : `retourSurVinted`).
-  if (capturePrevue && ecritRow !== false) await noterCaptureComplete(uid);
+  if (capturePrevue && ecritRow !== false) { await noterCaptureComplete(uid); if (type === 'listings') sansRejet(noterRobot('dressing', { q: Number(data.nItems) || 0 }, 'vinted', String(uid)), 'robot_journal'); }   // 5.670
   // 5.350 : deux lectures COMPLÈTES comparées (masquée / disparue) — aucune requête Vinted de plus.
   if (capturePrevue && ecritRow !== false && type === 'listings') { try { await guetterDressing(uid, (brut && brut.items) || [], Date.parse(maintenant)); } catch (_) {} }
   if (fenetreCmd && ecritRow !== false) await noterFenetreRangee(`harvest_${uid}_${type}`, fenetreCmd);
@@ -26462,7 +26473,7 @@ async function compterActionUn(uid, plafond, n = 1, essai = false) {
       try { capJour = await plafondJourDe(String(uid), cad.parJour || (await reglagesDiscretion()).parJour, t); } catch (_) {}
       const capEff = Math.max(1, (autres === null ? Math.floor(capJour / 2) : capJour) - decal);
       const nJour = (await actionsDuJour(String(uid), t)).length + (autres ? Number(autres.nJour) || 0 : 0);
-      if (nJour + k > capEff) return { ok: false, code: 'plafond-jour', n: tous.length, nJour, maxJour: capJour, resteMs: Math.max(60000, finJourParis(t) - t) };
+      if (nJour + k > capEff) return { ok: false, code: 'plafond-jour', uid: String(uid), n: tous.length, nJour, maxJour: capJour, resteMs: Math.max(60000, finJourParis(t) - t) };
     }
     if (essai) return { ok: true, n: tous.length, essai: true };
     for (let i = 0; i < k; i++) list.push(t); cur[uid] = list;
@@ -26738,6 +26749,7 @@ function poserArret(qui, quoi, statut) {
     m[uid] = { depuis: Date.now(), statut: Number(statut) || 0, quoi };
     try { await chrome.storage.local.set({ vrmCaptcha: m }); } catch (_) {}
     noterDiag('arret_' + quoi);
+    sansRejet(noterRobot(quoi === 'captcha' ? 'verification' : quoi, {}, 'vinted', String(uid)), 'robot_journal');   // 5.670
     logActivity(quoi === 'captcha' ? '🛑 Vinted demande une vérification : VRM arrête tous les gestes automatiques de ce compte. Fais-la sur vinted.fr : VRM reprend seul dès que Vinted répond normalement.'
       : quoi === 'moderation' ? '🛑 Vinted a modéré ce compte : VRM arrête tous les gestes automatiques. Regarde Ma journée, puis touche « Reprendre » dans VRM.'
         : '🛑 Ce compte n’est plus connecté sur vinted.fr : VRM arrête ses gestes automatiques. Reconnecte-toi sur vinted.fr.');
@@ -26813,6 +26825,7 @@ async function poserToutArrete(on, apres = 0, dire = true) {
   try { await chrome.storage.local.remove('vrmDiscretionReglages'); } catch (_) {}
   if (dire) {
     noterDiag(on ? 'tout_arrete' : 'tout_repris');
+    sansRejet(noterRobot(on ? 'arret' : 'reprise', {}, '', ''), 'robot_journal');   // 5.670
     logActivity(on ? '⏹ Tout est arrêté : aucun geste automatique, sur aucun compte, jusqu’à « Reprendre ».' : '▶️ Les gestes automatiques reprennent.');
   }
   try { const uid = await compteConnecte('www.vinted.fr'); if (uid) await publierJaugeMaintenant(String(uid)); } catch (_) {}
@@ -26868,6 +26881,7 @@ async function captchaEnCours(uid, autres) {
   if (local && (!m[uid].quoi || m[uid].quoi === 'captcha') && await luNormalDepuis(uid, local)) {
     await surDiscretion(async () => { const m2 = await lireLocal('vrmCaptcha'); if (m2[uid] && Number(m2[uid].depuis) === local) { delete m2[uid]; try { await chrome.storage.local.set({ vrmCaptcha: m2 }); } catch (_) {} } });
     noterDiag('captcha_leve_lecture_normale'); noterCarnet(uid, 'reprise');
+    sansRejet(noterRobot('verif_passee', {}, 'vinted', String(uid)), 'robot_journal');   // 5.670
     logActivity('✅ Vinted répond normalement sur ce compte : la vérification est passée, VRM reprend doucement (prudence 24 h).');
     Promise.resolve().then(() => publierJaugeMaintenant(String(uid))).catch(() => {});
     local = 0;
@@ -26890,6 +26904,7 @@ function phraseRefusDiscretion(c) {
   if (!c || c.ok) return null;
   if (c.code === 'tout-arrete') return { ok: false, code: 'tout-arrete', depuis: c.depuis, attendreMs: 0, error: phraseArret('tout') };
   if (c.code === 'verification') return { ok: false, code: 'verification', depuis: c.depuis, arret: c.arret || 'captcha', attendreMs: 0, error: phraseArret(c.arret) };
+  if (c.code === 'plafond-jour') { if (/^\d{1,20}$/.test(String(c.uid || ''))) sansRejet(noterRobot('plafond_jour', {}, 'vinted', String(c.uid)), 'robot_journal'); }   // 5.670
   if (c.code === 'plafond-jour') return { ok: false, code: 'plafond-jour', attendreMs: Number(c.resteMs) || 0, error: `${c.nJour}/${c.maxJour} actions aujourd’hui sur ce compte : VRM reprend demain.` };
   if (c.montee && !c.prudence) { const min = Math.max(1, Math.ceil(Number(c.resteMs || 0) / 60000)); return { ok: false, code: 'plafond', montee: c.montee, error: `Compte neuf : ${c.montee} actions/heure cette semaine. La suite dans ${min} min.` }; }
   return null;
@@ -27447,6 +27462,8 @@ async function gardeStricte(uid, acc, opts = {}) {
     const refusDiscretion = phraseRefusDiscretion(c);
     if (refusDiscretion) return refusDiscretion;
     if (c.prudence) return { ok: false, code: 'prudence', prudence: c.prudence, error: phrasePrudence({ jusqua: c.prudence }) };   // 5.357
+    // 5.670 (`robotjournal`) : la limite atteinte, avec l'heure de reprise que CETTE porte calcule (la même que sa phrase).
+    if (/^\d{1,20}$/.test(String(uid))) sansRejet(noterRobot('plafond', { h: Date.now() + Math.max(1000, Number(c.resteMs) || 0) }, 'vinted', String(uid)), 'robot_journal');
     if (reserve && c.n < ACTIONS_MAX_HEURE) {
       return { ok: false, code: 'plafond-bordereaux', attendreMs: Math.max(1000, Number(c.resteMs) || 0),
                error: `${nA > 1 ? `une republication prend ${nA} actions (brouillon, suppression, mise en ligne) et il en reste ${Math.max(0, ACTIONS_MAX_HEURE - reserve - c.n)} sur ` : ''}${ACTIONS_MAX_HEURE - reserve} actions sur ce compte dans l'heure — les ${reserve} dernières sont gardées pour répondre à tes acheteurs. La suite dans ${min} min.` };
@@ -30220,6 +30237,9 @@ async function finirEntreeFile(id, e0, r, err) {
     const e = f.entrees.find((x) => x.id === id) || e0;
     f.entrees = f.entrees.filter((x) => x.id !== id);
     f.faites.push(Object.assign(resumeEntree(e), { fin: Date.now(), issue: issueFile(r, err), raison: String((r && (r.raison || r.error)) || '').slice(0, 200), ...(e.essai ? { essai: e.essai } : {}) }));
+    // 5.670 (`robotjournal`) : l'issue de CETTE action, telle que la file l'a jugée, et le CODE de sa raison (jamais son texte).
+    const iss = issueFile(r, err), code = r && typeof r.code === 'string' ? r.code : r && typeof r.file === 'string' ? r.file : '';
+    sansRejet(noterRobot('action', { s: e.sorte, i: iss, n: e.num || '', ...(iss !== 'faite' ? { r: code || '?' } : {}) }, e.site, e.uid || ''), 'robot_journal');
     // « Pause après celle-ci » : l'action vient de finir jusqu'à sa dernière preuve ⇒ la file passe en pause.
     if (f.pause === 'apres') { f.pause = 'oui'; f.pauseAt = Date.now(); }
   });
@@ -37251,6 +37271,131 @@ async function robotDit(d) {
     return true;
   } catch (_) { return false; }
 }
+// ══ 5.670 (16 déc., `robotjournal`) — LE ROBOT DIT TOUT : MAINTENANT, POURQUOI, CE QU'IL A FAIT <robot-journal-fond> ═════════
+// Julien (16 déc.) : « on doit avoir beaucoup plus d'informations avec le robot. On doit tout comprendre parfaitement. »
+//   · LE JOURNAL (`vrmRobotJournal`, 30 faits, 48 h) : chaque fait est noté LÀ où il se produit, par celui qui le pose — la pause
+//     (`poserPauseVinted`), la prudence (`poserPrudence`), l'arrêt d'un compte (`poserArret`) et sa levée (`captchaEnCours`),
+//     « Tout arrêter » (`poserToutArrete`), la restriction lue (`noterRestriction`), la limite atteinte (`gardeStricte`), chaque
+//     action de la file finie avec son issue et le code de sa raison (`finirEntreeFile`), chaque écriture ACCEPTÉE par VRM
+//     (`noterDernierLu`), la lecture complète du dressing (`noterCaptureComplete`), la marque lue (`marquesUnTour`). Des codes
+//     et des nombres (règle src/robotJournal.js recopiée : `rjNoter`) ; jamais un titre, un pseudo, un texte de message.
+//   · « MAINTENANT » (`robotEtat`) : calculé à la demande sur ce que le fond a lui-même posé (sa pause, sa file, la santé du compte
+//     — `santeComptes`, la même que le panneau —, son lien avec VRM, sa version) ; un fait pas lu reste « pas su ».
+//   · LES TEXTES : ceux de l'app (src/i18n/langues/*/robotJournal.js, recopiés), dans la langue de la page.
+//   · LA PRÉSENCE (`robotPourPresence`) : la même chose, en codes, pour l'app (Aujourd'hui → la ligne de l'ordinateur).
+// </robot-journal-fond>
+const ROBOT_JOURNAL = 'vrmRobotJournal';
+const ROBOT_JOURNAL_DIRE_MS = 2 * 60000;
+const RJ_LOCALES = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', it: 'it-IT', de: 'de-DE' };
+let _robotJournalFil = Promise.resolve();
+// Note UN fait (k : code, v : nombres/codes, p : site, c : compte). Le stockage illisible ⇒ rien n'est noté (jamais un journal vidé).
+function noterRobot(k, v, p, c) {
+  const run = _robotJournalFil.then(async () => {
+    try {
+      let g; try { g = (await chrome.storage.local.get(ROBOT_JOURNAL))[ROBOT_JOURNAL]; } catch (_) { return null; }
+      const t = Date.now();
+      const r = GARDES_APP.rjNoter(Array.isArray(g) ? g : [], { k, v: v || {}, p: p || '', c: c == null ? '' : String(c) }, t, 'j' + t.toString(36) + Math.random().toString(36).slice(2, 6));
+      if (!r.fait) return null;
+      await chrome.storage.local.set({ [ROBOT_JOURNAL]: r.journal });
+      if (r.neuf) { try { signalerPresenceFavoris(); } catch (_) {} }   // la présence réécrite (regroupée à 2 s) : l'app le voit
+      return r.fait;
+    } catch (_) { return null; }
+  });
+  _robotJournalFil = run.then(() => {}, () => {});
+  return run;
+}
+async function lireJournalRobot() { try { const g = (await chrome.storage.local.get(ROBOT_JOURNAL))[ROBOT_JOURNAL]; return Array.isArray(g) ? g : []; } catch (_) { return null; } }
+function rjTraduire(langue) {
+  const l = RJ_LOCALES[langue] ? langue : 'fr';
+  const d = GARDES_APP['RJ_' + l.toUpperCase()] || {}, fr = GARDES_APP.RJ_FR || {};
+  return (k, v) => { let s = d[k] != null ? d[k] : fr[k]; if (typeof s !== 'string') return k; for (const x of Object.keys(v || {})) s = s.split('{' + x + '}').join(String(v[x])); return s; };
+}
+function rjEnTexte(p, langue, t) { return GARDES_APP.rjTexte(p, rjTraduire(langue), RJ_LOCALES[langue] || 'fr-FR', t); }
+// La file d'actions telle que le fond l'a posée : l'action en cours, la prochaine (et son heure), combien attendent. null = pas lue.
+async function robotFile() {
+  const f = await lireFileBrute().catch(() => null);
+  if (!f) return null;
+  const att = f.entrees.filter((e) => e && e.etat === 'attente').sort((a, b) => Number(a.prevu) - Number(b.prevu));
+  const c = f.entrees.find((e) => e && e.etat === 'cours');
+  return { pause: f.pause === 'oui' || f.pause === 'apres' ? f.pause : '', cours: c ? { s: c.sorte, n: c.num || '' } : null,
+    prochain: att[0] ? { s: att[0].sorte, n: att[0].num || '', h: Number(att[0].prevu) || 0 } : null, n: att.length };
+}
+// Les FAITS de « Maintenant » pour un site et un compte — tous lus dans ce que le fond a posé, aucune requête vers un site.
+//   `relie` : donné par l'appelant (la présence n'est écrite qu'avec une session ; la page le relit).
+async function robotFaits(site, compte, relie, journal) {
+  const t = Date.now();
+  let ta = null; try { ta = await toutArreteDepuis(null); } catch (_) { ta = null; }
+  const file = await robotFile();
+  let mj = null; try { mj = await avecDelai(etatMiseAJour(), 2500, null); } catch (_) { mj = null; }
+  const dep = mj && Array.isArray(mj.depassees) && mj.depassees.length > 0;
+  const depassee = !mj ? null : mj.origine === 'boutique' ? (dep ? true : mj.nouvelle == null ? null : false) : (mj.nouvelle === true || dep) ? true : mj.nouvelle === false ? false : null;
+  const f = { site, relie, ta, file, depassee, version: (mj && mj.installee) || CODE_VERSION, servie: mj ? mj.servie : null };
+  if (site === 'vinted') {
+    f.sante = null;
+    if (/^\d{1,20}$/.test(String(compte || ''))) {
+      const s = await avecDelai(santeComptes(), 6000, null).catch(() => null);
+      const e = s && Array.isArray(s.comptes) ? s.comptes.find((x) => x && x.uid === String(compte)) : null;
+      if (e && e.sante) {
+        const date = e.sante.date ? Date.parse(String(e.sante.date)) : NaN;
+        f.sante = Object.assign({}, e.sante, { h: e.h, maxH: e.maxH, j: e.j, maxJ: e.maxJ, complet: e.complet, jusqua: Number(e.sante.jusqua) || Number(e.prudenceJusqua) || 0, date: Number.isFinite(date) ? date : 0 });
+        // L'heure de reprise d'une limite atteinte : celle que la porte a dite en refusant (le fait « plafond » de CE compte).
+        if (f.sante.raison === 'plafond_heure' && Array.isArray(journal)) {
+          const pl = GARDES_APP.rjLu(journal, t).find((x) => x.k === 'plafond' && x.c === String(compte) && Number(x.v.h) > t);
+          if (pl) f.sante.reprise = pl.v.h;
+        }
+      }
+    }
+    try { const p = await pauseVinted(); f.pause = p ? { jusqua: Number(p.jusqua) || 0, statut: Number(p.statut) || 0 } : null; } catch (_) { f.pause = undefined; }
+    try { const m = (await chrome.storage.local.get(CAPTURE_COMPLETE_STORE))[CAPTURE_COMPLETE_STORE] || {}; f.dressingAt = /^\d{1,20}$/.test(String(compte || '')) ? Number(m[String(compte)]) || 0 : null; } catch (_) { f.dressingAt = null; }
+  }
+  if (compte) { try { const g = (await chrome.storage.local.get(DERNIERS_LUS))[DERNIERS_LUS]; const e = g && g.v === 1 && g.c ? g.c[site + ':' + cleCompteCapte(compte)] : null; f.envoiAt = e ? Number(e.at) || 0 : 0; } catch (_) { f.envoiAt = null; } }
+  else f.envoiAt = null;
+  return f;
+}
+// Un fait du journal concerne-t-il ce site et ce compte ? (un fait sans site — « Tout arrêter » — concerne toutes les pages)
+const rjPourIci = (e, site, compte) => !e.p || (e.p === site && (!e.c || !compte || cleCompteCapte(e.c) === cleCompteCapte(compte)));
+// Ce que la page demande au robot (le compte de L'ONGLET, jamais celui du message) : Maintenant, Pourquoi ?, le journal, et
+// les faits à dire à voix haute (moins de 2 min, une fois chacun — la marque est posée par la page).
+async function robotEtat(url, tabId, langue) {
+  const t = Date.now();
+  let hote = ''; try { hote = new URL(String(url || '')).hostname; } catch (_) {}
+  const outil = typeof tiersOutilDe === 'function' ? tiersOutilDe(hote) : null;
+  const o = outil ? { p: outil.code === 't2' ? 'vtools' : 'kops', id: '' } : await compteOngletCapte(url, tabId).catch(() => ({ p: plateformeDe(url), id: '' }));
+  const site = ['vinted', 'leboncoin', 'vestiaire', 'ebay', 'kops', 'vtools'].includes(o.p) ? o.p : '';
+  if (!site) return { ok: true, site: '' };
+  const compte = String(o.id || '');
+  const lien = await avecDelai(lienVrmRobot(), 4000, null).catch(() => null);
+  const relie = lien && (lien.relie === true || lien.relie === false) ? lien.relie : null;
+  const brut = await lireJournalRobot();
+  const faits = await robotFaits(site, compte, relie, brut);
+  const m = GARDES_APP.rjMaintenant(faits, t);
+  const ici = brut === null ? null : GARDES_APP.rjLu(brut, t).filter((e) => rjPourIci(e, site, compte));
+  const tx = (p) => rjEnTexte(p, langue, t);
+  const T = rjTraduire(langue);
+  return {
+    ok: true, site, compte, version: CODE_VERSION,
+    maintenant: { cle: m.cle, ton: m.ton, texte: tx(m) || tx({ cle: 'm_passu', v: {} }) },
+    details: GARDES_APP.rjDetails(faits).map((d) => ({ cle: d.cle, texte: tx(d) })).filter((d) => d.texte),
+    journal: ici === null ? null : ici.slice(0, GARDES_APP.RJ_VUS).map((e) => ({ id: e.id, at: e.at, k: e.k, x: e.x, texte: tx(GARDES_APP.rjPhrase(e)), heure: GARDES_APP.rjHeure(e.at, RJ_LOCALES[langue] || 'fr-FR', t) })).filter((e) => e.texte),
+    aDire: ici === null ? [] : ici.filter((e) => GARDES_APP.rjParle(e) && t - e.at < ROBOT_JOURNAL_DIRE_MS).slice(0, 3).map((e) => ({ id: e.id, k: e.k, texte: tx(GARDES_APP.rjPhrase(e)) })).filter((e) => e.texte),
+    ui: { titre: T('rj.ui.titre'), maintenant: T('rj.ui.maintenant'), pourquoi: T('rj.ui.pourquoi'), journal: T('rj.ui.journal'), vide: T('rj.ui.vide'), journal0: T('rj.ui.journal_0'), fermer: T('rj.ui.fermer') },
+  };
+}
+// Pour la présence (l'app) : en CODES, l'app les traduit. Le navigateur (sans compte) puis chaque compte ouvert (4 au plus).
+async function robotPourPresence(comptes) {
+  const t = Date.now();
+  const brut = await lireJournalRobot();
+  if (brut === null) return null;
+  const gf = await robotFaits('', '', true, brut);
+  const enCodes = (f) => { const m = GARDES_APP.rjMaintenant(f, t); return { m: { cle: m.cle, v: m.v, ton: m.ton }, d: GARDES_APP.rjDetails(f).map((x) => ({ cle: x.cle, v: x.v })) }; };
+  const out = { v: 1, at: t, g: enCodes(gf), comptes: [], j: GARDES_APP.rjLu(brut, t).slice(0, GARDES_APP.RJ_VUS) };
+  for (const c of (Array.isArray(comptes) ? comptes : []).slice(0, 4)) {
+    if (!c || !['vinted', 'leboncoin', 'vestiaire'].includes(c.site)) continue;
+    const f = await robotFaits(c.site, String(c.id || ''), true, brut).catch(() => null);
+    if (f) out.comptes.push(Object.assign({ p: c.site, c: String(c.id || ''), nom: String(c.nom || '').slice(0, 60) }, enCodes(f)));
+  }
+  return out;
+}
 // ══ 5.621 (12 déc., `robotlu`) — LE ROBOT DIT CE QUE CHAQUE LECTURE A ÉCRIT <robot-lu-regle> ═════════════════════════════════
 // Julien (11 déc. : « que le robot annonce TOUT ce qu'il capte » ; 12 déc., Vestiaire, sa page de profil : « le robot ne dit pas
 // ce qu'il capte »). Le lot (`annoncerCapte`) ne parle que des identités NOUVELLES, et rien au point de départ ; les j'aime
@@ -37323,6 +37468,7 @@ function noterDernierLu(plateforme, compte, sorte, ids, lus) {
       const cles = Object.keys(m.c);
       if (cles.length > DERNIERS_LUS_COMPTES) for (const k of cles.sort((a, b) => Number((m.c[a] || {}).at || 0) - Number((m.c[b] || {}).at || 0)).slice(0, cles.length - DERNIERS_LUS_COMPTES)) delete m.c[k];
       await chrome.storage.local.set({ [DERNIERS_LUS]: m });
+      sansRejet(noterRobot('envoi', { s: sorte, q: Math.min(lus, 99999) }, plateforme, c), 'robot_journal');   // 5.670 : une écriture ACCEPTÉE
       return true;
     } catch (_) { return false; }
   });
@@ -39877,12 +40023,16 @@ async function publierPresence(moi, force, ouvertsDeja) {
   const serveur = await serveurPourPresence().catch(() => ({ on: false }));   // 5.469 : « Mode ordinateur allumé »
   const favoris = await favorisPourPresence().catch(() => null);   // 5.560 (`favorispilote`) : l'envoi aux favoris, en direct
   const agentFavoris = await agentPourPresence().catch(() => []);   // 15 déc. (`robotfavoris`) : la série de l'agent, par compte
-  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris, agentFavoris]);
+  // 5.670 (`robotjournal`) : Maintenant, Pourquoi ? et le journal, en codes (l'app les traduit). La signature ne prend que ce qui
+  //    se lit (les phrases et les identités des faits) : un fait qui revient (×2) ne réécrit pas la ligne.
+  const robot = await robotPourPresence(comptes).catch(() => null);
+  const sigRobot = robot ? [robot.g, robot.comptes.map((c) => [c.p, c.c, c.m, c.d]), robot.j.map((e) => e.id)] : null;
+  const sig = JSON.stringify([comptes, retenues, _distEnCours, _distCanal.etat, serveur, favoris, agentFavoris, sigRobot]);
   const age = t - Number(pres.at || 0);
   if (pres.owner === moi && age < DIST_PRES_MS && (sig === pres.sig || age < (force === 'net' ? 0 : force ? 1500 : DIST_PRES_MIN_MS))) return false;   // 5.560 : 'net' — l'envoi aux favoris a changé, écrit sans attendre (déjà regroupé à 2 s)
   let ver = ''; try { ver = String(chrome.runtime.getManifest().version || ''); } catch (_) {}
   const data = { v: 1, at: new Date(t).toISOString(), atMs: t, ver, code: CODE_VERSION, appareil: decrireAppareil(), comptes, retenues, enCours: _distEnCours, rt: _distCanal.etat, lus: local[COMPTES_VUS_STORE] || {}, serveur,
-    ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}) };
+    ...(favoris ? { favoris: Object.assign({}, favoris, { maj: t }) } : {}), ...(agentFavoris.length ? { agentFavoris } : {}), ...(robot ? { robot } : {}) };
   const ok = await supabaseUpsert('app_data', [{ id: `presence_${id}`, data }], 'id');
   if (ok) { try { await chrome.storage.local.set({ [DIST_PRES]: { at: t, sig, owner: moi } }); } catch (_) {} }
   return ok;
@@ -47153,6 +47303,13 @@ var __gardesApp = (() => {
     RF_ECART_MIN: () => RF_ECART_MIN,
     RF_MAINTENANT_MS: () => RF_MAINTENANT_MS,
     RF_PREMIER_S: () => RF_PREMIER_S,
+    RJ_DE: () => robotJournal_default5,
+    RJ_EN: () => robotJournal_default2,
+    RJ_ES: () => robotJournal_default3,
+    RJ_FR: () => robotJournal_default,
+    RJ_IT: () => robotJournal_default4,
+    RJ_MAX: () => RJ_MAX,
+    RJ_VUS: () => RJ_VUS,
     SITES_AUSSI: () => SITES_AUSSI,
     apercuRepub: () => apercuRepub,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
@@ -47199,6 +47356,15 @@ var __gardesApp = (() => {
     rfLue: () => rfLue,
     rfPhrases: () => rfPhrases,
     rfSuivante: () => rfSuivante,
+    rjDetails: () => rjDetails,
+    rjFait: () => rjFait,
+    rjHeure: () => rjHeure,
+    rjLu: () => rjLu,
+    rjMaintenant: () => rjMaintenant,
+    rjNoter: () => rjNoter,
+    rjParle: () => rjParle,
+    rjPhrase: () => rjPhrase,
+    rjTexte: () => rjTexte,
     validerAutoFavoris: () => validerAutoFavoris,
     validerReglagesFavoris: () => validerReglagesFavoris
   });
@@ -50161,6 +50327,1031 @@ ${desc}`);
       eteint: "eteint"
     }[String(etat || "")] || "";
   }
+
+  // src/robotJournal.js
+  var RJ_MAX = 30;
+  var RJ_VUS = 20;
+  var RJ_FUSION_MS = 10 * 6e4;
+  var RJ_VIE_MS = 48 * 36e5;
+  var RJ_CODES = [
+    "pause",
+    "prudence",
+    "verification",
+    "moderation",
+    "deconnecte",
+    "verif_passee",
+    "arret",
+    "reprise",
+    "restreint",
+    "plafond",
+    "plafond_jour",
+    "action",
+    "envoi",
+    "dressing",
+    "marque"
+  ];
+  var RJ_SITES = ["vinted", "leboncoin", "vestiaire", "ebay", "kops", "vtools"];
+  var RJ_SORTES = [
+    "republier",
+    "baisse",
+    "masquer",
+    "supprimer",
+    "publier",
+    "favori",
+    "lot",
+    "message",
+    "offre",
+    "reponse",
+    "agent",
+    "relance",
+    "bordereau",
+    "vacances",
+    "evaluation",
+    "apresvente",
+    "pause",
+    "retrait",
+    "prix",
+    "autre"
+  ];
+  var RJ_LUS = ["ventes", "achats", "bordereaux", "codes", "versements", "messages", "offres", "annonces", "numerotes", "aimes"];
+  var RJ_ISSUES = ["faite", "refusee", "pas-partie", "incertaine", "retiree", "erreur"];
+  var RJ_RAISONS = [
+    "plafond",
+    "plafond-jour",
+    "plafond-bordereaux",
+    "prudence",
+    "tour",
+    "file-pause",
+    "retiree",
+    "verification",
+    "tout-arrete",
+    "pause",
+    "stockage",
+    "hors-file",
+    "occupee",
+    "secu-robot",
+    "compte",
+    "onglet"
+  ];
+  var RJ_PARLE = ["pause", "prudence", "verification", "moderation", "deconnecte", "verif_passee", "arret", "reprise", "restreint", "plafond", "plafond_jour"];
+  var rjEnt = (x) => {
+    const n = Number(x);
+    return Number.isSafeInteger(n) && n >= 0 ? n : null;
+  };
+  var rjMs = (x) => {
+    const n = Number(x);
+    return Number.isFinite(n) && n > 1e12 && n < 1e13 ? Math.round(n) : null;
+  };
+  var rjNum = (x) => /^[A-Za-z]{0,3}\d{1,7}$/.test(String(x == null ? "" : x)) ? String(x) : "";
+  var rjCompte = (x) => String(x == null ? "" : x).replace(/^lbc-account:/i, "").replace(/[^\w:.-]/g, "").slice(0, 60);
+  function rjVars(k, v2) {
+    const x = v2 && typeof v2 === "object" ? v2 : {};
+    const o = {};
+    if (x.h != null && rjMs(x.h)) o.h = rjMs(x.h);
+    if (x.st != null && [403, 429].includes(Number(x.st))) o.st = Number(x.st);
+    if (x.n != null) {
+      const n = rjNum(x.n);
+      if (n) o.n = n;
+    }
+    if (x.q != null && rjEnt(x.q) != null) o.q = Math.min(rjEnt(x.q), 99999);
+    if (x.nv != null && rjEnt(x.nv) != null) o.nv = Math.min(rjEnt(x.nv), 99999);
+    if (k === "action") {
+      if (RJ_SORTES.includes(x.s)) o.s = x.s;
+      else o.s = "autre";
+      if (RJ_ISSUES.includes(x.i)) o.i = x.i;
+      else return null;
+      if (x.r != null && x.r !== "") o.r = RJ_RAISONS.includes(x.r) ? x.r : "?";
+    }
+    if (k === "envoi") {
+      if (RJ_LUS.includes(x.s)) o.s = x.s;
+      else return null;
+      if (o.q == null || o.q < 1) return null;
+    }
+    return o;
+  }
+  function rjFait(e) {
+    if (!e || typeof e !== "object" || !RJ_CODES.includes(e.k)) return null;
+    const at = rjMs(e.at);
+    if (!at) return null;
+    const v2 = rjVars(e.k, e.v);
+    if (!v2) return null;
+    const id = String(e.id || "").replace(/[^\w-]/g, "").slice(0, 24);
+    if (!id) return null;
+    return { id, at, k: e.k, p: RJ_SITES.includes(e.p) ? e.p : "", c: rjCompte(e.c), v: v2, x: Math.max(1, Math.min(rjEnt(e.x) || 1, 999)) };
+  }
+  var rjSig = (e) => [e.k, e.p, e.c, e.k === "envoi" ? e.v.s : JSON.stringify(e.v)].join("|");
+  function rjLu(journal, maintenant) {
+    if (!Array.isArray(journal)) return [];
+    const t = Number(maintenant) || 0;
+    const vus = /* @__PURE__ */ new Set(), l = [];
+    for (const e of journal) {
+      const f = rjFait(e);
+      if (!f || vus.has(f.id) || t && (t - f.at > RJ_VIE_MS || f.at > t + 12e4)) continue;
+      vus.add(f.id);
+      l.push(f);
+    }
+    return l.sort((a, b) => b.at - a.at).slice(0, RJ_MAX);
+  }
+  function rjNoter(journal, ev, maintenant, id) {
+    const t = Number(maintenant) || 0;
+    const l = rjLu(journal, t);
+    const f = rjFait({ id: id || "j" + t.toString(36), at: t, k: ev && ev.k, p: ev && ev.p, c: ev && ev.c, v: ev && ev.v, x: 1 });
+    if (!f) return { journal: l, fait: null, neuf: false };
+    const sig = rjSig(f);
+    const i = l.findIndex((e) => rjSig(e) === sig && t - e.at < RJ_FUSION_MS);
+    if (i >= 0) {
+      const e = Object.assign({}, l[i], { at: t, v: f.v, x: Math.min(l[i].x + 1, 999) });
+      const reste = l.filter((_, j) => j !== i);
+      return { journal: [e, ...reste].slice(0, RJ_MAX), fait: e, neuf: false };
+    }
+    return { journal: [f, ...l].slice(0, RJ_MAX), fait: f, neuf: true };
+  }
+  var rjParle = (e) => !!e && RJ_PARLE.includes(e.k);
+  function rjPhrase(e) {
+    const f = rjFait(e);
+    if (!f) return null;
+    const v2 = f.v;
+    switch (f.k) {
+      case "pause":
+        return { cle: "e_pause" + (v2.st ? "_" + v2.st : "") + (v2.h ? "" : "_0"), v: v2.h ? { h: v2.h } : {} };
+      case "prudence":
+        return { cle: v2.h ? "e_prudence" : "e_prudence_0", v: v2.h ? { h: v2.h } : {} };
+      case "plafond":
+        return { cle: v2.h ? "e_plafond" : "e_plafond_0", v: v2.h ? { h: v2.h } : {} };
+      case "restreint":
+        return { cle: v2.h ? "e_restreint" : "e_restreint_0", v: v2.h ? { h: v2.h } : {} };
+      case "action": {
+        const base = "e_action_" + v2.i.replace("-", "_");
+        const vv = { s: v2.s };
+        if (v2.n) vv.n = v2.n;
+        if (v2.r && v2.i !== "faite") vv.r = v2.r;
+        return { cle: base + (v2.n ? "_n" : ""), v: vv };
+      }
+      case "envoi":
+        return { cle: v2.nv ? "e_envoi_nv" : "e_envoi", v: Object.assign({ l: v2.s, q: v2.q }, v2.nv ? { nv: v2.nv } : {}) };
+      case "dressing":
+        return { cle: v2.q != null ? "e_dressing" : "e_dressing_0", v: v2.q != null ? { q: v2.q } : {} };
+      case "marque":
+        return { cle: v2.n ? "e_marque" : "e_marque_0", v: v2.n ? { n: v2.n } : {} };
+      default:
+        return { cle: "e_" + f.k, v: {} };
+    }
+  }
+  function rjMaintenant(f, maintenant) {
+    const x = f && typeof f === "object" ? f : {};
+    const t = Number(maintenant) || 0;
+    const s = x.sante;
+    const vinted = x.site === "vinted" || x.site === "";
+    const fi = x.file && typeof x.file === "object" ? x.file : null;
+    const h = (ms2) => rjMs(ms2) && rjMs(ms2) > t ? { h: rjMs(ms2) } : null;
+    if (x.relie === false) return { cle: "m_pas_relie", v: {}, ton: "geste" };
+    if (Number(x.ta) > 0) return { cle: "m_arrete", v: {}, ton: "geste" };
+    if (s && typeof s === "object") {
+      if (s.raison === "bloque") return { cle: "m_banni", v: {}, ton: "geste" };
+      if (s.raison === "restreint" || s.raison === "suspendu") {
+        const d = h(s.date);
+        return { cle: "m_" + s.raison + (d ? "" : "_0"), v: d || {}, ton: "attente" };
+      }
+      if (s.raison === "captcha") return { cle: "m_verification", v: {}, ton: "geste" };
+      if (s.raison === "moderation") return { cle: "m_moderation", v: {}, ton: "geste" };
+      if (s.raison === "deconnecte") return { cle: "m_deconnecte", v: {}, ton: "geste" };
+    }
+    if (vinted && x.pause && typeof x.pause === "object") {
+      const d = h(x.pause.jusqua);
+      if (d) {
+        const st = [403, 429].includes(Number(x.pause.statut)) ? "_" + Number(x.pause.statut) : "";
+        return { cle: "m_pause" + st, v: d, ton: "attente" };
+      }
+    }
+    if (s && typeof s === "object") {
+      if (s.raison === "plafond_heure") {
+        const d = h(s.reprise);
+        return { cle: d ? "m_plafond" : "m_plafond_0", v: d || {}, ton: "attente" };
+      }
+      if (s.raison === "plafond_jour") return { cle: "m_plafond_jour", v: {}, ton: "attente" };
+    }
+    if (fi && fi.pause === "oui") return { cle: "m_file_pause", v: {}, ton: "geste" };
+    if (fi && fi.cours && typeof fi.cours === "object") {
+      const so = RJ_SORTES.includes(fi.cours.s) ? fi.cours.s : "autre", n = rjNum(fi.cours.n);
+      return { cle: "m_cours" + (n ? "_n" : "") + (fi.pause === "apres" ? "_apres" : ""), v: Object.assign({ s: so }, n ? { n } : {}), ton: "travail" };
+    }
+    if (fi && fi.prochain && typeof fi.prochain === "object") {
+      const so = RJ_SORTES.includes(fi.prochain.s) ? fi.prochain.s : "autre", n = rjNum(fi.prochain.n), d = h(fi.prochain.h);
+      return { cle: "m_prochaine" + (n ? "_n" : "") + (d ? "" : "_0"), v: Object.assign({ s: so }, n ? { n } : {}, d || {}), ton: "travail" };
+    }
+    if (x.depassee === true) return { cle: "m_depassee", v: {}, ton: "geste" };
+    if (s && typeof s === "object" && s.raison === "prudence") {
+      const d = h(s.jusqua);
+      return { cle: d ? "m_prudence" : "m_prudence_0", v: d || {}, ton: "repos" };
+    }
+    if (!fi || x.relie == null || x.ta == null || x.site === "vinted" && (s === null || s === void 0 || x.pause === void 0)) return { cle: "m_passu", v: {}, ton: "passu" };
+    return { cle: "m_repos", v: {}, ton: "repos" };
+  }
+  function rjDetails(f) {
+    const x = f && typeof f === "object" ? f : {};
+    const l = [];
+    const s = x.sante;
+    if (x.site === "vinted") {
+      if (s && typeof s === "object" && rjEnt(s.h) != null && rjEnt(s.maxH) > 0) l.push({ cle: s.complet === false ? "d_actions_min" : "d_actions", v: { a: rjEnt(s.h), b: rjEnt(s.maxH) } });
+      else l.push({ cle: "d_actions_0", v: {} });
+      if (s && typeof s === "object" && rjEnt(s.j) != null && rjEnt(s.maxJ) > 0) l.push({ cle: s.complet === false ? "d_jour_min" : "d_jour", v: { a: rjEnt(s.j), b: rjEnt(s.maxJ) } });
+      if (x.pause && typeof x.pause === "object" && rjMs(x.pause.jusqua)) l.push({ cle: [403, 429].includes(Number(x.pause.statut)) ? "d_pause_" + Number(x.pause.statut) : "d_pause", v: { h: rjMs(x.pause.jusqua) } });
+      if (s && typeof s === "object" && s.raison === "prudence" && rjMs(s.jusqua)) l.push({ cle: "d_prudence", v: { h: rjMs(s.jusqua) } });
+      l.push(x.dressingAt === null || x.dressingAt === void 0 ? { cle: "d_dressing_0", v: {} } : rjMs(x.dressingAt) ? { cle: "d_dressing", v: { h: rjMs(x.dressingAt) } } : { cle: "d_dressing_jamais", v: {} });
+    }
+    const fi = x.file && typeof x.file === "object" ? x.file : null;
+    l.push(!fi ? { cle: "d_file_0", v: {} } : rjEnt(fi.n) ? { cle: "d_file", v: { q: rjEnt(fi.n) } } : { cle: "d_file_vide", v: {} });
+    if (x.site !== "") l.push(x.envoiAt === null || x.envoiAt === void 0 ? { cle: "d_envoi_0", v: {} } : rjMs(x.envoiAt) ? { cle: "d_envoi", v: { h: rjMs(x.envoiAt) } } : { cle: "d_envoi_jamais", v: {} });
+    const ver = /^\d{1,4}\.\d{1,5}\.\d{1,6}$/.test(String(x.version || "")) ? String(x.version) : "";
+    if (x.depassee === true && /^\d{1,4}\.\d{1,5}\.\d{1,6}$/.test(String(x.servie || ""))) l.push({ cle: "d_version_vieille", v: { v: ver || "—", w: String(x.servie) } });
+    else if (x.depassee === false && ver) l.push({ cle: "d_version_ok", v: { v: ver } });
+    else l.push({ cle: "d_version_0", v: ver ? { v: ver } : { v: "—" } });
+    return l;
+  }
+  function rjHeure(ms2, locale, maintenant) {
+    const d = new Date(Number(ms2));
+    if (!Number.isFinite(d.getTime()) || !(Number(ms2) > 0)) return "";
+    const auj = new Date(Number(maintenant) || Date.now()).toDateString() === d.toDateString();
+    try {
+      return new Intl.DateTimeFormat(locale || "fr-FR", auj ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+    } catch (_) {
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+  }
+  function rjTexte(p, traduire, locale, maintenant) {
+    if (!p || !p.cle || typeof traduire !== "function") return "";
+    const v2 = Object.assign({}, p.v || {});
+    if (v2.h != null) {
+      v2.h = rjHeure(v2.h, locale, maintenant);
+      if (!v2.h) return "";
+    }
+    const tx = (k, vv) => {
+      const t2 = traduire("rj." + k, vv);
+      return typeof t2 === "string" && t2 && t2 !== "rj." + k ? t2 : "";
+    };
+    if (v2.s != null) {
+      v2.s = tx("s." + v2.s);
+      if (!v2.s) return "";
+    }
+    if (v2.l != null) {
+      v2.l = tx("l." + v2.l);
+      if (!v2.l) return "";
+    }
+    const r = v2.r;
+    delete v2.r;
+    let t = tx(p.cle, v2);
+    if (!t) return "";
+    if (r) {
+      const rr = tx("r." + (r === "?" ? "passu" : String(r).replace(/-/g, "_")));
+      t += " · " + (rr || tx("r.passu"));
+    }
+    return t;
+  }
+
+  // src/i18n/langues/fr/robotJournal.js
+  var robotJournal_default = {
+    "rj.e_pause_429": "Vinted : trop de requêtes · pause jusqu’à {h}",
+    "rj.e_pause_403": "Vinted a refusé (403) · pause jusqu’à {h}",
+    "rj.e_pause": "Vinted demande une pause jusqu’à {h}",
+    "rj.e_pause_429_0": "Vinted : trop de requêtes · pause posée",
+    "rj.e_pause_403_0": "Vinted a refusé (403) · pause posée",
+    "rj.e_pause_0": "Vinted demande une pause",
+    "rj.e_prudence": "Prudence : moins d’actions jusqu’à {h}",
+    "rj.e_prudence_0": "Prudence 24 h : moins d’actions",
+    "rj.e_verification": "Vinted demande une vérification",
+    "rj.e_moderation": "Vinted a modéré ce compte",
+    "rj.e_deconnecte": "Compte déconnecté de vinted.fr",
+    "rj.e_verif_passee": "Vérification passée : je reprends doucement",
+    "rj.e_arret": "Tout arrêté (ton choix)",
+    "rj.e_reprise": "Tout reprend (ton choix)",
+    "rj.e_restreint": "Vinted restreint ce compte jusqu’à {h}",
+    "rj.e_restreint_0": "Vinted restreint ce compte",
+    "rj.e_plafond": "Limite de l’heure atteinte · reprise à {h}",
+    "rj.e_plafond_0": "Limite de l’heure atteinte",
+    "rj.e_plafond_jour": "Limite du jour atteinte · reprise demain",
+    "rj.e_action_faite": "Fait : {s}",
+    "rj.e_action_faite_n": "Fait : {s} · N° {n}",
+    "rj.e_action_refusee": "Refusé : {s}",
+    "rj.e_action_refusee_n": "Refusé : {s} · N° {n}",
+    "rj.e_action_pas_partie": "Pas parti : {s}",
+    "rj.e_action_pas_partie_n": "Pas parti : {s} · N° {n}",
+    "rj.e_action_incertaine": "À vérifier sur le site : {s}",
+    "rj.e_action_incertaine_n": "À vérifier sur le site : {s} · N° {n}",
+    "rj.e_action_retiree": "Retiré par toi : {s}",
+    "rj.e_action_retiree_n": "Retiré par toi : {s} · N° {n}",
+    "rj.e_action_erreur": "Erreur : {s}",
+    "rj.e_action_erreur_n": "Erreur : {s} · N° {n}",
+    "rj.e_envoi": "Envoyé à VRM · {l} : {q}",
+    "rj.e_envoi_nv": "Envoyé à VRM · {l} : {q} (+{nv})",
+    "rj.e_dressing": "Dressing lu en entier : {q} annonces",
+    "rj.e_dressing_0": "Dressing lu en entier",
+    "rj.e_marque": "Marque reconnue · N° {n}",
+    "rj.e_marque_0": "Marque reconnue",
+    "rj.m_pas_relie": "Pas relié à VRM : connecte-moi",
+    "rj.m_arrete": "Tout est arrêté : touche Reprendre",
+    "rj.m_banni": "Compte banni par Vinted : rien ne part",
+    "rj.m_restreint": "Compte restreint jusqu’à {h} : j’attends",
+    "rj.m_restreint_0": "Compte restreint par Vinted : j’attends",
+    "rj.m_suspendu": "Compte suspendu jusqu’à {h} : j’attends",
+    "rj.m_suspendu_0": "Compte suspendu par Vinted : j’attends",
+    "rj.m_verification": "Vinted demande une vérification : fais-la",
+    "rj.m_moderation": "Vinted a modéré ce compte : regarde",
+    "rj.m_deconnecte": "Reconnecte-toi sur vinted.fr",
+    "rj.m_pause_429": "En pause jusqu’à {h} · trop de requêtes",
+    "rj.m_pause_403": "En pause jusqu’à {h} · Vinted a refusé",
+    "rj.m_pause": "En pause jusqu’à {h} · demandé par Vinted",
+    "rj.m_plafond": "Limite de l’heure · je reprends à {h}",
+    "rj.m_plafond_0": "Limite de l’heure · je reprends seul",
+    "rj.m_plafond_jour": "Limite du jour · je reprends demain",
+    "rj.m_file_pause": "File en pause : touche Reprendre",
+    "rj.m_cours": "En cours : {s}",
+    "rj.m_cours_n": "En cours : {s} · N° {n}",
+    "rj.m_cours_apres": "En cours : {s} · pause après",
+    "rj.m_cours_n_apres": "En cours : {s} · N° {n} · pause après",
+    "rj.m_prochaine": "Prochaine action : {s} à {h}",
+    "rj.m_prochaine_n": "Prochaine : {s} · N° {n} à {h}",
+    "rj.m_prochaine_0": "Prochaine action : {s}",
+    "rj.m_prochaine_n_0": "Prochaine : {s} · N° {n}",
+    "rj.m_depassee": "Je suis dépassé : mets-moi à jour",
+    "rj.m_prudence": "Rien en cours · prudence jusqu’à {h}",
+    "rj.m_prudence_0": "Rien en cours · prudence 24 h",
+    "rj.m_passu": "Ce que je fais : pas su",
+    "rj.m_repos": "Rien en cours · tout va bien",
+    "rj.d_actions": "Actions cette heure : {a}/{b}",
+    "rj.d_actions_min": "Actions cette heure : au moins {a}/{b}",
+    "rj.d_actions_0": "Actions cette heure : pas su",
+    "rj.d_jour": "Actions aujourd’hui : {a}/{b}",
+    "rj.d_jour_min": "Actions aujourd’hui : au moins {a}/{b}",
+    "rj.d_pause_429": "Pause Vinted (trop de requêtes) jusqu’à {h}",
+    "rj.d_pause_403": "Pause Vinted (refus 403) jusqu’à {h}",
+    "rj.d_pause": "Pause Vinted jusqu’à {h}",
+    "rj.d_prudence": "Prudence jusqu’à {h} : moins d’actions",
+    "rj.d_dressing": "Dressing lu en entier : {h}",
+    "rj.d_dressing_0": "Dernière lecture du dressing : pas sue",
+    "rj.d_dressing_jamais": "Dressing jamais lu en entier ici",
+    "rj.d_file": "File d’actions : {q} en attente",
+    "rj.d_file_vide": "File d’actions : vide",
+    "rj.d_file_0": "File d’actions : pas sue",
+    "rj.d_envoi": "Dernier envoi à VRM : {h}",
+    "rj.d_envoi_0": "Dernier envoi à VRM : pas su",
+    "rj.d_envoi_jamais": "Rien envoyé à VRM depuis ce compte ici",
+    "rj.d_version_ok": "Version {v} · à jour",
+    "rj.d_version_vieille": "Version {v} · la {w} est disponible",
+    "rj.d_version_0": "Version {v} · à jour : pas su",
+    "rj.s.republier": "Republier",
+    "rj.s.baisse": "Baisse de prix",
+    "rj.s.masquer": "Masquer",
+    "rj.s.supprimer": "Supprimer",
+    "rj.s.publier": "Publier",
+    "rj.s.favori": "Message à un favori",
+    "rj.s.lot": "Lot",
+    "rj.s.message": "Message",
+    "rj.s.offre": "Offre",
+    "rj.s.reponse": "Réponse",
+    "rj.s.agent": "Agent",
+    "rj.s.relance": "Relance",
+    "rj.s.bordereau": "Bordereau",
+    "rj.s.vacances": "Mode vacances",
+    "rj.s.evaluation": "Évaluation",
+    "rj.s.apresvente": "Après-vente",
+    "rj.s.pause": "Pause",
+    "rj.s.retrait": "Retrait",
+    "rj.s.prix": "Prix",
+    "rj.s.autre": "Action",
+    "rj.l.ventes": "Ventes",
+    "rj.l.achats": "Achats",
+    "rj.l.bordereaux": "Bordereaux",
+    "rj.l.codes": "Codes de retrait",
+    "rj.l.versements": "Versements",
+    "rj.l.messages": "Messages",
+    "rj.l.offres": "Offres",
+    "rj.l.annonces": "Annonces",
+    "rj.l.numerotes": "Numéros",
+    "rj.l.aimes": "J’aime",
+    "rj.r.plafond": "limite de l’heure",
+    "rj.r.plafond_jour": "limite du jour",
+    "rj.r.plafond_bordereaux": "actions gardées pour tes acheteurs",
+    "rj.r.prudence": "prudence",
+    "rj.r.tour": "un autre compte agit",
+    "rj.r.file_pause": "file en pause",
+    "rj.r.retiree": "retirée par toi",
+    "rj.r.verification": "vérification Vinted",
+    "rj.r.tout_arrete": "tout arrêté",
+    "rj.r.pause": "pause Vinted",
+    "rj.r.stockage": "stockage illisible",
+    "rj.r.hors_file": "hors de la file",
+    "rj.r.occupee": "une autre action passe",
+    "rj.r.secu_robot": "vérification Vinted",
+    "rj.r.compte": "autre compte dans l’onglet",
+    "rj.r.onglet": "aucun onglet du compte",
+    "rj.r.passu": "raison pas sue",
+    "rj.ui.titre": "Le robot VRM",
+    "rj.ui.maintenant": "Maintenant",
+    "rj.ui.pourquoi": "Pourquoi ?",
+    "rj.ui.journal": "Ce qu’il a fait",
+    "rj.ui.vide": "Rien noté depuis 48 h",
+    "rj.ui.journal_0": "Journal : pas su",
+    "rj.ui.fois": "×{x}",
+    "rj.ui.fermer": "Fermer",
+    "rj.ui.ouvrir": "Ce que fait le robot",
+    "rj.ui.vu": "Vu à {h}"
+  };
+
+  // src/i18n/langues/en/robotJournal.js
+  var robotJournal_default2 = {
+    "rj.e_pause_429": "Vinted: too many requests · paused until {h}",
+    "rj.e_pause_403": "Vinted refused (403) · paused until {h}",
+    "rj.e_pause": "Vinted asks for a pause until {h}",
+    "rj.e_pause_429_0": "Vinted: too many requests · paused",
+    "rj.e_pause_403_0": "Vinted refused (403) · paused",
+    "rj.e_pause_0": "Vinted asks for a pause",
+    "rj.e_prudence": "Caution: fewer actions until {h}",
+    "rj.e_prudence_0": "Caution for 24 h: fewer actions",
+    "rj.e_verification": "Vinted asks for a check",
+    "rj.e_moderation": "Vinted moderated this account",
+    "rj.e_deconnecte": "Account signed out of vinted.fr",
+    "rj.e_verif_passee": "Check passed: resuming gently",
+    "rj.e_arret": "Everything stopped (your choice)",
+    "rj.e_reprise": "Everything resumes (your choice)",
+    "rj.e_restreint": "Vinted restricts this account until {h}",
+    "rj.e_restreint_0": "Vinted restricts this account",
+    "rj.e_plafond": "Hourly limit reached · resumes at {h}",
+    "rj.e_plafond_0": "Hourly limit reached",
+    "rj.e_plafond_jour": "Daily limit reached · resumes tomorrow",
+    "rj.e_action_faite": "Done: {s}",
+    "rj.e_action_faite_n": "Done: {s} · No. {n}",
+    "rj.e_action_refusee": "Refused: {s}",
+    "rj.e_action_refusee_n": "Refused: {s} · No. {n}",
+    "rj.e_action_pas_partie": "Not sent: {s}",
+    "rj.e_action_pas_partie_n": "Not sent: {s} · No. {n}",
+    "rj.e_action_incertaine": "Check on the site: {s}",
+    "rj.e_action_incertaine_n": "Check on the site: {s} · No. {n}",
+    "rj.e_action_retiree": "Removed by you: {s}",
+    "rj.e_action_retiree_n": "Removed by you: {s} · No. {n}",
+    "rj.e_action_erreur": "Error: {s}",
+    "rj.e_action_erreur_n": "Error: {s} · No. {n}",
+    "rj.e_envoi": "Sent to VRM · {l}: {q}",
+    "rj.e_envoi_nv": "Sent to VRM · {l}: {q} (+{nv})",
+    "rj.e_dressing": "Whole wardrobe read: {q} listings",
+    "rj.e_dressing_0": "Whole wardrobe read",
+    "rj.e_marque": "Mark recognised · No. {n}",
+    "rj.e_marque_0": "Mark recognised",
+    "rj.m_pas_relie": "Not linked to VRM: connect me",
+    "rj.m_arrete": "Everything is stopped: tap Resume",
+    "rj.m_banni": "Account banned by Vinted: nothing is sent",
+    "rj.m_restreint": "Account restricted until {h}: I’m waiting",
+    "rj.m_restreint_0": "Account restricted by Vinted: I’m waiting",
+    "rj.m_suspendu": "Account suspended until {h}: I’m waiting",
+    "rj.m_suspendu_0": "Account suspended by Vinted: I’m waiting",
+    "rj.m_verification": "Vinted asks for a check: do it",
+    "rj.m_moderation": "Vinted moderated this account: take a look",
+    "rj.m_deconnecte": "Sign back in on vinted.fr",
+    "rj.m_pause_429": "Paused until {h} · too many requests",
+    "rj.m_pause_403": "Paused until {h} · Vinted refused",
+    "rj.m_pause": "Paused until {h} · asked by Vinted",
+    "rj.m_plafond": "Hourly limit · resuming at {h}",
+    "rj.m_plafond_0": "Hourly limit · I’ll resume on my own",
+    "rj.m_plafond_jour": "Daily limit · resuming tomorrow",
+    "rj.m_file_pause": "Queue paused: tap Resume",
+    "rj.m_cours": "In progress: {s}",
+    "rj.m_cours_n": "In progress: {s} · No. {n}",
+    "rj.m_cours_apres": "In progress: {s} · pause after",
+    "rj.m_cours_n_apres": "In progress: {s} · No. {n} · pause after",
+    "rj.m_prochaine": "Next action: {s} at {h}",
+    "rj.m_prochaine_n": "Next: {s} · No. {n} at {h}",
+    "rj.m_prochaine_0": "Next action: {s}",
+    "rj.m_prochaine_n_0": "Next: {s} · No. {n}",
+    "rj.m_depassee": "I’m out of date: update me",
+    "rj.m_prudence": "Nothing running · caution until {h}",
+    "rj.m_prudence_0": "Nothing running · caution for 24 h",
+    "rj.m_passu": "What I’m doing: unknown",
+    "rj.m_repos": "Nothing running · all good",
+    "rj.d_actions": "Actions this hour: {a}/{b}",
+    "rj.d_actions_min": "Actions this hour: at least {a}/{b}",
+    "rj.d_actions_0": "Actions this hour: unknown",
+    "rj.d_jour": "Actions today: {a}/{b}",
+    "rj.d_jour_min": "Actions today: at least {a}/{b}",
+    "rj.d_pause_429": "Vinted pause (too many requests) until {h}",
+    "rj.d_pause_403": "Vinted pause (403 refusal) until {h}",
+    "rj.d_pause": "Vinted pause until {h}",
+    "rj.d_prudence": "Caution until {h}: fewer actions",
+    "rj.d_dressing": "Whole wardrobe read: {h}",
+    "rj.d_dressing_0": "Last wardrobe read: unknown",
+    "rj.d_dressing_jamais": "Wardrobe never fully read here",
+    "rj.d_file": "Action queue: {q} waiting",
+    "rj.d_file_vide": "Action queue: empty",
+    "rj.d_file_0": "Action queue: unknown",
+    "rj.d_envoi": "Last sent to VRM: {h}",
+    "rj.d_envoi_0": "Last sent to VRM: unknown",
+    "rj.d_envoi_jamais": "Nothing sent to VRM from this account here",
+    "rj.d_version_ok": "Version {v} · up to date",
+    "rj.d_version_vieille": "Version {v} · {w} is available",
+    "rj.d_version_0": "Version {v} · up to date: unknown",
+    "rj.s.republier": "Relist",
+    "rj.s.baisse": "Price drop",
+    "rj.s.masquer": "Hide",
+    "rj.s.supprimer": "Delete",
+    "rj.s.publier": "Publish",
+    "rj.s.favori": "Message to a favourite",
+    "rj.s.lot": "Bundle",
+    "rj.s.message": "Message",
+    "rj.s.offre": "Offer",
+    "rj.s.reponse": "Reply",
+    "rj.s.agent": "Agent",
+    "rj.s.relance": "Follow-up",
+    "rj.s.bordereau": "Label",
+    "rj.s.vacances": "Holiday mode",
+    "rj.s.evaluation": "Review",
+    "rj.s.apresvente": "After-sale",
+    "rj.s.pause": "Pause",
+    "rj.s.retrait": "Withdrawal",
+    "rj.s.prix": "Price",
+    "rj.s.autre": "Action",
+    "rj.l.ventes": "Sales",
+    "rj.l.achats": "Purchases",
+    "rj.l.bordereaux": "Labels",
+    "rj.l.codes": "Pickup codes",
+    "rj.l.versements": "Payouts",
+    "rj.l.messages": "Messages",
+    "rj.l.offres": "Offers",
+    "rj.l.annonces": "Listings",
+    "rj.l.numerotes": "Numbers",
+    "rj.l.aimes": "Likes",
+    "rj.r.plafond": "hourly limit",
+    "rj.r.plafond_jour": "daily limit",
+    "rj.r.plafond_bordereaux": "actions kept for your buyers",
+    "rj.r.prudence": "caution",
+    "rj.r.tour": "another account is acting",
+    "rj.r.file_pause": "queue paused",
+    "rj.r.retiree": "removed by you",
+    "rj.r.verification": "Vinted check",
+    "rj.r.tout_arrete": "everything stopped",
+    "rj.r.pause": "Vinted pause",
+    "rj.r.stockage": "storage unreadable",
+    "rj.r.hors_file": "outside the queue",
+    "rj.r.occupee": "another action is running",
+    "rj.r.secu_robot": "Vinted check",
+    "rj.r.compte": "another account in the tab",
+    "rj.r.onglet": "no tab for the account",
+    "rj.r.passu": "reason unknown",
+    "rj.ui.titre": "The VRM robot",
+    "rj.ui.maintenant": "Now",
+    "rj.ui.pourquoi": "Why?",
+    "rj.ui.journal": "What it did",
+    "rj.ui.vide": "Nothing noted in 48 h",
+    "rj.ui.journal_0": "Log: unknown",
+    "rj.ui.fois": "×{x}",
+    "rj.ui.fermer": "Close",
+    "rj.ui.ouvrir": "What the robot is doing",
+    "rj.ui.vu": "Seen at {h}"
+  };
+
+  // src/i18n/langues/es/robotJournal.js
+  var robotJournal_default3 = {
+    "rj.e_pause_429": "Vinted: demasiadas solicitudes · pausa hasta las {h}",
+    "rj.e_pause_403": "Vinted rechazó (403) · pausa hasta las {h}",
+    "rj.e_pause": "Vinted pide una pausa hasta las {h}",
+    "rj.e_pause_429_0": "Vinted: demasiadas solicitudes · en pausa",
+    "rj.e_pause_403_0": "Vinted rechazó (403) · en pausa",
+    "rj.e_pause_0": "Vinted pide una pausa",
+    "rj.e_prudence": "Prudencia: menos acciones hasta las {h}",
+    "rj.e_prudence_0": "Prudencia 24 h: menos acciones",
+    "rj.e_verification": "Vinted pide una verificación",
+    "rj.e_moderation": "Vinted moderó esta cuenta",
+    "rj.e_deconnecte": "Cuenta desconectada de vinted.fr",
+    "rj.e_verif_passee": "Verificación superada: retomo despacio",
+    "rj.e_arret": "Todo parado (tu elección)",
+    "rj.e_reprise": "Todo se reanuda (tu elección)",
+    "rj.e_restreint": "Vinted restringe esta cuenta hasta las {h}",
+    "rj.e_restreint_0": "Vinted restringe esta cuenta",
+    "rj.e_plafond": "Límite por hora alcanzado · sigue a las {h}",
+    "rj.e_plafond_0": "Límite por hora alcanzado",
+    "rj.e_plafond_jour": "Límite diario alcanzado · sigue mañana",
+    "rj.e_action_faite": "Hecho: {s}",
+    "rj.e_action_faite_n": "Hecho: {s} · N.º {n}",
+    "rj.e_action_refusee": "Rechazado: {s}",
+    "rj.e_action_refusee_n": "Rechazado: {s} · N.º {n}",
+    "rj.e_action_pas_partie": "No enviado: {s}",
+    "rj.e_action_pas_partie_n": "No enviado: {s} · N.º {n}",
+    "rj.e_action_incertaine": "Comprueba en el sitio: {s}",
+    "rj.e_action_incertaine_n": "Comprueba en el sitio: {s} · N.º {n}",
+    "rj.e_action_retiree": "Quitado por ti: {s}",
+    "rj.e_action_retiree_n": "Quitado por ti: {s} · N.º {n}",
+    "rj.e_action_erreur": "Error: {s}",
+    "rj.e_action_erreur_n": "Error: {s} · N.º {n}",
+    "rj.e_envoi": "Enviado a VRM · {l}: {q}",
+    "rj.e_envoi_nv": "Enviado a VRM · {l}: {q} (+{nv})",
+    "rj.e_dressing": "Armario leído entero: {q} anuncios",
+    "rj.e_dressing_0": "Armario leído entero",
+    "rj.e_marque": "Marca reconocida · N.º {n}",
+    "rj.e_marque_0": "Marca reconocida",
+    "rj.m_pas_relie": "Sin vincular a VRM: conéctame",
+    "rj.m_arrete": "Todo está parado: toca Reanudar",
+    "rj.m_banni": "Cuenta bloqueada por Vinted: no sale nada",
+    "rj.m_restreint": "Cuenta restringida hasta las {h}: espero",
+    "rj.m_restreint_0": "Cuenta restringida por Vinted: espero",
+    "rj.m_suspendu": "Cuenta suspendida hasta las {h}: espero",
+    "rj.m_suspendu_0": "Cuenta suspendida por Vinted: espero",
+    "rj.m_verification": "Vinted pide una verificación: hazla",
+    "rj.m_moderation": "Vinted moderó esta cuenta: échale un ojo",
+    "rj.m_deconnecte": "Vuelve a iniciar sesión en vinted.fr",
+    "rj.m_pause_429": "En pausa hasta las {h} · demasiadas solicitudes",
+    "rj.m_pause_403": "En pausa hasta las {h} · Vinted rechazó",
+    "rj.m_pause": "En pausa hasta las {h} · lo pide Vinted",
+    "rj.m_plafond": "Límite por hora · sigo a las {h}",
+    "rj.m_plafond_0": "Límite por hora · sigo solo",
+    "rj.m_plafond_jour": "Límite diario · sigo mañana",
+    "rj.m_file_pause": "Cola en pausa: toca Reanudar",
+    "rj.m_cours": "En curso: {s}",
+    "rj.m_cours_n": "En curso: {s} · N.º {n}",
+    "rj.m_cours_apres": "En curso: {s} · pausa después",
+    "rj.m_cours_n_apres": "En curso: {s} · N.º {n} · pausa después",
+    "rj.m_prochaine": "Próxima acción: {s} a las {h}",
+    "rj.m_prochaine_n": "Próxima: {s} · N.º {n} a las {h}",
+    "rj.m_prochaine_0": "Próxima acción: {s}",
+    "rj.m_prochaine_n_0": "Próxima: {s} · N.º {n}",
+    "rj.m_depassee": "Estoy desfasado: actualízame",
+    "rj.m_prudence": "Nada en curso · prudencia hasta las {h}",
+    "rj.m_prudence_0": "Nada en curso · prudencia 24 h",
+    "rj.m_passu": "Lo que hago: no se sabe",
+    "rj.m_repos": "Nada en curso · todo bien",
+    "rj.d_actions": "Acciones esta hora: {a}/{b}",
+    "rj.d_actions_min": "Acciones esta hora: al menos {a}/{b}",
+    "rj.d_actions_0": "Acciones esta hora: no se sabe",
+    "rj.d_jour": "Acciones hoy: {a}/{b}",
+    "rj.d_jour_min": "Acciones hoy: al menos {a}/{b}",
+    "rj.d_pause_429": "Pausa de Vinted (demasiadas solicitudes) hasta las {h}",
+    "rj.d_pause_403": "Pausa de Vinted (rechazo 403) hasta las {h}",
+    "rj.d_pause": "Pausa de Vinted hasta las {h}",
+    "rj.d_prudence": "Prudencia hasta las {h}: menos acciones",
+    "rj.d_dressing": "Armario leído entero: {h}",
+    "rj.d_dressing_0": "Última lectura del armario: no se sabe",
+    "rj.d_dressing_jamais": "Armario nunca leído entero aquí",
+    "rj.d_file": "Cola de acciones: {q} en espera",
+    "rj.d_file_vide": "Cola de acciones: vacía",
+    "rj.d_file_0": "Cola de acciones: no se sabe",
+    "rj.d_envoi": "Último envío a VRM: {h}",
+    "rj.d_envoi_0": "Último envío a VRM: no se sabe",
+    "rj.d_envoi_jamais": "Nada enviado a VRM desde esta cuenta aquí",
+    "rj.d_version_ok": "Versión {v} · al día",
+    "rj.d_version_vieille": "Versión {v} · la {w} está disponible",
+    "rj.d_version_0": "Versión {v} · al día: no se sabe",
+    "rj.s.republier": "Volver a publicar",
+    "rj.s.baisse": "Bajada de precio",
+    "rj.s.masquer": "Ocultar",
+    "rj.s.supprimer": "Eliminar",
+    "rj.s.publier": "Publicar",
+    "rj.s.favori": "Mensaje a un favorito",
+    "rj.s.lot": "Lote",
+    "rj.s.message": "Mensaje",
+    "rj.s.offre": "Oferta",
+    "rj.s.reponse": "Respuesta",
+    "rj.s.agent": "Agente",
+    "rj.s.relance": "Recordatorio",
+    "rj.s.bordereau": "Etiqueta",
+    "rj.s.vacances": "Modo vacaciones",
+    "rj.s.evaluation": "Valoración",
+    "rj.s.apresvente": "Posventa",
+    "rj.s.pause": "Pausa",
+    "rj.s.retrait": "Retirada",
+    "rj.s.prix": "Precio",
+    "rj.s.autre": "Acción",
+    "rj.l.ventes": "Ventas",
+    "rj.l.achats": "Compras",
+    "rj.l.bordereaux": "Etiquetas",
+    "rj.l.codes": "Códigos de recogida",
+    "rj.l.versements": "Pagos",
+    "rj.l.messages": "Mensajes",
+    "rj.l.offres": "Ofertas",
+    "rj.l.annonces": "Anuncios",
+    "rj.l.numerotes": "Números",
+    "rj.l.aimes": "Me gusta",
+    "rj.r.plafond": "límite por hora",
+    "rj.r.plafond_jour": "límite diario",
+    "rj.r.plafond_bordereaux": "acciones guardadas para tus compradores",
+    "rj.r.prudence": "prudencia",
+    "rj.r.tour": "otra cuenta está actuando",
+    "rj.r.file_pause": "cola en pausa",
+    "rj.r.retiree": "quitada por ti",
+    "rj.r.verification": "verificación de Vinted",
+    "rj.r.tout_arrete": "todo parado",
+    "rj.r.pause": "pausa de Vinted",
+    "rj.r.stockage": "almacenamiento ilegible",
+    "rj.r.hors_file": "fuera de la cola",
+    "rj.r.occupee": "otra acción en curso",
+    "rj.r.secu_robot": "verificación de Vinted",
+    "rj.r.compte": "otra cuenta en la pestaña",
+    "rj.r.onglet": "ninguna pestaña de la cuenta",
+    "rj.r.passu": "motivo desconocido",
+    "rj.ui.titre": "El robot de VRM",
+    "rj.ui.maintenant": "Ahora",
+    "rj.ui.pourquoi": "¿Por qué?",
+    "rj.ui.journal": "Lo que hizo",
+    "rj.ui.vide": "Nada anotado en 48 h",
+    "rj.ui.journal_0": "Registro: no se sabe",
+    "rj.ui.fois": "×{x}",
+    "rj.ui.fermer": "Cerrar",
+    "rj.ui.ouvrir": "Lo que hace el robot",
+    "rj.ui.vu": "Visto a las {h}"
+  };
+
+  // src/i18n/langues/it/robotJournal.js
+  var robotJournal_default4 = {
+    "rj.e_pause_429": "Vinted: troppe richieste · pausa fino alle {h}",
+    "rj.e_pause_403": "Vinted ha rifiutato (403) · pausa fino alle {h}",
+    "rj.e_pause": "Vinted chiede una pausa fino alle {h}",
+    "rj.e_pause_429_0": "Vinted: troppe richieste · in pausa",
+    "rj.e_pause_403_0": "Vinted ha rifiutato (403) · in pausa",
+    "rj.e_pause_0": "Vinted chiede una pausa",
+    "rj.e_prudence": "Prudenza: meno azioni fino alle {h}",
+    "rj.e_prudence_0": "Prudenza 24 h: meno azioni",
+    "rj.e_verification": "Vinted chiede una verifica",
+    "rj.e_moderation": "Vinted ha moderato questo account",
+    "rj.e_deconnecte": "Account disconnesso da vinted.fr",
+    "rj.e_verif_passee": "Verifica superata: riprendo piano",
+    "rj.e_arret": "Tutto fermo (tua scelta)",
+    "rj.e_reprise": "Tutto riprende (tua scelta)",
+    "rj.e_restreint": "Vinted limita questo account fino alle {h}",
+    "rj.e_restreint_0": "Vinted limita questo account",
+    "rj.e_plafond": "Limite orario raggiunto · riprende alle {h}",
+    "rj.e_plafond_0": "Limite orario raggiunto",
+    "rj.e_plafond_jour": "Limite giornaliero raggiunto · riprende domani",
+    "rj.e_action_faite": "Fatto: {s}",
+    "rj.e_action_faite_n": "Fatto: {s} · N. {n}",
+    "rj.e_action_refusee": "Rifiutato: {s}",
+    "rj.e_action_refusee_n": "Rifiutato: {s} · N. {n}",
+    "rj.e_action_pas_partie": "Non partito: {s}",
+    "rj.e_action_pas_partie_n": "Non partito: {s} · N. {n}",
+    "rj.e_action_incertaine": "Da verificare sul sito: {s}",
+    "rj.e_action_incertaine_n": "Da verificare sul sito: {s} · N. {n}",
+    "rj.e_action_retiree": "Tolto da te: {s}",
+    "rj.e_action_retiree_n": "Tolto da te: {s} · N. {n}",
+    "rj.e_action_erreur": "Errore: {s}",
+    "rj.e_action_erreur_n": "Errore: {s} · N. {n}",
+    "rj.e_envoi": "Inviato a VRM · {l}: {q}",
+    "rj.e_envoi_nv": "Inviato a VRM · {l}: {q} (+{nv})",
+    "rj.e_dressing": "Guardaroba letto tutto: {q} annunci",
+    "rj.e_dressing_0": "Guardaroba letto tutto",
+    "rj.e_marque": "Marchio riconosciuto · N. {n}",
+    "rj.e_marque_0": "Marchio riconosciuto",
+    "rj.m_pas_relie": "Non collegato a VRM: collegami",
+    "rj.m_arrete": "Tutto è fermo: tocca Riprendi",
+    "rj.m_banni": "Account bannato da Vinted: non parte nulla",
+    "rj.m_restreint": "Account limitato fino alle {h}: aspetto",
+    "rj.m_restreint_0": "Account limitato da Vinted: aspetto",
+    "rj.m_suspendu": "Account sospeso fino alle {h}: aspetto",
+    "rj.m_suspendu_0": "Account sospeso da Vinted: aspetto",
+    "rj.m_verification": "Vinted chiede una verifica: falla",
+    "rj.m_moderation": "Vinted ha moderato l’account: controlla",
+    "rj.m_deconnecte": "Rientra su vinted.fr",
+    "rj.m_pause_429": "In pausa fino alle {h} · troppe richieste",
+    "rj.m_pause_403": "In pausa fino alle {h} · Vinted ha rifiutato",
+    "rj.m_pause": "In pausa fino alle {h} · chiesto da Vinted",
+    "rj.m_plafond": "Limite orario · riprendo alle {h}",
+    "rj.m_plafond_0": "Limite orario · riprendo da solo",
+    "rj.m_plafond_jour": "Limite giornaliero · riprendo domani",
+    "rj.m_file_pause": "Coda in pausa: tocca Riprendi",
+    "rj.m_cours": "In corso: {s}",
+    "rj.m_cours_n": "In corso: {s} · N. {n}",
+    "rj.m_cours_apres": "In corso: {s} · pausa dopo",
+    "rj.m_cours_n_apres": "In corso: {s} · N. {n} · pausa dopo",
+    "rj.m_prochaine": "Prossima azione: {s} alle {h}",
+    "rj.m_prochaine_n": "Prossima: {s} · N. {n} alle {h}",
+    "rj.m_prochaine_0": "Prossima azione: {s}",
+    "rj.m_prochaine_n_0": "Prossima: {s} · N. {n}",
+    "rj.m_depassee": "Sono superato: aggiornami",
+    "rj.m_prudence": "Niente in corso · prudenza fino alle {h}",
+    "rj.m_prudence_0": "Niente in corso · prudenza 24 h",
+    "rj.m_passu": "Cosa sto facendo: non si sa",
+    "rj.m_repos": "Niente in corso · tutto bene",
+    "rj.d_actions": "Azioni in quest’ora: {a}/{b}",
+    "rj.d_actions_min": "Azioni in quest’ora: almeno {a}/{b}",
+    "rj.d_actions_0": "Azioni in quest’ora: non si sa",
+    "rj.d_jour": "Azioni oggi: {a}/{b}",
+    "rj.d_jour_min": "Azioni oggi: almeno {a}/{b}",
+    "rj.d_pause_429": "Pausa Vinted (troppe richieste) fino alle {h}",
+    "rj.d_pause_403": "Pausa Vinted (rifiuto 403) fino alle {h}",
+    "rj.d_pause": "Pausa Vinted fino alle {h}",
+    "rj.d_prudence": "Prudenza fino alle {h}: meno azioni",
+    "rj.d_dressing": "Guardaroba letto tutto: {h}",
+    "rj.d_dressing_0": "Ultima lettura del guardaroba: non si sa",
+    "rj.d_dressing_jamais": "Guardaroba mai letto tutto qui",
+    "rj.d_file": "Coda di azioni: {q} in attesa",
+    "rj.d_file_vide": "Coda di azioni: vuota",
+    "rj.d_file_0": "Coda di azioni: non si sa",
+    "rj.d_envoi": "Ultimo invio a VRM: {h}",
+    "rj.d_envoi_0": "Ultimo invio a VRM: non si sa",
+    "rj.d_envoi_jamais": "Niente inviato a VRM da questo account qui",
+    "rj.d_version_ok": "Versione {v} · aggiornata",
+    "rj.d_version_vieille": "Versione {v} · la {w} è disponibile",
+    "rj.d_version_0": "Versione {v} · aggiornata: non si sa",
+    "rj.s.republier": "Ripubblicare",
+    "rj.s.baisse": "Ribasso",
+    "rj.s.masquer": "Nascondere",
+    "rj.s.supprimer": "Eliminare",
+    "rj.s.publier": "Pubblicare",
+    "rj.s.favori": "Messaggio a un preferito",
+    "rj.s.lot": "Lotto",
+    "rj.s.message": "Messaggio",
+    "rj.s.offre": "Offerta",
+    "rj.s.reponse": "Risposta",
+    "rj.s.agent": "Agente",
+    "rj.s.relance": "Sollecito",
+    "rj.s.bordereau": "Etichetta",
+    "rj.s.vacances": "Modalità vacanze",
+    "rj.s.evaluation": "Recensione",
+    "rj.s.apresvente": "Post-vendita",
+    "rj.s.pause": "Pausa",
+    "rj.s.retrait": "Ritiro",
+    "rj.s.prix": "Prezzo",
+    "rj.s.autre": "Azione",
+    "rj.l.ventes": "Vendite",
+    "rj.l.achats": "Acquisti",
+    "rj.l.bordereaux": "Etichette",
+    "rj.l.codes": "Codici di ritiro",
+    "rj.l.versements": "Pagamenti",
+    "rj.l.messages": "Messaggi",
+    "rj.l.offres": "Offerte",
+    "rj.l.annonces": "Annunci",
+    "rj.l.numerotes": "Numeri",
+    "rj.l.aimes": "Mi piace",
+    "rj.r.plafond": "limite orario",
+    "rj.r.plafond_jour": "limite giornaliero",
+    "rj.r.plafond_bordereaux": "azioni tenute per i tuoi acquirenti",
+    "rj.r.prudence": "prudenza",
+    "rj.r.tour": "un altro account sta agendo",
+    "rj.r.file_pause": "coda in pausa",
+    "rj.r.retiree": "tolta da te",
+    "rj.r.verification": "verifica Vinted",
+    "rj.r.tout_arrete": "tutto fermo",
+    "rj.r.pause": "pausa Vinted",
+    "rj.r.stockage": "memoria illeggibile",
+    "rj.r.hors_file": "fuori dalla coda",
+    "rj.r.occupee": "un’altra azione in corso",
+    "rj.r.secu_robot": "verifica Vinted",
+    "rj.r.compte": "altro account nella scheda",
+    "rj.r.onglet": "nessuna scheda dell’account",
+    "rj.r.passu": "motivo sconosciuto",
+    "rj.ui.titre": "Il robot VRM",
+    "rj.ui.maintenant": "Adesso",
+    "rj.ui.pourquoi": "Perché?",
+    "rj.ui.journal": "Cosa ha fatto",
+    "rj.ui.vide": "Niente annotato da 48 h",
+    "rj.ui.journal_0": "Registro: non si sa",
+    "rj.ui.fois": "×{x}",
+    "rj.ui.fermer": "Chiudi",
+    "rj.ui.ouvrir": "Cosa fa il robot",
+    "rj.ui.vu": "Visto alle {h}"
+  };
+
+  // src/i18n/langues/de/robotJournal.js
+  var robotJournal_default5 = {
+    "rj.e_pause_429": "Vinted: zu viele Anfragen · Pause bis {h}",
+    "rj.e_pause_403": "Vinted hat abgelehnt (403) · Pause bis {h}",
+    "rj.e_pause": "Vinted verlangt eine Pause bis {h}",
+    "rj.e_pause_429_0": "Vinted: zu viele Anfragen · pausiert",
+    "rj.e_pause_403_0": "Vinted hat abgelehnt (403) · pausiert",
+    "rj.e_pause_0": "Vinted verlangt eine Pause",
+    "rj.e_prudence": "Vorsicht: weniger Aktionen bis {h}",
+    "rj.e_prudence_0": "Vorsicht 24 Std.: weniger Aktionen",
+    "rj.e_verification": "Vinted verlangt eine Prüfung",
+    "rj.e_moderation": "Vinted hat dieses Konto moderiert",
+    "rj.e_deconnecte": "Konto von vinted.fr abgemeldet",
+    "rj.e_verif_passee": "Prüfung bestanden: ich mache langsam weiter",
+    "rj.e_arret": "Alles gestoppt (deine Wahl)",
+    "rj.e_reprise": "Alles läuft wieder (deine Wahl)",
+    "rj.e_restreint": "Vinted schränkt dieses Konto bis {h} ein",
+    "rj.e_restreint_0": "Vinted schränkt dieses Konto ein",
+    "rj.e_plafond": "Stundenlimit erreicht · weiter um {h}",
+    "rj.e_plafond_0": "Stundenlimit erreicht",
+    "rj.e_plafond_jour": "Tageslimit erreicht · weiter morgen",
+    "rj.e_action_faite": "Erledigt: {s}",
+    "rj.e_action_faite_n": "Erledigt: {s} · Nr. {n}",
+    "rj.e_action_refusee": "Abgelehnt: {s}",
+    "rj.e_action_refusee_n": "Abgelehnt: {s} · Nr. {n}",
+    "rj.e_action_pas_partie": "Nicht gesendet: {s}",
+    "rj.e_action_pas_partie_n": "Nicht gesendet: {s} · Nr. {n}",
+    "rj.e_action_incertaine": "Auf der Website prüfen: {s}",
+    "rj.e_action_incertaine_n": "Auf der Website prüfen: {s} · Nr. {n}",
+    "rj.e_action_retiree": "Von dir entfernt: {s}",
+    "rj.e_action_retiree_n": "Von dir entfernt: {s} · Nr. {n}",
+    "rj.e_action_erreur": "Fehler: {s}",
+    "rj.e_action_erreur_n": "Fehler: {s} · Nr. {n}",
+    "rj.e_envoi": "An VRM gesendet · {l}: {q}",
+    "rj.e_envoi_nv": "An VRM gesendet · {l}: {q} (+{nv})",
+    "rj.e_dressing": "Ganzer Kleiderschrank gelesen: {q} Anzeigen",
+    "rj.e_dressing_0": "Ganzer Kleiderschrank gelesen",
+    "rj.e_marque": "Markierung erkannt · Nr. {n}",
+    "rj.e_marque_0": "Markierung erkannt",
+    "rj.m_pas_relie": "Nicht mit VRM verbunden: verbinde mich",
+    "rj.m_arrete": "Alles gestoppt: tippe auf Fortsetzen",
+    "rj.m_banni": "Konto von Vinted gesperrt: nichts geht raus",
+    "rj.m_restreint": "Konto bis {h} eingeschränkt: ich warte",
+    "rj.m_restreint_0": "Konto von Vinted eingeschränkt: ich warte",
+    "rj.m_suspendu": "Konto bis {h} gesperrt: ich warte",
+    "rj.m_suspendu_0": "Konto von Vinted gesperrt: ich warte",
+    "rj.m_verification": "Vinted verlangt eine Prüfung: mach sie",
+    "rj.m_moderation": "Vinted hat das Konto moderiert: schau nach",
+    "rj.m_deconnecte": "Melde dich wieder auf vinted.fr an",
+    "rj.m_pause_429": "Pause bis {h} · zu viele Anfragen",
+    "rj.m_pause_403": "Pause bis {h} · Vinted hat abgelehnt",
+    "rj.m_pause": "Pause bis {h} · von Vinted verlangt",
+    "rj.m_plafond": "Stundenlimit · weiter um {h}",
+    "rj.m_plafond_0": "Stundenlimit · ich mache selbst weiter",
+    "rj.m_plafond_jour": "Tageslimit · weiter morgen",
+    "rj.m_file_pause": "Warteschlange pausiert: tippe auf Fortsetzen",
+    "rj.m_cours": "Läuft: {s}",
+    "rj.m_cours_n": "Läuft: {s} · Nr. {n}",
+    "rj.m_cours_apres": "Läuft: {s} · danach Pause",
+    "rj.m_cours_n_apres": "Läuft: {s} · Nr. {n} · danach Pause",
+    "rj.m_prochaine": "Nächste Aktion: {s} um {h}",
+    "rj.m_prochaine_n": "Nächste: {s} · Nr. {n} um {h}",
+    "rj.m_prochaine_0": "Nächste Aktion: {s}",
+    "rj.m_prochaine_n_0": "Nächste: {s} · Nr. {n}",
+    "rj.m_depassee": "Ich bin veraltet: aktualisiere mich",
+    "rj.m_prudence": "Nichts läuft · Vorsicht bis {h}",
+    "rj.m_prudence_0": "Nichts läuft · Vorsicht 24 Std.",
+    "rj.m_passu": "Was ich tue: unbekannt",
+    "rj.m_repos": "Nichts läuft · alles gut",
+    "rj.d_actions": "Aktionen diese Stunde: {a}/{b}",
+    "rj.d_actions_min": "Aktionen diese Stunde: mindestens {a}/{b}",
+    "rj.d_actions_0": "Aktionen diese Stunde: unbekannt",
+    "rj.d_jour": "Aktionen heute: {a}/{b}",
+    "rj.d_jour_min": "Aktionen heute: mindestens {a}/{b}",
+    "rj.d_pause_429": "Vinted-Pause (zu viele Anfragen) bis {h}",
+    "rj.d_pause_403": "Vinted-Pause (Ablehnung 403) bis {h}",
+    "rj.d_pause": "Vinted-Pause bis {h}",
+    "rj.d_prudence": "Vorsicht bis {h}: weniger Aktionen",
+    "rj.d_dressing": "Kleiderschrank ganz gelesen: {h}",
+    "rj.d_dressing_0": "Letztes Lesen des Kleiderschranks: unbekannt",
+    "rj.d_dressing_jamais": "Kleiderschrank hier nie ganz gelesen",
+    "rj.d_file": "Aktions-Warteschlange: {q} wartend",
+    "rj.d_file_vide": "Aktions-Warteschlange: leer",
+    "rj.d_file_0": "Aktions-Warteschlange: unbekannt",
+    "rj.d_envoi": "Zuletzt an VRM gesendet: {h}",
+    "rj.d_envoi_0": "Zuletzt an VRM gesendet: unbekannt",
+    "rj.d_envoi_jamais": "Von diesem Konto hier nichts an VRM gesendet",
+    "rj.d_version_ok": "Version {v} · aktuell",
+    "rj.d_version_vieille": "Version {v} · {w} ist verfügbar",
+    "rj.d_version_0": "Version {v} · aktuell: unbekannt",
+    "rj.s.republier": "Neu einstellen",
+    "rj.s.baisse": "Preissenkung",
+    "rj.s.masquer": "Ausblenden",
+    "rj.s.supprimer": "Löschen",
+    "rj.s.publier": "Veröffentlichen",
+    "rj.s.favori": "Nachricht an einen Favoriten",
+    "rj.s.lot": "Bündel",
+    "rj.s.message": "Nachricht",
+    "rj.s.offre": "Angebot",
+    "rj.s.reponse": "Antwort",
+    "rj.s.agent": "Agent",
+    "rj.s.relance": "Erinnerung",
+    "rj.s.bordereau": "Etikett",
+    "rj.s.vacances": "Urlaubsmodus",
+    "rj.s.evaluation": "Bewertung",
+    "rj.s.apresvente": "Nach dem Verkauf",
+    "rj.s.pause": "Pause",
+    "rj.s.retrait": "Rücknahme",
+    "rj.s.prix": "Preis",
+    "rj.s.autre": "Aktion",
+    "rj.l.ventes": "Verkäufe",
+    "rj.l.achats": "Käufe",
+    "rj.l.bordereaux": "Etiketten",
+    "rj.l.codes": "Abholcodes",
+    "rj.l.versements": "Auszahlungen",
+    "rj.l.messages": "Nachrichten",
+    "rj.l.offres": "Angebote",
+    "rj.l.annonces": "Anzeigen",
+    "rj.l.numerotes": "Nummern",
+    "rj.l.aimes": "Likes",
+    "rj.r.plafond": "Stundenlimit",
+    "rj.r.plafond_jour": "Tageslimit",
+    "rj.r.plafond_bordereaux": "Aktionen für deine Käufer reserviert",
+    "rj.r.prudence": "Vorsicht",
+    "rj.r.tour": "ein anderes Konto ist dran",
+    "rj.r.file_pause": "Warteschlange pausiert",
+    "rj.r.retiree": "von dir entfernt",
+    "rj.r.verification": "Vinted-Prüfung",
+    "rj.r.tout_arrete": "alles gestoppt",
+    "rj.r.pause": "Vinted-Pause",
+    "rj.r.stockage": "Speicher unlesbar",
+    "rj.r.hors_file": "außerhalb der Warteschlange",
+    "rj.r.occupee": "eine andere Aktion läuft",
+    "rj.r.secu_robot": "Vinted-Prüfung",
+    "rj.r.compte": "anderes Konto im Tab",
+    "rj.r.onglet": "kein Tab des Kontos",
+    "rj.r.passu": "Grund unbekannt",
+    "rj.ui.titre": "Der VRM-Roboter",
+    "rj.ui.maintenant": "Jetzt",
+    "rj.ui.pourquoi": "Warum?",
+    "rj.ui.journal": "Was er getan hat",
+    "rj.ui.vide": "Seit 48 Std. nichts notiert",
+    "rj.ui.journal_0": "Protokoll: unbekannt",
+    "rj.ui.fois": "×{x}",
+    "rj.ui.fermer": "Schließen",
+    "rj.ui.ouvrir": "Was der Roboter tut",
+    "rj.ui.vu": "Gesehen um {h}"
+  };
   return __toCommonJS(stdin_exports);
 })();
 const GARDES_APP = __gardesApp;
