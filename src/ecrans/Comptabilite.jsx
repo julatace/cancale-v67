@@ -18,7 +18,10 @@ import { BoutonExtension, RangeeExtension, FeuilleExtension } from '../BoutonExt
 import { ComposerReponse, GestesOffreVinted, GesteFaireOffreVinted, BadgeLectureSeule, remplirReponse, texteCourt as texteCourtAgir, PasConnectee as PasConnecteeAgir, texteRaison as texteRaisonAgir, issueTexte as issueTexteAgir, BandeauLectureSeule, SiAgir, idBandeau, OffreTrancheeIci } from '../agir/Agir.jsx';
 import { MiniatureArticle } from '../messages/MiniatureArticle.jsx';   // (3 déc., messages-beaux 2) la photo de l'annonce, sinon le glyphe « image » (aucun objet dessiné)
 import { CarteOffre } from '../agir/CarteOffre.jsx';   // (24 nov., lot messages-pro) la carte d'offre du fil
-import { ChoixRepublier } from '../agir/ChoixRepublier.jsx';   // (14 déc., republier-main-cote) UN bouton « Republier », puis le choix extension / à la main
+// (14 déc., republier-main-cote) UN bouton « Republier », puis le choix extension / à la main. (16 déc.) Chargé à la demande :
+// ses phrases (trois chemins, « Pourquoi ? ») quittent la part du démarrage (audit-francais-differe, 86 Ko).
+const ChoixRepublierParesseux = lazySur(() => import('../agir/ChoixRepublier.jsx'));
+const ChoixRepublier = (props) => <Suspense fallback={null}><ChoixRepublierParesseux {...props}/></Suspense>;
 import { republierDansApp, envoyerSerie, SuitPorte as SuitPorteC, jugerCibles as jugerCiblesC, usePeutAgir as usePeutAgirC, agirOuPanneau as agirOuPanneauC, agirMaintenant as agirMaintenantC, envoyerGeste as envoyerGesteC } from '../agir/porte.js';
 // (24 nov., lot agir-tout) — (29 nov., aujourdhui-leger) la feuille de baisse en série se charge quand elle s'ouvre.
 const BaisseSerieParesseuse = lazySur(() => import('../agir/BaisseSerie.jsx'));
@@ -31,9 +34,9 @@ const ImpayesEbayParesseux = lazySur(() => import('../ebay/ImpayesFraisEbay.jsx'
 // (24 nov.) Republier DEPUIS VRM : la file si l'extension a CE compte dans un onglet, sinon le panneau (gardé, il dit pourquoi).
 const confirmerRepubAgir = (n) => askConfirm({ title: n > 1 ? tr('agir.republier') + ' · ' + n : tr('agir.republier'), desc: tr('agir.republier.confirmer'), ok: tr('agir.republier.oui') });
 const numDeAnnonceAgir = (id) => { try { const f = (load('vinted_annonce_numeros', {}) || {})[String(id)]; return f && f.numero ? String(f.numero).slice(0, 12) : ''; } catch (_) { return ''; } };
-async function republierAgir(annonces, panneau) {
-  const r = await republierDansApp(annonces, confirmerRepubAgir);
-  if (r.ok) { toast(tr('agir.envoi.ici') + (r.n > 1 ? ' · ' + r.n : '') + (r.refusees ? ' · ' + tr('agir.badge') + ' ' + r.refusees : '')); return; }
+async function republierAgir(annonces, panneau, mode = '') {
+  const r = await republierDansApp(annonces, confirmerRepubAgir, mode);
+  if (r.ok) { toast((mode === 'brouillon' ? tr('aValider.envoiBrouillon') : tr('agir.envoi.ici')) + (r.n > 1 ? ' · ' + r.n : '') + (r.refusees ? ' · ' + tr('agir.badge') + ' ' + r.refusees : '')); return; }
   if (r.annule) return;
   if (typeof panneau === 'function') { panneau(); return; }   // le panneau est gardé : refusé, il dit lui-même pourquoi
   const t = texteRaisonAgir(r.verdict); if (t) toast(t);
@@ -2062,7 +2065,7 @@ const ventesAutresBenefice = ({ lbc, ebay, vestiaire, numeros, achat, numLbc, nu
     // (`ficheDeLaRegle` : JAMAIS le port, §2.8) — boost, emballage saisi ou forfait, autres ; avant : 0, alors que la fiche
     // de l'article les retirait (deux bénéfices pour la même vente).
     let fr = 0; for (const li of lignes) fr += fraisDuNum(numEbayLigne(o, li), 'eBay');
-    out.push({ plateforme: 'eBay', id: 'ebay:' + o.orderId, ts: Date.parse(o.creationDate || ''), tsVers: /^\d{4}-\d{2}-\d{2}$/.test(String(o._versementEbay || '')) ? Date.parse(o._versementEbay + 'T12:00:00Z') : Date.parse(o.creationDate || ''), eur, achat: a == null ? null : Math.round(a * 100) / 100, frais: Math.round(fr * 100) / 100, num: nE.join(' + '), dr: lignes.length === 1 ? drDuNum(numEbayLigne(o, lignes[0])) : '' });
+    out.push({ plateforme: 'eBay', id: 'ebay:' + o.orderId, ts: Date.parse(o.creationDate || ''), tsVers: Date.parse(o.creationDate || ''),   /* (15 déc.) jamais le virement eBay vers la banque */ eur, achat: a == null ? null : Math.round(a * 100) / 100, frais: Math.round(fr * 100) / 100, num: nE.join(' + '), dr: lignes.length === 1 ? drDuNum(numEbayLigne(o, lignes[0])) : '' });
   }
   // (1er nov., audit A2) VESTIAIRE : une vente terminée ou versée, au montant
   // REÇU sûr (commission déjà retirée : frais = 0), reliée à SA paire par
@@ -2107,8 +2110,8 @@ const lectureIncomplete = ({ registre, ventes, ventesErreur, comptesEchec, verse
   if (!Array.isArray(ventes)) enCours.push('tes ventes Vinted');
   else if (ventesErreur) rates.push('tes ventes Vinted');
   if (Array.isArray(comptesEchec) && comptesEchec.length) rates.push('les ventes de ' + comptesEchec.join(', '));
-  if (versements === undefined) enCours.push('les dates de versement Vinted');
-  else if (versements === null) rates.push('les dates de versement Vinted');
+  if (versements === undefined) enCours.push('les dates de réception Vinted');
+  else if (versements === null) rates.push('les dates de réception Vinted');
   if (lbc === undefined) enCours.push('tes ventes Leboncoin');
   else if (lbc === null) rates.push('tes ventes Leboncoin');
   if (ebay === undefined) enCours.push('tes commandes eBay');
@@ -3177,7 +3180,7 @@ function CarteSeuilsVinted({ annee, echoues, comptes, ecarte, nomDe, datees, aDa
       </div>
       {estimation && (
         <div data-seuils-estimation style={{fontSize:11,color:C.muted,lineHeight:1.45,marginBottom:8}}>
-          « Pas encore datées » : des ventes finalisées dont VRM n'a pas encore la date de versement. Elles sont rattachées à {annee} d'après leur date de vente — une estimation (Vinted verse en général dans les jours qui suivent), pas un chiffre du registre.
+          « Pas encore datées » : des ventes finalisées dont VRM n'a pas encore la date de réception. Elles sont rattachées à {annee} d'après leur date de vente — une estimation (Vinted verse en général dans les jours qui suivent), pas un chiffre du registre.
         </div>
       )}
       {enCours && <div data-seuils-encours style={{fontSize:12,color:C.muted,lineHeight:1.45,marginBottom:8}}>Lecture des ventes…</div>}
@@ -3185,7 +3188,7 @@ function CarteSeuilsVinted({ annee, echoues, comptes, ecarte, nomDe, datees, aDa
         <div data-seuils-panne style={{display:'flex',alignItems:'flex-start',gap:10,flexWrap:'wrap',fontSize:12,color:C.text,lineHeight:1.45,marginBottom:8}}>
           <div style={{flex:'1 1 220px',minWidth:0}}>
             {parVersements
-              ? "Les dates de versement de tes ventes Vinted n'ont pas pu être lues : impossible de dire où en sont tes comptes."
+              ? "Les dates de réception de tes ventes Vinted n'ont pas pu être lues : impossible de dire où en sont tes comptes."
               : ventesKO.length === 1
                 ? `Les ventes de ${ventesKO[0].nom} n'ont pas pu être lues : impossible de dire où en est ce compte.`
                 : `Les ventes de ${ventesKO.length} comptes (${ventesKO.map(r => r.nom).join(', ')}) n'ont pas pu être lues : impossible de dire où ils en sont.`}
@@ -5916,7 +5919,7 @@ function FriseJournee({ liveStats, photosEntre = null, onVentes = null, onSemain
   const faitVentes = J.ventes.valeur == null ? (J.ventes.raison === 'encours' ? 'ventes : lecture…' : 'ventes pas lues')
     : J.ventes.valeur === 0 ? 'aucune vente' : `${auMoins(J.ventes)}${pl(J.ventes.valeur, 'vente')}`;
   const faitVerse = verse.valeur == null ? (verse.raison === 'encours' ? 'versé : lecture…' : `versé : ${raisonCourte({ valeur: null, raison: verse.raison }) || 'pas lu'}`)
-    : verse.valeur === 0 ? 'rien de versé' : `${auMoins(verse)}${montant(verse.valeur)} versé${verse.valeur >= 2 ? 's' : ''}`;
+    : verse.valeur === 0 ? 'rien de reçu' : `${auMoins(verse)}${montant(verse.valeur)} reçu${verse.valeur >= 2 ? 's' : ''}`;
   const faitColis = J.colis.valeur == null ? (J.colis.raison === 'nonNotes' ? 'envois pas notés' : J.colis.raison === 'encours' ? 'colis : lecture…' : 'colis pas sus')
     : J.colis.valeur === 0 ? 'aucun colis envoyé' : `${auMoins(J.colis)}${J.colis.valeur.toLocaleString('fr-FR')} colis envoyé${J.colis.valeur > 1 ? 's' : ''}`;
   // (13 déc., chargement-journee) Un fait EN LECTURE se dessine en squelette (la brique pâle de `data-chiffre-attente="valeur"`
@@ -20233,7 +20236,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // arrivé du nuage après la lecture ne fait plus passer un compte en panne
     // pour un compte lu (revue du 6 octobre).
     const comptesEchec = nomsVentesKO;
-    const sourcesKO = [versements === null ? 'Vinted (dates de versement)' : null, comptesEchec.length ? `Vinted (${comptesEchec.join(', ')})` : null, lbcLu === null ? 'Leboncoin' : null, ebayCmd === null ? 'eBay' : null, ventesVc === null ? 'Vestiaire' : null].filter(Boolean);
+    const sourcesKO = [versements === null ? 'Vinted (dates de réception)' : null, comptesEchec.length ? `Vinted (${comptesEchec.join(', ')})` : null, lbcLu === null ? 'Leboncoin' : null, ebayCmd === null ? 'eBay' : null, ventesVc === null ? 'Vestiaire' : null].filter(Boolean);
     // Registre des ventes : dans l'ordre du mois, comme le relevé d'un comptable.
     saleLines.sort((a,b)=> new Date(a.date)-new Date(b.date));
     // Registre d'achats du mois (hors annulés).
@@ -20309,7 +20312,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     //    ensuite « à régulariser » : payé deux fois).
     const comptesEchec = nomsVentesKO;                // identité, pas libellé (voir le rapport)
     const manque = lectureIncomplete({ registre: declUrssaf, ventes: ventesComptees, ventesErreur: !!sales.error, comptesEchec, versements, lbc: lbcLu, ebay: ebayCmd, vestiaire: ventesVc });
-    if (manque || !declarables) { setDeclForm(f => f ? { ...f, refus: manque || { enCours: [], rates: ['les dates de versement Vinted'] } } : f); return; }
+    if (manque || !declarables) { setDeclForm(f => f ? { ...f, refus: manque || { enCours: [], rates: ['les dates de réception Vinted'] } } : f); return; }
     const ids = regle === 'vente' && ancienneRegle ? ancienneRegle.ids : report.saleLines.map(l => l.id).filter(Boolean);
     const ca = regle === 'vente' && ancienneRegle ? ancienneRegle.ca : Math.round(report.ca * 100) / 100;
     const m = lireMontantSaisi(montantTxt);   // (11 nov.) la même règle que « payé » : « 1.234,56 » n'est plus lu 1,23 €
@@ -20416,7 +20419,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (R.declaration) L.push([`Declare a l'URSSAF le ${new Date(R.declaration.at).toLocaleDateString('fr-FR')}`,`${R.declaration.n}`,Number(R.declaration.ca||0).toFixed(2)]);
     if (R.nApres>0) L.push([`Ventes absentes de toute declaration (a regulariser)`,`${R.nApres}`,R.caApres.toFixed(2)]);
     if (R.nVenteAvant>0) L.push([`Ventes vendues un mois plus tot (relevent de la declaration de leur mois de vente)`,`${R.nVenteAvant}`,R.caVenteAvant.toFixed(2)]);
-    if (R.vinted==='passu') L.push([`ATTENTION : dates de versement Vinted illisibles - ventes Vinted absentes de ce document`]);
+    if (R.vinted==='passu') L.push([`ATTENTION : dates de réception Vinted illisibles - ventes Vinted absentes de ce document`]);
     if ((R.sourcesKO||[]).length) L.push([`Sources non lues : ${R.sourcesKO.join(', ')}`]);
     if (R.nDouble>0) L.push([`Ventes declarees deux fois (${R.doubles.join(', ')})`,`${R.nDouble}`,R.caDouble.toFixed(2)]);
     if (R.nAilleurs>0) L.push([`Ventes versees ce mois deja declarees dans un autre mois (non recomptees)`,`${R.nAilleurs}`,R.caAilleurs.toFixed(2)]);
@@ -20441,7 +20444,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     else { kv('Bénéfice net', (R.nbCout===0&&R.nb>0) ? 'inconnu — aucun prix d\'achat saisi' : R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:''), true); kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
     if (R.nMasq>0) kv('dont ventes masquees dans l\'app (comptees)', R.nMasq+' — '+R.caMasq.toFixed(2)+' EUR');
     if (R.nAttente>0) kv('Ventes de ce mois pas encore finalisees (hors CA)', R.nAttente+' — '+(R.caAttentePasLu?'au moins ':'')+R.caAttente.toFixed(2)+' EUR');
-    if (R.vinted==='passu') kv('ATTENTION', 'dates de versement Vinted illisibles : ventes Vinted absentes');
+    if (R.vinted==='passu') kv('ATTENTION', 'dates de réception Vinted illisibles : ventes Vinted absentes');
     kv('Nombre de ventes', String(R.nb));
     kv('Achats du mois (registre)', R.buyLines.length+' — '+(R.achatsPasLu?'au moins ':'')+R.achatsTotal.toFixed(2)+' EUR');
     // ── Les REGISTRES, ligne par ligne (G2) : le comptable rapproche les ventes
@@ -20634,7 +20637,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     if (R.charges.total>0) L.push([`  couts fixes au tarif actuel x ${R.charges.moisComptes} mois`]);
     if (R.nMasq>0) L.push([`dont ${R.nMasq} vente(s) masquée(s) dans l'app, comptées dans le CA`,R.caMasq.toFixed(2)]);
     // Ce qui manque part AVEC le document (§5) : il va chez un comptable.
-    if (R.vinted==='passu') L.push([`ATTENTION : dates de versement Vinted illisibles - ventes Vinted absentes de ce bilan`]);
+    if (R.vinted==='passu') L.push([`ATTENTION : dates de réception Vinted illisibles - ventes Vinted absentes de ce bilan`]);
     const csv = L.map(r=>r.map(e).join(';')).join('\n');
     const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'}); const url=URL.createObjectURL(blob);
     const a=document.createElement('a'); a.href=url; a.download=`bilan-${R.year}.csv`; document.body.appendChild(a); a.click(); a.remove();
@@ -20655,7 +20658,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     T('TOTAL',40,y-8,10,bold); T(R.ca.toFixed(0),150,y-8,10,bold); T(R.cout.toFixed(0),240,y-8,10,bold); T(R.frais.toFixed(0),330,y-8,10,bold); T(R.benefNet.toFixed(0),420,y-8,10,bold); T(String(R.nb),510,y-8,10,bold); y-=34;
     const kv=(k,v)=>{ T(k,40,y,10,reg,rgb(0.4,0.4,0.4)); T(v,300,y,11,bold); y-=20; };
     kv('Achats (registre)', (R.achatsPasLu?'au moins ':'')+R.achatsTotal.toFixed(2)+' EUR ('+R.achatsNb+')');
-    if (R.vinted==='passu') kv('ATTENTION', 'dates de versement Vinted illisibles : ventes Vinted absentes');
+    if (R.vinted==='passu') kv('ATTENTION', 'dates de réception Vinted illisibles : ventes Vinted absentes');
     if (R.regime==='marge') { kv('Marge TTC', R.marge.toFixed(2)+' EUR'); kv('TVA sur la marge ('+R.tvaRate+'%)', R.tvaMarge.toFixed(2)+' EUR'); kv('Marge HT', R.margeHT.toFixed(2)+' EUR'); }
     else { kv('Bénéfice net', R.benefNet.toFixed(2)+' EUR'+(R.nbCout<R.nb?` (sur ${R.nbCout}/${R.nb} ventes au coût connu)`:'')); kv('Estimation cotisations ('+String(R.taux).replace('.',',')+'%)', R.urssaf.toFixed(2)+' EUR'); }
     if (R.charges.total>0) { kv('Charges entreprise (packs, depenses, abonnements, fixes)', R.charges.total.toFixed(2)+' EUR'); kv('Resultat apres charges', R.resultatCharges.toFixed(2)+' EUR'+(R.charges.moisComptes?` (fixes x${R.charges.moisComptes} mois)`:'')); }
@@ -23630,7 +23633,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   },[only, annSelectionnables, listings.items]);
   // (19 nov.) UN chemin par action, partagé par la feuille « Actions » d'ici et le bouton « Actions » de l'écran natif
   // (le corps de l'ancien `onLancer`, inchangé). `choisies` : les annonces de `annSelectionnables`.
-  const lancerActionSel=(k, choisies)=>{
+  const lancerActionSel=(k, choisies, modeRepub='')=>{
     // (14 déc., republier-main-cote — Julien : « quand tu appuies sur publier, tu choisis avec l'extension ou à la main ») « Republier »
     // n'est plus qu'UN geste : il ouvre le choix ; chaque option rappelle ce chemin avec `recreer` (l'extension) ou `main`.
     if (k==='republier') { if (choisies && choisies.length) setChoixRepub(choisies); return; }
@@ -23640,7 +23643,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (recreer) part d'abord DEPUIS VRM (la file), compte par compte.
     if (PANNEAU_DE_SELECTION[k]) { const a = ACTIONS_EXTENSION[PANNEAU_DE_SELECTION[k]]; const u1 = [...new Set(choisies.map(x=>String(x.uid)))];
       const panneau = () => ouvrirPanneau({ site:'vinted', compte: u1.length===1 ? u1[0] : '*', page:a.page, ids:choisies.map(x=>String(x.id)), action:a.action });
-      if (k==='recreer') { republierAgir(choisies.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), panneau); return; }
+      // (15 déc., republier-modes) « En ligne → brouillon » : par la file seulement (le panneau ferait la séquence entière) ;
+      //    la porte dit non ⇒ la raison, rien ne part.
+      if (k==='recreer') { republierAgir(choisies.filter(x=>x.etat==='en-ligne').map(x=>({ compte:String(x.uid), id:String(x.id), num:numDeAnnonceAgir(x.id) })), modeRepub==='brouillon' ? null : panneau, modeRepub); return; }
       // (7 déc., Julien : « tu fais tout comme Vintex ») « Modifier les articles » : la feuille « Éditer les annonces » de VRM
       //    quand l'extension a le compte d'au moins une annonce cochée (la porte) ; sinon le panneau de l'extension, comme avant.
       if (k==='modifier') { const enL = choisies.filter(a=>a.etat==='en-ligne'); if (enL.length && jugerCiblesC(enL.map(a=>({ site:'vinted', compte:String(a.uid) })), 'modifier', ['file']).ok) { const idx4 = new Map((listings.items||[]).map((it)=>[String((it._acc&&it._acc.vinted_user_id)||'')+':'+String(it.id), it])); setModifSel(enL.map(a=>{ const it=idx4.get(a.uid+':'+a.id); return it ? annonceBaisse(it) : { id:a.id, uid:a.uid, compte:a.compte, numero:a.numero, titre:a.titre, photo:a.photo, prix:null }; })); return; } }
@@ -25554,7 +25559,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
             {/* (2 nov., Fusion) Le bénéfice est dans la tête sombre : plus redit ici (§7). */}
             <div className="vrm-jc-rangee">
               <div className="vrm-jc-cell" data-recu-mois={recuMois==null?'':Math.round(recuMois*100)} data-recu-sans={recuSans ? nomsVentesKO.join(',') : ''} data-recu-non-comptees={recuNonComptees.length || undefined}
-                title={`Reçu en ${libMois} : tes ventes versées ce mois (date du versement).${recuSans ? ` Sans ${nomsVentesKO.join(', ')} (ventes pas lues).` : ''}${adTous > 0 ? ` Des dates de versement sont en lecture par l’extension : ces ventes ne sont dans aucun mois d’ici là.` : ''}${phraseNcRecu ? ` Comptées nulle part : ${phraseNcRecu}.` : ''}${aDaterTitre}`}>
+                title={`Reçu en ${libMois} : tes ventes reçues ce mois (date de réception).${recuSans ? ` Sans ${nomsVentesKO.join(', ')} (ventes pas lues).` : ''}${adTous > 0 ? ` Des dates de réception sont en lecture par l’extension : ces ventes ne sont dans aucun mois d’ici là.` : ''}${phraseNcRecu ? ` Comptées nulle part : ${phraseNcRecu}.` : ''}${aDaterTitre}`}>
                 <div className="vrm-jc-l">{trj('journee.recu2', { libMois: libMois })}</div>
                 {/* (2 nov.) « Au moins 0 € » ne se dit jamais (§5) : un minimum nul
                     s'écrit « — », et la ligne dessous dit ce qui manque. */}
@@ -25570,7 +25575,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <div className="vrm-jc-sous">{cotisAuMoins && cotisMois > 0 ? tr('journee.moins2') : ''}URSSAF</div>
                 </div>
               )}
-              <div className="vrm-jc-cell" data-ca-annee={caAnnee==null?'':Math.round(caAnnee*100)} data-ca-non-comptees={recuNonComptees.length || undefined} title={`Chiffre d'affaires ${anIci} : tes ventes versées cette année, toutes plateformes (le CA déclaré).${phraseNcRecu ? ` Au moins : pas dans ce chiffre — ${phraseNcRecu}.` : ''}`}>
+              <div className="vrm-jc-cell" data-ca-annee={caAnnee==null?'':Math.round(caAnnee*100)} data-ca-non-comptees={recuNonComptees.length || undefined} title={`Chiffre d'affaires ${anIci} : tes ventes reçues cette année, toutes plateformes (le CA déclaré).${phraseNcRecu ? ` Au moins : pas dans ce chiffre — ${phraseNcRecu}.` : ''}`}>
                 <div className="vrm-jc-l">CA {anIci}</div>
                 <div className="vrm-jc-v">{declarables === undefined ? <span className="vrm-jc-montant vrm-jc-vide">…</span> : <Montant v={((adTous - adSurAn.length) > 0 || phraseNcRecu) && !(caAnnee > 0) ? null : caAnnee}/>}</div>
                 {((adTous - adSurAn.length) > 0 || phraseNcRecu) && <div className="vrm-jc-sous" data-ca-adater={(adTous - adSurAn.length) || undefined}>{caAnnee > 0 ? tr('journee.moins') : (adTous - adSurAn.length) > 0 ? tr('journee.dater', { x: String(adTous - adSurAn.length) }) : tr('journee.nonComptees')}</div>}
@@ -33296,7 +33301,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     </DansFiche>
                     {/* (15 nov., Ventes « Verre dépoli » — maquette « la fiche d'une vente ») Dans la fiche ouverte depuis CETTE
                         rangée : qui a vendu et à qui (tels que lus), Vendu · Pour toi (Vinted ne retire rien au vendeur), les étapes
-                        de la frise de la vente jusqu'au versement (prouvées seulement), la place lue du Stock et « Je l'ai sortie »
+                        de la frise de la vente jusqu'à l’argent reçu (prouvées seulement), la place lue du Stock et « Je l'ai sortie »
                         (la sortie d'un article parti, `sortirPartisDuStock` : la case se libère, le N° reste). */}
                     {enVentes && o ? <DansFiche cle={flColis['data-fiche-ligne']} place="contexte" seulementFiche>
                       {blocVente()}
@@ -33746,7 +33751,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {buys.loading && <div style={{fontSize:12,color:C.muted,marginBottom:10}}>Chargement du registre d'achats…</div>}
               {/* ⚠️ (revue du 6 octobre) Le bilan ne rendait pas `enCours` : il
                   affichait « 0 € » pendant le simple chargement, et « 0 € » aussi
-                  quand les dates de versement Vinted étaient illisibles — en
+                  quand les dates de réception Vinted étaient illisibles — en
                   perdant Leboncoin et eBay au passage. Pendant la lecture : « … ».
                   Vinted illisible : le CA connu (Leboncoin, eBay) avec la mention
                   « sans Vinted », et aucune cotisation chiffrée dessus.
@@ -33781,7 +33786,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <StatBox label={tr('td.resultatApresCharges')} value={inc ?? fmtE(annual.resultatCharges)} color={inc ? C.muted : INV_STATUS.online.color} sub={inc ? undefined : "bénéfice net − tes charges (hors coût d'achat manquant)"}/>
                 </>)}
               </div>); })()}
-              {annual.vinted === 'passu' && !annual.enCours && <div data-annuel-sans-vinted style={{fontSize:12,color:C.warn,lineHeight:1.45,marginBottom:12}}>Dates de versement Vinted pas lues : absentes des mois, pas zéro. Rouvre plus tard.</div>}
+              {annual.vinted === 'passu' && !annual.enCours && <div data-annuel-sans-vinted style={{fontSize:12,color:C.warn,lineHeight:1.45,marginBottom:12}}>Dates de réception Vinted pas lues : absentes des mois, pas zéro. Rouvre plus tard.</div>}
               {annual.nb>annual.nbCout && <div style={{fontSize:12,color:C.warn,background:`${C.warn}18`,border:`1px solid ${C.warn}55`,borderRadius:12,padding:'8px 12px',marginBottom:12}}>⚠️ {annual.nb-annual.nbCout} vente(s) sans prix d'achat — le bénéfice est incomplet.</div>}
               {annual.nMasq>0 && <div style={{fontSize:12,color:C.text,background:C.card,border:`1px solid ${C.border}`,borderLeft:`3px solid ${C.accent}`,borderRadius:12,padding:'8px 12px',marginBottom:12}}>
                 <b>{annual.nMasq} vente{annual.nMasq>1?'s':''} masquée{annual.nMasq>1?'s':''} dans l'app</b> ({fmtE(annual.caMasq)}) {annual.nMasq>1?'sont comptées':'est comptée'} dans ce CA.
@@ -34221,7 +34226,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               {buys.loading && <div style={{fontSize:12,color:C.muted,marginBottom:10}}>Chargement du registre d'achats…</div>}
               {/* Chiffres clés selon le régime.
                   ⚠️ (revue du 6 octobre) Pendant la lecture : « … », jamais
-                  « 0,00 € ». Dates de versement Vinted illisibles : le CA est
+                  « 0,00 € ». Dates de réception Vinted illisibles : le CA est
                   celui qu'on CONNAÎT (Leboncoin, eBay) et le dit (« sans
                   Vinted ») — « — » s'il n'y a rien ; aucune cotisation ni marge
                   chiffrée sur un CA amputé de Vinted (un montant à payer partiel
@@ -34230,7 +34235,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
               <div data-rapport-vinted={report.enCours ? 'encours' : report.vinted} style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:14}}>
                 <StatBox label={tr('td.caVentesFinalisees')} value={report.enCours ? '…' : (report.vinted === 'passu' && !report.nb) ? '—' : fmtE(report.ca)}
                   subColor={report.vinted === 'passu' ? C.warn : undefined}
-                  sub={report.enCours ? 'lecture des ventes en cours' : report.vinted === 'passu' ? `sans Vinted (dates de versement illisibles)${report.nb ? ` · ${report.nb} vente${report.nb>1?'s':''} Leboncoin/eBay` : ''}` : `${report.nb} vente${report.nb>1?'s':''}${report.nEcart ? ' · ' + tr('nc.ecart', { n: report.nEcart, x: fmtE(report.ecartC / 100) }) : ''}`}/>
+                  sub={report.enCours ? 'lecture des ventes en cours' : report.vinted === 'passu' ? `sans Vinted (dates de réception illisibles)${report.nb ? ` · ${report.nb} vente${report.nb>1?'s':''} Leboncoin/eBay` : ''}` : `${report.nb} vente${report.nb>1?'s':''}${report.nEcart ? ' · ' + tr('nc.ecart', { n: report.nEcart, x: fmtE(report.ecartC / 100) }) : ''}`}/>
                 {report.regime==='marge' ? (<>
                   <StatBox label={tr('td.margeTtc')} value={inc ?? fmtE(report.marge)} color={inc ? C.muted : INV_STATUS.online.color}/>
                   <StatBox label={`TVA marge ${report.tvaRate}%`} value={inc ?? fmtE(report.tvaMarge)} color={inc ? C.muted : C.warn}/>
@@ -34276,7 +34281,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 const lignes = [];
                 if (report.nAilleurs>0) {
                   const ou = Object.keys(report.ailleurs||{}).sort().map(nomMois).join(', ');
-                  lignes.push(<div key="ail" data-decl="ailleurs"><b>{report.nAilleurs} vente{report.nAilleurs>1?'s':''} versée{report.nAilleurs>1?'s':''} ce mois-ci ({fmtE(report.caAilleurs)})</b> {report.nAilleurs>1?'sont':'est'} déjà dans ta déclaration {de(ou)} : {report.nAilleurs>1?'elles ne sont pas recomptées':'elle n\'est pas recomptée'} ici.</div>);
+                  lignes.push(<div key="ail" data-decl="ailleurs"><b>{report.nAilleurs} vente{report.nAilleurs>1?'s':''} reçue{report.nAilleurs>1?'s':''} ce mois-ci ({fmtE(report.caAilleurs)})</b> {report.nAilleurs>1?'sont':'est'} déjà dans ta déclaration {de(ou)} : {report.nAilleurs>1?'elles ne sont pas recomptées':'elle n\'est pas recomptée'} ici.</div>);
                 }
                 // ⚠️ (revue du 6 octobre) Pas « arrivées APRÈS ta déclaration » : rien
                 //    ne compare de date. Ce qui est vrai, quelle que soit la règle
@@ -34297,7 +34302,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                   <div data-declaration={d ? 'declare' : (report.declarePasSu ? 'passu' : 'libre')} style={{background:C.card,border:`1px solid ${C.border}`,borderRadius:12,padding:'9px 12px',marginBottom:12,fontSize:13,color:C.text,lineHeight:1.45,display:'flex',flexDirection:'column',gap:6}}>
                     {d ? (
                       <div>
-                        <b>Déclaré à l'URSSAF</b> le {new Date(d.at).toLocaleDateString('fr-FR')} — {fmtE(d.ca)} ({d.n} vente{d.n>1?'s':''}, {d.regle==='vente'?'à la date de vente':'à la date de versement'}).
+                        <b>Déclaré à l'URSSAF</b> le {new Date(d.at).toLocaleDateString('fr-FR')} — {fmtE(d.ca)} ({d.n} vente{d.n>1?'s':''}, {d.regle==='vente'?'à la date de vente':'à la date de réception'}).
                         {ecart != null && (ecart === 0
                           ? <span style={{color:C.muted}}> C'est le montant de ta déclaration.</span>
                           : <span> Tu as indiqué <b>{fmtE(d.montant)}</b> : <b style={{color:C.warn}}>écart de {fmtE(Math.abs(ecart))}</b> avec les ventes que je retrouve.</span>)}
@@ -34315,7 +34320,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                         <div><b>Qu'as-tu déclaré pour {report.monthLabel} ?</b></div>
                         {moisAncienneRegle && ancienneRegle ? (
                           <div style={{display:'flex',flexDirection:'column',gap:4}}>
-                            {[['versement', `À la date de versement (règle actuelle) — ${fmtE(report.ca)}, ${report.nb} vente${report.nb>1?'s':''}`],
+                            {[['versement', `À la date de réception (règle actuelle) — ${fmtE(report.ca)}, ${report.nb} vente${report.nb>1?'s':''}`],
                               ['vente', `À la date de vente (règle d'avant le 3 octobre) — ${ancienneRegle.manque ? 'au moins ' : ''}${fmtE(ancienneRegle.ca)}, ${ancienneRegle.ids.length} vente${ancienneRegle.ids.length>1?'s':''} Vinted${ancienneRegle.manque ? ` (${ancienneRegle.manque} au prix pas lu)` : ''}`]].map(([k, t]) => (
                               <label key={k} style={{display:'flex',gap:8,alignItems:'flex-start',cursor:'pointer'}}>
                                 <input type="radio" name="decl-regle" checked={declForm.regle===k} onChange={()=>setDeclForm(f=>({...f, regle:k}))} style={{marginTop:3}}/>
@@ -34324,7 +34329,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                             ))}
                           </div>
                         ) : (
-                          <div>{fmtE(report.ca)} — {report.nb} vente{report.nb>1?'s':''} finalisée{report.nb>1?'s':''}, à la date de versement.</div>
+                          <div>{fmtE(report.ca)} — {report.nb} vente{report.nb>1?'s':''} finalisée{report.nb>1?'s':''}, à la date de réception.</div>
                         )}
                         <label style={{display:'flex',flexDirection:'column',gap:3}}>
                           <span style={{fontSize:12,color:C.muted}}>Montant sur ton espace URSSAF (facultatif, comparé)</span>
@@ -34377,7 +34382,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                     <div><div className="vrm-label" style={{fontSize:11,color:C.muted}}>VIRÉ VERS TA BANQUE</div><div style={{fontSize:15,fontWeight:700,color:C.text}}>{fmtE(Math.abs(releveTotaux.virements))}</div></div>
                   </div>
                   <div style={{fontSize:12,color:C.muted,marginTop:5,lineHeight:1.4}}>
-                    Un jour d'écart avec le CA est normal ; un virement n'est pas une recette. <Pourquoi>Ces montants sont datés au jour du mouvement ; le CA ci-dessus est daté au jour où la vente est finalisée (l'argent versé). Les deux viennent de deux sources différentes. Un virement vers ta banque déplace ton propre argent.</Pourquoi>
+                    Un jour d'écart avec le CA est normal ; un virement n'est pas une recette. <Pourquoi>Ces montants sont datés au jour du mouvement ; le CA ci-dessus est daté au jour où la vente est finalisée (l'argent reçu). Les deux viennent de deux sources différentes. Un virement vers ta banque déplace ton propre argent.</Pourquoi>
                   </div>
                 </div>
               ) : (
@@ -34417,7 +34422,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
                 if (pp.length > 1) bits.push('dont ' + pp.map(([k,v])=>`${k} ${fmtE(v.ca)}`).join(' · '));
                 if ((report.sourcesKO||[]).length) bits.push(`${report.sourcesKO.join(' et ')} : pas pu lire — rouvre le rapport dans un moment`);
                 if (report.aDater && report.aDater.n) bits.push(`${report.aDater.n} vente${report.aDater.n>1?'s':''} finalisée${report.aDater.n>1?'s':''} sans date (${fmtE(report.aDater.ca)}, tous mois) : dans aucun mois tant que leur date n'est pas captée`);
-                bits.push('mois du versement de l\'argent (commande finalisée)');
+                bits.push('mois où l’argent est reçu de l\'argent (commande finalisée)');
                 bits.push('Vestiaire Co : pas encore relié');
                 return <div data-registre-couverture style={{fontSize:11,color:C.muted,margin:'-4px 0 8px',lineHeight:1.5}}>{bits.join(' · ')}</div>;
               })()}
@@ -35161,7 +35166,7 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         const cibles = [...new Set(ch.filter(a=>a.etat==='en-ligne').map(a=>String(a.uid)))].map(u=>({ site:'vinted', compte:u }));
         return <ChoixRepublier n={ch.length} cibles={cibles} ext={rec ? { ok: rec.ok, raison: rec.raison } : null} main={mn ? { ok: mn.ok, raison: mn.raison } : null}
           onFermer={()=>setChoixRepub(null)}
-          onExtension={()=>{ setChoixRepub(null); lancerActionSel('recreer', ch); }}
+          onExtension={(mode)=>{ setChoixRepub(null); lancerActionSel('recreer', ch, mode==='brouillon' ? 'brouillon' : ''); }}   /* (15 déc., republier-modes) en ligne → brouillon | en ligne → en ligne */
           onMain={()=>{ setChoixRepub(null); lancerActionSel('main', ch); }}/>;
       })()}
       {repubMainOuvert && (()=>{

@@ -168,7 +168,7 @@ export function dac7ParCompte({ decl, annee, compteDe = () => null, comptes = []
     const k = carte(q.plateforme, q.cle, q.nom);
     // (6 nov.) Vendue cette année et lue finalisée cette année ⇒ versée cette
     // année (src/aDaterAnnee.js) : comptée, jamais « peut-être ».
-    if (anneeSureDeVente(tsV, maintenant) === annee) { k.n += 1; k.centimes += c; k.lignes.push({ ...ligneExport({ ...l, ts: tsV }, c / 100, 'vendue cette année, versement pas encore daté'), date: jourFr(tsV) }); continue; }
+    if (anneeSureDeVente(tsV, maintenant) === annee) { k.n += 1; k.centimes += c; k.lignes.push({ ...ligneExport({ ...l, ts: tsV }, c / 100, 'vendue cette année, argent reçu pas encore daté'), date: jourFr(tsV) }); continue; }
     k.nAd += 1; k.ctsAd += c;
     k.aDater.push({ ...ligneExport({ ...l, ts: tsV || null }, c / 100, 'pas encore datée'), date: tsV ? jourFr(tsV) : '' });
   }

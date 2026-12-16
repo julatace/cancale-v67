@@ -199,7 +199,7 @@ async function auditer(sources) {
   { const i = app.indexOf('if (PANNEAU_DE_SELECTION[k])'), j = i < 0 ? -1 : app.indexOf('panneau(); return; }', i);
     const r = await PORTE.regle({ code: i < 0 || j < 0 ? '' : app.slice(i, j + 21),
       porte: /republierAgir\(choisies\.filter\(x=>x\.etat==='en-ligne'\)\.map\(x=>\(\{ compte:String\(x\.uid\), id:String\(x\.id\)/,
-      repli: /const panneau = \(\) => ouvrirPanneau\(\{ site:'vinted', compte:[^\n]*ids:choisies\.map\(x=>String\(x\.id\)\), action:a\.action \}\)[\s\S]*republierAgir\([^\n]*, panneau\)[\s\S]*panneau\(\); return; \}/ });
+      repli: /const panneau = \(\) => ouvrirPanneau\(\{ site:'vinted', compte:[^\n]*ids:choisies\.map\(x=>String\(x\.id\)\), action:a\.action \}\)[\s\S]*republierAgir\([^\n]*, (?:modeRepub==='brouillon' \? null : )?panneau(?:, modeRepub)?\)[\s\S]*panneau\(\); return; \}/ });   // (15 déc., republier-modes) « en ligne → brouillon » : jamais le panneau (il ferait la séquence entière)
     dit(r.ok, 'F3 (24 nov.) Republier depuis la sélection ⇒ par la porte, compte par compte, les annonces cochées ; pas connecté ⇒ le panneau sur ces annonces', r.detail); }
   { const i = app.indexOf("if (k==='masquer' || k==='afficher')"), j = i < 0 ? -1 : app.indexOf('return; }', i);
     const r = await PORTE.regle({ code: i < 0 || j < 0 ? '' : app.slice(i, j + 9),

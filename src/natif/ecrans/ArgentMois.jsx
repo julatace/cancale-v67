@@ -280,9 +280,11 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
         <div className="n-arg-recu">
           <div className="n-arg-recu-haut" data-arg-recu-pas-calcule={valeur == null && onPasSu ? '1' : undefined}>
             <h2 className="n-arg-recu-lib n-arg-question" data-arg-question-titre="declare">{tr('arq.t.declare')}</h2>
-            <AideArgent titre={tr('arn.comment')} attrs={{ 'data-arg-aide-recu': '' }}>
-              <p>{tr('v2.ar.auVersement')}.</p>
-              <p>{tr('arn.aideRecu')}</p>
+            {/* (15 déc., Julien : « tu prends en compte les ventes finalisées durant le mois en cours ») la règle, en deux phrases courtes ;
+                « au moins » seulement quand le chiffre affiché en est un. La feuille prend la hauteur de son texte. */}
+            <AideArgent titre={tr('arn.comment')} detente="auto" attrs={{ 'data-arg-aide-recu': '' }}>
+              <p data-arg-pourquoi-mois="finalisees">{tr('arq.declare.pourquoi')}</p>
+              {D && D.valeur != null && D.partiel ? <p data-arg-pourquoi-au-moins="">{tr('arq.declare.auMoins')}</p> : null}
             </AideArgent>
           </div>
           <div className="n-arg-recu-ligne">

@@ -104,7 +104,7 @@ export function jourDuChoix(choix, maintenant = Date.now()) {
 // Les notes proposées d'un toucher (il peut écrire la sienne) — par sorte.
 export const NOTES_RAPIDES = {
   article: ['Rebaisser le prix', 'Republier', 'Changer les photos', 'Vérifier le stock'],
-  vente: ['Relancer l’acheteur', 'Vérifier le colis', 'Vérifier le versement'],
+  vente: ['Relancer l’acheteur', 'Vérifier le colis', 'Vérifier l’argent reçu'],
   achat: ['Vérifier l’arrivée', 'Aller retirer le colis', 'Ouvrir un litige'],
 };
 
