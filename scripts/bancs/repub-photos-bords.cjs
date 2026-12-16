@@ -15,6 +15,7 @@
 //    Z  l'agrandissement reste « juste assez » : facteur = cos|a| + sin|a| × max(w/h, h/w) (+ 1 px), jamais plus de 1 % au-delà ;
 //    M  la marque posée APRÈS le réglage se RELIT sur le JPEG 0,95 final (1,5° et 5°, les 4 formats) ;
 //    A  trois articles, trois identifiants : chaque jeu de photos relu donne SON identifiant, jamais celui d'un autre ;
+//    I  la marque SEULE n'éclaircit pas : écart de luminance moyenne < 0,5 niveau, PSNR ≥ 42 dB (dit) ;
 //    P  chaque retouche proposée (`RETOUCHES_PHOTO`) : modérée, bord plein, noir jamais éclairci, filigrane RELU.
 //  Captures (SHOTS, défaut : dossier temporaire) : avant / après côte à côte (`repub-photos-avant-apres-<format>.png`).
 //  `--src <arbre>` : juge une autre copie (§6.1 : `git archive origin/main | tar -x -C /tmp/x`, puis `--src /tmp/x`).
@@ -159,6 +160,21 @@ const CLE = crypto.randomBytes(32).toString('hex');
           }
         }
       }
+      // I (16 déc., Julien : « la photo est beaucoup plus claire à cause du filigrane ») : la marque SEULE, sur la photo sans
+      // réglage, ne change pas la lumière (écart de luminance moyenne < 0,5 niveau) ; PSNR mesuré et dit (plancher 42 dB).
+      out.invisible = [];
+      for (const [nom, w, h] of FORMATS) {
+        const src = photo(w, h, 2); const g = src.getContext('2d', { willReadFrequently: true });
+        const d0 = g.getImageData(0, 0, w, h); const d1 = new ImageData(new Uint8ClampedArray(d0.data), w, h);
+        F.poserMarqueCle(d1.data, w, h, { cle: CLE, id: 777 + w });
+        let se = 0, n = 0, l0 = 0, l1 = 0;
+        for (let i = 0; i < d0.data.length; i += 4) {
+          l0 += 0.2126 * d0.data[i] + 0.7152 * d0.data[i + 1] + 0.0722 * d0.data[i + 2];
+          l1 += 0.2126 * d1.data[i] + 0.7152 * d1.data[i + 1] + 0.0722 * d1.data[i + 2];
+          for (let c = 0; c < 3; c++) { const e = d1.data[i + c] - d0.data[i + c]; se += e * e; n++; }
+        }
+        out.invisible.push({ nom, dLum: Math.round((l1 - l0) / (w * h) * 1000) / 1000, psnr: Math.round(10 * Math.log10(255 * 255 / (se / n)) * 10) / 10 });
+      }
       // A : trois articles, trois identifiants, trois jeux de 2 photos — chaque photo relue donne SON identifiant.
       const ids = [101 + Math.floor(Math.random() * 9000), 20000 + Math.floor(Math.random() * 9000), 50000 + Math.floor(Math.random() * 9000)];
       const lus = [];
@@ -211,6 +227,7 @@ const CLE = crypto.randomBytes(32).toString('hex');
       dit(x.noirMax <= 2, `P « ${x.cle} » : le noir reste noir (max ${x.noirMax})`);
       dit(x.lu === x.id, `P « ${x.cle} » : le filigrane se relit sur la photo finale (${x.lu} = ${x.id})`);
     }
+    for (const x of res.invisible || []) dit(Math.abs(x.dLum) < 0.5 && x.psnr >= 42, `I ${x.nom} : la marque seule n’éclaircit pas (écart de luminance ${x.dLum}, PSNR ${x.psnr} dB)`);
     const ar = res.articles || [];
     dit(ar.length === 6 && ar.every((x) => x.lu === x.attendu) && new Set(ar.map((x) => x.attendu)).size === 3, 'A trois articles : chaque photo relue donne SON identifiant, jamais celui d’un autre', ar);
     for (const [nom, u] of Object.entries(res.captures)) { const f = path.join(SHOTS, `repub-photos-avant-apres-${nom.replace(':', 'x')}.png`); fs.writeFileSync(f, Buffer.from(u.split(',')[1], 'base64')); console.log('    capture : ' + f); }

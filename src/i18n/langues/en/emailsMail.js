@@ -1,6 +1,9 @@
 // en · E-mails comme Mail et « Relier ma boîte » accompagné (19 nov., lot emails-mail) : src/BoiteEmails.jsx, src/RelierMaBoite.jsx, src/boiteEmails.js (`enClair`).
 export default {
-  "mail.passu": "{quoi}: not loaded yet",
+  "mail.passu.email": "This e-mail: not loaded yet",
+  "mail.passu.boite": "Your VRM inbox: not loaded yet",
+  "mail.passu.suite": "The rest of your inbox: not loaded yet",
+  "mail.passu.rattacher": "Emails to claim: not loaded yet",
   "mail.compris": "What VRM understood",
   "mail.colisRetirer": "Parcel to collect",
   "mail.codeRetrait": "Collection code",
@@ -17,7 +20,6 @@ export default {
   "mail.origine.vieux": "The original layout is only kept for 30 days: here is the text.",
   "mail.pdfRecu": "The attached PDF is kept with the purchase receipt.",
   "mail.pdfBordereau": "The attached PDF is kept with the shipping label.",
-  "mail.cetEmail": "This e-mail",
   "mail.lecturePasAboutie": "Reading failed. Nothing is lost: it stays filed.",
   "mail.nonLuPoint": "Unread. ",
   "mail.pile": {
@@ -33,9 +35,7 @@ export default {
     "other": "{n} e-mails marked as read"
   },
   "mail.toutLu": "Everything is marked as read",
-  "mail.taBoite": "Your VRM inbox",
   "mail.rienPerdu": "Nothing is lost: your e-mails stay filed.",
-  "mail.laSuite": "The rest of your inbox",
   "mail.suiteRestent": "The e-mails above stay loaded.",
   "mail.fin": {
     "one": "{n} e-mail · that’s all",

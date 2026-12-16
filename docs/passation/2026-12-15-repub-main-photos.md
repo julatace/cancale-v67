@@ -1,6 +1,6 @@
 # 15 déc. 2026 — Republier à la main : plus de coins blancs, plusieurs articles guidés, les retouches montrées
 
-Branche `claude/repub-main-photos-15dec`. Extension **5.658.0** (au-dessus de 5.656 = #2107 et 5.657 = #2100). Geste de Julien : installer la 5.658.0.
+Branche `claude/repub-main-photos-15dec`. Extension **5.664.0** (au-dessus de 5.656 = #2107 et 5.657 = #2100). Geste de Julien : installer la 5.664.0.
 
 ## La demande (mot pour mot)
 
@@ -121,7 +121,7 @@ vaut pour les articles suivants de la série, modifiable sur chacun.
 
 src/republierReglages.js · src/ecrans/Republier.jsx · src/ecrans/Comptabilite.jsx · src/reprise/feuilles.js ·
 src/ecrans/PhotoEditor.jsx · src/republierCompteur.js · src/republier-feuille.css · src/i18n/langues/*/republierGuide.js · vinted-sync-extension/background.js
-(5.658.0) · src/nouveautes.js · src/nouveautesLangues.js.
+(5.664.0) · src/nouveautes.js · src/nouveautesLangues.js.
 
 ## Reste
 
@@ -136,3 +136,20 @@ src/ecrans/PhotoEditor.jsx · src/republierCompteur.js · src/republier-feuille.
   Le segment d'étape (bouton natif, 44 px imposés par la v3 même à la souris) est recentré partout.
   Rythme mesuré sur ce qui se voit : carte → pastilles 18, pastilles → trait 18, trait → « Étape i sur n » 18 (390 et 1512).
   Banc F9 : même ligne + 12–24 px (rouge sur le code d'avant : 18 / 40 / 14, `memeLigne: false`).
+
+## 16 déc. — « la photo est beaucoup plus claire à cause du filigrane », « gros bords blancs » (capture iPhone de Julien)
+
+- **Bords blancs** : c'est le dessin de `main` (photo tournée dans son cadre, fond blanc). Ce lot le corrige dans les trois
+  chemins qui tournent une photo : « à la main » (`dessinerPhotoReglee`, toile ET chemin Safari `appliquerCouleursPixels`),
+  l'éditeur (`PhotoEditor`, glisser borné) et l'extension (`photoReglee`, envoi automatique). Rejoué sur sa photo, 3,5° :
+  main 5 355 pixels blancs sur 10 428 au bord, ce lot 0 de plus que la photo elle-même (son mur clair).
+- **Le filigrane n'éclaircit pas** : mesuré sur sa photo avec la vraie marque (`poserMarqueCle`) : écart de luminance
+  moyenne −0,01 à +0,02 niveau, PSNR 42,4–42,7 dB, invisible à 100 % ; écart ×10 = un grain de moyenne nulle. Ce qui
+  éclaircit une photo republiée, c'est le réglage « Luminosité » enregistré (`vrm_republier_reglages`, synchronisé : sa
+  photo était aussi tournée de 3,5°, donc son réglage n'est pas neutre) — à vérifier chez lui (Republier → Retouches →
+  « Aucune »).
+- **PSNR ≥ 45 dB demandé** : incompatible aujourd'hui avec la lecture. Mesuré sur sa photo, 4 clés : amplitude 3,2 (42,5 dB)
+  ⇒ WebP 800 lu 4/4 ; amplitude 2,4 (≈ 45 dB) ⇒ WebP 800 lu 2/4. Pas baissé (sa priorité : la reconnaissance) — à lui de
+  trancher.
+- Banc `repub-photos-bords.cjs`, contrôle **I** ajouté (la marque seule : écart < 0,5 niveau, PSNR ≥ 42 dB, dit) ;
+  le banc est ROUGE sur origin/main (97 rouges : bords, zoom) et vert sur la branche.

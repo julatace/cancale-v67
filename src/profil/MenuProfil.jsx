@@ -24,7 +24,8 @@ export function PastilleProfil({owner,headers,nom,email,taille=32,className=''})
 // Le nom de la coque : masqué (ou pas encore lu) ⇒ « Mon compte ».
 export function useNomCoque({owner,headers,nom,email}){
  const masque=useNomMasque(owner,headers);
- return {masque,texte:nomAffiche({masque:masque!==false,nom,email})};
+ // (15 déc., revue parfaite C) masqué ⇒ le mot de SA langue (« My account »), plus le « Mon compte » français de la règle pure.
+ return {masque,texte:masque!==false?tr('menu.compte'):nomAffiche({masque:false,nom,email})};
 }
 
 // (14 nov., refonte de la coque) `enPlus` : les commandes que la barre du haut du téléphone ne porte plus
