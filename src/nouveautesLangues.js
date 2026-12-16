@@ -72,6 +72,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ritocco dal vivo, tutte le foto', 'L’anteprima grande segue il dito; tutto va nella galleria.'],
     de: ['Live-Bearbeitung, alle Fotos', 'Die große Vorschau folgt deinem Finger; alles in die Galerie.'],
   },
+  'republier-modes': {
+    en: ['Relist: draft to confirm, or all automatic', 'By hand, or the extension: a draft, then your “Confirm”.'],
+    es: ['Republicar: borrador por validar o todo automático', 'A mano, o la extensión: borrador y luego tu «Validar».'],
+    it: ['Ripubblica: bozza da convalidare o tutto automatico', 'A mano, o l’estensione: bozza, poi il tuo «Convalida».'],
+    de: ['Neu einstellen: Entwurf bestätigen oder alles automatisch', 'Von Hand oder die Erweiterung: Entwurf, dann dein „Bestätigen“.'],
+  },
   'republier-choix-main': {
     en: ['Relist: with the extension or by hand', 'One button, then your choice; watermarked photos in your gallery.'],
     es: ['Republicar: con la extensión o a mano', 'Un botón y eliges; fotos con marca de agua en tu galería.'],

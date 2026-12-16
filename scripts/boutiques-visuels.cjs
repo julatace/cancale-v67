@@ -52,7 +52,7 @@ const TEXTES = {
       { tab: 'journee', titre: 'Ta journée de revendeur, en un coup d’œil.', sous: 'Ventes, colis, messages : ce que l’extension relève sur tes comptes arrive ici.' },
       { tab: 'ventes', titre: 'Toutes tes ventes, de tous tes comptes.', sous: 'Vinted, Leboncoin, eBay, Vestiaire Collective — au même endroit.' },
       { tab: 'garage', titre: 'Ton stock, un numéro par article.', sous: 'Chaque article a son numéro ; « Ranger » lui donne sa place.' },
-      { tab: 'annonces', titre: 'Tes annonces en ligne, avec leur numéro.', sous: 'Prix d’achat, paires qui dorment, offres : rangés par compte.' },
+      { tab: 'annonces', titre: 'Tes annonces en ligne, avec leur numéro.', sous: 'Prix d’achat, articles qui dorment, offres : rangés par compte.' },
     ],
     carteTitre: 'Sur le site,<br>une petite carte.<br>Rien de plus.',
     carteSous: 'Touche le logo VRM : la carte nomme le compte VRM où partent tes données et montre tes ventes du compte connecté. L’extension n’agit que pour ce compte-là, au plus 50 actions par heure, une requête à la fois.',

@@ -3,7 +3,7 @@
 //  · public/VRM-extension.zip — celui que l'app propose : il se dézippe en UN
 //    dossier au nom stable (`VRM-extension/`), qui remplace l'ancien au même
 //    endroit (règle §2.6) ;
-//  · le paquet du Chrome Web Store (`--store <chemin>`) : la boutique exige
+//  · public/VRM-extension-webstore.zip (15 déc.) et `--store <chemin>` : le paquet du Chrome Web Store ; la boutique exige
 //    `manifest.json` À LA RACINE du zip, sans dossier autour. Le MÊME paquet
 //    sert Microsoft Edge Add-ons et Opera Add-ons (moteur Chromium) ;
 //  · le paquet Firefox (`--firefox <chemin>`, addons.mozilla.org — ordinateur
@@ -168,10 +168,35 @@ function preparerArchive(dossier) {
   }
 }
 
+// ── LE PAQUET DU CHROME WEB STORE (15 déc., décision de Julien : « non répertoriée », mises à jour seules) ──────────
+// `public/VRM-extension-webstore.zip` : `manifest.json` À LA RACINE (la boutique l'exige ; le zip « un dossier » de §2.6
+// reste celui qu'on installe à la main), les MÊMES fichiers que `public/VRM-extension.zip` octet pour octet, sans
+// README.md (documentation interne). Date fixe et ordre trié : deux fabrications du même code donnent le même zip (pas de
+// faux changement dans le dépôt, la boutique reçoit les mêmes octets). Vérifié par `audit-web-store.cjs` et
+// `audit-extension-zip.cjs` §8 ; outil de Julien : `scripts/paquet-web-store.cjs`.
+const WEBSTORE_PUBLIC = path.join(racine, 'public', 'VRM-extension-webstore.zip');
+const WEBSTORE_HORS = new Set(['README.md']);
+const WEBSTORE_DATE = new Date('2026-01-01T00:00:00Z');
+function paquetWebStore(source, sortieZip) {
+  const t = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-webstore-'));
+  try {
+    const d = path.join(t, 'paquet');
+    fs.cpSync(source, d, { recursive: true });
+    for (const f of WEBSTORE_HORS) fs.rmSync(path.join(d, f), { force: true });
+    preparerArchive(d);
+    const dater = (x) => { for (const e of fs.readdirSync(x, { withFileTypes: true })) { const f = path.join(x, e.name); if (e.isDirectory()) dater(f); fs.utimesSync(f, WEBSTORE_DATE, WEBSTORE_DATE); } fs.utimesSync(x, WEBSTORE_DATE, WEBSTORE_DATE); };
+    dater(d);
+    const fichiers = fs.readdirSync(d).sort();
+    fs.rmSync(sortieZip, { force: true });
+    execFileSync('zip', ['-qrX', sortieZip, ...fichiers], { cwd: d, env: { ...process.env, TZ: 'UTC' } });
+    return sortieZip;
+  } finally { fs.rmSync(t, { recursive: true, force: true }); }
+}
+
 // (8 nov.) Les fonctions de manifeste servent aussi `paquets-boutiques.cjs`
 // (paquets des boutiques, sans toucher public/) : on les exporte, et le zip
 // ne se fabrique que lorsque CE script est lancé.
-module.exports = { manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne };
+module.exports = { manifesteFirefox, manifesteSafari, compatDansPopup, preparerArchive, COMPAT, ID_FIREFOX, sourcesEnLigne, paquetWebStore, WEBSTORE_PUBLIC, WEBSTORE_HORS };
 if (require.main === module) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'vrm-zip-'));
 try {
@@ -192,12 +217,13 @@ try {
     fs.rmSync(sortieK, { force: true });
     execFileSync('zip', ['-qrX', sortieK, 'VRM-Kops'], { cwd: tmp });
     console.log('✓', path.relative(racine, sortieK), '(la petite : VRM Kops)');
+    // 15 déc. : le paquet du Chrome Web Store, même source, même version (manifest.json à la racine).
+    paquetWebStore(src, WEBSTORE_PUBLIC);
+    console.log('✓', path.relative(racine, WEBSTORE_PUBLIC), '(Chrome Web Store : manifest.json à la racine)');
   }
   if (store) {
-    fs.rmSync(store, { force: true });
-    // README : documentation interne, inutile à la boutique.
-    const fichiers = fs.readdirSync(dossier).filter((f) => f !== 'README.md');
-    execFileSync('zip', ['-qrX', store, ...fichiers], { cwd: dossier });
+    // README : documentation interne, inutile à la boutique. (15 déc.) Le même paquet que public/VRM-extension-webstore.zip.
+    paquetWebStore(src, store);
     console.log('✓', store, '(Chrome Web Store, Edge, Opera : manifest.json à la racine)');
   }
   if (firefox) {

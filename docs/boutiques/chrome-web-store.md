@@ -1,5 +1,8 @@
 # Fiche Chrome Web Store — prête à coller
 
+> ⚠️ **15 déc. 2026 : les textes à jour (5.655.0, 10 autorisations, sites facultatifs kops.gg compris) sont dans
+> `docs/web-store/fiche-fr.md`** — c'est eux qu'`audit-web-store.cjs` vérifie. Ce fichier reste pour Edge (même paquet).
+
 > Sert aussi Brave, Vivaldi, Arc et Yandex (ils installent depuis cette boutique).
 > Tableau de bord : https://chrome.google.com/webstore/devconsole
 > Vérifié le 8 nov. 2026 sur developer.chrome.com (pages « Images », « Listing »,
