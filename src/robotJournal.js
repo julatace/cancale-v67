@@ -193,7 +193,7 @@ export function rjDetails(f) {
 export function rjPresenceLue(r, maintenant) {
   if (!r || typeof r !== 'object' || r.v !== 1) return null;
   const at = rjMs(r.at); if (!at) return null;
-  const ligne = (p) => (p && typeof p === 'object' && /^[a-z_]{2,40}$/.test(String(p.cle || '')) ? { cle: String(p.cle), v: p.v && typeof p.v === 'object' ? p.v : {}, ...(p.ton ? { ton: String(p.ton).slice(0, 10) } : {}) } : null);
+  const ligne = (p) => (p && typeof p === 'object' && /^[a-z][a-z0-9_]{1,40}$/.test(String(p.cle || '')) ? { cle: String(p.cle), v: p.v && typeof p.v === 'object' ? p.v : {}, ...(p.ton ? { ton: String(p.ton).slice(0, 10) } : {}) } : null);
   const comptes = (Array.isArray(r.comptes) ? r.comptes : []).slice(0, 6).map((c) => (c && RJ_SITES.includes(c.p) && ligne(c.m) ? { p: c.p, c: rjCompte(c.c), nom: String(c.nom || '').slice(0, 60), m: ligne(c.m), d: (Array.isArray(c.d) ? c.d : []).slice(0, 12).map(ligne).filter(Boolean) } : null)).filter(Boolean);
   const g = r.g && typeof r.g === 'object' && ligne(r.g.m) ? { m: ligne(r.g.m), d: (Array.isArray(r.g.d) ? r.g.d : []).slice(0, 12).map(ligne).filter(Boolean) } : null;
   return { at, g, comptes, j: rjLu(r.j, maintenant).slice(0, RJ_VUS) };

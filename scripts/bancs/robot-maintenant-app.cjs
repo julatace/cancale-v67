@@ -17,6 +17,7 @@ require('./_porte-banc.cjs');
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
 process.env.TZ = 'Europe/Paris';
+process.env.BANC_DESIGN_V2 = 'defaut';   // le design de production (sinon le DOM d'avant le 17 nov., sans la rangée de l'ordinateur)
 const path = require('path'), fs = require('fs');
 const P = require('./design-passe.cjs');
 const { ouvrirAlertesJournee } = require('./_alertes-journee.cjs');

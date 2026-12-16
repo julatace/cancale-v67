@@ -1,0 +1,60 @@
+# 16 déc. 2026 — Le robot dit tout (robot-infos, extension 5.670.0, capacité `robotjournal`)
+
+Julien : « on doit avoir beaucoup plus d'informations avec le robot. On doit tout comprendre parfaitement. »
+À tout moment, le robot (sur les pages des sites) et l'app (sous « Ton ordinateur ») disent ce que VRM fait, ce qu'il
+vient de faire, ce qu'il attend et pourquoi, et quoi faire — court, le détail derrière un toucher.
+
+## 1. Ce que l'extension faisait en silence (l'audit)
+
+| fait | où (background.js) | dit avant ? | maintenant |
+|---|---|---|---|
+| pause 403/429 de Vinted (+ Retry-After) | `poserPauseVinted`, `pauseVinted`, `vrmPauseVinted` | panneau, fenêtre des favoris | journal `pause` {st, h} dit une fois ; « En pause jusqu'à HH:MM · trop de requêtes » |
+| prudence 24 h | `poserPrudence` | panneau | journal `prudence` {h} ; « Pourquoi ? » |
+| vérification (captcha), modération, déconnexion | `poserArret`, `captchaEnCours` (levée), `vrmCaptcha` | notification, `logActivity` (français seul) | journal `verification`/`moderation`/`deconnecte`/`verif_passee` dits ; « Maintenant » donne le geste |
+| « Tout arrêter » / reprise | `poserToutArrete`, `toutArreteDepuis` | carte de l'app | journal `arret`/`reprise` dits ; « Tout est arrêté : touche Reprendre » |
+| compte restreint / suspendu | `noterRestriction`, `restrictionCompteDit` | push une fois | journal `restreint` {h} |
+| plafond de l'heure / du jour | `gardeStricte`, `compterActionUn`, `phraseRefusDiscretion` | refus du geste | journal `plafond` {h = reprise} / `plafond_jour` ; « Pourquoi ? » : « Actions cette heure : 12/50 » |
+| file d'actions (attente, en cours, issue) | `dansFile`, `finirEntreeFile`, `lireFileBrute` (`vrmFile`) | panneau « File d'actions » | journal `action` {sorte, issue, N°, code de raison} ; « Republier en cours · N° B12 » |
+| version dépassée | `etatMiseAJour` | bandeau | « Je suis dépassé : mets-moi à jour » ; « Version X · la Y est disponible » |
+| écriture acceptée par VRM | `noterDernierLu` (après l'écriture), `robotLu` | « Lu : 12 annonces » (2 min) | journal `envoi` {sorte, nombre} ; « Dernier envoi à VRM : HH:MM » |
+| dressing lu en entier | `storeHarvest` → `vrmCaptureComplete` | rien | journal `dressing` {n} ; « Dressing lu en entier : HH:MM » |
+| marque invisible lue | `marquesUnTour` | rien | journal `marque` {n} |
+| brouillon de republication refusé 429/403/captcha | `recreerVinted` (requêtes et formulaire), fiche directe | « Vinted a refusé le brouillon (403) » | `phraseRefusRepub` : quoi, jusqu'à quand (heure de la pause POSÉE ou du frein), geste ; `rjCode` pour le journal |
+
+Les ventes détectées par e-mail sont côté serveur (`api/email-inbound`) : pas dans le journal de l'extension.
+
+## 2. La règle (src/robotJournal.js, `<robot-journal-regle>`, recopiée dans background.js par `recopier-gardes-extension.cjs`)
+
+- Un fait = { k, v, p (site), c (compte), at, x (fois) } ; des CODES et des nombres, jamais un texte, un titre ou un pseudo.
+  30 au plus, 48 h de vie, le même fait dans les 10 min fusionne (×n, même id : jamais redit).
+- `rjMaintenant(faits)` : UNE phrase, la plus urgente (pas relié · tout arrêté · compte bloqué/restreint/captcha/modéré/déconnecté ·
+  pause · plafond · file en pause · en cours · prochaine · dépassé · prudence · « pas su » · repos). Santé ou pause illisibles ⇒
+  « Ce que je fais : pas su », jamais « tout va bien ».
+- `rjDetails` : les chiffres (actions heure/jour, pause, prudence, dressing, file, dernier envoi, version), chacun « pas su » quand
+  sa source n'a pas répondu.
+- `rjTexte` traduit par les clés `rj.*` (5 langues, `src/i18n/langues/*/robotJournal.js`, générées) ; une clé inconnue ⇒ ''.
+- Seuls les arrêts et leurs levées se DISENT (`RJ_PARLE`) ; le reste est dans « Ce qu'il a fait ». Le marqueur partagé
+  `vrmRobotJournalDits` (posé AVANT de parler) : un onglet de plus ne redit rien. Réglage « Seulement les ventes » ou « Non » ⇒ silence.
+
+## 3. Où on le voit
+
+- **Robot des pages** (vrm-capte.js) : relié, son toucher ouvre la fiche « Maintenant » (bulle noire du robot), « Pourquoi ? »
+  déplie les chiffres et les 20 derniers faits avec leur heure ; Échap ou ✕ ferme ; relue toutes les 15 s ouverte.
+- **App** (src/robot/RobotMaintenant.jsx, sous « Ton ordinateur · allumé ») : la présence porte `data.robot` (`robotPourPresence` :
+  la phrase générale, une par compte ouvert, 20 faits) ; l'app lit `select=id,robot:data->robot` des présences ALLUMÉES (jamais
+  `select=data`), choisit la phrase la plus urgente, « Pourquoi ? » = « Vu à HH:MM », les chiffres par compte, les faits.
+  Aucune présence avec robot (extension < 5.670) ⇒ rien ; lecture ratée ⇒ « Ce que je fais : pas su ».
+
+## 4. Preuves
+
+- `scripts/bancs/robot-journal.cjs` (vrai vrm-capte.js + vrai fond en vm ; 1512, 390 Orion, 390 sombre) : 58 verts ; contre
+  l'extension de main : rouge (36) ; mutations (`rjParle` qui parle de tout, « pas su » retiré) : rouge.
+- `scripts/audit-repub-requetes-vintex.cjs` Q11 : 429 ⇒ « Vinted freine (429) : VRM attend jusqu'à HH:MM » (l'heure de la pause
+  posée), 403 ⇒ « … VRM attend jusqu'à HH:MM. Relance cette paire ensuite. », captcha ⇒ « Captcha sur Vinted (403) … Résous-le
+  dans l'onglet Vinted, puis touche « Reprendre » », 422 inchangé ; rouge sur main (3) et par mutation (`refus-muet`,
+  `refus-sans-captcha`). La mutation ancienne `dupliquer-supprime` est introuvable dans le code (déjà sur main) : non réparée ici.
+- `scripts/bancs/robot-maintenant-app.cjs` (l'app rendue, 1512 clair, 390 clair, 390 sombre).
+
+## 5. Geste de Julien
+
+Installer l'extension 5.670.0 (remplacer le dossier, ⟳ dans chaque Chrome ; Orion : `VRM-Orion-dossier.zip`).

@@ -77,6 +77,7 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null 
         {faits.length ? <ol data-rj-app-journal={String(faits.length)} style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {faits.map((e) => <li key={e.id} data-rj-app-fait="" style={{ display: 'flex', gap: 10 }}>
             <span style={{ minWidth: 44, fontVariantNumeric: 'tabular-nums', color: 'var(--n-t-second)' }}>{e.heure}</span>
+            {' '}
             <span>{e.texte}{e.x > 1 ? ' ' + tr('rj.ui.fois', { x: e.x }) : ''}</span>
           </li>)}
         </ol> : <p data-rj-app-journal="vide">{tr('rj.ui.vide')}</p>}
