@@ -95,13 +95,17 @@ const VERS_ETAT = {
   // « Publiée » : créée par VRM, PAS encore relue sur le site — « en ligne » ne se dit qu'après la lecture (<enligne-regle>).
   publiee: 'a-confirmer', 'pas-revue': 'a-confirmer', 'a-confirmer': 'a-confirmer', aconfirmer: 'a-confirmer', 'pas-su': 'a-confirmer',
 };
+// (16 déc.) « En ligne », « Vendu », « À confirmer » : les mots déjà au démarrage (mêmes textes dans les 5 langues, le dernier
+// avec sa majuscule posée ici) — rien de doublé dans la part du démarrage (audit-francais-differe, 86 Ko).
+const CLE_ETAT = { 'en-ligne': 'annonces.th.enLigne', vendu: 'vv.fiche.vendu', 'a-confirmer': 'rt.masq.aConfirmer' };
+const majuscule = (t) => (t ? t.charAt(0).toLocaleUpperCase() + t.slice(1) : t);
 export const etatVisuelSite = (etat) => VERS_ETAT[String(etat || '')] || null;
 
 // Props : site, etat (un mot de la règle ou un des six états), mot (le texte de l'écran, sinon le mot de l'état), taille.
 export function EtatSite({ site, etat, mot = '', avecMarque = true, className = '', attrs = null }) {
   const e = etatVisuelSite(etat);
   if (!e) return null;
-  const texte = mot || tr('site.etat.' + e);
+  const texte = mot || majuscule(tr(CLE_ETAT[e] || 'site.etat.' + e));
   return (
     <span {...(attrs || {})} className={'vrm-etat-site' + (className ? ' ' + className : '')} data-etat-site={e} data-etat-site-de={site || undefined}>
       {avecMarque && marque(site) ? <MarqueSite site={site} taille={14} forme="serree"/> : null}
@@ -111,41 +115,7 @@ export function EtatSite({ site, etat, mot = '', avecMarque = true, className = 
   );
 }
 
-// ── L'aperçu d'une annonce, à la manière du site ────────────────────────────
-// ap : { titre, prix, photos, taille, etat, marque } (src/publierAilleurs.js `apercuEnvoi`). Photo : (url) => nœud.
-// La disposition suit le site : Vinted et Vestiaire, la photo en hauteur et le prix d'abord ; Leboncoin, la photo en
-// largeur et le titre d'abord ; eBay, la photo à gauche et le texte à droite. Ce qui manque s'écrit « — », jamais inventé.
-const eur = (n) => (n == null || !Number.isFinite(Number(n)) ? '—' : `${(Math.round(Number(n) * 100) / 100).toFixed(Number.isInteger(Number(n)) ? 0 : 2).replace('.', ',')} €`);
-export function ApercuAnnonce({ site, ap = {}, Photo = null, attrs = null, parts = {} }) {
-  if (!marque(site)) return null;
-  const a = ap || {};
-  const photos = Array.isArray(a.photos) ? a.photos.filter(Boolean) : [];
-  const faits = [a.taille, a.etat].map((x) => String(x || '').trim()).filter(Boolean);
-  const p = (k) => (parts && parts[k]) || {};
-  const photo = (
-    <span className="vrm-aa-photo" {...p('photos')}>
-      {photos[0] && Photo ? Photo(photos[0]) : <span className="vrm-aa-sans" aria-hidden="true"/>}
-      {photos.length > 1 ? <span className="vrm-aa-n" aria-label={tr('site.apercu.photos', { n: photos.length })}>1/{photos.length}</span> : null}
-    </span>
-  );
-  const titre = <span className="vrm-aa-titre" {...p('titre')}>{a.titre || '—'}</span>;
-  const prix = <span className="vrm-aa-prix" {...p('prix')}>{eur(a.prix)}</span>;
-  const marqueArt = a.marque ? <span className="vrm-aa-marque">{a.marque}</span> : null;
-  const meta = faits.length ? <span className="vrm-aa-meta">{faits.join(' · ')}</span> : null;
-  return (
-    <figure className="vrm-apercu-annonce" data-apercu-site={site} {...(attrs || {})}>
-      <figcaption className="vrm-aa-tete"><MarqueSite site={site} taille={14}/><span>{tr('site.apercu.titre', { site: nomMarqueSite(site) })}</span></figcaption>
-      <div className="vrm-aa-carte" data-aa-disposition={site}>
-        {photo}
-        <div className="vrm-aa-texte">
-          {site === 'vinted' ? <>{prix}{marqueArt}{meta}{titre}</>
-            : site === 'vestiaire' ? <>{marqueArt}{titre}{meta}{prix}</>
-            : site === 'ebay' ? <>{titre}{meta}{prix}</>
-            : <>{titre}{prix}{meta}</>}
-        </div>
-      </div>
-    </figure>
-  );
-}
+// ── L'aperçu d'une annonce, à la manière du site : `ApercuAnnonce`, dans src/plateformes/ApercuSite.jsx (16 déc.) ──
+// Il ne sert qu'à « Publier ailleurs » (chargé à la demande) : ses phrases quittent la part du démarrage (audit-francais-differe).
 
 export default MarqueSite;

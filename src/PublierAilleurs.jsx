@@ -12,7 +12,8 @@ import { createPortal } from 'react-dom';
 import { ETATS_PUBLIER, frisePublication, etapeCourante } from './publierAilleurs.js';
 import { TITRE_MAX } from './verifAnnonce.js';
 import { LogoSite } from './SelecteurSites.jsx';
-import { ApercuAnnonce, EtatSite, etatVisuelSite } from './plateformes/MarqueSite.jsx';   // (15 déc., rendu-sites) l'aperçu à la manière du site, l'état dit par un mot
+import { EtatSite, etatVisuelSite } from './plateformes/MarqueSite.jsx';
+import { ApercuAnnonce } from './plateformes/ApercuSite.jsx';   // (15 déc., rendu-sites) l'aperçu à la manière du site, l'état dit par un mot
 import { nomPlateforme } from './plateformes.js';
 import './styles-annonces-outils.css';
 import './styles-publier-ailleurs.css';

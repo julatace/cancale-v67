@@ -51,7 +51,8 @@ function juger(src) {
   // U0
   const ms = lire('plateformes/MarqueSite.jsx');
   if (!ms) fautes.push({ r: 'U0', f: 'src/plateformes/MarqueSite.jsx', quoi: 'le composant unique n’existe pas' });
-  else for (const x of ['MarqueSite', 'PastilleSite', 'EtatSite', 'ApercuAnnonce']) if (!new RegExp(`export function ${x}\\b`).test(ms)) fautes.push({ r: 'U0', f: 'MarqueSite.jsx', quoi: `${x} manque` });
+  // (16 déc.) `ApercuAnnonce` vit dans plateformes/ApercuSite.jsx (chargé à la demande avec « Publier ailleurs »).
+  else for (const x of ['MarqueSite', 'PastilleSite', 'EtatSite', 'ApercuAnnonce']) if (!new RegExp(`export function ${x}\\b`).test(x === 'ApercuAnnonce' ? (lire('plateformes/ApercuSite.jsx') || '') : ms)) fautes.push({ r: 'U0', f: 'MarqueSite.jsx', quoi: `${x} manque` });
   const ls = lire('natif/LogoSite.jsx') || '';
   if (!/MarqueSite/.test(sansCommentaires(ls))) fautes.push({ r: 'U0', f: 'src/natif/LogoSite.jsx', quoi: 'ne délègue pas à MarqueSite' });
   const ss = sansCommentaires(lire('SelecteurSites.jsx') || '');
