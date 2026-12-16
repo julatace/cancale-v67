@@ -29,7 +29,9 @@ import {lireReceptionEmail,lireJournalEmail,lireTexteEmail,lireEmailBoite} from 
 // restent à lui.
 // ⚠️ « Pas su » n'est jamais « rien » ni « déjà rattaché » : toute lecture
 // ratée (ligne, registre, liste) répond 503.
-import { traiterEmail, lireRegistreEmails, prevoirRetour } from './email-inbound.js';
+import { traiterEmail, lireRegistreEmails, prevoirRetour, familleConnue } from './email-inbound.js';
+import { reclasserJournal } from './_lib/reclasser-journal.js';   // (12 déc., données propres) geste décidé, jamais automatique
+import { conversationVinted } from './_lib/achat-arrive-relais.js';
 import { reclasserRetours, transporteursRetours } from './_lib/reclasser-retours.js';   // (15 nov., lots retours, retour-parfait)
 import { contexteVendeur, withOwnerAll, conflictTarget } from './_lib/owner.js';
 import { PROPRIETAIRE_NEUTRE, peutReclamer, pourquoiPersonne, repliInstallation, normAdresse, estAdresseCollectrice } from './_lib/proprietaire-email.js';
@@ -655,6 +657,7 @@ export default async function handler(req, res) {
   }
   if (req.method === 'GET' && mode === 'liste') return lister(req, res);
   if (req.method === 'POST' && mode === 'reclasser') return reclasser(req, res);
+  if (req.method === 'POST' && mode === 'reclasser-journal') return reclasserLeJournal(req, res);
   if (req.method !== 'POST') { res.status(405).json({ error: 'POST only' }); return; }
 
   const owner = await vendeurDuJeton(jetonDe(req));
@@ -785,6 +788,40 @@ async function piecesGardees(ligne, trouve) {
 }
 
 // ── (15 nov., lot retours) RECLASSER SES E-MAILS DE RETOUR GARDÉS « INCONNU » ──
+// (12 déc., données propres) POST ?mode=reclasser-journal, SA session. SES lignes « à vérifier »
+// du journal (`email_reception_*`, filtre `owner` = lui, base cloisonnée exigée) qu'une règle
+// d'aujourd'hui sait ranger : seuls leur état, leur type et leur résumé changent (écriture
+// conditionnelle, encore « à vérifier »), jamais le propriétaire ; rien n'est supprimé ; aucune
+// notification ; pas su ⇒ 503 (api/_lib/reclasser-journal.js). L'app ne l'appelle PAS d'elle-même.
+async function reclasserLeJournal(req, res) {
+  const owner = await vendeurDuJeton(jetonDe(req));
+  if (owner === undefined) { connexionInjoignable(res); return; }
+  if (!owner) { res.status(401).json({ ok: false, error: 'connexion requise' }); return; }
+  if (await sondeCloisonnee() !== true) { indispo(res); return; }
+  const lire = async (q) => {
+    try { const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?${q}`, { headers: HEADERS }); if (!r.ok) return null; const j = await r.json(); return Array.isArray(j) ? j : null; } catch (_) { return null; }
+  };
+  const lireHtml = async (cle) => {
+    if (!/^[0-9a-f]{16,64}$/.test(String(cle || ''))) return '';
+    const j = await lire(`id=eq.${enc('email_html_' + cle)}&owner=eq.${enc(owner)}&select=h:data->>html`);
+    if (j === null) return null;
+    return j.length && typeof j[0].h === 'string' ? j[0].h : '';
+  };
+  const ecrireSi = async (id, data) => {
+    try {
+      const r = await fetchAvecDelai(`${SUPABASE_URL}/rest/v1/app_data?id=eq.${enc(id)}&owner=eq.${enc(owner)}&data->>etat=eq.a-verifier&select=id`, {
+        method: 'PATCH', headers: { ...HEADERS, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+        body: JSON.stringify({ data, updated_at: new Date().toISOString() }) });
+      if (!r || !r.ok) return null;
+      const j = await r.json().catch(() => null);
+      return Array.isArray(j) ? j.length > 0 : null;
+    } catch (_) { return null; }
+  };
+  const r = await reclasserJournal({ owner, lire, lireHtml, ecrireSi, famille: familleConnue, conversation: conversationVinted });
+  if (!r.ok) { res.status(503).json({ ok: false, passu: true, faits: r.faits || [] }); return; }
+  res.status(200).json(r);
+}
+
 // POST ?mode=reclasser, SA session. Ses lignes `email_inconnu_*` seulement (filtre `owner`
 // = lui, base cloisonnée exigée), rejouées par la vraie route chez LUI (le vendeur que
 // l'adresse de réception avait déjà désigné à l'arrivée), à leur date d'origine, sans

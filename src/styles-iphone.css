@@ -2,6 +2,9 @@
    champs à 16 px pour éviter le zoom automatique de Safari au focus. */
 @media(max-width:767px){
  .vrm-app-shell .vrm-main{zoom:1;width:100%!important;max-width:100%!important;min-width:0;scroll-padding-block:12px;}
+ /* (12 déc., argent-ecrans) le corps d'une feuille porte `vrm-main` (styles de son écran) hors de la coque : même taille réelle (sinon 80 %, cibles de 35 px). */
+ .vrm-main.vrm-main-feuille{zoom:1;}
+ .vrm-main.vrm-main-feuille input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),.vrm-main.vrm-main-feuille textarea,.vrm-main.vrm-main-feuille select{font-size:17px!important;}
  .vrm-app-shell .vrm-main input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
  .vrm-app-shell .vrm-main textarea,.vrm-app-shell .vrm-main select{font-size:17px!important;max-width:100%;box-sizing:border-box;}
  .vrm-app-shell .vrm-main button:not([role=switch]){min-height:36px!important;}
@@ -46,7 +49,7 @@
  .vrm-app-shell .vrm-main .vrm-finance-page{padding:12px!important;gap:10px!important;}
  .vrm-main .vrm-finance-page [data-stats-carte]{padding:12px!important;}
  .vrm-chart-caption{font-size:11px;}.vrm-chart-caption strong{font-size:13px;}
- .vrm-main .vrm-operations{padding:14px 12px;}
+ .vrm-main .vrm-operations{padding:14px 22px;}   /* (15 déc., revue C) au bord du grand titre (22 px), comme le reste des pages v4 */
  .vrm-main .vrm-operations .ops-entete{flex-wrap:wrap;gap:8px;}
  .vrm-main .vrm-operations .ops-entete>div:first-child{flex:1 1 160px;}
  .vrm-main .vrm-operations .ops-champs{grid-template-columns:minmax(0,1fr);}

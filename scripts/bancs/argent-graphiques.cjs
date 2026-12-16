@@ -9,7 +9,7 @@
 //   G2 aucun « ≥ » ni « au moins » ; G3 le bénéfice en tête, sa marge, « 2 prix manquants » touchable, « prix connu 4/6 » sous Achats.
 //   G4 aucun montant écrit deux fois ; G5 Par site : logo, montant, nombre de ventes ; Année : 12 barres + courbe + deux clés écrites.
 //   G6 la vente annulée comptée À PART, jamais dans le vendu ; G7 rien ne bouge au chargement ; G8 la valeur au toucher, rien ne bouge.
-//   G9 la table équivalente ; G10 le choix du mois (six chiffres) ; G12 1512 : graphique large, par site à côté.
+//   G9 la table équivalente ; G10 le choix du mois (six chiffres) ; G12 ordinateur : une colonne de lecture ≤ 880 px (14 déc.).
 //   Cas : 0 vente (état vide utile), un site, 200 ventes à six chiffres (390 sombre, 1512 clair).
 'use strict';
 require('./_porte-banc.cjs');
@@ -143,7 +143,7 @@ const lireVue = (pg) => pg.evaluate((RACINE) => {
   const barres = G ? [...G.querySelectorAll('.n-v4a-gr-plot .n-v4a-gr-barres > span')] : [];
   return {
     mode: R.getAttribute('data-arg-v4-vue'), periode: R.getAttribute('data-arg-v4-periode'),
-    heros: H ? { texte: net(H.innerText).replace(/\n/g, ' | '), cents: H.getAttribute('data-arg-heros-cents'), notion: H.getAttribute('data-benef-notion'), marge: H.getAttribute('data-arg-marge'),
+    heros: H ? { texte: net(H.innerText).replace(/\n/g, ' | '), raison: net((H.querySelector('[data-arg-raison]') || {}).textContent || ''), cents: H.getAttribute('data-arg-heros-cents'), notion: H.getAttribute('data-benef-notion'), marge: H.getAttribute('data-arg-marge'),
       couv: (H.querySelector('[data-arg-couverture]') || { getAttribute: () => null }).getAttribute('data-arg-couverture'), porte: !!H.querySelector('button[data-v2-porte="prix"]') } : null,
     graphe: G ? { mode: G.getAttribute('data-arg-graphe'), total: G.getAttribute('data-arg-graphe-total'), somme: G.getAttribute('data-arg-graphe-somme'), ecrit, ecritCents: centsDe(ecrit),
       n: barres.length, pleines: barres.filter((b) => b.classList.contains('is-plein') && (b.querySelector('i') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height > 0.5).length,
@@ -194,7 +194,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
     const seuls = String(process.env.BANC_MODES || '').split(',').filter(Boolean).map(Number);
     const publier = async (pg) => {
       await aller(pg, 'cat_ventes');
-      await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) === 3 && p.annulees && typeof p.annulees === 'object'; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
+      await pg.waitForFunction(() => { try { const p = JSON.parse(localStorage.getItem('vrm_benefice_jours') || 'null'); return p && Number(p.v) >= 3 && p.annulees && typeof p.annulees === 'object'; } catch (_) { return false; } }, null, { timeout: 60000 }).catch(() => {});
     };
     for (const [iT, T] of MODES.entries()) {
       if (seuls.length && !seuls.includes(iT)) continue;
@@ -280,14 +280,14 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         dit(A && A.heros && A.heros.couv && /prix manquants?/.test(A.heros.couv) && A.heros.porte, 'G3 · Année : le manque nommé sous le bénéfice, touchable', A && A.heros && A.heros.texte);
         const dblA = A ? doublons(A.montants) : ['?'];
         dit(A && dblA.length === 0, 'G4 · Année : aucun montant écrit deux fois', dblA.join(', ') + ' · ' + (A ? A.montants.join(' ; ') : ''));
-        if (!tel && T.vp.width >= 1280) {
-          const col = await pg.evaluate((R) => { const g = document.querySelector(R + ' .n-v4a-haut-g'), d = document.querySelector(R + ' .n-v4a-haut-d'); if (!g || !d) return null; const a = g.getBoundingClientRect(), c = d.getBoundingClientRect(); return { g: Math.round(a.left), gw: Math.round(a.width), d: Math.round(c.left), dw: Math.round(c.width), haut: Math.round(c.top - a.top) }; }, RACINE);
-          dit(col && col.d > col.g + col.gw - 1 && col.gw > col.dw && Math.abs(col.haut) < 4, 'G12 · 1512 : le graphique LARGE à gauche, « Par site » à côté, en haut', JSON.stringify(col));
-        }
-        if (!tel && T.vp.width < 1280) {
-          const lay = await pg.evaluate((R) => { const g = document.querySelector(R + ' .n-v4a-b-graphe'), v = document.querySelector(R); const s = document.querySelector(R + ' .n-v4a-b-site'), o = document.querySelector(R + ' .n-v4a-b-sorties');
-            if (!g || !v || !s || !o) return null; const a = g.getBoundingClientRect(), w = v.getBoundingClientRect(), b = s.getBoundingClientRect(), c = o.getBoundingClientRect(); return { graphe: Math.round(a.width), vue: Math.round(w.width), site: Math.round(b.left), sorties: Math.round(c.left), hautSite: Math.round(b.top), hautSorties: Math.round(c.top) }; }, RACINE);
-          dit(lay && lay.graphe >= lay.vue - 2 && lay.sorties > lay.site && Math.abs(lay.hautSite - lay.hautSorties) < 4, 'G12 · 1024 : le graphique sur toute la largeur, « Par site » à gauche face à « Ce qui sort »', JSON.stringify(lay));
+        // (14 déc., ordi-sobre — Julien : « pareil que l'iPhone ») G12 : à l'ordinateur, la vue du téléphone dans UNE colonne de lecture
+        // de 880 px au plus : le graphique, « Par site », ce qui sort, l'un SOUS l'autre, alignés à gauche (plus de colonne à moitié vide).
+        if (!tel) {
+          const lay = await pg.evaluate((R) => { const v = document.querySelector(R); const bl = ['.n-v4a-tete2', '.n-v4a-b-graphe', '.n-v4a-b-site', '.n-v4a-b-sorties'].map((q) => document.querySelector(R + ' ' + q)).filter((e) => e && e.getBoundingClientRect().height > 0);
+            if (!v || bl.length < 3) return null; const r = bl.map((e) => e.getBoundingClientRect()); return { vue: Math.round(v.getBoundingClientRect().width), gauches: r.map((x) => Math.round(x.left)), hauts: r.map((x) => Math.round(x.top)), bas: r.map((x) => Math.round(x.bottom)) }; }, RACINE);
+          const ord = lay ? lay.hauts.map((h, i) => [h, lay.bas[i]]).sort((x, y) => x[0] - y[0]) : [];
+          const empiles = lay && ord.every((x, i) => i === 0 || x[0] >= ord[i - 1][1] - 1) && Math.max(...lay.gauches) - Math.min(...lay.gauches) <= 2;
+          dit(lay && lay.vue <= 882 && empiles, `G12 · ${T.vp.width} : une colonne de lecture ≤ 880 px, les blocs l'un sous l'autre, alignés`, JSON.stringify(lay));
         }
         if (CAP) {
           await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
@@ -337,7 +337,7 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
     // 0 vente ce mois : l'état vide dit quoi (et non un graphique vide muet) ; le bénéfice « — » avec sa raison ; « 0 € » vendu est VRAI.
     await casExtreme('zero vente', MAIN0, vider, async (V) => {
       dit(V && V.graphe && V.graphe.vide && /Aucune vente finalisée/.test(V.graphe.vide) && V.graphe.pleines === 0, '0 vente : le graphique dit « Aucune vente finalisée en … »', V && V.graphe && V.graphe.vide);
-      dit(V && V.heros && V.heros.cents === '' && /aucune vente/.test(V.heros.texte), '0 vente : le bénéfice « — » avec sa raison, jamais 0 inventé', V && V.heros && V.heros.texte);
+      dit(V && V.heros && V.heros.cents === '' && /aucune vente/i.test(V.heros.texte + ' ' + V.heros.raison), '0 vente : le bénéfice « — » avec sa raison (sous « Pourquoi ? » depuis le 14 déc.), jamais 0 inventé', V && V.heros && V.heros.texte);
     });
     // Une seule plateforme : pas de « Par site » (il redirait le total).
     await casExtreme('un site', MAIN0, () => { for (const r of rows) { if (r.id === 'ebay_orders') r.data = { ...r.data, orders: [], total: 0 }; if (r.id === 'lbc_ventes') r.data = { ventes: {} }; } }, async (V) => {
@@ -359,6 +359,10 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
     await casExtreme('jamais publie', MAIN0, () => {}, async (V) => {
       dit(V && V.graphe && V.graphe.total === '' && /Ouvre Ventes une fois/.test(V.graphe.vide) && V.graphe.pleines === 0 && V.graphe.ecrit === '—', 'jamais publié : le graphique dit « — » et « Ouvre Ventes une fois », aucune barre inventée', V && V.graphe && JSON.stringify(V.graphe));
       dit(V && V.heros && V.heros.cents === '', 'jamais publié : le bénéfice « — »', V && V.heros && V.heros.texte);
+      // (14 déc., décision du coordinateur) UNE seule phrase « Ouvre Ventes une fois » à l'écran (celle du graphique ; la raison du
+      // bénéfice est sous « Pourquoi ? », repliée)
+      const nOuvre = V ? (V.tout.match(/ouvre ventes une fois/gi) || []).length : -1;
+      dit(nOuvre === 1, 'jamais publié : « Ouvre Ventes une fois » écrit UNE fois à l’écran', String(nOuvre));
     }, 0, true);
     // LE MOIS PLEIN : des ventes sur la plupart des jours de ce mois et sur ~20 jours du mois d'avant, des prix d'achat connus pour
     // la plupart (un bénéfice réaliste) — les captures que Julien regarde ; le cas clairsemé ci-dessus reste à part.
@@ -391,10 +395,6 @@ const suivrePlaces = async (pg, ms) => pg.evaluate(async ([RACINE, ms]) => {
         dit(V && memeTotal(V.graphe) && V.graphe.pleines >= 6 && !V.ge && !V.auMoins, `mois plein · ${T.nom} : barres sur la plupart des jours, total écrit = barres, aucun « ≥ »`, V && V.graphe && `${V.graphe.pleines} jours · ${V.graphe.ecrit}`);
         const deb = await pg.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         dit(deb <= 1, `mois plein · ${T.nom} : aucun débordement horizontal`, `${deb}px`);
-        if (T.vp.width >= 1280) {
-          const vide = await pg.evaluate((R) => { const g = document.querySelector(R + ' .n-v4a-haut-g'), d = document.querySelector(R + ' .n-v4a-haut-d'); if (!g || !d) return null; return { g: Math.round(g.getBoundingClientRect().height), d: Math.round(d.getBoundingClientRect().height) }; }, RACINE);
-          dit(vide && Math.abs(vide.g - vide.d) < Math.max(vide.g, vide.d) * 0.45, `mois plein · ${T.nom} : les deux colonnes se répondent (pas une moitié d'écran vide)`, JSON.stringify(vide));
-        }
         if (CAP) {
           await pg.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('*')) if (e.scrollTop > 0) e.scrollTop = 0; }); await pg.waitForTimeout(300);
           await pg.screenshot({ path: path.join(CAP, `${nomT}-plein-mois-haut.png`), fullPage: false }).catch(() => {});

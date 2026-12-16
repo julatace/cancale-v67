@@ -128,7 +128,7 @@ const stockage = () => { const m = new Map(); return { getItem: (k) => (m.has(k)
   await essaie('B', async () => {
     const esbuild = require(path.join(R, 'node_modules', 'esbuild'));
     const sortie = path.join(R, 'src', `__audit-guide-${process.pid}.cjs`);   // jamais écrit : compilé en mémoire
-    const res = await esbuild.build({ entryPoints: [path.join(R, 'src', 'GuideIphone.jsx')], bundle: true, write: false, platform: 'node', format: 'cjs', outfile: sortie, jsx: 'automatic', loader: { '.css': 'empty' }, external: ['react', 'react-dom'], logLevel: 'silent' });
+    const res = await esbuild.build({ stdin: { contents: "import frApp from './i18n/langues/fr.js'; import { ajouterSourceApp } from './i18n/index.js'; ajouterSourceApp(frApp); export { default } from './GuideIphone.jsx';", resolveDir: path.join(R, 'src'), loader: 'jsx' /* (12 déc., langues) le dictionnaire de l'app posé comme App.jsx le pose */ }, bundle: true, write: false, platform: 'node', format: 'cjs', outfile: sortie, jsx: 'automatic', loader: { '.css': 'empty' }, external: ['react', 'react-dom'], logLevel: 'silent' });
     const Module = require('module');
     const mod = new Module(sortie, module); mod.filename = sortie; mod.paths = Module._nodeModulePaths(R);
     mod._compile(res.outputFiles[0].text, sortie);
@@ -153,7 +153,7 @@ const stockage = () => { const m = new Map(); return { getItem: (k) => (m.has(k)
     dit(/import GuideIphone, \{ useGuideIphone \} from '\.\/GuideIphone\.jsx'/.test(app), 'C1 l’écran importe le guide et sa décision');
     dit(/const \[guideIphone, fermerGuideIphone\] = useGuideIphone\(\);/.test(corps), 'C2 PushSetting prend la décision de la règle (src/guideIphone.js)');
     dit(/\{guideIphone && <GuideIphone onFermer=\{fermerGuideIphone\}\/>\}/.test(corps), 'C3 le guide n’est rendu que si la règle le dit, et sa croix ferme pour de bon');
-    dit(/state==='unsupported' && !guideIphone && ' — Non disponible ici/.test(corps), 'C4 la ligne « Partager → Sur l’écran d’accueil » se tait quand le guide la montre (une phrase, une fois)');
+    dit(/state==='unsupported' && !guideIphone && (' — Non disponible ici|' ' \+ '— Non disponible ici)/.test(corps), 'C4 la ligne « Partager → Sur l’écran d’accueil » se tait quand le guide la montre (une phrase, une fois)');
   });
 
   console.log(`\n${ok} vert(s), ${ko} rouge(s)`);

@@ -12,7 +12,8 @@ require(require('path').join(__dirname, '..', '_horloge-notif.cjs'));   // heure
 //   C2  e-mail « disponible » + « en route » daté APRÈS l'arrivée ⇒ à vérifier (contradiction, la raison dite)
 //   C3  e-mail + SMS du même n° (casier), deux codes ⇒ une ligne, le code de l'e-mail, l'autre dit
 //   C4  retiré chez le transporteur, PUIS e-mail de relance « Le temps file » ⇒ fini (nulle part)
-//   C5  colis postal irlandais (S10 « …IE »), ligne `transp_chronopost_` abandonnée (introuvable, fini) ⇒ transporteur PAS lu ; sans code ⇒ « à vérifier » (14 nov.)
+//   C5  colis postal irlandais (S10 « …IE »), ligne `transp_chronopost_` abandonnée (introuvable, fini) ⇒ transporteur PAS lu ; sans code, au point
+//       lu ⇒ À RETIRER, compté, retiré au n° (14 déc., Julien : la même carte que les autres ; mesuré : ces colis n'ont AUCUN code)
 //   C6  casier « LOCKER 24/7 SUPER U » et comptoir « SUPER U » ⇒ deux cartes
 //   C7-9 un point écrit trois façons (« TABA'VAP, 29 Rue Hoche, 56000 Vannes », « TABAVAP, TABAVAP, 29 RUE HOCHE… », « Tabavap 29 Rue Hoche ») ⇒ UNE carte
 //   C10 le même nom dans une autre ville (Rennes) ⇒ une autre carte
@@ -262,14 +263,16 @@ const detail = async (pg, sousCle) => {
         // (24 nov., main-vert) Décision de Julien du 14 nov. (src/ecrans/Comptabilite.jsx, « AUCUN COLIS SANS CODE DANS
         // « À RETIRER » ») : le colis irlandais n'a aucun code lu ⇒ « À vérifier », raison `sans_code`, jamais compté ;
         // la règle du transporteur (jamais la vieille devinette « Chronopost ») reste jugée.
-        { const x = L('9100005'); dit(x.length === 1 && x[0].tr !== 'chronopost' && x[0].hors && x[0].section === 'verifier' && x[0].raison === 'sans_code', 'C5 colis postal irlandais sans code ⇒ « à vérifier » (code pas lu), transporteur PAS « Chronopost »', J(x)); }
+        // (14 déc., Julien : les colis Phone Cash / Taba'Vap « Colis international (Irlande) » ont la même carte que les autres) Mesuré :
+        // ces colis n'ont AUCUN code (ils se retirent au n° + pièce d'identité) ⇒ À RETIRER, comptés ; jamais « Chronopost ».
+        { const x = L('9100005'); dit(x.length === 1 && x[0].tr !== 'chronopost' && !x[0].hors && x[0].section !== 'verifier' && x[0].raison !== 'sans_code', 'C5 colis postal irlandais sans code, au point ⇒ « à retirer » (retiré au n°), transporteur PAS « Chronopost »', J(x)); }
         // C6
         { const a = une('81000006'), c = une('81000003'); dit(!!a && !!c && a.point && c.point && a.point !== c.point && /casier/.test(c.point) && !/casier/.test(a.point), 'C6 le casier et le comptoir « Super U » ⇒ deux cartes', J({ comptoir: a && a.point, casier: c && c.point })); }
         // C7-C9 / C10
         { const p = ['81000007', '81000008', '81000009'].map((s) => (une(s) || {}).point); const r = (une('81000010') || {}).point;
           dit(p.every(Boolean) && new Set(p).size === 1 && /^tabavap\|56000/.test(p[0]), 'C7-C9 un point écrit trois façons ⇒ UNE carte (Tabavap, 56000)', J(p));
           dit(!!r && r !== p[0] && /35000/.test(r), 'C10 le même nom à Rennes ⇒ une autre carte', J({ rennes: r, vannes: p[0] })); }
-        { const n = m.lignes.filter((l) => /^tabavap\|56000/.test(l.point)).length; dit(n === 3, 'la carte Tabavap (Vannes) porte ses 3 colis avec code (C7, C8, C9 ; C5 attend son code)', String(n)); }
+        { const n = m.lignes.filter((l) => /^tabavap\|56000/.test(l.point)).length; dit(n === 4, 'la carte Tabavap (Vannes) porte ses 4 colis (C7, C8, C9 avec code ; C5 irlandais, au n°)', String(n)); }
         // C11
         dit(L('81000011').every((l) => l.section !== 'prets' && l.section !== 'avenir' && l.section !== 'aujourdhui') && m.repartis.includes('81000011'), 'C11 retour à l’expéditeur ⇒ « Argent à vérifier », jamais à retirer', J({ lignes: sec('81000011'), repartis: m.repartis }));
         // C12
@@ -288,8 +291,8 @@ const detail = async (pg, sousCle) => {
         dit(!m.lignes.some((l) => /kusmitest/.test(l.point)), 'C18 vieux « t’attend » dont l’achat porte un n° retiré chez Vinted Go ⇒ fini (sort de « à vérifier »)', J(m.lignes.filter((l) => /kusmitest/.test(l.point))));
         // C19
         { const x = une('81000019'); dit(!!x && x.section === 'verifier' && x.hors, 'C19 « a quitté le point relais » après l’arrivée ⇒ à vérifier', J(x)); }
-        // Les nombres : à retirer = C1 C3 C6 C7 C8 C9 C10 C16 C20 = 9 (C5 et C15 attendent leur code : à vérifier, 14 nov.).
-        dit(m.pub && m.pub.total === 9, 'vrm_colis_retirer.total = 9 (aucun fini, aucun doute, aucun « à vérifier » compté — ni un colis sans code)', J(m.pub && { total: m.pub.total, aVerifier: m.pub.aVerifier }));
+        // Les nombres : à retirer = C1 C3 C5 C6 C7 C8 C9 C10 C16 C20 = 10 (C15 attend son code : à vérifier, 14 nov. ; C5 irlandais au n°, 14 déc.).
+        dit(m.pub && m.pub.total === 10, 'vrm_colis_retirer.total = 10 (aucun fini, aucun doute, aucun « à vérifier » compté — ni un colis qui attend son code)', J(m.pub && { total: m.pub.total, aVerifier: m.pub.aVerifier }));
         dit(m.deb <= 1, 'rien ne déborde', `${m.deb}px`);
         if (SHOTS) { await pg.screenshot({ path: path.join(SHOTS, `statut-colis-${nom}.png`) }); await pg.screenshot({ path: path.join(SHOTS, `statut-colis-${nom}-long.png`), fullPage: true }); }
         // Les détails au toucher.

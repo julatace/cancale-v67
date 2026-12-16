@@ -1599,3 +1599,80 @@ Vu par Julien sur iPhone (Ventes) : « Dernières ventes » trompeuses, « À en
 | `repubmain` `marquecle` `marqueaccord` | `supprimerVintedCoeur` · `cleMarqueVendeurLue` · `accordMarques` | **5.489.0** (2 déc. ; codées en 5.482–5.484, jamais servies) | suppression d'une republication à la main par la file, compte ouvert seulement ; marque à clé lue, accord de 3 photos |
 | `favorispage` | `lireConversationPage` | **5.476.0** (1er déc. ; remplace `favorisrequetes` et `favorislisteentiere`, retirées) | favoris PAR LA PAGE seulement : aucune requête de VRM ; cloche, conversation, prix lus par la page ; « envoyé » VU ; « à vérifier » relu par la page |
 | `vcfavmessages` | `envoyerVcFav` | **5.562.0** (7 déc.) | Vestiaire · J'aime : cloche lue par la page, message (Stream) et offre bornée minOffer/maxOffer aux personnes qui ont aimé, tableau du panneau, sur SON clic ; Leboncoin « Leur écrire » respecte `vrm_crm_exclus` — `2026-11-28-vestiaire-favoris.md` |
+
+(Déplacées de CLAUDE.md §8 le 14 déc., intégration)
+| `averifierseul` | `issueRelectureFavori` | **5.552.0** (5 déc.) | favori « à vérifier » (requêtes de la page) relu SEUL après la pause, même lecture que la relecture d'après l'envoi, budget de lecture : SON texte ⇒ Envoyé ; lue en entier sans lui ⇒ Pas parti + registre `m` effacé ; sinon rien, 5 relectures au plus puis la raison sur la rangée |
+| `compterestreint` | `restrictionCompteDit` | **5.553.0** (5 déc.) | compte Vinted RESTREINT (date de fin) ou SUSPENDU lu sur le BANDEAU de la page (`vrm-restriction.js`, compte de l'onglet, 5 langues ; aucun champ du profil prouvé : `formeInconnue` notée, jamais conclue) ou BANNI (profil) ⇒ rien d'automatique, clics interdits par Vinted refusés, `peutAgir` dit pourquoi ; levée = SA page de profil sans bandeau après la date ⇒ tout repart seul ; push une fois — `src/compteRestreint.js`, `historique-vinted-extension.md` |
+| `travailtenu` | `ongletTravailBouge` | **5.559.0** (5 déc. ; refait de #1596, 5.479 jamais servie) | l'onglet de travail n'est « fermé » que fermé PAR LUI hors des gestes de VRM : déchargé ⇒ rechargé, parti ⇒ ramené, renuméroté ⇒ suivi, remplacé par VRM ⇒ rien, perdu pendant un geste ⇒ rouvert une fois ; tenu (`autoDiscardable: false`) pendant la série ; fermé par lui ⇒ « Reprendre » — `audit-onglet-travail-tenu` |
+
+## 14 déc. 2026 — Orion lit toutes les annonces (extension 5.648.0, `<dressing-pages>`, branche `claude/orion-annonces`)
+
+Julien : « L'extension sur Orion lit mal les annonces, c'est une catastrophe. » — « Il en manque. »
+
+**Mesuré avant de coder (lecture seule, des comptes seulement, rien copié).**
+- Un seul appareil Orion relié (paquet `orion`, `ext_appareil_186323ce…`, 5.647.0, se déclare « mac » : Orion sur
+  iPhone/iPad en site ordinateur). Il a lu le compte `199082413` le 14 déc.
+- `harvest_199082413_listings` : **90 articles, daté du 5 déc.** (complet ce jour-là, `total_entries` 90). La lecture publique
+  du 14 (`harvest_199082413_enligne`, 11:51, complète) voit **59 annonces en ligne, dont 17 absentes de VRM**.
+- La lecture d'Orion de 18:20 : boîte et porte-monnaie rangés, **ni profil ni dressing** ; son bilan (`bilan_lecture_…_vinted_199082413`)
+  dit `lus 0`, compte sans pseudo (`/users/current` pas lu). À 12:27, la page elle-même avait chargé le profil (rangé) puis
+  deux pages du dressing (`seen_urls` : 200) — **aucune rangée** : partielles, plus courtes que les 90 rangés (§4.2).
+- Les autres comptes (lus par Chrome) : `nItems` = `total_entries` partout ; les petits nombres (1, 3, 6) sont de vrais petits
+  comptes (la lecture publique dit pareil : 1 · 0 · 0 en ligne).
+
+**La cause, en clair.**
+1. Sur le téléphone, la page de Vinted charge le dressing **par pages de 20** en défilant. L'extension voit passer chaque
+   page, et la refuse une par une : une page de 20 est « plus pauvre » que la liste rangée (règle juste, §4.2) — mais rien
+   ne les réunissait, donc **aucune** lecture d'Orion n'arrivait jamais dans VRM. Les annonces mises en ligne depuis la
+   dernière lecture complète (faite sur l'ordinateur) manquaient.
+2. La lecture active d'Orion passe par le **relais de la page** (pas de monde MAIN). iOS gèle l'onglet passé derrière :
+   chaque requête attendait 25 s pour rien, le dressing n'était pas lu, et rien ne le disait (aucun compteur).
+
+**Le correctif (5.648.0).**
+- `<dressing-pages>` (background.js) : les pages d'**une même lecture** (même total, même nombre de pages, même taille, même
+  ordre, aucune autre clé dans l'adresse) sont gardées dans `chrome.storage.local` (`vrmDressingPages`, 10 min, §4.9). Quand
+  **toutes** les pages 1…N sont là, chacune avec exactement le nombre attendu, sans un identifiant en double, et que l'union
+  atteint le total annoncé par Vinted, la liste est **complète** et fait foi (comme `dressingCompletFaitFoi`) ; sinon rien
+  n'est écrit (la liste rangée reste : une lecture partielle ne cache jamais une annonce). Page relue autrement, doublon,
+  total qui change ⇒ on repart de zéro ; adresse filtrée (`status=…`, recherche) ⇒ jamais assemblée. Le compte de l'onglet
+  est relu juste avant d'écrire (garde de la capture). Règle pure : `assemblerPagesDressing`.
+- `relaisPret` : par le relais, la série ne part que si la page **répond et se voit** (`canalEtat` de content.js dit
+  maintenant `visible`) ; muette ⇒ **aucune requête** chez Vinted (`lecture_relais_muet`).
+- Une page partielle de SON dressing arrivée par le relais ⇒ relecture demandée (`retourSurVinted` : 3 min, budget de
+  lecture, file Vinted, compte de l'onglet). Chrome (monde MAIN) : inchangé.
+- Compteurs publiés par appareil (`ext_appareil_{id}.diag`, préfixe `lecture_`) : `lecture_dressing_pages_*`
+  (`range`, `ajoute`, `mouvant`, `doublon`, `total`), `lecture_relais_pret|muet|passu`, `lecture_dressing_echec_<statut>[_relais]`,
+  `lecture_profil_echec[_relais]`, `lecture_dressing_relecture_demandee` — la prochaine mesure dira ce que fait SON Orion.
+- Garde-fous inchangés : une requête à la fois, pause 403/429, budget de lecture, compte de l'onglet, profil = dressing du
+  compte (jamais celui d'un autre membre). Aucune capacité nouvelle dans `EXT_CAPACITES` (l'app ne promet rien de plus).
+
+**Preuves.** `scripts/audit-orion-annonces.cjs` (vrai `background.js` en Orion : `__vrmOrionCompat`, ni `scripting` ni
+`alarms`) — 95 annonces inventées sur 5 pages de 20 dans le désordre ⇒ les 95 rangées, les 17 neuves comprises, la liste
+d'avant entière avant la dernière page ; liste qui bouge, doublon, filtre ⇒ rien ; relais vivant ⇒ 95 rangées sur 2 pages ;
+page gelée ou cachée ⇒ 0 requête ; relecture demandée sur Orion, rien sur Chrome. 19 verts ; **11 rouges sur `main` d'avant**
+(`--src`) ; `--prouve` : 6/6 mutations rouges. Verts aussi : audit-moisson-dressing, audit-extension-navigateurs,
+audit-enligne, audit-bilan-lecture, audit-garde-fous-capture, audit-extension-zip, orion-base-validee, orion-paquet.
+
+**Pas vérifiable d'ici** : un vrai iPhone. Reste ouvert : pourquoi exactement le relais se taisait à 18:20 (gel de l'onglet,
+le plus probable) — les compteurs ci-dessus le diront. Un dressing de plus de 3 000 articles ou 60 pages n'est pas assemblé.
+**Geste de Julien** : installer 5.648.0 sur Orion (`VRM-Orion-dossier.zip`), ouvrir son dressing et le faire défiler
+jusqu'en bas une fois.
+
+## Ligne de la table §8 de CLAUDE.md déplacée le 14 déc. (telle quelle, CLAUDE.md sous 60 Ko)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `favorispilote` | `distFavorisPilote` | **5.560.0** (6 déc.) | Favoris pilotés depuis VRM : commande `favorisPilote` (pause, reprendre, arreter = les gestes de la fenêtre) ; l'envoi publié dans la présence (`favoris`) ; Messages → Favoris — `historique-favoris-messages.md` |
+
+## 16 déc. 2026 — « Valider » refusé ou sans réponse : la paire reste finissable (ext. 5.666)
+
+Défaut trouvé par une vérification indépendante de la 5.664 (`reprendreRepub`, branche « valider ») : quand la suppression de
+l'ancienne échouait pendant SA validation, la paire restait coincée — `envoi` jamais effacé au refus (403/429), SA validation
+(`publier`) jamais gardée au « peut-être » (5xx, pas de réponse). L'app proposait encore « Valider », l'extension refusait ;
+au 5xx l'ancienne pouvait être partie sans que le brouillon parte. Corrigé :
+- refus (403/429) : `envoi: null` — l'ancienne est toujours en ligne, le brouillon attend SA prochaine validation ;
+- « peut-être » (5xx, rien) : SA validation gardée (`publier: true, attente: false`) ⇒ le geste dit est « Reprendre », qui RELIT
+  l'ancienne : partie (404) ⇒ le brouillon en ligne ; toujours là ⇒ retirée d'abord, PUIS le brouillon ; relecture sans
+  réponse ⇒ rien ne part, la raison est dite. Jamais deux annonces en ligne pour une paire, jamais zéro.
+- l'app (`src/agir/BrouillonsAValider.jsx`) : un geste en vol (`envoi`) n'est plus « à valider » — la même règle que `etatRepub`.
+Preuve : `scripts/audit-repub-valider-refus.cjs` (10/10 ; 9 rouges sur `main` à a686f1e073 ; trois mutations attrapées).

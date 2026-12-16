@@ -22,12 +22,20 @@ import { Glyphe } from '../natif/icones.jsx';
 import { Plaque } from '../natif/Plaque.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
-import { ETATS_DEPOT } from '../depot/regles.js';
+import { ETATS_DEPOT, COLIS_DEPOT, couleursDe, manquesDepot } from '../depot/regles.js';
+// (16 déc., fiche-sites) La catégorie se CHOISIT dans l'arbre réel de chaque site (plus rien à écrire), et « Sur chaque site ».
+import { FeuilleArbre } from '../publier/ChoixArbre.jsx';
+import { SectionSites, useArbreSite } from '../publier/FicheSites.jsx';
+import { choixFeuille, vintedDepuisChoix } from '../publier/arbres.js';
+import { useCategoriesVinted, chercherCategories, normCategorie } from '../publier/categoriesVinted.js';   // (15 déc.) TOUTES les catégories de Vinted, et la grille de tailles de chacune
 import { motsNavigateur } from '../navigateurExtension.js';
+import { lazySur } from '../chargementSur.js';
 import { regrouper, signatureCouleurs, heureExif, deplacerPhoto, separerPhoto, retirerPhoto, fusionner, accepter, aRevoir } from './paquets.js';
 import PublierAtelier from './Publier.jsx';
+import { useFeuilleReprise } from '../reprise/useReprise.js';   // (15 déc.) l'article en préparation revient après un rechargement
 // (11 déc., studio-photo-11dec) LE STUDIO : le viseur, l'enregistrement du dossier, la gravure du filigrane, le choix d'un dossier.
 import { Viseur, FeuilleEnregistrer, Gravure, Parcours, ChoixDossier, cameraPossible } from './Studio.jsx';
+const MesArticles = lazySur(() => import('./Articles.jsx'));   // (14 déc.) « Mes articles », chargé à la demande
 import { garderPrises, lirePrises, effacerPrises } from './reprise.js';
 import { vuesPour } from '../photosGuidees.js';
 import { CLE_JE_VENDS, lireReglageJeVends, vendReel } from '../profilVendeur.js';
@@ -38,6 +46,11 @@ const CLE_IA_VUE = 'vrm_atelier_ia_vue';      // le guidage de l'IA déjà montr
 const COULEURS = ['Blanc', 'Noir', 'Gris', 'Beige', 'Bleu', 'Rouge', 'Vert', 'Rose', 'Marron', 'Multicolore'];
 const MARQUES_BASE = ['Nike', 'Adidas', 'New Balance', 'Asics', 'Jordan', 'Puma', 'Salomon'];
 const TAILLES_BASE = ['42', '43', '41', '44', '40', '45', '39', '38', '46'];
+// (14 déc., publier-article) Ce que Vinted demande aussi : la catégorie (le chemin de SES fiches d'abord), la matière. Des PROPOSITIONS :
+// la catégorie exacte de chaque site se choisit dans l'arbre servi par CE site (« Catégorie à choisir · Choisir »), jamais devinée.
+// VRM sert tous les vendeurs : hors Sneakers, aucune proposition de chaussure — SES chemins seulement, puis l'arbre de chaque site.
+const categoriesBase = () => (vendReel() === 'sneakers' ? ['Hommes › Chaussures › Baskets', 'Femmes › Chaussures › Baskets', 'Hommes › Chaussures › Bottes', 'Femmes › Chaussures › Bottes', 'Enfants › Chaussures'] : []);
+const MATIERES_BASE = ['Cuir', 'Daim', 'Toile', 'Synthétique', 'Mesh', 'Nubuck', 'Caoutchouc'];
 const ETAPES_UNE = ['photos', 'marquage', 'marquees', 'fiche', 'fin'];
 
 const vuesDuVendeur = () => { let r = null; try { r = JSON.parse(localStorage.getItem(CLE_JE_VENDS) || 'null'); } catch (_) { r = null; } return vuesPour({ vend: vendReel(), categories: lireReglageJeVends(r).categories }); };
@@ -197,30 +210,44 @@ function Importer({ ouverte, onFermer, onFichiers }) {
 }
 
 // ── LA FICHE (A7 / A8 / O1 / O2) ────────────────────────────────────────────────────────────────────────────────────
-function puces(M, champ, saisi) {
+function puces(M, champ, saisi, categorie = '') {
   let fiches = []; try { fiches = Object.values(M.load('vrm_fiches_neuves', {}) || {}); } catch (_) { fiches = []; }
   const freq = (l) => { const m = new Map(); for (const x of l) { const s = String(x || '').trim(); if (s) m.set(s, (m.get(s) || 0) + 1); } return [...m.entries()].sort((a, b) => b[1] - a[1]).map((x) => x[0]); };
   const filtre = (l) => { const q = String(saisi || '').trim().toLowerCase(); const u = [...new Set(l)]; return (q ? u.filter((x) => x.toLowerCase().startsWith(q) && x.toLowerCase() !== q) : u).slice(0, 6); };
   if (champ === 'marque') return filtre([...freq(fiches.map((f) => f.marque)), ...MARQUES_BASE]);
   if (champ === 'modele') return filtre(freq(fiches.map((f) => f.modele || '')));
-  if (champ === 'taille') return filtre([...freq(fiches.map((f) => f.taille)), ...TAILLES_BASE]);
+  // (15 déc.) Les tailles proposées : celles de SES articles de la MÊME catégorie ; les pointures seulement pour des chaussures.
+  if (champ === 'taille') { const c = normCategorie(categorie); if (!c) return vendReel() === 'sneakers' ? filtre([...freq(fiches.map((f) => f.taille)), ...TAILLES_BASE]) : []; return filtre([...freq(fiches.filter((f) => normCategorie(f.categorie) === c).map((f) => f.taille)), ...(/chaussure/.test(c) ? TAILLES_BASE : [])]); }
   if (champ === 'etat') return filtre(ETATS_DEPOT.slice());
-  if (champ === 'couleur') return filtre(COULEURS);
+  if (champ === 'couleur' || champ === 'couleur2') return filtre(COULEURS);
+  if (champ === 'categorie') return filtre([...freq(fiches.map((f) => f.categorie)), ...categoriesBase()]);
+  if (champ === 'matiere') return filtre([...freq(fiches.map((f) => (Array.isArray(f.matieres) ? f.matieres[0] : ''))), ...MATIERES_BASE]);
   return [];
 }
+const titreRegle = (v) => (v.modele && v.marque && !v.modele.toLowerCase().startsWith(v.marque.toLowerCase()) ? v.marque + ' ' + v.modele : v.modele || v.marque || '').trim();
 const descriptionRegle = (v) => {
   const t = [v.marque, v.modele].filter(Boolean).join(' ');
   if (!t) return '';
-  return [t + (v.couleur ? ' ' + v.couleur.toLowerCase() : '') + (v.taille ? ', ' + tr('atv.desc.taille', { t: v.taille }) : '') + (v.etat ? ', ' + v.etat.toLowerCase() : '') + '.', tr('atv.desc.envoi')].join(' ');
+  return [t + (v.couleur ? ' ' + v.couleur.toLowerCase() : '') + (v.matiere ? ', ' + v.matiere.toLowerCase() : '') + (v.taille ? ', ' + tr('atv.desc.taille', { t: v.taille }) : '') + (v.etat ? ', ' + v.etat.toLowerCase() : '') + '.', tr('atv.desc.envoi')].join(' ');
 };
 
 function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   const f0 = fiche || {};
-  const [v, setV] = React.useState(() => ({ marque: f0.marque || '', modele: f0.modele || '', taille: f0.taille || '', etat: f0.etat || '', couleur: (Array.isArray(f0.couleurs) && f0.couleurs[0]) || '', description: f0.description || '' }));
+  // (14 déc., publier-article) La fiche COMPLÈTE, comme le formulaire de Vinted : titre, description, catégorie, marque, taille,
+  // état, couleurs (deux au plus), matière, taille du colis. Un titre vide se bâtit (marque + modèle) ; rien n'est deviné ailleurs.
+  const [v, setV] = React.useState(() => ({ titre: f0.titre || '', marque: f0.marque || '', modele: f0.modele || '', taille: f0.taille || '', etat: f0.etat || '', couleur: couleursDe(f0)[0] || '', couleur2: couleursDe(f0)[1] || '',
+    categorie: f0.categorie || '', matiere: (Array.isArray(f0.matieres) && f0.matieres[0]) || '', colis: f0.colis || '', description: f0.description || '',
+    // (16 déc., fiche-sites) L'identifiant Vinted de la catégorie choisie, et SES choix pour les autres sites (catégorie + champs).
+    catalogId: f0.catalogId ? String(f0.catalogId) : '', sites: f0.sites && typeof f0.sites === 'object' && !Array.isArray(f0.sites) ? f0.sites : {} }));
+  const [arbreOuvert, setArbreOuvert] = React.useState(false);
+  const [arbreV, relireArbreV] = useArbreSite('vinted', M, arbreOuvert);
   const [incertains, setIncertains] = React.useState(() => new Set());
   const [ia, setIa] = React.useState({ etat: 'inconnu', image: false, guide: false, travail: false, dit: '' });
   const [texte, setTexte] = React.useState('');
   const [dit, setDit] = React.useState('');
+  // (15 déc., publier-prepare-robot) TOUTES les catégories : les feuilles du catalogue servi par Vinted (femmes, hommes, enfants,
+  // maison, électronique…) ; la taille se choisit dans la GRILLE de Vinted pour CETTE catégorie (S/M/L, pointures, aucune).
+  const CV = useCategoriesVinted([v.categorie]);
   const poser = (k, x) => { setV((o) => ({ ...o, [k]: x })); setIncertains((s) => { if (!s.has(k)) return s; const n = new Set(s); n.delete(k); return n; }); };
   // L'IA : seulement sur Chrome d'ordinateur, et seulement si l'API la dit disponible ici.
   React.useEffect(() => {
@@ -252,14 +279,26 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
   const iaLa = ordinateur && ia.etat !== 'absente' && ia.etat !== 'inconnu';
   const enregistrer = () => {
     const desc = String(v.description || '').trim() || descriptionRegle(v);
-    const titre = (v.modele && v.marque && !v.modele.toLowerCase().startsWith(v.marque.toLowerCase()) ? v.marque + ' ' + v.modele : v.modele || v.marque || '').trim();
-    const champs = { titre, modele: v.modele.trim(), marque: v.marque.trim(), taille: v.taille.trim(), etat: v.etat, couleurs: v.couleur ? [v.couleur] : [], description: desc };
+    const titre = String(v.titre || '').trim() || titreRegle(v);
+    const couleurs = [v.couleur, v.couleur2].map((c) => String(c || '').trim()).filter((c, i, l) => c && l.indexOf(c) === i).slice(0, 2);
+    const gT = CV.grilleDe(v.categorie);
+    const champs = { titre, modele: v.modele.trim(), marque: v.marque.trim(), taille: gT && gT.sansTaille ? '' : v.taille.trim(), etat: v.etat, couleurs, description: desc,
+      categorie: String(v.categorie || '').trim(), matieres: v.matiere.trim() ? [v.matiere.trim()] : [], ...(Object.prototype.hasOwnProperty.call(COLIS_DEPOT, v.colis) ? { colis: v.colis } : {}),
+      // (16 déc., fiche-sites) L'identifiant de la feuille de Vinted : celui du chemin EXACT (le même que le dépôt relira), jamais un autre.
+      catalogId: catExacte ? String(catExacte.id) : (CV.feuilles === null && v.categorie === f0.categorie ? String(f0.catalogId || '') : ''), sites: v.sites || {} };
     const ok = f0.id && typeof M.modifierArticleEnAttente === 'function' ? M.modifierArticleEnAttente(f0.id, champs) : false;
     if (!ok) { setDit(tr('atv.fiche.pasEnregistree')); return; }
     onFini({ ...f0, ...champs });
   };
+  // La catégorie : ce qu'il tape cherche dans TOUT le catalogue de Vinted (chaque mot dans le chemin) ; vide ⇒ ses habitudes.
+  const catExacte = CV.feuilles ? CV.feuilleDe(v.categorie) : null;
+  const catEtat = !String(v.categorie || '').trim() ? 'vide' : CV.feuilles === undefined ? 'lecture' : CV.feuilles === null ? 'pas-su' : catExacte ? 'exacte' : 'hors';
+  const suggCategorie = () => {
+    if (CV.feuilles && String(v.categorie || '').trim() && !catExacte) return chercherCategories(CV.feuilles, v.categorie, 8).map((f) => f.chemin);
+    return catExacte ? [] : puces(M, 'categorie', v.categorie);
+  };
   const ligne = (k, libelle, opts = {}) => {
-    const sugg = opts.puces === false ? [] : puces(M, k, v[k]);
+    const sugg = opts.puces === false ? [] : k === 'categorie' ? suggCategorie() : puces(M, k, v[k], v.categorie);
     const inc = incertains.has(k);
     return (
       <div className={'atv-champ' + (inc ? ' is-incertain' : '')} data-atv-champ={k} data-atv-incertain={inc ? '1' : undefined}>
@@ -267,15 +306,91 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
         <div className="atv-champ-val">
           {opts.long
             ? <textarea id={'atv-' + k} rows={4} value={v[k]} placeholder={descriptionRegle(v) || tr('atv.ph.description')} onChange={(e) => poser(k, e.target.value)}/>
-            : <input id={'atv-' + k} value={v[k]} placeholder={tr('atv.choisir')} onChange={(e) => poser(k, e.target.value)} inputMode={k === 'taille' ? 'decimal' : undefined} autoComplete="off"/>}
+            : <input id={'atv-' + k} value={v[k]} placeholder={k === 'titre' ? titreRegle(v) || tr('atv.choisir') : opts.facultatif ? tr('atv.facultatif') : tr('atv.choisir')} onChange={(e) => poser(k, e.target.value)} inputMode={k === 'taille' && /chaussure/.test(normCategorie(v.categorie)) ? 'decimal' : undefined} autoComplete="off" data-atv-saisie={k}/>}
           {inc ? <span className="atv-verifier" data-atv-a-verifier="">{tr('atv.aVerifier')}</span> : null}
           {sugg.length > 0 ? (
             <div className="atv-puces" role="group" aria-label={libelle}>
               {sugg.map((s) => <button key={s} type="button" className="atv-puce" onClick={() => poser(k, s)} data-atv-puce={k}>{s}</button>)}
             </div>) : null}
+          {opts.note ? <p className="atv-note atv-note-gauche" data-atv-note={k}>{opts.note}</p> : null}
         </div>
       </div>
     );
+  };
+  // La taille : la GRILLE servie par Vinted pour cette catégorie — une de ses tailles, ou « pas de taille » ; pas encore lue
+  // (l'extension la lit sur l'ordinateur, page « Vendre ») ⇒ saisie libre, que le dépôt reconnaîtra exactement ou demandera.
+  const ligneTaille = () => {
+    const g = catExacte ? CV.grilleDe(v.categorie) : null;
+    const lib = tr('atv.champ.taille');
+    if (g && g.sansTaille) return (
+      <div className="atv-champ" data-atv-champ="taille" data-atv-taille="sans">
+        <span className="atv-champ-lib">{lib}</span>
+        <div className="atv-champ-val"><p className="atv-note atv-note-gauche atv-taille-sans">{tr('atv.taille.sans')}</p></div>
+      </div>);
+    if (g && Array.isArray(g.options) && g.options.length) return (
+      <div className="atv-champ" data-atv-champ="taille" data-atv-taille="lue" data-atv-taille-n={g.options.length}>
+        <span className="atv-champ-lib" id="atv-taille-lib">{lib}</span>
+        <div className="atv-champ-val"><div className="atv-puces is-ligne" role="radiogroup" aria-labelledby="atv-taille-lib">
+          {g.options.map((o) => { const oui = normCategorie(o.t) === normCategorie(v.taille); return (
+            <button key={o.id + ':' + o.t} type="button" role="radio" aria-checked={oui} className={'atv-puce' + (oui ? ' is-choisie' : '')} onClick={() => poser('taille', o.t)} data-atv-taille-option={o.t}>{o.t}</button>); })}
+        </div></div>
+      </div>);
+    const etat = catEtat === 'exacte' ? (g === undefined ? 'lecture' : 'pas-lue') : catEtat === 'hors' || catEtat === 'vide' ? 'categorie' : catEtat;
+    return <div data-atv-taille={etat} style={{ display: 'contents' }}>{ligne('taille', lib, { note: etat === 'pas-lue' ? tr('atv.taille.pasLue') : etat === 'categorie' ? tr('atv.taille.categorie') : null })}</div>;
+  };
+  // (16 déc., fiche-sites) LA CATÉGORIE SE CHOISIT, ELLE NE S'ÉCRIT PLUS : une rangée qui ouvre l'arbre servi par Vinted (catégorie →
+  // sous-catégorie → …, recherche dans tout l'arbre). Ses catégories récentes (des feuilles EXACTES du catalogue) restent en puces.
+  const ligneCategorie = () => {
+    const lib = tr('atv.champ.categorie');
+    const recentes = !catExacte && CV.feuilles ? puces(M, 'categorie', '').filter((c) => CV.feuilleDe(c)).slice(0, 4) : [];
+    return (
+      <div data-atv-cat={catEtat} style={{ display: 'contents' }}>
+        <div className="atv-champ" data-atv-champ="categorie">
+          <span className="atv-champ-lib" id="atv-categorie-lib">{lib}</span>
+          <div className="atv-champ-val">
+            <button type="button" className={'atv-choix' + (v.categorie ? '' : ' is-vide')} onClick={() => setArbreOuvert(true)} aria-labelledby="atv-categorie-lib atv-categorie-val" data-atv-choisir="categorie">
+              <span id="atv-categorie-val" className="atv-choix-val">{v.categorie ? String(v.categorie).replace(/\s*>\s*/g, ' › ') : tr('atv.choisir')}</span><Glyphe nom="chevron" taille={14}/>
+            </button>
+            {recentes.length ? <div className="atv-puces" role="group" aria-label={lib}>{recentes.map((c) => <button key={c} type="button" className="atv-puce" onClick={() => { const f = CV.feuilleDe(c); poser('categorie', f.chemin); setV((o) => ({ ...o, catalogId: String(f.id) })); }} data-atv-puce="categorie">{c}</button>)}</div> : null}
+            {catEtat === 'hors' ? <p className="atv-note atv-note-gauche" data-atv-note="categorie">{tr('atv.cat.hors')}</p> : null}
+          </div>
+        </div>
+      </div>);
+  };
+  // (16 déc., fiche-sites) L'état, les couleurs, la matière : un toucher dans la liste (plus rien à écrire). Une valeur posée
+  // avant (l'IA, une ancienne fiche) qui n'est pas dans la liste reste montrée, choisie, pour qu'il la remplace d'un toucher.
+  const lignePuces = (k, lib, options, { facultatif = false } = {}) => {
+    const inc = incertains.has(k);
+    const l = v[k] && !options.some((o) => normCategorie(o) === normCategorie(v[k])) ? [v[k], ...options] : options;
+    return (
+      <div className={'atv-champ' + (inc ? ' is-incertain' : '')} data-atv-champ={k} data-atv-incertain={inc ? '1' : undefined}>
+        <span className="atv-champ-lib" id={'atv-' + k + '-lib'}>{lib}</span>
+        <div className="atv-champ-val"><div className="atv-puces is-ligne" role="radiogroup" aria-labelledby={'atv-' + k + '-lib'}>
+          {l.map((o) => { const oui = normCategorie(o) === normCategorie(v[k]); return (
+            <button key={o} type="button" role="radio" aria-checked={oui} className={'atv-puce' + (oui ? ' is-choisie' : '')} onClick={() => poser(k, oui && facultatif ? '' : o)} data-atv-puce={k} data-atv-valeur={o}>{o}</button>); })}
+        </div>
+        {inc ? <span className="atv-verifier atv-verifier-puces" data-atv-a-verifier="">{tr('atv.aVerifier')}</span> : null}
+        {facultatif && !v[k] ? <p className="atv-note atv-note-gauche">{tr('atv.facultatif')}</p> : null}</div>
+      </div>);
+  };
+  // « Sur chaque site » : l'état de Vinted (la règle du dépôt, la grille de SA catégorie) et le premier champ qui manque.
+  const nPh = (f0.depot && Array.isArray(f0.depot.photos) ? f0.depot.photos.length : 0) || (Array.isArray(f0.vignettes) ? f0.vignettes.length : 0) || (Array.isArray(f0.empreintes) ? f0.empreintes.length : 0) || 1;
+  const ficheVue = { ...f0, titre: String(v.titre || '').trim() || titreRegle(v), description: String(v.description || '').trim() || descriptionRegle(v), categorie: v.categorie, marque: v.marque, taille: v.taille, etat: v.etat,
+    couleurs: [v.couleur, v.couleur2].filter(Boolean), colis: v.colis };
+  const mV = manquesDepot(ficheVue, nPh, 'publier', (catExacte && CV.grilleDe(v.categorie)) || null).manque;
+  const vintedEtat = { pret: !mV.length, manque: mV, nom: mV.length ? tr('atvp.champ.' + mV[0]) : '', chemin: v.categorie ? String(v.categorie).replace(/\s*>\s*/g, ' › ') : '' };
+  const versVinted = () => {
+    const k = mV[0];
+    if (!k || k === 'categorie') { setArbreOuvert(true); return; }
+    const champ = k === 'couleurs' ? 'couleur' : k;
+    try { const e = document.querySelector(`[data-atv-champ="${champ}"]`); if (e) { e.scrollIntoView({ block: 'center', behavior: 'smooth' }); const i = e.querySelector('input, textarea, button'); if (i) i.focus({ preventScroll: true }); } } catch (_) {}
+  };
+  const choisirVinted = (id) => {
+    const c = arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, id, arbreV.at) : null;
+    const vd = vintedDepuisChoix(c);
+    if (!vd) return;
+    poser('categorie', vd.categorie); setV((o) => ({ ...o, catalogId: vd.catalogId }));
+    setArbreOuvert(false);
   };
   const titreSous = v.modele ? [v.modele, v.taille].filter(Boolean).join(' · ') : tr('atv.fiche.touche');
   return (
@@ -301,16 +416,28 @@ function Fiche({ M, fiche, photo, ordinateur, onFermer, onFini }) {
             <div className="atv-carte atv-champs">
               {ligne('marque', tr('atv.champ.marque'))}
               {ligne('modele', tr('atv.champ.modele'))}
-              {ligne('taille', tr('atv.champ.taille'))}
-              {ligne('etat', tr('atv.champ.etat'))}
-              {ligne('couleur', tr('atv.champ.couleur'))}
+              {ligne('titre', tr('atv.champ.titre'), { puces: false })}
+              {ligneCategorie()}
+              {ligneTaille()}
+              {lignePuces('etat', tr('atv.champ.etat'), ETATS_DEPOT.slice())}
+              {lignePuces('couleur', tr('atv.champ.couleur'), COULEURS)}
+              {lignePuces('couleur2', tr('atv.champ.couleur2'), COULEURS.filter((c) => c !== v.couleur), { facultatif: true })}
+              {lignePuces('matiere', tr('atv.champ.matiere'), MATIERES_BASE, { facultatif: true })}
+              <div className="atv-champ" data-atv-champ="colis">
+                <span className="atv-champ-lib" id="atv-colis-lib">{tr('atv.champ.colis')}</span>
+                <div className="atv-champ-val"><div className="atv-puces is-ligne" role="radiogroup" aria-labelledby="atv-colis-lib">
+                  {Object.keys(COLIS_DEPOT).map((c) => <button key={c} type="button" role="radio" aria-checked={v.colis === c} className={'atv-puce' + (v.colis === c ? ' is-choisie' : '')} onClick={() => poser('colis', c)} data-atv-colis={c}>{tr('atvp.colis.' + c)}</button>)}
+                </div></div>
+              </div>
               {ligne('description', tr('atv.champ.description'), { long: true, puces: false })}
             </div>
+            <SectionSites M={M} sites={v.sites} onSites={(site, part) => setV((o) => ({ ...o, sites: { ...(o.sites || {}), [site]: part } }))} vinted={vintedEtat} onVinted={versVinted}/>
             {dit ? <p className="atv-dit" role="status">{dit}</p> : null}
           </div>
         </div>
       </div>
       <div className="atv-pied"><Pilule plein onClick={enregistrer} attrs={{ 'data-atv-continuer': 'fiche' }}>{tr('atv.continuer')}</Pilule></div>
+      {arbreOuvert ? <FeuilleArbre site="vinted" etat={arbreV} choisi={catExacte && arbreV && arbreV.arbre ? choixFeuille(arbreV.arbre, String(catExacte.id), arbreV.at) : null} onChoisir={choisirVinted} onFermer={() => setArbreOuvert(false)} onReessayer={relireArbreV}/> : null}
       {ia.guide ? (
         <div className="atv-feuille-couche atv-centre" data-atv-ia-guide="">
           <div className="atv-voile" aria-hidden="true"/>
@@ -349,6 +476,9 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   const [creation, setCreation] = React.useState({ fait: 0, total: 0 });
   const [creees, setCreees] = React.useState([]);            // [{ fiche, n, couv }]
   const [ficheOuverte, setFicheOuverte] = React.useState(null);   // la fiche à remplir (et d'où l'on vient)
+  // (15 déc., publier-prepare-robot) L'article en préparation (l'écran « fiche ») est noté par SON id : un rechargement le
+  // rouvre (src/reprise/, App.jsx `HoteAtelierVente`) ; fermé, il est oublié. Rien n'est rejoué, rien n'est deviné.
+  useFeuilleReprise('atelier-article', ouverte && etape === 'fiche' && ficheOuverte && ficheOuverte.fiche && ficheOuverte.fiche.id ? { id: String(ficheOuverte.fiche.id) } : null);
   const [raison, setRaison] = React.useState('');
   const [glisseVers, setGlisseVers] = React.useState('');    // (ordinateur) le paquet survolé pendant un glisser
   // (11 déc., studio-photo-11dec) le viseur, la feuille « Enregistrer », les photos filigranées au fil des poses (la gravure).
@@ -416,7 +546,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   React.useEffect(() => { if (ouverte && depart && depart.appareil && cameraPossible()) setViseur(true); }, [ouverte, depart]);
   // La REPRISE : les photos d'une séance interrompue (app fermée) reviennent dans le studio, telles quelles.
   React.useEffect(() => {
-    if (!ouverte || (depart && (depart.fichiers || depart.ficheId || depart.publier))) return undefined;
+    if (!ouverte || (depart && (depart.fichiers || depart.ficheId || depart.publier || depart.articles))) return undefined;
     let vivant = true;
     lirePrises().then((l) => { if (vivant && Array.isArray(l) && l.length && !refPhotos.current.length) { setRepris(l.length); ajouter(l.map((x) => x.blob), { unArticle: true }); } }, () => {});
     return () => { vivant = false; };
@@ -424,13 +554,38 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
   React.useEffect(() => { if (ouverte && etape === 'photos') garderPrises(photos.map((p) => ({ cle: p.cle, blob: p.source }))); }, [photos, etape, ouverte]);
   // « Publier » (le « + ») : il CHOISIT un dossier enregistré ; la fiche se remplit là, et seulement là.
   React.useEffect(() => { if (ouverte && depart && depart.publier) setEtape('dossiers'); }, [ouverte, depart]);
+  // (14 déc., filigrane-dossiers) « Mes articles » (le « + ») : les dossiers du studio, par article, et où chacun est publié.
+  React.useEffect(() => { if (ouverte && depart && depart.articles) setEtape('articles'); }, [ouverte, depart]);
   // « Remplir » d'une fiche déjà créée.
   React.useEffect(() => {
-    if (!ouverte || !depart || !depart.ficheId || !M) return;
+    if (!ouverte || !depart || !depart.ficheId || !M || depart.articles) return;   // (14 déc.) « Voir le dossier » : Mes articles, la rangée amenée en vue
     const f = (M.load('vrm_fiches_neuves', {}) || {})[depart.ficheId];
     if (f && (depart.vue === 'publication' || depart.vue === 'ou-vendre')) { setCree({ fiche: f, numero: f.numero, finales: [], marquees: !!f.marquees, photosOk: true }); setEtape(depart.vue === 'publication' ? 'publication' : 'fin'); return; }   // (9 déc.) la reprise d'une publication
+    // (14 déc., publier-article) « Publier » d'un article pas encore posté : la fiche COMPLÈTE (ses photos du dossier), puis « Où vendre ».
+    if (f && depart.vue === 'publier') {
+      setCree({ fiche: f, numero: f.numero, finales: [], marquees: !!f.marquees, photosOk: true });
+      setFicheOuverte({ fiche: f, photo: '', retour: 'fin' }); setEtape('fiche');
+      import('../studioPhoto.js').then((m) => m.lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero))).then((x) => {
+        const finales = x && Array.isArray(x.photos) ? x.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : [];
+        if (!finales.length) return;
+        setCree((c) => (c && c.fiche && c.fiche.id === f.id ? { ...c, finales } : c));
+        setFicheOuverte((o) => (o && o.fiche && o.fiche.id === f.id ? { ...o, fiche: { ...o.fiche, vignettes: finales }, photo: finales[0] } : o));
+      }, () => {});
+      return;
+    }
     if (f) { setFicheOuverte({ fiche: f, photo: '', retour: 'fermer' }); setEtape('fiche'); }
   }, [ouverte, depart, M]);
+  // (15 déc., publier-prepare-robot) « Il manque : la taille » : la fiche s'ouvre SUR ce champ (amené en vue, le curseur dedans).
+  React.useEffect(() => {
+    const k = ouverte && depart && depart.ficheId ? String(depart.champ || '') : '';
+    if (!k) return undefined;
+    const t = setTimeout(() => { try {
+      const el = document.querySelector(`[data-atv-champ="${k === 'couleurs' ? 'couleur' : k}"]`) || document.querySelector(`[data-atv-champ^="${k}"]`) || document.querySelector(`[data-atvp-${k}]`);
+      if (!el) return; el.scrollIntoView({ block: 'center' }); el.setAttribute('data-atv-vise', '');
+      const c = el.querySelector('input, select, textarea, button'); if (c) c.focus({ preventScroll: true });
+    } catch (_) {} }, 450);
+    return () => clearTimeout(t);
+  }, [ouverte, depart]);
 
   const ranger = (de, vers) => setPhotos((o) => { const l = o.slice(); const [x] = l.splice(de, 1); l.splice(vers, 0, x); refPhotos.current = l; return l; });
   // (10 déc., plus-photos) Une photo ratée se relance d'un toucher ; « Reprendre » remplace la photo montrée À SA PLACE (même rang,
@@ -467,7 +622,7 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
     const finales = Array.isArray(r.finales) && r.finales.length ? r.finales : prets.map((p) => p.img);
     const marquees = !!(r.fiche && r.fiche.marquees);
     setMarque({ fait: marquees ? finales.length : 0, total: finales.length, numero: r.numero });
-    setCree({ fiche: r.fiche, numero: r.numero, finales, marquees, photosOk: r.photosOk !== false });
+    setCree({ fiche: r.fiche, numero: r.numero, finales, marquees, marquer, photosOk: r.photosOk !== false });
     effacerPrises();
     // Sans filigrane (SON réglage « Marquer mes photos » éteint) : aucune gravure à montrer — jamais une animation d'une marque absente.
     if (!marquees) setEtape('marquees');
@@ -603,7 +758,8 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
                 {cree && cree.marquees ? <span className="stu-mini-plaque" aria-hidden="true">{cree.numero}</span> : null}
               </span>))}
           </div>
-          <Parcours numero={cree ? cree.numero : ''} par={cree && cree.fiche && cree.fiche.numeroPar === 'moi' ? 'moi' : (cree && cree.fiche && cree.fiche.numeroPar) || 'vrm'} faites={cree && cree.marquees ? imgs.length : 0} total={imgs.length} quand={quand}/>
+          <Parcours numero={cree ? cree.numero : ''} par={cree && cree.fiche && cree.fiche.numeroPar === 'moi' ? 'moi' : (cree && cree.fiche && cree.fiche.numeroPar) || 'vrm'} faites={cree && cree.marquees ? imgs.length : 0} total={imgs.length} quand={quand}
+            filigrane={!cree || cree.marquees || !imgs.length ? '' : cree.marquer === false ? 'eteint' : 'rate'}/>
           {cree && !cree.marquees ? <p className="atv-dit" role="status" data-atv-sans-marque="">{tr('atv.sansMarque')}</p> : null}
           {cree && cree.photosOk === false ? <p className="atv-dit" role="status" data-stu-photos-pas-ecrites="">{tr('stu.photosPasEcrites')}</p> : null}
           {sortie === 'rate' ? <p className="atv-dit" role="status">{tr('ea.photosPasSorties')}</p> : null}
@@ -628,6 +784,20 @@ export default function AtelierVente({ M, ouverte, onFermer, depart = null }) {
           <Titre titre={tr('stu.publierTitre')} sous={tr('stu.publierSous')}/>
           <ChoixDossier M={M} onChoisir={choisir} onAutreSite={() => { fermer(); setTimeout(() => { try { window.dispatchEvent(new CustomEvent('vrm:publier-ailleurs', { detail: {} })); } catch (_) {} }, 0); }}/>
           {raison ? <p className="atv-dit" role="status">{raison}</p> : null}
+        </div>
+      </div>);
+  } else if (etape === 'articles') {
+    const ouvrirArticle = async (f) => {
+      let finales = [];
+      try { const { lireStudioTout } = await import('../studioPhoto.js'); const x = await lireStudioTout(M.STUDIO_BASE, M.cleNum(f.numero)); finales = x && Array.isArray(x.photos) ? x.photos.map((p) => p && p.img).filter((u) => typeof u === 'string') : []; } catch (_) { finales = []; }
+      setCree({ fiche: f, numero: f.numero, finales, marquees: !!f.marquees, photosOk: true }); setEtape('publication');
+    };
+    corps = (
+      <div className="atv-ecran stu-ecran" data-atv-ecran="articles">
+        <div className="atv-defile">
+          <Tete onFermer={fermer}/>
+          <Titre titre={tr('ata.titre')} sous={tr('ata.sous')}/>
+          <React.Suspense fallback={null}><MesArticles M={M} onOuvrir={ouvrirArticle} enVue={(depart && depart.articles && depart.ficheId) || ''}/></React.Suspense>
         </div>
       </div>);
   } else if (etape === 'galerie') {

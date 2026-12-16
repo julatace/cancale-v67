@@ -8,6 +8,8 @@ export default {
   "arq.t.vendu": "Wie viel habe ich verkauft?",
   "arq.t.gagne": "Wie viel habe ich verdient?",
   "arq.t.declare": "Wie viel melde ich?",
+  "arq.declare.pourquoi": "Der Monat zählt die in diesem Monat abgeschlossenen Verkäufe. Überweisungen an deine Bank zählen nicht.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.auMoins": "„Mindestens“: Einige Verkäufe sind noch nicht datiert.",   // (15 déc., dates-argent) seulement quand le chiffre est un « au moins »
   "arq.t.attends": "Wie viel kommt noch?",
   "arq.sixMois": "Monat für Monat",
   "arq.venduEn": "Verkauft im {mois}, am Verkaufstag",
@@ -56,7 +58,8 @@ export default {
   "sg.benef.titre": "Gewinn",
   "sg.benef.couv": "Einkaufspreis bekannt {k}/{n}",
   "sg.benef.aucun": "Kein bekannter Einkaufspreis in diesen Monaten.",
-  "sg.benef.note": "Verkäufe mit bekanntem Einkaufspreis, nach Auszahlungsmonat.",
+  "sg.benef.note": "Verkäufe mit bekanntem Einkaufspreis, im Monat des Geldeingangs.",
+  "sg.benef.auPlus": {"one": "{v} Verkauf mit unbestätigten Gebühren: der Gewinn kann niedriger sein.", "other": "{v} Verkäufe mit unbestätigten Gebühren: der Gewinn kann niedriger sein."},
   "sg.benef.completer": "Einkaufspreise ergänzen",
   "sg.rythme.titre": "Tempo des Monats",
   "sg.rythme.memesJours": "{mois}, gleiche Tage",

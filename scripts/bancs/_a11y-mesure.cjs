@@ -9,6 +9,7 @@
 //     lien DANS une phrase est exempté (2.5.5, « en ligne »).
 //   · nomsVides : l'arbre d'accessibilité de Chrome (CDP), contrôles sans nom.
 //   · sequenceTab : N appuis sur Tab, l'élément actif à chaque arrêt (taille, contour visible).
+//     Un champ de recherche : le contour est celui de SA pilule (focus-within), un seul (voir sequenceTab).
 // ════════════════════════════════════════════════════════════════════════════
 const SEL_FOCUS = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
 
@@ -131,9 +132,20 @@ async function sequenceTab(pg, n = 45) {
     seq.push(await pg.evaluate(() => {
       const e = document.activeElement; if (!e || e === document.body) return { body: true };
       const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
-      const contour = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 1) || (cs.boxShadow && cs.boxShadow !== 'none')
-        || !!(e.closest('label') && getComputedStyle(e.closest('label')).outlineStyle !== 'none');
-      return { tag: e.tagName.toLowerCase(), cls: typeof e.className === 'string' ? e.className : '', nom: (e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30),
+      const propre = (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 1) || (cs.boxShadow && cs.boxShadow !== 'none');
+      // (14 déc., PR champ-recherche-un-contour) La zone de saisie d'un CHAMP DE RECHERCHE porte son anneau sur sa PILULE
+      // (`:focus-within`, loupe comprise), jamais sur elle-même : un seul contour par arrêt. Le contour de la pilule compte
+      // s'il est un contour (outline) ou s'il CHANGE son ombre au focus (lue focalisée, puis au repos, puis le focus rendu) —
+      // une ombre de repos (le filet de la pilule) n'est pas un anneau. Deux anneaux (zone de saisie ET pilule) ⇒ pas de contour.
+      const pilule = e.matches('input') ? e.closest('.n-recherche, .vrm-champ-recherche, .vrm-ui-outils-champ') : null;
+      let contour, pil = null;
+      if (pilule) {
+        const pf = getComputedStyle(pilule), ombreFocus = pf.boxShadow, contourPil = pf.outlineStyle !== 'none' && parseFloat(pf.outlineWidth) >= 1;
+        e.blur(); const ombreRepos = getComputedStyle(pilule).boxShadow; e.focus({ preventScroll: true });
+        const anneauPil = contourPil || ombreFocus !== ombreRepos;
+        contour = (propre ? 1 : 0) + (anneauPil ? 1 : 0) === 1; pil = { propre: !!propre, anneauPil };
+      } else contour = propre || !!(e.closest('label') && getComputedStyle(e.closest('label')).outlineStyle !== 'none');
+      return { pil, tag: e.tagName.toLowerCase(), cls: typeof e.className === 'string' ? e.className : '', nom: (e.getAttribute('aria-label') || e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30),
         w: Math.round(r.width), h: Math.round(r.height), contour, rail: !!e.closest('.vrm-atelier-rail, .vrm-sidebar, [data-n-laterale]'), main: !!e.closest('main'), suggestion: !!e.closest('#vrm-recherche-resultats'), evitement: e.hasAttribute('data-aller-contenu') };
     }));
   }

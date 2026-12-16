@@ -12,6 +12,10 @@ import { exempleActif } from './modeExemple.js';
 // (src/toucherJuste.js) : posé AVANT l'app, en capture, il passe devant tous ses écouteurs.
 import { poserToucherJuste } from './toucherJuste.js';
 poserToucherJuste();
+// (12 déc., audit de prod) `fetch` ne demande plus rien hors de la politique de la page (`connect-src`) : la même
+// erreur que le navigateur, sans requête refusée ni plantage noté (src/lisibleParLaPage.js `poserGardeConnexion`).
+import { poserGardeConnexion } from './lisibleParLaPage.js';
+poserGardeConnexion();
 import { poserFormatsRapides } from './formatsRapides.js';
 poserFormatsRapides();
 // (20 nov., bugs-terrain) Les comparaisons de textes avec langue/options par un comparateur gardé (src/comparaisonsRapides.js).
@@ -19,6 +23,8 @@ import { poserComparaisonsRapides } from './comparaisonsRapides.js';
 poserComparaisonsRapides();
 // (19 nov.) Les drapeaux de racine (à la place des `:has()` portés par html, body, la coque) : posés avant le premier rendu.
 import './drapeauxRacine.js';
+import './natif/clavierMenus.js';   // (12 déc., lot accessibilite) les menus se parcourent aux flèches
+import './natif/fondInerte.js';   // (13 déc., cibles-entete) sous une feuille ou une page modale, la coque est inert + aria-hidden
 import { garderCodePartenaire, envoyerClicPartenaire } from './partenaires/lien.js';
 // (8 nov.) Les 30 dernières requêtes de la page (famille, code, durée — jamais une
 // adresse ni un contenu), pour « Signaler un problème » (src/lecturesRecentes.js).
@@ -144,6 +150,33 @@ function secondaireSur(charger, nom) {
 const PiluleMiseAJour = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PiluleMiseAJour })), 'PiluleMiseAJour');
 const AideInstallation = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.AideInstallation })), 'AideInstallation');
 const PushInstallee = secondaireSur(() => import('./AppInstallable.jsx').then((m) => ({ default: m.PushInstallee })), 'PushInstallee');   // (1er déc.) installée ⇒ les notifications en un toucher
+// (13 déc., fix-ci-budget) LES CARTES D'INSTALLATION NE SONT TÉLÉCHARGÉES QUE SI ELLES PEUVENT S'AFFICHER. Montées d'office,
+// elles tiraient à chaque ouverture leur morceau, leur feuille et le texte des CINQ langues (≈ 10 Ko compressés, banc
+// budget-vitesse : Ma journée « appareil neuf ») pour, le plus souvent, ne rien montrer. Chacune garde SA règle exacte
+// (src/aideInstallation.js) ; ici, une porte plus large qu'elle, qui ne dit jamais « non » à tort :
+//  · « Mettre à jour » : seulement quand une nouvelle version est annoncée (`vrm:maj-dispo`) ;
+//  · l'aide d'installation : un iPhone/iPod (la règle exacte y ajoute Safari) ou une invite Android reçue, jamais installée ;
+//  · les notifications de l'app installée : seulement installée (`standalone`, `fullscreen`, `minimal-ui` — src/guideIphone.js).
+const installeeIci = () => {
+  try {
+    if (window.navigator && window.navigator.standalone === true) return true;
+    if (typeof window.matchMedia === 'function') for (const m of ['standalone', 'fullscreen', 'minimal-ui']) if (window.matchMedia(`(display-mode: ${m})`).matches) return true;
+  } catch (_) {}
+  return false;
+};
+const iphoneIci = () => { try { return /\b(?:iPhone|iPod)\b/.test(String(navigator.userAgent || '')); } catch (_) { return false; } };
+function PorteInstallation({ children }) {
+  const [maj, setMaj] = React.useState(() => typeof window !== 'undefined' && !!window.__vrmMajDispo);
+  const [invite, setInvite] = React.useState(() => typeof window !== 'undefined' && !!window.__vrmInviteInstallation);
+  React.useEffect(() => {
+    const m = () => setMaj(true), i = () => setInvite(true);
+    window.addEventListener('vrm:maj-dispo', m); window.addEventListener('vrm:invite-installation', i);
+    if (window.__vrmMajDispo) setMaj(true); if (window.__vrmInviteInstallation) setInvite(true);
+    return () => { window.removeEventListener('vrm:maj-dispo', m); window.removeEventListener('vrm:invite-installation', i); };
+  }, []);
+  const installee = installeeIci();
+  return children({ maj, aide: !installee && (iphoneIci() || invite), installee });
+}
 import { decisionMaj, estSaisie, CLE_MAJ_REFUSEE } from './miseAJour.js';
 import { reserverMaVersion } from './reserveMorceaux.js';
 // Android (Chrome, Edge, Samsung) offre l'installation : gardée pour l'aide,
@@ -318,7 +351,7 @@ function Racine() {
   }
   return <>
     <React.Suspense fallback={<FondApp />}><App /></React.Suspense>
-    <PiluleMiseAJour /><AideInstallation actif={aUneSession()} /><PushInstallee actif={aUneSession()} />
+    <PorteInstallation>{(p) => <>{p.maj ? <PiluleMiseAJour /> : null}{p.aide ? <AideInstallation actif={aUneSession()} /> : null}{p.installee ? <PushInstallee actif={aUneSession()} /> : null}</>}</PorteInstallation>
   </>;
 }
 

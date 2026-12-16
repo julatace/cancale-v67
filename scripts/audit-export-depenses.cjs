@@ -73,7 +73,7 @@ async function verifier(EXP, ZIP, COMPTA) {
   dit(g('Leboncoin').montant === null && g('Leboncoin').sansMontant === 1, 'P3 Leboncoin sans montant lu ⇒ « — », pas 0 — ' + JSON.stringify(g('Leboncoin')));
   const somme = Math.round(P.reduce((t, x) => t + (x.montant || 0) * 100, 0)) / 100;
   dit(somme === 155.5, `P4 la somme des sites = le total des ventes (${somme})`);
-  dit(M.couvertureExport(d).some((c) => /Leboncoin : 1 vente versée au montant pas lu/.test(c)), 'P5 le montant pas lu NOMMÉ par site');
+  dit(M.couvertureExport(d).some((c) => /Leboncoin : 1 vente reçue au montant pas lu/.test(c)), 'P5 le montant pas lu NOMMÉ par site');
   dit(M.recuParPlateforme(null) === null, 'P6 ventes pas lues ⇒ null');
   // C
   const csv = M.csvExportComptable(d);

@@ -99,7 +99,7 @@ export function santeDesComptes({ lignes, comptes = [], appareils = [], pannes =
       arret = arretDeJauge(j, R[String(l.id)]);
     }
     const lu = l.plateforme === 'vinted' ? (ts(c.annoncesLu) || ts(l.lu)) : ts(l.lu);
-    const masque = String(l.bloque || '').startsWith('masqué');
+    const masque = !!l.masque;   // (15 déc.) le drapeau, pas le texte (traduit)
     const etat = arret ? 'arret'
       : panneDe.has(cle) ? 'panne'
       : l.etat === 'banni' ? 'banni'

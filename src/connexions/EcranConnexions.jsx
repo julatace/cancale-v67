@@ -113,7 +113,9 @@ function RangeeNavigateur({ n, maintenant, iciVrm, homonyme = false }) {
       note={lit.length ? lit.map((t, i) => <React.Fragment key={'lit-' + t}>{i ? ' · ' : ''}<span>{t}</span></React.Fragment>) : tr('cnx.lit.rien')}
       pied={p ? (
         <div className="cnx-probleme" data-cnx-probleme={p.code}>
-          <p className="cnx-phrase">{phrase}{p.at ? <span className="cnx-quand"> · {ilYa(p.at, maintenant)}</span> : null}</p>
+          {/* (14 déc., simplifier-reglages) Une version ancienne est déjà dite à droite (« 5.375.0 → 5.647.0 ») et par le bouton
+              « Mettre à jour » : la phrase qui le redisait se tait. Les autres problèmes gardent leur phrase. */}
+          {p.code !== 'version' ? <p className="cnx-phrase">{phrase}{p.at ? <span className="cnx-quand"> · {ilYa(p.at, maintenant)}</span> : null}</p> : null}
           {geste ? <Actions elements={[geste]} attrs={{ 'data-cnx-geste': p.geste }}/> : null}
         </div>
       ) : null}

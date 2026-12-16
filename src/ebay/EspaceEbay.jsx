@@ -86,13 +86,13 @@ function Groupe({ titre, n, lien, onLien, children, pied, large, attrs = {} }) {
 // Une partie que eBay n'a pas rendue : la raison, puis le geste (jamais un « 0 »).
 function Panne({ ko, onReconnecter, onReessayer }) {
   const r = (ko && ko.raison) || 'pas-su';
-  const cle = ['scope', 'signature', 'signature-refusee', 'injoignable', 'pas-lu', 'abonnement', 'not-connected', 'reconnecter'].includes(r) ? r : 'pas-su';
+  const cle = ['quota', 'scope', 'signature', 'signature-refusee', 'injoignable', 'pas-lu', 'abonnement', 'not-connected', 'reconnecter'].includes(r) ? r : 'pas-su';
   return (
     <div className="ebt-panne" data-ebt-panne={cle}>
       <span className="ebt-panne-texte">{tr('ebt.panne.' + cle)}</span>
       <span className="ebt-panne-geste">{tr('ebt.panne.' + cle + '.geste')}</span>
       {(cle === 'scope' || cle === 'reconnecter' || cle === 'not-connected') && onReconnecter ? <button type="button" className="ebt-lien" onClick={onReconnecter} data-ebt-reconnecter="">{tr('ebt.reconnecter')}</button>
-        : onReessayer && cle !== 'signature' ? <button type="button" className="ebt-lien" onClick={onReessayer}>{tr('ebt.reessayer')}</button> : null}
+        : onReessayer && cle !== 'signature' && cle !== 'quota' ? <button type="button" className="ebt-lien" onClick={onReessayer}>{tr('ebt.reessayer')}</button> : null}
     </div>
   );
 }
@@ -589,7 +589,7 @@ export function VersementsEbayJournee({ lire, onOuvrir, maintenant = Date.now() 
 // Aujourd'hui, Ventes, Messages et l'espace eBay : UNE carte quand eBay refuse la connexion (« Reconnecter »)
 // ou ne rend plus les commandes depuis 24 h (« Réessayer ») — la règle : src/ebay/santeConnexion.js. Rien quand
 // tout va bien ni quand l'état n'est pas su (« pas su » n'est pas une alerte). `lire()` rend la réponse `status`
-// (ou null) ; `onReconnecter` ouvre Réglages → Comptes eBay ; `onReessayer` relit eBay puis on relit l'état.
+// (ou null) ; `onReconnecter` ouvre Paramètres → Plateformes → Comptes eBay ; `onReessayer` relit eBay puis on relit l'état.
 export function CarteConnexionEbay({ lire, onReconnecter, onReessayer, maintenant }) {
   const [comptes, setComptes] = useState(undefined);
   const [enCours, setEnCours] = useState(false);

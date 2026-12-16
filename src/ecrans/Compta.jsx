@@ -4,7 +4,9 @@ import { PlaceRetenue } from '../PlaceRetenue.jsx';
 import { PlaceRobot } from '../robot/ici.jsx';   // (11 déc., robot-conseiller) la ligne du robot sous le titre
 import { useEnPreparation } from '../preparations.js';   // (24 nov., livrable-2) « Pas encore calculé » seulement quand c'est vrai
 import { LigneDatesVersement } from '../composants/LigneDatesVersement.jsx';
-import { useEtatDates, lectureDatesEnCours, comptesADater } from '../datesEtat.js';   // (12 déc.) « lecture en cours »   // (15 nov., 5.390) « Dates de versement : l’extension les récupère », aucun geste
+import { CaParAnnee } from '../composants/CaParAnnee.jsx';
+import { estimeSurMois } from '../estimationVersement.js';   // (13 déc.) l'estimation de la période, À CÔTÉ du montant à déclarer   // (13 déc.) ventes par année, estimation au mois de la vente
+import { useEtatDates, lectureDatesEnCours, comptesADater } from '../datesEtat.js';   // (12 déc.) « lecture en cours »   // (15 nov., 5.390) « Dates de réception : l’extension les récupère », aucun geste
 import '../natif/ecrans/argent-pont.css';   // (20 nov., lot argent-natif) titres des cartes d'avant au style §2 bis
 import { CLE_FOURNISSEURS, lireRegistre } from '../fournisseurs.js';
 import { motsVendeur } from '../profilVendeur.js';
@@ -47,7 +49,7 @@ import { rythmeChoisi, periodesUrssaf as periodesExportUrssaf, periodeUrssafParD
 import { justificatifsDuMois, pdfJustificatifsMois, nomFichierJustificatifs } from '../justificatifsAchat.js';   // (29 nov., lot achats-plus) le PDF des justificatifs d'achat du mois
 import { periodeBouclee, lireJustificatifs, zipExportComptable, partagerOuTelecharger } from '../exportComptableZip.js';   // (11 nov.) le zip « Pour mon comptable »
 import { lectureSeuleActive, EXPORT_FERME } from '../abonnement/etatAbonnement.js';   // (11 déc.) l'export comptable fermé sans abonnement
-import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
+import { Badge, Bouton, Btn, C, COMPTA_DEFAUT, Card, CarteStatsApp, ChoixDepenses, DEMANDE_DEPENSE, DEMANDE_SAISIE_PRIX, DEPS_FACTURE, ENTREPRISE_VIDE, EXT_CAPACITES, FermeAuRetour, Icon, IconeReglage, MOIS_COMPTA, PRIX_CGV_LISIBLE, Pourquoi, RAISON_NON_COMPTEE, REGIMES_FISCAUX, regimesFiscaux, REGLAGE_PAS_LU, SB_CONFLICT, SERIE_DECLARATION, SUPABASE_URL, ScreenHead, Segmente, SheetShell, TAUX_URSSAF_DEFAUT, VENTES_MASQUEES_AUCUNE, _startOfDay, aLaDemande, aPayerUrssaf, askConfirm, avecDatesLbc, beneficeDesJours, beneficeDuMoisPub, joursAuVersement, bilanLignes, buildFacturXBytes, chargeAbonnement, chercherEntreprise, cleNum, compressImage, comptaChargesAnnee, comptaChargesMois, compteEcarte, compteEcarteChoix, couvertureBenefice, dateLocaleISO, debutPeriode, decalerPeriode, demanderDeclaration, echeancesAbonnement, ecouterFenetreCsp, enTeteSession, entForInvoice, extSait, fetchEmailAchats, fetchProInvoices, fetchVersementsVinted, fmt, fmtDate, isCloudReady, lbcAnnulee, lbcFinalisee, libellePeriodeCa, libelleRegime, libelleSourceAchat, lireAchatsLies, lireBaseRelue, lireBeneficeJours, lireComptaSynchro, lireDatesLbc, lireDeclarations, lireMontantSaisi, lireReglage, lireReglageMontage, lireReleveVentes, lireTout, load, logoFacture, moisDeclare, moisPeriodeUrssaf, montantPeriodeUrssaf, netApresUrssafDe, nextUrssafDeadline, onCloudReady, payeDe, pctFr, phraseNonComptees, prixAchatHorsNombre, recuAvecADater, recusAchatDe, regimeFiscal, repondreSansDepenses, save, sbAuth, tauxUrssaf, telechargerFichier, toast, tod, tsCommande, uid, uidsLies, useBeneficeCalcul, useComptesAutresSites, useComptesExclus, useExcluAutre, useLigneSynchro, useLigneUrssaf, useRegimeFiscal, useStateCle, useVentesCoque, useVentesEmailFraiches, useVentesVestiaire, ventesDeclarables, ventesFaites, ventilationRecuAchat, withOwner, xmlEsc, ymCompta, ymCourant, ymDeTs, ventesAilleursDe, useTxnItemVer, lireComptaPourEcrire } from '../App.jsx';
 
 // ⟦← App.jsx #1⟧
 import {jaugeSeuils,optionsMicro,calendrierUrssaf,phraseRythme,seuilsDe,declarationRevenus,rappelCfe,caAnnee as caAnneeLigne} from '../microEntreprise.js';
@@ -87,6 +89,7 @@ import { progressionObjectif } from '../objectifMois.js';
 import { valeurObjectif, valeurObjectifMois } from '../design/carteChiffres.js';
 import { memeMomentMoisAvant } from '../argentComparaison.js';   // (5 déc.) le même moment du mois d'avant
 import { useOrdinateur, Carte as NCarte, Rangee as NRangee, Bouton as NBouton, Feuille as NFeuille } from '../natif/index.js';
+import * as Natif from '../natif/index.js';   // (14 déc., finition-vieux-ecrans) le Catalogue aux composants natifs
 import { Reforme } from '../facturx/FacturesRecuesCarte.jsx';   // (2 déc., lot argent-v2) « En savoir plus » de la feuille Facturation électronique
 import '../natif/ecrans/argent.css';   // (20 nov., lot argent-natif) Mois au style natif §2 bis
 import ARegler from '../designV2/ARegler.jsx';   // (19 nov.) « À régler » : déclarer, ventes sans prix d'achat   // (17 nov., phase 2) Argent · Mois
@@ -166,6 +169,8 @@ const FacturesRecuesCarteL = aLaDemande(() => import('../facturx/FacturesRecuesC
 const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesAEnvoyer })));
 import { lazySur } from '../chargementSur.js';
 import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coherence-donnees)
+import { prendreRepliArgent } from '../argentRepli.js';   // (13 déc., n° 15) une carte demandée par un autre écran
+import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 const FacturesV4Hote = lazySur(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15) jamais React.lazy nu (audit-ouverture)
 const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧
@@ -305,7 +310,7 @@ const suiviUrssafCsv = (suivi) => {
   const n = (x) => x == null ? '' : Number(x).toFixed(2).replace('.', ',');
   const d = (x) => x ? new Date(x).toLocaleDateString('fr-FR') : '';
   const L = [['Période', 'Échéance', 'État', 'Notée le', 'Règle', 'CA déclaré', 'CA tapé depuis l\'URSSAF', 'Cotisations payées', 'Cotisations estimées', 'CA compté par VRM aujourd\'hui', 'Chiffre VRM partiel', 'Écart (VRM − déclaré)']];
-  for (const l of suivi.lignes) L.push([l.label, d(l.dueDate), ETAT[l.etat], d(l.at), l.regle === 'vente' ? 'date de vente' : l.regle ? 'date de versement' : '', n(l.caDecl), l.caDecl == null ? '' : (l.caTape ? 'oui' : 'non'), n(l.paye), n(l.etat === 'declaree' ? l.aPayerDecl : l.aPayerCalc), n(l.caCalc), l.partiel ? 'oui (au moins)' : '', n(l.ecart)]);
+  for (const l of suivi.lignes) L.push([l.label, d(l.dueDate), ETAT[l.etat], d(l.at), l.regle === 'vente' ? 'date de vente' : l.regle ? 'date de réception' : '', n(l.caDecl), l.caDecl == null ? '' : (l.caTape ? 'oui' : 'non'), n(l.paye), n(l.etat === 'declaree' ? l.aPayerDecl : l.aPayerCalc), n(l.caCalc), l.partiel ? 'oui (au moins)' : '', n(l.ecart)]);
   return L.map((r) => r.map((c) => /[;"\n]/.test(String(c)) ? `"${String(c).replace(/"/g, '""')}"` : String(c)).join(';')).join('\n');
 };
 // ⟦← App.jsx #13⟧
@@ -387,8 +392,12 @@ function phraseNonCompteesPar(par) {
 // ⟦← App.jsx #19⟧
 
 /* ── Catalogue ───────────────────────────────────────── */
+// (14 déc., finition-vieux-ecrans — audit visuel #3) L'écran d'avant le design, cassé à 390 (double titre, champ coupé,
+// « Chercher » et sa consigne écrasés, boutons gris faits main, tableau à 5 colonnes), refait aux composants natifs :
+// la recherche du natif (le N° filtre en direct), un segmenté Tous / Stock / Vendus, « Ajouter » en tête (N° · +1 · prix),
+// une liste groupée (N° · prix · statut · ajouté le), chaque article modifié dans SA feuille (N°, prix, date, statut,
+// supprimer). Mêmes fonctions, mêmes données (`vinted_catalog`), même export.
 function Catalog({catalog,setCatalog,onDeleteId}) {
-  const [searchInput,setSearchInput]=useState('');
   const [search,setSearch]=useState('');
   const [filter,setFilter]=useState('all');
   const [newRow,setNewRow]=useState({id:'',buyPrice:''});
@@ -396,190 +405,124 @@ function Catalog({catalog,setCatalog,onDeleteId}) {
   const priceInputRef=React.useRef(null);
   const [page,setPage]=useState(null); // null = dernière page
   const [showAll,setShowAll]=useState(false);
+  const [fiche,setFiche]=useState(null); // l'article ouvert : { id, num, prix, date, status }
   const PER_PAGE=50;
-  
-  // Recherche : sur Entrée ou bouton
-  const triggerSearch=()=>{setSearch(searchInput);setPage(null);};
-  const clearSearch=()=>{setSearchInput('');setSearch('');setPage(null);};
+  const lirePrix=(v)=>Number(String(v==null?'':v).trim().replace(',','.'));
 
-  const update=(id,field,val)=>{
-    const u=catalog.map(p=>p.id===id?{...p,[field]:field==='buyPrice'?+val:val}:p);
-    setCatalog(u); save('vinted_catalog',u);
-  };
-  const remove=async (id)=>{
-    if(!await askConfirm(tr('compta.supprimer', { id: String(id) }))) return;
+  const remove=(id)=>{
     const u=catalog.filter(p=>p.id!==id);
     setCatalog(u); save('vinted_catalog',u);
     if(onDeleteId) onDeleteId(id);
   };
-  const toggleStatus=(id)=>{
-    const u=catalog.map(p=>p.id===id?{...p,status:p.status==='stock'?'vendu':'stock'}:p);
-    setCatalog(u); save('vinted_catalog',u);
-  };
   const addRow=()=>{
     const id=newRow.id.trim();
-    const prixLu=Number(String(newRow.buyPrice||'').trim().replace(',','.'));
-    if(!id||!newRow.buyPrice||!Number.isFinite(prixLu)) return;
+    const prixLu=lirePrix(newRow.buyPrice);
+    if(!id||!String(newRow.buyPrice||'').trim()||!Number.isFinite(prixLu)) return;
     if(catalog.find(p=>p.id===id)){toast(tr('compta.numeroDejaExistant'));return;}
     const u=[...catalog,{id,buyPrice:prixLu,status:'stock',addedAt:tod()}];
     setCatalog(u); save('vinted_catalog',u);
     setLastAddedId(id);
     // Pré-remplit automatiquement le numéro suivant (ex: après 50 → 51 prêt pour le prix)
-    let nextId='';
-    if(/^\d+$/.test(id)) nextId=String(parseInt(id,10)+1);
-    setNewRow({id:nextId,buyPrice:''});
-    setPage(null); // reste sur la dernière page (où se trouve la ligne d'ajout)
-    // Place le curseur sur le champ prix pour enchaîner directement
+    setNewRow({id:/^\d+$/.test(id)?String(parseInt(id,10)+1):'',buyPrice:''});
+    setPage(null);
     setTimeout(()=>{ if(priceInputRef.current) priceInputRef.current.focus(); },50);
   };
-
-  // Bouton +1 : pré-remplit le champ N° avec (dernier n° ajouté + 1).
-  // Si rien n'a encore été ajouté dans cette session, part du plus grand n° du catalogue.
+  // « +1 » : le N° qui suit le dernier ajouté (sinon le plus grand du catalogue).
   const fillNextId=()=>{
     let base;
-    if(lastAddedId!==null && /^\d+$/.test(lastAddedId)){
-      base=parseInt(lastAddedId,10);
-    } else {
-      const nums=catalog.map(p=>parseInt(p.id,10)).filter(n=>!isNaN(n));
-      base=nums.length?Math.max(...nums):0;
-    }
+    if(lastAddedId!==null && /^\d+$/.test(lastAddedId)) base=parseInt(lastAddedId,10);
+    else { const nums=catalog.map(p=>parseInt(p.id,10)).filter(n=>!isNaN(n)); base=nums.length?Math.max(...nums):0; }
     setNewRow(r=>({...r,id:String(base+1)}));
-    // Place le curseur sur le champ prix pour enchaîner rapidement
     setTimeout(()=>{ if(priceInputRef.current) priceInputRef.current.focus(); },50);
   };
+  const ouvrirFiche=(p)=>setFiche({id:p.id,num:String(p.id),prix:String(p.buyPrice==null?'':p.buyPrice).replace('.',','),date:p.addedAt||'',status:p.status==='vendu'?'vendu':'stock'});
+  const enregistrerFiche=()=>{
+    if(!fiche) return;
+    const num=String(fiche.num||'').trim();
+    const prix=lirePrix(fiche.prix);
+    if(!num||!Number.isFinite(prix)) return;
+    if(num!==fiche.id&&catalog.find(p=>p.id===num)){toast(tr('compta.numeroDejaExistant'));return;}
+    const u=catalog.map(p=>p.id===fiche.id?{...p,id:num,buyPrice:prix,addedAt:String(fiche.date||'').trim(),status:fiche.status}:p);
+    setCatalog(u); save('vinted_catalog',u);
+    setFiche(null);
+  };
+  const exporter=()=>{
+    if(fullList.length===0){toast(tr('compta.aucunArticleExporter'));return;}
+    const headers=['N° Article','Prix Achat (€)','Statut','Date ajout'];
+    const rows=fullList.map(p=>[p.id||'',String(p.buyPrice||'').replace('.',','),p.status||'',p.addedAt||'']);
+    const csv='﻿'+[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url; a.download=`catalogue-${jourParis()}.csv`;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
 
+  const parStatut=useMemo(()=>({all:catalog.length,stock:catalog.filter(p=>p.status==='stock').length,vendu:catalog.filter(p=>p.status==='vendu').length}),[catalog]);
   const fullList=useMemo(()=>catalog
-    .filter(p=>p.id.toString().includes(search.trim())&&(filter==='all'||p.status===filter))
-    .sort((a,b)=>+a.id-+b.id),[catalog,search,filter]);
+    .filter(p=>String(p.id==null?'':p.id).toLowerCase().includes(search.trim().toLowerCase())&&(filter==='all'||p.status===filter))
+    // (15 déc., revue-b) Un N° à lettres (« B125 », l'archive de la 013) : `+a.id-+b.id` rendait NaN et le tri sautait au hasard
+    // (une page de 50 mélangée). Ordre stable : les N° simples par valeur, puis les N° à lettres par lettre et valeur.
+    .sort((a,b)=>String(a.id).localeCompare(String(b.id),'fr',{numeric:true,sensitivity:'base'})),[catalog,search,filter]);
   const totalPages=Math.max(1,Math.ceil(fullList.length/PER_PAGE));
   const currentPage=page===null?totalPages-1:Math.min(page,totalPages-1);
   const list=showAll?fullList:fullList.slice(currentPage*PER_PAGE,(currentPage+1)*PER_PAGE);
-
-  const oldStockCount=useMemo(()=>{
-    const now=new Date();
-    return catalog.filter(p=>{
-      if(p.status!=='stock') return false;
-      const parts=(p.addedAt||'').split('/');
-      if(parts.length!==3) return false;
-      const d=new Date(+parts[2],+parts[1]-1,+parts[0]);
-      return (now-d)/86400000>30;
-    }).length;
-  },[catalog]);
+  const joursDepuis=(addedAt)=>{ const parts=String(addedAt||'').split('/'); if(parts.length!==3) return null; const d=new Date(+parts[2],+parts[1]-1,+parts[0]); const j=Math.floor((new Date()-d)/86400000); return Number.isFinite(j)?j:null; };
+  const oldStockCount=useMemo(()=>catalog.filter(p=>{ if(p.status!=='stock') return false; const j=joursDepuis(p.addedAt); return j!==null&&j>30; }).length,[catalog]);
+  const manqueAjout=!String(newRow.id||'').trim()||!String(newRow.buyPrice||'').trim()||!Number.isFinite(lirePrix(newRow.buyPrice));
+  const ficheOk=fiche&&String(fiche.num||'').trim()&&Number.isFinite(lirePrix(fiche.prix));
 
   return (
-    <div style={{padding:16,display:'flex',flexDirection:'column',gap:14}}>
-      <ScreenHead icon="box" title={tr('compta.catalogue', { catalogN: String(catalog.length) })}
-        desc="Les articles de l'ancienne application. Ils comptent toujours dans les statistiques."
-        right={<Btn small onClick={()=>{
-          if(fullList.length===0){toast(tr('compta.aucunArticleExporter'));return;}
-          const headers=['N° Article','Prix Achat (€)','Statut','Date ajout'];
-          const rows=fullList.map(p=>[p.id||'',String(p.buyPrice||'').replace('.',','),p.status||'',p.addedAt||'']);
-          const csv='\ufeff'+[headers,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n');
-          const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-          const url=URL.createObjectURL(blob);
-          const a=document.createElement('a');
-          a.href=url;
-          a.download=`catalogue-${jourParis()}.csv`;
-          document.body.appendChild(a);a.click();document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        }} color={C.blue} style={{display:'inline-flex',alignItems:'center',gap:5}}><Icon name="save" size={13}/>{tr('compta.exporterExcel')}</Btn>}/>
-      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-        <div style={{display:'flex',gap:6,alignItems:'center',flex:1,minWidth:200}}>
-          <Input value={searchInput}
-            onChange={e=>setSearchInput(e.target.value)}
-            onKeyDown={e=>{if(e.key==='Enter')triggerSearch();}}
-            placeholder={tr('compta.numeroPuisEntree')}
-            style={{flex:1,minWidth:120}}/>
-          <Btn small onClick={triggerSearch} color={C.accent} disabled={!searchInput.trim()&&!search} title={!searchInput.trim()&&!search?tr('compta.tapeAbordDate'):undefined} style={{flexShrink:0,whiteSpace:'nowrap'}}>{tr('compta.chercher')}</Btn>
-          {search&&<Btn small onClick={clearSearch} color={C.border} aria-label={tr('natif.recherche.effacer')}>✕</Btn>}
+    <Natif.Page titre={tr('ecran.catalog')} className="vrm-vieux" attrs={{'data-vieux-ecran':'catalog'}}
+      recherche={<Natif.ChampRecherche valeur={search} onChange={(t)=>{setSearch(t);setPage(null);}} placeholder={tr('stock.rechercherNumero')} micro={false} attrs={{inputMode:'numeric','data-catalogue-recherche':''}}/>}>
+      <Natif.Segmente libelle={tr('vieux.cat.filtrer')} valeur={filter} onChange={(f)=>{setFilter(f);setPage(null);}}
+        options={[{cle:'all',libelle:tr('compta.tous'),n:parStatut.all},{cle:'stock',libelle:tr('nav.garage'),n:parStatut.stock},{cle:'vendu',libelle:tr('compta.vendus'),n:parStatut.vendu}]}/>
+      <Natif.Groupe titre={tr('vieux.cat.ajouter')} className="vrm-vieux-form" attrs={{'data-catalogue-ajout':''}}>
+        <div className="vrm-vieux-ajout">
+          <div className="vrm-vieux-ajout-num">
+            <Natif.Champ libelle={tr('vieux.numero')} valeur={newRow.id} onChange={(v)=>setNewRow(n=>({...n,id:v}))} inputMode="numeric" attrs={{onKeyDown:(e)=>{if(e.key==='Enter')addRow();},'data-catalogue-num':''}}/>
+            <Natif.Bouton variante="teinte" onClick={fillNextId} attrs={{title:tr('compta.numeroSuivantDernier'),'aria-label':tr('compta.numeroSuivantDernier'),'data-catalogue-suivant':''}}>+1</Natif.Bouton>
+          </div>
+          <Natif.Champ libelle={tr('vieux.prixAchat')} valeur={newRow.buyPrice} onChange={(v)=>setNewRow(n=>({...n,buyPrice:v.replace(/[^0-9.,]/g,'')}))} inputMode="decimal" suffixe="€"
+            attrs={{ref:priceInputRef,onKeyDown:(e)=>{if(e.key==='Enter')addRow();},'data-catalogue-prix':''}}/>
+          <Natif.Bouton variante="teinte" large onClick={addRow} indisponible={manqueAjout} raison={manqueAjout?tr('compta.ajouterManque'):''} attrs={{'data-catalogue-ajouter':''}}>{tr('stock.ajouter')}</Natif.Bouton>
         </div>
-        {['all','stock','vendu'].map(f=>(
-          <Btn key={f} small onClick={()=>setFilter(f)} aria-pressed={filter===f} color={C.border} style={{color:filter===f?C.text:C.muted,fontWeight:filter===f?700:500,boxShadow:filter===f?`inset 0 0 0 2px ${C.accent}`:'none'}}>
-            {f==='all'?tr('compta.tous'):f==='stock'?tr('nav.garage'):tr('compta.vendus')}
-          </Btn>
-        ))}
-      </div>
-      {oldStockCount>0&&(
-        <div style={{background:C.card2||C.surface,border:`1px solid ${C.border}`,borderRadius:12,padding:'8px 14px',fontSize:12,color:C.muted,fontWeight:400}}>{trj('compta.articlesStockDepuis', { n: oldStockCount })}</div>
+      </Natif.Groupe>
+      {catalog.length===0&&!search ? <Natif.Vide phrase={tr('compta.aucunArticle')}/> : (
+        <Natif.Groupe titre={tr('vieux.cat.n',{n:fullList.length})} pied={oldStockCount>0?trj('compta.articlesStockDepuis',{n:oldStockCount}):''} niveau={0}
+          action={fullList.length?<Natif.Bouton variante="texte" onClick={exporter} attrs={{'data-catalogue-exporter':''}}>{tr('compta.exporterExcel')}</Natif.Bouton>:null}
+          attrs={{'data-catalogue-liste':String(list.length)}}>
+          {list.length===0?<Natif.Rangee titre={tr('stock.aucunResultat')}/>:list.map(p=>{ const j=p.status==='stock'?joursDepuis(p.addedAt):null; return (
+            <Natif.Rangee key={p.id} titre={tr('vieux.cat.numero',{n:p.id})}
+              sousTitre={[p.status==='stock'?tr('nav.garage'):tr('stats.vendu2'),p.addedAt?tr('vieux.cat.ajoute',{d:p.addedAt}):'',j!==null&&j>30?tr('vieux.cat.jours',{n:j}):''].filter(Boolean).join(' · ')}
+              valeur={Number.isFinite(+p.buyPrice)?montant(+p.buyPrice):'—'} fin="chevron" onClick={()=>ouvrirFiche(p)} attrs={{'data-catalogue-article':p.id}}/>
+          ); })}
+        </Natif.Groupe>
       )}
-      <Card style={{padding:0,overflow:'hidden'}}>
-        <table style={{width:'100%',borderCollapse:'collapse',fontSize:12}}>
-          <thead style={{background:C.surface}}><tr>
-            {['N°','Prix achat','Statut','Ajouté',''].map(h=>(
-              <th key={h} style={{textAlign:'left',padding:'10px 12px',color:C.muted,fontWeight:600,fontSize:11,textTransform:'none'}}>{h}</th>
-            ))}
-          </tr></thead>
-          <tbody>
-            {list.length===0&&<tr><td colSpan={5} style={{padding:20,textAlign:'center',color:C.muted}}>{tr('compta.aucunArticle')}</td></tr>}
-            {list.map(p=>(
-              <tr key={p.id} style={{borderTop:`1px solid ${C.border}`,background:(()=>{if(p.status==='vendu') return 'transparent';const parts=(p.addedAt||'').split('/');if(parts.length===3){const d=new Date(+parts[2],+parts[1]-1,+parts[0]);const days=Math.floor((new Date()-d)/86400000);}return 'transparent';})()}}>
-                <td style={{padding:'2px 12px',fontWeight:600,color:C.accentTexte,fontSize:15,minWidth:60}}>
-                  <Cell value={p.id} onChange={v=>update(p.id,'id',v)} mono/>
-                </td>
-                <td style={{padding:'2px 12px',minWidth:80}}>
-                  <Cell value={String(p.buyPrice)} onChange={v=>update(p.id,'buyPrice',v)} align="right"/>
-                </td>
-                <td style={{padding:'2px 12px'}}>
-                  <span onClick={()=>toggleStatus(p.id)} style={{cursor:'pointer'}}>
-                    <Badge color={p.status==='stock'?C.accent:C.muted}>{p.status==='stock'?tr('nav.garage'):tr('stats.vendu2')}</Badge>
-                  </span>
-                </td>
-                <td style={{padding:'2px 12px',color:C.muted,fontSize:11,minWidth:80}}>
-                  <Cell value={p.addedAt||'—'} onChange={v=>update(p.id,'addedAt',v)}/>
-                  {p.status==='stock'&&(()=>{const parts=(p.addedAt||'').split('/');if(parts.length!==3) return null;const d=new Date(+parts[2],+parts[1]-1,+parts[0]);const days=Math.floor((new Date()-d)/86400000);if(days>30) return <span style={{fontSize:11,color:C.muted,fontWeight:400,marginLeft:3}}>{days}j</span>;return null;})()}
-                </td>
-                <td style={{padding:'2px 12px'}}>
-                  <Btn small danger onClick={()=>remove(p.id)} aria-label={tr('bd.supprimerLigne')}>✕</Btn>
-                </td>
-              </tr>
-            ))}
-            {/* Ligne d'ajout en bas (dernière page uniquement) */}
-            {(showAll||currentPage===totalPages-1)&&<tr style={{borderTop:`2px solid ${C.accent}44`,background:'#00e5a008'}}>
-              <td style={{padding:'6px 8px'}}>
-                <div style={{display:'flex',gap:4,alignItems:'center'}}>
-                  <input value={newRow.id} onChange={e=>setNewRow(n=>({...n,id:e.target.value}))}
-                    placeholder="N°" onKeyDown={e=>{if(e.key==='Enter')addRow();}}
-                    style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:'4px 8px',fontSize:12,width:60,fontFamily:'monospace',outline:'none'}}
-                    onFocus={e=>e.target.style.borderColor=C.accent} onBlur={e=>e.target.style.borderColor=C.border}
-                  />
-                  <button type="button" onClick={fillNextId} title={tr('compta.numeroSuivantDernier')}
-                    style={{background:`${C.accent}22`,border:`1px solid ${C.accent}66`,borderRadius:6,color:C.accentTexte,padding:'4px 6px',fontSize:15,fontWeight:600,cursor:'pointer',lineHeight:1,minWidth:44,minHeight:44}}>
-                    +1
-                  </button>
-                </div>
-              </td>
-              <td style={{padding:'6px 8px'}}>
-                {/* (23 nov., robot chaque-bouton) « 12,50 » devenait « 1250 » (champ numérique) : un texte décimal, la virgule lue comme un point. */}
-                <input ref={priceInputRef} value={newRow.buyPrice} onChange={e=>setNewRow(n=>({...n,buyPrice:e.target.value.replace(/[^0-9.,]/g,'')}))}
-                  type="text" inputMode="decimal" aria-label={tr('compta.prixAchat')} placeholder={tr('compta.prixAchat')} onKeyDown={e=>{if(e.key==='Enter')addRow();}}
-                  style={{background:'transparent',border:`1px solid ${C.border}`,borderRadius:6,color:C.text,padding:'4px 8px',fontSize:12,width:100,outline:'none',fontFamily:'inherit'}}
-                  onFocus={e=>e.target.style.borderColor=C.accent} onBlur={e=>e.target.style.borderColor=C.border}
-                />
-              </td>
-              <td colSpan={2} style={{padding:'6px 8px',color:C.muted,fontSize:11}}>{tr('compta.entreeBoutonAjouter')}</td>
-              <td style={{padding:'6px 8px'}}>
-                {(()=>{ const manque=!String(newRow.id||'').trim()||!String(newRow.buyPrice||'').trim()||!Number.isFinite(Number(String(newRow.buyPrice||'').trim().replace(',','.')));
-                  return <Btn small onClick={addRow} color={C.accent} disabled={manque} title={manque?tr('compta.ajouterManque'):undefined}>{tr('journee.ajouter')}</Btn>; })()}
-              </td>
-            </tr>}
-          </tbody>
-        </table>
-      </Card>
-      {/* Pagination Catalogue */}
-      {!showAll&&<div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:8,fontSize:12,padding:'4px 0',flexWrap:'wrap'}}>
-        {/* (23 nov., robot chaque-bouton) Aux bornes, « Précédent » / « Suivant » sont désactivés et disent pourquoi (avant : actifs, sans effet). */}
-        <Btn small onClick={()=>setPage(p=>Math.max(0,(p===null?totalPages-1:p)-1))} color={C.border} disabled={currentPage<=0} title={currentPage<=0?tr('compta.premierePage'):undefined}>{tr('compta.precedent')}</Btn>
-        <span style={{color:C.muted,minWidth:120,textAlign:'center'}}>
-          {tr('compta.page')} <b style={{color:C.text}}>{currentPage+1}</b> / {totalPages} <span style={{color:C.muted,fontSize:11}}>{trj('compta.resultats', { fullListN: fullList.length })}</span>
-        </span>
-        <Btn small onClick={()=>setPage(p=>Math.min(totalPages-1,(p===null?totalPages-1:p)+1))} color={C.border} disabled={currentPage>=totalPages-1} title={currentPage>=totalPages-1?tr('compta.dernierePage'):undefined}>{tr('compta.suivant')}</Btn>
-        <Btn small onClick={()=>setShowAll(true)} color={C.border} style={{marginLeft:8}}>{tr('compta.voirTout')}</Btn>
+      {!showAll&&totalPages>1&&<div className="vrm-vieux-pages" data-catalogue-pages="">
+        <Natif.Bouton variante="texte" onClick={()=>setPage(p=>Math.max(0,(p===null?totalPages-1:p)-1))} indisponible={currentPage<=0}>{tr('vieux.precedent')}</Natif.Bouton>
+        <span className="vrm-vieux-page">{tr('vieux.page',{n:currentPage+1,total:totalPages})}</span>
+        <Natif.Bouton variante="texte" onClick={()=>setPage(p=>Math.min(totalPages-1,(p===null?totalPages-1:p)+1))} indisponible={currentPage>=totalPages-1}>{tr('vieux.suivant')}</Natif.Bouton>
+        <Natif.Bouton variante="texte" onClick={()=>setShowAll(true)}>{tr('compta.voirTout')}</Natif.Bouton>
       </div>}
-      {showAll&&<div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:8,fontSize:12,padding:'4px 0'}}>
-        <span style={{color:C.muted}}>{trj('compta.affichageCompletArticles', { fullListN: fullList.length })}</span>
-        <Btn small onClick={()=>setShowAll(false)} color={C.border}>{tr('compta.revenirPagination')}</Btn>
-      </div>}
-    </div>
+      {showAll&&totalPages>1&&<div className="vrm-vieux-pages"><Natif.Bouton variante="texte" onClick={()=>setShowAll(false)}>{tr('compta.revenirPagination')}</Natif.Bouton></div>}
+      <Natif.Feuille ouverte={!!fiche} onFermer={()=>setFiche(null)} titre={fiche?tr('vieux.cat.numero',{n:fiche.id}):''} attrs={{'data-catalogue-fiche':fiche?fiche.id:''}}
+        pied={<Natif.Bouton variante="plein" onClick={enregistrerFiche} indisponible={!ficheOk} attrs={{'data-catalogue-enregistrer':''}}>{tr('vieux.enregistrer')}</Natif.Bouton>}>
+        {fiche?<>
+          <div className="vrm-vieux-fiche">
+            <Natif.Champ libelle={tr('vieux.numero')} valeur={fiche.num} onChange={(v)=>setFiche(f=>({...f,num:v}))} inputMode="numeric"/>
+            <Natif.Champ libelle={tr('vieux.prixAchat')} valeur={fiche.prix} onChange={(v)=>setFiche(f=>({...f,prix:v.replace(/[^0-9.,]/g,'')}))} inputMode="decimal" suffixe="€"/>
+            <Natif.Champ libelle={tr('vieux.cat.date')} valeur={fiche.date} onChange={(v)=>setFiche(f=>({...f,date:v}))} placeholder="31/12/2025"/>
+          </div>
+          <Natif.Segmente libelle={tr('vieux.cat.statut')} valeur={fiche.status} onChange={(s)=>setFiche(f=>({...f,status:s}))}
+            options={[{cle:'stock',libelle:tr('nav.garage')},{cle:'vendu',libelle:tr('stats.vendu2')}]}/>
+          <div className="vrm-vieux-pages">
+            <Natif.Bouton variante="destructif" confirmation={tr('vieux.supprimerPourDeBon')} onClick={()=>{ const id=fiche.id; setFiche(null); remove(id); }} attrs={{'data-catalogue-supprimer':''}}>{tr('vieux.supprimer')}</Natif.Bouton>
+          </div>
+        </>:null}
+      </Natif.Feuille>
+    </Natif.Page>
   );
 }
 
@@ -1252,7 +1195,10 @@ function Invoices({invoices,setInvoices,catalog,sales,invoiceSettings,setInvoice
     </div>
   );
   if (designV2 && argentNav) return (
-    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:16}}>
+    <div data-espace="argent" data-argent-factures="" className="v2-fac" style={{padding:ordiFac?'6px 0 0':16}}>
+      {/* (15 déc., revue parfaite C) À l'ordinateur, « Argent » et ses onglets restent à LEUR place en passant de « Mois » à
+          « Factures » (avant : +16 px à droite et +10 px en bas, le titre sautait ; les cartes du dessous restaient, elles, au bord). Les 6 px du haut
+          sont l'air de la tête de « Mois » (ScreenHead) : banc revue-parfaite-c C8. */}
       <header className="v2-tete-tache v2-tete-argent" data-v2-factures-tete="">
         {/* (1er déc., lot argent-simple) Le plein « Nouvelle facture » seulement s'il y a une vente Pro (`SiVentePro`) ; sinon le
             geste vit dans l'état vide et dans « ⋯ ». */}
@@ -1617,7 +1563,7 @@ async function generateFacturXPdf(inv, ent){
     a.href=url; a.download=`facture-${String(inv.number||'').replace(/[^\w-]/g,'_')||'facturx'}.pdf`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(()=>URL.revokeObjectURL(url),2000);
-  }catch(e){ try{toast('Facture électronique impossible : '+e.message);}catch(_){} }
+  }catch(e){ try{toast(tr('td.fx.impossible', { msg: e.message }));}catch(_){} }
 }
 // ⟦← App.jsx #24⟧
 const COMPTA_CATS = ['Emballage', 'Fournitures', 'Abonnement', 'Frais plateforme', 'Transport', 'Matériel', 'Autre'];
@@ -1790,7 +1736,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
   const COLS = [
     ['vendu', 'Vendu', 'au jour de la vente, en cours comprises'],
     ['finalise', 'Finalisé', 'ventes finalisées, au jour de la vente'],
-    ['recu', 'Reçu (versé)', versements === undefined ? 'dates de versement en lecture…' : versements === null ? 'dates de versement illisibles' : "au jour où l'argent a été versé"],
+    ['recu', 'Reçu', versements === undefined ? 'dates de réception en lecture…' : versements === null ? 'dates de réception illisibles' : "au jour où l'argent est reçu"],
   ];
   return (
     <Card style={{ padding: 0, overflow: 'hidden' }}>
@@ -1852,7 +1798,7 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
               {calc.manque.length > 0 && <div>{trj('compta.totauxPartielsSans', { x: calc.manque.join(', ') })}</div>}
               {!calc.manque.length && calc.attente && <div>{tr('compta.leboncoinEbayLit')}</div>}
               {versements === null && <div>{tr('compta.datesVersementVinted')}</div>}
-              {/* (15 nov., 5.390) Plus « N ventes finalisées sans date de versement » : la ligne discrète, sans geste. */}
+              {/* (15 nov., 5.390) Plus « N ventes finalisées sans date de réception » : la ligne discrète, sans geste. */}
               {calc.aDater.length > 0 && <LigneDatesVersement avecDelai={extSait('versementsauto') === 'ok'} as="div" ad={{ n: calc.aDater.length, total: calc.aDater.length + (Number(calc.nDatees) || 0), raisons: [{ cle: 'vinted-detail', n: calc.aDater.filter((l) => l && l.plateforme === 'Vinted').length }] }} style={{ fontSize: 'inherit' }}/>}
               {calc.venduSansDate > 0 && <div>{tr('versement.lbcSans', { n: calc.venduSansDate })}</div>}
               {/* (2 nov., audit des données G1) La commande eBay au montant pas lu est dans « non comptées » ci-dessous (une phrase, §7). */}
@@ -1871,6 +1817,16 @@ function CaParPeriodeCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acc
 }
 // ⟦← App.jsx #28⟧
 const PROFIL_CHAMPS = [['siret', 'SIRET (14 chiffres) ou SIREN', '1 1 100%'], ['nom', "Nom de l'entreprise", '1 1 100%'], ['tva', 'N° TVA intracom. (si assujetti)', '1 1 200px'], ['adresse', 'Adresse', '1 1 100%'], ['codePostal', 'Code postal', '0 1 140px'], ['ville', 'Ville', '1 1 160px']];
+function EntrepriseSection({ liveStats, onNav }) {
+  const regime = useRegimeFiscal();
+  return (<>
+    <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
+    {regime === 'particulier' ? null : <>
+      <div className="vrm-compta-q-tete" data-entreprise-titre=""><h2 className="vrm-compta-question">{tr('compta.tonEntreprise')}</h2></div>
+      <ProfilFiscalCarte onNav={onNav} />
+    </>}
+  </>);
+}
 function ProfilFiscalCarte({ onNav }) {
   const [cfg, setCfg] = React.useState(undefined);          // undefined = en cours · null = pas su · objet = lu
   const [statut, setStatut] = React.useState('');
@@ -2134,7 +2090,7 @@ const registreAchatsDe = ({ achats, recus, periode, panelOff }) => {
     ventilationDe: (tx) => { const r = index.get(String(tx)); return r ? ventilationRecuAchat(r.texte) : null; },
     exclu: (o) => compteEcarteChoix(o && o._uid, hAcc, panelOff || {}), montantHors: prixAchatHorsNombre, sourceHors: libelleSourceAchat,
     gros: lireRegistre(load(CLE_FOURNISSEURS, null)), cleNum,
-    // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Comptes liés) n'entre pas
+    // (1er déc., tout-compter) Leboncoin et Vestiaire : un compte qu'il a écarté (Paramètres → Plateformes → Mes comptes) n'entre pas
     // (son choix seul : l'offre Solo borne les comptes VENDEURS, jamais les achats).
     autres: (achats && achats._autres && achats._autres.achats) || [], autresManque: achats && achats._autres ? achats._autres.manque : [],
     excluAutre: excluAutreDe(load(CLE_COMPTES_EXCLUS, {}), null),
@@ -2152,7 +2108,7 @@ const recettesDe = ({ calc, periode, versements, lbcVentes, ebayCommandes, vente
   const parLigne = new Map([...calc.decl.lignes, ...(calc.decl.aDater || [])].filter((l) => l && l.o).map((l) => [String(l.id), l.o]));
   const compteDe = (id) => { const o = parLigne.get(id); if (o && o._acc) return o._acc.login || String(o._acc.vinted_user_id || ''); const r = parId.get(id); return (r && r[1]) || compteAutre.get(id) || ''; };
   const numDe = (id) => { const r = parId.get(id); return (r && r[8]) || ''; };
-  return livreDesRecettes({ decl: calc.decl, periode, numDe, compteDe, manque: [...calc.manque, ...(versements === null ? ['dates de versement Vinted'] : [])] });
+  return livreDesRecettes({ decl: calc.decl, periode, numDe, compteDe, manque: [...calc.manque, ...(versements === null ? ['dates de réception Vinted'] : [])] });
 };
 function RegistresCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accounts }) {
   const designV2 = useDesignV2();   // (17 nov., AIR) « Voir » + « ⋯ » au lieu de trois boutons serrés
@@ -2178,7 +2134,7 @@ function RegistresCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accoun
   React.useEffect(() => { const f = (e) => { const k = e && e.detail && e.detail.k; if (k === CLE_FOURNISSEURS || k === 'vinted_annonce_numeros' || k === 'vinted_offvinted_buys' || k === CLE_HORS_MASQUES) setTicAchats((t) => t + 1); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
   const recettes = React.useMemo(() => {
     if (calc.etat !== 'lu') return calc.etat === 'passu' ? null : undefined;
-    if (versements === undefined) return undefined;   // (27 nov.) dates de versement en lecture : aucune vente Vinted datée encore, jamais « 0 »
+    if (versements === undefined) return undefined;   // (27 nov.) dates de réception en lecture : aucune vente Vinted datée encore, jamais « 0 »
     return recettesDe({ calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER });
   }, [calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER]);
   const registreAchats = React.useMemo(() => (achats === undefined ? undefined : registreAchatsDe({ achats, recus, periode, panelOff })),
@@ -2233,7 +2189,7 @@ function RegistresCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, accoun
       if (forme === 'csv') telechargerFichier(new Blob([csvConforme(R, { entreprise, maintenant })], { type: 'text/csv;charset=utf-8' }), nomFichierConforme(R, 'csv', maintenant), 'text/csv;charset=utf-8');
       else if (forme === 'xlsx') telechargerFichier(new Blob([xlsxClasseur(feuillesConformes(R, { entreprise, maintenant }), { titre: nomFichierConforme(R, 'xlsx', maintenant), quand: new Date(maintenant) })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nomFichierConforme(R, 'xlsx', maintenant), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       else telechargerFichier(new Blob([await pdfConforme(R, { entreprise, maintenant })], { type: 'application/pdf' }), nomFichierConforme(R, 'pdf', maintenant), 'application/pdf');
-    } catch (err) { toast('Registre pas créé : ' + ((err && err.message) || err)); }
+    } catch (err) { toast(tr('td.registrePasCree', { msg: (err && err.message) || err })); }
     setEnCours('');
   };
   const ligne = (type, nom, R) => (
@@ -2380,7 +2336,7 @@ function ExportComptableCorps({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, 
   // (27 nov., lot compta-export) Le relevé de Ventes (prix de vente, prix d'achat, frais notés, par identité) : pas
   // publié ⇒ null (les colonnes disent « — » et le récap le nomme).
   const [releveV, relevePret] = useLigneSynchro('vrm_stats_ventes', lireReleveVentes);
-  const pret = calc.etat !== 'encours' && achats !== undefined && recus !== undefined && regime !== undefined && relevePret && versements !== undefined;   // (27 nov.) dates de versement encore en lecture ⇒ aucune vente Vinted n'est datée : on attend, jamais « 0 vente »
+  const pret = calc.etat !== 'encours' && achats !== undefined && recus !== undefined && regime !== undefined && relevePret && versements !== undefined;   // (27 nov.) dates de réception encore en lecture ⇒ aucune vente Vinted n'est datée : on attend, jamais « 0 vente »
   const D = React.useMemo(() => {
     if (!pret) return undefined;
     const recettes = calc.etat === 'lu' ? recettesDe({ calc, periode, versements, lbcVentes, ebayCommandes, ventesVcER }) : null;
@@ -2655,7 +2611,7 @@ function Dac7ComptesCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, acco
       const entreprise = ent && String(ent.nom || '').trim() ? { nom: String(ent.nom).trim(), siret: String(ent.siret || '').trim() } : null;
       if (forme === 'csv') telechargerFichier(new Blob([csvDac7(k, annee, { entreprise })], { type: 'text/csv;charset=utf-8' }), nomFichierDac7(k, annee, 'csv'), 'text/csv;charset=utf-8');
       else telechargerFichier(new Blob([await pdfDac7(k, annee, { entreprise })], { type: 'application/pdf' }), nomFichierDac7(k, annee, 'pdf'), 'application/pdf');
-    } catch (err) { toast('Export DAC7 pas créé : ' + ((err && err.message) || err)); }
+    } catch (err) { toast(tr('td.dac7PasCree', { msg: (err && err.message) || err })); }
     setEnCours('');
   };
   return <Dac7Comptes R={R} annee={annee} annees={annees} onAnnee={setAnnee} emails={emails} blocages={blocages} onExport={exporter} enCours={enCours} />;
@@ -2688,6 +2644,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
   // Trois états : `undefined` en cours · `null` pas su · l'objet du serveur.
   const [spdp, setSpdp] = React.useState(undefined);
   const [feOuverte, setFeOuverte] = React.useState(false);   // (2 déc., lot argent-v2) la feuille pas à pas
+  useFeuilleEtat('facture-pas-a-pas', feOuverte ? {} : null, () => { setFeOuverte(true); return true; });   // (15 déc., reprise-partout) rien de saisi n'est rangé
   // (1er déc.) Le formulaire Super PDP, ouvert sur son toucher — et qui le RESTE si la carte se remonte (relecture).
   const [spOuvert, setSpOuvertEtat] = React.useState(() => _spdpOuvert);
   const setSpOuvert = (v) => { _spdpOuvert = !!v; setSpOuvertEtat(!!v); };
@@ -2973,17 +2930,19 @@ function StatutFiscal({ liveStats, onNav, partie = 'declarer' }) {
         <button key={k} type="button" data-statut={k} aria-pressed={regime === k} onClick={() => choisir(k)} className="vrm-statut-option">
           <span className="vrm-statut-t">{t}</span>
           <span className="vrm-statut-s">{sous}</span>
-          <span className="vrm-statut-e">{effet}</span>
         </button>
       ))}
     </div>
   );
+  // (12 déc., argent-ecrans) Une option = son nom + une ligne ; ce que VRM fait pour chacune passe sous « Pourquoi ? » (§7).
+  const effetsStatut = <div data-statut-effets=""><Pourquoi label={tr('natif.pourquoi')}>{regimesFiscaux().map(([k, t, , effet]) => <p key={k} style={{ margin: '0 0 6px' }}><b>{t}</b> : {effet}</p>)}</Pourquoi></div>;
   const carteChoix = (
     <Card style={{ padding: 18 }}>
       <div data-statut-carte={regime ? 'changer' : 'question'}>
         <h3 className="vrm-titre-compta" style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 700, color: C.text }}>{regime ? tr('compta.changeStatut') : tr('compta.quelStatut')}</h3>
         <p className="vrm-aide" style={{ margin: '0 0 14px', fontSize: 13, color: C.muted, lineHeight: 1.5 }}>{tr('compta.urssafApparaitMicro')}</p>
         {choix}
+        {effetsStatut}
         {!regime && pf.etat === 'inconnu' ? <AideStatutNeutre /> : null}
         {regime && <button type="button" className="vrm-lien-action" onClick={() => setChanger(false)} style={{ marginTop: 10, border: 'none', background: 'transparent', color: C.muted, fontFamily: 'inherit', fontSize: 13, cursor: 'pointer', padding: 0 }}>{tr('achats.annuler')}</button>}
       </div>
@@ -3049,6 +3008,8 @@ function AideStatutNeutre() {
 // « Vendu et reçu » »), sans qu'un état React le referme au rendu suivant.
 function ComptaRepli({ id, titre, resume, children, attrs }) {
   const [ouvert, setOuvert] = React.useState(false);
+  // (13 déc., chiffres incohérents n° 15) Demandée par un autre écran (une case d'Aujourd'hui) : elle s'ouvre et vient à l'écran.
+  React.useEffect(() => { if (prendreRepliArgent(id)) setTimeout(() => ouvrirRepliCompta(id), 0); }, [id]);
   return (
     <details id={id} className="vrm-repli vrm-compta-repli" data-compta-repli={id} data-compta-repli-etat={ouvert ? 'ouvert' : 'ferme'} onToggle={(e) => setOuvert(e.currentTarget.open)} {...(attrs || {})}>
       <summary>
@@ -3732,7 +3693,7 @@ function CarteUrssafMois({ liveStats, onNav }) {
                 <div style={{display:'grid',gridTemplateColumns:'auto 1fr',gap:'4px 12px',marginTop:10,fontSize:13,color:C.muted}}>
                   <span>{tr('stats.periode')}</span><span style={{color:C.text,fontWeight:400,textAlign:'right'}}>{urssafDue.label}</span>
                   {/* (revue du 19 oct.) Ce montant vient de la ligne publiée, datée au
-                      VERSEMENT : c'est le « Reçu (versé) » du tableau juste au-dessus,
+                      VERSEMENT : c'est le « Reçu » du tableau juste au-dessus,
                       pas son « Finalisé ». Le libellé « CA finalisé » le contredisait
                       sur le même écran (septembre : 0,00 € ici, 4 224,77 € là). */}
                   <span>{tr('compta.declarerArgentRecu')}</span><span data-echeance-ca={urssafPeriodCA==null?'':String(urssafPeriodCA)} data-echeance-de={urssafDue.periodStart.toISOString()} data-echeance-a={urssafDue.periodEnd.toISOString()} data-echeance-partiel={echeancePartiel||undefined} style={{color:urssafPeriodCA==null?C.muted:C.text,fontWeight:400,textAlign:'right'}}>{urssafPeriodCA==null?'—':<>{echeancePartiel>0?tr('journee.moins3'):''}<Mt v={urssafPeriodCA}/></>}</span>
@@ -3843,7 +3804,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
       moisRecap.forEach((m) => rows.push([m.label, m.count, m.ca.toFixed(2), m.profit == null ? '' : m.profit.toFixed(2), m.urssaf.toFixed(2), m.net.toFixed(2)]));
       const csv = rows.map((r) => r.join(';')).join('\n');
       telechargerFichier(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }), `vrm-comptabilite-${jourParis()}.csv`, 'text/csv;charset=utf-8');
-    } catch (err) { toast('Erreur export : ' + err.message); }
+    } catch (err) { toast(tr('td.erreurExport', { msg: err.message })); }
   };
   // ── (3 nov.) « RÉCAP DE [MOIS] » : un PDF et un tableur (src/recapMois.js) ──
   // Les MÊMES chiffres que le tableau ci-dessous et que Comptabilité : le bénéfice
@@ -3868,7 +3829,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
       const d = await donneesRecap(ymRecap);
       if (forme === 'csv') telechargerFichier(new Blob([csvRecapMois(d)], { type: 'text/csv;charset=utf-8' }), nomFichierRecap(ymRecap, 'csv'), 'text/csv;charset=utf-8');
       else telechargerFichier(new Blob([await pdfRecapMois(d)], { type: 'application/pdf' }), nomFichierRecap(ymRecap, 'pdf'), 'application/pdf');
-    } catch (err) { toast('Récap pas créé : ' + (err && err.message || err)); }
+    } catch (err) { toast(tr('td.recapPasCree', { msg: (err && err.message) || err })); }
     setRecapEnCours('');
   };
   // (13 nov., point 16) « Imprimer » : UNE page A4 (src/recapImprimable.js) dans la fenêtre
@@ -3887,7 +3848,7 @@ function RecapComptableMensuel({ liveStats, compta: comptaEcran, panelOff, accou
     try {
       const d = await assembleRapportMois({ ym: ymRecap, liveStats, compta: comptaEcran || comptaB, pub: pubB, ligneUrssaf: v, regime: regimeB, panelOff, accounts, complet: false });
       ouvrirDocumentImprimable(pageRecapImprimable(d, { periode: regimeB === 'micro' ? periodeUrssafDuMois(ymRecap, v, declareB, tauxUrssaf()) : null }), w);
-    } catch (err) { try { w.close(); } catch (_) {} toast('Récap pas créé : ' + (err && err.message || err)); }
+    } catch (err) { try { w.close(); } catch (_) {} toast(tr('td.recapPasCree', { msg: (err && err.message) || err })); }
     setRecapEnCours('');
   };
   return (
@@ -4321,7 +4282,9 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     // sous SON nom (« En attente chez Vinted »), jamais comme l'argent à venir des ventes, et seulement s'il a été lu.
     (() => { const a = v('attente'), L = S.live; if (a && a.valeur == null && L && L.walletAttente != null && Number.isFinite(Number(L.walletAttente)))
       return { ...fait('attente', tr('v2.ar.attenteVinted'), { valeur: Number(L.walletAttente), partiel: false }, () => ouvrirRepliCompta('compta-porte-monnaie')), source: 'porte-monnaie' };
-      return fait('attente', tr('v2.ar.attente'), a, () => ouvrirArgentAVenir()); })(),
+      // (13 déc., chiffres incohérents n° 15) L'argent des ventes en cours porte le nom de SON écran (« Argent à venir », celui
+      // que Ma semaine lui donne aussi) : « En attente » seul nommait aussi le porte-monnaie Vinted sur Aujourd'hui.
+      return fait('attente', tr('avenir.titre'), a, () => ouvrirArgentAVenir()); })(),
     netConnu != null
       ? { id: 'benefice', l: tr('cr.beneficeConnu'), v: somme(netConnu), cents: String(Math.round(netConnu * 100)), connu: true, nCout: Bn.nCout, n: Bn.n, onClick: () => ouvrirRepliCompta('compta-benefice'), sous: '' }
       : brut
@@ -4485,6 +4448,12 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
   // `herosBenefice` (src/argentGraphes.js : la notion des rangées d'hier), `barreDe` (le reçu daté au VERSEMENT), la publication
   // `vrm_benefice_jours` rangée en barres (`serieJours`, `serieMois`) — le total écrit = `B.ca` = la somme des barres, au centime.
   const [pubG, pubPret] = useLigneSynchro('vrm_benefice_jours', lireBeneficeJours);
+  // (14 déc., argent-recu-encaissement — Julien : « c'est à chaque fois qu'une vente est finalisée en décembre, pas que la vente est
+  // faite ») Le graphique « Ventes finalisées en {mois} » range chaque vente au jour où l'argent est VERSÉ (`versees`, la même
+  // publication), comme le bénéfice du héros (`beneficeDuMoisPub`/`beneficeDe` : `joursAuVersement`) et le « Reçu » : avant, il la
+  // rangeait au jour de la VENTE (décembre : 1 vente, 40 € « finalisés en décembre » pour 18 ventes versées). Publication sans
+  // `versees` ⇒ le geste « Ouvre Ventes une fois », jamais la date de vente à la place.
+  const pubV = joursAuVersement(pubG);
   const [comptaG] = useLigneSynchro('vrm_compta', lireComptaSynchro);
   const ymNow = ymCourant();
   const [ymSel, setYmSel] = React.useState(ymNow);
@@ -4528,11 +4497,22 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     for (let k = 0; ; k++) { const de = new Date(yNow, d0.getMonth() - k, 1); const ym = `${de.getFullYear()}-${String(de.getMonth() + 1).padStart(2, '0')}`; if (ym < `${yNow - 1}-01`) break; options.push({ cle: ym, libelle: maj(nomMois(ym, true)) }); }
     const pM = nomMois(ymSel, ys !== yNow);
     const RS = BS ? { ca: BS.ca, cout: BS.cout, frais: BS.frais, n: BS.n, nCout: BS.nCout, fraisInconnus: BS.fraisInconnus || 0, parSite: BS.parSite || [], parCompte: BS.parCompte || null, parEur: BS.parEur !== false, saisirPrix: versSaisiePrix } : null;
+    // (13 déc., chiffres incohérents n° 16) LE VENDU DU MOIS EN COURS : la tuile « Ce mois » d'Aujourd'hui ouvre Argent, son chiffre
+    // doit s'y retrouver. La MÊME source (`questionsArgent` sur `valeurChiffre('vendu')`, date de vente, `ventesFaites`), le nombre
+    // de ventes (`valeurChiffre('ventes')`) et combien sont finalisées (le graphique) : un jour à 0 finalisée n'est plus muet.
+    const venduM = (() => {
+      if (!courant || !qV) return null;
+      const nV = (() => { const x = v('ventes'); return x && x.valeur != null && !x.partiel ? Number(x.valeur) : null; })();
+      const nFin = pubG && BS && Number.isFinite(BS.n) ? BS.n : null;
+      const enCoursN = nV != null && nFin != null && nV > nFin ? nV - nFin : 0;
+      return { libelle: tr('v4g.venduMois', { p: pM }), valeur: qV.valeur == null ? (S.vendu === undefined ? undefined : null) : qV.valeur, partiel: !!qV.partiel,
+        couverture: qV.valeur != null && qV.partiel ? (qV.note || tr('v4ns.partiel')) : enCoursN > 0 ? tr('v4g.pasFinalisees', { n: enCoursN }) : '', n: nV, enCours: enCoursN };
+    })();
     const mois = { mode: 'mois', cle: ymSel, periode: pM,
       choix: { valeur: ymSel, libelle: maj(nomMois(ymSel, true)), options, onChoisir: (k) => setYmSel(k) },
-      heros: herosDe(BS, etatS),
+      heros: herosDe(BS, etatS), vendu: venduM,
       recu: { ...recuM, libelle: tr('v4.recu', { mois: pM }) },
-      graphe: pubG ? { points: serieJours(pubG.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : pubPret && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
+      graphe: pubV ? { points: serieJours(pubV.jours, ymSel, auj), total: BS ? BS.ca : null, n: BS ? BS.n : null } : (pubG || pubPret) && etatS !== 'encours' ? { points: serieJours(null, ymSel, auj), total: null, n: null, pasPublie: true } : undefined,   // jamais publié : « — » et le geste, jamais un squelette sans fin
       R: RS, sorties: sorties(BS), aVenir: aVenirL,
       annulees: pubG ? (annuleesPeriode(pubG.annulees, [ymSel]) || { passu: true }) : undefined };
     // ANNÉE (l'année civile en cours) : les douze mois vendus, et la petite courbe du bénéfice de chaque mois (la notion du héros ;
@@ -4546,7 +4526,7 @@ function ArgentMoisV2({ liveStats, onNav, lbcVentes, lbcCoqueLu, ebayCommandes, 
     const an = { mode: 'annee', cle: String(yNow), periode: String(yNow),
       heros: herosDe(BA2, annee.etatB),
       recu: { libelle: tr('v4.recuAnnee', { annee: String(yNow) }), valeur: annee.lu ? annee.recu : undefined, partiel: !!annee.partiel, couverture: annee.recu != null && annee.partiel ? (annee.couverture || tr('v4ns.partiel')) : '', vs: annee.vs },
-      graphe: pubG ? { points: serieMois(pubG.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null } : pubPret && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true } : undefined,
+      graphe: pubV ? { points: serieMois(pubV.jours, yNow, auj), courbe, total: BA2 ? BA2.ca : null, n: BA2 ? BA2.n : null } : (pubG || pubPret) && annee.etatB !== 'encours' ? { points: serieMois(null, yNow, auj), courbe: null, total: null, n: null, pasPublie: true } : undefined,
       R: annee.repartition, sorties: sorties(BA2), aVenir: aVenirL,
       annulees: pubG ? (annuleesPeriode(pubG.annulees, Array.from({ length: d0.getMonth() + 1 }, (_, i) => `${yNow}-${String(i + 1).padStart(2, '0')}`)) || { passu: true }) : undefined };
     return { mois, annee: an };
@@ -4600,6 +4580,15 @@ function DeclarerV4Compta({ onNav, ouvrirDetail, montant }) {
     // « pas su » (passu) sans compte lu ⇒ « — », jamais 0 (§5 : rien lu ne vaut pas rien).
     aDater: P.etat === 'lu' ? (Number(P.aDater) || 0) : P.etat === 'passu' && ligne && ligne.aDater ? Number(P.aDater) || 0 : null, plafond, declares, ouvrirDetail,
     lectureEnCours: lectureDatesEnCours(etatDates, comptesADater(ligne && ligne.aDater)),
+    // (13 déc., lot compta-estimation) Les ventes Vinted pas encore datées VENDUES pendant la période : estimées, dites À CÔTÉ
+    // du montant, JAMAIS dedans (ni dans le registre) — src/estimationVersement.js `estimeSurMois`.
+    est: P.etat === 'lu' || P.etat === 'passu' ? estimeSurMois(ligne, mois) : null,
+    // (12 déc., revue d'Argent) Pourquoi rien n'est calculé, et LE geste qui le règle (le statut et le rythme se choisissent dans la
+    // feuille « Déclaration » ; le chiffre d'affaires vient de la ligne publiée par Ventes).
+    cause: P.etat === 'statut' ? { cle: 'statut', texte: tr('v4a.dec.causeStatut'), geste: tr('v4a.dec.gesteStatut'), onClick: ouvrirDetail }
+      : P.etat === 'rythme' ? { cle: 'rythme', texte: tr('v4a.dec.causeRythme'), geste: tr('v4a.dec.gesteRythme'), onClick: ouvrirDetail }
+      : P.etat === 'passu' && !ligne ? { cle: 'ventes', texte: tr('v4a.dec.causeVentes'), geste: tr('v4a.dec.gesteVentes'), onClick: () => onNav && onNav('cat_ventes') }
+      : null,
   };
   return <DeclarerV4 D={D} montant={montant}/>;
 }
@@ -4671,6 +4660,11 @@ function PrevisionUrssafCarte({ onNav }) {
         sousTitre={trj('compta.estimationVrmComparer', { tauxTxt: tauxTxt })}
         valeur={P.apayer == null ? '—' : (P.partiel ? tr('journee.moins') + ' ' : '') + fmt(P.apayer)}
         attrs={{ 'data-urssaf-ligne': 'cotis', 'data-eur': P.apayer == null ? '' : String(P.apayer) }}/>
+      {/* (13 déc., lot compta-estimation) L'estimation des ventes pas encore datées de la période : À CÔTÉ, jamais dans le
+          montant ci-dessus ni dans « J'ai déclaré » (src/estimationVersement.js `estimeSurMois`). */}
+      {(() => { const E = estimeSurMois(ligne, P.mois); return E && E.c > 0 ? (
+        <NRangee titre={<>{tr('cest.urssafEstime')} <SourceChiffre id="estime">{tr('cest.urssafPourquoi')}</SourceChiffre></>} valeur={tr('cest.plusEstimes', { m: fmt(E.c / 100) })}
+          attrs={{ 'data-urssaf-estime-c': String(E.c), 'data-urssaf-estime-n': String(E.n) }}/>) : null; })()}
       <div data-urssaf-etape="2">
         {manque ? (
           P.aDater > 0 && P.ca != null && !P.partiel
@@ -5152,7 +5146,7 @@ function DelaiPaiementCarte({ lbcVentes, lbcCoqueLu, ebayCommandes, panelOff, ac
     <div className="vrm-delai-paiement" data-delai-etat="lu">
       {R.sites.map((x) => (
         <div key={x.plateforme} className="vrm-delai-ligne" data-delai-site={x.plateforme} data-delai-mediane={x.mediane == null ? '' : String(x.mediane)} data-delai-n={String(x.n)} data-delai-lu={x.lu ? '1' : '0'}>
-          <span><b>{x.plateforme}</b><small>{!x.lu ? tr('compta.dateVersementLue') : x.n ? `médiane sur ${x.n} vente${x.n > 1 ? 's' : ''} versée${x.n > 1 ? 's' : ''}${x.n > 1 && x.min != null && x.max > x.min ? ` · entre ${String(x.min).replace('.', ',')} et ${texteDelai(x.max)}` : ''}${x.nSans ? ` · ${x.nSans} sans date` : ''}` : `aucun versement daté${x.nSans ? ` · ${x.nSans} sans date` : ''}`}</small></span>
+          <span><b>{x.plateforme}</b><small>{!x.lu ? tr('compta.dateVersementLue') : x.n ? `médiane sur ${x.n} vente${x.n > 1 ? 's' : ''} reçue${x.n > 1 ? 's' : ''}${x.n > 1 && x.min != null && x.max > x.min ? ` · entre ${String(x.min).replace('.', ',')} et ${texteDelai(x.max)}` : ''}${x.nSans ? ` · ${x.nSans} sans date` : ''}` : `aucun versement daté${x.nSans ? ` · ${x.nSans} sans date` : ''}`}</small></span>
           <span className="vrm-delai-val" data-vide={x.mediane == null ? '1' : undefined}>{texteDelai(x.mediane)}</span>
         </div>
       ))}
@@ -5180,6 +5174,7 @@ const portesCloture = ({ onNav }) => ({
   // un autre statut ⇒ « Impôt » mène à SA carte de statut, « Seuils » à DAC7 (la seule chose qui le concerne).
   revenus: () => viserCompta(document.querySelector('[data-micro-repli]') ? '[data-micro-repli]' : ':is([data-argent-vue="declarer"], [data-arg-v4-dec-detail]) [data-statut-carte]'),   // (9 déc., v4) la feuille du détail de Déclarer
   seuils: () => { if (document.querySelector('[data-micro-repli]')) viserCompta('[data-micro-repli]'); else ouvrirRepliCompta('compta-dac7'); },
+  ventes: () => { if (onNav) onNav('cat_ventes'); },   // (12 déc., argent-ecrans) « Ouvre Ventes une fois pour tout calculer », dit une fois
   export: (annee) => { DEMANDE_COMMANDE.export = Date.now(); DEMANDE_COMMANDE.exportPeriode = String(annee); try { window.dispatchEvent(new Event('vrm:export-comptable')); } catch (_) {} },
 });
 const CLES_PUB_ARGENT = ['vinted_urssaf_mois'];
@@ -5386,8 +5381,11 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   // l'écriture viennent de src/depensesRapides.js ; la ligne écrite est `vrm_compta` (la même que ce formulaire, la même
   // règle des charges : `comptaChargesMois`). Le nuage pas arrivé, ou la ligne illisible ⇒ RIEN n'est écrit, c'est dit.
   // La photo du ticket a sa ligne (`ecrireTicket`), rangée sans lecture (§2.9).
-  const [demandeRapide, setDemandeRapide] = React.useState(0);
-  React.useEffect(() => { const f = () => setDemandeRapide(Date.now()); window.addEventListener('vrm:depense-rapide', f); return () => window.removeEventListener('vrm:depense-rapide', f); }, []);
+  // (15 déc., lot stats-achats-2) « Dépense » du « + » (src/App.jsx `ouvrirDepenseDepuisPlus`) : la demande posée il y a moins de 15 s
+  // ouvre la feuille au montage ; prise une fois (le signal qui suit, déjà ouverte, ne change rien).
+  const demandeEnAttente = () => { try { const t = Number(window.__vrmDepenseDemandee) || 0; window.__vrmDepenseDemandee = 0; return t && Date.now() - t < 15000 ? Date.now() : 0; } catch (_) { return 0; } };
+  const [demandeRapide, setDemandeRapide] = React.useState(demandeEnAttente);
+  React.useEffect(() => { const f = () => { demandeEnAttente(); setDemandeRapide(Date.now()); }; window.addEventListener('vrm:depense-rapide', f); return () => window.removeEventListener('vrm:depense-rapide', f); }, []);
   const enregistrerRapide = async ({ id, cat, montant: mt, date, note, photo }) => {
     if (!isCloudReady()) return { ok: false, raison: 'pas-lu' };
     const nid = id || rCompId();
@@ -5499,16 +5497,22 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
   const sansCompteVinted = comptesLus && Array.isArray(accounts) && accounts.length === 0 && !sansVintedArgent;
   const aucunCpt = useAucunCompte();   // (10 déc., bugs iPhone) aucun compte relié sur aucun site : l'état vide v4 au téléphone
   // L'état vide n'existe que dans la vue v2/v4 (ArgentMoisV2) : ailleurs, le paragraphe « aucun compte relié » reste la cause dite.
-  const videCompte = designV2 && telV4 && aucunCpt === true;
+  // (12 déc., premier-contact) Aussi à l'ordinateur : « Ce calcul part de tes ventes Vinted » + « Ouvre Ventes une fois » ne disaient
+  // pas quoi faire à un compte neuf ; l'état vide v4 (un titre, une ligne, LE plein « Relier un compte ») partout.
+  const videCompte = designV2 && aucunCpt === true;
+  // (14 déc., chiffres-coherents — audit visuel #27, CLS Déclarer 0,50 à l'ordinateur) À Factures, la liste (src/ecrans/Compta.jsx
+  // `Invoices`, montée À CÔTÉ) est posée AU-DESSUS de cette page ; en la quittant, la même page remontait de 900 px dans la même
+  // image. Une page neuve quand on entre ou sort de Factures (`key`) : elle APPARAÎT à sa place, elle ne saute pas.
   return (
-    <div className="vrm-finance-page vrm-fu-ecran vrm-argent" data-espace="argent" data-argent-ecran={vue} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div key={vue === 'factures' ? 'factures' : 'argent'} className="vrm-finance-page vrm-fu-ecran vrm-argent" data-espace="argent" data-argent-ecran={vue} style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
       {/* (10 nov., Argent) Statistiques et Comptabilité en UN endroit (src/argent.js) : le titre
           « Argent » et ses quatre segments. Chaque segment montre SES cartes ; les autres restent
           montées (`hidden` : mêmes lectures, mêmes états, mêmes data-*), jamais supprimées. */}
       {vue !== 'factures' ? <ScreenHead titreCoque icon="euro" title={L.argent} phrase="compta" sous={argentNav} desc="Ce que tu as vendu, reçu, gagné, et ce que tu dois déclarer." /> : null}
       {vue !== 'factures' ? <PlaceRobot ecran="compta"/> : null}
       {/* (23 nov., revue UX #15) Sur « Mois », la carte du reçu dit elle-même « Reçu en novembre : ouvre Ventes › » (une ligne ambre) : pas deux fois. */}
-      {vue !== 'factures' && !videCompte && (vue !== 'resume' || sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
+      {/* (12 déc., revue d'Argent) Au téléphone, Déclarer dit lui-même pourquoi et porte LE geste (DeclarerV4) : pas deux fois. */}
+      {vue !== 'factures' && !videCompte && (vue !== 'resume' || sansCompteVinted) && !(vue === 'declarer' && telV4 && !sansCompteVinted) && !ligneComptaPub && !pubEnLecture && <div data-compta-pas-calcule="" style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 14px', borderRadius: 12, background: 'var(--vrm-b-teinte)', fontSize: 13, color: C.text }}>
         {/* (2 nov.) Un compte neuf, sans compte Vinted : « ouvre Ventes » ne menait
             nulle part (Ventes n'a rien à publier). La cause vraie et son geste —
             seulement quand la liste des comptes est LUE (pas su ≠ aucun). */}
@@ -5531,6 +5535,9 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           depenses={<DepensesMois etat={nuagePret ? 'lu' : 'encours'} moisLong={new Date().toLocaleDateString(localeCourante(), { month: 'long' })} chargesMois={{ total: chargesMois }}
           lignes={depensesDuMois(data, moisCle)} montant={fmt} onEnregistrer={enregistrerRapide} onRetirer={(id) => retirer('depenses', id)} onPhoto={(f) => compressImage(f, 1100, 0.7)} ouvrirDemande={demandeRapide}
           jamais={nuagePret && comptaVide(data)} onAucune={() => repondreSansDepenses(data, maj)}/>}/> : null}
+        {/* (13 déc., lot compta-estimation — décision de Julien) Chaque année : son reçu, la part ESTIMÉE (ventes finalisées pas encore
+            datées, placées au mois de leur vente) et où en est la lecture des dates (src/composants/CaParAnnee.jsx). */}
+        {videCompte ? null : <CaParAnnee/>}
         {(() => { const anciens = (<>
         {/* Les quatre réponses : vendu, reçu, bénéfice, à déclarer. Toucher = le détail. */}
         <ArgentQuestions liveStats={liveStats} onNav={onNav} allerVue={allerVue} />
@@ -5555,10 +5562,10 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
         onSansDepenses={() => repondreSansDepenses(data, maj)}
         onAjouterDepense={() => { ouvrirRepliCompta('compta-charges'); setOuvert('dep'); setVersDepense((n) => n + 1); }} />
             </ComptaRepli>
-          <ComptaRepli id="compta-ca" titre={TITRE_CARTE_CA} resume="Par période : jour de la vente, puis jour du versement">
+          <ComptaRepli id="compta-ca" titre={TITRE_CARTE_CA} resume="Par période : jour de la vente, puis jour où l’argent est reçu">
             <CaParPeriodeCarte dansRepli lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
-          <ComptaRepli id="compta-delai" titre={tr('compta.delaiPaiement')} resume="Combien de jours entre la vente et le versement, site par site">
+          <ComptaRepli id="compta-delai" titre={tr('compta.delaiPaiement')} resume="Combien de jours entre la vente et l’argent reçu, site par site">
             <DelaiPaiementCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
           {/* (4 nov.) Le porte-monnaie de chaque compte Vinted, LU par l'extension (jamais déduit des ventes). */}
@@ -5785,7 +5792,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           <DeclarationAnnuelleCarte />
           <StatutFiscal partie="suivi" liveStats={liveStats} onNav={onNav} />
           {/* (5 nov.) DAC7 compte par compte : ventes N/30, montant / 2 000 €, le rapport de la plateforme, l'export (src/dac7Comptes.js). */}
-          <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume="Ce que chaque plateforme transmet aux impôts, compte par compte">
+          <ComptaRepli id="compta-dac7" titre={tr('compta.dac7')} resume={tr('d7.resume')}>
             <Dac7ComptesCarte lbcVentes={lbcVentes} lbcCoqueLu={lbcCoqueLu} ebayCommandes={ebayCommandes} panelOff={panelOff} accounts={accounts} />
           </ComptaRepli>
         {/* (10 nov.) Ce qui part chez le comptable, à un seul endroit. */}
@@ -5828,7 +5835,7 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
                     <div data-compta-couverture={couvertureCa.pasSu.join(',')} data-compta-adater={couvertureCa.aDater ? String(couvertureCa.aDater.n) : '0'} style={{ fontSize: 13, color: C.muted, marginTop: 8, lineHeight: 1.45 }}>
                       {caPartiel && <div>{tr('compta.sans')} {couvertureCa.pasSu.join(' ni ')} : {couvertureCa.pasSu.length > 1 ? 'leurs' : 'ses'} {tr('compta.ventesOntPu')}</div>}
                       {/* (17 oct., revue) La carte URSSAF, juste en dessous sur le même écran,
-                          écrit déjà « N ventes sans date de versement (X €) » avec le
+                          écrit déjà « N ventes sans date de réception (X €) » avec le
                           geste : ici on y renvoie, sans redire les mêmes nombres (§7). */}
                       {couvertureCa.aDater && <div>{tr('compta.ventesFinaliseesAttendent')}</div>}
                     </div>
@@ -5840,15 +5847,19 @@ function ComptaPro({ liveStats, onNav: onNavProp, lbcVentes, lbcCoqueLu, ebayCom
           </Card>
         </section>
         <section id="compta-avance" className="vrm-compta-q" data-argent-groupe="statut" style={{ display: 'flex', flexDirection: 'column', gap: 16, scrollMarginTop: 72 }}>
-          <div className="vrm-compta-q-tete"><h2 className="vrm-compta-question">{tr('compta.statut2')}</h2></div>
-          <StatutFiscal partie="statut" liveStats={liveStats} onNav={onNav} />
-          <ProfilFiscalCarte onNav={onNav} />
+          {/* (12 déc., argent-ecrans) « Ton statut » faisait doublon avec « Quel est ton statut ? » plus haut : la section dit ce qu'elle
+              est (SIRET, nom, adresse) ; un particulier n'a pas d'entreprise ⇒ ni titre ni formulaire (statut pas choisi : montré). */}
+          <EntrepriseSection liveStats={liveStats} onNav={onNav} />
         </section>
       </>);
+      // (12 déc., argent-ecrans) La feuille est rendue HORS de `.vrm-main` (portail) : toutes les règles de Compta
+      // (`.vrm-main[data-ecran="compta"] …`, `.vrm-main .vrm-compta-*`) la manquaient — titres collés au bord, deux fonds de
+      // carte, « DAC7Ce que… » collés. Le corps de la feuille porte donc la MÊME portée (`vrm-main` + `data-ecran="compta"`),
+      // sans les règles de la coque (`.vrm-app-shell .vrm-main` : la feuille n'est pas dans la coque). Banc : argent-ecrans.
       // (9 déc.) Feuille fermée : les cartes RESTENT MONTÉES, cachées (mêmes lectures, mêmes publications, mêmes data-*) —
       // une feuille fermée démonte son contenu, et rien de ce que Déclarer publiait ne doit s'arrêter au téléphone.
       return telV4 ? <>{detailDecl ? null : <div className="v2-cache-ancienne" hidden style={{ display: 'none' }}>{avant}</div>}
-        <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? avant : null}</NFeuille></> : avant; })()}
+        <NFeuille ouverte={detailDecl} onFermer={() => setDetailDecl(false)} titre={tr('v4a.dec.detail')} detente="pleine" attrs={{ 'data-arg-v4-dec-detail': '' }}>{detailDecl ? <div className="vrm-main vrm-main-feuille" data-ecran="compta" data-arg-v4-dec-corps="" style={{ padding: "4px 16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>{avant}</div> : null}</NFeuille></> : avant; })()}
       </div>
 
       <div className="vrm-argent-partie" data-argent-vue="factures" hidden={vue !== 'factures'}>

@@ -1,5 +1,9 @@
 // de · « Clôturer l'année » simple (1er déc., lot cloture-simple) — src/ClotureVue.jsx
 export default {
+  // (14 déc., chiffres-coherents) Seuils de la micro-entreprise (TVA, plafond) ≠ seuil de déclaration DAC7 de la plateforme.
+  "clo.seuilsMicroOk": "Unter den MwSt.- und Micro-Schwellen",
+  "clo.dac7Transmis": "DAC7: {site} meldet deine Verkäufe dem Finanzamt",
+  "clo.dac7Pourquoi": "DAC7 ist keine Steuerschwelle: Ab 30 Verkäufen oder 2 000 € im Jahr auf einer Plattform meldet sie deine Verkäufe dem Finanzamt. Das ändert weder deine Besteuerung noch deine MwSt.",
   "clo.titre": "{annee} abschließen",
   "clo.progres": {
     "one": "{n} von {sur} Schritten erledigt",
@@ -33,7 +37,7 @@ export default {
   "clo.vVoir": "Ansehen",
   "clo.vDeclarer": "Melden",
   "clo.vExporter": "Exportieren",
-  "clo.nAdater": "Auszahlungsdaten",
+  "clo.nAdater": "Eingangsdaten",
   "clo.nPrix": "Einkaufspreise eingeben",
   "clo.nInventaire": "Bestand am 31. zählen",
   "clo.nCa": "Umsatz {annee}",
@@ -45,7 +49,7 @@ export default {
     "one": "{n} Verkauf",
     "other": "{n} Verkäufe"
   },
-  "clo.adaterSous": "ohne Auszahlungsmonat",
+  "clo.adaterSous": "ohne Eingangsdatum",
   "clo.adaterToutes": "Alle Verkäufe haben ihr Datum",
   "clo.adaterDont": "Davon {n} in {annee} verkauft: schon im Umsatz {annee} gezählt, ohne genauen Monat.",
   "clo.adaterReste": {
@@ -88,13 +92,13 @@ export default {
     "other": "{n} unlesbare Monate"
   },
   "clo.caAvantFin": "Jahr nicht vorbei",
-  "clo.caGraphe": "Umsatz {annee} pro Monat, nach Auszahlung datiert",
+  "clo.caGraphe": "Umsatz {annee} pro Monat, am Tag des Geldeingangs",
   "clo.caMoisPasLu": "{mois}: noch nicht gelesen",
   "clo.caMoisVal": "{mois}: {montant}",
   "clo.caMeilleur": "Bester Monat: {mois}, {montant}",
   "clo.caDouzeMois": "Alle 12 Monate",
-  "clo.caPourquoi": "Datiert am Tag der Auszahlung: das meldest du. Ein Verkauf ohne Auszahlungsdatum ist in keinem Monat.",
-  "clo.caDont": "Davon {montant} aus Verkäufen von {annee}, in {annee} ausgezahlt, ohne genauen Monat.",
+  "clo.caPourquoi": "Auf den Tag des Verkaufsabschlusses datiert: Das erklärst du. Ein Verkauf ohne gelesenes Datum ist in keinem Monat.",
+  "clo.caDont": "Davon {montant} aus Verkäufen {annee}, erhalten {annee}, ohne genauen Monat.",
   "clo.urssafSousMois": "Monate als gemeldet markiert",
   "clo.urssafSousTrim": "Quartale als gemeldet markiert",
   "clo.urssafReste": "Rest ≈ {montant} (geschätzt)",
@@ -124,6 +128,9 @@ export default {
   "clo.exportSous": "Zeitraum {annee}",
   "clo.exportPourquoi": "VRM weiß nicht, ob der Export versandt wurde: er wird nie abgehakt.",
   "clo.rPublication": "öffne einmal Verkäufe",
+  "clo.communPublication": "Öffne einmal Verkäufe, um alles zu berechnen",
+  "clo.communOuvrir": "Verkäufe öffnen",
+  "clo.communStatut": "Wähle deinen Status, um den Rest zu berechnen",
   "clo.rAncien": "Jahr zu alt für VRM",
   "clo.rStatut": "wähle deinen Status",
   "clo.rSociete": "Gesellschaft: URSSAF und Steuern mit dem Steuerberater klären.",

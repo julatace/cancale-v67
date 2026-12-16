@@ -113,7 +113,7 @@ export default {
   "tableau.chercherAchat": "Rechercher un achat, un N°, un code…",
   "tableau.videAchats": "Aucun achat ici pour l’instant.",
   "ext.groupe.lies": "Comptes détectés et liés",
-  "ext.lies.pied": "Pour délier un compte : Paramètres → Mes comptes.",
+  "ext.lies.pied": "Pour délier un compte : Paramètres → Plateformes → Mes comptes.",
   "ext.lies.ici": "vu par ce navigateur",
   "ext.lies.version": "extension {v}",
   "ext.lies.lie": "Lié",
@@ -149,7 +149,7 @@ export default {
   "auto.nego.tranchesBientot": "Marge par tranche de prix et bonus de lot : pas encore dans le moteur. Rien n’est rangé tant qu’il ne sait pas les appliquer.",
   "auto.baisse.extLbc": "Leboncoin : il faut l’extension {v} ou plus récente.",
   "tableau.msg.relireEbay": "Relire les messages eBay",
-  "auto.titre": "Automatisations",
+  "auto.titre": "Automatismes",
   "auto.desc": "Messages aux favoris, offres, baisses, republication",
   "auto.etat.on": "Activé",
   "auto.etat.off": "Désactivé",
@@ -376,7 +376,7 @@ export default {
   "la.lot.sans": "Lot · {k} relié(s)",
   "la.serie.n": "{i} sur {n}",
   "la.serie.passer": "Passer",
-  "la.serie.fin": "Série finie : {n} reliée(s)",
+  "la.serie.fin": { one: "Série finie : {n} reliée", other: "Série finie : {n} reliées" },
   "la.serie.rien": "Rien à relier : tout a son achat",
   "la.serie.entree": "Relier en série",
   "la.serie.sansAchat": "{n} sans achat",
@@ -400,7 +400,8 @@ export default {
   "la.inv.confirmerVente": "Relier à cette vente ?",
   "la.inv.confirmerAnnonce": "Relier à cette annonce ?",
   "la.inv.achete": "Ton achat",
-  "la.inv.lot": "Lot · {k} sur {n} relié(s) : choisis l’article suivant",
+  "la.inv.lot": "Lot · reliés : {k} sur {n} — choisis l’article suivant",
   "la.inv.lotSans": "Lot · {k} relié(s) : choisis l’article suivant",
   "tableau.pilule.tous": "Tous",   // (7 déc., tableaux-de-bord) la pilule « toutes les lignes »
+  "av.arriveA": "Arrive à {point}",   // (13 déc.) le point relais d'arrivée d'un achat (lecteur d'écran)
 };

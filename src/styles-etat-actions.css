@@ -32,8 +32,10 @@
   .vrm-app-header .vrm-etat-pastille > .vrm-etat-chevron { display: none !important; }
 }
 
-.vrm-etat-panneau { animation: vrm-etat-entre .16s cubic-bezier(.23, 1, .32, 1) both; }
-@keyframes vrm-etat-entre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+/* (14 déc., finition-vieux-ecrans — audit visuel #1) Le panneau vit dans une FEUILLE (src/natif/Feuille.jsx : voile, entrée,
+   croix) : plus d'animation ni de cadre à lui ; il prend la marge de page (la feuille n'en pose pas) et le corps 15 du natif. */
+.vrm-etat-panneau { padding: 0 var(--n-marge, 16px); font: var(--n-t-corps, 400 15px/22px system-ui); color: var(--n-encre); text-align: start; }
+.vrm-etat-panneau .vrm-etat-texte, .vrm-etat-panneau .vrm-etat-maillon-detail, .vrm-etat-panneau .vrm-etat-pied { color: var(--n-encre-2) !important; }
 .vrm-etat-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .vrm-etat-icone {
   flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
@@ -59,33 +61,21 @@
 .vrm-etat-pied { padding: 8px 0 0; margin-top: 2px; border-top: 1px solid var(--vrm-line); }
 .vrm-etat-geste { margin-top: 12px; }
 .vrm-etat-geste > button, .vrm-etat-geste > a { display: flex !important; width: 100%; justify-content: center; align-items: center; min-height: 40px; padding: 10px 14px !important; border-radius: 12px !important; box-sizing: border-box; text-align: center; font-size: 13px !important; }
-.vrm-etat-geste > span { display: block; padding: 10px 12px; border-radius: 12px; background: var(--vrm-card2); }
+.vrm-etat-geste > span { display: block; padding: 0; font-weight: 600; color: var(--n-encre); }   /* (14 déc.) une phrase, plus un encart dans la feuille (carte dans la carte) */
 @media (pointer: coarse) {
   .vrm-etat-geste > button, .vrm-etat-geste > a { min-height: 44px; }
 }
 /* (5 nov.) Tes comptes, une ligne chacun : la dernière relecture, ce qui bloque. */
 .vrm-etat-comptes { padding: 8px 0 2px; margin-top: 2px; border-top: 1px solid var(--vrm-line); }
 .vrm-etat-compte-ligne { padding: 3px 0; overflow-wrap: anywhere; }
-.vrm-etat-panneau.ordi { max-height: calc(100dvh - 96px); overflow-y: auto; overscroll-behavior: contain; }
 
 @media (prefers-reduced-motion: reduce) {
-  .vrm-etat-panneau, .vrm-etat-pastille .vrm-etat-point, .vrm-etat-chevron { animation: none !important; transition: none !important; }
+  .vrm-etat-pastille .vrm-etat-point, .vrm-etat-chevron { animation: none !important; transition: none !important; }
 }
 
-/* (5 nov., chantier H) Au téléphone, le panneau a SA croix (on ne savait pas comment
-   le refermer, sinon en touchant à côté) — la même que les feuilles : rond gris, 44 px. */
-.vrm-etat-tete { position: relative; }
-html body button.vrm-etat-fermer {
-  position: absolute; top: -10px; right: -8px; width: 44px; height: 44px; min-width: 44px;   /* (22 nov.) -8 : la croix ne dépasse plus du panneau */ min-height: 44px; padding: 0; margin: 0;
-  display: grid; place-items: center; border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important;
-  color: var(--vrm-muted) !important; cursor: pointer; -webkit-tap-highlight-color: transparent;
-}
-html body button.vrm-etat-fermer::before { content: ''; position: absolute; width: 30px; height: 30px; border-radius: 999px; background: var(--fu-remplir, rgba(118,118,128,.12)); z-index: -1; }
-html body button.vrm-etat-fermer:active { opacity: .6; }
-.vrm-etat-panneau:not(.ordi) .vrm-etat-titre { padding-right: 36px; }
 
 /* (22 nov. soir, maquettes de Julien) « Une mise à jour est prête » : un encart doux en tête, LE bouton noir pleine largeur. */
-.vrm-etat-maj { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--vrm-card2); display: flex; flex-direction: column; gap: 6px; }
+.vrm-etat-maj { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--n-carte-2); display: flex; flex-direction: column; gap: 6px; }
 .vrm-etat-maj-titre { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
 .vrm-etat-maj-texte { color: var(--vrm-muted, inherit); opacity: .85; }
 .vrm-etat-maj > button { display: flex !important; width: 100%; justify-content: center; align-items: center; min-height: 44px; margin-top: 4px; border-radius: 12px !important; box-sizing: border-box; font-size: 14px !important; }

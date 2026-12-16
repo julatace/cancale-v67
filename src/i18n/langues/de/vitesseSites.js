@@ -1,0 +1,21 @@
+// de · le délai de vente d’un modèle, site par site (15 déc., lot vitesse-par-site) — src/VitesseSites.jsx.
+export default {
+  "vit.titre": "Verkaufsdauer dieses Modells",
+  "vit.peuModele": "Zu wenige Verkäufe dieses Modells",
+  "vit.sur": {"one": "aus {n} Verkauf", "other": "aus {n} Verkäufen"},
+  "vit.trop": {"one": "{n} datierter Verkauf", "other": "{n} datierte Verkäufe"},
+  "vit.jours": "{n} T",
+  "vit.moinsUnJour": "< 1 T",
+  "vit.pasLu": "nicht gelesen",
+  "vit.morceau": "{j} auf {site}",
+  "vit.phrase": {"one": "Dieses Modell verkauft sich in {liste}, aus {n} Verkauf", "other": "Dieses Modell verkauft sich in {liste}, aus {n} Verkäufen"},
+  "vit.pourquoi": "Die mittlere Zahl der Tage (Median) zwischen Einstellen und Verkauf, aus deinen Verkäufen von „{modele}“. Das Modell wird aus dem Titel gelesen: eine Statistik, keine Identität — kein Artikel wird durch diese Gruppierung verknüpft. Ein Verkauf zählt nur, wenn das Einstelldatum SEINER Anzeige gelesen wurde. Weniger als {min} datierte Verkäufe auf einer Seite: „—“. Es wird kein Preis empfohlen.",
+  "vit.pasLus": "Noch nicht gelesen: {sites}. Ihre Dauer ist nicht „0“, sie ist unbekannt.",
+  "vit.carte.titre": "Verkaufsdauer je Seite",
+  "vit.carte.droite": "deine Verkäufe, je Modell",
+  "vit.carte.modele": "Modell",
+  "vit.carte.passu": "Deine Verkäufe sind noch nicht gelesen",
+  "vit.carte.peu": "Noch zu wenige datierte Verkäufe",
+  "vit.carte.pourquoi": "Für jedes Modell die mittlere Zahl der Tage (Median) zwischen Einstellen und Verkauf, Seite für Seite, seit Beginn. Die kleine Zahl unter jeder Dauer ist die Zahl der datierten Verkäufe. Das Modell wird aus dem Titel gelesen: eine Statistik, keine Identität. Weniger als {min} datierte Verkäufe: „—“. Es wird kein Preis empfohlen.",
+  "vit.carte.autres": {"one": "{n} weiteres Modell hat genug Verkäufe: die meistverkauften werden gezeigt.", "other": "{n} weitere Modelle haben genug Verkäufe: die meistverkauften werden gezeigt."},
+};

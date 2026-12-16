@@ -732,6 +732,20 @@ async function txEnRetourDuWidget(purchased = null, vivants = null) {
     return txAchatsEnRetour(j, { demandes: dm, achats });
   } catch (_) { return null; }
 }
+// (7 déc., fix-mails-bilan-masse) LA RELECTURE DE LA PHOTO « À RETIRER », POUR LES E-MAILS (« Ta semaine », « pendant ton
+// absence », le bilan du mois) : la MÊME que celle du widget ci-dessous (`sortisDepuisPhoto`, `leveDepuisTransp`), au nom du
+// vendeur du contexte. Avant, les e-mails relisaient la photo SANS elle : deux colis retirés depuis la dernière ouverture
+// de l'app restaient « Colis à retirer : 2 », présentés comme sûrs, quand le widget disait 0 (deux chiffres, §5).
+// `main` : projeté (au moins `vrm_colis_retirer`, `vrm_colis_collected`, `vinted_pickup_done`). Rend { sorti, leve }.
+export async function relectureRetraits(main) {
+  const m = main && typeof main === 'object' ? main : {};
+  const pub = m.vrm_colis_retirer;
+  if (!pub || !Array.isArray(pub.colis)) return null;
+  const vivants = await comptesVivants();
+  const [txBuy, lu] = await Promise.all([comptesAExpedierOuRetirer('purchased', vivants), lireSuivisEmail()]);
+  const retires = new Set(Array.isArray(m.vrm_colis_collected) ? m.vrm_colis_collected.map(String) : []);
+  return { sorti: sortisDepuisPhoto(pub, retires, m.vinted_pickup_done || {}, txBuy, lu), leve: leveDepuisTransp(lu) };
+}
 function colisVintedDepuis(pub, txBuy, pickupDone, masques, today, enRetour = null) {
   const pubAt = pub && Number.isFinite(pub.at) ? pub.at : null;
   if (pubAt == null) return 0;

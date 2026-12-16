@@ -61,13 +61,24 @@ async function auditer(racine) {
   const fichiers = ['src/natif/ecrans/ArgentV4.jsx', 'src/natif/ecrans/ArgentGraphe.jsx', 'src/natif/ecrans/ArgentParSite.jsx'];
   const ge = fichiers.filter((f) => /≥|\\u2265|&ge;/.test(sansCommentaires(lire(f))));
   dit(!ge.length, 'aucun « ≥ » écrit par la vue d’Argent', ge.join(', '));
+  // (13 déc., chiffres incohérents n° 21) La même décision vaut pour les tuiles d'Aujourd'hui (« Ce mois », « Bénéfice · semaine ») :
+  // le montant, puis le manque NOMMÉ dans le libellé — jamais « ≥ ».
+  // (14 déc., intégration) Les tuiles « Ce mois · Bénéfice » sont devenues les indicateurs jour · semaine · mois (stats-journee,
+  // src/natif/ecrans/IndicateursJournee.jsx) : la règle se juge sur les deux fichiers.
+  const aujP = sansCommentaires(lire('src/natif/ecrans/AujourdhuiV4Plus.jsx')) + '\n' + sansCommentaires(lire('src/natif/ecrans/IndicateursJournee.jsx'));
+  dit(aujP.length > 0 && !/≥|\\u2265|&ge;/.test(aujP), 'Aujourd’hui (Ce mois, Bénéfice) : aucun « ≥ » devant un montant');
+  // (14 déc., stats-baton) Les cases jour · semaine · mois disent le manque SOUS le montant (`sous` : « en partie lu ») et dans leur
+  // titre (k/n) ; la règle (le manque nommé à côté du montant) se juge sur les deux écritures.
+  dit(/(partielSans\(M\)|x && x\.auMoins) \? ' · ' \+ tr\('v4ns\.partielCourt'\)/.test(aujP) || /const sous = \(cle, x\) => \(x && \(x\.auMoins \|\| x\.sur\) \? tr\('v4ns\.partielCourt'\)/.test(aujP) && /\{sous\(cle, x\)\}/.test(aujP), 'Aujourd’hui : un mois partiel sans couverture dit son manque dans le libellé');
   const compta = lire('src/ecrans/Compta.jsx');
   const vues = (/const vues = \(\(\) => \{[\s\S]*?\n {2}\}\)\(\);/.exec(compta) || [''])[0];
   dit(vues.length > 0, 'Compta : la vue v4 est fabriquée à un seul endroit (`vues`)');
   dit(!/≥|au moins|journee\.moins|rv\.auMoins/.test(sansCommentaires(vues)), 'Compta : la vue v4 n’écrit ni « ≥ » ni « au moins »', (sansCommentaires(vues).match(/≥|au moins|journee\.moins|rv\.auMoins/) || [''])[0]);
   dit(/herosBenefice\(/.test(vues) && /onPrix: versSaisiePrix/.test(vues), 'Compta : le bénéfice en tête par `herosBenefice`, son manque ouvre la saisie des prix');
   dit(/total: BS \? BS\.ca : null/.test(vues) && /total: BA2 \? BA2\.ca : null/.test(vues), 'Compta : le total écrit du graphique = `B.ca` de la règle (Mois et Année)');
-  dit(/serieJours\(pubG\.jours, ymSel, auj\)/.test(vues) && /serieMois\(pubG\.jours, yNow, auj\)/.test(vues), 'Compta : les barres viennent de la MÊME publication (`vrm_benefice_jours`)');
+  // (14 déc., argent-recu-encaissement) Les barres « Ventes finalisées en {mois} » : la MÊME publication, au jour du VERSEMENT
+  // (`versees` par `joursAuVersement`), jamais au jour de la vente (`pubG.jours`).
+  dit(/const pubV = joursAuVersement\(pubG\)/.test(compta) && /serieJours\(pubV\.jours, ymSel, auj\)/.test(vues) && /serieMois\(pubV\.jours, yNow, auj\)/.test(vues) && !/serie(Jours|Mois)\(pubG\.jours/.test(vues), 'Compta : les barres viennent de la MÊME publication, au jour du VERSEMENT (`versees`)');
   dit(/v4ns\.prixConnus/.test(vues) && /v4ns\.fraisPasLus/.test(vues), 'Compta : Achats et Frais partiels disent leur couverture (« prix connu k/n », « N frais pas lus »)');
   const v4 = sansCommentaires(lire('src/natif/ecrans/ArgentV4.jsx'));
   dit(/const manque = lu && H && H\.manque > 0 \? tr\('jour\.prixManquantsN', \{ n: H\.manque \}\)/.test(v4) && /data-arg-couverture=\{manque\}/.test(v4), 'Vue : la ligne courte « N prix manquants » sous le bénéfice (data-arg-couverture)');
@@ -84,6 +95,7 @@ const imprimer = (L) => { for (const x of L) console.log((x.ok ? '  ✅ ' : '  �
 
 // Les mutations : chacune réintroduit un défaut dans une COPIE des sources ; l'audit doit devenir rouge.
 const MUTANTS = [
+  ['« ≥ » réintroduit devant « Ce mois » d’Aujourd’hui (n° 21)', 'src/natif/ecrans/AujourdhuiV4Plus.jsx', ": montant(x.valeur));", ": (x.partiel && !x.couverture ? '≥ ' : '') + montant(x.valeur));"],
   ['« ≥ » réintroduit devant le bénéfice', 'src/natif/ecrans/ArgentV4.jsx', "valeur={!lu ? undefined : hv == null ? null : (hv < 0", "valeur={!lu ? undefined : hv == null ? null : '≥ ' + (hv < 0"],
   ['ligne de couverture retirée sous le bénéfice', 'src/natif/ecrans/ArgentV4.jsx', "const manque = lu && H && H.manque > 0 ? tr('jour.prixManquantsN', { n: H.manque }) : '';", "const manque = '';"],
   ['couverture d’Achats retirée', 'src/ecrans/Compta.jsx', "B.n > 0 && B.nCout > 0 && B.nCout < B.n ? tr('v4ns.prixConnus', { k: B.nCout, n: B.n }) : ''", "''"],
@@ -102,7 +114,7 @@ const MUTANTS = [
     console.log('\n══ mutations (chacune doit être rouge)');
     for (const [nom, f, avant, apres] of MUTANTS) {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'argent-mut-'));
-      for (const g of ['src/argentGraphes.js', 'src/natif/ecrans/ArgentV4.jsx', 'src/natif/ecrans/ArgentGraphe.jsx', 'src/natif/ecrans/ArgentParSite.jsx', 'src/ecrans/Compta.jsx']) {
+      for (const g of ['src/argentGraphes.js', 'src/natif/ecrans/ArgentV4.jsx', 'src/natif/ecrans/ArgentGraphe.jsx', 'src/natif/ecrans/ArgentParSite.jsx', 'src/ecrans/Compta.jsx', 'src/natif/ecrans/AujourdhuiV4Plus.jsx']) {
         fs.mkdirSync(path.dirname(path.join(tmp, g)), { recursive: true }); fs.copyFileSync(path.join(R, g), path.join(tmp, g));
       }
       fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');

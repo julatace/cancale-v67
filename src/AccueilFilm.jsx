@@ -36,6 +36,7 @@ import { DEMO, PLATEFORMES, euros } from './accueil-demo.js';
 import { seg, mix, sortie, trajet, clamp01, centreDans } from './accueil-mouvement.js';
 import { CarteJourEcran } from './accueil-carte.jsx';
 import { EcranColis, EcranAilleurs, EcranMois } from './accueil-scenes.jsx';
+import { tr } from './i18n/index.js';
 
 const V = DEMO.vente, R = DEMO.reste;
 const POLICE_TITRE = "-apple-system,BlinkMacSystemFont,'Inter',system-ui,sans-serif";
@@ -118,7 +119,7 @@ export default function Film() {
     window.addEventListener('resize', f);
     document.body.style.background = K.bg;
     document.documentElement.style.overflow = 'hidden';
-    document.title = 'VRM — une journée avec VRM';
+    document.title = tr('td.vrmJourneeAvecVrm');
     return () => window.removeEventListener('resize', f);
   }, [DUREE]);
   const plan = planDe(t, PLANS);
@@ -510,7 +511,7 @@ function PrixVole({ t, cibles, versEcran, W, H, portrait, k, mois, compact }) {
   else { c = { x: mix(dep.x, milieu.x, trajet(part)), y: mix(dep.y, milieu.y, sortie(part)) }; s = mix(sDep, 1, sortie(part)); }
   const fondA = seg(t, 24.12, 24.36);
   const ouvre = sortie(seg(t, 24.05, 24.4));
-  const texte = `+${euros(V.prix)} · N°${V.n} · ${compact ? 'versé' : `${V.titre} · versé`}`;
+  const texte = `+${euros(V.prix)} · N°${V.n} · ${compact ? 'reçu' : `${V.titre} · reçu`}`;
   return (
     <>
       <span ref={m} style={{ position: 'absolute', left: c.x, top: c.y, transform: `translate(-50%, -50%) scale(${s.toFixed(4)})`, fontFamily: POLICE_TITRE, fontSize: BASE, fontWeight: 600,

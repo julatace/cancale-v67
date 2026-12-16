@@ -77,6 +77,8 @@ const copiePerimee = (ecran) => { try { window.dispatchEvent(new CustomEvent('vr
 //   tard     : le morceau est arrivé après le premier rendu de l'écran (App.jsx). Une ligne qui arrive quand l'écran a déjà
 //              montré quelque chose est dite FLOTTANTE au-dessus de la barre d'onglets (rien ne bouge, « rien lu » reste dit),
 //              puis en tête dès la première image à la prochaine ouverture.
+// (13 déc., fix-messages) « Flottante » ne veut plus dire posée SUR l'écran : fixe, elle masquait le pseudo et l'heure des
+//              conversations (nuit iPhone S11). Elle prend la place réservée à la fin du défilement (src/natif/v3.css) : rien de caché.
 // (10 déc., CI offres-objectif) La ligne FLOTTANTE ne passe jamais devant une feuille ouverte : elle couvrait « Envoyer » d'une
 // conversation (390, Messages · eBay). Une feuille = `FermeAuRetour` (`__vrmFeuilles`), une boîte `aria-modal` ou `role="dialog"`
 // visible, l'entrée d'historique d'une feuille — les mêmes signes que `momentSur` (src/chargementSur.js). Relu tant qu'elle flotte.

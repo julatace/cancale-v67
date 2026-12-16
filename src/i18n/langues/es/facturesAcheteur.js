@@ -201,7 +201,7 @@ export default {
   "fb.prixPhrase": "Precio de venta, sin envío.",
   "fb.detailsPourquoi": "La talla y el estado vienen de la venta de Vinted; la marca y el color, de tu título. Corrígelos si hace falta: un campo vacío no aparece en la factura.",
   "fb.langue.titre": "Idioma de la factura",
-  "fb.langue.bi": "Français + {nom}",
+  "fb.langue.bi": "Francés + {nom}",
   "fb.langue.adresse": "Envío: {pays}",
   "fb.langue.vinted": "Comprador en Vinted: {pays}",
   "fb.langue.vendeur": "País del comprador desconocido: tu idioma",
@@ -264,5 +264,23 @@ export default {
   "fd.reglage.emailPasSu": "Correo de esta cuenta pro: no leído por ahora",
   "fd.reglage.emailPartage": "{a} también recibe las ventas de {autre}: VRM no adivina, lee la cuenta en cada correo.",
   "fd.reglage.repli": "Mientras falte {quoi}, no se envía nada solo: VRM te pregunta.",
-  "fd.reglage.aucun": "Ninguna cuenta Pro vista por ahora."
+  "fd.reglage.repliCourt": "Ficha incompleta: VRM pregunta antes de enviar",
+  "fd.reglage.aucun": "Ninguna cuenta Pro vista por ahora.",
+  // (14 déc., lot factures-simples) l’état « envoyée le … à … » et le rangement à envoyer / envoyées
+  "fa.etat.envoyeeA": "Enviada el {date} a las {heure}",
+  "fa.rang": "Ordenar las facturas",
+  "fa.rang.videAEnvoyer": "Ninguna factura por enviar.",
+  "fa.rang.videEnvoyees": "Ninguna factura enviada por ahora.",
+  "fm.titre": "El e-mail de las facturas",
+  "fm.intro": "Lo que recibe el comprador con su factura. Vacío = el texto propuesto.",
+  "fm.objet": "Asunto",
+  "fm.texte": "Texto",
+  "fm.pasEnregistre": "No guardado.",
+  "fm.variables": "Añadir una variable",
+  "fm.defaut": "Volver al texto propuesto",
+  "fm.apercu": "Vista previa del e-mail",
+  "fm.de": "De",
+  "fm.pj": "Adjunto: {nom}",
+  "fm.modeleRefuse": "Tu texto guardado no es válido: se envía el texto propuesto.",
+  "fm.apercuAbsent": "La vista previa aparece cuando tu ficha está completa."
 };

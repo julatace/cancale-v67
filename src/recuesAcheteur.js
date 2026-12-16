@@ -18,16 +18,34 @@ const lecteur = () => import('../api/_lib/commande-recue.js');
 export const FENETRE_RECUES_J = 14;   // Vinted finalise seule ~2 jours après la réception : au-delà, l’e-mail ne sort plus rien (et le relire coûte ~2 Ko chacun)
 export const MAX_GARDEES = 80;
 const sansTable = (q) => String(q).replace(/^app_data\?/, '');
+// ⚠️ (12 déc., audit de prod) Le sujet et la date filtrés sur `meta` (scalaires du déclencheur `vrm_meta`, migration 004),
+// écrits AVANT `data->>brut` : à coût égal Postgres garde l'ordre écrit, et `data` n'est alors décompressé que pour les
+// « Commande mise à jour » de la fenêtre (EXPLAIN de la vraie base : 157 → 14 ms, 10 300 → 2 370 blocs ; avant, la
+// requête tout en `data->>` : 424 ms en moyenne, 2,4 s au pire). Un sujet de plus de 600 octets n'est pas dans `meta` :
+// ces lignes sont relues à part (`requeteRecuesSansSujet`, bornée, filtre sur `meta` seul), triées ici par la MÊME règle.
+export const MAX_SANS_SUJET = 40;
+const SEL_GARDEES = 'id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut';
+const depuisRecues = (maintenant) => new Date(maintenant - FENETRE_RECUES_J * 86400000).toISOString();
 export const requeteRecuesGardees = (maintenant = Date.now()) => {
-  const depuis = new Date(maintenant - FENETRE_RECUES_J * 86400000).toISOString();
-  return `id=like.email_inconnu_*&data->>subject=ilike.*Commande%20mise*&data->>brut=ilike.*re%C3%A7u%20sa%20commande*&data->>receivedAt=gte.${encodeURIComponent(depuis)}`
-    + `&select=id,subject:data->>subject,receivedAt:data->>receivedAt,brut:data->>brut&order=id.asc&limit=${MAX_GARDEES}`;
+  const depuis = depuisRecues(maintenant);
+  return `id=like.email_inconnu_*&meta->>receivedAt=gte.${encodeURIComponent(depuis)}&meta->>subject=ilike.*Commande%20mise*&data->>brut=ilike.*re%C3%A7u%20sa%20commande*`
+    + `&select=${SEL_GARDEES}&order=id.asc&limit=${MAX_GARDEES}`;
 };
+export const requeteRecuesSansSujet = (maintenant = Date.now()) => `id=like.email_inconnu_*&meta->>subject=is.null`
+  + `&or=(meta->>receivedAt.gte.${encodeURIComponent(depuisRecues(maintenant))},meta->>receivedAt.is.null)`
+  + `&select=${SEL_GARDEES}&order=id.asc&limit=${MAX_SANS_SUJET}`;
+export function recueSansSujetRetenue(r, maintenant = Date.now()) {
+  const recu = String((r && r.receivedAt) || '');
+  return !!recu && recu >= depuisRecues(maintenant) && /Commande mise/i.test(String((r && r.subject) || '')) && /reçu sa commande/i.test(String((r && r.brut) || ''));
+}
 
 // lire(query) → tableau | null (lireTout de l'app). Rend { lignes, acheteurs } — chacun null s'il n'a pas été lu.
 export async function lireRecuesAcheteur(lire, maintenant = Date.now()) {
   const sur = async (q) => { try { const r = await lire(q); return Array.isArray(r) ? r : null; } catch (_) { return null; } };
-  const [rangees, gardees, acheteurs] = await Promise.all([sur(sansTable(REQ_RECUES)), sur(requeteRecuesGardees(maintenant)), sur(sansTable(REQ_ACHETEURS))]);
+  const [rangees, gardeesMeta, sansSujet, acheteurs] = await Promise.all([sur(sansTable(REQ_RECUES)), sur(requeteRecuesGardees(maintenant)), sur(requeteRecuesSansSujet(maintenant)), sur(sansTable(REQ_ACHETEURS))]);
+  // Une des deux lectures des e-mails gardés ratée ⇒ « pas su » pour eux (jamais une demi-liste).
+  const vus = new Set((gardeesMeta || []).map((r) => r && r.id));
+  const gardees = gardeesMeta && sansSujet ? [...gardeesMeta, ...sansSujet.filter((r) => r && !vus.has(r.id) && recueSansSujetRetenue(r, maintenant))] : null;
   if (!rangees) return { lignes: null, acheteurs };
   const deja = new Set(rangees.map((r) => r && r.cle).filter(Boolean));
   const relues = [];

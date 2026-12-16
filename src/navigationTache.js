@@ -108,6 +108,9 @@ const PLACE_SECTION = {
     // (15 nov., eBay complet 2) les commandes restent joignables par leur nom ; les nouvelles sections aussi.
     ventes: ['ventes', 'ebay.ventes'], tableau: ['ventes', 'ebay.tableau'], clients: ['ventes', 'ebay.clients'], argent: ['ventes', 'ebay.argent'], chiffres: ['ventes', 'ebay.chiffres'], sante: ['ventes', 'ebay.sante'], trafic: ['annonces', 'ebay.trafic'], auto: ['annonces', 'ebay.auto'] },
 };
+// (13 déc., revue navigation n° 12) Une section propre au site qui mène à la liste du MÊME site (Colis de Leboncoin ⇒ Ventes ·
+// Leboncoin, « À expédier ») : l'écran reste celui de CE site (la coque garde sa vue de site), jamais la liste de tous les sites.
+export const sectionGardeSite = (site, sub) => { const p = PLACE_SECTION[site] && sub ? PLACE_SECTION[site][sub] : null; return !!p && p[1] === site; };
 // Sans section (ou une section inconnue), l'espace d'un site ouvrait sur ses
 // ventes ; Vestiaire (une page qui commençait par « Publier ») sur ses annonces.
 const DEFAUT_SITE = { vinted: 'ventes', leboncoin: 'ventes', ebay: 'ventes', vestiaire: 'annonces' };

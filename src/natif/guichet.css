@@ -30,7 +30,7 @@
   /* (4 déc. soir, A2 — revue d'Achats) La carte du code passe au GRIS de l'app (#2E3339 la nuit, la carte du natif le jour) ; seul le
      QR garde son carré BLANC avec sa marge (le lecteur du comptoir lit mal un QR sur fond sombre). */
   .n-gc { --gc-carte: var(--n-carte, #FFFFFF); --gc-carte-2: var(--n-carte-2, rgba(0,0,0,.06)); --gc-bord: var(--n-trait, rgba(0,0,0,.12)); }
-  html[data-theme="dark"] .n-gc { --gc-carte: #2E3339; --gc-carte-2: #383E45; --gc-bord: #474E56; }
+  html[data-theme="dark"] .n-gc { --gc-carte: var(--n-v3-surface, #17171A); --gc-carte-2: var(--n-v3-surface-2, #202024); --gc-bord: #2C2C31; }   /* (15 déc., zéro défaut) le noir du v4, plus l’ardoise bleutée #2E3339 / #383E45 */
   .n-gc-blanc { background: var(--gc-carte); color: var(--n-encre); border-radius: 18px; padding: 18px 14px 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; box-shadow: inset 0 0 0 1px var(--gc-bord); }
   .n-gc-code-bloc { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
   .n-gc-code-mot { font-size: 12px; font-weight: 600; color: var(--n-encre-2); }

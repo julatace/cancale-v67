@@ -1,0 +1,39 @@
+-- ════════════════════════════════════════════════════════════════════════════
+-- 061 (BROUILLON) — LE CONSEIL « search_path mutable » SUR public.famille(app_data)
+--       (12 décembre 2026, lot prod-lent-csp-12dec). ⛔ NE PAS APPLIQUER.
+-- ════════════════════════════════════════════════════════════════════════════
+-- ⛔⛔ BROUILLON — NON APPLIQUÉ. Rangé dans supabase/brouillons/, PAS dans supabase/migrations/ :
+-- l'appliquer RALENTIRAIT la base. Écrit parce que l'audit de prod du 12 déc. l'a demandé, gardé
+-- ici pour que la question ne soit pas reposée sans la réponse.
+--
+-- Le conseil (Supabase advisor, WARN `function_search_path_mutable`) : `public.famille` n'a pas de
+-- `search_path` fixé. Relu sur la vraie base le 12 déc. (lecture seule, pg_get_functiondef) :
+--
+--   CREATE OR REPLACE FUNCTION public.famille(app_data) RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE
+--   AS $function$ select public.vrm_famille($1.id) $function$
+--
+-- Elle n'appelle QUE `public.vrm_famille`, nommée avec son schéma (et `vrm_famille` porte déjà
+-- `search_path = ''`, migration 057) : un `search_path` changé ne lui fait rien résoudre d'autre.
+-- Le risque visé par le conseil n'existe pas ici.
+--
+-- Pourquoi NE PAS la corriger : une fonction SQL qui porte un `SET` (n'importe lequel) n'est plus
+-- « dépliée » (inline) par le planificateur. Aujourd'hui, `famille=like.email_track*` de PostgREST
+-- (api/_lib/colis-frequent.js) devient `vrm_famille(id) like …` et peut prendre les index
+-- `app_data_famille_owner` / `_meta_id` / `_meta_status` (migration 054). Mesuré le 12 déc. sur la
+-- vraie base (EXPLAIN, lecture seule) : le filtre est bien déplié (`Filter: (vrm_famille(id) ~~ …)`).
+-- Avec le `SET` ci-dessous, il redeviendrait un appel opaque, ligne par ligne, sans index.
+-- C'est déjà la décision de la 057 (en-tête, « reste SANS search_path ») et c'est PROUVÉ sur
+-- PostgreSQL jetable : `node scripts/audit-conseils-supabase.cjs` (contrôle C7) et sa mutation
+-- `famille-search-path` (exactement l'instruction ci-dessous) qui le fait rougir (`--prouve`).
+--
+-- Si un jour le conseil doit disparaître : remplacer d'abord le filtre `famille=` de
+-- colis-frequent.js par un filtre sur l'`id`, prouver que plus rien ne lit `famille`, puis
+-- supprimer la colonne calculée (geste humain : un DROP) — pas ce SET.
+--
+-- La correction demandée, telle quelle (NE PAS COLLER) :
+--
+--   alter function public.famille(public.app_data) set search_path = '';
+--
+-- ANNULER (si elle avait été appliquée par erreur) :
+--   alter function public.famille(public.app_data) reset search_path;
+-- ════════════════════════════════════════════════════════════════════════════

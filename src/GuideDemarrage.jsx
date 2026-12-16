@@ -85,7 +85,7 @@ export function ChoixNumerotation({ choix, onChoisir, onPlusTard, mot = 'paires'
         ))}
       </div>
       <div className="vrm-guide-question-pied">
-        <span>Modifiable ensuite dans Paramètres → Numéros de rangement.</span>
+        <span>Modifiable ensuite dans Paramètres → Ventes et colis → Numéros de rangement.</span>
         {onPlusTard ? <BoutonBase variante="discret"  data-guide-numerotation-plus-tard="" onClick={onPlusTard}>Plus tard</BoutonBase> : null}
       </div>
     </div>
@@ -132,7 +132,7 @@ export function GuideDemarrage({ guide, nav = '', detail = null, gestes = {}, on
         <span className="vrm-guide-compte" data-guide-progres={`${faites}/${total}`}>{faites} sur {total}</span>
       </div>
       <p className="vrm-guide-sous">Une dizaine de minutes. Chaque étape se coche toute seule quand c’est fait.</p>
-      <div className="vrm-guide-barre" role="progressbar" aria-label="Étapes faites" aria-valuemin={0} aria-valuemax={total} aria-valuenow={faites}>
+      <div className="vrm-guide-barre" role="progressbar" aria-label={tr('td.etapesFaites')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={faites}>
         {etapes.map((e) => <span key={e.cle} data-fait={e.etat === 'fait' ? '1' : '0'} data-ici={e.cle === courante ? '1' : '0'} />)}
       </div>
       {numerotation}

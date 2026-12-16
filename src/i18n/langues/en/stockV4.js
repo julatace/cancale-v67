@@ -12,6 +12,7 @@ export default {
   "v4st.crochetX": "{m} · hook {n}",
   "v4st.caseX": "{m} · slot {n}",
   "v4st.aRanger": "To put away",
+  "v4st.aucunRange": "None put away",
   "v4st.vide.titre": "No shelf yet",
   "v4st.vide.ligne": "Create one to store your items.",
   "v4st.vide.creer": "Create a shelf",
@@ -29,5 +30,8 @@ export default {
   "v4st.rien": "Nothing found",
   "v4st.ranger": "Put away",
   "v4st.resultat": "{n} result",
-  "v4st.resultats": "{n} results"
+  "v4st.resultats": "{n} results",
+  "v4st.double": "duplicate",
+  "v4st.voisin.ligne": "“{a}” and “{b}”: two different items",
+  "v4st.voisin.voir": "See No. {n}"
 };

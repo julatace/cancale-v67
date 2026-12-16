@@ -12,6 +12,7 @@ export default {
   "v4st.crochetX": "{m} · gancho {n}",
   "v4st.caseX": "{m} · casilla {n}",
   "v4st.aRanger": "Por guardar",
+  "v4st.aucunRange": "Ninguno guardado",
   "v4st.vide.titre": "Ninguna estantería",
   "v4st.vide.ligne": "Crea una para guardar tus artículos.",
   "v4st.vide.creer": "Crear una estantería",
@@ -29,5 +30,8 @@ export default {
   "v4st.rien": "Nada encontrado",
   "v4st.ranger": "Guardar",
   "v4st.resultat": "{n} resultado",
-  "v4st.resultats": "{n} resultados"
+  "v4st.resultats": "{n} resultados",
+  "v4st.double": "duplicado",
+  "v4st.voisin.ligne": "«{a}» y «{b}»: dos artículos",
+  "v4st.voisin.voir": "Ver el N° {n}"
 };

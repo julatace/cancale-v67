@@ -12,6 +12,7 @@ export default {
   "v4st.crochetX": "{m} · gancio {n}",
   "v4st.caseX": "{m} · casella {n}",
   "v4st.aRanger": "Da sistemare",
+  "v4st.aucunRange": "Nessuno sistemato",
   "v4st.vide.titre": "Nessuno scaffale",
   "v4st.vide.ligne": "Creane uno per sistemare i tuoi articoli.",
   "v4st.vide.creer": "Crea uno scaffale",
@@ -29,5 +30,8 @@ export default {
   "v4st.rien": "Nessun risultato",
   "v4st.ranger": "Sistema",
   "v4st.resultat": "{n} risultato",
-  "v4st.resultats": "{n} risultati"
+  "v4st.resultats": "{n} risultati",
+  "v4st.double": "doppio",
+  "v4st.voisin.ligne": "«{a}» e «{b}»: due articoli",
+  "v4st.voisin.voir": "Vedi il N° {n}"
 };

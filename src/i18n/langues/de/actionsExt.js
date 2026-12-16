@@ -32,6 +32,7 @@ export default {
   "actionsExt.favoris.pied": "Auswählen, schreiben und senden geschieht im Panel der Erweiterung, auf vinted.fr.",
   "actionsExt.favoris.auto": "Automatischer Favoritenmodus",
   "prixPartout.appliquerEbay": "Auf eBay anwenden",
-  "actionsExt.autoRangee": "Automatisierungen · in der Erweiterung",
-  "actionsExt.autoActives": {"one": "{n} aktiv", "other": "{n} aktiv"},
+  "actionsExt.autoRangee": "Automatik · in der Erweiterung",
+  "actionsExt.autoActives": {"one": "{n} Automatik aktiv", "other": "{n} Automatiken aktiv"},
+  "actionsExt.autoSurOrdi": "Wird am Computer in der Erweiterung eingestellt.",
 };

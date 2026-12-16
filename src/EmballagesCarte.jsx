@@ -49,7 +49,7 @@ function FeuilleEmballage({ type, onClose, onEnregistrer, onRetirer, Feuille, ex
     <form className="vrm-emb2-form" onSubmit={valider} data-emballage-feuille={type ? type.id : 'nouveau'}>
       <label><span>Nom</span><input autoFocus={!type} value={nom} maxLength={32} placeholder={exemple} data-emb-champ="nom" onChange={(e) => { setNom(e.target.value); setErr(''); }}/></label>
       <label><span>J’en ai</span><input inputMode="numeric" value={n} placeholder="40" data-emb-champ="n" onChange={(e) => { setNbr(e.target.value); setErr(''); }}/></label>
-      <label><span>Coût d’un emballage</span><span className="vrm-calc-saisie"><input inputMode="decimal" value={cout} placeholder="facultatif" data-emb-champ="cout" onChange={(e) => { setCout(e.target.value); setErr(''); }}/><span aria-hidden="true">€</span></span></label>
+      <label><span>Coût d’un emballage</span><span className="vrm-calc-saisie"><input inputMode="decimal" value={cout} placeholder={tr('gp.facultatif')} data-emb-champ="cout" onChange={(e) => { setCout(e.target.value); setErr(''); }}/><span aria-hidden="true">€</span></span></label>
       <label><span>Préviens-moi à</span><input inputMode="numeric" value={seuil} placeholder="5" data-emb-champ="seuil" onChange={(e) => { setSeuil(e.target.value); setErr(''); }}/></label>
       <label className="vrm-cp-coche"><input type="checkbox" checked={tous} data-emb-champ="tous" onChange={(e) => { setTous(e.target.checked); setErr(''); }}/><span>{tr('cp.four.tous')}</span></label>
       {tous ? <label><span>{tr('cp.four.pour')}</span><input inputMode="numeric" value={pour} placeholder="25" data-emb-champ="pour" onChange={(e) => { setPour(e.target.value); setErr(''); }}/></label> : null}
@@ -74,7 +74,7 @@ export function EmballagesCarte({ reglage, ecrire, lireFaits, Feuille, exemple }
   const enregistrer = (x) => { const res = poserType(reglage, x); if (res.erreur) return res; ecrire(res.reglage); return null; };
   const typeOuvert = ouvert && ouvert !== 'nouveau' ? etat.types.find((t) => t.id === ouvert) : null;
   return (
-    <section className="vrm-emb2" aria-label="Emballages" data-emballages={etat.types.length} data-emballages-alertes={etat.alertes}>
+    <section className="vrm-emb2" aria-label={tr('td.emballages')} data-emballages={etat.types.length} data-emballages-alertes={etat.alertes}>
       <div className="vrm-emb2-tete">
         <span>Emballages</span>
         <button type="button" className="vrm-emb2-ajout" data-emb-ajouter="" onClick={() => setOuvert('nouveau')}>Ajouter</button>
@@ -101,7 +101,7 @@ export function EmballagesCarte({ reglage, ecrire, lireFaits, Feuille, exemple }
         </ul>
       )}
       {etat.plusieurs ? (
-        <div className="vrm-emb2-defaut" role="radiogroup" aria-label="Emballage par défaut">
+        <div className="vrm-emb2-defaut" role="radiogroup" aria-label={tr('td.emballageDefaut')}>
           <span>Par défaut</span>
           {etat.types.filter((t) => !t.tous).map((t) => <button key={t.id} type="button" role="radio" aria-checked={r.defaut === t.id} className={'vrm-calc-puce' + (r.defaut === t.id ? ' is-on' : '')} data-emb-defaut={t.id} onClick={() => ecrire(poserDefaut(reglage, r.defaut === t.id ? '' : t.id).reglage)}>{t.nom}</button>)}
         </div>
@@ -144,7 +144,7 @@ export function ChoixEmballageColis({ reglage, cle, ecrire, titre = '', lireFait
           <span>{tr('cp.format.propose', { type: prop.nom, modele: prop.modele })}</span>
           <button type="button" className="vrm-cp-lien" data-emb-prendre={prop.id} onClick={() => poser(prop.id)}>{tr('cp.format.prendre')}</button>
         </p>) : null}
-      <div className="vrm-emb2-choix" role="radiogroup" aria-label="Emballage de ce colis" data-emb-choix-colis={cle} data-emb-choix={actuel || ''}>
+      <div className="vrm-emb2-choix" role="radiogroup" aria-label={tr('td.emballageColis')} data-emb-choix-colis={cle} data-emb-choix={actuel || ''}>
         <span>Emballage</span>
         {types.map((t) => <button key={t.id} type="button" role="radio" aria-checked={actuel === t.id} className={'vrm-calc-puce' + (actuel === t.id ? ' is-on' : '')} data-emb-choix-type={t.id} onClick={() => poser(t.id)}>{t.nom}</button>)}
         <button type="button" role="radio" aria-checked={actuel === AUCUN} className={'vrm-calc-puce' + (actuel === AUCUN ? ' is-on' : '')} data-emb-choix-type={AUCUN} onClick={() => poser(AUCUN)}>Aucun</button>

@@ -169,6 +169,9 @@ function juger({ W, sombre, onglet }) {
     for (const el of main.querySelectorAll('.n-v3-liste, .n-v3-tuiles, .n-v3-heros, .n-v3-alerte, .n-v3-capsule, .n-groupe-carte, .n-carte, section, article')) {
       if (out.gouttiere.length > 12) break;
       if (!vis(el) || defileCote(el)) continue;
+      // (14 déc., intégration) une bande qui défile ELLE-MÊME de côté (les statuts de Ventes sur une ligne, 13 déc.) va d'un bord à l'autre
+      // exprès (une case coupée l'est AU bord) ; sa première case est à la gouttière par son padding — comme V10, ce qui défile de côté est à part.
+      { const cx = getComputedStyle(el); if (/(auto|scroll)/.test(cx.overflowX) && el.scrollWidth > el.clientWidth + 1) continue; }
       const r = el.getBoundingClientRect(); if (r.width < 40 || r.height < 20) continue;
       const cs = getComputedStyle(el); if (!peint(cs) && !borde(cs) && !el.matches('.n-v3-tuiles')) continue;
       let dans = false; for (let q = el.parentElement; q && q !== main; q = q.parentElement) { const c2 = getComputedStyle(q); if ((peint(c2) || borde(c2)) && q.getBoundingClientRect().width < innerWidth - 1) { dans = true; break; } } if (dans) continue;
@@ -279,13 +282,14 @@ function juger({ W, sombre, onglet }) {
       if (ps[0]) ecart('pilules : première à gauche', ps[0].getBoundingClientRect().left + (rg.scrollLeft || 0), G4, 0.6); }
     const cap = [...main.querySelectorAll('.n-v3-capsule')].find(vis);
     if (cap) { ecart('capsule : haut', cap.getBoundingClientRect().height, 40, 0.6); const c = cap.querySelector('[aria-checked="true"]'); if (c) ecart('capsule : choix', c.getBoundingClientRect().height, 32, 0.6); }
-    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles .n-v3-tuile, .n-cases4 .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
+    for (const [sel, ray, quoi] of [['.n-v3-heros', 22, 'héros'], ['.n-v3-tuiles:not(.av3-tuiles):not(.n-cases4) .n-v3-tuile', 22, 'tuile'], ['.av3-tuiles:not(.vq-une-ligne) .n-v3-tuile, .n-cases4:not(.vq-une-ligne) .n-v3-tuile', 20, 'case d’Achats ou de Ventes'], ['.n-cases4.vq-une-ligne:not(.av3-tuiles) .n-v3-tuile', 22, 'pilule de statut (13 déc., une ligne)'], ['.av3-tel .av3-tuiles.vq-une-ligne .n-v3-tuile', 16, 'case d’Achats au téléphone (13 déc., Julien : « des boutons plus petits pour que tout rentre »)'], ['.n-v3-liste', 22, 'liste groupée'], ['.n-v3-alerte', 14, 'alerte']]) {
       const e = [...main.querySelectorAll(sel)].find(vis); if (!e) continue;
       ecart(quoi + ' : rayon', parseFloat(getComputedStyle(e).borderTopLeftRadius), ray, 0.1);
       const cse = getComputedStyle(e); if (parseFloat(cse.borderTopWidth) > 0 && !/^rgba\(0, 0, 0, 0\)$|transparent/.test(cse.borderTopColor)) out.geo.push(quoi + ' : bordure ' + cse.borderTopColor + ' (la v4 n’en a aucune)');
     }
     const ligne = [...main.querySelectorAll('.n-v3-liste .n-v3-vignette')].find(vis);
-    if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 50, 0.6); ecart('ligne : haut', ligne.closest('.n-v3-ligne').getBoundingClientRect().height, 76, 1); }
+    if (ligne) { const r = ligne.getBoundingClientRect(); ecart('vignette : côté', r.width, 50, 0.6); // (13 déc., Julien, capture de Kops) une vente porte sa LIGNE DU TRANSPORT (logo + transporteur · point relais) : 76 + 32.
+      const lg = ligne.closest('.n-v3-ligne'); ecart('ligne : haut', lg.getBoundingClientRect().height, lg.querySelector(':scope .n-v3-ligne-sous2') ? 108 : 76, 1); }
   }
   if (tel) {
     // V9 · une alerte = une ligne de 44 au plus ; pas de paragraphe de plus de deux lignes
@@ -314,7 +318,8 @@ function juger({ W, sombre, onglet }) {
   out.theme = [];
   for (const [x, y] of [[innerWidth * 0.6, innerHeight - 24], [innerWidth - 24, innerHeight / 2], [12, innerHeight / 2]]) {
     let fond = null;
-    for (const e of document.elementsFromPoint(x, y)) { const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
+    // (14 déc.) Un BOUTON plein largeur (« Imprimer N bordereaux », blanc en sombre par dessin) n'est pas le fond de la page : on le traverse.
+    for (const e of document.elementsFromPoint(x, y)) { if (e.closest && e.closest('button, a, [role="button"]')) continue; const c = rgba(getComputedStyle(e).backgroundColor); if (c && c.a > 0.5) { fond = c; break; } }
     if (!fond) fond = rgba(getComputedStyle(document.body).backgroundColor) || rgba(getComputedStyle(document.documentElement).backgroundColor);
     const L = fond ? lum(fond) : null;
     if (L == null || (sombre ? L > 0.2 : L < 0.5)) out.theme.push(`fond (${Math.round(x)},${Math.round(y)}) ${fond ? `rgb(${Math.round(fond.r)},${Math.round(fond.g)},${Math.round(fond.b)})` : 'aucun'} en ${sombre ? 'sombre' : 'clair'}`);

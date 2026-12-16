@@ -34,6 +34,10 @@ export const FAMILLES = [
   { id: 'arrives', titre: 'Codes de retrait', def: true },
   { id: 'doublevente', titre: 'Double vente', def: true },
   { id: 'rappels', titre: 'Rappels', def: true },
+  // (15 déc., « Bilan du dimanche », choix de Julien) Le dimanche soir : vendu, bénéfice brut, ce qui dort, 3 gestes pour
+  // la semaine (api/_lib/bilan-semaine.js). Sa PROPRE ligne (elle était dans « Rappels ») : allumée ou éteinte d'un toucher.
+  // Un vendeur qui avait coupé « Rappels » la garde coupée (`HERITE.bilan`).
+  { id: 'bilan', titre: 'Bilan du dimanche', def: true },
   // (8 nov., Julien : « quand de nouveaux comptes sont liés, je veux des notifications »)
   // Un compte Vinted, Leboncoin, Vestiaire ou eBay relié pour la première fois (src/compteRelie.js).
   { id: 'comptes', titre: 'Nouveau compte relié', def: true },
@@ -73,7 +77,8 @@ export const FAMILLE_DE = {
   colis: 'arrives',
   offre: 'offres', offremini: 'offres',
   message: 'messages', action: 'messages', favoris: 'messages',
-  soir: 'rappels', urssaf: 'rappels', bilan: 'rappels', facture: 'rappels',
+  soir: 'rappels', urssaf: 'rappels', facture: 'rappels',
+  bilan: 'bilan',   // (15 déc.) sa propre famille, « Bilan du dimanche »
   // (15 nov., lot argent-plus) Un seuil de l'année (plafond micro, TVA, DAC7) à 80 % puis 100 % (api/_lib/argent-passes.js).
   seuil: 'rappels',
   // (5 nov.) Un compte Vinted gardé dans les totaux pas relu depuis plus de 24 h
@@ -90,6 +95,8 @@ export const FAMILLE_DE = {
   essouffle: 'rappels',
   // (1er déc.) « Personne n'a vu cette annonce depuis N jours → baisser à X € ? » : une par annonce et par période (api/_lib/baisse-notif.js).
   baisse: 'rappels',
+  // (15 déc., lot publier-prepare-robot) « N° 12 en ligne sur Vinted » : un article préparé VU en ligne, une fois par article et par site (api/_lib/enligne-notif.js).
+  enligne: 'rappels',
   // (11 nov.) « Me le rappeler » : un rappel que le vendeur a posé LUI-MÊME (api/_lib/rappels-perso.js).
   rappel: 'rappels',
   // (16 nov., lot abonnement-clair) Le rappel 3 jours avant un prélèvement de l'abonnement (api/_lib/rappel-prelevement.js).
@@ -114,7 +121,7 @@ export const FAMILLE_DE = {
 // avait coupé « Compta », les rappels restent coupés. Une catégorie qui a changé
 // de famille (la veille au soir était dans « Colis à poster ») garde l'ancien
 // réglage de sa famille d'avant. Une seule règle, ici.
-export const HERITE = { doublevente: 'ventes', rappels: 'compta' };
+export const HERITE = { doublevente: 'ventes', rappels: 'compta', bilan: 'rappels' };   // (15 déc.) + le bilan du dimanche sort de « Rappels »
 export const HERITE_CAT = { soir: 'poster' };
 // (5 nov.) `agentebay` : l'agent eBay est ARRÊTÉ (Julien : « le bot eBay,
 // arrête-le, c'est nul ») — sa notification ne part plus, quel que soit l'ancien
@@ -242,6 +249,16 @@ export function soirALHeure(prefs, t = Date.now()) {
   const heure = reglageSoir(prefs).heure ?? HEURE_SOIR_DEFAUT;
   const m = minutesParis(t);
   return m != null && m >= heure * 60;
+}
+// (12 déc., crons-supabase) LA FIN DU SOIR. Mesuré le 12 déc. : les crons GitHub glissaient de plusieurs heures
+// (le passage du soir est passé à 8 h 13 UTC). `soirALHeure` refuse le matin (avant SON heure) ; rien ne bornait la
+// nuit : un passage en retard à 23 h 50 ou à 1 h ferait sonner « Demain : … » en pleine nuit. Après 23 h 30 (heure
+// de Paris), le résumé du soir ne part plus ce jour-là (le jour suivant, minuit passé, il attend de nouveau SON
+// heure). Heure illisible ⇒ trop tard (rien ne part).
+export const SOIR_FIN_MIN = 23 * 60 + 30;
+export function soirTropTard(t = Date.now()) {
+  const m = minutesParis(t);
+  return m == null || m >= SOIR_FIN_MIN;
 }
 
 // Vrai si `t` tombe dans les heures calmes (une plage qui passe minuit compte,

@@ -12,6 +12,7 @@ export default {
   "v4st.crochetX": "{m} · crochet {n}",
   "v4st.caseX": "{m} · case {n}",
   "v4st.aRanger": "À ranger",
+  "v4st.aucunRange": "Aucun rangé",
   "v4st.vide.titre": "Aucune étagère",
   "v4st.vide.ligne": "Crée-en une pour ranger tes articles.",
   "v4st.vide.creer": "Créer une étagère",
@@ -29,5 +30,8 @@ export default {
   "v4st.rien": "Rien trouvé",
   "v4st.ranger": "Ranger",
   "v4st.resultat": "{n} résultat",
-  "v4st.resultats": "{n} résultats"
+  "v4st.resultats": "{n} résultats",
+  "v4st.double": "en double",
+  "v4st.voisin.ligne": "« {a} » et « {b} » : deux articles",
+  "v4st.voisin.voir": "Voir le N° {n}"
 };

@@ -6,9 +6,13 @@ import React from 'react';
 import { tr, date as dateLoc, heure as heureLoc } from '../i18n/index.js';
 import { Groupe, Rangee } from '../natif/index.js';
 import { Pourquoi } from '../natif/Actions.jsx';
+import { appareilSansExtension } from '../appareilExtension.js';
 
-export function KopsResume({ resume, lecteur, Icon }) {
+export function KopsResume({ resume, lecteur, Icon, sansExtension = appareilSansExtension() }) {
   if (resume === undefined) return null;
+  // (13 déc., constat 28) Rien lu ET un appareil qui ne peut pas installer d'extension (iPhone, Android, tactile) :
+  // « Installer VRM Kops » (un zip d'extension Chrome) y serait un geste impossible ⇒ le groupe se tait.
+  if (resume && !resume.lignes && !resume.comptes && sansExtension) return null;
   // (8 déc., Julien : « quand on clique sur le pop-up ça nous redirige… sur l'info qu'il dit ») rien lu encore ⇒ la seule
   // rangée « VRM Kops » (le copieur), pour que la nouveauté qui l'annonce mène à quelque chose de réel ; aucun chiffre inventé.
   if (resume && !resume.lignes && !resume.comptes) return (
@@ -42,8 +46,9 @@ export function KopsResume({ resume, lecteur, Icon }) {
           attrs={{ 'data-kops-lecteur': lecteur.lit ? lecteur.qui : 'personne', 'data-kops-secours': lecteur.secours ? 'oui' : 'non' }}/>) : null}
       {resume && resume.maj ? <Rangee titre={tr('kops.maj', { quand: dateLoc(resume.maj, { day: 'numeric', month: 'long' }) + ' ' + heureLoc(resume.maj) })} attrs={{ 'data-kops-maj': '' }}/> : null}
       {/* (8 déc., « juste capter tout le site ») la petite « VRM Kops » : un COPIEUR (vrm-kops-copieur/), un zip, un dossier. */}
-      <Rangee icone={Icon ? <Icon name="save" size={20}/> : null} titre={tr('kops.petite.installer')} sousTitre={tr('kops.petite.pourquoi')} fin="chevron"
-        onClick={() => { try { window.open('/VRM-Kops.zip', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-petite': '' }}/>
+      {/* (13 déc., constat 28) un appareil sans extension possible : pas d'« Installer » (geste impossible), ici non plus. */}
+      {sansExtension ? null : <Rangee icone={Icon ? <Icon name="save" size={20}/> : null} titre={tr('kops.petite.installer')} sousTitre={tr('kops.petite.pourquoi')} fin="chevron"
+        onClick={() => { try { window.open('/VRM-Kops.zip', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-petite': '' }}/>}
       <Rangee icone={Icon ? <Icon name="link" size={20}/> : null} titre={tr('kops.ouvrir')} fin="chevron"
         onClick={() => { try { window.open('https://kops.gg/purchases', '_blank', 'noopener'); } catch (_) {} }} attrs={{ 'data-kops-ouvrir': '' }}/>
       <Pourquoi attrs={{ 'data-kops-pourquoi': '' }}><p>{tr('kops.pourquoi1')}</p><p>{tr('kops.pourquoi2')}</p><p>{tr('kops.pourquoi3')}</p></Pourquoi>

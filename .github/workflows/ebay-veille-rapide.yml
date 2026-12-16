@@ -5,9 +5,13 @@ name: Relecture eBay rapprochée (toutes les 15 min)
 # workflow fait les minutes 8, 38 et 53. La route ne relit que les comptes PAS en direct (api/_lib/ebay-veille.js
 # `compteEnDirect`), au plus 60 comptes par passage. Sans le secret `CRON_SECRET` dans GitHub (le même que
 # colis-frais.yml), rien n'est appelé et le journal le dit.
+# ⚠️ (12 déc., crons-supabase) LA CADENCE VIT DANS LA BASE : pg_cron, tâche `vrm-ebayveille` (8,38,53 * * * *, UTC),
+# supabase/migrations/061-crons-supabase.sql — même adresse, même secret. Mesuré le 12 déc. : GitHub ne
+# passait qu'UNE fois par jour, à des heures fausses ; dépôt privé ⇒ chaque passage coûte des minutes.
+# Ce workflow reste en GARDE : un passage par jour (la route ne refait rien de déjà fait), et à la main.
 on:
   schedule:
-    - cron: '8,38,53 * * * *'
+    - cron: '8 13 * * *'   # garde quotidienne ; avant : '8,38,53 * * * *' (maintenant pg_cron `vrm-ebayveille`)
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,0 +1,23 @@
+// de · une vérité (12 déc., lot une-verite) — un nom par écran, un verbe, un nombre partout
+export default {
+  "auto.g.favoris": "Nachrichten an Favoriten",
+  "auto.g.offres": "Angebote und Stufen",
+  "auto.g.baisse": "Preissenkung",
+  "auto.g.apresvente": "Nach dem Verkauf",
+  "auto.e.on": "An",
+  "auto.e.off": "Aus",
+  "auto.e.vide": "Keine Automatik eingeschaltet",
+  "auto.e.videDetail": "Sie werden in der Erweiterung eingestellt.",
+  "auto.e.passu": "—: von der Erweiterung noch nicht gelesen.",
+  "auto.e.passuTous": "Von der Erweiterung noch nicht gelesen.",
+  "cn.panne.quoi": "Deine Mitteilungen",
+  "cn.panne.raison": "Nicht geladen, versuch es erneut.",
+  "cn.aucuneType": "Keine dieser Art.",
+  "cn.reglages": "Mitteilungs-Einstellungen",
+  "loupe.act.imprimer": "Drucken",
+  "loupe.act.voirVente": "Verkauf ansehen",
+  "uv.tousSites": "Alle Seiten",
+  "uv.aVerifier": "Zu prüfen",
+  "alertesG.n": {"one":"{n} Hinweis","other":"{n} Hinweise"},
+  "uv.comptes.totaux": "{nom} in meinen Zahlen zählen",
+};

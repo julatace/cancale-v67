@@ -1,6 +1,6 @@
 // it · Argent « Par site » (10 déc., lot argent-benefice). La source : fr/argentParSite.js. Mêmes clés, mêmes {variables}.
 export default {
-  "v4ps.base": "Vendite concluse, per data di vendita",
+  "v4ps.base": "Vendite concluse, al giorno in cui ricevi i soldi",
   "v4ps.titre": "Per sito",
   "v4ps.titreDe": "Per sito · {p}",
   "v4ps.ailleurs": "Altrove",
@@ -8,7 +8,7 @@ export default {
   "v4ps.benefSur": "profitto {m} · prezzo noto {k}/{n}",
   "v4ps.benefPasSu": "profitto —",
   "v4ps.saisir": "{site}: inserisci {n} prezzi d’acquisto",
-  "v4ps.pourquoi": "Le stesse vendite di «Vendite»: concluse, datate al giorno della vendita («Ricevuto» è datato al versamento). Il profitto di un sito: le sue vendite con prezzo d’acquisto noto, meno l’acquisto, le commissioni e l’URSSAF. Le tue spese non appartengono a nessun sito: sono nel profitto totale. «prezzo noto 3/5»: 3 vendite su 5 hanno il prezzo d’acquisto; non è un minimo (un articolo a prezzo ignoto può essere venduto in perdita); tocca la riga per inserire gli altri.",
+  "v4ps.pourquoi": "Le stesse vendite di «Vendite»: concluse, datate al giorno della vendita («Ricevuto» è datato al giorno in cui ricevi i soldi). Il profitto di un sito: le sue vendite con prezzo d’acquisto noto, meno l’acquisto, le commissioni e l’URSSAF. Le tue spese non sono sotto nessun sito: sono nel profitto totale. «prezzo noto 3/5»: 3 vendite su 5 hanno il prezzo d’acquisto; non è un minimo (un articolo dal prezzo ignoto può essere in perdita); tocca la riga per inserire gli altri.",
   "v4ps.pasPublie": "Apri Vendite una volta: lì si calcolano gli importi per sito.",
   "v4ps.pourquoiSite": "{site}: profitto — ({raison}).",
   "v4ps.raisonPrix": "nessun prezzo d’acquisto noto per le sue vendite; tocca la riga per inserirli",
@@ -34,8 +34,12 @@ export default {
   "v4g.colJour": "Giorno",
   "v4g.colVentes": "Vendite",
   "v4g.venduEn": "Vendite concluse a {p}",
+  "v4g.venduMois": "Venduto a {p}",
+  "v4g.pasFinalisees": {"one": "{n} non ancora conclusa", "other": "{n} non ancora concluse"},
+  "v4ns.partielCourt": "letto in parte",
   "v4g.beneficeEn": "Utile a {p}",
   "v4g.brutEn": "Utile lordo a {p}",
+  "v4g.manqueSous": "Inseriscili per vedere il tuo guadagno.",
   "v4g.raison.rien": "nessuna vendita",
   "v4g.raison.achats": "prezzi d’acquisto mancanti",
   "v4g.raison.frais": "commissioni non ancora lette",
@@ -56,6 +60,7 @@ export default {
   "v4g.beneficeParMois": "Utile per mese",
   "v4g.avantDep": "utile prima delle tue spese",
   "v4g.memeQueVendu": "come il venduto",
+  "v4g.memeQueFinalisees": "= concluse",
   "v4g.choixMois": "Scegli il mese",
   // (11 déc., lot confiance-argent) Argent « Par compte ».
   "v4pc.titre": "Per account",
