@@ -47,6 +47,9 @@ const copiePage = () => ({
     if (!/^\.{1,2}\//.test(source) || source.includes('?')) return null;
     const r = await this.resolve(source, importer.split('?')[0], { ...opts, skipSelf: true });
     if (!r || r.external) return r;
+    // (16 déc.) Les dictionnaires (src/i18n/) restent PARTAGÉS : copiés, chaque langue sortait en double morceau, hors de la
+    // liste de sa langue (audit-langue-hors-ligne §6). App les charge de toute façon : la page n'ajoute rien à App.
+    if (/[\\/]src[\\/]i18n[\\/]/.test(r.id)) return r;
     return { ...r, id: r.id + (r.id.includes('?') ? '&' : '?') + MARQUE_COPIE };
   },
 });
