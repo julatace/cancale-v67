@@ -165,6 +165,8 @@ const debutMois = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
         J.dit(vue, 'J8 la phrase vient des données : « Nike : ta meilleure marge, ×2,2 »', !!d && d.phrase === 'marge:nike' && /Nike/.test(d.texte) && /2,2/.test(d.texte), JSON.stringify(d && d.texte));
         const deb2 = await pg.evaluate(() => { const e = document.querySelector('[data-aj-periode="jour"] .n-aj-det'); if (!e) return ['absent']; const r0 = e.closest('.n-aj-marques').getBoundingClientRect(); const r = e.getBoundingClientRect(); return r.right > r0.right + 1 || r.left < r0.left - 1 ? ['déborde ' + Math.round(r.width)] : []; });
         J.dit(vue, 'J8 le tableau tient dans sa carte', !deb2.length, deb2.join(' '));
+        const coupees = await pg.evaluate(() => [...document.querySelectorAll('[data-aj-periode="jour"] .n-aj-det th, [data-aj-periode="jour"] .n-aj-det td')].filter((c) => c.scrollWidth > c.clientWidth + 1 && !(c.closest('tr.is-sans') && c.tagName === 'TH')).map((c) => c.textContent.trim()));
+        J.dit(vue, 'J8 aucun chiffre ni en-tête coupé (« … »)', !coupees.length, JSON.stringify(coupees));
         if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await pg.locator('[data-aj-periode="jour"] [data-aj-det]').first().evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await pg.waitForTimeout(400); await pg.screenshot({ path: path.join(SHOTS, `achats-journee-${vue}-detail.png`) }); }
       }
       const bA = pg.locator('[data-aj-periode="jour"] [data-aj-qui="achats"]').first(); await touche(bA);
