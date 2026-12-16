@@ -481,7 +481,7 @@
   .atv-choix { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--n-encre); font: 500 16px/1.35 var(--n-police); padding: 10px 0; text-align: left; cursor: pointer; }
   .atv-choix.is-vide { color: var(--n-encre-3); }
   .atv-choix-val { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .atv-choix > svg { flex: none; color: var(--n-encre-3); }
+  .atv-choix > .n-glyphe { flex: none; display: grid; color: var(--n-encre-3); }
   .atv-choix:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; border-radius: 6px; }
   .atv-champ-val > .atv-puces + .atv-note, .atv-choix + .atv-puces { margin-top: 4px; }
   .atv-verifier.atv-verifier-puces { position: static; display: inline-block; margin-top: 4px; }
@@ -489,15 +489,16 @@
   .fs-sites { margin-top: 8px; }
   .fs-site .atv-ligne-txt small, .fs-ligne .atv-ligne-txt small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fs-chemin { color: var(--n-encre-2); }
-  .fs-etat { flex: none; max-width: 46%; font-size: 13px; color: var(--n-encre-2); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fs-site, .fs-ligne { min-width: 0; }
+  .fs-etat { flex: 0 1 auto; min-width: 0; max-width: 48%; font-size: 13px; line-height: 1.3; color: var(--n-encre-2); text-align: right; overflow-wrap: anywhere; }
   .fs-etat.is-pret { color: var(--n-encre); font-weight: 600; }
   .fs-etat-grand { margin: 4px 0 0; font: 600 15px/1.35 var(--n-police); color: var(--n-encre-2); }
   .fs-etat-grand.is-pret { color: var(--n-encre); }
-  .fs-site > svg, .fs-ligne > svg { flex: none; color: var(--n-encre-3); }
+  .fs-site > .n-glyphe, .fs-ligne > .n-glyphe { flex: none; display: grid; color: var(--n-encre-3); }
   .fs-feuille { display: flex; flex-direction: column; }
   .fs-sous { margin: 2px 0 0; font-size: 13px; }
   .fs-cherche { position: relative; display: flex; align-items: center; margin-top: 12px; }
-  .fs-cherche > svg { position: absolute; left: 12px; color: var(--n-encre-3); pointer-events: none; }
+  .fs-cherche > .n-glyphe { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: grid; color: var(--n-encre-3); pointer-events: none; z-index: 1; }
   .fs-cherche input { width: 100%; box-sizing: border-box; min-height: 44px; border-radius: 12px; border: 0; background: var(--n-carte-2); color: var(--n-encre); padding: 0 14px 0 36px; font: 16px var(--n-police); -webkit-appearance: none; appearance: none; }
   .fs-cherche input::placeholder { color: var(--n-encre-3); }
   .fs-cherche input:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 1px; }

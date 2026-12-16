@@ -43,6 +43,8 @@ export function FeuilleArbre({ site, etat, choisi, onChoisir, onFermer, onReessa
   const [ids, setIds] = React.useState(() => (choisi && Array.isArray(choisi.ids) ? choisi.ids.slice(0, -1) : []));
   const [q, setQ] = React.useState('');
   const arbre = etat && etat.arbre ? etat.arbre : null;
+  // L'arbre arrive après l'ouverture : on se place chez SON choix (le cran au-dessus de la feuille), jamais ailleurs.
+  React.useEffect(() => { if (arbre && choisi && Array.isArray(choisi.ids) && choisi.ids.length > 1) setIds((o) => (o.length ? o : choisi.ids.slice(0, -1))); }, [arbre]);   // eslint-disable-line react-hooks/exhaustive-deps
   const titre = tr('fs.categorieDe', { site: NOMS[site] || site });
   let corps;
   if (etat === undefined) corps = <p className="atv-note" data-fs-arbre="lecture" aria-busy="true">{tr('fs.lecture')}</p>;

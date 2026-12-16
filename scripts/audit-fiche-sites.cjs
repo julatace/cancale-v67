@@ -1,205 +1,200 @@
-#!/usr/bin/env node
 // ════════════════════════════════════════════════════════════════════════════
-//  AUDIT — LA CATÉGORIE ET LES CHAMPS DE CHAQUE SITE SE CHOISISSENT (16 déc., fiche-sites)
-//  Julien : « est-ce que dans l'application, on a toutes les catégories de tous les sites pour pouvoir les sélectionner
-//  en amont ? […] ça fait des écritures, ça fait pas des cases à cocher […] je dois les écrire à la main ».
-//  Contrôle les règles PURES (src/publier/arbres.js), la lecture serveur de l'arbre d'eBay (api/_lib/ebay-arbre.js, EXÉCUTÉE
-//  avec un fetch simulé), la demande de publication (la VRAIE `faDemande` de src/enAttente/fileAussi.js et `demandesFile`) et
-//  le câblage (Publier.jsx, Atelier.jsx, sites.js, Ebay.jsx, api/ebay.js) :
-//   1. chaque arbre se lit dans la forme du SITE ; une forme inconnue ⇒ null (« pas su »), jamais une liste inventée ;
-//   2. seule une FEUILLE se choisit ; le chemin d'identifiants est gardé ; un nom en double est marqué « ambigu » ;
-//   3. la recherche trouve dans tout l'arbre (chaque mot), rien de « voisin » ;
-//   4. un champ à liste n'accepte que SES valeurs ; le texte libre seulement là où le site l'accepte ; « pas su » ≠ « prête » ;
-//   5. ce qui part : l'identifiant et les libellés choisis dans la tâche (Leboncoin, Vestiaire), la catégorie et les
-//      caractéristiques d'eBay, le chemin exact + l'identifiant pour Vinted.
-//  `--prouve` : rejoue sous MUTATION (une copie modifiée) — chaque mutation doit faire au moins un rouge. Aucune donnée réelle.
+//  AUDIT — « SUR LES SITES » DE LA FICHE ET LA SÉRIE DEPUIS ACHATS (21 nov. 2026)
+//  docs/passation/2026-11-21-fiche-sites.md
+//
+//  Choix 5 de Julien : la fiche d'un article, une rangée par site (Vinted, Leboncoin, eBay, Vestiaire) — en ligne /
+//  masquée / vendue / pas publiée / pas revue depuis N j, prix, vues, favoris, date, lien — et « Publier sur… » là où
+//  elle n'est pas. Choix 7 : « N achats arrivés sans vente » dans Achats ouvre l'enchaînement achat après achat.
+//  On EXÉCUTE src/ficheSites.js, src/ficheProduit.js et src/prixPartout.js (base INVENTÉE) :
+//   S1  une rangée par site, dans l'ordre Vinted · Leboncoin · eBay · Vestiaire, même là où elle n'est pas ;
+//   S2  « pas su » n'est jamais « pas publiée » : un site pas lu (ou la lecture en cours) ⇒ « — » + sa raison, aucun geste ;
+//   S3  « Publier sur… » : seulement sur un site LU où elle n'est pas, jamais Vinted, jamais une paire vendue (n'importe
+//       où), jamais deux paires sous un N°, jamais sans le geste branché ;
+//   S4  « pas revue depuis N j » : les jours pleins depuis la dernière lecture du compte ; masquée, plus en ligne ;
+//   S5  les nombres pas lus restent absents (jamais 0), la date = la vente pour une vendue, la mise en ligne sinon ;
+//   S6  IDENTITÉ : 50 annonces Leboncoin au MÊME titre que l'article, sans référence ni lien ⇒ « pas publiée » ; la seule
+//       qui porte la référence VRM du N° ⇒ « en ligne » ; le module ne lit aucun titre ;
+//   S7  le branchement : `articleFiche` rend `rangeesSites`, la fiche les dessine, « Publier » ouvre « Publier ailleurs »
+//       sur CE site (setPubAil), les annonces Vinted pas en ligne viennent de la fiche du N° (par identité) ;
+//   S8  la série depuis Achats : la file = achats ARRIVÉS, libres (`achatDisponible`), hors retour / litige, du plus récent ;
+//       la suivante n'est ouverte qu'APRÈS une écriture réussie (ou « Passer ») ; fermer arrête ; « Oui » seul relie.
+//  `--mutation=<nom>|toutes` : chaque règle affaiblie doit rougir. ⚠️ Ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
-const path = require('path'), fs = require('fs'), os = require('os');
-const R = path.join(__dirname, '..');
-const FICHIERS = ['src/publier/arbres.js', 'api/_lib/ebay-arbre.js', 'src/enAttente/fileAussi.js', 'src/atelier/publier.js',
-  'src/atelier/Publier.jsx', 'src/atelier/Atelier.jsx', 'src/enAttente/sites.js', 'src/ecrans/Ebay.jsx', 'api/ebay.js', 'src/publier/arbresLecture.js'];
-const lireTexte = (racine, f) => { try { return fs.readFileSync(path.join(racine, f), 'utf8'); } catch (_) { return ''; } };
-// Les lignes de commentaire et les commentaires JSX `{/* … */}` retirés (jamais un `/*` dans une chaîne comme 'image/*').
-const sansCommentaires = (s) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ [^'"`\n]*$/gm, '');
+const fs = require('fs'), path = require('path'), os = require('os');
+const { pathToFileURL } = require('url');
+const { spawnSync } = require('child_process');
+const RACINE = path.join(__dirname, '..');
+const MUT = (process.argv.find((a) => a.startsWith('--mutation=')) || '').slice(11);
 
-// Des arbres FICTIFS dans la forme de chaque site (aucune donnée réelle : le dépôt est public).
-const VINTED = JSON.stringify({ catalogs: [
-  { id: 1, title: 'Femmes', catalogs: [{ id: 10, title: 'Vêtements', catalogs: [{ id: 100, title: 'Vestes', catalogs: [{ id: 1001, title: 'Vestes en jean', catalogs: [] }, { id: 1002, title: 'Blousons', catalogs: [] }] }, { id: 101, title: 'Robes', catalogs: [{ id: 1011, title: 'Robes d’été', catalogs: [] }] }] }] },
-  { id: 2, title: 'Hommes', catalogs: [{ id: 20, title: 'Vêtements', catalogs: [{ id: 200, title: 'Vestes', catalogs: [{ id: 2001, title: 'Blousons', catalogs: [] }] }] }, { id: 21, title: 'Chaussures', catalogs: [{ id: 210, title: 'Baskets', catalogs: [] }] }] },
-] });
-const LBC = JSON.stringify({ categories: [{ id: '0', label: 'Toutes catégories', subcategories: [
-  { id: '8', label: 'Mode', subcategories: [{ id: '22', label: 'Vêtements' }, { id: '53', label: 'Chaussures' }] },
-  { id: '70', label: 'Famille', subcategories: [{ id: '41', label: 'Jeux & Jouets' }] },
-  { id: '35', label: 'Loisirs', subcategories: [{ id: '42', label: 'Jeux & Jouets' }] }] }] });
-const VC = JSON.stringify({ data: [{ id: 'u1', title: 'Femme', categories: [{ id: 'c1', title: 'Vêtements', subCategories: [{ id: 's1', title: 'Vestes' }, { id: 's2', title: 'Manteaux' }] }] }] });
-const EBAY_BRUT = { categoryTreeVersion: '130', rootCategoryNode: { category: { categoryId: '0', categoryName: 'Root' }, childCategoryTreeNodes: [
-  { category: { categoryId: '11450', categoryName: 'Vêtements, accessoires' }, childCategoryTreeNodes: [
-    { category: { categoryId: '93427', categoryName: 'Chaussures homme' }, childCategoryTreeNodes: [{ category: { categoryId: '15709', categoryName: 'Baskets' }, leafCategoryTreeNode: true }] }] },
-  { category: { categoryId: '99', categoryName: 'Autres' }, leafCategoryTreeNode: true }] } };
+// [fichier, avant, après] — chaque mutation affaiblit UNE règle.
+const MUTATIONS = {
+  pasSuPubliee: ['src/ficheSites.js', "const su = !lecture && !pasLus.has(site);", "const su = true;"],
+  vendueAilleurs: ['src/ficheSites.js', "const peutPublier = !!o.publier && !o.double && !vendueQuelquePart;", "const peutPublier = !!o.publier && !o.double;"],
+  vintedPubliable: ['src/ficheSites.js', "export const SITES_PUBLIABLES = ['leboncoin', 'ebay', 'vestiaire'];", "export const SITES_PUBLIABLES = ['vinted', 'leboncoin', 'ebay', 'vestiaire'];"],
+  joursFaux: ['src/ficheSites.js', "Math.floor((maintenant - e.lu) / JOUR)", "Math.ceil((maintenant - e.lu) / JOUR)"],
+  zero: ['src/ficheSites.js', "vues: num(e.vues), favoris: num(e.favoris),", "vues: num(e.vues) || 0, favoris: num(e.favoris) || 0,"],
+  unSeulSite: ['src/ficheSites.js', "    if (montres && !montres.has(site) && !l.length) continue;", "    if (!l.length) continue;"],
+  titre: ['src/ficheSites.js', "    if (!e || !parSite.has(e.site) || !ETATS_ENTREE.includes(e.etat)) continue;", "    if (!e || !parSite.has(e.site) || !ETATS_ENTREE.includes(e.etat)) continue; if (e.titre && o.titre && e.titre === o.titre) e = { ...e, etat: 'en-ligne' };"],
+  pauseIdentite: ['src/ficheSites.js', "      if (!meme(o.numLbc(ad, id))) continue;\n", ""],
+  vcPasDit: ['src/ficheSites.js', "      if (e !== 'attente' && e !== 'retiree') continue;", "      if (e === 'vendue') continue;"],
+  pauseDouble: ['src/App.jsx', "if (!(x.site === 'leboncoin' && pauseLbcF.has(String(x.id)))) out.push(", "if (true) out.push("],
+  serieLibre: ['src/App.jsx', "!achatHorsRelier(o, achatsHorsRelierRes) && achatDisponible(o, liensAchats)); };", "!achatHorsRelier(o, achatsHorsRelierRes)); };"],
+  serieAvance: ['src/App.jsx', "    if (serieAchRef.current) { const S = serieAchRef.current; ouvrirSerieAchat({ ...S, faits: S.faits + 1 }, S.i + 1); return true; }\n", ""],
+  publierSite: ['src/App.jsx', "onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null })}", "onPublierSur={(n, site)=>setPubAil({ num: String(n), site: null })}"],
+};
 
-async function controles(racine, bavard) {
-  let ok = 0, ko = 0; const rouges = [];
-  const dit = (c, m, d) => { if (c) { ok++; if (bavard) console.log('✅ ' + m); } else { ko++; rouges.push(m); if (bavard) console.log('❌ ' + m + (d ? `\n   ${String(d).slice(0, 400)}` : '')); } };
-  const A = await import('file://' + path.join(racine, 'src/publier/arbres.js') + '?' + Date.now()).catch(() => null);
-  const E = await import('file://' + path.join(racine, 'api/_lib/ebay-arbre.js') + '?' + Date.now()).catch(() => null);
-  const FA = await import('file://' + path.join(racine, 'src/enAttente/fileAussi.js') + '?' + Date.now()).catch(() => null);
-  const PB = await import('file://' + path.join(racine, 'src/atelier/publier.js') + '?' + Date.now()).catch(() => null);
-  if (!A || !E) { dit(false, 'src/publier/arbres.js et api/_lib/ebay-arbre.js existent'); return { ok, ko, rouges }; }
-
-  // ── 1. Les arbres, dans la forme de chaque site ──
-  const v = A.arbreVinted(VINTED);
-  dit(v && v.n === 13 && v.racines.length === 2, 'Vinted : l’arbre servi se lit en entier (13 nœuds, 2 racines)', v && v.n);
-  const feuillesV = A.feuillesArbre(v);
-  dit(feuillesV.length === 5 && feuillesV.every((f) => !A.enfantsDe(v, f.ids)), 'Vinted : 5 feuilles, aucune n’a de sous-catégorie', feuillesV.length);
-  dit(JSON.stringify((A.enfantsDe(v, ['1', '10']) || []).map((x) => x.id)) === '["100","101"]' && A.enfantsDe(v, ['1', '999']) === null, 'descendre d’un cran rend les enfants du site, un identifiant inconnu rend null');
-  const l = A.arbreLeboncoin(LBC);
-  dit(l && l.racines.map((x) => x.id).join(',') === '8,70,35', 'Leboncoin : « Toutes catégories » (id 0) n’est pas une catégorie : ses enfants montent', l && l.racines.map((x) => x.id));
-  const c = A.arbreVestiaire(VC);
-  dit(c && A.feuillesArbre(c).map((f) => f.noms.join(' > ')).join('|') === 'Femme > Vêtements > Vestes|Femme > Vêtements > Manteaux', 'Vestiaire : univers › catégorie › sous-catégorie');
-  dit(A.arbreVinted('{"items":[]}') === null && A.arbreLeboncoin('<html>') === null && A.arbreVestiaire('{"data":{}}') === null && A.arbreEbay({ noeuds: [] }) === null && A.arbreVinted(null) === null,
-    'une forme inconnue ⇒ null (« pas su »), jamais une liste inventée');
-
-  // ── 2. eBay : la Taxonomy API compactée par le serveur, puis l'arbre ──
-  const comp = E.compacterArbreEbay(EBAY_BRUT);
-  dit(comp && comp.racine === '0' && comp.version === '130' && comp.noeuds.length === 4 && JSON.stringify(comp.noeuds.find((x) => x[0] === '15709')) === '["15709","Baskets","93427",1]',
-    'eBay : get_category_tree compacté en [id, nom, parent, feuille]', comp && JSON.stringify(comp.noeuds));
-  dit(E.compacterArbreEbay({ rootCategoryNode: {} }) === null && E.compacterArbreEbay(null) === null, 'eBay : réponse sans racine ⇒ null');
-  const e = A.arbreEbay(comp);
-  dit(e && A.feuillesArbre(e).map((f) => f.id).sort().join(',') === '15709,99', 'eBay : les feuilles sont celles qu’eBay dit feuilles', e && A.feuillesArbre(e).map((f) => f.id));
-  const vuUrl = [];
-  const okR = await E.lireArbreEbay({}, { jetonDe: async () => ({ ok: true, token: 'x' }), ebayJson: async (u) => { vuUrl.push(u); return { ok: true, data: { categoryTreeId: '71' } }; },
-    EBAY_API: 'https://api.ebay.test', marche: { marketplace: 'EBAY_FR' }, fetch: async (u) => { vuUrl.push(u); return { ok: true, json: async () => EBAY_BRUT }; } }).catch((er) => ({ er }));
-  dit(okR && okR.status === 200 && okR.body.ok && okR.body.arbre === '71' && okR.body.noeuds.length === 4 && vuUrl.some((u) => /get_default_category_tree_id\?marketplace_id=EBAY_FR/.test(u)) && vuUrl.some((u) => /category_tree\/71$/.test(u)),
-    'eBay (serveur EXÉCUTÉ) : l’arbre du marché de SON compte, lu chez eBay', JSON.stringify(okR && okR.body).slice(0, 200));
-  const koR = await E.lireArbreEbay({}, { jetonDe: async () => ({ ok: true, token: 'x' }), ebayJson: async () => ({ ok: true, data: { categoryTreeId: '71' } }), EBAY_API: 'https://api.ebay.test',
-    marche: { marketplace: 'EBAY_FR' }, fetch: async () => ({ ok: false, status: 500 }) }).catch(() => null);
-  dit(koR && koR.status === 502 && koR.body.ok === false && !koR.body.noeuds, 'eBay : arbre pas lu ⇒ 502 et rien (jamais un arbre vide rendu comme lu)');
-
-  // ── 3. Choisir : une feuille seulement, le chemin gardé, l'ambiguïté dite ──
-  const ch = A.choixFeuille(v, '1001', '2026-12-01T00:00:00Z');
-  dit(ch && ch.id === '1001' && ch.ids.join('/') === '1/10/100/1001' && ch.noms.join(' > ') === 'Femmes > Vêtements > Vestes > Vestes en jean' && ch.at, 'une feuille choisie garde SON chemin d’identifiants et de noms');
-  dit(A.choixFeuille(v, '100', '') === null && A.choixFeuille(v, '424242', '') === null, 'une branche (« Vestes ») ou un identifiant inconnu ne se choisit pas');
-  dit(A.choixFeuille(v, '1002', '').ambigu === true && !A.choixFeuille(v, '1001', '').ambigu, '« Blousons » existe deux fois : le choix est marqué ambigu');
-  dit(A.choixValide(v, ch) === true && A.choixValide(v, { ...ch, ids: ['2', '20', '200', '1001'] }) === false && A.choixValide(null, ch) === null, 'un choix hors de l’arbre relu est dit périmé ; arbre pas lu ⇒ null');
-  const vd = A.vintedDepuisChoix(ch);
-  dit(vd && vd.categorie === 'Femmes > Vêtements > Vestes > Vestes en jean' && vd.catalogId === '1001' && A.vintedDepuisChoix(null) === null, 'Vinted : le chemin EXACT et l’identifiant de la feuille partent sur la fiche');
-
-  // ── 4. Chercher dans tout l'arbre ──
-  const r1 = A.chercherArbre(v, 'blouson');
-  dit(r1.map((f) => f.id).join(',') === '1002,2001', 'chercher « blouson » trouve les deux feuilles, dans l’ordre du site', r1.map((f) => f.id));
-  const r2 = A.chercherArbre(v, 'homme veste');
-  dit(r2.map((f) => f.id).join(',') === '2001', 'chaque mot doit être dans le chemin (« homme veste » ⇒ Hommes › … › Blousons)', r2.map((f) => f.id));
-  dit(A.chercherArbre(v, 'robe ete').map((f) => f.id).join(',') === '1011' && A.chercherArbre(v, 'pantalon').length === 0 && A.chercherArbre(v, '  ').length === 0, 'accents mis à part ; rien de « voisin » ; vide ⇒ rien');
-
-  // ── 5. Les champs de chaque site ──
-  const form = { '53': { at: 'x', champs: [{ cle: 'shoe_size', libelle: 'Pointure', obligatoire: true, choix: ['42', '43'] }, { cle: 'univers', libelle: 'Univers', obligatoire: true, choix: ['Homme', 'Femme'] }, { cle: 'couleur', libelle: 'Couleur', obligatoire: false, choix: ['Noir'] }] } };
-  const cl = A.champsLeboncoin(form, '53');
-  dit(cl && cl.length === 3 && cl[0].requis && cl[0].mode === 'SELECTION_ONLY' && A.champsLeboncoin(form, '22') === null && A.champsLeboncoin(null, '53') === null, 'Leboncoin : le formulaire de LA catégorie ; pas encore vu ⇒ null');
-  const ce = A.champsEbay([{ nom: 'Marque', requis: true, mode: 'FREE_TEXT', valeurs: ['Nike'] }, { nom: 'Pointure EU', requis: true, mode: 'SELECTION_ONLY', valeurs: ['42'] }]);
-  dit(ce && ce.length === 2 && A.champsEbay(null) === null, 'eBay : les caractéristiques de LA catégorie (obligatoires dites)');
-  dit(A.valeurChamp(cl[0], '44') === '' && A.valeurChamp(cl[0], '43') === '43' && A.valeurChamp(ce[0], 'Adidas') === 'Adidas' && A.valeurChamp(ce[1], '41') === '' && A.valeurChamp(cl[1], 'homme') === 'Homme',
-    'une valeur hors de la liste du site est refusée ; texte libre seulement là où le site l’accepte');
-  const s0 = { categorie: A.choixFeuille(l, '53', 'x'), attributs: { shoe_size: '43' } };
-  const e1 = A.etatSite(s0, cl);
-  dit(!e1.pret && e1.manque.map((m) => m.nom).join(',') === 'Univers', 'Leboncoin : il manque « Univers » (obligatoire), pas « Couleur » (facultative)', JSON.stringify(e1));
-  dit(A.etatSite({ ...s0, attributs: { shoe_size: '43', univers: 'Homme' } }, cl).pret === true, 'tous les obligatoires posés ⇒ « Prête »');
-  dit(A.etatSite(s0, null).pret === false && A.etatSite(s0, null).pasSu === true && A.etatSite({}, []).manque[0].cle === 'categorie', '« pas su » ne vaut jamais « prête » ; sans catégorie ⇒ il manque la catégorie');
-
-  // ── 6. Ce qui part ──
-  const fiche = { id: 'eabc12345', numero: '217', sites: {
-    leboncoin: { categorie: A.choixFeuille(l, '53', 'x'), attributs: { shoe_size: '43', univers: 'Homme' } },
-    vestiaire: { categorie: A.choixFeuille(c, 's1', 'x'), attributs: {} },
-    ebay: { categorie: A.choixFeuille(e, '15709', 'x'), attributs: { Marque: 'Nike', 'Pointure EU': '42', Autre: 'x' } } } };
-  const rl = A.reponsesSite(fiche, 'leboncoin', cl);
-  dit(rl['leboncoin|categorieId'] === '53' && rl['leboncoin|sous'] === 'Chaussures' && rl['leboncoin|taille'] === '43' && rl['leboncoin|univers'] === 'Homme', 'Leboncoin : l’identifiant, la sous-catégorie et SES champs au libellé du site', JSON.stringify(rl));
-  const amb = A.reponsesSite({ sites: { leboncoin: { categorie: A.choixFeuille(l, '42', 'x') } } }, 'leboncoin', []);
-  dit(amb['leboncoin|sous'] === 'Loisirs › Jeux & Jouets', 'Leboncoin : un nom en double part « Parent › Nom »', JSON.stringify(amb));
-  const rv = A.reponsesSite(fiche, 'vestiaire', []);
-  dit(rv['vestiaire|categorieId'] === 's1' && rv['vestiaire|univers'] === 'Femme' && rv['vestiaire|categorie'] === 'Vêtements' && rv['vestiaire|sous'] === 'Vestes', 'Vestiaire : univers, catégorie, sous-catégorie et identifiant', JSON.stringify(rv));
-  const eb = A.ebayDepuisFiche(fiche, ce);
-  dit(eb && eb.categorie.id === '15709' && eb.aspects.Marque === 'Nike' && eb.aspects['Pointure EU'] === '42' && !('Autre' in eb.aspects), 'eBay : SA catégorie et ses caractéristiques (rien hors de la liste d’eBay)', JSON.stringify(eb));
-  if (FA && PB && typeof PB.demandesFile === 'function') {
-    const cleNum = (x) => String(x || '').trim().toUpperCase();
-    const dem = PB.demandesFile({ fiche, choix: { leboncoin: 'u1', vestiaire: 'u2' }, taches: {}, cle: cleNum, reponses: { leboncoin: { ...rl, 'leboncoin|etat': 'Très bon état' }, vestiaire: rv } });
-    const jobs = dem.map((d) => FA.faDemande(d, null, 1000, cleNum));
-    const jl = jobs.find((j) => j.ok && j.job.site === 'leboncoin'), jv = jobs.find((j) => j.ok && j.job.site === 'vestiaire');
-    dit(jl && jl.job.reponses['leboncoin|categorieId'] === '53' && jl.job.reponses['leboncoin|univers'] === 'Homme' && jl.job.reponses['leboncoin|etat'] === 'Très bon état', 'la VRAIE faDemande : la tâche Leboncoin porte l’identifiant et les champs choisis', JSON.stringify(jl));
-    dit(jv && jv.job.reponses['vestiaire|categorieId'] === 's1' && jv.job.reponses['vestiaire|sous'] === 'Vestes', 'la VRAIE faDemande : la tâche Vestiaire porte l’identifiant et la sous-catégorie', JSON.stringify(jv));
-  } else dit(false, 'src/enAttente/fileAussi.js (faDemande) et src/atelier/publier.js (demandesFile) se chargent');
-  // L'identifiant Vinted choisi dans l'arbre ⇒ la catégorie de VRM (table, par identifiant) ⇒ l'agent sait publier Leboncoin et Vestiaire.
-  const AU = await import('file://' + path.join(R, 'src/publier/aussi.js')).catch(() => null);
-  const TB = await import('file://' + path.join(R, 'src/publier/tables.js')).catch(() => null);
-  if (AU && TB && FA) {
-    const fx = { id: 'eabc12345', numero: '217', titre: 'Baskets blanches', marque: 'Nike', taille: '42', etat: 'Très bon état', couleurs: ['Blanc'], categorie: 'Hommes > Chaussures > Baskets', catalogId: '1242', description: 'Belle paire.', prix: 60 };
-    const ph = [0, 1, 2].map((i) => 'data:image/jpeg;base64,AAAA' + 'A'.repeat(i));
-    const d = TB.depuisVinted(fx.catalogId);
-    const sans = AU.feuilleAussi(FA.faEntree(fx, ph), { sites: ['leboncoin'], reponses: {}, pct: {}, deja: { leboncoin: false } });
-    const avec = AU.feuilleAussi(FA.faEntree(fx, ph), { sites: ['leboncoin'], reponses: d && d.cle ? { categorie: d.cle } : {}, pct: {}, deja: { leboncoin: false } });
-    dit(sans.sites.leboncoin.etat === 'a-choisir' && avec.sites.leboncoin.etat === 'pret', 'l’identifiant Vinted de l’arbre donne à l’agent la catégorie de Leboncoin (sans lui : « à choisir »)', [sans.sites.leboncoin.etat, avec.sites.leboncoin.etat]);
-  }
-
-  // ── 7. Le câblage (code sans commentaires) ──
-  const P = sansCommentaires(lireTexte(racine, 'src/atelier/Publier.jsx'));
-  dit(/const repFiche = [\s\S]{0,500}reponsesSite\(/.test(P) && /const d = depuisVinted\(f && f\.catalogId\);[\s\S]{0,80}d && d\.cle \? \{ categorie: d\.cle \}/.test(P) && /\.\.\.repFiche\(f, site\)/.test(P) && /\[s, \{ \.\.\.repFiche\(f, s\)/.test(P) && /reponses: rep, attendre/.test(P),
-    'Publier : SES choix de la fiche (et la catégorie VRM de l’identifiant Vinted) entrent dans la tâche, avant et à l’envoi ; SES réponses passent devant');
-  dit(/ebayDepuisFiche\(f0, /.test(P) && /preparerEbayEnAttente\(M, f, \{ categorie: cat, \.\.\.\(deFiche && Object\.keys\(deFiche\.aspects\)\.length \? \{ aspects: deFiche\.aspects \}/.test(P) && /const cat = \(deFiche && deFiche\.categorie\) \|\|/.test(P),
-    'Publier : eBay prend la catégorie de la fiche et SES caractéristiques');
-  const S = sansCommentaires(lireTexte(racine, 'src/enAttente/sites.js'));
-  dit(/aspects = null \} = \{\}\)/.test(S) && /\{ aspects \} : \{\}\) \}\)/.test(S) && (S.match(/return brouillon\(M, f, prix, urls0?, categorie, aspects\);/g) || []).length === 2, 'sites.js : les caractéristiques passent jusqu’au brouillon');
-  const EB = sansCommentaires(lireTexte(racine, 'src/ecrans/Ebay.jsx'));
-  dit(/aspects: aspectsChoisis = null/.test(EB) && /if \(cat && catChoisie && aspectsChoisis[^\n]*\n[^\n]*aspects\[n\] = x/.test(EB), 'Ebay.jsx : SES caractéristiques passent devant celles devinées du titre, pour SA catégorie seulement');
-  const AT = sansCommentaires(lireTexte(racine, 'src/atelier/Atelier.jsx'));
-  dit(!/ligne\('categorie'/.test(AT) && !/ligne\('etat'/.test(AT) && !/ligne\('couleur'/.test(AT) && !/ligne\('matiere'/.test(AT) && /data-atv-choisir="categorie"/.test(AT) && /<FeuilleArbre site="vinted"/.test(AT) && /<SectionSites /.test(AT),
-    'la fiche : plus aucune catégorie, état, couleur ou matière à écrire ; l’arbre de Vinted et « Sur chaque site »');
-  dit(/catalogId: catExacte \? String\(catExacte\.id\)/.test(AT) && /sites: v\.sites \|\| \{\}/.test(AT), 'la fiche enregistre l’identifiant Vinted et SES choix par site');
-  const API = sansCommentaires(lireTexte(racine, 'api/ebay.js'));
-  dit(/categories: \(ctx\) => lireArbreEbay\(ctx/.test(API), 'api/ebay.js : l’action « categories » (lecture seule)');
-  const LE = sansCommentaires(lireTexte(racine, 'src/publier/arbresLecture.js'));
-  dit(!/select=data[&'`]/.test(LE) && /select=at:data->>at,c:data->>corps/.test(LE), 'les arbres se lisent par projection (jamais select=data sur une ligne lourde)');
-  return { ok, ko, rouges };
+function arbre(mut) {
+  if (!mut) return RACINE;
+  const [f, a, b] = MUTATIONS[mut];
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aud-fs-'));
+  // On ne copie que src/ (les modules exécutés) ; le texte d'App.jsx est lu à part.
+  fs.cpSync(path.join(RACINE, 'src'), path.join(dir, 'src'), { recursive: true, filter: (x) => !/node_modules/.test(x) });
+  const p = path.join(dir, f), s = fs.readFileSync(p, 'utf8');
+  if (!s.includes(a)) { console.log(`⚠️ mutation ${mut} : morceau introuvable`); return null; }
+  fs.writeFileSync(p, s.replace(a, b));
+  return dir;
 }
 
-// Les mutations : chacune réaffaiblit UNE règle ; le contrôle doit rougir.
-const MUTATIONS = [
-  ['src/publier/arbres.js', "const racines = a.racines.flatMap((r) => (r.id === '0' && r.e ? r.e : [r]));", 'const racines = a.racines;'],
-  ['src/publier/arbres.js', "if (!ch || ch[ch.length - 1].e || ch[ch.length - 1].vide) return null;", 'if (!ch) return null;'],
-  ['src/publier/arbres.js', 'return mots.every((w) => c.includes(w));', 'return mots.some((w) => c.includes(w));'],
-  ['src/publier/arbres.js', "return champ.mode === 'FREE_TEXT' ||", 'return true ||'],
-  ['src/publier/arbres.js', "if (champs === null) return { pret: false, manque: [{ cle: 'champs', nom: '' }], pasSu: true };", ''],
-  ['src/publier/arbres.js', "out['leboncoin|categorieId'] = s.categorie.id;", ''],
-  ['src/publier/arbres.js', ".length > 1;\n  return { id: String(id)", ".length > 99;\n  return { id: String(id)"],
-  ['src/publier/arbres.js', "return j && Array.isArray(j.catalogs) ? construire('vinted', j.catalogs, { titre: ['title'], enfants: ['catalogs'] }) : null;", "return construire('vinted', (j && j.catalogs) || [{ id: 1, title: 'Tout' }], { titre: ['title'], enfants: ['catalogs'] });"],
-  ['api/_lib/ebay-arbre.js', "noeuds.push([id, nom, parent, n.leafCategoryTreeNode === true || !enfants.length ? 1 : 0]);", 'noeuds.push([id, nom, racine, 1]);'],
-  ['api/_lib/ebay-arbre.js', "if (!c) return { status: 502,", "if (false) return { status: 502,"],
-  ['src/atelier/Publier.jsx', "    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses: rep, attendre });", '    const dem = demandesFile({ fiche: f, choix: ch, taches: taches || {}, avant: {}, cle, reponses, attendre });'],
-  ['src/atelier/Publier.jsx', "const cat = (deFiche && deFiche.categorie) ||", 'const cat ='],
-  ['src/atelier/Publier.jsx', "return { ...(d && d.cle ? { categorie: d.cle } : {}), ...reponsesSite(", 'return { ...reponsesSite('],
-  ['src/enAttente/sites.js', "  return brouillon(M, f, prix, urls, categorie, aspects);", '  return brouillon(M, f, prix, urls, categorie);'],
-  ['src/ecrans/Ebay.jsx', 'if (n && x) aspects[n] = x;', 'void n; void x;'],
-];
+async function lancer(R) {
+  let ko = 0, n = 0;
+  const dit = (ok, nom, d) => { n++; if (!ok) ko++; console.log(`${ok ? '✅' : '❌'} ${nom}${!ok && d !== undefined ? ' — ' + JSON.stringify(d).slice(0, 300) : ''}`); };
+  const imp = (f) => import(pathToFileURL(path.join(R, f)).href + '?t=' + Date.now());
+  const FS = await imp('src/ficheSites.js');
+  const PP = await imp('src/prixPartout.js');
+  const PR = await imp('src/ficheProduit.js');
+  const T0 = Date.UTC(2026, 10, 21, 12);
+  const J = 86400000;
+  const R1 = (e, o) => FS.rangeesSitesFiche(e, { maintenant: T0, publier: true, pasLus: [], ...(o || {}) });
+  const etats = (l) => l.map((r) => r.site + ':' + r.etat).join(',');
 
-async function prouver() {
-  let manquees = 0;
-  for (const [f, de, vers] of MUTATIONS) {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fiche-sites-'));
-    for (const g of FICHIERS) { const d = path.join(tmp, g); fs.mkdirSync(path.dirname(d), { recursive: true }); try { fs.copyFileSync(path.join(R, g), d); } catch (_) {} }
-    fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
-    const src = fs.readFileSync(path.join(tmp, f), 'utf8');
-    if (!src.includes(de)) { console.log('❌ mutation introuvable dans ' + f + ' : ' + de.slice(0, 80)); manquees++; continue; }
-    fs.writeFileSync(path.join(tmp, f), src.replace(de, vers));
-    const r = await controles(tmp, false);
-    console.log((r.ko ? '✅ rouge' : '❌ VERT ') + ' — ' + f + ' : ' + de.slice(0, 70) + (r.ko ? '  (' + r.rouges[0] + ')' : ''));
-    if (!r.ko) manquees++;
-    fs.rmSync(tmp, { recursive: true, force: true });
+  // S1
+  const vide = R1([]);
+  dit(etats(vide) === 'vinted:pas-publiee,leboncoin:pas-publiee,ebay:pas-publiee,vestiaire:pas-publiee', 'S1 une rangée par site, dans l’ordre, même là où elle n’est pas', etats(vide));
+  const deux = R1([{ site: 'vestiaire', etat: 'en-ligne', prix: 9000 }, { site: 'vinted', etat: 'en-ligne', prix: 8000, compte: 'a' }, { site: 'vinted', etat: 'en-ligne', prix: 8000, compte: 'b' }]);
+  dit(etats(deux) === 'vinted:en-ligne,vinted:en-ligne,leboncoin:pas-publiee,ebay:pas-publiee,vestiaire:en-ligne' && deux[0].premiere && !deux[1].premiere && deux[0].n === 2, 'S1 deux comptes Vinted : deux rangées sous Vinted, la 1re marquée', etats(deux));
+  const montres = R1([{ site: 'vestiaire', etat: 'vendue', date: T0 }], { montres: ['vinted'] });
+  dit(etats(montres) === 'vinted:pas-publiee,vestiaire:vendue', 'S1 un site qu’il ne montre pas disparaît, sauf s’il porte une vente', etats(montres));
+
+  // S2
+  const pasLu = R1([{ site: 'vinted', etat: 'en-ligne' }], { pasLus: ['Leboncoin', 'eBay'] });
+  dit(etats(pasLu) === 'vinted:en-ligne,leboncoin:pas-su,ebay:pas-su,vestiaire:pas-publiee' && pasLu[1].raison === 'pas-lu' && !pasLu[1].publier && !pasLu[2].publier, 'S2 un site pas lu ⇒ « — pas lu », jamais « pas publiée », aucun geste', pasLu.map((r) => [r.site, r.etat, r.raison, r.publier]));
+  const enCours = FS.rangeesSitesFiche([{ site: 'vinted', etat: 'vendue', date: T0 }], { maintenant: T0, publier: true, pasLus: undefined });
+  dit(enCours.slice(1).every((r) => r.etat === 'pas-su' && r.raison === 'lecture' && !r.publier) && enCours[0].etat === 'vendue', 'S2 lecture en cours ⇒ « — » partout où rien n’est lu, la vente lue reste dite', etats(enCours));
+
+  // S3
+  dit(vide.filter((r) => r.publier).map((r) => r.site).join() === 'leboncoin,ebay,vestiaire', 'S3 « Publier sur… » : Leboncoin, eBay, Vestiaire — jamais Vinted', vide.map((r) => [r.site, r.publier]));
+  const vendue = R1([{ site: 'leboncoin', etat: 'vendue', date: T0 }]);
+  dit(vendue.every((r) => !r.publier), 'S3 vendue sur Leboncoin ⇒ aucun « Publier » nulle part', vendue.map((r) => [r.site, r.publier]));
+  dit(R1([], { double: true }).every((r) => !r.publier) && R1([], { publier: false }).every((r) => !r.publier), 'S3 deux paires sous ce N°, ou geste pas branché ⇒ aucun « Publier »');
+  const retiree = R1([{ site: 'leboncoin', etat: 'retiree', id: '5' }, { site: 'vinted', etat: 'en-ligne' }, { site: 'vinted', etat: 'retiree' }]);
+  dit(etats(retiree) === 'vinted:en-ligne,leboncoin:retiree,ebay:pas-publiee,vestiaire:pas-publiee' && retiree[1].publier && !retiree[1].lien, 'S3 retirée de Leboncoin ⇒ « plus en ligne » + « Publier » ; une retirée à côté d’une en ligne ne redit rien', etats(retiree));
+
+  // S4
+  const vieille = R1([{ site: 'vinted', etat: 'pas-revue', lu: T0 - 3.5 * J, prix: 5000, vues: 12 }, { site: 'leboncoin', etat: 'masquee' }]);
+  dit(vieille[0].etat === 'pas-revue' && vieille[0].jours === 3 && vieille[0].prix === 5000 && vieille[0].vues === 12 && vieille[1].etat === 'masquee' && !vieille[1].publier, 'S4 pas revue depuis 3 j (jours pleins), ses chiffres de la dernière lecture ; masquée ⇒ présente, pas de « Publier »', vieille.slice(0, 2));
+  dit(R1([{ site: 'vinted', etat: 'pas-revue' }])[0].jours === null && R1([{ site: 'vinted', etat: 'pas-revue', lu: T0 + J }])[0].jours === null, 'S4 lecture pas datée (ou dans le futur) ⇒ jours inconnus, jamais inventés');
+
+  // S5
+  const nombres = R1([{ site: 'vinted', etat: 'en-ligne', prix: null, creeLe: T0 - 9 * J, lien: 'https://www.vinted.fr/items/1' }, { site: 'ebay', etat: 'vendue', date: T0 - J, depuis: T0 - 20 * J, lien: 'https://www.ebay.fr/itm/2' }]);
+  dit(nombres[0].vues === null && nombres[0].favoris === null && nombres[0].prix === null, 'S5 un nombre pas lu reste absent (jamais 0)', nombres[0]);
+  dit(nombres[0].date === T0 - 9 * J && nombres[0].dateSorte === 'mise' && nombres[2].date === T0 - J && nombres[2].dateSorte === 'vente' && !nombres[2].lien && nombres[0].lien, 'S5 la date : mise en ligne lue, ou la vente ; une vendue n’ouvre pas d’annonce', [nombres[0], nombres[2]]);
+
+  // S6 IDENTITÉ — 50 annonces Leboncoin au même titre, une seule porte la référence du N°.
+  const TITRE = 'adidas spezial noir taille 38';
+  const lbcItems = {};
+  for (let i = 0; i < 50; i++) lbcItems[String(3000000000 + i)] = { status: 'active', subject: TITRE, price: 60, ref: '', url: '' };
+  const numLbc = (ad) => { const m = /^VRM-(\w+)$/.exec(String(ad.ref || '')); return m ? m[1] : ''; };   // la référence posée, jamais le titre
+  const cleNum = (v) => String(v == null ? '' : v).trim().toUpperCase().replace(/^0+(?=\d)/, '');
+  const rn = { annonces: [], annoncesEbay: [], manques: [] };
+  const sansRef = PP.sitesDuNumero('12', { rn, fiches: {}, lbcItems, vcItems: {} }, { cleNum, numLbc });
+  const rSans = R1(sansRef.sites.map((x) => ({ ...x, etat: 'en-ligne', prix: x.prix != null ? Math.round(x.prix * 100) : null, titre: x.titre })), { titre: TITRE });
+  dit(sansRef.sites.length === 0 && rSans.find((r) => r.site === 'leboncoin').etat === 'pas-publiee', 'S6 50 annonces au même titre, sans référence ⇒ aucune n’est l’article : « pas publiée »', { n: sansRef.sites.length });
+  const avec = { ...lbcItems, '3000000049': { ...lbcItems['3000000049'], ref: 'VRM-12' } };
+  const avecRef = PP.sitesDuNumero('12', { rn, fiches: {}, lbcItems: avec, vcItems: {} }, { cleNum, numLbc });
+  const rAvec = R1(avecRef.sites.map((x) => ({ ...x, etat: 'en-ligne', prix: x.prix != null ? Math.round(x.prix * 100) : null })));
+  dit(avecRef.sites.length === 1 && avecRef.sites[0].id === '3000000049' && rAvec.filter((r) => r.site === 'leboncoin').length === 1 && rAvec.find((r) => r.site === 'leboncoin').etat === 'en-ligne', 'S6 la seule qui porte « VRM-12 » ⇒ « en ligne », une rangée, la bonne annonce', avecRef.sites.map((x) => x.id));
+  // Une entrée qui porterait le MÊME titre qu'un article ne change rien : le module ne compare aucun titre.
+  const piege = R1([{ site: 'leboncoin', etat: 'retiree', titre: TITRE }], { titre: TITRE });
+  dit(piege.find((r) => r.site === 'leboncoin').etat === 'retiree', 'S6 le même titre ne fait jamais « en ligne »', etats(piege));
+  const srcFS = fs.readFileSync(path.join(R, 'src/ficheSites.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
+  dit(!/\.(titre|title|subject)\b/.test(srcFS), 'S6 src/ficheSites.js ne lit aucun titre');
+
+  // S9 (22 nov., ext. 5.435, choix 2a) LEBONCOIN EN PAUSE, VESTIAIRE HORS LIGNE : leur propre rangée, par la MÊME identité.
+  if (typeof FS.annoncesHorsLigneAutresSites !== 'function') dit(false, 'S9 annoncesHorsLigneAutresSites existe');
+  else {
+    const lbcP = {};
+    for (let i = 0; i < 50; i++) lbcP[String(4000000000 + i)] = { status: 'paused', subject: TITRE, price: 55, ref: '', url: '' };
+    const vcP = {};
+    for (let i = 0; i < 50; i++) vcP[String(70000 + i)] = { statut: 'unpublished', titre: TITRE, prix: { valeur: 90 } };
+    const etatLbc = (ad) => (/pause/i.test(String(ad.status)) || ad.pauseAt ? 'pause' : /active/i.test(String(ad.status)) ? 'active' : 'inconnu');
+    const etatVc = (it) => (/sold/i.test(String(it.statut)) ? 'vendue' : /refus/i.test(String(it.statut)) ? 'refusee' : /waiting_picture/i.test(String(it.statut)) ? 'corriger' : /pending|review/i.test(String(it.statut)) ? 'attente' : /unpublish|delet|archiv/i.test(String(it.statut)) ? 'retiree' : /online|published/i.test(String(it.statut)) ? 'en-ligne' : 'autre');
+    const numVc = (id, it) => { const m = /^VRM-(\w+)$/.exec(String(it.ref || '')); return m ? m[1] : ''; };
+    const o9 = { cleNum, numLbc, numVc, etatLbc, etatVc };
+    const sans = FS.annoncesHorsLigneAutresSites('12', { lbcItems: lbcP, vcItems: vcP }, o9);
+    dit(sans.length === 0, 'S9 50 annonces Leboncoin en pause et 50 Vestiaire hors ligne au MÊME titre, sans identité ⇒ aucune n’est l’article', sans.length);
+    const lbc2 = { ...lbcP, '4000000007': { ...lbcP['4000000007'], ref: 'VRM-12', stats: { favoris: 3 }, publieeLe: '2026-11-01T10:00:00Z' } };
+    const vc2 = { ...vcP, '70011': { ...vcP['70011'], ref: 'VRM-12' }, '70012': { statut: 'pending_review', ref: 'VRM-12', prix: 80 }, '70013': { statut: 'deleted', ref: 'VRM-12' }, '70014': { statut: 'sold', ref: 'VRM-12' }, '70015': { statut: '', ref: 'VRM-12' }, '70016': { statut: 'refused', ref: 'VRM-12' }, '70017': { statut: 'waiting_picture', ref: 'VRM-12' } };
+    const avec9 = FS.annoncesHorsLigneAutresSites('12', { lbcItems: lbc2, vcItems: vc2 }, o9);
+    const de9 = (id) => avec9.find((x) => x.id === id);
+    dit(de9('4000000007') && de9('4000000007').etat === 'en-pause' && de9('4000000007').site === 'leboncoin' && de9('4000000007').prix === 5500 && de9('4000000007').favoris === 3 && /^https:\/\/www\.leboncoin\.fr\//.test(de9('4000000007').lien), 'S9 la seule annonce Leboncoin qui porte « VRM-12 » ⇒ « en pause », son prix, ses favoris, son lien', de9('4000000007'));
+    dit(de9('70011') && de9('70011').etat === 'hors-ligne', 'S9 Vestiaire dépubliée ⇒ « hors ligne »', de9('70011'));
+    // (22 nov., annulées + validation Vestiaire) la modération garde SON état, distinct de « hors ligne ».
+    dit(de9('70012') && de9('70012').etat === 'attente' && de9('70012').prix === 8000 && /^https:\/\/fr\.vestiairecollective\.com\//.test(de9('70012').lien) && de9('70016') && de9('70016').etat === 'refusee' && de9('70017') && de9('70017').etat === 'corriger', 'S9 Vestiaire en attente de validation / refusée / à corriger ⇒ ces états-là (pas « hors ligne »)', [de9('70012'), de9('70016'), de9('70017')]);
+    dit(de9('70013') && de9('70013').etat === 'retiree' && !de9('70013').lien && !de9('70014') && !de9('70015'), 'S9 supprimée ⇒ « plus en ligne » ; vendue ou état pas dit ⇒ aucune rangée (pas su ≠ hors ligne)', avec9.map((x) => x.id + ':' + x.etat));
+    dit(avec9.length === 6, 'S9 rien d’autre', avec9.map((x) => x.id));
+    dit(FS.annoncesHorsLigneAutresSites('12', { lbcItems: null, vcItems: null }, o9).length === 0, 'S9 sites pas lus ⇒ rien (jamais « pas publiée » tiré de là)');
+    const r9 = R1(avec9.concat([{ site: 'vinted', etat: 'en-ligne' }]));
+    const L9 = r9.find((r) => r.site === 'leboncoin'), V9 = r9.filter((r) => r.site === 'vestiaire');
+    dit(L9 && L9.etat === 'en-pause' && !L9.publier && V9.length === 4 && V9.every((r) => ['hors-ligne', 'attente', 'refusee', 'corriger'].includes(r.etat) && !r.publier) && V9[0].etat === 'corriger', 'S9 la fiche : sa rangée « en pause » / « hors ligne », et pas « Publier » (elle y est encore)', etats(r9));
   }
-  console.log(manquees ? `❌ ${manquees} mutation(s) non vue(s)` : `✅ ${MUTATIONS.length} mutations, toutes vues`);
-  return manquees;
+  const srcApp9 = fs.readFileSync(path.join(R, 'src/App.jsx'), 'utf8');
+  dit(/for \(const x of annoncesHorsLigneAutresSitesFiche\(numF, ex\)\)/.test(srcApp9) && /numLbc: \(ad, id\) => numeroLbcIdentite\(\{ itemId: id \}, \{ \[id\]: ad \}, load\('vrm_lbc_liens', \{\}\) \|\| \{\}\),\n  numVc: \(id, it\) => numeroVcIdentite\(id, it, extra \? extra\.vcLiens : null\),\n  etatLbc/.test(srcApp9), 'S9 branché dans la fiche (sitesAutresFiche) avec les identités de la règle du prix', '');
+  dit(/!\(x\.site === 'leboncoin' && pauseLbcF\.has\(String\(x\.id\)\)\)/.test(srcApp9), 'S9 une annonce Leboncoin mise en pause par VRM n’est pas aussi « en ligne » (une rangée, pas deux)');
+
+  // S7 le branchement
+  const p = { num: '12', titre: 'Paire', etat: 'trouve', etapes: [], manques: [], resume: {} };
+  const A = PR.articleFiche(p, { sites: [{ site: 'vinted', etat: 'en-ligne', prix: 5000, id: '1' }], sitesAutres: [{ site: 'vinted', etat: 'masquee', id: '2' }], sitesPasLus: ['eBay'], peutPublier: true, maintenant: T0 });
+  dit(A && Array.isArray(A.rangeesSites) && etats(A.rangeesSites) === 'vinted:en-ligne,vinted:masquee,leboncoin:pas-publiee,ebay:pas-su,vestiaire:pas-publiee' && A.sites.length === 1,
+    'S7 `articleFiche` rend les rangées ; les annonces pas en ligne restent hors des règles d’au-dessus', A && etats(A.rangeesSites || []));
+  const fiche = fs.readFileSync(path.join(R, 'src/natif/ecrans/Fiche.jsx'), 'utf8');
+  dit(/A\.rangeesSites/.test(fiche) && /data-fiche-publier-sur=|'data-fiche-publier-sur'/.test(fiche) && /publierSur\(s\.site\)/.test(fiche), 'S7 la fiche dessine les rangées et « Publier » appelle le geste de CE site');
+  const app = require('./_source-app.cjs').sourceApp(R === RACINE ? undefined : R);
+  dit(app.includes("onPublierSur={(n, site)=>setPubAil({ num: String(n), site: ['leboncoin','vestiaire','ebay'].includes(site) ? site : null })}"), 'S7 « Publier sur… » ouvre « Publier ailleurs » sur CE site (le parcours existant, rien ne part seul)');
+  dit(/const sitesAutresFiche = \(\(\) => \{[\s\S]{0,600}for \(const a of \(rn\.annonces \|\| \[\]\)\)/.test(app), 'S7 les annonces Vinted pas en ligne viennent de la fiche du N° (`rn.annonces`, par identité)');
+
+  // S8 la série depuis Achats
+  const lib = /const achatLibreSerie = \(o\) => \{([\s\S]{0,400}?)\};/.exec(app);
+  dit(!!lib && /st\.step === 4/.test(lib[1]) && /!st\.retour/.test(lib[1]) && /!achatHorsRelier\(o, achatsHorsRelierRes\)/.test(lib[1]) && /achatDisponible\(o, liensAchats\)/.test(lib[1]), 'S8 la file : arrivés, hors retour / litige, encore libres (un lot jusqu’à son nombre)', lib && lib[1]);
+  dit(/const achatsArrivesSansVente = \(\) => ordreRecent\(/.test(app), 'S8 du plus récent au plus ancien (la règle unique `ordreRecent`)');
+  const rel = /const relierDepuisArticle = async \(x\) => \{([\s\S]{0,900}?)\n  \};/.exec(app);
+  const corps = rel ? rel[1] : '';
+  const iOk = corps.indexOf('if (!ok) return false;'), iSerie = corps.indexOf('ouvrirSerieAchat(');
+  dit(iOk >= 0 && iSerie > iOk && corps.indexOf('avant.relies + 1 < avant.n') < iSerie, 'S8 l’achat suivant s’ouvre seulement APRÈS une écriture réussie, et un lot pas complet reste ouvert', corps.slice(0, 200));
+  dit(/useEffect\(\(\) => \{ if \(!relierDepuis && serieAchRef\.current\) \{ serieAchRef\.current = null; setSerieAch\(null\); \} \}, \[relierDepuis\]\);/.test(app), 'S8 fermer la feuille arrête la série');
+  dit(/serie=\{serieAch && relierDepuis\.serie \? \{ i: serieAch\.i, n: serieAch\.liste\.length, onPasser: passerSerieAchat \} : null\}/.test(app) && /data-achats-serie=\{n\} onClick=\{lancerSerieAchats\}/.test(app) && /if \(n < 2\) return null;/.test(app),
+    'S8 « N achats arrivés sans vente » (plusieurs) lance la série ; « 3 sur 18 · Passer » dans la feuille');
+  const grille = fs.readFileSync(path.join(R, 'src/natif/ecrans/LierArticleGrille.jsx'), 'utf8');
+  dit(/<TeteSerie serie=\{serie\}\/>/.test(grille) && (grille.match(/onRelier\(/g) || []).length === 1 && /data-la-oui="" disabled=\{envoi\} onClick=\{relier\}/.test(grille), 'S8 la feuille : la tête de série, et `onRelier` appelé par « Oui » seulement');
+  console.log(`\n${n - ko}/${n} vert(s)${ko ? `, ${ko} rouge(s)` : ''}`);
+  return ko;
 }
 
 (async () => {
-  if (process.argv.includes('--prouve')) { process.exit(await prouver() ? 1 : 0); }
-  const r = await controles(R, true);
-  console.log(r.ko ? `❌ audit-fiche-sites : ${r.ok} verts, ${r.ko} rouge(s)` : `✅ audit-fiche-sites : ${r.ok} verts, 0 rouge(s)`);
-  process.exit(r.ko ? 1 : 0);
+  if (MUT) {
+    const noms = MUT === 'toutes' ? Object.keys(MUTATIONS) : [MUT];
+    let rougies = 0;
+    for (const m of noms) {
+      const R = arbre(m); if (!R) continue;
+      const r = spawnSync(process.execPath, [__filename, '--arbre=' + R], { encoding: 'utf8' });
+      const ko = r.status !== 0; if (ko) rougies++;
+      console.log(`${ko ? '✅' : '❌'} mutation ${m} : ${ko ? 'rougit' : 'RESTE VERTE'}`);
+      fs.rmSync(R, { recursive: true, force: true });
+    }
+    console.log(`\n${rougies}/${noms.length} mutations rougissent`);
+    process.exit(rougies === noms.length ? 0 : 1);
+  }
+  const R = (process.argv.find((a) => a.startsWith('--arbre=')) || '').slice(8) || RACINE;
+  const ko = await lancer(R).catch((e) => { console.log('❌ ' + (e && e.stack || e)); return 1; });
+  process.exit(ko ? 1 : 0);
 })();
