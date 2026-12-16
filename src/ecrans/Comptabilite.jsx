@@ -797,6 +797,8 @@ import { ImportAchatsCsvFeuille } from '../composants/ImportAchatsCsv.jsx';
 // (1er déc., republier-main) Republier à la main sans extension : ordre, suppression différée, identité par la marque à clé.
 import { republiables as republiablesRC, reprenableParMarque as reprenableParMarqueRC, refuseePour as refuseePourRC, CLE_REFUS as CLE_REFUS_RC } from '../reconnu/regle.js';   // (14 déc., filigrane-dossiers) la marque suit la paire d'un compte à l'autre
 import { idsMarquePris, peutSupprimer, demandeSuppression, liensParMarque, suivisAvecMarques, compteDestination, attenteRepubMain, marqueDeLaSource, cloreSuiviPrecedent } from '../republierMain.js';
+// (16 déc., repub-reconnu) « N° 12 reconnu » et « l'ancienne annonce est encore en ligne » — une règle pure, la même que l'extension.
+import { aDire as aDireRC, idReconnu as idReconnuRC } from '../reconnu/ancienne.js';
 // (2 déc., main-vert) filigraneCle.js (#1619) se charge au moment de tirer un identifiant (budget de vitesse : Ma journée et Ventes
 // le téléchargeaient à l'ouverture) — la même fonction, l'écriture partait déjà au tour suivant (setTimeout).
 import { deposerSuppressionDifferee } from '../agir/porte.js';
@@ -16340,6 +16342,16 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // ni sortie) ⇒ la nouvelle attend la comparaison des photos (24 h au plus) ; même photo ⇒ PROPOSÉE (son clic) ;
     // la photo que VRM a FABRIQUÉE pour un N° (registre `vrm_photos_vrm`, seuil sûr) ⇒ ce N° repris, dit une fois.
     const reconnusNum = [], republieAttente = [], republiePropositions = [];
+    // (16 déc., repub-reconnu) Les nouvelles d'une republication à la main reconnues par leur marque, et l'ancienne « encore en
+    // ligne » : true seulement si la lecture COMPLÈTE de son compte (<enligne-regle>, < 24 h) la montre ; false si cette lecture
+    // prouve qu'elle n'y est plus ; null « pas su ».
+    const repubReconnus = [];
+    const enLigneRC = (id) => {
+      const x = (listings.items || []).find((y) => y && String(y.id) === String(id));
+      if (x) return lectureCompleteAnnonce(x, listings) ? true : null;
+      const sv = typeof repubMainEff !== 'undefined' && repubMainEff ? repubMainEff[String(id)] : null;
+      return sv && lectureCompleteAnnonce({ _acc: { vinted_user_id: String(sv.uid || '') } }, listings) ? false : null;
+    };
     const presentsRep = new Set([...items, ...(listings.aConfirmer || []), ...(listings.brouillons || [])].map((x) => String(x && x.id)));
     const vusRep = lireObjet(VUS_EN_LIGNE), decisionsRep = lireObjet(CYCLE_DECISIONS);
     const registreRep = lireObjet(CLE_PHOTOS_VRM), memRep = lireObjet(CLE_EMPREINTES_FICHES), reponsesRep = lireObjet(CLE_REPUB_REPONSES), attenteRep = lireObjet(CLE_REPUB_ATTENTE);
@@ -16373,7 +16385,20 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
         enLigneIds: items.map((x) => x.id), numeros: { ...fichesAnciennesAnnulees(repubMain, nextNum, { reprenable: numeroReprenable }), ...nextNum }, recrees: recreesEff, reprenable: numeroReprenable, cle: cleNum,
         numeroVente: (nid) => { const n = nextNum[nid] && nextNum[nid].numero; return !!numVentesParIdentite.parItem[String(nid)] || (n != null && Object.values(saleOv).some((o) => o && cleNum(o.numero) === cleNum(n))); },
       });
-      for (const nid of Object.keys(reprises)) { nextNum[nid] = reprises[nid]; changed = true; }
+      for (const nid of Object.keys(reprises)) {
+        nextNum[nid] = reprises[nid]; changed = true;
+        // (16 déc., repub-reconnu) La nouvelle d'une republication à la main reliée PAR SA MARQUE reprend SON N° : « N° 12 reconnu »
+        // (une fois ; l'ancienne n'est plus là, sinon la reprise n'aurait pas eu lieu — rien à avertir).
+        if (typeof idReconnuRC === 'function' && typeof repubMainEff !== 'undefined' && repubMainEff) {
+          const ancRC = recreesEff[nid] != null ? String(recreesEff[nid]) : '';   // la table de reprise : { nouvelle: ancienne }
+          const sRC = ancRC ? repubMainEff[ancRC] : null;
+          const itRC = items.find((x) => String(x.id) === String(nid));
+          if (sRC && sRC.par === 'marque' && String(sRC.nouvelId || '') === String(nid) && itRC && reprises[nid] && String(reprises[nid].numero || '').trim()) {
+            const idRC = idReconnuRC(nid, reprises[nid].numero, cleNum);
+            repubReconnus.push({ id: idRC, idReconnu: idRC, item: String(nid), uid: String(itRC._acc?.vinted_user_id ?? ''), numero: String(reprises[nid].numero), par: 'repub', ancien: '', titre: itRC.title || '', photo: itRC.photo || null });
+          }
+        }
+      }
     }
     // Dans l'ORDRE DE MISE EN LIGNE (1, 2, 3… comme il les reposte), par la même
     // date que celle qui décide si l'annonce se numérote.
@@ -16491,7 +16516,17 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
       // Lue en entier SANS marque ⇒ « N° 212 republiée ? » à SON toucher (la question d'une republiée), jamais un N° deviné.
       if (!num && typeof attenteRepubMain === 'function' && typeof repubMainEff !== 'undefined' && !echuQ(it)) {
         const rmA = attenteRepubMain({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), creeMs: dateMiseEnLigneMs(it, listingDates), code: (eaMarques && eaMarques[String(it.id)]) || '', sans: !!(eaMarquesSans && eaMarquesSans.has(String(it.id))), suivis: repubMainEff, reponse: (typeof reponsesRep !== 'undefined' && reponsesRep) ? reponsesRep[String(it.id)] : null });
-        if (rmA === 'attendre') continue;
+        if (rmA === 'attendre') {
+          // (16 déc., repub-reconnu — src/reconnu/ancienne.js <ancienne-regle>) Sa MARQUE désigne UN suivi : « N° 12 reconnu », dit une
+          // fois ; l'ancienne PROUVÉE encore en ligne (lecture complète < 24 h de son compte) ⇒ « L'ancienne annonce est encore en
+          // ligne · Supprime-la » avec « Voir l'ancienne ». Pas su ⇒ aucun avertissement. Rien n'est supprimé d'ici (§3).
+          const codeRC = (eaMarques && eaMarques[String(it.id)]) || '';
+          if (codeRC && typeof aDireRC === 'function') {
+            const dRC = aDireRC({ itemId: it.id, uid: String(it._acc?.vinted_user_id ?? ''), code: codeRC, suivis: repubMainEff, fiches: load(CLE_FICHES_EA, {}) || {}, numeros: nextNum, enLigne: enLigneRC, cle: cleNum });
+            if (dRC && dRC.par === 'repub') repubReconnus.push({ ...dRC, titre: it.title || '', photo: it.photo || null });
+          }
+          continue;
+        }
         if (rmA && rmA.action === 'proposer') { republieAttente.push(String(it.id)); republiePropositions.push({ id: String(it.id), titre: it.title || '', photo: it.photo || null, uid: String(it._acc?.vinted_user_id ?? ''), candidats: rmA.candidats, raison: 'repub-main-sans-marque' }); continue; }
       }
       // </repub-main-attente>
@@ -16550,9 +16585,9 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     // (14 déc., filigrane-dossiers) « J'ai reconnu ta paire N° X » : l'île (src/reconnu/annoncer.js), UNE fois par événement, rangée
     // dans l'historique « Reconnu par VRM » (synchronisé) ; republiée (une ancienne annonce du dossier n'est plus là) ou publiée ;
     // les conflits (deux annonces actives de la même paire) aussi. App en arrière-plan : la notification de l'appareil.
-    if (eaReconnues.length || eaConflits.length) {
+    if (eaReconnues.length || eaConflits.length || repubReconnus.length) {
       const nomUid = (u) => { const a = (accounts || []).find((x) => String(x.vinted_user_id) === String(u)); return a ? accNameOf(a) : ''; };
-      import('../reconnu/annoncer.js').then((m) => m.annoncerReconnus({ reconnues: eaReconnues, conflits: eaConflits, numeros: nextNum, presents: presentsRep, nomCompte: nomUid,
+      import('../reconnu/annoncer.js').then((m) => m.annoncerReconnus({ reconnues: eaReconnues, conflits: eaConflits, repub: repubReconnus, numeros: nextNum, presents: presentsRep, nomCompte: nomUid,
         alerte: (t, c) => alerteLocale(t, c, '?tab=annonces'), cle: cleNum }), () => {});
     }
     // (30 nov., publier-achat-prixmini) L'HÉRITAGE : l'annonce reconnue PAR IDENTITÉ comme un article « En attente »

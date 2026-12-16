@@ -26,8 +26,16 @@ const noter = (mot) => { try { const h = document.documentElement; h.setAttribut
 const appM = (M) => (M && typeof M.load === 'function' ? Promise.resolve(M) : import('../App.jsx'));
 
 // Les événements à dire, construits par la numérotation : reconnues PAR LA MARQUE (annonces) et conflits.
-export function evenementsDe({ reconnues = [], conflits = [], numeros = {}, presents = new Set(), fiches = {}, nomCompte = () => '', cle, at = new Date().toISOString() } = {}) {
+export function evenementsDe({ reconnues = [], conflits = [], repub = [], numeros = {}, presents = new Set(), fiches = {}, nomCompte = () => '', cle, at = new Date().toISOString() } = {}) {
   const out = [];
+  // (16 déc., repub-reconnu — src/reconnu/ancienne.js `aDire`) LA NOUVELLE D'UNE REPUBLICATION À LA MAIN, reconnue PAR SA MARQUE :
+  // « N° 12 reconnu » ; et si l'ancienne est PROUVÉE encore en ligne, « L'ancienne annonce est encore en ligne · Supprime-la ».
+  for (const r of Array.isArray(repub) ? repub : []) {
+    if (!r || !str(r.id) || !str(r.item) || !str(r.numero)) continue;
+    const ancienne = !!str(r.ancien);
+    out.push({ id: str(r.id), ...(ancienne && str(r.idReconnu) ? { vus: [str(r.idReconnu)] } : {}), sorte: ancienne ? 'ancienne' : 'repub', numero: str(r.numero), item: str(r.item),
+      de: '', vers: str(r.uid), deNom: '', versNom: nomCompte(r.uid) || '', ancien: str(r.ancien), fiche: '', photo: r.photo || null, titre: str(r.titre).slice(0, 80), at });
+  }
   for (const r of Array.isArray(reconnues) ? reconnues : []) {
     if (!r || r.par !== 'marque' || r.sorte !== 'annonce' || !str(r.numero)) continue;
     const item = str(r.id) || str(r.cible).replace(/^annonce:/, '');
@@ -53,6 +61,8 @@ export function textesEvenement(e) {
   if (e.sorte === 'republiee') return { t0: tr('rec.republiee', { compte: vers }), t1: tr('rec.garde', { n }), t2: e.deNom ? tr('rec.deVers', { de: e.deNom, vers }) : '' };
   if (e.sorte === 'aussi') return { t0: tr('rec.aussi', { compte: vers }), t1: tr('rec.numero', { n }), t2: '' };
   if (e.sorte === 'conflit') return { t0: tr('rec.conflit'), t1: tr('rec.numero', { n }), t2: tr('rec.conflitSous') };
+  if (e.sorte === 'ancienne') return { t0: tr('rec.ancienne'), t1: tr('rec.numero', { n }), t2: tr('rec.ancienneSous') };
+  if (e.sorte === 'repub') return { t0: tr('rec.republiee', { compte: vers }), t1: tr('rec.numero', { n }), t2: '' };
   return { t0: tr('rec.publiee', { compte: vers }), t1: tr('rec.numero', { n }), t2: '' };
 }
 
@@ -73,15 +83,20 @@ export function montrerReconnus(evts, M = null) {
   if (!l.length) return null;
   const premier = l[0];
   const conflit = l.some((e) => e.sorte === 'conflit');
-  const fin = conflit ? 'souci' : l.some((e) => e.sorte === 'republiee') ? 'relie' : 'bien';
+  const ancienne = l.some((e) => e.sorte === 'ancienne');
+  const fin = conflit || ancienne ? 'souci' : l.some((e) => e.sorte === 'republiee' || e.sorte === 'repub') ? 'relie' : 'bien';
   const detail = l.map((e, i) => {
     const t = textesEvenement(e);
     return {
       cle: e.id, photo: e.photo || '', icone: 'tag', t0: t.t0, t1: t.t1, t2: t.t2,
       attrs: { 'data-reconnu-ligne': e.sorte, 'data-reconnu-numero': e.numero, 'data-reconnu-item': e.item },
-      ouvrir: () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }),
-      // (14 déc.) De vrais boutons : deux touches (le dossier, le refus), puis le plein « Compris » sur toute la largeur.
-      actions: [
+      ouvrir: e.sorte === 'ancienne' || e.sorte === 'repub' ? undefined : () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }),
+      // (16 déc., repub-reconnu) L'ancienne encore en ligne : « Voir l'ancienne » ouvre SON annonce sur Vinted (supprimer reste
+      // SON clic, confirmé, §3 — rien n'est supprimé d'ici), puis « Compris ».
+      actions: e.sorte === 'ancienne' || e.sorte === 'repub' ? [
+        ...(e.sorte === 'ancienne' && /^\d{4,15}$/.test(e.ancien) ? [{ forme: 'touche', libelle: tr('rec.voirAncienne'), faire: () => { try { window.open('https://www.vinted.fr/items/' + e.ancien, '_blank', 'noopener'); } catch (_) {} noter('ancienne'); }, attrs: { 'data-reconnu-ancienne': e.ancien } }] : []),
+        ...(i === l.length - 1 ? [{ forme: 'plein', libelle: tr('rec.compris'), faire: () => noter('compris'), attrs: { 'data-reconnu-compris': '' } }] : []),
+      ] : [
         { forme: 'touche', libelle: tr('rec.voir'), faire: () => ouvrirAtelierVente({ articles: true, ficheId: e.fiche }), attrs: { 'data-reconnu-voir': '' } },
         ...(e.sorte === 'conflit' ? [] : [{ forme: 'touche', libelle: tr('rec.pasMeme'), faire: () => { pasLaMemePaire(e, M); }, attrs: { 'data-reconnu-pas-meme': '' } }]),
         // UN seul plein par île (§7) : « Compris » vaut pour tout ce qu'elle dit, sous la dernière ligne.
@@ -94,7 +109,8 @@ export function montrerReconnus(evts, M = null) {
     cle: 'reconnu:' + l.map((e) => e.id).join('|'), sorte: 'reconnu', robot: ['lit', fin],
     t1: conflit && l.length === 1 ? tr('rec.pilConflit', { n: premier.numero }) : tr('rec.pilule', { n: premier.numero }),
     t2: l.length > 1 ? tr('rec.plus', { n: l.length - 1 }) : '',
-    detail, duree: 6500,
+    // (16 déc.) L'ancienne encore en ligne : l'île reste jusqu'à SON toucher (il a oublié de la supprimer — elle ne part pas seule).
+    detail, duree: 6500, ...(ancienne ? { garder: true } : {}),
     attrs: { 'data-reconnu-ile': String(l.length), 'data-reconnu-numero': premier.numero, 'data-reconnu-sorte': premier.sorte },
   });
 }
@@ -106,10 +122,10 @@ export function expliquerUneFois(M) {
 }
 
 // L'entrée de la numérotation. `alerte(titre, corps)` : la notification de l'appareil (app en arrière-plan).
-export async function annoncerReconnus({ reconnues, conflits, numeros, presents, nomCompte, alerte = null, cle, M: M0 = null } = {}) {
+export async function annoncerReconnus({ reconnues, conflits, repub, numeros, presents, nomCompte, alerte = null, cle, M: M0 = null } = {}) {
   const M = await appM(M0);
   const fiches = M.load('vrm_fiches_neuves', {}) || {};
-  const evts = evenementsDe({ reconnues, conflits, numeros, presents, fiches, nomCompte, cle });
+  const evts = evenementsDe({ reconnues, conflits, repub, numeros, presents, fiches, nomCompte, cle });
   if (!evts.length) return [];
   const { liste, neufs } = ajouterHistorique(M.load(CLE_HISTORIQUE, []) || [], evts);
   if (!neufs.length) return [];

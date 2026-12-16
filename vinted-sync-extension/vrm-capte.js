@@ -39,6 +39,10 @@
     bords: { fr: ['Bordereau envoyé à VRM', '{n} bordereaux envoyés à VRM'], en: ['Label sent to VRM', '{n} labels sent to VRM'], es: ['Etiqueta enviada a VRM', '{n} etiquetas enviadas a VRM'], it: ['Etichetta inviata a VRM', '{n} etichette inviate a VRM'], de: ['Etikett an VRM gesendet', '{n} Etiketten an VRM gesendet'] },
     bord_ko: { fr: 'Bordereau pas envoyé · réessaie', en: 'Label not sent · try again', es: 'Etiqueta no enviada · reinténtalo', it: 'Etichetta non inviata · riprova', de: 'Etikett nicht gesendet · erneut versuchen' },
     bord_ko_num: { fr: 'Bordereau pas envoyé · N° {num} · réessaie', en: 'Label not sent · No. {num} · try again', es: 'Etiqueta no enviada · N.º {num} · reinténtalo', it: 'Etichetta non inviata · N. {num} · riprova', de: 'Etikett nicht gesendet · Nr. {num} · erneut versuchen' },
+    // 5.667 (`reconnurepub`) : la marque LUE désigne SON dossier ; l'ancienne annonce PROUVÉE encore en ligne (sinon rien).
+    reconnu_num: { fr: 'N° {num} reconnu', en: 'No. {num} recognised', es: 'N.º {num} reconocido', it: 'N. {num} riconosciuto', de: 'Nr. {num} erkannt' },
+    ancienne_en_ligne: { fr: 'N° {num} : l’ancienne annonce est encore en ligne — supprime-la', en: 'No. {num}: the old listing is still online — delete it', es: 'N.º {num}: el anuncio antiguo sigue en línea — elimínalo', it: 'N. {num}: il vecchio annuncio è ancora online — eliminalo', de: 'Nr. {num}: die alte Anzeige ist noch online — lösche sie' },
+    ancienne_b: { fr: 'Voir l’ancienne', en: 'See the old one', es: 'Ver el antiguo', it: 'Vedi il vecchio', de: 'Alte ansehen' },
     bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
     bord_garde_num: { fr: 'Bordereau pas encore envoyé · N° {num} · je réessaie seul', en: 'Label not sent yet · No. {num} · retrying on my own', es: 'Etiqueta aún no enviada · N.º {num} · reintento solo', it: 'Etichetta non ancora inviata · N. {num} · riprovo da solo', de: 'Etikett noch nicht gesendet · Nr. {num} · ich versuche es selbst' },
     k_comptes: { fr: ['Nouveau compte : {noms}', '{n} nouveaux comptes : {noms}'], en: ['New account: {noms}', '{n} new accounts: {noms}'], es: ['Cuenta nueva: {noms}', '{n} cuentas nuevas: {noms}'], it: ['Nuovo account: {noms}', '{n} nuovi account: {noms}'], de: ['Neues Konto: {noms}', '{n} neue Konten: {noms}'] },
@@ -397,11 +401,25 @@
   function lireDits(liste) {
     const faire = (l) => {
       if (document.visibilityState !== 'visible' || !Array.isArray(l) || !ici || !ici.site || reglage === 'non') return;
-      for (const d of l.slice(-3)) {
-        if (!d || !d.id || DITS_VUS.has(d.id) || d.quoi !== 'bordereau' || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < 120000)) continue;
+      for (const d of [...l.filter((x) => x && x.quoi !== 'reconnu').slice(-3), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue === 'ancienne').slice(-5), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue !== 'ancienne').slice(-3)]) {
+        // 5.667 (`reconnurepub`) : « N° 12 reconnu » et « l'ancienne est encore en ligne » vivent 30 min (le fond les borne aussi).
+        const reconnu = !!(d && d.quoi === 'reconnu' && d.p === 'vinted');
+        if (!d || !d.id || DITS_VUS.has(d.id) || !(d.quoi === 'bordereau' || reconnu) || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < (reconnu ? 30 * 60000 : 120000))) continue;
         if (d.p !== 'ebay' && String(d.compte || '') !== String(ici.compte || '')) continue;
         DITS_VUS.add(d.id);
         const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(d.num || '')) ? String(d.num) : '';
+        if (reconnu) {
+          if (!num) continue;
+          // Dite ici : retirée de la file, pour qu'aucun autre onglet ne la redise (une fois par annonce).
+          try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const x = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; chrome.storage.local.set({ vrmRobotDits: x.filter((y) => !(y && y.id === d.id)) }, () => { void chrome.runtime.lastError; }); }); } catch (_) {}
+          coin.setAttribute('data-reconnu', num);
+          const etapes = [{ texte: T('reconnu_num', { num }), coche: true, humeur: 'content', ms: 1800 }];
+          const anc = /^\d{4,15}$/.test(String(d.ancien || '')) ? String(d.ancien) : '';
+          // L'ancienne PROUVÉE encore en ligne : le bouton OUVRE son annonce (la supprimer reste SON clic, confirmé par Vinted).
+          if (d.issue === 'ancienne' && anc) { coin.setAttribute('data-ancienne', anc); etapes.push({ texte: T('ancienne_en_ligne', { num }), humeur: 'souci', ms: 12000, actes: [bouton(T('ancienne_b'), () => { try { location.href = location.origin + '/items/' + anc; } catch (_) {} })] }); }
+          dire(etapes);
+          continue;
+        }
         if (d.issue === 'ok') dire([{ texte: num ? T('bord_num', { num }) : T('bords', { n: 1 }), humeur: 'content', ms: 1600 }, { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]);
         else if (d.issue === 'garde') dire([{ texte: num ? T('bord_garde_num', { num }) : T('bord_garde'), humeur: 'doute', ms: 3200 }]);
         else if (d.issue === 'ko') dire([{ texte: num ? T('bord_ko_num', { num }) : T('bord_ko'), humeur: 'souci', ms: 3600 }]);
