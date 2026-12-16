@@ -54,6 +54,7 @@ export default {
   "pr.mesures": "Mesuré sur {n} colis de {t} : l’expédition et l’arrivée au point lues chez le transporteur.",
   "pr.jours": "{j} j",
   "pr.pct": "{p} %",
+  "pr.pasMesure": "Pas encore mesuré",
   "pr.peu": { one: "{n} mesuré, trop peu", other: "{n} mesurés, trop peu" },
   "pr.moyenneSur": "moyenne {j} j · sur {n}",
   "transp.pickupAmbigu": "Pickup (Chronopost ou DPD)",

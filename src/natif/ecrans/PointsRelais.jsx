@@ -55,7 +55,7 @@ function Duree({ d, cle, libelle }) {
     <span className="n-pr-stat" data-pr-duree={cle} data-pr-mediane={d.mediane == null ? '' : String(d.mediane)} data-pr-moyenne={d.moyenne == null ? '' : String(d.moyenne)} data-pr-n={String(d.n)}>
       <small>{libelle}</small>
       <b>{j(d.mediane)}</b>
-      <small className="n-pr-couv">{d.mediane == null ? tr('pr.peu', { n: d.n }) : tr('pr.surMoy', { n: nombre(d.n), j: nombre(d.moyenne) })}</small>
+      <small className="n-pr-couv">{d.mediane == null ? (d.n ? tr('pr.peu', { n: d.n }) : tr('pr.pasMesure')) : tr('pr.surMoy', { n: nombre(d.n), j: nombre(d.moyenne) })}</small>
     </span>
   );
 }

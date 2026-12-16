@@ -54,6 +54,7 @@ export default {
   "pr.mesures": "Gemessen an {n} von {t} Paketen: Versand und Ankunft am Punkt beim Versanddienst gelesen.",
   "pr.jours": "{j} T",
   "pr.pct": "{p} %",
+  "pr.pasMesure": "Noch nicht gemessen",
   "pr.peu": { one: "{n} gemessen, zu wenige", other: "{n} gemessen, zu wenige" },
   "pr.moyenneSur": "Schnitt {j} T · von {n}",
   "transp.pickupAmbigu": "Pickup (Chronopost oder DPD)",
