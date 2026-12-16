@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'robot-infos': {
+    en: ['The robot says what it’s doing now', 'Tap it: pause and time, queue, what it did.'],
+    es: ['El robot dice lo que hace ahora', 'Tócalo: pausa y hora, cola, lo que hizo.'],
+    it: ['Il robot dice cosa sta facendo ora', 'Toccalo: pausa e ora, coda, cosa ha fatto.'],
+    de: ['Der Roboter sagt, was er gerade tut', 'Tippe ihn an: Pause und Uhrzeit, Warteschlange, was er tat.'],
+  },
   'fiche-sites-arbres': {
     en: ['Tap each site’s categories', 'Category, condition, colour: pick from the site’s own list.'],
     es: ['Categorías de cada sitio, con un toque', 'Categoría, estado, color: se elige en la lista del sitio.'],
