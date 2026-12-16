@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.667.0';
+const CODE_VERSION = '5.675.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -53080,6 +53080,13 @@ async function rangerVcVentesMaintenant(m) {
       // plus fraîche l'emporte sur un « à expédier » plus ancien, et l'inverse. Rien n'est remis à faux ici.
       ...(source === 'a-expedier' ? { aExpedierAt: now } : (prev.aExpedierAt ? { aExpedierAt: prev.aExpedierAt } : {})),
       ...(prev.etapesAt ? { etapesAt: prev.etapesAt } : {}),
+      // 5.675 (16 déc., vestiaire-suivi) — ce que d'autres ont appris de CETTE vente est GARDÉ (une liste de ventes ne le
+      // dit jamais) : la preuve d'envoi de l'e-mail de Vestiaire (`expedieEmail`, le serveur), d'où vient le n° de suivi
+      // (`suiviDe` : e-mail ou étiquette), l'acheteur et le colis retour lus sur la frise (avant : effacés à chaque relecture).
+      ...(prev.expedieEmail && typeof prev.expedieEmail === 'object' && prev.expedieEmail.at ? { expedieEmail: prev.expedieEmail } : {}),
+      ...(prev.suiviDe && !x.suivi ? { suiviDe: prev.suiviDe } : {}),
+      ...(prev.acheteurId ? { acheteurId: prev.acheteurId } : {}),
+      ...(prev.retourVc && typeof prev.retourVc === 'object' ? { retourVc: prev.retourVc } : {}),
       etiquette: x.etiquette === true || x.etiquette === false ? x.etiquette : (prev.etiquette === true || prev.etiquette === false ? prev.etiquette : null),
       aExpedier: source === 'a-expedier' ? true : (finieLue ? false : prev.aExpedier === true),
       // 5.597 : « plus à expédier » (liste entière, ou vente finie lue) est GARDÉ d'une lecture à l'autre ; une liste
