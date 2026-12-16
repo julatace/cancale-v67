@@ -31,7 +31,8 @@ export function detailMarques({ ventes = null, pub = null, de, a, max = 5 } = {}
   if (!M) return null;
   const achatsPar = {};
   const A = achatsComptes(pub, de, a);
-  if (A) for (const l of A.comptes) { const k = l.marqueLue ? cle(l.marque) : ''; if (k) { achatsPar[k] = (achatsPar[k] || 0) + 1; if (!noms[k]) noms[k] = l.marque; } }
+  // « achetées » : le nombre de l'anneau des achats (LA règle `partsMarques` : le CHAMP marque, sinon « non renseignée »).
+  if (A) for (const l of A.comptes) { const k = (l.marqueLue ? cle(l.marque) : '') || MARQUE_INCONNUE; achatsPar[k] = (achatsPar[k] || 0) + 1; if (k !== MARQUE_INCONNUE && !noms[k]) noms[k] = l.marque; }
   const delai = {}; for (const g of (D ? D.groupes : [])) delai[g.k] = g;
   // « vendues » = TOUTES les ventes de la marque (un prix pas lu compte : le nombre de l'anneau) ; les moyennes, sur les prix lus.
   const nTous = {}; for (const l of V) { const k = kDe(l) || MARQUE_INCONNUE; nTous[k] = (nTous[k] || 0) + 1; }
@@ -55,7 +56,7 @@ export function detailMarques({ ventes = null, pub = null, de, a, max = 5 } = {}
     const sans = V.filter((l) => !kDe(l));
     const S = margesPar(sans.filter(aPrix), () => MARQUE_INCONNUE), T = delaisPar(sans, () => MARQUE_INCONNUE);
     delai[MARQUE_INCONNUE] = T && T.groupes[0];
-    lignes.push({ ...ligne((S && S.groupes[0]) || vide(MARQUE_INCONNUE)), nom: '', achats: null });
+    lignes.push({ ...ligne((S && S.groupes[0]) || vide(MARQUE_INCONNUE)), nom: '' });
   }
   const autres = groupes.length - (lignes.length - (sansN ? 1 : 0));
   // LA PHRASE : la meilleure marge (coefficient) parmi les marques assez reliées ; sinon celle qui part le plus vite.

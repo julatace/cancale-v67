@@ -114,7 +114,7 @@ async function main() {
     const n = L && L.nike, j = L && L.jordan, ad = L && L.adidas, sans = D && D.lignes[D.lignes.length - 1];
     dit(!!D && D.n === 8 && D.nCout === 7 && n && n.ventes === 3 && n.achats === 2 && n.achatMoy === 50 && n.venteMoy === 110 && n.brutPaire === 60 && n.coef === 2.2 && n.jours === 10
       && j && j.achats === 0 && j.coef === 1.5 && j.jours === 5 && j.nDelai === 2 && ad && ad.achatMoy === null && ad.brutPaire === null && ad.coef === null && ad.jours === null && ad.venteMoy === 80
-      && sans && sans.nom === '' && sans.ventes === 1 && sans.achatMoy === 30, 'A8 détail : marge et achat moyen sur les ventes RELIÉES, « — » sans elles, délai daté, non renseignée à part', D);
+      && sans && sans.nom === '' && sans.ventes === 1 && sans.achatMoy === 30 && sans.achats === 1 && JSON.stringify(S.partsMarques(pub, t0 - J, t0 + 1, 'n').parts.map((g) => [g.k, g.v])) === JSON.stringify([['nike', 2], ['∅', 1]]), 'A8 détail : marge et achat moyen sur les ventes RELIÉES, « — » sans elles, délai daté, non renseignée à part', D);
     dit(D && D.phrase && D.phrase.type === 'marge' && D.phrase.k === 'nike' && D.phrase.coef === 2.2, 'A8 la phrase : la meilleure marge, seulement entre marques assez reliées', D && D.phrase);
     const D2 = DM.detailMarques({ ventes: ventes.filter((l) => l.marqueLue !== 'Jordan'), pub, de: t0 - J, a: t0 + 1 });
     dit(D2 && D2.phrase === null && DM.detailMarques({ ventes: null, pub, de: 0, a: t0 }) === null, 'A8 une seule marque comparable ⇒ aucune phrase ; relevé pas lu ⇒ null (« — »), jamais un tableau vide', D2 && D2.phrase);
@@ -177,7 +177,7 @@ function prouver() {
     ['src/fichePaire.js', ' m.buyPriceRemb = ov.buyPriceRemb;', ''],
     ['src/achats/detailMarques.js', 'achatMoy: g.nCout ? r2(g.cout / g.nCout) : null', 'achatMoy: g.n ? r2(g.cout / g.n) : 0'],
     ['src/achats/detailMarques.js', 'parCoef.length >= 2 && parCoef[0].coef > parCoef[1].coef', 'parCoef.length >= 1'],
-    ['src/achats/detailMarques.js', "const k = l.marqueLue ? cle(l.marque) : '';", 'const k = cle(l.marque);'],
+    ['src/achats/detailMarques.js', "const k = (l.marqueLue ? cle(l.marque) : '') || MARQUE_INCONNUE;", 'const k = cle(l.marque) || MARQUE_INCONNUE;'],
     ['src/achats/detailMarques.js', 'ventes: nTous[g.k] || g.n,', 'ventes: g.n,'],
     ['src/achats/detailMarques.js', 'const M = margesPar(V.filter(aPrix), kDe);', 'const M = margesPar(V, kDe);'],
     ['src/achats/statsAchats.js', "const k = l.marque && cleMarqueStats(l.marque) ? cleMarqueStats(l.marque) : MARQUE_INCONNUE;", "const k = l.marque ? l.marque.toLocaleLowerCase('fr') : MARQUE_INCONNUE;"],
