@@ -70,6 +70,8 @@ export const NOUVEAUTES = Object.freeze([
   { id: 'depense-plus', date: '2026-12-15', titre: 'Une dépense depuis le « + »', phrase: 'Montant, date, catégorie : comptée dans le bénéfice du mois.', tab: 'compta', pour: 'tous', mode: 'tous', sites: ['tous'] },
   // (15 déc., annonces-vc-parfait) docs/passation/2026-12-15-annonces-vc-parfait.md : nombres = rangées, « à confirmer » hors En ligne, rangées lisibles.
   { id: 'annonces-vc-parfait', date: '2026-12-15', titre: 'Annonces : chaque nombre égale sa liste', phrase: 'Les sites comptent ce que le tableau montre ; rangées plus lisibles.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['tous'] },
+  // (15 déc., vitesse-par-site) docs/passation/2026-12-15-vitesse-par-site.md : le délai de vente d'un modèle, site par site (fiche, Publier ailleurs, Argent).
+  { id: 'vitesse-par-site', date: '2026-12-15', titre: 'Le délai de vente, site par site', phrase: 'Combien de jours ce modèle met à partir, sur chaque site.', tab: 'dashboard', pour: 'tous', mode: 'tous', sites: ['tous'], cible: '[data-stats-carte="vitesse-sites"]' },
   // (15 déc., repub-sites) docs/passation/2026-12-15-repub-sites.md : Leboncoin toutes catégories (critères lus chez Leboncoin), eBay sans frais par défaut (ext. 5.665.0).
   { id: 'repub-sites', date: '2026-12-15', titre: 'Republier sur Leboncoin et eBay, toutes catégories', phrase: 'Critères lus chez Leboncoin, aucune remise eBay payante sans ton choix.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['leboncoin', 'ebay'] },
   // (15 déc., reprise-partout) docs/passation/2026-12-15-reprise-partout.md : rechargée, l'app rouvre la feuille, l'étape, la conversation…
