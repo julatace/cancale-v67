@@ -159,7 +159,14 @@ async function banc() {
       // (24 nov.) Le bouton est sous la ligne de flottaison (y ≈ 950 pour 860 px) : un clic de souris HORS de l'écran ne touche
       //    rien (cible `HTML`) — ni l'écran plein ni Vinted. Une vraie personne clique DANS l'écran : on l'y amène d'abord.
       await pg.locator('[data-testid=upload-form-save-draft-button]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      // (16 déc.) Mesuré : l'écran plein VERROUILLE le défilement (html/body `overflow: hidden`, vrm-action.js `verrouiller`) —
+      //    scrollIntoView ne descend plus, le bouton reste à y ≈ 950 sous un écran de 860 px et le clic tombait HORS de l'écran
+      //    (cible `HTML`) : un clic qu'aucune personne ne peut faire, compté à tort comme « arrivé sur Vinted ». La personne voit
+      //    le bouton sur un écran assez haut : on agrandit la fenêtre jusqu'à lui, puis on vérifie que le clic tombe DANS l'écran.
+      { const b0 = await pg.locator('[data-testid=upload-form-save-draft-button]').boundingBox(), vp = pg.viewportSize();
+        if (b0 && b0.y + b0.height + 40 > vp.height) await pg.setViewportSize({ width: vp.width, height: Math.ceil(b0.y + b0.height + 60) }); }
       const bb = await pg.locator('[data-testid=upload-form-save-draft-button]').boundingBox();
+      dit(bb && bb.y >= 0 && bb.y + 5 < pg.viewportSize().height, 'B7b — le 2e vrai clic vise un point DANS l’écran (sinon il ne prouverait rien)', JSON.stringify({ bb, vp: pg.viewportSize() }));
       await pg.mouse.click(bb.x + 5, bb.y + 5);
       await pg.waitForTimeout(200);
       const avantBrouillon = await pg.evaluate(() => window.__requetes.filter((x) => /drafts$/.test(x.u)).length);
