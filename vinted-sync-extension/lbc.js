@@ -964,6 +964,37 @@
     const f = el.closest('div,fieldset,section'); if (f) { const l = f.querySelector('label'); if (l) lbl += ' ' + (l.innerText || ''); }
     return lbl.toLowerCase();
   }
+  // 5.662 (`lbcgrille`) : les libellés d'un menu, CHACUN À PART (aria-label, aria-labelledby, label[for], label du bloc),
+  //    sans « * » ni espaces en trop — pour reconnaître le champ au libellé EXACT de la grille de Leboncoin.
+  function libellesCombobox(el) {
+    const out = [];
+    const pousse = (t) => { const v = String(t || '').replace(/\s*\*\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase(); if (v && out.indexOf(v) < 0) out.push(v); };
+    pousse(el.getAttribute('aria-label'));
+    const lb = el.getAttribute('aria-labelledby');
+    if (lb) { try { for (const id of lb.split(/\s+/)) { const e = document.getElementById(id); if (e) pousse(e.innerText); } } catch (_) {} }
+    const id = el.getAttribute('id');
+    if (id) { try { const l = document.querySelector('label[for="' + ((window.CSS && CSS.escape) ? CSS.escape(id) : id) + '"]'); if (l) pousse(l.innerText); } catch (_) {} }
+    const f = el.closest('div,fieldset,section'); if (f) { const l = f.querySelector('label'); if (l) pousse(l.innerText); }
+    return out;
+  }
+  // Le menu dont UN libellé est EXACTEMENT `champ`, l'option au libellé EXACT `option` ; un seul menu, une seule option —
+  //    sinon rien (jamais un menu voisin, jamais une option voisine).
+  async function choisirSurChampExact(champ, option) {
+    const n = (t) => String(t || '').replace(/\s*\*\s*$/, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const c = n(champ), cible = n(option);
+    if (!c || !cible) return false;
+    const boxes = Array.from(document.querySelectorAll('[role="combobox"]')).filter((el) => !DANS_ENTETE(el) && libellesCombobox(el).indexOf(c) >= 0);
+    if (boxes.length !== 1) return false;
+    const box = boxes[0];
+    const val = String(box.value || box.getAttribute('data-choisi') || box.textContent || '').trim();
+    if (n(val) === cible) return true;
+    try { box.focus(); box.click(); } catch (_) {}
+    await new Promise((r) => setTimeout(r, 160));
+    const opts = Array.from(document.querySelectorAll('[role="option"]')).filter((o) => n(o.textContent) === cible);
+    if (opts.length === 1) { try { opts[0].click(); } catch (_) {} return true; }
+    try { box.blur(); } catch (_) {}
+    return false;
+  }
   async function choisirComposant(motif, valeurExacte) {
     // ⚠️ CORRESPONDANCE EXACTE, une seule valeur — jamais « le premier qui
     //    ressemble » ni un « premier de la liste ». Aucune option exacte ⇒ on
@@ -1062,10 +1093,12 @@
   //   rien (le menu garde ce qu'il avait) et la publication s'arrête (`criteresPasPoses`).
   const criteresPasPoses = (ad) => {
     const cr = ad && ad.criteres && typeof ad.criteres === 'object' ? ad.criteres : null;
-    if (!cr) return [];
+    if (!cr) return grillePasPosee(ad);
     const cle = (q) => String(ad.id) + ':' + q;
-    return [cr.univers && !_composFaits.has(cle('u')) ? 'Univers « ' + cr.univers + ' »' : '', cr.type && !_composFaits.has(cle('t')) ? 'Type « ' + cr.type + ' »' : ''].filter(Boolean);
+    return [cr.univers && !_composFaits.has(cle('u')) ? 'Univers « ' + cr.univers + ' »' : '', cr.type && !_composFaits.has(cle('t')) ? 'Type « ' + cr.type + ' »' : ''].filter(Boolean).concat(grillePasPosee(ad));
   };
+  // 5.662 (`lbcgrille`) : chaque critère de la grille de Leboncoin porté par la copie doit être POSÉ avant « Publier ».
+  const grillePasPosee = (ad) => (ad && Array.isArray(ad.grille) ? ad.grille : []).filter((g) => g && g.champ && g.option && !_composFaits.has(String(ad.id) + ':g:' + g.cle)).map((g) => g.champ + ' « ' + g.option + ' »');
   async function choisirComposantSur(motif, valeurExacte) {
     const cible = String(valeurExacte || '').replace(/\s+/g, ' ').trim();
     if (!cible) return false;
@@ -1093,6 +1126,11 @@
       // UNIVERS et TYPE (capacité `lbccriteres`) : seulement depuis la fiche de VRM.
       if (cr && cr.univers && !_composFaits.has(cle('u')) && await choisirComposantSur(/univers|genre/, cr.univers)) { _composFaits.add(cle('u')); k++; }
       if (cr && cr.type && !_composFaits.has(cle('t')) && await choisirComposantSur(/type de chaussures|type de v[êe]tement|type|produit/, cr.type)) { _composFaits.add(cle('t')); k++; }
+      // 5.662 (`lbcgrille`) : TOUS les critères de SA catégorie, lus dans la grille de Leboncoin (champ et option exacts).
+      for (const g of (Array.isArray(ad.grille) ? ad.grille : []).slice(0, 40)) {
+        if (!g || !g.cle || _composFaits.has(cle('g:' + g.cle))) continue;
+        if (await choisirSurChampExact(g.champ, g.option)) { _composFaits.add(cle('g:' + g.cle)); k++; }
+      }
       // POINTURE : sa taille Vinted (« 40.5 » → « 40,5 » côté Leboncoin) — ou la taille
       // TRADUITE par VRM dans la grille de Leboncoin (« L / 40 / 12 » ⇒ « 40 - L »).
       if (cr && cr.taille && !_composFaits.has(cle('p'))) { if (await choisirComposantSur(/pointure|taille|size/, cr.taille)) { _composFaits.add(cle('p')); k++; } }

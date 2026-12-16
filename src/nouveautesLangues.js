@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Preparalo, il robot pubblica', 'Articolo pronto in VRM o nell’estensione: il robot chiede, poi pubblica.'],
     de: ['Vorbereiten, der Roboter stellt ein', 'Artikel fertig in VRM oder der Erweiterung: der Roboter fragt, dann stellt er ein.'],
   },
+  'repub-sites': {
+    en: ['Relist on Leboncoin and eBay, every category', 'Criteria read from Leboncoin, no paid eBay relist unless you choose.'],
+    es: ['Republicar en Leboncoin y eBay, todas las categorías', 'Criterios leídos en Leboncoin, ninguna republicación eBay de pago sin elegirla.'],
+    it: ['Ripubblica su Leboncoin ed eBay, ogni categoria', 'Criteri letti su Leboncoin, nessuna ripubblicazione eBay a pagamento senza scelta.'],
+    de: ['Neu einstellen auf Leboncoin und eBay, alle Kategorien', 'Kriterien von Leboncoin gelesen, kein kostenpflichtiges eBay-Angebot ohne Wahl.'],
+  },
   'repub-main-photos': {
     en: ['Relist by hand: several items', 'Before / after, photos ready in advance, counter; no white corners.'],
     es: ['Republicar a mano: varios artículos', 'Antes / después, fotos listas de antemano, contador; sin esquinas blancas.'],
