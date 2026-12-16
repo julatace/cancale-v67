@@ -293,6 +293,14 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
           dit((await pleinsVus(pg, F)).length <= 1, `G5 ${T} un seul plein au suivi`, await pleinsVus(pg, F));
           await pg.waitForTimeout(500);
           await pg.screenshot({ path: cap('3-suivi') });
+          // Il ouvre Vinted pour créer la nouvelle : le suivi passe à « en attente de lecture » (honnête : pas encore relue).
+          ctx.on('page', (p) => { p.close().catch(() => {}); });
+          await clic(pg, `${F} [data-main-aller="creer"]`); await pg.waitForTimeout(300);
+          await clic(pg, `${F} [data-main-ouvrir-vinted]`); await pg.waitForTimeout(600);
+          await clic(pg, `${F} [data-main-aller="fini"]`); await pg.waitForTimeout(500);
+          const sv2 = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-suivi]`); return x ? Object.fromEntries([...x.querySelectorAll('[data-rgm-suivi-pas]')].map((p) => [p.getAttribute('data-rgm-suivi-pas'), { e: p.getAttribute('data-rgm-suivi-etat'), t: p.textContent.trim() }])) : null; }, F);
+          dit(sv2 && sv2.creer && sv2.creer.e === 'ouvert' && sv2.nouvelle && sv2.nouvelle.e === 'attente' && /attente/i.test(sv2.nouvelle.t), `G4 ${T} Vinted ouvert : « Nouvelle annonce · à publier », « En attente de lecture de ta nouvelle annonce »`, sv2);
+          await pg.screenshot({ path: cap('4-attente') });
         } else if (sc === 'g2') {
           let n = 0; const vus = [];
           for (; n < 6; n++) {
@@ -311,9 +319,9 @@ const toucher = async (pg, F) => { const l = pg.locator(`${F} [data-rg-pied] [da
           dit(!!(s2 && s2.photosAt), `G2 ${T} enregistrées (photosAt) une fois TOUTES passées`, s2 && { photosAt: !!s2.photosAt });
           await pg.screenshot({ path: cap('2-fini') });
         } else if (sc === 'g3') {
-          const ko = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-recap-ko]`); return x ? { t: x.textContent.trim(), sans: !!x.querySelector('[data-rgm-sans-echecs]'), refaire: !!x.querySelector('[data-rgm-refaire]'), laquelle: x.getAttribute('data-rgm-echecs-nums') } : null; }, F);
+          const ko = await pg.evaluate((f) => { const x = document.querySelector(`${f} [data-rgm-recap-ko]`); const tt = document.querySelector(`${f} [data-rgm-prep] [data-rgm-titre]`); return x ? { titre: tt ? tt.textContent.trim() : '', refaire: !!x.querySelector('[data-rgm-refaire]'), laquelle: x.getAttribute('data-rgm-echecs-nums') } : null; }, F);
           dit(avant.prep && avant.prep.etat === 'probleme' && avant.prep.tuiles[2] === 'echec', `G3 ${T} la 3e photo signalée (filigrane pas relu)`, avant.prep);
-          dit(!!ko && ko.laquelle === '3' && /3/.test(ko.t) && ko.refaire, `G3 ${T} l'écran dit LAQUELLE et propose « Réessayer »`, ko);
+          dit(!!ko && ko.laquelle === '3' && /\b3\b/.test(ko.titre) && ko.refaire, `G3 ${T} l'écran dit LAQUELLE et propose « Réessayer »`, ko);
           dit(avant.plein && !avant.plein.dis && /sans/i.test(avant.plein.txt), `G3 ${T} le plein n'est pas éteint sans issue : « Enregistrer sans elle »`, avant.plein);
           await pg.screenshot({ path: cap('1-echec') });
           if (avant.plein && !avant.plein.dis) await toucher(pg, F);

@@ -58,7 +58,7 @@ function juger() {
   // ── A. la pose du filigrane ─────────────────────────────────────────────────────────────────────────────────────
   const prep = tranche(RP, 'function PreparationPhotos(', '\nfunction travailRepub(');
   dit(/const revele = etat === 'pret' && verif > 0;/.test(prep) && /data-rgm-revele=\{revele \? '1' : undefined\}/.test(prep), 'A1 la pose se joue quand la préparation est FINIE et vérifiée, à chaque préparation');
-  dit(/revele && ap && e === 'verifie' \? <><span className="rgm-scan"/.test(prep) && /className="rgm-tuile-apres" src=\{ap\}/.test(prep), 'A2 sur les VRAIES photos produites (`apercus` : le JPEG filigrané relu), photo par photo');
+  dit(/revele && ap && e0? === 'verifie' \? <><span className="rgm-scan"/.test(prep) && /className="rgm-tuile-apres" src=\{ap\}/.test(prep), 'A2 sur les VRAIES photos produites (`apercus` : le JPEG filigrané relu), photo par photo');
   dit(/\[data-rgm-revele\][^{]*\.rgm-tuile-apres \{\s*animation: rgm-decouvre/.test(CSS) && /@keyframes rgm-decouvre \{ from \{ clip-path: inset\(0 0 100% 0\)/.test(CSS) && /\.rgm-sceau \{[^}]*animation: rgm-sceau/.test(CSS),
     'A3 le trait découvre la photo filigranée, puis le sceau se pose');
   const reduit = tranche(CSS, '@media (prefers-reduced-motion: reduce) {\n  .rg2-feuille .rgm-scan', '\n}');
@@ -75,14 +75,18 @@ function juger() {
   const auto = tranche(RP, 'const envoyerAuto = async () => {', '\n  useEffect(');
   dit(/if \(!peutPartagerFichiers\(fichiers\.slice\(0, 1\)\)\) \{[\s\S]*?await telechargerTout\(fichiers\)/.test(auto), 'G2 ordinateur : téléchargées sans toucher de plus');
   dit(/navigator\.userActivation && navigator\.userActivation\.isActive/.test(auto) && /await navigator\.share\(\{ files: lot/.test(auto), 'G3 téléphone : la feuille de partage (Photos) quand le navigateur l\'autorise');
-  dit(/poser\(\{ auto: 'toucher' \}\)/.test(auto) && /\{ auto: 'ferme' \}/.test(auto) && /: \{ auto: 'toucher' \}\); \}/.test(auto), 'G4 refusé sans toucher / partage fermé : l\'issue est notée');
+  // (16 déc., republier-galerie) Hors geste (presque toujours sur iPhone après la préparation) : « prêtes · touche Enregistrer
+  // dans Photos » (`auto: 'pret'`), dit dans la tête du bloc ; partage fermé, refus : notés.
+  dit(/poser\(\{ auto: 'pret' \}\)/.test(auto) && /\{ auto: 'ferme' \}/.test(auto) && /: \{ auto: 'pret' \}\); \}/.test(auto) && /gal === 'pret' \? tr\('rgm\.galerie\.pret'\)/.test(RP), 'G4 refusé sans toucher / partage fermé : l\'issue est notée, et dite');
+  // iPhone : un titre ou un texte avec les images retire « Enregistrer N images » de la feuille ⇒ les FICHIERS seuls, partout.
+  dit(!/navigator\.share\(\{[^}]*\b(title|text|url)\b/.test(RP) && /navigator\.share\(\{ files \}\)/.test(RP), 'G8 iPhone : le partage ne porte QUE les fichiers (ni titre ni texte) — sinon pas de « Enregistrer N images »');
   dit(/data-rgm-galerie="toucher">\{tr\('rgm\.galerie\.toucher'\)\}/.test(RP) && /data-rgm-galerie="ferme">\{tr\('rgm\.galerie\.ferme'\)\}/.test(RP), 'G5 chaque issue se dit en une phrase');
   dit(/animPose\(ph\.total \|\| ph\.fichiers\.length\)\.total/.test(RP), 'G6 l\'envoi part une fois la pose du filigrane jouée');
   // ── (14 déc., capture de Julien) TOUTES les photos, la qualité, le temps réel, un seul « Pourquoi ? » ─────────────────
   const taille = tranche(RP, 'const tailleLot = (ph) => {', '\n};');
   dit(/return f\.length <= LOT_PARTAGE \|\| peutPartagerFichiers\(f\) \? Math\.max\(1, f\.length\) : LOT_PARTAGE;/.test(taille) && /const lot = fichiers\.slice\(0, tailleLot\(ph\)\)/.test(auto)
-    && /const lot = ph\.fichiers\.slice\(debut, debut \+ taille\)/.test(RP) && /lotMax: LOT_PARTAGE, auto: 'lots'/.test(RP) && /data-rgm-galerie="lots"/.test(RP),
-    'G7 TOUTES les photos en un partage (« Enregistrer les N photos ») ; par 10 seulement si le téléphone refuse, et c\'est dit');
+    && /const lot = ph\.fichiers\.slice\(debut, debut \+ taille\)/.test(RP) && /lotMax: lotApresRefus\(lot\.length\), auto: 'lots'/.test(RP) && /data-rgm-galerie="lots"/.test(RP),
+    'G7 TOUTES les photos en un partage (« Enregistrer dans Photos ») ; un lot plus petit (la moitié) seulement si le téléphone refuse, et c\'est dit');
   const QJ = /export const QUALITE_JPEG = ([0-9.]+);/.exec(RP);
   dit(!!QJ && Number(QJ[1]) >= 0.92 && /cv\.toBlob\(ok, 'image\/jpeg', QUALITE_JPEG\)/.test(RP) && /ctx\.imageSmoothingQuality = 'high'/.test(RP) && /cv\.width = w; cv\.height = h;/.test(RP) && /const w = img\.naturalWidth, h = img\.naturalHeight;/.test(RP),
     'Q1 qualité : pleine résolution d\'origine, lissage haute qualité, JPEG ≥ 0,92', QJ ? QJ[1] : '');
