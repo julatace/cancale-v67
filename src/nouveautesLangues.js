@@ -12,6 +12,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Ripubblica a mano: più articoli', 'Prima / dopo, foto pronte in anticipo, contatore; niente angoli bianchi.'],
     de: ['Von Hand neu einstellen: mehrere Artikel', 'Vorher / nachher, Fotos vorab bereit, Zähler; keine weißen Ecken.'],
   },
+  'reprise-partout': {
+    en: ['Reloaded, the app returns where you were', 'Sheet, step, conversation, sub-page: everything reopens.'],
+    es: ['Recargada, la app vuelve donde estabas', 'Hoja, paso, conversación, subpágina: todo se reabre.'],
+    it: ['Ricaricata, l’app torna dov’eri', 'Scheda, passo, conversazione, sottopagina: tutto si riapre.'],
+    de: ['Neu geladen, die App kehrt zurück', 'Blatt, Schritt, Unterhaltung, Unterseite: alles öffnet sich wieder.'],
+  },
   'argent-recu-mots': {
     en: ['Sold on, money received on', 'The month counts completed sales, never bank transfers.'],
     es: ['Vendida el, dinero recibido el', 'El mes cuenta las ventas finalizadas, nunca las transferencias.'],

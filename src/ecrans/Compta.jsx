@@ -170,6 +170,7 @@ const FacturesAEnvoyer = aLaDemande(() => import('../FacturePro.jsx').then((m) =
 import { lazySur } from '../chargementSur.js';
 import { deposerTotal } from '../coherence/totaux.js';   // (11 déc., lot coherence-donnees)
 import { prendreRepliArgent } from '../argentRepli.js';   // (13 déc., n° 15) une carte demandée par un autre écran
+import { useFeuilleEtat } from '../reprise/useReprise.js';   // (15 déc., reprise-partout)
 const FacturesV4Hote = lazySur(() => import('../FacturePro.jsx').then((m) => ({ default: m.FacturesV4Hote })));   // (9 déc., maquette v4 15) jamais React.lazy nu (audit-ouverture)
 const SiVentePro = aLaDemande(() => import('../FacturePro.jsx').then((m) => ({ default: m.SiVentePro })));   // (1er déc., lot argent-simple)
 // ⟦← App.jsx #9⟧
@@ -2643,6 +2644,7 @@ function FacturationElectroniqueCarte({ data, maj, lbcVentes, lbcCoqueLu, ebayCo
   // Trois états : `undefined` en cours · `null` pas su · l'objet du serveur.
   const [spdp, setSpdp] = React.useState(undefined);
   const [feOuverte, setFeOuverte] = React.useState(false);   // (2 déc., lot argent-v2) la feuille pas à pas
+  useFeuilleEtat('facture-pas-a-pas', feOuverte ? {} : null, () => { setFeOuverte(true); return true; });   // (15 déc., reprise-partout) rien de saisi n'est rangé
   // (1er déc.) Le formulaire Super PDP, ouvert sur son toucher — et qui le RESTE si la carte se remonte (relecture).
   const [spOuvert, setSpOuvertEtat] = React.useState(() => _spdpOuvert);
   const setSpOuvert = (v) => { _spdpOuvert = !!v; setSpOuvertEtat(!!v); };

@@ -36,6 +36,7 @@ import { GrandChiffre, BarresMois, ListeChiffres } from '../v4.jsx';   // (9 dé
 import { PilulesArgentV4, AnneeV4, useVueArgentV4, ParSiteLazy, LabBaseVentes, valeurBenefice, lignesBenefice, couvrir, LigneCouverture, VueArgentV4 } from './ArgentV4.jsx';   // (9 déc.) la maquette 13 (Année), en place
 import { Feuille, Groupe, Rangee } from '../index.js';
 import { comparerMois, textePct } from '../../argentComparaison.js';   // (5 déc.) l'écart au mois d'avant, une règle
+import { useFeuilleEtat } from '../../reprise/useReprise.js';   // (15 déc., reprise-partout)
 
 const cents = (x) => (x == null || !Number.isFinite(Number(x)) ? '' : String(Math.round(Number(x) * 100)));
 // « 1 107 € » ⇒ [« 1 107 », « € »] : l'unité est posée à côté du chiffre.
@@ -441,6 +442,7 @@ export default function ArgentMois({ couvertureRecu = '', poster, phrase, note =
   const v4Large = !!vues && (ordi || large);
   // (9 déc., maquette 13) « Année » s'ouvre EN PLACE (plus Statistiques) : la vue est partagée avec les pilules de Déclarer.
   const [vueV4, poserVueV4] = useVueArgentV4();
+  useFeuilleEtat('argent-vue', vueV4 === 'annee' ? { v: 'annee' } : null, () => { poserVueV4('annee'); return true; });   // (15 déc., reprise-partout) « Année » revient
   // Le « ⋯ » n'est pris que si Mois est À L'ÉCRAN (la partie Déclarer, montée à côté et cachée, a SA feuille).
   React.useEffect(() => { if (!v4) return undefined; const f = (e) => { if (racine.current && racine.current.closest('[hidden]')) return; if (e && e.detail && e.detail.tab === 'argent') { e.preventDefault(); setFeuilleV4(true); } };
     window.addEventListener('vrm:v4-plus', f); return () => window.removeEventListener('vrm:v4-plus', f); }, [v4]);
