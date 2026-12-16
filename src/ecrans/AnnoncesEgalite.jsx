@@ -43,7 +43,7 @@ import { issueTexte as issueTexteAgir } from '../agir/Agir.jsx';
 import { Bouton as BoutonNatifAE } from '../natif/Bouton.jsx';   // (21 nov., ux-reglages) le geste de l'état vide
 import { LogoSite } from '../natif/LogoSite.jsx';   // (25 nov., logo-vinted-pp) le logo du site dans l'en-tête de chaque compte : le MÊME V que sur Ventes (couleur de marque, 20 px) — l'ancien (SelecteurSites, à l'encre) sortait noir
 import { poserSourcePhotosComptes } from '../natif/visuel/photosProfil.js';   // (25 nov.) la photo de profil de chaque compte, une lecture partagée
-import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES } from '../articles/modele.js';
+import { construireArticles, filtrerArticles, compterArticles, trierArticles, opsFait, limitesDe, NOM_SITE, CLE_ARTICLES, statutTableau, comptesDesArticles, SITES, STATUTS_EN_LIGNE } from '../articles/modele.js';
 import { profilsVcDe } from '../vestiaire/compteVc.js';   // (12 déc., lot vestiaire) le pseudo LU d'un compte Vestiaire
 import { annoncesVinted, annoncesLeboncoin, annoncesEbay, annoncesVestiaire, annoncesVintedVendues, compteVcAnnonce, etatLbcHorsVente } from '../articles/sources.js';
 // (1er déc., ebay-parite ; 2 déc. : budget de démarrage) eBay comme Vinted : terminées, vendues et ses gestes vivent dans
@@ -323,6 +323,8 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   const [choixCs, poserComptes] = useFiltreComptes('annonces', (AUTH.user && AUTH.user.id) || '');
   const profilPlateformes = useProfilVendeur().plateformes;   // (3 déc.) les sites qu'il utilise : seul un de ceux-là se dit « — pas lu »
   const [filtreT0, setFiltreT] = React.useState({ compte: '', dort: 'toutes' });
+  // (15 déc., annonces-vc-parfait) Les statuts cochés du tableau (« Statut · N ») tenus ICI : la rangée des sites les compte aussi.
+  const [statutsT, setStatutsT] = React.useState(() => [...STATUTS_EN_LIGNE, 'bloque']);
   const [filtreE, setFiltre] = React.useState({ etat: 'enligne' });
   // ⚠️ (26 nov., banc iphone-reprise R3) LA RECHERCHE REVIENT (5 nov., Julien : « quand on rouvre l'app, revenir au même endroit,
   // dans le même état ») : le même rangement que la recherche d'Annonces d'avant (`useVueSession('annonces-recherche')`, synchronisé
@@ -486,11 +488,22 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   // `groupesParCompte`, Ancienneté appliquée — la règle du 22 nov.) ; au téléphone, le nombre du segment montré.
   const ordiAE = useOrdiAE();
   // (11 déc., décision de Julien) Plus de rangée « Nouveaux N° à écrire » dans le « ⋯ » : le N° s'affiche sur l'article, c'est tout.
+  // (15 déc., annonces-vc-parfait) Le nombre d'un site = les rangées que le tableau MONTRE quand on le choisit : les STATUTS cochés
+  // (« Statut · 5 » : en ligne, masquée, en pause, à confirmer, bloquée par défaut) et les comptes cochés compris. Avant, « Vinted 246 »
+  // comptait tous les statuts (vendues, brouillons…) et la liste ouverte en montrait 82 : un nombre qui ne disait pas sa liste.
   const nRangeesSite = (s) => {
     if (!modele) return null;
-    const dort = filtreT0.dort === 'dorment' ? new Set(filtrerArticles(modele.articles, { ...opts, site: s, etat: 'dorment' }).map((a) => a.cle)) : null;
-    const arts = modele.articles.filter((a) => statutTableau(a, { site: s }) && (!dort || dort.has(a.cle)));
-    return groupesParCompte(arts, s).reduce((n, g) => n + g.articles.length, 0);
+    const K = new Set(comptesP);
+    const arts0 = !K.size ? modele.articles : modele.articles.map((a) => { const ann = a.annonces.filter((x) => K.has(x.site + ':' + String(x.compte || ''))); return !ann.length ? null : ann.length === a.annonces.length ? a : { ...a, annonces: ann, sites: [...new Set(ann.map((x) => x.site))] }; }).filter(Boolean);
+    const dort = filtreT0.dort === 'dorment' ? new Set(filtrerArticles(arts0, { ...opts, site: s, etat: 'dorment' }).map((a) => a.cle)) : null;
+    const arts = arts0.filter((a) => statutTableau(a, { site: s }) && (!dort || dort.has(a.cle)));
+    const S = new Set(statutsT);
+    let n = 0;
+    for (const g of groupesParCompte(arts, s)) for (const a of g.articles) {
+      const st = (g.cle !== 'sans' && statutTableau(a, { site: g.site, compte: g.compte })) || statutTableau(a, { site: s });
+      if (!S.size || S.has(st)) n++;
+    }
+    return n;
   };
   const sitesBarre = optionsSitesA.map((o) => (o.pasLu ? o : { ...o, n: (ordiAE ? nRangeesSite(o.cle) : nSeg(comptesTous && comptesTous[o.cle])) ?? o.n }));
   const optionsComptesA = React.useMemo(() => {
@@ -761,6 +774,7 @@ export default function AnnoncesEgalite({ accounts: accountsTous = [], siteIniti
   }, [modeleF, siteT, compteT, filtreT.dort, seuil]);
   const tableau = {
     site: siteT,   // (20 nov.) le site du tableau : les intertitres par compte s'y rangent
+    statuts: statutsT, onStatuts: (l) => setStatutsT(Array.isArray(l) ? l : []),
     articles: lignesT, majLe, rafraichit: relit, onRafraichir: () => { setRelit(true); setTic((t) => t + 1); },
     compte: null,   // (5 déc.) un seul contrôle des comptes : « Comptes » de la rangée du haut
     // (20 nov., précision de Julien) Plus d'entrée « Automatisations » dans Annonces : elles vivent dans l'extension.
