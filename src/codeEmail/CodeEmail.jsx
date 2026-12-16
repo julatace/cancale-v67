@@ -76,7 +76,7 @@ export default function CodeEmail({ email, resteAttente = 0, onValider, onRenvoy
   for (let i = 0; i < n; i++) {
     const c = code[i] || '';
     const active = focus && etat !== 'envoi' && etat !== 'bon' && (i === Math.min(code.length, n - 1)) && !(etat === 'refuse');
-    cases.push(<span key={i} className="vrm-code-case" data-code-case={i} data-pleine={c ? '1' : '0'} data-active={active ? '1' : '0'}>{c}{active && !c ? <i className="vrm-code-curseur" aria-hidden="true"/> : null}</span>);
+    cases.push(<span key={`case-${i}`} className="vrm-code-case" data-code-case={i} data-pleine={c ? '1' : '0'} data-active={active ? '1' : '0'}>{c}{active && !c ? <i className="vrm-code-curseur" aria-hidden="true"/> : null}</span>);
     if (n === LONGUEUR_CODE && i === 2) cases.push(<span key="tiret" className="vrm-code-tiret" aria-hidden="true"/>);
   }
   const envoi = etat === 'envoi' || etat === 'bon';

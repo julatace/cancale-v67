@@ -8,6 +8,7 @@ import { CLE_PARRAIN, CODE_PARRAIN_RE } from '../abonnement/etatAbonnement.js';
 import { lireApercuParrain } from '../parrainage/parrainage.js';
 import { codePartenaireGarde } from '../partenaires/lien.js';
 import { langueNavigateur, LANGUES_COMPTE } from '../langueCompte.js';
+import { lazySur } from '../chargementSur.js';
 import { tr, langueCourante } from '../i18n/index.js';
 import { noterLienDemande } from '../lienEmail.js';
 import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTINGS_ETAT, Bouton, BrandMark, C, CLOISONNE, DOCS_LEGAUX, Icon, MAIL_QUOTA, NAV, OAUTH_PROVIDERS, PARRAIN_DU_LIEN, PARTENAIRE_DU_LIEN, RECOVERY_PENDING, SCHEMA_MESURE, THEMES, VrmLogo, __lier, __lierConnexion, __lierRetourPerime, authCall, authSetPassword, authSignOut, avecRetour, delaiDemandeEmail, enTeteSession, etatMfa, loadAuthSettings, mapMailError, erreurAuthLisible, mfaLireFacteurs, mfaVerifierCodeParmi, oauthStart, nomFournisseurOAuth, oublierLierConnexion, providerEnabled, save, sessionFrom, sondeLectureSansCompte, texteDelaiEmail, totpNoms, useSecondesRestantes, writeSession } from '../App.jsx';
@@ -17,7 +18,7 @@ import { AUTH, AUTH_REDIRECT, AUTH_SETTINGS, AUTH_SETTINGS_ABONNES, AUTH_SETTING
 // `t` est pris partout dans ce fichier comme nom de variable, d'où l'alias `tr`.
 import ChoixLangue from "../i18n/ChoixLangue.jsx";
 // (16 déc., onboarding) « Vérifie ton e-mail » : l'étape du code, à part (chargée quand elle sert, ses textes avec elle).
-const CodeEmail = React.lazy(() => import('../codeEmail/CodeEmail.jsx'));
+const CodeEmail = lazySur(() => import('../codeEmail/CodeEmail.jsx'));
 
 // ⟦← App.jsx #2⟧   // (15 nov.) programme partenaire
 const codeParrainGarde = () => { try { const c = String(localStorage.getItem(CLE_PARRAIN) || ''); return CODE_PARRAIN_RE.test(c) ? c : ''; } catch (_) { return ''; } };
@@ -568,7 +569,7 @@ function AuthScreen() {
   // plein écran, à la place du formulaire (plus une boîte dans la carte de connexion).
   if (needConfirm && mode === 'in') return (
     <React.Suspense fallback={<div className="vrm-code" data-code-email-charge=""/>}>
-      <CodeEmail email={email} resteAttente={Math.max(resteRenvoi, resteAttente)}
+      <CodeEmail email={String(email).trim().toLowerCase()} resteAttente={Math.max(resteRenvoi, resteAttente)}
         onValider={confirmerCode} onColler={confirmerCode} onRenvoyer={renvoyerCode} onLien={lienConnexion}
         onRetour={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); }}
         onModifier={() => { setNeedConfirm(false); setVientDeCreer(false); setErr(''); setInfo(''); setMode('up'); }}/>

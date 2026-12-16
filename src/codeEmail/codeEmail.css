@@ -107,3 +107,8 @@
 /* (16 déc.) Le « tnum » global élargit le trait d'union d'Inter (« e - mail ») : texte normal ici, chiffres tabulaires dans les cases seulement. */
 :root:root:root body .vrm-code, :root:root:root body .vrm-code * { font-feature-settings: "kern" 1, "cv11" 1 !important; font-variant-numeric: normal !important; }
 :root:root:root body .vrm-code .vrm-code-case, :root:root:root body .vrm-code .vrm-code-case * { font-feature-settings: "tnum" 1, "lnum" 1, "kern" 1 !important; font-variant-numeric: tabular-nums !important; }
+
+/* (16 déc.) Petit téléphone (320 px) ou code long (jusqu'à 10 chiffres) : les cases RÉTRÉCISSENT au lieu de déborder. */
+.vrm-code-cases { max-width: 100%; }
+.vrm-code .vrm-code-case { flex: 0 1 48px; min-width: 22px; }
+@media (max-width: 360px) { .vrm-code-cases { gap: 6px; } .vrm-code .vrm-code-case { height: 52px; } }

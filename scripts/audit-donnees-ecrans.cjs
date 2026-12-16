@@ -216,7 +216,10 @@ const charger = (noms, ctx) => {
     const c = charger(['dateJourFr', 'dateFr'], { Date, Number, isFinite, Intl, _fmtJourSemaine: null, _fmtMoisLong: null });
     dit(typeof c.dateJourFr === 'function' && c.dateJourFr(new Date(2026, 10, 1, 9)) === 'dimanche 1er novembre', '« dimanche 1er novembre »', c.dateJourFr ? c.dateJourFr(new Date(2026, 10, 1, 9)) : 'absente');
     dit(typeof c.dateJourFr === 'function' && c.dateJourFr(new Date(2026, 10, 2, 9)) === 'lundi 2 novembre', '« lundi 2 novembre »');
-    dit(/const dateStr = dateJourFr\(new Date\(\)\);/.test(APPc), 'Ma journée l’écrit par cette règle');
+    // (16 déc., onboarding) En français, Ma journée passe par dateDuJour (src/salutation.js), qui rend dateJourFr tel quel ;
+    // les autres langues ont leur date (Intl) au lieu du français sous l'anglais.
+    const SAL = fs.readFileSync(path.join(__dirname, '..', 'src', 'salutation.js'), 'utf8');
+    dit(/const dateStr = dateJourFr\(new Date\(\)\);/.test(APPc) || (/const dateStr = dateDuJour\(new Date\(\), dateJourFr\);/.test(APPc) && /langueCourante\(\) === 'fr'[^\n]*return dateJourFr\(d\)/.test(SAL)), 'Ma journée l’écrit par cette règle');
     dit(typeof c.dateFr === 'function' && c.dateFr('pas une date') === 'date inconnue' && c.dateFr(undefined) === 'date inconnue', 'une date illisible : « date inconnue », jamais « Invalid Date »', c.dateFr ? c.dateFr('x') : 'absente');
     dit(typeof c.dateFr === 'function' && /oct/.test(c.dateFr('2026-10-28T10:00:00Z', { day: 'numeric', month: 'short' })), 'une date lue s’écrit normalement');
     // (11 nov., ci-vert) La garde des exports (« o.date && Number.isFinite(new Date(o.date).getTime()) ? … : '' »)

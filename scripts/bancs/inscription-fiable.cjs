@@ -45,8 +45,16 @@ const dist=process.env.BANC_DIST||path.join(__dirname,'../../dist');
   assert.equal(await p.locator('input[type=email]').isDisabled(),true);assert.equal(await p.getByPlaceholder('Mot de passe',{exact:true}).isDisabled(),true);
   assert.equal(corps.email,'client@exemple.test');assert.equal(new URL(retour).origin,origine);
   liberer();
-  await p.getByRole('status').filter({hasText:mode==='confirmation'?'Ton compte est créé':'Je ne peux pas confirmer le résultat'}).waitFor();
-  assert.equal(await p.getByRole('button',{name:'Se connecter',exact:true}).isEnabled(),true);
+  // (16 déc., onboarding) Compte créé, adresse à confirmer : l'étape « Vérifie ton e-mail » (six cases, l'adresse, le code de Mail).
+  if(mode==='confirmation'){
+    await p.locator('[data-code-email] [data-code-champ]').waitFor();
+    assert.equal((await p.locator('[data-code-adresse]').innerText()).trim(),'client@exemple.test','L’étape du code dit l’adresse');
+    assert.equal(await p.locator('[data-code-champ]').getAttribute('autocomplete'),'one-time-code');
+    assert.equal(await p.locator('[data-code-case]').count(),6);
+  }else{
+    await p.getByRole('status').filter({hasText:'Je ne peux pas confirmer le résultat'}).waitFor();
+    assert.equal(await p.getByRole('button',{name:'Se connecter',exact:true}).isEnabled(),true);
+  }
   assert.equal(await p.getByRole('alert').count(),0,'Un résultat incertain ne devient pas un faux échec définitif');
   assert.equal(await p.evaluate(()=>localStorage.getItem('vrm_session')),null,'Aucune session inventée avant confirmation');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
