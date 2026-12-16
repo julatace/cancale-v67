@@ -80,6 +80,12 @@ const CODE = '482913';
       await enregistrer().catch(() => {}); await attendre(700);
       dit(puts.length === 2 && puts[1].nonce === '000000' && envois.length === 1 && (await pg.locator('[data-code-reauth]').count()) === 1 && (await pg.locator('[data-feuille-compte="pw"] [role=alert]').count()) === 1,
         `R3 ${tag} : code faux ⇒ on reste sur le code, une alerte, aucun nouvel envoi`, JSON.stringify({ puts, envois: envois.length }));
+      // Le « tnum » de toute l'app élargit le trait d'union d'Inter (« e - mail ») : la phrase du code et
+      // l'alerte sont du TEXTE (réglages de police normaux), le champ garde ses chiffres tabulaires.
+      const polices = await pg.evaluate(() => { const st = (el) => el ? getComputedStyle(el) : null; const t = st(document.querySelector('[data-reauth-etape] > div')), a = st(document.querySelector('[data-feuille-compte="pw"] [role=alert]')), c = st(document.querySelector('[data-code-reauth]'));
+        return { texte: t && t.fontFeatureSettings + '|' + t.fontVariantNumeric, alerte: a && a.fontFeatureSettings + '|' + a.fontVariantNumeric, champ: c && c.fontVariantNumeric }; });
+      dit(!!polices.texte && !/tnum|tabular/.test(polices.texte) && !!polices.alerte && !/tnum|tabular/.test(polices.alerte) && /tabular-nums/.test(polices.champ || ''),
+        `R3 ${tag} : « e-mail » sans trait d'union élargi (texte sans tnum), chiffres du champ tabulaires`, JSON.stringify(polices));
       await capture(pg, `reauth-${tag}-faux`);
 
       // R4

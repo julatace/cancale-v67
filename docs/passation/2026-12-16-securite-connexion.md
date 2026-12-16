@@ -126,7 +126,17 @@ Preuves :
 - Banc `scripts/bancs/reauth-mdp.cjs` (vrai `dist/`, 390 tactile et 1512, clair et sombre, 24 verts ;
   dans `reprise-chantiers.yml`) ; sur le `dist/` de la PR 1 : 4 rouges (R2 à R4, aucun code demandé).
   Captures regardées : la règle n'est plus redite à l'étape du code (elle était rognée sous le titre).
-- `audit-securite-connexion` 56/56 inchangé.
+- `audit-securite-connexion` 59/59.
+
+### Complément du 16 déc. (demandé avant fusion de la PR 1)
+- Sous le champ, la 2e condition dit **« Lettres et chiffres »** (fr/en/es/it/de ; avant « Mélange de
+  caractères », qui ne disait pas la règle). Les conditions affichées sont `REGLES_AFFICHEES`, exportées par
+  `src/auth/regleMotDePasse.js` comme `MDP_MIN` : texte et coche viennent du même fichier que la règle.
+  `audit-securite-connexion` §B l'exige (rouge sur l'arbre d'avant 55/57 ; mutation `casechiffres` 58/59).
+- Trait d'union élargi (« e - mail ») : le `tnum` posé sur `body` par `studio.css` l'élargit. L'écran de
+  connexion est remis à plat par le lot onboarding (#2134, `.vrm-cx`) ; ici, la phrase d'aide, l'alerte et
+  l'étape du code de la feuille « Changer mon mot de passe » ont un style de texte normal (`data-texte-net`),
+  le champ du code garde ses chiffres tabulaires. Banc `reauth-mdp` R3 (rouge si le style est retiré).
 
 ## 4. Gestes de Julien (dans l'ordre, en clair)
 
