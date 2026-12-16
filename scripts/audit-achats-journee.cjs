@@ -78,7 +78,10 @@ async function main() {
   // ── A5 l'écran ──
   const sec = sansCom(lire('src/natif/ecrans/AchatsJournee.jsx')), jou = sansCom(lire('src/natif/ecrans/Aujourdhui.jsx'));
   dit(/indicateursAchats\(P, \{ ind/.test(sec) && !/achatsComptes|\.reduce\(|statsAchats\(/.test(sec), 'A5 l’écran lit LA règle (aucun calcul à lui)');
-  dit(/n-v4-ind-bloc/.test(sec) && /n-v4-ind-batons/.test(sec) && /n-v4-ind-c/.test(sec) && !/<Segmente|role="radiogroup"|sb-btn-plein/.test(sec), 'A5 les cases et les bâtons des indicateurs ; aucun sélecteur à elle');
+  dit(/n-v4-ind-bloc/.test(sec) && /n-v4-ind-batons/.test(sec) && /n-v4-ind-c/.test(sec) && !/<Segmente|sb-btn-plein/.test(sec)
+    // (16 déc., camembert par marque) le seul choix à elle est « Nombre · Montant » de Par marque — jamais une période
+    && (sec.match(/role="radiogroup"/g) || []).length === 1 && /\['n', 'eur'\]\.map\(\(m\) => <button[^>]*role="radio"/.test(sec), 'A5 les cases et les bâtons des indicateurs ; aucun sélecteur de période à elle');
+  dit(/partsMarques\(pub, f\.de, f\.a, mesure\)/.test(sec) && /<Donut /.test(sec) && /MARQUE_INCONNUE/.test(sec), 'A6 Par marque : LA règle (`partsMarques`) dans l’anneau partagé, la marque non renseignée nommée');
   dit(/closest\('\[data-v4-ind-p\]'\)/.test(sec) && /CLE_PERIODE_JOURNEE/.test(sec), 'A5 la période est celle du sélecteur du haut');
   dit(/proche\(Number\(y\.de\), b\.de\)/.test(sec) && /n-aj-v/.test(sec) && /n-aj-a/.test(sec), 'A5 deux barres par période : les ventes (le bâton du haut, même début) et les achats');
   dit(/onClick=\{sp > 0 \? ouvrirAchats : ouvrirDetail\}/.test(sec) && /onNav\('cat_achats'\)/.test(sec) && /aj\.sansPrix/.test(sec), 'A5 « N sans prix › » ouvre Achats');
