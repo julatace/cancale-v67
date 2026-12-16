@@ -25,6 +25,7 @@ import React from 'react';
 import Robot from '../robot/Robot.jsx';   // (14 déc., filigrane-dossiers) la marque posée : le robot la tamponne
 import { createPortal } from 'react-dom';
 import { tr } from '../i18n/index.js';
+import { lazySur } from '../chargementSur.js';
 import { Glyphe } from '../natif/icones.jsx';
 import { portailNatif, mouvementReduit, focusables } from '../natif/outils.js';
 import { FermeAuRetourUi, retourDisponible } from '../ui/retour.jsx';
@@ -351,7 +352,7 @@ export function ChoixDossier({ M, onChoisir, onAutreSite }) {
 // fiche, jamais deviné), sa couverture ; toucher ⇒ toutes ses photos (src/enAttente/PhotosArticle.jsx : ajouter, retirer,
 // couverture, ranger, ouvrir), « Partager » (la feuille de partage), « Publier » (sa fiche). Lecture : la 1re photo seulement
 // par rangée (projection, §4.4) ; les photos d'un dossier ne sont lues qu'à son ouverture.
-const PhotosArticle = React.lazy(() => import('../enAttente/PhotosArticle.jsx'));
+const PhotosArticle = lazySur(() => import('../enAttente/PhotosArticle.jsx'));   // (16 déc., fusion) jamais un React.lazy nu (audit-ouverture)
 export function aPoster(load) {
   let e = null; try { e = lireEtatEnAttente(load); } catch (_) { e = null; }
   if (!e) return [];
