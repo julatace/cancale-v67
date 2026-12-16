@@ -140,6 +140,10 @@ if (MUTATION && !MUTER_MODULE[MUTATION] && !MUTER_APP[MUTATION]) { console.log('
     // La liste FERMÉE des <img> qui ne peuvent PAS montrer une photo Vinted.
     // Clé : « fonction englobante :: source » ; une source inconnue est rouge.
     const PERMIS = {
+      // (15 déc., repub-main-photos) le choix de la retouche : ses rendus sont DESSINÉS dans la page (toile, cv.toDataURL).
+      'ChoixRetouche :: aa.apres': 'avant/après de la retouche : data:image/jpeg dessinée par la toile de la page (cv.toDataURL) depuis la photo lue par lirePhotoGuide (octets, pas l’URL) ; aucune URL distante dans l’<img>',
+      'ChoixRetouche :: aa.avant': 'avant/après de la retouche : data:image/jpeg dessinée par la toile de la page (cv.toDataURL) ; aucune URL distante dans l’<img>',
+      'ChoixRetouche :: src': 'vignette d’une retouche : data:image/jpeg dessinée par la toile de la page (rendus[t.cle] = cv.toDataURL) ; aucune URL distante dans l’<img>',
       // (23 nov., intégration de partage-aidant) la page publique de l'aidant (sans compte, sans la coque ni l'extension) :
       'VueAidant :: it.photo': 'page de l’aidant (/a/…), hors de l’app : aucune coque PhotoVinted ni extension ; la photo vient de la projection serveur (api/_lib/aidant-lien.js) et part sans référent (referrerPolicy="no-referrer" posé) ; cassée ⇒ la case reste vide, le N° et l’emplacement restent écrits',
       // (intégration g1) sources nées des lots alertes-ebay, gros-lot, pas-en-ligne :
