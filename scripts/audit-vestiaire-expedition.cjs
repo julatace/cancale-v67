@@ -29,7 +29,7 @@ const MUTATIONS = {
   'titre-identite': [['api/_lib/vestiaire-expedition.js', "const parPid = pid ? entrees.filter(([id, v]) => id === pid || String(v.productId == null ? '' : v.productId) === pid) : [];", "const parPid = pid ? entrees.filter(([id, v]) => id === pid || String(v.productId == null ? '' : v.productId) === pid || String(v.titre || '') === String((entrees.find(([i]) => i === pid) || [0, {}])[1].titre || '#')) : [];"]],
   'deux-refs-acceptees': [['api/_lib/vestiaire-expedition.js', "  if (refs.length > 1) return { ok: false,", "  if (false) return { ok: false,"]],
   'contradiction-ignoree': [['api/_lib/vestiaire-expedition.js', "    if (parSuivi.some(([id]) => id !== choisie[0])) return rien(", "    if (false) return rien("]],
-  'rappel-pris': [['api/_lib/vestiaire-expedition.js', "  return SUJET_ENVOI.test(s) && !SUJET_PAS_ENVOI.test(s);", "  return SUJET_ENVOI.test(s) || /reste/.test(s);"]],
+  'condition-prise': [['api/_lib/vestiaire-expedition.js', "  return SUJET_ENVOI.test(s) && !SUJET_PAS_ENVOI.test(s);", "  return SUJET_ENVOI.test(s);"]],
   'suivi-ecrase': [['api/_lib/vestiaire-expedition.js', "  if (!normaliserSuivi(v.suivi) && lu.chronopost) {", "  if (lu.chronopost) {"]],
   'etiquette-pas-lue': [['api/_lib/transporteurs-lecture.js', "  try { vcVentes = await completerSuiviVcParEtiquette(vcVentes); } catch (_) {}", '']],
   'etiquette-relue': [['api/_lib/transporteurs-lecture.js', "  const c = cands.find(([id, v]) => dejaLu.get(id) !== String(v.bordereau.at || ''));", "  const c = cands[0];"]],
@@ -239,6 +239,13 @@ const email = (sujet, corps) => ({ messageId: `<vc-exp-${++n}@banc>`, from: FROM
     const v = ventes()['70020'];
     dit(r.code === 200 && v && v.suivi === 'XW300000001TS' && v.transporteur === 'Chronopost' && RG.expeditionVc(v).prouvee, 'E7 le n° manquant est rangé depuis l’e-mail relié par la réf (forme propre Chronopost)', J(v && { s: v.suivi, t: v.transporteur }));
   });
+  await essaie('E8', async () => {
+    base.clear();
+    base.set(`${A}|vc_ventes`, { ventes: { '70021': venteAEnvoyer('70021', { suivi: 'XW500000001TS', transporteur: 'Chronopost' }) } });
+    await envoyer(exp('70021', 'Numéro de suivi : XW500000009TS'));
+    const v = ventes()['70021'];
+    dit(v && v.suivi === 'XW500000001TS' && RG.expeditionVc(v).prouvee, 'E8 un n° déjà rangé n’est jamais remplacé par celui d’un e-mail', J(v && v.suivi));
+  });
   await essaie('I', async () => {
     base.clear();
     base.set(`${A}|vc_ventes`, { ventes: { '70030': venteAEnvoyer('70030', { suivi: 'XW400000001TS', transporteur: 'Chronopost' }), '70031': venteAEnvoyer('70031', { suivi: 'XW400000002TS', transporteur: 'Chronopost' }) } });
@@ -260,7 +267,7 @@ const email = (sujet, corps) => ({ messageId: `<vc-exp-${++n}@banc>`, from: FROM
     base.set(`${A}|vc_ventes`, { ventes: { '70040': venteAEnvoyer('70040') } });
     await envoyer(email('Il vous reste 6 jours pour expédier votre vente (#70040)', 'Expédiez votre article avant le lundi 21 décembre, ou votre vente sera automatiquement annulée.\nRef : 70040'));
     dit(!RG.expeditionVc(ventes()['70040']).prouvee && RG.aExpedierVc(ventes()['70040']), 'R1 le rappel « il vous reste … pour expédier » ne dit jamais « envoyée »', J(ventes()['70040'].expedieEmail || null));
-    dit(X && !X.estSujetExpeditionVc('Pensez à expédier votre article (#70040)') && !X.estSujetExpeditionVc('Votre vente a été annulée (#70040)') && X.estSujetExpeditionVc('Your item has been shipped (#70040)'), 'R2 un rappel ou une annulation ne sont pas une expédition ; l’anglais est lu', '');
+    dit(X && !X.estSujetExpeditionVc('Pensez à expédier votre article (#70040)') && !X.estSujetExpeditionVc('Votre vente a été annulée (#70040)') && !X.estSujetExpeditionVc('Commande annulée : votre article a été envoyé trop tard (#70040)') && !X.estSujetExpeditionVc('Votre article a été expédié et livré (#70040)') && X.estSujetExpeditionVc('Your item has been shipped (#70040)'), 'R2 un rappel ou une annulation ne sont pas une expédition ; l’anglais est lu', '');
     const avant = J(ventes());
     const r = await envoyer(exp('70040'), { lectureKO: 'vc_ventes' });
     dit(r.code === 503 && J(ventes()) === avant, 'R3 lecture de vc_ventes ratée ⇒ 503, rien écrit', String(r.code));

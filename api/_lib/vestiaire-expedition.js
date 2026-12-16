@@ -29,7 +29,7 @@ const plat = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]
 // L'envoi CONSTATÉ (sujet, sans accents, minuscules).
 const SUJET_ENVOI = /\b(?:a (?:bien )?ete (?:expedie|envoye|depose|remis|pris en charge)e?s?|(?:est|sont) (?:bien )?(?:en route|en chemin|parti)e?s?|expedition confirmee|envoi confirme|(?:has|have) been (?:shipped|sent|dispatched|dropped off)|was (?:shipped|sent|dispatched)|(?:is|are) on (?:its|their|the) way|shipment confirmed|you(?:'ve| have)? shipped)\b/;
 // Ce qui n'est PAS un envoi constaté : un rappel, une condition, une étape d'après (annulation, retour, livraison).
-const SUJET_PAS_ENVOI = /\b(?:expediez|expedier|il (?:vous|te) reste|avant le|n'oubliez|pensez a|rappel|reminder|remember|ship by|annul|cancel|rembours|refund|retour|return|livre|delivered|authentifi|litige)\b/;
+const SUJET_PAS_ENVOI = /\b(?:expediez|expedier|il (?:vous|te) reste|avant le|n'oubliez|pensez a|rappel|reminder|remember|ship by|annul\w*|cancel\w*|rembours\w*|refund\w*|retour\w*|return\w*|livre\w*|deliver\w*|authentifi\w*|litige\w*)\b/;
 
 export function estSujetExpeditionVc(sujet) {
   const s = plat(sujet).replace(/^\s*(?:tr|fwd?|re)\s*:\s*/, '');
