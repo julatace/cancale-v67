@@ -114,7 +114,7 @@ export function FiltrePlateformes({ ecran, options, valeur, onChange, className 
         if (o.pasLu) return (
           <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nom(o.cle) + ' ' + tr('fp.pasLu')}>
             <span className="n-ad-puce-pilule">
-              <LogoSite site={o.cle} taille={16}/>
+              <LogoSite site={o.cle} taille={16} serree/>
               {o.cle === 'ebay' ? null : nom(o.cle)}{' '}<span className="n-ad-puce-n">{tr('fp.pasLu')}</span>
             </span>
           </span>
@@ -125,7 +125,7 @@ export function FiltrePlateformes({ ecran, options, valeur, onChange, className 
           <Puce key={o.cle} className="n-ad-puce" presse={choisi} onClick={() => { if (!choisi) onChange(o.cle); }}
             attrs={{ 'data-fp-site': o.cle, 'data-fp-n': n != null ? String(n) : undefined, 'aria-label': n != null ? nom(o.cle) + ' · ' + n : nom(o.cle) }}>
             <span className="n-ad-puce-pilule">
-              {o.cle === TOUTES ? null : <LogoSite site={o.cle} taille={16}/>}
+              {o.cle === TOUTES ? null : <LogoSite site={o.cle} taille={16} serree/>}
               {o.cle === 'ebay' ? null : nom(o.cle)}
               {/* (26 nov.) Un espace entre le nom et le compte : le texte VU se lit « Toutes 5 », comme le nom « Toutes · 5 »
                   (axe label-content-name-mismatch : « Toutes5 » collé n'était pas dans le nom ; banc accessibilite, 390 px). */}
@@ -199,6 +199,9 @@ export function ouvrirFiltreSitesComptes(ecran, quoi) { try { window.dispatchEve
 
 const basculer = (liste, cle) => (liste.includes(cle) ? liste.filter((x) => x !== cle) : [...liste, cle]);
 
+// (15 déc., rendu-sites) Les nombres de la rangée s'écrivent comme ceux des segments (« En ligne 1 073 ») : séparateur des
+// milliers français (espace fine insécable). Les `data-*` gardent le nombre brut.
+const nFr = (n) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString('fr-FR') : String(n));
 export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites, comptes = [], choixComptes = [], onComptes, total = null, className = '', seulSansToutes = false, seulSansNombre = false }) {
   // (5 déc., Julien : « je veux que ça soit en haut de la page à chaque fois, vu qu'on voit bien le logo de chaque plate-forme »)
   // UNE rangée de puces : « Toutes », puis le LOGO de chaque site (son nombre ; plusieurs se cochent), puis « Comptes » à droite
@@ -217,6 +220,14 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
   if (ensemble) { sites = []; choixSites = []; }
   const valComptes = !choixComptes.length ? tr('fsc.tous') : choixComptes.length === 1 ? (((comptes || []).find((x) => x.cle === choixComptes[0]) || {}).libelle || tr('fsc.nComptes', { n: 1 })) : tr('fsc.nComptes', { n: choixComptes.length });
   const nT = Number.isFinite(total) ? total : null;
+  const sommeSites = sites.reduce((n, o) => n + (!o.pasLu && Number.isFinite(Number(o.n)) ? Number(o.n) : 0), 0);
+  const plusieurs = Number.isFinite(nT) && sites.filter((o) => !o.pasLu).length > 1 && sommeSites > nT;
+  // La ligne s'aligne sur les pilules : elle reprend le retrait de la rangée (il change d'un écran à l'autre).
+  const [retrait, setRetrait] = React.useState(null);
+  React.useLayoutEffect(() => {
+    if (!plusieurs || !ref.current) return;
+    try { const r = getComputedStyle(ref.current).paddingLeft; if (r !== retrait) setRetrait(r); } catch (_) { /* rien */ }
+  });
   const unSeul = sites.length === 1 && !sites[0].pasLu && (seulSansToutes || !choixSites.length || choixSites[0] === sites[0].cle);
   // (8 déc., onglets v3 — « rien ne bouge ») Achats : tant que les nombres ne sont pas lus, la rangée garde sa place mais ne se montre pas
   // (« Toutes » puis la pilule seule, le nombre qui arrive : « Comptes » glissait de côté).
@@ -288,21 +299,21 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           {/* (8 déc., cases-fixes-2) Le nombre de « Toutes » a sa place dès la première image (3 chiffres, `n-fsc-n-toutes`) : il
               arrivait avec la lecture et élargissait la puce de 24 px sous le doigt (banc cases-fixes, Annonces, Ventes, Achats). */}
           {/* serrée : le nom accessible COMMENCE par le mot affiché (« Tous »), WCAG 2.5.3 — la barre dit déjà « sites » */}
-          <span className="n-ad-puce-pilule"><span className="n-fsc-nom">{tr('fsc.toutes')}</span><span className="n-fsc-court" aria-hidden="true">{tr('fsc.toutesCourt')}</span>{' '}<span className="n-ad-puce-n n-fsc-n-toutes" aria-hidden={nT == null ? 'true' : undefined}>{nT != null ? nT : '\u00a0'}</span></span>
+          <span className="n-ad-puce-pilule"><span className="n-fsc-nom">{tr('fsc.toutes')}</span><span className="n-fsc-court" aria-hidden="true">{tr('fsc.toutesCourt')}</span>{' '}<span className="n-ad-puce-n n-fsc-n-toutes" aria-hidden={nT == null ? 'true' : undefined}>{nT != null ? nFr(nT) : '\u00a0'}</span></span>
         </Puce>
         </>}
         {sites.map((o) => {
           if (o.pasLu) return (
             <span key={o.cle} className="n-ad-puce n-fp-paslu" data-fsc-site={o.cle} data-fsc-paslu="1" data-fp-site={o.cle} data-fp-paslu="1" role="note" aria-label={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}>
-              <span className="n-ad-puce-pilule" title={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n">—</span></span>
+              <span className="n-ad-puce-pilule" title={nomPlateforme(o.cle) + ' ' + tr('fp.pasLu')}><LogoSite site={o.cle} taille={16} serree/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{' '}<span className="n-ad-puce-n">—</span></span>
             </span>
           );
           const on = choixSites.includes(o.cle) || (unSeul && !choixSites.length);
           return (
             <Puce key={o.cle} className="n-ad-puce" presse={on} onClick={() => onSites(basculer(choixSites, o.cle))}
-              attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + o.n, title: nomPlateforme(o.cle), 'data-fsc-seul': unSeul && seulSansNombre ? '' : undefined }}>
+              attrs={{ 'data-fsc-site': o.cle, 'data-fp-site': o.cle, 'data-fsc-n': String(o.n), 'data-fp-n': String(o.n), 'aria-label': nomPlateforme(o.cle) + ' · ' + nFr(o.n), title: nomPlateforme(o.cle), 'data-fsc-seul': unSeul && seulSansNombre ? '' : undefined }}>
               {/* (13 déc., chiffres incohérents n° 22) `seulSansNombre` : un SEUL site, sa pilule ne redit pas le total que l'écran écrit déjà. */}
-              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16}/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{unSeul && seulSansNombre ? null : <>{' '}<span className="n-ad-puce-n n-fsc-n-site">{o.n}</span></>}</span>
+              <span className="n-ad-puce-pilule"><LogoSite site={o.cle} taille={16} serree/><span className="n-fsc-nom">{nomPlateforme(o.cle)}</span>{unSeul && seulSansNombre ? null : <>{' '}<span className="n-ad-puce-n n-fsc-n-site">{nFr(o.n)}</span></>}</span>
             </Puce>
           );
         })}
@@ -316,10 +327,13 @@ export function BarreSitesComptes({ ecran, sites = [], choixSites = [], onSites,
           </span>
         </Puce>
       </div>
+      {/* (15 déc., rendu-sites) Les nombres des sites dépassent celui de « Tous » quand un article est en ligne sur plusieurs
+          sites (il compte pour chacun ; « Tous » le compte une fois, `compterArticles`) : la rangée le dit, jamais un écart muet. */}
+      {plusieurs ? <p className="n-fsc-plusieurs" data-fsc-plusieurs={String(sommeSites - nT)} style={retrait ? { paddingInlineStart: retrait } : undefined}>{tr('site.plusieurs')}</p> : null}
       <Feuille ouverte={ouverte === 'comptes'} onFermer={() => setOuverte(null)} titre={tr('fsc.comptes')} detente="moitie" detentes={['moitie', 'pleine']} attrs={{ 'data-fsc-feuille': 'comptes' }}>
         <Groupe>
           <Rangee titre={tr('fsc.tousComptes')} fin={!choixComptes.length ? 'coche' : null} onClick={() => onComptes([])} attrs={{ 'data-fsc-choix': 'tous', 'aria-pressed': !choixComptes.length ? 'true' : 'false' }}/>
-          {comptes.map((c) => <Rangee key={c.cle} icone={c.site ? <LogoSite site={c.site} taille={22}/> : null} titre={c.libelle} valeur={String(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
+          {comptes.map((c) => <Rangee key={c.cle} icone={c.site ? <LogoSite site={c.site} taille={22}/> : null} titre={c.libelle} valeur={nFr(c.n)} fin={choixComptes.includes(c.cle) ? 'coche' : null}
             onClick={() => onComptes(basculer(choixComptes, c.cle))} attrs={{ 'data-fsc-compte': c.cle, 'data-fsc-n': String(c.n), 'aria-pressed': choixComptes.includes(c.cle) ? 'true' : 'false' }}/>)}
           {!comptes.length ? <Rangee titre={tr('fsc.aucunCompte')} indisponible attrs={{ 'data-fsc-aucun': '' }}/> : null}
         </Groupe>

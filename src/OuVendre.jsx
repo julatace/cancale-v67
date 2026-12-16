@@ -6,7 +6,7 @@
 import React from 'react';
 import { tr, monnaie, date as dateTr } from './i18n/index.js';
 import { useLangue } from './i18n/react.js';
-import MarquePlateforme from './plateformes/Marque.jsx';
+import { MarqueSite } from './plateformes/MarqueSite.jsx';   // (15 déc.) la marque unique
 import { ouVendre, centimesPrix, SOURCES_FRAIS, SEUIL_TAUX } from './ouVendre.js';
 import './design/ou-vendre.css';
 
@@ -61,7 +61,7 @@ export default function OuVendre({ prixDepart = null, sites, sansTitre = false }
         {R.lignes.map((l) => (
           <li key={l.site} className={'vrm-ov-site is-' + l.etat + (l.meilleur ? ' is-meilleur' : '')} data-ou-vendre-site={l.site} data-ou-vendre-etat={l.etat}
             data-ou-vendre-touche={l.cTouche == null ? '' : String(l.cTouche)} data-ou-vendre-frais={l.cFrais == null ? '' : String(l.cFrais)} data-ou-vendre-meilleur={l.meilleur ? '1' : undefined}>
-            <span className="vrm-ov-marque" aria-hidden="true"><MarquePlateforme site={l.site} taille={22} carre/></span>
+            <span className="vrm-ov-marque" aria-hidden="true"><MarqueSite site={l.site} taille={20}/></span>
             <span className="vrm-ov-txt">
               <span className="vrm-ov-nom">{NOMS[l.site]}</span>
               <span className="vrm-ov-sous" title={detailEstime(l)}>{sousLigne(l)}</span>

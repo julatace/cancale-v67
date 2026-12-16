@@ -30,8 +30,17 @@
   @keyframes n-ile-nait { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
   .n-ile[data-n-ile-phase="ouvert"] { width: var(--n-ile-l); height: var(--n-ile-h); border-radius: var(--n-ile-r);
     box-shadow: 0 14px 34px -10px var(--ile-ombre), 0 0 0 .5px color-mix(in srgb, var(--ile-encre) 7%, transparent);
-    transition: width var(--n-ile-rd) var(--n-ile-ressort), height var(--n-ile-rd) var(--n-ile-ressort), border-radius .45s var(--n-ile-doux), box-shadow .4s, opacity .18s linear, transform .35s var(--n-ile-doux); }
-  .n-ile[data-n-ile-phase="parti"] { opacity: 0; transform: scale(.85); }
+    transition: width var(--n-ile-rd) var(--n-ile-ressort), height var(--n-ile-rd) var(--n-ile-ressort), border-radius .45s var(--n-ile-doux), box-shadow .4s, opacity .28s ease .17s, transform .35s var(--n-ile-doux); }
+  .n-ile[data-n-ile-phase="parti"] { opacity: 0; transform: scale(.85); animation: none; }
+  /* (15 déc., revue-parfaite-a — revue B : « une pilule blanche vide en haut ») LA PILULE N'EST JAMAIS VIDE. Le contenu apparaît
+     0,17 s après la capsule et disparaît en 0,12 s quand elle se resserre (440 ms) : la pilule seule restait visible ~0,5 s, vide
+     (blanche en clair). La pilule suit désormais l'opacité de son contenu, au même temps : à la naissance elle se pose AVEC lui ; à la
+     fin, elle se resserre en s'effaçant avec lui. Le mouvement (ouverture au ressort, resserrement) ne change pas.
+     Banc : scripts/bancs/ile-jamais-vide.cjs. */
+  .n-ile[data-n-ile-phase="capsule"] { opacity: 0; animation: none; }
+  .n-ile[data-n-ile-phase="ouvert"] { animation: none; }
+  .n-ile[data-n-ile-phase="ferme"] { opacity: 0; animation: none; transition: width .44s var(--n-ile-doux), height .44s var(--n-ile-doux), border-radius .44s var(--n-ile-doux), box-shadow .3s, opacity .3s ease, transform .3s var(--n-ile-doux); }
+  .n-ile[data-n-ile-phase="ferme"] .n-ile-contenu { transition: opacity .3s ease, transform .3s, filter .3s; }
   .n-ile[data-n-ile-glisse] { transition: none; }
   /* Le contenu est posé à SA taille finale dès le départ (centré) : la pilule le découvre en s'ouvrant. */
   .n-ile-contenu { position: absolute; top: 0; left: 50%; width: var(--n-ile-l, 300px); margin-left: calc(var(--n-ile-l, 300px) / -2); box-sizing: border-box;
