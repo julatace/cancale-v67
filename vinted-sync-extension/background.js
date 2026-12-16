@@ -15,7 +15,7 @@
 
 // La version écrite DANS CE FICHIER (voir `viderTampon`) — égale au manifeste
 // dans le zip livré (`audit-extension-zip.cjs`). À monter avec lui.
-const CODE_VERSION = '5.664.0';
+const CODE_VERSION = '5.665.0';
 
 // ══════════════════════════════════════════════════════════════════════════
 // LE CODE QUI TOURNE N'ÉTAIT PAS CELUI QUE LE MANIFESTE ANNONCE (11 octobre)
@@ -57420,6 +57420,107 @@ async function supprimeLbcDepuisApp(msg) {
     if (ouvert && ouvert.id != null) { try { await chrome.tabs.remove(ouvert.id); } catch (_) {} }
   }
 }
+// <repub-grille-lbc-regle> — LA MÊME RÈGLE DANS L'APP ET L'EXTENSION (15 déc., `lbcgrille`) ; ne pas réécrire à la main d'un côté.
+const GRILLE_LBC_MAX_QUESTIONS = 40;
+const GRILLE_LBC_MAX_CHOIX = 1500;
+const GRILLE_LBC_CLE = /^[a-z][a-z0-9_]{0,59}$/;
+const grilleTexte = (v, max) => { const t = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return t && t.length <= max && !/[<>\u0000-\u001f]/.test(t) ? t : ''; };
+// La configuration du dépôt (objet ou texte JSON) ⇒ { questions: [{ cle, libelle, obligatoire, choix: [{ id, label }] }] },
+// ou null (forme inconnue : la grille n'est pas lue, rien ne sera supprimé sur elle).
+function grilleDepotLbc(config) {
+  let o = config;
+  if (typeof o === 'string') { try { o = JSON.parse(o); } catch (_) { return null; } }
+  const items = o && typeof o === 'object' && o.definitions && Array.isArray(o.definitions.items) ? o.definitions.items : null;
+  if (!items) return null;
+  const questions = [];
+  for (const it of items.slice(0, 400)) {
+    if (!it || typeof it !== 'object' || it.type !== 'ITEM_TYPE_QUESTION') continue;
+    const am = it.answer_modelization && typeof it.answer_modelization === 'object' ? it.answer_modelization : {};
+    const rep = am.representation && typeof am.representation === 'object' ? am.representation : {};
+    if (rep.codec_type !== 'CODEC_TYPE_ATTRIBUTES') continue;              // titre, texte, prix, photos : la copie les porte
+    const dec = it.decoration && typeof it.decoration === 'object' ? it.decoration : {};
+    if (!/SELECT/.test(String(dec.visual_representation || ''))) continue; // un menu de Leboncoin ; caché, bascule, don : non
+    const cle = String(rep.associated_key || '');
+    const libelle = grilleTexte(dec.label, 80);
+    const brut = am.multiple_answers && Array.isArray(am.multiple_answers.choices) ? am.multiple_answers.choices : null;
+    if (!GRILLE_LBC_CLE.test(cle) || !libelle || !brut) continue;
+    const choix = [];
+    for (const c of brut.slice(0, GRILLE_LBC_MAX_CHOIX)) {
+      const id = grilleTexte(c && c.identifier, 80), label = grilleTexte(c && c.label, 80);
+      if (id && label && !choix.some((x) => x.id === id)) choix.push({ id, label });
+    }
+    if (!choix.length || questions.some((q) => q.cle === cle)) continue;
+    questions.push({ cle, libelle, obligatoire: !!(it.static_rules && typeof it.static_rules === 'object' && it.static_rules.mandatory), choix });
+    if (questions.length >= GRILLE_LBC_MAX_QUESTIONS) break;
+  }
+  return { questions };
+}
+// La grille + les attributs de l'annonce d'origine + SES réponses ({ [cle]: identifiant }) ⇒
+//   { remplie: [{ cle, champ, option, id }], manque: [{ cle, libelle, obligatoire, choix, raison }] }.
+// `manque` non vide ⇒ rien n'est supprimé (le panneau demande). Une réponse hors grille n'est jamais posée.
+function remplirGrilleLbc(grille, attributs, reponses) {
+  const qs = grille && Array.isArray(grille.questions) ? grille.questions : [];
+  const attrs = (Array.isArray(attributs) ? attributs : []).filter((a) => a && typeof a === 'object' && GRILLE_LBC_CLE.test(String(a.key || '')));
+  const rep = reponses && typeof reponses === 'object' && !Array.isArray(reponses) ? reponses : {};
+  const remplie = [], manque = [];
+  for (const q of qs) {
+    let c = null, raison = '';
+    if (Object.prototype.hasOwnProperty.call(rep, q.cle) && String(rep[q.cle] == null ? '' : rep[q.cle]) !== '') {
+      c = q.choix.find((x) => x.id === String(rep[q.cle])) || null;
+      if (!c) raison = 'reponse';                                            // une réponse qui n'est pas une option : refusée
+    } else {
+      const a = attrs.find((x) => String(x.key) === q.cle);
+      if (a) {
+        const parId = q.choix.find((x) => x.id === String(a.value == null ? '' : a.value));
+        const lib = grilleTexte(a.value_label, 80);
+        const parLib = lib ? q.choix.filter((x) => x.label === lib) : [];
+        c = parId || (parLib.length === 1 ? parLib[0] : null);
+        if (!c) raison = 'inconnue';                                         // la valeur de l'annonce n'est plus une option
+      } else raison = 'absente';
+    }
+    if (c) remplie.push({ cle: q.cle, champ: q.libelle, option: c.label, id: c.id });
+    else if (q.obligatoire || raison === 'reponse') manque.push({ cle: q.cle, libelle: q.libelle, obligatoire: !!q.obligatoire, choix: q.choix, raison });
+  }
+  return { remplie, manque };
+}
+// Les plages d'espacement proposées (secondes), toujours AU HASARD ; 15 s au moins (le plancher du fond).
+const ESPACEMENT_LOT_LBC = { court: [15, 40], moyen: [60, 180], long: [300, 600] };
+// n annonces ⇒ n-1 attentes (ms), au hasard dans la plage, jamais deux fois la même d'affilée. `hasard` : () => [0,1).
+function espacementLotLbc(plage, n, hasard) {
+  const p = ESPACEMENT_LOT_LBC[plage] || ESPACEMENT_LOT_LBC.court;
+  const h = typeof hasard === 'function' ? hasard : Math.random;
+  const out = [];
+  for (let i = 0; i < Math.max(0, Number(n) - 1); i++) {
+    let ms = 0;
+    for (let k = 0; k < 6; k++) { ms = Math.round((p[0] + h() * (p[1] - p[0])) * 1000); if (!out.length || ms !== out[out.length - 1]) break; }
+    if (out.length && ms === out[out.length - 1]) ms = ms + (ms + 1000 <= p[1] * 1000 ? 1000 : -1000);
+    out.push(Math.min(p[1] * 1000, Math.max(p[0] * 1000, ms)));
+  }
+  return out;
+}
+// Où en est le lot : { total, faites, arretees, restantes: [ids jamais touchés], prochaineA } — `etat` = vrmLbcRepub.
+function progressionLotLbc(lot, etat) {
+  const ids = lot && Array.isArray(lot.ids) ? lot.ids.map(String) : [];
+  const e = etat && typeof etat === 'object' ? etat : {};
+  const depuis = Number(lot && lot.at) || 0;
+  const touche = (id) => e[id] && Number(e[id].at || 0) >= depuis;
+  const faites = ids.filter((id) => touche(id) && e[id].etape === 'fait').length;
+  const arretees = ids.filter((id) => touche(id) && ['refuse', 'incertain', 'a-remettre'].includes(e[id].etape)).length;
+  const restantes = ids.filter((id) => !touche(id));
+  return { total: ids.length, faites, arretees, restantes, prochaineA: lot && lot.fini !== true && Number(lot.prochaineA) > 0 ? Number(lot.prochaineA) : null };
+}
+// La copie ⇒ la fiche, aux noms de champs de la fiche « En attente » (un seul modèle d'article) + TOUS les attributs du site.
+function ficheRepubLbc(copie, remplie) {
+  const c = copie && typeof copie === 'object' ? copie : {};
+  const opt = (re) => { const x = (Array.isArray(remplie) ? remplie : []).find((r) => re.test(r.cle)); return x ? x.option : ''; };
+  return {
+    titre: String(c.titre || ''), description: String(c.description || ''), categorie: String(c.categorie || ''),
+    marque: opt(/brand/), taille: opt(/size/), etat: opt(/condition/), couleurs: opt(/colou?r/) ? [opt(/colou?r/)] : [],
+    prix: Number.isFinite(Number(c.prix)) ? Number(c.prix) : null,
+    attributs: (Array.isArray(remplie) ? remplie : []).map((r) => ({ cle: r.cle, champ: r.champ, option: r.option, id: r.id })),
+  };
+}
+// </repub-grille-lbc-regle>
 // ══════════════════════════════════════════════════════════════════════════
 // 5.539 (`lbcrepublier`, 4 déc.) — REPUBLIER SUR LEBONCOIN, SUR SON CLIC
 // ══════════════════════════════════════════════════════════════════════════
@@ -57487,9 +57588,12 @@ const RAISONS_REPUB_LBC = {
   'vendue': "cette annonce est vendue sur Leboncoin — rien n'est supprimé",
   'deux-lbc': "une autre annonce Leboncoin porte ce N° — VRM ne choisit pas, rien n'est supprimé",
   'lecture-lbc': "je n'ai pas pu relire l'annonce sur Leboncoin (garde un onglet leboncoin.fr ouvert sur ce compte) — rien n'est supprimé",
+  // 5.662 (`lbcgrille`) : la grille du dépôt de SA catégorie, lue chez Leboncoin AVANT toute suppression.
+  'grille-lecture': "je n'ai pas pu lire chez Leboncoin les critères de sa catégorie — rien n'est supprimé",
+  'grille': "un critère obligatoire de sa catégorie n'est pas sûr — réponds dans le panneau, rien n'est supprimé",
 };
 // 1. LA COPIE (lecture seule). Rend { ok, copie } ou { ok: false, code, raison, manque? }.
-async function copieRepubLbc(id) {
+async function copieRepubLbc(id, reponses) {
   const rows = await sbGet(`app_data?id=eq.lbc_listings&select=a:data->items->"${id}"`);
   if (rows === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
   const ad = rows[0] && rows[0].a;
@@ -57506,7 +57610,7 @@ async function copieRepubLbc(id) {
   // 5.640 (`lbcrepubseul`) : AUCUNE SOURCE VINTED (« Vinted n'est pas la plateforme principale des autres vendeurs », 19 nov.)
   //    ⇒ la copie se prend sur l'annonce Leboncoin ELLE-MÊME, relue sur Leboncoin. `null` = son N° est connu de Vinted :
   //    la source Vinted existe, le chemin d'avant décide (inchangé).
-  if (!items.length) { const seule = await copieRepubLbcSeule(id, ad, compte, cles[0] || ''); if (seule) return seule; }
+  if (!items.length) { const seule = await copieRepubLbcSeule(id, ad, compte, cles[0] || '', reponses); if (seule) return seule; }
   if (!cles.length) return { ok: false, code: 'sans-numero', raison: RAISONS_REPUB_LBC['sans-numero'] };
   if (items.length !== 1) return { ok: false, code: items.length ? 'plusieurs' : 'pas-sur-vinted', raison: RAISONS_REPUB_LBC[items.length ? 'plusieurs' : 'pas-sur-vinted'] };
   const it = items[0];
@@ -57568,6 +57672,11 @@ function copieDepuisAnnonceLbc(texte, id, compte) {
   const urls = Array.isArray(im.urls_large) && im.urls_large.length ? im.urls_large : (Array.isArray(im.urls) ? im.urls : []);
   const photos = [...new Set(urls.map(String).filter((u) => LBC_HOTE_PHOTO.test(u)))].slice(0, 20);
   const categorie = texteCourtLbc(o.category_name, 80);
+  // 5.662 (`lbcgrille`) : l'identifiant de SA catégorie (la grille se lit dessus) et TOUS ses attributs (clé, identifiant,
+  //    libellé de Leboncoin) — plus seulement six critères : une console, un meuble, un vélo gardent les leurs.
+  const categorieId = /^\d{1,5}$/.test(String(o.category_id == null ? '' : o.category_id)) ? String(o.category_id) : '';
+  const attributs = (Array.isArray(o.attributes) ? o.attributes : []).slice(0, 60).filter((a) => a && typeof a === 'object' && GRILLE_LBC_CLE.test(String(a.key || '')))
+    .map((a) => ({ key: String(a.key), value: texteCourtLbc(a.value, 80), value_label: texteCourtLbc(a.value_label, 80) })).filter((a) => a.value || a.value_label);
   if (!titre) manque.push('titre');
   if (!description.trim()) manque.push('description');
   if (!(Number.isFinite(prix) && prix >= 1)) manque.push('prix');
@@ -57576,7 +57685,7 @@ function copieDepuisAnnonceLbc(texte, id, compte) {
   if (manque.length) return { ok: false, manque };
   const loc = o.location && typeof o.location === 'object' ? o.location : {};
   const ville = texteCourtLbc([loc.city, loc.zipcode].filter(Boolean).join(' '), 80);
-  return { ok: true, titre: titre.slice(0, 200), description: description.slice(0, 8000), prix, photos, categorie, criteres: criteresDepuisAttributsLbc(o.attributes), ville };
+  return { ok: true, titre: titre.slice(0, 200), description: description.slice(0, 8000), prix, photos, categorie, categorieId, attributs, pro: !!(o.owner && o.owner.type === 'pro'), criteres: criteresDepuisAttributsLbc(o.attributes), ville };
 }
 // Les clés d'IDENTITÉ d'une annonce Leboncoin (sans le titre) : `adRefKeys` moins le « n°… » / « VRM-… » du titre.
 function clesIdentiteLbc(ad, liens, mk) {
@@ -57589,7 +57698,7 @@ function clesIdentiteLbc(ad, liens, mk) {
   return keys;
 }
 // `null` : le N° est connu d'une fiche Vinted — la source Vinted existe, le chemin d'avant décide (inchangé).
-async function copieRepubLbcSeule(id, ad, compte, cle) {
+async function copieRepubLbcSeule(id, ad, compte, cle, reponses) {
   const main = await lireMain(['vinted_annonce_numeros', 'vinted_pairs_lost', 'vrm_ville', 'vrm_lbc_liens', 'vrm_numerotation']);
   if (main === null) return { ok: false, code: 'lecture', raison: "la base VRM n'a pas répondu — rien n'est supprimé" };
   const numeros = main.vinted_annonce_numeros || {};
@@ -57615,11 +57724,26 @@ async function copieRepubLbcSeule(id, ad, compte, cle) {
   if (!l || !l.ok) return { ok: false, code: 'lecture-lbc', raison: `${RAISONS_REPUB_LBC['lecture-lbc']} (${String((l && l.code) || 'muet').slice(0, 30)})` };
   const c = copieDepuisAnnonceLbc(l.annonce, id, compte);
   if (!c.ok) return { ok: false, code: 'copie-incomplete', manque: c.manque, raison: `${RAISONS_REPUB_LBC['copie-incomplete']} (manque : ${c.manque.join(', ')})` };
+  // 5.662 (`lbcgrille`) : LA GRILLE DE SA CATÉGORIE, lue chez Leboncoin (jamais devinée), AVANT toute suppression. Chaque
+  //    critère prend l'option de l'annonce d'origine (son identifiant) ou SA réponse ; un critère obligatoire pas sûr ⇒ rien
+  //    n'est supprimé, la question part au panneau avec les options de Leboncoin. Compte pro : la grille pro n'est pas
+  //    mesurée ⇒ le dépôt dit le champ qui manque, comme en 5.640.
+  let grille = null;
+  if (!c.pro) {
+    if (!c.categorieId) return { ok: false, code: 'copie-incomplete', manque: ['categorie'], raison: `${RAISONS_REPUB_LBC['copie-incomplete']} (manque : categorie)` };
+    const lg = await lbcLecture(compte, 'grille', c.categorieId);
+    const g = lg && lg.ok ? grilleDepotLbc(lg.grille) : null;
+    if (!g) return { ok: false, code: 'grille-lecture', raison: `${RAISONS_REPUB_LBC['grille-lecture']} (${String((lg && (lg.code || (lg.ok ? 'forme' : ''))) || 'muet').slice(0, 30)})` };
+    const r = remplirGrilleLbc(g, c.attributs, reponses);
+    if (r.manque.length) return { ok: false, code: 'grille', raison: `${RAISONS_REPUB_LBC.grille} (${r.manque.map((q) => q.libelle).join(', ')})`, titre: c.titre, questions: r.manque.slice(0, 8).map((q) => ({ cle: q.cle, libelle: q.libelle, choix: q.choix.slice(0, GRILLE_LBC_MAX_CHOIX) })) };
+    grille = r.remplie;
+  }
   const numero = cle || '';
   const images = (Array.isArray(ad.images) ? ad.images : []).map(String).filter((u) => /^https:\/\//i.test(u)).slice(0, 20);
   return { ok: true, copie: {
     lbcId: String(id), compte, source: 'lbc', vintedId: '', numero, ref: numero ? 'VRM-' + numero : '',
     titre: c.titre, description: c.description, prix: c.prix, photos: c.photos, categorie: c.categorie, criteres: c.criteres,
+    ...(grille ? { categorieId: c.categorieId, grille, fiche: ficheRepubLbc(c, grille) } : {}),
     ville: String(main.vrm_ville || '').trim() || c.ville,
     lbc: { titre: String(ad.subject || ad.title || '').slice(0, 200), prix: ad.price != null && Number.isFinite(Number(ad.price)) ? Number(ad.price) : null, images, url: /^https:\/\/(?:www\.)?leboncoin\.fr\//i.test(String(ad.url || '')) ? String(ad.url) : '' },
     at: new Date().toISOString(),
@@ -57647,6 +57771,9 @@ async function deposerCopieLbc(copie) {
     category: copie.categorie, marque: cr.marque || '', taille: cr.taille || '', etat: cr.etat || '', couleur: cr.couleur || '', photos: copie.photos.slice(0, 20),
     aDescription: true, ville: copie.ville || '', source: 'lbc', publier: true };
   if (copie.criteres) ad.criteres = Object.assign({}, copie.criteres);
+  // 5.662 (`lbcgrille`) : chaque critère de la grille, au libellé EXACT du champ et de l'option de Leboncoin (lbc.js les pose
+  //    et ne publie pas tant qu'un seul manque).
+  if (Array.isArray(copie.grille) && copie.grille.length) ad.grille = copie.grille.slice(0, GRILLE_LBC_MAX_QUESTIONS).map((g) => ({ cle: g.cle, champ: g.champ, option: g.option }));
   try { await chrome.storage.local.set({ vrmPendingAd: { ad, at: Date.now() } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
   let tab = null;
   try { tab = await chrome.tabs.create({ url: 'https://www.leboncoin.fr/deposer-une-annonce', active: true }); } catch (_) { tab = null; }
@@ -57673,6 +57800,18 @@ async function republierLbcLot(msg) {
   const ids = [...new Set((Array.isArray(msg && msg.ids) ? msg.ids : []).map(String))].filter((x) => /^\d{6,12}$/.test(x));
   if (!ids.length) return { accepte: false, code: 'invalide', raison: 'aucune annonce choisie' };
   if (ids.length > LBC_REPUB_MAX_TOUCHER) return { accepte: false, code: 'trop', raison: `${LBC_REPUB_MAX_TOUCHER} annonces au plus par toucher (le plafond des suppressions de l'heure)` };
+  // 5.662 (`lbcgrille`) : SON espacement (une plage, toujours au hasard) et SES réponses aux critères demandés
+  //    ({ [id]: { [clé]: identifiant d'option } } — revérifiées contre la grille relue, jamais posées telles quelles).
+  const espacement = Object.prototype.hasOwnProperty.call(ESPACEMENT_LOT_LBC, String(msg && msg.espacement)) ? String(msg.espacement) : 'court';
+  const reponses = {};
+  if (msg && msg.reponses && typeof msg.reponses === 'object' && !Array.isArray(msg.reponses)) {
+    for (const id of ids) {
+      const r = msg.reponses[id];
+      if (!r || typeof r !== 'object' || Array.isArray(r)) continue;
+      const x = {}; for (const [k, v] of Object.entries(r).slice(0, GRILLE_LBC_MAX_QUESTIONS)) if (GRILLE_LBC_CLE.test(k) && /^[^<>\u0000-\u001f]{1,80}$/.test(String(v == null ? '' : v))) x[k] = String(v);
+      if (Object.keys(x).length) reponses[id] = x;
+    }
+  }
   if (!msg || msg.confirme !== true) return { accepte: false, code: 'confirmation', raison: "la republication n'a pas été confirmée — rien n'est parti" };
   if (LBC_REPUB_EN_VOL) return { accepte: false, code: 'en-cours', raison: 'une republication Leboncoin est déjà en cours — une à la fois' };
   LBC_REPUB_EN_VOL = true;
@@ -57690,11 +57829,12 @@ async function republierLbcLot(msg) {
       const items = (rows && rows[0] && rows[0].items) || {};
       return { accepte: false, code: 'sans-retour', confirmation: confirmationRepubLbc(ids.map((id) => ({ id, titre: String((items[id] && (items[id].subject || items[id].title)) || '').slice(0, 80), numero: '' }))), raison: 'Republier supprime l’annonce : confirme d’abord — rien n’est parti.' };
     }
-    try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: Date.now(), ids, fini: false } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
+    const lotAt = Date.now();
+    try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: lotAt, ids, fini: false, espacement } }); } catch (_) { return { accepte: false, code: 'stockage', raison: RAISON_STOCKAGE }; }
     lance = true;
-    const run = republierLbcSuite(ids).finally(async () => {
+    const run = republierLbcSuite(ids, { espacement, reponses, lotAt }).finally(async () => {
       LBC_REPUB_EN_VOL = false;
-      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: Date.now(), ids, fini: true } }); } catch (_) {}
+      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: lotAt, ids, fini: true, espacement } }); } catch (_) {}
       try { notifierApp({ type: 'maj', quoi: 'lbc' }); } catch (_) {}
     });
     if (msg.attendre === true) return await run;
@@ -57702,22 +57842,30 @@ async function republierLbcLot(msg) {
     return { accepte: true, etape: 'lance', ids };
   } finally { if (!lance) LBC_REPUB_EN_VOL = false; }
 }
-async function republierLbcSuite(ids) {
+async function republierLbcSuite(ids, opts) {
+  const o = opts || {};
   const resultats = [];
+  // SON ordre (celui des ids, l'ordre où il les a cochées), et un espacement AU HASARD dans SA plage (jamais deux fois le même).
+  const attentes = espacementLotLbc(o.espacement || 'court', ids.length);
   for (let i = 0; i < ids.length; i++) {
     let r;
-    try { r = await republierUneLbc(ids[i]); } catch (_) { r = { id: ids[i], etape: 'incertain', raison: "la republication a été coupée — regarde l'annonce sur Leboncoin" }; await majRepubLbc(ids[i], { etape: 'incertain', raison: r.raison }).catch(() => {}); }
+    try { r = await republierUneLbc(ids[i], (o.reponses || {})[ids[i]]); } catch (_) { r = { id: ids[i], etape: 'incertain', raison: "la republication a été coupée — regarde l'annonce sur Leboncoin" }; await majRepubLbc(ids[i], { etape: 'incertain', raison: r.raison }).catch(() => {}); }
     resultats.push(r);
     // Tout ce qui n'est pas « fait » arrête le lot : la suivante n'est pas touchée (plafond, compte, contrôle… elle échouerait pareil).
     if (r.etape !== 'fait') break;
-    if (i < ids.length - 1) await lbcRepubPause(LBC_REPUB_PAUSE_MS[0] + Math.floor(Math.random() * (LBC_REPUB_PAUSE_MS[1] - LBC_REPUB_PAUSE_MS[0])));
+    if (i < ids.length - 1) {
+      // Le compteur du panneau dit l'heure de la prochaine (« prochaine vers 14:32 ») : rangée avec le lot.
+      try { await chrome.storage.local.set({ [LBC_REPUB_LOT]: { at: o.lotAt || Date.now(), ids, fini: false, espacement: o.espacement || 'court', prochaineA: Date.now() + attentes[i] } }); } catch (_) {}
+      await lbcRepubPause(attentes[i]);
+    }
   }
   return { accepte: true, etape: resultats.length === ids.length && resultats.every((x) => x.etape === 'fait') ? 'fait' : 'arret', resultats };
 }
-async function republierUneLbc(id) {
+async function republierUneLbc(id, reponses) {
   // 1. LA COPIE, D'ABORD — sans elle, rien n'est supprimé.
-  const c = await copieRepubLbc(id);
-  if (!c.ok) { await majRepubLbc(id, { etape: 'refuse', code: c.code, raison: c.raison }); return { id, etape: 'refuse', code: c.code, raison: c.raison }; }
+  const c = await copieRepubLbc(id, reponses);
+  // 5.662 : une question de la grille (critère obligatoire pas sûr) reste avec l'annonce pour le panneau.
+  if (!c.ok) { await majRepubLbc(id, { etape: 'refuse', code: c.code, raison: c.raison, questions: c.code === 'grille' && Array.isArray(c.questions) ? c.questions : null, titreQ: c.code === 'grille' ? String(c.titre || '').slice(0, 120) : null }); return { id, etape: 'refuse', code: c.code, raison: c.raison, ...(c.questions ? { questions: c.questions } : {}) }; }
   const copie = c.copie;
   // 2. Deux places dans l'heure du compte (la suppression et la remise), essayées sans rien prendre.
   const pl = await compterAction('lbc:' + copie.compte, ACTIONS_MAX_HEURE, 2, true);
@@ -57726,7 +57874,7 @@ async function republierUneLbc(id) {
     await majRepubLbc(id, { etape: 'refuse', code: 'plafond', raison }); return { id, etape: 'refuse', code: 'plafond', raison };
   }
   // LA COPIE EST RANGÉE AVANT LA SUPPRESSION, puis RELUE (un worker tué juste après la suppression la retrouve : « à remettre »).
-  try { await majRepubLbc(id, { etape: 'copie', copie, code: null, raison: null }); } catch (_) { return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
+  try { await majRepubLbc(id, { etape: 'copie', copie, code: null, raison: null, questions: null }); } catch (_) { return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
   const rel = await lireRepubLbc();
   if (!rel || !rel[id] || !rel[id].copie || rel[id].copie.numero !== copie.numero) { await majRepubLbc(id, null).catch(() => {}); return { id, etape: 'refuse', code: 'stockage', raison: RAISON_STOCKAGE }; }
   await majRepubLbc(id, { etape: 'suppression' });
@@ -57834,7 +57982,13 @@ async function remettreCopieSeuleLbc(id, copie, aRemettre) {
 async function etatRepubLbc() {
   const x = await lireRepubLbc();
   if (x === null) return { ok: false };
-  return { ok: true, enCours: LBC_REPUB_EN_VOL, annonces: Object.entries(x).map(([id, e]) => ({ id, etape: e.etape, numero: e.copie ? e.copie.numero : '', titre: e.copie ? (e.copie.lbc.titre || e.copie.titre) : '', raison: e.raison || '', at: e.at })).sort((a, b) => b.at - a.at).slice(0, 20) };
+  // 5.662 : le COMPTEUR du lot (faites / total, prochaine vers…) et les annonces jamais touchées (« Reprendre », SON toucher :
+  //    rien n'est relancé tout seul après un réveil du service).
+  let lot = null; try { lot = (await chrome.storage.local.get(LBC_REPUB_LOT))[LBC_REPUB_LOT] || null; } catch (_) { lot = null; }
+  const prog = lot && Array.isArray(lot.ids) ? progressionLotLbc(lot, x) : null;
+  const coupe = !!(prog && lot.fini !== true && !LBC_REPUB_EN_VOL);
+  return { ok: true, enCours: LBC_REPUB_EN_VOL, lot: prog ? { total: prog.total, faites: prog.faites, arretees: prog.arretees, restantes: prog.restantes, prochaineA: LBC_REPUB_EN_VOL ? prog.prochaineA : null, coupe, espacement: lot.espacement || 'court', at: Number(lot.at) || 0 } : null,
+    annonces: Object.entries(x).map(([id, e]) => ({ id, etape: e.etape, code: e.code || '', numero: e.copie ? e.copie.numero : '', titre: e.copie ? (e.copie.lbc.titre || e.copie.titre) : (e.titreQ || ''), raison: e.raison || '', at: e.at, ...(e.code === 'grille' && Array.isArray(e.questions) ? { questions: e.questions } : {}) })).sort((a, b) => b.at - a.at).slice(0, 20) };
 }
 async function remettreLbcCarte(msg, sender) {
   const o = ongletCarte(sender);
