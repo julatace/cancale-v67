@@ -16,6 +16,8 @@ import React, { useState, useMemo } from 'react';
 import { L } from '../libelles.js';
 import { etapeMotVc, vcVenteAnnulee, montantRecuVc, dateVenteVc, fraisVc, etatAnnonceVcBrut } from '../../api/_lib/vestiaire-regle.js';
 import { lignesDuReleve } from '../lignesReleve.js';   // (9 déc., lot ebay-chiffres) les lignes du relevé, une règle
+import { lireAutresSitesStats } from '../lectureAutresSites.js';   // (15 déc., lot vitesse-par-site) une lecture, deux lecteurs
+import VitesseParSiteCarte from '../VitesseSites.jsx';   // (15 déc., lot vitesse-par-site) le délai de vente d'un modèle, site par site
 import { datesMiseAutres, enLigneAutres, bilanSite, SITES_PARITE } from '../delaisSites.js';   // (4 déc., lot parite-app) Leboncoin et Vestiaire : délai, taux, ce qui part vite
 import { lbcListingsSession, lireBaseRelue, annonceLbcEnVente, annoncesLbcVendues, useProfilVendeur } from '../App.jsx';
 import { caAutresParJour, sommePlage, resumeFinaliseVestiaire } from '../caAutresParJour.js';   // (11 nov., parité) le finalisé des autres plateformes par jour
@@ -1285,29 +1287,8 @@ function LegendeBarres({ libelles }) {
 //   · Boost : `boostRentable` (src/boostRentable.js), annonces mises en ligne dans la période.
 // « Pas su » s'écrit « — » avec la raison ; une seule couleur d'accent : la
 // barre en cours et la taille la plus vendue (§7). Banc : stats-vitrine.
-// (4 déc., lot parite-app) LEBONCOIN ET VESTIAIRE : les lectures des dates de mise en ligne et du nombre en ligne.
-// Projetées (§4.4) ; une lecture ratée ⇒ `null` pour CE site (pas su), jamais une liste vide.
-async function lireAutresSitesStats() {
-  const ligne = (u) => lireBaseRelue(u).then((r) => (Array.isArray(r) ? (r[0] || {}) : null), () => null);
-  const [ls, lv, vl, vv] = await Promise.all([
-    lbcListingsSession().catch(() => null),
-    ligne(`${SUPABASE_URL}/rest/v1/app_data?id=eq.lbc_ventes&select=ventes:data->ventes`),
-    ligne(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_listings&select=items:data->items,cap:data->>capturedAt`),
-    ligne(`${SUPABASE_URL}/rest/v1/app_data?id=eq.vc_ventes&select=ventes:data->ventes`),
-  ]);
-  const lbcItems = ls && ls.items ? ls.items : null;
-  const lbcVentes = lv ? (lv.ventes || {}) : null;
-  const vcItems = vl ? (vl.items || {}) : null;
-  const vcVentes = vv ? (vv.ventes || {}) : null;
-  const dates = datesMiseAutres({ lbcVentes, lbcItems, vcVentes, vcItems });
-  const vendusLbc = lbcVentes ? annoncesLbcVendues(lbcVentes) : null;
-  const vendusVc = vcVentes ? new Set(Object.values(vcVentes).filter((v) => v && v.productId && !vcVenteAnnulee(v)).map((v) => String(v.productId))) : null;
-  const enLigne = enLigneAutres({
-    lbc: lbcItems && vendusLbc ? { items: lbcItems, lectures: ls.lectures || null, enVente: (ad) => annonceLbcEnVente(ad, vendusLbc) } : null,
-    vc: vl && vendusVc ? { lst: { items: vcItems, capturedAt: vl.cap || '' }, vendus: vendusVc, etat: etatAnnonceVcBrut } : null,
-  });
-  return { dates, enLigne };
-}
+// (4 déc., lot parite-app) Les lectures de Leboncoin et Vestiaire : déplacées TELLES QUELLES dans src/lectureAutresSites.js
+// (15 déc., lot vitesse-par-site) — la vitesse de vente par site (fiche, « Publier ailleurs ») lit les MÊMES dates.
 function useReleveStats() {
   const [releve, setReleve] = React.useState(lireReleveVentes);
   const [stock, setStock] = React.useState(lireStatsStock);
@@ -2359,6 +2340,8 @@ function StatsVitrine({ liveStats, panelOff, periode, onSaisirPrix = null, onGo 
       <MeilleuresSources owner={(AUTH.user && AUTH.user.id) || ''} Retour={FermeAuRetour} ici="argent"/>
       {/* (10 nov., lot BM) « Vitesse d'envoi » : lu dans `vrm_vitesse_envoi` (src/vitesseEnvoi.js), 30 jours. */}
       <VitesseEnvoi owner={(AUTH.user && AUTH.user.id) || ''}/>
+      {/* (15 déc., lot vitesse-par-site) « Délai de vente par site » : par modèle, d'après SES ventes (src/vitesseSites.js). */}
+      <VitesseParSiteCarte/>
       {/* (16 nov., lot aide-decision) « L'argent qui dort, par meuble » : lu dans `vrm_argent_dort` + les meubles du Stock (src/argentDort.js). */}
       <ArgentDort owner={(AUTH.user && AUTH.user.id) || ''}/>
       {/* (11 nov., lot sante-comptes) « Santé des comptes » : chaque compte Vinted, en forme ou à surveiller (src/SanteComptes.jsx). */}
