@@ -34,6 +34,7 @@
   .atv-lab { font-size: 13px; color: var(--n-encre-2); margin: 18px 0 8px; }
   .atv-note { font-size: 13px; color: var(--n-encre-2); text-align: center; margin: 18px 0 0; }
   .atv-note-gauche { text-align: left; margin: 0 0 16px; }
+  .atv-taille-sans { min-height: 44px; display: flex; align-items: center; margin: 0; }   /* (15 déc.) « Pas de taille » à la hauteur d'une valeur */
   .atv-dit { font-size: 14px; color: var(--n-encre); margin: 14px 0 0; }
 
   /* Pilules : la claire (le plein, une par écran) et la sombre. */

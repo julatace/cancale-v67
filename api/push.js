@@ -31,6 +31,7 @@
 //                                              une offre ou un message NOUVEAUX : des IDENTITÉS seulement
 //                                              ({ s, p, c, id }) ; chaque objet est RELU ici, une fois par
 //                                              objet, regroupé (_lib/push-capte.js)
+//   POST { action:'enligne', cle }          → (15 déc., ext. 5.656) un article préparé VU en ligne (_lib/enligne-notif.js)
 //   POST { action:'distance', id }          → (22 nov., ext. 5.436) un geste commandé À DISTANCE a son issue : la route
 //                                              RELIT `cmd_dist_{id}` de CE vendeur, une notification par issue (_lib/distance-notif.js)
 //   POST { action:'serveur', evenements }    → (28 nov., ext. 5.469, « Mode ordinateur allumé ») la veille de l'extension a vu
@@ -62,6 +63,7 @@ import { notifierPrixAchat } from './_lib/prix-achat-demande.js';
 import { notifierCapte } from './_lib/push-capte.js';
 import { notifierRetraitsEnRetard, notifierRetraitsBilan } from './_lib/retraits-retard-notif.js';
 import { notifierDistance } from './_lib/distance-notif.js';
+import { notifierEnLigneDuVendeur } from './_lib/enligne-notif.js';
 import { notifierServeur } from './_lib/push-serveur.js';
 
 // Ce que l'app montrera tel quel : pas de vocabulaire d'informaticien, et un
@@ -210,6 +212,13 @@ async function traiter(req, res) {
     // (11 nov., saisie rapide) « Vendu 80 € · N°124 : combien tu l'avais payée ? »
     if (body.action === 'distance') {
       const r = await notifierDistance(body.id);
+      res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
+      return;
+    }
+    // (15 déc., ext. 5.656) « N° 12 EN LIGNE SUR VINTED » : l'extension donne la CLÉ de la tâche « faite » ; la route RELIT la
+    // file de CE vendeur, refait le lien, une notification par article et par site (api/_lib/enligne-notif.js).
+    if (body.action === 'enligne') {
+      const r = await notifierEnLigneDuVendeur(body);
       res.status(r.status).json(r.status === 200 ? { ok: true, envoye: !!r.envoye, ...(r.raison ? { raison: r.raison } : {}) } : { erreur: r.raison });
       return;
     }

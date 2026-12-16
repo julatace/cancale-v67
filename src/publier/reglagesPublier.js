@@ -1,0 +1,73 @@
+// ═══════════════════════════════════════════════════════════════════════════
+// SES RÉGLAGES DE MISE EN LIGNE (15 déc. 2026, lot publier-prepare-robot — Julien : « tout doit être parfaitement accompagné »)
+// ═══════════════════════════════════════════════════════════════════════════
+// Une ligne synchronisée (`main.vrm_publier_reglages`, SYNC_KEYS : la même sur chaque appareil, lue par l'extension), écrite
+// sur SON toucher seulement (Réglages → Stock et rangement → Mise en ligne) :
+//   · `description` : SA description type, écrite une fois, avec {marque} {modèle} {taille} {état} {N°} — une globale et,
+//     s'il le veut, une par compte vendeur (`comptes['vinted:123']`). Posée sur chaque NOUVEL article dont la description est
+//     vide (src/publier/pretRobot.js `prPoserDescriptionType`) ; une description déjà écrite n'est jamais écrasée ;
+//   · `sites` : SES sites et comptes habituels ({ vinted: ['123'], leboncoin: ['lbc-id'] … }) : chaque article neuf est
+//     préparé pour eux par défaut (il décoche) — un compte restreint, suspendu ou absent n'est JAMAIS coché d'office ;
+//   · `brouillon` : « Brouillon d'abord » (éteint par défaut) : sur Vinted, l'article part en brouillon ; « Mettre en ligne »
+//     est SON toucher (VRM ou le robot), « en ligne » seulement VU.
+// La notification « N° 12 en ligne » est dans Réglages → Notifications (`push_prefs.enligne`, allumée par défaut).
+// Pur : aucune lecture, aucune écriture.
+// ═══════════════════════════════════════════════════════════════════════════
+export const CLE_PUBLIER_REGLAGES = 'vrm_publier_reglages';
+export const SITES_PUBLIER = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
+const s = (v) => String(v == null ? '' : v);
+
+// La ligne, toujours complète (forme fausse ⇒ le défaut : rien de coché, aucune description, brouillon éteint).
+export function lireReglagesPublier(v) {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const d = o.description && typeof o.description === 'object' ? o.description : {};
+  const comptes = {};
+  for (const [k, t] of Object.entries(d.comptes && typeof d.comptes === 'object' ? d.comptes : {}).slice(0, 60)) {
+    if (/^(vinted|leboncoin|vestiaire|ebay):[\w.@-]{1,64}$/.test(k) && typeof t === 'string' && t.trim()) comptes[k] = t.slice(0, 5000);
+  }
+  const sites = {};
+  for (const site of SITES_PUBLIER) {
+    const l = o.sites && Array.isArray(o.sites[site]) ? o.sites[site] : [];
+    const propres = [...new Set(l.map((x) => s(x).trim()).filter((x) => /^[\w.@-]{1,64}$/.test(x)))].slice(0, 20);
+    if (propres.length) sites[site] = propres;
+  }
+  return { v: 1, brouillon: o.brouillon === true, description: { global: typeof d.global === 'string' ? d.global.slice(0, 5000) : '', comptes }, sites };
+}
+
+// SA description type pour un article de ce site et de ce compte : celle du compte, sinon la globale, sinon ''.
+export function descriptionTypePour(reglages, site, compte) {
+  const R = lireReglagesPublier(reglages);
+  const k = `${s(site)}:${s(compte)}`;
+  return R.description.comptes[k] || R.description.global || '';
+}
+
+// Les sites cochés d'office pour un article neuf : ses habituels, MOINS tout compte qui ne peut pas recevoir l'article
+// (`exclus(site, compte)` ⇒ la raison : 'restreint' | 'suspendu' | 'absent' | '' ; « pas su » compte comme exclu).
+// Rend { coches: { site: compte }, ecartes: [{ site, compte, raison }] } — un écarté est DIT, jamais coché en silence.
+export function sitesParDefaut(reglages, exclus = () => '') {
+  const R = lireReglagesPublier(reglages);
+  const coches = {}, ecartes = [];
+  for (const [site, comptes] of Object.entries(R.sites)) {
+    for (const compte of comptes) {
+      let r = ''; try { r = s(exclus(site, compte)); } catch (_) { r = 'pas-su'; }
+      if (r) { ecartes.push({ site, compte, raison: r }); continue; }
+      if (!coches[site]) coches[site] = compte;   // un compte par site (le premier qu'il a rangé)
+    }
+  }
+  return { coches, ecartes };
+}
+
+// SON toucher : un réglage changé. Rend la nouvelle ligne (jamais un mélange avec une forme fausse).
+export function changerReglagePublier(v, quoi, valeur) {
+  const R = lireReglagesPublier(v);
+  if (quoi === 'brouillon') R.brouillon = valeur === true;
+  else if (quoi === 'description') R.description.global = s(valeur).slice(0, 5000);
+  else if (quoi === 'site') {
+    const { site, compte, coche } = valeur || {};
+    if (!SITES_PUBLIER.includes(site) || !/^[\w.@-]{1,64}$/.test(s(compte))) return R;
+    const l = new Set(R.sites[site] || []);
+    if (coche) l.add(s(compte)); else l.delete(s(compte));
+    if (l.size) R.sites[site] = [...l].slice(0, 20); else delete R.sites[site];
+  }
+  return lireReglagesPublier(R);
+}
