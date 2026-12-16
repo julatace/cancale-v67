@@ -6,6 +6,12 @@
 // (`SITES_DEPUIS`), chaque nouveauté DOIT avoir ses quatre traductions (scripts/audit-quoi-de-neuf.cjs).
 // Chargé avec src/nouveautes.js (à la demande), jamais au démarrage.
 export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
+  'fiche-sites-arbres': {
+    en: ['Tap each site’s categories', 'Category, condition, colour: pick from the site’s own list.'],
+    es: ['Categorías de cada sitio, con un toque', 'Categoría, estado, color: se elige en la lista del sitio.'],
+    it: ['Categorie di ogni sito, con un tocco', 'Categoria, condizioni, colore: si sceglie dall’elenco del sito.'],
+    de: ['Kategorien jeder Seite antippen', 'Kategorie, Zustand, Farbe: aus der Liste der Seite wählen.'],
+  },
   'repub-relie-par': {
     en: ['The robot says what links the No.', 'Watermark, photo, listing, e-mail or you: said on the listing.'],
     es: ['El robot dice qué vincula el N.º', 'Marca de agua, foto, anuncio, correo o tú: dicho en el anuncio.'],
