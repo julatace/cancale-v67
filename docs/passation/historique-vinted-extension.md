@@ -1663,3 +1663,16 @@ jusqu'en bas une fois.
 | capacité | fonction de l'extension | arrivée en | ce que l'app promet |
 |---|---|---|---|
 | `favorispilote` | `distFavorisPilote` | **5.560.0** (6 déc.) | Favoris pilotés depuis VRM : commande `favorisPilote` (pause, reprendre, arreter = les gestes de la fenêtre) ; l'envoi publié dans la présence (`favoris`) ; Messages → Favoris — `historique-favoris-messages.md` |
+
+## 16 déc. 2026 — « Valider » refusé ou sans réponse : la paire reste finissable (ext. 5.666)
+
+Défaut trouvé par une vérification indépendante de la 5.664 (`reprendreRepub`, branche « valider ») : quand la suppression de
+l'ancienne échouait pendant SA validation, la paire restait coincée — `envoi` jamais effacé au refus (403/429), SA validation
+(`publier`) jamais gardée au « peut-être » (5xx, pas de réponse). L'app proposait encore « Valider », l'extension refusait ;
+au 5xx l'ancienne pouvait être partie sans que le brouillon parte. Corrigé :
+- refus (403/429) : `envoi: null` — l'ancienne est toujours en ligne, le brouillon attend SA prochaine validation ;
+- « peut-être » (5xx, rien) : SA validation gardée (`publier: true, attente: false`) ⇒ le geste dit est « Reprendre », qui RELIT
+  l'ancienne : partie (404) ⇒ le brouillon en ligne ; toujours là ⇒ retirée d'abord, PUIS le brouillon ; relecture sans
+  réponse ⇒ rien ne part, la raison est dite. Jamais deux annonces en ligne pour une paire, jamais zéro.
+- l'app (`src/agir/BrouillonsAValider.jsx`) : un geste en vol (`envoi`) n'est plus « à valider » — la même règle que `etatRepub`.
+Preuve : `scripts/audit-repub-valider-refus.cjs` (10/10 ; 9 rouges sur `main` à a686f1e073 ; trois mutations attrapées).
