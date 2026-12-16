@@ -26,7 +26,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const MUT = process.env.MUTATION || '';
 let ok = 0, ko = 0;
 const dit = (c, m, d) => { if (c) { ok++; console.log('  ✅ ' + m); } else { ko++; console.log('  ❌ ' + m + (d !== undefined ? ' — ' + (typeof d === 'string' ? d : JSON.stringify(d)).slice(0, 600) : '')); } return c; };
-const ORDRE = ['photos', 'galerie', 'publier', 'scanner', 'relier', 'en-attente'];
+const ORDRE = ['photos', 'galerie', 'publier', 'articles', 'scanner', 'relier', 'depense', 'en-attente'];   // (15 déc.) + Mes articles (14 déc.) et Dépense (stats-achats-2)
 const pret = async (pg) => { await pg.waitForSelector('.vrm-main', { timeout: 40000 }).catch(() => {}); await pg.waitForTimeout(2600); };
 const fermerToasts = (pg) => pg.evaluate(() => { for (const t of document.querySelectorAll('.vrm-toast')) try { t.click(); } catch (_) {} });
 const AVALER = () => { window.addEventListener('vrm:nouveau', (e) => e.stopImmediatePropagation(), true); };
