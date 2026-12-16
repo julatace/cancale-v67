@@ -5,7 +5,8 @@
 //  "Programmer à …" (date et heure que je tape) ; confirmation claire "Republier 6 paires ce soir à 20:00, espacées de
 //  4 à 8 min" ; annulable à tout moment ». Le VRAI vrm-badge.js + vrm-ui.js sur une FAUSSE page vinted.fr (le faux
 //  `chrome` du banc grand-panneau, repris tel quel) ; le départ lui-même est jugé sur le vrai fond par
-//  scripts/audit-repub-programmee.cjs. On juge : le choix « Quand », le champ date et heure, la phrase AVANT de
+//  scripts/audit-repub-programmee.cjs. (16 déc. : « paires » est devenu « articles » à l'écran, le 19 nov. « l'objet central est l'ARTICLE » ;
+//  les deux mots sont acceptés, les nombres et les heures restent jugés.) On juge : le choix « Quand », le champ date et heure, la phrase AVANT de
 //  confirmer, rien ne part avant SON « Confirmer », `atelierProgrammer` porte SES paires / SON ordre / SON espacement /
 //  SON heure ; une heure impossible est dite ; la programmation en attente (phrase, « Annuler la programmation ») ;
 //  « Pas partie » (raison, « Relancer maintenant », « Effacer ») ; cibles 44 px, rien ne déborde, aucune erreur.
@@ -151,13 +152,13 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         await montrer(t.pg, mobile);
         await clic(t.pg, '[data-onglet-b="annonces"]');
         const coche = async (ids) => t.pg.evaluate((ids) => { const r = document.getElementById('vrm-badge').shadowRoot; for (const c of r.querySelectorAll('[data-ann-sel]')) { const v = ids.includes(c.getAttribute('data-ann-sel')); if (c.checked !== v) { c.checked = v; c.dispatchEvent(new Event('change')); } } }, ids);
-        const action = async (k) => { await t.pg.evaluate((k) => { const s2 = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-action]'); s2.value = k; s2.dispatchEvent(new Event('change')); }, k); await t.pg.waitForTimeout(220); };
+        const action = async (k) => { await t.pg.evaluate((k) => { document.getElementById('vrm-badge').shadowRoot.querySelector(`[data-ann-geste="${k}"]`).click(); }, k); await t.pg.waitForTimeout(220); };
         const env = async (k) => (await t.pg.evaluate(() => window.__envoyes)).filter((m) => m.action === k);
         await coche(['7002', '7004', '7007']); await t.pg.waitForTimeout(150);
         await action('republier'); await t.pg.waitForTimeout(250);
         const q0 = await q6(t.pg, '[data-atelier-quand]');
         const l0 = await q6(t.pg, '[data-atelier-lancer]');
-        dit(q0 && q0.d.atelierQuand === 'maintenant' && l0 && /^(Lancer|Start|Voir l’avant \/ après)$/.test(l0.t.trim())   /* (22 nov.) 5.423 : « Maintenant » ouvre d'abord l'avant / après, puis « Lancer » (arbitrage de la 5.433) */, `${T} : l’atelier s’ouvre sur « Lancer maintenant » (Lancer)`, JSON.stringify([q0, l0]));
+        dit(q0 && q0.d.atelierQuand === 'maintenant' && l0 && /^(Lancer|Start|Voir l’avant \/ après|Republier 3 articles)$/.test(l0.t.trim())   /* (16 déc.) le bouton dit le geste et le nombre : « Republier 3 articles » */   /* (22 nov.) 5.423 : « Maintenant » ouvre d'abord l'avant / après, puis « Lancer » (arbitrage de la 5.433) */, `${T} : l’atelier s’ouvre sur « Lancer maintenant » (Lancer)`, JSON.stringify([q0, l0]));
         await clic(t.pg, '[data-atelier-quand-choix="programmer"]');
         const h1 = await q6(t.pg, '[data-atelier-at]');
         const l1 = await q6(t.pg, '[data-atelier-lancer]');
@@ -172,7 +173,7 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const c1 = await q6(t.pg, '[data-atelier-prog-confirme]');
         const avant = (await env('atelierProgrammer')).length + (await env('atelierLancer')).length;
         const ceSoir = new Date(soir).toDateString() === new Date().toDateString();
-        dit(c1 && new RegExp(`^(Republier 3 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 3 à 8 min \\?|Relist 3 pairs ${ceSoir ? 'tonight' : 'tomorrow'} at 20:00, 3 to 8 min apart\\?)`).test(c1.t.replace(/\s+/g, ' ').trim()) && avant === 0, `${T} : la phrase AVANT : « Republier 3 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 3 à 8 min ? » — rien n’est parti`, JSON.stringify([c1, avant]));
+        dit(c1 && new RegExp(`^(Republier 3 (?:paires|articles) ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 3 à 8 min \\?|Relist 3 pairs ${ceSoir ? 'tonight' : 'tomorrow'} at 20:00, 3 to 8 min apart\\?)`).test(c1.t.replace(/\s+/g, ' ').trim()) && avant === 0, `${T} : la phrase AVANT : « Republier 3 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 3 à 8 min ? » — rien n’est parti`, JSON.stringify([c1, avant]));
         await montrer6(t.pg, '[data-atelier-prog-confirme]');
         await cap(t.pg, N('atelier-confirmation'));
         const g1 = await vis6(t.pg);
@@ -195,7 +196,7 @@ const montrer6 = async (pg, sel) => pg.evaluate((s) => { const e = document.getE
         const t2 = await ouvrir(nav, { scheme, largeur, hauteur, mobile, orion, L: PROG_ATTENTE });
         await montrer(t2.pg, mobile); await clic(t2.pg, '[data-onglet-b="annonces"]');
         const pa = await q6(t2.pg, '[data-atelier-prog="attente"]');
-        dit(pa && new RegExp(`(6 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 4 à 8 min, dans ton ordre|6 pairs ${ceSoir ? 'tonight' : 'tomorrow'} at 20:00)`).test(pa.t.replace(/\s+/g, ' ')) && /Annuler la programmation|Cancel the schedule/.test(pa.t), `${T} : « Republication programmée · 6 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 4 à 8 min » + « Annuler la programmation »`, JSON.stringify(pa && pa.t));
+        dit(pa && new RegExp(`(6 (?:paires|articles) ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 4 à 8 min, dans ton ordre|6 pairs ${ceSoir ? 'tonight' : 'tomorrow'} at 20:00)`).test(pa.t.replace(/\s+/g, ' ')) && /Annuler la programmation|Cancel the schedule/.test(pa.t), `${T} : « Republication programmée · 6 paires ${ceSoir ? 'ce soir' : 'demain'} à 20:00, espacées de 4 à 8 min » + « Annuler la programmation »`, JSON.stringify(pa && pa.t));
         await montrer6(t2.pg, '[data-atelier-prog]');
         await cap(t2.pg, N('programmee'));
         const g2 = await vis6(t2.pg);

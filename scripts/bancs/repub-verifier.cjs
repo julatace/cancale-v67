@@ -51,17 +51,22 @@ const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.410.0', 
       }, { e: ETAT, js: BADGE, ui: UI, L: LISTES });
       await pg.waitForTimeout(300);
       const R = (f, a) => pg.evaluate(f, a);
+      // (16 déc.) Depuis le 12 déc. (c13b01f078, « Annonces en boutons ») le choix d'action n'est plus une liste [data-ann-action] :
+      //    un bouton par geste, [data-ann-geste="republier"] (même chemin, gesteAnn6).
       await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; r.querySelector('.btn').click(); });
       await pg.waitForTimeout(400);
       await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const b = r.querySelector('[data-onglet-b="annonces"]'); if (b) b.click(); });
       await pg.waitForTimeout(300);
       await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; for (const c of r.querySelectorAll('[data-ann-sel]')) { c.checked = true; c.dispatchEvent(new Event('change')); } });
       await pg.waitForTimeout(200);
-      await R(() => { const s2 = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-action]'); s2.value = 'republier'; s2.dispatchEvent(new Event('change')); });
+      await R(() => { document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-geste="republier"]').click(); });
       await pg.waitForTimeout(400);
-      const v1 = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const q = (s) => r.querySelector(s); return { recap: (q('[data-atelier-recap]') || {}).innerText || '', lignes: Array.from(r.querySelectorAll('[data-atelier-paire]')).map((x) => x.getAttribute('data-atelier-paire') + ':' + x.getAttribute('data-verif') + ':' + x.innerText.replace(/\s+/g, ' ')), choisir: !!q('[data-atelier-question="9103"]'), retirer: !!q('[data-atelier-retirer="9103"]'), lancer: q('[data-atelier-lancer]') && q('[data-atelier-lancer]').disabled, ferme: (q('[data-atelier-ferme]') || {}).innerText || '' }; });
+      const v1 = await R(() => { const r = document.getElementById('vrm-badge').shadowRoot; const q = (s) => r.querySelector(s); return { recap: (q('[data-atelier-recap]') || {}).innerText || '', recapEtat: q('[data-atelier-recap]') ? q('[data-atelier-recap]').getAttribute('data-atelier-recap') : null, recapPourquoi: q('[data-atelier-recap]') ? q('[data-atelier-recap]').getAttribute('data-lancer-pourquoi') : null, nVerif: window.__envoyes.filter((m) => m.action === 'atelierVerifier').length, lignes: Array.from(r.querySelectorAll('[data-atelier-paire]')).map((x) => x.getAttribute('data-atelier-paire') + ':' + x.getAttribute('data-verif') + ':' + x.innerText.replace(/\s+/g, ' ')), choisir: !!q('[data-atelier-question="9103"]'), retirer: !!q('[data-atelier-retirer="9103"]'), lancer: q('[data-atelier-lancer]') && q('[data-atelier-lancer]').disabled, ferme: (q('[data-atelier-ferme]') || {}).innerText || '' }; });
       await pg.screenshot({ path: path.join(SORTIE, `verif-${tag}.png`) });
-      dit(/3 vérifiée\(s\) · 1 corrigée\(s\) seule\(s\) · 1 à corriger/.test(v1.recap), `V1 ${tag} la vérification part seule : le récapitulatif`, v1.recap);
+      // (16 déc.) Depuis la 5.6xx l'atelier n'a qu'UNE ligne d'état : quand une annonce reste à corriger, elle dit pourquoi
+      //    Republier est fermé (« 1 annonce(s) à corriger », data-atelier-recap="bloque", data-lancer-pourquoi="corriger") ;
+      //    le détail (corrigée seule / à corriger) est sous chaque article (V2). On juge les attributs et le nombre.
+      dit(v1.nVerif === 1 && v1.recapEtat === 'bloque' && v1.recapPourquoi === 'corriger' && /\b1\b/.test(v1.recap), `V1 ${tag} la vérification part seule (une fois) : la ligne d’état dit « 1 à corriger », Republier fermé`, JSON.stringify({ n: v1.nVerif, e: v1.recapEtat, p: v1.recapPourquoi, t: v1.recap }));
       dit(v1.lignes.some((l) => /^9102:corrige:.*Taille : même libellé/.test(l)) && v1.lignes.some((l) => /^9103:a-corriger:.*Manque : la taille/.test(l)) && v1.choisir && v1.retirer, `V2 ${tag} sous chaque ligne : la correction dite, ce qui manque, « Choisir : la taille » / « Retirer de la file »`, v1.lignes.join(' | '));
       dit(v1.lancer === true && /1 annonce\(s\) à corriger/.test(v1.ferme), `V3 ${tag} Lancer fermé tant qu'il reste une annonce à corriger (dit)`, v1.ferme);
       await R(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-question="9103"]'); c.value = '56'; c.dispatchEvent(new Event('change')); });
@@ -74,7 +79,7 @@ const ETAT = { ok: true, plateforme: 'vinted', capte: true, version: '5.410.0', 
       await R(() => { const c = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-question="9103"]'); });
       await R(() => { const s2 = document.getElementById('vrm-badge').shadowRoot; const f = s2.querySelector('[data-geste-fermer]'); if (f) f.click(); });
       await pg.waitForTimeout(200);
-      await R(() => { const s2 = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-action]'); s2.value = 'republier'; s2.dispatchEvent(new Event('change')); });
+      await R(() => { document.getElementById('vrm-badge').shadowRoot.querySelector('[data-ann-geste="republier"]').click(); });
       await pg.waitForTimeout(400);
       await R(() => { const b = document.getElementById('vrm-badge').shadowRoot.querySelector('[data-atelier-retirer="9103"]'); b.click(); });
       await pg.waitForTimeout(400);
