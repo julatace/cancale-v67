@@ -12,6 +12,18 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     it: ['Il punto di ritiro di ogni acquisto', 'Nome e indirizzo letti; altrimenti «non ancora noto».'],
     de: ['Der Abholpunkt jedes Kaufs', 'Name und Adresse gelesen; sonst „noch nicht bekannt“.'],
   },
+  'repub-relie-par': {
+    en: ['The robot says what links the No.', 'Watermark, photo, listing, e-mail or you: said on the listing.'],
+    es: ['El robot dice qué vincula el N.º', 'Marca de agua, foto, anuncio, correo o tú: dicho en el anuncio.'],
+    it: ['Il robot dice cosa collega il N.', 'Filigrana, foto, annuncio, e-mail o tu: detto sull’annuncio.'],
+    de: ['Der Roboter sagt, was die Nr. verknüpft', 'Wasserzeichen, Foto, Anzeige, E-Mail oder du: auf der Anzeige gesagt.'],
+  },
+  'repub-reconnu': {
+    en: ['Relisted: number recognised, old listing flagged', 'VRM tells you if the old listing is still online.'],
+    es: ['Republicado: N.º reconocido, anuncio antiguo avisado', 'VRM te dice si el anuncio antiguo sigue en línea.'],
+    it: ['Ripubblicato: N. riconosciuto, vecchio annuncio segnalato', 'VRM ti dice se il vecchio annuncio è ancora online.'],
+    de: ['Neu eingestellt: Nr. erkannt, alte Anzeige gemeldet', 'VRM sagt dir, ob die alte Anzeige noch online ist.'],
+  },
   'publier-prepare-robot': {
     en: ['Get it ready, the robot posts', 'Item ready in VRM or the extension: the robot asks, then posts.'],
     es: ['Prepáralo, el robot publica', 'Artículo listo en VRM o la extensión: el robot pregunta y publica.'],
@@ -65,6 +77,12 @@ export const TRADUCTIONS_NOUVEAUTES = Object.freeze({
     es: ['Un gasto desde el «+»', 'Importe, fecha, categoría: cuenta en el beneficio del mes.'],
     it: ['Una spesa dal «+»', 'Importo, data, categoria: conta nell’utile del mese.'],
     de: ['Eine Ausgabe über das „+“', 'Betrag, Datum, Kategorie: im Gewinn des Monats gezählt.'],
+  },
+  'vitesse-par-site': {
+    en: ['Time to sell, site by site', 'How many days this model takes to sell, on each site.'],
+    es: ['El tiempo de venta, sitio por sitio', 'Cuántos días tarda este modelo en venderse, en cada sitio.'],
+    it: ['Il tempo di vendita, sito per sito', 'Quanti giorni impiega questo modello a vendersi, su ogni sito.'],
+    de: ['Die Verkaufsdauer, Seite für Seite', 'Wie viele Tage dieses Modell zum Verkauf braucht, auf jeder Seite.'],
   },
   'relier-en-vente': {
     en: ['Linking: items for sale first', 'Sold items sit apart and say what to delete.'],
