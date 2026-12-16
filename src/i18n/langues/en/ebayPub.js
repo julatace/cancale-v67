@@ -37,5 +37,5 @@ export default {
   "epub.arrete.fait": "Campaign stopped, checked on eBay.",
   "epub.arrete.envoye": "Stop sent; eBay doesn’t show it yet. Refresh in a moment.",
   "epub.erreur": "That didn’t work — nothing changed. Try again.",
-  "epub.pourquoi": "eBay only charges a sponsored sale if the ad brought it: each ad fee read at eBay proves a sale, order by order. Profit = money received from the sale − ad fees − purchase price of THIS item (by its No.). A refunded sale, a basket of several listings or a purchase price not entered are not counted: they are named."
+  "epub.pourquoi": "eBay only charges a sponsored sale if the ad brought it: each ad fee read at eBay proves a sale, order by order. Profit = money received from the sale − ad fees − purchase price of THIS item (by its No.). A refunded sale, a cart of several listings or a purchase price not entered are not counted: they are named."
 };
