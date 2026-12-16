@@ -3234,3 +3234,24 @@ retiré ; domicile ; deux codes ; sans lien ; pub « SAVE20 » ; ancienne forme 
 lieu, date limite). Rien à rejouer. Si Julien veut le voir rangé lui aussi, le geste existant est de le refaire
 passer par le script Gmail (le transfert rejoue la route) — aucune écriture SQL.
 **Geste de Julien** : aucun.
+
+### Le point relais et le transporteur de chaque achat dans la Liste (16 déc., branche `claude/relais-photo-achat`)
+Demande de Julien (relayée) : voir DANS QUEL point arrive chaque colis acheté, les bons transporteurs, la photo de l'annonce à côté
+de chaque colis à retirer.
+- **Vérifié, déjà juste** : la photo à côté d'un colis « À retirer » est celle de SA commande, reliée par identité (conversation,
+  n° de suivi lu dans l'expédition Vinted depuis la 5.372/5.403, code de retrait — `commandeDuColisRegle`) ; sans identité, pas de
+  photo et « Contenu pas encore lu · ouvre vinted.fr sur … » (banc `retirer-nom-paire` 44/44 vert, captures regardées). La « photo du
+  CODE » reste impossible (§ ci-dessus) ; la chaîne colis → transaction → photo, elle, existe.
+- **Trouvé (sonde sur la forme du banc `achats-suivi-complet`, build de main)** : Achats → Liste (le tableau d'AchatsV3, ordinateur)
+  laissait VIDES la case transporteur d'un achat sans n° lu et la case point d'un achat dont seul le TRANSPORTEUR donne le point
+  (Mondial Relay « disponible » au Tabac du Banc, sans e-mail) — alors que « Points relais » le comptait à ce point.
+  ⇒ `Comptabilite.jsx` : sans lieu d'e-mail, le point de la ligne vient de la ligne du transporteur de SON n°
+  (`lieuCompleteParTransporteur`, disponible ou retiré) ; `AchatsV3.jsx` `RangeeTableau` : le point avec son adresse (horaires lus en
+  infobulle), « Pas encore dit » + SA raison au survol, « Pas encore connu » pour un achat en route sans point (raison au survol) ;
+  téléphone : « Point pas encore connu » gris sur la ligne du transport (jamais pour un achat fini). Rien n'est deviné.
+- **Transporteurs** : `cleTransporteur` rangeait « DPD Pickup » chez Chronopost (« pickup » testé avant les marques) ; idem
+  `carrierLisible`, `lienPublic` et une copie dans `extractPickupPoints` (qui mettait DPD chez Chronopost en dur, remplacée par la
+  règle commune). « Pickup » seul reste Chronopost, testé en dernier ; `carrierKey` (App.jsx) le connaît aussi.
+- **Preuves** : `audit-transporteurs-parfaits` P1–P3 (3 rouges sur origin/main, 22 verts) ; banc `achats-suivi-complet` C1/C2 réécrits
+  pour la Liste d'AchatsV3 (les anciens sélecteurs `[data-achats-tableau]` ne trouvaient plus rien : 0/12) — verts aux deux tailles ;
+  R1/A1 (« Argent à revenir », l'écran a bougé) restent rouges, antérieurs, non traités ici.
