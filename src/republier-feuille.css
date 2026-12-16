@@ -333,9 +333,6 @@ html body .rg2-feuille .rg2-paire-nom { align-items: flex-start; }
 html body .rg2-feuille .rg2-paire-nom > span:last-child { white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 /* « Les 3 d'un coup » : un lien sobre sous la file (`.sb-lien`), 44 px au doigt, sans fond. */
 html body .rg2-feuille .rg2-file-plus { position: relative; margin: 2px 0 0; }
-html body .rg2-feuille button.rg3-toutes { appearance: none; display: inline-flex; align-items: center; min-height: 36px; margin: 0; padding: 0 2px; border: 0; background: none;
-  color: var(--n-v3-gris, #6B6B73); font: 600 13px/18px var(--n-police, system-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-@media (pointer: coarse) { html body .rg2-feuille button.rg3-toutes { min-height: 44px; } }
 /* La ligne des étapes : chaque morceau centré sur la même ligne (le mot touchable garde ses 44 px au doigt). */
 /* 15 déc. : le corps de la feuille est une colonne flexible ; une liste qui défile (la file des N°) y retombait à 0 px de
    haut (min-height:auto d'un conteneur qui défile). Aucun bloc du corps ne se tasse : c'est le corps qui défile. */
@@ -389,5 +386,6 @@ html body .rg2-feuille .rg2-titre { font: 400 15px/20px var(--n-police, system-u
 html body .rg2-feuille button.n-bouton.rg3-seg .n-bouton-libelle { display: block; width: 100%; }
 html body .rg2-feuille button.n-bouton.rg2-file-bouton { min-height: 0; height: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; box-shadow: none; }
 html body .rg2-feuille button.n-bouton.rg2-file-bouton .n-bouton-libelle { display: inline-flex; align-items: center; gap: 4px; }
-html body .rg2-feuille button.n-bouton.rg3-toutes { min-height: 36px; padding: 0 2px; background: none; box-shadow: none; }
+/* « Tous d’un coup » : un bouton natif « texte » compact (13 px, la couche v3 le tient en !important), sans soulignement. */
+html body .rg2-feuille button.n-bouton.rg3-toutes { min-height: 36px; background: none; box-shadow: none; text-decoration: none; }
 @media (pointer: coarse) { html body .rg2-feuille button.n-bouton.rg3-toutes { min-height: 44px; } }
