@@ -279,6 +279,8 @@ export default {
   "nv.articlesSous": "Wo jeder Ordner eingestellt ist",
   "nv.relier": "Verknüpfen",
   "nv.relierSous": "Käufe und Verkäufe",
+  "nv.depense": "Ausgabe",
+  "nv.depenseSous": "Eine Ausgabe notieren",
   "nv.galerie": "Aus meinen Fotos",
   "nv.galerieSous": "Mehrere auf einmal",
   "nv.enAttente": "Meine wartenden Nr.",
