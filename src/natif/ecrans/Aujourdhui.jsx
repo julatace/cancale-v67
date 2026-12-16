@@ -33,7 +33,7 @@ import { LigneAlertes } from '../../aujourdhui/AlertesGroupees.jsx';   // (1er d
 import { GuichetDepot } from '../GuichetDepot.jsx';   // statique exprès : la feuille doit s'ouvrir HORS LIGNE au dépôt (un morceau à charger pourrait manquer)   // (9 déc., envois sans impression) le QR de dépôt, en grand
 import './journee.css';   // (21 nov.) « Colis » à hauteur fixe
 import { texteCommun, PointDit } from '../texteCommun.jsx';
-import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4, ListeChiffres } from '../v4.jsx';
+import { GrandChiffre, CourbeSept, BoutonBlanc, DuoCases, Lab, PhotosQuatre, VideV4 } from '../v4.jsx';
 import IndicateursPeriodes from './IndicateursJournee.jsx';   // (13 déc.) jour · semaine · mois, à l'ordinateur aussi
 import { indicateursPeriodes, seriesBatons } from '../../aujourdhui/indicateurs.js';
 import { useAucunCompte } from '../../aucunCompte.js';
@@ -235,8 +235,7 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
   const ventesFen = W && W.ventes != null ? tr('pil.ventesFen', { n: W.ventes }) : '';
   const [hn, hu] = W && W.vendu != null ? coupe((W.partiel ? tr('journee.moins') + ' ' : '') + montant(W.vendu)) : [null, ''];
   // (25 nov., moins de texte) « Vendu » seul : la fenêtre est dite par le segmenté juste à côté (7 j · 30 j · Mois).
-  // (14 déc., audit visuel #8) « 7 j » : le MÊME libellé que le grand chiffre du téléphone et que la Une (« Vendu · 7 derniers jours »).
-  const titreH = f === 7 ? tr('v4.vendu.7j') : tr('pil.h.titreJours', { n: f });
+  const titreH = tr('pil.h.titreJours', { n: f });
   const sousFen = !W ? (!chiffres || chiffres.etat === 'encours' ? tr('v2.jour.lecture') : tr('v2.jour.pasSu'))
     : W.vendu == null ? (W.raison || tr('v2.jour.pasSu'))
     // (25 nov., moins de texte) L'écart en court (« +12 % ») ; la phrase entière (« … vs les 7 jours d'avant ») au lecteur d'écran
@@ -292,14 +291,6 @@ function Pilotage({ courbe, chiffres = null, f, setF, jour, setJour, montant, on
 function PorteMonnaie({ pm, montant, Icon, enLecture = false, v3 = false }) {
   const partiel = !!pm && pm.m != null && pm.n < pm.m;
   const val = (v) => (v == null ? null : (partiel ? tr('journee.moins') + ' ' : '') + montant(v));
-  // (14 déc., audit visuel #19) Lu et PAS SU (aucun porte-monnaie relevé) : une seule rangée « Ouvre ton porte-monnaie Vinted · — »
-  // sous le titre, plus deux grandes cases « — » et un bouton à part. En lecture, la carte garde sa forme (rien ne bouge).
-  if (!pm && !enLecture && !v3) {
-    return <Groupe titre={tr('pm.titre')} attrs={{ 'data-v2-bloc': 'portemonnaie', 'data-pm-replie': '', 'data-pm-attente': '', 'data-pm-dispo': '' }}>
-      <Rangee icone={<Icon name="wallet" size={22}/>} titre={tr('pm.ouvrir')} valeur="—" fin="chevron" attrs={{ 'data-pm-ouvrir': '' }}
-        onClick={() => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } }}/>
-    </Groupe>;
-  }
   const lu = !pm ? '' : [pm.jours == null ? '' : pm.jours === 0 ? tr('pm.luAuj') : tr('pm.luIlYa', { n: pm.jours }), partiel ? tr('pm.comptes', { n: pm.n, m: pm.m }) : ''].filter(Boolean).join(' · ');
   return (
     <Carte titre={tr('pm.titre')} attrs={enLecture ? { 'data-v2-bloc-attente': 'portemonnaie', 'aria-busy': 'true' } : { 'data-v2-bloc': 'portemonnaie', 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '', 'data-pm-lus': pm ? String(pm.n) : '0' } }>
@@ -331,13 +322,8 @@ export function Une({ une, montant = (x) => String(x) }) {
   const u = une || { sorte: 'vendu', etat: 'encours' };
   const presse = u.sorte !== 'vendu';
   const [chiffre, unite] = presse ? [nombre(u.n), ''] : u.etat === 'lu' ? coupe(montant(u.valeur)) : [null, ''];
-  // (14 déc., audit visuel #8) Les 7 derniers jours : les MÊMES mots que le grand chiffre du téléphone et que le « 7 j » de l'ordinateur
-  // (« Vendu · 7 derniers jours · 30 ventes », « … · pas tout lu ») ; le jour garde ses mots d'avant.
-  const sem = u.periode === '7j';
   const ligne = presse ? tr(u.sorte === 'poster' && u.quand ? 'une.posterQuand' : 'une.' + u.sorte, { n: u.n, quand: u.quand || '' })
-    : u.etat === 'encours' ? tr('v2.jour.lecture')
-    : sem ? (u.etat === 'passu' ? tr('v4.vendu.7j') + ' · ' + tr('v2.jour.pasSu') : [tr(u.partiel ? 'v4.vendu.7jMoins' : 'v4.vendu.7j'), u.ventes != null ? tr('v4.ventes', { n: u.ventes }) : ''].filter(Boolean).join(' · '))
-    : u.etat === 'passu' ? tr('une.vendu.passu')
+    : u.etat === 'encours' ? tr('v2.jour.lecture') : u.etat === 'passu' ? tr('une.vendu.passu')
     : u.partiel ? tr('une.vendu.auMoins') : u.valeur === 0 ? tr('une.vendu.rien') : tr('une.vendu.lu');
   const attrs = { 'data-une': u.sorte, 'data-une-etat': presse ? 'presse' : u.etat, 'data-une-n': presse ? String(u.n) : '', 'data-une-cents': !presse && u.etat === 'lu' ? cents(u.valeur) : '',
     'data-une-partiel': !presse && u.partiel ? '1' : undefined, 'data-v2-alerte': presse ? u.sorte : undefined, 'aria-busy': u.etat === 'encours' ? 'true' : undefined };
@@ -356,9 +342,7 @@ const ICONE_CM = { messages: 'chat', bordereaux: 'printer', retraits: 'pin', off
 // (11 déc., lot ebay-apres-vente) La seconde ligne d'une rangée eBay : la date LUE chez eBay (« Avant le 14 déc. »), sinon
 // « Délai non lu » ; « Vendues ailleurs » pour une annonce encore achetable. Rien n'est calculé ici.
 const dateCourteCM = (iso) => { try { return new Date(iso).toLocaleDateString(localeCourante(), { day: 'numeric', month: 'short', timeZone: 'Europe/Paris' }); } catch (_) { return ''; } };
-// (14 déc., finition) Sans heure de fermeture, la rangée « Retirer les colis » n'a plus de seconde ligne vide (une espace insécable
-// la faisait plus haute que ses voisines, son titre remonté au-dessus de son nombre) : la liste arrive d'un coup, rien ne bouge.
-const sousCM = (l) => (l.cle === 'retraits' ? (l.ferme ? tr('cm.ferme', { h: l.ferme }) : '')
+const sousCM = (l) => (l.cle === 'retraits' ? (l.ferme ? tr('cm.ferme', { h: l.ferme }) : '\u00a0')
   : l.cle === 'ebayRepondre' ? (l.quand ? tr('cm.avant', { date: dateCourteCM(l.quand) }) : tr('cm.delaiNonLu'))
   : l.cle === 'ebayEncore' ? tr('cm.vendueAilleurs') : '');
 // (8 déc., captures iPhone de Julien : « ça bouge quand ça charge ») Pendant la lecture, la liste ne se remplit plus ligne par
@@ -422,7 +406,7 @@ function ParSite({ courbe, f, montant, nomMois = '' }) {
 export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true, affiche, colis = [], retraits = null, groupes = [], plein = null, Photo = null, Icon, onColis, onRetraits,
   onScanner = null, chiffres = null, alerte = null, ventes = null, aVenir = null, onVentes = null,
   objectif = null, courbe = null, comptes = null, capte = null, vrm = null, cartes = null, onMessages = null, onJournal = null,
-  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, retrait = null, bas = null, suggestion = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null, envoisQr = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
+  stats2 = null, onDorment = null, onAVenir = null, onNav = null, onSaisirPrix = null, haut = null, premiersPas = null, retrait = null, bas = null, suggestion = null, teteDroite = null, onRelier = null, porteMonnaie = undefined, ligneOrdi = null, ligneLecture = null, aRepublier = null, offresSR = null, photoDouble = null, ceMatin = undefined, semaine = null, pretsSu = undefined, allerBordereaux = null, envoisQr = null }) {   // (22 nov., choix n° 33 et 35) offresSR : { n, age, ouvrir } · photoDouble : { n, groupes, ouvrir } | null   // (21 nov., prio-recherche) aRepublier : { n, jours, ouvrir } | null   // (21 nov., ux-reglages) haut : « Bien démarrer », en tête
   const ordinateur = useOrdinateur();
   const aucunCpt = useAucunCompte();   // (10 déc., bugs iPhone) true = aucun compte relié sur aucun site (PROUVÉ), sinon rien ne change
   // (11 déc., décision de Julien : « iPad (760–1023) = écrans du téléphone dans la coque ordinateur, UN seuil cohérent ») La coque
@@ -452,12 +436,6 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   React.useEffect(() => { if (pretLu) return undefined; const t = setTimeout(() => setDelai(true), 10000); return () => clearTimeout(t); }, [pretLu]);
   if (pretLu || delai) dejaPret.current = true;
   const pret = dejaPret.current;
-  // (14 déc., finition #19 + onglets-v3 V1) LA FORME DU PORTE-MONNAIE AU TÉLÉPHONE SE DÉCIDE UNE FOIS, À L'ARRIVÉE (comme
-  // `PhotosBloquees`, #27) : « pas su » déjà connu à la première image (aucun porte-monnaie lu, `null`) ⇒ UNE rangée « — » ; en
-  // lecture (`undefined`) ou lu ⇒ les deux cases, qui gardent leur place pour la visite (elles disent « — » si rien n'est lu). La
-  // rangée remplaçait les cases à l'arrivée des chiffres : tout ce qui était dessous remontait de 89 px (V1, layout-shift).
-  const pmForme = React.useRef(null);
-  if (pmForme.current == null) pmForme.current = porteMonnaie === null ? 'rangee' : 'cases';
   // (1er déc., lot debutant-1) Le geste du jour : true (des bordereaux prêts : le plein en tête) · 'place' (on lit : sa place tenue) · null.
   // (24 nov., livrable-2) Les places tenues (porte-monnaie, « Par site ») restent 3 s de plus après `pret` : leurs données
   // arrivent au rendu suivant — sans ce délai, la place disparaissait une seconde puis revenait (deux sauts au lieu d'aucun).
@@ -473,7 +451,7 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // (1er déc., lot une) LA UNE : ce qui presse (l'alerte du jour) sinon le vendu du jour. Quand elle porte l'alerte, l'alerte n'est
   // plus redite dans Colis ni « Retour » (le même nombre ne s'écrit jamais deux fois, §7) ; quand elle porte le vendu du jour,
   // « Tes chiffres » s'ouvre sur le mois (le jour reste à un toucher).
-  const une = uneDuJour({ alerte, chiffres, lecture: !pret, periode: '7j', fenetre: courbe && courbe.fenetres ? courbe.fenetres[7] : null });   // (14 déc., #8) la fenêtre des 7 derniers jours, LA source de la courbe et du « 7 j »
+  const une = uneDuJour({ alerte, chiffres, lecture: !pret });
   const alerteBlocs = une.sorte === 'vendu' ? alerte : null;
   // (8 déc., maquette v3) Au téléphone, « Jour » d'abord, et il ne change jamais seul (la bascule vers « Mois » à l'arrivée des chiffres
   // était un saut au chargement) ; à l'ordinateur, la règle d'avant.
@@ -888,27 +866,14 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
   // l'état sans compte). Les nombres viennent des mêmes sources : rien n'est recalculé.
   if (!ordinateur || aucunCpt !== true) {
     const v4 = lignesV.slice(0, 4);
-    // (14 déc., audit visuel #8) LE grand chiffre = les 7 DERNIERS JOURS (`courbe.fenetres[7]`), la MÊME source que la courbe juste
-    // dessous et que le « 7 j » de l'ordinateur (avant : `stats.semaine`, la semaine calendaire — 567 € ici, 979 € là, pour les mêmes
-    // sept jours dessinés). Pas encore lue ⇒ l'os ; lue sans valeur ⇒ « — » (§5).
-    // (15 déc., revue A #2109) Une case « — » dit POURQUOI sur sa ligne (« En attente · pas lu ») et son toucher ouvre le porte-monnaie
-    // sur Vinted, où l'extension le lit : jamais un « — » muet. (Fermetures : `pm`, `valPm`, `libPm`, `versPorteMonnaie`
-    // sont posés plus bas, lus seulement au rendu des cases.) Même hauteur de case (le libellé reste sur une ligne) : rien ne bouge.
-    const pasLuPm = (v) => pret && (!pm || v == null);
-    const ouvrirWallet = () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } };
-    const casePm = (cle, cleTexte, v) => { const pl = pasLuPm(v);
-      return { cle, valeur: valPm(v), libelle: pl ? tr(cleTexte) + ' · ' + tr('v4.pm.pasLu') : libPm(cleTexte), onClick: pl ? ouvrirWallet : (versPorteMonnaie || undefined),
-        attrs: { 'data-pm-case': cle, 'data-pm-pas-lu': pl ? '1' : undefined, 'aria-label': pl ? tr(cleTexte) + ' · — · ' + tr('pm.ouvrir') : undefined,
-          'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': pl ? 'vinted-porte-monnaie' : versPorteMonnaie ? 'compta-porte-monnaie' : undefined } }; };
-    const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats);   // pour « Ce mois » et le bénéfice (AujourdhuiV4Plus)
-    const W7 = courbe && courbe.fenetres ? courbe.fenetres[7] || null : null;
-    const V = W7 && W7.vendu != null ? { valeur: W7.vendu, partiel: !!W7.partiel } : null;
-    const [nV, uV] = V ? coupe(montant(V.valeur)) : [null, ''];
-    const valeurV = !W7 && (!pret || !chiffres || chiffres.etat === 'encours') ? undefined : nV;
-    const nbV = W7 && W7.ventes != null && !W7.ventesPartiel ? W7.ventes : null;
+    const lu = !!(chiffres && chiffres.etat === 'lu' && chiffres.stats && chiffres.stats.semaine);
+    const S = lu ? chiffres.stats.semaine : null;
+    const V = S ? S.vendu : null;
+    const [nV, uV] = V && V.valeur != null ? coupe(montant(V.valeur)) : [null, ''];
+    const valeurV = chiffres && chiffres.etat === 'encours' && !lu ? undefined : nV;
+    const nbV = S && S.ventes && S.ventes.valeur != null ? S.ventes.valeur : null;
     const signe = (x) => (x > 0 ? '+' : x < 0 ? '\u2212' : '\u00b1') + nombre(Math.abs(x)) + ' %';
-    const S = W7;
-    const ecart = W7 && W7.ecart != null ? { texte: signe(W7.ecart), bon: W7.ecart > 0 } : null;
+    const ecart = S && S.ecart != null ? { texte: signe(S.ecart), bon: S.ecart > 0 } : null;
     const joursC = courbe && Array.isArray(courbe.jours) ? courbe.jours.slice(-7) : null;
     const pm = porteMonnaie || null;
     const pmPartiel = !!pm && pm.m != null && pm.n < pm.m;
@@ -941,9 +906,9 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               première image : rien ne pousse l'écran après coup). Sinon, rien de plus que la maquette. */}
           {retrait}
           <div className="n-v4-j-gauche">
-          <GrandChiffre libelle={V && V.partiel ? tr('v4.vendu.7jMoins') : tr('v4.vendu.7j')} valeur={valeurV} unite={uV}
+          <GrandChiffre libelle={V && V.partiel ? tr('v4.vendu.semaineMoins') : tr('v4.vendu.semaine')} valeur={valeurV} unite={uV}
             sous={nbV != null ? tr('v4.ventes', { n: nbV }) : ''} ecart={ecart}
-            attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': '7j', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
+            attrs={{ 'data-v2-bloc': 'chiffres', 'data-v2-chiffres': chiffres ? chiffres.etat || 'encours' : 'encours', 'data-v2-periode': 'semaine', 'data-v4-vendu': V ? cents(V.valeur) : '', 'data-v4-ventes': nbV == null ? '' : String(nbV), 'data-v4-ecart': S && S.ecart != null ? String(S.ecart) : '' }}/>
           <CourbeSept jours={joursC} libelle={tr('v4.courbe')}/>
           <div className="n-v4-espace-geste" aria-hidden="true"/>
           {qrSeul ? <BoutonBlanc icone={<Icon name="qr" size={19}/>} onClick={() => setDepotQr({ depart: envoisQr[0].cle })}
@@ -956,15 +921,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           </BoutonBlanc>}
           </div>
           <div className="n-v4-j-droite">
-          {/* (14 déc., audit visuel #19) Lu et PAS SU (aucun porte-monnaie relevé) : UNE rangée « Porte-monnaie Vinted — » qui ouvre le
-              porte-monnaie sur Vinted, plus deux grandes cases vides. En lecture, les deux cases gardent leur place (rien ne bouge). */}
-          {pmForme.current === 'rangee' && !pm ? <ListeChiffres attrs={{ 'data-v2-bloc': 'portemonnaie', 'data-pm-replie': '', 'data-pm-attente': '', 'data-pm-dispo': '' }} lignes={[{ cle: 'pm', valeur: null,
-            libelle: <><span className="n-v4-r-ic"><Icon name="wallet" size={18}/></span>{tr('pm.titre')}</>,
-            onClick: () => { try { window.open('https://www.vinted.fr/wallet/balance', '_blank', 'noopener'); } catch (_) { /* rien */ } }, attrs: { 'aria-label': tr('pm.titre') + ' · — · ' + tr('pm.ouvrir') } }]}/>
-          : <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
-            casePm('attente', 'pm.attente', pm ? pm.attente : null),
-            casePm('dispo', 'pm.dispo', pm ? pm.dispo : null),
-          ]}/>}
+          <DuoCases attrs={{ 'data-v2-bloc': pm || pret ? 'portemonnaie' : undefined, 'data-v2-bloc-attente': !pm && !pret ? 'portemonnaie' : undefined, 'data-pm-attente': pm && pm.attente != null ? cents(pm.attente) : '', 'data-pm-dispo': pm && pm.dispo != null ? cents(pm.dispo) : '' }} cases={[
+            { cle: 'attente', valeur: valPm(pm ? pm.attente : null), libelle: libPm('pm.attente'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'attente', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+            { cle: 'dispo', valeur: valPm(pm ? pm.dispo : null), libelle: libPm('pm.dispo'), onClick: versPorteMonnaie || undefined, attrs: { 'data-pm-case': 'dispo', 'data-pm-partiel': pmPartiel ? '1' : undefined, 'data-pm-ouvre': versPorteMonnaie ? 'compta-porte-monnaie' : undefined } },
+          ]}/>
           <Lab>{tr('v2.dv.titre')}</Lab>
           <PhotosQuatre attente={ventesAttente} pied={v4.map((l) => l.prix || '')} attrs={{ 'data-v2-bloc': 'ventes', 'data-v2-dernieres': String(v4.length), 'data-v3-photos': '' }}>
             {v4.map((l, k) => (
@@ -981,12 +941,15 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
           <LignesEbayTelephone ceMatin={ceMatin} Icon={Icon}/>
           {/* (9 déc.) Ce mois · Bénéfice · Par site · l'essentiel en liste : chargés à part, en bas (rien au démarrage, rien ne bouge). */}
           <React.Suspense fallback={null}><AujourdhuiV4Plus chiffres={chiffres} lu={lu} objectif={objectif} comptes={comptes} stats2={stats2} offresSR={offresSR} pret={pret} n={n} nRet={nRet}
-            montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits} courbe={courbe} onSaisirPrix={onSaisirPrix}/></React.Suspense>
+            montant={montant} Icon={Icon} onVentes={onVentes} onNav={onNav} onColis={onColis} onRetraits={onRetraits} courbe={courbe}/></React.Suspense>
           {/* (14 déc., lot comptes-par-mails) Au téléphone, `bas` (parrainage, avis) reste absent (maquette v4) ; seule la suggestion
               « un compte vu dans tes mails » vient TOUT en bas, une fois par compte, fermable : son arrivée ne pousse rien au-dessus. */}
           {/* (15 déc. soir, Julien : « mets les statistiques d'achat dans Ma journée ») La section « Achats », chargée à part, sa place tenue. */}
           {pret ? <React.Suspense fallback={<PlaceAchats/>}><AchatsJournee/></React.Suspense> : null}
           {pret && suggestion ? suggestion : null}
+          {/* (15 déc., premier-jour) La carte « Premiers pas » (compte neuf, jusqu'à « tout est capté ») : TOUT en bas, comme la
+              suggestion — son arrivée ne pousse rien au-dessus. Sans compte, elle vient avec « Bien démarrer » dans `haut`. */}
+          {pret && premiersPas ? <div className="n-v4-pp" data-pp-v4="">{premiersPas}</div> : null}
         </div>
         {depotQr && qrSeul ? <GuichetDepot envois={envoisQr} depart={depotQr.depart} Icon={Icon} onFermer={() => setDepotQr(null)}/> : null}
       </Page>
@@ -1065,9 +1028,10 @@ export default function Aujourdhui({ titre, enDirect = null, pret: pretLu = true
               rangée, dans le flux, à sa place : plus de `dock` (la rangée posée en `position: fixed` couvrait le contenu). */}
           <ActionsRondes libelle={tr('pil.a.libelle')} elements={[
             // (1er déc., lot debutant-1) Le plein est LE geste du jour, en tête ; ce rond n'est plus plein et n'en reporte plus le repère.
-            // (14 déc., finition — « pas de doublons ») Le nombre de bordereaux est déjà écrit dans LE plein « Imprimer N bordereaux » en
-            // tête et dans « Ce matin » : le disque ne le redit pas quand le plein est là (sans plein, il le porte, comme avant).
-            { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein && geste !== true ? plein.n : 0, plein: false, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-imprimer-rond': String(plein.n) } : { 'data-v2-imprimer-rien': '' } },
+            // (15 déc., revue A — banc boutons-parfaits, règle « aucun doublon ») Quand LE plein « Imprimer N bordereaux » est posé en
+            // tête (`geste === true`), ce disque faisait EXACTEMENT le même geste : il se retire. Sans plein (rien de prêt, lecture),
+            // le disque reste (son état « rien » se voit). Aucun accès perdu : le plein imprime, « Ce matin » ouvre la liste.
+            geste === true ? null : { cle: 'imprimer', libelle: tr('pil.a.imprimer'), icone: <Icon name="printer" size={22}/>, n: plein ? plein.n : 0, plein: false, onClick: plein ? plein.faire : null, attrs: plein ? { 'data-v2-imprimer-rond': String(plein.n) } : { 'data-v2-imprimer-rien': '' } },
             onScanner ? { cle: 'scanner', libelle: tr('pil.a.scanner'), icone: <Icon name="scan" size={22}/>, onClick: onScanner, attrs: { 'data-v2-scanner': '' } } : null,
             // (23 nov., maquettes de Julien) Relier (la feuille d'Achats) ; sans lui, Statistiques comme avant.
             // ⚠️ (1er déc., rafale-plus — Julien : « Je n'aime pas trop le bouton + pour publier. Enlève-le de Ma journée. Fusionne

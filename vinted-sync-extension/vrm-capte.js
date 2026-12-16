@@ -264,8 +264,35 @@
     .bandeau b{display:block;font-size:14px;font-weight:600}
     .bandeau small{display:block;font-size:13px;color:#C9C9CF;line-height:1.35}
     @media (prefers-reduced-motion: reduce){.bot,.bulle{transition:opacity 200ms ease}.coin[data-parle] .yeux i{animation:none}}
+    /* 5.670 (\`robotjournal\`) : sa fiche — « Maintenant », puis « Pourquoi ? » (les chiffres, ce qu'il a fait). */
+    .fiche-rj{pointer-events:auto;position:fixed;left:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100vw - 32px));max-height:min(70vh,560px);display:flex;flex-direction:column;background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);padding:4px 4px 14px 14px;opacity:1;transform:none;transition:opacity 200ms ease,transform 240ms ${EASE};transform-origin:0 100%}
+    .fiche-rj[data-part]{opacity:0;transform:translateY(8px) scale(.97)}
+    .fiche-rj .haut{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+    .fiche-rj .titre{font-size:12px;font-weight:600;color:#C9C9CF;letter-spacing:.01em}
+    .fiche-rj .x{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:transparent;color:#F5F5F7;cursor:pointer}
+    .fiche-rj .x::before{content:"";position:absolute;inset:6px;border-radius:50%;background:#202024}
+    .fiche-rj .x svg{position:relative;width:16px;height:16px;display:block}
+    .fiche-rj .lbl{display:block;font-size:12px;color:#8E8E95;font-weight:500;margin:0 10px 2px 0}
+    .fiche-rj .mtn{display:block;font-size:15px;line-height:1.35;font-weight:600;margin-right:10px}
+    .fiche-rj .pq{align-self:flex-start;min-height:44px;margin-top:6px;padding:0 16px;border:0;border-radius:22px;background:#202024;color:#F5F5F7;font:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:transform 160ms cubic-bezier(0.23,1,0.32,1)}
+    .fiche-rj .pq:active,.fiche-rj .x:active{transform:scale(.97)}
+    .fiche-rj .pq svg{width:12px;height:12px;display:block}
+    .fiche-rj button:focus-visible{outline:2px solid #F5F5F7;outline-offset:2px}
+    .fiche-rj:focus{outline:none}
+    .fiche-rj .plus{overflow:auto;margin-top:10px;padding-right:10px;overscroll-behavior:contain}
+    .fiche-rj ul{list-style:none;margin:0;padding:0}
+    .fiche-rj .det li{font-size:13px;line-height:1.4;color:#C9C9CF;padding:3px 0;font-variant-numeric:tabular-nums}
+    .fiche-rj h4{margin:12px 0 4px;font-size:12px;font-weight:600;color:#8E8E95}
+    .fiche-rj .jr li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.35}
+    .fiche-rj .jr li:first-child{border-top:0}
+    .fiche-rj .jr time{flex:none;min-width:40px;color:#8E8E95;font-variant-numeric:tabular-nums;font-size:12px}
+    .fiche-rj .jr .fois{flex:none;color:#8E8E95;font-size:12px;font-variant-numeric:tabular-nums}
+    .fiche-rj .jr span{flex:1;min-width:0}
+    .fiche-rj .rien{font-size:13px;color:#8E8E95;padding:4px 0}
+    @media (prefers-reduced-motion: reduce){.fiche-rj,.fiche-rj .pq,.fiche-rj .x{transition:none}.fiche-rj[data-part]{transform:none}}
   </style>
   <div class="bandeaux" data-bandeaux></div>
+  <section class="fiche-rj" data-rj role="dialog" aria-modal="false" hidden></section>
   <div class="coin" data-coin>
     <button class="bot" type="button" data-bot aria-label="${T('robot')}"><svg class="tete" viewBox="0 0 44 44" aria-hidden="true">
       <line x1="22" y1="7" x2="22" y2="2.6" stroke="#0B0B0D" stroke-width="2" stroke-linecap="round"/><circle class="antenne" cx="22" cy="2.4" r="2.2" fill="#0B0B0D" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
@@ -277,6 +304,14 @@
   </div>`;
   const coin = ombre.querySelector('[data-coin]'), bot = ombre.querySelector('[data-bot]'), bulle = ombre.querySelector('[data-bulle]');
   const dit = ombre.querySelector('[data-dit]'), fiches = ombre.querySelector('[data-fiches]'), acts = ombre.querySelector('[data-acts]'), bandeaux = ombre.querySelector('[data-bandeaux]');
+  const ficheRj = ombre.querySelector('[data-rj]');
+  // 16 déc. (revue #2128) : l'anneau de focus seulement au clavier. Après un toucher (souris, doigt), le focus va à la fiche
+  //    elle-même (sans anneau) ; au clavier (Entrée, Espace), il reste sur « Pourquoi ? » (anneau `:focus-visible`).
+  let rjPointeur = false;
+  ficheRj.tabIndex = -1;
+  ficheRj.addEventListener('pointerdown', () => { rjPointeur = true; }, true);
+  ficheRj.addEventListener('keydown', () => { rjPointeur = false; }, true);
+  const focusRj = (parPointeur) => { try { if (parPointeur) ficheRj.focus({ preventScroll: true }); else ficheRj.querySelector('[data-rj-pourquoi]').focus({ preventScroll: true }); } catch (_) {} };
   const liste = ombre.querySelector('[data-liste]'), note = ombre.querySelector('[data-note]');
   const poser = () => { if (!hote.isConnected) (document.body || document.documentElement).appendChild(hote); };
   if (document.body) poser(); else document.addEventListener('DOMContentLoaded', poser, { once: true });
@@ -487,9 +522,18 @@
       etapes.push({ texte: depassee ? T('maj_depassee') : T('maj', { v: String(mj.servie || '') }), actes: [bouton(T('maj_b'), () => { try { window.open(mj.lien, '_blank', 'noopener'); } catch (_) {} })], ms: 4200 });
       for (const i of [1, 2, 3]) etapes.push({ texte: T('maj_' + o + i), ms: 2600 });
     }
+    // 5.670 (`robotjournal`) : à la première page, s'il ATTEND (une pause, une limite) ou s'il attend un GESTE de lui, il le dit.
+    if (ici.relie === true && !ici.outil) {
+      const e = await envoyer('robotEtat', { langue: langue() });
+      if (e && e.ok && e.maintenant && ['geste', 'attente'].includes(e.maintenant.ton) && e.maintenant.cle !== 'm_pas_relie' && e.maintenant.cle !== 'm_depassee' && e.maintenant.texte) {
+        coin.setAttribute('data-rj-bonjour', e.maintenant.cle);
+        etapes.push({ texte: e.maintenant.texte, humeur: humeurRj(e.maintenant.ton), ms: 3600 });
+      }
+    }
     await dire(etapes);
     coin.removeAttribute('data-reveil');
     lireFavorisRobot(true);
+    setTimeout(() => lireJournalRj(null), 400);
     setTimeout(() => lirePublierRobot(true), 400);   // 5.656 : ce qui attend SON accord, juste après le bonjour
   }
   // 5.667 (<pourquoi-regle> de l'app, `capteRelie` du fond) : sur la page d'UNE annonce du compte de l'onglet, « N° 117 · relié par
@@ -515,12 +559,16 @@
     dire(etapes);
   }
   setInterval(() => { if (ici && ici.site === 'vinted' && location.href !== relieUrl) direRelie(); }, 1500);
-  // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater).
-  bot.addEventListener('click', async () => {
+  // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater). 5.670 (`robotjournal`) : relié ⇒ SA FICHE
+  //   (« Maintenant », « Pourquoi ? », ce qu'il a fait) ; pas relié ou pas su ⇒ il le dit, comme avant (le geste « Me connecter »).
+  bot.addEventListener('click', async (ev) => {
+    const parPointeur = !!(ev && ev.detail > 0);
     if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
+    if (!ficheRj.hidden) { fermerFicheRj(); return; }
     if (!(ici && ici.site)) return;
     const r = await envoyer('capteLien');
     if (r && r.ok) { ici.relie = r.relie; ici.lien = r.lien; } else ici.relie = null;
+    if (ici.relie === true && !ici.outil) { ouvrirFicheRj(parPointeur); return; }
     dire([etapeLien(ici, 2200)]);
   });
 
@@ -665,6 +713,116 @@
       dire(textes.map((texte, i) => ({ texte, humeur: rfHumeur(s.etat, s.code), coche: s.etat === 'fini' && i === 0,
         ...(geste && i === 0 ? { actes: [bouton(UIx && UIx.T ? UIx.T('rf_ouvrir') : 'Ouvrir', () => ouvrirPanneauFav(s.code))] } : {}), ms: i === 0 ? (geste ? 5200 : 3400) : 2400 })));
     } finally { rfEnVol = false; }
+  }
+  // ══ 5.670 (16 déc., `robotjournal`, Julien : « on doit avoir beaucoup plus d'informations avec le robot. On doit tout comprendre
+  //   parfaitement ») — SA FICHE ET CE QU'IL DIT À VOIX HAUTE ══════════════════════════════════════════════════════════════════
+  //  · Son toucher (relié) ⇒ la fiche : « Maintenant » (UNE phrase : ce que VRM fait, attend, ou le geste qu'il attend de lui),
+  //    « Pourquoi ? » ⇒ les chiffres (actions de l'heure, pause, dressing lu, dernier envoi, version) puis ce qu'il a fait (les 20
+  //    derniers faits, avec leur heure). Tout vient du fond (`robotEtat`, règle src/robotJournal.js) : rien n'est recalculé ici,
+  //    et ce qui n'est pas lu dit « pas su ». Échap ou la croix la ferme ; elle se met à jour seule pendant qu'elle est ouverte.
+  //  · À VOIX HAUTE : seulement les arrêts et leurs levées (pause de Vinted, vérification, limite, « Tout arrêter »…), UNE fois
+  //    par fait (marque partagée `vrmRobotJournalDits`, posée AVANT de parler : pas posée ⇒ rien n'est dit), onglet visible, même
+  //    site et même compte, moins de 2 min ; « Non » ou « Seulement les ventes » ⇒ il se tait (la fiche reste).
+  const RJ_DITS = 'vrmRobotJournalDits';
+  const RJ_VUS_PAGE = new Set();
+  const humeurRj = (ton) => (ton === 'geste' ? 'souci' : ton === 'attente' || ton === 'passu' ? 'doute' : ton === 'travail' ? 'regarde' : 'content');
+  let rjOuverte = false, rjDeplie = false, rjMinuteur = null, rjEtat = null;
+  const CROIX_RJ = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  // 16 déc. (revue #2128) : une fiche redessinée (relecture toutes les 15 s, un fait neuf) GARDE le focus là où il était
+  //    (« Pourquoi ? », la croix, la fiche) — jamais perdu en plein milieu d'une lecture au clavier.
+  function rendreFicheRj() {
+    const a = ombre.activeElement;
+    const sur = !a ? '' : a.hasAttribute('data-rj-pourquoi') ? '[data-rj-pourquoi]' : a.hasAttribute('data-rj-fermer') ? '[data-rj-fermer]' : a === ficheRj ? 'fiche' : '';
+    rendreFicheRjCorps();
+    if (sur) { try { (sur === 'fiche' ? ficheRj : ficheRj.querySelector(sur)).focus({ preventScroll: true }); } catch (_) {} }
+  }
+  function rendreFicheRjCorps() {
+    const e = rjEtat; if (!e || !e.ok || !e.maintenant) return;
+    const u = e.ui || {};
+    ficheRj.textContent = '';
+    ficheRj.setAttribute('aria-label', u.titre || ''); ficheRj.setAttribute('data-rj-ton', e.maintenant.ton || ''); ficheRj.setAttribute('data-rj-cle', e.maintenant.cle || '');
+    const haut = document.createElement('div'); haut.className = 'haut';
+    const ti = document.createElement('span'); ti.className = 'titre'; ti.textContent = u.titre || '';
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.innerHTML = CROIX_RJ; x.setAttribute('aria-label', u.fermer || ''); x.title = u.fermer || ''; x.setAttribute('data-rj-fermer', '');
+    x.addEventListener('click', () => fermerFicheRj());
+    haut.append(ti, x);
+    const lb = document.createElement('span'); lb.className = 'lbl'; lb.textContent = u.maintenant || '';
+    const m = document.createElement('b'); m.className = 'mtn'; m.textContent = e.maintenant.texte; m.setAttribute('data-rj-maintenant', e.maintenant.cle || '');
+    ficheRj.append(haut, lb, m);
+    const pq = document.createElement('button'); pq.type = 'button'; pq.className = 'pq'; pq.setAttribute('data-rj-pourquoi', ''); pq.setAttribute('aria-expanded', rjDeplie ? 'true' : 'false');
+    pq.textContent = u.pourquoi || '';
+    pq.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="${rjDeplie ? 'M3 7.5l3-3 3 3' : 'M3 4.5l3 3 3-3'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+    pq.addEventListener('click', (ev) => { const parPointeur = rjPointeur || (ev && ev.detail > 0); rjDeplie = !rjDeplie; rendreFicheRj(); focusRj(parPointeur); });
+    ficheRj.appendChild(pq);
+    if (rjDeplie) {
+      const plus = document.createElement('div'); plus.className = 'plus'; plus.setAttribute('data-rj-plus', '');
+      const det = document.createElement('ul'); det.className = 'det';
+      for (const d of e.details || []) { const li = document.createElement('li'); li.textContent = d.texte; li.setAttribute('data-rj-detail', d.cle || ''); det.appendChild(li); }
+      const h = document.createElement('h4'); h.textContent = u.journal || '';
+      plus.append(det, h);
+      if (!Array.isArray(e.journal)) { const p = document.createElement('p'); p.className = 'rien'; p.textContent = u.journal0 || ''; p.setAttribute('data-rj-journal', 'passu'); plus.appendChild(p); }
+      else if (!e.journal.length) { const p = document.createElement('p'); p.className = 'rien'; p.textContent = u.vide || ''; p.setAttribute('data-rj-journal', 'vide'); plus.appendChild(p); }
+      else {
+        const jr = document.createElement('ul'); jr.className = 'jr'; jr.setAttribute('data-rj-journal', String(e.journal.length));
+        for (const j of e.journal) {
+          const li = document.createElement('li'); li.setAttribute('data-rj-fait', j.k || '');
+          const tm = document.createElement('time'); tm.dateTime = new Date(Number(j.at)).toISOString(); tm.textContent = j.heure || '';
+          const t = document.createElement('span'); t.textContent = j.texte;
+          li.append(tm, t);
+          if (Number(j.x) > 1) { const f = document.createElement('span'); f.className = 'fois'; f.textContent = '×' + Number(j.x); li.appendChild(f); }
+          jr.appendChild(li);
+        }
+        plus.appendChild(jr);
+      }
+      ficheRj.appendChild(plus);
+    }
+  }
+  async function lireEtatRj() { const e = await envoyer('robotEtat', { langue: langue() }); if (e && e.ok && e.maintenant) rjEtat = e; return rjEtat; }
+  async function ouvrirFicheRj(parPointeur) {
+    if (!(await lireEtatRj())) return;
+    rjOuverte = true; rendreFicheRj();
+    ficheRj.hidden = false; coin.setAttribute('data-humeur', humeurRj(rjEtat.maintenant.ton));
+    if (!reduit() && ficheRj.animate) ficheRj.animate([{ transform: 'translateY(10px) scale(.97)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
+    focusRj(parPointeur);
+    clearInterval(rjMinuteur); rjMinuteur = setInterval(() => { if (rjOuverte && document.visibilityState === 'visible') lireEtatRj().then(() => { if (rjOuverte) rendreFicheRj(); }); }, 15000);
+  }
+  function fermerFicheRj() {
+    rjOuverte = false; clearInterval(rjMinuteur); rjMinuteur = null;
+    if (!coin.hasAttribute('data-parle')) coin.removeAttribute('data-humeur');
+    const fin = () => { ficheRj.hidden = true; ficheRj.removeAttribute('data-part'); ficheRj.textContent = ''; };
+    if (reduit()) { fin(); return; }
+    ficheRj.setAttribute('data-part', ''); setTimeout(fin, 220);
+    try { bot.focus({ preventScroll: true }); } catch (_) {}
+  }
+  ficheRj.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); fermerFicheRj(); } });
+  // Les faits NOUVEAUX du journal (une identité jamais vue par cette page) ⇒ le fond dit lesquels sont à dire, et la fiche ouverte
+  //   se met à jour. Rien de neuf ⇒ aucune question au fond.
+  let rjEnVol = false, rjRelire = null;
+  function lireJournalRj(liste) {
+    if (Array.isArray(liste)) {
+      let neuf = false;
+      for (const x of liste.slice(0, 30)) if (x && x.id && !RJ_VUS_PAGE.has(x.id)) { RJ_VUS_PAGE.add(x.id); neuf = true; }
+      if (!neuf && !rjOuverte) return;
+    }
+    clearTimeout(rjRelire);
+    rjRelire = setTimeout(async () => {
+      if (rjEnVol || !ici || !ici.site || ici.outil || document.visibilityState !== 'visible') return;
+      rjEnVol = true;
+      try {
+        const e = await lireEtatRj();
+        if (!e) return;
+        if (rjOuverte) rendreFicheRj();
+        for (const j of e.journal || []) RJ_VUS_PAGE.add(j.id);
+        if (reglage === 'non' || reglage === 'ventes' || !Array.isArray(e.aDire) || !e.aDire.length) return;
+        let m = []; try { const g = (await chrome.storage.local.get(RJ_DITS))[RJ_DITS]; m = Array.isArray(g) ? g : []; } catch (_) { return; }
+        const a = e.aDire.filter((x) => x && x.id && !m.includes(x.id));
+        if (!a.length) return;
+        try { await chrome.storage.local.set({ [RJ_DITS]: m.concat(a.map((x) => x.id)).slice(-60) }); } catch (_) { return; }   // marque pas posée ⇒ rien n'est dit
+        coin.setAttribute('data-rj-dit', a.map((x) => x.k).join(','));
+        const ton = e.maintenant && e.maintenant.ton;
+        dire(a.slice(-2).map((x, i) => ({ texte: x.texte, humeur: i === 0 ? humeurRj(ton === 'repos' || ton === 'travail' ? 'repos' : ton) : undefined, ms: 3400 })));
+      } finally { rjEnVol = false; }
+    }, 700);
   }
   // ══ 5.656 (`publierpret`, 15 déc. — Julien : « Dès qu'on allume l'extension, le robot demande pour publier et on publie »)
   //    LE ROBOT QUI DEMANDE ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -880,9 +1038,10 @@
       if (ch.vrmBandeaux) lireBandeaux(ch.vrmBandeaux.newValue);
       if (ch.vrmRobotDits) lireDits(ch.vrmRobotDits.newValue);
       if (ch.vrmRobotFavoris) setTimeout(() => lireFavorisRobot(false), 400);
+      if (ch.vrmRobotJournal) lireJournalRj(ch.vrmRobotJournal.newValue);   // 5.670 (`robotjournal`)
     });
   } catch (_) {}
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); setTimeout(lireBords, 850); setTimeout(() => lireFavorisRobot(false), 900); setTimeout(() => lirePublierRobot(false), 1000); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { setTimeout(lireLot, 600); setTimeout(() => lireDits(null), 700); setTimeout(() => lireLus(null), 800); setTimeout(lireBords, 850); setTimeout(() => lireFavorisRobot(false), 900); setTimeout(() => lireJournalRj(null), 1000); setTimeout(() => lirePublierRobot(false), 1050); } });
   // 5.619 (`kopsbilan`, Julien : « dire précisément TOUT ce qui a été capté ») : sur Kops / V-tools, une phrase par
   //  chose ÉCRITE — comptes nouveaux (leurs pseudos), achats ajoutés / mis à jour PAR compte, puis le total, les achats
   //  complétés, les prix à vérifier. Seulement les nombres du bilan (le fond l'envoie APRÈS l'écriture acceptée) ; un

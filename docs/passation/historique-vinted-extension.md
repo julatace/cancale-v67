@@ -1664,6 +1664,14 @@ jusqu'en bas une fois.
 |---|---|---|---|
 | `favorispilote` | `distFavorisPilote` | **5.560.0** (6 déc.) | Favoris pilotés depuis VRM : commande `favorisPilote` (pause, reprendre, arreter = les gestes de la fenêtre) ; l'envoi publié dans la présence (`favoris`) ; Messages → Favoris — `historique-favoris-messages.md` |
 
+## Lignes de la table §8 de CLAUDE.md déplacées le 16 déc. (telles quelles, place pour `robotjournal`)
+
+| capacité | fonction de l'extension | arrivée en | ce que l'app promet |
+|---|---|---|---|
+| `formetiers` | `tiersRecevoirForme` | **5.565.0** (7 déc., train #1675 ; codée en 5.486, jamais servie) | achats d'un autre outil Vinted : la FORME de ses pages apprise en passant, éteint par défaut, droits facultatifs — `2026-12-03-train-extension.md` |
+| `repubrequetes` | `vintedPageRepub` | **5.576.0** (7 déc. ; 5.571 jamais servie) | republier comme Vintex par les requêtes de la page (liste blanche `ECRITURES_REPUB`), formulaire en réserve ; menu : Publier les brouillons, Sauvegarder dans le cloud — `2026-12-07-republier-vintex.md` |
+| `modifannonce` | `modifEnPlacePage` | **5.575.0** (7 déc.) | « Éditer les annonces » (Annonces → Modifier les articles) : titre, description, prix, taille (grille servie par Vinted, `vinted_tailles_{cat}`), Champ/Action/« Appliquer à tout » ; une commande `modifier` par annonce, au nom de SON compte — `2026-12-07-modifier-annonce-vintex.md` |
+
 ## 16 déc. 2026 — « Valider » refusé ou sans réponse : la paire reste finissable (ext. 5.666)
 
 Défaut trouvé par une vérification indépendante de la 5.664 (`reprendreRepub`, branche « valider ») : quand la suppression de
