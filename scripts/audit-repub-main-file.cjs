@@ -102,7 +102,7 @@ const MUTATIONS = {
   let repT = rep; if (MUT === 'entete') repT = repT.replace('<div className="rg2-file-plus">', '<div className="rg2-paire">');
   const feuilleM = repT.slice(repT.indexOf('function RepublierALaMain'));
   const tete = feuilleM.slice(feuilleM.indexOf('<div className="rg2-paire">'), feuilleM.indexOf('className="rg2-file"'));
-  dit(/className="rg2-file-plus"><button[^>]*data-main-toutes=/.test(feuilleM) && tete.length > 0 && !/data-main-toutes/.test(tete), 'C5 « Les N d’un coup » sous la file, hors de l’en-tête de l’article');
+  dit(/className="rg2-file-plus"><BoutonN[^>]*data-main-toutes/.test(feuilleM) && tete.length > 0 && !/data-main-toutes/.test(tete), 'C5 « Les N d’un coup » sous la file, hors de l’en-tête de l’article');
   console.log(ko ? `\n❌ audit-repub-main-file : ${ko} rouge(s)${MUT ? ' (mutation ' + MUT + ')' : ''}` : '\n✅ audit-repub-main-file : tout est vert');
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
