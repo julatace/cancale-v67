@@ -5380,6 +5380,11 @@ const ecouteurMessages = (msg, sender, sendResponse) => {
       p.then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
+    // 5.667 (<pourquoi-regle>) : « N° 117 · relié par … » — l'annonce et le compte de L'ONGLET (sender.tab), jamais du message.
+    if (msg && msg.from === 'vrm-capte' && msg.action === 'capteRelie') {
+      pourquoiIci(sender && sender.tab && sender.tab.url, sender && sender.tab ? sender.tab.id : null).then(sendResponse, () => sendResponse({ ok: false }));
+      return true;
+    }
     // 5.656 (`publierpret`) : le robot qui demande — ce qui attend SON accord sur le compte de L'ONGLET (jamais celui du message).
     if (msg && msg.from === 'vrm-capte' && ['publierPrets', 'publierOui', 'publierPlusTard', 'publierSuivre', 'publierPause', 'publierReprendre', 'publierArreter', 'publierEnLigne', 'publierVignette'].includes(msg.action)) {
       // Seulement un script de CETTE extension dans un onglet ; sinon refusé, et c'est répondu (jamais un silence).
@@ -12942,8 +12947,107 @@ async function marquesUnTour() {
     try { await chrome.storage.local.set({ [MARQUES_FILE]: file }); } catch (_) {}
     noterDiag(n ? 'marques_lue' : 'marques_annonce_sans');
     await rangerMarques();
+    // 5.667 (`reconnurepub`) : la marque à clé LUE sur une annonce Vinted ⇒ le robot dit « N° 12 reconnu », et l'ancienne encore en ligne.
+    if (n && cible.src === 'vinted') await reconnuApresMarque({ id: String(cible.id), uid: String(cible.uid), code: String(n) }).catch(() => false);
   } else noterDiag('marques_sans_marque');
   return 1;
+}
+// ══ 5.667 (16 déc., `reconnurepub`) — « N° 12 RECONNU » ET « L'ANCIENNE ANNONCE EST ENCORE EN LIGNE » ═════════════════════════
+// Julien (16 déc.) : « quand l'extension reconnaît un numéro elle dit qu'elle a reconnu et elle dit si tu as oublié de supprimer
+// l'annonce originale ». La règle est celle de l'app (src/reconnu/ancienne.js <ancienne-regle>, recopiée : `GARDES_APP.aDireReconnu`) :
+//   · le DOSSIER : la marque à clé lue désigne UN suivi « Republier à la main » ouvert de CE compte, ou UNE fiche « En attente » —
+//     jamais un titre, jamais une ressemblance ; deux dossiers sous la même marque ⇒ rien ;
+//   · l'ANCIENNE encore en ligne : PROUVÉE par la lecture COMPLÈTE de son compte, de moins de 24 h (<enligne-regle>,
+//     `enLigneDuCompte`) ; lecture ratée, partielle ou trop vieille ⇒ « pas su » ⇒ AUCUN avertissement ;
+//   · le robot le dit UNE fois par annonce (`vrmReconnusDits`), sur l'onglet Vinted de CE compte (`vrmRobotDits`, quoi 'reconnu',
+//     30 min de vie) ; son bouton OUVRE l'ancienne annonce — la supprimer reste SON clic, confirmé par Vinted (§3).
+const RECONNUS_DITS = 'vrmReconnusDits';
+const RECONNUS_DITS_MAX = 300;
+// Les annonces EN LIGNE prouvées d'un compte : Set, ou null (« pas su »).
+async function enLigneProuveDe(u) {
+  if (!/^\d{1,15}$/.test(String(u || ''))) return null;
+  const rowL = await sbGet(`app_data?id=eq.harvest_${u}_listings&select=id,data`);
+  if (!Array.isArray(rowL) || !rowL.length) return null;
+  const rowP = await sbGet(`app_data?id=eq.harvest_${u}_enligne&select=${SELECT_ENLIGNE}`);
+  const supp = await lireSupprimeesTous();
+  if (supp === null) return null;
+  const r = enLigneDesLignes(rowL, rowP === null ? null : rowP, supp, Date.now()).parCompte.get(String(u));
+  if (!r || !isFinite(r.lu) || !(Date.now() - r.lu <= ENLIGNE_FRAIS_MS) || (r.aConfirmer && r.aConfirmer.length) || r.pubPasSu) return null;
+  return new Set(r.enLigne.map((it) => String(it && it.id)));
+}
+// 5.667 (16 déc., <pourquoi-regle> de l'app — src/reconnu/pourquoi.js, par GARDES_APP) « N° 117 · RELIÉ PAR … » sur la page d'UNE
+//    annonce Vinted du compte de L'ONGLET : la raison ÉCRITE par l'app sur la fiche de l'annonce (`vinted_annonce_numeros`,
+//    `relie`), jamais re-devinée ici. Le conseil seulement quand il est vrai : la dernière lecture COMPLÈTE du compte a plus de
+//    24 h (ou le lien ne vient que de l'e-mail de vente, pas encore confirmé par une lecture) ⇒ « Recharge la page pour
+//    confirmer » ; l'extension PROUVÉE en retard (version servie plus récente, hors boutique) ⇒ « Mets l'extension à jour ».
+//    Une annonce qui n'est pas la sienne (ni sa fiche, ni son dressing lu) : rien. UNE fois par annonce (`vrmPourquoiDits`).
+const POURQUOI_DITS = 'vrmPourquoiDits';
+async function lectureCompleteDuCompte(u) {
+  if (!/^\d{1,15}$/.test(String(u || ''))) return null;
+  const rowL = await sbGet(`app_data?id=eq.harvest_${u}_listings&select=id,data`);
+  if (!Array.isArray(rowL)) return null;
+  if (!rowL.length) return { lu: 0, ids: new Set() };
+  const rowP = await sbGet(`app_data?id=eq.harvest_${u}_enligne&select=${SELECT_ENLIGNE}`);
+  const supp = await lireSupprimeesTous();
+  if (supp === null) return null;
+  const r = enLigneDesLignes(rowL, rowP === null ? null : rowP, supp, Date.now()).parCompte.get(String(u));
+  if (!r || !isFinite(r.lu)) return { lu: 0, ids: new Set() };
+  const complet = !r.pubPasSu && !(r.aConfirmer && r.aConfirmer.length);
+  const ids = new Set([...(r.enLigne || []), ...(r.aConfirmer || [])].map((it) => String(it && it.id)));
+  return { lu: complet ? Number(r.lu) : 0, ids };
+}
+async function pourquoiIci(url, tabId) {
+  const mi = /\/items\/(\d{4,15})(?:[-/?#]|$)/.exec(String(url || ''));
+  if (!mi) return { ok: true, dire: false };
+  const item = mi[1];
+  const o = await compteOngletCapte(url, tabId).catch(() => null);
+  if (!o || o.p !== 'vinted' || !/^\d{1,15}$/.test(String(o.id || ''))) return { ok: true, dire: false };
+  const uid = String(o.id);
+  const dits = await new Promise((ok) => { try { chrome.storage.local.get(POURQUOI_DITS, (g) => { void chrome.runtime.lastError; ok(g && g[POURQUOI_DITS] && typeof g[POURQUOI_DITS] === 'object' ? g[POURQUOI_DITS] : {}); }); } catch (_) { ok({}); } });
+  const m = await lireMain(['vinted_annonce_numeros']);
+  if (m === null) return { ok: true, dire: false };   // pas su : rien n'est dit
+  const fiche = m.vinted_annonce_numeros && typeof m.vinted_annonce_numeros === 'object' ? m.vinted_annonce_numeros[item] || null : null;
+  const lec = await lectureCompleteDuCompte(uid).catch(() => null);
+  const sienne = (fiche && String(fiche.accountId || '') === uid) || !!(lec && lec.ids.has(item));
+  if (!sienne) return { ok: true, dire: false };
+  const fUid = fiche && String(fiche.accountId || '') === uid ? fiche : null;
+  let majDue = false;
+  try { const mj = await etatMiseAJour({ attendre: false }); majDue = !!(mj && mj.nouvelle === true && mj.origine !== 'boutique'); } catch (_) {}
+  const p = GARDES_APP.pourquoiAnnonce({ item, fiche: fUid, lueMs: lec ? lec.lu : null, majDue, cle: cleNum });
+  if (dits[p.id]) return { ok: true, dire: false, id: p.id };
+  const garde = Object.entries({ ...dits, [p.id]: Date.now() }).sort((a, b) => b[1] - a[1]).slice(0, 300);
+  try { chrome.storage.local.set({ [POURQUOI_DITS]: Object.fromEntries(garde) }); } catch (_) {}
+  const k = GARDES_APP.clesPourquoi(p);
+  return { ok: true, dire: true, id: p.id, item, num: p.numero, raison: p.raison, conseil: p.conseil, t0: k.t0, t1: k.t1, maj: majDue };
+}
+async function reconnuApresMarque({ id, uid, code } = {}) {
+  if (!/^k\d{1,7}$/.test(String(code || '')) || !/^\d{4,15}$/.test(String(id || ''))) return false;
+  const m = await lireMain(['vrm_repub_main', 'vrm_fiches_neuves', 'vinted_annonce_numeros']);
+  if (m === null) { noterDiag('reconnu_main_pas_lu'); return false; }
+  const suivis = m.vrm_repub_main || {}, numeros = m.vinted_annonce_numeros || {};
+  // Le compte de chaque ancienne : le suivi le dit ; une fiche, la fiche d'annonce (`accountId`). Inconnu ⇒ pas su.
+  const comptes = new Map();
+  const enLigne = (a) => { const s = comptes.get(String(a)); return s === undefined || s === null ? null : s.has(String(a)); };
+  const d0 = GARDES_APP.dossierReconnu({ itemId: id, uid, code, suivis, fiches: m.vrm_fiches_neuves || {}, numeros, cle: cleNum });
+  if (!d0) return false;
+  for (const a of d0.anciens.slice(0, 6)) {
+    const u = d0.par === 'repub' ? d0.uidAncien : String((numeros[a] && numeros[a].accountId) || '');
+    if (!u) { comptes.set(String(a), null); continue; }
+    if (!comptes.has('u:' + u)) comptes.set('u:' + u, await enLigneProuveDe(u).catch(() => null));
+    comptes.set(String(a), comptes.get('u:' + u));
+  }
+  const dit = GARDES_APP.aDireReconnu({ itemId: id, uid, code, suivis, fiches: m.vrm_fiches_neuves || {}, numeros, enLigne, cle: cleNum });
+  if (!dit) return false;
+  let vus = {};
+  try { vus = (await chrome.storage.local.get(RECONNUS_DITS))[RECONNUS_DITS] || {}; } catch (_) { return false; }
+  if (vus[dit.id]) return false;                                         // une fois par annonce
+  if (!dit.ancien && vus[dit.idReconnu]) return false;
+  vus[dit.id] = Date.now(); if (dit.ancien) vus[dit.idReconnu] = Date.now();
+  const cles = Object.keys(vus);
+  if (cles.length > RECONNUS_DITS_MAX) cles.sort((a, b) => Number(vus[a]) - Number(vus[b])).slice(0, cles.length - RECONNUS_DITS_MAX).forEach((c) => { delete vus[c]; });
+  try { await chrome.storage.local.set({ [RECONNUS_DITS]: vus }); } catch (_) { return false; }
+  noterDiag(dit.ancien ? 'reconnu_ancienne_en_ligne' : 'reconnu_dit');
+  return robotDit({ p: 'vinted', compte: String(uid), quoi: 'reconnu', issue: dit.ancien ? 'ancienne' : 'ok', num: dit.numero, ancien: dit.ancien });
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -38482,15 +38586,23 @@ async function capteLien() { const l = await lienVrmRobot(); return { ok: true, 
 // </robot-dits-regle>
 const ROBOT_DITS = 'vrmRobotDits';
 const ROBOT_DITS_MS = 2 * 60000;
+const ROBOT_RECONNU_MS = 30 * 60000;   // 5.667 : « N° 12 reconnu » attend 30 min que l'onglet de CE compte soit sous ses yeux
 const ROBOT_DITS_SITES = ['vinted', 'leboncoin', 'vestiaire', 'ebay'];
 async function robotDit(d) {
   try {
-    if (!d || !ROBOT_DITS_SITES.includes(d.p) || d.quoi !== 'bordereau' || !['ok', 'garde', 'ko'].includes(d.issue)) return false;
+    // 5.667 (`reconnurepub`) : aussi « N° 12 reconnu » (issue 'ok') et « l'ancienne est encore en ligne » (issue 'ancienne', avec
+    //   l'identifiant de l'ancienne annonce) — 30 min de vie : il n'a pas toujours l'onglet sous les yeux quand la marque est lue.
+    const reconnu = d && d.quoi === 'reconnu' && ['ok', 'ancienne'].includes(d.issue) && d.p === 'vinted';
+    if (!d || !ROBOT_DITS_SITES.includes(d.p) || !(reconnu || (d.quoi === 'bordereau' && ['ok', 'garde', 'ko'].includes(d.issue)))) return false;
     const t = Date.now();
     const l = (await chrome.storage.local.get(ROBOT_DITS))[ROBOT_DITS];
-    const liste = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < ROBOT_DITS_MS).slice(-9);
+    const vivants = (Array.isArray(l) ? l : []).filter((x) => x && t - Number(x.at || 0) < (x.quoi === 'reconnu' ? ROBOT_RECONNU_MS : ROBOT_DITS_MS));
+    // 5.667 : les « reconnu » ont leur propre place (10) et un avertissement « ancienne » n'est jamais poussé dehors par des « reconnu ».
+    const recs = vivants.filter((x) => x.quoi === 'reconnu');
+    const liste = [...vivants.filter((x) => x.quoi !== 'reconnu').slice(-9), ...recs.filter((x) => x.issue === 'ancienne').slice(-10), ...recs.filter((x) => x.issue !== 'ancienne').slice(-9)].sort((a, b) => Number(a.at || 0) - Number(b.at || 0));
     const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(d.num || '')) ? String(d.num) : '';
-    liste.push(Object.assign({ id: 'd' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: d.p, compte: String(d.compte == null ? '' : d.compte).slice(0, 80), quoi: d.quoi, issue: d.issue }, num ? { num } : {}));
+    if (reconnu && (!num || (d.issue === 'ancienne' && !/^\d{4,15}$/.test(String(d.ancien || ''))))) return false;
+    liste.push(Object.assign({ id: 'd' + t.toString(36) + Math.random().toString(36).slice(2, 6), at: t, p: d.p, compte: String(d.compte == null ? '' : d.compte).slice(0, 80), quoi: d.quoi, issue: d.issue }, num ? { num } : {}, reconnu && d.issue === 'ancienne' ? { ancien: String(d.ancien) } : {}));
     await chrome.storage.local.set({ [ROBOT_DITS]: liste });
     return true;
   } catch (_) { return false; }
@@ -48402,13 +48514,16 @@ var __gardesApp = (() => {
     RF_MAINTENANT_MS: () => RF_MAINTENANT_MS,
     RF_PREMIER_S: () => RF_PREMIER_S,
     SITES_AUSSI: () => SITES_AUSSI,
+    aDireReconnu: () => aDire,
     apercuRepub: () => apercuRepub,
     avisAcceptationManuelle: () => avisAcceptationManuelle,
+    clesPourquoi: () => clesPourquoi,
     conditionsDepart: () => conditionsDepart,
     confirmationSupprimerLbc: () => confirmationSupprimerLbc,
     decision: () => decision,
     defautsFavorisSansOffre: () => defautsFavorisSansOffre,
     dejaAussi: () => dejaAussi,
+    dossierReconnu: () => dossierReconnu,
     envoiPour: () => envoiPour,
     feuilleAussi: () => feuilleAussi,
     ficheArticle: () => ficheArticle,
@@ -48433,6 +48548,7 @@ var __gardesApp = (() => {
     planSite: () => planSite,
     pointureExacte: () => pointureExacte,
     poserSourceVend: () => poserSourceVend,
+    pourquoiAnnonce: () => pourquoiAnnonce,
     prArreter: () => prArreter,
     prAttend: () => prAttend,
     prAvecDescriptionType: () => prAvecDescriptionType,
@@ -51435,6 +51551,110 @@ ${desc}`);
       capture: "geste",
       eteint: "eteint"
     }[String(etat || "")] || "";
+  }
+
+  // src/reconnu/ancienne.js
+  var str9 = (v2) => String(v2 == null ? "" : v2).trim();
+  var cleDefaut = (v2) => {
+    let s2 = str9(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
+  };
+  var idMarqueOk = (n) => Number.isInteger(n) && n > 0 && n < 1 << 20;
+  var idAnnonceOk = (x) => /^\d{4,15}$/.test(str9(x));
+  var uidOk = (x) => /^\d{1,15}$/.test(str9(x));
+  var marqueDe = (s2) => {
+    const n = Number(s2 && s2.marqueId);
+    return idMarqueOk(n) ? n : null;
+  };
+  var destDe = (s2) => s2 && uidOk(s2.dest) ? str9(s2.dest) : str9(s2 && s2.uid);
+  function dossierReconnu({ itemId, uid, code, suivis, fiches, numeros, cle = cleDefaut } = {}) {
+    const m = /^k(\d{1,7})$/.exec(str9(code));
+    const x = m ? Number(m[1]) : null;
+    const id = str9(itemId), u = str9(uid);
+    if (!idMarqueOk(x) || !idAnnonceOk(id)) return null;
+    const S = suivis && typeof suivis === "object" ? suivis : {}, F = fiches && typeof fiches === "object" ? fiches : {};
+    const ouverts = Object.entries(S).filter(([anc, s2]) => s2 && anc !== id && marqueDe(s2) === x && (!str9(s2.nouvelId) || str9(s2.nouvelId) === id) && !s2.annulee && s2.marquees && str9(s2.num));
+    const fichesX = Object.values(F).filter((f2) => f2 && !f2.retireeAt && Number(f2.marqueId) === x && str9(f2.numero));
+    if (ouverts.length + fichesX.length !== 1) return null;
+    if (ouverts.length) {
+      const [anc, s2] = ouverts[0];
+      if (!uidOk(u) || destDe(s2) !== u || !idAnnonceOk(anc)) return null;
+      return { par: "repub", numero: str9(s2.num), anciens: [str9(anc)], uidAncien: str9(s2.uid) };
+    }
+    const f = fichesX[0], k = cle(f.numero);
+    const N = numeros && typeof numeros === "object" ? numeros : {};
+    const anciens = Object.entries(N).filter(([a, e]) => a !== id && idAnnonceOk(a) && e && str9(e.numero) && cle(e.numero) === k).map(([a]) => str9(a));
+    return { par: "fiche", numero: str9(f.numero), anciens, uidAncien: "" };
+  }
+  function ancienneEnLigne(dossier, enLigne) {
+    if (!dossier || !Array.isArray(dossier.anciens) || typeof enLigne !== "function") return null;
+    for (const a of dossier.anciens) {
+      let v2 = null;
+      try {
+        v2 = enLigne(a);
+      } catch (_) {
+        v2 = null;
+      }
+      if (v2 === true) return a;
+    }
+    return null;
+  }
+  var idReconnu = (itemId, numero, cle = cleDefaut) => `repub:${str9(itemId)}:${cle(numero)}`;
+  var idAncienne = (itemId, numero, cle = cleDefaut) => `ancienne:${str9(itemId)}:${cle(numero)}`;
+  function aDire({ itemId, uid, code, suivis, fiches, numeros, enLigne, cle = cleDefaut } = {}) {
+    const d = dossierReconnu({ itemId, uid, code, suivis, fiches, numeros, cle });
+    if (!d) return null;
+    const ancien = ancienneEnLigne(d, enLigne);
+    return {
+      item: str9(itemId),
+      uid: str9(uid),
+      numero: d.numero,
+      par: d.par,
+      ancien: ancien || "",
+      id: ancien ? idAncienne(itemId, d.numero, cle) : idReconnu(itemId, d.numero, cle),
+      idReconnu: idReconnu(itemId, d.numero, cle)
+    };
+  }
+
+  // src/reconnu/pourquoiTrace.js
+  var RAISONS_RELIE = Object.freeze(["filigrane", "photo", "annonce", "reprise", "toi", "email", "reference", "ecrit", "neuf"]);
+
+  // src/reconnu/pourquoi.js
+  var str10 = (v2) => String(v2 == null ? "" : v2).trim();
+  var cleDefaut2 = (v2) => {
+    let s2 = str10(v2).toUpperCase().replace(/[\s\-_.]/g, "");
+    if (/^\d+$/.test(s2)) s2 = String(parseInt(s2, 10));
+    else s2 = s2.replace(/^([A-Z]+)0+(?=\d+$)/, "$1");
+    return s2;
+  };
+  var FRAIS_LECTURE_MS = 24 * 3600 * 1e3;
+  function raisonNumero(fiche) {
+    if (!fiche || typeof fiche !== "object" || !str10(fiche.numero)) return null;
+    const r = fiche.relie && typeof fiche.relie === "object" ? str10(fiche.relie.par) : "";
+    if (RAISONS_RELIE.includes(r)) return r;
+    if (fiche.manuelAt) return "toi";
+    return "";
+  }
+  function pourquoiAnnonce({ item, fiche, lueMs = null, maintenant = Date.now(), majDue = false, cle = cleDefaut2 } = {}) {
+    const numero = fiche && typeof fiche === "object" ? str10(fiche.numero) : "";
+    const raison = raisonNumero(fiche);
+    let conseil = null;
+    if (numero && majDue === true) conseil = "maj";
+    else if (numero && lueMs !== null && lueMs !== void 0 && Number.isFinite(Number(lueMs))) {
+      const lu = Number(lueMs);
+      const at = Date.parse(fiche.relie && fiche.relie.at || fiche.numberedAt || "") || 0;
+      const vieille = !(lu > 0) || maintenant - lu > FRAIS_LECTURE_MS;
+      const emailSeul = raison === "email" && !(lu > 0 && at > 0 && lu >= at);
+      if (vieille || emailSeul) conseil = "recharger";
+    }
+    return { item: str10(item), numero, raison, conseil, id: `pourquoi:${str10(item)}:${numero ? cle(numero) : "-"}:${raison == null ? "aucun" : raison || "avant"}` };
+  }
+  function clesPourquoi(p) {
+    if (!p || !p.numero) return { t0: "rel.pasRelie", t1: "" };
+    const t0 = p.raison ? `rel.${p.raison}` : "rel.numero";
+    return { t0, t1: p.conseil === "maj" ? "rel.maj" : p.conseil === "recharger" ? "rel.recharger" : "" };
   }
 
   // src/publier/pretRobot.js

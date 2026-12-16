@@ -39,6 +39,27 @@
     bords: { fr: ['Bordereau envoyé à VRM', '{n} bordereaux envoyés à VRM'], en: ['Label sent to VRM', '{n} labels sent to VRM'], es: ['Etiqueta enviada a VRM', '{n} etiquetas enviadas a VRM'], it: ['Etichetta inviata a VRM', '{n} etichette inviate a VRM'], de: ['Etikett an VRM gesendet', '{n} Etiketten an VRM gesendet'] },
     bord_ko: { fr: 'Bordereau pas envoyé · réessaie', en: 'Label not sent · try again', es: 'Etiqueta no enviada · reinténtalo', it: 'Etichetta non inviata · riprova', de: 'Etikett nicht gesendet · erneut versuchen' },
     bord_ko_num: { fr: 'Bordereau pas envoyé · N° {num} · réessaie', en: 'Label not sent · No. {num} · try again', es: 'Etiqueta no enviada · N.º {num} · reinténtalo', it: 'Etichetta non inviata · N. {num} · riprova', de: 'Etikett nicht gesendet · Nr. {num} · erneut versuchen' },
+    // 5.667 (`reconnurepub`) : la marque LUE désigne SON dossier ; l'ancienne annonce PROUVÉE encore en ligne (sinon rien).
+    reconnu_num: { fr: 'N° {num} reconnu', en: 'No. {num} recognised', es: 'N.º {num} reconocido', it: 'N. {num} riconosciuto', de: 'Nr. {num} erkannt' },
+    ancienne_en_ligne: { fr: 'N° {num} : l’ancienne annonce est encore en ligne — supprime-la', en: 'No. {num}: the old listing is still online — delete it', es: 'N.º {num}: el anuncio antiguo sigue en línea — elimínalo', it: 'N. {num}: il vecchio annuncio è ancora online — eliminalo', de: 'Nr. {num}: die alte Anzeige ist noch online — lösche sie' },
+    fermer_b: { fr: 'Fermer', en: 'Close', es: 'Cerrar', it: 'Chiudi', de: 'Schließen' },
+    // 5.667 (16 déc., <pourquoi-regle> de l'app, src/reconnu/pourquoi.js) : CE QUI A RELIÉ l'annonce de la page à son N° ; le conseil
+    //    seulement quand il est vrai. Les mêmes mots que l'app (src/i18n/langues/*/atelierVente.js, rel.*).
+    rel_filigrane: { fr: "N° {num} · relié par le filigrane de la photo", en: "No. {num} · linked by the photo watermark", es: "N.º {num} · vinculado por la marca de agua de la foto", it: "N. {num} · collegato dalla filigrana della foto", de: "Nr. {num} · verknüpft durch das Foto-Wasserzeichen" },
+    rel_photo: { fr: "N° {num} · relié par la photo identique", en: "No. {num} · linked by the identical photo", es: "N.º {num} · vinculado por la foto idéntica", it: "N. {num} · collegato dalla foto identica", de: "Nr. {num} · verknüpft durch das gleiche Foto" },
+    rel_annonce: { fr: "N° {num} · relié par l'annonce Vinted", en: "No. {num} · linked by the Vinted listing", es: "N.º {num} · vinculado por el anuncio de Vinted", it: "N. {num} · collegato dall'annuncio Vinted", de: "Nr. {num} · verknüpft durch die Vinted-Anzeige" },
+    rel_reprise: { fr: "N° {num} · relié par la reprise du numéro", en: "No. {num} · linked by the number carried over", es: "N.º {num} · vinculado al conservar el número", it: "N. {num} · collegato riprendendo il numero", de: "Nr. {num} · verknüpft durch die übernommene Nummer" },
+    rel_toi: { fr: "N° {num} · relié par toi", en: "No. {num} · linked by you", es: "N.º {num} · vinculado por ti", it: "N. {num} · collegato da te", de: "Nr. {num} · von dir verknüpft" },
+    rel_email: { fr: "N° {num} · relié par l'e-mail de vente", en: "No. {num} · linked by the sale e-mail", es: "N.º {num} · vinculado por el correo de venta", it: "N. {num} · collegato dall'e-mail di vendita", de: "Nr. {num} · verknüpft durch die Verkaufs-E-Mail" },
+    rel_reference: { fr: "N° {num} · relié par la référence VRM", en: "No. {num} · linked by the VRM reference", es: "N.º {num} · vinculado por la referencia VRM", it: "N. {num} · collegato dal riferimento VRM", de: "Nr. {num} · verknüpft durch die VRM-Referenz" },
+    rel_ecrit: { fr: "N° {num} · relié par le N° écrit dans l'annonce", en: "No. {num} · linked by the No. written in the listing", es: "N.º {num} · vinculado por el N.º escrito en el anuncio", it: "N. {num} · collegato dal N. scritto nell'annuncio", de: "Nr. {num} · verknüpft durch die Nr. in der Anzeige" },
+    rel_neuf: { fr: "N° {num} · nouveau numéro", en: "No. {num} · new number", es: "N.º {num} · número nuevo", it: "N. {num} · numero nuovo", de: "Nr. {num} · neue Nummer" },
+    rel_numero: { fr: "N° {num}", en: "No. {num}", es: "N.º {num}", it: "N. {num}", de: "Nr. {num}" },
+    rel_pasRelie: { fr: "N° pas encore relié", en: "No. not linked yet", es: "N.º aún no vinculado", it: "N. non ancora collegato", de: "Nr. noch nicht verknüpft" },
+    rel_recharger: { fr: "Recharge la page pour confirmer", en: "Reload the page to confirm", es: "Recarga la página para confirmar", it: "Ricarica la pagina per confermare", de: "Lade die Seite neu, um zu bestätigen" },
+    rel_maj: { fr: "Mets l'extension à jour", en: "Update the extension", es: "Actualiza la extensión", it: "Aggiorna l'estensione", de: "Aktualisiere die Erweiterung" },
+    recharger_b: { fr: 'Recharger', en: 'Reload', es: 'Recargar', it: 'Ricarica', de: 'Neu laden' },
+    ancienne_b: { fr: 'Voir l’ancienne', en: 'See the old one', es: 'Ver el antiguo', it: 'Vedi il vecchio', de: 'Alte ansehen' },
     bord_garde: { fr: 'Bordereau pas encore envoyé · je réessaie seul', en: 'Label not sent yet · retrying on my own', es: 'Etiqueta aún no enviada · reintento solo', it: 'Etichetta non ancora inviata · riprovo da solo', de: 'Etikett noch nicht gesendet · ich versuche es selbst' },
     bord_garde_num: { fr: 'Bordereau pas encore envoyé · N° {num} · je réessaie seul', en: 'Label not sent yet · No. {num} · retrying on my own', es: 'Etiqueta aún no enviada · N.º {num} · reintento solo', it: 'Etichetta non ancora inviata · N. {num} · riprovo da solo', de: 'Etikett noch nicht gesendet · Nr. {num} · ich versuche es selbst' },
     k_comptes: { fr: ['Nouveau compte : {noms}', '{n} nouveaux comptes : {noms}'], en: ['New account: {noms}', '{n} new accounts: {noms}'], es: ['Cuenta nueva: {noms}', '{n} cuentas nuevas: {noms}'], it: ['Nuovo account: {noms}', '{n} nuovi account: {noms}'], de: ['Neues Konto: {noms}', '{n} neue Konten: {noms}'] },
@@ -193,6 +214,8 @@
     .antenne{transform-box:fill-box;transform-origin:50% 100%}
     .bulle{pointer-events:auto;max-width:min(300px,calc(100vw - 150px));background:#0B0B0D;color:#F5F5F7;border-radius:20px 20px 20px 6px;padding:12px 14px;box-shadow:0 0 0 1px rgba(255,255,255,.10),0 12px 32px rgba(0,0,0,.30);opacity:0;transform:translateY(6px) scale(.97);transform-origin:0 100%;transition:opacity 220ms ease,transform 260ms ${EASE};visibility:hidden}
     .coin[data-parle] .bulle{opacity:1;transform:none;visibility:visible}
+    .bulle{position:relative}.fermer{display:none;position:absolute;top:2px;right:2px;width:44px;height:44px;border:0;background:none;color:#8E8E95;font:400 22px/44px -apple-system,Helvetica,Arial,sans-serif;cursor:pointer;padding:0;border-radius:22px}
+    .fermer:hover{color:#F5F5F7}.coin[data-fermable] .fermer{display:block}.coin[data-fermable] .bulle{padding-right:40px}
     .dit{font-size:14px;line-height:1.4;font-weight:500;letter-spacing:-.005em;min-height:20px}
     .fiches{position:relative;margin-top:10px;padding-bottom:0}
     .fiches[data-pile="2"]{padding-bottom:6px}.fiches[data-pile="3"]{padding-bottom:12px}
@@ -250,7 +273,7 @@
       <g class="yeux"><rect class="oeil" x="13.5" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/><rect class="oeil" x="25" y="18" width="5.5" height="9" rx="2.75" fill="#F5F5F7"/></g>
       <g class="joie" fill="none" stroke="#F5F5F7" stroke-width="2.4" stroke-linecap="round"><path d="M13 24.5q3-4.2 6 0"/><path d="M25 24.5q3-4.2 6 0"/><path d="M18.5 31q3.5 2.6 7 0"/></g>
     </svg></button>
-    <div class="bulle" role="status" aria-live="polite" data-bulle><div class="dit" data-dit></div><div class="fiches" data-fiches hidden></div><div class="liste" data-liste role="group" hidden></div><div class="note" data-note hidden></div><div class="acts" data-acts hidden></div></div>
+    <div class="bulle" role="status" aria-live="polite" data-bulle><button type="button" class="fermer" data-fermer aria-label="×">×</button><div class="dit" data-dit></div><div class="fiches" data-fiches hidden></div><div class="liste" data-liste role="group" hidden></div><div class="note" data-note hidden></div><div class="acts" data-acts hidden></div></div>
   </div>`;
   const coin = ombre.querySelector('[data-coin]'), bot = ombre.querySelector('[data-bot]'), bulle = ombre.querySelector('[data-bulle]');
   const dit = ombre.querySelector('[data-dit]'), fiches = ombre.querySelector('[data-fiches]'), acts = ombre.querySelector('[data-acts]'), bandeaux = ombre.querySelector('[data-bandeaux]');
@@ -266,7 +289,10 @@
   bulle.addEventListener('pointerleave', () => { survol = false; });
   const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
   // 5.656 : une question dont il a DÉROULÉ la liste reste tant qu'il n'a pas répondu (`e.tenir`).
-  async function tenir(ms, e) { const fin = Date.now() + ms; while (Date.now() < fin || survol || (e && e.tenir && e.tenir())) await attendre(120); }
+  // 5.667 (`reconnurepub`) : une bulle qui reste longtemps (l'ancienne encore en ligne) porte « × » : son toucher la ferme tout de
+  //   suite (la page redevient utilisable dessous) et coupe la suite de CETTE phrase ; la suivante parle normalement.
+  let coupe = false;
+  async function tenir(ms, e) { const fin = Date.now() + ms; while ((Date.now() < fin || survol || (e && e.tenir && e.tenir())) && !coupe) await attendre(120); }
   function taper(texte) {
     coin.setAttribute('data-parle', '');
     if (!reduit() && bot.animate) bot.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)' }, { transform: 'translateY(0)' }], { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
@@ -277,11 +303,16 @@
       const t = setInterval(() => { i += 2; dit.textContent = texte.slice(0, i); if (i >= texte.length) { clearInterval(t); ok(); } }, pas);
     });
   }
-  function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); coin.removeAttribute('data-liste'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); fiches.onclick = null; fiches.removeAttribute('data-ouvrable'); liste.hidden = true; liste.replaceChildren(); note.hidden = true; note.textContent = ''; }
+  function taire() { coin.removeAttribute('data-parle'); coin.removeAttribute('data-humeur'); coin.removeAttribute('data-fermable'); coin.removeAttribute('data-liste'); fiches.hidden = true; acts.hidden = true; fiches.replaceChildren(); acts.replaceChildren(); fiches.onclick = null; fiches.removeAttribute('data-ouvrable'); liste.hidden = true; liste.replaceChildren(); note.hidden = true; note.textContent = ''; }
+  try { ombre.querySelector('[data-fermer]').setAttribute('aria-label', T('fermer_b')); } catch (_) {}
+  ombre.querySelector('[data-fermer]').addEventListener('click', (x) => { x.stopPropagation(); coupe = true; survol = false; taire(); });
   function dire(etapes) {
     if (reglage === 'non' && !(etapes && etapes.some((e) => e && e.force))) return file;   // 5.656 : SA question (« Je les publie ? ») passe même muet
     file = file.then(async () => {
+      coupe = false;
       for (const e of etapes) {
+        if (coupe) break;
+        if (e.fermable) coin.setAttribute('data-fermable', ''); else coin.removeAttribute('data-fermable');
         if (e.fiches) { poserFiches(e.fiches, e.site, e.total); if (e.surFiches) { fiches.setAttribute('data-ouvrable', ''); fiches.onclick = e.surFiches; } } else if (!e.garderFiches) { fiches.hidden = true; fiches.replaceChildren(); }
         if (e.humeur) coin.setAttribute('data-humeur', e.humeur); else coin.removeAttribute('data-humeur');
         if (e.actes) { acts.replaceChildren(...e.actes); acts.hidden = false; } else { acts.hidden = true; acts.replaceChildren(); }
@@ -430,6 +461,7 @@
     lireDits(null);
     lireLus(null);
     setTimeout(lireBords, 1300);
+    setTimeout(direRelie, 2600);   // 5.667 : « N° 117 · relié par … » sur la page d'une annonce
     gardeAvant = Number.isFinite(r.garde) ? r.garde : null;
     if (r.coupe === true || !r.premier) { setTimeout(() => lireFavorisRobot(false), 1500); setTimeout(() => lirePublierRobot(true), 1200); return; }
     if (r.relie !== true && r.relie !== false) {
@@ -460,6 +492,29 @@
     lireFavorisRobot(true);
     setTimeout(() => lirePublierRobot(true), 400);   // 5.656 : ce qui attend SON accord, juste après le bonjour
   }
+  // 5.667 (<pourquoi-regle> de l'app, `capteRelie` du fond) : sur la page d'UNE annonce du compte de l'onglet, « N° 117 · relié par
+  //   le filigrane de la photo » (la raison ÉCRITE par l'app, jamais devinée ici), ou « N° pas encore relié » ; puis, seulement
+  //   quand c'est vrai, « Recharge la page pour confirmer » (avec « Recharger ») ou « Mets l'extension à jour ». Une fois par
+  //   annonce (le fond tient la liste) ; la page change sans se recharger (Vinted) : l'adresse est relue.
+  let relieUrl = '';
+  const cleMot = (x) => String(x || '').replace('.', '_');
+  async function direRelie() {
+    if (!ici || ici.site !== 'vinted' || ici.outil || reglage === 'non' || document.visibilityState !== 'visible') return;
+    const u = location.href;
+    if (u === relieUrl || !/\/items\/\d{4,15}(?:[-/?#]|$)/.test(location.pathname + '/')) return;
+    relieUrl = u;
+    const r = await envoyer('capteRelie');
+    if (!r || !r.ok || !r.dire || !r.t0 || !MOTS[cleMot(r.t0)]) return;
+    const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(r.num || '')) ? String(r.num) : '';
+    if (r.t0 !== 'rel.pasRelie' && !num) return;
+    coin.setAttribute('data-relie', r.raison == null ? 'aucun' : (r.raison || 'avant'));
+    if (r.t1) coin.setAttribute('data-relie-conseil', String(r.conseil || '')); else coin.removeAttribute('data-relie-conseil');
+    const etapes = [{ texte: T(cleMot(r.t0), { num }), coche: !!num, humeur: num ? 'content' : 'doute', ms: 3400 }];
+    if (r.t1 && MOTS[cleMot(r.t1)]) etapes.push({ texte: T(cleMot(r.t1)), humeur: 'doute', ms: 6000, fermable: true,
+      ...(r.conseil === 'recharger' ? { actes: [bouton(T('recharger_b'), () => { try { location.reload(); } catch (_) {} })] } : {}) });
+    dire(etapes);
+  }
+  setInterval(() => { if (ici && ici.site === 'vinted' && location.href !== relieUrl) direRelie(); }, 1500);
   // Son toucher : le lien est RELU (jamais la réponse du bonjour, qui peut dater).
   bot.addEventListener('click', async () => {
     if (coin.hasAttribute('data-parle')) { survol = false; taire(); return; }
@@ -475,11 +530,25 @@
   function lireDits(liste) {
     const faire = (l) => {
       if (document.visibilityState !== 'visible' || !Array.isArray(l) || !ici || !ici.site || reglage === 'non') return;
-      for (const d of l.slice(-3)) {
-        if (!d || !d.id || DITS_VUS.has(d.id) || d.quoi !== 'bordereau' || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < 120000)) continue;
+      for (const d of [...l.filter((x) => x && x.quoi !== 'reconnu').slice(-3), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue === 'ancienne').slice(-5), ...l.filter((x) => x && x.quoi === 'reconnu' && x.issue !== 'ancienne').slice(-3)]) {
+        // 5.667 (`reconnurepub`) : « N° 12 reconnu » et « l'ancienne est encore en ligne » vivent 30 min (le fond les borne aussi).
+        const reconnu = !!(d && d.quoi === 'reconnu' && d.p === 'vinted');
+        if (!d || !d.id || DITS_VUS.has(d.id) || !(d.quoi === 'bordereau' || reconnu) || d.p !== ici.site || !(Date.now() - Number(d.at || 0) < (reconnu ? 30 * 60000 : 120000))) continue;
         if (d.p !== 'ebay' && String(d.compte || '') !== String(ici.compte || '')) continue;
         DITS_VUS.add(d.id);
         const num = /^[A-Za-z]{0,3}\d{1,7}$/.test(String(d.num || '')) ? String(d.num) : '';
+        if (reconnu) {
+          if (!num) continue;
+          // Dite ici : retirée de la file, pour qu'aucun autre onglet ne la redise (une fois par annonce).
+          try { chrome.storage.local.get('vrmRobotDits', (g) => { void chrome.runtime.lastError; const x = g && Array.isArray(g.vrmRobotDits) ? g.vrmRobotDits : []; chrome.storage.local.set({ vrmRobotDits: x.filter((y) => !(y && y.id === d.id)) }, () => { void chrome.runtime.lastError; }); }); } catch (_) {}
+          coin.setAttribute('data-reconnu', num);
+          const etapes = [{ texte: T('reconnu_num', { num }), coche: true, humeur: 'content', ms: 1800 }];
+          const anc = /^\d{4,15}$/.test(String(d.ancien || '')) ? String(d.ancien) : '';
+          // L'ancienne PROUVÉE encore en ligne : le bouton OUVRE son annonce (la supprimer reste SON clic, confirmé par Vinted).
+          if (d.issue === 'ancienne' && anc) { coin.setAttribute('data-ancienne', anc); etapes.push({ texte: T('ancienne_en_ligne', { num }), humeur: 'souci', ms: 12000, fermable: true, actes: [bouton(T('ancienne_b'), () => { try { location.href = location.origin + '/items/' + anc; } catch (_) {} })] }); }
+          dire(etapes);
+          continue;
+        }
         if (d.issue === 'ok') dire([{ texte: num ? T('bord_num', { num }) : T('bords', { n: 1 }), humeur: 'content', ms: 1600 }, { texte: T('dans_vrm'), coche: true, humeur: 'content', ms: 1600 }]);
         else if (d.issue === 'garde') dire([{ texte: num ? T('bord_garde_num', { num }) : T('bord_garde'), humeur: 'doute', ms: 3200 }]);
         else if (d.issue === 'ko') dire([{ texte: num ? T('bord_ko_num', { num }) : T('bord_ko'), humeur: 'souci', ms: 3600 }]);
