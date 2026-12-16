@@ -4,7 +4,7 @@ export default {
   "reglages.telephone-ordinateur.desc": "Ce qui se fait où",
   "tlo.titre": "Téléphone ou ordinateur ?",
   "tlo.telephone": "Sur l’iPhone : VRM et Orion",
-  "tlo.ordinateur": "Sur l’ordinateur : Chrome et l’extension",
+  "tlo.ordinateur": "Sur l’ordinateur : le navigateur et l’extension",
   "tlo.telephone.voir": "Voir ventes, colis et codes de retrait",
   "tlo.telephone.notifs": "Recevoir les alertes de vente",
   "tlo.telephone.notifs.sous": "VRM ajouté à l’écran d’accueil",

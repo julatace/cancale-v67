@@ -31,6 +31,25 @@ const allegerIndex = () => ({
       .replace(/\n[ \t]*(?=\n)/g, ''),
   },
 });
+// (16 déc., declare-aide) LA COPIE D'UNE PAGE PUBLIQUE. La page « Combien je déclare ? » (src/declare/) importe les
+// RÈGLES de l'app (profilFiscal, seuilsAnnee, microEntreprise, ouVendre, urssaf-regle, LogoSite) : partagées avec App,
+// Rollup les sortait d'App dans un morceau commun, que chaque ouverture de l'app téléchargeait en plus (≈ +2 Ko
+// compressés, budget-vitesse). Un import marqué `?copie-page` donne à la page SA copie du MÊME fichier source (même
+// code, compilé deux fois), et la marque suit ses imports relatifs (`./microEntreprise.js`…) : App garde ses modules
+// tels quels, la page n'emporte que ce qu'elle lit. Rien d'autre n'est touché : un import sans la marque est résolu
+// comme avant ; les paquets (`react`) restent partagés.
+const MARQUE_COPIE = 'copie-page';
+const copiePage = () => ({
+  name: 'vrm-copie-page',
+  enforce: 'pre',
+  async resolveId(source, importer, opts) {
+    if (!importer || !new RegExp(`[?&]${MARQUE_COPIE}\\b`).test(importer)) return null;
+    if (!/^\.{1,2}\//.test(source) || source.includes('?')) return null;
+    const r = await this.resolve(source, importer.split('?')[0], { ...opts, skipSelf: true });
+    if (!r || r.external) return r;
+    return { ...r, id: r.id + (r.id.includes('?') ? '&' : '?') + MARQUE_COPIE };
+  },
+});
 // (6 nov.) La page d'état publique (public/etat.html) dit la version de
 // l'extension SERVIE. Elle est lue au build dans le manifeste du dossier que le
 // zip publié contient (audit-extension-zip tient zip = dossier), et posée à côté
@@ -291,7 +310,7 @@ const prechargerApp = () => ({
   },
 });
 export default defineConfig({
-  plugins: [francaisDiffere(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
+  plugins: [francaisDiffere(), copiePage(), sectionsDifferees(), react(), allegerIndex(), versionEtat(), nouveautesPubliques(), versionApp(), prechargerApp(), prechargeTete(), listeHorsLigne(), nomsCourts()],
   // (20 nov., affichage instantané) `VRM_COPIE_MUTATION=compte|panne` : la MUTATION des bancs copie-ecran (rouge attendu) ;
   // vide en production (le code mutant disparaît au build).
   define: { __BUILD__: JSON.stringify(BUILD), __VRM_COPIE_MUTATION__: JSON.stringify(process.env.VRM_COPIE_MUTATION || '') },

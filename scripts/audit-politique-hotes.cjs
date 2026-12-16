@@ -130,6 +130,7 @@ const COUPLES = {
   'src/gestesSites.js|www.vinted.fr': ['lien', LIEN + ' — « Partout » : l’annonce Vinted MASQUÉE de CE N° (par identité), ouverte dehors sur SON toucher (3 déc., gestes-partout)'],
   'src/accompagnement.js|www.vinted.fr': ['lien', LIEN + ' — « Créer sur Vinted » (brouillons), ouvert dehors'],
   'src/alertesSeuils.js|entreprendre.service-public.gouv.fr': ['lien', LIEN + ' — la source officielle d’un seuil'],
+  'src/declare/regleDeclare.js|entreprendre.service-public.gouv.fr': ['lien', LIEN + ' — les fiches officielles des seuils, citées sous « Pourquoi ? » de la page publique « Combien je déclare ? »'],
   'src/alertesSeuils.js|eur-lex.europa.eu': ['lien', LIEN + ' — la source officielle d’un seuil (DAC7)'],
   'src/deuxComptes.js|www.vinted.fr': ['lien', LIEN + ' — l’annonce sur Vinted'],
   'src/litigesTousSites.js|www.vinted.fr': ['lien', LIEN + ' — « Litiges et retours » : la conversation ou la transaction d’un retour d’achat, ouverte dehors (23 nov., lot A)'],

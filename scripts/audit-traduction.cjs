@@ -220,6 +220,18 @@ async function principal() {
   console.log('\n── C. les clés écrites dans le code');
   const fichiers = [];
   (function w(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) { if (f.name !== 'langues') w(p); } else if (/\.(jsx?|mjs)$/.test(f.name)) fichiers.push(p); } })(path.join(R, 'src'));
+  // (16 déc., declare-aide) Une page qui apporte SON français (`ajouterTextes({ fr, … })`, chargé avec elle, ex. la page
+  // publique « Combien je déclare ? ») est jugée sur CE dictionnaire : le recopier dans fr.js le rangerait au démarrage de
+  // l'app (audit-francais-differe) sans rien apporter. Ses autres langues sont jugées par l'audit de la page.
+  const PROPRES_FR = new Map();
+  for (const f of fichiers) {
+    const s = fs.readFileSync(f, 'utf8');
+    if (!/\bajouterTextes\(\s*\{[^}]*\bfr\b/.test(s)) continue;
+    const m = s.match(/import\s+fr\s+from\s+['"]([^'"]*i18n\/langues\/fr\/[\w-]+\.js)['"]/);
+    if (!m) continue;
+    try { const mod = await import(pathToFileURL(path.resolve(path.dirname(f), m[1])).href); PROPRES_FR.set(path.relative(R, f), new Set(Object.keys(mod.default || {}))); } catch (_) {}
+  }
+  const enFr = (rel, k) => k in fr || !!(PROPRES_FR.get(rel) && PROPRES_FR.get(rel).has(k));
   const absentes = [];
   let nAppels = 0;
   for (const f of fichiers) {
@@ -227,9 +239,9 @@ async function principal() {
     // (4 déc.) Aussi un module pur qui REÇOIT `tr` en paramètre (`texteContenu(c, tr)`) : sa clé s'affiche tout autant.
     const recoitTr = /\(\s*(?:[\w{}\s,=]*,\s*)?trj?\s*(?:=[^,)]*)?\)\s*(?:=>|\{)/.test(src) || /function\s+\w*\s*\([^)]*\btrj?\b[^)]*\)/.test(src);
     if (!/from ['"][./]*(?:\.\.\/)*i18n\/index\.js['"]|from ['"]\.\/index\.js['"]/.test(src) && !/i18n[\\/]index\.js$/.test(f) && !recoitTr) continue;
-    for (const m of src.matchAll(/\b(?:trj|tr|t)\(\s*'([a-z][\w-]*(?:\.[\w-]+)+)'/g)) { nAppels++; if (!(m[1] in fr)) absentes.push(`${path.relative(R, f)} : ${m[1]}`); }
+    for (const m of src.matchAll(/\b(?:trj|tr|t)\(\s*'([a-z][\w-]*(?:\.[\w-]+)+)'/g)) { nAppels++; if (!enFr(path.relative(R, f), m[1])) absentes.push(`${path.relative(R, f)} : ${m[1]}`); }
     // tr(cond ? 'a' : 'b') : les deux branches
-    for (const m of src.matchAll(/\btr\(\s*[^'()]*?\?\s*'([a-z][\w-]*(?:\.[\w-]+)+)'\s*:\s*'([a-z][\w-]*(?:\.[\w-]+)+)'/g)) for (const k of [m[1], m[2]]) { nAppels++; if (!(k in fr)) absentes.push(`${path.relative(R, f)} : ${k}`); }
+    for (const m of src.matchAll(/\btr\(\s*[^'()]*?\?\s*'([a-z][\w-]*(?:\.[\w-]+)+)'\s*:\s*'([a-z][\w-]*(?:\.[\w-]+)+)'/g)) for (const k of [m[1], m[2]]) { nAppels++; if (!enFr(path.relative(R, f), k)) absentes.push(`${path.relative(R, f)} : ${k}`); }
   }
   dit(nAppels > 300 && !absentes.length, `C1 chaque clé écrite en clair existe en français (${nAppels} appels)`, absentes);
   const app = lire('src/App.jsx');
@@ -401,8 +413,8 @@ async function principal() {
       const v = feuilles(x, P);
       const ou = `${rel}:${n.loc ? n.loc.start.line : 0}`;
       // Une valeur vide (`x ? 'a' : ''`) finit la clé par « . » : c'est la branche gardée (`arret ? tr('…' + arret) : …`).
-      if (v) { nDeplies++; for (const k of v) if (k && !/\.$/.test(k) && !(k in fr)) deplies.push(`${ou} : ${k}`); return; }
-      if (!Object.keys(fr).some((k) => k.startsWith(d0))) prefixesVides.push(`${ou} : ${d0}…`);
+      if (v) { nDeplies++; for (const k of v) if (k && !/\.$/.test(k) && !enFr(rel, k)) deplies.push(`${ou} : ${k}`); return; }
+      if (!Object.keys(fr).some((k) => k.startsWith(d0)) && !(PROPRES_FR.get(rel) && [...PROPRES_FR.get(rel)].some((k) => k.startsWith(d0)))) prefixesVides.push(`${ou} : ${d0}…`);
       if (nomme(x, /^geste$/) && !DOMAINES.some((d) => d0 === d.prefixe && d.fichiers.includes(rel))) nonCouverts.push(`${ou} : '${d0}' + … (un geste : déclarer son domaine dans DOMAINES)`);
     });
   }

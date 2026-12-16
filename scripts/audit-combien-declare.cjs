@@ -45,7 +45,7 @@ function miroirDe(racine, lire, depart) {
     const rel = file.pop(); if (vus.has(rel)) continue; vus.add(rel);
     const src = lire(rel); if (!src) continue;
     fs.mkdirSync(path.dirname(path.join(dest, rel)), { recursive: true }); fs.writeFileSync(path.join(dest, rel), src);
-    for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/g)) file.push(path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1])));
+    for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/g)) file.push(path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1].split('?')[0])));   // `?copie-page` : le MÊME fichier
   }
   return dest;
 }
@@ -62,7 +62,7 @@ function miroir(racine, lire) {
     if (!src) continue;
     fs.mkdirSync(path.dirname(path.join(dest, rel)), { recursive: true });
     fs.writeFileSync(path.join(dest, rel), src);
-    for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/g)) file.push(path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1])));
+    for (const m of src.matchAll(/(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s+'(\.[^']+)'/g)) file.push(path.posix.normalize(path.posix.join(path.posix.dirname(rel), m[1].split('?')[0])));   // `?copie-page` : le MÊME fichier
   }
   return dest;
 }
@@ -83,7 +83,9 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   const r = sansCommentaires(regleSrc);
   for (const [mod, noms] of [["'../profilFiscal.js'", ['profilFiscal', 'tauxMicro']], ["'../ouVendre.js'", ['fraisVintedSelon', 'FRAIS_LEBONCOIN', 'toucheSur', 'SOURCES_FRAIS']],
     ["'../seuilsAnnee.js'", ['verdictDac7', 'DAC7']], ["'../microEntreprise.js'", ['jaugeSeuils', 'seuilsDe']], ["'../../api/_lib/urssaf-regle.js'", ['aPayerUrssaf', 'tauxDe']]]) {
-    const imp = (r.match(new RegExp(`import \\{([^}]*)\\} from ${mod.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}`)) || [])[1] || '';
+    // (16 déc.) `?copie-page` (vite.config.js) : la page emporte SA copie du MÊME fichier de l'app — toujours ce fichier.
+    const modRe = mod.slice(0, -1).replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + "(?:\\?copie-page)?'";
+    const imp = (r.match(new RegExp(`import \\{([^}]*)\\} from ${modRe}`)) || [])[1] || '';
     for (const n of noms) ok(new RegExp(`\\b${n}\\b`).test(imp), 'R1', `${REGLE} n’importe pas ${n} de ${mod}`);
   }
   ok(/aPayerUrssaf\(/.test(r) && /verdictDac7\(/.test(r) && /jaugeSeuils\(/.test(r) && /profilFiscal\(/.test(r) && /toucheSur\(/.test(r), 'R1', 'la règle de la page n’appelle pas les règles de l’app');
@@ -214,6 +216,15 @@ async function verifier(racine, { muet = false, mutation = null } = {}) {
   ok(/pas un conseil fiscal/.test(fr['cd.mention'] || '') && /tr\('cd\.mention'\)/.test(page), 'T1', 'la mention « information, pas un conseil fiscal » manque');
   const pleins = (page.match(/className="[^"]*\bcd-plein\b/g) || []).length;
   ok(/className="cd-plein" href="\/\?inscription"[^>]*>\{tr\('cd\.essayer'\)\}/.test(page) && /Remplir tout seul avec VRM/.test(fr['cd.essayer'] || '') && pleins === 1, 'T1', `le bouton plein « Remplir tout seul avec VRM » vers l’inscription manque, ou il y a ${pleins} boutons pleins (un seul)`);
+  // ── P1 (16 déc., budget-vitesse) la page emporte SA copie des fichiers de l'app (`?copie-page`) : un import sans la
+  //    marque les partagerait avec App, que Rollup découperait alors en un morceau commun téléchargé à CHAQUE ouverture
+  //    de l'app (+2 Ko, Ventes au-dessus de son budget en CI).
+  {
+    const vite = lire('vite.config.js') || '';
+    const nus = [...(pageSrc + '\n' + regleSrc).matchAll(/from\s+'(\.\.\/[^']+)'/g)].map((m) => m[1]).filter((s) => !/^\.\.\/i18n\//.test(s) && !/^\.\/|declare\//.test(s) && !/\?copie-page$/.test(s));
+    ok(!nus.length, 'P1', `la page importe des fichiers de l’app sans \`?copie-page\` (partagés avec App) : ${nus.join(', ')}`);
+    ok(/const copiePage = \(\) =>/.test(vite) && /plugins: \[[^\]]*\bcopiePage\(\)/.test(vite), 'P1', 'vite.config.js ne pose plus le greffon `copiePage`');
+  }
   // ── V1 (15 déc., coordinateur) : AUCUN vert sur la page — en VRM le vert est réservé à une hausse (5 déc.) ; « sans frais »,
   //    « sous les seuils », « gratuit » sont des capsules NEUTRES. Commentaires retirés avant de chercher.
   {
@@ -305,6 +316,7 @@ const MUTATIONS = [
   ['cotisations recalculées à la main', { [REGLE]: (s) => s.replace('aPayer: ca != null && tx.v != null ? aPayerUrssaf(ca, tx.v) : null', 'aPayer: ca != null && tx.v != null ? Math.round(ca * tx.v) / 100 : null') }],
   ['une capsule repasse au vert', { [PAGE]: (s) => s.replace("return { ton: 'gris', cle: 'cd.frais.aucuns'", "return { ton: 'vert', cle: 'cd.frais.aucuns'") }],
   ['« Sans eBay » revient', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('"cd.micro.manque": "{sites} non compté"', '"cd.micro.manque": "Sans {sites}"') }],
+  ['un import de l’app partagé avec App', { [REGLE]: (s) => s.replace("from '../seuilsAnnee.js?copie-page'", "from '../seuilsAnnee.js'") }],
   ['mention retirée', { [PAGE]: (s) => s.replace("{tr('cd.mention')}", '') }],
   ['lien vers VRM retiré', { [PAGE]: (s) => s.replace(`href="/?inscription" data-cta="inscription-declare">{tr('cd.essayer')}`, `href="/" data-cta="inscription-declare">{tr('cd.essayer')}`) }],
   ['un seuil écrit dans les textes', { 'src/i18n/langues/fr/declare.js': (s) => s.replace('{n} ventes ou plus de {montant}', '30 ventes ou plus de 2 000 €') }],

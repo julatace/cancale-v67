@@ -23,12 +23,14 @@
 // sait pas ce qu'il reçoit fait du total un MINIMUM (« au moins »), le site NOMMÉ — jamais compté à 0 en silence.
 // Module PUR : aucune lecture, aucune écriture, aucun envoi. Ce qui est saisi ne quitte pas la page.
 // ═══════════════════════════════════════════════════════════════════════════
-import { profilFiscal, tauxMicro, detailTaux, SOURCES_OFFICIELLES } from '../profilFiscal.js';
-import { SITES_OU_VENDRE, SOURCES_FRAIS, FRAIS_LEBONCOIN, fraisVintedSelon, toucheSur, centimesPrix } from '../ouVendre.js';
-import { DAC7, verdictDac7 } from '../seuilsAnnee.js';
-import { jaugeSeuils, seuilsDe } from '../microEntreprise.js';
-import { valeurSue } from '../sommeConnue.js';
-import { aPayerUrssaf, tauxDe, TAUX_URSSAF_DEFAUT } from '../../api/_lib/urssaf-regle.js';
+// (16 déc.) `?copie-page` : la page emporte SA copie de ces fichiers de l'app (mêmes sources), App garde les siens
+// (vite.config.js, `copiePage`).
+import { profilFiscal, tauxMicro, detailTaux, SOURCES_OFFICIELLES } from '../profilFiscal.js?copie-page';
+import { SITES_OU_VENDRE, SOURCES_FRAIS, FRAIS_LEBONCOIN, fraisVintedSelon, toucheSur, centimesPrix } from '../ouVendre.js?copie-page';
+import { DAC7, verdictDac7 } from '../seuilsAnnee.js?copie-page';
+import { jaugeSeuils, seuilsDe } from '../microEntreprise.js?copie-page';
+import { valeurSue } from '../sommeConnue.js?copie-page';
+import { aPayerUrssaf, tauxDe, TAUX_URSSAF_DEFAUT } from '../../api/_lib/urssaf-regle.js?copie-page';
 
 export { DAC7, SOURCES_FRAIS, SOURCES_OFFICIELLES, TAUX_URSSAF_DEFAUT, SITES_OU_VENDRE as SITES };
 
