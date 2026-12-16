@@ -8,6 +8,8 @@ export default {
   "arq.t.vendu": "Quanto ho venduto?",
   "arq.t.gagne": "Quanto ho guadagnato?",
   "arq.t.declare": "Quanto dichiaro?",
+  "arq.declare.pourquoi": "Il mese conta le vendite concluse questo mese. I bonifici verso la tua banca non contano.",   // (15 déc., dates-argent) le mois = les ventes finalisées
+  "arq.declare.auMoins": "«Almeno»: alcune vendite non hanno ancora una data.",   // (15 déc., dates-argent) seulement quand le chiffre est un « au moins »
   "arq.t.attends": "Quanto devo ancora ricevere?",
   "arq.sixMois": "Mese per mese",
   "arq.venduEn": "Venduto a {mois}, nel giorno della vendita",
@@ -56,7 +58,7 @@ export default {
   "sg.benef.titre": "Utile",
   "sg.benef.couv": "prezzo d’acquisto noto {k}/{n}",
   "sg.benef.aucun": "Nessun prezzo d’acquisto noto in questi mesi.",
-  "sg.benef.note": "Vendite con prezzo d’acquisto noto, per mese del pagamento.",
+  "sg.benef.note": "Vendite con prezzo d’acquisto noto, nel mese in cui ricevi i soldi.",
   "sg.benef.auPlus": {"one": "{v} vendita con costi non confermati: l’utile può essere più basso.", "other": "{v} vendite con costi non confermati: l’utile può essere più basso."},
   "sg.benef.completer": "Completa i prezzi d’acquisto",
   "sg.rythme.titre": "Ritmo del mese",

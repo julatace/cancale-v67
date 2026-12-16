@@ -28,6 +28,19 @@ const RE_COMPTE = /^\d{1,15}$/;
 const RE_NUM = /^[A-Za-z0-9]{1,12}$/;
 const RE_FICHE = /^[A-Za-z0-9_-]{1,40}$/;
 const RE_ETAPE = /^[a-z][a-z0-9_]{0,23}$/;
+// (15 déc., reprise-partout) Les formes ajoutées : le LIEU (l'écran qui porte la feuille quand il est monté plusieurs fois —
+// `only` de Comptabilite, `colisDans`), une liste d'annonces par identité (compte:id), une liste de N°, une commande de la file.
+const RE_LIEU = /^[a-z][a-z0-9_.]{0,30}$/;
+const RE_IDS = /^\d{1,15}:\d{4,15}(,\d{1,15}:\d{4,15}){0,99}$/;
+const RE_NUMS = /^[A-Za-z0-9]{1,12}(,[A-Za-z0-9]{1,12}){0,199}$/;
+const RE_CMD = /^cmd_dist_[a-z0-9]{8,40}$/;
+const RE_CONV = /^\d{1,20}$/;
+const RE_TX = /^[A-Za-z0-9_-]{1,40}$/;
+const RE_CLE = /^[A-Za-z0-9_-]{1,12}(:[A-Za-z0-9_-]{1,40}){1,2}$/;   // une clé d'article : v:{tx} · a:{id} · s:{Site}:{id}
+const RE_REGLAGE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+const RE_CASE = /^\d{1,4}$/;
+const enumere = (...l) => new RegExp('^(' + l.join('|') + ')$');
+const LIEU = [true, RE_LIEU];
 // LA LISTE BLANCHE : nom de la feuille ⇒ ses champs d'identité (obligatoire ? forme).
 export const FEUILLES_REPRENABLES = Object.freeze({
   // « Republier à la main » (src/ecrans/Republier.jsx `RepublierALaMain`) : l'annonce par SON identifiant et SON compte.
@@ -41,6 +54,39 @@ export const FEUILLES_REPRENABLES = Object.freeze({
   // (15 déc., repub-sites) « Remettre en vente » eBay en série (src/ebay/SeriesEbay.jsx `FeuilleRelanceEbay`) : la feuille
   // revient ; ses lignes sont RELUES (vérification à blanc chez eBay), rien n'est relancé.
   'ebay-relance': { quoi: [true, /^relance$/] },
+  // ── (15 déc., reprise-partout — Julien : « si l'application se recharge, ça doit la rouvrir là où elle a quitté […] un peu
+  //    comme pour tous les cas ») Toutes les feuilles et tous les parcours à étapes de l'app. Une identité (N°, id d'annonce,
+  //    n° de transaction, id de conversation, id de commande), un nom de vue ou d'étape — jamais un titre, un prix, un code.
+  // La coque (App.jsx) :
+  'prix-partout': { num: [true, RE_NUM] },                     // « Changer le prix » d'un N°
+  calculette: {},                                              // la calculette d'achat
+  'stats-achats': {},                                          // Statistiques d'achats
+  'publier-partout': { nums: [true, RE_NUMS] },                // « Publier partout » : les N° choisis
+  studio: { num: [true, RE_NUM] },                             // le studio photo ouvert sur UN article
+  seance: {},                                                  // la séance photo
+  'atelier-vente': { mode: [true, enumere('publier', 'articles', 'atelier')] },   // l'atelier de mise en vente (jamais l'appareil photo rouvert seul)
+  'en-attente': {},                                            // « Mes N° en attente »
+  sneakers: { vue: [true, enumere('valeur', 'entonnoir', 'tags', 'masse')] },
+  // « Compléter » (src/completer/) : SON sujet, l'article (N°) ou le genre de la série — jamais `lot` (la règle en lot ne repart pas seule).
+  completer: { sujet: [true, enumere('tout', 'achat', 'mini', 'prix', 'numero', 'anciennes', 'photo', 'relier-serie')], genre: [false, enumere('vente', 'annonce')], num: [false, RE_NUM] },
+  // Les écrans de Comptabilite (montés plusieurs fois : le LIEU dit lequel rouvre) :
+  conversation: { lieu: LIEU, uid: [true, RE_COMPTE], conv: [true, RE_CONV] },   // Messages : la conversation ouverte
+  scanner: { lieu: LIEU, mode: [true, enumere('envoi', 'retrait')] },             // Colis / Achats : le scanner
+  'saisie-prix': { lieu: LIEU },                               // la saisie en série des prix d'achat
+  'relier-serie': { lieu: LIEU, genre: [true, enumere('vente', 'annonce')], cur: [false, /^([A-Za-z0-9_-]{1,40}|[a-z]:[A-Za-z0-9_-]{1,40})$/] },   // « Relier en série » : SA ligne courante
+  'relier-achats': { lieu: LIEU, cur: [false, RE_TX] },        // relier les achats arrivés, en série : l'achat courant (n° de transaction)
+  'relier-glisser': { lieu: LIEU, achat: [false, RE_TX], cible: [false, RE_CLE] },   // « Relier en glissant » : SON achat, SA cible
+  'studio-photo': { lieu: LIEU },                              // Studio photo (Annonces)
+  'annonces-action': { k: [true, enumere('modifier', 'baisser', 'mini')], ids: [true, RE_IDS] },   // « Modifier les articles », baisse, prix mini
+  // Les autres écrans :
+  reglages: { cat: [true, RE_REGLAGE], sous: [false, RE_REGLAGE] },    // Paramètres : la catégorie et la sous-page
+  'stock-fiche': { cle: [true, RE_FICHE] },                    // Stock : la fiche d'une case (par la clé de SA fiche)
+  'stock-placer': { m: [true, RE_FICHE], i: [true, RE_CASE] }, // Stock : placer dans une case
+  'stock-inventaire': {},                                      // Stock : l'inventaire
+  organisation: { section: [true, enumere('atelier', 'missions', 'reservations', 'lots', 'consommables', 'receptions', 'dossiers', 'veilles')] },
+  favoris: { uid: [true, RE_COMPTE], cmd: [false, RE_CMD] },   // Favoris : le compte, et l'envoi suivi (RELU dans la file, jamais relancé)
+  'argent-vue': { v: [true, enumere('annee')] },               // Argent : « Année » (Mois est le défaut)
+  'facture-pas-a-pas': {},                                     // Argent → Factures : la feuille pas à pas
 });
 export const NOMS_FEUILLES = Object.freeze(Object.keys(FEUILLES_REPRENABLES));
 const objet = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
@@ -139,11 +185,13 @@ function modifier(f) { const o = proprietaire(); if (!o) return; instantane(); t
 export const noterFeuille = (nom, p) => modifier((c) => noterFeuilleDans(c, nom, p));
 export const noterEtapeFeuille = (nom, p, e) => modifier((c) => etapeDans(c, nom, p, e));
 export const oublierFeuille = (nom) => { modifier((c) => oublierDans(c, nom)); if (instant) delete instant[nom]; };
-// La feuille à rouvrir (une fois par chargement) : { p, e? } ou null.
-export function prendreFeuille(nom) {
+// La feuille à rouvrir (une fois par chargement) : { p, e? } ou null. `accepte(p)` (facultatif) : l'écran ne la prend que si
+// elle est à LUI (le même écran monté deux fois — Colis sous Ventes et sous Achats — : seul le bon lieu la consomme).
+export function prendreFeuille(nom, accepte) {
   if (pris.has(nom)) return null;
   const x = instantane()[nom];
   if (!x) return null;
+  if (typeof accepte === 'function') { let ok = false; try { ok = !!accepte(x.p); } catch (_) { ok = false; } if (!ok) return null; }
   pris.add(nom);
   return x;
 }

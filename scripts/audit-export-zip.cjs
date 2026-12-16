@@ -148,7 +148,7 @@ const dit = (c, t, x) => { if (c) ok += 1; else ko += 1; console.log(`  ${c ? '�
   if (X) {
     dit(['Résumé', 'Recettes', 'À dater', 'Achats', 'CA par mois'].every((n) => X[n]), 'Z2 · le .xlsx s’ouvre : Résumé, Recettes, À dater, Achats, CA par mois', Object.keys(X).join(', '));
     const rec = X.Recettes || [], h = rec[0] || [];
-    const iM = h.indexOf('Montant reçu (€)'), iF = h.indexOf('Frais lus (€)'), iD = h.indexOf('Date de versement');
+    const iM = h.indexOf('Montant reçu (€)'), iF = h.indexOf('Frais lus (€)'), iD = h.indexOf('Date de réception');
     const eb = rec.find((r) => r[2] === 'eBay'), vi = rec.find((r) => r[2] === 'Vinted');
     dit(iM >= 0 && eb && typeof eb[iM] === 'number' && eb[iM] === 88.15, 'Z2 · montant reçu en NOMBRE (88,15)', eb && eb[iM]);
     dit(iF >= 0 && eb && eb[iF] === 11.85, 'Z4 · frais eBay lus : 11,85 en nombre', eb && eb[iF]);

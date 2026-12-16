@@ -148,3 +148,9 @@ button[data-agir="lecture"]:active, [role="button"][data-agir="lecture"]:active 
 .vrm-crp-phrase { margin: 0 var(--n-marge, 16px) 12px; font-size: 14px; line-height: 20px; color: var(--n-encre-2, #6e6e73); }
 .vrm-crp-raison { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .vrm-crp-geste { font-size: 12px; line-height: 16px; color: var(--n-encre-2, #6e6e73); white-space: normal; }
+
+/* (15 déc., republier-modes) LE CHOIX à trois chemins : la raison des voies automatiques éteintes, dite UNE fois sous leur groupe
+   (la ligne courte puis le geste, encre 2, jamais en couleur) ; « Pourquoi ? » replié sous la feuille. */
+.vrm-crp-auto-raison { margin: -4px var(--n-marge, 16px) 12px; }
+.vrm-crp-pourquoi { margin: 4px var(--n-marge, 16px) 8px; }
+.vrm-crp-pourquoi p { margin: 0 0 8px; font-size: 13px; line-height: 18px; }

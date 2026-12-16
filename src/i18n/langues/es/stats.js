@@ -23,7 +23,7 @@ export default {
   "stats.ventesEnregistrees": "Ventas registradas ·",
   "stats.aujourdHui": "hoy",
   "stats.mois": "este mes",
-  "stats.ventesFaitesToutes": "Ventas hechas, todas las plataformas, antes del cobro. La facturación finalizada y el dinero recibido siguen separados.",
+  "stats.ventesFaitesToutes": "Ventas hechas, todas las plataformas, antes de recibir el dinero. La facturación finalizada y el dinero recibido siguen separados.",
   "stats.ventesOntPu": "No se pudieron leer las ventas. Los importes siguen desconocidos.",
   "stats.totalPartielSans": "Total parcial, sin {x}: ventas no leídas.",
   "stats.stockVolumeVentes": "Stock y volumen de ventas",
@@ -308,6 +308,6 @@ export default {
   "stats.vcFin.aucune": "aún no hay ventas finalizadas",
   "stats.vcFin.pasSur": {"one": "{n} venta finalizada con importe no seguro", "other": "{n} ventas finalizadas con importe no seguro"},
   "stats.vcFin.auMoins": {"one": "al menos: {n} venta finalizada con importe no seguro, fuera del total", "other": "al menos: {n} ventas finalizadas con importe no seguro, fuera del total"},
-  "stats.vcFin.lu": "ventas finalizadas (importe abonado)",
+  "stats.vcFin.lu": "ventas finalizadas (importe recibido)",
   "stats.totalAuMoins": "al menos: hay ventas con importe no seguro fuera del total",
 };
