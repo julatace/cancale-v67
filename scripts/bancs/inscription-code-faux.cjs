@@ -20,7 +20,7 @@ require('./_garde-reseau.cjs');   // rien ne joint la vraie base ni Internet
 //   E. un collage « 482 917 » remplit les six cases et envoie ; l'effacement recule ;
 //   F. le code juste ouvre l'app ; aucune erreur JavaScript.
 //  Mutations : BANC_MUTATION=pas-auto (le 6e chiffre n'envoie plus), =rouge (l'erreur en
-//  rouge), =lien (l'ancien message) doivent faire rougir le banc.
+//  rouge), =lien (l'ancien message), =tnum (le trait d'union élargi) doivent faire rougir le banc.
 //  Usage : npm run build ; BANC_PORT=6411 node scripts/bancs/inscription-code-faux.cjs
 // ════════════════════════════════════════════════════════════════════════════
 const { chromium } = require('playwright');
@@ -46,6 +46,7 @@ const muter = (txt) => {
   // (minifié : « …length>1)&&U(n)} » — l'appel qui envoie au 6e chiffre)
   if (MUTATION === 'pas-auto') return txt.replace(/(\.length>1\))&&[A-Za-z_$][\w$]*\(([A-Za-z_$][\w$]*)\)\}/g, '$1&&void $2}');
   if (MUTATION === 'rouge') return txt.split('.vrm-code-message{').join('.vrm-code-message{color:#E5484D!important;');
+  if (MUTATION === 'tnum') return txt.split('"kern" 1,"cv11" 1!important').join('"tnum" 1,"kern" 1!important');
   if (MUTATION === 'lien') return txt.replace(/"cx\.lien\.codeFaux":"[^"]*"/g, '"cx.lien.codeFaux":"Lien expiré ou déjà utilisé."');
   return txt;
 };
@@ -87,12 +88,36 @@ async function brancher(pg, etat) {
     return json({});
   });
 }
+// (16 déc.) Le trait d'union se mesure : chaque « - » d'un mot (e-mail, E-Mail) aussi large qu'un trait d'union du même
+// texte SANS chiffres tabulaires (le « tnum » global d'Inter l'élargissait : « e - mail »). Rend les écarts (px).
+const TRAITS = (racine) => {
+  const ecarts = [];
+  const w = document.createTreeWalker(document.querySelector(racine) || document.body, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const t = n.nodeValue; const el = n.parentElement; if (!el || !el.getClientRects().length) continue;
+    for (let i = t.indexOf('-'); i > 0; i = t.indexOf('-', i + 1)) {
+      if (!/\p{L}/u.test(t[i - 1] || '') || !/\p{L}/u.test(t[i + 1] || '')) continue;
+      let d = i; while (d > 0 && /[\p{L}]/u.test(t[d - 1])) d--;
+      let f = i + 1; while (f < t.length && /[\p{L}-]/u.test(t[f])) f++;
+      const r = document.createRange(); r.setStart(n, d); r.setEnd(n, f); const lu = r.getBoundingClientRect().width;
+      // la sonde vit DANS l'élément (même police, graisse, taille, espacement), sans aucun réglage de chiffres
+      const s = document.createElement('span');
+      s.textContent = t.slice(d, f); s.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;white-space:pre;font-feature-settings:"kern" 1,"cv11" 1 !important;font-variant-numeric:normal !important';
+      el.appendChild(s); const ref = s.getBoundingClientRect().width; s.remove();
+      ecarts.push({ mot: t.slice(d, f), ecart: +(lu - ref).toFixed(1) });
+    }
+  }
+  return ecarts;
+};
 async function inscrire(pg, cliche) {
   await pg.goto(`http://localhost:${PORT}/`, { waitUntil: 'domcontentloaded' });
   await pg.waitForSelector('[data-cta="inscription"]', { timeout: 30000 });
   await pg.click('[data-cta="inscription"]');
   await pg.waitForSelector('#vrm-cx-password', { timeout: 30000 });
+  await pg.waitForTimeout(900); // l'entrée en fondu de la carte
   if (cliche) await cliche('00-inscription');
+  inscrire.traits = await pg.evaluate(TRAITS, '.vrm-cx');
+  inscrire.regles = await pg.evaluate(() => [...document.querySelectorAll('#vrm-cx-regles li')].map((l) => l.innerText.trim()));
   const prenom = await pg.$('#vrm-cx-prenom, input[autocomplete="given-name"]'); if (prenom) await prenom.fill('Léa');
   await pg.fill('input[type="email"]', EMAIL);
   await pg.fill('#vrm-cx-password', 'Sneakers2026');
@@ -126,6 +151,13 @@ async function scenario(nav, { largeur, langue, sombre }) {
   });
   dit(forme.etape && forme.cases === 6 && forme.adresse === EMAIL, `${v} A : une étape à part, six cases, l'adresse en gras`, JSON.stringify(forme));
   dit(!forme.seConnecter && !forme.pleins.length, `${v} A : ni « Se connecter » ni bouton plein`, JSON.stringify(forme.pleins));
+  const traits = [...(inscrire.traits || []), ...(await pg.evaluate(TRAITS, '[data-code-email]'))];
+  const larges = traits.filter((x) => Math.abs(x.ecart) > 1);
+  dit(traits.length > 0 && !larges.length || (langue === 'en' && !larges.length), `${v} A : « e-mail » sans espace autour du trait d'union (inscription et code)`, JSON.stringify(larges.length ? larges : traits.slice(0, 3)));
+  // (16 déc.) L'indice de longueur vient de LA règle (src/auth/regleMotDePasse.js, MDP_MIN) dès qu'elle existe : aucun chiffre écrit en dur.
+  { const f = path.join(__dirname, '..', '..', 'src', 'auth', 'regleMotDePasse.js');
+    const min = fs.existsSync(f) ? Number((fs.readFileSync(f, 'utf8').match(/export const MDP_MIN = (\d+)/) || [])[1]) : null;
+    if (min) dit((inscrire.regles || []).some((t) => new RegExp('\\b' + min + '\\b').test(t)) && !(inscrire.regles || []).some((t) => /\b8\b/.test(t) && min !== 8), `${v} A : l'indice du mot de passe dit ${min} (la règle)`, JSON.stringify(inscrire.regles)); }
   dit(forme.otp === 'one-time-code' && forme.mode === 'numeric', `${v} A : le champ propose le code de Mail (one-time-code, numérique)`, JSON.stringify(forme));
   if (!forme.etape) { await cliche('ko'); await ctx.close(); return; }
   await cliche('01-code-vide');

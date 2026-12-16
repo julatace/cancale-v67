@@ -103,3 +103,7 @@
   .vrm-code-roue { animation-duration: 2.4s; }
   .vrm-code-retour { transition: none; }
 }
+
+/* (16 déc.) Le « tnum » global élargit le trait d'union d'Inter (« e - mail ») : texte normal ici, chiffres tabulaires dans les cases seulement. */
+:root:root:root body .vrm-code, :root:root:root body .vrm-code * { font-feature-settings: "kern" 1, "cv11" 1 !important; font-variant-numeric: normal !important; }
+:root:root:root body .vrm-code .vrm-code-case, :root:root:root body .vrm-code .vrm-code-case * { font-feature-settings: "tnum" 1, "lnum" 1, "kern" 1 !important; font-variant-numeric: tabular-nums !important; }
