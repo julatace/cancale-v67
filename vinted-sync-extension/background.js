@@ -36439,8 +36439,11 @@ function expeditionVc(v) {
   const e = objet(v.etapesVc);
   const etape = e ? ETAPES_APRES_ENVOI.find((k) => String(e[k] == null ? '' : e[k]).trim().toLowerCase() === 'done') : '';
   const statut = STATUT_EN_LIVRAISON.test(String(v.statutVc || '').trim());
-  if (!etape && !statut) return { prouvee: false, t: 0, preuve: '' };
-  return { prouvee: true, t: msVc(v.etapesAt), preuve: etape || 'statut' };
+  if (etape || statut) return { prouvee: true, t: msVc(v.etapesAt), preuve: etape || 'statut' };
+  const em = objet(v.expedieEmail);
+  const tEm = em ? msVc(em.at) : 0;
+  if (tEm) return { prouvee: true, t: tEm, preuve: 'email' };
+  return { prouvee: false, t: 0, preuve: '' };
 }
 function heureAExpedierVc(v, lectures = null) {
   const propre = msVc(v && v.aExpedierAt);

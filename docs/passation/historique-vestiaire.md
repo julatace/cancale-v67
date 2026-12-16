@@ -1074,7 +1074,7 @@ les formes MESURÉES le 11 déc. (`etat: 'ACTION_NEEDED'`, `sources: ['ventes']`
    EFFAÇAIT ce que d'autres avaient appris : `expedieEmail`, `suiviDe`, et aussi `acheteurId` (5.610) et `retourVc` (5.435).
    Gardés.
 
-**Preuves** : `node scripts/audit-vestiaire-expedition.cjs` 31 verts (S1-S3, P1-P6, E0-E8, I1-I6, R1-R4, X1-X2) dont « 50 ventes au
+**Preuves** : `node scripts/audit-vestiaire-expedition.cjs` 30 verts (S1-S3, P1-P6, E0-E8, I1-I6, R1-R4, X1-X2) dont « 50 ventes au
 même titre : seule celle de la réf sort » ; sur `origin/main` (git archive) 16 rouges ; `--prouve` 11/11 mutations tuées. Voisins
 verts : vestiaire-email, vestiaire-emails-autres, ventes-email-plateformes, colis-sortants, vestiaire-a-expedier, capture-vc-lbc,
 vc-ventes-lecture, vestiaire-partout, coherence, extension-zip, fonctions-api, mr-cp-acheteur, suivi-ventes-mr, quoi-de-neuf.
