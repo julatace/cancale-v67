@@ -147,6 +147,13 @@ async function ecran(nav, W, theme, e) {
     o = await P.ouvrir(nav, { W, sombre, b, url: '/' + e.url, api: B.apiVolume, ls: { vrm_design_v2: '1' } });
     await P.pret(o.pg); await o.pg.waitForTimeout(ATTENTE);
     if (e.evt) { await o.pg.evaluate(({ nom, detail }) => window.dispatchEvent(new CustomEvent(nom, { detail })), e.evt); await o.pg.waitForTimeout(ATTENTE); }
+    // (16 déc., fusion) Les N° de la base inventée se donnent à l'ouverture (une annonce sans N° en reçoit un, §5) : le N° écrit
+    // ici n'est pas toujours celui de la première paire (vu au téléphone : 3414, 3561…). Si la feuille dit « pas proposable »,
+    // on touche la première paire de SA liste, comme la personne : ce banc juge le rendu des sites, pas ce N°.
+    if (e.evt && e.evt.detail && e.evt.detail.num) {
+      const pasPret = await o.pg.evaluate((n) => document.body.innerText.includes(`N°${n} n’est pas proposable`), e.evt.detail.num).catch(() => false);
+      if (pasPret) { await o.pg.locator('[role="dialog"] button:has-text("N°"):visible').first().click({ timeout: 8000 }).catch(() => {}); await o.pg.waitForTimeout(ATTENTE); }
+    }
     // M0 (16 déc.) Un écran qui DOIT montrer des marques (liste servie par le banc) attend qu'elles arrivent (20 s au plus) :
     // un squelette de chargement passerait toutes les règles sans rien mesurer — un banc vide est rouge, pas vert.
     if (e.voit) await o.pg.waitForSelector('.vrm-marque-site', { timeout: 20000 }).catch(() => {});
