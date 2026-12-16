@@ -23,6 +23,7 @@ import { usePremiersPas } from './usePremiersPas.js';
 import Robot from '../mentor/Robot.jsx';
 import '../mentor/conseiller.css';
 import { LIENS_PREMIERS_PAS, carteAMontrer, clePhrase, requise } from './regle.js';
+import { CLE_PARCOURS_NOUVEAU, lireParcoursNouveau } from '../parcoursNouveau/regle.js';
 import './premiers-pas.css';
 
 const SITES = new Set(['vinted', 'leboncoin', 'vestiaire', 'ebay']);
@@ -65,16 +66,21 @@ export function EcranPremiersPas({ comptesVinted, ecarte }) {
   const etat = usePremiersPas({ comptesVinted, ecarte });
   const neuves = useNeuves(etat.etapes);
   const req = etat.etapes.filter(requise);
-  const autres = etat.etapes.filter((x) => !requise(x));
+  // Un site qu'il n'a pas choisi (« inutile ») n'est PAS une rangée éteinte sans geste : il n'est pas dans la liste.
+  const autres = etat.etapes.filter((x) => !requise(x) && x.etat !== 'inutile');
   const cour = etat.etapes.find((x) => x.cle === etat.courante) || null;
   const pct = etat.total ? Math.round((etat.faites / etat.total) * 100) : 0;
   const ligne = (x) => {
     const fait = x.etat === 'fait';
     const peut = !fait && x.etat !== 'lecture' && x.etat !== 'attend';
+    // L'étape en cours est DITE par le robot, au-dessus : ici sa rangée est seulement marquée (fond d'appui, « Maintenant »),
+    // sans redire sa phrase. Même hauteur que les autres rangées (une ligne de sous-titre) : rien ne saute quand elle change.
+    const maintenant = !etat.fini && cour && cour.cle === x.cle;
     return (
-      <Rangee key={x.cle} icone={iconeEtape(x.cle)} titre={tr('pp.t.' + x.cle)} sousTitre={phrase(x)}
+      <Rangee key={x.cle} icone={iconeEtape(x.cle)} titre={tr('pp.t.' + x.cle)} sousTitre={maintenant ? tr('pp.maintenant') : phrase(x)}
         fin={fait ? 'coche' : peut ? 'chevron' : undefined} onClick={peut ? () => faireGeste(x.geste) : undefined}
-        attrs={{ 'data-pp-etape': x.cle, 'data-pp-etat': x.etat, ...(fait && neuves.has(x.cle) ? { 'data-pp-neuf': '' } : {}) }}/>
+        className={maintenant ? 'pp-maintenant' : ''}
+        attrs={{ 'data-pp-etape': x.cle, 'data-pp-etat': x.etat, ...(maintenant ? { 'data-pp-maintenant': '' } : {}), ...(fait && neuves.has(x.cle) ? { 'data-pp-neuf': '' } : {}) }}/>
     );
   };
   return (
@@ -110,7 +116,7 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
   useLangue();
   const etat = usePremiersPas({ comptesVinted });
   const proprio = useEstProprietaire();
-  const base = { reglage: load(CLE_BIEN_DEMARRER, null), proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif() };
+  const base = { reglage: load(CLE_BIEN_DEMARRER, null), proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), parcours: lireParcoursNouveau(load(CLE_PARCOURS_NOUVEAU, null)) };
   const montrer = carteAMontrer({ etat, ...base });
   // Pendant la lecture, la carte tient DÉJÀ sa place (même hauteur, le robot qui regarde) : rien ne saute quand elle se
   // remplit (CLS 0). Rien n'est coché ni compté pendant ce temps (« Je vérifie… »).
@@ -121,9 +127,13 @@ function CarteLue({ comptesVinted, onMasquer, onFini }) {
   if (!montrer && !enPlace) return null;
   const cour = montrer ? etat.etapes.find((x) => x.cle === etat.courante) || null : null;
   return (
-    <Groupe titre={tr('pp.titre') + ' · ' + (montrer ? tr('pp.rang', { n: etat.faites, total: etat.total }) : '…')}
-      action={<BoutonIcone libelle={tr('pp.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-pp-masquer': '' }}/>}
-      attrs={montrer ? { 'data-pp-carte': `${etat.faites}/${etat.total}` } : { 'data-pp-carte-place': '' }}>
+    // Le titre et le « × » sont DANS la carte (revue de #2117 : posés au-dessus, ils flottaient hors d'elle, collés au bloc
+    // d'avant) ; l'écart au bloc d'avant est celui de la page (premiers-pas.css, banc premiers-pas S8).
+    <Groupe className="pp-carte" attrs={montrer ? { 'data-pp-carte': `${etat.faites}/${etat.total}` } : { 'data-pp-carte-place': '' }}>
+      <div className="pp-carte-tete">
+        <h2 className="pp-carte-titre">{tr('pp.titre') + ' · ' + (montrer ? tr('pp.rang', { n: etat.faites, total: etat.total }) : '…')}</h2>
+        <BoutonIcone libelle={tr('pp.masquer')} icone={<Glyphe nom="close" taille={16}/>} onClick={onMasquer} attrs={{ 'data-pp-masquer': '' }}/>
+      </div>
       <Progression pct={montrer && etat.total ? Math.round((etat.faites / etat.total) * 100) : null}/>
       <Rangee icone={<span className="pp-tete pp-tete-carte"><Robot taille={28} humeur="regarde"/></span>} titre={cour ? tr('pp.t.' + cour.cle) : tr('pp.s.lecture')}
         sousTitre={cour ? phrase(cour) : '\u00a0'} fin="chevron"
@@ -135,7 +145,11 @@ export function CartePremiersPas({ comptesVinted, bienDemarrer = false }) {
   const proprio = useEstProprietaire();
   const [reglage, setReglage] = useStateCle(CLE_BIEN_DEMARRER, () => load(CLE_BIEN_DEMARRER, null));
   // Les conditions qui ne demandent aucune lecture, d'abord : rien n'est lu pour Julien, un compte d'avant ou une carte fermée.
-  const avant = carteAMontrer({ etat: { total: 1 }, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), bienDemarrer });
+  // Le parcours plein écran d'un nouveau, relu quand il avance (sa fin rend la main à la carte sans recharger).
+  const [, majParcours] = React.useReducer((n) => n + 1, 0);
+  React.useEffect(() => { const f = (e) => { if (e && e.detail && e.detail.k === CLE_PARCOURS_NOUVEAU) majParcours(); }; window.addEventListener('vrm:save', f); return () => window.removeEventListener('vrm:save', f); }, []);
+  const parcours = load(CLE_PARCOURS_NOUVEAU, null);
+  const avant = carteAMontrer({ etat: { total: 1 }, reglage, proprietaire: proprio, inscritLe: AUTH.user && AUTH.user.created_at, exemple: exempleActif(), bienDemarrer, parcours: lireParcoursNouveau(parcours) });
   if (!avant) return null;
   const fermer = () => { const v = reglageMasque(); save(CLE_BIEN_DEMARRER, v); setReglage(v); };
   return <CarteLue comptesVinted={comptesVinted} onMasquer={fermer} onFini={fermer}/>;

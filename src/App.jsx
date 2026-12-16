@@ -1805,6 +1805,7 @@ import './styles-mode-depot.css'; // (8 nov.) style de ./ModeDepot.jsx, gardé �
 import "./styles-fiche-paire.css";
 import { CLE_NOUVEAUTES_VUES, CLE_NOUVEAU_FEUILLE } from './nouveautesCle.js';
 import { etapesBienDemarrer, preuveExtensionConnectee, bienDemarrerAMontrer, CLE_BIEN_DEMARRER, DEBUT_BIEN_DEMARRER, reglageMasque as reglageMasqueBD } from './bienDemarrer/regle.js';   // (21 nov., ux-reglages) « Bien démarrer 3/5 »
+import { DEBUT_PREMIERS_PAS } from './premiersPas/regle.js';   // (16 déc., premier-jour) UN accueil : la carte du parcours d'un nouveau se tait une fois « Premiers pas » en place
 import BienDemarrer from './bienDemarrer/BienDemarrer.jsx';
 // (1er déc., lot parrainage-visible) « Invite un vendeur » — (2 déc., main-vert) chargée à la demande (budget de vitesse : la carte
 // et parrainage.css hors du morceau App) ; l'attente ne montre rien (la carte arrive à sa place, en bas d'Aujourd'hui).
@@ -17873,9 +17874,48 @@ const BarreHautSlot = React.createContext(null);
 // (21 nov., ux-reglages, audit design n° 2 / 33 / 32) Paramètres et E-mails ont LEUR recherche sous le grand titre : à l'ordinateur
 // la barre du haut n'en pose pas une seconde (un écran, une recherche ; la loupe globale reste au clavier ailleurs).
 const ECRANS_RECHERCHE_PROPRE = ['settings', 'emails', 'annonces', 'cat_annonces'];   // (22 nov. soir) Annonces porte SA recherche : une seule à l'écran (⌘K et « / » ouvrent toujours celle de la coque)
+// (16 déc., premier-jour — revue de #2117) RIEN NE PASSE SOUS L'ÎLE FLOTTANTE. Quand cette barre flotte sur la ligne du titre
+// (ordinateur, studio-finition.css), les bandeaux de la coque posés AU-DESSUS du titre (essai, fraîcheur…) commençaient à sa
+// hauteur : leur « Gérer » passait sous la loupe et la cloche (« Gé… », vu sur Premiers pas, Brancher VRM, Paramètres). Ici, un
+// bandeau qui croise l'île s'arrête 12 px avant elle (son bord gauche ne bouge pas : il reste aligné sur la colonne de l'écran,
+// centrée ou non). Relu quand l'île, l'écran ou les bandeaux changent. Banc premiers-pas G2 (trois écrans).
+const BANDEAUX_SOUS_ILE = ':scope > .vrm-bandeau-abo, :scope > .vrm-fraicheur-hote';
+function degagerIle(el) {
+  const main = el && el.parentElement;
+  if (!main) return;
+  const bandeaux = [...main.querySelectorAll(BANDEAUX_SOUS_ILE)];
+  for (const b of bandeaux) if (b.hasAttribute('data-sous-ile')) { b.style.removeProperty('margin-left'); b.style.removeProperty('margin-right'); b.removeAttribute('data-sous-ile'); }
+  if (getComputedStyle(el).position !== 'absolute') return;
+  const ile = [...el.querySelectorAll('button, a[href]')].map((x) => x.getBoundingClientRect()).filter((z) => z.width > 0 && z.height > 0);
+  if (!ile.length) return;
+  const gauche = Math.min(...ile.map((z) => z.left)), haut = Math.min(...ile.map((z) => z.top)), bas = Math.max(...ile.map((z) => z.bottom));
+  const z0 = (typeof main.currentCSSZoom === 'number' && main.currentCSSZoom > 0) ? main.currentCSSZoom : 1;
+  for (const b of bandeaux) {
+    const r = b.getBoundingClientRect();
+    if (!r.height || r.top >= bas || r.bottom <= haut || r.right <= gauche - 12) continue;
+    const cs = getComputedStyle(b);
+    b.setAttribute('data-sous-ile', '');
+    b.style.setProperty('margin-left', (parseFloat(cs.marginLeft) || 0) + 'px', 'important');
+    b.style.setProperty('margin-right', Math.ceil((parseFloat(cs.marginRight) || 0) + (r.right - (gauche - 12)) / z0) + 'px', 'important');
+  }
+}
 function BarreHaut({ champ, poserSlot, ronds = null }) {
+  const ref = React.useRef(null);
+  React.useEffect(() => {
+    const el = ref.current, main = el && el.parentElement;
+    if (!el || !main || typeof ResizeObserver === 'undefined') return undefined;
+    let image = 0;
+    const plus_tard = () => { if (image) return; image = requestAnimationFrame(() => { image = 0; try { degagerIle(el); } catch (_) {} }); };
+    const ro = new ResizeObserver(plus_tard); ro.observe(el); ro.observe(main);
+    // Un bandeau qui arrive ou part, un écran qui change (l'île flotte sur l'un, pas sur l'autre).
+    const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(plus_tard) : null;
+    if (mo) mo.observe(main, { childList: true, attributes: true, attributeFilter: ['data-ecran'] });
+    plus_tard();
+    return () => { ro.disconnect(); if (mo) mo.disconnect(); if (image) cancelAnimationFrame(image);
+      for (const b of main.querySelectorAll(BANDEAUX_SOUS_ILE)) if (b.hasAttribute('data-sous-ile')) { b.style.removeProperty('margin-left'); b.style.removeProperty('margin-right'); b.removeAttribute('data-sous-ile'); } };
+  }, []);
   return (
-    <div className="vrm-barre-haut" data-barre-haut="">
+    <div className="vrm-barre-haut" data-barre-haut="" ref={ref}>
       {champ}
       <div className="vrm-barre-haut-droite" ref={poserSlot} style={champ ? undefined : { marginLeft: 'auto' }}/>
       {ronds}
@@ -18688,7 +18728,7 @@ const CONTEXTE_COQUE_NATIVE = Object.freeze({ titreRendu: true, voletDetail: nul
 const CONTEXTE_COQUE_TITRE_ORDI = Object.freeze({ titreRendu: true, voletDetail: null, titreOrdi: true });
 // (1er déc., lot debutant-1) Les écrans en `<Page titre=…>` dont la coque dessine le grand titre au téléphone : à l'ordinateur
 // (pas de tête native), leur Page pose le h1 elle-même.
-const ECRANS_TITRE_PAGE_ORDI = new Set(['extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions', 'catalog', 'stockvinted']);   // (14 déc.) + Catalogue et Stock Vinted (natifs)   // (11 déc.) + « Mes comptes » : il s'ouvrait sans titre, l'île sur le 1er interrupteur
+const ECRANS_TITRE_PAGE_ORDI = new Set(['premierspas', 'extension', 'adistance', 'vintedaccounts', 'serveur', 'connexions', 'catalog', 'stockvinted']);   // (14 déc.) + Catalogue et Stock Vinted (natifs)   // (11 déc.) + « Mes comptes » : il s'ouvrait sans titre, l'île sur le 1er interrupteur
 // (21 nov., onglets-menu — audit du 20 nov. §1.3 « deux recherches sur le même écran ») Les écrans qui portent LEUR recherche :
 // la coque n'y pose pas sa loupe (une seule recherche à l'écran).
 // (11 déc.) La rangée d'Argent dès 760 px, la même sur chaque page d'Argent (voir ArgentNav).
@@ -21514,6 +21554,9 @@ function CarteParcoursApp({ comptes, plein = false, sinon = null }) {
     // (11 déc., accueil-vendeurs) Écarté (« Plus tard ») : plus de carte non plus — il se reprend dans Réglages → Bien démarrer.
     if (!pn.fini && pn.plusTard) return sinon;
     if (!pn.fini) return <><CarteParcoursNouveau pos={pn}/>{sinon}</>;
+    // (16 déc., premier-jour) Fini : « Premiers pas » (sa carte, sa page) dit ce qui manque encore — la carte du parcours ne
+    // revient plus à côté d'elle (UN accueil). Un compte d'avant « Premiers pas » garde cette carte comme avant.
+    if (String((AUTH.user && AUTH.user.created_at) || '').slice(0, 10) >= DEBUT_PREMIERS_PAS) return sinon;
     const manque = etat && !etat.fini && etat.courante ? (etat.courante === 'extension' ? 'extension' : etat.courante === 'compte' ? null : 'comptes') : null;
     return <>{manque ? <CarteParcoursNouveau pos={{ ...pn, etape: manque }}/> : null}{sinon}</>;
   }
@@ -33700,7 +33743,10 @@ function AppCoeur() {
     // L'étape 7 a montré Ma journée : ses bulles ne repartent pas dès la fermeture (rejouables par son « ? »).
     // (11 déc., accueil-vendeurs) Écarté (« Plus tard ») non plus : il vient de dire « pas maintenant », aucune bulle ne surgit derrière.
     if(comment==='fin'||comment==='plusTard'){ try{ save(CLE_AIDES_PN, noterVisiteVuePN(load(CLE_AIDES_PN,null),'journee')); }catch(_){} }
-    if(comment==='fin'&&tab!=='journee') setTab('journee'); };
+    // (16 déc., premier-jour — revue de #2117 : « un nouveau compte ne voit qu'UN accueil ») Sa fin MÈNE à « Premiers pas » (la
+    // liste de ce qui reste, prouvé) ; la carte d'Aujourd'hui s'était tue pendant le parcours (src/premiersPas/regle.js). Rien
+    // d'autre ne s'ouvre : c'est la page de la fin du parcours, à la place d'Aujourd'hui.
+    if(comment==='fin'&&tab!=='premierspas') setTab('premierspas'); };
   const [configSeule,setConfigSeule]=useState(null);   // (11 nov., lot DJ2) 'vends' : la question seule
   useEffect(()=>{
     if(bienvenue||pnOuvert||!accountsLoaded||baseKO||bacASableEtape()) return undefined;

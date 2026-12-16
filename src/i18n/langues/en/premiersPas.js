@@ -6,6 +6,7 @@ export default {
   "pp.fini": "Everything is captured",
   "pp.g.etapes": "Steps",
   "pp.g.autres": "If you use them",
+  "pp.maintenant": "Now",
   "pp.pourquoi": "Each box ticks itself when VRM receives the data: your listings read, your account linked, your address proven. A tap ticks nothing. If VRM could not check, the box stays empty and says so. On iPhone, the extension works with Orion, read-only: actions are done from the computer.",
   "pp.t.extension": "Install the extension",
   "pp.t.brancher": "Connect VRM",

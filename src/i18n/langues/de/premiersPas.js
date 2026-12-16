@@ -6,6 +6,7 @@ export default {
   "pp.fini": "Alles ist erfasst",
   "pp.g.etapes": "Schritte",
   "pp.g.autres": "Falls du sie nutzt",
+  "pp.maintenant": "Jetzt",
   "pp.pourquoi": "Jedes Kästchen hakt sich selbst ab, wenn VRM die Daten erhält: Anzeigen gelesen, Konto verknüpft, Adresse bestätigt. Ein Tippen hakt nichts ab. Konnte VRM nicht prüfen, bleibt das Kästchen leer und sagt es. Auf dem iPhone läuft die Erweiterung mit Orion, nur lesend: Aktionen erfolgen am Computer.",
   "pp.t.extension": "Erweiterung installieren",
   "pp.t.brancher": "VRM verbinden",

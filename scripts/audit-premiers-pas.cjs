@@ -173,7 +173,11 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     dit(R.carteAMontrer({ ...base, bienDemarrer: true }) === false, 'C5 « Bien démarrer » à l’écran ⇒ une carte à la fois');
     dit(R.carteAMontrer({ ...base, etat: R.etatPremiersPas(et(tout())) }) === false, 'C6 tout capté ⇒ la carte part');
     dit(R.carteAMontrer({ ...base, etat: R.etatPremiersPas(et({})) }) === false, 'C7 une lecture en cours ⇒ rien (aucun clignotement)');
-    dit(R.carteAMontrer({ ...base, exemple: true }) === false, 'C8 en exemple ⇒ rien'); }
+    dit(R.carteAMontrer({ ...base, exemple: true }) === false, 'C8 en exemple ⇒ rien');
+    // (16 déc., revue de #2117) UN accueil : le parcours plein écran d'un nouveau, commencé et pas fini, EST l'accueil.
+    dit(R.carteAMontrer({ ...base, parcours: { etape: 'extension', fini: false, plusTard: null } }) === false, 'C9 parcours d’un nouveau en cours ⇒ la carte se tait (un accueil à la fois)');
+    dit(R.carteAMontrer({ ...base, parcours: { etape: 'pret', fini: true, plusTard: null } }) === true && R.carteAMontrer({ ...base, parcours: { etape: 'extension', fini: false, plusTard: '2026-12-15T08:00:00Z' } }) === true,
+      'C10 parcours fini (ou mis de côté) ⇒ la carte prend le relais'); }
 
   // ── D. Le branchement ───────────────────────────────────────────────────────
   const app = sansCommentaires(lire('src/App.jsx') || '');
@@ -189,6 +193,9 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     dit(/\{pret && premiersPas \? <div className="n-v4-pp" data-pp-v4="">\{premiersPas\}<\/div> : null\}/.test(auj) && /premiersPas=\{!baseKO \? <CartePremiersPasApp/.test(compta),
       'D4b avec des comptes reliés, Aujourd’hui pose la carte TOUT en bas (la grille v4 n’a pas « Bien démarrer »)'); }
   dit(!/etat\s*:\s*'fait'/.test(jsxCode) && !/setEtat|\.etat\s*=(?!=)/.test(jsxCode), 'D6 aucun toucher ne pose « fait » dans l’écran');
+  dit(/const fermerParcoursNouveau=[\s\S]{0,1800}if\(comment==='fin'&&tab!=='premierspas'\) setTab\('premierspas'\)/.test(app), 'D8 la fin du parcours d’un nouveau MÈNE à « Premiers pas » (un accueil, rien de plus au démarrage)');
+  dit(/function CarteParcoursApp[\s\S]{0,3000}if \(!pn\.fini\) return[\s\S]{0,300}>= DEBUT_PREMIERS_PAS\) return sinon;/.test(app) && (jsxCode.match(/parcours: lireParcoursNouveau\(/g) || []).length >= 2,
+    'D9 parcours fini : sa carte ne revient plus à côté de « Premiers pas » ; la carte lit le parcours');
   dit(!/premierspas['"]\)\s*;?\s*\}\s*,\s*\[\s*\]/.test(app) && !/setTab\('premierspas'\)[^;]*\}\s*,\s*\[/.test(app), 'D7 rien n’ouvre « Premiers pas » seul au démarrage');
 
   // ── E. Les phrases, dans les cinq langues ───────────────────────────────────
@@ -197,7 +204,7 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
       const s = lire(`src/i18n/langues/${l}/premiersPas.js`) || '';
       dicos[l] = new Set([...s.matchAll(/^\s*"([^"]+)":/gm)].map((m) => m[1]));
     }
-    const cles = new Set(['pp.titre', 'pp.rang', 'pp.masquer', 'pp.fini', 'pp.g.etapes', 'pp.g.autres', 'pp.pourquoi']);
+    const cles = new Set(['pp.titre', 'pp.rang', 'pp.masquer', 'pp.fini', 'pp.g.etapes', 'pp.g.autres', 'pp.pourquoi', 'pp.maintenant']);
     for (const c of R.ETAPES_PREMIERS_PAS) cles.add('pp.t.' + c);
     for (const g of Object.values(R.GESTES_PREMIERS_PAS)) cles.add('pp.b.' + g);
     // Toutes les phrases que la règle peut produire (les combinaisons du hasard ci-dessus, et les cas nommés).
@@ -228,6 +235,15 @@ const sansCommentaires = (s) => String(s || '').replace(/\/\*[\s\S]*?\*\//g, '')
     dit((jsxCode.match(/<Robot\b/g) || []).length >= 2, 'F5 la page et la carte font parler le robot');
     // Hauteurs fixes : le bloc de l'étape en cours et sa bulle ne dépendent pas du contenu (CLS 0).
     dit(/\.pp-courante\s*\{[^}]*\bheight:\s*\d+px/.test(css) && /\.pp-bulle\s*\{[^}]*\bheight:\s*\d+px/.test(css), 'F6 le bloc de l’étape en cours a une hauteur fixe');
-    dit(!/#2E3339|#22262B|#383E45|orange|#F5A|#FF9|violet|#7C3AED|#8B5CF6/i.test(css + jsxCode), 'F3 aucun orange, aucun violet, aucun des gris refusés'); }
+    dit(!/#2E3339|#22262B|#383E45|orange|#F5A|#FF9|violet|#7C3AED|#8B5CF6/i.test(css + jsxCode), 'F3 aucun orange, aucun violet, aucun des gris refusés');
+    // (16 déc., revue de #2117) Le vert est réservé à une hausse : une coche est à l'encre, comme les autres.
+    dit(!/--n-vert|#0F6B4C|\bvert\b|green/i.test(css + jsxCode), 'F7 aucune coche verte (le vert = une hausse seulement)');
+    // L'étape en cours est dite UNE fois (la bulle) : sa rangée est marquée « Maintenant », sans sa phrase.
+    dit(/sousTitre=\{maintenant \? tr\('pp\.maintenant'\) : phrase\(x\)\}/.test(jsxCode) && /\.pp-maintenant > \.n-rangee-corps\s*\{[^}]*background/.test(css), 'F8 la rangée de l’étape en cours : « Maintenant » et un fond d’appui, pas sa phrase redite');
+    // Une rangée éteinte sans geste est un défaut : un site qu'il n'a pas choisi n'est pas dans la liste.
+    dit(/const autres = etat\.etapes\.filter\(\(x\) => !requise\(x\) && x\.etat !== 'inutile'\)/.test(jsxCode), 'F9 « Si tu les utilises » : pas de rangée éteinte (un site pas choisi n’y est pas)');
+    // La carte d'Aujourd'hui : son titre et son « × » DANS la carte (pas un en-tête de groupe au-dessus d'elle).
+    { const carte = (jsxCode.match(/function CarteLue[\s\S]*?\n\}/) || [''])[0];
+      dit(/<Groupe className="pp-carte" attrs=/.test(carte) && /<div className="pp-carte-tete">[\s\S]{0,400}data-pp-masquer/.test(carte) && !/<Groupe titre=/.test(carte), 'F10 la carte : titre et « × » dans la carte'); } }
   fin();
 })().catch((e) => { console.log('❌ erreur : ' + (e && e.stack || e)); process.exit(1); });

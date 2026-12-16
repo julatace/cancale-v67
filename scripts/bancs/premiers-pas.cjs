@@ -15,7 +15,9 @@
 //      page « Premiers pas » = 0 depuis son montage (PerformanceObserver `layout-shift`, hors geste récent) pendant que
 //      l'extension arrive et que les cases se cochent ; la carte d'Aujourd'hui tient UNE hauteur de sa place à son contenu.
 //      Cibles : chaque touchable de la page et de la carte ≥ 44 px.
-//  `BANC_DIST`, `LARGEURS=390,1512`, `THEMES=clair,sombre`, `SHOTS=<dossier>` (captures à REGARDER), `PARTIES=R,P,D,C,M`.
+//   G  (16 déc.) À L'ORDINATEUR, rien ne passe sous l'île (loupe, cloche) : le bandeau d'essai de la coque, sur « Premiers pas »,
+//      Brancher VRM et Paramètres ; « Premiers pas » a son grand titre.
+//  `BANC_DIST`, `LARGEURS=390,1512`, `THEMES=clair,sombre`, `SHOTS=<dossier>` (captures à REGARDER), `PARTIES=R,P,D,T,G,C,M`.
 //  Un banc ne meurt pas : il rapporte.
 // ════════════════════════════════════════════════════════════════════════════
 'use strict';
@@ -28,7 +30,7 @@ const SHOTS = process.env.SHOTS || '';
 const liste = (v, d) => String(process.env[v] || d).split(',').map((x) => x.trim()).filter(Boolean);
 const LARGEURS = liste('LARGEURS', '390,1512').map(Number);
 const THEMES = liste('THEMES', 'clair,sombre');
-const PARTIES = liste('PARTIES', 'R,P,D,T,C,M');
+const PARTIES = liste('PARTIES', 'R,P,D,T,G,C,M');
 const SRC_APP = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'App.jsx'), 'utf8');
 const VERSION = (SRC_APP.match(/const EXT_ATTENDUE = '([\d.]+)'/) || [])[1] || '5.655.0';
 let ko = 0, ok = 0; const rouges = [];
@@ -211,6 +213,25 @@ async function partieD(nav, W, th) {
   dit(!!s && s.etapes.emails === 'afaire' && s.etapes.leboncoin !== 'fait' && s.etapes.ebay !== 'fait', `${T} D3 adresse pas prouvée, Leboncoin et eBay sans donnée ⇒ pas cochés`, s && s.etapes);
   dit(!!s && s.etapes.extension === 'fait' && s.etapes.brancher === 'fait', `${T} D4 l'extension à jour, connectée à CE compte ⇒ installer et brancher cochés`, s && s.etapes);
   dit(!!s && s.pleins === 1 && !!s.courante, `${T} D5 l'étape en cours a UN bouton plein`, s && { p: s.pleins, c: s.courante });
+  // (16 déc., revue de #2117) L'étape en cours dite UNE fois ; aucune coche d'une autre couleur ; aucune rangée éteinte sans geste.
+  const v = await o.pg.evaluate(() => {
+    const p = document.querySelector('[data-premiers-pas]'); if (!p) return null;
+    const cour = (document.querySelector('[data-pp-courante]') || {}).getAttribute ? document.querySelector('[data-pp-courante]').getAttribute('data-pp-courante') : '';
+    const bulle = (p.querySelector('.pp-courante-phrase') || {}).textContent || '';
+    const m = [...p.querySelectorAll('[data-pp-maintenant]')];
+    const sous = m[0] ? ((m[0].querySelector('.n-rangee-sous') || {}).textContent || '') : '';
+    const couleurs = [...new Set([...p.querySelectorAll('.n-rangee-coche')].filter((c) => c.getBoundingClientRect().height > 0).map((c) => getComputedStyle(c).color))];
+    // Le fond d'appui : la rangée « Maintenant » n'a pas le fond des autres ; son titre garde l'encre des autres (pas éteinte).
+    const corps = (r) => r && r.querySelector('.n-rangee-corps'), titre = (r) => r && r.querySelector('.n-rangee-titre');
+    const autre = [...p.querySelectorAll('[data-pp-etape]')].find((r) => !r.hasAttribute('data-pp-maintenant') && r.getAttribute('data-pp-etat') === 'afaire');
+    const fond = m[0] && autre ? getComputedStyle(corps(m[0])).backgroundColor !== getComputedStyle(corps(autre)).backgroundColor
+      && getComputedStyle(titre(m[0])).color === getComputedStyle(titre(autre)).color : null;
+    const eteintes = [...p.querySelectorAll('[data-pp-etape]')].filter((r) => !r.querySelector('button, a[href], [role="button"]') && r.getAttribute('data-pp-etat') !== 'fait').map((r) => r.getAttribute('data-pp-etape') + ':' + r.getAttribute('data-pp-etat'));
+    return { cour, n: m.length, cle: m[0] && m[0].getAttribute('data-pp-etape'), sous, bulle, couleurs, fond, eteintes, vestiaire: !!p.querySelector('[data-pp-etape="vestiaire"]') };
+  });
+  dit(!!v && v.n === 1 && v.cle === v.cour && !!v.bulle && !v.sous.includes(v.bulle) && v.fond === true, `${T} D7 l'étape en cours : sa phrase dans la bulle SEULEMENT, sa rangée marquée « Maintenant » (fond d'appui)`, v);
+  dit(!!v && v.couleurs.length === 1, `${T} D8 toutes les coches de la même encre (aucune verte)`, v && v.couleurs);
+  dit(!!v && !v.eteintes.length && !v.vestiaire, `${T} D9 aucune rangée éteinte sans geste (Vestiaire, pas dans ses sites, n'y est pas)`, v && v.eteintes);
   // La feuille « compte_essai est relié à VRM » (de l'app, à l'arrivée d'un compte) se ferme d'abord pour la capture.
   await o.pg.getByRole('button', { name: /^Fermer$/ }).first().click({ timeout: 3000 }).catch(() => {});
   await o.pg.waitForTimeout(600);
@@ -253,6 +274,38 @@ async function partieT(nav, W, th) {
   await o.ctx.close();
 }
 
+// G  (16 déc., revue de #2117) À L'ORDINATEUR, RIEN NE PASSE SOUS L'ÎLE (loupe, cloche) : le bandeau d'essai de la coque laisse sa
+//    place sur « Premiers pas » ET sur un autre écran (Brancher VRM, Paramètres) ; « Premiers pas » a son grand titre (h1).
+const ILE_SOUS = (pg) => pg.evaluate(() => {
+  const vis = (e) => { const z = e.getBoundingClientRect(); return z.width > 0 && z.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+  const ile = [...document.querySelectorAll('.vrm-barre-haut button, .vrm-barre-haut a[href]')].filter(vis).map((b) => b.getBoundingClientRect());
+  const b = document.querySelector('[data-bandeau-abonnement]');
+  const coupe = (a, z) => Math.max(0, Math.min(a.right, z.right) - Math.max(a.left, z.left)) * Math.max(0, Math.min(a.bottom, z.bottom) - Math.max(a.top, z.top));
+  const rb = b && vis(b) ? b.getBoundingClientRect() : null;
+  const gerer = b && b.querySelector('.vrm-bandeau-abo-geste');
+  let gererVu = null;
+  if (gerer) { const z = gerer.getBoundingClientRect(); const e = document.elementFromPoint(z.left + z.width / 2, z.top + z.height / 2); gererVu = !!e && (e === gerer || gerer.contains(e)); }
+  const h1 = [...document.querySelectorAll('h1')].filter(vis).map((h) => h.textContent.trim());
+  return { bandeau: !!rb, ile: ile.length, chevauche: rb ? Math.round(ile.reduce((a, z) => a + coupe(rb, z), 0)) : null, gererVu, h1 };
+});
+async function partieG(nav, W, th) {
+  if (W < 1000) return;
+  for (const tab of ['premierspas', 'extension', 'settings']) {
+    const T = `[G ${W} ${th} ${tab}]`;
+    const o = await H.ouvrir(nav, { PORT, W, sombre: th === 'sombre', base: { lignes: [main()], comptes: [], panne: null }, tab, creeLe: NEUF(), api: api() });
+    await H.attendre(o.pg, () => o.pg.evaluate(() => !!document.querySelector('[data-bandeau-abonnement]') && !!document.querySelector('.vrm-barre-haut button')), 20000);
+    await o.pg.getByRole('button', { name: /^Fermer$/ }).first().click({ timeout: 2000 }).catch(() => {});
+    await o.pg.waitForTimeout(1200);
+    const m = await ILE_SOUS(o.pg);
+    dit(!!m && m.bandeau && m.ile > 0 && m.chevauche === 0 && m.gererVu === true, `${T} G2 le bandeau d'essai ne passe pas sous la loupe ni la cloche (« Gérer » entier, touchable)`, m);
+    if (tab === 'premierspas') {
+      dit(!!m && m.h1.some((t) => /Premiers pas|First steps/.test(t)), `${T} G1 « Premiers pas » a son grand titre à l'ordinateur`, m && m.h1);
+      await capture(o.pg, `pp-haut-${W}-${th}`);
+    }
+    await o.ctx.close();
+  }
+}
+
 async function partieC(nav, W, th) {
   const T = `[C ${W} ${th}]`;
   const lignes = [main(), { id: 'harvest_9001_listings', data: { capturedAt: iso(0.01), nItems: 3, items: [] } }];
@@ -267,6 +320,28 @@ async function partieC(nav, W, th) {
   dit(!!cc && cc.hauteurs.length === 1 && cc.cls === 0, `${T} S5 la carte tient UNE hauteur (de sa place à son contenu), aucun décalage sous elle`, cc);
   const ct = await cibles(o.pg, '[data-pp-carte]');
   dit(!ct.length, `${T} S6 chaque touchable de la carte ≥ 44 px`, ct);
+  // (16 déc., revue de #2117) Le titre et le « × » DANS la carte ; l'écart au bloc d'avant = l'écart entre les blocs d'avant.
+  const g = await o.pg.evaluate(() => {
+    const x = document.querySelector('[data-pp-carte]'); if (!x) return null;
+    const surf = x.querySelector('.n-groupe-carte') || x, S = surf.getBoundingClientRect();
+    const dans = (e) => { if (!e) return false; const z = e.getBoundingClientRect(); return z.top >= S.top - 0.5 && z.bottom <= S.bottom + 0.5 && z.left >= S.left - 0.5 && z.right <= S.right + 0.5; };
+    // Les blocs de la page : les éléments visibles, de fond opaque ou de titre, qui précèdent la carte dans la colonne pleine.
+    const hote = x.closest('.n-v4-pp') || x;
+    const blocs = [];
+    const fondOpaque = (e) => { const c = getComputedStyle(e).backgroundColor; return c && c !== 'transparent' && !/rgba\([^)]*,\s*0\)$/.test(c); };
+    for (const e of document.querySelectorAll('.n-v4-journee *')) {
+      if (hote.contains(e) || e.contains(hote)) continue;
+      const z = e.getBoundingClientRect();
+      if (z.height < 40 || z.width < S.width * 0.6 || !fondOpaque(e) || z.bottom > S.top) continue;
+      if (blocs.some((b) => b.e.contains(e))) continue;
+      blocs.push({ e, top: z.top, bottom: z.bottom });
+    }
+    blocs.sort((a, b) => a.bottom - b.bottom);
+    const n = blocs.length, d1 = n ? S.top - blocs[n - 1].bottom : null, d0 = n > 1 ? blocs[n - 1].top - blocs[n - 2].bottom : null;
+    return { titreDans: dans(x.querySelector('.pp-carte-titre')), croixDans: dans(x.querySelector('[data-pp-masquer]')), ecart: d1 == null ? null : Math.round(d1), ecartAvant: d0 == null ? null : Math.round(d0) };
+  });
+  dit(!!g && g.titreDans && g.croixDans, `${T} S8 le titre « Premiers pas · n sur N » et son « × » sont DANS la carte`, g);
+  dit(!!g && g.ecart != null && g.ecartAvant != null && Math.abs(g.ecart - g.ecartAvant) <= 2, `${T} S9 l'écart au bloc d'avant = celui de la page (${g && g.ecart} px / ${g && g.ecartAvant} px)`, g);
   const c = await o.pg.evaluate(() => { const x = document.querySelector('[data-pp-carte]'); return x ? { n: x.getAttribute('data-pp-carte'), bd: !!document.querySelector('[data-ux-bien-demarrer]'), suivante: (x.querySelector('[data-pp-carte-suivante]') || { getAttribute: () => '' }).getAttribute('data-pp-carte-suivante') } : null; });
   dit(vue && !!c && !c.bd && !!c.suivante, `${T} C1 « Bien démarrer » fini ⇒ la carte « Premiers pas », seule, avec l'étape suivante`, c);
   if (c) {
@@ -316,6 +391,7 @@ async function partieM(nav, W, th) {
       if (PARTIES.includes('D')) await essaie(`[D ${W} ${th}]`, () => partieD(nav, W, th));
       if (PARTIES.includes('T')) await essaie(`[T ${W} ${th}]`, () => partieT(nav, W, th));
       if (th === THEMES[0] && PARTIES.includes('P')) await essaie(`[P ${W} ${th}]`, () => partieP(nav, W, th));
+      if (PARTIES.includes('G')) await essaie(`[G ${W} ${th}]`, () => partieG(nav, W, th));
       if (PARTIES.includes('C')) await essaie(`[C ${W} ${th}]`, () => partieC(nav, W, th));
       if (th === THEMES[0] && PARTIES.includes('M')) await essaie(`[M ${W} ${th}]`, () => partieM(nav, W, th));
     }

@@ -6,6 +6,7 @@ export default {
   "pp.fini": "Tout est capté",
   "pp.g.etapes": "Étapes",
   "pp.g.autres": "Si tu les utilises",
+  "pp.maintenant": "Maintenant",
   "pp.pourquoi": "Chaque case se coche seule quand VRM reçoit la donnée : tes annonces lues, ton compte relié, ton adresse prouvée. Un toucher ne coche rien. Si VRM n’a pas pu vérifier, la case reste vide et le dit. Sur iPhone, l’extension marche avec Orion, en lecture seulement : les gestes se font depuis l’ordinateur.",
   "pp.t.extension": "Installer l’extension",
   "pp.t.brancher": "Brancher VRM",

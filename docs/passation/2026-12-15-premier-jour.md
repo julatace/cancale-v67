@@ -39,8 +39,7 @@ branche mentor est rouge sur ce contrôle tant qu'elle ne l'a pas). `audit-premi
 ## Réutilisé, pas dupliqué
 « Brancher VRM » (`src/brancher/`), `comptesLies`, rôles, abonnement, preuves d'adresse
 (`/api/email-rattacher?mode=preuves`), liens des écrans (`LIEN_RELIER_EBAY`, `ouvrirEmailsRelier`).
-Non touchés : le parcours d'arrivée et `parcoursNouveau` (qui s'ouvre déjà seul pour un compte neuf — comportement
-existant, à trancher par Julien s'il fait doublon) ; l'aide « Téléphone ou ordi ? » vit sur une branche non fusionnée.
+L'aide « Téléphone ou ordi ? » vit sur une branche non fusionnée. `parcoursNouveau` : voir « Revue de #2117 », point 6.
 
 ## Retouches hors du dossier
 - `src/comptesLies.js` : `annoncesLues` (lecture « Mes annonces » seule) sur chaque compte Leboncoin.
@@ -58,5 +57,34 @@ existant, à trancher par Julien s'il fait doublon) ; l'aide « Téléphone ou o
 - La carte d'Aujourd'hui : la grille v4 (comptes reliés) ne pose pas `haut` (ni « Bien démarrer ») ; la carte y vit TOUT en bas
   (`premiersPas`, comme la suggestion : son arrivée ne pousse rien). Sans compte, elle vient avec « Bien démarrer » dans `haut`.
 - `budget-vitesse` (112 contrôles) et `audit-coherence` : verts.
+
+## Revue de #2117 (16 déc.) — sept défauts vus sur les captures
+1. **Ordinateur : pas de titre, le bandeau d'essai sous la loupe et la cloche** (« Gé… »). Le titre : `premierspas` rejoint
+   `ECRANS_TITRE_PAGE_ORDI` (App.jsx) — la `<Page>` native pose son `h1` à l'ordinateur, comme Brancher VRM et Mes comptes
+   (c'est le chemin des pages natives ; `ScreenHead` est celui des écrans d'avant ; la page n'a aucune action de tête). Le
+   chevauchement venait de la COQUE (mesuré aussi sur Brancher VRM et Paramètres, où l'île suit la colonne centrée) : corrigé
+   dans la coque — `BarreHaut` (App.jsx, `degagerIle`) arrête tout bandeau de la coque qui croise l'île 12 px avant elle (son
+   bord gauche ne bouge pas : il reste aligné sur la colonne), relu quand l'île, l'écran ou les bandeaux changent. Le bandeau
+   reste AU-DESSUS du titre, comme sur tous les écrans (Aujourd'hui, Brancher VRM…) : c'est l'ordre de la coque. Banc G
+   (« Premiers pas », Brancher VRM, Paramètres) : aucune aire commune entre le bandeau et l'île, « Gérer » touchable ; G1 le titre.
+2. **Coche verte** (« Un onglet vinted.fr ») : la coche qui vient d'être prouvée gardait `--n-vert`. Retirée : encre, comme les
+   autres (le vert = une hausse). Banc D8 (toutes les coches de la même couleur), audit F7.
+3. **Carte d'Aujourd'hui à 1512** : titre et × flottaient au-dessus, à 10 px du bloc « En ligne ». Ils sont DANS la carte
+   (`.pp-carte-tete`) ; l'écart au bloc d'avant = celui de la page (34 px au téléphone, 64 px dans la grille de l'ordinateur,
+   indicateurs → liste). Banc S8 (titre et × dans la surface), S9 (écart = écart d'avant ± 2 px), aux deux largeurs.
+4. **L'étape en cours dite deux fois** : la bulle la dit ; sa rangée dans la liste est marquée (fond d'appui léger, sous-titre
+   « Maintenant », `pp.maintenant` en 5 langues), même hauteur. Banc D7, audit F8.
+5. **« Vestiaire Collective · Pas dans tes sites » éteinte** : un site pas choisi (`inutile`) n'est plus dans « Si tu les
+   utilises ». Banc D9 (aucune rangée sans geste), audit F9.
+6. **Deux accueils pour un compte neuf** (`parcoursNouveau` plein écran + « Premiers pas ») — choix : le parcours RESTE
+   l'accueil du premier lancement (il pose « Où vends-tu ? » et la numérotation, que « Premiers pas » ne remplace pas) et SA
+   FIN MÈNE à « Premiers pas » (`fermerParcoursNouveau('fin')` ⇒ `?tab=premierspas` au lieu d'Aujourd'hui). Pendant le parcours
+   (commencé, pas fini, pas mis de côté) la carte « Premiers pas » se tait (`carteAMontrer({ parcours })`, audit C9-C10) ; fini,
+   la carte du parcours ne revient plus à côté d'elle (`CarteParcoursApp`, comptes à partir de `DEBUT_PREMIERS_PAS`, audit D9).
+   Rien de plus ne s'ouvre au démarrage (audit D7).
+7. `audit-robot-conseiller` : `src/mentor/` et `src/premiersPas/` dans ses chemins permis ; vert sur la branche.
+
+Preuve « rouge avant » : le banc (parties D, G, C) lancé sur le build de la tête d'avant la revue (f7c53c4) — G2, G1, D7, D8,
+D9, S8, S9 rouges ; verts sur le build d'après.
 
 Geste de Julien : aucun.

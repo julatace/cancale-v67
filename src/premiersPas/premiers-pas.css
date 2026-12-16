@@ -18,7 +18,13 @@
   .pp-tete-carte { width: 28px; height: 28px; }
   /* La carte d'Aujourd'hui : une hauteur fixe aussi (le sous-titre sur une ligne). */
   [data-pp-carte] .n-rangee-sous, [data-pp-carte-place] .n-rangee-sous { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  [data-pp-neuf] .n-rangee-coche { color: var(--n-vert, #0F6B4C); animation: pp-coche 420ms cubic-bezier(.2,.9,.3,1.2) both; }
+  /* La tête de la carte d'Aujourd'hui, DANS la carte : le titre à gauche, le « × » (44 px) à droite. */
+  .pp-carte-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; padding: 4px 4px 0 16px; box-sizing: content-box; }
+  .pp-carte-titre { margin: 0; min-width: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--n-encre-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* L'étape en cours dans la liste : marquée (fond d'appui léger, « Maintenant » à l'encre), sa phrase est dans la bulle. */
+  .pp-maintenant > .n-rangee-corps { background: color-mix(in srgb, var(--n-encre) 8%, var(--n-surface, var(--n-carte))); }
+  .pp-maintenant .n-rangee-sous { color: var(--n-encre); font-weight: 600; }
+  [data-pp-neuf] .n-rangee-coche { animation: pp-coche 420ms cubic-bezier(.2,.9,.3,1.2) both; }
   [data-premiers-pas] .n-progres-plein, [data-pp-carte] .n-progres-plein { transition: width 420ms cubic-bezier(.2,.7,.2,1); }
   @keyframes pp-coche { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
@@ -30,8 +36,16 @@
 /* Dans la couche du dessin v3/v4 (elle l'emporte sur vrm-natif) : la carte d'Aujourd'hui v4 suit la gouttière de la grille (pas une
    seconde marge), toute la largeur à l'ordinateur ; la place d'icône de sa rangée tient le robot entier (v3 la réduit à 15 px). */
 @layer vrm-v3 {
-  :root:root body .vrm-main .n-v4-journee > .n-v4-pp { grid-column: 1 / -1; margin-top: 16px; }
+  /* L'écart au bloc d'avant = celui de la page entre deux blocs (les indicateurs → la liste : 34 px au téléphone, où les marges se
+     fondent ; 34 + 30 = 64 px dans la grille de l'ordinateur, où elles s'ajoutent). Banc premiers-pas S9, aux deux largeurs. */
+  :root:root body .vrm-main .n-v4-journee > .n-v4-pp { grid-column: 1 / -1; margin-top: 34px; }
+  @media (min-width: 1024px) { :root:root body .vrm-main .n-v4-journee > .n-v4-pp { margin-top: 64px; } }
   :root:root body .vrm-main:not([data-espace="autres"]) .n-v4-journee > .n-v4-pp > .n-groupe { margin: 0 !important; }
+  :root:root body .vrm-main:not([data-espace="autres"]) .pp-carte .pp-carte-tete + .n-progres { padding-top: 4px !important; margin-top: 0 !important; }
+  :root:root body .vrm-main:not([data-espace="autres"]) .pp-carte .n-progres-ligne { display: none !important; }   /* sans texte : la ligne vide creusait 20 px */
+  /* Un FOND (pas le voile ::after de l'appui, posé par-dessus le texte : la rangée avait l'air éteinte). */
+  :root:root body .vrm-main:not([data-espace="autres"]) .pp-maintenant > .n-rangee-corps { background: color-mix(in srgb, var(--n-v3-encre, var(--n-encre)) 8%, var(--n-v3-surface, var(--n-surface))) !important; }
+  :root:root body .vrm-main:not([data-espace="autres"]) .pp-maintenant .n-rangee-sous { color: var(--n-encre) !important; font-weight: 600 !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) :is([data-pp-carte], [data-pp-carte-place]) .n-rangee-icone { flex: 0 0 28px !important; width: 28px !important; height: 28px !important; }
   :root:root body .vrm-main:not([data-espace="autres"]) :is([data-pp-carte], [data-pp-carte-place]) .n-rangee-icone svg.mentor-robot { width: 28px !important; height: 28px !important; }
 }

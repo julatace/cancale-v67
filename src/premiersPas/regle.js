@@ -170,8 +170,12 @@ export function etatPremiersPas(etapes) {
 // La carte discrète d'Aujourd'hui : un compte NOUVEAU (jamais le propriétaire, ni « pas su »), hors exemple, pas fermée
 // (son « × », pour de bon), quand « Bien démarrer » n'est plus là (ses trois étapes faites : une carte à la fois), tant
 // que ce n'est pas fini — et jamais pendant une lecture (rien ne clignote).
-export function carteAMontrer({ etat, reglage = null, proprietaire, inscritLe = '', exemple = false, bienDemarrer = false, debut = DEBUT_PREMIERS_PAS } = {}) {
+// `parcours` : le parcours plein écran d'un nouveau (src/parcoursNouveau/, tel que `lireParcoursNouveau` le rend). UN accueil à la
+// fois (revue de #2117) : tant qu'il est commencé et pas fini (ni mis de côté), c'est LUI l'accueil — la carte se tait ; à sa
+// fin il mène à la page « Premiers pas » (App.jsx, `fermerParcoursNouveau`), puis la carte prend le relais.
+export function carteAMontrer({ etat, reglage = null, proprietaire, inscritLe = '', exemple = false, bienDemarrer = false, parcours = null, debut = DEBUT_PREMIERS_PAS } = {}) {
   if (exemple || proprietaire !== false || bienDemarrer) return false;
+  if (parcours && typeof parcours === 'object' && parcours.fini !== true && !parcours.plusTard) return false;
   const j = (/^(\d{4}-\d{2}-\d{2})/.exec(String(inscritLe || '')) || [])[1] || '';
   if (!j || j < debut) return false;
   if (reglage && typeof reglage === 'object' && reglage.masque) return false;

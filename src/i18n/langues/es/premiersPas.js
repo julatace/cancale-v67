@@ -6,6 +6,7 @@ export default {
   "pp.fini": "Todo está capturado",
   "pp.g.etapes": "Pasos",
   "pp.g.autres": "Si los usas",
+  "pp.maintenant": "Ahora",
   "pp.pourquoi": "Cada casilla se marca sola cuando VRM recibe el dato: tus anuncios leídos, tu cuenta vinculada, tu dirección comprobada. Un toque no marca nada. Si VRM no pudo comprobarlo, la casilla queda vacía y lo dice. En iPhone, la extensión funciona con Orion, solo lectura: las acciones se hacen desde el ordenador.",
   "pp.t.extension": "Instalar la extensión",
   "pp.t.brancher": "Conectar VRM",
