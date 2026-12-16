@@ -7,6 +7,8 @@
 // montre — [identifiant, nom, parent, feuille] — dans l'ordre d'eBay. Rien n'est deviné : une forme inconnue ⇒ `null`.
 // La route le RENVOIE ; l'app le range (`ebay_categories`, avec sa date de lecture et la version de l'arbre d'eBay).
 
+import { fetchAvecDelai } from './fetch-delai.js';
+
 const MAX = 60000;
 // La réponse de `get_category_tree` ⇒ { racine, version, noeuds: [[id, nom, parentId, 0|1]] } · null.
 export function compacterArbreEbay(data) {
@@ -34,12 +36,12 @@ export function compacterArbreEbay(data) {
 // L'arbre entier pèse plusieurs Mo : sa lecture a 45 s (la route en a 60), pas les 10 s des petites lectures.
 async function lireGros(url, token, H, f) {
   try {
-    const r = await f(url, { headers: Object.assign({ Authorization: `Bearer ${token}`, Accept: 'application/json' }, H), signal: AbortSignal.timeout(45000) });
+    const r = await f(url, { headers: Object.assign({ Authorization: `Bearer ${token}`, Accept: 'application/json' }, H) }, 45000);
     if (!r.ok) return { ok: false, status: r.status };
     return { ok: true, data: await r.json() };
   } catch (_) { return { ok: false, status: 0 }; }
 }
-export async function lireArbreEbay(ctx, { jetonDe, ebayJson, EBAY_API, marche, fetch: f = globalThis.fetch }) {
+export async function lireArbreEbay(ctx, { jetonDe, ebayJson, EBAY_API, marche, lecteur: f = fetchAvecDelai }) {
   const at = await jetonDe(ctx);
   if (!at.ok) return { status: at.status || 502, body: { ok: false, reason: at.reason || 'jeton', error: at.error || '' } };
   const H = { 'Accept-Language': 'fr-FR', 'Content-Language': 'fr-FR' };

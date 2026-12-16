@@ -69,11 +69,11 @@ async function controles(racine, bavard) {
   dit(e && A.feuillesArbre(e).map((f) => f.id).sort().join(',') === '15709,99', 'eBay : les feuilles sont celles qu’eBay dit feuilles', e && A.feuillesArbre(e).map((f) => f.id));
   const vuUrl = [];
   const okR = await E.lireArbreEbay({}, { jetonDe: async () => ({ ok: true, token: 'x' }), ebayJson: async (u) => { vuUrl.push(u); return { ok: true, data: { categoryTreeId: '71' } }; },
-    EBAY_API: 'https://api.ebay.test', marche: { marketplace: 'EBAY_FR' }, fetch: async (u) => { vuUrl.push(u); return { ok: true, json: async () => EBAY_BRUT }; } }).catch((er) => ({ er }));
+    EBAY_API: 'https://api.ebay.test', marche: { marketplace: 'EBAY_FR' }, lecteur: async (u) => { vuUrl.push(u); return { ok: true, json: async () => EBAY_BRUT }; } }).catch((er) => ({ er }));
   dit(okR && okR.status === 200 && okR.body.ok && okR.body.arbre === '71' && okR.body.noeuds.length === 4 && vuUrl.some((u) => /get_default_category_tree_id\?marketplace_id=EBAY_FR/.test(u)) && vuUrl.some((u) => /category_tree\/71$/.test(u)),
     'eBay (serveur EXÉCUTÉ) : l’arbre du marché de SON compte, lu chez eBay', JSON.stringify(okR && okR.body).slice(0, 200));
   const koR = await E.lireArbreEbay({}, { jetonDe: async () => ({ ok: true, token: 'x' }), ebayJson: async () => ({ ok: true, data: { categoryTreeId: '71' } }), EBAY_API: 'https://api.ebay.test',
-    marche: { marketplace: 'EBAY_FR' }, fetch: async () => ({ ok: false, status: 500 }) }).catch(() => null);
+    marche: { marketplace: 'EBAY_FR' }, lecteur: async () => ({ ok: false, status: 500 }) }).catch(() => null);
   dit(koR && koR.status === 502 && koR.body.ok === false && !koR.body.noeuds, 'eBay : arbre pas lu ⇒ 502 et rien (jamais un arbre vide rendu comme lu)');
 
   // ── 3. Choisir : une feuille seulement, le chemin gardé, l'ambiguïté dite ──
