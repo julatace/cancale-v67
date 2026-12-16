@@ -74,6 +74,9 @@ export function ligneAchat({ tr = null, payeAt = null, ligne = null, trajet = nu
     t: cleStatTransporteur(tr), nom: (tr && tr.nom) || '', payeAt: ms(payeAt) ?? at('paye'), expedieAt: at('expedie'), pointAt,
     retireAt: retireAt != null && pointAt != null && retireAt < pointAt ? null : retireAt,
     nonReclame: !!(l && l.etat === 'retour_expediteur') || /non\s+r[ée]clam/i.test(String(status || '')),
+    // (16 déc., « des vraies statistiques par relais ») un RETOUR de l'achat (il l'a renvoyé), lu dans l'état de SA commande ou de
+    // SA transaction ; un colis non réclamé n'en est pas un (il est compté à part).
+    ret: !(l && l.etat === 'retour_expediteur') && !/non\s+r[ée]clam/i.test(String(status || '')) && /retour|return/i.test(String(status || '')),
     point, ...pointDeLigne(l, lieu, tr), cpt: String(compte || '').slice(0, 40),
   };
 }
@@ -262,7 +265,7 @@ export const PARTIES_PUB_TRANSP = { ventes: ['vinted', 'leboncoin', 'ebay', 'ves
 export const clePubTransp = (sens, site) => CLE_PUB_TRANSP + '_' + sens + (site && site !== 'vinted' ? '_' + site : '');
 // Ce que chaque ligne publiée garde (liste blanche) : des dates, une clé de transporteur, des drapeaux. Jamais un montant
 // (ni prix, ni port, ni frais), jamais un titre, un acheteur ou un n° de suivi.
-export const CHAMPS_PUB_TRANSP = ['site', 't', 'nom', 'venteAt', 'depotAt', 'livreAt', 'retard', 'issue', 'aVerifier', 'payeAt', 'expedieAt', 'pointAt', 'retireAt', 'nonReclame', 'point', 'pid', 'padr', 'pn', 'pa', 'pc', 'pv', 'cpt'];
+export const CHAMPS_PUB_TRANSP = ['site', 't', 'nom', 'venteAt', 'depotAt', 'livreAt', 'retard', 'issue', 'aVerifier', 'payeAt', 'expedieAt', 'pointAt', 'retireAt', 'nonReclame', 'ret', 'point', 'pid', 'padr', 'pn', 'pa', 'pc', 'pv', 'cpt'];
 export const lignePubliee = (x) => { const o = {}; for (const k of CHAMPS_PUB_TRANSP) if (x && x[k] !== undefined) o[k] = x[k]; return o; };
 // Les publications réunies d'un sens : { L (la liste, ou null si aucune partie n'est lue), lus, pasLus }.
 // `lire(cle)` rend la liste publiée d'une clé (ou null = pas publiée).

@@ -18,6 +18,8 @@ require('./_porte-banc.cjs');
 //    R1 « Argent à revenir » : le colis pas retiré (38,50 €, retourné), le remboursé (25,00 €, date d'arrivée lue) ; total exact ;
 //    P1 Achats → Points relais : total 13, 7 sans point lu, classement 3 · 2 · 1 ; parts 23,1 · 15,4 · 7,7 ; le point A :
 //       acheminement médiane 2 j moyenne 2 j, retrait médiane 1 j moyenne 1,3 j ; répartition 0,1,1,1,0,0,0 ; lien de carte ;
+//    P3 (16 déc.) le donut (3 · 2 · 1 · 7 sans point, 13 au centre), la légende, « le plus utilisé » seul, la tendance 30 j / 90 j /
+//       4 mois de A, sa courbe, ses retours, son dernier colis, ses transporteurs ; la légende met le point en avant dans la liste ;
 //    P2 Statistiques → Transporteurs : la même section, les mêmes nombres ;
 //    A1 Argent : la tuile « Argent à revenir » dit 38,50 €.
 //  Calcul à la main (13 achats non annulés, tous dans 90 j) : A = Vinted Go point 107232 (3), B = Mondial Relay 3 rue du Banc
@@ -198,9 +200,46 @@ const relevePR = (sel) => {
         const l = d.querySelector('[data-pr-carte]'); return { am: g('ach', 'data-pr-mediane'), amo: g('ach', 'data-pr-moyenne'), rm: g('ret', 'data-pr-mediane'), rmo: g('ret', 'data-pr-moyenne'), lien: l ? l.getAttribute('href') : '', h: l ? l.getBoundingClientRect().height : 0 }; });
       dit(D && D.am === '2' && D.amo === '2' && D.rm === '1' && D.rmo === '1.3', `P1 Maison de la Presse : acheminement médiane ${D && D.am} j moyenne ${D && D.amo} j ; retrait ${D && D.rm} / ${D && D.rmo} j`, D);
       dit(D && /Rue%20des%20Essais/.test(D.lien) && D.h >= 44, `P1 le lien ouvre le point sur la carte (cible ${D && Math.round(D.h)} px)`, D);
+      // P3 (16 déc., Julien : « des vraies statistiques par relais », « une répartition en camembert », « juste le plus utilisé »)
+      // Le donut : 3 · 2 · 1 points et 7 sans point lu (le cercle = les 13 colis), total au centre ; la légende (nom, nombre, %) ;
+      // le plus utilisé nommé (A) ; la tendance de A (30 j, 90 j, 4 mois : 3 sur 13, 23,1 %, stable) ; sa courbe (3 colis) ;
+      // retours 0 sur 3 ; le dernier colis daté ; ses transporteurs ; toucher une ligne de la légende met B en avant dans la liste.
+      const DN = await pg.evaluate(() => { const d = document.querySelector('[data-achats-pr] [data-pr-donut]'); if (!d) return null;
+        const r = d.querySelector('svg').getBoundingClientRect();
+        return { parts: d.getAttribute('data-pr-donut'), chemins: [...d.querySelectorAll('[data-pr-part]')].map((e) => e.getAttribute('data-pr-part') + ':' + e.getAttribute('data-pr-part-n')).join(','),
+          total: (d.querySelector('[data-pr-donut-total]') || { getAttribute: () => '' }).getAttribute('data-pr-donut-total'),
+          leg: [...d.querySelectorAll('[data-pr-leg]')].map((e) => e.getAttribute('data-pr-leg') + '|' + e.innerText.replace(/\s+/g, ' ').trim()), w: r.width, h: r.height,
+          remplis: [...d.querySelectorAll('[data-pr-part]')].map((e) => getComputedStyle(e).fill) }; });
+      dit(DN && DN.chemins.split(',')[0] === 'id:vinted:107232:3' && /:2$/.test(DN.chemins.split(',')[1]) && /:1$/.test(DN.chemins.split(',')[2]) && /^pas-lu:7$/.test(DN.chemins.split(',')[3]) && DN.total === '13' && DN.w >= 140,
+        `P3 donut : ${DN && DN.chemins}, total ${DN && DN.total} au centre (${DN && Math.round(DN.w)} px)`, DN);
+      dit(DN && DN.leg.length === 4 && /23,1/.test(DN.leg[0]) && /\b3\b/.test(DN.leg[0]) && new Set(DN.remplis).size === 4, `P3 légende nom · nombre · % et 4 teintes distinctes (${DN && DN.leg.join(' / ')})`, DN && DN.remplis);
+      const PU = await pg.evaluate(() => { const e = document.querySelector('[data-achats-pr] [data-pr-plus-utilise]'); return e ? e.getAttribute('data-pr-plus-utilise') : null; });
+      const NR = await pg.evaluate(() => document.querySelectorAll('[data-achats-pr] [data-pr-plus-rapide], [data-achats-pr] [data-pr-plus-lent]').length);
+      dit(PU === 'id:vinted:107232' && NR === 0, `P3 seul « le plus utilisé » est nommé (A) — ${PU}, ni plus rapide ni plus lent (${NR})`);
+      const TD = await pg.evaluate(() => { const d = document.querySelector('[data-pr-detail="id:vinted:107232"]'); if (!d) return null; const t = d.querySelector('[data-pr-tendance]');
+        const c = (k) => { const e = t && t.querySelector(`[data-pr-tend="${k}"]`); return e ? e.getAttribute('data-pr-tend-n') + '/' + e.getAttribute('data-pr-tend-part') : ''; };
+        const cb = d.querySelector('[data-pr-courbe]');
+        return { sens: t && t.getAttribute('data-pr-tendance'), j30: c('j30'), j90: c('j90'), m4: c('m4'), courbe: cb ? cb.getAttribute('data-pr-courbe').split(',').reduce((x, y) => x + Number(y), 0) : -1,
+          ret: (d.querySelector('[data-pr-retours]') || { getAttribute: () => null }).getAttribute('data-pr-retours'), dernier: Number((d.querySelector('[data-pr-dernier]') || { getAttribute: () => 0 }).getAttribute('data-pr-dernier')),
+          tr: (d.querySelector('[data-pr-transporteurs]') || { getAttribute: () => null }).getAttribute('data-pr-transporteurs') }; });
+      dit(TD && TD.j30 === '3/23.1' && TD.j90 === '3/23.1' && TD.m4 === '3/23.1' && TD.sens === 'stable', `P3 tendance de A : 30 j ${TD && TD.j30}, 90 j ${TD && TD.j90}, 4 mois ${TD && TD.m4} (${TD && TD.sens})`, TD);
+      dit(TD && TD.courbe === 3 && TD.ret === '0' && TD.dernier > Date.now() - 30 * 86400000 && TD.tr === 'vinted', `P3 A : courbe ${TD && TD.courbe} colis, retours ${TD && TD.ret}, dernier colis daté, transporteurs ${TD && TD.tr}`, TD);
       await pg.evaluate(() => { const s = document.querySelector('[data-achats-pr]'); if (s) s.scrollIntoView({ block: 'start' }); });
       await pg.waitForTimeout(300);
       await pg.screenshot({ path: path.join(SHOTS, `points-relais-${W}-${th}.png`) });
+      const cleB = DN && DN.chemins.split(',')[1].replace(/:2$/, '');
+      await pg.click(`[data-achats-pr] [data-pr-leg="${cleB}"]`).catch(() => {});
+      await pg.waitForTimeout(400);
+      const SB = await pg.evaluate((k) => { const li = [...document.querySelectorAll('[data-achats-pr] [data-pr-point]')].find((e) => e.getAttribute('data-pr-point') === k);
+        const p = [...document.querySelectorAll('[data-achats-pr] [data-pr-part]')].find((e) => e.getAttribute('data-pr-part') === k);
+        return { li: !!(li && li.hasAttribute('data-choisi')), detail: !!(li && li.querySelector('[data-pr-detail]')), part: !!(p && p.hasAttribute('data-choisi')) }; }, cleB);
+      dit(SB && SB.li && SB.detail && SB.part, 'P3 toucher B dans la légende : sa part et SA ligne de la liste mises en avant', SB);
+      await pg.evaluate(() => { const s = document.querySelector('[data-achats-pr]'); if (s) s.scrollIntoView({ block: 'start' }); });
+      await pg.waitForTimeout(300);
+      await pg.screenshot({ path: path.join(SHOTS, `points-relais-choisi-${W}-${th}.png`) });
+      await pg.evaluate(() => { const s = document.querySelector('[data-achats-pr] [data-pr-liste]'); if (s) s.scrollIntoView({ block: 'start' }); });
+      await pg.waitForTimeout(300);
+      await pg.screenshot({ path: path.join(SHOTS, `points-relais-liste-${W}-${th}.png`) });
       if (tel) { const deb = await pg.evaluate(() => document.documentElement.scrollWidth - innerWidth); dit(deb <= 0, `tél. : points relais sans défilement horizontal (${deb})`); }
       dit(erreurs.length === 0, `aucune erreur de page (${erreurs.length})`, erreurs);
       // P2 — Statistiques → Transporteurs (la publication d'Achats, sur cet appareil)

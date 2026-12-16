@@ -38,6 +38,10 @@ const MUTATIONS = {
   'route de l’app absente': [['api/relais.js', "  if (mode === 'etiquettes') { await etiquettes(req, res); return; }", '']],
   'inconnu jamais relu à 15 min': [['api/_lib/colis-frequent.js', 'meta->>etat=in.(inconnu,incident,retour_expediteur)', 'meta->>etat=in.(aucun)']],
   'lecteur PDF au Buffer': [['api/_lib/texte-pdf.js', 'lireToUnicode(latin1(o))', "lireToUnicode(Buffer.from(o).toString('latin1'))"], ['api/_lib/texte-pdf.js', 'latin1(u.subarray(i, j))', "Buffer.from(u.subarray(i, j)).toString('latin1')"]],
+  'Pickup redevient Chronopost': [['src/transporteursVisuels.js', "  // réponse de SA page de suivi) et dit sinon « Pickup (Chronopost ou DPD) » (`estPickupAmbigu`, `NOM_PICKUP`).\n  return null;", "  if (/pickup/.test(s)) return 'chronopost';\n  return null;"]],
+  'Pickup : la plateforme avant la forme': [['src/transporteursVisuels.js', "    if (cF) return { cle: cF, nom: nomDuTransporteur(cF), source: 'forme' };\n    if (cle && rang(cle) === 2)", "    if (cF && !cD) return { cle: cF, nom: nomDuTransporteur(cF), source: 'forme' };\n    if (cle && rang(cle) === 2)"]],
+  'e-mail : le domaine ignoré': [['api/email-inbound.js', '  let carrier = parPickup || (', '  let carrier = (']],
+  'lien Chronopost deviné pour Pickup': [['api/_lib/suivi-commandes.js', '? lienSuivi(\'chronopost\', n, codePostal) : null;', '? lienSuivi(\'chronopost\', n, codePostal) : lienSuivi(\'chronopost\', n, codePostal);']],
 };
 if (process.argv.includes('--prouve')) { prouver(__filename, R, MUTATIONS); return; }
 
@@ -246,16 +250,51 @@ const bord = (owner, tx, pdfB64, o = {}) => base.set(`${owner}|email_bord_${tx}`
 
   // (16 déc., relais-photo-achat) « Pickup » seul est Chronopost ; une marque NOMMÉE gagne toujours (« DPD Pickup » écrit par Vinted
   // devenait Chronopost dans la règle commune, le lien public de suivi et les points de la carte). Les trois lecteurs, une réponse.
-  await essaie('P les marques avant « pickup »', async () => {
+  // (16 déc., Julien : « Les DPD pickup, souvent, c'est Chronopost. Donc fais-le bien. ») « Pickup » est le réseau de relais
+  // PARTAGÉ par Chronopost et DPD (Geopost) : le mot seul ne prouve rien. L'ordre des preuves : la forme PROPRE du n° (Chronopost
+  // XW/ZW + 9 chiffres + TS/SP ; les 14 chiffres sont aux deux — mesuré, docs/passation/2026-11-13-lot89-suivi-transporteurs.md),
+  // l'e-mail du transporteur (domaine de l'expéditeur, lien de suivi), la réponse de SA page de suivi, puis la marque écrite
+  // par la plateforme ; sinon « Pickup (Chronopost ou DPD) », jamais deviné.
+  await essaie('P le réseau Pickup, Chronopost ou DPD', async () => {
     const tv = await importer('src/transporteursVisuels.js');
-    const T = { 'DPD Pickup': 'dpd', 'dpd_fr_pickup': 'dpd', 'UPS Access Point': 'ups', 'GLS ParcelShop': 'gls', 'Chronopost Pickup': 'chronopost', 'Pickup': 'chronopost', 'Relais Colis': 'relaiscolis', 'Vinted Go': 'vinted', 'InPost': 'mondialrelay', 'BRT-SHOP-IT': 'brt', 'SEUR-SHOP-ES': 'seur' };
+    const T = { 'DPD Pickup': 'dpd', 'dpd_fr_pickup': 'dpd', 'UPS Access Point': 'ups', 'GLS ParcelShop': 'gls', 'Chronopost Pickup': 'chronopost', 'Pickup': null, 'PICKUP': null, 'Relais Colis': 'relaiscolis', 'Vinted Go': 'vinted', 'InPost': 'mondialrelay', 'BRT-SHOP-IT': 'brt', 'SEUR-SHOP-ES': 'seur' };
     const faux = Object.entries(T).filter(([k, v]) => tv.cleTransporteur(k) !== v).map(([k, v]) => `${k} ⇒ ${tv.cleTransporteur(k)} (attendu ${v})`);
-    dit(!faux.length, 'P1 la règle commune : chaque marque nommée est la sienne, « Pickup » seul est Chronopost', faux.join(' ; '));
+    dit(!faux.length, 'P1 la règle commune : chaque marque nommée est la sienne, « Pickup » seul n’en est aucune', faux.join(' ; '));
+    const N14 = '25000012345678', XW = 'XW123456789TS';
+    const tdc = (o) => tv.transporteurDuColis(o);
+    const amb = tdc({ declare: 'Pickup', suivi: N14 });
+    dit(amb.cle === null && amb.ambigu === 'pickup' && !!amb.nom && tv.cleStatTransporteur(amb) === 'pickup' && !!tv.nomDuTransporteur('pickup'), 'P2 rien ne prouve ⇒ « Pickup (Chronopost ou DPD) », aucune clé, rangé à part dans les statistiques', JSON.stringify(amb));
+    const f = tdc({ declare: 'Pickup', suivi: XW });
+    dit(f.cle === 'chronopost' && f.source === 'forme', 'P3 la forme PROPRE de Chronopost prouve Chronopost', JSON.stringify(f));
+    const f2 = tdc({ declare: 'DPD Pickup', suivi: XW });
+    dit(f2.cle === 'chronopost' && f2.source === 'forme', 'P4 sur le réseau Pickup, la forme passe avant la marque écrite par la plateforme', JSON.stringify(f2));
+    const e = tdc({ declare: 'Pickup', suivi: N14, suivisEmail: [{ suivi: N14, carrier: 'dpd' }] });
+    dit(e.cle === 'dpd' && e.source === 'email', 'P5 l’e-mail du transporteur pour CE n° prouve DPD', JSON.stringify(e));
+    const pg = tdc({ declare: 'Pickup', suivi: N14, transp: new Map([[N14, { suivi: N14, carrier: 'chronopost', lu: true, etat: 'disponible' }]]) });
+    dit(pg.cle === 'chronopost' && pg.source === 'transporteur', 'P6 la page de suivi de Chronopost qui RÉPOND pour ce n° prouve Chronopost', JSON.stringify(pg));
+    const pg0 = tdc({ declare: 'Pickup', suivi: N14, transp: new Map([[N14, { suivi: N14, carrier: 'chronopost' }]]) });
+    dit(pg0.cle === null && pg0.ambigu === 'pickup', 'P7 une ligne Chronopost jamais lue ne prouve rien', JSON.stringify(pg0));
+    const v1 = tdc({ declare: 'DPD Pickup', suivi: N14 }), v2 = tdc({ declare: 'Chronopost Pickup', suivi: N14 });
+    dit(v1.cle === 'dpd' && v2.cle === 'chronopost', 'P8 la plateforme qui NOMME la marque (« DPD Pickup », « Chronopost Pickup ») est crue, en dernier', JSON.stringify([v1, v2]));
+    const ei = await importer('api/email-inbound.js');
+    const m = (from, subject, text) => ei.transporteurPickupDuMail({ from, subject, text, html: '' }, { fromVinted: /vinted/.test(from), isVintedShipping: /shipping@/.test(from) });
+    const C = [
+      [m('DPD France <noreply@dpd.fr>', 'Votre colis', 'Relais Pickup, réseau Chronopost'), 'dpd'],
+      [m('Chronopost <suivi@chronopost.fr>', 'Votre colis', 'dpd'), 'chronopost'],
+      [m('boutique@exemple.com', 'Suivi de votre colis', 'https://www.dpd.fr/trace/123'), 'dpd'],
+      [m('boutique@exemple.com', 'Suivi de votre colis', 'https://www.chronopost.fr/tracking-no-cms/suivi-page?listeNumerosLT=XW'), 'chronopost'],
+      [m('boutique@exemple.com', 'Suivi de votre colis', 'https://www.dpd.fr/x https://www.chronopost.fr/y'), null],
+      [m('boutique@exemple.com', 'Nos nouveautés', 'https://www.dpd.fr/x'), null],
+      [m('no-reply@vinted.fr', 'Ton colis', 'https://www.dpd.fr/x'), null],
+    ];
+    dit(C.every(([a, b]) => a === b), 'P9 l’e-mail : le domaine de l’expéditeur, puis le lien de suivi s’il est seul, dans un e-mail de colis seulement', JSON.stringify(C.map((x) => x[0])));
+    const d = ei.detecterTransporteur({ from: 'DPD France <noreply@dpd.fr>', subject: 'Votre colis est disponible en Relais Pickup', text: 'Votre colis Chronopost Pickup… ' });
+    dit(d === 'dpd', 'P10 un e-mail de DPD qui cite Chronopost reste DPD', String(d));
     const tl = await importer('api/_lib/transporteurs.js');
-    dit(tl.carrierLisible('DPD Pickup', 'XW123456789FR') === null && tl.carrierLisible('Chronopost Pickup', 'XW123456789FR') === 'chronopost', 'P2 lecture chez le transporteur : un n° « DPD Pickup » n’est jamais lu chez Chronopost');
+    dit(tl.carrierLisible('DPD Pickup', 'XW123456789FR') === null && tl.carrierLisible('Chronopost Pickup', 'XW123456789FR') === 'chronopost' && tl.carrierLisible('Pickup', N14) === 'chronopost', 'P11 lecture : « DPD Pickup » jamais demandé à Chronopost ; « Pickup » lui est DEMANDÉ (sa réponse est la preuve de P6)');
     const sc = await importer('api/_lib/suivi-commandes.js');
-    const lien = (t) => sc.lienPublic((c) => ({ url: 'lien:' + c, site: true }), t, 'XW123456789FR');
-    dit(!/chronopost/.test(String((lien('DPD Pickup') || {}).url)) && /chronopost/.test(String((lien('Pickup') || {}).url)), 'P3 lien public de suivi : « DPD Pickup » n’ouvre pas Chronopost, « Pickup » oui', JSON.stringify([lien('DPD Pickup'), lien('Pickup')]));
+    const lien = (t, n) => sc.lienPublic((c) => ({ url: 'lien:' + c, site: true }), t, n);
+    dit(!/chronopost/.test(String((lien('DPD Pickup', XW) || {}).url)) && lien('Pickup', N14) === null && /chronopost/.test(String((lien('Pickup', XW) || {}).url)), 'P12 lien public : « Pickup » n’ouvre Chronopost que sur SA forme propre, jamais deviné', JSON.stringify([lien('DPD Pickup', XW), lien('Pickup', N14), lien('Pickup', XW)]));
   });
 
   console.log(`\n${ko ? '❌' : '✅'} ${ok} vert(s), ${ko} rouge(s)`);

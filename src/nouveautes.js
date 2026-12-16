@@ -53,6 +53,8 @@ export const CARTE_MAX = 10;
 
 export const NOUVEAUTES = Object.freeze([
   // (16 déc., relais-photo-achat) historique-colis-retraits.md : le point de chaque achat (Vinted, sinon le transporteur par SON n°), « pas encore connu » écrit.
+  // (16 déc.) Achats → Points relais : le donut des colis par point, la tendance 30 j / 90 j / 4 mois, la courbe, les retours.
+  { id: 'points-relais-stats', date: '2026-12-16', titre: 'Tes points relais en camembert', phrase: 'Colis par point, tendance, retours, dernier colis.', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   { id: 'achats-point-relais', date: '2026-12-16', titre: 'Le point relais de chaque achat', phrase: 'Nom et adresse lus ; sinon « pas encore connu ».', tab: 'achats', pour: 'tous', mode: 'tous', sites: ['vinted'] },
   // (16 déc., repub-reconnu) src/reconnu/pourquoi.js : ce qui a relié l'annonce à son N°, sur la page Vinted (robot) et sur la fiche.
   { id: 'repub-relie-par', date: '2026-12-16', titre: 'Le robot dit ce qui relie le N°', phrase: 'Filigrane, photo, annonce, e-mail ou toi : dit sur l’annonce.', tab: 'annonces', pour: 'tous', mode: 'tous', sites: ['vinted'] },

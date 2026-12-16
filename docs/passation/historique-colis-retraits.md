@@ -3255,3 +3255,38 @@ de chaque colis à retirer.
 - **Preuves** : `audit-transporteurs-parfaits` P1–P3 (3 rouges sur origin/main, 22 verts) ; banc `achats-suivi-complet` C1/C2 réécrits
   pour la Liste d'AchatsV3 (les anciens sélecteurs `[data-achats-tableau]` ne trouvaient plus rien : 0/12) — verts aux deux tailles ;
   R1/A1 (« Argent à revenir », l'écran a bougé) restent rouges, antérieurs, non traités ici.
+
+## « Pickup » : Chronopost ou DPD, et de vraies statistiques par point relais (16 déc., suite)
+
+Julien : « Les DPD pickup, souvent, c'est Chronopost. Donc fais-le bien. Et fais des vraies statistiques par relais. Et fais
+mieux. » Puis : « Juste le plus utilisé » et « Une répartition en camembert ».
+
+**Le réseau Pickup.** « Pickup » est le réseau de relais de Geopost, partagé par Chronopost et DPD : le mot ne prouve aucun des
+deux. Mesure : la base de production n'était pas joignable depuis cette session (le seul projet Supabase visible n'est pas celui
+de VRM) ; on s'est appuyé sur la mesure déjà faite le 13 nov. (`2026-11-13-lot89-suivi-transporteurs.md`) : DPD et Chronopost
+Pickup rangés en **14 chiffres** (aux deux), seule la forme XW/ZW + 9 chiffres + TS/SP est PROPRE à Chronopost (le S10 « …FR »
+est aussi Colissimo). Aucune forme nouvelle n'a été ajoutée sans mesure.
+- `cleTransporteur('Pickup')` ⇒ `null` (« Chronopost Pickup » ⇒ chronopost, « DPD Pickup » ⇒ dpd : la marque NOMMÉE) ;
+  `estPickupAmbigu`, `CLE_PICKUP`, `NOM_PICKUP` (src/transporteursVisuels.js, clé i18n `transp.pickupAmbigu`).
+- `transporteurDuColis` sur le réseau Pickup : la réponse de SA page de suivi (ligne `transp_` LUE) → la forme propre du n° →
+  l'e-mail du MÊME n° → la marque écrite par la plateforme → sinon `{ cle: null, nom: « Pickup (Chronopost ou DPD) », ambigu:
+  'pickup' }` ; `cleStatTransporteur` le range à part (`pickup`), jamais « Chronopost ».
+- api/email-inbound.js `transporteurPickupDuMail` : le DOMAINE de l'expéditeur (chronopost.fr / dpd.*), puis le LIEN de suivi
+  du corps quand un seul des deux domaines paraît, dans un e-mail dont le sujet parle de colis ; un e-mail Vinted hors adresse de
+  suivi ne compte pas. Un e-mail de DPD qui cite Chronopost reste DPD.
+- `carrierLisible('Pickup', n)` DEMANDE toujours Chronopost (sa réponse est la preuve) ; `lienPublic` ne donne le lien Chronopost
+  à « Pickup » que sur SA forme propre ; `carrierKey` (App.jsx) ne range plus « Pickup » en Chronopost, `carrierName` le dit.
+- Contrôle : `audit-transporteurs-parfaits.cjs` bloc « P le réseau Pickup » (P1–P12), 4 mutations attrapées (`--prouve`).
+
+**Achats → Points relais.** src/statsPointsRelais.js : par point, la tendance (colis et part sur 30 j, 90 j, 4 mois, comptés
+depuis maintenant ; « en hausse / en baisse » à 5 points d'écart, 3 colis au moins), la courbe (colis par semaine sur 17 semaines,
+à la date de SA commande — la date d'arrivée n'est pas toujours lue), les retours (seulement sur les lignes qui portent `ret`,
+publié depuis ce lot ; sinon « — »), le dernier colis, ses transporteurs ; `plusUtilise` (seul en tête, sinon rien) ; le donut
+(5 points + « Autres » + « point pas encore lu », le cercle = tous les colis : les parts sont celles de la liste). « 4 mois » vaut
+maintenant 120 j (c'était « tout »). Le plus rapide / le plus lent : retirés à sa demande. Donut (PointsRelais.jsx) : midi, sens
+horaire, écart de la couleur de la carte, crans d'ardoise `--pr-d0..4` (clair et sombre, validés par le skill dataviz : écart
+voisin ≥ 15 en vision normale), « Autres » hachuré, légende nom · nombre · % ; toucher une part ou une ligne de légende met le
+point en avant dans la liste (ouvert, amené à l'écran). Aucun point lu ⇒ « — » et la raison. Sous la rangée d'Achats, plus de
+« Ouvre Achats pour compter tes colis » (on y est) ; le trou de 80 px sous la rangée est retiré (v4.css).
+Banc : `achats-suivi-complet.cjs` P3 (donut, légende, plus utilisé seul, tendance, courbe, retours, dernier, transporteurs,
+mise en avant). R1/A1 (« Argent à revenir ») y étaient déjà rouges avant ce lot (la carte a quitté Achats), banc hors CI.
