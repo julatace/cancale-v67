@@ -74,8 +74,6 @@ export const FEUILLES_REPRENABLES = Object.freeze({
   'relier-achats': { lieu: LIEU, cur: [false, RE_TX] },        // relier les achats arrivés, en série : l'achat courant (n° de transaction)
   'relier-glisser': { lieu: LIEU, achat: [false, RE_TX], cible: [false, RE_CLE] },   // « Relier en glissant » : SON achat, SA cible
   'studio-photo': { lieu: LIEU },                              // Studio photo (Annonces)
-  'colis-preparer': { lieu: LIEU },                            // Colis : préparer
-  'colis-depot': { lieu: LIEU },                               // Colis : le dépôt
   'annonces-action': { k: [true, enumere('modifier', 'baisser', 'mini')], ids: [true, RE_IDS] },   // « Modifier les articles », baisse, prix mini
   // Les autres écrans :
   reglages: { cat: [true, RE_REGLAGE], sous: [false, RE_REGLAGE] },    // Paramètres : la catégorie et la sous-page

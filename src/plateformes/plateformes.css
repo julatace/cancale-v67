@@ -186,6 +186,9 @@
 :root:root body .vrm-main .vrm-ebay-annonces .vrm-eb-carte .vrm-eb-tete { min-height: 64px !important; padding-top: 6px !important; padding-bottom: 6px !important; align-items: center !important; }
 :root:root body .vrm-main .vrm-ebay-annonces .vrm-eb-carte .vrm-eb-titre { display: block !important; -webkit-line-clamp: unset !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; font: 600 15px/20px var(--vrm-police) !important; }
 :root:root body .vrm-main .vrm-ebay-annonces .vrm-eb-carte .vrm-eb-meta { white-space: nowrap !important; overflow: hidden !important; }
+/* (15 déc., annonces-vc-parfait) Au téléphone, « Relier » et « ⋯ » laissent 117 px au titre : « Adidas Samba… » ne disait plus
+   QUELLE paire. Le titre se lit sur DEUX lignes (comme la liste de tous les sites), la rangée garde ses 64 px au moins. */
+@media (max-width: 767px) { :root:root body .vrm-main .vrm-ebay-annonces .vrm-eb-carte .vrm-eb-titre { white-space: normal !important; display: -webkit-box !important; -webkit-box-orient: vertical !important; -webkit-line-clamp: 2 !important; line-clamp: 2 !important; overflow-wrap: anywhere !important; } }
 :root:root body .vrm-main .vrm-ebay-annonces .vrm-eb-carte .vrm-eb-etat { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
 :root:root body .vrm-main .vrm-ebay-annonces .vrm-eb-carte .vrm-eb-droite { gap: 0 !important; }
 :root:root body .vrm-main .vrm-ebay-annonces .vrm-eb-carte .vrm-eb-gestes { gap: 0 !important; }
@@ -364,6 +367,11 @@
 .vrm-vcx-corps { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .vrm-vcx-titre { display: block; min-width: 0; margin: 0; font: var(--n-t-corps-fort); font-size: 15px; line-height: 20px; color: var(--n-encre);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (15 déc., annonces-vc-parfait) Le titre sur DEUX lignes au plus (comme la liste de tous les sites) : coupé à 25 lettres, « Nike Air
+   Max 90 Essentia… » ne disait plus quelle paire c'est, à côté d'un prix et d'un geste qui, eux, tenaient. */
+.vrm-vcx-titre { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+/* (15 déc., revue B « titre tronqué ») À l'ordinateur, la place est là : TROIS lignes, le titre entier dans les cas réels ; au doigt deux, le titre entier dans la fiche. */
+@media (min-width: 768px) { .vrm-vcx-titre { -webkit-line-clamp: 3; line-clamp: 3; } }
 .vrm-vcx-ligne { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .vrm-vcx-ligne > .n-plaque { flex: none; }
 .vrm-vcx-num-attente { flex: none; font: var(--n-t-legende); color: var(--n-encre-2); white-space: nowrap; }
@@ -382,6 +390,9 @@
   font: var(--n-t-legende-fort); color: var(--n-encre); text-decoration: none;
   white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; border-radius: 8px; }
 .vrm-vcx-geste:focus-visible { outline: 2px solid var(--n-encre); outline-offset: -2px; }
+/* (15 déc., annonces-vc-parfait) Rangé dans la fiche (`DansFiche`), le geste perd les marges négatives de la rangée : elles le
+   remontaient au bord haut de sa carte (« Relier à Vinted » collé en haut d'une carte vide). Un lien de 44 px, centré dans sa carte. */
+[data-fiche-actions-ligne] .vrm-vcx-geste { margin: 0; padding: 0 4px; width: 100%; }
 .vrm-vcx-geste:active { background: var(--n-appui, rgb(0 0 0 / .08)); }
 .vrm-vcx:focus-visible { outline: 2px solid var(--n-encre); outline-offset: 2px; }
 /* Ce qui attend un geste se voit d'abord : un liseré d'encre à gauche de la carte « à corriger ». */

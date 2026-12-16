@@ -22024,7 +22024,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
     trCle: c.trCle || '', trNom: c.transporteur || '', suivis: c.suivi ? [c.suivi] : [], peutFaire: !!(c.peutFaire && c.geste), raison: c.site === 'ebay' ? 'ebay' : '',
     sansBordereau: c.site === 'vinted' && !c.pdf, geste: c.geste }));
   const [depotOuvert, setDepotOuvert] = useState(false);
-  useFeuilleEtat('colis-depot', depotOuvert ? { lieu: lieuReprise } : null, () => { setDepotOuvert(true); return true; }, { accepte: ici });   // (15 déc., reprise-partout)
   // Imprimer CE bordereau seul : la règle du bouton de la carte (le PDF capté par l'extension d'abord,
   // l'e-mail en secours ; tamponné du N° et du titre ; + la facture pro quand elle existe).
   const imprimerColisVinted = async (e) => {
@@ -22058,7 +22057,6 @@ function Comptabilite({ filtreNatif = null, accounts, only, garageGrid, onLocate
   };
   const retirerRelais = (x) => { const t = (x && x.src && x.src.t) || null, o = (x && x.src && x.src.o) || null; if (t) return markCollected(t); if (o) return markPickupDone(o); return null; };
   const [preparerOuvert, setPreparerOuvert] = useState(false);
-  useFeuilleEtat('colis-preparer', preparerOuvert ? { lieu: lieuReprise } : null, () => { setPreparerOuvert(true); return true; }, { accepte: ici });   // (15 déc., reprise-partout)
   // (14 nov., lot colis-plus 97, 101) Les « Colis fait » datés (le stock de fournitures, comme au Stock) et le
   // bénéfice de chaque colis lu dans le relevé de Ventes, PAR SA TRANSACTION (src/tempsColis.js) — rien d'écrit.
   const lireFaitsEmb = React.useCallback(() => colisFaitsEmb({ vinted: load('vinted_ship_done', {}), leboncoin: load('vrm_lbc_colis_done', {}), vestiaire: load('vrm_vc_colis_done', {}) }), []);

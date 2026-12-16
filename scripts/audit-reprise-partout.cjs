@@ -45,8 +45,6 @@ const INVENTAIRE = {
   'relier-achats': ['ecrans/Comptabilite.jsx', { lieu: 'achats', cur: '778899' }],
   'relier-glisser': ['ecrans/Comptabilite.jsx', { lieu: 'achats', achat: '778899', cible: 'a:9210' }],
   'studio-photo': ['ecrans/Comptabilite.jsx', { lieu: 'annonces' }],
-  'colis-preparer': ['ecrans/Comptabilite.jsx', { lieu: 'bordereaux.ventes' }],
-  'colis-depot': ['ecrans/Comptabilite.jsx', { lieu: 'bordereaux.ventes' }],
   'annonces-action': ['ecrans/Comptabilite.jsx', { k: 'modifier', ids: '111:9210,222:9301' }],
   reglages: ['ecrans/Reglages.jsx', { cat: 'compte', sous: 'langue' }],
   'stock-fiche': ['ecrans/Stock.jsx', { cle: '127' }],
