@@ -877,6 +877,8 @@ export default function EcranADistance({ comptesVinted, ecarte = () => false, on
           : ordis.niveau === 'aucun' ? (onNav ? null : <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('br.ordi.aucun')} attrs={{ 'data-adist-ordi': 'aucun' }}/>)
           : [...ordis.allumes, ...ordis.eteints].slice(0, 6).map(ligneOrdi)}
         {ordis.niveau === 'allume' ? <Rangee titre={rt === 'joint' ? tr('adist.rt.joint') : tr('adist.rt.sondage')} lignes={2} attrs={{ 'data-adist-temps-reel': rt === 'joint' ? 'joint' : 'sondage' }}/> : null}
+        {/* (16 déc.) « Le temps réel ne répond pas » était du jargon : une phrase courte (ce qui se passe), le détail et le geste sous « Pourquoi ? ». */}
+        {ordis.niveau === 'allume' && rt !== 'joint' ? <Pourquoi attrs={{ 'data-adist-temps-reel-pq': '' }}><p>{tr('adist.rt.sondagePq')}</p></Pourquoi> : null}
         {/* (28 nov., ext. 5.469) « Ordinateur serveur » : un compte par profil de navigateur, la veille des messages, l'état de chacun. */}
         {onNav ? <Rangee icone={<Icon name="ordi" size={22}/>} titre={tr('nav.serveur')} sousTitre={ordis.niveau === 'aucun' ? tr('br.ordi.aucun') : ''} fin="chevron" onClick={() => { try { onNav('serveur'); } catch (_) {} }} attrs={{ 'data-adist-serveur': '', ...(ordis.niveau === 'aucun' ? { 'data-adist-ordi': 'aucun' } : {}) }}/> : null}
         {/* (1er déc., brancher-vrm) Le détail (versions, veille, réglages de Windows et du Mac) : sous « Pourquoi ? ». */}
