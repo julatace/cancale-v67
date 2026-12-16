@@ -5,7 +5,7 @@
 // App.jsx fournit SheetShell (avec le vrai FermeAuRetour, portail) et Bouton.
 // ═══════════════════════════════════════════════════════════════════════════
 import React from 'react';
-import { lienDe } from './nouveautes.js';
+import { lienDe } from './nouveautesRegles.js';   // (15 déc.) les règles seules : la liste complète n'arrive qu'avec Paramètres
 import { tr, date as dateLangue } from './i18n/index.js';   // (7 déc., revue n° 47) chaque libellé et chaque date dans SA langue
 import './quoi-de-neuf.css';
 
