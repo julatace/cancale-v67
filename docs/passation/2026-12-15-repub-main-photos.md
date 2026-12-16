@@ -112,6 +112,11 @@ vaut pour les articles suivants de la série, modifiable sur chacun.
   fois, aucun « Article i/3 »), F5, F9 (rythme), F10 (bouton neutre), F11 (filet), P1 (étape dite une fois), P4 (« 1 passé »,
   aucun temps) ; audit F4 (mutation `passe`), C2.
 
+- Dernier tour : aucun vert sur l'étape Photos (anneau fini à l'encre, « Vérifiée » neutre) ; le nombre de photos dit une fois
+  (« 3/3 photos » dans le bloc ; la ligne du bas dit « Filigrane vérifié » quand toutes le sont, le bouton « Enregistrer les
+  photos ») ; Supprimer sans redite (« L'ancienne annonce, sur Vinted. », la phrase de section en texte, pas en titre). Banc V
+  (rouge sur l'avant : anneau vert, 3 « Vérifiée » verts, « 3 photos prêtes · … 3/3 », « Enregistrer les 3 photos »).
+
 ## Fichiers
 
 src/republierReglages.js · src/ecrans/Republier.jsx · src/ecrans/Comptabilite.jsx · src/reprise/feuilles.js ·
