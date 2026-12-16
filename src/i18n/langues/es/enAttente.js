@@ -279,6 +279,8 @@ export default {
   "nv.articlesSous": "Dónde está publicada cada carpeta",
   "nv.relier": "Vincular",
   "nv.relierSous": "Compras y ventas",
+  "nv.depense": "Gasto",
+  "nv.depenseSous": "Una nota de gastos",
   "nv.galerie": "Desde mis fotos",
   "nv.galerieSous": "Varias a la vez",
   "nv.enAttente": "Mis N.º en espera",
