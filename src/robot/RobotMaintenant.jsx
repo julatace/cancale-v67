@@ -26,8 +26,9 @@ export function robotAMontrer(lus, maintenant = Date.now()) {
   if (!l.length) return null;
   const r = l[0];
   const lignes = [];
-  if (r.g) lignes.push({ m: r.g.m, d: r.g.d, nom: '' });
-  for (const c of r.comptes) lignes.push({ m: c.m, d: c.d, nom: c.nom || SITES[c.p] || '' });
+  // `id` : l'identité de la ligne (le général, puis site + compte) — la clé de rendu, jamais sa place dans la liste.
+  if (r.g) lignes.push({ id: 'g', m: r.g.m, d: r.g.d, nom: '' });
+  for (const c of r.comptes) lignes.push({ id: `${c.p || ''}:${c.c || c.nom || ''}`, m: c.m, d: c.d, nom: c.nom || SITES[c.p] || '' });
   const choix = lignes.slice().sort((a, b) => (RANG[a.m.ton] ?? 3) - (RANG[b.m.ton] ?? 3))[0] || null;
   return { at: r.at, choix, lignes, j: r.j, maintenant };
 }
@@ -68,12 +69,12 @@ export default function RobotMaintenant({ presences, base, entetes, Icon = null,
         attrs={{ 'data-rj-app': '', 'data-rj-app-ton': ton, 'data-rj-app-cle': a && a.choix ? a.choix.m.cle : 'm_passu', 'data-rj-app-compte': nom, 'aria-label': [tr('rj.ui.maintenant'), nom, titre].filter(Boolean).join(' · ') }}/>
       {a ? <Pourquoi attrs={{ 'data-rj-app-pourquoi': '' }}>
         <p data-rj-app-vu="">{tr('rj.ui.vu', { h: rjHeure(a.at, loc, now) })}</p>
-        {a.lignes.map((l, i) => {
-          const d = l.d.map((x) => rjTexte(x, tr, loc, now)).filter(Boolean);
+        {a.lignes.map((l) => {
+          const d = l.d.map((x) => ({ k: x.cle, t: rjTexte(x, tr, loc, now) })).filter((y) => y.t);
           if (!d.length) return null;
-          return <div key={i} data-rj-app-bloc={l.nom || ''}>
+          return <div key={l.id} data-rj-app-bloc={l.nom || ''}>
             {l.nom ? <p data-rj-app-nom=""><strong>{l.nom}</strong></p> : null}
-            {d.map((t, k) => <p key={k} data-rj-app-detail="">{t}</p>)}
+            {d.map((y) => <p key={y.k} data-rj-app-detail="">{y.t}</p>)}
           </div>;
         })}
         <p data-rj-app-journal-titre=""><strong>{tr('rj.ui.journal')}</strong></p>
